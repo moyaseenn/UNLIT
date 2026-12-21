@@ -1,0 +1,225 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: 'ai-payoff',
+  name: 'The Shortcut Seller',
+  kind: 'toll gate to nowhere',
+  features: ['a crooked gate with an arrow pointing straight over a swamp', 'price tags on everything, each one crossed out once', 'a heap of odd boots beside the gate, every one of them wet'],
+  alive: 'planks slide out over the swamp one by one, and the boots drip',
+  gift: 'line',
+  owner: { name: 'Dex', look: { build: 'tall', head: 'cap', extra: 'bag' }, habit: 'offers a discount on everything, and there is always a reason' },
+  idea: 'Choose what works out best on average',
+  pays: { code: 'jump = jump + 5\nspeed = speed - 2', says: 'Higher, and slower. Whether that is worth it is your problem.' },
+  arrive: 'Shortcut? Half price tonight. It was half price yesterday, too.',
+  lit: 'Me? I walk round. There are ducks. It is nice.',
+  floors: [
+    {
+      task: 'ai-payoff/0',
+      ask: 'It saves you eight minutes, except when it is the swamp.',
+      job: 'Each row of `outcomes` is `[chance, minutes]`: minutes saved, or below 0 when they are lost. The chances add up to 1. Write `value(outcomes)`. Return how many minutes it saves on average.',
+      given: { outcomes: 'every way it can go' },
+      opener: {
+        kind: 'carry',
+        code: 'warm = 0.5 * 10\ncold = 0.5 * -4\nprint(warm + cold)',
+        stops: [
+          { line: 1, pick: 'value', wrong: ['10', '10.5'] },
+          { line: 2, pick: 'value', wrong: ['2.0', '-4'] },
+          { line: 3, pick: 'value', wrong: ['7.0', '6'] },
+        ],
+      },
+      tell: ['A fan seller. Warm nights earn 10, cold ones lose 4.', 'What happens half the time counts for half. Then I add.'],
+      scrap: {
+        code: 'crates = [[2, 5], [3, 1]]\nfor count, kilos in crates:\n    print(count * kilos)',
+        notes: ['A wonderful thing that hardly ever happens is worth hardly anything. Count it like that.', 'Chance times minutes, once for each row, all in one total. The minus sign looks after itself.', 'total = ___\nfor chance, minutes in ___:\n    total += ___ * ___\nreturn ___'],
+      },
+      deep: 'Walk it a hundred times. Seventy-five times you save 8, twenty-five times you lose 4. That is 600 minus 100, so 500 minutes, or 5 for each walk. No single walk ever saves you 5. It is what a walk is worth when you go often. People call it the expected value, though it is never what you expect.',
+      done: 'An average of five? I can sell an average.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def best_route(routes):\n    ',
+        checks: [
+          { call: 'best_route([["swamp", 0.5, 10, 8], ["bridge", 1, 3, 0]])', want: 'bridge' },
+          { call: 'best_route([["swamp", 0.75, 12, 40], ["stairs", 0.5, 8, 4], ["road", 1, 1, 0]])', want: 'stairs' },
+          { call: 'best_route([["bog", 0, 8, 3], ["ditch", 0, 9, 1]])', want: 'ditch' },
+          { call: 'best_route([["planks", 0.5, 8, 2], ["road", 1, 3, 0]])', want: 'planks' },
+          { call: 'best_route([["road", 1, 3, 0], ["planks", 0.5, 8, 2]])', want: 'road' },
+        ],
+        answers: [
+          'def best_route(routes):\n    scores = []\n    for name, p, gain, loss in routes:\n        scores.append(p * gain - (1 - p) * loss)\n    best = scores.index(max(scores))\n    return routes[best][0]',
+          'def best_route(routes):\n    best = None\n    most = 0\n    for name, p, gain, loss in routes:\n        worth = p * gain - (1 - p) * loss\n        if best is None or worth > most:\n            best = name\n            most = worth\n    return best',
+        ],
+        wrong: [
+          { code: 'def best_route(routes):\n    scores = []\n    for name, p, gain, loss in routes:\n        scores.append(p * gain)\n    best = scores.index(max(scores))\n    return routes[best][0]', slip: 'counts the good days and forgets the swamp' },
+          { code: 'def best_route(routes):\n    scores = []\n    for name, p, gain, loss in routes:\n        scores.append(p)\n    best = scores.index(max(scores))\n    return routes[best][0]', slip: 'picks the surest road, even when it saves almost nothing' },
+          { code: 'def best_route(routes):\n    scores = []\n    for name, p, gain, loss in routes:\n        scores.append(p * gain - loss)\n    best = scores.index(max(scores))\n    return routes[best][0]', slip: 'takes the loss off every time, also when it works' },
+        ],
+      },
+      ask: 'Several roads, all mine. Which one would you give your mother?',
+      job: 'Each route is `[name, p, gain, loss]`. With chance `p` it saves `gain` minutes, otherwise it loses `loss`. Write `best_route(routes)`. Return the name of the one that saves most on average. On a tie, the first.',
+      given: { routes: 'the roads on offer, at least one' },
+      opener: {
+        kind: 'leap',
+        code: 'good = 0.75 * 4\nbad = 0.25 * 16\nprint(good - bad)',
+        planks: ['3.0', '-12.0', '-1.0'],
+        right: 2,
+        why: 'Three small gains do not cover one large loss.',
+      },
+      tell: ['Three times in four you gain 4. The fourth time costs 16.', 'It can win most days and still lose in the end.'],
+      scrap: {
+        code: 'kites = [["red", 3], ["blue", 5], ["green", 5]]\nheights = [height for name, height in kites]\nbest = heights.index(max(heights))\nprint(best, kites[best][0])',
+        notes: ['Not the biggest gain, and not the surest road either. I bought both, once each.', 'One average for every route, side by side in a list. The loss happens the rest of the time.', 'scores = []\nfor name, p, gain, loss in routes:\n    scores.append(___ * ___ - (1 - ___) * ___)\nbest = ___\nreturn routes[best][___]'],
+      },
+      deep: 'If it works with chance `p`, it fails with chance `1 - p`. So a route is worth `p` times the gain, minus `1 - p` times the loss. Work that out for each one, then compare only those numbers. A road that nearly always works can still be the worst of them, if the one bad night costs enough.',
+      done: 'The slow one. My mother says you owe her nothing.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def best_worth(table, angry):\n    ',
+        checks: [
+          { call: 'best_worth([[8, -2], [2]], False)', want: 3 },
+          { call: 'best_worth([[8, -2], [2]], True)', want: 2 },
+          { call: 'best_worth([[0, 1, 4], [1]], False)', want: 1.6666666666666667 },
+          { call: 'best_worth([[-8, -4], [-5, -5, -5]], False)', want: -5 },
+          { call: 'best_worth([[-1, -3], [-2, -4]], True)', want: -3 },
+          { call: 'best_worth([[9, 0], [3, 5], [2, 7]], True)', want: 3 },
+        ],
+        answers: [
+          'def best_worth(table, angry):\n    worths = []\n    for row in table:\n        if angry:\n            worths.append(min(row))\n        else:\n            worths.append(sum(row) / len(row))\n    return max(worths)',
+          'def best_worth(table, angry):\n    if angry:\n        return max([min(row) for row in table])\n    return max([sum(row) / len(row) for row in table])',
+        ],
+        wrong: [
+          { code: 'def best_worth(table, angry):\n    worths = []\n    for row in table:\n        if angry:\n            worths.append(min(row))\n        else:\n            worths.append(sum(row) / 2)\n    return max(worths)', slip: 'divides every row by 2, and not every row has two numbers' },
+          { code: 'def best_worth(table, angry):\n    worths = []\n    for row in table:\n        if angry:\n            worths.append(max(row))\n        else:\n            worths.append(sum(row) / len(row))\n    return max(worths)', slip: 'hopes for the highest number when she is angry' },
+          { code: 'def best_worth(table, angry):\n    worths = []\n    for row in table:\n        if angry:\n            worths.append(min(row))\n        else:\n            worths.append(sum(row) / len(row))\n    return min(worths)', slip: 'gives the worst route, as if you could not choose' },
+        ],
+      },
+      ask: 'My cousin sells detours. When she is angry, she moves my planks.',
+      job: 'Each row is one route, with the minutes it may save. When `angry` is `True`, a route is worth its lowest number, otherwise its average. Write `best_worth(table, angry)`. Return the worth of the best route.',
+      given: { table: 'one row for each route', angry: '`True` when the cousin is angry' },
+      opener: {
+        kind: 'toy',
+        code: 'blankets = [{{4|0..9}}, {{4|0..9}}]\nprint(sum(blankets) / 2)\nprint(min(blankets))',
+        goal: '5.0\n1',
+        ask: 'With luck, 5. With a sister, 1.',
+      },
+      tell: ['Two blankets left. Luck hands you either. An older sister hands you the thinner.', 'Luck is the average. Somebody choosing against you is the lowest.'],
+      scrap: {
+        code: 'rows = [[6, 0], [2, 3, 1]]\nfriendly = True\nworth = []\nfor row in rows:\n    if friendly:\n        worth.append(max(row))\n    else:\n        worth.append(row[0])\nprint(worth)',
+        notes: ['Ask first who decides. The weather, or somebody who does not like you. The weather has no favourites.', 'One number for each row. Then the largest of those. Not every row is equally long.', 'values = []\nfor row in table:\n    if ___:\n        values.append(___)\n    else:\n        values.append(___ / ___)\nreturn ___'],
+      },
+      deep: 'The weather does not care about you. Over many nights it evens out, so the average is fair. Somebody who wants you to be late never picks the middle. Against them, a route is only as good as its lowest number, and a small sure one can beat a large one that can go wrong. Same table, other question.',
+      done: 'One minute lost when she sulks. Flowers would be cheaper.',
+    },
+  ],
+  beacon: {
+    task: {
+      mode: 'function',
+      starter: 'def rope(p, gain, loss, fee):\n    ',
+      checks: [
+        { call: 'rope(0.75, 8, 12, 2)', want: [3, 4, true] },
+        { call: 'rope(0.5, 6, 4, 2)', want: [1, 1, false] },
+        { call: 'rope(1, 9, 100, 1)', want: [9, 8, false] },
+        { call: 'rope(0, 6, 5, 1)', want: [-5, -1, true] },
+        { call: 'rope(0.25, 12, 4, 1)', want: [0, 2, true] },
+      ],
+      answers: [
+        'def rope(p, gain, loss, fee):\n    without = p * gain - (1 - p) * loss\n    with_it = p * gain - fee\n    return [without, with_it, with_it > without]',
+      ],
+      wrong: [
+        { code: 'def rope(p, gain, loss, fee):\n    without = p * gain - (1 - p) * loss\n    with_it = gain - fee\n    return [without, with_it, with_it > without]', slip: 'thinks the rope makes every trip a good one' },
+        { code: 'def rope(p, gain, loss, fee):\n    without = p * gain - (1 - p) * loss\n    with_it = p * gain - (1 - p) * fee\n    return [without, with_it, with_it > without]', slip: 'pays for the rope only when it was needed' },
+        { code: 'def rope(p, gain, loss, fee):\n    without = p * gain - (1 - p) * loss\n    with_it = p * gain - fee\n    return [without, with_it, with_it >= without]', slip: 'buys a rope that changes nothing' },
+      ],
+    },
+    ask: 'A rope, two coins. Half price, because it was used once.',
+    job: 'A trip earns `gain` with chance `p`, otherwise it costs `loss`. With a rope, a bad trip costs 0, but every trip costs `fee`. Write `rope(p, gain, loss, fee)`. Return `[average without, average with, is the rope better]`.',
+    given: { p: 'chance the trip goes well', gain: 'coins when it does', loss: 'coins gone when it does not', fee: 'coins for the rope' },
+    done: 'Three without, four with. Did I sell something honest?',
+  },
+  returns: [
+    {
+      who: 'A man in good shoes',
+      task: {
+        mode: 'function',
+        starter: 'def pack(week, shoes, ache):\n    ',
+        checks: [
+          { call: 'pack([0.25, 0.75, 0, 0.5], 8, 3)', want: ['LEAVE', 'TAKE', 'LEAVE', 'TAKE'] },
+          { call: 'pack([0.25, 0.75, 0, 0.5], 20, 3)', want: ['TAKE', 'TAKE', 'LEAVE', 'TAKE'] },
+          { call: 'pack([0.5, 0.75], 8, 4)', want: ['LEAVE', 'TAKE'] },
+          { call: 'pack([1, 0.5], 2, 3)', want: ['LEAVE', 'LEAVE'] },
+          { call: 'pack([0.125, 0, 0.0625], 80, 4)', want: ['TAKE', 'LEAVE', 'TAKE'] },
+        ],
+        answers: [
+          'def pack(week, shoes, ache):\n    words = []\n    for rain in week:\n        if rain * shoes > ache:\n            words.append("TAKE")\n        else:\n            words.append("LEAVE")\n    return words',
+        ],
+        wrong: [
+          { code: 'def pack(week, shoes, ache):\n    words = []\n    for rain in week:\n        if rain > 0.5:\n            words.append("TAKE")\n        else:\n            words.append("LEAVE")\n    return words', slip: 'asks only if rain is likely, not what it would cost him' },
+          { code: 'def pack(week, shoes, ache):\n    words = []\n    for rain in week:\n        if shoes > ache:\n            words.append("TAKE")\n        else:\n            words.append("LEAVE")\n    return words', slip: 'counts the shoes as ruined every day' },
+          { code: 'def pack(week, shoes, ache):\n    words = []\n    for rain in week:\n        if rain * shoes >= ache:\n            words.append("TAKE")\n        else:\n            words.append("LEAVE")\n    return words', slip: 'takes it along when it makes no difference' },
+        ],
+      },
+      ask: 'Do I drag the umbrella along, or risk the shoes?',
+      job: 'Rain without the umbrella costs him `shoes`. Carrying it costs `ache`, rain or not. Write `pack(week, shoes, ache)`. Return a list with `TAKE` or `LEAVE` for each day, whichever is cheaper on average. On a tie, `LEAVE`.',
+      given: { week: 'chance of rain, day by day', shoes: 'coins to mend wet shoes', ache: 'coins a sore arm costs him' },
+      done: 'It matches the shoes, so twice a week is fine.',
+    },
+    {
+      who: 'A dumpling cook',
+      task: {
+        mode: 'function',
+        starter: 'def cook(plans, buyers):\n    ',
+        checks: [
+          { call: 'cook([10, 20, 30], [10, 10, 30])', want: 10 },
+          { call: 'cook([10, 20, 30], [10, 10, 30, 30])', want: 30 },
+          { call: 'cook([0, 2], [0, 0, 0, 2, 2])', want: 0 },
+          { call: 'cook([2, 6], [2, 2, 6, 6, 2, 6, 2, 6, 2])', want: 6 },
+          { call: 'cook([5, 1, 3], [0])', want: 1 },
+          { call: 'cook([4, 6, 8], [6])', want: 6 },
+        ],
+        answers: [
+          'def cook(plans, buyers):\n    scores = []\n    for made in plans:\n        coins = 0\n        for people in buyers:\n            coins += min(made, people) * 5 - made * 2\n        scores.append(coins / len(buyers))\n    return plans[scores.index(max(scores))]',
+          'def cook(plans, buyers):\n    def earns(made):\n        return sum(5 * min(made, people) - 2 * made for people in buyers)\n    return max(plans, key=earns)',
+        ],
+        wrong: [
+          { code: 'def cook(plans, buyers):\n    middle = sorted(buyers)[len(buyers) // 2]\n    if middle in plans:\n        return middle\n    return plans[0]', slip: 'takes the middle night, and never counts a coin' },
+          { code: 'def cook(plans, buyers):\n    usual = sum(buyers) / len(buyers)\n    gaps = [abs(made - usual) for made in plans]\n    return plans[gaps.index(min(gaps))]', slip: 'cooks for the average crowd, and that crowd never comes' },
+          { code: 'def cook(plans, buyers):\n    scores = []\n    for made in plans:\n        coins = 0\n        for people in buyers:\n            coins += min(made, people) * 3\n        scores.append(coins)\n    return plans[scores.index(max(scores))]', slip: 'forgets that the ones nobody bought cost 2 as well' },
+          { code: 'def cook(plans, buyers):\n    scores = []\n    for made in plans:\n        coins = 0\n        for people in buyers:\n            coins += people * 5 - made * 2\n        scores.append(coins)\n    return plans[scores.index(max(scores))]', slip: 'sells to everybody in line, even when the pot is empty' },
+        ],
+      },
+      ask: 'Too few, they shout. Too many, I eat dumplings till Thursday.',
+      job: 'A dumpling costs 2 to make and sells for 5. Everybody wants one. Leftovers earn nothing. Write `cook(plans, buyers)`. Return the plan that earns most on average. On a tie, the first.',
+      given: { plans: 'how many she might make', buyers: 'people on past nights, all equally likely' },
+      done: 'Ten, and then I close early and sit down.',
+    },
+    {
+      who: 'Jo, the Rain Teller',
+      task: {
+        mode: 'function',
+        starter: 'def knowing(skies):\n    ',
+        checks: [
+          { call: 'knowing([[0.5, 10, 0], [0.5, -6, 4]])', want: 5 },
+          { call: 'knowing([[0.5, 10, 0], [0.5, 6, 4]])', want: 0 },
+          { call: 'knowing([[1, 3, 8]])', want: 0 },
+          { call: 'knowing([[0.25, 8, 0], [0.75, 0, 4]])', want: 2 },
+          { call: 'knowing([[0.25, -4, -8], [0.5, 6, 2], [0.25, 0, 8]])', want: 2 },
+        ],
+        answers: [
+          'def knowing(skies):\n    boat = 0\n    road = 0\n    told = 0\n    for chance, by_boat, by_road in skies:\n        boat += chance * by_boat\n        road += chance * by_road\n        told += chance * max(by_boat, by_road)\n    return told - max(boat, road)',
+        ],
+        wrong: [
+          { code: 'def knowing(skies):\n    told = 0\n    for chance, by_boat, by_road in skies:\n        told += chance * max(by_boat, by_road)\n    return told', slip: 'forgets that people get somewhere without a forecast too' },
+          { code: 'def knowing(skies):\n    boat = 0\n    told = 0\n    for chance, by_boat, by_road in skies:\n        boat += chance * by_boat\n        told += chance * max(by_boat, by_road)\n    return told - boat', slip: 'thinks everybody would have taken the boat' },
+          { code: 'def knowing(skies):\n    boat = sum(by_boat for chance, by_boat, by_road in skies)\n    road = sum(by_road for chance, by_boat, by_road in skies)\n    told = sum(max(by_boat, by_road) for chance, by_boat, by_road in skies)\n    return told - max(boat, road)', slip: 'leaves the chances out, so rare skies count in full' },
+        ],
+      },
+      ask: 'People pay me for a forecast. What is it worth to them?',
+      job: 'Rows are `[chance, boat, road]`. Without a forecast, people take one way every night, the best on average. With one, they take the better way each night. Write `knowing(skies)`. Return how many minutes that adds on average.',
+      given: { skies: 'chance, then minutes saved each way' },
+      done: 'So I am worth five minutes. Nobody ever told me.',
+    },
+  ],
+}

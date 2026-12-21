@@ -1,0 +1,240 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: 'ai-bayes',
+  name: 'The Second Guess',
+  kind: 'guessing booth with a goose',
+  features: ['a sign with seven names on it, six of them crossed out', 'a shelf of pies in the window that never gets any emptier', 'a goose on the doorstep with her neck straight up'],
+  alive: 'the crossed-out names on the sign light up one after another, and the seventh keeps flickering',
+  gift: 'rope',
+  owner: { name: 'Lou', look: { build: 'round', head: 'curls', extra: 'glasses' }, habit: 'changes their mind out loud and is proud of it' },
+  idea: 'Change a guess when a clue comes',
+  pays: { code: 'if in_air:\n    glow = "blue"\nif falling:\n    glow = "rose"', says: 'One clue, one colour. Another clue, and I change my mind.' },
+  arrive: 'I was sure about you. Now I am less sure. Hello.',
+  lit: 'Pies. He was not taking them. He was bringing them.',
+  floors: [
+    {
+      task: {
+        mode: 'function',
+        starter: 'def honks(thieves, guests, hit, false_alarm):\n    ',
+        checks: [
+          { call: 'honks(20, 80, 0.9, 0.1)', want: [18, 8] },
+          { call: 'honks(5, 90, 0.5, 0.2)', want: [2.5, 18] },
+          { call: 'honks(0, 50, 1, 0.5)', want: [0, 25] },
+          { call: 'honks(30, 10, 0.5, 0)', want: [15, 0] },
+          { call: 'honks(4, 96, 0.75, 0.25)', want: [3, 24] },
+        ],
+        answers: ['def honks(thieves, guests, hit, false_alarm):\n    return [thieves * hit, guests * false_alarm]'],
+        wrong: [
+          { code: 'def honks(thieves, guests, hit, false_alarm):\n    return [thieves * hit, guests * hit]', slip: 'lets her honk at guests as often as at thieves' },
+          { code: 'def honks(thieves, guests, hit, false_alarm):\n    return [thieves * hit, thieves * false_alarm]', slip: 'takes both piles out of the thieves' },
+          { code: 'def honks(thieves, guests, hit, false_alarm):\n    return thieves * hit + guests * false_alarm', slip: 'throws both piles together before anybody has looked at them' },
+          { code: 'def honks(thieves, guests, hit, false_alarm):\n    return [thieves * hit, guests * (1 - hit)]', slip: 'works out the guests from `hit`, as if the two shares were one' },
+        ],
+      },
+      ask: 'Edith is my goose. She honks at pie thieves, and at others.',
+      job: 'Edith honks at a share `hit` of the `thieves` and a share `false_alarm` of the `guests`. Write `honks(thieves, guests, hit, false_alarm)`. Return a list: thieves she honks at, then guests. Do not round.',
+      given: { thieves: 'how many came for the pies', guests: 'how many came to say hello' },
+      opener: {
+        kind: 'carry',
+        code: 'foxes = 10\nhens = 40\nfoxes_sneeze = foxes * 0.5\nhens_sneeze = hens * 0.25\nprint(foxes_sneeze, hens_sneeze)',
+        stops: [
+          { line: 3, pick: 'value', wrong: ['10.5', '20.0'] },
+          { line: 4, pick: 'value', wrong: ['2.5', '20.0'] },
+        ],
+      },
+      tell: ['Pepper in the barn. Half the foxes sneeze, a quarter of the hens.', 'Foxes sneeze more often. Most of the sneezes are hens.'],
+      scrap: {
+        code: 'adults = 12\nchildren = 8\nsleepy = adults * 0.25\nprint(sleepy)\nprint([adults, children])',
+        notes: ['Two crowds at one door. Keep them apart, all the way down the wire.', 'A crowd times a share gives heads. Once for each crowd, each with its own share.', 'return [___ * ___, ___ * ___]'],
+      },
+      deep: 'A share says how often. A crowd says how many there are. Multiply them and you get heads. A goose that is wrong about one guest in ten sounds careful. With ninety guests, that is nine honks at nobody in particular. So a honk can come out of two piles, and the bigger crowd fills its pile without trying.',
+      done: 'Eighteen thieves. And eight people who only said good evening.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def honked(prior, hit, false_alarm):\n    ',
+        checks: [
+          { call: 'honked(0.25, 0.9, 0.3)', want: 0.5 },
+          { call: 'honked(0.25, 0.9, 0.1)', want: 0.75 },
+          { call: 'honked(0.01, 0.9, 0.1)', want: 0.08333333333333333 },
+          { call: 'honked(0.4, 1, 0)', want: 1 },
+          { call: 'honked(0, 0.9, 0)', want: null },
+          { call: 'honked(0, 0.5, 0.5)', want: 0 },
+        ],
+        answers: [
+          'def honked(prior, hit, false_alarm):\n    thief = prior * hit\n    guest = (1 - prior) * false_alarm\n    if thief + guest == 0:\n        return None\n    return thief / (thief + guest)',
+          'def honked(prior, hit, false_alarm):\n    thief = prior * hit\n    guest = (1 - prior) * false_alarm\n    honks = thief + guest\n    if honks > 0:\n        return thief / honks\n    return None',
+        ],
+        wrong: [
+          { code: 'def honked(prior, hit, false_alarm):\n    return hit', slip: 'answers how often she honks at thieves, which nobody asked' },
+          { code: 'def honked(prior, hit, false_alarm):\n    thief = prior * hit\n    guest = (1 - prior) * (1 - hit)\n    if thief + guest == 0:\n        return None\n    return thief / (thief + guest)', slip: 'takes the guests from `hit`, but a careful goose can still be jumpy' },
+          { code: 'def honked(prior, hit, false_alarm):\n    thief = prior * hit\n    guest = (1 - prior) * false_alarm\n    if guest == 0:\n        return None\n    return thief / guest', slip: 'divides by the guest honks and leaves the thieves out of the whole' },
+        ],
+      },
+      ask: 'She honks at nine thieves in ten, so that was a thief.',
+      job: 'Edith honked. Write `honked(prior, hit, false_alarm)`. Return the chance that this visitor is a thief: thief honks out of all honks. Everybody else is a guest. If she could not honk at all, return `None`.',
+      given: { prior: 'chance of a thief, before the honk', hit: 'chance she honks at a thief', false_alarm: 'chance she honks at a guest' },
+      opener: {
+        kind: 'leap',
+        code: 'owls, crows = 5, 40\nowls_tap = owls * 0.8\ncrows_tap = crows * 0.4\nboth = owls_tap + crows_tap\nprint(owls_tap / both)',
+        planks: ['0.8', '0.2', '0.25'],
+        right: 1,
+        why: 'Twenty of them tap. Only four of those are owls.',
+      },
+      tell: ['Something taps at the window. What are the chances it is an owl?', 'It tapped. So I only count the ones that tap.'],
+      scrap: {
+        code: 'rain = 0.25\ndry = 1 - rain\nprint(dry)\n\nmine = 3\nyours = 2\nprint(mine / (mine + yours))',
+        notes: ['The same two piles as downstairs. Now they are made of chances instead of heads.', 'A guest is whatever is left up to 1. Then one pile over both. Two empty piles? Nothing to divide.', 'thief = ___ * ___\nguest = (1 - ___) * ___\nif ___ == 0:\n    return ___\nreturn ___ / (___ + ___)'],
+      },
+      deep: 'She honked, so only the honks matter now: a pile from thieves, a pile from guests. The chance is the thief pile out of both. When thieves are rare their pile is small, even with a very good goose. So a loud alarm is often nothing. People call the chance before a clue the prior, and the chance after it the posterior.',
+      done: 'Could be either. I take back half of my shouting.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def guesses(prior, clues):\n    ',
+        checks: [
+          { call: 'guesses(0.5, [[0.75, 0.25], [0.75, 0.25]])', want: [0.5, 0.75, 0.9] },
+          { call: 'guesses(0.25, [[0.75, 0.25], [0.25, 0.25], [0.25, 0.75]])', want: [0.25, 0.5, 0.5, 0.25] },
+          { call: 'guesses(0.25, [])', want: [0.25] },
+          { call: 'guesses(0.25, [[0.75, 0.25], [1, 0.25]])', want: [0.25, 0.5, 0.8] },
+          { call: 'guesses(0.5, [[0.25, 0.75], [0, 0.5], [0.75, 0.25]])', want: [0.5, 0.25, 0, 0] },
+        ],
+        answers: [
+          'def guesses(prior, clues):\n    now = prior\n    seen = [now]\n    for if_thief, if_guest in clues:\n        thief = now * if_thief\n        guest = (1 - now) * if_guest\n        now = thief / (thief + guest)\n        seen.append(now)\n    return seen',
+          'def guesses(prior, clues):\n    thief = prior\n    guest = 1 - prior\n    seen = [prior]\n    for if_thief, if_guest in clues:\n        thief *= if_thief\n        guest *= if_guest\n        seen.append(thief / (thief + guest))\n    return seen',
+        ],
+        wrong: [
+          { code: 'def guesses(prior, clues):\n    seen = [prior]\n    for if_thief, if_guest in clues:\n        thief = prior * if_thief\n        guest = (1 - prior) * if_guest\n        seen.append(thief / (thief + guest))\n    return seen', slip: 'starts from the first guess every time and forgets the clue before' },
+          { code: 'def guesses(prior, clues):\n    now = prior\n    seen = [now]\n    for if_thief, if_guest in clues:\n        now = now * if_thief\n        seen.append(now)\n    return seen', slip: 'keeps only the thief pile, so every clue makes it smaller' },
+          { code: 'def guesses(prior, clues):\n    now = prior\n    seen = []\n    for if_thief, if_guest in clues:\n        thief = now * if_thief\n        guest = (1 - now) * if_guest\n        now = thief / (thief + guest)\n        seen.append(now)\n    return seen', slip: 'leaves out what Lou thought at the start' },
+        ],
+      },
+      ask: 'Large coat, so yes. Polite, so no. Crumbs on his chin, so...',
+      job: 'Rows are `[if_thief, if_guest]`: how often each of them shows that clue. Write `guesses(prior, clues)`. Return a list: `prior`, then the chance of a thief after each clue. Every clue starts from the chance before it.',
+      given: { prior: 'chance of a thief, at the start', clues: 'oldest first. You never divide by 0' },
+      opener: {
+        kind: 'toy',
+        code: 'cat, dog = 1, 1\ncat = cat * {{1|1..4}}\ndog = dog * {{1|1..4}}\nprint(cat / (cat + dog))\ncat = cat * {{1|1..4}}\ndog = dog * {{1|1..4}}\nprint(cat / (cat + dog))',
+        goal: '0.75\n0.5',
+        ask: 'First 0.75 for the cat. Then back to 0.5.',
+      },
+      tell: ['A broken cup. Each clue multiplies the cat pile and the dog pile.', 'The second clue starts where the first one stopped.'],
+      scrap: {
+        code: 'coins = 10\nseen = [coins]\nfor change in [5, -8, 1]:\n    coins = coins + change\n    seen.append(coins)\nprint(seen)',
+        notes: ['I used to begin again with every clue. Then I was surprised every night. Do not begin again.', 'Take the chance you have now, make the two piles, divide. That is the chance you have now.', 'now = ___\nseen = [___]\nfor if_thief, if_guest in clues:\n    thief = now * ___\n    guest = ___ * ___\n    now = ___\n    ...\nreturn ___'],
+      },
+      deep: 'What you think after one clue is what you think before the next, so the same lines go round. A clue that thieves and guests show equally often moves nothing. A clue no thief could show takes you to 0, and there you stay. Count every clue once. Crumbs on his chin and crumbs on his scarf are the same pie.',
+      done: 'Nearly sure. No, surer. Ask me again in a minute.',
+    },
+  ],
+  beacon: {
+    task: {
+      mode: 'function',
+      starter: 'def visitor(prior, hit, false_alarm, nights):\n    ',
+      checks: [
+        { call: 'visitor(0.75, 0.8, 0.4, ["quiet", "quiet"])', want: 0.25 },
+        { call: 'visitor(0.75, 0.8, 0.4, ["honk", "quiet", "quiet"])', want: 0.4 },
+        { call: 'visitor(0.5, 0.8, 0.4, ["honk", "honk"])', want: 0.8 },
+        { call: 'visitor(0.9, 1, 0.5, ["honk", "quiet"])', want: 0 },
+        { call: 'visitor(0.5, 0.75, 0.5, ["honk", "quiet", "honk"])', want: 0.5294117647058824 },
+      ],
+      answers: [
+        'def visitor(prior, hit, false_alarm, nights):\n    now = prior\n    for sound in nights:\n        if sound == "honk":\n            thief = now * hit\n            guest = (1 - now) * false_alarm\n        else:\n            thief = now * (1 - hit)\n            guest = (1 - now) * (1 - false_alarm)\n        now = thief / (thief + guest)\n    return now',
+        'def visitor(prior, hit, false_alarm, nights):\n    thief = prior\n    guest = 1 - prior\n    for sound in nights:\n        if sound == "honk":\n            thief *= hit\n            guest *= false_alarm\n        else:\n            thief *= 1 - hit\n            guest *= 1 - false_alarm\n    return thief / (thief + guest)',
+      ],
+      wrong: [
+        { code: 'def visitor(prior, hit, false_alarm, nights):\n    thief = prior\n    guest = 1 - prior\n    for sound in nights:\n        if sound == "honk":\n            thief *= hit\n            guest *= false_alarm\n    return thief / (thief + guest)', slip: 'skips the quiet nights, as if silence said nothing' },
+        { code: 'def visitor(prior, hit, false_alarm, nights):\n    thief = prior\n    guest = 1 - prior\n    for sound in nights:\n        if sound == "honk":\n            thief *= hit\n            guest *= false_alarm\n        else:\n            thief *= false_alarm\n            guest *= hit\n    return thief / (thief + guest)', slip: 'swaps the two shares for quiet, instead of taking what is left' },
+        { code: 'def visitor(prior, hit, false_alarm, nights):\n    now = prior\n    for sound in nights:\n        thief = now * hit\n        guest = (1 - now) * false_alarm\n        now = thief / (thief + guest)\n    return now', slip: 'hears a honk every night, also when there was none' },
+      ],
+    },
+    ask: 'Him again. Two nights now, and not a sound from her.',
+    job: '`nights` has one word for each visit, `honk` or `quiet`. Write `visitor(prior, hit, false_alarm, nights)`. Return the chance that he is a thief after the last one. When Edith does not honk, she is quiet.',
+    given: { prior: 'chance of a thief, at the start', hit: 'chance she honks at a thief', false_alarm: 'chance she honks at a guest', nights: 'oldest first. You never divide by 0' },
+    done: 'A quarter, if that. So what is in his basket?',
+  },
+  returns: [
+    {
+      who: 'A landlady in slippers',
+      task: {
+        mode: 'function',
+        starter: 'def likeliest(people):\n    ',
+        checks: [
+          { call: 'likeliest([["Ada", 0.25, 1], ["Olaf", 0.75, 0.5], ["Mimi", 1, 0.25]])', want: 'Olaf' },
+          { call: 'likeliest([["Ada", 0.5, 1], ["Olaf", 0.75, 0.5], ["Mimi", 1, 0.25]])', want: 'Ada' },
+          { call: 'likeliest([["Rui", 0.5, 0.5], ["Mimi", 0.25, 1]])', want: 'Rui' },
+          { call: 'likeliest([["Ada", 0.25, 0.75], ["Olaf", 0.5, 0.25], ["Mimi", 1, 0.5]])', want: 'Mimi' },
+          { call: 'likeliest([["Rui", 0.5, 0], ["Olaf", 0, 1], ["Ada", 0.25, 0.25]])', want: 'Ada' },
+        ],
+        answers: [
+          'def likeliest(people):\n    best = people[0][0]\n    top = -1\n    for name, home, plays in people:\n        if home * plays > top:\n            top = home * plays\n            best = name\n    return best',
+          'def likeliest(people):\n    weights = [home * plays for name, home, plays in people]\n    return people[weights.index(max(weights))][0]',
+        ],
+        wrong: [
+          { code: 'def likeliest(people):\n    playing = [plays for name, home, plays in people]\n    return people[playing.index(max(playing))][0]', slip: 'blames the loudest one, who is hardly ever home' },
+          { code: 'def likeliest(people):\n    homes = [home for name, home, plays in people]\n    return people[homes.index(max(homes))][0]', slip: 'blames whoever is always home, however quiet' },
+          { code: 'def likeliest(people):\n    weights = [home + plays for name, home, plays in people]\n    return people[weights.index(max(weights))][0]', slip: 'adds the two chances, so one good reason is enough' },
+        ],
+      },
+      ask: 'A trumpet. At three in the night. I have suspects.',
+      job: 'Rows are `[name, home, plays]`: the chance they are home, and the chance they play if they are. Write `likeliest(people)`. Return the name of the person who most likely played the trumpet. On a tie, the first.',
+      given: { people: 'everybody who lives there' },
+      done: 'Olaf. He told me it was the pipes.',
+    },
+    {
+      who: 'A locked-out lodger',
+      task: {
+        mode: 'function',
+        starter: 'def search(chances, tried):\n    ',
+        checks: [
+          { call: 'search([0.5, 0.125, 0.25, 0.125], [0])', want: [0, 0.25, 0.5, 0.25] },
+          { call: 'search([0.125, 0.5, 0.125, 0.25], [1, 3])', want: [0.5, 0, 0.5, 0] },
+          { call: 'search([0.5, 0.25, 0.25], [1])', want: [0.6666666666666666, 0, 0.3333333333333333] },
+          { call: 'search([0.25, 0.25, 0.5], [])', want: [0.25, 0.25, 0.5] },
+          { call: 'search([0, 0.25, 0.75], [0])', want: [0, 0.25, 0.75] },
+        ],
+        answers: [
+          'def search(chances, tried):\n    left = chances.copy()\n    for pocket in tried:\n        left[pocket] = 0\n    total = sum(left)\n    return [chance / total for chance in left]',
+          'def search(chances, tried):\n    total = 0\n    for i in range(len(chances)):\n        if i not in tried:\n            total += chances[i]\n    new = []\n    for i in range(len(chances)):\n        if i in tried:\n            new.append(0)\n        else:\n            new.append(chances[i] / total)\n    return new',
+        ],
+        wrong: [
+          { code: 'def search(chances, tried):\n    gone = 0\n    for pocket in tried:\n        gone += chances[pocket]\n    share = gone / (len(chances) - len(tried))\n    new = [chance + share for chance in chances]\n    for pocket in tried:\n        new[pocket] = 0\n    return new', slip: 'hands out the lost chance in equal pieces' },
+          { code: 'def search(chances, tried):\n    new = chances.copy()\n    for pocket in tried:\n        new[pocket] = 0\n    return new', slip: 'stops at 0, so the pockets no longer add up to 1' },
+        ],
+      },
+      ask: 'Four pockets, one key, and it is not in this one.',
+      job: 'The pockets in `tried` are empty. Write `search(chances, tried)`. Return the new chances: 0 for those pockets, and each of the others divided by what the others add up to. Together they make 1 again.',
+      given: { chances: 'one for each pocket, together 1', tried: 'pockets he emptied, counted from 0' },
+      done: 'Inside pocket, then. The one with the old biscuit in.',
+    },
+    {
+      who: 'A night fire watcher',
+      task: {
+        mode: 'function',
+        starter: 'def rings(prior, hit, false_alarm, sure):\n    ',
+        checks: [
+          { call: 'rings(0.1, 0.9, 0.1, 0.8)', want: 2 },
+          { call: 'rings(0.1, 0.9, 0.1, 0.05)', want: 0 },
+          { call: 'rings(0.5, 0.75, 0.25, 0.75)', want: 1 },
+          { call: 'rings(0.01, 0.9, 0.3, 0.95)', want: 7 },
+          { call: 'rings(0.001, 1, 0.5, 0.4)', want: 10 },
+        ],
+        answers: [
+          'def rings(prior, hit, false_alarm, sure):\n    now = prior\n    count = 0\n    while now < sure:\n        fire = now * hit\n        calm = (1 - now) * false_alarm\n        now = fire / (fire + calm)\n        count += 1\n    return count',
+          'def rings(prior, hit, false_alarm, sure):\n    fire = prior\n    calm = 1 - prior\n    count = 0\n    while fire / (fire + calm) < sure:\n        fire *= hit\n        calm *= false_alarm\n        count += 1\n    return count',
+        ],
+        wrong: [
+          { code: 'def rings(prior, hit, false_alarm, sure):\n    now = prior\n    count = 0\n    while now <= sure:\n        fire = now * hit\n        calm = (1 - now) * false_alarm\n        now = fire / (fire + calm)\n        count += 1\n    return count', slip: 'waits for one more ring when he is exactly sure enough' },
+          { code: 'def rings(prior, hit, false_alarm, sure):\n    now = prior\n    count = 0\n    while now < sure:\n        fire = prior * hit\n        calm = (1 - prior) * false_alarm\n        now = fire / (fire + calm)\n        count += 1\n    return count', slip: 'forgets every ring before this one and never gets surer' },
+        ],
+      },
+      ask: 'That bell rings for fires and for pigeons. When do I run?',
+      job: 'Fire rings the bell with chance `hit`, pigeons with `false_alarm`, always smaller. Write `rings(prior, hit, false_alarm, sure)`. Return how many rings bring the chance of fire up to `sure`. If it is already there, return `0`.',
+      given: { prior: 'chance of fire, before any ring', hit: 'chance of each ring in a fire', false_alarm: 'chance of each ring without one', sure: 'the chance that makes him run' },
+      done: 'One ring is a pigeon. Two rings is boots on.',
+    },
+  ],
+}

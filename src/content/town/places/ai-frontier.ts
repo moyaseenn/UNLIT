@@ -1,0 +1,263 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: 'ai-frontier',
+  name: 'The Tent Maze',
+  kind: 'maze of striped tents',
+  features: ['striped tents piled on each other like a stair, with gaps that all look the same', 'chalk arrows that point at one another', 'a ticket window on the inside'],
+  alive: 'lanterns wake one after the other along the way out',
+  gift: 'line',
+  owner: { name: 'Barnaby', look: { build: 'round', head: 'hat', extra: 'moustache' }, habit: 'is lost in his own maze and pretends he is not' },
+  idea: 'Choose which way to try next',
+  pays: { code: 'left = max(0, 20 - height)\ntrail = str(round(left))', says: 'A guess of how far up is left, drifting behind you.' },
+  arrive: 'Ah. You found me. I mean, I found you. As planned.',
+  lit: 'Out! And the soup is warm. She kept heating it.',
+  floors: [
+    {
+      task: {
+        mode: 'function',
+        checks: [
+          { call: 'nearest([[1, 1], [4, 6], [7, 2]], [7, 7])', want: [4, 6] },
+          { call: 'nearest([[1, 1], [4, 6], [7, 2]], [7, 1])', want: [7, 2] },
+          { call: 'nearest([[3, 5], [5, 3]], [5, 5])', want: [3, 5] },
+          { call: 'nearest([[4, 4], [7, 2]], [7, 7])', want: [7, 2] },
+          { call: 'nearest([[9, 9], [2, 3]], [2, 2])', want: [2, 3] },
+          { call: 'nearest([[8, 1]], [1, 8])', want: [8, 1] },
+        ],
+        starter: 'def nearest(corners, out):\n    ',
+        answers: [
+          'def nearest(corners, out):\n    best = corners[0]\n    least = None\n    for corner in corners:\n        far = abs(corner[0] - out[0]) + abs(corner[1] - out[1])\n        if least is None or far < least:\n            least = far\n            best = corner\n    return best',
+          'def nearest(corners, out):\n    def far(c):\n        return abs(c[0] - out[0]) + abs(c[1] - out[1])\n    return min(corners, key=far)',
+        ],
+        wrong: [
+          { code: 'def nearest(corners, out):\n    def far(c):\n        return (out[0] - c[0]) + (out[1] - c[1])\n    return min(corners, key=far)', slip: 'lets a corner past the way out count as less than nothing' },
+          { code: 'def nearest(corners, out):\n    def far(c):\n        return ((c[0] - out[0]) ** 2 + (c[1] - out[1]) ** 2) ** 0.5\n    return min(corners, key=far)', slip: 'measures as the bird flies, straight across the tents' },
+          { code: 'def nearest(corners, out):\n    best = corners[0]\n    least = 99\n    for c in corners:\n        far = abs(c[0] - out[0]) + abs(c[1] - out[1])\n        if far <= least:\n            least = far\n            best = c\n    return best', slip: 'takes the last one on a tie, not the first' },
+        ],
+      },
+      ask: 'I am not lost. I am choosing. Which corner looks nearest?',
+      job: 'Write `nearest(corners, out)`. Every place is `[row, column]`. The distance is rows apart plus columns apart, as if no tent stood there. Return the corner nearest to `out`, the first on a tie.',
+      given: { corners: 'places he could try, at least one', out: 'where the way out is' },
+      opener: {
+        kind: 'carry',
+        code: 'bell = [2, 7]\nfor ringer in [[5, 7], [3, 3]]:\n    down = abs(ringer[0] - bell[0])\n    across = abs(ringer[1] - bell[1])\n    print(down + across)',
+        stops: [
+          { line: 5, pick: 'value', wrong: ['5', '10'] },
+          { line: 4, visit: 2, pick: 'value', wrong: ['-4', '3'] },
+          { line: 5, visit: 2, pick: 'value', wrong: ['-3', '4'] },
+        ],
+      },
+      tell: ['How far does each ringer walk to the bell? `abs` drops the minus.', 'I did not look for walls. It is a guess, and a cheap one.'],
+      scrap: {
+        code: 'def far(a, b):\n    return abs(a[0] - b[0]) + abs(a[1] - b[1])\n\nprint(far([1, 2], [4, 1]))\nprint(far([4, 1], [1, 2]))',
+        notes: [
+          'Measure one corner on your fingers first. So many rows, so many columns.',
+          'Make a small function for how far. Then it is the old game of keeping the smallest.',
+          'best = corners[0]\nfor c in ___:\n    if far(___, out) < far(___, out):\n        best = ___\nreturn best',
+        ],
+      },
+      deep: 'He cannot see through canvas, so he does not know how long the way really is. But he knows where the way out is, and he can count rows and columns. With no tents, that would be the whole walk. With tents it can only get longer. So the guess may say too little. It never says too much.',
+      done: 'This way. And this is... the back of the popcorn.',
+    },
+    {
+      task: {
+        mode: 'function',
+        checks: [
+          { call: 'order([["popcorn", 9, 1], ["stripes", 3, 4], ["drums", 2, 6]])', want: ['stripes', 'drums', 'popcorn'] },
+          { call: 'order([["popcorn", 4, 1], ["stripes", 3, 4], ["drums", 2, 6]])', want: ['popcorn', 'stripes', 'drums'] },
+          { call: 'order([["lemons", 2, 3], ["mirrors", 5, 0]])', want: ['lemons', 'mirrors'] },
+          { call: 'order([["lion", 1, 9], ["rope", 4, 2], ["flags", 3, 3], ["bells", 0, 5]])', want: ['bells', 'rope', 'flags', 'lion'] },
+          { call: 'order([])', want: [] },
+        ],
+        starter: 'def order(paths):\n    ',
+        answers: [
+          'def total(path):\n    return path[1] + path[2]\n\ndef order(paths):\n    return [path[0] for path in sorted(paths, key=total)]',
+          'def order(paths):\n    names = []\n    for path in sorted(paths, key=lambda p: p[1] + p[2]):\n        names.append(path[0])\n    return names',
+        ],
+        wrong: [
+          { code: 'def order(paths):\n    return [p[0] for p in sorted(paths, key=lambda p: p[2])]', slip: 'only looks at the guess, so popcorn is first again' },
+          { code: 'def order(paths):\n    return [p[0] for p in sorted(paths, key=lambda p: p[1])]', slip: 'only looks at the steps walked and forgets what is still ahead' },
+          { code: 'def order(paths):\n    totals = [[p[1] + p[2], p[0]] for p in paths]\n    return [name for total, name in sorted(totals)]', slip: 'settles a tie by the alphabet' },
+          { code: 'def order(paths):\n    return [p[0] for p in sorted(paths, key=lambda p: (p[1] + p[2], p[2]))]', slip: 'gives a tie to the smaller guess, though both walks are as long' },
+        ],
+      },
+      ask: 'It looked so close, and I had only walked for miles.',
+      job: 'Each path is `[name, walked, guess]`. Its total is the steps walked plus the steps guessed. Write `order(paths)`. Return the names, lowest total first. Equal totals stay in the order they came.',
+      given: { paths: 'paths he has begun, none finished' },
+      opener: {
+        kind: 'leap',
+        code: 'trams = [["blue", 12, 2], ["red", 1, 9], ["green", 4, 3]]\ndef left(tram):\n    return tram[2]\nfor tram in sorted(trams, key=left):\n    print(tram[0])',
+        planks: ['green\nred\nblue', 'red\ngreen\nblue', 'blue\ngreen\nred'],
+        right: 2,
+        why: 'The key is the last number alone. Nobody added what came before.',
+      },
+      tell: ['Three trams. Minutes on the road, then minutes still to go.', 'Blue is nearly here. It is also the slowest of the three.'],
+      scrap: {
+        code: 'def minutes(pan):\n    return pan[1] + pan[2]\n\nfor pan in [["rice", 4, 9], ["egg", 2, 1]]:\n    print(pan[0], minutes(pan))',
+        notes: [
+          'The nose says popcorn. The nose does not do the walking. Write down what you have already paid as well.',
+          'A small function makes the total of one path. Hand it to `sorted` as the key.',
+          'def total(path):\n    return ___ + ___\n\ndef order(paths):\n    return [___ for path in sorted(___, key=___)]',
+        ],
+      },
+      deep: 'The steps walked are paid for. The steps guessed are hoped for. If I look only at the guess, a very long path seems short when it is nearly over. If I look only at the steps walked, I stay near the start all night, because every path is short there. Together they say how long the whole walk would be.',
+      done: 'Stripes, then drums. Popcorn is last. That one hurts.',
+    },
+    {
+      task: {
+        mode: 'function',
+        checks: [
+          { call: 'tries([["rope", 8, 12], ["drums", 5, 9], ["lion", 10, 11]])', want: ['drums', 'rope'] },
+          { call: 'tries([["rope", 8, 12], ["drums", 5, 7], ["lion", 10, 11]])', want: ['drums'] },
+          { call: 'tries([["flags", 9, 9], ["lion", 4, 11], ["drums", 6, 8], ["rope", 7, 7]])', want: ['lion', 'drums', 'rope'] },
+          { call: 'tries([["lion", 5, 8], ["rope", 8, 8]])', want: ['lion'] },
+          { call: 'tries([["bells", 3, 7], ["rope", 5, 10], ["flags", 8, 8]])', want: ['bells', 'rope'] },
+          { call: 'tries([])', want: [] },
+        ],
+        starter: 'def tries(paths):\n    ',
+        answers: [
+          'def tries(paths):\n    names = []\n    best = None\n    for name, least, real in sorted(paths, key=lambda p: p[1]):\n        if best is not None and least >= best:\n            break\n        names.append(name)\n        if best is None or real < best:\n            best = real\n    return names',
+          'def low(path):\n    return path[1]\n\ndef tries(paths):\n    names = []\n    best = 9999\n    for path in sorted(paths, key=low):\n        if path[1] < best:\n            names.append(path[0])\n            best = min(best, path[2])\n    return names',
+        ],
+        wrong: [
+          { code: 'def tries(paths):\n    names = []\n    best = 9999\n    for name, least, real in sorted(paths, key=lambda p: p[1]):\n        if least >= best:\n            break\n        names.append(name)\n        best = real\n    return names', slip: 'remembers the last walk instead of the shortest one' },
+          { code: 'def tries(paths):\n    names = []\n    best = 9999\n    for name, least, real in sorted(paths, key=lambda p: p[1]):\n        if least > best:\n            break\n        names.append(name)\n        best = min(best, real)\n    return names', slip: 'walks one more that could only ever be the same' },
+          { code: 'def tries(paths):\n    if not paths:\n        return []\n    return [sorted(paths, key=lambda p: p[1])[0][0]]', slip: 'trusts the first guess and never tries another path' },
+        ],
+      },
+      ask: 'I found a way out. A long one. Do I stop looking?',
+      job: 'No path is shorter than its `least`. `real` is its true length. Write `tries(paths)`. Walk the lowest `least` first. Stop when the next `least` is not below the shortest `real` walked. Return the names walked.',
+      given: { paths: '`[name, least, real]` each, no `least` twice' },
+      opener: {
+        kind: 'toy',
+        code: 'best = 9\nfor sign, extra in [[{{8|3..12}}, 1], [{{5|3..12}}, 2]]:\n    if sign < best:\n        print("GO IN")\n        best = min(best, sign + extra)\n    else:\n        print("WALK ON")\nprint(best)',
+        goal: 'GO IN\nWALK ON\n7',
+        ask: 'Go into the first shop only. End on 7.',
+      },
+      tell: ['I can eat for 9 coins. Each sign says the least a shop takes.', 'Now I can eat for 7. A sign of 7 cannot beat that.'],
+      scrap: {
+        code: 'best = None\nfor age in [9, 7, 12]:\n    if best is None or age < best:\n        best = age\n    print("youngest so far", best)',
+        notes: [
+          'Put them in order first, the lowest `least` on top. Then you only have to go down.',
+          'Before each walk, ask if it could still win. After each walk, keep the shortest real one.',
+          'best = ___\nfor name, least, real in sorted(___, key=___):\n    if ___ and least >= ___:\n        break\n    ___\n    best = ___\nreturn names',
+        ],
+      },
+      deep: 'A guess that never says too much is worth a lot. If I know a way of nine steps, and the next path must be at least ten, I can leave it alone without ever seeing its end. They are in order, so every path after it is at least ten too. That is how you know you may stop.',
+      done: 'I may stop looking. My feet send their regards.',
+    },
+  ],
+  beacon: {
+    task: {
+      mode: 'function',
+      checks: [
+        { call: 'last_try([["lion", 5, 3], ["rope", 4, 3], ["flags", 2, 9]], 10)', want: 'rope' },
+        { call: 'last_try([["lion", 5, 3], ["rope", 4, 3], ["flags", 2, 9]], 6)', want: 'SHOUT' },
+        { call: 'last_try([["lion", 2, 5], ["rope", 5, 2]], 7)', want: 'rope' },
+        { call: 'last_try([["rope", 8, 1], ["lion", 3, 4]], 9)', want: 'lion' },
+        { call: 'last_try([["stripes", 3, 1], ["bells", 3, 1]], 8)', want: 'stripes' },
+        { call: 'last_try([], 9)', want: 'SHOUT' },
+      ],
+      starter: 'def last_try(paths, wax):\n    ',
+      answers: [
+        'def last_try(paths, wax):\n    best = None\n    for path in paths:\n        total = path[1] + path[2]\n        if total <= wax:\n            if best is None or (total, path[2]) < (best[1] + best[2], best[2]):\n                best = path\n    if best is None:\n        return "SHOUT"\n    return best[0]',
+        'def last_try(paths, wax):\n    fit = [p for p in paths if p[1] + p[2] <= wax]\n    if not fit:\n        return "SHOUT"\n    return sorted(fit, key=lambda p: (p[1] + p[2], p[2]))[0][0]',
+      ],
+      wrong: [
+        { code: 'def last_try(paths, wax):\n    fit = [p for p in paths if p[1] + p[2] <= wax]\n    if not fit:\n        return "SHOUT"\n    return sorted(fit, key=lambda p: p[1] + p[2])[0][0]', slip: 'takes the first one on a tie and never looks at the guess' },
+        { code: 'def last_try(paths, wax):\n    fit = [p for p in paths if p[1] + p[2] < wax]\n    if not fit:\n        return "SHOUT"\n    return sorted(fit, key=lambda p: (p[1] + p[2], p[2]))[0][0]', slip: 'is afraid of a candle that lasts exactly long enough' },
+        { code: 'def last_try(paths, wax):\n    fit = [p for p in paths if p[1] + p[2] <= wax]\n    if not fit:\n        return "SHOUT"\n    return sorted(fit, key=lambda p: p[2])[0][0]', slip: 'follows its nose and takes the smallest guess' },
+      ],
+    },
+    ask: 'One candle left. My daughter is out there with Bozena\'s soup.',
+    job: 'The total is `walked` plus `guess`. Write `last_try(paths, wax)`. Return the name with the lowest total, or `SHOUT` if every total is over `wax`. On a tie, the smaller guess, then the first.',
+    given: { paths: '`[name, walked, guess]` each, or none at all', wax: 'how many steps the candle lasts' },
+    done: 'Rope it is. If you hear singing, I am fine.',
+  },
+  returns: [
+    {
+      who: 'A very wet tourist',
+      task: {
+        mode: 'function',
+        checks: [
+          { call: 'soonest([["Ada", 9, 2, 2], ["Bo", 2, 4, 5], ["Cy", 0, 9, 9]], [2, 3])', want: 'Bo' },
+          { call: 'soonest([["Ada", 0, 2, 2], ["Bo", 2, 4, 5], ["Cy", 0, 9, 9]], [2, 3])', want: 'Ada' },
+          { call: 'soonest([["Eve", 1, 5, 5], ["Dan", 3, 1, 1]], [2, 2])', want: 'Dan' },
+          { call: 'soonest([["Zoe", 4, 3, 3], ["Al", 2, 4, 4]], [3, 3])', want: 'Zoe' },
+          { call: 'soonest([["Kit", 5, 1, 1], ["Pia", 2, 6, 6]], [5, 5])', want: 'Pia' },
+          { call: 'soonest([["Gus", 30, 1, 1]], [8, 8])', want: 'Gus' },
+        ],
+        starter: 'def soonest(cabs, here):\n    ',
+        answers: [
+          'def soonest(cabs, here):\n    best = None\n    least = 0\n    for name, busy, row, column in cabs:\n        wait = busy + abs(row - here[0]) + abs(column - here[1])\n        if best is None or wait < least:\n            best = name\n            least = wait\n    return best',
+          'def soonest(cabs, here):\n    def wait(cab):\n        return cab[1] + abs(cab[2] - here[0]) + abs(cab[3] - here[1])\n    return min(cabs, key=wait)[0]',
+        ],
+        wrong: [
+          { code: 'def soonest(cabs, here):\n    def wait(cab):\n        return abs(cab[2] - here[0]) + abs(cab[3] - here[1])\n    return min(cabs, key=wait)[0]', slip: 'calls the nearest one, and it still has somebody in it' },
+          { code: 'def soonest(cabs, here):\n    return min(cabs, key=lambda cab: cab[1])[0]', slip: 'calls the one that is free first, from the other end of town' },
+          { code: 'def soonest(cabs, here):\n    def wait(cab):\n        return cab[1] + cab[2] - here[0] + cab[3] - here[1]\n    return min(cabs, key=wait)[0]', slip: 'lets a cab on the other side arrive before it left' },
+        ],
+      },
+      ask: 'Everybody waves at the nearest cab, which has somebody in it.',
+      job: 'A cab is free after `busy` minutes. Then it drives from `row`, `column` to `here`, one minute for each row and each column. Write `soonest(cabs, here)`. Return who arrives first, the first listed on a tie.',
+      given: { cabs: '`[name, busy, row, column]` each, at least one', here: '`[row, column]` where the tourist waits' },
+      done: 'Bo, six minutes. I wave at the near one anyway.',
+    },
+    {
+      who: 'A signpost painter',
+      task: {
+        mode: 'function',
+        checks: [
+          { call: 'gloomy([3, 2, 4], [9, 7, 4])', want: [2] },
+          { call: 'gloomy([3, 2, 4], [10, 5, 5])', want: [1, 3] },
+          { call: 'gloomy([1, 1, 1, 1], [5, 1, 3, 1])', want: [1, 3] },
+          { call: 'gloomy([2, 6, 1], [9, 8, 1])', want: [2] },
+          { call: 'gloomy([5], [5])', want: [] },
+          { call: 'gloomy([], [])', want: [] },
+        ],
+        starter: 'def gloomy(steps, signs):\n    ',
+        answers: [
+          'def gloomy(steps, signs):\n    out = []\n    for i in range(len(signs)):\n        if signs[i] > sum(steps[i:]):\n            out.append(i + 1)\n    return out',
+          'def gloomy(steps, signs):\n    left = sum(steps)\n    out = []\n    for i, step in enumerate(steps):\n        if signs[i] > left:\n            out.append(i + 1)\n        left -= step\n    return out',
+        ],
+        wrong: [
+          { code: 'def gloomy(steps, signs):\n    out = []\n    for i in range(len(signs)):\n        if signs[i] != sum(steps[i:]):\n            out.append(i + 1)\n    return out', slip: 'blames the cheerful signs as well, the ones that say too little' },
+          { code: 'def gloomy(steps, signs):\n    out = []\n    walked = 0\n    for i in range(len(signs)):\n        walked += steps[i]\n        if signs[i] > walked:\n            out.append(i + 1)\n    return out', slip: 'adds up the road behind instead of the road ahead' },
+          { code: 'def gloomy(steps, signs):\n    out = []\n    for i in range(len(signs)):\n        if signs[i] > steps[i]:\n            out.append(i + 1)\n    return out', slip: 'only counts to the next post, not all the way to the inn' },
+        ],
+      },
+      ask: 'People read my signs and turn back. Which ones are too gloomy?',
+      job: '`steps` says how far each post is from the next, the last from the inn. Write `gloomy(steps, signs)`. Return the numbers of the posts whose sign says too many steps. The first post is 1.',
+      given: { steps: 'how far, post by post', signs: 'steps to the inn, says each sign' },
+      done: 'Only the second one. I was having a bad day.',
+    },
+    {
+      who: 'A mushroom hunter',
+      task: {
+        mode: 'function',
+        checks: [
+          { call: 'dig([1, 6, 3, 5, 2, 9], 2, 4)', want: [2, 1, 3, 4] },
+          { call: 'dig([7, 6, 3, 5, 2, 9], 2, 4)', want: [2, 1, 0, 3] },
+          { call: 'dig([4, 4, 1, 4], 2, 3)', want: [2, 1, 0] },
+          { call: 'dig([5, 2, 9], 0, 3)', want: [0, 1, 2] },
+          { call: 'dig([2, 3, 8], 2, 3)', want: [2, 1, 0] },
+          { call: 'dig([3], 0, 1)', want: [0] },
+        ],
+        starter: 'def dig(smells, start, holes):\n    ',
+        answers: [
+          'def dig(smells, start, holes):\n    dug = [start]\n    left = start - 1\n    right = start + 1\n    while len(dug) < holes:\n        if right >= len(smells) or (left >= 0 and smells[left] >= smells[right]):\n            dug.append(left)\n            left -= 1\n        else:\n            dug.append(right)\n            right += 1\n    return dug',
+          'def dig(smells, start, holes):\n    dug = [start]\n    while len(dug) < holes:\n        edge = [p for p in range(len(smells)) if p not in dug and (p - 1 in dug or p + 1 in dug)]\n        dug.append(max(edge, key=lambda p: smells[p]))\n    return dug',
+        ],
+        wrong: [
+          { code: 'def dig(smells, start, holes):\n    rest = [p for p in range(len(smells)) if p != start]\n    rest = sorted(rest, key=lambda p: -smells[p])\n    return [start] + rest[:holes - 1]', slip: 'runs across the field to a smell she has not reached yet' },
+          { code: 'def dig(smells, start, holes):\n    dug = [start]\n    here = start\n    while len(dug) < holes:\n        near = [p for p in [here - 1, here + 1] if 0 <= p < len(smells) and p not in dug]\n        if not near:\n            break\n        here = max(near, key=lambda p: smells[p])\n        dug.append(here)\n    return dug', slip: 'only looks beside the last hole and forgets the other end' },
+          { code: 'def dig(smells, start, holes):\n    dug = [start]\n    left = start - 1\n    right = start + 1\n    while len(dug) < holes:\n        if right >= len(smells) or (left >= 0 and smells[left] > smells[right]):\n            dug.append(left)\n            left -= 1\n        else:\n            dug.append(right)\n            right += 1\n    return dug', slip: 'goes right on a tie' },
+        ],
+      },
+      ask: 'My pig never crosses the field. She sniffs beside her holes.',
+      job: 'The pig digs at `start`. After that she digs where it smells strongest, out of the places next to any hole. On a tie, the left one. Write `dig(smells, start, holes)`. Return the places in order.',
+      given: { smells: 'how strong each smells, from place 0', start: 'the first place she digs', holes: 'how many holes, never too many' },
+      done: 'Two mushrooms. She looks as if there had been three.',
+    },
+  ],
+}
