@@ -36,7 +36,19 @@ interface Parcel {
 const ease = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t
 
-/** One flame, drawn around its feet. Used on the stage, in the lantern and on the title. */
+// The flame is cut from flat colours with one heavy ink line, in a box 120 wide and 142 high.
+const P = (d: string): Path2D => new Path2D(d)
+let art: { ink: Path2D; red: Path2D; gold: Path2D; pale: Path2D; foot: Path2D[] } | null = null
+const paths = () =>
+  (art ??= {
+    ink: P('M61 141C24 141 9 118 12 89c2-20 17-29 24-44 6-13 0-27 12-44-1 18 15 23 24 37 4 6 5 13 4 19 6-4 9-10 9-18 17 13 26 33 24 54-3 30-19 48-48 48Z'),
+    red: P('M58 134C28 134 16 114 19 91c2-18 16-27 23-42 5-10 3-21 7-31 4 13 15 18 21 28 5 9 4 17 0 25 9-3 16-9 19-17 9 11 14 24 12 40-3 25-17 40-43 40Z'),
+    gold: P('M58 131c-21 0-31-15-29-34 2-16 14-23 20-37 3 11 13 16 17 24 3 6 2 11 0 16 7-1 14-5 18-12 6 8 8 16 6 24-3 13-14 19-32 19Z'),
+    pale: P('M57 128c-14 0-22-9-21-21 1-13 11-19 17-30 9 9 26 16 26 31 0 12-8 20-22 20Z'),
+    foot: [P('M37 128c-9 2-13 6-11 9 3 4 17 3 21-2Z'), P('M81 128c9 2 14 6 12 9-3 4-17 3-21-2Z')],
+  })
+
+/** One flame, drawn around its feet. `size` is about the width of its body. Used on the stage, in the lantern and on the title. */
 export function drawGlim(
   c: CanvasRenderingContext2D,
   o: { x: number; y: number; size: number; time: number; mood?: Mood; lean?: number; squash?: number; look?: { x: number; y: number }; blink?: number; alpha?: number },
@@ -45,91 +57,107 @@ export function drawGlim(
   const lean = o.lean ?? 0
   const q = o.squash ?? 0
   const mood = o.mood ?? 'calm'
-  const a = o.alpha ?? 1
+  const a = paths()
+  const k = (s * 1.32) / 120
   c.save()
   c.translate(x, y)
-  c.globalAlpha = a
+  c.globalAlpha = o.alpha ?? 1
+  c.scale(k * (1 + q * 0.32), k * (1 - q * 0.32))
+  // Two flat rings of light behind it, the way every lamp in the town glows.
+  c.fillStyle = 'rgba(255,170,70,.20)'
+  c.beginPath()
+  c.arc(0, -66, 104 + Math.sin(t * 5) * 3, 0, Math.PI * 2)
+  c.fill()
+  c.fillStyle = 'rgba(255,196,96,.20)'
+  c.beginPath()
+  c.arc(0, -64, 82 + Math.sin(t * 7 + 1) * 3, 0, Math.PI * 2)
+  c.fill()
 
-  c.globalCompositeOperation = 'lighter'
-  const halo = c.createRadialGradient(0, -s * 0.5, 0, 0, -s * 0.5, s * 2.6)
-  halo.addColorStop(0, 'rgba(255,176,82,.42)')
-  halo.addColorStop(0.35, 'rgba(255,132,48,.15)')
-  halo.addColorStop(1, 'rgba(255,120,40,0)')
-  c.fillStyle = halo
-  c.fillRect(-s * 2.7, -s * 3.2, s * 5.4, s * 5.4)
-  c.globalCompositeOperation = 'source-over'
-
-  // Three tongues inside one another. The tip trails behind, like cloth.
-  const tongue = (k: number, wob: number, phase: number) => {
-    const w = s * 0.46 * k * (1 + q * 0.5)
-    const h = s * 1.28 * k * (1 - q * 0.45)
-    const tip = -lean * s * 0.62 * k + Math.sin(t * 9 + phase) * s * wob
-    const side = Math.sin(t * 7.3 + phase * 1.7) * s * wob * 0.5
-    c.beginPath()
-    c.moveTo(0, 0)
-    c.bezierCurveTo(w * 1.18, 0, w * 1.28 + side, -h * 0.5, w * 0.5 + tip * 0.3, -h * 0.72)
-    c.bezierCurveTo(w * 0.24 + tip * 0.6, -h * 0.84, tip * 0.9 + w * 0.1, -h * 0.9, tip, -h * 1.06)
-    c.bezierCurveTo(tip * 0.7 - w * 0.2, -h * 0.86, -w * 0.62 + tip * 0.3, -h * 0.76, -w * 0.94 + side, -h * 0.5)
-    c.bezierCurveTo(-w * 1.34, -h * 0.24, -w * 1.02, 0, 0, 0)
-    c.closePath()
+  c.lineJoin = 'round'
+  c.strokeStyle = '#120a2a'
+  /** Bend the tongue around its foot: higher parts trail further. */
+  const tongue = (p: Path2D, colour: string, wob: number, phase: number, about: number) => {
+    c.save()
+    c.translate(0, -(140 - about))
+    c.transform(1, 0, lean * 0.34 + Math.sin(t * 9 + phase) * wob, 1 + Math.sin(t * 11 + phase) * wob * 0.5, 0, 0)
+    c.translate(-60, -about)
+    c.fillStyle = colour
+    c.fill(p)
+    c.restore()
   }
-  const g1 = c.createLinearGradient(0, 0, 0, -s * 1.3)
-  g1.addColorStop(0, '#ff7a1f')
-  g1.addColorStop(0.55, '#ff9a34')
-  g1.addColorStop(1, '#ff6a1a')
-  tongue(1, 0.075, 0)
-  c.fillStyle = g1
-  c.fill()
-  tongue(0.76, 0.06, 1.1)
-  c.fillStyle = '#ffc24a'
-  c.fill()
-  tongue(0.52, 0.045, 2.3)
-  c.fillStyle = '#fff1c2'
-  c.fill()
+  if (q < 0.25) {
+    c.save()
+    c.translate(-60, -140)
+    for (const p of a.foot) {
+      c.fillStyle = '#c4452f'
+      c.lineWidth = 5
+      c.fill(p)
+      c.stroke(p)
+    }
+    c.restore()
+  }
+  tongue(a.ink, '#120a2a', 0.05, 0, 136)
+  tongue(a.red, '#f0593b', 0.05, 0, 136)
+  tongue(a.gold, '#ffb03f', 0.075, 1.4, 132)
+  tongue(a.pale, '#fff1c4', 0.03, 2.2, 128)
 
   // The eyes sit low and wide, and they look where it is about to go.
-  const lx = (o.look?.x ?? 0) * s * 0.07 - lean * s * -0.04
-  const ly = (o.look?.y ?? 0) * s * 0.05
-  const ex = s * 0.155
-  const ey = -s * 0.4 * (1 - q * 0.3)
+  const lx = (o.look?.x ?? 0) * 6 + lean * 7
+  const ly = (o.look?.y ?? 0) * 4
   const blink = Math.max(0.08, 1 - (o.blink ?? 0))
-  c.fillStyle = '#43160a'
-  c.strokeStyle = '#43160a'
+  c.fillStyle = '#1a0f30'
+  c.strokeStyle = '#1a0f30'
   c.lineCap = 'round'
-  c.lineWidth = s * 0.055
   for (const side of [-1, 1]) {
-    const px = side * ex + lx
-    const py = ey + ly
+    const px = side * 13.5 + lx
+    const py = -41 + ly
     c.beginPath()
+    c.lineWidth = 5
     if (mood === 'shut') {
-      c.arc(px, py - s * 0.03, s * 0.065, 0.15 * Math.PI, 0.85 * Math.PI)
+      c.arc(px, py - 3, 7.5, 0.12 * Math.PI, 0.88 * Math.PI)
       c.stroke()
     } else if (mood === 'proud') {
-      c.arc(px, py + s * 0.05, s * 0.075, 1.12 * Math.PI, 1.88 * Math.PI)
+      c.arc(px, py + 5, 8, 1.1 * Math.PI, 1.9 * Math.PI)
       c.stroke()
     } else if (mood === 'flat') {
-      c.moveTo(px - s * 0.07, py)
-      c.lineTo(px + s * 0.07, py)
+      c.moveTo(px - 7, py)
+      c.lineTo(px + 7, py)
       c.stroke()
     } else {
-      const big = mood === 'wide' ? 1.35 : 1
-      c.ellipse(px, py, s * 0.058 * big, s * 0.1 * big * blink, 0, 0, Math.PI * 2)
+      const big = mood === 'wide' ? 1.28 : 1
+      c.ellipse(px, py, 7 * big, 11.5 * big * blink, 0, 0, Math.PI * 2)
       c.fill()
-      if (mood === 'work' || mood === 'sad') {
-        c.lineWidth = s * 0.05
+      if (blink > 0.5) {
+        c.fillStyle = '#fff'
         c.beginPath()
-        const tilt = (mood === 'work' ? 1 : -1) * side * s * 0.035
-        c.moveTo(px - s * 0.08, py - s * 0.17 - tilt * side * -1)
-        c.lineTo(px + s * 0.08, py - s * 0.17 + tilt * side * -1)
+        c.arc(px + 2.8 * big, py - 5 * big, 3 * big, 0, Math.PI * 2)
+        c.fill()
+        c.fillStyle = '#1a0f30'
+      }
+      if (mood === 'work' || mood === 'sad') {
+        const tilt = (mood === 'work' ? 1 : -1) * side * 3
+        c.lineWidth = 4
+        c.beginPath()
+        c.moveTo(px - 7, py - 17 - tilt * -side)
+        c.lineTo(px + 7, py - 17 + tilt * -side)
         c.stroke()
       }
     }
   }
-  if (mood === 'wide') {
-    c.beginPath()
-    c.ellipse(lx, ey + s * 0.2, s * 0.045, s * 0.06, 0, 0, Math.PI * 2)
-    c.fill()
+  c.lineWidth = 3.4
+  c.beginPath()
+  if (mood === 'wide') c.ellipse(lx, -22 + ly, 5, 6.5, 0, 0, Math.PI * 2)
+  else if (mood === 'proud') c.arc(lx, -29 + ly, 8, 0.1 * Math.PI, 0.9 * Math.PI)
+  else if (mood === 'flat' || mood === 'work') {
+    c.moveTo(lx - 4, -25 + ly)
+    c.lineTo(lx + 4, -25 + ly)
+  } else if (mood === 'sad') c.arc(lx, -18 + ly, 6, 1.2 * Math.PI, 1.8 * Math.PI)
+  else {
+    c.moveTo(lx - 4.5, -26 + ly)
+    c.quadraticCurveTo(lx, -22 + ly, lx + 4.5, -26 + ly)
   }
+  if (mood === 'wide') c.fill()
+  else c.stroke()
   c.restore()
 }
 
@@ -157,6 +185,9 @@ export class Flame {
   /** 1 is normal; the stage raises it when somebody presses skip */
   speed = 1
   still = false
+  /** small enough to walk between the lines without standing on the one above */
+  small = false
+  private grown = 1
 
   constructor(parent: HTMLElement) {
     this.canvas.className = 'flame'
@@ -240,6 +271,7 @@ export class Flame {
     const dt = real * this.speed
     this.time += real
     this.shown += (this.want - this.shown) * Math.min(1, real * 12)
+    this.grown += ((this.small ? 0.68 : 1) - this.grown) * Math.min(1, real * 10)
     if (this.hop) {
       const h = this.hop
       const before = this.x
@@ -286,33 +318,45 @@ export class Flame {
     const c = this.c
     const r = Math.min(2, devicePixelRatio || 1)
     c.clearRect(0, 0, this.canvas.width / r, this.canvas.height / r)
-    c.save()
-    c.globalCompositeOperation = 'lighter'
+    // Sparks are little cuts of flat colour, thrown the way they fly.
     for (const s of this.sparks) {
       const k = 1 - s.age / s.life
-      c.fillStyle = `hsla(${s.hue},100%,${58 + k * 18}%,${k})`
+      const long = s.size * (1.2 + Math.min(2.4, Math.hypot(s.vx, s.vy) / 90)) * (0.5 + k * 0.5)
+      const wide = s.size * (0.35 + k * 0.65)
+      c.save()
+      c.translate(s.x, s.y)
+      c.rotate(Math.atan2(s.vy, s.vx))
+      c.fillStyle = k > 0.62 ? '#fff1c4' : k > 0.3 ? '#ffc64b' : '#f0593b'
       c.beginPath()
-      c.arc(s.x, s.y, s.size * (0.4 + k * 0.6), 0, Math.PI * 2)
+      c.moveTo(long, 0)
+      c.lineTo(0, wide)
+      c.lineTo(-long, 0)
+      c.lineTo(0, -wide)
+      c.closePath()
       c.fill()
+      c.restore()
     }
-    c.restore()
     for (const p of this.parcels) {
       const e = ease(p.t)
       const x = mix(p.x0, p.x1, e)
       const y = mix(p.y0, p.y1, e) - Math.sin(Math.PI * e) * p.lift
       c.save()
       c.translate(x, y)
-      c.rotate(Math.sin(p.t * Math.PI * 2) * 0.06)
-      const k = 1 + Math.sin(Math.PI * e) * 0.18
+      c.rotate(Math.sin(p.t * Math.PI * 2) * 0.09)
+      const k = 1 + Math.sin(Math.PI * e) * 0.22
       c.scale(k, k)
-      c.font = `640 ${p.size}px "Unlit Code", ui-monospace, monospace`
+      c.font = `800 ${p.size}px "Unlit Code", ui-monospace, monospace`
       c.textAlign = 'center'
       c.textBaseline = 'middle'
-      c.shadowColor = 'rgba(255,150,50,.95)'
-      c.shadowBlur = 18
+      c.lineJoin = 'round'
+      c.strokeStyle = 'rgba(240,89,59,.55)'
+      c.lineWidth = p.size * 0.62
+      c.strokeText(p.text, 0, 0)
+      c.strokeStyle = '#120a2a'
+      c.lineWidth = p.size * 0.3
+      c.strokeText(p.text, 0, 0)
       c.fillStyle = p.colour
       c.fillText(p.text, 0, 0)
-      c.shadowBlur = 0
       c.restore()
     }
     if (this.shown > 0.02) {
@@ -321,7 +365,7 @@ export class Flame {
       drawGlim(c, {
         x: this.x,
         y: this.y,
-        size: this.size * (0.4 + 0.6 * this.shown),
+        size: this.size * this.grown * (0.4 + 0.6 * this.shown),
         time: this.time,
         mood: this.mood,
         lean: this.lean,

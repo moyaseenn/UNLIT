@@ -1,8 +1,9 @@
-"""Cuts the game's three typefaces out of open fonts (SIL OFL 1.1):
+"""Cuts the game's four typefaces out of open fonts (SIL OFL 1.1):
 
-  Unlit Code   Recursive, mono and casual, weights 400 to 900
-  Unlit Voice  Mirza 500 and 700, what people say
-  Unlit Sign   Rakkas, painted signs and titles
+  Unlit Code   Recursive, mono and casual, weights 400 to 900: code, and signs made of code
+  Unlit Voice  Shantell Sans, weights 400 to 800: what people say, comic lettering
+  Unlit Hand   Shantell Sans, loose and bouncy: N.'s pencil notes
+  Unlit Sign   Rakkas, painted shop names
 
 Canvas text can't set font axes, so the mono and casual axes are fixed here.
 Usage: python3 tools/fonts/make.py <folder with the npm font packages>
@@ -30,15 +31,20 @@ rename(f, "Unlit Code")
 f.flavor = "woff2"
 f.save(out / "code.woff2")
 
-for name, path in {
-    "voice-500": "@fontsource/mirza/files/mirza-latin-500-normal.woff2",
-    "voice-700": "@fontsource/mirza/files/mirza-latin-700-normal.woff2",
-    "sign": "@fontsource/rakkas/files/rakkas-latin-400-normal.woff2",
-}.items():
-    f = TTFont(src / path)
-    rename(f, "Unlit Sign" if name == "sign" else "Unlit Voice")
+shantell = src / "@fontsource-variable/shantell-sans/files/shantell-sans-latin-full-normal.woff2"
+for name, family, axes in [
+    ("voice", "Unlit Voice", {"BNCE": 0, "INFM": 0, "SPAC": 0, "wght": (400, 800)}),
+    ("hand", "Unlit Hand", {"BNCE": 14, "INFM": 100, "SPAC": 0, "wght": 420}),
+]:
+    f = instancer.instantiateVariableFont(TTFont(shantell), axes)
+    rename(f, family)
     f.flavor = "woff2"
     f.save(out / f"{name}.woff2")
+
+f = TTFont(src / "@fontsource/rakkas/files/rakkas-latin-400-normal.woff2")
+rename(f, "Unlit Sign")
+f.flavor = "woff2"
+f.save(out / "sign.woff2")
 
 for p in sorted(out.glob("*.woff2")):
     cmap = TTFont(p).getBestCmap()

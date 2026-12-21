@@ -1,0 +1,28 @@
+/**
+ * The front of the building, as far as the stage needs to know it. The world
+ * draws it with real ledges; the bench draws it flat. Rows and columns are those
+ * of the shape (src/world/shape.ts), so both agree on where a letter stands.
+ */
+import type { Shape } from '../world/shape'
+
+export interface Cell {
+  row: number
+  col: number
+}
+
+export interface Board {
+  /** the answer the town is waiting for, hanging there dark */
+  want(shape: Shape | null): void
+  /** what the program has said so far, over the goal */
+  got(shape: Shape | null): void
+  /** where a letter or a block stands on the screen, in CSS pixels. It need not exist yet */
+  spot(row: number, col: number): { x: number; y: number }
+  /** right at last: it turns solid. false takes the light away again */
+  solid(on: boolean): void
+  /** a moth sits down on one of them, or leaves */
+  moth(at: Cell | null): void
+  /** which one is under this point */
+  at(x: number, y: number): Cell | null
+  /** brighten one, to show where a thread of light starts */
+  touch(at: Cell | null): void
+}

@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<base href="/">
+<link rel="icon" href="data:,">
+<title>floor bench</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #161a4c; overflow: hidden; }
+  .bg { position: fixed; inset: 0; background: url(/.cache/bg-code.png) center/cover; transform: scaleX(-1); }
+  .veil { position: fixed; inset: 0; background: radial-gradient(58% 70% at 74% 50%, rgba(22, 26, 76, .82), rgba(22, 26, 76, .6) 60%, transparent 100%); }
+  .front { position: fixed; background: #3a1a45; opacity: .9; border: 6px solid #120a2a; }
+  .block { position: absolute; text-align: center; font: 800 20px "Unlit Code", monospace; white-space: pre; box-sizing: border-box; }
+  .goal { color: transparent; -webkit-text-stroke: 2px #8f92d6; }
+  .got { color: #ffd35c; -webkit-text-stroke: .18em #120a2a; paint-order: stroke fill; }
+  .got.other { color: #c9c0f2; }
+  .got.solid { color: #fff1c4; background: #e59a24; }
+  .mothspot { position: absolute; width: 26px; height: 26px; margin: -13px; border-radius: 50%; background: #d9d2ff; border: 3px solid #120a2a; }
+</style>
+<body><div class="bg"></div><div class="veil"></div><div class="front"></div><script type="module" src="/dev/floor.ts"></script></body>

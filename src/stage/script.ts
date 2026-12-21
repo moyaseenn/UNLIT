@@ -6,6 +6,7 @@
  * can step forwards and backwards and jump anywhere without replaying.
  */
 import type { RepoView, TraceEvent, Val } from '../engine/types'
+import { short } from './shown'
 
 export type Effect =
   | { k: 'read'; n: string; v: Val; c0: number; c1: number }
@@ -18,8 +19,8 @@ export type Effect =
   | { k: 'repo'; repo: RepoView }
 
 export interface Frame {
-  /** null for the main program */
-  fn: string | null
+  /** what was asked, `fare(6, 3)`; null for the main program */
+  call: string | null
   names: ReadonlyMap<string, Val>
 }
 
@@ -29,8 +30,9 @@ export interface Moment {
   line: number
   file?: string
   depth: number
-  /** the function being entered or left */
+  /** the function being entered or left, and how it was asked */
   fn?: string
+  call?: string
   /** what it was given, or what it gives back */
   args?: [string, Val][]
   value?: Val
@@ -42,13 +44,22 @@ export interface Moment {
   repo?: RepoView
 }
 
-const top: Frame = { fn: null, names: new Map() }
+const top: Frame = { call: null, names: new Map() }
+
+/** `total([3, 5], 2)`, shortened so that it fits on a board. Making an object is written the way it was asked for. */
+const asked = (name: string, all: readonly [string, Val][]): string => {
+  const [cls, method] = name.split('.')
+  const fn = method === '__init__' || method === '<init>' ? cls! : (method ?? name)
+  const args = all[0]?.[0] === 'self' || all[0]?.[0] === 'this' ? all.slice(1) : all
+  const each = args.length > 3 ? 7 : args.length > 1 ? 11 : 18
+  return `${fn}(${args.map(([, v]) => short(v.r, each)).join(', ')})`
+}
 
 function withName(frame: Frame, n: string, v: Val | null): Frame {
   const names = new Map(frame.names)
   if (v) names.set(n, v)
   else names.delete(n)
-  return { fn: frame.fn, names }
+  return { call: frame.call, names }
 }
 
 export function toMoments(events: readonly TraceEvent[]): Moment[] {
@@ -119,8 +130,8 @@ export function toMoments(events: readonly TraceEvent[]): Moment[] {
         break
       case 'call':
         waiting.push({ line: now.line, file: now.file })
-        frames = [...frames, { fn: e.fn, names: new Map(e.args) }]
-        open({ kind: 'call', line: e.l, file: e.file, depth: e.d, fn: e.fn, args: e.args })
+        frames = [...frames, { call: asked(e.fn, e.args), names: new Map(e.args) }]
+        open({ kind: 'call', line: e.l, file: e.file, depth: e.d, fn: e.fn, call: asked(e.fn, e.args), args: e.args })
         break
       case 'ret': {
         const back = waiting.pop() ?? { line: now.line }

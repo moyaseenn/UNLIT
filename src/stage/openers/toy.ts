@@ -1,0 +1,104 @@
+/**
+ * Toy: a program that is already running, with dials in it. Turn a dial and the
+ * building answers at once. You find out what a number does by moving it.
+ */
+import type { Opener } from '../../content/town'
+import { shapeOf } from '../../world/shape'
+import { dialsOf, fill, spotsOf } from '../dials'
+import type { Scene } from '../scene'
+
+export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promise<boolean> {
+  const { stage, spec, host } = s
+  const e = stage.editor
+  const dials = dialsOf(o.code)
+  const at = dials.map(d => Math.max(0, d.options.indexOf(d.start)))
+  const values = (): string[] => dials.map((d, i) => d.options[at[i]!]!)
+  let on = 0
+  let turns = 0
+  let asked = 0
+  let shown = 0
+  let done: () => void = () => undefined
+  const won = new Promise<void>(r => (done = r))
+
+  const mark = (): void => e.mark(spotsOf(o.code, values()).map((d, i) => ({ ...d, class: i === on ? 'c-dial c-turn' : 'c-dial' })))
+  const show = async (): Promise<void> => {
+    const code = fill(o.code, values())
+    if (e.code !== code) e.write(code)
+    mark()
+    const mine = ++asked
+    const run = await host.engine.demo('stdout', code)
+    // Answers can overtake each other while a dial spins.
+    if (mine < shown || s.signal.aborted) return
+    shown = mine
+    const out = run.error ? '' : run.out.replace(/\n$/, '')
+    host.board.got(out ? shapeOf(out, true) : null)
+    if (run.error) s.glim('I cannot read that. Turn it on.', 'down')
+    if (mine === asked && !run.error && out === o.goal) done()
+  }
+  const turn = (d: number): void => {
+    const next = Math.max(0, Math.min(dials[on]!.options.length - 1, at[on]! + d))
+    if (next === at[on]) return
+    at[on] = next
+    host.sound('dial', next)
+    if (++turns === 1) s.glim(o.ask, 'down')
+    void show()
+  }
+  const step = (d: number): void => {
+    on = (on + d + dials.length) % dials.length
+    mark()
+  }
+  const key = (ev: KeyboardEvent): void => {
+    const k = ev.key
+    if (k === 'ArrowUp' || k === 'w') turn(1)
+    else if (k === 'ArrowDown' || k === 's') turn(-1)
+    else if (k === 'ArrowLeft' || k === 'a') step(-1)
+    else if (k === 'ArrowRight' || k === 'd' || k === 'Tab') step(1)
+    else return
+    ev.preventDefault()
+    ev.stopPropagation()
+  }
+  /** Click the upper half of a dial to turn it up, the lower half to turn it down. */
+  const press = (ev: PointerEvent): void => {
+    spotsOf(o.code, values()).forEach((d, i) => {
+      const b = e.box(d.line, d.c0, d.c1)
+      if (!b || ev.clientX < b.x0 - 12 || ev.clientX > b.x1 + 12 || ev.clientY < b.y0 - 14 || ev.clientY > b.y1 + 14) return
+      on = i
+      ev.preventDefault()
+      turn(ev.clientY < (b.y0 + b.y1) / 2 ? 1 : -1)
+    })
+  }
+  const wheel = (ev: WheelEvent): void => {
+    turn(ev.deltaY < 0 ? 1 : -1)
+    ev.preventDefault()
+  }
+  addEventListener('keydown', key, true)
+  stage.code.addEventListener('pointerdown', press, true)
+  stage.code.addEventListener('wheel', wheel, { passive: false })
+  stage.prompt([
+    { key: '↑', label: 'more', run: () => turn(1) },
+    { key: '↓', label: 'less', run: () => turn(-1) },
+    ...(dials.length > 1 ? [{ key: '→', label: 'the next dial', run: () => step(1) }] : []),
+  ])
+  host.board.want(shapeOf(o.goal, true))
+  s.glim([spec.tell[0], o.ask].filter(Boolean).join(' '), 'down')
+  try {
+    await show()
+    await s.until(won)
+    host.sound('right')
+    host.board.solid(true)
+    e.mark([])
+    stage.flame.mood = 'proud'
+    stage.prompt([])
+    await s.rest(1000)
+  } finally {
+    removeEventListener('keydown', key, true)
+    stage.code.removeEventListener('pointerdown', press, true)
+    stage.code.removeEventListener('wheel', wheel)
+    host.board.solid(false)
+    host.board.want(null)
+    host.board.got(null)
+    stage.flame.mood = 'calm'
+  }
+  // Fishing around is a fine way to find out. Fishing for very long earns the scrap.
+  return turns <= dials.reduce((n, d) => n + d.options.length, 0) * 2 + 4
+}

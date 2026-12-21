@@ -1,196 +1,329 @@
 /**
- * Names are lanterns on a wire. A lantern is a value, the tag tied to it is the
- * name, and that is the only thing a lantern ever means in this game. Entering a
- * function hangs a new wire in front of the old one, with only its own names.
+ * The line the lanterns hang on. It is tied to the building and runs out over
+ * the dark street. Names are tags: `=` finds or makes a lantern on the right,
+ * then ties the name on the left to it, so two names given to one list are two
+ * tags on one lantern, and they swing together.
+ *
+ * Going into a function hangs a new line in front of the old one with only its
+ * own lanterns. Coming back takes it down.
  */
 import type { Val } from '../engine/types'
+import { INK, lantern, type Drawn } from './lantern'
 
 const shown = (v: Val): boolean => v.t !== 'fn' && v.t !== 'other'
+/** lists, dictionaries, sets and objects can carry two names; numbers and words are redrawn */
+const shares = (v: Val): boolean => v.id !== undefined && (v.t === 'list' || v.t === 'dict' || v.t === 'set' || v.t === 'obj')
+/** how many of the lines behind the front one can still be seen */
+const BEHIND = 2
 
-function lamp(v: Val): DocumentFragment {
-  const f = document.createDocumentFragment()
-  const span = (cls: string, text: string) => {
-    const e = document.createElement('span')
-    e.className = cls
-    e.textContent = text
-    return e
-  }
-  const cell = (x: Val) => span(`cell v-${x.t}`, clip(plain(x), 12))
-  if ((v.t === 'list' || v.t === 'tuple' || v.t === 'set') && v.xs) {
-    if (!v.xs.length) f.append(span('cell empty', v.t === 'set' ? 'empty set' : v.r))
-    v.xs.slice(0, 8).forEach(x => f.append(cell(x)))
-    const rest = (v.n ?? v.xs.length) - Math.min(8, v.xs.length)
-    if (rest > 0) f.append(span('more', `+${rest}`))
-  } else if (v.t === 'dict' && v.kv) {
-    if (!v.kv.length) f.append(span('cell empty', '{}'))
-    v.kv.slice(0, 5).forEach(([k, x]) => {
-      const e = document.createElement('span')
-      e.className = 'pair'
-      e.append(span('k', clip(k, 10)), cell(x))
-      f.append(e)
-    })
-    const rest = (v.n ?? v.kv.length) - Math.min(5, v.kv.length)
-    if (rest > 0) f.append(span('more', `+${rest}`))
-  } else if (v.t === 'obj' && v.kv?.length) {
-    f.append(span('cls', v.cls ?? 'thing'))
-    v.kv.slice(0, 5).forEach(([k, x]) => {
-      const e = document.createElement('span')
-      e.className = 'pair'
-      e.append(span('k', clip(k, 10)), cell(x))
-      f.append(e)
-    })
-  } else f.append(span(`one v-${v.t}`, clip(v.r, 24)))
-  return f
+interface Lamp {
+  names: string[]
+  v: Val
+  given: boolean
+  say?: string
+  el: HTMLElement
+  d: Drawn
 }
 
-const plain = (v: Val): string => v.r
-const clip = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
-
-interface Lantern {
+interface Room {
+  /** `fare(6, 3)`, or null for the main program */
+  call: string | null
   el: HTMLElement
-  body: HTMLElement
-  v: Val
+  lamps: Lamp[]
+}
+
+export interface HangOptions {
+  given?: string | true
+  quick?: boolean
+  depth?: number
 }
 
 export class Wire {
   readonly el = document.createElement('div')
-  private rooms: { fn: string | null; el: HTMLElement; names: Map<string, Lantern> }[] = []
+  private rope = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  private rooms: Room[] = []
+  private board: HTMLElement | null = null
+  private box = { w: 700, h: 200 }
+  /** pixels of rope kept free on the left, for the order slip */
+  private kept = 0
+  /** size of a lantern, in CSS pixels */
+  size = 20
+  still = false
 
   constructor(parent: HTMLElement) {
     this.el.className = 'wires'
+    this.rope.setAttribute('class', 'rope')
+    this.rope.setAttribute('aria-hidden', 'true')
+    this.el.append(this.rope)
     parent.append(this.el)
     this.clear()
   }
 
+  /** Where the line hangs, in pixels, and how much of its left end is taken. */
+  place(w: number, h: number, size: number, kept = 0): void {
+    this.box = { w, h }
+    this.size = size
+    this.kept = kept
+    this.layout()
+  }
+
   clear(): void {
-    this.el.replaceChildren()
+    this.board = null
+    for (const r of this.rooms) r.el.remove()
     this.rooms = []
     this.enter(null)
   }
 
-  private get room() {
+  private get room(): Room {
     return this.rooms[this.rooms.length - 1]!
   }
 
-  enter(fn: string | null): void {
+  /** Go into a function: a new rope in front, with what was asked on a board. */
+  enter(call: string | null, quick = false): void {
     const el = document.createElement('div')
     el.className = 'wire'
-    if (fn) {
+    if (call) {
       const sign = document.createElement('div')
       sign.className = 'room'
-      sign.textContent = `${fn}( )`
+      sign.textContent = call
       el.append(sign)
-      el.animate([{ transform: 'translateY(-16px) scale(1.04)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-out' })
+      if (!quick && !this.still) el.animate([{ transform: 'translateY(-40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,1.3,.4,1)' })
     }
     this.el.append(el)
-    this.rooms.push({ fn, el, names: new Map() })
-    this.stack()
+    this.rooms.push({ call, el, lamps: [] })
+    this.layout()
   }
 
   leave(): void {
     if (this.rooms.length < 2) return
     const r = this.rooms.pop()!
-    r.el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-14px)' }], { duration: 160 }).finished.finally(() => r.el.remove())
-    this.stack()
+    if (this.still) r.el.remove()
+    else r.el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-60px)' }], { duration: 170, easing: 'ease-in' }).finished.finally(() => r.el.remove())
+    this.layout()
   }
 
-  private stack(): void {
-    this.rooms.forEach((r, i) => r.el.style.setProperty('--back', String(Math.min(4, this.rooms.length - 1 - i))))
+  /** How far down the rope hangs at x. */
+  private sag(x: number): number {
+    const { w, h } = this.box
+    const t = Math.min(1, Math.max(0, x / w))
+    return h * 0.03 + Math.sin(Math.PI * Math.min(1, t * 1.02)) * h * 0.1
   }
 
-  /** Hang a value, or untie the tag and tie it to a new one. */
-  hang(name: string, v: Val, opts: { given?: string | true; quick?: boolean; depth?: number } = {}): HTMLElement | null {
-    if (!shown(v)) return null
-    const room = this.rooms[Math.min(opts.depth ?? this.rooms.length - 1, this.rooms.length - 1)] ?? this.room
-    let l = room.names.get(name)
-    if (!l) {
-      const el = document.createElement('div')
-      el.className = `lantern${opts.given ? ' given' : ''}`
-      const tag = document.createElement('div')
-      tag.className = 'tag'
-      tag.textContent = name
-      const body = document.createElement('div')
-      body.className = 'lamp'
-      el.append(tag, body)
-      if (typeof opts.given === 'string') {
-        const say = document.createElement('div')
-        say.className = 'what'
-        say.textContent = opts.given
-        el.append(say)
-      }
-      room.el.append(el)
-      l = { el, body, v }
-      room.names.set(name, l)
-      if (!opts.quick) el.animate([{ transform: 'translateY(-26px) rotate(-7deg)', opacity: 0 }, { transform: 'rotate(4deg)', opacity: 1, offset: 0.6 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' })
-    } else if (!opts.quick && l.v.r !== v.r) {
-      l.body.animate([{ filter: 'brightness(.4)', transform: 'translateY(8px) scale(.86)' }, { filter: 'brightness(1.9)', transform: 'scale(1.08)', offset: 0.55 }, { filter: 'none', transform: 'none' }], { duration: 300, easing: 'ease-out' })
+  /** Spread the lanterns along the rope; shrink them only when they can't fit. */
+  layout(): void {
+    const { w, h } = this.box
+    if (!w) return
+    this.el.style.width = `${w}px`
+    this.el.style.height = `${h}px`
+    this.el.style.fontSize = `${this.size}px`
+    this.rope.setAttribute('viewBox', `0 0 ${w} ${h}`)
+    const line = (dy: number, sag: number): string => {
+      let d = `M${-w * 0.06} ${dy - h * 0.02}`
+      for (let i = 0; i <= 16; i++) d += `L${((w * 1.2 * i) / 16).toFixed(1)} ${(dy + this.sag((w * 1.2 * i) / 16) * sag).toFixed(1)}`
+      return d
     }
-    l.v = v
-    l.body.replaceChildren(lamp(v))
-    l.body.dataset.t = v.t
-    this.share()
-    return l.body
+    const front = this.rooms.length - 1
+    this.rope.innerHTML = this.rooms
+      .map((_, i) => ({ i, back: front - i }))
+      .filter(r => r.back <= BEHIND)
+      .map(r => {
+        const d = line(-r.back * h * 0.16, 1 - r.back * 0.2)
+        const dim = r.back ? 0.5 : 1
+        return `<g opacity="${dim}"><path d="${d}" stroke="${INK}" stroke-width="7"/><path d="${d}" stroke="${r.back ? '#8f92d6' : '#f6e7c6'}" stroke-width="2.6"/></g>`
+      })
+      .join('')
+
+    this.rooms.forEach((room, i) => {
+      const back = front - i
+      room.el.style.opacity = back > BEHIND ? '0' : back ? '.42' : '1'
+      room.el.style.transform = back ? `translateY(${-h * 0.16 * Math.min(back, BEHIND + 1)}px) scale(${1 - 0.12 * Math.min(back, BEHIND)})` : ''
+      room.el.classList.toggle('behind', back > 0)
+      const start = room.call ? 0 : this.kept
+      const board = room.call ? room.el.querySelector<HTMLElement>('.room') : i ? null : this.board
+      if (board) {
+        // A long question is written smaller, so that it always fits on the rope.
+        board.style.fontSize = ''
+        const room = (w - start) * (i || !this.rooms[0]!.lamps.length ? 0.96 : 0.5)
+        if (board.offsetWidth > room) board.style.fontSize = `${Math.max(0.55, room / board.offsetWidth)}em`
+        board.style.left = `${start}px`
+        board.style.top = `${this.sag(start + board.offsetWidth / 2)}px`
+      }
+      const widths = room.lamps.map(l => l.d.w / 10)
+      const gap = 1.1
+      const need = widths.reduce((a, b) => a + b, 0) + gap * Math.max(0, widths.length - 1)
+      // The lanterns say it all when there is no room for the board that asks.
+      const tight = !!board && !room.call && room.lamps.length > 0 && w - start - board.offsetWidth - this.size < need * this.size * 0.86
+      if (board && !room.call) board.style.visibility = tight ? 'hidden' : ''
+      const from = start + (board && !tight ? board.offsetWidth + this.size * 1.4 : 0)
+      const free = w - from
+      const tall = Math.max(1, ...room.lamps.map(l => l.d.h / 10 + (l.say ? 2.2 : 0)))
+      // As big as asked for, unless the row or the tallest one would not fit.
+      const size = Math.min(this.size, free / Math.max(1, need), (h * 0.86) / tall)
+      const spare = Math.max(0, free - need * size)
+      const loose = room.lamps.length > 1 ? Math.min(size * 1.6, spare / (room.lamps.length + 1)) : 0
+      let x = from + Math.max(0, (spare - loose * (room.lamps.length - 1)) * (board ? 0.1 : this.kept ? 0.28 : 0.36))
+      room.lamps.forEach((l, k) => {
+        const lw = widths[k]! * size
+        l.el.style.setProperty('--wide', `${(lw + gap * size + loose * 0.9) / size}em`)
+        const mid = x + lw / 2
+        l.el.style.fontSize = `${size}px`
+        l.el.style.left = `${mid}px`
+        l.el.style.top = `${this.sag(mid)}px`
+        x += lw + gap * size + loose
+      })
+    })
+  }
+
+  private draw(l: Lamp): void {
+    l.d = lantern(l.names, l.v, { given: l.given })
+    const old = l.el.querySelector('.body')
+    const body = document.createElement('div')
+    body.className = 'body'
+    body.innerHTML = l.d.svg
+    if (old) old.replaceWith(body)
+    else l.el.prepend(body)
+    l.el.dataset.names = l.names.join(' ')
+  }
+
+  /**
+   * Tie a name to a value. A name that is already tied is untied first, and a
+   * lantern nobody has a name for any more goes out.
+   */
+  hang(name: string, v: Val, o: HangOptions = {}): HTMLElement | null {
+    if (!shown(v)) return null
+    const room = this.rooms[Math.min(o.depth ?? this.rooms.length - 1, this.rooms.length - 1)] ?? this.room
+    const quick = o.quick || this.still
+    const mine = room.lamps.find(l => l.names.includes(name))
+    const twin = shares(v) ? room.lamps.find(l => shares(l.v) && l.v.id === v.id) : undefined
+
+    if (mine && (mine === twin || (!twin && mine.names.length === 1))) {
+      // Same lantern with something new inside.
+      const changed = mine.v.r !== v.r
+      mine.v = v
+      this.draw(mine)
+      if (changed && !quick) mine.el.querySelector('.lit')?.animate([{ filter: 'brightness(.35)', transform: 'translateY(3px) scale(.92)' }, { filter: 'brightness(1.5)', transform: 'translateY(-1px) scale(1.05)', offset: 0.55 }, { filter: 'none', transform: 'none' }], { duration: 300, easing: 'ease-out' })
+      this.layout()
+      return mine.el
+    }
+    if (mine) this.untie(room, mine, name, quick)
+    if (twin) {
+      twin.names.push(name)
+      twin.v = v
+      this.draw(twin)
+      if (!quick) twin.el.querySelector('.body')?.animate([{ transform: 'rotate(5deg)' }, { transform: 'rotate(-4deg)' }, { transform: 'none' }], { duration: 520, easing: 'ease-out' })
+      this.layout()
+      return twin.el
+    }
+
+    const el = document.createElement('div')
+    el.className = 'lantern'
+    el.style.setProperty('--k', String((room.lamps.length * 7 + name.length * 3) % 11))
+    const l: Lamp = { names: [name], v, given: !!o.given, el, d: lantern([name], v) }
+    if (typeof o.given === 'string') {
+      l.say = o.given
+      const say = document.createElement('div')
+      say.className = 'what'
+      say.textContent = o.given
+      el.append(say)
+    }
+    this.draw(l)
+    room.el.append(el)
+    room.lamps.push(l)
+    this.layout()
+    if (!quick) el.querySelector('.body')!.animate([{ transform: 'translateY(-46px) rotate(-9deg)', opacity: 0 }, { transform: 'translateY(4px) rotate(5deg)', opacity: 1, offset: 0.55 }, { transform: 'rotate(-2deg)', offset: 0.8 }, { transform: 'none' }], { duration: 460, easing: 'ease-out' })
+    return el
+  }
+
+  private untie(room: Room, l: Lamp, name: string, quick: boolean): void {
+    l.names = l.names.filter(n => n !== name)
+    if (l.names.length) {
+      this.draw(l)
+      return
+    }
+    room.lamps = room.lamps.filter(x => x !== l)
+    if (quick) l.el.remove()
+    else l.el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translate(-50%, 34px) rotate(8deg)', filter: 'brightness(.3)' }], { duration: 260, easing: 'ease-in' }).finished.finally(() => l.el.remove())
   }
 
   drop(name: string): void {
-    const l = this.room.names.get(name)
+    const l = this.room.lamps.find(x => x.names.includes(name))
     if (!l) return
-    this.room.names.delete(name)
-    l.el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(18px)' }], { duration: 200 }).finished.finally(() => l.el.remove())
+    this.untie(this.room, l, name, this.still)
+    this.layout()
   }
 
-  /** Two tags on one lantern: the same list under two names swings together. */
-  private share(): void {
-    const seen = new Map<number, Lantern[]>()
-    for (const r of this.rooms) for (const l of r.names.values()) {
-      l.el.classList.remove('shared')
-      if (l.v.id !== undefined && (l.v.t === 'list' || l.v.t === 'dict' || l.v.t === 'set' || l.v.t === 'obj')) seen.set(l.v.id, [...(seen.get(l.v.id) ?? []), l])
-    }
-    let n = 0
-    for (const ls of seen.values()) if (ls.length > 1) {
-      n++
-      for (const l of ls) {
-        l.el.classList.add('shared')
-        l.el.dataset.knot = String(n)
-      }
-    }
+  private find(name: string): Lamp | undefined {
+    // A function sees its own names, then the ones at the top of the program.
+    return this.room.lamps.find(l => l.names.includes(name)) ?? this.rooms[0]?.lamps.find(l => l.names.includes(name))
   }
 
-  find(name: string): HTMLElement | null {
-    for (let i = this.rooms.length - 1; i >= 0; i--) {
-      if (i !== this.rooms.length - 1 && i !== 0) continue
-      const l = this.rooms[i]!.names.get(name)
-      if (l) return l.body
+  has(name: string): boolean {
+    return !!this.find(name)
+  }
+
+  /** The middle of a lantern, or of one thing in it, on the screen. */
+  spot(name: string, cell?: number): { x: number; y: number } | null {
+    const l = this.find(name)
+    const r = l?.el.querySelector('svg')?.getBoundingClientRect()
+    if (!l || !r || !r.width) return null
+    const p = (cell === undefined ? undefined : l.d.cells[cell]) ?? l.d.at
+    return { x: r.left + (p.x / l.d.w) * r.width, y: r.top + (p.y / l.d.h) * r.height }
+  }
+
+  /** Someone looks at it: it brightens for a moment. */
+  touch(name: string, cell?: number): { x: number; y: number } | null {
+    const l = this.find(name)
+    if (!l) return null
+    // Something from the main program, read inside a function: it shows itself for a moment.
+    if (l.el.closest('.behind')) {
+      l.el.classList.add('peek')
+      setTimeout(() => l.el.classList.remove('peek'), 700)
+    }
+    if (!this.still) l.el.querySelector('.body')!.animate([{ filter: 'brightness(1)', transform: 'none' }, { filter: 'brightness(1.28)', transform: 'scale(1.06)', offset: 0.3 }, { filter: 'brightness(1)', transform: 'none' }], { duration: 340 })
+    return this.spot(name, cell)
+  }
+
+  /** What the town asks of the program: `fare(6, 3)`, on a board at the start of the main rope. */
+  plate(text: string | null): void {
+    this.board?.remove()
+    this.board = null
+    if (text) {
+      this.board = document.createElement('div')
+      this.board.className = 'room'
+      this.board.textContent = text
+      this.rooms[0]!.el.append(this.board)
+    }
+    this.layout()
+  }
+
+  /** Which name is under this point? */
+  at(x: number, y: number): string | null {
+    for (const l of this.room.lamps) {
+      const r = l.el.querySelector('svg')!.getBoundingClientRect()
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return l.names[0]!
     }
     return null
   }
 
-  touch(name: string, cell?: number): DOMRect | null {
-    const body = this.find(name)
-    if (!body) return null
-    const at = cell === undefined ? null : (body.children[cell] as HTMLElement | undefined)
-    ;(at ?? body).animate([{ filter: 'brightness(1)' }, { filter: 'brightness(2)', offset: 0.3 }, { filter: 'brightness(1)' }], { duration: 320 })
-    return (at ?? body).getBoundingClientRect()
+  get names(): string[] {
+    return this.room.lamps.flatMap(l => l.names)
+  }
+
+  mark(name: string | null, cls = 'picked'): void {
+    for (const r of this.rooms) for (const l of r.lamps) l.el.classList.toggle(cls, !!name && l.names.includes(name))
   }
 
   /** Show a whole state at once, for stepping backwards. */
-  show(frames: readonly { fn: string | null; names: ReadonlyMap<string, Val> }[], given: ReadonlySet<string> = new Set()): void {
-    this.el.replaceChildren()
+  show(frames: readonly { call: string | null; names: ReadonlyMap<string, Val> }[], given: ReadonlySet<string> = new Set()): void {
+    const asked = this.board?.textContent ?? null
+    this.board = null
+    for (const r of this.rooms) r.el.remove()
     this.rooms = []
-    frames.forEach((f, i) => {
-      const el = document.createElement('div')
-      el.className = 'wire'
-      if (f.fn) {
-        const sign = document.createElement('div')
-        sign.className = 'room'
-        sign.textContent = `${f.fn}( )`
-        el.append(sign)
-      }
-      this.el.append(el)
-      this.rooms.push({ fn: f.fn, el, names: new Map() })
+    for (const [i, f] of frames.entries()) {
+      this.enter(f.call, true)
       for (const [n, v] of f.names) this.hang(n, v, { quick: true, depth: i, given: i === 0 && given.has(n) ? true : undefined })
-    })
-    if (!this.rooms.length) this.enter(null)
-    this.stack()
+    }
+    if (!this.rooms.length) this.enter(null, true)
+    this.plate(asked)
   }
 }

@@ -1,0 +1,50 @@
+/** A question of Glim's with a few answers on paper, always under the code and never over it. */
+import { pick, type Ticket } from '../pick'
+import type { Scene } from '../scene'
+import type { Stage } from '../stage'
+
+export const ticketSize = (stage: Stage): number => Math.max(15, stage.plan.u * 2.6)
+
+/** True when `options[right]` was chosen. The order on the screen is mixed, the same way every time. */
+export async function choices(s: Scene, question: string, options: string[], right: number, seed: number): Promise<boolean> {
+  const { stage } = s
+  const order = shuffled(options.map((_, i) => i), seed)
+  const size = ticketSize(stage)
+  s.glim(question, 'down')
+  const low = s.below()
+  const gap = size * 0.9
+  const top = Math.max(low.y, stage.glim.bottom) + size * 0.55
+  const wide = (text: string): number => (Math.max(...text.split('\n').map(l => l.length)) * 0.6 + 2.9) * size
+  const tall = (text: string): number => (text.split('\n').length * 1.24 + 0.7) * size
+  const end = stage.plan.text.x1
+  // In a row when it fits, else one under the other.
+  const row = order.reduce((w, i) => w + wide(options[i]!) + gap, 0) - gap <= end - low.x
+  let x = low.x
+  let y = top
+  const tickets: Ticket[] = order.map(i => {
+    const text = options[i]!
+    const t: Ticket = { text, x, y, hold: 'corner' }
+    if (row) x += wide(text) + gap
+    else y += tall(text) + size * 0.45
+    return t
+  })
+  const said = await pick(stage.el, tickets, { size, signal: s.signal, right: end })
+  const ok = order[said.i] === right
+  s.host.sound(ok ? 'right' : 'wrong')
+  stage.flame.mood = ok ? 'proud' : 'flat'
+  await said.settle(order.indexOf(right))
+  stage.glim.hide()
+  stage.flame.mood = 'calm'
+  return ok
+}
+
+export function shuffled<T>(xs: readonly T[], seed: number): T[] {
+  const out = [...xs]
+  let a = seed * 9301 + 49297
+  for (let i = out.length - 1; i > 0; i--) {
+    a = (a * 9301 + 49297) % 233280
+    const j = Math.floor((a / 233280) * (i + 1))
+    ;[out[i], out[j]] = [out[j]!, out[i]!]
+  }
+  return out
+}

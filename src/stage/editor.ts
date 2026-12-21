@@ -13,6 +13,7 @@ import { Annotation, Compartment, EditorSelection, EditorState, Prec, StateEffec
 import { Decoration, type DecorationSet, drawSelection, EditorView, keymap, tooltips } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
 import type { Lang } from '../engine/types'
+import { glow, setLight } from './glow'
 
 export interface Span {
   /** 1-based line, 0-based columns, end not included */
@@ -20,6 +21,9 @@ export interface Span {
   c0: number
   c1: number
 }
+
+/** Something shown on the code: a whole line, or columns c0..c1 of it. */
+export type Mark = Partial<Span> & { line: number; class: string }
 
 export interface EditorOptions {
   code?: string
@@ -123,6 +127,7 @@ export class Editor {
       bracketMatching(),
       syntaxHighlighting(ink),
       marks,
+      glow,
       holesField,
       onlyHoles,
       holeMarks,
@@ -217,20 +222,35 @@ export class Editor {
   }
 
   /** Underline parts of the text: where a moth sits, which line is running. */
-  mark(list: (Partial<Span> & { line: number; class: string })[]): void {
+  mark(list: Mark[]): void {
     const doc = this.view.state.doc
     const ranges: Range<Decoration>[] = []
+    const light = new Map<number, string>()
     for (const m of list) {
       if (m.line < 1 || m.line > doc.lines) continue
       const line = doc.line(m.line)
-      if (m.c0 === undefined) ranges.push(Decoration.line({ class: m.class }).range(line.from))
+      if (m.c0 === undefined) {
+        ranges.push(Decoration.line({ class: m.class }).range(line.from))
+        light.set(m.line, `${light.get(m.line) ?? ''} ${m.class}`.trim())
+      }
       else {
         const from = Math.min(line.to, line.from + m.c0)
         const to = Math.min(line.to, line.from + (m.c1 ?? m.c0 + 1))
         if (to > from) ranges.push(Decoration.mark({ class: m.class }).range(from, to))
       }
     }
-    this.view.dispatch({ effects: setMarks.of(ranges.sort((a, b) => a.from - b.from)) })
+    this.view.dispatch({ effects: [setMarks.of(ranges.sort((a, b) => a.from - b.from)), setLight.of(light)] })
+  }
+
+  /** Bring a line into the part of a long program that can be seen. */
+  async reveal(line: number): Promise<void> {
+    const doc = this.view.state.doc
+    if (line < 1 || line > doc.lines) return
+    const box = this.box(line)
+    const seen = this.view.scrollDOM.getBoundingClientRect()
+    if (box && box.y0 >= seen.top - 1 && box.y1 <= seen.bottom + 1) return
+    this.view.dispatch({ effects: EditorView.scrollIntoView(doc.line(line).from, { y: 'center' }) })
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
   }
 
   /** Where a piece of a line is on the screen, in CSS pixels. */

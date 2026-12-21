@@ -4,6 +4,7 @@
  * waits underneath, and it only ever shows what the program really did.
  */
 import type { Val } from '../engine/types'
+import { short } from './shown'
 
 interface Piece {
   /** the columns of the original line this piece stands for */
@@ -14,8 +15,6 @@ interface Piece {
   kind: 'code' | 'read' | 'made'
   el: HTMLElement
 }
-
-export const short = (r: string, max = 26): string => (r.length > max ? `${r.slice(0, max - 1)}…` : r)
 
 export class Fold {
   readonly el = document.createElement('div')

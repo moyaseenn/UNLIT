@@ -1,0 +1,89 @@
+/**
+ * One step of a building, ready to be played: the words from the town plan and
+ * the problem from the deck (or the building's own job), joined together.
+ */
+import { loadSkill, type Practice, type Step as DeckStep } from '../content/deck'
+import type { Job, Opener, Place, Step } from '../content/town'
+import type { Lang, Task } from '../engine/types'
+import type { Span } from './editor'
+
+export type StepName = 'floor0' | 'floor1' | 'floor2' | 'beacon' | 'return0' | 'return1' | 'return2'
+
+export interface Spec {
+  /** '65-loops/floor1' */
+  id: string
+  place: string
+  step: StepName
+  lang: Lang
+  task: Task
+  /** who is asking: the owner, or a visitor on a return */
+  who: string
+  ask: string
+  job: string
+  done: string
+  given: Record<string, string>
+  opener: Opener | null
+  tell: string[]
+  scrap: { code: string; notes: [string, string, string] } | null
+  deep: string | null
+  starter: string
+  /** only these parts of the starter can change */
+  holes: Span[] | null
+  any: boolean
+  answers: string[]
+}
+
+/** The parts of a frame between « and » are where the player types. */
+export function openFrame(frame: string): { code: string; holes: Span[] } {
+  const holes: Span[] = []
+  const code = frame.split('\n').map((text, i) => {
+    let out = ''
+    let from = -1
+    for (const ch of text) {
+      if (ch === '«') from = out.length
+      else if (ch === '»') holes.push({ line: i + 1, c0: from, c1: out.length })
+      else out += ch
+    }
+    return out
+  })
+  return { code: code.join('\n'), holes }
+}
+
+const langOf = (id: string): Lang => (id.startsWith('67-') ? 'java' : id.startsWith('git-') ? 'git' : 'python')
+
+export async function specOf(place: Place, step: StepName): Promise<Spec> {
+  const n = Number(step.slice(-1))
+  const s: Step = step === 'beacon' ? place.beacon : step.startsWith('return') ? place.returns[n as 0 | 1 | 2] : place.floors[n as 0 | 1 | 2]
+  const floor = step.startsWith('floor') ? place.floors[n as 0 | 1 | 2] : null
+  let job: Job
+  let id = `${place.id}/${step}`
+  if (typeof s.task === 'string') {
+    id = s.task
+    const skill = await loadSkill(id.split('/')[0]!)
+    const found: DeckStep | Practice | undefined = [...skill.steps, ...skill.practice].find(x => x.id === id)
+    if (!found) throw new Error(`no problem called ${id}`)
+    job = found
+  } else job = s.task
+  const frame = job.frame ? openFrame(job.frame) : null
+  const { mode, checks, files, list, recursive, method, form, memberRule, exercise } = job
+  return {
+    id: `${place.id}/${step}`,
+    place: place.id,
+    step,
+    lang: langOf(place.id),
+    task: { id, mode, checks, files, list, recursive, method, form, memberRule, exercise, starter: job.starter },
+    who: 'who' in s ? (s as { who: string }).who : place.owner.name,
+    ask: s.ask,
+    job: s.job,
+    done: s.done,
+    given: s.given ?? {},
+    opener: floor && floor.opener.kind !== 'none' ? floor.opener : null,
+    tell: floor?.tell ?? [],
+    scrap: floor?.scrap ?? null,
+    deep: floor?.deep ?? null,
+    starter: frame?.code ?? job.starter ?? '',
+    holes: frame?.holes ?? null,
+    any: !!job.any,
+    answers: job.answers,
+  }
+}

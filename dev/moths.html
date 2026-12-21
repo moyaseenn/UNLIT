@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<base href="/">
+<link rel="icon" href="data:,">
+<title>every moth</title>
+<style>
+  body { margin: 0; background: #161a4c; color: #f6e7c6; font: 600 15px "Unlit Voice"; display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; padding: 10px; }
+  figure { margin: 0; text-align: center; }
+  figcaption { line-height: 1.1; }
+</style>
+<body><script type="module">
+  import '/src/ui/fonts.css'
+  import { MOTHS } from '/src/engine/explain/index.ts'
+  import { mothSvg } from '/src/moth/draw.ts'
+  await document.fonts.load('800 20px "Unlit Code"')
+  document.body.innerHTML = MOTHS.map((m, i) => `<figure>${mothSvg(m.wings, 138, { open: i % 9 === 8 ? 0.4 : 1 })}<figcaption>${m.name}<br><small>${m.wings.shape} ${m.wings.pattern}</small></figcaption></figure>`).join('')
+  window.ready = true
+</script></body>
