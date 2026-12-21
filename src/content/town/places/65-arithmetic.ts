@@ -1,0 +1,177 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: '65-arithmetic',
+  name: 'The Tile Works',
+  kind: 'tile factory with two kilns',
+  features: ['a front covered in tiles, no two rows the same', 'two fat chimneys like chess pieces', 'a donkey-sized door beside a person-sized one'],
+  alive: 'the kilns glow and tiles flip over in a wave across the wall',
+  gift: 'bounce',
+  owner: { name: 'Ines', look: { build: 'small', head: 'curls', extra: 'apron' }, habit: 'measures people with one eye shut' },
+  idea: 'Divide, square, and choose what goes first',
+  pays: { code: 'size = 3 / 2\njump = 4 ** 2', says: 'Half as big again, and a jump of sixteen.' },
+  arrive: 'Stand still. One eye shut. You are about nine tiles tall.',
+  lit: 'Look down there. All those floors. I never saw them.',
+  floors: [
+    {
+      task: {
+        mode: 'stdout',
+        checks: [
+          { setup: 'left = 8\nright = 5', want: '6.5' },
+          { setup: 'left = 8\nright = 4', want: '6.0' },
+          { setup: 'left = 0\nright = 9', want: '4.5' },
+          { setup: 'left = 7\nright = 7', want: '7.0' },
+          { setup: 'left = 0\nright = 0', want: '0.0' },
+        ],
+        answers: ['print((left + right) / 2)', 'both = left + right\nprint(both / 2)'],
+        wrong: [
+          { code: 'print(left + right / 2)', slip: 'halves only the right side, then adds the left' },
+          { code: 'print(left + right)', slip: 'puts all of them on one side' },
+          { code: 'print((left - right) / 2)', slip: 'halves the difference, not all the tiles' },
+        ],
+      },
+      ask: 'Florin\'s donkey is leaning. As many on the left as right, please.',
+      job: 'Put the `left` tiles and the `right` tiles together and share them equally over the two sides. Show how many each side gets. Half tiles are fine.',
+      given: { left: 'tiles on his left side', right: 'tiles on his right side' },
+      opener: {
+        kind: 'carry',
+        code: 'coins = 10\nlost = 4\nprint(coins / 5)\nprint(coins - lost / 2)\nprint((coins - lost) / 2)',
+        stops: [
+          { line: 3, pick: 'value', wrong: ['2', '5'] },
+          { line: 4, pick: 'value', wrong: ['3.0', '6'] },
+          { line: 5, pick: 'value', wrong: ['8.0', '3'] },
+        ],
+      },
+      tell: ['`/` shares out. The answer always has a point: `8 / 2` is `4.0`.', 'Sharing goes before plus and minus. Parentheses go before all of them.'],
+      scrap: {
+        code: 'slices = 9\nextra = 3\nprint((slices + extra) / 4)',
+        notes: ['First find out how many tiles there are altogether.', 'Wrap the plus in parentheses, or only the last pile gets shared.', 'print((___ + ___) / ___)'],
+      },
+      deep: '`/` and `*` go before `+` and `-`. So in `6 + 4 / 2` I halve the 4 and only then add the 6. Parentheses turn that round. And a share can be half a tile, so `/` always answers with a point, even when it comes out whole. `6 / 2` is `3.0`.',
+      done: 'I had to snap one. He stands up straight now.',
+    },
+    {
+      task: {
+        mode: 'stdout',
+        checks: [
+          { setup: 'side = 3\nextra = 1', want: '16' },
+          { setup: 'side = 3\nextra = 0', want: '9' },
+          { setup: 'side = 8\nextra = 2', want: '100' },
+          { setup: 'side = 1\nextra = 1', want: '4' },
+          { setup: 'side = 2\nextra = 3', want: '25' },
+        ],
+        answers: ['print((side + extra) ** 2)', 'edge = side + extra\nprint(edge * edge)'],
+        wrong: [
+          { code: 'print(side + extra ** 2)', slip: 'squares only the extra bit' },
+          { code: 'print((side + extra) * 2)', slip: 'doubles the edge instead of squaring it' },
+          { code: 'print(side ** 2 + extra)', slip: 'squares the old floor and adds one tile' },
+        ],
+      },
+      ask: 'A square kitchen. Now they want it bigger. Both ways, naturally.',
+      job: 'A square floor has `side` tiles along each edge. Each edge becomes `extra` tiles longer. Show how many tiles the bigger square needs in all.',
+      given: { side: 'tiles along one edge', extra: 'tiles added to each edge' },
+      opener: {
+        kind: 'toy',
+        code: 'number = {{2|1..9}}\ntimes = {{2|1..4}}\nprint(number ** times)\nprint(number * times)',
+        goal: '64\n12',
+        ask: 'Make it say 64, then 12.',
+      },
+      tell: ['`2 ** 5` is five twos, all multiplied. `2 * 5` is only ten.', '`7 ** 2` is `7 * 7`. Seven rows of seven. A square.'],
+      scrap: {
+        code: 'edge = 5\nprint(edge ** 2)\nprint(2 * edge ** 2)',
+        notes: ['Draw it. Four tiles along, four tiles down. Then count.', '`** 2` grabs only what stands right beside it. Parentheses make it grab more.', 'print((___ + ___) ** ___)'],
+      },
+      deep: '`** 2` means times itself, and a square floor is one edge times itself. I do `**` before everything else except parentheses. So `3 + 1 ** 2` squares the 1 and forgets the 3. If the edge grows first, wrap the growing in parentheses.',
+      done: 'One more row, and it costs them seven tiles.',
+    },
+    {
+      task: {
+        mode: 'stdout',
+        checks: [
+          { setup: 'yard = 5\npool = 3\npeople = 4', want: '16\n4.0' },
+          { setup: 'yard = 5\npool = 1\npeople = 4', want: '24\n6.0' },
+          { setup: 'yard = 10\npool = 0\npeople = 8', want: '100\n12.5' },
+          { setup: 'yard = 3\npool = 1\npeople = 1', want: '8\n8.0' },
+          { setup: 'yard = 4\npool = 4\npeople = 5', want: '0\n0.0' },
+        ],
+        answers: [
+          'tiles = yard ** 2 - pool ** 2\nprint(tiles)\nprint(tiles / people)',
+          'print(yard ** 2 - pool ** 2)\nprint((yard ** 2 - pool ** 2) / people)',
+        ],
+        wrong: [
+          { code: 'print((yard - pool) ** 2)\nprint((yard - pool) ** 2 / people)', slip: 'takes the edges apart first, then squares what is left' },
+          { code: 'print(yard ** 2 - pool ** 2)\nprint(yard ** 2 - pool ** 2 / people)', slip: 'shares out only the pool' },
+          { code: 'tiles = yard ** 2\nprint(tiles)\nprint(tiles / people)', slip: 'tiles the pool as well' },
+        ],
+      },
+      ask: 'A courtyard with a pool. Nobody wants tiles in the pool.',
+      job: 'A square yard has `yard` tiles along each edge. Inside it, a square pool, `pool` along each edge, gets none. Show how many tiles it takes. Under it, how many each of the `people` lays.',
+      given: { yard: 'tiles along the yard', pool: 'tiles along the pool', people: 'how many share the work' },
+      opener: {
+        kind: 'leap',
+        code: 'print(5 ** 2 - 4 ** 2)\nprint((5 - 4) ** 2)',
+        planks: ['1\n1', '2\n2', '9\n1'],
+        right: 2,
+        why: 'Twenty-five take away sixteen. That is not one times one.',
+      },
+      tell: ['The same numbers twice. Only the parentheses moved.', 'A big square with a small square missing is not a square.'],
+      scrap: {
+        code: 'sheet = 5 * 6\nstamp = 2 ** 2\nrest = sheet - stamp\nprint(rest)\nprint(rest / 2)',
+        notes: ['How many tiles if there were no pool at all?', 'Work out the tiles once, hang the number up, then use it twice.', 'tiles = ___ ** 2 - ___ ** 2\nprint(___)\nprint(___ / ___)'],
+      },
+      deep: 'My order never changes. Parentheses, then `**`, then `*` and `/`, then `+` and `-`. So both squares are worked out before the minus. For the sharing the minus has to come first, so it needs parentheses, or a line of its own. A line of its own is easier to read a year later.',
+      done: 'Four each, so nobody gets to just stand and point.',
+    },
+  ],
+  beacon: {
+    task: {
+      mode: 'stdout',
+      checks: [
+        { setup: 'long = 6\nwide = 5\nchimney = 2\nines = 8\nyou = 2', want: '26\n2.6' },
+        { setup: 'long = 6\nwide = 5\nchimney = 2\nines = 8\nyou = 5', want: '26\n2.0' },
+        { setup: 'long = 4\nwide = 7\nchimney = 0\nines = 5\nyou = 2', want: '28\n4.0' },
+        { setup: 'long = 3\nwide = 3\nchimney = 1\nines = 4\nyou = 0', want: '8\n2.0' },
+        { setup: 'long = 10\nwide = 4\nchimney = 3\nines = 5\nyou = 5', want: '31\n3.1' },
+      ],
+      answers: [
+        'need = long * wide - chimney ** 2\nprint(need)\nprint(need / (ines + you))',
+        'print(long * wide - chimney ** 2)\nprint((long * wide - chimney ** 2) / (ines + you))',
+      ],
+      wrong: [
+        { code: 'need = long * wide - chimney ** 2\nprint(need)\nprint(need / ines + you)', slip: 'shares with one person, then adds the other on top' },
+        { code: 'need = long * wide - chimney * 2\nprint(need)\nprint(need / (ines + you))', slip: 'doubles the chimney instead of squaring it' },
+        { code: 'print(long * wide - chimney ** 2)\nprint(long * wide - chimney ** 2 / (ines + you))', slip: 'shares out only the chimney' },
+      ],
+    },
+    ask: 'My own roof now. Thirty years of floors, and never one here.',
+    job: 'The roof is `long` by `wide` tiles. A square chimney, `chimney` tiles along each edge, gets none. Show how many tiles are needed. Under it, how many hours `ines` and `you` take, working together.',
+    given: { long: 'tiles along the roof', wide: 'tiles across the roof', chimney: 'tiles along one chimney edge', ines: 'tiles she lays in an hour', you: 'tiles you lay in an hour' },
+    done: 'I thought it would take a week. Shoes off. Sit.',
+  },
+  returns: [
+    {
+      who: 'The baker',
+      task: '65-arithmetic/b1',
+      ask: 'It doubles every hour. I only went for a nap.',
+      job: 'The dough starts with `cells` cells of yeast. Every hour there are twice as many as before. Show how many there are after `hours` hours. After 0 hours nothing has changed.',
+      given: { cells: 'yeast cells at the start', hours: 'how long he slept' },
+      done: 'That explains what is coming under the door.',
+    },
+    {
+      who: 'A muddy cyclist',
+      task: '65-arithmetic/b3',
+      ask: 'Fast down, slow up. So how fast was I really?',
+      job: 'He rode `km1` kilometres in `hours1` hours, then `km2` in `hours2`. Show how many kilometres he made per hour over the whole ride.',
+      given: { km1: 'length of the first part', hours1: 'time for the first part', km2: 'length of the second part', hours2: 'time for the second part' },
+      done: 'Twelve and a half? I am telling everyone thirteen.',
+    },
+    {
+      who: 'A gift wrapper',
+      task: '65-arithmetic/b5',
+      ask: 'A box of toffees. How much paper? And how many toffees?',
+      job: 'The box is a cube with `side` on every edge. Show how many 1 by 1 squares of paper cover all 6 faces. Under it, how many 1 by 1 by 1 toffees fill it.',
+      given: { side: 'length of one edge' },
+      done: 'More paper than toffee. As usual.',
+    },
+  ],
+}

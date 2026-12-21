@@ -1,0 +1,196 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: '65-output',
+  name: 'The Print Shop',
+  kind: 'print shop',
+  features: ['wet posters pegged across the front like laundry', 'metal letters as tall as a door', 'a great black press behind the window'],
+  alive: 'the press thumps and a fresh poster slides out each time',
+  gift: 'rope',
+  owner: { name: 'Bartek', look: { build: 'broad', head: 'cap', extra: 'apron' }, habit: 'talks in very short lines' },
+  idea: 'Choose what goes between, and what goes last',
+  pays: { code: 'trail = "INK" + "   "', says: 'A gap at the end, so the words do not bump.' },
+  arrive: 'Print shop. Dark. Come in. Mind the ink.',
+  lit: 'She talks and talks and I missed it. Long line.',
+  floors: [
+    {
+      task: {
+        mode: 'stdout',
+        checks: [
+          { setup: 'tram = 7\nstart = "Lake"\nmiddle = "Hill"\nlast = "Pier"', want: '7/Lake/Hill/Pier' },
+          { setup: 'tram = 12\nstart = "Old Town"\nmiddle = "Bay"\nlast = "Old Town"', want: '12/Old Town/Bay/Old Town' },
+          { setup: 'tram = 0\nstart = "N"\nmiddle = "N"\nlast = "S"', want: '0/N/N/S' },
+          { setup: 'tram = 105\nstart = "Gate 2"\nmiddle = "Market"\nlast = "Gate 9"', want: '105/Gate 2/Market/Gate 9' },
+        ],
+        answers: ['print(tram, start, middle, last, sep="/")', 'print(str(tram) + "/" + start + "/" + middle + "/" + last)'],
+        wrong: [
+          { code: 'print(tram, "/", start, "/", middle, "/", last)', slip: 'uses bare commas, so there is a space on both sides of every `/`' },
+          { code: 'print(tram, start, middle, last, sep=" / ")', slip: 'puts spaces inside the quotes, and they all go up' },
+          { code: 'print(tram, start, middle, last)', slip: 'never says what goes between, so I use a space' },
+          { code: 'print(tram, start, middle, last, "/")', slip: 'shows one `/` at the end instead of between' },
+        ],
+      },
+      ask: 'Tram sign. Number. Three towns. No room to breathe.',
+      job: 'Show `tram`, `start`, `middle` and `last` on one line, in that order. Put `/` between them, with no spaces around it.',
+      given: { tram: 'the number of the tram', start: 'where it starts', middle: 'where it stops on the way', last: 'where it ends' },
+      opener: {
+        kind: 'carry',
+        code: 'row = 3\nprint("ROW", row)\nprint("ROW", row, sep="-")\nprint(1, 2, 3, sep=", ")',
+        stops: [
+          { line: 3, pick: 'value', wrong: ['ROW - 3', 'ROW 3-'] },
+          { line: 4, pick: 'value', wrong: ['1, 2, 3,', '1 , 2 , 3'] },
+        ],
+      },
+      tell: ['A comma puts one space between. `sep` puts what you like.', 'Between. Never before the first, never after the last.'],
+      scrap: {
+        code: 'hour = 7\nminute = 45\nprint(hour, minute, sep=":")',
+        notes: ['One `print` for the whole sign. Names in order, commas between.', 'Do not write the mark into every gap. Say it once, at the end, as `sep`.', 'print(___, ___, ___, ___, sep="___")'],
+      },
+      deep: '`sep` is short for separator. It is a setting, not something to show, so it goes last, with a `=` and the text in quotes. If you leave it out I use one space. If you give me `sep=""` I put nothing at all there, and the pieces touch.',
+      done: 'Good. Straight. Next.',
+    },
+    {
+      task: {
+        mode: 'stdout',
+        checks: [
+          { setup: 'words = ["INK", "IS", "WET"]', want: 'INK*IS*WET*' },
+          { setup: 'words = ["HOT", "SOUP"]', want: 'HOT*SOUP*' },
+          { setup: 'words = ["MOTHS"]', want: 'MOTHS*' },
+          { setup: 'words = ["OPEN", "TILL", "THE", "OIL", "ENDS"]', want: 'OPEN*TILL*THE*OIL*ENDS*' },
+          { setup: 'words = ["TICK", "TICK", "TICK"]', want: 'TICK*TICK*TICK*' },
+        ],
+        answers: ['for word in words:\n    print(word, end="*")', 'line = ""\nfor word in words:\n    line = line + word + "*"\nprint(line)'],
+        wrong: [
+          { code: 'for word in words:\n    print(word, "*")', slip: 'puts a space before the star and goes down a line each time' },
+          { code: 'for word in words:\n    print(word, sep="*")', slip: 'gives one word a `sep`, with nothing to go between' },
+          { code: 'print(words, end="*")', slip: 'shows the whole list at once, brackets and all' },
+          { code: 'for word in words:\n    print(word, end="")\nprint("*")', slip: 'puts only one star, after everything' },
+        ],
+      },
+      ask: 'Shop signs. One strip each. Paper costs.',
+      job: 'Show every word in `words` on one line. Right after each word comes a `*`, after the last one too. No spaces.',
+      given: { words: 'the words for one sign' },
+      opener: {
+        kind: 'toy',
+        code: 'print("TICK", end={{" "|" ","-","..."}})\nprint("TOCK", end={{" "|" ","-","..."}})\nprint("DONG")',
+        goal: 'TICK-TOCK...DONG',
+        ask: 'Make it say TICK-TOCK...DONG.',
+      },
+      tell: ['After a `print` I go down a line. `end` changes that.', '`end` is the last thing I put. Then I stay there.'],
+      scrap: {
+        code: 'for n in [3, 2, 1]:\n    print(n, end=" ")\nprint("GO")',
+        notes: ['One `print`, used once for each word. A loop does that.', 'The star comes after every word, so the star is the `end`.', 'for word in ___:\n    print(___, end="___")'],
+      },
+      deep: 'Every `print` finishes with something you never see: go down one line. `end` swaps that for whatever you write in the quotes. So three prints can share one line. A plain `print` afterwards finishes the line. `sep` goes between, `end` goes last. A single word has no between.',
+      done: 'INK IS WET. It is. Look at your elbow.',
+    },
+    {
+      task: {
+        mode: 'stdout',
+        checks: [
+          { setup: 'title = "THE BIG SQUID"\nwide = 13\nstart = 7\nuntil = 9', want: 'THE BIG SQUID\n=============\n7-9 PM' },
+          { setup: 'title = "MY UNCLE SINGS"\nwide = 14\nstart = 8\nuntil = 11', want: 'MY UNCLE SINGS\n==============\n8-11 PM' },
+          { setup: 'title = "TINY CIRCUS"\nwide = 3\nstart = 6\nuntil = 7', want: 'TINY CIRCUS\n===\n6-7 PM' },
+          { setup: 'title = "SOUP"\nwide = 1\nstart = 5\nuntil = 10', want: 'SOUP\n=\n5-10 PM' },
+        ],
+        answers: [
+          'print(title)\nfor n in range(wide):\n    print("=", end="")\nprint()\nprint(start, until, sep="-", end=" PM")',
+          'line = ""\nfor n in range(wide):\n    line = line + "="\nprint(title)\nprint(line)\nprint(str(start) + "-" + str(until) + " PM")',
+        ],
+        wrong: [
+          { code: 'print(title)\nfor n in range(wide):\n    print("=", end="")\nprint(start, until, sep="-", end=" PM")', slip: 'never closes the thick line, so the hours hang on the end of it' },
+          { code: 'print(title)\nfor n in range(wide):\n    print("=")\nprint(start, until, sep="-", end=" PM")', slip: 'has no `end` in the loop, so the marks go down like a ladder' },
+          { code: 'print(title)\nfor n in range(wide):\n    print("=", end="")\nprint()\nprint(start, until, "PM", sep="-")', slip: 'uses one `sep` for everything, so a dash gets in before PM' },
+          { code: 'print(title)\nfor n in range(wide):\n    print("=", end="")\n    print()\nprint(start, until, sep="-", end=" PM")', slip: 'closes the line inside the loop, after every mark' },
+        ],
+      },
+      ask: 'A show. Squids, I think. Title. Thick line. Hours.',
+      job: 'Three lines. First `title`. Under it, `=` written `wide` times with no spaces. Then the hours from `start` to `until`, written like `7-9 PM`, with a dash between them.',
+      given: { title: 'name of the show', wide: 'how many marks in the thick line', start: 'the hour it begins', until: 'the hour it ends' },
+      opener: {
+        kind: 'leap',
+        code: 'for n in range(3):\n    print("HA", end="-")\nprint()\nprint("BOO")',
+        planks: ['HA-HA-HA-\n\nBOO', 'HA-HA-HA-\nBOO', 'HA-HA-HA-BOO'],
+        right: 1,
+        why: 'The line was still open. An empty `print()` only closes it.',
+      },
+      tell: ['Look at the empty `print()`. It has nothing to say.', 'One `print` can also take both, `sep` and `end`.'],
+      scrap: {
+        code: 'for n in range(4):\n    print("~", end="")\nprint()\nprint("ROW", 4, sep=": ", end=".")',
+        notes: [
+          'Close the thick line before the hours go up. I forgot once. It looked like a fence with a number.',
+          'Nothing after each mark means `end=""`. The hours want one thing between them and another after.',
+          'print(title)\nfor n in range(___):\n    print("=", end="")\n___\nprint(___, ___, sep="___", end="___")',
+        ],
+      },
+      deep: 'With `end=""` I put nothing after a mark, so the next one lands right beside it. The line stays open until a `print` ends in the plain way. An empty `print()` is the shortest one that does. On an open line it only closes it. On a fresh line it leaves an empty one.',
+      done: 'People stop. People read. People stand on my foot.',
+    },
+  ],
+  beacon: {
+    task: {
+      mode: 'stdout',
+      checks: [
+        { setup: 'names = ["Mila", "Joao", "Ana"]\nboat = "Otter"\npier = 7', want: '[Mila][Joao][Ana]\nOtter-7!' },
+        { setup: 'names = ["Old Heron"]\nboat = "Night Gull"\npier = 12', want: '[Old Heron]\nNight Gull-12!' },
+        { setup: 'names = ["Bo", "Bo"]\nboat = "Bo"\npier = 0', want: '[Bo][Bo]\nBo-0!' },
+        { setup: 'names = ["Lin", "Omar", "Kofi", "Ines"]\nboat = "Seal"\npier = 3', want: '[Lin][Omar][Kofi][Ines]\nSeal-3!' },
+      ],
+      answers: [
+        'for name in names:\n    print("[", name, "]", sep="", end="")\nprint()\nprint(boat, pier, sep="-", end="!")',
+        'for name in names:\n    print("[" + name, end="]")\nprint()\nprint(boat, pier, sep="-", end="!")',
+        'line = ""\nfor name in names:\n    line = line + "[" + name + "]"\nprint(line)\nprint(boat + "-" + str(pier) + "!")',
+      ],
+      wrong: [
+        { code: 'for name in names:\n    print("[", name, "]", end="")\nprint()\nprint(boat, pier, sep="-", end="!")', slip: 'leaves out `sep`, so there are spaces inside the brackets' },
+        { code: 'for name in names:\n    print("[", name, "]", sep="")\nprint(boat, pier, sep="-", end="!")', slip: 'gives everybody a line of their own' },
+        { code: 'for name in names:\n    print("[", name, "]", sep="", end="")\nprint(boat, pier, sep="-", end="!")', slip: 'never closes the line, so the boat runs into the names' },
+        { code: 'print(names)\nprint(boat, pier, sep="-", end="!")', slip: 'shows the whole list at once, commas and quotes too' },
+      ],
+    },
+    ask: 'People are coming home tonight. Big poster. Mila. My girl.',
+    job: 'Line one: every name in `names`, each between `[` and `]`, with no spaces between. Line two: `boat`, a dash, `pier` and `!`, with no spaces either, like `Otter-7!`.',
+    given: { names: 'who is coming home', boat: 'the boat they are on', pier: 'the number of the pier' },
+    done: 'Pier seven. I am going. You mind the ink.',
+  },
+  returns: [
+    {
+      who: 'A hill farmer',
+      task: {
+        mode: 'stdout',
+        checks: [
+          { setup: 'call = "YOO"\nreply = "HOO"\ngap = "..."', want: 'YOO...HOO...YOO' },
+          { setup: 'call = "YOO"\nreply = "HOO"\ngap = ""', want: 'YOOHOOYOO' },
+          { setup: 'call = "BED"\nreply = "NOT YET"\ngap = " ~ "', want: 'BED ~ NOT YET ~ BED' },
+          { setup: 'call = "HEY"\nreply = "HEY"\ngap = "-"', want: 'HEY-HEY-HEY' },
+        ],
+        answers: ['print(call, reply, call, sep=gap)', 'print(call + gap + reply + gap + call)'],
+        wrong: [
+          { code: 'print(call, reply, call, sep="gap")', slip: 'puts quotes on `gap`, so the word gap goes up' },
+          { code: 'print(call, reply, call, sep="...")', slip: "types tonight's gap, so it never changes" },
+          { code: 'print(call, gap, reply, gap, call)', slip: 'lets the commas add spaces of their own' },
+        ],
+      },
+      ask: 'I shout. She shouts back. In between, the wind decides.',
+      job: 'On one line, show `call`, then `reply`, then `call` again. Between them goes whatever is in `gap`, and no other spaces. Some nights `gap` is empty.',
+      given: { call: 'what he shouts', reply: 'what she shouts back', gap: 'what the wind leaves between' },
+      done: 'That is how we say goodnight. The sheep join in.',
+    },
+    {
+      who: 'A map maker',
+      task: '65-output/b7',
+      ask: 'People keep losing the hill. It has not moved.',
+      job: 'One line: `x` and `y` in round brackets, with a comma and a space between them. Then a space, then `place`. Like `(3, 5) Hill`.',
+      given: { x: 'steps east, below zero means west', y: 'steps north, below zero means south', place: 'what stands there' },
+      done: 'There you are, hill. Stay.',
+    },
+    {
+      who: 'A ferry rower',
+      task: '65-output/b2',
+      ask: 'There. And back. And there. And back.',
+      job: 'Line one: `start`, then ` -> `, then `finish`, with `!` right after. Line two: the same trip backwards, with its own `!`.',
+      given: { start: 'where the boat sets out', finish: 'where it lands' },
+      done: 'I say it in my sleep. Now the sign can.',
+    },
+  ],
+}

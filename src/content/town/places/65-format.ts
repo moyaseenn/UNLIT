@@ -1,0 +1,211 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: '65-format',
+  name: 'The Sign Painter',
+  kind: 'sign workshop',
+  features: ['a front covered in half-finished signs', 'a ladder standing in a paint pot', 'one enormous painted hand pointing the wrong way'],
+  alive: 'the painted hand swings round and points at the sea',
+  gift: 'rope',
+  owner: { name: 'Tove', look: { build: 'tall', head: 'short', extra: 'apron' }, habit: 'steps back to look at everything, and into things' },
+  idea: 'Put numbers neatly inside a sentence',
+  pays: { code: 'trail = f"{steps:04d}"', says: 'Your steps drift behind you, always four digits wide.' },
+  arrive: 'Careful with the paint pots. I never am.',
+  lit: 'That pot was green? I told everybody it was blue.',
+  floors: [
+    {
+      task: {
+        mode: 'stdout',
+        checks: [
+          { setup: 'cake = "Fig cake"\nprice = 3', want: 'Fig cake (3 coins)\n2 for 6, 3 for 9.' },
+          { setup: 'cake = "Eel pie"\nprice = 5', want: 'Eel pie (5 coins)\n2 for 10, 3 for 15.' },
+          { setup: 'cake = "Honey bun"\nprice = 12', want: 'Honey bun (12 coins)\n2 for 24, 3 for 36.' },
+        ],
+        answers: [
+          'print(f"{cake} ({price} coins)")\nprint(f"2 for {price * 2}, 3 for {price * 3}.")',
+          'print(cake + " (" + str(price) + " coins)")\nprint("2 for " + str(price * 2) + ", 3 for " + str(price * 3) + ".")',
+        ],
+        wrong: [
+          { code: 'print("{cake} ({price} coins)")\nprint("2 for {price * 2}, 3 for {price * 3}.")', slip: 'leaves the f off, so the braces go up on the sign' },
+          { code: 'print(f"{cake} ({price} coins)")\nprint(f"2 for {price} * 2, 3 for {price} * 3.")', slip: 'does the sums outside the braces, so I only copy them' },
+          { code: 'print(cake, "(", price, "coins)")\nprint("2 for", price * 2, ", 3 for", price * 3, ".")', slip: 'uses commas, so there are spaces where none belong' },
+        ],
+      },
+      ask: 'A sign for the baker. He changes his mind every night.',
+      job: 'Two lines. The first is like `Fig cake (3 coins)`, from `cake` and `price`. The second is like `2 for 6, 3 for 9.`, worked out from the `price`.',
+      given: { cake: 'what he sells tonight', price: 'coins for one' },
+      opener: {
+        kind: 'carry',
+        code: 'pet = "Rex"\nage = 4\nprint("{pet} is {age}")\nprint(f"{pet} is {age}")\nprint(f"Next year: {age + 1}")',
+        stops: [
+          { line: 3, pick: 'value', wrong: ['Rex is 4', 'pet is age'] },
+          { line: 4, pick: 'value', wrong: ['{pet} is {age}', 'pet is age'] },
+          { line: 5, pick: 'value', wrong: ['Next year: 4 + 1', 'Next year: age + 1'] },
+        ],
+      },
+      tell: ['Two lines look the same. One has a small f in front.', 'The f says there are holes here. I fill them.'],
+      scrap: {
+        code: 'day = "Monday"\nrain = 3\nprint(f"{day}: rain for {rain} hours")\nprint(f"Umbrellas: {rain * 2}")',
+        notes: ['The f stands outside, right against the first quote.', 'Braces round anything that changes. Sums go inside them too.', 'print(f"{___} ({___} coins)")\nprint(f"2 for {___}, 3 for {___}.")'],
+      },
+      deep: 'The small f before the quotes tells me this text has holes in it. A hole is a pair of braces. I work out what is inside, turn it into text and set it in the gap. You do not need `str()` or `+`. Without the f, I copy the braces onto the sign as they are.',
+      done: 'He read it twice and paid me in figs.',
+    },
+    {
+      task: {
+        mode: 'stdout',
+        checks: [
+          { setup: 'boats = [7, 42, 1050]', want: 'BOAT 00007\nBOAT 00042\nBOAT 01050' },
+          { setup: 'boats = [90210, 654321]', want: 'BOAT 90210\nBOAT 654321' },
+          { setup: 'boats = [9, 10, 99, 100]', want: 'BOAT 00009\nBOAT 00010\nBOAT 00099\nBOAT 00100' },
+          { setup: 'boats = [0]', want: 'BOAT 00000' },
+        ],
+        answers: ['for boat in boats:\n    print(f"BOAT {boat:05d}")'],
+        wrong: [
+          { code: 'for boat in boats:\n    print(f"BOAT 0000{boat}")', slip: 'paints four zeros on every boat, whatever the number' },
+          { code: 'for boat in boats:\n    print(f"BOAT {boat:5d}")', slip: 'leaves out the 0, so I fill the squares with spaces' },
+          { code: 'for boat in boats:\n    print(f"BOAT {boat:03d}")', slip: 'asks for three squares instead of five' },
+        ],
+      },
+      ask: 'Five squares on every boat. An empty square looks like a mistake.',
+      job: '`boats` is a list of numbers. Print one line for each, like `BOAT 00007`. Every number has at least five digits, with zeros in front. A longer number keeps all its digits.',
+      given: { boats: 'the numbers of the boats' },
+      opener: {
+        kind: 'leap',
+        code: 'duck = 7\nwhale = 2048\nprint(f"{duck:03d}")\nprint(f"{whale:03d}")',
+        planks: ['007\n204', '0007\n0002048', '007\n2048'],
+        right: 2,
+        why: 'Three is the fewest, not the most. I add zeros. I never cut.',
+      },
+      tell: ['After the colon comes a rule for how the number looks.', '0 is what I fill with. The d means a whole number.'],
+      scrap: {
+        code: 'lap = 5\nprint(f"LAP {lap:02d}")\nlap = 140\nprint(f"LAP {lap:02d}")',
+        notes: ['The rule goes inside the braces, behind a colon.', 'First what to fill with. Then how wide. Then d. All of it touching.', 'for ___ in ___:\n    print(f"BOAT {___:___}")'],
+      },
+      deep: 'Inside the braces, a colon separates what to show from how to show it. In `03d`, the 0 is what I fill with, the 3 is the smallest width and the d is for whole numbers. A number that is already wider goes up whole. The number in the lantern does not change. Only the paint does.',
+      done: 'I stepped back to look. That was the blue pot.',
+    },
+    {
+      task: {
+        mode: 'function',
+        checks: [
+          { call: 'bill("OPEN", 0.35)', want: 'OPEN: 1.40 coins' },
+          { call: 'bill("NO DOGS", 2)', want: 'NO DOGS: 14.00 coins' },
+          { call: 'bill("EELS", 0.333)', want: 'EELS: 1.33 coins' },
+          { call: 'bill("WET PAINT!", 0.25)', want: 'WET PAINT!: 2.50 coins' },
+          { call: 'bill("X", 0.129)', want: 'X: 0.13 coins' },
+        ],
+        answers: ['def bill(sign, rate):\n    return f"{sign}: {len(sign) * rate:.2f} coins"', 'def bill(sign, rate):\n    cost = len(sign) * rate\n    return f"{sign}: {cost:.2f} coins"'],
+        wrong: [
+          { code: 'def bill(sign, rate):\n    return f"{sign}: {len(sign) * rate} coins"', slip: 'gives no rule, so the last zero is missing' },
+          { code: 'def bill(sign, rate):\n    return f"{sign}: {len(sign) * rate:2f} coins"', slip: 'leaves out the dot, so 2 is a width and not digits' },
+          { code: 'def bill(sign, rate):\n    return f"{sign}: {rate:.2f} coins"', slip: 'charges for one letter and gives the rest away' },
+        ],
+      },
+      ask: 'I charge by the letter. The baker wants to see the sum.',
+      job: 'Write `bill(sign, rate)`. Every letter, space and mark in `sign` costs `rate` coins. It returns text like `OPEN: 1.40 coins`, always with two digits after the dot.',
+      given: { sign: 'the words to paint', rate: 'coins for each one' },
+      opener: {
+        kind: 'toy',
+        code: 'coins = 20\nfriends = {{2|2..8}}\nprint(f"{coins / friends:.{{0|0..3}}f} each")',
+        goal: '6.67 each',
+        ask: 'Make it say 6.67 each.',
+      },
+      tell: ['How many friends, and how many digits. Turn both.', 'The dot and a number say how many digits. I round.'],
+      scrap: {
+        code: 'rope = 5\nprint(f"{rope / 3:.2f} metres")\nprint(f"{rope:.1f} metres")',
+        notes: ['Work out the cost inside the braces. The rule comes after it.', 'Dot, how many digits, then f. This f goes last.', 'return f"{___}: {___ * ___:___} coins"'],
+      },
+      deep: 'With `.2f` there are always two digits after the dot. When there are more, I round to the nearest. When there are fewer, I add zeros, so 1.4 goes up as 1.40. `.0f` leaves no dot at all. The sum comes first, then the colon, then the rule. `len()` counts everything in a text, spaces too.',
+      done: 'He asked what OP would cost. He is thinking.',
+    },
+  ],
+  beacon: {
+    task: {
+      mode: 'function',
+      checks: [
+        { call: 'sunrise(372)', want: 'Sunrise 06:12' },
+        { call: 'sunrise(425)', want: 'Sunrise 07:05' },
+        { call: 'sunrise(600)', want: 'Sunrise 10:00' },
+        { call: 'sunrise(299)', want: 'Sunrise 04:59' },
+        { call: 'sunrise(9)', want: 'Sunrise 00:09' },
+      ],
+      answers: ['def sunrise(minutes):\n    return f"Sunrise {minutes // 60:02d}:{minutes % 60:02d}"'],
+      wrong: [
+        { code: 'def sunrise(minutes):\n    return f"Sunrise {minutes // 60}:{minutes % 60}"', slip: 'gives no width, so six o\'clock is one digit short' },
+        { code: 'def sunrise(minutes):\n    return f"Sunrise 0{minutes // 60}:{minutes % 60:02d}"', slip: 'paints the first 0 by hand, so ten o\'clock gets three digits' },
+        { code: 'def sunrise(minutes):\n    return f"Sunrise {minutes / 60:.2f}"', slip: 'turns the minutes into parts of an hour' },
+      ],
+    },
+    ask: 'The old sunrise sign. Nobody asks me to paint it any more.',
+    job: 'Write `sunrise(minutes)`. It returns text like `Sunrise 06:12`: the hour, a colon, then the minutes past it, always two digits each. An hour has 60 minutes.',
+    given: { minutes: 'whole minutes since midnight' },
+    done: 'Six twelve. It is not true yet. Leave it up.',
+  },
+  returns: [
+    {
+      who: 'A pearl diver',
+      task: {
+        mode: 'function',
+        starter: 'def dive(depths):\n    ',
+        checks: [
+          { call: 'dive([2.5, 7, 11.24])', want: '2.5 m, 7.0 m, 11.2 m, too dark' },
+          { call: 'dive([])', want: 'too dark' },
+          { call: 'dive([4])', want: '4.0 m, too dark' },
+          { call: 'dive([0.98, 3.06])', want: '1.0 m, 3.1 m, too dark' },
+          { call: 'dive([3, 3])', want: '3.0 m, 3.0 m, too dark' },
+        ],
+        answers: [
+          'def dive(depths):\n    line = ""\n    for depth in depths:\n        line = line + f"{depth:.1f} m, "\n    return line + "too dark"',
+          'def dive(depths):\n    line = ""\n    for depth in depths:\n        line = f"{line}{depth:.1f} m, "\n    return f"{line}too dark"',
+        ],
+        wrong: [
+          { code: 'def dive(depths):\n    line = ""\n    for depth in depths:\n        line = line + f"{depth} m, "\n    return line + "too dark"', slip: 'gives no rule, so 7 stays 7 and 11.24 keeps every digit' },
+          { code: 'def dive(depths):\n    line = ""\n    for depth in depths:\n        line = f"{depth:.1f} m, "\n    return line + "too dark"', slip: 'starts the line again at every depth, so only the last is left' },
+          { code: 'def dive(depths):\n    line = ""\n    for depth in depths:\n        line = line + f"{depth:.1f} m, too dark"\n    return line', slip: 'says too dark after every depth' },
+        ],
+      },
+      ask: 'I counted the whole way down. Then I could not see.',
+      job: 'Write `dive(depths)`. It returns one text like `2.5 m, 7.0 m, too dark`. Every depth is rounded to one digit after the dot. The end is always `too dark`, even with no depths at all.',
+      given: { depths: 'a list of metres, in order' },
+      done: 'Somebody left a chair down there. At eleven metres.',
+    },
+    {
+      who: 'A bicycle courier',
+      task: {
+        mode: 'function',
+        starter: 'def bike_screen(km):\n    ',
+        checks: [
+          { call: 'bike_screen(3.27)', want: '3.3' },
+          { call: 'bike_screen(12.7)', want: '13' },
+          { call: 'bike_screen(10)', want: '10' },
+          { call: 'bike_screen(9.96)', want: '10.0' },
+          { call: 'bike_screen(7)', want: '7.0' },
+          { call: 'bike_screen(25.2)', want: '25' },
+          { call: 'bike_screen(0)', want: '0.0' },
+        ],
+        answers: [
+          'def bike_screen(km):\n    if km < 10:\n        return f"{km:.1f}"\n    return f"{km:.0f}"',
+          'def bike_screen(km):\n    if km < 10:\n        return f"{km:.1f}"\n    return str(int(km + 0.5))',
+        ],
+        wrong: [
+          { code: 'def bike_screen(km):\n    if km <= 10:\n        return f"{km:.1f}"\n    return f"{km:.0f}"', slip: 'counts exactly 10 as a short ride' },
+          { code: 'def bike_screen(km):\n    if km < 10:\n        return f"{km:.1f}"\n    return str(int(km))', slip: 'cuts off what is after the dot, so 12.7 says 12' },
+          { code: 'def bike_screen(km):\n    return f"{km:.1f}"', slip: 'keeps the dot on long rides too' },
+        ],
+      },
+      ask: 'Short ride, every bit counts. Long ride, big numbers only.',
+      job: 'Write `bike_screen(km)`. It returns `km` as rounded text. When `km` is below 10, it has one digit after the dot, so 9.96 gives `10.0`. From 10 up, it is a whole number with no dot.',
+      given: { km: 'how far so far' },
+      done: 'My knees said thirty. The screen says three point three.',
+    },
+    {
+      who: 'A choir leader',
+      task: '65-format/b6',
+      ask: 'They all promised to come. How much of a choir is this?',
+      job: 'Write `attendance(here, members)`. It returns the percent of `members` who are `here`, like `50.0%` for half. That is `here` times 100, divided by `members`, with one digit after the dot. No `members` gives `EMPTY`.',
+      given: { here: 'how many came', members: 'how many there are' },
+      done: 'Thirty-seven and a half. The half is Emil. He mouths.',
+    },
+  ],
+}
