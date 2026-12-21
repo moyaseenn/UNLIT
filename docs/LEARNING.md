@@ -58,6 +58,21 @@ A comma is also a real butterfly, which is where the name comes from. He's met i
 ## The proof, once per course (M1, N21, N22, T21)
 28 quiet days after the last practice of its skills, one short warm evening with an old program of your own, then an empty file, no scraps, a job nobody has seen, over several evenings. You find the fault that turns up. Then the owner asks for a change. Then Comma wants to know three things, and one of them is from the thing you just built. A second one comes 60 to 90 days later. Whatever slips is learned again, comes back after 2 and 7 days, and is asked in another project 28 days on. The story never stops for it. **A house being lit and a thing built alone are two different lights**, and only the second one finishes a course.
 
+## Things every job keeps to
+- **Nothing is ever asked that wasn't taught.** The same check the floors have (`tools/words/known.mts`) runs over every accepted answer of every house, build, return and final, and the build of the game stops when it finds one (C2).
+- **The failed run is built first and looks best** (C7): four or five of them come for every good one. First wrong night, what was wanted, what came out, one thing to touch, within 1.5 seconds, with the real error text small underneath (C19). Java's ten commonest errors get their own moth and their own words (C8). The moth sits on the quote that was opened, not somewhere on the line (C20).
+- After the second miss in the same spot the next thing in the world is a two-minute job on what that spot rests on, then a fresh version of the first (R9). Any job can be left for another day (R10).
+- **Mend** is a regular job from the start: a program that almost works (C11).
+- The player acts on the trace, never only watches. Nothing runs longer than 20 seconds before they do something (C12, R16).
+- Every house has one moment where they say why it works (R17). After the light N.'s own version stands next to theirs, never before (C16).
+- Comparisons, loops and lists get at least three houses each and one build that needs all three (C9).
+- A typo mended at the next try is not forgetting (C6). Only the first try of a day moves the long memory (R6).
+- Glim and the scraps are not an AI, and the game says so with pride (C13).
+- Unaided passes after 7, 30 and 60 days on problems never seen are written down and shown as they are (R20).
+
+## Outside the game: six crossings
+Real Python, real Git, real GitHub on their own laptop, met early and small, one short crossing per stretch from Saltwick's second street on, never one chapter at the end (O1 to O22). The idea is always met in town first, the tool comes after. Setting up is never a puzzle: which laptop, one action per picture, the exact words to type, and it reads what the terminal said back to them. The game never asks for a password, a key or an email. It proves the work by a number their own program finds, by looking into the project folder they show it, or by looking at public GitHub by hand. Their name is hidden before the first commit. Private is the default and a complete ending. Things get broken on purpose, together, with a way back. The project starts from one real person with one annoyance, it's done when somebody else used it without help, and then it becomes a house in the town.
+
 ## Two kinds of light
 **Borrowed light** flickers: you got past, with help or by a shortcut, and it can't be built on. **Your own light** is steady: you did it alone, days apart. Anybody can see the difference from across the water, and nothing ever goes back to dark (Fun 3, S3). A house changes with what you know about it instead of winning medals: people move in, then it lends you something you can use in your own code, then it runs without you and you hear it from the street.
 
@@ -84,6 +99,15 @@ A second way of writing, beside the code, for every method in Starwick and where
 - Every idea in four forms, picture, numbers, letters, and a sentence in the town, and the player makes the crossing.
 - Order: numbers below zero, fractions, the grid and a letter for an unknown first (one short quay, skipped by doing it once). Then arrows, where a step right and a step up land, mirrors, product, area, and only then systems. Eigenvectors get five floors. Bayes starts as a thousand lit windows you count.
 - CS 143 and CS 167 lean on arrows, products, slopes and chance, so that slice of Starwick is built together with them.
+
+## The true stories are jobs, not pages
+From `docs/research/stories-past.md` (40 moments), `stories-machine.md` (35) and `stories-ai.md`.
+- The trouble comes first, the player solves it with their own code or feet, the light comes on, and only then "you weren't the first": 6 to 10 seconds, at most 25 words, shadow figures in the light they just made, name, place, year (P1, P4). It shows where somebody was stuck, not how clever they were (P5). "A team" when it was a team (P11).
+- **If you can cut the history and the puzzle still works the same, cut the history** (P2). A moment replaces an opener or a return, it's never an extra stop, and it helps with something in the next five minutes (P7, K3). Names and dates are never asked (P8). A thing of light stays behind in town (P9).
+- About one in five houses, never two in a row, the first one inside the first hour. In Saltwick first: the shell that dug a hole, the empty place, the moth in the relay, the upside-down fraction, steam and adding, the counted letters, the shelf that builds programs, the tile that finds x (P13), and from the machine: moments 1, 2, 4, 5, 10, 13, 14, 16, 21, 33 (K21).
+- Glim says which kind of truth it is in a few words: real, slowed down, or acted (K6). Every number that ages lives in one file with its month, its source and a day after which the game says "back in December 2026" (K18, A8). Real people keep their own names and words, nothing is made up about them (P10).
+- **The game opens a real language model.** `stories260K` (1 MB, free licence) sits in the file. The player writes one step of it, trains a tiny one from nothing, and at the end their own functions are the machine. No model ever writes, hints, praises or judges anything in this game (A1 to A5, A19).
+- The end is true too. Peter Naur wrote in 1985 that a program dies when the last people who understand it are gone, and lives again when somebody learns it beside a person who does. That's N., the moths and the two of you (P15).
 
 ## What we have to say straight
 In the simulation 60 evenings gave a complete beginner about 100 skills that hold. All six islands are hundreds of hours. So one island gets finished properly before the next, and somebody who already took the course flies through it by the beacons.

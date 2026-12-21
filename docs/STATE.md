@@ -2,6 +2,14 @@
 
 Last written: Monday Dec 21, 2026, 4:10 PM CST. The bar is docs/ASKS.md, newest message first. If this file and the code disagree, the code is right.
 
+
+## Where we are (Mon Dec 21, 2026, 5:20 PM)
+
+- **The look is being mastered first** (Mo, 4:55 PM). Art A and art B each rebuild picture 10 of the teapot house for practice in `~/Developer/unlit-try/art-a` and `art-b`, folder `practice/`, never in git. Brief `BRIEF-practice.md`, ruler `ruler/beside.py`, both in `~/Developer/unlit-try/`. When a stranger can't tell: write the way of working into `docs/ART.md`, our Radio Tower lit and dark, one whole street with people and a code screen, then everything in `docs/LOOK.md`.
+- **People** are being rebuilt three ways in `people-a`, `people-b`, `people-c` (same folder), pictures land in `shots/`. Mo wants a before and after first.
+- **The opening runs**: `src/game/` (`cold-open.ts`, `door.ts`, `game.ts`), film it with `node tools/film.mjs`. Played by the machine only.
+- **How it teaches** is decided: `docs/LEARNING.md`, from all thirteen research reports. It wins over `docs/DESIGN.md` wherever they differ. Next from it: the road from the skill maps, the memory (`src/play`), the pieces floor, builds, Comma, the slate, then CS 65 rewritten to it.
+
 ## The order of work Mo set
 1. CS 65 (Saltwick) all the way there. 2. CS 67 (Cogwick), AI CS 143 (Foxwick), ML CS 167 (Dawnwick), because Mo starts those on January 25, 2027. 3. CS 66 (Deepwick) and linear algebra MATH 80 (Starwick).
 
