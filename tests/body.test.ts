@@ -1,0 +1,199 @@
+import { describe, expect, it } from 'vitest'
+import { Body, type Ground, type Keys, type Ledge, type Line, type Motion, type Rope } from '../src/move/body'
+import { layout, shapeOf, BODY } from '../src/world/shape'
+
+const none: Keys = { left: false, right: false, up: false, down: false, jump: false }
+
+function place(ledges: Ledge[], ropes: Rope[] = [], lines: Line[] = []): Ground {
+  return { ledges: () => ledges, ropes: () => ropes, lines: () => lines, min: -100, max: 100 }
+}
+
+const street: Ledge = { id: 'street', x0: -50, x1: 50, y: 0, stone: true, lit: true }
+
+function run(body: Body, ground: Ground, seconds: number, keys: (t: number) => Partial<Keys>, fps = 60): Motion[] {
+  const all: Motion[] = []
+  for (let i = 0; i < Math.round(seconds * fps); i++) all.push(...body.move(1 / fps, { ...none, ...keys(i / fps) }, ground))
+  return all
+}
+
+const standing = (x = 0, y = 0): Body => {
+  const b = new Body()
+  b.put(x, y + 0.01)
+  return b
+}
+
+describe('light is solid', () => {
+  it('a lit plank holds, a dark one lets you through', () => {
+    const plank: Ledge = { id: 'p', x0: -2, x1: 2, y: 3, lit: true }
+    const lit = standing(0, 5)
+    run(lit, place([street, plank]), 1.5, () => ({}))
+    expect(lit.y).toBe(3)
+
+    plank.lit = false
+    const dark = standing(0, 5)
+    const seen = run(dark, place([street, plank]), 1.5, () => ({}))
+    expect(dark.y).toBe(0)
+    expect(seen.filter(m => m.k === 'through')).toHaveLength(1)
+  })
+
+  it('a plank that goes dark drops you', () => {
+    const plank: Ledge = { id: 'p', x0: -2, x1: 2, y: 3, lit: true }
+    const b = standing(0, 3.2)
+    const g = place([street, plank])
+    run(b, g, 0.5, () => ({}))
+    expect(b.on?.id).toBe('p')
+    plank.lit = false
+    const seen = run(b, g, 1, () => ({}))
+    expect(seen.some(m => m.k === 'dropped')).toBe(true)
+    expect(b.y).toBe(0)
+  })
+})
+
+describe('feel', () => {
+  it('jumps as high as the world is built for, at any frame rate', () => {
+    for (const fps of [24, 30, 60, 144]) {
+      const b = standing()
+      const g = place([street])
+      run(b, g, 0.2, () => ({}), fps)
+      let top = 0
+      for (let i = 0; i < fps; i++) {
+        b.move(1 / fps, { ...none, jump: true }, g)
+        top = Math.max(top, b.y)
+      }
+      expect(top, `${fps} fps`).toBeGreaterThan(BODY.jump - 0.12)
+      expect(top, `${fps} fps`).toBeLessThan(BODY.jump + 0.05)
+    }
+  })
+
+  it('a tap is a small jump', () => {
+    const b = standing()
+    const g = place([street])
+    run(b, g, 0.2, () => ({}))
+    let top = 0
+    for (let i = 0; i < 60; i++) {
+      b.move(1 / 60, { ...none, jump: i < 4 }, g)
+      top = Math.max(top, b.y)
+    }
+    expect(top).toBeLessThan(1.4)
+    expect(top).toBeGreaterThan(0.5)
+  })
+
+  it('crosses at least the gap the world promises', () => {
+    const a: Ledge = { id: 'a', x0: -20, x1: 0, y: 0, stone: true, lit: true }
+    const b2: Ledge = { id: 'b', x0: BODY.reach, x1: 20, y: 0, stone: true, lit: true }
+    const b = standing(-6)
+    run(b, place([a, b2]), 2, t => ({ right: true, jump: b.x > -0.3 && t > 0.2 }))
+    expect(b.on?.id).toBe('b')
+  })
+
+  it('forgives a jump pressed just after the edge and just before landing', () => {
+    const cliff: Ledge = { id: 'c', x0: -20, x1: 0, y: 5, stone: true, lit: true }
+    const b = standing(-3, 5)
+    let left = 0
+    let jumped = false
+    const g = place([cliff, street])
+    for (let i = 0; i < 90 && !jumped; i++) {
+      if (!b.on && b.x > 0) left += 1 / 60
+      const seen = b.move(1 / 60, { ...none, right: true, jump: left > 0.05 }, g)
+      jumped = seen.some(m => m.k === 'jump')
+    }
+    expect(jumped).toBe(true)
+    expect(b.y).toBeGreaterThan(4.8)
+  })
+
+  it('walks up and down stairs without leaving them', () => {
+    const stairs: Ledge = { id: 's', x0: 0, x1: 6, y: 0, y1: 3, stone: true, lit: true }
+    const up: Ledge = { id: 'u', x0: 6, x1: 20, y: 3, stone: true, lit: true }
+    const low: Ledge = { id: 'l', x0: -20, x1: 0, y: 0, stone: true, lit: true }
+    const b = standing(-2)
+    const g = place([low, stairs, up])
+    run(b, g, 0.1, () => ({}))
+    const there = run(b, g, 2, () => ({ right: true }))
+    expect(b.y).toBe(3)
+    expect(there.filter(m => m.k === 'land')).toHaveLength(0)
+    const back = run(b, g, 3, () => ({ left: true }))
+    expect(b.y).toBe(0)
+    expect(back.filter(m => m.k === 'land')).toHaveLength(0)
+  })
+
+  it('climbs a rope onto the ledge at its top', () => {
+    const upper: Ledge = { id: 'u', x0: -2, x1: 2, y: 6, lit: true }
+    const rope: Rope = { id: 'r', x: 0, y0: 0, y1: 6, lit: true }
+    const b = standing(0.2)
+    const g = place([street, upper], [rope])
+    run(b, g, 0.1, () => ({}))
+    run(b, g, 1.6, () => ({ up: true }))
+    expect(b.on?.id).toBe('u')
+  })
+
+  it('rides a line to its end', () => {
+    const far: Ledge = { id: 'far', x0: 28, x1: 40, y: -6, lit: true, stone: true }
+    const line: Line = { id: 'z', x0: 0, y0: 4, x1: 30, y1: -3, lit: true }
+    const b = standing(0, 2)
+    const g = place([far], [], [line])
+    b.hook(line)
+    run(b, g, 4, () => ({}))
+    expect(b.on?.id).toBe('far')
+  })
+
+  it('comes back after falling out of the world', () => {
+    const small: Ledge = { id: 's', x0: -3, x1: 3, y: 0, stone: true, lit: true }
+    const b = standing()
+    const g = place([small])
+    run(b, g, 0.2, () => ({}))
+    const seen = run(b, g, 5, t => ({ right: t < 1 }))
+    expect(seen.some(m => m.k === 'lost')).toBe(true)
+    expect(b.y).toBeGreaterThan(-20)
+  })
+})
+
+describe('an answer can really be climbed', () => {
+  // Not the arithmetic this time: a very simple player presses the keys.
+  const board = { from: { x0: 0, x1: 3, y: 0 }, to: { x0: 8, x1: 11, y: 4.2 }, x0: 0.5, x1: 10.5 }
+  const goals: [string, unknown, boolean][] = [
+    ['one word', 'HELLO', true],
+    ['two letters', 'GO', true],
+    ['two lines', 'EAST\nWEST', true],
+    ['four lines', 'a\nbb\nccc\ndddd', true],
+    ['posts', [3, 1, 2, 5, 4], false],
+    ['two posts', [5, 4], false],
+    ['words', ['tea', 'salt', 'rope'], false],
+    ['a grid', [[1, 2, 3], [4, 5, 6], [7, 8, 9]], false],
+    ['pairs', { tea: 3, salt: 9 }, false],
+  ]
+  for (const [name, value, printed] of goals) {
+    it(name, () => {
+      const blocks = layout(shapeOf(value as never, printed), board)
+      const ledges: Ledge[] = [
+        { id: 'from', x0: board.from.x0, x1: board.from.x1, y: board.from.y, lit: true, stone: true },
+        { id: 'to', x0: board.to.x0, x1: board.to.x1, y: board.to.y, lit: true },
+        ...blocks.filter(b => !b.cell.off && b.cell.text !== ' ').map((b, i) => ({ id: `b${i}`, x0: b.x, x1: b.x + b.w, y: b.y, lit: true })),
+      ]
+      // Search over simple button presses: hold a direction, press jump at once or after a beat.
+      const g = place(ledges)
+      const start = standing(1.5)
+      run(start, g, 0.1, () => ({}))
+      type Spot = { x: number; id: string }
+      const seen = new Set<string>(['from'])
+      const queue: Spot[] = [-1, 0, 1].map(d => ({ x: 1.5 + d, id: 'from' }))
+      while (queue.length && !seen.has('to')) {
+        const at = queue.shift()!
+        const ledge = ledges.find(l => l.id === at.id)!
+        for (const from of [ledge.x0 + 0.1, (ledge.x0 + ledge.x1) / 2, ledge.x1 - 0.1]) {
+          for (const dir of [-1, 0, 1]) {
+            for (const wait of [0, 0.25]) {
+              const b = standing(from, ledge.y)
+              run(b, g, 0.05, () => ({}))
+              run(b, g, 1.1, t => ({ jump: t < 0.5, right: dir > 0 && t >= wait && !(b.on && t > 0.3), left: dir < 0 && t >= wait && !(b.on && t > 0.3) }))
+              if (b.on && !seen.has(b.on.id)) {
+                seen.add(b.on.id)
+                queue.push({ x: b.x, id: b.on.id })
+              }
+            }
+          }
+        }
+      }
+      expect(seen.has('to')).toBe(true)
+    })
+  }
+})
