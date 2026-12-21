@@ -1,0 +1,258 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: '66-debug',
+  name: 'The Pipe Doctor',
+  kind: 'pipe surgery',
+  features: ['forty pipes running up the front and into each other', 'a brass ear trumpet pressed against the wall', 'a waiting room with nobody in it but a bucket'],
+  alive: 'the pipes knock softly one after another, and the last drip stops',
+  gift: 'tram',
+  owner: { name: 'Dr Voss', look: { build: 'tall', head: 'hat', extra: 'bag' }, habit: 'listens to the wall before answering anybody' },
+  idea: 'Find the one night that goes wrong',
+  pays: { code: 'if falling:\n    say(str(round(height)))', says: 'Ask the lamp what is true at the moment things go wrong.' },
+  arrive: 'This wall is telling me where it hurts. Wait your turn.',
+  lit: 'Hear that? No. Exactly. A healthy wall says nothing.',
+  floors: [
+    {
+      task: {
+        mode: 'function',
+        starter: 'def first_leak(pipes):\n    for i, sound in enumerate(pipes):\n        if sound == "drip":\n            return i\n        return -1',
+        checks: [
+          { call: 'first_leak(["hum", "knock", "drip"])', want: 2 },
+          { call: 'first_leak(["drip", "hum"])', want: 0 },
+          { call: 'first_leak(["hum", "knock"])', want: -1 },
+          { call: 'first_leak(["knock", "drip", "drip"])', want: 1 },
+          { call: 'first_leak([])', want: -1 },
+        ],
+        answers: [
+          'def first_leak(pipes):\n    for i, sound in enumerate(pipes):\n        if sound == "drip":\n            return i\n    return -1',
+          'def first_leak(pipes):\n    if "drip" in pipes:\n        return pipes.index("drip")\n    return -1',
+        ],
+        wrong: [
+          { code: 'def first_leak(pipes):\n    for i, sound in enumerate(pipes):\n        if sound == "drip":\n            return i', slip: 'takes the `-1` out, so a dry wall gets no answer at all' },
+          { code: 'def first_leak(pipes):\n    for i, sound in enumerate(pipes):\n        if sound == "drip":\n            return i\n        else:\n            return -1', slip: 'says the same thing with an `else`, and still leaves after one pipe' },
+          { code: 'def first_leak(pipes):\n    leak = -1\n    for i, sound in enumerate(pipes):\n        if sound == "drip":\n            leak = i\n    return leak', slip: 'listens to the end and keeps the last drip, not the first' },
+        ],
+      },
+      ask: 'My machine says this wall is healthy. The wall disagrees.',
+      job: '`first_leak(pipes)` should return the position of the first pipe that goes `drip`, counting from 0, or `-1` if none does. On some walls it is right. Find out why, and mend it.',
+      given: { pipes: 'the sound of each pipe' },
+      opener: {
+        kind: 'toy',
+        code: 'def has_cat(pets):\n    for pet in pets:\n        if pet == "cat":\n            return True\n        return False\npets = [{{"cat"|"cat","dog","owl"}}, {{"dog"|"cat","dog","owl"}}, {{"owl"|"cat","dog","owl"}}]\nprint("cats in there:", pets.count("cat"))\nprint("it says:", has_cat(pets))',
+        goal: 'cats in there: 1\nit says: False',
+        ask: 'Put one cat where it will not find it.',
+      },
+      tell: ['It says it can find a cat. Catch it out.', 'I leave at the first `return` I meet. The rest stays unread.'],
+      scrap: {
+        code: 'def first_big(nums):\n    for n in nums:\n        if n > 9:\n            return n\n    return 0\n\nprint(first_big([3, 12]))\nprint(first_big([3, 4]))',
+        notes: [
+          'Do not test with the wall that works. Take the smallest one that does not, and walk it by finger.',
+          'How many pipes has it heard when it says `-1`? Look at how far in that line stands.',
+          'for i, sound in enumerate(pipes):\n    if ___:\n        return ___\nreturn ___',
+        ],
+      },
+      deep: 'One good answer proves very little. This one is right whenever the first pipe drips, so it fooled everybody. Look for the smallest wall that makes it wrong. Two pipes are enough. Then follow the lines with your finger, one by one, and stop where it stops. The fault is standing right there.',
+      done: 'Two. Behind the stove. Nobody ever looks behind the stove.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def notebook(rooms, heard):\n    pages = [[]] * rooms\n    for room, sound in heard:\n        pages[room].append(sound)\n    return pages',
+        checks: [
+          { call: 'notebook(3, [[1, "knock"]])', want: [[], ['knock'], []] },
+          { call: 'notebook(2, [[0, "drip"], [1, "hiss"], [0, "knock"]])', want: [['drip', 'knock'], ['hiss']] },
+          { call: 'notebook(2, [])', want: [[], []] },
+          { call: 'notebook(3, [[2, "hum"], [0, "drip"], [2, "hum"]])', want: [['drip'], [], ['hum', 'hum']] },
+          { call: 'notebook(1, [[0, "hiss"]])', want: [['hiss']] },
+          { call: 'notebook(6, [[5, "knock"], [3, "drip"]])', want: [[], [], [], ['drip'], [], ['knock']] },
+        ],
+        answers: [
+          'def notebook(rooms, heard):\n    pages = [[] for _ in range(rooms)]\n    for room, sound in heard:\n        pages[room].append(sound)\n    return pages',
+          'def notebook(rooms, heard):\n    pages = []\n    for i in range(rooms):\n        pages.append([])\n    for room, sound in heard:\n        pages[room].append(sound)\n    return pages',
+          'def notebook(rooms, heard):\n    pages = [[]] * rooms\n    for room, sound in heard:\n        pages[room] = pages[room] + [sound]\n    return pages',
+        ],
+        wrong: [
+          { code: 'def notebook(rooms, heard):\n    page = []\n    pages = [page for _ in range(rooms)]\n    for room, sound in heard:\n        pages[room].append(sound)\n    return pages', slip: 'makes one page before the loop and hangs that same one everywhere' },
+          { code: 'def notebook(rooms, heard):\n    pages = [[].copy()] * rooms\n    for room, sound in heard:\n        pages[room].append(sound)\n    return pages', slip: 'copies the page once, then still hangs that one copy everywhere' },
+          { code: 'def notebook(rooms, heard):\n    pages = [[]] * rooms\n    for room, sound in heard:\n        pages[room] = [sound]\n    return pages', slip: 'starts the page again at every sound, so the first drip is lost' },
+        ],
+      },
+      ask: 'One knock, in room 1. My notebook writes it everywhere.',
+      job: '`notebook(rooms, heard)` should return one list for every room. Each pair in `heard` is a room, counting from 0, and a sound. The sound belongs in that room\'s list and nowhere else. Mend it.',
+      given: { rooms: 'how many rooms', heard: 'pairs, a room and a sound' },
+      opener: {
+        kind: 'leap',
+        code: 'trays = [[]] * 2\nplates = [[], []]\ntrays[0].append("cake")\nplates[0].append("cake")\nprint(trays)\nprint(plates)',
+        planks: ["[['cake'], []]\n[['cake'], []]", "[['cake'], ['cake']]\n[['cake'], []]", "[['cake'], ['cake']]\n[['cake'], ['cake']]"],
+        right: 1,
+        why: '`* 2` hangs one list in two places. It does not make another.',
+      },
+      tell: ['Two trays, two plates. One cake goes on the first of each.', 'One list can hang in two places. Touch it once, both change.'],
+      scrap: {
+        code: 'bags = []\nfor _ in range(2):\n    bags.append([])\nbags[0].append("fig")\nprint(bags)',
+        notes: [
+          'The line that shows the trouble is innocent. It went wrong before the first knock.',
+          'Make a fresh list for every room, one at a time. `_` is a name for a number nobody needs.',
+          'pages = []\nfor _ in range(___):\n    pages.append(___)',
+        ],
+      },
+      deep: 'Count the lists, not the brackets. `[[]] * 3` makes one list and hangs it in three places, so what you write in one shows up in all of them. A `[]` made fresh on every trip gives three real ones. The trouble shows at `append`, but it was made further up. It often is.',
+      done: 'It was only Fenna, knocking from her lift. Hello, Fenna.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def first_split(walls):\n    pass',
+        checks: [
+          { call: 'first_split([[5, 6], [9, 0, 8], [2, 3]])', want: [9, 0, 8] },
+          { call: 'first_split([[3, 0], [3, 4], [0, 20]])', want: [3, 4] },
+          { call: 'first_split([[5, 5], [4, 0]])', want: null },
+          { call: 'first_split([[10], [9]])', want: [9] },
+          { call: 'first_split([[7, 7], [0, 10]])', want: [0, 10] },
+          { call: 'first_split([])', want: null },
+        ],
+        answers: [
+          'def first_split(walls):\n    for wall in walls:\n        old = sum(wall) < 10\n        new = 0 in wall\n        if old != new:\n            return wall\n    return None',
+          'def first_split(walls):\n    for wall in walls:\n        if (sum(wall) < 10 and 0 not in wall) or (sum(wall) >= 10 and 0 in wall):\n            return wall',
+        ],
+        wrong: [
+          { code: 'def first_split(walls):\n    for wall in walls:\n        if 0 in wall and sum(wall) >= 10:\n            return wall\n    return None', slip: 'only catches the old rule missing one, never the new rule' },
+          { code: 'def first_split(walls):\n    for wall in walls:\n        old = sum(wall) <= 10\n        new = 0 in wall\n        if old != new:\n            return wall\n    return None', slip: 'calls a wall that adds up to exactly 10 sick' },
+          { code: 'def first_split(walls):\n    for wall in walls:\n        old = sum(wall) < 10\n        new = 0 in wall\n        if old != new:\n            return wall\n        return None', slip: 'gives up after one wall, the way the leak finder did' },
+        ],
+      },
+      ask: 'Two rules for a sick wall. I want to hear them argue.',
+      job: 'Old rule: a wall is sick when its numbers add up to under 10. New rule: it is sick when one number is 0. Write `first_split(walls)`. Return the first wall where they disagree, or `None`.',
+      given: { walls: 'lists of numbers, one per pipe' },
+      opener: {
+        kind: 'carry',
+        code: 'for n in [12, 4, 7]:\n    old = n > 5\n    new = n > 9\n    if old != new:\n        print("look at", n)\n        break\nprint("done")',
+        stops: [
+          { line: 4, pick: 'road' },
+          { line: 4, visit: 3, pick: 'road' },
+        ],
+      },
+      tell: ['Two rules, one number at a time. I compare what they say.', 'Where they agree, I learn nothing. So I go on.'],
+      scrap: {
+        code: 'for word in ["oar", "sea", "harbour"]:\n    long = len(word) > 4\n    hissing = "s" in word\n    print(word, long, hissing, long != hissing)',
+        notes: [
+          'Ask both rules about the same wall. Keep both answers before you compare anything.',
+          '`!=` between two yes or no answers means they disagree. It does not say who is right.',
+          'for wall in walls:\n    old = ___ < 10\n    new = 0 in ___\n    if ___ != ___:\n        return ___\nreturn ___',
+        ],
+      },
+      deep: 'To find out whether two programs do the same, a wall where they agree is worth nothing. You need one where they disagree. That is what a good test is. So do not try what ought to work. Try what might be embarrassing. Exactly the limit. A zero. An empty list. A number below nothing.',
+      done: 'I have walked past that wall for thirty years.',
+    },
+  ],
+  beacon: {
+    task: {
+      mode: 'function',
+      starter: 'def high(levels):\n    best = 0\n    times = 0\n    for level in levels:\n        if level > best:\n            best = level\n        if level == best:\n            times += 1\n    return [best, times]',
+      checks: [
+        { call: 'high([-2, -5, -2])', want: [-2, 2] },
+        { call: 'high([-6, -3, -3])', want: [-3, 2] },
+        { call: 'high([2, 5, 1])', want: [5, 1] },
+        { call: 'high([-9])', want: [-9, 1] },
+        { call: 'high([0, 0, -1])', want: [0, 2] },
+        { call: 'high([-600000, -500000])', want: [-500000, 1] },
+      ],
+      answers: [
+        'def high(levels):\n    best = levels[0]\n    times = 0\n    for level in levels:\n        if level > best:\n            best = level\n            times = 0\n        if level == best:\n            times += 1\n    return [best, times]',
+        'def high(levels):\n    best = max(levels)\n    return [best, levels.count(best)]',
+        'def high(levels):\n    best = levels[0]\n    times = 0\n    for level in levels:\n        if level > best:\n            best = level\n            times = 1\n        elif level == best:\n            times += 1\n    return [best, times]',
+      ],
+      wrong: [
+        { code: 'def high(levels):\n    best = levels[0]\n    times = 0\n    for level in levels:\n        if level > best:\n            best = level\n        if level == best:\n            times += 1\n    return [best, times]', slip: 'keeps the old count when the water climbs higher' },
+        { code: 'def high(levels):\n    best = 0\n    times = 0\n    for level in levels:\n        if level > best:\n            best = level\n            times = 0\n        if level == best:\n            times += 1\n    return [best, times]', slip: 'still starts at 0, so no deep water is ever the highest' },
+        { code: 'def high(levels):\n    best = -1000\n    times = 0\n    for level in levels:\n        if level > best:\n            best = level\n            times = 0\n        if level == best:\n            times += 1\n    return [best, times]', slip: 'guesses a very low start, and some water is lower' },
+      ],
+    },
+    ask: 'The gauge says the water is up here. My feet are dry.',
+    job: '`high(levels)` should return a list: the highest level, then how many times the water was that high. A level below the street is less than 0. Two things are wrong.',
+    given: { levels: 'at least one number, in centimetres' },
+    done: 'So it is down there. My feet knew all along.',
+  },
+  returns: [
+    {
+      who: 'A museum guard',
+      task: {
+        mode: 'function',
+        starter: 'def entry(open_now, ticket, pass_card):\n    return open_now and ticket or pass_card',
+        checks: [
+          { call: 'entry(False, False, True)', want: false },
+          { call: 'entry(True, False, True)', want: true },
+          { call: 'entry(True, True, False)', want: true },
+          { call: 'entry(True, False, False)', want: false },
+          { call: 'entry(False, True, True)', want: false },
+          { call: 'entry(True, True, True)', want: true },
+        ],
+        answers: ['def entry(open_now, ticket, pass_card):\n    return open_now and (ticket or pass_card)', 'def entry(open_now, ticket, pass_card):\n    if not open_now:\n        return False\n    return ticket or pass_card'],
+        wrong: [
+          { code: 'def entry(open_now, ticket, pass_card):\n    return open_now and ticket and pass_card', slip: 'wants both, so nearly everybody stands outside' },
+          { code: 'def entry(open_now, ticket, pass_card):\n    return (open_now and ticket) or pass_card', slip: 'puts parentheses where I had them anyway' },
+        ],
+      },
+      ask: 'We were shut. A man with a pass walked straight in.',
+      job: '`entry(open_now, ticket, pass_card)` should return `True` when the museum is open and the visitor has a ticket, or a pass card, or both. When it is shut, nobody gets in. Mend it.',
+      given: { open_now: '`True` when the museum is open', ticket: '`True` if they have one', pass_card: '`True` if they have one' },
+      done: 'Shut is shut. Even for a man with that hat.',
+    },
+    {
+      who: 'A furniture mover',
+      task: {
+        mode: 'function',
+        starter: 'def labels(tags):\n    found = []\n    for tag in tags:\n        if tag != "":\n            found.append(tags.index(tag))\n    return found',
+        checks: [
+          { call: 'labels(["KITCHEN", "", "KITCHEN"])', want: [0, 2] },
+          { call: 'labels(["BATH", "", "KITCHEN"])', want: [0, 2] },
+          { call: 'labels(["ATTIC", "BATH", "ATTIC", "ATTIC", ""])', want: [0, 1, 2, 3] },
+          { call: 'labels(["", "BATH", "", "BATH"])', want: [1, 3] },
+          { call: 'labels(["", ""])', want: [] },
+          { call: 'labels([])', want: [] },
+        ],
+        answers: [
+          'def labels(tags):\n    found = []\n    for i, tag in enumerate(tags):\n        if tag != "":\n            found.append(i)\n    return found',
+          'def labels(tags):\n    return [i for i in range(len(tags)) if tags[i] != ""]',
+        ],
+        wrong: [
+          { code: 'def labels(tags):\n    found = []\n    for i, tag in enumerate(tags):\n        found.append(i)\n    return found', slip: 'counts the boxes nobody wrote on' },
+          { code: 'def labels(tags):\n    found = []\n    for tag in tags:\n        if tag != "" and tags.index(tag) not in found:\n            found.append(tags.index(tag))\n    return found', slip: 'stops naming a box twice by leaving the second one behind' },
+        ],
+      },
+      ask: 'Two boxes marked KITCHEN. It finds the same one twice.',
+      job: '`labels(tags)` should return the position of every box that has a tag, counting from 0, in order. An empty tag is `""`, and that box is left out. Boxes may share a tag. Mend it.',
+      given: { tags: 'what is written on each box' },
+      done: 'Now I see why they own two kettles.',
+    },
+    {
+      who: 'A windowsill gardener',
+      task: {
+        mode: 'function',
+        starter: 'def weeded(row):\n    for plant in row:\n        if plant == "weed":\n            row.remove("weed")\n    return row',
+        checks: [
+          { call: 'weeded(["bean", "weed", "weed", "pea"])', want: ['bean', 'pea'] },
+          { call: 'weeded(["weed", "bean", "weed", "pea"])', want: ['bean', 'pea'] },
+          { call: 'weeded(["weed", "weed", "weed", "weed", "weed"])', want: [] },
+          { call: 'weeded(["pea", "weed", "weed", "weed", "bean", "pea"])', want: ['pea', 'bean', 'pea'] },
+          { call: 'weeded(["bean", "bean"])', want: ['bean', 'bean'] },
+          { call: 'weeded([])', want: [] },
+        ],
+        answers: [
+          'def weeded(row):\n    good = []\n    for plant in row:\n        if plant != "weed":\n            good.append(plant)\n    return good',
+          'def weeded(row):\n    while "weed" in row:\n        row.remove("weed")\n    return row',
+          'def weeded(row):\n    for plant in row.copy():\n        if plant == "weed":\n            row.remove("weed")\n    return row',
+        ],
+        wrong: [
+          { code: 'def weeded(row):\n    for plant in row:\n        if plant == "weed":\n            row.remove("weed")\n    if "weed" in row:\n        row.remove("weed")\n    return row', slip: 'goes back for one more weed, and there may be more than one' },
+          { code: 'def weeded(row):\n    for i in range(len(row)):\n        if row[i] == "weed":\n            row.pop(i)\n    return row', slip: 'counts the places first, and then there are fewer of them' },
+        ],
+      },
+      ask: 'I pulled out every weed. Two stood together. One still does.',
+      job: '`weeded(row)` should return the plants without any `weed`, the others in the same order. When two weeds stand side by side, one stays behind. Find out why, and mend it.',
+      given: { row: 'what grows in the window box' },
+      done: 'One bean and one pea. It was mostly weeds, then.',
+    },
+  ],
+}

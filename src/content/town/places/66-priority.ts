@@ -1,0 +1,187 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: '66-priority',
+  name: 'The Infirmary',
+  kind: 'infirmary',
+  features: ['a long bench polished by people waiting', 'a row of beds with tidy white curtains', 'one kettle on a shelf of its own'],
+  alive: 'curtains swing open in turn and the kettle steams',
+  gift: 'lift',
+  owner: { name: 'Nurse Adair', look: { build: 'tall', head: 'cap', extra: 'bag' }, habit: 'calls people by what hurts, calm about everything except tea' },
+  idea: 'Always take the most urgent one next',
+  pays: { code: 'glow = min([6, "jade"], [height, "rose"])[1]', says: 'Two colours want your lamp. The lower number gets it.' },
+  arrive: 'Sit. Breathe. It is only a thumb. Is that kettle on?',
+  lit: 'Everyone is asleep. Nobody move. I am boiling the kettle.',
+  floors: [
+    {
+      task: '66-priority/0',
+      ask: 'One means hurry. Nine means you are mostly bored.',
+      job: 'Write `urgent(ranks, k)`. A lower number is more urgent. Take the `k` lowest numbers off a heap, without sorting, and return them lowest first. If fewer are waiting, return all.',
+      given: { ranks: 'a number for everyone waiting', k: 'how many beds are free' },
+      opener: {
+        kind: 'carry',
+        code: 'import heapq\ncandles = [8, 6, 3, 5]\nheapq.heapify(candles)\nprint(heapq.heappop(candles))\nprint(heapq.heappop(candles))\nprint(len(candles))',
+        stops: [
+          { line: 4, pick: 'value', wrong: ['8', '5'] },
+          { line: 5, pick: 'value', wrong: ['6', '3'] },
+          { line: 6, pick: 'value', wrong: ['4', '3'] },
+        ],
+      },
+      tell: ['Somebody already built a heap machine. It is called `heapq`.', '`heapify` makes the heap. `heappop` takes the lowest out and mends it.'],
+      scrap: {
+        code: 'import heapq\ntins = [8, 6, 3]\nheapq.heapify(tins)\nwhile tins:\n    print(heapq.heappop(tins))\nprint("EMPTY")',
+        notes: ['I sat on that bench once, a nine. Make the heap first, then keep taking the top off.', 'There are two reasons to stop. Enough people, or no people.', 'heapq.heapify(___)\nout = []\nwhile ___ and len(out) < ___:\n    out.append(heapq.heappop(___))\nreturn out'],
+      },
+      deep: '`heapify` swaps things about in the list until the lowest is on top. It does not sort the rest, because nobody asked about the rest. `heappop` hands you the top one, then puts the next lowest there, the way the mushrooms did it. You can call it again and again until the list is empty.',
+      done: 'The five can wait. He has started counting ceiling tiles.',
+    },
+    {
+      task: {
+        mode: 'function',
+        checks: [
+          { call: 'before_tea([[4, "cough"], [1, "thumb"], [2, "bee sting"]], 2)', want: ['thumb', 'bee sting'] },
+          { call: 'before_tea([[4, "cough"], [1, "thumb"], [2, "bee sting"]], 1)', want: ['thumb'] },
+          { call: 'before_tea([[3, "elbow"], [2, "splinter"]], 5)', want: ['splinter', 'elbow'] },
+          { call: 'before_tea([[7, "bored"], [6, "sleepy"]], 3)', want: [] },
+          { call: 'before_tea([], 4)', want: [] },
+          { call: 'before_tea([[5, "ear"], [3, "knee"], [4, "toe"], [1, "nose"]], 4)', want: ['nose', 'knee', 'toe'] },
+        ],
+        starter: 'import heapq\n\ndef before_tea(waiting, limit):\n    ',
+        answers: [
+          'import heapq\n\ndef before_tea(waiting, limit):\n    heapq.heapify(waiting)\n    seen = []\n    while waiting and waiting[0][0] <= limit:\n        number, what = heapq.heappop(waiting)\n        seen.append(what)\n    return seen',
+          'import heapq\n\ndef before_tea(waiting, limit):\n    heapq.heapify(waiting)\n    seen = []\n    while waiting:\n        number, what = heapq.heappop(waiting)\n        if number > limit:\n            break\n        seen.append(what)\n    return seen',
+        ],
+        wrong: [
+          { code: 'import heapq\n\ndef before_tea(waiting, limit):\n    heapq.heapify(waiting)\n    seen = []\n    while waiting and waiting[0][0] < limit:\n        number, what = heapq.heappop(waiting)\n        seen.append(what)\n    return seen', slip: 'makes the one exactly at the limit wait' },
+          { code: 'import heapq\n\ndef before_tea(waiting, limit):\n    heapq.heapify(waiting)\n    seen = []\n    while waiting[0][0] <= limit:\n        number, what = heapq.heappop(waiting)\n        seen.append(what)\n    return seen', slip: 'looks at the top when nobody is left' },
+          { code: 'def before_tea(waiting, limit):\n    seen = []\n    for number, what in waiting:\n        if number <= limit:\n            seen.append(what)\n    return seen', slip: 'sees them in the order they sat down' },
+        ],
+      },
+      ask: 'Tea is soon. Very soon. Who cannot wait until after?',
+      job: 'Write `before_tea(waiting, limit)`. See people from the lowest number up. Stop when the next number is over `limit`. Return what was wrong with everyone seen, in that order.',
+      given: { waiting: 'a `[number, what]` each, no number twice', limit: 'this number and lower cannot wait' },
+      opener: {
+        kind: 'leap',
+        code: 'import heapq\ncats = [[3, "Ada"], [1, "Zoe"], [2, "Bo"]]\nheapq.heapify(cats)\nprint(cats[0][1])\nprint(len(cats))',
+        planks: ['Ada\n3', 'Zoe\n3', 'Zoe\n2'],
+        right: 1,
+        why: 'The first thing in each pair decides. Looking takes nothing out.',
+      },
+      tell: ['Each cat has a number and a name. One of those decides.', '`cats[0]` looks at the top. Only `heappop` takes it away.'],
+      scrap: {
+        code: 'import heapq\npots = [[7, "soup"], [2, "milk"]]\nheapq.heapify(pots)\nprint(pots[0][0])\nminutes, what = heapq.heappop(pots)\nprint(what, "is boiling over")',
+        notes: ['Look before you call. Once somebody stands up, it is rude to send them back.', '`pots[0]` is the top pair. `pots[0][0]` is its number.', 'while ___ and waiting[0][0] <= ___:\n    number, what = heapq.heappop(___)\n    ___.append(___)'],
+      },
+      deep: 'A heap can hold pairs. I compare the first thing in each pair, so put the number there and carry whatever you like behind it. The top is at place 0, so `waiting[0][0]` is the number of the next one. But ask whether anybody is there first. An empty list has no place 0.',
+      done: 'Bram\'s thumb, again. Bee sting. Is it boiling yet?',
+    },
+    {
+      task: {
+        mode: 'function',
+        checks: [
+          { call: 'call_in([[3, "cough"], [2, "thumb"], [2, "hiccups"], None, None])', want: ['thumb', 'hiccups'] },
+          { call: 'call_in([[3, "cough"], [2, "hiccups"], [2, "thumb"], None, None])', want: ['hiccups', 'thumb'] },
+          { call: 'call_in([None, [4, "ear"], None, None])', want: ['ear'] },
+          { call: 'call_in([[5, "toe"], None, [1, "nose"], [5, "elbow"]])', want: ['toe'] },
+          { call: 'call_in([[4, "toe"], [4, "knee"], None, [4, "ear"], [1, "bee sting"], None, None, None])', want: ['toe', 'bee sting', 'knee', 'ear'] },
+          { call: 'call_in([])', want: [] },
+        ],
+        starter: 'import heapq\n\ndef call_in(door):\n    ',
+        answers: [
+          'import heapq\n\ndef call_in(door):\n    line = []\n    seen = []\n    for turn, event in enumerate(door):\n        if event is not None:\n            number, what = event\n            heapq.heappush(line, (number, turn, what))\n        elif line:\n            seen.append(heapq.heappop(line)[2])\n    return seen',
+        ],
+        wrong: [
+          { code: 'import heapq\n\ndef call_in(door):\n    line = []\n    seen = []\n    for event in door:\n        if event is not None:\n            heapq.heappush(line, event)\n        elif line:\n            seen.append(heapq.heappop(line)[1])\n    return seen', slip: 'settles a tie by the alphabet, so hiccups beats thumb' },
+          { code: 'import heapq\n\ndef call_in(door):\n    line = []\n    seen = []\n    for turn, event in enumerate(door):\n        if event is not None:\n            number, what = event\n            heapq.heappush(line, (number, turn, what))\n        else:\n            seen.append(heapq.heappop(line)[2])\n    return seen', slip: 'calls somebody in when nobody is waiting' },
+          { code: 'import heapq\n\ndef call_in(door):\n    line = []\n    seen = []\n    for turn, event in enumerate(door):\n        if event is not None:\n            number, what = event\n            heapq.heappush(line, (turn, number, what))\n        elif line:\n            seen.append(heapq.heappop(line)[2])\n    return seen', slip: 'puts the turn before the number, so it is first come again' },
+        ],
+      },
+      ask: 'Same number, both of them, and both swear they were first.',
+      job: 'Write `call_in(door)`. A `[number, what]` sits down. A `None` is a free bed for the lowest number, or the earliest if two are equal. If nobody waits, nothing happens. Return each `what` that got a bed.',
+      given: { door: 'what happens tonight, in order' },
+      opener: {
+        kind: 'toy',
+        code: 'import heapq\nline = []\nheapq.heappush(line, (2, {{4|1..5}}, "Zoe"))\nheapq.heappush(line, ({{1|1..3}}, 3, "Bo"))\nheapq.heappush(line, (2, {{2|1..5}}, "Ana"))\nwhile line:\n    print(heapq.heappop(line)[2])',
+        goal: 'Zoe\nBo\nAna',
+        ask: 'Zoe first, then Bo, then Ana.',
+      },
+      tell: ['`heappush` puts one in. Every one here has two numbers.', 'Same first number? Then I look at the one behind it.'],
+      scrap: {
+        code: 'import heapq\nline = []\nfor turn, cup in enumerate([[3, "mint"], [3, "anise"]]):\n    size, tea = cup\n    heapq.heappush(line, (size, turn, tea))\nprint(heapq.heappop(line))',
+        notes: ['People with the same number will argue. Give each of them a second number.', '`enumerate` counts as they come through the door. Smaller means earlier.', 'for turn, event in enumerate(door):\n    if event is not None:\n        heapq.heappush(line, (___, ___, ___))\n    elif ___:\n        ___'],
+      },
+      deep: 'When two first numbers are equal I do not shrug. I compare the next thing, and if that is a word, the alphabet decides who gets the bed. So put something fair in the middle: a count that goes up with every arrival. No two are ever the same, so I never get as far as the word.',
+      done: 'Hiccups was second, and says hic. That means yes.',
+    },
+  ],
+  beacon: {
+    task: {
+      mode: 'function',
+      checks: [
+        { call: 'rounds([[1, "thumb"], [3, "cough"], [2, "bee sting"]], 5)', want: ['thumb', 'thumb', 'bee sting', 'thumb', 'cough'] },
+        { call: 'rounds([[2, "thumb"], [2, "cough"], [2, "bee sting"]], 5)', want: ['thumb', 'cough', 'bee sting', 'thumb', 'cough'] },
+        { call: 'rounds([[4, "ear"]], 3)', want: ['ear', 'ear', 'ear'] },
+        { call: 'rounds([[1, "toe"], [9, "bored"]], 4)', want: ['toe', 'toe', 'toe', 'toe'] },
+        { call: 'rounds([[3, "nose"], [2, "knee"]], 0)', want: [] },
+        { call: 'rounds([[3, "nose"], [2, "knee"], [2, "elbow"]], 6)', want: ['knee', 'elbow', 'nose', 'knee', 'elbow', 'nose'] },
+      ],
+      method: 'heap',
+      answers: [
+        'import heapq\n\ndef rounds(beds, visits):\n    line = []\n    for spot, bed in enumerate(beds):\n        heapq.heappush(line, (bed[0], spot, bed[1]))\n    seen = []\n    for visit in range(visits):\n        number, spot, what = heapq.heappop(line)\n        seen.append(what)\n        heapq.heappush(line, (number + 1, spot, what))\n    return seen',
+      ],
+      wrong: [
+        { code: 'import heapq\n\ndef rounds(beds, visits):\n    line = []\n    for spot, bed in enumerate(beds):\n        heapq.heappush(line, (bed[0], spot, bed[1]))\n    seen = []\n    for visit in range(visits):\n        number, spot, what = heapq.heappop(line)\n        seen.append(what)\n        heapq.heappush(line, (number, spot, what))\n    return seen', slip: 'forgets that a visit helps, so one person gets the whole night' },
+        { code: 'import heapq\n\ndef rounds(beds, visits):\n    line = []\n    for spot, bed in enumerate(beds):\n        heapq.heappush(line, (bed[0], spot, bed[1]))\n    seen = []\n    while line and len(seen) < visits:\n        seen.append(heapq.heappop(line)[2])\n    return seen', slip: 'never puts anybody back, so each gets one visit' },
+        { code: 'import heapq\n\ndef rounds(beds, visits):\n    line = []\n    for spot, bed in enumerate(beds):\n        heapq.heappush(line, (bed[0], spot, bed[1]))\n    seen = []\n    turn = len(beds)\n    for visit in range(visits):\n        number, spot, what = heapq.heappop(line)\n        seen.append(what)\n        heapq.heappush(line, (number + 1, turn, what))\n        turn += 1\n    return seen', slip: 'sends each one to the back of the row after a visit' },
+      ],
+    },
+    ask: 'The night round. Every visit helps a little. Only a little.',
+    job: 'Write `rounds(beds, visits)`. Take every visit off a heap. The lowest number is next, or the earlier bed if two are equal. A visit makes that number 1 higher. Return each `what` visited, in order.',
+    given: { beds: 'a `[number, what]` each, at least one', visits: 'how many visits there is time for' },
+    done: 'They all got a little better, together. I looked twice.',
+  },
+  returns: [
+    {
+      who: 'A costume keeper',
+      task: '66-priority/b5',
+      ask: 'They all come back at once, and I have two arms.',
+      job: 'Write `put_away(days, per_day)`. Each day, costumes come in. Then you hang up the lowest hook numbers still waiting, at most `per_day`. Return a list for each day: the hook numbers you filled.',
+      given: { days: 'hook numbers that came back each day', per_day: 'the most you can hang a day' },
+      done: 'Number eight slept on the floor. It is a ghost.',
+    },
+    {
+      who: 'A wool spinner',
+      task: '66-priority/3',
+      ask: 'So many little balls. My granddaughter wants one big one.',
+      job: 'Write `merge_cost(weights)`. Join the two lightest balls into one until only one is left. Each join costs what those two weigh together. Return the whole cost, `0` if nothing needs joining.',
+      given: { weights: 'what each ball of wool weighs' },
+      done: 'One ball. She cannot lift it, and will not share.',
+    },
+    {
+      who: 'A kite contest steward',
+      task: {
+        mode: 'function',
+        checks: [
+          { call: 'last_place([5, 2, 4, 7], 2)', want: [null, 2, 4, 5] },
+          { call: 'last_place([5, 5, 3], 2)', want: [null, 5, 5] },
+          { call: 'last_place([7, 6], 3)', want: [null, null] },
+          { call: 'last_place([0, 1, 0], 1)', want: [0, 1, 1] },
+          { call: 'last_place([3, 9, 1, 0, 11], 3)', want: [null, null, 1, 1, 3] },
+          { call: 'last_place([], 1)', want: [] },
+        ],
+        answers: [
+          'import heapq\n\ndef last_place(scores, k):\n    best = []\n    out = []\n    for score in scores:\n        heapq.heappush(best, score)\n        if len(best) > k:\n            heapq.heappop(best)\n        if len(best) < k:\n            out.append(None)\n        else:\n            out.append(best[0])\n    return out',
+        ],
+        wrong: [
+          { code: 'import heapq\n\ndef last_place(scores, k):\n    best = []\n    out = []\n    for score in scores:\n        if score not in best:\n            heapq.heappush(best, score)\n        if len(best) > k:\n            heapq.heappop(best)\n        if len(best) < k:\n            out.append(None)\n        else:\n            out.append(best[0])\n    return out', slip: 'gives two equal scores one place' },
+          { code: 'import heapq\n\ndef last_place(scores, k):\n    best = []\n    out = []\n    for score in scores:\n        heapq.heappush(best, score)\n        if len(best) < k:\n            out.append(None)\n        else:\n            out.append(best[0])\n    return out', slip: 'never sends anybody home, so the worst score keeps a place' },
+          { code: 'import heapq\n\ndef last_place(scores, k):\n    best = []\n    out = []\n    for score in scores:\n        heapq.heappush(best, score)\n        if len(best) > k:\n            heapq.heappop(best)\n        out.append(best[0])\n    return out', slip: 'forgets the `None` while there are empty places' },
+        ],
+      },
+      ask: 'They all ask me the same thing. Am I still in?',
+      job: 'The best `k` scores so far have places, and equal scores each take one. Write `last_place(scores, k)`. Return a list: after each score, the lowest score with a place, or `None` while a place is empty.',
+      given: { scores: 'scores, in the order they came', k: 'how many places there are' },
+      done: 'Five now. The boy with the four is clapping loudest.',
+    },
+  ],
+}
