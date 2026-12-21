@@ -15,6 +15,9 @@ Write-up: https://80.lv/articles/001agt-002mrs-004adk-embellishing-a-teapot-hous
 6. **Leaves hide the seams**, wherever a plank meets the ground.
 7. The base under the house was built four times, because it was never planned. Plan what a thing stands on.
 
+8. **Mo's find, and it's the whole trick (picture 10 next to picture 18):** under the paint the wall is totally plain, a tube with a few faces. The bricks are painted on, there are only four or five of them, and they're only half drawn. The lines in the wood and the writing on the sign are paint too. Real shapes are only the big chunky things you'd feel with your hand: ropes, bolts, roof tiles, plank ends, the frame of the door. **Build the big chunky stuff, paint the small stuff.** It looks better and it's faster.
+9. What the lead sees up close (pictures 9, 10, 11): the paint on the door frame is three tones of one colour in long strokes that follow the curve. Along its edges the orange underneath shows as a thin broken strip. The wall is two or three close tones in big soft-shaped clouds, brightest where the light hits, with one crack coming down from a stone. The metal is grey with brown patches and one strong white streak. Every plank has a notch at its end that goes into its outline.
+
 ## Jourdan Tuffan: the painting it came from
 https://www.artstation.com/artwork/1vPre, opened by the lead at full size (the site only opens in a real browser). It's even better than the 3D house, and here's what nobody tells you:
 
@@ -30,5 +33,6 @@ https://www.artstation.com/artwork/1vPre, opened by the lead at full size (the s
 ## What that means for us
 - Our game has something neither of them has: **the light is the game.** Hard-edged lamplight that shows where you can stand comes first. If a brush stroke or a line makes a ledge harder to find or code harder to read, the stroke goes.
 - We already have the warm key (lamps) and the blue shadow side (night). What's missing is the cool light from behind (the moon) on lit things, the thin lines inside each material, lighter worn edges, dark in the corners, and a line that takes its colour from what it's drawn on.
+- **A painted sheet, made by code when the game starts**, is the closest thing we have to her paint: one picture with a couple of dozen small paintings on it (plank, plank end, stone, tile, plaster with a few half-drawn bricks, old paint, metal, cloth, hair), stroke by stroke. It stores what kind of paint is where (how light, where a line is, where the edge is worn, where it shines) and not the colours, so every material keeps its own colours, the lamplight still decides what's lit, and the same stroke works in the dark as a pale line. Looking a stroke up in a picture is also much cheaper than working it out for every dot on the screen.
 - We already use a few pieces over and over (`src/world/kit.ts`). They have to become as good as her planks and tiles, and a little different each time.
 - People and buildings share colours, line and brush, always.

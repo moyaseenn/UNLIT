@@ -73,3 +73,15 @@ Sent with eight pictures from the write-up. They're in docs/pictures as teapot-1
 > This is what I think matters most. She used two kinds of black lines, a thick one around the outside of everything and thin ones painted right onto the wood, the tiles and the stone. The thick one wasn't enough by itself. She kept it off the plants because it got too busy. Her first paint looked too real, so she switched to big, simple brush strokes. She made the edges a little lighter and painted in some of the shadows. She lit it with a warm main light, a softer one to fill in the dark parts, and a cool one from behind so the shape pops. And she made a few really good pieces, like planks, bricks and roof tiles, and used them over and over.
 >
 > Learn how she did it, but don't copy the house or put any of her pictures in the game. Then keep going and don't wait for me.
+
+## Monday December 21, 2026, about 4:52 PM CST
+
+Sent with ten more pictures, now in docs/pictures as teapot-9 to teapot-18.
+
+> Here are ten more pictures of the teapot house. They're in the same folder as before, numbers 9 to 18, so copy them in with the others and show them to both art tests: /private/tmp/claude-501/s/516681833179/scratchpad/teapot
+>
+> Put picture 10 next to picture 18, because I think that's the whole trick. Under the paint, the wall is totally plain. The bricks are just painted on, there are only a few of them, and they're only half drawn. The lines in the wood and the writing on the sign are paint too. But the ropes, the bolts and the roof tiles are real shapes.
+>
+> So maybe build the big chunky stuff and paint the small stuff. That should help keep the game fast too. It's still your call, and it's the same rule as before, learn from it but don't copy it.
+>
+> That's all the pictures I've got. Keep going, and when both tests are ready, send me the pictures next to what we have now.
