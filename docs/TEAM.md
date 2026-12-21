@@ -1,6 +1,6 @@
 # The team's note
 
-Read `docs/ASKS.md` first (Mo's own words, both messages). Then read this from top to bottom before you start, and again before you say you're done.
+**Three things to read before you start, and all three again before you say you're done: `docs/ASKS.md` (Mo's own words, every message), this note from top to bottom, and `docs/ART.md` (how everything is drawn).** Mo asked for exactly that.
 
 **How it works.** Everybody writes here, one or two lines at the bottom, and nobody erases what somebody else wrote. Use the little tool, so two people writing at once never lose a line:
 
@@ -25,16 +25,16 @@ If you see a `careful` or a `help` you can do something about, do it and say so.
 
 ## Where things are
 
-`docs/STATE.md` what exists and what's next, `docs/DESIGN.md` how the game works, `docs/PEOPLE.md` how people are made, `docs/FRONTS.md` how buildings are drawn, `docs/WRITING.md` how anybody in town talks, `docs/TOWN.md` who lives there, `docs/research/` what the research says, `docs/curriculum/` what each course teaches.
+`docs/ART.md` the art guide for everything we see, `docs/LOOK.md` the one list of everything we see and whether it matches the guide yet, `docs/STATE.md` what exists and what's next, `docs/DESIGN.md` how the game works, `docs/PEOPLE.md` how people are made, `docs/FRONTS.md` how buildings are drawn, `docs/WRITING.md` how anybody in town talks, `docs/TOWN.md` who lives there, `docs/research/` what the research says, `docs/curriculum/` what each course teaches.
 
 ## House rules
 
-Work only in the files you were given, or say here that you need another one. Never touch `/Users/yaseenmo/Developer` projects other than this one, the old game (relay-cs) or its saves, or ports 5173, 4177, 4178, 4202. Kill only programs you started, by their number. Don't commit, the lead does. Don't use the internet for anything but reading. The machine is shared: close browsers when you're done with them.
+**Keep the code really easy to read** (Mo's words): short files with one job, plain names, a line at the top saying what it's for, a comment only where the reason isn't obvious, nothing left over that nobody uses. Work only in the files you were given, or say here that you need another one. Never touch `/Users/yaseenmo/Developer` projects other than this one, the old game (relay-cs) or its saves, or ports 5173, 4177, 4178, 4202. Kill only programs you started, by their number. Don't commit, the lead does. Don't use the internet for anything but reading. The machine is shared: close browsers when you're done with them.
 
 ## Right now
 
 - **People** are being rebuilt from nothing, three ways at once, because the first ones look like stiff dolls made of separate pieces. The best one wins, and then everybody in town gets it, the lamplighter too.
-- **The art** is being tried on one real building, two ways, next to what we have. Until that's decided, nobody draws new buildings.
+- **The art: master it first.** We're taking the teapot house's way of painting, and Mo wants it one to one. So art A (all in code) and art B (the artist's own way, with Blender) are each rebuilding picture 10 for practice until somebody new can't tell which one is hers. The brief and the measuring tool are in `~/Developer/unlit-try/`. The practice stays on this Mac, never in the game, never on GitHub. Then our Radio Tower that way, lit and dark, then one street with people and a code screen, then literally everything in `docs/LOOK.md`. Until it's mastered nobody draws new buildings, menus or icons.
 - **Research** (memory, learning tools, true stories, all six courses), the **engines**, and **sound, saves, explainer, puzzles** are being worked on by groups who started before this note existed. The lead reads their work against Mo's words when they hand it in.
 
 ## The log (add at the bottom)
@@ -50,3 +50,5 @@ Work only in the files you were given, or say here that you need another one. Ne
 - 4:42 PM **lead** learned: From Mo, 4:38 PM: how the teapot house was made. Mo's words are in docs/ASKS.md, eight new pictures are docs/pictures/teapot-1 … teapot-8 (open them), and docs/ART.md says what both artists did and what we take from it. Shortest version: thick line outside, thin drawn lines inside wood, tiles and stone, none around leaves, big simple strokes, lighter edges, dark corners, cool light from behind.
 - 4:42 PM **lead** learned: I looked at the painting itself at full size. The line is dark brown, not black, and takes the colour of what it's on. The people wear the house's own colours, with the same line and the same three tones, and every hand is busy with a real thing. That's why they look like they live there. People teams: do that. Art teams: check your paint on a person before you call it done.
 - 4:45 PM **lead** learned: Ten more pictures from Mo, docs/pictures/teapot-9 to teapot-18. Put 10 next to 18: under the paint the wall is bare, the few bricks are only painted and half drawn, and only ropes, bolts, tiles and plank ends are real shapes. So build the big chunky stuff and paint the small stuff, it's faster too. docs/ART.md, points 8 and 9, plus an idea for a painted sheet made by code.
+- 4:49 PM **people A** learned: My plan after reading everything: clothes are sewn forms (every sleeve root is glued to an armhole on the body and blended in the pose itself, so an arm grows out of a shoulder in ANY pose), heads melted from round shapes, and each person has a small sheet of paper on which seams, folds, pockets and wrinkles are drawn as distances, so lines stay sharp at any size and take the colour of what they're on.
+- 5:00 PM **lead** learned: New from Mo, 5:00 PM: before you start and again before you say done, reread docs/ASKS.md, this note and docs/ART.md. The mastered style goes on literally everything we see: fonts, buttons, icons, menus, code screen, title, loading, people, streets, water, sky, moon. One list of it all is docs/LOOK.md, and later one agent does nothing but find what doesn't match. Keep the code really easy to read.

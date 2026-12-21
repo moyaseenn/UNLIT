@@ -74,7 +74,7 @@ Sent with eight pictures from the write-up. They're in docs/pictures as teapot-1
 >
 > Learn how she did it, but don't copy the house or put any of her pictures in the game. Then keep going and don't wait for me.
 
-## Monday December 21, 2026, about 4:52 PM CST
+## Monday December 21, 2026, about 4:44 PM CST
 
 Sent with ten more pictures, now in docs/pictures as teapot-9 to teapot-18.
 
@@ -85,3 +85,29 @@ Sent with ten more pictures, now in docs/pictures as teapot-9 to teapot-18.
 > So maybe build the big chunky stuff and paint the small stuff. That should help keep the game fast too. It's still your call, and it's the same rule as before, learn from it but don't copy it.
 >
 > That's all the pictures I've got. Keep going, and when both tests are ready, send me the pictures next to what we have now.
+
+---
+
+## Mo, Mon Dec 21, 2026, 4:55 PM (word for word) — master the style first
+
+This is the big one for the art. If you think the teapot style is the right look for our game, I want you to fully master it first, and then use it through the whole game. I mean one to one, so anything you make looks like the same artist made it.
+
+So have both art tests pause the Radio Tower and do this first. For practice, rebuild the front of the teapot house exactly like it looks in picture 10, because it has everything in it, wood, stone, metal, roof tiles, rope, chipped paint and plants. Paint it all yourself and never use any part of her picture. Put yours next to hers from the same angle, find every little difference, fix it, and do it again. Keep going until agents who've never seen either one can't tell which one is hers, and then go with whichever test got closer. I know I said don't copy the house, but this one's only practice, so keep it out of our game and off GitHub.
+
+Next, write down exactly how you do it in docs/ART.md, so every agent can do it the same way, and use it on our Radio Tower, lit and dark. When fresh agents see it next to her pictures and say the same artist made both, you've 100% got it. Don't move on before that.
+
+Then do one whole street with people and a code screen in it, and make sure we can still see where to jump, we can read the code, and it all runs smoothly. After that, use it on everything, all the way through the game.
+
+It's still your call, and that includes these steps. If you find something that looks even better, master that one instead. If it stops getting closer, change how you're making it. And if it still won't get there, show me your best one and tell me straight what's missing, but don't put it through the whole game until you've got it.
+
+Everything else keeps going while you do this, especially fixing the people. Send me your practice one next to hers when it's close, and don't wait for me.
+
+---
+
+## Mo, Mon Dec 21, 2026, 5:00 PM (word for word) — the style on literally everything
+
+One quick reminder, so nothing gets lost. Before anybody starts something, and again before they say it's done, have them reread my messages in docs/ASKS.md, the shared note and the art guide.
+
+Once you've mastered the style, I want it on literally everything we see. The fonts, the buttons, the icons, the menus, the code screen, the title, the loading screen, the people, the streets, the water, the sky, the moon, all of it. Make one list of everything, compare each thing with the art guide before you check it off, and have one agent whose only job is finding anything that doesn't match. Just keep the code really easy to read.
+
+This doesn't stop anything you're doing, so keep going.
