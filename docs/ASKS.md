@@ -111,3 +111,27 @@ One quick reminder, so nothing gets lost. Before anybody starts something, and a
 Once you've mastered the style, I want it on literally everything we see. The fonts, the buttons, the icons, the menus, the code screen, the title, the loading screen, the people, the streets, the water, the sky, the moon, all of it. Make one list of everything, compare each thing with the art guide before you check it off, and have one agent whose only job is finding anything that doesn't match. Just keep the code really easy to read.
 
 This doesn't stop anything you're doing, so keep going.
+
+---
+
+## Mo, Mon Dec 21, 2026, about 5:38 PM (word for word) — the whole screen first, nothing floats, real moths
+
+Sent with a folder of pictures and notes, now in docs/pictures/look-check (read what-they-said.md there first).
+
+One last thing on how it looks. I had four fresh agents look at the opening, the Radio Tower, the code screen and the people, and all four said new paint won't fix it by itself. Three of them said painting over it now would just make it busier. So the whole screen has to work first.
+
+Look at your opening at 28 seconds, when the town's dark and it's just our lantern. That's the best picture we have. Now look at 1 second. Everything's bright, so nothing stands out, and somebody tall is standing right in front of our character.
+
+So while the two art tests keep practicing, have somebody fix that street in plain gray first, with no new paint. It should still feel like a busy, lit up market, so it hurts when the moths take the light. But our lantern should be the brightest thing on the street, the other lamps should be softer, and the houses in back should be quieter, with real dark in between. We should always find our character in one second, the whole time we're running, and nobody ever stands in front of them. Then make the light look like real light, because right now almost every lamp is just a flat orange circle. Keep the clear edge that shows where we can stand.
+
+Do that for every screen in the game, and write how in docs/ART.md. On the code screen, the code should stand out the most, not the lantern. If an old note says the opposite, change the note.
+
+Next, nothing can ever float again. On that same street, the string of lights by the Saltwick sign isn't tied to anything on one end, and the two lamps under the sign aren't hanging from anything. The lanterns over the market don't even touch their rope, and the washing line on the roof isn't tied to anything either. Find every mistake like that in the whole game and fix it. Then make the game check itself, so if a rope, a lamp or a sign isn't attached to something real, it won't build. I can't have mistakes like this, ever.
+
+The moths need a real design too, because up close they look like cut paper.
+
+Everything's in this folder with the pictures, so read what-they-said.md first: /private/tmp/claude-501/s/516681833179/scratchpad/ugly
+
+Keep our colors, the moon and the sea, because all four loved those. Before any place counts as done, have somebody who didn't make it walk through all of it and look for anything floating, cut off or covered up. Then have fresh agents look at it next to pictures of the best looking games out there. Looking is fine, but nothing of theirs goes in our game. If ours doesn't hold up, keep going.
+
+How you do it is still your call. Send me a before and after of that street, and don't wait for me.

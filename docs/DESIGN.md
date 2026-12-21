@@ -43,7 +43,7 @@ Anyone may sail anywhere at any time. The game suggests, it never forbids. Each 
 
 ## The first ten minutes
 
-- **0:00** The first frame is up in under a second. No title, no menu, no character maker. The town is fully lit, loud and crowded, and you are already running through it in the evening. First key goes full screen. Bouncing off awnings, riding a lift, people waving. The run teaches run, jump, bounce without a word. Python loads behind it.
+- **0:00** The first frame is up in under a second. No title, no menu, no character maker. The town is a night market, loud, crowded and full of small lamps with real dark between them, and our lantern is the brightest thing in it (`docs/ART.md`, section 1). You are already running through it. First key goes full screen. Bouncing off awnings, riding a lift, people waving. The run teaches run, jump, bounce without a word. Python loads behind it.
 - **0:40** On the lift, the moths come. Letters vanish off signs, the music loses one voice at a time, windows go out in a wave down the hill. The lift goes dark under you and you fall through it to the street. That is the rule, learned by losing it.
 - **1:10** Dark. Wind. Your lamp is a circle of colour in blue paper. A plank you ran over a minute ago lets you through.
 - **1:30** The radio tower. Five dead bulbs. In the air: `print("     ")` with a hole in it. Type five letters, press Enter. The letters light one by one, HELLO, huge, and they are solid. You climb your own word to the first balcony. The name comes up: UNLIT, then the UN goes out.
@@ -125,7 +125,7 @@ See docs/ART.md. Night, paper, silhouette, coloured glass, lantern light. A harb
 
 **Banned**: cream pages, menu bars, pill buttons, cards, panels in a grid, dashboards, badges, progress rings, emoji, a lesson beside an editor, a bird mascot, purple gradients. If something has to be a box, it is a thing from the world. Words never shown to the player: lesson, task, check, course numbers, kids, correct, exercise.
 
-Code is the brightest, sharpest thing on screen, never smaller than 20 px on a 768-high laptop.
+On the code screen the code is the brightest, sharpest thing, brighter than the flame, the lanterns on the rope and the moon behind it, and never smaller than 20 px on a 768-high laptop (17 for whole programs).
 
 ## Sound
 

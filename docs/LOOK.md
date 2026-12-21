@@ -2,7 +2,7 @@
 
 Mo, Dec 21: "I want it on literally everything we see ... Make one list of everything, compare each thing with the art guide before you check it off, and have one agent whose only job is finding anything that doesn't match. Just keep the code really easy to read."
 
-**How it works.** The guide is `docs/ART.md`. A line starts as `[ ]`. Whoever makes it changes it to `[~]` and names the picture that shows it. Only the **keeper of the look** (an agent who makes nothing, and only looks for what doesn't match) turns it into `[x]`, after putting a fresh picture of it next to the guide's own pictures, zoomed in, lit and dark, and moving if it moves. If the guide changes, everything goes back to `[~]`. If you see something in the game that isn't here, add it at once.
+**How it works.** The guide is `docs/ART.md`. A line starts as `[ ]`. Whoever makes it changes it to `[~]` and names the picture that shows it. Only the **keeper of the look** (an agent who makes nothing, and only looks for what doesn't match) turns it into `[x]`, after four looks: in gray at 160 pixels (does the right thing lead?), zoomed in (does anything float, is anything cut off or covered?), next to the guide's own pictures, lit and dark and moving, and next to pictures of the best looking games there are. If the guide changes, everything goes back to `[~]`. If you see something in the game that isn't here, add it at once.
 
 **Three things that beat the style**, everywhere: you can see where to jump, you can read the code, it runs smoothly on a weak laptop.
 

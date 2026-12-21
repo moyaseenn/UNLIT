@@ -40,7 +40,7 @@ All in the building's own metres: x along the street (0 = middle), y up from the
 
 ## Light
 
-There is no lighting to set up except where the lamps are. A lit building is flat colour with one hard-edged shade colour; whatever no lamp reaches stays in shade. `k.lamp(x, y, z, reach, halo)`: put 6 to 9 of them, 0.7 to 1.8 m **in front of** the wall, spread over all floors, reach 4 to 5, halo 0 for the invisible ones. Hanging lanterns (`k.lantern`, `k.paper`, `k.garland` with a reach) bring their own. `k.spill` is the warm patch a door or window throws on the pavement.
+**Changed on December 21: read section 1 of `docs/ART.md` first, it wins.** A lit building is a building at night with a few good lamps on it, not a building by day. Two or three lamps a floor at most, where somebody would really hang one, and real dark between them. Their light falls off in painted steps, and only the ledges keep a clean bright edge everywhere. `k.lamp(x, y, z, reach, halo)` is one light, halo 0 for an invisible one, which is only for the inside of a room or a doorway. Hanging lanterns (`k.lantern`, `k.paper`, `k.garland` with a reach) bring their own. `k.spill` is the warm patch a door or window throws on the pavement.
 
 The black line round everything is drawn by the renderer, from edges between surfaces. You never draw outlines. A part gets its own line when it has its own `p.ink(...)` call (each call starts a new part). Two shapes that should melt together share one id: `const id = p.id; … p.id = id`. Things thinner than 0.03 m vanish in the street view.
 
@@ -76,7 +76,7 @@ The bench server is already running on port 4176. Never start, stop or restart o
 
 1. Decide the giant thing. Write down its silhouette in one sentence. If the sentence could be about another building in the same street, decide again.
 2. Block it in with big shapes only, look at the dark whole picture, fix proportions there. Most drawings are won or lost here.
-3. Add the middle things, the lamps, the colours. Look at the lit pictures. Shade eating half of it means lamps are missing.
+3. Add the middle things, the lamps, the colours. Look at the lit pictures, first in gray. Half of the building in the dark is right. If the letters, the ledges and the door don't lead, move the lamps, don't add any.
 4. Add the small things and the moves. Look at the film.
 5. Look at each picture as an art director who has never seen the building: is it charming, is it clear, is it crooked in the right way, does an answer in front of it read at once? Fix the worst thing. Do this at least four times.
 6. `node tools/fronts/look.mjs <id>` must end with "The contract holds."
