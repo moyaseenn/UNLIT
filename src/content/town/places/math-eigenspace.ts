@@ -1,0 +1,247 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: 'math-eigenspace',
+  name: 'The Tuning Room',
+  kind: 'glass tuning room',
+  features: ['a glass plate as wide as a cart, hung flat on four cords', 'felt slippers in every size beside the door', 'pencil notes on the window in an old hand, half of them rubbed out'],
+  alive: 'the big plate hums, and dust on it slides into one straight line',
+  gift: 'music',
+  owner: { name: 'Domenico', look: { build: 'old', head: 'bald', extra: 'moustache' }, habit: 'lifts one finger and waits for quiet before he says anything' },
+  idea: 'Find the direction where it only hums',
+  pays: { code: 'left = height % 3\nif left < 0.4:\n    note(8)', says: 'Some heights hum now. Climb and find out which.' },
+  arrive: 'Shh. Did you hear it? No? Nor did I.',
+  lit: 'Shh. No, no. Leave it. Let it hum.',
+  floors: [
+    {
+      task: {
+        mode: 'function',
+        starter: 'def quiet(glass, note):\n    pass',
+        checks: [
+          { call: 'quiet([[4, 1], [2, 6]], 3)', want: [[1, 1], [2, 3]] },
+          { call: 'quiet([[1, 2, 3], [4, 5, 6], [7, 8, 9]], 1)', want: [[0, 2, 3], [4, 4, 6], [7, 8, 8]] },
+          { call: 'quiet([[4, 1], [2, 6]], 1)', want: [[3, 1], [2, 5]] },
+          { call: 'quiet([[0, 1], [1, 0]], -1)', want: [[1, 1], [1, 1]] },
+          { call: 'quiet([[5]], 5)', want: [[0]] },
+        ],
+        answers: [
+          'def quiet(glass, note):\n    out = []\n    for i in range(len(glass)):\n        row = glass[i].copy()\n        row[i] = row[i] - note\n        out.append(row)\n    return out',
+          'def quiet(glass, note):\n    out = []\n    for r, row in enumerate(glass):\n        line = []\n        for c, x in enumerate(row):\n            if r == c:\n                x = x - note\n            line.append(x)\n        out.append(line)\n    return out',
+        ],
+        wrong: [
+          { code: 'def quiet(glass, note):\n    return [[x - note for x in row] for row in glass]', slip: 'takes the note off every number, not only the slant' },
+          { code: 'def quiet(glass, note):\n    out = [row.copy() for row in glass]\n    out[0][0] = out[0][0] - note\n    return out', slip: 'quiets the first corner and forgets the rest of the slant' },
+          { code: 'def quiet(glass, note):\n    out = []\n    for i in range(len(glass)):\n        row = glass[i].copy()\n        row[-1 - i] = row[-1 - i] - note\n        out.append(row)\n    return out', slip: 'walks the slant from the wrong corner' },
+        ],
+      },
+      ask: 'Shh. Under the noise there is a note. Take the note out.',
+      job: '`glass` is a square table of numbers. Write `quiet(glass, note)`. Take `note` off every number on the slant from top left to bottom right. Leave the rest alone. Return the table.',
+      given: { glass: 'how the glass answers a push', note: 'the note to take out' },
+      opener: {
+        kind: 'carry',
+        code: 'x, y = 2, 5\nout = 4 * x + y\nprint(out)\nprint(out - 3 * x)\nprint(x + y)',
+        stops: [
+          { line: 4, pick: 'value', wrong: ['10', '-2'] },
+          { line: 5, pick: 'value', wrong: ['10', '13'] },
+        ],
+      },
+      tell: ['Four of x and one y. Then three x are taken away.', 'One x is left. The y never noticed.'],
+      scrap: {
+        code: 'row = [4, 1]\npush = [2, 5]\nrow[0] = row[0] - 3\nprint(row)\nprint(row[0] * push[0] + row[1] * push[1])',
+        notes: ['Only the slant, corner to corner. Once I took it off every number, and lost the whole sound.', 'Row 0 loses it at place 0, row 1 at place 1. Count the rows and you have both.', 'out = []\nfor i in range(len(glass)):\n    row = glass[i].copy()\n    row[___] = ___ - ___\n    out.append(___)\nreturn out'],
+      },
+      deep: 'The first row says how far across the glass shakes: so much for a push across, so much for a push up. A note of 3 is your own push, three times over. So across loses 3 across, and up loses 3 up. That is place 0 in row 0 and place 1 in row 1. Nothing else.',
+      done: 'Now I hear everything else. What a racket.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def ways(glass, note):\n    pass',
+        checks: [
+          { call: 'ways([[2, 1], [0, 2]], 2)', want: 1 },
+          { call: 'ways([[2, 0], [0, 2]], 2)', want: 2 },
+          { call: 'ways([[2, 0], [0, 2]], 3)', want: 0 },
+          { call: 'ways([[0, 1], [1, 0]], -1)', want: 1 },
+          { call: 'ways([[2, 0], [-1, 2]], 2)', want: 1 },
+          { call: 'ways([[3, -1], [1, 1]], 2)', want: 1 },
+        ],
+        answers: [
+          'def ways(glass, note):\n    a, b = glass[0]\n    c, d = glass[1]\n    a = a - note\n    d = d - note\n    if a * d - b * c != 0:\n        return 0\n    if any([a, b, c, d]):\n        return 1\n    return 2',
+          'def ways(glass, note):\n    a, b = glass[0][0] - note, glass[0][1]\n    c, d = glass[1][0], glass[1][1] - note\n    if [a, b, c, d] == [0, 0, 0, 0]:\n        return 2\n    if a * d == b * c:\n        return 1\n    return 0',
+        ],
+        wrong: [
+          { code: 'def ways(glass, note):\n    return (glass[0][0] == note) + (glass[1][1] == note)', slip: 'counts the note on the slant and never looks at the rest' },
+          { code: 'def ways(glass, note):\n    a, b = glass[0]\n    c, d = glass[1]\n    if a * d - b * c != 0:\n        return 0\n    if any([a, b, c, d]):\n        return 1\n    return 2', slip: 'forgets to take the note out first' },
+          { code: 'def ways(glass, note):\n    a, b = glass[0][0] - note, glass[0][1]\n    c, d = glass[1][0], glass[1][1] - note\n    count = 0\n    if a == 0 and c == 0:\n        count = count + 1\n    if b == 0 and d == 0:\n        count = count + 1\n    return count', slip: 'tries only straight across and straight up, never a slanted push' },
+        ],
+      },
+      ask: 'Does it hum anywhere? One way? Every way? I hold my breath.',
+      job: 'A push hums when it comes back as `note` times itself. With the note out, it gives `[0, 0]`. Write `ways(glass, note)`. Return 0 if none hums, 1 if one line does, 2 if every push does.',
+      given: { glass: 'two rows of two whole numbers', note: 'a whole number, sometimes below 0' },
+      opener: {
+        kind: 'leap',
+        code: 'glass = [[0, 1], [0, 0]]\nfor x, y in [(1, 0), (0, 1)]:\n    print([a * x + b * y for a, b in glass])',
+        planks: ['[0, 0]\n[0, 0]', '[0, 0]\n[1, 0]', '[1, 0]\n[0, 0]'],
+        right: 1,
+        why: 'One number is left, and only a push up can reach it.',
+      },
+      tell: ['The note is already out. I push across, then up.', 'Across gave nothing back. It was all hum. Up was not.'],
+      scrap: {
+        code: 'rows = [[1, 2], [2, 4]]\na, b = rows[0]\nc, d = rows[1]\nprint(a * d - b * c)\nprint(any([a, b, c, d]))',
+        notes: ['Take the note out first. Then ask how much noise the table can still make.', 'All zeros, and every push goes silent. Otherwise, no area left means one line does.', 'a, b = ___ - note, ___\nc, d = ___, ___ - note\nif a * d - b * c != 0:\n    return ___\nif any([a, b, c, d]):\n    return ___\nreturn ___'],
+      },
+      deep: 'A push that hums comes back on its own line, longer, shorter or backwards. Take the note out and nothing is left. If the table is all zeros, that is every push. If it still has an area, no push goes silent. In between it is flat, and one line disappears. Pushing with nothing is silent too, and does not count.',
+      done: 'One. One is enough. One is what I came for.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def chalk(glass, note):\n    pass',
+        checks: [
+          { call: 'chalk([[3, 2], [0, 1]], 1)', want: [1, -1] },
+          { call: 'chalk([[2, 0], [3, 4]], 2)', want: [1, -1.5] },
+          { call: 'chalk([[3, 2], [0, 1]], 3)', want: [1, 0] },
+          { call: 'chalk([[2, 0], [0, 4]], 4)', want: [0, 1] },
+          { call: 'chalk([[0, 1], [1, 0]], 1)', want: [1, 1] },
+          { call: 'chalk([[1, 0], [3, 2]], 2)', want: [0, 1] },
+        ],
+        answers: [
+          'def chalk(glass, note):\n    r, s = glass[0][0] - note, glass[0][1]\n    if r == 0 and s == 0:\n        r, s = glass[1][0], glass[1][1] - note\n    if s != 0:\n        return [1, -r / s]\n    return [0, 1]',
+          'def chalk(glass, note):\n    a, b = glass[0]\n    c, d = glass[1]\n    if b != 0:\n        return [1, (note - a) / b]\n    if d != note:\n        if a == note:\n            return [1, c / (note - d)]\n    return [0, 1]',
+        ],
+        wrong: [
+          { code: 'def chalk(glass, note):\n    r, s = glass[0]\n    if r == 0 and s == 0:\n        r, s = glass[1]\n    if s != 0:\n        return [1, -r / s]\n    return [0, 1]', slip: 'leaves the note in, so it finds the push that does nothing' },
+          { code: 'def chalk(glass, note):\n    r, s = glass[0][0] - note, glass[0][1]\n    if s != 0:\n        return [1, -r / s]\n    return [0, 1]', slip: 'trusts the first row, even when it is all zeros and says nothing' },
+          { code: 'def chalk(glass, note):\n    r, s = glass[0][0] - note, glass[0][1]\n    if r == 0 and s == 0:\n        r, s = glass[1][0], glass[1][1] - note\n    if s != 0:\n        return [1, r / s]\n    return [0, 1]', slip: 'forgets the minus, so the two parts add up instead of cancelling' },
+        ],
+      },
+      ask: 'The old lamplighter chalked where to push. The moths ate chalk too.',
+      job: 'One line of pushes hums at `note`. Write `chalk(glass, note)`. Return the push on that line with 1 for across, `[1, up]`. If the line goes straight up, return `[0, 1]`.',
+      given: { glass: 'two rows of two whole numbers', note: 'the note that line hums' },
+      opener: {
+        kind: 'toy',
+        code: 'x = {{1|1..4}}\ny = {{1|-6..6}}\nprint(3 * x + 2 * y)\nprint(6 * x + 4 * y)',
+        goal: '0\n0',
+        ask: 'Find a push that makes no sound at all.',
+      },
+      tell: ['The note is already out. Turn the push until nothing is left.', 'Both rows went silent together. Twice that push is as silent.'],
+      scrap: {
+        code: 'a, b = 3, 2\nx = 1\ny = -a / b\nprint(x, y)\nprint(a * x + b * y)',
+        notes: ['Take the note out. Then one row is enough, unless that row is all zeros. Mine was.', 'Say across is 1, and see what up has to be. Nothing to divide by? Then it goes straight up.', 'r, s = ___ - note, ___\nif r == 0 and s == 0:\n    r, s = ___, ___ - note\nif s != 0:\n    return [1, ___]\nreturn [0, 1]'],
+      },
+      deep: 'With the note out, each row says: so much across and so much up make nothing. Choose 1 for across and one number is left to find. A longer push along the same line hums as well, so the 1 is only a neat way to write it down. If the row has no use for up, across must be 0.',
+      done: 'My finger found it first. This time I know why.',
+    },
+  ],
+  beacon: {
+    task: {
+      mode: 'function',
+      starter: 'def second(glass, note):\n    pass',
+      checks: [
+        { call: 'second([[3, 1], [1, 3]], 4)', want: [1, -1] },
+        { call: 'second([[3, 1], [1, 3]], 2)', want: [1, 1] },
+        { call: 'second([[2, 0], [0, 5]], 2)', want: [0, 1] },
+        { call: 'second([[1, 0], [4, 3]], 3)', want: [1, -2] },
+        { call: 'second([[2, 1], [0, 2]], 2)', want: [] },
+        { call: 'second([[0, 1], [1, 0]], 1)', want: [1, -1] },
+      ],
+      answers: [
+        'def second(glass, note):\n    a, b = glass[0]\n    c, d = glass[1]\n    other = a + d - note\n    if other == note:\n        return []\n    r, s = a - other, b\n    if r == 0 and s == 0:\n        r, s = c, d - other\n    if s != 0:\n        return [1, -r / s]\n    return [0, 1]',
+        'def second(glass, note):\n    a, b = glass[0]\n    c, d = glass[1]\n    if a + d == 2 * note:\n        return []\n    x, y = a - note, c\n    if x == 0 and y == 0:\n        x, y = b, d - note\n    if x == 0:\n        return [0, 1]\n    return [1, y / x]',
+      ],
+      wrong: [
+        { code: 'def second(glass, note):\n    r, s = glass[0][0] - note, glass[0][1]\n    if r == 0 and s == 0:\n        r, s = glass[1][0], glass[1][1] - note\n    if s != 0:\n        return [1, -r / s]\n    return [0, 1]', slip: 'chalks the note that was already heard' },
+        { code: 'def second(glass, note):\n    other = glass[0][0] + glass[1][1] - note\n    if other == note:\n        return []\n    r, s = glass[0][0] - other, glass[0][1]\n    if s != 0:\n        return [1, -r / s]\n    return [0, 1]', slip: 'asks the first row, even when it has nothing to say' },
+        { code: 'def second(glass, note):\n    other = glass[0][0] + glass[1][1] - note\n    r, s = glass[0][0] - other, glass[0][1]\n    if r == 0 and s == 0:\n        r, s = glass[1][0], glass[1][1] - other\n    if s != 0:\n        return [1, -r / s]\n    return [0, 1]', slip: 'hears the same note twice and calls it a second one' },
+      ],
+    },
+    ask: 'My grandson\'s kitchen glass. He swears it sings twice. I heard one.',
+    job: 'The two notes add up to top left plus bottom right. Write `second(glass, note)`. Return the push that hums at the other one, `[1, up]` or `[0, 1]`. If both notes are the same, return `[]`.',
+    given: { glass: 'two rows of two whole numbers', note: 'the note he heard' },
+    done: 'It does sing twice. He will be unbearable.',
+  },
+  returns: [
+    {
+      who: 'A sourdough baker',
+      task: {
+        mode: 'function',
+        starter: 'def keep(night, mixes, times):\n    pass',
+        checks: [
+          { call: 'keep([[2, 1], [1, 2]], [[1, 1], [1, 2], [3, 3]], 3)', want: [[1, 1], [3, 3]] },
+          { call: 'keep([[2, 1], [1, 2]], [[1, 1], [0, 0], [1, 2]], 3)', want: [[1, 1]] },
+          { call: 'keep([[1, 0], [2, 3]], [[0, 1], [1, 1], [0, 2]], 3)', want: [[0, 1], [0, 2]] },
+          { call: 'keep([[1, 0], [2, 3]], [[0, 1], [1, 1]], 2)', want: [] },
+          { call: 'keep([[2, 0], [0, 2]], [[1, 4], [5, 0]], 2)', want: [[1, 4], [5, 0]] },
+        ],
+        answers: [
+          'def keep(night, mixes, times):\n    good = []\n    for mix in mixes:\n        after = [sum([a * b for a, b in zip(row, mix)]) for row in night]\n        if any(mix) and after == [times * m for m in mix]:\n            good.append(mix)\n    return good',
+          'def keep(night, mixes, times):\n    a, b = night[0]\n    c, d = night[1]\n    a = a - times\n    d = d - times\n    return [[x, y] for x, y in mixes if x + y > 0 and a * x + b * y == 0 and c * x + d * y == 0]',
+        ],
+        wrong: [
+          { code: 'def keep(night, mixes, times):\n    good = []\n    for mix in mixes:\n        after = [sum([a * b for a, b in zip(row, mix)]) for row in night]\n        if after == [times * m for m in mix]:\n            good.append(mix)\n    return good', slip: 'keeps an empty jar, which never tastes different' },
+          { code: 'def keep(night, mixes, times):\n    good = []\n    for mix in mixes:\n        after = night[0][0] * mix[0] + night[0][1] * mix[1]\n        if any(mix) and after == times * mix[0]:\n            good.append(mix)\n    return good', slip: 'checks the flour and never the water' },
+          { code: 'def keep(night, mixes, times):\n    good = []\n    for x, y in mixes:\n        f = night[0][0] * x + night[0][1] * y\n        w = night[1][0] * x + night[1][1] * y\n        if (x or y) and f * y == w * x:\n            good.append([x, y])\n    return good', slip: 'checks the taste but not how much it grew' },
+        ],
+      },
+      ask: 'It grows overnight. It must not taste different. Is that so strange?',
+      job: '`night` turns a mix `[flour, water]` into the next morning\'s mix. Write `keep(night, mixes, times)`. Return the mixes that come out `times` as big, with the same share of flour and water. Leave out empty ones.',
+      given: { night: 'a table: flour row, water row', mixes: 'jars to try, none below zero', times: 'how much it should grow' },
+      done: 'Three jars by morning, and each as sour as me.',
+    },
+    {
+      who: 'A gong maker',
+      task: {
+        mode: 'function',
+        starter: 'def tune(top, c, push):\n    pass',
+        checks: [
+          { call: 'tune([2, 1], 1, [1, 1])', want: 2 },
+          { call: 'tune([2, 1], 1, [1, 2])', want: 3.5 },
+          { call: 'tune([2, 1], 1, [1, -1])', want: 2 },
+          { call: 'tune([0, 1], 4, [1, 2])', want: 0 },
+          { call: 'tune([1, 2], 3, [2, 1])', want: -4 },
+          { call: 'tune([5, 0], 0, [3, 7])', want: 5 },
+        ],
+        answers: [
+          'def tune(top, c, push):\n    x, y = push\n    k = (top[0] * x + top[1] * y) / x\n    return (k * y - c * x) / y',
+        ],
+        wrong: [
+          { code: 'def tune(top, c, push):\n    x, y = push\n    out = top[0] * x + top[1] * y\n    return (out - c * x) / y', slip: 'makes both answers equal, which only suits a push of 1 and 1' },
+          { code: 'def tune(top, c, push):\n    x, y = push\n    k = top[0] * x + top[1] * y\n    return (k * y - c * x) / y', slip: 'takes how far it went for how many times it grew' },
+          { code: 'def tune(top, c, push):\n    return top[0]', slip: 'copies the first number across and hopes' },
+        ],
+      },
+      ask: 'Three numbers are cast. The fourth I can still file down.',
+      job: 'The gong is a table with the rows `top` and `[c, d]`. It must send `push` back along its own line, longer, shorter or backwards. Write `tune(top, c, push)`. Return the `d` that does it.',
+      given: { top: 'the top row, two numbers', c: "the bottom row's left number", push: '`[across, up]`, neither of them 0' },
+      done: 'A little more off the edge, then. Cover your ears.',
+    },
+    {
+      who: 'A bridge builder',
+      task: {
+        mode: 'function',
+        starter: 'def dance(p, a, q, b, wind):\n    pass',
+        checks: [
+          { call: 'dance([1, 0], 2, [1, 1], 5, [3, 3])', want: 5 },
+          { call: 'dance([1, 0], 3, [1, 1], 3, [4, 1])', want: 3 },
+          { call: 'dance([1, 0], 2, [1, 1], 5, [2, 1])', want: null },
+          { call: 'dance([1, 2], 4, [1, 0], 1, [-2, -4])', want: 4 },
+          { call: 'dance([0, 1], 0, [1, 0], 2, [0, 6])', want: 0 },
+          { call: 'dance([2, 1], 1, [1, -1], 2, [3, 0])', want: null },
+        ],
+        answers: [
+          'def dance(p, a, q, b, wind):\n    if a == b:\n        return a\n    if p[0] * wind[1] == p[1] * wind[0]:\n        return a\n    if q[0] * wind[1] == q[1] * wind[0]:\n        return b\n    return None',
+          'def dance(p, a, q, b, wind):\n    x, y = wind\n    t = p[0] * q[1] - q[0] * p[1]\n    m = (q[1] * x - q[0] * y) / t\n    n = (p[0] * y - p[1] * x) / t\n    if a == b or n == 0:\n        return a\n    if m == 0:\n        return b\n    return None',
+        ],
+        wrong: [
+          { code: 'def dance(p, a, q, b, wind):\n    if p[0] * wind[1] == p[1] * wind[0]:\n        return a\n    if q[0] * wind[1] == q[1] * wind[0]:\n        return b\n    return None', slip: 'forgets that two winds with one number carry everything between them' },
+          { code: 'def dance(p, a, q, b, wind):\n    if a == b:\n        return a\n    if wind == p:\n        return a\n    if wind == q:\n        return b\n    return None', slip: 'knows the two winds he tried, but not a stronger one' },
+          { code: 'def dance(p, a, q, b, wind):\n    if p[0] * wind[1] == p[1] * wind[0]:\n        return a\n    if q[0] * wind[1] == q[1] * wind[0]:\n        return b\n    return (a + b) / 2', slip: 'splits the difference, though the bridge has swung off to one side' },
+        ],
+      },
+      ask: 'I have measured two winds. The one tonight is neither.',
+      job: 'Push `p`, and the bridge swings `a` times `p`. Push `q`, it swings `b` times `q`. Write `dance(p, a, q, b, wind)`. Return how many times `wind` it swings, or `None` if it leaves that line.',
+      given: { p: 'a push, `[across, up]`', a: 'how many times `p` it swings', q: 'a push on another line', b: 'how many times `q` it swings', wind: 'perhaps a bit of `p` and `q`' },
+      done: 'Then she closes tonight. Somebody tell the brass band.',
+    },
+  ],
+}

@@ -1,0 +1,262 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: 'math-systems',
+  name: 'The Crossing Beams',
+  kind: 'searchlight house',
+  features: ['two searchlights leaning out of two balconies', 'a map of the sky painted in squares across the whole front', 'a basket on a rope with somebody\'s supper in it'],
+  alive: 'two long beams swing over the clouds and cross',
+  gift: 'line',
+  owner: { name: 'Yuna', look: { build: 'small', head: 'goggles' }, habit: 'points with both arms at once' },
+  idea: 'Find the one place two rules share',
+  pays: { code: 'jump = 12\nspeed = 18 - jump', says: 'Choose the jump, and the speed follows. Together they stay 18.' },
+  arrive: 'My brother is up there in a balloon. There. Or there.',
+  lit: 'He waved. Both arms. We have that from our mother.',
+  floors: [
+    {
+      task: {
+        mode: 'function',
+        starter: 'def meet(top, low):\n    pass',
+        checks: [
+          { call: 'meet([2, 1, 7], [0, 3, 9])', want: [2, 3] },
+          { call: 'meet([2, 1, 7], [0, 3, 3])', want: [3, 1] },
+          { call: 'meet([1, -1, 2], [0, 2, -4])', want: [0, -2] },
+          { call: 'meet([4, 0, 2], [0, 1, 1])', want: [0.5, 1] },
+          { call: 'meet([2, 3, -6], [0, 5, 0])', want: [-3, 0] },
+        ],
+        answers: [
+          'def meet(top, low):\n    up = low[2] / low[1]\n    across = (top[2] - top[1] * up) / top[0]\n    return [across, up]',
+        ],
+        wrong: [
+          { code: 'def meet(top, low):\n    up = low[2] / low[1]\n    across = top[2] / top[0]\n    return [across, up]', slip: 'forgets that `top` has some up in it too' },
+          { code: 'def meet(top, low):\n    up = low[2] / low[1]\n    across = top[2] - top[1] * up / top[0]\n    return [across, up]', slip: 'leaves out the parentheses, so only the last part is shared' },
+          { code: 'def meet(top, low):\n    up = low[2] / low[1]\n    across = (top[2] - top[1] * up) / top[0]\n    return [up, across]', slip: 'has the right place, the wrong way round' },
+        ],
+        list: true,
+      },
+      ask: 'The flat beam tells me how high. Now how far across?',
+      job: 'A beam is a row `[a, b, c]`, like a bill for tea and buns. It lights every place where `a * across + b * up == c`. `low` starts with 0. Write `meet(top, low)`. It returns `[across, up]`, the one place on both.',
+      given: { top: 'the slanting beam', low: 'the flat beam' },
+      opener: {
+        kind: 'carry',
+        code: 'bun = 9 / 3\nleft = 11 - bun\ntea = left / 2\nprint([tea, bun])',
+        stops: [
+          { line: 2, pick: 'value', wrong: ['11', '2.0'] },
+          { line: 3, pick: 'value', wrong: ['5.5', '8.0'] },
+        ],
+      },
+      tell: ['Three buns cost 9. Two teas and a bun cost 11. Buns first.', 'The short row first. What it tells me opens the long one.'],
+      scrap: {
+        code: 'figs = [0, 4, 8]\nmixed = [3, 2, 19]\nfig = figs[2] / figs[1]\nrest = mixed[2] - mixed[1] * fig\nprint(fig, rest)',
+        notes: [
+          'Start with the row that has a 0 in front. It says the least, so it says it clearly.',
+          'Now you know `up`. Take its part off the right side of `top`. Only across is left.',
+          'up = low[2] / low[___]\nacross = (top[2] - ___ * up) / ___\nreturn [___, up]',
+        ],
+      },
+      deep: 'The flat beam says nothing about across, because it has a 0 there. So its height can be found alone. Put that height into the slanting beam and only one thing is missing. Work from the shortest row back to the longest. The other way round, you have two unknowns at once.',
+      done: 'Two across, three up. That is a gull. But still.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def crossing(top, low):\n    pass',
+        checks: [
+          { call: 'crossing([1, 2, 5], [2, 1, 4])', want: 'ONE' },
+          { call: 'crossing([1, 2, 5], [2, 4, 4])', want: 'NONE' },
+          { call: 'crossing([1, 2, 5], [2, 4, 10])', want: 'ALL' },
+          { call: 'crossing([2, -1, 3], [-4, 2, -6])', want: 'ALL' },
+          { call: 'crossing([3, 0, 6], [1, 0, 5])', want: 'NONE' },
+          { call: 'crossing([2, 1, 4], [0, 3, 9])', want: 'ONE' },
+        ],
+        answers: [
+          'def crossing(top, low):\n    k = low[0] / top[0]\n    b = low[1] - k * top[1]\n    c = low[2] - k * top[2]\n    if b != 0:\n        return "ONE"\n    if c != 0:\n        return "NONE"\n    return "ALL"',
+          'def crossing(top, low):\n    if top[0] * low[1] != top[1] * low[0]:\n        return "ONE"\n    if top[0] * low[2] == top[2] * low[0]:\n        return "ALL"\n    return "NONE"',
+        ],
+        wrong: [
+          { code: 'def crossing(top, low):\n    k = low[0] / top[0]\n    b = low[1] - k * top[1]\n    c = low[2] - k * top[2]\n    if b != 0:\n        return "ONE"\n    if c != 0:\n        return "ALL"\n    return "NONE"', slip: 'takes a row of zeros for bad news' },
+          { code: 'def crossing(top, low):\n    if top == low:\n        return "ALL"\n    if top[0] * low[1] == top[1] * low[0]:\n        return "NONE"\n    return "ONE"', slip: 'misses that twice a beam is the same beam' },
+          { code: 'def crossing(top, low):\n    b = low[1] - low[0] * top[1]\n    c = low[2] - low[0] * top[2]\n    if b != 0:\n        return "ONE"\n    if c != 0:\n        return "NONE"\n    return "ALL"', slip: 'forgets that `top` may start with more than 1' },
+        ],
+      },
+      ask: 'Some nights they cross. Some nights they never will. I stare anyway.',
+      job: '`top` never starts with 0. Write `crossing(top, low)`. It returns `"ONE"` when the beams share a single place, `"NONE"` when they share no place, and `"ALL"` when both are the same beam.',
+      given: { top: '`[a, b, c]`, where `a * across + b * up == c`', low: 'the other beam, same kind' },
+      opener: {
+        kind: 'leap',
+        code: 'for left in [[0, 0, 0], [0, 0, 5]]:\n    fits = 0\n    for up in range(10):\n        if left[1] * up == left[2]:\n            fits += 1\n    print(fits)',
+        planks: ['1\n1', '10\n0', '1\n0'],
+        right: 1,
+        why: '0 times any height is 0. So every height fits, or none does.',
+      },
+      tell: ['One beam taken off another until no across is left. Two such rows.', '0 = 0 is always true. 0 = 5 never is.'],
+      scrap: {
+        code: 'top = [1, 3, 4]\nfor low in [[2, 7, 9], [2, 6, 9], [2, 6, 8]]:\n    print([b - 2 * a for a, b in zip(top, low)])',
+        notes: [
+          'Take `top` off `low` until the first number is 0. Then read what is left, from the left.',
+          'Something in the middle, they cross. Something only at the end, they cannot. All zeros, one beam.',
+          'k = low[0] / top[0]\nb = low[1] - k * ___\nc = low[2] - k * ___\nif b != 0:\n    return ___\nif ___:\n    return ___\nreturn ___',
+        ],
+      },
+      deep: 'Clean the first number out of `low`. If some up is left, that gives one height, so one place. If no up is left, look at the end. 0 = 3 is a lie wherever you stand, so there is no place. 0 = 0 is true wherever you stand, so the whole beam will do.',
+      done: 'I am not blinking. Tell me when I may blink.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def along(beam, heights):\n    pass',
+        checks: [
+          { call: 'along([1, 2, 8], [0, 1, 3])', want: [[8, 0], [6, 1], [2, 3]] },
+          { call: 'along([1, 2, 8], [1, 3, 5])', want: [[6, 1], [2, 3]] },
+          { call: 'along([2, 2, 8], [0, 1, 4])', want: [[4, 0], [3, 1], [0, 4]] },
+          { call: 'along([2, -1, 6], [0, 4, 12, 14])', want: [[3, 0], [5, 4], [9, 12]] },
+          { call: 'along([3, 0, 9], [0, 5, 7])', want: [[3, 0], [3, 5], [3, 7]] },
+          { call: 'along([1, 0, 12], [1, 2])', want: [] },
+        ],
+        answers: [
+          'def along(beam, heights):\n    a, b, c = beam\n    out = []\n    for up in heights:\n        across = (c - b * up) / a\n        if 0 <= across <= 9:\n            out.append([across, up])\n    return out',
+          'def along(beam, heights):\n    a, b, c = beam\n    places = [[(c - b * up) / a, up] for up in heights]\n    return [p for p in places if p[0] >= 0 and p[0] <= 9]',
+        ],
+        wrong: [
+          { code: 'def along(beam, heights):\n    a, b, c = beam\n    return [[(c - b * up) / a, up] for up in heights]', slip: 'marks places that are not on her map' },
+          { code: 'def along(beam, heights):\n    a, b, c = beam\n    out = []\n    for up in heights:\n        across = c - b * up\n        if 0 <= across <= 9:\n            out.append([across, up])\n    return out', slip: 'forgets to share by `a`' },
+          { code: 'def along(beam, heights):\n    a, b, c = beam\n    out = []\n    for up in heights:\n        across = (c + b * up) / a\n        if 0 <= across <= 9:\n            out.append([across, up])\n    return out', slip: 'moves the up part over and keeps its sign' },
+          { code: 'def along(beam, heights):\n    a, b, c = beam\n    out = []\n    for up in heights:\n        across = (c - b * up) / a\n        if 0 < across < 9:\n            out.append([across, up])\n    return out', slip: 'cuts the two edges off the map' },
+        ],
+        list: true,
+      },
+      ask: 'Both on one beam tonight. He could be anywhere along my map.',
+      job: 'Write `along(beam, heights)`. At each height, work out how far across the beam is. Return those places, each `[across, up]`. Leave out any where across is below 0 or above 9. `a` is never 0.',
+      given: { beam: '`[a, b, c]`, where `a * across + b * up == c`', heights: 'a list of heights to look at' },
+      opener: {
+        kind: 'toy',
+        code: 'y = {{0|-3..6}}\nx = 6 - 2 * y\nprint([x, y])\nprint(x + 2 * y)',
+        goal: '[-2, 4]\n6',
+        ask: 'Slide along to `[-2, 4]`. Does the 6 move?',
+      },
+      tell: ['You choose `y`. Then `x` has no choice at all.', 'Many places, one line. Every one of them still makes 6.'],
+      scrap: {
+        code: 'coins = 10\nfor buns in [0, 1, 2, 3]:\n    teas = (coins - 4 * buns) / 2\n    if teas >= 0:\n        print([teas, buns])',
+        notes: [
+          'Nobody can tell you the height. So stop asking, and try each one she gives you.',
+          'Height known, only across is missing. Take the up part off `c`, then share. Off the map, off the list.',
+          'a, b, c = beam\nout = []\nfor up in heights:\n    across = (c - ___ * up) / ___\n    if ___:\n        out.append([___, up])\nreturn out',
+        ],
+      },
+      deep: 'One rule and two unknowns leaves something over, and that something is yours to choose. Choose a height and the rule tells you how far across. Choose another and you have slid along the same beam. It is not a missing answer. It is a whole line of right ones.',
+      done: 'I looked along all of it. I found his hat.',
+    },
+  ],
+  beacon: {
+    task: {
+      mode: 'function',
+      starter: 'def find(beams):\n    pass',
+      checks: [
+        { call: 'find([[1, 2, 8], [2, 1, 7], [1, 1, 5]])', want: [2, 3] },
+        { call: 'find([[1, 2, 8], [2, 1, 7], [1, 1, 6]])', want: [] },
+        { call: 'find([[2, 1, 4], [4, -1, 5]])', want: [1.5, 1] },
+        { call: 'find([[1, -1, 0], [1, 1, -4], [0, 1, -2], [3, 0, -6]])', want: [-2, -2] },
+        { call: 'find([[1, 2, 8], [2, 1, 7], [0, 1, 3], [1, 0, 3]])', want: [] },
+        { call: 'find([[2, 1, 6], [0, 1, 0], [1, 0, 4], [1, 5, 3]])', want: [] },
+      ],
+      answers: [
+        'def find(beams):\n    top, low = beams[0], beams[1]\n    k = low[0] / top[0]\n    b = low[1] - k * top[1]\n    c = low[2] - k * top[2]\n    up = c / b\n    across = (top[2] - top[1] * up) / top[0]\n    for beam in beams:\n        if beam[0] * across + beam[1] * up != beam[2]:\n            return []\n    return [across, up]',
+        'def find(beams):\n    a, b, c = beams[0]\n    d, e, f = beams[1]\n    across = (c * e - b * f) / (a * e - b * d)\n    up = (a * f - c * d) / (a * e - b * d)\n    fits = [beam for beam in beams if beam[0] * across + beam[1] * up == beam[2]]\n    if len(fits) == len(beams):\n        return [across, up]\n    return []',
+      ],
+      wrong: [
+        { code: 'def find(beams):\n    top, low = beams[0], beams[1]\n    k = low[0] / top[0]\n    up = (low[2] - k * top[2]) / (low[1] - k * top[1])\n    return [(top[2] - top[1] * up) / top[0], up]', slip: 'never asks the third tower' },
+        { code: 'def find(beams):\n    top, low = beams[0], beams[1]\n    k = low[0] / top[0]\n    up = (low[2] - k * top[2]) / (low[1] - k * top[1])\n    across = (top[2] - top[1] * up) / top[0]\n    for beam in beams:\n        if beam[0] * across + beam[1] * up == beam[2]:\n            return [across, up]\n    return []', slip: 'is happy as soon as one beam agrees' },
+        { code: 'def find(beams):\n    top, low = beams[0], beams[1]\n    up = (low[2] - low[0] * top[2]) / (low[1] - low[0] * top[1])\n    across = (top[2] - top[1] * up) / top[0]\n    for beam in beams:\n        if beam[0] * across + beam[1] * up != beam[2]:\n            return []\n    return [across, up]', slip: 'forgets that the first beam may start with more than 1' },
+      ],
+      list: true,
+    },
+    ask: 'Every tower has turned its light on him. Where do they meet?',
+    job: 'Write `find(beams)`. The first two beams always cross at one place, and the first never starts with 0. Return that place, `[across, up]`, if every other beam goes through it too. Otherwise return `[]`.',
+    given: { beams: '`[a, b, c]` each, `a * across + b * up == c`' },
+    done: 'There he is. There. He is eating my sandwich.',
+  },
+  returns: [
+    {
+      who: 'A boat hire man',
+      task: {
+        mode: 'function',
+        starter: 'def fleet(boats, people):\n    pass',
+        checks: [
+          { call: 'fleet(10, 48)', want: [6, 4] },
+          { call: 'fleet(10, 49)', want: [] },
+          { call: 'fleet(5, 20)', want: [5, 0] },
+          { call: 'fleet(2, 20)', want: [] },
+          { call: 'fleet(3, 8)', want: [] },
+        ],
+        answers: [
+          'def fleet(boats, people):\n    for big in range(boats + 1):\n        small = boats - big\n        if small * 4 + big * 6 == people:\n            return [small, big]\n    return []',
+          'def fleet(boats, people):\n    extra = people - 4 * boats\n    if extra < 0 or extra % 2 != 0 or extra // 2 > boats:\n        return []\n    return [boats - extra // 2, extra // 2]',
+        ],
+        wrong: [
+          { code: 'def fleet(boats, people):\n    big = (people - 4 * boats) // 2\n    return [boats - big, big]', slip: 'never asks whether such boats could exist' },
+          { code: 'def fleet(boats, people):\n    for big in range(boats + 1):\n        small = boats - big\n        if small * 4 + big * 6 == people:\n            return [big, small]\n    return []', slip: 'says the big ones first' },
+          { code: 'def fleet(boats, people):\n    extra = people - 4 * boats\n    if extra % 2 != 0:\n        return []\n    return [boats - extra // 2, extra // 2]', slip: 'can send out less than no boats' },
+        ],
+        list: true,
+      },
+      ask: 'All my boats are out, every seat taken. How many of each?',
+      job: 'Small boats hold 4, big ones 6. Every boat is full. Write `fleet(boats, people)`. It returns `[small, big]`, how many of each went out. If no whole numbers from 0 up fit, it returns `[]`.',
+      given: { boats: 'how many went out', people: 'how many sat in them' },
+      done: 'Six and four. Then why do I have one oar?',
+    },
+    {
+      who: 'A mother with a lunchbox',
+      task: {
+        mode: 'function',
+        starter: 'def catch(ahead, his, hers):\n    pass',
+        checks: [
+          { call: 'catch(120, 50, 80)', want: 4 },
+          { call: 'catch(120, 80, 80)', want: -1 },
+          { call: 'catch(100, 50, 90)', want: 2.5 },
+          { call: 'catch(0, 60, 60)', want: 0 },
+          { call: 'catch(60, 70, 50)', want: -1 },
+        ],
+        answers: [
+          'def catch(ahead, his, hers):\n    if ahead == 0:\n        return 0\n    if hers <= his:\n        return -1\n    return ahead / (hers - his)',
+        ],
+        wrong: [
+          { code: 'def catch(ahead, his, hers):\n    if hers <= his:\n        return -1\n    return ahead / hers', slip: 'thinks he stands still and waits' },
+          { code: 'def catch(ahead, his, hers):\n    return ahead / (hers - his)', slip: 'divides by nothing when they walk equally fast' },
+          { code: 'def catch(ahead, his, hers):\n    if hers <= his:\n        return -1\n    return ahead / (hers - his)', slip: 'says never, when she already has him' },
+        ],
+      },
+      ask: 'He left without his lunch again. I have longer legs.',
+      job: 'He is `ahead` metres in front of her, or level with her. Write `catch(ahead, his, hers)`. It returns the minutes until she reaches him. Halves count. Return `0` if they are level, `-1` if she never will.',
+      given: { ahead: 'metres between them', his: 'metres he walks in a minute', hers: 'metres she walks in a minute' },
+      done: 'He saw me coming and started to run.',
+    },
+    {
+      who: 'A boy with heavy pockets',
+      task: {
+        mode: 'function',
+        starter: 'def ways(price):\n    pass',
+        checks: [
+          { call: 'ways(20)', want: [[10, 0], [5, 2], [0, 4]] },
+          { call: 'ways(12)', want: [[6, 0], [1, 2]] },
+          { call: 'ways(7)', want: [[1, 1]] },
+          { call: 'ways(3)', want: [] },
+          { call: 'ways(0)', want: [[0, 0]] },
+        ],
+        answers: [
+          'def ways(price):\n    out = []\n    for fives in range(price // 5 + 1):\n        rest = price - 5 * fives\n        if rest % 2 == 0:\n            out.append([rest // 2, fives])\n    return out',
+          'def ways(price):\n    out = []\n    for fives in range(price + 1):\n        for twos in range(price + 1):\n            if 2 * twos + 5 * fives == price:\n                out.append([twos, fives])\n    return out',
+        ],
+        wrong: [
+          { code: 'def ways(price):\n    out = []\n    for fives in range(price // 5):\n        rest = price - 5 * fives\n        if rest % 2 == 0:\n            out.append([rest // 2, fives])\n    return out', slip: 'stops one five too soon' },
+          { code: 'def ways(price):\n    for fives in range(price // 5 + 1):\n        rest = price - 5 * fives\n        if rest % 2 == 0:\n            return [[rest // 2, fives]]\n    return []', slip: 'is happy with the first way it finds' },
+          { code: 'def ways(price):\n    out = []\n    for fives in range(price // 5 + 1):\n        out.append([(price - 5 * fives) // 2, fives])\n    return out', slip: 'loses a coin whenever the rest is odd' },
+        ],
+        list: true,
+      },
+      ask: 'Twos and fives, nothing else. What are all my ways to pay?',
+      job: 'He pays exactly, with coins of 2 and coins of 5. Write `ways(price)`. It returns every way to pay, each as `[twos, fives]`. The way with the fewest fives comes first.',
+      given: { price: 'what it costs' },
+      done: 'The baker says pick one way and go.',
+    },
+  ],
+}

@@ -1,0 +1,242 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: 'math-chance',
+  name: 'The Meteor Watch',
+  kind: 'meteor lookout with an open roof',
+  features: ['a long bench tipped back so you can only look up', 'a wall of chalk marks, one for every night, some with a tail', 'a very small pair of boots by the door'],
+  alive: 'streaks of light cross the open roof, now and then, never when you expect one',
+  gift: 'telescope',
+  owner: { name: 'Eero', look: { build: 'old', head: 'hood', extra: 'shawl' }, habit: 'tells you how likely it is, never when' },
+  idea: 'Say how likely something is',
+  pays: { code: 'def stepped():\n    if steps % 10 < 3:\n        spark(4)', says: 'Three steps out of every ten throw sparks. Change the 3.' },
+  arrive: 'Will one fall tonight? One in four. Sit. The bench is cold.',
+  lit: 'When is the next one, she asks. Likely, I say.',
+  floors: [
+    {
+      task: {
+        mode: 'function',
+        starter: 'def chance(log):\n    pass',
+        checks: [
+          { call: 'chance([0, 2, 0, 1])', want: 0.5 },
+          { call: 'chance([0, 5, 0, 0])', want: 0.25 },
+          { call: 'chance([1, 3])', want: 1 },
+          { call: 'chance([0, 0, 0])', want: 0 },
+          { call: 'chance([0, 1, 1, 7, 2])', want: 0.8 },
+        ],
+        answers: ['def chance(log):\n    hits = [n for n in log if n > 0]\n    return len(hits) / len(log)', 'def chance(log):\n    hits = 0\n    for n in log:\n        if n > 0:\n            hits = hits + 1\n    return hits / len(log)'],
+        wrong: [
+          { code: 'def chance(log):\n    return sum(log) / len(log)', slip: 'counts meteors, not nights, so one busy night looks like many' },
+          { code: 'def chance(log):\n    hits = len([n for n in log if n > 0])\n    return hits / (len(log) - hits)', slip: 'divides by the empty nights only, not by all of them' },
+          { code: 'def chance(log):\n    if sum(log) > 0:\n        return 0.5\n    return 0', slip: 'says it falls or it does not, so half' },
+        ],
+      },
+      ask: 'My granddaughter asks when. There is no when. Only how often.',
+      job: '`log` has one number for each night: how many meteors fell. Write `chance(log)`. It returns the share of nights with at least one meteor, as a number from 0 to 1.',
+      given: { log: 'one count per night, never empty' },
+      opener: {
+        kind: 'carry',
+        code: 'red_socks = 1\ngrey_socks = 4\nall_socks = red_socks + grey_socks\nprint(red_socks / all_socks)',
+        stops: [
+          { line: 3, pick: 'value', wrong: ['4', '2'] },
+          { line: 4, pick: 'value', wrong: ['0.25', '0.5'] },
+        ],
+      },
+      tell: ['Your hand is in a dark drawer. How likely is the red one?', 'The red one, out of everything in there. Everything includes the red one.'],
+      scrap: {
+        code: 'rolls = [6, 2, 6, 5, 1]\nsixes = [r for r in rolls if r == 6]\nprint(sixes)\nprint(len(sixes) / len(rolls))',
+        notes: ['Five in one night is still one night. I had nobody there to point them out to.', 'Count the nights that had one. Then divide by all the nights, the empty ones too.', 'hits = [n for n in log if ___]\nreturn ___ / ___'],
+      },
+      deep: 'A chance is a share. On top go the ones you want. Underneath goes everything, the wanted ones too. So it can never be more than 1. A 0 means it never happened, a 1 means it always did. It cannot tell you about tonight. It tells you about a hundred nights like tonight.',
+      done: "One night in two. She says that's not a time.",
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def visit(p, nights):\n    pass',
+        checks: [
+          { call: 'visit(0.5, 2)', want: 0.75 },
+          { call: 'visit(0.5, 3)', want: 0.875 },
+          { call: 'visit(0.25, 2)', want: 0.4375 },
+          { call: 'visit(0.25, 1)', want: 0.25 },
+          { call: 'visit(1, 2)', want: 1 },
+          { call: 'visit(0.75, 0)', want: 0 },
+        ],
+        answers: [
+          'def visit(p, nights):\n    empty = 1 - p\n    return 1 - empty ** nights',
+          'def visit(p, nights):\n    nothing = 1\n    for night in range(nights):\n        nothing = nothing * (1 - p)\n    return 1 - nothing',
+        ],
+        wrong: [
+          { code: 'def visit(p, nights):\n    return p * nights', slip: 'adds the chances up, and three halves are more than certain' },
+          { code: 'def visit(p, nights):\n    return p ** nights', slip: 'asks for a meteor on every single night' },
+          { code: 'def visit(p, nights):\n    return (1 - p) ** nights', slip: 'stops at the chance of seeing nothing at all' },
+        ],
+      },
+      ask: 'She stays two nights. Two halves make a whole, she says.',
+      job: 'Every night brings a meteor with chance `p`, whatever the night before did. Write `visit(p, nights)`. It returns the chance of at least one meteor in that many nights.',
+      given: { p: 'chance of a meteor on one night', nights: 'how many nights she stays' },
+      opener: {
+        kind: 'leap',
+        code: 'pairs = ["up up", "up down", "down up", "down down"]\nlucky = [p for p in pairs if "up" in p]\nprint(len(lucky) / len(pairs))',
+        planks: ['1.0', '0.75', '0.5'],
+        right: 1,
+        why: 'Only one pair in four has no `up` in it.',
+      },
+      tell: ['Two slices of toast fall. Does one land butter side up?', 'Half and half did not make a whole. Sometimes both go wrong.'],
+      scrap: {
+        code: 'rain = 0.25\ndry = 1 - rain\nprint(dry)\nprint(dry * dry)\nprint(dry * dry * dry)',
+        notes: ['At least one can happen in so many ways. Nothing at all happens in only one. Start there.', 'Two dry days is a share of a share, so multiply. Adding only ever made it look wetter.', 'empty = 1 - ___\nreturn 1 - ___ ** ___'],
+      },
+      deep: 'Think of a hundred visits of two nights. In fifty of them the first night is empty. In half of those, the second is empty too. That leaves 25 with nothing, and 75 that saw at least one. Each extra night halves the empty ones again. The chance keeps growing, and it never quite gets to 1.',
+      done: 'She would like the last quarter in writing.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def expect(clear, fog, p):\n    pass',
+        checks: [
+          { call: 'expect([3, 7], [0, 2], 0.5)', want: 3 },
+          { call: 'expect([3, 7], [0, 2], 0.25)', want: 2 },
+          { call: 'expect([4, 8, 0], [2], 0.75)', want: 3.5 },
+          { call: 'expect([2, 0], [9], 1)', want: 1 },
+          { call: 'expect([9], [0, 1], 0)', want: 0.5 },
+        ],
+        answers: [
+          'def expect(clear, fog, p):\n    if_clear = sum(clear) / len(clear)\n    if_fog = sum(fog) / len(fog)\n    return p * if_clear + (1 - p) * if_fog',
+          'def expect(clear, fog, p):\n    def average(nights):\n        return sum(nights) / len(nights)\n    return average(clear) * p + average(fog) * (1 - p)',
+        ],
+        wrong: [
+          { code: 'def expect(clear, fog, p):\n    both = clear + fog\n    return sum(both) / len(both)', slip: 'pours all the old nights together and never asks about tonight' },
+          { code: 'def expect(clear, fog, p):\n    return p * sum(clear) + (1 - p) * sum(fog)', slip: 'counts many nights of meteors for one single night' },
+          { code: 'def expect(clear, fog, p):\n    if_clear = sum(clear) / len(clear)\n    if_fog = sum(fog) / len(fog)\n    if p >= 0.5:\n        return if_clear\n    return if_fog', slip: 'picks the likelier sky and forgets the other one' },
+        ],
+      },
+      ask: 'So how many will she see? I do not want her sad.',
+      job: '`clear` and `fog` are old nights, one count of meteors each. Tonight is clear with chance `p`, otherwise foggy. Write `expect(clear, fog, p)`. It returns how many meteors tonight brings on average.',
+      given: { clear: 'counts from clear nights, never empty', fog: 'counts from foggy nights, never empty', p: 'chance that tonight is clear' },
+      opener: {
+        kind: 'toy',
+        code: 'stairs = {{4|0..8}}\nlift = 8 - stairs\nprint((stairs * 10 + lift * 2) / 8)\nprint(stairs / 8 * 10 + lift / 8 * 2)',
+        goal: '4.0\n4.0',
+        ask: 'Make an average trip take 4 minutes.',
+      },
+      tell: ['Eight trips. The stairs take 10 minutes, the lift takes 2.', 'No single trip took 4. And 2 in 8 is a chance of 0.25.'],
+      scrap: {
+        code: 'late = 0.25\non_time = 1 - late\nprint(late * 20)\nprint(on_time * 4)\nprint(late * 20 + on_time * 4)',
+        notes: ['Twenty minutes for a late tram, four for the others. I expected eight. I never once waited eight.', 'One number for clear nights first, and one for fog. Then each of them takes its own chance along.', 'if_clear = ___ / ___\nif_fog = ___ / ___\nreturn p * ___ + (1 - p) * ___'],
+      },
+      deep: 'Think of a hundred nights like tonight. With a chance of 0.25, about 25 are clear. If a clear one brings 8, that is 200 meteors, or 2 for every one of the hundred. And 8 times 0.25 is 2. The foggy ones add their part the same way. People call the total the expected value.',
+      done: "Three. I'll tell her two. Then she gets one extra.",
+    },
+  ],
+  beacon: {
+    task: {
+      mode: 'function',
+      starter: 'def wake(log):\n    pass',
+      checks: [
+        { call: 'wake([(1, 0), (1, 1), (2, 1), (2, 3), (3, 0)])', want: 2 },
+        { call: 'wake([(1, 9), (1, 0), (3, 1), (3, 1), (2, 0)])', want: 3 },
+        { call: 'wake([(4, 1), (4, 1), (4, 0), (4, 0), (5, 2)])', want: 5 },
+        { call: 'wake([(3, 1), (2, 2)])', want: 2 },
+        { call: 'wake([(4, 0), (2, 0)])', want: 2 },
+        { call: 'wake([(6, 0), (5, 1), (5, 0), (6, 2), (6, 1)])', want: 6 },
+      ],
+      answers: [
+        'def wake(log):\n    best = None\n    top = -1\n    for hour in sorted(set([h for h, n in log])):\n        some = [n for h, n in log if h == hour]\n        share = len([n for n in some if n > 0]) / len(some)\n        if share > top:\n            top = share\n            best = hour\n    return best',
+        'def wake(log):\n    tries = {}\n    hits = {}\n    for hour, n in log:\n        tries[hour] = tries.get(hour, 0) + 1\n        if n > 0:\n            hits[hour] = hits.get(hour, 0) + 1\n    return max(sorted(tries), key=lambda h: hits.get(h, 0) / tries[h])',
+      ],
+      wrong: [
+        { code: 'def wake(log):\n    total = {}\n    for hour, n in log:\n        total[hour] = total.get(hour, 0) + n\n    return max(sorted(total), key=lambda h: total[h])', slip: 'counts meteors, and one great night spoils the whole sum' },
+        { code: 'def wake(log):\n    hits = {}\n    for hour, n in log:\n        hits[hour] = hits.get(hour, 0) + (n > 0)\n    return max(sorted(hits), key=lambda h: hits[h])', slip: 'forgets how often he sat there, so the hour he watched most wins' },
+        { code: 'def wake(log):\n    tries = {}\n    hits = {}\n    for hour, n in log:\n        tries[hour] = tries.get(hour, 0) + 1\n        hits[hour] = hits.get(hour, 0) + (n > 0)\n    return max(tries, key=lambda h: hits[h] / tries[h])', slip: 'gives a tie to whichever hour was written down first' },
+      ],
+    },
+    ask: 'She sleeps like a stone. I can carry her up once.',
+    job: '`log` has pairs: an hour, and its meteors that night. Write `wake(log)`. For each hour, find the share of its nights with a meteor. Return the hour with the biggest. On a tie, the earliest.',
+    given: { log: 'the same hour comes back other nights' },
+    done: 'She was wide awake. She saw it before I did.',
+  },
+  returns: [
+    {
+      who: 'A man getting dressed',
+      task: {
+        mode: 'function',
+        starter: 'def match(left, right):\n    pass',
+        checks: [
+          { call: 'match(["red", "blue"], ["red", "blue"])', want: 0.5 },
+          { call: 'match(["red", "red"], ["red", "blue", "blue", "blue"])', want: 0.25 },
+          { call: 'match(["red"], ["blue"])', want: 0 },
+          { call: 'match(["red", "red"], ["red"])', want: 1 },
+          { call: 'match(["red", "blue", "red", "green"], ["red", "blue"])', want: 0.375 },
+        ],
+        answers: [
+          'def match(left, right):\n    same = 0\n    for a in left:\n        for b in right:\n            if a == b:\n                same = same + 1\n    return same / (len(left) * len(right))',
+          'def match(left, right):\n    pairs = [a == b for a in left for b in right]\n    return sum(pairs) / len(pairs)',
+        ],
+        wrong: [
+          { code: 'def match(left, right):\n    same = 0\n    for a, b in zip(left, right):\n        if a == b:\n            same = same + 1\n    return same / len(left)', slip: 'only pairs first with first, and in the dark there is no first' },
+          { code: 'def match(left, right):\n    same = 0\n    for a in left:\n        if a in right:\n            same = same + 1\n    return same / len(left)', slip: 'checks that a match exists, not how likely the hand is to find it' },
+          { code: 'def match(left, right):\n    same = 0\n    for a in left:\n        for b in right:\n            if a == b:\n                same = same + 1\n    return same / (len(left) + len(right))', slip: 'counts the socks, not the pairs they can make' },
+        ],
+      },
+      ask: 'Two drawers, no light, and she is already at the door.',
+      job: 'He takes one sock from `left` and one from `right` without looking. Every possible pair is equally likely. Write `match(left, right)`. It returns the share of pairs with two socks of the same colour.',
+      given: { left: 'colours in the left drawer', right: 'colours in the right drawer' },
+      done: 'She laughed. Hers did not match either.',
+    },
+    {
+      who: 'A heavy sleeper',
+      task: {
+        mode: 'function',
+        starter: 'def clocks(p, sure):\n    pass',
+        checks: [
+          { call: 'clocks(0.5, 0.75)', want: 2 },
+          { call: 'clocks(0.5, 0.9)', want: 4 },
+          { call: 'clocks(0.25, 0.5)', want: 3 },
+          { call: 'clocks(0.5, 0.5)', want: 1 },
+          { call: 'clocks(1, 0.9)', want: 1 },
+        ],
+        answers: [
+          'def clocks(p, sure):\n    n = 0\n    asleep = 1\n    while 1 - asleep < sure:\n        asleep = asleep * (1 - p)\n        n = n + 1\n    return n',
+          'def clocks(p, sure):\n    n = 1\n    while 1 - (1 - p) ** n < sure:\n        n += 1\n    return n',
+        ],
+        wrong: [
+          { code: 'def clocks(p, sure):\n    n = 1\n    while p * n < sure:\n        n += 1\n    return n', slip: 'adds the chances up, as if no two clocks ever wake him together' },
+          { code: 'def clocks(p, sure):\n    n = 1\n    while 1 - (1 - p) ** n <= sure:\n        n += 1\n    return n', slip: 'buys one more clock when he already has enough' },
+          { code: 'def clocks(p, sure):\n    n = 1\n    while p ** n < sure:\n        n += 1\n        if n > 50:\n            break\n    return n', slip: 'wants every clock to wake him, so more clocks make it worse' },
+        ],
+      },
+      ask: 'One alarm clock wakes me, sometimes. So I am buying more.',
+      job: 'Each clock wakes him with chance `p`, whatever the others do. Write `clocks(p, sure)`. It returns the fewest clocks he needs so that the chance of waking up is `sure` or more.',
+      given: { p: 'chance one clock wakes him, above 0', sure: 'the chance he wants, below 1' },
+      done: 'Two clocks. The neighbours say one was plenty.',
+    },
+    {
+      who: 'A guest with a plate',
+      task: {
+        mode: 'function',
+        starter: 'def safe(buns, mustard, take):\n    pass',
+        checks: [
+          { call: 'safe(4, 1, 1)', want: 0.75 },
+          { call: 'safe(4, 1, 2)', want: 0.5 },
+          { call: 'safe(6, 3, 2)', want: 0.2 },
+          { call: 'safe(4, 1, 4)', want: 0 },
+          { call: 'safe(5, 0, 3)', want: 1 },
+        ],
+        answers: [
+          'def safe(buns, mustard, take):\n    good = buns - mustard\n    chance = 1\n    for n in range(take):\n        chance = chance * good / buns\n        good = good - 1\n        buns = buns - 1\n    return chance',
+          'def safe(buns, mustard, take):\n    chance = 1\n    for gone in range(take):\n        chance *= (buns - mustard - gone) / (buns - gone)\n    return chance',
+        ],
+        wrong: [
+          { code: 'def safe(buns, mustard, take):\n    return ((buns - mustard) / buns) ** take', slip: 'puts every bun back on the tray before the next one' },
+          { code: 'def safe(buns, mustard, take):\n    return (buns - mustard) / buns', slip: 'thinks only about the first bun' },
+          { code: 'def safe(buns, mustard, take):\n    chance = 1\n    for gone in range(take):\n        chance *= (buns - mustard) / (buns - gone)\n    return chance', slip: 'takes good buns away and never counts them as gone' },
+        ],
+      },
+      ask: 'One of these is mustard. And I never stop at one.',
+      job: 'There are `buns` buns on the tray, and `mustard` of them are full of mustard. She eats `take` of them without looking. Write `safe(buns, mustard, take)`. It returns the chance that none was mustard.',
+      given: { buns: 'all the buns on the tray', mustard: 'how many have mustard inside', take: 'how many she eats, never too many' },
+      done: 'Even chances, then. I will chew with respect.',
+    },
+  ],
+}

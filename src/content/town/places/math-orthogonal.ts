@@ -1,0 +1,263 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: 'math-orthogonal',
+  name: 'The Square Corner',
+  kind: 'corner house with two workshops',
+  features: ['two doors back to back round one sharp corner', 'two signs, each pretending the other is not there', 'a shelf on the outside wall that crosses from one half to the other'],
+  alive: 'two hammers knock in turn, one on each side, never at the same time',
+  gift: 'rope',
+  owner: { name: 'Mabel', look: { build: 'small', head: 'bun', extra: 'toolbelt' }, habit: 'holds a thumb and a finger up to every corner she meets' },
+  idea: 'Make two directions that do not mix',
+  pays: { code: 'way = [0.6, 0.8]\nspeed, jump = 12 * way[0], 12 * way[1]', says: 'Twelve of strength, shared out. Keep `way` exactly 1 long.' },
+  arrive: "This wall is mine. That one is Dov's. We do not discuss.",
+  lit: 'Dov brought my hammer back. He had cleaned it.',
+  floors: [
+    {
+      task: {
+        mode: 'function',
+        starter: 'def cut(rod):\n    pass',
+        checks: [
+          { call: 'cut([3, 4])', want: [0.6, 0.8] },
+          { call: 'cut([3, 0, 4])', want: [0.6, 0, 0.8] },
+          { call: 'cut([0, 0])', want: [] },
+          { call: 'cut([0, -5])', want: [0, -1] },
+          { call: 'cut([-6, 8])', want: [-0.6, 0.8] },
+          { call: 'cut([0, 0.3, 0.4])', want: [0, 0.6, 0.8] },
+        ],
+        answers: [
+          'def cut(rod):\n    size = sum([r * r for r in rod]) ** 0.5\n    if size == 0:\n        return []\n    return [r / size for r in rod]',
+          'def cut(rod):\n    if not any(rod):\n        return []\n    size = sum([r ** 2 for r in rod]) ** 0.5\n    out = []\n    for r in rod:\n        out.append(r / size)\n    return out',
+        ],
+        wrong: [
+          { code: 'def cut(rod):\n    size = sum([r * r for r in rod]) ** 0.5\n    return [r / size for r in rod]', slip: 'divides by 0 when somebody hands over no rod at all' },
+          { code: 'def cut(rod):\n    size = sum(rod)\n    if size == 0:\n        return []\n    return [r / size for r in rod]', slip: 'makes the numbers add up to 1, but the rod is not 1 long' },
+          { code: 'def cut(rod):\n    size = max([abs(r) for r in rod])\n    if size == 0:\n        return []\n    return [r / size for r in rod]', slip: 'makes the biggest number 1, so a slanting rod stays too long' },
+        ],
+        list: true,
+      },
+      ask: 'Cut these all to one length. Dov still has my hammer.',
+      job: 'Write `cut(rod)`. It returns a list that points the same way as `rod` and is exactly 1 long. If every number in `rod` is 0, it returns `[]`.',
+      given: { rod: 'across, up, sometimes a third number' },
+      opener: {
+        kind: 'toy',
+        code: 'n = {{5|1..18}}\npole = [9, 12]\nshort = [p / n for p in pole]\nprint(short)\nprint(round(sum([s * s for s in short]) ** 0.5, 2))',
+        goal: '[0.6, 0.8]\n1.0',
+        ask: 'Shrink the pole until it is exactly 1 long.',
+      },
+      tell: ['I divide both numbers by `n`. The pole shrinks and does not turn.', 'The pole was 15 long. Divided by its own length, it is 1.'],
+      scrap: {
+        code: 'path = [8, 6]\nsize = sum([p * p for p in path]) ** 0.5\nprint(size)\nprint([p / size for p in path])',
+        notes: [
+          'Measure it first. Then divide every number by that one length.',
+          'No rod has no direction. Send it back before you divide, or Glim stops dead.',
+          'size = sum([___ for r in rod]) ** ___\nif size == ___:\n    return ___\nreturn [___ / ___ for r in rod]',
+        ],
+      },
+      deep: 'Every rod tells you two things at once, which way and how much. Divide it by its own length and the how much is gone. Only the way is left. A rod 15 long is divided by 15, a tiny one by a tiny number, and both come out 1 long. People call that a unit vector.',
+      done: "All one length. Now Dov can't say his is longer.",
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def straighten(mine, his):\n    pass',
+        checks: [
+          { call: 'straighten([0, 1], [5, 2])', want: [1, 0] },
+          { call: 'straighten([0.6, 0.8], [7, 0])', want: [0.8, -0.6] },
+          { call: 'straighten([0, 1], [0, 2])', want: [] },
+          { call: 'straighten([0, 0, 1], [3, 4, 9])', want: [0.6, 0.8, 0] },
+          { call: 'straighten([0.6, 0.8], [0.42, 0.56])', want: [] },
+          { call: 'straighten([1, 0], [-7, -2])', want: [0, -1] },
+        ],
+        answers: [
+          'def straighten(mine, his):\n    lean = sum([m * h for m, h in zip(mine, his)])\n    rest = [h - lean * m for m, h in zip(mine, his)]\n    size = sum([r * r for r in rest]) ** 0.5\n    if size < 0.001:\n        return []\n    return [r / size for r in rest]',
+        ],
+        wrong: [
+          { code: 'def straighten(mine, his):\n    size = sum([h * h for h in his]) ** 0.5\n    return [h / size for h in his]', slip: 'cuts his rod to length and leaves it leaning' },
+          { code: 'def straighten(mine, his):\n    lean = sum([m * h for m, h in zip(mine, his)])\n    return [h - lean * m for m, h in zip(mine, his)]', slip: 'takes the lean out but never cuts the rest to 1' },
+          { code: 'def straighten(mine, his):\n    lean = sum([m * h for m, h in zip(mine, his)])\n    rest = [h - lean * m for m, h in zip(mine, his)]\n    size = sum([r * r for r in rest]) ** 0.5\n    if size == 0:\n        return []\n    return [r / size for r in rest]', slip: 'asks for exactly 0, and one crumb of rounding gets made into a rod' },
+        ],
+        list: true,
+      },
+      ask: "Dov's rod leans over onto my side. It has always leaned.",
+      job: 'Write `straighten(mine, his)`. Take out of `his` the part along `mine`. Cut the rest to 1 long and return it. A rest under 0.001 is only a crumb of rounding, so return `[]`.',
+      given: { mine: "Mabel's rod, exactly 1 long", his: "Dov's rod, any length" },
+      opener: {
+        kind: 'carry',
+        code: 'wall = [0.6, 0.8]\nplank = [2, 11]\nlean = sum([w * p for w, p in zip(wall, plank)])\nrest = [p - lean * w for w, p in zip(wall, plank)]\nprint(rest)\nprint(round(sum([w * r for w, r in zip(wall, rest)]), 3))',
+        stops: [
+          { line: 3, pick: 'value', wrong: ['13.0', '8.8'] },
+          { line: 4, pick: 'value', wrong: ['[-8.0, 1.0]', '[1.4, 10.2]'] },
+          { line: 6, pick: 'value', wrong: ['1.0', '5.0'] },
+        ],
+      },
+      tell: ['How much of the plank runs along the wall? I take that out.', 'Zero, and I rounded off a crumb. The rest makes a square corner.'],
+      scrap: {
+        code: 'ground = [1, 0]\npole = [2, 7]\nk = sum([g * p for g, p in zip(ground, pole)])\nprint(k)\nprint([p - k * g for g, p in zip(ground, pole)])',
+        notes: [
+          'Three small jobs. Measure the lean, take it away, cut the rest as you did downstairs.',
+          'Two rods the same way should leave nothing. Mine left a crumb, and I made a rod out of it.',
+          'lean = ___\nrest = [___ - lean * ___ for m, h in zip(mine, his)]\nsize = ___\nif size < ___:\n    return ___\nreturn [___ for r in rest]',
+        ],
+      },
+      deep: '`mine` is 1 long, so pair by pair and add gives the lean straight away, with nothing to divide by. Take that much of `mine` out and the rest makes a square corner with it. If both rods ran the same way, `mine` had already said everything. Nothing is left but a crumb, and nobody should cut a crumb to 1.',
+      done: 'Not a hair of it on my side any more.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def land(nut, mine, his):\n    pass',
+        checks: [
+          { call: 'land([2, 3, 4], [1, 0, 0], [0, 1, 0])', want: [2, 3, 0] },
+          { call: 'land([2, 3, 4], [1, 0, 0], [0, 0, 1])', want: [2, 0, 4] },
+          { call: 'land([0, 5, 0], [1, 0, 0], [0, 0, 1])', want: [0, 0, 0] },
+          { call: 'land([7, 1, -2], [0.6, 0.8, 0], [0, 0, 1])', want: [3, 4, -2] },
+          { call: 'land([5, 2, 1], [-1, 0, 0], [0, 0, 1])', want: [5, 0, 1] },
+        ],
+        answers: [
+          'def land(nut, mine, his):\n    a = sum([n * m for n, m in zip(nut, mine)])\n    b = sum([n * h for n, h in zip(nut, his)])\n    return [a * m + b * h for m, h in zip(mine, his)]',
+          'def land(nut, mine, his):\n    spot = [0, 0, 0]\n    for rod in [mine, his]:\n        k = sum([n * r for n, r in zip(nut, rod)])\n        spot = [s + k * r for s, r in zip(spot, rod)]\n    return spot',
+        ],
+        wrong: [
+          { code: 'def land(nut, mine, his):\n    a = sum([n * m for n, m in zip(nut, mine)])\n    b = sum([n * h for n, h in zip(nut, his)])\n    return [a, b]', slip: 'says how far along each rod, but not where that is' },
+          { code: 'def land(nut, mine, his):\n    a = sum([n * m for n, m in zip(nut, mine)])\n    return [a * m for m in mine]', slip: 'looks along her own rod and forgets his' },
+          { code: 'def land(nut, mine, his):\n    both = [m + h for m, h in zip(mine, his)]\n    k = sum([n * b for n, b in zip(nut, both)])\n    return [k * b for b in both]', slip: 'mixes the two rods into one before measuring' },
+        ],
+        list: true,
+      },
+      ask: 'We share one shelf. I dropped a nut. Where do I look?',
+      job: 'A flat shelf runs through `[0, 0, 0]`, both ways along both rods. The rods are 1 long and make a square corner. Write `land(nut, mine, his)`. It returns the place on the shelf nearest `nut`.',
+      given: { nut: '`[across, deep, up]`', mine: "Mabel's rod, `[across, deep, up]`", his: "Dov's rod, the same way" },
+      opener: {
+        kind: 'leap',
+        code: 'def dot(a, b):\n    return sum([x * y for x, y in zip(a, b)])\n\npea = [2, 1]\nflat = [1, 0]\nfor other in [[0, 1], [0.6, 0.8]]:\n    a, b = dot(pea, flat), dot(pea, other)\n    print([a * x + b * y for x, y in zip(flat, other)])',
+        planks: ['[2, 1]\n[2, 1]', '[2, 1]\n[3.2, 1.6]', '[2, 1]\n[1.2, 1.6]'],
+        right: 1,
+        why: 'The second two lean on each other, so I counted some of it twice.',
+      },
+      tell: ['I measure the pea along two directions and add the parts.', 'Square corner, and the parts make the pea. Leaning, they make some other pea.'],
+      scrap: {
+        code: 'a, b = 3, 5\nleft = [0, 1, 0]\nup = [0, 0, 1]\nprint([a * x + b * y for x, y in zip(left, up)])',
+        notes: [
+          'Two shadows, one on each rod. Measure both against the nut itself.',
+          'Square corner, so neither rod has to ask the other. I envied them that. Add the two parts.',
+          'a = ___\nb = ___\nreturn [a * ___ + b * ___ for m, h in zip(mine, his)]',
+        ],
+      },
+      deep: 'Each rod answers one question: how far does the nut lie my way? They make a square corner, so nothing gets counted twice, and the two parts can be added. What is missing from the answer is how high the nut hung above the shelf. No rod points that way, so the shelf can never know.',
+      done: 'On his half. Naturally. Then he can keep the nut.',
+    },
+  ],
+  beacon: {
+    task: {
+      mode: 'function',
+      starter: 'def corner(mine, his):\n    pass',
+      checks: [
+        { call: 'corner([0, 2], [5, 3])', want: [[0, 1], [1, 0]] },
+        { call: 'corner([0, 2], [0, 3])', want: [[0, 1]] },
+        { call: 'corner([3, 4], [7, 0])', want: [[0.6, 0.8], [0.8, -0.6]] },
+        { call: 'corner([0, 0, 2], [3, 4, 9])', want: [[0, 0, 1], [0.6, 0.8, 0]] },
+        { call: 'corner([-4, 0], [1, 2])', want: [[-1, 0], [0, 1]] },
+        { call: 'corner([3, 4], [0.42, 0.56])', want: [[0.6, 0.8]] },
+      ],
+      answers: [
+        'def corner(mine, his):\n    def size(rod):\n        return sum([r * r for r in rod]) ** 0.5\n    a = [m / size(mine) for m in mine]\n    lean = sum([x * h for x, h in zip(a, his)])\n    rest = [h - lean * x for x, h in zip(a, his)]\n    if size(rest) < 0.001:\n        return [a]\n    return [a, [r / size(rest) for r in rest]]',
+      ],
+      wrong: [
+        { code: 'def corner(mine, his):\n    def size(rod):\n        return sum([r * r for r in rod]) ** 0.5\n    lean = sum([m * h for m, h in zip(mine, his)])\n    rest = [h - lean * m for m, h in zip(mine, his)]\n    a = [m / size(mine) for m in mine]\n    if size(rest) < 0.001:\n        return [a]\n    return [a, [r / size(rest) for r in rest]]', slip: 'measures the lean before `mine` is cut, and takes out too much' },
+        { code: 'def corner(mine, his):\n    def cut(rod):\n        size = sum([r * r for r in rod]) ** 0.5\n        return [r / size for r in rod]\n    return [cut(mine), cut(his)]', slip: 'cuts both to length and leaves the corner crooked' },
+        { code: 'def corner(mine, his):\n    def size(rod):\n        return sum([r * r for r in rod]) ** 0.5\n    a = [m / size(mine) for m in mine]\n    lean = sum([x * h for x, h in zip(a, his)])\n    rest = [h - lean * x for x, h in zip(a, his)]\n    if size(rest) < 0.001:\n        return []\n    return [a, [r / size(rest) for r in rest]]', slip: "throws Mabel's rod away too, when only Dov's was no use" },
+        { code: 'def corner(mine, his):\n    def size(rod):\n        return sum([r * r for r in rod]) ** 0.5\n    a = [m / size(mine) for m in mine]\n    lean = sum([x * h for x, h in zip(a, his)])\n    rest = [h - lean * x for x, h in zip(a, his)]\n    if size(rest) == 0:\n        return [a]\n    return [a, [r / size(rest) for r in rest]]', slip: 'asks for exactly 0, and makes a rod out of a crumb' },
+      ],
+      list: true,
+    },
+    ask: 'One rod of mine, one of his. Do not say I asked.',
+    job: 'Write `corner(mine, his)`. Cut `mine` to 1 long. Take its part out of `his` and cut the rest to 1 long. Return `[mine, his]`, both new. If the rest is under 0.001, return `[mine]`.',
+    given: { mine: "Mabel's rod, any length but 0", his: "Dov's rod, any length but 0" },
+    done: 'He nodded. I nodded. That is plenty for one night.',
+  },
+  returns: [
+    {
+      who: 'A girl after a cat',
+      task: {
+        mode: 'function',
+        starter: 'def step_to(here, cat):\n    pass',
+        checks: [
+          { call: 'step_to([0, 0], [6, 8])', want: [0.6, 0.8] },
+          { call: 'step_to([2, 3], [8, 11])', want: [2.6, 3.8] },
+          { call: 'step_to([0, 0], [0.3, 0.4])', want: [0.3, 0.4] },
+          { call: 'step_to([2, 5], [2, 5])', want: [2, 5] },
+          { call: 'step_to([3, 3], [3, -4])', want: [3, 2] },
+        ],
+        answers: [
+          'def step_to(here, cat):\n    way = [c - h for h, c in zip(here, cat)]\n    size = sum([w * w for w in way]) ** 0.5\n    if size <= 1:\n        return cat\n    return [h + w / size for h, w in zip(here, way)]',
+        ],
+        wrong: [
+          { code: 'def step_to(here, cat):\n    way = [c - h for h, c in zip(here, cat)]\n    size = sum([w * w for w in way]) ** 0.5\n    if size <= 1:\n        return cat\n    return [w / size for w in way]', slip: 'says which way the step goes, not where she ends up' },
+          { code: 'def step_to(here, cat):\n    way = [c - h for h, c in zip(here, cat)]\n    size = sum([w * w for w in way]) ** 0.5\n    if size == 0:\n        return cat\n    return [h + w / size for h, w in zip(here, way)]', slip: 'takes a whole step at the end and treads on the cat' },
+        ],
+        list: true,
+      },
+      ask: 'One step at a time or he runs. Straight at him. Slowly.',
+      job: 'Places are `[across, up]`. Write `step_to(here, cat)`. It returns the place exactly 1 away from `here`, straight towards `cat`. If the cat is 1 away or less, it returns `cat`.',
+      given: { here: 'where she stands', cat: 'where he sits' },
+      done: 'He let me. He sounds like a very small tram.',
+    },
+    {
+      who: 'A tent raiser',
+      task: {
+        mode: 'function',
+        starter: 'def quiet(ropes):\n    pass',
+        checks: [
+          { call: 'quiet([[1, 0, 0], [0, 2, 0], [0, 0, 5]])', want: true },
+          { call: 'quiet([[1, 0, 0], [0, 2, 0], [3, 0, 5]])', want: false },
+          { call: 'quiet([[1, 1], [2, -2]])', want: true },
+          { call: 'quiet([[1, 0], [1, 1], [-1, 1]])', want: false },
+          { call: 'quiet([[1, 0, 0], [0, 1, 1], [0, -2, 1]])', want: false },
+          { call: 'quiet([[0, 4]])', want: true },
+        ],
+        answers: [
+          'def quiet(ropes):\n    for i in range(len(ropes)):\n        for j in range(i + 1, len(ropes)):\n            if sum([a * b for a, b in zip(ropes[i], ropes[j])]) != 0:\n                return False\n    return True',
+        ],
+        wrong: [
+          { code: 'def quiet(ropes):\n    for i in range(len(ropes) - 1):\n        if sum([a * b for a, b in zip(ropes[i], ropes[i + 1])]) != 0:\n            return False\n    return True', slip: 'only asks neighbours, so the first and the last can fight' },
+          { code: 'def quiet(ropes):\n    total = 0\n    for i in range(len(ropes)):\n        for j in range(i + 1, len(ropes)):\n            total += sum([a * b for a, b in zip(ropes[i], ropes[j])])\n    return total == 0', slip: 'adds up the quarrels, and two of them cancel out' },
+          { code: 'def quiet(ropes):\n    for rope in ropes[1:]:\n        if sum([a * b for a, b in zip(ropes[0], rope)]) != 0:\n            return False\n    return True', slip: 'asks only the first rope, and the other two fight behind its back' },
+          { code: 'def quiet(ropes):\n    for i in range(len(ropes)):\n        for j in range(i + 1, len(ropes)):\n            if sum([a * b for a, b in zip(ropes[i], ropes[j])]) > 0:\n                return False\n    return True', slip: 'misses two ropes that lean away from each other' },
+        ],
+      },
+      ask: 'Each rope minds its own business. If two argue, it falls down.',
+      job: 'Write `quiet(ropes)`. It returns `True` when any two ropes you pick make a square corner, and `False` when some two do not. Their lengths do not matter. One rope alone is `True`.',
+      given: { ropes: 'a list of directions, whole numbers' },
+      done: 'Not a creak. A happy tent says nothing at all.',
+    },
+    {
+      who: 'A cyclist holding her hat',
+      task: {
+        mode: 'function',
+        starter: 'def split(wind, road):\n    pass',
+        checks: [
+          { call: 'split([3, 4], [1, 0])', want: [3, 4] },
+          { call: 'split([3, 4], [0, 5])', want: [4, 3] },
+          { call: 'split([-3, 4], [2, 0])', want: [-3, 4] },
+          { call: 'split([5, 0], [3, 4])', want: [3, 4] },
+          { call: 'split([2, 0], [7, 0])', want: [2, 0] },
+          { call: 'split([0, -6], [4, 0])', want: [0, 6] },
+        ],
+        answers: [
+          'def split(wind, road):\n    size = sum([r * r for r in road]) ** 0.5\n    way = [r / size for r in road]\n    along = sum([w * r for w, r in zip(wind, way)])\n    rest = [w - along * r for w, r in zip(wind, way)]\n    return [along, sum([r * r for r in rest]) ** 0.5]',
+        ],
+        wrong: [
+          { code: 'def split(wind, road):\n    along = sum([w * r for w, r in zip(wind, road)])\n    rest = [w - along * r for w, r in zip(wind, road)]\n    return [along, sum([r * r for r in rest]) ** 0.5]', slip: 'lets a long road make the wind stronger' },
+          { code: 'def split(wind, road):\n    return [wind[0], abs(wind[1])]', slip: 'thinks every road goes the same way' },
+          { code: 'def split(wind, road):\n    size = sum([r * r for r in road]) ** 0.5\n    along = sum([w * r for w, r in zip(wind, road)]) / size\n    return [along, sum([w * w for w in wind]) ** 0.5 - along]', slip: 'takes one length from the other, as if they lay in one line' },
+        ],
+        list: true,
+      },
+      ask: 'How much of this wind is helping? The rest wants my hat.',
+      job: 'Write `split(wind, road)`. It returns `[along, across]`. `along` is how strong the wind is in the road\'s direction, below 0 when it blows against her. `across` is the length of what is left of the wind.',
+      given: { wind: 'an arrow, two numbers', road: 'its direction, any length but 0' },
+      done: 'The hat wins. I am pushing the bicycle home.',
+    },
+  ],
+}

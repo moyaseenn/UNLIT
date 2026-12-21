@@ -1,0 +1,247 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: 'math-vectors',
+  name: 'The Kite Loft',
+  kind: 'kite loft',
+  features: ['a long open hatch under the roof with ribbon tails hanging out of it', 'a winding wheel for string, as big as a door', 'a row of six hooks, and the last one is empty'],
+  alive: 'the kites slip out of the hatch and climb, with little lamps on their tails',
+  gift: 'line',
+  owner: { name: 'Saoirse', look: { build: 'small', head: 'braid', extra: 'bag' }, habit: 'keeps her eyes on the sky while she talks and finds everything else by hand' },
+  idea: 'Add moves, stretch them, turn them round',
+  pays: { code: 'run = [speed, jump]\nspeed, jump = [n * 1.5 for n in run]', says: 'Both numbers stretched by the same amount. Change the 1.5.' },
+  arrive: 'Six strings, five kites. We lost Gull when the lamps went out.',
+  lit: 'Six strings, six kites. Here, you hold Gull a moment.',
+  floors: [
+    {
+      task: {
+        mode: 'function',
+        starter: 'def fly(kite, gust):\n    pass',
+        checks: [
+          { call: 'fly([2, 4], [1, -2])', want: [3, 2] },
+          { call: 'fly([2, 4], [-3, 0])', want: [-1, 4] },
+          { call: 'fly([0, 0], [-1, 3])', want: [-1, 3] },
+          { call: 'fly([5, 1], [-5, -1])', want: [0, 0] },
+          { call: 'fly([-3, 1], [-3, 5])', want: [-6, 6] },
+        ],
+        answers: [
+          'def fly(kite, gust):\n    return [kite[0] + gust[0], kite[1] + gust[1]]',
+          'def fly(kite, gust):\n    across = kite[0] + gust[0]\n    up = kite[1] + gust[1]\n    return [across, up]',
+        ],
+        wrong: [
+          { code: 'def fly(kite, gust):\n    return kite + gust', slip: 'glues the two lists together, so a place has four numbers' },
+          { code: 'def fly(kite, gust):\n    return [kite[0] + kite[1], gust[0] + gust[1]]', slip: 'adds across to up, and those two never mix' },
+          { code: 'def fly(kite, gust):\n    return kite[0] + gust[0] + kite[1] + gust[1]', slip: 'adds everything into one number, and a place needs two' },
+        ],
+      },
+      ask: 'Another kite gone. Wren, this time. Where is she now, exactly?',
+      job: 'A place is `[across, up]`. A gust is `[across, up]` too, and minus means left or down. Write `fly(kite, gust)`. Return the place where the kite ends up.',
+      given: { kite: 'where the kite is now', gust: 'how far the wind moves it' },
+      opener: {
+        kind: 'carry',
+        code: 'snail = [2, 3]\ncrawl = [4, -1]\nprint(snail + crawl)\nprint(snail[0] + crawl[0])',
+        stops: [
+          { line: 3, pick: 'value', wrong: ['[6, 2]', '8'] },
+          { line: 4, pick: 'value', wrong: ['5', '4'] },
+        ],
+      },
+      tell: ['`snail` is a place, `crawl` is a move. Two numbers each.', 'A plus between two lists only glues. Between two numbers it adds.'],
+      scrap: {
+        code: 'ship = [7, 2]\npush = [-3, 4]\nacross = ship[0] + push[0]\nprint("across", across)',
+        notes: ['Two sums. One for across, one for up. Those two have nothing to say to each other.', 'My scrap does half of it. Then somebody called me to supper.', 'across = ___ + ___\nup = ___ + ___\nreturn [___, ___]'],
+      },
+      deep: 'Two numbers in a fixed order make a move. The first always means across, the second always means up. Swap them and you end up somewhere else. So I add first to first and second to second, and put both answers in a new list. People up here call such a list a vector.',
+      done: 'Three across, two up. Behind the chimney, the little thief.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def drift(wind, hours):\n    pass',
+        checks: [
+          { call: 'drift([2, -1], 3)', want: [6, -3] },
+          { call: 'drift([2, -1], -1)', want: [-2, 1] },
+          { call: 'drift([4, 0, 2], 2)', want: [8, 0, 4] },
+          { call: 'drift([3, 5], 0)', want: [0, 0] },
+          { call: 'drift([4, -6], 0.5)', want: [2, -3] },
+        ],
+        answers: [
+          'def drift(wind, hours):\n    return [n * hours for n in wind]',
+          'def drift(wind, hours):\n    out = []\n    for n in wind:\n        out.append(n * hours)\n    return out',
+        ],
+        wrong: [
+          { code: 'def drift(wind, hours):\n    return wind * hours', slip: 'repeats the whole list and never looks inside' },
+          { code: 'def drift(wind, hours):\n    return [n + hours for n in wind]', slip: 'adds the hours, so the kite turns off its line' },
+          { code: 'def drift(wind, hours):\n    return [wind[0] * hours, wind[1] * hours]', slip: 'forgets that some winds have a third number' },
+        ],
+        list: true,
+      },
+      ask: 'Same wind, only longer. How far does it carry her?',
+      job: '`wind` is the move in one hour: across, up, and sometimes a third number for out to sea. Write `drift(wind, hours)`. Return the whole move, with every number `hours` times as big.',
+      given: { wind: 'the move in one hour', hours: 'how long, minus looks back in time' },
+      opener: {
+        kind: 'leap',
+        code: 'stairs = [2, 3]\nprint(stairs * 2)',
+        planks: ['[4, 6]', '[2, 3, 2, 3]', '[2, 3, 2]'],
+        right: 1,
+        why: 'Times 2 gives me the whole list twice. I never look inside.',
+      },
+      tell: ['A list, times 2. What do I hand back?', 'To change the numbers in it, I have to walk through it.'],
+      scrap: {
+        code: 'soup = [2, 1, 4]\nout = []\nfor n in soup:\n    out.append(n + 1)\nprint(out)\nprint([n + 1 for n in soup])',
+        notes: ['Every number in the list gets the same treatment. No favourites.', 'I add one spoon to each. You need to stretch each. The walk through the list is the same.', 'return [___ * ___ for n in ___]'],
+      },
+      deep: 'A move times 2 goes the same way, twice as far. Times a half, half as far. Times 0 stands still. Times minus 1 turns right round. That only works when every number in it is multiplied by the same thing. Treat one of them differently and the kite flies off another way.',
+      done: 'So that is why I ran out of string.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def mix(sea_hours, sea, hill_hours, hill):\n    pass',
+        checks: [
+          { call: 'mix(2, [3, 0], 1, [1, 4])', want: [7, 4] },
+          { call: 'mix(2, [3, 0], 3, [1, 4])', want: [9, 12] },
+          { call: 'mix(0, [1, 2], 2, [2, 1])', want: [4, 2] },
+          { call: 'mix(1, [5, -2, 1], 2, [-1, 1, 0])', want: [3, 0, 1] },
+          { call: 'mix(3, [1, 1], 3, [-1, -1])', want: [0, 0] },
+        ],
+        answers: [
+          'def mix(sea_hours, sea, hill_hours, hill):\n    return [sea_hours * x + hill_hours * y for x, y in zip(sea, hill)]',
+          'def mix(sea_hours, sea, hill_hours, hill):\n    out = []\n    for i in range(len(sea)):\n        out.append(sea_hours * sea[i] + hill_hours * hill[i])\n    return out',
+        ],
+        wrong: [
+          { code: 'def mix(sea_hours, sea, hill_hours, hill):\n    return [x + y for x, y in zip(sea, hill)]', slip: 'gives each wind one hour, however long it blows' },
+          { code: 'def mix(sea_hours, sea, hill_hours, hill):\n    return [(sea_hours + hill_hours) * (x + y) for x, y in zip(sea, hill)]', slip: 'lets both winds blow for all the hours' },
+          { code: 'def mix(sea_hours, sea, hill_hours, hill):\n    return [sea_hours * x for x in sea] + [hill_hours * y for y in hill]', slip: 'stretches both winds, then glues the lists end to end' },
+        ],
+        list: true,
+      },
+      ask: 'Two winds tonight, and both of them want Finch.',
+      job: 'Each wind blows for its own hours. Write `mix(sea_hours, sea, hill_hours, hill)`. Return the one move they make together. `sea` and `hill` both have two numbers, or both have three.',
+      given: { sea_hours: 'how long the sea wind blows', sea: 'its move in one hour', hill_hours: 'how long the hill wind blows', hill: 'its move in one hour' },
+      opener: {
+        kind: 'toy',
+        code: 'hop = [1, 2]\nslide = [3, -1]\nhops = [n * {{1|-3..4}} for n in hop]\nslides = [n * {{1|-3..4}} for n in slide]\nfor x, y in zip(hops, slides):\n    print(x + y)',
+        goal: '9\n4',
+        ask: 'Land the frog on 9 across, 4 up.',
+      },
+      tell: ['A frog hops, then slides. You say how many of each.', '`zip` hands me one from each list, side by side.'],
+      scrap: {
+        code: 'names = ["Ann", "Bo", "Cy"]\nages = [14, 18, 9]\nfor name, age in zip(names, ages):\n    print(name, age)',
+        notes: ['Stretch each wind first, then add them. I once did it the other way and lost a good kite.', '`zip` walks along two lists at once. Each time round you hold a pair.', 'out = []\nfor x, y in zip(___, ___):\n    out.append(___ * x + ___ * y)\nreturn out'],
+      },
+      deep: 'Maybe neither wind goes where you want. But so much of one and so much of the other can get you almost anywhere. `zip(sea, hill)` gives me across with across, then up with up. For each pair I stretch both by their hours and add. One new number for every pair.',
+      done: 'Neither of them won, then. Finch did.',
+    },
+  ],
+  beacon: {
+    task: {
+      mode: 'function',
+      starter: 'def home(gusts):\n    pass',
+      checks: [
+        { call: 'home([[3, 1], [-1, 4]])', want: [-2, -5] },
+        { call: 'home([[3, 1], [-1, 4], [2, -5]])', want: [-4, 0] },
+        { call: 'home([])', want: [0, 0] },
+        { call: 'home([[-2, -3]])', want: [2, 3] },
+        { call: 'home([[1, 1], [-1, -1], [0, 6]])', want: [0, -6] },
+        { call: 'home([[2, 0], [2, 0], [0, 3], [2, 0]])', want: [-6, -3] },
+      ],
+      answers: [
+        'def home(gusts):\n    across = 0\n    up = 0\n    for g in gusts:\n        across -= g[0]\n        up -= g[1]\n    return [across, up]',
+        'def home(gusts):\n    place = [0, 0]\n    for g in gusts:\n        place = [p + m for p, m in zip(place, g)]\n    return [-1 * n for n in place]',
+      ],
+      wrong: [
+        { code: 'def home(gusts):\n    across = 0\n    up = 0\n    for g in gusts:\n        across += g[0]\n        up += g[1]\n    return [across, up]', slip: 'finds where the kite is, and never turns the move round' },
+        { code: 'def home(gusts):\n    last = gusts[-1]\n    return [-last[0], -last[1]]', slip: 'undoes only the last gust' },
+        { code: 'def home(gusts):\n    return [[-g[0], -g[1]] for g in gusts]', slip: 'turns every gust round but never makes them one move' },
+      ],
+    },
+    ask: 'Every gust since Gull left. One move to bring her home.',
+    job: '`gusts` is a list of moves, each `[across, up]`. Together they carried the kite away. Write `home(gusts)`. Return the one move that brings it all the way back. With no gusts, that is `[0, 0]`.',
+    given: { gusts: 'every gust since she left' },
+    done: 'There is her tail. Slowly now. Slowly.',
+  },
+  returns: [
+    {
+      who: 'A girl with wet oars',
+      task: {
+        mode: 'function',
+        starter: 'def row(here, pier, tide, hours):\n    pass',
+        checks: [
+          { call: 'row([1, 0], [6, 4], [1, -1], 2)', want: [3, 6] },
+          { call: 'row([1, 0], [6, 4], [1, -1], 3)', want: [2, 7] },
+          { call: 'row([1, 0], [6, 4], [1, -1], 0)', want: [5, 4] },
+          { call: 'row([2, 3], [6, 1], [2, -1], 2)', want: [0, 0] },
+          { call: 'row([3, 3], [-1, 0], [-2, 1], 0.5)', want: [-3, -3.5] },
+        ],
+        answers: [
+          'def row(here, pier, tide, hours):\n    across = pier[0] - here[0] - tide[0] * hours\n    up = pier[1] - here[1] - tide[1] * hours\n    return [across, up]',
+          'def row(here, pier, tide, hours):\n    out = []\n    for i in range(2):\n        start = here[i] + tide[i] * hours\n        out.append(pier[i] - start)\n    return out',
+        ],
+        wrong: [
+          { code: 'def row(here, pier, tide, hours):\n    return [pier[0] - here[0], pier[1] - here[1]]', slip: 'rows straight at the pier and forgets that the water moves' },
+          { code: 'def row(here, pier, tide, hours):\n    return [pier[0] - here[0] + tide[0] * hours, pier[1] - here[1] + tide[1] * hours]', slip: 'rows along with the tide, so she misses by twice as much' },
+          { code: 'def row(here, pier, tide, hours):\n    return [pier[0] - here[0] - tide[0], pier[1] - here[1] - tide[1]]', slip: 'counts one hour of tide, however long the trip is' },
+        ],
+        list: true,
+      },
+      ask: 'I aim at the pier. I land at the pie shop.',
+      job: 'While she rows, the water moves her boat by `tide` every hour. The trip takes `hours`. Write `row(here, pier, tide, hours)`. Return the one move she must row, `[across, up]`, to end exactly at `pier`.',
+      given: { here: 'where she starts, `[across, up]`', pier: 'where she wants to be', tide: 'how the water moves her each hour', hours: 'how long the trip takes' },
+      done: 'On the pier. I can still smell the pies, though.',
+    },
+    {
+      who: 'A snail keeper',
+      task: {
+        mode: 'function',
+        starter: 'def walks(spots):\n    pass',
+        checks: [
+          { call: 'walks([[1, 1], [4, 0], [4, 6]])', want: [[3, -1], [0, 6]] },
+          { call: 'walks([[4, 6], [4, 0], [1, 1]])', want: [[0, -6], [-3, 1]] },
+          { call: 'walks([[2, 2]])', want: [] },
+          { call: 'walks([])', want: [] },
+          { call: 'walks([[5, 5], [5, 5]])', want: [[0, 0]] },
+          { call: 'walks([[0, 0], [-1, 3], [-2, 6], [0, 6]])', want: [[-1, 3], [-1, 3], [2, 0]] },
+        ],
+        answers: [
+          'def walks(spots):\n    out = []\n    for i in range(1, len(spots)):\n        a = spots[i - 1]\n        b = spots[i]\n        out.append([b[0] - a[0], b[1] - a[1]])\n    return out',
+          'def walks(spots):\n    return [[b[0] - a[0], b[1] - a[1]] for a, b in zip(spots, spots[1:])]',
+        ],
+        wrong: [
+          { code: 'def walks(spots):\n    out = []\n    for i in range(1, len(spots)):\n        a = spots[i - 1]\n        b = spots[i]\n        out.append([a[0] - b[0], a[1] - b[1]])\n    return out', slip: 'takes the new place from the old one, so he crawls backwards' },
+          { code: 'def walks(spots):\n    out = []\n    for i in range(1, len(spots)):\n        a = spots[0]\n        b = spots[i]\n        out.append([b[0] - a[0], b[1] - a[1]])\n    return out', slip: 'measures every walk from the very first place' },
+        ],
+      },
+      ask: 'Boris sleeps somewhere new every night. Which way did he go?',
+      job: '`spots` is a list of places, each `[across, up]`, night by night. Write `walks(spots)`. Return the move from each place to the one after it, in order. With fewer than two places, return `[]`.',
+      given: { spots: 'where he slept, first night first' },
+      done: 'All that way for one lettuce. I respect it.',
+    },
+    {
+      who: 'An old friend',
+      task: {
+        mode: 'function',
+        starter: 'def rests(here, there, parts):\n    pass',
+        checks: [
+          { call: 'rests([2, 0], [14, 6], 2)', want: [[8, 3], [14, 6]] },
+          { call: 'rests([2, 0], [14, 6], 3)', want: [[6, 2], [10, 4], [14, 6]] },
+          { call: 'rests([5, 1], [2, 7], 1)', want: [[2, 7]] },
+          { call: 'rests([-1, 3], [1, -1], 4)', want: [[-0.5, 2], [0, 1], [0.5, 0], [1, -1]] },
+          { call: 'rests([3, 3], [3, 3], 2)', want: [[3, 3], [3, 3]] },
+        ],
+        answers: [
+          'def rests(here, there, parts):\n    across = (there[0] - here[0]) / parts\n    up = (there[1] - here[1]) / parts\n    out = []\n    for n in range(1, parts + 1):\n        out.append([here[0] + n * across, here[1] + n * up])\n    return out',
+          'def rests(here, there, parts):\n    out = []\n    place = here\n    for n in range(parts):\n        place = [p + (b - a) / parts for p, a, b in zip(place, here, there)]\n        out.append(place)\n    return out',
+        ],
+        wrong: [
+          { code: 'def rests(here, there, parts):\n    out = []\n    for n in range(1, parts + 1):\n        out.append([there[0] * n / parts, there[1] * n / parts])\n    return out', slip: 'measures from `[0, 0]`, and nobody lives there' },
+          { code: 'def rests(here, there, parts):\n    out = []\n    for n in range(parts):\n        out.append([here[0] + (there[0] - here[0]) * n / parts, here[1] + (there[1] - here[1]) * n / parts])\n    return out', slip: 'rests at home before the walk and never arrives' },
+          { code: 'def rests(here, there, parts):\n    out = []\n    for n in range(1, parts + 1):\n        out.append([(there[0] - here[0]) * n / parts, (there[1] - here[1]) * n / parts])\n    return out', slip: 'gives the moves and forgets where the walk starts' },
+        ],
+      },
+      ask: 'Her house is too far for my knees in one go.',
+      job: 'A straight walk from `here` to `there` is cut into `parts` equal parts. Write `rests(here, there, parts)`. Return the place where each part ends, in order. The last one is `there`.',
+      given: { here: 'where the walk starts, `[across, up]`', there: 'where it ends', parts: 'how many parts, 1 or more' },
+      done: 'Halfway is our bench. We carved it, aged nine.',
+    },
+  ],
+}

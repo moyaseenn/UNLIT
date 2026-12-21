@@ -1,0 +1,247 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: 'math-diagonal',
+  name: 'The Prism',
+  kind: 'long hall of coloured glass doors',
+  features: ['a glass wedge as tall as the house, set into the front', 'a row of stained doors running straight back into the dark', 'one round window at the very far end'],
+  alive: 'white light goes into the wedge and comes out in colours that sweep slowly over the street',
+  gift: 'fan',
+  owner: { name: 'Kaya', look: { build: 'small', head: 'goggles' }, habit: 'tilts her head sideways until a thing makes sense' },
+  idea: 'Split a tangle into parts that never mix',
+  pays: { code: 'speed = speed * 2\njump = jump * 0.7', says: 'Across has its number, up has its own. They never mix.' },
+  arrive: 'Tilt your head. No, more. See? Not a mess at all.',
+  lit: 'White was full of colours the whole time.',
+  floors: [
+    {
+      task: {
+        mode: 'function',
+        starter: 'def panes(glass, light, n):\n    pass',
+        checks: [
+          { call: 'panes([[1, 0], [0, 0.5]], [8, 8], 3)', want: [8, 1] },
+          { call: 'panes([[0.5, 0, 0], [0, 0, 0], [0, 0, 1]], [4, 6, 9], 2)', want: [1, 0, 9] },
+          { call: 'panes([[1, 0], [0, 0.5]], [8, 8], 0)', want: [8, 8] },
+          { call: 'panes([[0.5, 0], [0, 0.25]], [0, 64], 3)', want: [0, 1] },
+          { call: 'panes([[0.25]], [32], 1)', want: [8] },
+        ],
+        answers: [
+          'def panes(glass, light, n):\n    out = []\n    for i in range(len(light)):\n        out.append(light[i] * glass[i][i] ** n)\n    return out',
+          'def panes(glass, light, n):\n    for pane in range(n):\n        light = [sum([a * b for a, b in zip(row, light)]) for row in glass]\n    return light',
+        ],
+        wrong: [
+          { code: 'def panes(glass, light, n):\n    return [light[i] * glass[i][i] * n for i in range(len(light))]', slip: 'multiplies by how many panes, so more glass makes it brighter' },
+          { code: 'def panes(glass, light, n):\n    return [light[i] * glass[i][i] for i in range(len(light))]', slip: 'walks through one pane and stops' },
+          { code: 'def panes(glass, light, n):\n    return [light[i] - light[i] * (1 - glass[i][i]) * n for i in range(len(light))]', slip: 'takes the same amount off at every pane, until less than nothing is left' },
+        ],
+      },
+      ask: 'Red does its thing, blue does its own. They never talk.',
+      job: '`glass` is the table for one pane. Every number off the slant from top left to bottom right is 0. Write `panes(glass, light, n)`. Return the light after it went through `n` of those panes.',
+      given: { glass: 'one row and one column per colour', light: 'how bright each colour starts', n: 'panes in a row, 0 or more' },
+      opener: {
+        kind: 'carry',
+        code: 'jam, tea = 6, 8\njam = 1 * jam + 0 * tea\nprint(jam)\ntea = 0 * jam + 0.5 * tea\ntea = 0 * jam + 0.5 * tea\nprint(tea)',
+        stops: [
+          { line: 3, pick: 'value', wrong: ['14', '7'] },
+          { line: 5, pick: 'value', wrong: ['0.0', '4.0'] },
+        ],
+      },
+      tell: ['Two numbers. Each line asks about both, but watch the zeros.', 'The zeros keep them apart. Each only ever meets its own number.'],
+      scrap: {
+        code: 'table = [[3, 0], [0, 5]]\nfor i in range(2):\n    print(table[i][i])\nprint(64 * 0.5 * 0.5 * 0.5)\nprint(64 * 0.5 ** 3)',
+        notes: ['Half of a half is a quarter. Take two halves away and you have no light to write by.', 'Each row has one number worth reading. The same pane again is that number again. Two stars say how often.', 'out = []\nfor i in range(len(light)):\n    out.append(___ * glass[___][___] ** ___)\nreturn out'],
+      },
+      deep: 'Look along one row of the glass. One number, and zeros. So red is only ever multiplied by the red number, and blue by the blue number. Three panes are the same number three times, and a thousand panes are no harder. A table with zeros everywhere off the slant is called diagonal.',
+      done: 'Red came out red. Blue came out as a whisper.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def hall(left, right, n):\n    pass',
+        checks: [
+          { call: 'hall(9, 5, 1)', want: [8, 6] },
+          { call: 'hall(9, 5, 1000000000)', want: [7, 7] },
+          { call: 'hall(9, 5, 0)', want: [9, 5] },
+          { call: 'hall(2, 10, 2)', want: [5, 7] },
+          { call: 'hall(16, 0, 3)', want: [9, 7] },
+          { call: 'hall(4, 4, 6)', want: [4, 4] },
+        ],
+        answers: [
+          'def hall(left, right, n):\n    mid = (left + right) / 2\n    gap = (left - mid) * 0.5 ** n\n    return [mid + gap, mid - gap]',
+          'def hall(left, right, n):\n    mid = (left + right) / 2\n    shrink = 0.5 ** n\n    return [mid + (left - mid) * shrink, mid + (right - mid) * shrink]',
+        ],
+        wrong: [
+          { code: 'def hall(left, right, n):\n    for door in range(n):\n        left, right = 0.75 * left + 0.25 * right, 0.25 * left + 0.75 * right\n    return [left, right]', slip: 'walks through every door, and there are a billion of them' },
+          { code: 'def hall(left, right, n):\n    mid = (left + right) / 2\n    gap = (left - right) * 0.5 ** n\n    return [mid + gap, mid - gap]', slip: 'measures from side to side instead of from the middle' },
+          { code: 'def hall(left, right, n):\n    mid = (left + right) / 2\n    gap = abs(left - mid) * 0.5 ** n\n    return [mid + gap, mid - gap]', slip: 'forgets which side was the brighter one' },
+        ],
+      },
+      ask: 'Here left and right leak into each other. What a mess.',
+      job: 'Light comes in, `left` and `right`. At every door the middle of the two stays, and each side ends up half as far from it. Write `hall(left, right, n)`. Return `[left, right]` after `n` doors.',
+      given: { left: 'light on the left side', right: 'light on the right side', n: 'doors, sometimes very many' },
+      opener: {
+        kind: 'toy',
+        code: 'mid = {{4|1..9}}\ngap = {{0|-4..4}}\nprint(mid + gap)\nprint(mid - gap)',
+        goal: '3\n9',
+        ask: 'Make it say 3 on top and 9 below.',
+      },
+      tell: ['One number for the middle, one for how far from it.', 'The middle is six, and each of them stands three away from it.'],
+      scrap: {
+        code: 'ana, leo = 12, 4\nmid = (ana + leo) / 2\ngap = ana - mid\nprint(mid, gap)\nprint([mid + gap, mid - gap])',
+        notes: ['Do not follow left and right. Follow the middle, and how far they stand from it.', 'Split it, shrink the part that shrinks, put it back. A billion doors took me one line.', 'mid = ___\ngap = (left - ___) * ___\nreturn [mid + ___, ___]'],
+      },
+      deep: 'At each door a quarter of each side slips over to the other. Follow left and right, and each needs the other at every step. Follow the middle and the distance instead. The middle keeps everything, the distance keeps half, and neither asks about the other. That is two short sums, however long the hall is.',
+      done: 'A billion doors, and I never left my chair.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def through(sides, keeps, light, n):\n    pass',
+        checks: [
+          { call: 'through([[1, 1], [1, -1]], [1, 0.5], [9, 5], 1)', want: [8, 6] },
+          { call: 'through([[1, 1], [0, 1]], [1, 0.5], [9, 5], 1)', want: [6.5, 2.5] },
+          { call: 'through([[1, 2], [1, 2]], [1, 0.5], [9, 5], 1)', want: null },
+          { call: 'through([[2, 1], [1, 1]], [0.5, 0], [5, 3], 2)', want: [1, 0.5] },
+          { call: 'through([[1, 1], [0, 1]], [0, 0.5], [7, 2], 0)', want: [7, 2] },
+          { call: 'through([[2, 1], [1, 1]], [1, 0.5], [5, 3], 1000000000)', want: [4, 2] },
+        ],
+        answers: [
+          'def through(sides, keeps, light, n):\n    a, b = sides[0]\n    c, d = sides[1]\n    t = a * d - b * c\n    if t == 0:\n        return None\n    x, y = light\n    p = (d * x - b * y) / t * keeps[0] ** n\n    q = (a * y - c * x) / t * keeps[1] ** n\n    return [a * p + b * q, c * p + d * q]',
+          'def through(sides, keeps, light, n):\n    a, b = sides[0]\n    c, d = sides[1]\n    t = a * d - b * c\n    if t == 0:\n        return None\n    undo = [[d / t, -b / t], [-c / t, a / t]]\n    parts = [r * light[0] + s * light[1] for r, s in undo]\n    parts = [k ** n * part for k, part in zip(keeps, parts)]\n    return [r * parts[0] + s * parts[1] for r, s in sides]',
+        ],
+        wrong: [
+          { code: 'def through(sides, keeps, light, n):\n    a, b = sides[0]\n    c, d = sides[1]\n    if a * d == b * c:\n        return None\n    p = light[0] * keeps[0] ** n\n    q = light[1] * keeps[1] ** n\n    return [a * p + b * q, c * p + d * q]', slip: 'never splits the light, it takes left and right for the two parts' },
+          { code: 'def through(sides, keeps, light, n):\n    a, c = sides[0]\n    b, d = sides[1]\n    t = a * d - b * c\n    if t == 0:\n        return None\n    x, y = light\n    p = (d * x - b * y) / t * keeps[0] ** n\n    q = (a * y - c * x) / t * keeps[1] ** n\n    return [a * p + b * q, c * p + d * q]', slip: 'reads the directions along the rows, and they stand in columns' },
+          { code: 'def through(sides, keeps, light, n):\n    a, b = sides[0]\n    c, d = sides[1]\n    t = a * d - b * c\n    x, y = light\n    p = (d * x - b * y) / t * keeps[0] ** n\n    q = (a * y - c * x) / t * keeps[1] ** n\n    return [a * p + b * q, c * p + d * q]', slip: 'tries to split light with two copies of one line' },
+        ],
+      },
+      ask: 'Other halls lean. The middle is no use in there.',
+      job: 'Write `through(sides, keeps, light, n)`. Split `light` along the two columns of `sides`. Every door multiplies each part by its number in `keeps`. Return the light, joined again, after `n` doors. If the columns share one line, `None`.',
+      given: { sides: 'a table, one direction per column', keeps: 'one number per column', light: '`[left, right]` going in', n: 'doors, sometimes very many' },
+      opener: {
+        kind: 'leap',
+        code: 'sides = [[1, 2], [0, 1]]\nundo = [[1, -2], [0, 1]]\nlight = [7, 3]\nparts = [a * light[0] + b * light[1] for a, b in undo]\nprint(parts)\nprint([a * parts[0] + b * parts[1] for a, b in sides])',
+        planks: ['[7, 3]\n[13, 3]', '[1, 3]\n[1, 3]', '[1, 3]\n[7, 3]'],
+        right: 2,
+        why: 'One of the first column and three of the second make the light again.',
+      },
+      tell: ['The undo glass splits the light into two parts. Then I join them.', 'Same light, other numbers. It depends where you stand.'],
+      scrap: {
+        code: 'a, b, c, d = 1, 1, 0, 1\nx, y = 5, 3\nt = a * d - b * c\nprint((d * x - b * y) / t)\nprint((a * y - c * x) / t)',
+        notes: ['What I did with the middle and the gap works for any two sides. It took me a winter.', 'Splitting is joining, undone. There is an undo glass down the road for that.', 'a, b = sides[0]\nc, d = sides[1]\nt = ___\nif t == ___:\n    return ___\np = ___ / t * keeps[0] ** ___\nq = ___ / t * ___\nreturn [a * p + ___, c * p + ___]'],
+      },
+      deep: 'Light along one of these columns stays on its line, whatever the door does. That is why they are worth splitting for. So ask how much of each is in the light, let each part shrink by its own number, and lay them end to end again. If both columns share one line, most lights cannot be built from them at all.',
+      done: 'Somebody waved. At the far end, somebody waved back.',
+    },
+  ],
+  beacon: {
+    task: {
+      mode: 'function',
+      starter: 'def real(hall, sides, keeps):\n    pass',
+      checks: [
+        { call: 'real([[0.5, 0.25], [0, 0.25]], [[1, 1], [0, -1]], [0.5, 0.25])', want: true },
+        { call: 'real([[0.5, 0.25], [0, 0.25]], [[1, 1], [0, -1]], [0.25, 0.5])', want: false },
+        { call: 'real([[0.5, 0], [0, 0.5]], [[1, 2], [2, 4]], [0.5, 0.5])', want: false },
+        { call: 'real([[0.75, 0.25], [0.25, 0.75]], [[1, 1], [1, -1]], [1, 0.5])', want: true },
+        { call: 'real([[0.5, 0.25], [0, 0.25]], [[1, 0], [1, -1]], [0.5, 0.25])', want: false },
+        { call: 'real([[0.5, 1], [0, 0.5]], [[1, 0], [0, 1]], [0.5, 0.5])', want: false },
+      ],
+      answers: [
+        'def real(hall, sides, keeps):\n    a, b = sides[0]\n    c, d = sides[1]\n    if a * d - b * c == 0:\n        return False\n    for side, k in zip(zip(*sides), keeps):\n        out = [r[0] * side[0] + r[1] * side[1] for r in hall]\n        if out != [k * s for s in side]:\n            return False\n    return True',
+        'def real(hall, sides, keeps):\n    if sides[0][0] * sides[1][1] == sides[0][1] * sides[1][0]:\n        return False\n    for j in range(2):\n        x, y = sides[0][j], sides[1][j]\n        if hall[0][0] * x + hall[0][1] * y != keeps[j] * x:\n            return False\n        if hall[1][0] * x + hall[1][1] * y != keeps[j] * y:\n            return False\n    return True',
+      ],
+      wrong: [
+        { code: 'def real(hall, sides, keeps):\n    for side, k in zip(zip(*sides), keeps):\n        out = [r[0] * side[0] + r[1] * side[1] for r in hall]\n        if out != [k * s for s in side]:\n            return False\n    return True', slip: 'accepts one direction sold twice, once longer' },
+        { code: 'def real(hall, sides, keeps):\n    if sides[0] == sides[1]:\n        return False\n    for side, k in zip(zip(*sides), keeps):\n        out = [r[0] * side[0] + r[1] * side[1] for r in hall]\n        if out != [k * s for s in side]:\n            return False\n    return True', slip: 'compares the rows, though the same line can be written many ways' },
+        { code: 'def real(hall, sides, keeps):\n    a, b = sides[0]\n    c, d = sides[1]\n    if a * d - b * c == 0:\n        return False\n    for side, k in zip(sides, keeps):\n        out = [r[0] * side[0] + r[1] * side[1] for r in hall]\n        if out != [k * s for s in side]:\n            return False\n    return True', slip: 'takes the rows for the directions' },
+        { code: 'def real(hall, sides, keeps):\n    a, b = sides[0]\n    c, d = sides[1]\n    if a * d - b * c == 0:\n        return False\n    side = [a, c]\n    out = [r[0] * a + r[1] * c for r in hall]\n    return out == [keeps[0] * s for s in side]', slip: 'tests the first direction and trusts the second' },
+      ],
+    },
+    ask: 'A man sells prisms off a cart. Some are only glass.',
+    job: 'Write `real(hall, sides, keeps)`. Return `True` if `hall` multiplies each column of `sides` by its number in `keeps`, and the two columns lie on different lines, so any light can be split. Otherwise `False`.',
+    given: { hall: 'how one door changes `[left, right]`', sides: 'a table, one direction per column', keeps: 'the number claimed for each column' },
+    done: 'He had two real ones. He packed up very quickly.',
+  },
+  returns: [
+    {
+      who: 'A river rower',
+      task: {
+        mode: 'function',
+        starter: 'def stuck(down, up):\n    pass',
+        checks: [
+          { call: 'stuck(9, 5)', want: 3.5 },
+          { call: 'stuck(6, 6)', want: null },
+          { call: 'stuck(6, 2)', want: 2 },
+          { call: 'stuck(4, 0)', want: 1 },
+          { call: 'stuck(3, -1)', want: 0.5 },
+        ],
+        answers: [
+          'def stuck(down, up):\n    arms = (down + up) / 2\n    river = (down - up) / 2\n    if river == 0:\n        return None\n    return arms / river',
+          'def stuck(down, up):\n    if down == up:\n        return None\n    return (down + up) / (down - up)',
+        ],
+        wrong: [
+          { code: 'def stuck(down, up):\n    if down == up:\n        return None\n    return (down + up) / 2 / (down - up)', slip: 'counts the river twice, once for each way' },
+          { code: 'def stuck(down, up):\n    if down == up:\n        return None\n    return down / (down - up) * 2', slip: 'takes her speed with the river for what her arms can do' },
+          { code: 'def stuck(down, up):\n    return (down + up) / (down - up)', slip: 'divides by a river that is not there' },
+        ],
+      },
+      ask: 'Nine with the river, five against it. And the river is rising.',
+      job: 'The river adds its speed going `down` and takes it off going `up`. Write `stuck(down, up)`. Return how many times as fast it must run to hold her still going up. With no river, `None`.',
+      given: { down: 'her speed with the river', up: 'against the river, below 0 is backwards' },
+      done: 'Then today I row down and walk home.',
+    },
+    {
+      who: 'A nervous gardener',
+      task: {
+        mode: 'function',
+        starter: 'def weeks(rose, ivy):\n    pass',
+        checks: [
+          { call: 'weeks([30, 1], [5, 2])', want: 3 },
+          { call: 'weeks([40, 1], [5, 2])', want: 4 },
+          { call: 'weeks([9, 2], [1, 3])', want: 6 },
+          { call: 'weeks([3, 1], [8, 2])', want: 0 },
+          { call: 'weeks([100, 3], [1, 5])', want: 10 },
+        ],
+        answers: [
+          'def weeks(rose, ivy):\n    n = 0\n    while ivy[0] * ivy[1] ** n <= rose[0] * rose[1] ** n:\n        n = n + 1\n    return n',
+          'def weeks(rose, ivy):\n    r, i = rose[0], ivy[0]\n    n = 0\n    while i <= r:\n        r = r * rose[1]\n        i = i * ivy[1]\n        n = n + 1\n    return n',
+        ],
+        wrong: [
+          { code: 'def weeks(rose, ivy):\n    n = 0\n    while ivy[0] * ivy[1] ** n < rose[0] * rose[1] ** n:\n        n = n + 1\n    return n', slip: 'stops when they are level, and level is not more' },
+          { code: 'def weeks(rose, ivy):\n    n = 0\n    while ivy[0] * ivy[1] ** n <= rose[0]:\n        n = n + 1\n    return n', slip: 'lets the ivy grow and keeps the rose waiting' },
+          { code: 'def weeks(rose, ivy):\n    n = 0\n    while ivy[0] + ivy[1] * n <= rose[0] + rose[1] * n:\n        n = n + 1\n    return n', slip: 'adds the number every week instead of multiplying by it' },
+        ],
+      },
+      ask: 'The rose has a head start. The ivy has a plan.',
+      job: 'Each plant is `[leaves, times]`. Every week its leaves are multiplied by its `times`. Write `weeks(rose, ivy)`. Return the first week when the ivy has more leaves than the rose, 0 if it has more today.',
+      given: { rose: 'the rose today', ivy: 'the ivy, always the faster grower' },
+      done: 'I will be out there with scissors by then.',
+    },
+    {
+      who: 'A painting restorer',
+      task: {
+        mode: 'function',
+        starter: 'def fresh(photo, now):\n    pass',
+        checks: [
+          { call: 'fresh([8, 4], [8, 2])', want: [8, 8] },
+          { call: 'fresh([8, 2], [4, 1])', want: [16, 4] },
+          { call: 'fresh([2, 8, 3], [1, 2, 3])', want: [4, 32, 3] },
+          { call: 'fresh([6], [4])', want: [9] },
+          { call: 'fresh([1, 1], [0.5, 0.25])', want: [2, 4] },
+        ],
+        answers: [
+          'def fresh(photo, now):\n    out = []\n    for p, n in zip(photo, now):\n        share = n / p\n        out.append(p / share)\n    return out',
+          'def fresh(photo, now):\n    return [p * p / n for p, n in zip(photo, now)]',
+        ],
+        wrong: [
+          { code: 'def fresh(photo, now):\n    return [p + p - n for p, n in zip(photo, now)]', slip: 'adds back what was lost since the photo, but there was more to lose' },
+          { code: 'def fresh(photo, now):\n    return [n * n / p for p, n in zip(photo, now)]', slip: 'hangs it in the sun again, for as long as before' },
+          { code: 'def fresh(photo, now):\n    share = now[0] / photo[0]\n    return [p / share for p in photo]', slip: 'lets every colour fade the way the first one did' },
+        ],
+      },
+      ask: 'One old photograph. And even there it had begun to fade.',
+      job: 'Every year a colour keeps the same share of its strength. Each colour has its own share. `photo` was taken halfway between new and today. Write `fresh(photo, now)`. Return how strong each colour was when new.',
+      given: { photo: 'how strong each was then, never 0', now: 'how strong each is today, never 0' },
+      done: 'A blue coat. We always said it was fog.',
+    },
+  ],
+}

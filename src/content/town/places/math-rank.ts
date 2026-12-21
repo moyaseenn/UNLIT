@@ -1,0 +1,256 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: 'math-rank',
+  name: 'The Scaffold',
+  kind: 'house inside a scaffold',
+  features: ['so many poles that nobody remembers the house behind them', 'plank walks on every floor, some with no way on', 'a yellow helmet hung on every pole'],
+  alive: 'spare poles slide away one by one and the house shows its face',
+  gift: 'rope',
+  owner: { name: 'Obi', look: { build: 'broad', head: 'helmet', extra: 'toolbelt' }, habit: 'knocks on everything to hear if it is hollow' },
+  idea: 'Count the poles that really hold something',
+  pays: { code: 'rows = [[moving, falling], [in_air, near]]\nghosts = sum([any(row) for row in rows])', says: 'Each row with something true in it sends one echo after you.' },
+  arrive: 'Knock knock. No, not a joke. I am asking the pole.',
+  lit: 'There is a house under there. It has blue shutters.',
+  floors: [
+    {
+      task: {
+        mode: 'function',
+        starter: 'def spare(table):\n    pass',
+        checks: [
+          { call: 'spare([[1, 0, 2], [0, 1, 5], [0, 0, 0]])', want: 1 },
+          { call: 'spare([[1, 0, 2], [0, 0, 0], [0, 0, 0]])', want: 2 },
+          { call: 'spare([[2, 1, 0, 3], [0, 0, 1, -1]])', want: 2 },
+          { call: 'spare([[0, 0, 0]])', want: 3 },
+          { call: 'spare([[1, 0], [0, 1]])', want: 0 },
+        ],
+        answers: [
+          'def spare(table):\n    work = 0\n    for row in table:\n        if any(row):\n            work += 1\n    return len(table[0]) - work',
+          'def spare(table):\n    return len(table[0]) - sum([any(row) for row in table])',
+        ],
+        wrong: [
+          { code: 'def spare(table):\n    work = 0\n    for row in table:\n        if sum(row) != 0:\n            work += 1\n    return len(table[0]) - work', slip: 'adds the row up, and 1 and -1 make it look empty' },
+          { code: 'def spare(table):\n    work = 0\n    for row in table:\n        if any(row):\n            work += 1\n    return len(table) - work', slip: 'counts the empty rows, not the idle poles' },
+          { code: 'def spare(table):\n    work = 0\n    for row in table:\n        if any(row):\n            work += 1\n    return work', slip: 'counts the poles that work, not the ones that do not' },
+        ],
+      },
+      ask: 'I pay rent on every one of these. How many are idle?',
+      job: 'Each column of `table` is a pole. Cleaning turned every row that was a copy into zeros. Each other row keeps one pole busy. Write `spare(table)`. It returns how many poles have nothing to do.',
+      given: { table: 'a cleaned table, one row or more' },
+      opener: {
+        kind: 'carry',
+        code: 'top = [1, 2, 4]\nlow = [3, 6, 12]\nlow = [b - 3 * a for a, b in zip(top, low)]\nprint(low)\nprint(any(low))',
+        stops: [
+          { line: 3, pick: 'value', wrong: ['[2, 4, 8]', '[3, 6, 12]'] },
+          { line: 5, pick: 'value', wrong: ['True', '0'] },
+        ],
+      },
+      tell: ['I take three `top` out of `low`. `any` asks: is something not 0?', 'Nothing left. It was the first one again, three times as loud.'],
+      scrap: {
+        code: 'nets = [[0, 3], [0, 0], [2, -2]]\nfull = 0\nfor net in nets:\n    if any(net):\n        full += 1\nprint(full, "of", len(nets))',
+        notes: [
+          'Count the rows that still say something. Mind the ones like 2 and -2. They are not nothing.',
+          '`any(row)` is True when something in it is not 0. One row is as long as there are poles.',
+          'work = 0\nfor row in table:\n    if ___:\n        ...\nreturn len(table[0]) - ___',
+        ],
+      },
+      deep: 'Before cleaning, every row looks busy. Cleaning takes out of each row what the others already said, and some rows end up all zeros. They were copies. The rows that are left are the real pushes, and each keeps one pole busy. That number has a name, the rank. The other poles are free to go.',
+      done: 'One. I thought so. Hollow as a drum, that one.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def buy(table, clean):\n    pass',
+        checks: [
+          { call: 'buy([[2, 4, 1], [1, 2, 0]], [[1, 2, 0], [0, 0, 1]])', want: [[2, 1], [1, 0]] },
+          { call: 'buy([[2, 4, 6], [1, 2, 3]], [[1, 2, 3], [0, 0, 0]])', want: [[2, 1]] },
+          { call: 'buy([[0, 3], [0, 6], [0, 1]], [[0, 1], [0, 0], [0, 0]])', want: [[3, 6, 1]] },
+          { call: 'buy([[2, 4, 2], [2, 4, 5]], [[2, 4, 2], [0, 0, 3]])', want: [[2, 2], [2, 5]] },
+          { call: 'buy([[-1, 1, 0], [1, -3, 1]], [[-1, 1, 0], [0, -2, 1]])', want: [[-1, 1], [1, -3]] },
+        ],
+        answers: [
+          'def buy(table, clean):\n    out = []\n    for row in clean:\n        for j in range(len(row)):\n            if row[j] != 0:\n                out.append([r[j] for r in table])\n                break\n    return out',
+          'def buy(table, clean):\n    working = []\n    for row in clean:\n        for j, n in enumerate(row):\n            if n != 0:\n                working.append(j)\n                break\n    columns = [list(c) for c in zip(*table)]\n    return [columns[j] for j in working]',
+        ],
+        wrong: [
+          { code: 'def buy(table, clean):\n    out = []\n    for row in clean:\n        for j in range(len(row)):\n            if row[j] != 0:\n                out.append([r[j] for r in clean])\n                break\n    return out', slip: 'takes the poles from the clean table, and nobody ever built those' },
+          { code: 'def buy(table, clean):\n    out = []\n    for row in clean:\n        for j in range(len(row)):\n            if row[j] != 0:\n                out.append([r[j] for r in table])\n    return out', slip: 'does not stop at the first, so everybody gets a job' },
+          { code: 'def buy(table, clean):\n    out = []\n    for row in clean:\n        if 1 in row:\n            j = row.index(1)\n            out.append([r[j] for r in table])\n    return out', slip: 'looks for a 1, and a row may begin with 2 or -1' },
+          { code: 'def buy(table, clean):\n    out = []\n    for i in range(len(clean)):\n        if any(clean[i]):\n            out.append(table[i])\n    return out', slip: 'takes rows, and a pole is a column' },
+        ],
+        list: true,
+      },
+      ask: 'So which ones do the work? I will buy those new.',
+      job: 'Columns are poles. In each row of `clean`, the first number that is not 0 marks a pole at work. Skip rows of zeros. Write `buy(table, clean)`. Return those columns of `table`, each as a list.',
+      given: { table: 'the real poles, as they stand', clean: 'the same table, cleaned' },
+      opener: {
+        kind: 'toy',
+        code: 'row = [0, {{2|0..3}}, {{1|0..3}}, {{0|0..3}}]\nfor j in range(4):\n    if row[j] != 0:\n        print(j)\n        break',
+        goal: '3',
+        ask: 'Make it say 3.',
+      },
+      tell: ['I go along the row until something is not 0.', 'I stop at the first one. What comes after it I never see.'],
+      scrap: {
+        code: 'seats = [["Al", "Bo", "Cy"], ["Di", "Ed", "Flo"]]\nfor j in [0, 2]:\n    column = [row[j] for row in seats]\n    print(column)',
+        notes: [
+          'The clean one tells you which. Then go back to the real one. I once ordered a pole of zeros.',
+          'One loop for rows, one inside for places. At the first that is not 0, take the column and `break`.',
+          'out = []\nfor row in clean:\n    for j in range(len(row)):\n        if ___:\n            out.append([r[___] for r in ___])\n            break\nreturn out',
+        ],
+      },
+      deep: 'In a cleaned table each row begins further right than the one above. The pole where a row begins must hold that row alone. But cleaning mixes rows, so the numbers in a clean column were never a real pole. The clean table says which places matter. The real table says what stands there.',
+      done: 'Knock knock. Oh. That is oak.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def stand_in(kept, clean, j):\n    pass',
+        checks: [
+          { call: 'stand_in([[2, 1], [1, 3]], [[1, 2, 0, 3], [0, 0, 1, -1]], 3)', want: [5, 0] },
+          { call: 'stand_in([[2, 1], [1, 3]], [[1, 2, 0, 3], [0, 0, 1, -1]], 1)', want: [4, 2] },
+          { call: 'stand_in([[1, 0], [2, 1]], [[1, 0, 3], [0, 1, 1]], 2)', want: [5, 1] },
+          { call: 'stand_in([[1, 0, 2], [0, 1, 1]], [[1, 0, 2], [0, 1, 2]], 2)', want: [2, 2, 6] },
+          { call: 'stand_in([[2, 4]], [[1, 1.5]], 1)', want: [3, 6] },
+          { call: 'stand_in([[1, 0, 0], [0, 2, 0], [1, 1, 1]], [[1, 0, 0, 1], [0, 1, 0, 2], [0, 0, 1, 3]], 3)', want: [4, 7, 3] },
+        ],
+        answers: [
+          'def stand_in(kept, clean, j):\n    pole = [0] * len(kept[0])\n    for row, old in zip(clean, kept):\n        pole = [p + row[j] * n for p, n in zip(pole, old)]\n    return pole',
+          'def stand_in(kept, clean, j):\n    out = []\n    for place in range(len(kept[0])):\n        total = 0\n        for i in range(len(kept)):\n            total += clean[i][j] * kept[i][place]\n        out.append(total)\n    return out',
+        ],
+        wrong: [
+          { code: 'def stand_in(kept, clean, j):\n    pole = [0] * len(kept[0])\n    for old in kept:\n        pole = [p + n for p, n in zip(pole, old)]\n    return pole', slip: 'takes one of each and never reads the clean table' },
+          { code: 'def stand_in(kept, clean, j):\n    return [row[j] for row in clean]', slip: 'gives back how much of each, but not the pole' },
+          { code: 'def stand_in(kept, clean, j):\n    pole = []\n    for row, old in zip(clean, kept):\n        pole = [row[j] * n for n in old]\n    return pole', slip: 'starts over at every pole, so only the last one counts' },
+          { code: 'def stand_in(kept, clean, j):\n    a, b = clean[0][j], clean[1][j]\n    return [a * kept[0][0] + b * kept[1][0], a * kept[0][1] + b * kept[1][1]]', slip: 'trusts that he always kept two poles, two numbers long' },
+        ],
+        list: true,
+      },
+      ask: 'The landlady wants a pole back. I sold it. Make me one.',
+      job: 'Each row of `clean` goes with one pole in `kept`, in order. Column `j` says how much of it to take. Write `stand_in(kept, clean, j)`. It returns all those parts added up, as one pole.',
+      given: { kept: 'the poles he bought, each a list', clean: 'the cleaned table, no zero rows', j: 'the pole she wants, counted from 0' },
+      opener: { kind: 'set', ask: 'Which pole comes out on night 3?' },
+      tell: ['Look down one column of `clean`. One number for each pole he kept.', 'Three of the first, one of the second, added place by place.'],
+      scrap: {
+        code: 'bag = [5, 0]\nbox = [1, 4]\nbag = [b + 2 * n for b, n in zip(bag, box)]\nprint(bag)',
+        notes: [
+          'Nothing is lost when a spare pole goes. The clean table still knows how to make it.',
+          'Start with a pole of zeros, as long as a kept one. Pour in the first, then the next.',
+          'pole = [0] * len(kept[0])\nfor row, old in zip(clean, kept):\n    pole = [p + ___ * n for p, n in zip(pole, ___)]\nreturn ___',
+        ],
+      },
+      deep: 'A spare pole was spare because the others can make it. The clean table wrote down how. If its column holds 3 and -1, then three of the first kept pole, minus one of the second, is that pole again. So a few real poles and one small table are the whole scaffold.',
+      done: 'Same length, same ring. Nobody tells the landlady.',
+    },
+  ],
+  beacon: {
+    task: {
+      mode: 'function',
+      starter: 'def keep(poles):\n    pass',
+      checks: [
+        { call: 'keep([[2, 1], [4, 2], [1, 3], [5, 5]])', want: [[2, 1], [1, 3]] },
+        { call: 'keep([[2, 1], [4, 2], [6, 3], [-2, -1]])', want: [[2, 1]] },
+        { call: 'keep([[0, 0], [0, 2], [0, 5], [3, 0]])', want: [[0, 2], [3, 0]] },
+        { call: 'keep([[1, 0], [0, 1], [1, 1], [1, -1]])', want: [[1, 0], [0, 1]] },
+        { call: 'keep([[0, 0]])', want: [] },
+        { call: 'keep([[0, 0], [2, 1], [6, 3], [2, 3], [1, 1]])', want: [[2, 1], [2, 3]] },
+      ],
+      answers: [
+        'def keep(poles):\n    kept = []\n    for p in poles:\n        if len(kept) == 0:\n            if any(p):\n                kept.append(p)\n        elif len(kept) == 1:\n            k = kept[0]\n            if k[0] * p[1] != k[1] * p[0]:\n                kept.append(p)\n    return kept',
+        'def keep(poles):\n    for i, a in enumerate(poles):\n        for b in poles[i + 1:]:\n            if a[0] * b[1] != a[1] * b[0]:\n                return [a, b]\n    return [p for p in poles if any(p)][:1]',
+      ],
+      wrong: [
+        { code: 'def keep(poles):\n    kept = []\n    for p in poles:\n        if p not in kept:\n            kept.append(p)\n    return kept', slip: 'only throws out exact copies, not longer ones' },
+        { code: 'def keep(poles):\n    kept = []\n    for p in poles:\n        if any(p) and (not kept or kept[-1][0] * p[1] != kept[-1][1] * p[0]):\n            kept.append(p)\n    return kept', slip: 'only asks the last one kept, when two together can make the third' },
+        { code: 'def keep(poles):\n    kept = []\n    for p in poles:\n        if not kept or (len(kept) == 1 and kept[0][0] * p[1] != kept[0][1] * p[0]):\n            kept.append(p)\n    return kept', slip: 'keeps a first pole that goes nowhere, and then trusts it' },
+      ],
+      list: true,
+    },
+    ask: 'Take them all down. One by one, they can earn it back.',
+    job: 'Take `poles` in order. If the ones kept so far, stretched either way and added, can make this one, leave it out. If not, keep it. Never keep `[0, 0]`. Write `keep(poles)`. Return those kept.',
+    given: { poles: 'each one is `[across, up]`' },
+    done: 'Two. It was never going to be more than two.',
+  },
+  returns: [
+    {
+      who: 'A stagehand',
+      task: {
+        mode: 'function',
+        starter: 'def loan(poles):\n    pass',
+        checks: [
+          { call: 'loan([[1, 0], [2, 0], [0, 1]])', want: [0, 1] },
+          { call: 'loan([[1, 0], [0, 1]])', want: [] },
+          { call: 'loan([[1, 0], [0, 1], [1, 1]])', want: [0, 1, 2] },
+          { call: 'loan([[1, 1], [2, 2]])', want: [] },
+          { call: 'loan([[0, 1], [0, 2], [0, 3], [4, 0]])', want: [0, 1, 2] },
+        ],
+        answers: [
+          'def loan(poles):\n    out = []\n    for i in range(len(poles)):\n        rest = poles[:i] + poles[i + 1:]\n        first = rest[0]\n        for p in rest:\n            if first[0] * p[1] != first[1] * p[0]:\n                out.append(i)\n                break\n    return out',
+          'def loan(poles):\n    out = []\n    for i in range(len(poles)):\n        rest = poles[:i] + poles[i + 1:]\n        if any([a[0] * b[1] != a[1] * b[0] for a in rest for b in rest]):\n            out.append(i)\n    return out',
+        ],
+        wrong: [
+          { code: 'def loan(poles):\n    if len(poles) > 2:\n        return list(range(len(poles)))\n    return []', slip: 'counts the poles and never looks which way they point' },
+          { code: 'def loan(poles):\n    out = []\n    for i in range(len(poles)):\n        rest = poles[:i] + poles[i + 1:]\n        if any([a != b for a in rest for b in rest]):\n            out.append(i)\n    return out', slip: 'takes a longer pole for a new direction' },
+          { code: 'def loan(poles):\n    out = []\n    for i in range(len(poles)):\n        rest = poles[:i] + poles[i + 1:]\n        if any([a[0] * poles[i][1] == a[1] * poles[i][0] for a in rest]):\n            out.append(i)\n    return out', slip: 'lends out any pole that has a twin, and nothing else' },
+        ],
+      },
+      ask: 'Wei at the puppets sent me. One pole short. Any to spare?',
+      job: 'A stage stands if two of its poles, each `[across, up]`, point along different lines. Write `loan(poles)`. Return the number, from 0, of each single pole that could go and leave the stage standing.',
+      given: { poles: 'the poles under one stage' },
+      done: 'That one, please. The fox will carry the other end.',
+    },
+    {
+      who: 'A puzzle maker',
+      task: {
+        mode: 'function',
+        starter: 'def nothing_new(a, b, c):\n    pass',
+        checks: [
+          { call: 'nothing_new([1, 1, 5], [1, 2, 8], [2, 3, 13])', want: true },
+          { call: 'nothing_new([1, 1, 5], [1, 2, 8], [2, 3, 14])', want: false },
+          { call: 'nothing_new([1, 1, 5], [1, 2, 8], [0, 1, 3])', want: true },
+          { call: 'nothing_new([2, 0, 6], [0, 1, 2], [1, 0, 3])', want: false },
+          { call: 'nothing_new([1, 0, 2], [0, 1, 3], [5, -5, -5])', want: true },
+          { call: 'nothing_new([1, 1, 5], [1, 2, 8], [0, 0, 0])', want: true },
+        ],
+        answers: [
+          'def nothing_new(a, b, c):\n    for s in range(-5, 6):\n        for t in range(-5, 6):\n            if [s * x + t * y for x, y in zip(a, b)] == c:\n                return True\n    return False',
+        ],
+        wrong: [
+          { code: 'def nothing_new(a, b, c):\n    return [x + y for x, y in zip(a, b)] == c', slip: 'only tries one of each' },
+          { code: 'def nothing_new(a, b, c):\n    for s in range(-5, 5):\n        for t in range(-5, 5):\n            if [s * x + t * y for x, y in zip(a, b)] == c:\n                return True\n    return False', slip: 'never gets as far as 5' },
+          { code: 'def nothing_new(a, b, c):\n    for s in range(-5, 6):\n        for t in range(-5, 6):\n            if s * a[0] + t * b[0] == c[0] and s * a[1] + t * b[1] == c[1]:\n                return True\n    return False', slip: 'matches the fruit and never looks at the price' },
+        ],
+      },
+      ask: 'Three clues. I have a feeling the third is the first two.',
+      job: 'A clue is apples, pears, coins. Take `a` a whole number of times from -5 to 5, `b` too, and add. Write `nothing_new(a, b, c)`. It returns `True` if that can make `c`, otherwise `False`.',
+      given: { a: 'a clue, `[apples, pears, coins]`', b: 'another clue', c: 'the clue that may be old news' },
+      done: 'Nothing new. A pity. It had the nicest pear.',
+    },
+    {
+      who: 'A locksmith',
+      task: {
+        mode: 'function',
+        starter: 'def groups(wheels, ties):\n    pass',
+        checks: [
+          { call: 'groups(5, [[0, 1], [2, 3]])', want: 3 },
+          { call: 'groups(5, [[0, 1], [1, 2], [0, 2]])', want: 3 },
+          { call: 'groups(4, [[0, 1], [2, 3], [1, 2]])', want: 1 },
+          { call: 'groups(4, [[0, 1], [1, 0]])', want: 3 },
+          { call: 'groups(3, [])', want: 3 },
+        ],
+        answers: [
+          'def groups(wheels, ties):\n    group = list(range(wheels))\n    for i, j in ties:\n        old, new = group[i], group[j]\n        group = [new if b == old else b for b in group]\n    return len(set(group))',
+          'def groups(wheels, ties):\n    found = [{w} for w in range(wheels)]\n    for i, j in ties:\n        a = [b for b in found if i in b][0]\n        c = [b for b in found if j in b][0]\n        if a is not c:\n            found.remove(a)\n            found.remove(c)\n            found.append(a | c)\n    return len(found)',
+        ],
+        wrong: [
+          { code: 'def groups(wheels, ties):\n    return wheels - len(ties)', slip: 'takes one off for every tie, even one that says nothing new' },
+          { code: 'def groups(wheels, ties):\n    tied = set()\n    for i, j in ties:\n        tied.add(i)\n        tied.add(j)\n    return wheels - len(tied)', slip: 'forgets that each group is still one choice' },
+          { code: 'def groups(wheels, ties):\n    group = list(range(wheels))\n    for i, j in ties:\n        group[j] = group[i]\n    return len(set(group))', slip: 'moves one wheel over and leaves the rest of its group behind' },
+        ],
+      },
+      ask: 'Five wheels, some tied together. How many can I really choose?',
+      job: 'Wheels are numbered from 0. A tie `[i, j]` makes two wheels turn together, with everything tied to them. Write `groups(wheels, ties)`. It returns how many groups there are. A wheel alone is a group too.',
+      given: { wheels: 'how many wheels there are', ties: 'pairs that turn together' },
+      done: 'My cat could open this. My cat has.',
+    },
+  ],
+}

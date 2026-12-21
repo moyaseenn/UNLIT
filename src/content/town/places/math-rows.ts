@@ -1,0 +1,262 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: 'math-rows',
+  name: 'The Balance House',
+  kind: 'weighing house',
+  features: ['a scale two floors high, with its beam right through the front wall', 'iron weights lined up on the sills like pots of flowers', 'a stack of red and blue tins, soldered shut'],
+  alive: 'the great beam swings, slows, and comes to rest level',
+  gift: 'lift',
+  owner: { name: 'Kasimir', look: { build: 'broad', head: 'bald', extra: 'apron' }, habit: 'weighs everything in his two hands before he says a word about it' },
+  idea: 'Do the same thing to both sides',
+  pays: { code: 'k = 1.5\nspeed, jump = speed * k, jump * k', says: 'Both by the same amount, so the run keeps its shape.' },
+  arrive: 'Hold this. Now hold this. Which is heavier? Exactly. Nobody knows.',
+  lit: 'Tea. Fifty years I guarded tea. Put the kettle on.',
+  floors: [
+    {
+      task: {
+        mode: 'function',
+        starter: 'def level(row, red, blue):\n    pass',
+        checks: [
+          { call: 'level([2, 3, 13], 2, 3)', want: true },
+          { call: 'level([2, 3, 13], 3, 2)', want: false },
+          { call: 'level([0, 2, 8], 10, 4)', want: true },
+          { call: 'level([3, 1, 7], 2, 2)', want: false },
+          { call: 'level([1, 4, 6], 2, 1)', want: true },
+        ],
+        answers: [
+          'def level(row, red, blue):\n    return row[0] * red + row[1] * blue == row[2]',
+          'def level(row, red, blue):\n    left = row[0] * red + row[1] * blue\n    if left == row[2]:\n        return True\n    return False',
+        ],
+        wrong: [
+          { code: 'def level(row, red, blue):\n    return red + blue == row[2]', slip: 'weighs one tin of each and forgets how many there are' },
+          { code: 'def level(row, red, blue):\n    return row[0] * red + row[1] * blue', slip: 'works out the left side and never looks at the right' },
+          { code: 'def level(row, red, blue):\n    return row[0] * blue + row[1] * red == row[2]', slip: 'gives the red tins the weight of the blue ones' },
+        ],
+      },
+      ask: 'Red tins, blue tins, all sealed. My cousin says he knows.',
+      job: '`row` is one scale: red tins, blue tins, and the kilos that balance them. Write `level(row, red, blue)`. It returns `True` when tins that weigh `red` and `blue` balance, otherwise `False`.',
+      given: { row: 'red tins, blue tins, kilos', red: 'what he says one red weighs', blue: 'what he says one blue weighs' },
+      opener: {
+        kind: 'carry',
+        code: 'row = [2, 1, 12]\ntea = 3\nbun = 4\nleft = row[0] * tea + row[1] * bun\nprint(row[2] - left)',
+        stops: [
+          { line: 4, pick: 'value', wrong: ['7', '12'] },
+          { line: 5, pick: 'value', wrong: ['0', '5'] },
+        ],
+      },
+      tell: ['One row, one scale. Two teas and a bun against twelve coins.', 'Ten here, twelve there. Not level. The last number is the other side.'],
+      scrap: {
+        code: 'crate = [3, 1, 2, 17]\nfig, plum, kiwi = 2, 5, 3\nleft = crate[0] * fig + crate[1] * plum + crate[2] * kiwi\nprint(left)\nprint(left == crate[3])',
+        notes: [
+          'How many, times how heavy. Do that for red, then for blue, and add.',
+          'That is one side. The other side is already written down, at the end of the row. Compare.',
+          'return row[0] * ___ + row[1] * ___ == ___',
+        ],
+      },
+      deep: 'A row like `[2, 3, 13]` is short for: two reds and three blues weigh the same as 13 kilos. To test a claim, put the weights in and work out the left side. When it comes to the number at the end, the claim fits this scale. It may still fail on the next one.',
+      done: 'Level. So he was right. He must never find out.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def one_red(row):\n    pass',
+        checks: [
+          { call: 'one_red([2, 4, 16])', want: [1, 2, 8] },
+          { call: 'one_red([4, 4, 6])', want: [1, 1, 1.5] },
+          { call: 'one_red([4, 1, 2])', want: [1, 0.25, 0.5] },
+          { call: 'one_red([5, 0, 20])', want: [1, 0, 4] },
+          { call: 'one_red([1, 5, 9])', want: [1, 5, 9] },
+        ],
+        answers: [
+          'def one_red(row):\n    k = row[0]\n    return [n / k for n in row]',
+          'def one_red(row):\n    return [1, row[1] / row[0], row[2] / row[0]]',
+        ],
+        wrong: [
+          { code: 'def one_red(row):\n    return [1, row[1] / row[0], row[2]]', slip: 'shares out the tins and leaves all the kilos where they were' },
+          { code: 'def one_red(row):\n    for i in range(len(row)):\n        row[i] = row[i] / row[0]\n    return row', slip: 'writes over the first number, then goes on dividing by it' },
+          { code: 'def one_red(row):\n    return [n // row[0] for n in row]', slip: 'uses `//` and drops the halves' },
+          { code: 'def one_red(row):\n    return [n - row[0] + 1 for n in row]', slip: 'takes the same off everywhere, which is not the same share' },
+        ],
+        list: true,
+      },
+      ask: 'One red I can lift, not two. What goes with one?',
+      job: 'Write `one_red(row)`. Share out everything on the scale equally, tins and kilos, until there is one red tin. Return the new row. The first number in `row` is never 0.',
+      given: { row: 'red tins, blue tins, kilos' },
+      opener: {
+        kind: 'leap',
+        code: 'row = [2, 6, 10]\nfor i in range(3):\n    row[i] = row[i] / row[0]\nprint(row)',
+        planks: ['[1.0, 3.0, 5.0]', '[1.0, 6.0, 10.0]', '[2, 3.0, 5.0]'],
+        right: 1,
+        why: 'After one turn `row[0]` is 1. Dividing by 1 changes nothing.',
+      },
+      tell: ['Halve both sides and a scale stays level. I go along the row.', 'I wrote over the number I still needed. The scale tipped.'],
+      scrap: {
+        code: 'bag = [6, 3, 9]\nk = bag[1]\nprint([n / k for n in bag])',
+        notes: [
+          'Do the kilos too. I have a whole drawer of scales where I forgot the kilos.',
+          'Put the number you divide by somewhere safe first. Then go along the row, all of it.',
+          'k = row[___]\nreturn [n / ___ for n in ___]',
+        ],
+      },
+      deep: 'If two reds and four blues weigh 16 kilos, then half of all that is one red and two blues, and it weighs 8. Nobody had to weigh anything again. You may divide a whole row by any number except 0, and it still tells the truth. Leave one number out and it lies.',
+      done: 'That I can lift with one hand. Here. Hold it.',
+    },
+    {
+      task: {
+        mode: 'function',
+        starter: 'def no_red(top, low):\n    pass',
+        checks: [
+          { call: 'no_red([1, 2, 8], [3, 8, 30])', want: [0, 2, 6] },
+          { call: 'no_red([1, 2, 8], [2, 8, 30])', want: [0, 4, 14] },
+          { call: 'no_red([1, 2, 8], [1.5, 4, 15])', want: [0, 1, 3] },
+          { call: 'no_red([1, 2, 8], [0, 4, 12])', want: [0, 4, 12] },
+          { call: 'no_red([1, 0, 4], [2, 3, 14])', want: [0, 3, 6] },
+          { call: 'no_red([1, 3, 9], [2, 6, 18])', want: [0, 0, 0] },
+        ],
+        answers: [
+          'def no_red(top, low):\n    k = low[0]\n    return [b - k * a for a, b in zip(top, low)]',
+          'def no_red(top, low):\n    k = low[0]\n    return [low[0] - k * top[0], low[1] - k * top[1], low[2] - k * top[2]]',
+        ],
+        wrong: [
+          { code: 'def no_red(top, low):\n    return [b - a for a, b in zip(top, low)]', slip: 'takes the top scale away once, and there are still reds' },
+          { code: 'def no_red(top, low):\n    while low[0] > 0:\n        low = [b - a for a, b in zip(top, low)]\n    return low', slip: 'takes off whole scales only, and half a red needs half a scale' },
+          { code: 'def no_red(top, low):\n    k = low[0]\n    return [0, low[1] - k * top[1], low[2]]', slip: 'takes the tins off and leaves their kilos behind' },
+          { code: 'def no_red(top, low):\n    for i in range(3):\n        low[i] = low[i] - low[0] * top[i]\n    return low', slip: 'makes the first number 0, then multiplies by it' },
+        ],
+        list: true,
+      },
+      ask: 'Reds in the way again. It is the blue I dream about.',
+      job: '`top` has one red tin. Write `no_red(top, low)`. Take everything in `top` off `low`, tins and kilos, as often as it takes to leave no reds. Half a time counts. Return what `low` has become.',
+      given: { top: 'a level scale, one red on it', low: 'a level scale, reds in the way' },
+      opener: {
+        kind: 'toy',
+        code: 'k = {{0|0..7}}\nteas = 4 - k * 1\nbuns = 14 - k * 3\ncoins = 19 - k * 4\nprint(teas, buns, coins)',
+        goal: '0 2 3',
+        ask: 'Take it away until there are no teas.',
+      },
+      tell: ['One tea and three buns cost 4. I take that away `k` times.', 'Level minus level stays level. Two buns, three coins, and no tea.'],
+      scrap: {
+        code: 'tea = [1, 2, 8]\nbig = [2, 5, 19]\ntwice = [2 * n for n in tea]\nprint([b - t for t, b in zip(twice, big)])',
+        notes: [
+          'How many reds in `low`? That is how many times. I used to do it on my fingers.',
+          '`zip` hands you one number from each row. From the low one, take the top one that many times.',
+          'k = low[___]\nreturn [b - ___ * a for a, b in zip(___, ___)]',
+        ],
+      },
+      deep: 'If you take 8 kilos off one side and one red and two blues off the other, and those weigh the same, the beam does not move. So one level row may be taken away from another, once or many times. Do it until the reds are gone and the row is only about blue.',
+      done: 'Six kilos, and nothing but blue. My hands said four.',
+    },
+  ],
+  beacon: {
+    task: {
+      mode: 'function',
+      starter: 'def blue_tin(top, low):\n    pass',
+      checks: [
+        { call: 'blue_tin([2, 1, 7], [4, 5, 23])', want: 3 },
+        { call: 'blue_tin([2, 1, 7], [4, 5, 29])', want: 5 },
+        { call: 'blue_tin([2, 4, 10], [3, 1, 10])', want: 1 },
+        { call: 'blue_tin([3, 2, 12], [0, 4, 8])', want: 2 },
+        { call: 'blue_tin([1, 1, 4], [1, 3, 9])', want: 2.5 },
+      ],
+      answers: [
+        'def blue_tin(top, low):\n    k = low[0] / top[0]\n    rest = [b - k * a for a, b in zip(top, low)]\n    return rest[2] / rest[1]',
+        'def blue_tin(top, low):\n    a = [n / top[0] for n in top]\n    b = [y - low[0] * x for x, y in zip(a, low)]\n    return b[2] / b[1]',
+        'def blue_tin(top, low):\n    return (top[0] * low[2] - low[0] * top[2]) / (top[0] * low[1] - low[0] * top[1])',
+      ],
+      wrong: [
+        { code: 'def blue_tin(top, low):\n    k = low[0]\n    rest = [b - k * a for a, b in zip(top, low)]\n    return rest[2] / rest[1]', slip: 'forgets that `top` has more than one red on it now' },
+        { code: 'def blue_tin(top, low):\n    k = low[0] / top[0]\n    rest = [b - k * a for a, b in zip(top, low)]\n    return rest[2]', slip: 'gives the weight of all the blues that are left' },
+        { code: 'def blue_tin(top, low):\n    k = low[0] / top[0]\n    blues = low[1] - k * top[1]\n    return low[2] / blues', slip: 'takes the reds off but not what they weighed' },
+      ],
+    },
+    ask: 'Both scales are crowded now. What does a single blue tin weigh?',
+    job: 'Each row is red tins, blue tins and kilos, and both scales are level. Write `blue_tin(top, low)`. It returns what one blue tin weighs. `top` always has reds, and there is always exactly one answer.',
+    given: { top: 'red tins, blue tins, kilos', low: 'the other scale, same tins' },
+    done: 'Three kilos. What weighs three kilos? Nobody open it yet.',
+  },
+  returns: [
+    {
+      who: 'A cook halving things',
+      task: {
+        mode: 'function',
+        starter: 'def whole(recipe):\n    pass',
+        checks: [
+          { call: 'whole([0.5, 2, 1])', want: [1, 4, 2] },
+          { call: 'whole([0.5, 2, 0.25])', want: [2, 8, 1] },
+          { call: 'whole([0.75, 1.5])', want: [3, 6] },
+          { call: 'whole([2, 4, 6])', want: [2, 4, 6] },
+          { call: 'whole([1, 0.4])', want: [5, 2] },
+        ],
+        answers: [
+          'def whole(recipe):\n    times = 1\n    while True:\n        out = [n * times for n in recipe]\n        if out == [int(n) for n in out]:\n            return out\n        times += 1',
+          'def whole(recipe):\n    for times in range(1, 1000):\n        broken = 0\n        for n in recipe:\n            if n * times % 1 != 0:\n                broken += 1\n        if broken == 0:\n            return [n * times for n in recipe]',
+        ],
+        wrong: [
+          { code: 'def whole(recipe):\n    return [n * 2 for n in recipe]', slip: 'doubles once, and a quarter is only half as broken' },
+          { code: 'def whole(recipe):\n    out = recipe\n    while out != [int(n) for n in out]:\n        out = [n * 2 for n in out]\n    return out', slip: 'only ever doubles, when five times would do' },
+          { code: 'def whole(recipe):\n    small = min(recipe)\n    return [n / small for n in recipe]', slip: 'makes the smallest amount 1, even when it was whole' },
+          { code: 'def whole(recipe):\n    return [round(n) for n in recipe]', slip: 'rounds, and that is a different cake' },
+          { code: 'def whole(recipe):\n    out = []\n    for n in recipe:\n        while n % 1 != 0:\n            n = n * 2\n        out.append(n)\n    return out', slip: 'mends each amount alone, so they no longer belong together' },
+        ],
+        list: true,
+      },
+      ask: 'Half an egg, it says. You try buying half an egg.',
+      job: 'Every amount in `recipe` must come out whole. Multiply all of them by the same whole number, as small as possible. Write `whole(recipe)`. It returns the new amounts. If they are whole already, nothing changes.',
+      given: { recipe: 'how much of each thing' },
+      done: 'So it is cake for sixteen. We are three.',
+    },
+    {
+      who: 'A boy doing magic',
+      task: {
+        mode: 'function',
+        starter: 'def guess(steps, said):\n    pass',
+        checks: [
+          { call: 'guess([["times", 2], ["add", 6]], 20)', want: 7 },
+          { call: 'guess([["add", 6], ["times", 2]], 20)', want: 4 },
+          { call: 'guess([["add", -3], ["times", 4], ["add", 1]], 21)', want: 8 },
+          { call: 'guess([["times", 10]], 5)', want: 0.5 },
+          { call: 'guess([], 5)', want: 5 },
+        ],
+        answers: [
+          'def guess(steps, said):\n    for word, n in reversed(steps):\n        if word == "add":\n            said = said - n\n        else:\n            said = said / n\n    return said',
+          'def guess(steps, said):\n    for step in steps[::-1]:\n        if step[0] == "times":\n            said /= step[1]\n        else:\n            said -= step[1]\n    return said',
+        ],
+        wrong: [
+          { code: 'def guess(steps, said):\n    for word, n in steps:\n        if word == "add":\n            said = said - n\n        else:\n            said = said / n\n    return said', slip: 'undoes the first step first, when the last one is on top' },
+          { code: 'def guess(steps, said):\n    for word, n in steps:\n        if word == "add":\n            said = said + n\n        else:\n            said = said * n\n    return said', slip: 'does the steps all over again' },
+        ],
+      },
+      ask: 'Think of a number. Double it. Add six. Now tell me.',
+      job: 'Somebody thinks of a number, does `steps` to it in order, and says the result. A step is `["add", n]` or `["times", n]`. Write `guess(steps, said)`. It returns the number they started with. It may be a half.',
+      given: { steps: 'what they did, in order', said: 'what came out at the end' },
+      done: 'She screamed. My own sister. It works on sisters.',
+    },
+    {
+      who: 'A hotel guest',
+      task: {
+        mode: 'function',
+        starter: 'def prices(stay, other):\n    pass',
+        checks: [
+          { call: 'prices([3, 40], [5, 60])', want: [10, 10] },
+          { call: 'prices([3, 40], [5, 64])', want: [12, 4] },
+          { call: 'prices([4, 50], [1, 20])', want: [10, 10] },
+          { call: 'prices([2, 30], [6, 90])', want: [15, 0] },
+          { call: 'prices([1, 9], [3, 20])', want: [5.5, 3.5] },
+        ],
+        answers: [
+          'def prices(stay, other):\n    night = (other[1] - stay[1]) / (other[0] - stay[0])\n    fee = stay[1] - stay[0] * night\n    return [night, fee]',
+        ],
+        wrong: [
+          { code: 'def prices(stay, other):\n    night = stay[1] / stay[0]\n    fee = other[1] - other[0] * night\n    return [night, fee]', slip: 'shares the fee out over the nights before it is gone' },
+          { code: 'def prices(stay, other):\n    night = (other[1] - stay[1]) / (other[0] - stay[0])\n    return [night, stay[1] - night]', slip: 'takes off one night when the bill had several' },
+          { code: 'def prices(stay, other):\n    return [other[1] - stay[1], stay[1]]', slip: 'takes the difference for the price of a single night' },
+        ],
+      },
+      ask: 'Three nights cost forty. Five cost sixty. Something is hiding in there.',
+      job: 'Every night costs the same, and each stay has one fee on top. Write `prices(stay, other)`. It returns `[night, fee]`, the price of each. The two stays are never equally long.',
+      given: { stay: 'nights, then coins paid', other: 'a second stay, nights, then coins' },
+      done: 'So I pay ten coins for being told welcome.',
+    },
+  ],
+}
