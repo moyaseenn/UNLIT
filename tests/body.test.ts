@@ -197,3 +197,23 @@ describe('an answer can really be climbed', () => {
     })
   }
 })
+
+describe('low things are walked up, high things are not', () => {
+  const floor = (y: number): Ledge => ({ id: 'lift', x0: 3, x1: 6, y, lit: true })
+  it('runs on to the floor of a lift without a jump', () => {
+    const b = standing()
+    run(b, place([street, floor(0.16)]), 0.75, () => ({ right: true }))
+    expect(b.on?.id).toBe('lift')
+    expect(b.y).toBe(0.16)
+  })
+  it('stays on the street in front of a crate', () => {
+    const b = standing()
+    run(b, place([street, floor(0.8)]), 0.75, () => ({ right: true }))
+    expect(b.on?.id).toBe('street')
+  })
+  it('walks through a low thing that is dark', () => {
+    const b = standing()
+    run(b, place([street, { ...floor(0.16), lit: false }]), 0.75, () => ({ right: true }))
+    expect(b.on?.id).toBe('street')
+  })
+})

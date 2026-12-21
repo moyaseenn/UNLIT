@@ -100,6 +100,8 @@ const EARLY = 0.13
 const MANTLE = 0.62
 const HALF = 0.32
 const STEP = 1 / 120
+/** the highest thing you walk up without noticing */
+const KERB = 0.32
 /** a step is heard every this many metres */
 const STRIDE = 1.15
 
@@ -248,6 +250,10 @@ export class Body {
       }
       this.on = next
     }
+    // Up a kerb, a sill, the floor of a lift: anything this low is simply stepped on to.
+    const floor = topAt(this.on!, this.x)
+    const kerb = ground.ledges(this.x, 1).find(l => l !== this.on && l !== this.skip && l.lit && !l.bounce && this.x >= l.x0 && this.x <= l.x1 && topAt(l, this.x) > floor + 0.02 && topAt(l, this.x) < floor + KERB)
+    if (kerb) this.on = kerb
     this.y = topAt(this.on!, this.x)
     this.vy = 0
     if (this.on!.stone || this.on!.lit) this.safe = { x: this.x, y: this.y }
