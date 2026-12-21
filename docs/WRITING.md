@@ -8,20 +8,26 @@ A 14-year-old who has never coded and doesn't like reading. If a sentence can go
 ## Who talks
 - **Owners** (one per building) want one thing. They talk like people in the middle of their day: a baker with flour on her hands, a ferry clerk who has said the same words 10,000 times. Each has one habit you could imitate. They never mention code, variables, functions or lists. They talk about bread, boats, tickets, bells.
 - **Glim** is the flame that runs the code. Literal, quick, brave, a bit dramatic, very dry. Says what the machine does, never what the player should feel. "I read top to bottom. Always." "Quotes mean say it exactly." "I don't guess." Never says great, awesome, nice job, oops, don't worry, simply, just, easy.
+
+Words never shown to the player: lesson, task, check, exercise, correct, incorrect, course, student, kids, display (say print), holds (say is), reconcile, Relay, and any name ending in `_next`.
 - **The job line** is nobody's voice. It is the exact order, as plain as a recipe.
 
 ## Lengths (hard limits)
 | Field | Limit |
 |---|---|
-| owner `arrive`, `ask` | 20 words |
-| `job` | 45 words, shorter is better, one action per sentence |
-| each `say` bubble | 24 words, 2 to 4 bubbles |
-| `done`, `lit`, `gold` | 14 words |
-| each nudge | 24 words |
+| owner `arrive`, `ask` | 12 words |
+| `job` | 35 words, shorter is better, one action per sentence |
+| `tell` (Glim, with the opener) | 1 or 2 lines, 14 words each |
+| a note on a line in a Walk | 10 words |
+| `deep` (only when the player asks) | 60 words |
+| `done`, `lit`, `gold` | 10 words |
+| each nudge | 20 words |
 | building name | 3 words |
 
+At most 12 words before the player can press something. At most 60 words on a floor, all shown text together, `deep` and nudges not counted.
+
 ## Rules
-1. **Teach before asking.** `say` + the example must show every single piece of syntax the step needs that an earlier building has not already taught. Show it, then name it.
+1. **Teach before asking.** `tell` + the opener must show every single piece of syntax the step needs that an earlier building has not already taught. Show it, then name it.
 2. **`job` must be enough.** Someone who saw the teaching and reads only the job, the given names and the first sign must be able to write a right answer without guessing. Say what each given name holds. Say exactly what to show or give back, in what order, what happens at ties, at zero, when a list is empty. Never let a hidden rule exist only in the checks.
 3. **`ask` and `job` never disagree** and the job never repeats the ask.
 4. Names the program uses are in `backticks`, spelled exactly. Text to print is in `backticks` with its exact capitals.

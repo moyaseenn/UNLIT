@@ -16,6 +16,10 @@ Hard limits that still hold: never touch ports 5173, 4177, 4178, 4202 or their d
 1. wf_f70eec20-c57 "unlit-engines" (task whf6h8cgx): deck, python, java, git, net builders, then one attacker each.
 2. wf_af3ebdac-ae6 "unlit-look" (task wy6g8l1pf): four looks in .cache/look-a..d/ (shots/), three design critics. I pick the look by eye, then write docs/ART.md.
 
+3. wf_37d1e47a-112 "unlit-core" (task wdlgrwiq7): src/audio, src/play save+progress+records+wardrobe, src/engine/explain + moths species, puzzles factory (tools/puzzles, src/play/puzzles.ts, src/content/puzzles), then an attacker each.
+- Writing guide docs/WRITING.md, town plan shape src/content/town.ts (District, Place, StepWords, OwnerLook), run-to-moments src/stage/script.ts done and tested.
+- NOT started yet: content fleet (town planners then writers, then blind solvers), world kit, stage, ui, play state machine.
+
 ## Plan after those land
 1. Pick the look, fold in the critics' best points (edit DESIGN.md).
 2. Vertical slice: title, cold open, first buildings, the code stage with Glim driven by real traces, save, sound. Play it. Fix it.
@@ -24,21 +28,16 @@ Hard limits that still hold: never touch ports 5173, 4177, 4178, 4202 or their d
 5. Beginner playtests by fresh agents in a real browser, fix, repeat. Performance on weak GPU. Chromium, Firefox, WebKit, file://. Sizes 1093x520 to 2560x1440.
 6. Pack, README, push command for Mo, pictures all along (SendUserFile).
 
-## Design details settled in my head
-### Stage (code scene)
-- Sign over the door shows the needed output in dead bulbs; matching characters light. Multi-line and values too. DOM/canvas component placed at the building's projected sign spot.
-- Code: CodeMirror 6, no gutter, no box, glowing type, 20px min. Cmd/Ctrl+Enter runs. Run control is a lamp pull-cord hanging near the building. Other controls are console-style key prompts, not buttons.
-- Glim is drawn on a canvas over the code. TraceEvents are grouped into steps (one per 'line'), with snapshots so it can go back. Speed starts ~420 ms per step and accelerates so a whole run fits ~7 s; right arrow steps, space plays, R replays.
-- Variables are paper lanterns with name tags in a row above the code; lists are strings of small lanterns; two names on one list share a cord. Given values are lit lanterns, not locked lines of code.
-- 'out' flies to the sign. 'test' shows the road taken. 'call' dives to the def line and returns with the value. 'err' trips Glim and lets a moth out of that line.
-- First try at readable speed, the rest faster and faster, one lamp and one rising note each.
-### Building states: dark, floor 1, 2, 3 (guided steps 0,1,2), beacon (solo, index 4 in the old deck), gold (recall, index 3, from the next day on). "I know this one" = go straight to the beacon.
-### Districts (last skill ends at a Great Moth gate)
-Saltwick: strings variables first types arithmetic packing conversion | input output booleans conditions sequences loops functions | params while loopctl text format lists listmethods | tuples maps grids library random records files csv | history git-start git-inspect git-stage git-commit git-push git-branch git-review git-merge git-sync git-conflict | errors prompts workshop objects objects2
-Deepwick: indices cost sets functional json | classes containers adt stacks queues debug workshop | links linked nodes binary search chains hashing | recursion memo sort sorts quick | trees bst heap priority | graphs network bfs dfs dijkstra parallel
-Cogwick: division decisions text scan arrays types methods program | state driver equality order inheritance strategy | validation exceptions trace tests | index generics events encoding repository files
-Foxwick: agent plan frontier climb minimax slots | odds bayes payoff future q audit
-Starwick: rates spread chance vectors shape dot matvec multiply octave | rows systems spaces rank nullspace reduction eliminate | maps determinant inverse eigen eigenspace diagonal markov | projection orthogonal fit curves fourier compress pca rates-of-change descent
-Dawnwick: features split scale nearest estimate error alert | tree forest cluster linear perceptron | fit hidden filter sequence attention final
-### Content per building (to be authored by a fleet, src/content/town/): name, kind of building, owner (name, look, voice), idea in 8 words, arrive/lit/gold lines, and for each of 5 steps: ask (owner, <=20 words), job (exact, <=45 words, names in backticks), say (Glim, 2-4 bubbles <=24 words replacing `teach`), done, nudges x3 (point, idea, shape with ___ holes).
-### Explainer: src/engine/explain: error or wrong output -> {species, title, say, line}. Species also for logic slips (case, space, off by one, order, extra print, printed instead of returned, text vs number).
+## Design is now v2: "LIGHT IS SOLID" (docs/DESIGN.md is the truth)
+The critics (wf_af3ebdac-ae6 journal) moved it from "cozy town + code scene" to one rule: lit holds you, dark is an outline you fall through, programs decide what is lit, a program's answer becomes the ledges you climb. Moths are programs that lie, beaten by throwing a value (counterexample). Boss = read it, feed it, fix it, with ledges driven by the moth's own code. The player is a program too (speed, jump, glow). The roof = courses written in code, sent to the sibling. Plant a moth. Reader and Runner. Road order in src/content/path.ts (if/lists/loops/functions early, one Git door per district).
+Dropped: three shops, race on written code, records board, page-through example every time, `teach` paragraphs shown by default.
+
+### Stage mechanics
+- Code: CodeMirror 6, no gutter, no box, glowing type, 20px min. Lamp pull-cord runs it. Key prompts like a console game.
+- TraceEvents -> moments (src/stage/script.ts, tested) -> Glim on a canvas over the code. Verdict first (all tries decided in 1.5 s), slow only on a new idea or a failure (rewind to just before it went wrong).
+- shapeOf(value) -> ledges in front of the building; goal = same shape as dark outline; pairs flip every 3 s until you type.
+- Floor = opener (toy | leap | walk) + write. 12 words before the first press, 60 per floor.
+### Building states: dark, floors 0,1,2, beacon (solo, index 4 in the old deck), gold (recall, index 3).
+### Text budget for authors (replaces the table in WRITING.md where they differ): ask 12 words, job 35, Glim 2 lines of 14, done 10, nudges 20 each, `deep` 60 (only when asked).
+### Explainer/species by slip, see DESIGN.md "Moths".
+### Fresh problems: "Encore" steps are mostly the same story with _next names, not fresh. The bank (103 lessons x 9) is fresh. 62 lessons (math, ai, ml) have none: write new ones (RESUME.md's biggest unfinished item).
