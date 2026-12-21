@@ -36,7 +36,7 @@ The first version of the same request: demolish Relay, full freedom, keep only t
 
 ## Monday December 21, 2026, 4:25 PM CST. Adds to the master prompt, replaces nothing
 
-Sent with two pictures (our own cast3.png with three circles, and a teapot house). Only the words reached the session, so the three spots were found again from the description.
+Sent with two pictures (our own cast3.png with three circles, and a teapot house). The pictures are in docs/pictures (not in git, because somebody else drew the teapot house).
 
 > This adds to the master prompt, it doesn't replace it. I attached two pictures. One is from our game, and the other is just an example of art I love.
 >
@@ -49,3 +49,12 @@ Sent with two pictures (our own cast3.png with three circles, and a teapot house
 > I also want your agents working like one real team. Keep one shared note, docs/TEAM.md, that every agent reads before it starts and again before it says it's done. In it, they write what they're doing, what they finished, what they figured out and where they need help. If one of them sees another one going the wrong way, they say so in the note and help fix it. They add a line or two at the bottom and never erase what somebody else wrote, and you're the one who keeps it short and up to date. Save this message in docs/ASKS.md with my master prompt, and make sure everybody reads both and really follows them. Nothing is done until an agent who didn't make it has zoomed in, watched it move, played it and checked it against what I asked for.
 >
 > Fix the people first and send me a before and after. Then show me what you decided about the art and why, and keep going with the master prompt. Don't wait for me to answer.
+
+## Monday December 21, 2026, 4:33 PM CST
+
+> My two pictures didn't come through, but they're both saved on this Mac. Open them and really look at them before you decide anything about the art. [...] Copy both into docs so every agent can look at them too, and tell them in the team note. Then keep going.
+
+## Monday December 21, 2026, about 4:50 PM CST
+
+> Whatever art style wins your test, use it for the whole game and not just the buildings. The people, the streets, the menus, the code screen and all six islands should look like the same artist made them. Your guide for the people says flat colors right now, so change that if the new style wins.
+
