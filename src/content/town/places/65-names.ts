@@ -1,0 +1,140 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: '65-names',
+  name: 'Ferry Office',
+  kind: 'ferry office',
+  features: ['a ticket window worn smooth by elbows', 'a tall clock with its hands at five past nine', 'a gangplank that goes nowhere'],
+  alive: 'the clock starts and the gangplank rocks',
+  gift: 'bounce',
+  owner: { name: 'Tomasz', look: { build: 'round', head: 'cap', extra: 'moustache' }, habit: 'says everything as if he is announcing it to a platform' },
+  idea: 'Show a value that changes every night',
+  pays: { code: 'mine = "HELLO"\ntrail = mine', says: 'A name for your word. Use it twice if you like.' },
+  arrive: 'Attention please. The next stop is... nobody knows.',
+  lit: 'The night boat is coming. Right on time. For once.',
+  floors: [
+    {
+      task: '65-strings/2',
+      ask: 'The next stop changes every night. My voice does not.',
+      job: '`stop` is tonight\'s next stop. Make the sign show it.',
+      given: { stop: "tonight's next stop" },
+      opener: {
+        kind: 'carry',
+        code: 'gate = "North"\nprint(gate)',
+        stops: [
+          { line: 1, pick: 'value', wrong: ['gate', 'North on the sign'] },
+          { line: 2, pick: 'value', wrong: ['gate', '"gate"'] },
+        ],
+      },
+      tell: ['I hang the word in a lantern and tie a name to it.', 'No quotes means go and look in the lantern.'],
+      scrap: { code: 'gate = "North"\nprint(gate)', notes: ['The lantern is already hanging there. Its tag says `stop`.', 'Use the name without quotes and Glim looks inside.', 'print(___)'] },
+      deep: 'A name is a tag tied to a lantern. The lantern holds the value. When I see a name with no quotes, I walk to that lantern and take what is in it tonight. Tomorrow it may hold something else, and the same line still works.',
+      done: 'Cloud Bay. I had forgotten how pretty that sounds.',
+    },
+    {
+      task: {
+        mode: 'stdout',
+        checks: [
+          { setup: 'stop = "Ridge"', want: 'NEXT STOP\nRidge' },
+          { setup: 'stop = "Cloud Bay"', want: 'NEXT STOP\nCloud Bay' },
+          { setup: 'stop = "Pier 7"', want: 'NEXT STOP\nPier 7' },
+        ],
+        answers: ['print("NEXT STOP")\nprint(stop)'],
+        wrong: [
+          { code: 'print("NEXT STOP")\nprint("stop")', slip: 'puts quotes on the name, so it says stop' },
+          { code: 'print("NEXT STOP")\nprint("Ridge")', slip: 'types tonight\'s stop, so it is Ridge every night' },
+          { code: 'print(stop)\nprint("NEXT STOP")', slip: 'has the two lines the wrong way round' },
+        ],
+      },
+      ask: 'People read it and ask, Ridge what? Give them a clue.',
+      job: 'The top line always says `NEXT STOP`. Under it, show `stop`.',
+      given: { stop: "tonight's next stop" },
+      opener: {
+        kind: 'leap',
+        code: 'pet = "Milo"\nprint("pet")\nprint(pet)',
+        planks: ['pet\nMilo', 'Milo\nMilo', 'pet\npet'],
+        right: 0,
+        why: 'With quotes I say the letters. Without, I look in the lantern.',
+      },
+      tell: ['One line has quotes. One does not.', 'Quotes mean say it. No quotes means look it up.'],
+      scrap: {
+        code: 'pet = "Milo"\nprint("PET")\nprint(pet)',
+        notes: ['One line never changes. One changes every night.', 'Quotes on the words that stay the same. None on the name.', 'print("___")\nprint(___)'],
+      },
+      deep: 'The two lines look alike and do different things. `print("stop")` puts four letters on the sign. `print(stop)` puts up whatever hangs in the lantern called stop. If the sign shows the name instead of the value, there are quotes where there should be none.',
+      done: 'Not one question all evening. I miss them, slightly.',
+    },
+    {
+      task: {
+        mode: 'stdout',
+        checks: [{ want: 'OTTER\nTONIGHT\nOTTER' }],
+        answers: ['boat = "OTTER"\nprint(boat)\nprint("TONIGHT")\nprint(boat)'],
+        wrong: [
+          { code: 'boat = OTTER\nprint(boat)\nprint("TONIGHT")\nprint(boat)', slip: 'leaves the quotes off OTTER, so I look for a name' },
+          { code: 'boat = "OTTER"\nprint("boat")\nprint("TONIGHT")\nprint("boat")', slip: 'puts quotes on the name, so it says boat' },
+          { code: '"OTTER" = boat\nprint(boat)\nprint("TONIGHT")\nprint(boat)', slip: 'has the name and the value on the wrong sides' },
+        ],
+      },
+      ask: 'A new boat. I refuse to paint her name twice.',
+      job: 'Put `OTTER` in a lantern called `boat`. Then three lines: `boat`, the word `TONIGHT`, and `boat` again.',
+      opener: {
+        kind: 'toy',
+        code: 'cat = {{"MILO"|"MILO","PEPPER","SOX"}}\nprint(cat)\nprint("AND")\nprint(cat)',
+        goal: 'SOX\nAND\nSOX',
+        ask: 'Make both signs say SOX.',
+      },
+      tell: ['One lantern. Turn it and watch the sign.', 'Name on the left. Value on the right.'],
+      scrap: {
+        code: 'cat = "SOX"\nprint(cat)',
+        notes: ['Hang the lantern before you use it. Top line.', 'The name goes left of the `=`, the word in quotes goes right.', 'boat = "___"\nprint(___)\nprint("___")\nprint(___)'],
+      },
+      deep: 'The `=` is not a question. It is an order with two halves. First I make what is on the right and hang it in a lantern. Then I tie the name on the left to it. After that line, the name works everywhere below.',
+      done: 'One brush stroke, two signs. My wrist thanks you.',
+    },
+  ],
+  beacon: {
+    task: {
+      mode: 'stdout',
+      checks: [
+        { setup: 'here = "Saltwick"\nthere = "Ridge"', want: 'FROM\nSaltwick\nTO\nRidge' },
+        { setup: 'here = "Pier 7"\nthere = "Cloud Bay"', want: 'FROM\nPier 7\nTO\nCloud Bay' },
+        { setup: 'here = "Foxwick"\nthere = "Saltwick"', want: 'FROM\nFoxwick\nTO\nSaltwick' },
+      ],
+      answers: ['print("FROM")\nprint(here)\nprint("TO")\nprint(there)'],
+      wrong: [
+        { code: 'print("FROM")\nprint(there)\nprint("TO")\nprint(here)', slip: 'swaps the two lanterns' },
+        { code: 'print("FROM")\nprint(here)\nprint(TO)\nprint(there)', slip: 'forgets the quotes on TO' },
+      ],
+    },
+    ask: 'The night boat. The whole trip on one sign.',
+    job: 'Four lines: `FROM`, then `here`, then `TO`, then `there`.',
+    given: { here: 'where it leaves from', there: 'where it is going' },
+    done: 'A real sign, with a real boat on it.',
+  },
+  returns: [
+    {
+      who: 'A librarian',
+      task: '65-strings/b0',
+      ask: 'Last name first. It is the only thing I am strict about.',
+      job: 'A library card has two lines: the name in `last`, and under it the name in `first`.',
+      given: { first: "the reader's first name", last: "the reader's last name" },
+      done: 'Filed. Quietly.',
+    },
+    {
+      who: 'A street singer',
+      task: '65-strings/b3',
+      ask: 'I sing it the same way every night. New words, though.',
+      job: 'Three lines: `chorus`, then `verse`, then `chorus` again.',
+      given: { chorus: 'the line that comes back', verse: 'the line in the middle' },
+      done: 'Now they can sing along. Badly.',
+    },
+    {
+      who: 'A stage manager',
+      task: '65-strings/b8',
+      ask: 'They come on, they bow, they go off backwards.',
+      job: '`lead` enters, then `guest`. Then `BOW`. Then they leave in the opposite order. One name or word per line.',
+      given: { lead: 'enters first, leaves last', guest: 'enters second, leaves first' },
+      done: 'Nobody bumped into anybody. A first.',
+    },
+  ],
+}

@@ -3,8 +3,8 @@
  * words that are too many or banned, jobs whose answers fail, small games that
  * can't be won, moths that can't be caught.
  *
- *   node tools/words/check.mts                     every district there is
- *   node tools/words/check.mts saltwick-1 deepwick-2
+ *   node tools/words/check.mts                     everything there is
+ *   node tools/words/check.mts 65-loops deepwick-2  one building, one Great Moth
  *
  * Python runs in the python3 of this computer, which is quick. The real engines
  * run the same jobs in tests/town.
@@ -13,13 +13,14 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import type { District, Floor, Job, Opener, Step } from '../../src/content/town.ts'
+import type { Floor, GreatMoth, Job, Opener, Place, Step } from '../../src/content/town.ts'
 import { road } from '../../src/content/path.ts'
 import { dialsOf, fill, settings } from '../../src/stage/dials.ts'
 import { roadsFrom } from '../../src/stage/roads.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
-const townDir = join(root, 'src/content/town')
+const placeDir = join(root, 'src/content/town/places')
+const mothDir = join(root, 'src/content/town/moths')
 const deckDir = join(root, 'src/content/deck')
 
 const bad: string[] = []
@@ -183,6 +184,14 @@ function step(s: Step, place: string): void {
       })
     }
   }
+  if (job.mode === 'function') {
+    // What comes in through the hatch is explained too.
+    const def = /def\s+(\w+)\(([^)]*)\)/.exec(job.starter?.includes('def ') ? job.starter : (job.answers[0] ?? ''))
+    const names = (def?.[2] ?? '').split(',').map(x => x.split(/[=:]/)[0]!.trim().replace(/^\*+/, '')).filter(n => n && n !== 'self')
+    for (const n of names) if (!s.given?.[n] && !s.job.includes(`\`${n}\``)) no(`nobody says what \`${n}\` is`)
+    const called = /^(\w+)\(/.exec(job.checks[0]?.call ?? '')?.[1]
+    if (called && !job.starter?.includes(`def ${called}`) && !job.starter?.includes(`class ${called}`) && !s.job.includes(called)) no(`the job never says the name ${called}`)
+  }
   for (const [n, what] of Object.entries(s.given ?? {})) text(what, `given ${n}`, 7)
   // Exact words on the sign have to be in the order.
   if (job.mode === 'stdout' && !job.any) {
@@ -270,58 +279,77 @@ function floor(f: Floor): void {
   if (words(shown) > 96) hmm(`${words(shown)} words on one floor`)
 }
 
-// ---- the whole district -----------------------------------------------------------
+// ---- buildings and moths ---------------------------------------------------------
 
-function district(d: District, file: string): void {
+/** The names a lamp's own program starts with, see docs/LAMP.md. */
+const LAMP = `speed, jump, glow, trail, glide, bounce, size, cloak, hum, ghosts, hat = 6, 9, "amber", "", False, 0, 1, "rose", [], 0, ""
+in_air, moving, falling, height, steps, time, lit, near = True, True, False, 3.0, 12, 40.5, 7, "Radio Tower"
+def spark(n=1): pass
+def say(text): pass
+def note(n): pass
+def flash(): pass`
+
+/** Names already met elsewhere, so nobody turns up twice. */
+const owners = new Map<string, string>()
+
+function building(p: Place, file: string): void {
   where = file
-  const plan = road.filter(s => s.island === d.island)[d.index]
-  if (!plan) return no('no such district on the road')
-  if (plan.name !== d.name) no(`the road calls this district ${plan.name}`)
-  const want = plan.lessons.join(' ')
-  const have = d.places.map(p => p.id).join(' ')
-  if (want !== have) no(`buildings should be: ${want}\n    but are: ${have}`)
-  const owners = new Set<string>()
-  for (const p of d.places) {
-    where = `${file} ${p.id}`
-    if (words(p.name) > 3) no(`the name "${p.name}" is over 3 words`)
-    text(p.arrive, 'arrive', 12, true)
-    text(p.lit, 'lit', 10, true)
-    text(p.idea, 'idea', 8)
-    if (owners.has(p.owner.name)) no(`two owners called ${p.owner.name}`)
-    owners.add(p.owner.name)
-    if (p.features.length < 2) no('two or three features, please')
-    const kinds = p.floors.map(f => f.opener.kind)
-    if (kinds[0] === kinds[1] || kinds[1] === kinds[2]) no(`the same small game twice running: ${kinds.join(', ')}`)
-    p.floors.forEach((f, i) => {
-      where = `${file} ${p.id} floor ${i}`
-      step(f, p.id)
-      floor(f)
-      if (runsHere('stdout', p.id)) {
-        const id = ask({ code: f.scrap.code })
-        then(r => {
-          if (r[id]!.error && !/input|EOF/.test(r[id]!.error!)) no(`the scrap does not run on its own: ${r[id]!.error}`)
-        })
-      }
+  if (p.id !== file) no(`the file is called ${file} but the building says ${p.id}`)
+  if (!road.some(d => d.lessons.includes(p.id))) no('not on the road')
+  if (words(p.name) > 3) no(`the name "${p.name}" is over 3 words`)
+  text(p.arrive, 'arrive', 12, true)
+  text(p.lit, 'lit', 10, true)
+  text(p.idea, 'idea', 8)
+  if (p.pays) {
+    text(p.pays.says, 'pays.says', 14)
+    if (p.pays.code.split('\n').length > 4) no('pays is more than 4 lines')
+    const id = ask({ code: p.pays.code + '\n__t = dict(speed=speed, jump=jump, glow=glow, trail=trail)', setup: LAMP })
+    then(r => {
+      if (r[id]!.error) no(`pays does not run in the lamp: ${r[id]!.error}`)
     })
-    where = `${file} ${p.id} beacon`
-    step(p.beacon, p.id)
-    if (p.returns.length !== 3) no('three returns')
-    p.returns.forEach((v, i) => {
-      where = `${file} ${p.id} return ${i}`
-      if (words(v.who) > 5) no(`who is over 5 words: ${v.who}`)
-      step(v, p.id)
-    })
-    const used = [...p.floors, p.beacon, ...p.returns].map(s => s.task).filter((t): t is string => typeof t === 'string')
-    where = `${file} ${p.id}`
-    for (const t of new Set(used)) if (used.filter(x => x === t).length > 1) no(`${t} is used twice`)
   }
+  const twin = owners.get(p.owner.name)
+  if (twin && !/^git-/.test(p.id)) no(`the owner is called ${p.owner.name}, and so is the one in ${twin}`)
+  owners.set(p.owner.name, file)
+  if (p.features.length < 2 || p.features.length > 3) no('two or three features, please')
+  const kinds = p.floors.map(f => f.opener.kind)
+  if (kinds[0] === kinds[1] || kinds[1] === kinds[2]) no(`the same small game twice running: ${kinds.join(', ')}`)
+  p.floors.forEach((f, i) => {
+    where = `${file} floor ${i}`
+    step(f, p.id)
+    floor(f)
+    if (runsHere('stdout', p.id)) {
+      const id = ask({ code: f.scrap.code })
+      then(r => {
+        if (r[id]!.error && !/input|EOF/.test(r[id]!.error!)) no(`the scrap does not run on its own: ${r[id]!.error}`)
+      })
+    }
+  })
+  where = `${file} beacon`
+  step(p.beacon, p.id)
+  if (p.returns.length !== 3) no('three returns')
+  p.returns.forEach((v, i) => {
+    where = `${file} return ${i}`
+    if (words(v.who) > 5) no(`who is over 5 words: ${v.who}`)
+    step(v, p.id)
+  })
+  where = file
+  const used = [...p.floors, p.beacon, ...p.returns].map(s => s.task).filter((t): t is string => typeof t === 'string')
+  for (const t of new Set(used)) if (used.filter(x => x === t).length > 1) no(`${t} is used twice`)
+  const dones = [...p.floors, p.beacon, ...p.returns].map(s => s.done)
+  if (new Set(dones).size !== dones.length) no('two people say the same thing at the end')
+}
 
+function greatMoth(m: GreatMoth, file: string): void {
   where = `${file} moth`
-  text(d.moth.epithet, 'epithet', 6)
-  text(d.moth.hello, 'hello', 12, true)
-  text(d.moth.bye, 'bye', 12, true)
-  if (d.moth.eyes.length < 3 || d.moth.eyes.length > 5) no('three to five eyes')
-  d.moth.eyes.forEach((e, i) => {
+  const [island, index] = file.split('-')
+  const plan = road.filter(s => s.island === island)[Number(index) - 1]
+  if (!plan) return no('no such district on the road')
+  text(m.epithet, 'epithet', 8)
+  text(m.hello, 'hello', 12, true)
+  text(m.bye, 'bye', 12, true)
+  if (m.eyes.length < 3 || m.eyes.length > 5) no('three to five eyes')
+  m.eyes.forEach((e, i) => {
     where = `${file} moth eye ${i}`
     if (!plan.lessons.includes(e.lesson)) no(`${e.lesson} is not in this district`)
     if (!runsHere('stdout', e.lesson)) return
@@ -346,6 +374,7 @@ function district(d: District, file: string): void {
         const caught = pairs.filter(([a, b]) => r[a]!.out !== r[b]!.out || r[a]!.error !== r[b]!.error).length
         if (!caught) no('no value catches this moth')
         if (caught === 3) no('every value catches this moth, so there is nothing to work out')
+        for (const [, b] of pairs) if (r[b]!.error) no(`the true program stops with ${r[b]!.error}`)
       })
     } else {
       text(h.should, 'should', 18)
@@ -367,11 +396,18 @@ function free(a: string, b: string): string {
 }
 
 const wanted = process.argv.slice(2).filter(a => !a.startsWith('-')).map(a => basename(a, '.ts'))
-const files = existsSync(townDir) ? readdirSync(townDir).filter(f => /^\w+-\d+\.ts$/.test(f) && (!wanted.length || wanted.includes(basename(f, '.ts')))) : []
-for (const f of files.sort()) {
-  const mod = (await import(pathToFileURL(join(townDir, f)).href)) as { district: District }
-  district(mod.district, basename(f, '.ts'))
+const list = (dir: string): string[] => (existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.ts')).map(f => basename(f, '.ts')).sort() : [])
+const all = { places: list(placeDir), moths: list(mothDir) }
+for (const w of wanted) if (!all.places.includes(w) && !all.moths.includes(w)) no(`there is no file for ${w}`)
+const mine = (f: string): boolean => !wanted.length || wanted.includes(f)
+// Everybody's name counts, even in the buildings that were not asked for.
+for (const f of all.places.filter(f => !mine(f))) {
+  const m = await import(pathToFileURL(join(placeDir, `${f}.ts`)).href).catch(() => null)
+  if (m?.place) owners.set(m.place.owner.name, f)
 }
+const files = [...all.places.filter(mine), ...all.moths.filter(mine)]
+for (const f of all.places.filter(mine)) building(((await import(pathToFileURL(join(placeDir, `${f}.ts`)).href)) as { place: Place }).place, f)
+for (const f of all.moths.filter(mine)) greatMoth(((await import(pathToFileURL(join(mothDir, `${f}.ts`)).href)) as { moth: GreatMoth }).moth, f)
 const ran = spawnSync('python3', [join(root, 'tools/words/run.py')], { input: JSON.stringify(queue), encoding: 'utf8', maxBuffer: 1 << 28 })
 if (ran.status !== 0) {
   console.error(ran.stderr)
@@ -382,5 +418,5 @@ for (const f of later) f(results)
 
 for (const m of soft) console.log(`  look at  ${m}`)
 for (const m of bad) console.log(`  WRONG    ${m}`)
-console.log(`${files.length} district${files.length === 1 ? '' : 's'}, ${queue.length} programs run, ${bad.length} wrong, ${soft.length} to look at`)
+console.log(`${files.length} file${files.length === 1 ? '' : 's'}, ${queue.length} programs run, ${bad.length} wrong, ${soft.length} to look at`)
 process.exit(bad.length ? 1 : 0)
