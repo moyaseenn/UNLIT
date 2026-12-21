@@ -33,6 +33,9 @@ uniform sampler2D tPal;
 uniform float uTime;
 uniform int uDynZone;
 uniform vec3 uDynPos;
+#ifdef BONES
+  uniform sampler2D tBone;
+#endif
 out vec3 vW; out vec3 vN; out vec2 vUV; out vec3 vS; out float vDepth;
 flat out vec4 vA; flat out vec4 vB; flat out vec4 vZone; flat out vec4 vPar; flat out int vZi;
 ${PAST}
@@ -47,6 +50,13 @@ void main() {
   vPar = texelFetch(tPal, ivec2(int(aA.x + .5), 6), 0);
   vec3 p = (modelMatrix * vec4(position, 1.)).xyz;
   vec3 n = normalize(mat3(modelMatrix) * normal.xyz);
+  #ifdef BONES
+    // people: every part hangs on a bone, four texels each: three rows of a matrix, then the zone it stands in
+    int bi = int(aS.x + .5); ivec2 bo = ivec2((bi % 64) * 4, bi / 64);
+    vec4 b0 = texelFetch(tBone, bo, 0), b1 = texelFetch(tBone, bo + ivec2(1, 0), 0), b2 = texelFetch(tBone, bo + ivec2(2, 0), 0), q = vec4(position, 1.);
+    zi = int(texelFetch(tBone, bo + ivec2(3, 0), 0).x + .5); vZone = uZone[zi]; vZi = zi;
+    p = vec3(dot(b0, q), dot(b1, q), dot(b2, q)); n = normalize(vec3(dot(b0.xyz, normal.xyz), dot(b1.xyz, normal.xyz), dot(b2.xyz, normal.xyz)));
+  #endif
   vec4 span = uSpan[zi];
   float past = pastOf(vZone, span, p); // metres since the wave of light went by
   float on = step(0., past);

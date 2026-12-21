@@ -8,13 +8,17 @@ import { Ink, LEVELS } from '../render/ink'
 import { LAMPS, ZONES } from '../render/shaders'
 import { Answer } from './answers'
 import { haloMesh, Mover, smokeMesh } from './extras'
-import { flamePiece, Flock, Lamplighter, LIGHT, Person, shade } from './figures'
+import type { OwnerLook } from '../content/town'
+import { places as cast } from '../content/town/all'
+import { Bones } from './bones'
+import { flamePiece, Flock, Lamplighter, LIGHT, shade } from './figures'
 import { frontOf } from './fronts'
 import { build, type Built, type Island } from './island'
 import type { Halo, Notes } from './kit'
 import { nameMesh } from './letters'
 import { BEACON, CLIMBS, DOOR, H, HIGH, LOW, OWNER, PERCH, ROOF, spanOf, type Climb } from './lot'
 import { Pen, Sink, SIZES, wedges, type V3 } from './pen'
+import { Folk, type Colours } from './people'
 import { Sky } from './sky'
 import { FACADE, useStrip, yawAt, type Lot } from './strip'
 
@@ -50,7 +54,7 @@ class Place {
   body: Mesh | null = null
   notes: Notes
   movers: Mover[] = []
-  owner: Person | null = null
+  owner: Folk | null = null
   private dyn: RawShaderMaterial | null = null
   constructor(private w: World, readonly i: number, b: Built) {
     const island = w.island, l = island.strip.lots[i]!, q = island.lots[i]!, ink = w.ink
@@ -66,7 +70,7 @@ class Place {
         const v = new Mover(this.mat(), i, { pos: p.world(...m.at), yaw: yawAt(l.s) }, m.draw, m.move)
         v.group.scale.x = q.flip; this.movers.push(v); this.group.add(v.group)
       }
-      this.owner = new Person(this.mat(), 'operator'); this.group.add(this.owner.group)
+      this.owner = w.person(cast.get(q.id)?.owner.look ?? { build: 'small', head: 'cap' }, 11 + i * 3); this.owner.zone = i
     }
   }
   mat(): RawShaderMaterial {
@@ -92,6 +96,10 @@ export class World {
   raise = 0
   frame: Frame = { x0: 0, x1: 1, y0: 0, y1: 1, w: 1, h: 1 }
 
+  private bones = new Bones()
+  private folkMat: RawShaderMaterial
+  /** everybody who is somewhere on this island right now */
+  readonly folk: Folk[] = []
   private town = new Group()
   private sky: Sky
   private sea: Mesh
@@ -119,6 +127,7 @@ export class World {
     this.sky = new Sky(this.sheet); this.scene.add(this.sky.group)
     this.sea = new Mesh(new PlaneGeometry(2400, 2400, 1, 1).rotateX(-Math.PI / 2), ink.sea); this.sea.frustumCulled = false; this.scene.add(this.sea)
     this.kidMat = ink.worldMaterial(true)
+    this.folkMat = ink.worldMaterial(true, this.bones.tex)
     this.kid = new Lamplighter(this.kidMat); this.scene.add(this.kid.group)
     this.spot = shade(this.kidMat, 0.34); this.scene.add(this.spot)
     const h: Halo = { p: [0, 0, 0], zone: 99, size: 1.12, power: 1.15, tint: 0 }
@@ -133,6 +142,7 @@ export class World {
   open(island: Island): void {
     this.island = island; useStrip(island.strip)
     for (const o of [...this.town.children]) o.removeFromParent()
+    for (const f of this.folk) f.dispose(); this.folk.length = 0
     this.places = island.lots.map(() => null); this.answers.clear(); this.near.clear(); this.wave = null
     this.glows = island.lots.map(() => ({ level: 0, top: 0, at: 0, heat: 0 }))
     const lots = island.strip.lots
@@ -158,6 +168,9 @@ export class World {
     island.sky.forEach((h, i) => inks[i]!.set(h).convertLinearToSRGB())
     this.ink.freshShadows()
   }
+  /** Somebody new in town. They stand where `at` says until told otherwise. */
+  person(look: OwnerLook, seed: number, colours?: Partial<Colours>): Folk { const f = new Folk(this.bones, this.folkMat, look, seed, colours); this.folk.push(f); this.scene.add(f.mesh); return f }
+  goodbye(f: Folk): void { const i = this.folk.indexOf(f); if (i >= 0) this.folk.splice(i, 1); f.dispose() }
   private doorOf(l: Lot, flip: number): V3 { return this.out(l, DOOR * flip, 1.4, 0.6) }
   /** A point given in a building's own metres. */
   out(l: Lot, x: number, y: number, z: number): V3 { const r = FACADE - z; return [l.x + l.tx * x + l.tz * r, l.y + y, l.z + l.tz * x - l.tx * r] }
@@ -308,6 +321,7 @@ export class World {
     this.aim(dt)
     this.lights()
     this.show(i)
+    this.crowd(dt)
 
     const cam = this.camera, look = this.now.look
     RIGHT.set(f.tx, 0, f.tz); OUT.set(-f.tz, 0, f.tx)
@@ -373,6 +387,19 @@ export class World {
     return s.w > 1.5 ? Math.max(a, w.w - Math.hypot(p[0] - w.x, p[1] - w.y, p[2] - w.z)) : a
   }
 
+  /** What an owner does with themselves: shiver in the dark, call you over, watch you work, and get back to it once the light is on. */
+  private keeper(p: Place, level: number, at: number): void {
+    const o = p.owner!, l = this.lot(p.i), flip = this.island.lots[p.i]!.flip, q = OWNER[Math.min(3, level === 5 ? 0 : level) as Climb], near = Math.abs(l.s - this.body.x) < 9
+    o.at.set(...this.out(l, q.x * flip, q.y, q.y ? 0.72 : 0.95)); o.yaw = yawAt(l.s) + 0.3 * flip
+    if (o.pose !== 'talk') o.pose = level === 5 ? (near ? 'wave' : 'work') : near ? (this.shot.k === 'stage' ? 'point' : 'beckon') : 'cold'
+    o.look = near ? this.kid.light : null
+    void at
+  }
+  private crowd(dt: number): void {
+    const c = this.now.look
+    for (const f of this.folk) { const far = Math.hypot(f.at.x - c.x, f.at.z - c.z); f.mesh.visible = far < 34; if (f.mesh.visible) f.update(dt) }
+    this.bones.send()
+  }
   private view = new Frustum(); private lens = new Matrix4()
   private show(at: number): void {
     const cam = this.camera, tan = Math.tan((cam.fov * Math.PI) / 360), tall = this.ink.height * this.ink.gl.getPixelRatio()
@@ -387,11 +414,7 @@ export class World {
       p.body!.geometry.setDrawRange(0, cuts[k]!)
       const lit = this.glows[p.i]!, t = lit.level ? this.clock - Math.max(lit.at, 0) : 0
       for (const m of p.movers) { const on = this.past(p.i, [m.group.position.x, m.group.position.y, m.group.position.z]) > 0; m.update(on ? Math.max(0.001, lit.at < 0 ? this.clock + 10 : t) : 0) }
-      if (p.owner) {
-        const q = OWNER[Math.min(3, lit.level === 5 ? 0 : lit.level) as Climb], flip = this.island.lots[p.i]!.flip
-        p.owner.group.position.set(...this.out(l, q.x * flip, q.y, q.y ? 0.75 : 0.95)); p.owner.group.rotation.y = yawAt(l.s) + 0.25 * flip
-        p.owner.update(this.clock, 0, l.s, p.i === at && lit.level < 5 ? 1 : 0)
-      }
+      if (p.owner) this.keeper(p, lit.level, at)
     }
   }
 }

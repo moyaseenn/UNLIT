@@ -128,10 +128,10 @@ export class Ink {
   }
 
   /** One material for the town, one like it for each thing that moves on its own. */
-  worldMaterial(dyn = false): RawShaderMaterial {
+  worldMaterial(dyn = false, bones?: DataTexture): RawShaderMaterial {
     const m = new RawShaderMaterial({
-      glslVersion: GLSL3, vertexShader: WORLD_VERT, fragmentShader: WORLD_FRAG, side: DoubleSide, defines: { ...marks(LEVELS[this.level]!), ...(dyn ? { DYN: 1 } : {}) },
-      uniforms: { ...this.shared, uDynZone: { value: 0 }, uDynPos: { value: new Vector3() } },
+      glslVersion: GLSL3, vertexShader: WORLD_VERT, fragmentShader: WORLD_FRAG, side: DoubleSide, defines: { ...marks(LEVELS[this.level]!), ...(dyn ? { DYN: 1 } : {}), ...(bones ? { BONES: 1 } : {}) },
+      uniforms: { ...this.shared, uDynZone: { value: 0 }, uDynPos: { value: new Vector3() }, ...(bones ? { tBone: { value: bones } } : {}) },
     })
     this.worldMats.push(m)
     return m
@@ -147,7 +147,7 @@ export class Ink {
     if (n === this.level && this.rt) return
     const was = LEVELS[this.level]!, q = LEVELS[n]!
     this.level = n
-    if (was.fine !== q.fine || was.lite !== q.lite) for (const m of [...this.worldMats, this.inkMat]) { m.defines = { ...(m.defines?.DYN ? { DYN: 1 } : {}), ...marks(q) }; m.needsUpdate = true }
+    if (was.fine !== q.fine || was.lite !== q.lite) for (const m of [...this.worldMats, this.inkMat]) { m.defines = { ...(m.defines?.DYN ? { DYN: 1 } : {}), ...(m.defines?.BONES ? { BONES: 1 } : {}), ...marks(q) }; m.needsUpdate = true }
     this.build()
   }
   private build() {

@@ -4,13 +4,17 @@ import { Pace } from '../src/render/pace'
 import { shapeOf } from '../src/world/shape'
 import type { Climb } from '../src/world/lot'
 import { World } from '../src/world/world'
-import { saltwick } from '../src/world/islands/saltwick'
+import { loadFronts } from '../src/world/fronts'
+import { islands } from '../src/world/islands'
+import { places as cast } from '../src/content/town/all'
+import type { Pose } from '../src/world/people'
+import { useStrip, yawAt } from '../src/world/strip'
 
 // The world on its own: /dev/world.html?s=80&lit=5:2&want=5:0:HELLO&stage=5:0
 const q = new URLSearchParams(location.search), num = (k: string, d: number) => (q.has(k) ? Number(q.get(k)) : d)
 const canvas = document.getElementById('view') as HTMLCanvasElement
-await Glyphs.ready()
-const t0 = performance.now(), world = new World(canvas), island = saltwick()
+await Glyphs.ready(); await loadFronts()
+const t0 = performance.now(), world = new World(canvas), island = islands[(q.get('island') ?? 'saltwick') as keyof typeof islands]()
 world.open(island)
 const first = island.lots.findIndex(l => l.kind === 'house')
 const at = (w: string) => (/^h/.test(w) ? island.lots.map((l, i) => [l, i] as const).filter(([l]) => l.kind === 'house')[Number(w.slice(1))]![1] : isNaN(Number(w)) ? island.lots.findIndex(l => l.id === w) : Number(w))
@@ -28,6 +32,13 @@ set('got', (i, c, t) => world.answer(i, c).got(shapeOf(/^=/.test(t) ? JSON.parse
 set('solid', (i, c, t) => { const a = world.answer(i, c); a.want(shapeOf(/^=/.test(t) ? JSON.parse(t.slice(1)) : t, !/^=/.test(t))); a.keep(shapeOf(/^=/.test(t) ? JSON.parse(t.slice(1)) : t, !/^=/.test(t))) })
 world.settle()
 if (q.has('stage')) { const [i, c] = q.get('stage')!.split(':'); world.go({ k: 'stage', lot: at(i!), climb: Number(c) as Climb }, 0.001) }
+// a row of people: &cast=65-strings:talk,65-names:wave   or &cast=6-18 for a slice of the town
+if (q.has('cast')) {
+  const poses: Pose[] = ['idle', 'talk', 'wave', 'think', 'cheer', 'lean', 'point', 'work', 'cold', 'dance', 'startle', 'beckon'], s0 = world.body.x + num('cs', -5), all = [...cast.values()], c = q.get('cast')!
+  const list = /^\d+-\d+$/.test(c) ? all.slice(Number(c.split('-')[0]), Number(c.split('-')[1])).map((p, i) => [p, poses[i % poses.length]!] as const) : c.split(',').map(w => [cast.get(w.split(':')[0]!)!, w.split(':')[1] as Pose] as const)
+  useStrip(island.strip)
+  list.forEach(([p, pose], i) => { const s = s0 + i * num('gap', 1.15), l = island.strip.lotAt(s), f = world.person(p.owner.look, i * 7 + 3); f.at.set(...world.out(l, s - l.s, 0, 2.2)); f.yaw = yawAt(s) + num('yaw', 0.35) * (i % 2 ? -1 : 1); f.zone = l.i; f.pose = pose; if (pose === 'talk') f.voice = 0.7 })
+}
 const keys = { left: false, right: false, up: false, down: false, jump: false }
 const map: Record<string, keyof typeof keys> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Space: 'jump', KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down' }
 addEventListener('keydown', e => { const k = map[e.code]; if (k) { keys[k] = true; e.preventDefault() } })
