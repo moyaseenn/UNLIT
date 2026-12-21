@@ -185,3 +185,20 @@
 .tickets.done .ticket { pointer-events: none; }
 .ticket.bare { padding: .34em .5em; }
 @media (prefers-reduced-motion: reduce) { .moth .wing { animation: none; } }
+
+/* somebody in the queue: a tag beside their window */
+.night .who {
+  position: absolute;
+  right: 104%;
+  top: 34%;
+  padding: 0.28em 0.6em;
+  white-space: nowrap;
+  font: 600 calc(var(--u) * 1.5) / 1.1 'Unlit Voice', sans-serif;
+  color: #2a1636;
+  background: #fff2d4;
+  border: calc(var(--u) * 0.2) solid #160c2c;
+  border-radius: 0.5em 0.3em 0.45em 0.35em;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.night.now .who, .night.fail .who, .night:hover .who { opacity: 1; }

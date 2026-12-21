@@ -17,6 +17,9 @@ import type { Floor, GreatMoth, Job, Opener, Place, Step } from '../../src/conte
 import { road } from '../../src/content/path.ts'
 import { dialsOf, fill, settings } from '../../src/stage/dials.ts'
 import { roadsFrom } from '../../src/stage/roads.ts'
+import type { Test } from '../../src/content/build.ts'
+import { both, hooks } from '../../src/content/judge.ts'
+import { broken, runs, sleep } from './live.mts'
 import { allowedAt, houses } from './maps.mts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -166,6 +169,58 @@ function frame(job: Job): void {
   if (!job.any && gaps > 6) hmm(`${gaps} gaps in one frame`)
 }
 
+/** A job with many right answers: its own test has to like every answer and see through every wrong program. */
+const slow: (() => Promise<void>)[] = []
+function open(job: Job, test: Test): void {
+  const at = where
+  const say = (what: string): void => void bad.push(`${at}: ${what}`)
+  if (job.test && new Set(job.answers).size < 2) no('a job with many right answers shows at least two of them')
+  if (job.checks.some(c => c.want !== undefined)) no('a job with a test has no want, the test decides')
+  slow.push(async () => {
+    for (const [i, a] of job.answers.entries()) {
+      const r = await broken(test, a)
+      if (r) say(`its test doesn't like answer ${i + 1} on ${JSON.stringify(r.night.values ?? r.night.setup ?? {})}: ${r.says}`)
+    }
+    for (const w of [...(job.wrong ?? []), ...(job.starter?.trim() ? [{ code: job.starter, slip: 'is the program that is there already' }] : [])]) {
+      const r = await broken(test, w.code)
+      if (!r) say(`its test doesn't notice a program that ${w.slip}`)
+      else if (r.says.split(/\s+/).length > 22) say(`its test says too much: "${r.says}"`)
+    }
+  })
+}
+
+/** Who queues up, what hangs on the ropes and what the sign drives: one for every night, short enough, and every word accounted for. */
+function shapes(s: Step, job: Job): void {
+  const n = job.checks.length
+  if (s.queue) {
+    if (s.queue.who.length !== n) no(`${s.queue.who.length} people queue up for ${n} nights`)
+    for (const w of s.queue.who) text(w, 'who', 4)
+    text(s.queue.grumble, 'grumble', 9, true)
+    if (n < 5) no('a queue has five to eight people in it')
+  }
+  if (s.drive) {
+    if (!s.queue) no('drive needs a queue: who or what comes by')
+    const known = Object.keys(s.drive)
+    for (const c of job.checks) {
+      const first = String(c.want ?? '').split('\n')[0]!
+      if (c.want !== undefined && !known.includes(first)) no(`nothing is driven by the word "${first}"`)
+    }
+    if (known.length < 2) no('drive needs at least two words')
+  }
+  if (s.ride) {
+    const { hooks, ends } = s.ride
+    if (hooks.length < 1 || hooks.length > 2) no('one hook or two')
+    if (ends.length !== n) no(`${ends.length} places to stop for ${n} nights`)
+    if (job.checks.some(c => c.want !== undefined)) no('a ride has no want, the hooks decide')
+    for (const e of ends) for (const [name, at] of Object.entries(e)) {
+      if (!hooks.includes(name)) no(`\`${name}\` ends somewhere but isn't a hook`)
+      if (at < -3 || at > 12) no(`\`${name}\` ends at ${at}, ropes go from -3 to 12`)
+    }
+    for (const h of hooks) if (!s.job.includes(`\`${h}\``)) no(`the job never mentions the hook \`${h}\``)
+    if (new Set(ends.map(e => JSON.stringify(e))).size < 2) no('every night ends at the same height')
+  }
+}
+
 function step(s: Step, place: string): void {
   uses(s, place)
   text(s.ask, 'ask', 12, true)
@@ -175,10 +230,13 @@ function step(s: Step, place: string): void {
   if (!job) return
   const own = typeof s.task !== 'string'
   if (!job.checks.length && job.mode !== 'git') no('no nights to run')
+  shapes(s, job)
+  const test = s.ride ? (job.test ? both(hooks(job.checks, s.ride), job.test) : hooks(job.checks, s.ride)) : job.test
   if (own && !job.answers.length) no('a job of its own needs an answer')
   if (own) frame(job)
+  if (test) open(job, test)
   if (runsHere(job.mode, place)) {
-    if (own) {
+    if (own && !test) {
       job.answers.forEach((code, i) => {
         const run = passes(job, code)
         then(r => {
@@ -225,7 +283,7 @@ function step(s: Step, place: string): void {
   }
   for (const [n, what] of Object.entries(s.given ?? {})) text(what, `given ${n}`, 7)
   // Exact words on the sign have to be in the order.
-  if (job.mode === 'stdout' && !job.any) {
+  if (job.mode === 'stdout' && !job.any && !test) {
     const always = job.checks.map(c => String(c.want).split('\n')).reduce((a, b) => a.filter(l => b.includes(l)))
     for (const l of always) if (/[A-Za-z]/.test(l) && !['True', 'False'].includes(l) && !s.job.includes(l)) no(`the sign always says "${l}" but the job never does`)
   }
@@ -497,8 +555,10 @@ if (ran.status !== 0) {
 }
 const results = JSON.parse(ran.stdout) as Record<string, Ran>
 for (const f of later) f(results)
+for (const f of slow) await f()
+sleep()
 
 for (const m of soft) console.log(`  look at  ${m}`)
 for (const m of bad) console.log(`  WRONG    ${m}`)
-console.log(`${files.length} file${files.length === 1 ? '' : 's'}, ${queue.length} programs run, ${bad.length} wrong, ${soft.length} to look at`)
+console.log(`${files.length} file${files.length === 1 ? '' : 's'}, ${queue.length + runs} programs run, ${bad.length} wrong, ${soft.length} to look at`)
 process.exit(bad.length ? 1 : 0)

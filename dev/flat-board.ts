@@ -8,11 +8,29 @@ export class FlatBoard implements Board {
   private said: Shape | null = null
   private lit = false
   private at_: Cell | null = null
-  private boxes: Block[] = []
+  private rope = document.createElement('div')
 
   constructor(parent: HTMLElement, private rect: () => { x0: number; y0: number; x1: number; y1: number }) {
     this.el.className = 'flat'
     parent.append(this.el)
+    this.rope.className = 'ropes'
+    parent.append(this.rope)
+  }
+
+  /** Hooks from -3 to 12, as ropes in front of the building. */
+  hooks(now: Record<string, number | null>, goal: Record<string, number>): void {
+    const r = this.rect()
+    const y = (n: number): number => r.y1 - ((n + 3) / 15) * (r.y1 - r.y0)
+    const all = [...new Set([...Object.keys(now), ...Object.keys(goal)])]
+    this.rope.innerHTML = all
+      .map((n, i) => {
+        const x = r.x0 + ((i + 1) / (all.length + 1)) * (r.x1 - r.x0)
+        const at = now[n]
+        const line = `position:absolute;left:${x}px;width:4px;margin-left:-2px;background:#160c2c;top:${r.y0}px;height:${(at ?? 12) === null ? 0 : y(at ?? 12) - r.y0}px`
+        const want = goal[n] === undefined ? '' : `<div style="position:absolute;left:${x - 46}px;top:${y(goal[n]!)}px;width:92px;height:12px;border:3px dashed #b9b2ff;border-radius:4px"></div>`
+        return `${want}<div style="${line}"></div><div style="position:absolute;left:${x - 40}px;top:${y(at ?? 12)}px;width:80px;height:16px;background:${at === null ? '#554' : '#ffb340'};border:3px solid #160c2c;border-radius:4px;transition:top .3s;font:700 13px 'Unlit Code';text-align:center;line-height:12px">${n} ${at ?? '?'}</div>`
+      })
+      .join('')
   }
 
   want(s: Shape | null): void {
@@ -90,6 +108,5 @@ export class FlatBoard implements Board {
       d.style.cssText = `left:${p.x}px;top:${p.y}px`
       this.el.append(d)
     }
-    void this.boxes
   }
 }

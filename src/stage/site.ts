@@ -4,7 +4,7 @@
  * tonight, with the lanterns turned however you like, and then every wish is
  * tried on many nights at once. The first one that breaks shows its night.
  */
-import { slicesOf, wishesAt, type Broken, type BuildPlan, type Night, type Ran } from '../content/build'
+import { slicesOf, wishesAt, type BuildPlan, type Night } from '../content/build'
 import { hangUp } from '../content/python'
 import { explain } from '../engine/explain'
 import type { DemoReport, RunReport } from '../engine/types'
@@ -12,25 +12,10 @@ import { shapeOf } from '../world/shape'
 import { Desk, runKey } from './desk'
 import { Left } from './pick'
 import { readingTime } from './say'
-import { Scene, type Host } from './scene'
+import { linesOf, Scene, Stopped, type Host } from './scene'
 import { toMoments } from './script'
 import type { Spec } from './spec'
 import type { Prompt, Stage } from './stage'
-
-/** The program stopped with an error on some night, and that night is what there is to look at. */
-class Stopped extends Error {
-  constructor(
-    readonly night: Night,
-    readonly ran: DemoReport,
-  ) {
-    super('stopped')
-  }
-}
-
-const linesOf = (out: string): string[] => {
-  const all = out.replace(/\s+$/, '').split('\n')
-  return all.length === 1 && !all[0] ? [] : all
-}
 
 const specFor = (b: BuildPlan): Spec => ({
   id: b.id,
@@ -50,6 +35,10 @@ const specFor = (b: BuildPlan): Spec => ({
   starter: '',
   holes: null,
   any: false,
+  test: null,
+  queue: null,
+  ride: null,
+  drive: null,
   answers: b.change.answers,
 })
 
@@ -165,8 +154,7 @@ export class Site extends Desk {
 
   /** Hang a night's lanterns, whichever night it is. */
   private hang(night: Night): void {
-    this.s.spec.task.checks[0] = { setup: hangUp({ ...this.values, ...night.values }) }
-    this.s.lanterns(0)
+    this.s.hang({ setup: hangUp({ ...this.values, ...night.values }) })
     this.s.stage.nights.now(this.wish)
   }
 
@@ -287,12 +275,6 @@ export class Site extends Desk {
 
   // ---- running ----
 
-  /** One night, exactly as the program does it. */
-  private async run(night: Night): Promise<DemoReport> {
-    const code = this.s.stage.editor.code
-    return this.s.until(this.s.host.engine.demo('stdout', code, { setup: hangUp({ ...this.values, ...night.values }) }))
-  }
-
   private async judge(): Promise<boolean> {
     const { s } = this
     const { stage, host } = s
@@ -314,11 +296,11 @@ export class Site extends Desk {
     this.pick(0)
     try {
       this.tonight()
-      const first = await this.run({})
+      const first = await s.run({}, this.values)
       if (!(await this.watch({}, first, this.tries === 1 ? 6500 : 3200))) return false
       const list = this.now
       for (const [i, w] of list.entries()) {
-        const bad = await this.holds(w.wish)
+        const bad = await s.holds(w.wish.test, this.values)
         if (!bad) {
           stage.nights.put(i, 'pass')
           host.sound('pass', i)
@@ -332,7 +314,7 @@ export class Site extends Desk {
           await this.watch(bad.night, bad.ran, 3600)
           return false
         }
-        if (bad.night.values) await this.watch(bad.night, await this.run(bad.night), 3600)
+        if (bad.night.values) await this.watch(bad.night, await s.run(bad.night, this.values), 3600)
         host.sound('moth')
         stage.flame.mood = 'wide'
         s.glim(bad.says, 'down')
@@ -345,19 +327,6 @@ export class Site extends Desk {
       stage.editor.lock(false)
       stage.code.classList.remove('fixed')
       stage.flame.speed = 1
-    }
-  }
-
-  private async holds(wish: BuildPlan['change']['wishes'][number]): Promise<Broken | Stopped | null> {
-    try {
-      return await wish.test(async (night): Promise<Ran> => {
-        const r = await this.run(night)
-        if (r.error) throw new Stopped(night, r)
-        return { out: r.out, lines: linesOf(r.out) }
-      }, this.s.stage.editor.code)
-    } catch (e) {
-      if (e instanceof Stopped) return e
-      throw e
     }
   }
 

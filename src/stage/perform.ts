@@ -52,6 +52,8 @@ export class Performer {
   moments: readonly Moment[] = []
   given: ReadonlySet<string> = new Set()
   onMoment?: (i: number) => void
+  /** the main program's names, every time one of them has changed */
+  onNames?: (names: ReadonlyMap<string, Val>) => void
 
   constructor(
     private editor: Editor,
@@ -85,6 +87,10 @@ export class Performer {
     this.flame.speed = 40
   }
 
+  private names(m: Moment | undefined): void {
+    if (m?.frames[0]) this.onNames?.(m.frames[0].names)
+  }
+
   /** Everything printed so far, standing on the building. */
   private say(screen: string): void {
     this.board.got(screen ? shapeOf(screen, true) : null)
@@ -103,6 +109,7 @@ export class Performer {
     if (!m) return
     this.at = this.moments.indexOf(m)
     this.wire.show(m.frames, this.given)
+    this.names(m)
     this.say(m.screen)
     const spot = this.feet(m.line)
     this.flame.show(m.line > 0)
@@ -121,6 +128,7 @@ export class Performer {
     if (!o.standing) {
       if (from === 0) {
         this.wire.show(this.moments[0]?.frames ?? [], this.given)
+        this.names(this.moments[0])
         this.say('')
       } else this.show(from - 1)
     }
@@ -302,6 +310,7 @@ export class Performer {
         }
         this.sound.hang()
         this.wire.hang(e.n, e.v, { depth, quick: fast })
+        this.names(m)
         if (!fast) await this.wait(ms * 0.35)
         return
       }

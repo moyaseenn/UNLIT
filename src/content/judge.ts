@@ -1,6 +1,7 @@
 /** Small words for writing what a wish tests. See builds/quay.ts for how they read. */
-import type { Json } from '../engine/types'
-import type { Broken, Night, Ran, Run } from './build'
+import type { Check, Json } from '../engine/types'
+import type { Broken, Night, Ran, Run, Test } from './build'
+import type { Ride } from './town'
 
 type Values = Record<string, Json>
 
@@ -55,3 +56,21 @@ export async function kinds<T extends Values>(
 
 /** Is this number in the line, as a number of its own? 3 is not in 13. */
 export const says = (line: string | undefined, n: Json): boolean => (line ?? '').match(/-?\d+(?:\.\d+)?/g)?.some(x => Number(x) === Number(n)) ?? false
+
+/** Every hook hangs where it should when the program is done, on every night of the job. */
+export const hooks = (checks: Check[], ride: Ride): Test => async run => {
+  for (const [i, c] of checks.entries()) {
+    const night: Night = { setup: c.setup ?? '' }
+    const { names } = await run(night)
+    for (const [name, at] of Object.entries(ride.ends[i] ?? {})) {
+      const end = names[name]?.at(-1)
+      if (end === undefined) return { night, says: `Nobody hung up a \`${name}\`, so there is no hook.` }
+      if (typeof end !== 'number') return { night, says: `\`${name}\` is not a number. A hook needs a height.` }
+      if (end !== at) return { night, says: `\`${name}\` hangs at ${end}. The load is at ${at}.` }
+    }
+  }
+  return null
+}
+
+/** Both tests, one after the other. */
+export const both = (a: Test, b: Test): Test => async (run, code) => (await a(run, code)) ?? (await b(run, code))

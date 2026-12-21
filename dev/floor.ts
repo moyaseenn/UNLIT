@@ -44,6 +44,7 @@ const host: Host = {
   lamp: () => ({ x: stage.plan.front.x1, y: stage.plan.h * 0.7 }),
   draft: id => (build ? (kept[id] ?? null) : q.has('fill') ? spec.answers[0]! : null),
   keep: (id, code) => void (kept[id] = code),
+  hooks: (now, goal) => board.hooks(now, goal),
 }
 await python.warm()
 const floor = build ? new Site(stage, host, build) : new Floor(stage, host, spec)

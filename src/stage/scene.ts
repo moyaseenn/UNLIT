@@ -4,10 +4,12 @@
  * hang a night's lanterns). The small games in openers/ and the writing in
  * floor.ts all work through this.
  */
-import type { Night } from '../content/build'
+import type { Broken, Night, Ran, Test } from '../content/build'
+import { before } from '../content/python'
 import type { Explanation } from '../engine/explain'
-import type { Engine, RunReport, Val } from '../engine/types'
+import type { Check, DemoReport, Engine, Json, RunReport, TraceEvent, Val } from '../engine/types'
 import { shapeOf, type Shape } from '../world/shape'
+import { plain } from './alike'
 import type { Board } from './board'
 import { askedOf, givenNames, namesOf } from './given'
 import { Performer, type Notes } from './perform'
@@ -34,8 +36,40 @@ export interface Host {
   keep(id: string, code: string): void
   /** what stands on a building site does what the program said: the parrot speaks, the organ plays */
   perform?(lines: string[], night: Night): Promise<void>
+  /** ride: hooks hang at these heights, null when nobody has hung them up yet. `goal` is where the loads are */
+  hooks?(now: Record<string, number | null>, goal: Record<string, number>): void
+  /** market and chase: number `i` in the queue gets this, and it's right or it isn't */
+  serve?(i: number, lines: string[], ok: boolean): Promise<void>
   /** a run finished. Tries are counted from 1 */
   ran?(spec: Spec, ok: boolean, tries: number, said: Explanation | null, report: RunReport): void
+}
+
+/** The program stopped with an error on some night, and that night is what there is to look at. */
+export class Stopped extends Error {
+  constructor(
+    readonly night: Night,
+    readonly ran: DemoReport,
+  ) {
+    super('stopped')
+  }
+}
+
+/** Every value each name of the main program had, the one that hung there first included. */
+function held(setup: string, trace: readonly TraceEvent[]): Record<string, Json[]> {
+  const all: Record<string, Json[]> = {}
+  const add = (n: string, v: Val): void => {
+    const [seen, now] = [(all[n] ??= []), plain(v.r)]
+    if (!seen.length || JSON.stringify(seen.at(-1)) !== JSON.stringify(now)) seen.push(now)
+  }
+  for (const [n, v] of givenNames({ setup })) add(n, v)
+  for (const e of trace) if (e.k === 'set' && e.d === 0) add(e.n, e.v)
+  return all
+}
+
+/** What was said, line by line, without the empty ones at the end. */
+export const linesOf = (out: string): string[] => {
+  const all = out.replace(/\s+$/, '').split('\n')
+  return all.length === 1 && !all[0] ? [] : all
 }
 
 export class Scene {
@@ -44,6 +78,8 @@ export class Scene {
   private nudge: (() => void) | null = null
   /** the night whose lanterns hang on the rope */
   night = 0
+  /** what hangs there before the program starts */
+  private hung: ReadonlyMap<string, Val> = new Map()
   /** a small game lets the player write on the wall, so keys belong to the code */
   typing = false
 
@@ -53,6 +89,7 @@ export class Scene {
     readonly spec: Spec,
   ) {
     this.perf = new Performer(stage.editor, stage.wire, stage.flame, host.board, host.notes, stage.el)
+    if (spec.ride) this.perf.onNames = names => this.hooks(names)
   }
 
   get signal(): AbortSignal {
@@ -112,6 +149,25 @@ export class Scene {
     return !!this.nudge
   }
 
+  /** Your program on one night, exactly as it does it. `always` hangs there unless the night says otherwise. */
+  run(night: Night, always: Night['values'] = {}): Promise<DemoReport> {
+    return this.until(this.host.engine.demo('stdout', this.stage.editor.code, { setup: before(night, always) }))
+  }
+
+  /** Does it hold? If not, the night that shows it: a wrong answer, or an error. */
+  async holds(test: Test, always: Night['values'] = {}): Promise<Broken | Stopped | null> {
+    try {
+      return await test(async (night): Promise<Ran> => {
+        const r = await this.run(night, always)
+        if (r.error) throw new Stopped(night, r)
+        return { out: r.out, lines: linesOf(r.out), names: held(before(night, always), r.trace) }
+      }, this.stage.editor.code)
+    } catch (e) {
+      if (e instanceof Stopped) return e
+      throw e
+    }
+  }
+
   // ---- talking ----
 
   /** Where Glim's words come from. */
@@ -154,6 +210,14 @@ export class Scene {
     stage.owner.show(text, this.host.owner(), { voice: 'owner', side: 'up', size: stage.talkSize(), width: u * 46, within: { x0: u, y0: stage.under + u, x1: nights.x0 - u * 0.5, y1: h - u } })
   }
 
+  /** Somebody in the queue says something. The tail points at their window. */
+  guest(i: number, text: string): void {
+    const { stage } = this
+    const { u, h, nights } = stage.plan
+    const at = stage.nights.spot(i)
+    if (at) stage.owner.show(text, { x: nights.x0 - u * 2, y: at.y }, { voice: 'owner', side: 'up', size: stage.talkSize(), width: u * 34, within: { x0: u, y0: stage.under + u, x1: nights.x0 - u * 0.5, y1: h - u } })
+  }
+
   /** The flame leaves the lamp and comes to the code. */
   async arrive(line = 1): Promise<void> {
     const { flame } = this.stage
@@ -194,18 +258,35 @@ export class Scene {
 
   /** Hang a night's lanterns and its dark answer. */
   lanterns(i: number): void {
-    const { stage, spec, host } = this
     this.night = i
-    const check = spec.task.checks[i]
+    this.hang(this.spec.task.checks[i])
+    this.host.board.want(this.spec.any ? shapeOf('     ', true) : this.goal(i))
+    this.stage.nights.now(i)
+  }
+
+  /** The hooks hang as high as their names say. */
+  private hooks(names: ReadonlyMap<string, Val>): void {
+    const { ride } = this.spec
+    if (!ride) return
+    const at = (n: string): number | null => {
+      const v = names.get(n) ?? this.hung.get(n)
+      return v && (v.t === 'int' || v.t === 'float') ? Number(v.r) : null
+    }
+    this.host.hooks?.(Object.fromEntries(ride.hooks.map(n => [n, at(n)])), ride.ends[this.night] ?? {})
+  }
+
+  /** The lanterns of any night there could be. */
+  hang(check: Check | undefined): void {
+    const { stage, spec } = this
     stage.wire.clear()
     const hang = (n: string, v: Val): unknown => stage.wire.hang(n, v, { quick: true, given: spec.given[n] ?? true })
-    for (const [n, v] of givenNames(check)) hang(n, v)
+    this.hung = givenNames(check)
+    for (const [n, v] of this.hung) hang(n, v)
+    this.hooks(this.hung)
     // A function gets its values with the question. They hang beside it under the names it will use.
     const asked = askedOf(check?.call)
     const names = asked ? namesOf(spec.answers[0] ?? spec.starter, asked.fn) : []
     if (asked?.args && names.length >= asked.args.length) asked.args.forEach((v, k) => hang(names[k]!, v))
     stage.wire.plate(check?.call ? short(check.call, 30) : null)
-    host.board.want(spec.any ? shapeOf('     ', true) : this.goal(i))
-    stage.nights.now(i)
   }
 }

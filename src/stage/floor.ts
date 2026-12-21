@@ -7,6 +7,8 @@
  * (spec.ts), a building to write on and an engine (Host, in scene.ts), and it
  * ends as 'lit' or 'left'.
  */
+import type { Broken } from '../content/build'
+import { before } from '../content/python'
 import type { Explanation } from '../engine/explain'
 import { explain } from '../engine/explain'
 import type { RunReport } from '../engine/types'
@@ -15,7 +17,7 @@ import { Desk, runKey } from './desk'
 import { codeOf, play as playOpener } from './openers'
 import { Left } from './pick'
 import { readingTime } from './say'
-import { Scene, type Host } from './scene'
+import { linesOf, Scene, Stopped, type Host } from './scene'
 import { toMoments } from './script'
 import { short } from './shown'
 import type { Spec } from './spec'
@@ -116,7 +118,7 @@ export class Floor extends Desk {
       onChange: code => this.changed(code),
     })
     stage.regrow()
-    stage.nights.set(n, Math.min(2, n))
+    this.shutters()
     stage.nights.onPick = i => {
       clearInterval(this.flip)
       if (!this.busy) this.look(i)
@@ -156,7 +158,7 @@ export class Floor extends Desk {
     this.moments = []
     this.said = null
     host.board.got(null)
-    stage.nights.set(spec.task.checks.length, Math.min(2, spec.task.checks.length))
+    this.shutters()
     stage.slipAway(false)
     s.lanterns(Math.min(s.night, 1, spec.task.checks.length - 1))
   }
@@ -238,7 +240,10 @@ export class Floor extends Desk {
     host.board.got(null)
     try {
       const report = await s.until(host.engine.run(spec.task, { code, files: spec.task.files }))
-      const ok = spec.any ? !report.error && !report.checks[0]?.error && !!report.checks[0]?.gotText.trim() : report.ok
+      const stopped = !!report.error || report.checks.some(c => c.error)
+      const bad = spec.test && !stopped ? await s.holds(spec.test) : null
+      const ok = spec.test ? !stopped && !bad : spec.any ? !stopped && !!report.checks[0]?.gotText.trim() : report.ok
+      if (bad) return await this.odd(bad, report)
       const moments = toMoments(report.trace)
       const f = Math.min(report.traceIndex, n - 1)
       const said = ok ? null : explain({ task: spec.task, code, report, lang: spec.lang, history: this.history })
@@ -248,7 +253,7 @@ export class Floor extends Desk {
       this.said = said
       this.at = moments.length - 1
       host.ran?.(spec, ok, this.tries, said, report)
-      stage.nights.set(n, Math.min(2, n))
+      this.shutters()
       stage.slipAway(true)
       if (report.error) {
         // It never ran: one look, straight to the place.
@@ -258,7 +263,7 @@ export class Floor extends Desk {
         return false
       }
       // The nights before the one worth watching go by quickly.
-      if (!ok) for (let i = 0; i < f; i++) await this.pass(i, 230)
+      if (!ok) for (let i = 0; i < f; i++) await this.pass(report, i, 230)
       s.lanterns(f)
       perf.load(moments, new Set(stage.wire.names))
       const first = this.tries === 1
@@ -269,11 +274,12 @@ export class Floor extends Desk {
         await s.rest(260)
         if (!report.rule) stage.nights.put(f, 'fail')
         host.sound('fail')
+        if (spec.queue) await this.serve(report, f, false)
         await this.moth(said!, f)
         stage.slipAway(false)
         return false
       }
-      for (let i = 0; i < n; i++) await this.pass(i, n > 1 ? 190 : 80)
+      for (let i = 0; i < n; i++) await this.pass(report, i, n > 1 ? 190 : 80)
       await this.light(report)
       return true
     } finally {
@@ -285,11 +291,43 @@ export class Floor extends Desk {
     }
   }
 
+  /** A job with many right answers found a night where this one isn't: that night plays, and its own words say why. */
+  private async odd(bad: Broken | Stopped, report: RunReport): Promise<boolean> {
+    const { s } = this
+    const { stage, host, perf } = s
+    this.last = report
+    const ran = bad instanceof Stopped ? bad.ran : await s.run(bad.night)
+    this.moments = toMoments(ran.trace)
+    this.at = this.moments.length - 1
+    this.said = bad instanceof Stopped ? null : { say: bad.says, species: 'quiet' }
+    host.ran?.(s.spec, false, this.tries, this.said, report)
+    stage.slipAway(true)
+    // One of the job's own nights has a window, and a place where the load is. Any other night just hangs its lanterns.
+    const i = s.spec.task.checks.findIndex(c => c.setup === before(bad.night))
+    if (i >= 0) s.lanterns(i)
+    else s.hang({ setup: before(bad.night) })
+    host.board.want(null)
+    perf.load(this.moments, new Set(stage.wire.names))
+    await perf.play({ fast: this.fast, first: 480, budget: 4200 })
+    s.here()
+    const out = linesOf(ran.out)
+    host.board.got(out.length ? shapeOf(out.join('\n'), true) : null)
+    await host.perform?.(out, bad.night)
+    if (i >= 0) stage.nights.put(i, 'fail')
+    host.sound('fail')
+    stage.slipAway(false)
+    if (bad instanceof Stopped) stage.machine(`${ran.error!.kind}: ${ran.error!.message}`)
+    stage.flame.mood = 'wide'
+    s.glim(bad instanceof Stopped ? 'I stopped on this night. It never came up before.' : bad.says, 'down')
+    return false
+  }
+
   /** Every night came out right: the answer turns solid. */
   private async light(report: RunReport): Promise<void> {
     const { stage, spec, host } = this.s
     this.s.lanterns(0)
     this.show(report, 0)
+    if (spec.ride) host.hooks?.(spec.ride.ends[0]!, {})
     host.board.solid(true)
     host.sound('lit')
     stage.flame.mood = 'proud'
@@ -299,16 +337,32 @@ export class Floor extends Desk {
     await this.s.rest(readingTime(spec.done) + 900)
   }
 
+  /** Every window shut again but the first two, or everybody back in the queue. */
+  private shutters(): void {
+    const { stage, spec } = this.s
+    const n = spec.task.checks.length
+    stage.nights.set(n, Math.min(2, n), spec.queue?.who)
+  }
+
   /** A night that comes out right: its answer flashes by and its window lights. */
-  private async pass(i: number, ms: number): Promise<void> {
+  private async pass(report: RunReport, i: number, ms: number): Promise<void> {
     const { stage, host, spec } = this.s
-    if (!spec.any) {
-      this.s.lanterns(i)
-      host.board.got(this.s.goal(i))
-    }
+    this.s.lanterns(i)
+    this.show(report, i)
+    if (spec.ride) host.hooks?.(spec.ride.ends[i]!, spec.ride.ends[i]!)
     stage.nights.put(i, 'pass')
     host.sound('pass', i)
-    await this.s.rest(this.fast ? 40 : ms, false)
+    if (spec.queue) await this.serve(report, i, true)
+    await this.s.rest(this.fast ? 40 : spec.queue || spec.ride ? ms * 2.4 : ms, false)
+  }
+
+  /** The next one in the queue gets what the program said, and has something to say when it's wrong. */
+  private async serve(report: RunReport, i: number, ok: boolean): Promise<void> {
+    const { host, spec } = this.s
+    await host.serve?.(i, linesOf(report.checks[i]?.gotText ?? ''), ok)
+    if (ok) return
+    this.s.guest(i, spec.queue!.grumble)
+    await this.s.rest(readingTime(spec.queue!.grumble))
   }
 
   private shapeAt(report: RunReport, i: number): Shape | null {

@@ -1,7 +1,7 @@
 """Runs small Python programs for tools/words/check.mts and says what they did.
 
-Reads a JSON list of {id, code, setup?, call?, trace?} on stdin, writes a JSON
-object id -> {out, value?, error?, lines?} on stdout. Each program gets a fresh
+Reads a JSON list of {id, code, setup?, call?, trace?, names?} on stdin, writes a
+JSON object id -> {out, value?, error?, lines?, names?} on stdout. Each program gets a fresh
 namespace, an empty folder of its own for its files, and two seconds."""
 import contextlib
 import io
@@ -45,6 +45,23 @@ def one(job):
     out = io.StringIO()
     res = {}
     lines = []  # [line, printed before it ran, names before it ran]
+    held = {}  # every value each name of the main program had, one after another
+
+    def look():
+        for k, v in g.items():
+            if k.startswith("__") or isinstance(v, (types.FunctionType, types.ModuleType, type)):
+                continue
+            now = plain(v)
+            seen = held.setdefault(k, [])
+            if not seen or json.dumps(seen[-1]) != json.dumps(now):
+                seen.append(now)
+
+    def watcher(frame, event, arg):
+        if frame.f_code.co_filename != "<you>" or frame.f_code.co_name != "<module>":
+            return None
+        if event == "line":
+            look()
+        return watcher
 
     def tracer(frame, event, arg):
         if frame.f_code.co_filename != "<you>":
@@ -65,10 +82,16 @@ def one(job):
             code = compile(job["code"], "<you>", "exec")
             if job.get("trace"):
                 sys.settrace(tracer)
+            elif job.get("names"):
+                look()
+                sys.settrace(watcher)
             try:
                 exec(code, g)
             finally:
                 sys.settrace(None)
+            if job.get("names"):
+                look()
+                res["names"] = held
             if job.get("trace"):
                 end = {k: repr(v) for k, v in g.items() if not k.startswith("__") and not isinstance(v, (types.FunctionType, types.ModuleType, type))}
                 lines.append([0, len(out.getvalue()), end, "<module>"])

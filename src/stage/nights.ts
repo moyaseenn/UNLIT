@@ -3,6 +3,7 @@
  * for every night the program has to survive. The first two stand open so their
  * lanterns and their answer can be read, the rest are shuttered until they run.
  * A night that comes out right lights its window. A moth sits on one that doesn't.
+ * In a queue every window is somebody waiting, and a tag says who.
  */
 const INK = '#120a2a'
 
@@ -34,7 +35,7 @@ export class Nights {
   }
 
   /** `open` nights can be looked at before anything runs. */
-  set(count: number, open = 2): void {
+  set(count: number, open = 2, who?: string[]): void {
     this.el.replaceChildren()
     this.panes = []
     this.state = []
@@ -44,6 +45,12 @@ export class Nights {
       b.type = 'button'
       b.tabIndex = -1
       b.innerHTML = WINDOW(i + 1)
+      if (who?.[i]) {
+        const tag = document.createElement('span')
+        tag.className = 'who'
+        tag.textContent = who[i]!
+        b.append(tag)
+      }
       b.addEventListener('pointerdown', e => {
         e.preventDefault()
         if (this.state[i] !== 'shut') this.onPick?.(i)

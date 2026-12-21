@@ -7,6 +7,7 @@
  */
 
 import type { Check, Mode } from '../engine/types'
+import type { Test } from './build'
 
 export type IslandId = 'saltwick' | 'deepwick' | 'cogwick' | 'foxwick' | 'starwick' | 'dawnwick'
 
@@ -96,6 +97,12 @@ export interface Job {
   frame?: string
   /** whatever is typed is right, as long as it is something */
   any?: boolean
+  /**
+   * For a job with many right answers. The nights then have no `want`, and this
+   * looks at what the program did (judge.ts has words for it). The words on the
+   * sign belong to the player.
+   */
+  test?: Test
   /** at least one, and every one passes every check */
   answers: string[]
   /** programs people really write by mistake, and what slipped, ≤14 words each */
@@ -123,6 +130,9 @@ export interface Step {
   job: string
   /** what each given lantern is, ≤6 words each: { crates: 'weights on the hook' } */
   given?: Record<string, string>
+  queue?: Queue
+  ride?: Ride
+  drive?: Drive
   /** the owner, when it works. ≤10 words */
   done: string
 }
@@ -152,10 +162,32 @@ export interface Return extends Step {
 /**
  * How a house is played, so no two evenings feel alike.
  * climb: the answer becomes the stairs.  mend: its program is broken in three places.
- * argue: the owner is sure of something false.  chase: your running program is the vehicle.
- * market: eight strangers use what you wrote.  duet: one writes it, the other one calls it.
+ * argue: the owner is sure of something false, and you type the night that proves it.
+ * market: strangers queue up with their own values, and each gets what your program says.
+ * ride: a name's value is the height of the hook you stand on.
+ * chase: your program drives something while things come at it, one after another.
+ * cook: somebody does your steps to the letter.  duet: one writes it, the other one calls it.
  */
-export type Shape = 'climb' | 'mend' | 'argue' | 'chase' | 'market' | 'duet'
+export type Shape = 'climb' | 'mend' | 'argue' | 'market' | 'ride' | 'chase' | 'cook' | 'duet'
+
+/** Market and chase: who comes by, one for every night of the job. */
+export interface Queue {
+  /** ≤4 words each: 'a diver, still dripping' */
+  who: string[]
+  /** what the first one says who gets the wrong thing. ≤9 words */
+  grumble: string
+}
+
+/** Ride: these names are hooks on ropes, and their value is how high they hang. */
+export interface Ride {
+  /** one or two names. Heights go from -3, under the water, to 12, the roof */
+  hooks: string[]
+  /** where they hang when the program is done, one for every night of the job */
+  ends: Record<string, number>[]
+}
+
+/** Chase: what every word your program says makes the thing do that you stand on. */
+export type Drive = Record<string, 'up' | 'half' | 'down' | 'left' | 'right' | 'wait'>
 
 /** Something that really happened, told by the light the player has just made. Never asked about afterwards. */
 export interface Moment {

@@ -1,5 +1,6 @@
 /** A value the way Python writes it, for hanging it up before a program runs. */
 import type { Json } from '../engine/types'
+import type { Night } from './build'
 
 export function asPython(v: Json): string {
   if (v === null) return 'None'
@@ -12,3 +13,6 @@ export function asPython(v: Json): string {
 
 /** Tonight's lanterns as the lines that hang them up. */
 export const hangUp = (values: Record<string, Json>): string => Object.entries(values).map(([n, v]) => `${n} = ${asPython(v)}`).join('\n')
+
+/** The lines that come before the program on this night. `always` hangs there unless the night says otherwise. */
+export const before = (night: Night, always: Night['values'] = {}): string => [hangUp({ ...always, ...night.values }), night.setup].filter(Boolean).join('\n')

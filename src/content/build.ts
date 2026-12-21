@@ -15,6 +15,8 @@ import type { OwnerLook, Uses } from './town'
 /** What is different from one night to the next: values that hang there first, and what people type. */
 export interface Night {
   values?: Record<string, Json>
+  /** or the lines that hang them up, the way a job's own nights are written */
+  setup?: string
   typed?: string[]
 }
 
@@ -23,6 +25,8 @@ export interface Ran {
   out: string
   /** the lines it said, empty ones at the end left out */
   lines: string[]
+  /** every value each name had, one after another, the one that hung there first included */
+  names: Record<string, Json[]>
 }
 
 /** Runs the program once. A program that stops with an error ends the test, nobody has to look for that. */
@@ -35,13 +39,15 @@ export interface Broken {
   says: string
 }
 
+/** Null when it holds. */
+export type Test = (run: Run, code: string) => Promise<Broken | null>
+
 export interface Wish {
   /** in the owner's own words, at most 16 */
   says: string
   /** plain enough to build from: what, in which order, what happens at the edges. At most 40 words */
   job: string
-  /** null when it holds */
-  test(run: Run, code: string): Promise<Broken | null>
+  test: Test
 }
 
 /** One piece of the program, about a quarter of an hour. */

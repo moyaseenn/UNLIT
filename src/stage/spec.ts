@@ -3,7 +3,9 @@
  * the problem from the deck (or the building's own job), joined together.
  */
 import { loadSkill, type Practice, type Step as DeckStep } from '../content/deck'
-import type { Job, Opener, Place, Step } from '../content/town'
+import type { Test } from '../content/build'
+import { both, hooks } from '../content/judge'
+import type { Drive, Job, Opener, Place, Queue, Ride, Step } from '../content/town'
 import type { Lang, Task } from '../engine/types'
 import type { Hole } from './editor'
 
@@ -30,7 +32,12 @@ export interface Spec {
   /** only these parts of the starter can change */
   holes: Hole[] | null
   any: boolean
+  /** many answers are right, and this knows them */
+  test: Test | null
   answers: string[]
+  queue: Queue | null
+  ride: Ride | null
+  drive: Drive | null
 }
 
 /** The parts of a frame between « and » are where the player types. A gap that holds only spaces starts out empty. */
@@ -65,6 +72,7 @@ export async function specOf(place: Place, step: StepName, bare = false): Promis
   } else job = s.task
   const frame = job.frame && !bare ? openFrame(job.frame) : null
   const { mode, checks, files, list, recursive, method, form, memberRule, exercise } = job
+  const hung = s.ride ? hooks(checks, s.ride) : null
   return {
     id: `${place.id}/${step}`,
     place: place.id,
@@ -83,6 +91,10 @@ export async function specOf(place: Place, step: StepName, bare = false): Promis
     starter: frame?.code ?? job.starter ?? '',
     holes: frame?.holes ?? null,
     any: !!job.any,
+    test: hung && job.test ? both(hung, job.test) : (hung ?? job.test ?? null),
     answers: job.answers,
+    queue: s.queue ?? null,
+    ride: s.ride ?? null,
+    drive: s.drive ?? null,
   }
 }
