@@ -32,6 +32,7 @@ export interface Recipe {
   gate?: number
   seed: number
   extra?: Island['extra']
+  sets?: Island['sets']
   far?: Island['far']
 }
 
@@ -58,5 +59,5 @@ export function compose(r: Recipe): Island {
     })
     put({ len: r.gate ?? 15, gap: 2.6, step: step() }, { kind: 'gate', id: `${r.id}-${part + 1}`, name: '', part, near: 'none', fill: 'view' })
   })
-  return { id: r.id, strip: new Strip({ side: r.side, from: r.from, to: r.to, y: r.y, turn: r.turn, pieces }), lots, dress: r.parts.map(p => p.dress), sky: r.sky, shore: r.shore ?? [0, 0], extra: r.extra, far: r.far }
+  return { id: r.id, strip: new Strip({ side: r.side, from: r.from, to: r.to, y: r.y, turn: r.turn, pieces }), lots, dress: r.parts.map(p => p.dress), sky: r.sky, shore: r.shore ?? [0, 0], extra: r.extra, sets: r.sets, far: r.far }
 }

@@ -1,10 +1,12 @@
 /** An island as a list of places along its street, and how one of those places is built. */
-import type { IslandId } from '../content/town'
+import type { IslandId, OwnerLook } from '../content/town'
+import type { Move } from './front'
 import { frontOf } from './fronts'
 import { Kit, Notes } from './kit'
 import { FACADE, useStrip, type Strip } from './strip'
 import { behind, edge, flight, footings, gap, near, pave, rest, type Dress, type Edge, type Gap, type Near, type Rest } from './street'
-import { Pen, Sink } from './pen'
+import type { Colours, Holds, Pose } from './people'
+import { Pen, Sink, type V3 } from './pen'
 
 export interface LotPlan {
   kind: 'house' | 'rest' | 'gate' | 'set'
@@ -23,6 +25,20 @@ export interface LotPlan {
   near: Near
 }
 
+/** Somebody who belongs to a place without a building: where they stand and what they do by light and by dark. */
+export interface Extra { look: OwnerLook; at: V3; face?: number; pose: Pose; dark?: Pose; holds?: Holds; colours?: Partial<Colours>; seed: number; /** walks up and down this many metres */ stroll?: number }
+/** A place that is neither a building nor a gate. Everything in its own metres: x along the street, y up, z towards the reader. */
+export interface SetPiece {
+  draw(k: Kit): void
+  ledges?: { x0: number; x1: number; y: number; y1?: number; bounce?: number }[]
+  lines?: { from: [number, number]; to: [number, number] }[]
+  people?: Extra[]
+  gulls?: V3[]
+  moves?: Move[]
+  /** a platform that carries you up when you step on it */
+  lift?: { x0: number; x1: number; lo: number; hi: number; z: number; draw(p: Pen): void }
+}
+
 export interface Island {
   id: IslandId
   strip: Strip
@@ -34,6 +50,7 @@ export interface Island {
   shore: [number, number]
   /** things that belong to no lot: the gate, set pieces, and what stands far away */
   extra?: (k: Kit, lot: number, kind: 'gate' | 'set') => void
+  sets?: Record<string, SetPiece>
   far?: (k: Kit) => void
 }
 
@@ -51,11 +68,12 @@ export function build(island: Island, i: number): Built {
   p.at(l.s, FACADE, l.y)
   if (q.kind === 'house') p.group(() => { if (q.flip < 0) p.scale(-1, 1, 1); frontOf(q.id).draw(k, q.name) })
   else if (q.kind === 'rest') rest(k, l, q.rest ?? 'trees', d)
+  else if (q.kind === 'set' && island.sets?.[q.id]) island.sets[q.id]!.draw(k)
   else island.extra?.(k, i, q.kind)
   p.flag = 0; p.shared = 0; p.sway = 0; p.both = false
   if (n) gap(k, l, n, q.fill, d)
   if (q.kind !== 'rest') behind(k, l.s0, n ? n.s0 : l.s1, d, l.y)
   near(k, l, q.near, d)
-  if (q.kind !== 'gate') { p.at(l.s, FACADE, l.y); k.streetLamp(5.15, 0, 4.72, { h: 2.9, side: 1, r: 5 }) }
+  if (q.kind !== 'gate' && q.kind !== 'set') { p.at(l.s, FACADE, l.y); k.streetLamp(5.15, 0, 4.72, { h: 2.9, side: 1, r: 5 }) }
   return { sink, notes }
 }

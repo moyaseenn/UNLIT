@@ -31,6 +31,8 @@ const REST = new Float32Array(K.n)
 REST.set([0.2, -0.93, 0.1], K.L); REST.set([0.2, -0.93, 0.1], K.R); REST.set([0.12, -1, 0], K.FL); REST.set([0.12, -1, 0], K.FR); REST[K.elbow] = 0.35
 
 export interface Colours { skin: string; hair: string; top: string; low: string; trim: string; shoe: string }
+/** something bigger than a book that somebody plays or carries in front of them */
+export type Holds = 'fiddle' | 'squeezebox' | 'drum' | 'tray' | 'basket' | 'net'
 const SKIN = ['skin', 'skinMid', 'skinDark', 'skinDeep'], HAIR = ['hair', 'hair', 'wood', 'redDark', 'cloth', 'mustard'], TOP = ['mint', 'coral', 'teal', 'mustard', 'rose', 'plum', 'stripeB', 'cream', 'violet', 'jade'], LOW = ['navy', 'pants', 'plum', 'wood', 'iron', 'teal']
 
 export function coloursOf(look: OwnerLook, seed: number): Colours {
@@ -40,7 +42,7 @@ export function coloursOf(look: OwnerLook, seed: number): Colours {
 
 type On = (bone: number, draw: (p: Pen) => void) => void
 /** Draws the whole person in pieces, each in the space of the bone it hangs on. */
-function body(sink: Sink, base: number, s: Shape, look: OwnerLook, c: Colours, seed: number): void {
+function body(sink: Sink, base: number, s: Shape, look: OwnerLook, c: Colours, seed: number, holds?: Holds): void {
   const p = new Pen(sink), r = rng(seed * 31 + 5), R = s.head
   const on: On = (bone, draw) => { const from = sink.count; p.free(0, 0, 0); draw(p); for (let i = from; i < sink.count; i++) sink.q[i * 3] = base + bone }
   const has = (e: OwnerLook['extra']): boolean => look.extra === e
@@ -81,6 +83,15 @@ function body(sink: Sink, base: number, s: Shape, look: OwnerLook, c: Colours, s
     if (has('shawl') || (look.build === 'old' && r.chance(0.5))) { p.ink(c.trim); p.lathe([[s.shoulder * 1.32, T * 0.62], [s.shoulder * 1.22, T * 0.8], [0.09, T * 1.01]], 14, { mod: a => 1 + 0.06 * Math.cos(a * 5) }) }
     else if (r.chance(0.55) && look.build !== 'round') { p.ink(c.trim); p.lathe([[0.075, T - 0.045], [0.12, T - 0.02], [0.115, T + 0.045], [0.07, T + 0.055]], 12); if (r.chance(0.5)) { p.move(0.05, T - 0.02, 0.09); p.rz(0.18); p.box(-0.035, -0.26, 0, 0.035, 0, 0.03) } }
     if (has('bag')) { p.ink('wood'); p.tube([[-s.shoulder * 0.8, T * 0.92, 0.06], [0, T * 0.5, front(T * 0.5) + 0.02], [s.waist * 0.95, 0.04, 0.09]], 0.016, 5); p.box(s.waist * 0.75, -0.2, -0.05, s.waist * 0.75 + 0.2, 0.05, 0.13, { tx: 0.015, tz: 0.015 }) }
+  })
+  if (holds) on(B.chest, () => {
+    const T = s.torso, z = Math.max(s.chest, s.waist) * 0.95
+    if (holds === 'fiddle') { p.move(-s.shoulder * 0.75, T * 0.86, z * 0.75); p.ry(-0.5); p.rx(-0.25); p.rz(0.15); p.ink('wood'); p.group(() => { p.scale(1, 0.4, 1); p.ball(0, 0, 0.1, 0.1, { seg: 10, rings: 5 }); p.ball(0, 0, 0.24, 0.085, { seg: 10, rings: 5 }) }); p.ink('ink'); p.tube([[0, 0.03, 0.3], [0, 0.03, 0.52]], 0.014, 4); p.ink('bone'); p.tube([[-0.2, 0.08, 0.13], [0.26, 0.05, 0.2]], 0.009, 3) }
+    else if (holds === 'squeezebox') { p.move(0, T * 0.4, z + 0.09); for (let i = 0; i < 5; i++) { p.ink(i % 2 ? 'bone' : 'coral'); p.box(-0.13 + i * 0.052, -0.13, -0.08, -0.08 + i * 0.052, 0.13, 0.08) } p.ink('wood'); for (const q of [-1, 1]) p.box(q * 0.17 - 0.04, -0.15, -0.09, q * 0.17 + 0.04, 0.15, 0.09) }
+    else if (holds === 'drum') { p.move(0, T * 0.12, z + 0.2); p.ink('coral', PAT.zigzag, 'bone'); p.lathe([[0.2, -0.14], [0.2, 0.12]], 14); p.ink('mustard'); p.lathe([[0.21, 0.1], [0.21, 0.14]], 14); p.lathe([[0.21, -0.16], [0.21, -0.12]], 14); p.ink('bone'); p.lathe([[0.2, 0.14], [0, 0.145]], 14) }
+    else if (holds === 'tray') { p.move(0, T * 0.32, z + 0.2); p.ink('wood'); p.box(-0.26, -0.02, -0.17, 0.26, 0.015, 0.17); for (let i = 0; i < 6; i++) { p.ink(['mustard', 'coral', 'bone'][i % 3]!); p.ball(-0.18 + (i % 3) * 0.18, 0.055, i < 3 ? -0.07 : 0.07, 0.062, { seg: 7, rings: 5 }) } }
+    else if (holds === 'basket') { p.move(0, T * 0.2, z + 0.16); p.ink('wood', PAT.lattice, 'mustard'); p.lathe([[0.13, -0.12], [0.19, 0.08]], 12); for (let i = 0; i < 5; i++) { p.ink(i % 2 ? 'mint' : 'teal'); p.group(() => { p.move((i - 2) * 0.07, 0.12, (i % 2) * 0.06 - 0.03); p.rz(0.4 - i * 0.2); p.scale(0.5, 1.3, 0.35); p.ball(0, 0, 0, 0.085, { seg: 8, rings: 5 }) }) } }
+    else { p.ink('iron'); for (let i = 0; i < 6; i++) p.tube([[-0.25 + i * 0.1, T * 0.3, z + 0.08], [-0.28 + i * 0.11, -0.1, z + 0.12], [-0.3 + i * 0.12, -s.leg * 0.8, z + 0.05]], 0.009, 3); for (let i = 0; i < 5; i++) p.tube([[-0.27, T * 0.25 - i * 0.13, z + 0.1], [0.3, T * 0.22 - i * 0.13, z + 0.1]], 0.009, 3) }
   })
   if (has('apron') && long) on(B.skirt, () => { p.ink('cloth'); p.scale(1, 1, 0.9); p.lathe([[s.hip * (dress ? 1.75 : 1.4) * 1.0, -hem * 0.82], [Math.max(s.waist, s.hip) * 1.06, 0.03]], 8, { a0: -0.8, a1: 0.8 }) })
   if (has('toolbelt')) on(B.hips, () => { p.ink('wood'); for (const [x, h] of [[-1, 0.13], [0.55, 0.1], [0.95, 0.15]] as V2[]) p.box(x * s.waist - 0.05, 0.05 - h, s.waist * 0.62, x * s.waist + 0.05, 0.1, s.waist * 0.62 + 0.07); p.ink('silver'); p.tube([[-s.waist, 0.05, s.waist * 0.7], [-s.waist - 0.01, 0.22, s.waist * 0.72]], 0.018, 5) })
@@ -163,9 +174,9 @@ export class Folk {
   private t: number; private phase = 0; private blink = 2; private base: number
   private bobbing = 0; private bobV = 0; private lastX = 0
 
-  constructor(private bones: Bones, mat: RawShaderMaterial, readonly who: OwnerLook, private seed: number, colours: Partial<Colours> = {}) {
+  constructor(private bones: Bones, mat: RawShaderMaterial, readonly who: OwnerLook, private seed: number, colours: Partial<Colours> = {}, holds?: Holds) {
     this.shape = BUILD[who.build]; this.base = bones.take(BONES); this.t = seed * 3.7
-    const sink = new Sink(); body(sink, this.base, this.shape, who, { ...coloursOf(who, seed), ...colours }, seed)
+    const sink = new Sink(); body(sink, this.base, this.shape, who, { ...coloursOf(who, seed), ...colours }, seed, holds)
     this.mesh = new Mesh(sink.build(), mat); this.mesh.frustumCulled = false
     this.v.set(REST)
   }

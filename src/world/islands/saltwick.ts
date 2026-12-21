@@ -1,6 +1,7 @@
 /** Saltwick: a harbour town that runs once round a lagoon, from the quay up to the lighthouse. */
 import type { Scheme } from '../houses'
 import { compose, type Part } from './compose'
+import { pier } from './pier'
 
 const warm: Scheme = { walls: ['cream', 'rose', 'coral'], trim: ['bone', 'mint'], roof: ['brick', 'teal'], accent: ['teal', 'mint'] }
 const sea: Scheme = { walls: ['bone', 'mint', 'cream'], trim: ['coral', 'bone'], roof: ['teal', 'brick'], accent: ['coral', 'mustard'] }
@@ -18,6 +19,6 @@ const parts: Part[] = [
 
 export const saltwick = () => compose({
   id: 'saltwick', side: -1, from: 135, to: 135, y: 2.6, turn: 0, parts, seed: 65,
-  sky: ['#7a6baa', '#4a4790', '#2d3173', '#1a1f56'], shore: [131.6, 160],
+  sky: ['#7a6baa', '#4a4790', '#2d3173', '#1a1f56'], shore: [131.6, 160], sets: pier,
   before: [{ id: 'pier-1', len: 12, gap: 0, step: 0 }, { id: 'pier-2', len: 12, gap: 1.4, step: 0 }, { id: 'pier-3', len: 12, gap: 1.4, step: 0 }, { id: 'pier-4', len: 12, gap: 1.4, step: 0 }, { id: 'pier-5', len: 11, gap: 1.4, step: 0 }],
 })

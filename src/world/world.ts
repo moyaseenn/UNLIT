@@ -13,12 +13,13 @@ import { places as cast } from '../content/town/all'
 import { Bones } from './bones'
 import { flamePiece, Flock, Lamplighter, LIGHT, shade } from './figures'
 import { frontOf } from './fronts'
-import { build, type Built, type Island } from './island'
+import { Gulls } from './birds'
+import { build, type Built, type Extra, type Island } from './island'
 import type { Halo, Notes } from './kit'
 import { nameMesh } from './letters'
 import { BEACON, CLIMBS, DOOR, H, HIGH, LOW, OWNER, PERCH, ROOF, spanOf, type Climb } from './lot'
 import { Pen, Sink, SIZES, wedges, type V3 } from './pen'
-import { Folk, type Colours } from './people'
+import { Folk, type Colours, type Holds } from './people'
 import { Sky } from './sky'
 import { FACADE, useStrip, yawAt, type Lot } from './strip'
 
@@ -55,6 +56,9 @@ class Place {
   notes: Notes
   movers: Mover[] = []
   owner: Folk | null = null
+  extras: [Folk, Extra][] = []
+  gulls: Gulls | null = null
+  lift: Lift | null = null
   private dyn: RawShaderMaterial | null = null
   constructor(private w: World, readonly i: number, b: Built) {
     const island = w.island, l = island.strip.lots[i]!, q = island.lots[i]!, ink = w.ink
@@ -72,10 +76,47 @@ class Place {
       }
       this.owner = w.person(cast.get(q.id)?.owner.look ?? { build: 'small', head: 'cap' }, 11 + i * 3); this.owner.zone = i
     }
+    const set = q.kind === 'set' ? island.sets?.[q.id] : undefined
+    if (set) {
+      const pos = (x: number, y: number, z: number): V3 => w.out(l, x, y, z)
+      for (const m of set.moves ?? []) { const v = new Mover(this.mat(), i, { pos: pos(...m.at), yaw: yawAt(l.s) }, m.draw, m.move); this.movers.push(v); this.group.add(v.group) }
+      for (const e of set.people ?? []) { const f = w.person(e.look, e.seed, e.colours, e.holds); f.zone = i; f.at.set(...pos(...e.at)); f.yaw = yawAt(l.s + e.at[0]) + (e.face ?? 0); this.extras.push([f, e]) }
+      if (set.gulls?.length) { this.gulls = w.gulls(set.gulls.map(([x, y, z]) => ({ p: new Vector3(...pos(x, y, z)), yaw: yawAt(l.s + x) })), i, new Vector3(l.tz, 0, -l.tx)); this.group.add(this.gulls.mesh) }
+      if (set.lift) this.lift = new Lift(w, l, set.lift, this)
+    }
   }
   mat(): RawShaderMaterial {
     if (!this.dyn) { this.dyn = this.w.ink.worldMaterial(true); this.dyn.uniforms.uDynZone!.value = this.i }
     return this.dyn
+  }
+}
+
+/** A platform that takes you up while you stand on it, waits, and comes down for the next one. */
+export class Lift {
+  readonly ledge: Ledge
+  readonly group = new Group()
+  y: number
+  v = 0
+  /** somebody else decides: 'up', 'down', or nobody */
+  order: 'up' | 'down' | 'stay' | null = null
+  private wait = 0
+  constructor(private w: World, l: Lot, readonly way: { x0: number; x1: number; lo: number; hi: number; z: number; draw(p: Pen): void }, home: Place) {
+    this.y = way.lo; this.ledge = { id: `lift${home.i}`, x0: l.s + way.x0, x1: l.s + way.x1, y: l.y + way.lo, lit: false }
+    const s = new Sink(), p = new Pen(s); p.free(0, 0, 0); way.draw(p)
+    const m = new Mesh(s.build(), home.mat()); m.frustumCulled = false; this.group.add(m)
+    this.group.position.set(...w.out(l, (way.x0 + way.x1) / 2, way.lo, way.z)); this.group.rotation.y = yawAt(l.s); home.group.add(this.group)
+    w.carry(home.i, this.ledge)
+  }
+  /** 0 at the bottom, 1 at the top */
+  get high(): number { return (this.y - this.way.lo) / (this.way.hi - this.way.lo) }
+  update(dt: number, on: Ledge | null, base: number): void {
+    const { lo, hi } = this.way, here = on === this.ledge
+    this.wait = here ? this.wait + dt : Math.max(0, this.wait - dt * 0.4)
+    const go = !this.ledge.lit ? 0 : this.order === 'stay' ? 0 : this.order === 'up' || (this.order !== 'down' && here && this.wait > 0.3) ? 1 : this.y > lo && (this.order === 'down' || this.wait <= 0) ? -1 : 0
+    const left = go > 0 ? hi - this.y : this.y - lo, top = go > 0 ? 3.7 : 2.8, want = go * Math.min(top, Math.sqrt(Math.max(0, 2 * 3.2 * left)))
+    this.v += Math.max(-5 * dt, Math.min(5 * dt, want - this.v)); this.y = Math.max(lo, Math.min(hi, this.y + this.v * dt))
+    this.ledge.y = base + this.y; this.group.position.y = base + this.y
+    void this.w
   }
 }
 
@@ -150,12 +191,16 @@ export class World {
       this.ink.zones[i]!.set(...this.doorOf(l, island.lots[i]!.flip), -1); this.ink.spans[i]!.set(l.s0, l.s1, 1e4, 0)
     })
     for (let i = lots.length; i < ALWAYS; i++) { this.ink.zones[i]!.set(0, -999, 0, -1); this.ink.spans[i]!.set(-1e5, -1e5, 1e4, 0) }
+    this.lines.length = this.ropes.length = 0
     this.ledgeSets = lots.map((l, i) => {
       const out: Ledge[] = [{ id: `s${i}`, x0: l.s0, x1: l.s1, y: l.y, stone: true, lit: true }], n = lots[i + 1]
       if (n) {
         const [a, b] = island.strip.flight(l, n)
         out[0]!.x1 = a; out.push({ id: `f${i}`, x0: a, x1: b, y: l.y, y1: n.y, stone: true, lit: true }, { id: `e${i}`, x0: b, x1: n.s0 + 0.1, y: n.y, stone: true, lit: true })
       }
+      const set = island.lots[i]!.kind === 'set' ? island.sets?.[island.lots[i]!.id] : undefined
+      set?.ledges?.forEach((q, n) => out.push({ id: `k${i}.${n}`, x0: l.s + q.x0, x1: l.s + q.x1, y: l.y + q.y, y1: q.y1 === undefined ? undefined : l.y + q.y1, lit: false, bounce: q.bounce }))
+      set?.lines?.forEach((q, n) => this.lines.push({ id: `l${i}.${n}`, x0: l.s + q.from[0], y0: l.y + q.from[1], x1: l.s + q.to[0], y1: l.y + q.to[1], lit: false }))
       return out
     })
     this.terraces = lots.map((l, i) => {
@@ -169,8 +214,11 @@ export class World {
     this.ink.freshShadows()
   }
   /** Somebody new in town. They stand where `at` says until told otherwise. */
-  person(look: OwnerLook, seed: number, colours?: Partial<Colours>): Folk { const f = new Folk(this.bones, this.folkMat, look, seed, colours); this.folk.push(f); this.scene.add(f.mesh); return f }
+  person(look: OwnerLook, seed: number, colours?: Partial<Colours>, holds?: Holds): Folk { const f = new Folk(this.bones, this.folkMat, look, seed, colours, holds); this.folk.push(f); this.scene.add(f.mesh); return f }
   goodbye(f: Folk): void { const i = this.folk.indexOf(f); if (i >= 0) this.folk.splice(i, 1); f.dispose() }
+  gulls(homes: { p: Vector3; yaw: number }[], zone: number, away: Vector3): Gulls { return new Gulls(this.bones, this.folkMat, homes, zone, away) }
+  /** Something else to stand on, lit along with its place. */
+  carry(i: number, l: Ledge): void { l.lit = !!l.stone || (this.glows[i]!.level > 0 && l.y < this.lot(i).y + TOPS[this.glows[i]!.level]!); this.ledgeSets[i]!.push(l); this.near.clear() }
   private doorOf(l: Lot, flip: number): V3 { return this.out(l, DOOR * flip, 1.4, 0.6) }
   /** A point given in a building's own metres. */
   out(l: Lot, x: number, y: number, z: number): V3 { const r = FACADE - z; return [l.x + l.tx * x + l.tz * r, l.y + y, l.z + l.tz * x - l.tx * r] }
@@ -182,7 +230,7 @@ export class World {
     useStrip(this.island.strip)
     const p = new Place(this, i, build(this.island, i))
     this.places[i] = p; this.town.add(p.group); this.ink.freshShadows()
-    for (const q of p.notes.platforms) this.ledgeSets[i]!.push({ id: `x${i}.${this.ledgeSets[i]!.length}`, x0: q.s0, x1: q.s1, y: q.y, lit: false, bounce: q.kind === 'awning' ? 15.5 : undefined })
+    for (const q of p.notes.platforms) this.carry(i, { id: `x${i}.${this.ledgeSets[i]!.length}`, x0: q.s0, x1: q.s1, y: q.y, lit: false, bounce: q.kind === 'awning' ? 15.5 : undefined })
     this.near.clear()
     return true
   }
@@ -204,10 +252,11 @@ export class World {
     else if (!was) { g.at = this.clock; g.top = 0; g.heat = 1 } else if (level > was) g.heat = 1
     const t = this.terraces[i]!; t.forEach((l, n) => { l.lit = level > n })
     for (const l of this.ledgeSets[i]!) if (!l.stone) l.lit = l.y < this.lot(i).y + TOPS[level]!
+    for (const l of this.lines) if (l.id.startsWith(`l${i}.`)) l.lit = level > 0
     this.near.clear()
   }
   /** Everything of one place goes dark. */
-  douse(i: number): void { const g = this.glows[i]!; g.level = 0; g.top = 0; g.at = 0; for (const l of [...this.terraces[i]!, ...this.ledgeSets[i]!]) if (!l.stone) l.lit = false; this.near.clear() }
+  douse(i: number): void { const g = this.glows[i]!; g.level = 0; g.top = 0; g.at = 0; for (const l of [...this.terraces[i]!, ...this.ledgeSets[i]!]) if (!l.stone) l.lit = false; for (const l of this.lines) if (l.id.startsWith(`l${i}.`)) l.lit = false; this.near.clear() }
   /** The great wave from a beacon: it lights this place to the top and wakes up everything it passes. */
   beacon(i: number, also: number[] = []): void {
     const l = this.lot(i), from = new Vector3(...this.out(l, BEACON.x, BEACON.y, -0.4))
@@ -297,10 +346,14 @@ export class World {
 
   // ---------------------------------------------------------------- one frame
   private lane = 0.9
+  /** gulls went up this frame */
+  scared = false
   update(dt: number, keys: Keys): Motion[] {
     this.clock += dt
     const strip = useStrip(this.island.strip), body = this.body, ink = this.ink
     this.ground.max = strip.max - 0.4
+    this.scared = false
+    for (const p of this.places) p?.lift?.update(dt, body.on, this.lot(p.i).y)
     this.motions = body.move(dt, keys, this.ground)
     for (const all of this.answers.values()) for (const a of all) a?.update(dt, body.on)
     const b = body.drawn(), i = strip.lotAt(b.x).i
@@ -395,8 +448,21 @@ export class World {
     o.look = near ? this.kid.light : null
     void at
   }
+  /** People on the pier: they do what they do, look up when you come by, and huddle when it goes dark. */
+  private passer(f: Folk, e: Extra, l: Lot, lit: boolean): void {
+    const b = this.body, close = Math.abs(l.s + e.at[0] - b.x) < 3.4 && Math.abs(b.y - l.y - e.at[1]) < 5
+    f.look = close && e.pose !== 'work' ? this.kid.light : null
+    if (f.pose === 'startle') return
+    f.pose = lit ? e.pose : (e.dark ?? 'cold')
+    if (!e.stroll) return
+    const T = e.stroll / 0.85, u = (this.clock + e.seed * 1.7) % (2 * T + 4), out = u < T ? u * 0.85 : u < T + 2 ? e.stroll : u < 2 * T + 2 ? e.stroll - (u - T - 2) * 0.85 : 0, way = u < T ? 1 : u < T + 2 ? 0 : u < 2 * T + 2 ? -1 : 0
+    if (!lit) { f.pace = 0; return }
+    f.at.set(...this.out(l, e.at[0] + out - e.stroll / 2, e.at[1], e.at[2])); f.pace = way * 0.85
+    const yaw = yawAt(l.s + e.at[0]) + (way ? way * 1.35 : 0); f.yaw += Math.atan2(Math.sin(yaw - f.yaw), Math.cos(yaw - f.yaw)) * 0.12
+  }
   private crowd(dt: number): void {
     const c = this.now.look
+    for (const p of this.places) if (p?.gulls && p.group.visible) { if (p.gulls.update(dt, this.kid.light)) this.scared = true }
     for (const f of this.folk) { const far = Math.hypot(f.at.x - c.x, f.at.z - c.z); f.mesh.visible = far < 34; if (f.mesh.visible) f.update(dt) }
     this.bones.send()
   }
@@ -415,6 +481,7 @@ export class World {
       const lit = this.glows[p.i]!, t = lit.level ? this.clock - Math.max(lit.at, 0) : 0
       for (const m of p.movers) { const on = this.past(p.i, [m.group.position.x, m.group.position.y, m.group.position.z]) > 0; m.update(on ? Math.max(0.001, lit.at < 0 ? this.clock + 10 : t) : 0) }
       if (p.owner) this.keeper(p, lit.level, at)
+      for (const [f, e] of p.extras) this.passer(f, e, l, lit.level > 0)
     }
   }
 }
