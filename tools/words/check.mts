@@ -1,0 +1,386 @@
+/**
+ * Reads the town the way a player will, and refuses what would let them down:
+ * words that are too many or banned, jobs whose answers fail, small games that
+ * can't be won, moths that can't be caught.
+ *
+ *   node tools/words/check.mts                     every district there is
+ *   node tools/words/check.mts saltwick-1 deepwick-2
+ *
+ * Python runs in the python3 of this computer, which is quick. The real engines
+ * run the same jobs in tests/town.
+ */
+import { spawnSync } from 'node:child_process'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import type { District, Floor, Job, Opener, Step } from '../../src/content/town.ts'
+import { road } from '../../src/content/path.ts'
+import { dialsOf, fill, settings } from '../../src/stage/dials.ts'
+import { roadsFrom } from '../../src/stage/roads.ts'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
+const townDir = join(root, 'src/content/town')
+const deckDir = join(root, 'src/content/deck')
+
+const bad: string[] = []
+const soft: string[] = []
+let where = ''
+const no = (msg: string): void => void bad.push(`${where}: ${msg}`)
+const hmm = (msg: string): void => void soft.push(`${where}: ${msg}`)
+
+// ---- words -----------------------------------------------------------------
+
+const banned: [RegExp, string][] = [
+  [/\b(lessons?|exercises?|tasks?|courses?|students?|homework|quiz)\b/i, 'school word'],
+  [/\b(kids?)\b/i, 'says kid'],
+  [/\b(incorrect|well done|good job|great job|awesome|amazing|perfect|congratulations|nice work)\b/i, 'praise or verdict word'],
+  [/\b(display|displays|reconcile|utilize|iterate|initialize|parameter|argument)\b/i, 'word a beginner would not use'],
+  [/\b(relay|python|java\b)/i, 'names the tool'],
+  [/\b\w+_next\b/, 'name ending in _next'],
+  [/\b(simply|just|easy|easily|obviously|of course)\b/i, 'word that makes a hard thing sound easy'],
+  [/[!]/, 'exclamation mark'],
+  [/;/, 'semicolon'],
+  [/[—–]/, 'long dash'],
+  [/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u, 'emoji'],
+  [/\b(oops|yay|hooray|don't worry|you got this|let's)\b/i, 'cheerleading'],
+  [/\b(beer|wine|gun|kill|god|church|mosque|temple|bet|casino)\b/i, 'not for this town'],
+]
+/** Owners talk like people, so a few of these are theirs to use. */
+const ownersMay = /just|perfect|easy|of course|exclamation|quiz|!/i
+
+const words = (s: string): number => s.replace(/`[^`]*`/g, 'x').split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length
+
+function text(s: string | undefined, what: string, limit: number, owner = false): void {
+  if (s === undefined || !s.trim()) return no(`${what} is empty`)
+  const n = words(s)
+  if (n > limit) no(`${what} is ${n} words, the limit is ${limit}: "${s}"`)
+  const bare = s.replace(/`[^`]*`/g, ' ')
+  for (const [re, why] of banned) {
+    const hit = re.exec(bare)
+    if (hit && !(owner && ownersMay.test(hit[0]))) no(`${what} has "${hit[0]}" (${why}): "${s}"`)
+  }
+  if (/\s{2,}|^\s|\s$/.test(s)) no(`${what} has stray spaces: "${s}"`)
+}
+
+// ---- running things -----------------------------------------------------------
+
+interface Ran {
+  out: string
+  value?: unknown
+  text?: string
+  printed?: string
+  error?: string
+  given?: Record<string, string>
+  lines?: [number, number, Record<string, string>, string][]
+}
+interface Ask {
+  id: string
+  code: string
+  setup?: string
+  call?: string
+  trace?: boolean
+}
+const queue: Ask[] = []
+const later: ((r: Record<string, Ran>) => void)[] = []
+function ask(q: Omit<Ask, 'id'>): string {
+  const id = `q${queue.length}`
+  queue.push({ id, ...q })
+  return id
+}
+/** Check something once everything has run. Remembers which building it belongs to. */
+function then(f: (r: Record<string, Ran>) => void): void {
+  const here = where
+  later.push(r => {
+    where = here
+    f(r)
+  })
+}
+
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+const tidy = (s: unknown): string => String(s).replace(/\s+$/, '')
+
+function passes(job: Job, code: string): (r: Record<string, Ran>) => { ok: boolean; note: string } {
+  if (job.mode === 'stdout') {
+    const ids = job.checks.map(c => ask({ code, setup: c.setup }))
+    return r => {
+      for (const [i, id] of ids.entries()) {
+        const got = r[id]!
+        if (got.error) return { ok: false, note: `night ${i + 1}: ${got.error}` }
+        if (tidy(got.out) !== tidy(job.checks[i]!.want)) return { ok: false, note: `night ${i + 1}: said ${JSON.stringify(got.out)}, wanted ${JSON.stringify(job.checks[i]!.want)}` }
+      }
+      return { ok: true, note: '' }
+    }
+  }
+  const ids = job.checks.map(c => ask({ code: (c.setup ? `${c.setup}\n` : '') + code, call: c.call }))
+  return r => {
+    for (const [i, id] of ids.entries()) {
+      const got = r[id]!
+      if (got.error) return { ok: false, note: `night ${i + 1}: ${got.error}` }
+      if (!same(got.value, job.checks[i]!.want) && !(typeof got.value === 'number' && Math.abs(got.value - Number(job.checks[i]!.want)) < 1e-6)) {
+        return { ok: false, note: `night ${i + 1}: gave ${got.text}, wanted ${JSON.stringify(job.checks[i]!.want)}` }
+      }
+    }
+    return { ok: true, note: '' }
+  }
+}
+
+// ---- the deck ------------------------------------------------------------------
+
+type DeckStep = Job & { id: string; prompt: string; role?: string; use?: string }
+const deck = new Map<string, DeckStep>()
+for (const f of readdirSync(deckDir)) {
+  if (!f.endsWith('.json') || f === 'outline.json') continue
+  for (const l of JSON.parse(readFileSync(join(deckDir, f), 'utf8'))) for (const s of [...l.steps, ...l.practice]) deck.set(s.id, s)
+}
+
+const runsHere = (mode: string, id: string): boolean => (mode === 'stdout' || mode === 'function') && !/^(67|git)-/.test(id)
+
+function jobOf(step: Step): (Job & { id?: string }) | null {
+  if (typeof step.task !== 'string') return step.task
+  const d = deck.get(step.task)
+  if (!d) no(`the deck has no ${step.task}`)
+  return d ?? null
+}
+
+function step(s: Step, place: string): void {
+  text(s.ask, 'ask', 12, true)
+  text(s.job, 'job', 35)
+  text(s.done, 'done', 10, true)
+  const job = jobOf(s)
+  if (!job) return
+  const own = typeof s.task !== 'string'
+  if (!job.checks.length && job.mode !== 'git') no('no nights to run')
+  if (own && !job.answers.length) no('a job of its own needs an answer')
+  if (runsHere(job.mode, place)) {
+    if (own) {
+      job.answers.forEach((code, i) => {
+        const run = passes(job, code)
+        then(r => {
+          const v = run(r)
+          if (!v.ok) no(`answer ${i + 1} fails, ${v.note}`)
+        })
+      })
+      for (const w of job.wrong ?? []) {
+        text(w.slip, 'slip', 14)
+        const run = passes(job, w.code)
+        if (!job.any) then(r => {
+          if (run(r).ok) no(`the wrong program "${w.slip}" passes`)
+        })
+      }
+      if (!job.any && !job.wrong?.length && !job.starter) hmm('no wrong programs written for this job')
+    }
+    // Every lantern on the board is explained, and nothing else is.
+    if (job.mode === 'stdout') {
+      const setups = job.checks.map(c => c.setup ?? '')
+      const id = ask({ code: 'pass', setup: setups[0] })
+      then(r => {
+        const names = Object.keys(r[id]!.given ?? {})
+        for (const n of names) {
+          if (!s.given?.[n]) no(`the lantern \`${n}\` is not explained in given`)
+          if (!s.job.includes(`\`${n}\``)) no(`the job never mentions \`${n}\``)
+        }
+        for (const n of Object.keys(s.given ?? {})) if (!names.includes(n)) no(`given explains \`${n}\`, which is not hanging there`)
+      })
+    }
+  }
+  for (const [n, what] of Object.entries(s.given ?? {})) text(what, `given ${n}`, 7)
+  // Exact words on the sign have to be in the order.
+  if (job.mode === 'stdout' && !job.any) {
+    const always = job.checks.map(c => String(c.want).split('\n')).reduce((a, b) => a.filter(l => b.includes(l)))
+    for (const l of always) if (/[A-Za-z]/.test(l) && !['True', 'False'].includes(l) && !s.job.includes(l)) no(`the sign always says "${l}" but the job never does`)
+  }
+}
+
+// ---- the small games ------------------------------------------------------------
+
+function opener(o: Opener, f: Floor): void {
+  if (o.kind === 'none' || o.kind === 'set') {
+    if (o.kind === 'set') text(o.ask, 'opener ask', 10)
+    return
+  }
+  if (o.kind === 'leap') {
+    text(o.why, 'why', 14)
+    if (new Set(o.planks).size !== 3) no('two planks say the same')
+    const id = ask({ code: o.code })
+    then(r => {
+      const got = r[id]!
+      const said = got.error ? `Error` : tidy(got.out)
+      if (tidy(o.planks[o.right]) !== said) no(`leap: the program says ${JSON.stringify(said)} but the right plank is ${JSON.stringify(o.planks[o.right])}${got.error ? ` (${got.error})` : ''}`)
+    })
+    if (o.code.split('\n').length > 9) hmm('leap: more than 9 lines to read')
+    return
+  }
+  if (o.kind === 'toy') {
+    text(o.ask, 'opener ask', 10)
+    const dials = dialsOf(o.code)
+    if (!dials.length) return no('toy: no dials in the code')
+    const start = ask({ code: fill(o.code, dials.map(d => d.start)) })
+    const all = settings(dials).slice(0, 400)
+    const ids = all.map(v => ask({ code: fill(o.code, v) }))
+    then(r => {
+      if (tidy(r[start]!.out) === tidy(o.goal)) no('toy: it already says the goal at the start')
+      const wins = ids.filter(id => tidy(r[id]!.out) === tidy(o.goal)).length
+      if (!wins) no(`toy: no setting says ${JSON.stringify(o.goal)}`)
+      const broken = ids.filter(id => r[id]!.error).length
+      if (broken === ids.length) no(`toy: every setting fails, ${r[ids[0]!]!.error}`)
+    })
+    return
+  }
+  // carry
+  if (!o.stops.length || o.stops.length > 3) no(`carry: ${o.stops.length} stops, 1 to 3 are allowed`)
+  const id = ask({ code: o.code, trace: true })
+  const lines = o.code.split('\n')
+  if (lines.length > 10) hmm('carry: more than 10 lines')
+  then(r => {
+    const got = r[id]!
+    if (got.error) no(`carry: the program stops with ${got.error}`)
+    const seen = got.lines ?? []
+    for (const st of o.stops) {
+      const at = seen.map((l, i) => ({ l, i })).filter(x => x.l[0] === st.line)[(st.visit ?? 1) - 1]
+      if (!at) {
+        no(`carry: line ${st.line} is not reached ${st.visit ?? 1} time(s)`)
+        continue
+      }
+      const next = seen[at.i + 1]
+      if (st.pick === 'road' || st.pick === 'out') {
+        const roads = roadsFrom(lines, st.line, next?.[0] ?? 0)
+        if (roads.length < 2) no(`carry: from line ${st.line} there is only one road`)
+      }
+      if (st.pick === 'value') {
+        if (!st.wrong) no(`carry: the stop at line ${st.line} needs two wrong answers`)
+        const printed = got.out.slice(at.l[1], next?.[1]).replace(/\n$/, '')
+        const changed = Object.entries(next?.[2] ?? {}).filter(([k, v]) => at.l[2][k] !== v).map(([, v]) => v)
+        const truth = printed !== '' ? printed : (changed[0] ?? '')
+        if (truth === '') no(`carry: line ${st.line} makes nothing to ask about`)
+        for (const w of st.wrong ?? []) if (w === truth || w === truth.replace(/^'(.*)'$/, '$1')) no(`carry: "${w}" is right, not wrong, at line ${st.line}`)
+      }
+      if (st.pick === 'lantern' && Object.keys(at.l[2]).length < 2) no(`carry: at line ${st.line} there is only one lantern to choose`)
+    }
+  })
+  void f
+}
+
+function floor(f: Floor): void {
+  opener(f.opener, f)
+  if (!f.tell.length || f.tell.length > 2) no('tell has one or two lines')
+  f.tell.forEach((t, i) => text(t, `tell ${i + 1}`, 14))
+  text(f.deep, 'deep', 62)
+  f.scrap.notes.forEach((n, i) => (i < 2 ? text(n, `note ${i + 1}`, 20) : n.includes('___') || n.includes('...') ? null : no('the third note has no holes in it')))
+  const shown = [f.ask, f.job, ...f.tell, f.opener.kind === 'leap' ? f.opener.why : '', 'ask' in f.opener ? f.opener.ask : '', f.done].join(' ')
+  if (words(shown) > 96) hmm(`${words(shown)} words on one floor`)
+}
+
+// ---- the whole district -----------------------------------------------------------
+
+function district(d: District, file: string): void {
+  where = file
+  const plan = road.filter(s => s.island === d.island)[d.index]
+  if (!plan) return no('no such district on the road')
+  if (plan.name !== d.name) no(`the road calls this district ${plan.name}`)
+  const want = plan.lessons.join(' ')
+  const have = d.places.map(p => p.id).join(' ')
+  if (want !== have) no(`buildings should be: ${want}\n    but are: ${have}`)
+  const owners = new Set<string>()
+  for (const p of d.places) {
+    where = `${file} ${p.id}`
+    if (words(p.name) > 3) no(`the name "${p.name}" is over 3 words`)
+    text(p.arrive, 'arrive', 12, true)
+    text(p.lit, 'lit', 10, true)
+    text(p.idea, 'idea', 8)
+    if (owners.has(p.owner.name)) no(`two owners called ${p.owner.name}`)
+    owners.add(p.owner.name)
+    if (p.features.length < 2) no('two or three features, please')
+    const kinds = p.floors.map(f => f.opener.kind)
+    if (kinds[0] === kinds[1] || kinds[1] === kinds[2]) no(`the same small game twice running: ${kinds.join(', ')}`)
+    p.floors.forEach((f, i) => {
+      where = `${file} ${p.id} floor ${i}`
+      step(f, p.id)
+      floor(f)
+      if (runsHere('stdout', p.id)) {
+        const id = ask({ code: f.scrap.code })
+        then(r => {
+          if (r[id]!.error && !/input|EOF/.test(r[id]!.error!)) no(`the scrap does not run on its own: ${r[id]!.error}`)
+        })
+      }
+    })
+    where = `${file} ${p.id} beacon`
+    step(p.beacon, p.id)
+    if (p.returns.length !== 3) no('three returns')
+    p.returns.forEach((v, i) => {
+      where = `${file} ${p.id} return ${i}`
+      if (words(v.who) > 5) no(`who is over 5 words: ${v.who}`)
+      step(v, p.id)
+    })
+    const used = [...p.floors, p.beacon, ...p.returns].map(s => s.task).filter((t): t is string => typeof t === 'string')
+    where = `${file} ${p.id}`
+    for (const t of new Set(used)) if (used.filter(x => x === t).length > 1) no(`${t} is used twice`)
+  }
+
+  where = `${file} moth`
+  text(d.moth.epithet, 'epithet', 6)
+  text(d.moth.hello, 'hello', 12, true)
+  text(d.moth.bye, 'bye', 12, true)
+  if (d.moth.eyes.length < 3 || d.moth.eyes.length > 5) no('three to five eyes')
+  d.moth.eyes.forEach((e, i) => {
+    where = `${file} moth eye ${i}`
+    if (!plan.lessons.includes(e.lesson)) no(`${e.lesson} is not in this district`)
+    if (!runsHere('stdout', e.lesson)) return
+    const id = ask({ code: e.read, setup: 'def dark(n):\n    print(n)' })
+    then(r => {
+      const got = r[id]!
+      if (got.error) return no(`read stops with ${got.error}`)
+      const out = got.out.trim().split(/\s+/).filter(Boolean)
+      if (out.some(x => !/^-?\d+$/.test(x))) no(`dark() was given something that is not a whole number: ${out.join(' ')}`)
+      const gone = new Set(out.map(Number).filter(n => n >= 0 && n <= 6))
+      if (gone.size < 2) no(`only ${gone.size} ledges go dark`)
+      if (gone.size > 6) no('no ledge is safe')
+    })
+    const h = e.hit
+    if (h.kind === 'throw') {
+      text(h.claim, 'claim', 10)
+      const pairs = h.values.map(v => {
+        const name = free(h.code, h.truth)
+        return [ask({ code: h.code, setup: `${name} = ${v}` }), ask({ code: h.truth, setup: `${name} = ${v}` })] as const
+      })
+      then(r => {
+        const caught = pairs.filter(([a, b]) => r[a]!.out !== r[b]!.out || r[a]!.error !== r[b]!.error).length
+        if (!caught) no('no value catches this moth')
+        if (caught === 3) no('every value catches this moth, so there is nothing to work out')
+      })
+    } else {
+      text(h.should, 'should', 18)
+      const all = h.code.split('\n')
+      if (h.line < 1 || h.line > all.length) return no('mend: no such line')
+      const mended = all.map((l, k) => (k === h.line - 1 ? h.right : l)).join('\n')
+      if (mended === h.code) no('mend: the right line is the line that is there')
+    }
+  })
+}
+
+/** The one name a small program uses without making it. */
+function free(a: string, b: string): string {
+  const src = `${a}\n${b}`
+  const made = new Set([...src.matchAll(/^\s*(\w+)\s*[-+*/]?=(?!=)/gm)].map(m => m[1]).concat([...src.matchAll(/\bfor\s+(\w+)/g)].map(m => m[1])))
+  const py = new Set('print if else elif for in range and or not True False None def return while len str int float max min sum sorted list set dict lambda import from is break continue pass abs round append'.split(' '))
+  const names = [...src.replace(/"[^"]*"|'[^']*'/g, '').matchAll(/(?<![.\w])([a-z_]\w*)/g)].map(m => m[1]!).filter(n => !py.has(n) && !made.has(n))
+  return names[0] ?? 'x'
+}
+
+const wanted = process.argv.slice(2).filter(a => !a.startsWith('-')).map(a => basename(a, '.ts'))
+const files = existsSync(townDir) ? readdirSync(townDir).filter(f => /^\w+-\d+\.ts$/.test(f) && (!wanted.length || wanted.includes(basename(f, '.ts')))) : []
+for (const f of files.sort()) {
+  const mod = (await import(pathToFileURL(join(townDir, f)).href)) as { district: District }
+  district(mod.district, basename(f, '.ts'))
+}
+const ran = spawnSync('python3', [join(root, 'tools/words/run.py')], { input: JSON.stringify(queue), encoding: 'utf8', maxBuffer: 1 << 28 })
+if (ran.status !== 0) {
+  console.error(ran.stderr)
+  process.exit(2)
+}
+const results = JSON.parse(ran.stdout) as Record<string, Ran>
+for (const f of later) f(results)
+
+for (const m of soft) console.log(`  look at  ${m}`)
+for (const m of bad) console.log(`  WRONG    ${m}`)
+console.log(`${files.length} district${files.length === 1 ? '' : 's'}, ${queue.length} programs run, ${bad.length} wrong, ${soft.length} to look at`)
+process.exit(bad.length ? 1 : 0)

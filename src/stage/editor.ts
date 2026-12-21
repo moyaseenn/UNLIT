@@ -1,0 +1,272 @@
+/**
+ * The place where code is written. There is no box and no gutter: it is light
+ * on a wall, thrown there by your lamp. CodeMirror does the typing, this file
+ * decides what may be touched, what Enter means and where every letter is on
+ * the screen, so the flame can walk on it.
+ */
+import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
+import { defaultKeymap, history, historyKeymap, indentLess, indentMore, insertNewlineAndIndent } from '@codemirror/commands'
+import { java } from '@codemirror/lang-java'
+import { python } from '@codemirror/lang-python'
+import { bracketMatching, HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language'
+import { Annotation, Compartment, EditorSelection, EditorState, Prec, StateEffect, StateField, type Extension, type Range } from '@codemirror/state'
+import { Decoration, type DecorationSet, drawSelection, EditorView, keymap, tooltips } from '@codemirror/view'
+import { tags as t } from '@lezer/highlight'
+import type { Lang } from '../engine/types'
+
+export interface Span {
+  /** 1-based line, 0-based columns, end not included */
+  line: number
+  c0: number
+  c1: number
+}
+
+export interface EditorOptions {
+  code?: string
+  lang?: Lang
+  /** only these parts can change; Tab goes to the next one */
+  holes?: Span[]
+  /** Enter on a single line runs it instead of starting a second one */
+  enterRuns?: boolean
+  /** quotes and brackets close themselves */
+  closing?: boolean
+  fixed?: boolean
+  label?: string
+  onChange?(code: string): void
+  onRun?(): void
+  onLeave?(): void
+}
+
+const ink = HighlightStyle.define([
+  { tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword, t.operatorKeyword, t.modifier], class: 'c-key' },
+  { tag: [t.string, t.special(t.string), t.character], class: 'c-str' },
+  { tag: [t.number, t.integer, t.float], class: 'c-num' },
+  { tag: [t.bool, t.null, t.atom, t.self], class: 'c-num' },
+  { tag: [t.function(t.variableName), t.function(t.propertyName), t.standard(t.variableName)], class: 'c-fn' },
+  { tag: [t.definition(t.variableName), t.function(t.definition(t.variableName)), t.className, t.definition(t.className), t.typeName], class: 'c-def' },
+  { tag: [t.lineComment, t.blockComment, t.comment], class: 'c-note' },
+  { tag: [t.operator, t.punctuation, t.paren, t.squareBracket, t.brace, t.separator, t.derefOperator], class: 'c-op' },
+])
+
+const setMarks = StateEffect.define<Range<Decoration>[]>()
+const marks = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(value, tr) {
+    value = value.map(tr.changes)
+    for (const e of tr.effects) if (e.is(setMarks)) value = Decoration.set(e.value, true)
+    return value
+  },
+  provide: f => EditorView.decorations.from(f),
+})
+
+const setHoles = StateEffect.define<{ from: number; to: number }[] | null>()
+/** set by the game, not by the player's hands */
+const fromGame = Annotation.define<boolean>()
+
+/** The parts that may change, kept in step while the text around them grows. */
+const holesField = StateField.define<{ from: number; to: number }[] | null>({
+  create: () => null,
+  update(value, tr) {
+    for (const e of tr.effects) if (e.is(setHoles)) return e.value
+    if (!value || !tr.docChanged) return value
+    return value.map(h => ({ from: tr.changes.mapPos(h.from, -1), to: tr.changes.mapPos(h.to, 1) }))
+  },
+})
+
+const onlyHoles = EditorState.transactionFilter.of(tr => {
+  const holes = tr.startState.field(holesField)
+  if (!holes || tr.effects.some(e => e.is(setHoles)) || tr.annotation(fromGame)) return tr
+  if (tr.docChanged) {
+    let ok = true
+    tr.changes.iterChanges((a, b, _c, _d, text) => {
+      if (text.lines > 1 || !holes.some(h => a >= h.from && b <= h.to)) ok = false
+    })
+    if (!ok) return []
+  }
+  return tr
+})
+const holeMarks = EditorView.decorations.compute([holesField, 'doc'], state => {
+  const holes = state.field(holesField)
+  if (!holes) return Decoration.none
+  return Decoration.set(
+    holes.filter(h => h.to > h.from).map(h => Decoration.mark({ class: 'c-hole' }).range(h.from, h.to)),
+    true,
+  )
+})
+
+export class Editor {
+  readonly view: EditorView
+  private locked = new Compartment()
+  private closing = new Compartment()
+  private tongue = new Compartment()
+  private opts: EditorOptions
+
+  constructor(parent: HTMLElement, opts: EditorOptions = {}) {
+    this.opts = opts
+    this.view = new EditorView({ parent, state: this.fresh(opts) })
+    if (opts.holes) this.holes(opts.holes)
+  }
+
+  private fresh(opts: EditorOptions): EditorState {
+    const run = () => {
+      this.opts.onRun?.()
+      return true
+    }
+    const extensions: Extension[] = [
+      history(),
+      drawSelection({ cursorBlinkRate: 1100 }),
+      this.closing.of(opts.closing ? closeBrackets() : []),
+      this.tongue.of(tongueOf(opts.lang ?? 'python')),
+      this.locked.of([EditorState.readOnly.of(!!opts.fixed), EditorView.editable.of(!opts.fixed)]),
+      indentUnit.of('    '),
+      EditorState.tabSize.of(4),
+      bracketMatching(),
+      syntaxHighlighting(ink),
+      marks,
+      holesField,
+      onlyHoles,
+      holeMarks,
+      tooltips({ position: 'fixed' }),
+      EditorView.contentAttributes.of({
+        'aria-label': opts.label ?? 'Your code',
+        spellcheck: 'false',
+        autocorrect: 'off',
+        autocapitalize: 'off',
+        translate: 'no',
+        'data-gramm': 'false',
+      }),
+      Prec.highest(
+        keymap.of([
+          { key: 'Mod-Enter', run },
+          { key: 'Ctrl-Enter', run },
+          {
+            key: 'Enter',
+            run: view => {
+              if (this.opts.enterRuns && view.state.doc.lines === 1) return run()
+              if (view.state.field(holesField)) return this.nextHole(1) || run()
+              return insertNewlineAndIndent(view)
+            },
+            shift: insertNewlineAndIndent,
+          },
+          { key: 'Tab', run: view => (view.state.field(holesField) ? this.nextHole(1) || true : indentMore(view)), shift: view => (view.state.field(holesField) ? this.nextHole(-1) || true : indentLess(view)) },
+          {
+            key: 'Escape',
+            run: () => {
+              this.opts.onLeave?.()
+              return true
+            },
+          },
+        ]),
+      ),
+      keymap.of([...(opts.closing ? closeBracketsKeymap : []), ...defaultKeymap, ...historyKeymap]),
+      EditorView.updateListener.of(u => {
+        if (u.docChanged && !u.transactions.every(tr => tr.annotation(fromGame))) this.opts.onChange?.(this.code)
+      }),
+    ]
+    return EditorState.create({ doc: opts.code ?? '', extensions })
+  }
+
+  get code(): string {
+    return this.view.state.doc.toString()
+  }
+
+  /** Put text on the wall. Not something the player typed. */
+  write(code: string, holes: Span[] | null = null): void {
+    this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: code }, annotations: fromGame.of(true), effects: setHoles.of(null) })
+    this.holes(holes)
+    this.mark([])
+  }
+
+  holes(spans: Span[] | null): void {
+    const doc = this.view.state.doc
+    const at = spans?.map(s => {
+      const line = doc.line(s.line)
+      return { from: line.from + s.c0, to: line.from + s.c1 }
+    })
+    this.view.dispatch({ effects: setHoles.of(at ?? null) })
+    if (at?.[0]) this.view.dispatch({ selection: EditorSelection.range(at[0].from, at[0].to) })
+  }
+
+  private nextHole(way: 1 | -1): boolean {
+    const holes = this.view.state.field(holesField)
+    if (!holes || holes.length < 2) return false
+    const at = this.view.state.selection.main.head
+    const now = holes.findIndex(h => at >= h.from && at <= h.to)
+    const next = holes[now + way]
+    if (!next) return false
+    this.view.dispatch({ selection: EditorSelection.range(next.from, next.to) })
+    return true
+  }
+
+  setup(opts: Partial<EditorOptions>): void {
+    this.opts = { ...this.opts, ...opts }
+    const effects = []
+    if (opts.fixed !== undefined) effects.push(this.locked.reconfigure([EditorState.readOnly.of(opts.fixed), EditorView.editable.of(!opts.fixed)]))
+    if (opts.closing !== undefined) effects.push(this.closing.reconfigure(opts.closing ? [closeBrackets(), keymap.of(closeBracketsKeymap)] : []))
+    if (opts.lang) effects.push(this.tongue.reconfigure(tongueOf(opts.lang)))
+    this.view.dispatch({ effects })
+  }
+
+  lock(on: boolean): void {
+    this.setup({ fixed: on })
+  }
+
+  focus(atEnd = false): void {
+    this.view.focus()
+    if (atEnd) this.view.dispatch({ selection: { anchor: this.view.state.doc.length } })
+  }
+
+  /** Underline parts of the text: where a moth sits, which line is running. */
+  mark(list: (Partial<Span> & { line: number; class: string })[]): void {
+    const doc = this.view.state.doc
+    const ranges: Range<Decoration>[] = []
+    for (const m of list) {
+      if (m.line < 1 || m.line > doc.lines) continue
+      const line = doc.line(m.line)
+      if (m.c0 === undefined) ranges.push(Decoration.line({ class: m.class }).range(line.from))
+      else {
+        const from = Math.min(line.to, line.from + m.c0)
+        const to = Math.min(line.to, line.from + (m.c1 ?? m.c0 + 1))
+        if (to > from) ranges.push(Decoration.mark({ class: m.class }).range(from, to))
+      }
+    }
+    this.view.dispatch({ effects: setMarks.of(ranges.sort((a, b) => a.from - b.from)) })
+  }
+
+  /** Where a piece of a line is on the screen, in CSS pixels. */
+  box(line: number, c0 = 0, c1?: number): { x0: number; x1: number; y0: number; y1: number } | null {
+    const doc = this.view.state.doc
+    if (line < 1 || line > doc.lines) return null
+    const l = doc.line(line)
+    const a = this.view.coordsAtPos(Math.min(l.to, l.from + c0), 1)
+    const b = this.view.coordsAtPos(Math.min(l.to, l.from + (c1 ?? l.length)), -1)
+    if (!a || !b) return null
+    return { x0: a.left, x1: Math.max(a.left, b.right), y0: a.top, y1: a.bottom }
+  }
+
+  lineText(line: number): string {
+    const doc = this.view.state.doc
+    return line >= 1 && line <= doc.lines ? doc.line(line).text : ''
+  }
+
+  /** What stands under a point on the screen, for asking about it. */
+  wordAt(x: number, y: number): { line: number; c0: number; c1: number; text: string } | null {
+    const pos = this.view.posAtCoords({ x, y })
+    if (pos === null) return null
+    const line = this.view.state.doc.lineAt(pos)
+    const word = this.view.state.wordAt(pos)
+    if (word) return { line: line.number, c0: word.from - line.from, c1: word.to - line.from, text: this.view.state.sliceDoc(word.from, word.to) }
+    const text = this.view.state.sliceDoc(pos, Math.min(line.to, pos + 1))
+    return text.trim() ? { line: line.number, c0: pos - line.from, c1: pos - line.from + 1, text } : null
+  }
+
+  destroy(): void {
+    this.view.destroy()
+  }
+}
+
+function tongueOf(lang: Lang): Extension {
+  if (lang === 'java') return java()
+  if (lang === 'python') return python()
+  return []
+}

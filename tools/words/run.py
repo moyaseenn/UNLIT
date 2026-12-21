@@ -1,0 +1,91 @@
+"""Runs small Python programs for tools/words/check.mts and says what they did.
+
+Reads a JSON list of {id, code, setup?, call?, trace?} on stdin, writes a JSON
+object id -> {out, value?, error?, lines?} on stdout. Each program gets a fresh
+namespace and two seconds."""
+import contextlib
+import io
+import json
+import signal
+import sys
+import types
+
+sys.setrecursionlimit(1500)
+
+
+class Stop(Exception):
+    pass
+
+
+def alarm(*_):
+    raise Stop("took too long")
+
+
+signal.signal(signal.SIGALRM, alarm)
+
+
+def plain(v):
+    if isinstance(v, tuple):
+        return {"tuple": [plain(x) for x in v]}
+    if isinstance(v, (set, frozenset)):
+        return {"set": sorted((plain(x) for x in v), key=repr)}
+    if isinstance(v, list):
+        return [plain(x) for x in v]
+    if isinstance(v, dict):
+        return {str(k): plain(x) for k, x in v.items()}
+    if v is None or isinstance(v, (bool, int, float, str)):
+        return v
+    return {"repr": repr(v)}
+
+
+def one(job):
+    g = {"__name__": "__main__"}
+    out = io.StringIO()
+    res = {}
+    lines = []  # [line, printed before it ran, names before it ran]
+
+    def tracer(frame, event, arg):
+        if frame.f_code.co_filename != "<you>":
+            return None
+        if event == "line":
+            names = {k: repr(v) for k, v in frame.f_locals.items() if not k.startswith("__") and not isinstance(v, (types.FunctionType, types.ModuleType, type))}
+            lines.append([frame.f_lineno, len(out.getvalue()), names, frame.f_code.co_name])
+            if len(lines) > 4000:
+                raise Stop("ran for very long")
+        return tracer
+
+    signal.setitimer(signal.ITIMER_REAL, 2)
+    try:
+        with contextlib.redirect_stdout(out):
+            if job.get("setup"):
+                exec(compile(job["setup"], "<setup>", "exec"), g)
+            res["given"] = {k: repr(v) for k, v in g.items() if not k.startswith("__") and not isinstance(v, (types.FunctionType, types.ModuleType, type))}
+            code = compile(job["code"], "<you>", "exec")
+            if job.get("trace"):
+                sys.settrace(tracer)
+            try:
+                exec(code, g)
+            finally:
+                sys.settrace(None)
+            if job.get("trace"):
+                end = {k: repr(v) for k, v in g.items() if not k.startswith("__") and not isinstance(v, (types.FunctionType, types.ModuleType, type))}
+                lines.append([0, len(out.getvalue()), end, "<module>"])
+            if job.get("call"):
+                before = len(out.getvalue())
+                v = eval(compile(job["call"], "<call>", "eval"), g)
+                res["value"] = plain(v)
+                res["text"] = repr(v)
+                res["printed"] = out.getvalue()[before:]
+    except BaseException as e:  # noqa: BLE001 - every way to fail is an answer here
+        res["error"] = f"{type(e).__name__}: {e}"
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        sys.settrace(None)
+    res["out"] = out.getvalue()
+    if job.get("trace"):
+        res["lines"] = lines
+    return res
+
+
+jobs = json.load(sys.stdin)
+json.dump({j["id"]: one(j) for j in jobs}, sys.stdout)

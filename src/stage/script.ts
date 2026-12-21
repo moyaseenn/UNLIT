@@ -8,6 +8,8 @@
 import type { RepoView, TraceEvent, Val } from '../engine/types'
 
 export type Effect =
+  | { k: 'read'; n: string; v: Val; c0: number; c1: number }
+  | { k: 'calc'; v: Val; c0: number; c1: number }
   | { k: 'set'; n: string; v: Val; was?: Val }
   | { k: 'del'; n: string }
   | { k: 'out'; s: string }
@@ -73,6 +75,12 @@ export function toMoments(events: readonly TraceEvent[]): Moment[] {
     switch (e.k) {
       case 'line':
         open({ kind: 'line', line: e.l, file: e.file, depth: e.d })
+        break
+      case 'read':
+        now.effects.push({ k: 'read', n: e.n, v: e.v, c0: e.c0, c1: e.c1 })
+        break
+      case 'calc':
+        now.effects.push({ k: 'calc', v: e.v, c0: e.c0, c1: e.c1 })
         break
       case 'set': {
         // A change can reach a name in an outer frame (a list changed in place).
