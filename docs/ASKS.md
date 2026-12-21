@@ -54,7 +54,22 @@ Sent with two pictures (our own cast3.png with three circles, and a teapot house
 
 > My two pictures didn't come through, but they're both saved on this Mac. Open them and really look at them before you decide anything about the art. [...] Copy both into docs so every agent can look at them too, and tell them in the team note. Then keep going.
 
-## Monday December 21, 2026, about 4:50 PM CST
+## Monday December 21, 2026, about 4:36 PM CST
 
 > Whatever art style wins your test, use it for the whole game and not just the buildings. The people, the streets, the menus, the code screen and all six islands should look like the same artist made them. Your guide for the people says flat colors right now, so change that if the new style wins.
 
+## Monday December 21, 2026, 4:38 PM CST
+
+Sent with eight pictures from the write-up. They're in docs/pictures as teapot-1 to teapot-8, next to the other two (not in git, somebody else's work).
+
+> I found out how the teapot house was made. Kassondra Krahn built it in 3D, and she got the idea from a painting by Jourdan Tuffan. Pass this to both art tests right now through the team note, and use whatever makes our game look better. It's still your call.
+>
+> Her whole write-up is here: https://80.lv/articles/001agt-002mrs-004adk-embellishing-a-teapot-house-with-cel-shading
+>
+> The painting is here, and it has people in it too, so look at how well they match the building: https://www.artstation.com/artwork/1vPre
+>
+> Eight pictures from the write-up are in this folder. Open them, then copy them next to my other two so every agent can see them: /private/tmp/claude-501/s/516681833179/scratchpad/teapot
+>
+> This is what I think matters most. She used two kinds of black lines, a thick one around the outside of everything and thin ones painted right onto the wood, the tiles and the stone. The thick one wasn't enough by itself. She kept it off the plants because it got too busy. Her first paint looked too real, so she switched to big, simple brush strokes. She made the edges a little lighter and painted in some of the shadows. She lit it with a warm main light, a softer one to fill in the dark parts, and a cool one from behind so the shape pops. And she made a few really good pieces, like planks, bricks and roof tiles, and used them over and over.
+>
+> Learn how she did it, but don't copy the house or put any of her pictures in the game. Then keep going and don't wait for me.
