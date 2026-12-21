@@ -407,7 +407,7 @@ def flash(): pass`
 /** Names already met elsewhere, so nobody turns up twice. */
 const owners = new Map<string, string>()
 
-/** What houses written since December 21 have as well: docs/CONTENT.md. */
+/** What houses written since December 21 have as well: docs/WRITING.md. */
 function newer(p: Place): void {
   if (p.part) text(p.part.says, 'part.says', 14)
   if (p.another) {
