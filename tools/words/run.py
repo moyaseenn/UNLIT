@@ -2,12 +2,14 @@
 
 Reads a JSON list of {id, code, setup?, call?, trace?} on stdin, writes a JSON
 object id -> {out, value?, error?, lines?} on stdout. Each program gets a fresh
-namespace and two seconds."""
+namespace, an empty folder of its own for its files, and two seconds."""
 import contextlib
 import io
 import json
+import os
 import signal
 import sys
+import tempfile
 import types
 
 sys.setrecursionlimit(1500)
@@ -87,5 +89,16 @@ def one(job):
     return res
 
 
+def alone(job):
+    """What one program writes to disk must never help the next one."""
+    home = os.getcwd()
+    with tempfile.TemporaryDirectory(prefix="unlit-words-") as room:
+        os.chdir(room)
+        try:
+            return one(job)
+        finally:
+            os.chdir(home)
+
+
 jobs = json.load(sys.stdin)
-json.dump({j["id"]: one(j) for j in jobs}, sys.stdout)
+json.dump({j["id"]: alone(j) for j in jobs}, sys.stdout)
