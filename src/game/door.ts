@@ -1,0 +1,64 @@
+/** From the street into a program and back out: camera, music, who talks, and what is alight afterwards. */
+import { sound } from '../audio'
+import { places } from '../content/town/all'
+import type { Engine } from '../engine/types'
+import { Floor, type Host, type Outcome } from '../stage/floor'
+import { specOf, type StepName } from '../stage/spec'
+import { BEACON, STAND, type Climb } from '../world/lot'
+import type { Game } from './game'
+
+const STEPS: readonly StepName[] = ['floor0', 'floor1', 'floor2', 'beacon']
+
+/** Which program a building is waiting for: the first light that is still out. */
+export function nextClimb(level: number): Climb | null { return level >= 4 ? null : (level as Climb) }
+
+export async function engineFor(id: string): Promise<Engine> {
+  if (id.startsWith('67-')) return (await import('../engine/java')).java
+  return (await import('../engine/python')).python
+}
+
+export async function enter(g: Game, i: number, climb: Climb): Promise<Outcome> {
+  const w = g.world, stage = g.stage, plan = w.island.lots[i]!, l = w.lot(i), place = places.get(plan.id)!, step = STEPS[climb]!
+  g.busy = true; g.input.free = false; g.input.let(); g.hints.clear()
+  const [spec, engine] = await Promise.all([specOf(place, step), engineFor(plan.id)])
+  stage.fit()
+  const frame = (): void => { const p = stage.plan; w.frame = { ...p.front, w: p.w, h: p.h } }
+  frame(); addEventListener('resize', frame)
+  w.quiet(i); w.go({ k: 'stage', lot: i, climb }, 1.05)
+  sound.music('code', { lit: g.lit(), voices: g.voices() })
+  const spot = l.s + STAND[climb].x * plan.flip
+  // nobody speaks before the picture stands still, or the bubbles hang in the wrong place
+  await Promise.all([g.walkTo(spot), g.wait(1.08)])
+  stage.el.classList.remove('away')
+  w.body.face = -plan.flip as 1 | -1
+  const owner = w.places[i]!.owner!, board = w.answer(i, climb); w.settle()
+  let last = ''
+  const host: Host = {
+    board, engine, notes: sound.notes,
+    sound: (name, n) => sound.stage(name, n),
+    owner: () => w.project([owner.at.x, owner.at.y + owner.tall + 0.1, owner.at.z]),
+    lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
+    draft: id => g.book.draft(id),
+    keep: (id, code) => { last = code; g.book.keep(id, code) },
+  }
+  // whoever is speaking moves their mouth and looks at you
+  const talk = g.each(() => {
+    const up = stage.owner.up
+    owner.voice = up ? 0.5 + 0.5 * Math.sin(g.clock * 19) * Math.sin(g.clock * 7.3) : 0
+    if (up) owner.pose = 'talk'; else if (owner.pose === 'talk') owner.pose = 'idle'
+  })
+  let how: Outcome = 'left'
+  try { how = await new Floor(stage, host, spec).play() } finally {
+    talk(); owner.voice = 0; stage.el.classList.add('away'); removeEventListener('resize', frame)
+    w.quiet(-1); g.input.let(); g.input.free = true; g.busy = false
+  }
+  if (how === 'lit') {
+    g.book.win(plan.id, climb, board.shown, last)
+    if (climb < 3) { w.light(i, climb + 1); sound.play('floor') } else {
+      const from = w.out(l, BEACON.x, BEACON.y, -0.4)
+      w.kindle(from, () => { w.beacon(i); sound.play('beacon') })
+    }
+  } else board.want(null)
+  w.settle(); w.go({ k: 'walk' }, 1.15); g.mood()
+  return how
+}

@@ -1,0 +1,16 @@
+/*
+ * What hangs in the air over the street: a key to press, a name, a few words.
+ * Drawn like the town, never like a web page: no boxes, no bars, no menus on top.
+ */
+.hud { position: fixed; inset: 0; pointer-events: none; overflow: hidden; font-family: "Unlit Voice", sans-serif; color: #fdf0d2; user-select: none; -webkit-user-select: none; font-size: clamp(15px, 2.35vh, 30px); --ink: #120a2a; --paper: #fdf0d2; }
+.hint { position: absolute; left: 0; top: 0; white-space: nowrap; display: flex; align-items: center; gap: .5em; transform-origin: 50% 100%; opacity: 0; transition: opacity .18s; font-weight: 640; text-shadow: 0 0 .1em var(--ink); -webkit-text-stroke: .28em var(--ink); paint-order: stroke fill; }
+.hint.on { opacity: 1; }
+.hint .cap { font-size: 1em; }
+.hint.on .cap { animation: tap 1.5s ease-in-out infinite; }
+@keyframes tap { 0%, 62%, 100% { transform: none; } 74% { transform: translateY(.16em); } }
+@media (prefers-reduced-motion: reduce) { .hint.on .cap { animation: none; } }
+.veil { position: fixed; inset: 0; background: #0a0e2e; pointer-events: none; transition: opacity .5s; }
+/* the stage steps back when a program is left: its code goes out like a lamp */
+.stage { transition: opacity .3s; }
+.stage.away { opacity: 0; }
+.stage.away, .stage.away * { pointer-events: none !important; }

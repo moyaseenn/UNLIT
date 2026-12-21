@@ -58,6 +58,8 @@ export class Answer implements StageBoard {
   got(s: Shape | null): void { this.told = s; this.draw() }
   solid(on: boolean): void { if (on && !this.told) this.told = this.goal; if (on && !this.lit) this.since = 0; this.lit = on; this.draw() }
   /** Lit for good, as it was the last time you were here. */
+  /** what stands there now */
+  get shown(): Shape | null { return this.told ?? this.goal }
   keep(s: Shape): void { this.goal = this.told = s; this.lit = true; this.since = 99; this.draw() }
   moth(at: At | null): void { this.mothAt = at ? this.point(at.row, at.col, 0.32) : null }
   touch(at: At | null): void { if (at?.row === this.bright?.row && at?.col === this.bright?.col) return; this.bright = at; this.draw() }

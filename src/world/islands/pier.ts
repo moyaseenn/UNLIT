@@ -150,6 +150,7 @@ const band: SetPiece = {
 
 const HI = 11.4
 const lift: SetPiece = {
+  wall: 4.75,
   draw(k) {
     const p = k.p
     bright(k, [-3.6, 1.6])
@@ -163,6 +164,11 @@ const lift: SetPiece = {
     // the keeper's hut
     p.ink('mint', PAT.plankV, 'bone'); p.box(2.5, 0, -0.4, 4.7, 2.5, 0.5); k.window(3.6, 1.0, 1.0, 0.95, { z: 0.51, kind: 'flat', bars: 'cross' }); p.ink('coral'); p.box(2.3, 2.5, -0.6, 4.9, 2.66, 0.9, { tx: 0.1 }); k.board(3.6, 3.05, 0.1, 'Up', 0.62, { w: 1.5, frame: 'mustard', back: 'board', mat: 'cream' })
     k.streetLamp(-4.6, 0, 0.4, { h: 3.2, side: 1, r: 5 }); k.crate(-3.4, 0.4, 0.7); k.barrel(-2.75, 0.3, 0.9)
+    // the town gate, shut for the feast: today everybody goes up by lift
+    for (const z of [-0.5, 3.35]) { p.ink('copper'); p.box(5.05, 0, z - 0.2, 5.5, 5.1, z + 0.2); k.finial(5.27, 5.1, z, 0.7) }
+    for (let n = 0; n < 6; n++) { const z = -0.3 + n * 0.575; p.ink(n % 2 ? 'coral' : 'mustard', PAT.plankV, 'bone'); p.box(5.18, 0, z, 5.38, 4.35 + 0.35 * Math.sin((n + 0.5) / 6 * Math.PI), z + 0.56) }
+    p.ink('iron'); for (const y of [0.9, 3.2]) p.box(5.12, y, -0.35, 5.18, y + 0.2, 3.2)
+    k.lantern(5.1, 4.9, 1.45, 0.7, 4.2)
   },
   moves: [{ at: [2.25, 0.62, 0.9], draw(p) { p.ink('copper'); p.tube([[0, 0, 0], [0, 0.85, 0]], 0.045, 6); p.ink('redDark'); p.ball(0, 0.92, 0, 0.1, { seg: 9, rings: 7 }) }, move(g, t) { g.rotation.z = -0.4 + 0.25 * Math.sin(t * 0.9) } }],
   lift: {

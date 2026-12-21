@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>UNLIT</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #0a0e2e; overflow: hidden; }
+      canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+      #sorry { position: fixed; inset: 0; display: none; place-items: center; padding: 8vw; color: #fdf0d2; font: 22px/1.5 Georgia, serif; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view" tabindex="0" aria-label="UNLIT, a town you light by writing programs"></canvas>
+    <div id="sorry"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

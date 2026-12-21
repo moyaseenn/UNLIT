@@ -25,7 +25,7 @@ export function nameMesh(list: Words[], g: Glyphs, mat: RawShaderMaterial): Mesh
   for (const n of list) {
     p.free(n.at[0], n.at[1], n.at[2], Math.atan2(-n.tz, n.tx)); p.zone = n.zone; if (n.tilt) p.rz(n.tilt)
     const cap = n.face === 'sign' ? 0.62 : 0.7, wide = (g.width(n.text, n.face) * n.size) / cap, size = (n.size / cap) * (n.fit && !n.up ? Math.min(1, n.fit / wide) : 1)
-    p.ink(n.mat); p.id = 250
+    p.ink(n.mat); p.id = 250; p.flag = n.own ? 4 : 0
     if (n.up) { let y = 0; for (const ch of n.text) { write(p, g, ch, 0, y, 0, size, { face: n.face }); y -= n.size * 1.25 } }
     else write(p, g, n.text, 0, 0, 0, size, { face: n.face })
   }

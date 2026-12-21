@@ -8,7 +8,7 @@ export interface Lamp { p: V3; r: number; zone: number; s: number }
 export interface Halo { p: V3; zone: number; size: number; power: number; tint: number }
 export interface Platform { s0: number; s1: number; y: number; r: number; kind: 'awning' | 'roof' | 'crate' }
 /** A name on a building. Its letters are cut by the world afterwards, because fonts only exist on the page. */
-export interface Words { text: string; size: number; at: V3; tx: number; tz: number; tilt: number; zone: number; s: number; r: number; mat: string; dark: string; face: 'sign' | 'code'; up?: boolean; /** no wider than this many metres */ fit?: number }
+export interface Words { text: string; size: number; at: V3; tx: number; tz: number; tilt: number; zone: number; s: number; r: number; mat: string; dark: string; face: 'sign' | 'code'; up?: boolean; /** no wider than this many metres */ fit?: number; /** shines by itself, no lamp needed */ own?: boolean }
 
 /** Things a building leaves behind for the rest of the game to use. */
 export class Notes {

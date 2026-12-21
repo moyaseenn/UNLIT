@@ -1,0 +1,37 @@
+/** Keys and a word or two that hang over something in the town. */
+import type { V3 } from '../world/pen'
+
+interface Hint { el: HTMLElement; at: () => V3 | null; on: boolean }
+
+export class Hints {
+  readonly el = document.createElement('div')
+  private list = new Map<string, Hint>()
+  constructor(parent: HTMLElement, private project: (p: V3) => { x: number; y: number }) { this.el.className = 'hud'; parent.append(this.el) }
+
+  show(id: string, at: () => V3 | null, keys: string[], label = ''): void {
+    let h = this.list.get(id)
+    if (!h) {
+      const el = document.createElement('div'); el.className = 'hint'
+      this.list.set(id, (h = { el, at, on: false })); this.el.append(el)
+    }
+    h.at = at
+    const want = keys.join('+') + '|' + label
+    if (h.el.dataset.is !== want) {
+      h.el.dataset.is = want
+      h.el.replaceChildren(...keys.map(k => { const c = document.createElement('span'); c.className = 'cap'; c.textContent = k; return c }), label)
+    }
+    h.on = true
+  }
+  hide(id: string): void { const h = this.list.get(id); if (h) h.on = false }
+  clear(): void { for (const h of this.list.values()) h.on = false }
+
+  update(): void {
+    for (const h of this.list.values()) {
+      const p = h.on ? h.at() : null
+      h.el.classList.toggle('on', !!p)
+      if (!p) continue
+      const q = this.project(p), w = h.el.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, q.x - w / 2))
+      h.el.style.transform = `translate(${x.toFixed(1)}px, ${Math.max(8, q.y - h.el.offsetHeight).toFixed(1)}px)`
+    }
+  }
+}

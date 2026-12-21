@@ -1,0 +1,115 @@
+/**
+ * The first minutes, before anybody says what this is. A lit town, a run, a
+ * ride up. Then the moths come, everything that ran on words goes out, and you
+ * fall through what held you a second ago. That is the rule of the game, learned
+ * by losing it. The first word you write is the first thing that holds again.
+ */
+import { Vector3 } from 'three'
+import { sound } from '../audio'
+import { H, STAND } from '../world/lot'
+import { at } from '../world/strip'
+import { Title } from '../world/title'
+import type { Pose, World } from '../world/world'
+import type { Game } from './game'
+
+/** Out over the water, looking back at the town. */
+function across(w: World, s: number, back: number, up: number, look: number, fov = 35): Pose {
+  const k = w.island.strip.side, e = at(s, k * back, up), t = at(s, 0, look)
+  return { eye: new Vector3(e.x, e.y, e.z), look: new Vector3(t.x, t.y, t.z), fov }
+}
+const spot = (s: number, r: number, y: number): Vector3 => { const p = at(s, r, y); return new Vector3(p.x, p.y, p.z) }
+
+export async function coldOpen(g: Game): Promise<void> {
+  const w = g.world, n = w.island.lots.length, body = w.body
+  g.scene = true
+  for (let i = 0; i < n; i++) w.light(i, 5, false)
+  sound.music('street', { island: w.island.id, lit: 1, voices: 40 })
+
+  // already running when the picture comes up; the first key takes over
+  g.push = { right: true }
+  await Promise.race([g.until(() => g.input.moved), g.wait(2.6)])
+  g.push = null
+  if (!g.input.moved) g.hints.show('run', () => { const p = w.kid.group.position; return [p.x, p.y + 2.5, p.z] }, ['←', '→', 'space'])
+  await g.until(() => g.input.moved)
+  g.hints.hide('run')
+
+  const end = w.island.lots.findIndex(l => l.id === 'pier-5'), tower = w.island.lots.findIndex(l => l.kind === 'house'), top = w.lot(end)
+  await g.until(() => (w.places[end]?.lift?.high ?? 0) > 0.72 && body.on === w.places[end]!.lift!.ledge)
+  await moths(g, end, tower)
+
+  // dark. Wind, and one lamp
+  await g.until(() => !!body.on?.stone)
+  g.input.let(); g.push = {}
+  sound.play('land', { ground: 'stone', force: 1 })
+  await g.wait(1.5)
+  g.push = null; g.scene = false
+  void top
+
+  // the radio tower: the first word anybody writes, and the first thing that holds
+  await g.until(() => g.book.level(w.island.lots[tower]!.id) > 0 && !g.busy)
+  g.scene = true
+  const l = w.lot(tower)
+  await Promise.race([g.until(() => !!body.on && !body.on.stone && body.y > l.y + H - 0.4), g.wait(26)])
+  await name(g, tower)
+  g.scene = false
+}
+
+/** They come over the roofs for the words, and take the light with them. */
+async function moths(g: Game, end: number, tower: number): Promise<void> {
+  const w = g.world, l = w.lot(end), lift = w.places[end]!.lift!, s = l.s
+  sound.play('wing', { far: 0.9 })
+  await g.until(() => lift.high > 0.985 || w.body.on !== lift.ledge)
+  lift.order = 'stay'
+  g.push = {}
+  // the whole harbour, for the last time
+  const wide = across(w, s + 16, 74, 27, 13, 46)
+  w.go({ k: 'pose', pose: wide }, 3)
+  void g.glide(2.6, u => (w.moon.size = 1 + 0.55 * u * u * (3 - 2 * u)))
+  g.hints.clear()
+  await g.wait(1.9)
+  // out of the moon, one arm to each end of the town, and back along the roofs to the lift
+  for (const [k, way] of [[0, 1], [1, -1]] as const) w.swarms[k]!.fly([w.moonFrom(wide, 330), w.moonFrom(wide, 170), spot(s + 26 * way, 30, 38), spot(s + 92 * way, 6, 22), spot(s + 58 * way, -3, 15), spot(s + 24 * way, -5, 13), spot(s + 2 * way, -9, 14), spot(s - 26 * way, -44, 22), spot(s - 50 * way, -96, 34)], 8.2)
+  sound.play('wing', { far: 0.4 }); sound.play('roar', { far: 0.7 })
+  await g.wait(2.5)
+  // from the far end towards the lift, the light and the letters go
+  const order = w.island.lots.map((_, i) => i).filter(i => i !== end).sort((a, b) => Math.abs(w.lot(b).s - s) - Math.abs(w.lot(a).s - s))
+  const slow = order.filter(i => Math.abs(i - end) > 9), close = order.filter(i => Math.abs(i - end) <= 9)
+  for (const i of slow) w.snuff(i, 0.5)
+  for (const [k, i] of close.entries()) {
+    w.alarm(i, 2.2)
+    await g.wait(Math.max(0.09, 0.36 - k * 0.016))
+    w.snuff(i, 0.55); sound.play('ember', { n: k % 7, gain: 0.8, pan: i > end ? 0.4 : -0.4 })
+    sound.music('street', { lit: 1 - (k + 1) / close.length, voices: Math.max(0, Math.round(40 * (1 - (k + 1.5) / close.length))) })
+  }
+  w.alarm(end, 3)
+  await g.wait(1.15)
+  // and then the last one, the one that holds you up
+  w.snuff(end, 0.32); sound.play('fade')
+  await g.until(() => w.level(end) === 0)
+  lift.order = 'down'
+  w.go({ k: 'walk' }, 0.55); w.moon.size = 1
+  g.push = null
+  void tower
+}
+
+/** UNLIT, as tall as the houses. Then the first two letters go out. */
+async function name(g: Game, tower: number): Promise<void> {
+  const w = g.world, l = w.lot(tower), s = l.s + 7, title = new Title(w.ink, w.sheet, s)
+  w.scene.add(title.mesh)
+  g.push = {}; g.input.let()
+  w.go({ k: 'pose', pose: across(w, s, 66, 13, 15, 40) }, 2.2)
+  await g.wait(1.5)
+  for (let i = 0; i < 5; i++) { void g.glide(0.6, u => title.light(i, u)); sound.play('letter', { n: i }); await g.wait(0.2) }
+  await g.wait(1.7)
+  for (const [i, gap] of [[0, 0.1], [1, 0.16]] as const) {
+    for (const on of [0, 0.7, 0, 1, 0]) { title.light(i, on); await g.wait(gap * (on ? 0.8 : 0.5)) }
+    sound.play('fade', { gain: 0.6 })
+  }
+  await g.wait(2.1)
+  w.go({ k: 'walk' }, 1.7)
+  await g.wait(1.1)
+  g.push = null
+  await g.wait(1)
+  title.dispose()
+  void STAND
+}
