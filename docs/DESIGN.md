@@ -56,18 +56,29 @@ A building is a climb. Four lights: three **floors** (guided) and the **beacon**
 
 **The answer's shape.** Printed text is rows of letter blocks, one ledge per line. A number is a stack or a lift that goes that high. True and False are planks that hold or don't. A list is a row of posts at those heights, or steps with the words on them. Pairs are labelled posts. A grid is a wall of windows. Nothing returned is nothing to stand on. The goal hangs there dark in the same shape, so wrong answers are visibly the wrong shape against the outline. Shapes are always scaled so the climb is possible.
 
-**The goal is shown as pairs.** Before you type, the given values (lanterns with name tags) and the dark shape flip together through three real tries: `[3, 7, 2]` with 12, `[]` with 0, `[6]` with 6. Working out what this machine does is the first bit of play, and the owner's sentence confirms it. Typing stops the flipping. A click holds a pair.
+**The goal is a night board.** The given values (lanterns with name tags) and the dark shape flip together through night 1 and night 2: `[3, 7, 2]` with 12, then `[]` with 0. The player sees what moves and what stays. Working out what this machine does is the first bit of play, and the owner's sentence confirms it. Later nights stay shuttered until they run. Only the very first building has a sign that never changes.
 
-**A floor is two beats: an opener you play, then Write.** Never the same opener twice running:
-- **Toy.** The example is already running and its values are dials. Up and Down turn a number and the light changes at once. "Make it say 9." Doing it opens the floor.
-- **Leap.** A gap and three planks, each with one possible output. Jump on the one you believe. The program runs. The wrong ones go dark. A bad pick drops you on an awning to watch why, and you go on.
-- **Walk.** Glim runs the example line by line while you hold the arrow key. Only for ideas with a new road in them (if, loops, calls, recursion, objects).
+**A floor is an opener you play, then Write.** Never the same opener twice running:
+- **Carry.** You carry the flame through a program with the same keys you use in the street: along the line, over to the lantern it reads, down one road at an `if`, round the loop again or out of it, into a function and back with something in hand. It runs by itself between choices and stops at most three times, only where the new idea acts. Every choice is judged by the next real event of the real run. Used the first time an idea appears.
+- **Leap.** A gap and three planks, each with one possible output. Jump on the one you believe. The program runs, the wrong ones go dark, a bad pick drops you on an awning to see the first place your answer and the truth part.
+- **Toy.** The program is already running and its values are dials. Up and Down turn a number and the light changes at once. "Make it say 9." Doing it opens the floor.
+- **Set the night.** Night 3 shows its lanterns over empty bulbs. You set what the board should say before you write anything. It proves the job is understood.
 
-**Write.** At most 12 words before you can press something, at most 60 on a floor, notes included. Longer explanations exist but only when you ask: touch any piece of code, or Glim, to ask what it is. On a one-line goal Enter runs it, otherwise Ctrl or Cmd + Enter, or pull the lamp cord. The first time a symbol is needed, a paper keycap shows where it lives.
+**The opener decides the help.** Got it: straight to a bare wire. Missed it: the program comes in pieces first (a hole where the new idea sits, or its lines out of order with one wrong piece), then the same job on a bare wire.
 
-**Running.** Verdict first: the spark leaves at once and every try is decided within 1.5 seconds, one window shutter per try with a rising note. Slow only when it helps: the first run of a new idea, and a failure, which rewinds to just before the value went wrong. On later tries the one that failed goes first. Any key skips. Everything can be replayed slowly, forwards and back. The replay is a real trace of the real program.
+**Write.** At most 12 words before you can press something, at most 60 on a floor. Longer explanations only when asked for: touch any piece of code to ask what it is. On a one-line goal Enter runs it, otherwise Ctrl or Cmd + Enter, or pull the lamp cord. The first time a symbol is needed, a paper keycap shows where it lives. No auto-closing quotes in the first two buildings.
 
-**Help is a ladder**: point at the line, say the idea, put the lines of an answer in front of you out of order, show it with holes, show a full answer and then a fresh version of the task. Never pushed, never punished. The beacon is lit alone.
+**Running.** Verdict first: the spark leaves at once and every night is decided within 1.5 seconds, one window shutter per night with a rising note. Slow only when it helps: the first run of a new idea, and a failure. On later tries the one that failed goes first. Any key skips. Everything can be replayed, slowly, forwards and back. It is always a real trace of the real program, down to a line folding where it hangs: `2 + 4 * 6`, then `2 + 24`, then `26`.
+
+**When it goes wrong.** If Glim stopped, a moth sits where Glim stopped and says only what it could not do. If the program ran and said the wrong thing, a quiet moth sits on the first wrong bulb. **Pull the thread**: touch the wrong bulb and light runs back to the `print` that lit it, touch that and it runs to the lantern it read, and to the line that hung it. The player says which line, then fixes it. Night 1 passing and night 2 failing freezes both side by side: "You typed Ridge. So I say Ridge every night."
+
+**Names are tags.** `=` is always the same two moves: the right side finds or makes a lantern, then the tag on the left is untied and tied to it. Two tags can share one lantern from the first day, a lantern with no tag goes out.
+
+**Functions have a hatch.** From the first function on, the sign is not the target. The owner's call hangs outside, `fare(6, 3)`. The lanterns go in, get their tags in a small room of their own, and `return` is the only way out with something in hand. `print` in there still lights the sign, but Glim comes out empty-handed with a cold lantern marked None, and the owner says "I saw it. I can't spend a sign."
+
+**Help is a ladder**, always there, never pushed, never punished. One: set another night by hand, to find out whether the job is understood. Two: the old scrap comes back beside your code and you touch the line in it that does this. Three: an answer in shuffled pieces, one of them wrong. Four: a sister problem's full answer, which you Carry, and then your own job on a bare wire. Never your own answer to copy. The beacon is lit alone.
+
+**The scraps.** Glim never writes code, never hints and never knows what the owner wants, because it is the machine. Examples and hints are scraps the last lamplighter left pinned to the wires, in old handwriting with eaten edges, signed N. Reading them is what the story is about. At the very end you write one for whoever comes next.
 
 **I know this one**: at any dark building go straight to the beacon. Lighting it lights the floors.
 
@@ -77,7 +88,7 @@ A building is a climb. Four lights: three **floors** (guided) and the **beacon**
 
 **Your own mistakes** let a moth out of the exact line that caused them. Species are named by slip: The Miscount (one too many or too few), The Edge (`>` where `>=` belongs), The Forgetter (starting value inside the loop), The Early Bird (returns on the first trip), The Shouter (prints instead of returning), The Twin (two names, one list), and the ones errors make. Fix the line and it goes in the Mothbook with the code that hatched it.
 
-**Great Moths** have three eyes: read it, feed it, fix it. The moth wears its program, and that program decides which ledges go dark. Nothing moves until you ring the gate bell. *Read*: The Miscount wears `for n in range(1, 5): dark(n)` over ledges 0 to 4. Stand where it is safe and ring. *Feed*: throw the value that makes it strike its own perch. *Fix*: change its line so it pins itself. Losing means it yawns and you ring again.
+**Great Moths** wear programs, and the program decides which ledges go dark. Nothing moves until you ring the gate bell, so reading is never timed. One eye per idea from the district, the weakest first, three to five of them, two hits each. *Read it*: The Miscount wears `for n in range(1, 5): dark(n)` over ledges 0 to 4. Stand where it is safe and ring. *Then do it*: throw the value that makes it strike its own perch, or change its one wrong line, or write the line that pins it. Health is five flames on your own pole, never the city's lights. Beams from every building you have lit do the striking. Losing means it yawns and you ring again, with different programs. Winning opens the gate and lights the floors of the buildings whose eyes went out.
 
 ## Your own program
 
@@ -98,7 +109,7 @@ Say a code out loud, type it on the other laptop, and you are in the same city. 
 
 ## Coming back
 
-A session starts at dusk with a short run over roofs you lit yourself. At most three flicker, oldest idea first, each with a moth from that lesson: catch it, then mend its one wrong line. That turns the weathervane gold. No list, no count, no debt. Before you leave, Glim asks which machine to leave running overnight, with numbers you set, and next time its work is standing on the quay.
+A session starts at dusk with a short run over roofs you lit yourself. A visitor brings a job and never says which idea it needs, so choosing the tool is part of it. Three returns per building, after about 2, 5 and 12 days, each a different job. The weathervane goes copper, silver, gold. At most three a session, longest wait first, on the way to the next dark building. A miss takes nothing away. No list, no count, no debt. Before you leave, Glim asks which machine to leave running overnight, and next time its work is standing on the quay.
 
 ## The road (order of lessons)
 

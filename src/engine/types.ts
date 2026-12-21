@@ -73,6 +73,10 @@ export type TraceEvent =
   | { k: 'line'; l: number; d: number; file?: string }
   | { k: 'set'; n: string; v: Val; d: number }
   | { k: 'del'; n: string; d: number }
+  /** a name was looked up: which lantern Glim read. c0..c1 is where the name stands in the line */
+  | { k: 'read'; n: string; v: Val; l: number; c0: number; c1: number; d: number }
+  /** part of a line was worked out: characters c0..c1 became v. Inner parts come first */
+  | { k: 'calc'; l: number; c0: number; c1: number; v: Val; d: number }
   | { k: 'out'; s: string }
   | { k: 'ask'; s: string; reply: string }
   | { k: 'call'; fn: string; l: number; d: number; args: [string, Val][]; file?: string }

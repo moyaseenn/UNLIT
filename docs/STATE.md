@@ -41,3 +41,8 @@ Dropped: three shops, race on written code, records board, page-through example 
 ### Text budget for authors (replaces the table in WRITING.md where they differ): ask 12 words, job 35, Glim 2 lines of 14, done 10, nudges 20 each, `deep` 60 (only when asked).
 ### Explainer/species by slip, see DESIGN.md "Moths".
 ### Fresh problems: "Encore" steps are mostly the same story with _next names, not fresh. The bank (103 lessons x 9) is fresh. 62 lessons (math, ai, ml) have none: write new ones (RESUME.md's biggest unfinished item).
+
+### From the learning critic (in DESIGN.md): Carry (player walks the flame through the code, 3 choices, judged by the real trace), night board, set-the-night, adaptive pieces, pull the thread (backwards from the wrong bulb: out -> print line -> read -> set line), tags tied to lanterns, hatch for return, scraps signed N. for all hints (Glim is only the machine), returns after 2/5/12 days copper/silver/gold, boss health five flames.
+### Engine follow-ups needed after wf 1 lands: `read` and `calc` trace events in Python (AST instrumentation, events added to types.ts), same for Java if cheap; a fast runner for toys (re-run on every dial turn < 30 ms); a runner for the player's own program (speed/jump/glow, `if in_air`, def) ticking ~10/s; roof course runner; moth programs with dark(n)/strike(n).
+### First two buildings get re-authored by me: building 1 = fixed text only (its 6 fixed-text tasks), building 2 = names (65-names, split out of 65-strings). `#` comments wait.
+### save/progress builder worked from design v1 (gold after a day, embers, wardrobe). Needs an update to returns 2/5/12 and floors-only gate rule.
