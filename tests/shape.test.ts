@@ -1,9 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { climbable, compare, layout, shapeOf, type Board } from '../src/world/shape'
+import { boardOf, CLIMBS, type Climb } from '../src/world/lot'
+import { climbable, compare, layout, shapeOf } from '../src/world/shape'
 
-const board: Board = { from: { x0: 0, x1: 3, y: 0 }, to: { x0: 8, x1: 11, y: 4.2 }, x0: 0.4, x1: 10.6 }
-const mirrored: Board = { from: { x0: 8, x1: 11, y: 0 }, to: { x0: 0, x1: 3, y: 4.2 }, x0: 0.4, x1: 10.6 }
+/** every climb there is on a building, and the same ones on a mirrored one */
+const boards = [1, -1].flatMap(flip => Array.from({ length: CLIMBS }, (_, n) => ({ name: `climb ${n}${flip < 0 ? ' mirrored' : ''}`, b: boardOf(n as Climb, flip) })))
 
 describe('shapeOf', () => {
   it('spells printed text one letter per block, one ledge per line', () => {
@@ -40,9 +41,9 @@ describe('the climb', () => {
       for (const c of s.cases ?? s.checks ?? []) {
         if (c.want === undefined) continue
         const shape = shapeOf(c.want, s.mode !== 'function')
-        for (const b of [board, mirrored]) {
+        for (const { name, b } of boards) {
           n++
-          if (!climbable(layout(shape, b), b)) bad.push(`${l.id} ${s.name}: ${JSON.stringify(c.want)}`)
+          if (!climbable(layout(shape, b), b)) bad.push(`${name}, ${l.id} ${s.name}: ${JSON.stringify(c.want)}`)
         }
       }
     }

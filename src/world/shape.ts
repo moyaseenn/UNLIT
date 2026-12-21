@@ -153,11 +153,30 @@ export interface Block {
 }
 
 /**
- * Stand a shape up between two ledges. Rows are one-way ledges you can jump up
- * through, so only two things matter: no step up is higher than a jump, and
- * every gap can be crossed.
+ * Stand a shape up between two ledges, so that there is always a way up. Most
+ * answers simply hang in the middle of the wall. One that leaves a hole too wide
+ * to jump moves over towards the upper ledge, and if that's not enough either,
+ * the owner lends a plank that carries you.
  */
 export function layout(shape: Shape, board: Board): Block[] {
+  const first = stand(shape, board, 0.5)
+  if (climbable(first, board)) return first
+  const right = middle(board.to) >= middle(board.from)
+  for (const at of right ? [0.75, 1] : [0.25, 0]) {
+    const moved = stand(shape, board, at)
+    if (climbable(moved, board)) return moved
+  }
+  const x = right ? Math.min(board.x1 - 1.7, board.to.x0 - 1.7) : Math.max(board.x0, board.to.x1)
+  return [...first, { row: -1, col: 0, cell: { text: '' }, x, y: board.from.y + 0.12, w: 1.7, h: 0.24, ride: { y: board.to.y } }]
+}
+const middle = (s: { x0: number; x1: number }): number => (s.x0 + s.x1) / 2
+
+/**
+ * One way to hang it, `at` 0 for the left end of the wall and 1 for the right.
+ * Rows are one-way ledges you can jump up through, so only two things matter:
+ * no step up is higher than a jump, and every gap can be crossed.
+ */
+function stand(shape: Shape, board: Board, at: number): Block[] {
   const rise = board.to.y - board.from.y
   const width = board.x1 - board.x0
   const blocks: Block[] = []
@@ -170,14 +189,14 @@ export function layout(shape: Shape, board: Board): Block[] {
   if (shape.kind === 'bool') {
     // Two planks, one of them real. The lit one carries you up.
     const w = 2.5
-    const x = board.x0 + (width - (w * 2 + 0.7)) / 2
+    const x = board.x0 + (width - (w * 2 + 0.7)) * at
     return shape.rows[0]!.map((cell, col) => ({ row: 0, col, cell, x: x + col * (w + 0.7), y: board.from.y + 0.6, w, h: 0.9, ride: { y: board.to.y } }))
   }
 
   if (shape.kind === 'number' || (shape.rows.length === 1 && shape.rows[0]!.length === 1)) {
     const cell = shape.rows[0]![0]!
     const w = Math.min(width, Math.max(2.4, cell.text.length * 0.62 + 0.9))
-    return [{ row: 0, col: 0, cell, x: board.x0 + (width - w) / 2, y: board.from.y + 0.5, w, h: 1.05, ride: { y: board.to.y } }]
+    return [{ row: 0, col: 0, cell, x: board.x0 + (width - w) * at, y: board.from.y + 0.5, w, h: 1.05, ride: { y: board.to.y } }]
   }
 
   const rows = shape.rows.length
@@ -189,13 +208,14 @@ export function layout(shape: Shape, board: Board): Block[] {
     // How many letters wide each block is, with room around the writing.
     const size = row.map(c => (lettering ? 1 : Math.max(2, c.text.length + (c.tag ? c.tag.length + 1 : 0)) + 1))
     const total = size.reduce((a, b) => a + b, 0)
-    const biggest = lettering ? (row.length <= 3 ? 1.5 : 0.95) : 0.42
+    // A short word is written big, it is the whole front of a house.
+    const biggest = lettering ? Math.min(1.5, Math.max(0.95, 6.1 / Math.max(...shape.rows.map(q => q.length)))) : 0.42
     const least = lettering || row.length < 2 ? 0 : 0.35
     const unit = Math.min(biggest, (width - least * (row.length - 1)) / total)
     // A short answer spreads out, so it still bridges the two ledges.
     const loose = row.length > 1 ? Math.min(2.2, Math.max(least, (SPAN - total * unit) / (row.length - 1))) : 0
     const wide = total * unit + loose * (row.length - 1)
-    let x = board.x0 + (width - wide) / 2
+    let x = board.x0 + (width - wide) * at
     const h = Math.min(gap * 0.8, lettering ? unit * 1.35 : 0.95)
     row.forEach((cell, c) => {
       const w = size[c]! * unit
@@ -205,7 +225,7 @@ export function layout(shape: Shape, board: Board): Block[] {
         // Posts stand on a rail that climbs towards the upper ledge, so tall
         // and short ones still read against each other and the way up stays open.
         const along = row.length > 1 ? c / (row.length - 1) : 0.5
-        const t = board.to.x0 >= board.from.x0 ? along : 1 - along
+        const t = middle(board.to) >= middle(board.from) ? along : 1 - along
         const rail = board.from.y + 0.6 + (rise - 3.1) * t
         tall = 0.5 + cell.lift * 0.8
         y = rail + tall
