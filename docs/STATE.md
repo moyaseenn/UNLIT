@@ -3,7 +3,7 @@
 Last written: Monday Dec 21, 2026, 4:10 PM CST. The bar is docs/ASKS.md, newest message first. If this file and the code disagree, the code is right.
 
 
-## Where we are (Mon Dec 21, 2026, 5:20 PM)
+## Where we are (Mon Dec 21, 2026, 5:05 PM)
 
 - **The look is being mastered first** (Mo, 4:55 PM). Art A and art B each rebuild picture 10 of the teapot house for practice in `~/Developer/unlit-try/art-a` and `art-b`, folder `practice/`, never in git. Brief `BRIEF-practice.md`, ruler `ruler/beside.py`, both in `~/Developer/unlit-try/`. When a stranger can't tell: write the way of working into `docs/ART.md`, our Radio Tower lit and dark, one whole street with people and a code screen, then everything in `docs/LOOK.md`.
 - **People** are being rebuilt three ways in `people-a`, `people-b`, `people-c` (same folder), pictures land in `shots/`. Mo wants a before and after first.
