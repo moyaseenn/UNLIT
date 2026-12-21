@@ -113,7 +113,7 @@ export const place: Place = {
         kind: 'carry',
         code: 'seats = [["Ann", ""], ["Bo"]]\nfor r in range(len(seats)):\n    for c in range(len(seats[r])):\n        if seats[r][c] == "":\n            print("FREE", r, c)\nprint("DONE")',
         stops: [
-          { line: 5, pick: 'value', wrong: ['FREE 1 2', 'FREE 1 0'] },
+          { line: 5, pick: 'value' },
           { line: 3, visit: 3, pick: 'out' },
         ],
       },

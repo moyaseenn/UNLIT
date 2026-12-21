@@ -79,8 +79,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'shelf = [["salt", "tea", "rice"],\n         ["figs", "soap", "jam"]]\nrow = 2\njar = 1\nhere = shelf[row - 1]\nprint(here[jar - 1])',
         stops: [
-          { line: 5, pick: 'value', wrong: ["['salt', 'tea', 'rice']", "['tea', 'soap']"] },
-          { line: 6, pick: 'value', wrong: ['soap', 'tea'] },
+          { line: 5, pick: 'value' },
+          { line: 6, pick: 'value' },
         ],
       },
       tell: ['The note says row 2, jar 1. I start counting at 0.', 'The row comes first. Then I walk along it.'],

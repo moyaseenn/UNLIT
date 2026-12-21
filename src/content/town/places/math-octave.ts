@@ -126,8 +126,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'days = ["MON", "TUE", "WED", "THU"]\nnote = "D(3,early)"\ninside = note[2:-1]\nday, when = inside.split(",")\nprint(days[int(day) - 1], when)',
         stops: [
-          { line: 3, pick: 'value', wrong: ["'(3,early'", "'3,early)'"] },
-          { line: 5, pick: 'value', wrong: ['THU early', 'TUE early'] },
+          { line: 3, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['Everything in the note is writing. Even the 3.', 'The note counts from 1. I count from 0. So one comes off.'],

@@ -100,8 +100,8 @@ export const place: Place = {
         code: 'def pass_on(box, mine):\n    if isinstance(box, int):\n        print(box, mine)\n        return\n    for thing in box:\n        pass_on(thing, not mine)\npass_on([4, [7]], True)',
         stops: [
           { line: 2, pick: 'road' },
-          { line: 3, pick: 'value', wrong: ['4 True', '[4, [7]] True'] },
-          { line: 3, visit: 2, pick: 'value', wrong: ['7 False', '[7] False'] },
+          { line: 3, pick: 'value' },
+          { line: 3, visit: 2, pick: 'value' },
         ],
       },
       tell: ['`isinstance(box, int)` asks if it is a whole number. `not` turns True into False.', 'One box deeper, and it is somebody else\'s turn.'],

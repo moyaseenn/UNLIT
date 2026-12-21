@@ -42,8 +42,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'coins = 1\nfor swap in [2, -4]:\n    new = coins + swap\n    if new >= 0:\n        print(new)\n    else:\n        print("NO")',
         stops: [
-          { line: 3, pick: 'value', wrong: ['2', '1'] },
-          { line: 3, visit: 2, pick: 'value', wrong: ['-1', '-4'] },
+          { line: 3, pick: 'value' },
+          { line: 3, visit: 2, pick: 'value' },
           { line: 4, visit: 2, pick: 'road' },
         ],
       },

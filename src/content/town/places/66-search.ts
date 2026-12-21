@@ -56,7 +56,7 @@ export const place: Place = {
         kind: 'carry',
         code: 'lo, hi = 0, 8\nwhile lo < hi:\n    mid = (lo + hi) // 2\n    print("open", mid)\n    hi = mid\nprint("nothing left")',
         stops: [
-          { line: 3, visit: 2, pick: 'value', wrong: ['1', '3'] },
+          { line: 3, visit: 2, pick: 'value' },
           { line: 2, visit: 4, pick: 'out' },
           { line: 2, visit: 5, pick: 'out' },
         ],

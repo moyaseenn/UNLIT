@@ -23,6 +23,7 @@ export const place: Place = {
           { setup: 'rings = [0, 3, 3]', want: '6' },
           { setup: 'rings = [1, 1, 2, 1, 4]', want: '9' },
         ],
+        frame: 'total = « »\nfor n in rings:\n    total = «     » + « »\nprint(«     »)',
         answers: ['total = 0\nfor n in rings:\n    total = total + n\nprint(total)'],
         wrong: [
           { code: 'for n in rings:\n    total = 0\n    total = total + n\nprint(total)', slip: 'starts again at 0 for every bell, so only the last one counts' },
@@ -38,8 +39,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'eggs = 5\nfor laid in [2, 4]:\n    eggs = eggs + laid\nprint(eggs)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['2', '5'] },
-          { line: 3, visit: 2, pick: 'value', wrong: ['4', '9'] },
+          { line: 3, pick: 'value' },
+          { line: 3, visit: 2, pick: 'value' },
           { line: 2, visit: 3, pick: 'out' },
         ],
       },

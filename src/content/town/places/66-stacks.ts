@@ -43,7 +43,7 @@ export const place: Place = {
         kind: 'carry',
         code: 'pile = ["book", "plate"]\npile.append("cup")\nwhile pile:\n    print(pile.pop())\nprint("bare table")',
         stops: [
-          { line: 4, pick: 'value', wrong: ['book', 'plate'] },
+          { line: 4, pick: 'value' },
           { line: 3, visit: 4, pick: 'out' },
         ],
       },

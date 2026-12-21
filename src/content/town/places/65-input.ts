@@ -22,7 +22,7 @@ export const place: Place = {
         code: 'def caller():\n    return "04"\n\ncode = caller()\nprint(code + "1")',
         stops: [
           { line: 4, pick: 'road' },
-          { line: 5, pick: 'value', wrong: ['5', '41'] },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['I go to the caller and come back with their answer.', 'With `code = input()` I go to a real person, and wait.'],

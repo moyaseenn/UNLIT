@@ -45,7 +45,7 @@ export const place: Place = {
         stops: [
           { line: 4, pick: 'road' },
           { line: 3, pick: 'road' },
-          { line: 8, pick: 'value', wrong: ['2', '0'] },
+          { line: 8, pick: 'value' },
         ],
       },
       tell: ['Inside this doll is a smaller one. Whoever asks waits for the answer.', 'The smallest answers first. Then each one that waited finishes its line.'],
@@ -128,7 +128,7 @@ export const place: Place = {
         stops: [
           { line: 3, visit: 2, pick: 'road' },
           { line: 4, pick: 'road' },
-          { line: 6, visit: 3, pick: 'value', wrong: ['sock', "['sock']"] },
+          { line: 6, visit: 3, pick: 'value' },
         ],
       },
       tell: ['`isinstance(item, list)` asks one thing. Is this a list?', 'Another bag? Same word again. Then I come back and carry on.'],

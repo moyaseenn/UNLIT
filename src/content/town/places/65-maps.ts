@@ -38,9 +38,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'jars = {"fig": 4, "plum": 0}\nprint(jars["fig"])\nprint(jars.get("plum", 9))\nprint(jars.get("lime", 9))\nprint("lime" in jars)',
         stops: [
-          { line: 2, pick: 'value', wrong: ['fig', '0'] },
-          { line: 3, pick: 'value', wrong: ['9', 'plum'] },
-          { line: 4, pick: 'value', wrong: ['0', 'lime'] },
+          { line: 2, pick: 'value' },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['This is a dictionary. Say a word, get what hangs on its hook.', 'If there is no such hook, `get` gives you the second thing.'],

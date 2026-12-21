@@ -41,8 +41,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'snail = [2, 3]\ncrawl = [4, -1]\nprint(snail + crawl)\nprint(snail[0] + crawl[0])',
         stops: [
-          { line: 3, pick: 'value', wrong: ['[6, 2]', '8'] },
-          { line: 4, pick: 'value', wrong: ['5', '4'] },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['`snail` is a place, `crawl` is a move. Two numbers each.', 'A plus between two lists only glues. Between two numbers it adds.'],

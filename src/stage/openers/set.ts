@@ -6,8 +6,10 @@
 import type { Opener } from '../../content/town'
 import type { Json } from '../../engine/types'
 import { shapeOf, type Shape } from '../../world/shape'
+import { plain, sameLines, sameValue } from '../alike'
 import { literal } from '../given'
 import type { Scene } from '../scene'
+import { typed } from './ask'
 
 export async function set(s: Scene, o: Extract<Opener, { kind: 'set' }>): Promise<boolean> {
   const { stage, spec, host } = s
@@ -55,11 +57,12 @@ export async function set(s: Scene, o: Extract<Opener, { kind: 'set' }>): Promis
   let misses = 0
   try {
     for (;;) {
-      const said = await s.until(typed(stage, box))
-      const ok = printed ? tidy(said) === tidy(String(want)) : same(said, want)
+      const said = await s.until(typed(s, box))
+      const ok = printed ? sameLines(said, String(want)) : sameValue(said, want)
       host.sound(ok ? 'right' : 'wrong')
       if (ok || ++misses >= 2) break
       s.glim('Read the order once more. Then look at the lanterns.', 'down')
+      box.readOnly = false
       box.focus()
     }
   } finally {
@@ -73,40 +76,4 @@ export async function set(s: Scene, o: Extract<Opener, { kind: 'set' }>): Promis
   host.board.solid(false)
   host.board.got(null)
   return misses < 2
-}
-
-/** Enter goes down a row until the last one, where it says "this is it". */
-function typed(stage: Scene['stage'], box: HTMLTextAreaElement): Promise<string> {
-  return new Promise(done => {
-    const end = (): void => {
-      box.removeEventListener('keydown', enter)
-      done(box.value)
-    }
-    const enter = (e: KeyboardEvent): void => {
-      if (e.key !== 'Enter') return
-      const row = box.value.slice(0, box.selectionStart).split('\n').length
-      if (row < box.rows && !e.ctrlKey && !e.metaKey) return
-      e.preventDefault()
-      end()
-    }
-    box.addEventListener('keydown', enter)
-    stage.prompt([{ key: 'Enter', label: 'Say it', run: end }])
-  })
-}
-
-const tidy = (s: string): string => s.split('\n').map(l => l.trimEnd()).join('\n').trim()
-
-/** A plain value as JSON, from the way Python writes it. */
-function plain(r: string): Json {
-  try {
-    return JSON.parse(r.replace(/'/g, '"').replace(/\bTrue\b/g, 'true').replace(/\bFalse\b/g, 'false').replace(/\bNone\b/g, 'null').replace(/\(/g, '[').replace(/,?\)/g, ']')) as Json
-  } catch {
-    return r
-  }
-}
-
-function same(said: string, want: Json): boolean {
-  const v = literal(said.trim())
-  if (v) return JSON.stringify(plain(v.r)) === JSON.stringify(want)
-  return typeof want === 'string' && said.trim() === want
 }

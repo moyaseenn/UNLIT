@@ -48,7 +48,7 @@ export const place: Place = {
         code: 'class Tray:\n    def __init__(self, cups):\n        self.cups = cups\n    def __len__(self):\n        return len(self.cups)\ntea = Tray(["red", "blue"])\nprint(len(tea))',
         stops: [
           { line: 7, pick: 'road' },
-          { line: 5, pick: 'value', wrong: ['1', '[\'red\', \'blue\']'] },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['Somebody asks for the `len` of a tray. I have no idea.', 'So I ask the tray. `__len__` is its answer.'],

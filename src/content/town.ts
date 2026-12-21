@@ -34,12 +34,10 @@ export type Opener =
         line: number
         visit?: number
         /**
-         * road: which line is next.  lantern: which name is read.
-         * value: what this line makes or prints.  out: does the loop go round again or leave.
+         * road: which line is next.  out: does the loop go round again or leave.
+         * lantern: which name is read.  value: what this line makes or prints, and that is typed.
          */
         pick: 'road' | 'lantern' | 'value' | 'out'
-        /** for 'value': two wrong answers a person would really give */
-        wrong?: [string, string]
       }[]
     }
   /** A gap and three planks. The program's output is on one of them. */
@@ -49,6 +47,36 @@ export type Opener =
    * {{0.5|0..1|0.1}} or {{"tea"|"tea","salt","rope"}}. Every turn runs it again.
    */
   | { kind: 'toy'; code: string; /** what it has to print, exactly */ goal: string; /** ≤10 words: "Make it say 18." */ ask: string }
+  /**
+   * The owner is sure of something that isn't true. You type the one night that proves it.
+   */
+  | {
+      kind: 'argue'
+      code: string
+      /** what they swear, ≤12 words */
+      claim: string
+      /** the question with a gap in it: `last(« »)`, or `tide = « »` for a program that prints */
+      night: string
+      /** Python that is True as long as the claim holds. `got` is what came back, or what was printed */
+      holds: string
+      /** at least two things for the gap that prove them wrong */
+      proofs: string[]
+      /** ≤14 words, what the owner has to admit */
+      why: string
+    }
+  /** A program with a hole in it. It goes wrong in front of you, and you send the flame to the line. Mending it is the floor's own job. */
+  | {
+      kind: 'point'
+      code: string
+      /** where the hole is, which isn't always the line the machine names */
+      line: number
+      /** what it should have said */
+      want: string
+      /** ≤10 words */
+      ask: string
+      /** ≤16 words, why it is that line */
+      why: string
+    }
   /** Night 3 hangs its lanterns over empty bulbs. You say what the board should show. */
   | { kind: 'set'; /** ≤10 words */ ask: string }
   /** Straight to the wire. Only for the very first floor of the game. */
@@ -62,8 +90,8 @@ export interface Job {
   /** code that is already there */
   starter?: string
   /**
-   * The very first jobs: a line where only the parts in « » can be typed.
-   * 'print("«     »")'
+   * The answer with about a third of it missing, for whoever has never written
+   * this idea alone. Only the parts in « » can be typed: 'total = « »'
    */
   frame?: string
   /** whatever is typed is right, as long as it is something */
@@ -81,9 +109,14 @@ export interface Job {
   exercise?: string
 }
 
+/** How much of each skill a job needs, by the ids in content/skills: 1 for what it is about, less for older ones it leans on. */
+export type Uses = Record<string, number>
+
 export interface Step {
   /** the problem behind this step: a deck id like '65-loops/1' or '65-loops/b3', or a job of its own */
   task: string | Job
+  /** the memory lives from this, and so does the promise that nothing is asked before it was taught */
+  uses?: Uses
   /** the owner says what they want, in their own world. ≤12 words */
   ask: string
   /** the exact order on the slip, as plain as a recipe. ≤35 words, backticks for names and exact text */
@@ -96,6 +129,8 @@ export interface Step {
 
 export interface Floor extends Step {
   opener: Opener
+  /** the older idea that looks as if it would do. Third floors have one, and nobody mentions it */
+  trap?: string
   /** Glim, the machine: first line with the opener, second when it is over. ≤14 words each */
   tell: [string] | [string, string]
   /**
@@ -114,9 +149,31 @@ export interface Return extends Step {
   who: string
 }
 
+/**
+ * How a house is played, so no two evenings feel alike.
+ * climb: the answer becomes the stairs.  mend: its program is broken in three places.
+ * argue: the owner is sure of something false.  chase: your running program is the vehicle.
+ * market: eight strangers use what you wrote.  duet: one writes it, the other one calls it.
+ */
+export type Shape = 'climb' | 'mend' | 'argue' | 'chase' | 'market' | 'duet'
+
+/** Something that really happened, told by the light the player has just made. Never asked about afterwards. */
+export interface Moment {
+  /** the step it belongs to. Without the history the job would make no sense */
+  at: 'floor0' | 'floor1' | 'floor2' | 'beacon' | 'return0' | 'return1' | 'return2'
+  /** ≤25 words: who was stuck on this, where, when */
+  told: string
+  /** what stays behind in the town, ≤5 words */
+  thing: string
+  /** two sources, opened */
+  from: [string, string]
+}
+
 export interface Place {
-  /** lesson id in the deck, '65-loops' */
+  /** the house in content/skills, '65-loops' */
   id: string
+  /** climb when not said */
+  shape?: Shape
   /** ≤3 words */
   name: string
   /** what sort of building it is, for the people who cut it out of paper */
@@ -132,6 +189,11 @@ export interface Place {
   idea: string
   /** the word it adds to your own lamp's program, ≤2 lines of real code with one comment-free idea */
   pays?: { code: string; says: string }
+  /** the piece this house gives to the machine of its street: a few lines the player has understood here */
+  part?: { code: string; /** ≤14 words */ says: string }
+  /** N.'s own way of lighting the beacon, shown next to yours once it's lit. `line` is where it differs */
+  another?: { code: string; line: number; /** ≤16 words */ says: string }
+  moment?: Moment
   /** first words when you come near. ≤12 words */
   arrive: string
   /** when the beacon comes on. ≤10 words */

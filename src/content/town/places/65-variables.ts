@@ -33,8 +33,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'lives = 3\nlives = lives - 1\nlives = lives - 1\nprint(lives)',
         stops: [
-          { line: 2, pick: 'value', wrong: ['3', 'lives - 1'] },
-          { line: 4, pick: 'value', wrong: ['3', '2'] },
+          { line: 2, pick: 'value' },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['Right side first. Then I move the tag.', 'The old number is gone once nothing is tied to it.'],

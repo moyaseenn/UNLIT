@@ -42,9 +42,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'ropes = [[2, 6], [0, 4], [-2, 8]]\nfor row in ropes:\n    if row[0] == 0:\n        print("stuck")\n    else:\n        print([n / row[0] for n in row])',
         stops: [
-          { line: 6, visit: 1, pick: 'value', wrong: ['[1.0, 6.0]', '[2.0, 6.0]'] },
+          { line: 6, visit: 1, pick: 'value' },
           { line: 3, visit: 2, pick: 'road' },
-          { line: 6, visit: 2, pick: 'value', wrong: ['[-1.0, 4.0]', '[1.0, 8.0]'] },
+          { line: 6, visit: 2, pick: 'value' },
         ],
       },
       tell: ['I divide each row by its own first number. If I can.', 'Minus 2 went well. Nothing can be divided by 0.'],

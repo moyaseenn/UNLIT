@@ -40,8 +40,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'looks = 0\nfor sock in ["red", "blue", "red"]:\n    looks += 1\n    if sock == "blue":\n        print("FOUND", looks)\nprint(looks)',
         stops: [
-          { line: 5, pick: 'value', wrong: ['FOUND 1', 'FOUND 3'] },
-          { line: 6, pick: 'value', wrong: ['2', '1'] },
+          { line: 5, pick: 'value' },
+          { line: 6, pick: 'value' },
         ],
       },
       tell: ['Looking is work too. I count every look.', 'I had it after two, and I went on. Nobody said stop.'],

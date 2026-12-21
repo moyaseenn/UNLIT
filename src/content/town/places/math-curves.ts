@@ -39,8 +39,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'for side in [1, 2, 3]:\n    lace = 4 * side\n    cloth = side * side\n    print(lace, cloth)',
         stops: [
-          { line: 4, visit: 2, pick: 'value', wrong: ['8 2', '6 4'] },
-          { line: 4, visit: 3, pick: 'value', wrong: ['12 7', '12 6'] },
+          { line: 4, visit: 2, pick: 'value' },
+          { line: 4, visit: 3, pick: 'value' },
         ],
       },
       tell: ['Square tablecloths, each a bit wider. How much lace, how much cloth?', 'Each step added 4 of lace. The cloth added 3, then 5.'],

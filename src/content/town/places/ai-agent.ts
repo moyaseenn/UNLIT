@@ -43,8 +43,8 @@ export const place: Place = {
         code: 'for dark, rain in [(True, True), (False, True)]:\n    mood = "SIT"\n    if rain:\n        mood = "HIDE"\n    if dark:\n        mood = "HOOT"\n    print(mood)',
         stops: [
           { line: 4, pick: 'road' },
-          { line: 7, pick: 'value', wrong: ['HIDE', 'SIT'] },
-          { line: 7, visit: 2, pick: 'value', wrong: ['HOOT', 'SIT'] },
+          { line: 7, pick: 'value' },
+          { line: 7, visit: 2, pick: 'value' },
         ],
       },
       tell: ['A brass owl with two rules. First it is dark and wet.', 'It sat in the rain and hooted. The last rule had its way.'],

@@ -39,8 +39,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'import math\nbuns = 11\nside = math.isqrt(buns)\nprint(side)\nprint(buns - side * side)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['4', '5.5'] },
-          { line: 5, pick: 'value', wrong: ['8', '0'] },
+          { line: 3, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['`math` is a borrowed box. Give `isqrt` 30, it says 5. Five by five.', 'A box, a dot, a tool. I did not make it. It works.'],

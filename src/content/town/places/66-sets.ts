@@ -40,8 +40,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'coins = [5, 2, 5, 5]\nbowl = set(coins)\nprint(len(coins))\nprint(len(bowl))',
         stops: [
-          { line: 2, pick: 'value', wrong: ['{2, 5, 5, 5}', '[5, 2, 5, 5]'] },
-          { line: 4, pick: 'value', wrong: ['4', '1'] },
+          { line: 2, pick: 'value' },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['A set has room for one of each. No more.', 'Throw in another 5. I look inside, and nothing changes.'],

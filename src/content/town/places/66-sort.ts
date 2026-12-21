@@ -43,7 +43,7 @@ export const place: Place = {
         kind: 'carry',
         code: 'cups = [2, 7, 5]\nfor i in range(2):\n    if cups[i] < cups[i + 1]:\n        cups[i], cups[i + 1] = cups[i + 1], cups[i]\nprint(cups)',
         stops: [
-          { line: 4, pick: 'value', wrong: ['[7, 7, 5]', '[7, 5, 2]'] },
+          { line: 4, pick: 'value' },
           { line: 3, visit: 2, pick: 'road' },
         ],
       },
@@ -128,7 +128,7 @@ export const place: Place = {
         stops: [
           { line: 4, visit: 2, pick: 'road' },
           { line: 3, visit: 4, pick: 'out' },
-          { line: 8, pick: 'value', wrong: ['[]', "['CAL', 'DAN']"] },
+          { line: 8, pick: 'value' },
         ],
       },
       tell: ['Two queues, one gate. I only ever look at the two fronts.', 'One queue is empty. The others come through without a question.'],

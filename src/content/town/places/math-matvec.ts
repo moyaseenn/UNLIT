@@ -43,9 +43,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'letters = ["O", "H"]\nfor row in [[1, 2], [3, 0]]:\n    word = ""\n    for n, letter in zip(row, letters):\n        word += n * letter\n    print(word)',
         stops: [
-          { line: 6, visit: 1, pick: 'value', wrong: ['OH', 'OOH'] },
+          { line: 6, visit: 1, pick: 'value' },
           { line: 2, visit: 2, pick: 'out' },
-          { line: 6, visit: 2, pick: 'value', wrong: ['OHHOOO', 'OOOH'] },
+          { line: 6, visit: 2, pick: 'value' },
         ],
       },
       tell: ['`2 * "A"` is `AA`. Every row gets the same two letters.', 'Two rows, two words. Each one started from nothing.'],

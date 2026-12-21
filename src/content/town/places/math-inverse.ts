@@ -22,8 +22,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'top, low = [1, 2], [2, 4]\nfor x, y in [[2, 0], [0, 1]]:\n    print([top[0] * x + top[1] * y, low[0] * x + low[1] * y])',
         stops: [
-          { line: 3, visit: 1, pick: 'value', wrong: ['[2, 0]', '[2, 8]'] },
-          { line: 3, visit: 2, pick: 'value', wrong: ['[0, 4]', '[1, 2]'] },
+          { line: 3, visit: 1, pick: 'value' },
+          { line: 3, visit: 2, pick: 'value' },
         ],
       },
       tell: ['Two people go in from different places. Watch where they come out.', 'Same spot, both of them. This glass is flat. Its determinant is 0.'],

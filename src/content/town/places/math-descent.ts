@@ -43,9 +43,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'cup = 6\nfor tilt in [4, -2, 0]:\n    cup = cup - 0.5 * tilt\n    print(cup)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['8.0', '2.0'] },
-          { line: 3, visit: 2, pick: 'value', wrong: ['3.0', '4.0'] },
-          { line: 4, visit: 3, pick: 'value', wrong: ['0', '4.5'] },
+          { line: 3, pick: 'value' },
+          { line: 3, visit: 2, pick: 'value' },
+          { line: 4, visit: 3, pick: 'value' },
         ],
       },
       tell: ['A cup on a tray. The tray tilts three times. The cup slides.', 'Taking away a minus adds. A flat tray moves nothing.'],

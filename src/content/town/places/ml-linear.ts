@@ -42,8 +42,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'joy = {"puddle": 4, "dog": -5}\nwalk = {"puddle": 3, "dog": 2}\nfor thing in walk:\n    print(walk[thing] * joy[thing])',
         stops: [
-          { line: 4, visit: 1, pick: 'value', wrong: ['7', '3'] },
-          { line: 4, visit: 2, pick: 'value', wrong: ['10', '-3'] },
+          { line: 4, visit: 1, pick: 'value' },
+          { line: 4, visit: 2, pick: 'value' },
         ],
       },
       tell: ['On a walk, a puddle gives 4 joy. A dog takes away 5.', 'Three puddles at 4 give 12. Two dogs at -5 take 10.'],

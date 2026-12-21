@@ -39,8 +39,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'eggs_per_day = 4\nhours = 36\ndays = hours / 24\nprint(eggs_per_day * days)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['1', '12'] },
-          { line: 4, pick: 'value', wrong: ['144', '5.5'] },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['Four eggs for each day. But the clock says hours.', 'Per day wants days. So I turned the hours into days first.'],

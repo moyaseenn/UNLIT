@@ -22,8 +22,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'gate = "North"\nprint(gate)',
         stops: [
-          { line: 1, pick: 'value', wrong: ['gate', 'North on the sign'] },
-          { line: 2, pick: 'value', wrong: ['gate', '"gate"'] },
+          { line: 1, pick: 'value' },
+          { line: 2, pick: 'value' },
         ],
       },
       tell: ['I hang the word in a lantern and tie a name to it.', 'No quotes means go and look in the lantern.'],

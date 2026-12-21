@@ -37,9 +37,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'page = "12"\nprint(page + "1")\nnumber = int(page)\nprint(number + 1)',
         stops: [
-          { line: 2, pick: 'value', wrong: ['13', '12 1'] },
-          { line: 3, pick: 'value', wrong: ['"12"', 'page'] },
-          { line: 4, pick: 'value', wrong: ['121', '12'] },
+          { line: 2, pick: 'value' },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['Quotes mean writing. `int` makes a number out of it.', 'Writing sticks together. Numbers add up.'],

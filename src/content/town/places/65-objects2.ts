@@ -23,7 +23,7 @@ export const place: Place = {
         code: 'class Cat:\n    def __init__(self, name):\n        self.name = name\n    def __str__(self):\n        return "I am " + self.name\ntom = Cat("Tom")\nprint(tom)\nprint("Bye")',
         stops: [
           { line: 7, pick: 'road' },
-          { line: 5, pick: 'value', wrong: ['I am self.name', 'Tom'] },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['Somebody wants me to print a whole cat.', 'I ask the cat for words. `__str__` is where it keeps them.'],

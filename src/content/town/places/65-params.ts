@@ -39,8 +39,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'def climb(floor, up=1):\n    return floor + up\n\nprint(climb(4))\nprint(climb(4, 3))',
         stops: [
-          { line: 2, visit: 1, pick: 'value', wrong: ['4', 'nothing, a number is missing'] },
-          { line: 2, visit: 2, pick: 'value', wrong: ['5', '8'] },
+          { line: 2, visit: 1, pick: 'value' },
+          { line: 2, visit: 2, pick: 'value' },
         ],
       },
       tell: ['Two calls. One of them says less than the other.', 'When the call leaves `up` out, I use the 1 from the first line.'],

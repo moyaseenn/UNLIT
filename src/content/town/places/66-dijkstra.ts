@@ -42,7 +42,7 @@ export const place: Place = {
         kind: 'carry',
         code: 'fares = {"Pier": 9, "Well": 2, "Baths": 7}\nfor stop, coins in [["Pier", 4], ["Baths", 6]]:\n    new = fares["Well"] + coins\n    if new < fares[stop]:\n        fares[stop] = new\nprint(fares["Pier"], fares["Baths"])',
         stops: [
-          { line: 3, visit: 1, pick: 'value', wrong: ['4', '13'] },
+          { line: 3, visit: 1, pick: 'value' },
           { line: 4, visit: 1, pick: 'road' },
           { line: 4, visit: 2, pick: 'road' },
         ],

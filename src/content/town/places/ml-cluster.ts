@@ -42,8 +42,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'wells = [9, 2]\nfor house in [3, 8]:\n    walks = [abs(house - w) for w in wells]\n    print(walks)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['[-6, 1]', '[9, 2]'] },
-          { line: 3, visit: 2, pick: 'value', wrong: ['[6, 1]', '[-1, 6]'] },
+          { line: 3, pick: 'value' },
+          { line: 3, visit: 2, pick: 'value' },
         ],
       },
       tell: ['Two wells on one street. How far is it from each house?', 'I have only measured. Nobody has gone for water yet.'],

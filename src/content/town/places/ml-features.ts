@@ -43,7 +43,7 @@ export const place: Place = {
         code: 'old_cup = ["salt", 3, "awful"]\nnew_cup = ["salt", 3, None]\nif new_cup[:2] == old_cup[:2]:\n    print("tastes", old_cup[2])\nelse:\n    print("no idea")',
         stops: [
           { line: 3, pick: 'road' },
-          { line: 4, pick: 'value', wrong: ['tastes None', 'tastes 3'] },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['Two cups of tea, three spoons of salt in each. Nobody tasted the second.', 'Same salt, same spoons. So I copied the taste. I never drank.'],

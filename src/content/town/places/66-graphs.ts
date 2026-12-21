@@ -41,9 +41,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'hops = [[2], [0, 2], []]\npond = 1\nprint(hops[pond])\npond = hops[pond][0]\nprint(hops[pond])',
         stops: [
-          { line: 3, pick: 'value', wrong: ['[2]', '[]'] },
-          { line: 4, pick: 'value', wrong: ['2', '1'] },
-          { line: 5, pick: 'value', wrong: ['[0, 2]', '[0]'] },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['Ponds 0, 1 and 2. Row 1 is every jump out of pond 1.', 'The row is where it sits. The numbers in it are where next.'],

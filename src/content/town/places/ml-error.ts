@@ -22,8 +22,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'slips = 0\nsizes = 0\nfor said, came in [[7, 4], [7, 10]]:\n    slips += came - said\n    sizes += abs(came - said)\nprint(slips, sizes)',
         stops: [
-          { line: 4, visit: 2, pick: 'value', wrong: ['3', '6'] },
-          { line: 5, visit: 2, pick: 'value', wrong: ['0', '3'] },
+          { line: 4, visit: 2, pick: 'value' },
+          { line: 5, visit: 2, pick: 'value' },
         ],
       },
       tell: ['Two trams, both said 7. One came at 4, one at 10.', '`slips` says all is well. `sizes` stood in the cold.'],

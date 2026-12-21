@@ -62,7 +62,7 @@ export const place: Place = {
         code: 'print("SUN")\nprint("RAIN")\nprint("WIND")',
         stops: [
           { line: 1, pick: 'road' },
-          { line: 2, pick: 'value', wrong: ['SUN', 'WIND'] },
+          { line: 2, pick: 'value' },
         ],
       },
       tell: ['Carry me through. Top line first.', 'Every print starts a new line on the sign.'],

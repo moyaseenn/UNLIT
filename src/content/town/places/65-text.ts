@@ -37,9 +37,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'word = "CAP"\nprint(word[0])\nprint(word[-1])\nfor letter in word:\n    print(letter)',
         stops: [
-          { line: 2, pick: 'value', wrong: ['A', 'CAP'] },
-          { line: 3, pick: 'value', wrong: ['A', 'C'] },
-          { line: 5, pick: 'value', wrong: ['CAP', '0'] },
+          { line: 2, pick: 'value' },
+          { line: 3, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['A word hangs like washing. One letter on each peg.', 'Minus one is the last letter, however long the word.'],

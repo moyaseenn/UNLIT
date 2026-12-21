@@ -41,8 +41,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'bun = 9 / 3\nleft = 11 - bun\ntea = left / 2\nprint([tea, bun])',
         stops: [
-          { line: 2, pick: 'value', wrong: ['11', '2.0'] },
-          { line: 3, pick: 'value', wrong: ['5.5', '8.0'] },
+          { line: 2, pick: 'value' },
+          { line: 3, pick: 'value' },
         ],
       },
       tell: ['Three buns cost 9. Two teas and a bun cost 11. Buns first.', 'The short row first. What it tells me opens the long one.'],

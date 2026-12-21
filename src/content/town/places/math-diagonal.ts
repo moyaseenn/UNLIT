@@ -41,8 +41,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'jam, tea = 6, 8\njam = 1 * jam + 0 * tea\nprint(jam)\ntea = 0 * jam + 0.5 * tea\ntea = 0 * jam + 0.5 * tea\nprint(tea)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['14', '7'] },
-          { line: 5, pick: 'value', wrong: ['0.0', '4.0'] },
+          { line: 3, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['Two numbers. Each line asks about both, but watch the zeros.', 'The zeros keep them apart. Each only ever meets its own number.'],

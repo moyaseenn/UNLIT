@@ -42,9 +42,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'top, low = [3, 0], [1, 2]\nfor x, y in [[1, 0], [0, 1], [1, 1]]:\n    out = [top[0] * x + top[1] * y, low[0] * x + low[1] * y]\n    print(out)',
         stops: [
-          { line: 3, visit: 1, pick: 'value', wrong: ['[3, 0]', '[4, 2]'] },
-          { line: 3, visit: 2, pick: 'value', wrong: ['[0, 1]', '[1, 2]'] },
-          { line: 3, visit: 3, pick: 'value', wrong: ['[3, 2]', '[4, 2]'] },
+          { line: 3, visit: 1, pick: 'value' },
+          { line: 3, visit: 2, pick: 'value' },
+          { line: 3, visit: 3, pick: 'value' },
         ],
       },
       tell: ['Three arrows, one press. Watch which way each one points after.', 'One turned. Two came out along their own line, only longer.'],

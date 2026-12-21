@@ -42,9 +42,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'loud = 8\nheard = 0\nfor echo in range(3):\n    heard += loud\n    loud *= 0.5\nprint(heard)',
         stops: [
-          { line: 5, visit: 1, pick: 'value', wrong: ['7.5', '0.5'] },
-          { line: 5, visit: 2, pick: 'value', wrong: ['0.0', '4.0'] },
-          { line: 6, pick: 'value', wrong: ['24', '2.0'] },
+          { line: 5, visit: 1, pick: 'value' },
+          { line: 5, visit: 2, pick: 'value' },
+          { line: 6, pick: 'value' },
         ],
       },
       tell: ['Somebody shouts in a well. Each echo keeps half.', 'Half of what was left. Not half of the first one.'],

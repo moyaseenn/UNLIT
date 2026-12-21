@@ -44,7 +44,7 @@ export const place: Place = {
         stops: [
           { line: 3, visit: 1, pick: 'road' },
           { line: 5, visit: 1, pick: 'road' },
-          { line: 7, visit: 3, pick: 'value', wrong: ['6', '4'] },
+          { line: 7, visit: 3, pick: 'value' },
         ],
       },
       tell: ['The same stew on three nights. Somebody tastes it and says one word.', 'Wrong moves the salt a little. FINE moves nothing.'],

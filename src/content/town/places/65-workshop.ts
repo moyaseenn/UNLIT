@@ -42,7 +42,7 @@ export const place: Place = {
         code: 'def double(eggs):\n    return eggs + 2\n\nbasket = double(5)\nlunch = basket + 1\nprint(lunch)',
         stops: [
           { line: 4, pick: 'road' },
-          { line: 5, pick: 'value', wrong: ['11', '6'] },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['I go in with one number and come out with another.', 'Its name says double. The line inside says plus two. I follow lines.'],

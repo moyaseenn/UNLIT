@@ -38,8 +38,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'bag = []\nbag.append("key")\nfor thing in ["shell", "nut"]:\n    bag.append(thing)\nprint(bag)',
         stops: [
-          { line: 2, pick: 'value', wrong: ['key', '[]'] },
-          { line: 4, pick: 'value', wrong: ["['shell']", "['shell', 'key']"] },
+          { line: 2, pick: 'value' },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['`[]` is a list with nothing in it yet.', '`append` puts one more on the end. The others stay.'],

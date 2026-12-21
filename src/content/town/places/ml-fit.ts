@@ -83,8 +83,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'aunts = [[1, 1], [2, 4]]\nsugar = 3\nblame = 0\nfor cups, spoons in aunts:\n    miss = sugar * cups - spoons\n    blame += miss * cups\nsugar = sugar - 0.5 * blame / len(aunts)\nprint(sugar)',
         stops: [
-          { line: 6, visit: 2, pick: 'value', wrong: ['4', '2'] },
-          { line: 7, pick: 'value', wrong: ['4.5', '0.0'] },
+          { line: 6, visit: 2, pick: 'value' },
+          { line: 7, pick: 'value' },
         ],
       },
       tell: ['Three sugars a cup. Two aunts: their cups, and the spoons they wanted.', 'I hear both aunts, share by two, and move the sugar once.'],

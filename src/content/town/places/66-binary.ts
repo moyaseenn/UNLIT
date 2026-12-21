@@ -43,9 +43,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'secret = 7\nfirst, last = 1, 8\nmid = (first + last) // 2\nif mid < secret:\n    first = mid + 1\nelse:\n    last = mid - 1\nprint("Still", first, "to", last)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['5', '4.5'] },
+          { line: 3, pick: 'value' },
           { line: 4, pick: 'road' },
-          { line: 8, pick: 'value', wrong: ['Still 4 to 8', 'Still 1 to 3'] },
+          { line: 8, pick: 'value' },
         ],
       },
       tell: ['A secret from 1 to 8. I ask about the middle.', 'One question, and half the numbers are out. I did not guess.'],

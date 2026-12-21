@@ -44,8 +44,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'noise = [2, 6, 3]\nslot = [-1, 1]\nearly = noise[0] * slot[0] + noise[1] * slot[1]\nlate = noise[1] * slot[0] + noise[2] * slot[1]\nprint(early, late)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['8', '-4'] },
-          { line: 4, pick: 'value', wrong: ['3', '9'] },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['Three noises in the night. I compare each one with the next.', 'Louder came out above 0. Quieter came out below.'],

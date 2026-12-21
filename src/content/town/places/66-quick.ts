@@ -44,7 +44,7 @@ export const place: Place = {
         code: 'bags = [6, 3, 9, 2]\npick = bags[0]\nlight = []\nfor n in bags:\n    if n < pick:\n        light.append(n)\nprint(light, pick)',
         stops: [
           { line: 5, visit: 1, pick: 'road' },
-          { line: 7, pick: 'value', wrong: ['[2, 3] 6', '[6, 3, 2] 6'] },
+          { line: 7, pick: 'value' },
         ],
       },
       tell: ['The first bag decides. I hold every bag against it.', 'They stay in the order they came. Light does not mean sorted.'],

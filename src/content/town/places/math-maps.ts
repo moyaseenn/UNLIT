@@ -41,9 +41,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'here = [0, 0]\nfor step in ["right", "right", "up"]:\n    if step == "right":\n        here = [here[0] + 3, here[1] + 1]\n    else:\n        here = [here[0] - 1, here[1] + 2]\nprint(here)',
         stops: [
-          { line: 4, visit: 1, pick: 'value', wrong: ['[1, 0]', '[3, 0]'] },
-          { line: 4, visit: 2, pick: 'value', wrong: ['[3, 1]', '[6, 1]'] },
-          { line: 6, pick: 'value', wrong: ['[-1, 2]', '[6, 4]'] },
+          { line: 4, visit: 1, pick: 'value' },
+          { line: 4, visit: 2, pick: 'value' },
+          { line: 6, pick: 'value' },
         ],
       },
       tell: ['He takes three steps. The reflection gets three pushes.', 'Every step right is the same push. Every step up is another.'],

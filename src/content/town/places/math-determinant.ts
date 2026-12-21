@@ -22,9 +22,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'a, d = 2, 3\nfor b, c in [[0, 0], [5, 0], [1, 1]]:\n    print([a, b], [c, d])\n    print(a * d - b * c)',
         stops: [
-          { line: 4, visit: 1, pick: 'value', wrong: ['5', '0'] },
-          { line: 4, visit: 2, pick: 'value', wrong: ['1', '11'] },
-          { line: 4, visit: 3, pick: 'value', wrong: ['6', '4'] },
+          { line: 4, visit: 1, pick: 'value' },
+          { line: 4, visit: 2, pick: 'value' },
+          { line: 4, visit: 3, pick: 'value' },
         ],
       },
       tell: ['Twice as wide, three times as tall. Then the glass starts to lean.', 'Leaning one way changes nothing. Leaning both ways does. That number is the determinant.'],

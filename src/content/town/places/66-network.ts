@@ -41,9 +41,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'boat = {"Mill": {"Port": 4, "Farm": 1}, "Farm": {"Port": 2}, "Port": {}}\nhere = "Mill"\nprint(boat[here]["Farm"])\nhere = "Farm"\nprint(boat[here]["Port"])\nprint(boat["Port"].get("Farm"))',
         stops: [
-          { line: 3, pick: 'value', wrong: ['4', '2'] },
-          { line: 5, pick: 'value', wrong: ['4', '1'] },
-          { line: 6, pick: 'value', wrong: ['2', '0'] },
+          { line: 3, pick: 'value' },
+          { line: 5, pick: 'value' },
+          { line: 6, pick: 'value' },
         ],
       },
       tell: ['First the place I am at. Then the place I want. Then a price.', 'Same Port, another row, another price. Nothing goes back, so `get` gives None.'],

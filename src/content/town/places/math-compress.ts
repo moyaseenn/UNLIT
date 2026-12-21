@@ -40,8 +40,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'stripe = [1, 0, 2]\nbold = [3 * s for s in stripe]\ngone = [0 * s for s in stripe]\nprint([stripe, bold, gone])',
         stops: [
-          { line: 2, pick: 'value', wrong: ['[4, 3, 5]', '[3, 3, 6]'] },
-          { line: 3, pick: 'value', wrong: ['[1, 0, 2]', '[]'] },
+          { line: 2, pick: 'value' },
+          { line: 3, pick: 'value' },
         ],
       },
       tell: ['One stripe. I can make it stronger, or make it vanish.', 'Three rows, one stripe. Even the empty row keeps its three places.'],

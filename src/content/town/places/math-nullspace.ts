@@ -43,9 +43,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'buckets = [[1, 2], [3, 1]]\nturns = [2, -1]\nfor row in buckets:\n    move = row[0] * turns[0] + row[1] * turns[1]\n    if move == 0:\n        print("still")\n    else:\n        print("moved", move)',
         stops: [
-          { line: 4, visit: 1, pick: 'value', wrong: ['4', '[2, -2]'] },
+          { line: 4, visit: 1, pick: 'value' },
           { line: 5, visit: 1, pick: 'road' },
-          { line: 4, visit: 2, pick: 'value', wrong: ['0', '7'] },
+          { line: 4, visit: 2, pick: 'value' },
         ],
       },
       tell: ['Two cranks, two buckets. Both buckets hang on both cranks.', 'Both cranks turned. The first bucket never noticed.'],

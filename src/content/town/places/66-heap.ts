@@ -41,8 +41,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'row = "TAECHN"\ni = 5\nword = row[i]\nwhile i > 0:\n    i = (i - 1) // 2\n    word += row[i]\nprint(word)',
         stops: [
-          { line: 5, visit: 1, pick: 'value', wrong: ['4', '3'] },
-          { line: 6, visit: 1, pick: 'value', wrong: ["'NH'", "'NA'"] },
+          { line: 5, visit: 1, pick: 'value' },
+          { line: 6, visit: 1, pick: 'value' },
           { line: 4, visit: 3, pick: 'out' },
         ],
       },

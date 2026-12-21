@@ -37,9 +37,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'coins = 10\nlost = 4\nprint(coins / 5)\nprint(coins - lost / 2)\nprint((coins - lost) / 2)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['2', '5'] },
-          { line: 4, pick: 'value', wrong: ['3.0', '6'] },
-          { line: 5, pick: 'value', wrong: ['8.0', '3'] },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['`/` shares out. The answer always has a point: `8 / 2` is `4.0`.', 'Sharing goes before plus and minus. Parentheses go before all of them.'],

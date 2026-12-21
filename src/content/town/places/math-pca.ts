@@ -41,8 +41,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'walk = [3, 4]\nfor road in [[1, 0], [0, 1], [0.6, 0.8]]:\n    along = walk[0] * road[0] + walk[1] * road[1]\n    print(along)',
         stops: [
-          { line: 4, pick: 'value', wrong: ['7', '4'] },
-          { line: 4, visit: 3, pick: 'value', wrong: ['7.0', '4.8'] },
+          { line: 4, pick: 'value' },
+          { line: 4, visit: 3, pick: 'value' },
         ],
       },
       tell: ['She walks three across, four up. How far is that along each road?', 'Five along the last road. It runs exactly the way she went.'],

@@ -41,6 +41,8 @@ export class Scene {
   private nudge: (() => void) | null = null
   /** the night whose lanterns hang on the rope */
   night = 0
+  /** a small game lets the player write on the wall, so keys belong to the code */
+  typing = false
 
   constructor(
     readonly stage: Stage,
@@ -120,7 +122,7 @@ export class Scene {
     const e = this.stage.editor
     const last = e.box(e.code.split('\n').length)
     const { text, u } = this.stage.plan
-    return { x: last?.x0 ?? text.x0 + u * 6, y: (last?.y1 ?? text.y0 + u * 8) + u * 1.6 }
+    return { x: last?.x0 ?? text.x0 + u * 6, y: (last?.y1 ?? text.y0 + u * 8) + u * 1.6 + this.stage.machineRoom }
   }
 
   /** Glim talks: above the first line, or under all of the code. */

@@ -44,7 +44,7 @@ export const place: Place = {
         stops: [
           { line: 3, pick: 'road' },
           { line: 3, visit: 2, pick: 'road' },
-          { line: 5, pick: 'value', wrong: ['[4, 2]', "['sweet']"] },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['Three pumpkins, one question. Only some of them go in the basket.', 'I asked about the size. I put away the taste.'],

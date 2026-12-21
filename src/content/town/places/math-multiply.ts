@@ -90,9 +90,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'letters = [["H", "B"],\n           ["O", "E"]]\nfor row in [[1, 2], [2, 1]]:\n    for col in zip(*letters):\n        print(row[0] * col[0] + row[1] * col[1])',
         stops: [
-          { line: 5, visit: 1, pick: 'value', wrong: ['HBB', 'HO'] },
+          { line: 5, visit: 1, pick: 'value' },
           { line: 4, visit: 2, pick: 'out' },
-          { line: 5, visit: 3, pick: 'value', wrong: ['HHB', 'HOO'] },
+          { line: 5, visit: 3, pick: 'value' },
         ],
       },
       tell: ['A row from one grid. A column from the other, read downwards.', 'Every row met every column. Two rows, two columns, four words.'],

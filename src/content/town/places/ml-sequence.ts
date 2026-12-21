@@ -83,8 +83,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'snow = 0\nfor fell in [5, 0, 4]:\n    snow = max(0, snow - 2)\n    snow = snow + fell\nprint(snow)',
         stops: [
-          { line: 3, visit: 2, pick: 'value', wrong: ['5', '0'] },
-          { line: 4, visit: 3, pick: 'value', wrong: ['4', '9'] },
+          { line: 3, visit: 2, pick: 'value' },
+          { line: 4, visit: 3, pick: 'value' },
         ],
       },
       tell: ['Every night 2 cm of snow melt. Then new snow falls.', 'I never look back at Monday. What is left of it is in there.'],

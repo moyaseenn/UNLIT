@@ -10,7 +10,8 @@ import { readingTime } from '../say'
 import type { Scene } from '../scene'
 import { toMoments, type Moment } from '../script'
 import { short } from '../shown'
-import { choices, ticketSize } from './tickets'
+import { ask as askFor } from './ask'
+import { ticketSize } from './tickets'
 
 type Carry = Extract<Opener, { kind: 'carry' }>
 type Stop = Carry['stops'][number]
@@ -47,7 +48,7 @@ export async function carry(s: Scene, o: Carry): Promise<boolean> {
 function ask(s: Scene, stop: Stop, moments: Moment[], at: number, lines: string[]): Promise<boolean> {
   if (stop.pick === 'road' || stop.pick === 'out') return askRoad(s, stop, moments, at, lines)
   if (stop.pick === 'lantern') return askLantern(s, moments[at]!)
-  return askValue(s, stop, moments, at)
+  return askValue(s, moments, at)
 }
 
 async function askRoad(s: Scene, stop: Stop, moments: Moment[], at: number, lines: string[]): Promise<boolean> {
@@ -117,11 +118,11 @@ async function askLantern(s: Scene, m: Moment): Promise<boolean> {
   return said.i === right
 }
 
-async function askValue(s: Scene, stop: Stop, moments: Moment[], at: number): Promise<boolean> {
+/** Said by typing it, because a value picked from a list proves nothing. */
+async function askValue(s: Scene, moments: Moment[], at: number): Promise<boolean> {
   const m = moments[at]!
-  const truth = made(m, moments[at + 1])
   const what = m.effects.some(x => x.k === 'out') ? 'What goes on the sign?' : m.effects.some(x => x.k === 'set') ? 'What do I hang up?' : 'What does this line make?'
-  return choices(s, what, [truth, ...(stop.wrong ?? [])], 0, m.line * 7 + truth.length)
+  return askFor(s, what, made(m, moments[at + 1]))
 }
 
 async function because(s: Scene, text: string): Promise<void> {

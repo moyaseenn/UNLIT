@@ -22,9 +22,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'import heapq\ncandles = [8, 6, 3, 5]\nheapq.heapify(candles)\nprint(heapq.heappop(candles))\nprint(heapq.heappop(candles))\nprint(len(candles))',
         stops: [
-          { line: 4, pick: 'value', wrong: ['8', '5'] },
-          { line: 5, pick: 'value', wrong: ['6', '3'] },
-          { line: 6, pick: 'value', wrong: ['4', '3'] },
+          { line: 4, pick: 'value' },
+          { line: 5, pick: 'value' },
+          { line: 6, pick: 'value' },
         ],
       },
       tell: ['Somebody already built a heap machine. It is called `heapq`.', '`heapify` makes the heap. `heappop` takes the lowest out and mends it.'],

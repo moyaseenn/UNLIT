@@ -45,7 +45,7 @@ export const place: Place = {
         stops: [
           { line: 5, pick: 'road' },
           { line: 5, visit: 2, pick: 'road' },
-          { line: 4, visit: 3, pick: 'value', wrong: ['12', '3'] },
+          { line: 4, visit: 3, pick: 'value' },
         ],
       },
       tell: ['Find shoe 5. Every fork has two sides. `[]` means nothing hangs there.', 'Three shoes looked at. The 12 never saw me.'],

@@ -39,7 +39,7 @@ export const place: Place = {
         code: 'bag = 2\nwhile bag < 6:\n    bag = bag + 3\n    print(bag)\nprint("ZIP")',
         stops: [
           { line: 2, visit: 2, pick: 'out' },
-          { line: 3, visit: 2, pick: 'value', wrong: ['6', '5'] },
+          { line: 3, visit: 2, pick: 'value' },
           { line: 2, visit: 3, pick: 'out' },
         ],
       },

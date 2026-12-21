@@ -42,9 +42,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'snail = 1\nfor taste in [6, -8]:\n    snail += taste\nprint(max(0, snail))',
         stops: [
-          { line: 3, pick: 'value', wrong: ['6', '8'] },
-          { line: 3, visit: 2, pick: 'value', wrong: ['0', '-8'] },
-          { line: 4, pick: 'value', wrong: ['-1', '1'] },
+          { line: 3, pick: 'value' },
+          { line: 3, visit: 2, pick: 'value' },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['A snail tastes lettuce, then soap. Above 0 it comes out.', 'Below 0 the snail stays in. How far below makes no difference.'],

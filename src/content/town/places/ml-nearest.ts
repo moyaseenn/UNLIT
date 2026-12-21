@@ -42,8 +42,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'spider = [1, 5]\nfly = [4, 1]\nacross = spider[0] - fly[0]\nup = spider[1] - fly[1]\nprint(across ** 2 + up ** 2)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['3', '4'] },
-          { line: 5, pick: 'value', wrong: ['7', '1'] },
+          { line: 3, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['A spider here, a fly there. Two gaps between them.', 'A gap can be below 0. A square never is.'],

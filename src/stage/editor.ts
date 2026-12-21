@@ -10,7 +10,7 @@ import { java } from '@codemirror/lang-java'
 import { python } from '@codemirror/lang-python'
 import { bracketMatching, HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { Annotation, Compartment, EditorSelection, EditorState, Prec, StateEffect, StateField, type Extension, type Range } from '@codemirror/state'
-import { Decoration, type DecorationSet, drawSelection, EditorView, keymap, tooltips } from '@codemirror/view'
+import { Decoration, type DecorationSet, drawSelection, EditorView, keymap, tooltips, WidgetType } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
 import type { Lang } from '../engine/types'
 import { glow, setLight } from './glow'
@@ -22,6 +22,11 @@ export interface Span {
   c1: number
 }
 
+/** A part of the code the player fills in. `wide` is how many letters it looks like while it's empty. */
+export interface Hole extends Span {
+  wide?: number
+}
+
 /** Something shown on the code: a whole line, or columns c0..c1 of it. */
 export type Mark = Partial<Span> & { line: number; class: string }
 
@@ -29,7 +34,7 @@ export interface EditorOptions {
   code?: string
   lang?: Lang
   /** only these parts can change; Tab goes to the next one */
-  holes?: Span[]
+  holes?: Hole[]
   /** Enter on a single line runs it instead of starting a second one */
   enterRuns?: boolean
   /** quotes and brackets close themselves */
@@ -63,17 +68,22 @@ const marks = StateField.define<DecorationSet>({
   provide: f => EditorView.decorations.from(f),
 })
 
-const setHoles = StateEffect.define<{ from: number; to: number }[] | null>()
+interface Open {
+  from: number
+  to: number
+  wide: number
+}
+const setHoles = StateEffect.define<Open[] | null>()
 /** set by the game, not by the player's hands */
 const fromGame = Annotation.define<boolean>()
 
 /** The parts that may change, kept in step while the text around them grows. */
-const holesField = StateField.define<{ from: number; to: number }[] | null>({
+const holesField = StateField.define<Open[] | null>({
   create: () => null,
   update(value, tr) {
     for (const e of tr.effects) if (e.is(setHoles)) return e.value
     if (!value || !tr.docChanged) return value
-    return value.map(h => ({ from: tr.changes.mapPos(h.from, -1), to: tr.changes.mapPos(h.to, 1) }))
+    return value.map(h => ({ ...h, from: tr.changes.mapPos(h.from, -1), to: tr.changes.mapPos(h.to, 1) }))
   },
 })
 
@@ -89,14 +99,27 @@ const onlyHoles = EditorState.transactionFilter.of(tr => {
   }
   return tr
 })
-const holeMarks = EditorView.decorations.compute([holesField, 'doc'], state => {
-  const holes = state.field(holesField)
-  if (!holes) return Decoration.none
-  return Decoration.set(
-    holes.filter(h => h.to > h.from).map(h => Decoration.mark({ class: 'c-hole' }).range(h.from, h.to)),
+/** An empty gap still takes up room, so everybody can see that something is missing here. */
+class Gap extends WidgetType {
+  constructor(readonly wide: number) {
+    super()
+  }
+  override eq(other: Gap): boolean {
+    return other.wide === this.wide
+  }
+  toDOM(): HTMLElement {
+    const el = document.createElement('span')
+    el.className = 'c-hole c-gap'
+    el.style.width = `${this.wide}ch`
+    return el
+  }
+}
+const holeMarks = EditorView.decorations.compute([holesField, 'doc'], state =>
+  Decoration.set(
+    (state.field(holesField) ?? []).map(h => (h.to > h.from ? Decoration.mark({ class: 'c-hole' }).range(h.from, h.to) : Decoration.widget({ widget: new Gap(h.wide), side: 1 }).range(h.from))),
     true,
-  )
-})
+  ),
+)
 
 export class Editor {
   readonly view: EditorView
@@ -176,20 +199,30 @@ export class Editor {
   }
 
   /** Put text on the wall. Not something the player typed. */
-  write(code: string, holes: Span[] | null = null): void {
+  write(code: string, holes: Hole[] | null = null): void {
     this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: code }, annotations: fromGame.of(true), effects: setHoles.of(null) })
     this.holes(holes)
     this.mark([])
   }
 
-  holes(spans: Span[] | null): void {
+  holes(spans: Hole[] | null): void {
     const doc = this.view.state.doc
     const at = spans?.map(s => {
       const line = doc.line(s.line)
-      return { from: line.from + s.c0, to: line.from + s.c1 }
+      return { from: line.from + s.c0, to: line.from + s.c1, wide: s.wide ?? 3 }
     })
     this.view.dispatch({ effects: setHoles.of(at ?? null) })
     if (at?.[0]) this.view.dispatch({ selection: EditorSelection.range(at[0].from, at[0].to) })
+  }
+
+  /** Is there a gap with nothing in it? */
+  get gap(): boolean {
+    return this.filled.some(text => !text.trim())
+  }
+
+  /** What stands in the gaps now, in order. */
+  get filled(): string[] {
+    return (this.view.state.field(holesField) ?? []).map(h => this.view.state.sliceDoc(h.from, h.to))
   }
 
   private nextHole(way: 1 | -1): boolean {

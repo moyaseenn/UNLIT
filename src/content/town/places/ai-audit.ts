@@ -82,8 +82,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'eggs = {"cart": 8, "boat": 2}\nbroken = {"cart": 2, "boat": 1}\nfor way in eggs:\n    share = broken[way] / eggs[way]\n    print(way, share)',
         stops: [
-          { line: 4, visit: 1, pick: 'value', wrong: ['4.0', '2'] },
-          { line: 4, visit: 2, pick: 'value', wrong: ['0.1', '1'] },
+          { line: 4, visit: 1, pick: 'value' },
+          { line: 4, visit: 2, pick: 'value' },
         ],
       },
       tell: ['Two eggs broke on the cart. One broke on the boat.', 'Two out of eight is little. One out of two is half.'],

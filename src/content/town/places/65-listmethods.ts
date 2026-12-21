@@ -41,7 +41,7 @@ export const place: Place = {
         kind: 'carry',
         code: 'scores = [4, 9, 2, 9]\nprint(min(scores))\nbest = max(scores)\nprint(scores.index(best))\nif 7 in scores:\n    print(scores.index(7))\nelse:\n    print("no 7")',
         stops: [
-          { line: 4, pick: 'value', wrong: ['2', '3'] },
+          { line: 4, pick: 'value' },
           { line: 5, pick: 'road' },
         ],
       },

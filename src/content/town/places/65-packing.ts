@@ -22,9 +22,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'days = 17\nweeks = days // 7\nextra = days % 7\nprint("WEEKS", weeks)',
         stops: [
-          { line: 2, pick: 'value', wrong: ['2.4', '3'] },
-          { line: 3, pick: 'value', wrong: ['10', '0.4'] },
-          { line: 4, pick: 'value', wrong: ['WEEKS weeks', 'WEEKS2'] },
+          { line: 2, pick: 'value' },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['`//` counts the full groups. `%` is what is left over.', 'A comma in `print` puts both on one line, with a space between.'],

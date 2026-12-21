@@ -38,8 +38,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'box = "9"\ncoat = 9\nprint(box)\nprint(coat)\nprint(type(box))\nprint(type(coat))',
         stops: [
-          { line: 3, pick: 'value', wrong: ['"9"', 'box'] },
-          { line: 5, pick: 'value', wrong: ["<class 'int'>", '9'] },
+          { line: 3, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ["`<class 'str'>` means writing. `<class 'int'>` means a whole number.", "On the sign they look alike. `<class 'float'>` is a number with a point."],

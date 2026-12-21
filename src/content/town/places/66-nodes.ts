@@ -66,8 +66,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'class Node:\n    def __init__(self, data, next):\n        self.data = data\n        self.next = next\ncat = Node("CAT", None)\nant = Node("ANT", cat)\nant.next = Node("BEE", None)\nprint(ant.next.data)\nprint(ant.next.next)',
         stops: [
-          { line: 8, pick: 'value', wrong: ['CAT', 'ANT'] },
-          { line: 9, pick: 'value', wrong: ['CAT', 'BEE'] },
+          { line: 8, pick: 'value' },
+          { line: 9, pick: 'value' },
         ],
       },
       tell: ['Ant pulls cat. Now a bee pushes in between.', 'Nobody pulls cat now. The line said `None`, so I hooked on `None`.'],
@@ -130,8 +130,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'class Car:\n    def __init__(self, data):\n        self.data = data\n        self.prev = None\n        self.next = None\na, b = Car("A"), Car("B")\na.next = b\nprint(a.next.data, b.prev)\nb.prev = a\nprint(b.prev.data, b.next)',
         stops: [
-          { line: 8, pick: 'value', wrong: ['B A', 'A B'] },
-          { line: 10, pick: 'value', wrong: ['A A', 'None None'] },
+          { line: 8, pick: 'value' },
+          { line: 10, pick: 'value' },
         ],
       },
       tell: ['Two hooks on every car. `next` points down, `prev` points back up.', 'One hook never sets the other. I do only what the line says.'],

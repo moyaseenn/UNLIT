@@ -39,8 +39,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'wall = "TEA"\nphoto = wall\nwall = "NO TEA"\nprint(photo)\nprint(photo != wall)',
         stops: [
-          { line: 4, pick: 'value', wrong: ['NO TEA', 'wall'] },
-          { line: 5, pick: 'value', wrong: ['False', 'TEA'] },
+          { line: 4, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['Two tags on one lantern. Then one moves. `!=` asks: are they different?', '`photo` stayed on the old words. It does not follow `wall`.'],

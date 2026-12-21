@@ -131,9 +131,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'spoons, weight = [1, 2, 3], [5, 8, 8]\nms, mw = 2, 7\ns = [a - ms for a in spoons]\nw = [b - mw for b in weight]\nprint(s, w)\nm = 1.5\nprint(mw - m * ms)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['[1, 2, 3]', '[3, 4, 5]'] },
-          { line: 4, pick: 'value', wrong: ['[-7, -7, -7]', '[3, 6, 6]'] },
-          { line: 7, pick: 'value', wrong: ['5.5', '10.0'] },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
+          { line: 7, pick: 'value' },
         ],
       },
       tell: ['One spoon weighs 1.5. The best line goes through both averages, 2 and 7.', 'An empty jar weighs 4. Nobody ever weighed it empty.'],

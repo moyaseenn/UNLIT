@@ -43,7 +43,7 @@ export const place: Place = {
         code: 'line = 0.5\nfor step, creak in enumerate([0.2, 0.5, 0.9]):\n    if creak >= line:\n        print("step", step, "woke you")',
         stops: [
           { line: 3, visit: 2, pick: 'road' },
-          { line: 4, visit: 1, pick: 'value', wrong: ['step 0.5 woke you', 'step 2 woke you'] },
+          { line: 4, visit: 1, pick: 'value' },
         ],
       },
       tell: ['Three stairs at night. Somebody drew a line at 0.5. I only check.', 'Exactly on the line is enough. I say which step, not how loud.'],

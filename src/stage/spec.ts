@@ -5,7 +5,7 @@
 import { loadSkill, type Practice, type Step as DeckStep } from '../content/deck'
 import type { Job, Opener, Place, Step } from '../content/town'
 import type { Lang, Task } from '../engine/types'
-import type { Span } from './editor'
+import type { Hole } from './editor'
 
 export type StepName = 'floor0' | 'floor1' | 'floor2' | 'beacon' | 'return0' | 'return1' | 'return2'
 
@@ -28,21 +28,19 @@ export interface Spec {
   deep: string | null
   starter: string
   /** only these parts of the starter can change */
-  holes: Span[] | null
+  holes: Hole[] | null
   any: boolean
   answers: string[]
 }
 
-/** The parts of a frame between « and » are where the player types. */
-export function openFrame(frame: string): { code: string; holes: Span[] } {
-  const holes: Span[] = []
+/** The parts of a frame between « and » are where the player types. A gap that holds only spaces starts out empty. */
+export function openFrame(frame: string): { code: string; holes: Hole[] } {
+  const holes: Hole[] = []
   const code = frame.split('\n').map((text, i) => {
     let out = ''
-    let from = -1
-    for (const ch of text) {
-      if (ch === '«') from = out.length
-      else if (ch === '»') holes.push({ line: i + 1, c0: from, c1: out.length })
-      else out += ch
+    for (const [k, part] of text.split(/[«»]/).entries()) {
+      if (k % 2) holes.push({ line: i + 1, c0: out.length, c1: out.length + (part.trim() ? part.length : 0), wide: Math.max(2, part.length) })
+      if (part.trim() || !(k % 2)) out += part
     }
     return out
   })
@@ -51,7 +49,8 @@ export function openFrame(frame: string): { code: string; holes: Span[] } {
 
 const langOf = (id: string): Lang => (id.startsWith('67-') ? 'java' : id.startsWith('git-') ? 'git' : 'python')
 
-export async function specOf(place: Place, step: StepName): Promise<Spec> {
+/** `bare`: they have written this idea alone before, so nothing is filled in for them. */
+export async function specOf(place: Place, step: StepName, bare = false): Promise<Spec> {
   const n = Number(step.slice(-1))
   const s: Step = step === 'beacon' ? place.beacon : step.startsWith('return') ? place.returns[n as 0 | 1 | 2] : place.floors[n as 0 | 1 | 2]
   const floor = step.startsWith('floor') ? place.floors[n as 0 | 1 | 2] : null
@@ -64,7 +63,7 @@ export async function specOf(place: Place, step: StepName): Promise<Spec> {
     if (!found) throw new Error(`no problem called ${id}`)
     job = found
   } else job = s.task
-  const frame = job.frame ? openFrame(job.frame) : null
+  const frame = job.frame && !bare ? openFrame(job.frame) : null
   const { mode, checks, files, list, recursive, method, form, memberRule, exercise } = job
   return {
     id: `${place.id}/${step}`,

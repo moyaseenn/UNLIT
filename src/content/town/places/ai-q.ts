@@ -115,8 +115,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'best = {"yard": 8, "bath": -6}\nflap = 2\nfish = 0\nworth = fish + 0.5 * best["yard"]\nflap += 0.5 * (worth - flap)\nprint(flap)',
         stops: [
-          { line: 4, pick: 'value', wrong: ['0', '8'] },
-          { line: 5, pick: 'value', wrong: ['4.0', '1.0'] },
+          { line: 4, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['No fish at the cat flap. But the yard is behind it.', 'The trip was worth 4. The flap said 2. Now it says 3.'],

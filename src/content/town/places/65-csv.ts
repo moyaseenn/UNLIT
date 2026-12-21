@@ -21,8 +21,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'import csv\nwith open("jars.csv", "w") as f:\n    f.write(\'"tea, green",4\\nsalt,9\')\nwith open("jars.csv") as f:\n    for row in csv.reader(f):\n        print(len(row), row[0])',
         stops: [
-          { line: 5, pick: 'value', wrong: ["['\"tea', ' green\"', '4']", "['tea, green,4']"] },
-          { line: 6, pick: 'value', wrong: ['2 "tea, green"', '3 tea'] },
+          { line: 5, pick: 'value' },
+          { line: 6, pick: 'value' },
         ],
       },
       tell: ['The outer single quotes are for me. The double ones go on the page.', 'Between double quotes a comma is only a comma.'],

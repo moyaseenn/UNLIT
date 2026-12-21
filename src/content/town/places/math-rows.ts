@@ -41,8 +41,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'row = [2, 1, 12]\ntea = 3\nbun = 4\nleft = row[0] * tea + row[1] * bun\nprint(row[2] - left)',
         stops: [
-          { line: 4, pick: 'value', wrong: ['7', '12'] },
-          { line: 5, pick: 'value', wrong: ['0', '5'] },
+          { line: 4, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['One row, one scale. Two teas and a bun against twelve coins.', 'Ten here, twelve there. Not level. The last number is the other side.'],

@@ -44,8 +44,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'seats = ["Ana", None, None, "Bo"]\nspot = 7 % 4\nwhile seats[spot] is not None:\n    spot = (spot + 1) % 4\nprint("Cy sits at", spot)',
         stops: [
-          { line: 2, pick: 'value', wrong: ['1', '7'] },
-          { line: 4, pick: 'value', wrong: ['4', '1'] },
+          { line: 2, pick: 'value' },
+          { line: 4, pick: 'value' },
           { line: 3, visit: 3, pick: 'out' },
         ],
       },

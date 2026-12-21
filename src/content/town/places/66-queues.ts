@@ -42,8 +42,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'from collections import deque\nline = deque(["Mia", "Raj"])\nline.append("Tess")\nprint(line.popleft())\nline.append("Uri")\nprint(line.popleft())',
         stops: [
-          { line: 4, pick: 'value', wrong: ['Tess', 'Raj'] },
-          { line: 6, pick: 'value', wrong: ['Uri', 'Mia'] },
+          { line: 4, pick: 'value' },
+          { line: 6, pick: 'value' },
         ],
       },
       tell: ['A `deque` is a list that is open at both ends.', 'They join at the back. `popleft` takes the one in front.'],

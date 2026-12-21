@@ -48,9 +48,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'age = 12\nprint(age > 12)\nprint(age >= 12)\nprint(age >= 12 and age < 12)',
         stops: [
-          { line: 2, pick: 'value', wrong: ['True', '12'] },
-          { line: 3, pick: 'value', wrong: ['False', '12'] },
-          { line: 4, pick: 'value', wrong: ['True', 'True False'] },
+          { line: 2, pick: 'value' },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['Twelve stands right on the line. Watch it.', '`and` needs both sides to be True.'],

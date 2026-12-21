@@ -43,8 +43,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'duck = [2, 4]\nstep = [1, 1]\ntop = sum([d * s for d, s in zip(duck, step)])\nbottom = sum([s * s for s in step])\nprint(top / bottom)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['8', '[2, 4]'] },
-          { line: 5, pick: 'value', wrong: ['2.0', '6.0'] },
+          { line: 3, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['A duck, 2 east and 4 north. My step goes 1 east, 1 north.', 'Three steps, to `[3, 3]`. From `[2, 2]` or `[4, 4]` she is further off.'],

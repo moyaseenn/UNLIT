@@ -99,7 +99,9 @@ export class Stage {
     this.editor = new Editor(this.code, opts)
     this.flame = new Flame(this.el)
     this.mothEl.className = 'on-line'
-    this.el.append(this.mothEl)
+    this.machineEl.className = 'machine'
+    this.machineEl.hidden = true
+    this.el.append(this.mothEl, this.machineEl)
     this.owner = new Say(this.el)
     this.glim = new Say(this.el)
     this.aside = new Say(this.el)
@@ -249,6 +251,20 @@ export class Stage {
   }
   private mothEl = document.createElement('div')
 
+  /** The machine's own words when it stops, exactly as any computer in the world would say them. */
+  machine(text: string | null): void {
+    this.machineEl.hidden = !text
+    this.machineEl.textContent = text
+    const low = this.editor.box(this.editor.code.split('\n').length)
+    this.machineEl.style.left = `${low?.x0 ?? this.plan.text.x0}px`
+    this.machineEl.style.top = `${(low?.y1 ?? this.plan.text.y0) + this.plan.u}px`
+  }
+  /** Room the machine's words take under the code. */
+  get machineRoom(): number {
+    return this.machineEl.hidden ? 0 : this.machineEl.offsetHeight + this.plan.u
+  }
+  private machineEl = document.createElement('div')
+
   /** What can be pressed right now, as keycaps along the bottom. */
   prompt(list: Prompt[]): void {
     this.prompts = list
@@ -297,6 +313,7 @@ export class Stage {
     this.aside.hide()
     this.scrap(null)
     this.moth(null)
+    this.machine(null)
     this.order(null)
     this.prompt([])
     this.wire.clear()

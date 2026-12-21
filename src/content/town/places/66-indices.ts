@@ -41,8 +41,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'beat = ["BOOM", "tick", "tap", "BOOM", "tick", "tap"]\nprint(beat[0::3])\nprint(beat[1::3])',
         stops: [
-          { line: 2, pick: 'value', wrong: ["['BOOM', 'tick', 'tap']", "['tap', 'tap']"] },
-          { line: 3, pick: 'value', wrong: ["['tick', 'tap']", "['BOOM', 'BOOM']"] },
+          { line: 2, pick: 'value' },
+          { line: 3, pick: 'value' },
         ],
       },
       tell: ['The first number is where I start. The last is how far I step.', 'The middle says where to stop. Nothing there, so I go to the end.'],

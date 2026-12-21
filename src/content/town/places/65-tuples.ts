@@ -39,8 +39,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'seat = ("C", 7)\nletter, number = seat\nprint(number)\nnumber, letter = seat\nprint(number)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['C', "('C', 7)"] },
-          { line: 5, pick: 'value', wrong: ['7', 'number'] },
+          { line: 3, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['Round brackets tie things together. I untie them from left to right.', 'I go by place. I do not read what your names mean.'],

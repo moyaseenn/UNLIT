@@ -42,8 +42,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'from collections import deque\ntells = [[1, 2], [3], [3], []]\nline = deque([0])\nwhile line:\n    who = line.popleft()\n    print(who)\n    for friend in tells[who]:\n        line.append(friend)',
         stops: [
-          { line: 6, visit: 2, pick: 'value', wrong: ['2', '3'] },
-          { line: 6, visit: 3, pick: 'value', wrong: ['3', '1'] },
+          { line: 6, visit: 2, pick: 'value' },
+          { line: 6, visit: 3, pick: 'value' },
           { line: 4, visit: 5, pick: 'out' },
         ],
       },

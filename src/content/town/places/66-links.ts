@@ -22,9 +22,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'calls = [3, None, 0, 1]\nwho = 2\nwho = calls[who]\nprint(who is None)\nwho = calls[who]\nprint(who)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['3', '1'] },
-          { line: 4, pick: 'value', wrong: ['True', '0'] },
-          { line: 5, pick: 'value', wrong: ['0', '1'] },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['Four people. Each one calls the number in their place. 2 begins.', '0 is a person. `None` is nobody. I never mix them up.'],

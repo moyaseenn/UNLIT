@@ -41,7 +41,7 @@ export const place: Place = {
         stops: [
           { line: 1, pick: 'road' },
           { line: 4, pick: 'road' },
-          { line: 5, pick: 'value', wrong: ['8', '5'] },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['`def` teaches me a word. I do nothing until somebody says it.', '`return` is how I come back with something in my hands.'],

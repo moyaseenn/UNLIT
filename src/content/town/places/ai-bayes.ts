@@ -39,8 +39,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'foxes = 10\nhens = 40\nfoxes_sneeze = foxes * 0.5\nhens_sneeze = hens * 0.25\nprint(foxes_sneeze, hens_sneeze)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['10.5', '20.0'] },
-          { line: 4, pick: 'value', wrong: ['2.5', '20.0'] },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['Pepper in the barn. Half the foxes sneeze, a quarter of the hens.', 'Foxes sneeze more often. Most of the sneezes are hens.'],

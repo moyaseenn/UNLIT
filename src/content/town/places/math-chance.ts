@@ -38,8 +38,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'red_socks = 1\ngrey_socks = 4\nall_socks = red_socks + grey_socks\nprint(red_socks / all_socks)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['4', '2'] },
-          { line: 4, pick: 'value', wrong: ['0.25', '0.5'] },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['Your hand is in a dark drawer. How likely is the red one?', 'The red one, out of everything in there. Everything includes the red one.'],

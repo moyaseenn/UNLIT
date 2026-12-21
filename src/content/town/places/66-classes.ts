@@ -108,8 +108,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'class Cup:\n    def __init__(self, tea):\n        self.tea = tea\nmine = Cup(3)\nyours = Cup(3)\nprint(mine == yours)\nyours = mine\nprint(mine == yours)',
         stops: [
-          { line: 6, pick: 'value', wrong: ['True', '3 == 3'] },
-          { line: 8, pick: 'value', wrong: ['False', 'mine'] },
+          { line: 6, pick: 'value' },
+          { line: 8, pick: 'value' },
         ],
       },
       tell: ['Two cups. The same tea in both.', '`==` asks if it is one cup. Write `__eq__`, and I ask your lines.'],

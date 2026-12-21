@@ -41,8 +41,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'top = [1, 2, 4]\nlow = [3, 6, 12]\nlow = [b - 3 * a for a, b in zip(top, low)]\nprint(low)\nprint(any(low))',
         stops: [
-          { line: 3, pick: 'value', wrong: ['[2, 4, 8]', '[3, 6, 12]'] },
-          { line: 5, pick: 'value', wrong: ['True', '0'] },
+          { line: 3, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['I take three `top` out of `low`. `any` asks: is something not 0?', 'Nothing left. It was the first one again, three times as loud.'],

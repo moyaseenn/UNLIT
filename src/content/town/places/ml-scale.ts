@@ -122,8 +122,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'cat_usual, cat_wobble = 4, 1\ndog_usual, dog_wobble = 30, 5\ncat = (7 - cat_usual) / cat_wobble\ndog = (35 - dog_usual) / dog_wobble\nif cat > dog:\n    print("odd cat")\nelse:\n    print("odd dog")',
         stops: [
-          { line: 3, pick: 'value', wrong: ['7.0', '4.0'] },
-          { line: 4, pick: 'value', wrong: ['5.0', '7.0'] },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
           { line: 5, pick: 'road' },
         ],
       },

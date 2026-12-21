@@ -42,8 +42,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'near = [[6, 16], [4, 12], [9, 30]]\na = near[0][1]\nb = near[1][1]\nprint((a + b) / 2)',
         stops: [
-          { line: 2, pick: 'value', wrong: ['6', '[6, 16]'] },
-          { line: 4, pick: 'value', wrong: ['5.0', '28.0'] },
+          { line: 2, pick: 'value' },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['Dog baths, `[kilos, minutes]`, the closest first. Tonight\'s dog weighs 5. I ask two.', 'No dog here ever took fourteen minutes. I say it anyway.'],

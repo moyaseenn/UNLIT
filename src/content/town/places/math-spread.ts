@@ -40,8 +40,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'cups = [2, 9, 4]\ntotal = sum(cups)\nprint(total)\nprint(total / len(cups))',
         stops: [
-          { line: 2, pick: 'value', wrong: ['3', '9'] },
-          { line: 4, pick: 'value', wrong: ['9', '4'] },
+          { line: 2, pick: 'value' },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['Three cups of tea. I pour them all into one jug.', 'Then I share it out evenly. Nobody had 5 before. Now everybody does.'],

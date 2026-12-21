@@ -45,7 +45,7 @@ export const place: Place = {
         stops: [
           { line: 4, pick: 'road' },
           { line: 4, visit: 2, pick: 'road' },
-          { line: 6, pick: 'value', wrong: ['6', '2'] },
+          { line: 6, pick: 'value' },
         ],
       },
       tell: ['`best` holds a place, not a cup. My first guess is the middle one.', 'I hold on to the best so far. Something has to beat it.'],

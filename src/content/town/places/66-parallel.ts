@@ -84,9 +84,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'tills = [5, 2, 4]\nfor bags in [3, 6]:\n    least = min(tills)\n    spot = tills.index(least)\n    tills[spot] += bags\nprint(tills)',
         stops: [
-          { line: 4, visit: 1, pick: 'value', wrong: ['2', '0'] },
-          { line: 4, visit: 2, pick: 'value', wrong: ['1', '4'] },
-          { line: 6, pick: 'value', wrong: ['[5, 11, 4]', '[11, 5, 4]'] },
+          { line: 4, visit: 1, pick: 'value' },
+          { line: 4, visit: 2, pick: 'value' },
+          { line: 6, pick: 'value' },
         ],
       },
       tell: ['Three tills. Everybody who comes picks the shortest line.', 'The second time another line was the shortest. So I look every time.'],

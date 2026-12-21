@@ -83,8 +83,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'buzz = [1, -1]\nair = [7, 3]\nhits = [a * b for a, b in zip(air, buzz)]\nprint(hits)\nprint(sum(hits) / 2)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['[7, 3]', '[8, 2]'] },
-          { line: 5, pick: 'value', wrong: ['5.0', '4.0'] },
+          { line: 3, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['Somewhere in this air is a buzz. One push up, one push down.', 'The air sat at 5 and shook by 2. So the buzz is 2.'],

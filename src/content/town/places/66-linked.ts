@@ -140,8 +140,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'class Dancer:\n    def __init__(self, hat):\n        self.hat = hat\n        self.next = None\nana = Dancer("cap")\nben = Dancer("crown")\nana.next = ben\nben.hat = "pot"\nprint(ana.next.hat)\nprint(ben.next)',
         stops: [
-          { line: 9, pick: 'value', wrong: ['crown', 'cap'] },
-          { line: 10, pick: 'value', wrong: ['cap', 'pot'] },
+          { line: 9, pick: 'value' },
+          { line: 10, pick: 'value' },
         ],
       },
       tell: ['Ana holds Ben. Not a copy of Ben. Ben.', '`next` goes one way. Ben does not know who is holding him.'],

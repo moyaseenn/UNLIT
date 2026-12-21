@@ -43,9 +43,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'cups = [1, 4, 2]\nprint([c * 10 for c in cups])\nprint([c for c in cups if c > 1])\nprint([c * 10 for c in cups if c > 1])',
         stops: [
-          { line: 2, pick: 'value', wrong: ['[1, 4, 2]', '70'] },
-          { line: 3, pick: 'value', wrong: ['[False, True, True]', '[1]'] },
-          { line: 4, pick: 'value', wrong: ['[10, 40, 20]', '[4, 2]'] },
+          { line: 2, pick: 'value' },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['A whole loop, folded into one pair of brackets.', 'The front says what goes in. The `if` says who may come.'],

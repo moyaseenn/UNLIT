@@ -38,9 +38,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'pet = "Rex"\nage = 4\nprint("{pet} is {age}")\nprint(f"{pet} is {age}")\nprint(f"Next year: {age + 1}")',
         stops: [
-          { line: 3, pick: 'value', wrong: ['Rex is 4', 'pet is age'] },
-          { line: 4, pick: 'value', wrong: ['{pet} is {age}', 'pet is age'] },
-          { line: 5, pick: 'value', wrong: ['Next year: 4 + 1', 'Next year: age + 1'] },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['Two lines look the same. One has a small f in front.', 'The f says there are holes here. I fill them.'],

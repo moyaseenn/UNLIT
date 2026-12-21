@@ -42,9 +42,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'doors = {"hall": ["den", "attic"], "den": ["pantry"]}\ndef sweep(room):\n    print(room)\n    for door in doors.get(room, []):\n        sweep(door)\nsweep("hall")',
         stops: [
-          { line: 3, visit: 2, pick: 'value', wrong: ['attic', 'hall'] },
-          { line: 3, visit: 3, pick: 'value', wrong: ['attic', 'den'] },
-          { line: 3, visit: 4, pick: 'value', wrong: ['hall', 'den'] },
+          { line: 3, visit: 2, pick: 'value' },
+          { line: 3, visit: 3, pick: 'value' },
+          { line: 3, visit: 4, pick: 'value' },
         ],
       },
       tell: ['I sweep a house. A door I reach is a door I go through.', 'The attic was second from the start. It waited until the den was done.'],

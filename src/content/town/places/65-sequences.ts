@@ -38,9 +38,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'shelf = ["tea", "salt", "soap", "rope"]\nprint(shelf[0])\nprint(shelf[2])\nn = 2\nprint(shelf[n + 1])',
         stops: [
-          { line: 2, pick: 'value', wrong: ['salt', '0'] },
-          { line: 3, pick: 'value', wrong: ['salt', '2'] },
-          { line: 5, pick: 'value', wrong: ['soap', '3'] },
+          { line: 2, pick: 'value' },
+          { line: 3, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['One lantern, four things in a row. I count from zero.', 'The number in the square brackets says how far I walk.'],

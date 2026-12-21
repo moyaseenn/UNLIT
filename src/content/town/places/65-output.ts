@@ -37,8 +37,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'row = 3\nprint("ROW", row)\nprint("ROW", row, sep="-")\nprint(1, 2, 3, sep=", ")',
         stops: [
-          { line: 3, pick: 'value', wrong: ['ROW - 3', 'ROW 3-'] },
-          { line: 4, pick: 'value', wrong: ['1, 2, 3,', '1 , 2 , 3'] },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['A comma puts one space between. `sep` puts what you like.', 'Between. Never before the first, never after the last.'],

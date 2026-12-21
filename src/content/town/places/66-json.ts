@@ -42,9 +42,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'import json\ntext = \'{"cat": "Milo", "legs": 4}\'\nprint(text[0])\nbox = json.loads(text)\nprint(box["cat"])\nprint(box["legs"] + 1)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['cat', 'Milo'] },
-          { line: 5, pick: 'value', wrong: ['cat', '"cat": "Milo"'] },
-          { line: 6, pick: 'value', wrong: ['41', 'legs1'] },
+          { line: 3, pick: 'value' },
+          { line: 5, pick: 'value' },
+          { line: 6, pick: 'value' },
         ],
       },
       tell: ['A dictionary, written out as text so it can travel. That is JSON.', '`json.loads` unpacks the writing. Now there is something to open.'],

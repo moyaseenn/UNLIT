@@ -50,7 +50,7 @@ export const place: Place = {
         code: 'class Cup:\n    def __init__(self, drink):\n        self.drink = drink\n\nmine = Cup("tea")\nyours = Cup("milk")\nprint(mine.drink)\nprint(yours.drink)',
         stops: [
           { line: 5, pick: 'road' },
-          { line: 7, pick: 'value', wrong: ['milk', 'drink'] },
+          { line: 7, pick: 'value' },
         ],
       },
       tell: ['Two cups get made here. Watch where I go to make one.', 'The class is the pattern. `self` is the one I am making.'],

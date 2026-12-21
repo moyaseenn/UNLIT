@@ -1,0 +1,82 @@
+/**
+ * A question of Glim's that you answer by typing. A slip of paper lies under the
+ * code, you write on it and press Enter. If it was something else, the paper
+ * says what it really is, and the program goes on and shows it.
+ */
+import { alike } from '../alike'
+import { seedOf, sheet } from '../paper'
+import type { Scene } from '../scene'
+import { shown } from '../shown'
+import { ticketSize } from './tickets'
+
+const LONGEST = 34
+
+export async function ask(s: Scene, question: string, truth: string): Promise<boolean> {
+  const { stage } = s
+  const size = ticketSize(stage) * 1.12
+  s.glim(question, 'down')
+  const low = s.below()
+  const el = document.createElement('div')
+  el.className = 'answer'
+  el.style.cssText = `left:${low.x}px;top:${Math.max(low.y, stage.glim.bottom) + size * 0.5}px;font-size:${size}px`
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  const box = document.createElement('textarea')
+  box.rows = 1
+  box.maxLength = LONGEST
+  box.spellcheck = false
+  box.autocapitalize = 'off'
+  box.setAttribute('aria-label', question)
+  el.append(svg, box)
+  stage.el.append(el)
+  const fit = (): void => {
+    box.style.width = `${Math.max(5, box.value.length + 1)}ch`
+    svg.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(question), 'r', Math.max(2, size * 0.11))
+  }
+  box.addEventListener('input', fit)
+  fit()
+  el.animate([{ transform: 'translateY(14px) rotate(3deg)', opacity: 0 }, { transform: 'rotate(-1deg)', opacity: 1, offset: 0.7 }, { transform: 'none' }], { duration: 240, easing: 'ease-out' })
+  box.focus()
+  try {
+    const said = await s.until(typed(s, box))
+    const ok = alike(said, truth)
+    s.host.sound(ok ? 'right' : 'wrong')
+    stage.flame.mood = ok ? 'proud' : 'flat'
+    el.classList.add(ok ? 'right' : 'wrong')
+    if (!ok) {
+      const real = document.createElement('b')
+      real.textContent = shown(truth)
+      box.style.width = `${Math.max(1, said.length)}ch`
+      el.append(real)
+      svg.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(question), 'r', Math.max(2, size * 0.11))
+    }
+    await s.rest(ok ? 520 : 1500)
+    return ok
+  } finally {
+    el.remove()
+    stage.glim.hide()
+    stage.prompt([])
+    stage.flame.mood = 'calm'
+  }
+}
+
+/** Enter says it, Escape walks away. An empty slip isn't an answer yet. */
+export function typed(s: Scene, box: HTMLTextAreaElement): Promise<string> {
+  return new Promise(done => {
+    const end = (): void => {
+      if (!box.value.trim()) return
+      box.removeEventListener('keydown', key)
+      box.readOnly = true
+      done(box.value)
+    }
+    const key = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') return s.leave()
+      if (e.key !== 'Enter') return
+      const row = box.value.slice(0, box.selectionStart).split('\n').length
+      if (row < box.rows && !e.ctrlKey && !e.metaKey) return
+      e.preventDefault()
+      end()
+    }
+    box.addEventListener('keydown', key)
+    s.stage.prompt([{ key: 'Enter', label: 'Say it', run: end }])
+  })
+}

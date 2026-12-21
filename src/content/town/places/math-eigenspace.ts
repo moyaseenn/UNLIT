@@ -41,8 +41,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'x, y = 2, 5\nout = 4 * x + y\nprint(out)\nprint(out - 3 * x)\nprint(x + y)',
         stops: [
-          { line: 4, pick: 'value', wrong: ['10', '-2'] },
-          { line: 5, pick: 'value', wrong: ['10', '13'] },
+          { line: 4, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['Four of x and one y. Then three x are taken away.', 'One x is left. The y never noticed.'],

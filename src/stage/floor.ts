@@ -163,6 +163,7 @@ export class Floor {
     stage.editor.mark([])
     host.board.moth(null)
     stage.moth(null)
+    stage.machine(null)
     stage.regrow()
     // What Glim said about the last run stays up while you act on it.
     if (stage.glim.up) s.glimAgain()
@@ -244,8 +245,8 @@ export class Floor {
     const code = e.code
     const n = spec.task.checks.length
     clearInterval(this.flip)
-    if (!code.trim() || (spec.holes && code === spec.starter)) {
-      s.glim('Nothing there yet. I need something to read.', 'down')
+    if (!code.trim() || (spec.holes && e.gap)) {
+      s.glim(spec.holes && code !== spec.starter ? 'One gap is still empty. I need something to read there.' : 'Nothing there yet. I need something to read.', 'down')
       stage.flame.mood = 'flat'
       return false
     }
@@ -259,6 +260,7 @@ export class Floor {
     stage.owner.hide()
     stage.scrap(null)
     stage.moth(null)
+    stage.machine(null)
     host.board.moth(null)
     host.board.got(null)
     try {
@@ -378,6 +380,8 @@ export class Floor {
     }
     host.sound('moth')
     stage.flame.mood = 'wide'
+    const error = report.error ?? (night === null ? undefined : report.checks[night]?.error)
+    stage.machine(error ? `${error.kind}: ${error.message}` : null)
     s.glim(said.say, 'down')
   }
 
@@ -401,7 +405,7 @@ export class Floor {
   }
 
   private key(e: KeyboardEvent): void {
-    if (e.target instanceof HTMLTextAreaElement) return
+    if (e.target instanceof HTMLTextAreaElement || this.s.typing) return
     const plain = !e.metaKey && !e.ctrlKey && !e.altKey
     const take = (): void => {
       e.preventDefault()

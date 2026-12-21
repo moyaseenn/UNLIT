@@ -86,9 +86,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'wall = [0.6, 0.8]\nplank = [2, 11]\nlean = sum([w * p for w, p in zip(wall, plank)])\nrest = [p - lean * w for w, p in zip(wall, plank)]\nprint(rest)\nprint(round(sum([w * r for w, r in zip(wall, rest)]), 3))',
         stops: [
-          { line: 3, pick: 'value', wrong: ['13.0', '8.8'] },
-          { line: 4, pick: 'value', wrong: ['[-8.0, 1.0]', '[1.4, 10.2]'] },
-          { line: 6, pick: 'value', wrong: ['1.0', '5.0'] },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
+          { line: 6, pick: 'value' },
         ],
       },
       tell: ['How much of the plank runs along the wall? I take that out.', 'Zero, and I rounded off a crumb. The rest makes a square corner.'],

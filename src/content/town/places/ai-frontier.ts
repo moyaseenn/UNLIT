@@ -42,9 +42,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'bell = [2, 7]\nfor ringer in [[5, 7], [3, 3]]:\n    down = abs(ringer[0] - bell[0])\n    across = abs(ringer[1] - bell[1])\n    print(down + across)',
         stops: [
-          { line: 5, pick: 'value', wrong: ['5', '10'] },
-          { line: 4, visit: 2, pick: 'value', wrong: ['-4', '3'] },
-          { line: 5, visit: 2, pick: 'value', wrong: ['-3', '4'] },
+          { line: 5, pick: 'value' },
+          { line: 4, visit: 2, pick: 'value' },
+          { line: 5, visit: 2, pick: 'value' },
         ],
       },
       tell: ['How far does each ringer walk to the bell? `abs` drops the minus.', 'I did not look for walls. It is a guess, and a cheap one.'],

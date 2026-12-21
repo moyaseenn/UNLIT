@@ -50,8 +50,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'tower = []\ntower.append("maps")\ntower.append("poems")\nprint(tower[-1])\nprint(tower.pop())\nprint(tower)',
         stops: [
-          { line: 5, pick: 'value', wrong: ['maps', 'None'] },
-          { line: 6, pick: 'value', wrong: ['[\'maps\', \'poems\']', '[\'poems\']'] },
+          { line: 5, pick: 'value' },
+          { line: 6, pick: 'value' },
         ],
       },
       tell: ['A tower of books. The end of the list is the top.', '`[-1]` looks at the top. `pop()` takes it and hands it to me.'],

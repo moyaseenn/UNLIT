@@ -17,6 +17,7 @@ import type { Floor, GreatMoth, Job, Opener, Place, Step } from '../../src/conte
 import { road } from '../../src/content/path.ts'
 import { dialsOf, fill, settings } from '../../src/stage/dials.ts'
 import { roadsFrom } from '../../src/stage/roads.ts'
+import { allowedAt, houses } from './maps.mts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const placeDir = join(root, 'src/content/town/places')
@@ -143,7 +144,30 @@ function jobOf(step: Step): (Job & { id?: string }) | null {
   return d ?? null
 }
 
+/** The skills a job says it needs: known at this house, one of them what it is really about. */
+function uses(s: Step, place: string): void {
+  if (!s.uses) return
+  const ok = allowedAt(place)
+  for (const [id, share] of Object.entries(s.uses)) {
+    if (!ok.has(id)) no(`uses ${id}, which nobody has taught by then`)
+    if (share <= 0 || share > 1) no(`uses ${id} with ${share}, it has to be more than 0 and at most 1`)
+  }
+  if (!Object.values(s.uses).includes(1)) no('no skill in uses has a 1, so nobody knows what this job is about')
+}
+
+/** A frame with its gaps filled in has to be one of the answers. */
+function frame(job: Job): void {
+  if (!job.frame) return
+  const parts = job.frame.split(/«[^»]*»/)
+  if (parts.length < 2) return no('the frame has no gap')
+  const like = new RegExp(`^${parts.map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.*?)')}$`)
+  if (!job.answers.some(a => like.test(a))) no('no answer fits into the frame')
+  const gaps = parts.length - 1
+  if (!job.any && gaps > 6) hmm(`${gaps} gaps in one frame`)
+}
+
 function step(s: Step, place: string): void {
+  uses(s, place)
   text(s.ask, 'ask', 12, true)
   text(s.job, 'job', 35)
   text(s.done, 'done', 10, true)
@@ -152,6 +176,7 @@ function step(s: Step, place: string): void {
   const own = typeof s.task !== 'string'
   if (!job.checks.length && job.mode !== 'git') no('no nights to run')
   if (own && !job.answers.length) no('a job of its own needs an answer')
+  if (own) frame(job)
   if (runsHere(job.mode, place)) {
     if (own) {
       job.answers.forEach((code, i) => {
@@ -169,6 +194,12 @@ function step(s: Step, place: string): void {
         })
       }
       if (!job.any && !job.wrong?.length && !job.starter) hmm('no wrong programs written for this job')
+      if (job.starter?.trim()) {
+        const run = passes(job, job.starter)
+        then(r => {
+          if (run(r).ok) no('the program that is there already does the job')
+        })
+      }
     }
     // Every lantern on the board is explained, and nothing else is.
     if (job.mode === 'stdout') {
@@ -235,6 +266,33 @@ function opener(o: Opener, f: Floor): void {
     })
     return
   }
+  if (o.kind === 'point') {
+    text(o.ask, 'opener ask', 10)
+    text(o.why, 'why', 16)
+    const all = o.code.split('\n')
+    if (!all[o.line - 1]?.trim()) no(`point: line ${o.line} is empty`)
+    const id = ask({ code: o.code })
+    then(r => {
+      if (!r[id]!.error && tidy(r[id]!.out) === tidy(o.want)) no('point: nothing goes wrong, it says what it should')
+    })
+    return
+  }
+  if (o.kind === 'argue') {
+    text(o.claim, 'claim', 12, true)
+    text(o.why, 'why', 14, true)
+    if (!/«[^»]*»/.test(o.night)) return no('argue: the night has no gap in it')
+    if (o.proofs.length < 2) no('argue: write at least two nights that prove it')
+    const asked = !/^\s*\w+\s*=[^=]/.test(o.night)
+    for (const p of o.proofs) {
+      const night = o.night.replace(/«[^»]*»/, p)
+      const ran = asked ? ask({ code: `${o.code}\ngot = ${night}\nprint(bool(${o.holds}))` }) : ask({ code: o.code, setup: night })
+      then(r => {
+        const got = r[ran]!
+        if (asked && !got.error && tidy(got.out.split('\n').filter(Boolean).pop()) === 'True') no(`argue: ${p} doesn't prove anything, the claim still holds`)
+      })
+    }
+    return
+  }
   // carry
   if (!o.stops.length || o.stops.length > 3) no(`carry: ${o.stops.length} stops, 1 to 3 are allowed`)
   const id = ask({ code: o.code, trace: true })
@@ -256,12 +314,11 @@ function opener(o: Opener, f: Floor): void {
         if (roads.length < 2) no(`carry: from line ${st.line} there is only one road`)
       }
       if (st.pick === 'value') {
-        if (!st.wrong) no(`carry: the stop at line ${st.line} needs two wrong answers`)
         const printed = got.out.slice(at.l[1], next?.[1]).replace(/\n$/, '')
         const changed = Object.entries(next?.[2] ?? {}).filter(([k, v]) => at.l[2][k] !== v).map(([, v]) => v)
         const truth = printed !== '' ? printed : (changed[0] ?? '')
         if (truth === '') no(`carry: line ${st.line} makes nothing to ask about`)
-        for (const w of st.wrong ?? []) if (w === truth || w === truth.replace(/^'(.*)'$/, '$1')) no(`carry: "${w}" is right, not wrong, at line ${st.line}`)
+        if (truth.length > 34) no(`carry: ${truth.length} letters are too many to type at line ${st.line}`)
       }
       if (st.pick === 'lantern' && Object.keys(at.l[2]).length < 2) no(`carry: at line ${st.line} there is only one lantern to choose`)
     }
@@ -292,10 +349,35 @@ def flash(): pass`
 /** Names already met elsewhere, so nobody turns up twice. */
 const owners = new Map<string, string>()
 
+/** What houses written since December 21 have as well: docs/CONTENT.md. */
+function newer(p: Place): void {
+  if (p.part) text(p.part.says, 'part.says', 14)
+  if (p.another) {
+    const { code, line, says } = p.another
+    text(says, 'another.says', 16)
+    if (line < 1 || line > code.split('\n').length) no('another: there is no such line')
+    const job = jobOf(p.beacon)
+    if (job && runsHere(job.mode, p.id)) {
+      const run = passes(job, code)
+      then(r => {
+        const v = run(r)
+        if (!v.ok) no(`another: N.'s own way fails, ${v.note}`)
+      })
+    }
+  }
+  if (p.moment) {
+    text(p.moment.told, 'moment.told', 25)
+    if (p.moment.from.length < 2) no('moment: two sources, both opened')
+  }
+  if (p.shape === 'mend' && p.floors.some(f => typeof f.task !== 'string' && !f.task.starter)) no('a house to mend has a broken program on every floor')
+  if (p.floors[2].uses && !p.floors[2].trap) hmm('the third floor has no older idea that looks as if it would do')
+}
+
 function building(p: Place, file: string): void {
   where = file
   if (p.id !== file) no(`the file is called ${file} but the building says ${p.id}`)
-  if (!road.some(d => d.lessons.includes(p.id))) no('not on the road')
+  if (!road.some(d => d.lessons.includes(p.id)) && !houses.has(p.id)) no('not on the road')
+  newer(p)
   if (words(p.name) > 3) no(`the name "${p.name}" is over 3 words`)
   text(p.arrive, 'arrive', 12, true)
   text(p.lit, 'lit', 10, true)
@@ -410,7 +492,7 @@ for (const f of all.places.filter(mine)) building(((await import(pathToFileURL(j
 for (const f of all.moths.filter(mine)) greatMoth(((await import(pathToFileURL(join(mothDir, `${f}.ts`)).href)) as { moth: GreatMoth }).moth, f)
 const ran = spawnSync('python3', [join(root, 'tools/words/run.py')], { input: JSON.stringify(queue), encoding: 'utf8', maxBuffer: 1 << 28 })
 if (ran.status !== 0) {
-  console.error(ran.stderr)
+  console.error(ran.stderr || `python3 stopped: ${ran.error?.message ?? ran.signal ?? ran.status}`)
   process.exit(2)
 }
 const results = JSON.parse(ran.stdout) as Record<string, Ran>

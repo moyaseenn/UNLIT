@@ -42,8 +42,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'shelves = [[9], [4, 10], []]\nbox = 7\nshelf = box % len(shelves)\nshelves[shelf].append(box)\nprint(shelves)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['2', '7'] },
-          { line: 5, pick: 'value', wrong: ['[[9], [4, 10], [7]]', '[[9], [7, 4, 10], []]'] },
+          { line: 3, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['The remainder picks the shelf. Even when another one is empty.', 'Taken is no trouble here. The new one goes behind the old one.'],

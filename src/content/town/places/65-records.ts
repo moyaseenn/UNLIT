@@ -22,8 +22,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'note = " tea \\n   \\nbun"\nfor line in note.splitlines():\n    word = line.strip()\n    if word != "":\n        print(word)',
         stops: [
-          { line: 3, pick: 'value', wrong: ["' tea '", "'tea \\n'"] },
-          { line: 3, visit: 2, pick: 'value', wrong: ["'   '", "'bun'"] },
+          { line: 3, pick: 'value' },
+          { line: 3, visit: 2, pick: 'value' },
           { line: 4, visit: 2, pick: 'road' },
         ],
       },

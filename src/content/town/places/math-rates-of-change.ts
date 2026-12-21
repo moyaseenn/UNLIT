@@ -43,8 +43,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'soups = [[30, 10, 4], [10, 25, 5]]\nfor before, after, minutes in soups:\n    print((after - before) / minutes)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['5.0', '-20.0'] },
-          { line: 3, visit: 2, pick: 'value', wrong: ['5.0', '15.0'] },
+          { line: 3, pick: 'value' },
+          { line: 3, visit: 2, pick: 'value' },
         ],
       },
       tell: ['Two soups. One is left out, one is on the fire. Degrees each minute?', 'The first goes down 5 a minute, so I say -5. Minus means down.'],

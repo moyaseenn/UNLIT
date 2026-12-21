@@ -130,7 +130,7 @@ export const place: Place = {
         stops: [
           { line: 2, pick: 'road' },
           { line: 2, visit: 2, pick: 'road' },
-          { line: 7, pick: 'value', wrong: ['[9, []]', '[4, []]'] },
+          { line: 7, pick: 'value' },
         ],
       },
       tell: ['A chain of one, and a 9 that wants to hang under it.', 'Down to the empty end. Coming back, each link tied its lower half on.'],

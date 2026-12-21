@@ -22,9 +22,9 @@ export const place: Place = {
         kind: 'carry',
         code: 'warm = 0.5 * 10\ncold = 0.5 * -4\nprint(warm + cold)',
         stops: [
-          { line: 1, pick: 'value', wrong: ['10', '10.5'] },
-          { line: 2, pick: 'value', wrong: ['2.0', '-4'] },
-          { line: 3, pick: 'value', wrong: ['7.0', '6'] },
+          { line: 1, pick: 'value' },
+          { line: 2, pick: 'value' },
+          { line: 3, pick: 'value' },
         ],
       },
       tell: ['A fan seller. Warm nights earn 10, cold ones lose 4.', 'What happens half the time counts for half. Then I add.'],

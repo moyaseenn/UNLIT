@@ -38,8 +38,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'cats = 8\nstay = 0.75 * cats\ngo = cats - stay\nprint(go)\nprint(go / cats)',
         stops: [
-          { line: 3, pick: 'value', wrong: ['6.0', '7.25'] },
-          { line: 5, pick: 'value', wrong: ['0.75', '2.0'] },
+          { line: 3, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['Eight cats on a rug. Three in four will stay there.', 'No cat vanished. The ones that did not stay went somewhere else.'],

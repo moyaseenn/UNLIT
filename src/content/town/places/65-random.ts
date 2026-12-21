@@ -74,8 +74,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'import random\nhats = ["red", "blue", "green"]\nwheel = random.Random(5)\nfirst = wheel.choice(hats)\nwheel = random.Random(5)\nagain = wheel.choice(hats)\nprint(len(hats))',
         stops: [
-          { line: 6, pick: 'value', wrong: ["'red'", "'blue'"] },
-          { line: 7, pick: 'value', wrong: ['2', '1'] },
+          { line: 6, pick: 'value' },
+          { line: 7, pick: 'value' },
         ],
       },
       tell: ['`choice` draws one thing from a list. The thing, not its number.', 'Same key, same draw. And the hat I draw stays on the list.'],

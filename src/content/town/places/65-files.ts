@@ -20,8 +20,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'with open("day.txt", "w") as f:\n    f.write("Sun\\nRain")\nwith open("day.txt") as f:\n    text = f.read()\nprint(text + "!")',
         stops: [
-          { line: 4, pick: 'value', wrong: ["'day.txt'", "'Sun'"] },
-          { line: 5, pick: 'value', wrong: ['Sun!\nRain!', 'text!'] },
+          { line: 4, pick: 'value' },
+          { line: 5, pick: 'value' },
         ],
       },
       tell: ['A file is paper with a name. First I write on one.', 'I read the whole page in one go. Then I close it.'],

@@ -42,8 +42,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'want = [1, 0]\nstalls = [[[3, 0], "fish"], [[0, 5], "hats"]]\nfor sign, sells in stalls:\n    print(want[0] * sign[0] + want[1] * sign[1])',
         stops: [
-          { line: 4, visit: 1, pick: 'value', wrong: ['fish', '4'] },
-          { line: 4, visit: 2, pick: 'value', wrong: ['5', 'hats'] },
+          { line: 4, visit: 1, pick: 'value' },
+          { line: 4, visit: 2, pick: 'value' },
         ],
       },
       tell: ['Every stall has a sign. I hold my question up to the sign.', 'What they sell never got a say in it. Only the sign did.'],

@@ -42,8 +42,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'cups = [2, 0, 3]\nprices = [4, 9, 1]\nfor c, p in zip(cups, prices):\n    print(c * p)',
         stops: [
-          { line: 4, pick: 'value', wrong: ['6', '18'] },
-          { line: 4, visit: 2, pick: 'value', wrong: ['9', '8'] },
+          { line: 4, pick: 'value' },
+          { line: 4, visit: 2, pick: 'value' },
         ],
       },
       tell: ['Two lists, side by side. I work pair by pair.', 'Three pairs, three answers. Nobody asked me for a total.'],

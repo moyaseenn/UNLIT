@@ -44,8 +44,8 @@ export const place: Place = {
         kind: 'carry',
         code: 'arrow = [2, 3]\nspot = [6, 8]\nk = spot[0] / arrow[0]\nprint([k * arrow[0], k * arrow[1]])\nprint(k * arrow[1] == spot[1])',
         stops: [
-          { line: 3, pick: 'value', wrong: ['4', '2.0'] },
-          { line: 4, pick: 'value', wrong: ['[6, 8]', '[5, 6]'] },
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
         ],
       },
       tell: ['Go along an arrow as often as you like. Halves count. Backwards counts.', 'The first number says how often. The second did not agree.'],
