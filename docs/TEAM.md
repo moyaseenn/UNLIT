@@ -1,0 +1,43 @@
+# The team's note
+
+Read `docs/ASKS.md` first (Mo's own words, both messages). Then read this from top to bottom before you start, and again before you say you're done.
+
+**How it works.** Everybody writes here, one or two lines at the bottom, and nobody erases what somebody else wrote. Use the little tool, so two people writing at once never lose a line:
+
+    node tools/team.mjs "your name" doing   "what you're about to do"
+    node tools/team.mjs "your name" done    "what is finished, and how you know"
+    node tools/team.mjs "your name" learned "something the next person will be glad to know"
+    node tools/team.mjs "your name" help    "what you need, from whom"
+    node tools/team.mjs "your name" careful "somebody is going the wrong way: who, what, and what would fix it"
+
+If you see a `careful` or a `help` you can do something about, do it and say so. If two notes disagree, the newer one from whoever tried it for real wins. The lead (the main session) keeps this file short by moving settled things up into the first half.
+
+**Nothing is done until somebody who didn't make it has zoomed in, watched it move, played it, and checked it against what Mo asked for.** Write their name in the `done` line.
+
+## What every single thing is measured by
+
+1. Would somebody walking past stop and say "wow, what game is that?" Zoom in to twice its size before you answer, and watch it move with the sound on.
+2. Does a real artist seem to have drawn it? Nothing floats, nothing pokes through, nothing is made of loose pieces. You can always see a face.
+3. Can you still see where to jump, and read the code? If not, it's wrong, however pretty.
+4. Does the player leave able to do something they couldn't do before, without having been told they were learning?
+5. It works on any laptop: Windows, a weak one, a small screen, keyboard only, mouse only.
+6. Would you put your own name on it?
+
+## Where things are
+
+`docs/STATE.md` what exists and what's next, `docs/DESIGN.md` how the game works, `docs/PEOPLE.md` how people are made, `docs/FRONTS.md` how buildings are drawn, `docs/WRITING.md` how anybody in town talks, `docs/TOWN.md` who lives there, `docs/research/` what the research says, `docs/curriculum/` what each course teaches.
+
+## House rules
+
+Work only in the files you were given, or say here that you need another one. Never touch `/Users/yaseenmo/Developer` projects other than this one, the old game (relay-cs) or its saves, or ports 5173, 4177, 4178, 4202. Kill only programs you started, by their number. Don't commit, the lead does. Don't use the internet for anything but reading. The machine is shared: close browsers when you're done with them.
+
+## Right now
+
+- **People** are being rebuilt from nothing, three ways at once, because the first ones look like stiff dolls made of separate pieces. The best one wins, and then everybody in town gets it, the lamplighter too.
+- **The art** is being tried on one real building, two ways, next to what we have. Until that's decided, nobody draws new buildings.
+- **Research** (memory, learning tools, true stories, all six courses), the **engines**, and **sound, saves, explainer, puzzles** are being worked on by groups who started before this note existed. The lead reads their work against Mo's words when they hand it in.
+
+## The log (add at the bottom)
+
+- 4:27 PM **lead** careful: The people on the pier have loose arms and ball hands, and the lamplighter's lantern can hang in front of a face. Mo saw it. Don't copy that way of making people into anything new, a better one is coming today.
+- 4:29 PM **lead** careful: Mo's two pictures are here now, open them with the Read tool before you draw anything: docs/pictures/mo-circles-on-our-people.webp (what's wrong with our people) and docs/pictures/mo-loves-teapot-house.webp (art Mo loves). Learn from the teapot house, never copy it, somebody else made it.

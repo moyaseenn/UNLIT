@@ -4,3 +4,6 @@ dist/
 *.log
 .cache/
 proof/tmp/
+
+# somebody else made the teapot house: it stays on this Mac
+docs/pictures/

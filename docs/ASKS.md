@@ -33,3 +33,19 @@ Don't ask me questions, don't wait on me, and don't stop at a plan or a demo. Pl
 ## Monday, December 21, 2026, about 1:50 PM (replaced by the one above)
 
 The first version of the same request: demolish Relay, full freedom, keep only the idea, both laptops, any free package, don't touch the old game or its saves, no questions, no waiting, no stopping at a plan or a demo, a picture whenever there's something new. Its one rule that isn't repeated above: RESUME.md lists what never got finished, finish what still matters and throw out the rest.
+
+## Monday December 21, 2026, 4:25 PM CST. Adds to the master prompt, replaces nothing
+
+Sent with two pictures (our own cast3.png with three circles, and a teapot house). Only the words reached the session, so the three spots were found again from the description.
+
+> This adds to the master prompt, it doesn't replace it. I attached two pictures. One is from our game, and the other is just an example of art I love.
+>
+> Start with ours, cast3.png. I circled three spots that look off. The lantern is hanging right over somebody's face, so it looks like a helmet. The tall one in pink has a forearm floating on their chest and a stump sticking out of the other shoulder. And the one with their hands up has a sleeve cutting right through their shawl. Don't just patch those three. The real problem is that the people look like stiff dolls made out of separate pieces, and I want every single one to look like a real artist drew them. Arms grow out of shoulders, clothes move with the body, hands really hold things, and you can always see a face, even while they're moving. If the way you make people now can't get there, throw it out and find a better way.
+>
+> Now look at the teapot house. This looks so good to me. The whole building is one fun idea, everything is chunky and a little crooked, the wood looks like wood, the metal shines, the paint is chipped, and there are little ropes, nails and plants everywhere you look. What do you think of it? You decide. Use all of it, some of it or none of it, and if you've got something even better, do that. Just don't copy the building itself, because somebody else made it. Try it on one spot in our game, put it next to what we have now, and go with whichever one looks better, as long as we can still see where to jump and read the code. If the art changes, change your drawing guide too, so everybody draws it the same way.
+>
+> You still have full freedom over everything. What I care about is that this game is unbelievable. I want us to open it and say "wow, this is so good" about everything we see, the people, the buildings, the code, the light, the menus and the way it all moves. The learning has to be just as good, so every time we finish a building, we can't believe what we just learned how to do.
+>
+> I also want your agents working like one real team. Keep one shared note, docs/TEAM.md, that every agent reads before it starts and again before it says it's done. In it, they write what they're doing, what they finished, what they figured out and where they need help. If one of them sees another one going the wrong way, they say so in the note and help fix it. They add a line or two at the bottom and never erase what somebody else wrote, and you're the one who keeps it short and up to date. Save this message in docs/ASKS.md with my master prompt, and make sure everybody reads both and really follows them. Nothing is done until an agent who didn't make it has zoomed in, watched it move, played it and checked it against what I asked for.
+>
+> Fix the people first and send me a before and after. Then show me what you decided about the art and why, and keep going with the master prompt. Don't wait for me to answer.

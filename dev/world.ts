@@ -37,7 +37,7 @@ if (q.has('cast')) {
   const poses: Pose[] = ['idle', 'talk', 'wave', 'think', 'cheer', 'lean', 'point', 'work', 'cold', 'dance', 'startle', 'beckon'], s0 = world.body.x + num('cs', -5), all = [...cast.values()], c = q.get('cast')!
   const list = /^\d+-\d+$/.test(c) ? all.slice(Number(c.split('-')[0]), Number(c.split('-')[1])).map((p, i) => [p, poses[i % poses.length]!] as const) : c.split(',').map(w => [cast.get(w.split(':')[0]!)!, w.split(':')[1] as Pose] as const)
   useStrip(island.strip)
-  list.forEach(([p, pose], i) => { const s = s0 + i * num('gap', 1.15), l = island.strip.lotAt(s), f = world.person(p.owner.look, i * 7 + 3); f.at.set(...world.out(l, s - l.s, 0, 2.2)); f.yaw = yawAt(s) + num('yaw', 0.35) * (i % 2 ? -1 : 1); f.zone = l.i; f.pose = pose; if (pose === 'talk') f.voice = 0.7 })
+  list.forEach(([p, pose], i) => { const s = s0 + i * num('gap', 1.15), l = island.strip.lotAt(s), f = world.person(p.owner.look, i * 7 + 3); f.at.set(...world.out(l, s - l.s, 0, 2.2)); f.yaw = yawAt(s) + num('yaw', 0.35) * (i % 2 ? -1 : 1); f.zone = l.i; f.pose = pose; if (pose === 'talk') f.voice = 0.7; if (pose === 'walk') f.pace = 1.3 })
 }
 const keys = { left: false, right: false, up: false, down: false, jump: false }
 const map: Record<string, keyof typeof keys> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Space: 'jump', KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down' }
