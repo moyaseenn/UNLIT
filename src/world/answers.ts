@@ -143,7 +143,7 @@ export class Answer implements StageBoard {
     const rows = new Map<number, Block[]>()
     for (const b of all) if (!b.ride) rows.set(b.row, [...(rows.get(b.row) ?? []), b])
     for (const row of rows.values()) {
-      if (row.some(b => b.cell.lift !== undefined)) { for (const b of row) { p.ink('iron'); p.box(b.x + b.w / 2 - 0.05, b.y - b.h - 0.5, SIGN_Z - 0.1, b.x + b.w / 2 + 0.05, b.y - b.h, SIGN_Z) } continue }
+      if (row.some(b => b.cell.lift !== undefined)) { const y = boardOf(this.climb, this.flip).from.y; for (const b of row) { p.ink('iron'); p.box(b.x + b.w / 2 - 0.05, y, SIGN_Z - 0.1, b.x + b.w / 2 + 0.05, b.y - b.h, SIGN_Z); p.box(b.x + b.w / 2 - 0.2, y, SIGN_Z - 0.2, b.x + b.w / 2 + 0.2, y + 0.07, SIGN_Z + 0.1) } continue }
       const x0 = Math.min(...row.map(b => b.x)) - 0.12, x1 = Math.max(...row.map(b => b.x + b.w)) + 0.12, y = row[0]!.y - row[0]!.h * 0.32
       p.ink('iron'); p.box(x0, y - 0.03, D0 - 0.09, x1, y + 0.03, D0 - 0.03, { skip: '' })
       for (const x of [x0 + 0.1, x1 - 0.1]) p.box(x - 0.025, y - 0.025, 0, x + 0.025, y + 0.025, D0 - 0.06, { skip: 'fb' })

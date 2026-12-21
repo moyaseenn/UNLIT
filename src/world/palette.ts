@@ -27,6 +27,18 @@ const defs: Record<string, MatDef> = {
   iron: { c: [...D, '#1b1a45', '#39407c', '#6165a8'] },
   leaf: { c: [...D, '#1a4d5f', '#4aa06b', '#93d280'] },
   bloom: { c: [...N, '#93275f', '#ef5a7b', '#ff9099'] },
+  // the other islands bring their own
+  jade: { c: [...N, '#1c5a66', '#37a88a', '#86dcb0'] },
+  moss: { c: [...D, '#1f4b52', '#6a9c4e', '#aed072'] },
+  rock: { c: [...N, '#39497c', '#7c8fae', '#b3c3cd'] },
+  copper: { c: [...N, '#7b2c4a', '#d2693e', '#f7a668'] },
+  steel: { c: [...N, '#454f84', '#8896ba', '#c4cfde'] },
+  violet: { c: [...N, '#45286f', '#8b55b8', '#c08fdd'] },
+  lime: { c: [...N, '#3f7550', '#b4d549', '#e4f28c'] },
+  ice: { c: [...L, '#6c8dc2', '#bfe1f1', '#ecfaff'] },
+  silver: { c: [...L, '#7c84b2', '#cdd5e8', '#f6f8ff'] },
+  gold: { c: [...N, '#a85f32', '#f3ab33', '#ffdc80'] },
+  snow: { c: [...L, '#8e96cb', '#e6ebf7', '#ffffff'] },
   // light itself. Panes stay warm in shade, because they are the light.
   pane: { c: ['#060820', '#090d2a', '#0f1438', '#ffc64b', '#ffd35c', '#ffedaa'], emit: 1 },
   paneMint: { c: ['#060820', '#090d2a', '#0f1438', '#8fdcc0', '#b9f2d2', '#e6ffe8'], emit: 1 },
@@ -78,7 +90,7 @@ const defs: Record<string, MatDef> = {
 }
 
 export const MAT: Record<string, number> = {}
-export const MAT_COUNT = 64
+export const MAT_COUNT = 96
 const ROWS = 8
 const data = new Uint8Array(MAT_COUNT * ROWS * 4)
 export const hex = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]

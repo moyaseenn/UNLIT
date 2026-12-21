@@ -42,7 +42,7 @@ export function ledge(k: Kit, s: Span, o: LedgeLook = {}): void {
       const x = x0 + 0.28 + ((x1 - x0 - 0.56) * i) / (n - 1)
       p.ink(m); p.group(() => { p.move(x, y - t, 0); p.ry(-Math.PI / 2); p.slab(join([[0, 0], [0, -0.62]], bez([0, -0.62], [0.12, -0.3], [0.5, -0.26], [z1 * 0.72, -0.06], 7), [[z1 * 0.72, 0]]), -0.07, 0.07, { back: true, smooth: 0.7 }) })
     }
-    else if (under === 'strut') for (const x of [x0 + 0.2, x1 - 0.2]) { p.ink('iron'); p.tube([[x, y - t - 0.75, 0.02], [x, y - t, z1 * 0.8]], 0.04, 5) }
+    else if (under === 'strut') for (const x of [x0 + 0.2, x1 - 0.2]) { p.ink('iron'); p.tube([[x, y - t - 0.95, 0.02], [x, y - t, z1 * 0.5]], 0.045, 5) }
     else if (under === 'chain') for (const x of [x0 + 0.15, x1 - 0.15]) { p.ink('iron'); p.tube([[x, y, z1 - 0.16], [x, y + 1.9, 0.02]], 0.02, 4) }
     else if (under === 'arch') { p.ink(m); p.group(() => { p.move(0, y - t, 0); p.slab(join([[x0 + 0.1, 0], [x0 + 0.1, -0.5]], bez([x0 + 0.1, -0.5], [x0 + 0.4, -0.08], [x1 - 0.4, -0.08], [x1 - 0.1, -0.5], 10), [[x1 - 0.1, 0]]), 0.9, 1.05, { back: true, smooth: 0.7 }) }) }
     dashed(k, x0, x1, y, z1)

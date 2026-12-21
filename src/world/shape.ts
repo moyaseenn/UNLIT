@@ -209,7 +209,7 @@ function stand(shape: Shape, board: Board, at: number): Block[] {
     const size = row.map(c => (lettering ? 1 : Math.max(2, c.text.length + (c.tag ? c.tag.length + 1 : 0)) + 1))
     const total = size.reduce((a, b) => a + b, 0)
     // A short word is written big, it is the whole front of a house.
-    const biggest = lettering ? Math.min(1.5, Math.max(0.95, 6.1 / Math.max(...shape.rows.map(q => q.length)))) : 0.42
+    const biggest = lettering ? Math.min(1.5, Math.max(0.95, 6.1 / Math.max(...shape.rows.map(q => q.length)))) : row.some(c => c.lift !== undefined) ? 0.56 : 0.42
     const least = lettering || row.length < 2 ? 0 : 0.35
     const unit = Math.min(biggest, (width - least * (row.length - 1)) / total)
     // A short answer spreads out, so it still bridges the two ledges.
@@ -226,9 +226,9 @@ function stand(shape: Shape, board: Board, at: number): Block[] {
         // and short ones still read against each other and the way up stays open.
         const along = row.length > 1 ? c / (row.length - 1) : 0.5
         const t = middle(board.to) >= middle(board.from) ? along : 1 - along
-        const rail = board.from.y + 0.6 + (rise - 3.1) * t
-        tall = 0.5 + cell.lift * 0.8
-        y = rail + tall
+        const rail = board.from.y + 0.45 + (rise - 3.1) * t
+        tall = 0.85
+        y = rail + 0.75 + cell.lift * 0.65
       }
       blocks.push({ row: r, col: c, cell, x, y, w, h: tall })
       x += w + loose
