@@ -11,44 +11,31 @@ import type { Explanation } from '../engine/explain'
 import { explain } from '../engine/explain'
 import type { RunReport } from '../engine/types'
 import { compare, shapeOf, type Shape } from '../world/shape'
-import type { Mark } from './editor'
+import { Desk, runKey } from './desk'
 import { codeOf, play as playOpener } from './openers'
 import { Left } from './pick'
 import { readingTime } from './say'
 import { Scene, type Host } from './scene'
-import { toMoments, type Moment } from './script'
+import { toMoments } from './script'
 import { short } from './shown'
 import type { Spec } from './spec'
-import type { Stage } from './stage'
+import type { Prompt, Stage } from './stage'
 
 export type { Host, StageSound } from './scene'
 export type Outcome = 'lit' | 'left'
 
 const oneLine = (code: string): boolean => !code.includes('\n')
 
-export class Floor {
-  private s: Scene
-  private tries = 0
+export class Floor extends Desk {
+  protected s: Scene
   private hints = 0
-  /** true while keys belong to the stage and not to the code */
-  private hands = false
-  /** true while something plays and the code cannot be touched */
-  private busy = true
   private flip = 0
-  private fast = false
-  private go: (() => void) | null = null
-  private last: { report: RunReport; moments: Moment[]; said: Explanation | null } | null = null
-  /** the moment looked at when stepping through the last run by hand */
-  private at = 0
+  private last: RunReport | null = null
   private history: string[] = []
 
   constructor(stage: Stage, host: Host, spec: Spec) {
+    super()
     this.s = new Scene(stage, host, spec)
-  }
-
-  /** Walk away. Everything on the stage comes down. */
-  leave(): void {
-    this.s.leave()
   }
 
   async play(): Promise<Outcome> {
@@ -160,15 +147,14 @@ export class Floor {
     const { stage, spec, host } = s
     clearInterval(this.flip)
     host.keep(spec.id, code)
-    stage.editor.mark([])
-    host.board.moth(null)
-    stage.moth(null)
-    stage.machine(null)
+    this.clean()
     stage.regrow()
     // What Glim said about the last run stays up while you act on it.
     if (stage.glim.up) s.glimAgain()
     if (!this.last) return
     this.last = null
+    this.moments = []
+    this.said = null
     host.board.got(null)
     stage.nights.set(spec.task.checks.length, Math.min(2, spec.task.checks.length))
     stage.slipAway(false)
@@ -176,50 +162,43 @@ export class Floor {
   }
 
   /** Look at one night: its lanterns, its goal, and what your program last said there. */
-  private look(i: number): void {
+  protected look(i: number): void {
     this.s.lanterns(i)
-    if (this.last) this.show(this.last.report, i)
+    if (this.last) this.show(this.last, i)
+  }
+  protected count(): number {
+    return this.s.spec.task.checks.length
+  }
+  protected rehang(): void {
+    if (this.last && this.s.night !== this.last.traceIndex) this.s.lanterns(this.last.traceIndex)
   }
 
-  private prompts(): void {
+  protected writing(): Prompt[] {
     const { stage, spec } = this.s
-    const mac = /Mac|iP/.test(navigator.platform)
-    const run = oneLine(spec.starter) && spec.answers.every(oneLine) && oneLine(stage.editor.code) ? 'Enter' : mac ? '⌘+Enter' : 'Ctrl+Enter'
-    const more = this.last?.said?.more
-    if (!this.hands)
-      return stage.prompt([
-        { key: run, label: 'Light it', run: () => this.go?.() },
-        ...(more ? [{ key: '?', label: 'Why?', run: () => this.more() }] : []),
-        ...(spec.scrap ? [{ key: 'H', label: "N.'s scrap", run: () => this.help() }] : []),
-        { key: 'Esc', label: 'Let go', run: () => this.handsOff() },
-      ].map((p, i) => (i && p.key !== 'Esc' ? { ...p, key: '' } : p)))
-    stage.prompt([
+    const run = oneLine(spec.starter) && spec.answers.every(oneLine) && oneLine(stage.editor.code) ? 'Enter' : runKey()
+    return [
+      { key: run, label: 'Light it', run: () => this.go?.() },
+      ...(this.said?.more ? [{ key: '', label: 'Why?', run: () => this.more() }] : []),
+      ...(spec.scrap ? [{ key: '', label: "N.'s scrap", run: () => this.help() }] : []),
+      { key: 'Esc', label: 'Let go', run: () => this.handsOff() },
+    ]
+  }
+
+  protected reading(): Prompt[] {
+    return [
       { key: 'Enter', label: 'Write', run: () => this.handsOn() },
-      ...(this.last?.moments.length ? [{ key: '←', label: 'One step back', run: () => this.step(-1) }, { key: '→', label: 'One step on', run: () => this.step(1) }] : []),
-      ...(spec.scrap ? [{ key: 'H', label: "N.'s scrap", run: () => this.help() }] : []),
-      ...(more ? [{ key: 'W', label: 'Why?', run: () => this.more() }] : []),
+      ...this.steps(),
+      ...(this.s.spec.scrap ? [{ key: 'H', label: "N.'s scrap", run: () => this.help() }] : []),
+      ...(this.said?.more ? [{ key: 'W', label: 'Why?', run: () => this.more() }] : []),
       { key: 'Esc', label: 'Step back', run: () => this.leave() },
-    ])
-  }
-
-  private handsOff(): void {
-    if (this.busy) return
-    this.hands = true
-    this.s.stage.editor.view.contentDOM.blur()
-    this.prompts()
-  }
-
-  private handsOn(): void {
-    this.hands = false
-    this.s.stage.editor.focus()
-    this.prompts()
+    ]
   }
 
   /**
    * N.'s notes, one step further each time: where to look, the idea with a
    * finished scrap, the shape with holes in it, then the long answer.
    */
-  private help(): void {
+  protected help(): void {
     const { stage, spec, host } = this.s
     if (!spec.scrap || this.busy) return
     host.sound('paper')
@@ -227,12 +206,6 @@ export class Floor {
     const ladder = [{ note: notes[0] }, { code, note: notes[1] }, { code: notes[2], note: 'It goes like this. The gaps are yours.' }, ...(spec.deep ? [{ note: spec.deep }] : [])]
     stage.scrap(ladder[this.hints % ladder.length]!)
     this.hints++
-  }
-
-  private more(): void {
-    const said = this.last?.said
-    if (!said?.more) return
-    this.s.glim(said.fix ? `${said.more} Like this: \`${said.fix}\`` : said.more, 'down')
   }
 
   // ---- running ----
@@ -270,7 +243,9 @@ export class Floor {
       const f = Math.min(report.traceIndex, n - 1)
       const said = ok ? null : explain({ task: spec.task, code, report, lang: spec.lang, history: this.history })
       this.history.push(code)
-      this.last = { report, moments, said }
+      this.last = report
+      this.moments = moments
+      this.said = said
       this.at = moments.length - 1
       host.ran?.(spec, ok, this.tries, said, report)
       stage.nights.set(n, Math.min(2, n))
@@ -363,75 +338,14 @@ export class Floor {
   /** Something is wrong: a moth sits on the line, and on the first wrong letter. */
   private async moth(said: Explanation, night: number | null): Promise<void> {
     const { s } = this
-    const { stage, host } = s
-    const report = this.last!.report
+    const { host } = s
+    const report = this.last!
     if (night !== null && !report.checks[night]?.error && !report.rule) {
       const want = s.goal(night)
       const diff = want ? compare(this.shapeAt(report, night) ?? { kind: 'empty', rows: [] }, want) : []
       const row = diff.findIndex(r => r.some(x => x !== 'same'))
       if (row >= 0) host.board.moth({ row, col: diff[row]!.findIndex(x => x !== 'same') })
     }
-    if (said.line && !said.file) {
-      const marks: Mark[] = [{ line: said.line, class: 'l-err' }]
-      if (said.span) marks.push({ line: said.line, c0: said.span[0] - 1, c1: said.span[1] - 1, class: 'c-wrong' })
-      stage.editor.mark(marks)
-      stage.moth({ line: said.line, species: said.species })
-      await s.perf.walk(said.line, 260)
-    }
-    host.sound('moth')
-    stage.flame.mood = 'wide'
-    const error = report.error ?? (night === null ? undefined : report.checks[night]?.error)
-    stage.machine(error ? `${error.kind}: ${error.message}` : null)
-    s.glim(said.say, 'down')
-  }
-
-  /** Step through the last run by hand. */
-  private step(d: number): void {
-    const { perf, stage, host } = this.s
-    if (!this.last?.moments.length || this.busy) return
-    this.at = Math.max(0, Math.min(this.last.moments.length - 1, this.at + d))
-    stage.moth(null)
-    host.board.moth(null)
-    if (this.s.night !== this.last.report.traceIndex) this.s.lanterns(this.last.report.traceIndex)
-    perf.show(this.at)
-  }
-
-  // ---- keys ----
-
-  private hurry(): void {
-    this.fast = true
-    this.s.perf.skip()
-    this.s.hurry()
-  }
-
-  private key(e: KeyboardEvent): void {
-    if (e.target instanceof HTMLTextAreaElement || this.s.typing) return
-    const plain = !e.metaKey && !e.ctrlKey && !e.altKey
-    const take = (): void => {
-      e.preventDefault()
-      e.stopPropagation()
-    }
-    if (this.busy) {
-      if (e.key === 'Escape') this.leave()
-      else if (plain) this.hurry()
-      else return
-      return take()
-    }
-    if (!this.hands) {
-      if (e.key !== 'Escape' || this.s.stage.editor.view.hasFocus) return
-      this.leave()
-      return take()
-    }
-    const n = Number(e.key)
-    if (e.key === 'Escape') this.leave()
-    else if (e.key === 'Enter') this.handsOn()
-    else if (e.key === 'ArrowLeft') this.step(-1)
-    else if (e.key === 'ArrowRight') this.step(1)
-    else if (plain && /^h$/i.test(e.key)) this.help()
-    else if (plain && /^[w?]$/i.test(e.key)) this.more()
-    else if (plain && n >= 1 && n <= Math.min(9, this.s.spec.task.checks.length)) this.look(n - 1)
-    else if (plain && e.key.length === 1) return this.handsOn()
-    else return
-    take()
+    await this.sit(said, report.error ?? (night === null ? undefined : report.checks[night]?.error))
   }
 }

@@ -100,5 +100,10 @@ def alone(job):
             os.chdir(home)
 
 
-jobs = json.load(sys.stdin)
-json.dump({j["id"]: alone(j) for j in jobs}, sys.stdout)
+if "--serve" in sys.argv:
+    # one program a line, one answer a line, for tests that decide what to run next
+    for line in sys.stdin:
+        print(json.dumps(alone(json.loads(line))), flush=True)
+else:
+    jobs = json.load(sys.stdin)
+    json.dump({j["id"]: alone(j) for j in jobs}, sys.stdout)

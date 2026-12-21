@@ -3,7 +3,9 @@ import '../src/stage/stage.css'
 import type { Place } from '../src/content/town'
 import { python } from '../src/engine/python'
 import { sound } from '../src/audio'
+import { slicesOf, type BuildPlan } from '../src/content/build'
 import { Floor, type Host } from '../src/stage/floor'
+import { Site } from '../src/stage/site'
 import { specOf, type StepName } from '../src/stage/spec'
 import { Stage } from '../src/stage/stage'
 import { FlatBoard } from './flat-board'
@@ -15,6 +17,11 @@ const places = import.meta.glob<{ place: Place }>('../src/content/town/places/*.
 const { place } = await places[`../src/content/town/places/${id}.ts`]!()
 const spec = await specOf(place, (q.get('step') ?? 'floor0') as StepName)
 if (q.has('write')) spec.opener = null
+/** ?build=quay plays a whole build instead, &slice=2 from a later piece on, &fill with that piece already written */
+const builds = import.meta.glob<{ build: BuildPlan }>('../src/content/builds/*.ts')
+const build = q.has('build') ? (await builds[`../src/content/builds/${q.get('build')}.ts`]!()).build : null
+const slice = Number(q.get('slice') ?? 0)
+const kept: Record<string, string> = build ? { [`${build.id}/at`]: String(slice), [build.id]: q.has('fill') ? slicesOf(build)[slice]!.answers[0] : (slicesOf(build)[slice - 1]?.answers[0] ?? '') } : {}
 await Promise.all([document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"'), document.fonts.load('24px "Unlit Hand"')])
 
 const stage = new Stage(document.body)
@@ -35,11 +42,11 @@ const host: Host = {
   sound: () => {},
   owner: () => ({ x: stage.plan.front.x0 + (stage.plan.front.x1 - stage.plan.front.x0) * 0.3, y: stage.plan.h * 0.24 }),
   lamp: () => ({ x: stage.plan.front.x1, y: stage.plan.h * 0.7 }),
-  draft: () => (q.has('fill') ? spec.answers[0]! : null),
-  keep: () => {},
+  draft: id => (build ? (kept[id] ?? null) : q.has('fill') ? spec.answers[0]! : null),
+  keep: (id, code) => void (kept[id] = code),
 }
 await python.warm()
-const floor = new Floor(stage, host, spec)
+const floor = build ? new Site(stage, host, build) : new Floor(stage, host, spec)
 Object.assign(window, { floor, stage, board, spec, ready: true })
 const how = await floor.play()
 document.title = how

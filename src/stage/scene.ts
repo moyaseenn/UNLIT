@@ -4,6 +4,7 @@
  * hang a night's lanterns). The small games in openers/ and the writing in
  * floor.ts all work through this.
  */
+import type { Night } from '../content/build'
 import type { Explanation } from '../engine/explain'
 import type { Engine, RunReport, Val } from '../engine/types'
 import { shapeOf, type Shape } from '../world/shape'
@@ -31,6 +32,8 @@ export interface Host {
   /** code kept from last time */
   draft(id: string): string | null
   keep(id: string, code: string): void
+  /** what stands on a building site does what the program said: the parrot speaks, the organ plays */
+  perform?(lines: string[], night: Night): Promise<void>
   /** a run finished. Tries are counted from 1 */
   ran?(spec: Spec, ok: boolean, tries: number, said: Explanation | null, report: RunReport): void
 }
@@ -120,8 +123,11 @@ export class Scene {
   /** Under the last line of code: the one place that never covers any of it. */
   below(): { x: number; y: number } {
     const e = this.stage.editor
-    const last = e.box(e.code.split('\n').length)
     const { text, u } = this.stage.plan
+    const doc = e.code.split('\n').length
+    const last = e.box(doc)
+    // A long program goes on below the edge. Then the words hang over its last lines.
+    if (!last || last.y1 > text.y1 - u * 9) return { x: text.x0 + u * 6, y: text.y1 - u * 9 }
     return { x: last?.x0 ?? text.x0 + u * 6, y: (last?.y1 ?? text.y0 + u * 8) + u * 1.6 + this.stage.machineRoom }
   }
 
@@ -145,7 +151,7 @@ export class Scene {
   owner(text: string): void {
     const { stage } = this
     const { u, h, nights } = stage.plan
-    stage.owner.show(text, this.host.owner(), { voice: 'owner', side: 'up', size: stage.talkSize(), width: u * 46, within: { x0: u, y0: u, x1: nights.x0 - u * 0.5, y1: h - u } })
+    stage.owner.show(text, this.host.owner(), { voice: 'owner', side: 'up', size: stage.talkSize(), width: u * 46, within: { x0: u, y0: stage.under + u, x1: nights.x0 - u * 0.5, y1: h - u } })
   }
 
   /** The flame leaves the lamp and comes to the code. */

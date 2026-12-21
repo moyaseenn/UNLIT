@@ -39,21 +39,26 @@ export interface Plan {
   keys: Rect
 }
 
-/** Where everything goes on a screen of this size. The camera uses the same numbers. */
-export function plan(w: number, h: number): Plan {
+/**
+ * Where everything goes on a screen of this size. The camera uses the same
+ * numbers. `wide` is for whole programs: the order hangs over the building, the
+ * lanterns get a thin strip, and the code has the rest of the height.
+ */
+export function plan(w: number, h: number, wide = false): Plan {
   const u = Math.min(h, w * 0.5625) / 100
   const left = w * 0.485
   const right = w - Math.max(14, w * 0.018)
-  const top = h * 0.31
+  const top = wide ? h * 0.205 : h * 0.31
+  const slip = wide ? { x0: w * 0.03, y0: h * 0.012, x1: w * 0.03 + Math.min(w * 0.385, u * 58), y1: top } : { x0: left, y0: h * 0.012, x1: left + Math.min((right - left) * 0.52, u * 47), y1: top }
   return {
     w,
     h,
     u,
-    code: Math.max(19, Math.min(46, u * 3.35)),
+    code: wide ? Math.max(17.5, Math.min(34, u * 2.55)) : Math.max(19, Math.min(46, u * 3.35)),
     front: { x0: w * 0.03, y0: h * 0.07, x1: w * 0.415, y1: h * 0.93 },
     nights: { x0: w * 0.43, y0: h * 0.2, x1: w * 0.43 + u * 5.6, y1: h * 0.86 },
-    wire: { x0: left, y0: 0, x1: right, y1: h * 0.3 },
-    slip: { x0: left, y0: h * 0.012, x1: left + Math.min((right - left) * 0.52, u * 47), y1: top },
+    wire: { x0: left, y0: 0, x1: right, y1: wide ? h * 0.195 : h * 0.3 },
+    slip,
     text: { x0: left - u * 0.5, y0: top, x1: right, y1: h * 0.895 },
     keys: { x0: left, y0: h * 0.915, x1: right, y1: h * 0.975 },
   }
@@ -81,6 +86,8 @@ export class Stage {
   private scrapEl: HTMLElement | null = null
   private prompts: Prompt[] = []
   plan: Plan = plan(innerWidth, innerHeight)
+  /** a whole program is being written, not one floor's */
+  private big = false
   onScrap?: () => void
 
   constructor(parent: HTMLElement, opts: EditorOptions = {}) {
@@ -112,7 +119,7 @@ export class Stage {
 
   /** Lay everything out again for the size of the window. */
   fit(w = innerWidth, h = innerHeight): void {
-    const p = (this.plan = plan(w, h))
+    const p = (this.plan = plan(w, h, this.big))
     this.el.style.setProperty('--u', `${p.u}px`)
     this.el.style.setProperty('--code', `${this.codeSize()}px`)
     const put = (el: HTMLElement, r: Rect): void => {
@@ -135,6 +142,13 @@ export class Stage {
     this.sheets()
   }
 
+  /** Make room for a whole program, or go back to a floor's few lines. */
+  wide(on: boolean): void {
+    this.big = on
+    this.el.classList.toggle('wide', on)
+    this.fit()
+  }
+
   /** How much code to expect here, so the letters can be big and never change size under the hand. */
   private roomFor = { lines: 1, cols: 18 }
   expect(...codes: string[]): void {
@@ -146,6 +160,7 @@ export class Stage {
   /** Short programs are written large. Long ones smaller, never below what can be read. */
   private codeSize(): number {
     const p = this.plan
+    if (this.big) return p.code
     const mine = this.editor?.code.split('\n') ?? ['']
     const lines = Math.max(this.roomFor?.lines ?? 1, mine.length)
     const widest = Math.max(this.roomFor?.cols ?? 18, ...mine.map(l => l.length))
@@ -174,7 +189,7 @@ export class Stage {
       const pin = (x: number): string => `<path d="M${x - 5} ${-p.u}h10l-1.5 ${p.u * 3}h-7z" fill="#d98a4b" stroke="#120a2a" stroke-width="2.4" stroke-linejoin="round"/>`
       this.slip.firstElementChild!.innerHTML = sheet(w, h, seedOf(this.slipWords.textContent ?? ''), 'b', Math.max(2, p.u * 0.36)) + pin(w * 0.13) + pin(w * 0.87)
     }
-    const busy = !this.slip.hidden && !this.slip.classList.contains('away')
+    const busy = !this.big && !this.slip.hidden && !this.slip.classList.contains('away')
     this.wire.place(p.wire.x1 - p.wire.x0, p.wire.y1 - p.wire.y0, Math.max(13, p.u * 2.62), busy ? p.slip.x1 - p.slip.x0 + p.u * 2 : 0)
   }
 
@@ -188,6 +203,11 @@ export class Stage {
       this.slip.animate([{ transform: 'translateY(-110%) rotate(3deg)' }, { transform: 'translateY(6px) rotate(-1.4deg)', offset: 0.7 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' })
     }
     this.sheets()
+  }
+
+  /** How far down the order hangs over the building, so nobody's words cover it. */
+  get under(): number {
+    return this.big && !this.slip.hidden ? this.plan.slip.y0 + this.slip.offsetHeight : 0
   }
 
   /** While a program runs the slip is pulled up, so the lanterns have the rope. */

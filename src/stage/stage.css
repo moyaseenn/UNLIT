@@ -31,6 +31,7 @@
 .code .cm-editor { background: none; outline: none !important; height: 100%; }
 .code .cm-scroller { font-family: "Unlit Code", ui-monospace, monospace; line-height: 1.62; overflow: auto; scrollbar-width: none; padding: .5em 0; }
 .code .cm-scroller::-webkit-scrollbar { display: none; }
+.stage.wide .code .cm-scroller { line-height: 1.5; }
 .code .cm-content { padding: 0 1em 0 1.9em; color: var(--bone); caret-color: transparent; font-weight: 700; z-index: 1; }
 .code .cm-line { padding: 0; }
 .code .cm-cursor { border-left: .15em solid var(--mustard); margin-left: -.07em; border-radius: .1em; outline: .07em solid var(--ink); }
