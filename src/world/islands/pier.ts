@@ -202,7 +202,7 @@ const band: SetPiece = {
     for (const q of [-1, 1]) k.garland(k.tie([q * 5.6, 6.2, -0.3]), k.eye([q * 2.6, 4.55, 1.065], [q * 0.88, 0, 0.48]), 0.3, 6)
     k.pot(-4.3, 0.3, 1.2, 'bloom'); k.pot(4.3, 0.3, 1.2, 'mustard')
   },
-  ledges: [{ x0: -2.75, x1: 2.75, y: 4.64, bounce: 17.6 }, { x0: -3.05, x1: 3.05, y: 0.55 }],
+  ledges: [{ x0: -2.75, x1: 2.75, y: 4.64, bounce: 5.2 }, { x0: -3.05, x1: 3.05, y: 0.55 }],
   people: [
     some(who('broad', 'cap', 'moustache'), [-1.35, 0.56, -0.4], 'work', { holds: 'drum', face: 0.2, dark: 'idle' }), some(who('tall', 'curls'), [0, 0.56, -0.1], 'work', { holds: 'squeezebox', dark: 'idle' }), some(who('small', 'headscarf'), [1.35, 0.56, -0.4], 'work', { holds: 'fiddle', face: -0.2, dark: 'idle' }),
     some(who('round', 'bun'), [-4.95, 0, 1.05], 'dance', { face: 0.7 }), some(who('tall', 'hat'), [-3.75, 0, 1.05], 'dance', { face: -0.7 }), some(who('child', 'curls'), [3.6, 0, 1.0], 'dance', { face: 0.2 }), some(who('small', 'braid', 'shawl'), [4.55, 0, 1.05], 'dance', { face: -0.4 }), some(who('old', 'bald', 'cane'), [5.75, 0, 0.8], 'cheer', { face: -0.6 }),

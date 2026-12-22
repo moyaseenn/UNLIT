@@ -33,11 +33,17 @@ const STEPS = ['floor0', 'floor1', 'floor2', 'beacon'], isObject = x => typeof x
 const body = row => JSON.parse(row.slice(row.indexOf('{')))
 /** The same, whatever order the keys are in. */
 const same = (a, b) => a === b || (Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((x, i) => same(x, b[i])) : isObject(a) && isObject(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => same(a[k], b[k])))
-/** What was there and isn't any more. Things may only be added. */
+/** Two rows as one, like the game does it: of two values with a time the later one counts, of two numbers the bigger one. */
+const joined = (a, b) => {
+  if (!isObject(a) || !isObject(b)) return typeof a === 'number' && typeof b === 'number' ? Math.max(a, b) : b
+  if (typeof a.t === 'number' && typeof b.t === 'number') return a.t > b.t ? a : b
+  return Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, k in a && k in b ? joined(a[k], b[k]) : a[k] ?? b[k]]))
+}
+/** What was there and isn't any more. Things may only be added, and something with a date may be replaced by something later. */
 const lost = (was, now, path = '') =>
   Array.isArray(was) ? (Array.isArray(now) && now.length >= was.length ? was.flatMap((x, i) => lost(x, now[i], `${path}[${i}]`)) : [path])
-  : isObject(was) ? (isObject(now) ? Object.entries(was).flatMap(([k, x]) => lost(x, now[k] ?? now[today(k)], `${path}/${k}`)) : [path])
-  : was === now ? [] : [path]
+  : isObject(was) ? (isObject(now) ? (now.t > was.t ? [] : Object.entries(was).flatMap(([k, x]) => lost(x, now[k] ?? now[today(k)], `${path}/${k}`))) : [path])
+  : was === now || (typeof was === 'string' && today(was) === now) ? [] : [path]
 
 // A small page from the disk. All files on the disk share one drawer in Chrome and Edge, so what this one writes is what the game finds.
 const desk = mkdtempSync(join(tmpdir(), 'unlit-old-')), drawer = pathToFileURL(join(desk, 'drawer.html')).href
@@ -72,7 +78,7 @@ function missing(old, now) {
   const { must } = old, bad = [], gone = id => HOUSES[id.split('/')[0]] === null, few = (what, list) => { if (list.length) bad.push(`${what}: ${list.slice(0, 5).join(', ')}${list.length > 5 ? ` and ${list.length - 5} more` : ''}`) }
   few('lights are out', Object.entries(must.houses).filter(([id, n]) => !gone(id) && !(now.houses[today(id)] >= n)).map(([id, n]) => `${id} (${now.houses[today(id)] ?? 0} of ${n})`))
   few("lights aren't their own any more", Object.entries(must.mine).filter(([id, n]) => !gone(id) && !(now.mine[today(id)] >= n)).map(([id]) => id))
-  few('answers are gone from the walls', Object.entries(must.answers).filter(([id, a]) => !gone(id) && !same(a, now.answers[today(id)])).map(([id]) => id))
+  few('answers are gone from the walls', Object.entries(must.answers).filter(([id, a]) => !gone(id) && a.some((sign, i) => sign && !same(sign, now.answers[today(id)]?.[i]))).map(([id]) => id))
   few('programs are gone or changed', Object.entries(must.drafts).filter(([id, code]) => !gone(id) && now.drafts[today(id)] !== code).map(([id]) => id))
   few('gates are shut again', must.gates.filter(x => !now.gates.includes(gateToday(old, x))))
   few('scenes play again', must.seen.filter(x => !now.seen.includes(today(x))))
@@ -115,7 +121,7 @@ for (const file of files) {
     const lit = await playOn(page), before = await ask(page)
     // four seconds after the start the save is tidied up and a copy is made, so that has to be over as well
     await page.waitForTimeout(4500); await page.evaluate(() => window.game.book.keeper.flush())
-    const rows = Object.values(await disk(page)).map(body).reduce((all, one) => { const join = (a, b) => isObject(a) && isObject(b) ? Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, k in a && k in b ? join(a[k], b[k]) : a[k] ?? b[k]])) : b; return join(all, one) }, {})
+    const rows = Object.values(await disk(page)).map(body).reduce(joined, {})
     for (const [key, row] of Object.entries(old.rows)) { const gone = lost(body(row), rows).filter(path => !/\/(last|stand|time|missed)\b/.test(path)); if (gone.length) bad.push(`the disk lost ${gone[0]} from the row ${key}`) }
     await open(page); const after = await ask(page); bad.push(...missing(old, { ...after, stand: old.must.stand && { ...old.must.stand, lot: today(old.must.stand.lot) } }))
     if (lit && !(after.houses[lit] >= before.houses[lit])) bad.push(`what was lit in the new version, ${lit}, is dark again`)
