@@ -2,7 +2,7 @@
  * Two people on two laptops, in the real game: two browsers with saves of their own, the packed file opened from the disk,
  * the internet in between, and only keys and the mouse.
  *
- *   node tests/net/two-players.mjs [file:///…/UNLIT.html] [meet swap lights island lid wifi same saves offline apart files empty stranger twice]
+ *   node tests/net/two-players.mjs [file:///…/UNLIT.html] [meet swap lights island lid wifi same saves offline apart files empty stranger twice postcard]
  *
  * It says what it saw, line by line, puts pictures into /tmp/unlit-two and ends with an error when something didn't work.
  * The names are Sam and Mia and the words are random, so nothing about anybody goes out.
@@ -34,10 +34,11 @@ const open = new Set()
 let holds = null
 
 /** Somebody with a laptop. home: the folder their save lives in, to come back to. */
-async function person(name, { flags = [], home = mkdtempSync(join(tmpdir(), 'unlit-two-')), before, file = FILE } = {}) {
+async function person(name, { flags = [], home = mkdtempSync(join(tmpdir(), 'unlit-two-')), before, file = FILE, plain = false } = {}) {
   const ctx = await chromium.launchPersistentContext(home, { headless: true, channel: 'chromium', args: [...GPU, ...flags], viewport: { width: 1180, height: 700 } })
   const page = ctx.pages()[0] ?? await ctx.newPage(), errors = []
   page.on('pageerror', e => errors.push(String(e))); page.on('console', m => m.type() === 'error' && !/WebSocket|ERR_/.test(m.text()) && !/favicon/.test(m.location().url) && errors.push(`${m.text()} ${m.location().url}`))
+  page.on('filechooser', () => undefined) // from the beginning, or the first one opens before anybody listens
   if (before) await page.addInitScript(before)
   const pids = () => execFileSync('pgrep', ['-f', '--', `--user-data-dir=${home}`]).toString().trim().split('\n').map(Number)
   const me = {
@@ -65,7 +66,7 @@ async function person(name, { flags = [], home = mkdtempSync(join(tmpdir(), 'unl
     /** What hangs on a floor: every line, and whose it is. */
     wall: (id, n = 0) => page.evaluate(([i, c]) => { const w = game.world, k = w.island.lots.findIndex(l => l.id === i), s = w.answer(k, c).shown; return (s?.rows ?? []).map(r => `${r[0]?.coat ?? ''}:${r.map(x => x.text).join('')}`).join(' / ') }, [id, n]),
   }
-  open.add(me); if (holds) { const h = holds; holds = null; await h.close() } await page.goto(file); await me.until(HANGS, 60_000); await wait(300)
+  open.add(me); if (holds) { const h = holds; holds = null; await h.close() } await page.goto(file); if (!plain) { await me.until(HANGS, 60_000); await wait(300) }
   return me
 }
 /** Past the opening already, as on any later evening. */
@@ -243,8 +244,33 @@ const scenes = {
     const { sam, mia } = await pair({ first: async (s, m) => { await evening(m) } }); say('Sam’s laptop keeps Mia’s town', await kept(sam, 'Mia 3')); const all = await town(mia); await mia.close(); await sam.reads('went home|hear Mia', 20_000)
     const code = (await sam.ask(() => game.together.link.code)).replaceAll('-', ' '), leo = await person('Leo'); await paper(leo); await call(leo, 'Leo'); await type(leo, code)
     say(`Leo is asked: "${await until(async () => /Is that you/.test(await asks(leo))) && await asks(leo)}"`, /Mia’s town/.test(await asks(leo))); await wait(500); await leo.shot('stranger-1'); await leo.page.keyboard.press('Escape'); say('no, and the opening begins', await leo.until(() => !game.titling && !document.querySelector('.asks'), 30_000)); say('with nothing of hers', (await town(leo)).lights.every(l => !l.startsWith('65-names')) || (await leo.ask(() => game.book.mine('65-names'))) === 0); await leo.close(); await sam.reads('went home|hear Leo', 20_000)
-    const again = await person('Mimi'); await paper(again); await call(again, 'Mimi'); await type(again, code); await until(async () => /Is that you/.test(await asks(again))); await again.page.keyboard.press('Enter'); say('Mimi says yes and is in the street', await street(again))
+    const again = await person('Mimi'); await paper(again); await call(again, 'Mimi'); await type(again, code); const since = Date.now(); say('Mimi is asked too, and about Mia first, although Leo has three houses lit as well', await until(async () => /Is that you/.test(await asks(again)), 90_000) && /Mia’s town/.test(await asks(again))); console.log(`     after ${Date.now() - since} ms`)
+    await again.page.keyboard.press('Enter'); await wait(1500); say('and only once', !(await asks(again))); say('she says yes and is in the street', await street(again))
     const now = await town(again); say(`with every light (${now.lights.length} of ${all.lights.length})`, more(now.lights, all.lights).length === 0); await again.reads('kept a copy', 15_000); await again.shot('stranger-2'); return [sam, again]
+  },
+  /** Alone: a postcard lands in the downloads, then everything in the browser is gone, and the card brings it back. By its own board, dropped onto the window, and picked on the map. */
+  async postcard() {
+    const mia = await person('Mia'), last = '65-conditions'; await old(mia); await mia.page.keyboard.press('Enter'); await street(mia)
+    await mia.ask(async () => { game.together.sign('Mia'); for (const id of ['65-strings', '65-names', '65-variables', '65-first', '65-booleans', '65-conditions']) for (let c = 0; c < 4; c++) { game.book.keep(`${id}/${['floor0', 'floor1', 'floor2', 'beacon'][c]}`, `print("${id} ${c}")`); game.book.win(id, c, { kind: 'text', rows: [[{ text: String(c) }]] }) } await game.book.keeper.flush(); game.catchUp() })
+    await door(mia, last); await mia.ask(id => { void game.doorstep.thanks(game.world.island.lots.findIndex(l => l.id === id)) }, last)
+    say(`in front of the last house of her first street she's asked: "${await until(async () => !!(await asks(mia)), 60_000) && await asks(mia)}"`, /postcard/.test(await asks(mia))); await wait(600); await mia.shot('postcard-1')
+    const lands = async key => { const t = Date.now(), [d] = await Promise.all([mia.page.waitForEvent('download', { timeout: 60_000 * SLOW }), mia.page.keyboard.press(key)]), to = join(OUT, d.suggestedFilename()); await d.saveAs(to); console.log(`     "${d.suggestedFilename()}", ${Math.round(readFileSync(to).length / 1024)} KB, after ${Date.now() - t} ms`); return to }
+    const first = await lands('Enter'); say(`it's there, and she reads "${(await mia.reads('Downloads', 20_000))[0]}"`)
+    await mia.page.keyboard.press('KeyM'); await mia.until(() => !!document.querySelector('.table')); await wait(1500); await mia.page.keyboard.press('KeyP'); say(`P on the map: "${await until(async () => !!(await asks(mia))) && await asks(mia)}"`); await wait(400); const card = await lands('Enter')
+    const all = await town(mia); await mia.close(); say(`she has ${all.lights.length} lights and ${all.programs.length} programs, and then the laptop is gone`)
+    const whole = async (p, how) => { const now = await town(p); say(`${how}: ${now.lights.filter(l => all.lights.includes(l)).length} of ${all.lights.length} lights, ${now.programs.filter(l => all.programs.includes(l)).length} of ${all.programs.length} programs`, more(now.lights, all.lights).length === 0 && more(now.programs, all.programs).length === 0); return now }
+    // the board on the card
+    const one = await person('Mia'); await one.page.goto(pathToFileURL(first).href); await wait(700); await one.shot('postcard-2'); await one.page.click('button'); say(`the board on the card: "${await one.page.textContent('#says')}"`); await one.page.goto(FILE); await one.until(HANGS, 60_000)
+    await one.page.keyboard.press('Enter'); await street(one); const told = await one.reads('postcard brought', 25_000); say(`she opens UNLIT, goes in and reads "${told[0]}"`, told[1]); const back = await whole(one, 'the board on the card brings back'); say('the opening isn’t played again', back.opening); await one.shot('postcard-3'); await one.close()
+    // dropped onto the first picture of somebody new
+    const two = await person('Mia'), letters = readFileSync(card).toString('base64'); const drop = p => p.ask(t => { const b = Uint8Array.from(atob(t), c => c.charCodeAt(0)), d = new DataTransfer(); d.items.add(new File([b], 'UNLIT postcard.html', { type: 'text/html' })); dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true })) }, letters).catch(() => undefined)
+    await drop(two); await wait(1500); await two.until(HANGS, 60_000); await two.page.keyboard.press('Enter'); await street(two); const heard = await two.reads('postcard brought', 25_000); say(`dropped onto the window, and she reads "${heard[0]}"`, heard[1]); await whole(two, 'and it brings back'); say('the first house stands there lit', await two.until(() => game.world.level(game.world.island.lots.findIndex(l => l.id === '65-strings')) === 5, 10_000)); await two.close()
+    // picked on the map by somebody else, who has lit more
+    const leo = await person('Leo'); await old(leo); await leo.page.keyboard.press('Enter'); await street(leo); await leo.ask(async () => { game.together.sign('Leo'); for (const id of ['65-sequences', '65-loops', '65-functions', '65-types', '65-arithmetic', '65-history', '65-packing']) for (let c = 0; c < 4; c++) { game.book.keep(`${id}/${['floor0', 'floor1', 'floor2', 'beacon'][c]}`, `print("mine ${c}")`); game.book.win(id, c, null) } await game.book.keeper.flush() })
+    const own = await town(leo), pick = async file => { await leo.page.keyboard.press('KeyM'); await leo.until(() => !!document.querySelector('.table')); await wait(1500); await leo.page.keyboard.press('KeyP'); await until(async () => /whole town/.test(await asks(leo))); await wait(300); const [c] = await Promise.all([leo.page.waitForEvent('filechooser'), leo.page.keyboard.press('KeyB')]); await c.setFiles(file) }
+    await pick(new URL('../../package.json', import.meta.url).pathname); say(`a file that isn't one: "${(await leo.reads('not a postcard'))[0]}"`, /not a postcard/.test(await leo.news()))
+    await pick(card); say(`Leo picks hers: "${await until(async () => /Is that you/.test(await asks(leo))) && await asks(leo)}"`, /Mia’s town, with 6 houses/.test(await asks(leo))); await wait(400); await leo.shot('postcard-4'); await leo.page.keyboard.press('Escape'); await wait(800); const no = await town(leo); say('no, and nothing has changed', no.lights.length === own.lights.length && no.id === own.id)
+    await pick(card); await until(async () => /Is that you/.test(await asks(leo))); await leo.page.keyboard.press('Enter'); await leo.reads('brought everything back'); const both = await whole(leo, 'yes, and it brings back'); say(`and what was lit here stays lit (${both.lights.length} lights)`, more(both.lights, own.lights).length === 0); return [leo]
   },
   /** One person with two laptops: what she does on one is on the other as soon as they meet. */
   async twice() {
@@ -252,6 +278,36 @@ const scenes = {
     const second = await person('Mia'); await paper(second); await call(second, 'Mia'); await type(second, (await sam.ask(() => game.together.link.code)).replaceAll('-', ' ')); await street(second); await second.reads('kept a copy', 15_000); await sam.close(); await second.ask(() => game.book.win('65-loops', 0, null, 'print("second")')); await second.reads('went home|hear Sam', 20_000)
     const first = await person('Mia', { home: mia.home }); await first.ask(() => game.book.win('65-booleans', 0, null, 'print("first")')); await paper(first); await type(first, (await second.ask(() => game.together.link.code)).replaceAll('-', ' ')); await street(first)
     say('both of her laptops have both', !(await Promise.all([first, second].map(p => p.until(() => game.book.mine('65-loops') === 1 && game.book.mine('65-booleans') === 1 && game.book.mine('65-strings') === 5, 20_000)))).includes(false)); await first.shot('twice'); const [a, b] = [await town(first), await town(second)]; say(`and she's one person (${a.id} and ${b.id})`, a.id === b.id); return [first, second]
+  },
+  /** Alone, and the laptop does what laptops do: its clock is a year behind, both places in the browser are damaged at once, and a save has been written by a newer version. */
+  async hurt() {
+    const blank = join(OUT, 'nothing.html'); writeFileSync(blank, '<!doctype html><title>nothing</title>')
+    /** A page of the same drawer that isn't the game: what it does to the save, the game finds when it opens. */
+    const onDisk = async (home, what, x) => { const p = await person('Nobody', { home, file: pathToFileURL(blank).href, plain: true }); const got = await p.page.evaluate(what, x); await wait(1200); await p.close(); return got }
+    const rows = () => new Promise(done => { const a = indexedDB.open('unlit'); a.onsuccess = () => { const s = a.result.transaction('rows').objectStore('rows'), k = s.getAllKeys(), v = s.getAll(); v.onsuccess = () => { a.result.close(); done(Object.fromEntries(k.result.map((key, i) => [key, v.result[i]]))) } } })
+    const put = all => new Promise(done => { const a = indexedDB.open('unlit'); a.onsuccess = () => { const t = a.result.transaction('rows', 'readwrite'); for (const [k, v] of Object.entries(all)) t.objectStore('rows').put(v, k); t.oncomplete = () => { a.result.close(); done() } } })
+    const start = async (p, enter = true) => { await p.until(HANGS, 60_000); if (enter) { await p.page.keyboard.press('Enter'); await street(p) } }
+    const one = await person('Mia'), { home } = one; await old(one); await evening(one); const first = await town(one); await one.close()
+
+    const behind = () => { const D = Date, back = 365 * 864e5; globalThis.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() - back) } static now() { return D.now() - back } } }
+    const two = await person('Mia', { home, before: behind }); await start(two); await two.ask(async () => { game.book.keep('65-strings/floor0', 'print("a year ago")'); game.book.keep('65-first/floor2', 'print("late")'); game.book.win('65-first', 2, null); await game.book.keeper.flush() }); await two.close()
+    const three = await person('Mia', { home }); await start(three); const then = await town(three)
+    say(`a clock that's a year behind takes nothing away (${first.lights.length} lights, now ${then.lights.length})`, more(then.lights, first.lights).length === 0 && then.lights.includes('65-first 2')); say('and what was written with it is the newest', then.programs.some(t => /a year ago/.test(t)) && then.programs.some(t => /late/.test(t))); await three.close()
+
+    // one house is damaged in both places at once, and then every single row
+    for (const [what, hit] of [['one house', '65-names'], ['everything', '']]) {
+      const hurt = await onDisk(home, async hit => { let n = 0; const bad = t => t.slice(0, 40) + '#' + t.slice(41), a = await new Promise(r => { const q = indexedDB.open('unlit'); q.onsuccess = () => r(q.result) }), t = a.transaction('rows', 'readwrite'), s = t.objectStore('rows'), k = s.getAllKeys(), v = s.getAll(); await new Promise(r => { v.onsuccess = r }); k.result.forEach((key, i) => { if (String(key).includes(hit)) { s.put(bad(v.result[i]), key); n++ } }); await new Promise(r => { t.oncomplete = r }); a.close(); for (const key of Object.keys(localStorage)) if (key.startsWith('unlit:') && key.includes(hit)) { localStorage.setItem(key, bad(localStorage.getItem(key))); n++ } return n }, hit)
+      const p = await person('Mia', { home }); await start(p); const now = await town(p), told = await p.reads('damaged', 20_000), lost = more(now.lights, then.lights), gone = more(now.programs, then.programs)
+      say(`${what} damaged in both places (${hurt} rows): ${now.lights.length} of ${then.lights.length} lights and ${now.programs.length} of ${then.programs.length} programs are there${lost.length + gone.length ? `, missing: ${[...lost, ...gone].slice(0, 4)}` : ''}`, lost.length + gone.length === 0); say(`and she reads "${told[0]}"`, told[1] || lost.length + gone.length === 0); await p.shot(`hurt-${what.slice(0, 3)}`); await p.close()
+    }
+
+    // a save out of a newer version: this one says so, plays, and leaves every letter of it alone
+    const sum = t => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677) } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36).padStart(11, '0') }
+    const was = await onDisk(home, rows), line = Object.values(was)[0], body = line.slice(line.indexOf('{')); say('I count a row like the game does', sum(body) === line.split(' ')[1])
+    const next = Object.fromEntries(Object.entries(was).map(([k, v]) => { const j = JSON.parse(v.slice(v.indexOf('{'))); for (const q of Object.values(j.players ?? {})) { q.pets = { cat: { v: 'Miso', t: 1 } }; for (const h of Object.values(q.buildings ?? {})) h.roof = { v: 'garden', t: 1 } } const t = JSON.stringify(j); return [k, `UNLIT ${sum(t)} ${t}`] }))
+    await onDisk(home, put, next); const four = await person('Mia', { home }); await start(four); const same = await town(four); await four.ask(async () => { game.book.keep('65-booleans/floor0', 'print("older game")'); game.book.win('65-booleans', 0, null); await game.book.keeper.flush() }); await four.close()
+    const after = Object.values(await onDisk(home, rows)).join(' '); say('a save from a newer version opens with everything', more(same.lights, then.lights).length === 0 && more(same.programs, then.programs).length === 0); say(`and what this version doesn't know is still in it (${(after.match(/Miso/g) ?? []).length} cat, ${(after.match(/garden/g) ?? []).length} roof gardens of ${(Object.values(next).join(' ').match(/garden/g) ?? []).length})`, /Miso/.test(after) && (after.match(/garden/g) ?? []).length >= (Object.values(next).join(' ').match(/garden/g) ?? []).length)
+    const five = await person('Mia', { home }); await start(five); say('and the new light of the older game too', (await town(five)).lights.includes('65-booleans 0')); return [five]
   },
 }
 
