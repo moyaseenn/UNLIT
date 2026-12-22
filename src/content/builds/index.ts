@@ -3,5 +3,6 @@ import type { BuildPlan } from '../build'
 import { build as organ } from './lamp-street'
 import { build as safe } from './market'
 import { build as parrot } from './quay'
+import { build as jukebox } from './ribbon-row'
 
-export const builds: Record<string, BuildPlan> = Object.fromEntries([parrot, organ, safe].map(b => [b.id, b]))
+export const builds: Record<string, BuildPlan> = Object.fromEntries([parrot, organ, safe, jukebox].map(b => [b.id, b]))

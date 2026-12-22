@@ -357,7 +357,7 @@ export class Site extends Desk {
   // ---- running ----
 
   /** This night with whatever somebody says on it, when it's a program that listens. */
-  private meet(night: Night): Promise<Night> { return meet(this.b.talks, night, n => this.s.run(n, this.now)) }
+  private meet(night: Night): Promise<Night> { return meet(this.b.talks, night, n => this.s.run(n, this.now), this.n) }
 
   private async judge(): Promise<boolean> {
     const { s } = this

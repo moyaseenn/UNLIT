@@ -119,10 +119,10 @@ export function turnsOf(ran: DemoReport): Turn[] {
   return all
 }
 /** Somebody comes and talks to a program. What they say depends on what they've heard so far, so it runs again with one more answer each time, until it asks no more or they've had enough. */
-export async function meet(talks: BuildPlan['talks'], night: Night, run: (night: Night) => Promise<DemoReport>): Promise<Night> {
+export async function meet(talks: BuildPlan['talks'], night: Night, run: (night: Night) => Promise<DemoReport>, piece: number): Promise<Night> {
   if (!talks || night.typed) return night
   for (const typed: string[] = []; ;) {
-    const ran = await run({ ...night, typed }), next = ran.error?.kind === 'EOFError' ? talks.next(linesOf(ran.out), typed) : null
+    const ran = await run({ ...night, typed }), next = ran.error?.kind === 'EOFError' ? talks.next(linesOf(ran.out), typed, piece) : null
     if (next === null) return { ...night, typed }
     typed.push(next)
   }

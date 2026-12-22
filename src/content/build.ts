@@ -122,9 +122,9 @@ export interface BuildPlan {
   change: Slice
   /**
    * Somebody talks to this program while it runs. They listen: what they type next depends on what it has said so far.
-   * `lines` is everything it has printed, `said` what they've typed before. null when they've had enough and go.
+   * `lines` is everything it has printed, `said` what they've typed before, `piece` the newest one it can do, from 0. null when they've had enough and go.
    */
-  talks?: { is: string; next(lines: string[], said: string[]): string | null }
+  talks?: { is: string; next(lines: string[], said: string[], piece: number): string | null }
   /** what the other player can do with it on their own laptop */
   toy: string
   /** a smaller program of the same kind, the very last help */
