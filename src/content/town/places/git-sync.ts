@@ -1,0 +1,100 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: 'git-sync',
+  name: "Florin's Two Clocks",
+  kind: 'clockmaker\'s front with two big clocks that never agree',
+  features: ['two clocks side by side, one always a little behind', 'a mail slot between them', 'a ladder on wheels that runs from one clock to the other'],
+  alive: 'the slow clock jumps forward, both strike together and letters shoot out of the mail slot',
+  gift: 'fan',
+  owner: { name: 'Florin', look: { build: 'tall', head: 'cap', extra: 'bag' }, habit: 'says hold still to things that cannot move' },
+  idea: 'Get what others did while you were out',
+  arrive: 'I was gone for one sandwich. Somebody moved the whole town.',
+  lit: 'Both clocks agree. Quick, take the picture.',
+  floors: [
+    {
+      task: 'git-sync/0',
+      ask: 'New laptop, no album. Get mine down, with everything in it.',
+      job: '`git clone station.git` makes a full copy of an album and takes you into it. Then read the name for new photographs with `git config --local user.name`. Read the email the same way, with `user.email`.',
+      opener: {
+        kind: 'leap',
+        code: 'git clone station.git\ngit log --format=%s',
+        planks: ['nothing at all', 'Open station', 'station.git'],
+        right: 1,
+        why: 'A clone brings every old photograph along, not only the files.',
+      },
+      tell: ['I copy an album I never had. Are the old photographs in it?', 'After the clone you stand in the copy. No `git init` needed.'],
+      scrap: {
+        code: 'git clone bakery.git\ngit config --local user.name',
+        notes: ['First the copy. Then ask the copy who signs its photographs.', 'Two lines almost the same. One asks for `user.name`, the other for `user.email`.', 'git clone ___\ngit config --local ___\ngit config --local ___'],
+      },
+      deep: 'Every photograph is signed with a name and an email, and everybody who gets the album can read them. That is why you look before you take one. Here both are invented, so yours stay private. Git ties the copy to the place it came from, and calls that place `origin`.',
+      done: 'There it is. Even the crooked one came along.',
+    },
+    {
+      task: 'git-sync/1',
+      ask: 'Has anybody been here? Only look. Do not move my things.',
+      job: '`git fetch origin` asks the album up there for news and moves nothing of yours. Do that. Then type `git status --short --branch`. Its first row says how far behind you are.',
+      opener: {
+        kind: 'toy',
+        code: '{{git status|git status,git fetch origin}}\ngit status --short --branch',
+        goal: '## main...origin/main [behind 1]',
+        ask: 'Something happened up there. Make Git notice.',
+      },
+      folder: 'git-sync-3',
+      tell: ['Git does not look up by itself. It knows only what it last heard.', '`behind 1` means one photograph up there that you do not have.'],
+      scrap: {
+        code: 'git fetch upstairs\ngit status --short',
+        notes: ['Ask first, then look at the answer. Nothing of yours moves.', 'Fetch and the place you ask. Then the short status, with one more word for the branch.', 'git fetch ___\ngit status --short ___'],
+      },
+      deep: 'Git says up to date when you match what it last heard, and that can be days old. After a fetch it knows. The news hangs on `origin/main`, and your own `main` and your files have not moved at all. So you can always fetch, it breaks nothing.',
+      done: 'One behind. I knew it. That sandwich was too long.',
+    },
+    {
+      task: 'git-sync/2',
+      ask: 'Enough looking. Bring the new one down to me.',
+      job: '`git pull` fetches and merges in one go. Type `git pull --ff-only origin main`, so it only goes the straight way. Then show the short log, with the new photograph on top.',
+      opener: {
+        kind: 'carry',
+        code: 'git fetch origin\ngit log -1 --format=%s main\ngit log -1 --format=%s origin/main',
+        stops: [{ line: 2, pick: 'value' }, { line: 3, pick: 'value' }],
+      },
+      tell: ['I only fetched. Which one is in front on `main`, which one up there?', 'Fetch is reading the letter. Pull is doing what it says.'],
+      scrap: {
+        code: 'git pull --ff-only origin spring\ngit log --oneline',
+        notes: ['One command can do both. Say where from, and which branch.', 'Pull, the straight way, the place, the branch. Then the log you know.', 'git pull --ff-only ___ ___\ngit log ___'],
+      },
+      deep: 'A pull is a fetch and a merge with one name. If you have photographs the others lack, and they have some you lack, there is no straight way, and `--ff-only` stops before anything gets mixed. Then you look first and decide. A good habit is to pull before you start in the morning.',
+      done: 'Both clocks say the same. I hear no ticking. Perfect.',
+    },
+  ],
+  beacon: {
+    task: 'git-sync/3',
+    ask: 'First hear, then read, then take. In that order, for once.',
+    job: 'Fetch from `origin`. Look at what is new with `git diff main..origin/main`. Two dots, the two ends side by side. Then pull the straight way and show the short status.',
+    done: 'Read first, then taken. My grandmother did it like that.',
+  },
+  returns: [
+    {
+      who: 'The night printer',
+      task: 'git-sync/6',
+      ask: 'Did my boss send something? I do not want to open it.',
+      job: 'Fetch from `origin`. Then show the short status with the row about the branch. The poster stays on the stage, and `main` does not move.',
+      done: 'One behind. I will open it after breakfast.',
+    },
+    {
+      who: 'A poster painter',
+      task: 'git-sync/7',
+      ask: 'She changed the paper. I want it before I open the paint.',
+      job: 'Pull `main` from `origin`, only the straight way. Then show the short log.',
+      done: 'New paper. My brush is already nervous.',
+    },
+    {
+      who: 'A baker\'s son',
+      task: 'git-sync/b0',
+      ask: 'Grandfather wants the recipes on his laptop. All of them. Today.',
+      job: 'Make a copy of `bakery.git`. Show the branch you are on in it, and then the name that signs its photographs.',
+      done: 'He is reading the one for plum cake. Twice.',
+    },
+  ],
+}

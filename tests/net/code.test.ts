@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NUMBERS, isHome, makeCode, readCode, readPlace, roomKey } from '../../src/net/code'
+import { NUMBERS, isHome, makeCode, misread, readCode, readPlace, roomKey } from '../../src/net/code'
 import { WORDS } from '../../src/net/words'
 
 /** Letters that sound alike become one, and vowels hardly count: a crude ear, but a strict one. */
@@ -39,6 +39,18 @@ describe('room codes', () => {
     const seen = new Set<string>()
     for (let i = 0; i < 20_000; i++) seen.add(makeCode().split('-')[1]!)
     expect(seen.size).toBe(WORDS.length)
+  })
+
+  it('say which part to ask for again', () => {
+    const [first, second] = makeCode().split('-') as [string, string, string]
+    expect(misread(`${first} ${second}`)).toEqual({ part: 'number', said: '' })
+    expect(misread(`${first} ${second} 13`)).toEqual({ part: 'number', said: '13' })
+    expect(misread(`${first} qwrtz 44`)).toEqual({ part: 'word', said: 'qwrtz' })
+    expect(misread(`${first} 44`)).toEqual({ part: 'words', said: first })
+  })
+
+  it('understand a last letter typed twice', () => {
+    for (let i = 0; i < 500; i++) { const code = makeCode(), [a, b, n] = code.split('-') as [string, string, string]; expect(readCode(`  ${a.toUpperCase()}   ${b}${b.at(-1)} ${n} `)).toBe(code) }
   })
 
   it('forgive one slip in a word, and no more', () => {
