@@ -43,6 +43,8 @@ const defs: Record<string, MatDef> = {
   pane: { c: ['#060820', '#090d2a', '#0f1438', '#ffc64b', '#ffd35c', '#ffedaa'], emit: 1 },
   // paper with a lamp inside, one for each colour of a garland
   lampGold: { c: ['#0a0e2e', '#151b4d', '#2b3174', '#f2a63c', '#ffc766', '#ffe9a8'], emit: 1 },
+  /** the bare bulbs of a big sign: you look right into the hot wire */
+  bulb: { c: ['#0a0e2e', '#151b4d', '#2b3174', '#ffb648', '#ffe09a', '#fffbe6'], emit: 1 },
   lampCoral: { c: ['#0a0e2e', '#151b4d', '#2b3174', '#e8583a', '#ff9a66', '#ffd09a'], emit: 1 },
   lampRose: { c: ['#0a0e2e', '#151b4d', '#2b3174', '#f07a54', '#ffb488', '#ffe0b8'], emit: 1 },
   lampMint: { c: ['#0a0e2e', '#151b4d', '#2b3174', '#4fc79c', '#a4ecc0', '#e4f7b8'], emit: 1 },

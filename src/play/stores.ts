@@ -51,6 +51,8 @@ export interface Kept {
   readonly rows: ReadonlyMap<RowKey, string>
   /** what tabs left behind when they closed */
   readonly words: readonly TabRow[]
+  /** the real database did not open, and this is the spare one */
+  readonly spare: boolean
 }
 
 export interface Main {
@@ -172,7 +174,9 @@ export function openMain(lost: () => void): Main {
         }
         const rows = all('rows')
         const words = all('words')
+        const spare = tx.db.name !== NAMES[0]
         return () => ({
+          spare,
           rows: new Map(rows().flatMap(([key, text]) => (typeof key === 'string' ? [[key, text]] : []))),
           words: words().flatMap(([key, text]) => (Array.isArray(key) ? [{ tab: String(key[0]), key: String(key[1]), text }] : [])),
         })

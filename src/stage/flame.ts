@@ -371,7 +371,10 @@ export class Flame {
     return this.size * 1.22 * this.grown
   }
 
+  private told = false
   private tell(): void {
+    if (!this.want && !this.told) return // it's in the lantern, and somebody else may want it (world/hung.ts)
+    this.told = this.want
     const l = this.lookAt, y = this.y - this.high * 0.35, dx = l ? l.x - this.x : 0, dy = l ? l.y - y : 0, d = Math.max(this.high * 0.8, Math.hypot(dx, dy))
     Object.assign(errand, { out: this.want, x: this.x, y: this.y, high: this.high, mood: this.mood, speed: this.speed, room: this.room, head: this.y - this.sky })
     errand.look = [dx / d, -dy / d]
