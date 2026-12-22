@@ -40,7 +40,7 @@ async function land(t) {
   if (stray) { const f = join(real, `.cache/stray-${Date.now()}.patch`); writeFileSync(f, run('git', ['diff', 'HEAD'], real).out); git(real, 'checkout', '-q', 'HEAD', '--', '.'); console.log(`careful: somebody edited in the real folder, put aside in ${f}: ${stray.replace(/\n/g, ' ')}`) }
   const before = git(real, 'rev-parse', 'HEAD'), next = await trial(t)
   git(real, 'merge', '-q', '--no-edit', next) // straight on, unless somebody wrote in the notes meanwhile
-  if (git(real, 'diff', '--name-only', before, next).includes('public/')) run('sh', ['.cache/serve.sh'])
+  if (/public\/|src\/content\//.test(git(real, 'diff', '--name-only', before, next))) run('sh', ['.cache/serve.sh']) // new pictures and lessons are only seen by a fresh server
   await sleep(2500)
   const r = run('node', ['tools/opens.mjs', 'http://127.0.0.1:4176', '.cache/opens/real', '--short'], real)
   if (!r.ok) { git(real, 'reset', '-q', '--hard', before); run('sh', ['.cache/serve.sh']); throw new Error('the real game didn\'t open with it, so it came right back out:\n' + r.out.slice(0, 1200)) }

@@ -172,7 +172,7 @@ export class Answer implements StageBoard {
       if (how === 'wrong') { p.move((x0 + x1) / 2, y1, 0.12); p.rz(((b.col * 37 + b.row * 11) % 5 - 2) * 0.035 + 0.05); p.move(-(x0 + x1) / 2, -y1, 0) }
       const z = D1
       if (how === 'solid' || how === 'wrong') {
-        const front = how === 'solid' ? 'paper' : 'wrong'
+        const front = how === 'wrong' ? 'wrong' : b.cell.coat === 'blue' ? 'lampMint' : 'paper'
         p.ink(front, PAT.flat); const id = p.id
         if (many) p.box(x0, y0, D0, x1, y1, z)
         else p.slab(round(x0, y0, x1, y1, r), D0, z, { smooth: 0.5 })
