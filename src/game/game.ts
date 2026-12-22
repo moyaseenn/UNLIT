@@ -378,8 +378,8 @@ export class Game {
     const w = this.world, b = w.body, l = w.island.strip.lotAt(b.x), plan = w.island.lots[l.i]!
     if (plan.kind !== 'house' || !w.places[l.i] || !places.has(plan.id)) return null
     const climb = nextClimb(this.book.mine(plan.id)); if (climb === null) return null
-    // anywhere near whoever lives there is near enough, and up on a floor all of it
-    const { owner, you } = spots(climb, plan.flip), y = l.y + climb * H, d = b.x - l.s, far = climb ? Math.abs(d - you[0]) : Math.min(Math.abs(d - you[0]), Math.abs(d - owner[0]))
+    // anywhere near whoever lives there is near enough, on both sides of them, and up on the roof all of it
+    const { owner, you } = spots(climb, plan.flip), y = l.y + climb * H, d = b.x - l.s, far = Math.min(Math.abs(d - you[0]), Math.abs(d - owner[0]))
     return far < (climb === 3 ? 5 : 2.8) && Math.abs(b.y - y) < 0.7 && !!b.on ? { i: l.i, climb } : null
   }
   private doors(): void {

@@ -1,7 +1,7 @@
 /** The way up that whoever lives in a house shows us, and the keys we get for it (src/game/ahead.ts). */
 import { describe, expect, it } from 'vitest'
 import { places } from '../src/content/town/all'
-import { away, press, way, type Hop, type Ride } from '../src/game/ahead'
+import { away, press, way, whole, type Hop, type Ride, type Told } from '../src/game/ahead'
 import { Body, type Ground, type Keys, type Ledge } from '../src/move/body'
 import { boardOf, CLIMBS, HIGH, LOW, PERCH, ROOF, spanOf, type Climb } from '../src/world/lot'
 import { layout, shapeOf } from '../src/world/shape'
@@ -62,11 +62,11 @@ describe('the key over her head', () => {
   }, 60e3)
 
   // Somebody new does what the key says and nothing else, a quarter of a second late. From everywhere they get up to the owner.
-  for (const [id, flip] of Object.entries(TEN)) for (const top of [undefined, 3]) it(`brings somebody new up to the owner of ${id}, whatever they stand on${top ? ', also when the other one of us has lit it all' : ''}`, () => {
+  for (const [id, flip] of Object.entries(TEN)) for (const top of [undefined, 3]) for (const board of [false, true]) it(`brings somebody new up to the owner of ${id}, whatever they stand on${top ? ', also when the other one of us has lit it all' : ''}${board ? ', with what the board says' : ''}`, () => {
     const bad: string[] = []; let n = 0
     for (let floor = 0; floor < 3; floor++) {
       const q = house(id, floor, flip, top); if (!q) continue
-      for (const l of q.ledges.filter(l => l.id !== `t${floor}`)) for (let x = l.x0 + 0.05; x < l.x1; x += l.stone ? 1.3 : 0.5) { const tap = n++ % 2 ? 0.35 : 0.1, why = follow(q, x, l, tap); if (why) bad.push(`light ${floor}, ${tap} s, from ${l.id} at ${x.toFixed(2)}, ${l.y.toFixed(2)}: ${why}, ${q.says}`) }
+      for (const l of q.ledges.filter(l => l.id !== `t${floor}`)) for (let x = l.x0 + 0.05; x < l.x1; x += l.stone ? 1.3 : 0.5) { const tap = n++ % 2 ? 0.35 : 0.1, why = follow(q, x, l, tap, board); if (why) bad.push(`light ${floor}, ${tap} s, from ${l.id} at ${x.toFixed(2)}, ${l.y.toFixed(2)}: ${why}, ${q.says}`) }
     }
     expect(n).toBeGreaterThan(8); expect(bad.slice(0, 6)).toEqual([])
   }, 60e3)
@@ -75,26 +75,27 @@ describe('the key over her head', () => {
 const NONE: Keys = { left: false, right: false, up: false, down: false, jump: false }
 /**
  * Follows the key over her head until she stands where the owner is, the way somebody new does it: a quarter of a second late, stops at an edge instead of running over it,
- * and looks where she's going to land. tap: how long the space bar is down. What went wrong, or ''
+ * and looks where she's going to land. tap: how long the space bar is down. board: they read the board, which says a whole jump from the start (whole), and not the next key. What went wrong, or ''
  */
-function follow(q: Climbs, x: number, on: Ledge, tap: number): string {
+function follow(q: Climbs, x: number, on: Ledge, tap: number, board = false): string {
   for (const r of q.rides) r.ledge.y = r.y0
   const ground: Ground = { ledges: (s, r) => q.ledges.filter(l => l.x0 < s + r && l.x1 > s - r), ropes: () => [], lines: () => [], min: -6.4, max: 6.4 }, b = new Body(), dt = 1 / 60
-  b.put(x, on.y); let keys: Keys = NONE, late = 0, shown = '', up = 0, aim = 0, to: Ledge | null = null, hops: Hop[] | null = null, last: Ledge | null = null, asked = -1; const past: string[] = []
+  b.put(x, on.y); let keys: Keys = NONE, late = 0, shown = '', up = 0, aim = 0, to: Ledge | null = null, hops: Hop[] | null = null, last: Ledge | null = null, asked = -1, told: Told = { keys: [], hop: null }; const past: string[] = []
   const holds = (x: number): boolean => q.ledges.some(l => x > l.x0 - 0.3 && x < l.x1 + 0.3 && Math.abs(l.y - b.y) < 0.4)
   for (let t = 0; t < 30; t += dt) {
     for (const r of q.rides) r.ledge.y = Math.max(r.y0, Math.min(r.y1, r.ledge.y + (b.on === r.ledge ? 1.6 : -1.6) * dt))
     if (b.on) {
       if (b.on !== last || t - asked > 0.2) { last = b.on; asked = t; hops = way(q.ledges, { x: b.x, y: b.y, on: b.on }, q.end, q.rides); if (!hops) return `no way from ${b.on.id} at ${b.x.toFixed(2)}` } // as guide.ts asks
       if (!hops!.length) return ''
-      const h = hops![0]!, seen = press(h, b).join(' '); if (up <= 0) to = null
+      const h = hops![0]!; told = whole(hops!, b, press(h, b), told); const seen = (board ? told.keys : press(h, b)).join(' '), jump = board ? told.hop! : h; if (up <= 0) to = null
       if (seen === shown) late = 0; else if ((late += dt) > 0.25) {
         shown = seen; late = 0; past.push(`${shown || 'waits'}@${b.x.toFixed(1)},${b.y.toFixed(1)}`); keys = { ...NONE, left: /[←⇠]/.test(shown), right: /[→⇢]/.test(shown), down: shown.includes('↓'), jump: shown.includes('space') && !/[⇠⇢]/.test(shown) } // (to the edge first, and there the next key says it once more)
-        if (keys.jump) { up = tap; to = h.b }
+        if (keys.jump) { up = tap; to = jump.b }
       }
       const dir = keys.right ? 1 : keys.left ? -1 : 0
       if (dir && up <= 0 && h.to.y > h.from.y + 0.4 && h.b.x1 - h.b.x0 < 1 && Math.abs((h.b.x0 + h.b.x1) / 2 - b.x) < 0.4) { keys = { ...keys, left: false, right: false }; shown = '' } // right under it: they stop
-      if (dir && up <= 0 && h.to.y > h.from.y - 0.4 && !holds(b.x + dir * 0.7)) { keys = { ...keys, left: false, right: false }; shown = '' } // the edge: they stop
+      if (board && dir && up <= 0 && /[⇠⇢]/.test(shown) && !holds(b.x + dir * 0.5)) { keys = { ...keys, jump: true }; up = tap; to = jump.b } // to the edge, and there they jump
+      else if (dir && up <= 0 && h.to.y > h.from.y - 0.4 && !holds(b.x + dir * 0.7) && !(board && /[⇠⇢]/.test(shown))) { keys = { ...keys, left: false, right: false }; shown = '' } // the edge: they stop
     } else if (to && (aim += dt) > 0.1) { aim = 0; const l = b.x < to.x0 + 0.1, r = b.x > to.x1 - 0.1; keys = { ...keys, right: l, left: r } }
     if (up > 0 && (up -= dt) <= 0) { keys = { ...keys, jump: false, down: false }; shown = '' }
     b.move(dt, keys, ground)
