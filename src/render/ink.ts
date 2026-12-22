@@ -268,12 +268,18 @@ export class Ink {
     for (const o of cull) o.frustumCulled = true
     scene.visible = keep
   }
+  /** The ten things nearest to us that lie in the water, for the shader. */
+  private swim(camera: PerspectiveCamera) {
+    const eye = camera.position, u = this.paintSea.uniforms, A = u.uAfloat!.value as Vector4[], B = u.uAfloatB!.value as Vector4[], C = u.uAfloatC!.value as Vector3[]
+    const near = [...sea.floats].map(f => ({ f, d: (f.x - eye.x) ** 2 + (f.z - eye.z) ** 2 })).sort((a, b) => a.d - b.d)
+    for (let i = 0; i < FLOATS; i++) { const f = near[i]?.f; if (!f) { B[i]!.x = 0; continue } A[i]!.set(f.x, f.z, Math.cos(f.yaw) * f.long, -Math.sin(f.yaw) * f.long); B[i]!.set(f.wide, f.high, f.stir, f.open ? 1 : 0); C[i]!.set(...f.color) }
+  }
   private shadowScene = new Scene()
   freshShadows() { this.shadowAt = 1e9 }
 
   render(scene: Scene, camera: PerspectiveCamera, town: Object3D, s: number, time: number) {
     this.gl.info.reset()
-    this.shared.uTime!.value = sea.time = time
+    this.shared.uTime!.value = sea.time = time; if (this.painted) this.swim(camera)
     const boil = Math.floor(time * 2) % 5
     this.shared.uBoil!.value = boil * 0.137
     if (!(this.shared.uKey!.value as Vector3).lengthSq()) this.face(1, 0) // (whoever draws a street says so before)

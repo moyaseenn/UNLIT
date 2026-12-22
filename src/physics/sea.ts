@@ -14,11 +14,11 @@ import { Vector2, Vector4 } from 'three'
 const G = 9.81
 /** how deep it is at the quay, metres. In shallow water every wave gets slower. */
 export const DEPTH = 6
-/** How long each wave is (metres), how far it leans away from the wind (degrees), and how steep it is. The seven in front make the picture, the two long ones are the swell from outside: they lift everything slowly. */
-const WAVES: [number, number, number][] = [[0.83, 24, 0.040], [1.31, -37, 0.043], [1.97, 9, 0.045], [3.1, -19, 0.050], [4.7, 31, 0.052], [7.6, -8, 0.046], [12.4, 15, 0.022], [23, -23, 0.0085], [46, 5, 0.0042]]
+/** How long each wave is (metres), how far it leans away from the wind (degrees), and how steep it is. The first four are ripples one only sees close by, the next five make the picture, the two long ones are the swell from outside: they lift everything slowly. */
+const WAVES: [number, number, number][] = [[0.34, -14, 0.034], [0.55, 38, 0.037], [0.83, 24, 0.040], [1.31, -37, 0.043], [1.97, 9, 0.045], [3.1, -19, 0.050], [4.7, 31, 0.052], [7.6, -8, 0.046], [12.4, 15, 0.022], [23, -23, 0.0085], [46, 5, 0.0042]]
 export const SEA_WAVES = WAVES.length
-/** The two smallest are only drawn, nothing is moved by them: a wave shorter than half a boat goes under it and is gone. */
-const FELT = 2
+/** The four smallest are only drawn, nothing is moved by them: a wave shorter than half a boat goes under it and is gone. */
+const FELT = 4
 /** how much of a wave the wall throws back, and how many metres out it has lost itself among the others */
 const BACK = 0.9, FADE = 24
 
@@ -28,7 +28,21 @@ const packed = (x: number, z: number): Vector4[] => WAVES.map(([l, a, s]) => {
   return new Vector4((x * c - z * n) * k, (x * n + z * c) * k, Math.sqrt(G * k * Math.tanh(k * DEPTH)), s)
 })
 
+/** Something that lies or stands in the water: a boat, a buoy, a post. The shader sends rings away from it and puts its picture into the mirror. */
+export interface Floating {
+  x: number; z: number; yaw: number
+  /** half its length and half its width at the water, and how far it stands out of it, metres */
+  long: number; wide: number; high: number
+  /** how much it stirs the water, 0 to 1 */
+  stir: number
+  color: [number, number, number]
+  /** an open boat: the water stays out of it */
+  open?: boolean
+}
+
 export class Sea {
+  /** Whoever swims puts itself in here, and takes itself out again. The ten nearest ones are drawn. */
+  readonly floats = new Set<Floating>()
   /** the town's clock, in seconds: the same number the shader has in uTime */
   time = 0
   /** for the shader: uWaves, uShore and uRun */

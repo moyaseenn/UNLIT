@@ -9,6 +9,7 @@ import { loadPaint, OwnSheets } from '../render/paint/load'
 import { veilMaterial, veilMesh } from '../render/paint/veil'
 import { BELT, loadNight } from '../render/paint/night'
 import { sea } from '../physics/sea'
+import { Boats } from './boats'
 import { seaGeometry } from '../render/paint/sea'
 import { LAMPS, ZONES } from '../render/shaders'
 import { Answer } from './answers'
@@ -169,6 +170,7 @@ export class World {
   private town = new Group()
   private sky: Sky
   private sea: Mesh
+  private boats: Boats | null = null
   private spot: Mesh
   private kidMat: RawShaderMaterial
   private lampHalo: ReturnType<typeof haloMesh>
@@ -253,6 +255,7 @@ export class World {
     })
     this.ink.shared.uSide!.value = island.strip.side; this.ink.shared.uRound!.value = (island.strip.plan.from + island.strip.plan.to) / 2
     const q = island.strip.frame(34); sea.open(q.tz * 0.9 + q.tx * 0.44, q.tz * 0.44 - q.tx * 0.9, island.shore) // near a shore every wave turns towards it: they run into the quay wall, a little along it
+    this.boats?.gone(); this.boats = new Boats(this)
     const inks = this.ink.ink.uSkyInk!.value as { set(h: string): { convertLinearToSRGB(): void } }[]
     island.sky.forEach((h, i) => inks[i]!.set(h).convertLinearToSRGB())
     this.ink.freshShadows()
@@ -433,6 +436,7 @@ export class World {
     this.spot.position.set(k.group.position.x, under, k.group.position.z); this.spot.rotation.y = yaw; this.spot.scale.setScalar(Math.max(0.35, 1 - (b.y - under) * 0.16))
 
     this.aim(dt)
+    this.boats?.update(dt)
     this.lights()
     this.show(i, dt)
     this.crowd(dt)

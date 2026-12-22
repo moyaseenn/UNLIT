@@ -61,28 +61,29 @@ void main() {
   float ring = 0., edge = 0.; int near = -1; float nearest = 1e4;
   for (int i = 0; i < ${FLOATS}; i++) {
     vec4 a = uAfloat[i], b = uAfloatB[i]; if (b.x <= 0.) continue; vec2 q = P - a.xy; float big = length(a.zw), l = length(q); if (l > big + 9.) continue;
-    vec2 u = a.zw / big; float e = length(vec2(dot(q, u) / big, dot(q, vec2(-u.y, u.x)) / b.x)), off = (e - 1.) * l / max(e, .05);
-    if (off < 5.) { float ripple = b.z * exp(-max(off, 0.) / 1.1) * smoothstep(3.1, .9, dot(px, vec2(9.))); g += q / max(l, .01) * ripple * cos(off * 10.5 - uTime * 7.4); edge = max(edge, smoothstep(.17, .05, abs(off - .05))); }
+    vec2 u = a.zw / big, on = vec2(dot(q, u) / big, dot(q, vec2(-u.y, u.x)) / b.x); if (b.w > .5 && abs(on.x) < .9 && abs(on.y) < pow(1. - on.x * on.x * 1.23, .8) * .72) discard; // no water in the boat
+    float e = length(on), off = (e - 1.) * l / max(e, .05);
+    if (off < 5.) { float ripple = b.z * exp(-max(off, 0.) / 1.1) * smoothstep(3.1, .9, dot(px, vec2(9.))); g += q / max(l, .01) * ripple * cos(off * 10.5 - uTime * 7.4); edge = max(edge, smoothstep(.055 + max(px.x, px.y) * .7, .015, abs(off - .02))); }
     if (off < nearest) { nearest = off; near = i; }
   }
 
   vec3 N = normalize(vec3(-g.x, 1., -g.y)), Rf = reflect(-V, N); Rf.y = abs(Rf.y) + .004; float c5 = 1. - clamp(dot(N, V), 0., 1.), F = .03 + .97 * c5 * c5 * c5 * c5 * c5, up = Rf.y / length(Rf.xz);
   vec3 c0 = uSkyInk[0], c1 = uSkyInk[1], c2 = uSkyInk[2], c3 = uSkyInk[3], deep = c3 * .30 + vec3(0., .010, .014);
   // the sky in it: bright over the horizon, dark further up
-  vec3 m = mix(mix(c0, c1, .45) * .60, c3 * .42, smoothstep(.03, .62, up));
+  vec3 m = mix(mix(c0, c1, .45) * .82, c3 * .55, smoothstep(.03, .62, up));
   // the town in it: where does this look meet the wall, and how high up
   float into = dot(normalize(Rf.xz), wall.xy); if (into > .05 && wall.z < 60.) {
     float y = vW.y + up * wall.z / into; float roofs = 8. + 3.4 * nz(vec2(atan(P.y, P.x) * 5., .37));
-    m = mix(m, mix(c3 * .55, vec3(.33, .19, .20), .42 + .4 * smoothstep(9., 2.6, y)), smoothstep(roofs + .8, roofs - .4, y) * .85); m = mix(m, c3 * .26, smoothstep(2.9, 2.5, y));
+    m = mix(m, mix(c3 * .55, vec3(.33, .19, .20), .42 + .4 * smoothstep(9., 2.6, y)), smoothstep(roofs + .8, roofs - .4, y) * .85); vec3 stone = mix(vec3(.055, .060, .080), vec3(.150, .130, .165), smoothstep(.2, 2.5, y)); m = mix(m, stone, smoothstep(2.75, 2.45, y));
   }
   if (near >= 0) { // the hull in it
     vec4 a = uAfloat[near], b = uAfloatB[near]; float big = length(a.zw); vec2 u = a.zw / big, v = vec2(-u.y, u.x), q = P - a.xy, o = vec2(dot(q, u) / big, dot(q, v) / b.x), dd = vec2(dot(Rf.xz, u) / big, dot(Rf.xz, v) / b.x);
-    float A = dot(dd, dd), B = dot(o, dd), D = B * B - A * (dot(o, o) - 1.); if (D > 0. && B < 0.) { float t = (-B - sqrt(D)) / A, x = o.x + t * dd.x, y = t * Rf.y, top = b.y * (1. + .55 * x * x); m = mix(m, uAfloatC[near] * (y > top * .74 ? .74 : .40), smoothstep(top + .05, top - .03, y) * .92); }
+    float A = dot(dd, dd), B = dot(o, dd), C = dot(o, o) - 1., D = B * B - A * C; if (C <= 0.) m = uAfloatC[near] * .22; else if (D > 0. && B < 0.) { float t = (-B - sqrt(D)) / A, x = o.x + t * dd.x, y = t * Rf.y, top = b.y * (1. + .55 * x * x); m = mix(m, uAfloatC[near] * (y > top * .74 ? .74 : .40), smoothstep(top + .05, top - .03, y) * .92); }
   }
   // painted: a few clear tones, and where one ends the next begins with the edge of a brush
   float tilt = dot(g, normalize(V.xz)) / sqrt(max(.0009, .0106 - lost)) + hand * .9;
   vec3 c = mix(deep, m, clamp(F * 1.15 + .10, 0., 1.));
-  c = mix(c, mix(deep * 1.1, m, clamp(.42 + F, 0., 1.)) * 1.12, smoothstep(.62, .86, tilt) * .85);  // it leans away from us: one clear light stroke
+  c = mix(c, mix(deep * 1.1, m, clamp(.46 + F, 0., 1.)) * 1.28, smoothstep(.62, .86, tilt) * .88);  // it leans away from us: one clear light stroke
   c = mix(c, mix(deep, m, F * .5) * .74, smoothstep(-.62, -.94, tilt) * .80);                       // it leans towards us: we look down into it
 
   // everything that shines, mirrored: how steep would the water have to be here to throw it into our eye, and how near is it to that
@@ -96,13 +97,13 @@ void main() {
     float s = exp(-q / (2. * (.0006 + .0022 * l.w * l.w + lost))) * smoothstep(uGlintC[i].w * 3., uGlintC[i].w * .4, d); s = s * (.84 + .24 * clamp(h, -1., 1.4)) + hand * .22;
     c = mix(c, uGlintC[i].rgb * vec3(.50, .36, .34), smoothstep(.10, .34, s) * .50); c = mix(c, uGlintC[i].rgb * vec3(1., 1.06, 1.10), smoothstep(.40, .56, s) * .92); // a warm shine, and the bright strokes in it
   }
-  // the edge: a wave that hits the stone leaves a thin torn line of foam, wider for a moment when it falls back
-  if (wall.z < 4.) {
-    float an = atan(P.y, P.x) * (uShore.x > 0. ? uShore.x : uShore.y), torn = nz(vec2(an * .061, .2 + uTime * .013)) + .6 * nz(vec2(an * .37, .7 - uTime * .021)) - .8, wide = .07 + .30 * smoothstep(-.02, .30, high + torn * .16);
-    float foam = smoothstep(wide + .05, wide - .02, wall.z) + smoothstep(.10, .03, abs(wall.z - 1.05 - 1.2 * high - torn * .8)) * smoothstep(.02, .20, torn + high * .5) * .8;
-    c = mix(c, mix(c0, vec3(.80, .78, .80), .5), clamp(foam, 0., 1.) * .60);
+  // the edge: a thin pale line where the water touches the stone, and where a wave has just climbed up it a torn piece of foam that slides off again
+  float dot1 = max(px.x, px.y) * .5; if (wall.z < 3.) {
+    float an = atan(P.y, P.x) * (uShore.x > 0. ? uShore.x : uShore.y), torn = nz(vec2(an * .083, .2 + uTime * .017)) + .7 * nz(vec2(an * .41, .7 - uTime * .023)) - .85, hit = smoothstep(.04, .30, high + torn * .22);
+    float wide = .018 + dot1 * .5 + .20 * hit * smoothstep(-.25, .35, torn), foam = smoothstep(wide + max(.02, dot1), wide, wall.z) * mix(.42, 1., hit) + smoothstep(.055 + dot1, .015, abs(wall.z - .55 - .9 * max(0., .28 - high) - torn * .7)) * smoothstep(.10, .26, torn + high * .3) * .8;
+    c = mix(c, mix(c0, vec3(.82, .80, .82), .55), clamp(foam, 0., 1.) * .62);
   }
-  c = mix(c, mix(c0, vec3(.75), .4), edge * .34);
+  c = mix(c, mix(c0, vec3(.78), .45), edge * (.10 + .50 * smoothstep(.42, .66, nz(P * .55 + uTime * .03))) * .8);
   c = mix(c, c0 * .44, .8 * smoothstep(180., 900., far)); // out there it melts into the haze under the sky
   o0 = vec4(c, 0.); o1 = vec4((viewMatrix * vec4(0., 1., 0., 0.)).xy * .5 + .5, 3. / 255., (4. + .5) / 16.);
 }`

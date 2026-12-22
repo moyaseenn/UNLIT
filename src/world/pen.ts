@@ -322,6 +322,17 @@ export class Pen {
     }
     re.mat = was; this.done(); if (n[2] > 0.7 && this.flag !== 2) this.aged(Math.min(a[0], b[0]), Math.max(a[0], b[0]), a[1], d[1], y => a[2] + ((d[2] - a[2]) * (y - a[1])) / (d[1] - a[1] || 1)); return true
   }
+  /** One long board bent round something, like the side of a boat: from a lower line to an upper one with as many points, and the grain runs along it without a seam. One sees it from the side where the lines run to the right. */
+  plank(low: V3[], high: V3[]) {
+    const n = low.length, L = (x: V3, y: V3) => Math.hypot(...less(x, y)), at = [0], wide = low.map((p, k) => L(p, high[k]!)); for (let k = 1; k < n; k++) at.push(at[k - 1]! + (L(low[k]!, low[k - 1]!) + L(high[k]!, high[k - 1]!)) / 2)
+    const U = at[n - 1]!, W = Math.max(...wide), re = this.as(U, W, 'flat'), strip = re?.kind === 'strip', part = strip ? Math.min(1, W / re!.row) : 1, y0 = (1 - part) * ((this.id * 0.618) % 1), rows: V2[] = []; if (strip) this.laid = true
+    for (let k = 0; k < n; k++) {
+      const a = Math.max(0, k - 1), b = Math.min(n - 1, k + 1), e = less(low[b]!, low[a]!), g = less(high[b]!, high[a]!), E: V3 = [e[0] + g[0], e[1] + g[1], e[2] + g[2]]; let f = less(high[k]!, low[k]!); if (Math.hypot(...f) < 1e-4) { const j = k ? k - 1 : 1; f = less(high[j]!, low[j]!) }
+      const N = unit([E[1] * f[2] - E[2] * f[1], E[2] * f[0] - E[0] * f[2], E[0] * f[1] - E[1] * f[0]]), i = [low[k]!, high[k]!].map((p, s) => { this.long = strip ? U : 0; this.top = strip ? (1 - s) * wide[k]! : 99; this.bot = strip ? s * wide[k]! : 99; return this.vert(p[0], p[1], p[2], N[0], N[1], N[2], at[k]!, strip ? y0 + s * part : s * W) })
+      rows.push([i[0]!, i[1]!]); if (k) this.face(rows[k - 1]![0], i[0]!, i[1]!, rows[k - 1]![1])
+    }
+    this.done()
+  }
   /** One small painted mark on a flat wall, held at x, y. (Shapes that are made anew have the wet sheets of make.ts for this.) */
   patch(name: MarkName, x: number, y: number, z: number | ((y: number) => number), size = 1, flip = false, k = 1): void {
     const m: MarkDef = MARKS[name], [x0, y0, w, h] = m.at, X = (a: number) => x + (a - (flip ? 1 - m.hold[0] : m.hold[0])) * w * size, Y = (b: number) => y - (b - m.hold[1]) * h * size

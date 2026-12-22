@@ -2,12 +2,14 @@
  * The ferry that lies at the left end of every street. Everything of it is in its own metres, like
  * a building's: x along the street, y up from the deck, z from the building line towards the reader.
  *
- * It floats, so it is never quite still. A boat this wide (4.6 m) rolls over and back in about four
- * seconds: T = 2·C·B/√GM with C near .39 and GM near .9 m, the rule ships are measured by. A
- * quiet harbour lifts it four centimetres. The deck under your feet goes up and down with it.
+ * It floats on the same waves you see (src/physics/sea.ts), so it is never quite still. A boat this wide
+ * (4.6 m) rolls over and back in about four seconds: T = 2·C·B/√GM with C near .39 and GM near .9 m, the
+ * rule ships are measured by. The deck under your feet goes up and down with it, a little less than the
+ * real thing would, because somebody has to run on it.
  */
 import { Group, Mesh } from 'three'
 import type { Ledge } from '../move/body'
+import { sea, type Floating } from '../physics/sea'
 import { ZONES } from '../render/shaders'
 import { nameMesh } from './letters'
 import { haloMesh, smokeMesh } from './extras'
@@ -23,7 +25,10 @@ const LIT = ZONES - 1
 export const BERTH = -5.6
 /** the deck you can walk on, from the bow to the plank */
 const FROM = -4.1, FRONT = 3.35, BACK = -1.25
-const ROLL = 4, HEAVE = 3.3
+/** seconds it takes to roll over and back, and how much of the real sea it gets */
+const ROLL = 4, CALM = 0.4
+/** the middle of the hull, across the street */
+const MID = (FRONT + BACK) / 2
 
 /** the line of the bulwark: high at the bow, low in the middle, a little up again at the stern */
 const rim = (x: number): number => 0.16 + 0.95 * Math.max(0, (-x - 0.6) / 4.4) ** 2 + 0.22 * Math.max(0, (x - 1.6) / 3.2) ** 2
@@ -35,7 +40,8 @@ export class Ferry {
   private halos: { from: V3; to: V3 }[] = []
   private mate: Folk
   private ledge: Ledge
-  private time = 0
+  private up = 0; private roll = 0; private spin = 0
+  private float: Floating = { x: 0, z: 0, yaw: 0, long: 4.75, wide: 2.25, high: 3.2, stir: 0.3, color: [0.36, 0.15, 0.15] }
 
   constructor(private w: World) {
     const l = w.lot(0), sink = new Sink(), notes = new Notes(), p = new Pen(sink), k = new Kit(p, notes, 77)
@@ -60,11 +66,14 @@ export class Ferry {
   }
 
   update(dt: number): void {
-    const w = this.w, l = w.lot(0), t = (this.time += dt)
-    const up = 0.04 * Math.sin((t / HEAVE) * Math.PI * 2) + 0.012 * Math.sin((t / 1.9) * Math.PI * 2 + 1)
-    const x = l.s0 + BERTH - l.s
-    this.group.position.set(...w.out(l, x, up, 0)); this.group.rotation.set(0, yawAt(l.s0 + BERTH), 0)
-    this.group.rotateX(0.012 * Math.sin((t / ROLL) * Math.PI * 2)); this.group.updateMatrixWorld(true)
+    const w = this.w, l = w.lot(0), x = l.s0 + BERTH - l.s, yaw = yawAt(l.s0 + BERTH), c = Math.cos(yaw), s = Math.sin(yaw), o = w.out(l, x, 0, MID)
+    // the water at ten places under the hull. What is shorter than the boat cancels itself out, the boat never feels it.
+    let mean = 0, lean = 0; for (const f of [-4, -2, 0, 2, 4]) for (const q of [-1.9, 1.9]) { const h = sea.height(o[0] + c * f + s * q, o[2] - s * f + c * q); mean += h / 10; lean += (h * q) / 36.1 }
+    const w0 = (Math.PI * 2) / ROLL; dt = Math.min(dt, 0.05); this.up += (CALM * mean - this.up) * (1 - Math.exp(-dt * 4))
+    this.spin += dt * (-w0 * w0 * (this.roll - CALM * lean) - 2 * 0.17 * w0 * this.spin); this.roll += dt * this.spin
+    const up = this.up; Object.assign(this.float, { x: o[0], z: o[2], yaw }); sea.floats.add(this.float)
+    this.group.position.set(...w.out(l, x, up, 0)); this.group.rotation.set(0, yaw, 0)
+    this.group.rotateX(-this.roll); this.group.updateMatrixWorld(true)
     this.ledge.y = l.y + up
     const e = this.group.matrixWorld.elements
     const world = (v: V3, out: V3): void => { for (let i = 0; i < 3; i++) out[i] = e[i]! * v[0] + e[4 + i]! * v[1] + e[8 + i]! * v[2] + e[12 + i]! }
@@ -77,7 +86,7 @@ export class Ferry {
   /** over the ferryman's cap, where the key hangs */
   sign(): V3 { const l = this.w.lot(0); return this.w.out(l, l.s0 + BERTH - l.s - 3.75, 2.25, 0.7) }
   aboard(): boolean { return this.w.body.x < this.w.lot(0).s0 - 0.9 }
-  gone(): void { this.group.removeFromParent(); this.halo?.removeFromParent(); this.w.ground.min = 0.4 }
+  gone(): void { sea.floats.delete(this.float); this.group.removeFromParent(); this.halo?.removeFromParent(); this.w.ground.min = 0.4 }
 }
 const P: V3 = [0, 0, 0]
 
