@@ -41,6 +41,8 @@ export class Ferry {
   private mate: Folk
   private ledge: Ledge
   private up = 0; private roll = 0; private spin = 0
+  /** Deepwick winds down inside a well, so one turn further down a house stands right under the boat, and the boat's hull hangs right in front of that house. These are the houses. Only one of the two is ever drawn, the one you are near */
+  private under: number[] = []
   private float: Floating = { x: 0, z: 0, yaw: 0, long: 4.75, wide: 2.25, high: 3.2, stir: 0.3, color: [0.36, 0.15, 0.15] }
 
   constructor(private w: World) {
@@ -62,6 +64,7 @@ export class Ferry {
     this.mate = w.person({ build: 'broad', head: 'cap', extra: 'beard' }, 41, undefined, undefined); this.mate.zone = LIT; this.mate.pose = 'wave'
     this.ledge = { id: 'ferry', x0: l.s0 + BERTH + FROM, x1: l.s0 + 0.2, y: l.y, stone: true, lit: true }
     w.carry(0, this.ledge); w.ground.min = this.ledge.x0 + 0.5
+    const o = w.out(l, l.s0 + BERTH - l.s, 0, MID); if (l.y > 12) w.island.lots.forEach((_, i) => { const q = w.lot(i); if (q.s0 > 60 && Math.hypot(q.x - o[0], q.z - o[2]) < 11) this.under.push(i) })
     w.scene.add(this.group); this.update(0)
   }
 
@@ -71,6 +74,7 @@ export class Ferry {
     let mean = 0, lean = 0; for (const f of [-4, -2, 0, 2, 4]) for (const q of [-1.9, 1.9]) { const h = sea.height(o[0] + c * f + s * q, o[2] - s * f + c * q); mean += h / 10; lean += (h * q) / 36.1 }
     const w0 = (Math.PI * 2) / ROLL; dt = Math.min(dt, 0.05); this.up += (CALM * mean - this.up) * (1 - Math.exp(-dt * 4))
     this.spin += dt * (-w0 * w0 * (this.roll - CALM * lean) - 2 * 0.17 * w0 * this.spin); this.roll += dt * this.spin
+    if (this.under.length) this.meet(w.body.x > l.s0 + 60)
     const up = this.up; Object.assign(this.float, { x: o[0], z: o[2], yaw }); sea.floats.add(this.float)
     this.group.position.set(...w.out(l, x, up, 0)); this.group.rotation.set(0, yaw, 0)
     this.group.rotateX(-this.roll); this.group.updateMatrixWorld(true)
@@ -83,10 +87,15 @@ export class Ferry {
     const near = Math.abs(w.body.x - (l.s0 + BERTH - 3.7)) < 9
     this.mate.pose = near ? 'wave' : 'lean'; this.mate.look = near ? w.kid.light : null
   }
+  /** away: the player is a long way down the street. Then the boat isn't drawn, and the houses under it are */
+  private meet(away: boolean): void {
+    this.group.visible = !away; if (this.halo) this.halo.visible = !away
+    for (const i of this.under) this.w.places[i]?.group.traverse(m => { if (away) m.layers.enable(0); else m.layers.disable(0) })
+  }
   /** over the ferryman's cap, where the key hangs */
   sign(): V3 { const l = this.w.lot(0); return this.w.out(l, l.s0 + BERTH - l.s - 3.75, 2.25, 0.7) }
   aboard(): boolean { return this.w.body.x < this.w.lot(0).s0 - 0.9 }
-  gone(): void { sea.floats.delete(this.float); this.group.removeFromParent(); this.halo?.removeFromParent(); this.w.ground.min = 0.4 }
+  gone(): void { if (this.under.length) this.meet(true); sea.floats.delete(this.float); this.group.removeFromParent(); this.halo?.removeFromParent(); this.w.ground.min = 0.4 }
 }
 const P: V3 = [0, 0, 0]
 
@@ -124,7 +133,7 @@ function draw(k: Kit, high: number): void {
   p.ink('wood'); p.tube([[-3.3, 0, 0.2], [-3.3, 5.1, 0.2]], 0.085, 8); k.finial(-3.3, 5.1, 0.2, 0.7)
   const line = k.rope(k.tie([-3.3, 4.9, 0.2]), k.tie([0.95, 4.25, 0.2]), 0.55)
   for (const t of [0.24, 0.5, 0.76]) { const [x, y, z] = line(t); k.lantern(x, y - 0.42, z, 0.62, 4.4, { from: y }) }
-  k.board(-1.0, 1.85, -0.95, 'Ferry', 0.95, { w: 2.5, frame: 'mustard', back: 'board', mat: 'cream', legs: 1.2 })
+  k.board(-1.6, 1.85, -0.95, 'Ferry', 0.95, { w: 2.5, frame: 'mustard', back: 'board', mat: 'cream', legs: 1.2 })
   k.barrel(0.15, -0.5, 0.8); k.crate(-2.5, -0.6, 0.62, 0, 0.2)
   // tied up at the bow and the stern
   p.ink('mustard'); p.tube([[4.4, 0.3, FRONT], [5.1, -0.05, FRONT + 0.1], [6.0, 0.12, FRONT + 0.3]], 0.03, 6)
