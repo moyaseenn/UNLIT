@@ -9,6 +9,7 @@ export const errand = {
   mood: 'calm' as Mood, look: [0, 0] as [number, number], /** how far its mouth is open because it talks */ talk: 0,
   /** how many dots are free on its right before a letter begins */ room: 1e3,
   /** a spark of it runs along under the words, as along a fuse: this is where, null = none */ spark: null as { x: number; y: number } | null,
+  /** the world's answer: everything of it that is drawn right now, with its hands and its tail, in CSS pixels: left, top, right, bottom. null while it is in the lantern */ box: null as [number, number, number, number] | null,
   /** it was put there and didn't move there */ put: false, /** somebody is in a hurry: everything this many times as fast */ speed: 1,
   /** a push it gets, added up until the world has given it: up is more than 0, down is less */ kick: 0,
 }

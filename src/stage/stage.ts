@@ -121,7 +121,8 @@ export class Stage {
     this.keys.style.right = `${p.w - p.keys.x1}px`
     this.keys.style.top = `${p.keys.y0}px`
     this.flame.resize()
-    this.flame.size = Math.max(26, this.codeSize() * 1.36)
+    this.flame.size = Math.max(20, this.codeSize() * 1.36)
+    this.flame.top = this.plan.text.y0
     this.sheets()
     this.onPlan?.()
   }
@@ -171,7 +172,7 @@ export class Stage {
   regrow(): void {
     const size = this.codeSize()
     this.el.style.setProperty('--code', `${size}px`)
-    this.flame.size = Math.max(26, size * 1.36)
+    this.flame.size = Math.max(20, size * 1.36)
     this.editor.view.requestMeasure()
     this.onBoard?.()
   }
@@ -311,11 +312,11 @@ export class Stage {
     return !!p
   }
 
-  /** Where Glim waits while you write: just left of the first line. */
+  /** Where Glim waits while you write: in the free strip left of all letters. */
   home(line = 1): { x: number; y: number } {
-    const text0 = this.editor.lineText(line), b = this.editor.box(line, text0.length - text0.trimStart().length)
+    const b = this.editor.box(line, 0, 1) ?? this.editor.box(line)
     const { text } = this.plan
-    return b ? { x: b.x0 - this.flame.size * BESIDE * 1.28, y: b.y1 - 2 } : { x: text.x0 + 40, y: text.y0 + 60 }
+    return b ? { x: b.x0 - this.flame.size * BESIDE, y: b.y1 - 2 } : { x: text.x0 + 40, y: text.y0 + 60 }
   }
 
   talkSize(): number {
