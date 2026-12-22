@@ -30,7 +30,7 @@ export function written(editor: Editor, fold: Fold): Written {
     // a whole program can be longer than its board: a line above or below it isn't painted
     const no = editor.view.state.doc.lineAt(editor.view.posAtDOM(line)).number, row = no - top + 1; if (page.rows && (row < 1 || row > page.rows)) continue
     const dim = Number(getComputedStyle(line).opacity), all = cells(line), gaps = editor.gaps(no)
-    if (page.rows) { const text = String(no); runs.push({ row, at: -FACE.left / LETTER - text.length * NUMBERS.size, text, ink: NUMBER, on: false, dim: 0.8, size: NUMBERS.size }) }
+    if (page.rows) { const text = String(no); runs.push({ row, at: -(FACE.left + NUMBERS.gap) / LETTER - text.length * NUMBERS.size, text, ink: NUMBER, on: false, dim: 0.8, size: NUMBERS.size }) }
     let at = 0
     const code = (a: number, b: number, end: boolean): void => {
       let run: Run | null = null, from = gaps.some(g => g.c0 < a && g.c1 > a) ? at : -1

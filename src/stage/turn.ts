@@ -50,7 +50,9 @@ export function shifts(code: string, turns: ReadonlyMap<number, number> = new Ma
     // Too far out: this one piece, into the block that ends right above it.
     let last = i
     while (all[last + 1] && (all[last + 1]!.in > r.in || (all[last + 1]!.in === r.in && goesOn(all[last + 1])))) last++
-    for (let k = i - 1; k >= 0 && all[k]!.in > r.in; k = above(all, k)) if (!leaves(all[k])) out.push({ line: r.n, head: all[above(all, k)]!.n, way: 'out', code: put(r.n, all[last]!.n, all[k]!.in - r.in) })
+    // (what stands behind a function doesn't belong into a corner of it)
+    const inside = (k: number): boolean => { for (let h = above(all, above(all, k)); h >= 0 && all[h]!.in >= r.in; h = above(all, h)) if (all[h]!.word === 'def') return true; return false }
+    for (let k = i - 1; k >= 0 && all[k]!.in > r.in; k = above(all, k)) if (!leaves(all[k]) && !inside(k)) out.push({ line: r.n, head: all[above(all, k)]!.n, way: 'out', code: put(r.n, all[last]!.n, all[k]!.in - r.in) })
   }
   // Too late: an `elif` that ought to be asked before one of the questions above it.
   for (const [i, r] of all.entries()) {

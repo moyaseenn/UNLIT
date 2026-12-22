@@ -74,7 +74,7 @@ export const TIGHT = 1.5
 /** Bare wood left and right of the code, in sizes of a letter: Glim stands on the left. */
 export const FACE = { left: 1.9, right: 1.2 }
 /** A whole program has the number of every line painted left of Glim, because what goes wrong gets told with it. So much more wood is there then, and a number is so much smaller than the code. */
-export const NUMBERS = { wide: 1.5, size: 0.78 }
+export const NUMBERS = { wide: 1.9, size: 0.78, /** air between a number and the strip where Glim stands */ gap: 0.3 }
 /** Bare wood over the first line, and just as much under the last one. On top of the words of a single line there is room for Glim. */
 const air = (lines: number): number => (lines < 2 ? 1.2 : 0.8)
 /** the frame round the face, in sizes of a letter */
