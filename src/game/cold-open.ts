@@ -59,11 +59,9 @@ export async function coldOpen(g: Game): Promise<void> {
 
 /** The first word anybody writes is the first thing that holds. From up there, or after a while, the name of the game. */
 export async function firstName(g: Game): Promise<void> {
-  const w = g.world, body = w.body, tower = w.island.lots.findIndex(l => l.kind === 'house'), id = w.island.lots[tower]!.id
-  await g.until(() => g.book.level(id) > 0 && !g.busy)
-  g.scene = true
-  const l = w.lot(tower)
-  await Promise.race([g.until(() => !!body.on && !body.on.stone && body.y > l.y + H - 0.4), g.wait(26)])
+  const w = g.world, body = w.body, tower = w.island.lots.findIndex(l => l.kind === 'house'), id = w.island.lots[tower]!.id, l = w.lot(tower)
+  await g.until(() => !g.busy && !g.scene && g.book.level(id) > 0 && !!body.on && !body.on.stone && Math.abs(body.x - l.s) < 6 && body.y > l.y + H - 0.4)
+  g.scene = true; g.guide.talk.hide()
   await name(g, tower)
   g.scene = false
 }

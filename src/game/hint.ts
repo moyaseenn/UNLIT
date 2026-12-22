@@ -27,6 +27,8 @@ export class Hints {
     h.on = true
   }
   hide(id: string): void { const h = this.list.get(id); if (h) h.on = false }
+  /** where a key hangs in the picture right now, so that nobody talks over it */
+  box(id: string): DOMRect | null { const h = this.list.get(id); return h?.on ? h.el.getBoundingClientRect() : null }
   clear(): void { for (const h of this.list.values()) h.on = false }
 
   update(): void {

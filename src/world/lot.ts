@@ -57,9 +57,9 @@ export function boardOf(n: Climb, flip: number): Board {
   const b = flat[n]!
   return flip < 0 ? { from: turn(b.from), to: turn(b.to), x0: -b.x1, x1: -b.x0 } : b
 }
-/** Where the lamp is plugged in for each climb, where its owner stands, and where you do. The last one you do alone: they watch from the first terrace. */
+/** Where the lamp is plugged in for each climb, where its owner stands, and where you do. The last one you do alone: they stay on the terrace below, where one still sees them, and point up. */
 export const PLUG = [{ x: 1.75, y: 0 }, { x: 2.1, y: H }, { x: -2.1, y: 2 * H }, { x: 2.5, y: 3 * H }] as const
-export const OWNER = [{ x: 2.35, y: 0 }, { x: 2.75, y: H }, { x: -2.75, y: 2 * H }, { x: 3.6, y: H }] as const
+export const OWNER = [{ x: 2.35, y: 0 }, { x: 2.75, y: H }, { x: -2.75, y: 2 * H }, { x: -2.75, y: 2 * H }] as const
 export const STAND = [{ x: 3.45, y: 0 }, { x: 3.75, y: H }, { x: -3.75, y: 2 * H }, { x: 1.9, y: 3 * H }] as const
 
 /** What stays free so the answers can be read: nothing of the building may stand further out than `z` inside it. */

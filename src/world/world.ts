@@ -186,7 +186,7 @@ export class World {
   private ledgeSets: Ledge[][] = []
   private terraces: Ledge[][] = []
   private near = new Map<number, Ledge[]>()
-  private wave: { from: Vector3; at: number; lots: number[] } | null = null
+  private wave: { from: Vector3; at: number; lots: number[]; /** how far up it was lit before */ top: number } | null = null
   private hush = -1
   /** places where everybody is frightened, and until when */
   private alarms = new Map<number, number>()
@@ -324,7 +324,7 @@ export class World {
   /** The great wave from a beacon: it lights this place to the top and wakes up everything it passes. */
   beacon(i: number, also: number[] = []): void {
     const l = this.lot(i), from = new Vector3(...this.out(l, BEACON.x, BEACON.y, -0.4))
-    this.wave = { from, at: this.clock, lots: [i, ...also] }
+    this.wave = { from, at: this.clock, lots: [i, ...also], top: this.glows[i]!.top }
     this.light(i, 5, false); this.hush = -1
     for (const j of also) this.light(j, 5, false)
   }
@@ -371,6 +371,10 @@ export class World {
   also: { s: number; y: number } | null = null
   /** owners who are doing something else right now. Whoever leads them moves them as well (game/guide.ts) */
   readonly led = new Set<Folk>()
+  /** a hoist one of them stands on, so that it carries them */
+  rider: Ledge | null = null
+  /** the hoists of one house */
+  rides(i: number): { ledge: Ledge; y0: number; y1: number }[] { return (this.answers.get(i) ?? []).flatMap(a => (a as unknown as { rides: { ledge: Ledge; y0: number; y1: number }[] } | null)?.rides ?? []) }
   go(shot: Shot, seconds = 0.95): void { copy(this.from, this.now); this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds) }
   /** Stand somewhere at once. */
   put(s: number, y = this.island.strip.ground(s)): void { this.body.put(s, y); this.walk.s = s; this.walk.lead = this.walk.side = this.walk.down = this.walk.back = 0; this.walk.lift = this.walk.anchor = y - this.island.strip.ground(s); this.walk.liftV = 0; this.since = 99 }
@@ -438,7 +442,7 @@ export class World {
     this.scared = false
     for (const p of this.places) p?.lift?.update(dt, body.on, this.lot(p.i).y)
     this.motions = body.move(dt, keys, this.ground)
-    for (const all of this.answers.values()) for (const a of all) a?.update(dt, body.on)
+    for (const all of this.answers.values()) for (const a of all) a?.update(dt, this.rider ?? body.on)
     const b = body.drawn(), i = strip.lotAt(b.x).i
     // on the pavement you walk out in the street, on anything else close to the wall
     const lane = body.on ? (body.on.stone ? 0.9 : 1.6) : b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane
@@ -524,9 +528,10 @@ export class World {
       const want = TOPS[g.level]!
       g.top = want > 100 ? want : g.top + Math.max(0, Math.min(want - g.top, 0.05 + (want - g.top) * 0.06)); g.heat = Math.max(0, g.heat - 0.007)
       z.w = !g.level || low ? -1 : t < WAVE ? 1.2 * Math.min(1, t * 8) + 16.5 * (1 - Math.pow(1 - t / WAVE, 1.55)) : 17.7 + (t - WAVE) * 24
-      if (waiting) z.w = this.wave!.lots[0] === i && g.level === 5 ? -1 : low ? -1 : z.w
+      const first = waiting && this.wave!.lots[0] === i && g.level === 5 // what was lit already stays lit while the wave goes by
+      if (waiting) z.w = first && !this.wave!.top ? -1 : low ? -1 : z.w
       if (g.out !== undefined) { const u = (now - g.out) / (g.slow ?? 0.6); z.w = Math.min(z.w, 19 * (1 - u) * (1 - u) - 1); if (u >= 1) { g.out = undefined; this.douse(i) } }
-      s.z = l.y + g.top; s.w = waiting ? 2 : g.heat
+      s.z = l.y + (first ? this.wave!.top : g.top); s.w = waiting ? 2 : g.heat
     })
     const all: { x: number; y: number; z: number; r: number; d: number; only?: [number, number] }[] = []
     const add = (p: V3, r: number, past: number, only?: [number, number]): void => { if (past > 0) all.push({ only, x: p[0], y: p[1], z: p[2], r: r * comesOn(past / 2.4), d: Math.hypot(p[0] - focus.x, (p[1] - focus.y) * 1.2, p[2] - focus.z) }) }
@@ -559,8 +564,11 @@ export class World {
   private keeper(p: Place, level: number, at: number): void {
     if ((this.alarms.get(p.i) ?? 0) > this.clock) { p.owner!.pose = 'startle'; return }
     const o = p.owner!, l = this.lot(p.i), flip = this.island.lots[p.i]!.flip, q = OWNER[Math.min(3, level === 5 ? 0 : level) as Climb], near = Math.abs(l.s - this.body.x) < 9
-    this.stand(o, l, q.x * flip, q.y, q.y ? 0.72 : 0.95); o.yaw = yawAt(l.s) + 0.3 * flip
-    if (o.pose !== 'talk') o.pose = level === 5 ? (near ? 'wave' : 'work') : near ? (this.shot.k === 'stage' ? 'point' : 'beckon') : 'cold'
+    this.stand(o, l, q.x * flip, q.y, q.y ? 0.72 : 0.95)
+    // whoever waits looks where you are, also down from a floor, and stops waving once you're beside them
+    const dx = this.body.x - o.along, code = this.shot.k === 'stage', here = Math.abs(dx) < 3 && Math.abs(this.body.y - o.at.y) < 1.5
+    o.yaw = yawAt(l.s) + (near && !code ? Math.max(-0.6, Math.min(0.6, dx * 0.22)) : 0.3 * flip)
+    if (o.pose !== 'talk') o.pose = level === 5 ? (near ? 'wave' : 'work') : near ? (code ? 'point' : here ? 'idle' : 'beckon') : 'cold'
     o.look = near ? this.kid.light : null
     void at
   }

@@ -1,0 +1,102 @@
+/**
+ * The whole way from one door to the next, and why anybody would walk it: somebody lives there.
+ *
+ * You come close, they look up and say hello (`arrive`). Enter helps them. When their last light is on, the picture steps back until the
+ * whole house is in it, whatever sleeps in it wakes up (`alive`, world/deeds), they say what it means to them (`lit`), and then somebody
+ * in the next dark house strikes a lamp (guide.ts). What they say is in content/town/places, what they call is in calls.ts.
+ */
+import { places } from '../content/town/all'
+import { readingTime } from '../stage/say'
+import type { Folk } from '../world/people'
+import { yawAt } from '../world/strip'
+import type { Pose, World } from '../world/world'
+import { AGAIN, CALLS } from './calls'
+import { across } from './cold-open'
+import type { Game } from './game'
+
+/** What a house does once it's alight, where somebody has built it already (world/deeds) */
+interface Deed { start(): void }
+
+/** how near you have to come before they say hello */
+const NEAR = 5.2
+
+export class Doorstep {
+  /** whoever has said hello since the game was opened */
+  private greeted = new Set<string>()
+
+  constructor(private g: Game) { g.each(() => this.step()) }
+  private house(i: number): boolean { const l = this.g.world.island.lots[i]; return l?.kind === 'house' && places.has(l.id) }
+  private dark(i: number): boolean { return this.house(i) && this.g.book.mine(this.g.world.island.lots[i]!.id) < 5 }
+
+  /** Who needs light next: a house you've begun, or the next dark one along this street, or the first dark one of all. -1: nobody here. */
+  next(): number {
+    const w = this.g.world, { lots } = w.island, here = w.island.strip.lotAt(w.body.x).i, open = lots.map((_, i) => i).filter(i => this.dark(i))
+    const begun = open.filter(i => this.g.book.mine(lots[i]!.id) > 0).sort((a, b) => Math.abs(a - here) - Math.abs(b - here))[0]
+    return begun ?? open.find(i => i > here && lots[i]!.part === lots[here]!.part) ?? open[0] ?? -1
+  }
+  /** what the key at a door is for */
+  label(i: number, climb: number): string { return climb === 0 ? `Help ${this.g.world.places[i]?.owner ? places.get(this.g.world.island.lots[i]!.id)!.owner.name : 'them'}` : climb < 3 ? 'Next light' : 'The big light' }
+  /** The next one strikes a lamp and calls. */
+  call(i = this.next()): void {
+    if (i < 0 || this.g.guide.at === i) return
+    const shout = CALLS[this.g.world.island.lots[i]!.id] ?? { say: 'Over here, lamplighter.' }
+    this.g.guide.start(i, { say: shout.say, again: shout.again ?? AGAIN })
+  }
+  /** One more light is on. Whoever lives here goes up to where the next one belongs. */
+  up(i: number, level: number): void {
+    const first = this.g.world.island.lots[i]!.id === '65-strings', over = first ? ' Over.' : ''
+    this.g.guide.lead(i, level, level === 1 && first ? { say: 'What is lit will hold you. Up here. Over.', again: 'Jump on the letters. Then up here. Over.' } : level === 3 ? { say: `One more. Up there, on the roof.${over}`, again: `The roof. One more.${over}` } : { say: '', again: `Up here.${over}` })
+  }
+  /** Somebody comes back to a game they know. */
+  async back(): Promise<void> { await this.g.wait(1.4); await this.g.until(() => !this.g.scene && !this.g.busy); this.call() }
+
+  /** Whoever you come near looks up and says hello, once. */
+  private step(): void {
+    const { g } = this, w = g.world; if (g.busy || g.scene || !w.island) return
+    const i = w.island.strip.lotAt(w.body.x).i, o = w.places[i]?.owner; if (!o || !this.dark(i)) return
+    const id = w.island.lots[i]!.id, b = w.body
+    if (this.greeted.has(id) || !b.on || Math.abs(o.along - b.x) > NEAR || Math.abs(o.at.y - b.y) > 2.5 || (g.guide.talk.on && g.guide.talk.on !== o)) return
+    this.greeted.add(id); if (g.book.mine(id) > 0) return // they know you by now
+    g.guide.talk.show(o, places.get(id)!.arrive)
+  }
+
+  /** The last light of a house is on. Nobody's hands are tied: whoever runs off takes the picture along. */
+  async thanks(i: number): Promise<void> {
+    const { g } = this, w = g.world, l = w.lot(i), b = w.body, plan = w.island.lots[i]!, o = w.places[i]?.owner, place = places.get(plan.id)!
+    const to = this.next(), close = to >= 0 && Math.abs(w.lot(to).s - l.s) < 27
+    g.guide.stop(); g.scene = true; g.push = {}; g.input.let(); this.greeted.add(plan.id)
+    const off = o ? this.glad(o, i) : () => undefined
+    try {
+      await Promise.race([g.until(() => w.level(i) >= 5), g.wait(3)])
+      w.go({ k: 'pose', pose: whole(w, i, close ? to : -1) }, 1.6)
+      ;(w as World & { deed?(i: number): Deed | undefined }).deed?.(i)?.start()
+      await g.wait(1.2); g.push = null; g.input.let()
+      const x = b.x, y = b.y, run = g.until(() => Math.abs(b.x - x) > 0.9 || Math.abs(b.y - y) > 1.2), away = (): boolean => Math.abs(b.x - x) > 0.9 || Math.abs(b.y - y) > 1.2
+      if (o) g.guide.talk.show(o, place.lit, 2.6, plan.flip > 0 ? 'left' : 'right')
+      await Promise.race([g.wait(readingTime(place.lit) / 1000), run])
+      if (!away()) { if (close) this.call(to); await Promise.race([g.wait(1.25), run]) }
+    } finally { w.go({ k: 'walk' }, 1.5); g.push = null; g.scene = false }
+    this.call(to)
+    // they stay up there until you've gone, and are back at their door when nobody is looking
+    await g.until(() => Math.abs(b.x - l.s) > 24 || !o || !w.folk.includes(o)); off()
+  }
+  /** Whoever lives here is glad, looks at you, and then over to the one who is next. */
+  private glad(o: Folk, i: number): () => void {
+    const { g } = this, w = g.world, l = w.lot(i), start = g.clock; w.led.add(o)
+    const off = g.each(() => {
+      if (!w.folk.includes(o)) return
+      const t = g.clock - start, talks = g.guide.talk.on === o, n = g.guide.at, there = n >= 0 && n !== i ? Math.sign(w.lot(n).s - l.s) : 0
+      o.pose = talks && t < 5 ? 'talk' : t < 2.6 ? 'cheer' : there && t < 15 ? 'point' : t < 15 ? 'wave' : 'idle'
+      o.look = there && t > 5 ? null : w.kid.light; o.yaw = yawAt(l.s) + (there ? there * 0.55 : 0.2 * Math.sign(w.body.x - o.along))
+    })
+    return () => { off(); w.led.delete(o); o.pose = 'idle' }
+  }
+}
+
+/** One whole house from the street to the lamp on its roof, and the next dark one beside it if it stands close enough. */
+function whole(w: World, i: number, to: number): Pose {
+  const l = w.lot(i), mid = to < 0 ? l.s : (l.s + w.lot(to).s) / 2, wide = to < 0 ? 13 : Math.abs(w.lot(to).s - l.s) + 12
+  const back = Math.max(20.5, wide / Math.max(0.6, w.camera.aspect)) / 0.63
+  const p = across(w, mid, back, l.y + 10, l.y + 8.4)
+  return { eye: p.eye.clone(), look: p.look.clone(), fov: p.fov }
+}
