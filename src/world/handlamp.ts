@@ -16,7 +16,7 @@ import { Ring } from './life/flame-ring'
 import type { V3 } from './pen'
 import type { Rule } from './pieces'
 import { clear, LIT, prop } from './prop'
-import { yawAt } from './strip'
+import { FACADE, yawAt } from './strip'
 import type { World } from './world'
 
 /** A ship's anchor lantern stands 28 to 56 cm high. This one is 46 with its handle up. */
@@ -25,8 +25,8 @@ const TALL = 0.46
 const HEAVY = 0.31, FLAME = 0.285
 /** where the handle is hinged */
 const HINGE = 0.2
-/** how far it shines, in metres. Ours reaches 4.1 */
-const REACH = 4.2, GLOW = 2.1
+/** how far it shines, in metres. Ours reaches 4.1. Then how wide the glow round it is and how strong, and how far in front of the wall that hangs: it's air that shines, painted on like a veil, and whoever stands behind it loses their colour */
+const REACH = 4.2, GLOW = 2.1, VEIL = 0.8, WALL = 0.45
 
 const RULES: Record<string, Rule> = {
   tin: ['brass metal', { wear: 0.4, lines: 0.4, ink: 1.5 }], wire: ['iron metal', { ink: 0.6 }],
@@ -97,7 +97,7 @@ export class HandLamp {
     if (list && on !== this.burning) { this.burning = on; if (on) list.push(this.lamp); else { const n = list.indexOf(this.lamp); if (n >= 0) list.splice(n, 1) } }
     this.lit.visible = k > 0.2; this.cold.visible = !this.lit.visible; this.halo.visible = on
     this.lamp.r = REACH * Math.sqrt(k * this.size); if (this.size === 1) this.carry(on ? this.lamp.r : 0) // the big one hangs over a street that is lit anyway
-    const h = this.halo.geometry.getAttribute('aH'); for (let q = 0; q < 4; q++) h.setXY(q, GLOW * this.size * Math.sqrt(k), 1.5 * Math.min(1, k)); h.needsUpdate = true
+    const h = this.halo.geometry.getAttribute('aH'); for (let q = 0; q < 4; q++) h.setXY(q, GLOW * this.size * Math.sqrt(k), (this.size === 1 ? VEIL : 1.5) * Math.min(1, k)); h.needsUpdate = true
   }
 
   /** A street that is dark shows only what a carried lantern falls on. There are three places for that: ours, the other player's, and this one. */
@@ -119,7 +119,10 @@ export class HandLamp {
     this.flame.set(0, -FLAME, 0).applyMatrix4(g.matrixWorld); this.ring.step(dt, this.flame, HERE.set(f.x, hand.y, f.z)) // (it swings on its hand, where its light ends doesn't)
     if (this.since !== null) { this.since += dt; this.shine(this.bright(this.since)); if (this.burning) (this.w.ink.shared.uBurns!.value as Vector3).z = 1 + 0.03 * Math.sin(this.since * 2.9 + 0.7 * Math.sin(this.since * 1.13)) } // (a reach that wobbles makes the border of the light jump, so only the brightness breathes)
     const p = this.flame; this.lamp.p[0] = p.x; this.lamp.p[1] = p.y; this.lamp.p[2] = p.z; this.lamp.s = s
-    const c = this.halo.geometry.getAttribute('aC'); for (let q = 0; q < 4; q++) c.setXYZW(q, p.x, p.y, p.z, 99); c.needsUpdate = true
+    // Its glow hangs just in front of the wall, on the line from us through the flame, so nobody stands behind it. At the flame itself it cut people in two: one leg blue, the other one yellow
+    const eye = this.w.camera.position, ahead = (p.x - eye.x) * f.tz - (p.z - eye.z) * f.tx, behind = FACADE - WALL - ((p.x - f.x) * f.tz - (p.z - f.z) * f.tx)
+    if (this.size === 1 && ahead > 1) VEILED.copy(p).sub(eye).multiplyScalar(1 + Math.max(0, Math.min(3, behind)) / ahead).add(eye); else VEILED.copy(p)
+    const c = this.halo.geometry.getAttribute('aC'); for (let q = 0; q < 4; q++) c.setXYZW(q, VEILED.x, VEILED.y, VEILED.z, 99); c.needsUpdate = true
   }
   /** A weight on a wire whose upper end is carried around. In the hand's own world gravity points where the hand doesn't go. */
   private hang(dt: number, hand: Vector3, f: { tx: number; tz: number }, s: number, tight: boolean): void {
@@ -138,4 +141,4 @@ export class HandLamp {
   }
   gone(): void { this.shine(0); clear(this.group); this.group.removeFromParent(); this.halo.geometry.dispose(); this.halo.removeFromParent() }
 }
-const NOW = new Vector3(), PULL = new Vector3(), HERE = new Vector3()
+const NOW = new Vector3(), PULL = new Vector3(), HERE = new Vector3(), VEILED = new Vector3()

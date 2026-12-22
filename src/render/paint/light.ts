@@ -109,7 +109,7 @@ Light lightOn(Place a) {
   } }
   float amt = lit * (haze * sh + glow(sum)); dir = dir * 2. + uKey * haze * (.3 + .7 * sh); o.far = normalize(dir + uKey * .001); o.own = vec4(0.);
   // the lanterns people carry: ours, the other player's, and that of whoever lives here. In the dark their light ends in a hard border: up to there things hold you. In a lit street they only add a little, without a border
-  float lan = 0., full = 0., end = 0.; if (a.more < 1.5 && a.S.x < 9e5) for (int i = 0; i < 3; i++) { // (not on a paper in front of the lens: that has a lamp of its own)
+  float lan = 0., full = 0., most = 0., peak = 0., end = 0.; if (a.more < 1.5 && a.S.x < 9e5) for (int i = 0; i < 3; i++) { // (not on a paper in front of the lens: that has a lamp of its own)
     vec4 cl = i == 0 ? uLantern : i == 1 ? uOther : uHost; if (cl.w < .02) continue;
     // the board with the code (on) keeps its light at its own left edge for as long as the flame is out, so it gets bright and dark slowly and not in the moment when the light goes round that edge
     float deep = 9., right = 0., on = 0.; if (i == 0 && uBare > 0.) { deep = dot(uBoard.xyz, W) + uBoard.w; right = dot(uBlind.xyz, W) + uBlind.w; on = smoothstep(.45, .25, abs(deep)) * smoothstep(-.4, -.2, right); }
@@ -129,8 +129,10 @@ Light lightOn(Place a) {
       vec3 q = uFlame - uBoard.xyz * max(dot(uBoard.xyz, uFlame) + uBoard.w + .14, 0.) * on - W; float s = dot(q, q), pool = uBare * ramp * (a.shine > 1.5 ? .7 : 3.) / (1. + s * 5.); to = normalize(to * one + q * inversesqrt(s + 1e-4) * pool + 1e-4 * uKey); one += pool; o.fire = uBare * one / max(one + amt, .001);
     }
     end = max(end, held); one *= i == 0 ? uBurns.x : i == 1 ? uBurns.y : uBurns.z; if (i == 0) o.calm = max(uBare, uSoft);
-    full += one; if (i == 0) one *= hand; lan += one; dir = mix(normalize(dir + uKey * .001), to, one / max(lan + amt, .001)); o.own.xyz += to * one;
+    full += one; peak = max(peak, one); if (i == 0) one *= hand; lan += one; most = max(most, one); dir = mix(normalize(dir + uKey * .001), to, one / max(lan + amt, .001)); o.own.xyz += to * one;
   }
+  // Two lanterns side by side don't look twice as bright, the eye gets used to it. The strongest one counts fully and the others a third. All of them added up took the colour away from what's between them: a blue door was white
+  lan = mix(most, lan, .3); full = mix(peak, full, .3);
   // left: how much of all light still gets here past them. Two lamps half fill each other's shadows, so a real one is often hardly there: ours are more than twice as dark on purpose, or nobody would see them
   float left = (amt + lan) / max(lit * (haze * sh + glow(before)) + full, .001); left *= sqrt(left);
   if (a.zone != ${ZONES - 1}) left *= 1. - .40 * uHush; // the last zone is what hangs in front
