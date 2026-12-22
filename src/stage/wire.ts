@@ -8,10 +8,11 @@
  * own lanterns. Coming back takes it down.
  */
 import type { Val } from '../engine/types'
-import { INK, lantern, type Drawn } from './lantern'
+import { INK, lantern, toolName, type Drawn } from './lantern'
 import type { Picture } from './picture'
 
-const shown = (v: Val): boolean => v.t !== 'fn' && v.t !== 'other'
+/** A function hangs only under a name that somebody else gave it: `sieve`, when `coarse` was handed over. */
+const shown = (v: Val, name = ''): boolean => v.t !== 'other' && (v.t !== 'fn' || toolName(v) !== name)
 /** lists, dictionaries, sets and objects can carry two names; numbers and words are redrawn */
 const shares = (v: Val): boolean => v.id !== undefined && (v.t === 'list' || v.t === 'dict' || v.t === 'set' || v.t === 'obj')
 /** how many of the lines behind the front one can still be seen */
@@ -193,7 +194,7 @@ export class Wire {
    * lantern nobody has a name for any more goes out.
    */
   hang(name: string, v: Val, o: HangOptions = {}): HTMLElement | null {
-    if (!shown(v)) return null
+    if (!shown(v, name)) return null
     const room = this.rooms[Math.min(o.depth ?? this.rooms.length - 1, this.rooms.length - 1)] ?? this.room
     const quick = o.quick || this.still
     const mine = room.lamps.find(l => l.names.includes(name))

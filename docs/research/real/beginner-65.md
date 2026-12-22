@@ -83,3 +83,68 @@ Last light alone: **yes**, on the second try. `lunch = you` / `you = her` / `her
 
 Understood 5, fun 5, where to look 3, what next 3.
 
+## 4. 65-first, the lady with the bun (writing a whole little program)
+
+I thought it was about: sweets for a party. Yes.
+
+Lost:
+- **"Work one night out yourself. Then teach me." and there's no place to write.** I typed blindly. It goes onto two `?` signs on the wall, and her bubble sits on top of them, so I couldn't see my own 12 (`04-first/11-a.jpg`, `12-a`, `13-b`).
+- Why? for `guests + spare * 3`: "Brackets go first, then * and /, then + and -. Like this: 2 + 3 *" next line "4 # 14". The bubble is too small, the B hangs over the edge, the example is cut in the middle, and I don't know what `#` and `/` are (`07-why.jpg`).
+- I stood right next to her on her left and there was no `Enter`. It only comes on her other side, at the door (`02-b.jpg`). And then my lantern hangs exactly in front of her face (`03-b.jpg`).
+- "Compare the two nights with the sign." I only saw one night (`18-a.jpg`).
+- When a light is done, her last sentence goes away by itself. Twice I looked at my letters and it was gone.
+
+Tried wrong, and what it said:
+- picked CUPS 3 9: "Showing cups + 1 changes nothing. Only = moves a tag." Very good.
+- `print(guests + spare * 3)`: "Line 3 works out spare * 3 first, and then the rest." Very good.
+- `print(guests + spare) * 3`: "A print gives nothing back to work with." and "Everything that goes on the sign stands inside the brackets of print." Very good.
+
+Smiled: "A moth has been in this one. It works. It lies." "I do what the line says. Not what it meant." "Nothing broke. That is the worst kind of wrong." "If you can say it for one night, you can write it for all."
+
+Last light alone: **yes**, first try. `print("CUPS")` / `print(cups)` / `print("PROFIT")` / `print(cups * price - 10)`
+
+Understood 5, fun 4, where to look 3, what next 3.
+
+## 5. 65-booleans, the ticket man (True and False)
+
+I thought it was about: a ticket for a boat. Yes.
+
+Lost:
+- **`print(ticket = gate)`, the one mistake everybody makes in this house, gets the worst answer of all: "Line 1 hands print a value called ticket, and it has no such name."** I didn't understand a word. Why? says "One = in the brackets names a value. print knows only sep and end. To ask, use ==." Only the last four words help, and what are sep and end? (`05-b.jpg`, `06-why.jpg`)
+- **Wrong direction:** for `print(height >= low and < high)` it says "The < on line 1 has nothing on its right." On its right is `high`. It's missing on the LEFT (`11-a.jpg`).
+- `>`, `>=`, `<` and `and` come all at once in one screen, and nobody says what they mean before I have to answer. I know > from school, >= was a guess (`08-a.jpg`).
+- When the sign says True and it should be False, it shows "Truee" (my True and one empty e). Looks like a typo (`17-a.jpg`).
+- A ship's mast with its ropes stands in front of her, the man and the first letters in the whole first light (`02-a.jpg`). In the rescue light the windows hang in front of her (`16-a.jpg`). In the second one the man has the T in his face (`13-a.jpg`). On the last roof she disappears behind True (`21-a.jpg`).
+- With four lanterns the writing on them is tiny (`20-a.jpg`).
+
+A bit boring: the sign says True, True, True. In the other houses my words were different every time. The rescue boat could go out, or the gate could open.
+
+Tried wrong, and what it said: `print("True")`: "Line 1 printed True, tonight and every other night. The nights are not the same." Very good. `ticket == gate`: "none of them has a print". Good. `lost or stuck and not safe`: "Line 1 works out stuck and not safe first, and then the rest." Very good. A missing space, `andheight`: it repeats my whole line and doesn't show me the word.
+
+Smiled: "Two equals signs ask. One equals sign ties." "or wants one. and wants both. not turns it over." "True. I have never enjoyed a yes before."
+
+Last light alone: **yes**, first try. `print(stamp == harbour and coins >= fee)`
+
+Understood 5, fun 3, where to look 3, what next 4.
+
+## 6. 65-conditions, the bridge man with the cat (if, elif, else)
+
+I thought it was about: a bridge and who may cross. Yes. And from here on I saw the giant moth sitting on the next house. That thing is amazing, I wanted to go there right away.
+
+Lost:
+- **The first screen shows me five new things at once (`if`, `<=`, `:`, `else:`, lines pushed in) and asks "Where do I go next?" before one word about any of them.** English helped me, somebody who doesn't speak it well is lost. And again the flame already stands on answer 1 (`02-a.jpg`).
+- I forgot the `:` and the pushing in. The message is good ("Line 2 starts with if and has no : at its end", only it was my line 1). But Why? is supposed to show me what pushed in looks like, and **the example is centered in the bubble, so you can't see that print is pushed in**. The first line also hangs over the edge of the bubble and covers the error, and it talks about for, while and def, which I've never seen (`07-crop.png`).
+- "Line 6 is next." when I said "the end". Why is it next? The sentence after that explains it, but only when it's over (`05-a.jpg`).
+- After `elif seats = 0:` the editor doesn't push in the next line any more, so I had two mistakes instead of one (`20-a.jpg`).
+- After it's lit he talks about another night than the one on the wall: the sign says OPEN and he shouts "Hold! Hooold!", the sign says MID and he says "HIGH. Glug glug GLUG." (`09-a.jpg`, `13-a.jpg`)
+- Glim stands on top of the word `else:` after a mistake (`09-typed.jpg`). The keys at the bottom right lie on the moth's wings and are hard to read (`16-a.jpg`). `M Map` lies on the 0 1 2 of the next house (`13-b.jpg`).
+
+Tried wrong, and what it said: `else:` pushed in: "Line 3 says else, 4 spaces in. The if on line 1 starts 0 spaces in." Good. `elif tide < 79:`: "Line 3 asks 79 < 79. That is a no, so I took the other road." The best message in the game so far. `if lamp and wind < 15 or rope:`: "works out lamp and wind < 15 first". Good. `elif seats = 0:`: "One = saves a value, and I cannot save inside a question." Very good, and that's exactly what house 5 should say too.
+
+Smiled: turning the dials until the kid may ride (real fun, more of that). "That is exactly how Grandpa says it. Without the snoring." "Nobody swam. Grandpa opened one eye." "If I get it wrong, people swim."
+
+Last light alone: **yes**, on the second try (one `=`).
+`if cancelled:` / `print("CLOSED")` / `elif seats == 0:` / `print("FULL")` / `else:` / `print("BOOK")`
+
+Understood 4, fun 5, where to look 3, what next 4.
+

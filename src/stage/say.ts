@@ -2,6 +2,7 @@
  * Balloons. Anyone can talk: an owner, Glim, a moth, a visitor. A balloon looks for the best place there is (room.ts), and its tail points at the mouth
  * of whoever is talking, also when they move. What it looks like is in balloon.ts.
  */
+import { speech } from '../audio/speech'
 import { balloon, type Voice } from './balloon'
 import { seedOf, words } from './paper'
 import type { Rect } from './plan'
@@ -59,7 +60,7 @@ export class Say {
     this.up = true
     this.el.hidden = false
     this.el.setAttribute('role', 'status')
-    if (fresh) this.p.replaceChildren(words(text))
+    if (fresh) { this.p.replaceChildren(words(text)); speech.say(o.voice ?? 'owner', text, ((typeof at === 'function' ? at() : at).x / innerWidth) * 2 - 1) }
     this.again()
     if (fresh) this.el.animate([{ transform: 'scale(.7) rotate(-3deg)', opacity: 0 }, { transform: 'scale(1.05) rotate(.6deg)', opacity: 1, offset: 0.65 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' })
     cancelAnimationFrame(this.frame)
@@ -138,6 +139,7 @@ export class Say {
   hide(): void {
     if (!this.up) return
     this.up = false
+    speech.hush(this.o.voice ?? 'owner')
     this.lies = null
     cancelAnimationFrame(this.frame)
     this.el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.86)' }], { duration: 120 }).finished.finally(() => {

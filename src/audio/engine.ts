@@ -9,6 +9,7 @@ import { Air, type Weather } from './air'
 import { Bank, type Maker } from './bank'
 import { Desk } from './desk'
 import { Effects, type EffectName, type EffectOptions } from './effects'
+import { Flows, type FlowName, type FlowOptions } from './flows'
 import { dice, numberFor } from './random'
 import { Piece } from './piece'
 import { bands, bossBand, endingBand, modeFor, raceBand, shopBand, titleBand, type Band } from './score/bands'
@@ -37,6 +38,9 @@ const HUSH = 60
 /** When every light goes out at once the players still stop one at a time, the last to come first, this many seconds apart. */
 const ONE_BY_ONE = 0.4
 
+/** A light goes on, and for a while the street sounds as if there were already this many more players: how many, and seconds. Never while somebody writes. */
+const OPENS: Partial<Record<EffectName, readonly [players: number, seconds: number]>> = { floor: [2, 20], beacon: [4, 40], gold: [2, 20], win: [3, 30] }
+
 /** Everything a scene asks of the music. */
 interface Plan {
   /** two scenes with the same piece flow into each other; two pieces cross over */
@@ -56,6 +60,7 @@ export class Engine {
   private readonly players: Voices
   private readonly gestures: Voices
   private readonly effects: Effects
+  private readonly flows: Flows
   private readonly seed: number
   private air: Air | null = null
   private piece: Piece | null = null
@@ -73,6 +78,9 @@ export class Engine {
   private nextLoss = 0
   private rehearsed = ''
   private pieces = 0
+  /** what was asked for last, and the players that a new light has brought along for a while */
+  private scene: { name: Scene; options: MusicOptions } | null = null
+  private guests = { players: 0, until: -Infinity }
 
   constructor(ctx: BaseAudioContext, maker: Maker, seed: number) {
     this.seed = seed
@@ -81,6 +89,7 @@ export class Engine {
     this.players = new Voices(ctx, 52)
     this.gestures = new Voices(ctx, 48)
     this.effects = new Effects(this.desk, this.bank, this.gestures, { tonic: bands.saltwick.tonic, mode: bands.saltwick.mode })
+    this.flows = new Flows(this.desk, this.bank)
     // The sea has to be there first.
     this.bank.want(SEA)
     this.bank.want(WIND)
@@ -96,6 +105,7 @@ export class Engine {
   }
 
   music(scene: Scene, o: MusicOptions, now: number): void {
+    this.scene = { name: scene, options: {} }
     const plan = this.planFor(scene, o)
     // Somebody may ask for the same thing sixty times a second, which is a way of asking once.
     const { style, level, pins, mode } = plan.mood
@@ -146,7 +156,23 @@ export class Engine {
   }
 
   play(name: EffectName, o: EffectOptions, now: number): void {
+    // A gull may cry over the street, but not over somebody who is thinking.
+    if (name === 'cry' && this.scene?.name === 'code') return
     this.effects.play(name, o, this.keyAt(now), now)
+    const opens = OPENS[name]
+    if (!opens || (o.far ?? 0) > 0.6) return
+    this.guests = { players: Math.max(opens[0], this.guests.players), until: Math.max(this.guests.until, now + opens[1]) }
+    if (this.scene?.name === 'street') this.music('street', this.scene.options, now)
+  }
+
+  /** Something that goes on for as long as it is told how fast. */
+  flow(name: FlowName, o: FlowOptions, now: number): void {
+    this.flows.set(name, o, now)
+  }
+
+  /** The wind and the sea as they look right now. See `Air.feel`. */
+  feel(wind: number, sea: number | undefined, now: number): void {
+    this.air?.feel(wind, sea, now)
   }
 
   volume(kind: 'music' | 'effects', level: number, now: number): void {
@@ -159,11 +185,16 @@ export class Engine {
       this.air = new Air(this.desk, this.bank, this.gestures, this.seed, now)
       this.air.become(this.island, this.plan.weather, now)
     }
+    if (this.guests.players && now > this.guests.until) {
+      this.guests.players = 0
+      if (this.scene?.name === 'street') this.music('street', this.scene.options, now)
+    }
     if (this.plan && this.level !== this.plan.mood.level) this.follow(now)
     this.desk.tick(now)
     this.piece?.tick(now)
     this.air?.tick(now, this.keyAt(now))
     this.effects.tick(now)
+    this.flows.tick(now)
     for (let i = this.leaving.length - 1; i >= 0; i--) if (!this.leaving[i]!.tick(now)) this.leaving.splice(i, 1)
   }
 
@@ -187,7 +218,7 @@ export class Engine {
     const round = Math.max(1, Math.min(6, real(o.round) ?? 1))
     switch (scene) {
       case 'street':
-        return at('song', island, home, {}, 'out', 2.6, 1.2, 1.5)
+        return at('song', island, home, { level: Math.min(12, level + this.guests.players) }, 'out', 2.6, 1.2, 1.5)
       case 'code':
         return at('bed', island, home, {}, 'near', 2.6, 1.2, 1.5)
       case 'map':

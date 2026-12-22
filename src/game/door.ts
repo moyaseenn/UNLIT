@@ -1,5 +1,6 @@
 /** From the street into a program and back out: camera, music, who talks, and what is alight afterwards. */
 import { sound } from '../audio'
+import { speech } from '../audio/speech'
 import { places } from '../content/town/all'
 import type { Engine } from '../engine/types'
 import { Floor, type Host, type Outcome } from '../stage/floor'
@@ -76,7 +77,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     const up = stage.owner.up
     // you look at whoever speaks to you (the owner always stands on your left), at the sign when it's your turn, and at the answer when it's there
     w.body.face = home ? side : up && stage.listening ? -1 : 1
-    owner.voice = up ? 0.5 + 0.5 * Math.sin(g.clock * 19) * Math.sin(g.clock * 7.3) : 0
+    owner.voice = speech.open('owner')
     if (up) owner.pose = 'talk'; else if (owner.pose === 'talk') owner.pose = 'idle'
   })
   // a click beside the code must not take the keyboard away from it

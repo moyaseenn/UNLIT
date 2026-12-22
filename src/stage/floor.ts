@@ -278,6 +278,7 @@ export class Floor extends Desk {
       return false
     }
     this.busy = true
+    host.sound('run')
     this.hands = false
     this.tries++
     e.lock(true)
