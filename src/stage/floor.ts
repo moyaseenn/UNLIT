@@ -16,7 +16,7 @@ import { given, nextLine } from '../engine/explain/next-line'
 import type { RepoView, RunReport } from '../engine/types'
 import { compare, shapeOf, type Shape } from '../world/shape'
 import { lastSaid } from './album'
-import { Desk, readOut, runKey, tripOf } from './desk'
+import { closed, Desk, readOut, runKey, tripOf } from './desk'
 import type { Hole } from './editor'
 import { rollers, starts } from './dials'
 import { codeOf, needOf, play as playOpener } from './openers'
@@ -38,11 +38,6 @@ export type Outcome = 'lit' | 'left'
 const finished = (code: string): boolean => {
   const row = (code.trimEnd().split('\n').at(-1) ?? '').replace(/\\./g, '').replace(/"[^"]*"|'[^']*'/g, 'x'), count = (all: RegExp): number => row.match(all)?.length ?? 0
   return /\w\(.*\)\s*$|=\s*\S/.test(row) && !/["']/.test(row) && count(/[([{]/g) === count(/[)\]}]/g)
-}
-/** Is everything closed again that this line opens? */
-const closed = (line: string): boolean => {
-  const row = line.replace(/\\./g, '').replace(/"[^"]*"|'[^']*'/g, 'x'), count = (all: RegExp): number => row.match(all)?.length ?? 0
-  return !/["']/.test(row) && count(/[([{]/g) === count(/[)\]}]/g)
 }
 const oneLine = (code: string): boolean => !code.includes('\n')
 /** The owner may thank you for one night's words ("Cloud Bay. How pretty that sounds.", "That last one. Say it again."). Then that's the night the house shows, and else it's the first one. */

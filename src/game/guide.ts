@@ -93,7 +93,9 @@ export class Guide {
   /** Whoever lives at this place strikes a match and calls. */
   start(i: number, call: Call): void {
     const w = this.g.world; w.raiseLot(i); const who = w.places[i]?.owner; if (!who) return
-    if (who.along < -900) { const [x, y, z] = spots(w.waits?.(i) ?? 0, w.island.lots[i]!.flip).owner; w.stand(who, w.lot(i), x, y, z) } // their house was only just put there, far away, and nobody has stood in front of it yet
+    const { thing } = w.places[i]!
+    if (who.along < -900 && thing) thing.keeper(who, { near: false, writing: false, level: 0 })
+    else if (who.along < -900) { const [x, y, z] = spots(w.waits?.(i) ?? 0, w.island.lots[i]!.flip).owner; w.stand(who, w.lot(i), x, y, z) } // their house was only just put there, far away, and nobody has stood in front of it yet
     if (this.who !== who) { this.stop(); this.who = who; this.i = i; this.lamp = new HandLamp(w, i) }
     w.led.add(who); this.call = call; this.t = 0; this.waved = 0; this.said = false; this.twice = false; this.idle = 0; this.knows = this.stuck = this.asks = false; this.ahead = false; this.rest = 0; this.stood = { x: w.body.x, y: w.body.y }
     this.best = this.from = this.back = this.off(who); this.goal = { x: who.along, y: who.at.y }; this.asked.at = -9
@@ -141,7 +143,7 @@ export class Guide {
     if (g.busy || g.scene) { w.also = null; g.hints.hide('way'); return }
 
     // somebody else is talking to us, or we stand at a door already: then nobody shouts from over there, and no second key hangs over us
-    const door = !!g.hints.box('door')?.width, other = !!this.talk.on && this.talk.on !== who
+    const on = w.island.lots[w.island.strip.lotAt(b.x).i]!, door = !!g.hints.box(on.kind === 'site' ? `spot ${on.id}` : 'door')?.width, other = !!this.talk.on && this.talk.on !== who
     if (b.on && b.y > this.heard + 0.9 && this.loud && this.talk.on === who) this.talk.hide()
     if (!this.said && this.t > SHOUT && !other && !door) { this.said = true; this.lost = 0; if (call.say) this.shout(who, call.say) }
     // their paper was gone before anybody could read it (the picture ran away under it): as soon as it's calm they call once more

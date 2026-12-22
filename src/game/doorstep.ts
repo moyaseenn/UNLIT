@@ -52,12 +52,24 @@ export class Doorstep {
   }
   private house(i: number): boolean { const l = this.g.world.island.lots[i]; return l?.kind === 'house' && places.has(l.id) }
   private dark(i: number): boolean { return this.house(i) && this.g.book.mine(this.g.world.island.lots[i]!.id) < 5 }
+  /**
+   * At the end of a street something wants a whole program of its own (content/builds), and whoever looks after it calls like everybody else: once the houses before it are lit, as long as nobody has
+   * begun it. Whoever walks on past it doesn't want to right now. Then nobody calls them back, and the key hangs there whenever they come by.
+   */
+  private waits(i: number): boolean {
+    const { book, world: { island: { lots } } } = this.g, q = lots[i]!
+    return q.kind === 'site' && q.id in CALLS && !this.past.has(q.id) && !book.mine(q.id) && !book.draft(q.id) && !lots.some((h, k) => k < i && h.part === q.part && this.dark(k))
+  }
+  private past = new Set<string>()
+  /** Whoever has been at the desk of a big program and got up again knows where it is. */
+  leave(id: string): void { this.past.add(id) }
 
   /** Who needs light next: a house you've begun, or the one right here, or the next dark one along this street, or the first dark one of all. -1: nobody here. */
   next(): number {
     const w = this.g.world, { lots } = w.island, here = w.island.strip.lotAt(w.body.x).i, open = lots.map((_, i) => i).filter(i => this.dark(i))
     const begun = open.filter(i => this.g.book.mine(lots[i]!.id) > 0).sort((a, b) => Math.abs(a - here) - Math.abs(b - here))[0]
-    return begun ?? open.find(i => i >= here && lots[i]!.part === lots[here]!.part) ?? open[0] ?? -1
+    const on = lots.findIndex((q, i) => i >= here && q.part === lots[here]!.part && (this.dark(i) || this.waits(i)))
+    return begun ?? (on >= 0 ? on : open[0] ?? -1)
   }
   /** what the key at a door is for */
   label(i: number, climb: number): string { return climb === 0 ? `Help ${this.g.world.places[i]?.owner ? places.get(this.g.world.island.lots[i]!.id)!.owner.name : 'them'}` : climb < 3 ? 'Light this floor' : 'Light the big lamp' }
@@ -89,7 +101,8 @@ export class Doorstep {
   private step(dt: number): void {
     const { g } = this, w = g.world; if (!g.busy) w.closer = g.scene ? this.near : this.two ? 1 : g.guide.climbs ? 0.8 : g.hints.box('door') ? 1 : 0 // two who talk are worth a closer look. While somebody writes it stays as it was, so the way back out ends where it's needed
     if (g.busy || g.scene || !w.island) return
-    const b = w.body, { hello } = this
+    const b = w.body, { hello } = this, { at } = g.guide, q = at < 0 ? null : w.island.lots[at]!
+    if (q?.kind === 'site' && b.x > w.lot(at).s + 8) { this.past.add(q.id); g.guide.stop(); void this.back(0.4) }
     if (hello && g.guide.talk.on !== hello) {
       this.hello = null; if (!g.guide.talk.told(this.hi.text)) { this.greeted.delete(this.hi.id); this.beside = -0.6 } // it was gone before anybody could read it, so it still has to be said
     } else if (hello && (Math.abs(hello.along - b.x) > NEAR + 2.5 || Math.abs(hello.at.y - b.y) > 3)) g.guide.talk.hide()

@@ -458,7 +458,7 @@ export class Stage {
     if (!this.slip.classList.contains('away')) lies(this.slip)
     for (const el of [this.keys.el, this.scrapEl]) lies(el)
     // the boards of the nights hang in front of the paper: the tail to Glim passes behind them
-    for (const el of this.el.querySelectorAll('.nights:not([hidden]) .night')) { const r = el.getBoundingClientRect(); add(r.left, r.top, r.width, r.height, true) }
+    for (const el of this.el.querySelectorAll('.nights:not([hidden]) .night:not([hidden])')) { const r = el.getBoundingClientRect(); add(r.left, r.top, r.width, r.height, true) }
     for (const el of this.el.querySelectorAll('.wire:not(.behind) .lantern .body, .wire:not(.behind) .room, .answer:not([data-held]), .album')) { const r = el.getBoundingClientRect(); add(r.left, r.top, r.width, r.height) }
     if (this.picture.up) add(this.plan.over.x0, this.plan.over.y0, this.plan.over.x1 - this.plan.over.x0, this.picture.bottom - this.plan.over.y0)
     return all
