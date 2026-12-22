@@ -60,6 +60,9 @@ Measured in the game itself, with real keys and the clock pushed on picture by p
 | Up with a lift | 3.6, 3.9 | 7, 4 | 120, 22 |
 | Up a lit house | 14.7, 9.9 | 854, 39 | 56,000, 400 |
 | To a door, into the program and out | 14.4, 17.6 | 851, 58 | 53,000, 540 |
+| Along five houses and back, a jump every second, past everybody who waves | 28.3, 26.7 | 830, 153 | 47,000, 18,000 |
+
+The last row is from December 22, 11:57 (dev server, Low Power Mode on, the clock is pushed on so a full Mac changes nothing). What jerked there: when she runs away from somebody who waves, the camera stands back and she's at the picture's edge, where a hard stop held her, and the moment they stopped waving that stop pulled the camera along from one picture to the next. Now the stop is soft: from 70 percent of the way to the edge on it gets harder and harder, and it never lets go at once.
 
 The fall with the lift in the opening is a view of its own: from 80 m away down to her in 1.15 s, exactly as long as she falls and lands, so one sees her come down with it, and the whole name over the roofs goes dark first (Mo, played, had asked for both). A closer look at a door or at two people stays as it was while she jumps on the spot, and lets go only after a quarter of a second on the ground or 1.1 s in the air.
 

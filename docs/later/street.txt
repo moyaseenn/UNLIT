@@ -1,17 +1,22 @@
-street, the coding screen. Newest state: Tuesday, December 22, about 11 AM. My copy is live/street.
+street, the coding screen. Newest state: Tuesday, December 22, 12:10 PM. My copy is live/street, everything in it is committed.
 
-What's in: the board with the code, the job paper, the lanterns with their words, the small sign under it, the nights at the side, and the order of a night (paper goes, lantern turns, Glim reads, sign says it, 0.45 to 1.3 seconds each, Space makes it faster).
+What's in: the board with the code, the job paper, the lanterns with their words, the small sign under it, the nights at the side, and the order of a night (paper goes, lantern turns, Glim reads, sign says it, 0.45 to 1.3 seconds each, Space makes it faster). Since the last piece: rows that hang on the small sign stay as they are when a new one is printed, more than eight rows go on beside the first ones, after a stop the sign is empty, there's only one typing line, a value isn't cut any more, no white iron, and the job's words come down with their paper.
 
 What's left, the most important first:
 
-1. All three floors and the last light of houses 1 to 10, picture by picture at 1366x768 and 1920x1080, until mo says yes to the board in every house. I've seen: Radio Tower, Ferry Office (roof), The Crane (floors 1 and 2), Laundry (floor 2), Bell Tower (floor 1 and roof), all at 1366x768. Nothing at 1920x1080 since the last big change.
-2. Projects (the Safe, `?at=build-65-3`): when a run begins, first the paper goes up, then the lanterns slide. It's the same code as in the houses, but I haven't seen it there.
-3. A wrong program with more lines than the sign has room for (Bell Tower, floor 3), and the wavy line under a word while the typing line stands in front of it.
-4. After the last light my lantern hangs close to the owner's head, or a post of the big sign stands where I hold it (Bell Tower, Customs House). The places are SPOTS[3] in src/world/shot.ts.
-5. Lists with more than about nine things: two rows of lanterns instead of smaller ones.
-6. CS 66, The Clock and the third light of 66-indices after an error stop: a lantern and the small sign hang in front of the job paper. 66-cost, light 3: the answer board is only 25 pixels wide under the paper.
-7. In small games (openers/toy.ts) the answer boards are gone 0.7 seconds after the right turn, that's too fast to enjoy.
-8. A trestle stands in front of RADIOS MADE EASY at the Radio Tower.
-9. "N.'s scrap" on the key in the corner says nothing to somebody new. "N.'s note" or "A tip from N." would.
+mo played houses 4 to 10 at 12:05 and says YES to the board: the paper is gone first, the number stays in its lantern, one night comes after the other.
 
-How to check: `node tools/watch/houses.mjs <folder> --at 65-strings,65-names --pages 2 --url <address> --with tools/watch/steady.js --calm` lists every letter that gets smaller while somebody watches, or is under 12.5 pixels. tools/watch/clear.js does the same for bubbles in front of words and faces.
+1. The same picture by picture for houses 1 to 3, and all ten at 1920x1080. Seen by me since the last big change, all at 1366x768: Radio Tower (floor 3, roof), Ferry Office (floors 2 and 3, roof), The Crane (floor 2, roof), Sweet Boat (floor 1), Bell Tower (floor 1, and floor 3 with a wrong program), Fare Machine (floor 3, roof), Lost Property (floors 1 and 2). Not seen: Customs House, Drawbridge, Laundry, and nothing at 1920x1080.
+2. Glim's bubble next to the boards with the nights: its tip goes behind them, only a thin line comes out on the other side, so "a baker, some flour" seems to talk (Lost Property, floor 1, and every house with nights). The nights are `front: true` in Stage.taken(), that's what sends the tip behind them. Better: he hops to the lower left corner of the board while he talks, or his bubble goes under the small sign.
+3. Customs House and Fare Machine, floor 1: while somebody talks or codes the house's name is cut off at the left ("ustoms House"). The camera has to stand about half a meter further left there (close() in src/world/shot.ts), and then the board on the right has to be looked at again.
+4. Fare Machine, floor 1, "What helps?": Glim's bubble covers our own body and stands at Greta's legs (src/stage/room.ts).
+5. After the last light my lantern hangs close to the owner's head, or a post of the big sign stands where I hold it (Drawbridge, Customs House). The places are SPOTS[3] in src/world/shot.ts.
+6. Projects (the Safe, `?at=build-65-3`): in the first run the paper stays and the lanterns come down beside it, that's right. In the second run, with four lanterns, the paper has to be gone before they slide. It's the same code as in the houses, but I haven't seen it there.
+7. The small sign is tiny where the answer is long (letters in pixels at 1366x768): 66-network floor 2 (6), ai-plan roof (7), 66-bst roof (8), 66-heap roof (9), ml-split floor 2 (10), 66-chains floor 3 (10), 67-inheritance floor 2 (11), ml-alert floor 3 and 66-bst floors 1 and 3 (12), 65-objects floor 3 (12). small() in src/stage/plan.ts decides it. A long line could go on in a second row.
+8. Lists with more than about nine things: two rows of lanterns instead of smaller ones.
+9. CS 66, The Clock and the third light of 66-indices after an error stop: a lantern and the small sign hang in front of the job paper. 66-cost, light 3: the answer board is only 25 pixels wide under the paper.
+10. In small games (openers/toy.ts) the answer boards are gone 0.7 seconds after the right turn, that's too fast to enjoy.
+11. A trestle stands in front of RADIOS MADE EASY at the Radio Tower.
+12. "N.'s scrap" on the key in the corner says nothing to somebody new. "N.'s note" or "A tip from N." would.
+
+How to check: `node tools/watch/houses.mjs <folder> --at 65-strings,65-names --pages 2 --url <address> --with tools/watch/steady.js --calm` lists every letter that gets smaller while somebody watches, or is under 12.5 pixels (never run over all ten yet). tools/watch/clear.js does the same for bubbles in front of words and faces.

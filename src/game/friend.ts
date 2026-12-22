@@ -1,6 +1,6 @@
 /** The other player, seen from here: the other one of our two lamplighters, moved by what their laptop says ten times a second. */
 import { Vector3, Vector4 } from 'three'
-import { topAt, type Ledge } from '../move/body'
+import { depthOf, topAt, type Ledge } from '../move/body'
 import { Glide } from '../net/glide'
 import { BREEZE, gust } from '../physics/wind'
 import { haloMesh } from '../world/extras'
@@ -10,6 +10,7 @@ import { Housed } from '../world/life/flame-glim'
 import { Ring } from '../world/life/flame-ring'
 import { Player } from '../world/life/player/player'
 import type { Who } from '../world/life/player/shape'
+import { BESIDE } from '../world/footing'
 import { useStrip, yawAt } from '../world/strip'
 import type { World } from '../world/world'
 import type { Coat } from './both'
@@ -58,6 +59,8 @@ export class Friend {
   /** nothing comes from their laptop any more: they stand where they stood and their flame burns low, until they're back or really gone */
   low = false
   private dim = 0
+  /** how many seconds they have waited for their paint so far */
+  private waits = 0
   /** where they are, as we draw them: along the street, and how high */
   at: { x: number; y: number } | null = null
   /** where their laptop says they are, and what holds them */
@@ -99,7 +102,8 @@ export class Friend {
   /** now: our clock. raise: they hold their lantern up, because they are writing. room: what they have to leave free. lift: our own platform, when they are on theirs: then they are as high over ours as they are over theirs */
   update(dt: number, now: number, raise: boolean, room: Room | null, lift: Ledge | null): void {
     if (!this.here) return
-    const at = this.glide.at(now) as [...spot: Spot, deep?: number] | null
+    // right after they've come their paint is still on its way. Nobody is seen all in one red, and nobody waits longer than three seconds for it either
+    const at = this.kid.there || (this.waits += dt) > 3 ? this.glide.at(now) as [...spot: Spot, deep?: number] | null : null
     if (!!at !== this.drawn) this.see(!!at)
     if (!at) return
     const under = this.lift.at(now), floor = under && under[1]! > 0.5 ? under[0]! / under[1]! : null, before = this.floor, stepped = (floor === null) !== (before === null); this.floor = floor
@@ -117,13 +121,14 @@ export class Friend {
     this.at = { x: s, y: up }
     // As deep as on their own laptop, or whoever jumps past a shelf over there is cut in two by it here. A file that doesn't say it is guessed at by what holds them
     // (In a place of their own it's the depth of that one that counts, so nobody stands behind a board there or in front of nothing)
-    const own = Math.abs(s - x) > 0.1 && held ? (this.w['between'](s, up) || up - ground < 0.4 ? 0.9 : 1.6) : deep, step = own === undefined ? 0 : Math.max(0.5, Math.min(2.2, own)) - this.lane
-    if (own !== undefined) this.lane += fresh ? step : step * Math.min(1, dt * (Math.abs(step) > 0.3 ? 9 : 25)); else if (held) this.lane += ((up - ground < 0.4 ? 0.9 : 1.6) - this.lane) * Math.min(1, dt * 9)
+    const low = up - ground < 0.4, on = low || !held ? null : this.w.board({ x: s, y: up }), rest = low || this.w['between'](s, up) ? 0.9 : on ? depthOf(on) : 1.6 // what holds them says how deep it lies
+    const own = Math.abs(s - x) > 0.1 && held ? rest : deep, step = own === undefined ? 0 : Math.max(0.5, Math.min(2.2, own)) - this.lane
+    if (own !== undefined) this.lane += fresh ? step : step * Math.min(1, dt * (Math.abs(step) > 0.3 ? 9 : 25)); else if (held) this.lane += (rest - this.lane) * Math.min(1, dt * 9)
     // half a step back for somebody who goes by in front of wood would be a step into it
     // (whoever has gone past us for a place of their own walks and stands behind the owner)
     const me = this.w.body, touch = up - ground < 0.4 || this.lane > 1.3 ? Math.max(part((1.2 - Math.abs(s - me.x)) / 0.5) * part((1.6 - Math.abs(up - me.y)) / 0.4), part((Math.abs(s - x) - 0.1) / 0.3)) : 0
     this.behind += (touch - this.behind) * Math.min(1, dt * 9)
-    const lane = this.lane + 0.3 * this.behind
+    const lane = this.lane + (on?.beside ?? BESIDE) * this.behind // on something thin the step back is as short as the thing
     g.position.set(f.x + f.tz * lane, up, f.z - f.tx * lane); this.w.guest = { x, y: up, vx: this.vx, feet: [g.position.x, up, g.position.z], lamp: [k.light.x, k.light.y, k.light.z], runs: Math.abs(this.vx) > 1.5 } // so nobody's words lie on their face (mouth.ts)
     // on the way down their legs reach for the next thing under them that carries, like ours
     const falls = by > 0.5 && by < 1.5 && this.vy < 0, next = falls ? Math.max(...this.w.ground.ledges(s, 1).filter(l => (l.lit || l.stone) && s > l.x0 && s < l.x1 && topAt(l, s) < up + 0.05).map(l => topAt(l, s))) : -Infinity
