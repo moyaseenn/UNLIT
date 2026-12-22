@@ -122,7 +122,7 @@ export type Opener =
       why: string
     }
   /** Night 3 hangs its lanterns over empty bulbs. You say what the board should show. */
-  | { kind: 'set'; /** ≤10 words */ ask: string }
+  | { kind: 'set'; /** ≤10 words */ ask: string; /** how one gets there on the third night, with its numbers. Said to whoever was wrong twice */ how?: string }
   /** Straight to the wire. Only for the very first floor of the game. */
   | { kind: 'none' }
 

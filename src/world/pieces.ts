@@ -5,6 +5,7 @@ import { PAINT, FIRST, STRIPS, TALL, defOf, type MarkName, type PaintName } from
 import { shines } from '../render/paint/colours'
 import { OWN_LONG, OWN_TALL, ownNumber, type Places } from '../render/paint/own'
 import type { Pen, V2, V3 } from './pen'
+import { places, Weld } from './weld'
 import { HALF, pointed, roundAt, runsOf, sideOf, wayOf } from './round'
 
 export interface Shape { p: V3[]; uv: V2[] }
@@ -28,13 +29,15 @@ const DEG = Math.PI / 180, NONE = 0.4
 const FLAT = Math.cos(15 * DEG), ROUND = Math.cos(53 * DEG), SOFT = Math.cos(38 * DEG)
 
 interface Side { tris: number[]; kind: 'flat' | 'edge' | 'round' | 'end'; wide: number; n: V3; /** where its paper begins across the grain, and how much of it there is */ v0: number; high: number; /** where that paper is cut open: above this line it moves down by so much */ cut?: V2 }
-export interface Studied { sides: Side[]; /** for every corner: its direction, how far to the pale and to the dark edge */ n: V3[]; top: number[]; bot: number[]; end: boolean[]; of: number[]; ends: boolean; /** the slanted rim round a cut end, for each of its corners: its place on the paper of the side it leans on. There u is below 0, or beyond the end, and that is how the paint knows the rim */ rim: (Rim | undefined)[]; /** faces that meet softly, whatever their paper does: the number of the group of every face */ soft: number[]; u0: number; u1: number; v0: number; v1: number; flat: number }
+export interface Studied { sides: Side[]; /** for every corner: its direction, how far to the pale and to the dark edge */ n: V3[]; top: number[]; bot: number[]; end: boolean[]; of: number[]; /** for every corner the number of its place */ id: number[]; ends: boolean; /** the slanted rim round a cut end, for each of its corners: its place on the paper of the side it leans on. There u is below 0, or beyond the end, and that is how the paint knows the rim */ rim: (Rim | undefined)[]; /** faces that meet softly, whatever their paper does: the number of the group of every face */ soft: number[]; u0: number; u1: number; v0: number; v1: number; flat: number }
 
 interface Rim { side: number; u: number; v: number; top: number; bot: number }
-const cache = new WeakMap<Shape, Studied>()
+const cache = new WeakMap<Shape, Studied>(), SPOTS = new Weld(3), CORNERS = new Weld(12)
+/** one number for an edge between two places, whichever way one walks along it */
+const edgeOf = (i: number, j: number): number => (i < j ? i * 4194304 + j : j * 4194304 + i)
 export function study(S: Shape, crease = 50): Studied {
   const was = cache.get(S); if (was) return was
-  const T = S.p.length / 3, ids = new Map<string, number>(), id = S.p.map(q => { const k = `${Math.round(q[0] * 1000)},${Math.round(q[1] * 1000)},${Math.round(q[2] * 1000)}`; let i = ids.get(k); if (i === undefined) ids.set(k, (i = ids.size)); return i })
+  const T = S.p.length / 3, id = places(S.p, 1000, SPOTS)
   const F: V3[] = [], area: number[] = []; for (let t = 0; t < T; t++) { const c = cross(sub(S.p[t * 3 + 1]!, S.p[t * 3]!), sub(S.p[t * 3 + 2]!, S.p[t * 3]!)); F.push(norm(c)); area.push(len(c) / 2) }
   // ---- neighbours: two faces that share an edge
   const at = new Map<number, number[]>(), links: { a: number; b: number; i: number; j: number; turn: number; ea: number; eb: number }[] = []
@@ -115,7 +118,7 @@ export function study(S: Shape, crease = 50): Studied {
     const c = leans.reduce((a, b) => (foot(mid, b).far < foot(mid, a).far ? b : a)), mine = leans.filter(x => of[x.t] === of[c.t] && dot(F[x.t]!, F[c.t]!) > 0.97), v = (S.uv[c.i]![1] + S.uv[c.j]![1]) / 2, near_ = (S.uv[c.i]![0] + S.uv[c.j]![0]) / 2 < (u0 + u1) / 2
     at.forEach((q, k) => { const all = mine.map(x => { const f = foot(q, x), w = (l: number[]) => l[x.i]! + (l[x.j]! - l[x.i]!) * f.k; return { ...f, v: S.uv[x.i]![1] + (S.uv[x.j]![1] - S.uv[x.i]![1]) * f.x, top: w(top), bot: w(bot) } }), least = Math.min(...all.map(x => x.far)), b = all.filter(x => x.far < least + 1e-3).reduce((x, y) => (Math.abs(y.v - v) < Math.abs(x.v - v) ? y : x)); rim[t * 3 + k] = { side: of[c.t]!, u: near_ ? -b.far - 5e-4 : u1 - u0 + b.far + 5e-4, v: b.v, top: b.top, bot: b.bot } })
   })
-  const out: Studied = { sides, of, n, top, bot, end, rim, ends: end.some(x => x), soft: up2.map((_, t) => root2(t)), u0, u1, v0, v1, flat }; cache.set(S, out); return out
+  const out: Studied = { sides, of, id, n, top, bot, end, rim, ends: end.some(x => x), soft: up2.map((_, t) => root2(t)), u0, u1, v0, v1, flat }; cache.set(S, out); return out
 }
 /** which way the paper's u runs on this face */
 function grain(S: Shape, t: number): V3 {
@@ -126,25 +129,25 @@ function grain(S: Shape, t: number): V3 {
 const rims = new WeakMap<Shape, number[]>()
 function rim(S: Shape): number[] {
   const was = rims.get(S); if (was) return was
-  const T = S.p.length / 3, key = (q: V3) => `${Math.round(q[0] * 500)},${Math.round(q[1] * 500)},${Math.round(q[2] * 500)}`, F: V3[] = [], at = new Map<string, number>(), E: [V3, V3][] = []
+  const T = S.p.length / 3, id = places(S.p, 500, SPOTS), F: V3[] = [], at = new Map<number, number>(), E: [V3, V3][] = []
   for (let t = 0; t < T; t++) F.push(norm(cross(sub(S.p[t * 3 + 1]!, S.p[t * 3]!), sub(S.p[t * 3 + 2]!, S.p[t * 3]!))))
-  for (let t = 0; t < T; t++) for (let e = 0; e < 3; e++) { const a = S.p[t * 3 + e]!, b = S.p[t * 3 + ((e + 1) % 3)]!, ka = key(a), kb = key(b), k = ka < kb ? ka + kb : kb + ka, o = at.get(k); if (o === undefined) { at.set(k, t); continue } const f = F[o]!, g = F[t]!, up = f[1] > g[1] ? f : g, low = up === f ? g : f; if (up[1] > 0.5 && low[1] < 0.5 && low[2] > 0.3 && Math.abs(a[0] - b[0]) > 0.6 * len(sub(a, b))) E.push([a, b]) }
+  for (let t = 0; t < T; t++) for (let e = 0; e < 3; e++) { const a = S.p[t * 3 + e]!, b = S.p[t * 3 + ((e + 1) % 3)]!, k = edgeOf(id[t * 3 + e]!, id[t * 3 + ((e + 1) % 3)]!), o = at.get(k); if (o === undefined) { at.set(k, t); continue } const f = F[o]!, g = F[t]!, up = f[1] > g[1] ? f : g, low = up === f ? g : f; if (up[1] > 0.5 && low[1] < 0.5 && low[2] > 0.3 && Math.abs(a[0] - b[0]) > 0.6 * len(sub(a, b))) E.push([a, b]) }
   const out = S.p.map(q => { let m = 99; for (const [a, b] of E) { const d = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(q, a), d) / (dot(d, d) || 1))); m = Math.min(m, len(sub(q, add(a, d, t)))) } return m }); rims.set(S, out); return out
 }
 const turnsOf = new WeakMap<Studied, number[]>(), waysOf = new WeakMap<Studied, Way[]>()
 /** Round metal (round.ts), for every corner: how far along the thing it is and how long the thing is, in metres of the strip, how far the lamp's streak runs, and the thing's axis there */
 interface Way { u: number; long: number; runs: number; axis: V3; /** the direction this corner faces, the same for all faces of the skin, so no face stands out */ n?: V3 }
 /** Faces that share their light across an edge (or nearly: less than 25 degrees apart) are one skin of metal, however few sides a pipe has. */
-function skins(S: Shape, Q: Studied): Map<number, number[]> {
-  const T = Q.of.length, up = Array.from({ length: T }, (_, i) => i), root = (i: number): number => { while (up[i] !== i) { up[i] = up[up[i]!]!; i = up[i]! } return i }, ids = S.p.map(q => q.map(x => Math.round(x * 1000)).join()), at = new Map<string, number[]>(), out = new Map<number, number[]>()
-  for (let t = 0; t < T; t++) for (let e = 0; e < 3; e++) { let i = t * 3 + e, j = t * 3 + ((e + 1) % 3); if (ids[i]! > ids[j]!) [i, j] = [j, i]; const k = ids[i]! + '|' + ids[j]!, l = at.get(k); if (!l) { at.set(k, [i, j]); continue } for (let m = 0; m < l.length; m += 2) if (dot(Q.n[i]!, Q.n[l[m]!]!) > 0.906 && dot(Q.n[j]!, Q.n[l[m + 1]!]!) > 0.906) up[root(t)] = root(Math.floor(l[m]! / 3)); l.push(i, j) }
+function skins(Q: Studied): Map<number, number[]> {
+  const T = Q.of.length, up = Array.from({ length: T }, (_, i) => i), root = (i: number): number => { while (up[i] !== i) { up[i] = up[up[i]!]!; i = up[i]! } return i }, ids = Q.id, at = new Map<number, number[]>(), out = new Map<number, number[]>()
+  for (let t = 0; t < T; t++) for (let e = 0; e < 3; e++) { let i = t * 3 + e, j = t * 3 + ((e + 1) % 3); if (ids[i]! > ids[j]!) [i, j] = [j, i]; const k = edgeOf(ids[i]!, ids[j]!), l = at.get(k); if (!l) { at.set(k, [i, j]); continue } for (let m = 0; m < l.length; m += 2) if (dot(Q.n[i]!, Q.n[l[m]!]!) > 0.906 && dot(Q.n[j]!, Q.n[l[m + 1]!]!) > 0.906) up[root(t)] = root(Math.floor(l[m]! / 3)); l.push(i, j) }
   for (let t = 0; t < T; t++) { const r = root(t), l = out.get(r); if (l) l.push(t); else out.set(r, [t]) } return out
 }
 export const ways = (S: Shape, Q: Studied): Way[] => { turns(S, Q); return waysOf.get(Q)! }
 /** For round metal: how far round the thing every corner is from the line that mirrors the sky (radians, 0 on that line, NaN where nothing is round). A pot turns round its height, a pipe round its length: whichever way the side turns further in all. */
 export function turns(S: Shape, Q: Studied): number[] {
   const was = turnsOf.get(Q); if (was) return was
-  const way = S.p.map((): Way => ({ u: 0, long: 0, runs: 0, axis: [0, 1, 0] })); waysOf.set(Q, way); const out = new Array<number>(S.p.length).fill(NaN), at = new Map<string, V3>(), key = (i: number, s: number) => `${S.p[i]!.map(x => Math.round(x * 1000)).join()}|${s}`, groups = skins(S, Q)
+  const way = S.p.map((): Way => ({ u: 0, long: 0, runs: 0, axis: [0, 1, 0] })); waysOf.set(Q, way); const out = new Array<number>(S.p.length).fill(NaN), at = new Map<number, V3>(), key = (i: number, s: number) => Q.id[i]! * 65536 + s, groups = skins(Q)
   groups.forEach((tris, si) => {
     if (tris.length < 6 || tris.every(t => Q.end[t])) return
     let along = 0, across_ = 0, area = 0, v0 = 1e9, v1 = -1e9; const U: V3[] = [], W: V3[] = []
@@ -160,7 +163,7 @@ export function turns(S: Shape, Q: Studied): number[] {
     const pot = tu > tw ? 1 : 0, most = Math.max(1e-6, Math.abs(along), Math.abs(across_)), runs = runsOf(Math.min(Math.abs(along), Math.abs(across_)) / most), k0 = HALF / Math.max(0.02, Math.min(1.2, area / most)); let a0 = 1e9, a1 = -1e9; for (const t of tris) for (let k = 0; k < 3; k++) { const x = S.uv[t * 3 + k]![pot]!; a0 = Math.min(a0, x); a1 = Math.max(a1, x) }
     for (const t of tris) for (let k = 0; k < 3; k++) { const w = way[t * 3 + k]!; w.u = (S.uv[t * 3 + k]![pot]! - a0) * k0; w.long = pot ? 0 : (a1 - a0) * k0; w.runs = runs }
     tris.forEach((t, x) => { for (let k = 0; k < 3; k++) { const q = key(t * 3 + k, si), o = at.get(q), v = axis[x]!; at.set(q, o ? add(o, v, dot(o, v) < 0 ? -1 : 1) : v) } })
-    const mean = new Map<string, V3>(); for (const t of tris) for (let k = 0; k < 3; k++) { const q = key(t * 3 + k, si), m = mean.get(q); mean.set(q, m ? add(m, Q.n[t * 3 + k]!) : Q.n[t * 3 + k]!) }
+    const mean = new Map<number, V3>(); for (const t of tris) for (let k = 0; k < 3; k++) { const q = key(t * 3 + k, si), m = mean.get(q); mean.set(q, m ? add(m, Q.n[t * 3 + k]!) : Q.n[t * 3 + k]!) }
     for (const t of tris) { let first = 0, A0: V3 | undefined; for (let k = 0; k < 3; k++) { const i = t * 3 + k, m = norm(mean.get(key(i, si))!), n = dot(m, Q.n[i]!) > 0.8 ? m : Q.n[i]!, v = at.get(key(i, si))!, A = pointed(norm(sub(v, [n[0] * dot(v, n), n[1] * dot(v, n), n[2] * dot(v, n)])), A0); A0 ??= A; let o = roundAt(n, A); if (k) { while (o - first > Math.PI) o -= 2 * Math.PI; while (o - first < -Math.PI) o += 2 * Math.PI } else first = o; out[i] = Math.max(-3.9, Math.min(3.9, o * sideOf(A))); way[i]!.axis = A; way[i]!.n = n } }
   }); turnsOf.set(Q, out); return out
 }
@@ -168,7 +171,7 @@ const smoothOnes = new WeakMap<Shape, Shape>()
 /** Round and bent things get more corners where one sees them against the sky: an edge that turns a little (5 to 32 degrees) and would miss the true curve by more than 9 mm is cut in half, and its middle moves out onto the curve. All faces at that edge move together, so nothing tears. */
 export function rounded(S: Shape, crease?: number, hewn = false): Shape {
   const was = smoothOnes.get(S); if (was) return was
-  const Q = study(S, crease), T = S.p.length / 3, key = (q: V3) => `${Math.round(q[0] * 1000)},${Math.round(q[1] * 1000)},${Math.round(q[2] * 1000)}`, ids = S.p.map(key), name = (i: number, j: number) => (ids[i]! < ids[j]! ? ids[i]! + '|' + ids[j]! : ids[j]! + '|' + ids[i]!), out = new Map<string, V3>(), next = (i: number) => (i % 3 === 2 ? i - 2 : i + 1)
+  const Q = study(S, crease), T = S.p.length / 3, name = (i: number, j: number) => edgeOf(Q.id[i]!, Q.id[j]!), out = new Map<number, V3>(), next = (i: number) => (i % 3 === 2 ? i - 2 : i + 1)
   for (let i = 0; i < S.p.length; i++) {
     if (hewn && Q.sides[Q.of[Math.floor(i / 3)]!]!.kind !== 'round') continue // a beam that somebody cut with an axe keeps its corners
     const j = next(i), a = S.p[i]!, b = S.p[j]!, na = Q.n[i]!, nb = Q.n[j]!, turn = Math.acos(Math.max(-1, Math.min(1, dot(na, nb)))); if (turn < 5 * DEG || turn > 32 * DEG || (len(sub(b, a)) * turn) / 8 < 0.009) continue
@@ -201,7 +204,7 @@ export function writePiece(p: Pen, P: Piece, h: How, seed: number): void {
   let endMat = body; if (Q.ends && sawn !== h.mat) { p.ink(sawn, pat); endMat = p.mat }
   // across the grain every side takes a slice of a row as wide as itself, somewhere in the row; a side wider than a row goes on with the next row (wood) or turns round at its border and goes back (the shader does both), so paint is never stretched
   const slice = Q.sides.map((s, i) => { const k = row ? s.high / row : 1, f = Math.sin(seed * 12.9 + i * 78.2) * 143.7; return { k: row ? 1 / row : 1, y: row ? Math.max(0, 1 - k) * (f - Math.floor(f)) : 0 } })
-  const put = new Map<string, number>(), holds = h.holds === true ? 1 : h.holds === 'lit' ? 2 : 0, edge = holds ? rim(S) : undefined, turn = name === 'metal' ? turns(S, Q) : undefined, way = turn ? ways(S, Q) : undefined; let near: number | undefined; p.both = !!P.twoSided
+  const put: number[] = [], { row: key } = CORNERS.clear(), holds = h.holds === true ? 1 : h.holds === 'lit' ? 2 : 0, edge = holds ? rim(S) : undefined, turn = name === 'metal' ? turns(S, Q) : undefined, way = turn ? ways(S, Q) : undefined; let near: number | undefined; p.both = !!P.twoSided
   const girth = name === 'rope' ? TALL / Math.max(1e-3, Q.v1 - Q.v0) : 1 // the paper of a rope goes round it exactly once, so its strands are as fat as the rope
   const turned = def?.ends === 'endPaint' && Q.ends && S.p.reduce((a, q, i) => a + q[1] * Math.sign(S.uv[i]![0] - (Q.u0 + Q.u1) / 2), 0) < -0.1 * S.p.length // the paper of a painted board begins at its lower end: that one is worn most
   const crown = name === 'stone' ? Math.max(...S.p.map(q => q[1])) : 0 // the end of a hewn stone has a worn upper edge too
@@ -211,8 +214,8 @@ export function writePiece(p: Pen, P: Piece, h: How, seed: number): void {
     p.id = id; p.mat = p.mat2 = e && !(folded && def?.ends === 'endPaint') ? endMat : body; p.pat = e && (name === 'planks' || (torn && !folded)) ? PAINT.plank : e && name === 'boards' ? PAINT.board : pat; p.wear = h.wear ?? 1; p.lines = (h.lines ?? 1) * busy; p.weight = weight; p.holds = holds; p.seed = e && !folded && def?.kind !== 'field' ? ((seed + 171) % 254) - 127 : seed; p.long = glowing ? glowing[1] : Q.ends && (!e || folded) && def?.ends ? Q.u1 - Q.u0 : 0
     for (let k = 0; k < 3; k++) {
       const i = t * 3 + k, q = S.p[i]!, n = way?.[i]!.n ?? Q.n[i]!, r = folded && Q.rim[i], uv: V2 = r ? [r.u + Q.u0, r.v] : S.uv[i]!; let u = (turned ? Q.u1 - uv[0] : uv[0] - (glowing ? 0 : Q.u0)) * girth, v = (uv[1] - (glowing ? 0 : row ? side.v0 : Q.v0)) * girth; if (row) { if (side.cut && uv[1] > side.cut[0]) v -= side.cut[1]; v = sl.y + v * sl.k } p.top = e && crown ? crown - q[1] : r ? r.top : Q.top[i]!; p.bot = r ? r.bot : Q.bot[i]!; p.hold = edge ? edge[i]! : 99; if (turn && !Number.isNaN(turn[i]!)) { const w = way![i]!, lie = wayOf(norm(p.turned(w.axis)), w.runs, k ? near : undefined); near = lie.angle; p.top = lie.top; p.bot = 50 + turn[i]!; u = w.u; v = lie.v; if (p.long) p.long = w.long }
-      const key = `${q.map(x => Math.round(x * 2000)).join()}|${n.map(x => Math.round(x * 40)).join()}|${Math.round(u * 500)},${Math.round(v * 500)}|${Math.round(p.top * 200)},${Math.round(p.bot * 200)},${Math.round(p.hold * 200)},${e ? 1 : 0}`; let c = put.get(key)
-      if (c === undefined) { c = p.vert(q[0], q[1], q[2], n[0], n[1], n[2], u, v); put.set(key, c) } corner.push(c)
+      for (let d = 0; d < 3; d++) { key[d] = Math.round(q[d]! * 2000); key[3 + d] = Math.round(n[d]! * 40) } key[6] = Math.round(u * 500); key[7] = Math.round(v * 500); key[8] = Math.round(p.top * 200); key[9] = Math.round(p.bot * 200); key[10] = Math.round(p.hold * 200); key[11] = e ? 1 : 0
+      const same = CORNERS.find(); corner.push((put[same] ??= p.vert(q[0], q[1], q[2], n[0], n[1], n[2], u, v)))
     }
     p.face(...corner)
   }

@@ -68,7 +68,7 @@ export async function set(s: Scene, o: Extract<Opener, { kind: 'set' }>): Promis
       const ok = near !== null
       host.sound(ok ? 'right' : 'wrong')
       if (ok || ++misses >= 2) break
-      s.glim('Read the order once more. Then look at the lanterns.')
+      s.glim('Read the paper once more. Then look at the lanterns.')
       box.readOnly = false
       box.focus()
     }
@@ -79,7 +79,9 @@ export async function set(s: Scene, o: Extract<Opener, { kind: 'set' }>): Promis
   host.board.want(s.goal(night))
   host.board.got(s.goal(night))
   host.board.solid(true)
-  if (near && near !== 'same' && (host.once?.(`looks.${near.look}`) ?? true)) { s.glim(near.says); await s.stay() } else await s.rest(700)
+  if (near && near !== 'same' && (host.once?.(`looks.${near.look}`) ?? true)) { s.glim(near.says); await s.stay() }
+  else if (!near && o.how) { s.glim(o.how); await s.stay() } // it was wrong twice: how one gets there, step by step
+  else await s.rest(700)
   host.board.solid(false)
   return misses < 2
 }

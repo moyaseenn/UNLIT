@@ -170,7 +170,8 @@ export function gap(k: Kit, l: Lot, n: Lot, kind: Gap, d: Dress, open: [boolean,
     p.ink('wood'); for (const x of [-1.5, 1.5]) p.tube([[x, 0, -0.9], [x * 0.94, 4.4, -0.9]], 0.07, 6); p.tube([[-1.7, 4.1, -0.9], [1.7, 4.2, -0.9]], 0.05, 6)
     p.ink('iron'); for (let i = 0; i <= 8; i++) { const x = -1.4 + i * 0.35; p.tube([[x, 4.12, -0.88], [x + 0.1, 2.8 + 0.5 * Math.sin(i * 1.7), -0.7], [x + 0.18, 2.0 + 0.6 * Math.abs(Math.sin(i * 0.9)), -0.5]], 0.012, 3) }
     for (let i = 0; i < 4; i++) p.tube(Array.from({ length: 9 }, (_, q) => [-1.4 + q * 0.35, 3.9 - i * 0.42 - 0.25 * Math.sin((q / 8) * Math.PI) - 0.1 * i, -0.86 + i * 0.09] as V3), 0.012, 3)
-    p.ink('coral'); for (let i = 0; i < 5; i++) p.ball(-1.2 + i * 0.6, 2.1 + 0.35 * Math.sin(i * 2), -0.5, 0.09, { seg: 7, rings: 5 })
+    // the floats sit on the net's upper rope, which goes right through them
+    p.ink('coral'); for (let i = 0; i < 6; i++) p.tube([0.7, 1.25].map((d): V3 => { const q = i * 1.4 + d * 0.8 - 0.4; return [-1.4 + q * 0.35, 3.9 - 0.25 * Math.sin((q / 8) * Math.PI), -0.86] }), 0.075, 7)
   } else {
     wallAcross(k, lift, d, A); walk(lift + 1.7)
     k.vine(r.range(-0.7, 0.2), lift + 1.75, p.paint ? 1.7 : 1.1, 1.4, r.chance(0.7) ? 'bloom' : 'leaf', 10)
@@ -256,11 +257,11 @@ export function near(k: Kit, l: Lot, kind: Near, d: Dress, next?: Lot, between =
   const p = k.p, r = k.r
   if (kind === 'none') return
   if (kind === 'masts') {
-    // Halfway between the eye and the house a mast covers whatever stands behind it, and a beginner couldn't see the one step she had to take. So boats tie up in front of the gaps, never in front of a house
+    // Halfway between the eye and the house a mast covers whatever stands behind it. So boats tie up in front of the gaps, never in front of a house, and their masts end below her knees: the eye is 5.4 m up and 21 m away, so ten metres in front of the wall that's 2.3 m over the street
     if (!next) return
     const n = r.int(1, 2)
     for (let i = 0; i < n; i++) {
-      const s = r.range(l.s1 + 0.3, next.s0 - 0.3), h = r.range(3.2, 4.1) // seen from where the camera stands, its top ends under her boots: whoever walks past keeps her face and her flame
+      const s = r.range(l.s1 + 0.3, next.s0 - 0.3), h = r.range(3.2, 4.1) + Math.min(0, next.y - l.y) // seen from where the camera stands, its top ends under her boots, also where the street goes down: whoever walks past keeps her face and her flame
       p.at(s, -7.4 - r.range(0, 1.6), l.y - 2.4); p.flag = 2
       p.ink('wood'); p.lathe([[0.1, 0], [0.05, h]], 6); p.group(() => { p.move(0, h * 0.72, 0); p.rz(r.range(-0.12, 0.12)); p.tube([[-1.2, 0, 0], [1.2, 0.06, 0]], 0.035, 5) })
       p.ink('iron'); p.tube([[0, h, 0], [r.pick([-1, 1]) * 2.6, 0.4, 0]], 0.012, 3); p.tube([[-1.2, h * 0.72, 0], [0, h, 0], [1.2, h * 0.72, 0]], 0.012, 3)

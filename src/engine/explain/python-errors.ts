@@ -86,6 +86,11 @@ function wholeRow(k: Look): Told | undefined {
   }
   return undefined
 }
+/** `"weight" <= 20`: the quotes stand round a name that has a value, so I get the word and not what is in it. */
+function nameInQuotes(k: Look): Told | undefined {
+  const name = [...k.row.matchAll(/(["'])([A-Za-z_]\w*)\1/g)].map(m => m[2]!).find(n => k.known.includes(n) || setOn(k, n).some(l => l < k.line))
+  return name ? { species: 'name-tag', say: [`${k.L} has \`${name}\` in quotes, so I take the word, and not what is in it.`, `${k.L} has a name in quotes, so I take the word, and not what is in it.`], more: 'Without the quotes, a name gives its value.', fix: name === 'age' ? 'print(size > 5)' : 'print(age > 5)' } : undefined
+}
 const DIGITS = /^(["'])-?\d+(?:\.\d+)?\1$/, PLAIN_NUMBER = /^-?\d+(?:\.\d+)?$/
 /** `left + 3`, and `left` is a text: which names of the piece got digits in quotes, or a number without them, and where. */
 function dressed(k: Look): string | undefined {
@@ -153,7 +158,7 @@ const form = (word: string): { fix?: string } => (FORMS[word] ? { fix: FORMS[wor
 const FURTHER = 'The lines that belong to it start 4 spaces further in.'
 
 /** the values on both sides of a sign, `'Age: ' + 5`, or else the code */
-const worked = (k: Look): string => (k.parts.length > 1 && k.parts[0] && k.d.op ? tick(`${short(k.parts[0]!, 16)} ${k.d.op.replace('=', '')} ${short(k.parts[1]!, 16)}`) : tick(short(k.piece || k.row.trim(), 34)))
+const worked = (k: Look): string => (k.parts.length > 1 && k.parts[0] && k.d.op ? tick(`${short(k.parts[0]!, 16)} ${k.d.op.replace(/^([-+*/%]|\/\/|\*\*)=$/, '$1')} ${short(k.parts[1]!, 16)}`) : tick(short(k.piece || k.row.trim(), 34)))
 const isNone = (k: Look): boolean => k.d.left === 'NoneType' || k.d.right === 'NoneType' || k.d.type === 'NoneType' || k.d.given === 'NoneType'
 /** the line that saved what .append() or .sort() gives back, if one did */
 function savedNothing(k: Look): { line: number; name: string; tool: string } | undefined {
@@ -220,6 +225,7 @@ const ROWS: Row[] = [
     if (within) return { say: `${k.L} uses \`${name}\`. It was only made inside a function, on line ${within}, and it stayed in there.`, more: 'Names made in a function end with it. `return` hands the value out.' }
     return all.some(l => l < k.line) ? { say: `${k.L} uses \`${name}\`. Line ${all.filter(l => l < k.line).at(-1)} would have given it a value, and I never came past there.`, more: 'A line under an `if` or in a loop may never run. Give the name a value above it.' } : undefined
   }],
+  [/^NameError$/, /name '(\w+)'/, 'bare-word', k => noteLost(k)],
   [/^NameError$/, /name '(\w+)'/, 'crossed-sign', k => saidIs(k)],
   [/^NameError$/, /name '(\w+)'/, 'bare-word', k => plainWords(k)],
   [/^NameError$/, /name '(\w+)'/, 'bare-word', k => {
@@ -241,6 +247,12 @@ const ROWS: Row[] = [
 
   // What cannot be read -----------------------------------------------------------
   // People talk to the sign before they know that it wants orders, and the end of a bracket gets lost with them more than anything else.
+  [/^SyntaxError$/, /invalid syntax/, 'open-gate', k => {
+    const name = /^\s*([A-Za-z_]\w*)\s*\([^()]*\)\s*:\s*(?:#.*)?$/.exec(k.row)?.[1]
+    if (!name || KIND.test(k.row) || WORD.test(name) || indentOf(k.rows.slice(k.line).find(r => r.trim()) ?? '') <= indentOf(k.row)) return undefined
+    return { say: [`${k.L} says what \`${name}\` does. The word \`def\` is missing in front of it.`, `${k.L} says what a function does. The word \`def\` is missing in front of it.`], more: 'With `def` in front I know that a new function begins here.', fix: FORMS.def }
+  }],
+  [/^SyntaxError$/, /./, 'bare-word', k => noteLost(k)],
   [/^SyntaxError$/, /invalid syntax/, 'crossed-sign', k => saidIs(k)],
   [/^SyntaxError$/, /./, 'bare-word', k => plainWords(k)],
   [/^SyntaxError$/, /invalid syntax|unterminated/, 'bare-word', k => bareWords(k)],
@@ -255,7 +267,7 @@ const ROWS: Row[] = [
   [/^SyntaxError$/, /invalid syntax/, 'crossed-sign', k => sideways(k)],
   [/^SyntaxError$/, /invalid syntax/, 'extra-guest', k => (/\bis\s+(?:not\s+)?in\b/.test(noText(k.row)) ? { say: `${k.L} says \`is in\`. One of the two is enough for me, \`in\`.`, more: '`in` asks if something is there.', fix: 'print("tea" in cups)' } : undefined)],
   [/^SyntaxError$/, /invalid character '([“”„«»‘’‚])'/, 'curled-quote', k => ({ say: `${k.L} has a curled quote in it, \`${k.m[1]}\`. I only know the straight ones, \`"\` and \`'\`.`, more: 'Curled quotes come along when text is copied out of a document. Delete each one and type it again.', fix: 'print("tea")' })],
-  [/^SyntaxError$/, /invalid character '([×÷−–—✕∗])'/, 'crossed-sign', k => ({ say: `${k.L} has the sign \`${k.m[1]}\` in it. It is not on the list of signs I can work with.`, more: '`*` multiplies, `/` divides, and the minus is the plain `-` on the keyboard.', fix: '3 * 4' })],
+  [/^SyntaxError$/, /invalid character '([×÷−–—✕∗])'/, 'crossed-sign', k => ({ say: `${k.L} has the mark \`${k.m[1]}\` in it. It is not on the list of marks I can work with.`, more: '`*` multiplies, `/` divides, and the minus is the plain `-` on the keyboard.', fix: '3 * 4' })],
   [/^SyntaxError$/, /invalid (?:non-printable )?character(?: '(.+?)')?/, 'curled-quote', k => ({ say: [k.m[1] && `${k.L} has a character I cannot read, \`${k.m[1]}\`.`, `${k.L} has a character in it that cannot be seen, and I cannot read it.`], more: 'It often comes along when code is copied from a page. Delete that spot and type it again.' })],
   [/^SyntaxError$/, /unterminated triple-quoted|unterminated f?-?string|unterminated triple-quoted f-string/, 'half-quote', k => {
     if (/triple/.test(k.m[0])) return { say: `${k.L} opens a long text with three quotes, and three more never come.`, more: 'Three quotes at the start need the same three at the end.' }
@@ -329,8 +341,8 @@ const ROWS: Row[] = [
   [/^SyntaxError$/, /invalid syntax/, 'empty-jar', k => besides(k)],
   [/^SyntaxError$/, /invalid syntax/, 'crossed-sign', k => {
     const row = noText(k.row), sign = /=>|=<|=!|<>|!==|===/.exec(row)?.[0]
-    if (sign) return { say: `${k.L} has \`${sign}\` in it. The sign I know is \`${SIGN[sign]}\`.`, more: ['In signs like `>=`, `<=` and `!=` the `=` stands last.', 'The `=` stands last.'] }
-    if (/\+\+|--/.test(row) && /\w\s*(\+\+|--)/.test(row)) return { say: `${k.L} has \`${/\+\+|--/.exec(row)![0]}\` in it. I do not know that sign.`, more: '`+= 1` adds one, and `-= 1` takes one away.', fix: 'n += 1' }
+    if (sign) return { say: `${k.L} has \`${sign}\` in it. The mark I know is \`${SIGN[sign]}\`.`, more: ['In marks like `>=`, `<=` and `!=` the `=` stands last.', 'In marks like `>=` and `<=` the `=` stands last.', 'The `=` stands last.'] }
+    if (/\+\+|--/.test(row) && /\w\s*(\+\+|--)/.test(row)) return { say: `${k.L} has \`${/\+\+|--/.exec(row)![0]}\` in it. I do not know that mark.`, more: '`+= 1` adds one, and `-= 1` takes one away.', fix: 'n += 1' }
     if (/&&|\|\||(?:^|\s)!(?!=)/.test(row)) return { species: 'wrong-hinge', say: `${k.L} has \`${/&&|\|\||!/.exec(row)![0]}\` in it. I know a word for that.`, more: 'The words are `and`, `or` and `not`.', fix: 'if a and not b:' }
     return undefined
   }],
@@ -402,20 +414,23 @@ const ROWS: Row[] = [
     const { op = '+', left, right } = k.d, sides = [left, right], text = sides.includes('str'), what = `That is ${kind(left)} and ${kind(right)}`
     if (sides.some(s => /function|method|^type$/.test(s ?? ''))) return { species: 'silent-bell', say: [`${k.L} works with a function itself, in ${tick(short(k.piece, 30))}. Nobody rang it, so there is no answer yet.`, `${k.L} works with a function itself. Nobody rang it, so there is no answer yet.`], more: 'Parentheses after the name run the function and give its answer.', fix: 'total() + 1' }
     if (/^sum\s*\(/.test(k.piece)) return { say: `\`sum()\` on line ${k.line} starts at \`0\` and adds the things one by one. It met ${kind(right)}, and \`+\` cannot mix those.`, more: text ? 'Digits in quotes are text. `int()` makes a number of each.' : '`sum()` adds numbers, and nothing else.', ...(text && { fix: 'sum(int(n) for n in ["3", "4"])' }) }
-    if (op === '^' || op === '^=') return { species: 'crossed-sign', say: `${k.L} has \`^\` in it. That is not the sign for a power.`, more: '`**` is, as in `3 ** 2`.', fix: '3 ** 2   # 9' }
+    if (op === '^' || op === '^=') return { species: 'crossed-sign', say: `${k.L} has \`^\` in it. That is not the mark for a power.`, more: '`**` is, as in `3 ** 2`.', fix: '3 ** 2   # 9' }
     if (/^\+=?$/.test(op) && text) return { say: [`${k.L} works out ${worked(k)}. ${what}, and \`+\` cannot mix them.`, `${k.L} adds a text and something else. \`+\` cannot mix them.`], more: [dressed(k), '`str()` turns a number into text, and `int()` turns digits into a number.', /^\s*print\s*\(/.test(k.row) && 'A comma between the two shows both, one after the other.', 'With quotes around it a number is text too, and `+` joins two texts.'], ...(!dressed(k) && { fix: '"Coins: " + str(5)' }) }
     const comma = sides.includes('tuple') && sideBySide(k.rows)
     if (comma) return { species: 'crossed-sign', line: comma, span: undefined, say: `On line ${comma} a comma stands between two things, so I keep both, side by side.`, more: SIDE_BY_SIDE, fix: 'total = total + 5' }
     if (sides.includes('list') && (wholeRow(k) ?? wholeCall(k))) return wholeRow(k) ?? wholeCall(k)
     if (/^\+=?$/.test(op) && sides.includes('list')) return { species: 'wrong-jar', say: [`${k.L} works out ${worked(k)}. ${what}, and \`+\` joins only two lists.`, `${k.L} adds a list and something else. \`+\` joins only two lists.`], more: '`.append()` puts one thing at the end of a list.', fix: 'bag = [1, 2]\nbag.append(3)' }
     if (text) return { species: 'paper-number', say: [`${k.L} works out ${worked(k)}. ${what}, and \`${op}\` needs numbers.`, `${k.L} uses \`${op}\` on a text. It needs numbers.`], more: [dressed(k), 'Digits in quotes are text. `int()` makes a number of them.', 'Digits in quotes are text. Without the quotes they are a number.'], ...(!dressed(k) && { fix: 'int("7") - 2   # 5' }) }
-    return { species: 'wrong-jar', say: [`${k.L} works out ${worked(k)}. ${what}, and \`${op}\` does not work on those.`, `${k.L} uses \`${op}\` on two kinds of value that it does not work on.`], more: 'Say what kind each side is. Then take one thing out of the row, or change the sign.' }
+    const row = sides.some(s => /^(int|float)$/.test(s ?? '')) && sides.some(s => /^(list|tuple|dict|set)$/.test(s ?? '')) && names(k.piece || k.row).find(n => n !== names(k.piece || k.row).at(-1) || sides[1] !== 'int')
+    if (row) return { species: 'wrong-jar', say: [`${k.L} works out ${worked(k)}. ${what}, and \`${op}\` needs a number on both sides.`, `${k.L} uses \`${op}\` on a row of things. It needs a number on both sides.`], more: [`\`len(${row})\` is a number. It says how many are in there.`, '`len()` says how many things are in a row, and that is a number.'], fix: row === 'cups' ? 'len(eggs) - 1' : 'len(cups) - 1' }
+    return { species: 'wrong-jar', say: [`${k.L} works out ${worked(k)}. ${what}, and \`${op}\` does not work on those.`, `${k.L} uses \`${op}\` on two kinds of value that it does not work on.`], more: 'Say what kind each side is. Then take one thing out of the row, or change the mark between them.' }
   }],
   [/^TypeError$/, /can't multiply sequence by non-int of type '(\w+)'/, 'paper-number', k => (k.m[1] === 'float' ? { species: 'cut-coin', say: `${k.L} repeats something ${k.parts[1] ? tick(k.parts[1]) : 'half a'} times. I can only repeat a whole number of times.`, more: '`//` gives a whole number, and so does `int()`.' } : { say: [`${k.L} works out ${worked(k)}. With \`*\`, at least one side has to be a number.`, `${k.L} multiplies, and neither side is a number.`], more: 'Digits in quotes are text. `int()` makes a number of them.', fix: 'int("7") * 2   # 14' })],
   [/^TypeError$/, /'(\S+)' not supported between instances of '(\w+)' and '(\w+)'/, 'paper-number', k => {
     const text = k.m[2] === 'str' || k.m[3] === 'str', digits = k.parts.some(p => /^['"]\d+['"]$/.test(p))
     if ((k.m[2] === 'list' || k.m[3] === 'list') && (wholeRow(k) ?? wholeCall(k))) return wholeRow(k) ?? wholeCall(k)
-    const comma = [k.m[2], k.m[3]].includes('tuple') && sideBySide(k.rows)
+    const comma = [k.m[2], k.m[3]].includes('tuple') && sideBySide(k.rows), named = nameInQuotes(k)
+    if (named) return named
     if (comma) return { species: 'crossed-sign', line: comma, span: undefined, say: `On line ${comma} a comma stands between two things, so I keep both, side by side.`, more: SIDE_BY_SIDE, fix: 'total = total + 5' }
     return { species: text && (digits || !k.parts.length) ? 'paper-number' : 'wrong-jar', say: [`${k.L} asks ${worked(k)}. That is ${kind(k.m[2])} and ${kind(k.m[3])}, and neither can be the bigger one.`, `${k.L} compares ${kind(k.m[2])} with ${kind(k.m[3])}. Neither can be the bigger one.`], more: text ? [dressed(k), '`int()` turns digits into a number. After that they can be compared.', 'Digits in quotes are text. Without the quotes they are a number.'] : 'Two values can be put in order only when they are of one kind.' }
   }],
@@ -452,10 +467,11 @@ const ROWS: Row[] = [
   }],
   [/^TypeError$/, /^print\(\) got an unexpected keyword argument '(\w+)'/, 'lone-equals', k => {
     const name = k.m[1]!; if (k.d.near) return undefined
-    // It has a value already, so this was meant as a question. Without one it was meant to be saved.
-    return k.known.includes(name) || setOn(k, name).some(l => l !== k.line)
-      ? { say: `${k.L} asks with one \`=\`. One \`=\` saves a value, it asks nothing.`, more: 'Two of them, `==`, ask if both sides are the same.', fix: 'print(n == 5)' }
-      : { say: `${k.L} wants to save \`${name}\` inside the brackets of \`print\`. A \`print\` only shows things.`, more: 'Save it on a line of its own, and show it on the next one.', fix: 'pet = "Milo"\nprint(pet)' }
+    // It has a value already, and the job asks something? Then this was meant as a question. `now = now - 4` never is one.
+    const put = new RegExp(`(?<![\\w.])${name}\\s*=(?!=)\\s*((?:[^(),]|\\([^()]*\\))+)`).exec(noText(k.row)), piece = put ? k.row.slice(put.index, put.index + put[0].length).trim() : undefined
+    return (k.known.includes(name) || setOn(k, name).some(l => l !== k.line)) && /[<>]|[=!]=/.test(noText(k.answer)) && !names(put?.[1] ?? '').includes(name)
+      ? { say: `${k.L} asks with one \`=\`. One \`=\` saves a value, it asks nothing.`, more: ['Two of them, `==`, ask if both sides are the same.', 'The marks that ask are `<`, `>`, `<=` and `>=`.', 'The marks that ask are `<` and `>`.'], fix: 'print(n == 5)' }
+      : { say: [piece && `A \`print\` can only show. Put ${tick(short(piece, 40))} on a line of its own above it.`, `${k.L} wants to save \`${name}\` inside the brackets of \`print\`. A \`print\` only shows things.`], more: 'First comes the line that changes the value, and then the `print` that shows it.', fix: name === 'coins' ? 'cups = cups + 5\nprint(cups)' : 'coins = coins + 5\nprint(coins)' }
   }],
   [/^TypeError$/, /([\w.]+)\(\) got an unexpected keyword argument '(\w+)'/, 'nearly', k => ({ say: `${k.L} hands \`${k.m[1]!.split('.').at(-1)}\` a value called \`${k.m[2]}\`, and it has no such name.${k.d.near ? ` It has \`${k.d.near}\`.` : ''}`, more: k.m[1] === 'print' ? 'One `=` in the brackets names a value. `print` knows only `sep` and `end`. To ask, use `==`.' : 'One `=` in the brackets of a call has to use a name from the brackets of the `def`.' })],
   [/^TypeError$/, /([\w.]+)\(\) got multiple values for argument '(\w+)'/, 'extra-guest', k => ({ say: `${k.L} hands \`${k.m[1]!.split('.').at(-1)}\` two values for \`${k.m[2]}\`.`, more: 'The first value already went to the first name. Count along the brackets.' })],
@@ -564,7 +580,7 @@ const ROWS: Row[] = [
 const touching = (k: Look, code: string): Told => {
   // where the way asks something, a comma would only hide what is missing
   const right = noText(k.answer), asks = /[<>]|[=!]=/.test(right) && !right.includes(',')
-  return { say: [`On line ${k.line} two things stand side by side with nothing between them, \`${short(code, 30)}\`.`, `On line ${k.line} two things stand side by side with nothing between them.`], ...(asks ? { more: ['A sign that asks goes in between, like `<` or `==`.', 'A sign that asks goes in between, like `<`.', 'A sign goes in between that says what to do with the two.'], fix: 'print(n < 5)' } : { more: 'Things in brackets need a `,` between them. To join two texts, use `+`.', fix: 'print("Tea for", guest)' }) }
+  return { say: [`On line ${k.line} two things stand side by side with nothing between them, \`${short(code, 30)}\`.`, `On line ${k.line} two things stand side by side with nothing between them.`], ...(asks ? { more: ['A mark that asks goes in between, like `<` or `==`.', 'A mark that asks goes in between, like `<`.', 'A mark goes in between that says what to do with the two.'], fix: 'print(n < 5)' } : { more: 'Things in brackets need a `,` between them. To join two texts, use `+`.', fix: 'print("Tea for", guest)' }) }
 }
 
 /** `print(Good evening)`, `boat = SOUP BOAT`: a whole sentence without quotes. */
@@ -579,10 +595,17 @@ function bareWords(k: Look): Told | undefined {
   return { say: [`The words ${tick(short(inside, 30))} on line ${k.line} have no quotes around them. So I do not see where they start and stop.`, `The words on line ${k.line} have no quotes around them. So I do not see where they start and stop.`], more: 'Put a quote mark in front of them and the same one behind.', fix: put ? `${name === 'pet' ? 'cat' : 'pet'} = "Old Milo"` : 'print("tea at five")' }
 }
 
+/** `24 sweets`, where a note for people was asked for: the `#` in front of it is missing. */
+function noteLost(k: Look): Told | undefined {
+  const row = k.row.trim()
+  if (!/^\s*#/m.test(k.answer) || k.rows.some(r => /^\s*#/.test(r)) || !/[A-Za-z]/.test(row) || /["'`()=[\]{}<>:]/.test(row) || WORD.test(/^[A-Za-z_]\w*/.exec(row)?.[0] ?? '')) return undefined
+  return { species: 'bare-word', span: undefined, say: `Is line ${k.line} a note for people? Then it starts with \`#\`.`, more: 'Behind a `#` I stop reading, so anything can stand there.', fix: '# about 30 cups' }
+}
+
 /** `i am bo`, or `I'm bo.`: somebody talks to the sign, and no order puts it up there. */
 function plainWords(k: Look): Told | undefined {
   const row = k.row.trim(), words = row.match(/[A-Za-z_]\w*/g) ?? []
-  if (!prints(k) || !/^[A-Za-z][\w\s.,!?'’-]*$/.test(row) || WORD.test(words[0]!) || BUILTIN.test(words[0]!) || words.some(w => k.known.includes(w) || setOn(k, w).length || madeOn(k, w))) return undefined
+  if (!prints(k) || !words.length || !/^[A-Za-z\d][\w\s.,!?'’-]*$/.test(row) || (/^\d/.test(row) && words.some(w => SPOKEN[w])) || WORD.test(words[0]!) || BUILTIN.test(words[0]!) || words.some(w => k.known.includes(w) || setOn(k, w).length || madeOn(k, w))) return undefined
   // `foo.bar` and `a - b` are meant for me, `see you. bye` is not
   if (/\w\.\w|\s-\s|\w-\w/.test(row)) return undefined
   return { species: 'bare-word', span: undefined, say: words.length > 1 ? `${k.L} has words on it and no \`print\`, so I do not say them.` : `${k.L} has a word on it and no \`print\`, so I do not say it.`, more: `Tell me to say ${words.length > 1 ? 'them' : 'it'}. The words stand between two quotes.`, fix: 'print("hi")' }
@@ -623,7 +646,7 @@ function stranger(k: Look): Told | undefined {
   if (tool) return { ...here, species: 'nearly', say: `${k.L} says \`${word}\`. I do not know \`${word}\`. I only know \`${tool}\`.`, more: 'Put the two side by side and compare them letter by letter.' }
   const put = !!first && (k.known.includes(first) || setOn(k, first).length > 0) && !/=/.test(k.row)
   return { ...here, say: `${k.L} says \`${word}\`, and I do not know that word.`, more: [
-    SPOKEN[word] && `I know a sign for that, \`${SPOKEN[word]}\`.`,
+    SPOKEN[word] && `I know a mark for that, \`${SPOKEN[word]}\`.`,
     word === 'between' && 'Ask two questions, one for each end, and put `and` in the middle.',
     word === 'to' && /^\s*for\b/.test(k.row) && '`range(1, 4)` counts for me, 1, 2, 3. The last number is where it stops.',
     put && `To put something new into \`${first}\`, write \`=\` behind it and then the value.`,
@@ -641,10 +664,10 @@ function sideways(k: Look): Told | undefined {
 
 /** `pile = crates 2`: two values side by side, and nobody says what to do with them. */
 function besides(k: Look): Told | undefined {
-  const right = /^\s*(?:[A-Za-z_][\w.]*\s*=(?!=)|return\b)\s*(.+)$/.exec(noText(k.row))?.[1]
+  const right = /^\s*(?:[A-Za-z_][\w.]*\s*=(?!=)|return\b)\s*(.+)$/.exec(noText(k.row))?.[1] ?? /^\s*\d+(?:\.\d+)?\s+[A-Za-z_]\w*\s*$/.exec(noText(k.row))?.[0]
   const [, a = '', b = ''] = /(?:^|[\s(+\-*/%])([A-Za-z_]\w*|\d+(?:\.\d+)?)\s+([A-Za-z_]\w*|\d+(?:\.\d+)?)(?=\s*(?:$|[)+\-*/%]))/.exec(right ?? '') ?? []
   if (!a || [a, b].some(w => WORD.test(w) || w === 'x' || w in SPOKEN)) return undefined
-  return { say: `On line ${k.line} \`${a}\` and \`${b}\` stand side by side, and nothing says what to do with them.`, more: ['A sign goes in between. `*` is for times, `+` for more and `-` for less.', 'A sign goes in between. `*` is for times and `-` is for less.', 'A sign goes in between. `+` is for more and `-` for less.', 'Something has to stand in between that says what happens with the two.'] }
+  return { say: `On line ${k.line} \`${a}\` and \`${b}\` stand side by side, and nothing says what to do with them.`, more: [!/=|\breturn\b/.test(k.row) && 'If that line is a note for people, a `#` goes in front of it.', 'A mark goes in between. `*` is for times, `+` for more and `-` for less.', 'A mark goes in between. `*` is for times and `-` is for less.', 'A mark goes in between. `+` is for more and `-` for less.', 'Something has to stand in between that says what happens with the two.'] }
 }
 
 /** The loop around a line that was at work when the program was stopped: the closest one that can go on for ever. */
