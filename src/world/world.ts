@@ -14,7 +14,7 @@ import { seaGeometry } from '../render/paint/sea'
 import { LAMPS, ZONES } from '../render/shaders'
 import { Answer } from './answers'
 import { Sign, type Easel, type Face } from './sign'
-import { haloMesh, Mover, smokeMesh } from './extras'
+import { haloMesh, Mover } from './extras'
 import { Title } from './title'
 import type { OwnerLook } from '../content/town'
 import { places as cast } from '../content/town/all'
@@ -39,11 +39,13 @@ import { nameMesh, paintedNames } from './letters'
 import { BEACON, boardOf, CLIMBS, DOOR, H, HIGH, LOW, PERCH, ROOF, spanOf, type Climb } from './lot'
 import { Pen, Sink, SIZES, type V3 } from './pen'
 import { Folk, type Colours, type Holds } from './people'
+import { numberOf } from './life/town/somebody'
 import { Follow, Glide, view, type Spot, type View } from './follow'
 import { easel as easelOf, shotOf, spots, type Frame, type Lens, type ShotKind } from './shot'
 import { sites } from './sites'
 import type { Thing } from './sites/site'
 import { Sky } from './sky'
+import { smokeMesh } from './smoke'
 import { FACADE, useStrip, yawAt, type Lot } from './strip'
 import { Raid, Theft, type Swarm } from './swarm'
 
@@ -111,7 +113,7 @@ class Place {
     const names = w.paint ? paintedNames(b.notes.words, ink.glyphs, w.paint.words) : nameMesh(b.notes.words, ink.glyphs, w.sheet); if (names) { this.group.add(names); this.letters = new Theft(names, i + 3) }
     yield
     if (b.notes.halos.length) { const h = haloMesh(b.notes.halos, ink.halo); h.renderOrder = 5; this.group.add(h) }
-    if (b.notes.smoke.length) this.group.add(smokeMesh(b.notes.smoke, w.sheet))
+    if (b.notes.smoke.length) this.group.add(smokeMesh(b.notes.smoke, ink))
     if (q.kind === 'house') {
       const p = new Pen(new Sink()).at(l.s, FACADE, l.y); if (q.flip < 0) p.scale(-1, 1, 1)
       for (const m of frontOf(q.id).moves ?? []) {
@@ -120,7 +122,7 @@ class Place {
       }
       yield
       if (q.id === '65-strings' && w.paint) { this.animals = new TowerAnimals(ink, [l.tx, 0, -l.tz, l.x + l.tz * FACADE, 0, 1, 0, l.y, l.tz, 0, l.tx, l.z - l.tx * FACADE], i); this.group.add(this.animals.mesh); yield }
-      this.owner = w.person(cast.get(q.id)?.owner.look ?? { build: 'small', head: 'cap' }, 11 + i * 3); this.owner.zone = i
+      this.owner = w.person(cast.get(q.id)?.owner.look ?? { build: 'small', head: 'cap' }, numberOf(q.id, i)); this.owner.zone = i
     }
     const site = q.kind === 'site' && w.paint ? sites[q.id] : undefined
     if (site) { const m = site.make(w, l, i); this.thing = 'next' in m ? yield* m : m; this.group.add(this.thing.mesh); yield; this.owner = w.person(site.who, 11 + i * 3); this.owner.zone = i }
