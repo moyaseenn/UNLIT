@@ -77,6 +77,7 @@ export const place: Place = {
         planks: ['teabun', 'tea\nbun', 'bun'],
         right: 2,
         why: 'Opening with `"w"` empties the page before I write a word.',
+        but: ['`"w"` does not go on behind the old words. It starts an empty page.', 'The tea was gone before I wrote the bun.'],
       },
       tell: ['With `"w"` I open a page to write on it.', 'Whatever was on that page is gone. I do not ask first.'],
       scrap: {

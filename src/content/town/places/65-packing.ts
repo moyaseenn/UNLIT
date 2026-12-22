@@ -86,6 +86,7 @@ export const place: Place = {
         planks: ['0\n7\n1', '6\n0\n1', '6\n7\n1'],
         right: 1,
         why: 'Six fills no group, so 6 is left. Seven fits, so nothing is.',
+        but: ['No group of seven fits into 6. So all six are left.', 'One group of seven fits into 7. Then nothing is left.'],
       },
       tell: ['Groups of seven. Tell me what is left each time.', 'So `%` counts up, falls back to 0, and starts again.'],
       scrap: {

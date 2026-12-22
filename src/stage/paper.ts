@@ -19,6 +19,19 @@ export const seedOf = (s: string): number => [...s].reduce((h, c) => (Math.imul(
 
 const p = (x: number, y: number): string => `${x.toFixed(1)} ${y.toFixed(1)}`
 
+/** What a broad brush leaves on it: streaks along the paper, light where the lamp catches the upper edge and darker towards the lower one, like on the big order in the street. */
+function streaks(w: number, h: number, r: () => number, line: number): string {
+  let dark = '', light = ''
+  const n = Math.round(Math.min(30, 4 + (w * h) / 2400)), edge = line * 1.7
+  for (let i = 0; i < n; i++) {
+    const long = Math.min(w * 0.55, 16 + r() * 70), x = edge + r() * Math.max(1, w - edge * 2 - long), y = edge * 1.4 + r() * Math.max(1, h - edge * 2.8), fat = 0.8 + r() * 1.7, bend = (r() - 0.5) * 3
+    const one = `M${p(x, y)}Q${p(x + long * 0.4, y - fat + bend)} ${p(x + long, y + bend / 2)}Q${p(x + long * 0.5, y + fat + bend)} ${p(x, y)}Z`
+    if (i % 3) dark += one; else light += one
+  }
+  const along = (y: number, bow: number): string => `M${p(edge * 1.5, y)}Q${p(w * 0.5, y + bow)} ${p(w - edge * 1.6, y + bow * 0.3)}`
+  return `<path d="${dark}" fill="#cfa35f" opacity=".34"/><path d="${light}" fill="#fffdf2" opacity=".85"/><path d="${along(h - edge * 1.1, -line * 0.5)}" fill="none" stroke="#b98a4c" stroke-width="${(line * 1.15).toFixed(1)}" stroke-linecap="round" opacity=".32"/><path d="${along(edge, line * 0.4)}" fill="none" stroke="#fffdf2" stroke-width="${(line * 0.8).toFixed(1)}" stroke-linecap="round" opacity=".9"/>`
+}
+
 /** A sheet cut by hand. `torn` edges are ripped: t, r, b or l. */
 export function sheet(w: number, h: number, seed: number, torn = '', line = 3): string {
   const r = dice(seed)
@@ -42,7 +55,7 @@ export function sheet(w: number, h: number, seed: number, torn = '', line = 3): 
   const side = (k: string, a: readonly [number, number], b: readonly [number, number], out: readonly [number, number]): string =>
     torn.includes(k) ? rip(a, b, out) : `Q${p((a[0] + b[0]) / 2 + out[0] * j(5), (a[1] + b[1]) / 2 + out[1] * j(5))} ${p(b[0], b[1])}`
   const d = `M${p(c[0][0], c[0][1])}${side('t', c[0], c[1], [0, -1])}${side('r', c[1], c[2], [1, 0])}${side('b', c[2], c[3], [0, 1])}${side('l', c[3], c[0], [-1, 0])}Z`
-  return `<path d="${d}" transform="translate(${line} ${line * 1.6})" fill="${INK}" opacity=".5"/><path d="${d}" fill="#fdf0d2" stroke="${INK}" stroke-width="${line}" stroke-linejoin="round"/>`
+  return `<path d="${d}" transform="translate(${line} ${line * 1.6})" fill="${INK}" opacity=".5"/><path class="face" d="${d}" fill="#fdf0d2" stroke="${INK}" stroke-width="${line}" stroke-linejoin="round"/>${streaks(w, h, r, line)}`
 }
 
 /** A wooden peg that holds a paper on a rope, x from the paper's left corner. u: a hundredth of the window's height. */

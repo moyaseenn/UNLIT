@@ -1,37 +1,47 @@
 /**
  * Leap: three planks hang in the dark and only one says what the program says.
- * In the world you jump. Without one, you choose from tickets.
+ * In the world you jump. Without one, you choose from tickets. A wrong one stays
+ * there, crossed out, while the program shows what is right. Then Glim says why
+ * it wasn't yours, and why it is this one.
  */
 import type { Opener } from '../../content/town'
 import { shapeOf } from '../../world/shape'
 import type { Scene } from '../scene'
 import { toMoments } from '../script'
-import { choices } from './tickets'
+import { choices, type Chosen } from './tickets'
 
 export async function leap(s: Scene, o: Extract<Opener, { kind: 'leap' }>): Promise<boolean> {
   const { stage, spec, host, perf } = s
-  let ok: boolean
+  let ok: boolean, card: Chosen | undefined
   if (host.leap) {
     if (spec.tell[0]) s.glim(spec.tell[0])
     ok = (await s.until(host.leap(o.planks.map(p => shapeOf(p, true)), s.signal))) === o.right
     host.sound(ok ? 'right' : 'wrong')
     stage.glim.hide()
   } else {
-    // First what it's about, until it has been read, and then the question with its cards. Where the sentence ends in a question of its own, that's the one.
+    // First what it's about, until it has been read, and then the question with its cards. Cards without a question are only cards.
+    // Where the sentence ends in a question of its own, that's the one.
     const tell = spec.tell[0] ?? '', cut = tell.search(/[^.!?]*\?\s*$/), about = (cut < 0 ? tell : tell.slice(0, cut)).trim()
     if (about) { s.glim(about); await s.stay() }
-    ok = await choices(s, cut < 0 ? (s.album ? 'What will Git say?' : 'Which one will be on the sign?') : tell.slice(cut).trim(), [...o.planks], o.right, o.code.length)
+    card = await choices(s, cut < 0 ? (s.album ? 'What will Git say?' : 'Which one will be on the sign?') : tell.slice(cut).trim(), [...o.planks], o.right, o.code.length)
+    ok = card.ok
   }
-  const demo = await s.until(s.demo(o.code))
-  // Git says more than fits on a plank, so its own answer comes without an outline.
-  if (!s.album) host.board.want(shapeOf(o.planks[o.right]!, true))
-  perf.load(toMoments(demo.trace))
-  await perf.play({ first: 520, budget: 4200 })
-  s.here()
-  host.board.solid(true)
-  stage.flame.mood = ok ? 'proud' : 'calm'
-  s.glim(o.why)
-  await s.stay()
+  try {
+    const demo = await s.until(s.demo(o.code))
+    // Git says more than fits on a plank, so its own answer comes without an outline.
+    if (!s.album) host.board.want(shapeOf(o.planks[o.right]!, true))
+    perf.load(toMoments(demo.trace))
+    await perf.play({ first: 520, budget: 4200 })
+    s.here()
+    host.board.solid(true)
+    const but = ok || !card ? undefined : o.but?.[card.i > o.right ? card.i - 1 : card.i]
+    if (but) { s.glim(but, [card!.paper]); await s.stay() }
+    stage.flame.mood = ok ? 'proud' : 'calm'
+    s.glim(o.why, ok || !card ? [] : [card.paper])
+    await s.stay()
+  } finally {
+    if (!ok) card?.away()
+  }
   host.board.solid(false)
   host.board.want(null)
   stage.flame.mood = 'calm'
