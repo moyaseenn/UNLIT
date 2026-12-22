@@ -256,6 +256,8 @@ export class Folk {
   private self?: Somebody
   /** where we look at them from */
   private us = new Vector3(0, 0, 99)
+  /** the time that went by since they moved the last time. Half of them begin a picture later, so they take turns */
+  private owed = 9
   constructor(ink: Ink, private bones: Bones, mat: RawShaderMaterial, readonly who: OwnerLook, private seed: number, colours: Partial<Colours> = {}, private holds?: Holds) {
     this.t = seed * 3.7; this.v.set(REST)
     if (ink.painted) { // a living body in clothes (life/town). From the old pen comes only what they carry, and their bird or cat
@@ -345,7 +347,9 @@ export class Folk {
   }
 
   update(dt: number): void {
-    this.t += dt; this.aim(dt)
+    // whoever is further off moves thirty times a second, however fast the pictures come. Nobody sees it, and a slow laptop has time to breathe
+    this.owed += dt; if (this.self && this.owed < 0.026 && this.at.distanceToSquared(this.us) > 64) return
+    dt = Math.min(this.owed, 0.1); this.owed = this.owed > 8 && this.seed % 2 ? 0.013 : 0; this.t += dt; this.aim(dt)
     const s = this.shape, v = this.v, q = this.s, o = this.to, h = Math.min(dt, 1 / 30)
     for (let i = 0; i < K.n; i++) { const k = i >= K.brow ? 18 : i >= K.FL ? 26 : i >= K.L ? 13 : i >= K.nx ? 11 : 9; q[i]! += ((o[i]! - v[i]!) * k * k - 2 * 0.82 * k * q[i]!) * h; v[i]! += q[i]! * h }
     // walking feet go exactly where the walk puts them, a spring would let them slide
@@ -412,8 +416,8 @@ export class Folk {
   }
   /** Which lamps shine on them now. Once per picture, after update(). */
   light(time: number, camera: PerspectiveCamera): void {
-    this.us.copy(camera.position); if (!this.self) return
-    const s = this.along, z = FACADE - this.out; this.self.light(this.at, { time, zone: this.zone, camera, s, z }); this.things?.light(this.at, this.tall, { time, zone: this.zone, camera, s, back: z })
+    this.us.copy(camera.position); if (!this.self || this.owed > 0.0131) return
+    const s = this.along, z = FACADE - this.out; this.self.light(this.at, { time, zone: this.zone, camera, s, z }); if (this.things) this.things.mesh.visible = this.self.there; this.things?.light(this.at, this.tall, { time, zone: this.zone, camera, s, back: z })
   }
   /** What both hands do right now, seen from the chest: how they close round a thing, or how they just hang. The first one is their right, at -x */
   private grips(): [Grip | Free, Grip | Free] {
