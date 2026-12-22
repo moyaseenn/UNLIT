@@ -177,7 +177,7 @@ export const build: BuildPlan = {
         { code: `def moved(note):\n    if note == 0:\n        return 0\n    print(note + up)\n\n${lift}`, wish: 2, slip: 'prints inside the function instead of handing the note back, so None comes out too' },
         { code: `${moved}\nfor note in tune:\n    moved(note)\n    print(note)`, wish: 2, slip: 'calls the function and throws away what it hands back' },
       ],
-      done: 'A window went up. That is her. She heard it.',
+      done: 'The door went open up there. That is her. She heard it.',
       show: [{ tune: [4, 4, 0, 4, 0, 8], up: 2, top: 12 }],
     },
     {
@@ -295,7 +295,7 @@ export const build: BuildPlan = {
       { code: `${moved}\n${best}\n${count}\n${plays('for i in range(len(tune)):\n    if tune[i] == 0:\n        print(moved(tune[i - 1]))\n    else:\n        print(moved(tune[i]))\nprint(sounding(tune))')}\n${ask}`, wish: 5, slip: 'looks one place back in the tune, and after two rests there is only another rest' },
       { code: `${moved}\n${best}\n${count}\n${plays('for note in tune:\n    last = 0\n    if note != 0:\n        last = moved(note)\n    print(last)\nprint(sounding(tune))')}\n${ask}`, wish: 5, slip: 'forgets again at every note, because it starts anew inside the loop' },
     ],
-    done: 'She went all the way up. She likes it there. She stays.',
+    done: 'She went all the way up, to her own balcony. She waved.',
     show: [{ tune: [6, 0, 0, 3, 5, 9], up: 0, top: 9 }],
   },
   toy: 'The organ stands in Lamp Street with the stairs your program puts up, and you can climb them. Turn the roll to the next tune and hear it. On your sister\'s laptop it is her program that decides who falls into a rest.',

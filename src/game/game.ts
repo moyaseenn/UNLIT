@@ -4,9 +4,10 @@ import { sound } from '../audio'
 import type { Keys } from '../move/body'
 import { assetBytes, forgetAsset } from '../platform/assets'
 import { Glyphs } from '../render/glyphs'
-import { Pace } from '../render/pace'
+import { cardOf, guess, ladder, Meter, Pace } from '../render/pace'
 import { road } from '../content/path'
 import type { IslandId } from '../content/town'
+import type { Stand } from '../play/progress'
 import { places } from '../content/town/all'
 import { older } from '../play/made'
 import { openKeeper, WORDS, type Keeper } from '../play/save'
@@ -14,7 +15,9 @@ import type { Rect } from '../stage/plan'
 import { paperAt, press, step as speak } from '../stage/say'
 import { Stage } from '../stage/stage'
 import { loadFronts } from '../world/fronts'
+import { early } from '../world/raise'
 import { ISLANDS, islands } from '../world/islands'
+import { errand } from '../world/life/flame-errand'
 import { DOOR, H, type Climb } from '../world/lot'
 import { spots } from '../world/shot'
 import type { V3 } from '../world/pen'
@@ -82,6 +85,12 @@ export class Game {
   push: Partial<Keys> | null = null
   private jobs = new Set<(dt: number) => void>()
   private pace: Pace
+  /** nobody plays, somebody takes pictures: always as fine as it gets */
+  private looks: boolean
+  /** what the last time counts for: the same card and about as many dots */
+  private fineKey: string
+  /** something else than drawing was going on in this picture */
+  private odd = false
   private frames = 0
   private spots = new Map<string, Spot>()
   /** places that got their people and their old answers already */
@@ -89,6 +98,9 @@ export class Game {
   private here = -1
   /** houses where a sign still has to be hung up anew, once nobody stands on it */
   private later = new Set<number>()
+  /** a place went up in the last picture, and its answers don't hang yet */
+  private grown = false
+  private waking: Generator<void, void> | null = null
   private dark = document.createElement('div')
   private ears: Hear
 
@@ -100,10 +112,12 @@ export class Game {
     this.hints = new Hints(document.body, p => this.world.project(p)); this.hints.taken = () => this.overhead()
     this.dark.className = 'veil'; this.dark.style.opacity = '0'; document.body.append(this.dark)
     this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this); this.doorstep = new Doorstep(this); this.postcards = new Postcards(this); new Feel(this)
-    const sharp = devicePixelRatio > 1.4 ? 3 : 5
-    this.world.ink.setLevel(sharp); this.pace = new Pace(this.world.ink, sharp)
     const size = (): void => { this.world.ink.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); this.world.camera.aspect = innerWidth / innerHeight }
     addEventListener('resize', size); size()
+    // How finely it's drawn: like last time, or else a guess from the name of the card, and while the title is up it's measured (render/pace.ts). Pictures and films for looking at are always as fine as it gets
+    const { ink } = this.world, steps = ladder(devicePixelRatio), card = cardOf(ink), dots = innerWidth * innerHeight * Math.min(2, devicePixelRatio) ** 2
+    this.looks = params.has('film') || this.world.every > 1; this.fineKey = `${card} ${Math.round(dots / 2e5)}`; if (!this.looks) ink.meter = new Meter(ink)
+    this.pace = new Pace(r => ink.setLevel(r.level, r.part), steps, this.looks ? steps.length - 1 : this.lastFine() ?? guess(card, dots, steps))
     this.input.me = () => { const b = this.world.kid.group.position; return this.world.project([b.x, b.y + 0.9, b.z]) }
     this.input.onTouch = () => sound.unlock()
     this.input.onKey = code => this.key(code); this.hints.press = code => { sound.unlock(); this.key(code) }
@@ -118,29 +132,39 @@ export class Game {
   }
 
   async start(): Promise<void> {
-    const at = params.get('at')
-    const [keeper] = await Promise.all([openKeeper(), Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')])
-    this.keeper = keeper
-    if (at === null || params.has('save')) { this.book = new Kept(keeper); this.listen(keeper); await this.postcards.open() }
-    const last = this.book.stand(), was = last && this.book.seen('opening') && ISLANDS.includes(last.island) ? last : null
+    const at = params.get('at'); this.world.ink.early(this.world.scene, !params.has('plain')) // asks for the shaders of the first picture right away, they get built while everything else is on its way
     this.titling = at === null && !params.has('go') // the first picture is always the quay, wherever somebody stopped (front.ts)
+    const read = openKeeper().then(keeper => { this.keeper = keeper; if (at === null || params.has('save')) this.book = new Kept(keeper); return this.first(at) }) // as soon as the book is open we know which houses are needed, and they get built while paint and letters are on their way
+    await Promise.all([read, Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')])
+    if (at === null || params.has('save')) { this.listen(this.keeper!); await this.postcards.open() }
+    const was = this.stopped()
     if (at !== null) this.skipTo(at)
     else if (was && (!this.titling || was.island === 'saltwick')) this.sail(was.island, was.lot, was.x, was.y)
     else { this.sail('saltwick'); this.world.put(this.world.lot(0).s - 4.4) }
-    if (params.has('film')) Object.assign(window, { tick: (dt: number) => this.step(dt) }); else this.run()
+    if (params.has('film')) Object.assign(window, { tick: (dt: number) => this.step(dt) }); else void this.run()
     void import('../engine/python').then(m => m.python.warm())
     if (at === null) {
       const known = this.book.seen('opening')
       if (!params.has('go')) await front(this, was)
       const again = this.book.seen('opening')
       // The other laptop had kept our town, and it came back while we met (play/keepsake.ts). So it opens where we stopped.
-      if (again && !known) { const s = this.book.stand(); await this.veil(1, 0.3); this.sail(s?.island ?? 'saltwick', s?.lot, s?.x, s?.y); void this.veil(0, 0.6) }
+      if (again && !known) { const s = this.book.stand(); await Promise.all([this.veil(1, 0.3), this.expect(s?.island ?? 'saltwick', s?.lot)]); this.sail(s?.island ?? 'saltwick', s?.lot, s?.x, s?.y); void this.veil(0, 0.6) }
       if (!again) { await coldOpen(this); this.book.see('opening'); for (const l of this.world.island.lots) this.shine(l.id) }
       if (!this.book.seen('name')) void firstName(this).then(() => this.book.see('name'))
-      if (again) void this.doorstep.back()
+      if (again) void this.doorstep.back(0.3)
     } else void this.doorstep.back()
     this.scene = false; this.mood()
   }
+  /** Where the player stopped the last time, if there was one. */
+  private stopped(): Stand | null { const last = this.book.stand(); return last && this.book.seen('opening') && ISLANDS.includes(last.island) ? last : null }
+  /** The houses of the first picture (`skipTo`, `sail` and `front` put up the same ones), built beside the game. */
+  private async first(at: string | null): Promise<void> {
+    const was = this.stopped(), id: IslandId = at !== null ? this.islandOf(at) : was && (!this.titling || was.island === 'saltwick') ? was.island : 'saltwick', { lots } = islands[id](), to = lots.findIndex(l => l.id === (at ?? was?.lot)), few = (from: number, n: number): number[] => Array.from({ length: n }, (_, i) => from + i)
+    await early(id, [...(this.titling ? few(0, 7) : []), ...(at !== null ? [...few(to - 2, 5), 0, 1, 2] : few(to - 1, Math.max(0, to) + 4 - to))].filter((i, n, all) => lots[i] && all.indexOf(i) === n), !params.has('plain'))
+  }
+  private islandOf(lesson: string): IslandId { return road.find(r => r.lessons.includes(lesson))?.island ?? 'saltwick' }
+  /** Somebody is on their way to a landing: its houses are built while the ship is still at sea. */
+  async expect(id: IslandId, lot?: string): Promise<void> { const { lots } = islands[id](), to = Math.max(0, lots.findIndex(l => l.id === lot)); await early(id, [to, to + 1, to - 1, to + 2].filter(i => lots[i]), !!this.world.paint) }
   /** The save can have something to say, and lights can come into it from outside: from another window of the game, or from a store that woke up late. */
   private listen(keeper: Keeper): void {
     const file = older(), known = this.book.seen('opening')
@@ -167,9 +191,10 @@ export class Game {
   /** For testing: start at a building, with the ones before it alight. */
   private skipTo(id: string): void {
     const w = this.world
-    this.sail(road.find(r => r.lessons.includes(id))?.island ?? 'saltwick')
+    this.sail(this.islandOf(id))
     const to = Math.max(0, w.island.lots.findIndex(l => l.id === id))
-    w.island.lots.forEach((l, i) => { if (i < to || l.kind === 'set') w.light(i, 5, false) })
+    // as if we had written every house before it ourselves, so the one we look at is the next one that calls
+    w.island.lots.forEach((l, i) => { if (i < to || l.kind === 'set') w.light(i, 5, false); if (i < to && l.kind === 'house' && !params.has('save')) this.book.win(l.id, 3, null, '') })
     w.put(w.lot(to).s - 6.5); for (let i = to - 2; i < to + 3; i++) w.raiseLot(i)
   }
 
@@ -177,7 +202,7 @@ export class Game {
   /** Go to an island, as it was left, and stand somewhere on it. x and y in the metres of that place. */
   sail(id: IslandId, lot?: string, x?: number, y = 0): void {
     const w = this.world
-    this.spots.clear(); this.woken.clear(); this.hints.clear(); this.here = -1
+    this.spots.clear(); this.woken.clear(); this.waking = null; this.hints.clear(); this.here = -1
     // the words on the walls belong to the island we leave (world.open forgets them, but leaves them hanging)
     for (const all of (w as unknown as { answers: Map<number, ({ group: Object3D } | null)[]> }).answers.values()) for (const a of all) a?.group.removeFromParent()
     w.open(islands[id]())
@@ -202,21 +227,24 @@ export class Game {
   }
   /** Resting places and such that a beacon at this house brings along. */
   along(i: number): number[] { return this.world.island.lots.flatMap((l, j) => (l.kind !== 'house' && l.kind !== 'gate' && l.kind !== 'site' && !this.world.level(j) && this.stands(j) && j !== i ? [j] : [])) }
-  /** Places that were just built get their answers back on the wall. Nobody waits at a door that has no program behind it yet. */
-  wake(): void {
+  /** Places that were just built get their answers back on the wall. Nobody waits at a door that has no program behind it yet. In the street that goes a floor at a time, long before somebody gets there. */
+  private *rouse(): Generator<void, void> {
     const w = this.world
-    w.places.forEach((p, i) => {
-      if (!p || this.woken.has(i)) return
+    for (const [i, p] of w.places.entries()) {
+      if (!p || this.woken.has(i)) continue
       this.woken.add(i)
       const q = w.island.lots[i]!
-      if (q.kind !== 'house') return
+      if (q.kind !== 'house') continue
       if (!places.has(q.id) && p.owner) { w.goodbye(p.owner); p.owner = null }
-      this.hang(i)
-    })
+      yield* this.hanging(i)
+    }
     w.settle()
   }
+  /** All of it at once, where nobody sees the picture yet. */
+  wake(): void { for (const _ of this.waking ?? []); this.waking = null; for (const _ of this.rouse()); }
   /** What a house said goes back up on its wall, as far as it is alight. The wall somebody is writing on stays theirs. */
-  private hang(i: number): void {
+  private hang(i: number): void { for (const _ of this.hanging(i)); }
+  private *hanging(i: number): Generator<void, void> {
     const w = this.world, id = w.island.lots[i]!.id, said = this.book.answers(id), level = Math.min(4, this.book.level(id))
     places.get(id)?.floors.forEach((f, n) => { if (typeof f.task === 'object' && f.task.any) w.answer(i, n as Climb).invite() })
     for (let n = 0; n < level; n++) {
@@ -227,7 +255,7 @@ export class Game {
         if (w.body.on && wall.ledges.includes(w.body.on)) { this.later.add(i); continue }
         wall.keep(a)
       }
-      steps(wall, String(n + 1))
+      steps(wall, String(n + 1)); yield
     }
   }
   /** Something is alight in the book that the street doesn't show yet: the other player won it, or it happened while the opening played. loud: with the sound of it. */
@@ -252,20 +280,34 @@ export class Game {
   async veil(to: number, seconds = 0.5): Promise<void> { this.dark.style.transitionDuration = `${seconds}s`; this.dark.style.opacity = String(to); await this.wait(seconds) }
 
   // ---------------------------------------------------------------- the loop
-  private run(): void {
-    let last = performance.now()
+  private async run(): Promise<void> {
+    await null // whoever is called right after this still hangs up what the first picture shows
+    const w = this.world, { ink } = w, page = document.body.style; page.visibility = 'hidden'
+    ink.look(w.scene); await ink.warm.first() // every shader it needs, without stopping the page (render/warm.ts)
+    sound.prepare()
+    let last = performance.now(), turn = 0, work = 0, fine = this.pace.rung, since = 0
     const loop = (now: number): void => {
-      const dt = Math.min(0.05, Math.max(0, now - last) / 1000); last = now
-      this.pace.tick(dt); this.step(dt)
       requestAnimationFrame(loop)
+      if (this.pace.every === 2 && turn++ % 2) return // a screen twice as quick as the card: an even picture every other time
+      const gap = Math.max(0, now - last) / 1000, dt = Math.min(0.05, gap), b = w.body; last = now
+      const ground = !!(b.on || b.rope || b.line), still = this.busy || (!!b.on && Math.abs(b.vx) < 0.05); ink.moving = !still && !this.titling
+      if (!this.looks) this.pace.tick({ dt: gap, work, card: ink.meter?.read() ?? null, ground, still, early: this.titling, odd: this.odd })
+      this.odd = false; const from = performance.now(); this.step(dt); work = performance.now() - from
+      since = fine === this.pace.rung ? since + dt : 0; fine = this.pace.rung; if (since > 20 && since < 21) { since = 21; this.keepFine() }
+      if (page.visibility) page.visibility = ''
     }
     requestAnimationFrame(loop)
   }
+  /** how finely it drew the last time, on this card. A browser that keeps nothing has to find it out again, that's all */
+  private lastFine(): number | null { try { const [key, n] = (localStorage.getItem('unlit/fine') ?? '').split('|'); return key === this.fineKey && Number(n) >= 0 ? Number(n) : null } catch { return null } }
+  private keepFine(): void { try { localStorage.setItem('unlit/fine', `${this.fineKey}|${this.pace.rung}`) } catch { /* then not */ } }
   private step(dt: number): void {
     this.clock += dt; this.frames++
     const w = this.world
     this.ears.tick(w.update(dt, this.input.read(this.push ?? (this.busy ? {} : undefined))), dt, this.busy)
-    if (w.buildSome(w.body.x, w.body.face)) this.wake()
+    // the street goes on being built a little in every picture: one piece of a place, or one floor of its answers, never both
+    if (this.waking) { if (this.waking.next().done) this.waking = null } else if (this.grown) { this.grown = false; this.waking = this.rouse() } else this.grown = w.buildSome(w.body.x, w.body.face)
+    if (this.waking || this.grown) this.odd = true
     const at = w.island.strip.lotAt(w.body.x).i
     if (at !== this.here && w.body.on) { this.here = at; this.note() }
     if (this.later.size && this.frames % 12 === 0) { const all = [...this.later]; this.later.clear(); for (const i of all) if (w.places[i]) this.hang(i); w.settle() }
@@ -307,9 +349,9 @@ export class Game {
     const w = this.world, here = this.at()
     for (const s of this.spots.values()) if (!here && s.near()) this.hints.show(`spot ${s.id}`, () => s.at(), ['Enter'], s.label); else this.hints.hide(`spot ${s.id}`)
     this.closed()
-    if (!here) { this.hints.hide('door'); return }
+    if (!here || !errand.home) { this.hints.hide('door'); return } // (not before the flame is back in the lantern either: the key would lie right over it)
     const { id } = w.island.lots[here.i]!, me = w.kid.group.position
-    this.hints.show('door', () => [me.x, me.y, me.z], ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'))
+    this.hints.show('door', () => [me.x, me.y, me.z], ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'Write yours too' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'))
   }
   /** What a key in the air gives way to: somebody's words, lamps, the names over the doors, and every face but ours (it hangs over that one). */
   private overhead(): Rect[] {

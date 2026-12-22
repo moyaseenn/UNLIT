@@ -57,12 +57,18 @@ describe('the bank', () => {
     expect(made).toEqual([200, 210, 220, 240])
   })
 
-  it('hands over a sound at once if it has to, and keeps it', () => {
-    const { helper, bank } = withHelper()
+  it('hands over a sound at once if nobody helps it, and keeps it', () => {
+    const bank = new Bank(RATE, 'now')
     const first = bank.get(note(300))
     expect(first.length).toBeGreaterThan(1000)
     expect(bank.get(note(300))).toBe(first)
-    expect(helper.orders).toHaveLength(0)
+  })
+
+  it('never makes one itself while somebody helps it, or the picture would stop: it orders it and stays silent this once', () => {
+    const { helper, bank } = withHelper()
+    expect(bank.get(note(300)).length).toBeLessThan(100)
+    expect(helper.orders).toHaveLength(1)
+    expect(bank.ready(note(300))).toBe(false)
   })
 
   it('goes on alone when the helper cannot start', () => {

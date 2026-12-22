@@ -171,6 +171,8 @@ export class Body {
   /** metres along the ground since they last stood still */
   ran = 0
   private skip: Ledge | null = null
+  /** What she has let go of: whatever lies at that height, or the next letter in the row would catch her in the same moment. It ends when she's out of reach of it, or lands. */
+  private skips(l: Ledge, x: number): boolean { return !!this.skip && (l === this.skip || (!l.stone && Math.abs(topAt(l, x) - topAt(this.skip, x)) < 0.1)) }
   private passed = new Set<string>()
   private wasAt = { x: 0, y: 0 }
   private wasOn: Ledge | null = null
@@ -220,7 +222,7 @@ export class Body {
       if (v > 1.5) continue
       let top = -Infinity
       for (const l of ground.ledges(x, 1.5)) {
-        if ((!l.lit && !l.stone) || l === this.skip || x < l.x0 - HALF || x > l.x1 + HALF) continue
+        if ((!l.lit && !l.stone) || this.skips(l, x) || x < l.x0 - HALF || x > l.x1 + HALF) continue
         const at = topAt(l, x)
         if (at > top && y <= at && (v <= 0 && from >= at - 0.02 ? true : from <= at && y >= at - MANTLE && (v <= 0 || !l.stone))) { top = at; on = l }
       }
@@ -332,7 +334,7 @@ export class Body {
     }
     // Up a kerb, a sill, the floor of a lift: anything this low is simply stepped on to.
     const floor = topAt(this.on!, this.x)
-    const kerb = ground.ledges(this.x, 1).find(l => l !== this.on && l !== this.skip && l.lit && !l.bounce && this.x >= l.x0 && this.x <= l.x1 && topAt(l, this.x) > floor + 0.02 && topAt(l, this.x) < floor + KERB)
+    const kerb = ground.ledges(this.x, 1).find(l => l !== this.on && !this.skips(l, this.x) && l.lit && !l.bounce && this.x >= l.x0 && this.x <= l.x1 && topAt(l, this.x) > floor + 0.02 && topAt(l, this.x) < floor + KERB)
     if (kerb) this.on = kerb
     this.y = topAt(this.on!, this.x)
     const up = this.y - topAt(on, this.x)
@@ -363,7 +365,7 @@ export class Body {
     let best: Ledge | null = null
     let bestTop = -Infinity
     for (const l of near) {
-      if (l === this.skip || this.x < l.x0 - HALF || this.x > l.x1 + HALF) continue
+      if (this.skips(l, this.x) || this.x < l.x0 - HALF || this.x > l.x1 + HALF) continue
       const top = topAt(l, this.x)
       if (!l.lit && !l.stone) {
         if (this.vy < 0 && from >= top - 0.02 && this.y < top && !this.passed.has(l.id)) {
@@ -386,6 +388,7 @@ export class Body {
       if (from < bestTop - 0.02) this.ease(0, bestTop - this.y, 0, this.vy, 40) // from below: the hands pull her up
       this.y = bestTop
       this.airTime = 0
+      this.skip = null
       this.passed.clear()
       if (best.bounce && !keys.down) {
         this.vy = thrust(best.bounce)
