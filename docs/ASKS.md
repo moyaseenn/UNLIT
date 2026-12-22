@@ -277,3 +277,23 @@ After 1 AM, keep going by yourself with three helpers, two who make things and o
 You're done when everything in here and all six classes are in the real game, and two new helpers in a row, who only read my page, play all of it and find nothing. At 85 percent of my week you stop, save everything and tell me what's still open. Send me a picture or a short film when something big is in, and never tell me it's done when it isn't.
 
 (And in Mo's own words in the same message:) also make the map the where to march the art style as well bc it looks so ugly
+
+## 18. Mo, Monday December 21, 2026, about 11:17 PM (word for word): the one with the red hood, no clock, CS 65 and CS 66 perfected
+
+I saw the new character with the red hood (/private/tmp/claude-501/s/516681833179/scratchpad/alive/new-character-for-mo.jpg), and that's exactly the one. From now on, every character in the game has to look that good, so the second player, everybody in town, every street and every island. Put that picture on my page, so everybody knows.
+
+And scratch the time. There's no 12:30 and no 1 AM anymore. Keep building with all your helpers until you're really done or 80 percent of my week is used up, whatever comes first. That beats the times, the three helpers and the 85 percent in my last prompt. Everything else in there still counts.
+
+My minimum is CS 65 and CS 66, perfected. In your plan CS 66 is still near the end, so change that. CS 65 is first, CS 66 is right behind it and gets its own helpers now, for example the two who did Java, and the other four classes get whatever's left after that. Perfected means every house on these two islands plays from start to finish, and somebody who's never coded understands every step, has fun, and can really do it alone at the end.
+
+The visuals are a big part of that. If the game doesn't look good or it's hard to understand what's going on, nobody's gonna play it. So every street, every person and every coding screen on these two islands has to look as good as the new character, and I always know where to look and what to do next.
+
+Keep doing research on her until she's perfect, and don't stop at the first version that's okay. Look up how real people walk, run, jump, land, stop, turn, climb and carry something heavy, with films, photos and the math, and put her next to it, picture by picture. Do the same for how people react. Maybe she flinches when a moth comes at her, she's happy when a light goes on, and she looks at whoever's talking to her. I want to see it in her whole body, not only in her face. Her cloak, her scarf, the stick and the lantern have real weight and follow when she moves.
+
+This is what I still see on her. The fingers don't close around the stick, the lantern covers her face in the turn, a hand pokes through the cloak, and a hard shadow cuts her face in half.
+
+Then do all of that with every other character, the same research, the same kind of body, the same paint, real hands, and their own age, size, face, hair, clothes, walk and reactions. Begin with the ones I meet first, like the old lady with the bun, because she stands right next to the new one and looks like a wooden doll. Nobody's done until they stand next to the one with the red hood, up close, and look just as good.
+
+But don't hurt the rest of the game for it. Nothing that's already good gets worse or gets left out, not the learning, not the houses, and not the real math in everything that moves. The moths are a good example. Up close they're still paper shapes, so look up how real moths flap, fly and circle a light, and make them look and move like that. The game always opens.
+
+Check my usage every half hour. At 78 percent nobody starts anything new, and at 80 everybody stops, everything's saved, the game opens, and you tell me what isn't done yet. If you're done before that, that's fine by me, but look at everything once more first. And send me one picture with all the new characters together.
