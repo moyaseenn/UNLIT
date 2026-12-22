@@ -196,8 +196,8 @@ export class Scene {
     const { text, u } = this.stage.plan
     const doc = e.code.split('\n').length
     const last = e.box(doc)
-    // A long program goes on below the edge. Then the words hang over its last lines.
-    if (!last || last.y1 > text.y1 - u * 9) return { x: text.x0 + u * 6, y: text.y1 - u * 9 }
+    // A program that goes on below the edge leaves the very bottom of the screen, beside the keys.
+    if (!last || last.y1 > text.y1 - u) return { x: text.x0 + u * 6, y: text.y1 - u }
     return { x: last?.x0 ?? text.x0 + u * 6, y: (last?.y1 ?? text.y0 + u * 8) + u * 1.6 + this.stage.machineRoom }
   }
 

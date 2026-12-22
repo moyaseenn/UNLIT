@@ -16,7 +16,7 @@ import type { V3 } from '../world/pen'
 import { World } from '../world/world'
 import { Scratch, type Book } from './book'
 import { coldOpen, firstName } from './cold-open'
-import { enter, nextClimb } from './door'
+import { enter, nextClimb, steps } from './door'
 import { front } from './front'
 import { hear } from './hear'
 import { Hints } from './hint'
@@ -76,6 +76,12 @@ export class Game {
     this.input.me = () => { const b = this.world.kid.group.position; return this.world.project([b.x, b.y + 0.9, b.z]) }
     this.input.onTouch = () => sound.unlock()
     this.input.onKey = code => this.key(code)
+    // The graphics card can throw everything away, for instance after a long sleep. The save has it all, so the game just opens again.
+    view.addEventListener('webglcontextlost', e => { e.preventDefault(); this.note() })
+    view.addEventListener('webglcontextrestored', () => {
+      const last = Number(sessionStorage.getItem('unlit/again') ?? 0)
+      if (Date.now() - last > 30_000) { sessionStorage.setItem('unlit/again', String(Date.now())); location.reload() }
+    })
     // Before the keeper listens to the same two, so that the last steps are in what it writes down.
     addEventListener('pagehide', () => this.note()); document.addEventListener('visibilitychange', () => document.hidden && this.note())
   }
@@ -101,7 +107,7 @@ export class Game {
   /** The painted look (docs/PAINT.md). It has to be there before a street is opened, because it decides how the houses are built. Without its picture the town still stands, only plain. ?plain leaves it off, to compare. */
   private async paint(): Promise<void> {
     if (params.has('plain')) return
-    try { await this.world.usePaint(new Blob([await assetBytes('paint/strips.webp')])); forgetAsset('paint/strips.webp') } catch (e) { console.warn('no paint today:', e) }
+    try { await this.world.usePaint(new Blob([await assetBytes('paint/strips.webp')])); forgetAsset('paint/strips.webp'); await this.world.paint!.own.want('tower', new Blob([await assetBytes('paint/tower.webp')])); forgetAsset('paint/tower.webp') } catch (e) { console.warn('no paint today:', e) }
   }
   /** For testing: start at a building, with the ones before it alight. */
   private skipTo(id: string): void {
@@ -148,7 +154,8 @@ export class Game {
       const q = w.island.lots[i]!
       if (q.kind !== 'house') return
       if (!places.has(q.id) && p.owner) { w.goodbye(p.owner); p.owner = null }
-      this.book.answers(q.id).forEach((a, n) => { if (a && this.book.level(q.id) > n) w.answer(i, n as Climb).keep(a) })
+      const said = this.book.answers(q.id), level = Math.min(4, this.book.level(q.id))
+      for (let n = 0; n < level; n++) { const wall = w.answer(i, n as Climb), a = said[n]; if (a) wall.keep(a); steps(wall, String(n + 1)) }
     })
     w.settle()
   }
