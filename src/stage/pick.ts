@@ -68,6 +68,7 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     b.style.fontSize = `${o.size}px`
     b.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
     const no = document.createElement('i')
+    no.className = 'cap'
     no.textContent = String(i + 1)
     b.append(no)
     if (t.text) {
@@ -105,6 +106,7 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
   return new Promise<Picked>((done, left) => {
     const look = (i: number): void => {
       on = (i + els.length) % els.length
+      layer.classList.add('looks')
       els.forEach((e, k) => e.classList.toggle('on', k === on))
       o.onLook?.(on)
     }
