@@ -6,6 +6,8 @@ By people C, Monday, December 21, 2026. For whoever builds, lights or paints our
 
 **See it first:** the film `~/Developer/unlit-try/shots/people-c/ink-test.mp4` (52 s) and the sheet `ink-test.png` next to it.
 
+**What the judges picked (December 21).** Judges who hadn't made it compared the ways to ink a person. What won: one calm black shape that follows the form, plus one brushed passage of uneven strokes. What lost: strokes as even as the teeth of a comb, a brown line between light and shade, and scraps smaller than about 1 percent of the body. Our girl with the red hood and everybody in town are painted that way (`tools/paint/life/`).
+
 ## 1. The short version
 1. **Hardly any maker leaves the black to the computer.** Somebody draws or paints the shape and the computer only moves it or switches it on [4, 5, 6, 11, 20, 44], or somebody bends the light by hand until the black sits right [27]. Black worked out by the plain rule is what looks like a computer.
 2. **How Ultimate Spider-Man did it isn't written down on any page I could open.** Its makers say the ink inside the body mattered as much as the outer line, and a report says the first months went into that one shader [1, 41]. The rest is what we read out of the pictures.
