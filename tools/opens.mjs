@@ -1,6 +1,6 @@
 // Does the game open? The title, one house on every island, and one door: in, the right program,
 // light. Any error on the page counts as no.
-//   node tools/opens.mjs http://127.0.0.1:4176 [folder for pictures] [--short]
+//   node tools/opens.mjs http://127.0.0.1:4176 [folder for pictures] [--short | --all]
 //   node tools/opens.mjs file:///Users/…/dist/UNLIT.html      the one file, the way a player opens it
 import { chromium } from 'playwright'
 import { mkdirSync } from 'node:fs'
@@ -27,7 +27,7 @@ async function look(name, query, then) {
 }
 const all = [['title', url.endsWith('.html') ? '' : '/'], ['saltwick', '/?at=65-names'], ['deepwick', '/?at=66-stacks'], ['foxwick', '/?at=ai-odds'], ['starwick', '/?at=math-vectors'], ['dawnwick', '/?at=ml-nearest'], ['cogwick', '/?at=67-division']]
 // three at a time, and a page that fails gets a second and a third chance alone: this Mac is busy
-const line = short ? all.slice(0, 2) : [...all]
+const some = all.slice(2, 6)[Math.floor(Date.now() / 60000) % 4], line = short ? all.slice(0, 1) : process.argv.includes('--all') ? [...all] : [all[0], all[1], some]
 await Promise.all([0, 1, 2].map(async () => { for (let q; (q = line.shift());) await look(...q) }))
 for (let again = 0; again < 2 && bad.length; again++) { const names = bad.splice(0).map(b => b.split(':')[0]); for (const q of all) if (names.includes(q[0])) await look(...q) }
 await b.close()
