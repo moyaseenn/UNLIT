@@ -90,8 +90,8 @@ const landing: SetPiece = {
   },
   ledges: [{ x0: 2.22, x1: 4.48, y: 0.87 }, { x0: 3.46, x1: 4.5, y: 1.71 }],
   people: [
-    some(who('broad', 'cap', 'apron'), [-2.6, 0, 0.12], 'talk', { face: 0.25 }), some(who('child', 'short'), [0.4, 0, 3.6], 'wave', { face: -0.4 }), some(who('old', 'bun', 'cane'), [-0.3, 0, 2.7], 'idle', { face: -0.9 }),
-    some(who('tall', 'hat', 'bag'), [5.4, 0, 3.4], 'walk', { stroll: 5, face: 0 }), some(who('small', 'headscarf', 'bird'), [-4.2, 0, 3.3], 'wave', { face: 0.5 }),
+    some(who('broad', 'cap', 'apron'), [-2.6, 0, 0.12], 'talk', { face: 0.25 }), some(who('child', 'short'), [0.28, 0, 0.9], 'wave', { face: -0.3 }), some(who('old', 'bun', 'cane'), [1.85, 0, 0.75], 'idle', { face: -0.6 }),
+    some(who('tall', 'hat', 'bag'), [4.72, 0, 0.8], 'lean', { face: -0.3 }), some(who('small', 'headscarf', 'bird'), [-4.25, 0, 0.95], 'wave', { face: 0.4 }),
   ],
   gulls: [[-3.5, 7.56, -0.15], [-1.0, 7.77, -0.15], [0.1, 7.46, -0.15]],
 }
@@ -109,7 +109,7 @@ const market: SetPiece = {
   },
   people: [
     some(who('round', 'bald', 'moustache'), [-4.6, 0, 0.1], 'beckon', { face: 0.3 }), some(who('small', 'bun', 'apron'), [-0.9, 0, 0.1], 'work', { face: 0 }), some(who('tall', 'turban', 'beard'), [2.9, 0, 0.1], 'talk', { face: 0.3 }),
-    some(who('child', 'braid'), [1.0, 0, 3.4], 'dance', { face: 0.3 }), some(who('broad', 'curls'), [-2.3, 0, 3.5], 'carry', { holds: 'basket', stroll: 4 }), some(who('old', 'headscarf', 'shawl'), [5.0, 0, 3.0], 'talk', { face: -0.8 }), some(who('small', 'hat', 'glasses'), [4.2, 0, 3.3], 'think', { face: 0.8 }),
+    some(who('child', 'braid'), [0.75, 0, 1.24], 'dance', { face: 0.3 }), some(who('broad', 'curls'), [-3.3, 0, 1.25], 'carry', { holds: 'basket', face: 0.5 }), some(who('old', 'headscarf', 'shawl'), [4.7, 0, 1.24], 'talk', { face: -0.9 }), some(who('small', 'hat', 'glasses'), [3.75, 0, 1.24], 'think', { face: 0.8 }),
   ],
 }
 
@@ -143,7 +143,7 @@ const nets: SetPiece = {
   },
   ledges: [{ x0: -7.3, x1: 7.3, y: 4.46 }, { x0: 2.4, x1: 6.6, y: 7.38 }],
   lines: [{ from: SLIDE.from, to: SLIDE.to }],
-  people: [some(who('old', 'cap', 'beard'), [3.6, 0, 1.0], 'work', { holds: 'net', face: 0.3 }), some(who('small', 'short', 'toolbelt'), [-1.2, 0, 0.75], 'work', { face: -0.9 }), some(who('tall', 'braid'), [0.2, 0, 3.4], 'walk', { stroll: 6, holds: 'basket' }), some(who('child', 'cap'), [5.9, 7.38, 0.5], 'wave', { face: 0.2 })],
+  people: [some(who('old', 'cap', 'beard'), [4.7, 0, 0.9], 'work', { holds: 'net', face: 0.3 }), some(who('small', 'short', 'toolbelt'), [-4.1, 0, 0.7], 'work', { face: 0.9 }), some(who('tall', 'braid'), [0.4, 0, 0.95], 'walk', { stroll: 6, holds: 'basket' }), some(who('child', 'cap'), [5.9, 7.38, 0.5], 'wave', { face: 0.2 })],
   gulls: [[-5.9, 4.46, 0.9], [-4.7, 4.46, 0.7], [-2.6, 4.46, 1.0], [-1.2, 4.46, 0.8], [0.8, 4.46, 0.9], [1.7, 4.46, 0.7]],
 }
 
@@ -167,7 +167,7 @@ const band: SetPiece = {
   ledges: [{ x0: -2.75, x1: 2.75, y: 4.64, bounce: 17.6 }, { x0: -3.05, x1: 3.05, y: 0.55 }],
   people: [
     some(who('broad', 'cap', 'moustache'), [-1.35, 0.56, -0.4], 'work', { holds: 'drum', face: 0.2, dark: 'idle' }), some(who('tall', 'curls'), [0, 0.56, -0.1], 'work', { holds: 'squeezebox', dark: 'idle' }), some(who('small', 'headscarf'), [1.35, 0.56, -0.4], 'work', { holds: 'fiddle', face: -0.2, dark: 'idle' }),
-    some(who('round', 'bun'), [-4.0, 0, 3.1], 'dance', { face: 0.8 }), some(who('tall', 'hat'), [-2.9, 0, 3.0], 'dance', { face: -0.8 }), some(who('child', 'curls'), [3.0, 0, 3.4], 'dance', { face: 0.2 }), some(who('small', 'braid', 'shawl'), [4.3, 0, 3.0], 'dance', { face: -0.5 }), some(who('old', 'bald', 'cane'), [5.3, 0, 2.6], 'cheer', { face: -0.7 }),
+    some(who('round', 'bun'), [-4.95, 0, 1.05], 'dance', { face: 0.7 }), some(who('tall', 'hat'), [-3.75, 0, 1.05], 'dance', { face: -0.7 }), some(who('child', 'curls'), [3.6, 0, 1.0], 'dance', { face: 0.2 }), some(who('small', 'braid', 'shawl'), [4.55, 0, 1.05], 'dance', { face: -0.4 }), some(who('old', 'bald', 'cane'), [5.75, 0, 0.8], 'cheer', { face: -0.6 }),
   ],
 }
 
@@ -214,7 +214,7 @@ const lift: SetPiece = {
       p.ink('iron'); p.tube([[0, 3.56, -0.8], [x, 3.56, -0.82], [x, 3.56, z]], 0.035, 5); p.group(() => { p.move(x, 3.56, z); p.lathe([[0.045, -0.16], [0.06, -0.14], [0.06, 0.14], [0.045, 0.16]], 8) })
     },
   },
-  people: [some(who('old', 'cap', 'glasses'), [2.7, 0, 1.5], 'beckon', { face: -0.5 }), some(who('tall', 'headscarf', 'bag'), [-4.2, 0, 3.2], 'wave', { face: 0.4 }), some(who('child', 'bun'), [-3.5, 0, 3.4], 'point', { face: 0.3 })],
+  people: [some(who('old', 'cap', 'glasses'), [2.85, 0, 0.95], 'beckon', { face: -0.4 }), some(who('tall', 'headscarf', 'bag'), [-5.25, 0, 0.9], 'wave', { face: 0.4 }), some(who('child', 'bun'), [-2.2, 0, 0.95], 'point', { face: 0.3 })],
 }
 
 export const pier: Record<string, SetPiece> = { 'pier-1': landing, 'pier-2': market, 'pier-3': nets, 'pier-4': band, 'pier-5': lift }

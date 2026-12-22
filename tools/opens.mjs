@@ -16,11 +16,10 @@ async function look(name, query, then) {
   try {
     await p.goto(url + query, { timeout: 30000 })
     await p.waitForFunction(() => window.ready, null, { timeout: 30000 })
-    await p.waitForTimeout(1500)
+    await p.waitForFunction(() => window.game?.world?.places?.filter(Boolean).length > 1, null, { timeout: 30000 }).catch(() => errors.push('the street stays empty'))
+    await p.waitForTimeout(1200)
     if (then) await then(p)
     await p.screenshot({ path: `${folder}/${name}.png` })
-    const colours = await p.evaluate(() => { const g = window.game?.world; return !g || g.places?.some(Boolean) })
-    if (!colours) errors.push('the street is empty')
   } catch (e) { errors.push(String(e.message ?? e).split('\n')[0]); await p.screenshot({ path: `${folder}/${name}.png` }).catch(() => {}) }
   if (errors.length) bad.push(`${name}: ${[...new Set(errors)].slice(0, 2).join(' // ')}`)
   await c.close()
