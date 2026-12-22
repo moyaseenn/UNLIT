@@ -140,6 +140,8 @@ export interface Board {
   /** the free wall between them */
   x0: number
   x1: number
+  /** how far under the upper ledge the first row of a text hangs at least. On a roof something may go by in front of that piece, like the headphones of the Radio Tower */
+  top?: number
 }
 
 export interface Block {
@@ -219,10 +221,10 @@ function stand(shape: Shape, board: Board, at: number, over = false): Block[] {
 
   if (shape.kind === 'text') {
     // The letters of a word stand side by side. A long line is broken where a space is, if that makes the letters bigger.
-    const { lines, w, h } = broken(shape.rows, width, n => (rise / (n + 1)) * 0.8)
+    const top = board.top ?? 0, apart = (n: number): number => Math.min(rise / (n + 1), (rise - top) / n), { lines, w, h } = broken(shape.rows, width, n => apart(n) * 0.8), step = apart(lines.length)
     for (const [k, line] of lines.entries())
       for (let col = line.from; col < line.to; col++)
-        blocks.push({ row: line.row, col, cell: shape.rows[line.row]![col]!, x: board.x0 + (width - (line.to - line.from) * w) * at + (col - line.from) * w, y: board.to.y - (rise / (lines.length + 1)) * (k + 1), w, h })
+        blocks.push({ row: line.row, col, cell: shape.rows[line.row]![col]!, x: board.x0 + (width - (line.to - line.from) * w) * at + (col - line.from) * w, y: board.to.y - Math.max(top, step) - step * k, w, h })
     return blocks
   }
 
