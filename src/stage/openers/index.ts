@@ -1,6 +1,7 @@
 /** The small games that come before writing. Each one meets the new idea with the hands. */
 import type { Opener } from '../../content/town'
 import type { Lang } from '../../engine/types'
+import { across } from '../across'
 import { fill, dialsOf } from '../dials'
 import { givenNames, tonight } from '../given'
 import type { Scene } from '../scene'
@@ -35,9 +36,10 @@ export function needOf(s: Spec): Need {
   return {
     lines: Math.max(1, ...rows.map(r => r.length), gaps.length), cols: Math.max(18, ...rows.flat().map(l => l.length), ...gaps),
     says: { wide: Math.max(s.any ? 9 : 4, ...all.map(q => q.wide)), high: Math.max(ROW, ...all.map(q => q.high)) },
-    lamps: s.lang === 'git' || s.task.checks.some(c => !!c.call || givenNames(c, s.lang).size > 0) || [...first, s.starter, s.answers[0] ?? ''].some(c => TIES.test(c)),
+    lamps: s.lang === 'git' ? 1 : across(s, first) || +[...first, s.starter, s.answers[0] ?? ''].some(c => TIES.test(c)),
     order: s.job.length,
     ...(s.like && { like: { wide: Math.max(...s.task.checks.flatMap(c => tonight(s.like!, givenNames(c, s.lang)).split('\n').map(l => l.length))), high: s.like.split('\n').length } }),
+    free: s.step !== 'floor0' && !s.picture && !s.openPicture,
     nights: s.task.checks.length < 2 ? 0 : Math.max(7, ...(s.lang === 'git' ? s.task.checks.map(c => c.label?.length ?? 0) : (s.queue?.who ?? []).map(n => n.length))),
   }
 }

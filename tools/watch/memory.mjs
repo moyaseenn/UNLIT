@@ -52,17 +52,22 @@ async function count(name) {
 }
 console.log('| when | shapes | pictures | programs | page: things + their numbers (MB) | card: shapes + pictures (MB) | page parts | listeners | the browser takes: page + card (MB) |\n|---|---|---|---|---|---|---|---|---|'); await count('all houses stand')
 const spots = await p.evaluate(n => { const w = window.game.world; return w.island.lots.map((l, i) => ({ id: l.id, i, kind: l.kind, s: w.lot(i).s })).filter(l => l.kind === 'house').slice(0, n) }, houses)
+/** nothing goes on from here: say where she is, take a picture, and stop */
+async function stuck(why) {
+  console.log(`STUCK: ${why}, ${JSON.stringify(await p.evaluate(() => { const g = window.game, w = g.world; return { x: +w.body.x.toFixed(1), y: +w.body.y.toFixed(1), busy: g.busy, shot: w.shot.k, at: g.at()?.i, keys: g.stage?.el?.querySelector('.keys')?.textContent ?? '', says: document.body.innerText.slice(0, 200).replace(/\s+/g, ' ') } }))}`)
+  mkdirSync('.cache/smooth', { recursive: true }); await p.screenshot({ path: '.cache/smooth/memory-stuck.png' }); await browser.close(); process.exit(1)
+}
 /** hold an arrow until she's at `s` */
-const walk = async s => { const key = (await p.evaluate(s => window.game.world.body.x < s, s)) ? 'ArrowRight' : 'ArrowLeft'; await p.keyboard.down(key); await p.waitForFunction(([s, right]) => (window.game.world.body.x < s) !== right, [s, key === 'ArrowRight'], { timeout: 90_000, polling: 30 }).catch(() => errors.push(`never got to ${f(s)}`)); await p.keyboard.up(key); await wait(500) }
+const walk = async s => { const key = (await p.evaluate(s => window.game.world.body.x < s, s)) ? 'ArrowRight' : 'ArrowLeft'; await p.keyboard.down(key); await p.waitForFunction(([s, right]) => (window.game.world.body.x < s) !== right, [s, key === 'ArrowRight'], { timeout: 60_000, polling: 30 }).catch(() => stuck(`she never got to ${f(s)}`)); await p.keyboard.up(key); await wait(500) }
 let opened = 0
 for (let n = 1; n <= rounds; n++) {
   const from = Date.now(); await walk(spots[0].s - 3)
   for (const l of spots) {
     // somewhere in front of this house Enter opens a program: she goes along it until the game says so
     let here = false; for (const d of [-2, -1, 0, 1, 2, 3, 4]) { await walk(l.s + d); if (await p.evaluate(i => window.game.at()?.i === i, l.i)) { here = true; break } }
-    if (!here) { errors.push(`no door at ${l.id}`); continue }
-    await p.keyboard.press('Enter'); if (!(await p.waitForFunction(() => window.game.world.shot.k === 'stage', null, { timeout: 8000 }).catch(() => null))) { errors.push(`${l.id} didn't open`); continue }
-    opened++; await wait(2500); for (let k = 0; k < 6 && (await p.evaluate(() => window.game.busy)); k++) { await p.keyboard.press('Escape'); await wait(900) }
+    if (!here) { errors.push(`no door at ${l.id}`); console.log(`    round ${n}: no door at ${l.id}`); continue }
+    await p.keyboard.press('Enter'); if (!(await p.waitForFunction(() => window.game.world.shot.k === 'stage', null, { timeout: 8000 }).catch(() => null))) { errors.push(`${l.id} didn't open`); console.log(`    round ${n}: ${l.id} didn't open`); continue }
+    opened++; await wait(2500); for (let k = 0; k < 6 && (await p.evaluate(() => window.game.busy)); k++) { await p.keyboard.press('Escape'); await wait(900) } if (await p.evaluate(() => window.game.busy)) await stuck(`${l.id} didn't close in round ${n}`)
   }
   await walk(spots[0].s - 3); await count(`round ${n}, ${f((Date.now() - from) / 60000, 1)} min`)
 }

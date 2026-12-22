@@ -156,7 +156,7 @@ export class Site extends Desk {
       stage.owner.hide()
     }
     // The sign isn't down yet, so now is the time to build it as big as this piece needs it: short programs are written large
-    { const all = [...piece.answers, stage.editor.code].map(a => a.split('\n')); stage.expect({ lines: Math.max(8, ...all.map(a => a.length + 2)), cols: Math.max(30, ...all.flat().map(a => a.length + 2)), lamps: true }) }
+    { const all = [...piece.answers, stage.editor.code].map(a => a.split('\n')); stage.expect({ lines: Math.max(8, ...all.map(a => a.length + 2)), cols: Math.max(30, ...all.flat().map(a => a.length + 2)), lamps: 1 }) }
     this.hang({})
     stage.nights.set(list.length, list.length, list.map(w => w.wish.name))
     list.forEach((w, i) => stage.nights.put(i, w.fresh && !this.over ? 'open' : 'pass'))
@@ -487,7 +487,7 @@ export class Site extends Desk {
     }
     if (!ran.error) return true
     const report: RunReport = { ok: false, checks: never ? [] : [{ index: 0, ok: false, gotText: ran.out, wantText: '', error: ran.error }], error: never ? ran.error : undefined, trace: ran.trace, traceIndex: 0, work: 0, ms: 0 }
-    this.said = explain({ task: s.spec.task, code, report, lang: 'python', history: this.history, given: Object.keys(night.values ?? {}) })
+    this.said = explain({ task: s.spec.task, code, report, lang: 'python', history: this.history, answer: this.piece.answers[0], given: Object.keys({ ...this.now, ...night.values }) })
     const it = cause && (await s.until(cause))
     if (it?.line) { this.said = { ...it, say: together(this.said.say, it.say) }; this.roads.to(unwalked(code, ran.trace)) }
     this.history.push(code)

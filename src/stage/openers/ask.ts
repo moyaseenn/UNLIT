@@ -88,7 +88,8 @@ export function paper(s: Scene, question: string, rows = 1): Paper {
       box.style.width = `${Math.max(1, long())}ch`
       el.append(b)
       cut()
-      await s.aside(el)
+      stage.glim.grown()
+      await s.rest(260, false)
     },
     room() {
       const b = el.getBoundingClientRect(), home = stage.el.getBoundingClientRect()

@@ -28,6 +28,13 @@ export class Nights {
     this.tell()
   }
 
+  /** All of them with the two bars they hang between, as a box on the page. Null while there are none. */
+  get box(): { x0: number; y0: number; x1: number; y1: number } | null {
+    if (this.el.hidden) return null
+    const r = [...this.el.querySelectorAll('.night')].map(e => e.getBoundingClientRect()).filter(q => q.width > 2), a = r[0], b = r[r.length - 1]
+    return a && b ? { x0: a.left - 6, y0: a.top - 14, x1: a.right + 6, y1: b.bottom + 9 } : null
+  }
+
   /** `open` nights can be looked at before anything runs. who: names for the boards, or what each of them stands for. */
   set(count: number, open = 2, who?: string[]): void {
     this.el.hidden = count < 2 // one night alone has nothing to choose from
