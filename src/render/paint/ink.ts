@@ -71,7 +71,7 @@ void main() {
       if (abs(geoAt(on).b - geo.b) < .002 || abs(geoAt(uv - dir * thin).b - gb.b) < .002 || (abs(geoAt(in1 + side).b - geo.b) < .002 && abs(geoAt(in1 - side).b - geo.b) < .002)) continue;
     }
     #endif
-    float bg = floor(gb.a * 255. + .5), cg = floor(bg / 16.), kind = floor(cg * .5), lw = mod(bg, 16.); if (kind > 1.5 || (cls > 1.5 && cls < 8.5)) continue; // stars, clouds and glowing letters have no outline
+    float bg = floor(gb.a * 255. + .5), cg = floor(bg / 16.), kind = floor(cg * .5), lw = mod(bg, 16.); if (kind > 1.5 || (cls > 1.5 && cls < 8.5 && !(paper && zb < 2.9))) continue; // stars, clouds and glowing letters have no outline, and nothing has one on the water but a paper in front of the lens
     bool held = paper && zb < 2.9; vec3 W = held ? vec3((pb - uHeld.xy) * uRes * 13.7 / uRes.y, 3.) : uEye + uBasis * view(pb, zb); float hand = .74 + .52 * nz(W.xy * .43 + W.z * .29); // the brush leans harder in places, always in the same ones
     if (lw < .5) continue; // it asked for no line at all
     float wide = lw < 7.5 && gb.b > .782 ? min(uWide * uPen, .0125) : uWide * uPen; // a body has a finer pen than a house: about a hundredth of how tall somebody is, from near and from far, else a face from across the street is all outline
