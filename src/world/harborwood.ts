@@ -51,7 +51,7 @@ function wall(f: Face, put: Put): void {
   // the quay: every course is one unit high, so its joints carry the marks of the tide board through the whole picture
   for (let y = FLOOR; y < TOP; y++) {
     let x = TIDE.x1 - 1.4 - r.range(0, 1.6)
-    for (let i = 0; x < MAST.x0 + 0.3; i++) { const wide = Math.min(r.range(2.3, 3.9), MAST.x1 - 0.5 - x), top = Math.min(TOP + 0.4, y + 1); put(`quay${y}/${i}`, y < 0 ? 'deep' : 'quay', loaf(FACE, box(x + 0.04, y + 0.045, x + wide - 0.04, top - 0.045), z - 0.2, z + r.range(-0.03, 0.03), 0.028)); x += wide }
+    for (let i = 0; x < MAST.x0 + 0.3; i++) { const wide = Math.min(r.range(2.3, 3.9), MAST.x1 - 0.5 - x), top = Math.min(TOP + 0.4, y + 1); put(`quay${y}/${i}`, y < 0 ? 'deep' : 'quay', loaf(FACE, box(x + 0.04, y + 0.045, x + wide - 0.04, top - 0.045), z - 0.2, z + r.range(-0.006, 0.006), 0.028)); x += wide }
   }
 }
 
@@ -110,7 +110,7 @@ function hook(f: Face, put: Put): void {
 
 /** A brass frame that slides on the right post and shows the number behind it, with an arm to the pile and a small board on it. y 0: the height it points at. */
 function collar(f: Face, put: Put): void {
-  const { box, at } = pen(f), z = DEEP.front, x0 = MAST.x0 - 0.12, x1 = MAST.x1 + 0.12, h = 0.585, t = 0.145 // its window is just as high as one number, so it never lies on the ones beside it
+  const { box, at } = pen(f), z = DEEP.front, x0 = MAST.x0 - 0.12, x1 = MAST.x1 + 0.12, h = 0.6, t = 0.19 // its window is just as high as one number, so it never lies on the ones beside it
   put('brass-top', 'brass', loaf(FACE, box(x0, h - t, x1, h), z, z + 0.05, 0.01)); put('brass-low', 'brass', loaf(FACE, box(x0, -h, x1, -h + t), z, z + 0.05, 0.01))
   for (const [i, x] of [x0, x1 - t].entries()) put('brass-side' + i, 'brass', loaf(FACE, box(x, -h, x + t, h), z, z + 0.052, 0.01))
   put('arm', 'brass', loaf(FACE, [at(x0 + 0.05, -0.12), at(x0 + 0.05, 0.12), at(PILE.x + PILE.wide / 2 + 0.55, 0.09), at(PILE.x + PILE.wide / 2 + 0.12, 0), at(PILE.x + PILE.wide / 2 + 0.55, -0.09)], z - 0.02, z + 0.03, 0.008))
