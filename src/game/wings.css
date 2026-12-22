@@ -22,6 +22,9 @@
 .w-num { color: var(--mint); }
 .w-op { color: var(--lilac); }
 .w-note { display: flex; gap: .5em; margin-left: 1.1em; font-size: .82em; line-height: 1.3; white-space: pre; }
+.w-note.later { visibility: hidden; }
+.w-prog.folded .w-row { width: 100%; flex-wrap: wrap; }
+.w-prog.folded .w-row > code { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; box-sizing: border-box; padding-left: 4ch; text-indent: -4ch; line-height: 1.32; }
 .w-note b { font-weight: 700; padding: 0 .4em; border-radius: .34em; color: #1a0f30; background: #a8d8ef; }
 .w-note b.out { background: #ffb489; }
 .w-row.crossed code { text-decoration: line-through; text-decoration-thickness: .13em; text-decoration-color: #ff6d6d; opacity: .62; }
