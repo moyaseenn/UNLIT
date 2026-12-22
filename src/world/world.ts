@@ -319,9 +319,9 @@ export class World {
     if (i < 0 || i >= this.places.length || this.places[i]) return false
     useStrip(this.island.strip)
     let r = this.rising; if (r?.p.i === i) this.rising = null; else { const p = new Place(this, i, this.half.all(i)); r = { p, on: p.up() } }
-    while (!r.on.next().done); this.stood(r.p); return true
+    while (!r.on.next().done); this.arrive(r.p); return true
   }
-  private stood(p: Place): void {
+  private arrive(p: Place): void {
     const i = p.i, s = this.lot(i).s; this.places[i] = p; this.town.add(p.group); if (Math.abs(s - this.body.x) < 60) this.ink.freshShadows() // (the shadows round her don't reach further)
     for (const q of p.notes.platforms) this.carry(i, { id: `x${i}.${this.ledgeSets[i]!.length}`, x0: q.s0, x1: q.s1, y: q.y, lit: false, bounce: q.kind === 'awning' ? 4 : undefined })
     this.near.clear()
@@ -332,7 +332,7 @@ export class World {
    * of her comes before what lies behind. True when one was finished.
    */
   buildSome(s: number, dir = 1): boolean {
-    const r = this.rising; if (r) { useStrip(this.island.strip); for (const end = performance.now() + 2; ;) { if (r.on.next().done) { this.rising = null; this.stood(r.p); return true } if (performance.now() > end) return false } }
+    const r = this.rising; if (r) { useStrip(this.island.strip); for (const end = performance.now() + 2; ;) { if (r.on.next().done) { this.rising = null; this.arrive(r.p); return true } if (performance.now() > end) return false } }
     const at = this.island.strip.lotAt(s).i, late = (i: number): number => { const d = (i - at) * dir; return d >= 0 ? d : d === -1 ? 1.5 : 1.5 - d }, missing: number[] = []; this.places.forEach((p, i) => { if (!p) missing.push(i) }); if (!missing.length) return false
     missing.sort((a, b) => late(a) - late(b)); const far = Math.abs(missing[0]! - at), got = this.half.next(missing, far <= 1 ? 16 : far === 2 ? 9 : far === 3 ? 6 : 4)
     if (got) { const p = new Place(this, got[0], got[1]); this.rising = { p, on: p.up() } }
@@ -356,7 +356,7 @@ export class World {
   douse(i: number): void { const g = this.glows[i]!; g.level = 0; g.top = 0; g.at = 0; for (const l of [...this.terraces[i]!, ...this.ledgeSets[i]!]) if (!l.stone) l.lit = false; for (const l of this.lines) if (l.id.startsWith(`l${i}.`)) l.lit = false; this.near.clear() }
   /** Something eats the light of a place: it shrinks to nothing round the door. */
   snuff(i: number, seconds = 0.6): void { const g = this.glows[i]!; if (!g.level || g.out !== undefined) return; g.out = this.clock; g.slow = seconds }
-  /** Everybody here jumps, and the letters of the signs go up into the air. */
+  /** Everybody here jumps, and the letters of the signs go up into the air. They come home as soon as the moths are gone (update), because without its name nobody finds a house. */
   alarm(i: number, seconds = 1.5): void { this.alarms.set(i, this.clock + seconds); this.places[i]?.letters?.take() }
   /** The great wave from a beacon: it lights this place to the top and wakes up everything it passes. */
   beacon(i: number, also: number[] = []): void {
@@ -565,7 +565,7 @@ export class World {
     this.raid.update(dt, { eye: cam.position, right: LEFT, up: TOP, back: BACK, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), her: HEAD, out: OUT, moon: this.moonFrom(this.now, 240), close: this.shot.k !== 'pose', lamps: () => this.places.flatMap(p => p ? p.notes.halos.filter(h => h.power > 0.6).map(h => ({ p: h.p, lit: () => this.past(h.zone, h.p) })) : []) })
     for (const p of this.places) {
       if (!p?.letters) continue
-      const q = this.swarms[p.i >= i ? 0 : 1]!
+      const q = this.swarms[p.i >= i ? 0 : 1]!; if (p.letters.away && !this.raid.flying && this.clock > (this.alarms.get(p.i) ?? 0) + 1) p.letters.giveBack()
       p.letters.update(dt, q.age >= 0 ? q.at(Math.min(1, q.age / q.seconds + 0.2), P0) : P0.set(cam.position.x, cam.position.y + 40, cam.position.z), RIGHT, UP)
     }
 

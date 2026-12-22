@@ -12,6 +12,7 @@ import { openKeeper, type Keeper } from '../play/save'
 import { press, step as speak } from '../stage/say'
 import { Stage } from '../stage/stage'
 import { loadFronts } from '../world/fronts'
+import { early } from '../world/raise'
 import { ISLANDS, islands } from '../world/islands'
 import { DOOR, H, type Climb } from '../world/lot'
 import { spots } from '../world/shot'
@@ -111,8 +112,8 @@ export class Game {
   }
 
   async start(): Promise<void> {
-    const at = params.get('at')
-    const [keeper] = await Promise.all([openKeeper(), Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')])
+    const at = params.get('at'), quay = at === null && !params.has('go') ? early('saltwick', [0, 1, 2, 3, 4, 5, 6], !params.has('plain')) : null // the title is painted on these
+    const [keeper] = await Promise.all([openKeeper(), Glyphs.ready(), loadFronts(), quay, this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')])
     this.keeper = keeper
     if (at === null || params.has('save')) this.book = new Kept(keeper)
     const last = this.book.stand(), was = last && this.book.seen('opening') && ISLANDS.includes(last.island) ? last : null

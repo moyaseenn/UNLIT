@@ -157,6 +157,8 @@ export class Theft {
   private age = 0
   /** 1 while they fly away, -1 while they come home, 0 at rest */
   private way: 1 | -1 | 0 = 0
+  /** they're somewhere with the moths, and nobody has called them home yet */
+  away = false
 
   constructor(private mesh: Mesh, seed = 3) {
     this.home = (mesh.geometry.getAttribute('position').array as Float32Array).slice()
@@ -166,8 +168,8 @@ export class Theft {
       this.list.push({ at: (i / Math.max(1, n)) * 0.9 + r() * 0.3, mid: mid.multiplyScalar(0.25), spin: (r() - 0.5) * 7, drift: new Vector3(r() - 0.5, r() * 0.6 + 0.3, r() - 0.5) })
     }
   }
-  take(): void { this.way = 1; this.age = 0 }
-  giveBack(): void { this.way = -1; this.age = 0 }
+  take(): void { this.way = 1; this.age = 0; this.away = true }
+  giveBack(): void { this.way = -1; this.age = 0; this.away = false }
   /** `to` is where the stream is: letters go after it. */
   update(dt: number, to: Vector3, right: Vector3, up: Vector3): void {
     if (!this.way) return

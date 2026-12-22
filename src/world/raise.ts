@@ -25,31 +25,44 @@ function beside(): Worker | null {
   } catch { helper = null }
   return helper
 }
+/** What the helper works on, what it has brought and nobody took yet, and what it couldn't do. By island and place. */
+const asked = new Map<string, Promise<void>>(), there = new Map<string, Ready>(), alone = new Set<string>()
+const key = (island: string, i: number): string => `${island} ${i}`
+function ask(island: Island['id'], i: number, painted: boolean): Promise<void> {
+  const k = key(island, i), was = asked.get(k); if (was || there.has(k) || alone.has(k) || !beside()) return was ?? Promise.resolve()
+  const id = ++asks, job = new Promise<void>(done => {
+    waits.set(id, a => {
+      asked.delete(k)
+      if (a && 'error' in a) { console.warn(`the helper can't build ${k}:`, a.error); alone.add(k) }
+      else if (a) {
+        const paints: number[] = [], owners: number[] = []; for (const [name, n] of a.paints) paints[n] = paintOf(name); for (const [name, n] of a.owners) owners[n] = ownNumber(name)
+        renumber(a.built, paints, owners); there.set(k, a.built)
+      }
+      done()
+    })
+    helper!.postMessage({ id, island, i, painted } satisfies Ask)
+  })
+  asked.set(k, job); return job
+}
+/** Before anybody has seen anything: the helper begins with the places of the first picture while the game still gets its paint and its letters. Comes back when they're there. */
+export const early = async (island: Island['id'], places: readonly number[], painted: boolean): Promise<void> => { await Promise.all(places.map(i => ask(island, i, painted))) }
+
 /** How many places the helper has on its list at once: one it works on and one behind it, so it never waits for the next picture. */
 const LIST = 2
 
 export class Raiser {
   private half: { i: number; g: Generator<void, Built> } | null = null
-  /** what the helper works on, what it has brought, and what it couldn't do */
-  private asked = new Set<number>(); private there = new Map<number, Ready>(); private alone = new Set<number>()
-  constructor(private island: Island, private painted: boolean) {}
+  constructor(private island: Island, private painted: boolean) { for (const k of there.keys()) if (!k.startsWith(island.id + ' ')) there.delete(k) }
 
   /** The nearest place that's finished, or null while there is none. missing: every place that doesn't stand yet, the nearest first. ms: for how long the game may build by itself in this picture, where nobody helps. */
   next(missing: readonly number[], ms: number): [i: number, Ready] | null {
-    for (const i of missing) { const r = this.there.get(i); if (r) { this.there.delete(i); return [i, r] } }
-    if (beside()) for (const i of missing) { if (this.asked.size >= LIST) break; if (!this.asked.has(i) && !this.alone.has(i)) this.ask(i) }
-    const i = missing.find(i => !helper || this.alone.has(i)), r = i === undefined ? null : this.some(this.half && missing.includes(this.half.i) ? this.half.i : i, ms); return r && [r[0], ready(r[1])]
+    const id = this.island.id
+    for (const i of missing) { const r = this.take(i); if (r) return [i, r] }
+    if (beside()) for (const i of missing) { if (asked.size >= LIST) break; void ask(id, i, this.painted) }
+    const i = helper ? missing.find(i => alone.has(key(id, i))) : missing[0]; if (i === undefined) return null
+    const r = this.some(this.half && missing.includes(this.half.i) ? this.half.i : i, ms); return r && [r[0], ready(r[1])]
   }
-  private ask(i: number): void {
-    const id = ++asks; this.asked.add(i)
-    waits.set(id, a => {
-      this.asked.delete(i); if (!a) return // the helper is gone, from now on the game does it
-      if ('error' in a) { console.warn(`the helper can't build place ${i}:`, a.error); this.alone.add(i); return }
-      const paints: number[] = [], owners: number[] = []; for (const [name, n] of a.paints) paints[n] = paintOf(name); for (const [name, n] of a.owners) owners[n] = ownNumber(name)
-      renumber(a.built, paints, owners); this.there.set(i, a.built)
-    })
-    helper!.postMessage({ id, island: this.island.id, i, painted: this.painted } satisfies Ask)
-  }
+  private take(i: number): Ready | undefined { const k = key(this.island.id, i), r = there.get(k); there.delete(k); return r }
   /** Go on with place i, or begin it, for about `ms` milliseconds. */
   private some(i: number, ms: number): [number, Built] | null {
     if (this.half?.i !== i) this.half = { i, g: building(this.island, i, this.painted) }
@@ -57,8 +70,5 @@ export class Raiser {
     for (const end = performance.now() + ms; ;) { const r = this.half.g.next(); if (r.done) { this.half = null; return [i, r.value] } if (performance.now() > end) return null }
   }
   /** All of place i, now: somebody stands in front of it already. */
-  all(i: number): Ready {
-    const r = this.there.get(i); if (r) { this.there.delete(i); return r }
-    return ready(this.half?.i === i ? this.some(i, Infinity)![1] : build(this.island, i, this.painted))
-  }
+  all(i: number): Ready { return this.take(i) ?? ready(this.half?.i === i ? this.some(i, Infinity)![1] : build(this.island, i, this.painted)) }
 }
