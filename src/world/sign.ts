@@ -30,7 +30,7 @@ const DOTS = 62
 const SWING = 1.27
 const TIMBER = '#a8622f planks', ROUGH = { wear: 0.35, lines: 0.5, ink: 2 }
 const RULES: Record<string, Rule> = {
-  'line#': ['#2f3947 board', { wear: 0.35, lines: 0.22, ink: 1 }], back: ['#0c0f16 plain', { ink: 0 }],
+  'line#': ['#262f3c slate', { wear: 0.35, lines: 0.2, ink: 1 }], back: ['#0c0f16 plain', { ink: 0 }],
   frame: [TIMBER, ROUGH], arm: [TIMBER, { ...ROUGH, lines: 0.6 }], shoe: ['iron metal', { ink: 1.6 }], strap: ['iron metal', { ink: 1.2 }], nail: ['iron metal', { ink: 0.8 }],
   chain: ['steel metal', { ink: 1 }], lamp: ['iron metal', { ink: 1.2 }], shade: ['bone skin', { wear: 0.5, ink: 1.4 }], bulb: ['glass skin', { lines: 0, ink: 0.5 }],
   rope: ['hemp rope', { ink: 1.2 }], sheet: ['#fff4dc cloth', { wear: 0, lines: 0.12, ink: 1.4 }], peg: ['cut planks', { ink: 1.2 }],
