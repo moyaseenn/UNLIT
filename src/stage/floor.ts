@@ -232,6 +232,7 @@ export class Floor extends Desk {
       await s.stay('Go on', true)
       stage.glim.hide()
       await s.rest(300)
+      await s.beside()
     }
     s.order()
     if (first) await s.rest(650)
@@ -305,7 +306,7 @@ export class Floor extends Desk {
     const { fault } = this, line = fault && stage.editor.lineText(fault.line)
     if (fault && stage.glim.up && line !== fault.text && closed(line!)) this.eased = window.setTimeout(() => {
       if (s.signal.aborted || this.busy || this.fault !== fault || stage.editor.code !== code) return
-      this.fault = null; this.said = null; stage.glim.hide(); stage.flame.mood = 'calm'; this.prompts()
+      this.fault = null; this.said = null; stage.glim.hide(); stage.flame.mood = 'calm'; this.prompts(); s.beside(fault.line).catch(() => {})
     }, 900)
     if (spec.any) host.board.want(s.goal(0))
     if (!this.last) return

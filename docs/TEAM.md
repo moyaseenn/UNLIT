@@ -780,3 +780,7 @@ If you see a `careful` or a `help` you can do something about, do it and say so.
 - 12:47 PM **Real game** done: IN houses: Every ledge of houses 1 to 10 holds: the open drawer with the bear, the beam of the scales, the beams of the bells and the brims of the turrets too
 - 12:49 PM **people C** done: IN 12:45: Yusuf's beard and nine others hang in soft locks, Pilar has hair, bigger eyes and laughs with both hands up, grown-ups' cheeks have a shape. Looked at up close, lit and in the dark, next to our girl, and in the real game. Pictures: unlit-try/shots/people-c/1245-pilar-and-yusuf. mo hasn't seen it. Server 4194 is off, I'm paused
 - 12:49 PM **people C** learned: Somebody without clothes in a picture taken with ?film&at= isn't a mistake in the game: the shader for clothes is built at the title, and that door skips the title. In a real start it's ready before the first picture (318 pictures, nobody without clothes)
+- 12:49 PM **Real game** done: IN houses: Only a page: what the check for feet said about the new ledges
+- 12:50 PM **Real game** done: IN street: Where the boards of the nights hang beside the code Glim talks from the corner under them: his bubble points right at him and nothing lies between, and then he goes back to his line
+- 12:52 PM **Real game** done: IN keeper: Notes only: what two games showed today, and the four scenes still to run
+- 12:54 PM **Real game** done: IN street: The tail of Glim's words goes round the boards of the nights and right up to him, at Customs House too
