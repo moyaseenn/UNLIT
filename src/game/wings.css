@@ -59,9 +59,9 @@
 /* the wrong line, crossed out with a crayon, and the strip to write it right on */
 .w-row.crossed code { opacity: .62; }
 .w-row.crossed > code::after { content: ""; position: absolute; inset: .1em -.3em; background: var(--crayon) center / 100% 100% no-repeat; filter: brightness(1.45); }
-.w-row.mine { padding: .1em .5em .16em; }
+.w-row.mine { padding: .1em .9em .16em; }
 .w-row.mine::before { inset: .04em .1em .08em; border-image: url(../ui/small/paper.webp) 30 60 44 40 fill / .34em .7em .5em .46em stretch; }
-.w-field { all: unset; position: relative; z-index: 1; flex: 1; min-width: 9em; margin: 0 .5em 0 .1em; font: inherit; line-height: 1.34; color: var(--ink); caret-color: #c4452f; background: var(--line) 0 96% / 100% .17em no-repeat; pointer-events: auto; white-space: pre; user-select: text; -webkit-user-select: text; }
+.w-field { all: unset; position: relative; z-index: 1; flex: 1; min-width: 9em; margin: 0 .5em 0 0; font: inherit; line-height: 1.34; color: var(--ink); caret-color: #c4452f; background: var(--line) 0 96% / 100% .17em no-repeat; pointer-events: auto; white-space: pre; user-select: text; -webkit-user-select: text; }
 .w-field::placeholder { color: #8a7285; opacity: 1; }
 
 /* ---- pebbles from the beach, on a ledge ---- */

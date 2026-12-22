@@ -214,7 +214,7 @@ class Fight {
       const [mine, true_] = await this.or(runs[n]!)
       if (!same(mine, true_)) { gate.spent(); await this.shut(e, `With \`${name} = ${hit.values[n]}\` it says ${tell(mine)}. ${true_.error ? 'That is not what it claims.' : `To do what it claims, it has to say ${tell(true_)}.`}`); return }
       gate.drop(); sound.play('miss'); used.add(n); board.used(n, 'dull'); g.push = null
-      board.tell(`With \`${name} = ${hit.values[n]}\` it says ${tell(mine)}, and that's just what it claims. The stone bounces off.`, 'no')
+      board.tell(`With \`${name} = ${hit.values[n]}\` it says ${tell(mine)}, and that's what it claims. The stone bounces off.`, 'no')
     }
   }
 

@@ -50,7 +50,14 @@ export abstract class Desk {
   }
 
   protected prompts(): void {
-    this.s.stage.prompt(this.hands ? this.reading() : this.writing())
+    const { stage } = this.s
+    stage.code.classList.toggle('resting', this.hands) // (a click beside the code leaves it alone then)
+    stage.prompt(this.hands ? this.reading() : this.writing())
+  }
+
+  /** Whoever clicks into the code wants to write there. As long as the typing line stands in it, an h is an h, and not "Give me a hint". */
+  protected readonly clicked = (): void => {
+    if (this.hands && !this.busy) this.handsOn()
   }
 
   /** The keys everybody has with the hands off the code. */
