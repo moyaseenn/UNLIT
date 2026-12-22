@@ -96,7 +96,7 @@ class Place {
     if (set) {
       const pos = (x: number, y: number, z: number): V3 => w.out(l, x, y, z)
       for (const m of set.moves ?? []) { const v = new Mover(this.mat(), i, { pos: pos(...m.at), yaw: yawAt(l.s) }, m.draw, m.move); this.movers.push(v); this.group.add(v.group) }
-      for (const e of set.people ?? []) { const f = w.person(e.look, e.seed, e.colours, e.holds); f.zone = i; f.at.set(...pos(...e.at)); f.yaw = yawAt(l.s + e.at[0]) + (e.face ?? 0); this.extras.push([f, e]) }
+      for (const one of set.people ?? []) { const e = { ...one, at: [one.at[0], one.at[1], Math.min(one.at[2], BEHIND)] as V3 }, f = w.person(e.look, e.seed, e.colours, e.holds); f.zone = i; f.at.set(...pos(...e.at)); f.yaw = yawAt(l.s + e.at[0]) + (e.face ?? 0); this.extras.push([f, e]) }
       if (set.gulls?.length) { this.gulls = w.gulls(set.gulls.map(([x, y, z]) => ({ p: new Vector3(...pos(x, y, z)), yaw: yawAt(l.s + x) })), i, new Vector3(l.tz, 0, -l.tx)); this.group.add(this.gulls.mesh) }
       if (set.lift) this.lift = new Lift(w, l, set.lift, this)
     }
@@ -561,5 +561,7 @@ export class World {
   }
 }
 const SIGN = 1
+/** The player runs 1.6 metres out from the houses. Everybody else stays behind that, this far out at most: nobody ever stands between the player and us. */
+const BEHIND = 1.25
 const P0 = new Vector3(), P1 = new Vector3(), RIGHT = new Vector3(), OUT = new Vector3(), UP = new Vector3(0, 1, 0), HEAD = new Vector3()
 const LEFT = new Vector3(), TOP = new Vector3(), BACK = new Vector3(), FEET = new Vector3()

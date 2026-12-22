@@ -14,6 +14,7 @@ export function nextClimb(level: number): Climb | null { return level >= 4 ? nul
 
 export async function engineFor(id: string): Promise<Engine> {
   if (id.startsWith('67-')) return (await import('../engine/java')).java
+  if (id.startsWith('git-')) return (await import('../engine/git')).git
   return (await import('../engine/python')).python
 }
 
