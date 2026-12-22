@@ -262,7 +262,9 @@ export function near(k: Kit, l: Lot, kind: Near, d: Dress, next?: Lot): void {
     p.at(s, -4.4, l.y - 5); p.flag = 2; k.cypress(0, 0, 5.2 + r.range(0, 1.2), 0.62); if (r.chance(0.5)) k.cypress(1.1, -0.3, 4.6, 0.5); p.flag = 0
   } else {
     p.at(l.s, -6.2, l.y); p.flag = 2
-    const a: V3 = [-6.5, 9.4, 0], b: V3 = [6.5, 9.0, 0]; k.garland(a, b, 0.9, 9, ['mustard', 'coral', 'mint'], 0); p.flag = 0
+    const a: V3 = [-6.35, 9.4, 0], b: V3 = [6.35, 9.0, 0]; k.garland(a, b, 0.9, 9, ['mustard', 'coral', 'mint'], 0)
+    // the string is tied to two long poles that stand in the harbor and bend towards each other under its weight
+    p.ink('wood'); for (const q of [a, b]) { const m = Math.sign(q[0]); p.tube(Array.from({ length: 8 }, (_, i): V3 => { const t = i / 7; return [q[0] + m * 0.62 * (1 - t * t), -3.2 + (q[1] + 3.35) * t, 0] }), t => 0.085 - 0.05 * t, 6); p.ball(q[0], q[1] + 0.15, 0, 0.06, { seg: 6, rings: 4 }) } p.flag = 0
   }
 }
 
