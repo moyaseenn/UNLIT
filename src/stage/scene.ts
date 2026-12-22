@@ -359,7 +359,7 @@ export class Scene {
    */
   glim(text: string, clear: readonly Rect[] = [], walks = false, begins: () => void = () => undefined): void {
     if (this.host.once?.('glim') && !text.includes('I am Glim')) text = `I am Glim. ${text}`
-    const { stage } = this, { flame } = stage; asked = performance.now(), same = stage.glim.up && stage.glim.text === text; let since = stage.glim.up ? -LOOKS_UP : 0 // (while it's talking it stands there already)
+    const { stage } = this, { flame } = stage, asked = performance.now(), same = stage.glim.up && stage.glim.text === text; let since = stage.glim.up ? -LOOKS_UP : 0 // (while it's talking it stands there already)
     this.saying = { text, clear }
     stage.owner.hide()
     stage.glim.show(text, this.mouth, {
