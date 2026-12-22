@@ -9,7 +9,8 @@ import { road } from '../content/path'
 import type { IslandId } from '../content/town'
 import { places } from '../content/town/all'
 import { openKeeper, type Keeper } from '../play/save'
-import { press, step as speak } from '../stage/say'
+import type { Rect } from '../stage/plan'
+import { paperAt, press, step as speak } from '../stage/say'
 import { Stage } from '../stage/stage'
 import { loadFronts } from '../world/fronts'
 import { ISLANDS, islands } from '../world/islands'
@@ -30,6 +31,7 @@ import { Hear } from './hear'
 import { Hints } from './hint'
 import { Input } from './input'
 import { Kept } from './kept'
+import { faceOf, lamps, names } from './mouth'
 import { Together } from './together'
 
 const params = new URLSearchParams(location.search)
@@ -88,7 +90,7 @@ export class Game {
     // a browser run by a script draws a fifth of the pictures, unless it films: our own checks were eating the laptop
     if (navigator.webdriver && !params.has('film') && !params.has('full')) this.world.every = 5
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
-    this.hints = new Hints(document.body, p => this.world.project(p))
+    this.hints = new Hints(document.body, p => this.world.project(p)); this.hints.taken = () => this.overhead()
     this.dark.className = 'veil'; this.dark.style.opacity = '0'; document.body.append(this.dark)
     this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this); this.doorstep = new Doorstep(this); new Feel(this)
     const sharp = devicePixelRatio > 1.4 ? 3 : 5
@@ -284,6 +286,11 @@ export class Game {
     if (!here) { this.hints.hide('door'); return }
     const { id } = w.island.lots[here.i]!, me = w.kid.group.position
     this.hints.show('door', () => [me.x, me.y, me.z], ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'))
+  }
+  /** What a key in the air gives way to: somebody's words, lamps, the names over the doors, and every face but ours (it hangs over that one). */
+  private overhead(): Rect[] {
+    const w = this.world, i = w.island.strip.lotAt(w.body.x).i, paper = paperAt()
+    return [...(paper ? [paper] : []), ...lamps(w, i), ...[i - 1, i, i + 1].flatMap(n => names(w, n)), ...([0, 1, 2, 3] as const).flatMap(n => (n < w.level(i) ? w.answer(i, n).front ?? [] : [])), ...w.folk.filter(f => f.mesh.visible && Math.abs(f.along - w.body.x) < 9).map(f => faceOf(w, f))]
   }
   /** A door without a program behind it says so. */
   private closed(): void {
