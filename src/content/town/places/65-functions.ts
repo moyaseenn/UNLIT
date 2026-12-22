@@ -131,7 +131,7 @@ export const place: Place = {
           },
           {
             code: 'def fare(km):\n    if km > 9:\n        return 20\n    return 3 + km\n\ndef day(rides):\n    total = 0\n    for km in rides:\n        total += km\n    return total',
-            slip: 'adds the kilometres and never asks for a price',
+            slip: 'adds the kilometers and never asks for a price',
           },
           {
             code: 'def fare(km):\n    if km > 9:\n        return 20\n    return 3 + km\n\ndef day(rides):\n    total = 0\n    for km in rides:\n        total += km\n    return fare(total)',

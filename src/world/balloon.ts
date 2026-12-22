@@ -9,6 +9,7 @@ import { Group, Vector3 } from 'three'
 import { haloMesh, type HaloMesh } from './extras'
 import { cord, wood } from './fronts/tower/forms'
 import { lathe } from './fronts/tower/build'
+import { behind } from './handlamp'
 import type { Lamp } from './kit'
 import type { V2, V3 } from './pen'
 import type { Rule } from './pieces'
@@ -62,7 +63,7 @@ export class Balloon {
     g.position.set(...this.w.out(this.lot, p[0], p[1] + this.gives, p[2])); g.rotation.set(0, yawAt(this.lot.s + p[0]) + this.turn, 0, 'YXZ'); g.rotateOnWorldAxis(OUT.set(Math.sin(yawAt(this.lot.s + p[0])), 0, Math.cos(yawAt(this.lot.s + p[0]))), this.tilt); g.rotateX(this.nods)
     g.updateMatrixWorld(true); if (!dt) now(); show.updateMatrixWorld(true); this.bright = Math.min(1, this.bright + dt * 3); this.f.set(0, 1.7, 0).applyMatrix4(show.matrixWorld)
     const f = this.f, k = this.bright * (1 + 0.03 * Math.sin(this.t * 3.1 + Math.sin(this.t * 1.3))); this.lamp.p[0] = f.x; this.lamp.p[1] = f.y; this.lamp.p[2] = f.z; this.lamp.s = this.lot.s + p[0]; this.lamp.r = REACH * k
-    const c = this.halo.geometry.getAttribute('aC'), h = this.halo.geometry.getAttribute('aH'); for (let q = 0; q < 4; q++) { c.setXYZW(q, f.x, f.y, f.z, 99); h.setXY(q, GLOW, 0.75 * k) } c.needsUpdate = h.needsUpdate = true
+    const c = this.halo.geometry.getAttribute('aC'), h = this.halo.geometry.getAttribute('aH'); behind(BACK.copy(f), this.w.camera.position); for (let q = 0; q < 4; q++) { c.setXYZW(q, BACK.x, BACK.y, BACK.z, 99); h.setXY(q, GLOW, 0.75 * k) } c.needsUpdate = h.needsUpdate = true
   }
   /** Somebody lets themselves down on it, or gets up: it gives a little, and swings back under them. */
   sits(k = 1): void { this.giving -= 0.55 * k; this.nodding += 0.22 * k }
@@ -75,4 +76,4 @@ export class Balloon {
     clear(this.group); this.group.removeFromParent(); this.halo.geometry.dispose(); this.halo.removeFromParent()
   }
 }
-const OUT = new Vector3()
+const OUT = new Vector3(), BACK = new Vector3()

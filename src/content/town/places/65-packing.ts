@@ -10,7 +10,7 @@ export const place: Place = {
   gift: 'bounce',
   owner: { name: 'Dunya', look: { build: 'round', head: 'headscarf', extra: 'apron' }, habit: 'will not discuss the broken ones' },
   idea: 'Make full groups and count what is left',
-  pays: { code: 'if steps % 2 == 0:\n    glow = "rose"', says: 'Every second step, another colour.' },
+  pays: { code: 'if steps % 2 == 0:\n    glow = "rose"', says: 'Every second step, another color.' },
   arrive: 'Broken? Who said broken? Nobody said broken. Good evening.',
   lit: 'There was one broken one. There. I said it.',
   floors: [
