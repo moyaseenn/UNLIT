@@ -531,6 +531,8 @@ export class World {
   }
   /** A door that stands open across the pavement (world/sites): one walks round it, so nobody goes through it. How far from the line of the road that leaves. */
   private round(x: number): number { const q = this.island.strip.lotAt(x), z = this.places[q.i]?.thing?.aside?.(x - q.s) ?? 0; return z ? FACADE - z : Infinity }
+  /** What she comes down on, if that's less than so many seconds away: how high it is, and whether it's the street */
+  private lands(soon: number): { y: number; stone: boolean } | null { const q = this.body.soon(soon, this.ground); return q.on ? { y: q.y, stone: !!q.on.stone } : null }
   /** gulls went up this frame */
   scared = false
   update(dt: number, keys: Keys): Motion[] {
@@ -545,12 +547,14 @@ export class World {
     for (const all of this.answers.values()) for (const a of all) a?.update(dt, feet)
     const b = body.drawn(), i = strip.lotAt(b.x).i
     // on the pavement you walk out in the street, on anything else close to the wall
-    const lane = Math.min(this.between(b.x, b.y) ? 0.9 : body.on ? (body.on.stone ? 0.9 : 1.6) : b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane, this.round(b.x))
+    // a moment before she's there she knows what she comes down on. In depth she goes back to the ledges of the houses only for one of those, and forward again for the street. Straight up and down she stays in front of whatever stands there
+    const hangs = !!(body.rope || body.line), next = body.on || hangs ? null : this.lands(0.4)
+    const lane = Math.min(this.between(b.x, b.y) ? 0.9 : body.on ? (body.on.stone ? 0.9 : 1.6) : hangs ? (b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane) : next ? (next.stone ? 0.9 : 1.6) : this.lane, this.round(b.x))
     this.lane += (lane - this.lane) * (1 - Math.exp(-9 * dt))
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
     this.kidMat.uniforms.uDynZone!.value = i
-    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0, this.glim.raise), yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4, ground: body.on?.stone ? d => strip.tread(b.x + d) : undefined }); body.stride = (k.phase * 2) % 1
+    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0, this.glim.raise), yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4, ground: body.on?.stone ? d => strip.tread(b.x + d) : undefined, floor: body.on ? body.y : next ? this.lands(0.2)?.y : undefined }); body.stride = (k.phase * 2) % 1
     if (this.cast && this.clock - this.cast.at > 1.1) this.cast = null
     // the spot of shade falls on whatever is under the feet
     let under = strip.ground(b.x)

@@ -1,6 +1,6 @@
 /** One paper with a question on it and two keys, for the rare moments when only a person knows the answer. It looks like the page two people meet on, and the town holds still behind it. */
 import { sound } from '../audio'
-import { peg, sheet } from '../stage/paper'
+import { hanging } from '../stage/paper'
 import type { Game } from './game'
 
 export interface Question { says: string; yes: string; no: string }
@@ -21,8 +21,7 @@ export async function question(g: Game, { says, yes, no }: Question): Promise<bo
   document.body.append(box)
   const paper = box.firstElementChild as HTMLElement
   const draw = (): void => {
-    const w = paper.offsetWidth, h = paper.offsetHeight, u = innerHeight / 100
-    paper.firstElementChild!.innerHTML = [w * 0.13, w * 0.87].map(x => `<path d="M${x} ${-u * 110}V0" stroke="#120a2a" stroke-width="${u * 0.7}"/>`).join('') + sheet(w, h, 59, 'b', Math.max(2, u * 0.45)) + peg(w * 0.13, u) + peg(w * 0.87, u)
+    paper.firstElementChild!.innerHTML = hanging(paper.offsetWidth, paper.offsetHeight, 59, innerHeight / 100)
   }
   draw(); addEventListener('resize', draw); void document.fonts.ready.then(draw)
   sound.play('page')

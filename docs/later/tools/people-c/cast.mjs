@@ -1,0 +1,7 @@
+// cast.mjs <port> <out> <who,who,..> [turn] [head] [light] : the owners in a row on the bench, freshly painted; out-all.png whole, out-head.png their heads
+import { chromium } from '/Users/yaseenmo/Developer/unlit/node_modules/playwright/index.mjs'
+const [port, out, who, turn = '-25', head = '0', light = 'lit'] = process.argv.slice(2), n = who.split(',').length, gap = 0.72, W = Math.min(1900, n * 230), H = 600, far = 14
+const b = await chromium.launch({ args: ['--use-angle=metal'] }), p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 }); p.setDefaultNavigationTimeout(180000); p.on('pageerror', e => console.log('page error', String(e.stack ?? e).slice(0, 400)))
+const tall = (n * gap * H) / W, fov = (2 * Math.atan(tall / 2 / far) * 180) / Math.PI
+await p.goto(`http://127.0.0.1:${port}/dev/parts.html?what=dressed&who=${who}&turn=${turn}&sides=${turn}&head=${head}&gap=${gap}&far=${far}&fov=${fov.toFixed(3)}&y=${(tall / 2 - 0.08).toFixed(3)}&light=${light}&dpr=2&lx=-0.6&ly=1.3&lz=2.4`); await p.waitForFunction('window.ready', null, { timeout: 180000 }); await p.evaluate(() => { for (let i = 0; i < 12; i++) window.picture(1 + i / 60) }); await p.waitForTimeout(300)
+const data = await p.evaluate(() => { window.picture(1.3); return document.getElementById('view').toDataURL('image/png').split(',')[1] }); (await import('node:fs')).writeFileSync(`${out}.png`, Buffer.from(data, 'base64')); await b.close(); console.log('done', out, W * 2, H * 2)
