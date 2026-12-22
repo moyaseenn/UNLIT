@@ -40,7 +40,7 @@ const KIND: Record<number, Kind> = {
   [B.legL]: LEFT, [B.shinL]: LEFT, [B.footL]: LEFT, [B.legR]: RIGHT, [B.shinR]: RIGHT, [B.footR]: RIGHT, [B.prop]: THING, [B.friend]: THING,
 }
 
-export type Pose = 'idle' | 'talk' | 'point' | 'wave' | 'cheer' | 'work' | 'asleep' | 'sit' | 'walk' | 'cold' | 'think' | 'dance' | 'startle' | 'carry' | 'lean' | 'beckon' | /** a lamp in their right hand, slowly up and down: come here, here it's safe */ 'signal' | /** before and after a jump */ 'crouch' | /** in the air */ 'leap'
+export type Pose = 'idle' | 'talk' | 'point' | 'wave' | 'cheer' | 'work' | 'asleep' | 'sit' | 'walk' | 'cold' | 'think' | 'dance' | 'startle' | 'carry' | 'lean' | 'beckon' | /** a lamp in their right hand, slowly up and down: come here, here it's safe */ 'signal' | /** both hands on an edge (Folk.edge), pulling themselves up over it */ 'climb' | /** before and after a jump */ 'crouch' | /** in the air */ 'leap'
 
 // everything a pose may ask for. Hands are measured from their own shoulder in arm lengths (out, up, forward), feet from their hip in leg lengths
 const K = { hx: 0, hy: 1, hz: 2, lean: 3, side: 4, twist: 5, nx: 6, ny: 7, nz: 8, L: 9, R: 12, FL: 15, FR: 18, brow: 21, frown: 22, ex: 23, ey: 24, elbow: 25, turn: 26, n: 27 } as const
@@ -53,7 +53,7 @@ const HANDS: Record<Pose, [Free, Free]> = {
   idle: [LOOSE, LOOSE], walk: [LOOSE, LOOSE], work: [LOOSE, LOOSE], carry: [LOOSE, LOOSE], sit: [SOFT, SOFT], asleep: [SOFT, SOFT], cold: [FIST, FIST], lean: [LOOSE, { closed: 0.25, palm: [0, -1, 0] }],
   talk: [{ closed: 0.2, flat: 0.3, palm: [0.6, 0.6, 0.2] }, { closed: 0.12, flat: 0.45, palm: [-0.5, 0.7, 0.3] }], point: [LOOSE, { closed: 0.95, r: 0.006, point: 1, palm: [-0.4, -1, 0] }], wave: [LOOSE, OPEN], beckon: [LOOSE, { closed: 0.4, palm: [-0.4, 0.5, -0.7] }],
   cheer: [OPEN, OPEN], startle: [OPEN, OPEN], think: [{ closed: 0.4, palm: [0, 0, -1] }, { closed: 0.7, r: 0.01, point: 0.55, palm: [-0.4, 0, -1] }],
-  signal: [HANDLE, LOOSE], crouch: [LOOSE, LOOSE], leap: [OPEN, OPEN], dance: [{ closed: 0.15, flat: 0.4, palm: [0, -0.4, 1] }, { closed: 0.15, flat: 0.4, palm: [0, -0.4, 1] }],
+  signal: [HANDLE, LOOSE], crouch: [LOOSE, LOOSE], climb: [HANDLE, HANDLE], leap: [OPEN, OPEN], dance: [{ closed: 0.15, flat: 0.4, palm: [0, -0.4, 1] }, { closed: 0.15, flat: 0.4, palm: [0, -0.4, 1] }],
 }
 /** and what the face feels meanwhile */
 const FEELS: Partial<Record<Pose, Mood>> = { cheer: 'glad', dance: 'glad', wave: 'glad', leap: 'glad', cold: 'worried', beckon: 'worried', startle: 'scared' }
@@ -228,6 +228,8 @@ export class Folk {
   along = -999; out = 0
   /** metres a second while walking, along the street */
   pace = 0
+  /** how high the edge is that they hold on to while they climb, above the sea */
+  edge = 0
   /** somebody who strolls: how far they are from their place, which way they go next, and how long they still stand and look */
   gone = 0; way: 1 | -1 = 1; wait = 0
   /** somebody or something worth looking at, in the world */
@@ -258,7 +260,7 @@ export class Folk {
   private us = new Vector3(0, 0, 99)
   /** the time that went by since they moved the last time. Half of them begin a picture later, so they take turns */
   private owed = 9
-  constructor(ink: Ink, private bones: Bones, mat: RawShaderMaterial, readonly who: OwnerLook, private seed: number, colours: Partial<Colours> = {}, private holds?: Holds) {
+  constructor(private ink: Ink, private bones: Bones, mat: RawShaderMaterial, readonly who: OwnerLook, private seed: number, colours: Partial<Colours> = {}, private holds?: Holds) {
     this.t = seed * 3.7; this.v.set(REST)
     if (ink.painted) { // a living body in clothes (life/town). From the old pen comes only what they carry, and their bird or cat
       const as = paintedAs(who, seed), number = nextNumbers(), self = (this.self = new Somebody(ink, as, seed, number, toolsOf(who, holds))), f = self.person.frame, front = self.front / 0.95
@@ -268,6 +270,8 @@ export class Folk {
     } else { this.shape = BUILD[who.build]; this.base = bones.take(BONES); const sink = new Sink(); this.coat = body(sink, this.base, this.shape, who, { ...coloursOf(who, seed), ...colours }, seed, holds); this.mesh = new Mesh(sink.build(), mat); this.mesh.frustumCulled = false }
   }
   get tall(): number { const s = this.shape; return s.leg + s.torso + s.head * 2 }
+  /** where their lips are, in the world: a bubble points there */
+  mouth(to = new Vector3()): Vector3 { return this.self ? to.set(...this.self.mouth) : to.copy(this.at).setY(this.at.y + this.tall - this.shape.head * 1.4) }
   dispose(): void { if (this.self) { this.things?.dispose(); this.self.dispose() } else { this.mesh.geometry.dispose(); this.mesh.removeFromParent(); this.bones.give(this.base) } }
   jump(k = 1): void { this.hopV += 3.4 * k }
 
@@ -301,6 +305,11 @@ export class Folk {
       case 'startle': P(K.L, 0.62, 0.32, 0.4); P(K.R, 0.62, 0.36, 0.4); o[K.lean] = -0.18; o[K.nx] = -0.12; o[K.brow] = 1.4; P(K.FL, 0.26, -1, 0.1); P(K.FR, 0.26, -1, -0.16); break
       case 'signal': { const up = Math.sin(t * 2.5); P(K.L, 0.62, 0.02 + 0.62 * up, 0.42); P(K.R, 0.2, -0.86, 0.12 - 0.1 * up); o[K.lean]! += 0.07; o[K.side] = 0.07 * up; o[K.twist] = -0.12; o[K.brow] = 0.6; break }
       case 'crouch': o[K.hy] = -0.25; o[K.hz] = -0.08; o[K.lean] = 0.42; o[K.nx] = -0.34; P(K.L, 0.34, -0.72, -0.38); P(K.R, 0.34, -0.72, -0.38); P(K.FL, 0.14, -1, 0.06); P(K.FR, 0.14, -1, 0.06); break
+      case 'climb': { // the hands stay on the edge while the body goes up past them, and the feet walk up the wall
+        const { leg, torso, arm } = this.shape, y = Math.max(-0.9, Math.min(0.96, (this.edge - this.at.y - leg - torso * 0.88) / arm)), out = Math.sqrt(1 - y * y), step = Math.sin((this.at.y - this.edge) * 9)
+        P(K.L, 0.26, y, 0.2 + 0.4 * out); P(K.R, 0.26, y, 0.2 + 0.4 * out); P(K.FL, 0.12, -0.78 - 0.16 * step, 0.34 + 0.12 * step); P(K.FR, 0.12, -0.78 + 0.16 * step, 0.34 - 0.12 * step)
+        o[K.hy] = -0.04; o[K.lean] = 0.1 + 0.34 * Math.max(0, -y); o[K.nx] = -0.4 * Math.max(0, y) - 0.1; o[K.elbow] = 0.7; o[K.brow] = 0.5; break
+      }
       case 'leap': o[K.lean] = 0.08; o[K.nx] = -0.12; P(K.L, 0.62, 0.62, 0.3); P(K.R, 0.62, 0.5, 0.34); P(K.FL, 0.16, -0.78, 0.26); P(K.FR, 0.16, -0.7, -0.3); o[K.brow] = 1.1; break
       case 'walk': break
       default: if (Math.sin(t * 0.31 + this.seed * 2) > 0.55) { P(K.L, -0.34, -0.6, 0.42); P(K.R, -0.34, -0.6, 0.42) /* hands folded in front of them, behind the back they'd look like stumps */ } else if (Math.sin(t * 0.23 + this.seed) > 0.62) { P(K.R, 0.12, -0.5, 0.1); o[K.elbow] = 1; o[K.side] = 0.05 }
@@ -347,8 +356,8 @@ export class Folk {
   }
 
   update(dt: number): void {
-    // whoever is further off moves thirty times a second, however fast the pictures come. Nobody sees it, and a slow laptop has time to breathe
-    this.owed += dt; if (this.self && this.owed < 0.026 && this.at.distanceToSquared(this.us) > 64) return
+    // on a slow laptop whoever is further off moves thirty times a second, however fast the pictures come
+    this.owed += dt; if (this.self && this.ink.level < 5 && this.owed < 0.026 && this.at.distanceToSquared(this.us) > 64) return
     dt = Math.min(this.owed, 0.1); this.owed = this.owed > 8 && this.seed % 2 ? 0.013 : 0; this.t += dt; this.aim(dt)
     const s = this.shape, v = this.v, q = this.s, o = this.to, h = Math.min(dt, 1 / 30)
     for (let i = 0; i < K.n; i++) { const k = i >= K.brow ? 18 : i >= K.FL ? 26 : i >= K.L ? 13 : i >= K.nx ? 11 : 9; q[i]! += ((o[i]! - v[i]!) * k * k - 2 * 0.82 * k * q[i]!) * h; v[i]! += q[i]! * h }
@@ -413,6 +422,11 @@ export class Folk {
     const talks = w > 0.05 ? chatter(this.t, this.seed, w) : this.pose === 'talk' || joy ? chatter(this.t, this.seed) : null
     const plain = this.pose === 'work' && !this.holds ? 'busy' : this.holds && this.pose !== 'startle' && this.pose !== 'cold' ? 'glad' : FEELS[this.pose] ?? 'calm', turn = (this.t * 0.9 + this.seed * 1.7) % 7 // nobody laughs all the time: one laugh with the eyes shut, then they look at us again
     self.face(this.t, { mood: plain !== 'glad' ? plain : turn < 1.3 ? 'glad' : turn < 3.4 || this.pose === 'cheer' || this.pose === 'wave' ? 'merry' : 'pleased', says: talks, aside: -this.v[K.ex]!, asleep: this.pose === 'asleep' })
+  }
+  /** far: how many metres they are away. Can we see them from there? Their paint is fetched a little before that, and let go of when they're far behind us */
+  seen(far: number, camera: PerspectiveCamera): boolean {
+    if (this.self) { if (far > 50) this.self.near(0); else if (far < 44) this.self.near((this.ink.height * this.ink.gl.getPixelRatio()) / 2 / Math.tan((camera.fov * Math.PI) / 360) / Math.max(1, camera.position.distanceTo(this.at) - 0.5)) }
+    return far < 34
   }
   /** Which lamps shine on them now. Once per picture, after update(). */
   light(time: number, camera: PerspectiveCamera): void {

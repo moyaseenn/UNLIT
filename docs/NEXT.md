@@ -1,11 +1,35 @@
 # What's next (the one plan)
 
-Rewritten Monday, December 21, 2026, 11:22 PM, after Mo's messages 17 and 18. `docs/ASKS.md` has it word for word, `docs/pictures/mo/what-mo-wants.md` answers for Mo, `docs/STATE.md` says where we are, `docs/LOOK.md` is the list of everything we see. The plan before this one lies in `docs/old/NEXT-until-message-13.md`, and everything still open in it stands in parts 1 and 2 here.
+Rewritten Monday, December 21, 2026, 11:22 PM, after Mo's messages 17 and 18. Part 0 is from Tuesday, 2:55 AM, after messages 20 to 25, and comes first. `docs/ASKS.md` has it word for word, `docs/pictures/mo/what-mo-wants.md` answers for Mo, `docs/STATE.md` says where we are, `docs/LOOK.md` is the list of everything we see. The plan before this one lies in `docs/old/NEXT-until-message-13.md`, and everything still open in it stands in parts 1 and 2 here.
 
 - `[ ]` not there · `[~]` built, or in the real game without a yes · `[x]` in the real game, and the helper who plays Mo said yes (`docs/pictures/mo/verdicts.md`). Nobody overrules that helper, and a maker never gives an `[x]`.
 - Something goes in as soon as it's clearly better than the old one and nothing is broken. One piece at a time, the game always opens.
 - Before anything is fixed: does it get replaced anyway? Then the work goes into the new one.
 - Everything gets looked up first (`docs/research/real/`), moves like the real thing, and looks like the Radio Tower.
+
+## 0 · Since 2:43 AM, December 22 (messages 20 to 25): Mo and their sister play from Wednesday, December 23
+
+Two or three houses a day, so CS 65 and CS 66 are done before class starts on January 25. **Houses 1 to 10 are perfect before we stop at 97 percent, and after that we always stay ahead of them.** The cap is 97 percent of the week (at 95 nobody starts anything new, past 90 it's checked often). On Sunday, December 27, KoaPact goes first. As many helpers as the Mac can take. This part comes before everything below.
+
+### 0a · Before they start: from the title to house 10
+- [ ] **0.1 Smooth** (smooth). She moves in the first picture after the key, nothing stutters, the camera never jerks, never loses her, never makes anybody dizzy. Research first (`docs/research/real/camera.md`, `smooth-to-play.md`), then measured with nothing else running (`tools/turnstile.mjs quiet`), then built. The jump was never fixed (RISE 30, FALL 44). Exit: numbers before and after from `tools/watch/smooth.mjs`, every scene frame by frame, `mo` says yes.
+- [ ] **0.2 The title and every flat thing in the town's paint** (tower): the word UNLIT, the papers, the rope, the clips, then every button, menu and note. Exit: the list on top of `docs/LOOK.md` is empty from the title to house 10, `mo` says yes.
+- [ ] **0.3 Nobody ever loses anything** (keeper): a new version over an old save, damaged stores, two laptops that keep each other's copy. Exit: `tests/play/old/` with real saves opens in every version, every way to lose something tried with the packed file.
+- [ ] **0.4 One short page** (keeper): how the sister gets the game on a Windows laptop and how they play together. Exit: `docs/HOW-WE-PLAY.md` and the same page next to the game.
+- [ ] **0.5 The lessons of houses 1 to 10** (beginner plays, play and words fix): every floor and the last program alone, on the newest version. Exit: ten lines in `docs/research/real/beginner-65.md` without a stuck.
+- [ ] **0.6 The Parrot Who Judges You** (builder), it comes up on this stretch. Exit: the beginner writes it from an empty page.
+- [~] **0.7 The painted board, Glim, bubbles** (street, flame, words), code painted on the planks since 2:37 AM. Exit: `mo` says yes to all five rules at each of the ten houses.
+- [~] **0.8 The people of houses 1 to 10** (people-a, people-c): bodies in since 2:09, stick over the shoulder and reactions since 2:34. Open: dark hands, eyes under caps, second girl in blue.
+- [ ] **0.9 Hello, thank-you, next lamp** (first) at the ten houses.
+- [ ] **0.10 The ten fronts** (houses): nothing old, flat or shiny left on The Quay and Lamp Street.
+- [ ] **0.11 Runs on a weak Windows laptop** (engine, after smooth's numbers).
+- [ ] **0.12 Opened like they would, completely new** (two fresh players who only read Mo's page): the first three houses alone, then as two people on two laptops. Everything broken, confusing, ugly or not smooth is fixed, then once more. Exit: nothing found twice in a row.
+
+### 0b · Right behind it: always ahead of them
+- [ ] **0.13 CS 65, houses 11 to 40** the same way (beginner, play, words, houses, first).
+- [ ] **0.14 CS 66** (a second beginner plays since 2:35 AM, deep-one and deep-two fix). Exit: `docs/research/real/beginner-66.md`, 40 lines, none says stuck.
+- [ ] **0.15 The projects of CS 65 in order** (builder): Stair Organ, Safe With a Temper, then the next one.
+- [ ] **0.16 One picture with everybody, one minute of film with sound.**
 
 ## 1 · The order (message 18, 11:17 PM: no clock, CS 65 first, CS 66 right behind it, 80 percent of the week)
 

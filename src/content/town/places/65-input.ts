@@ -14,7 +14,26 @@ export const place: Place = {
   lit: 'It is ringing. For me? Hello? Putting... me through.',
   floors: [
     {
-      task: '65-input/0',
+      task: {
+        mode: 'stdout',
+        frame: 'reply = «       »\nprint("[" + «     » + "]")',
+        checks: [
+          { setup: '# Scripted input\n"K7"', want: '[K7]' },
+          { setup: '# Scripted input\n"007"', want: '[007]' },
+          { setup: '# Scripted input\n""', want: '[]' },
+          { setup: '# Scripted input\n" A B "', want: '[ A B ]' },
+          { setup: '# Scripted input\n"[]"', want: '[[]]' },
+        ],
+        answers: [
+          'reply = input()\nprint("[" + reply + "]")',
+          'print("[" + input() + "]")',
+        ],
+        wrong: [
+          { code: 'reply = input()\nprint("[" + "reply" + "]")', slip: 'has quotes round it, so the sign says reply every night' },
+          { code: 'reply = input\nprint("[" + reply + "]")', slip: 'leaves the parentheses off, so nobody picks up' },
+          { code: 'reply = input()\nprint("[", reply, "]")', slip: 'uses commas, and every comma brings a space' },
+        ],
+      },
       ask: 'I say it back exactly, so they know I heard.',
       job: 'Read one reply. Show it between `[` and `]`, exactly as it was said, spaces and all. If nothing was said, show `[]`.',
       opener: {

@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'stdout',
+        frame: 'print(tram, «                   », «       »)',
         checks: [
           { setup: 'tram = 7\nstart = "Lake"\nmiddle = "Hill"\nlast = "Pier"', want: '7/Lake/Hill/Pier' },
           { setup: 'tram = 12\nstart = "Old Town"\nmiddle = "Bay"\nlast = "Old Town"', want: '12/Old Town/Bay/Old Town' },
@@ -180,7 +181,7 @@ export const place: Place = {
       who: 'A map maker',
       task: '65-output/b7',
       ask: 'People keep losing the hill. It has not moved.',
-      job: 'One line: `x` and `y` in round brackets, with a comma and a space between them. Then a space, then `place`. Like `(3, 5) Hill`.',
+      job: 'One line: `x` and `y` in parentheses, with a comma and a space between them. Then a space, then `place`. Like `(3, 5) Hill`.',
       given: { x: 'steps east, below zero means west', y: 'steps north, below zero means south', place: 'what stands there' },
       done: 'There you are, hill. Stay.',
     },

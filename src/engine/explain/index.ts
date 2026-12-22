@@ -20,16 +20,18 @@ import { settings, typed } from './evidence'
 import { gitError } from './git-errors'
 import { goalFinding } from './git-goals'
 import { javaError } from './java-errors'
+import { known, type Known } from './known'
 import { culprit, rehearse, type Culprit, type Rehearsal } from './mini/slips'
 import { PLAIN } from './moths'
 import { pythonError } from './python-errors'
 import { ruleFinding } from './rules'
-import { fit, MORE, rowsOf, SAY, source, spoken, type Case, type Finding, type Ways } from './say'
+import { fit, MORE, rowsOf, SAY, source, spoken, tick, type Case, type Finding, type Ways } from './say'
 import { shapeFinding } from './shape'
 import { slipFinding } from './slip-words'
 
 export { MOTHS, mothOf, streetMoth, type Moth } from './moths'
 export type { Compare, Mark } from './compare'
+export type { Known } from './known'
 
 export interface Question {
   task: Task
@@ -40,6 +42,10 @@ export interface Question {
   history?: string[]
   /** the player's other files */
   files?: Record<string, string>
+  /** does a sentence only use what the game has shown by now? (content/taught.ts) Of several ways to say it the first of those is taken */
+  clear?: (sentence: string) => boolean
+  /** the mistakes this house knows by heart, each with a sentence of its own */
+  known?: readonly Known[]
 }
 
 export interface Explanation {
@@ -47,6 +53,8 @@ export interface Explanation {
   species: string
   /** Glim's words, at most 24 */
   say: string
+  /** what slipped, told in the house's own story, when it is a mistake the house knows. At most 24 words */
+  story?: string
   /** one more sentence or two for those who ask, at most 30 words */
   more?: string
   /** where the moth sits, from 1 */
@@ -61,15 +69,17 @@ export interface Explanation {
   file?: string
 }
 
-export function explain({ task, code, report, lang, history = [], files = {} }: Question): Explanation {
+export function explain({ task, code, report, lang, history = [], files = {}, known: slips = [], clear = () => true }: Question): Explanation {
   const bad = report.checks.find(c => !c.ok), all = { ...task.files, ...files }
   const finding = report.error ? stopped({ task, code, report, lang, files: all }, report.error)
     : bad ? wrong({ lang, task, code, files: all, report, bad, check: task.checks[bad.index] ?? {}, value: task.mode === 'function' })
     : report.rule ? ruleFinding(task, report.rule)
     : { species: PLAIN.id, say: 'Every night came out right. There is nothing here to fix.' }
   const shown = bad && !bad.error && !report.error && task.mode !== 'git'
+  const story = bad && known(lang, code, task, report, all, slips)
   return {
-    ...written(finding, history.at(-1) === code ? again(finding.more) : finding.more),
+    ...written(finding, history.at(-1) === code ? again(finding.more) : finding.more, clear),
+    ...(story && { story }),
     ...(shown && { compare: task.mode === 'function' ? compareValue(bad.gotText, bad.wantText) : compareText(bad.gotText, bad.wantText) }),
   }
 }
@@ -81,11 +91,12 @@ function again(advice: Ways = []): Ways {
 }
 
 /** Picks the words that fit, and leaves out whatever is not known. */
-function written(f: Finding, extra: Ways | undefined): Explanation {
-  const more = fit(extra, MORE)
+function written(f: Finding, extra: Ways | undefined, clear: (sentence: string) => boolean): Explanation {
+  // What went wrong has to be said in any case. Advice that needs something nobody has shown yet helps nobody, so then there is none.
+  const say = fit(f.say, SAY, clear) ?? fit(f.say, SAY), more = fit(extra, MORE, clear), fix = f.fix && more && clear(tick(f.fix)) ? f.fix : undefined
   return {
-    species: f.species, say: spoken(fit(f.say, SAY) ?? 'I did what the lines say, and what came out is not what was needed.'),
-    ...(more && { more: spoken(more) }), ...(f.line && { line: f.line }), ...(f.line && f.span && { span: f.span }), ...(f.fix && { fix: f.fix }), ...(f.file && { file: f.file }),
+    species: f.species, say: spoken(say ?? 'I did what the lines say, and what came out is not what was needed.'),
+    ...(more && { more: spoken(more) }), ...(f.line && { line: f.line }), ...(f.line && f.span && { span: f.span }), ...(fix && { fix }), ...(f.file && { file: f.file }),
   }
 }
 

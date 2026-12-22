@@ -17,6 +17,16 @@ import { printed, rowsOf, short, source, tick, type Case, type Finding, type Way
 import { ASKS, counted, DOES, firstDone, isPrint, kindWord, leaverAbove, LIMITS, loopAround, nameIn, NEEDLESS, often, question, result, rival, sharedKind, SIGNS, statementOn, sum, type Look, type Row, type Told } from './slip-look'
 import { IN_JAVA, ONLY_JAVA } from './slip-words-java'
 
+/** `print(bells)` inside `for bell in bells`: all of them, where the one in my hand was meant. */
+function wholeOfIt(k: Look): Told | undefined {
+  const all = k.slip.watch
+  let loop: Stmt | undefined
+  walk(k.tree, { stmt: (s, _b, _i, around) => { if (s.line === k.slip.at.line) loop = [...around, s].findLast(a => a.k === 'for') } })
+  if (all.k !== 'name' || loop?.k !== 'for' || loop.target.k !== 'name' || loop.iter.k !== 'name' || loop.iter.id !== all.id) return undefined
+  const one = loop.target.id
+  return { species: 'wrong-jar', say: `${k.L} takes \`${all.id}\`, and that is all of them. \`${one}\` is one of them.`, more: `Every time round, \`${one}\` is the next one. Work with that.` }
+}
+
 const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
   // Questions
   edge: ['edge', k => {
@@ -69,7 +79,7 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
     if (was === 'name') return { say: [k.gave && `${k.L} uses ${k.code}, and tonight that is ${k.gave}. The number is right, and the sign in front of it is not.`, `The sign in front of ${k.code} on ${k.l} is the wrong one tonight.`], more: 'A number below zero brings its own minus with it.' }
     if (now === 'abs') return { say: [`${k.L} works out ${sum(k)} and gets ${k.gave}, below zero.`, `${k.L} works out ${k.code}, and tonight that is below zero.`], more: 'A difference falls below zero when the bigger number stands second.' }
     if (watch.k === 'un') return { say: `${k.L} puts a minus in front of ${k.parts[0] ?? 'the value'}.`, more: 'A minus in front turns the number round to the other side of zero.' }
-    return { say: [`${k.L} works out ${sum(k)} and gets ${result(k)}.`, `${k.L} works out ${k.code}. Follow that sum with tonight's values.`], more: k.java ? SIGNS.replace('shares out', 'divides') : was === '**' ? '`5 ** 2` is `5 * 5`, a number times itself. A single `*` multiplies two numbers.' : SIGNS }
+    return { say: [`${k.L} works out ${sum(k)} and gets ${result(k)}.`, `${k.L} works out ${k.code}. Follow that sum with tonight's values.`], more: was === '**' ? '`5 ** 2` is `5 * 5`, a number times itself. A single `*` multiplies two numbers.' : SIGNS }
   }],
   cut: ['cut-coin', k => {
     const { was, now } = k.slip, cuts = k.java || was === '//'
@@ -98,10 +108,10 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
     return { ...(logic && { species: 'wrong-hinge' }), say: [first && first !== e && `${k.L} works out ${k.text(first)} first, and then the rest.`, `${k.L} works out its parts in another order than this night needs.`],
       more: logic ? (k.java ? 'Brackets go first, then `!`, then `&&`, then `||`.' : 'Brackets go first, then `not`, then `and`, then `or`.') : 'Brackets go first, then `*` and `/`, then `+` and `-`.', ...(!logic && { fix: k.java ? '2 + 3 * 4     // 14\n(2 + 3) * 4   // 20' : '2 + 3 * 4     # 14\n(2 + 3) * 4   # 20' }) }
   }],
-  term: ['crossed-sign', k => ({ say: [`${k.L} works out ${sum(k)}. One of those two has no place on this night.`, `${k.L} puts one thing too many into ${k.code}.`], more: 'Do the night by hand and see which of the two you never needed.' })],
+  term: ['crossed-sign', k => ({ say: [`${k.L} works out ${sum(k)}. One of those two has no place on this night.`, `${k.L} puts one thing too many into ${k.code}.`], more: 'Work tonight out on paper, and see which of the two you never need.' })],
   step: ['wrong-hook', k => ({
     say: [k.gave && (k.slip.watch.k === 'name' ? `${k.L} uses ${k.code} as it is, and tonight that is ${k.gave}. One step is missing before it fits.` : `${k.L} works out ${k.code} and gets ${k.gave}. One step is missing after that.`), `${k.L} stops one step before the end of the sum.`],
-    more: 'Do the night by hand and count your steps. Then count the steps in the line.',
+    more: 'Work tonight out on paper and count your steps. Then count the steps in the line.',
   })],
   piece: ['wrong-hook', k => {
     const heads = new Set<number>()
@@ -109,13 +119,13 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
     const { now, was, at } = k.slip, id = now!, used = new RegExp(`(?<![\\w.])${id}(?!\\w)`, 'g'), rows = rowsOf(k.c.code), inRow = [...(rows[at.line - 1] ?? '').matchAll(used)].length
     const nowhere = rows.every((r, i) => heads.has(i + 1) || !new RegExp(used.source).test(r)) && k.given(id) !== undefined, more = 'Say the sum in words, then look for each of those words in the line.'
     if (was === 'part') return { say: [`${k.L} uses ${k.code}, and leaves out \`${id}\`.`, `${k.L} leaves out \`${id}\`.`], more }
-    return { say: inRow ? `${k.L} uses \`${id}\` ${often(inRow)}. For tonight that is one time too few.` : nowhere ? `\`${id}\` is handed in, and no line uses it.` : `${k.L} leaves out \`${id}\`, and this night needs it there.`, more }
+    return { say: inRow ? `${k.L} uses \`${id}\` ${often(inRow)}. For tonight that is one time too few.` : nowhere ? `\`${id}\` ${k.c.value ? 'is handed in' : 'hangs up there tonight'}, and no line uses it.` : `${k.L} leaves out \`${id}\`, and this night needs it there.`, more }
   }],
 
   // Counting and places
   off: ['miscount', k => {
     const by = k.slip.now === '+' ? 'one too few' : 'one too many', { watch } = k.slip
-    return { say: [watch.k === 'num' ? `${k.L} works with ${k.code}. That is ${by}.` : watch.k === 'name' && k.gave && `${k.code} is ${k.gave} on ${k.l}. That is ${by}.`, k.gave && `${k.L} gets ${k.gave} from ${k.code}. That is ${by}.`, `What ${k.l} works out is ${by}.`], more: 'Write down the first and the last one you need, and count them with a finger.' }
+    return { say: [watch.k === 'num' ? `${k.L} works with ${k.code}. That is ${by}.` : watch.k === 'name' && k.gave && `${k.code} is ${k.gave} on ${k.l}. That is ${by}.`, k.gave && `${k.L} gets ${k.gave} from ${k.code}. That is ${by}.`, `What ${k.l} works out is ${by}.`], more: watch.k === 'num' ? 'Work tonight out on paper, and see which number you need in that place.' : 'Write down the first and the last one you need, and count them with a finger.' }
   }],
   range: ['miscount', k => {
     const n = counted(k), { now } = k.slip
@@ -125,7 +135,7 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
   }],
   place: ['miscount', k => ({ say: [k.parts[1] && k.gave && `${k.L} looks in place ${k.parts[1]} and finds ${k.gave}. That is one place too ${k.slip.now === '+' ? 'early' : 'late'}.`, `${k.L} looks one place too ${k.slip.now === '+' ? 'early' : 'late'}.`], more: 'Places start at `0`. The first thing is in place `0`, the second in place `1`.' })],
   slice: ['miscount', k => ({ say: [k.slip.watch.k === 'for' ? `The loop on ${k.l} walks through every one, and this night leaves one out at the ${k.slip.now === 'a+' ? 'start' : 'end'}.` : k.gave && `${k.L} cuts out ${k.code} and gets ${k.gave}.`, `${k.L} cuts ${k.code} in the wrong place.`, `${k.L} cuts in the wrong place.`], more: '`[a:b]` starts at place `a` and stops one before place `b`. Places start at `0`.', fix: '"lamp"[0:2]   # "la"' })],
-  number: ['wrong-hook', k => ({ say: `${k.L} works with ${k.code}, and that number does not fit this night.`, more: 'Do the night by hand and see which number you use in that place.' })],
+  number: ['wrong-hook', k => ({ say: `${k.L} works with ${k.code}, and that number does not fit this night.`, more: 'Work tonight out on paper, and see which number you need in that place.' })],
   start: ['wrong-hook', k => {
     const { was, now, watch } = k.slip, id = watch.k === 'set' ? k.text(watch.targets[0]!) : 'it'
     if (watch.k === 'call') return { species: 'miscount', say: `${k.L} begins every new key at \`${was}\`.`, more: 'The second value in `.get()` is what a new key starts with.' }
@@ -145,7 +155,7 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
     if (watch.k !== 'str') return { say: `${k.L} has names inside quotes. So I say the words, not their values.`, more }
     return { say: /^(int|float|str|bool|list|tuple|dict|set)$/.test(watch.v) ? `${k.L} has ${k.code} in quotes. That is a word, and the kind of value itself stands without quotes.` : `${k.L} has ${k.code} in quotes. So I say the word, not its value.`, more }
   }],
-  name: ['wrong-hook', k => ({ say: [k.gave && `${k.L} uses ${k.code}, and tonight that is ${k.gave}. This night needs another one there.`, `${k.L} uses ${k.code}. This night needs another one there.`], more: 'Say in words what each name stands for. Then read the line with those words in it.' })],
+  name: ['wrong-hook', k => wholeOfIt(k) ?? ({ say: [k.gave && `${k.L} uses ${k.code}, and tonight that is ${k.gave}. This night needs another one there.`, `${k.L} uses ${k.code}. This night needs another one there.`], more: 'Say in words what each name stands for. Then read the line with those words in it.' })],
   item: ['wrong-hook', k => {
     const { was, watch } = k.slip, place: Told = { say: '', more: 'A place is a number, counted from `0`. The thing in that place is something else.', ...(!k.java && { fix: 'names = ["Ana", "Bo"]\nnames[1]   # "Bo"' }) }
     if (was === 'place') return { ...place, say: [k.gave && `${k.L} uses ${k.code}, and tonight that is ${k.gave}. That is the place, not the thing in it.`, `${k.L} uses the place, not the thing in it.`] }
@@ -207,7 +217,7 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
   }],
   special: ['forgotten-corner', k => {
     const alone = k.gave === tick(short(k.c.bad.gotText)), needs = tick(short(k.c.bad.wantText))
-    return { say: [k.slip.was === 'negative' ? k.gave && `${k.L} gives ${k.gave}, and that is below zero. This night does not go below \`0\`.` : k.gave && (alone ? `Tonight I left at ${k.l} with ${k.gave}. ${needs} was needed.` : `Tonight I left at ${k.l} with ${k.gave}. That road needs another answer.`), `Tonight I left at ${k.l}, and that road needs its own answer.`], more: 'The other nights are fine on this road or do not take it. This one is the odd one.' }
+    return { say: [k.slip.was === 'negative' ? k.gave && `${k.L} gives ${k.gave}, and that is below zero. This night does not go below \`0\`.` : k.gave && (alone ? `Tonight I left at ${k.l} with ${k.gave}. ${needs} was needed.` : `Tonight I left at ${k.l} with ${k.gave}. That road needs another answer.`), `Tonight I left at ${k.l}, and that road needs its own answer.`], more: ['Ask about this night first, with an `if`, and give it a `return` of its own.', 'Ask about this night first, with an `if` of its own.'] }
   }],
 
   // Saving and sharing
@@ -286,7 +296,7 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
   box: ['wrong-jar', k => {
     const v = k.m.gave[0], round = v instanceof Seq && v.kind === 'tuple'
     if (kindWord(v) === 'something else') return { say: [k.gave && `${k.L} gives ${k.gave}. That is a row nobody has walked through yet, and a list was needed.`, `${k.L} gives a row that nobody has walked through yet. A list was needed.`], more: '`list()` walks through it once and makes a list of what it finds.', fix: 'list(range(3))   # [0, 1, 2]' }
-    return { say: [k.gave && `${k.L} makes ${kindWord(v)}, ${k.gave}. ${round ? 'A list was needed.' : 'Another kind was needed.'}`, `${k.L} makes the wrong kind of row.`], more: 'Square brackets make a list. Round brackets make a tuple.' }
+    return { say: [k.gave && `${k.L} makes ${kindWord(v)}, ${k.gave}. ${round ? 'A list was needed.' : 'Another kind was needed.'}`, `${k.L} makes the wrong kind of row.`], more: 'Square brackets make a list. Parentheses make a tuple.' }
   }],
   whole: ['wrong-hook', k => ({ say: [k.gave && `${k.L} gives all of it, ${k.gave}. How many there are was needed.`, `${k.L} gives all of it. How many there are was needed.`], more: '`len()` counts the things in a list or the letters in a text.' })],
   unsorted: ['shuffler', k => {

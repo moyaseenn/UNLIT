@@ -14,7 +14,26 @@ export const place: Place = {
   lit: 'Good evening, said the moonflower. That was not me talking.',
   floors: [
     {
-      task: '65-objects2/0',
+      task: {
+        mode: 'function',
+        starter: 'class Plant:\n    def __init__(self, name, days):\n        self.name = name\n        self.days = days\n\n    def __str__(self):\n        pass',
+        frame: 'class Plant:\n    def __init__(self, name, days):\n        self.name = name\n        self.days = days\n\n    def «       »(self):\n        return self.name + " (" + «              » + " days)"',
+        checks: [
+          { call: 'str(Plant("Fern", 2))', want: 'Fern (2 days)' },
+          { call: 'str(Plant("Moss", 0))', want: 'Moss (0 days)' },
+          { call: 'str(Plant("Old Oak", 14))', want: 'Old Oak (14 days)' },
+          { call: 'str(Plant("Bud", 1))', want: 'Bud (1 days)' },
+        ],
+        answers: [
+          'class Plant:\n    def __init__(self, name, days):\n        self.name = name\n        self.days = days\n\n    def __str__(self):\n        return self.name + " (" + str(self.days) + " days)"',
+          'class Plant:\n    def __init__(self, name, days):\n        self.name = name\n        self.days = days\n\n    def __str__(self):\n        return f"{self.name} ({self.days} days)"',
+        ],
+        wrong: [
+          { code: 'class Plant:\n    def __init__(self, name, days):\n        self.name = name\n        self.days = days\n\n    def __str__(self):\n        return self.name + " (" + self.days + " days)"', slip: 'joins a number onto writing, and those two do not hold' },
+          { code: 'class Plant:\n    def __init__(self, name, days):\n        self.name = name\n        self.days = days\n\n    def __str__(self):\n        print(self.name + " (" + str(self.days) + " days)")', slip: 'shows it instead of handing it back' },
+          { code: 'class Plant:\n    def __init__(self, name, days):\n        self.name = name\n        self.days = days\n\n    def __str__(self):\n        return "Fern (2 days)"', slip: 'says the same thing for every plant' },
+        ],
+      },
       ask: 'The rain took their labels. Now I ask, and nobody answers.',
       job: '`__str__` returns what a plant says about itself: its `name`, then its `days` in parentheses, like `Fern (2 days)`. The word is always `days`, even for 1.',
       given: { name: 'what the plant is called', days: 'days since it had water' },

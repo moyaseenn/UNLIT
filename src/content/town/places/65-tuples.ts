@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
+        frame: 'def sold(box, foot, purse):\n    «    », coins = box\n    return size == «    » and «         » <= purse',
         starter: 'def sold(box, foot, purse):\n    pass',
         checks: [
           { call: 'sold((38, 12), 38, 24)', want: true },
@@ -43,7 +44,7 @@ export const place: Place = {
           { line: 5, pick: 'value' },
         ],
       },
-      tell: ['Round brackets tie things together. I untie them from left to right.', 'I go by place. I do not read what your names mean.'],
+      tell: ['Parentheses tie things together. I untie them from left to right.', 'I go by place. I do not read what your names mean.'],
       scrap: {
         code: 'snack = ("fig", 3)\nfruit, coins = snack\nprint(coins)\nprint(snack[0])',
         notes: [
@@ -52,7 +53,7 @@ export const place: Place = {
           '___, ___ = box\nreturn ___ == ___ and ___ <= ___',
         ],
       },
-      deep: 'A pair in round brackets is a tuple, values that travel together. `size, coins = box` unties it. The first name gets the first value, the second name gets the second. Swap the names and nothing stops. You get a number that looks fine and means something else, and that is worse than stopping.',
+      deep: 'A pair in parentheses is a tuple, values that travel together. `size, coins = box` unties it. The first name gets the first value, the second name gets the second. Swap the names and nothing stops. You get a number that looks fine and means something else, and that is worse than stopping.',
       done: 'Sold. For twenty-four you also get both squeaks.',
     },
     {
@@ -72,7 +73,7 @@ export const place: Place = {
         ],
       },
       ask: 'The cat has moved a box. Three rows up, one across.',
-      job: '`place` is where the box was: its row, then its column. Add `up` to the row and `across` to the column. Show the new place as one pair, round brackets and all.',
+      job: '`place` is where the box was: its row, then its column. Add `up` to the row and `across` to the column. Show the new place as one pair, parentheses and all.',
       given: { place: 'the row, then the column', up: 'rows it moved', across: 'columns it moved, below 0 is left' },
       opener: {
         kind: 'leap',
@@ -86,11 +87,11 @@ export const place: Place = {
         code: 'score = (7, 3)\nhome, away = score\nafter = (home + 1, away)\nprint(after)\nprint(score)',
         notes: [
           'Noemi found out my feet are two different sizes. Fifty years in the wrong left boot. Untie first, then look.',
-          'Round brackets with a comma tie a new pair. Tie it first, then show it.',
+          'Parentheses with a comma tie a new pair. Tie it first, then show it.',
           'row, column = ___\nnew = (___ + up, ___ + across)\nprint(___)',
         ],
       },
-      deep: 'I refuse to do `place[0] = 5`. A pair stays the way it was tied. So you untie it, work with the two values, and tie a new pair with round brackets. The old one is still there and still the same, which is useful when somebody asks where the box used to be.',
+      deep: 'I refuse to do `place[0] = 5`. A pair stays the way it was tied. So you untie it, work with the two values, and tie a new pair with parentheses. The old one is still there and still the same, which is useful when somebody asks where the box used to be.',
       done: 'Found it. The cat looks left, then right, then innocent.',
     },
     {
@@ -196,7 +197,7 @@ export const place: Place = {
         ],
       },
       ask: 'Half of them want a stroll. Half of them want to suffer.',
-      job: 'Each of the `trails` is a name and its length in km. Show one pair, round brackets and all: how many are under 5 km, then how many are 5 or more.',
+      job: 'Each of the `trails` is a name and its length in km. Show one pair, parentheses and all: how many are under 5 km, then how many are 5 or more.',
       given: { trails: 'a name and a length, each time' },
       done: 'One stroll, two regrets. I will carry the bandages.',
     },

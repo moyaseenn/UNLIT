@@ -194,7 +194,7 @@ export class World {
   private ledgeSets: Ledge[][] = []
   private terraces: Ledge[][] = []
   private near = new Map<number, Ledge[]>()
-  private wave: { from: Vector3; at: number; lots: number[] } | null = null
+  private wave: { from: Vector3; at: number; lots: number[]; /** how far up it was lit before */ top: number } | null = null
   private hush = -1
   /** places where everybody is frightened, and until when */
   private alarms = new Map<number, number>()
@@ -334,7 +334,7 @@ export class World {
   /** The great wave from a beacon: it lights this place to the top and wakes up everything it passes. */
   beacon(i: number, also: number[] = []): void {
     const l = this.lot(i), from = new Vector3(...this.out(l, BEACON.x, BEACON.y, -0.4))
-    this.wave = { from, at: this.clock, lots: [i, ...also] }
+    this.wave = { from, at: this.clock, lots: [i, ...also], top: this.glows[i]!.top }
     this.light(i, 5, false); this.hush = -1
     for (const j of also) this.light(j, 5, false)
   }
@@ -394,14 +394,22 @@ export class World {
   private since = 99; private length = 1
   /** draws every so many frames; a test that only presses keys asks for fewer, a player always gets all of them */
   every = 1; private drawn = 0
-  private walk = { s: 0, lead: 0, lift: 0, liftV: 0, anchor: 0, side: 0, down: 0, back: 0 }
+  private walk = { s: 0, lead: 0, lift: 0, liftV: 0, anchor: 0, side: 0, down: 0, back: 0, near: 0 }
   /** Somebody else who belongs in the picture while we walk: metres along the street and metres above the sea. The camera leans over, and steps back if it has to, until both are in it. */
   also: { s: number; y: number } | null = null
+  /** Somebody is wanted on another floor of their house. true: they are on their way (game/doorstep.ts) */
+  climbs: ((i: number, climb: Climb) => boolean) | null = null
+  /** 0 to 1: the camera in the street comes closer, because two of them have something to do with each other */
+  closer = 0
   /** owners who are doing something else right now. Whoever leads them moves them as well (game/guide.ts) */
   readonly led = new Set<Folk>()
+  /** a hoist one of them stands on, so that it carries them */
+  rider: Ledge | null = null
+  /** the hoists of one house */
+  rides(i: number): { ledge: Ledge; y0: number; y1: number }[] { return (this.answers.get(i) ?? []).flatMap(a => (a as unknown as { rides: { ledge: Ledge; y0: number; y1: number }[] } | null)?.rides ?? []) }
   go(shot: Shot, seconds = 0.95): void { copy(this.from, this.now); this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds) }
   /** Stand somewhere at once. */
-  put(s: number, y = this.island.strip.ground(s)): void { this.body.put(s, y); this.walk.s = s; this.walk.lead = this.walk.side = this.walk.down = this.walk.back = 0; this.walk.lift = this.walk.anchor = y - this.island.strip.ground(s); this.walk.liftV = 0; this.since = 99 }
+  put(s: number, y = this.island.strip.ground(s)): void { this.body.put(s, y); this.walk.s = s; this.walk.lead = this.walk.side = this.walk.down = this.walk.back = this.walk.near = 0; this.walk.lift = this.walk.anchor = y - this.island.strip.ground(s); this.walk.liftV = 0; this.since = 99 }
 
   private aim(dt: number): void {
     const b = this.body.drawn(), w = this.walk, strip = this.island.strip, g = strip.ground(b.x), h = b.y - g
@@ -411,12 +419,15 @@ export class World {
     const to = Math.max(0, w.anchor - 0.6) * 0.96 + (h - w.anchor) * 0.22, k = 6.5
     w.liftV += ((to - w.lift) * k * k - 2 * k * w.liftV) * dt; w.lift += w.liftV * dt
     const o = this.also, far = o ? o.s - b.x : 0, high = o ? o.y - g - w.anchor : 0, soft = Math.min(1, dt * 2.4)
+    // both of them in one picture: from under the lower one's feet to over the key that hangs above the upper one's head
+    const lo = Math.min(w.anchor, w.anchor + high) - 1.4, hi = Math.max(w.anchor, w.anchor + high) + 3.3, apart = Math.max(0, Math.min(1, (Math.abs(high) - 2.5) / 3))
     w.side += ((o ? Math.max(-7.5, Math.min(7.5, far / 2)) - w.lead : 0) - w.side) * soft
-    w.down += ((o ? high / 2 - Math.min(4.2, Math.abs(high) * 0.6) : 0) - w.down) * soft
-    w.back += ((o ? Math.max(0, (Math.abs(high) + 4) / 0.63 - this.rig.dist) : 0) - w.back) * soft
-    w.s = b.x + w.lead + w.side
+    w.down += (apart * ((lo + hi) / 2 - this.rig.aim - w.lift) - w.down) * soft
+    w.back += (apart * Math.max(0, (hi - lo) / 0.62 - this.rig.dist) - w.back) * soft
+    w.near += ((o ? 0 : this.closer) - w.near) * Math.min(1, dt * 1.9)
+    w.s = b.x + w.lead * (1 - 0.5 * w.near) + w.side
     const p = this.goal
-    if (this.shot.k === 'walk') this.street(w.s, w.lift + w.down, p, w.back)
+    if (this.shot.k === 'walk') this.street(w.s, w.lift + w.down, p, w.back, 1 - 0.34 * w.near)
     else if (this.shot.k === 'stage') this.stage(this.shot.lot, this.lensOf(this.shot), p)
     else copy(p, this.shot.pose)
     this.since += dt
@@ -427,9 +438,9 @@ export class World {
     c.fov = this.now.fov; c.position.copy(this.now.eye); c.up.set(0, 1, 0); c.lookAt(this.now.look); c.updateProjectionMatrix(); c.updateMatrixWorld()
   }
   rig = { dist: 21, up: 5.4, aim: 4.5 }
-  private street(s: number, lift: number, out: Pose, back = 0): void {
-    const st = this.island.strip, a = st.angleAt(s), R = st.radiusAt(s), y = st.smoothY(s) + lift, k = st.side, r = this.rig, far = (r.dist + back) * Math.max(1, 1.45 / Math.max(0.6, this.camera.aspect))
-    out.eye.set((R + k * far) * Math.cos(a), y + r.up, (R + k * far) * Math.sin(a)); out.look.set(R * Math.cos(a), y + r.aim, R * Math.sin(a)); out.fov = 35
+  private street(s: number, lift: number, out: Pose, back = 0, near = 1): void {
+    const st = this.island.strip, a = st.angleAt(s), R = st.radiusAt(s), y = st.smoothY(s) + lift, k = st.side, r = this.rig, far = (r.dist * near + back) * Math.max(1, 1.45 / Math.max(0.6, this.camera.aspect))
+    out.eye.set((R + k * far) * Math.cos(a), y + r.up * near, (R + k * far) * Math.sin(a)); out.look.set(R * Math.cos(a), y + r.aim * near, R * Math.sin(a)); out.fov = 35
   }
   /** One of the two pictures of a program, as the numbers of the page want it. */
   private lensOf(s: Shot & { k: 'stage' }): Lens { return s.lens ? s.lens(this.frame) : shotOf(s.view ?? 'close', s.climb, this.island.lots[s.lot]!.flip, this.frame) }
@@ -476,7 +487,7 @@ export class World {
     this.scared = false
     for (const p of this.places) p?.lift?.update(dt, body.on, this.lot(p.i).y)
     this.motions = body.move(dt, keys, this.ground)
-    for (const all of this.answers.values()) for (const a of all) a?.update(dt, body.on)
+    for (const all of this.answers.values()) for (const a of all) a?.update(dt, this.rider ?? body.on)
     const b = body.drawn(), i = strip.lotAt(b.x).i
     // on the pavement you walk out in the street, on anything else close to the wall
     const lane = body.on ? (body.on.stone ? 0.9 : 1.6) : b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane
@@ -553,9 +564,10 @@ export class World {
       const want = TOPS[g.level]!
       g.top = want > 100 ? want : g.top + Math.max(0, Math.min(want - g.top, 0.05 + (want - g.top) * 0.06)); g.heat = Math.max(0, g.heat - 0.007)
       z.w = !g.level || low ? -1 : t < WAVE ? 1.2 * Math.min(1, t * 8) + 16.5 * (1 - Math.pow(1 - t / WAVE, 1.55)) : 17.7 + (t - WAVE) * 24
-      if (waiting) z.w = this.wave!.lots[0] === i && g.level === 5 ? -1 : low ? -1 : z.w
+      const first = waiting && this.wave!.lots[0] === i && g.level === 5 // what was lit already stays lit while the wave goes by
+      if (waiting) z.w = first && !this.wave!.top ? -1 : low ? -1 : z.w
       if (g.out !== undefined) { const u = (now - g.out) / (g.slow ?? 0.6); z.w = Math.min(z.w, 19 * (1 - u) * (1 - u) - 1); if (u >= 1) { g.out = undefined; this.douse(i) } }
-      s.z = l.y + g.top; s.w = waiting ? 2 : g.heat
+      s.z = l.y + (first ? this.wave!.top : g.top); s.w = waiting ? 2 : g.heat
     })
     const all: { x: number; y: number; z: number; r: number; d: number; only?: [number, number] }[] = []
     const add = (p: V3, r: number, past: number, only?: [number, number]): void => { if (past > 0) all.push({ only, x: p[0], y: p[1], z: p[2], r: r * comesOn(past / 2.4), d: Math.hypot(p[0] - focus.x, (p[1] - focus.y) * 1.2, p[2] - focus.z) }) }
@@ -592,9 +604,16 @@ export class World {
     // they wait where the picture of the next program wants them (shot.ts), so nobody has to jump when it opens
     const climb = here ? s.climb : (Math.min(3, level === 5 ? 0 : level) as Climb), [x, y, z] = spots(climb, flip).owner, b = boardOf(climb, flip), shown = here && s.view === 'house'
     // turned a little towards you and the sign. Once it's right, everybody looks at the answer, and so do you
-    const left = (b.x0 + b.x1) / 2 < x, turn = shown ? (left ? -0.95 : 0.95) : here ? (o.pose === 'talk' ? 0.62 : 0.4) : 0.3 * flip, yaw = yawAt(l.s) + turn
-    this.stand(o, l, x, y, z); o.yaw += Math.atan2(Math.sin(yaw - o.yaw), Math.cos(yaw - o.yaw)) * Math.min(1, dt * 7)
-    if (o.pose !== 'talk') o.pose = level === 5 ? (near ? 'wave' : 'work') : near ? (this.shot.k === 'stage' ? 'point' : 'beckon') : 'cold'
+    const left = (b.x0 + b.x1) / 2 < x, dx = this.body.x - l.s - x, beside = Math.abs(dx) < 3 && Math.abs(this.body.y - l.y - y) < 1.5
+    // whoever waits in the street looks where you are, also down from a floor, and stops waving once you're beside them
+    const turn = shown ? (left ? -0.95 : 0.95) : here ? (o.pose === 'talk' ? 0.62 : 0.4) : near ? Math.max(-0.6, Math.min(0.6, dx * 0.22)) : 0.3 * flip, yaw = yawAt(l.s) + turn
+    // a few steps to where they are wanted next they walk, and to another floor they climb: nobody is ever just there while we can see them
+    const at = o.along - l.s, rest = x - at, floor = Math.abs(o.at.y - l.y - y) < 0.3
+    if (!here && !floor && o.along > -900 && Math.abs(l.s - this.body.x) < 24 && this.climbs?.(p.i, climb)) return
+    const walks = floor && Math.abs(rest) < 4 && Math.abs(rest) > 0.03, go = walks ? Math.sign(rest) * Math.min(Math.abs(rest) / Math.max(dt, 1e-3), 1.9) : 0
+    o.pace = go; this.stand(o, l, walks ? at + go * dt : x, y, walks ? o.out + (z - o.out) * Math.min(1, dt * 5) : z)
+    const side = Math.abs(go) > 0.5 ? yawAt(l.s) + Math.sign(go) * 1.1 : yaw; o.yaw += Math.atan2(Math.sin(side - o.yaw), Math.cos(side - o.yaw)) * Math.min(1, dt * 7)
+    if (o.pose !== 'talk') o.pose = level === 5 ? (near ? 'wave' : 'work') : near ? (this.shot.k === 'stage' ? 'point' : beside ? 'idle' : 'beckon') : 'cold'
     o.look = shown ? SHOWN.set(...this.out(l, (b.x0 + b.x1) / 2, (b.from.y + b.to.y) / 2, 1)) : near ? this.kid.light : null
   }
   /** What our flame looks at while it rides in the lantern: a moth right at its glass, or whoever talks to her. */
@@ -630,7 +649,7 @@ export class World {
     const c = this.now.look
     for (const p of this.places) if (p?.gulls && p.group.visible) { if (p.gulls.update(dt, this.kid.light, this.camera, this.level(p.i) > 0)) this.scared = true }
     for (const p of this.places) if (p?.animals && p.group.visible) p.animals.update({ dt, top: this.glows[p.i]!.top, level: this.level(p.i), camera: this.camera, who: this.kid.light })
-    for (const f of this.folk) { const far = Math.hypot(f.at.x - c.x, f.at.z - c.z); f.mesh.visible = far < 34; if (f.mesh.visible) { f.update(dt); f.light(this.clock, this.camera) } }
+    for (const f of this.folk) { const far = Math.hypot(f.at.x - c.x, f.at.z - c.z); f.mesh.visible = f.seen(far, this.camera); if (f.mesh.visible) { f.update(dt); f.light(this.clock, this.camera) } }
     this.bones.send()
   }
   /** Everybody who is near throws shadows: us, the people. Animals and whoever else comes by say so themselves (ink.passers.here.push, once a picture). */

@@ -4,6 +4,7 @@ export const place: Place = {
   id: '65-types',
   name: 'Lost Property',
   kind: 'lost property office',
+  shape: 'market',
   features: ['a wall of pigeonholes, every one with a paper tag', 'umbrellas hanging from the eaves like bats', 'a brass bell on a counter, labelled BELL'],
   alive: 'the paper tags flutter and the umbrellas open one by one',
   gift: 'rope',
@@ -14,8 +15,10 @@ export const place: Place = {
   lit: 'An empty hook. I have labelled it Good.',
   floors: [
     {
+      uses: { '65.type.tell': 1, '65.func.print': 0.4, '65.name.show': 0.4 },
       task: {
         mode: 'stdout',
+        frame: 'print(«     »)\nprint(«    »(«     »))',
         checks: [
           { setup: 'found = 7', want: "7\n<class 'int'>" },
           { setup: 'found = "7"', want: "7\n<class 'str'>" },
@@ -27,30 +30,32 @@ export const place: Place = {
         answers: ['print(found)\nprint(type(found))'],
         wrong: [
           { code: 'print(found)\nprint(type("found"))', slip: 'puts quotes on the name, so it is writing every night' },
-          { code: 'print(found)\nprint("<class \'int\'>")', slip: "types tonight's kind, so it is a whole number every night" },
           { code: 'print(type(found))\nprint(found)', slip: 'has the two lines the wrong way round' },
+        ],
+        fills: [
+          [['"found"', '', ''], 'shows the word `found`, not the thing somebody brought in'],
+          [['7', '', ''], 'shows a 7 every night, also when somebody brings in a glove'],
+          [['', '', '7'], "asks about a 7 every night, and not about tonight's thing"],
+          [['', 'print', ''], 'shows the thing twice and never asks what kind it is'],
+          [['', 'int', ''], 'names a kind itself, and `type` is the one that finds out'],
+          [['', 'str', ''], 'names a kind itself, and `type` is the one that finds out'],
         ],
       },
       ask: 'It says 7. Is it a seven, or a drawing of one?',
       job: '`found` was handed in tonight. Show it. Under it, show what `type` says it is.',
       given: { found: 'handed in tonight' },
-      opener: {
-        kind: 'carry',
-        code: 'box = "9"\ncoat = 9\nprint(box)\nprint(coat)\nprint(type(box))\nprint(type(coat))',
-        stops: [
-          { line: 3, pick: 'value' },
-          { line: 5, pick: 'value' },
-        ],
-      },
-      tell: ["`<class 'str'>` means writing. `<class 'int'>` means a whole number.", "On the sign they look alike. `<class 'float'>` is a number with a point."],
+      queue: { who: ['a boy, wet shoes', 'his sister, a note', 'a baker, some flour', 'the baker, his list', 'a lady, one glove', 'a man, two pounds'], grumble: 'That is not the label for mine.' },
+      opener: { kind: 'toy', code: 'box = {{"9"|"9",9.5,9}}\nprint(box)\nprint(type(box))', goal: "9\n<class 'int'>", ask: 'The same 9, but one you can count with.' },
+      tell: ['`type` says what kind of thing it is. Turn the wheel and look.', '`str` is writing. `int` is a whole number, `float` is one with a point.'],
       scrap: {
         code: 'key = "12"\nprint(key)\nprint(type(key))',
-        notes: ['Look at what hangs in the lantern. Does it wear quotes tonight?', 'Put the name inside `type`, and all of that inside `print`.', 'print(___)\nprint(type(___))'],
+        notes: ['Look at what hangs in the lantern. Does it wear quotes tonight?', '`type` needs something to look at, so the name goes into its parentheses.', 'print(___)\nprint(___(___))'],
       },
-      deep: 'Quotes never go up on the sign, so `7` and `"7"` look alike there. Inside the lantern they are two kinds of thing. One I can count with. The other is a drawing of a number. `type` tells you which. `str` is short for string, a string of letters.',
+      deep: 'Quotes never go up on the sign, so `7` and `"7"` look alike there. In the lantern they are two kinds of thing. One I can count with, the other is a drawing of a number. `type` tells you which. `class` is another word for kind, and `str` is short for string, a string of letters.',
       done: 'A label with its own little fence. I approve.',
     },
     {
+      uses: { '65.type.clash': 1, '65.type.join': 0.7, '65.name.store': 0.4 },
       task: {
         mode: 'stdout',
         starter: 'hook = 1\nmonday = "2"\ntuesday = "3"\nprint("HOOK " + hook)\nprint(monday + tuesday + tonight)',
@@ -71,13 +76,14 @@ export const place: Place = {
       job: 'The sign should say `HOOK 1`. Under it, `monday`, `tuesday` and `tonight` added up. But `hook`, `monday` and `tuesday` are the wrong types. Mend those three lines.',
       given: { tonight: 'umbrellas handed in tonight' },
       opener: {
-        kind: 'leap',
+        kind: 'carry',
         code: 'word = "4"\nnumber = 4\nprint(word + word)\nprint(number + number)',
-        planks: ['8\n8', '44\n8', '44\n44'],
-        right: 1,
-        why: 'Numbers add up. Writing joins end to end.',
+        stops: [
+          { line: 3, pick: 'value' },
+          { line: 4, pick: 'value' },
+        ],
       },
-      tell: ['The same plus sign twice. Look at what stands beside it.', 'A number plus writing: I stop. I cannot add those.'],
+      tell: ['The same plus sign twice. Look at what stands beside it.', 'Numbers add up. Writing joins end to end. One of each, and I stop.'],
       scrap: {
         code: 'cups = 5\nprint(cups + 2)\nroom = "5"\nprint("ROOM " + room + "B")',
         notes: ['Somebody dressed these numbers in the dark. Look who wears quotes and who does not.', 'Quotes off if it has to add up. Quotes on if it has to join a word.', 'hook = ___\nmonday = ___\ntuesday = ___'],
@@ -86,6 +92,8 @@ export const place: Place = {
       done: 'So I can cancel the order for more hooks.',
     },
     {
+      uses: { '65.type.tell': 1, '65.loop.total': 0.7, '65.if.two': 0.5, '65.bool.equal': 0.4 },
+      trap: '65.loop.total',
       task: {
         mode: 'stdout',
         checks: [
@@ -110,12 +118,13 @@ export const place: Place = {
       job: '`pockets` is a list. Each `int` in it is coins. The rest is writing, even `"3"`. Add up the coins and show the total once, at the end. No coins is `0`.',
       given: { pockets: 'everything found in the coat' },
       opener: {
-        kind: 'toy',
-        code: 'left = {{"4"|"4",4,4.0}}\nright = {{"4"|"4",4,4.0}}\nprint(left == right)\nprint(type(left) == type(right))\nprint(type(left) == float)',
-        goal: 'True\nFalse\nTrue',
-        ask: 'Equal, not the same type, and `left` a `float`.',
+        kind: 'leap',
+        code: 'left = 4\nright = 4.0\nprint(left == right)\nprint(type(left) == int)\nprint(type(right) == int)',
+        planks: ['False\nTrue\nFalse', 'True\nTrue\nTrue', 'True\nTrue\nFalse'],
+        right: 2,
+        why: '4 equals 4.0, and still only one of them is an `int`.',
       },
-      tell: ['Three kinds of four. Turn them.', 'Equal, and still not the same type. `==` does not mind the point.'],
+      tell: ['You can ask about the kind: `type(left) == int`. `int` needs no quotes.', '`==` does not mind the point. `type` does.'],
       scrap: {
         code: 'count = 0\nfor word in ["sun", 4, "7"]:\n    if type(word) == str:\n        count = count + 1\nprint(count)',
         notes: ['Go through the pockets one by one. Ask each thing what it is.', 'Compare with `int`, no quotes. It is the name of a kind, not a word.', 'for thing in ___:\n    if type(___) == ___:\n        ___ = ___ + ___'],
@@ -125,6 +134,7 @@ export const place: Place = {
     },
   ],
   beacon: {
+    uses: { '65.type.tell': 1, '65.bool.equal': 0.6, '65.if.chain': 0.6 },
     task: {
       mode: 'stdout',
       checks: [
@@ -148,10 +158,13 @@ export const place: Place = {
     ask: 'Somebody is at the window. That has not happened in years.',
     job: 'Show `WRONG KIND` when `found` and `claim` are not the same type, even if they are equal. If they are the same type, show `YOURS` when they are equal and `NOT YOURS` when not.',
     given: { found: 'what is on the shelf', claim: 'what they say they lost' },
+    queue: { who: ['a man, twelve buttons', 'his son, a note', 'a baker, twelve pounds', 'a lady, wrong hat', 'a lady, right hat', 'somebody, still counting'], grumble: 'I would know my own things. I think.' },
     done: 'Yours. I have waited so long to say that.',
   },
+  another: { code: 'same = type(found) == type(claim)\nif same and found == claim:\n    print("YOURS")\nelif same:\n    print("NOT YOURS")\nelse:\n    print("WRONG KIND")', line: 1, says: 'One name for the question. Then I only have to ask it once.' },
   returns: [
     {
+      uses: { '65.type.join': 1, '65.type.tell': 0.7, '65.if.two': 0.4 },
       who: 'A glue maker',
       task: {
         mode: 'stdout',
@@ -179,6 +192,7 @@ export const place: Place = {
       done: 'One sunflower. Do not ask where my thumb is.',
     },
     {
+      uses: { '65.type.join': 1 },
       who: 'A station porter',
       task: '65-types/b2',
       ask: 'Half the clock is here and half is there. Join it.',
@@ -187,6 +201,7 @@ export const place: Place = {
       done: 'Quarter to eight? Then I missed lunch and dinner.',
     },
     {
+      uses: { '65.type.tell': 1, '65.if.chain': 0.6, '65.func.return': 0.4 },
       who: 'A market girl',
       task: {
         mode: 'function',

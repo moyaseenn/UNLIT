@@ -60,5 +60,5 @@ export function tonight(k: Look): Ways {
   if (asked.length) return [`Tonight somebody types ${asked.slice(0, 4).map(t => (t ? tick(short(t, 14)) : 'nothing')).join(', then ')}.`]
   const all = k.given.filter(g => g.name).map(g => `\`${g.name}\` is ${tick(short(g.text, 30))}`)
   const join = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
-  return [all.length ? `Tonight ${join(all)}.` : '', all.length > 1 ? `Tonight ${join(all.slice(0, 2))}.` : '', all.length ? `Tonight ${all[0]}.` : '', 'Take tonight\'s values and go down the lines by hand, until your value and mine part.']
+  return [all.length ? `Tonight ${join(all)}.` : '', all.length > 1 ? `Tonight ${join(all.slice(0, 2))}.` : '', all.length ? `Tonight ${all[0]}.` : '', 'Hold what came out beside what the order wants, line by line, until the first place where they part.']
 }
