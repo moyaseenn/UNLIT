@@ -16,7 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
-        starter: 'def hang(tickets, hooks):\n    pass',
+        frame: 'def hang(tickets, hooks):\n    rows = []\n    for i in range(hooks):\n        rows.append(«  »)\n    for t in tickets:\n        rows[«         »].append(« »)\n    return rows',
         checks: [
           { call: 'hang([7, 3, 10, 5], 3)', want: [[3], [7, 10], [5]] },
           { call: 'hang([7, 3, 10, 5], 4)', want: [[], [5], [10], [7, 3]] },
@@ -56,17 +56,19 @@ export const place: Place = {
         ],
       },
       deep: 'More coats than hooks, so they have to share. What is left when you divide by the number of hooks is always one of the hooks, and for one ticket it is always the same one. So later you go to a single hook, not through the whole room. That is the entire trick, and it is a good one.',
+      picture: { as: 'hooks', of: '*' },
+      openPicture: { as: 'hooks', of: 'shelves' },
       done: 'Ten goes behind seven, and seven never even noticed.',
     },
     {
       task: {
         mode: 'stdout',
         starter:
-          'class Cloakroom:\n    def __init__(self, count):\n        self.hooks = [[] for i in range(count)]\n\n    def hang(self, ticket, coat):\n        pass\n\n    def find(self, ticket):\n        pass\n\nroom = Cloakroom(3)\nroom.hooks[0].append([12, "cape"])\nfor ticket, coat in coats:\n    room.hang(ticket, coat)\nfor ticket in asks:\n    print(room.find(ticket))\nprint([len(hook) for hook in room.hooks])  # how many on each hook',
+          'class Cloakroom:\n    def __init__(self, count):\n        self.hooks = [[] for i in range(count)]\n\n    def hang(self, ticket, coat):\n        \n\n    def find(self, ticket):\n        \n\nroom = Cloakroom(3)\nroom.hooks[0].append([12, "cape"])\nfor ticket, coat in coats:\n    room.hang(ticket, coat)\nfor ticket in asks:\n    print(room.find(ticket))\nprint([len(hook) for hook in room.hooks])  # how many on each hook',
         checks: [
           { setup: 'coats = [[7, "red"], [10, "tan"], [5, "blue"]]\nasks = [10, 12]', want: 'tan\ncape\n[1, 2, 1]' },
           { setup: 'coats = [[7, "red"], [10, "tan"], [7, "green"]]\nasks = [7, 4]', want: 'green\nNone\n[1, 2, 0]' },
-          { setup: 'coats = [[3, "grey"], [6, "gold"], [12, "plum"]]\nasks = [12, 3]', want: 'plum\ngrey\n[3, 0, 0]' },
+          { setup: 'coats = [[3, "gray"], [6, "gold"], [12, "plum"]]\nasks = [12, 3]', want: 'plum\ngray\n[3, 0, 0]' },
           { setup: 'coats = []\nasks = [8, 12]', want: 'None\ncape\n[1, 0, 0]' },
           { setup: 'coats = [[2, "pink"], [5, "white"], [5, "black"], [2, "lime"]]\nasks = [2, 5, 8]', want: 'lime\nblack\nNone\n[1, 0, 2]' },
         ],
@@ -112,12 +114,14 @@ export const place: Place = {
         ],
       },
       deep: 'Two steps, always. The remainder takes you to one hook. Then you go along that hook and compare tickets, because 7 and 10 both live there. A `return` inside the loop leaves at once, so the line after the loop only runs when nothing fitted. With short hooks this is fast, however big the room is.',
+      picture: { as: 'hooks', of: 'room.hooks' },
+      openPicture: { as: 'hooks', of: 'plate' },
       done: 'Under a cape. Everything here is under a cape.',
     },
     {
       task: {
         mode: 'function',
-        starter: 'def grow(rows):\n    pass',
+        starter: 'def grow(rows):\n    ',
         checks: [
           { call: 'grow([[9, 3], [7, 4], [2]])', want: [[], [7], [2], [9, 3], [4], []] },
           { call: 'grow([[3], [4, 7], []])', want: [[3], [4, 7], []] },
@@ -166,16 +170,18 @@ export const place: Place = {
         ],
       },
       deep: 'You find a coat by its remainder, and the remainder depends on how many hooks there are. With three hooks ticket 4 is on hook 1. With six it belongs on hook 4. Add hooks and move nobody, and you look on an empty hook. So everybody moves once. After that the hooks are short again, and so is the looking.',
+      picture: { as: 'hooks', of: ['*', 'rows'] },
+      openPicture: { as: 'row', of: 'load' },
       done: 'Please do not tell my wife we have more hooks.',
     },
   ],
   beacon: {
     task: {
       mode: 'function',
-      starter: 'def hand(rows, tickets):\n    pass',
+      starter: 'def hand(rows, tickets):\n    ',
       checks: [
-        { setup: 'rows = [\n    [[3, "grey"]],\n    [[7, "red"], [10, "tan"]],\n    [],\n]\ntickets = [10, 3]', call: 'hand(rows, tickets)', want: ['tan', 'grey'] },
-        { setup: 'rows = [\n    [[3, "grey"]],\n    [[7, "red"], [10, "tan"]],\n    [],\n]\ntickets = [7, 7, 4]', call: 'hand(rows, tickets)', want: ['red', 'GONE', 'GONE'] },
+        { setup: 'rows = [\n    [[3, "gray"]],\n    [[7, "red"], [10, "tan"]],\n    [],\n]\ntickets = [10, 3]', call: 'hand(rows, tickets)', want: ['tan', 'gray'] },
+        { setup: 'rows = [\n    [[3, "gray"]],\n    [[7, "red"], [10, "tan"]],\n    [],\n]\ntickets = [7, 7, 4]', call: 'hand(rows, tickets)', want: ['red', 'GONE', 'GONE'] },
         { setup: 'rows = [\n    [[5, "plum"]],\n    [[1, "mint"]],\n]\ntickets = [5, 1]', call: 'hand(rows, tickets)', want: ['GONE', 'mint'], label: 'A coat on the wrong hook' },
         { setup: 'rows = [[[2, "blue"]]]\ntickets = []', call: 'hand(rows, tickets)', want: [] },
         { setup: 'rows = [[[1, "gold"], [2, "lime"], [3, "pink"]]]\ntickets = [2, 1, 3, 2]', call: 'hand(rows, tickets)', want: ['lime', 'gold', 'pink', 'GONE'] },
@@ -203,6 +209,7 @@ export const place: Place = {
     ask: 'The show is over. They are all coming at once.',
     job: 'Each hook holds `[ticket, coat]` pairs. For each of `tickets`, look on hook `ticket % len(rows)` only. Take the pair off and note its coat. If the ticket is not there, note `"GONE"`. Return your notes in order.',
     given: { rows: 'the hooks, with pairs on them', tickets: 'who comes to the counter, in order' },
+    picture: { as: 'hooks', of: 'rows' },
     done: 'Everybody went home warm, and one coat is still here.',
   },
   returns: [
@@ -210,7 +217,7 @@ export const place: Place = {
       who: 'A spice merchant',
       task: {
         mode: 'function',
-        starter: 'def looks(boxes, orders):\n    pass',
+        starter: 'def looks(boxes, orders):\n    ',
         checks: [
           { call: 'looks([[6, 3], [7, 4, 1]], [1, 1, 7])', want: [3, 1, 2] },
           { call: 'looks([[6, 2, 4], [5]], [4, 2, 4, 5])', want: [3, 3, 2, 1] },
@@ -241,13 +248,14 @@ export const place: Place = {
       ask: 'It is always at the back. Then they come for it again.',
       job: 'Jar `n` stands in box `n % len(boxes)`. For each of `orders`, count the jars you look at from the front until you find it, itself included. Then put it back at the front. Return the counts.',
       given: { boxes: 'the jars in each box, front first', orders: 'jars people want, all of them there' },
+      picture: { as: 'hooks', of: 'boxes' },
       done: 'Cinnamon at the front? Since when is it that easy?',
     },
     {
       who: 'A bus conductor',
       task: {
         mode: 'function',
-        starter: 'def squash(riders, doors, limit):\n    pass',
+        starter: 'def squash(riders, doors, limit):\n    ',
         checks: [
           { call: 'squash([2, 5, 6], 2, 1)', want: 2 },
           { call: 'squash([1, 1, 4, 3], 2, 1)', want: 3 },
@@ -277,13 +285,14 @@ export const place: Place = {
       ask: 'Same doors, same people, every evening. Somebody gets squashed.',
       job: 'Rider `r` uses door `r % doors`, and the same number twice is one rider. Return the position in `riders` where a door first gets more than `limit`. If no door gets too full, return `-1`.',
       given: { riders: 'rider numbers, as they arrive', doors: 'how many doors', limit: 'how many fit at one door' },
+      picture: { as: 'hooks', of: '*' },
       done: 'Him. The one with the double bass.',
     },
     {
       who: 'A seed collector',
       task: {
         mode: 'function',
-        starter: 'def cabinet(packets, cabinets):\n    pass',
+        starter: 'def cabinet(packets, cabinets):\n    ',
         checks: [
           { call: 'cabinet([0, 2, 4], [2, 3])', want: 3 },
           { call: 'cabinet([0, 1], [5, 2])', want: 2 },
@@ -310,6 +319,7 @@ export const place: Place = {
       ask: 'The shop has several cabinets. I hate a crowded drawer.',
       job: 'The number of a cabinet is how many drawers it has. Packet `p` goes in drawer `p % drawers`. Return the number from `cabinets` whose fullest drawer holds the fewest `packets`. On a tie, the smaller one.',
       given: { packets: 'the numbers on my seed packets', cabinets: 'drawers in each cabinet' },
+      picture: { as: 'row', of: '*' },
       done: 'Three drawers is plenty, and it fits through my door.',
     },
   ],

@@ -55,6 +55,8 @@ export const place: Place = {
         ],
       },
       deep: 'A set is like a list that will not take doubles. Give it the same thing a hundred times and there is still one in there. It pays for that by forgetting the order, so it has no place 0. What it does very fast is tell you whether something is inside.',
+      picture: { as: 'row', of: ['heard', '*'], flat: true },
+      openPicture: { as: 'row', of: ['coins', 'bowl'] },
       done: 'That spoon answered itself three times. I was almost jealous.',
     },
     {
@@ -98,6 +100,8 @@ export const place: Place = {
         ],
       },
       deep: 'Lay two sets on top of each other. `&` keeps what is in both, and `|` keeps everything from either. What comes out is a set again, so you can go on with it. Parentheses say which two meet first. A sound that comes out of two pairs is still in there once, because a set has no room for doubles.',
+      picture: { as: 'row', of: ['left', 'right', 'door'], flat: true },
+      openPicture: { as: 'row', of: ['ana', 'ben'], flat: true },
       done: 'So the drip was somebody\'s nose. I suspected as much.',
     },
     {
@@ -140,6 +144,8 @@ export const place: Place = {
         ],
       },
       deep: 'The set is my memory. It hangs above both loops, so it is never emptied. For each sound I ask if it is in there. If not, it is new, so I count it and put it in at once. Then a second one the same night finds it there. `{}` would make an empty dictionary, so write `set()`.',
+      picture: { as: 'row', of: '*', flat: true },
+      openPicture: { as: 'row', of: 'seen' },
       done: 'Nothing on the second night. Good, I was asleep.',
     },
   ],
@@ -168,6 +174,7 @@ export const place: Place = {
     ask: 'I sent down three sounds. Something came back that wasn\'t mine.',
     job: 'Write `strangers(sent, heard)`. It returns a list of the sounds in `heard` that nobody sent, each once, A to Z, in small letters. `Boom` and `boom` are the same sound.',
     given: { sent: 'what was called down the well', heard: 'what came back up' },
+    picture: { as: 'row', of: ['sent', 'heard', '*'], flat: true },
     done: 'Goodnight. Nobody up here said that.',
   },
   returns: [
@@ -177,6 +184,7 @@ export const place: Place = {
       ask: 'I need one of each. I keep getting the cat.',
       job: 'There is one sticker in each pack. Write `collect(packs, kinds)`. It returns how many packs must be opened until there are `kinds` different stickers. If the packs run out first, it returns -1.',
       given: { packs: 'the stickers, in the order they come', kinds: 'how many different ones there are' },
+      picture: { as: 'hooks', of: 'days' },
       done: 'Does anybody want a cat? I have one too many.',
     },
     {

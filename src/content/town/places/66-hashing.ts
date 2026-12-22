@@ -16,7 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
-        starter: 'def post(holes, letter):\n    pass',
+        frame: 'def post(holes, letter):\n    spot = «                   »\n    for step in range(len(holes)):\n        if «                   »:\n            holes[spot] = letter\n            break\n        spot = «                       »\n    return holes',
         checks: [
           { call: 'post([None, 1, 2, None, None], 6)', want: [null, 1, 2, 6, null] },
           { call: 'post([None, 1, None, None, 4], 9)', want: [9, 1, null, null, 4] },
@@ -38,8 +38,8 @@ export const place: Place = {
         list: true,
       },
       ask: 'Taken. Taken. There is a hole somewhere, and I want it.',
-      job: '`letter` belongs in hole `letter % len(holes)`. If that is taken, try the next one along, and hole 0 after the last. Put it in the first `None` hole. If all are taken, change nothing. Return `holes`.',
-      given: { holes: 'a letter number in each, or `None`', letter: 'the number of the new letter' },
+      job: '`post` puts `letter` in hole `letter % len(holes)`. If that is taken, it tries the next one along, and hole 0 after the last. If all are taken, it changes nothing. It returns `holes`.',
+      given: { holes: 'a letter number in each, or None', letter: 'the number of the new letter' },
       opener: {
         kind: 'carry',
         code: 'seats = ["Ana", None, None, "Bo"]\nspot = 7 % 4\nwhile seats[spot] is not None:\n    spot = (spot + 1) % 4\nprint("Cy sits at", spot)',
@@ -53,18 +53,20 @@ export const place: Place = {
       scrap: {
         code: 'cups = ["full", "", "full", "full"]\nspot = 2\nfor step in range(4):\n    if cups[spot] == "":\n        cups[spot] = "tea"\n        break\n    spot = (spot + 1) % 4\nprint(cups)',
         notes: [
-          'Never more steps than there are holes. On a full wall I once walked until breakfast.',
-          'Look, and if it is `None`, fill it and stop. If not, one along, with `%` for the corner.',
-          'spot = ___\nfor step in range(___):\n    if holes[spot] is ___:\n        holes[spot] = ___\n        break\n    spot = (___) % ___\nreturn holes',
+          'Three things to say. Where it begins, when a hole is free, and where the next hole is.',
+          'If it is `None`, fill it and stop. If not, go one along, with `%` for the corner.',
+          'spot = letter % ___\n...\n    if holes[___] is ___:\n        ...\n    spot = (___ + 1) % ___',
         ],
       },
-      deep: 'One hole holds one letter. The remainder says where a letter would like to live. If somebody is there, it moves in with the next empty hole along. The last hole has a neighbour too: `(spot + 1) % len(holes)` turns one past the end into 0. After one full round you have seen them all, so stop.',
+      deep: 'One hole holds one letter. The remainder says where a letter would like to live. If somebody is there, it moves in with the next empty hole along. The last hole has a neighbor too: `(spot + 1) % len(holes)` turns one past the end into 0. After one full round you have seen them all, so stop.',
+      picture: { as: 'row', of: 'holes', flat: true, marks: ['*'] },
+      openPicture: { as: 'row', of: 'seats', flat: true, marks: ['spot'] },
       done: 'Not taken. I have to sit down for a moment.',
     },
     {
       task: {
         mode: 'function',
-        starter: 'def tried(holes, letter):\n    pass',
+        starter: 'def tried(holes, letter):\n    ',
         checks: [
           { call: 'tried([None, 6, 11, 3, None], 11)', want: [1, 2] },
           { call: 'tried([None, 6, 11, None, 16], 16)', want: [1, 2, 3] },
@@ -86,7 +88,7 @@ export const place: Place = {
       },
       ask: 'An old man asks for his letter every evening. I say no.',
       job: 'Look for `letter`. Start at hole `letter % len(holes)` and go along, 0 after the last. Stop when you find `letter` or `None`, or after one round. Return the holes you looked in, the last one too.',
-      given: { holes: 'a letter number in each, or `None`', letter: 'the letter somebody asks for' },
+      given: { holes: 'a letter number in each, or None', letter: 'the letter somebody asks for' },
       opener: {
         kind: 'leap',
         code: 'row = [None, 5, None, 9]\nspot = 9 % 4\nwhile row[spot] is not None and row[spot] != 9:\n    spot += 1\nprint(row[spot])',
@@ -104,12 +106,14 @@ export const place: Place = {
         ],
       },
       deep: 'A letter that found its hole taken went to the next empty one. So to find it, walk the way it walked. If you come to an empty hole, the letter would have moved in there. It did not, so it was never here. That is why you may stop early, and need not look through the whole wall.',
+      picture: { as: 'row', of: 'holes', flat: true, marks: ['*'] },
+      openPicture: { as: 'row', of: 'row', flat: true, marks: ['spot'] },
       done: 'Hole three was empty, so I stopped. I always stop.',
     },
     {
       task: {
         mode: 'function',
-        starter: 'def collect(holes, letters):\n    pass\n\ndef tried(holes, letter):\n    looked = []\n    for step in range(len(holes)):\n        spot = (letter + step) % len(holes)\n        looked.append(spot)\n        if holes[spot] is None or holes[spot] == letter:\n            break\n    return looked',
+        starter: 'def collect(holes, letters):\n    \n\ndef tried(holes, letter):\n    looked = []\n    for step in range(len(holes)):\n        spot = (letter + step) % len(holes)\n        looked.append(spot)\n        if holes[spot] is None or holes[spot] == letter:\n            break\n    return looked',
         checks: [
           { call: 'collect([None, 6, 11, 16, None], [11])', want: [null, 6, 'X', 16, null] },
           { call: 'collect([None, 6, 11, 16, None], [11, 16])', want: [null, 6, 'X', 'X', null] },
@@ -144,7 +148,7 @@ export const place: Place = {
       },
       ask: 'I hand out one letter, and a different one goes missing.',
       job: '`tried(holes, letter)`, already there, gives the holes a search looks in. It walks past `"X"`. For each of `letters`, if the search ends on that letter, put `"X"` in its hole. Return `holes`.',
-      given: { holes: 'letter numbers, `None` empty, `"X"` handed out', letters: 'the letters handed out, one by one' },
+      given: { holes: 'letter numbers, None empty, "X" handed out', letters: 'the letters handed out, one by one' },
       opener: {
         kind: 'toy',
         code: 'row = ["Ana", {{""|"","X","Bo"}}, {{""|"","X","Cy"}}, "Di"]\nspot = 0\nwhile row[spot] != "" and row[spot] != "Di":\n    if row[spot] != "X":\n        print(row[spot])\n    spot += 1\nprint("stopped at", spot)',
@@ -161,13 +165,15 @@ export const place: Place = {
         ],
       },
       deep: 'Say 6, 11 and 16 all wanted hole 1, so they sit in 1, 2 and 3. Hand out 11 and leave the hole empty. Now a search for 16 stops at hole 2 and says it never came. An `"X"` keeps the path open. It means empty today, but people walked past here once.',
+      picture: { as: 'row', of: 'holes', flat: true, marks: ['*'] },
+      openPicture: { as: 'row', of: 'row', flat: true, marks: ['spot'] },
       done: 'So all this time, the letters were behind the gaps.',
     },
   ],
   beacon: {
     task: {
       mode: 'function',
-      starter: 'def lost(rack):\n    pass',
+      starter: 'def lost(rack):\n    ',
       checks: [
         { call: 'lost([None, 6, None, 16, 3])', want: [16] },
         { call: 'lost([None, 6, "X", 16, None])', want: [] },
@@ -200,7 +206,8 @@ export const place: Place = {
     },
     ask: 'Every letter I said was not here. Find them for me.',
     job: 'A search for letter `b` starts at hole `b % len(rack)` and goes along, 0 after the last. It passes `"X"` and stops at `None`. Return the letters in `rack` that it cannot find, left to right.',
-    given: { rack: 'letter numbers, `None` empty, `"X"` handed out' },
+    given: { rack: 'letter numbers, None empty, "X" handed out' },
+    picture: { as: 'row', of: 'rack', flat: true, marks: ['*'] },
     done: 'I told him no for a year. It was here.',
   },
   returns: [
@@ -208,7 +215,7 @@ export const place: Place = {
       who: 'A dinner host',
       task: {
         mode: 'function',
-        starter: 'def clash(guests, chairs):\n    pass',
+        starter: 'def clash(guests, chairs):\n    ',
         checks: [
           { call: 'clash([5, 2, 9, 6], 4)', want: [5, 9] },
           { call: 'clash([4, 4, 3, 5], 3)', want: [] },
@@ -236,6 +243,7 @@ export const place: Place = {
       ask: 'Two guests, one chair. I want to know before they do.',
       job: 'Guest `g` sits on chair `g % chairs`. Read `guests` in order. As soon as two different guests meet at one chair, return both, the earlier one first. If nobody meets, return `[]`.',
       given: { guests: 'guest numbers, as they arrive', chairs: 'how many chairs' },
+      picture: { as: 'row', of: ['guests', '*'], flat: true },
       done: 'Those two? I will put the big cake between them.',
     },
     {
@@ -243,14 +251,15 @@ export const place: Place = {
       task: '66-hashing/b2',
       ask: 'Every packet has its drawer. Hardly any of them live there.',
       job: 'Packet `p` belongs in drawer `p % len(drawers)`. If that was taken it moved along drawer by drawer, 0 after the last. Return how far the packet that moved most had to go, `0` if none did.',
-      given: { drawers: 'where each packet is, `None` is empty' },
+      given: { drawers: 'where each packet is, None is empty' },
+      picture: { as: 'row', of: 'drawers', flat: true, marks: ['*'] },
       done: 'No wonder it never came up. Three drawers from home!',
     },
     {
-      who: 'A harbour master',
+      who: 'A harbor master',
       task: {
         mode: 'function',
-        starter: 'def share(boats, piers):\n    pass',
+        starter: 'def share(boats, piers):\n    ',
         checks: [
           { call: 'share([2, 5, 8, 4], 3)', want: [1, 1, 2] },
           { call: 'share([4, 0, 0], 2)', want: [2, 1] },
@@ -281,6 +290,7 @@ export const place: Place = {
       ask: 'They all want the same pier. The next one is right there.',
       job: 'Boat `b` belongs at pier `b % piers`. If the next pier, 0 after the last, has fewer boats, it goes there. Otherwise it stays at its own. Return how many boats lie at each pier.',
       given: { boats: 'boat numbers, in the order they come', piers: 'how many piers, all empty at first' },
+      picture: { as: 'row', of: '*' },
       done: 'One, one and two. The two are not speaking.',
     },
   ],

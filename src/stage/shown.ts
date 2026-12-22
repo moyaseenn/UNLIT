@@ -1,3 +1,5 @@
+import type { Val } from '../engine/types'
+
 /**
  * Values on the stage are written the way the player writes them. Python likes
  * single quotes around text, every program in this game uses double ones, and
@@ -9,4 +11,13 @@ export const shown = (r: string): string =>
 export const short = (r: string, max = 26): string => {
   const s = shown(r)
   return s.length > max ? `${s.slice(0, max - 1)}…` : s
+}
+
+/**
+ * `total([3, 5], 2)`, for a board on the rope. A value that is too long for it goes by its name, `who(text)`, because the
+ * whole of it hangs right beside the board. So does everything that `named` says.
+ */
+export function board(fn: string, args: readonly [string, Val][], named: (n: string) => boolean = () => false): string {
+  const most = args.length > 3 ? 7 : args.length > 1 ? 11 : 18
+  return `${fn}(${args.map(([n, v]) => (n && (named(n) || shown(v.r).length > most) ? n : short(v.r, most))).join(', ')})`
 }

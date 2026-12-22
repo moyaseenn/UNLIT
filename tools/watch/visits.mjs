@@ -64,6 +64,8 @@ async function play(browser, id) {
   page.on('pageerror', e => wrong.push(`error: ${String(e.message).slice(0, 200)}`))
   const look = () => page.evaluate(h => window.look(h), id)
   const until = async (test, ms, what) => { const t = Date.now(); for (;;) { const s = await look().catch(() => ({ up: false })); if (test(s)) return s; if (Date.now() - t > ms) throw new Error(what); await wait(90) } }
+  /** What is said stays until Enter, and an Enter in the first half second counts for nothing. */
+  const on = async s => { if (s.prompts.some(p => /Climb it|Go on/.test(p))) { await wait(500); await page.keyboard.press('Enter') } else await page.keyboard.press('Shift') }
   let at = ''
   try {
     await page.goto(`${BASE}/?at=${id}&save&film`, { timeout: 90000 })
@@ -88,7 +90,7 @@ async function play(browser, id) {
         s = await look()
         if (s.open && s.prompts.some(p => p.includes('Light it'))) break
         if (Date.now() - t > 60000) throw new Error('the visitor said nothing, or there was nowhere to write')
-        if (s.open) await page.keyboard.press('Shift')
+        if (s.open) await on(s)
         await wait(200)
       }
       let lit = false
@@ -106,7 +108,7 @@ async function play(browser, id) {
           if (!s.busy) { lit = true; break }
           if (s.prompts.some(p => p.includes('Light it'))) break
           if (Date.now() - t > 60000) throw new Error('it ran and never ended')
-          await page.keyboard.press(s.prompts.some(p => p.includes('Climb it')) ? 'Enter' : 'Shift'); await wait(200)
+          await on(s); await wait(200)
         }
         if (lit) break
         wrong.push(`${at}: answer ${k + 1} not accepted: ${s.machine} | ${s.glim}`)
