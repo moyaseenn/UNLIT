@@ -342,22 +342,32 @@ export class Together {
   light(): void { this.burns = true; this.link?.send('lamp', 1) }
   private patience = 0
   private two = 0
-  /** how high the platform under us is, while we stand on it or jump on it */
+  /** how high the thing under us is that goes up and down, while we stand on it or jump on it: the lift of the opening, or the hoist of an answer */
   private lifted(): number | undefined {
-    const w = this.g.world, b = w.body, lift = w.places[w.island.lots.findIndex(l => l.id === 'pier-5')]?.lift; if (!lift) return undefined
-    const { ledge } = lift; this.aboard = b.on === ledge || (this.aboard && !b.on && b.x > ledge.x0 - 0.3 && b.x < ledge.x1 + 0.3 && b.y > ledge.y - 0.1)
-    return this.aboard ? Math.round(ledge.y * 100) / 100 : undefined
+    const b = this.g.world.body, was = this.aboard
+    this.aboard = b.on ? this.movers(b.x).find(q => q.ledge === b.on)?.ledge ?? null : was && b.x > was.x0 - 0.3 && b.x < was.x1 + 0.3 && b.y > was.y - 0.1 ? was : null
+    return this.aboard ? Math.round(this.aboard.y * 100) / 100 : undefined
   }
-  private aboard = false
+  private aboard: Ledge | null = null
+  /** everything around here that carries somebody up, and how high it can be */
+  private movers(x: number): { ledge: Ledge; y0: number; y1: number }[] {
+    const w = this.g.world, i = w.island.strip.lotAt(x).i, lift = w.places[i]?.lift; return [...(lift ? [{ ledge: lift.ledge, y0: -99, y1: 99 }] : []), ...w.rides(i)]
+  }
+  /** the one of ours that they stand on over there. Theirs is never quite as high as ours, so here they stand on this one, wherever it is right now */
+  private carries: Ledge | null = null
+  /** Does the other one of us stand on this right now? */
+  isOn(l: Ledge): boolean { return !!this.friend?.drawn && this.carries === l }
   /**
    * One lift on both screens. Whoever stands on it carries it, so when they are up there alone it's up there here as well, and when they have left it, it comes back down.
    * In the opening it takes the two of us or nobody. Whoever doesn't come for half a minute, or a minute while they still run about, is left behind, because nobody may get stuck.
    * waits: we're both in the opening. Gives back the ledge they stand on, if they stand on it.
    */
   private lift(dt: number, waits: boolean): Ledge | null {
-    const { friend } = this, w = this.g.world, i = w.island.lots.findIndex(l => l.id === 'pier-5'), lift = w.places[i]?.lift; if (!lift) return null
+    const { friend } = this, w = this.g.world, i = w.island.lots.findIndex(l => l.id === 'pier-5'), lift = w.places[i]?.lift, { friend: f } = this, high = f?.floor ?? null, x = f?.spot?.[0]
+    this.carries = high === null || x === undefined ? null : this.movers(x).find(q => x > q.ledge.x0 - 0.4 && x < q.ledge.x1 + 0.4 && high > q.y0 - 0.3 && high < q.y1 + 0.3)?.ledge ?? null
+    if (!lift || (this.carries && this.carries !== lift.ledge)) { if (lift) lift.theirs = null; if (f) f.brace = 0; return this.carries }
     // Our two platforms never start in the very same moment. So what counts is that they are on theirs, not how high it is over there, and here they stand on ours
-    const { ledge } = lift, me = w.body.on === ledge || this.aboard, theirs = friend?.floor ?? null, on = theirs === null ? null : ledge
+    const { ledge } = lift, me = w.body.on === ledge || this.aboard === ledge, theirs = this.carries ? high : null, on = theirs === null ? null : ledge
     lift.theirs = me || theirs === null ? null : theirs - w.lot(i).y; if (friend) friend.brace = on ? lift.brace : 0
     if (this.up === 'gone') return on
     if (!waits) { if (this.up === 'held') { lift.order = null; this.up = 'free' } return on }

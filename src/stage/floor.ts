@@ -16,7 +16,7 @@ import { given, nextLine } from '../engine/explain/next-line'
 import type { RepoView, RunReport } from '../engine/types'
 import { compare, shapeOf, type Shape } from '../world/shape'
 import { lastSaid } from './album'
-import { Desk, readOut, runKey, tripOf } from './desk'
+import { closed, Desk, readOut, runKey, tripOf } from './desk'
 import type { Hole } from './editor'
 import { rollers, starts } from './dials'
 import { codeOf, needOf, play as playOpener } from './openers'
@@ -40,11 +40,6 @@ export type Outcome = 'lit' | 'left'
 const finished = (code: string): boolean => {
   const row = (code.trimEnd().split('\n').at(-1) ?? '').replace(/\\./g, '').replace(/"[^"]*"|'[^']*'/g, 'x'), count = (all: RegExp): number => row.match(all)?.length ?? 0
   return /\w\(.*\)\s*$|=\s*\S/.test(row) && !/["']/.test(row) && count(/[([{]/g) === count(/[)\]}]/g)
-}
-/** Is everything closed again that this line opens? */
-const closed = (line: string): boolean => {
-  const row = line.replace(/\\./g, '').replace(/"[^"]*"|'[^']*'/g, 'x'), count = (all: RegExp): number => row.match(all)?.length ?? 0
-  return !/["']/.test(row) && count(/[([{]/g) === count(/[)\]}]/g)
 }
 const oneLine = (code: string): boolean => !code.includes('\n')
 /** The owner may thank you for one night's words ("Cloud Bay. How pretty that sounds.", "That last one. Say it again."). Then that's the night the house shows, and else it's the first one. */
@@ -331,7 +326,7 @@ export class Floor extends Desk {
   /** Look at one night: its lanterns, its goal, and what your program last said there. */
   protected look(i: number): void {
     const { s } = this, turns = s.lanterns(i, !this.last).length ? TURNS : 0
-    if (this.last) s.host.board.got(this.shapeAt(this.last, i), s.goal(i) ?? undefined, turns)
+    if (this.last) s.host.board.got(this.shapeAt(this.last, i), s.goal(i) ?? undefined, turns, !!this.last.checks[i]?.error)
   }
   protected count(): number {
     return this.s.spec.task.checks.length
@@ -604,7 +599,7 @@ export class Floor extends Desk {
   private shapeAt(report: RunReport, i: number): Shape | null {
     const c = report.checks[i]
     if (this.s.album) return shapeOf(lastSaid(this.moments, report.ok), true)
-    if (!c || c.error) return null
+    if (!c || (c.error && !this.s.printed)) return null
     if (this.s.printed) return c.gotText ? shapeOf(c.gotText, true) : null
     // Nothing came back: then the sign says so, or nobody sees what went wrong.
     if (c.got === null && !c.ok) return shapeOf(c.gotText || 'None', true)
@@ -620,7 +615,7 @@ export class Floor extends Desk {
 
   /** What the program answered on a night, over what the town wanted. */
   private show(report: RunReport, i: number): void {
-    this.s.host.board.got(this.shapeAt(report, i))
+    this.s.host.board.got(this.shapeAt(report, i), undefined, 0, !!report.checks[i]?.error)
   }
 
   /** Something is wrong: a moth sits on the line, and on the first wrong letter. */

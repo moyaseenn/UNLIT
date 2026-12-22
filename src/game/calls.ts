@@ -11,6 +11,11 @@ export interface Shout {
 export const AGAIN = 'This way. Come to my lamp.'
 
 export const CALLS: Record<string, Shout> = {
+  // what waits at the end of a street for a whole program of its own
+  'build-65-1': { say: 'Psst. Over here. Look up.', again: 'Psst. The big cage. Come and see.' },
+  'build-65-2': { say: 'Over here. My organ has no voice.', again: 'This way. Follow the tall pipes.' },
+  'build-65-3': { say: 'Over here. My safe is in a mood.', again: 'This way. It only shouts.' },
+  'build-65-4': { say: 'Over here. We need somebody who decides.', again: 'This way. He is choosing again.' },
   // Saltwick
   '65-strings': { say: 'You there, with the lamp. Over here. Over.', again: 'This way. Come to my light. Over.' },
   '65-names': { say: 'Attention please. Lamplighter to the Ferry Office.', again: 'Last call for the lamplighter. This way.' },

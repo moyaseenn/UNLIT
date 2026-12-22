@@ -1,16 +1,18 @@
-first, December 22, about 11:20 AM. My copy is live/first, my page is docs/research/real/first-minutes.md, the moths' page is docs/research/real/moth.md (number 9 there is new).
+first, December 22, about noon. My copy is live/first, my page is docs/research/real/first-minutes.md, the moths' page is docs/research/real/moth.md (number 9 there is new).
 
-In the real game: the opening from the title to the first door (gate, lift with the old man, last lamp, the fall, moths that fly home, the voice in the dark), the owner who climbs ahead, the thank-you and the next swinging lamp for houses 1 to 10, a saved game in the middle of a house, two at one door.
+In the real game: the opening from the title to the first door (gate, lift with the old man, last lamp, the fall, moths that fly home, the voice in the dark), the owner who climbs ahead, the thank-you and the next swinging lamp for houses 1 to 10, a saved game in the middle of a house, two at one door, one lift on both laptops (seen from the title to the dark street with two real games side by side), a free place for each on every floor, each small moth on a spot of its own while she writes, Glim's name and who N. is.
 
-In the piece "two of us" (see docs/TEAM.md whether it's in): one lift on both laptops, a free place for each on every floor, nobody walks to a place they can't reach, each small moth sits on a spot of its own while she writes, Glim says its name the first time it talks, N.'s first paper says who N. is.
+In the last piece (docs/TEAM.md says whether it's in): the hoists of The Crane with two (whoever waits below reads "Wait for Mia"), "to the edge, jump" where the floor ends a step ahead, both next to each other at the finish and never behind the board of an answer, the call after the map, no lantern half in the picture.
 
-How to look at two without a second laptop: node .cache/pair.mjs <out> 1366 768 both|wait|alone|first (two real games side by side in one browser from the title on, the port is in PORT4). node .cache/seats.mjs <out> 1366 768 65-strings:1,65-names:2 (two at one board, and the moths behind them). Both scripts lie in docs/later/tools/first as well.
+How to look at two without a second laptop: node .cache/pair.mjs <out> 1366 768 both|wait|alone|first (two real games side by side in one browser from the title on, the port is in PORT4). node .cache/seats.mjs <out> 1366 768 65-strings:1,65-names:2 (two at one board, and the moths behind them). node .cache/crane2.mjs <out> 1366 768 (the hoists with two), node .cache/map.mjs <out> 1366 768 (who calls after the map). All of them lie in docs/later/tools/first as well.
 
 What's left, the most important first:
 
 1. The opening when only one of the two goes to the lift. "wait": the second one looks around for ten seconds first, the platform has to wait and the old man says so. "alone": the second one never comes, after 30 seconds (a minute while they still run about) it goes with one, and both get the moths, the dark and the voice. The code is there, nobody has seen it as a film yet.
-2. When the other one has lit everything ahead of me (tools: .cache/two.mjs … ahead) my robot once stood 20 seconds without a key and never got to the next house. It kept walking against the end of a ledge, a person would have let go. Judge it again with a robot that lets go when no key shows.
-3. All ten houses once more from door to door with the new boards for the keys and the new bubbles: node .cache/next.mjs. Seen with them so far: houses 1, 2, 8 and 9.
-4. Somebody on the ferry should call when the last house of Saltwick is lit. Until then nothing calls there.
-5. The match that's struck has no sound of its own yet (docs/later/sound.txt).
-6. Right after Play the picture once stood still for 4 to 8 seconds on the full Mac. Seen once, never again.
+2. A hoist stays up as long as somebody stands on it, or it would drop under them. When the one up there goes away from the keyboard, the one below reads "Wait for ..." and can't get up. After half a minute the answer would be a second way, for example the friend is drawn on the ledge beside it and the hoist comes down.
+3. At the finish of The Crane the other one's lantern hangs behind the board with the 1. src/game/feel.ts knows faces but no boards, there the stick would have to go straight up.
+4. When the other one has lit everything ahead of me (tools: .cache/two.mjs ... ahead) my robot once stood 20 seconds without a key and never got to the next house. It kept walking against the end of a ledge, a person would have let go. Judge it again with a robot that lets go when no key shows.
+5. All ten houses once more from door to door with the new boards for the keys and the new bubbles: node .cache/next.mjs. Seen with them so far: houses 1, 2, 3, 8 and 9.
+6. Somebody on the ferry should call when the last house of Saltwick is lit. Until then nothing calls there.
+7. The match that's struck has no sound of its own yet.
+8. Right after Play the picture once stood still for 4 to 8 seconds on the full Mac. Seen once, never again.

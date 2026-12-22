@@ -35,7 +35,7 @@ A hole in the disc has a lip that sticks out on the back. The disc turns past a 
 | ours | |
 |---|---|
 | the machine | as high as the ground floor of a house. The rack stands across, so one looks at every disc from the front, a bit overlapping, in the order of the list |
-| a song | one steel disc. The longer the song, the bigger the disc, as it really is, because the length goes with the area: 50 seconds is 38 cm, 200 seconds is 76 cm. On its pin sits a badge with its first letter. The badge is heavier below, so the letter stays upright while the disc rolls |
+| a song | one steel disc. The longer the song, the bigger the disc, as it really is, because the length goes with the area: 50 seconds is 46 cm, 200 seconds is 92 cm, a third bigger than a real one, because the machine is as high as a house. On its pin sits a badge with its first letter. The badge is heavier below, so the letter stays upright while the disc rolls |
 | `show` | the rack puts itself in the order that was said: what's gone sinks into the chest through a slot, what's new comes up through it, what moved rolls over |
 | a star at a song | that disc is the same one as the one before it: it hums |
 | `undo` | everything rolls back, the spring winds itself up again |
