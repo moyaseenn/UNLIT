@@ -438,6 +438,8 @@ export class World {
   set also(who: { s: number; y: number } | null) { this.follow.also = who }
   /** Somebody is wanted on another floor of their house. true: they are on their way (game/doorstep.ts) */
   climbs: ((i: number, climb: Climb) => boolean) | null = null
+  /** which light they need next, where two of us play and one is ahead: they wait for the one who sits here. Without it, for the first one that is dark */
+  waits: ((i: number) => Climb) | null = null
   /** 0 to 1: the camera in the street comes closer, because two of them have something to do with each other */
   get closer(): number { return this.follow.closer }
   set closer(k: number) { this.follow.closer = k }
@@ -446,7 +448,7 @@ export class World {
   /** a hoist one of them stands on, so that it carries them */
   rider: Ledge | null = null
   /** where the second player's feet are: a hoist goes up for them as well */
-  guest: { x: number; y: number } | null = null
+  guest: { x: number; y: number; feet: V3; lamp: V3; runs: boolean } | null = null
   /** the hoists of one house */
   rides(i: number): { ledge: Ledge; y0: number; y1: number }[] { return (this.answers.get(i) ?? []).flatMap(a => (a as unknown as { rides: { ledge: Ledge; y0: number; y1: number }[] } | null)?.rides ?? []) }
   go(shot: Shot, seconds = 0.95): void { this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds); if (this.follow.calm && seconds > 0.3) { fade(this.ink.gl.domElement); seconds = 0 } this.onward(seconds) }
@@ -665,7 +667,7 @@ export class World {
     if (p.thing) return p.thing.keeper(p.owner!, { near: Math.abs(this.lot(p.i).s - this.body.x) < 9, writing: this.shot.k === 'stage' && this.shot.lot === p.i, level })
     const o = p.owner!, l = this.lot(p.i), flip = this.island.lots[p.i]!.flip, near = Math.abs(l.s - this.body.x) < 9, s = this.shot, here = s.k === 'stage' && s.lot === p.i && !s.lens
     // they wait where the picture of the next program wants them (shot.ts), so nobody has to jump when it opens
-    const climb = here ? s.climb : (Math.min(3, level === 5 ? 0 : level) as Climb), [home, y, z] = spots(climb, flip).owner, x = here ? home : this.room(l.s + home, l.y + y) - l.s, b = boardOf(climb, flip), shown = here && s.view === 'house'
+    const climb = here ? s.climb : this.waits?.(p.i) ?? (Math.min(3, level === 5 ? 0 : level) as Climb), [home, y, z] = spots(climb, flip).owner, x = here ? home : this.room(l.s + home, l.y + y) - l.s, b = boardOf(climb, flip), shown = here && s.view === 'house'
     // turned a little towards you and the sign. Once it's right, everybody looks at the answer, and so do you
     const left = (b.x0 + b.x1) / 2 < x, dx = this.body.x - l.s - x, beside = Math.abs(dx) < 3 && Math.abs(this.body.y - l.y - y) < 1.5
     // whoever waits in the street looks where you are, also down from a floor, and stops waving once you're beside them
