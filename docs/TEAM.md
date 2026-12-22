@@ -772,3 +772,4 @@ If you see a `careful` or a `help` you can do something about, do it and say so.
 - 12:34 PM **Real game** done: IN flame: A lantern right in front of a painted wall makes the wood around it brighter and is no longer mirrored as a white spot next to it (mo, third floor of the Ferry Office), and in a long loop Glim glides from line to line and is never at another line from one picture to the next
 - 12:36 PM **Real game** done: IN street: The name over a house's door is whole from its first letter to its last while one codes and in the lit picture, at every house (Customs House and The Fare Machine lost their first letters)
 - 12:37 PM **Real game** done: IN lead: The front page for GitHub, and the script that puts everything into a private repo (nothing in the game)
+- 12:44 PM **Real game** done: IN people-c: Yusuf's beard and nine others hang in soft locks, Pilar has hair under her scarf, bigger eyes and a real laugh, and grown-ups' round cheeks have a shape
