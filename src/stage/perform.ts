@@ -59,6 +59,9 @@ export interface PlayOptions {
   budget?: number
 }
 
+/** A word on a line, as columns. */
+export interface Place { line: number; c0: number; c1: number }
+
 export class Performer {
   private stamp = 0
   /** 2 for the very first programs, 1 for the next ones, 0 when they know it */
@@ -67,6 +70,8 @@ export class Performer {
   at = 0
   moments: readonly Moment[] = []
   given: ReadonlySet<string> = new Set()
+  /** the word this run is going to trip over, when it is known */
+  private trips: Place | null = null
   onMoment?: (i: number) => void
   /** Git only: the folder, drawn after every command */
   album?: { draw(repo: RepoView, quick?: boolean): void }
@@ -84,11 +89,13 @@ export class Performer {
     private fold: Fold,
   ) {}
 
-  load(moments: readonly Moment[], given: ReadonlySet<string> = new Set()): void {
+  /** trips: the place that stops it. Nobody reads on after a word they have tripped over */
+  load(moments: readonly Moment[], given: ReadonlySet<string> = new Set(), trips: Place | null = null): void {
     const all = (moments[moments.length - 1]?.screen ?? '').replace(/\n$/, ''), lines = all.split('\n'); if (!this.album) this.board.room?.(Math.max(0, ...lines.map(l => l.length)), lines.length, all.replace(/\s/g, '').length)
     this.stop()
     this.moments = moments
     this.given = given
+    this.trips = trips
     this.at = 0
   }
 
@@ -363,9 +370,9 @@ export class Performer {
   }
 
   /** It reads a line, and every word gets hot while it's on it. A program of one line it walks along on top of the words. In a longer one it stays at the front of the line and sends a spark along under them. */
-  private async read(line: number, ms: number, live: () => boolean): Promise<void> {
+  private async read(line: number, ms: number, live: () => boolean, trips?: Place): Promise<void> {
     const { flame, editor } = this
-    const words = wordsOf(editor.lineText(line))
+    const all = wordsOf(editor.lineText(line)), end = trips ? all.findLastIndex(([c0, c1]) => c0 < trips.c1 && c1 > trips.c0) : -1, words = end < 0 ? all : all.slice(0, end + 1)
     const start = words[0]?.[0] ?? 0
     const n = Math.max(1, words.length)
     const each = this.slow > 1 ? Math.max(320, Math.min(700, 1500 / n)) : this.slow ? Math.max(230, Math.min(420, 900 / n)) : Math.min(230, ms / n)
@@ -430,11 +437,14 @@ export class Performer {
     }
     if (m.kind === 'error') {
       this.fold.drop()
-      await this.front(m.line, Math.min(420, ms))
+      const { trips } = this, there = trips?.line === m.line ? trips : null
+      if (!there) await this.front(m.line, Math.min(420, ms))
       if (!live()) return
+      // it trips right there, on that word, and everybody sees which one it was. Then it goes back to the front of the line
       this.sound.stop()
-      this.editor.mark([{ line: m.line, class: 'l-err' }])
+      this.editor.mark([{ line: m.line, class: 'l-err' }, ...(there ? [{ ...there, class: 'c-wrong' }] : [])])
       this.flame.mood = 'wrong'
+      if (there) { this.flame.puff(-0.7); await this.wait(420); if (live()) await this.front(m.line, 300) }
       return
     }
 
@@ -449,7 +459,8 @@ export class Performer {
     }
     if (live()) this.editor.mark([{ line: m.line, class: 'l-now' }])
     // a slow line gets read out, a quick one only looked at
-    if (live() && ms > 200) await this.read(m.line, ms * (this.moments.length < 4 ? 0.9 : 0.5), live)
+    const { trips } = this, last = trips?.line === m.line && this.moments[this.at + 1]?.kind === 'error' ? trips : undefined
+    if (live() && ms > 200) await this.read(m.line, ms * (this.moments.length < 4 ? 0.9 : 0.5), live, last)
     if (live()) await this.work(m, ms, live)
   }
 

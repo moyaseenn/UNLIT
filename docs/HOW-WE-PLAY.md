@@ -17,7 +17,7 @@ Did Mo give you a USB stick? Then start with number 3.
 
 ## Play together
 
-Both of you open UNLIT and pick **Play together**. One reads two words and a number out loud, the other one types them. That's it. It works when you sit next to each other, and from two different cities. You both just need internet.
+Both of you open UNLIT and pick **Play together**. One reads two words and a number out loud, the other one types them. That's it. It works when you sit next to each other, and from two different cities. You both just need internet. If one of you is playing alone already, close the window, open UNLIT again and pick **Play together**. Every light stays on.
 
 A house that one of you lights is lit for both. You can still go in and write your own lines.
 
