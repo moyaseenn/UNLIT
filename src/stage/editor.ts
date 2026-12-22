@@ -24,9 +24,10 @@ export interface Span {
   c1: number
 }
 
-/** A part of the code the player fills in. `wide` is how many letters it looks like while it's empty. */
+/** A part of the code the player fills in. `wide` is how many letters it looks like while it's empty. dial: it isn't typed but turned: the at-th word of so many stands there, and on says it's this one's turn. */
 export interface Hole extends Span {
   wide?: number
+  dial?: { at: number; of: number; on: boolean }
 }
 
 /** Something shown on the code: a whole line, or columns c0..c1 of it. */
@@ -92,6 +93,7 @@ interface Open {
   from: number
   to: number
   wide: number
+  dial?: Hole['dial']
 }
 const setHoles = StateEffect.define<Open[] | null>()
 /** set by the game, not by the player's hands */
@@ -124,7 +126,9 @@ const onlyHoles = EditorState.transactionFilter.of(tr => {
     if (own && anchor !== head) return [tr, { selection: EditorSelection.range(anchor, clip(head, own)) }]
     const here = at(was)
     if (here && !tr.isUserEvent('select.pointer')) {
-      const next = head > was ? holes.find(h => h.from > here.to) : holes.findLast(h => h.to < here.from)
+      // one step over the edge goes on to the next gap. A jump to the end of the line only goes to the end of this gap.
+      const { doc } = tr.startState, jump = Math.abs(head - was) > 1 && doc.lineAt(head).number === doc.lineAt(was).number
+      const next = jump ? null : head > was ? holes.find(h => h.from > here.to) : holes.findLast(h => h.to < here.from)
       return [tr, { selection: { anchor: next ? (head > was ? next.from : next.to) : clip(head, here) } }]
     }
     const near = holes.reduce((a, b) => (Math.abs(clip(head, b) - head) < Math.abs(clip(head, a) - head) ? b : a))
@@ -145,18 +149,20 @@ class Room extends WidgetType {
   toDOM(): HTMLElement {
     const el = document.createElement('span')
     el.className = 'c-room'
-    el.style.width = `${this.wide}ch`
+    el.style.paddingLeft = `${this.wide}ch`
     el.dataset.room = String(this.wide)
     if (this.end) el.dataset.end = 'yes'
     return el
   }
 }
 const room = (h: Open): number => Math.max(0, h.wide - (h.to - h.from))
+/** how much of the strip is before the word and behind it. A word on a dial lies in the middle, one that is typed begins on the left */
+const before = (h: Open): number => SIDE + (h.dial ? room(h) / 2 : 0), after = (h: Open): number => SIDE + room(h) / (h.dial ? 2 : 1)
 const holeMarks = EditorView.decorations.compute([holesField, 'doc'], state =>
   Decoration.set(
     (state.field(holesField) ?? []).flatMap(h => [
-      Decoration.widget({ widget: new Room(SIDE, false), side: -1 }).range(h.from),
-      Decoration.widget({ widget: new Room(room(h) + SIDE, true), side: 1 }).range(h.to),
+      Decoration.widget({ widget: new Room(before(h), false), side: -1 }).range(h.from),
+      Decoration.widget({ widget: new Room(after(h), true), side: 1 }).range(h.to),
     ]),
     true,
   ),
@@ -272,19 +278,25 @@ export class Editor {
 
   /** Put text on the wall. Not something the player typed. */
   write(code: string, holes: Hole[] | null = null): void {
+    this.swapped = true
     this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: code }, annotations: fromGame.of(true), effects: setHoles.of(null) })
     this.holes(holes)
     this.mark([])
   }
 
+  private swapped = false
+  /** Has the game put another program here since somebody asked last? */
+  rewritten(): boolean { const was = this.swapped; this.swapped = false; return was }
+
   holes(spans: Hole[] | null): void {
     const doc = this.view.state.doc
     const at = spans?.map(s => {
       const line = doc.line(s.line)
-      return { from: line.from + s.c0, to: line.from + s.c1, wide: s.wide ?? 3 }
+      return { from: line.from + s.c0, to: line.from + s.c1, wide: s.wide ?? 3, dial: s.dial }
     })
     this.view.dispatch({ effects: setHoles.of(at ?? null) })
     this.view.dom.parentElement?.classList.toggle('gaps', !!at)
+    this.view.dom.parentElement?.classList.toggle('turns', !!at?.some(h => h.dial))
     if (at?.[0]) this.view.dispatch({ selection: EditorSelection.range(at[0].from, at[0].to) })
   }
 
@@ -300,9 +312,9 @@ export class Editor {
   }
 
   /** The gaps in a line: from which to which column, and how many letters of empty strip are before and behind the word. */
-  gaps(line: number): { c0: number; c1: number; before: number; after: number }[] {
+  gaps(line: number): { c0: number; c1: number; before: number; after: number; dial?: Hole['dial'] }[] {
     const l = this.view.state.doc.line(line)
-    return (this.view.state.field(holesField) ?? []).filter(h => h.from >= l.from && h.to <= l.to).map(h => ({ c0: h.from - l.from, c1: h.to - l.from, before: SIDE, after: room(h) + SIDE }))
+    return (this.view.state.field(holesField) ?? []).filter(h => h.from >= l.from && h.to <= l.to).map(h => ({ c0: h.from - l.from, c1: h.to - l.from, before: before(h), after: after(h), dial: h.dial }))
   }
   /** How wide a piece of a line is, in letters, with the room on the strips. */
   span(line: number, c0: number, c1: number): number {

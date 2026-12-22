@@ -82,7 +82,9 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     lit: () => {
       if (back) return g.book.helped(plan.id, step, last)
       // when the other one of us has written something else on this floor, both hang there afterwards
-      steps(board, String(Object.values(spec.ride?.ends[0] ?? {})[0] ?? climb + 1)); g.book.win(plan.id, climb, both(board.shown, g.book.answers(plan.id)[climb] ?? null, g.together.coat), last)
+      // A program that only hangs something up says nothing on the sign, so the house says what hangs there now.
+      if (!board.ledges.length) { const s = shapeOf(String(Object.values(spec.ride?.ends[0] ?? {})[0] ?? climb + 1), true); board.got(s, s); board.solid(true) }
+      g.book.win(plan.id, climb, both(board.shown, g.book.answers(plan.id)[climb] ?? null, g.together.coat), last)
     },
   }
   // whoever is speaking moves their mouth and looks at you

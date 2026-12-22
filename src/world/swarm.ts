@@ -8,7 +8,7 @@ import { CatmullRomCurve3, Group, Mesh, Vector3 } from 'three'
 import { noise } from '../audio/noise'
 import type { Ink } from '../render/ink'
 import { Flock, type Moth } from './life/moth/flock'
-import { facing, type Clear, type P3 } from './life/moth/fly'
+import { behind, facing, type Clear, type P3 } from './life/moth/fly'
 import { beats, NIGHT } from './life/moth/kinds'
 import { mothMaterial } from './life/moth/look'
 import { sheetOf } from './life/paper'
@@ -32,6 +32,8 @@ export interface Night {
   eye: Vector3; right: Vector3; up: Vector3; back: Vector3; dots: number
   /** her head, level out of the houses towards us, where the moon stands, and whether we look at her from close by */
   her: P3; out: P3; moon: Vector3; close: boolean
+  /** a place on the front of the houses here */
+  wall: P3
   /** every lamp and lit window around. Asked once, when they set out */
   lamps: () => Lamp[]
 }
@@ -70,7 +72,7 @@ export class Raid {
     for (const m of this.all) {
       if (m.task === 'wait' || m.task === 'gone') continue
       const dx = m.x - w.eye.x, dy = m.y - w.eye.y, dz = m.z - w.eye.z, d = Math.hypot(dx, dy, dz), ahead = -(dx * w.back.x + dy * w.back.y + dz * w.back.z); if (ahead < -2) continue
-      m.size = m.span * (m.scout ? soft(1.6, 2.4, d) : soft(3.6, 5.2, d)); (m.size * w.dots / Math.max(ahead, 0.5) > FAR ? near : far).push(m)
+      m.size = m.span * (m.scout ? soft(1.6, 2.4, d) : soft(3.6, 5.2, d)); m.deep = m.task === 'scout' ? 0 : behind(m, { clear: this.clear, out: w.out, wall: w.wall }, m.size / 2); (m.size * w.dots / Math.max(ahead, 0.5) > FAR ? near : far).push(m)
     }
     this.near.show(near.slice(0, 90)); this.far.show(far)
   }

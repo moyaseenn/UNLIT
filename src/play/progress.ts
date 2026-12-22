@@ -702,6 +702,10 @@ export const isLighthouseOn = (p: Player, city: City, island: IslandId): boolean
 /** The buildings whose skill the player has shown, in no particular order: for the programs street moths wear and the words the lamp's own program may use. */
 export const learned = (p: Player): BuildingId[] => Object.keys(p.buildings).filter(id => isLit(p, id, 'beacon'))
 
+/** How many lights they won themselves. What came from the other laptop doesn't count, so somebody new next to somebody with a whole town still has none. */
+export const ownLights = (p: Player): number =>
+  Object.values(p.buildings).reduce((n, b) => n + Object.values(b.lights).filter(light => light && light.how !== 'code').length, 0)
+
 // ---- Bringing an older copy back --------------------------------------------
 
 /**

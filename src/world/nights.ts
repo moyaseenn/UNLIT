@@ -19,6 +19,8 @@ import type { World } from './world'
 
 /** how far in front of the sign's face the slats sit */
 const OUT = 0.05
+/** how far behind the sign they slide in and out, so they never pass in front of the job or the code */
+const BEHIND = 0.5
 const PALE = 0xf6e6c0, DARK = 0x2a1440
 const RULES: Record<string, Rule> = {
   iron: ['iron metal', { ink: 1.2 }], brass: ['#d9a03f metal', { ink: 1.3 }], dark: ['#6b4226 planks', { wear: 0.35, lines: 0.12, ink: 1.4 }], gold: ['#eeb74a planks', { wear: 0.3, lines: 0.08, ink: 1.4 }], // (nearly no joints: a dark line right through a word looks as if somebody had struck it out)
@@ -84,7 +86,9 @@ class Slat {
 export class NightBoards {
   readonly group = new Group()
   private frame = new Group(); private hand = new Group(); private slats: Slat[] = []; private list: readonly Night[] = []
-  private built = ''; private up = 1; private going = false; private handAt = 0; private handV = 0
+  /** where they hang, how far they slide in behind the sign, and how far that has come: 0 they are out, 1 they are gone */
+  private at = 0; private deep = 1; private up = 1
+  private built = ''; private going = false; private handAt = 0; private handV = 0
   constructor(private w: World, private dots: number) { this.group.add(this.frame, this.hand); this.group.visible = false }
 
   /** These hang there from now on. x and y in dots of the page, from the middle of the face's upper edge. post: where the sign's own post begins, in own metres. still: they were there before, only the sign is new */
@@ -98,7 +102,7 @@ export class NightBoards {
       let s = this.slats[i]; if (!s) { s = new Slat(this.w, i); this.slats.push(s); this.group.add(s.pin); s.y = i && !fresh ? this.y(i - 1) : this.y(i); if (fresh) s.turn = n.state === 'pass' ? 1 : 0 }
       s.dress(n, n.w / d, n.h / d, size)
     })
-    this.group.position.set(a.x / d + wide / 2, 0, OUT); if (fresh) { this.up = still ? 0 : 1; this.handAt = this.y(Math.max(0, list.findIndex(n => n.now))) }
+    this.at = a.x / d + wide / 2; this.deep = wide + 0.5; this.group.position.set(this.at, 0, OUT); if (fresh) { this.up = still ? 0 : 1; this.handAt = this.y(Math.max(0, list.findIndex(n => n.now))) }
     this.bars(wide, post - this.group.position.x)
     this.step(0)
   }
@@ -121,7 +125,7 @@ export class NightBoards {
   }
   step(dt: number): void {
     const { list } = this; if (!list.length) { this.group.visible = false; return }
-    this.up = this.going ? this.up + dt * (2 + this.up * 9) : this.up * Math.exp(-dt * 11); this.group.position.y = this.up * 9
+    this.up = this.going ? this.up + dt * (1.2 + this.up * 5) : this.up * Math.exp(-dt * 8); const in_ = Math.min(1, this.up) * this.deep; this.group.position.x = this.at + in_; this.group.position.z = OUT - Math.min(1, in_ * 12) * BEHIND
     if (this.going && this.up > 1) { this.list = []; for (const s of this.slats) { clear(s.pin); s.pin.removeFromParent() } this.slats = []; this.group.visible = false; return }
     this.group.visible = true; const still = !dt && this.up > 0.98
     for (const [i, s] of this.slats.entries()) s.step(dt, list[i]!, this.y(i), still)

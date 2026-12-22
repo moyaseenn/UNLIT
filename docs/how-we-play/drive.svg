@@ -1,0 +1,22 @@
+<svg viewBox="0 0 520 330" role="img" aria-label="Google's page with the file: the arrow for downloading is at the top left, under the name" font-family="Segoe UI, Roboto, Arial, sans-serif">
+  <rect width="520" height="330" fill="#f8fafd"/>
+  <rect x="16" y="14" width="26" height="26" rx="5" fill="#d8443a"/><path d="M23 22l-4 5 4 5M35 22l4 5-4 5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="54" y="26" font-size="17" font-weight="600" fill="#1f1f1f">UNLIT.html</text>
+  <text x="54" y="44" font-size="13" fill="#444">File&#160;&#160;&#160;&#160;View&#160;&#160;&#160;&#160;Help</text>
+  <rect x="12" y="56" width="440" height="40" rx="20" fill="#e6ebf3"/><rect x="460" y="56" width="48" height="40" rx="14" fill="#e6ebf3"/>
+  <path d="M478 79l6-6 6 6" fill="none" stroke="#444" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="none" stroke="#1f1f1f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M38 66v13M32 74l6 6 6-6M29 80v4q0 2 2 2h14q2 0 2-2v-4"/><path d="M82 72v-5h5M95 67h5v5M100 81v5h-5M87 86h-5v-5" stroke="#555"/></g>
+  <rect x="138" y="150" width="244" height="136" rx="6" fill="#fff" stroke="#d5dbe5" stroke-width="1.5"/>
+  <text x="260" y="186" text-anchor="middle" font-size="16" fill="#1f1f1f">Could not preview the file</text>
+  <rect x="200" y="214" width="120" height="40" rx="20" fill="#0b57d0"/>
+  <g fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M224 226v10M219 232l5 5 5-5M217 238v3q0 2 2 2h10q2 0 2-2v-3"/></g>
+  <text x="276" y="239" text-anchor="middle" font-size="15" font-weight="600" fill="#fff">Download</text>
+  <!-- what to click, by hand -->
+  <g fill="none" stroke="#c22f16" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 60C44 48 18 54 14 74C11 94 34 104 50 97C66 90 68 70 50 58"/>
+    <path d="M132 142C112 138 86 126 66 104M66 104l3 16M66 104l16 4"/>
+    <path d="M334 204C290 194 196 196 190 230C187 262 250 268 300 264C340 260 340 222 322 208" stroke-width="4" stroke-dasharray="1 11"/>
+  </g>
+  <text x="138" y="140" font-family="Sign, Voice, sans-serif" font-size="25" fill="#c22f16">Click here</text>
+  <text x="260" y="312" text-anchor="middle" font-family="Sign, Voice, sans-serif" font-size="21" fill="#c22f16">or here, if it looks like this</text>
+</svg>

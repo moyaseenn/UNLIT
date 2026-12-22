@@ -526,7 +526,7 @@ export const scenarios: Scenario[] = [
       await first.evaluate(() => localStorage.clear())
       await first.close()
       const page = await laptop.open(() => {
-        window.options = { patience: 300 }
+        window.options = { patience: 200 } // it waits six times as long when nobody seems to have played here yet
         const real = IDBFactory.prototype.open
         IDBFactory.prototype.open = function (...args) {
           const slow = {} as { -readonly [K in keyof IDBOpenDBRequest]: IDBOpenDBRequest[K] }

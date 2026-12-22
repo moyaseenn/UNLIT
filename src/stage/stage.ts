@@ -11,6 +11,7 @@
 import { Editor, type EditorOptions } from './editor'
 import { mothOf } from '../engine/explain/moths'
 import { mothSvg } from '../moth/draw'
+import { flyIn, flyOff } from '../moth/lands'
 import { BESIDE, Flame } from './flame'
 import { Nights } from './nights'
 import { Picture } from './picture'
@@ -84,6 +85,7 @@ export class Stage {
     this.el.className = 'stage'
     parent.append(this.el)
     this.wire = new Wire(this.el)
+    this.wire.onNew = () => { if (this.runs && !this.slip.classList.contains('away')) this.slipAway(true) }
     this.picture = this.wire.picture = new Picture(this.el)
     this.nights = new Nights(this.el)
     this.slip.className = 'slip'
@@ -156,7 +158,7 @@ export class Stage {
     const size = this.codeSize(), { text } = this.plan, s = this.slip, row = size * this.line, high = text.y1 - text.y0, rows = this.rows(size)
     return {
       x: text.x0, y: text.y0, wide: text.x1 - text.x0, high, size, row, left: size * FACE.left, letter: size * LETTER, rows, top: (high - rows * row) / 2,
-      paper: s.hidden || s.classList.contains('away') ? null : { x: s.offsetLeft, y: s.offsetTop, wide: s.offsetWidth, high: s.offsetHeight },
+      paper: s.hidden || !this.job || s.classList.contains('away') ? null : { x: s.offsetLeft, y: s.offsetTop, wide: s.offsetWidth, high: s.offsetHeight },
     }
   }
   /** So many lines have their plank. The longest program of this floor fits, so nothing moves while somebody writes. */
@@ -233,13 +235,28 @@ export class Stage {
     this.onBoard?.()
   }
 
+  /** What is on the paper with the order, and what will be on it next: a new order comes after the old one has been pulled up. */
+  private job: string | null = null
+  private next: { text: string | null; like: string | null } = { text: null, like: null }
+  /** The order for this floor has been given: it hangs over the sign, or it's pulled up while a program runs. */
+  get ordered(): boolean { return !!this.job }
+  /** Where the values are going to hang, as long as there's no order. Nobody's words lie there, or the first lantern would come down behind them. */
+  get rope(): Rect | null { return this.need.lamps && !this.big && !this.job ? this.plan.wire : null }
+  /** The order, pegged to the rope. null: it's pulled up. `like`: how it could look, as a little sign beside the words. An empty line on it is an empty board. */
+  order(text: string | null, like: string | null = null): void {
+    this.next = { text, like }
+    if (this.job && this.job !== text && this.onBoard) { this.job = null; this.onBoard(); return }
+    this.paper()
+  }
   /** The little sign beside the job, as it looks tonight. */
   like(text: string): void {
     const rows = text.split('\n')
     this.slipWords.querySelectorAll('.like b').forEach((b, i) => { if (b.textContent !== rows[i]) b.textContent = rows[i] ?? '' })
   }
-  /** The paper with the job. `like`: how it could look, as a little sign beside the words. An empty line on it is an empty board. */
-  order(text: string | null, like: string | null = null): void {
+  /** The words of the next order are on the paper now. */
+  private paper(): void {
+    const { text, like } = this.next
+    this.job = text
     this.slip.hidden = !text
     if (text) {
       this.slipWords.classList.toggle('beside', !!like)
@@ -253,17 +270,28 @@ export class Stage {
     }
     this.sheets()
   }
+  /** The paper is this far above its place right now, and its words go along. Behind the arm (from there up) nobody sees them. */
+  hoist(up: number, arm: number, gone: boolean): void {
+    const { style, hidden, offsetTop } = this.slip
+    if (hidden) return
+    if (gone && !this.job) return this.paper()
+    style.translate = up ? `0 ${-up.toFixed(1)}px` : ''
+    style.clipPath = up ? `inset(${Math.max(0, arm - offsetTop + up).toFixed(1)}px -60px -60px -60px)` : ''
+    style.visibility = gone ? 'hidden' : 'visible'
+  }
 
   /** How far down the order hangs over the building, so nobody's words cover it. */
   get under(): number {
     return Math.max(this.picture.bottom, this.big && !this.slip.hidden ? this.plan.slip.y0 + this.slip.offsetHeight : 0)
   }
 
-  /** While a program with values runs the order is pulled up, so the values have the whole rope. */
+  /** While a program with values runs the order is pulled up, so the values have the whole rope. Where nobody expected any it goes when the first one comes. */
   slipAway(on: boolean): void {
-    this.slip.classList.toggle('away', on && (this.big || !!this.need.lamps))
+    this.runs = on
+    this.slip.classList.toggle('away', on && (this.big || !!this.need.lamps || this.wire.names.length > 0))
     this.sheets()
   }
+  private runs = false
 
   /** A piece of N.'s old paper, stuck to the wall by the code. */
   scrap(o: { note: string; code?: string; /** who N. is, the first time anybody sees a note */ who?: string } | null): void {
@@ -359,14 +387,13 @@ export class Stage {
     const same = at && this.sitting && at.line === this.sitting.line && at.species === this.sitting.species
     this.sitting = at
     const box = at && this.editor.box(at.line)
-    if (!at || !box) {
-      this.mothEl.replaceChildren()
-      return
-    }
-    const size = this.codeSize() * 2.3
+    const size = this.codeSize() * 2.3, sits = this.mothEl.querySelector(':scope > .moth:not(.off)'), far = (x: number): number => this.plan.w + size * 0.3 - x
+    if (sits && !same) { sits.classList.add('off'); flyOff(sits, far(sits.getBoundingClientRect().left), size) }
+    if (!at || !box) return
+    const x = Math.min(box.x1 + size * 0.12, this.plan.w - size)
     if (!same) this.mothEl.innerHTML = mothSvg(mothOf(at.species).wings, size)
-    this.mothEl.style.transform = `translate(${Math.min(box.x1 + size * 0.12, this.plan.w - size)}px, ${(box.y0 + box.y1) / 2 - size * 0.5}px)`
-    if (!same) this.mothEl.firstElementChild?.animate([{ transform: 'translate(160px,-190px) rotate(50deg) scale(.6)' }, { transform: 'translate(40px,-26px) rotate(-24deg) scale(1.1)', offset: 0.6 }, { transform: 'rotate(12deg)' }], { duration: 620, easing: 'ease-out' })
+    this.mothEl.style.transform = `translate(${x}px, ${(box.y0 + box.y1) / 2 - size * 0.5}px)`
+    if (!same) flyIn(this.mothEl.firstElementChild, far(x), size)
   }
   private mothEl = document.createElement('div')
 

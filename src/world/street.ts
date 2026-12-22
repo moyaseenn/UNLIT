@@ -75,7 +75,7 @@ export function flight(k: Kit, l: Lot, n: Lot, d: Dress): void {
       p.ink('stone'); p.id = 4; p.quad([0, 0, -2.0], [w, 0, -2.0], [w, 0, -5.6], [0, 0, -5.6])
     }
   } else {
-    const [a, b] = strip().flight(l, n), N = Math.max(3, Math.round(Math.abs(h) / 0.17)), run = (b - a) / N, up = h / N
+    const { a, b, many: N, run, up } = strip().steps(l, n)
     for (const [q0, q1, y] of [[l.s1, a, l.y], [b, n.s0, n.y]] as const) {
       p.along(q0, 0, () => y); p.ink(d.floor); p.id = 3; p.quad([0, 0, HALF], [q1 - q0, 0, HALF], [q1 - q0, 0, -5.6], [0, 0, -5.6])
     }
@@ -260,7 +260,7 @@ export function near(k: Kit, l: Lot, kind: Near, d: Dress, next?: Lot, between =
     if (!next) return
     const n = r.int(1, 2)
     for (let i = 0; i < n; i++) {
-      const s = r.range(l.s1 + 0.3, next.s0 - 0.3), h = r.range(4.4, 7.2)
+      const s = r.range(l.s1 + 0.3, next.s0 - 0.3), h = r.range(3.2, 4.1) // seen from where the camera stands, its top ends under her boots: whoever walks past keeps her face and her flame
       p.at(s, -7.4 - r.range(0, 1.6), l.y - 2.4); p.flag = 2
       p.ink('wood'); p.lathe([[0.1, 0], [0.05, h]], 6); p.group(() => { p.move(0, h * 0.72, 0); p.rz(r.range(-0.12, 0.12)); p.tube([[-1.2, 0, 0], [1.2, 0.06, 0]], 0.035, 5) })
       p.ink('iron'); p.tube([[0, h, 0], [r.pick([-1, 1]) * 2.6, 0.4, 0]], 0.012, 3); p.tube([[-1.2, h * 0.72, 0], [0, h, 0], [1.2, h * 0.72, 0]], 0.012, 3)

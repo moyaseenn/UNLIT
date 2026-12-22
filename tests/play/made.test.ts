@@ -44,8 +44,8 @@ describe('opening the older one of two files', () => {
 
 describe('two laptops with different files', () => {
   it('tells both of them who needs the newer one', () => {
-    expect(apart('Mia', 202612250900, 202612230900)).toBe('Mia has a newer UNLIT than you, from December 25. Ask for that file, all your lights stay.')
-    expect(apart('Mo', 202612230900, 202612250900)).toBe('Mo has an older UNLIT than you, from December 23. Hand over your file, all lights stay.')
+    expect(apart('Mia', 202612250900, 202612230900)).toBe('Mia has a newer UNLIT than you, from December 25. Ask them for it, nobody loses a light.')
+    expect(apart('Mo', 202612230900, 202612250900)).toBe('Mo has an older UNLIT than you, from December 23. Give them your file, nobody loses a light.')
   })
   it('says nothing when both have the same one, or when one of them is not a file', () => {
     expect(apart('Mia', 202612250900, 202612250900)).toBeNull()
