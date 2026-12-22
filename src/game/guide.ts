@@ -65,6 +65,12 @@ export class Guide {
   /** somebody is on the way up in front of us */
   get climbs(): boolean { return !!this.going }
 
+  /** What we hear is a call from over there. It's over once we're there */
+  private loud = false
+  private shout(who: Folk, text: string): void { this.loud = true; this.talk.show(who, text) }
+  /** Somebody beside us says something. */
+  says(who: Folk, text: string, more?: number): void { this.loud = false; this.talk.show(who, text, more) }
+
   /** Whoever lives at this place strikes a match and calls. */
   start(i: number, call: Call): void {
     const w = this.g.world; w.raiseLot(i); const who = w.places[i]?.owner; if (!who) return
@@ -111,16 +117,19 @@ export class Guide {
     this.hold(who, inside); lamp.update(dt, this.hand, who.along, inside)
     if (g.busy || g.scene) { w.also = null; g.hints.hide('way'); return }
 
-    if (!this.said && this.t > SHOUT) { this.said = true; if (call.say) this.talk.show(who, call.say) }
+    // somebody else is talking to us, or we stand at a door already: then nobody shouts from over there, and no second key hangs over us
+    const door = !!g.hints.box('door')?.width, other = !!this.talk.on && this.talk.on !== who
+    if (door && this.loud && this.talk.on === who) this.talk.hide()
+    if (!this.said && this.t > SHOUT && !other && !door) { this.said = true; if (call.say) this.shout(who, call.say) }
     // coming closer, or not?
     if (far < this.best - 0.25) { this.best = far; this.idle = 0; if (this.from - far > 4) { this.from = far; this.twice = false } } else this.idle += dt
-    if (this.idle > LOST && !this.twice && !inside && this.t > LIFT + WAVES * 0.7) {
-      this.twice = true; this.idle = 0; this.waved = this.t; this.best = this.from = this.back = far; this.knows = false; this.stood = { x: b.x, y: b.y }; if (call.again) this.talk.show(who, call.again)
+    if (this.idle > LOST && !this.twice && !inside && !door && !other && this.t > LIFT + WAVES * 0.7) {
+      this.twice = true; this.idle = 0; this.waved = this.t; this.best = this.from = this.back = far; this.knows = false; this.stood = { x: b.x, y: b.y }; if (call.again) this.shout(who, call.again)
     }
     if (far > this.back) this.back = far; else if (this.back - far > 1.5) { this.knows = true; this.back = far }
     const wave = this.t - this.waved, still = Math.abs(b.x - this.stood.x) < 0.6 && Math.abs(b.y - this.stood.y) < 1
-    w.also = (side > 4 || Math.abs(high) > 6) && side < 40 && (wave < 6 || this.idle < 1.5 || (still && wave < 16)) ? { s: who.along, y: who.at.y } : null
-    if (high > 1.5) this.keys(); else if (b.on && !b.on.stone && Math.abs(b.y - this.goal.y) < 0.3 && !g.book.seen('climb')) { g.book.see('climb'); g.hints.hide('way') } else if (!this.knows && !inside && (call.key ? this.t > KEY : this.idle > STILL && wave < 14)) this.key([turn > 0 ? '→' : '←']); else g.hints.hide('way')
+    w.also = (side > 4 || Math.abs(high) > 6) && side < 40 && !door && (wave < 6 || this.idle < 1.5 || (still && wave < 16)) ? { s: who.along, y: who.at.y } : null
+    if (door) g.hints.hide('way'); else if (high > 1.5) this.keys(); else if (b.on && !b.on.stone && Math.abs(b.y - this.goal.y) < 0.3 && !g.book.seen('climb')) { g.book.see('climb'); g.hints.hide('way') } else if (!this.knows && !inside && (call.key ? this.t > KEY : this.idle > STILL && wave < 14)) this.key([turn > 0 ? '→' : '←']); else g.hints.hide('way')
   }
   /** One key, big, right over us. */
   private key(keys: string[]): void { const p = this.g.world.kid.group.position; this.g.hints.show('way', () => [p.x, p.y + OVER, p.z], keys, '', true) }

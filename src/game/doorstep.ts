@@ -45,11 +45,11 @@ export class Doorstep {
   private house(i: number): boolean { const l = this.g.world.island.lots[i]; return l?.kind === 'house' && places.has(l.id) }
   private dark(i: number): boolean { return this.house(i) && this.g.book.mine(this.g.world.island.lots[i]!.id) < 5 }
 
-  /** Who needs light next: a house you've begun, or the next dark one along this street, or the first dark one of all. -1: nobody here. */
+  /** Who needs light next: a house you've begun, or the one right here, or the next dark one along this street, or the first dark one of all. -1: nobody here. */
   next(): number {
     const w = this.g.world, { lots } = w.island, here = w.island.strip.lotAt(w.body.x).i, open = lots.map((_, i) => i).filter(i => this.dark(i))
     const begun = open.filter(i => this.g.book.mine(lots[i]!.id) > 0).sort((a, b) => Math.abs(a - here) - Math.abs(b - here))[0]
-    return begun ?? open.find(i => i > here && lots[i]!.part === lots[here]!.part) ?? open[0] ?? -1
+    return begun ?? open.find(i => i >= here && lots[i]!.part === lots[here]!.part) ?? open[0] ?? -1
   }
   /** what the key at a door is for */
   label(i: number, climb: number): string { return climb === 0 ? `Help ${this.g.world.places[i]?.owner ? places.get(this.g.world.island.lots[i]!.id)!.owner.name : 'them'}` : climb < 3 ? 'Next light' : 'The big light' }
@@ -62,7 +62,8 @@ export class Doorstep {
   /** One more light is on. Whoever lives here goes up to where the next one belongs. */
   up(i: number, level: number): void {
     const first = this.g.world.island.lots[i]!.id === '65-strings', over = first ? ' Over.' : ''
-    this.g.guide.lead(i, level, level === 1 && first ? { say: 'What is lit will hold you. Up here. Over.', again: 'Jump on the letters. Then up here. Over.' } : level === 3 ? { say: `One more. Up there, on the roof.${over}`, again: `The roof. One more.${over}` } : { say: '', again: `Up here.${over}` })
+    this.g.guide.lead(i, level, level === 1 && first ? { say: 'What is lit will hold you. Up here. Over.', again: 'Jump on the letters. Then up here. Over.' }
+      : level === 3 ? { say: `One more. Up here, on the roof.${over}`, again: `The roof. One more.${over}` } : { say: `Up here.${over}`, again: `Jump on the letters. Then up here.${over}` })
   }
   /** Somebody comes back to a game they know, or out of a program they haven't finished. Whoever has opened a door by then needs no call. */
   async back(): Promise<void> { await this.g.wait(1.4); if (!this.g.scene && !this.g.busy && this.g.guide.at < 0) this.call() }
@@ -75,7 +76,7 @@ export class Doorstep {
     const id = w.island.lots[i]!.id, b = w.body
     if (this.greeted.has(id) || !b.on || Math.abs(o.along - b.x) > NEAR || Math.abs(o.at.y - b.y) > 2.5 || (g.guide.talk.on && g.guide.talk.on !== o)) return
     this.greeted.add(id); if (g.book.mine(id) > 0) return // they know you by now
-    g.guide.talk.show(o, places.get(id)!.arrive)
+    g.guide.says(o, places.get(id)!.arrive)
   }
 
   /** The last light of a house is on. Nobody's hands are tied: whoever runs off takes the picture along. */
@@ -93,7 +94,7 @@ export class Doorstep {
       await g.wait(1.6); g.push = null; g.input.let(); x = b.x; y = b.y; run = g.until(away); await Promise.race([g.wait(1.9), run])
     } finally { w.go({ k: 'walk' }, 1.5); g.push = null; g.scene = false }
     // then whoever lives here, close enough to see them say it
-    if (o && !away()) { this.two = true; await Promise.race([g.wait(1.1), run]); g.guide.talk.show(o, place.lit, 1.7); await Promise.race([g.wait(readingTime(place.lit) / 1000 + 0.6), run]); this.two = false }
+    if (o && !away()) { this.two = true; await Promise.race([g.wait(1.1), run]); g.guide.says(o, place.lit, 1.7); await Promise.race([g.wait(readingTime(place.lit) / 1000 + 1.2), run]); this.two = false; if (!away()) { g.guide.talk.hide(); await g.wait(0.35) } }
     this.call(to)
     // they stay up there until you've gone, and are back at their door when nobody is looking
     await g.until(() => Math.abs(b.x - l.s) > 24 || !o || !w.folk.includes(o)); off()
