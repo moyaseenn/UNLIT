@@ -65,7 +65,7 @@ export class Friend {
   hear(at: number, spot: Spot): void { this.glide.add(at, spot) }
   /** They left, or went to another island. */
   show(on: boolean): void {
-    if (this.here && !on) { this.glide = new Glide(); this.last = null; this.at = null }
+    if (this.here && !on) { this.glide = new Glide(); this.last = null; this.at = this.w.guest = null }
     this.here = on; if (!on) this.see(false)
   }
 
@@ -92,7 +92,7 @@ export class Friend {
     const s = rides ? Math.max(lift.x0 + 0.35, Math.min(lift.x1 - 0.35, x + this.aside)) : x + this.aside // nobody stands beside the lift in the air
     const strip = useStrip(this.w.island.strip), ground = strip.ground(s), f = strip.frame(s), yaw = yawAt(s), k = this.kid, g = k.group
     const up = rides ? lift.y : Math.abs(y - base) < 0.4 ? y + ground - base : y // beside us on the stairs is a step higher or lower
-    this.at = { x, y: up }
+    this.at = this.w.guest = { x, y: up }
     if (held) this.lane += ((up - ground < 0.4 ? 0.9 : 1.6) - this.lane) * Math.min(1, dt * 9)
     const lane = this.lane + 0.3 // half a step nearer to us, so that two on one spot are still two
     g.position.set(f.x + f.tz * lane, up, f.z - f.tx * lane)

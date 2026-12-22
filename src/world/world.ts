@@ -405,6 +405,8 @@ export class World {
   readonly led = new Set<Folk>()
   /** a hoist one of them stands on, so that it carries them */
   rider: Ledge | null = null
+  /** where the second player's feet are: a hoist goes up for them as well */
+  guest: { x: number; y: number } | null = null
   /** the hoists of one house */
   rides(i: number): { ledge: Ledge; y0: number; y1: number }[] { return (this.answers.get(i) ?? []).flatMap(a => (a as unknown as { rides: { ledge: Ledge; y0: number; y1: number }[] } | null)?.rides ?? []) }
   go(shot: Shot, seconds = 0.95): void { copy(this.from, this.now); this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds) }
@@ -475,6 +477,13 @@ export class World {
     this.kid = new Player(this.ink, who); this.kid.group.position.copy(was.group.position); this.scene.add(this.kid.group); was.dispose()
   }
 
+  /** The board under somebody whose own game only tells us where their feet are. Their hoist is a little ahead of ours. null: they stand on the street */
+  private board(p: { x: number; y: number }): Ledge | null {
+    let best: Ledge | null = null, far = p.y - this.island.strip.ground(p.x) < 0.3 ? 0 : 0.9
+    for (const l of this.ground.ledges(p.x, 1)) { const off = Math.abs(topAt(l, p.x) - p.y); if ((l.lit || l.stone) && p.x > l.x0 && p.x < l.x1 && off < far) { best = l; far = off } }
+    return best
+  }
+
   // ---------------------------------------------------------------- one frame
   private lane = 0.9
   /** gulls went up this frame */
@@ -487,7 +496,8 @@ export class World {
     this.scared = false
     for (const p of this.places) p?.lift?.update(dt, body.on, this.lot(p.i).y)
     this.motions = body.move(dt, keys, this.ground)
-    for (const all of this.answers.values()) for (const a of all) a?.update(dt, this.rider ?? body.on)
+    const feet = [body.on, this.rider, this.guest && this.board(this.guest)]
+    for (const all of this.answers.values()) for (const a of all) a?.update(dt, feet)
     const b = body.drawn(), i = strip.lotAt(b.x).i
     // on the pavement you walk out in the street, on anything else close to the wall
     const lane = body.on ? (body.on.stone ? 0.9 : 1.6) : b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane
