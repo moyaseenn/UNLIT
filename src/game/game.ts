@@ -87,6 +87,7 @@ export class Game {
   private later = new Set<number>()
   /** a place went up in the last picture, and its answers don't hang yet */
   private grown = false
+  private waking: Generator<void, void> | null = null
   private dark = document.createElement('div')
   private ears: Hear
 
@@ -210,21 +211,23 @@ export class Game {
   }
   /** Resting places and such that a beacon at this house brings along. */
   along(i: number): number[] { return this.world.island.lots.flatMap((l, j) => (l.kind !== 'house' && l.kind !== 'gate' && l.kind !== 'site' && !this.world.level(j) && this.stands(j) && j !== i ? [j] : [])) }
-  /** Places that were just built get their answers back on the wall. Nobody waits at a door that has no program behind it yet. */
-  private wake(): void {
+  /** Places that were just built get their answers back on the wall. Nobody waits at a door that has no program behind it yet. In the street that goes a floor at a time, long before somebody gets there. */
+  private *rouse(): Generator<void, void> {
     const w = this.world
-    w.places.forEach((p, i) => {
-      if (!p || this.woken.has(i)) return
+    for (const [i, p] of w.places.entries()) {
+      if (!p || this.woken.has(i)) continue
       this.woken.add(i)
       const q = w.island.lots[i]!
-      if (q.kind !== 'house') return
+      if (q.kind !== 'house') continue
       if (!places.has(q.id) && p.owner) { w.goodbye(p.owner); p.owner = null }
-      this.hang(i)
-    })
+      yield* this.hanging(i)
+    }
     w.settle()
   }
+  private wake(): void { this.waking = null; for (const _ of this.rouse()); }
   /** What a house said goes back up on its wall, as far as it is alight. The wall somebody is writing on stays theirs. */
-  private hang(i: number): void {
+  private hang(i: number): void { for (const _ of this.hanging(i)); }
+  private *hanging(i: number): Generator<void, void> {
     const w = this.world, id = w.island.lots[i]!.id, said = this.book.answers(id), level = Math.min(4, this.book.level(id))
     places.get(id)?.floors.forEach((f, n) => { if (typeof f.task === 'object' && f.task.any) w.answer(i, n as Climb).invite() })
     for (let n = 0; n < level; n++) {
@@ -235,7 +238,7 @@ export class Game {
         if (w.body.on && wall.ledges.includes(w.body.on)) { this.later.add(i); continue }
         wall.keep(a)
       }
-      steps(wall, String(n + 1))
+      steps(wall, String(n + 1)); yield
     }
   }
   /** Something is alight in the book that the street doesn't show yet: the other player won it, or it happened while the opening played. loud: with the sound of it. */
@@ -273,7 +276,8 @@ export class Game {
     this.clock += dt; this.frames++
     const w = this.world
     this.ears.tick(w.update(dt, this.input.read(this.push ?? (this.busy ? {} : undefined))), dt, this.busy)
-    if (this.grown) { this.grown = false; this.wake() } else this.grown = w.buildSome(w.body.x, w.body.face) // one or the other, never both in one picture
+    // the street goes on being built a little in every picture: one piece of a place, or one floor of its answers, never both
+    if (this.waking) { if (this.waking.next().done) this.waking = null } else if (this.grown) { this.grown = false; this.waking = this.rouse() } else this.grown = w.buildSome(w.body.x, w.body.face)
     const at = w.island.strip.lotAt(w.body.x).i
     if (at !== this.here && w.body.on) { this.here = at; this.note() }
     if (this.later.size && this.frames % 12 === 0) { const all = [...this.later]; this.later.clear(); for (const i of all) if (w.places[i]) this.hang(i); w.settle() }

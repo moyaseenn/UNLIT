@@ -123,7 +123,7 @@ class Place {
       this.owner = w.person(cast.get(q.id)?.owner.look ?? { build: 'small', head: 'cap' }, 11 + i * 3); this.owner.zone = i
     }
     const site = q.kind === 'site' && w.paint ? sites[q.id] : undefined
-    if (site) { this.thing = site.make(w, l, i); this.group.add(this.thing.mesh); yield; this.owner = w.person(site.who, 11 + i * 3); this.owner.zone = i }
+    if (site) { const m = site.make(w, l, i); this.thing = 'next' in m ? yield* m : m; this.group.add(this.thing.mesh); yield; this.owner = w.person(site.who, 11 + i * 3); this.owner.zone = i }
     const set = q.kind === 'set' ? island.sets?.[q.id] : undefined
     if (set) {
       const pos = (x: number, y: number, z: number): V3 => w.out(l, x, y, z)
