@@ -6,8 +6,9 @@
  * All of it is told apart by a Dress, one per district, so Lamp Street and the
  * Tile Steps never look like the same place with other shops in it.
  */
-import { drawBoat, type Boat } from './boats'
 import { bandstand } from './fronts/kit/rests'
+import { House } from './fronts/kit/house'
+import { paperBoat } from './fronts/kit/things'
 import type { Kit } from './kit'
 import { PAT } from './palette'
 import { PLAIN } from '../render/paint/names'
@@ -198,7 +199,7 @@ export function* rest(k: Kit, l: Lot, what: Rest, d: Dress): Generator<void> {
   p.ink('bone'); p.box(-w, 0.72, -2.3, w, 0.86, -2.0); p.box(-w, -0.3, -2.3, w, 0.1, -2.0)
   for (let x = -w + 0.2; x < w; x += 0.42) p.group(() => { p.move(x, 0.1, -2.15); p.lathe([[0.05, 0], [0.1, 0.18], [0.045, 0.42], [0.06, 0.62]], 7) })
   p.ink(d.wall, PAT.ashlar, d.wall2); p.box(-w - 0.4, -6, -2.4, w + 0.4, -0.3, -2.04)
-  p.ink(d.floor, PAT.cobble); p.quad([-w, 0.004, 0.6], [w, 0.004, 0.6], [w, 0.004, -2.0], [-w, 0.004, -2.0])
+  if (!p.paint) { p.ink(d.floor, PAT.cobble); p.quad([-w, 0.004, 0.6], [w, 0.004, 0.6], [w, 0.004, -2.0], [-w, 0.004, -2.0]) } // painted, the street's own stones go on as far as the railing: a second layer of them had its edge like a ruler line right across the street
   if (what === 'well') {
     p.ink('stone', PAT.ashlar, 'rose'); p.lathe([[1.5, 0], [1.42, 0.14], [1.1, 0.16]], 24); p.lathe([[1.0, 0.1], [0.94, 0.78]], 20); p.ink('bone'); p.lathe([[1.06, 0.78], [1.06, 0.92], [0.78, 0.92], [0.78, 0.6]], 20, { inside: true })
     p.ink('ink', PAT.ink); p.group(() => { p.move(0, 0.62, 0); p.rx(-Math.PI / 2); p.poly(arc(0, 0, 0.8, 0, TAU, 20), 0) })
@@ -217,12 +218,9 @@ export function* rest(k: Kit, l: Lot, what: Rest, d: Dress): Generator<void> {
     p.ink('stone', PAT.ashlar, 'rose'); p.box(-1.3, 0, -1.1, 1.3, 0.46, -0.6); p.ink('bone'); p.box(-1.38, 0.46, -1.16, 1.38, 0.56, -0.54)
     k.streetLamp(1.9, 0, -0.7, { h: 3, side: -1, r: 5 }); k.cat(-0.7, 0.56, -0.85, 0.9)
   } else if (what === 'boats' && p.paint) {
-    // Dinghies from the harbour, taken out of the water: two lie upside down, one over the other like bowls, on a beam that keeps their rims dry. The third leans on its side the way a boat with a keel does on hard ground, so one looks into it
-    const dinghy = (hull: string, band: string, lip: string, inside: string, long: number, wide: number, oars = false): Boat => ({ kind: 'boat', s: 0, out: 0, long, wide, high: 0.42, beat: 2, hull, band, lip, post: 'wood', inside, color: [0, 0, 0], plain: true, oars })
-    for (const [o, x, y, turn] of [[dinghy('teal', 'bone', 'brick', 'wood', 3.3, 1.24), -2.15, 0.78, 0.1], [dinghy('mint', 'mustard', 'coral', 'wood', 3.3, 1.38), -2.2, 0.985, 0.13]] as const) p.group(() => { p.move(x, y, -0.95); p.ry(turn); p.rz(0.061); p.rx(Math.PI); drawBoat(k, o) })
-    p.group(() => { p.move(-2.15, 0, -0.95); p.ry(0.1); p.ink('wood'); p.box(-1.44, 0, -0.74, -1.24, 0.19, 0.74) })
-    p.group(() => { p.move(1.45, 0.35, -0.8); p.ry(-0.1); p.rx(0.34); drawBoat(k, dinghy('coral', 'bone', 'mustard', 'teal', 3.1, 1.4, true)) })
-    k.streetLamp(3.78, 0, -0.6, { h: 3, side: -1, r: 5 }); k.barrel(-3.95, 0.02); k.barrel(-3.4, 0.12, 0.8); k.crate(2.95, 0.12, 0.5, 0, 0.3)
+    // beside the Sweet Boat's round shop lies a boat folded out of one sheet of ruled paper, with its hold full of sweets
+    const h = new House('paperboat', { wood: '#8f5230', trim: 'rose', roof: ['#8f3a22'] }); paperBoat(h); yield* h.draw(k)
+    k.streetLamp(4.35, 0, -0.02, { h: 3, side: -1, r: 5 }); k.barrel(-4.05, 0.02); k.barrel(-3.55, 0.14, 0.8) // in front of the wall, and half a metre of air between its lantern and the tip of the boat
   } else if (what === 'boats') {
     for (const [x, c, y] of [[-2.4, 'teal', 0], [1.2, 'coral', 0], [-0.8, 'mint', 0.52]] as const) p.group(() => { // rowing boats, bottom up
       p.move(x, y, -0.7 + y * 0.4); p.ry(0.12); p.ink(c, PAT.plankH, 'bone')
