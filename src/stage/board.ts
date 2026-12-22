@@ -13,8 +13,8 @@ export interface Cell {
 export interface Board {
   /** the answer the town is waiting for, hanging there dark. after: only in so many seconds, when the lanterns with tonight's values have turned: the sign never knows a word before they do */
   want(shape: Shape | null, after?: number): void
-  /** what the program has said so far, over the goal. goal: what it should say, when nobody has told that before. after: as above */
-  got(shape: Shape | null, goal?: Shape, after?: number): void
+  /** what the program has said so far, over the goal. goal: what it should say, when nobody has told that before. after: as above. halted: it stopped there, and says nothing more */
+  got(shape: Shape | null, goal?: Shape, after?: number, halted?: boolean): void
   /** all that is going to be said: its longest line, how many lines, and all its letters. So nothing changes its size while the program runs */
   room?(cols: number, lines: number, letters: number): void
   /** where a letter or a block stands on the screen, in CSS pixels. It need not exist yet */

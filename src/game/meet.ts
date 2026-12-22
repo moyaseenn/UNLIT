@@ -42,10 +42,12 @@ const plain = (words: string): string => words.replaceAll('-', ' ')
  */
 export async function meet(g: Game, hung: Hung | null): Promise<boolean> {
   const t = g.together, last = Together.last
-  if (last && t.state !== 'together') {
-    const who = last.who || 'your friend', key = await ask(g, `The last time you played with ${who}. Your words still work: ${plain(last.room).replaceAll(' ', '\u00a0')}.`, [['Enter', `Go back to ${who}`], ['N', 'New words'], ['Esc', 'Back']])
+  if (last) {
+    const here = t.state === 'together', who = (here && t.friendName) || last.who || 'your friend'
+    const key = await ask(g, here ? `${who} is playing right now. Do you want to go there?` : `The last time you played with ${who}. Your words still work: ${plain(last.room).replaceAll(' ', '\u00a0')}.`, [['Enter', here ? `Go to ${who}` : `Go back to ${who}`], ['N', 'New words'], ['Esc', 'Back']])
     if (key === 'Esc') return false
     if (key === 'N') t.leave()
+    else if (t.state === 'together') return true // (they've found each other while we asked)
     else if (Together.room !== last.room) { t.leave(); t.again() }
   }
   return page(g, hung, Together.last)
