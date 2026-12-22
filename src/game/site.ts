@@ -28,16 +28,20 @@ type Free = Pick<SayOptions, 'clear' | 'within' | 'along'>
 class Voice {
   private say = new Say()
   private lines: string[] = []
-  constructor(private g: Game, private thing: Thing, private free: () => Free) {}
+  /** when the newest line came */
+  private last = 0
+  constructor(private g: Game, private thing: Thing, private free: () => Free, private quick: () => boolean = () => false) {}
   /** The next run is going to say this, line by line. */
   lay(lines: readonly string[]): void { this.hide(); this.lines = [...lines] }
   /** So many of them have been said. */
   upto(n: number): void {
     if (!n || !this.lines.length) return this.hide()
     if (!this.say.up) this.say.line(0)
-    this.thing.speaks?.(true)
-    this.say.show(this.lines.join('\n'), () => this.mouth(), { voice: this.thing.voice, rows: MOST, ...this.free() }); this.say.line(n)
+    this.thing.speaks?.(true); this.last = performance.now()
+    this.say.show(this.lines.join('\n'), () => this.mouth(), { voice: this.thing.voice, rows: MOST, ready: this.ready, ...this.free() }); this.say.line(n)
   }
+  /** Whoever is in a hurry gets one paper when it's over, and not one after the other that only just begin to open */
+  private ready = (): boolean => !this.quick() || performance.now() - this.last > 320
   /** Everything at once, for whoever goes through it step by step. */
   stand(lines: readonly string[]): void { if (!lines.every((l, i) => l === this.lines[i])) this.lay(lines); this.upto(lines.length) }
   private mouth(): Mouth { const w = this.g.world, m = this.thing.mouth(), at = w.project(m), k = w.project([m[0], m[1] + 1, m[2]]); return { x: at.x, y: at.y, near: (at.y - k.y) * 0.05, far: (at.y - k.y) * 0.08 } }
@@ -54,7 +58,7 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
   stage.wide(true)
   const frame = (): void => { const p = stage.plan, q = stage.board(); w.frame = { w: p.w, h: p.h, x0: p.front.x0, x1: p.front.x1, floor: p.floor, text: { x0: q.x, y0: q.y, x1: q.x + q.wide, y1: q.y + q.rows * q.row } } }
   stage.onPlan = frame; frame()
-  const down = hangSign(g, null), voice = new Voice(g, thing, () => free()), rest = (s: number): Promise<void> => g.wait(quick ? Math.min(s, 0.05) : s * pace)
+  const down = hangSign(g, null), voice = new Voice(g, thing, () => free(), () => quick), rest = (s: number): Promise<void> => g.wait(quick ? Math.min(s, 0.05) : s * pace)
   const level = (): number => g.book.level(b.id)
   let quick = false, on = true, pace = 1, count = 0
   // Each line comes in the moment the program prints it, and the program waits until it's done
