@@ -112,6 +112,7 @@ export class Performer {
     if (!m) return
     this.at = this.moments.indexOf(m)
     this.wire.show(m.frames, this.given)
+    this.wire.picture?.at(this.moments, this.at)
     this.names(m)
     this.say(m.screen)
     if (m.repo) this.album?.draw(m.repo, true)
@@ -129,9 +130,14 @@ export class Performer {
     const end = Math.min(this.moments.length, o.until ?? this.moments.length)
     if (o.fast) this.flame.speed = 40
     const beats = tempo(end - from, o.first ?? 720, o.budget ?? 9000)
+    if (this.wire.picture?.waysBack) {
+      const back = this.moments.slice(from, end).map((m, i) => (m.kind === 'return' ? i : -1)).filter(i => i >= 0)
+      if (back.length < 16) for (const i of back) beats[i] = Math.max(beats[i]!, (o.first ?? 720) * 0.8)
+    }
     if (!o.standing) {
       if (from === 0) {
         this.wire.show(this.moments[0]?.frames ?? [], this.given)
+        this.wire.picture?.at(this.moments, 0)
         this.names(this.moments[0])
         this.say('')
         if (this.moments[0]?.repo) this.album?.draw(this.moments[0].repo, true)
@@ -199,7 +205,8 @@ export class Performer {
     if (!live()) return
     if (m.kind === 'call') {
       this.sound.call(m.depth)
-      this.wire.enter(m.call ?? `${m.fn}( )`)
+      this.wire.picture?.at(this.moments, this.at)
+      this.wire.enter(this.wire.picture?.call(m.fn ?? '', m.args ?? []) ?? m.call ?? `${m.fn}( )`)
       for (const [n, v] of m.args ?? []) this.wire.hang(n, v, { quick: fast })
       this.fold.drop()
       const f = this.feet(m.line)
@@ -211,6 +218,7 @@ export class Performer {
       this.sound.back(m.depth)
       const from = { x: this.flame.x, y: this.flame.y - 20 }
       this.wire.leave()
+      this.wire.picture?.at(this.moments, this.at)
       const f = this.feet(m.line)
       if (!live()) return
       if (f) {
@@ -274,23 +282,29 @@ export class Performer {
   private async effect(e: Effect, m: Moment, ms: number, fast: boolean, folding: boolean): Promise<void> {
     const flame = this.flame
     const middle = (r: DOMRect | null | undefined) => (r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null)
-    /** `crates[2]` touches the third lamp on the rail, not the whole list. */
+    /** `crates[2]` and `crates[i + 1]` touch one lamp on the rail, not the whole list. */
     const cellOf = (c1: number): number | undefined => {
-      const i = /^\[\s*(-?\d+)\s*\]/.exec(this.editor.lineText(m.line).slice(c1))
-      const n = i ? Number(i[1]) : NaN
+      const i = /^\[\s*(?:(\d+)|([A-Za-z_]\w*)\s*(?:([+-])\s*(\d+))?)\s*\]/.exec(this.editor.lineText(m.line).slice(c1))
+      if (!i) return undefined
+      const held = i[2] ? m.frames.at(-1)?.names.get(i[2]) : undefined
+      const n = i[1] ? Number(i[1]) : held?.t === 'int' ? Number(held.r) + (i[4] ? Number(i[4]) * (i[3] === '-' ? -1 : 1) : 0) : NaN
       return n >= 0 ? n : undefined
     }
     switch (e.k) {
       case 'read': {
         if (fast) return
-        const lantern = this.wire.touch(e.n, cellOf(e.c1))
+        const cell = cellOf(e.c1)
+        const lantern = this.wire.touch(e.n, cell)
         this.sound.read()
         const b = this.editor.box(m.line, e.c0, e.c1)
+        // What hangs in the picture keeps its name in the line: a whole map written out says less than the word for it.
+        const pictured = !!this.wire.picture?.takes(e.n, e.v) && !!(e.v.xs ?? e.v.kv)
+        const part = cell === undefined ? undefined : e.v.xs?.[cell]
         if (lantern && b) {
           flame.look(lantern.x, lantern.y)
-          await flame.send(short(e.v.r, 12), lantern, { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 }, ms * 0.8, colourOf(e.v))
+          if (!pictured || part) await flame.send(short((pictured ? part! : e.v).r, 12), lantern, { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 }, ms * 0.8, colourOf(e.v))
         }
-        if (folding) this.fold.become(e.c0, e.c1, e.v, 'read')
+        if (folding) this.fold.become(e.c0, e.c1, pictured ? { t: 'other', r: e.n } : e.v, 'read')
         await this.wait(ms * 0.2)
         return
       }
@@ -315,9 +329,10 @@ export class Performer {
         if (!fast && e.v.t !== 'fn') {
           if (!old) this.wire.hang(e.n, e.v, { depth })
           const to = this.wire.spot(e.n)
-          if (to && old) await flame.send(short(e.v.r, 12), from, to, ms * 0.8, colourOf(e.v))
+          if (to && old && !(this.wire.picture?.takes(e.n, e.v) && (e.v.xs ?? e.v.kv))) await flame.send(short(e.v.r, 12), from, to, ms * 0.8, colourOf(e.v))
         }
         this.sound.hang()
+        this.wire.picture?.at(this.moments, this.at)
         this.wire.hang(e.n, e.v, { depth, quick: fast })
         this.names(m)
         if (!fast) await this.wait(ms * 0.35)
@@ -325,6 +340,7 @@ export class Performer {
       }
       case 'del':
         this.wire.drop(e.n)
+        this.wire.picture?.at(this.moments, this.at)
         return
       case 'out':
       case 'ask': {

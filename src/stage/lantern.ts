@@ -20,8 +20,8 @@ export const INK = '#120a2a'
 const PAPER = '#fdf0d2'
 const ADV = 0.6
 
-interface Tint { a: string; b: string; c: string }
-const TINT: Record<string, Tint> = {
+export interface Tint { a: string; b: string; c: string }
+export const TINT: Record<string, Tint> = {
   str: { a: '#f2674e', b: '#ff9a72', c: '#ffd9a0' },
   int: { a: '#e59a24', b: '#ffc64b', c: '#fff0b0' },
   float: { a: '#e59a24', b: '#ffc64b', c: '#fff0b0' },
@@ -48,11 +48,11 @@ export interface Drawn {
   cells: { x: number; y: number }[]
 }
 
-const text = (s: string, x: number, y: number, size: number, fill: string, weight = 780, extra = ''): string =>
+export const text = (s: string, x: number, y: number, size: number, fill: string, weight = 780, extra = ''): string =>
   `<text x="${f(x)}" y="${f(y + size * 0.345)}" font-size="${f(size)}" font-weight="${weight}" fill="${fill}" text-anchor="middle" ${extra}>${esc(s)}</text>`
 
 /** The paper body: flat light in the middle, colour, shade on the far side, and ribs. */
-function body(x: number, y: number, w: number, h: number, t: Tint, ribs: number, line = 2.6): string {
+export function body(x: number, y: number, w: number, h: number, t: Tint, ribs: number, line = 2.6): string {
   const r = Math.min(h / 2, w / 2)
   const cx = x + w / 2
   const shape = `M${f(x + r)} ${f(y)}H${f(x + w - r)}C${f(x + w - r * 0.35)} ${f(y)} ${f(x + w)} ${f(y + h * 0.24)} ${f(x + w)} ${f(y + h / 2)}S${f(x + w - r * 0.35)} ${f(y + h)} ${f(x + w - r)} ${f(y + h)}H${f(x + r)}C${f(x + r * 0.35)} ${f(y + h)} ${f(x)} ${f(y + h * 0.76)} ${f(x)} ${f(y + h / 2)}S${f(x + r * 0.35)} ${f(y)} ${f(x + r)} ${f(y)}Z`

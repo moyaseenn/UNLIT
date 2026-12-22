@@ -12,8 +12,12 @@ const NUMBER = /-?(?:\d[\d_]*\.?\d*(?:[eE][-+]?\d+)?|\.\d+)/y
 class Reader {
   at = 0
   readonly s: string
-  constructor(s: string) {
+  /** names that may stand in for their value, and the ones that did */
+  readonly names: ReadonlyMap<string, Val>
+  readonly used: string[] = []
+  constructor(s: string, names: ReadonlyMap<string, Val> = new Map()) {
     this.s = s
+    this.names = names
   }
 
   space(): void {
@@ -109,7 +113,9 @@ class Reader {
     if (word === 'True' || word === 'False') return { t: 'bool', r: word }
     if (word === 'None') return { t: 'none', r: 'None' }
     if (word === 'set' && this.eat('()')) return { t: 'set', r: 'set()', xs: [], n: 0 }
-    return null
+    const held = word ? this.names.get(word) : undefined
+    if (held) this.used.push(word!)
+    return held ?? null
   }
 }
 
@@ -179,12 +185,15 @@ export function givenNames(check: Check | undefined, lang: Lang = 'python'): Map
 }
 
 /** `fare(6, 3)` as a question: who is asked, and with which plain values. In Java the town prints what comes back. */
-export function askedOf(call: string | undefined, lang: Lang = 'python'): { fn: string; args: Val[] | null; text: string } | null {
+export function askedOf(call: string | undefined, lang: Lang = 'python', names?: ReadonlyMap<string, Val>): { fn: string; args: Val[] | null; text: string; used: string[] } | null {
   const text = (lang === 'java' ? call?.trim().replace(/^System\.out\.println\((.*)\);$/, '$1') : call?.trim()) ?? ''
   const m = /^([A-Za-z_]\w*)\(([\s\S]*)\)$/.exec(text)
   if (!m) return null
-  const inside = literal(`[${m[2]}]`)
-  return { fn: m[1]!, args: inside?.xs && inside.n === inside.xs.length ? inside.xs : null, text }
+  const r = new Reader(`[${m[2]}]`, names)
+  const inside = r.value()
+  r.space()
+  const all = r.at === r.s.length && inside?.xs && inside.n === inside.xs.length ? inside.xs : null
+  return { fn: m[1]!, args: all, text, used: all ? r.used : [] }
 }
 
 /** The names a function gives to what it is asked with, from its first line. In Java each one has its kind in front. */

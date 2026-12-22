@@ -13,6 +13,7 @@ import { mothOf } from '../engine/explain/moths'
 import { mothSvg } from '../moth/draw'
 import { Flame } from './flame'
 import { Nights } from './nights'
+import { Picture } from './picture'
 import { seedOf, sheet, words } from './paper'
 import { FACE, LETTER, letters, LINE, plan, type Need, type Plan, type Rect } from './plan'
 import { Say } from './say'
@@ -42,6 +43,7 @@ export interface Prompt {
 export class Stage {
   readonly el = document.createElement('div')
   readonly wire: Wire
+  readonly picture: Picture
   readonly nights: Nights
   readonly flame: Flame
   readonly editor: Editor
@@ -72,6 +74,7 @@ export class Stage {
     this.el.className = 'stage'
     parent.append(this.el)
     this.wire = new Wire(this.el)
+    this.picture = this.wire.picture = new Picture(this.el)
     this.nights = new Nights(this.el)
     this.slip.className = 'slip'
     this.slip.hidden = true
@@ -108,6 +111,7 @@ export class Stage {
       el.style.height = `${r.y1 - r.y0}px`
     }
     put(this.code, p.text)
+    this.picture.place(p.over)
     this.wire.el.style.left = `${p.wire.x0}px`
     this.wire.el.style.top = `${p.wire.y0}px`
     this.nights.el.style.left = `${p.nights.x0}px`
@@ -198,7 +202,7 @@ export class Stage {
 
   /** How far down the order hangs over the building, so nobody's words cover it. */
   get under(): number {
-    return this.big && !this.slip.hidden ? this.plan.slip.y0 + this.slip.offsetHeight : 0
+    return Math.max(this.picture.bottom, this.big && !this.slip.hidden ? this.plan.slip.y0 + this.slip.offsetHeight : 0)
   }
 
   /** While a program runs the slip is pulled up, so the lanterns have the rope. */
@@ -332,6 +336,7 @@ export class Stage {
     this.order(null)
     this.prompt([])
     this.wire.clear()
+    this.picture.set(null)
     this.nights.set(0)
     this.flame.show(false)
   }
