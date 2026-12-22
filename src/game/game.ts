@@ -303,11 +303,12 @@ export class Game {
     const w = this.world, b = w.body; if (!w.island || !b.on || b.rope || b.line) return null
     const l = w.island.strip.lotAt(b.x); return { island: w.island.id, lot: w.island.lots[l.i]!.id, x: Math.round((b.x - l.s) * 100) / 100, y: Math.max(0, Math.round((b.y - l.y) * 100) / 100) }
   }
-  /** Every place where she stops for half a second gets written down, so that also a laptop that just goes off knows where she was. */
+  /** Where she stops for half a second gets written down when it's somewhere else than the last time, so that also a laptop that just goes off knows where she was. Closing the window writes the exact place (note). */
   private stops(dt: number): void {
     const b = this.world.body, was = this.still; this.still = b.on && Math.abs(b.vx) < 0.05 ? was + dt : 0
     if (b.on) this.stood = this.place() ?? this.stood
-    if (was <= 0.5 && this.still > 0.5) this.note()
+    if (was > 0.5 || this.still <= 0.5) return
+    const at = this.place(), old = this.book.stand(); if (at && (!old || old.island !== at.island || old.lot !== at.lot || Math.abs(old.x - at.x) > 2 || Math.abs(old.y - at.y) > 1)) this.note()
   }
   /** Something else in the street to press Enter at. */
   spot(s: Spot): () => void { this.spots.set(s.id, s); return () => { this.spots.delete(s.id); this.hints.hide(`spot ${s.id}`) } }
