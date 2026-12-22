@@ -352,7 +352,7 @@ export class Scene {
   private get all(): Rect { const { w, h, u } = this.stage.plan; return { x0: u * 1.4, y0: u * 1.4, x1: w - u * 1.4, y1: h - u * 1.4 } }
 
   /** The boards of the nights hang between the code and the free room beside it. The tail of Glim's words would go in behind one of them, and then that board seems to talk. */
-  get fenced(): boolean { return !this.stage.whole && !!this.stage.nights.box }
+  get fenced(): boolean { return !this.stage.whole && this.stage.roomy }
 
   /** Where Glim stands while it talks about a program. A whole one fills the sign, so it goes down to the lower beam. And where boards hang beside the code it goes to the corner under them. */
   async stoop(): Promise<void> {
