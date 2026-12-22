@@ -426,6 +426,8 @@ export class Folk {
   /** the middle of their face in the world, and how far it is from there to its edge */
   middle(to = new Vector3()): Vector3 { return this.self ? to.set(...this.self.middle) : to.copy(this.at).setY(this.at.y + this.tall - this.shape.head) }
   get round(): number { return this.self?.round ?? this.shape.head }
+  /** Their paint is there, so one sees them. Nobody talks before that. */
+  get there(): boolean { return this.self?.there ?? true }
   /** far: how many metres they are away. Can we see them from there? Their paint is fetched a little before that, and let go of when they're far behind us */
   seen(far: number, camera: PerspectiveCamera): boolean {
     if (this.self) { if (far > 50) this.self.near(0); else if (far < 44) this.self.near((this.ink.height * this.ink.gl.getPixelRatio()) / 2 / Math.tan((camera.fov * Math.PI) / 360) / Math.max(1, camera.position.distanceTo(this.at) - 0.5)) }

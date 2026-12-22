@@ -55,7 +55,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   const host: Host = {
     board, engine, notes: sound.notes,
     sound: (name, n) => sound.stage(name, n),
-    owner: () => mouthOf(w, owner), glim: () => mouthOfGlim(w, stage.flame.size), lamps: () => lamps(w, i), others: () => faces(w, owner),
+    owner: () => mouthOf(w, owner), there: () => owner.there, glim: () => mouthOfGlim(w, stage.flame.size), lamps: () => lamps(w, i), others: () => faces(w, owner),
     answer: () => board.front,
     people: () => {
       const o = owner.at, R = owner.shape.head, y = o.y + owner.tall - R, k = w.kid.group.position, [, up, out] = where.you

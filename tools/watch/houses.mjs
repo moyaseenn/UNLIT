@@ -227,7 +227,7 @@ async function playHouse(browser, id) {
   /** Waits until the paper lies there and can be read, and takes its picture the first time */
   const sentence = async () => {
     if (!has('say')) return
-    let q = null; for (const t = Date.now(); Date.now() - t < 3000; await wait(60)) { q = await page.evaluate(() => { const s = document.querySelector('.says')?.showing?.(); return s && { text: s.text, who: s.voice, open: s.open && s.up } }); if (!q || q.open) break }
+    let q = null; for (const t = Date.now(); Date.now() - t < 3000; await wait(60)) { q = await page.evaluate(() => { const st = window.game.stage, by = [st.glim, st.owner, st.aside].find(b => b.up), s = by && document.querySelector('.says')?.showing?.(); return by && { text: by.text, who: by.voice, open: !!s && s.up && s.open && s.text === by.text } }); if (!q || q.open) break }
     if (!q?.text || said.has(`${climb} ${q.text}`)) return
     said.add(`${climb} ${q.text}`); await wait(150); await picture(`say-${String(said.size).padStart(2, '0')}-${q.who}`)
   }
@@ -255,6 +255,8 @@ async function playHouse(browser, id) {
         const way = QUICK ? { ok: true, jumps: 'not tried' } : await page.evaluate(([h, c]) => window.reach(h, c), [id, climb]); climbs.push(way.ok ? `${way.jumps}${way.lift ? ' and a lift' : ''}` : 'no way')
         if (!way.ok) await wrong('no way up', `from ${way.from.map(v => v.toFixed(1)).join(', ')} the feet get ${way.high.toFixed(1)} m high, the next light is at ${way.need.toFixed(1)} m (${way.tried} jumps tried)`)
         await page.evaluate(([x, y, h]) => { const g = window.game, i = g.world.island.lots.findIndex(l => l.id === h), l = g.world.lot(i), f = g.world.island.lots[i].flip; g.world.put(l.s + x * f, l.y + y) }, [X, climb * H, id])
+        // whoever lives here climbs ahead of you. With --say they have to be there, or their words come from below
+        if (has('say')) for (const t = Date.now(); Date.now() - t < 12000 && !(await page.evaluate(h => { const w = window.game.world, i = w.island.lots.findIndex(l => l.id === h), o = w.places[i]?.owner, was = o?.was; if (!o) return true; o.was = `${o.at.x.toFixed(2)} ${o.at.y.toFixed(2)}`; return Math.abs(o.at.y - w.body.y) < 1 && was === o.was }, id)); ) await wait(350)
       }
       s = await until(q => q.open || q.busy || q.on, 4000, 'never stood on the ledge')
       for (let k = 0; k < 12 && !s.busy; k++) { await press('Enter'); await wait(180); s = await look() }

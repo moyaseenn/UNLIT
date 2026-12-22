@@ -33,6 +33,8 @@ export interface Host {
   sound(name: StageSound, n?: number): void
   /** where the owner's mouth is on the screen right now, and Glim's while it's out on the sign */
   owner(): Mouth
+  /** can the owner be seen yet? Nobody talks before that */
+  there?(): boolean
   glim?(): Mouth
   /** what the house says in big letters, as a box on the page */
   answer?(): Rect | null
@@ -299,7 +301,7 @@ export class Scene {
     this.heard = () => this.owner(text)
     const { stage } = this, { u, w, h } = stage.plan
     stage.glim.hide()
-    stage.owner.show(text, () => { const m = this.host.owner(); return m.y < h - u && m.x > u && m.x < w - u ? m : { x: Math.max(u * 6, Math.min(w - u * 6, m.x)), y: Math.min(m.y, h + u) } }, { voice: 'owner', within: this.all, clear: () => this.free() })
+    stage.owner.show(text, () => { const m = this.host.owner(); return m.y < h - u && m.x > u && m.x < w - u ? m : { x: Math.max(u * 6, Math.min(w - u * 6, m.x)), y: Math.min(m.y, h + u) } }, { voice: 'owner', within: this.all, clear: () => this.free(), ready: () => this.host.there?.() ?? true })
   }
 
   /** what the owner or a guest said last, said again */

@@ -202,6 +202,7 @@ export class Say {
       if (this.o.along) { const dx = m.x - s.mx, dy = m.y - s.my, far = Math.hypot(dx, dy), k = far > em * 0.7 ? 1 - (em * 0.7) / far : 0; s.mx += dx * k; s.my += dy * k; s.x += dx * k; s.y += dy * k }
       // and it glides to its new place like something light on a string: fast at first, and it doesn't swing past
       const to = this.goal(s), W = 13; s.vx += (W * W * (to.x - s.x) - 2 * W * s.vx) * dt; s.vy += (W * W * (to.y - s.y) - 2 * W * s.vy) * dt; s.x += s.vx * dt; s.y += s.vy * dt
+      s.x = inside(s.x, innerWidth - w); s.y = inside(s.y, innerHeight - h) // whoever talks may leave the picture, their words stay in it
       s.bend += (this.place!.bend - s.bend) * Math.min(1, dt * 8)
       this.calm -= dt; this.looked += dt; if (this.looked > (this.stuck ? 1 : LOOKS)) this.look(s, m)
     }
@@ -231,6 +232,9 @@ export class Say {
   /** What it covers or is about to cover, or null when nobody talks. */
   get box(): Rect | null { const p = this.up ? this.place : null; return p && { x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1 } }
 }
+
+/** Somewhere on the screen, with a little air to its edges. */
+const inside = (at: number, most: number): number => Math.max(8, Math.min(most - 8, at))
 
 /** How long a line needs to be read by someone who reads slowly. */
 export const readingTime = (text: string): number => 900 + text.split(/\s+/).length * 330

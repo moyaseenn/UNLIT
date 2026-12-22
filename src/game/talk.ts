@@ -28,7 +28,7 @@ export class Talk {
     this.who = who; this.left = readingTime(text) / 1000 + more
     const w = this.g.world, i = w.island.strip.lotAt(who.along).i
     this.say.show(text, () => this.mouth(who), {
-      along: true, within: { x0: 14, y0: 14, x1: innerWidth - 14, y1: innerHeight * 0.86 },
+      along: true, ready: () => who.there, within: { x0: 14, y0: 14, x1: innerWidth - 14, y1: innerHeight * 0.86 },
       clear: () => { const k = w.kid.group.position; return { keep: this.taken(who, i), spare: [...[i - 1, i, i + 1].flatMap(n => names(w, n)).map(box => ({ box, price: 260 })), { box: around(w, [k.x, k.y + 0.6, k.z], 0.5, 0.8, 0.7), price: 160 }] } },
     })
   }
