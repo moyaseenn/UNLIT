@@ -34,7 +34,7 @@ const open = new Set()
 let holds = null
 
 /** Somebody with a laptop. home: the folder their save lives in, to come back to. */
-async function person(name, { flags = [], home = mkdtempSync(join(tmpdir(), 'unlit-two-')), before, file = FILE } = {}) {
+async function person(name, { flags = [], home = mkdtempSync(join(tmpdir(), 'unlit-two-')), before, file = FILE, plain = false } = {}) {
   const ctx = await chromium.launchPersistentContext(home, { headless: true, channel: 'chromium', args: [...GPU, ...flags], viewport: { width: 1180, height: 700 } })
   const page = ctx.pages()[0] ?? await ctx.newPage(), errors = []
   page.on('pageerror', e => errors.push(String(e))); page.on('console', m => m.type() === 'error' && !/WebSocket|ERR_/.test(m.text()) && !/favicon/.test(m.location().url) && errors.push(`${m.text()} ${m.location().url}`))
@@ -66,7 +66,7 @@ async function person(name, { flags = [], home = mkdtempSync(join(tmpdir(), 'unl
     /** What hangs on a floor: every line, and whose it is. */
     wall: (id, n = 0) => page.evaluate(([i, c]) => { const w = game.world, k = w.island.lots.findIndex(l => l.id === i), s = w.answer(k, c).shown; return (s?.rows ?? []).map(r => `${r[0]?.coat ?? ''}:${r.map(x => x.text).join('')}`).join(' / ') }, [id, n]),
   }
-  open.add(me); if (holds) { const h = holds; holds = null; await h.close() } await page.goto(file); await me.until(HANGS, 60_000); await wait(300)
+  open.add(me); if (holds) { const h = holds; holds = null; await h.close() } await page.goto(file); if (!plain) { await me.until(HANGS, 60_000); await wait(300) }
   return me
 }
 /** Past the opening already, as on any later evening. */
@@ -278,6 +278,36 @@ const scenes = {
     const second = await person('Mia'); await paper(second); await call(second, 'Mia'); await type(second, (await sam.ask(() => game.together.link.code)).replaceAll('-', ' ')); await street(second); await second.reads('kept a copy', 15_000); await sam.close(); await second.ask(() => game.book.win('65-loops', 0, null, 'print("second")')); await second.reads('went home|hear Sam', 20_000)
     const first = await person('Mia', { home: mia.home }); await first.ask(() => game.book.win('65-booleans', 0, null, 'print("first")')); await paper(first); await type(first, (await second.ask(() => game.together.link.code)).replaceAll('-', ' ')); await street(first)
     say('both of her laptops have both', !(await Promise.all([first, second].map(p => p.until(() => game.book.mine('65-loops') === 1 && game.book.mine('65-booleans') === 1 && game.book.mine('65-strings') === 5, 20_000)))).includes(false)); await first.shot('twice'); const [a, b] = [await town(first), await town(second)]; say(`and she's one person (${a.id} and ${b.id})`, a.id === b.id); return [first, second]
+  },
+  /** Alone, and the laptop does what laptops do: its clock is a year behind, both places in the browser are damaged at once, and a save has been written by a newer version. */
+  async hurt() {
+    const blank = join(OUT, 'nothing.html'); writeFileSync(blank, '<!doctype html><title>nothing</title>')
+    /** A page of the same drawer that isn't the game: what it does to the save, the game finds when it opens. */
+    const onDisk = async (home, what, x) => { const p = await person('Nobody', { home, file: pathToFileURL(blank).href, plain: true }); const got = await p.page.evaluate(what, x); await wait(1200); await p.close(); return got }
+    const rows = () => new Promise(done => { const a = indexedDB.open('unlit'); a.onsuccess = () => { const s = a.result.transaction('rows').objectStore('rows'), k = s.getAllKeys(), v = s.getAll(); v.onsuccess = () => { a.result.close(); done(Object.fromEntries(k.result.map((key, i) => [key, v.result[i]]))) } } })
+    const put = all => new Promise(done => { const a = indexedDB.open('unlit'); a.onsuccess = () => { const t = a.result.transaction('rows', 'readwrite'); for (const [k, v] of Object.entries(all)) t.objectStore('rows').put(v, k); t.oncomplete = () => { a.result.close(); done() } } })
+    const start = async (p, enter = true) => { await p.until(HANGS, 60_000); if (enter) { await p.page.keyboard.press('Enter'); await street(p) } }
+    const one = await person('Mia'), { home } = one; await old(one); await evening(one); const first = await town(one); await one.close()
+
+    const behind = () => { const D = Date, back = 365 * 864e5; globalThis.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() - back) } static now() { return D.now() - back } } }
+    const two = await person('Mia', { home, before: behind }); await start(two); await two.ask(async () => { game.book.keep('65-strings/floor0', 'print("a year ago")'); game.book.keep('65-first/floor2', 'print("late")'); game.book.win('65-first', 2, null); await game.book.keeper.flush() }); await two.close()
+    const three = await person('Mia', { home }); await start(three); const then = await town(three)
+    say(`a clock that's a year behind takes nothing away (${first.lights.length} lights, now ${then.lights.length})`, more(then.lights, first.lights).length === 0 && then.lights.includes('65-first 2')); say('and what was written with it is the newest', then.programs.some(t => /a year ago/.test(t)) && then.programs.some(t => /late/.test(t))); await three.close()
+
+    // one house is damaged in both places at once, and then every single row
+    for (const [what, hit] of [['one house', '65-names'], ['everything', '']]) {
+      const hurt = await onDisk(home, async hit => { let n = 0; const bad = t => t.slice(0, 40) + '#' + t.slice(41), a = await new Promise(r => { const q = indexedDB.open('unlit'); q.onsuccess = () => r(q.result) }), t = a.transaction('rows', 'readwrite'), s = t.objectStore('rows'), k = s.getAllKeys(), v = s.getAll(); await new Promise(r => { v.onsuccess = r }); k.result.forEach((key, i) => { if (String(key).includes(hit)) { s.put(bad(v.result[i]), key); n++ } }); await new Promise(r => { t.oncomplete = r }); a.close(); for (const key of Object.keys(localStorage)) if (key.startsWith('unlit:') && key.includes(hit)) { localStorage.setItem(key, bad(localStorage.getItem(key))); n++ } return n }, hit)
+      const p = await person('Mia', { home }); await start(p); const now = await town(p), told = await p.reads('damaged', 20_000), lost = more(now.lights, then.lights), gone = more(now.programs, then.programs)
+      say(`${what} damaged in both places (${hurt} rows): ${now.lights.length} of ${then.lights.length} lights and ${now.programs.length} of ${then.programs.length} programs are there${lost.length + gone.length ? `, missing: ${[...lost, ...gone].slice(0, 4)}` : ''}`, lost.length + gone.length === 0); say(`and she reads "${told[0]}"`, told[1] || lost.length + gone.length === 0); await p.shot(`hurt-${what.slice(0, 3)}`); await p.close()
+    }
+
+    // a save out of a newer version: this one says so, plays, and leaves every letter of it alone
+    const sum = t => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677) } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36).padStart(11, '0') }
+    const was = await onDisk(home, rows), line = Object.values(was)[0], body = line.slice(line.indexOf('{')); say('I count a row like the game does', sum(body) === line.split(' ')[1])
+    const next = Object.fromEntries(Object.entries(was).map(([k, v]) => { const j = JSON.parse(v.slice(v.indexOf('{'))); for (const q of Object.values(j.players ?? {})) { q.pets = { cat: { v: 'Miso', t: 1 } }; for (const h of Object.values(q.buildings ?? {})) h.roof = { v: 'garden', t: 1 } } const t = JSON.stringify(j); return [k, `UNLIT ${sum(t)} ${t}`] }))
+    await onDisk(home, put, next); const four = await person('Mia', { home }); await start(four); const same = await town(four); await four.ask(async () => { game.book.keep('65-booleans/floor0', 'print("older game")'); game.book.win('65-booleans', 0, null); await game.book.keeper.flush() }); await four.close()
+    const after = Object.values(await onDisk(home, rows)).join(' '); say('a save from a newer version opens with everything', more(same.lights, then.lights).length === 0 && more(same.programs, then.programs).length === 0); say(`and what this version doesn't know is still in it (${(after.match(/Miso/g) ?? []).length} cat, ${(after.match(/garden/g) ?? []).length} roof gardens of ${(Object.values(next).join(' ').match(/garden/g) ?? []).length})`, /Miso/.test(after) && (after.match(/garden/g) ?? []).length >= (Object.values(next).join(' ').match(/garden/g) ?? []).length)
+    const five = await person('Mia', { home }); await start(five); say('and the new light of the older game too', (await town(five)).lights.includes('65-booleans 0')); return [five]
   },
 }
 
