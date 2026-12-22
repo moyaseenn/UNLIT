@@ -40,5 +40,4 @@
 .w-keys { margin-top: auto; display: flex; flex-wrap: wrap; gap: .4em 1.3em; pointer-events: auto; font-weight: 600; font-size: .92em; }
 .w-keys button { all: unset; cursor: pointer; }
 .w-keys .w-key-row { display: flex; align-items: center; gap: .4em; color: var(--paper); }
-.wings .cap { display: inline-grid; place-items: center; min-width: 1.55em; height: 1.45em; padding: 0 .4em; box-sizing: border-box; border-radius: .32em; background: #fff1d2; color: #1b1a45; font-family: "Unlit Code", monospace; font-size: .92em; font-weight: 700; box-shadow: 0 .15em 0 #b48aa8; }
 @media (prefers-reduced-motion: reduce) { .wings, .w-stone { transition: none; } }

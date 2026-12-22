@@ -29,7 +29,7 @@ import { front, sign } from './front'
 import { Guide } from './guide'
 import { Feel } from './feel'
 import { Hear } from './hear'
-import { Hints, OVER } from './hint'
+import { Hints } from './hint'
 import { Input } from './input'
 import { Kept } from './kept'
 import { faceOf, lamps, names } from './mouth'
@@ -199,7 +199,7 @@ export class Game {
   /** Resting places and such that a beacon at this house brings along. */
   along(i: number): number[] { return this.world.island.lots.flatMap((l, j) => (l.kind !== 'house' && l.kind !== 'gate' && l.kind !== 'site' && !this.world.level(j) && this.stands(j) && j !== i ? [j] : [])) }
   /** Places that were just built get their answers back on the wall. Nobody waits at a door that has no program behind it yet. */
-  private wake(): void {
+  wake(): void {
     const w = this.world
     w.places.forEach((p, i) => {
       if (!p || this.woken.has(i)) return
@@ -304,9 +304,8 @@ export class Game {
     for (const s of this.spots.values()) if (!here && s.near()) this.hints.show(`spot ${s.id}`, () => s.at(), ['Enter'], s.label); else this.hints.hide(`spot ${s.id}`)
     this.closed()
     if (!here) { this.hints.hide('door'); return }
-    // On the street it lies on the ground right before her feet: over her head hang the name of the house, its lamp and what its owner says. Up on a floor it hangs over her head like every key.
-    const { id } = w.island.lots[here.i]!, me = w.kid.group.position, low = here.climb === 0
-    this.hints.show('door', () => (low ? [me.x, w.body.y - 0.12, me.z] : [me.x, me.y + OVER, me.z]), ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'), low)
+    const { id } = w.island.lots[here.i]!, me = w.kid.group.position
+    this.hints.show('door', () => [me.x, me.y, me.z], ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'))
   }
   /** What a key in the air gives way to: somebody's words, lamps, the names over the doors, and every face but ours (it hangs over that one). */
   private overhead(): Rect[] {

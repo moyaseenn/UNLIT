@@ -152,8 +152,6 @@
 .keys { position: absolute; z-index: 5; display: flex; gap: 1.5em; align-items: center; font: 600 calc(var(--u) * 1.95)/1 "Unlit Voice"; color: var(--bone); pointer-events: auto; }
 .keys button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: .5em; -webkit-text-stroke: .2em var(--ink); paint-order: stroke fill; }
 .keys button:focus-visible { outline: .18em solid var(--mustard); outline-offset: .3em; border-radius: .3em; }
-.cap { display: inline-block; font: 720 .92em/1 "Unlit Code", monospace; color: #1a1034; background: var(--paper); border: .15em solid var(--ink); border-bottom-width: .34em; border-radius: .34em; padding: .32em .5em .3em; -webkit-text-stroke: 0; }
-.keys button:active .cap, .cap.down { transform: translateY(.14em); border-bottom-width: .2em; margin-bottom: .14em; }
 
 .cord { all: unset; position: absolute; z-index: 4; cursor: pointer; pointer-events: auto; }
 .cord svg { display: block; height: 100%; width: auto; overflow: visible; }
