@@ -115,6 +115,7 @@ export const place: Place = {
         planks: ['5\n1\n4', '5\n5\n5', '5'],
         right: 1,
         why: 'A new wheel with the same key starts over, every single time.',
+        but: ['Every turn makes the wheel new. So it always begins with the same number.', '`print` stands inside the loop. Three turns, three numbers.'],
       },
       tell: ['Look where the wheel is made. Three turns.', 'Make the wheel once, and each spin goes on from the last.'],
       scrap: {

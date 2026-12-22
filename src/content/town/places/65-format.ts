@@ -77,6 +77,7 @@ export const place: Place = {
         planks: ['007\n204', '0007\n0002048', '007\n2048'],
         right: 2,
         why: 'Three is the fewest, not the most. I add zeros. I never cut.',
+        but: ['`03d` never cuts anything off. A longer number stays as long as it is.', 'The 3 is how long it gets. It is not how many zeros.'],
       },
       tell: ['After the colon comes a rule for how the number looks.', '0 is what I fill with. The d means a whole number.'],
       scrap: {

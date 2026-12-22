@@ -2,7 +2,7 @@ import type { Broken, Test } from '../../build'
 import { says } from '../../judge.ts'
 import type { Place } from '../../town'
 
-const no = (text: string): Broken => ({ night: { setup: '' }, says: text })
+const no = (text: string, why: string): Broken => ({ night: { setup: '' }, says: text, why })
 /** The program without its notes. */
 const orders = (code: string): string => code.replace(/#.*/g, '')
 
@@ -10,24 +10,24 @@ const orders = (code: string): string => code.replace(/#.*/g, '')
 const party: Test = async (run, code) => {
   const { lines, names } = await run({ setup: '' })
   const note = /^\s*#.*?(-?\d+)/m.exec(code)
-  if (!note) return no(/#/.test(code) ? 'There is a note, and no number in it. What do you expect?' : 'No note yet. That is a line with `#` in front, and your number.')
+  if (!note) return /#/.test(code) ? no('There is a note, and no number in it. What do you expect?', 'Count it in your head first. That number goes behind the `#`.') : no('No note yet. That is a line with `#` in front, and your number.', 'It goes on top, before anything else. I skip it, and people read it.')
   const [guests, each] = [names.guests?.at(-1), names.each?.at(-1)]
-  if (typeof guests !== 'number') return no('Nothing hangs in `guests`. So who is coming?')
-  if (typeof each !== 'number') return no('Nothing hangs in `each`. How many sweets does one guest get?')
-  if (guests < 2 || each < 2) return no('That is a very small party. Ask two people at least, and two sweets each.')
+  if (typeof guests !== 'number') return no('Nothing hangs in `guests`. So who is coming?', 'One line begins with `guests =`, and behind that goes a number. You choose how many.')
+  if (typeof each !== 'number') return no('Nothing hangs in `each`. How many sweets does one guest get?', 'One line begins with `each =`, and behind that goes a number. You choose how many.')
+  if (guests < 2 || each < 2) return no('That is a very small party. Ask two people at least, and two sweets each.', 'Make both numbers 2 or more.')
   const sum = guests * each, shown = lines.at(-1) ?? ''
-  if (!shown.trim()) return no('The sign is empty. So how many sweets is it?')
-  if (!says(shown, sum)) return no(`${guests} guests with ${each} each. The sign says something else.`)
-  if (says(orders(code), sum)) return no('That number is typed in. Nobody worked anything out.')
-  return Number(note[1]) === sum ? null : no(`The note says ${note[1]}. The sign says ${sum}. One of the two is wrong.`)
+  if (!shown.trim()) return no('The sign is empty. So how many sweets is it?', 'The last line is a `print` with the sum in it, `guests` times `each`.')
+  if (!says(shown, sum)) return no(`${guests} guests with ${each} each. The sign says something else.`, 'Every guest gets that many. So it is one number times the other.')
+  if (says(orders(code), sum)) return no('That number is typed in. Nobody worked anything out.', 'Put the two names into the `print`, with a `*` between them. Then I do the sum.')
+  return Number(note[1]) === sum ? null : no(`The note says ${note[1]}. The sign says ${sum}. One of the two is wrong.`, 'Count once more in your head. When the sign is right, change the note.')
 }
 
 /** One line switched off, and still there for tomorrow. */
 const hoarse: Test = async (run, code) => {
   const { lines } = await run({ setup: '' })
-  if (lines.includes('TENOR')) return no('He is still on the sign. And he sounds awful.')
-  if (lines[0] !== 'SOPRANO' || lines[1] !== 'BASS' || lines.length > 2) return no('The sign should say `SOPRANO` and `BASS`, one under the other.')
-  return /^\s*#.*TENOR/m.test(code) ? null : no('His line is gone. Tomorrow somebody has to write him again.')
+  if (lines.includes('TENOR')) return no('He is still on the sign. And he sounds awful.', 'I skip a line that begins with `#`. Put one in front of his `print`.')
+  if (lines[0] !== 'SOPRANO' || lines[1] !== 'BASS' || lines.length > 2) return no('The sign should say `SOPRANO` and `BASS`, one under the other.', 'Only his line changes. The other two stay the way they were.')
+  return /^\s*#.*TENOR/m.test(code) ? null : no('His line is gone. Tomorrow somebody has to write him again.', 'Write his line again, with a `#` in front of it. Then it is there, and I skip it.')
 }
 
 export const place: Place = {
@@ -150,7 +150,7 @@ export const place: Place = {
       },
       ask: 'Now a party of yours. How many sweets is that?',
       job: 'First a note for people: `#` and the number of sweets you expect. Then hang up `guests` and `each`, any numbers you like, and show how many sweets that makes.',
-      opener: { kind: 'leap', code: '# cups = 9\ncups = 4\n# cups = cups + 1\nprint("cups", cups)', planks: ['cups 4', 'cups 5', 'cups 9'], right: 0, why: 'After a `#` I stop reading. That line is only for people.' },
+      opener: { kind: 'leap', code: '# cups = 9\ncups = 4\n# cups = cups + 1\nprint("cups", cups)', planks: ['cups 4', 'cups 5', 'cups 9'], right: 0, why: 'After a `#` I stop reading. That line is only for people.', but: ['The line with `+ 1` starts with `#`. So I never do it.', 'The 9 stands behind a `#`. I never read it.'] },
       tell: ['There is a new sign, `#`. I read it differently.', 'A note tells you when one of us is wrong.'],
       scrap: {
         code: '# 30, I hope\nboats = 5\nseats = 6\nprint("seats", boats * seats)',

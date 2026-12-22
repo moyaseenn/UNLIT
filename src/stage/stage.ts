@@ -215,8 +215,9 @@ export class Stage {
       const most = p.slip.x1 - p.slip.x0, words = document.createRange()
       this.slip.style.transform = '' // (measured flat on the page)
       this.slip.style.width = `${most}px`
-      words.selectNodeContents(this.slipWords)
-      const lines = [...words.getClientRects()], pad = parseFloat(getComputedStyle(this.slipWords).fontSize) * 2.6
+      const like = this.slipWords.querySelector<HTMLElement>('.like'), em = parseFloat(getComputedStyle(this.slipWords).fontSize)
+      words.selectNodeContents(this.slipWords.querySelector('.job') ?? this.slipWords)
+      const lines = [...words.getClientRects()], pad = em * 2.6 + (like ? like.offsetWidth + em * 1.3 + 2 : 0)
       const wide = !lines.length ? most : Math.min(most, Math.max(...lines.map(r => r.right)) - Math.min(...lines.map(r => r.left)) + pad)
       this.slip.style.left = `${this.big || this.need.lamps ? p.slip.x0 : (p.slip.x0 + p.slip.x1 - wide) / 2}px`
       this.slip.style.top = `${p.slip.y0}px`
@@ -232,11 +233,21 @@ export class Stage {
     this.onBoard?.()
   }
 
-  /** The order, pegged to the rope. */
-  order(text: string | null): void {
+  /** The little sign beside the job, as it looks tonight. */
+  like(text: string): void {
+    const rows = text.split('\n')
+    this.slipWords.querySelectorAll('.like b').forEach((b, i) => { if (b.textContent !== rows[i]) b.textContent = rows[i] ?? '' })
+  }
+  /** The paper with the job. `like`: how it could look, as a little sign beside the words. An empty line on it is an empty board. */
+  order(text: string | null, like: string | null = null): void {
     this.slip.hidden = !text
     if (text) {
-      this.slipWords.replaceChildren(words(text))
+      this.slipWords.classList.toggle('beside', !!like)
+      const job = document.createElement('div'), sign = document.createElement('div')
+      job.className = 'job'; sign.className = 'like'; job.append(words(text))
+      for (const row of like?.split('\n') ?? []) { const b = document.createElement('b'); b.textContent = row; if (!row.trim()) b.className = 'none'; sign.append(b) }
+      sign.style.minWidth = `${((this.need.like?.wide ?? 0) * 0.6 + 1.4).toFixed(2)}em` // (as wide as on any night, so the paper never changes its size)
+      this.slipWords.replaceChildren(...(like ? [job, sign] : [words(text)]))
       this.slip.classList.remove('away')
       this.sheets()
     }
