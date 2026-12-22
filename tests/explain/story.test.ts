@@ -30,7 +30,7 @@ it.each(houses)('%s', async id => {
       const report = python.run(m.code, spec.task), says = `Your program ${m.slip}.`
       // Where a hook has to hang in the right place, the house judges for itself (stage/floor.ts, odd).
       if (report.ok && !spec.test) { faults.push(`${step}: nothing is wrong with ${JSON.stringify(m.code)} (${m.slip})`); continue }
-      const story = spec.test ? known('python', m.code, spec.task, report, spec.task.files ?? {}, all) : explain({ task: spec.task, code: m.code, report, lang: 'python', known: all, met }).story
+      const story = spec.test ? known('python', m.code, spec.task, report, spec.task.files ?? {}, all) : explain({ task: spec.task, code: m.code, report, lang: 'python', known: all }).story
       if (!all.some(o => story?.includes(o.slip))) faults.push(`${step}: "${m.slip}" isn't said, only "${story ?? 'what is said to everybody'}"`)
       if (met) { const odd = strange(says, met, `${m.code}\n${spec.starter}\n${s.job}`); if (odd.length) faults.push(`${step}: ${odd.join(' ')} hasn't been shown yet: "${m.slip}"`) }
     }
