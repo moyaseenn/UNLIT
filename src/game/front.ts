@@ -74,6 +74,7 @@ export async function front(g: Game, was: Stand | null = null): Promise<void> {
   // before anything has happened every lamp in town is on
   if (fresh) w.island.lots.forEach((_, i) => w.light(i, 5, false))
   for (let i = 0; i <= 6; i++) w.raiseLot(i)
+  g.wake() // what hangs on them is there from the first picture on, and doesn't come up later all of a sudden
   // here its last three letters always burn, or nobody could read what the game is called
   const then = letters(g.book), now = then.map((k, i) => Math.max(k, i > 1 ? 1 : 0)); if (title) { title.lantern(true); for (let i = 0; i < 5; i++) title.light(i, 0) }
   // the tune of the game, with as many players as there is light. Whoever goes straight into the town hears the street at once

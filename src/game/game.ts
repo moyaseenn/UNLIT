@@ -179,7 +179,7 @@ export class Game {
   /** Resting places and such that a beacon at this house brings along. */
   along(i: number): number[] { return this.world.island.lots.flatMap((l, j) => (l.kind !== 'house' && l.kind !== 'gate' && l.kind !== 'site' && !this.world.level(j) && this.stands(j) && j !== i ? [j] : [])) }
   /** Places that were just built get their answers back on the wall. Nobody waits at a door that has no program behind it yet. */
-  private wake(): void {
+  wake(): void {
     const w = this.world
     w.places.forEach((p, i) => {
       if (!p || this.woken.has(i)) return
