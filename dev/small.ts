@@ -44,7 +44,7 @@ const RULES: Record<string, Rule> = {
   plank: ['#f0b56c board', { wear: 0.5, lines: 0.7, ink: 1.5 }], rod: ['iron metal', { wear: 0.5, lines: 0.3, ink: 1.2 }], nail: ['#c79a58 metal', { wear: 0.35, lines: 0, ink: 1.1 }], rope: ['hemp rope', { wear: 0.3, lines: 0.5, ink: 1.1 }],
   // the sign of the coding screen (world/sign.ts), small, for the program of a Great Moth
   frame: ['#a8622f planks', { wear: 0.35, lines: 0.5, ink: 2 }], slate: ['#262f3c slate', { wear: 0.35, lines: 0.2, ink: 1 }], strap: ['iron metal', { ink: 1.2 }], bolt: ['iron metal', { ink: 0.8 }],
-  pebble: ['#a99c8c stone', { wear: 0.35, lines: 0.25, ink: 1.6 }], ledge: ['#7c4a2a planks', { wear: 0.5, lines: 0.5, ink: 1.6 }],
+  pebble: ['#b3a798 skin', { wear: 0.5, lines: 0.4, ink: 1.6 }], vein: ['#efe6d2 skin', { wear: 0.4, lines: 0, ink: 0 }], ledge: ['#7c4a2a planks', { wear: 0.5, lines: 0.5, ink: 1.6 }],
   // the eyes on its wings: bone, violet, coral, mustard and black, one ring in the other (world/moth.ts)
   white: ['bone skin', { wear: 0.5, lines: 0.3, ink: 1.4 }], deep: ['#33246a skin', { wear: 0.4, lines: 0.3, ink: 1 }], red: ['#f0725a skin', { wear: 0.4, lines: 0.3, ink: 0.9 }], gold: ['#ffc93c skin', { wear: 0.35, lines: 0.2, ink: 0.9 }], black: ['#150c2c skin', { wear: 0.1, lines: 0, ink: 0.6 }], spark: ['#fffaf0 plain', { ink: 0 }], lid: ['#7a4486 skin', { wear: 0.5, lines: 0.5, ink: 1.4 }],
 }
@@ -69,7 +69,7 @@ function overlay(d: Uint8ClampedArray): void {
 /** wide, high: how much of it the picture shows, in its own measure. dots: of the picture in one of that. */
 /** lamp: where it hangs, and how far it reaches: up on the left, higher for wood, so it doesn't mirror in its paint */
 /** over: only what the brush does to it, as light and dark with nothing in between, so it can lie on a paper of any colour and any shape (src/stage/paper.ts) */
-interface Thing { name: string; wide: number; high: number; dots: number; lamp?: [number, number, number, number]; over?: true; /** the page lays it end to end, so nothing is cut off at its ends */ tile?: true; draw(g: Group): void }
+interface Thing { name: string; wide: number; high: number; dots: number; lamp?: [number, number, number, number]; over?: true; /** only a strip across its middle, so far up and down, which fades out into whatever it lies on */ band?: number; /** the page lays it end to end, so nothing is cut off at its ends */ tile?: true; draw(g: Group): void }
 const things: Thing[] = [
   { name: 'key', wide: 3.3, high: 1.42, dots: 96, draw: g => { prop(w, g, 11, RULES, put => put('key', 'key', key(3))); g.rotation.x = -0.5 } },
   { name: 'board', wide: 7.3, high: 1.3, dots: 110, draw: g => prop(w, g, 21, RULES, put => {
@@ -96,17 +96,24 @@ const things: Thing[] = [
   }) },
   { name: 'slate', wide: 6.4, high: 0.8, dots: 88, draw: g => prop(w, g, 63, RULES, put => put('slate', 'slate', wood([-3.1, -1, 1, 3.1].map((x): V3 => [x, 0, 0]), 0.7, 0.1, Z, { seed: 'line2', n: 2, edge: 0.022, crooked: 0.004, chip: 0, open: true }))) },
   // a pebble from the beach with room for a value on it, and the ledge the pebbles lie on
-  { name: 'pebble', wide: 2.7, high: 1.2, dots: 96, draw: g => prop(w, g, 71, RULES, put => put('pebble', 'pebble', loaf(FACE, round(2.4, 0.98, 0.45, 7).map(([x, y], i): V2 => [x + 0.022 * Math.sin(i * 1.7), y + 0.02 * Math.sin(i * 2.3 + 1)]), -0.24, 0.24, 0.23, { steps: 5 }))) },
+  { name: 'pebble', wide: 2.7, high: 1.2, dots: 96, draw: g => prop(w, g, 71, RULES, put => {
+    put('pebble', 'pebble', loaf(FACE, round(2.4, 0.98, 0.47, 20).map(([x, y]): V2 => [x + 0.05 * Math.sin(y * 4 + x), y + 0.03 * Math.sin(x * 2.6 + 1)]), -0.24, 0.24, 0.23, { steps: 7 }))
+    for (const [i, [a, b, c, d, wide]] of ([[0.86, 0.38, 0.99, -0.34, 0.05], [0.97, 0.3, 1.05, -0.12, 0.022], [-1.02, 0.22, -0.9, -0.36, 0.03]] as const).entries()) put('vein' + i, 'vein', wood([[a, b, 0.19], [(a + c) / 2 + 0.02, (b + d) / 2, 0.235], [c, d, 0.18]], wide, 0.02, Z, { seed: 'vein' + i, edge: 0.004, crooked: 0.02 }))
+  }) },
   { name: 'ledge', wide: 6.3, high: 0.5, dots: 88, draw: g => { prop(w, g, 73, RULES, put => put('ledge', 'ledge', wood([-3, -1, 1, 3].map((x): V3 => [x, 0, 0]), 0.2, 0.62, Z, { seed: 'ledge', n: 3, edge: 0.04, crooked: 0.012, chip: 0.04 }))); g.rotation.x = 0.3 } },
   ...(['eye', 'lid'] as const).map((name): Thing => ({ name, wide: 1.3, high: 1.3, dots: 96, draw: g => prop(w, g, 79, RULES, put => {
-    const disc = (r: number, z: number, x = 0, y = 0, q = 0.94): Shape => loaf(FACE, Array.from({ length: 26 }, (_, i): V2 => { const a = (i / 26) * Math.PI * 2, k = r * (1 + 0.02 * Math.sin(i * 2.1 + r * 9)); return [x + Math.cos(a) * k, y + Math.sin(a) * k * q] }), z - 0.05, z, 0.02)
+    const disc = (r: number, z: number, x = 0, y = 0, q = 0.94): Shape => loaf(FACE, Array.from({ length: 64 }, (_, i): V2 => { const a = (i / 64) * Math.PI * 2, k = r * (1 + 0.014 * Math.sin(a * 5 + r * 9) + 0.01 * Math.sin(a * 3 + r * 5)); return [x + Math.cos(a) * k, y + Math.sin(a) * k * q] }), z - 0.05, z, 0.02)
     put('white', 'white', disc(0.56, 0)); put('deep', 'deep', disc(0.49, 0.05))
     if (name === 'eye') { put('red', 'red', disc(0.41, 0.1)); put('gold', 'gold', disc(0.31, 0.15)); put('black', 'black', disc(0.185, 0.2)); put('spark', 'spark', disc(0.055, 0.25, -0.07, 0.08)); return }
     // shut: the lid came down, and a few lashes lie on its edge
     put('lid', 'lid', disc(0.43, 0.12)); const low = Array.from({ length: 9 }, (_, i): V3 => { const u = (i / 8) * 2 - 1; return [u * 0.36, -0.06 - 0.13 * (1 - u * u), 0.17] })
     put('black', 'black', wood(low, 0.055, 0.03, Z, { seed: 'lid', edge: 0.01, crooked: 0 })); for (const [i, u] of [-0.6, -0.2, 0.2, 0.6].entries()) { const y = -0.06 - 0.13 * (1 - u * u); put('black-lash' + i, 'black', wood([[u * 0.36, y, 0.17], [u * 0.46, y - 0.13, 0.17]], 0.045, 0.03, Z, { seed: 'lash' + i, edge: 0.01, crooked: 0 })) }
   }) })),
-  { name: 'leaf', wide: 6.4, high: 4.4, dots: 80, lamp: [-5, 7, 9, 60], over: true, draw: g => { const c = sheet({ wide: 9, high: 6.6, top: 3.5, fold: 0, pegs: [], roll: [1, 0.05], thick: 0.03, seed: 41 }), geo = dressed(c.uv.map(v => v * 0.34), c.idx, 91, 26, 2) as BufferGeometry /* strokes of a broad brush, so words can stand on them */; lay(geo, c.flat); const m = new Mesh(geo, w.paint!.solid); m.frustumCulled = false; g.add(m) } },
+  // A sheet of paper in the light of the lamp: only broad soft strokes, so words can stand on it. And the fold it still has from somebody's pocket, by itself, because it belongs between two lines of those words (stage/paper.ts)
+  ...(['leaf', 'fold'] as const).map((name): Thing => ({ name, wide: 6.4, high: 4.4, dots: 80, lamp: [-5, 7, 9, 60], over: true, ...(name === 'fold' && { band: 0.32 }), draw: g => {
+    const c = sheet({ wide: 9, high: 14, top: 6, fold: 4.4, pegs: [], roll: [1, 0.05], thick: 0.03, seed: 41 }), geo = dressed(c.uv.map(v => v * 0.2), c.idx, 91, 26, 2) as BufferGeometry; lay(geo, c.flat)
+    const m = new Mesh(geo, w.paint!.solid); m.position.y = name === 'fold' ? 0 : -3.2 /* (the fold is where a sheet lies over its rope) */; m.frustumCulled = false; g.add(m)
+  } })),
   { name: 'paper', wide: 5.5, high: 2.15, dots: 100, lamp: [-2.6, 4.4, 7.4, 34], draw: g => {
     const c = sheet({ wide: 5, high: 1.7, top: 0.85, fold: 0.35, pegs: [], roll: [1, 0.55], thick: 0.03, seed: 77 }), geo = dressed(c.uv, c.idx, 91, 26, 2) as BufferGeometry; lay(geo, c.flat)
     const dark = new Mesh(shades([{ x: 2.5 - 0.47, y: -0.85 + 0.47, w: 0.5, h: 0.11, turn: Math.PI / 4, k: 0.36 }], c.height, 0.03), shadeMat()); dark.renderOrder = 4; const m = new Mesh(geo, w.paint!.solid); m.frustumCulled = dark.frustumCulled = false; g.add(m, dark)
@@ -115,7 +122,7 @@ const things: Thing[] = [
 
 for (const z of ink.zones) z.set(0, 0, 0, 1e4); for (const s of ink.spans) s.set(-1e6, 1e6, 1e4, 0)
 const all = document.getElementById('all')!, made: Record<string, HTMLCanvasElement> = {}
-for (const t of things) {
+for (const t of things.filter(t => !q.has('only') || q.get('only')!.split(',').includes(t.name))) { // ?only=leaf,fold paints just these
   const pw = Math.round(t.wide * t.dots), ph = Math.round(t.high * t.dots), scene = new Scene(), g = new Group(), cam = new PerspectiveCamera(12, pw / ph, 1, 80); t.draw(g); scene.add(g); g.position.y = UP; g.updateMatrixWorld(true)
   g.traverse(o => { const a = o instanceof Mesh ? (o.geometry as BufferGeometry).getAttribute('aS') : null; if (a) for (let i = 0; i < a.count; i++) a.setXYZ(i, 0, UP, 0) })
   const far = t.high / 2 / Math.tan((6 * Math.PI) / 180); cam.position.set(0, UP, far); cam.lookAt(0, UP, 0); cam.updateMatrixWorld(true)
@@ -125,8 +132,9 @@ for (const t of things) {
   const black = shot(0), white = shot(1), out = new ImageData(pw, ph)
   for (let i = 0; i < out.data.length; i += 4) { const a = 255 - Math.max(0, ...[0, 1, 2].map(c => white.data[i + c]! - black.data[i + c]!)); out.data[i + 3] = a; for (let c = 0; c < 3; c++) out.data[i + c] = a ? Math.min(255, (black.data[i + c]! * 255) / a) : 0 }
   if (t.over) overlay(out.data)
+  if (t.band) for (let y = 0; y < ph; y++) { const far = Math.abs(y + 0.5 - ph / 2) / (t.band * t.dots), k = far > 1 ? 0 : Math.min(1, (1 - far) / 0.45); for (let x = 0; x < pw; x++) out.data[(y * pw + x) * 4 + 3]! *= k * k * (3 - 2 * k) } // it fades out into the sheet
   // cut off everything around it, so that the page can count from its own edge
-  let x0 = pw, y0 = ph, x1 = 0, y1 = 0; if (t.over || t.tile) { x0 = y0 = 0; x1 = pw; y1 = ph } else for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) if (out.data[(y * pw + x) * 4 + 3]! > 24) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1) }
+  let x0 = pw, y0 = ph, x1 = 0, y1 = 0; if (t.over || t.tile) { x0 = y0 = 0; x1 = pw; y1 = ph; if (t.band) { y0 = Math.round(ph / 2 - t.band * t.dots); y1 = Math.round(ph / 2 + t.band * t.dots) } } else for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) if (out.data[(y * pw + x) * 4 + 3]! > 24) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1) }
   const o = document.createElement('canvas'); o.width = x1 - x0; o.height = y1 - y0; o.getContext('2d')!.putImageData(out, -x0, -y0); o.title = `${t.name} ${o.width} x ${o.height}`; all.append(o); made[t.name] = o
 }
-Object.assign(window, { made: (name: string) => made[name]!.toDataURL('image/webp', 0.92), names: things.map(t => t.name), ready: true })
+Object.assign(window, { made: (name: string) => made[name]!.toDataURL('image/webp', 0.92), names: Object.keys(made), ready: true })
