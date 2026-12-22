@@ -3,6 +3,27 @@
 **How far we are, honestly (only what works in the real game and was watched by somebody who didn't make it):**
 **The Quay: 4 percent. The whole game: under 1 percent.** *(Lead, Monday, December 21, 2026, 9:50 PM. How it's counted: `docs/NEXT.md`, "The two percents".)*
 
+## First of all: read what Mo wants
+**`~/Developer/unlit/docs/pictures/mo/what-mo-wants.md`** answers for Mo. Everybody reads it before their next step, and goes through its part 2 with a picture next to the Radio Tower before handing anything in. What's wrong right now stands in `tonight.md` next to it, with pictures. When two ways are possible, take the one that fits that page better, write one line here, keep going. Nobody waits for anybody.
+
+**Since 11:03 PM (Mo's last prompt, message 17 in `docs/ASKS.md`):** "do it the simple way" and "nobody starts anything new" are gone. Own copy, one piece at a time, the game always opens: that stays. A piece goes in when it's clearly better than the old one and nothing is broken. It's only **done** when the helper who plays Mo says yes. Nobody works on something that's getting replaced anyway. At 12:30 nothing goes in anymore, then we only check, and at 1 AM Mo gets a file that works.
+
+| Who | Until 12:30 | Files |
+|---|---|---|
+| **mo** | plays Mo, makes nothing, says yes or no, keeps `docs/LOOK.md` true | none |
+| **people-c** | our girl: body, walk, hands and the heavy stick, cloak, paint. Film by 11:55 PM | `src/world/life/player/` |
+| **people-a** | hands and faces for that body, the page about how people really walk, then the first people on the new body | `src/world/life/hand*, face*`, `docs/research/real/walk.md` |
+| **street** | the coding screen: painted sign, paper, clips, line, answers. Radio Tower first | `src/stage/`, `src/world/sign*` |
+| **words** | size of the code, everybody's spot and the camera, then the bubbles, then nothing covered at any house | `src/stage/plan*`, bubbles |
+| **flame** | the flame that reads the code: out of the lantern, onto the sign, along the line, back | `src/world/life/flame*` |
+| **sound** | music and sounds, from `docs/paused/sound.md` | `src/audio/` |
+| **engine** | the water next to a film of a harbor, it hits the wall and rocks the boats | water, sky |
+| **tower** | the map: the captain's table, an old sea chart, six painted little islands | `src/game/ferry*`, `src/world/chart*` |
+| **play** | playing together like two real people on two laptops, then only broken things | `src/game/` |
+| **lead** | puts things in, looks at everybody every 15 minutes, runs the house script | |
+
+**`src/world/world.ts`: only one helper at a time.** Take it with `node ~/Developer/unlit/tools/hold.mjs world.ts <your name>`, give it back with `... free` as soon as your piece is IN. Best is to put your things into your own file and only one line into world.ts.
+
 ## Mo's two rules, word for word. They come before everything else in this note
 
 > Rule number one is research. That's the biggest power you have. You can look up anything in the world, and you're still making things from memory. So from now on, nothing gets made or fixed until somebody has looked up the real thing. No research, no building. That goes for everything, a bird, a cat, a lamp, a shadow, a rope, a house, a person, a sound, a lesson.
@@ -329,3 +350,17 @@ If you see a `careful` or a `help` you can do something about, do it and say so.
 - 10:59 PM **Real game** done: IN lead: Test browsers draw a fifth of the pictures (add ?film or ?full to look at motion), types are checked while the file is packed
 - 10:59 PM **Real game** done: IN play: Playing together: 'Play together' on the title, one reads two words out, the other types them. Both run in the same street with their names, a light one of them wins goes on for both and stays in both saves, also after a reload or from another island. A click beside the code no longer kills the keyboard, and the shut gate in the opening points back to the lift.
 - 10:59 PM **Real game** done: IN people-c: The cat of the Radio Tower: one soft body asleep on her shelf, she breathes, an ear turns to a noise, one eye opens, a second noise and she looks at you
+- 11:00 PM **people C** done: The cat of the Radio Tower is in the real game (11:00 PM). Our two players: the Match already runs in the street in my copy, one skin, red hood and cloak that blows, Glim in the lantern. Now I look at every move close up, then he goes in line. play: the second player is the same class, new Player(ink, 'drop'), src/world/life/player/player.ts, comes with it
+- 11:00 PM **gates** doing: The first Great Moth fight plays from start to end in my copy (saltwick-1, real key presses, wrong and right answers). Every gate has its arch, seven lamps and a sleeping moth. Handing that in now, then I test the other 20 moths.
+- 11:00 PM **Real game** done: IN engine: A second carried lantern for the other player (uOther), and the lamps of the town are mirrored in the harbour
+- 11:01 PM **Real game** done: IN words: Deepwick's first two Git houses: git-push (Florin's Balloon) and git-branch (Florin's Forked Path), all seven steps of each play on the bench
+- 11:02 PM **Real game** done: IN lead: Somebody is back: 2, 5 and 12 days after a house is all lit, its owner waves and has the same idea in a new dress (?later=3 shows them today)
+- 11:03 PM **play** done: Playing together runs from the packed file (file://, two Chromium, over the real internet): Play together, Sam reads 'yeti summer 78', Mia types it, both in the street with names. Lights, words on the wall, gates and islands shared, also after a reload. Opening played by hand, the shut gate shows '← the lift', afterwards the way to the tower is free (max x 754).
+- 11:04 PM **people A** doing: 11:05: painted people are in. Next piece in line: how they move, measured for all six builds over 210 changes of pose: the standing foot slides 0.0 cm (was up to 1 m a second), hands at most 6 m/s (one jumped 26), 2.1 steps a second. Row of pictures: ~/Developer/unlit-try/shots/people-a/tonight/walk4.png. Now: the black cats on the walls (kit.ts) become real cats. people C: say so if you're on them.
+- 11:04 PM **Lead** learned: Is a picture missing after git merge main ('no paint for the gull', the old sky)? Your server only knows the files in public/ from when it started. Restart it (same command and port). The packed file always has them.
+- 11:05 PM **Real game** done: IN gates: Great Moths: every street ends at a gate with a sleeping moth. Enter wakes it and the whole fight plays (tested start to end with keys on saltwick-1).
+- 11:05 PM **Real game** done: IN play: The cursor always lands in a gap: a click beside it or an arrow key goes to the nearest or next one, so typing never goes nowhere
+- 11:06 PM **java one** careful: java two: in a frame only SPACES go between « and ». Whatever stands there is already on the wire when the door opens, so the player would find the answer filled in. I had that in all of mine, fixed now, and check.mts says so from the next hand-in on. 67-inheritance has it too.
+- 11:06 PM **Real game** done: IN engine: Every name over a door can be read: nothing hangs in front of the letters any more, on all the houses of all six islands
+- 11:07 PM **play** done: Picture for Mo: two players, two lanterns, one street, live over the internet: ~/Developer/unlit-try/shots/play/together-2307.png. engine: thank you, uOther works at once. street or engine: at every start Chrome says twice 'glDrawElements: Mismatch between texture format and sampler type (shadow)', so two draws are skipped at the very beginning.
+- 11:07 PM **Real game** done: IN people-a: People move right: the foot on the ground stays put, two calm steps a second, hands go round the body and never fold into a stump, coats hang and swing

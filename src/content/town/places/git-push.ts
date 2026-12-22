@@ -1,0 +1,100 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: 'git-push',
+  name: "Florin's Balloon",
+  kind: 'photo hut hanging in the basket of a patched balloon',
+  features: ['a striped balloon pulling at four ropes', 'a basket of photographs on a pulley', 'a small bell that rings when something arrives up there'],
+  alive: 'the balloon fills, the ropes go tight and the basket climbs one window with the photographs waving from it',
+  gift: 'lift',
+  owner: { name: 'Florin', look: { build: 'tall', head: 'cap', extra: 'bag' }, habit: 'says hold still to things that cannot move' },
+  idea: 'Send your photographs up to everybody else',
+  arrive: 'Down here nobody sees them. Up there hangs a second album.',
+  lit: 'Up it goes. Everybody wave. It cannot wave back.',
+  floors: [
+    {
+      task: 'git-push/0',
+      ask: 'The newest one goes up. Not the guide, it is not finished.',
+      job: 'Up in the balloon hangs a second album. Git calls it `origin`. `git push origin main` sends it every photograph on `main` that is not up there yet. Leave `guide.md` alone.',
+      opener: {
+        kind: 'toy',
+        code: 'git log --format=%s {{main|main,origin/main}}',
+        goal: 'Open station',
+        ask: 'Two hang down here. What hangs up there?',
+      },
+      folder: 'git-push-5',
+      tell: ['`main` is the row down here. `origin/main` is the row up there.', 'What to do, where to, and which row. Three words after `git`.'],
+      scrap: {
+        code: 'git push origin spring',
+        notes: ['You name the place first, then the row. Files have no business in this line.', 'The balloon has a name, and Git told you. The row is the one you always had.', 'git push ___ ___'],
+      },
+      deep: 'A push sends photographs, and only those the other album does not have yet. What you changed and did not photograph stays with you. `origin/main` is a note Git keeps down here, about how the album up there looked last. In this house `origin` is a second folder on your laptop, so nothing really leaves it.',
+      done: 'Up. I can hear somebody clapping. Or it is rain.',
+    },
+    {
+      task: 'git-push/1',
+      ask: 'A new balloon, nothing in it. Send everything, and remember the way.',
+      job: 'This time the album up there is empty. Add `-u` after `push`, and Git remembers where `main` belongs. Send `main` to `origin` that way. From then on, `git push` alone is enough.',
+      opener: {
+        kind: 'leap',
+        code: 'git push origin main\ngit push origin main',
+        planks: ['main -> main', 'Everything up-to-date', 'nothing at all'],
+        right: 1,
+        why: 'The second time there is nothing new. Git sends only what is missing.',
+      },
+      tell: ['I send it. Then I send it again. What does Git say now?', 'A dash and a `u`. It ties a rope from `main` to `origin`.'],
+      scrap: {
+        code: 'git push -u origin spring',
+        notes: ['The rope gets tied once, on the first trip. After that nobody thinks about it.', '`-u` stands right behind `push`. The rest you know.', 'git push ___ ___ ___'],
+      },
+      deep: 'The `u` is for upstream. That is the row up there that yours belongs to. After this, `git status` can tell you if you are ahead or behind, and `git push` needs no more names. GitHub is one place where such an album can hang. Git works without it too, also on an island with no internet.',
+      done: 'Tied. Now it finds the way without me.',
+    },
+    {
+      task: 'git-push/2',
+      ask: 'Fare and test, one picture, up. The guide is still in pajamas.',
+      job: 'Put only `fare.py` and `test_fare.py` on the stage. Take the photograph, with a note. Then send `main` up to `origin`. The guide stays here, the way it is.',
+      opener: {
+        kind: 'carry',
+        code: 'git add guide.md\ngit commit -m "New guide"\ngit log --format=%s origin/main',
+        stops: [{ line: 3, pick: 'value' }],
+      },
+      tell: ['A new photograph, not sent. Which one is the newest up there?', 'Stage, click, up. Leave out the click and nothing goes up.'],
+      scrap: {
+        code: 'git add route.py\ngit commit -m "Go to Bay"\ngit push origin main',
+        notes: ['The balloon takes photographs, not files. So make one first.', 'Add, commit, push. Three lines, in that order.', 'git add ___ ___\ngit commit -m "___"\ngit push ___ ___'],
+      },
+      deep: 'Everybody who can see the album up there sees your note beside the photograph. Small photographs are easier to look at than one huge one. If somebody else sent something first, Git refuses your push, so that nobody\'s picture gets lost. Then you fetch theirs first. There is a house for that too.',
+      done: 'Two files, one picture, one balloon. The guide snores.',
+    },
+  ],
+  beacon: {
+    task: 'git-push/3',
+    ask: 'Look who is on the stage. Then send only the finished picture.',
+    job: 'Show what is chosen for the next photograph. Then send `main` to `origin`. The test on the stage and the notes stay here, so take no new photograph.',
+    done: 'Up went the picture. The test stays and practices smiling.',
+  },
+  returns: [
+    {
+      who: 'The night printer',
+      task: 'git-push/9',
+      ask: 'The paper is settled. The poster still changes its mind.',
+      job: 'Show the short status first. Then send `main` to `origin`. The poster has no new photograph yet, so it stays here.',
+      done: 'Sent. The poster wants blue now. I am not surprised.',
+    },
+    {
+      who: 'A poster painter',
+      task: 'git-push/7',
+      ask: 'Paper and poster belong together. Send both, please, in one picture.',
+      job: 'Put only `paper.py` and `poster.md` on the stage. Take one photograph, with a note. Then send `main` to `origin`.',
+      done: 'One picture for two. My mother says that saves frames.',
+    },
+    {
+      who: 'A baker\'s son',
+      task: 'git-push/b0',
+      ask: 'The oven times are on `bake`. Send that one. Mother is waiting.',
+      job: 'The photographs hang on the row called `bake`, not on `main`. Send `bake` to `origin`. The order note stays here. Then show the short status.',
+      done: 'Up. Now the whole town knows how long we bake.',
+    },
+  ],
+}

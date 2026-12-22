@@ -80,17 +80,17 @@ function body(sink: Sink, base: number, s: Shape, look: OwnerLook, c: Colours, s
 
   if (!pieces) on(B.root, () => flat('shade', () => { p.move(0.05, 0.03, 0.02); p.rx(-Math.PI / 2); const w = Math.max(0.3, s.hip * 1.7); p.poly(arc(0, 0, w, 0, TAU, 18, w * 0.42)) }))
   // ---- below the belt
-  on(B.hips, () => { cloth(long ? c.top : c.low); p.scale(1, 1, 0.84); p.lathe([[s.hip * 0.6, -0.1], [s.hip * 1.02, -0.04], [s.hip * 1.04, 0.05], [s.waist, 0.14]], 12) })
+  if (!long) on(B.hips, () => { cloth(c.low); p.scale(1, 1, 0.84); p.lathe([[s.hip * 0.6, -0.1], [s.hip * 1.02, -0.04], [s.hip * 1.04, 0.05], [s.waist, 0.14]], 12) })
   for (const [leg, shin, foot] of [[B.legL, B.shinL, B.footL], [B.legR, B.shinR, B.footR]] as const) {
     const w = s.limb * 1.3, half = s.leg / 2
     if (!long) on(leg, () => { cloth(c.low); p.lathe([[w * 1.1, 0.03], [w * 0.95, -half], [0, -half - 0.01]], 7) })
-    on(shin, () => { cloth(long && !pieces ? 'cloth' : c.low); p.lathe([[w * (long ? 0.66 : 0.95), 0.02], [w * (long ? 0.66 : 0.9), -half * 0.8], [0, -half * 0.82]], 7) })
+    on(shin, () => { cloth(long && !pieces ? 'cloth' : c.low); p.lathe([[w * (long ? 0.66 : 0.95), long ? -half * (coat ? 0.18 : 0.4) : 0.02], [w * (long ? 0.66 : 0.9), -half * 0.8], [0, -half * 0.82]], 7) }) // under a coat there is no knee that could come through it
     on(foot, () => { leather(c.shoe); p.lathe([[w * 0.85, 0.09], [w * 1.0, 0.02], [0, 0]], 8); p.move(0, 0.028, 0.045); p.scale(0.82, 0.55, 1.5); p.ball(0, 0, 0, w * 1.35, { seg: 8, rings: 5 }) })
   }
   if (long) on(B.skirt, () => {
     p.scale(1, 1, 0.94); cloth(c.top)
     const fold = (a: number, y: number): number => 1 + 0.07 * Math.max(0, -y / hem) * Math.cos(a * 6 + seed)
-    p.lathe([[s.hip * flare, -hem], [s.hip * (1 + flare) / 2, -hem * 0.5], [Math.max(s.waist, s.hip) * 1.02, 0.02], [s.waist * 1.03, 0.12]], 16, { mod: fold, inside: true })
+    p.lathe([[s.hip * flare, -hem], [s.hip * (1 + flare) / 2, -hem * 0.5], [Math.max(s.waist, s.hip) * 1.02, 0.03], [s.waist * 0.86, 0.05], [s.waist * 0.8, 0.12]], 16, { mod: fold, inside: true }) // its top is tucked in under the chest
     cloth(c.trim); p.lathe([[s.hip * flare * 1.015, -hem], [s.hip * flare * 0.985, -hem + 0.055]], 16, { mod: (a, y) => fold(a, y) })
     if (coat) flat('ink', () => p.stroke([[0, -hem], [0.012, 0.1]], 0.012, s.hip * flare * 0.9))
   })
@@ -218,6 +218,8 @@ export class Folk {
   private grip = 0
   private t: number; private phase = 0; private blink = 2; private base: number
   private bobbing = 0; private bobV = 0; private lastX = 0
+  /** where the hands were in the last picture, seen from the chest */
+  private hands = [new Vector3(0, -99, 0), new Vector3(0, -99, 0)]
 
   /** what they're made of in the painted world. Without the paint they are drawn like the old houses, and share one table of bones */
   private painted?: Dressed
@@ -231,8 +233,10 @@ export class Folk {
   dispose(): void { if (this.painted) this.painted.dispose(); else { this.mesh.geometry.dispose(); this.mesh.removeFromParent(); this.bones.give(this.base) } }
   jump(k = 1): void { this.hopV += 3.4 * k }
 
-  /** how fast they stroll, in metres a second: the longer the legs, the faster */
-  get stroll(): number { return 0.95 * Math.sqrt(this.shape.leg) }
+  /** how fast they stroll, in metres a second: about two steps a second, and the longer the legs, the longer the steps */
+  get stroll(): number { return (this.who.build === 'child' ? 2.5 : 2.1) * this.stride(1) }
+  /** how long one step is, at so many times their strolling pace */
+  private stride(fast: number): number { return this.shape.leg * (0.3 + 0.3 * fast) * (this.coat ? 0.8 : 1) }
   private aim(dt: number): void {
     const o = this.to, t = this.t, b = Math.sin(t * 1.9), slow = Math.sin(t * 0.43 + this.seed), P = (k: number, x: number, y: number, z: number): void => { o[k] = x; o[k + 1] = y; o[k + 2] = z }
     o.set(REST); o[K.hx] = 0.03 * slow; o[K.side] = -0.03 * slow; o[K.lean] = this.shape.stoop + 0.012 * b; o[K.nx] = -this.shape.stoop * 0.8; o[K.nz] = 0.05 * Math.sin(t * 0.7 + this.seed)
@@ -257,16 +261,16 @@ export class Folk {
       case 'dance': { const g = Math.sin(t * 4.4), h = Math.sin(t * 8.8); P(K.L, 0.5, 0.35 + 0.35 * g, 0.25); P(K.R, 0.5, 0.35 - 0.35 * g, 0.25); o[K.hx] = 0.16 * g; o[K.hy] = -0.05 + 0.05 * Math.abs(h); o[K.side] = -0.16 * g; o[K.nz] = 0.18 * g; P(K.FL, 0.2 + 0.1 * g, -1 + 0.14 * Math.max(0, g), 0); P(K.FR, 0.2 - 0.1 * g, -1 + 0.14 * Math.max(0, -g), 0); o[K.turn] = 0.4 * Math.sin(t * 1.1); o[K.brow] = 0.7; break }
       case 'startle': P(K.L, 0.62, 0.32, 0.4); P(K.R, 0.62, 0.36, 0.4); o[K.lean] = -0.18; o[K.nx] = -0.12; o[K.brow] = 1.4; P(K.FL, 0.26, -1, 0.1); P(K.FR, 0.26, -1, -0.16); break
       case 'walk': break
-      default: if (Math.sin(t * 0.31 + this.seed * 2) > 0.55) { P(K.L, -0.32, -0.62, -0.42); P(K.R, -0.32, -0.62, -0.42) } else if (Math.sin(t * 0.23 + this.seed) > 0.62) { P(K.R, 0.12, -0.5, 0.1); o[K.elbow] = 1; o[K.side] = 0.05 }
+      default: if (Math.sin(t * 0.31 + this.seed * 2) > 0.55) { P(K.L, -0.34, -0.6, 0.42); P(K.R, -0.34, -0.6, 0.42) /* hands folded in front of them, behind the back they'd look like stumps */ } else if (Math.sin(t * 0.23 + this.seed) > 0.62) { P(K.R, 0.12, -0.5, 0.1); o[K.elbow] = 1; o[K.side] = 0.05 }
     }
     const v = Math.abs(this.pace)
     if (v > 0.05) {
       // One foot is always down, for six tenths of its way, and goes back under them exactly as fast as they go forward: so it stands still on the ground
-      const L = this.shape.leg, g = Math.min(1.5, v / this.stroll), long = L * (0.3 + 0.3 * g) * (this.coat ? 0.8 : 1), reach = (0.6 * long) / L; this.phase += (dt * v) / (2 * long)
+      const L = this.shape.leg, g = Math.min(1.5, v / this.stroll), long = this.stride(g), lift = (this.coat ? 0.045 : 0.06) / L, reach = (0.6 * long) / L; this.phase += (dt * v) / (2 * long)
       let low = 0 // the further apart the feet, the lower the hips
       for (const [k, half] of [[K.FL, 0], [K.FR, 0.5]] as const) {
         const u = (this.phase + half) % 1, up = u < 0.6 ? 0 : (u - 0.6) / 0.4, z = up ? -1 + up * (-1.333 + up * (10 - 6.667 * up)) : 1 - u / 0.3
-        P(k, 0.08, -1 + 0.07 * Math.sin(Math.PI * up) * Math.min(1, g), z * reach); if (!up) low = Math.max(low, 1 - Math.sqrt(1 - (z * reach) ** 2))
+        P(k, 0.08, -1 + lift * Math.sin(Math.PI * up) * Math.min(1, g), z * reach); if (!up) low = Math.max(low, 1 - Math.sqrt(1 - (z * reach) ** 2))
       }
       const swing = Math.cos(this.phase * TAU) * Math.min(1, g)
       if (this.pose === 'walk' || this.pose === 'idle') { P(K.L, 0.16, -0.92, -swing * 0.3); P(K.R, 0.16, -0.92, swing * 0.3) }
@@ -278,6 +282,14 @@ export class Folk {
       let a = Math.atan2(x, z) - this.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); const turn = Math.max(-1, Math.min(1, a))
       o[K.ny] = turn * 0.72; o[K.ex] = Math.max(-1, Math.min(1, (a - turn * 0.72) * 2)); o[K.nx]! -= Math.max(-0.4, Math.min(0.5, y)) * 0.7; o[K.twist]! += turn * 0.14
     } else if (this.pose !== 'work' && this.pose !== 'think') { o[K.ny] = 0.35 * Math.sin(t * 0.37 + this.seed); o[K.ex] = Math.sin(t * 0.61 + this.seed) > 0.4 ? 0.7 : 0 }
+  }
+
+  /** Where a hand really goes: no faster than a hand can, round the body on its own side instead of through it, and never so near its shoulder that the arm folds up into a stump. */
+  private guide(to: Vector3, side: number, belly: number, dt: number): void {
+    const from = this.hands[side < 0 ? 0 : 1]!, far = to.distanceTo(from), most = 5 * dt; if (far > most && from.y > -9) to.sub(from).multiplyScalar(most / far).add(from)
+    const deep = Math.hypot(to.x + side * 0.02, to.z) / belly; if (deep < 1) { to.x = (to.x + side * 0.02) / deep; to.z /= deep }
+    const near = to.distanceTo(S), least = 0.55 * this.shape.arm; if (near < least) to.sub(S).multiplyScalar(least / near).add(S)
+    from.copy(to)
   }
 
   update(dt: number): void {
@@ -305,8 +317,7 @@ export class Folk {
     // arms reach, legs stand
     const belly = Math.max(s.waist, s.chest) + 0.02, fat = belly > 0.3 ? 0.7 : 0; HINT_ELBOW.set(0.2 + v[K.elbow]! + fat, -0.55, -0.7 + Math.max(fat * 0.5, (v[K.elbow]! - 0.35) * 1.4)) // elbows out, not into the back
     for (const [k, up_, fore, x] of [[K.L, B.armL, B.foreL, -1], [K.R, B.armR, B.foreR, 1]] as const) {
-      S.set(x * s.shoulder * 0.95, s.torso * 0.86, 0); T.set(x * v[k]!, v[k + 1]!, v[k + 2]!); if (T.length() < 0.6) T.setLength(0.6); T.multiplyScalar(arm).add(S) // a bent arm never folds up into a stump
-      const deep = Math.hypot(T.x / belly, T.z / (belly * 0.95)); if (deep < 1) { T.z += Math.sqrt(1 - (T.x / belly) ** 2) * belly * 0.95 - T.z } // and no hand goes into its own belly
+      S.set(x * s.shoulder * 0.95, s.torso * 0.86, 0); T.set(x * v[k]!, v[k + 1]!, v[k + 2]!).multiplyScalar(arm).add(S); this.guide(T, x, belly, dt)
       Q.copy(HINT_ELBOW); Q.x *= x
       limb(M[up_]!, M[fore]!, S, T, arm / 2, arm / 2, Q, FRONT); M[up_]!.premultiply(M[B.chest]!); M[fore]!.premultiply(M[B.chest]!)
     }
@@ -317,7 +328,7 @@ export class Folk {
       M[foot]!.copy(M[0]!).multiply(A.makeTranslation(E.x, Math.max(0, E.y - 0.03), E.z)).multiply(rot(C, Math.max(0, E.y - 0.05) * 1.4 - Math.max(0, v[k + 2]!) * 0.3 * Math.min(1, Math.abs(this.pace)), x * 0.22, 0))
     }
     // a coat gives way to the knees, and swings back a little later
-    this.push += (Math.max(1, Math.min(1.2, (knees + s.limb * 1.6) / (s.hip * 1.12))) - this.push) * Math.min(1, dt * 16); M[B.skirt]!.multiply(A.makeScale(1, 1, this.push))
+    this.push += (Math.max(1, Math.min(1.25, (knees + s.limb * 1.6) / (s.hip * 0.96))) - this.push) * Math.min(1, dt * 30); M[B.skirt]!.multiply(A.makeTranslation(0, 0, (this.push - 1) * s.hip * 1.4)).multiply(A.makeScale(1, 1, this.push)) // to the front, its back stays where it is
     // braids, tassels and friends lag behind
     const vx = (this.at.x + this.at.z - this.lastX) / Math.max(dt, 1e-3); this.lastX = this.at.x + this.at.z
     this.bobV += ((-Math.max(-0.5, Math.min(0.5, Math.abs(vx) * 0.12)) + 0.05 * Math.sin(this.t * 1.3) - this.bobbing) * 70 - this.bobV * 6) * h; this.bobbing += this.bobV * h
