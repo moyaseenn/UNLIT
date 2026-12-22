@@ -85,9 +85,9 @@ export class Doorstep {
   up(i: number, level: number): void { this.g.guide.lead(i, level, this.above(i, level)) }
   /** what they call from up there */
   private above(i: number, level: number): Call {
-    const first = this.g.world.island.lots[i]!.id === '65-strings', over = first ? ' Over.' : ''
+    const first = this.g.world.island.lots[i]!.id === '65-strings', over = first ? ' Over.' : '', step = this.g.world.rides(i).length ? 'Jump on the number. It lifts you up.' : 'Jump on the letters. Then up here.' // (a hoist brings her up by itself)
     return level === 1 && first ? { say: 'What is lit will hold you. Up here. Over.', again: 'Jump on the letters. Then up here. Over.' }
-      : level === 3 ? { say: `One more. Up here, on the roof.${over}`, again: `The roof. One more.${over}` } : { say: `Up here.${over}`, again: `Jump on the letters. Then up here.${over}` }
+      : level === 3 ? { say: `One more. Up here, on the roof.${over}`, again: `The roof. One more.${over}` } : { say: `Up here.${over}`, again: step + over }
   }
   /** Somebody comes back to a game they know, or out of a program they haven't finished. after: seconds until the picture stands still. Whoever has opened a door by then needs no call. */
   async back(after = 1.2): Promise<void> { await this.g.wait(after); if (!this.g.scene && !this.g.busy && this.g.guide.at < 0) this.call() }

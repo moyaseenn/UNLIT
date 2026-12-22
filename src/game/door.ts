@@ -9,7 +9,7 @@ import { specOf, type StepName } from '../stage/spec'
 import type { Answer } from '../world/answers'
 import { BEACON, boardOf, type Climb } from '../world/lot'
 import { shapeOf } from '../world/shape'
-import { spots } from '../world/shot'
+import { held, spots } from '../world/shot'
 import { both, sig } from './both'
 import type { Game } from './game'
 import { around, ends, faceOf, faces, lamps, mouthOf, mouthOfGlim, names } from './mouth'
@@ -28,6 +28,9 @@ export async function engineFor(id: string): Promise<Engine> {
   if (id.startsWith('git-')) return (await import('../engine/git')).git
   return (await import('../engine/python')).python
 }
+
+/** the ring her lantern hangs on once she stands, from her boots: ahead of her, and up. In front of her it comes closer and goes up as far as she lifts it, anywhere else it stays */
+const LANTERN = { front: [0.96, 1.26], back: [-0.89, 1.32], up: [0.28, 2.21] } as const
 
 /** step is the light the first time, or an old problem in a new dress a few days later, which plays on the ground floor's wall and leaves that as it was. */
 export async function enter(g: Game, i: number, climb: Climb, step: StepName = STEPS[climb]!): Promise<Outcome> {
@@ -61,8 +64,8 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     see: (now, pace) => w.sign?.harbor?.show(now, pace) ?? Promise.resolve(),
     people: () => {
       const o = owner.at, R = owner.shape.head, y = o.y + owner.tall - R, k = w.kid.group.position, [, up, out] = where.you
-      // where her lantern hangs once she has turned, not where it swings right now: in front of her, or over the shoulder when somebody's face is there (feel.ts)
-      const back = !home && facing() === theirs && Math.abs(where.owner[0] - mine) < 2.3, lamp = w.out(l, mine + (back ? -0.9 : 0.97) * facing(), up + (back ? 1.1 : 1.25) + w.raise, out)
+      // where her lantern hangs once she has turned, not where it swings right now: in front of her, over the shoulder when somebody's face is there, or up over all the heads (feel.ts decides, and while she still looks the other way this is what it will say)
+      const kid = w.kid, hangs = kid.faces === facing() ? (kid.upright ? 'up' : kid.aside ? 'back' : 'front') : home ? held(climb, plan.flip) : facing() === theirs && Math.abs(where.owner[0] - mine) < 2.3 ? 'back' : 'front', [ahead, high] = LANTERN[hangs], lift = hangs === 'front' ? Math.min(w.raise, kid.most) : 0, lamp = w.out(l, mine + (ahead - 0.4 * lift) * facing(), up + high + 0.5 * lift, out)
       return {
         owner: { face: faceOf(w, owner) }, you: around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2), lamp: around(w, lamp, 0.2, 0.08, 0.68),
         bodies: [around(w, [o.x, y, o.z], 0.36, 0, y - o.y), around(w, [k.x, k.y + 1.1, k.z], 0.36, 0, 1.1)],

@@ -155,7 +155,7 @@ export const place: Place = {
       task: '65-while/b4',
       ask: 'He fell in a well. He is fine. He is slow.',
       job: 'Each day he climbs `up`. If that gets him to the top, he is out. If not, he slides `down` at night. Finish `climb_out(depth, up, down)`. It returns the day he gets out, counting from 1.',
-      given: { depth: 'how deep the well is', up: 'metres climbed by day, more than `down`', down: 'metres lost by night' },
+      given: { depth: 'how deep the well is', up: 'meters climbed by day, more than `down`', down: 'meters lost by night' },
       done: 'He is out! I will bring him a leaf.',
     },
     {
