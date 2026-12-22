@@ -17,6 +17,8 @@ export interface Board {
   got(shape: Shape | null): void
   /** where a letter or a block stands on the screen, in CSS pixels. It need not exist yet */
   spot(row: number, col: number): { x: number; y: number }
+  /** on the lower beam of the sign, right over this one: the flame's light falls on it from there. null when they don't hang under a sign */
+  over?(row: number, col: number): { x: number; y: number } | null
   /** right at last: it turns solid. false takes the light away again */
   solid(on: boolean): void
   /** a moth sits down on one of them, or leaves */
