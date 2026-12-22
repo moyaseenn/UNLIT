@@ -210,6 +210,7 @@ export class Floor extends Desk {
     if (first || n > 1) await s.rest(first ? 450 : 380)
     s.order()
     if (first) await s.rest(650)
+    s.letters = false
     this.busy = false
     // The first two nights take turns until the first key, so it shows what moves and what stays.
     if (n > 1 && !s.album && !stage.wire.still) this.flip = window.setInterval(() => !this.busy && s.lanterns(s.night ? 0 : 1), 3200)

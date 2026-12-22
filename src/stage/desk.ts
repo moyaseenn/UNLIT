@@ -155,7 +155,8 @@ export abstract class Desk {
       else if (this.s.staying && plain) {
         if (e.key === 'Enter' && !e.repeat) this.s.goOn()
         else if (this.s.letters && e.key.length === 1) { this.s.stage.editor.focus(); return this.s.goOn() } // the letter lands in the code
-      } else if (plain) this.hurry()
+      } else if (plain && this.s.letters && e.key.length === 1) { this.s.stage.editor.focus(); this.s.hurry(); return } // the job is just coming down, and somebody writes already: none of their letters gets lost
+      else if (plain) this.hurry()
       else return
       return take()
     }
