@@ -8,7 +8,7 @@ Every picture here shows UNLIT, taken by a script or drawn by us. They're smalle
 
 - `shots/for-mo` is where to start. These are the pictures and films that were made to show Mo how far it is, with "before and after" in many of them.
 - `mo/verdicts` are the pictures from the helper who played the game and judged it like Mo. The name says the time and what was wrong or right, so `0412-thats-really-her-yes` is a yes at 4:12 AM. What was said about each one stands in `docs/pictures/mo/verdicts.md` on `main`.
-- `mo/pictures` belong to the page about what Mo wants. `THE-ONE-red-hood` is the player everybody had to be as good as. `mo/people` is one picture of an owner who was only legs.
+- `mo/pictures` belong to the page about what Mo wants. `THE-ONE-red-hood` is the player everybody had to be as good as, and `mo-circles-on-our-people` has Mo's own red circles on what was wrong with the first people. `mo/people` is one picture of an owner who was only legs.
 - `crane` and `deepwick` are the painted moving pictures for The Crane and for CS 66.
 - `proof` and `w1` are from the first evening: how the game could look, the first townspeople, every moth, and the night the moths come.
 - `shots/fresh-two` and `shots/fresh-alone` are the two new players, one with two laptops and one alone, step by step through houses 1 to 3. `shots/beginner` and `shots/beginner66` are the two beginners. `shots/watcher` is every house of the other islands with right and wrong answers, before the new paint.
@@ -29,7 +29,7 @@ Somebody else made it, or it's in the same picture as something of theirs:
 - Out of the shared folder: lecture slides, syllabi, papers and book pages that were saved as text.
 
 It's private:
-- Mo's own screenshots that show the whole app (`26-bubble-corner`, `mo-circles-on-our-people`), what the helpers wrote to each other, lists of running programs, browser folders, and three small scripts with the names of Mo's school folders.
+- Mo's own screenshot that shows the whole app (`26-bubble-corner`), what the helpers wrote to each other, lists of running programs, browser folders, and three small scripts with the names of Mo's school folders.
 
 It's too much, and the best of it is here:
 - `shots/fresh-two/film`: about 22,500 single film pictures, 3.7 GB. The sheets made out of them are in.
