@@ -1,0 +1,3 @@
+#!/bin/bash
+# pictures of the tower with plants (add noplants to a query for without): .cache/tow.sh name "query" ...
+cd /Users/yaseenmo/Developer/unlit-try/garden; A=(); while [ $# -gt 1 ]; do A+=(".cache/pl/$1.png" "what=tower&$2"); shift 2; done; node .cache/see.mjs ${W:-1440} ${H:-810} ${K:-1} -- "${A[@]}"

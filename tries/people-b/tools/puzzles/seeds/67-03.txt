@@ -1,0 +1,341 @@
+@@ 67-equality
+: Printing a crate shows the word CRATE and its number.
+< Crate c = new Crate();
+> c.id = 7;\nSystem.out.println("NEW " + c); || System.out.println(c);
+static class Crate {
+    int id = 4;
+    @Override
+    public String toString() {
+        return "CRATE " + id;
+    }
+}
+= Joined to a text, the crate becomes what `toString` gives back, and by then the id is 7.
+? NEW CRATE 4 :: `toString` runs when it is printed, and by then the id is 7.
+? NEW c :: Joined to a text, an object becomes what its `toString` gives back.
+_4 toString() : tostring() ; print() ; toString(int id)
+_5 return "CRATE " + id : return id ; "CRATE " + id ; return "CRATE id"
+~4 public String ToString() { :: :: case: Java looks for `toString`, and capitals count.
+~5 System.out.println("CRATE " + id); :: :: lost: It prints something itself instead of giving the text back.
+& return id;
+
+: Two keys are equal when their numbers are equal.
+< Key a = new Key(5);\nKey b = new Key(5);
+> System.out.println(a == b);\nSystem.out.println(a.equals(b)); || System.out.println(a.equals(new Key(6)));\nSystem.out.println(a.equals("5"));
+static class Key {
+    int n;
+    Key(int n) { this.n = n; }
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof Key k && k.n == n;
+    }
+}
+= `==` asks for the same object, and these are two. `equals` compares the numbers.
+? true\ntrue :: `==` asks for the same object, and there are two `new` here.
+? false\nfalse :: `equals` was written for keys, and it compares their numbers.
+_5 Object o : Key o ; String o ; o
+_6 k.n == n : k == this ; n == n ; k.n = n
+~6 return o instanceof Key && o == this; :: :: sign: That asks for the same object, not for the same number.
+~3 Key(int n) { n = n; } :: :: name: The input is saved into itself, so every key has number 0.
+& return o == k;
+
+! no order
+< Pin a = new Pin(3);\nPin b = new Pin(3);
+> int one = a.hashCode();\nint two = b.hashCode();\nSystem.out.println(one == two);\nSystem.out.println(a.equals(b));
+static class Pin {
+    int id;
+    Pin(int id) { this.id = id; }
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
+}
+= Both codes come from a 3. But nobody wrote `equals`, so it still asks for the same object.
+? true\ntrue :: Without an `equals` of its own, Java asks for the very same object.
+? false\nfalse :: `hashCode` is made from the id, and both ids are 3.
+
+: The lighter box comes first. Give back a number below 0, 0, or above 0.
+< Box a = new Box(3);\nBox b = new Box(8);
+> System.out.println(a.compareTo(b));\nSystem.out.println(b.compareTo(a)); || System.out.println(a.compareTo(new Box(3)));
+static class Box implements Comparable<Box> {
+    int kg;
+    Box(int kg) { this.kg = kg; }
+    public int compareTo(Box other) {
+        return Integer.compare(kg, other.kg);
+    }
+}
+= Box `a` is lighter and goes first, so asking from `a` gives a number below 0.
+? 1\n-1 :: The one that goes first gives the number below 0, and that is `a`.
+? -5\n5 :: `Integer.compare` only gives -1, 0 or 1 here, not the distance.
+_5 kg, other.kg : other.kg, kg ; kg, kg ; this, other
+_1 Comparable<Box> : Comparable ; Box ; Comparable<kg>
+~5 return Integer.compare(other.kg, kg); :: :: swap: That puts the heavy one first.
+~5 return kg < other.kg; :: :: type: It gives true or false, but a number is asked for.
+& return kg;
+
+: Print the weight of the box that comes first.
+<+ class Box implements Comparable<Box> {
+<+     int kg;
+<+     Box(int kg) { this.kg = kg; }
+<+     public int compareTo(Box o) {
+<+         return Integer.compare(kg, o.kg);
+<+     }
+<+ }
+< Box a = new Box(7);\nBox b = new Box(4); || Box a = new Box(2);\nBox b = new Box(9);
+Box first = a;
+if (b.compareTo(a) < 0) {
+    first = b;
+}
+System.out.println(first.kg);
+= 4 comes before 7, so `b.compareTo(a)` is below 0 and `b` takes over.
+? 7 :: 4 comes before 7, so `compareTo` gives a number below 0.
+? -1 :: `compareTo` gives the -1, but the weight is printed.
+_2 b.compareTo(a) < 0 : b.compareTo(a) > 0 ; b.compareTo(a) ; a.compareTo(b) < 0
+_3 first = b : b = first ; first = a ; first == b
+~2 if (b.compareTo(a) > 0) { :: :: sign: Above 0 means that `b` comes later.
+~3 b = first; :: :: swap: The wrong box is overwritten, and `first` never changes.
+& first = box;
+
+: Printing a shelf shows how many crates it holds, or EMPTY SHELF.
+< Shelf s = new Shelf();
+> s.crates = 3;\nSystem.out.println(s); || System.out.println(s);
+! no order
+static class Shelf {
+    int crates = 0;
+    @Override
+    public String toString() {
+        if (crates == 0) {
+            return "EMPTY SHELF";
+        }
+        return "SHELF " + crates;
+    }
+}
+= By the time it is printed there are 3 crates, so the first `return` is skipped.
+? EMPTY SHELF :: There are 3 crates by the time it is printed.
+? EMPTY SHELF\nSHELF 3 :: `return` ends the method, so only one text comes back.
+_5 crates == 0 : crates > 0 ; crates = 0 ; crates == 3
+_8 return "SHELF " + crates : return "SHELF crates" ; return crates ; "SHELF " + crates
+~5 if (crates > 0) { :: :: sign: It says empty when something is there.
+~8 return crates; :: :: type: `toString` has to give back a text, and this is a number.
+
+@@ 67-order
+: Take the first `rust` out, then add `oil`. Print whether it was there, and print the bin.
+< List<String> bin = new ArrayList<>();\nbin.add("rust");\nbin.add("cog");\nbin.add("rust"); || List<String> bin = new ArrayList<>();\nbin.add("cog");
+boolean gone = bin.remove("rust");
+bin.add("oil");
+System.out.println(gone);
+System.out.println(bin);
+= `remove` takes out the first one only, and `add` puts the oil at the end.
+? true\n[cog, oil] :: `remove` takes out the first one only, so one `rust` stays.
+? false\n[cog, rust, oil] :: `remove` found one and took it out, so it gives back true.
+_1 bin.remove("rust") : bin.remove(rust) ; bin.add("rust") ; bin.remove("oil")
+_2 bin.add("oil") : bin.add(oil) ; bin = "oil" ; bin.remove("oil")
+~1 boolean gone = bin.remove("oil"); :: :: pick: There is no oil in it yet, so nothing is taken out.
+~2 bin.add(0, "oil"); :: :: pick: The 0 puts it at the front.
+& bin = gone;
+
+: Print the words from short to long. Words of the same length keep their order.
+<+ List<String> w = new ArrayList<>();
+< w.add("piston");\nw.add("nut");\nw.add("valve");\nw.add("cog"); || w.add("ab");\nw.add("a");
+w.sort(Comparator.comparing(String::length));
+for (String s : w) {
+    System.out.println(s);
+}
+= It sorts by length. `nut` and `cog` are a tie, so they stay in the order they had.
+? cog\nnut\npiston\nvalve :: It sorts by length, not from A to Z.
+? cog\nnut\nvalve\npiston :: On a tie the words stay in the order they had.
+_1 String::length : String::toString ; length ; String.length
+_3 s : w ; String ; s.length()
+~3 System.out.println(w); :: :: name: That prints the whole list every time.
+~1 w.sort(String::length); :: :: form: The rule for sorting needs `Comparator.comparing` around it.
+& w.sort(s);
+
+: Sort the parts by weight, the lightest first. Print their names.
+<+ record Part(String name, int kg) {}
+<+ List<Part> all = new ArrayList<>();
+< all.add(new Part("pump", 9));\nall.add(new Part("gear", 4));\nall.add(new Part("axle", 9)); || all.add(new Part("a", 3));\nall.add(new Part("b", 2));
+all.sort(Comparator.comparing(Part::kg));
+for (Part p : all) {
+    System.out.println(p.name());
+}
+= 4 is the lightest. The two parts with 9 are a tie and stay in the order they had.
+? gear\naxle\npump :: Both weigh 9, so they stay in the order they had.
+? axle\ngear\npump :: It sorts by weight, not by name.
+_1 Part::kg : Part::name ; kg ; Part.kg
+_3 p.name() : name ; Part.name() ; p
+~1 all.sort(Comparator.comparing(Part::name)); :: :: pick: That sorts by name, not by weight.
+~3 System.out.println(p.kg()); :: :: pick: That is the weight, not the name.
+& all.sort(p);
+
+: Most points first. When two teams are equal, the name decides, from A to Z.
+<+ record Team(String name, int points) {}
+<+ List<Team> all = new ArrayList<>();
+< all.add(new Team("OWLS", 5));\nall.add(new Team("BATS", 5));\nall.add(new Team("CATS", 8));
+Comparator<Team> rule =
+    Comparator.comparing(Team::points);
+rule = rule.reversed();
+rule = rule.thenComparing(Team::name);
+all.sort(rule);
+for (Team t : all) {
+    System.out.println(t.name());
+}
+= 8 points come first. The two teams with 5 are a tie, so their names decide.
+? CATS\nOWLS\nBATS :: Both have 5 points, so the name decides, and B comes before O.
+? BATS\nOWLS\nCATS :: `reversed` turns the rule around, so the most points come first.
+_2 Team::points : Team::name ; points ; Team.points
+_4 thenComparing : comparing ; then ; reversed
+~4 rule = Comparator.comparing(Team::name); :: :: lost: That throws the first rule away and sorts by name only.
+~3 rule.reversed(); :: :: lost: The turned rule is thrown away, so the fewest points come first.
+& rule.sort(all);
+
+: Print a copy sorted by length. Then print the old list, which stays as it was.
+<+ List<String> old = new ArrayList<>();
+< old.add("valve");\nold.add("cog"); || old.add("a");\nold.add("bc");
+List<String> w = new ArrayList<>(old);
+w.sort(Comparator.comparing(String::length));
+System.out.println(w);
+System.out.println(old);
+= `w` is a copy. Sorting it leaves the old list alone.
+? [cog, valve]\n[cog, valve] :: `w` is a copy, so sorting it leaves the old list alone.
+? [valve, cog]\n[cog, valve] :: The copy is the one that gets sorted.
+_1 new ArrayList<>(old) : old ; new ArrayList<>() ; ArrayList(old)
+_2 w.sort : old.sort ; sort ; w.add
+~1 List<String> w = old; :: :: name: That is a second name for the same list, not a copy.
+~3 System.out.println(old); :: :: pick: It prints the old list twice.
+& old = w.copy();
+
+: Sort the words with the longest first. Words of the same length keep their order.
+<+ List<String> w = new ArrayList<>();
+< w.add("cog");\nw.add("valve");\nw.add("nut"); || w.add("a");\nw.add("b");\nw.add("cd");
+Comparator<String> size =
+    Comparator.comparing(String::length);
+w.sort(size.reversed());
+System.out.println(w);
+= `valve` is the longest. `cog` and `nut` are a tie, and a tie keeps its order.
+? [valve, nut, cog] :: `reversed` turns the lengths around. A tie still keeps its order.
+? [cog, nut, valve] :: `reversed` puts the longest word first.
+_3 size.reversed() : size ; reversed(size) ; w.reversed()
+_1 Comparator<String> : Comparator<Integer> ; String ; List<String>
+~3 w.sort(size); :: :: swap: The short words come first now.
+~4 System.out.println(size); :: :: name: `size` is the rule. The words are in `w`.
+& size = w.length();
+
+@@ 67-inheritance
+: A big crane lifts three times as much as a plain crane.
+< Crane a = new Crane();\nCrane b = new BigCrane();
+> System.out.println(a.lift());\nSystem.out.println(b.lift());
+static class Crane {
+    int lift() { return 10; }
+}
+static class BigCrane extends Crane {
+    @Override
+    int lift() { return super.lift() * 3; }
+}
+= `b` holds a `BigCrane`, and Java runs the version of that object.
+? 10\n10 :: Java looks at the object, not at the type of its name.
+? 30\n30 :: `a` is a plain crane, and that one lifts 10.
+_4 extends Crane : implements Crane ; extends BigCrane ; Crane
+_6 super.lift() * 3 : this.lift * 3 ; super.lift() ; super * 3
+~6 int lift() { return super.lift(); } :: :: lost: That gives back what every crane lifts.
+~4 static class BigCrane { :: :: form: Without `extends` it is no crane at all.
+& return super.lift();
+
+: A job costs its hours times the rate. Every machine has a rate of its own.
+< Machine m = new Press();
+> System.out.println(m.cost(3)); || System.out.println(m.rate());
+static abstract class Machine {
+    abstract int rate();
+    int cost(int h) { return h * rate(); }
+}
+static class Press extends Machine {
+    @Override
+    int rate() { return 7; }
+}
+= `cost` asks the object for its rate. A `Press` says 7, and 3 times 7 is 21.
+? 7 :: 7 is the rate. `cost` multiplies it by the hours.
+? 3 :: `rate` is finished in `Press`, and there it gives 7.
+_2 abstract int rate() : int rate() ; abstract rate() ; abstract int rate
+_3 h * rate() : h * rate ; h + rate() ; rate()
+~7 int cost() { return 7; } :: :: name: Then nobody finishes `rate`.
+~3 int cost(int h) { return h + rate(); } :: :: sign: 3 hours at 7 make 21, not 10.
+& Machine m = new Machine();
+
+: Say how much oil was used since the engine was built.
+< Tank t = new Tank();\nEngine e = new Engine(t);
+> t.oil -= 2;\nSystem.out.println(e.used()); || System.out.println(e.used());
+! no order
+static class Tank { int oil = 5; }
+static class Engine {
+    private final Tank tank;
+    private final int start;
+    Engine(Tank tank) {
+        this.tank = tank;
+        start = tank.oil;
+    }
+    int used() { return start - tank.oil; }
+}
+= `start` keeps the 5 as a number. The tank itself is shared and holds 3 now.
+? 0 :: The engine holds the very same tank, so it sees the change.
+? 3 :: 3 is what is left. `used` takes it away from the start.
+_7 start = tank.oil : start = 0 ; start = tank ; tank.oil = start
+_9 start - tank.oil : tank.oil - start ; start ; tank.oil
+~7 start = 0; :: :: start: It forgets how much there was at the start.
+~9 int used() { return tank.oil - start; } :: :: swap: The numbers stand the wrong way round, so it falls below 0.
+
+: Add up what all the tools in the box cost.
+<+ abstract class Tool { abstract int cost(); }
+<+ class Saw extends Tool {
+<+     int cost() { return 8; }
+<+ }
+<+ class Nut extends Tool {
+<+     int cost() { return 1; }
+<+ }
+< Tool[] box = {new Saw(), new Nut()}; || Tool[] box = {}; || Tool[] box = {new Nut(), new Nut()};
+int sum = 0;
+for (Tool t : box) {
+    sum += t.cost();
+}
+System.out.println(sum);
+= Every object answers with its own `cost`, so it is 8 and 1.
+? 2 :: Every tool is asked for its cost. The tools themselves are not counted.
+? 1 :: `+=` keeps the 8 of the saw and adds the 1.
+_3 t.cost() : Tool.cost() ; box.cost() ; t
+_2 Tool t : Saw t ; Tool box ; t
+~3 sum = t.cost(); :: :: lost: Only the last tool is kept.
+~2 for (Saw t : box) { :: :: type: There are other tools in the box, not only saws.
+& sum += box;
+
+: Every bell sounds twice when it rings. A big bell says BONG.
+< Bell b = new BigBell(); || Bell b = new Bell();
+> System.out.println(b.ring());
+static class Bell {
+    String say() { return "ding"; }
+    String ring() { return say() + say(); }
+}
+static class BigBell extends Bell {
+    @Override
+    String say() { return "BONG"; }
+}
+= The object is a `BigBell`, so its own `say` runs, even inside `ring`.
+? dingding :: `ring` calls `say` on the object, and that is a `BigBell`.
+? BONG :: `ring` asks `say` two times.
+_3 say() + say() : say + say ; say() ; super.say()
+_5 extends Bell : extends BigBell ; Bell ; abstract Bell
+~7 String ring() { return "BONG"; } :: :: name: It replaces the ringing and not the word, so it rings only once.
+~3 String ring() { return say(); } :: :: count: The bell sounds only once.
+& return super.say();
+
+! no order
+> Cart[] row = {new Cart(), new Wagon()};\nfor (Cart c : row) {\n    System.out.println(c);\n}
+static class Cart {
+    public String toString() {
+        return "CART";
+    }
+}
+static class Wagon extends Cart {
+    public String toString() {
+        return "BIG " + super.toString();
+    }
+}
+= The wagon has a `toString` of its own, and that one asks the parent for the rest.
+? CART\nCART :: The second one is a `Wagon`, and that has its own `toString`.
+? CART\nBIG :: `super.toString()` asks the parent and joins its text.

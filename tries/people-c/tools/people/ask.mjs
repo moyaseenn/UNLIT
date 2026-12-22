@@ -1,0 +1,2 @@
+import { chromium } from 'playwright'
+const b = await chromium.launch({ args: ['--use-angle=metal'] }), p = await b.newPage({ viewport: { width: 400, height: 300 } }); try { await p.goto('http://127.0.0.1:4172/dev/animals.html?hold&where=tower'); await p.waitForFunction(() => window.ready, null, { timeout: 40000 }); console.log(JSON.stringify(await p.evaluate(process.argv[2]))) } finally { await b.close() }

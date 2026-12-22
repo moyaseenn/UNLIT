@@ -1,0 +1,762 @@
+@@ math-octave
+: `at` reads `A(row, column)` the way Octave does. Octave counts from 1.
+> at([[7, 8], [1, 2]], 2, 1) || at([[7, 8], [1, 2]], 1, 2) || at([[5]], 1, 1)
+def at(A, row, column):
+    i = row - 1
+    j = column - 1
+    return A[i][j]
+= Row 2 is the second one, and column 1 is its first number.
+? 8 :: That is row 1, column 2. The row comes first.
+? 2 :: Octave counts from 1, so column 1 is the first number of the row.
+_2 row - 1 : row ; row + 1 ; column - 1
+_4 A[i][j] : A[j][i] ; A[row][column] ; A[i]
+~4 return A[row][column] :: :: edge: Octave starts at 1 and Python at 0, so this lands one too far.
+~4 return A[j][i] :: :: swap: The row comes first, then the column.
+& print(i)
+
+: Print the first number of `A .* B` and the first number of `A * B`.
+< A = [[1, 2], [3, 4]]\nB = [[2, 0], [1, 2]] || A = [[0, 1], [0, 0]]\nB = [[5, 5], [7, 5]] || A = [[2, 0], [0, 2]]\nB = [[3, 1], [1, 3]]
+first = A[0][0] * B[0][0]
+more = A[0][1] * B[1][0]
+print("DOT STAR", first)
+print("STAR", first + more)
+= With the dot it goes place by place. Without it a row meets a column.
+? DOT STAR 4\nSTAR 2 :: The dot means place by place, and that is only 1 times 2.
+? DOT STAR 2\nSTAR 2 :: Without the dot the 2 in the first row meets the 1 below, too.
+_2 B[1][0] : B[0][1] ; B[1][1] ; A[1][0]
+_4 first + more : first ; more ; first * more
+~2 more = A[0][1] * B[0][1] :: :: name: That stays at one place. The row of A has to meet a column of B.
+~1 first = A[0][0] + B[0][0] :: :: sign: Both stars multiply.
+& print(A)
+
+: `times` is `A .* B`. Every number meets the one at the same place.
+> times([[1, 2, 3]], [[5, 0, 2]]) || times([[1, 2], [3, 4]], [[1, 1], [0, 2]]) || times([[4]], [[-1]])
+def times(A, B):
+    out = []
+    for a, b in zip(A, B):
+        row = [x * y for x, y in zip(a, b)]
+        out.append(row)
+    return out
+= 1 times 5, 2 times 0 and 3 times 2. Nothing is added up.
+? [[11]] :: That would be the dot product. `.*` does not add anything up.
+? [[6, 2, 5]] :: The numbers are multiplied, not added.
+_4 x * y : x + y ; x ; a * b
+_5 row : a ; out ; x
+~5 out.append(sum(row)) :: :: logic: That adds up each row. `.*` leaves every number at its place.
+~4 row = [x + y for x, y in zip(a, b)] :: :: sign: The star multiplies.
+& print(row)
+
+: `A(2,:)` is the whole second row. `A(:,1)` is the whole first column. Print both.
+< A = [[7, 8, 9], [1, 2, 3]] || A = [[1, 2], [3, 4], [5, 6]] || A = [[4], [6]]
+row = A[2 - 1]
+column = [r[1 - 1] for r in A]
+print("ROW 2", row)
+print("COLUMN 1", column)
+= The colon means all of it. Row 2 is place 1, and column 1 is place 0.
+? ROW 2 [7, 8, 9]\nCOLUMN 1 [7, 1] :: Octave counts from 1, so row 2 is the second one.
+? ROW 2 [1, 2, 3]\nCOLUMN 1 [8, 2] :: Column 1 is the first one, place 0 in Python.
+_1 A[2 - 1] : A[2] ; A[0] ; A[2][1]
+_2 r[1 - 1] : r[1] ; A[0] ; r
+~1 row = A[2] :: :: edge: Python starts at 0, so that is the third row.
+~2 column = A[1 - 1] :: :: name: That is the first row, not the first column.
+& print(r)
+
+! no order
+row = [4, 6]
+print(row * 2)
+print([x * 2 for x in row])
+print([x * x for x in row])
+print(sum([x * x for x in row]))
+= In Octave `row * 2` doubles every number. In Python it repeats the list.
+? [8, 12]\n[8, 12]\n[16, 36]\n52 :: That is what Octave would do. Python writes the list twice.
+? [4, 6, 4, 6]\n[8, 12]\n[8, 12]\n20 :: `x * x` is the number times itself, not times 2.
+
+: `A(:,j) * k` takes column `j`, counted from 1, and multiplies it by `k`.
+> scaled([[1, 2], [4, 5]], 2, 3) || scaled([[7]], 1, 2) || scaled([[1, 2], [3, 4]], 1, 0)
+def scaled(A, j, k):
+    out = []
+    for row in A:
+        out.append(row[j - 1] * k)
+    return out
+= Column 2 holds 2 and 5, and both are multiplied by 3.
+? [3, 12] :: 1 and 4 are column 1. Column 2 is the second one.
+? [2, 5, 2, 5, 2, 5] :: In Octave `* 3` multiplies every number. It does not repeat them.
+_4 row[j - 1] * k : row[j] * k ; row[j - 1] + k ; row * k
+_3 A : A[j] ; A[j - 1] ; j
+~4 out.append(row[j] * k) :: :: edge: `j` counts from 1, but Python counts from 0.
+~4 out.append(A[j - 1] * k) :: :: name: That is a row of the grid, and `*` repeats it.
+& print(k)
+
+@@ math-rows
+: `solves` says if `x` and `y` make the equation in `row` true.
+> solves([2, 3, 13], 2, 3) || solves([1, 1, 6], 2, 3) || solves([0, 2, 4], 9, 2)
+def solves(row, x, y):
+    left = row[0] * x + row[1] * y
+    right = row[2]
+    return left == right
+= 2 times 2 plus 3 times 3 is 13, and the row ends with 13.
+? False :: 4 plus 9 is 13, the same as the right side.
+? 13 :: The last line asks if both sides are equal.
+_2 row[0] * x + row[1] * y : row[0] + x + row[1] + y ; row[0] * y + row[1] * x ; row[0] * x
+_3 row[2] : row[1] ; y ; row
+~2 left = row[0] * y + row[1] * x :: :: swap: The first number belongs to `x` and the second to `y`.
+~4 return left :: :: type: That is the left side. The question was whether both are equal.
+& print(left)
+
+: Divide the whole row by its first number, so that it starts with 1.
+< row = [4, 6, 10] || row = [1, 2, 3] || row = [-2, 4, 0]
+first = row[0]
+out = []
+for x in row:
+    out.append(x / first)
+print("ROW", out)
+print("STARTS WITH 1", out[0] == 1)
+= 4, 6 and 10 are all divided by 4. The equation stays true.
+? ROW [1.0, 6, 10]\nSTARTS WITH 1 True :: The whole row is divided, not only its first number.
+? ROW [1, 1, 2]\nSTARTS WITH 1 True :: `/` keeps the part after the point.
+_4 x / first : first / x ; x - first ; x // first
+_1 row[0] : row[1] ; row ; row[-1]
+~1 first = row[1] :: :: edge: The first number is at place 0.
+~4 out.append(x - first) :: :: sign: That makes a 0 at the front, not a 1.
+& print(x)
+
+! no order
+row = [5, 10, 20]
+print([x / row[0] for x in row])
+for i in range(3):
+    row[i] = row[i] / row[0]
+print(row)
+= In the loop `row[0]` turns into 1 first, so the rest is divided by 1.
+? [1.0, 2.0, 4.0]\n[1.0, 2.0, 4.0] :: The first turn of the loop changes `row[0]`, and the others use the new one.
+? [1.0, 10.0, 20.0]\n[1.0, 10.0, 20.0] :: Line 2 makes a new list, so there `row[0]` stays 5.
+
+: Take the top row away from the low one until the low one starts with 0.
+< top = [1, 2, 5]\nlow = [3, 7, 16] || top = [1, 4, 0]\nlow = [0, 1, 2] || top = [1, 1, 1]\nlow = [-2, 0, 3]
+k = low[0]
+out = []
+for a, b in zip(top, low):
+    out.append(b - k * a)
+print("TIMES", k)
+print("ROW", out)
+= The low row starts with 3, so the top row is taken away 3 times.
+? TIMES 3\nROW [2, 5, 11] :: The top row is taken away 3 times, not once.
+? TIMES 3\nROW [-8, -19, -43] :: The top row is taken from the low one, not the other way round.
+_4 b - k * a : a - k * b ; b - a ; b + k * a
+_1 low[0] : top[0] ; low[1] ; low
+~4 out.append(b - a) :: :: count: The top row is taken away once, but it takes `k` times.
+~4 out.append(b + k * a) :: :: sign: That adds the top row, so the 3 grows.
+& print(a)
+
+: Two rules must hold at once: x + y = 6 and x - y = 0. Test every point.
+< points = [(2, 4), (3, 3), (4, 2)] || points = [(0, 0)] || points = [(1, 1), (3, 3)]
+rules = [[1, 1, 6], [1, -1, 0]]
+for x, y in points:
+    fits = True
+    for a, b, c in rules:
+        if a * x + b * y != c:
+            fits = False
+    print(x, y, fits)
+= All three add up to 6, but only 3 and 3 are equal.
+? 2 4 True\n3 3 True\n4 2 True :: The second rule wants x and y to be equal.
+? 2 4 False\n3 3 False\n4 2 False :: 3 plus 3 is 6 and 3 minus 3 is 0, so one of them fits.
+_5 a * x + b * y != c : a * x + b * y == c ; a + b != c ; x + y != c
+_6 fits = False : fits = True ; x = 0 ; fits = c
+~7 > :: :: nest: It prints after every rule, not after both.
+~5 if a * x + b * y == c: :: :: logic: It says no when the rule holds, the wrong way round.
+& print(a, b)
+
+: `clear` takes the top row away from the low one until that starts with 0.
+> clear([2, 1, 7], [6, 5, 25]) || clear([4, 2, 2], [2, 1, 1]) || clear([1, 0, 3], [0, 1, 1])
+def clear(top, low):
+    k = low[0] / top[0]
+    out = []
+    for a, b in zip(top, low):
+        out.append(b - k * a)
+    return out
+= 6 divided by 2 is 3, so the top row is taken away 3 times.
+? [0.0, 5, 25] :: The whole row changes, not only its first number.
+? [-6, -1, -17] :: 6 times is too often. The top row starts with 2, so 3 times is enough.
+_2 low[0] / top[0] : low[0] ; top[0] / low[0] ; low[0] - top[0]
+_5 b - k * a : b - k ; a - k * b ; b - a
+~2 k = low[0] :: :: lost: The top row does not start with 1, so this takes too much away.
+~2 k = top[0] / low[0] :: :: swap: The number to clear is divided by the pivot.
+& print(k)
+
+@@ math-systems
+: `low` gives y. Put it into the `top` equation to get x.
+< top = [2, 3, 12]\nlow = [4, 8] || top = [1, 1, 5]\nlow = [1, 5] || top = [2, -1, 0]\nlow = [2, 4]
+y = low[1] / low[0]
+x = (top[2] - top[1] * y) / top[0]
+print("Y", y)
+print("X", x)
+= 8 / 4 is 2. Then 12 minus 3 times 2 is 6, and half of that is 3.
+? Y 2.0\nX 6.0 :: 6 is what two x are worth, so it still gets divided by 2.
+? Y 2.0\nX 9.0 :: 3 times y is taken off before it is divided.
+_2 (top[2] - top[1] * y) / top[0] : top[2] - top[1] * y / top[0] ; (top[2] + top[1] * y) / top[0] ; top[2] / top[0]
+_1 low[1] / low[0] : low[0] / low[1] ; low[1] ; low[1] - low[0]
+~2 x = top[2] - top[1] * y / top[0] :: :: form: Without the parentheses only the last part gets divided.
+~1 y = low[0] / low[1] :: :: swap: The right side is divided by the number in front of y.
+& print(top[0] * x)
+
+: Each row is a real rule, or it can never be true, or it is empty. Print which.
+< rows = [[1, 3, 7], [0, 0, 5], [0, 0, 0]] || rows = [[0, 2, 0]] || rows = [[0, 0, 0]]
+for row in rows:
+    if any(row[:-1]):
+        print("A RULE")
+    elif row[-1] != 0:
+        print("NEVER TRUE")
+    else:
+        print("EMPTY")
+= The second row says 0 = 5, and the last one says 0 = 0.
+? A RULE\nA RULE\nEMPTY :: The 5 is the right side. On the left there are only zeros.
+? A RULE\nEMPTY\nEMPTY :: 0 = 5 is not empty. It is wrong, whatever x and y are.
+_2 any(row[:-1]) : any(row) ; row[0] ; any(row[1:])
+_4 row[-1] != 0 : row[-1] == 0 ; row[0] != 0 ; any(row[:-1])
+~2 if any(row): :: :: name: It looks at the right side too, so 0 = 5 counts as a rule.
+~2 if row[0] != 0: :: :: edge: A rule may start with 0 and have a number after it.
+& print(row)
+
+! no order
+: `kind` says how many answers a tidy system with `n` unknowns has.
+> kind([[1, 0, 2], [0, 1, 3]], 2) || kind([[1, 2, 3], [0, 0, 0]], 2) || kind([[1, 1, 1], [0, 0, 4]], 2)
+def kind(rows, n):
+    pivots = 0
+    for row in rows:
+        if any(row[:-1]):
+            pivots += 1
+        elif row[-1] != 0:
+            return "NONE"
+    if pivots == n:
+        return "ONE"
+    return "MANY"
+= Two real rules for two unknowns, and no row that can never be true.
+? MANY :: That needs an unknown without a rule of its own.
+? NONE :: No row says that 0 is something else.
+_8 pivots == n : pivots != n ; len(rows) == n ; pivots > n
+_4 any(row[:-1]) : any(row) ; row[-1] ; not any(row)
+~8 if len(rows) == n: :: :: count: It counts empty rows too, and those say nothing.
+~4 if any(row): :: :: name: It looks at the right side too, so 0 = 4 counts as a rule.
+
+: `y` is free here. Print three answers and check that x + 2y is 6 each time.
+< start = 0 || start = -1 || start = 10
+for y in range(start, start + 3):
+    x = 6 - 2 * y
+    ok = x + 2 * y == 6
+    print([x, y], ok)
+print("AND SO ON")
+= Every step of y takes 2 off x, so the rule stays true.
+? [6, 0] True\n[5, 1] False\n[4, 2] False\nAND SO ON :: `y` counts double, so `x` goes down by 2.
+? [6, 0] True\n[6, 1] False\n[6, 2] False\nAND SO ON :: `x` is worked out again for every `y`.
+_2 6 - 2 * y : 6 - y ; 6 + 2 * y ; 2 * y - 6
+_3 x + 2 * y == 6 : x + y == 6 ; x == 6 ; y == 6
+~2 x = 6 - y :: :: count: `y` counts double in the rule.
+~3 ok = x + y == 6 :: :: name: That checks another rule, so it says no to right answers.
+& print(start)
+
+! no order
+for row in [[0, 0, 0], [0, 0, 4], [0, 2, 4]]:
+    left = any(row[:-1])
+    right = row[-1] != 0
+    print(left, right)
+= The middle row says 0 = 4, so that system has no answer.
+? False False\nTrue True\nTrue True :: `row[:-1]` leaves the 4 out.
+? True False\nFalse True\nTrue True :: `any` looks for a number that is not 0, and the first row has none.
+
+: Two stars weigh `both` together. One weighs `more` more than the other. Print each.
+< both = 10\nmore = 4 || both = 6\nmore = 0 || both = 9\nmore = 1
+heavy = (both + more) / 2
+light = both - heavy
+print("HEAVY", heavy)
+print("LIGHT", light)
+print("CHECK", heavy - light == more)
+= 7 and 3 make 10, and 7 is 4 more than 3.
+? HEAVY 9.0\nLIGHT 1.0\nCHECK False :: Half of 10 plus 4 is too much. That would be 8 more.
+? HEAVY 5.0\nLIGHT 5.0\nCHECK False :: Then both would weigh the same, but one is heavier.
+_1 (both + more) / 2 : both / 2 + more ; both + more / 2 ; (both - more) / 2
+_2 both - heavy : heavy - both ; both - more ; heavy / 2
+~1 heavy = both + more / 2 :: :: form: Without the parentheses only `more` is cut in half.
+~2 light = both - more :: :: name: What is left without the heavy one is asked for.
+& print(heavy + light)
+
+@@ math-spaces
+: The bridge holds every [x, y] where x is twice y. Print who may walk on it.
+< crowd = [[4, 2], [3, 1], [0, 0]] || crowd = [[-2, -1]] || crowd = [[2, 4]]
+for v in crowd:
+    x, y = v
+    if x - 2 * y == 0:
+        print(v, "HOLDS")
+    else:
+        print(v, "FALLS")
+= Twice 2 is 4 and twice 0 is 0. Twice 1 is not 3.
+? [4, 2] HOLDS\n[3, 1] HOLDS\n[0, 0] HOLDS :: Twice 1 is 2, so 3 does not fit.
+? [4, 2] HOLDS\n[3, 1] FALLS\n[0, 0] FALLS :: 0 is twice 0. The zero vector is on every such bridge.
+_3 x - 2 * y == 0 : 2 * x - y == 0 ; x - y == 0 ; x == 2
+_2 x, y = v : y, x = v ; x = v ; x, y = crowd
+~3 if 2 * x - y == 0: :: :: swap: That asks if y is twice x, the other way round.
+~3 if x > 2 * y: :: :: sign: Twice means exactly twice, not more than twice.
+& print(x)
+
+: The rule is that one of the numbers is 0. Add two such vectors and look again.
+< u = [2, 0]\nv = [0, 3] || u = [2, 0]\nv = [1, 0] || u = [0, 0]\nv = [0, 5]
+s = []
+for a, b in zip(u, v):
+    s.append(a + b)
+print("SUM", s)
+if 0 in s:
+    print("STILL INSIDE")
+else:
+    print("IT LEAKS OUT")
+= Both follow the rule, but their sum has no 0 any more.
+? SUM [2, 3]\nSTILL INSIDE :: There is no 0 in the sum.
+? SUM [2, 0, 0, 3]\nSTILL INSIDE :: The vectors are added place by place, not glued together.
+_3 a + b : a * b ; a ; u + v
+_5 0 in s : 0 not in s ; s == 0 ; 0 in u
+~3 s.append(a * b) :: :: sign: The vectors are added, not multiplied.
+~5 if 0 in u: :: :: name: That asks about `u` again, not about the sum.
+& print(a)
+
+: `on_line` says if `v` is only `u` made longer, shorter or turned around.
+> on_line([2, 3], [-2, -3]) || on_line([2, 3], [4, 5]) || on_line([0, 4], [0, 1])
+def on_line(u, v):
+    left = u[0] * v[1]
+    right = u[1] * v[0]
+    return left == right
+= Times -1 turns it around, and it still lies on the same line.
+? False :: `v` is `u` times -1, so both lie on one line.
+? -6 :: The last line asks if both sides are equal.
+_2 u[0] * v[1] : u[0] * v[0] ; u[1] * v[1] ; u[0] + v[1]
+_3 u[1] * v[0] : u[1] * v[1] ; u[0] * v[0] ; v[0]
+~3 right = u[0] * v[0] :: :: name: It goes crosswise, so the other two numbers are left for this line.
+~4 return u == v :: :: logic: Then only the very same vector would count, no longer one.
+& print(left)
+
+! no order
+u = [0, 0]
+v = [5, 1]
+print(u[0] * v[1] == u[1] * v[0])
+print([3 * x for x in u])
+print(any(u), any(v))
+= Both sides of line 3 are 0. And from zeros you only get zeros.
+? False\n[0, 0]\nFalse True :: 0 times 1 and 0 times 5 are both 0, so they are equal.
+? True\n[0, 0]\nTrue True :: There is nothing but 0 in `u`.
+
+: Both numbers must be 0 or more. Print which stretches of `v` keep that.
+< v = [2, 1] || v = [0, 0] || v = [-1, 3]
+for k in [0, 3, -1]:
+    w = [k * x for x in v]
+    if min(w) >= 0:
+        print(k, w, "OK")
+    else:
+        print(k, w, "OUT")
+= Times -1 both numbers fall below 0, so this is no subspace.
+? 0 [0, 0] OUT\n3 [6, 3] OK\n-1 [-2, -1] OUT :: 0 is allowed, because `>=` takes it.
+? 0 [0, 0] OK\n3 [6, 3] OK\n-1 [-2, -1] OK :: -2 is below 0, so the last one falls out.
+_2 k * x : k + x ; x ; k * v
+_3 min(w) >= 0 : max(w) >= 0 ; min(w) > 0 ; min(v) >= 0
+~3 if max(w) >= 0: :: :: name: One good number is not enough. Both have to be 0 or more.
+~2 w = [k + x for x in v] :: :: sign: Stretching multiplies.
+& print(v)
+
+: Count the different vectors made from 0, 1 or 2 times `u` plus 0 or 1 times `v`.
+< u = [1, 0]\nv = [0, 1] || u = [1, 1]\nv = [2, 2] || u = [0, 0]\nv = [0, 0]
+made = []
+for a in [0, 1, 2]:
+    for b in [0, 1]:
+        p = a * u[0] + b * v[0]
+        q = a * u[1] + b * v[1]
+        if [p, q] not in made:
+            made.append([p, q])
+print("MADE", len(made))
+= Three choices for `a`, two for `b`, and no two of them end at the same place.
+? MADE 5 :: 3 times 2 choices make 6, and here none comes twice.
+? MADE 3 :: Each of the three also comes with one `v` on top.
+_4 a * u[0] + b * v[0] : a * u[0] ; a + b ; a * b
+_6 [p, q] not in made : [p, q] in made ; p not in made ; made != [p, q]
+~6 if made != [p, q]: :: :: logic: That never finds a twin, so the same vector is counted again.
+~5 q = a * u[1] :: :: lost: `v` is left out in the second place.
+& print(p, q)
+
+@@ math-rank
+: Count the rows that still say something. That number is the rank.
+< R = [[2, 1, 0], [0, 0, 3], [0, 0, 0]] || R = [[0, 0]] || R = [[1, 1], [0, 2]]
+rank = 0
+for row in R:
+    if any(row):
+        rank += 1
+print("ROWS", len(R))
+print("RANK", rank)
+= The last row is all zeros, so it does not count.
+? ROWS 3\nRANK 3 :: The last row is all zeros and says nothing.
+? ROWS 3\nRANK 1 :: One number that is not 0 is enough, so the first two rows count.
+_3 any(row) : row ; all(row) ; row[0]
+_4 rank += 1 : rank = 1 ; rank += len(row) ; rank = len(R)
+~3 if row: :: :: type: Only an empty list counts as no. A row of zeros is not empty.
+~3 if all(row): :: :: logic: It wants every number to be other than 0. One is enough.
+& print(row)
+
+: A column without a pivot is free. Print the free ones.
+< pivots = [0, 3]\ncolumns = 5 || pivots = []\ncolumns = 2 || pivots = [0, 1]\ncolumns = 2
+free = []
+for j in range(columns):
+    if j not in pivots:
+        free.append(j)
+print("RANK", len(pivots))
+print("FREE", free)
+= Columns 0 and 3 have a pivot. Of the five, three are left.
+? RANK 2\nFREE [1, 2] :: Column 4 comes after the last pivot, and it is free too.
+? RANK 2\nFREE [1, 2, 4, 5] :: Five columns are numbered from 0 to 4.
+_3 j not in pivots : j in pivots ; j > len(pivots) ; j != pivots
+_2 range(columns) : range(1, columns) ; range(columns + 1) ; range(len(pivots))
+~2 for j in range(columns + 1): :: :: edge: That finds one column more than there is.
+~3 if j in pivots: :: :: logic: That lists the columns with a pivot.
+& print(j)
+
+: `basis` takes the pivot columns out of the matrix.
+> basis([[2, 4, 1], [1, 2, 0]], [0, 2]) || basis([[5]], [0]) || basis([[0, 3], [0, 6]], [1])
+def basis(A, pivots):
+    out = []
+    for j in pivots:
+        out.append([row[j] for row in A])
+    return out
+= Column 0 is 2 and 1. Column 2 is 1 and 0.
+? [[2, 4, 1], [1, 2, 0]] :: Those are the rows. Only columns 0 and 2 are wanted.
+? [[2, 1], [4, 2]] :: That is columns 0 and 1, but the second pivot is in column 2.
+_4 row[j] : A[j] ; row ; j
+_3 pivots : A ; range(len(pivots)) ; row
+~4 out.append(A[j]) :: :: name: That takes a row, not a column.
+~3 for j in range(len(pivots)): :: :: name: It counts the pivots instead of using where they are.
+& print(j)
+
+! no order
+R = [[1, 3], [0, 0], [0, 0], [0, 0]]
+rank = sum([any(row) for row in R])
+print(rank)
+print(len(R) - rank)
+print(len(R[0]) - rank)
+= Three rows say nothing, and one of the two columns is free.
+? 1\n1\n1 :: There are 4 rows, and only one of them says something.
+? 1\n3\n3 :: Free unknowns are counted in columns, and there are only 2.
+
+: Is each vector new, or only a stretched copy of `u`?
+< u = [1, 2]\nothers = [[2, 4], [2, 3]] || u = [3, 0]\nothers = [[1, 0]] || u = [1, 1]\nothers = [[0, 2], [-1, -1]]
+for v in others:
+    if u[0] * v[1] == u[1] * v[0]:
+        print(v, "COPY")
+    else:
+        print(v, "NEW")
+= Twice `u` is [2, 4]. No number turns `u` into [2, 3].
+? [2, 4] NEW\n[2, 3] NEW :: Twice `u` is [2, 4], so that brings nothing new.
+? [2, 4] COPY\n[2, 3] COPY :: 1 becomes 2, so the 2 would have to become 4 and not 3.
+_2 u[0] * v[1] : u[0] * v[0] ; u[1] * v[1] ; u[0] + v[1]
+_2 u[1] * v[0] : u[0] * v[0] ; v[0] ; u[1]
+~2 if u == v: :: :: logic: Then only the very same vector counts as a copy.
+~2 if u[0] * v[0] == u[1] * v[1]: :: :: name: It has to go crosswise, the first of one with the second of the other.
+& print(u)
+
+: Keep a vector only if it is no stretched copy of one that was kept before.
+< given = [[1, 2], [2, 4], [0, 1]] || given = [[1, 1], [3, 3]] || given = [[1, 0], [0, 1]]
+kept = []
+for v in given:
+    new = True
+    for u in kept:
+        if u[0] * v[1] == u[1] * v[0]:
+            new = False
+    if new:
+        kept.append(v)
+print("KEPT", kept)
+= The second one is the first one twice as long. The third one is new.
+? KEPT [[1, 2], [2, 4], [0, 1]] :: The second one is only the first one stretched.
+? KEPT [[1, 2]] :: The third one points another way, so it is kept.
+_6 new = False : new = True ; kept = [] ; v = u
+_8 kept.append(v) : kept = [v] ; kept.append(u) ; kept = v
+~8 kept = [v] :: :: lost: Every new vector throws out the ones before.
+~5 if u == v: :: :: logic: Then only the very same vector counts as a copy.
+& print(new)
+
+@@ math-nullspace
+: `lost` says if the matrix turns `x` into nothing but zeros.
+> lost([[1, 3], [2, 6]], [3, -1]) || lost([[1, 0], [0, 1]], [0, -2]) || lost([[1, 1]], [1, -1])
+def lost(A, x):
+    for row in A:
+        total = 0
+        for a, b in zip(row, x):
+            total += a * b
+        if total != 0:
+            return False
+    return True
+= 3 minus 3 is 0, and 6 minus 6 is 0.
+? False :: Both rows give 0 with this `x`.
+? [0, 0] :: The function answers yes or no, not with the zeros.
+_6 total != 0 : total == 0 ; total > 0 ; x != 0
+_5 a * b : a + b ; a ; b
+~8 > :: :: early: One step in, it says yes after the first row.
+~6 if total > 0: :: :: sign: A sum below 0 is not 0 either.
+& print(total)
+
+: `x + p * y` must be 0. Print the x for each y and check it.
+< p = 5 || p = 0 || p = -2
+for y in [1, 2, -1]:
+    x = -p * y
+    print([x, y], x + p * y)
+print("ALL LOST")
+= The x always cancels out what y brings.
+? [5, 1] 10\n[10, 2] 20\n[-5, -1] -10\nALL LOST :: The x has to cancel out 5 times y, so its sign turns around.
+? [-5, 1] 0\n[-5, 2] 5\n[-5, -1] -10\nALL LOST :: The x changes with y. It is worked out in every turn.
+_2 -p * y : p * y ; -p ; y - p
+_3 x + p * y : x - p * y ; x + y ; p * y
+~2 x = p * y :: :: sign: Both parts pull the same way, so nothing cancels out.
+~2 x = -p :: :: lost: That only fits when y is 1.
+& print(p)
+
+: `x + a * y + b * z` must be 0. Set one of y and z to 1 at a time.
+> basis(2, -3) || basis(0, 0) || basis(1, 1)
+def basis(a, b):
+    out = []
+    for y, z in [(1, 0), (0, 1)]:
+        x = -a * y - b * z
+        out.append([x, y, z])
+    return out
+= With y set to 1 the x is -2. With z set to 1 it is 3.
+? [[2, 1, 0], [-3, 0, 1]] :: The x has to cancel out the rest, so the signs turn around.
+? [[1, 1, 1]] :: One at a time, so there are two vectors.
+_4 -a * y - b * z : a * y + b * z ; -a * y + b * z ; -a - b
+_5 [x, y, z] : [y, z, x] ; [x] ; [x, a, b]
+~4 x = a * y + b * z :: :: sign: The x has to cancel out the rest, not double it.
+~6 > :: :: early: The `return` is inside the loop, so the second vector is missing.
+& print(x)
+
+! no order
+x = [3, -3]
+print(sum(x))
+print(any(x))
+for row in [[1, 1], [1, 0]]:
+    print(row[0] * x[0] + row[1] * x[1])
+= The first row turns `x` into 0. The second one does not.
+? 0\nFalse\n0\n3 :: The sum is 0, but the numbers in `x` are not.
+? 0\nTrue\n0\n-3 :: The second row keeps the first number and drops the other one.
+
+: `x` is an answer already. Add `v` once and then 3 times. The sum must not change.
+< x = [2, 0]\nv = [1, -1] || x = [0, 5]\nv = [0, 0] || x = [1, 1]\nv = [-2, 2]
+for t in [1, 3]:
+    new = []
+    for a, b in zip(x, v):
+        new.append(a + t * b)
+    print(new, "SUM", sum(new))
+print("SUM BEFORE", sum(x))
+= `v` adds up to 0, so any amount of it can be added.
+? [3, -1] SUM 2\n[6, -4] SUM 2\nSUM BEFORE 2 :: Both start from `x`, not from the answer before.
+? [3, -1] SUM 4\n[5, -3] SUM 8\nSUM BEFORE 2 :: -1 and -3 are taken off, so the sum stays at 2.
+_4 a + t * b : a + b ; a * t + b ; t * b
+_3 zip(x, v) : x ; zip(v, v) ; zip(v, x)
+~4 new.append(a + b) :: :: lost: `t` is never used, so both answers are the same.
+~2 new = list(x) :: :: start: The new list has `x` inside already, so it gets too long.
+& print(t)
+
+: `escapes` counts the directions that turn into 0. That is columns minus rank.
+> escapes([[1, 2, 0], [0, 0, 1]]) || escapes([[0, 0]]) || escapes([[1, 0], [0, 1]])
+def escapes(R):
+    rank = 0
+    for row in R:
+        if any(row):
+            rank += 1
+    return len(R[0]) - rank
+= Three columns, and two rows that say something.
+? 0 :: Both rows say something, but there are three columns.
+? 2 :: That is the rank. What is left over is 3 minus 2.
+_6 len(R[0]) - rank : len(R) - rank ; rank ; rank - len(R[0])
+_4 any(row) : row ; all(row) ; not any(row)
+~6 return len(R) - rank :: :: name: It counts the rows, but every column is one direction.
+~4 if row: :: :: type: A row of zeros is not an empty list, so it counts too.
+& print(rank)
+
+@@ math-reduction
+: Go down column `j` to the first number that is not 0. Print its row.
+< A = [[0, 4], [0, 0], [6, 1]]\nj = 0 || A = [[1, 0], [1, 5]]\nj = 1 || A = [[0], [0]]\nj = 0 || A = [[2], [3]]\nj = 0
+place = None
+for i in range(len(A)):
+    if A[i][j] != 0:
+        place = i
+        break
+print("PIVOT ROW", place)
+= Column 0 is 0, 0 and 6. The 6 is in row 2.
+? PIVOT ROW 0 :: The 4 stands in column 1. Column 0 starts with two zeros.
+? PIVOT ROW 6 :: It prints the row, not the number that it finds there.
+_3 A[i][j] != 0 : A[j][i] != 0 ; A[i][j] == 0 ; A[i] != 0
+_5 break : continue ; pass ; place = None
+~5 pass :: :: early: It never stops, so the last row wins instead of the first.
+~3 if A[j][i] != 0: :: :: swap: That goes along a row, not down a column.
+& print(i)
+
+: A pivot must not be 0. If the first row starts with 0, swap the two rows.
+< M = [[0, 2], [5, 1]] || M = [[3, 1], [0, 4]] || M = [[0, 0], [7, 7]]
+if M[0][0] == 0:
+    M[0], M[1] = M[1], M[0]
+for row in M:
+    print(row)
+print("PIVOT", M[0][0])
+= The first row starts with 0, so the rows trade places.
+? [5, 1]\n[5, 1]\nPIVOT 5 :: Both sides of the swap are read first, so no row gets lost.
+? [0, 2]\n[5, 1]\nPIVOT 0 :: `M[0][0]` is 0, so the swap happens.
+_2 M[1], M[0] : M[1], M[1] ; M[0], M[1] ; M[1]
+_1 M[0][0] == 0 : M[0][0] != 0 ; M[0] == 0 ; M[1][0] == 0
+~2 M[0] = M[1] :: :: lost: The first row is overwritten and gone.
+~1 if M[0] == 0: :: :: type: `M[0]` is a whole row, and a list is never 0.
+& print(len(row))
+
+! no order
+M = [[0, 4], [5, 6]]
+M[0] = M[1]
+M[1] = M[0]
+print(M)
+a, b = 1, 2
+a, b = b, a
+print(a, b)
+= Line 2 overwrites the first row, so line 3 has nothing left to bring back.
+? [[5, 6], [0, 4]]\n2 1 :: After line 2 the row with the 0 is gone.
+? [[5, 6], [5, 6]]\n1 2 :: In one line both are read first, so this swap works.
+
+: `tidy` makes row `a` start with 1, and then makes row `b` start with 0.
+> tidy([2, 4, 10], [3, 7, 19]) || tidy([1, 0, 2], [0, 1, 1]) || tidy([4, 2, 6], [2, 1, 3])
+def tidy(a, b):
+    first = a[0]
+    a = [x / first for x in a]
+    m = b[0]
+    b = [y - m * x for x, y in zip(a, b)]
+    return [a, b]
+= Row `a` is cut in half. Then it is taken away 3 times.
+? [[1.0, 2.0, 5.0], [3, 7, 19]] :: Line 5 changes the second row as well.
+? [[2, 4, 10], [0.0, 1.0, 4.0]] :: Line 3 divides the first row by 2 before it is used.
+_5 y - m * x : x - m * y ; y - x ; y + m * x
+_3 x / first : x - first ; first / x ; x
+~5 b = [y - x for x, y in zip(a, b)] :: :: count: Row `a` is taken away once, but it takes `m` times.
+~4 m = a[0] :: :: name: By now that is 1, so too little is taken away.
+& print(m)
+
+: Dividing leaves tiny errors behind. Turn every tiny number into 0.
+< row = [0.1 + 0.2 - 0.3, 5] || row = [0, 0] || row = [-3, 0.0000001]
+clean = []
+for x in row:
+    if abs(x) < 0.000001:
+        x = 0
+    clean.append(x)
+print("ROW", clean)
+print("FIRST WAS 0", row[0] == 0)
+= 0.1 + 0.2 - 0.3 is a tiny bit more than 0, so `==` says no.
+? ROW [0, 5]\nFIRST WAS 0 True :: `row` still holds the tiny number. Only `clean` has the 0.
+? ROW [0, 0]\nFIRST WAS 0 False :: 5 is far from 0, so it stays.
+_3 abs(x) < 0.000001 : x == 0 ; abs(x) > 0.000001 ; x < 0.000001
+_4 x = 0 : x = 1 ; row = 0 ; clean = 0
+~3 if x == 0: :: :: type: The tiny error is not exactly 0, so it slips through.
+~3 if x < 0.000001: :: :: sign: That wipes out every number below 0 too.
+& print(x)
+
+: The second row is done. Clear the number above its pivot and print x and y.
+< top = [1, 2, 8]\nlow = [0, 1, 3] || top = [1, 0, 4]\nlow = [0, 1, 1] || top = [1, -1, 0]\nlow = [0, 1, 5]
+m = top[1]
+top = [a - m * b for a, b in zip(top, low)]
+print("TOP", top)
+print("X", top[2])
+print("Y", low[2])
+= 8 minus 2 times 3 is 2. Now each row holds one answer.
+? TOP [1, 1, 5]\nX 5\nY 3 :: The second row is taken away 2 times, because `m` is 2.
+? TOP [1, 0, 8]\nX 8\nY 3 :: The right side changes too, or the rule is no longer true.
+_2 a - m * b : a - b ; b - m * a ; a + m * b
+_1 top[1] : top[0] ; low[1] ; top[2]
+~2 top = [a - b for a, b in zip(top, low)] :: :: count: The second row is taken away once, but it takes `m` times.
+~4 print("X", top[0]) :: :: name: That is the pivot. The answer stands at the end of the row.
+& print(a)
+
+@@ math-eliminate
+: Row `i` has the pivot of column `j`. Clear that column in all the other rows.
+< A = [[1, 2], [3, 1]]\ni = 0\nj = 0 || A = [[2, 1], [1, 0], [4, 3]]\ni = 1\nj = 0 || A = [[1, 5]]\ni = 0\nj = 0
+for k in range(len(A)):
+    if k != i:
+        m = A[k][j]
+        for c in range(len(A[k])):
+            A[k][c] -= m * A[i][c]
+print(A)
+= The first row is taken away 3 times: 3 - 3, and 1 - 6.
+? [[1, 2], [3, -5]] :: The 3 goes too. That was the whole point.
+? [[0, 0], [0, -5]] :: The row with the pivot is left alone.
+_2 k != i : k == i ; k > i ; k != j
+_5 m * A[i][c] : A[i][c] ; m * A[k][c] ; m
+~2 if k > i: :: :: logic: It only clears the rows below, not the ones above.
+~5 A[k][c] -= A[i][c] :: :: count: The pivot row is taken away once, but it takes `m` times.
+& print(m)
+
+: Go through the columns. A column is free when row `i` has a 0 there.
+< M = [[0, 2, 1], [0, 0, 3]] || M = [[1, 0]] || M = [[1, 0, 0], [0, 0, 5]] || M = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+i = 0
+for j in range(len(M[0])):
+    if i < len(M) and M[i][j] != 0:
+        print(j, "PIVOT IN ROW", i)
+        i += 1
+    else:
+        print(j, "FREE")
+= Column 0 has only zeros. Then every pivot is one row further down.
+? 0 FREE\n1 PIVOT IN ROW 1\n2 PIVOT IN ROW 2 :: `i` only grows after a pivot, so the first one is in row 0.
+? 0 FREE\n1 PIVOT IN ROW 0\n2 FREE :: After the first pivot it looks at row 1, and there is the 3.
+_5 i += 1 : j += 1 ; i = 1 ; i = j
+_3 M[i][j] != 0 : M[j][i] != 0 ; M[i][j] == 0 ; M[i] != 0
+~5 i = j + 1 :: :: name: The row does not follow the column. It only moves on after a pivot.
+~3 if M[i][j] != 0: :: :: edge: After the last row there is no further row to look at.
+& print(M)
+
+: `answer` reads one answer out of a tidy table. Free unknowns are set to 0.
+> answer([[1, 3, 0, 6], [0, 0, 1, -1]], 3) || answer([[0, 1, 4]], 2) || answer([[1, 0, 2], [0, 1, 3]], 2)
+def answer(R, n):
+    x = [0] * n
+    for row in R:
+        if any(row[:n]):
+            x[row.index(1)] = row[n]
+    return x
+= The pivots are in columns 0 and 2. The unknown in the middle is free.
+? [6, -1, 0] :: The second pivot is in column 2, so the -1 goes there.
+? [6, 3, -1] :: The 3 is part of the rule. A free unknown is set to 0.
+_5 row.index(1) : row ; 1 ; row.index(0)
+_5 row[n] : row[n - 1] ; row[0] ; n
+~2 x = [1] * n :: :: start: Then a free unknown would be 1 instead of 0.
+~5 x[row.index(1)] = row[0] :: :: name: That is the start of the row. The answer stands at the end.
+& print(x)
+
+! no order
+R = [[0, 1, 2, 3], [0, 0, 0, 3], [0, 0, 0, 0]]
+for row in R:
+    print(any(row[:3]), row[3] != 0)
+= The second row says 0 = 3, so this system has no answer at all.
+? True True\nTrue True\nFalse False :: `row[:3]` stops before the last number.
+? True True\nFalse True\nFalse True :: The last row is all zeros, the right side too.
+
+: Find the first row from `i` on with something in column `j`, and swap it up.
+< M = [[1, 2], [0, 0], [0, 4]]\ni = 1\nj = 1 || M = [[0, 1], [0, 2]]\ni = 0\nj = 0 || M = [[3]]\ni = 0\nj = 0 || M = [[1, 5, 5], [0, 0, 7]]\ni = 1\nj = 2
+k = i
+while k < len(M) and M[k][j] == 0:
+    k += 1
+if k < len(M):
+    M[i], M[k] = M[k], M[i]
+    print("SWAP", i, k)
+print(M)
+= Row 1 has a 0 in column 1, and row 2 has the 4.
+? SWAP 1 0\n[[0, 0], [1, 2], [0, 4]] :: The search starts at row 1. Row 0 is done already.
+? SWAP 1 1\n[[1, 2], [0, 0], [0, 4]] :: Row 1 has a 0 there, so the search goes on.
+_2 M[k][j] == 0 : M[k][j] != 0 ; M[j][k] == 0 ; M[k] == 0
+_1 k = i : k = 0 ; k = j ; k = 1
+~1 k = 0 :: :: start: It looks at the rows again that are done already.
+~2 while M[k][j] == 0: :: :: edge: When the whole column is 0, it runs past the last row.
+& print(k)
+
+: Put the answer back into every row and compare it with the right side.
+< A = [[1, 2, 5], [3, -1, 1]]\nx = [1, 2] || A = [[2, 0, 4]]\nx = [2, 9] || A = [[1, 1, 0]]\nx = [1, 1]
+for row in A:
+    total = 0
+    for a, b in zip(row, x):
+        total += a * b
+    print(total, row[-1], total == row[-1])
+= 1 plus 4 is 5, and 3 minus 2 is 1. `zip` leaves out the right side.
+? 5 5 True\n5 1 False :: The second row has a minus, so it is 3 minus 2.
+? 3 5 False\n2 1 False :: Every number is multiplied by its unknown first.
+_4 a * b : a + b ; a ; b
+_5 total == row[-1] : total == row[0] ; total != row[-1] ; row == x
+~4 total = a * b :: :: lost: Only the last product is kept.
+~3 for a, b in zip(row, row): :: :: name: The answer in `x` is never used.
+& print(a)

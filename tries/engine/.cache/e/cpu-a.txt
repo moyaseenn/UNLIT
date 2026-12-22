@@ -1,0 +1,3 @@
+1280x720 level 0   old: 253 (town 128, rest 125)   paint: 333 (town 179, rest 154)
+1280x720 level 1   old: 405 (town 197, rest 208)   paint: 639 (town 355, rest 284)
+1280x720 level 2   old: 1052 (town 560, rest 492)   paint: 2042 (town 1457, rest 585)

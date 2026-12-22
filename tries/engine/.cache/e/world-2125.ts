@@ -1,0 +1,555 @@
+/**
+ * The scene: one island, who is on it, the light, and the camera. It knows
+ * where things stand and how they look, and nothing about lessons or saves.
+ */
+import { Color, DoubleSide, FrontSide, Frustum, Group, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, Scene, Vector3, Vector4, type RawShaderMaterial } from 'three'
+import { Body, topAt, type Ground, type Keys, type Ledge, type Line, type Motion, type Rope } from '../move/body'
+import { Ink, LEVELS } from '../render/ink'
+import { loadPaint, OwnSheets } from '../render/paint/load'
+import { LAMPS, ZONES } from '../render/shaders'
+import { Answer } from './answers'
+import { haloMesh, Mover, smokeMesh } from './extras'
+import type { OwnerLook } from '../content/town'
+import { places as cast } from '../content/town/all'
+import { Bones } from './bones'
+import { Crumbs } from './crumbs'
+import { flamePiece, Flock, Lamplighter, LIGHT, shade } from './figures'
+import { frontOf } from './fronts'
+import { Gulls } from './birds'
+import { build, type Built, type Extra, type Island } from './island'
+import type { Halo, Notes } from './kit'
+import { nameMesh } from './letters'
+import { BEACON, CLIMBS, DOOR, H, HIGH, LOW, OWNER, PERCH, ROOF, spanOf, type Climb } from './lot'
+import { Pen, Sink, SIZES, wedges, type V3 } from './pen'
+import { Folk, type Colours, type Holds } from './people'
+import { Sky } from './sky'
+import { FACADE, useStrip, yawAt, type Lot } from './strip'
+import { Swarm, Theft } from './swarm'
+
+/** the zone of things that are always in their own light */
+const ALWAYS = ZONES - 1
+/** seconds the first burst of light takes to cross a building */
+const WAVE = 2
+const REACH = 0.66
+
+export interface Pose { eye: Vector3; look: Vector3; fov: number }
+const pose = (): Pose => ({ eye: new Vector3(), look: new Vector3(), fov: 35 })
+const copy = (a: Pose, b: Pose): void => { a.eye.copy(b.eye); a.look.copy(b.look); a.fov = b.fov }
+const ease = (t: number): number => t * t * (3 - 2 * t)
+
+/** Where on the screen the building goes while code is being written, in CSS pixels. */
+export interface Frame { x0: number; x1: number; y0: number; y1: number; w: number; h: number }
+export type Shot = { k: 'walk' } | { k: 'stage'; lot: number; climb: Climb } | { k: 'pose'; pose: Pose }
+
+interface Glow {
+  /** 0 dark, 1 to 3 floors, 4 everything but the beacon, 5 all of it */
+  level: number
+  /** how high the light stands now, above the street */
+  top: number
+  /** when it was first lit; long ago for what was lit already */
+  at: number
+  /** 1 white hot at the edge, 0 calm */
+  heat: number
+  /** when somebody started to eat the light, and how long that takes */
+  out?: number
+  slow?: number
+}
+const TOPS = [0, H + 0.15, 2 * H + 0.15, 3 * H + 0.15, 4 * H + 0.2, 1e4] as const
+
+class Place {
+  group = new Group()
+  body: Mesh | null = null
+  /** everything of the building that is drawn as one piece: the old part, the painted part, the marks on it */
+  parts: Mesh[] = []
+  notes: Notes
+  movers: Mover[] = []
+  owner: Folk | null = null
+  extras: [Folk, Extra][] = []
+  gulls: Gulls | null = null
+  lift: Lift | null = null
+  /** the letters of every sign on this place, which can be stolen */
+  letters: Theft | null = null
+  private dyn: RawShaderMaterial | null = null
+  constructor(private w: World, readonly i: number, b: Built) {
+    const island = w.island, l = island.strip.lots[i]!, q = island.lots[i]!, ink = w.ink
+    this.notes = b.notes
+    const g = wedges(b.sink, 1)[0]
+    if (g) { this.body = new Mesh(g, w.solid); this.body.userData.s = l.s; this.group.add(this.body); this.parts.push(this.body) }
+    if (w.paint) for (const [sink, mat, order] of [[b.paint, w.paint.solid, 0], [b.marks, w.paint.marks, 3]] as const) {
+      const h = sink?.count ? wedges(sink, 1, !order)[0] : undefined; if (!h) continue
+      const m = new Mesh(h, mat); m.renderOrder = order; if (!order) m.userData.s = l.s; this.group.add(m); this.parts.push(m)
+    }
+    const names = nameMesh(b.notes.words, ink.glyphs, w.sheet); if (names) { this.group.add(names); this.letters = new Theft(names, i + 3) }
+    if (b.notes.halos.length) { const h = haloMesh(b.notes.halos, ink.halo); h.renderOrder = 5; this.group.add(h) }
+    if (b.notes.smoke.length) this.group.add(smokeMesh(b.notes.smoke, w.sheet))
+    if (q.kind === 'house') {
+      const p = new Pen(new Sink()).at(l.s, FACADE, l.y); if (q.flip < 0) p.scale(-1, 1, 1)
+      for (const m of frontOf(q.id).moves ?? []) {
+        const v = new Mover(this.mat(), i, { pos: p.world(...m.at), yaw: yawAt(l.s) }, m.draw, m.move)
+        v.group.scale.x = q.flip; this.movers.push(v); this.group.add(v.group)
+      }
+      this.owner = w.person(cast.get(q.id)?.owner.look ?? { build: 'small', head: 'cap' }, 11 + i * 3); this.owner.zone = i
+    }
+    const set = q.kind === 'set' ? island.sets?.[q.id] : undefined
+    if (set) {
+      const pos = (x: number, y: number, z: number): V3 => w.out(l, x, y, z)
+      for (const m of set.moves ?? []) { const v = new Mover(this.mat(), i, { pos: pos(...m.at), yaw: yawAt(l.s) }, m.draw, m.move); this.movers.push(v); this.group.add(v.group) }
+      for (const e of set.people ?? []) { const f = w.person(e.look, e.seed, e.colours, e.holds); f.zone = i; f.at.set(...pos(...e.at)); f.yaw = yawAt(l.s + e.at[0]) + (e.face ?? 0); this.extras.push([f, e]) }
+      if (set.gulls?.length) { this.gulls = w.gulls(set.gulls.map(([x, y, z]) => ({ p: new Vector3(...pos(x, y, z)), yaw: yawAt(l.s + x) })), i, new Vector3(l.tz, 0, -l.tx)); this.group.add(this.gulls.mesh) }
+      if (set.lift) this.lift = new Lift(w, l, set.lift, this)
+    }
+  }
+  mat(): RawShaderMaterial {
+    if (!this.dyn) { this.dyn = this.w.ink.worldMaterial(true); this.dyn.uniforms.uDynZone!.value = this.i }
+    return this.dyn
+  }
+}
+
+/** A platform that takes you up while you stand on it, waits, and comes down for the next one. */
+export class Lift {
+  readonly ledge: Ledge
+  readonly group = new Group()
+  y: number
+  v = 0
+  /** somebody else decides: 'up', 'down', or nobody */
+  order: 'up' | 'down' | 'stay' | null = null
+  private wait = 0
+  constructor(private w: World, l: Lot, readonly way: { x0: number; x1: number; lo: number; hi: number; z: number; draw(p: Pen): void }, home: Place) {
+    this.y = way.lo; this.ledge = { id: `lift${home.i}`, x0: l.s + way.x0, x1: l.s + way.x1, y: l.y + way.lo, lit: false }
+    const s = new Sink(), p = new Pen(s); p.free(0, 0, 0); way.draw(p)
+    const m = new Mesh(s.build(), home.mat()); m.frustumCulled = false; this.group.add(m)
+    this.group.position.set(...w.out(l, (way.x0 + way.x1) / 2, way.lo, way.z)); this.group.rotation.y = yawAt(l.s); home.group.add(this.group)
+    w.carry(home.i, this.ledge)
+  }
+  /** 0 at the bottom, 1 at the top */
+  get high(): number { return (this.y - this.way.lo) / (this.way.hi - this.way.lo) }
+  update(dt: number, on: Ledge | null, base: number): void {
+    const { lo, hi } = this.way, here = on === this.ledge
+    this.wait = here ? this.wait + dt : Math.max(0, this.wait - dt * 0.4)
+    const go = !this.ledge.lit ? 0 : this.order === 'stay' ? 0 : this.order === 'up' || (this.order !== 'down' && here && this.wait > 0.3) ? 1 : this.y > lo && (this.order === 'down' || this.wait <= 0) ? -1 : 0
+    const left = go > 0 ? hi - this.y : this.y - lo, top = go > 0 ? 3.7 : 2.8, want = go * Math.min(top, Math.sqrt(Math.max(0, 2 * 3.2 * left)))
+    this.v += Math.max(-5 * dt, Math.min(5 * dt, want - this.v)); this.y = Math.max(lo, Math.min(hi, this.y + this.v * dt))
+    this.ledge.y = base + this.y; this.group.position.y = base + this.y
+    void this.w
+  }
+}
+
+export class World {
+  readonly ink: Ink
+  readonly scene = new Scene()
+  readonly camera = new PerspectiveCamera(35, 1, 1, 1200)
+  readonly solid: RawShaderMaterial
+  readonly sheet: RawShaderMaterial
+  readonly body = new Body()
+  readonly kid: Lamplighter
+  island!: Island
+  places: (Place | null)[] = []
+  clock = 0
+  /** what happened to the player's feet this frame */
+  motions: Motion[] = []
+  /** the pole goes up: something is about to be lit */
+  raise = 0
+  frame: Frame = { x0: 0, x1: 1, y0: 0, y1: 1, w: 1, h: 1 }
+
+  private bones = new Bones()
+  private folkMat: RawShaderMaterial
+  /** everybody who is somewhere on this island right now */
+  readonly folk: Folk[] = []
+  private town = new Group()
+  private sky: Sky
+  private sea: Mesh
+  private spot: Mesh
+  private kidMat: RawShaderMaterial
+  private lampHalo: ReturnType<typeof haloMesh>
+  private flock: Flock
+  private lampMoths = [0, 1, 2].map(i => ({ home: new Vector3(), R: 0.55 + i * 0.22, seed: 0.2 + i * 0.31, size: 0.24, speed: 1.5 - i * 0.2 }))
+  private glows: Glow[] = []
+  private answers = new Map<number, (Answer | null)[]>()
+  private ledgeSets: Ledge[][] = []
+  private terraces: Ledge[][] = []
+  private near = new Map<number, Ledge[]>()
+  private wave: { from: Vector3; at: number; lots: number[] } | null = null
+  private hush = -1
+  /** places where everybody is frightened, and until when */
+  private alarms = new Map<number, number>()
+  readonly crumbs: Crumbs
+  /** two arms of moths: the first takes what lies ahead (+s), the second what lies behind */
+  readonly swarms: Swarm[]
+  private sparks: Group[] = []
+  private cast: { at: number; from: Vector3; to: Vector3; done: boolean; then: () => void } | null = null
+  moon = { az: -14, el: 8.5, size: 1 }
+  /** the painted town: null as long as the old look is on */
+  paint: { solid: RawShaderMaterial; marks: RawShaderMaterial; own: OwnSheets } | null = null
+
+  /** Turns the painted look on. Before `open`, because it decides how the houses are built. half: a quarter of the memory, for weak computers. */
+  async usePaint(strips: Blob | string, half = false): Promise<void> {
+    const ink = this.ink, own = new OwnSheets(ink.gl, 6, half ? 2 : 1); ink.setPaint(await loadPaint(ink.gl, strips, half ? 2 : 1)); ink.setOwn(own)
+    this.paint = { solid: ink.paintMaterial(), marks: ink.paintMaterial({ mark: true }), own }; ink.painted = true
+    ink.ink.uSkyInk!.value = ['#57509a', '#393a82', '#262b66', '#191e50'].map(h => new Color(h).convertLinearToSRGB())
+  }
+
+  constructor(canvas: HTMLCanvasElement) {
+    const ink = (this.ink = new Ink(canvas))
+    this.solid = ink.worldMaterial(); this.solid.side = FrontSide
+    this.sheet = ink.worldMaterial(); this.sheet.side = DoubleSide
+    this.scene.add(this.town)
+    this.sky = new Sky(this.sheet); this.scene.add(this.sky.group)
+    this.sea = new Mesh(new PlaneGeometry(2400, 2400, 1, 1).rotateX(-Math.PI / 2), ink.sea); this.sea.frustumCulled = false; this.sea.renderOrder = 70; this.scene.add(this.sea)
+    this.kidMat = ink.worldMaterial(true)
+    this.folkMat = ink.worldMaterial(true, this.bones.tex)
+    this.kid = new Lamplighter(this.kidMat); this.scene.add(this.kid.group)
+    this.spot = shade(this.kidMat, 0.34); this.scene.add(this.spot)
+    const h: Halo = { p: [0, 0, 0], zone: 99, size: 1.12, power: 1.15, tint: 0 }
+    this.lampHalo = haloMesh([h], ink.halo); this.lampHalo.renderOrder = 5; this.scene.add(this.lampHalo)
+    this.flock = new Flock(this.sheet); this.scene.add(this.flock.mesh)
+    this.crumbs = new Crumbs(this.sheet); this.scene.add(this.crumbs.mesh)
+    this.swarms = [77, 131].map(seed => new Swarm(this.sheet, 230, seed)); for (const q of this.swarms) this.scene.add(q.mesh)
+    for (const f of this.lampMoths) this.flock.add(f)
+    this.sparks = [1, 0.62, 0.4].map(k => { const g = new Group(), m = flamePiece(this.kidMat); m.scale.setScalar(k * 1.25); m.position.y = -0.2 * k; g.add(m); g.visible = false; this.scene.add(g); return g })
+    ink.zones[ALWAYS]!.set(0, 0, 0, 1e6)
+  }
+
+  // ---------------------------------------------------------------- the island
+  open(island: Island): void {
+    this.island = island; useStrip(island.strip)
+    for (const o of [...this.town.children]) o.removeFromParent()
+    for (const f of this.folk) f.dispose(); this.folk.length = 0
+    this.places = island.lots.map(() => null); this.answers.clear(); this.near.clear(); this.wave = null
+    this.glows = island.lots.map(() => ({ level: 0, top: 0, at: 0, heat: 0 }))
+    const lots = island.strip.lots
+    lots.forEach((l, i) => {
+      this.ink.zones[i]!.set(...this.doorOf(l, island.lots[i]!.flip), -1); this.ink.spans[i]!.set(l.s0, l.s1, 1e4, 0)
+    })
+    for (let i = lots.length; i < ALWAYS; i++) { this.ink.zones[i]!.set(0, -999, 0, -1); this.ink.spans[i]!.set(-1e5, -1e5, 1e4, 0) }
+    this.lines.length = this.ropes.length = this.walls.length = 0
+    this.ledgeSets = lots.map((l, i) => {
+      const out: Ledge[] = [{ id: `s${i}`, x0: l.s0, x1: l.s1, y: l.y, stone: true, lit: true }], n = lots[i + 1]
+      if (n) {
+        const [a, b] = island.strip.flight(l, n)
+        out[0]!.x1 = a; out.push({ id: `f${i}`, x0: a, x1: b, y: l.y, y1: n.y, stone: true, lit: true }, { id: `e${i}`, x0: b, x1: n.s0 + 0.1, y: n.y, stone: true, lit: true })
+      }
+      const set = island.lots[i]!.kind === 'set' ? island.sets?.[island.lots[i]!.id] : undefined
+      set?.ledges?.forEach((q, n) => out.push({ id: `k${i}.${n}`, x0: l.s + q.x0, x1: l.s + q.x1, y: l.y + q.y, y1: q.y1 === undefined ? undefined : l.y + q.y1, lit: false, bounce: q.bounce }))
+      if (set?.wall !== undefined) this.walls.push({ s: l.s + set.wall, lot: i })
+      set?.lines?.forEach((q, n) => this.lines.push({ id: `l${i}.${n}`, x0: l.s + q.from[0], y0: l.y + q.from[1], x1: l.s + q.to[0], y1: l.y + q.to[1], lit: false }))
+      return out
+    })
+    this.terraces = lots.map((l, i) => {
+      const q = island.lots[i]!
+      return q.kind !== 'house' ? [] : [LOW, HIGH, ROOF, PERCH].map((t, n) => { const s = spanOf(t, q.flip); return { id: `t${i}.${n}`, x0: l.s + s.x0, x1: l.s + s.x1, y: l.y + s.y, lit: false } })
+    })
+    this.ink.shared.uSide!.value = island.strip.side
+    ;(this.ink.sea.uniforms.uShore!.value as { set(x: number, y: number): void }).set(...island.shore)
+    const inks = this.ink.ink.uSkyInk!.value as { set(h: string): { convertLinearToSRGB(): void } }[]
+    island.sky.forEach((h, i) => inks[i]!.set(h).convertLinearToSRGB())
+    this.ink.freshShadows()
+  }
+  /** Where the moon hangs for somebody looking from a pose, so far away from them. */
+  moonFrom(p: Pose, far: number): Vector3 {
+    const m = this.moon, turn = Math.atan2(p.eye.x - p.look.x, p.eye.z - p.look.z) - (m.az * Math.PI) / 180, el = (m.el * Math.PI) / 180
+    return new Vector3(p.eye.x - Math.sin(turn) * Math.cos(el) * far, p.eye.y + Math.sin(el) * far, p.eye.z - Math.cos(turn) * Math.cos(el) * far)
+  }
+  /** Somebody new in town. They stand where `at` says until told otherwise. */
+  person(look: OwnerLook, seed: number, colours?: Partial<Colours>, holds?: Holds): Folk { const f = new Folk(this.bones, this.folkMat, look, seed, colours, holds); this.folk.push(f); this.scene.add(f.mesh); return f }
+  goodbye(f: Folk): void { const i = this.folk.indexOf(f); if (i >= 0) this.folk.splice(i, 1); f.dispose() }
+  gulls(homes: { p: Vector3; yaw: number }[], zone: number, away: Vector3): Gulls { return new Gulls(this.bones, this.folkMat, homes, zone, away) }
+  /** Something else to stand on, lit along with its place. */
+  carry(i: number, l: Ledge): void { l.lit = !!l.stone || (this.glows[i]!.level > 0 && l.y < this.lot(i).y + TOPS[this.glows[i]!.level]!); this.ledgeSets[i]!.push(l); this.near.clear() }
+  private doorOf(l: Lot, flip: number): V3 { return this.out(l, DOOR * flip, 1.4, 0.6) }
+  /** A point given in a building's own metres. */
+  out(l: Lot, x: number, y: number, z: number): V3 { const r = FACADE - z; return [l.x + l.tx * x + l.tz * r, l.y + y, l.z + l.tz * x - l.tx * r] }
+  lot(i: number): Lot { return this.island.strip.lots[i]! }
+
+  /** Build one place now if it isn't there yet. True when something was built. */
+  raiseLot(i: number): boolean {
+    if (i < 0 || i >= this.places.length || this.places[i]) return false
+    useStrip(this.island.strip)
+    const p = new Place(this, i, build(this.island, i, !!this.paint))
+    this.places[i] = p; this.town.add(p.group); this.ink.freshShadows()
+    for (const q of p.notes.platforms) this.carry(i, { id: `x${i}.${this.ledgeSets[i]!.length}`, x0: q.s0, x1: q.s1, y: q.y, lit: false, bounce: q.kind === 'awning' ? 15.5 : undefined })
+    this.near.clear()
+    return true
+  }
+  /** The nearest place that is still missing gets built, one at a time. */
+  buildSome(s: number, n = 1): boolean {
+    const at = this.island.strip.lotAt(s).i
+    let made = false
+    for (let d = 0; d < this.places.length && n > 0; d++) for (const i of d ? [at + d, at - d] : [at]) if (n > 0 && this.raiseLot(i)) { made = true; n-- }
+    return made
+  }
+
+  // ---------------------------------------------------------------- light
+  level(i: number): number { return this.glows[i]?.level ?? 0 }
+  /** Light a place up to a level. Fresh light spreads and glows, light that was always there is just there. */
+  light(i: number, level: number, fresh = true): void {
+    const g = this.glows[i]!, was = g.level
+    g.level = level
+    if (!fresh) { g.at = -99; g.top = TOPS[level]!; g.heat = 0 }
+    else if (!was) { g.at = this.clock; g.top = 0; g.heat = 1 } else if (level > was) g.heat = 1
+    const t = this.terraces[i]!; t.forEach((l, n) => { l.lit = level > n })
+    for (const l of this.ledgeSets[i]!) if (!l.stone) l.lit = l.y < this.lot(i).y + TOPS[level]!
+    for (const l of this.lines) if (l.id.startsWith(`l${i}.`)) l.lit = level > 0
+    this.near.clear()
+  }
+  /** Everything of one place goes dark. */
+  douse(i: number): void { const g = this.glows[i]!; g.level = 0; g.top = 0; g.at = 0; for (const l of [...this.terraces[i]!, ...this.ledgeSets[i]!]) if (!l.stone) l.lit = false; for (const l of this.lines) if (l.id.startsWith(`l${i}.`)) l.lit = false; this.near.clear() }
+  /** Something eats the light of a place: it shrinks to nothing round the door. */
+  snuff(i: number, seconds = 0.6): void { const g = this.glows[i]!; if (!g.level || g.out !== undefined) return; g.out = this.clock; g.slow = seconds }
+  /** Everybody here jumps, and the letters of the signs go up into the air. */
+  alarm(i: number, seconds = 1.5): void { this.alarms.set(i, this.clock + seconds); this.places[i]?.letters?.take() }
+  /** The great wave from a beacon: it lights this place to the top and wakes up everything it passes. */
+  beacon(i: number, also: number[] = []): void {
+    const l = this.lot(i), from = new Vector3(...this.out(l, BEACON.x, BEACON.y, -0.4))
+    this.wave = { from, at: this.clock, lots: [i, ...also] }
+    this.light(i, 5, false); this.hush = -1
+    for (const j of also) this.light(j, 5, false)
+  }
+  /** While one building is being worked on the others lower their voices. */
+  quiet(i: number): void { this.hush = i }
+
+  answer(i: number, n: Climb): Answer {
+    let all = this.answers.get(i)
+    if (!all) this.answers.set(i, (all = Array.from({ length: CLIMBS }, () => null)))
+    if (!all[n]) { all[n] = new Answer(this.lot(i), n, this.island.lots[i]!.flip, this.sheet, this.sheet, this.ink.glyphs, this); this.scene.add(all[n]!.group) }
+    return all[n]!
+  }
+  /** Answers changed shape: the feet have to be told. */
+  settle(): void { this.near.clear() }
+
+  /** The pole goes up, a spark hops to where the light belongs, and then it happens. */
+  kindle(to: V3, then: () => void): void { if (this.cast) return; this.cast = { at: this.clock, from: new Vector3(), to: new Vector3(...to), done: false, then } }
+
+  // ---------------------------------------------------------------- the ground under the feet
+  readonly ropes: Rope[] = []
+  readonly lines: Line[] = []
+  /** what stands in the way while it is lit, and is only an outline when it isn't */
+  private walls: { s: number; lot: number }[] = []
+  readonly ground: Ground = {
+    min: 0.4, max: 1e6,
+    ledges: x => {
+      const i = this.island.strip.lotAt(x).i
+      let list = this.near.get(i)
+      if (!list) { list = [i - 1, i, i + 1].flatMap(j => (j < 0 || j >= this.places.length ? [] : [...this.ledgeSets[j]!, ...this.terraces[j]!, ...(this.answers.get(j) ?? []).flatMap(a => a?.ledges ?? [])])); this.near.set(i, list) }
+      return list
+    },
+    ropes: (x, reach) => this.ropes.filter(r => Math.abs(r.x - x) < reach + 1),
+    lines: (x, reach) => this.lines.filter(l => Math.abs(l.x0 - x) < reach + 2),
+  }
+
+  // ---------------------------------------------------------------- camera
+  shot: Shot = { k: 'walk' }
+  private from = pose(); private goal = pose(); readonly now = pose()
+  private since = 99; private length = 1
+  private walk = { s: 0, lead: 0, lift: 0, liftV: 0, anchor: 0 }
+  go(shot: Shot, seconds = 0.95): void { copy(this.from, this.now); this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds) }
+  /** Stand somewhere at once. */
+  put(s: number, y = this.island.strip.ground(s)): void { this.body.put(s, y); this.walk.s = s; this.walk.lead = 0; this.walk.lift = this.walk.anchor = y - this.island.strip.ground(s); this.walk.liftV = 0; this.since = 99 }
+
+  private aim(dt: number): void {
+    const b = this.body.drawn(), w = this.walk, strip = this.island.strip, g = strip.ground(b.x), h = b.y - g
+    // look ahead, and only follow upwards when the feet have really arrived somewhere higher
+    w.lead += (this.body.face * 2.6 - w.lead) * Math.min(1, dt * 1.5)
+    if (this.body.on || this.body.rope || this.body.line) w.anchor = h; else if (h < w.anchor || h > w.anchor + 3.4) w.anchor += (h - w.anchor) * Math.min(1, dt * 6)
+    const to = Math.max(0, w.anchor - 0.6) * 0.96 + (h - w.anchor) * 0.22, k = 6.5
+    w.liftV += ((to - w.lift) * k * k - 2 * k * w.liftV) * dt; w.lift += w.liftV * dt
+    w.s = b.x + w.lead
+    const p = this.goal
+    if (this.shot.k === 'walk') this.street(w.s, w.lift, p)
+    else if (this.shot.k === 'stage') this.stage(this.shot.lot, this.shot.climb, p)
+    else copy(p, this.shot.pose)
+    this.since += dt
+    const t = ease(Math.min(1, this.since / this.length))
+    this.now.eye.lerpVectors(this.from.eye, p.eye, t); this.now.look.lerpVectors(this.from.look, p.look, t); this.now.fov = this.from.fov + (p.fov - this.from.fov) * t
+    if (this.since >= this.length) copy(this.now, p)
+    const c = this.camera
+    c.fov = this.now.fov; c.position.copy(this.now.eye); c.up.set(0, 1, 0); c.lookAt(this.now.look); c.updateProjectionMatrix(); c.updateMatrixWorld()
+  }
+  rig = { dist: 21, up: 5.4, aim: 4.5 }
+  private street(s: number, lift: number, out: Pose): void {
+    const st = this.island.strip, a = st.angleAt(s), R = st.radiusAt(s), y = st.smoothY(s) + lift, k = st.side, r = this.rig, far = r.dist * Math.max(1, 1.45 / Math.max(0.6, this.camera.aspect))
+    out.eye.set((R + k * far) * Math.cos(a), y + r.up, (R + k * far) * Math.sin(a)); out.look.set(R * Math.cos(a), y + r.aim, R * Math.sin(a)); out.fov = 35
+  }
+  /** Square on to one floor of a building, with the building pushed over to its own side of the screen. */
+  private stage(i: number, n: Climb, out: Pose): void {
+    const l = this.lot(i), flip = this.island.lots[i]!.flip, f = this.frame, tan = Math.tan((35 * Math.PI) / 360)
+    // what has to be in the picture: the answer, the socket and whoever stands beside it
+    let x0 = -5.5, x1 = 3.5
+    if (n === 2) { x0 = -3.5; x1 = 5.5 } else if (n === 3) { x0 = -3.9; x1 = 3.9 } else if (n === 1) { x0 = -3.7; x1 = 4.2 }
+    if (flip < 0) [x0, x1] = [-x1, -x0]
+    const px = Math.min((f.x1 - f.x0) / (x1 - x0), (f.y1 - f.y0) / 6.6), high = f.h / px, dist = high / 2 / tan
+    const mid = (x0 + x1) / 2, off = (f.w / 2 - (f.x0 + f.x1) / 2) / px, up = n * H + 3.1 + ((f.y0 + f.y1) / 2 - f.h / 2) / px
+    const e = this.out(l, mid + off, up, SIGN + dist), t = this.out(l, mid + off, up, SIGN)
+    out.eye.set(...e); out.look.set(...t); out.fov = 35
+  }
+  project(p: V3): { x: number; y: number } {
+    const v = P0.set(...p).project(this.camera)
+    return { x: (v.x * 0.5 + 0.5) * this.ink.width, y: (0.5 - v.y * 0.5) * this.ink.height }
+  }
+
+  // ---------------------------------------------------------------- one frame
+  private lane = 0.9
+  /** gulls went up this frame */
+  scared = false
+  update(dt: number, keys: Keys): Motion[] {
+    this.clock += dt
+    const strip = useStrip(this.island.strip), body = this.body, ink = this.ink
+    this.ground.max = strip.max - 0.4
+    for (const q of this.walls) if (this.level(q.lot) > 0 && body.x < q.s + 0.1) this.ground.max = Math.min(this.ground.max, q.s)
+    this.scared = false
+    for (const p of this.places) p?.lift?.update(dt, body.on, this.lot(p.i).y)
+    this.motions = body.move(dt, keys, this.ground)
+    for (const all of this.answers.values()) for (const a of all) a?.update(dt, body.on)
+    const b = body.drawn(), i = strip.lotAt(b.x).i
+    // on the pavement you walk out in the street, on anything else close to the wall
+    const lane = body.on ? (body.on.stone ? 0.9 : 1.6) : b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane
+    this.lane += (lane - this.lane) * Math.min(1, dt * 9)
+    const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
+    k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
+    this.kidMat.uniforms.uDynZone!.value = i
+    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on && !body.rope, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0) })
+    k.group.rotation.y += yaw; k.group.updateMatrixWorld(true); k.light.copy(LIGHT).applyMatrix4((k as unknown as { hang: Group }).hang.matrixWorld)
+    this.spark(yaw)
+    // the spot of shade falls on whatever is under the feet
+    let under = strip.ground(b.x)
+    for (const l of this.ground.ledges(b.x, 1)) if ((l.lit || l.stone) && b.x > l.x0 && b.x < l.x1) { const y = topAt(l, b.x); if (y <= b.y + 0.05 && y > under) under = y }
+    this.spot.position.set(k.group.position.x, under, k.group.position.z); this.spot.rotation.y = yaw; this.spot.scale.setScalar(Math.max(0.35, 1 - (b.y - under) * 0.16))
+
+    this.aim(dt)
+    this.lights()
+    this.show(i)
+    this.crowd(dt)
+
+    const cam = this.camera, look = this.now.look
+    RIGHT.set(f.tx, 0, f.tz); OUT.set(-f.tz, 0, f.tx)
+    for (const m of this.lampMoths) m.home.copy(k.light)
+    HEAD.set(k.group.position.x, b.y + 1.12, k.group.position.z); this.flock.update(this.clock, RIGHT, UP, OUT, HEAD)
+    this.dust(i, under)
+    this.crumbs.update(dt, RIGHT, UP, OUT)
+    LEFT.set(1, 0, 0).applyQuaternion(cam.quaternion); TOP.set(0, 1, 0).applyQuaternion(cam.quaternion); BACK.set(0, 0, 1).applyQuaternion(cam.quaternion)
+    for (const q of this.swarms) q.update(dt, LEFT, TOP, BACK)
+    for (const p of this.places) {
+      if (!p?.letters) continue
+      const q = this.swarms[p.i >= i ? 0 : 1]!
+      p.letters.update(dt, q.age >= 0 ? q.at(Math.min(1, q.age / q.seconds + 0.2), P0) : P0.set(cam.position.x, cam.position.y + 40, cam.position.z), RIGHT, UP)
+    }
+
+    // the moon is held in the frame and drifts a little as the street turns under it
+    const turn = Math.atan2(cam.position.x - look.x, cam.position.z - look.z), m = this.moon
+    this.sky.moonAz = m.az; this.sky.moonEl = m.el; this.sky.follow(cam.position, turn, this.now.eye.y * 0.02, m.size)
+    ink.moon.set(m.az / 30, Math.max(0.15, (m.el - 4) / 17))
+    ink.ink.uSky!.value.set((Math.atan2(-Math.cos(turn), -Math.sin(turn)) * 180) / Math.PI, 0)
+    const md = turn - (m.az * Math.PI) / 180
+    ink.sea.uniforms.uMoonDir!.value.set(-Math.sin(md), -Math.cos(md)); ink.sea.uniforms.uFwd!.value.set(-Math.sin(turn), -Math.cos(turn))
+    const flick = 1 + 0.018 * Math.sin(this.clock * 9) + 0.012 * Math.sin(this.clock * 14.3)
+    if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1); ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1 * flick)
+    const c = this.lampHalo.geometry.getAttribute('aC'); for (let q = 0; q < 4; q++) c.setXYZW(q, k.light.x, k.light.y, k.light.z, 99); c.needsUpdate = true
+    ink.render(this.scene, cam, this.town, this.walk.s, this.clock)
+    return this.motions
+  }
+
+  /** Feet meet something: dust from stone, sparks from light. */
+  private dust(zone: number, under: number): void {
+    for (const m of this.motions) {
+      FEET.set(this.kid.group.position.x, under + 0.06, this.kid.group.position.z)
+      if (m.k === 'land') { const hard = Math.min(1, m.speed / 16); this.crumbs.throw(m.ledge.stone ? 'dust' : 'spark', FEET, RIGHT, zone, m.ledge.stone ? 4 + Math.round(hard * 7) : 3 + Math.round(hard * 5), 0.5 + hard) }
+      else if (m.k === 'bounce') this.crumbs.throw('spark', FEET, RIGHT, zone, 9, 1.2)
+      else if (m.k === 'jump') this.crumbs.throw('dust', FEET, RIGHT, zone, 4, 0.55)
+      else if (m.k === 'step' && Math.abs(this.body.vx) > 5 && m.ledge.stone) { FEET.addScaledVector(RIGHT, -this.body.face * 0.2); this.crumbs.throw('dust', FEET, RIGHT, zone, 1, 0.3) }
+    }
+  }
+
+  private spark(yaw: number): void {
+    const c = this.cast; if (!c) return
+    const u = (this.clock - c.at - 0.26) / 0.46
+    if (u <= 0) c.from.copy(this.kid.light)
+    this.sparks.forEach((g, i) => {
+      const w = u - i * 0.13; g.visible = w > 0 && w < 1; if (!g.visible) return
+      g.position.lerpVectors(c.from, c.to, w); g.position.y += Math.sin(w * Math.PI) * 1.25
+      g.rotation.set(0, yaw, Math.sin(w * 9) * 0.25); g.scale.set(1 - 0.25 * Math.sin(w * Math.PI), 1 + 0.35 * Math.sin(w * Math.PI), 1)
+    })
+    if (u >= 1 && !c.done) { c.done = true; c.then() }
+    if (u > 1.9) this.cast = null
+  }
+
+  private lights(): void {
+    const ink = this.ink, now = this.clock, focus = P1.copy(this.shot.k === 'stage' ? this.now.look : this.kid.group.position)
+    const wave = this.wave, w = ink.shared.uWave!.value as Vector4, age = wave ? now - wave.at : 0, reach = wave ? 1.5 + 5 * age + 9 * age * age : 0
+    if (wave) { w.set(wave.from.x, wave.from.y, wave.from.z, reach); if (reach > 130) { this.wave = null; w.w = -1 } } else w.w = -1
+    this.glows.forEach((g, i) => {
+      const z = ink.zones[i]!, s = ink.spans[i]!, l = this.lot(i), t = now - g.at
+      const waiting = !!this.wave && (this.wave.lots.includes(i) || g.level === 5), low = this.hush >= 0 && this.hush !== i
+      const want = TOPS[g.level]!
+      g.top = want > 100 ? want : g.top + Math.max(0, Math.min(want - g.top, 0.05 + (want - g.top) * 0.06)); g.heat = Math.max(0, g.heat - 0.007)
+      z.w = !g.level || low ? -1 : t < WAVE ? 1.2 * Math.min(1, t * 8) + 16.5 * (1 - Math.pow(1 - t / WAVE, 1.55)) : 17.7 + (t - WAVE) * 24
+      if (waiting) z.w = this.wave!.lots[0] === i && g.level === 5 ? -1 : low ? -1 : z.w
+      if (g.out !== undefined) { const u = (now - g.out) / (g.slow ?? 0.6); z.w = Math.min(z.w, 19 * (1 - u) * (1 - u) - 1); if (u >= 1) { g.out = undefined; this.douse(i) } }
+      s.z = l.y + g.top; s.w = waiting ? 2 : g.heat
+    })
+    const all: { x: number; y: number; z: number; r: number; d: number }[] = []
+    const add = (p: V3, r: number, past: number): void => { if (past > 0) all.push({ x: p[0], y: p[1], z: p[2], r: r * Math.min(1, 0.4 + past * 0.12), d: Math.hypot(p[0] - focus.x, (p[1] - focus.y) * 1.2, p[2] - focus.z) }) }
+    const at = this.island.strip.lotAt(this.body.x).i
+    for (let i = Math.max(0, at - 3); i <= Math.min(this.places.length - 1, at + 3); i++) {
+      const p = this.places[i]; if (p) for (const l of p.notes.lamps) add(l.p, l.r * REACH, this.past(l.zone, l.p))
+      for (const a of this.answers.get(i) ?? []) if (a) for (const l of a.lamps) add(l.p, l.r * REACH, a.since * 6)
+    }
+    all.sort((a, b) => a.d - b.d)
+    const n = Math.min(all.length, LEVELS[ink.level]!.lamps, LAMPS)
+    for (let k = 0; k < n; k++) { const l = all[k]!; ink.lamps[k]!.set(l.x, l.y, l.z, this.paint ? l.r * Ink.breath(l.x * 3.1 + l.y * 1.7, now) : l.r) }
+    ink.shared.uLampN!.value = n
+  }
+  /** The same sum the shader does: metres since the light went by. */
+  past(i: number, p: V3): number {
+    const z = this.ink.zones[i]!, s = this.ink.spans[i]!, w = this.ink.shared.uWave!.value as Vector4
+    const a = Math.min(z.w - Math.hypot(p[0] - z.x, p[1] - z.y, p[2] - z.z), (s.z - p[1]) * 1.6)
+    return s.w > 1.5 ? Math.max(a, w.w - Math.hypot(p[0] - w.x, p[1] - w.y, p[2] - w.z)) : a
+  }
+
+  /** What an owner does with themselves: shiver in the dark, call you over, watch you work, and get back to it once the light is on. */
+  private keeper(p: Place, level: number, at: number): void {
+    if ((this.alarms.get(p.i) ?? 0) > this.clock) { p.owner!.pose = 'startle'; return }
+    const o = p.owner!, l = this.lot(p.i), flip = this.island.lots[p.i]!.flip, q = OWNER[Math.min(3, level === 5 ? 0 : level) as Climb], near = Math.abs(l.s - this.body.x) < 9
+    o.at.set(...this.out(l, q.x * flip, q.y, q.y ? 0.72 : 0.95)); o.yaw = yawAt(l.s) + 0.3 * flip
+    if (o.pose !== 'talk') o.pose = level === 5 ? (near ? 'wave' : 'work') : near ? (this.shot.k === 'stage' ? 'point' : 'beckon') : 'cold'
+    o.look = near ? this.kid.light : null
+    void at
+  }
+  /** People on the pier: they do what they do, look up when you come by, and huddle when it goes dark. */
+  private passer(f: Folk, e: Extra, l: Lot, lit: boolean): void {
+    const b = this.body, close = Math.abs(l.s + e.at[0] - b.x) < 3.4 && Math.abs(b.y - l.y - e.at[1]) < 5
+    f.look = close && e.pose !== 'work' ? this.kid.light : null
+    for (const [i, until] of this.alarms) if (this.lot(i) === l && until > this.clock) { f.pose = 'startle'; f.pace = 0; return }
+    f.pose = lit ? e.pose : (e.dark ?? 'cold')
+    if (!e.stroll) return
+    const T = e.stroll / 0.85, u = (this.clock + e.seed * 1.7) % (2 * T + 4), out = u < T ? u * 0.85 : u < T + 2 ? e.stroll : u < 2 * T + 2 ? e.stroll - (u - T - 2) * 0.85 : 0, way = u < T ? 1 : u < T + 2 ? 0 : u < 2 * T + 2 ? -1 : 0
+    if (!lit) { f.pace = 0; return }
+    f.at.set(...this.out(l, e.at[0] + out - e.stroll / 2, e.at[1], e.at[2])); f.pace = way * 0.85
+    const yaw = yawAt(l.s + e.at[0]) + (way ? way * 1.35 : 0); f.yaw += Math.atan2(Math.sin(yaw - f.yaw), Math.cos(yaw - f.yaw)) * 0.12
+  }
+  private crowd(dt: number): void {
+    const c = this.now.look
+    for (const p of this.places) if (p?.gulls && p.group.visible) { if (p.gulls.update(dt, this.kid.light)) this.scared = true }
+    for (const f of this.folk) { const far = Math.hypot(f.at.x - c.x, f.at.z - c.z); f.mesh.visible = far < 34; if (f.mesh.visible) f.update(dt) }
+    this.bones.send()
+  }
+  private view = new Frustum(); private lens = new Matrix4()
+  private show(at: number): void {
+    const cam = this.camera, tan = Math.tan((cam.fov * Math.PI) / 360), tall = this.ink.height * this.ink.gl.getPixelRatio()
+    this.view.setFromProjectionMatrix(this.lens.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
+    for (const p of this.places) {
+      if (!p) continue
+      const l = this.lot(p.i), far = Math.hypot(l.x - cam.position.x, l.y - cam.position.y, l.z - cam.position.z), seen = p.parts.some(m => this.view.intersectsBox(m.geometry.boundingBox!))
+      p.group.visible = seen; if (!seen) continue
+      // faces smaller than a pixel or so are left out
+      const ppm = tall / (2 * tan * Math.max(1, far - 6))
+      let k = SIZES.length; while (k > 0 && SIZES[k - 1]! * ppm * ppm < 2) k--
+      for (const m of p.parts) m.geometry.setDrawRange(0, (m.geometry.userData.cuts as number[])[k]!)
+      const lit = this.glows[p.i]!, t = lit.level ? this.clock - Math.max(lit.at, 0) : 0
+      for (const m of p.movers) { const on = this.past(p.i, [m.group.position.x, m.group.position.y, m.group.position.z]) > 0; m.update(on ? Math.max(0.001, lit.at < 0 ? this.clock + 10 : t) : 0) }
+      if (p.owner) this.keeper(p, lit.level, at)
+      for (const [f, e] of p.extras) this.passer(f, e, l, lit.level > 0)
+    }
+  }
+}
+const SIGN = 1
+const P0 = new Vector3(), P1 = new Vector3(), RIGHT = new Vector3(), OUT = new Vector3(), UP = new Vector3(0, 1, 0), HEAD = new Vector3()
+const LEFT = new Vector3(), TOP = new Vector3(), BACK = new Vector3(), FEET = new Vector3()

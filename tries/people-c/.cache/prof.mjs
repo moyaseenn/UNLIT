@@ -1,0 +1,8 @@
+import { createServer } from 'vite'
+const v = await createServer({ configFile: false, root: process.cwd(), server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
+const L = async p => v.ssrLoadModule(p)
+const { CLOSE, STREET } = await L('/src/world/folk/parts.ts')
+const who = {}; for (const n of ['nura', 'dov', 'wen', 'tomasz', 'marisol', 'bo']) who[n] = (await L(`/src/world/folk/stars/${n}.ts`))[n]
+for (const [n, f] of [['street', STREET], ['close', CLOSE]]) for (const k of Object.keys(who)) { let t = 0, g = 0, m; for (let i = 0; i < 24; i++) { const a = performance.now(); m = who[k](f); const b = performance.now(); m.m.skin.geometry(); const c = performance.now(); if (i > 11) { t += b - a; g += c - b } } console.log(n, k, (t / 12).toFixed(1), '+', (g / 12).toFixed(1), 'ms', m.m.skin.tris, 'tris', m.m.skin.sink.count, 'points') }
+if (process.argv[2]) { const { Session } = await import('node:inspector/promises'); const s = new Session(); s.connect(); await s.post('Profiler.enable'); await s.post('Profiler.setSamplingInterval', { interval: 100 }); await s.post('Profiler.start'); for (let i = 0; i < 60; i++) for (const k of Object.keys(who)) who[k](STREET).m.skin.geometry(); const { profile } = await s.post('Profiler.stop'); const self = {}; const dt = profile.timeDeltas, by = new Map(profile.nodes.map(n => [n.id, n])); profile.samples.forEach((id, i) => { const n = by.get(id), k = `${n.callFrame.functionName || 'anon'} ${n.callFrame.url.split('/').pop()}:${n.callFrame.lineNumber}`; self[k] = (self[k] ?? 0) + dt[i] }); const tot = Object.values(self).reduce((a, b) => a + b, 0); Object.entries(self).sort((a, b) => b[1] - a[1]).slice(0, 26).forEach(([k, t]) => console.log((100 * t / tot).toFixed(1) + '%', k)) }
+await v.close()

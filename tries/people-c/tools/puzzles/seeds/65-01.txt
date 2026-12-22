@@ -1,0 +1,293 @@
+@@ 65-strings
+: Call the boat in. Print the four words from top to bottom.
+print("READY")
+print("STEADY")
+print("ROW")
+print("SPLASH")
+= I start at the top and print one line at a time.
+? READY\nROW\nSPLASH\nSTEADY :: That is the alphabet. I follow the lines, not the letters.
+? READY STEADY ROW SPLASH :: Each `print` starts its own line.
+_3 print : write ; Print ; say
+_4 "SPLASH" : SPLASH ; "Splash" ; 'splash'
+~4 print(SPLASH) :: :: quote: Without quotes `SPLASH` is a name, and nothing has that name.
+~2 print("STEADY" :: :: form: Line 2 opens a `(` and never closes it.
+
+: Print what is in `cat`, then the word `cat`.
+< cat = "Biscuit" || cat = "Pepper" || cat = "Sir Nap"
+print(cat)
+print("cat")
+= No quotes means look inside the name. Quotes mean say it exactly.
+? cat\ncat :: The first `cat` has no quotes, so I look up what it holds.
+? Biscuit\nBiscuit :: The second `cat` has quotes, so I say the letters c, a, t.
+_1 cat : "cat" ; "Biscuit" ; Cat
+_2 "cat" : cat ; "Cat" ; "Biscuit"
+~1 print("cat") :: :: quote: Line 1 has quotes, so the cat's real name never shows.
+
+: Print the stall sign, with today's soup on line two.
+< soup = "LENTIL" || soup = "FISH" || soup = "ONION"
+print("SOUP TODAY")
+print(soup)
+print("HOT")
+print("BRING A BOWL")
+= Three lines are said exactly. `soup` is looked up.
+? SOUP TODAY\nsoup\nHOT\nBRING A BOWL :: `soup` has no quotes, so I print what it holds.
+? LENTIL\nHOT\nBRING A BOWL :: Line 1 is a `print` too. It goes on the sign first.
+_2 soup : "soup" ; "LENTIL" ; SOUP
+& print("SOLD OUT")
+~2 print("soup") :: :: quote: The quotes turn `soup` into four letters.
+
+: Print the guest between the two lines of the greeting.
+< guest = "Oma" || guest = "Zaid" || guest = "Lin"
+print("KNOCK KNOCK")
+print("WHO IS THERE")
+print(guest)
+print("COME IN")
+= The first two lines are fixed words. Then I look up `guest`.
+? KNOCK KNOCK\nWHO IS THERE\nguest\nCOME IN :: Only quoted words are printed letter by letter. `guest` has none.
+? KNOCK KNOCK\nOma\nWHO IS THERE\nCOME IN :: `guest` is on line 3, so it is printed third.
+_3 guest : "guest" ; "Oma" ; "COME IN"
+~3 print(quest) :: :: name: Line 3 asks for `quest`. The name is `guest`.
+
+: Print the two signs people may read, and nothing else.
+print("SHOP OPEN")
+# print("KEY IS UNDER THE MAT")
+print("RING THE BELL")
+= `#` makes a note for people. I skip the whole line.
+? SHOP OPEN\nKEY IS UNDER THE MAT\nRING THE BELL :: Line 2 starts with `#`, so I never run it.
+? SHOP OPEN :: The `#` hides one line. Line 3 still runs.
+_1 "SHOP OPEN" : SHOP OPEN ; "SHOP" ; "shop open"
+~3 print("RING THE BEL") :: :: name: One letter is missing. I print exactly what is in the quotes.
+
+: Hang the boat's name over the words `ALL ABOARD` and `MIND THE GAP`.
+< boat = "Salt Wind" || boat = "Old Gull"
+print(boat)
+print("ALL ABOARD")
+print("MIND THE GAP")
+print("TOOT")
+= `boat` is looked up. The rest is said as written.
+? boat\nALL ABOARD\nMIND THE GAP\nTOOT :: `boat` has no quotes, so I print the boat's name.
+? "Salt Wind"\n"ALL ABOARD"\n"MIND THE GAP"\n"TOOT" :: Quotes mark where text starts and ends. They stay in the code.
+_1 boat : "boat" ; "Salt Wind" && 2 "ALL ABOARD" : ALL ABOARD ; "All aboard"
+
+@@ 65-variables
+: Take two lives away and print what is left.
+< lives = 9 || lives = 3 || lives = 2
+print("OUCH")
+lives = lives - 1
+print("OUCH")
+lives = lives - 1
+print(lives)
+= Each line with `=` takes one from what `lives` holds now.
+? OUCH\nOUCH\n8 :: Two lines take one away, not one.
+? OUCH\nOUCH\n9 :: `=` saves the new number over the old one.
+_4 lives - 1 : lives ; 1 ; lives + 1
+~2 lives - 1 :: :: lost: Line 2 works out a number and saves it nowhere.
+~4 lives = 1 :: :: lost: Line 4 forgets the old number and saves a plain 1.
+
+: Print all the lamps there are, old and new together.
+< old = 12\nnew = 5 || old = 1\nnew = 1 || old = 0\nnew = 7
+lamps = old + new
+print("LAMPS")
+print(lamps)
+= I add first, save the answer in `lamps`, then print it.
+? LAMPS\nold + new :: I work out the right side before I save it.
+? LAMPS\n125 :: These are numbers, so `+` adds. It does not put them side by side.
+_1 old + new : old ; new ; old - new
+~1 lamps = old - new :: :: sign: `-` takes away. The lamps have to be added.
+
+: Swap the flag from `RED` to `GREEN`. Print it before and after.
+flag = "RED"
+print(flag)
+flag = "GREEN"
+print(flag)
+= A name holds one thing at a time. Line 3 swaps it.
+? GREEN\nGREEN :: Line 2 runs before the swap. I never look ahead.
+? RED\nRED :: Line 3 puts something new in `flag`. The old text is gone.
+_3 flag : "flag" ; print ; Flag
+& print("flag")
+~3 "GREEN" = flag :: :: swap: The name goes on the left of `=`, the new text on the right.
+
+: Work out the bill: every loaf costs `price`, and the bag costs 1.
+< loaves = 3\nprice = 4 || loaves = 1\nprice = 6 || loaves = 0\nprice = 5
+bread = loaves * price
+bag = 1
+bill = bread + bag
+print(bill)
+= 3 times 4 is 12, and 1 for the bag makes 13.
+? 8 :: That adds everything up. Line 1 multiplies.
+? 12 :: That is `bread`, before the bag is added.
+_1 loaves * price : loaves + price ; price ; loaves
+_3 bread + bag : bread ; bread * bag ; bag
+~1 bread = loaves + price :: :: sign: `+` adds the price once. Each loaf costs it, so it has to be `*`.
+& print(price)
+
+: Keep the old water level, then raise the water by 2. Print both.
+< water = 6 || water = 0 || water = 11
+before = water
+water = water + 2
+print(before)
+print(water)
+= `before` got the number 6. Changing `water` later does not touch it.
+? 8\n8 :: `before` took the number, not a string tied to `water`.
+? 6\n6 :: Line 2 saves a new number in `water`.
+_1 water : water + 2 ; 0 ; before
+~2 before = water + 2 :: :: name: Line 2 saves into `before`, so the old level is lost.
+~3 print(water) :: :: name: Line 3 prints `water` when it should print `before`.
+
+: Six eggs fit in a box. Print how many eggs there are with 2 loose ones.
+< boxes = 2 || boxes = 1 || boxes = 0
+eggs = boxes * 6 + 2
+print(eggs)
+= Times goes before plus: 2 times 6 is 12, then 2 more.
+? 16 :: That adds 6 and 2 first. I do `*` before `+`.
+? 10 :: That adds all three numbers. `*` means times.
+_1 boxes * 6 + 2 : boxes * 8 ; boxes + 6 + 2 ; boxes * 6
+
+@@ 65-first
+: The bill is 5 for each guest and 4 for the table. Print it under `BILL`.
+< guests = 3 || guests = 1 || guests = 0
+food = guests * 5
+bill = food + 4
+print("BILL")
+print(bill)
+= 3 guests eat for 15. The table makes it 19.
+? BILL\n15 :: That is the food alone. Line 2 adds the table.
+? BILL\n27 :: Line 1 multiplies before line 2 adds the 4.
+_2 food + 4 : guests + 4 ; food * 4 ; food
+~4 print(food) :: :: name: Line 4 prints the food and forgets the table.
+~2 bill = guests + 4 :: :: name: Line 2 uses `guests` where it needs `food`.
+
+: Print how many seats are left, then how many are left after 2 more sit down.
+< seats = 10\ntaken = 7 || seats = 6\ntaken = 0 || seats = 2\ntaken = 0
+left = seats - taken
+print("SEATS LEFT")
+print(left)
+print(left - 2)
+= Line 4 prints a smaller number but saves nothing.
+? SEATS LEFT\n3\n3 :: Line 4 takes 2 away before it prints.
+? SEATS LEFT\n7\n5 :: 7 seats are taken. `left` is what remains.
+_1 seats - taken : taken - seats ; seats ; seats + taken
+~1 left = taken - seats :: :: swap: The two names are the wrong way round, so the answer goes below zero.
+& print("FULL")
+
+: One kite needs 2 sticks and 9 of string. Print both totals.
+< kites = 4 || kites = 1 || kites = 0
+sticks = kites * 2
+string = kites * 9
+print("STICKS")
+print(sticks)
+print("STRING")
+print(string)
+= Each number is printed under its own word.
+? STICKS\n8\nSTRING\n8 :: The last line prints `string`, and that is 4 times 9.
+? 8\nSTICKS\n36\nSTRING :: The word is printed first, then its number.
+_2 kites * 9 : sticks * 9 ; kites + 9 ; kites
+~6 print(sticks) :: :: name: The word `STRING` is there, but the number under it is `sticks`.
+~1 sticks = kites + 2 :: :: sign: Two sticks for each kite means times 2, not plus 2.
+
+: Print the score, take off 3 for the fall, and print it again.
+< score = 20 || score = 3 || score = 50
+print(score)
+score = score - 3
+print("FELL")
+print(score)
+= Line 2 runs after the first `print`, so only the second one is lower.
+? 17\nFELL\n17 :: Line 1 prints before anything is taken off.
+? 20\nFELL\n20 :: Line 2 saves the new score.
+_2 score - 3 : 3 ; score ; 3 - score
+~2 score = 3 - score :: :: swap: 3 take away the score is not the score take away 3.
+~4 print("score") :: :: quote: The quotes print the word `score`, not the number.
+
+: A tower has 4 lamps on every floor and 1 on the roof. Print them all.
+< floors = 3 || floors = 1 || floors = 10
+lamps = floors * 4
+lamps = lamps + 1
+print("LAMPS")
+print(lamps)
+= 3 floors give 12. Line 2 adds the one on the roof.
+? LAMPS\n12 :: That is before line 2 adds the roof lamp.
+? LAMPS\n4 :: `lamps + 1` uses 12, the number `lamps` holds by then.
+_2 lamps + 1 : 1 ; floors + 1 ; lamps
+~2 lamps = floors + 1 :: :: lost: Line 2 starts again from `floors` and loses the 12.
+~1 lamps = 3 * 4 :: :: lost: A typed 3 is right for one tower only. The number has to come from `floors`.
+
+: Coats need 6 buttons, shirts need 4. Print how many buttons to buy.
+< coats = 2\nshirts = 3 || coats = 1\nshirts = 0 || coats = 0\nshirts = 5
+buttons = coats * 6 + shirts * 4
+print("BUTTONS")
+print(buttons)
+= 12 for the coats and 12 for the shirts.
+? BUTTONS\n60 :: I multiply both parts first and add last. I do not go left to right.
+? BUTTONS\n15 :: That adds the numbers. `*` means times.
+_1 coats * 6 : coats + 6 ; coats * 4 ; shirts * 6
+
+@@ 65-types
+: Print the kind of value each name holds, first `ticket`, then `seats`.
+< ticket = "40"\nseats = 40 || ticket = "A7"\nseats = 3 || ticket = 9\nseats = "9"
+kind = type(ticket)
+print(kind)
+other = type(seats)
+print(other)
+= Quotes make text, `str`. A bare whole number is an `int`.
+? <class 'int'>\n<class 'int'> :: `ticket` has quotes around it. That makes it text.
+? 40\n40 :: `type` asks what sort of thing it is, not what it says.
+_1 type(ticket) : ticket ; type("ticket") ; type(seats)
+~3 other = type("seats") :: :: quote: With quotes it asks about the word `seats`, and a word is always `str`.
+& print("ticket")
+
+: Stick the two halves of the number plate together.
+< front = "12"\nback = "34" || front = "0"\nback = "7" || front = "AB"\nback = "9"
+print("PLATE")
+plate = front + back
+print(plate)
+print(type(plate))
+= Two texts are joined end to end, and the result is text.
+? PLATE\n46\n<class 'int'> :: Both halves have quotes, so there is nothing to add up.
+? PLATE\n12 34\n<class 'str'> :: `+` puts nothing between them, not even a space.
+_2 front + back : front ; back + front ; "front" + "back"
+~2 plate = back + front :: :: swap: The back half has been stuck on the front.
+
+: Print `True` if the two keys are exactly the same, and `False` if not.
+< mine = 5\nyours = "5" || mine = 5\nyours = 5 || mine = "k"\nyours = "k"
+same = mine == yours
+print("SAME KEY")
+print(same)
+= The number 5 and the text `"5"` are not the same thing.
+? SAME KEY\nTrue :: They look alike, but one is a number and one is text.
+? SAME KEY\n5 :: `==` asks a question. The answer is `True` or `False`.
+_1 == : + ; = = ; ,
+~1 same = "mine" == "yours" :: :: quote: The quotes compare two words, not the two keys.
+
+: Add half a litre to the milk. Print the total and its type.
+< milk = 2 || milk = 0 || milk = 7
+milk = milk + 0.5
+print("MILK")
+print(milk)
+print(type(milk))
+= One number with a point makes the answer a `float`.
+? MILK\n2.5\n<class 'int'> :: 2.5 has a point in it, so it cannot be an `int`.
+? MILK\n20.5\n<class 'str'> :: Both are numbers. They are added, not joined.
+_1 milk + 0.5 : milk + 5 ; 0.5 ; milk
+~1 milk = milk + 5 :: :: count: That adds five whole litres. Half a litre is 0.5.
+
+: Print `True` when the reply is text, and `False` when it is a number.
+< reply = "7" || reply = 7 || reply = "yes"
+kind = type(reply)
+is_text = kind == str
+print("TEXT")
+print(is_text)
+= `"7"` is in quotes, so its type is `str`, and the two match.
+? TEXT\nFalse :: The quotes count. A 7 in quotes is text.
+? TEXT\n<class 'str'> :: Line 2 compares two types. Comparing gives `True` or `False`.
+_2 str : "str" ; int ; reply
+~2 is_text = kind == int :: :: name: Line 2 checks for `int`. Text is `str`.
+~2 is_text = reply == str :: :: name: Line 2 compares the reply itself, not its type.
+
+: Print whether the amounts match, then whether the types match.
+< one = 6\ntwo = 6.0 || one = 6\ntwo = 6 || one = 5\ntwo = 6.0
+print(one == two)
+print(type(one) == type(two))
+_2 type(one) == type(two) : one == two ; type(one) ; type(one == two)
+= Same amount, so `True`. One has a point and one does not, so `False`.
+? True\nTrue :: 6 is an `int` and 6.0 is a `float`. The types differ.
+? False\nFalse :: 6 and 6.0 are the same amount, so `==` says `True`.

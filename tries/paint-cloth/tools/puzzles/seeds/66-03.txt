@@ -1,0 +1,930 @@
+@@ 66-chains
+: The remainder picks the slot. Put every key into its slot and print the table.
+< keys = [7, 4, 9]\nslots = 3 || keys = []\nslots = 2 || keys = [5, 1, 2]\nslots = 2
+table = []
+for i in range(slots):
+    table.append([])
+for key in keys:
+    table[key % slots].append(key)
+print(table)
+= 7 and 4 both leave 1 when shared by 3. 9 leaves 0.
+? [[7], [4], [9]] :: The remainder picks the slot, not the turn.
+? [[9], [4], []] :: Two keys may share a slot. It is a list, so both stay.
+_5 key % slots : key // slots ; slots % key ; key
+_3 table.append([]) : table.append(0) ; table = [] ; table.append(i)
+~5 table[key % slots] = [key] :: :: lost: The new key throws out the one that was there.
+~5 table[key // slots].append(key) :: :: sign: `//` says how often it fits. The slot is what is left over.
+& print(key)
+
+: `get` looks through one slot and gives back the value for the key, or `None`.
+> get([[2, "map"], [6, "key"]], 6) || get([[2, "map"]], 4) || get([], 1)
+def get(row, key):
+    for pair in row:
+        if pair[0] == key:
+            return pair[1]
+    return None
+= The second pair starts with 6, and its other half is `key`.
+? 6 :: 6 is what it looks for. `pair[1]` is the value next to it.
+? map :: 2 is not 6, so the loop goes on to the second pair.
+_3 pair[0] == key : pair[1] == key ; pair == key ; row[0] == key
+_4 pair[1] : pair[0] ; pair ; key
+~4 return pair :: :: name: That gives back the whole pair, key and all.
+~5 > :: :: early: The last `return` is inside the loop, so only the first pair is looked at.
+& print(pair)
+
+: `put` changes the value of a key that is there, or adds a new pair.
+> put([[3, "a"]], 3, "b") || put([], 1, "x") || put([[1, "a"]], 4, "c")
+def put(row, key, value):
+    for pair in row:
+        if pair[0] == key:
+            pair[1] = value
+            return row
+    row.append([key, value])
+    return row
+= The key 3 is there already, so its value is replaced.
+? [[3, 'a'], [3, 'b']] :: A map keeps one value for each key.
+? [[3, 'a']] :: Line 4 writes over the `a`.
+_4 pair[1] = value : pair[0] = value ; pair = value ; value = pair[1]
+_6 [key, value] : [value, key] ; value ; [key]
+~4 pair = [key, value] :: :: lost: That gives the name `pair` to a new list. The one in the row stays the same.
+~5 break :: :: early: After `break` line 6 runs too and adds the pair a second time.
+& print(pair)
+
+! no order
+: Print how full the table is and where every key goes, for 4 slots and for 6.
+< keys = [1, 5, 9] || keys = [2]
+for size in [4, 6]:
+    print("LOAD", len(keys) / size)
+    print([k % size for k in keys])
+= With 4 slots all keys land in slot 1. With 6 they spread out.
+? LOAD 0.75\n[1, 1, 1]\nLOAD 0.5\n[1, 1, 1] :: Another size gives other remainders, so keys move.
+? LOAD 3.0\n[1, 1, 1]\nLOAD 3.0\n[1, 5, 3] :: The load is the number of keys shared by the number of slots.
+_2 len(keys) / size : size / len(keys) ; len(keys) // size ; keys / size
+_3 k % size : k // size ; size % k ; k % 4
+~2 print("LOAD", size / len(keys)) :: :: swap: The slots are shared by the keys. It should be the keys by the slots.
+~3 print([k % 4 for k in keys]) :: :: lost: The old size is still in there, so nothing moves in the bigger table.
+
+: Count how many keys land in each of the 3 slots. Print the fullest one too.
+< keys = [3, 6, 10, 9] || keys = [1] || keys = [2, 4, 5]
+counts = [0, 0, 0]
+for key in keys:
+    slot = key % 3
+    counts[slot] += 1
+print("COUNTS", counts)
+print("FULLEST", max(counts))
+= 3, 6 and 9 leave nothing, so they share slot 0. 10 leaves 1.
+? COUNTS [3, 0, 1]\nFULLEST 3 :: 10 leaves 1, so it goes to slot 1.
+? COUNTS [1, 1, 1]\nFULLEST 1 :: The slots do not take turns. Three keys share slot 0.
+_3 key % 3 : key // 3 ; 3 % key ; key
+_4 counts[slot] += 1 : counts[slot] = 1 ; slot += 1 ; counts[slot] += key
+~4 counts[slot] = 1 :: :: lost: A slot with three keys still says 1.
+~4 counts[slot] += key :: :: count: That adds the keys up. Each key should count as 1.
+& print(slot)
+
+: The map looks in one slot only. Put in 6 and 9, ask for 9 and 2.
+class Map:
+    def __init__(self):
+        self.slots = [[], [], [], []]
+    def add(self, key):
+        self.slots[key % 4].append(key)
+    def has(self, key):
+        return key in self.slots[key % 4]
+m = Map()
+m.add(6)
+m.add(9)
+print(m.has(9), m.has(2), m.slots)
+= 9 is in slot 1. 2 would be in slot 2, but only 6 is there.
+? True True [[], [9], [6], []] :: Slot 2 is not empty, but the key in it is 6.
+? True False [[6, 9], [], [], []] :: 6 leaves 2 and 9 leaves 1, so they go to different slots.
+_5 key % 4 : key // 4 ; 4 % key ; key
+_7 key in self.slots[key % 4] : key in self.slots ; key % 4 in self.slots ; self.slots[key % 4]
+~7 return key in self.slots :: :: name: The table holds lists, so a bare key is never found in it.
+~5 self.slots[0].append(key) :: :: lost: Every key lands in slot 0, and `has` looks somewhere else.
+
+@@ 66-hashing
+: Start at the key's own slot and find the first free one. After the last comes slot 0.
+< table = [9, None, None, 7]\nkey = 3 || table = [None, None]\nkey = 5 || table = [4, None, None]\nkey = 6
+size = len(table)
+for step in range(size):
+    spot = (key + step) % size
+    if table[spot] is None:
+        print("PUT IN", spot)
+        break
+    print("TAKEN", spot)
+= Slot 3 is taken. After it comes slot 0 with the 9, and then 1 is free.
+? TAKEN 3\nPUT IN 1 :: Slot 0 holds the 9, so it is taken as well.
+? TAKEN 3\nTAKEN 0\nPUT IN 1\nPUT IN 2 :: `break` stops at the first free slot.
+_3 (key + step) % size : key % size ; key + step ; step
+_4 table[spot] is None : table[spot] is not None ; spot is None ; table[spot] == 0
+~3 spot = key + step :: :: edge: Without `%` it runs off the end of the table.
+~6 continue :: :: early: `continue` goes on, so the key is put into every free slot.
+& print(step)
+
+: `locate` gives back the slot of the key, or -1. An empty slot ends the search.
+> locate([8, 4, None, None], 4) || locate([None, 5], 4) || locate([None, None, 5], 5) || locate([6, None, 3], 3)
+def locate(table, key):
+    for step in range(len(table)):
+        i = (key + step) % len(table)
+        if table[i] is None:
+            return -1
+        if table[i] == key:
+            return i
+    return -1
+= 4 belongs in slot 0, but 8 is there. The next slot holds it.
+? 0 :: Slot 0 is where the search starts. 8 sits there.
+? -1 :: Slot 0 is not empty, so the search goes on.
+_3 (key + step) % len(table) : key % len(table) ; key + step ; step
+_4 table[i] is None : table[i] == key ; table[i] == 0 ; i is None
+~5 return i :: :: name: An empty slot means that the key is not there. The answer should be -1.
+~8 > :: :: early: The last `return` is inside the loop, so it gives up after one slot.
+& print(i)
+
+: Look for 13. An empty slot ends the search, but a crossed-out one does not.
+< table = [None, 5, "X", 13] || table = [None, 5, None, 13] || table = [13, 5, "X", "X"]
+for spot in [1, 2, 3, 0]:
+    if table[spot] is None:
+        print("NOT HERE")
+        break
+    if table[spot] == 13:
+        print("FOUND AT", spot)
+        break
+    print("WALK PAST", table[spot])
+= The `X` says that something was here once, so it walks on and finds 13.
+? WALK PAST 5\nNOT HERE :: `X` is not `None`, so the walk goes on.
+? WALK PAST 5\nFOUND AT 3 :: Line 8 prints for every slot it walks past, also for the `X`.
+_2 table[spot] is None : table[spot] == "X" ; spot is None ; table is None
+_5 table[spot] == 13 : spot == 13 ; table == 13 ; table[spot] > 13
+~2 if table[spot] == "X": :: :: name: Then a crossed-out slot ends the search, and 13 is never found.
+~7 continue :: :: early: It goes on looking after it has found it.
+& print(spot)
+
+: The slot of a word is what is left of its length after sharing by 4.
+< words = ["lamp", "key", "tin"] || words = ["a"] || words = []
+slots = [[], [], [], []]
+for word in words:
+    slot = len(word) % 4
+    slots[slot].append(word)
+print(slots)
+print("CLASH", len(slots[3]) > 1)
+= 4 letters leave 0. `key` and `tin` both leave 3, so they share a slot.
+? [['lamp'], [], [], ['tin']]\nCLASH False :: Both words stay, because each slot is a list.
+? [[], ['lamp'], [], ['key', 'tin']]\nCLASH True :: 4 shared by 4 leaves 0, not 1.
+_3 len(word) % 4 : len(word) // 4 ; word % 4 ; len(word)
+_4 slots[slot].append(word) : slots[slot] = word ; slots.append(word) ; slot.append(word)
+~4 slots[slot] = [word] :: :: lost: The second word throws out the first.
+~3 slot = len(word) :: :: count: A word of 4 letters asks for slot 4, and there is none.
+& print(slot)
+
+: Count how many slots are looked at before the key turns up.
+< table = [12, 6, 9, 2]\nkey = 9 || table = [8, 5, 7]\nkey = 5 || table = [4]\nkey = 4
+looks = 1
+spot = key % len(table)
+while table[spot] != key:
+    spot = (spot + 1) % len(table)
+    looks += 1
+print("LOOKS", looks, "AT", spot)
+= It starts at slot 1 and finds 6 there. 9 is one slot further on.
+? LOOKS 1 AT 2 :: Slot 1 holds 6, so one look is not enough.
+? LOOKS 3 AT 2 :: It starts at slot 1, not at slot 0.
+_4 (spot + 1) % len(table) : spot + 1 ; (spot - 1) % len(table) ; spot + len(table)
+_2 key % len(table) : 0 ; len(table) % key ; key // len(table)
+~4 spot = spot + 1 :: :: edge: After the last slot it has to go back to slot 0.
+~5 looks = 1 :: :: lost: The count is set back to 1 every time.
+& print(table[spot])
+
+! no order
+size = 4
+for key in [10, 4, 8]:
+    print(key, "GOES TO", key % size)
+print(11 % size == 3 % size)
+= 10 leaves 2. 4 and 8 leave nothing, so they meet in slot 0.
+? 10 GOES TO 2\n4 GOES TO 1\n8 GOES TO 2\nTrue :: `%` gives what is left over, not how often 4 fits.
+? 10 GOES TO 2\n4 GOES TO 0\n8 GOES TO 0\nFalse :: 11 and 3 both leave 3, so they are the same.
+
+@@ 66-recursion
+: `stairs` prints every step down to 1, and then the floor.
+< start = 3 || start = 0 || start = 1
+def stairs(n):
+    if n == 0:
+        print("FLOOR")
+    else:
+        print("STEP", n)
+        stairs(n - 1)
+stairs(start)
+= Every call prints its number and hands one less to the next call.
+? STEP 3\nFLOOR :: Line 6 calls the function again with 2, and that one with 1.
+? FLOOR\nSTEP 1\nSTEP 2\nSTEP 3 :: The `print` comes before the call, so 3 is first.
+_6 stairs(n - 1) : stairs(n) ; print(n - 1) ; stairs(0)
+_2 n == 0 : n == 1 ; n > 0 ; n == 3
+~6 stairs(n) :: :: lost: The number never gets smaller, so it calls itself until the program gives up.
+~2 if n == 1: :: :: edge: It ends one step too early, and from 0 it never ends.
+
+: `total` adds all numbers from 1 up to `n` by calling itself.
+> total(4) || total(0) || total(1)
+def total(n):
+    if n == 0:
+        return 0
+    rest = total(n - 1)
+    return n + rest
+= 4 + 3 + 2 + 1 + 0. Each call adds its own number.
+? 4 :: Line 4 calls the function again, and that answer is added.
+? 24 :: That multiplies them. Line 5 adds.
+_4 total(n - 1) : n - 1 ; total(n) ; total(0)
+_5 n + rest : n * rest ; rest ; n
+~3 return 1 :: :: start: Starting from 1 makes every answer one too big.
+~5 return rest :: :: lost: Each call drops its own number.
+& print(rest)
+
+: `turn` puts the last letter first and turns the rest around in the same way.
+> turn("LAMP") || turn("A") || turn("GO")
+def turn(word):
+    if word == "":
+        return ""
+    last = word[-1]
+    rest = word[:-1]
+    return last + turn(rest)
+= `P` goes first, and then `M`, `A` and `L`.
+? LAMP :: The last letter is put in front, not at the back.
+? PLAM :: `turn(rest)` turns the rest around too.
+_6 last + turn(rest) : turn(rest) + last ; last + rest ; last + turn(last)
+_5 word[:-1] : word[1:] ; word[-1] ; word
+~6 return turn(rest) + last :: :: swap: The letter goes back where it came from, so nothing turns.
+~6 return last + rest :: :: lost: Only the last letter moves. The rest is never turned.
+& print(rest)
+
+: `count` counts the numbers in a list, also in the lists inside it.
+> count([1, [2, 3], [[4, 5]]]) || count([]) || count([[], 5])
+def count(box):
+    total = 0
+    for item in box:
+        if isinstance(item, list):
+            total += count(item)
+        else:
+            total += 1
+    return total
+= 1, then 2 and 3, and then 4 and 5, two lists deep.
+? 3 :: Line 5 opens the inner lists and counts what is in them.
+? 15 :: It counts how many there are. It does not add them up.
+_5 count(item) : 1 ; len(item) ; item
+_4 isinstance(item, list) : isinstance(box, list) ; item == list ; isinstance(list, item)
+~5 total = count(item) :: :: lost: The count from before is thrown away.
+~5 total += len(item) :: :: pick: That counts what lies on top, but does not look any deeper.
+
+! no order
+def split(n):
+    if n == 1:
+        print("ONE")
+    else:
+        split(n // 2)
+        print("HALVED", n)
+split(6)
+= 6 goes down to 3 and then to 1. The other prints come on the way back.
+? HALVED 6\nHALVED 3\nONE :: The call comes before the `print`, so the deepest one prints first.
+? ONE\nHALVED 6 :: The call with 3 prints its own line too.
+
+: `fold` says how many layers a sheet has after folding it. Each fold doubles them.
+> fold(3) || fold(0) || fold(10)
+def fold(times):
+    if times == 0:
+        return 1
+    return 2 * fold(times - 1)
+= 1 layer, doubled three times. 2, 4, 8.
+? 6 :: That is 3 times 2. Doubling starts from the last answer each time.
+? 2 :: Line 4 runs once for every fold, not only once.
+_4 times - 1 : times ; times - 2 ; 0
+_3 1 : 0 ; 2 ; times
+~3 return 0 :: :: start: Twice 0 is still 0, so the answer never grows.
+~4 return 2 + fold(times - 1) :: :: sign: That adds 2 for every fold. Doubling is `*`.
+& print(times)
+
+@@ 66-memo
+: Work out each price only once. After that, take it from the table.
+< sizes = [4, 3, 4] || sizes = [1] || sizes = []
+saved = {}
+for size in sizes:
+    if size not in saved:
+        print("WORK", size)
+        saved[size] = size * size
+    print("PRICE", saved[size])
+print("KNOWN", len(saved))
+= The second 4 is in the table already, so there is no work for it.
+? WORK 4\nPRICE 16\nWORK 3\nPRICE 9\nWORK 4\nPRICE 16\nKNOWN 2 :: Line 3 skips the work for a size that is saved.
+? WORK 4\nPRICE 16\nWORK 3\nPRICE 9\nPRICE 16\nKNOWN 3 :: The 4 is saved once, so there are two keys.
+_3 size not in saved : size in saved ; saved not in size ; size not in sizes
+_5 saved[size] = size * size : saved = size * size ; saved[size] == size * size ; size = saved
+~3 if size not in sizes: :: :: name: Every size is in `sizes`, so the price is never worked out.
+~5 saved = {size: size * size} :: :: lost: The table starts over, so the older prices are forgotten.
+& print(size)
+
+: `ways` counts the ways up `n` stairs with steps of 1 or 2. It saves every answer.
+> ways(4, {}) || ways(0, {}) || ways(30, {})
+def ways(n, saved):
+    if n < 2:
+        return 1
+    if n not in saved:
+        one = ways(n - 1, saved)
+        two = ways(n - 2, saved)
+        saved[n] = one + two
+    return saved[n]
+= 3 ways start with a small step and 2 ways with a big one.
+? 4 :: It counts the ways, not the stairs.
+? 8 :: That doubles each time. Here the last two answers are added.
+_6 ways(n - 2, saved) : ways(n - 2) ; n - 2 ; ways(1, saved)
+_7 one + two : one * two ; one ; saved[n] + 1
+~7 saved[n] = one :: :: lost: The ways that start with a big step are missing.
+~4 if n in saved: :: :: logic: At first nothing is saved, so line 8 finds no answer.
+& print(one)
+
+: Ask for the same square twice with one shared table. Print the sum and the work.
+< a = 5 || a = 0
+saved = {}
+work = []
+def square(n):
+    if n not in saved:
+        work.append(n)
+        saved[n] = n * n
+    return saved[n]
+print(square(a) + square(a))
+print("WORK", work)
+= The second call finds the 25 in the table.
+? 50\nWORK [5, 5] :: Only the first call has to work.
+? 25\nWORK [5] :: Both calls give back 25, and the two are added.
+_4 n not in saved : n in saved ; saved ; n
+_6 saved[n] = n * n : saved = n * n ; n = saved[n] ; saved[n * n] = n
+~6 return n * n :: :: early: The answer goes out before it is saved, so the next call works again.
+~4 if n in saved: :: :: logic: At first nothing is saved, so line 7 finds no answer.
+
+: Take coins from the shelves, but never from two that are next to each other.
+< coins = [3, 6, 2, 5] || coins = [] || coins = [9, 1]
+before = 0
+best = 0
+for c in coins:
+    take = before + c
+    before = best
+    best = max(best, take)
+print("BEST", best)
+= 6 and 5 make 11, and they are not next to each other.
+? BEST 16 :: Taking all four breaks the rule about neighbors.
+? BEST 8 :: 3 and 5 is allowed, but 6 and 5 is more.
+_4 before + c : best + c ; c ; before + best
+_6 max(best, take) : take ; best + take ; min(best, take)
+~4 take = best + c :: :: pick: `best` may hold coins from the shelf right next to it.
+~6 best = take :: :: lost: Taking is not always better. The bigger of the two should stay.
+& print(take)
+
+! no order
+def read(k, data):
+    if k not in data:
+        data[k] = k + 4
+    return data[k]
+box = {2: 100}
+print(read(2, box), read(3, box))
+print(len(box))
+= 2 has an answer already, so the 100 comes back. 3 is worked out and saved.
+? 6 7\n2 :: 2 is in the table, so line 3 never runs for it.
+? 100 7\n1 :: Line 3 puts the new key into the same table.
+
+: Fill the table from small to big. Every number is the sum of the two before it.
+< last = 6 || last = 3 || last = 10
+table = {1: 1, 2: 1}
+for n in range(3, last + 1):
+    table[n] = table[n - 1] + table[n - 2]
+print("NUMBER", last, "IS", table[last])
+print("SAVED", len(table))
+= 1, 1, 2, 3, 5, 8. The sixth one is 8.
+? NUMBER 6 IS 5\nSAVED 5 :: `last + 1` makes sure that number 6 is worked out too.
+? NUMBER 6 IS 6\nSAVED 6 :: It adds the two before it, and those are 3 and 5.
+_2 last + 1 : last ; last - 1 ; 3
+_3 table[n - 2] : table[n] ; n - 2 ; table[2]
+~2 for n in range(3, last): :: :: edge: `range` stops one early, so the last number is never saved.
+~3 table[n] = table[n - 1] + 1 :: :: count: That only counts up by one.
+& print(n)
+
+@@ 66-sort
+: Go once from left to right. Swap two neighbors when the left one is bigger.
+< row = [7, 3, 9, 1] || row = [5] || row = [2, 1]
+for i in range(len(row) - 1):
+    j = i + 1
+    if row[i] > row[j]:
+        row[i], row[j] = row[j], row[i]
+print(row)
+= 7 swaps with 3 and stays before 9. Then 9 swaps with 1.
+? [1, 3, 7, 9] :: One pass only carries the biggest to the end.
+? [3, 7, 9, 1] :: At the last step 9 and 1 are swapped too.
+_3 row[i] > row[j] : row[i] < row[j] ; i > j ; row[i] > row[0]
+_1 len(row) - 1 : len(row) ; len(row) - 2 ; 1
+~4 row[i] = row[j] :: :: lost: The number on the left is written over before anybody saved it.
+~1 for i in range(len(row)): :: :: edge: The last one has no neighbor on its right, so the program stops.
+& print(i)
+
+! no order
+a = [8, 2]
+a[0] = a[1]
+a[1] = a[0]
+b = [8, 2]
+b[0], b[1] = b[1], b[0]
+print(a, b)
+= Line 2 writes over the 8, so it is gone. Line 5 swaps both at once.
+? [2, 8] [2, 8] :: Line 2 leaves no 8 behind for line 3.
+? [2, 8] [2, 2] :: It is the other way round. Line 5 is the one that swaps.
+
+: Slide the new number to the left until the one before it is not bigger.
+< row = [2, 5, 9]\nnew = 4 || row = []\nnew = 3 || row = [1, 2]\nnew = 7 || row = [5, 6]\nnew = 1
+row.append(new)
+i = len(row) - 1
+while i > 0 and row[i - 1] > row[i]:
+    row[i - 1], row[i] = row[i], row[i - 1]
+    i -= 1
+print(row)
+= 9 and 5 are bigger than 4, so 4 slides past both.
+? [2, 5, 4, 9] :: 5 is bigger than 4 as well, so it slides once more.
+? [4, 2, 5, 9] :: 2 is not bigger than 4, so the sliding ends there.
+_3 row[i - 1] > row[i] : row[i - 1] < row[i] ; row[i - 1] > 0 ; i > row[i]
+_5 i -= 1 : i += 1 ; i = 0 ; row -= 1
+~5 i = 0 :: :: early: After one swap it stops looking.
+~3 while i > 0: :: :: logic: Without the second question every new number slides all the way to the front.
+& print(new)
+
+: Both rows are sorted. Take the smaller front number until one row is used up.
+< a = [1, 6]\nb = [2, 4, 9] || a = []\nb = [3] || a = [5]\nb = [5]
+out = []
+while a and b:
+    if a[0] <= b[0]:
+        out.append(a.pop(0))
+    else:
+        out.append(b.pop(0))
+print(out + a + b)
+= 1, 2, 4, 6, and then the 9 that is left over.
+? [1, 2, 4, 6] :: Line 7 adds whatever is left in `a` and `b`.
+? [1, 6, 2, 4, 9] :: It compares the two front numbers every time.
+_3 a[0] <= b[0] : a[0] >= b[0] ; len(a) <= len(b) ; a[0] <= b[-1]
+_7 out + a + b : out ; a + b ; out + a
+~3 if a[0] >= b[0]: :: :: sign: It takes the bigger front number every time.
+~7 print(out) :: :: lost: The row that is not used up yet is left behind.
+& print(a)
+
+: Find the smallest number and swap it with the one at the front.
+< row = [6, 2, 8, 1] || row = [3] || row = [1, 5]
+small = 0
+for i in range(len(row)):
+    if row[i] < row[small]:
+        small = i
+row[0], row[small] = row[small], row[0]
+print(row)
+= 1 is the smallest. It changes places with the 6.
+? [1, 6, 2, 8] :: The 6 goes where the 1 was. Nobody else moves.
+? [1, 2, 6, 8] :: Only two numbers change places. The rest is not sorted yet.
+_3 row[i] < row[small] : row[i] < small ; i < small ; row[i] > row[small]
+_4 small = i : small = row[i] ; i = small ; row[0] = i
+~4 small = row[i] :: :: name: That saves the number. Line 5 needs its place.
+~5 row[0] = row[small] :: :: lost: The old front number is written over and gone.
+& print(small)
+
+! no order
+a = [9, 4]
+b = [8, 5]
+out = []
+while a and b:
+    if a[0] > b[0]:
+        out.append(a.pop(0))
+    else:
+        out.append(b.pop(0))
+    print(out)
+print("LEFT", a + b)
+= The bigger front number goes first each time. The 4 is left over.
+? [9]\n[9, 4]\nLEFT [8, 5] :: After the 9 it compares 4 with 8, and 8 is bigger.
+? [9]\n[9, 8]\n[9, 8, 5]\n[9, 8, 5, 4]\nLEFT [] :: The loop ends as soon as one row is empty.
+
+@@ 66-sorts
+: Make passes until one goes by without a swap. Print the sorted row.
+< row = [3, 1, 2] || row = [] || row = [4, 3, 2, 1]
+swapped = True
+while swapped:
+    swapped = False
+    for i in range(len(row) - 1):
+        j = i + 1
+        if row[i] > row[j]:
+            row[i], row[j] = row[j], row[i]
+            swapped = True
+print(row)
+= 3 swaps with 1 and then with 2. The next pass has nothing to do.
+? [1, 3, 2] :: The pass goes on to the end, so 3 and 2 are swapped as well.
+? [3, 2, 1] :: `>` moves the big ones to the right.
+_8 swapped = True : swapped = False ; row = swapped ; break
+_6 row[i] > row[j] : row[i] < row[j] ; i > j ; row[i] > row[0]
+~8 swapped = False :: :: lost: After a swap it has to look again, but this says that it is done.
+~6 if row[i] < row[j]: :: :: sign: `<` moves the small ones to the right.
+
+: Slide every new number to the left until it fits. Print the row after each one.
+< numbers = [5, 2, 4] || numbers = [1] || numbers = [3, 2, 1]
+row = []
+for n in numbers:
+    row.append(n)
+    i = len(row) - 1
+    while i > 0 and row[i - 1] > row[i]:
+        j = i - 1
+        row[i], row[j] = row[j], row[i]
+        i = j
+    print(row)
+= 2 slides past 5. Then 4 slides past 5 and stops behind the 2.
+? [5]\n[5, 2]\n[5, 2, 4] :: The `while` slides each new number before the row is printed.
+? [5]\n[2, 5]\n[4, 2, 5] :: 2 is not bigger than 4, so 4 stops behind it.
+_5 row[i - 1] > row[i] : row[i - 1] < row[i] ; i > row[i] ; row[0] > row[i]
+_8 i = j : i = 0 ; j = i ; i += 1
+~8 i = 0 :: :: early: It slides one place and then stops looking.
+~5 while i > 0 and row[i - 1] < row[i]: :: :: sign: `<` slides the big numbers to the front.
+
+: Sort the runners by their time. Equal times keep the order of the list.
+< runs = [["Ola", 41], ["Bo", 39], ["Ida", 41]] || runs = [["Al", 9], ["Cy", 3]]
+def by_time(run):
+    return run[1]
+for run in sorted(runs, key=by_time):
+    print(run[0], run[1])
+= Bo is the fastest. Ola and Ida tie, and Ola was first in the list.
+? Bo 39\nIda 41\nOla 41 :: On a tie `sorted` keeps the order of the list, not of the alphabet.
+? Ola 41\nIda 41\nBo 39 :: The smallest time comes first.
+_2 run[1] : run[0] ; run ; runs[1]
+_3 key=by_time : key=by_time() ; by_time ; key="time"
+~2 return run[0] :: :: pick: That sorts by name, not by time.
+~3 for run in sorted(runs): :: :: lost: Without a key it sorts by the first item, and that is the name.
+& print(runs)
+
+: `champ` finds the best of each half and keeps the bigger one.
+< row = [3, 8, 5] || row = [4]
+def champ(a):
+    if len(a) == 1:
+        return a[0]
+    mid = len(a) // 2
+    left = champ(a[:mid])
+    right = champ(a[mid:])
+    print(left, "MEETS", right)
+    return max(left, right)
+print("WINNER", champ(row))
+= The right half has to be settled first. Then 3 meets its winner.
+? 3 MEETS 8\n8 MEETS 5\nWINNER 8 :: Both halves are finished before line 7 prints.
+? 8 MEETS 5\n3 MEETS 5\nWINNER 5 :: `max` sends the 8 back up, not the 5.
+_5 a[:mid] : a[mid] ; a[mid:] ; mid
+_8 max(left, right) : left + right ; left ; min(left, right)
+~2 if len(a) == 0: :: :: edge: A list with one number is split again and again and never gets smaller.
+~8 return left :: :: lost: The best of the right half is thrown away.
+
+! no order
+words = ["fig", "apple", "kiwi"]
+print(sorted(words))
+print(sorted(words, key=len))
+print(words)
+= Without a key it goes by the alphabet. The old list stays as it was.
+? ['apple', 'fig', 'kiwi']\n['fig', 'kiwi', 'apple']\n['fig', 'kiwi', 'apple'] :: `sorted` gives back a new list and does not touch the old one.
+? ['apple', 'fig', 'kiwi']\n['apple', 'kiwi', 'fig']\n['fig', 'apple', 'kiwi'] :: `key=len` puts the shortest word first.
+
+: Put the people in order of rooms, and inside each room in order of names.
+< people = [["Wim", 2], ["Ada", 1], ["Bo", 2]] || people = [["Cy", 1], ["Al", 1]] || people = [["Al", 9], ["Cy", 3]]
+def name(p):
+    return p[0]
+def room(p):
+    return p[1]
+people = sorted(people, key=name)
+people = sorted(people, key=room)
+for p in people:
+    print(p[1], p[0])
+= The second sort keeps the names in order inside each room.
+? 1 Ada\n2 Wim\n2 Bo :: Line 5 has put Bo before Wim, and line 6 leaves that alone.
+? 2 Bo\n2 Wim\n1 Ada :: The smallest room number comes first.
+_5 name : room ; p ; name()
+_6 room : name ; room() ; p
+~6 people = sorted(people, key=name) :: :: name: Both sorts go by name, so the rooms are mixed up.
+~5 people = sorted(people, key=room) :: :: name: Both sorts go by room, so the names inside a room stay mixed.
+& print(people)
+
+@@ 66-quick
+: Split the row around its first number, into the smaller ones and the bigger ones.
+< row = [6, 3, 9, 1, 7] || row = [5] || row = [2, 2, 8]
+pivot = row[0]
+low = [n for n in row if n < pivot]
+high = [n for n in row if n > pivot]
+print("LOW", low)
+print("HIGH", high)
+= 3 and 1 are under 6, and 9 and 7 are over it. They keep their order.
+? LOW [1, 3]\nHIGH [7, 9] :: Nothing is sorted yet. It only splits.
+? LOW [6, 3, 1]\nHIGH [9, 7] :: 6 is not less than 6, so the pivot is in neither list.
+_2 n < pivot : n > pivot ; n <= pivot ; row < pivot
+_3 n > pivot : n < pivot ; n >= pivot ; pivot
+~3 high = [n for n in row if n >= pivot] :: :: edge: `>=` puts the pivot itself in with the bigger ones.
+~1 pivot = row[-1] :: :: pick: The pivot should be the first number, not the last.
+& print(pivot)
+
+: `quick` sorts the low part and the high part, with the equal ones in between.
+> quick([3, 2, 1]) || quick([]) || quick([2, 5, 2, 9, 8])
+def quick(row):
+    if len(row) < 2:
+        return row
+    p = row[0]
+    low = [n for n in row if n < p]
+    same = [n for n in row if n == p]
+    high = [n for n in row if n > p]
+    return quick(low) + same + quick(high)
+= 2 and 1 go to the left of 3 and are sorted there in the same way.
+? [2, 1, 3] :: `quick(low)` sorts the left part as well.
+? [3, 1, 2] :: The small ones go to the left of the 3.
+_8 quick(low) + same + quick(high) : low + same + high ; quick(high) + same + quick(low) ; quick(low) + quick(high)
+_6 n == p : n != p ; n >= p ; p
+~8 return low + same + high :: :: lost: The parts are put together, but nobody sorted them.
+~6 same = [p] :: :: count: Only one copy of the pivot is kept, so its twins are lost.
+& print(low)
+
+: Swap everything up to the last number to the left. Then put the last one behind it.
+< row = [8, 1, 6, 4] || row = [2] || row = [1, 2, 3]
+slot = 0
+for i in range(len(row) - 1):
+    if row[i] <= row[-1]:
+        row[slot], row[i] = row[i], row[slot]
+        slot += 1
+row[slot], row[-1] = row[-1], row[slot]
+print(row, slot)
+= Only 1 goes to the left. Then the 4 takes the next place.
+? [1, 4, 8, 6] 1 :: The 8 changes places with the 4. Nothing slides along.
+? [1, 8, 6, 4] 1 :: Line 6 puts the 4 right behind the small ones.
+_5 slot += 1 : slot = i ; i += 1 ; slot = 1
+_3 row[i] <= row[-1] : row[i] >= row[-1] ; i <= row[-1] ; row[i] <= slot
+~6 row[-1] = row[slot] :: :: lost: The last number is written over before it was moved.
+~5 slot = 1 :: :: lost: The marker never gets past 1, so later ones land on top of each other.
+& print(i)
+
+: `group` says where a place falls when `low` are smaller and `same` are equal.
+> group(2, 1, 2) || group(2, 1, 1) || group(0, 1, 5) || group(2, 1, 3)
+def group(low, same, place):
+    if place < low:
+        return "SMALLER"
+    if place < low + same:
+        return "EQUAL"
+    return "BIGGER"
+= Places 0 and 1 are for the two smaller ones. Place 2 is next.
+? SMALLER :: Two smaller ones take places 0 and 1, not place 2.
+? BIGGER :: 2 is less than 2 + 1, so it is not past the equal ones.
+_2 place < low : place <= low ; low < place ; place < same
+_4 low + same : same ; low ; low * same
+~2 if place <= low: :: :: edge: Counting starts at 0, so place `low` is not a smaller one any more.
+~4 if place < same: :: :: lost: The smaller ones come first, so they have to be added.
+& print(place)
+
+: Split off the first number, keep only the bigger ones, and count the splits.
+< row = [1, 2, 3, 4] || row = [] || row = [5, 9, 7]
+splits = 0
+while row:
+    pivot = row[0]
+    row = [n for n in row if n > pivot]
+    splits += 1
+print("SPLITS", splits)
+= The row is sorted, so every split takes off only one number.
+? SPLITS 2 :: Cutting it in half would need a pivot from the middle.
+? SPLITS 1 :: The `while` goes on as long as something is bigger.
+_4 n > pivot : n < pivot ; n > n ; n > row
+_3 row[0] : row[-1] ; row ; max(row)
+~3 pivot = row[-1] :: :: pick: The last number is the biggest here, so nothing is left after one split.
+~5 splits = 1 :: :: lost: The count never gets past 1.
+& print(pivot)
+
+! no order
+row = [5, 2, 5, 9, 5]
+p = row[0]
+low = [n for n in row if n < p]
+same = [n for n in row if n == p]
+print(low + same)
+print(len(low), len(same), len(row))
+= One number is smaller, and three are equal to 5.
+? [2, 5]\n1 1 5 :: The list keeps every copy of the 5.
+? [5, 2, 5, 5]\n1 3 5 :: `low + same` puts the low ones first.
+
+@@ 66-trees
+: Walk down to the goal. Smaller goes left, bigger goes right.
+< tree = [8, [3, [], [5, [], []]], [10, [], []]]\ngoal = 5 || tree = [8, [3, [], [5, [], []]], [10, [], []]]\ngoal = 10 || tree = [8, [], []]\ngoal = 4
+while tree != []:
+    key, left, right = tree
+    print(key)
+    if key == goal:
+        break
+    if goal < key:
+        tree = left
+    else:
+        tree = right
+= 5 is less than 8, so left. 5 is more than 3, so right.
+? 8\n3\n5\n10 :: It only walks one way down. The other side is never seen.
+? 8\n5 :: 5 hangs below the 3, so it passes the 3 first.
+_6 goal < key : goal > key ; goal < 0 ; goal == left
+_7 left : right ; [] ; key
+~6 if goal > key: :: :: sign: The big ones are looked for on the left, where only small ones are.
+~7 tree = right :: :: name: Both ways lead to the right.
+
+: `walk` prints the whole tree in order, the smallest key first.
+< tree = [5, [2, [], []], [9, [], []]] || tree = [4, [], []] || tree = [7, [1, [], [3, [], []]], []]
+def walk(tree):
+    if tree != []:
+        key, left, right = tree
+        walk(left)
+        print(key)
+        walk(right)
+walk(tree)
+= Everything on the left comes before the 5, and the rest comes after it.
+? 5\n2\n9 :: The left side is finished before line 5 prints the 5.
+? 9\n5\n2 :: `walk(left)` comes first, so the small ones lead.
+_4 walk(left) : walk(right) ; print(left) ; left
+_2 tree != [] : tree == [] ; tree is None ; tree == [5]
+~4 walk(right) :: :: name: The right side is walked twice and the left side never.
+~6 print(right) :: :: lost: That shows the right side as a list. It should be walked too.
+& print(tree)
+
+: `size` counts the nodes of a tree. An empty tree has none.
+> size([4, [1, [], []], []]) || size([]) || size([5, [3, [1, [], []], []], [8, [], []]])
+def size(tree):
+    if tree == []:
+        return 0
+    key, left, right = tree
+    return 1 + size(left) + size(right)
+= The 4 and the 1 below it. The empty places count as 0.
+? 3 :: `[]` is an empty place, not a node.
+? 5 :: It counts the nodes. It does not add their keys.
+_5 1 + size(left) + size(right) : size(left) + size(right) ; 1 + size(left) ; key + size(left)
+_3 0 : 1 ; tree ; 2
+~3 return 1 :: :: start: Now every empty place is counted as a node.
+~5 return 1 + size(left) :: :: lost: The right side is never counted.
+& print(key)
+
+: `height` counts the nodes on the longest way down.
+> height([4, [1, [], [2, [], []]], []]) || height([]) || height([5, [3, [], []], [8, [], []]]) || height([4, [], [9, [], []]])
+def height(tree):
+    if tree == []:
+        return 0
+    key, left, right = tree
+    below = max(height(left), height(right))
+    return 1 + below
+= 4, then 1, then 2. That is three levels.
+? 2 :: 2 hangs below the 1, one more level down.
+? 1 :: The left side is not empty, and `max` takes the longer side.
+_5 max(height(left), height(right)) : min(height(left), height(right)) ; height(left) ; height(left) + height(right)
+_6 1 + below : below ; key + below ; 1
+~5 below = min(height(left), height(right)) :: :: sign: `min` takes the shorter side.
+~5 below = height(left) + height(right) :: :: count: That adds both sides. Only the longer one should count.
+& print(below)
+
+: The smallest key is as far left as you can go. Print the way there.
+< tree = [8, [3, [1, [], []], []], [9, [], []]] || tree = [5, [], [7, [], []]]
+key, left, right = tree
+while left != []:
+    print("LEFT OF", key)
+    key, left, right = left
+print("SMALLEST", key)
+= 8, then 3, then 1. Left of the 1 there is nothing.
+? LEFT OF 8\nSMALLEST 3 :: 3 still has the 1 on its left.
+? LEFT OF 8\nLEFT OF 3\nLEFT OF 1\nSMALLEST 1 :: The loop ends at 1, because its left side is empty.
+_4 = left : = right ; = [left] ; = key
+_2 left != [] : right != [] ; left == [] ; key == 3
+~2 while right != []: :: :: name: It looks at the right side, but the way goes left.
+~5 print("SMALLEST", left) :: :: name: `left` is what hangs below, and that is empty by now.
+& print(left)
+
+! no order
+def fits(low, key, high):
+    return low < key < high
+print(fits(0, 5, 8))
+print(fits(5, 5, 8))
+print(fits(5, 9, 8))
+= Only the first 5 lies between its two borders.
+? True\nTrue\nFalse :: 5 is not less than 5, so a key on the border is out.
+? True\nFalse\nTrue :: 9 is more than 8, so it does not fit.
+
+@@ 66-bst
+! no guess
+: `put` hangs a new key under the right node and gives back the top.
+<+ class Node:
+<+     def __init__(self, key):
+<+         self.key = key
+<+         self.left = self.right = None
+> put(put(Node(5), 3), 4).left.right.key || put(None, 7).key || put(put(Node(5), 8), 6).right.left.key
+def put(n, key):
+    if n is None:
+        return Node(key)
+    if key < n.key:
+        n.left = put(n.left, key)
+    else:
+        n.right = put(n.right, key)
+    return n
+_5 n.left = put(n.left, key) : put(n.left, key) ; n.left = Node(key) ; n = put(n.left, key)
+_4 key < n.key : key > n.key ; n.key < key ; key < n
+~5 put(n.left, key) :: :: lost: The new node comes back, but nobody hooks it on.
+~8 return Node(key) :: :: name: That gives back a new lonely node instead of the tree.
+
+: Walk to the left as long as you can. Print the smallest key.
+<+ class Node:
+<+     def __init__(self, key):
+<+         self.key = key
+<+         self.left = self.right = None
+top = Node(8)
+top.left = Node(3)
+top.left.left = Node(1)
+node = top
+while node.left is not None:
+    node = node.left
+print("SMALLEST", node.key)
+= 8, then 3, then 1. The 1 has nothing on its left.
+? SMALLEST 3 :: 3 still has a key on its left.
+? SMALLEST None :: The loop looks ahead, so it stops on the last node.
+_5 node.left is not None : node is not None ; node.left is None ; node.right is not None
+_6 node.left : node.right ; node.key ; None
+~5 while node is not None: :: :: edge: It walks off the tree, and `None` has no key.
+~6 node = node.right :: :: pick: The small keys are on the left, and here the right side is empty.
+& print(node)
+
+: `far` counts the links on the longest way down. An empty tree gives -1.
+<+ class Node:
+<+     def __init__(self, key):
+<+         self.key = key
+<+         self.left = self.right = None
+def far(n):
+    if n is None:
+        return -1
+    return 1 + max(far(n.left), far(n.right))
+top = Node(8)
+top.left = Node(3)
+top.left.right = Node(5)
+print(far(top), far(None))
+= Two links lead from 8 down to 5. Nothing at all gives -1.
+? 3 -1 :: It counts the links, and three nodes in a row have two.
+? 2 0 :: Line 3 gives back -1, so that a single node comes out as 0.
+_4 max(far(n.left), far(n.right)) : far(n.left) ; min(far(n.left), far(n.right)) ; far(n.left) + far(n.right)
+_3 -1 : 0 ; 1 ; None
+~3 return 0 :: :: start: Then a single node already counts as one link.
+~4 return 1 + far(n.left) :: :: lost: Only the way to the left is measured.
+
+: `tour` prints each key before everything that hangs below it, left side first.
+<+ class Node:
+<+     def __init__(self, key):
+<+         self.key = key
+<+         self.left = self.right = None
+def tour(n):
+    if n is not None:
+        print(n.key)
+        tour(n.left)
+        tour(n.right)
+top = Node(5)
+top.left, top.right = Node(2), Node(9)
+tour(top)
+= The top prints first, then everything on the left, then the right side.
+? 2\n5\n9 :: The `print` comes before both calls, so the top is first.
+? 5\n9\n2 :: Line 4 goes left before line 5 goes right.
+_4 tour(n.left) : tour(n.right) ; n.left ; print(n.left)
+_3 print(n.key) : print(n) ; return n.key ; tour(n.key)
+~5 tour(n.left) :: :: name: The left side is walked twice and the right side never.
+~3 return n.key :: :: early: It hands back the top key and never goes down.
+
+! no order
+<+ class Node:
+<+     def __init__(self, key):
+<+         self.key = key
+<+         self.left = self.right = None
+def up(n):
+    if n is not None:
+        up(n.left)
+        up(n.right)
+        print(n.key)
+top = Node(5)
+top.left, top.right = Node(2), Node(9)
+up(top)
+= Both sides are finished before a node prints itself.
+? 5\n2\n9 :: The `print` stands after both calls, so the top comes last.
+? 2\n5\n9 :: Line 4 goes right before line 5 prints.
+
+: Take the 5 out. The smallest key on its right side moves up to its place.
+<+ class Node:
+<+     def __init__(self, key):
+<+         self.key = key
+<+         self.left = self.right = None
+top = Node(5)
+top.right = Node(9)
+top.right.left = Node(7)
+node = top.right
+while node.left is not None:
+    node = node.left
+top.key = node.key
+print(top.key, top.right.key)
+= 7 is the smallest on the right. It moves up, and 9 stays where it is.
+? 9 9 :: 9 has a smaller key below it on the left.
+? 5 9 :: Line 7 writes the new key into the top.
+_4 top.right : top ; top.left ; top.key
+_7 top.key = node.key : node.key = top.key ; top = node ; top.key == node.key
+~7 node.key = top.key :: :: swap: The 5 goes down instead of the 7 going up.
+~4 node = top :: :: start: The walk has to start on the right side. Left of the top there is nothing.
+
+! no order
+<+ class Node:
+<+     def __init__(self, key):
+<+         self.key = key
+<+         self.left = self.right = None
+a = Node(5)
+b = a
+b.left = Node(3)
+a.left.right = Node(4)
+print(b.left.right.key)
+print(a.right, b.left.left)
+= `a` and `b` are the same node, so both see the whole tree.
+? 3\nNone None :: `b.left` is the 3. One step to the right of it is the 4.
+? 4\nNone 3 :: The 3 has nothing on its own left side.

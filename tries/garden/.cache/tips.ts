@@ -1,0 +1,6 @@
+import { views } from '../house/src/views.ts'
+const U = 1600 / 1172, V = 1280 / 937, D = Math.PI / 180
+const P = [ { az: -6, out: 1.02, up: -.3, pull: [.62, .42] }, { az: 28, out: 1.46, up: -.46, pull: [.6, .58] }, { az: 72, out: 1.24, up: -.41, pull: [.5, .4] }, { az: 112, out: 1.4, up: .02, pull: [.5, .7] }, { az: 141, out: 1.05, up: -.06, pull: [.45, .5] }, { az: 186, out: .95, up: .05, pull: [.32, .88] }, { az: -93, out: 1.24, up: .06, pull: [.44, .62] }, { az: -146, out: 1.1, up: 0, pull: [.45, .6] } ]
+const [v, cs, k, turn] = [process.argv[2], process.argv[3].split(',').map(Number), +process.argv[4], +process.argv[5]]
+P.forEach((l, i) => { const a = (l.az + turn) * D; console.log(i, 'az', ((l.az + turn + 540) % 360 - 180).toFixed(0).padStart(5), [.25, .5, .75, 1].map(t => { const s = 1 - t, r = (2 * s * t * l.pull[0] + t * t * l.out) * k, u = (2 * s * t * l.pull[1] + t * t * l.up) * k, q = views[v].pic([cs[0] + Math.sin(a) * r, cs[1] + u, cs[2] + Math.cos(a) * r]); return `${(q[0] / U).toFixed(0)},${(q[1] / V).toFixed(0)}` }).join('  ')) })
+const q = views[v].pic(cs as any); console.log('middle', (q[0] / U).toFixed(0), (q[1] / V).toFixed(0), 'eye', views[v].eye.map(e => e.toFixed(1)).join(' '))

@@ -1,0 +1,3 @@
+[{"name":"close","w":900,"h":1000,"set":[{"who":"65-strings","yaw":0.35,"x":0}],"look":[0.0,0.74,10,0.35,9.0],"steps":90},
+{"name":"streetbig","w":900,"h":1000,"set":[{"who":"65-strings","yaw":0.35,"x":0,"close":false}],"look":[0.0,0.74,10,0.35,9.0],"steps":90},
+{"name":"street","w":300,"h":160,"set":[{"who":"65-strings","yaw":0.35,"x":-0.8,"close":false},{"who":"65-strings","yaw":0.35,"x":0.8,"close":true}],"look":[0.0,0.80,10,0.35,12],"steps":90}]

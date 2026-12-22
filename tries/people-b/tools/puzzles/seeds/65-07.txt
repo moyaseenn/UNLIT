@@ -1,0 +1,386 @@
+@@ 65-library
+: `side` gives back the longest side of a square floor you can lay with the tiles.
+> side(30) || side(36) || side(3)
+import math
+def side(tiles):
+    longest = math.isqrt(tiles)
+    return longest
+= 5 times 5 is 25 and fits. 6 times 6 would need 36.
+? 6 :: `isqrt` never rounds up. There are not enough tiles for 6.
+? 5.47 :: `isqrt` gives a whole number, with nothing after a point.
+_3 math.isqrt : isqrt ; math.ceil ; math.sqrt2
+_1 import math : math ; import side ; import isqrt
+~3 longest = isqrt(tiles) :: :: name: The tool lives in `math`, so its name is `math.isqrt`.
+~3 longest = tiles // 2 :: :: sign: Half the tiles is not the side of a square.
+& print(tiles)
+
+: `trips` gives back how many trips the cart needs. A part load needs a trip too.
+> trips(10, 4) || trips(8, 4) || trips(1, 9)
+import math
+def trips(sacks, cart):
+    loads = sacks / cart
+    return math.ceil(loads)
+= 10 / 4 is 2.5, and `ceil` goes up to 3.
+? 2 :: Two trips leave 2 sacks behind. `ceil` rounds up.
+? 2.5 :: Nobody makes half a trip. `ceil` gives a whole number.
+_4 math.ceil : math.isqrt ; int ; ceil
+_3 sacks / cart : sacks // cart ; cart / sacks ; sacks * cart
+~3 loads = sacks // cart :: :: sign: `//` drops the part load before `ceil` can round it up.
+~4 return int(loads) :: :: name: `int` cuts the part load off.
+& return loads
+
+: `middle` gives back the median tide, or `None` when no tides were written down.
+> middle([7, 1, 4]) || middle([]) || middle([2, 8])
+import statistics
+def middle(tides):
+    if len(tides) == 0:
+        return None
+    return statistics.median(tides)
+= In order they are 1, 4, 7. The one in the middle is 4.
+? 1 :: The median looks at the order 1, 4, 7, not at the list as it stands.
+? 7 :: The median is the middle one, not the biggest.
+_5 statistics.median : statistics.middle ; max ; median
+_4 return None : return 0 ; return "" ; pass
+~4 return 0 :: :: start: 0 is a real tide. No tides at all should be `None`.
+~5 return tides[1] :: :: pick: Place 1 is only the middle when the list is in order and has 3 items.
+
+: Print the size of the smallest square crate that holds all the jars.
+< jars = 10 || jars = 9 || jars = 1
+import math
+side = math.isqrt(jars)
+if side * side < jars:
+    side += 1
+print("SIDE", side)
+print("ROOM FOR", side * side)
+= 3 by 3 holds 9, one too few. So the side goes up to 4.
+? SIDE 3\nROOM FOR 9 :: 9 places for 10 jars. The `if` adds one more.
+? SIDE 4\nROOM FOR 10 :: A 4 by 4 crate has 16 places.
+_3 side * side < jars : side * side > jars ; side < jars ; side * side <= jars
+~4 side = 1 :: :: lost: Line 4 forgets the side and starts at 1.
+~3 if side * side <= jars: :: :: edge: `<=` makes the crate bigger even when 9 jars fit.
+& print(jars)
+
+: `first_up` gives back the first name on the list, or `None` when nobody came.
+> first_up([]) || first_up(["Lin", "Bo"]) || first_up(["Oma"])
+def first_up(names):
+    if not names:
+        return None
+    first = names[0]
+    return first
+= An empty list counts as no, so the function hands back `None`.
+? [] :: Line 3 gives back `None`, not the list.
+? 0 :: `None` means nothing is there. It is not a number.
+_2 not names : names ; names == None ; len(names)
+_4 names[0] : names[1] ; names ; None
+~2 if names: :: :: logic: Without `not`, everybody who came is answered with `None`.
+~3 return 0 :: :: start: Nobody should be `None`, not 0.
+
+! no order
+import math
+print(math.isqrt(25), math.isqrt(24))
+print(math.ceil(3.0), math.ceil(3.1))
+= 24 is under 25, so its side is 4. 3.1 goes up, 3.0 is whole already.
+? 5 5\n3 3 :: `isqrt` goes down and `ceil` goes up. Neither picks the closest.
+? 5 4\n4 4 :: 3.0 has nothing left over, so `ceil` leaves it at 3.
+
+@@ 65-random
+: `throw` gives back the sum of two dice from one generator with this seed.
+> throw(7) || throw(1) || throw(20)
+import random
+def throw(seed):
+    rng = random.Random(seed)
+    first = rng.randint(1, 6)
+    second = rng.randint(1, 6)
+    return first + second
+_4 1, 6 : 0, 6 ; 1, 5 ; 6
+_3 random.Random(seed) : random.Random() ; random ; seed
+~5 second = first :: :: lost: The second die copies the first. It needs its own throw.
+~4 first = rng.randint(0, 6) :: :: count: A die has no 0.
+~3 rng = random.Random(1) :: :: lost: The seed that was given is ignored, so every game is the same.
+& return second
+
+: Two machines get the same seed. Print whether both draw the same number.
+< seed = 4 || seed = 99
+import random
+a = random.Random(seed)
+b = random.Random(seed)
+same = a.randint(1, 100) == b.randint(1, 100)
+print("SAME DRAW", same)
+= The same seed gives the same draws in the same order.
+? SAME DRAW False :: It looks like luck, but a seed fixes every draw.
+? SAME DRAW 4 :: `==` answers `True` or `False`, not the seed.
+_3 seed : seed + 1 ; 0 ; 100
+_4 == : != ; + ; -
+~3 b = random.Random(seed + 1) :: :: start: Another seed starts another row of draws.
+
+! no step
+import random
+rng = random.Random(8)
+bag = ["RED", "RED", "RED"]
+pick = rng.choice(bag)
+print(pick)
+print(rng.randint(5, 5))
+= Every item is `RED`, and the only number from 5 to 5 is 5.
+? 0\n5 :: `choice` gives back the item, not its place.
+? RED\n0 :: `randint(5, 5)` can give nothing below 5.
+
+: `draw` picks `count` names, one at a time. The same name may come twice.
+> draw(3, ["A", "B", "C"], 4) || draw(5, ["Lin", "Bo"], 2) || draw(1, ["x"], 0)
+import random
+def draw(seed, names, count):
+    rng = random.Random(seed)
+    out = []
+    for i in range(count):
+        out.append(rng.choice(names))
+    return out
+_6 rng.choice(names) : names[i] ; rng.choice(out) ; random.choice(seed)
+_5 range(count) : count ; names ; range(1, count)
+~6 out.append(rng) :: :: name: That puts the generator itself in the list, not a name.
+~5 for i in range(1, count): :: :: count: Starting at 1 makes one draw too few.
+~4 out = names :: :: start: The new list starts full of old names.
+! no guess
+
+: Throw one die for every player. Print each name with its throw.
+< players = ["Ana", "Bo"]\nseed = 2 || players = ["Lin"]\nseed = 9
+import random
+rng = random.Random(seed)
+for name in players:
+    points = rng.randint(1, 6)
+    print(name, points)
+print("ALL THROWN")
+_4 rng.randint(1, 6) : random.Random(6) ; rng.choice(name) ; rng.randint(6)
+_2 random.Random(seed) : random.Random() ; rng ; seed
+~2 rng = random.Random() :: :: lost: Without the seed nobody can replay the same game.
+~4 points = rng.randint(0, 5) :: :: count: A die goes from 1 to 6, not from 0 to 5.
+& print(players, points)
+
+! no order, no step
+import random
+rng = random.Random(1)
+a = rng.randint(1, 1000)
+b = rng.randint(1, 1000)
+again = random.Random(1)
+print(a == again.randint(1, 1000))
+print(b == again.randint(1, 1000))
+= The second machine starts over with seed 1 and repeats both draws.
+? True\nFalse :: The first two draws repeat in order. `b` is the second one.
+? False\nFalse :: Same seed, same row of draws, every time.
+
+! no order, no step
+import random
+rng = random.Random(6)
+out = []
+for i in range(20):
+    out.append(rng.randint(3, 4))
+print(max(out) - min(out))
+print(len(out))
+= Only 3 and 4 can come. In 20 draws both do, so the gap is 1.
+? 3\n20 :: The biggest is 4 and the smallest is 3.
+? 1\n19 :: `range(20)` gives 20 trips, from 0 to 19.
+
+! no order, no step
+import random
+a = random.Random(5)
+b = random.Random(5)
+a.randint(1, 99)
+print(a.randint(1, 99) == b.randint(1, 99))
+print("DONE")
+= `a` has drawn once already, so it is one step ahead of `b`.
+? True\nDONE :: Same seed, but `a` is at its second draw and `b` at its first.
+? 5\nDONE :: `==` answers with `True` or `False`.
+
+! no order, no step
+import random
+rng = random.Random(3)
+hits = 0
+for i in range(10):
+    if rng.randint(1, 6) > 6:
+        hits += 1
+print("HITS", hits)
+= A die from 1 to 6 is never more than 6.
+? HITS 10 :: `> 6` needs a 7. No throw gives that.
+? HITS 1 :: One in six would be `== 6`. Here it is `> 6`.
+
+@@ 65-records
+: `guests` gives back the names in the note, without the empty lines.
+> guests(" Ana \\n\\nBo") || guests("") || guests("Old Tom\\n  \\n")
+def guests(note):
+    out = []
+    for line in note.splitlines():
+        name = line.strip()
+        if name != "":
+            out.append(name)
+    return out
+= Three lines. The spaces around Ana go, and the empty line is skipped.
+? [' Ana ', 'Bo'] :: Line 4 strips the spaces before anything is saved.
+? ['Ana', '', 'Bo'] :: Line 5 lets an empty line go by.
+_3 note.splitlines() : note ; note.split() ; note.strip()
+_6 out.append(name) : out.append(line) ; out = [name] ; name.append(out)
+~6 out.append(line) :: :: space: The line still has its spaces. The clean one is `name`.
+~3 for line in note: :: :: pick: Without `splitlines` the loop goes letter by letter.
+
+: Read the ticket. Print the seat, then the price for two people.
+< ticket = "Ferry;B4;3" || ticket = "Tram;A1;10" || ticket = "Lift;C9;0"
+ride, seat, price = ticket.split(";")
+both = int(price) * 2
+print("SEAT", seat)
+print("FOR TWO", both)
+= The text is cut at every `;`, so there are three pieces.
+? SEAT B4\nFOR TWO 33 :: `int` makes a number of the price first, so it doubles.
+? SEAT Ferry\nFOR TWO 6 :: The pieces keep their order. The seat is the second one.
+_1 ticket.split(";") : ticket.split() ; ticket ; ticket.split(",")
+_2 int(price) : price ; int(ticket) ; seat
+~1 seat, ride, price = ticket.split(";") :: :: swap: The first piece is the ride, not the seat.
+~2 both = price * 2 :: :: type: The price is still text, so times 2 writes it twice.
+& print(ticket[0])
+
+: `line` gives back the names as one text with ` + ` between them.
+> line(["Ana", "Bo", "Cy"]) || line(["Lin"]) || line(["x", "y"])
+def line(names):
+    glue = " + "
+    text = glue.join(names)
+    return text
+= The glue goes between the names. Two gaps, two times the glue.
+? Ana + Bo + Cy + :: `join` puts nothing after the last one.
+? ['Ana + Bo + Cy'] :: `join` gives back one text, not a list.
+_3 glue.join(names) : names.join(glue) ; glue + names ; join(glue, names)
+_2 " + " : "+" ; " " ; names
+~3 text = names.join(glue) :: :: swap: The glue comes first, and the list goes in the parentheses.
+~2 glue = "+" :: :: space: The spaces around the plus are gone.
+& return names
+
+: `report` makes one line for each boat, like `Gull,4`. Give back all lines as one text.
+> report([("Gull", 4), ("Ark", 12)]) || report([("Moth", 0)])
+def report(boats):
+    lines = []
+    for name, crew in boats:
+        lines.append(name + "," + str(crew))
+    return "\n".join(lines)
+= Two pieces of text, joined by a line break.
+? ['Gull,4', 'Ark,12'] :: Line 5 joins the list into one text.
+? Gull,4Ark,12 :: The glue is `\n`, and that starts a new line.
+_4 str(crew) : crew ; "crew" ; str(name)
+_5 "\n".join(lines) : lines ; ",".join(lines) ; "".join(lines)
+~4 lines.append(name + "," + crew) :: :: type: `crew` is a number, and text cannot join a number.
+~5 return ",".join(lines) :: :: space: A comma glues everything into one line.
+~5 > :: :: early: The `return` is inside the loop, so only the first boat is reported.
+
+: Add up the coins. Every line is a name, a colon and a number.
+< note = "Lin:4\\nBo:0\\nOma:7" || note = "Ana:1"
+total = 0
+for line in note.splitlines():
+    name, coins = line.split(":")
+    total += int(coins)
+print("COINS", total)
+= Each line is cut in two. Then 4, 0 and 7 are added.
+? COINS 407 :: `int` makes numbers, so they are added, not put side by side.
+? COINS 3 :: That counts the lines. Line 4 adds the coins.
+_3 line.split(":") : line.split() ; note.split(":") ; line
+_4 int(coins) : coins ; 1 ; int(name)
+~4 total = int(coins) :: :: lost: Only the last line counts, because the old total is dropped.
+~2 for line in note.split(":"): :: :: pick: Cutting at the colons mixes the names with the numbers.
+& print(coins, name)
+
+! no order
+row = "salt,,rope"
+parts = row.split(",")
+print(len(parts))
+print("/".join(parts))
+= Between the two commas is an empty piece. It counts.
+? 2\nsalt/rope :: `split(",")` keeps the empty piece in the middle.
+? 3\nsalt,,rope :: `join` puts a `/` where the commas were.
+
+@@ 65-files
+: Read the note and print it between arrows.
+<f note.txt Meet at\nthe well || note.txt HI || note.txt ""
+with open("note.txt") as f:
+    text = f.read()
+print("START")
+print("> " + text + " <")
+print("END")
+= `read` takes the whole file as one text, line break and all.
+? START\n> Meet at the well <\nEND :: The line break in the file is kept.
+? START\n> note.txt <\nEND :: `open` finds the file. `read` gives what is inside.
+_2 f.read() : f ; f.readline() ; open("note.txt")
+_1 "note.txt" : note.txt ; "text" ; "Note.txt"
+~2 text = f.readline() :: :: early: `readline` takes one line only. The rest stays in the file.
+~4 print("> " + "text" + " <") :: :: quote: The quotes print the word `text`, not what was read.
+
+: Print every name in the file as `HELLO` and the name. Then print how many there are.
+<f crew.txt Ana\nBo\nLin || crew.txt Zaid
+count = 0
+with open("crew.txt") as f:
+    for line in f:
+        name = line.strip()
+        print("HELLO", name)
+        count += 1
+print("CREW", count)
+= The loop hands over one line at a time.
+? HELLO Ana Bo Lin\nCREW 1 :: Every line gets its own trip through the loop.
+? HELLO crew.txt\nCREW 1 :: The loop walks through what is in the file, not its name.
+_4 line.strip() : line ; f.strip() ; strip(line)
+_3 line in f : f in line ; line in count ; line in "crew.txt"
+~4 name = line :: :: space: The line break is still on the end, so an empty line follows each name.
+~6 < :: :: nest: The counting is outside the loop, so it happens only once.
+& print(f)
+
+: Copy the word into the new file with `!` behind it. Then read it back.
+<f in.txt>out.txt wake up || in.txt>out.txt go
+with open("in.txt") as f:
+    word = f.read()
+with open("out.txt", "w") as g:
+    g.write(word.upper())
+    g.write("!")
+with open("out.txt") as g:
+    print(g.read())
+= Two writes go one after the other, with nothing between them.
+? WAKE UP\n! :: `write` does not start a new line. `print` does.
+? ! :: The second `write` goes on where the first one stopped.
+_3 "w" : "r" ; w ; "out"
+_4 g.write : f.write ; g.read ; print
+~3 with open("out.txt") as g: :: :: form: Without `"w"` the file is only open for reading.
+~5 g.write(word) :: :: name: The second write repeats the word and never adds the `!`.
+
+: Print the longest line in the file.
+<f songs.txt Oh Gull\nThe Long Tide\nHey || songs.txt One
+best = ""
+with open("songs.txt") as f:
+    for line in f:
+        song = line.strip()
+        if len(song) > len(best):
+            best = song
+print("LONGEST", best)
+= `The Long Tide` has the most letters, and nothing after it beats it.
+? LONGEST Hey :: `best` changes only when a longer one comes.
+? LONGEST 13 :: `best` holds the song, not its length.
+_5 len(song) > len(best) : len(song) < len(best) ; song == best ; len(best) > len(song)
+_6 best = song : best += song ; song = best ; best = len(song)
+~5 if len(song) < len(best): :: :: sign: Nothing is shorter than an empty text, so `best` stays empty.
+~6 song = best :: :: swap: The new winner has to go into `best`, on the left.
+& print(line)
+
+: Add up the numbers in the file, one on each line. Skip empty lines.
+<f tolls.txt 2\n\n5\n3 || tolls.txt 7 || tolls.txt 1\n1\n
+total = 0
+with open("tolls.txt") as f:
+    for line in f:
+        if line.strip() != "":
+            total += int(line)
+print("TOLLS", total)
+= 2, 5 and 3. The empty line is never turned into a number.
+? TOLLS 253 :: `int` makes a number of each line, and numbers are added.
+? TOLLS 2 :: An empty line does not end the file. The loop goes on.
+_4 line.strip() != "" : line != "" ; line == "" ; total != ""
+_5 int(line) : line ; 1 ; int(f)
+~4 if line != "": :: :: space: An empty line still holds its line break, so it is not `""`.
+~5 total = int(line) :: :: lost: Line 5 forgets the old total.
+
+! no order, no step
+<f day.txt sun\nfog
+with open("day.txt") as f:
+    print(len(f.readline()))
+    print(f.readline())
+    print("[" + f.readline() + "]")
+= `sun` and its line break make 4. After `fog` there is nothing left.
+? 3\nfog\n[] :: The line break at the end of `sun` counts as one more.
+? 4\nfog\n[sun] :: The file does not start over. At the end it gives `""`.

@@ -1,0 +1,758 @@
+@@ math-rates
+: The telescope turns at a steady speed. Print how far it gets, and how far in one minute.
+< per_hour = 15\nhours = 4 || per_hour = 30\nhours = 0 || per_hour = 90\nhours = 2
+total = per_hour * hours
+per_minute = per_hour / 60
+print("TURNED", total)
+print("PER MINUTE", per_minute)
+= 15 every hour, 4 hours long. A minute gets only one part in 60 of that.
+? TURNED 60\nPER MINUTE 900 :: A minute is shorter than an hour, so it gets a smaller part.
+? TURNED 19\nPER MINUTE 0.25 :: 15 every hour for 4 hours has to be multiplied.
+_1 per_hour * hours : per_hour + hours ; per_hour / hours ; hours
+_2 per_hour / 60 : per_hour * 60 ; 60 / per_hour ; per_hour // 60
+~2 per_minute = per_hour * 60 :: :: sign: A minute is a small part of an hour, so it divides.
+~1 total = per_hour + hours :: :: sign: That adds hours to degrees. The rate comes again every hour.
+& print(per_minute * hours)
+
+: Print what the ticket saves you and the new price.
+< price = 80\npercent = 25 || price = 50\npercent = 0 || price = 40\npercent = 100
+saved = price * percent / 100
+price -= saved
+print("SAVED", saved)
+print("NOW", price)
+= 25 out of every 100 are taken off, and that is 20 of the 80.
+? SAVED 25\nNOW 55 :: 25 percent is a part of the price, not 25 coins.
+? SAVED 20.0\nNOW 80 :: Line 2 takes the 20 off the price.
+_1 price * percent / 100 : percent / 100 ; price * percent ; price - percent
+_2 price -= saved : price = saved ; price += saved ; saved -= price
+~1 saved = percent :: :: type: Percent are not coins. They are a part of the price.
+~2 price = saved :: :: lost: The new price is only the part that was taken off.
+& print(price + saved)
+
+: `cheaper` says which bag of moon dust costs less per gram.
+> cheaper(12, 4, 10, 2) || cheaper(6, 3, 8, 4) || cheaper(9, 3, 4, 2)
+def cheaper(cost_a, grams_a, cost_b, grams_b):
+    a = cost_a / grams_a
+    b = cost_b / grams_b
+    if a < b:
+        return "A"
+    if b < a:
+        return "B"
+    return "SAME"
+= Bag `A` costs 3 for a gram and bag `B` costs 5.
+? B :: 10 is less than 12, but you get only 2 grams for it.
+? SAME :: 3 for a gram and 5 for a gram are not the same.
+_2 cost_a / grams_a : cost_a ; grams_a / cost_a ; cost_a * grams_a
+_4 a < b : a > b ; cost_a < cost_b ; a <= b
+~2 a = grams_a / cost_a :: :: swap: That is how many grams you get for a coin, the wrong way round.
+~4 if cost_a < cost_b: :: :: name: It compares the whole bags, and those are not the same size.
+& print(a)
+
+: A comet flies 120 km an hour. Print how far in `minutes`, and how long 300 km takes.
+< minutes = 90 || minutes = 0 || minutes = 45
+speed = 120
+hours = minutes / 60
+print("KM", speed * hours)
+print("HOURS", 300 / speed)
+= 90 minutes are 1.5 hours. 300 split into pieces of 120 makes 2.5.
+? KM 10800\nHOURS 2.5 :: The speed counts hours, so the minutes have to become hours first.
+? KM 180.0\nHOURS 0.4 :: 300 km is more than it flies in one hour, so it takes longer than that.
+_2 minutes / 60 : minutes ; minutes * 60 ; minutes - 60
+_4 300 / speed : speed / 300 ; 300 * speed ; 300 - speed
+~2 hours = minutes :: :: type: Minutes are not hours. The units do not match.
+~4 print("HOURS", speed / 300) :: :: swap: The way is divided by the speed, not the other way round.
+& print(speed * minutes)
+
+! no order
+price = 100
+price -= price * 10 / 100
+print(price)
+price += price * 10 / 100
+print(price)
+= The second time it is 10 percent of 90, and that is only 9.
+? 90.0\n100.0 :: 10 percent of 90 is less than 10 percent of 100.
+? 90.0\n110.0 :: Line 2 changed the price, so line 4 starts from 90.
+
+: Some lamps of the star map are out. Print how many, and how many percent.
+< lit = 30\nlamps = 40 || lit = 5\nlamps = 5 || lit = 0\nlamps = 8
+dark = lamps - lit
+percent = dark / lamps * 100
+print("DARK", dark)
+print("PERCENT", percent)
+= 10 of 40 is a quarter, and a quarter of 100 is 25.
+? DARK 10\nPERCENT 0.25 :: Percent means out of 100, so the part is multiplied by 100.
+? DARK 10\nPERCENT 75.0 :: That is the part that still shines.
+_1 lamps - lit : lit ; lit - lamps ; lamps
+_2 dark / lamps * 100 : dark / lamps ; lit / lamps * 100 ; dark * 100
+~2 percent = dark / lamps :: :: lost: The part is right, but percent means out of 100.
+~2 percent = dark / lit * 100 :: :: name: It divides by the lamps that shine, not by all of them.
+& print(lamps - dark)
+
+@@ math-spread
+: Print the mean, and how far the first star is from it.
+< stars = [2, 4, 9] || stars = [5] || stars = [6, 0]
+total = sum(stars)
+mean = total / len(stars)
+print("MEAN", mean)
+print("FIRST IS OFF BY", stars[0] - mean)
+= The mean is 15 divided by 3. The 2 lies 3 below it.
+? MEAN 5.0\nFIRST IS OFF BY 3.0 :: 2 is below the mean, so it comes out below 0.
+? MEAN 4.0\nFIRST IS OFF BY -2.0 :: 4 is the one in the middle. The mean adds all and divides by 3.
+_2 total / len(stars) : total ; len(stars) / total ; total // len(stars)
+_4 stars[0] - mean : mean - stars[0] ; stars - mean ; stars[0]
+~4 print("FIRST IS OFF BY", mean - stars[0]) :: :: swap: The wrong way round, so above and below change places.
+~2 mean = total / 2 :: :: count: It always divides by 2, however many stars there are.
+& print(total - mean)
+
+: `off` gives back how far each number is from the mean.
+> off([1, 5, 6]) || off([4]) || off([0, 10])
+def off(row):
+    mean = sum(row) / len(row)
+    out = []
+    for x in row:
+        out.append(x - mean)
+    return out
+= The mean is 4. What lies below it comes out negative.
+? [3.0, -1.0, -2.0] :: 1 is less than 4, so it lies below the mean.
+? [-4.0, 0.0, 1.0] :: 5 is in the middle of the three, but the mean is 4.
+_5 x - mean : mean - x ; x / mean ; x
+_2 sum(row) / len(row) : sum(row) ; max(row) ; row[0]
+~5 out.append(mean - x) :: :: swap: The wrong way round, so above and below change places.
+~6 > :: :: early: The `return` is inside the loop, so only the first number is used.
+& print(mean)
+
+: `spread` is the mean of the squared distances from the mean.
+> spread([0, 3, 6, 3]) || spread([7, 7]) || spread([2, 4])
+def spread(row):
+    mean = sum(row) / len(row)
+    total = 0
+    for x in row:
+        total += (x - mean) ** 2
+    return total / len(row)
+= The distances are 3, 0, 3 and 0. Their squares add up to 18, and 18 / 4 is 4.5.
+? 18.0 :: That is the sum of the squares. It still gets divided by 4.
+? 0.0 :: Without the squares they would cancel out. A square never goes below 0.
+_5 (x - mean) ** 2 : x - mean ** 2 ; x - mean ; x ** 2
+_6 total / len(row) : total ; total / mean ; len(row) / total
+~5 total += x - mean ** 2 :: :: form: Without the parentheses only the mean gets squared.
+~6 return total :: :: lost: A longer row would always have more spread. It has to be divided.
+& print(total)
+
+: Add up the gaps from the mean, then add up their squares. Print both.
+< row = [2, 4, 9]\nmean = 5 || row = [5]\nmean = 5 || row = [1, 4]\nmean = 2.5
+gaps = [x - mean for x in row]
+squares = sum(g ** 2 for g in gaps)
+print("GAPS", sum(gaps))
+print("SQUARES", squares)
+= -3, -1 and 4 cancel out. Their squares are 9, 1 and 16.
+? GAPS 8\nSQUARES 26 :: Two of them lie below the mean, so they count with a minus.
+? GAPS 0\nSQUARES 6 :: Minus times minus is plus, so all three squares are added.
+_1 x - mean : x + mean ; x ; row - mean
+_2 g ** 2 : g ; g * 2 ; x ** 2
+~2 squares = sum(g * 2 for g in gaps) :: :: sign: `* 2` doubles a number. `** 2` squares it.
+~1 gaps = [x for x in row] :: :: lost: Nobody took the mean off.
+& print(len(squares))
+
+! no order
+calm = [5, 5, 5]
+wild = [0, 5, 10]
+print(sum(calm) / 3, sum(wild) / 3)
+print(max(calm) - min(calm))
+print(max(wild) - min(wild))
+= Both nights have the same mean, but only one of them is calm.
+? 5.0 5.0\n5\n10 :: On the calm night the most and the least are both 5, so nothing is left.
+? 5.0 15.0\n0\n10 :: 15 is the sum. It gets divided by 3 as well.
+
+: Print every star that is more than 3 away from the mean.
+< stars = [4, 5, 12] || stars = [1, 1] || stars = [0, 10]
+mean = sum(stars) / len(stars)
+for star in stars:
+    gap = abs(star - mean)
+    if gap > 3:
+        print("ODD", star)
+print("MEAN", mean)
+= The mean is 7. Only 12 is more than 3 away. 4 is exactly 3 away.
+? ODD 4\nODD 12\nMEAN 7.0 :: 4 is exactly 3 away, and `>` wants more than that.
+? ODD 5\nMEAN 7.0 :: Line 5 prints the star. 5 is how far away it is.
+_3 abs(star - mean) : star - mean ; abs(star) ; mean - star
+_4 gap > 3 : gap >= 3 ; star > 3 ; gap < 3
+~3 gap = star - mean :: :: sign: Without `abs` it never notices a star far below the mean.
+~4 if gap >= 3: :: :: edge: Exactly 3 away is still fine.
+& print(stars)
+
+@@ math-chance
+: Each marble is equally likely. Print the chance of each color.
+< bag = {"red": 3, "blue": 1} || bag = {"gold": 5} || bag = {"a": 1, "b": 1, "c": 2}
+total = 0
+for color in bag:
+    total += bag[color]
+for color in bag:
+    print(color, bag[color] / total)
+= Three of the four marbles are red, and one is blue.
+? red 0.5\nblue 0.5 :: There are two colors, but not equally many marbles of each.
+? red 3.0\nblue 0.3333333333333333 :: Each count is divided by all four, not by the other color.
+_5 bag[color] / total : bag[color] ; 1 / len(bag) ; total / bag[color]
+_3 bag[color] : 1 ; color ; bag
+~5 print(color, 1 / len(bag)) :: :: logic: The marbles are equally likely, not the colors.
+~3 total = bag[color] :: :: lost: Only the last color is counted.
+& print(total)
+
+: Of the clear nights only, on how many did a star fall? Print the share.
+< sky = ["clear", "fog", "clear"]\nfall = [1, 1, 0] || sky = ["clear"]\nfall = [1] || sky = ["fog", "clear", "clear"]\nfall = [0, 1, 1]
+hits = []
+for s, f in zip(sky, fall):
+    if s == "clear":
+        hits.append(f)
+print("NIGHTS", len(hits))
+print("SHARE", sum(hits) / len(hits))
+= Two nights were clear, and a star fell on one of them.
+? NIGHTS 3\nSHARE 0.6666666666666666 :: The foggy night is left out here.
+? NIGHTS 2\nSHARE 1.0 :: On the third night the sky was clear, but no star fell.
+_3 s == "clear" : f == 1 ; s != "clear" ; sky == "clear"
+_6 sum(hits) / len(hits) : sum(hits) / len(sky) ; len(hits) / sum(sky) ; sum(hits)
+~6 print("SHARE", sum(hits) / len(sky)) :: :: name: It divides by all nights, not only by the clear ones.
+~4 hits.append(s) :: :: name: That saves the word, not whether a star fell.
+& print(f)
+
+: `worth` is what one try brings on average.
+> worth([10, 0], [0.5, 0.5]) || worth([4, -8], [0.75, 0.25]) || worth([], [])
+def worth(prizes, chances):
+    total = 0
+    for p, c in zip(prizes, chances):
+        total += p * c
+    return total
+= 10 comes half the time, and the other half brings nothing.
+? 10.0 :: The 10 does not come every time.
+? 2.5 :: The chances share it out already. Nothing is divided after that.
+_4 p * c : p + c ; p ; p / 2
+_3 zip(prizes, chances) : prizes ; zip(prizes) ; zip(chances, chances)
+~4 total = p * c :: :: lost: Only the last prize counts.
+~5 > :: :: early: The `return` is inside the loop, so only the first prize counts.
+& print(total)
+
+: `share` gives the part of the tries that hit, or `None` without any tries.
+> share([1, 0, 1, 1]) || share([]) || share([0, 0])
+def share(tries):
+    if len(tries) == 0:
+        return None
+    hits = sum(tries)
+    return hits / len(tries)
+= Three of the four tries hit.
+? 3 :: That is how many hit. The share is 3 out of 4.
+? 0.25 :: That is the part that missed.
+_2 len(tries) == 0 : sum(tries) == 0 ; tries == 0 ; len(tries) > 0
+_5 hits / len(tries) : hits ; len(tries) / hits ; hits // len(tries)
+~2 if sum(tries) == 0: :: :: name: No hits is a share of 0. Only no tries at all has no answer.
+~5 return hits // len(tries) :: :: type: `//` drops the part after the point, so 0.75 turns into 0.
+& print(hits)
+
+! no order
+red = 2
+blue = 6
+print(red / red + blue)
+print(red / (red + blue))
+print(blue / (red + blue))
+= Line 3 divides first, 2 by 2, and adds the 6 after that.
+? 0.25\n0.25\n0.75 :: Without parentheses only the first `red` gets divided.
+? 7.0\n0.3333333333333333\n3.0 :: The parentheses add first, so it is 2 / 8 and 6 / 8.
+
+: Glass or rope? Print what each bridge brings on average, and which one is better.
+< odds = [0.25, 0.75]\nglass = [8, 0]\nrope = [1, 3] || odds = [0.5, 0.5]\nglass = [4, 0]\nrope = [2, 2] || odds = [1.0]\nglass = [3]\nrope = [1]
+a = 0
+b = 0
+for p, g, r in zip(odds, glass, rope):
+    a += p * g
+    b += p * r
+print("GLASS", a)
+print("ROPE", b)
+print("GLASS WINS", a > b)
+= The 8 comes only one time in four. The rope brings 1 or 3, mostly 3.
+? GLASS 4.0\nROPE 2.0\nGLASS WINS True :: That is the plain average. The 0 comes three times as often as the 8.
+? GLASS 8\nROPE 4\nGLASS WINS True :: Every number is multiplied by its chance first.
+_4 p * g : g ; p + g ; p * r
+_8 a > b : a < b ; a >= b ; glass > rope
+~4 a += g :: :: lost: The glass counts in full, as if every result came each time.
+~5 b = p * r :: :: lost: Only the last result of the rope counts.
+& print(p)
+
+@@ math-vectors
+: Two moves in a row. Print the one move that does the same.
+< a = [3, -1]\nb = [2, 4] || a = [0, 0]\nb = [1, 2] || a = [1, 1]\nb = [-1, -1]
+both = []
+for x, y in zip(a, b):
+    both.append(x + y)
+print("EAST", both[0])
+print("NORTH", both[1])
+= East goes with east, 3 and 2. North goes with north, -1 and 4.
+? EAST 2\nNORTH 6 :: That adds up each move by itself. East belongs to east.
+? EAST 6\nNORTH -4 :: One move after the other is added, not multiplied.
+_3 x + y : x ; x * y ; a + b
+_2 zip(a, b) : a ; zip(a, a) ; a + b
+~3 both.append(x * y) :: :: sign: Two moves in a row are added.
+~4 print("EAST", both[1]) :: :: edge: Places start at 0, so east is place 0.
+& print(a)
+
+: `stretch` makes a move `k` times as long.
+> stretch([1, -2, 3], 2) || stretch([5], 0) || stretch([], 4)
+def stretch(v, k):
+    out = []
+    for x in v:
+        out.append(k * x)
+    return out
+= Every place is multiplied by 2, one after the other.
+? [1, -2, 3, 1, -2, 3] :: That is what `v * 2` does to a list. Here each number is multiplied.
+? [3, 0, 5] :: It multiplies by 2. It does not add 2.
+_4 k * x : k + x ; k * v ; x
+_5 out : v ; x ; k
+~4 out.append(k * v) :: :: name: That repeats the whole list instead of stretching one number.
+~5 > :: :: early: The `return` is inside the loop, so only the first place comes back.
+& print(k)
+
+! no order
+v = [1, 2]
+w = [3, 4]
+print(v + w)
+print(v * 2)
+print([2 * x for x in v])
+print([x + y for x, y in zip(v, w)])
+= On lists `+` glues and `*` repeats. The math has to go place by place.
+? [4, 6]\n[1, 2, 1, 2]\n[2, 4]\n[4, 6] :: A plain `+` glues the two lists together.
+? [1, 2, 3, 4]\n[2, 4]\n[2, 4]\n[4, 6] :: `v * 2` writes the list twice.
+
+: `mix` takes `a` times `u` plus `b` times `v`, place by place.
+> mix(2, [1, 0], 3, [0, 1]) || mix(1, [2, 3], -1, [2, 1]) || mix(0, [5, 5], 1, [1, 2])
+def mix(a, u, b, v):
+    out = []
+    for x, y in zip(u, v):
+        out.append(a * x + b * y)
+    return out
+= 2 steps east from the first and 3 steps north from the second.
+? [5, 5] :: 2 belongs to `u` and 3 belongs to `v`. They are not added first.
+? [2, 0, 0, 3] :: Both land in the same two places and are added there.
+_4 a * x + b * y : a * y + b * x ; a + x + b + y ; a * x
+_3 zip(u, v) : zip(v, u) ; u ; zip(a, b)
+~4 out.append(a * y + b * x) :: :: swap: `a` belongs to `u` and `b` to `v`, not the other way round.
+~4 out.append(a * x) :: :: lost: The second vector is never used.
+& print(x)
+
+: The glider starts at [0, 0]. Print where it is after every move.
+< moves = [[2, 1], [-1, 3]] || moves = [] || moves = [[1, 1], [-1, -1]]
+place = [0, 0]
+for move in moves:
+    place[0] += move[0]
+    place[1] += move[1]
+    print("AT", place)
+print("HOME", place == [0, 0])
+= The second move starts from [2, 1], one step back and three up.
+? AT [2, 1]\nAT [-1, 3]\nHOME False :: Each move starts where the last one ended.
+? AT [0, 0]\nAT [2, 1]\nHOME False :: It moves first and prints after that.
+_3 move[0] : move[1] ; move ; 1
+_6 place == [0, 0] : place == 0 ; moves == [] ; move == [0, 0]
+~4 place[1] = move[1] :: :: lost: The second place forgets all the moves before.
+~3 place[0] += move[1] :: :: name: That is the step north, added to the east.
+& print(move)
+
+: The way back is the same move times -1. Print it, and what both add up to.
+< move = [4, -2] || move = [0, 0] || move = [-1, 5]
+back = []
+for x in move:
+    back.append(-1 * x)
+total = [x + y for x, y in zip(move, back)]
+print("BACK", back)
+print("TOTAL", total)
+= Both signs turn around, and there and back is no move at all.
+? BACK [-4, -2]\nTOTAL [0, -4] :: Minus times minus is plus, so -2 turns into 2.
+? BACK [-2, 4]\nTOTAL [2, 2] :: It turns the signs around, not the order.
+_3 -1 * x : x ; -1 ; 1 - x
+_4 x + y : x - y ; x * y ; x
+~3 back.append(abs(x)) :: :: sign: `abs` only takes a minus away. It never puts one there.
+~4 total = [x - y for x, y in zip(move, back)] :: :: sign: Minus a minus is plus, so nothing cancels out.
+& print(x)
+
+@@ math-shape
+: Print the shape of the window, rows first, and how many panes it has.
+< glass = [[5, 1, 3], [2, 8, 4]] || glass = [[7]] || glass = [[1], [2], [3]]
+rows = len(glass)
+columns = len(glass[0])
+print(rows, "BY", columns)
+print("PANES", rows * columns)
+= Two rows, and each of them has three panes.
+? 3 BY 2\nPANES 6 :: Rows come first, and there are two of them.
+? 2 BY 3\nPANES 5 :: Each of the 2 rows has 3 panes, so it multiplies.
+_2 len(glass[0]) : len(glass) ; glass[0] ; len(glass) + 1
+_1 len(glass) : len(glass[0]) ; sum(glass) ; glass[0]
+~2 columns = len(glass) :: :: name: That counts the rows again.
+~3 print(columns, "BY", rows) :: :: swap: Rows come first, then columns.
+& print(glass)
+
+: `column` picks one column out of the grid.
+> column([[1, 2], [3, 4], [5, 6]], 1) || column([[9]], 0) || column([[1, 2], [3, 4]], 0)
+def column(grid, c):
+    out = []
+    for row in grid:
+        out.append(row[c])
+    return out
+= Place 1 of every row, from the top to the bottom.
+? [3, 4] :: That is a row. A column goes down through all the rows.
+? [1, 3, 5] :: Places start at 0, so column 1 is the second one.
+_4 row[c] : row ; grid[c] ; c
+_3 grid : grid[c] ; row ; grid[0]
+~4 out.append(grid[c]) :: :: name: That is a whole row of the grid, again and again.
+~5 > :: :: early: The `return` is inside the loop, so only the first row is used.
+& print(c)
+
+: `turn` makes every column of the grid into a row.
+> turn([[1, 2, 3], [4, 5, 6]]) || turn([[7], [8]]) || turn([[1, 2], [3, 4]])
+def turn(grid):
+    out = []
+    for column in zip(*grid):
+        out.append(list(column))
+    return out
+= The first column is 1 and 4, so that is the first row now.
+? [[4, 5, 6], [1, 2, 3]] :: The rows do not change places. Every column becomes a row.
+? [[1, 2], [3, 4], [5, 6]] :: The shape is right, but the first column is 1 and 4.
+_3 zip(*grid) : zip(grid) ; grid ; zip(out)
+_4 list(column) : list(grid) ; column[0] ; [column]
+~3 for column in zip(grid): :: :: form: Without the star it zips one thing only, the whole grid.
+~3 for column in grid: :: :: name: That goes through the rows, so nothing is turned.
+& print(out)
+
+! no order
+A = [[2, 5], [7, 9]]
+print(A[1][0])
+print(A[0])
+print([row[1] for row in A])
+for column in zip(*A):
+    print(sum(column))
+= `A[1][0]` is the second row, first place. The loop adds up each column.
+? 5\n[2, 5]\n[5, 9]\n9\n14 :: Rows come first, so it is row 1 and place 0.
+? 7\n[2, 5]\n[7, 9]\n7\n16 :: `row[1]` is place 1 of every row, and `zip(*A)` goes by columns.
+
+: The map counts from 1. Print the star it means, or `OFF THE MAP`.
+< stars = [["a", "b"], ["c", "d"]]\nr = 2\nc = 1 || stars = [["a", "b"], ["c", "d"]]\nr = 3\nc = 1 || stars = [["a", "b"], ["c", "d"]]\nr = 1\nc = 2 || stars = [["a", "b"], ["c", "d"]]\nr = 0\nc = 1
+row = r - 1
+column = c - 1
+if 0 <= row < len(stars):
+    print("STAR", stars[row][column])
+else:
+    print("OFF THE MAP")
+= The map says row 2, column 1. In Python that is row 1, place 0.
+? STAR b :: The row comes first, then the column.
+? OFF THE MAP :: Row 2 is there. Python calls it row 1.
+_1 r - 1 : r ; r + 1 ; c - 1
+_3 0 <= row < len(stars) : row < len(stars) ; 0 <= row <= len(stars) ; 0 < row
+~1 row = r :: :: edge: The map starts at 1 and Python at 0, so this is one row too far.
+~4 print("STAR", stars[column][row]) :: :: swap: Rows come first, then columns.
+& print(column)
+
+: Lay two maps on top of each other and add them, place by place.
+< a = [[1, 2], [3, 4]]\nb = [[0, 5], [5, 0]] || a = [[1]]\nb = [[-1]] || a = [[2], [2]]\nb = [[3], [4]]
+out = []
+for left, right in zip(a, b):
+    row = [x + y for x, y in zip(left, right)]
+    out.append(row)
+for row in out:
+    print(row)
+= 1 + 0 and 2 + 5 make the first row, 3 + 5 and 4 + 0 the second.
+? [1, 2, 0, 5]\n[3, 4, 5, 0] :: That glues the rows together. Here the numbers are added one by one.
+? [0, 10]\n[15, 0] :: The places are added, not multiplied.
+_3 x + y : x * y ; left + right ; x
+_2 zip(a, b) : a ; zip(a, a) ; a + b
+~3 row = left + right :: :: sign: Between two lists `+` glues them together.
+~4 out.append(left) :: :: name: That saves a row of the first map, not the sum.
+& print(left)
+
+@@ math-dot
+: Multiply place by place, then add it all up. Print both.
+< hits = [2, 0, 3]\npoints = [5, 9, 1] || hits = [1]\npoints = [1] || hits = [4, -1]\npoints = [1, 4]
+parts = []
+for h, p in zip(hits, points):
+    parts.append(h * p)
+print("PARTS", parts)
+print("DOT", sum(parts))
+= 2 times 5, 0 times 9 and 3 times 1.
+? PARTS [7, 9, 4]\nDOT 20 :: The two numbers at a place are multiplied, not added.
+? PARTS [10, 0, 3]\nDOT 0 :: The parts are added at the end, so one 0 does not wipe out the rest.
+_3 h * p : h + p ; h ; hits * points
+_5 sum(parts) : parts ; len(parts) ; max(parts)
+~3 parts.append(h + p) :: :: sign: The numbers at one place are multiplied.
+~5 print("DOT", max(parts)) :: :: name: That is only the largest part, not all of them together.
+& print(h)
+
+: `length` is how far a vector reaches in a straight line.
+> length([3, 4]) || length([0, 0]) || length([-6, 8])
+def length(v):
+    total = 0
+    for x in v:
+        total += x * x
+    return total ** 0.5
+= 9 plus 16 is 25, and the root of 25 is 5.
+? 7.0 :: 3 east and 4 north is 7 steps, but straight across is shorter.
+? 25.0 :: `** 0.5` takes the root of that.
+_4 x * x : x ; x * 2 ; abs(x)
+_5 total ** 0.5 : total ; total * 0.5 ; total ** 2
+~4 total += x :: :: lost: Nothing is squared, so left and right cancel out.
+~5 return total * 0.5 :: :: sign: Half of 25 is not the root of 25.
+& print(total)
+
+: Print the way from the tower to the star, and how long it is.
+< tower = [1, 2]\nstar = [4, 6] || tower = [0, 0]\nstar = [0, 5] || tower = [5, 5]\nstar = [5, 5]
+way = []
+for t, s in zip(tower, star):
+    way.append(s - t)
+squares = [w * w for w in way]
+print("WAY", way)
+print("LONG", sum(squares) ** 0.5)
+= 3 east and 4 north. In a straight line that is 5.
+? WAY [-3, -4]\nLONG 5.0 :: That is the way back, from the star to the tower.
+? WAY [3, 4]\nLONG 7.0 :: Straight across is shorter than 3 and then 4.
+_3 s - t : t - s ; s + t ; s
+_6 sum(squares) ** 0.5 : sum(squares) ; sum(way) ; sum(way) ** 0.5
+~3 way.append(t - s) :: :: swap: That is the way from the star to the tower.
+~6 print("LONG", sum(way) ** 0.5) :: :: name: The squares are ready, but the plain steps are used.
+& print(t)
+
+: `crossing` says if two ways meet at a right angle. A way of length 0 never does.
+> crossing([1, 2], [-2, 1]) || crossing([1, 0], [1, 1]) || crossing([0, 0], [3, 4])
+def crossing(u, v):
+    if not any(u) or not any(v):
+        return False
+    dot = 0
+    for x, y in zip(u, v):
+        dot += x * y
+    return dot == 0
+= -2 plus 2 is 0, and that means a right angle.
+? False :: 1 times -2 and 2 times 1 cancel each other out.
+? 0 :: The last line asks a question, so the answer is yes or no.
+_7 dot == 0 : dot ; dot > 0 ; u == v
+_2 not any(u) : any(u) ; u == 0 ; len(u) == 0
+~6 dot = x * y :: :: lost: Only the last place counts.
+~7 return dot :: :: type: That is the number itself, not whether it is 0.
+& print(dot)
+
+! no order
+v = [2, -2]
+print(sum([x * x for x in v]))
+print(sum(v))
+print(any(v), any([0, 0]))
+= Squares never go below 0. `any` looks for a number that is not 0.
+? 0\n0\nTrue False :: -2 times -2 is 4, so it adds 4 and 4.
+? 8\n0\nFalse False :: `any` does not add. The first 2 is not 0, and that is enough.
+
+: Does the wind push the glider or hold it back? The dot product knows.
+< way = [3, 2]\nwind = [2, -1] || way = [1, 0]\nwind = [-2, 5] || way = [1, 1]\nwind = [1, -1]
+dot = sum([a * b for a, b in zip(way, wind)])
+print("DOT", dot)
+if dot > 0:
+    print("IT PUSHES")
+elif dot < 0:
+    print("IT HOLDS BACK")
+else:
+    print("IT BLOWS SIDEWAYS")
+= 6 for the first place, minus 2 for the second. Above 0 means a push.
+? DOT 8\nIT PUSHES :: 2 times -1 is -2, so the second place takes something off.
+? DOT 4\nIT HOLDS BACK :: 4 is above 0, so both go roughly the same way.
+_1 a * b : a + b ; a - b ; a
+_3 dot > 0 : dot < 0 ; dot >= 0 ; dot
+~3 if dot >= 0: :: :: edge: Exactly 0 is sideways. That neither pushes nor holds back.
+~1 dot = sum([a + b for a, b in zip(way, wind)]) :: :: sign: A dot product multiplies the numbers at each place.
+& print(way)
+
+@@ math-matvec
+: Every team has a row of wins, draws and losses. Print its points.
+< teams = [[2, 1, 0], [1, 3, 1]] || teams = [[0, 0, 4]] || teams = []
+points = [3, 1, 0]
+table = []
+for team in teams:
+    total = 0
+    for n, p in zip(team, points):
+        total += n * p
+    table.append(total)
+print("TABLE", table)
+= 2 wins and 1 draw make 7. 1 win and 3 draws make 6.
+? TABLE [13] :: Each row gets an answer of its own.
+? TABLE [12, 20] :: Each number meets only the points at its own place.
+_6 n * p : n + p ; n ; p
+_7 table.append(total) : table = total ; table.append(team) ; total = table
+~7 > :: :: nest: It saves after every single number, not after the whole row.
+~6 total = n * p :: :: lost: Only the losses are left, and those bring 0.
+& print(team)
+
+: `score` is the dot product of the two lists, plus the bias once.
+> score([2, 1], [3, 4], 10) || score([0, 0], [5, 9], 3) || score([1], [1], 0)
+def score(row, x, bias):
+    total = bias
+    for a, b in zip(row, x):
+        total += a * b
+    return total
+= 6 plus 4 is 10, and the bias adds another 10.
+? 30 :: The bias is added once, not at every place.
+? 10 :: That is the dot product. The bias still comes on top.
+_2 total = bias : total = 0 ; total = 1 ; total = row
+_4 a * b : a * b + bias ; a + b ; a * bias
+~4 total += a * b + bias :: :: count: The bias is added at every place instead of once.
+~2 total = 0 :: :: lost: The bias is never used.
+& print(total)
+
+: `fits` says whether every row is as long as the vector.
+> fits([[1, 0], [3, 2]], [5, 6]) || fits([[1, 0], [3]], [5, 6]) || fits([[1, 2]], [5])
+def fits(grid, x):
+    for row in grid:
+        if len(row) != len(x):
+            return False
+    return True
+= Both rows have two numbers, and so has `x`.
+? False :: `!=` finds no row with another length, so it gets to the last line.
+? None :: When every row fits, the last line answers.
+_3 len(row) != len(x) : len(row) == len(x) ; len(grid) != len(x) ; row != x
+_5 True : False ; None ; grid
+~3 if len(grid) != len(x): :: :: name: It counts the rows, not how long each row is.
+~5 > :: :: early: One step in, it says yes after the first row.
+& print(row)
+
+! no order
+A = [[1, 0, 2], [0, 1, 1]]
+x = [3, 4, 5]
+for r in A:
+    print(sum([a * b for a, b in zip(r, x)]))
+print(len(A[0]) == len(x))
+= The first row takes 3 and twice 5, the second takes 4 and 5.
+? 22\nTrue :: Each row prints its own answer.
+? 36\n24\nTrue :: Each number of a row meets only the one at its own place.
+
+: Which lens catches the most light? Print every sum and the place of the best one.
+< lenses = [[1, 2], [3, 0]]\nlamp = [2, 1] || lenses = [[5, 5]]\nlamp = [1, 0] || lenses = [[0, 4], [1, 1]]\nlamp = [1, 2]
+out = []
+for row in lenses:
+    parts = [a * b for a, b in zip(row, lamp)]
+    out.append(sum(parts))
+print("LIGHT", out)
+print("BEST", out.index(max(out)))
+= 2 plus 2 is 4, and 6 plus 0 is 6. The 6 is at place 1.
+? LIGHT [4, 6]\nBEST 6 :: `index` gives the place. 6 is the light itself.
+? LIGHT [9, 9]\nBEST 0 :: Each number meets only the one at its own place.
+_4 sum(parts) : parts ; max(parts) ; len(parts)
+_6 out.index(max(out)) : max(out) ; out.index(min(out)) ; len(out)
+~3 parts = [a + b for a, b in zip(row, lamp)] :: :: sign: The numbers at one place are multiplied.
+~6 print("BEST", max(out)) :: :: name: That is how much light it catches, not which lens it is.
+& print(row)
+
+: One 1 and one 0 pick a column out of the grid. Print what comes out.
+< A = [[4, 7], [2, 9]] || A = [[1, 2], [3, 4], [5, 6]] || A = [[0, 5]]
+for p, q in [(1, 0), (0, 1)]:
+    out = []
+    for a, b in A:
+        out.append(a * p + b * q)
+    print("OUT", out)
+= The 0 wipes out the other place, so only one column is left each time.
+? OUT [4, 7]\nOUT [2, 9] :: Those are the rows. The 1 picks the same place from every row.
+? OUT [11, 11]\nOUT [11, 11] :: One of the two numbers is multiplied by 0.
+_4 a * p + b * q : a * q + b * p ; a + b ; a * p
+_3 A : A[0] ; A[p] ; zip(*A)
+~5 > :: :: nest: It prints after every row, before the answer is complete.
+~4 out.append(a * q + b * p) :: :: swap: `p` belongs to the first place and `q` to the second.
+& print(out)
+
+@@ math-multiply
+: `shape` gives the shape of A times B, or `None` when they do not fit.
+> shape([[1, 2]], [[3, 4, 5], [6, 7, 8]]) || shape([[1, 2]], [[1, 2]]) || shape([[1], [2]], [[5]])
+def shape(A, B):
+    if len(A[0]) != len(B):
+        return None
+    rows = len(A)
+    columns = len(B[0])
+    return [rows, columns]
+= A has one row and B has three columns.
+? [2, 2] :: The two in the middle have to match, and then they are gone.
+? None :: A row of A has 2 numbers, and B has 2 rows. That fits.
+_2 len(A[0]) != len(B) : len(A) != len(B) ; len(A[0]) == len(B) ; A[0] != B[0]
+_5 len(B[0]) : len(B) ; len(A[0]) ; B[0]
+~2 if len(A) != len(B): :: :: name: It counts the rows of both. A row of A has to fit a column of B.
+~6 return [columns, rows] :: :: swap: Rows come first, then columns.
+& print(rows)
+
+: Print one number of A times B, from row `i` of A and column `j` of B.
+< i = 0\nj = 1 || i = 1\nj = 0 || i = 1\nj = 1
+A = [[1, 2], [3, 4]]
+B = [[5, 6], [7, 8]]
+row = A[i]
+column = [r[j] for r in B]
+total = 0
+for a, b in zip(row, column):
+    total += a * b
+print("ENTRY", total)
+= The row is 1 and 2, the column is 6 and 8. That is 6 plus 16.
+? ENTRY 19 :: 5 and 7 are column 0. Column 1 is 6 and 8.
+? ENTRY 12 :: One number needs a whole row and a whole column, not two numbers.
+_4 r[j] : r[i] ; B[j] ; j
+_3 A[i] : A[j] ; A ; A[i][j]
+~4 column = B[j] :: :: name: That is a row of B, not a column.
+~7 total = a * b :: :: lost: Only the last pair counts.
+& print(r)
+
+: `mul` gives A times B. Every row of A meets every column of B.
+<+ def dot(u, v):
+<+     return sum([a * b for a, b in zip(u, v)])
+> mul([[1, 2], [0, 1]], [[3, 1], [2, 4]]) || mul([[1, 2]], [[3], [4]]) || mul([[2]], [[5, 6]])
+def mul(A, B):
+    out = []
+    for row in A:
+        line = []
+        for col in zip(*B):
+            line.append(dot(row, col))
+        out.append(line)
+    return out
+= The first row, 1 and 2, meets 3 and 2, and then 1 and 4.
+? [[3, 2], [0, 4]] :: It does not go place by place. Every entry takes a row and a column.
+? [[3, 7], [2, 8]] :: That is B times A. The order matters.
+_5 zip(*B) : B ; zip(B) ; zip(*A)
+_6 dot(row, col) : dot(row, row) ; dot(col, col) ; row * col
+~5 for col in B: :: :: name: That goes through the rows of B, not through its columns.
+~7 > :: :: nest: The row is saved after every single number, so it turns up too often.
+& print(row)
+
+! no order
+A = [[0, 1], [1, 0]]
+B = [[5, 6], [7, 8]]
+print([A[0][1] * x for x in B[1]])
+print(len(A[0]) == len(B))
+for col in zip(*B):
+    print(col)
+= `A[0][1]` is 1, so row 1 of B stays as it is. Then come the columns.
+? [7, 8]\nTrue\n(5, 6)\n(7, 8) :: `zip(*B)` goes by columns, and 5 and 6 are a row.
+? [5, 6]\nTrue\n(5, 7)\n(6, 8) :: `B[1]` is the second row, 7 and 8.
+
+: Does the order matter? Print the first number of A times B, and of B times A.
+< A = [[1, 2], [0, 1]]\nB = [[3, 0], [4, 5]] || A = [[1, 0], [0, 1]]\nB = [[2, 3], [4, 5]] || A = [[1, 1], [2, 0]]\nB = [[1, 3], [5, 1]]
+ab = A[0][0] * B[0][0] + A[0][1] * B[1][0]
+ba = B[0][0] * A[0][0] + B[0][1] * A[1][0]
+print("AB", ab)
+print("BA", ba)
+print("SAME", ab == ba)
+= 1 times 3 plus 2 times 4, but 3 times 1 plus 0 times 0.
+? AB 11\nBA 11\nSAME True :: For single numbers the order does not matter. For matrices it does.
+? AB 3\nBA 3\nSAME True :: Row 0 of A is 1 and 2, and both of them count.
+_1 B[1][0] : B[0][1] ; B[1][1] ; A[1][0]
+_2 A[1][0] : A[0][1] ; A[1][1] ; B[1][0]
+~1 ab = A[0][0] * B[0][0] :: :: lost: The row has two numbers, and only one of them is used.
+~5 print("SAME", A == B) :: :: name: It compares the two matrices, not the two answers.
+& print(A)
+
+: Can these plates be chained? Each must start with the number the last one ended with.
+< plates = [[2, 3], [3, 4], [4, 1]] || plates = [[2, 3], [2, 3]] || plates = [[5, 5]]
+rows, end = plates[0]
+ok = True
+for a, b in plates[1:]:
+    if a != end:
+        ok = False
+    end = b
+print("FITS", ok)
+print("FROM", rows, "TO", end)
+= 3 meets 3 and 4 meets 4. Only the first and the last number are left.
+? FITS True\nFROM 4 TO 1 :: `rows` comes from the first plate and never changes.
+? FITS False\nFROM 2 TO 1 :: `ok` would only change if two neighbors did not match.
+_4 a != end : a == end ; b != end ; a != rows
+_6 end = b : end = a ; b = end ; ok = b
+~4 if b != end: :: :: name: The start of a plate has to match, not its end.
+~6 end = a :: :: name: The next plate has to fit the end of this one, not its start.
+& print(a)

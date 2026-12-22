@@ -1,0 +1,577 @@
+@@ ai-odds
+: How often did the claw win? Print the wins and the chance of a win.
+< tries = ["win", "miss", "win", "miss", "miss"] || tries = ["win"] || tries = ["miss", "miss"]
+wins = tries.count("win")
+print("WINS", wins)
+print("CHANCE", wins / len(tries))
+print("CHANCE NOT", 1 - wins / len(tries))
+= Two of the five tries won. The two chances add up to 1.
+? WINS 2\nCHANCE 2.5\nCHANCE NOT -1.5 :: The part is divided by the whole, so a chance never gets past 1.
+? WINS 2\nCHANCE 0.4\nCHANCE NOT 0.4 :: Three of the five missed, so the second chance is 0.6.
+_3 wins / len(tries) : len(tries) / wins ; wins ; wins // len(tries)
+_1 tries.count("win") : len(tries) ; tries.index("win") ; tries.count("miss")
+~3 print("CHANCE", wins // len(tries)) :: :: type: `//` throws the part after the point away, so almost every chance is 0.
+~1 wins = tries.count("miss") :: :: name: It counts the tries that went wrong.
+& print(wins + tries)
+
+: Of the rainy days only, how many had a crowd? Print the share.
+< days = [("rain", 1), ("sun", 1), ("rain", 0)] || days = [("rain", 1)] || days = [("rain", 0), ("rain", 0), ("sun", 1)]
+rainy = 0
+full = 0
+for sky, crowd in days:
+    if sky == "rain":
+        rainy += 1
+        full += crowd
+print("RAINY", rainy)
+print("SHARE", full / rainy)
+= Two days had rain, and one of them was full.
+? RAINY 2\nSHARE 0.6666666666666666 :: That uses the sunny day too. Only the rainy ones count.
+? RAINY 3\nSHARE 0.3333333333333333 :: The sunny day is not in the group.
+_6 full += crowd : full += 1 ; full = crowd ; rainy += crowd
+_4 sky == "rain" : crowd == 1 ; sky != "rain" ; sky == "sun"
+~8 print("SHARE", full / len(days)) :: :: name: It divides by all the days, not by the rainy ones.
+~5 > :: :: nest: Outside the `if`, every day counts as rainy.
+& print(sky)
+
+: Of all who won, how many wore a hat? Print that share, or `NONE` if nobody won.
+< hats = [1, 1, 0, 0]\nwins = [1, 0, 1, 1] || hats = [1]\nwins = [0] || hats = [1, 1, 0]\nwins = [1, 1, 1] || hats = [0, 1]\nwins = [0, 1]
+winners = sum(wins)
+both = 0
+for i in range(len(hats)):
+    if hats[i] == 1 and wins[i] == 1:
+        both += 1
+if winners == 0:
+    print("NONE")
+else:
+    print(both, "OF", winners)
+    print("IS", both / winners)
+= Three won, and only the first of them wore a hat.
+? 1 OF 2\nIS 0.5 :: Two wore hats, but the question starts from the ones who won.
+? 2 OF 3\nIS 0.6666666666666666 :: The second hat did not win, so it is not counted.
+_4 hats[i] == 1 and wins[i] == 1 : hats[i] == 1 ; wins[i] == 1 ; hats[i] == wins[i]
+_1 sum(wins) : sum(hats) ; len(wins) ; wins[0]
+~1 winners = sum(hats) :: :: swap: That is the share of the hats that won, which is another question.
+~4 if hats[i] == 1: :: :: logic: It counts every hat, even the ones that lost.
+
+: `chance` gives the share of a face in all the rolls, or `None` without any rolls.
+> chance([6, 2, 6, 6], 6) || chance([], 6) || chance([1, 2], 6)
+def chance(rolls, face):
+    if not rolls:
+        return None
+    hits = 0
+    for roll in rolls:
+        if roll == face:
+            hits += 1
+    return hits / len(rolls)
+= Three of the four rolls are a 6.
+? 3 :: That is how many. The chance is a part of the whole.
+? 0.25 :: A 6 came three times. The 2 came once.
+_2 not rolls : rolls ; not face ; rolls == None
+_8 hits / len(rolls) : hits ; len(rolls) / hits ; hits / face
+~8 return hits / face :: :: name: It divides by the face of the die, not by the number of rolls.
+~2 if rolls: :: :: logic: The wrong way round: with rolls there is no answer, and without any it stops.
+& print(roll)
+
+! no order
+crowds = [[2, 1], [8, 2]]
+people = 0
+wins = 0
+for size, won in crowds:
+    people += size
+    wins += won
+print(wins, people, wins / people)
+= 3 wins from 10 people. The big crowd counts more than the small one.
+? 3 10 0.375 :: That is halfway between the two shares. The crowds are not the same size.
+? 3 2 1.5 :: `people` counts everybody, not the crowds.
+
+: Does rain make a full tent more likely? Print both shares.
+< rain = [1, 1, 0]\nsun = [0, 1, 0, 0] || rain = [1]\nsun = [1] || rain = [0, 0]\nsun = [1, 1] || rain = [1, 1, 0, 0]\nsun = [1]
+wet = sum(rain) / len(rain)
+dry = sum(sun) / len(sun)
+print("DRY", dry)
+if wet > dry:
+    print("RAIN HELPS")
+elif wet == dry:
+    print("NO MATTER")
+else:
+    print("RAIN HURTS")
+= Two of three rainy days were full, but only one of four dry ones.
+? DRY 1\nRAIN HELPS :: 1 is how many. The share is 1 of 4.
+? DRY 0.25\nRAIN HURTS :: 2 of 3 is more than 1 of 4.
+_2 len(sun) : len(rain) ; sum(sun) ; sun
+_4 wet > dry : wet < dry ; sum(rain) > sum(sun) ; wet
+~2 dry = sum(sun) / len(rain) :: :: name: The dry days are divided by the number of rainy days.
+~4 if wet < dry: :: :: sign: It says that rain helps when the dry days did better.
+
+@@ ai-bayes
+: One bag in four has a prize, and the machine beeps at most of those. Print the shares.
+< prize = 0.25\nbeep = 0.5\nfalse = 0.25 || prize = 0.5\nbeep = 1.0\nfalse = 0.0 || prize = 0.75\nbeep = 0.5\nfalse = 0.5
+good = prize * beep
+bad = (1 - prize) * false
+print("PRIZE AND BEEP", good)
+print("EMPTY AND BEEP", bad)
+= 0.25 times 0.5, and 0.75 times 0.25. Empty bags beep more often in total.
+? PRIZE AND BEEP 0.75\nEMPTY AND BEEP 1.0 :: Two things in a row multiply. Adding them is too much.
+? PRIZE AND BEEP 0.125\nEMPTY AND BEEP 0.0625 :: Three bags in four are empty, so `1 - prize` is 0.75.
+_2 1 - prize : prize ; prize - 1 ; 1 - false
+_1 prize * beep : prize + beep ; beep ; prize / beep
+~2 bad = prize * false :: :: name: Empty bags are the other part, `1 - prize`.
+~1 good = prize + beep :: :: sign: For both to happen the chances multiply.
+& print(good)
+
+: The machine beeped. Print the chance that there is a prize.
+< good = 3\nbad = 1 || good = 1\nbad = 4 || good = 0\nbad = 5
+all = good + bad
+print("BEEPS", all)
+print("PRIZE", good / all)
+print("EMPTY", bad / all)
+= Of the 4 beeps, 3 came with a prize.
+? BEEPS 4\nPRIZE 3.0\nEMPTY 1.0 :: Each part is divided by all the beeps.
+? BEEPS 4\nPRIZE 0.25\nEMPTY 0.75 :: The 3 belongs to the prize, and the 1 to the empty bags.
+_3 good / all : good / bad ; all / good ; good
+_1 good + bad : good * bad ; good ; good - bad
+~3 print("PRIZE", good / bad) :: :: name: It compares with the wrong beeps, not with all of them.
+~1 all = good - bad :: :: sign: All beeps together are both parts added.
+& print(good)
+
+: Every beep changes both running chances. Print them after each one.
+< beeps = [[0.5, 0.25], [1.0, 0.5]] || beeps = [] || beeps = [[0.0, 0.5]]
+prize = 0.5
+empty = 0.5
+for if_prize, if_empty in beeps:
+    prize *= if_prize
+    empty *= if_empty
+    print(prize, empty)
+print("CHANCE", prize / (prize + empty))
+= 0.25 of 0.3125 is 0.8. Two beeps make a prize much more likely.
+? 0.25 0.125\n0.25 0.0625\nCHANCE 0.25 :: The last line divides by both parts together.
+? 0.25 0.125\n0.5 0.25\nCHANCE 0.6666666666666666 :: The second beep works on what the first one left.
+_7 prize / (prize + empty) : prize / empty ; prize ; prize + empty
+_5 empty *= if_empty : empty *= if_prize ; empty = if_empty ; empty += if_empty
+~4 prize = if_prize :: :: lost: The new beep wipes out all that was known before.
+~7 print("CHANCE", prize) :: :: lost: The two parts no longer add up to 1, so it has to be divided.
+& print(if_prize)
+
+: `after_beep` gives the chance of a prize once the machine has beeped.
+> after_beep(0.5, 0.75, 0.25) || after_beep(0.0, 0.5, 0.5) || after_beep(0.5, 0.0, 0.0)
+def after_beep(prior, if_prize, if_empty):
+    good = prior * if_prize
+    bad = (1 - prior) * if_empty
+    if good + bad == 0:
+        return None
+    return good / (good + bad)
+= 0.375 with a prize and 0.125 without. That makes 0.375 of 0.5.
+? 0.375 :: That is the chance of a prize and a beep. The beep is known by now.
+? 0.5 :: That was the chance before the beep.
+_3 1 - prior : prior ; prior - 1 ; 1 - if_empty
+_6 good / (good + bad) : good ; good / bad ; bad / (good + bad)
+~6 return good :: :: lost: Good beeps are only a part of all the beeps.
+~4 if good == 0: :: :: name: A chance of 0 is a real answer. Only no beeps at all has none.
+& print(bad)
+
+! no order
+prior = 0.25
+if_rare = 1.0
+if_none = 1.0
+rare = prior * if_rare
+none = (1 - prior) * if_none
+print(rare, none)
+print(rare / (rare + none))
+= It beeps every time, prize or not. So the beep says nothing new.
+? 0.25 0.75\n1.0 :: The empty bags beep too, so nothing is certain.
+? 0.25 0.75\n0.3333333333333333 :: It divides by both parts together, not by the other one.
+
+: The machine stayed silent this time. Print the chance of a prize now.
+< prior = 0.5\nbeep = 0.75\nfalse = 0.25 || prior = 0.5\nbeep = 0.5\nfalse = 0.5 || prior = 0.75\nbeep = 1.0\nfalse = 0.5
+good = prior * (1 - beep)
+bad = (1 - prior) * (1 - false)
+print("QUIET", good + bad)
+print("PRIZE", good / (good + bad))
+= A prize is quiet in 1 of 4 cases, an empty bag in 3 of 4.
+? QUIET 0.5\nPRIZE 0.75 :: That would be right after a beep. It stayed silent.
+? QUIET 0.5\nPRIZE 0.5 :: Silence is a hint too, because a prize would mostly beep.
+_1 1 - beep : beep ; beep - 1 ; 1 - prior
+_4 good + bad : bad ; good * bad ; 1
+~1 good = prior * beep :: :: name: That is the part that beeps, but it stayed silent.
+~2 bad = (1 - prior) * false :: :: name: That is an empty bag that beeps, and this one did not.
+& print(good)
+
+@@ ai-payoff
+: Multiply every prize by its chance and add it all up.
+< wheel = [(0.5, 0), (0.25, 4), (0.25, 8)] || wheel = [(1.0, 5)] || wheel = [(0.5, -4), (0.5, 2)]
+total = 0
+for chance, prize in wheel:
+    total += chance * prize
+print("WORTH", total)
+print("AFTER THE FEE", total - 2)
+= 0 plus 1 plus 2. One spin costs 2, so a spin wins 1 on average.
+? WORTH 12\nAFTER THE FEE 10 :: The prizes do not all come. Each one is multiplied by its chance.
+? WORTH 4.0\nAFTER THE FEE 2.0 :: That is the plain average, but the 0 comes twice as often.
+_3 chance * prize : prize ; chance + prize ; chance
+_3 total += : total = ; total -= ; prize =
+~3 total = chance * prize :: :: lost: Only the last prize of the wheel counts.
+~3 total += prize :: :: lost: It pretends that every prize comes for sure.
+& print(chance)
+
+: Is one try worth more than a sure 3 coins? The try wins with chance `p`.
+< p = 0.5\nwin = 10\nlose = 2 || p = 0.5\nwin = 8\nlose = 2 || p = 0.25\nwin = 4\nlose = 4
+value = p * win - (1 - p) * lose
+print("A TRY IS WORTH", value)
+if value > 3:
+    print("TRY IT")
+else:
+    print("TAKE THE COINS")
+= Half the time plus 10, half the time minus 2. That is 5 minus 1.
+? A TRY IS WORTH 8\nTRY IT :: Each side comes only half the time.
+? A TRY IS WORTH 5.0\nTRY IT :: The lost tries cost something, and that is taken off.
+_1 1 - p : p ; p - 1 ; 1 + p
+_3 value > 3 : value < 3 ; value >= 3 ; win > 3
+~1 value = p * win - lose :: :: lost: The loss does not come every time, only with chance `1 - p`.
+~3 if win > 3: :: :: name: It only looks at what you could win, not at what a try is worth.
+& print(win)
+
+: A mean rival gives you the worst number of a row, a fair wheel the average. Print both.
+< rows = [[8, 0], [3, 3]] || rows = [[5]] || rows = [[-2, 6], [1, 2]]
+for row in rows:
+    print(min(row), sum(row) / len(row))
+worst = [min(row) for row in rows]
+print("AGAINST A RIVAL", max(worst))
+= Row 0 is better on average, but only row 1 is safe.
+? 0 4.0\n3 3.0\nAGAINST A RIVAL 0 :: `max` takes the better one of the two worst numbers.
+? 8 4.0\n3 3.0\nAGAINST A RIVAL 8 :: The rival never leaves you the best number.
+_3 min(row) : max(row) ; row[0] ; min(rows)
+_4 max(worst) : min(worst) ; worst[0] ; max(rows)
+~3 worst = [max(row) for row in rows] :: :: sign: That hopes for the best number in every row.
+~2 print(min(row), sum(row)) :: :: lost: The average still has to be divided by how many there are.
+& print(worst)
+
+: `choose` gives back the place of the row with the highest average.
+> choose([[3, 4, 5], [9, 1], [7]]) || choose([[0]]) || choose([[2, 2], [2]])
+def choose(rows):
+    means = []
+    for row in rows:
+        means.append(sum(row) / len(row))
+    return means.index(max(means))
+= The averages are 4, 5 and 7. The best one is at place 2.
+? 7 :: The function gives back the place, not the average.
+? 1 :: The 9 is the largest number, but the average of that row is only 5.
+_4 sum(row) / len(row) : sum(row) ; max(row) ; sum(row) / len(rows)
+_5 means.index(max(means)) : max(means) ; means.index(min(means)) ; len(means)
+~4 means.append(sum(row) / len(rows)) :: :: name: It divides by how many rows there are, not by the length of this one.
+~5 return max(means) :: :: name: That is the average itself, not where it stands.
+& print(row)
+
+! no order
+print(0.5 * 10 + 0.5 * -10)
+print(0.25 * 8 + 0.75 * 0)
+print(0.75 * 4 + 0.25 * -4)
+= The first bet wins nothing in the long run. The other two win 2 a try.
+? 0.0\n2.0\n4.0 :: In the last one the loss has to be taken off: 3 minus 1.
+? 10.0\n2.0\n2.0 :: Winning and losing 10 are equally likely, so they cancel out.
+
+: The same bet is played `n` times. Print how the coins add up on average.
+< value = 2\nfee = 1\nn = 3 || value = 1\nfee = 2\nn = 2 || value = 5\nfee = 5\nn = 1
+coins = 10
+for turn in range(n):
+    coins += value - fee
+    print("TURN", turn + 1, "COINS", coins)
+if coins > 10:
+    print("WORTH IT")
+= Each turn brings 2 and costs 1.
+? TURN 1 COINS 12\nTURN 2 COINS 14\nTURN 3 COINS 16\nWORTH IT :: The fee is paid every time, so only 1 is left.
+? TURN 1 COINS 11\nTURN 2 COINS 11\nTURN 3 COINS 11\nWORTH IT :: `+=` keeps what came before.
+_3 value - fee : value ; fee - value ; value + fee
+_5 coins > 10 : coins < 10 ; coins >= 10 ; value > 1
+~3 coins = 10 + value - fee :: :: lost: It starts from 10 again each turn.
+~3 coins += value :: :: lost: Nobody pays the fee.
+& print(turn)
+
+@@ ai-future
+: Every turn a coin is worth half as much as the turn before. Add them up.
+< coins = [4, 4, 8] || coins = [] || coins = [0, 10]
+weight = 1
+total = 0
+for coin in coins:
+    total += weight * coin
+    weight *= 0.5
+print("TOTAL", total)
+print("WEIGHT", weight)
+= 4 plus 2 plus 2. After three turns the weight is 0.125.
+? TOTAL 16\nWEIGHT 0.125 :: Later coins count less. They are multiplied by the weight.
+? TOTAL 4.0\nWEIGHT 0.125 :: The first coin counts in full. The weight shrinks after that.
+_4 weight * coin : coin ; weight + coin ; weight
+_5 weight *= 0.5 : weight = 0.5 ; weight += 0.5 ; coin *= 0.5
+~5 weight = 0.5 :: :: lost: The weight stops at a half instead of shrinking on.
+~5 weight *= 2 :: :: sign: Later coins count more and more, the wrong way round.
+& print(coin)
+
+: The drone lands or misses. Each way brings a reward now and half of what comes next.
+< p = 0.5\nland = 6\nmiss = -2 || p = 1.0\nland = 6\nmiss = -2 || p = 0.25\nland = 0\nmiss = 4
+after = 4
+good = p * (land + 0.5 * after)
+bad = (1 - p) * (miss + 0.5 * after)
+print("LAND", good)
+print("MISS", bad)
+print("VALUE", good + bad)
+= Half of 8 and half of 0.
+? LAND 8.0\nMISS 0.0\nVALUE 8.0 :: Each way only comes half the time.
+? LAND 5.0\nMISS 1.0\nVALUE 6.0 :: What comes next is worth half as much, so 2 and not 4.
+_2 0.5 * after : after ; 0.5 + after ; 0
+_3 1 - p : p ; p - 1 ; 1
+~2 good = p * land + 0.5 * after :: :: form: Without the parentheses the chance only counts for the reward.
+~6 print("VALUE", good) :: :: lost: The value counts both ways, not only the good one.
+& print(good)
+
+: Each sweep works out a new value for every place, from the old ones. Print them.
+< sweeps = 2 || sweeps = 1 || sweeps = 3
+old = [0, 0, 0]
+for turn in range(sweeps):
+    a = 1 + 0.5 * old[1]
+    b = 4 + 0.5 * old[2]
+    old = [a, b, 0]
+    print(old)
+= In the second sweep the first place hears of the 4 behind it.
+? [3.0, 4.0, 0]\n[3.0, 4.0, 0] :: In the first sweep the old value of place 1 is still 0.
+? [1.0, 4.0, 0]\n[4.0, 8.0, 0] :: The new value takes the place of the old one. It is not added.
+_3 old[1] : old[0] ; b ; 1
+_5 old = [a, b, 0] : old = [a, b] ; [a, b, 0] ; a, b = old
+~5 new = [a, b, 0] :: :: lost: The new values are never kept, so `old` stays full of zeros.
+~3 a = 1 + 0.5 * old[0] :: :: name: It looks at itself, not at the place after it.
+& print(turn)
+
+: Pick the best of all choices: reward now plus half the value of where you land.
+< choices = [(1, 0), (3, 1)]\nvalue = [10, 2] || choices = [(5, 1)]\nvalue = [0, 0] || choices = [(-4, 0), (-6, 1)]\nvalue = [2, 2]
+scores = []
+for reward, place in choices:
+    scores.append(reward + 0.5 * value[place])
+print("SCORES", scores)
+print("BEST", max(scores))
+= 1 + 5 beats 3 + 1. The small reward leads to the better place.
+? SCORES [6.0, 4.0]\nBEST 4.0 :: `max` picks the higher one.
+? SCORES [11.0, 5.0]\nBEST 11.0 :: What comes later counts for half.
+_3 value[place] : value ; place ; value[reward]
+_5 max(scores) : scores[-1] ; min(scores) ; sum(scores)
+~3 scores.append(reward) :: :: lost: It only sees the reward now, not what comes after.
+~3 scores.append(reward + 0.5 * place) :: :: name: That is the number of the place, not what the place is worth.
+& print(reward)
+
+! no order
+def worth(coins, gamma):
+    total = 0
+    for i, coin in enumerate(coins):
+        total += coin * gamma ** i
+    return total
+print(worth([2, 2, 2], 1))
+print(worth([2, 2, 2], 0))
+print(worth([2, 2, 2], 0.5))
+= With 1 later coins count in full. With 0 only the first one counts.
+? 6\n0\n3.5 :: `0 ** 0` is 1, so the first coin always counts.
+? 2\n6\n3.5 :: 1 means full patience and 0 means none at all.
+
+: `sweep` moves every value one step back, times `gamma`. The last place is the exit, 0.
+> sweep([1, 1, 0], [0, 8, 0], 0.5) || sweep([5, 0], [0, 0], 0.5) || sweep([0], [0], 1)
+def sweep(rewards, old, gamma):
+    new = []
+    for i in range(len(rewards) - 1):
+        ahead = old[i + 1]
+        new.append(rewards[i] + gamma * ahead)
+    new.append(0)
+    return new
+= 1 plus half of 8, then 1 plus half of 0, and then the exit.
+? [1.0, 9.0, 0] :: Each place looks at the one after it, not at itself.
+? [5.0, 1.0] :: The exit gets its 0 in line 6, so there are three values.
+_4 old[i + 1] : old[i] ; new[i] ; old[-1]
+_5 gamma * ahead : ahead ; gamma + ahead ; gamma * i
+~4 ahead = old[i] :: :: edge: It looks at its own value, not at the one after.
+~3 for i in range(len(rewards)): :: :: edge: The last place has no next one, so the program stops there.
+& print(ahead)
+
+@@ ai-q
+: After each visit the guess moves half the way to what was seen. Print it.
+< guess = 10\nseen = [20, 5] || guess = 0\nseen = [] || guess = 4\nseen = [4, 8]
+for real in seen:
+    miss = real - guess
+    guess += 0.5 * miss
+    print("GUESS", guess)
+print("DONE")
+= 10 to 15, then from 15 half the way down to 5.
+? GUESS 20\nGUESS 5\nDONE :: It only goes half the way, so one odd visit cannot fool it.
+? GUESS 15.0\nGUESS 12.5\nDONE :: 5 is less than 15, so half of -10 is added, and that is 10.
+_2 real - guess : guess - real ; real ; real + guess
+_3 0.5 * miss : miss ; 0.5 * real ; 0.5
+~2 miss = guess - real :: :: swap: The wrong way round, so the guess runs away from what was seen.
+~3 guess = 0.5 * miss :: :: lost: The old guess is thrown away instead of being moved.
+& print(miss)
+
+: What is a step worth? Its reward plus half of the best value after it.
+< reward = 1\nafter = [2, 6] || reward = 5\nafter = [] || reward = 0\nafter = [-4, -2]
+best = max(after, default=0)
+target = reward + 0.5 * best
+print("BEST AFTER", best)
+print("TARGET", target)
+= Of 2 and 6 it would take the 6. 1 plus 3 is 4.
+? BEST AFTER 8\nTARGET 5.0 :: You can only take one of the two, not both.
+? BEST AFTER 6\nTARGET 7 :: What comes later counts for half.
+_1 max(after, default=0) : max(after) ; sum(after) ; min(after, default=0)
+_2 0.5 * best : best ; 0.5 ; 0.5 * after
+~1 best = max(after) :: :: edge: At the end of the ride nothing comes after, and `max` stops the program.
+~2 target = 0.5 * best :: :: lost: The reward of the step itself is missing.
+& print(target)
+
+: Every try moves the value of one button, and only that one. Print the end.
+< log = [(1, 8), (1, 8), (0, 2)] || log = [] || log = [(2, 4)]
+q = [0, 0, 0]
+for button, target in log:
+    q[button] += 0.5 * (target - q[button])
+print(q)
+print("PRESS", q.index(max(q)))
+= Button 1 goes to 4 and then to 6. Button 0 goes to 1.
+? [2.0, 8.0, 0]\nPRESS 1 :: Each try only goes half the way.
+? [1.0, 4.0, 0]\nPRESS 1 :: Button 1 is tried twice, so it moves twice.
+_3 target - q[button] : q[button] - target ; target ; target - button
+_5 q.index(max(q)) : max(q) ; q.index(min(q)) ; len(q)
+~3 q[button] = 0.5 * (target - q[button]) :: :: lost: Without the plus the old value is thrown away.
+~3 q[0] += 0.5 * (target - q[0]) :: :: name: Every try goes to button 0, whichever was pressed.
+& print(button)
+
+: Mostly take the best button. Every third turn try the next one in order instead.
+< q = [1, 5, 2]\nturns = 4 || q = [3]\nturns = 6 || q = [0, 0]\nturns = 1
+tries = 0
+for turn in range(1, turns + 1):
+    if turn % 3 == 0:
+        pick = tries % len(q)
+        tries += 1
+        print(turn, "TRY", pick)
+    else:
+        print(turn, "BEST", q.index(max(q)))
+= Turn 3 tries button 0. All others take button 1, the best so far.
+? 1 BEST 1\n2 BEST 1\n3 BEST 1\n4 BEST 1 :: Turn 3 is a turn to try something else.
+? 1 BEST 5\n2 BEST 5\n3 TRY 0\n4 BEST 5 :: 5 is what the button is worth. Its place is 1.
+_3 turn % 3 == 0 : turn == 3 * 3 ; turn % 3 ; turn > 3
+_4 tries % len(q) : tries ; turn ; len(q)
+~3 if turn % 3: :: :: logic: A rest of 0 counts as no, so it is the wrong way round.
+~8 print(turn, "BEST", max(q)) :: :: name: That prints what the button is worth, not which one it is.
+
+! no order
+guess = 8
+for rate in [0, 0.5, 1]:
+    print(guess + rate * (4 - guess))
+print(guess)
+= 0 learns nothing, 0.5 goes halfway, and 1 forgets all it knew.
+? 8\n6.0\n4\n4 :: The loop only prints. `guess` itself never changes.
+? 4\n6.0\n8\n8 :: A rate of 0 stays at the old guess.
+
+: `learn` gives back the new value of one action. After the last step nothing follows.
+> learn(2, 4, [6, 8], False) || learn(2, 4, [6, 8], True) || learn(0, 0, [2], False)
+def learn(old, reward, after, done):
+    target = reward
+    if not done:
+        target += 0.5 * max(after)
+    return old + 0.5 * (target - old)
+= The target is 4 plus half of 8. From 2 it goes halfway to 8.
+? 8.0 :: That is the target. The value only goes halfway there.
+? 3.0 :: It is not the last step, so what comes after counts too.
+_3 not done : done ; True ; not after
+_5 target - old : old - target ; target ; target - reward
+~3 if done: :: :: logic: It looks ahead after the last step, where nothing follows.
+~5 return 0.5 * (target - old) :: :: lost: That is only how far to move, not where it ends up.
+& print(after)
+
+@@ ai-audit
+: What share of the lost children did the finder miss? Print it for each fair.
+< fairs = [(9, 3), (0, 0)] || fairs = [(1, 1)] || fairs = [(5, 0), (0, 2)]
+for found, missed in fairs:
+    lost = found + missed
+    if lost == 0:
+        print("NOBODY LOST")
+    else:
+        print("MISSED", missed / lost)
+= 3 of 12 were missed. At the second fair there was nobody to find.
+? MISSED 0.3333333333333333\nNOBODY LOST :: That divides by the found ones only. All lost ones are 12.
+? MISSED 0.25\nMISSED 0.0 :: 0 out of 0 is no share at all, so line 3 catches it.
+_2 found + missed : found ; found - missed ; missed
+_3 lost == 0 : missed == 0 ; found == 0 ; lost > 0
+~6 print("MISSED", missed / found) :: :: name: It has to be divided by all of them, found and missed.
+~3 if missed == 0: :: :: name: Missing nobody is a share of 0, and that is good news.
+& print(fairs)
+
+: Count only the alarms that were needed and never came.
+< log = [(True, False), (False, True)]\nlog.append((True, True)) || log = [] || log = [(True, False), (True, False), (False, False)]
+misses = 0
+for need, sent in log:
+    if need and not sent:
+        misses += 1
+print("MISSES", misses)
+print("ROWS", len(log))
+= Only the first one was needed and not sent.
+? MISSES 2\nROWS 3 :: The second alarm came for nothing. That is wrong, but no miss.
+? MISSES 1\nROWS 1 :: `ROWS` counts everything in the log.
+_3 need and not sent : need != sent ; not sent ; not need and sent
+_4 misses += 1 : misses = 1 ; misses += need + 1 ; log += 1
+~3 if need != sent: :: :: logic: That counts alarms for nothing as well.
+~3 if not sent: :: :: logic: No alarm on a quiet night is right, not a miss.
+& print(need)
+
+: Print the miss rate of two towns and how far apart they are.
+< east = [3, 12]\nwest = [2, 4] || east = [1, 2]\nwest = [1, 2] || east = [4, 4]\nwest = [0, 5]
+a = east[0] / east[1]
+b = west[0] / west[1]
+print("EAST", a)
+print("WEST", b)
+print("GAP", abs(a - b))
+= East missed more people, but out of many more.
+? EAST 0.25\nWEST 0.5\nGAP -0.25 :: `abs` takes the minus away. A gap has no direction.
+? EAST 3\nWEST 2\nGAP 1 :: Counts cannot be compared, because the towns are not the same size.
+_5 abs(a - b) : a - b ; a + b ; abs(a)
+_2 west[1] : east[1] ; west[0] ; len(west)
+~5 print("GAP", a - b) :: :: sign: It comes out below 0 when the second town is worse.
+~2 b = west[0] / east[1] :: :: name: West is divided by the people of East.
+& print(b)
+
+: `rate` gives the miss rate of one town, or `None` if nobody there needed help.
+> rate([("A", 1), ("A", 0), ("B", 1)], "A") || rate([("A", 1)], "C") || rate([("B", 0)], "B")
+def rate(rows, town):
+    real = 0
+    missed = 0
+    for name, miss in rows:
+        if name == town:
+            real += 1
+            missed += miss
+    if real == 0:
+        return None
+    return missed / real
+= Town `A` has two rows, and one of them is a miss.
+? 1 :: That is how many. The rate is 1 out of 2.
+? 0.6666666666666666 :: The row of town `B` is not counted.
+_5 name == town : name != town ; miss == 1 ; town == "A"
+_8 real == 0 : missed == 0 ; real ; real > 0
+~8 if missed == 0: :: :: name: No misses means a rate of 0, not that there is no answer.
+~10 return missed / len(rows) :: :: name: That divides by the people of every town.
+
+! no order
+found = {"young": 45, "old": 5}
+missed = {"young": 5, "old": 5}
+for group in found:
+    all = found[group] + missed[group]
+    print(group, missed[group] / all)
+print(10 / 60 < 0.2)
+= Overall it looks fine, but half of the old people are missed.
+? young 0.1\nold 0.1\nTrue :: Both groups have 5 misses, but only 10 of the old were lost at all.
+? young 0.9\nold 0.5\nTrue :: That is the share that was found, not the one that was missed.
+
+: Print every town that is missed more often than one time in five.
+< rates = {"east": 0.1, "bay": 0.4, "hill": 0.2} || rates = {} || rates = {"dock": 0.9, "tower": 0.3}
+bad = []
+for town in rates:
+    if rates[town] > 0.2:
+        bad.append(town)
+print("LOOK AT", bad)
+print("COUNT", len(bad))
+= 0.2 is exactly one in five, and that is not more.
+? LOOK AT ['bay', 'hill']\nCOUNT 2 :: The hill has exactly 0.2, and `>` wants more.
+? LOOK AT [0.4]\nCOUNT 1 :: The loop goes over the names, and line 4 saves a name.
+_3 rates[town] > 0.2 : rates[town] >= 0.2 ; rates[town] < 0.2 ; town > 0.2
+_4 bad.append(town) : bad.append(rates[town]) ; bad = town ; bad.append(rates)
+~3 if rates[town] >= 0.2: :: :: edge: Exactly one in five is still allowed.
+~4 bad = [town] :: :: lost: Each new town throws the last one out.
+& print(town)

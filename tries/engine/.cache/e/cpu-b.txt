@@ -1,0 +1,6 @@
+1280x720 level 0   old: 223 (town 105, rest 118)   paint: 304 (town 158, rest 146)   half: 330 (town 173, rest 158)
+1280x720 level 1   old: 395 (town 174, rest 221)   paint: 618 (town 343, rest 275)   half: 638 (town 360, rest 278)
+1280x720 level 2   old: 1040 (town 556, rest 484)   paint: 1634 (town 1032, rest 602)   half: 1556 (town 974, rest 582)
+1280x720 level 0   old: 225 (town 103, rest 123)   paint: 290 (town 109, rest 181)
+1280x720 level 1   old: 368 (town 136, rest 231)   paint: 540 (town 270, rest 270)
+done

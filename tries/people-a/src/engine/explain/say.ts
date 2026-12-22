@@ -1,0 +1,66 @@
+/**
+ * How the explainer builds its sentences. Every finding offers a few ways to say
+ * the same thing, longest first, and the first one short enough is used. So a
+ * long name or a long list never pushes a sentence over its limit.
+ */
+import type { Check, CheckResult, Lang, RunReport, Task } from '../types'
+
+/** Most words in `say` and in `more`. */
+export const SAY = 24, MORE = 30
+
+/** One sentence, or several ways to say it, longest first. Anything unknown along the way leaves its place empty. */
+export type Ways = string | (string | false | undefined)[]
+
+export interface Finding {
+  species: string
+  say: Ways
+  more?: Ways
+  /** where the moth sits, from 1 */
+  line?: number
+  span?: [number, number]
+  /** a small example of the right form */
+  fix?: string
+  /** when the line is not in the main program */
+  file?: string
+}
+
+/** Everything known about one failed run. */
+export interface Case {
+  lang: Lang
+  task: Task
+  code: string
+  /** the player's other files, and the ones the task brings */
+  files: Record<string, string>
+  report: RunReport
+  /** the first night that went wrong, and what was asked of it */
+  bad: CheckResult
+  check: Check
+  /** does the night ask for a value, and not for a sign? */
+  value: boolean
+}
+
+/** A value or a piece of code inside a sentence. */
+export const tick = (text: string): string => '`' + text.replaceAll('`', "'").replace(/\s*\n\s*/g, ' ') + '`'
+
+const wordsIn = (text: string): number => text.trim().split(/\s+/).length
+export function fit(ways: Ways | undefined, limit: number): string | undefined {
+  return (typeof ways === 'string' ? [ways] : ways ?? []).find((w): w is string => Boolean(w) && wordsIn(w as string) <= limit)
+}
+
+/** Cut to a size that can be read at a glance. */
+export function short(text: string, most = 26): string {
+  const letters = [...text]
+  return letters.length <= most ? text : letters.slice(0, most - 1).join('') + '…'
+}
+
+/** Printed text inside a sentence. Spaces at its ends and empty lines cannot be seen, so they are named. */
+export function printed(text: string, most = 26): string {
+  if (!text) return 'an empty line'
+  if (!text.trim()) return text.length === 1 ? 'one space' : `${text.length} spaces`
+  return tick(short(/^\s|\s$/.test(text) ? `"${text}"` : text, most))
+}
+
+export const plural = (n: number, one: string, many = one + 's'): string => `${n} ${n === 1 ? one : many}`
+export const rowsOf = (code: string): string[] => code.split('\n')
+/** first letter small or tall, for putting two half sentences together */
+export const tall = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)

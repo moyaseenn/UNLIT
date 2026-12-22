@@ -1,0 +1,4 @@
+[{"name":"idle","w":700,"h":800,"set":[{"who":"65-strings","yaw":0.35,"x":0}],"look":[0.0,0.76,10,0.35,8.6],"steps":90},
+{"name":"talk","w":700,"h":800,"set":[{"who":"65-strings","yaw":0.35,"x":0,"pose":"talk","voice":0.8}],"look":[0.0,0.76,10,0.35,8.6],"steps":100},
+{"name":"wave","w":700,"h":800,"set":[{"who":"65-strings","yaw":0.2,"x":0,"pose":"wave"}],"look":[0.0,0.76,10,0.35,8.6],"steps":100},
+{"name":"walk","w":700,"h":800,"set":[{"who":"65-strings","yaw":1.1,"x":0,"pose":"walk","pace":0.8}],"look":[0.0,0.76,10,0.35,8.6],"steps":100}]

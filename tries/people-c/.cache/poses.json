@@ -1,0 +1,6 @@
+[{"name":"p1","w":1800,"h":900,"set":[
+{"who":"65-strings","yaw":0.3,"x":-3.6,"pose":"idle"},{"who":"65-strings","yaw":0.3,"x":-2.1,"pose":"point"},{"who":"65-strings","yaw":0.3,"x":-0.6,"pose":"cheer"},{"who":"65-strings","yaw":0.3,"x":0.9,"pose":"cold"},{"who":"65-strings","yaw":0.3,"x":2.4,"pose":"think"},{"who":"65-strings","yaw":0.3,"x":3.8,"pose":"sit"}],"look":[0.1,0.85,10,0.35,20.5],"steps":100},
+{"name":"p2","w":1800,"h":900,"set":[
+{"who":"65-booleans","yaw":0.3,"x":-3.6,"pose":"idle"},{"who":"65-booleans","yaw":0.3,"x":-2.1,"pose":"point"},{"who":"65-booleans","yaw":0.3,"x":-0.6,"pose":"cheer"},{"who":"65-booleans","yaw":0.3,"x":0.9,"pose":"cold"},{"who":"65-booleans","yaw":0.3,"x":2.4,"pose":"think"},{"who":"65-booleans","yaw":0.3,"x":3.8,"pose":"sit"}],"look":[0.1,1.05,10,0.35,20.5],"steps":100},
+{"name":"p3","w":1800,"h":900,"set":[
+{"who":"65-conditions","yaw":0.3,"x":-3.6,"pose":"talk","voice":0.8},{"who":"65-conditions","yaw":0.3,"x":-2.1,"pose":"point"},{"who":"65-conditions","yaw":0.3,"x":-0.6,"pose":"cheer"},{"who":"65-conditions","yaw":0.3,"x":0.9,"pose":"cold"},{"who":"65-conditions","yaw":0.3,"x":2.4,"pose":"think"},{"who":"65-conditions","yaw":0.3,"x":3.8,"pose":"sit"}],"look":[0.1,0.75,10,0.35,20.5],"steps":100}]

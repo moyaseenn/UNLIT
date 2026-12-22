@@ -1,0 +1,609 @@
+@@ ai-agent
+: The popcorn machine starts at 2 scoops, stops at 8, and in between goes on as before.
+> popper(5, True) || popper(2, False) || popper(8, True) || popper(5, False)
+def popper(scoops, was_on):
+    if scoops <= 2:
+        return True
+    if scoops >= 8:
+        return False
+    return was_on
+= 5 is neither few nor many, so the machine goes on as before.
+? False :: It only stops at 8 scoops or more.
+? 5 :: The machine gives back on or off, not the scoops.
+_6 was_on : False ; True ; scoops
+_4 scoops >= 8 : scoops > 8 ; scoops <= 8 ; scoops >= 2
+~6 return False :: :: lost: It forgets what it was doing and stops halfway.
+~2 if scoops < 2: :: :: edge: At exactly 2 it should start, but `<` misses that.
+& print(scoops)
+
+: The tin fox checks its battery first, then looks for people, then for dirt.
+> fox(50, True, True) || fox(5, True, True) || fox(50, False, True) || fox(10, False, False)
+def fox(battery, people, dirt):
+    if battery < 10:
+        return "CHARGE"
+    elif people:
+        return "BOW"
+    elif dirt:
+        return "SWEEP"
+    return "WAIT"
+= The battery is fine. The next question is people, and there are some.
+? SWEEP :: People come before dirt, and the first yes wins.
+? CHARGE :: 50 is not under 10.
+_2 battery < 10 : battery > 10 ; people < 10 ; battery <= 10
+_4 people : dirt ; not people ; battery
+~4 elif not people: :: :: logic: The fox bows when nobody is there.
+~2 if battery <= 10: :: :: edge: 10 is still enough, but `<=` sends it off to charge.
+& print(dirt)
+
+: Print the lamp after every reading. Between 3 and 7 it stays as it is.
+< light = [2, 5, 8, 5] || light = [3] || light = [5, 7, 1]
+on = False
+for level in light:
+    if level <= 3:
+        on = True
+    elif level >= 7:
+        on = False
+    print(level, on)
+= 5 changes nothing. The first one comes after the dark, the second after the light.
+? 2 True\n5 False\n8 False\n5 False :: 5 is not bright enough to switch the lamp off.
+? 2 False\n5 False\n8 True\n5 True :: The lamp goes on when it is dark, not when it is bright.
+_3 level <= 3 : level >= 3 ; level < 3 ; on <= 3
+_6 on = False : on = True ; level = 0 ; on = level
+~6 on = True :: :: name: Bright light switches it on as well, so it never goes out.
+~3 if level < 3: :: :: edge: Exactly 3 is dark enough, but `<` misses it.
+& print(light)
+
+: The claw counts hits in a row, and a miss sets it back. Print its best row.
+< shots = ["hit", "hit", "miss", "hit"] || shots = [] || shots = ["miss", "hit"]
+row = 0
+best = 0
+for shot in shots:
+    if shot == "hit":
+        row += 1
+        best = max(best, row)
+    else:
+        row = 0
+print("BEST", best)
+= Two in a row, then a miss, then only one.
+? BEST 3 :: There are three hits, but a miss comes between them.
+? BEST 1 :: `best` keeps the 2 when a new row starts.
+_6 max(best, row) : row ; best + row ; min(best, row)
+_8 row = 0 : row -= 1 ; best = 0 ; row = best
+~8 best = 0 :: :: name: The miss wipes out the record instead of the row.
+~6 best = row :: :: lost: A new short row replaces the longer one from before.
+& print(shot)
+
+! no order
+def door(weight):
+    if weight >= 4:
+        return "OPEN"
+    return "SHUT"
+for weight in [4, 3, 5]:
+    print(door(weight))
+= 4 is at least 4, so it opens. A reflex only sees one reading at a time.
+? SHUT\nSHUT\nOPEN :: `>=` opens at exactly 4 as well.
+? OPEN\nOPEN\nOPEN :: The door does not know that it was open a moment ago.
+
+: The robot moth walks to the lamp, one step at a time. Print every step.
+< moth = 2\nlamp = 5 || moth = 4\nlamp = 1 || moth = 3\nlamp = 3
+while moth != lamp:
+    if lamp > moth:
+        moth += 1
+    else:
+        moth -= 1
+    print("AT", moth)
+print("ARRIVED")
+= The lamp is at a higher number, so it goes up one at a time.
+? AT 2\nAT 3\nAT 4\nARRIVED :: It steps first and prints after that.
+? AT 5\nARRIVED :: Each trip through the loop is one step, not a jump.
+_3 moth += 1 : moth = lamp ; lamp -= 1 ; moth += 3
+_6 moth : lamp ; lamp - moth ; moth + 1
+~3 moth = lamp :: :: lost: It jumps there at once instead of walking.
+~1 while moth < lamp: :: :: sign: It only walks upwards. A lamp behind it is never reached.
+& print(lamp)
+
+@@ ai-plan
+: The beetle goes 1 back or 2 ahead, on tiles 0 to 5. Print where it can land.
+< tile = 4 || tile = 0 || tile = 1
+spots = []
+for spot in [tile - 1, tile + 2]:
+    if 0 <= spot <= 5:
+        spots.append(spot)
+print("TO", spots)
+= 3 is on the path. 6 is past the end.
+? TO [3, 6] :: The last tile is 5, so 6 is left out.
+? TO [3, 5] :: It jumps two tiles, not as far as it can.
+_3 0 <= spot <= 5 : 0 < spot <= 5 ; spot <= 5 ; 0 <= tile <= 5
+_4 spots.append(spot) : spots.append(tile) ; spots = spot ; spot.append(spots)
+~3 if spot <= 5: :: :: edge: From tile 0 it would step back to -1, and there is no such tile.
+~4 spots.append(tile) :: :: name: That saves where it stands, not where it lands.
+& print(tile)
+
+: One wave goes from every place in the set to the left and to the right.
+< wave = {2, 4} || wave = {5} || wave = set()
+after = set()
+for place in wave:
+    after.add(place - 1)
+    after.add(place + 1)
+print(sorted(after))
+= 2 gives 1 and 3, and 4 gives 3 and 5. The 3 counts once.
+? [1, 3, 3, 5] :: A set keeps one copy of the 3.
+? [1, 2, 3, 4, 5] :: Nobody stays. The wave moves on to the neighbors.
+_1 after = set() : after = [] ; after = {} ; after = wave
+_4 place + 1 : place - 1 ; place ; wave + 1
+~1 after = [] :: :: type: A list has no `add`, and it would keep twins.
+~4 after.add(place) :: :: name: That stays where it is instead of going right.
+& print(place)
+
+: Count the jumps to the goal, when each jump is 3 or 4 long.
+< goal = 10 || goal = 0 || goal = 5
+wave = {0}
+jumps = 0
+while wave and goal not in wave:
+    after = set()
+    for n in wave:
+        for jump in [3, 4]:
+            if n + jump <= goal:
+                after.add(n + jump)
+    wave = after
+    jumps += 1
+print("JUMPS", jumps, goal in wave)
+= One jump gives 3 or 4, two give 6 to 8, and three can give 10.
+? JUMPS 2 True :: Two jumps get to 8 at most.
+? JUMPS 3 False :: 3 and 3 and 4 make 10, so the goal is in the third wave.
+_7 n + jump <= goal : n + jump < goal ; n + jump >= goal ; n < goal
+_10 jumps += 1 : jumps = 1 ; wave += 1 ; jumps += 2
+~7 if n + jump < goal: :: :: edge: The goal itself is left out, so no wave ever gets there.
+~10 jumps = 1 :: :: lost: The count is set to 1 every time and never gets past it.
+
+: Every number gives itself plus 1 and itself times 2. Print two waves.
+< start = 1 || start = 3 || start = 0
+wave = {start}
+for turn in range(2):
+    after = set()
+    for n in wave:
+        after.add(n + 1)
+        after.add(n * 2)
+    wave = after
+    print(sorted(wave))
+= From 1 both moves give 2. From 2 they give 3 and 4.
+? [2, 2]\n[3, 3, 4, 4] :: A set keeps one copy of the 2.
+? [1, 2]\n[1, 2, 3, 4] :: Line 3 starts with an empty set, so the old places are gone.
+_5 n + 1 : n ; 1 ; wave + 1
+_6 n * 2 : n + 2 ; 2 ; n - 2
+~6 after.add(n + 2) :: :: sign: That adds 2. It should double.
+~8 < :: :: nest: Outside the loop only the last wave is printed.
+
+: A place that was seen before is not visited again. Print the new ones.
+< found = [3, 5, 3, 4]\nseen = {5} || found = []\nseen = set() || found = [1, 1]\nseen = {2}
+fresh = []
+for place in found:
+    if place in seen:
+        continue
+    seen.add(place)
+    fresh.append(place)
+print("NEW", fresh)
+= 5 is known from the start, and the second 3 is known by then.
+? NEW [3, 5, 4] :: 5 is in `seen` already.
+? NEW [3, 3, 4] :: Line 5 marks the 3, so the second one is skipped.
+_4 continue : break ; pass ; seen.add(place)
+_3 place in seen : place not in seen ; seen in place ; place in found
+~4 break :: :: early: One known place ends the whole search.
+~5 seen = {place} :: :: lost: All the places seen before are forgotten.
+& print(place)
+
+: `follow` walks a plan. `R` is one step right, and `L` is one step left.
+> follow(2, "RRL") || follow(0, "") || follow(5, "LL")
+def follow(place, plan):
+    for move in plan:
+        if move == "R":
+            place += 1
+        else:
+            place -= 1
+    return place
+= 2, 3, 4, and then one back to 3.
+? 5 :: `L` goes to the left, so it takes one step back.
+? 1 :: `place` starts at 2, not at 0.
+_3 move == "R" : move == R ; move != "R" ; plan == "R"
+_4 place += 1 : place = 1 ; place += move ; place -= 1
+~3 if plan == "R": :: :: name: It looks at the whole plan, not at one move.
+~7 > :: :: early: The `return` is inside the loop, so only the first move counts.
+& print(place)
+
+@@ ai-frontier
+: Each route starts with its cost so far. Print the place of the cheapest one.
+< routes = [[7, "A"], [3, "B"], [4, "C"]] || routes = [[2, "X"]] || routes = [[5, "P"], [1, "Q"], [1, "R"]]
+costs = [r[0] for r in routes]
+low = min(costs)
+place = costs.index(low)
+print("COSTS", costs)
+print("TAKE", place)
+= 3 is the lowest, and it is at place 1.
+? COSTS [7, 3, 4]\nTAKE 3 :: 3 is the cost. The question is at which place it stands.
+? COSTS [7, 3, 4]\nTAKE 2 :: Places start at 0, so the second one is 1.
+_3 costs.index(low) : costs[low] ; low ; costs.count(low)
+_2 min(costs) : max(costs) ; costs[0] ; len(costs)
+~2 low = max(costs) :: :: sign: `max` finds the most expensive route.
+~3 place = low :: :: name: That is the cost itself, not its place in the list.
+& print(low)
+
+: Greedy search only looks at the guess of what is left. Print the route it takes.
+< routes = [["lake", 2, 9], ["cave", 11, 1]] || routes = [["a", 1, 4], ["b", 9, 4]]
+best = routes[0]
+for route in routes:
+    if route[2] < best[2]:
+        best = route
+print("GO TO", best[0])
+print("SPENT", best[1])
+= The cave has the smaller guess, 1. Greedy does not care that 11 is spent.
+? GO TO lake\nSPENT 2 :: The lake cost less so far, but greedy only looks at the guess.
+? GO TO cave\nSPENT 1 :: 1 is the guess. What was spent is at place 1 of the route, and that is 11.
+_3 route[2] < best[2] : route[1] < best[1] ; route[2] > best[2] ; route[2] <= best[2]
+_4 best = route : route = best ; best = route[2] ; best = routes
+~3 if route[1] < best[1]: :: :: pick: That looks at what was spent. Greedy looks at the guess.
+~3 if route[2] <= best[2]: :: :: edge: On a tie `<=` lets a later route take over.
+& print(route)
+
+: Add what was spent and the guess of what is left. Print the best route first.
+< routes = [["bus", 6, 2], ["bike", 3, 7]]\nroutes.append(["walk", 1, 6]) || routes = [["b", 1, 1], ["a", 4, 0]]
+def total(route):
+    return route[1] + route[2]
+for route in sorted(routes, key=total):
+    print(route[0], total(route))
+= 1 + 6 is 7, 6 + 2 is 8 and 3 + 7 is 10.
+? bus 2\nwalk 6\nbike 7 :: That is only the guess. The cost so far is added.
+? bike 10\nbus 8\nwalk 7 :: The smallest total comes first.
+_2 route[1] + route[2] : route[1] ; route[2] ; route[1] - route[2]
+_3 key=total : key=total() ; total ; key=route
+~2 return route[2] :: :: lost: Only the guess counts. What was spent is forgotten.
+~3 for route in sorted(routes): :: :: lost: Without a key it sorts by the name.
+& print(total)
+
+! no order
+routes = [(5, 3), (5, 2), (6, 0)]
+print(min(routes))
+print(max(routes))
+print(sorted(routes)[1])
+= Pairs are compared by the first number, and on a tie by the second.
+? (6, 0)\n(5, 3)\n(5, 2) :: The first number decides, and 5 is less than 6.
+? (5, 3)\n(6, 0)\n(5, 2) :: Two pairs start with 5. Then 2 is less than 3.
+
+: A guess must never be higher than the real cost. Print the places where it is.
+< guess = [4, 7, 2]\nreal = [5, 6, 2] || guess = [1]\nreal = [1] || guess = [9, 9]\nreal = [1, 2]
+bad = []
+for i in range(len(guess)):
+    if guess[i] > real[i]:
+        bad.append(i)
+print("TOO HIGH", bad)
+= Only at place 1 is the guess, 7, over the real 6.
+? TOO HIGH [1, 2] :: 2 and 2 are equal, and that is still fine.
+? TOO HIGH [7] :: Line 4 saves the place, not the guess.
+_3 guess[i] > real[i] : guess[i] >= real[i] ; guess[i] < real[i] ; guess > real
+_4 bad.append(i) : bad.append(guess[i]) ; bad = i ; i.append(bad)
+~3 if guess[i] >= real[i]: :: :: edge: A guess that is exactly right is allowed.
+~3 if guess > real: :: :: name: That compares the whole lists, not the two numbers at place `i`.
+& print(i)
+
+: Take the cheapest route out, go 2 further with it, and put it back in order.
+< open = [[4, "B"], [1, "A"], [3, "C"]] || open = [[5, "Q"]] || open = [[2, "A"], [2, "B"]]
+open.sort()
+cost, name = open.pop(0)
+print("TAKE", name, cost)
+open.append([cost + 2, name])
+open.sort()
+print([route[0] for route in open])
+= `A` costs 1, so it goes first. Two steps later it stands at 3.
+? TAKE B 4\n[1, 3, 6] :: After sorting, the cheapest is at place 0.
+? TAKE A 1\n[2, 3, 4] :: The 2 is added to the 1 that was spent before.
+_2 open.pop(0) : open.pop() ; open[0] ; open.pop(1)
+_4 cost + 2 : 2 ; cost ; cost * 2
+~2 cost, name = open.pop() :: :: pick: That takes the most expensive route, from the end.
+~4 open.append([2, name]) :: :: lost: What was spent before is forgotten.
+& print(name)
+
+@@ ai-climb
+: Look one step left and one right. Go to the higher side, if any goes up.
+< hills = [3, 8, 5, 9]\ni = 2 || hills = [9, 5, 8]\ni = 1 || hills = [2, 1, 9]\ni = 0 || hills = [1]\ni = 0
+best = i
+for j in [i - 1, i + 1]:
+    if 0 <= j < len(hills):
+        if hills[j] > hills[best]:
+            best = j
+print("GO TO", best)
+= 8 on the left is higher than 5, but 9 on the right beats both.
+? GO TO 1 :: 8 is higher than 5, but then 9 beats the 8.
+? GO TO 9 :: It prints the place, not the height.
+_4 hills[j] > hills[best] : hills[j] > hills[i] ; j > best ; hills[j] < hills[best]
+_3 0 <= j < len(hills) : j < len(hills) ; 0 <= j <= len(hills) ; 0 < j
+~4 if hills[j] > hills[i]: :: :: name: Both sides are compared with the start, so the right one always wins.
+~3 if j < len(hills): :: :: edge: Place -1 is the last one in the list, so it jumps to the far end.
+& print(j)
+
+: Climb to the right as long as the next place is higher. Print where that ends.
+< h = [1, 4, 6, 3, 9] || h = [5] || h = [1, 2]
+i = 0
+while i + 1 < len(h) and h[i + 1] > h[i]:
+    i += 1
+print("TOP AT", i)
+print("HEIGHT", h[i], "OF", max(h))
+= 1, 4, 6, and then it goes down to 3. It never sees the 9.
+? TOP AT 4\nHEIGHT 9 OF 9 :: To get to the 9 it would have to go down first.
+? TOP AT 3\nHEIGHT 3 OF 9 :: 3 is lower than 6, so it does not step there.
+_2 h[i + 1] > h[i] : h[i + 1] < h[i] ; h[i + 1] > 0 ; h[i] > i
+_3 i += 1 : i = h[i] ; h += 1 ; i = len(h) - 1
+~2 while i + 1 < len(h): :: :: logic: Nothing asks whether it goes up, so it walks to the very end.
+~3 i = len(h) - 1 :: :: lost: It jumps to the end instead of taking one step.
+& print(h)
+
+: Climb from every start and keep the highest top.
+< h = [1, 4, 2, 3, 9]\nstarts = [0, 2] || h = [5]\nstarts = [0] || h = [9, 1, 2]\nstarts = [0, 1]
+def climb(h, i):
+    while i + 1 < len(h) and h[i + 1] > h[i]:
+        i += 1
+    return h[i]
+best = 0
+for start in starts:
+    best = max(best, climb(h, start))
+print("BEST", best)
+= From place 0 it stops at 4. From place 2 it gets up to 9.
+? BEST 4 :: The second start is behind the dip, so it gets higher.
+? BEST 13 :: `max` keeps the higher one. It does not add them.
+_7 max(best, climb(h, start)) : climb(h, start) ; best + climb(h, start) ; max(best, start)
+_4 h[i] : i ; h ; h[0]
+~7 best = climb(h, start) :: :: lost: The last start decides, even when an earlier one got higher.
+~4 return i :: :: name: That gives back the place, not the height.
+& print(start)
+
+! no order
+h = [2, 5, 7, 7, 8]
+i = 0
+moves = 0
+while h[i + 1] > h[i]:
+    i += 1
+    moves += 1
+print(i, moves, h[i])
+= 7 is not higher than 7, so it stops on the flat part.
+? 4 4 8 :: On the flat part no step goes up, so it never sees the 8.
+? 3 3 7 :: 7 and 7 are equal, and `>` wants more.
+
+: `tops` gives back the places that are higher than both neighbors. The ends do not count.
+> tops([1, 5, 2, 6, 3]) || tops([1, 2, 3]) || tops([3, 2, 1]) || tops([4, 1, 4])
+def tops(h):
+    out = []
+    for i in range(1, len(h) - 1):
+        if h[i - 1] < h[i] > h[i + 1]:
+            out.append(i)
+    return out
+= 5 is over 1 and 2, and 6 is over 2 and 3.
+? [5, 6] :: Line 5 collects the places, not the heights.
+? [3] :: Both are tops. It does not only look for the highest one.
+_4 h[i - 1] < h[i] > h[i + 1] : h[i - 1] > h[i] > h[i + 1] ; h[i] > h[i + 1] ; h[i - 1] < h[i]
+_3 range(1, len(h) - 1) : range(len(h)) ; range(1, len(h)) ; range(len(h) - 1)
+~4 if h[i] > h[i + 1]: :: :: logic: It only asks about the right side, so a slope going down counts too.
+~5 out.append(h[i]) :: :: name: That saves the height, not the place.
+& print(i)
+
+: The climber has breath for a few steps only. Print how high she gets.
+< h = [1, 3, 4, 8]\nbreath = 2 || h = [5, 2]\nbreath = 3 || h = [1, 2, 0]\nbreath = 5
+i = 0
+while breath > 0 and h[i + 1] > h[i]:
+    i += 1
+    breath -= 1
+    print("UP TO", h[i])
+print("BREATH", breath)
+= Two steps go up, to 3 and to 4. Then the breath is gone.
+? UP TO 3\nUP TO 4\nUP TO 8\nBREATH 0 :: The third step would need one more breath.
+? UP TO 1\nUP TO 3\nBREATH 0 :: Line 3 steps first, and line 5 prints after that.
+_2 breath > 0 : breath >= 0 ; breath < 0 ; h[i] > 0
+_4 breath -= 1 : breath = 0 ; breath += 1 ; h -= 1
+~2 while breath >= 0 and h[i + 1] > h[i]: :: :: edge: With no breath left, `>=` still allows one more step.
+~4 breath = 0 :: :: lost: One step and all the breath is gone.
+& print(i)
+
+@@ ai-minimax
+: The rival answers with what is worst for you. Print the worst results and the best of them.
+< moves = [[9, 1], [5, 4], [6, 2]] || moves = [[3]] || moves = [[0, 8], [1, 1]]
+safe = []
+for replies in moves:
+    safe.append(min(replies))
+print("WORST", safe)
+print("PICK", max(safe))
+= The worst results are 1, 4 and 2, and 4 is the best of those.
+? WORST [1, 4, 2]\nPICK 1 :: `max` picks the highest of the three.
+? WORST [9, 5, 6]\nPICK 9 :: The rival leaves you the lowest number, not the highest.
+_3 min(replies) : max(replies) ; replies[0] ; min(moves)
+_5 max(safe) : min(safe) ; safe[0] ; max(moves)
+~3 safe.append(max(replies)) :: :: sign: That hopes the rival will be kind.
+~5 print("PICK", min(safe)) :: :: sign: That picks the worst of the worst results.
+& print(replies)
+
+: Print the place of the safest move. A move without replies is skipped.
+< moves = [[4, 1], [], [6, 2]] || moves = [[]] || moves = [[3, 3], [9, 3]]
+best = -1
+top = None
+for i, replies in enumerate(moves):
+    if len(replies) > 0:
+        low = min(replies)
+        if top is None or low > top:
+            best = i
+            top = low
+print("MOVE", best)
+= Move 0 can end with 1, but move 2 gives at least 2.
+? MOVE 0 :: The worst of move 0 is 1, less than the 2 of the last one.
+? MOVE 1 :: Move 1 has no replies, so line 4 skips it.
+_6 low > top : low < top ; low >= top ; low > i
+_7 best = i : best = low ; i = best ; best += 1
+~6 if top is None or low >= top: :: :: edge: On a tie `>=` lets the later move win.
+~5 low = max(replies) :: :: sign: That looks at the best reply, but the rival picks the worst.
+& print(replies)
+
+: The two players take turns. We pick the highest score, the rival picks the lowest.
+> worth([[2, 7], [5, 4]], True) || worth(6, False) || worth([[2, 7], [5, 4]], False) || worth([[1, [8, 3]], 2], True)
+def worth(tree, ours):
+    if isinstance(tree, int):
+        return tree
+    scores = []
+    for branch in tree:
+        scores.append(worth(branch, not ours))
+    if ours:
+        return max(scores)
+    return min(scores)
+= The rival leaves us 2 or 4, so we go for the 4.
+? 7 :: The rival would never let us have the 7.
+? 2 :: We choose first, and the second branch is the better one.
+_6 not ours : ours ; True ; tree
+_8 max(scores) : min(scores) ; scores ; sum(scores)
+~6 scores.append(worth(branch, ours)) :: :: logic: Nobody takes turns. The same player picks every time.
+~3 return 0 :: :: lost: Every game ends with 0, whatever the score was.
+
+! no order
+risky = [10, 0]
+steady = [4, 5]
+print(min(risky), min(steady))
+print(max(min(risky), min(steady)))
+print(sum(risky) / 2)
+= A clever rival gives you 0 for the risky move, and 4 for the steady one.
+? 10 5\n10\n5.0 :: `min` is the worst that can happen, not the best.
+? 0 4\n0\n5.0 :: `max` takes the better one of the two worst results.
+
+: `wins` says if you can win. Take 1 or 2 stones in turns, the last stone wins.
+> wins(4) || wins(3) || wins(0) || wins(1)
+def wins(n):
+    if n == 0:
+        return False
+    for take in [1, 2]:
+        if take <= n and not wins(n - take):
+            return True
+    return False
+= Take 1 and leave 3. From 3 the other player cannot win.
+? False :: You may choose. Taking 1 leaves the other player stuck with 3.
+? 1 :: The function answers yes or no, not how many to take.
+_5 not wins(n - take) : wins(n - take) ; not wins(n) ; not take
+_3 False : True ; n ; None
+~5 if take <= n and wins(n - take): :: :: logic: That hands the rival a pile the rival can win with.
+~3 return True :: :: start: No stones left means that the other player took the last one.
+& print(take)
+
+: A safe move is worth 4. Stop looking at a move as soon as one reply is worse.
+< replies = [6, 3, 9] || replies = [5, 7] || replies = [4]
+looked = 0
+good = True
+for score in replies:
+    looked += 1
+    if score < 4:
+        good = False
+        break
+print("LOOKED AT", looked)
+print("GOOD", good)
+= The 3 is under 4, so the 9 does not matter any more.
+? LOOKED AT 3\nGOOD False :: `break` leaves before the 9 is looked at.
+? LOOKED AT 1\nGOOD True :: 6 is fine, so it goes on to the next reply.
+_5 score < 4 : score > 4 ; score <= 4 ; looked < 4
+_7 break : continue ; pass ; good = True
+~5 if score <= 4: :: :: edge: Exactly 4 is as good as the safe move.
+~7 pass :: :: early: It knows that the move is bad and still looks at the rest.
+& print(score)
+
+@@ ai-slots
+: Print which docks are still free for the next boat, and how many.
+< docks = ["A", "B", "C", "D"]\ntaken = ["C", "A"] || docks = []\ntaken = [] || docks = ["X"]\ntaken = ["Y"]
+free = []
+for dock in docks:
+    if dock not in taken:
+        free.append(dock)
+print("FREE", free)
+print("LEFT", len(free))
+= `A` and `C` are taken. The other two keep their order.
+? FREE ['C', 'A']\nLEFT 2 :: Those are the taken ones. `not in` picks the others.
+? FREE ['A', 'B', 'D']\nLEFT 3 :: `A` is in the taken list as well.
+_3 dock not in taken : dock in taken ; taken not in dock ; dock not in docks
+_4 free.append(dock) : free = dock ; taken.append(dock) ; dock.append(free)
+~3 if dock not in docks: :: :: name: Every dock is in `docks`, so nothing is ever free.
+~3 if dock in taken: :: :: logic: That lists the docks that are gone.
+& print(dock)
+
+: Two boats must not share a dock. Print every way to place them, then the count.
+< ana = [1, 2]\nben = [2, 3] || ana = [1]\nben = [1] || ana = [3]\nben = [1, 2]
+ways = 0
+for x in ana:
+    for y in ben:
+        if x != y:
+            ways += 1
+            print(x, y)
+print("WAYS", ways)
+= Of the four pairs, only 2 with 2 is not allowed.
+? 1 2\n1 3\n2 2\n2 3\nWAYS 4 :: Line 4 leaves out the pair where both want dock 2.
+? 1 2\n2 3\nWAYS 2 :: The inner loop tries every dock of the second boat each time.
+_4 x != y : x == y ; x < y ; x > y
+_5 ways += 1 : ways = 1 ; ways += y ; x += 1
+~4 if x == y: :: :: logic: That counts only the pairs that crash.
+~7 > :: :: nest: The count is printed for every dock of the first boat.
+& print(ana)
+
+: `fit` gives every boat one of its docks, each dock once, or `None` if it cannot work.
+> fit([[1, 2], [1], [2, 3]], []) || fit([[1], [1]], []) || fit([], [])
+def fit(boats, used):
+    if boats == []:
+        return used
+    for d in boats[0]:
+        if d not in used:
+            out = fit(boats[1:], used + [d])
+            if out is not None:
+                return out
+    return None
+= Dock 1 for the first boat leaves nothing for the second. So it goes back and tries 2.
+? [1, 1, 3] :: Each dock is given out only once.
+? [1, 2, 3] :: The second boat only fits in dock 1.
+_5 d not in used : d in used ; used not in d ; d not in boats
+_7 out is not None : out is None ; out == [] ; used is not None
+~8 return used + [d] :: :: lost: That gives back half a plan. The whole one is in `out`.
+~9 > :: :: early: It gives up after the first dock instead of trying the next one.
+
+: `ok` says whether every boat has a dock of its own.
+> ok([3, 1, 2]) || ok([2, 1, 2]) || ok([])
+def ok(plan):
+    for i in range(len(plan)):
+        for j in range(i + 1, len(plan)):
+            if plan[i] == plan[j]:
+                return False
+    return True
+= All three docks are different.
+? False :: No number comes twice, so no two boats meet.
+? None :: When no two are equal, line 6 gives an answer.
+_3 i + 1 : 0 ; i ; 1
+_4 plan[i] == plan[j] : i == j ; plan[i] != plan[j] ; plan[i] > plan[j]
+~3 for j in range(len(plan)): :: :: count: Every boat is compared with itself too, and that is always equal.
+~6 > :: :: early: One step in, it says yes after the first boat.
+& print(plan)
+
+: The boat with the fewest docks to choose from goes first. Print its number.
+< boats = [[1, 2, 3], [2], [1, 3]] || boats = [[1, 2], [1, 2, 3]] || boats = [[5]]
+sizes = [len(b) for b in boats]
+first = sizes.index(min(sizes))
+print("SIZES", sizes)
+print("FIRST", first)
+= Boat 1 has a single dock, so it has no choice.
+? SIZES [3, 1, 2]\nFIRST 2 :: Places start at 0, so the second boat is number 1.
+? SIZES [3, 1, 2]\nFIRST 0 :: Boat 0 can still go anywhere. The one with no choice is urgent.
+_2 min(sizes) : max(sizes) ; sizes ; 1
+_1 len(b) : b ; b[0] ; len(boats)
+~2 first = min(sizes) :: :: name: That is how many docks it has, not which boat it is.
+~2 first = sizes.index(max(sizes)) :: :: sign: That picks the boat with the most choices.
+& print(boats)
+
+: Dock `pick` is given away. Cross it off every list and see if a boat is stuck.
+< lists = [[1, 2], [2, 3], [2]]\npick = 2 || lists = [[1], [2]]\npick = 3 || lists = []\npick = 1
+after = []
+for row in lists:
+    keep = [d for d in row if d != pick]
+    after.append(keep)
+print(after)
+print("STUCK", [] in after)
+= The last boat only wanted dock 2, so it has nothing left.
+? [[1], [3]]\nSTUCK False :: The empty list stays in, and that is the problem.
+? [[2], [2], [2]]\nSTUCK False :: `!=` keeps the docks that were not given away.
+_3 d != pick : d == pick ; d in pick ; row != pick
+_6 [] in after : after == [] ; after in [] ; pick in after
+~3 keep = [d for d in row if d == pick] :: :: sign: That keeps only the dock that is gone.
+~6 print("STUCK", after == []) :: :: name: That asks whether there are no boats at all.
+& print(row)

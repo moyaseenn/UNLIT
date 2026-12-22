@@ -1,0 +1,891 @@
+@@ ml-cluster
+: Print the center of the lanterns: the mean of all x, then the mean of all y.
+< spots = [[2, 5], [4, 1], [6, 3]] || spots = [[7, 0]] || spots = [[0, 0], [1, 4]]
+east, north = 0, 0
+for x, y in spots:
+    east += x
+    north += y
+n = len(spots)
+print("CENTER", [east / n, north / n])
+= 2, 4 and 6 make 12, and 5, 1 and 3 make 9. Three lanterns share them.
+? CENTER [12.0, 9.0] :: Those are the sums. They are shared by the three lanterns.
+? CENTER [3.0, 4.0] :: The x numbers come first, and their mean is 4.
+_3 east += x : east = x ; north += x ; east += y
+_5 len(spots) : 2 ; len(spots) - 1 ; east
+~4 north = y :: :: lost: Only the last lantern counts for the second number.
+~3 east += y :: :: name: The first number has to come from x.
+& print(x)
+
+: Which lamp is closest to `x`? Print every distance and the place of the closest.
+< lamps = [9, 1, 5]\nx = 3 || lamps = [7]\nx = 7 || lamps = [0, 10]\nx = 8
+gaps = []
+for lamp in lamps:
+    gaps.append(abs(x - lamp))
+k = gaps.index(min(gaps))
+print("GAPS", gaps)
+print("CLOSEST", k, "AT", lamps[k])
+= 1 and 5 are both 2 away, and `index` finds the first one.
+? GAPS [6, 2, 2]\nCLOSEST 2 AT 5 :: On a tie `index` stops at the first one it finds.
+? GAPS [6, 2, 2]\nCLOSEST 2 AT 1 :: 2 is the distance. The lamp stands at place 1.
+_3 abs(x - lamp) : x - lamp ; lamp ; abs(x)
+_4 min(gaps) : max(gaps) ; gaps[0] ; min(lamps)
+~3 gaps.append(x - lamp) :: :: sign: A lamp far to the right looks closest, because its gap is below 0.
+~4 k = min(gaps) :: :: name: That is the distance, not the place of the lamp.
+& print(lamp)
+
+: `groups` puts every point into the list of its owner. There are `k` lists.
+> groups([2, 9, 4], [0, 1, 0], 2) || groups([5], [2], 3) || groups([], [], 1)
+def groups(points, owner, k):
+    lists = [[] for i in range(k)]
+    for x, o in zip(points, owner):
+        lists[o].append(x)
+    return lists
+= The 2 and the 4 belong to owner 0, and the 9 belongs to owner 1.
+? [[0, 2], [1]] :: The lists hold the points, not the places where they stand.
+? [[2, 9], [4]] :: The owners are 0, 1 and 0, so the 9 lies alone.
+_2 [[] for i in range(k)] : [[]] ; [] ; [k]
+_4 lists[o].append(x) : lists[x].append(o) ; lists.append(x) ; lists[o] = x
+~4 lists[o] = [x] :: :: lost: Each new point throws out the ones before.
+~5 > :: :: early: The `return` is inside the loop, so only the first point gets a place.
+& print(o)
+
+! no order
+old = [1, 8]
+groups = [[2, 4], []]
+for c, g in zip(old, groups):
+    if len(g) > 0:
+        c = sum(g) / len(g)
+    print(c)
+= The first center moves to its mean. The second one has no points, so it stays.
+? 3.0\n0 :: An empty group keeps its old center, and that is 8.
+? 1\n8 :: The first group has two points, and their mean is 3.
+
+: One round: every star joins the closer center, `a` on a tie. Then both move to their means.
+< stars = [1, 2, 9]\na, b = 0, 10 || stars = [4, 6]\na, b = 4, 6 || stars = [5, 0, 9]\na, b = 2, 8
+left, right = [], []
+for s in stars:
+    if abs(s - a) <= abs(s - b):
+        left.append(s)
+    else:
+        right.append(s)
+a = sum(left) / len(left)
+b = sum(right) / len(right)
+print(left, right, "NOW", a, b)
+= 1 and 2 are closer to 0, and 9 is closer to 10. Then each center moves.
+? [1, 2] [9] NOW 0 10 :: After the loop both centers move to the mean of their stars.
+? [1] [2, 9] NOW 1.0 5.5 :: 2 is 2 away from 0, but 8 away from 10.
+_3 abs(s - a) <= abs(s - b) : s - a <= s - b ; abs(s - a) >= abs(s - b) ; s <= a
+_7 sum(left) / len(left) : sum(left) / len(stars) ; sum(left) ; left[0]
+~3 if abs(s - a) < abs(s - b): :: :: edge: On a tie the star should join `a`.
+~8 b = sum(right) / len(left) :: :: name: It divides by how many joined the other center.
+& print(s)
+
+: `cost` squares the way from each point to its closest center and adds that up.
+> cost([1, 3, 9], [1, 10]) || cost([4], [4]) || cost([0, 5], [3])
+def cost(points, centers):
+    total = 0
+    for p in points:
+        gaps = [abs(p - c) for c in centers]
+        total += min(gaps) ** 2
+    return total
+= The gaps are 0, 2 and 1. Squared they make 0, 4 and 1.
+? 3 :: The gaps are 0, 2 and 1, but each of them is squared first.
+? 9 :: Each gap is squared alone, not the whole sum at the end.
+_4 abs(p - c) : p - c ; abs(p) ; c
+_5 min(gaps) ** 2 : min(gaps) ; max(gaps) ** 2 ; gaps[0] ** 2
+~5 total = min(gaps) ** 2 :: :: lost: Only the last point counts.
+~5 total += min(gaps) * 2 :: :: sign: `* 2` doubles. `** 2` squares.
+& print(gaps)
+
+@@ ml-linear
+: Score the lamp: every number times its weight, all added up, plus the `base`.
+< lamp = [3, 2]\nw = [2, -1]\nbase = 5 || lamp = [0, 0]\nw = [4, 4]\nbase = -1 || lamp = [1, 2, 3]\nw = [1, 1, 1]\nbase = 0
+score = base
+for x, k in zip(lamp, w):
+    score += x * k
+    print(x, "TIMES", k)
+print("SCORE", score)
+= 5 plus 6 minus 2. The second weight is below 0, so it takes away.
+? 3 TIMES 2\n2 TIMES -1\nSCORE 13 :: 2 times -1 is -2, so that one takes away.
+? 3 TIMES 2\n2 TIMES -1\nSCORE 4 :: `score` starts at the base, and that is 5.
+_3 x * k : x + k ; x ; x * base
+_1 base : 0 ; w[0] ; -base
+~3 score = x * k :: :: lost: Only the last number counts, and the base is gone.
+~1 score = 0 :: :: lost: The base is never added.
+& print(k)
+
+: `scores` gives one score for every row: the row times the weights, plus the base.
+> scores([[1, 2], [3, 0]], [2, 3], 5) || scores([[4]], [-1], 0) || scores([], [1], 2)
+def scores(rows, w, base):
+    out = []
+    for r in rows:
+        parts = [x * k for x, k in zip(r, w)]
+        out.append(sum(parts) + base)
+    return out
+= 2 plus 6, then 6 plus 0. Every row gets the base of 5 as well.
+? [8, 6] :: The base of 5 is still missing.
+? [18, 16] :: The base is added once for each row, not once for each number.
+_5 sum(parts) + base : sum(parts) ; parts + base ; sum(parts) * base
+_4 x * k : x + k ; k ; x
+~5 out.append(sum(parts)) :: :: lost: The base is never added.
+~6 > :: :: early: The `return` is inside the loop, so only the first row gets a score.
+& print(parts)
+
+: How far is the kite from the pad along the axis? Take the pad off first.
+< kite = [9, 6]\npad = [4, 1]\naxis = [0.6, 0.8] || kite = [1, 1]\npad = [1, 1]\naxis = [1, 0] || kite = [0, 0]\npad = [3, 4]\naxis = [0, 1]
+far = 0
+for k, p, a in zip(kite, pad, axis):
+    step = k - p
+    print("STEP", step)
+    far += step * a
+print("FAR", far)
+= 5 steps each way. 5 times 0.6 is 3, and 5 times 0.8 is 4.
+? STEP 5\nSTEP 5\nFAR 10 :: Each step counts only as much as the axis says, 0.6 and 0.8.
+? STEP 9\nSTEP 6\nFAR 10.2 :: The pad is taken off first, so it is 9 minus 4.
+_3 k - p : p - k ; k + p ; k
+_5 step * a : step ; k * a ; step + a
+~3 step = k :: :: lost: The pad is never taken off.
+~5 far = step * a :: :: lost: Only the last step counts.
+& print(step)
+
+! no order
+w = [2, 0, -3]
+base = 1
+for x in [[1, 9, 0], [0, 9, 1]]:
+    score = sum([a * b for a, b in zip(x, w)])
+    print(score + base)
+= The 9 never counts, because its weight is 0.
+? 12\n7 :: 9 times 0 is 0, so the 9 changes nothing.
+? 3\n4 :: The last weight is -3, so a 1 there takes 3 away.
+
+: Score every boat with the weights. Print the name of the best, the first one on a tie.
+< boats = {"A": [1, 5], "B": [4, 2]}\nw = [3, 1] || boats = {"C": [0, 0]}\nw = [1, 1] || boats = {"D": [1, 1], "E": [2, 0]}\nw = [1, 1] || boats = {"F": [-1, 0], "G": [-5, 0]}\nw = [1, 0]
+best = None
+for name in boats:
+    pairs = zip(boats[name], w)
+    score = sum([x * k for x, k in pairs])
+    print(name, score)
+    if best is None or score > top:
+        best = name
+        top = score
+print("BEST", best)
+= The first number counts three times, and there `B` has more.
+? A 8\nB 14\nBEST A :: 14 is more than 8, so `B` takes over.
+? A 6\nB 6\nBEST A :: Without the weights both have 6. The first number counts three times.
+_6 score > top : score < top ; score >= top ; name > top
+_4 x * k : x + k ; x ; k
+~7 best = score :: :: name: That saves the score, not the name.
+~4 score = sum([x for x, k in pairs]) :: :: lost: The weights are never used.
+& print(top)
+
+: What does one more of each thing do to the score? Try them one at a time.
+<+ def score(x, w):
+<+     return sum([a * b for a, b in zip(x, w)])
+< x = [3, 2]\nw = [2, -1] || x = [0]\nw = [5] || x = [1, 1, 1]\nw = [0, 4, -4]
+before = score(x, w)
+for i in range(len(x)):
+    x[i] += 1
+    change = score(x, w) - before
+    x[i] -= 1
+    print("PLACE", i, "CHANGE", change)
+print("BEFORE", before)
+= The score changes by exactly the weight of that number.
+? PLACE 0 CHANGE 2\nPLACE 1 CHANGE 1\nBEFORE 4 :: Line 5 puts the first number back before the second one is tried.
+? PLACE 0 CHANGE 1\nPLACE 1 CHANGE 1\nBEFORE 4 :: One more of a thing counts as much as its weight says.
+_4 score(x, w) - before : before - score(x, w) ; score(x, w) ; w[0]
+_5 x[i] -= 1 : x[i] = 0 ; x[i] += 1 ; pass
+~5 pass :: :: lost: The number is never put back, so the changes pile up.
+~4 change = score(x, w) :: :: lost: That is the new score. What it was before has to be taken off.
+& print(change)
+
+@@ ml-perceptron
+: `label` is 1 if the score is 0 or more, and -1 if not.
+> label([3, 1], [2, -4], -2) || label([1, 1], [1, 1], -3) || label([5], [1], 0)
+def label(x, w, b):
+    score = b
+    for a, k in zip(x, w):
+        score += a * k
+    if score >= 0:
+        return 1
+    return -1
+= 6 minus 4 minus 2 is exactly 0, and that is enough for a 1.
+? -1 :: The score is exactly 0, and `>=` takes that too.
+? 0 :: 0 is the score. The function gives back the label.
+_5 score >= 0 : score > 0 ; score <= 0 ; score >= b
+_2 b : 0 ; w[0] ; -b
+~5 if score > 0: :: :: edge: A score of exactly 0 should give a 1.
+~2 score = 0 :: :: lost: `b` is never added.
+& print(score)
+
+: One star, one chance to learn. Change `w` and `b` only if the guess is wrong.
+< w, b = 1, 0\nx, y = 4, -1 || w, b = 2, -1\nx, y = 3, 1 || w, b = 0, -1\nx, y = 2, 1
+guess = 1 if w * x + b >= 0 else -1
+print("GUESS", guess)
+if guess != y:
+    w += y * x
+    b += y
+print("W", w, "B", b)
+= The guess is 1, but the label is -1. So 4 comes off `w` and 1 off `b`.
+? GUESS 1\nW 1 B 0 :: The label is -1, so the guess is wrong and both numbers change.
+? GUESS 1\nW 5 B 1 :: The label is below 0, so both numbers go down.
+_3 guess != y : guess == y ; y == -1 ; guess == -1
+_4 y * x : x ; y ; guess * x
+~4 w += x :: :: lost: The label says whether to go up or down, and it is missing.
+~3 if guess == y: :: :: logic: It changes when it was right and keeps its mistakes.
+& print(guess * y)
+
+: Go through all rows once. Learn from each mistake, and count the mistakes.
+< rows = [(2, -1), (-1, 1), (1, 1)] || rows = [(3, 1)] || rows = [(3, -1), (1, -1)]
+w, mistakes = 0, 0
+for x, y in rows:
+    guess = 1 if w * x >= 0 else -1
+    if guess != y:
+        w += y * x
+        mistakes += 1
+    print("W", w)
+print("MISTAKES", mistakes)
+= It is wrong about the first and the last row. When it is right, nothing changes.
+? W 0\nW 0\nW 0\nMISTAKES 0 :: A score of 0 means the guess 1, but the first label is -1.
+? W -2\nW -3\nW -2\nMISTAKES 3 :: The second guess is right, so nothing changes there.
+_3 w * x >= 0 : w * x > 0 ; x >= 0 ; w >= 0
+_5 y * x : x ; y ; guess * x
+~5 w = y * x :: :: lost: What it learned before is thrown away.
+~6 < :: :: nest: It counts every row, not only the mistakes.
+& print(guess)
+
+! no order
+w, b = 2, -5
+for x in [1, 2, 3]:
+    score = w * x + b
+    print(x, score, 1 if score >= 0 else -1)
+= Between 2 and 3 the score goes from below 0 to above it.
+? 1 -3 1\n2 -1 1\n3 1 1 :: A score below 0 gives the label -1.
+? 1 7 1\n2 9 1\n3 11 1 :: `b` is -5, so 5 is taken off.
+
+: Train in rounds. Stop after the first round without a mistake, or after four.
+<+ def guess(w, x):
+<+     return 1 if w * x >= 0 else -1
+< w = 0\nrows = [(2, -1), (-1, 1)] || w = 0\nrows = [(1, 1)] || w = 0\nrows = [(1, -1), (-2, -1)]
+for n in range(4):
+    mistakes = 0
+    for x, y in rows:
+        if guess(w, x) != y:
+            w += y * x
+            mistakes += 1
+    print("ROUND", n, "MISTAKES", mistakes)
+    if mistakes == 0:
+        break
+= The first round has one mistake. The second one has none, so it stops.
+? ROUND 0 MISTAKES 2\nROUND 1 MISTAKES 0 :: After the first mistake `w` is -2, and that gets the second row right.
+? ROUND 0 MISTAKES 1\nROUND 1 MISTAKES 0\nROUND 2 MISTAKES 0 :: `break` stops at the first round without a mistake.
+_8 mistakes == 0 : mistakes > 0 ; n == 0 ; w == 0
+_5 y * x : x ; y ; -y * x
+~9 pass :: :: early: It never stops, so it goes on without any mistakes.
+~4 if guess(w, x) == y: :: :: logic: It learns from the rows it gets right.
+& print(x)
+
+: The label times the score tells the side. Below 0 the row is on the wrong one.
+< rows = [(3, 1), (1, 1), (0, -1)]\nw, b = 2, -4 || rows = [(2, -1)]\nw, b = 1, -2 || rows = [(5, -1)]\nw, b = 1, 0
+for x, y in rows:
+    side = y * (w * x + b)
+    if side < 0:
+        print(x, "WRONG SIDE", side)
+    else:
+        print(x, "FINE", side)
+= At 0 the score is -4, and the label is -1 too, so that one is fine.
+? 3 FINE 2\n1 WRONG SIDE -2\n0 WRONG SIDE -4 :: The last label is -1, and -1 times -4 is 4.
+? 3 FINE 2\n1 FINE 2\n0 FINE 4 :: At 1 the score is -2, and the label 1 keeps it below 0.
+_2 y * (w * x + b) : y * w * x + b ; w * x + b ; y + w * x + b
+_3 side < 0 : side > 0 ; side <= 0 ; y < 0
+~2 side = w * x + b :: :: lost: Without the label it cannot know which side is right.
+~2 side = y * w * x + b :: :: form: Without the parentheses the label only counts for the first part.
+& print(y)
+
+@@ ml-fit
+: How far off is the line at this star? Print the error, the loss and both slopes.
+< w, b = 2, 3\nx, y = 4, 9 || w, b = 5, 1\nx, y = 0, 4 || w, b = 1, 0\nx, y = 3, 3
+e = w * x + b - y
+print("ERROR", e)
+print("LOSS", e ** 2 / 2)
+print("SLOPES", e * x, e)
+= The line gives 11 instead of 9. `w` is multiplied by 4, so its slope is 4 times larger.
+? ERROR -2\nLOSS 2.0\nSLOPES -8 -2 :: The line gives 11 and the star is at 9, so it is 2 too high.
+? ERROR 2\nLOSS 2.0\nSLOPES 2 2 :: How much `w` matters depends on `x`, and that is 4.
+_1 w * x + b - y : y - w * x + b ; w * x + b ; w * x - y
+_4 e * x : e ; e * w ; x
+~1 e = y - w * x - b :: :: swap: The star is taken off the line, not the other way round.
+~4 print("SLOPES", e, e) :: :: lost: The slope for `w` also depends on `x`.
+& print(x * e)
+
+: One step for all stars together. Print the mean slope and the new `w`.
+< rows = [(1, 2), (3, 4)]\nw, rate = 1, 0.25 || rows = [(2, 2)]\nw, rate = 1, 0.5 || rows = [(1, 0)]\nw, rate = 4, 0.5
+total = 0
+for x, y in rows:
+    e = w * x - y
+    total += e * x
+slope = total / len(rows)
+w -= rate * slope
+print("SLOPE", slope)
+print("W", w)
+= -1 and -3 make -4, shared by two stars. The slope is below 0, so `w` goes up.
+? SLOPE -2.0\nW 0.5 :: The slope is below 0, and taking that off goes up.
+? SLOPE -4.0\nW 2.0 :: That is the sum. It is shared by the two stars.
+_4 e * x : e ; x ; e * e
+_6 rate * slope : slope ; rate ; -rate * slope
+~6 w += rate * slope :: :: sign: That walks uphill, so the line gets worse.
+~5 slope = total :: :: count: Nothing is shared here, so more stars make a bigger step.
+& print(e)
+
+: `slopes` gives the mean slope for `w` and the mean slope for `b`.
+> slopes([(0, 2), (1, 4)], 0, 0) || slopes([(2, 3)], 1, 1) || slopes([(1, 1), (3, 0)], 2, -1)
+def slopes(rows, w, b):
+    dw, db = 0, 0
+    for x, y in rows:
+        e = w * x + b - y
+        dw += e * x
+        db += e
+    n = len(rows)
+    return [dw / n, db / n]
+= The errors are -2 and -4. The first star stands at 0, so `w` gets nothing from it.
+? [-4.0, -6.0] :: Those are the sums. They are shared by the two stars.
+? [-3.0, -3.0] :: The first star stands at 0, so it adds nothing to the slope for `w`.
+_5 e * x : e ; x ; e + x
+_4 w * x + b - y : w * x - y ; y - w * x - b ; b - y
+~6 db = e :: :: lost: Only the last star counts for `b`.
+~5 dw += e * w :: :: name: It has to be the place of the star, not `w`.
+& print(dw)
+
+! no order
+w = 0
+for step in range(3):
+    e = w * 2 - 4
+    print(w, e * e / 2)
+    w -= 0.125 * e * 2
+= Each step halves the error: -4, then -2, then -1.
+? 0 8.0\n1.0 4.0\n1.5 2.0 :: The error is cut in half, so its square shrinks to a quarter.
+? 0 8.0\n-1.0 18.0\n-2.5 40.5 :: The slope is below 0, and taking that off goes up.
+
+: Train `w` in rounds. Each one takes off 0.2 times the mean slope. Then predict for 10.
+< rows = [(1, 2), (2, 4)]\nrounds = 2 || rows = [(1, 3)]\nrounds = 0 || rows = [(1, 5)]\nrounds = 2
+w = 0
+for n in range(rounds):
+    total = 0
+    for x, y in rows:
+        total += (w * x - y) * x
+    w -= 0.2 * total / len(rows)
+    print("W", w)
+print("FOR TEN", w * 10)
+= The steps get shorter, because the line is closer to the stars.
+? W 1.0\nW 2.0\nFOR TEN 20.0 :: Closer to the stars the slope is smaller, so the second step is shorter.
+? W 1.0\nW 2.5\nFOR TEN 25.0 :: `total` starts at 0 again in every round.
+_5 (w * x - y) * x : w * x - y ; (y - w * x) * x ; (w * x - y) * y
+_6 len(rows) : rounds ; total ; 2
+~5 total = (w * x - y) * x :: :: lost: Only the last star counts.
+~6 w += 0.2 * total / len(rows) :: :: sign: That walks uphill, so the line gets worse.
+& print(total)
+
+: `loss` is the mean of all squared errors, cut in half.
+> loss([(1, 2), (2, 4)], 0, 0) || loss([(1, 2), (2, 4)], 2, 0) || loss([(0, 5)], 3, 1)
+def loss(rows, w, b):
+    total = 0
+    for x, y in rows:
+        e = w * x + b - y
+        total += e ** 2
+    return total / len(rows) / 2
+= 4 plus 16 is 20. Shared by two that is 10, and half of it is 5.
+? 10.0 :: The last line cuts the mean in half as well.
+? -1.5 :: Each error is squared first, so nothing is below 0.
+_5 e ** 2 : e ; e * 2 ; abs(e)
+_6 total / len(rows) / 2 : total / len(rows) * 2 ; total / 2 ; total / len(rows)
+~5 total += e * 2 :: :: sign: `* 2` doubles. `** 2` squares.
+~6 return total / 2 :: :: lost: It is never shared by the stars, so more stars look worse.
+& print(e)
+
+@@ ml-hidden
+: A neuron adds its inputs times their weights, then the bias. Below 0 it says 0.
+> neuron([3, 1], [2, -5], 2) || neuron([3, 1], [2, -5], -4) || neuron([0], [9], 0)
+def neuron(x, w, bias):
+    total = bias
+    for a, k in zip(x, w):
+        total += a * k
+    return max(0, total)
+= 6 minus 5 is 1, and the bias adds 2.
+? 1 :: The bias of 2 is added as well.
+? 13 :: The second weight is -5, so that input takes 5 away.
+_5 max(0, total) : total ; min(0, total) ; abs(total)
+_4 a * k : a + k ; a ; k * bias
+~5 return total :: :: lost: A sum below 0 has to become 0.
+~2 total = 0 :: :: lost: The bias is never added.
+& print(total)
+
+: Every neuron reads the same `x`. Print what each one says and how many say 0.
+< x = 2\nlayer = [(3, -4), (-1, 1), (1, 0)] || x = 0\nlayer = [(5, 0)] || x = -1\nlayer = [(-2, 0), (2, 0)]
+outs = []
+for w, b in layer:
+    outs.append(max(0, w * x + b))
+quiet = outs.count(0)
+print("OUT", outs)
+print("QUIET", quiet)
+= 6 minus 4 is 2. The second one gets -1, and that becomes 0.
+? OUT [2, -1, 2]\nQUIET 0 :: `max` with a 0 turns everything below 0 into 0.
+? OUT [2, 1, 2]\nQUIET 0 :: -2 plus 1 is -1, and that is below 0.
+_3 w * x + b : w * x ; w + x + b ; w * b + x
+_3 max(0, w * x + b) : w * x + b ; min(0, w * x + b) ; abs(w * x + b)
+~3 outs.append(w * x + b) :: :: lost: What is below 0 has to become 0.
+~4 quiet = outs.index(0) :: :: name: That is where the first quiet one stands, not how many there are.
+& print(w)
+
+: `net` feeds `x` to every hidden neuron, then weighs what each one says with `out`.
+> net(2, [(3, -4), (-1, 1)], [5, 2]) || net(0, [(3, -4), (-1, 1)], [5, 2]) || net(1, [(1, 1)], [-3])
+def net(x, hidden, out):
+    total = 0
+    for neuron, v in zip(hidden, out):
+        w, b = neuron
+        h = max(0, w * x + b)
+        total += v * h
+    return total
+= The first neuron says 2 and the second one 0. 5 times 2 is 10.
+? 8 :: The second neuron gets -1, and that becomes 0.
+? 2 :: What the neuron says is weighed again, 5 times 2.
+_5 max(0, w * x + b) : w * x + b ; max(0, w * x) ; max(0, v * x + b)
+_6 v * h : h ; v + h ; v * x
+~5 h = w * x + b :: :: lost: A quiet neuron has to say 0, not something below it.
+~6 total += h :: :: lost: What the neuron says is never weighed.
+& print(h)
+
+! no order
+w, v, y = 2, 3, 4
+for x in [1, -1]:
+    h = max(0, w * x)
+    e = v * h - y
+    awake = 1 if w * x > 0 else 0
+    print(h, e, e * v * awake * x)
+= At -1 the neuron says 0, so nothing gets back to `w`.
+? 2 2 6\n0 -4 12 :: The second time `awake` is 0, and that makes the whole product 0.
+? 2 2 6\n-2 -10 30 :: 2 times -1 is -2, and `max` turns that into 0.
+
+: Work back from the error to both weights. When `h` is 0, `w` gets a slope of 0.
+> slopes(2, 3, 0.5, 1) || slopes(-1, 2, 3, 4) || slopes(1, 2, 3, 4)
+def slopes(x, w, v, y):
+    h = max(0, w * x)
+    e = v * h - y
+    dv = e * h
+    dw = 0
+    if h > 0:
+        dw = e * v * x
+    return [dw, dv]
+= The neuron says 6, and half of that is 3. That is 2 too much.
+? [12.0, 2.0] :: The slope of `w` comes first, and that is 2 times 0.5 times 2.
+? [4.0, 12.0] :: The way back to `w` goes through `v`, so the 0.5 counts as well.
+_7 e * v * x : e * x ; e * h ; e * v * h
+_4 e * h : e * x ; e * v ; h
+~6 if h >= 0: :: :: edge: When `h` is 0, the slope of `w` has to stay 0.
+~3 e = y - v * h :: :: swap: The goal is taken off the answer. This way every slope points uphill.
+& print(e)
+
+: `up` starts to rise at 0, `down` at 1. Print `up` minus twice `down`.
+< places = [0, 1, 2, 3] || places = [5] || places = [-1, 1]
+for x in places:
+    up = max(0, x)
+    down = max(0, x - 1)
+    print(x, "HEIGHT", up - 2 * down)
+= Up to 1 only the first one says something. Then the second one pulls harder.
+? 0 HEIGHT 0\n1 HEIGHT 1\n2 HEIGHT 2\n3 HEIGHT 3 :: From 1 on, `down` pulls twice as hard as `up` rises.
+? 0 HEIGHT 2\n1 HEIGHT 1\n2 HEIGHT 0\n3 HEIGHT -1 :: At 0 `down` gets -1, and that becomes 0.
+_3 max(0, x - 1) : max(0, x) - 1 ; x - 1 ; max(1, x)
+_4 up - 2 * down : (up - 2) * down ; up - down ; 2 * up - down
+~3 down = x - 1 :: :: lost: Below 1 it has to stay at 0.
+~4 print(x, "HEIGHT", up - down) :: :: count: It has to pull twice, or the line never comes down again.
+& print(up)
+
+@@ ml-filter
+: Slide the two weights along the row. Print each window and its sum of products.
+< row = [4, 8, 6]\nw = [0.5, 0.5] || row = [1, 1]\nw = [1, -1] || row = [0, 3, 3, 0]\nw = [-1, 1]
+for i in range(len(row) - 1):
+    window = row[i:i + 2]
+    total = 0
+    for a, k in zip(window, w):
+        total += a * k
+    print(window, total)
+= Three numbers give two windows: 4 and 8, then 8 and 6.
+? [4, 8] 6.0\n[8, 6] 7.0\n[6] 3.0 :: The last window starts at the 8, because it needs two numbers.
+? [4, 8] 12\n[8, 6] 14 :: Each number counts half, because its weight is 0.5.
+_2 row[i:i + 2] : row[i:2] ; row[i:i + 1] ; row[i + 2]
+_1 len(row) - 1 : len(row) ; len(row) - 2 ; len(w)
+~1 for i in range(len(row)): :: :: edge: The last window hangs over the end and has only one number.
+~5 total = a * k :: :: lost: Only the last number of the window counts.
+& print(a)
+
+: `pool` jumps along the row in steps of 2 and keeps the larger one of each pair.
+> pool([3, 7, 2, 5, 9]) || pool([4, 4]) || pool([1])
+def pool(row):
+    out = []
+    for i in range(0, len(row) - 1, 2):
+        pair = row[i:i + 2]
+        out.append(max(pair))
+    return out
+= The pairs are 3 and 7, then 2 and 5. The 9 is left over.
+? [7, 7, 5, 9] :: It jumps by 2, so the pairs never overlap.
+? [7, 5, 9] :: The 9 has no partner, so it gets no window.
+_3 len(row) - 1 : len(row) ; 2 ; len(row) // 2
+_5 max(pair) : pair[0] ; pair ; max(row)
+~3 for i in range(len(row) - 1): :: :: lost: The step of 2 is missing, so the pairs overlap.
+~4 pair = row[i:i + 1] :: :: edge: That window holds only one number.
+& print(pair)
+
+: Where does the light jump? Print each place and step of 3 or more, up or down.
+< light = [5, 6, 1, 1] || light = [2, 2] || light = [0, 3, 0]
+jumps = []
+for i in range(len(light) - 1):
+    step = light[i + 1] - light[i]
+    if abs(step) >= 3:
+        jumps.append((i, step))
+print("JUMPS", jumps)
+= From 6 to 1 it drops by 5. The other steps are too small.
+? JUMPS [(1, 5)] :: It is the right one minus the left one, 1 minus 6.
+? JUMPS [(2, -5)] :: The step starts at place 1, where the 6 is.
+_3 light[i + 1] - light[i] : light[i] - light[i + 1] ; light[i + 1] ; light[i] - i
+_4 abs(step) >= 3 : step >= 3 ; abs(step) > 3 ; step
+~4 if step >= 3: :: :: sign: A drop is a jump as well, and it is below 0.
+~2 for i in range(len(light)): :: :: edge: The last lamp has no neighbor to its right.
+& print(step)
+
+! no order
+row = [2, 4, 6, 8, 10]
+for k in [1, 3, 5]:
+    starts = len(row) - k + 1
+    print("WIDTH", k, "STARTS", starts)
+= A wider window fits in fewer places. One as wide as the row fits once.
+? WIDTH 1 STARTS 4\nWIDTH 3 STARTS 2\nWIDTH 5 STARTS 0 :: The plus 1 counts the last start as well.
+? WIDTH 1 STARTS 5\nWIDTH 3 STARTS 5\nWIDTH 5 STARTS 5 :: A window of 3 cannot start at the last two places.
+
+: `edges` slides over two rows and takes each lower pair off the pair above it.
+> edges([1, 2, 3], [2, 4, 6]) || edges([5, 5], [5, 5]) || edges([9], [1])
+def edges(top, low):
+    out = []
+    for j in range(len(top) - 1):
+        above = top[j] + top[j + 1]
+        below = low[j] + low[j + 1]
+        out.append(above - below)
+    return out
+= 1 plus 2 minus 6, then 2 plus 3 minus 10.
+? [3, 5] :: The lower pair is taken off, and it is larger here.
+? [-3, -5, -3] :: The window is two wide, so it has only two places to start.
+_6 above - below : below - above ; above + below ; above
+_5 low[j] + low[j + 1] : top[j] + top[j + 1] ; low[j] ; low[j + 1]
+~3 for j in range(len(top)): :: :: edge: At the last place there is no second number.
+~5 below = low[j] + low[j] :: :: edge: It takes the same number twice instead of its neighbor.
+& print(above)
+
+: Which `k` numbers in a row have the largest sum? Print the first place where they start.
+< row = [1, 9, 2, 8, 3]\nk = 2 || row = [5]\nk = 1 || row = [4, 0, 4, 5]\nk = 2 || row = [-3, -1, -2]\nk = 2
+best = None
+for i in range(len(row) - k + 1):
+    total = sum(row[i:i + k])
+    if best is None or total > top:
+        best = i
+        top = total
+print("START", best, "SUM", top)
+= The sums are 10, 11, 10 and 11. The first 11 starts at place 1.
+? START 3 SUM 11 :: The second 11 is not larger, so the first one stays.
+? START 1 SUM 19 :: The window is two wide, so the 8 does not fit in.
+_2 len(row) - k + 1 : len(row) - k ; len(row) ; k
+_3 row[i:i + k] : row[i:k] ; row[i] ; row[k:]
+~4 if best is None or total >= top: :: :: edge: On a tie the later one takes over.
+~2 for i in range(len(row) - k): :: :: edge: The last window is never looked at.
+& print(total)
+
+@@ ml-sequence
+: Give each word a row: a 1 at its own place in `vocab`, and 0 everywhere else.
+< vocab = ["red", "green", "blue"]\nwords = ["blue", "red"] || vocab = ["a"]\nwords = ["a", "z"] || vocab = ["x", "y"]\nwords = []
+rows = []
+for w in words:
+    row = [1 if v == w else 0 for v in vocab]
+    rows.append(row)
+    print(w, row)
+print("ALL", rows)
+= `blue` stands last in `vocab`, so its 1 stands last as well.
+? blue [1, 0, 0]\nred [0, 1, 0]\nALL [[1, 0, 0], [0, 1, 0]] :: The place comes from `vocab`, and there `blue` stands last.
+? blue [0, 0, 3]\nred [1, 0, 0]\nALL [[0, 0, 3], [1, 0, 0]] :: There is only 0 and 1. The place tells which word it is.
+_3 v == w : v != w ; v in words ; w in vocab
+_3 vocab : words ; w ; row
+~3 row = [1 if v == w else 0 for v in words] :: :: name: The row has one place for each word in `vocab`, not in the text.
+~4 rows.append(w) :: :: name: That saves the word, not its row.
+& print(row)
+
+: New memory is the number plus half the old memory. Below 0 it becomes 0.
+< trip = [4, 2, -9, 3] || trip = [0] || trip = [8, -4]
+h = 0
+for x in trip:
+    h = max(0, x + 0.5 * h)
+    print("SAW", x, "MEMORY", h)
+print("END", h)
+= 2 plus half of 4 is 4. The -9 wipes everything out.
+? SAW 4 MEMORY 4\nSAW 2 MEMORY 2\nSAW -9 MEMORY 0\nSAW 3 MEMORY 3\nEND 3 :: Half of the old memory stays, so the 2 becomes 4.
+? SAW 4 MEMORY 4.0\nSAW 2 MEMORY 4.0\nSAW -9 MEMORY -7.0\nSAW 3 MEMORY -0.5\nEND -0.5 :: -9 plus 2 is below 0, so the memory goes back to 0.
+_3 x + 0.5 * h : x + h ; 0.5 * x + h ; x
+_3 max(0, x + 0.5 * h) : x + 0.5 * h ; max(h, x) ; min(0, x + 0.5 * h)
+~3 h = max(0, x) :: :: lost: The old memory is never used, so it forgets everything.
+~3 h = x + 0.5 * h :: :: lost: What is below 0 has to become 0.
+& print(x)
+
+: Memory is the new number plus half the old memory. `None` ends a trip and clears it.
+< log = [2, 4, None, 6, None] || log = [None] || log = [1, None, None, 1, None] || log = [0, 3, None]
+h = 0
+for x in log:
+    if x is None:
+        print("TRIP ENDS AT", h)
+        h = 0
+    else:
+        h = x + 0.5 * h
+print("LEFT OVER", h)
+= 4 plus half of 2 is 5. The second trip starts from nothing.
+? TRIP ENDS AT 5.0\nTRIP ENDS AT 8.5\nLEFT OVER 8.5 :: Line 5 clears the memory, so the second trip starts fresh.
+? TRIP ENDS AT 6\nTRIP ENDS AT 6\nLEFT OVER 0 :: Only half of the old memory stays, so it is 4 plus 1.
+_3 x is None : x == 0 ; not x ; h is None
+_5 h = 0 : pass ; x = 0 ; h = x
+~5 pass :: :: lost: The memory of one trip leaks into the next.
+~3 if not x: :: :: type: 0 is a real reading, but `not` ends the trip there.
+& print(x)
+
+! no order
+for trip in [[8, 0, 0], [0, 0, 8]]:
+    h = 0
+    for x in trip:
+        h = x + 0.5 * h
+    print(trip, sum(trip), h)
+= Both add up to 8, but the memory keeps what came last and forgets the start.
+? [8, 0, 0] 8 8.0\n[0, 0, 8] 8 8.0 :: Each step keeps only half of the memory, so the early 8 fades.
+? [8, 0, 0] 8 8.0\n[0, 0, 8] 8 2.0 :: It is the other way round. The newest number counts in full.
+
+: Take two steps of 0.125 times the slope. Print `w` and what it gives each time.
+< h, w, goal = 2, 1, 6 || h, w, goal = 0, 4, 2 || h, w, goal = 1, 3, 3
+for step in range(2):
+    slope = (w * h - goal) * h
+    w -= 0.125 * slope
+    print("W", w, "GIVES", w * h)
+print("GOAL", goal)
+= Each step covers half of what is still missing: 4, then 5.
+? W 2.0 GIVES 4.0\nW 3.0 GIVES 6.0\nGOAL 6 :: Closer to the goal the slope is smaller, so the second step is shorter.
+? W 0.0 GIVES 0.0\nW -1.5 GIVES -3.0\nGOAL 6 :: The slope is below 0, and taking that off goes up.
+_2 (w * h - goal) * h : w * h - goal ; (w * h - goal) * w ; (goal - w * h) * h
+_3 0.125 * slope : slope ; 0.125 ; slope / 0.125
+~2 slope = w * h - goal :: :: lost: How much `w` matters depends on `h`, and that is missing.
+~3 w += 0.125 * slope :: :: sign: That walks away from the goal.
+& print(slope)
+
+: `encode` turns each word into its place in `vocab`. A word that is not there gets -1.
+> encode(["go", "up", "far"], ["go", "ho", "up"]) || encode([], ["a"]) || encode(["b"], ["a", "b"])
+def encode(words, vocab):
+    out = []
+    for w in words:
+        if w in vocab:
+            out.append(vocab.index(w))
+        else:
+            out.append(-1)
+    return out
+= `go` is at place 0 and `up` at place 2. It has never met `far`.
+? [0, 1, -1] :: The place comes from `vocab`, and there `up` is at 2.
+? [0, 2] :: A word it has never met gets a -1, so there are still three.
+_5 vocab.index(w) : words.index(w) ; vocab ; w
+_4 w in vocab : w in words ; w not in vocab ; vocab in w
+~5 out.append(words.index(w)) :: :: name: That is its place in the text, not in `vocab`.
+~7 out.append(0) :: :: lost: 0 is the place of a real word, so a stranger looks like that one.
+& print(w)
+
+@@ ml-attention
+: Mix the values. Each one counts as much as its weight says.
+< weights = [0.5, 0.25, 0.25]\nvalues = [8, 4, 0] || weights = [1]\nvalues = [7] || weights = [0.5, 0.5]\nvalues = [-2, 2]
+total = 0
+for w, v in zip(weights, values):
+    total += w * v
+    print(w, "OF", v)
+print("MIX", total)
+= 4 plus 1 plus 0. The 8 counts as much as the other two together.
+? 0.5 OF 8\n0.25 OF 4\n0.25 OF 0\nMIX 4.0 :: That is the plain mean, but the 8 counts for half of the mix.
+? 0.5 OF 8\n0.25 OF 4\n0.25 OF 0\nMIX 12 :: No value counts in full, because every weight is below 1.
+_3 w * v : w + v ; v ; w
+_2 zip(weights, values) : zip(values, values) ; weights ; zip(weights, weights)
+~3 total = w * v :: :: lost: Only the last value is left in the mix.
+~3 total += v :: :: lost: The weights are never used, so everything counts in full.
+& print(v)
+
+: `softmax` turns scores into weights that add up to 1. It takes off the largest score first.
+<+ import math
+> softmax([2, 2]) || softmax([1, 0]) || softmax([1000, 1000])
+def softmax(scores):
+    top = max(scores)
+    raw = [math.exp(s - top) for s in scores]
+    total = sum(raw)
+    return [r / total for r in raw]
+= Both scores are the same, so both get the same share.
+? [1.0, 1.0] :: All weights together have to make 1.
+? [0.0, 0.0] :: 2 minus 2 is 0, but `math.exp(0)` is 1.
+_3 math.exp(s - top) : s - top ; math.exp(s) ; math.exp(top - s)
+_5 r / total : r ; r / len(raw) ; total / r
+~3 raw = [math.exp(s) for s in scores] :: :: edge: From a score like 1000 the number gets so large that Python gives up.
+~4 total = len(raw) :: :: name: That is how many there are, so the weights do not add up to 1.
+& print(raw)
+
+: Place `i` asks with its own key. Score every place up to `i`, never a later one.
+< keys = [1, 2, -1, 9]\ni = 2 || keys = [3, 5]\ni = 0 || keys = [2, 2]\ni = 1
+query = keys[i]
+seen = keys[:i + 1]
+print("SEEN", seen)
+scores = [query * key for key in seen]
+print("SCORES", scores)
+= It sees three places, its own included. The 9 comes later.
+? SEEN [1, 2]\nSCORES [-1, -2] :: It sees its own place too, so the slice goes up to `i + 1`.
+? SEEN [1, 2, -1, 9]\nSCORES [-1, -2, 1, -9] :: The 9 comes later, so place 2 must not see it.
+_2 keys[:i + 1] : keys[:i] ; keys ; keys[i:]
+_4 query * key : query + key ; key ; i * key
+~2 seen = keys :: :: lost: The slice is missing, so it peeks at what comes later.
+~2 seen = keys[:i] :: :: edge: Its own place is missing.
+& print(key)
+
+! no order
+import math
+for a, b in [(2, 0), (102, 100)]:
+    raw = math.exp(b - a)
+    print(round(1 / (1 + raw), 2))
+= Both pairs are 2 apart, and only the gap counts.
+? 0.88\n0.5 :: The gap is 2 both times, however large the scores are.
+? 0.12\n0.12 :: That is the share of the smaller score.
+
+: `attend` mixes the values. A higher score counts more, and equal scores count the same.
+<+ import math
+> attend([0, 0], [2, 6]) || attend([0, 1], [1, 0]) || attend([3], [9])
+def attend(scores, values):
+    top = max(scores)
+    mix, total = 0, 0
+    for s, v in zip(scores, values):
+        w = math.exp(s - top)
+        mix += w * v
+        total += w
+    return mix / total
+= Both scores are the same, so it is the plain mean of 2 and 6.
+? 8.0 :: That is the sum. It is shared by the weights, 1 plus 1.
+? 6.0 :: Both have the same score, so the 2 counts as much as the 6.
+_5 math.exp(s - top) : s - top ; math.exp(top - s) ; top - s
+_8 mix / total : mix ; mix / len(values) ; total / mix
+~6 mix += v :: :: lost: The weight is never used, so every value counts in full.
+~7 total += 1 :: :: name: It has to be divided by the weights, not by how many there are.
+& print(w)
+
+: Which word does place `i` look at most? Later words are hidden. First one on a tie.
+< words = ["the", "red", "door"]\nkeys = [0, 3, 2]\ni = 2 || words = ["a"]\nkeys = [5]\ni = 0 || words = ["x", "y", "z"]\nkeys = [1, 4, -2]\ni = 2 || words = ["p", "q", "r"]\nkeys = [1, 1, 9]\ni = 1
+best = None
+for j in range(i + 1):
+    score = keys[i] * keys[j]
+    print(words[j], score)
+    if best is None or score > top:
+        best = j
+        top = score
+print("LOOKS AT", words[best])
+= `door` has the key 2. That times 3 makes the highest score.
+? the 0\nred 6\ndoor 4\nLOOKS AT door :: 6 is the highest score, and it belongs to `red`.
+? the 2\nred 5\ndoor 4\nLOOKS AT red :: The two keys are multiplied, not added.
+_2 i + 1 : i ; len(words) ; len(words) - i
+_3 keys[i] * keys[j] : keys[i] + keys[j] ; keys[j] ; i * j
+~2 for j in range(len(words)): :: :: edge: It also looks at words that come later.
+~5 if best is None or score >= top: :: :: edge: On a tie the later word takes over.
+& print(score)
+
+@@ ml-final
+: Always say the most common training label, 0 on a tie. How often is that right?
+< train = [0, 0, 1, 0]\ntest = [0, 1, 0, 0] || train = [1, 1]\ntest = [0, 1] || train = [1, 0]\ntest = [1, 1, 0]
+ones = train.count(1)
+zeros = train.count(0)
+label = 1 if ones > zeros else 0
+right = test.count(label)
+print("ALWAYS", label)
+print("RIGHT", right, "OF", len(test))
+= Training has mostly zeros, and three of the four test rows are 0.
+? ALWAYS 0\nRIGHT 4 OF 4 :: One of the test rows is a 1, and there a 0 is wrong.
+? ALWAYS 1\nRIGHT 1 OF 4 :: Training has three zeros and one 1, so it says 0.
+_3 ones > zeros : ones >= zeros ; ones < zeros ; ones > 0
+_4 test.count(label) : train.count(label) ; test.count(1) ; label
+~4 right = train.count(label) :: :: name: The score has to come from rows it has never seen.
+~3 label = 1 if ones >= zeros else 0 :: :: edge: On a tie it should say 0.
+& print(ones - zeros)
+
+: Keep the rule with the fewest validation misses, the first one on a tie. Print its test misses.
+< rules = [("base", 4, 3), ("one", 2, 5)]\nrules.append(("three", 2, 1)) || rules = [("base", 0, 9)] || rules = [("a", 3, 0), ("b", 1, 7)]
+best = rules[0]
+for rule in rules:
+    if rule[1] < best[1]:
+        best = rule
+print("KEEP", best[0])
+print("TEST MISSES", best[2])
+= `one` and `three` both miss 2, so the first of them stays.
+? KEEP three\nTEST MISSES 1 :: On a tie the first one stays. The test may not choose.
+? KEEP one\nTEST MISSES 2 :: 2 is from validation. The test number stands last.
+_3 rule[1] < best[1] : rule[2] < best[2] ; rule[1] <= best[1] ; rule[1] > best[1]
+_6 best[2] : best[1] ; rules[2] ; best[0]
+~3 if rule[2] < best[2]: :: :: name: It chooses by the test, and then the test proves nothing.
+~3 if rule[1] <= best[1]: :: :: edge: On a tie the first one should stay.
+& print(rule)
+
+: `misses` counts how often the rule is wrong. The rule says 1 from `cut` on, and 0 below.
+> misses([(7, 1), (2, 0), (5, 1)], 6) || misses([], 3) || misses([(6, 1), (8, 1)], 6) || misses([(1, 1)], 0)
+def misses(rows, cut):
+    count = 0
+    for wind, late in rows:
+        guess = 1 if wind >= cut else 0
+        if guess != late:
+            count += 1
+    return count
+= It only gets the 5 wrong. The rule says 0 there, but the label is 1.
+? 2 :: Those are the ones it gets right.
+? 0 :: 5 is below 6, so the rule says 0 there, and the label is 1.
+_4 wind >= cut : wind > cut ; wind <= cut ; late >= cut
+_5 guess != late : guess == late ; guess ; late
+~5 if guess == late: :: :: logic: That counts how often the rule is right.
+~4 guess = 1 if wind > cut else 0 :: :: edge: Exactly at `cut` the rule should say 1.
+& print(guess)
+
+! no order
+valid = [0.9, 0.8, 0.7]
+test = [0.6, 0.7, 0.7]
+best = valid.index(max(valid))
+print(best, valid[best], test[best])
+print(max(test))
+= Validation picks place 0. On new rows that one does worse than it looked.
+? 0 0.9 0.6\n0.9 :: `max(test)` looks at the test list, and nothing there is above 0.7.
+? 1 0.8 0.7\n0.7 :: Validation has its highest number at place 0.
+
+: The `k` closest rows vote, or all rows when `k` is 0. A 1 needs more than half.
+> guess([(0, 0), (5, 0), (8, 1)], 9, 1) || guess([(0, 0), (5, 0), (8, 1)], 9, 0) || guess([(1, 1), (9, 0)], 1, 2) || guess([(1, 1), (9, 0), (2, 1)], 1, 3)
+def guess(train, x, k):
+    gap = lambda row: abs(row[0] - x)
+    near = sorted(train, key=gap)
+    if k > 0:
+        near = near[:k]
+    ones = sum([row[1] for row in near])
+    return 1 if 2 * ones > len(near) else 0
+= The closest row is the 8, and its label is 1. Nobody else votes.
+? 0 :: That is what all three together would say. Here only one votes.
+? 8 :: 8 is the place. What votes is its label.
+_5 near[:k] : near[k:] ; near[k] ; train[:k]
+_7 2 * ones > len(near) : ones > len(near) ; 2 * ones >= len(near) ; ones > 0
+~5 near = train[:k] :: :: lost: It takes the first rows in the list, not the closest ones.
+~7 return 1 if 2 * ones > len(train) else 0 :: :: name: It has to be more than half of those who vote.
+& print(near)
+
+: A rule stays only if it misses less than the baseline. Print each gain and who stays.
+< base = 3\nrules = {"wind": 2, "moon": 3, "rain": 5} || base = 0\nrules = {"x": 0} || base = 1\nrules = {"y": 0, "z": 0}
+kept = []
+for name in rules:
+    gain = base - rules[name]
+    if gain > 0:
+        kept.append(name)
+    print(name, "GAIN", gain)
+print("KEPT", kept)
+= `moon` is only as good as the baseline, and that is not enough.
+? wind GAIN 1\nmoon GAIN 0\nrain GAIN -2\nKEPT ['wind', 'moon'] :: A gain of 0 is not more than 0.
+? wind GAIN -1\nmoon GAIN 0\nrain GAIN 2\nKEPT ['rain'] :: Fewer misses are better, so the misses are taken off the baseline.
+_3 base - rules[name] : rules[name] - base ; base + rules[name] ; rules[name]
+_4 gain > 0 : gain >= 0 ; gain < 0 ; base > 0
+~4 if gain >= 0: :: :: edge: Being as good as the baseline is not enough.
+~3 gain = rules[name] - base :: :: swap: Now more misses look like a gain.
+& print(gain)

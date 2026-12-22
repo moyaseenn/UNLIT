@@ -1,0 +1,161 @@
+f='src/world/folk/act.ts'; s=open(f).read()
+a=s.index("  private choose(p: Pose"); b=s.index("export const lengths")
+new='''  /** Puts the weight on one leg on purpose: -1 the reader's left, 1 the right. */
+  private onto(k: number): void { this.weight = k; this.nextShift = 1.2 }
+  /** A foot that carries nothing: pushed out, back and up on its toes. */
+  private toes(w: Want, s: Side, x: number, z: number, up: number): void { const f = w.feet[s]; f.at.x += sgn(s) * x; f.at.z += z; f.pitch = up; f.toe = -up * 0.8 }
+  /** Can this hand do something else for a moment? A microphone stays at the mouth, a full tray stays level. */
+  private loose(s: Side): boolean { return !this.stuck(s) && !(this.fit.busy[s] && this.fit.habit[s] === 'mic') }
+
+  /** What talking hands do. A new one every second or two, and the whole body goes along. */
+  private gesture(n: number, w: Want, k: number, beat: number, T: number): void {
+    const L = this.lead, g = sgn(L), O: Side = L ? 0 : 1, free = this.loose(L), other = !this.fit.busy[O]
+    switch (n % 6) {
+      case 0: // here, look
+        if (free) this.reach(w, L, 0.42, -0.30 + 0.05 * beat * k, 0.74, [0.30, 0.35, 0.88], [-0.25, 0.92, -0.2], 0.14, { pole: [0.6, -1, -0.3], thumb: -0.1 })
+        w.lean += 0.07; w.side -= g * 0.08; w.root.x += g * 0.02; w.tilt += g * 0.05; break
+      case 1: // who knows
+        for (const s of [0, 1] as Side[]) if (s === L ? free : other) this.reach(w, s, 0.66, -0.26 + 0.03 * beat, 0.42, [0.72, 0.35, 0.5], [0, 0.92, 0.25], 0.08, { pole: [0.5, -1, -0.4], thumb: -0.2 })
+        w.shrug[0] += 0.34; w.shrug[1] += 0.34; w.tilt += g * 0.15; w.lean -= 0.04; w.nod += 0.03; break
+      case 2: // now listen
+        if (free) this.reach(w, L, 0.36, 0.20 + 0.04 * beat * k, 0.52, [0.05, 0.98, 0.12], [-0.1, 0.05, 1], 1, { pole: [0.8, -1, -0.2], first: -0.02, thumb: 0.5 })
+        w.lean += 0.09; w.bend += 0.05; w.nod -= 0.06; w.shrug[L] += 0.14; w.tilt -= g * 0.07; break
+      case 3: // me? well
+        if (free) this.habit(w, L, 'chest', T)
+        w.bend -= 0.05; w.lean -= 0.03; w.tilt += g * 0.11; w.side += g * 0.05; break
+      case 4: { // first this, then that
+        const c = Math.abs(Math.sin(T * 5.4)); if (free) this.reach(w, L, 0.22 + 0.12 * Math.sin(T * 2.7), -0.36 + 0.20 * c, 0.78, [-0.1, 0.16, 1], [-1, 0.1, 0], 0.04, { pole: [0.6, -1, -0.3], thumb: -0.1 })
+        w.lean += 0.06; w.nod += 0.05 * (1 - c); break
+      }
+      default: // this big
+        if (free) this.reach(w, L, 0.80, 0.42 + 0.04 * beat, 0.22, [0.66, 0.74, 0.1], [-0.3, 0.35, 0.88], 0.04, { pole: [0.6, -1, -0.2], thumb: -0.25 })
+        w.side += g * 0.15; w.bend -= 0.08; w.lean -= 0.03; w.nod -= 0.07; w.shrug[L] += 0.12
+    }
+  }
+
+  private choose(p: Pose, w: Want, dt: number, t: number, T: number, pace: number, voice: number): MoodName {
+    const f = this.fit, L = this.lead, O: Side = L ? 0 : 1, g = sgn(L), beat = Math.sin(T * 5.1) * 0.5 + Math.sin(T * 3.3 + 1) * 0.5, now = this.moment(T), heavy = 1 - f.heft * 0.5
+    const at: Sight = p === 'idle' || p === 'sit' || p === 'lean' || p === 'carry' ? now[1] : p === 'work' ? (T % 6.4 < 4.6 ? L : 'you') : p === 'point' ? (t % 4.2 < 1.3 ? 'off' : 'you') : p === 'think' ? (T % 5.2 < 3.4 ? 'up' : 'you') : 'you'
+    this.see(at)
+    if (p === 'walk' || Math.abs(pace) > 0.05) { this.walk(w, dt, pace || 1); for (const s of [0, 1] as Side[]) if (f.busy[s]) this.habit(w, s, f.habit[s], T); return f.mood }
+    if (p !== 'talk') this.near += (0 - this.near) * Math.min(1, dt * 4)
+    if (p === 'wave' || p === 'think' || p === 'beckon') this.onto(-g); else if (p === 'lean') this.onto(g)
+    this.stand(w, dt, T); this.habit(w, 0, f.habit[0], T); this.habit(w, 1, f.habit[1], T)
+    const own = f.own?.[p]; if (own) return own(this, w, T, t)
+    switch (p) {
+      case 'idle': return now[0]
+      case 'talk': {
+        this.near += (1 - this.near) * Math.min(1, dt * 6)
+        const k = 0.4 + 0.6 * voice; this.gesture(Math.floor(T / 1.75), w, k, beat, T)
+        w.nod += 0.05 * beat * k; w.bend += 0.02 * beat * k; w.turn += 0.05 * Math.sin(T * 0.9); return f.mood
+      }
+      case 'point': { // one straight line from the heel behind to the tip of the finger
+        const s: Side = f.busy[1] && !this.stuck(0) ? 0 : 1, q = sgn(s), b: Side = s ? 0 : 1, tap = Math.max(0, Math.sin(t * 5)) * (t % 3 < 1.2 ? 1 : 0)
+        this.reach(w, s, 0.90 + 0.05 * tap, 0.17 + 0.02 * tap, 0.30, [0.93, 0.17, 0.32], [0, -1, 0.15], 1, { pole: [0.2, -1, -0.3], first: -0.02, thumb: 0.55 })
+        w.root.set(q * 0.085, -0.045, 0.01); w.turn = q * 0.36; w.twist = q * 0.20; w.roll = -q * 0.05; w.side = -q * 0.15; w.tilt = q * 0.10; w.lean += 0.05; w.shrug[s] += 0.12
+        const F = w.feet[s], B = w.feet[b]; F.at.copy(f.rig.rest[leg(s, FOOT)]!); F.at.x += q * 0.09; F.yaw = q * 0.95; B.at.copy(f.rig.rest[leg(b, FOOT)]!); B.at.x -= q * 0.10; B.at.z -= 0.05; B.yaw = q * 0.55; B.pitch = 0.5; B.toe = -0.42
+        if (!f.busy[b]) this.habit(w, b, 'hip', T); return 'grin'
+      }
+      case 'wave': { // up on the toes behind that arm
+        const s = L, q = sgn(s), e = Math.sin(T * 8.2), k = smooth(0.1, 0.45, t)
+        this.reach(w, s, this.beside(s, 0.34) + 0.17 * e * k, 0.88 - 0.05 * Math.abs(e), 0.12, [0.06 + 0.48 * e * k, 0.95, 0], [0, 0, 1], 0.02, { pole: [1, -0.35, -0.15], thumb: -0.3 })
+        w.side += q * 0.17; w.tilt = -q * 0.02; w.bend -= 0.05; w.shrug[s] += 0.24; w.root.y += 0.010 + 0.005 * e; this.toes(w, s, 0.05, -0.09, 0.62); return 'grin'
+      }
+      case 'cheer': { // deep down, up, and everything flies
+        const c = T * 1.18, u = c % 1, side = Math.floor(c) % 2 ? 1 : -1, down = smooth(0, 0.13, u) * (1 - smooth(0.19, 0.30, u)) + 0.75 * smooth(0.74, 0.80, u) * (1 - smooth(0.86, 1, u)), air = Math.max(0, Math.sin(Math.PI * clamp((u - 0.27) / 0.50))), high = smooth(0.16, 0.32, u) * (1 - 0.35 * smooth(0.76, 0.92, u))
+        w.root.set(side * 0.03 * air, air * 0.21 * heavy - down * 0.13 * (f.G / 0.6), 0); w.bend = 0.24 * down - 0.17 * air; w.nod = 0.03 - 0.16 * air - 0.10 * down; w.roll = side * 0.07 * air; w.side = side * 0.12 * air; w.tilt = -side * 0.08 * air; w.turn = side * 0.12 * air; w.twist = 0
+        for (const s of [0, 1] as Side[]) {
+          const q = sgn(s), ft = w.feet[s], kick = q === side; ft.at.copy(f.rig.rest[leg(s, FOOT)]!); ft.at.x += q * (0.02 + 0.07 * air * (kick ? 1 : 0.2)); ft.at.y += air * 0.21 * heavy * (kick ? 1.35 : 1.0); ft.at.z += kick ? -0.16 * air : 0.05 * air; ft.pitch = air * (kick ? 1.15 : 0.55); ft.toe = -0.3 * air; ft.yaw = q * (0.3 + 0.25 * down)
+          if (!this.stuck(s)) this.reach(w, s, this.beside(s, 0.42) + 0.10 * high - 0.12 * down, lerp(-0.35, 0.84, high) - 0.12 * down, 0.14 + 0.12 * down, [0.35, 0.93, 0], [-0.15, 0.05, 0.98], s === L ? 0.95 : 0.03, { pole: [1, -0.45, -0.2], thumb: s === L ? 0.8 : -0.3 })
+          w.shrug[s] = 0.26 * high
+        }
+        return 'beam'
+      }
+      case 'work': {
+        const a = T * 3.1
+        for (const s of [0, 1] as Side[]) { if (f.busy[s] && f.habit[s] !== 'mic') { this.habit(w, s, f.habit[s], T); continue } const q = this.on(f.torso.hole - 0.7, s ? 0.95 : 11.05, 0.13), c = s === L ? 1 : 0.3; this.put(w, s, { palmAt: q.p.add(v(Math.cos(a) * 0.035 * c, Math.sin(a) * 0.03 * c, Math.sin(a * 0.5) * 0.02 * c)), dir: v(-sgn(s) * 0.55, 0.05, 0.85), palm: v(-sgn(s) * 0.75, -0.5, -0.2), pole: v(sgn(s), -0.8, -0.4), curl: s === L ? 0.6 : 0.45, first: 0.4, thumb: 0.6 }) }
+        w.bend += 0.17; w.nod += 0.12 + 0.03 * Math.sin(a * 0.5); w.tilt += g * 0.10; w.lean += 0.03; return 'busy'
+      }
+      case 'asleep': { // sinks and sinks, and catches itself
+        const u = (T * 0.15) % 1, sink = u < 0.86 ? (u / 0.86) ** 1.6 : 1 - smooth(0.86, 0.90, u), b = Math.sin(T * 1.05)
+        w.bend = 0.12 + 0.16 * sink + 0.02 * b; w.nod = 0.16 + 0.16 * sink + 0.02 * b; w.tilt = g * (0.12 + 0.20 * sink); w.side = -g * (0.06 + 0.15 * sink); w.lean += 0.04 * sink; w.root.y -= 0.015 + 0.045 * sink; w.breath = b * 1.6; w.shrug[0] = w.shrug[1] = -0.05
+        for (const s of [0, 1] as Side[]) if (!f.busy[s]) this.reach(w, s, 0.14, -0.96, 0.10 + 0.10 * sink, [0, -0.98, 0.2], [-0.95, 0, -0.1], 0.35, { pole: [0.4, 0, -1] }); return 'asleep'
+      }
+      case 'sit': {
+        const y = f.seat, H = f.rig.rest[leg(0, THIGH)]!.y, th = H - f.rig.rest[leg(0, SHIN)]!.y
+        w.root.set(0, y - H + 0.05, 0); w.roll = 0; w.side = g * 0.05 + 0.03 * drift(T, 1); w.lean = -0.06; w.bend = 0.10 + 0.02 * drift(T, 2); w.tilt = -g * 0.06
+        for (const s of [0, 1] as Side[]) {
+          const ft = w.feet[s], q = sgn(s), A = f.rig.rest[leg(s, FOOT)]!; ft.at.set(A.x + q * 0.03, A.y, th * 0.92 + 0.03 * s); ft.yaw = q * 0.22; ft.pole = q * 0.12
+          const held = f.full[s]
+          if (held && !f.busy[s]) { // what a hand holds stands on the knee
+            const up = v(q * 0.12, 0.98, 0.14).normalize(), pn = v(-q * 0.8, 0, -0.6); pn.addScaledVector(up, -pn.dot(up)).normalize(); const dir = v(0, 0, 0).crossVectors(up, pn).multiplyScalar(q)
+            this.put(w, s, { palmAt: v(A.x + q * 0.07, y + (held[3] < 0 ? 0.30 : 0.20), th * 0.80), dir, palm: pn, pole: v(q, -0.3, -0.6), curl: held[0], free: 1 })
+          }
+          else if (!f.busy[s]) { const K = v(A.x + q * 0.02, y + 0.10, th * 0.72), h = w.hands[s]; h.at.copy(K).add(v(q * 0.01, 0.045, -0.05)); h.dir.set(-q * 0.15, -0.30, 0.95); h.palm.set(0, -1, -0.2); h.pole.set(q, -0.1, -0.5); h.curl = 0.3; h.first = 0.25; h.thumb = 0.1; h.free = 1 }
+        }
+        w.nod += 0.02; return now[0]
+      }
+      case 'cold': { // makes itself small, stamps, blows
+        const sh = Math.sin(T * 38) * (0.4 + 0.6 * Math.max(0, Math.sin(T * 0.9))), st = (T * 2.6) % 6, up = Math.max(0, Math.sin(Math.PI * clamp(st % 1))) * (st < 3 ? 1 : 0), on: Side = Math.floor(st) % 2 ? 1 : 0
+        for (const s of [0, 1] as Side[]) { if (f.busy[s]) continue; const q = sgn(s), a = this.on(f.torso.hole + 0.55, s ? 10.15 : 1.85, s === L ? 0.058 : 0.034); this.put(w, s, { palmAt: a.p, dir: v(-q * 0.86, 0.34, -0.28), palm: a.n.clone().negate(), pole: v(q * 0.7, -1, 0.35), curl: 0.18, thumb: 0.05 }) }
+        w.shrug[0] = w.shrug[1] = 0.48; w.bend = 0.24 + (f.stance?.bend ?? 0) * 0.5; w.nod = -0.04; w.lean = 0.04; w.side = -g * 0.05; w.roll = 0; w.tilt = g * 0.07; w.root.y = -0.045; w.root.x = 0.0018 * sh; w.twist = 0.008 * sh
+        for (const s of [0, 1] as Side[]) { const ft = w.feet[s]; ft.at.copy(f.rig.rest[leg(s, FOOT)]!); ft.at.x *= 0.72; ft.yaw = -sgn(s) * 0.12; if (s === on) { ft.at.y += 0.055 * up; ft.pitch = 0.3 * up } } return 'cold'
+      }
+      case 'think': {
+        const c = f.chin, tap = Math.max(0, Math.sin(T * 6.5)) * (T % 4 < 1.6 ? 1 : 0)
+        if (!f.busy[L]) this.put(w, L, { palmAt: v(g * 0.045, c.y - 0.055, c.z + 0.012), dir: v(-g * 0.45, 0.86, -0.1), palm: v(-g * 0.35, 0.25, -0.9), pole: v(g * 0.8, -1, 0.1), curl: 0.62, first: 0.18 + 0.12 * Math.max(0, Math.sin(T * 2.6)), thumb: 0.1 })
+        if (!f.busy[O]) { const q = this.on(f.torso.hole - 0.6, O ? 11.6 : 0.4, 0.05); this.put(w, O, { palmAt: q.p, dir: v(-sgn(O), 0.1, 0.15), palm: v(0, 0.75, -0.6), pole: v(sgn(O), -0.9, -0.2), curl: 0.45 }) }
+        w.tilt = g * 0.19; w.nod -= 0.08; w.look -= g * 0.16; w.bend -= 0.05; w.lean -= 0.04; w.feet[L].at.x += g * 0.05; w.feet[L].at.z += 0.05; w.feet[L].pitch = -0.28 * tap; return 'think'
+      }
+      case 'dance': {
+        const b = (T * 1.95) % 2, u = b % 1, side = b < 1 ? 1 : -1, hop = Math.sin(Math.PI * u), k = heavy + 0.12
+        w.root.set(side * 0.095 * hop * k, -0.075 + hop * 0.085 * k, 0); w.roll = side * 0.18 * hop * k; w.side = -side * 0.36 * hop * k; w.turn = side * 0.22 * hop; w.twist = -side * 0.35 * hop; w.tilt = side * 0.24 * hop; w.nod = -0.08 + 0.10 * (1 - hop); w.bend = 0.03
+        for (const s of [0, 1] as Side[]) {
+          const q = sgn(s), on = q === side, ft = w.feet[s]; ft.at.copy(f.rig.rest[leg(s, FOOT)]!); ft.at.x += q * 0.02; ft.yaw = q * 0.35; if (!on) { ft.at.x += q * 0.10 * hop; ft.at.y += hop * 0.15 * k; ft.at.z += hop * 0.06; ft.pitch = 0.7 * hop; ft.toe = -0.2 * hop }
+          if (!this.stuck(s)) this.reach(w, s, on ? 0.50 : 0.62, on ? 0.34 + 0.46 * hop : -0.10 - 0.30 * hop, 0.28, [0.45, on ? 0.88 : -0.15, 0.35], [0, on ? 0.1 : -0.9, on ? 0.95 : 0.1], 0.10, { pole: [0.9, -0.9, -0.2], thumb: -0.15 }); w.shrug[s] = on ? 0.14 * hop : 0
+        }
+        return 'grin'
+      }
+      case 'startle': { // everything jumps back at once and stays there, shaking
+        const j = Math.exp(-t * 4.2), hop = Math.max(0, Math.sin(Math.PI * clamp(t / 0.30))) * 0.14 * heavy, sh = 0.004 * Math.sin(T * 34) * smooth(0.5, 0.9, t)
+        w.root.set(-g * 0.05 + sh, hop - 0.045, -0.09 - 0.05 * j); w.lean = -0.23 - 0.10 * j; w.bend = -0.04 + 0.10 * (1 - j); w.nod = 0.06; w.tilt = -g * 0.08; w.side = g * 0.10; w.roll = 0; w.turn = -g * 0.18; w.twist = g * 0.12; w.shrug[0] = w.shrug[1] = 0.46
+        for (const s of [0, 1] as Side[]) {
+          const front = s === L, q = sgn(s), ft = w.feet[s]
+          if (!this.stuck(s)) this.reach(w, s, front ? 0.52 : 0.60, front ? 0.20 + 0.16 * j : 0.46 + 0.18 * j, front ? 0.60 : 0.22, [0.30, 0.92, 0.1], [0.1, 0.0, 1], -0.05, { pole: [1, -0.7, -0.3], thumb: -0.4 }); else w.hands[s].at.y -= 0.05
+          ft.at.copy(f.rig.rest[leg(s, FOOT)]!); ft.at.y += hop * 1.1 + (front ? 0.05 + 0.07 * j : 0); ft.at.x += q * 0.05; ft.at.z += front ? 0.15 : -0.07; ft.pitch = front ? -0.45 : 0.15 * j; ft.yaw = q * 0.35
+        }
+        return 'gasp'
+      }
+      case 'carry': { for (const s of [0, 1] as Side[]) { const q = this.on(f.torso.hole - 1.0, s ? 1.35 : 10.65, 0.15); this.put(w, s, { palmAt: q.p, dir: v(-sgn(s) * 0.35, 0.05, 0.95), palm: v(-sgn(s) * 0.55, 0.85, 0), pole: v(sgn(s), -0.7, -0.6), curl: 0.42, thumb: 0.3 }) } w.lean -= 0.09; w.bend -= 0.05; w.root.z += 0.03; w.root.y -= 0.03; return now[0] }
+      case 'lean': {
+        const ft = w.feet[O], A = f.rig.rest[leg(L, FOOT)]!
+        w.root.set(g * 0.12, -0.02, 0); w.roll = g * 0.06; w.side = -g * 0.30; w.tilt = g * 0.16; ft.at.x = A.x * 1.5; ft.at.z += 0.12; ft.yaw = -g * 0.1; ft.pitch = 0.5; ft.toe = -0.4; w.feet[L].yaw = g * 0.35
+        if (!f.busy[O]) this.habit(w, O, 'hip', T); if (!f.busy[L]) this.habit(w, L, 'pocket', T); return f.mood === 'stern' ? 'doubt' : 'smirk'
+      }
+      case 'beckon': { // comes from far out and high, scoops the air in
+        const u = (T * 1.25) % 1, on = (T % 3.6) < 2.4 ? 1 : 0.12, c = (0.5 - 0.5 * Math.cos(u * Math.PI * 2)) * on
+        if (this.loose(L)) this.reach(w, L, 0.74 - 0.42 * c, 0.44 - 0.52 * c, 0.42 + 0.14 * c, [0.35 - 0.5 * c, 0.85 - 0.5 * c, 0.35], [-0.2, 0.3, 0.9 - 1.8 * c], 0.05 + 0.55 * c, { pole: [0.8, -1, -0.1], thumb: 0 })
+        w.lean += 0.08 + 0.03 * c; w.bend += 0.06 + 0.05 * c; w.tilt = g * 0.16; w.side += g * 0.04 - g * 0.10 * c; w.shrug[L] += 0.14 * (1 - c); w.nod -= 0.03; this.toes(w, L, 0.04, -0.10, 0.5); return 'grin'
+      }
+    }
+  }
+}
+'''
+s=s[:a]+new+s[b:]
+s=s.replace("w.root.y = -0.022 - 0.020 * bob * (f.G / 0.6); w.root.x = load * 0.022; w.roll = -load * 0.055; w.turn = Math.cos(c) * 0.11; w.twist = -Math.cos(c) * 0.24; w.side = load * 0.075; w.lean = 0.045 + V * 0.03; w.bend = 0.02 + 0.025 * Math.cos(c * 2 + 0.4)",
+ "const o = f.stance ?? {}, sway = o.sway ?? 1; w.root.y = -0.024 - 0.027 * bob * (f.G / 0.6) - (o.knees ?? 0) * 0.6; w.root.x = load * 0.030 * sway; w.roll = load * 0.050 * sway; w.turn = Math.cos(c) * 0.16; w.twist = -Math.cos(c) * 0.36; w.side = -load * 0.115 * sway; w.lean = 0.06 + V * 0.04 + (o.lean ?? 0) * 0.7; w.bend = 0.02 + (o.bend ?? 0) * 0.7 + 0.03 * Math.cos(c * 2 + 0.4)")
+s=s.replace("w.nod = -0.02 - 0.03 * Math.cos(c * 2 + 0.1); w.look = Math.cos(c) * 0.10; w.tilt = -load * 0.03;","w.nod = (o.nod ?? 0) - 0.02 - 0.03 * Math.cos(c * 2 + 0.1); w.look = Math.cos(c) * 0.10; w.tilt = load * 0.06;")
+s=s.replace("p === 'startle' || p === 'beckon' || p === 'dance'","p === 'startle' || p === 'beckon' || p === 'dance' || p === 'talk'").replace("(p === 'wave' || p === 'beckon' || p === 'dance'))","(p === 'beckon'))")
+open(f,'w').write(s)
+def sub(f, pairs):
+    s=open(f).read()
+    for a,b in pairs:
+        if a not in s: print('MISSING in',f,':',a[:90]); continue
+        s=s.replace(a,b)
+    open(f,'w').write(s)
+ST={'nura':'{ lean: 0.03, bend: 0.05, wide: 1.0, out: 0.45, sway: 0.5 }','dov':'{ lean: -0.045, bend: -0.03, nod: -0.02, wide: 0.75, out: 0.5, sway: 0.6 }','wen':'{ lean: -0.03, bend: -0.05, wide: 1.1, out: -0.12, sway: 0.9 }','tomasz':'{ lean: -0.07, bend: -0.06, wide: 0.9, out: 0.75, sway: 0.55 }','marisol':'{ lean: 0.0, bend: -0.02, wide: 1.22, out: 0.45, sway: 1.35 }','bo':'{ lean: 0.03, bend: 0.09, nod: -0.06, wide: 0.95, out: 0.35, sway: 0.95, knees: 0.02 }'}
+import re
+for k,v in ST.items():
+    p=f'src/world/folk/stars/{k}.ts'; t=open(p).read(); t2=re.sub(r'(seat: 0\.\d+)( \},)',r'\1, stance: '+v+r'\2',t,1); 
+    if t2==t: print('no seat',k)
+    open(p,'w').write(t2)

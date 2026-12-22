@@ -1,0 +1,1 @@
+{ "extends": "../tsconfig.json", "compilerOptions": { "noEmit": true, "allowImportingTsExtensions": true, "types": ["vite/client", "node"] }, "include": ["../game/src/world/plants.ts", "../game/src/render/paint/leaves.ts", "../game/tools/paint/leaves.ts", "../game/dev/paint-plants.ts", "../game/dev/paint-tower.ts", "../tower/tower/src/plants.ts", "../game/src/world/make.ts"] }

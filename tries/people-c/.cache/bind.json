@@ -1,0 +1,2 @@
+[{"name":"bind","w":1000,"h":1100,"set":[{"who":"65-booleans","yaw":-0.95,"x":0,"bind":true}],"look":[0.0,1.02,10,0.35,12.6],"steps":3},
+{"name":"bind2","w":1000,"h":1100,"set":[{"who":"65-conditions","yaw":0.3,"x":0,"bind":true}],"look":[0.0,0.65,10,0.35,8.2],"steps":3}]

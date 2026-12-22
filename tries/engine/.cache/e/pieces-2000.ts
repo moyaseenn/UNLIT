@@ -1,0 +1,128 @@
+// The way from a shape to a painted thing. A shape is only a list of corners, three for every triangle, and for each of them its place on the piece's own paper:
+// u metres along the grain, v metres across it (the building toolbox makes them: beam, rod, lathe, slab, arch ...). Everything else is found out here from the shape alone:
+// which faces belong together, where the cut ends are, which long edges look up (pale, worn) and which look down (dark), and what is round.
+import { PAINT, FIRST, STRIPS, TALL, defOf, type MarkName, type PaintName } from '../render/paint/names'
+import type { Pen, V2, V3 } from './pen'
+
+export interface Shape { p: V3[]; uv: V2[] }
+export interface Piece { name: string; S: Shape; /** what it is made of, in a word */ of?: string; col?: string; ink?: number; crease?: number; twoSided?: boolean }
+/** How a piece is painted. paint: the strip. mat: the colour, a name from colours.ts or any '#a75c3c'. end: the colour of its sawn ends. ink: how fat its outline is (1 = normal). holds: its upper edge carries you, always or only when it is lit. */
+export interface How { paint: PaintName | 'plain'; mat: string; wear?: number; lines?: number; ink?: number; holds?: boolean | 'lit'; end?: string; seed?: number; /** lay a new paper on it, seen from this side: for cloth and glass that were turned on a lathe */ lay?: 'front' | 'side' | 'above'; /** a mark that hangs below it, and how big: rust under a bolt */ under?: [MarkName, number] }
+/** In short: 'sea board', 'rust metal', '#d9d6cc plain' (first the colour, then the strip), or the same with more: ['sea board', { wear: 1.6 }]. */
+export type Rule = string | [string, Partial<How>]
+export const how = (r: Rule): How => { const [s, o] = typeof r === 'string' ? [r, {}] : r, [mat, paint] = s.trim().split(/\s+/); if (!mat || !paint || (paint !== 'plain' && !(paint in PAINT))) throw new Error(`how is this painted: "${s}"? First a colour, then a strip, like "sea board"`); return { mat, paint: paint as How['paint'], ...o } }
+
+const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = (a: V3) => Math.hypot(...a), norm = (a: V3): V3 => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }
+/** Edges that look this way are the pale, worn ones: up, to the left and a little to us, where the moon stands. */
+export const PALE: V3 = norm([-0.45, 0.8, 0.35])
+const DEG = Math.PI / 180, NONE = 0.4
+/** faces that meet at less than this are one side; round things may turn faster, if their strips are about equally wide */
+const FLAT = Math.cos(15 * DEG), ROUND = Math.cos(53 * DEG)
+
+interface Side { tris: number[]; kind: 'flat' | 'edge' | 'round' | 'end'; wide: number; n: V3; /** where its paper begins across the grain, and how much of it there is */ v0: number; high: number; /** where that paper is cut open: above this line it moves down by so much */ cut?: V2 }
+export interface Studied { sides: Side[]; /** for every corner: its direction, how far to the pale and to the dark edge */ n: V3[]; top: number[]; bot: number[]; end: boolean[]; of: number[]; ends: boolean; u0: number; u1: number; v0: number; v1: number; flat: number }
+
+const cache = new WeakMap<Shape, Studied>()
+export function study(S: Shape, crease = 50): Studied {
+  const was = cache.get(S); if (was) return was
+  const T = S.p.length / 3, ids = new Map<string, number>(), id = S.p.map(q => { const k = `${Math.round(q[0] * 1000)},${Math.round(q[1] * 1000)},${Math.round(q[2] * 1000)}`; let i = ids.get(k); if (i === undefined) ids.set(k, (i = ids.size)); return i })
+  const F: V3[] = [], area: number[] = []; for (let t = 0; t < T; t++) { const c = cross(sub(S.p[t * 3 + 1]!, S.p[t * 3]!), sub(S.p[t * 3 + 2]!, S.p[t * 3]!)); F.push(norm(c)); area.push(len(c) / 2) }
+  // ---- neighbours: two faces that share an edge
+  const at = new Map<number, number[]>(), links: { a: number; b: number; i: number; j: number; turn: number; ea: number; eb: number }[] = []
+  for (let t = 0; t < T; t++) for (let e = 0; e < 3; e++) { const i = id[t * 3 + e]!, j = id[t * 3 + ((e + 1) % 3)]!; if (i === j) continue; const k = Math.min(i, j) * 1e6 + Math.max(i, j), l = at.get(k); if (l) { for (const o of l) { const ot = Math.floor(o / 3); if (ot !== t) links.push({ a: ot, b: t, i, j, turn: dot(F[ot]!, F[t]!), ea: o % 3, eb: e }) } l.push(t * 3 + e) } else at.set(k, [t * 3 + e]) }
+  const up = Array.from({ length: T }, (_, i) => i), root = (i: number): number => { while (up[i] !== i) { up[i] = up[up[i]!]!; i = up[i]! } return i }
+  // cut ends: the paper of the body stops there, all along one line across the grain
+  const across = (t: number, e: number) => { const a = S.uv[t * 3 + e]!, b = S.uv[t * 3 + ((e + 1) % 3)]!; return Math.abs(a[0] - b[0]) < 0.35 * Math.abs(a[1] - b[1]) }
+  const same = (l: (typeof links)[0]) => { const u = S.uv, a = [l.a * 3 + l.ea, l.a * 3 + ((l.ea + 1) % 3)], b = [l.b * 3 + ((l.eb + 1) % 3), l.b * 3 + l.eb]; return Math.hypot(u[a[0]!]![0] - u[b[0]!]![0], u[a[0]!]![1] - u[b[0]!]![1]) + Math.hypot(u[a[1]!]![0] - u[b[1]!]![0], u[a[1]!]![1] - u[b[1]!]![1]) < 0.02 }
+  for (const l of links) if (l.turn > FLAT) up[root(l.a)] = root(l.b)
+  // round: strips about equally wide that turn a little from one to the next
+  const widthOf = (t: number, l: (typeof links)[0], A: Map<number, number[]>) => { const d = norm(sub(S.p[(l.a === t ? l.a * 3 + l.ea : l.b * 3 + l.eb)]!, S.p[(l.a === t ? l.a * 3 + ((l.ea + 1) % 3) : l.b * 3 + ((l.eb + 1) % 3))]!)), o = cross(F[t]!, d); let lo = 1e9, hi = -1e9; for (const f of A.get(root(t))!) for (let k = 0; k < 3; k++) { const q = dot(S.p[f * 3 + k]!, o); lo = Math.min(lo, q); hi = Math.max(hi, q) } return hi - lo }
+  const flats = new Map<number, number[]>(); for (let t = 0; t < T; t++) { const r = root(t), l = flats.get(r); if (l) l.push(t); else flats.set(r, [t]) }
+  const soft: [number, number][] = []; for (const l of links) { if (l.turn <= ROUND || root(l.a) === root(l.b)) continue; const a = widthOf(l.a, l, flats), b = widthOf(l.b, l, flats); if (Math.max(a, b) < 2.3 * Math.min(a, b) && (!across(l.a, l.ea) || !across(l.b, l.eb))) soft.push([l.a, l.b]) }
+  for (const [a, b] of soft) up[root(a)] = root(b)
+  const groups = new Map<number, number[]>(); for (let t = 0; t < T; t++) { const r = root(t), l = groups.get(r); if (l) l.push(t); else groups.set(r, [t]) }
+  // ---- directions: faces that meet softly share their light
+  const near = new Map<number, number[]>(), n: V3[] = [], cr = Math.cos(crease * DEG); id.forEach((k, i) => { const l = near.get(k); if (l) l.push(i); else near.set(k, [i]) })
+  for (let i = 0; i < S.p.length; i++) { const f = Math.floor(i / 3); let s: V3 = [0, 0, 0]; for (const j of near.get(id[i]!)!) { const e = Math.floor(j / 3); if (dot(F[f]!, F[e]!) > cr) s = add(s, F[e]!, area[e]!) } n.push(norm(s)) }
+  // ---- what each side is
+  const sides: Side[] = [], of = new Array<number>(T), border = new Map<number, { l: (typeof links)[0]; mine: number; e: number; other: number }[]>()
+  for (const tris of groups.values()) { let s: V3 = [0, 0, 0], A = 0; for (const t of tris) { s = add(s, F[t]!, area[t]!); A += area[t]!; of[t] = sides.length } const flat = len(s) / (A || 1); sides.push({ tris, kind: flat < 0.5 ? 'round' : 'flat', wide: 0, n: norm(s), v0: 0, high: 1 }) }
+  for (const l of links) { const a = of[l.a]!, b = of[l.b]!; if (a === b) continue; for (const [m, o, t, e] of [[a, b, l.a, l.ea], [b, a, l.b, l.eb]] as const) { const x = border.get(m); const y = { l, mine: t, e, other: o }; if (x) x.push(y); else border.set(m, [y]) } }
+  sides.forEach((s, i) => { let L = 0, A = 0; for (const b of border.get(i) ?? []) L += len(sub(S.p[b.mine * 3 + b.e]!, S.p[b.mine * 3 + ((b.e + 1) % 3)]!)); for (const t of s.tris) A += area[t]!; s.wide = L ? (2 * A) / L : 9 }) // a long strip: its area by its length
+  sides.forEach((s, i) => { const b = border.get(i) ?? []; if (s.kind === 'round' || !b.length) return
+    const cut = b.filter(x => { const o = x.l.a === x.mine ? [x.l.b, x.l.eb] : [x.l.a, x.l.ea]; return across(o[0]!, o[1]!) && !same(x.l) }).length; if (cut > b.length * 0.8 && s.kind === 'flat') { s.kind = 'end'; return }
+    const big = b.filter(x => sides[x.other]!.wide > s.wide * 1.8).length; if (s.wide < 0.2 && big > 0) s.kind = 'edge' })
+  // the small slanted ring round a cut end belongs to the end
+  sides.forEach((s, i) => { if (s.kind !== 'edge' && s.kind !== 'flat') return; const b = border.get(i) ?? []; if (s.wide < 0.16 && b.some(x => sides[x.other]!.kind === 'end') && b.filter(x => { const o = x.l.a === x.mine ? [x.l.b, x.l.eb] : [x.l.a, x.l.ea]; return sides[x.other]!.kind === 'end' || (across(o[0]!, o[1]!) && !same(x.l)) }).length > b.length * 0.6) s.kind = 'end' })
+  // ---- how far it is to the pale and to the dark edge
+  const top = new Array<number>(S.p.length).fill(99), bot = new Array<number>(S.p.length).fill(99), seg = (q: V3, a: V3, b: V3) => { const d = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(q, a), d) / (dot(d, d) || 1))); return len(sub(q, add(a, d, t))) }
+  const thin = (k: number) => 0.05 * Math.max(0, 1 - Math.abs(k - 0.08) / 0.22) // where pale turns into dark both run out
+  sides.forEach((s, i) => {
+    const b = border.get(i) ?? []; if (s.kind === 'end') return
+    if (s.kind === 'round') { // measured round the thing: from the line that looks up most
+      let A = 0, L = 0; let u0 = 1e9, u1 = -1e9, w0 = 1e9, w1 = -1e9; for (const t of s.tris) { A += area[t]!; for (let k = 0; k < 3; k++) { const q = S.uv[t * 3 + k]!; u0 = Math.min(u0, q[0]); u1 = Math.max(u1, q[0]); w0 = Math.min(w0, q[1]); w1 = Math.max(w1, q[1]) } } L = Math.max(0.01, u1 - u0); const R = Math.min((w1 - w0) / (2 * Math.PI), A / L / (2 * Math.PI)) || 0.05
+      for (const t of s.tris) { const g = grain(S, t); for (let k = 0; k < 3; k++) { const q = t * 3 + k, flat = (v: V3) => norm(sub(v, [g[0] * dot(v, g), g[1] * dot(v, g), g[2] * dot(v, g)])), a = Math.acos(Math.max(-1, Math.min(1, dot(flat(n[q]!), flat(PALE))))); top[q] = R * a; bot[q] = R * (Math.PI - a) } }
+      return
+    }
+    // borders to other sides, and which way each of them looks
+    const E = b.filter(x => sides[x.other]!.kind !== 'end').map(x => { const o = sides[x.other]!, a = S.p[x.mine * 3 + x.e]!, c = S.p[x.mine * 3 + ((x.e + 1) % 3)]!, f = F[x.l.a === x.mine ? x.l.b : x.l.a]!, out = sub(f, F[x.mine]!), hollow = dot(out, cross(norm(sub(c, a)), F[x.mine]!)) < 0; return { a, c, o: x.other, big: o.wide, k: hollow ? -1 : dot(norm(add(s.kind === 'edge' ? s.n : F[x.mine]!, s.kind === 'edge' ? s.n : f)), PALE), hollow } })
+    if (!E.length) return
+    if (s.kind === 'edge') { // a narrow slanted face: it is itself the edge. 0 where it leaves for the smaller side, going up towards the bigger one
+      const most = Math.max(...E.map(x => x.big)), outer = E.filter(x => x.big < most * 0.75), use = outer.length ? outer : E.filter(x => dot(norm(sub(x.c, x.a)), norm(sub(E[0]!.c, E[0]!.a))) > 0.3)
+      for (const t of s.tris) for (let k = 0; k < 3; k++) { const q = t * 3 + k, P = S.p[q]!, w = dot(n[q]!, PALE) * 0.5 + dot(F[t]!, PALE) * 0.5, d = Math.min(...use.map(x => seg(P, x.a, x.c))); if (w > 0.08) { top[q] = d + thin(w); bot[q] = NONE } else { bot[q] = d + thin(w); top[q] = NONE } }
+      return
+    }
+    // a flat side: only when it is a strip (its long borders run with the grain) the edges can be measured across it
+    const lo: typeof E = [], hi: typeof E = []; let v0 = 1e9, v1 = -1e9, along = 0, cross_ = 0; for (const t of s.tris) for (let k = 0; k < 3; k++) { const v = S.uv[t * 3 + k]![1]; v0 = Math.min(v0, v); v1 = Math.max(v1, v) } const W = v1 - v0; if (W < 1e-3) return
+    b.filter(x => sides[x.other]!.kind !== 'end').forEach((x, j) => { const a = S.uv[x.mine * 3 + x.e]!, c = S.uv[x.mine * 3 + ((x.e + 1) % 3)]!, l = Math.hypot(a[0] - c[0], a[1] - c[1]), m = ((a[1] + c[1]) / 2 - v0) / W; if (Math.abs(a[1] - c[1]) > Math.abs(a[0] - c[0])) { cross_ += l; return } if (m < 0.12) { lo.push(E[j]!); along += l } else if (m > 0.88) { hi.push(E[j]!); along += l } else cross_ += l * 3 })
+    if (along < cross_ * 1.2) return
+    const mean = (l: typeof E) => { let k = 0, w = 0; for (const x of l) { const d = len(sub(x.a, x.c)); k += x.k * d; w += d } return w ? k / w : undefined }, a = mean(lo), c = mean(hi), extra = (l: typeof E) => { const o = l.find(x => sides[x.o]!.kind === 'edge'); return o ? sides[o.o]!.wide * 0.9 : 0 }, ex = [extra(lo), extra(hi)]
+    const pale = Math.max(a ?? -9, c ?? -9), dark = Math.min(a ?? 9, c ?? 9), pl = pale > 0.08 ? (pale === a ? 0 : 1) : -1, dk = dark <= 0.08 ? (dark === a ? 0 : 1) : -1
+    for (const t of s.tris) for (let k = 0; k < 3; k++) { const q = t * 3 + k, v = S.uv[q]![1], d = [v - v0 + ex[0]!, v1 - v + ex[1]!]; top[q] = pl < 0 ? Math.max(NONE, W) : d[pl]!; bot[q] = dk < 0 ? Math.max(NONE, W) : d[dk]! }
+  })
+  const end = Array.from({ length: T }, (_, t) => sides[of[t]!]!.kind === 'end'); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9, flat = 0
+  for (let t = 0; t < T; t++) if (!end[t]) for (let k = 0; k < 3; k++) { const q = S.uv[t * 3 + k]!; u0 = Math.min(u0, q[0]); u1 = Math.max(u1, q[0]); v0 = Math.min(v0, q[1]); v1 = Math.max(v1, q[1]) }
+  // how much paper every side has across the grain. A back that is cut open in the middle has it at both ends of the paper: there the second half moves below the first
+  for (const s of sides) { const l = s.tris.map(t => { const a = S.uv[t * 3]![1], b = S.uv[t * 3 + 1]![1], c = S.uv[t * 3 + 2]![1]; return [Math.min(a, b, c), Math.max(a, b, c)] as V2 }).sort((x, y) => x[0] - y[0]); let end_ = l[0]![1], gap = 0, low = end_; for (const [a, b] of l) { if (a - end_ > gap) { gap = a - end_; low = end_ } end_ = Math.max(end_, b) } s.v0 = l[0]![0]; s.high = end_ - s.v0; if (gap > s.high * 0.3) { s.high -= gap; s.cut = [low + gap / 2, gap] } if (s.kind === 'flat') flat = Math.max(flat, s.high) }
+  const out: Studied = { sides, of, n, top, bot, end, ends: end.some(x => x), u0, u1, v0, v1, flat }; cache.set(S, out); return out
+}
+/** which way the paper's u runs on this face */
+function grain(S: Shape, t: number): V3 {
+  const a = S.p[t * 3]!, e = sub(S.p[t * 3 + 1]!, a), f = sub(S.p[t * 3 + 2]!, a), q = S.uv[t * 3]!, r = S.uv[t * 3 + 1]!, s = S.uv[t * 3 + 2]!, x = r[0] - q[0], y = r[1] - q[1], z = s[0] - q[0], w = s[1] - q[1], d = x * w - z * y; if (Math.abs(d) < 1e-9) return [1, 0, 0]
+  return norm([(e[0] * w - f[0] * y) / d, (e[1] * w - f[1] * y) / d, (e[2] * w - f[2] * y) / d])
+}
+/** For things you stand on: how far every corner is from the edges where a top turns into a front. */
+const rims = new WeakMap<Shape, number[]>()
+function rim(S: Shape): number[] {
+  const was = rims.get(S); if (was) return was
+  const T = S.p.length / 3, key = (q: V3) => `${Math.round(q[0] * 500)},${Math.round(q[1] * 500)},${Math.round(q[2] * 500)}`, F: V3[] = [], at = new Map<string, number>(), E: [V3, V3][] = []
+  for (let t = 0; t < T; t++) F.push(norm(cross(sub(S.p[t * 3 + 1]!, S.p[t * 3]!), sub(S.p[t * 3 + 2]!, S.p[t * 3]!))))
+  for (let t = 0; t < T; t++) for (let e = 0; e < 3; e++) { const a = S.p[t * 3 + e]!, b = S.p[t * 3 + ((e + 1) % 3)]!, ka = key(a), kb = key(b), k = ka < kb ? ka + kb : kb + ka, o = at.get(k); if (o === undefined) { at.set(k, t); continue } const f = F[o]!, g = F[t]!, up = f[1] > g[1] ? f : g, low = up === f ? g : f; if (up[1] > 0.5 && low[1] < 0.5 && low[2] > 0.3 && Math.abs(a[0] - b[0]) > 0.6 * len(sub(a, b))) E.push([a, b]) }
+  const out = S.p.map(q => { let m = 99; for (const [a, b] of E) { const d = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(q, a), d) / (dot(d, d) || 1))); m = Math.min(m, len(sub(q, add(a, d, t)))) } return m }); rims.set(S, out); return out
+}
+const WEIGHT = [0, 0.5, 0.72, 0.86, 1, 1.25, 1.6, 2.1]
+const laid = new WeakMap<Shape, Partial<Record<string, Shape>>>()
+/** the same shape on new paper, seen from the front, from the side or from above */
+function lay(S: Shape, from: 'front' | 'side' | 'above'): Shape { const m = laid.get(S) ?? {}; laid.set(S, m); return (m[from] ??= { p: S.p, uv: S.p.map((q): V2 => (from === 'front' ? [q[0], q[1]] : from === 'side' ? [q[2], q[1]] : [q[0], q[2]])) }) }
+/** Writes one piece with the pen, wherever the pen stands right now. */
+export function writePiece(p: Pen, P: Piece, h: How, seed: number): void {
+  const S = h.lay ? lay(P.S, h.lay) : P.S, Q = study(S, P.crease), name = h.paint === 'plain' ? undefined : h.paint, def = name ? defOf(name) : undefined, row = def?.kind === 'strip' ? TALL / def.rows : 0
+  const ink = h.ink ?? (P.ink === undefined ? 1 : P.ink / 0.055), weight = WEIGHT.reduce((b, w, i) => (Math.abs(w - ink) < Math.abs(WEIGHT[b]! - ink) ? i : b), 0), both = p.both, bare = h.paint === 'plank' || h.paint === 'post' || h.paint === 'planks'
+  p.ink(h.mat, name ? PAINT[name] : 63); const id = p.id, sawn = h.end ?? (bare ? 'cut' : h.mat), body = p.mat, pat = p.pat; let endMat = body; if (Q.ends && sawn !== h.mat) { p.ink(sawn, pat); endMat = p.mat }
+  // across the grain every side takes a slice of a row as wide as itself, somewhere in the row; a side wider than a row stretches it
+  const slice = Q.sides.map((s, i) => { const k = row ? Math.min(1, s.high / row) : 1, f = Math.sin(seed * 12.9 + i * 78.2) * 143.7; return { k: row ? k / Math.max(s.high, 1e-3) : 1, y: row ? (1 - k) * (f - Math.floor(f)) : 0 } })
+  const put = new Map<string, number>(), holds = h.holds === true ? 1 : h.holds === 'lit' ? 2 : 0, edge = holds ? rim(P.S) : undefined; p.both = !!P.twoSided
+  for (let t = 0; t < Q.end.length; t++) {
+    const e = Q.end[t]!, w = Q.of[t]!, side = Q.sides[w]!, sl = slice[w]!, corner: number[] = []
+    p.id = id; p.mat = p.mat2 = e ? endMat : body; p.pat = e && name === 'planks' ? PAINT.plank : e && name === 'boards' ? PAINT.board : pat; p.wear = h.wear ?? 1; p.lines = h.lines ?? 1; p.weight = weight; p.holds = holds; p.seed = e ? ((seed + 171) % 254) - 127 : seed; p.long = Q.ends && !e && def?.ends ? Q.u1 - Q.u0 : 0
+    for (let k = 0; k < 3; k++) {
+      const i = t * 3 + k, q = S.p[i]!, n = Q.n[i]!, uv = S.uv[i]!, u = uv[0] - Q.u0; let v = uv[1] - (row ? side.v0 : Q.v0); if (row) { if (side.cut && uv[1] > side.cut[0]) v -= side.cut[1]; v = sl.y + v * sl.k } p.top = Q.top[i]!; p.bot = Q.bot[i]!; p.hold = edge ? edge[i]! : 99
+      const key = `${q.map(x => Math.round(x * 2000)).join()}|${n.map(x => Math.round(x * 40)).join()}|${Math.round(u * 500)},${Math.round(v * 500)}|${Math.round(p.top * 200)},${Math.round(p.bot * 200)},${Math.round(p.hold * 200)},${e ? 1 : 0}`; let c = put.get(key)
+      if (c === undefined) { c = p.vert(q[0], q[1], q[2], n[0], n[1], n[2], u, v); put.set(key, c) } corner.push(c)
+    }
+    p.face(...corner)
+  }
+  p.both = both; p.long = 0; p.seed = 0; p.holds = 0; p.top = p.bot = p.hold = 99
+}
+export { FIRST, STRIPS }

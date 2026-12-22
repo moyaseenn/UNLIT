@@ -1,0 +1,764 @@
+@@ math-maps
+: The map sends [1, 0] to `first` and [0, 1] to `second`. Build its matrix.
+< first = [3, 1]\nsecond = [0, 2] || first = [1, 0]\nsecond = [0, 1] || first = [0, 5]\nsecond = [-1, 0]
+A = []
+for a, b in zip(first, second):
+    A.append([a, b])
+for row in A:
+    print(row)
+= Where [1, 0] lands is the first column, 3 and 1.
+? [3, 1]\n[0, 2] :: Where [1, 0] lands is the first column, not the first row.
+? [0, 3]\n[2, 1] :: `first` stands on the left, because it is the first column.
+_3 [a, b] : [b, a] ; a ; first
+_2 zip(first, second) : zip(second, first) ; first ; zip(first, first)
+~2 for a, b in [first, second]: :: :: name: That puts them in as rows, but they are columns.
+~3 A.append([b, a]) :: :: swap: The two columns change places.
+& print(a)
+
+: `image` takes `x[0]` times the first column plus `x[1]` times the second.
+> image([[3, 0], [1, 2]], [2, 1]) || image([[5, 2], [7, 4]], [0, 1]) || image([[1, 1]], [4, -4])
+def image(A, x):
+    out = []
+    for row in A:
+        a, b = row
+        out.append(a * x[0] + b * x[1])
+    return out
+= Twice the column 3 and 1, plus once the column 0 and 2.
+? [7, 2] :: That goes down the columns with `x`. Each row gives one number.
+? [9, 9] :: Each number of a row meets only one number of `x`.
+_5 a * x[0] + b * x[1] : a * x[1] + b * x[0] ; a + b ; a * x[0]
+_4 a, b = row : b, a = row ; a, b = x ; a = row
+~5 out.append(a * x[1] + b * x[0]) :: :: swap: The first number belongs to the first column.
+~6 > :: :: early: The `return` is inside the loop, so only one number comes out.
+& print(a)
+
+! no order
+def shift(p):
+    return [p[0] + 1, p[1]]
+def turn(p):
+    return [-p[1], p[0]]
+print(shift([0, 0]))
+print(turn([0, 0]))
+print(turn([2, 1]))
+= `shift` moves the zero, so it is not linear. `turn` leaves it alone.
+? [0, 0]\n[0, 0]\n[-1, 2] :: `shift` adds 1 to the first number, even when that is 0.
+? [1, 0]\n[0, 0]\n[2, -1] :: `turn` puts the second number first, with a minus.
+
+: A linear rule gives twice as much for twice the input. Test `rule` on `p`.
+< def rule(p):\n    return 3 * p\np = 4 || def rule(p):\n    return p + 1\np = 4 || def rule(p):\n    return p * p\np = 1
+once = rule(p)
+twice = rule(2 * p)
+print("ONCE", once, "TWICE", twice)
+print("LINEAR", twice == 2 * once)
+= 3 times 4 is 12 and 3 times 8 is 24, exactly twice as much.
+? ONCE 12 TWICE 12\nLINEAR False :: The second time the input is 8.
+? ONCE 12 TWICE 24\nLINEAR False :: 24 is twice 12, so the test says yes.
+_2 2 * p : p ; p * p ; p + 1
+_4 twice == 2 * once : twice == once ; twice > once ; once == 2 * twice
+~2 twice = 2 * rule(p) :: :: logic: That doubles the answer itself, so the test always says yes.
+~4 print("LINEAR", twice > once) :: :: sign: More is not enough. It has to be exactly twice as much.
+& print(rule(once))
+
+: If the rank fills the rows, every output is reached. If it fills the columns, inputs stay apart.
+> check(2, 3, 2) || check(3, 2, 2) || check(2, 2, 1)
+def check(rows, columns, rank):
+    reached = rank == rows
+    apart = rank == columns
+    return [reached, apart]
+= Rank 2 fills the 2 rows, but there are 3 columns.
+? [False, True] :: The first answer is about the 2 rows, and the rank fills those.
+? [True, True] :: There are 3 columns and only rank 2, so some inputs land together.
+_2 rank == rows : rank == columns ; rank > rows ; rows == columns
+_3 rank == columns : rank == rows ; columns > rank ; rows > rank
+~4 return [apart, reached] :: :: swap: The two answers come out in the wrong order.
+~2 reached = rank == columns :: :: name: Reaching every output is about the rows.
+& print(reached)
+
+: The map drops the height of every star. Print its shadow on the floor.
+<+ def dot(u, v):
+<+     return sum([a * b for a, b in zip(u, v)])
+< stars = [[1, 2, 0], [1, 2, 5]] || stars = [[0, 0, 7]] || stars = [[3, -1, 2]]
+A = [[1, 0, 0], [0, 1, 0]]
+for star in stars:
+    shadow = [dot(row, star) for row in A]
+    print(star, "TO", shadow)
+print("NUMBERS LOST", len(A[0]) - len(A))
+= Both rows have a 0 at the end, so two different stars share a shadow.
+? [1, 2, 0] TO [1, 2]\n[1, 2, 5] TO [1, 5]\nNUMBERS LOST 1 :: The 5 is the height, and both rows have a 0 there.
+? [1, 2, 0] TO [1, 2, 0]\n[1, 2, 5] TO [1, 2, 5]\nNUMBERS LOST 1 :: `A` has two rows, so only two numbers come out.
+_3 dot(row, star) : dot(star, star) ; row ; dot(row, row)
+_5 len(A[0]) - len(A) : len(A) - len(A[0]) ; len(A[0]) ; len(star) - 1
+~1 A = [[1, 0, 0], [0, 0, 1]] :: :: name: That keeps the height and drops the second number.
+~3 shadow = [dot(row, row) for row in A] :: :: name: The star is never used.
+& print(row)
+
+@@ math-determinant
+: Print the determinant, and how many times bigger the map makes an area.
+< A = [[0, 3], [2, 0]] || A = [[2, 0], [0, 3]] || A = [[1, 2], [2, 4]]
+a, b = A[0]
+c, d = A[1]
+det = a * d - b * c
+print("DET", det)
+print("AREA TIMES", abs(det))
+= 0 minus 6. The minus only says that the picture is flipped over.
+? DET 6\nAREA TIMES 6 :: 3 times 2 is taken off, and there is nothing to take it from.
+? DET -6\nAREA TIMES -6 :: An area is never below 0, so `abs` drops the minus.
+_3 a * d - b * c : a * b - c * d ; a * d + b * c ; a * c - b * d
+_5 abs(det) : det ; -det ; det * det
+~3 det = a * d + b * c :: :: sign: The second product is taken off.
+~2 c, d = A[0] :: :: name: Both lines read the same row, so it is always 0.
+& print(a, c)
+
+: Every swap of two rows turns the sign around. Print the determinant after each.
+< det = 5\nswaps = 3 || det = -2\nswaps = 1 || det = 0\nswaps = 0
+for swap in range(swaps):
+    det = -det
+    print("SWAP", swap + 1, "DET", det)
+print("SIZE", abs(det))
+= Two swaps cancel out, and the third one flips it again.
+? SWAP 1 DET -5\nSWAP 2 DET -5\nSWAP 3 DET -5\nSIZE 5 :: The second swap turns -5 back into 5.
+? SWAP 1 DET 5\nSWAP 2 DET -5\nSWAP 3 DET 5\nSIZE 5 :: Line 2 flips it before line 3 prints it.
+_2 -det : det - 1 ; -abs(det) ; det
+_3 swap + 1 : swap ; swaps ; det
+~2 det = -abs(det) :: :: sign: It is below 0 after every swap and never turns back.
+~4 print("SIZE", det) :: :: lost: A size is never below 0.
+& print(swap)
+
+! no order
+: `det3` mixes the top row with three small determinants: plus, minus, plus.
+> det3([2, 1, 0], [0, 3, 5], [0, 0, 4]) || det3([1, 2, 3], [0, 1, 4], [5, 6, 0]) || det3([1, 1, 1], [1, 1, 1], [2, 0, 1])
+def det3(top, mid, low):
+    a, b, c = top
+    d, e, f = mid
+    g, h, i = low
+    one = a * (e * i - f * h)
+    two = b * (d * i - f * g)
+    three = c * (d * h - e * g)
+    return one - two + three
+= Below the diagonal are only zeros, so it is 2 times 3 times 4.
+? 15 :: That is all the numbers added up.
+? 120 :: The 1 and the 5 only ever meet a 0.
+_8 one - two + three : one + two + three ; one - two - three ; one * two * three
+_6 d * i - f * g : d * h - f * g ; e * i - f * g ; d * i + f * g
+~8 return one + two + three :: :: sign: The one in the middle is taken off.
+~6 two = b * (e * i - f * g) :: :: name: The middle one leaves out the column of `b`, so `e` is wrong here.
+
+! no order
+def det(a, b, c, d):
+    return a * d - b * c
+print(det(1, 2, 3, 4))
+print(det(3, 4, 1, 2))
+print(det(2, 4, 3, 4))
+print(det(2, 4, 1, 2))
+= Swapped rows flip the sign, a doubled row doubles it, and parallel rows give 0.
+? -2\n-2\n-4\n0 :: In the second call the rows have changed places, so the sign flips.
+? -2\n2\n-8\n0 :: Only one row is doubled, so it is times 2 and not times 4.
+
+: Two edges leave the same corner. Print the area of the box and of the triangle.
+< u = [4, 0]\nv = [1, 3] || u = [0, 2]\nv = [5, 0] || u = [1, 2]\nv = [2, 4]
+box = abs(u[0] * v[1] - u[1] * v[0])
+print("BOX", box)
+print("TRIANGLE", box / 2)
+if box == 0:
+    print("FLAT")
+= 4 times 3, minus 0 times 1. The triangle is half of that.
+? BOX 4\nTRIANGLE 2.0 :: It goes crosswise: the 4 meets the 3, not the 1.
+? BOX 12\nTRIANGLE 6.0\nFLAT :: 12 is not 0, so this box is not flat.
+_1 u[0] * v[1] - u[1] * v[0] : u[0] * v[0] - u[1] * v[1] ; u[0] * v[1] + u[1] * v[0] ; u[0] - v[0]
+_4 box == 0 : box > 0 ; box != 0 ; u == v
+~1 box = u[0] * v[1] - u[1] * v[0] :: :: sign: Without `abs` an area can come out below 0.
+~3 print("TRIANGLE", box) :: :: lost: A triangle is only half of the box.
+& print(u)
+
+: A map with determinant 0 flattens everything. Print which maps can be undone.
+< maps = [(2, 1, 4, 2), (1, 0, 0, 1)] || maps = [(1, 2, 3, 4)] || maps = [(0, 0, 5, 5)]
+for a, b, c, d in maps:
+    det = a * d - b * c
+    if det == 0:
+        print(det, "FLAT")
+    else:
+        print(det, "CAN BE UNDONE")
+= 2 times 2 minus 1 times 4 is 0. The second map changes nothing at all.
+? 8 CAN BE UNDONE\n1 CAN BE UNDONE :: The second product is taken off: 4 minus 4.
+? 0 CAN BE UNDONE\n1 FLAT :: Only a determinant of 0 flattens.
+_3 det == 0 : det > 0 ; a == 0 ; det == 1
+_2 a * d - b * c : a * b - c * d ; a * d + b * c ; a * d
+~3 if det <= 0: :: :: sign: Below 0 is only a flip, and a flip can be undone.
+~2 det = a * d :: :: lost: The second product is never taken off.
+& print(a)
+
+@@ math-inverse
+: Does `back` undo `A`? Send a point through both and print where it ends.
+< A = [[2, 1], [5, 3]]\nback = [[3, -1], [-5, 2]] || A = [[0, 1], [1, 0]]\nback = [[0, 1], [1, 0]] || A = [[2, 0], [0, 2]]\nback = [[1, 0], [0, 1]]
+x = [1, 2]
+y = [r[0] * x[0] + r[1] * x[1] for r in A]
+z = [r[0] * y[0] + r[1] * y[1] for r in back]
+print("THERE", y)
+print("HOME AGAIN", z, z == x)
+= `A` moves the point to 4 and 11, and `back` brings it home.
+? THERE [4, 11]\nHOME AGAIN [4, 11] False :: `back` moves the point as well.
+? THERE [3, 8]\nHOME AGAIN [1, 2] True :: The second number of `x` is 2, so it counts double.
+_3 r[0] * y[0] + r[1] * y[1] : r[0] * x[0] + r[1] * x[1] ; r[0] * y[1] + r[1] * y[0] ; y[0] + y[1]
+_5 z == x : z == y ; y == x ; A == back
+~3 z = [r[0] * x[0] + r[1] * x[1] for r in back] :: :: name: The second map gets the old point, not the one that came out.
+~5 print("HOME AGAIN", z, z == y) :: :: name: The question is whether it is home, not whether it stayed away.
+& print(r)
+
+: `undo` gives the inverse of `[[a, b], [c, d]]`, or `None` if there is none.
+> undo(2, 1, 5, 3) || undo(1, 2, 2, 4) || undo(0, 2, 1, 0)
+def undo(a, b, c, d):
+    det = a * d - b * c
+    if det == 0:
+        return None
+    top = [d / det, -b / det]
+    low = [-c / det, a / det]
+    return [top, low]
+= `a` and `d` change places, and `b` and `c` get a minus.
+? [[2.0, -1.0], [-5.0, 3.0]] :: `a` and `d` change places, so the 3 comes first.
+? [[3.0, 1.0], [5.0, 2.0]] :: `b` and `c` get a minus.
+_5 [d / det, -b / det] : [a / det, -b / det] ; [d / det, b / det] ; [d, -b]
+_3 det == 0 : det != 0 ; a == 0 ; det < 0
+~6 low = [-c / det, d / det] :: :: name: `a` and `d` change places, so `a` belongs here.
+~2 det = a * d + b * c :: :: sign: The second product is taken off.
+& print(det)
+
+: Find how much of `u` and how much of `v` it takes to reach the point.
+< u = [2, 1]\nv = [1, 1]\npoint = [5, 3] || u = [1, 0]\nv = [2, 1]\npoint = [4, 1] || u = [1, 1]\nv = [2, 2]\npoint = [0, 1]
+for x in range(-5, 6):
+    for y in range(-5, 6):
+        east = x * u[0] + y * v[0]
+        north = x * u[1] + y * v[1]
+        if [east, north] == point:
+            print("TAKE", x, "AND", y)
+print("SEARCH OVER")
+= Twice `u` is 4 and 2, and one `v` on top makes 5 and 3.
+? TAKE 1 AND 2\nSEARCH OVER :: One `u` and two `v` make 4 and 3.
+? TAKE 5 AND 3\nSEARCH OVER :: That is the point itself, not how much of `u` and `v` it takes.
+_3 x * u[0] + y * v[0] : x * u[0] + y * u[1] ; x * u[0] + y * v[1] ; x + y
+_5 [east, north] == point : [x, y] == point ; east == point ; [north, east] == point
+~4 north = x * u[0] + y * v[0] :: :: name: Both lines work out the same number.
+~5 if [x, y] == point: :: :: name: That compares the amounts with the point, not where they lead.
+& print(east)
+
+! no order
+A = [[1, 2], [2, 4]]
+for x, y in [(2, 0), (0, 1)]:
+    print([a * x + b * y for a, b in A])
+print(1 * 4 - 2 * 2)
+= Two different points land on the same spot, so nothing can undo it.
+? [2, 4]\n[2, 4]\n8 :: The second product is taken off: 4 minus 4.
+? [2, 0]\n[0, 4]\n0 :: The second row uses the first number of the point as well.
+
+: `u` and `v` are the columns of `M`. Print where 2 times `u` plus 3 times `v` lands.
+< u = [1, 0]\nv = [1, 1] || u = [2, 0]\nv = [0, 3] || u = [1, -1]\nv = [-1, 1]
+M = []
+for a, b in zip(u, v):
+    M.append([a, b])
+point = [2 * a + 3 * b for a, b in M]
+print("M", M)
+print("POINT", point)
+= The first numbers give 2 plus 3, the second ones give 0 plus 3.
+? M [[1, 0], [1, 1]]\nPOINT [2, 5] :: `u` and `v` are columns, so they stand upright in `M`.
+? M [[1, 1], [0, 1]]\nPOINT [2, 3] :: Those are the weights. The first number gets something from both.
+_2 zip(u, v) : [u, v] ; zip(v, u) ; u
+_4 2 * a + 3 * b : 2 + a + 3 + b ; 3 * a + 2 * b ; 5 * a
+~2 for a, b in [u, v]: :: :: name: That puts them in as rows.
+~4 point = [3 * a + 2 * b for a, b in M] :: :: swap: The 2 belongs to `u` and the 3 to `v`.
+& print(a)
+
+: The inverse is ready. Print what to put in to get each result.
+< inv = [[2, -3], [-1, 2]]\nresults = [(7, 4), (5, 3)] || inv = [[1, 0], [0, 1]]\nresults = [(9, 8)] || inv = [[0.5, 0], [0, 0.25]]\nresults = [(4, 4)]
+for p, q in results:
+    x = []
+    for a, b in inv:
+        x.append(a * p + b * q)
+    print("FOR", p, q, "TAKE", x)
+= 14 minus 12 is 2, and -7 plus 8 is 1. The second one works the same way.
+? FOR 7 4 TAKE [2, 1]\nFOR 5 3 TAKE [2, 1, 1, 1] :: Line 2 starts a new list for every result.
+? FOR 7 4 TAKE [26, 15]\nFOR 5 3 TAKE [19, 11] :: The minus signs in `inv` take something off.
+_4 a * p + b * q : a * q + b * p ; a + p + b + q ; a * p
+_3 inv : results ; inv[0] ; zip(*inv)
+~4 x.append(a * q + b * p) :: :: swap: The first number of a row belongs to `p`.
+~5 > :: :: nest: It prints after every row, before the answer is complete.
+& print(a)
+
+@@ math-eigen
+: `factor` says how many times longer `A` makes `v`, or `None` if it turns `v`.
+<+ def act(A, v):
+<+     return [a * v[0] + b * v[1] for a, b in A]
+> factor([[3, 0], [1, 2]], [0, 1]) || factor([[3, 0], [1, 2]], [2, 1]) || factor([[0, 1], [1, 0]], [-1, 1]) || factor([[2, 0], [0, 5]], [0, 2])
+def factor(A, v):
+    out = act(A, v)
+    k = out[1] / v[1]
+    if out == [k * v[0], k * v[1]]:
+        return k
+    return None
+= Out comes [0, 2], and that is `v` twice as long.
+? None :: The arrow gets longer, but it still points the same way.
+? [0, 2] :: That is what comes out. The function gives back how many times longer it is.
+_3 out[1] / v[1] : v[1] / out[1] ; out[0] / v[1] ; out[1]
+_4 out == [k * v[0], k * v[1]] : out == v ; out[0] == k * v[1] ; out == k
+~4 if out == v: :: :: logic: An arrow that got longer counts too, not only one that stayed the same.
+~3 k = v[1] / out[1] :: :: swap: The new arrow is divided by the old one, not the other way round.
+& print(k)
+
+: For which `t` is the determinant 0 when `t` is taken off the diagonal? Test 0 to 5.
+< a, b, c, d = 2, 1, 1, 2 || a, b, c, d = 3, 0, 1, 5 || a, b, c, d = 0, -1, 1, 0
+found = []
+for t in range(6):
+    det = (a - t) * (d - t) - b * c
+    if det == 0:
+        found.append(t)
+print("TRACE", a + d)
+print("FOUND", found)
+= 1 and 3 both work, and added up they make the trace.
+? TRACE 4\nFOUND [2] :: At 2 the first product is 0, but `b * c` is still taken off.
+? TRACE 4\nFOUND [1] :: The loop goes on after the first find.
+_3 (a - t) * (d - t) - b * c : (a - t) * d - b * c ; a * d - t - b * c ; (a - t) * (d - t) + b * c
+_5 found.append(t) : found.append(det) ; found = t ; t.append(found)
+~3 det = a * d - t - b * c :: :: form: `t` has to come off both numbers before they are multiplied.
+~5 found.append(det) :: :: name: That saves the 0, not the `t` that led to it.
+& print(det)
+
+: `roots` solves `t * t - p * t + q = 0`. There can be two answers or none.
+> roots(5, 6) || roots(2, 5) || roots(4, 4)
+def roots(p, q):
+    inside = p * p - 4 * q
+    if inside < 0:
+        return []
+    gap = inside ** 0.5
+    return [(p - gap) / 2, (p + gap) / 2]
+= 2 and 3 make 5 when added and 6 when multiplied.
+? [-3.0, -2.0] :: The rule has a minus before the 5, so both answers are above 0.
+? [] :: 25 minus 24 is 1, and that is not below 0.
+_2 p * p - 4 * q : p * p + 4 * q ; p - 4 * q ; p * p - q
+_3 inside < 0 : inside <= 0 ; inside > 0 ; q < 0
+~3 if inside <= 0: :: :: edge: At exactly 0 both answers are the same, but they are there.
+~6 return [p - gap / 2, p + gap / 2] :: :: form: Without the parentheses only the gap is cut in half.
+& print(gap)
+
+! no order
+A = [[4, 1], [2, 3]]
+for v in [[1, 1], [1, 0], [0, 0]]:
+    out = [a * v[0] + b * v[1] for a, b in A]
+    print(out, out == [5 * x for x in v])
+= Zeros pass every such test, so the zero vector does not count.
+? [5, 5] True\n[4, 2] False\n[0, 0] False :: 5 times 0 is 0, so the last test is true as well.
+? [5, 5] True\n[4, 2] True\n[0, 0] True :: The second one would have to become [5, 0].
+
+: Send the arrow through the map again and again. Print it every time.
+< v = [1, 1]\nturns = 3 || v = [1, -1]\nturns = 2 || v = [1, 0]\nturns = 1
+A = [[2, 1], [1, 2]]
+for turn in range(turns):
+    v = [a * v[0] + b * v[1] for a, b in A]
+    print(v)
+print("AFTER", turns, "TURNS", v)
+= Each turn makes it 3 times as long and never turns it.
+? [3, 3]\n[6, 6]\n[9, 9]\nAFTER 3 TURNS [9, 9] :: Each turn takes 3 times the last arrow, not 3 more.
+? [3, 3]\n[3, 3]\n[3, 3]\nAFTER 3 TURNS [3, 3] :: Line 3 keeps the new arrow, so the next turn starts from it.
+_3 a * v[0] + b * v[1] : a + b ; a * v[0] + b * v[0] ; v[0] + v[1]
+_2 range(turns) : range(turns + 1) ; turns ; range(1, turns)
+~3 new = [a * v[0] + b * v[1] for a, b in A] :: :: lost: The new arrow is never kept, so every turn starts from the old one.
+~4 < :: :: nest: Outside the loop only the last arrow is printed.
+& print(turn)
+
+: In the long run the strongest factor wins. Print it and its arrow.
+< pairs = [(-6, [1, 0]), (4, [0, 1])] || pairs = [(3, [1, 2])] || pairs = [(2, [1, 0]), (5, [1, 1])]
+best = 0
+arrow = None
+for k, v in pairs:
+    if abs(k) > abs(best):
+        best = k
+        arrow = v
+print("FACTOR", best)
+print("ARROW", arrow)
+= -6 is farther from 0 than 4. The minus only flips the arrow each time.
+? FACTOR 4\nARROW [0, 1] :: `abs` drops the minus, and 6 is more than 4.
+? FACTOR 6\nARROW [1, 0] :: Line 5 keeps `k` itself, with its minus.
+_4 abs(k) > abs(best) : k > best ; abs(k) < abs(best) ; abs(k) > best
+_6 arrow = v : arrow = k ; v = arrow ; arrow = pairs
+~4 if k > best: :: :: sign: A strong factor below 0 is never chosen.
+~6 arrow = k :: :: name: That is the factor again, not its arrow.
+& print(k)
+
+@@ math-eigenspace
+: `shifted` takes `k` off the diagonal and leaves the rest alone.
+> shifted([[4, 1], [2, 6]], 3) || shifted([[5]], 5) || shifted([[0, 1], [1, 0]], -1)
+def shifted(A, k):
+    out = []
+    for i in range(len(A)):
+        row = list(A[i])
+        row[i] -= k
+        out.append(row)
+    return out
+= The 4 and the 6 are on the diagonal, so only those lose 3.
+? [[1, -2], [-1, 3]] :: Only the diagonal loses 3, not every number.
+? [[1, 1], [2, 6]] :: The 6 is on the diagonal too.
+_5 row[i] -= k : row[0] -= k ; row[i] = k ; row[i] += k
+_4 list(A[i]) : A ; i ; list(A)
+~5 row[0] -= k :: :: edge: It always changes the first column. The diagonal moves on with `i`.
+~5 row[i] = k :: :: lost: The number on the diagonal is replaced instead of made smaller.
+& print(row)
+
+: Print which arrows the shifted map `S` turns into nothing but zeros.
+< S = [[2, 4], [1, 2]]\narrows = [[2, -1], [4, -2], [1, 1]] || S = [[0, 0], [0, 4]]\narrows = [[1, 0], [0, 1]] || S = [[0, 0], [0, 0]]\narrows = [[7, 3]]
+for v in arrows:
+    out = [a * v[0] + b * v[1] for a, b in S]
+    if any(out):
+        print(v, "NO")
+    else:
+        print(v, "YES")
+= 4 minus 4 is 0. The second arrow is only twice the first one.
+? [2, -1] YES\n[4, -2] NO\n[1, 1] NO :: When an arrow goes to zero, twice that arrow does too.
+? [2, -1] NO\n[4, -2] NO\n[1, 1] YES :: `any` finds a number that is not 0, and then the answer is no.
+_3 any(out) : not any(out) ; out ; any(v)
+_2 a * v[0] + b * v[1] : a * v[1] + b * v[0] ; a + b ; a * v[0]
+~3 if out: :: :: type: A list full of zeros is not empty, so it always says no.
+~3 if not any(out): :: :: logic: Yes and no have changed places.
+& print(out)
+
+: `arrow` finds an arrow that the row `r`, `s` turns into 0.
+> arrow(2, 4) || arrow(4, 0) || arrow(3, -3)
+def arrow(r, s):
+    if s != 0:
+        return [1, -r / s]
+    return [0, 1]
+= 2 times 1 plus 4 times -0.5 is 0.
+? [1, 0.5] :: 2 plus 2 is 4, not 0. One part needs a minus.
+? [1, -2.0] :: 2 minus 8 is not 0. It is `r` divided by `s`, not the other way round.
+_3 -r / s : r / s ; -s / r ; -r
+_2 s != 0 : r != 0 ; s > 0 ; s == 0
+~3 return [1, r / s] :: :: sign: Both parts pull the same way, so they never cancel out.
+~3 return [1, -s / r] :: :: swap: It is `r` divided by `s`, not the other way round.
+& print(r)
+
+! no order
+S = [[0, 0], [3, 6]]
+r, s = S[0]
+if r == 0 and s == 0:
+    r, s = S[1]
+print(r, s)
+print([1, -r / s])
+= The first row is empty, so the second one decides. 3 / 6 is a half.
+? 0 0\n[1, 0.0] :: Both are 0, so line 4 takes the second row.
+? 3 6\n[1, -2.0] :: `r / s` is 3 divided by 6, not 6 divided by 3.
+
+: How many directions does the shifted map `S` flatten? Two, one or none.
+< S = [[1, 2], [2, 4]] || S = [[0, 0], [0, 0]] || S = [[1, 0], [0, 1]] || S = [[1, 2], [0, 0]]
+det = S[0][0] * S[1][1] - S[0][1] * S[1][0]
+if not any(S[0]) and not any(S[1]):
+    size = 2
+elif det == 0:
+    size = 1
+else:
+    size = 0
+print("DET", det)
+print("FLATTENS", size)
+= The second row is twice the first one, so one direction gets lost.
+? DET 0\nFLATTENS 2 :: Two would need a map of nothing but zeros.
+? DET 8\nFLATTENS 0 :: The second product is taken off: 4 minus 4.
+_4 det == 0 : det != 0 ; det > 0 ; S[0] == S[1]
+_2 not any(S[0]) : any(S[0]) ; S[0] == 0 ; det == 0
+~4 if det == 0: :: :: logic: For a map of zeros it says 2, and then overwrites that with 1.
+~2 if not any(S[0]) or not any(S[1]): :: :: logic: One empty row is not enough. Both have to be empty.
+& print(size)
+
+: Make the arrow exactly 1 long and keep its direction.
+< v = [3, 4] || v = [0, -2] || v = [1, 0]
+long = sum([x * x for x in v]) ** 0.5
+unit = [x / long for x in v]
+print("LONG", long)
+print("UNIT", unit)
+= 9 plus 16 is 25, and the root of that is 5. Both numbers are divided by 5.
+? LONG 5.0\nUNIT [1.0, 1.0] :: Both are divided by the same 5, not each by itself.
+? LONG 25\nUNIT [0.12, 0.16] :: `** 0.5` takes the root of 25 first.
+_2 x / long : long / x ; x - long ; x * long
+_1 x * x : x ; x * 2 ; abs(x)
+~2 unit = [x * long for x in v] :: :: sign: That makes the arrow even longer.
+~1 long = sum([abs(x) for x in v]) :: :: name: That is the way around the corner, not straight across.
+& print(x)
+
+@@ math-diagonal
+: A diagonal map only stretches. Print the point after every step.
+< d = [2, 3]\nx = [5, 4]\nsteps = 2 || d = [1, 0]\nx = [7, 7]\nsteps = 1 || d = [-1, 2]\nx = [1, 1]\nsteps = 3
+for step in range(steps):
+    x = [a * b for a, b in zip(d, x)]
+    print("AT", x)
+print("STEPS", steps)
+= The first number doubles each time, and the second one is tripled.
+? AT [10, 12]\nAT [15, 16]\nSTEPS 2 :: It multiplies again. It does not add the same amount again.
+? AT [10, 12]\nAT [10, 12]\nSTEPS 2 :: Line 2 keeps the new point, so the next step starts there.
+_2 a * b : a + b ; a ; b
+_2 zip(d, x) : zip(x, x) ; d ; zip(d, d)
+~2 new = [a * b for a, b in zip(d, x)] :: :: lost: The new point is never kept, so it stands still.
+~3 < :: :: nest: Outside the loop only the last point is printed.
+& print(step)
+
+: `jump` goes `n` steps at once, since every weight is only multiplied.
+> jump([2, -1], [5, 3], 3) || jump([2, 3], [1, 1], 0) || jump([0, 10], [4, 4], 2)
+def jump(factors, weights, n):
+    out = []
+    for k, w in zip(factors, weights):
+        out.append(k ** n * w)
+    return out
+= The 5 doubles three times. The 3 flips its sign three times.
+? [30, -9] :: Three steps mean 2 times 2 times 2, not 2 times 3.
+? [40, 3] :: Three flips leave a minus.
+_4 k ** n * w : k * n * w ; (k * w) ** n ; k ** n
+_3 zip(factors, weights) : zip(weights, factors) ; factors ; zip(factors, factors)
+~4 out.append(k * n * w) :: :: sign: `n` steps multiply by `k` again and again, and that is `**`.
+~4 out.append((k * w) ** n) :: :: form: The weight gets the power too, but it only counts once.
+& print(w)
+
+: The columns of `P` are the arrows. Mix them with the weights in `w`.
+< P = [[1, 2], [0, 1]]\nw = [3, 1] || P = [[1, 0], [0, 1]]\nw = [4, 5] || P = [[1, 1], [1, -1]]\nw = [2, 2]
+point = []
+for a, b in P:
+    point.append(a * w[0] + b * w[1])
+print("WEIGHTS", w)
+print("POINT", point)
+= 3 times the arrow 1 and 0, plus once the arrow 2 and 1.
+? WEIGHTS [3, 1]\nPOINT [3, 7] :: That mixes the rows. The arrows stand upright, in the columns.
+? WEIGHTS [3, 1]\nPOINT [3, 1] :: The second arrow brings a 2 to the first number.
+_3 a * w[0] + b * w[1] : a * w[1] + b * w[0] ; a * w[0] ; a + b
+_2 P : zip(*P) ; P[0] ; w
+~2 for a, b in zip(*P): :: :: name: That goes through the columns, so the rows get mixed.
+~3 point.append(a * w[1] + b * w[0]) :: :: swap: The first weight belongs to the first column.
+& print(a, b)
+
+! no order
+A = [[2, 1], [0, 2]]
+v = [1, 0]
+w = [0, 1]
+print([a * v[0] + b * v[1] for a, b in A])
+print([a * w[0] + b * w[1] for a, b in A])
+print(5 * 2 ** 3, 3 * (-1) ** 3)
+= `v` is only doubled, but `w` gets turned. This map has too few arrows for a basis.
+? [2, 0]\n[0, 2]\n40 -3 :: The 1 in the top row brings the second number into the first.
+? [2, 0]\n[1, 2]\n30 -9 :: `** 3` multiplies three times. It is not times 3.
+
+: Each arrow should only be stretched, by its own factor. Test both.
+< A = [[2, 0], [0, 3]] || A = [[2, 1], [0, 3]] || A = [[3, 0], [0, 3]]
+arrows = [[1, 0], [1, 1]]
+factors = [2, 3]
+for v, k in zip(arrows, factors):
+    out = [a * v[0] + b * v[1] for a, b in A]
+    print(out, out == [k * x for x in v])
+= The second arrow becomes [2, 3], and that points another way.
+? [2, 0] True\n[3, 3] True :: The first number is only doubled, so it is 2.
+? [2, 0] True\n[2, 3] True :: 3 times the second arrow would be [3, 3].
+_5 k * x : x ; k + x ; k
+_3 zip(arrows, factors) : zip(factors, arrows) ; arrows ; zip(arrows, arrows)
+~5 print(out, out == v) :: :: logic: The arrow may get longer. It does not have to stay the same.
+~4 out = [a * v[0] for a, b in A] :: :: lost: The second number of the arrow is never used.
+& print(v)
+
+: Two parts grow at different speeds. Print when the second one is ahead.
+< w = [4, 1]\nk = [1, 2] || w = [1, 2]\nk = [1, 2] || w = [6, 1]\nk = [2, 3]
+step = 0
+while w[1] <= w[0]:
+    w = [a * b for a, b in zip(k, w)]
+    step += 1
+    print(step, w)
+print("AHEAD AFTER", step)
+= After two steps it is 4 to 4. The third step decides it.
+? 1 [4, 2]\n2 [4, 4]\nAHEAD AFTER 2 :: At 4 and 4 nobody is ahead, and `<=` goes on.
+? 1 [4, 2]\n2 [4, 3]\n3 [4, 4]\n4 [4, 5]\nAHEAD AFTER 4 :: The second part doubles. It does not grow by 1.
+_2 w[1] <= w[0] : w[1] < w[0] ; w[1] > w[0] ; w[1] == w[0]
+_4 step += 1 : step = 1 ; step += w[1] ; step = w[1]
+~2 while w[1] < w[0]: :: :: edge: It stops as soon as both are equal, and then nobody is ahead.
+~4 step = 1 :: :: lost: The count never gets past 1.
+& print(k)
+
+@@ math-markov
+: Every column must add up to 1, and tiny errors are fine. Print which ones do.
+< P = [[0.5, 0.25], [0.5, 0.5]] || P = [[0.1, 1], [0.9, 0]] || t = 0.3333333\nP = [[t, 1.5], [t, 0], [t, 0]]
+for j, column in enumerate(zip(*P)):
+    gap = abs(sum(column) - 1)
+    if gap < 0.000001:
+        print(j, "FINE")
+    else:
+        print(j, "OFF BY", gap)
+= The first column is 0.5 and 0.5. The second one only gets to 0.75.
+? 0 OFF BY 0.25\n1 FINE :: That is about the rows. Here every column has to make 1.
+? 0 FINE\n1 FINE :: 0.25 and 0.5 only make 0.75.
+_2 abs(sum(column) - 1) : sum(column) - 1 ; sum(column) ; abs(1)
+_3 gap < 0.000001 : gap == 0 ; gap > 0.000001 ; gap < 1
+~2 gap = sum(column) - 1 :: :: sign: A column that is too small comes out below 0 and passes.
+~3 if gap == 0: :: :: type: Three thirds that were cut off are a tiny bit less than 1, so `==` says no.
+& print(P)
+
+: `step` moves the chances one day on. Each row collects what flows into one state.
+> step([[0.5, 1], [0.5, 0]], [0.5, 0.5]) || step([[1, 0], [0, 1]], [0.25, 0.75]) || step([[0, 1], [1, 0]], [1, 0])
+def step(P, now):
+    after = []
+    for row in P:
+        total = 0
+        for p, x in zip(row, now):
+            total += p * x
+        after.append(total)
+    return after
+= Half of the first stays, and all of the second comes over.
+? [0.5, 0.5] :: The second state sends everything to the first one.
+? [1.5, 0.5] :: Each number of the row is multiplied by its chance in `now`.
+_6 p * x : p + x ; p ; x
+_7 after.append(total) : after = total ; after.append(row) ; after.append(now)
+~7 > :: :: nest: It saves after every product, not after the whole row.
+~6 total = p * x :: :: lost: Only the last product of each row is kept.
+& print(total)
+
+: `a` is the chance to leave the first state, `b` to leave the second. Print the steady state.
+< a = 0.25\nb = 0.75 || a = 0.5\nb = 0.5 || a = 0.125\nb = 0.125
+first = b / (a + b)
+second = a / (a + b)
+again = (1 - a) * first + b * second
+print("STEADY", first, second)
+print("NEXT DAY", again)
+= The first state is hard to leave, so most of them end up there and stay.
+? STEADY 0.25 0.75\nNEXT DAY 0.75 :: Three in four leave the second state, so it ends up with less.
+? STEADY 0.75 0.25\nNEXT DAY 0.5625 :: What comes over from the second state is added.
+_1 b / (a + b) : a / (a + b) ; b / a + b ; b
+_3 (1 - a) * first + b * second : a * first + b * second ; (1 - a) * first ; first + second
+~1 first = a / (a + b) :: :: swap: The state that loses more ends up with less, not the other way round.
+~3 again = (1 - a) * first :: :: lost: What comes over from the second state is missing.
+& print(a + first)
+
+! no order
+print(0.1 + 0.2 == 0.3)
+print(abs(0.1 + 0.2 - 0.3) < 0.000001)
+stay = [[1, 0], [0, 1]]
+x = [0.25, 0.75]
+print([a * x[0] + b * x[1] for a, b in stay])
+= Such sums are off by a tiny bit. And with ones on the diagonal nobody leaves.
+? True\nTrue\n[0.25, 0.75] :: 0.1 + 0.2 is a tiny bit more than 0.3 in Python.
+? False\nTrue\n[0.75, 0.25] :: Ones on the diagonal mean that everybody stays.
+
+: Half of the sunny days stay sunny. One rainy day in four turns sunny. Follow it.
+< days = 3 || days = 0 || days = 1
+sun = 1
+for day in range(days):
+    rain = 1 - sun
+    sun = 0.5 * sun + 0.25 * rain
+    print("DAY", day + 1, "SUN", sun)
+print("LAST", sun)
+= It falls less every day, because more rain can turn sunny again.
+? DAY 1 SUN 0.5\nDAY 2 SUN 0.25\nDAY 3 SUN 0.125\nLAST 0.125 :: Some rainy days turn sunny again, and that is added.
+? DAY 1 SUN 0.5\nDAY 2 SUN 0.5\nDAY 3 SUN 0.5\nLAST 0.5 :: Each day starts from the chance of the day before.
+_4 0.25 * rain : rain ; 0.25 * sun ; 0.25
+_3 1 - sun : sun ; sun - 1 ; 1
+~4 sun = 0.5 * sun :: :: lost: No rainy day ever turns sunny again.
+~3 rain = 1 :: :: name: The more sun there is, the less rain is left.
+& print(day)
+
+: The columns say where each state goes. Print the most likely next one.
+< P = [[0.6, 0.7], [0.4, 0.3]] || P = [[0, 1], [1, 0]] || P = [[0.9, 0.4], [0.1, 0.6]]
+names = ["SUN", "RAIN"]
+for j, name in enumerate(names):
+    column = [row[j] for row in P]
+    place = column.index(max(column))
+    print(name, "TO", names[place])
+= In both columns the first number is the larger one, and that means sun.
+? SUN TO RAIN\nRAIN TO SUN :: That reads the rows. Where the sun goes stands in the first column.
+? SUN TO SUN\nRAIN TO RAIN :: In the second column the 0.7 is at the top, and that is the sun.
+_3 row[j] : P[j] ; row ; j
+_4 max(column) : min(column) ; column[0] ; column[j]
+~3 column = P[j] :: :: name: That is a row. It says what flows in, not where a state goes.
+~4 place = column.index(min(column)) :: :: sign: That finds the least likely one.
+& print(j)
+
+@@ math-projection
+: How many times does `u` fit into the shadow of `v`? Print that and the shadow.
+< v = [3, 4]\nu = [2, 0] || v = [1, 3]\nu = [1, 1] || v = [0, 5]\nu = [1, 0]
+top = v[0] * u[0] + v[1] * u[1]
+bottom = u[0] * u[0] + u[1] * u[1]
+k = top / bottom
+print("TIMES", k)
+print("SHADOW", [k * x for x in u])
+= 6 divided by 4 is 1.5, and 1.5 times `u` is the shadow.
+? TIMES 6.0\nSHADOW [12.0, 0.0] :: The 6 is divided by 4, because `u` is 2 long.
+? TIMES 1.5\nSHADOW [4.5, 6.0] :: The shadow lies along `u`, so `u` gets stretched and not `v`.
+_2 u[0] * u[0] + u[1] * u[1] : v[0] * v[0] + v[1] * v[1] ; u[0] + u[1] ; 1
+_3 top / bottom : bottom / top ; top * bottom ; top - bottom
+~2 bottom = v[0] * v[0] + v[1] * v[1] :: :: name: It has to be `u`, the line that the shadow falls on.
+~5 print("SHADOW", [k * x for x in v]) :: :: name: The shadow lies along `u`, not along `v`.
+& print(top + bottom)
+
+: `rest` is what is left of `v` when its shadow on `u` is taken away.
+> rest([3, 4], [1, 0]) || rest([2, 6], [1, 1]) || rest([4, 4], [2, 2])
+def rest(v, u):
+    top = sum([a * b for a, b in zip(v, u)])
+    bottom = sum([b * b for b in u])
+    k = top / bottom
+    return [a - k * b for a, b in zip(v, u)]
+= The shadow is the 3 along the line. What is left stands straight up.
+? [3.0, 0.0] :: That is the shadow itself, not what is left.
+? [2.0, 4.0] :: The shadow is 3 times `u`, not once.
+_5 a - k * b : k * b ; a - b ; k * b - a
+_4 top / bottom : top ; bottom / top ; top - bottom
+~5 return [k * b for a, b in zip(v, u)] :: :: name: That is the shadow, not the rest.
+~4 k = top :: :: lost: That is only right when `u` is exactly 1 long.
+& print(k)
+
+: Try three stretches of `u`. Which one gets closest to `v`?
+< v = [2, 6]\nu = [1, 1] || v = [3, 3]\nu = [1, 1] || v = [10, 0]\nu = [1, 0] || v = [2, 7]\nu = [1, 1]
+best = None
+for k in [3, 4, 5]:
+    gaps = [a - k * b for a, b in zip(v, u)]
+    miss = sum([g * g for g in gaps])
+    print(k, miss)
+    if best is None or miss < low:
+        best = k
+        low = miss
+print("BEST", best)
+= With 4 the gaps are -2 and 2, and no other try has smaller squares.
+? 3 10\n4 0\n5 10\nBEST 4 :: -2 and 2 cancel out, but their squares do not.
+? 3 10\n4 8\n5 10\nBEST 8 :: It prints which stretch was best, not how far that misses.
+_6 miss < low : miss > low ; k > best ; miss <= low
+_4 g * g : g ; g * 2 ; k * g
+~4 miss = sum(gaps) :: :: lost: Without the squares, gaps on both sides cancel out.
+~7 best = miss :: :: name: That saves how far it misses, not which stretch it was.
+& print(low)
+
+! no order
+v = [4, 4]
+u = [1, 1]
+k = (4 * 1 + 4 * 1) / (1 * 1 + 1 * 1)
+print(k)
+print([k * x for x in u])
+print([a - k * b for a, b in zip(v, u)])
+= `v` lies on the line already, so its shadow is all of it and nothing is left.
+? 8.0\n[8.0, 8.0]\n[-4.0, -4.0] :: 8 is divided by 2, because `u` is longer than 1.
+? 4.0\n[4.0, 4.0]\n[4.0, 4.0] :: The shadow is taken away, and that leaves nothing.
+
+: `u` is exactly 1 long. Print how far each star misses its line, squared.
+< stars = [[4, 3], [2, 0]]\nu = [1, 0] || stars = [[5, 1]]\nu = [0, 1] || stars = [[0, 0]]\nu = [1, 0]
+for x, y in stars:
+    k = x * u[0] + y * u[1]
+    a = x - k * u[0]
+    b = y - k * u[1]
+    print([x, y], "OFF BY", a * a + b * b)
+= The line runs east. The first star is 3 north of it, the second is on it.
+? [4, 3] OFF BY 3\n[2, 0] OFF BY 0 :: The last line squares it, so 3 becomes 9.
+? [4, 3] OFF BY 25\n[2, 0] OFF BY 4 :: Only the part beside the line counts, not the part along it.
+_3 x - k * u[0] : k * u[0] ; x - u[0] ; x * k
+_2 x * u[0] + y * u[1] : x + y ; x * u[1] + y * u[0] ; x * u[0]
+~2 k = x * u[1] + y * u[0] :: :: swap: East goes with east and north with north.
+~4 b = y :: :: lost: The shadow is only taken off the first number.
+& print(k)
+
+: What is left of `v` must stand at a right angle to `u`. Print it and test it.
+< v = [2, 6]\nu = [1, 1]\nk = 4 || v = [2, 6]\nu = [1, 1]\nk = 3 || v = [5, 2]\nu = [1, 0]\nk = 5
+rest = []
+for a, b in zip(v, u):
+    rest.append(a - k * b)
+dot = sum([r * b for r, b in zip(rest, u)])
+print("REST", rest)
+print("RIGHT ANGLE", dot == 0)
+= 2 minus 4 and 6 minus 4. The two cancel out, so the angle is right.
+? REST [-2, 2]\nRIGHT ANGLE False :: -2 plus 2 is 0, and that means a right angle.
+? REST [6, 10]\nRIGHT ANGLE False :: The shadow is taken away, not added.
+_3 a - k * b : a + k * b ; k * b - a ; a - b
+_6 dot == 0 : dot ; rest == 0 ; dot > 0
+~4 dot = sum([r * b for r, b in zip(rest, v)]) :: :: name: It tests the angle to `v`, not to `u`.
+~3 rest.append(a - b) :: :: count: `u` is taken away once, but it takes `k` times.
+& print(a)

@@ -1,0 +1,486 @@
+@@ 65-prompts
+: Keep asking until the reply is a number. Then print it.
+<i lots | 5 || 3 || "" | four | 4
+while True:
+    try:
+        cups = int(input())
+        break
+    except ValueError:
+        print("A NUMBER PLEASE")
+print("CUPS", cups)
+= `lots` fails, so the loop asks again. 5 works, and `break` leaves.
+? CUPS lots :: `int` cannot read `lots`, so nothing was saved.
+? A NUMBER PLEASE\nA NUMBER PLEASE\nCUPS 5 :: The second reply is fine, so there is one complaint.
+_4 break : continue ; pass ; print(cups)
+_3 int(input()) : input() ; int("input()") ; int(cups)
+~4 continue :: :: early: `continue` asks again even after a good reply, until the replies run out.
+~3 cups = input() :: :: type: Without `int` any reply is good enough, even `lots`.
+& print(input())
+
+: Ask until the reply is a floor from 1 to 5. Then print it.
+<i 9 | 0 | 4 || 1 || 5 | 1
+while True:
+    floor = int(input())
+    if 1 <= floor <= 5:
+        break
+    print("NO SUCH FLOOR")
+print("FLOOR", floor)
+= 9 and 0 are both outside. 4 is inside, so the loop ends.
+? NO SUCH FLOOR\nFLOOR 4 :: 0 is too low. It gets its own complaint.
+? NO SUCH FLOOR\nNO SUCH FLOOR\nFLOOR 0 :: `floor` is replaced by every new reply.
+_3 1 <= floor <= 5 : 1 < floor < 5 ; floor <= 5 ; 1 <= floor
+_4 break : continue ; pass ; floor = 1
+~3 if 1 < floor < 5: :: :: edge: The first and the fifth floor are real, but `<` shuts them out.
+~5 > :: :: nest: The complaint sits after `break` inside the `if`, so it is never printed.
+& print("FLOOR", input())
+
+: Add up the numbers until somebody types `done`. Print the total once.
+<i 4 | 6 | done || done || 1 | 1 | 1 | done
+total = 0
+while True:
+    reply = input()
+    if reply == "done":
+        break
+    total += int(reply)
+print("TOTAL", total)
+= `done` is caught before `int` ever sees it.
+? TOTAL 46 :: `int` makes a number of each reply, so they are added.
+? TOTAL 6 :: `+=` keeps the 4 that was there.
+_4 reply == "done" : reply == done ; reply != "done" ; total == "done"
+_6 int(reply) : reply ; int(input()) ; 1
+~6 total += int(input()) :: :: count: That reads one more reply and skips every second one.
+~4 if reply == "DONE": :: :: case: `DONE` and `done` are different to a machine, so it never stops.
+& print(int(reply))
+
+: Give three tries for the password `moth`. Print how it ended.
+<i cat | moth || a | b | c || moth
+tries = 0
+opened = False
+while tries < 3 and not opened:
+    tries += 1
+    if input() == "moth":
+        opened = True
+print("OPEN", opened)
+print("TRIES", tries)
+= The second try is right, so `not opened` turns false and the loop ends.
+? OPEN True\nTRIES 3 :: Once it is open nobody is asked again.
+? OPEN True\nTRIES 1 :: The first reply was `cat`. That is a try too.
+_3 and not opened : or not opened ; and opened ; or opened
+_6 opened = True : opened = False ; opened == True ; tries = True
+~3 while tries < 3: :: :: logic: Nothing stops it after a right answer, so it keeps asking.
+~3 while tries <= 3 and not opened: :: :: edge: `<=` gives a fourth try.
+
+: Count the replies that are not numbers. Stop at `end`.
+<i 3 | red | blue | end || end || x | end
+odd = 0
+while True:
+    reply = input()
+    if reply == "end":
+        break
+    try:
+        int(reply)
+    except ValueError:
+        odd += 1
+print("ODD ONES", odd)
+= 3 can be read. `red` and `blue` cannot.
+? ODD ONES 3 :: `end` breaks out before it is tested.
+? ODD ONES 1 :: The loop goes on after the first bad one.
+_9 odd += 1 : odd = 1 ; break ; odd -= 1
+_7 int(reply) : reply ; str(reply) ; int(odd)
+~9 odd = 1 :: :: lost: The count is set to 1 every time and never gets past it.
+~7 str(reply) :: :: type: Everything can be text, so nothing ever fails.
+
+! no order, no step
+<i 7 | x | 2
+total = 0
+for turn in range(3):
+    try:
+        total += int(input())
+    except ValueError:
+        total += 100
+print(total)
+= 7, then 100 for the `x`, then 2.
+? 9 :: The `x` is not skipped. Line 6 adds 100 for it.
+? 107 :: The loop still has a third trip after the `x`.
+
+@@ 65-workshop
+: `bill` works out the fare in one function and adds a tip of 1 in another.
+> bill(3) || bill(0) || bill(10)
+def fare(stops):
+    return stops * 2
+def with_tip(coins):
+    return coins + 1
+def bill(stops):
+    cost = fare(stops)
+    return with_tip(cost)
+= `fare` gives 6 back to line 6. `with_tip` makes it 7.
+? 6 :: Line 7 sends the 6 on to `with_tip` first.
+? 4 :: `with_tip` gets the cost, not the number of stops.
+_6 fare(stops) : stops ; with_tip(stops) ; fare(cost)
+_7 with_tip(cost) : with_tip(stops) ; cost ; fare(cost)
+~7 return with_tip(stops) :: :: name: The stops go in where the cost should.
+~7 return cost :: :: early: The tip is never added, because nobody calls `with_tip`.
+
+: Follow the parcel: weigh it, then label it. Print the label.
+< kilos = 4 || kilos = 11 || kilos = 10
+def size(k):
+    if k > 10:
+        return "BIG"
+    return "SMALL"
+def label(k):
+    word = size(k)
+    return word + " " + str(k) + " KG"
+print(label(kilos))
+= `label` asks `size` first. 4 is not over 10, so the answer is `SMALL`.
+? BIG 4 KG :: 4 is under 10, so line 3 is skipped.
+? SMALL :: That is what `size` gives back. `label` adds the weight.
+_6 size(k) : label(k) ; k ; size
+_2 k > 10 : k < 10 ; k >= 10 ; k == 10
+~6 word = "size(k)" :: :: quote: In quotes it is only text, so `size` never runs.
+~2 if k >= 10: :: :: edge: Exactly 10 kilos should still be small.
+~8 label(kilos) :: :: lost: The label comes back and nobody prints it.
+
+: Step through the calls. Each function prints when it starts.
+def bake():
+    print("OVEN ON")
+    return "BREAD"
+def sell():
+    print("SHOP OPEN")
+    loaf = bake()
+    print("SOLD", loaf)
+sell()
+= `sell` runs until line 6, dives into `bake`, and comes back with `BREAD`.
+? OVEN ON\nSHOP OPEN\nSOLD BREAD :: `def` only stores `bake`. It runs when line 6 calls it.
+? SHOP OPEN\nSOLD BREAD :: The call on line 6 runs all of `bake`, its `print` too.
+_6 bake() : bake ; "BREAD" ; sell()
+_8 sell() : bake() ; sell ; print("sell")
+~8 bake() :: :: name: Only the baker starts. Nobody opens the shop.
+~6 loaf = bake :: :: form: Without `()` the function is only named, never run.
+
+: `trip` rounds up to full boats, then charges 5 for each boat.
+> trip(9, 4) || trip(8, 4) || trip(1, 6)
+def boats(people, seats):
+    full = people + seats - 1
+    return full // seats
+def trip(people, seats):
+    number = boats(people, seats)
+    return number * 5
+= 9 people in boats of 4 need 3 boats. Three times 5.
+? 10 :: Two boats leave one person on the dock. `boats` rounds up.
+? 45 :: Line 6 charges for each boat, not for each person.
+_5 boats(people, seats) : boats(seats, people) ; people ; trip(people, seats)
+_2 seats - 1 : seats ; 1 ; people - 1
+~5 number = boats(seats, people) :: :: swap: The seats go in as people and the people as seats.
+~2 full = people :: :: count: Without the extra, a part-full boat is never counted.
+
+! no order
+def double(n):
+    n = n * 2
+    return n
+n = 5
+a = double(n)
+b = double(a)
+print(n, a, b)
+= Each call has its own `n`. The one outside is never changed.
+? 20 10 20 :: Line 2 changes the name inside the function only.
+? 5 10 10 :: The second call gets `a`, and that is 10 already.
+
+: `spare` finds how much paint is left after two walls. `wall` gives the paint for one.
+> spare(20, 3) || spare(5, 1) || spare(8, 2)
+def wall(height):
+    return height * 2
+def spare(paint, height):
+    paint -= wall(height)
+    paint -= wall(height)
+    return paint
+= One wall takes 6. Two walls take 12, and 8 is left.
+? 14 :: Lines 4 and 5 both take paint.
+? 6 :: That is the paint for one wall, not what is left.
+_4 paint -= wall(height) : wall(height) ; paint = wall(height) ; paint -= height
+_6 return paint : return height ; wall(paint) ; print(paint)
+~4 wall(height) :: :: lost: The answer comes back and nobody takes it off the paint.
+~5 paint = wall(height) :: :: lost: Line 5 throws away what was left.
+
+@@ 65-objects
+: A lamp starts with some oil. `burn` takes one away. Print what is left after two burns.
+< start = 5 || start = 2 || start = 9
+class Lamp:
+    def __init__(self, oil):
+        self.oil = oil
+    def burn(self):
+        self.oil -= 1
+lamp = Lamp(start)
+lamp.burn()
+lamp.burn()
+print("OIL", lamp.oil)
+= The lamp remembers its own oil. 5, then 4, then 3.
+? OIL 5 :: `burn` changes the lamp's oil, and it stays changed.
+? OIL 4 :: `burn` is called twice.
+_3 self.oil : oil ; self ; lamp.oil
+_5 self.oil -= 1 : oil -= 1 ; self.oil = 1 ; self -= 1
+~3 oil = oil :: :: lost: Without `self.` the lamp keeps nothing, so later it has no oil at all.
+~5 self.oil = 1 :: :: lost: Every burn sets the oil to 1 and forgets the rest.
+& print(Lamp.oil)
+
+: A door starts shut. `push` opens it. Print whether it is open, before and after.
+class Door:
+    def __init__(self):
+        self.open = False
+    def push(self):
+        self.open = True
+door = Door()
+print("OPEN", door.open)
+door.push()
+print("OPEN", door.open)
+= Line 3 runs when the door is made. Line 5 waits for the push.
+? OPEN True\nOPEN True :: The first `print` comes before the push.
+? OPEN False\nOPEN False :: `push` changes the door itself, and the change stays.
+_8 door.push() : Door.push() ; push(door) ; door.push
+_5 self.open = True : open = True ; self.open == True ; return True
+~5 open = True :: :: lost: Without `self.` the door never hears about it.
+~8 door.push :: :: form: Without `()` nothing is pushed.
+
+: `times` gives the price of many tickets. Print one ticket and two tickets.
+< coins = 3 || coins = 0 || coins = 11
+class Ticket:
+    def __init__(self, price):
+        self.price = price
+    def times(self, n):
+        return self.price * n
+ferry = Ticket(coins)
+print("ONE", ferry.price)
+print("TWO", ferry.times(2))
+= The ticket keeps 3. `times(2)` works it out and changes nothing.
+? ONE 3\nTWO 5 :: Line 5 multiplies. It does not add.
+? ONE 6\nTWO 6 :: `times` only gives an answer back. The price stays 3.
+_5 self.price * n : price * n ; self.price ; self * n
+_6 Ticket(coins) : Ticket ; Ticket.price ; coins
+~5 return self.price + n :: :: sign: `+` adds the number of tickets to the price.
+~8 print("TWO", ferry.price * 1) :: :: lost: Nobody asks for two, so the price of one is printed again.
+
+: Two cats, one plan. Feed only the first one. Print both.
+class Cat:
+    def __init__(self, name):
+        self.name = name
+        self.meals = 0
+    def feed(self):
+        self.meals += 1
+fig = Cat("Fig")
+moon = Cat("Moon")
+fig.feed()
+print(fig.name, fig.meals)
+print(moon.name, moon.meals)
+= Each cat keeps its own count. Moon got nothing.
+? Fig 1\nMoon 1 :: `fig.feed()` works on `fig` only.
+? Fig 0\nMoon 0 :: Line 6 adds one to the cat that was fed.
+_9 fig.feed() : Cat.feed() ; feed(fig) ; moon.feed()
+_4 self.meals = 0 : meals = 0 ; self.meals = 1 ; self.name = 0
+~9 moon.feed() :: :: name: The wrong cat gets the meal.
+~4 self.meals = 1 :: :: start: A new cat has not eaten yet, so it starts at 0.
+~6 self.meals = 0 :: :: lost: Feeding sets the count back to nothing.
+
+: A boat takes people until it is full. `board` answers `True` or `False`.
+< seats = 1 || seats = 2 || seats = 0
+class Boat:
+    def __init__(self, seats):
+        self.free = seats
+    def board(self):
+        if self.free == 0:
+            return False
+        self.free -= 1
+        return True
+boat = Boat(seats)
+print(boat.board())
+print(boat.board())
+print("FREE", boat.free)
+= The first one gets the only seat. The second one hears `False`.
+? True\nTrue\nFREE -1 :: At 0 free seats line 6 says no and stops there.
+? True\nFalse\nFREE 1 :: Line 7 took the seat away when the first one got in.
+_5 self.free == 0 : self.free > 0 ; free == 0 ; self.free == 1
+_7 self.free -= 1 : free -= 1 ; self.free = 1 ; self.free += 1
+~7 self.free += 1 :: :: sign: Every person who gets in makes the boat bigger.
+~5 if self.free == 1: :: :: edge: The last free seat is never given away.
+
+: A bag starts empty. Put in a rope and a map. Print how many things it holds.
+class Bag:
+    def __init__(self):
+        self.things = []
+    def pack(self, thing):
+        self.things.append(thing)
+bag = Bag()
+bag.pack("rope")
+bag.pack("map")
+print("IN THE BAG", len(bag.things))
+= Both go to the end of the same list, the bag's own.
+? IN THE BAG 1 :: The second one does not push out the first.
+? IN THE BAG 0 :: `pack` changes the list inside the bag.
+_5 self.things.append(thing) : things.append(thing) ; self.things = thing ; self.append(thing)
+_3 self.things = [] : things = [] ; self.things = 0 ; self.things = self
+~5 self.things = [thing] :: :: lost: Each new thing replaces everything that was packed before.
+~3 things = [] :: :: lost: The list belongs to nobody, so the bag has nothing to pack into.
+& print(bag.pack)
+
+: `move` gives back the old berth of a boat and saves the new one.
+< new = "C3" || new = "A1"
+class Boat:
+    def __init__(self, berth):
+        self.berth = berth
+    def move(self, berth):
+        old = self.berth
+        self.berth = berth
+        return old
+gull = Boat("A1")
+print("LEFT", gull.move(new))
+print("NOW AT", gull.berth)
+= Line 5 keeps `A1` before line 6 writes `C3` over it.
+? LEFT C3\nNOW AT C3 :: `old` is saved before the change.
+? LEFT A1\nNOW AT A1 :: Line 6 gives the boat its new berth.
+_6 self.berth = berth : berth = self.berth ; self.berth = old ; self = berth
+_5 self.berth : berth ; self ; new
+~6 berth = self.berth :: :: swap: The wrong way round. The boat never hears about its new berth.
+~7 return self.berth :: :: name: By now that is the new berth, not the old one.
+
+! no order
+class Cup:
+    def __init__(self, tea):
+        self.tea = tea
+a = Cup(3)
+b = a
+b.tea = 9
+c = Cup(3)
+print(a.tea, b.tea, c.tea)
+= `b = a` is a second name for the same cup. `c` is a new one.
+? 3 9 3 :: `a` and `b` are one cup, so both show the 9.
+? 9 9 9 :: `c` was made on its own by line 7.
+
+@@ 65-objects2
+: The cat shows itself as `the cat` and its name. Print it alone, then in a greeting.
+< name = "Fig" || name = "Olive"
+class Cat:
+    def __init__(self, name):
+        self.name = name
+    def __str__(self):
+        return "the cat " + self.name
+cat = Cat(name)
+print(cat)
+print("HELLO " + str(cat))
+= `print` and `str` both ask `__str__` for the text.
+? Fig\nHELLO Fig :: `__str__` puts `the cat ` in front of the name.
+? the cat Fig\nHELLO cat :: `str(cat)` has no quotes, so the cat gives its text.
+_8 str(cat) : cat ; "cat" ; str("cat")
+_4 __str__ : __init__ ; str ; text
+~8 print("HELLO " + cat) :: :: type: Text can only join text. A cat has to go through `str` first.
+~5 return self.name :: :: lost: The words `the cat` are gone.
+
+: Printing the boat shows its name and how many are on board, like `Gull (4)`.
+< name = "Gull"\ncrew = 4 || name = "Ark"\ncrew = 0 || name = "Moth"\ncrew = 12
+class Boat:
+    def __init__(self, name, crew):
+        self.name = name
+        self.crew = crew
+    def __str__(self):
+        return f"{self.name} ({self.crew})"
+boat = Boat(name, crew)
+print(boat)
+= `print` asks the boat for its text, and `__str__` gives it.
+? Boat :: That is the plan's name. `__str__` says what one boat shows.
+? Gull 4 :: The parentheses are part of the text on line 6.
+_5 __str__ : str ; __init__ ; print
+_6 return : print ; self = ; yield
+~6 print(f"{self.name} ({self.crew})") :: :: early: `__str__` has to give the text back, not print it.
+~5 def show(self): :: :: name: `print` only looks for a method called `__str__`.
+~6 return f"{self.name} (self.crew)" :: :: form: Without the curly braces `self.crew` is plain text.
+
+: Three crates in a list. Add up their kilos and print the heaviest load.
+class Crate:
+    def __init__(self, kilos):
+        self.kilos = kilos
+crates = [Crate(4), Crate(9), Crate(2)]
+total = 0
+for crate in crates:
+    total += crate.kilos
+print("TOTAL", total)
+print("FIRST", crates[0].kilos)
+= The loop hands over one crate at a time, and each knows its kilos.
+? TOTAL 3\nFIRST 4 :: Line 7 adds the kilos, not one for each crate.
+? TOTAL 15\nFIRST 9 :: Place 0 is the first crate, the one with 4.
+_7 crate.kilos : crate ; crates.kilos ; kilos
+_9 crates[0].kilos : crates.kilos ; crates[0] ; crates[1].kilos
+~7 total += crate :: :: type: A whole crate is not a number. Its `kilos` is.
+~9 print("FIRST", crates[1].kilos) :: :: count: The first one is at place 0.
+& print(kilos)
+
+: Every lamp in the list loses one drop of oil. Print them all.
+< oils = [3, 1] || oils = [5]
+class Lamp:
+    def __init__(self, oil):
+        self.oil = oil
+    def __str__(self):
+        return "*" + str(self.oil)
+lamps = []
+for oil in oils:
+    lamps.append(Lamp(oil))
+for lamp in lamps:
+    lamp.oil -= 1
+    print(lamp)
+= The list holds the lamps themselves, so each one really changes.
+? *3\n*1 :: Line 10 takes one drop before line 11 prints.
+? 2\n0 :: `__str__` puts a star in front of the number.
+_8 Lamp(oil) : oil ; lamp ; Lamp
+_10 lamp.oil -= 1 : oil -= 1 ; lamp -= 1 ; lamps.oil -= 1
+~10 oil -= 1 :: :: name: That changes a plain number, not the oil inside the lamp.
+~8 lamps.append(oil) :: :: type: The list gets numbers, and a number has no oil.
+
+: The file says it is ready. Only when run as the main file does it ring the bell.
+class Bell:
+    def __init__(self, sound):
+        self.sound = sound
+    def __str__(self):
+        return self.sound + "!"
+print("BELL READY")
+if __name__ == "__main__":
+    bell = Bell("DING")
+    print(bell)
+= This file is the one being run, so its name is `__main__`.
+? BELL READY :: That happens when another file imports this one.
+? DING! :: Line 6 is not inside the `if`, so it always prints.
+_7 "__main__" : "main" ; __main__ ; "Bell"
+_5 self.sound + "!" : sound + "!" ; self.sound ; self + "!"
+~7 if __name__ == "main": :: :: name: The name has two underscores on each side.
+~5 return sound + "!" :: :: name: `sound` alone means nothing here. The bell keeps it as `self.sound`.
+
+! no order
+class Coin:
+    def __init__(self, worth):
+        self.worth = worth
+    def __str__(self):
+        return str(self.worth) + "c"
+a = Coin(5)
+b = Coin(2)
+print(a, b)
+print(a.worth + b.worth)
+= Printing a coin shows its text. The worth is a plain number, so it adds.
+? 5c 2c\n5c2c :: Line 9 adds two numbers, not two texts.
+? 5 2\n7 :: `__str__` puts a `c` behind each number.
+
+: A jar takes coins in and gives them out, but never more than it has.
+< take = 9 || take = 2 || take = 5
+class Jar:
+    def __init__(self):
+        self.coins = 5
+    def take(self, n):
+        if n > self.coins:
+            return "TOO MUCH"
+        self.coins -= n
+        return "HERE YOU GO"
+    def __str__(self):
+        return "JAR " + str(self.coins)
+jar = Jar()
+print(jar.take(take), jar)
+= 9 is more than 5, so the jar keeps everything.
+? HERE YOU GO JAR -4 :: Line 5 stops that before any coin is taken.
+? TOO MUCH JAR 0 :: Line 6 leaves the method. The coins stay.
+_5 n > self.coins : n < self.coins ; n > coins ; n >= self.coins
+_7 self.coins -= n : coins -= n ; self.coins = n ; n -= self.coins
+~5 if n >= self.coins: :: :: edge: Taking all 5 should be fine. `>=` says no.
+~7 self.coins = n :: :: lost: The jar ends up with what was taken, not with what is left.

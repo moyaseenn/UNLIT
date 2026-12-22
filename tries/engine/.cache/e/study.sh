@@ -1,0 +1,1 @@
+cd /Users/yaseenmo/Developer/unlit-try/engine && node_modules/.bin/rolldown ./.cache/e/study.ts --platform node --format esm -o .cache/e/study.mjs 2>&1 | grep -i -A3 error; perl -e 'alarm 90; exec @ARGV' node .cache/e/study.mjs

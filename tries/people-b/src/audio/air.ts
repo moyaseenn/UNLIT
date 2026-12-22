@@ -1,0 +1,249 @@
+/**
+ * The night itself: sea, wind, ropes, insects, water dripping in the dark.
+ *
+ * Nothing here loops in a way you could point to. The sea is one long noise
+ * that a slow, uneven hand opens and closes; wind wanders; everything small
+ * happens when it happens.
+ */
+import type { IslandId } from '../content/town'
+import type { Bank } from './bank'
+import type { Desk } from './desk'
+import type { ThingName } from './forge'
+import { dice, type Dice } from './random'
+import { calmStep, pitch, type Key } from './score/modes'
+import type { Voices } from './voices'
+
+export interface Climate {
+  /** all of these are 0 to 1 */
+  sea: number
+  wind: number
+  /** wind that has found a crack in the wall and is humming the key */
+  song: number
+  /** how many small things a minute, by name */
+  small: Partial<Record<ThingName | 'buoy' | 'tinkle', number>>
+}
+
+const climates: Record<IslandId, Climate> = {
+  saltwick: { sea: 1, wind: 0.42, song: 0.35, small: { lap: 16, rope: 4, cricket: 9, buoy: 2.2 } },
+  deepwick: { sea: 0.2, wind: 0.4, song: 0.8, small: { drip: 13, rope: 1.5 } },
+  cogwick: { sea: 0.45, wind: 0.75, song: 0.3, small: { rope: 3, buoy: 1.2 } },
+  foxwick: { sea: 0.6, wind: 0.5, song: 0.3, small: { lap: 5, cricket: 12, tinkle: 2.5 } },
+  starwick: { sea: 0.08, wind: 1.1, song: 0.9, small: { tinkle: 5 } },
+  dawnwick: { sea: 0.7, wind: 0.6, song: 0.45, small: { lap: 6, cricket: 5, buoy: 1.4 } },
+}
+
+export type Weather =
+  /** out in the street */
+  | 'out'
+  /** at a building, thinking: the world falls back */
+  | 'near'
+  /** far above, looking down at the island */
+  | 'high'
+  /** behind a shop window */
+  | 'in'
+  /** something enormous is holding its breath */
+  | 'held'
+  /** the end of the night */
+  | 'dawn'
+
+const NOTHING: Climate = { sea: 0, wind: 0, song: 0, small: {} }
+
+function climateFor(island: IslandId, weather: Weather): Climate {
+  const c = climates[island]
+  const scaled = (sea: number, wind: number, song: number, small: number): Climate => ({
+    sea: c.sea * sea,
+    wind: c.wind * wind,
+    song: c.song * song,
+    small: Object.fromEntries(Object.entries(c.small).map(([k, v]) => [k, v * small])),
+  })
+  switch (weather) {
+    case 'out':
+      return c
+    case 'near':
+      return scaled(0.4, 0.4, 0.8, 0.35)
+    case 'high':
+      return { ...scaled(0.7, 1, 1, 0.2), wind: Math.max(0.7, c.wind) }
+    case 'in':
+      return scaled(0.12, 0.18, 0, 0.1)
+    case 'held':
+      return scaled(0.35, 0.8, 1, 0)
+    case 'dawn':
+      return { sea: 0.8, wind: 0.35, song: 0.3, small: { lap: 8, bird: 20 } }
+  }
+}
+
+const loudest = { sea: 0.17, wash: 0.13, wind: 0.13, song: 0.021 } as const
+
+export class Air {
+  private readonly desk: Desk
+  private readonly bank: Bank
+  private readonly voices: Voices
+  private readonly dice: Dice
+  private readonly deep: GainNode
+  private readonly wash: GainNode
+  private readonly washTone: BiquadFilterNode
+  private readonly washSide: StereoPannerNode
+  private readonly gusts: { gain: GainNode; tone: BiquadFilterNode }[]
+  private hum: { gain: GainNode; source: AudioBufferSourceNode; tonic: number } | null = null
+  private climate: Climate = NOTHING
+  private key: Key
+  private nextWave = 0
+  private nextGust = 0
+  private readonly nextSmall = new Map<string, number>()
+  private readonly started: number
+
+  constructor(desk: Desk, bank: Bank, voices: Voices, key: Key, seed: number, at: number) {
+    this.desk = desk
+    this.bank = bank
+    this.voices = voices
+    this.key = key
+    this.dice = dice(seed)
+    this.started = at
+    this.nextWave = at + 0.4
+    this.nextGust = at
+    const { ctx } = desk
+    const run = (voice: 'sea' | 'wind', rate: number) => {
+      const s = ctx.createBufferSource()
+      s.buffer = bank.get({ make: 'loop', voice, hz: 0 })
+      s.loop = true
+      s.playbackRate.value = rate
+      s.start(at)
+      return s
+    }
+    const filter = (type: BiquadFilterType, hz: number, q: number) => {
+      const f = ctx.createBiquadFilter()
+      f.type = type
+      f.frequency.value = hz
+      f.Q.value = q
+      // These move slowly; working them out afresh for every sample would cost more than the whole band.
+      f.frequency.automationRate = 'k-rate'
+      return f
+    }
+    const shut = () => {
+      const g = ctx.createGain()
+      g.gain.value = 0
+      return g
+    }
+    // The sea is two things: a weight that never stops, and waves that come and go.
+    const sea = run('sea', 0.83)
+    this.deep = shut()
+    sea.connect(filter('lowpass', 420, 0.5)).connect(this.deep).connect(desk.air.dry)
+    this.wash = shut()
+    this.washTone = filter('lowpass', 900, 0.4)
+    this.washSide = ctx.createStereoPanner()
+    sea.connect(filter('highpass', 380, 0.5)).connect(this.washTone).connect(this.wash).connect(this.washSide).connect(desk.air.dry)
+    const wind = run('wind', 1)
+    this.gusts = [0, 1].map(i => {
+      const gain = shut()
+      const tone = filter('bandpass', i ? 900 : 380, i ? 1.6 : 0.8)
+      const side = ctx.createStereoPanner()
+      side.pan.value = i ? 0.35 : -0.25
+      wind.connect(tone).connect(gain).connect(side).connect(desk.air.dry)
+      side.connect(desk.air.wet)
+      return { gain, tone }
+    })
+  }
+
+  /** Moves the night somewhere else, over a couple of seconds. */
+  become(island: IslandId, weather: Weather, key: Key, now: number): void {
+    this.climate = climateFor(island, weather)
+    this.key = key
+    this.deep.gain.setTargetAtTime(this.climate.sea * loudest.sea, now, 1.1)
+    this.nextGust = Math.min(this.nextGust, now)
+    if (this.hum?.tonic !== key.tonic) this.retune(now)
+    this.hum!.gain.gain.setTargetAtTime(this.climate.song * loudest.song, now, 1.4)
+  }
+
+  private retune(now: number): void {
+    const { ctx } = this.desk
+    if (this.hum) {
+      const { gain, source } = this.hum
+      gain.gain.cancelScheduledValues(now)
+      gain.gain.setTargetAtTime(0, now, 0.9)
+      source.stop(now + 6)
+      source.onended = () => {
+        source.disconnect()
+        gain.disconnect()
+      }
+    }
+    // Somewhere between 250 and 500 Hz, whatever the first note of the island is.
+    let hz = this.key.tonic
+    while (hz < 250) hz *= 2
+    const source = ctx.createBufferSource()
+    source.buffer = this.bank.get({ make: 'loop', voice: 'song', hz: Math.round(hz * 100) / 100 })
+    source.loop = true
+    const gain = ctx.createGain()
+    gain.gain.value = 0
+    source.connect(gain).connect(this.desk.air.dry)
+    gain.connect(this.desk.air.wet)
+    source.start(now)
+    this.hum = { gain, source, tonic: this.key.tonic }
+  }
+
+  tick(now: number): void {
+    const until = now + 1.2
+    while (this.nextWave < until) this.nextWave += this.wave(this.nextWave)
+    while (this.nextGust < until) this.nextGust += this.gust(this.nextGust)
+    for (const [name, often] of Object.entries(this.climate.small)) {
+      const due = this.nextSmall.get(name)
+      const gap = () => (60 / often) * this.dice.between(0.35, 1.65)
+      if (due === undefined || due < now - 1) this.nextSmall.set(name, Math.max(now, this.started + 1.5) + gap() * this.dice.next())
+      else if (due < until) {
+        this.small(name as keyof Climate['small'], due)
+        this.nextSmall.set(name, due + gap())
+      }
+    }
+  }
+
+  /** One wave: draws itself up, falls over, and hisses back down the stones. */
+  private wave(at: number): number {
+    const { sea } = this.climate
+    const size = this.dice.between(0.45, 1) * sea * loudest.wash
+    const up = this.dice.between(1.3, 2.2)
+    this.wash.gain.setTargetAtTime(size, at, up / 2.2)
+    this.wash.gain.setTargetAtTime(size * 0.16, at + up, 1.5)
+    this.washTone.frequency.setTargetAtTime(900 + 2600 * this.dice.between(0.5, 1), at, up / 1.8)
+    this.washTone.frequency.setTargetAtTime(700, at + up, 1.9)
+    this.washSide.pan.setTargetAtTime(this.dice.between(-0.45, 0.45), at, 2)
+    return this.dice.between(5.5, 10.5)
+  }
+
+  private gust(at: number): number {
+    const { wind } = this.climate
+    this.gusts.forEach(({ gain, tone }, i) => {
+      const strong = this.dice.next() ** (i ? 2.2 : 1.2)
+      gain.gain.setTargetAtTime(wind * loudest.wind * (i ? 0.4 : 1) * (0.25 + 0.75 * strong), at, 1.1)
+      tone.frequency.setTargetAtTime((i ? 620 : 240) * (1 + strong * 1.1), at, 1.3)
+    })
+    return this.dice.between(1.8, 4.2)
+  }
+
+  private small(name: keyof Climate['small'], at: number): void {
+    const { dice: d, key, desk } = this
+    const side = d.between(-0.85, 0.85)
+    const far = d.between(0.35, 1)
+    const base = { at, to: desk.air.dry, wet: desk.air.wet, side, weight: 0 }
+    if (name === 'buoy') {
+      // A bell on the breakwater, rung by the swell: twice, not quite evenly, never close.
+      let hz = key.tonic
+      while (hz > 260) hz /= 2
+      while (hz < 130) hz *= 2
+      const spec = { make: 'bar', voice: 'harbour', hz: Math.round(hz * 100) / 100, third: 2 ** (key.mode.cents[2] / 1200) } as const
+      const bell = this.bank.get(spec)
+      this.voices.strike(bell, { ...base, gain: 0.035 * far, send: 0.9, dull: 1100 })
+      this.voices.strike(bell, { ...base, at: at + d.between(1.1, 1.7), gain: 0.022 * far, send: 0.9, dull: 900 })
+      return
+    }
+    if (name === 'tinkle') {
+      const hz = Math.round(pitch(key, calmStep(key.mode, 10 + d.whole(6))) * 100) / 100
+      this.voices.strike(this.bank.get({ make: 'bar', voice: 'glass', hz, third: 1 }), { ...base, gain: 0.026 * far, send: 0.8, dull: 5000 })
+      return
+    }
+    const hz = name === 'drip' ? Math.round(pitch(key, calmStep(key.mode, 9 + d.whole(5))) * 100) / 100 : 100
+    const loud = { drip: 0.16, lap: 0.27, rope: 0.24, cricket: 0.22, bird: 0.26 }[name as 'drip'] ?? 0.2
+    const send = name === 'drip' ? 1.1 : name === 'cricket' ? 0.25 : 0.35
+    this.voices.strike(this.bank.get({ make: 'thing', name, hz, seconds: 0, take: d.whole(4) }), { ...base, gain: loud * far, send, rate: name === 'drip' ? 1 : d.between(0.9, 1.1) })
+    // Insects answer each other.
+    if (name === 'cricket' && d.chance(0.6)) this.voices.strike(this.bank.get({ make: 'thing', name, hz, seconds: 0, take: d.whole(4) }), { ...base, at: at + 0.5, side: -side, gain: loud * far * 0.6, send })
+  }
+}
