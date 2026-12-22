@@ -11,8 +11,8 @@ function* sentences(x: unknown, at = ''): Generator<[string, string]> {
   else if (Array.isArray(x)) for (const [i, y] of x.entries()) yield* sentences(y, `${at}.${i}`)
   else if (x && typeof x === 'object') for (const [k, y] of Object.entries(x)) yield* sentences(y, at ? `${at}.${k}` : k)
 }
-/** the last house before it: build-65-1 stands at the end of the first street of CS 65 */
-const last = (id: string): string => { const [, course, n] = id.split('-'); return road.filter(s => s.island === (course === '65' ? 'saltwick' : 'deepwick'))[Number(n) - 1]!.lessons.at(-1)! }
+/** the last house before it that is about Python: build-65-1 stands at the end of the first street of CS 65 */
+const last = (id: string): string => { const [, course, n] = id.split('-'); return road.filter(s => s.island === (course === '65' ? 'saltwick' : 'deepwick'))[Number(n) - 1]!.lessons.filter(l => !l.startsWith('git-')).at(-1)! }
 
 const files = import.meta.glob<{ build?: BuildPlan }>('../src/content/builds/*.ts', { eager: true })
 describe('what a build says was taught before it', () => {
