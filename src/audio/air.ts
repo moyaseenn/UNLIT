@@ -19,6 +19,8 @@ export interface Climate {
   wind: number
   /** wind that has found a crack in the wall and is humming the key */
   song: number
+  /** how much of the hiss of the waves gets in, when it isn't all of it */
+  wash?: number
   /** how many small things a minute, by name */
   small: Partial<Record<ThingName | 'buoy' | 'tinkle', number>>
 }
@@ -37,8 +39,8 @@ export type Weather =
   | 'out'
   /** at a building, thinking: the world falls back */
   | 'near'
-  /** far above, looking down at the island */
-  | 'high'
+  /** below deck, at the captain's table: the sea is behind the planks */
+  | 'cabin'
   /** behind a shop window */
   | 'in'
   /** something enormous is holding its breath */
@@ -64,8 +66,9 @@ function climateFor(island: IslandId, weather: Weather): Climate {
       const { buoy: _, tinkle: __, bird: ___, ...calm } = scaled(0.4, 0.4, 0.8, 0.35).small
       return { ...scaled(0.4, 0.4, 0.8, 0), small: calm }
     }
-    case 'high':
-      return { ...scaled(0.7, 1, 1, 0.2), wind: Math.max(0.7, c.wind) }
+    // Planks keep the hiss out and let the weight through. What creaks in here is the ship itself, when it rolls (world/chart.ts).
+    case 'cabin':
+      return { sea: 0.62, wind: 0.1, song: 0, wash: 0.16, small: {} }
     case 'in':
       return scaled(0.12, 0.18, 0, 0.1)
     case 'held':
@@ -180,7 +183,7 @@ export class Air {
 
   /** The wind and the sea as the game sees them. */
   private follow(now: number): void {
-    const { wind, sea } = this.climate, strong = Math.max(0, Math.min(1, (this.seen.wind - 0.35) / 1.45))
+    const { wind, sea, wash = 1 } = this.climate, strong = Math.max(0, Math.min(1, (this.seen.wind - 0.35) / 1.45))
     this.gusts.forEach(({ gain, tone }, i) => {
       const s = strong ** (i ? 2.2 : 1.2)
       gain.gain.setTargetAtTime(wind * loudest.wind * (i ? 0.4 : 1) * (0.25 + 0.75 * s), now, 0.22)
@@ -191,7 +194,7 @@ export class Air {
     // It hisses while it climbs the stones and runs back down, so the sound goes a little after the height.
     this.seen.wash += (this.seen.sea - this.seen.wash) * 0.35
     const high = this.seen.wash ** 1.5
-    this.wash.gain.setTargetAtTime(sea * loudest.wash * (0.16 + 0.84 * high), now, 0.25)
+    this.wash.gain.setTargetAtTime(sea * wash * loudest.wash * (0.16 + 0.84 * high), now, 0.25)
     this.washTone.frequency.setTargetAtTime(700 + 2500 * high, now, 0.3)
     this.nextWave = now + 1.2
   }
@@ -243,8 +246,8 @@ export class Air {
 
   /** One wave: draws itself up, falls over, and hisses back down the stones. */
   private wave(at: number): number {
-    const { sea } = this.climate
-    const size = this.dice.between(0.45, 1) * sea * loudest.wash
+    const { sea, wash = 1 } = this.climate
+    const size = this.dice.between(0.45, 1) * sea * wash * loudest.wash
     const up = this.dice.between(1.3, 2.2)
     this.wash.gain.setTargetAtTime(size, at, up / 2.2)
     this.wash.gain.setTargetAtTime(size * 0.16, at + up, 1.5)

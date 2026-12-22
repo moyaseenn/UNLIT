@@ -24,6 +24,8 @@ export interface WoodOpt {
   u0?: number
   /** the front face stays where it is when the piece gets thicker or thinner (ledges: the top stays level) */
   keep?: boolean
+  /** no cut ends, because they are hidden behind something: paint isn't worn off there */
+  open?: boolean
 }
 /**
  * A piece of timber along a path: a plank, a post, a bent beam. `w` across the front, `d` deep, its front looking towards `face`.
@@ -56,6 +58,7 @@ export function wood(path: V3[], w: number, d: number, face: V3 | ((t: number) =
   for (let i = 0; i < n0; i++) for (let j = 0; j < N; j++) {
     const a = pt(i, j), b = pt(i + 1, j), c = pt(i + 1, j + 1), D = pt(i, j + 1)
     S.quad(a, b, c, D, [u[i], v[j] - v0], [u[i + 1], v[j] - v0], [u[i + 1], v[j + 1] - v0], [u[i], v[j + 1] - v0], 0, sub(mul(add(add(a, b), add(c, D)), .25), mul(add(st[i].c, st[i + 1].c), .5))) }
+  if (o.open) return S
   // the ends: a chamfer all round and a flat face
   const ee = Math.min(e, Math.min(w, d) * .22)
   for (const [i, side] of [[0, -1], [n0, 1]] as const) {

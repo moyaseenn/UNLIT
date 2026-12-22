@@ -13,7 +13,7 @@ import { Annotation, Compartment, EditorSelection, EditorState, Prec, StateEffec
 import { Decoration, type DecorationSet, drawSelection, EditorView, keymap, tooltips, WidgetType } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
 import type { Lang } from '../engine/types'
-import { glow, setLight } from './glow'
+import { chalk, setLight } from './chalk'
 import { typed } from './typed'
 
 export interface Span {
@@ -164,7 +164,7 @@ export class Editor {
       bracketMatching(),
       syntaxHighlighting(ink),
       marks,
-      glow,
+      chalk,
       holesField,
       onlyHoles,
       holeMarks,
@@ -275,9 +275,14 @@ export class Editor {
     this.deaf = performance.now() + ms
   }
 
-  focus(atEnd = false): void {
+  /** `write`: where the player goes on writing. That is the line a starter leaves empty, or else behind the last letter. */
+  focus(write = false): void {
     this.view.focus()
-    if (atEnd) this.view.dispatch({ selection: { anchor: this.view.state.doc.length } })
+    if (!write) return
+    const doc = this.view.state.doc
+    let at = doc.length
+    for (let n = doc.lines; n > 0; n--) if (/^ +$/.test(doc.line(n).text)) at = doc.line(n).to
+    this.view.dispatch({ selection: { anchor: at } })
   }
 
   /** Underline parts of the text: where a moth sits, which line is running. */

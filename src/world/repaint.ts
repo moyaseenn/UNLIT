@@ -18,7 +18,7 @@ type Family = 'wall' | 'pale' | 'wood' | 'stone' | 'metal' | 'cloth' | 'green' |
 const FAMILY: Record<string, Family> = {
   cream: 'pale', bone: 'pale', snow: 'pale', ice: 'pale', coral: 'wall', rose: 'wall', mustard: 'wall', mint: 'wall', teal: 'wall', brick: 'wall', plum: 'wall', violet: 'wall', lime: 'wall', red: 'wall', redDark: 'wall', navy: 'wall',
   sand: 'stone', stone: 'stone', rock: 'stone', wood: 'wood', iron: 'metal', steel: 'metal', copper: 'metal', silver: 'metal', gold: 'metal', cloth: 'cloth', leaf: 'green', moss: 'green', jade: 'green', bloom: 'green',
-  pane: 'glass', lampGold: 'glass', lampCoral: 'glass', lampMint: 'glass', paneMint: 'glass', glass: 'glass', paneDark: 'glass',
+  pane: 'glass', lampGold: 'glass', lampCoral: 'glass', lampRose: 'glass', lampMint: 'glass', paneMint: 'glass', glass: 'glass', paneDark: 'glass',
 }
 /** what a family looks like on something big and flat, on something long and thin, turned, bent into a pipe, or cut out by hand */
 const LOOKS: Record<Family, [big: PaintName, thin: PaintName, turned: PaintName, pipe: PaintName, drawn: PaintName]> = {
