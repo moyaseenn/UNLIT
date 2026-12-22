@@ -14,7 +14,7 @@ import { CHILD } from '../person/frame'
 import { Gait, softMin } from '../person/gait'
 import { startStep } from '../../../physics/steps'
 import { armOf, legOf, swing } from '../person/limbs'
-import { lifted as armUp, Reacts } from '../person/react'
+import { lifted as armUp, Reacts, type Lift } from '../person/react'
 import { faceAt, show, type Mood } from '../face'
 import { AGAIN, handPaper, playerPaper } from './paper'
 import { ANKLE, B, BALL, BEHIND, BEND, bonesFor, bow, CAPE, COLUMNS, ELBOW, ENDS, HANDS, HEAD, HIP, KNEE, LINKS, NECK, playerShape, POLE, SHOULDER, THICK, TIP, WRIST, type Who } from './shape'
@@ -98,7 +98,7 @@ export class Player {
     const go = this.going, run = this.running, low = clamp(this.low.to(0, dt), -0.25, 1), crouch = Math.max(0, low), nod = this.nod.to(0, dt), breath = Math.sin(t * 1.75), still = (1 - go) * (1 - this.flying), wave = gait.bounce(this.phase, Math.max(v, 1))
     // along the street: forward in a run, far forward for a moment at the start, back when they brake
     const lean = this.lean.to(Math.sign(o.v) * mix(1.5, 7.5, run) * go + (air || hangs ? 0 : clamp(gain * 0.34, -25, 25) + 15 * start * Math.sign(o.v)) + this.flying * sp * Math.sign(o.v) * (o.vy > 0 ? 9 : 3), dt)
-    const yaw = this.round.to(this.dir > 0 ? TOWARDS_US : Math.PI - TOWARDS_US, dt), cos = Math.cos(yaw), sin = Math.sin(yaw), side = clamp(cos * 1.6, -1, 1), shoulder = this.aside && !air && !hangs && this.up < 0.5, swung = this.follow(yaw + side * (shoulder ? 2.82 : -this.beside), yaw, dt, shoulder), staff = clamp(Math.cos(swung) * 1.6, -1, 1), tilt = (k: number): Bone => chain(turn('z', -lean * k * cos), turn('x', -lean * k * sin))
+    const yaw = this.round.to(this.dir > 0 ? TOWARDS_US : Math.PI - TOWARDS_US, dt), cos = Math.cos(yaw), sin = Math.sin(yaw), side = clamp(cos * 1.6, -1, 1), shoulder = this.aside && !air && !hangs && (o.raise ?? 0) < 0.5, swung = this.follow(yaw + side * (shoulder ? 2.82 : -this.beside), yaw, dt, shoulder), staff = clamp(Math.cos(swung) * 1.6, -1, 1), tilt = (k: number): Bone => chain(turn('z', -lean * k * cos), turn('x', -lean * k * sin))
     // what goes through them because something happens (person/react.ts). The street under them, seen from their own body
     const turned = o.yaw ?? 0, here = this.group.position, own = (p: V3): V3 => { const dx = p[0] - here.x, dz = p[2] - here.z, x = dx * Math.cos(turned) - dz * Math.sin(turned), z = dx * Math.sin(turned) + dz * Math.cos(turned); return [x * cos + z * sin, p[1] - here.y, -x * sin + z * cos] }
     const r = this.reacts.now(dt, own), hop = air || hangs ? 0 : r.hop * (1 - go), back = soft(1.5, 2.6, Math.abs(swung - yaw)), slide = 0.17 * back
@@ -160,14 +160,14 @@ export class Player {
 
     // ---- the arms and the hands that hold it. The far hand carries, the near one holds down the end
     for (const s of [0, 1] as const) {
-      const z = s ? -1 : 1, h = HANDS[s], front = 0.5 + 0.5 * (s ? staff : -staff), free = loose * soft(1, 0.4, front), more = r.hands[s], sh = put(chest, [0, SHOULDER[0] + r.shrug, SHOULDER[1] * z]), out = aim(chest, mix3([-0.7, -0.55, z * mix(0.55, 0.35, free)], more.elbow, more.much * free))
+      const z = s ? -1 : 1, h = HANDS[s], front = 0.5 + 0.5 * (s ? staff : -staff), free = loose * soft(1, 0.4, front), fist = back * r.hands[s].up, more = fist > 0.005 ? pumped(r.hands[s], fist, z) : r.hands[s], sh = put(chest, [0, SHOULDER[0] + r.shrug, SHOULDER[1] * z]), out = aim(chest, mix3([-0.7, -0.55, z * mix(0.55, 0.35, free)], more.elbow, more.much * free))
       const on = put(pole, [0, -BEHIND * (1 - front) - slide, 0]); let e = knee(sh, on, UPPER, FORE, out), held = seize(h, THICK, on, along, e); e = knee(sh, held.wrist, UPPER, FORE, out); held = seize(h, THICK, on, along, e)
       let wrist = held.wrist; const beat = -Math.cos((this.phase + (s ? 0.5 : 0)) * Math.PI * 2)
       if (free > 0.01) wrist = mix3(wrist, mix3(put(chest, [0.03 + 0.2 * beat, 0.605 + 0.075 * beat * beat + 0.03 * beat, 0.15 * z]), put(chest, mix3([0.24, 0.73, 0.26 * z], [0.15, 0.755, 0.35 * z], fall)), this.flying), free)
       if (more.much * free > 0.01) wrist = mix3(wrist, put(chest, armUp(CHILD, more, more.at, z)), more.much * free)
       let climbing = 0; if (front < 0.5 && this.climb > 0.01) { climbing = this.climb; wrist = mix3(wrist, [0.07, high + 0.5 + 0.1 * Math.sin(this.last.y * 5), 0.02], this.climb) }
       const arm = armOf(CHILD, z, sh, wrist, out), w = arm.at[1]; e = arm.at[0]; bones[B.upper[s]] = arm.upper; bones[B.elbow[s]] = arm.elbow; bones[B.fore[s]] = arm.fore
-      const let0 = Math.max(free, climbing), hand = swing(chain(shift(sub(w, wrist)), held.hand), arm.hanging, soft(0.05, 0.6, let0)); fingers(h, { closed: mix(mix(1, 0.45, soft(0, 0.35, let0)), 0.12, more.much * free), r: mix(THICK, 0.016, let0), flat: Math.max(this.flying * free * 0.5, more.much * free * 0.8) }).forEach((q, i) => { bones[B.hand[s] + i] = chain(hand, q) })
+      const let0 = Math.max(free, climbing), hand = swing(chain(shift(sub(w, wrist)), held.hand), arm.hanging, soft(0.05, 0.6, let0)); fingers(h, { closed: mix(mix(1, 0.45, soft(0, 0.35, let0)), 0.12, more.much * free * (1 - fist)), r: mix(THICK, 0.016, let0), flat: Math.max(this.flying * free * 0.5, more.much * free * 0.8 * (1 - fist)) }).forEach((q, i) => { bones[B.hand[s] + i] = chain(hand, q) })
       solids.push({ a: sh, b: e, r: 0.082 }, { a: e, b: w, r: 0.08 }, { a: w, b: put(hand, [0.01, WRIST - 0.075, SHOULDER[1] * z]), r: 0.064 })
     }
     solids.push({ a: put(pole, [0, POLE[0], 0]), b: put(pole, [0, 0.12, 0]), r: 0.045 }, { a: put(hips, [0, 0.46, 0]), b: put(chest, [0, 0.72, 0]), r: match ? 0.128 : 0.142 }, { a: put(chest, [0, 0.72, 0.05]), b: put(chest, [0, 0.8, 0.02]), r: 0.12 }, { a: put(chest, [0, 0.72, -0.05]), b: put(chest, [0, 0.8, -0.02]), r: 0.12 }, { a: put(head, [-0.02, 1.09, 0]), b: put(head, [-0.1, 1.11, 0]), r: 0.225 })
@@ -200,3 +200,5 @@ export class Player {
   dispose(): void { this.body.dispose(); this.group.removeFromParent() }
 }
 const MIDDLE = new Vector3()
+/** With the stick on the shoulder only the far arm is free, and thrown up it would vanish behind the head. So it cheers in front, with a fist */
+const pumped = (l: Lift, k: number, z: 1 | -1): Lift => ({ at: mix3(l.at, [0.25, l.at[1] - 0.02, 0.11 * z], k), elbow: mix3(l.elbow, [-0.4, -0.8, 0.5 * z], k), much: l.much, up: l.up * (1 - k) })
