@@ -297,3 +297,9 @@ Then do all of that with every other character, the same research, the same kind
 But don't hurt the rest of the game for it. Nothing that's already good gets worse or gets left out, not the learning, not the houses, and not the real math in everything that moves. The moths are a good example. Up close they're still paper shapes, so look up how real moths flap, fly and circle a light, and make them look and move like that. The game always opens.
 
 Check my usage every half hour. At 78 percent nobody starts anything new, and at 80 everybody stops, everything's saved, the game opens, and you tell me what isn't done yet. If you're done before that, that's fine by me, but look at everything once more first. And send me one picture with all the new characters together.
+
+## 19. Tuesday, December 22, 2026, about 12:17 AM, told to people A directly (I only know it from people A's message, the lead didn't see it)
+
+Mo asked whether all the characters get bodies like the main character: not blocky, "they all need to look so good and move so good".
+
+What follows from it: the body of our girl becomes a kit with age, height, weight and posture as numbers (people C), and everybody in town gets it (people A), in groups, not only a few one by one.
