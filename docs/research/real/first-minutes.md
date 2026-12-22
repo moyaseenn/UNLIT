@@ -31,12 +31,19 @@ Looked up December 21 and 22, 2026, by first, before touching the opening. Goes 
 - **How it gets bright.** [A match in the dark](https://www.youtube.com/watch?v=OIGOEsQC_gA) is brightest after .1 s, lights a whole wall until .7 s, and shrinks to nearly nothing at 1.0 s. Then the wick takes over, burns too high for 1 to 3 s, and gets turned down. That flicker of bright, dark, bright is what nobody misses, so we keep all of it.
 - **What it lights.** Such a lantern has the light of 4 to 14 candles, about a tenth of a 60 watt bulb. Next to street lamps it's nothing. In a dark street it's the only warm thing in the picture, and that is the whole idea.
 
+## The lift, the last lamp, the gate, the net
+- **A lift that somebody works by hand** goes only as long as he holds his lever. When he lets go, a spring takes it back to the middle and the lift stops ([history of the first electric ones](https://elevatorworld.com/?p=33547), [the rule in Pennsylvania](https://www.law.cornell.edu/regulations/pennsylvania/34-Pa-Code-SS-7-61)). So our old man walks to his lever, takes it with both hands, pulls it, and holds on until she's up. Before that it went up because she stood on it, and his lever wagged by itself.
+- **Why a gate.** The page above says whoever runs right has to end up on the lift. The town gate is shut on its far side, one leaf across the lane, and nothing but the lift goes on from there. Its bolt is one of the things that only hold while there is light, so it lets go when the light does. A heavy leaf that comes loose gets faster until it hits the wall (angle grows with the square of the time), comes back a hand's breadth, and leans there.
+- **The lamp up there** is a ship's lantern like the one Nura calls with, only twice as big, so it swings slower: the time goes with the root of the length, 1.1 s for hers, 1.6 s for this one. A flame that jumps over needs no match, so the bright flash of the first .7 s is left out, and the wick comes up in about .7 s.
+- **Nets hang to dry** thrown over a pole in deep folds that reach nearly to the ground, brown from the tar, the corks and the rope in a wavy line at the lower edge ([a man beside his nets](https://commons.wikimedia.org/wiki/File:A_man_standing_next_to_a_line_of_hanging_nets_(AM_81075-1).jpg), [Biddeford Pool](https://commons.wikimedia.org/wiki/File:Drying_Nets_at_Biddeford_Pool,_Maine_(76898).jpg)). On a hung net there are two hands of loose mesh for every hand of rope ([Florida](https://floridamemory.com/learn/classroom/learning-units/netmaking/documents/commericalfishing/)), that's where the folds come from. Under "Nets mended" now hangs a net and not a red door that never opened.
+- **Two sentences, thirteen words**: "You're one of the last two. One lamp is still dark, up there." Who she is, and what she's here for. The why comes at the first door, from Nura: "The moths ate our words. No words, no light. Over."
+
 ## What we do with it
 | Moment | Before | Now |
 |---|---|---|
 | She lands in the dark | 21 s with nothing but "M Map" | A light comes on to the right within 1 s, still in the same picture as her (she stands in the left third). It goes up and down. A voice from there within 2 s, 4 words at most. The key that takes her there within 3 s, gone after her first steps. The flame leans that way. No map |
 | Her first word is up | "Climb it", then no key and 26 s of nothing | She can move at once. Somebody she knows stands beside her, looks up there and points. The next thing to stand on lights up brighter within 1 s of that, with the key right over it, then the next one. It never shows two at a time |
-| The lift | she runs across it | A gate on its far side. Who runs right ends up on it, and it goes by itself |
+| The lift | she runs across it | The town gate is shut on its far side. Who runs right ends up on it, and the old man pulls his lever |
 | Who she is | nobody says it | She does it: she lights the last lamp. At most two sentences of eight words |
 | A house is all lit | nothing | One thing: the next owner's light, once in the picture together with her, then only when she stands still for 8 s |
 

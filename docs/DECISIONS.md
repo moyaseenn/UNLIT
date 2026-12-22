@@ -4,6 +4,7 @@ One line each, newest first. Mo can turn over any of them. Longer reasons stand 
 
 | When | Decision | Why |
 |---|---|---|
+| Dec 22, 3:50 AM | She jumps 2.6 m in 0.67 s (it was 2.3 m in 0.72 s), a tap gets her 1.7 m up, and she moves in the first picture after a key | The old jump was as slow for her body as people say of a floaty one, and somebody new taps. Every way up asks for the same half as before. `docs/research/real/smooth-to-play.md` |
 | Dec 21, 9:50 PM | **Mo's message 13 sets the order**: research page before anything is made, real physics, the new look and the coding part go into the real game at the same time, coding wins when they fight | Mo's words, `docs/ASKS.md` 13. The rounds of eight judges in the old plan turn into one fresh look |
 | Dec 21, 9:50 PM | **The physics is our own small solver** (points, fixed distances, springs) for scarf, cloak, lantern, touched ropes; everything far away is a formula of place, time and one wind; walking stays our own body code | `docs/pictures/alive/real-world/how-to-build-it.md`: a ready-made engine adds 1,650 KB for things we don't have, and looks can never break a level this way |
 | Dec 21, 9:50 PM | **What you print has weight.** The letters hang on two ropes, a longer line sags more, and they dip and swing when you land on them | Mo: "When I change a number in my code, something real should move because of it". In the first house there are no numbers yet, but the length of a line already is one |

@@ -17,6 +17,9 @@ export const ownWords = (e: RunError): string => `${e.kind}: ${e.message}`.repla
 /** How this laptop says "run it". */
 export const runKey = (): string => (mac() ? '⌘+Enter' : 'Ctrl+Enter')
 
+/** A note of N.'s that Glim can read out as help. One about whoever wrote it ("My hat is still down there.") only makes sense on N.'s own paper. */
+export const readOut = (note?: string): string | undefined => (note && !/\b(I|me|my|mine|Glim)\b/i.test(note) ? note : undefined)
+
 export abstract class Desk {
   protected abstract s: Scene
   protected tries = 0
@@ -109,7 +112,7 @@ export abstract class Desk {
     const spot = said.line && said.span ? stage.editor.box(said.line, said.span[0] - 1, said.span[1] - 1) : null
     if (spot) stage.flame.look((spot.x0 + spot.x1) / 2, (spot.y0 + spot.y1) / 2)
     // Nothing could be said that needs only what was shown so far? Then N.'s first note helps on.
-    const note = said.more || said.story ? undefined : this.s.spec.scrap?.notes[0]
+    const note = said.more || said.story ? undefined : readOut(this.s.spec.scrap?.notes[0])
     this.tell(said.say, said.more ? (said.fix ? `${said.more} Like this:\n\`${said.fix}\`` : said.more) : note, error, said.story, !!note)
   }
 

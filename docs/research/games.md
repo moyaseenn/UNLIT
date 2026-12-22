@@ -87,7 +87,7 @@ From Celeste's source [16] and its designer's list of kindnesses [17], beside sr
 | stretch at take-off | 0.6 wide, 1.4 tall | small spring | 0.8 and 1.2 for 60 ms |
 | dust | 4 puffs at every jump | none | A4 |
 
-`RISE 42, FALL 56, jump 2.45`, with half gravity below 3.5 m/s, gives a 2.58 m jump in 0.79 s (worked out, not played). Don't put half gravity on top of today's numbers, that comes out at 0.93 s and floats. `BODY.jump` in src/world/shape.ts can stay at 2.35, so every answer stays climbable with room to spare. The camera's lead also flips by 5.2 m the moment the player turns round. The standard survey of side-view cameras says to ignore small back-and-forth moves [23], so wait until they've gone 1.2 m the new way.
+**Checked December 22, 2026, and wrong: [real/smooth-to-play.md](real/smooth-to-play.md) has the numbers to use (58, 74, 2.60 m in 0.68 s), and [real/camera.md](real/camera.md) the camera.** For its height this guess would have been even slower than what we had. `RISE 42, FALL 56, jump 2.45`, with half gravity below 3.5 m/s, gives a 2.58 m jump in 0.79 s (worked out, not played). Don't put half gravity on top of today's numbers, that comes out at 0.93 s and floats. `BODY.jump` in src/world/shape.ts can stay at 2.35, so every answer stays climbable with room to spare. The camera's lead also flips by 5.2 m the moment the player turns round. The standard survey of side-view cameras says to ignore small back-and-forth moves [23], so wait until they've gone 1.2 m the new way.
 
 Dust, shake, squash and sound are the cheap things that make a world feel physical, and they eat time without limit, so rank them first [31, 32].
 

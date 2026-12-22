@@ -29,7 +29,7 @@ const say = () => page.evaluate(() => {
   return {
     papers: [...document.querySelectorAll('.rope .note, .sheet button, dialog button')].filter(on).map(text),
     hints: [...document.querySelectorAll('.hint.on')].map(text), open, keys: open ? [...st.el.querySelectorAll('.keys button')].map(text) : [],
-    order: open ? [...st.el.querySelectorAll('.slip')].filter(on).map(text)[0] : '', says: open ? [...st.el.querySelectorAll('.say')].filter(on).map(text) : [], tickets: [...document.querySelectorAll('.ticket')].map(text),
+    order: open ? [...st.el.querySelectorAll('.slip')].filter(on).map(text)[0] : '', says: [...document.querySelectorAll('.says .say')].filter(on).map(text), tickets: [...document.querySelectorAll('.ticket')].map(text),
     machine: open && on(st.el.querySelector('.machine')) ? text(st.el.querySelector('.machine')) : '', code: open ? st.editor.code : '',
     at: g ? { island: g.world?.island?.id, lot: lot?.id, x: +g.world?.body?.x?.toFixed(1), y: +g.world?.body?.y?.toFixed(1), level: lot && g.book.level(lot.id), scene: g.scene, busy: g.busy } : 'no game',
   }

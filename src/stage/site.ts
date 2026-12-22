@@ -217,15 +217,15 @@ export class Site extends Desk {
     return [
       { key: runKey(), label: 'Run tonight', run: () => this.go?.() },
       ...this.whys(),
-      { key: 'Esc', label: 'Let go', run: () => this.handsOff() },
+      { key: 'Esc', label: 'Stop writing', run: () => this.handsOff() },
     ]
   }
   protected reading(): Prompt[] {
     return [
-      { key: 'Enter', label: 'Write', run: () => this.handsOn() },
+      { key: 'Enter', label: 'Keep writing', run: () => this.handsOn() },
       ...this.steps(),
       { key: '↑', label: 'Turn a lantern', run: () => this.turn(Object.keys(this.b.given)[this.picked], 1) },
-      { key: 'H', label: 'Stuck?', run: () => this.help() },
+      { key: 'H', label: 'Give me a hint', run: () => this.help() },
       ...this.whys('W'),
       { key: 'Esc', label: 'Come back later', run: () => this.leave() },
     ]

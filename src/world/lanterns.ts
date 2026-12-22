@@ -62,7 +62,8 @@ export class Lanterns {
 
   /** Show these. The first one that changes does so after `start` seconds, the last one `spread` later. */
   show(boxes: Box[], start = 0, spread = 0): void {
-    clear(this.whole); const seen = new Set<string>(), key = (b: Box): string => `${b.row},${b.col}`, order = boxes; let k = 0
+    clear(this.whole); if (!this.one.size) clear(this.lift) // what hung there as one piece
+    const seen = new Set<string>(), key = (b: Box): string => `${b.row},${b.col}`, order = boxes; let k = 0
     const gap = Math.min(0.13, spread / Math.max(1, order.length))
     for (const b of order) {
       const was = this.one.get(key(b)), o = was?.goal; seen.add(key(b))
