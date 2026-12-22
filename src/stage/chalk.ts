@@ -49,7 +49,7 @@ export const chalk = ViewPlugin.fromClass(
           for (const [n, cls] of this.light) {
             if (n < 1 || n > view.state.doc.lines) continue
             const l = view.state.doc.line(n), from = l.from + (l.text.length - l.text.trimStart().length), a = view.coordsAtPos(from, 1), b = view.coordsAtPos(l.to, -1)
-            if (a && b && l.text.trim()) rows.push([cls, a.left - box.left + view.scrollDOM.scrollLeft, b.right - box.left + view.scrollDOM.scrollLeft, a.bottom - box.top + view.scrollDOM.scrollTop + size * 0.04, size, n].join('|'))
+            if (a && b && l.text.trim()) rows.push([cls, a.left - box.left + view.scrollDOM.scrollLeft, b.right - box.left + view.scrollDOM.scrollLeft, a.bottom - box.top + view.scrollDOM.scrollTop + size * 0.13, size, n].join('|'))
           }
           return rows
         },

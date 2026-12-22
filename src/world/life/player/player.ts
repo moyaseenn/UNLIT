@@ -47,6 +47,8 @@ export class Player {
   hoist = 0
   /** somebody stands in front of them. The stick swings round behind them and lies on the shoulder, so the lantern covers nobody's face */
   aside = false
+  /** people on both sides: they hold it straight up beside the shoulder */
+  upright = false
   /** .startle(place), .cheer(place), .listen(place): they flinch, jump for joy, look at whoever talks */
   readonly reacts: Reacts
   /** which way along the street they look: 1 or -1 */
@@ -148,7 +150,7 @@ export class Player {
     const rest = moment(t, 6.5, 69), tired = (t - rest.from) / 6.5, sag = still * heavy * (-3.5 * tired + 9 * soft(0, 0.03, tired) * soft(0.11, 0.04, tired)), dip = (this.sweep = soft(0.3, 0.9, Math.sin(swung))), bend = clamp(this.load.to(0, dt), -24, 16)
     this.hoist = still * heavy * soft(0, 0.03, tired) * soft(0.11, 0.04, tired)
     // something in the way: the stick goes up beside the far shoulder in time, before the lantern can touch it
-    this.tuck = ease(this.tuck, clamp((Math.acos(clamp(((o.room ?? 9) - v * 0.13 - 0.44) / POLE[1], 0.05, 1)) * 57.3 - 30) / 42), 15)
+    this.tuck = ease(this.tuck, this.upright && !air && !hangs ? 1 : clamp((Math.acos(clamp(((o.room ?? 9) - v * 0.13 - 0.44) / POLE[1], 0.05, 1)) * 57.3 - 30) / 42), 15)
     let angle = mix(mix(mix(42, 34, run * go) + this.flying * 5 + 1.2 * breath * still + sag - crouch * 10, 80, this.up), 17, dip * (1 - this.up)) + bend, grip = put(chest, mix3(mix3([0.225 - 0.05 * dip, 0.672, -0.085 * staff], [0.22 - 0.05 * dip, 0.655, -0.115 * staff], run * go), [0.24, 0.86, -0.075 * staff], this.up)), plan = (yaw - swung) * 57.3; this.beside = mix(0.4, 0.14, Math.max(this.up, run * go * 0.7))
     if (this.tuck > 0.005) { angle = mix(angle, 88, this.tuck); grip = mix3(grip, put(chest, [0.1, 0.75, -0.265 * staff]), this.tuck); plan = mix(plan, 0, this.tuck) }
     if (back > 0.005) { angle = mix(angle, 33 + bend, back); grip = mix3(grip, put(chest, [0.15, 0.77, -0.2 * staff]), back) } // on the shoulder, held further down, so that the lantern hangs free behind their back

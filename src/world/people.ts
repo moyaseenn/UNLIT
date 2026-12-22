@@ -42,7 +42,7 @@ const KIND: Record<number, Kind> = {
   [B.legL]: LEFT, [B.shinL]: LEFT, [B.footL]: LEFT, [B.legR]: RIGHT, [B.shinR]: RIGHT, [B.footR]: RIGHT, [B.prop]: THING, [B.friend]: THING,
 }
 
-export type Pose = 'idle' | 'talk' | 'point' | 'wave' | 'cheer' | 'work' | 'asleep' | 'sit' | 'walk' | 'cold' | 'think' | 'dance' | 'startle' | 'carry' | 'lean' | 'beckon' | /** a lamp in their right hand, slowly up and down: come here, here it's safe */ 'signal' | /** before and after a jump */ 'crouch' | /** in the air */ 'leap'
+export type Pose = 'idle' | 'talk' | 'point' | 'wave' | 'cheer' | 'work' | 'asleep' | 'sit' | 'walk' | 'cold' | 'think' | 'dance' | 'startle' | 'carry' | 'lean' | 'beckon' | /** a lamp in their right hand, slowly up and down: come here, here it's safe */ 'signal' | /** both hands on an edge (Folk.edge), pulling themselves up over it */ 'climb' | /** before and after a jump */ 'crouch' | /** in the air */ 'leap'
 
 // everything a pose may ask for. Hands are measured from their own shoulder in arm lengths (out, up, forward), feet from their hip in leg lengths
 const K = { hx: 0, hy: 1, hz: 2, lean: 3, side: 4, twist: 5, nx: 6, ny: 7, nz: 8, L: 9, R: 12, FL: 15, FR: 18, brow: 21, frown: 22, ex: 23, ey: 24, elbow: 25, turn: 26, n: 27 } as const
@@ -55,7 +55,7 @@ const HANDS: Record<Pose, [Free, Free]> = {
   idle: [LOOSE, LOOSE], walk: [LOOSE, LOOSE], work: [LOOSE, LOOSE], carry: [LOOSE, LOOSE], sit: [SOFT, SOFT], asleep: [SOFT, SOFT], cold: [FIST, FIST], lean: [LOOSE, { closed: 0.25, palm: [0, -1, 0] }],
   talk: [{ closed: 0.2, flat: 0.3, palm: [0.6, 0.6, 0.2] }, { closed: 0.12, flat: 0.45, palm: [-0.5, 0.7, 0.3] }], point: [LOOSE, { closed: 0.95, r: 0.006, point: 1, palm: [-0.4, -1, 0] }], wave: [LOOSE, OPEN], beckon: [LOOSE, { closed: 0.4, palm: [-0.4, 0.5, -0.7] }],
   cheer: [OPEN, OPEN], startle: [OPEN, OPEN], think: [{ closed: 0.4, palm: [0, 0, -1] }, { closed: 0.7, r: 0.01, point: 0.55, palm: [-0.4, 0, -1] }],
-  signal: [HANDLE, LOOSE], crouch: [LOOSE, LOOSE], leap: [OPEN, OPEN], dance: [{ closed: 0.15, flat: 0.4, palm: [0, -0.4, 1] }, { closed: 0.15, flat: 0.4, palm: [0, -0.4, 1] }],
+  signal: [HANDLE, LOOSE], crouch: [LOOSE, LOOSE], climb: [HANDLE, HANDLE], leap: [OPEN, OPEN], dance: [{ closed: 0.15, flat: 0.4, palm: [0, -0.4, 1] }, { closed: 0.15, flat: 0.4, palm: [0, -0.4, 1] }],
 }
 /** and what the face feels meanwhile */
 const FEELS: Partial<Record<Pose, Mood>> = { cheer: 'glad', dance: 'glad', wave: 'glad', leap: 'glad', cold: 'worried', beckon: 'worried', startle: 'scared' }
@@ -234,6 +234,8 @@ export class Folk {
   along = -999; out = 0
   /** metres a second while walking, along the street */
   pace = 0
+  /** how high the edge is that they hold on to while they climb, above the sea */
+  edge = 0
   /** somebody who strolls: how far they are from their place, which way they go next, and how long they still stand and look */
   gone = 0; way: 1 | -1 = 1; wait = 0
   /** somebody or something worth looking at, in the world */
@@ -325,6 +327,11 @@ export class Folk {
       case 'startle': P(K.L, 0.62, 0.32, 0.4); P(K.R, 0.62, 0.36, 0.4); o[K.lean] = -0.18; o[K.nx] = -0.12; o[K.brow] = 1.4; P(K.FL, 0.26, -1, 0.1); P(K.FR, 0.26, -1, -0.16); break
       case 'signal': { const up = Math.sin(t * 2.5); P(K.L, 0.62, 0.02 + 0.62 * up, 0.42); P(K.R, 0.2, -0.86, 0.12 - 0.1 * up); o[K.lean]! += 0.07; o[K.side] = 0.07 * up; o[K.twist] = -0.12; o[K.brow] = 0.6; break }
       case 'crouch': o[K.hy] = -0.25; o[K.hz] = -0.08; o[K.lean] = 0.42; o[K.nx] = -0.34; P(K.L, 0.34, -0.72, -0.38); P(K.R, 0.34, -0.72, -0.38); P(K.FL, 0.14, -1, 0.06); P(K.FR, 0.14, -1, 0.06); break
+      case 'climb': { // the hands stay on the edge while the body goes up past them, and the feet walk up the wall
+        const { leg, torso, arm } = this.shape, y = Math.max(-0.9, Math.min(0.96, (this.edge - this.at.y - leg - torso * 0.88) / arm)), out = Math.sqrt(1 - y * y), step = Math.sin((this.at.y - this.edge) * 9)
+        P(K.L, 0.26, y, 0.2 + 0.4 * out); P(K.R, 0.26, y, 0.2 + 0.4 * out); P(K.FL, 0.12, -0.78 - 0.16 * step, 0.34 + 0.12 * step); P(K.FR, 0.12, -0.78 + 0.16 * step, 0.34 - 0.12 * step)
+        o[K.hy] = -0.04; o[K.lean] = 0.1 + 0.34 * Math.max(0, -y); o[K.nx] = -0.4 * Math.max(0, y) - 0.1; o[K.elbow] = 0.7; o[K.brow] = 0.5; break
+      }
       case 'leap': o[K.lean] = 0.08; o[K.nx] = -0.12; P(K.L, 0.62, 0.62, 0.3); P(K.R, 0.62, 0.5, 0.34); P(K.FL, 0.16, -0.78, 0.26); P(K.FR, 0.16, -0.7, -0.3); o[K.brow] = 1.1; break
       case 'walk': break
       default: if (Math.sin(t * 0.31 + this.seed * 2) > 0.55) { P(K.L, -0.34, -0.6, 0.42); P(K.R, -0.34, -0.6, 0.42) /* hands folded in front of them, behind the back they'd look like stumps */ } else if (Math.sin(t * 0.23 + this.seed) > 0.62) { P(K.R, 0.12, -0.5, 0.1); o[K.elbow] = 1; o[K.side] = 0.05 }
