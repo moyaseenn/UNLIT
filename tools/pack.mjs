@@ -27,6 +27,10 @@ const tags = walk(from).filter(p => !p.endsWith('.DS_Store')).map(p => {
   console.log(name.padEnd(34), (statSync(p).size / 1e6).toFixed(2) + ' MB ->', (body.length / 1e6).toFixed(2) + ' MB')
   return `<script type="unlit/asset" data-name="${name}">${body}</script>`
 })
+// The minute this file was made, by the clock where the players live. It tells an older file from a newer one (src/play/made.ts).
+const made = new Date().toLocaleString('sv', { timeZone: 'America/Chicago' }).replace(/\D/g, '').slice(0, 12)
+html = html.replace('<meta charset="utf-8" />', `$&\n    <meta name="made" content="${made}" />`)
+if (!html.includes(`content="${made}"`)) throw new Error('There is no <meta charset="utf-8" /> in index.html to put the minute behind.')
 const at = html.lastIndexOf('</body>')
 html = html.slice(0, at) + tags.join('\n') + '\n' + html.slice(at)
 writeFileSync(join(root, 'dist/UNLIT.html'), html)
