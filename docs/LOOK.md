@@ -13,35 +13,35 @@ Mo, 2:43 AM: "Then find everything else in the game that's still flat like that,
 
 **Flat** is one colour with a line around it, like a sticker on a painting. **Not flat** is four things at once: it's made of something (wood, paper, bone, brass) and painted by the brush of the town (`src/render/paint`), light falls on it from one side, it throws a shadow, and something holds it up. What can hang in the town hangs in the town, and its words are painted on it: papers on a rope (`src/world/hung.ts`), one sheet of paper (`sheet.ts`), what somebody says (`scrap.ts`), words (`writing.ts`, `spell.ts`). What has to stay on the page, because it's small and changes all the time, is made of pictures the same brush painted: a key, a board on a stick, a paper (`src/ui/small/`, made by `dev/small.ts`). `[~]` is in the game, `[x]` is when "mo" has said yes to it.
 
-- [~] The word UNLIT, the rope, the pegs, Play, Play together, Continue. **tower**, `title.ts`, `hung.ts`
-- [ ] The paper two people meet on: what you type, the cursor, Copy, Meet, Back. **tower**, `meet.ts`
-- [ ] "Been here before?" as a third small paper. **tower** paints, **keeper** writes
-- [ ] ← → space in the market, with walk and jump beside them. **tower**, `hint.ts`
-- [ ] Enter at a door ("Help Tomasz"), Enter at everything else, the big key while she climbs for the first time, "Back soon.", what the gate says. **tower**, `hint.ts`
-- [ ] M and Map in the lower right corner. **tower**, `ferry.css`
-- [ ] The name over the other one's head, and who the lift waits for. **tower**, `together.ts`
-- [ ] The news from the other one, and the three words in the corner while they aren't here. **tower** paints, **keeper** writes, `together.ts`
-- [ ] The coding screen's keys in the corner, the box around a gap, the line where I type. **street**, `stage.css`
-- [ ] N.'s scraps: white with a black line, no fold, no shadow, and they come and go in one picture. **tower**, after asking street, `.scrap` in `stage.css`
-- [ ] The cards you pick an answer from, with their red numbers. **street or tower**, `.ticket`
-- [ ] The slip you write a guess on, and what it says after. **street or tower**, `.answer`
-- [ ] The little boards that show how the sign could look. **street or tower**, `.like`
-- [ ] The dial around a word you can turn, and the wavy line under a mistake. **street**, `.c-dial`, `.c-wrong`
-- [ ] The words under a lantern's name ("who is sailing tonight"): white letters in the air. **street**, `wires.ts`
+- [~] The word UNLIT, the rope, the pegs, Play, Play together, Continue. **tower**, `title.ts`, `hung.ts` · `title/loading-film.jpg`
+- [~] The paper two people meet on: what you type, the cursor, Copy, Meet, Back. **tower**, `meet.ts` (mo said yes at 5:53 AM)
+- [ ] "Been here before?" as a third small paper. **tower** paints, **keeper** writes (docs/later/tower.txt)
+- [~] ← → space in the market, with walk and jump beside them. **tower**, `hint.ts` · `title/first-board-in-the-market.jpg`
+- [~] Enter at a door ("Help Tomasz"), Enter at everything else, the big key while she climbs for the first time, "Back soon.", what the gate says. **tower**, `hint.ts` · `hush/0-asleep-seven-lanterns.jpg`
+- [~] M and Map in the lower right corner. **tower**, `ferry.css` · `hush/0-asleep-seven-lanterns.jpg` (mo said yes at 5:53 AM)
+- [~] The name over the other one's head, and who the lift waits for: a small board on two ropes, only while it helps. **tower**, `together.ts`, `hint.ts` (seen at the Ferry Office with a made-up second player, never yet with two real windows)
+- [~] The news from the other one, and the three words in the corner while they aren't here. **tower** paints, **keeper** writes, `together.ts` (no picture kept)
+- [~] The coding screen's keys in the corner, the box around a gap, the line where I type. **street** and **tower**, `keys.ts`, `stage.css` · `coding/keys-beside-the-words.jpg`
+- [~] N.'s scraps: torn paper with a shadow, one fold between two lines, never on a key or a face. **tower**, `.scrap` in `stage.css`, `pin()` in `stage.ts` · `coding/note-above-the-keys.jpg`, `coding/fold-between-two-lines.png`
+- [~] The cards you pick an answer from, with their red numbers. **tower**, `.ticket` (no picture kept)
+- [~] The slip you write a guess on, and what it says after: two pegs hold it on the question. **tower**, `.answer`, `ask.ts` · `coding/pegged-answer.jpg`
+- [~] The little boards that show how the sign could look. **tower**, `.like` (no picture kept)
+- [~] The dial around a word you can turn, and the wavy line under a mistake. **street**, `.c-dial`, `.c-wrong` · `coding/dial-and-boards.jpg` (the wavy line isn't in that picture)
+- [ ] The words under a lantern's name ("who is sailing tonight"): white letters in the air this morning, I haven't looked since. **street**, `wires.ts`
 - [ ] The dark blue cloth the program draws on, the chains, stones and lines on it. **CS 66's two**, `picture.ts`
-- [ ] Git's photographs on their rope. **street or tower**, `.album`
-- [ ] What a Great Moth has on its wings: stones to pick, the field, the eyes, the keys. **tower**, `wings.css`
-- [ ] "This browser can't draw UNLIT" and "Something broke": plain letters on black. **tower**, `index.html`
-- [ ] The first second, before there is a picture: plain black. **tower**, `index.html`
-- [ ] The old chart on the page, which only comes when the painted table can't be drawn. **tower**, `chart.css`, `ferry.css`
-- [ ] Smoke over every chimney: gray stones with a black line. **tower**, `src/world`
+- [ ] Git's photographs on their rope. **tower**, `.album` (docs/later/tower.txt)
+- [~] What a Great Moth has on its wings: stones to pick, the field, the eyes, the keys, and the seven lamps at the gate. **tower**, `wings.css`, `src/world/gate.ts` · `hush/1-read.jpg`, `2-runs.jpg`, `3-stone.jpg`, `3b-mended.jpg`, `4-lit.jpg`
+- [~] "This browser can't draw UNLIT" and "Something broke". **tower**, `src/ui/sorry.ts` · `title/cannot-start.jpg`, `title/broke.jpg`
+- [~] The first second, before there is a picture. **tower**, `index.html`, `dev/first.ts` · `title/loading-000951.jpg`, `title/loading-film.jpg`
+- [ ] The old chart on the page, which only comes when the painted table can't be drawn. **tower**, `chart.css`, `ferry.css` (docs/later/tower.txt)
+- [~] Smoke over every chimney. **tower**, `src/world` (mo said yes at 5:53 AM)
 
-The pictures named behind a line are in `docs/pictures/mo/verdicts`. `[x]` comes when the helper who plays Mo has done all four looks.
+The pictures named behind a line are in `docs/pictures/mo/verdicts`, the ones of this list in `~/Developer/unlit-try/shots`. `[x]` comes when the helper who plays Mo has done all four looks.
 
 ## Before the game starts
 - [ ] The tab's little picture and its title
-- [ ] The first picture while the file loads, and how long it stays
-- [ ] The box that says the laptop can't show the game (`index.html` #sorry)
+- [~] The first picture while the file loads, and how long it stays · `~/Developer/unlit-try/shots/title/loading-film.jpg`
+- [~] The paper that says the laptop can't show the game (`src/ui/sorry.ts`) · `~/Developer/unlit-try/shots/title/cannot-start.jpg`
 - [~] The title: UNLIT in the sky, its five letters lit, unlit and flickering (`src/world/title.ts`) · `0451-new-title-wow-yes.jpg`
 - [ ] Who's playing: picking a player, a new player, two players on one laptop
 - [ ] The tailor: name, cloak, hat, lantern colour (`src/play/wardrobe.ts`)

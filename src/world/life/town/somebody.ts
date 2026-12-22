@@ -27,6 +27,9 @@ export type Free = Hold & { palm?: V3 }
 /** the bones: the head, what swings on it, what each hand holds, the hands */
 const HANDS = 4, N = HANDS + HAND * 2
 
+/** How much of the light their shade keeps. On the girl with the red hood it's a fifth to a half (the cape .2 to .5, the jacket .37, the face .27), so nobody in town has less than a third */
+export const IN_SHADE = 1 / 3
+
 /** The number of whoever lives in a house. It belongs to the house, because their face was painted with it: when a new house comes into the row, everybody behind it still looks like themselves */
 export const numberOf = (house: string, place: number): number => PAINTED.find(p => p[0] === house)?.[4] ?? 11 + place * 3
 /** Whose painted sheet somebody wears: their own, or, if nobody painted them yet, that of the one who looks most like them. So nobody ever stands there without a face */
@@ -72,8 +75,8 @@ export class Somebody {
     this.hands = [{ side: 1, wrist: [0, 0, 0], size }, { side: -1, wrist: [0, 0, 0], size }]; this.shut = [pose(this.hands[0], this.holds[0]), pose(this.hands[1], this.holds[1])]
     this.sheets = sheets ? [] : [Sheet.of(`town/${as.name}`, [176, 118, 84]), Sheet.of(`town/${as.name}-wear`, [120, 96, 78])]
     const f = new Flesh(); this.swing = head(f, this.features, 0).swing; for (const s of [0, 1] as const) { hand(f, this.hands[s], HANDS + s * HAND, s ? 4.5 : 3.5, handPaper(HANDS_AT, SHEET), 6); if (tools[s]) tool(f, tools[s], 2 + s) }
-    this.body = new Body(ink, f.geometry(), { bones: N, number, sheet: sheets?.head ?? this.sheets[0]!.texture, black: BLACK, dial: 0.2, bright, faces: [0], again: faceAgain({ at: [0, 0], sheet: SHEET, fine: FINE }) })
-    const c = new Flesh(); this.person.wide = clothes(c, this.wear, fr); this.coat = new Body(ink, c.geometry(), { bones: BONE.all, number, soft: true, sheet: sheets?.wear ?? this.sheets[1]!.texture, black: BLACK, dial: 0.3, bright, folds: 0.2 }); this.mesh = this.coat.mesh; this.mesh.add(this.body.mesh)
+    this.body = new Body(ink, f.geometry(), { bones: N, number, sheet: sheets?.head ?? this.sheets[0]!.texture, black: BLACK, dial: 0.2, bright, floor: IN_SHADE, faces: [0], again: faceAgain({ at: [0, 0], sheet: SHEET, fine: FINE }) })
+    const c = new Flesh(); this.person.wide = clothes(c, this.wear, fr); this.coat = new Body(ink, c.geometry(), { bones: BONE.all, number, soft: true, sheet: sheets?.wear ?? this.sheets[1]!.texture, black: BLACK, dial: 0.3, bright, floor: IN_SHADE, folds: 0.2 }); this.mesh = this.coat.mesh; this.mesh.add(this.body.mesh)
   }
   /** how high the middle of the head sits over the neck */
   get up(): number { return 0.15 * this.features.high * this.features.size }

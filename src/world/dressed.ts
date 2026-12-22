@@ -7,6 +7,7 @@
 import { BufferAttribute, BufferGeometry, Vector3, type Matrix4, type Mesh, type PerspectiveCamera } from 'three'
 import type { Ink } from '../render/ink'
 import { Body } from '../render/paint/body'
+import { IN_SHADE } from './life/town/somebody'
 import { Pen, type Sink, type V2, type V3 } from './pen'
 
 /** Which part of somebody a piece belongs to. Two parts meet in a line. One with a half grows out of its neighbour: there is a line only where it hangs in front of it. */
@@ -63,7 +64,7 @@ export class Dressed {
   private body: Body
   constructor(ink: Ink, sink: Sink, pieces: Piece[], bones: number, number: number) {
     const joints: V3[] = Array.from({ length: bones }, () => [0, 0, 0]) // every piece is drawn round its own joint
-    this.body = new Body(ink, geometry(sink, pieces), { bones, joints, number, dial: 0.12 })
+    this.body = new Body(ink, geometry(sink, pieces), { bones, joints, number, dial: 0.12, floor: IN_SHADE })
   }
   get mesh(): Mesh { return this.body.mesh }
   pose(bones: readonly Matrix4[]): void { this.body.pose(bones) }

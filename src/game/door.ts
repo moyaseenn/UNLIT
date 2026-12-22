@@ -99,7 +99,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   // a click beside the code must not take the keyboard away from it
   const hold = (e: MouseEvent): void => {
     if ((e.target as Element).closest?.('.cm-editor, input')) return
-    e.preventDefault(); if (!stage.code.classList.contains('fixed') && !stage.editor.view.hasFocus) stage.editor.focus()
+    e.preventDefault(); if (!/\b(fixed|resting)\b/.test(stage.code.className) && !stage.editor.view.hasFocus) stage.editor.focus()
   }
   addEventListener('mousedown', hold, true)
   let how: Outcome = 'left'
