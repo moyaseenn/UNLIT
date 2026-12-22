@@ -283,15 +283,10 @@ class Fight {
   private says(code: string, setup: string): Promise<Said> { return python.demo('stdout', code, setup ? { setup } : {}).then(read, why => ({ out: '', error: String(why) })) }
   /** The four big spots on the wings come first, the face is the fifth. */
   private spot(e: number): number { return Math.min(4, e) }
-  /** The four spots on its wings are what one looks at in here: no paper lies on them, and its tongue goes past them. */
-  private spots(): { x0: number; y0: number; x1: number; y1: number }[] {
-    const w = this.g.world
-    return [0, 1, 2, 3].map(n => { const [x, y, z] = this.gate.eye(n), m = w.project([x, y, z]), r = Math.abs(m.y - w.project([x, y + 0.6, z]).y); return { x0: m.x - r, y0: m.y - r, x1: m.x + r, y1: m.y + r } })
-  }
   /** The moth talks. Its paper stays on its side of the picture, under the wings, and off the lamps one stands on. */
   private talk(text: string): void {
     const w = this.g.world, mouth = (): Mouth => { const [x, y, z] = this.gate.head(), m = w.project([x, y, z]), k = Math.abs(m.y - w.project([x, y + 1, z]).y); return { ...m, near: k * 0.35 } }
-    this.bubble.show(text, mouth, { voice: 'moth', clear: () => ({ keep: [...faces(w), ...lamps(w, this.i), ...this.spots()] }), within: { x0: 14, y0: w.project(w.out(w.lot(this.i), 0, 4.0, 1)).y, x1: innerWidth * 0.485, y1: innerHeight - 14 } })
+    this.bubble.show(text, mouth, { voice: 'moth', clear: () => ({ keep: [...faces(w), ...lamps(w, this.i)] }), within: { x0: 14, y0: w.project(w.out(w.lot(this.i), 0, 4.0, 1)).y, x1: innerWidth * 0.485, y1: innerHeight - 14 } })
   }
   /** Glim says it, out of the lantern in our hand. */
   private glim(text: string): void {
