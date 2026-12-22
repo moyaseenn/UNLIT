@@ -28,7 +28,7 @@ import { coldOpen, firstName } from './cold-open'
 import { sig } from './both'
 import { enter, nextClimb, steps } from './door'
 import { Doorstep } from './doorstep'
-import { front, sign } from './front'
+import { front, sign, type Rope } from './front'
 import { Guide } from './guide'
 import { Feel } from './feel'
 import { Hear } from './hear'
@@ -36,6 +36,7 @@ import { Hints } from './hint'
 import { Input } from './input'
 import { Kept } from './kept'
 import { faceOf, lamps, names } from './mouth'
+import { Postcards } from './postcard'
 import { Together } from './together'
 
 const params = new URLSearchParams(location.search)
@@ -78,6 +79,9 @@ export class Game {
   readonly guide: Guide
   /** hello, thank you, and who is next */
   readonly doorstep: Doorstep
+  readonly postcards: Postcards
+  /** the papers on the first picture, while they hang there */
+  rope: Rope | null = null
   /** the wall somebody is writing on right now */
   private writing: { i: number; climb: Climb } | null = null
   /** somebody else moves the feet: a scene, or the last steps to a door */
@@ -110,7 +114,7 @@ export class Game {
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
     this.hints = new Hints(document.body, p => this.world.project(p)); this.hints.taken = () => this.overhead()
     this.dark.className = 'veil'; this.dark.style.opacity = '0'; document.body.append(this.dark)
-    this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this); this.doorstep = new Doorstep(this); new Feel(this)
+    this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this); this.doorstep = new Doorstep(this); this.postcards = new Postcards(this); new Feel(this)
     const size = (): void => { this.world.ink.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); this.world.camera.aspect = innerWidth / innerHeight }
     addEventListener('resize', size); size()
     // How finely it's drawn: like last time, or else a guess from the name of the card, and while the title is up it's measured (render/pace.ts). Pictures and films for looking at are always as fine as it gets
@@ -135,7 +139,7 @@ export class Game {
     this.titling = at === null && !params.has('go') // the first picture is always the quay, wherever somebody stopped (front.ts)
     const read = openKeeper().then(keeper => { this.keeper = keeper; if (at === null || params.has('save')) this.book = new Kept(keeper); const houses = this.first(at); setTimeout(() => sound.prepare()); return houses }) // as soon as the book is open we know which houses are needed, and they get built while paint and letters are on their way
     await Promise.all([read, Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')])
-    if (at === null || params.has('save')) this.listen(this.keeper!)
+    if (at === null || params.has('save')) { this.listen(this.keeper!); await this.postcards.open() }
     performance.mark('unlit: houses, paint and letters are there'); const was = this.stopped()
     if (at !== null) this.skipTo(at)
     else if (was && (!this.titling || was.island === 'saltwick')) this.sail(was.island, was.lot, was.x, was.y)

@@ -19,9 +19,9 @@ if (game) {
     await page.goto(game); await page.waitForFunction(() => document.querySelectorAll('.note').length > 1 && (window.game.world.title?.on.every(k => k >= 1) ?? true), null, { timeout: 90_000 }); await wait(1500)
     // the top of the page is the first picture of the game, without the papers on their rope
     await page.evaluate(() => { document.querySelector('.rope').style.visibility = 'hidden' }); await shot('town', { x: 0, y: 40, width: 1366, height: 470 }, 1500)
-    await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter'); await page.waitForSelector('.meet .who'); await page.keyboard.type('Mia'); await page.keyboard.press('Enter'); await wait(1200)
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter'); await page.waitForSelector('.meet .who'); await page.keyboard.type('Mia'); await page.keyboard.press('Enter'); await wait(1500)
     // the same words in every picture, and none that somebody could be playing with right now
-    await page.evaluate(() => { document.querySelector('.meet .words').textContent = 'amber otter 47' }); const box = await page.locator('.meet .paper').boundingBox()
+    await page.evaluate(() => { document.querySelector('.meet .words').textContent = 'amber otter 47' }); await wait(1500); const box = await page.locator('.meet .paper').boundingBox()
     await shot('meet', { x: Math.max(0, box.x - 24), y: Math.max(0, box.y - 60), width: Math.min(1366, box.width + 48), height: Math.min(768 - Math.max(0, box.y - 60), box.height + 66) }, 760)
   } finally { await browser.close() }
 }

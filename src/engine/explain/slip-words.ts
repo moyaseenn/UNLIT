@@ -17,6 +17,8 @@ import { printed, rowsOf, short, source, tick, type Case, type Finding, type Way
 import { ASKS, counted, DOES, firstDone, isPrint, kindWord, leaverAbove, LIMITS, loopAround, nameIn, NEEDLESS, often, question, result, rival, sharedKind, SIGNS, statementOn, sum, type Look, type Row, type Told } from './slip-look'
 import { IN_JAVA, ONLY_JAVA } from './slip-words-java'
 
+const BRACES = 'The `{ }` around a line decide when it runs.'
+
 /** `print(bells)` inside `for bell in bells`: all of them, where the one in my hand was meant. */
 function wholeOfIt(k: Look): Told | undefined {
   const all = k.slip.watch
@@ -128,6 +130,8 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
     const { now, was, at } = k.slip, id = now!, used = new RegExp(`(?<![\\w.])${id}(?!\\w)`, 'g'), rows = rowsOf(k.c.code), inRow = [...(rows[at.line - 1] ?? '').matchAll(used)].length
     const nowhere = rows.every((r, i) => heads.has(i + 1) || !new RegExp(used.source).test(r)) && k.given(id) !== undefined, more = 'Say the sum in words, then look for each of those words in the line.'
     if (was === 'part') return { say: [`${k.L} uses ${k.code}, and leaves out \`${id}\`.`, `${k.L} leaves out \`${id}\`.`], more }
+    // `bag <= 20 and box <= 20`, and the two belong together
+    if (inRow && was === 'used +' && k.slip.watch.k === 'name' && k.slip.watch.id !== id) return { say: `${k.L} looks at ${k.code} alone in one place. Tonight it needs ${k.code} and \`${id}\` together there.`, more: 'Say the order in your own words. Then look for each of those words in the line.' }
     return { say: inRow ? `${k.L} uses \`${id}\` ${often(inRow)}. For tonight that is one time too few.` : nowhere ? `\`${id}\` ${k.c.value ? 'is handed in' : 'hangs up there tonight'}, and no line uses it.` : `${k.L} leaves out \`${id}\`, and this night needs it there.`, more }
   }],
 
@@ -160,7 +164,7 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
   quoted: ['name-tag', k => {
     const { was, watch } = k.slip, more = 'Quotes mean say exactly this. Without them, a name gives its value.'
     if (was === 'value') return { say: [`${k.L} gives the value of ${k.code}, ${k.gave}. The sign has the word itself there.`, `${k.L} gives the value of ${k.code}. The sign has the word itself there.`], more }
-    if (watch.k === 'str' && /^(None|True|False|null|true|false)$/.test(watch.v)) return { say: `${k.L} has ${k.code} in quotes. That is a text that looks like \`${watch.v}\`, and not \`${watch.v}\` itself.`, more: `${k.java ? '`null`, `true` and `false`' : '`None`, `True` and `False`'} are values of their own, and stand without quotes.` }
+    if (watch.k === 'str' && /^(None|True|False|null|true|false)$/.test(watch.v)) return { say: `${k.L} has ${k.code} in quotes. That is a text that looks like \`${watch.v}\`, and not \`${watch.v}\` itself.`, more: [`${k.java ? '`null`, `true` and `false`' : '`None`, `True` and `False`'} are values of their own, and stand without quotes.`, ...(k.java ? [] : ['`True` and `False` stand without quotes.', 'It has to stand there without quotes.'])] }
     if (watch.k !== 'str') return { say: `${k.L} has names inside quotes. So I say the words, not their values.`, more }
     return { say: /^(int|float|str|bool|list|tuple|dict|set)$/.test(watch.v) ? `${k.L} has ${k.code} in quotes. That is a word, and the kind of value itself stands without quotes.` : `${k.L} has ${k.code} in quotes. So I say the word, not its value.`, more }
   }],
@@ -201,8 +205,8 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
   again: ['long-shadow', k => ({ say: `${k.L} works out \`${k.slip.was}\` once, with the values of that moment. A later change does not reach back to it.`, more: 'I keep the answer, not the sum. When something in it changes, the sum has to be done again.', fix: 'a = 2\nb = a * 10   # 20\na = 3        # b is still 20' })],
   partner: ['stale-loaf', k => ({ say: `${k.L} moves \`${k.slip.was}\` on. No line in the loop moves \`${k.slip.now}\`, so it stays where it is.`, more: 'Follow both names through two rounds, and write down their values.' })],
   inside: ['wrong-room', k => ({ say: k.slip.was === 'loop' ? (k.times ? `${k.L} is inside the loop, so it ran ${often(k.times)}.` : `${k.L} is inside the loop, and tonight the loop never got to it.`) : `${k.L} belongs to the \`${k.slip.was}\` above it, so it runs only on that road.`,
-    more: 'How far in a line stands decides when it runs.' })],
-  outside: ['wrong-room', k => ({ say: k.slip.was === 'none' ? `${k.L} runs on every road, also after the yes on line ${k.slip.now}.` : k.slip.was === 'loop' ? `${k.L} stands below the loop, so it ran once, after the last round.` : `${k.L} does not belong to the \`${k.slip.was}\` above it, so it runs on every road.`, more: 'How far in a line stands decides when it runs.' })],
+    more: k.java ? BRACES : 'How far in a line stands decides when it runs. `Backspace` at its start takes it back.' })],
+  outside: ['wrong-room', k => ({ say: k.slip.was === 'none' ? `${k.L} runs on every road, also after the yes on line ${k.slip.now}.` : k.slip.was === 'loop' ? `${k.L} stands below the loop, so it ran once, after the last round.` : `${k.L} does not belong to the \`${k.slip.was}\` above it, so it runs on every road.`, more: k.java ? BRACES : 'How far in a line stands decides when it runs. Four spaces at its start push it in.' })],
   order: ['stale-loaf', k => {
     const up = k.slip.now === 'up'
     const left = up && !k.times && leaverAbove(k)
@@ -266,6 +270,9 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
   floor: ['twin', k => ({ say: `The loop on ${k.l} walks along a list while a line inside it changes that list, so some things are skipped.`, more: 'Walk along a copy, and change the real one.', fix: 'for n in list(row):' })],
   unkept: ['dropped-result', k => {
     const x = k.slip.watch, tool = x.k === 'call' && x.fn.k === 'attr' && lettersOf(k.m.gave[0]) !== undefined
+    // `total + n` on a line of its own: the new value has a home, and nobody took it there
+    const home = x.k === 'bin' ? (x.l.k === 'name' ? x.l.id : x.r.k === 'name' ? x.r.id : '') : ''
+    if (home && !k.java) return { say: [`${k.L} works out ${k.code}, and then it is gone. Nothing new goes into \`${home}\`.`, `${k.L} works something out, and then it is gone. Nothing new goes into \`${home}\`.`], more: [`Begin the line with \`${home} =\`. Then the new value goes in there.`], fix: home === 'coins' ? 'total = total + 5' : 'coins = coins + 5' }
     return { say: [`${k.L} works out ${k.code}, and nobody saves what comes back.`, `Nobody saves what comes back on ${k.l}.`], ...(tool ? { more: 'A text never changes. Its tools hand back a new one.', fix: k.java ? 'word = word.trim();' : 'word = word.strip()' } : { more: 'What a function gives back is gone, unless a name on the left of `=` keeps it.', fix: k.java ? 'total = twice(total);' : 'total = twice(total)' }) }
   }],
 
@@ -274,7 +281,7 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
     if (/\d/.test(k.slip.was!)) return { species: 'frozen-answer', say: `${k.L} always takes place \`${k.slip.was}\`. Where the last one stands changes with how long the row is.`, more: k.java ? 'The last one stands one place before the length.' : '`[-1]` is the last one, however long the row is.' }
     const last = k.slip.was === 'last', w = k.slip.watch, puts = w.k === 'call' && w.fn.k === 'attr' && /append|insert|add/.test(w.fn.name)
     return { say: puts ? `${k.L} puts the new one at the ${last ? 'end' : 'front'}.` : [k.gave && `${k.L} takes the ${last ? 'last' : 'first'} one, ${k.gave}.`, `${k.L} takes the ${last ? 'last' : 'first'} one.`],
-      more: puts ? 'A row has two ends. Say which one new things come in at, and which one they leave from.' : '`[0]` is the first and `[-1]` is the last. `.pop()` takes the last, `.pop(0)` the first.' }
+      more: puts ? 'A row has two ends. Say which one new things come in at, and which one they leave from.' : ['`[0]` is the first and `[-1]` is the last. `.pop()` takes the last, `.pop(0)` the first.', '`[0]` is the first, and `[-1]` is the last.', 'The first one stands in place `0`.'] }
   }],
   peek: ['wrong-handle', k => ({ say: [k.gave && `${k.L} looks at ${k.gave} and leaves it where it is.`, `${k.L} looks at one thing and leaves it where it is.`], more: 'Square brackets only look. `.pop()` takes the thing out.' })],
   upside: ['mirror-wing', k => {
