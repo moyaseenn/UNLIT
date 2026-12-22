@@ -185,11 +185,13 @@ function row(s: Seen, d: Extract<Picture, { as: 'row' | 'queue' }>): View {
   const over = 0, handy = d.as === 'row' && d.hand ? Math.max(w, tagWide(d.hand)) + 14 : 0
   // The names that hold a place hang under the first shelf, so the second one makes room for them.
   const pins = d.as === 'row' && (!!d.ends || !!d.marks?.length)
-  const space = pins ? 42 : 19
-  // Two names at one place, or side by side and wider than their places: one of them hangs lower, on a longer cord.
+  // Two names at one place stand side by side when both fit there. Two that are wider than their places: one of them hangs lower, on a longer cord, and a second shelf leaves room for that.
+  const wides = marks.map(tagWide).sort((a, b) => b - a), beside = (names: readonly string[]): number => names.reduce((n, m) => n + tagWide(m) + 3, -3)
+  const space = !pins ? 19 : many && wides.length > 1 && wides[0]! + wides[1]! + 3 > step + 4 ? 61 : 42
   const firstRow = base.get(rows[0]?.n ?? '') ?? 0, longest = Math.max(2, ...rows.map(r => r.xs.length))
-  const pinned = marks.flatMap(m => { const n = number(s.now(m)), i = n === null ? -1 : n - firstRow; return n === null || i < (ends ? -1 : 0) || i > longest ? [] : [{ m, i, deep: 0 }] })
-  pinned.forEach((p, k) => { while (pinned.slice(0, k).some(o => o.deep === p.deep && Math.abs(o.i - p.i) * step < (tagWide(o.m) + tagWide(p.m)) / 2 + 4)) p.deep++ })
+  const pinned = marks.flatMap(m => { const n = number(s.now(m)), i = n === null ? -1 : n - firstRow; return n === null || i < (ends ? -1 : 0) || i > longest ? [] : [{ m, i, deep: 0, off: 0 }] })
+  for (const i of new Set(pinned.map(p => p.i))) { const here = pinned.filter(p => p.i === i), all = beside(here.map(p => p.m)); if (here.length < 2 || all > step + 4) continue; let x = -all / 2; for (const p of here) { p.off = x + tagWide(p.m) / 2; x += tagWide(p.m) + 3 } }
+  pinned.forEach((p, k) => { while (pinned.slice(0, k).some(o => o.deep === p.deep && Math.abs((o.i - p.i) * step + o.off - p.off) < (tagWide(o.m) + tagWide(p.m)) / 2 + 2)) p.deep++ })
   const under = d.as === 'row' && d.ends ? 70 : pins && !many ? 44 + 19 * Math.max(0, ...pinned.map(p => p.deep)) : 14
   const tall = (stones ? 53 : 28) + (many ? 5 : 8)
   const things: Thing[] = []
@@ -215,11 +217,11 @@ function row(s: Seen, d: Extract<Picture, { as: 'row' | 'queue' }>): View {
       const twin = [...seenBefore].find(([key]) => key.endsWith(`|${v.r}`))?.[1]
       const bit: Bit = thin ? { is: 'sliver', x: 0, y: -high(v) / 2, w, h: high(v) } : stones ? stone(t, w, high(v), seedOf(it.id)) : v.t === 'none' ? gap(w) : card(t, w, seedOf(it.id))
       things.push({ k: it.id, x: at(i), y, on: plank, hop: (stones ? 53 : 28) + 6, from: twin, comes: twin && 'off', bits: [k === 0 && out(i) ? { ...bit, dim: true } : bit] })
-      seenBefore.set(`${it.id}|${v.r}`, { x: at(i), y })
     })
+    xs.forEach((v, i) => seenBefore.set(`${ids[i]!.id}|${v.r}`, { x: at(i), y })) // (only now: two that are worth the same in one list are two, and neither comes out of the other)
     if (k) return
-    for (const { m, i, deep } of pinned) {
-      const p = { x: at(i), y: y + 34 + deep * 19 }
+    for (const { m, i, deep, off } of pinned) {
+      const p = { x: at(i) + off, y: y + 34 + deep * 19 }
       things.push({ k: `mark ${m}`, ...p, z: 8 - deep, from: { x: p.x, y: y + 6 }, comes: 'behind', bits: [pointer(m)] })
       lines.push({ k: `tie ${m}`, is: 'back', run: q => { const t = q(`mark ${m}`); return [[{ x: t.x, y: y + 5 }, { x: t.x, y: t.y - 16 }]] } })
       cells[m] = [p]
@@ -229,7 +231,7 @@ function row(s: Seen, d: Extract<Picture, { as: 'row' | 'queue' }>): View {
       things.push({ k: 'hand', x: at(most - 1) + w / 2 + handy / 2 + 6, y: y - 22, z: 4, held: true, bits: [number(hand) !== null && stones ? stone(t, w, Math.min(34, high(hand)), 3) : card(t, w, 1), tag(name, 'mark', 0, 10, 0)] })
     }
   })
-  return { w: left + (most + (ends ? 0.8 : 0)) * step + 8 + handy, h: over + rows.length * tall + (rows.length - 1) * space + 6 + under, things, lines, tags: many ? [] : rows.map(r => ({ name: base.has(r.n) ? `${base.get(r.n)} to ${r.xs.at(-1)?.r ?? base.get(r.n)}` : r.n, look: 'name' })), cells }
+  return { w: left + (most + (ends || marks.length ? 0.8 : 0)) * step + 8 + handy, h: over + rows.length * tall + (rows.length - 1) * space + 6 + under, things, lines, tags: many ? [] : rows.map(r => ({ name: base.has(r.n) ? `${base.get(r.n)} to ${r.xs.at(-1)?.r ?? base.get(r.n)}` : r.n, look: 'name' })), cells }
 }
 
 function pile(s: Seen, d: Extract<Picture, { as: 'pile' }>): View {
@@ -801,20 +803,29 @@ function map(s: Seen, d: Extract<Picture, { as: 'map' }>): View {
   const bows = land.roads.map(r => {
     const a = at![r.a]!, b = at![r.b]!, dx = b.x - a.x, dy = b.y - a.y, straight = Math.hypot(dx, dy) || 1
     const between = at!.some((p, i) => { if (i === r.a || i === r.b) return false; const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / straight ** 2; return t > 0.08 && t < 0.92 && Math.abs((p.x - a.x) * dy - (p.y - a.y) * dx) / straight < 19 })
-    const h = Math.max(priced ? bowOf(longOf(land, r) * unit, straight) : 0, between ? 34 : 0)
+    const both = land.roads.some(o => o.a === r.b && o.b === r.a) // one road there and another one back: each keeps to its own side
+    const h = Math.max(priced ? bowOf(longOf(land, r) * unit, straight) : 0, between ? 34 : 0, both ? 16 : 0)
     const out = ((a.x + b.x) / 2 - mid.x) * -dy + ((a.y + b.y) / 2 - mid.y) * dx
-    const side = Math.abs(out) < 60 ? -Math.sign(dx || 1) : Math.sign(out)
+    const side = both ? 1 : Math.abs(out) < 60 ? -Math.sign(dx || 1) : Math.sign(out)
     return { x: (-dy / straight) * h * side, y: (dx / straight) * h * side }
   })
   /** the highest point of the road's bow */
   const top = land.roads.map((r, i) => ({ x: (at![r.a]!.x + at![r.b]!.x) / 2 + bows[i]!.x, y: (at![r.a]!.y + at![r.b]!.y) / 2 + bows[i]!.y }))
+  /** Where the price hangs on its road: in the middle, or a bit further along when something is there already, a lantern or the price of a road that crosses. */
+  const prices: Pt[] = []
+  land.roads.forEach((r, i) => {
+    const a = at![r.a]!, b = at![r.b]!, c = { x: (a.x + b.x) / 2 + bows[i]!.x * 2, y: (a.y + b.y) / 2 + bows[i]!.y * 2 }
+    const along = (t: number): Pt => ({ x: (1 - t) ** 2 * a.x + 2 * t * (1 - t) * c.x + t * t * b.x, y: (1 - t) ** 2 * a.y + 2 * t * (1 - t) * c.y + t * t * b.y })
+    const lies = (q: Pt): number => at!.reduce((n, p, k) => n + Math.max(0, (big[k]! + 21) / 2 + 2 - Math.abs(p.x - q.x)) * Math.max(0, 27 - Math.abs(p.y - q.y)), 0) + prices.reduce((n, p, k) => n + (land.roads[k]!.cost === undefined ? 0 : 20 * Math.max(0, 24 - Math.hypot(p.x - q.x, p.y - q.y))), 0)
+    prices.push(r.cost === undefined ? top[i]! : [0.5, 0.42, 0.58, 0.34, 0.66, 0.27, 0.73].map(along).reduce((m, q) => (lies(q) < lies(m) - 0.5 ? q : m)))
+  })
   const x0 = Math.min(0, ...at.map((p, i) => p.x - big[i]! / 2), ...top.map(p => p.x - 10)) - 6, y0 = Math.min(0, ...at.map(p => p.y - 10), ...top.map(p => p.y)) - 14
   let w = Math.max(60, ...at.map((p, i) => p.x + big[i]! / 2), ...top.map(p => p.x + 10)) - x0 + 8 + (lit ? 8 : 0), h = Math.max(20, ...at.map(p => p.y + (d.here ? 30 : lit ? 24 : 8)), ...top.map(p => p.y)) - y0 + 14
   const things: Thing[] = []
   const lines: Line[] = []
   const cells: View['cells'] = {}
   /** where something is already, as middles and sizes: lanterns, prices, and what is written on tags */
-  const full: { x: number; y: number; w: number; h: number }[] = [...at.map((p, i) => ({ x: p.x - x0, y: p.y - y0, w: big[i]!, h: 27 })), ...land.roads.flatMap((r, i) => (r.cost === undefined ? [] : [{ x: top[i]!.x - x0, y: top[i]!.y - y0, w: 21, h: 21 }]))]
+  const full: { x: number; y: number; w: number; h: number }[] = [...at.map((p, i) => ({ x: p.x - x0, y: p.y - y0, w: big[i]!, h: 27 })), ...land.roads.flatMap((r, i) => (r.cost === undefined ? [] : [{ x: prices[i]!.x - x0, y: prices[i]!.y - y0, w: 21, h: 21 }]))]
   land.names.forEach((r, i) => {
     const v = of(i)
     const on: Glow = !states || (lit && !dark(v)) || inside(seen, r) ? 2 : inside(next, r) ? 1 : 0
@@ -852,7 +863,7 @@ function map(s: Seen, d: Extract<Picture, { as: 'map' }>): View {
       const cut = Math.min(len * 0.6, Math.abs(ux) > 0.5 ? big[r.b]! / 2 + 7 : 23)
       return [arrow({ x: o.x - ux * cut, y: o.y - uy * cut }, c)]
     } })
-    if (r.cost !== undefined) things.push({ k: `cost ${a} ${b}`, x: top[n]!.x - x0, y: top[n]!.y - y0, z: 3, bits: [{ is: 'disc', x: 0, y: 0, w: 21, h: 21, say: label({ t: 'int', r: String(r.cost) }), size: String(r.cost).length > 2 ? 9 : 12, look: walked ? 'gold' : 'dark' }] })
+    if (r.cost !== undefined) things.push({ k: `cost ${a} ${b}`, x: prices[n]!.x - x0, y: prices[n]!.y - y0, z: 3, bits: [{ is: 'disc', x: 0, y: 0, w: 21, h: 21, say: label({ t: 'int', r: String(r.cost) }), size: String(r.cost).length > 2 ? 9 : 12, look: walked ? 'gold' : 'dark' }] })
   })
   const tags = [{ name: d.of, look: 'name' }, ...(d.lit ? [{ name: d.lit, look: 'mint' }] : []), ...(d.seen ? [{ name: d.seen, look: 'gold' }] : []), ...(d.next ? [{ name: d.next, look: 'warm' }] : [])]
   const cell = at.map(p => ({ x: p.x - x0, y: p.y - y0 }))
