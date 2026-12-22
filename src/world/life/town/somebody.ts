@@ -27,6 +27,9 @@ export type Free = Hold & { palm?: V3 }
 /** the bones: the head, what swings on it, what each hand holds, the hands */
 const HANDS = 4, N = HANDS + HAND * 2
 
+/** How much of the light their shade keeps. On the girl with the red hood it's a fifth to a half (the cape .2 to .5, the jacket .37, the face .27), so nobody in town has less than a third */
+export const IN_SHADE = 1 / 3
+
 /** The number of whoever lives in a house. It belongs to the house, because their face was painted with it: when a new house comes into the row, everybody behind it still looks like themselves */
 export const numberOf = (house: string, place: number): number => PAINTED.find(p => p[0] === house)?.[4] ?? 11 + place * 3
 /** Whose painted sheet somebody wears: their own, or, if nobody painted them yet, that of the one who looks most like them. So nobody ever stands there without a face */
@@ -72,8 +75,8 @@ export class Somebody {
     this.hands = [{ side: 1, wrist: [0, 0, 0], size }, { side: -1, wrist: [0, 0, 0], size }]; this.shut = [pose(this.hands[0], this.holds[0]), pose(this.hands[1], this.holds[1])]
     this.sheets = sheets ? [] : [Sheet.of(`town/${as.name}`, [176, 118, 84]), Sheet.of(`town/${as.name}-wear`, [120, 96, 78])]
     const f = new Flesh(); this.swing = head(f, this.features, 0).swing; for (const s of [0, 1] as const) { hand(f, this.hands[s], HANDS + s * HAND, s ? 4.5 : 3.5, handPaper(HANDS_AT, SHEET), 6); if (tools[s]) tool(f, tools[s], 2 + s) }
-    this.body = new Body(ink, f.geometry(), { bones: N, number, sheet: sheets?.head ?? this.sheets[0]!.texture, black: BLACK, dial: 0.2, bright, faces: [0], again: faceAgain({ at: [0, 0], sheet: SHEET, fine: FINE }) })
-    const c = new Flesh(); this.person.wide = clothes(c, this.wear, fr); this.coat = new Body(ink, c.geometry(), { bones: BONE.all, number, soft: true, sheet: sheets?.wear ?? this.sheets[1]!.texture, black: BLACK, dial: 0.3, bright, folds: 0.2 }); this.mesh = this.coat.mesh; this.mesh.add(this.body.mesh)
+    this.body = new Body(ink, f.geometry(), { bones: N, number, sheet: sheets?.head ?? this.sheets[0]!.texture, black: BLACK, dial: 0.2, bright, floor: IN_SHADE, faces: [0], again: faceAgain({ at: [0, 0], sheet: SHEET, fine: FINE }) })
+    const c = new Flesh(); this.person.wide = clothes(c, this.wear, fr); this.coat = new Body(ink, c.geometry(), { bones: BONE.all, number, soft: true, sheet: sheets?.wear ?? this.sheets[1]!.texture, black: BLACK, dial: 0.3, bright, floor: IN_SHADE, folds: 0.2 }); this.mesh = this.coat.mesh; this.mesh.add(this.body.mesh)
   }
   /** how high the middle of the head sits over the neck */
   get up(): number { return 0.15 * this.features.high * this.features.size }
@@ -115,18 +118,18 @@ export class Somebody {
   face(t: number, o: Feels): void { show(this.body, faceAt(t, { ...o, seed: this.seed })) }
   /** How many dots of the screen a metre has where they stand: their paint comes as fine as that needs, before one sees them. 0: they're far away, it goes again */
   near(dots: number): void { if (dots === 0 ? this.asked === 0 : Math.abs(dots - this.asked) < 0.08 * this.asked) return; this.asked = dots; for (const s of this.sheets) s.ask(this, dots) }
-  /** feet: where they stand. The coat is lit at its middle, the head where it is */
+  /** feet: where they stand. The coat is lit at its middle, the head where it is. But all of them is in the light, or nothing is */
   light(feet: Vector3, o: { time: number; zone: number; camera: PerspectiveCamera; s: number; z: number }): void {
     // nobody shows up half painted: they're there once both sheets are (or after four seconds, if one never comes)
     const all = this.sheets.every(s => s.fine > 0); if (all || this.since < 0) this.since = o.time; this.there = all || o.time - this.since > 4; this.coat.material.visible = this.body.material.visible = this.there; if (!this.there) return
-    const fr = this.person.frame; this.coat.light({ at: AT.set(feet.x, feet.y + fr.waist, feet.z), ...o, ground: feet.y }); this.body.light({ at: AT.set(feet.x, feet.y + fr.neck + this.up, feet.z), ...o, ground: feet.y })
+    const fr = this.person.frame, whole = WHOLE.set(feet.x, feet.y + fr.waist, feet.z); this.coat.light({ at: whole, ...o, ground: feet.y }); this.body.light({ at: AT.set(feet.x, feet.y + fr.neck + this.up, feet.z), whole, ...o, ground: feet.y })
   }
   /** the middle of their face in the world, and how far it is from there to its edge */
   get middle(): V3 { return put(this.skull, [0.01, -0.01, 0]) }
   get round(): number { return 0.165 * this.features.size }
   dispose(): void { this.near(0); for (const b of [this.body, this.coat]) { b.mesh.geometry.dispose(); b.mesh.removeFromParent(); b.dispose() } }
 }
-const AT = new Vector3()
+const AT = new Vector3(), WHOLE = new Vector3()
 
 /** What somebody says when nobody wrote it down: a few syllables, a breath, a few more. loud: 0..1 how far the mouth opens, if a voice plays */
 export function chatter(t: number, seed: number, loud?: number): Mouth | null {

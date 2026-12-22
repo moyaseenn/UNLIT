@@ -29,6 +29,17 @@ What Hazelight does in It Takes Two, a whole game for two on two screens, isn't 
 - **Everybody has rows of their own**, one word under the other, as long as the letters stay as big as for one alone. Side by side is only for short words with many lines. On a roof nothing hangs higher than 0.72 m under the perch, because the headphones go by there.
 - **The paper hangs beside the lamp and not on it**, and it comes 1.2 s after the light. Whoever reads that a lamp went on wants to see that lamp first.
 
+## When one of them goes away and comes back
+
+A laptop goes to sleep, somebody closes the lid or the window, the Wi-Fi is gone for a minute. With two people that happens on the first evening, so this is what the makers say about it (looked up on December 22, 2026):
+
+- **It tries again by itself, but only when nobody left on purpose, and the player can stop it.** Unity's own page about coming back in the middle of a game says so, and their example game Boss Room tries a few times in a row ([Unity, reconnecting mid-game](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.8/manual/advanced-topics/reconnecting-mid-game.html)).
+- **Whoever is gone keeps their place for a while.** Photon, which carries a lot of small co-op games, wants at least 12 seconds for that, or a quick way back fails ([Photon, analyzing disconnects](https://doc.photonengine.com/realtime/current/troubleshooting/analyzing-disconnects)).
+- **Meta asks with a window of its own** whether somebody wants to go back to their group, and only when somebody is still in there ([Meta, rejoin](https://developers.meta.com/horizon/documentation/unity/ps-rejoin/)).
+- **A new code for every evening is where people get stuck.** In Stardew Valley's own forum somebody loses the connection, gets a new code, and the friends can't get in with it any more ([the thread](https://forums.stardewvalley.net/threads/farmhand-cant-re-join-multiplayer-session-after-losing-connection.51829/)). That's one person's report, but it's the same thing that happened to our two new players.
+
+What UNLIT does with it: the words stay the same for good. *Continue* looks for the other one with them while you already play, nobody is asked anything, and when nobody is there nothing is in your way. Whoever stays sees the other one stand still with a low flame for 20 seconds, because most breaks are shorter than that. Then they're gone, one short paper says so, and one says when they're back. *Play together* on the title offers to go back first and new words second.
+
 ## How we know
 
 `node tests/net/two-players.mjs <file or address> roof`: two real browsers, she jumps up past the words for a few seconds while he watches, and every picture on his screen is compared with where she really was 0.18 s before. Then he writes on the roof, waits four seconds before he presses the key, and she reads the paper. The first run (December 22, 2026, the packed file, two real browsers on a very busy Mac): in 2872 pictures over 76 seconds she was off by at most 1 cm in depth and 11 cm along the street for 95 of 100, and standing still she's at the same place on both. Nura steps to 0.88 m on both. The lamp still went on too early in that run, because a bright roof counted as a burning lamp. That's fixed since.

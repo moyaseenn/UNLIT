@@ -129,7 +129,7 @@ const OURS: Record<string, Finding> = {
 /** The program could not be read, or an error ended it. `at` is what is known about the piece that failed. */
 function stopped({ task, lang, code, report, files = {}, given = [], answer = 'print("tea")' }: Question, error: RunError, at: Culprit = { parts: [] }, replies: string[] = []): Finding {
   const text = error.file ? files[error.file] ?? '' : code, rows = rowsOf(text), line = error.line ?? 0
-  return OURS[error.kind] ?? (lang === 'git' ? gitError(error, code, report.trace) : lang === 'java' ? javaError({ error, rows, line, piece: at.at ? source(text, at.at) : '', parts: at.parts, file: task.mode === 'java-file' }) : pythonError({ error, code, rows, line, parts: at.parts, typed: replies, known: [...task.checks.flatMap(n => settings(n.setup ?? '').map(g => g.name)), ...given], answer }))
+  return OURS[error.kind] ?? (lang === 'git' ? gitError(error, code, report.trace) : lang === 'java' ? javaError({ error, rows, line, piece: at.at ? source(text, at.at) : '', parts: at.parts, file: task.mode === 'java-file' }) : pythonError({ error, code, rows, line, parts: at.parts, typed: replies, known: [...task.checks.flatMap(n => [...settings(n.setup ?? '').map(g => g.name), ...[...(n.setup ?? '').matchAll(/^def (\w+)/gm)].map(m => m[1]!)]), ...given], answer }))
 }
 
 function wrong(c: Case): Finding {
