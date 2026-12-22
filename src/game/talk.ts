@@ -8,10 +8,8 @@ import type { Rect } from '../stage/plan'
 import { readingTime, Say, type Mouth } from '../stage/say'
 import type { Folk } from '../world/people'
 import type { Game } from './game'
+import { OVER } from './hint'
 import { around, faceOf, faces, lamps, mouthOf, names } from './mouth'
-
-/** so many metres over our feet hangs every key that is for us */
-const KEY = 1.8
 
 export class Talk {
   private say = new Say()
@@ -31,7 +29,7 @@ export class Talk {
     const w = this.g.world, i = w.island.strip.lotAt(who.along).i
     this.say.show(text, () => this.mouth(who), {
       along: true, within: { x0: 14, y0: 14, x1: innerWidth - 14, y1: innerHeight * 0.86 },
-      clear: () => { const k = w.kid.group.position; return { keep: this.taken(who, i), spare: [...names(w, i).map(box => ({ box, price: 160 })), { box: around(w, [k.x, k.y + 0.6, k.z], 0.5, 0.8, 0.7), price: 160 }] } },
+      clear: () => { const k = w.kid.group.position; return { keep: this.taken(who, i), spare: [...[i - 1, i, i + 1].flatMap(n => names(w, n)).map(box => ({ box, price: 260 })), { box: around(w, [k.x, k.y + 0.6, k.z], 0.5, 0.8, 0.7), price: 160 }] } },
     })
   }
   hide(): void { if (!this.who) return; this.who.voice = 0; this.who = null; this.say.hide() }
@@ -40,8 +38,8 @@ export class Talk {
     const w = this.g.world, b = w.body, k = w.kid.group.position, all = [...faces(w, who), ...lamps(w, i)]; if (!this.away(who)) all.push(faceOf(w, who))
     for (const e of document.querySelectorAll('.hint.on')) { const r = e.getBoundingClientRect(); if (r.width) all.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }) }
     // the place over our heads belongs to the key, also before it's there, so nobody has to move over for it. It's wider where we run to
-    if (Math.abs(who.along - b.x) < 7) { const m = w.project([k.x, k.y + KEY, k.z]), half = Math.min(74, innerHeight * 0.095), on = (this.run * innerHeight) / 32; all.push({ x0: m.x - half + Math.min(0, on), y0: m.y - innerHeight * 0.095, x1: m.x + half + Math.max(0, on), y1: m.y }) }
-    for (let n = 0; n < Math.min(4, w.level(i)); n++) { const f = w.answer(i, n as 0 | 1 | 2 | 3).front; if (f) all.push(f) }
+    if (Math.abs(who.along - b.x) < 7) { const m = w.project([k.x, k.y + OVER, k.z]), half = Math.min(74, innerHeight * 0.095), on = (this.run * innerHeight) / 32; all.push({ x0: m.x - half + Math.min(0, on), y0: m.y - innerHeight * 0.095, x1: m.x + half + Math.max(0, on), y1: m.y }) }
+    for (let j = Math.max(0, i - 1); j <= Math.min(w.places.length - 1, i + 1); j++) for (let n = 0; n < Math.min(4, w.level(j)); n++) { const f = w.answer(j, n as 0 | 1 | 2 | 3).front; if (f) all.push(f) }
     return all
   }
   /** Somebody outside the picture calls from its edge, at the height of our own head: the street bends away there, and their real place would be far too low. */

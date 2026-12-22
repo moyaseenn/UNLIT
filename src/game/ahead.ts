@@ -1,0 +1,135 @@
+/**
+ * Up over the letters, the way you are meant to go, by somebody who knows it: whoever lives in a house goes up in front of you.
+ * They walk, hop up to the edge of the same ledges you stand on, hold on and pull themselves over, so watching them once is the whole lesson.
+ *
+ * `way` finds the hops from one place to another over whatever holds right now. The same answer tells the player's keys (guide.ts).
+ */
+import type { Ledge } from '../move/body'
+import type { Folk } from '../world/people'
+import { yawAt, type Lot } from '../world/strip'
+import type { World } from '../world/world'
+
+/** One hop: walk to `from`, jump, land at `to`. Metres along the street and above the sea. a, b: off this ledge and on to that one. on: a hoist that has to carry them up to `from` first */
+export interface Hop { from: { x: number; y: number }; to: { x: number; y: number }; a: Ledge; b: Ledge; on?: Ledge }
+/** A hoist goes up as long as somebody stands on it: from y0 to y1. */
+export interface Ride { ledge: Ledge; y0: number; y1: number }
+
+/** the most anybody has to climb at once. How far they get while they are up there: 6.5 m a second, as our own body does it (move/body.ts), less a step to spare */
+const HIGH = 2.45, far = (dy: number): number => 6.5 * (0.396 + Math.sqrt((2 * Math.max(0, 2.35 - dy)) / 44)) - 0.5
+/** how far from an edge they take off and land, so the plank they want is beside them and never over their heads */
+const CLEAR = 0.5, ON = 0.4
+
+const topOf = (l: Ledge, x: number): number => l.y + ((l.y1 ?? l.y) - l.y) * Math.max(0, Math.min(1, (x - l.x0) / Math.max(0.01, l.x1 - l.x0)))
+
+/** Where to take off from a and where to land on b, or null if nobody gets across. lift: how far a has gone up by then */
+function hop(a: Ledge, x: number, b: Ledge, lift = 0): Hop | null {
+  const at = (from: number, to: number): Hop => ({ from: { x: from, y: topOf(a, from) + lift }, to: { x: to, y: topOf(b, to) }, a, b, ...(lift ? { on: a } : {}) })
+  const on = Math.min(ON, (b.x1 - b.x0) / 2), lo = a.x0 + 0.15, hi = a.x1 - 0.15, all: Hop[] = []
+  if (a.x1 <= b.x0) all.push(at(Math.max(lo, hi), b.x0 + on)); else if (b.x1 <= a.x0) all.push(at(Math.min(lo, hi), b.x1 - on)); else {
+    const up = topOf(b, Math.max(a.x0, b.x0)) > topOf(a, Math.max(a.x0, b.x0)) + lift, off = up ? CLEAR : -0.2
+    if (b.x0 - off >= lo && b.x0 - off <= hi) all.push(at(b.x0 - off, b.x0 + on))
+    if (b.x1 + off >= lo && b.x1 + off <= hi) all.push(at(b.x1 + off, b.x1 - on))
+    if (!all.length) { const m = Math.max(Math.max(a.x0, b.x0) + 0.1, Math.min(Math.min(a.x1, b.x1) - 0.1, x)); all.push(at(m, m)) } // right through it from below, as we can
+  }
+  const ok = all.filter(h => { const dy = h.to.y - h.from.y; return dy <= HIGH && dy > -6 && Math.abs(h.to.x - h.from.x) <= far(dy) })
+  return ok.sort((p, q) => Math.abs(p.from.x - x) - Math.abs(q.from.x - x))[0] ?? null
+}
+
+/** The hops from here to there over everything that holds, the shortest way. null: there is none. */
+export function way(ledges: readonly Ledge[], from: { x: number; y: number }, to: { x: number; y: number }, rides: readonly Ride[] = []): Hop[] | null {
+  const all = ledges.filter(l => l.lit || l.stone), under = (p: { x: number; y: number }): number => {
+    let best = -1, far = 0.6
+    all.forEach((l, i) => { if (p.x < l.x0 - 0.3 || p.x > l.x1 + 0.3) return; const d = Math.abs(topOf(l, p.x) - p.y); if (d < far) { far = d; best = i } })
+    return best
+  }
+  const a = under(from), z = under(to); if (a < 0 || z < 0) return null
+  if (a === z) return []
+  const cost = all.map(() => Infinity), come = all.map((): { x: number; hops: Hop[] } => ({ x: 0, hops: [] })), done = new Set<number>()
+  cost[a] = 0; come[a] = { x: from.x, hops: [] }
+  for (;;) {
+    let i = -1; cost.forEach((c, k) => { if (!done.has(k) && c < Infinity && (i < 0 || c < cost[i]!)) i = k })
+    if (i < 0) return null
+    if (i === z) return come[i]!.hops
+    done.add(i)
+    all.forEach((b, k) => {
+      if (done.has(k)) return
+      const r = rides.find(q => q.ledge === all[i]), h = hop(all[i]!, come[i]!.x, b, r ? r.y1 - r.ledge.y : 0); if (!h) return
+      const c = cost[i]! + Math.abs(h.from.x - come[i]!.x) + 1.2 + Math.abs(h.to.x - h.from.x) + (h.to.y < h.from.y - 0.4 ? 3 : 0) + (k === z ? Math.abs(h.to.x - to.x) : 0) + (b.id.startsWith('x') ? 9 : 0) // over the letters, that's what they are there for, and not round them over somebody's wall
+      if (c < cost[k]!) { cost[k] = c; come[k] = { x: h.to.x, hops: [...come[i]!.hops, h] } }
+    })
+  }
+}
+
+/** how fast somebody falls and how far above the edge their feet get, as in move/body.ts */
+const RISE = 30, FALL = 44, OVER = 0.32
+/** crouch before and after a jump, seconds */
+const DIP = 0.17, LAND = 0.16
+/** higher than this nobody jumps with both feet: they hop up to the edge, hold on to it and pull themselves over */
+const HOLD = 0.8
+/** where they stand: on the pavement in front of the letters, on top of them, and on a terrace */
+const LANE = { street: 0.95, front: 1.5, letters: 1.02, terrace: 0.72 }
+const ease = (u: number): number => { const t = Math.max(0, Math.min(1, u)); return t * t * (3 - 2 * t) }
+
+/** Somebody on the way up. */
+export class Climber {
+  private k = 0; private t = 0; private state: 'wait' | 'walk' | 'ride' | 'dip' | 'air' | 'pull' | 'land' = 'wait'
+  private x: number; private y: number; private z: number; private pace = 0
+  /** this hop: straight up over the front of the letters, or over their end. Where the hands hold on, and where the feet hang then */
+  private front = false; private hang = { x: 0, y: 0 }; private pulls = false
+  /** rest: they look at you for so long before they set out */
+  constructor(private w: World, readonly who: Folk, private lot: Lot, private hops: Hop[], private end: { x: number; y: number }, private rest = 0) { this.x = who.along; this.y = who.at.y; this.z = who.out; this.plan() }
+  /** how many hops are behind them */
+  get done(): number { return this.k }
+  /** How the next hop is done. From right below something they go up over its front, where there is no post in the way, else over its end. */
+  private plan(): void {
+    const h = this.hops[this.k]; if (!h) return
+    const { a, b } = h, dy = h.to.y - h.from.y; this.pulls = dy > HOLD
+    this.front = dy > 0 && ((!!a.stone && this.y - this.lot.y < 0.7 && h.to.x > a.x0 && h.to.x < a.x1) || (h.from.x > b.x0 && h.from.x < b.x1))
+    const reach = (this.who.shape.leg + this.who.shape.torso) * 1.12, side = h.from.x < h.to.x ? b.x0 - 0.24 : b.x1 + 0.24
+    this.hang = { x: this.front || (h.from.x > b.x0 && h.from.x < b.x1) ? h.to.x : side, y: Math.max(h.from.y, h.to.y - reach) }
+  }
+  private get start(): number { const h = this.hops[this.k]!; return this.front ? h.to.x : h.from.x }
+  /** true when they have arrived */
+  update(dt: number): boolean {
+    const { who } = this, h = this.hops[this.k], goal = h ? this.start : this.end.x, fast = Math.max(1.15, who.stroll * 1.6); this.t += dt
+    const up = this.y - this.lot.y > 0.6; let turn = 0, over = false, lane = !up ? (this.front && Math.abs(goal - this.x) < 1.2 ? LANE.front : LANE.street) : h ? LANE.letters : LANE.terrace
+    if (this.state === 'wait') {
+      const b = this.w.body, yaw = yawAt(this.x) + Math.max(-0.7, Math.min(0.7, (b.x - this.x) * 0.3)); who.pose = 'idle'; who.look = this.w.kid.light; who.pace = 0
+      this.face(yaw, dt, 7); if (this.t > this.rest) this.go('walk'); return false
+    }
+    who.look = null
+    // what they stand on may be a hoist, and then it carries them
+    const on = h?.on; if (this.state !== 'air' && this.state !== 'pull' && on) { this.y = topOf(on, this.x); this.w.rider = on }
+    if (this.state === 'ride') { who.pose = 'idle'; if (h && this.y > h.from.y - 0.06) this.go('dip') } else if (this.state === 'walk') {
+      const left = goal - this.x, dir = Math.sign(left), want = Math.abs(left) < 0.04 ? 0 : dir * Math.min(fast, Math.sqrt(6 * Math.abs(left)) + 0.1)
+      this.pace += Math.max(-5 * dt, Math.min(5 * dt, want - this.pace)); this.x += this.pace * dt; turn = Math.abs(this.pace) > 0.1 ? Math.sign(this.pace) * 1.2 : 0
+      if (Math.abs(goal - this.x) < 0.05) { this.x = goal; this.pace = 0; if (h) this.go(on ? 'ride' : 'dip'); else over = true }
+      who.pose = 'walk'
+    } else if (h) {
+      const dir = Math.sign(h.to.x - h.from.x) || 1; turn = this.front ? Math.PI - 0.5 * dir : this.pulls ? dir * 1.35 : dir * 0.8
+      // to where the hands hold on, or all the way over
+      const to = this.pulls ? this.hang : h.to, from = { x: this.start, y: h.from.y }
+      if (this.state === 'dip') { who.pose = 'crouch'; if (this.t > DIP) { this.w.rider = null; this.go('air') } } else if (this.state === 'air') {
+        const top = Math.max(this.pulls ? 0.1 : OVER, to.y - from.y + (this.pulls ? 0.04 : OVER)), v = Math.sqrt(2 * RISE * top), t1 = v / RISE, t2 = Math.sqrt((2 * (from.y + top - to.y)) / FALL), all = t1 + t2, t = Math.min(this.t, all)
+        this.x = from.x + ((to.x - from.x) * t) / all; this.y = t < t1 ? from.y + v * t - (RISE / 2) * t * t : from.y + top - (FALL / 2) * (t - t1) ** 2
+        if (this.pulls) { who.pose = 'climb'; who.edge = h.to.y } else who.pose = 'leap'
+        if (this.t >= all) { this.x = to.x; this.y = to.y; this.go(this.pulls ? 'pull' : 'land') }
+      } else if (this.state === 'pull') {
+        // a short hang, then up over the edge: the feet go a little higher than the edge before they come down on it, so nobody goes through the post at the end
+        const high = h.to.y - this.hang.y, all = 0.42 + 0.3 * high, u = (this.t - 0.1) / all, knee = this.front ? 0.06 : 0.34
+        this.y = this.hang.y + (high + knee) * ease(u / 0.72) - knee * ease((u - 0.72) / 0.28); this.x = this.hang.x + (h.to.x - this.hang.x) * ease((u - 0.5) / 0.5)
+        if (this.front && u < 0.62) lane = LANE.front; who.pose = u > 0.8 ? 'crouch' : 'climb'; who.edge = h.to.y
+        if (u >= 1) { this.x = h.to.x; this.y = h.to.y; this.go('land') }
+      } else { who.pose = 'crouch'; turn = 0.5 * dir; if (this.t > LAND) { this.k++; this.plan(); this.go('walk') } }
+      if ((this.state === 'dip' || this.state === 'air') && this.front) lane = LANE.front
+    }
+    this.z += (lane - this.z) * Math.min(1, dt * (this.state === 'pull' ? 9 : 5))
+    who.pace = this.state === 'walk' ? this.pace : 0
+    this.w.stand(who, this.lot, this.x - this.lot.s, this.y - this.lot.y, this.z)
+    this.face(yawAt(this.x) + turn, dt, 10)
+    if (over) { who.pace = 0; who.pose = 'idle' }
+    return over
+  }
+  private face(yaw: number, dt: number, k: number): void { const { who } = this; who.yaw += Math.atan2(Math.sin(yaw - who.yaw), Math.cos(yaw - who.yaw)) * Math.min(1, dt * k) }
+  private go(s: Climber['state']): void { this.state = s; this.t = 0 }
+}

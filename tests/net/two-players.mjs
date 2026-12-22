@@ -75,7 +75,7 @@ const street = p => p.until(() => !game.scene && !game.titling, 30_000)
 const sees = p => p.until(() => game.together.friend?.here && game.together.friend.drawn, 30_000)
 /** To a house, and its next light written by hand. */
 const door = (p, id) => p.ask(async i => { const w = game.world, k = w.island.lots.findIndex(l => l.id === i), n = game.book.mine(i), at = [3.6, 0, 0][n]; w.put(w.lot(k).s + (at || 0), w.lot(k).y); await game.wait(0.6) }, id)
-const editing = () => document.activeElement?.closest('.cm-editor') && [...document.querySelectorAll('.keys button')].some(b => /Light it/.test(b.textContent))
+const editing = () => document.activeElement?.closest('.cm-editor') && [...document.querySelectorAll('.keys button')].some(b => /Light it|Next gap/.test(b.textContent))
 const HELLO = async (p, text = 'HELLO') => { await door(p, '65-strings'); await p.page.keyboard.press('Enter'); await p.through(editing); await wait(700); await p.page.keyboard.type(text); await wait(150); await p.page.keyboard.press('Enter') }
 /** The light is on, so back into the street. */
 const back = p => p.through(() => !game.busy && !game.scene)

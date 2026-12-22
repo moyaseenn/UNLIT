@@ -4,6 +4,7 @@ export const place: Place = {
   id: '65-arithmetic',
   name: 'The Tile Works',
   kind: 'tile factory with two kilns',
+  shape: 'climb',
   features: ['a front covered in tiles, no two rows the same', 'two fat chimneys like chess pieces', 'a donkey-sized door beside a person-sized one'],
   alive: 'the kilns glow and tiles flip over in a wave across the wall',
   gift: 'bounce',
@@ -14,6 +15,7 @@ export const place: Place = {
   lit: 'Look down there. All those floors. I never saw them.',
   floors: [
     {
+      uses: { '65.num.divide': 1, '65.num.order': 0.7, '65.name.show': 0.3 },
       task: {
         mode: 'stdout',
         frame: 'print(«              » « » « »)',
@@ -29,6 +31,10 @@ export const place: Place = {
           { code: 'print(left + right / 2)', slip: 'halves only the right side, then adds the left' },
           { code: 'print(left + right)', slip: 'puts all of them on one side' },
           { code: 'print((left - right) / 2)', slip: 'halves the difference, not all the tiles' },
+        ],
+        fills: [
+          [['', '*', ''], 'takes them all twice, and `*` is times'],
+          [['', '//', ''], 'drops the half tile'],
         ],
       },
       ask: 'Florin\'s donkey is leaning. As many on the left as right, please.',
@@ -52,6 +58,7 @@ export const place: Place = {
       done: 'I had to snap one. He stands up straight now.',
     },
     {
+      uses: { '65.num.power': 1, '65.num.order': 0.6, '65.num.sum': 0.3 },
       task: {
         mode: 'stdout',
         checks: [
@@ -86,6 +93,8 @@ export const place: Place = {
       done: 'One more row, and it costs them seven tiles.',
     },
     {
+      uses: { '65.num.order': 1, '65.num.power': 0.7, '65.num.divide': 0.5, '65.name.store': 0.3 },
+      trap: '65.num.sum',
       task: {
         mode: 'stdout',
         checks: [
@@ -106,7 +115,7 @@ export const place: Place = {
         ],
       },
       ask: 'A courtyard with a pool. Nobody wants tiles in the pool.',
-      job: 'A square yard has `yard` tiles along each edge. Inside it, a square pool, `pool` along each edge, gets none. Show how many tiles it takes. Under it, how many each of the `people` lays.',
+      job: 'The yard is a square, `yard` tiles along each edge. The square pool in it, `pool` along each edge, stays empty. Show how many tiles it takes. Under it, how many each of `people` lays.',
       given: { yard: 'tiles along the yard', pool: 'tiles along the pool', people: 'how many share the work' },
       opener: {
         kind: 'leap',
@@ -125,6 +134,7 @@ export const place: Place = {
     },
   ],
   beacon: {
+    uses: { '65.num.order': 1, '65.num.power': 0.6, '65.num.divide': 0.6, '65.name.store': 0.3, '65.print.lines': 0.2 },
     task: {
       mode: 'stdout',
       checks: [
@@ -162,7 +172,7 @@ export const place: Place = {
       who: 'A muddy cyclist',
       task: '65-arithmetic/b3',
       ask: 'Fast down, slow up. So how fast was I really?',
-      job: 'He rode `km1` kilometres in `hours1` hours, then `km2` in `hours2`. Show how many kilometres he made per hour over the whole ride.',
+      job: 'He rode `km1` kilometers in `hours1` hours, then `km2` in `hours2`. Show how many kilometers he made per hour over the whole ride.',
       given: { km1: 'length of the first part', hours1: 'time for the first part', km2: 'length of the second part', hours2: 'time for the second part' },
       done: 'Twelve and a half? I am telling everyone thirteen.',
     },

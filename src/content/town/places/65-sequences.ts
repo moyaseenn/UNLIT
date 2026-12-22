@@ -80,7 +80,7 @@ export const place: Place = {
       tell: ['`len` counts what is in a row. `in` asks if something is there.', 'Three bugs, so the last one is number 2. It starts at 0.'],
       scrap: {
         code: 'soup = ["salt", "leek", "bone"]\nprint(len(soup))\nprint("hair" in soup)',
-        notes: ['Two questions about the whole row. Neither one needs a peg number.', 'How long is it goes in round brackets. Is it there reads like a sentence: this in that.', 'print(len(___))\nprint(___ in ___)'],
+        notes: ['Two questions about the whole row. Neither one needs a peg number.', 'How long is it goes in parentheses. Is it there reads like a sentence: this in that.', 'print(len(___))\nprint(___ in ___)'],
       },
       deep: '`len(shirts)` is how many things are in the row, and for an empty row that is 0. `name in shirts` is a question, so the answer is `True` or `False`. It only says that something is there, not where and not how often. A small letter is not a big one, so bo is not Bo.',
       done: 'It is here. He may stop shivering in my doorway.',
