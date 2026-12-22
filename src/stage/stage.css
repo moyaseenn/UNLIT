@@ -88,7 +88,7 @@
 .built .room { background: none; border-color: transparent; }
 .built .behind { filter: none; }
 .built .behind .room { opacity: 0; transition: opacity .15s; }
-.room { position: absolute; left: 0; font: 780 1.02em/1 "Unlit Code", monospace; color: var(--ink); background: #d98a4b; margin-top: 1em; padding: .5em .7em .56em; border: .15em solid var(--ink); border-radius: .2em .5em .4em .3em; white-space: nowrap; animation: sway 6s ease-in-out infinite; transform-origin: 50% -1em; }
+.room { position: absolute; left: 0; font: 780 1.02em/1 "Unlit Code", monospace; color: var(--ink); background: #d98a4b; margin-top: 1em; padding: .7em .7em .36em; border: .15em solid var(--ink); border-radius: .2em .5em .4em .3em; white-space: nowrap; animation: sway 6s ease-in-out infinite; transform-origin: 50% -1em; }
 .wire.behind .lantern { opacity: 0; transition: opacity .15s; }
 .wire.behind .lantern.peek { opacity: 1; }
 .room::before, .room::after { content: ""; position: absolute; bottom: 100%; width: .13em; height: 1.1em; background: #f6e7c6; border-inline: .09em solid var(--ink); }
@@ -197,9 +197,6 @@
 .answer.wrong:not(.rows) span::after, .ticket.no span::after { content: ""; inset: 0 -.28em; }
 .answer u { left: -.28em; right: -.28em; height: 1.3em; }
 .answer.wrong:not(.rows) span::after, .ticket.no span::after, .answer u { position: absolute; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23c4452f' stroke-linecap='round'%3E%3Cpath vector-effect='non-scaling-stroke' stroke-width='3.4' d='M1.5 25C24 21.5 61 12.6 98.5 4.4'/%3E%3Cpath vector-effect='non-scaling-stroke' stroke-width='1.5' opacity='.7' d='M7 26.6C34 22 66 14.8 93 8.2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
-
-/* ---- saying what the board should show ---- */
-.guess { position: absolute; z-index: 9; pointer-events: auto; resize: none; opacity: 0; border: 0; }
 
 /* ---- a moth on a line, and tickets with only a number ---- */
 /* over the code, under every paper and every balloon */
