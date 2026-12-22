@@ -80,9 +80,9 @@ export class Friend {
     if (Math.abs(this.vx) < 0.05) this.vx = 0
     this.last = at
     const step = (this.sidestep(x, y, room) - this.aside) * Math.min(1, dt * 5)
-    this.aside += step; const s = x + this.aside
+    const base = useStrip(this.w.island.strip).ground(x), rides = !!lift && held && x > lift.x0 - 0.2 && x < lift.x1 + 0.2 && Math.abs(y - lift.y) < 1.3
+    this.aside += step; const s = rides ? Math.max(lift.x0 + 0.35, Math.min(lift.x1 - 0.35, x + this.aside)) : x + this.aside // nobody stands beside the lift in the air
     const strip = useStrip(this.w.island.strip), ground = strip.ground(s), f = strip.frame(s), yaw = yawAt(s), k = this.kid, g = k.group
-    const base = strip.ground(x), rides = !!lift && held && x > lift.x0 - 0.2 && x < lift.x1 + 0.2 && Math.abs(y - lift.y) < 1.3
     const up = rides ? lift.y : Math.abs(y - base) < 0.4 ? y + ground - base : y // beside us on the stairs is a step higher or lower
     this.at = { x, y: up }
     if (held) this.lane += ((up - ground < 0.4 ? 0.9 : 1.6) - this.lane) * Math.min(1, dt * 9)

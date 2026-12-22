@@ -65,6 +65,8 @@ export class Together {
   private flag = document.createElement('div')
   private named = ''
   private missed = false
+  /** have we stood next to each other since they came? Then nobody has to be told that they are here */
+  private near = false
   private clock = performance.now()
 
   constructor(private g: Game) {
@@ -121,7 +123,7 @@ export class Together {
       this.told.clear(); this.gates.clear(); this.last = ''
       for (const id of HOUSES) this.tell(id)
       this.tellGates()
-      if (was?.id !== p.id) this.say(`${called(p)} is here.`, 'who')
+      if (was?.id !== p.id) { this.near = false; this.say(`${called(p)} is here.`, 'who', () => !!this.peer && !this.near) }
     } else if (p.away && !was.away) this.say(`I can’t hear ${called(p)} right now. Keep playing, I keep calling.`, 'who', () => (this.missed = !!this.peer?.away))
     // only somebody who has read that they were gone wants to know that they are back
     else if (!p.away && was.away && this.missed) { this.missed = false; this.say(this.theirs && this.theirs.i !== this.on ? `${called(p)} is back, over on ${island(this.theirs.i)}.` : `${called(p)} is back.`, 'who') }
@@ -187,6 +189,7 @@ export class Together {
     const f = this.friend; if (!f) return
     const here = !peer.away && this.theirs?.i === i && this.theirs.w !== 3 && !g.titling
     f.show(here); f.update(dt, link.clock(), this.theirs?.w === 1, this.room(), this.lift(real, opening && here && this.theirs?.w === 2))
+    if (f.at && f.drawn && !g.busy && !g.scene && Math.abs(f.at.x - b.x) < 9) this.near = true
     this.name(here && f.drawn && !g.busy ? called(peer) + (this.theirs?.w === 1 ? ', writing' : '') : '')
   }
   /** While we talk to somebody the place next to them is ours, and nobody stands in between. */
@@ -205,27 +208,28 @@ export class Together {
     const g = this.g, w = g.world, i = w.island.lots.findIndex(l => l.id === 'pier-5'), lift = w.places[i]?.lift, at = this.friend?.at
     if (!lift || this.up === 'gone') { g.hints.hide('lift'); return lift?.ledge ?? null }
     if (!together) { if (this.up === 'held') { lift.order = null; this.up = 'free' } g.hints.hide('lift'); return lift.ledge }
-    const { ledge } = lift, me = w.body.on === ledge, them = !!at && at.x > ledge.x0 - 0.2 && at.x < ledge.x1 + 0.2 && Math.abs(at.y - ledge.y) < 0.6
+    const { ledge } = lift, me = w.body.on === ledge, over = !!at && at.x > ledge.x0 - 0.2 && at.x < ledge.x1 + 0.2, them = over && Math.abs(at.y - ledge.y) < 0.6
     lift.order = 'stay'; this.up = 'held'
     this.two = me && them ? this.two + dt : 0; this.patience = me && !them ? this.patience + dt : 0
-    if (this.two > 0.35 || this.patience > 30) { lift.order = null; this.up = 'gone' }
+    // they lost their patience and are up there already: then ours goes too
+    if (this.two > 0.35 || this.patience > 30 || (over && at.y > ledge.y + 1)) { lift.order = null; this.up = 'gone' }
     const head = (): [number, number, number] => { const p = w.kid.group.position; return [p.x, p.y + 2.5, p.z] }, name = this.friendName
     if (me && !them) g.hints.show('lift', head, [], `The lift waits for ${name}`)
-    else if (them && !me) g.hints.show('lift', head, [w.body.x < ledge.x0 ? '→' : '←'], `${name} waits at the lift`)
+    else if (them && !me && g.input.moved) g.hints.show('lift', head, [w.body.x < ledge.x0 ? '→' : '←'], `${name} waits at the lift`)
     else g.hints.hide('lift')
     return ledge
   }
 
-  /** The name on its flag. The wire is stuck on the end of the stick, and the flag flies above lantern and hood, so it covers neither. */
+  /** The name on its flag. The wire is stuck on the end of the stick, and the flag flies above lantern and hood, so it covers neither. When they are further along the street the flag hangs at the edge of the picture and says which way. */
   private name(says: string): void {
     const f = this.friend, el = this.flag, w = this.g.world, tip = f?.tip, from = tip && w.project(tip), over = tip && w.project([tip[0], tip[1] + 0.5, tip[2]])
     // far away, when the camera has gone out over the water, nobody can read a flag
-    const on = !!says && !!from && !!over && from.y - over.y > 26; el.classList.toggle('on', on); if (!on) return
-    const text = el.lastElementChild as HTMLElement, svg = el.firstElementChild!
-    if (this.named !== says) { this.named = says; text.textContent = says }
-    const wide = text.offsetWidth, high = text.offsetHeight, x = Math.max(8, Math.min(innerWidth - wide - 8, over.x - wide * 0.14)), y = Math.max(8, over.y - high), line = Math.max(2, high * 0.07)
+    const on = !!says && !!from && !!over && from.y - over.y > innerHeight * 0.014; el.classList.toggle('on', on); if (!on) return
+    const text = el.lastElementChild as HTMLElement, svg = el.firstElementChild!, out = from.x < 0 ? -1 : from.x > innerWidth ? 1 : 0, now = out < 0 ? `← ${says}` : out > 0 ? `${says} →` : says
+    if (this.named !== now) { this.named = now; text.textContent = now }
+    const wide = text.offsetWidth, high = text.offsetHeight, edge = innerHeight * 0.02, x = Math.max(edge, Math.min(innerWidth - wide - edge, over.x - wide * 0.14)), y = Math.max(edge, Math.min(over.y - high, out ? innerHeight * 0.4 : Infinity)), line = Math.max(2, high * 0.07)
     el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
-    svg.innerHTML = `<path d="M${(from.x - x).toFixed(1)} ${(from.y - y).toFixed(1)}L${(over.x - x).toFixed(1)} ${(high * 0.5).toFixed(1)}" stroke="#120a2a" stroke-width="${(line * 1.6).toFixed(1)}" stroke-linecap="round" fill="none"/>` + sheet(wide, high, 23, 'r', line)
+    svg.innerHTML = (out ? '' : `<path d="M${(from.x - x).toFixed(1)} ${(from.y - y).toFixed(1)}L${(over.x - x).toFixed(1)} ${(high * 0.5).toFixed(1)}" stroke="#120a2a" stroke-width="${(line * 1.6).toFixed(1)}" stroke-linecap="round" fill="none"/>`) + sheet(wide, high, 23, out ? '' : 'r', line)
   }
 
   /** Until somebody is there our words hang in the corner of the sky, to be read out again. */
