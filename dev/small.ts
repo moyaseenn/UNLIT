@@ -39,7 +39,7 @@ function key(wide: number): Shape {
 }
 const RULES: Record<string, Rule> = {
   key: [q.get('key') ?? 'bone plaster', { wear: 0.55, lines: 0.35, ink: 1.6 }], board: ['#33264a board', { wear: 0.6, lines: 0.5, ink: 1.6 }], stick: ['dark planks', { wear: 0.6, lines: 0.6, ink: 1.25 }],
-  nail: ['iron metal', { wear: 0.6, lines: 0, ink: 0.72 }], rope: ['hemp rope', { wear: 0.3, lines: 0.5, ink: 0.72 }],
+  nail: ['iron metal', { wear: 0.6, lines: 0, ink: 1.25 }], rope: ['hemp rope', { wear: 0.3, lines: 0.5, ink: 0.72 }],
 }
 
 /** wide, high: how much of it the picture shows, in its own measure. dots: of the picture in one of that. */
@@ -48,7 +48,7 @@ const things: Thing[] = [
   { name: 'key', wide: 3.3, high: 1.42, dots: 96, draw: g => { prop(w, g, 11, RULES, put => put('key', 'key', key(3))); g.rotation.x = -0.5 } },
   { name: 'board', wide: 7.3, high: 1.3, dots: 110, draw: g => prop(w, g, 21, RULES, put => {
     put('board', 'board', wood([-3.5, -2.2, -0.9, 0.4, 1.7, 2.7, 3.5].map((x): V3 => [x, 0, 0]), 1.06, 0.16, Z, { seed: 'hint', m: 5, edge: 0.05, chip: 0.07, crooked: 0.018, nicks: [[0.03, 1, 0.03, 0.02], [0.96, -1, 0.04, 0.03]] }))
-    for (const [i, [x, y]] of ([[-3.28, 0.3], [-3.3, -0.31], [3.29, 0.28], [3.27, -0.3]] as V2[]).entries()) put('nail' + i, 'nail', moved(lathe([[0.075, 0], [0.07, 0.035], [0.035, 0.06], [0, 0.065]], 9), ([a, b, c]): V3 => [x + a, y + c, b + 0.08]))
+    for (const [i, [x, y]] of ([[-3.28, 0.3], [-3.3, -0.31], [3.29, 0.28], [3.27, -0.3]] as V2[]).entries()) put('nail' + i, 'nail', moved(lathe([[0.105, 0], [0.1, 0.05], [0.055, 0.09], [0, 0.1]], 10), ([a, b, c]): V3 => [x + a, y + c, b + 0.08]))
   }) },
   { name: 'stick', wide: 0.6, high: 2.6, dots: 110, draw: g => prop(w, g, 31, RULES, put => put('stick', 'stick', wood([[0.02, 1.6, 0], [0, 0.6, 0], [0.02, -0.4, 0], [0, -1.6, 0]], 0.3, 0.2, Z, { seed: 'stick', edge: 0.05, crooked: 0.02 }))) },
   { name: 'paper', wide: 5.5, high: 2.15, dots: 100, draw: g => {
@@ -65,11 +65,13 @@ for (const t of things) {
   const pw = Math.round(t.wide * t.dots), ph = Math.round(t.high * t.dots), scene = new Scene(), g = new Group(), cam = new PerspectiveCamera(12, pw / ph, 1, 80); t.draw(g); scene.add(g); g.position.y = UP; g.updateMatrixWorld(true)
   g.traverse(o => { const a = o instanceof Mesh ? (o.geometry as BufferGeometry).getAttribute('aS') : null; if (a) for (let i = 0; i < a.count; i++) a.setXYZ(i, 0, UP, 0) })
   const far = t.high / 2 / Math.tan((6 * Math.PI) / 180); cam.position.set(0, UP, far); cam.lookAt(0, UP, 0); cam.updateMatrixWorld(true)
-  ink.resize(pw, ph, 1); const lamp = ink.lamps[0]!; lamp.set(-t.wide * 0.4, UP + 4.2, 5 + t.wide * 0.6, 15 + t.wide * 1.6); ink.only[0]!.set(-1e9, 1e9); ink.shared.uLampN!.value = 1; ink.shared.uTown!.value = 0; ink.shared.uDusk!.value = 1; ink.brush.uFocus!.value = far * Number(q.get('pen') ?? 2)
+  ink.resize(pw, ph, 1); const lamp = ink.lamps[0]!; lamp.set(-t.wide * 0.35, UP + 7 + t.wide * 0.4, 4.4 + t.wide * 0.35, 19 + t.wide * 1.7); ink.only[0]!.set(-1e9, 1e9); ink.shared.uLampN!.value = 1; ink.shared.uTown!.value = 0; ink.shared.uDusk!.value = 1; ink.brush.uFocus!.value = far * Number(q.get('pen') ?? 2)
   const plain = ink.brush.uPlain!.value as Vector4, shot = (c: number): ImageData => { plain.set(c, c, c, 1); ink.render(scene, cam, new Group(), 0, 1); const o = new OffscreenCanvas(pw, ph).getContext('2d')!; o.drawImage(canvas, 0, 0, pw, ph); return o.getImageData(0, 0, pw, ph) }
   // what is the same on black and on white is really there. What gets lighter by as much as the ground does is a hole
   const black = shot(0), white = shot(1), out = new ImageData(pw, ph)
   for (let i = 0; i < out.data.length; i += 4) { const a = 255 - Math.max(0, ...[0, 1, 2].map(c => white.data[i + c]! - black.data[i + c]!)); out.data[i + 3] = a; for (let c = 0; c < 3; c++) out.data[i + c] = a ? Math.min(255, (black.data[i + c]! * 255) / a) : 0 }
-  const o = document.createElement('canvas'); o.width = pw; o.height = ph; o.getContext('2d')!.putImageData(out, 0, 0); o.title = t.name; all.append(o); made[t.name] = o
+  // cut off everything around it, so that the page can count from its own edge
+  let x0 = pw, y0 = ph, x1 = 0, y1 = 0; for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) if (out.data[(y * pw + x) * 4 + 3]! > 24) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1) }
+  const o = document.createElement('canvas'); o.width = x1 - x0; o.height = y1 - y0; o.getContext('2d')!.putImageData(out, -x0, -y0); o.title = `${t.name} ${o.width} x ${o.height}`; all.append(o); made[t.name] = o
 }
 Object.assign(window, { made: (name: string) => made[name]!.toDataURL('image/webp', 0.92), names: things.map(t => t.name), ready: true })
