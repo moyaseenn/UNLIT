@@ -54,6 +54,13 @@ export class FlatBoard implements Board {
     return null
   }
 
+  /** Longer than the sign was measured for: its own words get all of it (as in src/world/answers.ts). */
+  private over(): boolean {
+    const g = this.goal, t = this.said
+    if (!g || !t || g.kind !== 'text' || t.kind !== 'text') return false
+    const goal = this.stand(g)
+    return t.rows.some((row, r) => { const here = goal.filter(b => b.row === r), last = here[here.length - 1]; return !!last && last.x + last.w * (row.length - here.length + 1) > 10.15 })
+  }
   private stand(s: Shape): Block[] {
     // The front is 10 metres wide; a floor is 4.2 high.
     return layout(s, { from: { x0: 0, x1: 2, y: 0 }, to: { x0: 8, x1: 10, y: 4.2 }, x0: 0, x1: 10 })
@@ -67,11 +74,11 @@ export class FlatBoard implements Board {
 
   spot(row: number, col: number): { x: number; y: number } {
     const has = (s: Shape | null) => s?.rows[row]?.[col] !== undefined
-    const s = has(this.goal) ? this.goal : has(this.said) ? this.said : null
+    const s = has(this.goal) && !this.over() ? this.goal : has(this.said) ? this.said : null
     const b = s && this.stand(s).find(b => b.row === row && b.col === col)
     if (!b) {
       const last = (this.goal ? this.stand(this.goal) : []).filter(b => b.row === row).pop()
-      return last ? this.px(last.x + last.w * (1.5 + col - last.col), last.y - last.h / 2) : this.px(5, 2.1)
+      return last ? this.px(Math.min(10, last.x + last.w * (1.5 + col - last.col)), last.y - last.h / 2) : this.px(5, 2.1)
     }
     return this.px(b.x + b.w / 2, b.y - b.h / 2)
   }
@@ -88,7 +95,7 @@ export class FlatBoard implements Board {
       d.textContent = text
       this.el.append(d)
     }
-    const goal = this.goal ? this.stand(this.goal) : []
+    const goal = this.goal && !this.over() ? this.stand(this.goal) : []
     for (const b of goal) put(b, 'goal', b.cell.tag ? `${b.cell.tag} ${b.cell.text}` : b.cell.text)
     const base = this.goal && this.said && this.goal.kind === this.said.kind ? this.goal : this.said
     if (this.said && base) {
@@ -98,7 +105,7 @@ export class FlatBoard implements Board {
         const same = g && g.cell.text === b.cell.text
         const row = goal.filter(x => x.row === b.row)
         const spare = row.length ? { ...row[row.length - 1]!, x: row[row.length - 1]!.x + row[row.length - 1]!.w * (b.col - row.length + 1) } : b
-        put({ ...(g ?? (this.goal && this.goal.kind === 'text' ? spare : b)), cell: b.cell }, this.lit ? 'got solid' : same || !this.goal ? 'got' : 'got other', b.cell.tag ? `${b.cell.tag} ${b.cell.text}` : b.cell.text)
+        put({ ...(g ?? (goal.length && this.goal!.kind === 'text' ? spare : b)), cell: b.cell }, this.lit ? 'got solid' : same || !this.goal ? 'got' : 'got other', b.cell.tag ? `${b.cell.tag} ${b.cell.text}` : b.cell.text)
       }
     }
     if (this.at_) {

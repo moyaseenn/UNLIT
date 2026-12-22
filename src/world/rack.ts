@@ -5,19 +5,20 @@
  * rack    rows of lanterns: two posts, and an iron rod for every row
  * hoist   one big lantern that a chain hoist carries up (a number, True and False)
  * poles   lanterns on iron poles, as high as their numbers
+ * ladder  the small ones under the sign with the code: rods between two ropes
  *
  * On the street and on the roof all of it stands on wooden feet. In between iron arms hold it on the wall, wherever there is wall to hold on to.
  * Everything in a building's own metres (lot.ts). Real ones to look at: docs/research/real/sign.md.
  */
-import { loaf, wood } from './fronts/tower/forms'
+import { cord, loaf, wood } from './fronts/tower/forms'
 import { bolt, lathe, rod } from './fronts/tower/build'
 import { FACE, moved, shift } from './fronts/tower/kit'
 import type { Rule } from './pieces'
 import type { V2, V3 } from './pen'
 import type { Put } from './prop'
 
-/** blank: its back. said: the letter, no light yet. lit: a flame burns in it. wrong: a letter that doesn't belong there */
-export type Look = 'blank' | 'said' | 'lit' | 'wrong'
+/** blank: its back. want: what should be there, dark. said: the letter, no light yet. lit: a flame burns in it. wrong: a letter that doesn't belong there */
+export type Look = 'blank' | 'want' | 'said' | 'lit' | 'wrong'
 /** how far out from the wall the lanterns hang, and how deep they are */
 export const OUT = 0.99, DEEP = 0.3
 /** Where the front of the building is behind this spot, in metres from its wall, or null when there is only air. */
@@ -26,8 +27,8 @@ export type Wall = (x: number, y: number) => number | null
 const WOOD = '#8d5a34 planks', BOLD = { wear: 0.6, lines: 0.6, ink: 1.6 }
 export const RULES: Record<string, Rule> = {
   post: [WOOD, BOLD], foot: [WOOD, BOLD], slat: ['#a8622f planks', { wear: 0.5, lines: 0.5, ink: 1.5 }], batten: ['dark planks', { ink: 1.2 }], case: ['#4a2c1e board', { wear: 0.4, lines: 0.5, ink: 1.4 }],
-  dim: ['#9a9db0 plain', { ink: 0.6 }], glow: ['glass skin', { lines: 0, ink: 0.6 }],
-  iron: ['iron metal', { ink: 1.2 }], nail: ['iron metal', { ink: 0.8 }], chain: ['steel metal', { ink: 1 }],
+  dim: ['#9a9db0 plain', { ink: 0.6 }], dark: ['#2b3150 plain', { ink: 0.6 }], glow: ['glass skin', { lines: 0, ink: 0.6 }],
+  iron: ['iron metal', { ink: 1.2 }], nail: ['iron metal', { ink: 0.8 }], chain: ['steel metal', { ink: 1 }], rope: ['hemp rope', { ink: 1.1 }],
 }
 const rect = (x0: number, y0: number, x1: number, y1: number): V2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
 /** how wide the wood round the paper is */
@@ -40,7 +41,7 @@ export function lantern(put: Put, w: number, h: number, look: Look, key = '', at
   if (look === 'blank') { // two battens on its back, turned to us (the box itself is not turned here: whoever hangs it does that)
     for (const s of [-1, 1]) put('batten' + key + s, 'batten', moved(wood([[s * x * 0.52, -y * 0.86, -D - 0.02], [s * x * 0.52, y * 0.86, -D - 0.02]], Math.min(0.12, w * 0.16), 0.045, [0, 0, -1], { seed: key + s, n: 1, m: 1, edge: 0.012, chip: 0.01 }), to))
   }
-  const a = x - b * 0.7, c = y - b * 0.7; put('pane' + key, look === 'lit' ? 'glow' : 'dim', moved(loaf(FACE, rect(-a, -c, a, c), D - 0.07, D - 0.035, 0.008), to))
+  const a = x - b * 0.7, c = y - b * 0.7; put('pane' + key, look === 'lit' ? 'glow' : look === 'want' ? 'dark' : 'dim', moved(loaf(FACE, rect(-a, -c, a, c), D - 0.07, D - 0.035, 0.008), to))
   for (const s of [-1, 1]) {
     put('slat' + key + 'v' + s, 'slat', moved(wood([[s * (x - b / 2), -y + b, D - 0.045], [s * (x - b / 2), y - b, D - 0.045]], b, 0.09, [0, 0, 1], { seed: key + 'v' + s, n: 1, m: 1, edge: e, crooked: 0.003, open: true }), to))
     put('slat' + key + 'h' + s, 'slat', moved(wood([[-x, s * (y - b / 2), D - 0.045], [x, s * (y - b / 2), D - 0.045]], b, 0.1, [0, 0, 1], { seed: key + 'h' + s, n: 1, m: 1, edge: e, crooked: 0.003, chip: 0.006 }), to))
@@ -82,6 +83,18 @@ function arms(put: Put, key: string, x0: number, x1: number, y: number, wall: Wa
 function plate(put: Put, k: string, x: number, y: number, z: number): void {
   put('plate' + k, 'iron', loaf(FACE, rect(x - 0.1, y - 0.15, x + 0.1, y + 0.15), z - 0.03, z + 0.03, 0.015))
   for (const s of [-1, 1]) put('nail' + k + s, 'nail', bolt([x, y + s * 0.1, z + 0.03], [0, 0, 1], 0.028))
+}
+
+/** Small ones under the sign: two ropes from its lower beam (y = 0), and a rod from rope to rope for every row. */
+export function ladder(put: Put, rows: Row[], scale: number): void {
+  const x0 = Math.min(...rows.map(r => r.x0)) - 0.09, x1 = Math.max(...rows.map(r => r.x1)) + 0.09, low = Math.min(...rows.map(r => r.y - r.h / 2)) - 0.1, fat = Math.max(0.03, 0.012 / scale)
+  for (const x of [x0, x1]) put('rope' + x, 'rope', cord(Array.from({ length: 7 }, (_, i): V3 => [x, (low * i) / 6, OUT]), fat, { lump: 0.06, seed: 'ladder' + x }))
+  rows.forEach((r, i) => put('rod' + i, 'iron', rod([[x0 - 0.05, r.y - r.h / 2, OUT], [x1 + 0.05, r.y - r.h / 2, OUT]], Math.min(0.036, r.h * 0.05), 7)))
+}
+/** Lanterns at different heights, each on two strings of its own. */
+export function strings(put: Put, list: Row[], scale: number): void {
+  const fat = Math.max(0.022, 0.009 / scale)
+  list.forEach((r, i) => { for (const s of [0.25, 0.75]) { const x = r.x0 + (r.x1 - r.x0) * s; put('string' + i + s, 'rope', cord(Array.from({ length: 4 }, (_, k): V3 => [x, ((r.y - 0.02) * k) / 3, OUT]), fat, { lump: 0.04, seed: 's' + i })) } })
 }
 
 /** A frame with two chains in it. The big lantern between them climbs up on the chains: they go in at its top and come out below. */

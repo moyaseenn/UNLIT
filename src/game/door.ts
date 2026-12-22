@@ -3,11 +3,12 @@ import { sound } from '../audio'
 import { places } from '../content/town/all'
 import type { Engine } from '../engine/types'
 import { Floor, type Host, type Outcome } from '../stage/floor'
-import { codeOf } from '../stage/openers'
+import { needOf } from '../stage/openers'
 import { specOf, type StepName } from '../stage/spec'
 import type { Answer } from '../world/answers'
-import { BEACON, STAND, type Climb } from '../world/lot'
+import { BEACON, type Climb } from '../world/lot'
 import { shapeOf } from '../world/shape'
+import { spots } from '../world/shot'
 import type { Game } from './game'
 import { hangSign } from './sign'
 
@@ -31,17 +32,16 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   g.busy = true; g.input.free = false; g.input.let(); g.hints.clear()
   const [spec, engine] = await Promise.all([specOf(place, step), engineFor(plan.id)])
   stage.fit()
-  const frame = (): void => { const p = stage.plan; w.frame = { ...p.front, w: p.w, h: p.h } }
-  frame(); addEventListener('resize', frame)
-  stage.expect(...(spec.opener ? [codeOf(spec.opener)] : [spec.starter, spec.answers[0] ?? '']))
-  const down = hangSign(g, i, climb)
+  // the page says how much room the sign needs, and the camera takes the rest (stage/plan.ts, world/shot.ts)
+  const frame = (): void => { const p = stage.plan, b = stage.board(); w.frame = { w: p.w, h: p.h, x0: p.front.x0, x1: p.front.x1, floor: p.floor, text: { x0: b.x, y0: b.y, x1: b.x + b.wide, y1: b.y + b.rows * b.row } } }
+  stage.onPlan = frame; stage.expect(needOf(spec))
+  const down = hangSign(g)
   w.quiet(i); w.go({ k: 'stage', lot: i, climb }, 1.05)
   sound.music('code', { lit: g.lit(), voices: g.voices() })
-  const spot = l.s + STAND[climb].x * plan.flip
+  const spot = l.s + spots(climb, plan.flip).you[0]
   // nobody speaks before the picture stands still, or the bubbles hang in the wrong place
   await Promise.all([g.walkTo(spot), g.wait(1.08)])
   stage.el.classList.remove('away')
-  w.body.face = -plan.flip as 1 | -1
   const owner = w.places[i]!.owner!, board = w.answer(i, climb), before = back ? board.shown : null; w.settle()
   let last = ''
   const host: Host = {
@@ -51,10 +51,13 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
     draft: id => g.book.draft(id),
     keep: (id, code) => { last = code; g.book.keep(id, code) },
+    sign: down => { w.haul(!down); return g.wait(0.72) },
+    home: () => { w.haul(true); w.go({ k: 'stage', lot: i, climb, view: 'house' }, 1.25); return g.wait(1.3) },
   }
   // whoever is speaking moves their mouth and looks at you
   const talk = g.each(() => {
     const up = stage.owner.up
+    w.body.face = up && stage.listening ? -1 : 1 // you look at whoever speaks to you, and at the sign when it's your turn. The owner always stands on your left
     owner.voice = up ? 0.5 + 0.5 * Math.sin(g.clock * 19) * Math.sin(g.clock * 7.3) : 0
     if (up) owner.pose = 'talk'; else if (owner.pose === 'talk') owner.pose = 'idle'
   })
@@ -66,7 +69,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   addEventListener('mousedown', hold, true)
   let how: Outcome = 'left'
   try { how = await new Floor(stage, host, spec).play() } finally {
-    talk(); owner.voice = 0; stage.el.classList.add('away'); down(); removeEventListener('resize', frame); removeEventListener('mousedown', hold, true)
+    talk(); owner.voice = 0; stage.el.classList.add('away'); stage.onPlan = undefined; w.haul(true); down(); removeEventListener('mousedown', hold, true)
     w.quiet(-1); g.input.let(); g.input.free = true; g.busy = false
   }
   if (back) {

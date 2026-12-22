@@ -14,66 +14,22 @@ import { mothSvg } from '../moth/draw'
 import { Flame } from './flame'
 import { Nights } from './nights'
 import { seedOf, sheet, words } from './paper'
+import { FACE, LETTER, letters, LINE, plan, type Need, type Plan, type Rect } from './plan'
 import { Say } from './say'
 import { Wire } from './wire'
 
-export interface Rect {
-  x0: number
-  y0: number
-  x1: number
-  y1: number
-}
+export { plan, type Plan, type Rect } from './plan'
 
-export interface Plan {
-  w: number
-  h: number
-  /** one hundredth of the stage's height, never taller than a 16:9 screen allows */
-  u: number
-  code: number
-  /** where the camera puts the front of the building */
-  front: Rect
-  nights: Rect
-  wire: Rect
-  slip: Rect
-  text: Rect
-  keys: Rect
-}
-
-/**
- * Where everything goes on a screen of this size. The camera uses the same
- * numbers. `wide` is for whole programs: the order hangs over the building, the
- * lanterns get a thin strip, and the code has the rest of the height.
- */
-export function plan(w: number, h: number, wide = false): Plan {
-  const u = Math.min(h, w * 0.5625) / 100
-  const left = w * 0.485
-  const right = w - Math.max(14, w * 0.018)
-  const top = wide ? h * 0.205 : h * 0.31
-  const slip = wide ? { x0: w * 0.03, y0: h * 0.012, x1: w * 0.03 + Math.min(w * 0.385, u * 58), y1: top } : { x0: left + u * 10, y0: h * 0.09, x1: left + u * 10 + Math.min((right - left) * 0.52, u * 47), y1: top }
-  return {
-    w,
-    h,
-    u,
-    code: wide ? Math.max(17.5, Math.min(34, u * 2.55)) : Math.max(19, Math.min(46, u * 3.35)),
-    front: { x0: w * 0.03, y0: h * 0.07, x1: w * 0.415, y1: h * 0.93 },
-    nights: { x0: w * 0.43, y0: h * 0.2, x1: w * 0.43 + u * 5.6, y1: h * 0.86 },
-    wire: { x0: left, y0: 0, x1: right, y1: wide ? h * 0.195 : h * 0.3 },
-    slip,
-    text: { x0: left - u * 0.5, y0: top, x1: right, y1: h * 0.895 },
-    keys: { x0: left, y0: h * 0.915, x1: right, y1: h * 0.975 },
-  }
-}
-
-/** A board with letters on it, in dots of the page: its left upper corner, how big the letters are, how high a line is, how far in the first letter is, how wide one is, and how many lines and letters have room. */
+/** A board with letters on it, in dots of the page: its left upper corner, how big the letters are, how wide it is, how high a line is, how far in the first letter is, how wide one is, and how many lines have room. */
 export interface Boarding {
   x: number
   y: number
+  wide: number
   size: number
   row: number
   left: number
   letter: number
   rows: number
-  cols: number
   paper: { x: number; y: number; wide: number; high: number } | null
 }
 
@@ -98,10 +54,19 @@ export class Stage {
   private keys = document.createElement('div')
   private scrapEl: HTMLElement | null = null
   private prompts: Prompt[] = []
+  /** what this floor needs: sizes are settled once for all of it, so nothing on the stage ever jumps */
+  private need: Need = { lines: 3, cols: 24 }
   plan: Plan = plan(innerWidth, innerHeight)
   /** a whole program is being written, not one floor's */
   private big = false
+  get whole(): boolean {
+    return this.big
+  }
   onScrap?: () => void
+  /** the sizes are different now: the camera has to know */
+  onPlan?: () => void
+  /** somebody speaks and there is nothing to write yet, so you look at them */
+  listening = false
 
   constructor(parent: HTMLElement, opts: EditorOptions = {}) {
     this.el.className = 'stage'
@@ -132,8 +97,9 @@ export class Stage {
 
   /** Lay everything out again for the size of the window. */
   fit(w = innerWidth, h = innerHeight): void {
-    const p = (this.plan = plan(w, h, this.big))
+    const p = (this.plan = plan(w, h, this.need, this.big))
     this.el.style.setProperty('--u', `${p.u}px`)
+    this.el.style.setProperty('--words', `${p.words}px`)
     this.el.style.setProperty('--code', `${this.codeSize()}px`)
     const put = (el: HTMLElement, r: Rect): void => {
       el.style.left = `${r.x0}px`
@@ -153,6 +119,7 @@ export class Stage {
     this.flame.resize()
     this.flame.size = Math.max(26, this.codeSize() * 1.36)
     this.sheets()
+    this.onPlan?.()
   }
 
   /** Make room for a whole program, or go back to a floor's few lines. */
@@ -162,38 +129,28 @@ export class Stage {
     this.fit()
   }
 
-  /** How much code to expect here, so the letters can be big and never change size under the hand. */
-  private roomFor = { lines: 1, cols: 18 }
-  expect(...codes: string[]): void {
-    const rows = codes.map(c => c.split('\n'))
-    this.roomFor = { lines: Math.max(1, ...rows.map(r => r.length)), cols: Math.max(18, ...rows.flat().map(l => l.length)) }
-    this.regrow()
+  /** All the code this floor will show, and the biggest answer: the sign, the letters and the camera are made for that, and never change size under the hand. */
+  expect(need: Need): void {
+    this.need = need
+    this.fit()
   }
 
-  /** The board the letters are painted on and the paper with the order, in dots of the page. The sign in the street is built to this (game/door.ts). */
+  /** The board the letters are painted on and the paper with the order, in dots of the page. The sign in the street is built to this (game/sign.ts). */
   board(): Boarding {
-    const size = this.codeSize(), { text } = this.plan, mine = this.editor.code.split('\n'), s = this.slip
+    const size = this.codeSize(), { text } = this.plan, s = this.slip, row = size * LINE
     return {
-      x: text.x0, y: text.y0 + size * 0.5, size, row: size * (this.big ? 1.5 : 1.62), left: size * 1.9, letter: size * 0.6,
-      rows: Math.max(this.roomFor.lines, mine.length) + 1, cols: Math.max(this.roomFor.cols, ...mine.map(l => l.length)),
+      x: text.x0, y: text.y0, wide: text.x1 - text.x0, size, row, left: size * FACE.left, letter: size * LETTER, rows: Math.max(1, Math.floor((text.y1 - text.y0) / row + 0.02)),
       paper: s.hidden || s.classList.contains('away') ? null : { x: s.offsetLeft, y: s.offsetTop, wide: s.offsetWidth, high: s.offsetHeight },
     }
   }
   /** something about the board or the paper is different now */
   onBoard?: () => void
 
-  /** Short programs are written large. Long ones smaller, never below what can be read. */
+  /** Whoever writes more than anybody expected gets smaller letters, so it all stays on the sign. */
   private codeSize(): number {
-    const p = this.plan
-    if (this.big) return p.code
+    if (this.big) return this.plan.code
     const mine = this.editor?.code.split('\n') ?? ['']
-    const lines = Math.max(this.roomFor?.lines ?? 1, mine.length)
-    const widest = Math.max(this.roomFor?.cols ?? 18, ...mine.map(l => l.length))
-    // Under the last line there stays room for Glim's words and the tickets, so they never lie over the code.
-    const tall = (p.text.y1 - p.text.y0 - p.u * 12) / ((lines + 0.7) * 1.62)
-    const wide = (p.text.x1 - p.text.x0) / ((widest + 5) * 0.6)
-    const best = p.code * (lines <= 3 ? 1.46 : lines <= 6 ? 1.28 : lines <= 9 ? 1.12 : 1)
-    return Math.max(17.5, Math.min(best, Math.max(p.code * 0.66, Math.min(tall, wide))))
+    return letters(this.plan, mine.length, Math.max(1, ...mine.map(l => l.length)))
   }
 
   /** The code has more or longer lines than before. */
@@ -356,7 +313,7 @@ export class Stage {
   }
 
   talkSize(): number {
-    return Math.max(14.5, this.plan.u * 2.35)
+    return this.plan.words * 1.08
   }
 
   close(): void {

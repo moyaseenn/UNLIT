@@ -20,7 +20,7 @@ export const place: Place = {
     {
       task: {
         mode: 'body',
-        frame: 'class Box {\n  private int coins = 0;\n  void add(int n) { «coins += n;» }\n  int count() { «return coins;» }\n}\nBox red = new Box();\nBox blue = «new Box()»;\nred.add(first);\nred.add(second);\nblue.add(1);\nSystem.out.println(red.count());\nSystem.out.println(blue.count());',
+        frame: 'class Box {\n  private int coins = 0;\n  void add(int n) { «           » }\n  int count() { «             » }\n}\nBox red = new Box();\nBox blue = «         »;\nred.add(first);\nred.add(second);\nblue.add(1);\nSystem.out.println(red.count());\nSystem.out.println(blue.count());',
         checks: [
           { setup: 'int first = 5;\nint second = 4;', want: '9\n1' },
           { setup: 'int first = 0;\nint second = 2;', want: '2\n1' },

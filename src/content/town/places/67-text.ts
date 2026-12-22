@@ -20,7 +20,7 @@ export const place: Place = {
     {
       task: {
         mode: 'body',
-        frame: 'for (int i = 0; «i < word.length()»; i++) {\n  System.out.println(«word.charAt(i)»);\n}',
+        frame: 'for (int i = 0; «                 »; i++) {\n  System.out.println(«              »);\n}',
         checks: [
           { setup: 'String word = "INK";', want: 'I\nN\nK' },
           { setup: 'String word = "BREAD";', want: 'B\nR\nE\nA\nD' },

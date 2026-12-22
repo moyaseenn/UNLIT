@@ -15,7 +15,7 @@ import type { RepoView, RunReport } from '../engine/types'
 import { compare, shapeOf, type Shape } from '../world/shape'
 import { lastSaid } from './album'
 import { Desk, runKey } from './desk'
-import { codeOf, play as playOpener } from './openers'
+import { codeOf, needOf, play as playOpener } from './openers'
 import { Left } from './pick'
 import { readingTime } from './say'
 import { linesOf, Scene, Stopped, type Host } from './scene'
@@ -55,8 +55,11 @@ export class Floor extends Desk {
     addEventListener('resize', refit)
     try {
       stage.editor.setup({ lang: spec.lang, closing: false })
-      // Somebody who wrote here before comes back to their own lines, not to the small game before them.
-      const well = spec.opener && s.host.draft(spec.id) === null ? await this.open() : true
+      stage.expect(needOf(spec))
+      // Somebody who wrote here before comes back to their own lines, not to the wish and the small game before them.
+      const fresh = s.host.draft(spec.id) === null
+      await this.greet(fresh)
+      const well = spec.opener && fresh ? await this.open() : true
       await this.write(well)
       return 'lit'
     } catch (e) {
@@ -67,6 +70,7 @@ export class Floor extends Desk {
       removeEventListener('keydown', key, true)
       removeEventListener('resize', refit)
       s.leave()
+      stage.listening = false
       s.perf.stop()
       stage.nights.onPick = undefined
       stage.onScrap = undefined
@@ -76,6 +80,28 @@ export class Floor extends Desk {
   }
 
   // ---- before writing ----
+
+  /** Whoever wants something says so first, and you look at each other. Then the sign with the code comes down. A key is enough to go on. */
+  private async greet(fresh: boolean): Promise<void> {
+    const { s } = this
+    const { stage, spec, host } = s
+    stage.editor.write('')
+    host.board.want(null)
+    host.board.got(null)
+    if (fresh) {
+      stage.listening = true
+      s.owner(spec.ask)
+      stage.prompt([{ key: 'Enter', label: 'Go on', run: () => s.hurry() }])
+      try {
+        await s.rest(readingTime(spec.ask) + 700)
+      } finally {
+        stage.listening = false
+        stage.prompt([])
+        stage.owner.hide()
+      }
+    }
+    void host.sign?.(true)
+  }
 
   private async open(): Promise<boolean> {
     const { s } = this
@@ -87,7 +113,6 @@ export class Floor extends Desk {
     host.board.want(null)
     host.board.got(null)
     e.setup({ fixed: true })
-    stage.expect(codeOf(o))
     e.write(codeOf(o))
     stage.code.classList.add('fixed')
     await this.unfold(spec.folder)
@@ -122,7 +147,6 @@ export class Floor extends Desk {
     const n = spec.task.checks.length
     host.board.got(null)
     host.board.moth(null)
-    stage.expect(spec.starter, spec.answers[0] ?? '')
     const kept = host.draft(spec.id), gaps = kept !== null && spec.holes ? refill(spec.starter, spec.holes, kept) : null
     if (kept !== null && (gaps || !spec.holes)) e.write(kept, gaps)
     else e.write(spec.starter, spec.holes)
@@ -144,7 +168,6 @@ export class Floor extends Desk {
     stage.order(spec.job)
     s.lanterns(0)
     await this.unfold(spec.task.exercise)
-    s.owner(spec.ask)
     await s.arrive()
     this.busy = false
     // The first two nights take turns until the first key, so it shows what moves and what stays.
@@ -353,6 +376,17 @@ export class Floor extends Desk {
     host.sound('lit')
     stage.flame.mood = 'proud'
     stage.flame.burst(stage.flame.x, stage.flame.y - 20, 18, 220)
+    if (host.home) {
+      // First the small letters under the sign, lit. Then the sign is out of the way and the whole house says it.
+      await this.s.rest(this.fast ? 250 : 900)
+      stage.order(null)
+      stage.wire.clear()
+      stage.nights.set(0)
+      const lamp = host.lamp()
+      void stage.flame.go(lamp.x, lamp.y, 420).then(() => stage.flame.show(false))
+      await this.s.until(host.home())
+    }
+    stage.listening = true
     stage.prompt([{ key: 'Enter', label: 'Climb it', run: () => this.s.hurry() }])
     this.s.owner(spec.done)
     await this.s.rest(readingTime(spec.done) + 900)

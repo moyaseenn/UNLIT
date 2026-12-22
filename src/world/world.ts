@@ -27,6 +27,7 @@ import { nameMesh } from './letters'
 import { BEACON, CLIMBS, DOOR, H, HIGH, LOW, OWNER, PERCH, ROOF, spanOf, type Climb } from './lot'
 import { Pen, Sink, SIZES, wedges, type V3 } from './pen'
 import { Folk, type Colours, type Holds } from './people'
+import { easel as easelOf, shotOf, spots, type Frame, type ShotKind } from './shot'
 import { Sky } from './sky'
 import { FACADE, useStrip, yawAt, type Lot } from './strip'
 import { Swarm, Theft } from './swarm'
@@ -44,9 +45,8 @@ const ease = (t: number): number => t * t * (3 - 2 * t)
 /** How far a lamp reaches while it comes on. A real one glows first and then gets bright, all within a quarter of a second, and how bright it is goes with the square of how far it reaches */
 const comesOn = (t: number): number => Math.sqrt(ease(Math.min(1, t)))
 
-/** Where on the screen the building goes while code is being written, in CSS pixels. */
-export interface Frame { x0: number; x1: number; y0: number; y1: number; w: number; h: number }
-export type Shot = { k: 'walk' } | { k: 'stage'; lot: number; climb: Climb } | { k: 'pose'; pose: Pose }
+/** On the stage there are two pictures: close to the two people while a program is written, and the whole answer once it's right (shot.ts). */
+export type Shot = { k: 'walk' } | { k: 'stage'; lot: number; climb: Climb; view?: ShotKind } | { k: 'pose'; pose: Pose }
 
 interface Glow {
   /** 0 dark, 1 to 3 floors, 4 everything but the beacon, 5 all of it */
@@ -160,7 +160,8 @@ export class World {
   motions: Motion[] = []
   /** the pole goes up: something is about to be lit */
   raise = 0
-  frame: Frame = { x0: 0, x1: 1, y0: 0, y1: 1, w: 1, h: 1 }
+  /** the room the page leaves for the picture while code is written (stage/plan.ts) */
+  frame: Frame = { w: 1, h: 1, x0: 0, x1: 0.5, floor: 0.8, text: { x0: 0.5, y0: 0.3, x1: 1, y1: 0.6 } }
 
   private bones = new Bones()
   private folkMat: RawShaderMaterial
@@ -334,12 +335,6 @@ export class World {
   sign: Sign | null = null
   easel: Easel | null = null
   hang(face: Face | null): Sign | null { this.sign?.dispose(); return (this.sign = face && this.paint ? new Sign(this, face) : null) }
-  /** Which spot of the picture is where on the plane z metres before the wall, once the camera stands square on to a floor. */
-  glass(i: number, n: Climb, z: number): { metres: number; at(px: number, py: number): { x: number; y: number } } {
-    const l = this.lot(i), p = pose(); this.stage(i, n, p)
-    const dx = p.eye.x - l.x, dz = p.eye.z - l.z, ex = dx * l.tx + dz * l.tz, ez = FACADE - (dx * l.tz - dz * l.tx), f = this.frame, metres = (2 * (ez - z) * Math.tan((p.fov * Math.PI) / 360)) / f.h
-    return { metres, at: (px, py) => ({ x: ex + (px - f.w / 2) * metres, y: p.eye.y - l.y - (py - f.h / 2) * metres }) }
-  }
   /** How far out the front of a building comes at this spot, in metres from its wall, or null when there is nothing to hold on to (or something sticks out too far). */
   wall(i: number, x: number, y: number): number | null {
     const l = this.lot(i), p = this.places[i], at = this.out(l, x, y, 3), to = this.out(l, x, y, 2)
@@ -392,7 +387,7 @@ export class World {
     w.s = b.x + w.lead
     const p = this.goal
     if (this.shot.k === 'walk') this.street(w.s, w.lift, p)
-    else if (this.shot.k === 'stage') this.stage(this.shot.lot, this.shot.climb, p)
+    else if (this.shot.k === 'stage') this.stage(this.shot.lot, this.shot.climb, this.shot.view ?? 'close', p)
     else copy(p, this.shot.pose)
     this.since += dt
     const t = ease(Math.min(1, this.since / this.length))
@@ -406,17 +401,20 @@ export class World {
     const st = this.island.strip, a = st.angleAt(s), R = st.radiusAt(s), y = st.smoothY(s) + lift, k = st.side, r = this.rig, far = r.dist * Math.max(1, 1.45 / Math.max(0.6, this.camera.aspect))
     out.eye.set((R + k * far) * Math.cos(a), y + r.up, (R + k * far) * Math.sin(a)); out.look.set(R * Math.cos(a), y + r.aim, R * Math.sin(a)); out.fov = 35
   }
-  /** Square on to one floor of a building, with the building pushed over to its own side of the screen. */
-  private stage(i: number, n: Climb, out: Pose): void {
-    const l = this.lot(i), flip = this.island.lots[i]!.flip, f = this.frame, tan = Math.tan((35 * Math.PI) / 360)
-    // what has to be in the picture: the answer, the socket and whoever stands beside it
-    let x0 = -5.5, x1 = 3.5
-    if (n === 2) { x0 = -3.5; x1 = 5.5 } else if (n === 3) { x0 = -3.9; x1 = 3.9 } else if (n === 1) { x0 = -3.7; x1 = 4.2 }
-    if (flip < 0) [x0, x1] = [-x1, -x0]
-    const px = Math.min((f.x1 - f.x0) / (x1 - x0), (f.y1 - f.y0) / 6.6), high = f.h / px, dist = high / 2 / tan
-    const mid = (x0 + x1) / 2, off = (f.w / 2 - (f.x0 + f.x1) / 2) / px, up = n * H + 3.1 + ((f.y0 + f.y1) / 2 - f.h / 2) / px
-    const e = this.out(l, mid + off, up, SIGN + dist), t = this.out(l, mid + off, up, SIGN)
-    out.eye.set(...e); out.look.set(...t); out.fov = 35
+  /** One of the two pictures of a program, as the numbers of the page want it. */
+  private stage(i: number, n: Climb, kind: ShotKind, out: Pose): void {
+    const l = this.lot(i), v = shotOf(kind, n, this.island.lots[i]!.flip, this.frame).view
+    out.eye.set(...this.out(l, ...v.eye)); out.look.set(...this.out(l, ...v.look)); out.fov = v.fov
+  }
+  private hoist = { now: 1, to: 1 }
+  /** Bring the sign down in front of the camera, or haul it up again. */
+  haul(up: boolean): void { this.hoist.to = up ? 1 : 0 }
+  private rigging(dt: number): void {
+    const h = this.hoist, way = h.to - h.now, s = this.shot
+    h.now += Math.sign(way) * Math.min(Math.abs(way), dt / (h.to ? 0.55 : 0.7))
+    if (s.k === 'stage') { const l = this.lot(s.lot), e = easelOf(s.climb, this.island.lots[s.lot]!.flip, this.frame); this.easel = { at: this.out(l, ...e.at), yaw: yawAt(l.s) + e.turn, m: e.m, up: 1 } }
+    if (this.easel) this.easel.up = h.to ? h.now * h.now : 1 - ease(1 - h.now)
+    if (s.k !== 'stage' && h.now >= 1) this.easel = null
   }
   project(p: V3): { x: number; y: number } {
     const v = P0.set(...p).project(this.camera)
@@ -451,7 +449,7 @@ export class World {
     for (const l of this.ground.ledges(b.x, 1)) if ((l.lit || l.stone) && b.x > l.x0 && b.x < l.x1) { const y = topAt(l, b.x); if (y <= b.y + 0.05 && y > under) under = y }
     this.spot.position.set(k.group.position.x, under, k.group.position.z); this.spot.rotation.y = yaw; this.spot.scale.setScalar(Math.max(0.35, 1 - (b.y - under) * 0.16))
 
-    this.aim(dt)
+    this.aim(dt); this.rigging(dt)
     this.lights()
     this.show(i, dt)
     this.crowd(dt)
@@ -555,8 +553,10 @@ export class World {
   /** What an owner does with themselves: shiver in the dark, call you over, watch you work, and get back to it once the light is on. */
   private keeper(p: Place, level: number, at: number): void {
     if ((this.alarms.get(p.i) ?? 0) > this.clock) { p.owner!.pose = 'startle'; return }
-    const o = p.owner!, l = this.lot(p.i), flip = this.island.lots[p.i]!.flip, q = OWNER[Math.min(3, level === 5 ? 0 : level) as Climb], near = Math.abs(l.s - this.body.x) < 9
-    this.stand(o, l, q.x * flip, q.y, q.y ? 0.72 : 0.95); o.yaw = yawAt(l.s) + 0.3 * flip
+    const o = p.owner!, l = this.lot(p.i), flip = this.island.lots[p.i]!.flip, near = Math.abs(l.s - this.body.x) < 9, s = this.shot
+    // while you write they stand where the picture wants them: on your left, turned a little towards the sign, or towards you when they speak
+    const q = OWNER[Math.min(3, level === 5 ? 0 : level) as Climb], here = s.k === 'stage' && s.lot === p.i, [x, y, z] = here ? spots(s.climb, flip).owner : [q.x * flip, q.y, q.y ? 0.72 : 0.95]
+    this.stand(o, l, x, y, z); o.yaw = yawAt(l.s) + (here ? (o.pose === 'talk' ? 0.62 : 0.4) : 0.3 * flip)
     if (o.pose !== 'talk') o.pose = level === 5 ? (near ? 'wave' : 'work') : near ? (this.shot.k === 'stage' ? 'point' : 'beckon') : 'cold'
     o.look = near ? this.kid.light : null
     void at
@@ -612,7 +612,6 @@ export class World {
     }
   }
 }
-const SIGN = 1
 /** The player runs 1.6 metres out from the houses. Everybody else stays behind that, this far out at most: nobody ever stands between the player and us. */
 const BEHIND = 1.25
 const RAY = new Raycaster()
