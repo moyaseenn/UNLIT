@@ -10,7 +10,7 @@ import { veilMaterial, veilMesh } from '../render/paint/veil'
 import { BELT, loadNight } from '../render/paint/night'
 import { sea } from '../physics/sea'
 import { Boats } from './boats'
-import { seaGeometry } from '../render/paint/sea'
+import { ROADS, seaGeometry } from '../render/paint/sea'
 import { LAMPS, ZONES } from '../render/shaders'
 import { Answer } from './answers'
 import { Sign, type Easel, type Face } from './sign'
@@ -34,8 +34,9 @@ import { Gulls } from './birds'
 import type { Extra, Island } from './island'
 import { brought, Raiser } from './raise'
 import { geometry, solids, type Ready } from './ready'
+import type { Wall } from './life/moth/seats'
 import { under } from './roost'
-import type { Halo, Notes } from './kit'
+import type { Halo, Lamp as Burning, Notes } from './kit'
 import { nameMesh, paintedNames } from './letters'
 import { BEACON, boardOf, CLIMBS, DOOR, H, HIGH, LOW, PERCH, ROOF, spanOf, type Climb } from './lot'
 import { Pen, Sink, SIZES, type V3 } from './pen'
@@ -65,6 +66,16 @@ interface Seen { now: View; spot: Spot; dt: number }
 const BOARD = new Vector3(), POST = new Vector3()
 /** How far a lamp reaches while it comes on. A real one glows first and then gets bright, all within a quarter of a second, and how bright it is goes with the square of how far it reaches */
 const comesOn = (t: number): number => Math.sqrt(ease(Math.min(1, t)))
+/** How bright a lamp's road on the water is: the biggest ones (25 metres of light) throw all of it, every one half as big a little less, a window lamp thinner strokes. A lamp that is just going out gets small first, and its road with it */
+const shine = (r: number): number => (r <= 0 ? 0 : Math.min(1, r / 2.5) * Math.min(1, Math.max(0.7, 1 + 0.085 * Math.log2(r / 24))))
+/** Which road is this lamp's? A house that was built again has new lamps in the old places, those go on with the old roads. -1: it has none */
+const roadOf = (of: (Burning | null)[], kept: Uint8Array, l: Burning): number => {
+  for (let i = 0; i < of.length; i++) if (of[i] === l) return i
+  for (let i = 0; i < of.length; i++) { const o = of[i]; if (o && !kept[i] && o.p[0] === l.p[0] && o.p[1] === l.p[1] && o.p[2] === l.p[2]) return i }
+  return -1
+}
+/** Does a road already lie so close to this lamp that both would be one (whatever hangs over it)? */
+const roadBy = (to: Vector4[], on: Float32Array, p: V3): boolean => { for (let i = 0; i < on.length; i++) if (on[i]! > 0 && Math.abs(to[i]!.x - p[0]) < 1.2 && Math.abs(to[i]!.z - p[2]) < 1.2) return true; return false }
 
 /** On the stage there are two pictures: close to the two people while a program is written, and the whole answer once it's right (shot.ts). Something bigger than a floor (a building site) brings a camera of its own. */
 export type Shot = { k: 'walk' } | { k: 'stage'; lot: number; climb: Climb; view?: ShotKind; lens?: (f: Frame) => Lens } | { k: 'pose'; pose: Pose }
@@ -159,6 +170,8 @@ export class Lift {
   brace = 0
   /** somebody else decides: 'up', 'down', or nobody */
   order: 'up' | 'down' | 'stay' | null = null
+  /** The other one of us rides it alone, over there: so high above the ground are their boots, and so high is the platform here (game/together.ts) */
+  theirs: number | null = null
   private wait = 0
   private i: number
   constructor(private w: World, l: Lot, readonly way: { x0: number; x1: number; lo: number; hi: number; z: number; draw(p: Pen): void }, home: Place) {
@@ -187,7 +200,10 @@ export class Lift {
     this.shone = light
     // down on the ground it carries everybody, like the street, and while it falls it takes along whoever stands on it
     this.ledge.lit = light || !!this.slips || this.y < lo + 0.01
-    if (this.slips) { this.fall(dt, this.slips); this.wait = 0; this.ledge.y = base + this.y; this.group.position.y = base + this.y; return }
+    if (this.slips || this.theirs !== null) {
+      if (this.slips) this.fall(dt, this.slips); else { const to = Math.max(lo, Math.min(hi, this.theirs!)); this.y += (to - this.y) * (1 - Math.exp(-14 * dt)); this.v = 0 }
+      this.wait = 0; this.ledge.y = base + this.y; this.group.position.y = base + this.y; return
+    }
     this.wait = here ? this.wait + dt : Math.max(0, this.wait - dt * 0.4)
     const go = !light ? 0 : this.order === 'stay' ? 0 : this.order === 'up' || (this.order !== 'down' && here && this.wait > 0.3) ? 1 : this.y > lo && (this.order === 'down' || this.wait <= 0) ? -1 : 0
     const left = go > 0 ? hi - this.y : this.y - lo, top = go > 0 ? 3.7 : 2.8, want = go * Math.min(top, Math.sqrt(Math.max(0, 2 * 3.2 * left)))
@@ -608,7 +624,7 @@ export class World {
     const cam = this.camera, look = this.now.look
     RIGHT.set(f.tx, 0, f.tz); OUT.set(-f.tz, 0, f.tx)
     HEAD.set(k.group.position.x, b.y + 1.12, k.group.position.z)
-    this.moths.update(dt, { lantern: k.group.visible ? this.gather(dt) : null, face: HEAD, wall: P0.set(f.x + f.tz * FACADE, 0, f.z - f.tx * FACADE), out: OUT, ground: under, eye: cam.position, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), calm: this.shot.k === 'stage' ? 1 : 0, lamps: this.places.flatMap(p => p ? p.notes.halos.flatMap((h, n) => h.power > 0.85 && h.size > 0.6 && h.size < 1.6 && this.past(h.zone, h.p) > 0.5 ? [{ id: `${p.i}.${n}`, p: { x: h.p[0], y: h.p[1], z: h.p[2] } }] : []) : []) })
+    this.moths.update(dt, { lantern: k.group.visible ? this.gather(dt) : null, face: HEAD, wall: P0.set(f.x + f.tz * FACADE, 0, f.z - f.tx * FACADE), out: OUT, ground: under, eye: cam.position, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), calm: this.shot.k === 'stage' ? 1 : 0, nook: this.nook(), lamps: this.places.flatMap(p => p ? p.notes.halos.flatMap((h, n) => h.power > 0.85 && h.size > 0.6 && h.size < 1.6 && this.past(h.zone, h.p) > 0.5 ? [{ id: `${p.i}.${n}`, p: { x: h.p[0], y: h.p[1], z: h.p[2] } }] : []) : []) })
     this.dust(under)
     this.crumbs.update(dt, RIGHT, UP)
     LEFT.set(1, 0, 0).applyQuaternion(cam.quaternion); TOP.set(0, 1, 0).applyQuaternion(cam.quaternion); BACK.set(0, 0, 1).applyQuaternion(cam.quaternion)
@@ -676,15 +692,35 @@ export class World {
     all.sort((a, b) => a.d - b.d)
     const n = Math.min(all.length, LEVELS[ink.level]!.lamps, LAMPS), cut = all[n]?.d ?? 1e9 // the last ones that still fit fade out before they drop out, so none ever pops
     for (let k = 0; k < n; k++) { const l = all[k]!; ink.lamps[k]!.set(l.x, l.y, l.z, this.paint ? l.r * Ink.breath(l.x * 3.1 + l.y * 1.7, now) * Math.min(1, 0.05 + (cut - l.d) * 0.4) : l.r); ink.only[k]!.set(l.only?.[0] ?? -1e5, l.only?.[1] ?? 1e5) }
-    ink.shared.uLampN!.value = n; if (this.paint) this.mirror()
+    ink.shared.uLampN!.value = n; if (this.paint) this.mirror(dt)
   }
-  /** The lamps the sea in front of the quay throws back to us: those twelve that reach our eye the brightest. Each is one road of light on the water, like on every harbour at night. */
-  private mirror(): void {
-    const eye = this.camera.position, to = this.ink.sea.uniforms.uGlint!.value as Vector4[], all: { p: V3; w: number }[] = []
-    const see = (p: V3, r: number): void => { all.push({ p, w: (r * r) / Math.max(1, (p[0] - eye.x) ** 2 + (p[1] - eye.y) ** 2 + (p[2] - eye.z) ** 2) }) }
-    for (const q of this.places) if (q) for (const l of q.notes.lamps) if (this.past(l.zone, l.p) > 0) see(l.p, l.r)
-    all.sort((a, b) => b.w - a.w); const cut = all[to.length]?.w ?? 0 // whoever is about to drop out has faded before
-    to.forEach((g, i) => { const l = all[i]; if (l) g.set(l.p[0], l.p[1], l.p[2], 0.3 * Math.min(1, (l.w / Math.max(cut, 1e-6) - 1) * 4)); else g.w = 0 })
+  /** The roads of light on the water: whose each one is, how much of it is there, 0 to 1, whether its lamp is still in the picture, and where the camera was one picture ago */
+  private roads = { of: new Array<Burning | null>(ROADS).fill(null), on: new Float32Array(ROADS), kept: new Uint8Array(ROADS), from: new Vector3() }
+  /**
+   * The lamps the sea in front of the quay throws back to us. Each is one road of light on the water, like in every harbour at night. A lamp and its road stand in the same upright strip of the picture,
+   * so a road stays as long as its lamp burns and that strip is in it, whatever the camera does, and it goes along with a lamp that moves (the ferry rocks, the balloon flies). Whoever comes new gets a place that is free, the strongest first, and lamps that hang over each other share one.
+   */
+  private mirror(dt: number): void {
+    const eye = this.camera.position, look = this.now.look, to = this.ink.sea.uniforms.uGlint!.value as Vector4[], { of, on, kept, from } = this.roads
+    const long = Math.hypot(look.x - eye.x, look.z - eye.z) || 1, fx = (look.x - eye.x) / long, fz = (look.z - eye.z) / long, half = Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect
+    const cut = from.distanceToSquared(eye) > 150; from.copy(eye); kept.fill(0) // another picture altogether: there everything is in place at once
+    /** how far beside the middle of the picture a lamp stands. 1 is the edge */
+    const aside = (p: V3): number => { const x = p[0] - eye.x, z = p[2] - eye.z, d = x * fx + z * fz; return d < 1 ? 9 : Math.abs(x * fz - z * fx) / (d * half) }
+    for (const q of this.places) if (q) for (const l of q.notes.lamps) {
+      const i = roadOf(of, kept, l), past = i < 0 ? 0 : this.past(l.zone, l.p), k = shine(l.r); if (past <= 0 || k <= 0 || aside(l.p) > 1.25) continue
+      of[i] = l; kept[i] = 1; on[i] = Math.min(1, on[i]! + dt / 1.2); to[i]!.set(l.p[0], l.p[1], l.p[2], on[i]! * comesOn(past / 2.4) * k)
+    }
+    for (let i = 0; i < ROADS; i++) if (!kept[i]) { of[i] = null; on[i] = to[i]!.w = 0 }
+    for (let i = 0, most = this.ink.level < 2 ? ROADS / 2 : ROADS; i < most; i++) { // (a weak computer has fewer)
+      if (on[i]! > 0) continue
+      let best: Burning | null = null, w = 0
+      for (const q of this.places) if (q) for (const l of q.notes.lamps) {
+        const k = (l.r * l.r) / Math.max(1, (l.p[0] - eye.x) ** 2 + (l.p[1] - eye.y) ** 2 + (l.p[2] - eye.z) ** 2)
+        if (k > w && aside(l.p) < 1.2 && this.past(l.zone, l.p) > 0 && !roadBy(to, on, l.p)) { best = l; w = k }
+      }
+      if (!best) break
+      of[i] = best; on[i] = cut || aside(best.p) > 1.05 ? 1 : 0.01; to[i]!.set(...best.p, on[i]! * comesOn(this.past(best.zone, best.p) / 2.4) * shine(best.r)) // whoever comes in at the edge of the picture has their road already
+    }
   }
   /** The same sum the shader does: metres since the light went by. */
   past(i: number, p: V3): number {
@@ -729,10 +765,18 @@ export class World {
     const p = this.kid.light, m = this.moths.nearest(p), s = this.shot; if (m && m.far < 0.5) return SEEN.set(m.moth.x, m.moth.y, m.moth.z)
     const o = s.k === 'stage' && !s.lens ? this.places[s.lot]?.owner : null; return o ? SEEN.copy(o.at).setY(o.at.y + o.tall * 0.9) : null
   }
+  /** The wall behind her while she writes: left of the board and over everybody's heads. There the small moths sit down (life/moth/seats.ts) */
+  private nook(): { id: string; wall: () => Wall } | null {
+    const s = this.shot, p = s.k === 'stage' && !s.lens ? this.places[s.lot] : null; if (s.k !== 'stage' || !p?.parts.length || p.thing) return null
+    return { id: `${this.island.id}/${s.lot}/${s.climb}`, wall: () => {
+      const l = this.lot(s.lot), { owner, you } = spots(s.climb, this.island.lots[s.lot]!.flip), [x, y, z] = this.out(l, 0, you[1], 0)
+      return { solid: p.parts.map(m => ({ p: m.geometry.getAttribute('position').array, i: m.geometry.index!.array })), at: { x, y, z }, right: { x: l.tx, y: 0, z: l.tz }, out: { x: -l.tz, y: 0, z: l.tx }, x0: owner[0] - 0.45, x1: you[0] + 0.5, y0: 1.5, y1: 3.1, z0: -0.7, z1: 0.75, best: 2.15, free: (at, up) => up > 2.15 || (up > 1.65 && at > owner[0] + 1.1) } // (what the owner says hangs beside or right over their head)
+    } }
+  }
   /** Where the small moths gather: at the flame. In the first picture they stay in the street, or they'd fly right in front of the name of the game. While somebody reads they stay behind her, close to the wall, or they'd fly right through the code. */
   private gather(dt: number): Vector3 {
     const s = this.shot, m = this.swarm
-    if (s.k === 'stage' && !s.lens) { const [x, y] = spots(s.climb, this.island.lots[s.lot]!.flip).you; P1.set(...this.out(this.lot(s.lot), x - 0.95, y + 2.05, 0.3)) } else if (this.hung) P1.copy(this.kid.group.position).setY(this.kid.group.position.y + 1); else P1.copy(this.glim.moths)
+    if (s.k === 'stage' && !s.lens) { const [x, y] = spots(s.climb, this.island.lots[s.lot]!.flip).you; P1.set(...this.out(this.lot(s.lot), x - 0.95, y + 2.35, 0.3)) } else if (this.hung) P1.copy(this.kid.group.position).setY(this.kid.group.position.y + 1); else P1.copy(this.glim.moths)
     return m.distanceToSquared(P1) > 400 ? m.copy(P1) : m.lerp(P1, s.k === 'stage' ? Math.min(1, dt * 2.5) : 1)
   }
   private readonly swarm = new Vector3()

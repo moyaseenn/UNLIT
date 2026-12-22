@@ -5,6 +5,8 @@ import { SEA, SEA_WAVES } from '../../physics/sea'
 
 /** how many things can lie in the water of one picture: boats, buoys, posts */
 export const FLOATS = 10
+/** as many lamps can have their road of light on the water in one picture (world.ts, mirror): in the title 57 burn, and those that hang over each other share one */
+export const ROADS = 24
 /** The water in front of the quay is a real skin that goes up and down on the stone: so many metres out, one row every step along the wall. Further away it is flat, nobody sees ten centimetres from there. */
 const SKIN = 30, STEP = 0.42, COLS = 240, ROWS = 34
 export function seaGeometry(): BufferGeometry {
@@ -36,12 +38,14 @@ void main() {
 }`
 
 export const PAINT_SEA_FRAG = /* glsl */ `precision highp float; precision highp int; precision highp sampler2D;
-in vec3 vW; in float vFlat; uniform sampler2D tNoise; uniform vec3 cameraPosition, uSkyInk[4]; uniform vec4 uGlint[12], uGlintC[12], uMoonAt, uAfloat[${FLOATS}], uAfloatB[${FLOATS}]; uniform vec3 uAfloatC[${FLOATS}]; uniform vec2 uMoonDir; uniform int uFrom; uniform mat4 viewMatrix;
+in vec3 vW; in float vFlat; uniform sampler2D tNoise; uniform vec3 cameraPosition, uSkyInk[4]; uniform vec4 uGlint[${ROADS}], uGlintC[${ROADS}], uMoonAt, uAfloat[${FLOATS}], uAfloatB[${FLOATS}]; uniform vec3 uAfloatC[${FLOATS}]; uniform vec2 uMoonDir; uniform int uFrom; uniform mat4 viewMatrix;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 ${SEA}${RING}
 float nz(vec2 p) { return texture(tNoise, p).r; }
 void main() {
   vec2 P = vW.xz; vec4 wall = seaWall(P);
+  // The sea ends one whole row of dots before the end of the world (the camera sees 1200 metres). A row that is half sea and half sky shone through both, a light line along the horizon.
+  if (gl_FragCoord.w - fwidth(gl_FragCoord.w) < 1. / 1199.) discard;
   if (vFlat > .5) { // here lies the skin
     float inside = ringIn(), R = inside > .5 ? uShore.x : uShore.y, r = length(P), d = (inside > .5 ? R - r : r - R) + (R > 0. ? ringOut(P, R) : 0.);
     if (R > 0. && d > -.4 && d < ${SKIN - 1}.) { float st = ringStep(R), a = atan(P.y, P.x) / st - floor(atan(cameraPosition.z, cameraPosition.x) / st + .5), n = 6.2831853 / st; a = mod(a + n * .5, n) - n * .5; if (abs(a) < ${COLS / 2 - 1}.) discard; }
@@ -73,15 +77,23 @@ void main() {
   vec3 c0 = uSkyInk[0], c1 = uSkyInk[1], c2 = uSkyInk[2], c3 = uSkyInk[3], deep = c3 * .30 + vec3(0., .010, .014);
   // the sky in it: bright over the horizon, dark further up
   vec3 m = mix(mix(c0, c1, .45) * .82, c3 * .55, smoothstep(.03, .62, up));
-  // the town in it: where does this look meet the wall, and how high up
-  float into = dot(normalize(Rf.xz), wall.xy); if (into > .05 && wall.z < 60. && seaOn(P + normalize(Rf.xz) * wall.z / into, uShore.x > 0. ? uShore.x : uShore.y, .6) > .5) {
-    float y = vW.y + up * wall.z / into; float roofs = 8. + 3.4 * nz(vec2(atan(P.y, P.x) * 5., .37));
-    m = mix(m, mix(c3 * .55, vec3(.33, .19, .20), .42 + .4 * smoothstep(9., 2.6, y)), smoothstep(roofs + .8, roofs - .4, y) * .85); vec3 stone = mix(vec3(.055, .060, .080), vec3(.150, .130, .165), smoothstep(.2, 2.5, y)); m = mix(m, stone, smoothstep(2.75, 2.45, y));
+  // The town in it: where does this look meet the wall, and how high up. No ripple lies quite across our look (in a harbour they come back from every wall and every boat), so each one also pushes its piece of
+  // the picture aside, this way or that, and the more the further it is to the wall. That's why nothing upright stays upright in moving water: its edge is torn into dashes that get longer towards us (water.md, the white bow).
+  // The waves we see push with the lean they have, the ones too small to see are thin rows of the brush that run towards the wall as fast as a ripple does.
+  float R0 = uShore.x > 0. ? uShore.x : uShore.y; vec2 way = normalize(Rf.xz), back = V.xz / length(V.xz);
+  float askew = (nz(P * .021 + vec2(uTime * .004, 9.)) + .6 * nz(P.yx * .067 + vec2(5., -uTime * .006)) - .8) * 8., row = nz(vec2(seaPast(P) * R0 * .018 + uTime * .02, wall.z * .156 + uTime * .14)) - .5;
+  vec2 push = vec2(back.y, -back.x) * 2. * V.y * (dot(g, back) * askew + row * .75); // metres to the side for every metre between here and what we see mirrored
+  float into = dot(way, wall.xy), go = wall.z / max(into, .05), town = into > .05 && wall.z < 60. ? seaOn(P + way * go + push * go, R0, .25 + .012 * go) : 0.;
+  float behind = 0.; // the town, or a hull, stands between the water here and the moon
+  if (town > .01) {
+    float y = vW.y + up * go, roofs = 8. + 3.4 * nz(vec2(atan(P.y, P.x) * 5., .37));
+    vec3 there = mix(m, mix(c3 * .55, vec3(.33, .19, .20), .42 + .4 * smoothstep(9., 2.6, y)), smoothstep(roofs + .8, roofs - .4, y) * .85), stone = mix(vec3(.055, .060, .080), vec3(.150, .130, .165), smoothstep(.2, 2.5, y));
+    m = mix(m, mix(there, stone, smoothstep(2.75, 2.45, y)), town); behind = town * smoothstep(roofs + .8, roofs - .4, y);
   }
-  vec3 pale = max(m, c1 * .40); // even in front of the dark stone a little of the sky is in every light stroke
-  if (near >= 0) { // the hull in it
-    vec4 a = uAfloat[near], b = uAfloatB[near]; float big = length(a.zw); vec2 u = a.zw / big, v = vec2(-u.y, u.x), q = P - a.xy, o = vec2(dot(q, u) / big, dot(q, v) / b.x), dd = vec2(dot(Rf.xz, u) / big, dot(Rf.xz, v) / b.x);
-    float A = dot(dd, dd), B = dot(o, dd), C = dot(o, o) - 1., D = B * B - A * C; if (C <= 0.) m = pale = uAfloatC[near] * .22; else if (D > 0. && B < 0.) { float t = (-B - sqrt(D)) / A, x = o.x + t * dd.x, y = t * Rf.y, top = b.y * (1. + .55 * x * x), in1 = smoothstep(top + .05, top - .03, y) * .92; vec3 hull = uAfloatC[near] * (y > top * .74 ? .74 : .40); m = mix(m, hull, in1); pale = mix(pale, hull * 1.1, in1); }
+  float hidden = 0.; vec3 pale = max(m, c1 * .40); // even in front of the dark stone a little of the sky is in every light stroke
+  if (near >= 0) { // The hull in it. A bow leans out, so a boat is longer at the top than in the water, and its mirror picture too (flare: how much longer for every metre up)
+    vec4 a = uAfloat[near], b = uAfloatB[near]; float big = length(a.zw); vec2 u = a.zw / big, v = vec2(-u.y, u.x), q = P - a.xy + push * max(nearest, 0.), o = vec2(dot(q, u) / big, dot(q, v) / b.x), dd = vec2(dot(Rf.xz, u) / big, dot(Rf.xz, v) / b.x);
+    float flare = big > 1. ? .10 / b.y * Rf.y : 0., A = max(dot(dd, dd) - flare * flare, 1e-5), B = dot(o, dd) - flare, C = dot(o, o) - 1., D = B * B - A * C; if (C <= 0.) { m = pale = uAfloatC[near] * .22; hidden = 1.; } else if (D > 0. && B < 0.) { float t = (-B - sqrt(D)) / A, x = o.x + t * dd.x, y = t * Rf.y, top = b.y * (1. + .55 * x * x), in1 = smoothstep(top + .05, top - .03, y) * .92; vec3 hull = uAfloatC[near] * (y > top * .74 ? .74 : .40); m = mix(m, hull, in1); pale = mix(pale, hull * 1.1, in1); hidden = in1; }
   }
   // painted: a few clear tones, and where one ends the next begins with the edge of a brush
   float tilt = dot(g, normalize(V.xz)) / sqrt(max(.0009, .0106 - lost)) + hand * .9;
@@ -91,13 +103,13 @@ void main() {
 
   // everything that shines, mirrored: how steep would the water have to be here to throw it into our eye, and how near is it to that
   float el = uMoonAt.y * .0174533; vec3 M = vec3(normalize(uMoonDir) * cos(el), sin(el)).xzy, H = V + M; vec2 need = -H.xz / H.y - g;
-  float size = uMoonAt.z * .0087, road = exp(-dot(need, need) / (2. * (size * size * .55 + lost))) * step(0., -dot(V.xz, M.xz)); // half the angle, because a mirror doubles it
+  float size = uMoonAt.z * .0087, road = exp(-dot(need, need) / (2. * (size * size * .55 + lost))) * step(0., -dot(V.xz, M.xz)) * (1. - max(hidden, behind)); // half the angle, because a mirror doubles it
   float lit = smoothstep(.30, .46, road * (.80 + .34 * clamp(h, -1., 1.4)) + hand * .20);
   c = mix(c, vec3(.52, .50, .60), smoothstep(.10, .42, road + hand * .2) * .42); c = mix(c, vec3(.98, .91, .74), lit * .94);
-  for (int i = 0; i < 12; i++) {
+  for (int i = 0; i < ${ROADS}; i++) {
     vec4 l = uGlint[i]; if (l.w <= 0.) continue; vec3 to = l.xyz - vW; float d = length(to); H = V + to / d; need = -H.xz / H.y - g;
     float q = dot(need, need); if (q > .4) continue;
-    float s = exp(-q / (2. * (.0006 + .0022 * l.w * l.w + lost))) * smoothstep(uGlintC[i].w * 3., uGlintC[i].w * .4, d); s = s * (.84 + .24 * clamp(h, -1., 1.4)) + hand * .22;
+    float s = l.w * (1. - hidden) * exp(-q / (2. * (.0008 + lost))) * smoothstep(uGlintC[i].w * 3., uGlintC[i].w * .4, d); s = s * (.84 + .24 * clamp(h, -1., 1.4)) + hand * .22;
     c = mix(c, uGlintC[i].rgb * vec3(.50, .36, .34), smoothstep(.10, .34, s) * .50); c = mix(c, uGlintC[i].rgb * vec3(1., 1.06, 1.10), smoothstep(.40, .56, s) * .92); // a warm shine, and the bright strokes in it
   }
   // the edge: a thin pale line where the water touches the stone, and where a wave has just climbed up it a torn piece of foam that slides off again

@@ -101,7 +101,7 @@ export class CabinLight {
     this.on.magFilter = this.on.minFilter = NearestFilter; this.on.unpackAlignment = 1; (this.on.image.data as Uint8Array)[0] = 255; this.on.needsUpdate = true; this.fallen.magFilter = this.fallen.minFilter = LinearFilter; this.fallen.unpackAlignment = 1; this.fallen.needsUpdate = true
     this.own = {
       ...ink.shared, uZone: all(new Vector4(0, 0, 0, 999)), uSpan: all(new Vector4(-1e4, 1e4, 1e4, 0)), uWave: { value: new Vector4(0, -999, 0, -1) }, uLamp: { value: this.lamps }, uLampS: { value: Array.from({ length: LAMPS }, () => new Vector2(-1e5, 1e5)) },
-      uLampN: { value: 2 }, uLantern: { value: far }, uOther: { value: far }, uShDir: { value: new Vector3(0, 0, 0) }, uPassN: { value: 0 }, uFeetN: { value: 0 }, uAfar: { value: 0 }, uTown: { value: 0.22 }, uDusk: { value: 1 }, uDay: { value: 0 },
+      uLampN: { value: 2 }, uLantern: { value: far }, uOther: { value: far }, uHost: { value: far }, uShDir: { value: new Vector3(0, 0, 0) }, uPassN: { value: 0 }, uFeetN: { value: 0 }, uAfar: { value: 0 }, uTown: { value: 0.22 }, uDusk: { value: 1 }, uDay: { value: 0 },
       uKey: { value: new Vector3(-0.42, 0.52, 0.74).normalize() }, uAway: { value: new Vector3(1, 0, 0) }, uFront: { value: new Vector3(0, 0, 1) },
       tOn: { value: this.on }, tWarm: { value: this.fallen }, uWarm: { value: new Vector4(box[0], box[2], 1 / (box[1] - box[0]), 1 / (box[3] - box[2])) }, tCast: { value: null }, uCast: { value: new Matrix4() }, uCastPx: { value: new Vector2() }, uBounce: { value: new Vector3(0.34, 0.2, 0.09) },
     }
