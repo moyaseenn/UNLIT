@@ -133,7 +133,7 @@ export class Piece {
    */
   private lean({ style, level }: Mood, now: number): void {
     const softer = style === 'fight' ? 2.5 : 3 * (1 - Math.min(12, level) / 12)
-    const target = 10 ** ((this.band.trim - softer + (style === 'bed' ? 2 : 0)) / 20)
+    const target = 10 ** ((this.band.trim - softer + (style === 'bed' ? 0.5 : 0)) / 20)
     const at = Math.max(now, this.starts)
     for (const { gain } of [this.dry, this.wet]) {
       gain.cancelScheduledValues(at)

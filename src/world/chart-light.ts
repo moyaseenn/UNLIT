@@ -46,6 +46,7 @@ export const VERT_SWAPS: Swap[] = [
 export const FRAG_SWAPS: Swap[] = [
   ['a = mix(a, pc(4), p.g);', 'a = mix(a, pc(4), p.g); a = mix(mix(vec3(dot(a, vec3(.3, .5, .2))), a, .62) * vec3(.52, .56, .72), a, max(vOn.x, vOn.y * .7)); a = min(a * (1. + .22 * vOn.y) + vec3(.07, .045, .0) * vOn.y, vec3(1.));'],
   ['uniform int uShow; uniform float uTanY, uResY;', 'uniform int uShow; uniform float uTanY, uResY; flat in vec2 vOn;'],
+  ['if (vW.y < 1.5) {', 'if (false) {'], // the harbour's wet edge: down at this height the town stands in the sea, here it's a dry table
   ...LIGHT_SWAPS,
 ]
 /** Exchanges the lines. A line that is gone (somebody changed the town's light) stays as it is: then the table has no shadow, but it opens. */

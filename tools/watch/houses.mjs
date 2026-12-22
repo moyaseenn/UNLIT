@@ -5,10 +5,11 @@
  *
  *   node tools/watch/houses.mjs <out folder> [--at 65-strings,65-loops | --island saltwick | --all | --quick]
  *        [--url http://127.0.0.1:4176 | --url file:///…/UNLIT.html --answers <answers.json>]
- *        [--pages 5] [--limit 240] [--size 1280x720] [--calm]
+ *        [--pages 5] [--limit 240] [--size 1280x720] [--calm] [--with tools/watch/ears.js]
  *
  * --quick  one house on each island, from the door to the beacon, for after every new piece
  * --calm   nobody hurries the talking, so it takes as long as a person who reads everything
+ * --with   something that looks over the player's shoulder in the page. What it leaves in window.heard goes to <house>-heard.json
  * The answers come out of the lessons themselves. A packed file has no lessons to read from outside, so
  * it takes the answers.json that a run on the server left in its folder.
  * It ends with 0 when every house that has a lesson played to its beacon, else with 1.
@@ -196,6 +197,7 @@ async function playHouse(browser, id) {
   const context = await browser.newContext({ viewport: { width: W, height: HT }, deviceScaleFactor: 1 })
   const page = await context.newPage()
   await page.addInitScript(inPage, has('calm') || false)
+  if (opt('with', '')) await page.addInitScript({ path: opt('with') })
   let climb = 0, shots = 0
   page.on('pageerror', e => errors.push(`error: ${String(e.message).slice(0, 220)}`))
   page.on('console', m => { if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 220)}`) })
@@ -323,6 +325,7 @@ async function playHouse(browser, id) {
   }
   for (const e of new Set(errors)) list.push({ house: id, light: '', what: 'console', more: e, picture: '' })
   const level = await page.evaluate(h => window.game?.book.level(h) ?? 0, id).catch(() => 0)
+  if (opt('with', '')) writeFileSync(`${out}/${id}-heard.json`, JSON.stringify(await page.evaluate(() => window.heard).catch(() => null)))
   await context.close().catch(() => undefined)
   return { house: id, name: book?.name ?? '', level, done: level >= 5, seconds: Math.round((Date.now() - began) / 1000), times, climbs, wrong: list }
 }

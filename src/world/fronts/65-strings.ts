@@ -10,6 +10,7 @@ import type { Front } from '../front'
 import { Make } from '../make'
 import type { Rule } from '../pieces'
 import { plain } from './_plain'
+import { holds } from '../holds'
 import { matOf, own, pieces } from './tower/kit'
 import { BEAMS, LAMPS, MARKS, PLANTS, RULES } from './tower/paint'
 import { ON } from './tower/tower'
@@ -33,5 +34,8 @@ export default {
     PLANTS(m) // last of all, so that no mark lands on a leaf
     for (const l of LAMPS) k.lamp(...l.at, l.reach, 0, 0, l.only)
     k.n.veils.push(...m.veils)
+    // whatever looks like a ledge is one: the long sill is one board all the way across, the beam over the books, the ends of the pad on the headphones
+    holds(k, -1.7, 2.85, 7.2); holds(k, -3.2, 2.05, 1.05)
+    for (const s of [-1, 1]) { holds(k, s, s * 1.8, 14.3); holds(k, s * 1.8, s * 2.5, 14.16) }
   },
 } satisfies Front

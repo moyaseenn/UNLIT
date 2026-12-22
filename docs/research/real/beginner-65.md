@@ -127,3 +127,24 @@ Last light alone: **yes**, first try. `print(stamp == harbour and coins >= fee)`
 
 Understood 5, fun 3, where to look 3, what next 4.
 
+## 6. 65-conditions, the bridge man with the cat (if, elif, else)
+
+I thought it was about: a bridge and who may cross. Yes. And from here on I saw the giant moth sitting on the next house. That thing is amazing, I wanted to go there right away.
+
+Lost:
+- **The first screen shows me five new things at once (`if`, `<=`, `:`, `else:`, lines pushed in) and asks "Where do I go next?" before one word about any of them.** English helped me, somebody who doesn't speak it well is lost. And again the flame already stands on answer 1 (`02-a.jpg`).
+- I forgot the `:` and the pushing in. The message is good ("Line 2 starts with if and has no : at its end", only it was my line 1). But Why? is supposed to show me what pushed in looks like, and **the example is centered in the bubble, so you can't see that print is pushed in**. The first line also hangs over the edge of the bubble and covers the error, and it talks about for, while and def, which I've never seen (`07-crop.png`).
+- "Line 6 is next." when I said "the end". Why is it next? The sentence after that explains it, but only when it's over (`05-a.jpg`).
+- After `elif seats = 0:` the editor doesn't push in the next line any more, so I had two mistakes instead of one (`20-a.jpg`).
+- After it's lit he talks about another night than the one on the wall: the sign says OPEN and he shouts "Hold! Hooold!", the sign says MID and he says "HIGH. Glug glug GLUG." (`09-a.jpg`, `13-a.jpg`)
+- Glim stands on top of the word `else:` after a mistake (`09-typed.jpg`). The keys at the bottom right lie on the moth's wings and are hard to read (`16-a.jpg`). `M Map` lies on the 0 1 2 of the next house (`13-b.jpg`).
+
+Tried wrong, and what it said: `else:` pushed in: "Line 3 says else, 4 spaces in. The if on line 1 starts 0 spaces in." Good. `elif tide < 79:`: "Line 3 asks 79 < 79. That is a no, so I took the other road." The best message in the game so far. `if lamp and wind < 15 or rope:`: "works out lamp and wind < 15 first". Good. `elif seats = 0:`: "One = saves a value, and I cannot save inside a question." Very good, and that's exactly what house 5 should say too.
+
+Smiled: turning the dials until the kid may ride (real fun, more of that). "That is exactly how Grandpa says it. Without the snoring." "Nobody swam. Grandpa opened one eye." "If I get it wrong, people swim."
+
+Last light alone: **yes**, on the second try (one `=`).
+`if cancelled:` / `print("CLOSED")` / `elif seats == 0:` / `print("FULL")` / `else:` / `print("BOOK")`
+
+Understood 4, fun 5, where to look 3, what next 4.
+
