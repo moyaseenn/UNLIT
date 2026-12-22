@@ -85,7 +85,7 @@ void main() {
   // ---- the light in three flat steps, their borders cut by hand: a dark brown shade, a thin burnt band where the light ends, a warm half light, light
   vec3 lamp = normalize(vLamp), key = normalize(vKey), open = normalize(vOpen.xyz + bent * .8); float dots = uResY / (2. * uTanY * vDeep);
   float wob = (noise(vRest.xy * .55 + vRest.z * .3) - .5) * .06 + (tone - .5) * .22 + uFolds * step(abs(vWay - 2.), .5) * sin(vRest.y * 13. + 1.9 * sin(vRest.y * 5. + vThing) + atan(vRest.z, vRest.x) * 1.5), d1 = dot(open, lamp) - vOpen.w + wob, face = step(9.5, vWay), s1 = max(cut(d1 - .10), face), s2 = mix(cut(d1 - .64 + vOpen.w * .5), smoothstep(.22, .78, d1), face), sky = .5 + .5 * N.y;
-  float moon = cut(dot(M, uMoonDir) + wob - .30) * .78 + .10; Light o; o.hue = vec3(1.); o.fire = 0.; o.lit = uLit; o.dir = lamp; o.amt = min(uWarm.x * .5, 1.) * vShade;
+  float moon = cut(dot(M, uMoonDir) + wob - .30) * .78 + .10; Light o; o.hue = vec3(1.); o.fire = o.calm = 0.; o.lit = uLit; o.dir = o.far = lamp; o.own = vec4(0.); o.amt = min(uWarm.x * .5, 1.) * vShade;
   o.L = uWarm * mix(mix(vec3(.10, .07, .07), mix(vec3(.56, .52, .50), vec3(.60, .53, .50), face), s1), mix(vec3(.98), vec3(.82, .76, .70), face), s2 * s1) * mix(vec3(.40, .34, .34), vec3(1.), max(vShade, uFill)); // a body in the shadow of a roof gets darker as a whole, but we never lose sight of it
   o.held = max(uLit, sat(uWarm.x * 1.6)); o.base = mix(vec3(.026, .036, .172) * (.55 + .45 * sky) + vec3(.082, .124, .400) * moon, uDusk > .5 ? soft(N) * 1.25 * min(1., .10 + 1.1 * o.amt) + vec3(.056, .068, .140) * (.55 + .45 * sky) + vec3(.030, .044, .110) * max(dot(N, V), 0.) : soft(N) * 1.25, o.held);
   // at night a face is the first thing we see of somebody: it never gets less light than this, and keeps its light and its dark side
@@ -215,7 +215,7 @@ export class Body {
 /** The soft dark a body leaves on the ground, in two brushed tones like the one under a house. Set its position (a hand's breadth over the ground is too much, a finger's is right) and its scale (half as wide and deep as it stands). */
 export function footOf(ink: Ink): Mesh {
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1]), 3)); g.setIndex([0, 2, 1, 0, 3, 2])
-  const m = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, side: DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { ...ink.shared, uOn: { value: 1 } },
+  const m = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, side: DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { ...ink.shared, uOn: { value: 1 } },
     blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
     vertexShader: `${HEAD}in vec3 position; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }`,
     fragmentShader: `${HEAD}in vec3 vP; uniform float uOn; uniform int uShow; layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;

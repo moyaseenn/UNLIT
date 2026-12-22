@@ -87,9 +87,9 @@ export function way(ledges: readonly Ledge[], from: { x: number; y: number; on?:
   }
 }
 
-/** The keys for this hop, from where she stands right now. Nothing to press on a hoist: it goes up by itself, and it comes down by itself. */
+/** The keys for this hop, from where she stands right now. Nothing to press on a hoist that brings her up: it goes by itself, and it comes down by itself. */
 export function press(h: Hop | undefined, b: { x: number; y: number }): ('→' | '←' | '↓' | 'space')[] {
-  if (!h || (h.on && b.y < h.from.y - 0.3)) return []
+  if (!h || (h.on && b.y < h.from.y - 0.3 && h.to.y > b.y - 0.4)) return []
   const left = h.from.x - b.x, by = h.to.x - h.from.x, up = h.to.y - h.from.y, side = (d: number): '→' | '←' => (d > 0 ? '→' : '←')
   if (away(h) && Math.abs(left) < 1.6) return []
   // on to what lies beside it, or down over the end: just walk on

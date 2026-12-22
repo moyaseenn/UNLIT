@@ -19,6 +19,8 @@ const clock = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', mi
 const types = async cwd => (await start('npx', ['tsc', '--noEmit'], cwd)).out.split('\n').filter(l => l.includes('error TS') && !/^(src\/memory\/doors|tools\/memory\/)/.test(l))
 
 let took = ''
+/** Opens the game and looks at it. A Mac that's too full for the check says nothing about the piece, so then it's looked at once more. */
+const opens = (cwd, ...args) => { const go = () => run('node', ['tools/opens.mjs', ...args], cwd, 330000), r = go(); return !r.ok && /ETIMEDOUT|Timeout \d+ms/.test(r.out) ? go() : r }
 /** The piece on top of main, in a copy of its own, looked at there first. Returns the new commit, or throws the reason. */
 async function trial(t) {
   git(check, 'checkout', '-q', '-f', '--detach', 'main'); git(check, 'clean', '-fdq', '-e', 'node_modules', '-e', '.cache')
@@ -28,7 +30,7 @@ async function trial(t) {
   const t1 = Date.now(), typing = types(check), b = await start('npm', ['run', '-s', 'build'], check), t2 = Date.now(), wrong = await typing
   if (wrong.length) throw new Error('new type errors:\n' + wrong.slice(0, 8).join('\n'))
   if (!b.ok) throw new Error('it can\'t be packed into one file:\n' + b.out.slice(-900))
-  const t3 = Date.now(), r = run('node', ['tools/opens.mjs', `file://${check}/dist/UNLIT.html`, join(real, '.cache/opens')], check)
+  const t3 = Date.now(), r = opens(check, `file://${check}/dist/UNLIT.html`, join(real, '.cache/opens'))
   took = `pack ${Math.round((t2 - t1) / 1000)}, types ${Math.round((t3 - t1) / 1000)}, open ${Math.round((Date.now() - t3) / 1000)}`
   if (!r.ok) throw new Error('the game doesn\'t open with it:\n' + r.out.slice(0, 1200))
   return git(check, 'rev-parse', 'HEAD')
@@ -42,7 +44,7 @@ async function land(t) {
   git(real, 'merge', '-q', '--no-edit', next) // straight on, unless somebody wrote in the notes meanwhile
   if (/public\/|src\/content\//.test(git(real, 'diff', '--name-only', before, next))) run('sh', ['.cache/serve.sh']) // new pictures and lessons are only seen by a fresh server
   await sleep(2500)
-  const r = run('node', ['tools/opens.mjs', 'http://127.0.0.1:4176', '.cache/opens/real', '--short'], real)
+  const r = opens(real, 'http://127.0.0.1:4176', '.cache/opens/real', '--short')
   if (!r.ok) { const team = join(real, 'docs/TEAM.md'), notes = readFileSync(team, 'utf8'); git(real, 'reset', '-q', '--hard', before); writeFileSync(team, notes); run('sh', ['.cache/serve.sh']); throw new Error('the real game didn\'t open with it, so it came right back out:\n' + r.out.slice(0, 1200)) }
   mkdirSync(join(real, 'dist'), { recursive: true }); copyFileSync(join(check, 'dist/UNLIT.html'), join(real, 'dist/new.html')); renameSync(join(real, 'dist/new.html'), join(real, 'dist/UNLIT.html'))
   run('git', ['tag', '-f', `opens-${new Date().toTimeString().slice(0, 5).replace(':', '')}`], real)

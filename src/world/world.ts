@@ -438,6 +438,8 @@ export class World {
   set also(who: { s: number; y: number } | null) { this.follow.also = who }
   /** Somebody is wanted on another floor of their house. true: they are on their way (game/doorstep.ts) */
   climbs: ((i: number, climb: Climb) => boolean) | null = null
+  /** which light they need next, where two of us play and one is ahead: they wait for the one who sits here. Without it, for the first one that is dark */
+  waits: ((i: number) => Climb) | null = null
   /** 0 to 1: the camera in the street comes closer, because two of them have something to do with each other */
   get closer(): number { return this.follow.closer }
   set closer(k: number) { this.follow.closer = k }
@@ -446,7 +448,7 @@ export class World {
   /** a hoist one of them stands on, so that it carries them */
   rider: Ledge | null = null
   /** where the second player's feet are: a hoist goes up for them as well */
-  guest: { x: number; y: number } | null = null
+  guest: { x: number; y: number; feet: V3; lamp: V3; runs: boolean } | null = null
   /** the hoists of one house */
   rides(i: number): { ledge: Ledge; y0: number; y1: number }[] { return (this.answers.get(i) ?? []).flatMap(a => (a as unknown as { rides: { ledge: Ledge; y0: number; y1: number }[] } | null)?.rides ?? []) }
   go(shot: Shot, seconds = 0.95): void { this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds); if (this.follow.calm && seconds > 0.3) { fade(this.ink.gl.domElement); seconds = 0 } this.onward(seconds) }
@@ -527,6 +529,8 @@ export class World {
     for (const l of this.ground.ledges(x, 1)) { if (l.stone || x < l.x0 - 0.42 || x > l.x1 + 0.42) continue; const top = topAt(l, x); if (top > y + 0.12 && top - (l.thick ?? 0.36) < y + 1.42) return true }
     return false
   }
+  /** What she comes down on, if that's less than so many seconds away: how high it is, and whether it's the street */
+  private lands(soon: number): { y: number; stone: boolean } | null { const q = this.body.soon(soon, this.ground); return q.on ? { y: q.y, stone: !!q.on.stone } : null }
   /** gulls went up this frame */
   scared = false
   update(dt: number, keys: Keys): Motion[] {
@@ -541,12 +545,14 @@ export class World {
     for (const all of this.answers.values()) for (const a of all) a?.update(dt, feet)
     const b = body.drawn(), i = strip.lotAt(b.x).i
     // on the pavement you walk out in the street, on anything else close to the wall
-    const lane = this.between(b.x, b.y) ? 0.9 : body.on ? (body.on.stone ? 0.9 : 1.6) : b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane
+    // a moment before she's there she knows what she comes down on. In depth she goes back to the ledges of the houses only for one of those, and forward again for the street. Straight up and down she stays in front of whatever stands there
+    const hangs = !!(body.rope || body.line), next = body.on || hangs ? null : this.lands(0.4)
+    const lane = this.between(b.x, b.y) ? 0.9 : body.on ? (body.on.stone ? 0.9 : 1.6) : hangs ? (b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane) : next ? (next.stone ? 0.9 : 1.6) : this.lane
     this.lane += (lane - this.lane) * (1 - Math.exp(-9 * dt))
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
     this.kidMat.uniforms.uDynZone!.value = i
-    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0, this.glim.raise), yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4, ground: body.on?.stone ? d => strip.tread(b.x + d) : undefined }); body.stride = (k.phase * 2) % 1
+    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0, this.glim.raise), yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4, ground: body.on?.stone ? d => strip.tread(b.x + d) : undefined, floor: body.on ? body.y : next ? this.lands(0.2)?.y : undefined }); body.stride = (k.phase * 2) % 1
     if (this.cast && this.clock - this.cast.at > 1.1) this.cast = null
     // the spot of shade falls on whatever is under the feet
     let under = strip.ground(b.x)
@@ -585,7 +591,7 @@ export class World {
     ink.ink.uSky!.value.set((Math.atan2(-Math.cos(turn), -Math.sin(turn)) * 180) / Math.PI, 0)
     const md = turn - (m.az * Math.PI) / 180
     ink.sea.uniforms.uMoonDir!.value.set(-Math.sin(md), -Math.cos(md)); ink.sea.uniforms.uFwd!.value.set(-Math.sin(turn), -Math.cos(turn))
-    if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1 * this.glim.bright); ink.shared.uBare!.value = this.glim.bare; ink.shared.uSoft!.value = this.glim.soft; (ink.shared.uBurns!.value as Vector2).x = this.glim.burns; (ink.shared.uFlame!.value as Vector3).copy(this.glim.pool); (ink.shared.uBoard!.value as Vector4).copy(this.glim.back); (ink.shared.uBlind!.value as Vector4).copy(this.glim.blind); ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1)
+    if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1 * this.glim.bright); ink.shared.uBare!.value = this.glim.bare; ink.shared.uSoft!.value = this.glim.soft; (ink.shared.uBurns!.value as Vector2).x = this.glim.burns; (ink.shared.uFlame!.value as Vector3).copy(this.glim.pool); (ink.shared.uBoard!.value as Vector4).copy(this.glim.back); (ink.shared.uBlind!.value as Vector4).copy(this.glim.blind); (ink.shared.uPost!.value as Vector3).copy(this.glim.post); ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1)
     k.lit({ zone: i, camera: cam, s: b.x, z: this.lane, ground: under })
     const c = this.lampHalo.geometry.getAttribute('aC'), wide = this.lampHalo.geometry.getAttribute('aH'); P1.copy(this.glim.glow).sub(cam.position); P1.setLength(Math.max(0.75, P0.copy(k.group.position).sub(cam.position).length() - P1.length() + 0.6)).add(this.glim.glow); /* always behind her and her lantern, or it would lie over them like fog */ for (let q = 0; q < 4; q++) { c.setXYZW(q, P1.x, P1.y, P1.z, 99); wide.setXY(q, ...this.glim.halo) } c.needsUpdate = wide.needsUpdate = true // the glow hangs behind the lantern and behind us, so it never lies over a face. When our flame is out on the board it lies on the wood right behind it
     ink.face(RIGHT.x, RIGHT.z); if (this.drawn++ % this.every === 0) ink.render(this.scene, cam, this.town, this.trail[0]!.spot.s, this.clock)
@@ -665,7 +671,7 @@ export class World {
     if (p.thing) return p.thing.keeper(p.owner!, { near: Math.abs(this.lot(p.i).s - this.body.x) < 9, writing: this.shot.k === 'stage' && this.shot.lot === p.i, level })
     const o = p.owner!, l = this.lot(p.i), flip = this.island.lots[p.i]!.flip, near = Math.abs(l.s - this.body.x) < 9, s = this.shot, here = s.k === 'stage' && s.lot === p.i && !s.lens
     // they wait where the picture of the next program wants them (shot.ts), so nobody has to jump when it opens
-    const climb = here ? s.climb : (Math.min(3, level === 5 ? 0 : level) as Climb), [home, y, z] = spots(climb, flip).owner, x = here ? home : this.room(l.s + home, l.y + y) - l.s, b = boardOf(climb, flip), shown = here && s.view === 'house'
+    const climb = here ? s.climb : this.waits?.(p.i) ?? (Math.min(3, level === 5 ? 0 : level) as Climb), [home, y, z] = spots(climb, flip).owner, x = here ? home : this.room(l.s + home, l.y + y) - l.s, b = boardOf(climb, flip), shown = here && s.view === 'house'
     // turned a little towards you and the sign. Once it's right, everybody looks at the answer, and so do you
     const left = (b.x0 + b.x1) / 2 < x, dx = this.body.x - l.s - x, beside = Math.abs(dx) < 3 && Math.abs(this.body.y - l.y - y) < 1.5
     // whoever waits in the street looks where you are, also down from a floor, and stops waving once you're beside them

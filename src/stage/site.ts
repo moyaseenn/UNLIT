@@ -15,7 +15,7 @@ import { alike, plain } from './alike'
 import { Desk, runKey } from './desk'
 import { typeIn } from './openers/ask'
 import { Left } from './pick'
-import { linesOf, Scene, Stopped, type Host } from './scene'
+import { linesOf, meet, Scene, Stopped, turnsOf, type Host } from './scene'
 import { toMoments } from './script'
 import type { Spec } from './spec'
 import type { Prompt, Stage } from './stage'
@@ -103,8 +103,6 @@ export class Site extends Desk {
       }
       for (;;) {
         await this.slice()
-        host.keep(`${this.b.id}/at`, this.n >= this.b.slices.length ? 'all' : String(Math.min(this.n + 1, this.b.slices.length)))
-        host.grown?.()
         if (this.n++ >= this.b.slices.length) break
       }
       stage.listening = true
@@ -178,6 +176,10 @@ export class Site extends Desk {
     await this.compare(piece, said)
     await s.raise() // the sign makes room for whoever is glad about it now
     host.sound('lit')
+    // It's written down and its light comes on, and only then somebody says something about it: they mostly talk about what just happened out there
+    host.keep(`${b.id}/at`, this.n >= b.slices.length ? 'all' : String(Math.min(this.n + 1, b.slices.length)))
+    host.grown?.()
+    await s.rest(900)
     s.owner(piece.done)
     await s.stay()
     stage.owner.hide()
@@ -205,7 +207,7 @@ export class Site extends Desk {
   private async compare(piece: Slice, said: string): Promise<void> {
     const { s } = this, typed = s.host.draft(said)?.trim()
     if (!typed || this.over) return
-    const ran = await s.run({ values: piece.guess.night }, this.now)
+    const ran = await s.run({ values: piece.guess.night, typed: piece.guess.typed }, this.now)
     const came = piece.guess.came({ out: ran.out, lines: linesOf(ran.out), names: Object.fromEntries(ran.trace.flatMap(e => (e.k === 'set' && e.d === 0 ? [[e.n, [plain(e.v.r)]] as const] : []))) })
     if (came === undefined) return
     await s.stoop()
@@ -339,6 +341,9 @@ export class Site extends Desk {
 
   // ---- running ----
 
+  /** This night with whatever somebody says on it, when it's a program that listens. */
+  private meet(night: Night): Promise<Night> { return meet(this.b.talks, night, n => this.s.run(n, this.now)) }
+
   private async judge(): Promise<boolean> {
     const { s } = this
     const { stage, host } = s
@@ -365,7 +370,7 @@ export class Site extends Desk {
     this.pick(0)
     try {
       // a night that broke it is the first one it runs on again
-      const again = this.shown ?? {}, first = await s.run(again, this.now)
+      const again = await this.meet(this.shown ?? {}), first = await s.run(again, this.now)
       // the order only makes room when the values need it. As long as they fit beside it, nothing moves
       if (!this.roomy(first)) stage.slipAway(true)
       if (!(await this.watch(again, first, this.tries === 1 ? 6000 : 3000))) return false
@@ -396,15 +401,15 @@ export class Site extends Desk {
       }
       // what it does on other evenings, one after the other
       for (const values of this.piece.show ?? []) {
-        const ran = await s.run({ values }, this.now)
+        const ran = await s.run(await this.meet({ values }), this.now)
         this.hang({ values })
-        await s.until(host.perform?.(linesOf(ran.out), this.fast) ?? Promise.resolve())
+        await s.until(host.perform?.(turnsOf(ran), this.fast) ?? Promise.resolve())
         await s.rest(this.fast ? 60 : 700)
       }
       this.shown = null
       host.said?.([]) // the last evening is over, its words go with it
       this.hang({})
-      await s.until(host.begin?.(this.fast, []) ?? Promise.resolve()) // and everything in the street is back at tonight before anybody says a word about it
+      await s.until(host.back?.(turnsOf(again.values ? await s.run(await this.meet({}), this.now) : first)) ?? Promise.resolve())
       return true
     } finally {
       stage.slipAway(false)

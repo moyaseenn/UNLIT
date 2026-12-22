@@ -8,7 +8,7 @@ export const PAINTED: readonly (readonly [string, OwnerLook['build'], OwnerLook[
   ['s202', 'old', 'bun', 'cane', 202, 'skinDeep'],
   ['s203', 'tall', 'hat', 'bag', 203, 'skinMid'],
   ['s204', 'small', 'headscarf', 'bird', 204, 'skinDeep'],
-  ['s205', 'round', 'bald', 'moustache', 205, 'skinMid'],
+  ['s205', 'round', 'hat', 'moustache', 205, 'skinMid'],
   ['s206', 'small', 'bun', 'apron', 206, 'skinDeep'],
   ['s207', 'tall', 'turban', 'beard', 207, 'skinDark'],
   ['s208', 'child', 'braid', '', 208, 'skin'],
