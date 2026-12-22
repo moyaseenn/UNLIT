@@ -194,7 +194,9 @@ export class Together {
     const here = !peer.away && this.theirs?.i === i && this.theirs.w !== 3 && !g.titling
     f.show(here); f.update(dt, link.clock(), this.theirs?.w === 1, this.room(), this.lift(real, opening && here && this.theirs?.w === 2))
     if (f.at && f.drawn && !g.busy && !g.scene && Math.abs(f.at.x - b.x) < 9) this.near = true
-    this.hang(this.flag, f.crown, 0.3, here && f.drawn && !g.busy ? called(peer) + (this.theirs?.w === 1 ? ', writing' : '') : '')
+    // when the lift's paper hangs at the edge of the picture and names them already, a second paper there would only lie on top of it
+    const spot = w.project(f.crown), twice = this.tag.el.classList.contains('on') && this.tag.says.endsWith('→') && spot.x > innerWidth || this.tag.says.startsWith('←') && this.tag.el.classList.contains('on') && spot.x < 0
+    this.hang(this.flag, f.crown, 0.3, here && f.drawn && !g.busy && !twice ? called(peer) + (this.theirs?.w === 1 ? ', writing' : '') : '')
   }
   /** While we talk to somebody the place next to them is ours, and nobody stands in between. */
   private room(): Room | null {
