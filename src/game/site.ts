@@ -4,7 +4,7 @@
  */
 import { sound } from '../audio'
 import { speech } from '../audio/speech'
-import { slicesOf, type BuildPlan, type Night } from '../content/build'
+import { slicesOf, type BuildPlan } from '../content/build'
 import { builds } from '../content/builds'
 import { hangUp } from '../content/python'
 import type { Json } from '../engine/types'
@@ -13,7 +13,7 @@ import { Say } from '../stage/say'
 import { Site } from '../stage/site'
 import { loose } from '../stage/tongue'
 import type { V3 } from '../world/pen'
-import type { Thing } from '../world/sites/site'
+import { perform, type Act, type Thing } from '../world/sites/site'
 import { around, engineFor, turnTo } from './door'
 import type { Game } from './game'
 import { hangSign } from './sign'
@@ -44,14 +44,16 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
   const down = hangSign(g, null), voice = new Voice(stage.el, g, thing), rest = (s: number): Promise<void> => g.wait(quick ? Math.min(s, 0.05) : s)
   const level = (): number => g.book.level(b.id), room = (): { x0: number; y0: number; x1: number; y1: number }[] => { const p = stage.plan; return [{ x0: p.front.x0, y0: p.u, x1: p.slip.x0 - p.u, y1: p.h * 0.6 }] }
   let quick = false, on = true
+  // what it has said so far. Each line comes in the moment the program prints it, and the program waits until it's done
+  const up: string[] = [], show = (): void => voice.show([...up], () => thing.mouth(), room), act: Act = { rest, say: line => { if (on) { up.push(line); show() } } }
+  const said = (lines: readonly string[]): void => { up.splice(0, up.length, ...lines); show() }
   if (level() < 2) w.light(i, 2, false) // whoever works here has a lamp hanging over it
   w.quiet(i); w.go({ k: 'stage', lot: i, climb: 0, lens: f => thing.lens(f) }, 1.05)
   sound.music('code', { lit: g.lit(), voices: g.voices() })
   await Promise.all([g.walkTo(l.s + thing.you), g.wait(1.08)])
   stage.el.classList.remove('away')
   const host: Host = {
-    // what it prints flies over to the thing, and the thing says it
-    board: { want() {}, got() {}, solid() {}, moth() {}, touch() {}, at: () => null, spot: () => w.project(thing.mouth()) },
+    board: { want() {}, got() {}, solid() {}, moth() {}, touch() {}, at: () => null, spot: () => w.project(thing.mouth()), heard: (line, n) => thing.line(line, n, act), stands: screen => said(linesOf(screen)) },
     engine, notes: sound.notes, sound: (name, n) => sound.stage(name, n),
     owner: () => { const R = owner.shape.head, a = owner.yaw + turnTo(owner); return w.project([owner.at.x + Math.sin(a) * R * 0.95, owner.at.y + owner.tall - R * 1.42, owner.at.z + Math.cos(a) * R * 0.95]) },
     people: () => {
@@ -62,11 +64,9 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
     draft: id => g.book.draft(id), keep: (id, code) => g.book.keep(id, code),
     sign: d => { w.haul(!d); return g.wait(0.72) },
     night: values => thing.night(values),
-    said: lines => voice.show(lines, () => thing.mouth(), room),
-    perform: async (lines, _night: Night) => {
-      quick = false; const up: string[] = []
-      await thing.perform(lines, { rest, say: line => { if (line === null || !on) return; up.push(line); voice.show([...up], () => thing.mouth(), room) } })
-    },
+    said,
+    begin: async fast => { quick = fast; said([]); await thing.begin(act) }, over: () => thing.end(act),
+    perform: async (lines, fast) => { quick = fast; said([]); await perform(thing, lines, act) },
     grown: () => { const n = level(); if (n > w.level(i)) { w.light(i, n); sound.play('floor') } },
   }
   const talk = g.each(() => {
@@ -116,7 +116,7 @@ export function sites(g: Game): void {
       try {
         const engine = await engineFor(b.id.replace('build-', '')), it = loose('python', code), ran = await engine.demo(it.mode, it.code, { setup: hangUp(now) }), up: string[] = []
         voice ??= new Voice(document.body, g, thing)
-        if (!ran.error) await thing.perform(linesOf(ran.out).slice(0, 6), { rest: s => g.wait(s), say: line => { if (line !== null && !g.busy) { up.push(line); voice!.show([...up], () => thing.mouth()) } } })
+        if (!ran.error) await perform(thing, linesOf(ran.out).slice(0, 6), { rest: s => g.wait(s), say: line => { if (!g.busy) { up.push(line); voice!.show([...up], () => thing.mouth()) } } })
         await g.wait(3.2)
       } finally { voice?.hide(); busy = false }
     }

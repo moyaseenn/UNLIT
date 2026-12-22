@@ -98,7 +98,7 @@ export const build: BuildPlan = {
         },
       ],
       help: [
-        'Three biscuits: he says "SQUAWK!" and under it 3. Twelve biscuits: "SQUAWK!" and under it 12. Which line stays, which one changes?',
+        'Tonight it is 3 biscuits, tomorrow maybe 12. Which of his two lines sounds different then, and which one never changes?',
         'Two prints, one under the other. The first has your words in quotes. The second has the name `biscuits`, without quotes.',
         'Only the hello first: `print("SQUAWK!")`. Run that and listen. Then give him his second line.',
       ],
@@ -137,7 +137,7 @@ export const build: BuildPlan = {
         },
       ],
       help: [
-        'Eight hours and 3 biscuits. Twice 8 is 16, minus 3 is 13. That is 12 or more, so he is nice. Now do 3 hours and 9 biscuits.',
+        'You slept 3 hours and ate 9 biscuits. What is his mood, counted on your fingers? And which of his four things do you hear?',
         'Work out one number and hang it up as `mood`. Then ask from the top down: 12 or more? If not, 6 or more? If not, 0 or more?',
         'Only two moods first, `if mood >= 12:` and `else:`. Run it, turn the lanterns, watch him change his mind. Then put the others in between.',
       ],
@@ -183,10 +183,11 @@ export const build: BuildPlan = {
         },
       ],
       help: [
-        'It rains and you slept 5 hours. He looks up: wet. He looks at you: tired. So he says the thing for wet and tired. Now 9 hours, still raining.',
-        'Three pieces of advice, so ask from the top: raining and tired? If not, raining at all? If not, it is dry.',
+        'It rains, and you slept 9 hours. What do you hear? And what do you hear after 4 hours? What did he want to know first?',
+        'Advice has nothing to do with his mood, so a new `if` begins at the left edge, under everything else. Raining and tired? Raining at all? Dry?',
         'Leave the tired people out at first: one line for `if rain:` and one for `else:`. When that runs, put the tired ones in front.',
       ],
+      bit: 'if tide == "high":\n    print("Wait.")\nelse:\n    print("Go.")\nif wind > 5:\n    print("Hold your hat.")',
       answers: [`${hello}\n${verdict}\n${advice}`, `${hello2}\n${verdict2}\n${advice2}`],
       wrong: [
         { code: `${hello}\n${verdict}\nif rain:\n    print("Take the umbrella.")\nif hours < 6:\n    print("Bed.")\nelse:\n    print("Go and look at the boats.")`, wish: 3, slip: 'asks both questions side by side, so the second one never hears about the rain' },

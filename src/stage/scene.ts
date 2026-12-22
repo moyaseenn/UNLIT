@@ -51,8 +51,12 @@ export interface Host {
   keep(id: string, code: string): void
   /** true the first time in this player's life, for what only has to be said once */
   once?(what: string): boolean
-  /** what stands on a building site does what the program said: the parrot speaks, the organ plays */
-  perform?(lines: string[], night: Night): Promise<void>
+  /** a building site: the program is about to run, so what stands there comes to rest first. What it prints goes there line by line (`board.heard`) */
+  begin?(fast: boolean): Promise<void>
+  /** and it has printed all of it */
+  over?(): Promise<void>
+  /** an evening that is only shown: the thing does all these lines, one after the other */
+  perform?(lines: string[], fast: boolean): Promise<void>
   /** what it is working with tonight has changed: biscuits, hours, a tune */
   night?(values: Record<string, Json>): void
   /** what the program said stands there at once, or goes away */
@@ -268,6 +272,9 @@ export class Scene {
     if (who) keep.push(who.owner.face, who.you, who.lamp)
     return { keep, spare: [...(who?.bodies ?? []).map(box => ({ box, price: 160 })), ...(host.names?.() ?? []).map(box => ({ box, price: 260 }))] }
   }
+
+  /** A whole program fills the sign. So before Glim talks about it, it goes down to the lower beam and stays there. */
+  async stoop(): Promise<void> { if (this.stage.whole) { this.stage.flame.speed = 1; await this.until(this.perf.stoop(this.stage.plan.sign.y1)) } }
 
   /** Glim talks: under the sign, or where there's room. `leave`: so many pixels stay free under its words, or to the right of them. */
   glim(text: string, leave: Leave = {}): void {

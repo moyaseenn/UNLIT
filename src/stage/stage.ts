@@ -88,7 +88,8 @@ export class Stage {
     this.editor = new Editor(this.code, opts)
     this.picture.code = () => this.editor.code
     this.flame = new Flame(this.el)
-    this.flame.follow(this.editor, n => this.home(n))
+    // under a whole program it stays down on the beam as long as its words hang there
+    this.flame.follow(this.editor, n => (this.big && this.glim.up ? { x: this.flame.x, y: this.flame.y } : this.home(n)))
     this.mothEl.className = 'on-line'
     this.el.append(this.mothEl)
     this.owner = new Say(this.el)
@@ -150,7 +151,7 @@ export class Stage {
   /** something about the board or the paper is different now */
   onBoard?: () => void
   /** Will values hang beside the order? */
-  get lit(): boolean { return !!this.need.lamps }
+  get lit(): boolean { return this.big || !!this.need.lamps }
   /** The board hangs there on the screen now (its four corners), so the letters and the order go along. */
   layOn(corners: readonly Spot[]): void {
     const b = this.board(), m = lay({ x: b.x, y: b.y, wide: b.wide, high: b.rows * b.row }, corners)

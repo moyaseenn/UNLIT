@@ -62,7 +62,7 @@ for (const b of builds) {
       const flat = (x: unknown): string => String(x).toLowerCase().replace(/\s+/g, '')
       if (r || !s.guess.want.map(flat).includes(flat(came))) no(`answer ${k + 1} gives ${JSON.stringify(came)} on the night of the guess, wanted ${s.guess.want.join(' or ')}${r ? `: ${r.says}` : ''}`)
     }
-    s.help.forEach((h, k) => text(h, `help ${k + 1}`, 34))
+    s.help.forEach((h, k) => text(h, `help ${k + 1}`, 34)); if (!s.help[0].includes('?')) no(`help 1 has to ask something before it shows anything`)
     for (const w of s.wishes) {
       text(w.says, 'wish', 18)
       text(w.job, 'wish job', 48)

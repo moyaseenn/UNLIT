@@ -12,6 +12,9 @@ import type { Frame, Lens } from '../shot'
 import type { Lot } from '../strip'
 import type { World } from '../world'
 
+/** What a thing needs from the game while a program runs: time that goes faster when somebody is in a hurry, and a place for its words */
+export interface Act { rest(seconds: number): Promise<void>; say(line: string): void }
+
 /** What moves on a site. It belongs to the place and is asked once a picture. Everything in the place's own metres: x along the street, y up, z to the reader */
 export interface Thing {
   readonly mesh: Group
@@ -22,8 +25,12 @@ export interface Thing {
   readonly owner: V3
   /** the lanterns of this night hang: let the thing be how they say. now: at once, without the way there */
   night(values: Record<string, Json>, now?: boolean): void
-  /** the thing does what the program said, line for line, and puts each line up when it says it. Comes back when it's over */
-  perform(lines: string[], o: { rest(seconds: number): Promise<void>; say(line: string): void }): Promise<void>
+  /** a program begins: whatever still moves comes to rest first */
+  begin(o: Act): Promise<void>
+  /** the program has printed this line, the n-th from 0: the thing does it now, and comes back when it's done */
+  line(text: string, n: number, o: Act): Promise<void>
+  /** nothing more comes */
+  end(o: Act): Promise<void>
   /** where its words come out, in the world, and whose balloon they stand in */
   mouth(): V3
   readonly voice: 'owner' | 'moth' | 'glim' | 'none'
@@ -37,6 +44,10 @@ export interface Thing {
   keeper(o: Folk, at: { near: boolean; writing: boolean; level: number }): void
   update(dt: number, at: { camera: World['camera']; clock: number; level: number; writing: boolean }): void
   dispose(): void
+}
+/** All lines one after the other, for an evening that is only shown and for the street */
+export async function perform(t: Thing, lines: readonly string[], o: Act): Promise<void> {
+  await t.begin(o); for (const [n, line] of lines.entries()) await t.line(line, n, o); await t.end(o)
 }
 export interface SiteDef {
   who: OwnerLook

@@ -76,8 +76,10 @@ export interface Slice {
   wishes: Wish[]
   /** wishes from before, by their number from 1, that the owner no longer wants kept */
   drops?: number[]
-  /** one night walked through by hand, then the steps by name, then the smallest piece that already does something. At most 30 words each */
+  /** first a question about an evening they can work out by hand, then the steps by name, then the smallest piece that already does something. At most 30 words each */
   help: [string, string, string]
+  /** a few lines about something else entirely, shown with the second help: for a shape no house before has shown, for instance one `if` under another */
+  bit?: string
   /** whole programs that do everything up to here. The first is the plain one, the second goes another way */
   answers: [string, string, ...string[]]
   /** programs people really write. `wish` is the number, from 1, of the one it breaks */

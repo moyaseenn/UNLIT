@@ -16,7 +16,7 @@ import { Lens, type Frame } from '../shot'
 import { FACADE, yawAt, type Lot } from '../strip'
 import type { World } from '../world'
 import { Scales } from './scales'
-import { heap, piece, type SiteDef, type Thing } from './site'
+import { heap, piece, type Act, type SiteDef, type Thing } from './site'
 
 /** the cage: its middle, how wide it is inside, where the dome begins, how high that goes */
 const Z = -2.1, R = 2.62, DOME = 6.3, RISE = 2.85, DOOR = 41
@@ -139,15 +139,14 @@ class Admiral implements Thing {
     if (now) { for (const f of this.air) this.rest(f); this.air.length = 0; this.there = [...this.want]; this.scales.left = this.there[0] * PILLOW; this.scales.right = this.there[1] * BISCUIT; this.scales.still(); this.heaps.forEach((h, s) => h.show(this.there[s]!)) }
   }
   get mood(): number { return this.want[0] * 2 - this.want[1] }
-  async perform(lines: string[], o: Parameters<Thing['perform']>[1]): Promise<void> {
-    for (let t = 0; t < 40 && this.moving; t++) await o.rest(0.06) // first everything has landed, and the needle has made up its mind
-    for (const [i, line] of lines.entries()) {
-      // he looks where the words come from: at you, at the biscuits, at the needle, and up at the sky before he gives advice
-      this.bird.listenTo(i === 1 ? this.panAt(1, 0.1) : i === 2 ? this.dial() : i === 3 ? this.out([1.5, 9, 6]) : null); await o.rest(i ? 0.26 : 0.12)
-      this.bird.listenTo(null); this.bird.speak(line); o.say(line); await o.rest(this.bird.long + 0.22)
-    }
-    this.bird.hush()
+  /** first everything has landed, and the needle has made up its mind */
+  async begin(o: Act): Promise<void> { for (let t = 0; t < 40 && this.moving; t++) await o.rest(0.06) }
+  async line(text: string, n: number, o: Act): Promise<void> {
+    // he looks where the words come from: at you, at the biscuits, at the needle, and up at the sky before he gives advice
+    this.bird.listenTo(n === 1 ? this.panAt(1, 0.1) : n === 2 ? this.dial() : n === 3 ? this.out([1.5, 9, 6]) : null); await o.rest(n ? 0.26 : 0.12)
+    this.bird.listenTo(null); this.bird.speak(text); o.say(text); await o.rest(this.bird.long + 0.22); this.bird.hush()
   }
+  async end(): Promise<void> { this.bird.hush() }
   mouth(): V3 { return this.bird.mouth() }
   keep(): [V3, number, number, number][] { const h = this.bird.mouth(); return [[h, 0.34, 0.3, 0.95], [this.dial(), 0.5, 0.35, 0.3]] }
   private get moving(): boolean { return this.air.length > 0 || this.there.some((n, s) => n !== this.want[s]) || Math.abs(this.scales.speed) > 0.05 }

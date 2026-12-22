@@ -180,6 +180,7 @@ export class Site extends Desk {
   private async guess(piece: Slice, said: string): Promise<void> {
     const { s } = this, { stage, host } = s, { guess } = piece
     this.hang({ values: guess.night })
+    await s.stoop()
     const typed = await typeIn(s, guess.asks), ok = guess.want.some(w => alike(typed, w))
     stage.flame.mood = ok ? 'proud' : 'calm'
     if (!ok) {
@@ -199,6 +200,7 @@ export class Site extends Desk {
     const ran = await s.run({ values: piece.guess.night }, this.now)
     const came = piece.guess.came({ out: ran.out, lines: linesOf(ran.out), names: Object.fromEntries(ran.trace.flatMap(e => (e.k === 'set' && e.d === 0 ? [[e.n, [plain(e.v.r)]] as const] : []))) })
     if (came === undefined) return
+    await s.stoop()
     s.glim(alike(typed, String(came)) || piece.guess.want.some(w => alike(typed, w)) ? `You said ${typed.slice(0, 16)}, and ${String(came)} is what came.` : `You said ${typed.slice(0, 16)}. What came is ${String(came)}. Now you know why.`)
     await s.stay()
     s.stage.glim.hide()
@@ -303,12 +305,12 @@ export class Site extends Desk {
   /** One step further every time it's asked for: a night worked out by hand, a program of their own where the same idea was in it, the thought by its name, the smallest beginning, and at the very end somebody else's program. */
   protected help(): void {
     if (this.busy) return
-    const { stage, host } = this.s, { help, from } = this.piece, mine = host.draft(from.step)?.trim()
+    const { stage, host } = this.s, { help, from, bit } = this.piece, mine = host.draft(from.step)?.trim()
     host.sound('paper')
     const ladder: { note: string; code?: string }[] = [
       { note: help[0] },
       mine ? { code: mine.split('\n').slice(0, 9).join('\n'), note: `You wrote this at ${houseOf(from.step)}. In it is ${from.idea}.` } : { note: `Think of ${houseOf(from.step)}: ${from.idea}.` },
-      { note: help[1] }, { note: help[2] }, { note: this.b.sister.says, code: this.b.sister.code },
+      { note: help[1], code: bit }, { note: help[2] }, { note: this.b.sister.says, code: this.b.sister.code },
     ]
     stage.scrap(ladder[this.hints % ladder.length]!)
     this.hints++
@@ -333,6 +335,7 @@ export class Site extends Desk {
     const { s } = this
     const { stage, host } = s
     if (!stage.editor.code.trim()) {
+      await s.stoop()
       s.glim('An empty page. I like those. Nothing on them can be wrong.')
       return false
     }
@@ -375,6 +378,7 @@ export class Site extends Desk {
         if (bad.night.values && !this.same(bad.night, again)) await this.watch(bad.night, await s.run(bad.night, this.now), 3400)
         host.sound('moth')
         stage.flame.mood = 'wide'
+        await s.stoop()
         s.glim(bad.says)
         return false
       }
@@ -382,7 +386,7 @@ export class Site extends Desk {
       for (const values of this.piece.show ?? []) {
         const ran = await s.run({ values }, this.now)
         this.hang({ values })
-        await s.until(host.perform?.(linesOf(ran.out), { values }) ?? Promise.resolve())
+        await s.until(host.perform?.(linesOf(ran.out), this.fast) ?? Promise.resolve())
         await s.rest(this.fast ? 60 : 700)
       }
       this.shown = null
@@ -416,15 +420,12 @@ export class Site extends Desk {
     this.said = null
     const never = !ran.trace.some(e => e.k === 'line')
     perf.load(this.moments, new Set(stage.wire.names))
-    if (!never) await perf.play({ fast: this.fast, first: 420, budget })
-    s.here()
-    const out = linesOf(ran.out)
-    if (!ran.error) {
-      await s.until(host.perform?.(out, night) ?? Promise.resolve())
-      s.here()
-      return true
+    if (!never) {
+      await s.until(host.begin?.(this.fast) ?? Promise.resolve())
+      await s.until(perf.play({ fast: this.fast, first: 420, budget }))
+      await s.until(host.over?.() ?? Promise.resolve())
     }
-    host.said?.(out)
+    if (!ran.error) return true
     const report: RunReport = { ok: false, checks: never ? [] : [{ index: 0, ok: false, gotText: ran.out, wantText: '', error: ran.error }], error: never ? ran.error : undefined, trace: ran.trace, traceIndex: 0, work: 0, ms: 0 }
     this.said = explain({ task: s.spec.task, code, report, lang: 'python', history: this.history })
     this.history.push(code)
