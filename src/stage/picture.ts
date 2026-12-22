@@ -139,7 +139,8 @@ export class Picture {
   }
   /** On the way back every answer goes through every door. That is the part people miss, so it gets its time. */
   get waysBack(): boolean {
-    return this.def?.as === 'calls' || this.def?.as === 'nest'
+    const d = this.def
+    return d?.as === 'calls' || d?.as === 'nest' || (d?.as === 'map' && !!d.way?.startsWith('calls '))
   }
   /** The run as it stands after moment `i`. Forwards, backwards, anywhere. */
   at(moments: readonly Moment[], i: number): void {

@@ -1,12 +1,11 @@
 import type { Place } from '../../town'
 
-/** One plant with two hooks under it. Every floor starts with this on the wire. */
+/** One plant with two hooks under it. On the first floor it stands on the wire, later it is there without being shown. */
 const PLANT = `class Plant:
     def __init__(self, key):
         self.key = key
         self.left = None
         self.right = None
-
 
 `
 
@@ -51,12 +50,15 @@ def draw(node):
     return [node.key, draw(node.left),
             draw(node.right)]`
 
+/** From the second floor on: the plant and the planting are there already, so only the new word stands on the wire. */
+const GROWN = `${PLANT}${INSERT}${GROW}`
+
 const WALL = `${GROW}${DRAW}
 
 def wall(keys):
     return draw(grow(keys))`
 
-const PRUNE = `${GROW}${DRAW}
+const PRUNE = `${GROWN}${DRAW}
 
 def prune(keys, key):
     return draw(remove(grow(keys), key))`
@@ -93,14 +95,18 @@ export const place: Place = {
   gift: 'swing',
   owner: { name: 'Kofi', look: { build: 'tall', head: 'hat', extra: 'apron' }, habit: 'apologises to every twig' },
   idea: 'Plant and prune without breaking the order',
+  part: { code: 'node.left = insert(node.left, key)', says: 'Ask the side, then tie on whatever comes back.' },
   pays: { code: 'seed = steps % 15 + 1\nhum = sorted([3, 8, 12, seed])', says: 'Every step plants a note. It goes in where it belongs.' },
   arrive: 'Sorry, leaf. Sorry, other leaf. Oh, a person. Sorry.',
   lit: 'Smell that. Eleven kinds of green. And nobody fell.',
   floors: [
     {
+      uses: { '66.bst.add': 1, '66.self.trust': 0.7, '66.tree.lookup': 0.6, '66.class.which': 0.3 },
+      picture: { as: 'tree', of: 'node' },
+      openPicture: { as: 'nest', of: 'chain' },
       task: {
         mode: 'function',
-        starter: `${PLANT}def insert(node, key):\n    pass`,
+        frame: `${PLANT}def insert(node, key):\n    if node is None:\n        return «             »\n    if key < node.key:\n        node.left = insert(«           », key)\n    elif key > node.key:\n        «            » = insert(node.right, key)\n    return «      »`,
         checks: [
           { setup: WALL, call: 'wall([5, 3, 8, 4])', want: [5, [3, [], [4, [], []]], [8, [], []]] },
           { setup: WALL, call: 'wall([5, 3, 8, 4, 8])', want: [5, [3, [], [4, [], []]], [8, [], []]] },
@@ -122,7 +128,7 @@ export const place: Place = {
         ],
       },
       ask: 'Seedlings. Somewhere on this wall, each of them has a hook.',
-      job: 'Finish `insert(node, key)`. Smaller keys go `left`, bigger ones `right`, until a hook is empty. A new `Plant(key)` hangs there. A repeat changes nothing. Return the plant on this hook, new or old. `wall` uses it.',
+      job: 'In `insert(node, key)` smaller keys go `left`, bigger ones `right`, until a hook is empty. A new `Plant(key)` hangs there. A repeat changes nothing. Return what hangs on this hook now. `wall` uses it.',
       given: { node: 'the plant on this hook, or `None`', key: 'the number of the seedling', wall: 'plants each key, shows `[key, left, right]`' },
       opener: {
         kind: 'carry',
@@ -142,31 +148,33 @@ export const place: Place = {
       done: 'And not one of them had to move over.',
     },
     {
+      uses: { '66.bst.stick': 1, '66.self.trust': 0.8, '66.tree.words': 0.5, '65.list.builtin': 0.3 },
+      picture: { as: 'tree', of: 'node' },
       task: {
         mode: 'function',
-        starter: `${PLANT}${INSERT}def height(node):\n    pass`,
+        starter: `def height(node):\n    pass`,
         checks: [
-          { setup: GROW, call: 'height(grow([4, 2, 6, 1, 3, 5, 7]))', want: 2 },
-          { setup: GROW, call: 'height(grow([1, 2, 3, 4, 5, 6, 7]))', want: 6 },
-          { setup: GROW, call: 'height(None)', want: -1 },
-          { setup: GROW, call: 'height(grow([7]))', want: 0 },
-          { setup: GROW, call: 'height(grow([8, 3, 1, 2]))', want: 3 },
-          { setup: GROW, call: 'height(grow([5, 9, 7, 6, 2]))', want: 3 },
-          { setup: GROW, call: 'height(grow([5, 4, 3, 8]))', want: 2 },
+          { setup: GROWN, call: 'height(grow([4, 2, 6, 1, 3, 5, 7]))', want: 2 },
+          { setup: GROWN, call: 'height(grow([1, 2, 3, 4, 5, 6, 7]))', want: 6 },
+          { setup: GROWN, call: 'height(None)', want: -1 },
+          { setup: GROWN, call: 'height(grow([7]))', want: 0 },
+          { setup: GROWN, call: 'height(grow([8, 3, 1, 2]))', want: 3 },
+          { setup: GROWN, call: 'height(grow([5, 9, 7, 6, 2]))', want: 3 },
+          { setup: GROWN, call: 'height(grow([5, 4, 3, 8]))', want: 2 },
         ],
         answers: [
-          `${PLANT}${INSERT}def height(node):\n    if node is None:\n        return -1\n    return 1 + max(height(node.left), height(node.right))`,
-          `${PLANT}${INSERT}def height(node):\n    row = []\n    if node is not None:\n        row.append(node)\n    links = -1\n    while row:\n        links += 1\n        below = []\n        for plant in row:\n            if plant.left is not None:\n                below.append(plant.left)\n            if plant.right is not None:\n                below.append(plant.right)\n        row = below\n    return links`,
+          `def height(node):\n    if node is None:\n        return -1\n    return 1 + max(height(node.left), height(node.right))`,
+          `def height(node):\n    row = []\n    if node is not None:\n        row.append(node)\n    links = -1\n    while row:\n        links += 1\n        below = []\n        for plant in row:\n            if plant.left is not None:\n                below.append(plant.left)\n            if plant.right is not None:\n                below.append(plant.right)\n        row = below\n    return links`,
         ],
         wrong: [
-          { code: `${PLANT}${INSERT}def height(node):\n    if node is None:\n        return 0\n    return 1 + max(height(node.left), height(node.right))`, slip: 'counts plants, which is one more than the links' },
-          { code: `${PLANT}${INSERT}def height(node):\n    if node is None:\n        return -1\n    return 1 + height(node.right)`, slip: 'goes down one side only' },
-          { code: `${PLANT}${INSERT}def height(node):\n    if node is None:\n        return -1\n    return 1 + height(node.left) + height(node.right)`, slip: 'adds the two sides together' },
+          { code: `def height(node):\n    if node is None:\n        return 0\n    return 1 + max(height(node.left), height(node.right))`, slip: 'counts plants, which is one more than the links' },
+          { code: `def height(node):\n    if node is None:\n        return -1\n    return 1 + height(node.right)`, slip: 'goes down one side only' },
+          { code: `def height(node):\n    if node is None:\n        return -1\n    return 1 + height(node.left) + height(node.right)`, slip: 'adds the two sides together' },
         ],
       },
       ask: 'The same seven seeds on two walls. How much rope for each?',
-      job: 'A link joins a plant to one right under it. Finish `height(node)`. Return how many links the longest way down from `node` has. One plant alone gives `0`. No plant, `None`, gives `-1`.',
-      given: { node: 'the plant at the top, or `None`', key: 'the number on a plant', grow: 'plants each key, returns the top plant' },
+      job: 'A link joins a plant to one right under it. Write `height(node)`. Return how many links the longest way down from `node` has. One plant alone gives `0`. No plant, `None`, gives `-1`.',
+      given: { node: 'a plant with `left`, `right`, or `None`', grow: 'plants each key, returns the top plant' },
       opener: {
         kind: 'toy',
         code: 'fern = {{4|0..4}}\nmoss = {{3|0..4}}\nivy = {{4|0..4}}\nleft = 1 + max(fern, moss)\nprint(1 + max(left, ivy))',
@@ -182,9 +190,13 @@ export const place: Place = {
       done: 'Two. And six. The same seeds. Sorry, seeds, my fault.',
     },
     {
+      uses: { '66.bst.twig': 1, '66.bst.add': 0.6, '66.self.trust': 0.5, '66.tree.lookup': 0.4 },
+      trap: '66.node.remove',
+      picture: { as: 'tree', of: 'node' },
+      openPicture: { as: 'nest', of: 'row' },
       task: {
         mode: 'function',
-        starter: `${PLANT}${INSERT}def remove(node, key):\n    pass`,
+        starter: `def remove(node, key):\n    pass`,
         checks: [
           { setup: PRUNE, call: 'prune([5, 3, 8, 4], 3)', want: [5, [4, [], []], [8, [], []]] },
           { setup: PRUNE, call: 'prune([5, 3, 8, 4], 4)', want: [5, [3, [], []], [8, [], []]] },
@@ -197,26 +209,26 @@ export const place: Place = {
           { setup: PRUNE, call: 'prune([9, 4, 6, 7, 5], 4)', want: [9, [6, [5, [], []], [7, [], []]], []] },
         ],
         answers: [
-          `${PLANT}${INSERT}${REMOVE_ONE}`,
-          `${PLANT}${INSERT}def remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = remove(node.left, key)\n    elif key > node.key:\n        node.right = remove(node.right, key)\n    else:\n        return node.left or node.right\n    return node`,
+          `${REMOVE_ONE}`,
+          `def remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = remove(node.left, key)\n    elif key > node.key:\n        node.right = remove(node.right, key)\n    else:\n        return node.left or node.right\n    return node`,
         ],
         wrong: [
-          { code: `${PLANT}${INSERT}def remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = remove(node.left, key)\n    elif key > node.key:\n        node.right = remove(node.right, key)\n    else:\n        return None\n    return node`, slip: 'cuts the whole branch off with the brown plant' },
-          { code: `${PLANT}${INSERT}def remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = remove(node.left, key)\n    elif key > node.key:\n        node.right = remove(node.right, key)\n    else:\n        return node.right\n    return node`, slip: 'forgets that the branch may hang on the left' },
-          { code: `${PLANT}${INSERT}def remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        remove(node.left, key)\n    elif key > node.key:\n        remove(node.right, key)\n    elif node.left is None:\n        return node.right\n    else:\n        return node.left\n    return node`, slip: 'hands the branch up, and nobody ties it on' },
+          { code: `def remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = remove(node.left, key)\n    elif key > node.key:\n        node.right = remove(node.right, key)\n    else:\n        return None\n    return node`, slip: 'cuts the whole branch off with the brown plant' },
+          { code: `def remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = remove(node.left, key)\n    elif key > node.key:\n        node.right = remove(node.right, key)\n    else:\n        return node.right\n    return node`, slip: 'forgets that the branch may hang on the left' },
+          { code: `def remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        remove(node.left, key)\n    elif key > node.key:\n        remove(node.right, key)\n    elif node.left is None:\n        return node.right\n    else:\n        return node.left\n    return node`, slip: 'hands the branch up, and nobody ties it on' },
         ],
       },
       ask: 'This one went brown. The little one under it did not.',
-      job: 'Finish `remove(node, key)`. The brown one never has two branches tonight. Its one branch, or nothing, takes its place. A missing key changes nothing. Return the plant on this hook now. `prune` uses it.',
+      job: 'Write `remove(node, key)`. The brown one never has two branches tonight. Its one branch, or nothing, takes its place. A missing key changes nothing. Return the plant on this hook now. `prune` uses it.',
       given: { node: 'the plant on this hook, or `None`', key: 'the number of the brown one', prune: 'plants, removes one, shows the rest' },
       opener: {
         kind: 'leap',
-        code: 'def lift(chain):\n    return chain[1]\nrow = [4, [9, [2, []]]]\nlift(row[1])\nprint(row)\nrow[1] = lift(row[1])\nprint(row)',
-        planks: ['[4, [2, []]]\n[4, []]', '[4, [9, [2, []]]]\n[4, []]', '[4, [9, [2, []]]]\n[4, [2, []]]'],
-        right: 2,
-        why: '`lift` hands up the 2. The 4 only holds it after `row[1] =`.',
+        code: 'def lift(chain):\n    return chain[1]\nrow = [4, [9, [2, []]]]\nlift(row[1])\nprint(row)',
+        planks: ['[4, [2, []]]', '[4, [9, [2, []]]]', '[4, []]'],
+        right: 1,
+        why: '`lift` hands up the 2. Nobody ties it on without `row[1] =`.',
       },
-      tell: ['The 9 went brown. Two lines try to take it out.', 'The first time, I handed up the 2 and nobody took it.'],
+      tell: ['The 9 went brown. One line tries to take it out.', 'I handed up the 2 and nobody took it. The 9 is still there.'],
       scrap: {
         code: 'class Pot:\n    def __init__(self, n, under):\n        self.n = n\n        self.under = under\n\ndef take(pot, n):\n    if pot is None:\n        return None\n    if pot.n == n:\n        return pot.under\n    pot.under = take(pot.under, n)\n    return pot\n\nrow = Pot(4, Pot(9, Pot(2, None)))\nrow = take(row, 9)\nprint(row.n, row.under.n)',
         notes: ['I used to cut first and look after. Then I learned to ask who was holding it.', 'Go down the way you planted, tying back what comes up. When you find it, hand up its branch.', 'if node is None:\n    return ___\nif key < node.key:\n    node.left = remove(___, key)\nelif key > node.key:\n    ...\nelif node.left is None:\n    return ___\nelse:\n    return ___\nreturn node'],
@@ -226,9 +238,11 @@ export const place: Place = {
     },
   ],
   beacon: {
+    uses: { '66.bst.fork': 1, '66.bst.twig': 0.7, '66.tree.lookup': 0.4, '65.while.until': 0.3 },
+    picture: { as: 'tree', of: 'node' },
     task: {
       mode: 'function',
-      starter: `${PLANT}${INSERT}${REMOVE_ONE}`,
+      starter: `${REMOVE_ONE}`,
       checks: [
         { setup: PRUNE, call: 'prune([8, 3, 10, 1, 6, 4], 3)', want: [8, [4, [1, [], []], [6, [], []]], [10, [], []]] },
         { setup: PRUNE, call: 'prune([8, 3, 10, 1, 6, 4], 8)', want: [10, [3, [1, [], []], [6, [4, [], []], []]], []] },
@@ -241,15 +255,15 @@ export const place: Place = {
         { setup: PRUNE, call: 'prune([20, 10, 30, 25, 40, 35, 33], 30)', want: [20, [10, [], []], [33, [25, [], []], [40, [35, [], []], []]]] },
       ],
       answers: [
-        `${PLANT}${INSERT}def remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = remove(node.left, key)\n    elif key > node.key:\n        node.right = remove(node.right, key)\n    elif node.left is None:\n        return node.right\n    elif node.right is None:\n        return node.left\n    else:\n        small = node.right\n        while small.left is not None:\n            small = small.left\n        node.key = small.key\n        node.right = remove(node.right, small.key)\n    return node`,
-        `${PLANT}${INSERT}def smallest(node):\n    while node.left is not None:\n        node = node.left\n    return node.key\n\n\ndef remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = remove(node.left, key)\n    elif key > node.key:\n        node.right = remove(node.right, key)\n    elif node.left is None:\n        return node.right\n    elif node.right is None:\n        return node.left\n    else:\n        node.key = smallest(node.right)\n        node.right = remove(node.right, node.key)\n    return node`,
+        `def remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = remove(node.left, key)\n    elif key > node.key:\n        node.right = remove(node.right, key)\n    elif node.left is None:\n        return node.right\n    elif node.right is None:\n        return node.left\n    else:\n        small = node.right\n        while small.left is not None:\n            small = small.left\n        node.key = small.key\n        node.right = remove(node.right, small.key)\n    return node`,
+        `def smallest(node):\n    while node.left is not None:\n        node = node.left\n    return node.key\n\n\ndef remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = remove(node.left, key)\n    elif key > node.key:\n        node.right = remove(node.right, key)\n    elif node.left is None:\n        return node.right\n    elif node.right is None:\n        return node.left\n    else:\n        node.key = smallest(node.right)\n        node.right = remove(node.right, node.key)\n    return node`,
       ],
       wrong: [
-        { code: `${PLANT}${INSERT}${REMOVE_ONE}`, slip: 'hands up the left branch and drops the right one' },
-        { code: `${PLANT}${INSERT}def remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = remove(node.left, key)\n    elif key > node.key:\n        node.right = remove(node.right, key)\n    elif node.left is None:\n        return node.right\n    else:\n        small = node.right\n        while small.left is not None:\n            small = small.left\n        node.key = small.key\n        node.right = remove(node.right, small.key)\n    return node`, slip: 'looks for a right side that is not there' },
-        { code: `${PLANT}${INSERT}def remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = remove(node.left, key)\n    elif key > node.key:\n        node.right = remove(node.right, key)\n    elif node.left is None:\n        return node.right\n    elif node.right is None:\n        return node.left\n    else:\n        small = node.right\n        while small.left is not None:\n            small = small.left\n        node.key = small.key\n    return node`, slip: 'leaves the small one hanging, so it is there twice' },
-        { code: `${PLANT}${INSERT}def remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = remove(node.left, key)\n    elif key > node.key:\n        node.right = remove(node.right, key)\n    elif node.left is None:\n        return node.right\n    elif node.right is None:\n        return node.left\n    else:\n        small = node.right\n        node.key = small.key\n        node.right = remove(node.right, small.key)\n    return node`, slip: 'takes the first plant on the right, not the smallest' },
-        { code: `${PLANT}${INSERT}def remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = remove(node.left, key)\n    elif key > node.key:\n        node.right = remove(node.right, key)\n    elif node.left is None:\n        return node.right\n    elif node.right is None:\n        return node.left\n    else:\n        small = node.right\n        above = None\n        while small.left is not None:\n            above = small\n            small = small.left\n        node.key = small.key\n        if above is None:\n            node.right = small.right\n        else:\n            above.left = None\n    return node`, slip: 'drops what was hanging under the small one' },
+        { code: `${REMOVE_ONE}`, slip: 'hands up the left branch and drops the right one' },
+        { code: `def remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = remove(node.left, key)\n    elif key > node.key:\n        node.right = remove(node.right, key)\n    elif node.left is None:\n        return node.right\n    else:\n        small = node.right\n        while small.left is not None:\n            small = small.left\n        node.key = small.key\n        node.right = remove(node.right, small.key)\n    return node`, slip: 'looks for a right side that is not there' },
+        { code: `def remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = remove(node.left, key)\n    elif key > node.key:\n        node.right = remove(node.right, key)\n    elif node.left is None:\n        return node.right\n    elif node.right is None:\n        return node.left\n    else:\n        small = node.right\n        while small.left is not None:\n            small = small.left\n        node.key = small.key\n    return node`, slip: 'leaves the small one hanging, so it is there twice' },
+        { code: `def remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = remove(node.left, key)\n    elif key > node.key:\n        node.right = remove(node.right, key)\n    elif node.left is None:\n        return node.right\n    elif node.right is None:\n        return node.left\n    else:\n        small = node.right\n        node.key = small.key\n        node.right = remove(node.right, small.key)\n    return node`, slip: 'takes the first plant on the right, not the smallest' },
+        { code: `def remove(node, key):\n    if node is None:\n        return None\n    if key < node.key:\n        node.left = remove(node.left, key)\n    elif key > node.key:\n        node.right = remove(node.right, key)\n    elif node.left is None:\n        return node.right\n    elif node.right is None:\n        return node.left\n    else:\n        small = node.right\n        above = None\n        while small.left is not None:\n            above = small\n            small = small.left\n        node.key = small.key\n        if above is None:\n            node.right = small.right\n        else:\n            above.left = None\n    return node`, slip: 'drops what was hanging under the small one' },
       ],
     },
     ask: 'My father planted this one. It is holding up two others.',
@@ -259,6 +273,8 @@ export const place: Place = {
   },
   returns: [
     {
+      uses: { '66.tree.model': 1, '65.bool.guard': 0.6, '65.range.letters': 0.4 },
+      picture: { as: 'tree', of: 'root' },
       who: 'A lost cellist',
       task: {
         mode: 'function',
@@ -286,6 +302,8 @@ export const place: Place = {
       done: 'I hear a flute. A bad one. That is us.',
     },
     {
+      uses: { '66.bst.twig': 1, '66.self.trust': 0.7, '65.bool.range': 0.4 },
+      picture: { as: 'tree', of: 'root' },
       who: 'A bookkeeper',
       task: {
         mode: 'function',
@@ -315,6 +333,8 @@ export const place: Place = {
       done: 'The big ones are in a drawer. I hear them.',
     },
     {
+      uses: { '66.walk.sorted': 1, '66.self.trust': 0.6, '65.list.index': 0.3 },
+      picture: { as: 'tree', of: 'root' },
       who: 'A race clerk',
       task: {
         mode: 'function',
