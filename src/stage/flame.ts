@@ -225,6 +225,7 @@ export class Flame {
    */
   go(x: number, y: number, ms: number, low = 1): Promise<void> {
     this.halt()
+    if (!Number.isFinite(x + y)) return Promise.resolve() // no such place: it stays, and the light of the whole street with it
     this.lookAt = { x, y }
     this.room = this.free(x, y, low)
     if (ms < 24 || Math.hypot(x - this.x, y - this.y) < 1) {

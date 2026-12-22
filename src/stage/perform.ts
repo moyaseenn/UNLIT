@@ -252,8 +252,8 @@ export class Performer {
       const lines = said.split('\n')
       return board.over?.(lines.length - 1, lines[lines.length - 1]!.length) ?? null
     }
-    let along = ms > 0 && !before.trim()
     const from = ms ? next() : null
+    let along = !!from && !before.trim() // no boards yet: it says the first line from where it stands
     if (from && (along || ms > 260)) await this.down(from.y)
     flame.mood = 'calm'
     for (const ch of letters) {
