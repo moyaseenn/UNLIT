@@ -1,22 +1,27 @@
 // Paints our two players' sheets: plain paint without any light in it. Hood and cape are the guild's red, scarf, cuffs and lining the player's own colour. Run from dev/life.html, window.sheet('match').
 import type { V2 } from '../../../src/world/life/flesh'
-import { FACE_STEP, GLASS_STEP, HIGH, LOOKS, PLACE, unrolled, WIDE } from '../../../src/world/life/player/paper'
+import { GLASS_STEP, HIGH, PLACE, unrolled, WIDE } from '../../../src/world/life/player/paper'
 import type { Who } from '../../../src/world/life/player/shape'
 import { Easel, underLamp } from './easel'
+import { eye, herFace, mouth, paintFace, type FaceDrawing } from './face'
 
 // every colour as it looks in the light of a lamp
 const SEEN = {
   red: '#dd4a34', redPale: '#f0714a', redDeep: '#a92f30', redDark: '#7d2030', navy: '#46518a', navyPale: '#6a76ad', navyDeep: '#2c3364', wood: '#a8683a', woodPale: '#cf9152', woodDeep: '#6d3d28', boot: '#8d5636', bootPale: '#b97a48', bootDeep: '#573226', sole: '#3c2a2c',
   skin: '#f3ba8c', skinPale: '#fcd2a4', skinRed: '#e2866a', skinDeep: '#c4775c', hair: '#4b2f34', hairPale: '#74463c', white: '#fff4de', brass: '#f0b444', iron: '#5b6480', ironPale: '#97a2bd', ironDeep: '#39405c', mouth: '#7a2230', tongue: '#e0705f', tooth: '#fff2da', glow: '#ffe08a', glowDeep: '#f7a53a', fire: '#ff9d2e', fireIn: '#ffd75e', fireCore: '#fffbe6',
 }
-const OWN: Record<Who, { own: string; pale: string; deep: string }> = { match: { own: '#f3bb3c', pale: '#ffdc7c', deep: '#c47f22' }, drop: { own: '#86dcc0', pale: '#c4f6de', deep: '#4a9c92' } }
+/** What's different: scarf, cuffs and lining, and for the Drop a warm brown skin and black curls */
+const OWN: Record<Who, { own: string; pale: string; deep: string } & Partial<typeof SEEN>> = {
+  match: { own: '#f3bb3c', pale: '#ffdc7c', deep: '#c47f22' },
+  drop: { own: '#86dcc0', pale: '#c4f6de', deep: '#4a9c92', skin: '#b97a50', skinPale: '#d69a69', skinRed: '#c0604a', skinDeep: '#87492f', hair: '#2a1b22', hairPale: '#5f3f49', mouth: '#5f1722', tongue: '#c85a50' },
+}
 type Paint = Record<keyof typeof SEEN | 'own' | 'pale' | 'deep', string>
 
 export function playerSheet(who: Who): Easel {
   const e = new Easel(WIDE, HIGH), c = Object.fromEntries(Object.entries({ ...SEEN, ...OWN[who] }).map(([k, v]) => [k, underLamp(v)])) as Paint
   e.on(PLACE.hood, c.red, () => hood(e, c)); e.on(PLACE.cape, c.red, () => cape(e, c, who)); e.on(PLACE.lining, c.own, () => lining(e, c)); e.on(PLACE.torso, c.navy, () => torso(e, c)); e.on(PLACE.leg, c.navy, () => leg(e, c)); e.on(PLACE.boot, c.boot, () => boot(e, c))
   e.on(PLACE.sleeve, c.navy, () => sleeve(e, c)); e.on(PLACE.hand, c.skin, () => hand(e, c)); e.on(PLACE.scarf, c.own, () => scarf(e, c)); e.on(PLACE.end, c.own, () => end(e, c)); e.on(PLACE.pole, c.wood, () => pole(e, c)); e.on(PLACE.iron, c.iron, () => iron(e, c)); for (let i = 0; i < 4; i++) e.on({ ...PLACE.glass, at: [PLACE.glass.at[0] + i * GLASS_STEP, PLACE.glass.at[1]] }, c.glow, () => glass(e, c, i))
-  Object.values(LOOKS).forEach(i => e.on({ ...PLACE.face, at: [PLACE.face.at[0] + i * FACE_STEP, PLACE.face.at[1]] }, c.skin, () => (who === 'match' ? matchFace : dropFace)(e, c, i))); return e
+  paintFace(e, PLACE.face.at, c.skin, (who === 'match' ? herFace : dropFace)(c), { middle: 1.072 }); return e
 }
 const box = (x0: number, y0: number, x1: number, y1: number): V2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
 
@@ -111,42 +116,18 @@ function glass(e: Easel, c: Paint, how: number): void {
   e.stroke(l([-0.72, -0.24], [-0.78, -0.3], [-0.76, -0.37]), c.white, { wide: [0, 0.07, 0] })
 }
 
-/** An eye: cream, a big dark pupil, one white dot. `up` moves the pupil. */
-function eye(e: Easel, c: Paint, at: V2, r: V2, o: { look?: V2; lid?: number; pupil?: number } = {}): void {
-  const [x, y] = at, [w, h] = r, k = o.pupil ?? 0.7, p: V2 = [x + (o.look?.[0] ?? 0) * w, y + (o.look?.[1] ?? 0) * h]
-  e.spot(at, [w + 0.006, h + 0.006], c.skinDeep, { alpha: 0.8 }); e.spot(at, r, c.white); e.spot(p, [w * k, h * k], 'ink'); e.spot([p[0] + w * 0.26, p[1] + h * 0.3], [w * 0.24, h * 0.2], c.white, { over: true })
-  e.stroke([[x - w * 1.12, y + h * 0.35], [x - w * 0.5, y + h * 0.95], [x + w * 0.4, y + h * 1], [x + w * 1.15, y + h * 0.4]], 'ink', { wide: [0.003, 0.0105, 0.0105, 0.003] })
-}
-/** a shut eye: one calm curve (asleep, a blink) or, upside down, a happy one */
-const shut = (e: Easel, at: V2, w: number, glad: boolean): void => e.stroke([[at[0] - w, at[1] + (glad ? -0.008 : 0.004)], [at[0], at[1] + (glad ? 0.017 : -0.01)], [at[0] + w, at[1] + (glad ? -0.008 : 0.004)]], 'ink', { wide: [0.003, 0.0125, 0.003] })
-function skinOf(e: Easel, c: Paint): void {
-  e.area([[-0.12, 1.2], [0.12, 1.2], [0.1, 1.08], [-0.1, 1.08]], c.skinPale, { alpha: 0.6, blur: 0.03 }); for (const s of [-1, 1]) e.spot([s * 0.098, 1.022], [0.034, 0.024], c.skinRed, { alpha: 0.75, blur: 0.008 }); e.area([[-0.13, 0.965], [0, 0.945], [0.13, 0.965], [0.1, 0.87], [-0.1, 0.87]], c.skinDeep, { alpha: 0.6, blur: 0.012 })
-}
-/** the shade of the hood lies round the face */
-const frame = (e: Easel): void => { const l: V2[] = Array.from({ length: 25 }, (_, i) => { const a = (i / 24) * Math.PI * 2; return [Math.sin(a) * 0.175, 1.075 + Math.cos(a) * 0.187] }); e.stroke(l, 'ink', { wide: [0.05, 0.043, 0.05, 0.043, 0.05] }) }
-
-/** The Match: one brow is always up, a grin to one side with a gap in it, freckles, hair that sticks out under the hood. */
-function matchFace(e: Easel, c: Paint, how: number): void {
-  skinOf(e, c); for (const [x, y] of [[-0.105, 1.038], [-0.082, 1.03], [-0.093, 1.012], [0.085, 1.034], [0.108, 1.026], [0.096, 1.01]] as const) e.spot([x, y], [0.0042, 0.0042], c.skinDeep)
-  const L: V2 = [-0.062, 1.088], R: V2 = [0.062, 1.09]
-  if (how === LOOKS.shut) { shut(e, [L[0], L[1] - 0.012], 0.03, false); shut(e, [R[0], R[1] - 0.012], 0.03, false) } else if (how === LOOKS.glad) { shut(e, L, 0.03, true); shut(e, R, 0.03, true) }
-  else { const wide = how === LOOKS.wide ? 1.22 : 1, k = how === LOOKS.wide ? 0.5 : 0.72; eye(e, c, L, [0.025 * wide, 0.033 * wide], { pupil: k, look: [0.08, how === LOOKS.work ? -0.15 : 0] }); eye(e, c, R, [0.026 * wide, 0.034 * wide], { pupil: k, look: [0.08, how === LOOKS.work ? -0.15 : 0] }) }
-  const lift = how === LOOKS.wide ? 0.03 : how === LOOKS.work ? -0.014 : how === LOOKS.glad ? 0.014 : 0
-  e.stroke([[-0.098, 1.136 + lift * 0.8], [-0.065, 1.142 + lift], [-0.026, 1.132 + lift - (how === LOOKS.work ? 0.012 : 0)]], c.hair, { wide: [0.007, 0.018, 0.013] }); e.stroke([[0.026, 1.148 + lift - (how === LOOKS.work ? 0.02 : 0)], [0.062, 1.168 + lift], [0.102, 1.154 + lift]], c.hair, { wide: [0.013, 0.019, 0.006] })
-  if (how === LOOKS.wide) { e.area([[-0.022, 0.992], [0, 1.002], [0.024, 0.992], [0.026, 0.962], [0.002, 0.95], [-0.022, 0.962]], c.mouth); e.stroke([[-0.024, 0.99], [0, 1.003], [0.026, 0.99]], 'ink', { wide: [0.004, 0.008, 0.004] }) }
-  else if (how === LOOKS.work) { e.stroke([[-0.03, 0.984], [0.0, 0.978], [0.036, 0.988]], 'ink', { wide: [0.004, 0.0105, 0.005] }); e.area([[0.012, 0.982], [0.034, 0.985], [0.036, 0.968], [0.022, 0.962], [0.012, 0.97]], c.tongue) }
-  else { const big = how === LOOKS.glad ? 1.25 : 1, m = (x: number, y: number): V2 => [0.006 + x * big, 0.99 + y * big]; e.area([m(-0.044, 0.006), m(-0.01, -0.002), m(0.03, 0.006), m(0.062, 0.022), m(0.05, -0.018), m(0.012, -0.034), m(-0.026, -0.022)], c.mouth); e.area([m(-0.034, 0.002), m(-0.008, -0.004), m(0.028, 0.003), m(0.052, 0.012), m(0.046, -0.004), m(0.012, -0.015), m(-0.02, -0.011)], c.tooth); e.area([m(0.0, 0.0), m(0.011, 0.0), m(0.012, -0.016), m(0.001, -0.016)], c.mouth, { round: false }); e.stroke([m(-0.05, 0.01), m(-0.01, -0.002), m(0.03, 0.006), m(0.068, 0.028)], 'ink', { wide: [0.004, 0.0085, 0.0085, 0.005] }) }
-  // hair: three locks that nobody ever told to lie down
-  e.area([[-0.18, 1.27], [0.18, 1.27], [0.15, 1.2], [0.104, 1.186], [0.088, 1.212], [0.05, 1.178], [0.03, 1.206], [-0.012, 1.168], [-0.03, 1.204], [-0.082, 1.182], [-0.1, 1.21], [-0.15, 1.19]], c.hair); e.stroke([[-0.09, 1.236], [-0.05, 1.216], [-0.016, 1.182]], c.hairPale, { wide: [0, 0.011, 0] }); e.stroke([[0.09, 1.234], [0.07, 1.212], [0.054, 1.19]], c.hairPale, { wide: [0, 0.01, 0] }); frame(e)
-}
-/** The Drop: huge eyes low in the face, a small mouth, one curl on the forehead. */
-function dropFace(e: Easel, c: Paint, how: number): void {
-  skinOf(e, c); const L: V2 = [-0.066, 1.062], R: V2 = [0.066, 1.062]
-  if (how === LOOKS.shut) { shut(e, [L[0], L[1] - 0.016], 0.036, false); shut(e, [R[0], R[1] - 0.016], 0.036, false) } else if (how === LOOKS.glad) { shut(e, L, 0.036, true); shut(e, R, 0.036, true) }
-  else { const wide = how === LOOKS.wide ? 1.15 : 1, k = how === LOOKS.wide ? 0.52 : 0.76, down = how === LOOKS.work ? -0.12 : 0.02; for (const s of [-1, 1]) { eye(e, c, s < 0 ? L : R, [0.034 * wide, 0.044 * wide], { pupil: k, look: [0.05, down] }); e.stroke([[s * 0.098, 1.092], [s * 0.114, 1.106]], 'ink', { wide: [0.008, 0.002] }); e.stroke([[s * 0.104, 1.076], [s * 0.12, 1.084]], 'ink', { wide: [0.007, 0.002] }) } }
-  const lift = how === LOOKS.wide ? 0.026 : how === LOOKS.work ? -0.008 : 0; for (const s of [-1, 1]) e.stroke([[s * 0.028, 1.136 + lift + (how === LOOKS.work ? -0.012 : how === LOOKS.wide ? 0.014 : 0.004)], [s * 0.062, 1.146 + lift], [s * 0.098, 1.132 + lift]], c.hair, { wide: [0.01, 0.0145, 0.005] })
-  if (how === LOOKS.wide) { e.spot([0, 0.968], [0.015, 0.019], c.mouth); e.stroke([[-0.015, 0.976], [0, 0.99], [0.015, 0.976]], 'ink', { wide: [0.004, 0.007, 0.004] }) }
-  else if (how === LOOKS.glad) { e.area([[-0.034, 0.986], [0, 0.978], [0.034, 0.986], [0.022, 0.956], [0, 0.948], [-0.022, 0.956]], c.mouth); e.area([[-0.016, 0.962], [0, 0.968], [0.016, 0.962], [0.01, 0.952], [-0.01, 0.952]], c.tongue); e.stroke([[-0.038, 0.99], [0, 0.979], [0.038, 0.99]], 'ink', { wide: [0.004, 0.009, 0.004] }) }
-  else e.stroke(how === LOOKS.work ? [[-0.018, 0.974], [0, 0.978], [0.018, 0.972]] : [[-0.026, 0.984], [-0.01, 0.973], [0.012, 0.973], [0.028, 0.985]], 'ink', { wide: [0.004, 0.0095, 0.004] })
-  e.area([[-0.18, 1.27], [0.18, 1.27], [0.158, 1.16], [0.12, 1.2], [0.06, 1.216], [0, 1.2], [-0.06, 1.214], [-0.125, 1.2], [-0.158, 1.155]], c.hair); e.stroke([[0.0, 1.225], [0.03, 1.19], [0.012, 1.166], [-0.012, 1.176], [-0.004, 1.192]], c.hair, { wide: [0.02, 0.02, 0.016, 0.012, 0.004] }); e.stroke([[-0.1, 1.226], [-0.06, 1.232], [-0.02, 1.222]], c.hairPale, { wide: [0, 0.011, 0] }); frame(e)
+/** The Drop: round cheeks, big brown eyes with long lashes, a small calm smile with a dimple, and black curls that push out from under the hood. The Match's face is herFace in face.ts */
+const dropFace = (c: Paint): FaceDrawing => (e, how) => {
+  e.area([[-0.12, 1.2], [0.12, 1.2], [0.1, 1.08], [-0.1, 1.08]], c.skinPale, { alpha: 0.55, blur: 0.03 }); for (const s of [-1, 1]) e.spot([s * 0.1, 1.012], [0.036, 0.026], c.skinRed, { alpha: 0.7, blur: 0.009 }); e.area([[-0.13, 0.965], [0, 0.945], [0.13, 0.965], [0.1, 0.87], [-0.1, 0.87]], c.skinDeep, { alpha: 0.6, blur: 0.012 })
+  const open = how.eyes !== 'none' && how.eyes !== 'shut' && how.eyes !== 'glad' && how.eyes !== 'tight' && how.eyes !== 'half'
+  for (const s of [-1, 1]) { eye(e, c, { at: [s * 0.063, 1.08], r: [0.0305, 0.0375], pupil: 0.62, iris: '#8d5426', lash: 0.012 }, how.eyes); if (open) for (const [x, y, u, v] of [[0.094, 1.1, 0.108, 1.112], [0.097, 1.086, 0.11, 1.092]] as const) e.stroke([[s * x, y], [s * u, v]], 'ink', { wide: [0.0075, 0.002] }) }
+  const b = how.brows, lift = b === 'up' ? 0.02 : b === 'glad' ? 0.01 : b === 'down' ? -0.007 : 0, inner = b === 'down' ? -0.012 : b === 'worried' ? 0.018 : 0, outer = b === 'worried' ? -0.01 : 0
+  for (const s of [-1, 1]) e.stroke([[s * 0.026, 1.143 + lift + inner], [s * 0.062, 1.156 + lift + outer * 0.3], [s * 0.101, 1.144 + lift + outer]], c.hair, { wide: [0.012, 0.0165, 0.005] })
+  if (how.mouth !== 'rest') mouth(e, c, [0, 0.982], how.mouth, { s: 0.86 })
+  else { e.stroke([[-0.032, 0.989], [-0.012, 0.976], [0.012, 0.976], [0.034, 0.991]], 'ink', { wide: [0.004, 0.0095, 0.0095, 0.004] }); e.stroke([[0.041, 0.996], [0.045, 0.988], [0.041, 0.981]], c.skinDeep, { wide: [0.002, 0.006, 0.002] }); e.stroke([[-0.012, 0.963], [0, 0.96], [0.012, 0.963]], c.skinDeep, { wide: [0, 0.006, 0] }) }
+  // curls: round ones, side by side, one of them has got loose and hangs over the forehead
+  e.area([[-0.18, 1.27], [0.18, 1.27], [0.165, 1.17], [0.13, 1.2], [0.06, 1.214], [0, 1.206], [-0.06, 1.214], [-0.13, 1.2], [-0.165, 1.17]], c.hair)
+  for (const [x, y, r] of [[-0.142, 1.176, 0.026], [-0.104, 1.2, 0.026], [-0.06, 1.209, 0.024], [0.066, 1.208, 0.026], [0.108, 1.197, 0.025], [0.144, 1.172, 0.026], [0.015, 1.204, 0.028], [-0.022, 1.213, 0.022]] as const) { e.spot([x, y], [r, r], c.hair); e.stroke([[x - r * 0.55, y + r * 0.1], [x - r * 0.15, y + r * 0.6], [x + r * 0.5, y + r * 0.35]], c.hairPale, { wide: [0, 0.006, 0] }) }
+  e.stroke([[0.012, 1.196], [0.04, 1.186], [0.036, 1.163], [0.014, 1.162], [0.018, 1.177]], c.hair, { wide: [0.018, 0.017, 0.014, 0.01, 0.004] })
+  e.stroke(Array.from({ length: 25 }, (_, i): V2 => { const a = (i / 24) * Math.PI * 2; return [Math.sin(a) * 0.175, 1.075 + Math.cos(a) * 0.187] }), 'ink', { wide: [0.05, 0.043, 0.05, 0.043, 0.05] }) // the shade of the hood lies round the face
 }

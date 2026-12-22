@@ -10,7 +10,8 @@ import { sheetOf } from '../paper'
 import { dice, moment } from '../gull/acts'
 import { from, Hanging, lie, type Solid } from './cloth'
 import { ballOf, bounce, legAt, onGround, planted, runs, softMin, stepLength, under, vault } from './gait'
-import { AGAIN, handPaper, LOOKS, playerPaper } from './paper'
+import { faceAt, show, type Mood } from '../face'
+import { AGAIN, handPaper, playerPaper } from './paper'
 import { ANKLE, B, BALL, BEHIND, BEND, bonesFor, bow, CAPE, COLUMNS, ELBOW, ENDS, HANDS, HEAD, HIP, KNEE, LINKS, NECK, playerShape, POLE, SHOULDER, THICK, TIP, WRIST, type Who } from './shape'
 
 export interface Move { /** metres a second along the street, and up */ v: number; vy: number; air: boolean; /** 1 looks to the right */ dir: number; /** 0..1 holds the lamp up */ raise?: number; /** on a rope, riding a line */ rope?: boolean; line?: boolean; /** how the street is turned here */ yaw?: number; /** the wind along the street, metres a second */ wind?: number; /** metres of free street ahead: with a gate or a wall in the way the stick is pulled in */ room?: number }
@@ -182,8 +183,9 @@ export class Player {
     // ---- the lantern hangs from the end of the pole and swings like the heavy thing it is
     const [ring, weight] = this.rope.p as [V3, V3], off = sub(weight, ring), d = unit([-clamp(off[0], -0.25, 0.25), Math.max(-off[1], 0.3), -clamp(off[2], -0.07, 0.07)]), wide = unit([d[1], -d[0], 0]); this.lamp = all[B.lamp] = chain(place, bone(wide, d, unit(cross(wide, d)), ring)); this.light.set(...put(place, add(ring, d, -0.38))); this.body.pose(all)
     // ---- the face
-    const b = t - moment(t, 3.3, 66).from, blinks = b > 0 && b < 0.11; this.body.pick(0, this.scared > 0.5 ? LOOKS.wide : blinks ? LOOKS.shut : this.up > 0.6 ? LOOKS.work : air && o.vy > 1 && this.airTime > 0.05 ? LOOKS.glad : LOOKS.open)
-    const g = t - moment(t, 4.7, 67).from; this.body.pick(1, g > 0 && g < 0.12 ? 3 : Math.floor(t * 8.5 + Math.sin(t * 3.1)) % 3)
+    const mood: Mood = this.scared > 0.5 ? 'scared' : this.up > 0.6 ? 'busy' : air && o.vy > 1 && this.airTime > 0.05 ? 'glad' : 'calm'
+    show(this.body, faceAt(t, { mood, aside: (glance - this.look) / -14, seed: match ? 1 : 2 })) // the eyes are there first, the head comes after them
+    const g = t - moment(t, 4.7, 67).from; this.body.pick(3, g > 0 && g < 0.12 ? 3 : Math.floor(t * 8.5 + Math.sin(t * 3.1)) % 3)
     l.v = o.v; l.vy = o.vy; l.air = air; l.x = this.group.position.x; l.y = this.group.position.y
   }
   /** Works out its light. After the lamps of this picture are known. */
