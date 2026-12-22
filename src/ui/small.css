@@ -1,0 +1,15 @@
+/*
+ * Small things of the page, painted by the same hand as the town (dev/small.ts paints them, node tools/paint/small.mjs): a key of a keyboard, a board on a stick with a few words on it.
+ * Each picture is cut into nine, so it can be as wide as its words. Its corners, its chips and its nails keep their size.
+ */
+.cap {
+  display: inline-block; box-sizing: border-box; min-width: 2.1em; padding: .1em .12em 0; border: 0 solid transparent; border-width: .3em .5em .62em; border-radius: 0; background: none;
+  border-image: url(./small/key.webp) 18 34 44 34 fill / .3em .56em .72em .56em stretch;
+  font: 760 .92em/1.12 "Unlit Voice", sans-serif; text-align: center; color: #2a1a3e; -webkit-text-stroke: 0; text-shadow: 0 .05em 0 #fff4dc88; filter: drop-shadow(0 .09em .06em #0a062088);
+}
+.board { position: relative; display: inline-flex; align-items: center; gap: 1.3em; padding: .3em 1.25em .34em; color: #f6e6c0; font: 700 1em/1.2 "Unlit Voice", sans-serif; white-space: nowrap; -webkit-text-stroke: 0; text-shadow: .03em .06em 0 #0c0620; filter: drop-shadow(0 .16em .14em #06031699); }
+.board::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 0 solid transparent; border-image: url(./small/board.webp) 26 46 26 46 fill / .55em .98em .55em .98em stretch; }
+/* the stick it's held up with, from under the picture */
+.board::after { content: ''; position: absolute; left: 50%; top: 88%; width: .8em; height: 6em; margin-left: -.4em; z-index: -2; background: url(./small/stick.webp) center / 100% 100%; }
+/* a finger on a key: it goes down into the board, and its foot stays where it is */
+.cap.down, .keys button:active .cap { transform: translateY(.2em); clip-path: inset(-1em -1em .2em); }

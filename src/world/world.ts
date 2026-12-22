@@ -14,7 +14,7 @@ import { seaGeometry } from '../render/paint/sea'
 import { LAMPS, ZONES } from '../render/shaders'
 import { Answer } from './answers'
 import { Sign, type Easel, type Face } from './sign'
-import { haloMesh, Mover, smokeMesh } from './extras'
+import { haloMesh, Mover } from './extras'
 import { Title } from './title'
 import type { OwnerLook } from '../content/town'
 import { places as cast } from '../content/town/all'
@@ -30,13 +30,14 @@ import { Glim, wickOf, type Lamp } from './life/flame-glim'
 import { frontOf } from './fronts'
 import { TowerAnimals } from './life/tower'
 import { Gulls } from './birds'
-import { type Built, type Extra, type Island } from './island'
-import { Raiser } from './raise'
+import type { Extra, Island } from './island'
+import { brought, Raiser } from './raise'
+import { geometry, solids, type Ready } from './ready'
 import { under } from './roost'
 import type { Halo, Notes } from './kit'
 import { nameMesh, paintedNames } from './letters'
 import { BEACON, boardOf, CLIMBS, DOOR, H, HIGH, LOW, PERCH, ROOF, spanOf, type Climb } from './lot'
-import { Pen, Sink, SIZES, wedges, type V3 } from './pen'
+import { Pen, Sink, SIZES, type V3 } from './pen'
 import { Folk, type Colours, type Holds } from './people'
 import { numberOf } from './life/town/somebody'
 import { Follow, Glide, view, type Spot, type View } from './follow'
@@ -44,6 +45,7 @@ import { easel as easelOf, shotOf, spots, type Frame, type Lens, type ShotKind }
 import { sites } from './sites'
 import type { Thing } from './sites/site'
 import { Sky } from './sky'
+import { smokeMesh } from './smoke'
 import { FACADE, useStrip, yawAt, type Lot } from './strip'
 import { Raid, Theft, type Swarm } from './swarm'
 
@@ -98,39 +100,43 @@ class Place {
   /** the letters of every sign on this place, which can be stolen */
   letters: Theft | null = null
   private dyn: RawShaderMaterial | null = null
-  constructor(private w: World, readonly i: number, b: Built) {
-    const island = w.island, l = island.strip.lots[i]!, q = island.lots[i]!, ink = w.ink
-    this.notes = b.notes
-    const g = wedges(b.sink, 1)[0]
-    if (g) { this.body = new Mesh(g, w.solid); this.body.userData.s = l.s; this.group.add(this.body); this.parts.push(this.body) }
-    if (w.paint) for (const [sink, mat, order] of [[b.paint, w.paint.solid, 0], [b.marks, w.paint.marks, 3]] as const) {
-      const h = sink?.count ? wedges(sink, 1, !order)[0] : undefined; if (!h) continue
-      const m = new Mesh(h, mat); m.renderOrder = order; if (!order) m.userData.s = l.s; this.group.add(m); this.parts.push(m)
+  constructor(private w: World, readonly i: number, private b: Ready) { this.notes = b.notes }
+  /** Everything goes up, one thing after the other, so that no picture has to wait for all of it. After the last one the world shows the place. */
+  *up(): Generator<void, void> {
+    const { w, i, b } = this, island = w.island, l = island.strip.lots[i]!, q = island.lots[i]!, ink = w.ink
+    if (b.town) { this.body = new Mesh(geometry(b.town), w.solid); this.body.userData.s = l.s; this.group.add(this.body); this.parts.push(this.body) }
+    if (w.paint) for (const [n, mat, order] of [[b.paint, w.paint.solid, 0], [b.marks, w.paint.marks, 3]] as const) {
+      if (!n) continue; const m = new Mesh(geometry(n), mat); m.renderOrder = order; if (!order) m.userData.s = l.s; this.group.add(m); this.parts.push(m)
     }
     if (w.paint && b.notes.veils.length) { const v = veilMesh(b.notes.veils, w.paint.veil); v.renderOrder = 4; this.group.add(v) }
+    yield
     const names = w.paint ? paintedNames(b.notes.words, ink.glyphs, w.paint.words) : nameMesh(b.notes.words, ink.glyphs, w.sheet); if (names) { this.group.add(names); this.letters = new Theft(names, i + 3) }
+    yield
     if (b.notes.halos.length) { const h = haloMesh(b.notes.halos, ink.halo); h.renderOrder = 5; this.group.add(h) }
-    if (b.notes.smoke.length) this.group.add(smokeMesh(b.notes.smoke, w.sheet))
+    if (b.notes.smoke.length) this.group.add(smokeMesh(b.notes.smoke, ink))
     if (q.kind === 'house') {
       const p = new Pen(new Sink()).at(l.s, FACADE, l.y); if (q.flip < 0) p.scale(-1, 1, 1)
       for (const m of frontOf(q.id).moves ?? []) {
         const v = new Mover(this.mat(), i, { pos: p.world(...m.at), yaw: yawAt(l.s) }, m.draw, m.move)
         v.group.scale.x = q.flip; this.movers.push(v); this.group.add(v.group)
       }
-      if (q.id === '65-strings' && w.paint) { this.animals = new TowerAnimals(ink, [l.tx, 0, -l.tz, l.x + l.tz * FACADE, 0, 1, 0, l.y, l.tz, 0, l.tx, l.z - l.tx * FACADE], i); this.group.add(this.animals.mesh) }
+      yield
+      if (q.id === '65-strings' && w.paint) { this.animals = new TowerAnimals(ink, [l.tx, 0, -l.tz, l.x + l.tz * FACADE, 0, 1, 0, l.y, l.tz, 0, l.tx, l.z - l.tx * FACADE], i); this.group.add(this.animals.mesh); yield }
       this.owner = w.person(cast.get(q.id)?.owner.look ?? { build: 'small', head: 'cap' }, numberOf(q.id, i)); this.owner.zone = i
     }
     const site = q.kind === 'site' && w.paint ? sites[q.id] : undefined
-    if (site) { this.thing = site.make(w, l, i); this.group.add(this.thing.mesh); this.owner = w.person(site.who, 11 + i * 3); this.owner.zone = i }
+    if (site) { const m = site.make(w, l, i); this.thing = 'next' in m ? yield* m : m; this.group.add(this.thing.mesh); yield; this.owner = w.person(site.who, 11 + i * 3); this.owner.zone = i }
     const set = q.kind === 'set' ? island.sets?.[q.id] : undefined
     if (set) {
       const pos = (x: number, y: number, z: number): V3 => w.out(l, x, y, z)
       for (const m of set.moves ?? []) { const v = new Mover(this.mat(), i, { pos: pos(...m.at), yaw: yawAt(l.s) }, m.draw, m.move); this.movers.push(v); this.group.add(v.group) }
-      for (const one of set.people ?? []) { const e = { ...one, at: [one.at[0], one.at[1], Math.min(one.at[2], BEHIND)] as V3 }, f = w.person(e.look, e.seed, e.colours, e.holds); f.zone = i; w.stand(f, l, ...e.at); f.yaw = yawAt(l.s + e.at[0]) + (e.face ?? 0); this.extras.push([f, e]) }
-      if (set.gulls?.length) { this.gulls = w.gulls(l, set.gulls.map(([x, y, z]): V3 => { const h = under([b.paint, b.sink], pos(x, y, z)); return [x, h === null ? y : h - l.y, z] })); this.group.add(this.gulls.mesh) }
       if (set.lift) this.lift = new Lift(w, l, set.lift, this)
+      for (const one of set.people ?? []) { yield; const e = { ...one, at: [one.at[0], one.at[1], Math.min(one.at[2], BEHIND)] as V3 }, f = w.person(e.look, e.seed, e.colours, e.holds); f.zone = i; f.yaw = yawAt(l.s + e.at[0]) + (e.face ?? 0); this.extras.push([f, e]) }
+      if (set.gulls?.length) { yield; const drawn = solids(b); this.gulls = w.gulls(l, set.gulls.map(([x, y, z]): V3 => { const h = under(drawn, pos(x, y, z)); return [x, h === null ? y : h - l.y, z] })); this.group.add(this.gulls.mesh) }
+      for (const [f, e] of this.extras) w.stand(f, l, ...e.at) // (last, so nobody stands there before there is a street)
     }
   }
+  dispose(): void { this.gulls?.dispose(); this.animals?.dispose(); this.thing?.dispose() }
   mat(): RawShaderMaterial {
     if (!this.dyn) { this.dyn = this.w.ink.worldMaterial(true); this.dyn.uniforms.uDynZone!.value = this.i }
     return this.dyn
@@ -256,7 +262,7 @@ export class World {
     this.island = island; useStrip(island.strip)
     for (const o of [...this.town.children]) o.removeFromParent()
     for (const f of this.folk) f.dispose(); this.folk.length = 0
-    for (const p of this.places) { p?.gulls?.dispose(); p?.animals?.dispose(); p?.thing?.dispose() }
+    for (const p of [...this.places, this.rising?.p]) p?.dispose(); this.rising = null; this.raiser = null // (what was begun belongs to the island we leave)
     this.places = island.lots.map(() => null); this.answers.clear(); this.near.clear(); this.wave = null
     this.glows = island.lots.map(() => ({ level: 0, top: 0, at: 0, heat: 0 }))
     const lots = island.strip.lots
@@ -286,7 +292,7 @@ export class World {
     this.boats?.gone(); this.boats = new Boats(this)
     const inks = this.ink.ink.uSkyInk!.value as { set(h: string): { convertLinearToSRGB(): void } }[]
     island.sky.forEach((h, i) => inks[i]!.set(h).convertLinearToSRGB())
-    this.title?.dispose(); if (island.id === 'saltwick' && this.paint) this.title = new Title(this)
+    this.title?.dispose(); if (island.id === 'saltwick' && this.paint) this.title = new Title(this, brought('title'))
     this.ink.freshShadows()
   }
   /** Where the moon hangs for somebody looking from a pose, so far away from them. */
@@ -310,28 +316,31 @@ export class World {
 
   private raiser: Raiser | null = null
   private get half(): Raiser { return (this.raiser ??= new Raiser(this.island, !!this.paint)) }
+  /** the place that is being put up right now, a piece in every picture */
+  private rising: { p: Place; on: Generator<void, void> } | null = null
   /** Build one place now if it isn't there yet. True when something was built. */
-  raiseLot(i: number, built?: Built): boolean {
+  raiseLot(i: number): boolean {
     if (i < 0 || i >= this.places.length || this.places[i]) return false
     useStrip(this.island.strip)
-    const p = new Place(this, i, built ?? this.half.all(i))
-    this.places[i] = p; this.town.add(p.group); this.ink.freshShadows()
+    let r = this.rising; if (r?.p.i === i) this.rising = null; else { const p = new Place(this, i, this.half.all(i)); r = { p, on: p.up() } }
+    while (!r.on.next().done); this.arrive(r.p); return true
+  }
+  private arrive(p: Place): void {
+    const i = p.i, s = this.lot(i).s; this.places[i] = p; this.town.add(p.group); if (Math.abs(s - this.body.x) < 60) this.ink.freshShadows() // (the shadows round her don't reach further)
     for (const q of p.notes.platforms) this.carry(i, { id: `x${i}.${this.ledgeSets[i]!.length}`, x0: q.s0, x1: q.s1, y: q.y, lit: false, bounce: q.kind === 'awning' ? 4 : undefined })
     this.near.clear()
-    return true
   }
   /**
-   * The next place that is missing goes up, a few milliseconds of work in every picture, long before anybody can see it: the street bends away, so
-   * from the pavement one sees the neighbour and no further. What lies ahead of her comes before what lies behind, and the nearer the gap, the longer
-   * the work in a picture may take. True when one was finished.
+   * The next place that is missing goes up, long before anybody can see it: the street bends away, so from the pavement one sees the neighbour and no
+   * further. The big work happens beside the game (raise.ts), here only what's left goes up: one piece in a picture, two if they are small. What lies ahead
+   * of her comes before what lies behind. True when one was finished.
    */
   buildSome(s: number, dir = 1): boolean {
-    const at = this.island.strip.lotAt(s).i, n = this.places.length, gone = (i: number): boolean => i >= 0 && i < n && !this.places[i]
-    let i = -1, far = 0, best = 1e9; for (let d = 0; d < n && d < best; d++) for (const [q, late] of [[at + dir * d, d], [at - dir * d, d < 2 ? d + 0.5 : d + 1.5]] as const) if (late < best && gone(q)) { i = q; far = d; best = late }
-    if (i < 0) return false
-    if (far > 1 && gone(this.half.at)) i = this.half.at // what was begun gets finished, unless something is missing right here
-    const built = this.half.some(i, far <= 1 ? 16 : far === 2 ? 9 : far === 3 ? 6 : 4)
-    return built ? this.raiseLot(i, built) : false
+    const r = this.rising; if (r) { useStrip(this.island.strip); for (const end = performance.now() + 2; ;) { if (r.on.next().done) { this.rising = null; this.arrive(r.p); return true } if (performance.now() > end) return false } }
+    const at = this.island.strip.lotAt(s).i, late = (i: number): number => { const d = (i - at) * dir; return d >= 0 ? d : d === -1 ? 1.5 : 1.5 - d }, missing: number[] = []; this.places.forEach((p, i) => { if (!p) missing.push(i) }); if (!missing.length) return false
+    missing.sort((a, b) => late(a) - late(b)); const far = Math.abs(missing[0]! - at), got = this.half.next(missing, far <= 1 ? 16 : far === 2 ? 9 : far === 3 ? 6 : 4)
+    if (got) { const p = new Place(this, got[0], got[1]); this.rising = { p, on: p.up() } }
+    return false
   }
 
   // ---------------------------------------------------------------- light
@@ -351,7 +360,7 @@ export class World {
   douse(i: number): void { const g = this.glows[i]!; g.level = 0; g.top = 0; g.at = 0; for (const l of [...this.terraces[i]!, ...this.ledgeSets[i]!]) if (!l.stone) l.lit = false; for (const l of this.lines) if (l.id.startsWith(`l${i}.`)) l.lit = false; this.near.clear() }
   /** Something eats the light of a place: it shrinks to nothing round the door. */
   snuff(i: number, seconds = 0.6): void { const g = this.glows[i]!; if (!g.level || g.out !== undefined) return; g.out = this.clock; g.slow = seconds }
-  /** Everybody here jumps, and the letters of the signs go up into the air. */
+  /** Everybody here jumps, and the letters of the signs go up into the air. They come home as soon as the moths are gone (update), because without its name nobody finds a house. */
   alarm(i: number, seconds = 1.5): void { this.alarms.set(i, this.clock + seconds); this.places[i]?.letters?.take() }
   /** The great wave from a beacon: it lights this place to the top and wakes up everything it passes. */
   beacon(i: number, also: number[] = []): void {
@@ -568,7 +577,7 @@ export class World {
     this.raid.update(dt, { eye: cam.position, right: LEFT, up: TOP, back: BACK, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), her: HEAD, out: OUT, wall: { x: f.x + f.tz * FACADE, y: 0, z: f.z - f.tx * FACADE }, moon: this.moonFrom(this.now, 240), close: this.shot.k !== 'pose', lamps: () => this.places.flatMap(p => p ? p.notes.halos.filter(h => h.power > 0.6).map(h => ({ p: h.p, lit: () => this.past(h.zone, h.p) })) : []) })
     for (const p of this.places) {
       if (!p?.letters) continue
-      const q = this.swarms[p.i >= i ? 0 : 1]!
+      const q = this.swarms[p.i >= i ? 0 : 1]!; if (p.letters.away && !this.raid.flying && this.clock > (this.alarms.get(p.i) ?? 0) + 1) p.letters.giveBack()
       p.letters.update(dt, q.age >= 0 ? q.at(Math.min(1, q.age / q.seconds + 0.2), P0) : P0.set(cam.position.x, cam.position.y + 40, cam.position.z), RIGHT, UP)
     }
 
