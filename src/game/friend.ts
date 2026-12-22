@@ -165,8 +165,10 @@ export class Friend {
     // the boards of an answer that hang in front of this floor: behind one nobody sees them, and in front of it they'd stand on its words
     const boards: Taken[] = ledges.filter(l => l !== lift && !l.stone && topAt(l, x) > floor + 0.2 && topAt(l, x) < floor + 2.1).map(l => ({ from: l.x0 - 0.35, to: l.x1 + 0.35, who: [] }))
     const go = (taken: Taken[], past: boolean, edge?: number): Spare | null => spare(x, floor, at, face > 0 ? 1 : -1, ledges, [...taken, ...boards], past, edge)
+    // while we write there's one place that is in the picture for sure: right behind us, on the side where the sign hangs, so both laptops show the same
+    const side = room ? (room.out > 0 ? room.to : room.from - 1.25) : 0, behind: Taken[] = [{ from: -1e6, to: side, who: [] }, { from: side + 1.25, to: 1e6, who: [] }]
     // on something as small as the board of a hoist they stand shoulder to shoulder
-    return go(roomy, false) ?? (room || lift ? go(roomy, true) : null) ?? go(close, !!room) ?? go([...owner, me(0.6, 0.6)], true, 0.12) ?? here
+    return (room ? go([...roomy, ...behind], true) : null) ?? go(roomy, false) ?? (room || lift ? go(roomy, true) : null) ?? go(close, !!room) ?? go([...owner, me(0.6, 0.6)], true, 0.12) ?? here
   }
 }
 const A = new Vector3(), B = new Vector3()

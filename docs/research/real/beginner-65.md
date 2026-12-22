@@ -391,3 +391,17 @@ Understood 4, fun 5, where to look 4, what next 4. Alone: yes with three hints.
 
 ## Houses 1 to 10 in one go, never a reload inside a house, the save went through seven new files
 Stuck: 2, 0, 1, 1.5, 1, 0, 2, 1, 0, 0.5. That's 9 of 40 floors. Bored: 0. All last lights alone, most of them on the second or third try. Everything that got me stuck was one of three things: a word on the paper I had never seen, an answer that sent me to the wrong line, or a thing nobody had shown me before it was needed.
+
+## Second look at the floors where I was stuck (Dec 22, noon, empty save, pictures in `shots/beginner/look`)
+| floor | file | what I typed again | now |
+|---|---|---|---|
+| 1, light 2 | 11:33 | `i am bo` | fixed: "Line 1 has words on it and no print, so I do not say them." |
+| 1, light 3 | 11:33 | `print(\"where are you\")` | fixed: "The two outer quotes still have to be there." |
+| 3, light 1 | 11:33 | `crates 2` | fixed: "stand side by side, and nothing says what to do with them" |
+| 4, light 2, writing | 11:52 | `print("soon", now = now - 4)` | fixed: "A print can only show. Put it on a line of its own above it." |
+| 4, light 2, "You first" | 11:52 | 11 and 7, without the words | **still stuck.** Both numbers are right, but he says "There are 2 jars with 6 in each, and 1 sweet is gone." The old lines stay, new letters are glued on ("7now 11"), and the little paper with the typing line stays empty (`025a`, `026b`). |
+| 4, light 3 | 11:52 | `sweets 24` without # | fixed: "Line 1 looks like a note for people, and it has no # in front." |
+
+**Not looked at again yet:** house 5 light 4 (`bag and box <= 20`), house 7 lights 2 and 4, house 8 lights 3 and 4 (SNORE, counting), house 2 lights 1 to 3 (play's wish), house 9 light 4 with my two programs, house 10 light 3 (`thing == int`).
+
+**Where I go on:** my own save stands on the roof of Lost Property, 10 of 40 lit (`profile-go2`). Next is The Tile Works, then house 12, then the Stair Organ from an empty page.

@@ -79,14 +79,19 @@ export async function lastLamp(g: Game, end: number): Promise<void> {
     w.shows = up || burns ? g.last.flame.toArray() : null; w.raise = up && !burns ? 0.5 : 0
   })
   try {
-    await till(() => Math.abs(b.x - man.along) < HELLO); g.guide.says(man, EVENING[two()], 2.5)
+    const near = (): boolean => Math.abs(b.x - man.along) < HELLO
+    while (!near()) { // the other one of us stands on it already and we still look around: he calls us as well
+      await till(() => near() || us.waited); if (near()) break
+      g.guide.says(man, `Over here. ${us.friendName} is on the lift.`, 120); await till(() => near() || !us.waited); g.guide.talk.hide()
+    }
+    g.guide.says(man, EVENING[two()], 2.5)
     let told = false
     for (;;) {
       const stay = g.each(() => { if (!us.holds) lift.order = b.on === lift.ledge || lift.high < 0.02 ? 'stay' : 'down' }) // it waits for his lever, and for both of us
       try {
         for (;;) { // whoever is on it alone hears what he waits for
           await till(() => here() || alone()); await wait(COMES); if (here()) break
-          if (alone()) { does = 'talks'; g.guide.says(man, `We’ll wait for ${who()}.`, 90); await till(() => !alone()); g.guide.talk.hide(); does = 'waves' }
+          if (alone()) { does = 'talks'; g.guide.says(man, `We’ll wait for ${who()}.`, 140); await till(() => !alone()); g.guide.talk.hide(); does = 'waves' }
         }
         if (!told) { told = true; does = 'talks'; g.guide.says(man, JOB[two()], 2); await wait(TALKS); g.guide.talk.hide(); await wait(0.15) }
         does = 'pulls'; await wait(0.3); sound.play('lift'); await g.glide(PULL, u => (works.lever = soft(u)))
