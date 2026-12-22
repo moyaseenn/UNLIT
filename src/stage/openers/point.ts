@@ -20,6 +20,7 @@ export async function point(s: Scene, o: Extract<Opener, { kind: 'point' }>): Pr
   s.here()
   host.sound('fail')
   stage.flame.mood = 'wide'
+  await s.back()
   if (run.error) {
     // what the language says itself, for as long as somebody needs to read it. Then the question
     s.glim(`I had to stop${run.error.line ? ` on line ${run.error.line}` : ''}. ${tongueOf(spec.lang)} calls it this:\n\`${ownWords(run.error)}\``)

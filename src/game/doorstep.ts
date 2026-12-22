@@ -12,7 +12,7 @@ import { yawAt } from '../world/strip'
 import type { Climb } from '../world/lot'
 import { spots } from '../world/shot'
 import type { Pose, World } from '../world/world'
-import { Climber, way } from './ahead'
+import { goUp } from './carried'
 import { AGAIN, CALLS } from './calls'
 import { across } from './cold-open'
 import type { Game } from './game'
@@ -38,12 +38,12 @@ export class Doorstep {
   /** The other player has lit something here: whoever lives there walks and climbs to the next floor for us too. */
   private goes(i: number, climb: Climb): boolean {
     const { g } = this, w = g.world, o = w.places[i]!.owner!, l = w.lot(i), [x, y] = spots(climb, w.island.lots[i]!.flip).owner, end = { x: l.s + x, y: l.y + y }
-    const hops = way(w.ground.ledges(l.s, 9), { x: o.along, y: o.at.y }, end, w.rides(i)); if (!hops) return false
-    const c = new Climber(w, o, l, hops, end, 0.5); w.led.add(o)
+    const c = goUp(g, o, i, end, 0.4); if (!c) return false
+    w.led.add(o)
     const off = g.each(dt => {
       const mine = g.guide.at !== i && w.folk.includes(o) && this.happy !== o, opens = w.shot.k === 'stage' && w.shot.lot === i
       if (mine && !opens && !c.update(dt)) return
-      off(); if (mine) { o.pace = 0; w.led.delete(o) }
+      off(); if (opens || (!mine && !g.guide.climbs)) c.leave(); if (mine) { o.pace = 0; w.led.delete(o) } // (nobody stays up in the air when something else comes in between)
     })
     return true
   }
@@ -105,10 +105,11 @@ export class Doorstep {
       // first the whole house, while the light goes down over it and everything begins to move
       w.go({ k: 'pose', pose: whole(w, i, close ? to : -1) }, 1.6)
       ;(w as World & { deed?(i: number): Deed | undefined }).deed?.(i)?.start()
-      await g.wait(1.6); g.push = null; g.input.let(); x = b.x; y = b.y; run = g.until(away); await Promise.race([g.wait(1.9), run])
+      await g.wait(1.6); g.push = null; g.input.let(); x = b.x; y = b.y; run = g.until(away); g.postcards.look(); await Promise.race([g.wait(1.9), run])
     } finally { w.go({ k: 'walk' }, 1.5); g.push = null; g.scene = false }
     // then whoever lives here, close enough to see them say it
     if (o && !away()) { this.two = true; await Promise.race([g.wait(1.1), run]); g.guide.says(o, place.lit, 1.7); await Promise.race([g.wait(readingTime(place.lit) / 1000 + 1.2), run]); this.two = false; if (!away()) { g.guide.talk.hide(); await g.wait(0.35) } }
+    await g.postcards.send(plan.id, !away())
     this.call(to)
     // they stay up there until you've gone, and are back at their door when nobody is looking
     await g.until(() => Math.abs(b.x - l.s) > 24 || !o || !w.folk.includes(o)); off()

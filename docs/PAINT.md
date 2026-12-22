@@ -99,7 +99,7 @@ Found out from the shape alone, so nobody has to say it: which faces belong toge
 
 ## 4. Ledges: "this one carries you"
 
-`holds` draws one clean bone-white line along the front of the top, and only there.
+`holds` draws one pale line along the front of the top, and only there: wood worn bare by boots, wider here and thinner there, never brighter than the wood round a lamp (a straight white one looked like neon from afar).
 - `holds: 'lit'`: lit it's warm and whole, dark it's pale and dashed. That's a ledge that carries you only with light.
 - `holds: true`: always one whole line.
 

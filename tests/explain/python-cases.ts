@@ -347,6 +347,22 @@ export const PYTHON: Try[] = [
   sign('sep left as a space', 'wide-gap', /space.*`tea`.*`milk`/, 'print("tea", "milk")', 'teamilk'),
   sign('a tab for a space', 'wide-gap', /a tab between `tea` and `milk`/, 'print("tea\\tmilk")', 'tea milk'),
 
+  // ---- the first ten houses
+  ...['note 21', 'I say 21', 'sweets 21', '21 sweets'].map(line => ({ ...sign(`a note for people without its sign, ${line}`, 'bare-word', /Line 1 looks like a note for people, and it has no `#` in front/, `${line}\nguests = 7\nprint("sweets", guests * 3)`, 'sweets 21'), answer: '# 21\nguests = 7\nprint("sweets", guests * 3)' })),
+  { ...sign('a note for people the way another language writes it', 'crossed-sign', /`\/\/`.*`#`/, '// 21\nguests = 7\nprint("sweets", guests * 3)', 'sweets 21'), answer: '# 21\nguests = 7\nprint("sweets", guests * 3)' },
+  sign('two orders on one line', 'folded-line', /Line 1 has two orders on it/, 'guests = 7 each = 3\nprint(guests * each)', '21'),
+  sign('two shows on one line', 'folded-line', /Line 1 has two orders on it/, 'print("tea") print("milk")', 'tea\nmilk'),
+  { ...sign('and does not add', 'crossed-sign', /`and` never adds. Line 1 only asks about `box`, and that is `9` tonight/, 'print(bag and box <= 20)', 'False', 'bag = 12\nbox = 9'), answer: 'print(bag + box <= 20)' },
+  { ...sign('each of two alone, and they belong together', 'crossed-sign', /about `bag` alone, and then about `box` alone. Together they are `21`/, 'print(bag <= 20 and box <= 20)', 'False', 'bag = 12\nbox = 9'), answer: 'print(bag + box <= 20)' },
+  sign('else pushed in under the road before it', 'leaning-line', /`else`, 4 spaces in. The `if` on line 1 starts at the edge/, 'if tea:\n    print("a")\n    else:\n        print("b")', 'a', 'tea = True'),
+  sign('twice, said as a word', 'bare-word', /`twice`/, 'pile = crates twice\nprint(pile)', '8', 'crates = 4'),
+  sign('a number alone next to and', 'wrong-hinge', /Line 1 has `low` on its own beside `and`/, 'print(low and top < 9)', 'False', 'low = 12\ntop = 8'),
+  sign('a number typed between the parentheses of a def', 'extra-guest', /`10`/, 'def shortage(10, 7):\n    return 3\nprint(shortage(10, 7))', '3'),
+  sign('the word in front is missing', 'plain-moth', /`13`.*`now` is missing in front of it/, 'print(left)', 'now 13', 'left = 13'),
+  sign('the names of the job in one pair of quotes', 'name-tag', /`now left` between the quotes/, 'print("now left")', 'now 13', 'left = 13'),
+  sign('a sum that is thrown away', 'dropped-result', /`total \+ n`, and then it is gone/, 'total = 0\nfor n in [1, 2]:\n    total + n\nprint(total)', '3'),
+  sign('all of it on one line', 'folded-line', /line/, 'print(who, "SAILS ON", boat)', 'Ana\nSAILS ON\nTern', 'who = "Ana"\nboat = "Tern"'),
+
   // ---- nothing to go by
   asked('a wholly other sum', 'plain-moth', /`5`.*`2`.*needed|gave/, 'def steps(n):\n    return n', ['steps(5)', 2], ['steps(9)', 7], ['steps(4)', 12]),
 

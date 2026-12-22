@@ -10,7 +10,7 @@ let python: Awaited<ReturnType<typeof start>>
 beforeAll(async () => { python = await start() })
 
 it.each(PYTHON.map(t => [t.name, t] as const))('%s', (_, t) => {
-  const task = jobOf(t), report = python.run(t.code, task), e = explain({ task, code: t.code, report, lang: 'python' })
+  const task = jobOf(t), report = python.run(t.code, task), e = explain({ task, code: t.code, report, lang: 'python', ...(t.answer && { answer: t.answer }) })
   expect(report.ok).toBe(false)
   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: `))
   expect(e.say).toMatch(t.says)

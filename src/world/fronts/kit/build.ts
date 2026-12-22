@@ -30,7 +30,7 @@ export interface Design {
   /** over the door */
   over?: 'arch' | 'double' | 'round'
   /** under the high ledge, on the left */
-  bay?: 'box' | 'window' | 'round'
+  bay?: 'box' | 'window' | 'round' | 'none'
   mid?: 'two' | 'one' | 'round' | 'none' | 'three'
   high?: 'double' | 'round' | 'arch'
   turret?: 'left' | 'right'; hat?: 'witch' | 'onion' | 'cap'
@@ -198,7 +198,7 @@ export function* build(id: string, name: string, d: Design): Generator<void, Hou
     for (const s of [-1, 1]) h.put([`${pal.trim} boards`, { ink: 1.2, wear: 0.5 }], fix(moved(cut([[0, y], [z - z1, y], [z - z1, y + hh], [0, y + hh]], -0.05, 0, 0.01), (p): V3 => [(s < 0 ? a : b) + s * p[2], p[1], z - p[0]]), s < 0), { name: 'side', twoSided: true })
     h.put([`${pal.wood} planks`, { ink: 1.6 }], wood([[a - 0.06, y - 0.06, (z + z1) / 2 - 0.02], [b + 0.06, y - 0.06, (z + z1) / 2 - 0.02]], z - z1 + 0.1, 0.2, UP, { m: 1, n: 1, edge: 0.05, seed: id + 'bay' }), { crease: 38, name: 'sill' })
     for (const x of [a + 0.24, b - 0.24]) h.strut(x, y - 0.02, { z0: z1 + 0.02, out: 0.62, down: 0.7, w: 0.2 }); h.shade(a, b, y - 0.1, z1 + 0.03, 0.8) }
-  else if (bay === 'round') h.window(-4.24, 4.75, 1.12, 1.12, { z: z1, kind: 'round', inside: next(), fat: 0.21 }); else h.window(-4.16, 4.35, 0.95, 1.6, { z: z1, bars: 'cross', box: true, inside: next(), fat: 0.2 })
+  else if (bay === 'round') h.window(-4.24, 4.75, 1.12, 1.12, { z: z1, kind: 'round', inside: next(), fat: 0.21 }); else if (bay !== 'none') h.window(-4.16, 4.35, 0.95, 1.6, { z: z1, bars: 'cross', box: true, inside: next(), fat: 0.2 })
   h.shade(-5.2, -1.7, 6.9, z1 + 0.12, 1.0)
   yield
   // ---- the ledge on the left, and the second floor

@@ -26,6 +26,7 @@ import { linesOf, Scene, Stopped, type Host } from './scene'
 import { toMoments } from './script'
 import { refill, type Spec } from './spec'
 import type { Prompt, Stage } from './stage'
+import { forks, Roads, unwalked } from './untaken'
 
 export type { Host, StageSound } from './scene'
 export type Outcome = 'lit' | 'left'
@@ -36,8 +37,8 @@ const finished = (code: string): boolean => {
   return /\w\(.*\)\s*$|=\s*\S/.test(row) && !/["']/.test(row) && count(/[([{]/g) === count(/[)\]}]/g)
 }
 const oneLine = (code: string): boolean => !code.includes('\n')
-/** The owner may thank you for one night's words ("Cloud Bay. How pretty that sounds."). Then that's the night the house shows, and else it's the first one. */
-const about = (spec: Spec): number => Math.max(0, spec.task.checks.findIndex(c => typeof c.want === 'string' && c.want.split('\n').some(l => l.length > 3 && spec.done.includes(l))))
+/** The owner may thank you for one night's words ("Cloud Bay. How pretty that sounds.", "That last one. Say it again."). Then that's the night the house shows, and else it's the first one. */
+const about = (spec: Spec): number => /\blast one\b/i.test(spec.done) ? spec.task.checks.length - 1 : Math.max(0, spec.task.checks.findIndex(c => typeof c.want === 'string' && c.want.split('\n').some(l => l.length > 3 && spec.done.includes(l))))
 
 export class Floor extends Desk {
   protected s: Scene
@@ -145,6 +146,7 @@ export class Floor extends Desk {
     await this.unfold(spec.folder)
     await s.arrive()
     const well = await playOpener(s, o)
+    if (o.kind !== 'toy' && !s.album && forks(e.code)) await this.dark(e.code)
     // The other games have said why themselves, and waited for you there.
     if (spec.tell[1]) s.glim(spec.tell[1])
     if (spec.tell[1] || !('why' in o)) await s.stay()
@@ -153,6 +155,14 @@ export class Floor extends Desk {
     stage.glim.hide()
     stage.code.classList.remove('fixed')
     return well
+  }
+
+  /** While Glim says what the small game was about, the roads nobody took in it are dark. (With dials they always are.) */
+  private async dark(code: string): Promise<void> {
+    const { s } = this, ran = await s.until(s.demo(code)), lines = ran.error ? [] : unwalked(code, ran.trace)
+    if (!lines.length) return
+    new Roads(s.stage.editor).to(lines)
+    await s.rest(260)
   }
 
   /** Git only: how the folder of an exercise looks before anybody types. */
@@ -210,6 +220,7 @@ export class Floor extends Desk {
     if (first || n > 1) await s.rest(first ? 450 : 380)
     s.order()
     if (first) await s.rest(650)
+    s.letters = false
     this.busy = false
     // The first two nights take turns until the first key, so it shows what moves and what stays.
     if (n > 1 && !s.album && !stage.wire.still) this.flip = window.setInterval(() => !this.busy && s.lanterns(s.night ? 0 : 1), 3200)
@@ -450,7 +461,10 @@ export class Floor extends Desk {
     stage.slipAway(false)
     stage.flame.mood = 'wide'
     if (lazy) await this.sit(this.said)
-    else this.tell(this.said.say, this.said.more ?? readOut(s.spec.scrap?.notes[0]), ran.error, this.said.story, !this.said.more)
+    else {
+      await s.back() // from wherever the program ended to where it always talks: nothing it says lies on the nights or the code
+      this.tell(this.said.say, this.said.more ?? readOut(s.spec.scrap?.notes[0]), ran.error, this.said.story, !this.said.more)
+    }
     return false
   }
 

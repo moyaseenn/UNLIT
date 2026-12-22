@@ -1,0 +1,14 @@
+keeper, paused December 22, 7:40 AM. My copy is live/keeper, my page is docs/research/real/saves.md, my job is unlit-try/BRIEF-keeper.md.
+
+In the real game or in the line (ticket of 6:54, commit 360e54d): the save over every version, the copy on the other laptop, the page for whoever gets the game, the postcard.
+
+What's left, the most important first:
+
+1. Two people together, with a file of today: `SLOW=2 node tests/net/two-players.mjs file://<UNLIT.html> lid wifi lights same saves`. One closes the laptop and comes back, the internet goes away for a minute, one is ahead, both write in the same house. play wrote these scenes and they were green on December 21 at 11:46 PM, I haven't run them since, and together.ts and the save have changed a lot. Two games at once, so in a quiet hour, one scene after the other, and before Wednesday evening. `meet swap island offline apart` belong to it too. What did run with files of today: `files empty twice` (5:56 AM) and `stranger` (7:30 AM), all green.
+2. One scene has never run: `hurt`, same command (commit 968b901 in live/keeper, not handed in). One game at a time, about five minutes: a clock that's a year behind, damage in both places of the browser at once, and a save out of a newer version. All three have green tests without a browser.
+3. With every release: `node tools/watch/old-saves.mjs file://<UNLIT.html> --keep`. If nothing is missing it writes a save of that day into tests/play/old, and that belongs into git with the release. Otherwise the saves Mo and their sister really have are never in the test.
+4. Before a release that changes the look of the title or the meeting page: `node tools/how-we-play.mjs file://<UNLIT.html>`. It takes the two pictures on the page for whoever gets the game out of that file. The ones in there are from 5:27.
+5. "Been here before?" on the left post (tower wanted to build it): it only has to call g.postcards.pick().
+6. Nobody has tried a real Windows laptop. The list for that is at the end of docs/HOW-WE-PLAY.md.
+
+If somebody loses something: don't clear anything in that browser. Their town is in up to five places: IndexedDB "unlit" (rows, and in "texts" the last ten copies and one for each of the last 14 days), localStorage "unlit:…", the other laptop (IndexedDB "unlit-friends"), and every "UNLIT postcard …html" in Downloads.

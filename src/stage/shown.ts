@@ -1,4 +1,4 @@
-import type { Val } from '../engine/types'
+import type { Json, Val } from '../engine/types'
 
 /**
  * Values on the stage are written the way the player writes them. Python likes
@@ -8,6 +8,14 @@ import type { Val } from '../engine/types'
  */
 export const shown = (r: string): string =>
   r.replace(/<class '[^']*'>|"(?:[^"\\]|\\.)*"|'((?:[^'\\]|\\.)*)'/g, (all, inside: string | undefined) => (inside === undefined || /["\\]/.test(inside) ? all : `"${inside}"`))
+
+/** What an answer of the job looks like when somebody writes it: `[True, 4]`. */
+export function written(v: Json): string {
+  if (v === null) return 'None'
+  if (typeof v === 'boolean') return v ? 'True' : 'False'
+  if (typeof v !== 'object') return JSON.stringify(v)
+  return Array.isArray(v) ? `[${v.map(written).join(', ')}]` : `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${written(x)}`).join(', ')}}`
+}
 
 export const short = (r: string, max = 26): string => {
   const s = shown(r)
