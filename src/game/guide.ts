@@ -53,6 +53,8 @@ export class Guide {
   /** seconds since the match, and since they last began to wave */
   private t = 0; private waved = 0
   private said = false
+  /** how long it's been calm since a call of theirs that nobody could read */
+  private lost = 0
   /** the nearest we have been, how long ago that was, and whether they have called again since */
   private best = 0; private from = 0; private idle = 0; private twice = false
   /** the farthest we have been since we last came closer, and whether we know by now which key brings us there */
@@ -139,7 +141,10 @@ export class Guide {
     // somebody else is talking to us, or we stand at a door already: then nobody shouts from over there, and no second key hangs over us
     const door = !!g.hints.box('door')?.width, other = !!this.talk.on && this.talk.on !== who
     if (b.on && b.y > this.heard + 0.9 && this.loud && this.talk.on === who) this.talk.hide()
-    if (!this.said && this.t > SHOUT && !other && !door) { this.said = true; if (call.say) this.shout(who, call.say) }
+    if (!this.said && this.t > SHOUT && !other && !door) { this.said = true; this.lost = 0; if (call.say) this.shout(who, call.say) }
+    // their paper was gone before anybody could read it (the picture ran away under it): as soon as it's calm they call once more
+    this.lost = this.said && !this.twice && call.say && !this.talk.on && !inside && !door && b.on && b.y < this.heard + 0.9 && !this.talk.told(call.say) ? this.lost + dt : 0
+    if (this.lost > 1.2) { this.lost = 0; this.shout(who, call.say) }
     // coming closer, or not?
     if (far < this.best - 0.25) { this.best = far; this.idle = 0; if (this.from - far > 4) { this.from = far; this.twice = false } } else this.idle += dt
     if (this.idle > LOST && !this.twice && !inside && !door && !other && this.t > LIFT + WAVES * 0.7) {

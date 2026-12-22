@@ -14,6 +14,8 @@ import { around, besideUs, faceOf, faces, lamps, mouthOf, names } from './mouth'
 
 /** seconds before anybody may say the same again */
 const AGAIN = 240
+/** a paper that has been open for so many seconds was seen, and doesn't open a second time */
+const SEEN = 0.35
 /** A painted name stands further back than whoever talks. When we run on, it moves a bit behind their paper, so there has to be some air. */
 const aired = (b: Rect, by: number): Rect => ({ x0: b.x0 - by, y0: b.y0 - by, x1: b.x1 + by, y1: b.y1 + by })
 
@@ -38,6 +40,8 @@ export class Talk {
   }
   /** Who is talking right now? */
   get on(): Folk | null { return this.who }
+  /** Has this been open long enough to be seen? A paper that's gone before it was open hasn't told anybody anything. */
+  told(text: string): boolean { return this.heard.has(text) }
   /** more: how many seconds longer than it takes to read */
   show(who: Folk, text: string, more = 1.5): void {
     if (this.who && text === this.text) return // that's what they are saying
@@ -48,7 +52,7 @@ export class Talk {
     const off = this.off; this.who = who; this.text = text; this.left = readingTime(text) / 1000 + more; this.waits = this.open = 0; this.next = null; this.near = Infinity
     const w = this.g.world, i = w.island.strip.lotAt(who.along).i
     this.say.show(text, () => this.mouth(who, off), {
-      along: true, drift: () => this.drift(who), ready: () => who.there && !this.leaves, within: { x0: 14, y0: 14, x1: innerWidth - 14, y1: innerHeight * 0.82 },
+      along: true, drift: () => this.drift(who), ready: () => who.there && !this.leaves && this.calm(who), within: { x0: 14, y0: 14, x1: innerWidth - 14, y1: innerHeight * 0.82 },
       clear: () => { const k = w.kid.group.position; return { keep: [...this.taken(who, i), ...[i - 1, i, i + 1].flatMap(n => names(w, n)).map(b => aired(b, innerHeight * 0.018))], spare: [{ box: this.ahead(around(w, [k.x, k.y + 0.6, k.z], 0.5, 0.8, 0.7)), price: 160 + 240 * Math.min(3, Math.abs(this.run)) }, { box: this.between(who), price: 400 }, { box: around(w, [k.x, k.y + OVER, k.z], 0.7, 0.9, 0), price: 40 }] } },
     })
   }
@@ -65,9 +69,11 @@ export class Talk {
     const x = Math.max(0, Math.min(innerWidth, at.x + (from.s - to.s) * metre)), y = Math.max(0, Math.min(innerHeight, at.y + (to.lift - from.lift) * metre))
     return { x: x - at.x, y: y - at.y }
   }
+  /** Nobody opens a paper while the picture still rushes along, after a fall for instance: it would be out of it again before anybody had read a word. */
+  private calm(who: Folk): boolean { const { x, y } = this.drift(who), b = this.g.world.body; return !!(b.on ?? b.rope ?? b.line) && Math.abs(x) < innerWidth * 0.3 && Math.abs(y) < innerHeight * 0.12 }
   hide(): void {
     if (!this.who) return
-    if (this.open > 0.8) this.heard.set(this.text, this.g.world.clock)
+    if (this.open > SEEN) this.heard.set(this.text, this.g.world.clock)
     this.who.voice = 0; this.who = null; this.say.hide()
   }
   /** What nobody may talk over: every face, every lamp, and what the house beside them says. (The key over our head gives way to the paper, see hint.ts.) */
