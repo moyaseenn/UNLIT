@@ -88,7 +88,7 @@
 .built .room { background: none; border-color: transparent; }
 .built .behind { filter: none; }
 .built .behind .room { opacity: 0; transition: opacity .15s; }
-.room { position: absolute; left: 0; font: 780 1.02em/1 "Unlit Code", monospace; color: var(--ink); background: #d98a4b; margin-top: 1em; padding: .5em .7em .56em; border: .15em solid var(--ink); border-radius: .2em .5em .4em .3em; white-space: nowrap; animation: sway 6s ease-in-out infinite; transform-origin: 50% -1em; }
+.room { position: absolute; left: 0; font: 780 1.02em/1 "Unlit Code", monospace; color: var(--ink); background: #d98a4b; margin-top: 1em; padding: .7em .7em .36em; border: .15em solid var(--ink); border-radius: .2em .5em .4em .3em; white-space: nowrap; animation: sway 6s ease-in-out infinite; transform-origin: 50% -1em; }
 .wire.behind .lantern { opacity: 0; transition: opacity .15s; }
 .wire.behind .lantern.peek { opacity: 1; }
 .room::before, .room::after { content: ""; position: absolute; bottom: 100%; width: .13em; height: 1.1em; background: #f6e7c6; border-inline: .09em solid var(--ink); }
