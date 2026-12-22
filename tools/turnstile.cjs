@@ -5,7 +5,7 @@
 const fs = require('node:fs'), path = require('node:path')
 const home = path.join(__dirname, '../.cache/turn')
 /** how many at the same time */
-const ROOM = { browser: 3, heavy: 2 }
+const ROOM = { browser: 5, heavy: 2 }
 const alive = pid => { try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' } }
 /** the landing works in these two folders, and it goes first */
 const landing = () => /\/unlit-try\/live\/check$|\/Developer\/unlit$/.test(process.cwd())
@@ -30,10 +30,12 @@ function leave(line) { const t = mine.get(line); if (t) { fs.rmSync(path.join(ho
 function before(line, t) {
   if (hush()) return 99
   const all = queue(line).filter(x => x === t || !still(x)), i = all.indexOf(t), busy = all.filter(x => x !== t && working(line, x)).length, ahead = all.slice(0, Math.max(0, i)).filter(x => !working(line, x)).length
-  const n = still(t) ? 0 : Math.max(0, busy + ahead - ROOM[line] + 1)
+  const n = still(t) ? 0 : Math.max(0, busy + (urgent() ? 0 : ahead) - ROOM[line] + 1)
   if (!n) fs.writeFileSync(path.join(home, line, t), 'in')
   return n
 }
+/** Something that stops everybody from playing gets fixed first: the file says a part of that copy's path, and it goes to the front of both lines. */
+function urgent() { try { return process.cwd().includes(fs.readFileSync(path.join(home, 'first'), 'utf8').trim() || '?') } catch { return false } }
 /** Quiet, please: for a few minutes only one of us starts anything, so that what's measured is true. The file says who and until when, never longer than five minutes. */
 function hush() {
   const f = path.join(home, 'quiet')

@@ -3,7 +3,7 @@
  * then, and why, may only bring up what the game has shown by that step.
  *
  *   WHY=<file> npx vitest run tests/explain/taught.test.ts      writes every sentence into that file
- *   HOUSES=65-loops,65-names …                                  only these
+ *   HOUSES=65-loops,66-sets …                                   only these, from any island with Python
  */
 import { writeFileSync } from 'node:fs'
 import { beforeAll, expect, it } from 'vitest'
@@ -16,7 +16,7 @@ import { start } from '../python/start.ts'
 import { mistakes } from './beginner.ts'
 
 const only = process.env.HOUSES?.split(','), STEPS: StepName[] = ['floor0', 'floor1', 'floor2', 'beacon']
-const houses = road.flatMap(r => r.lessons).filter(id => /^65-/.test(id) && places.has(id) && (!only || only.includes(id)))
+const houses = road.flatMap(r => r.lessons).filter(id => places.has(id) && (only ? only.includes(id) : /^65-/.test(id)))
 let python: Awaited<ReturnType<typeof start>>
 beforeAll(async () => { python = await start() }, 400_000)
 const lines: string[] = []
