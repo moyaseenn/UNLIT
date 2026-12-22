@@ -4,7 +4,7 @@
 import { Group, Vector3, type PerspectiveCamera } from 'three'
 import { noise } from '../../audio/noise'
 import type { Ink } from '../../render/ink'
-import { Fire } from './flame'
+import { Fire, type Mood } from './flame'
 import { errand } from './flame-errand'
 
 /** The lantern as it hangs right now: where the wick is, and which way is up along its rod. */
@@ -17,6 +17,26 @@ export function wickOf(b: readonly number[], out: Lamp): Lamp { out.up.set(b[1]!
 
 const G = 9.81, CROUCH = 0.46, A = new Vector3(), B = new Vector3(), C = new Vector3(), D = new Vector3()
 const smooth = (t: number): number => t * t * (3 - 2 * t)
+
+/** In its glass a flame looks about: ahead when somebody carries it, and now and then at something. */
+class Glances {
+  private at: [number, number] = [0, 0]; private next = 1
+  now(dt: number, goes = 0): [number, number] { this.next -= dt; if (this.next < 0) { this.next = 1.1 + Math.random() * 2.6; this.at = Math.random() < 0.45 ? [0, 0] : [Math.random() * 1.6 - 0.8, Math.random() * 0.9 - 0.35] } return [this.at[0] * 0.7 + goes * 0.6, this.at[1]] }
+}
+
+/** The flame in somebody else's lantern, the second player's: it lives in there and never comes out. The glass on her sheet is painted empty, so without one of these it is. */
+export class Housed {
+  readonly group: Group
+  /** where her light comes from */
+  readonly light = new Vector3()
+  private fire: Fire; private eyes = new Glances(); private lamp: Lamp = { wick: new Vector3(), up: new Vector3() }
+  constructor(ink: Ink, seed = 0.62) { this.fire = new Fire(ink, seed); this.group = this.fire.group }
+  /** lamp: her lantern as it hangs (Player.lamp). goes: which way she walks, -1 to 1. mood: what it feels, 'proud' when she has lit something */
+  update(dt: number, camera: PerspectiveCamera, lamp: readonly number[], goes = 0, mood: Mood = 'calm'): void {
+    wickOf(lamp, this.lamp); this.fire.update(dt, { camera, at: this.lamp.wick, high: IN, mood, look: this.eyes.now(dt, goes), up: this.lamp.up, behind: GLASS }); this.light.copy(this.fire.light)
+  }
+  dispose(): void { this.fire.dispose() }
+}
 
 export class Glim {
   readonly group = new Group()
@@ -41,7 +61,7 @@ export class Glim {
   private fire: Fire; private ember: Fire
   private is: 'in' | 'crouch' | 'out' | 'there' | 'home' = 'in'
   private t = 0; private long = 1; private lift = 0.5; private from = new Vector3(); private at = new Vector3(); private deep = 0; private high = IN; private wasHigh = IN
-  private glance: [number, number] = [0, 0]; private next = 1; private clock = 0; private flare = 0; private gone = 0
+  private eyes = new Glances(); private clock = 0; private flare = 0; private gone = 0
 
   constructor(ink: Ink) { this.fire = new Fire(ink, 0.37); this.ember = new Fire(ink, 0.71, false); this.group.add(this.fire.group, this.ember.group); this.ember.group.visible = false }
 
@@ -72,9 +92,7 @@ export class Glim {
     } else if (this.is === 'there') { if (e.put) put = true; place(this.at); this.high += (goal - this.high) * Math.min(1, dt * 9) }
     if (this.is === 'in' || this.is === 'crouch') {
       this.at.copy(wick); this.high += (IN - this.high) * Math.min(1, dt * 12)
-      // in its glass it looks about: ahead when she walks, and now and then at something
-      this.next -= dt; if (this.next < 0) { this.next = 1.1 + Math.random() * 2.6; this.glance = Math.random() < 0.45 ? [0, 0] : [Math.random() * 1.6 - 0.8, Math.random() * 0.9 - 0.35] }
-      look = this.is === 'crouch' ? this.towards(place(A), cam) : [this.glance[0] * 0.7 + (o.goes ?? 0) * 0.6, this.glance[1]]
+      look = this.is === 'crouch' ? this.towards(place(A), cam) : this.eyes.now(dt, o.goes)
       if (this.is === 'in') mood = this.flare > 0 ? 'proud' : 'calm'
     }
     e.put = false; e.there = this.is === 'there'; e.home = this.is === 'in'; if (e.kick) { this.fire.kick(e.kick); e.kick = 0 }

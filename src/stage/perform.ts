@@ -215,7 +215,7 @@ export class Performer {
   /** On top of a piece of a line: it stands on the letters and never in front of them. */
   over(line: number, c0: number, c1: number): { x: number; y: number } | null {
     const b = this.editor.box(line, c0, c1)
-    return b && { x: (b.x0 + b.x1) / 2, y: b.y0 + (b.y1 - b.y0) * 0.14 }
+    return b && { x: (b.x0 + b.x1) / 2, y: b.y0 + (b.y1 - b.y0) * 0.1 }
   }
 
   /** How big it may be up there: the first line has the whole sign over it, every other one only the gap to the line above. There it's a small flat flame that runs along the wood. */
