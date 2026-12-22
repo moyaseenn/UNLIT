@@ -62,7 +62,7 @@ const empty: Rule = k => {
   if (!c.value || !/^(None|null)$/.test(bad.gotText) || /^(None|null)$/.test(bad.wantText)) return undefined
   const call = calledIn(c), rows = call ? body(c, call.line) : [], gives = rows.findIndex(r => /(?<![\w.])return\s+[^\s;#]/.test(noText(r))), prints = rows.findIndex(r => PRINT[c.lang].test(noText(r)))
   const at = call && prints >= 0 ? call.line + prints : undefined, name = call ? tick(call.name) : 'the function'
-  if (at && gives < 0) return finding(k, 'shouter', [bad.printed?.trim() ? `Line ${at} prints ${tick(short(bad.printed.trim()))}. Nothing is given back, so the call got \`None\`.` : undefined, `${tall(name)} prints and gives nothing back. So the call got \`None\`.`], '`print` lights the sign. `return` puts the value in the hand of whoever called.', { line: at, fix: 'def twice(n):\n    return n * 2' })
+  if (at && gives < 0) return finding(k, 'shouter', [bad.printed?.trim() ? `Line ${at} prints ${tick(short(bad.printed.trim()))}. Nothing is given back, so the call got \`None\`.` : undefined, `${tall(name)} prints and gives nothing back. So the call got \`None\`.`], 'Here the sign shows what comes back. `print` hands nothing back, and `return` does.', { line: at, fix: 'def twice(n):\n    return n * 2' })
   if (call && gives < 0) return finding(k, 'dead-end', `There is no \`return\` with a value in ${name}. So the call got \`None\`.`, 'Whatever a function works out is gone at its end, unless `return` hands it over.', { line: walk.left?.line ?? call.line, fix: 'def twice(n):\n    return n * 2' })
   if (walk.left && walk.left.gave === 'None') {
     const l = walk.left.line, row = noText(rowsOf(c.code)[l - 1] ?? '')
