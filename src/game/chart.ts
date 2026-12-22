@@ -25,7 +25,7 @@ export function prepare(g: Game): void {
 /** The table. Resolves with the island you sailed to, once the boat has got there, or null when you stay. */
 export function pickOnTable(g: Game, here: IslandId, streets: (id: IslandId) => Row[]): Promise<Trip | null> {
   off?.(); off = null; const w = g.world, t = (table ??= new ChartTable(w.ink)), keys = ISLANDS as readonly IslandId[], every = w.every, floors = (h: string): number => { const n = g.book.level(h); return n >= 5 ? 1 : n * 0.12 }
-  const box = document.createElement('div'), say = document.createElement('p'); box.className = 'table'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Where to?'); say.setAttribute('aria-live', 'polite'); box.append(say); document.body.append(box); document.body.classList.add('at-table')
+  const box = document.createElement('div'), say = document.createElement('p'); box.className = 'table'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Where to?'); say.setAttribute('aria-live', 'polite'); box.append(say); document.body.append(box)
   let at = keys.indexOf(here), row = 0, sailing = false, open = false, gone = false, done: (v: Trip | null) => void = () => {}
   const rows = (): Row[] => streets(keys[at]!)
   const show = (): void => {
@@ -65,6 +65,6 @@ export function pickOnTable(g: Game, here: IslandId, streets: (id: IslandId) => 
   })
   addEventListener('keydown', key, true); addEventListener('pointermove', over)
   turn(at); sound.play('page'); void box.offsetWidth; box.classList.add('dark')
-  setTimeout(() => { if (gone) return; t.finish(); t.put(here); t.rang = (n, of) => sound.play('lamp', { n, of, gain: 0.8 }); const late = (h: string): boolean => g.book.level(h) >= 5 && !g.book.seen(`map:${h}`); t.lit(floors, late); for (const h of NUMBER.keys()) if (late(h)) g.book.see(`map:${h}`); open = true; show(); sound.music('map'); w.every = Infinity; w.ink.sharpen(1); t.draw(0, innerWidth, innerHeight); box.classList.remove('dark') }, 130)
+  setTimeout(() => { if (gone) return; document.body.classList.add('at-table'); t.finish(); t.put(here); t.rang = (n, of) => sound.play('lamp', { n, of, gain: 0.8 }); const late = (h: string): boolean => g.book.level(h) >= 5 && !g.book.seen(`map:${h}`); t.lit(floors, late); for (const h of NUMBER.keys()) if (late(h)) g.book.see(`map:${h}`); open = true; show(); sound.music('map'); w.every = Infinity; w.ink.sharpen(1); t.draw(0, innerWidth, innerHeight); box.classList.remove('dark') }, 130)
   return new Promise(ok => { done = ok })
 }

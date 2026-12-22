@@ -19,10 +19,10 @@ export type HaloMesh = ReturnType<typeof haloMesh>
 /** A small moving thing: drawn once, then turned or shifted by its own clock. */
 export class Mover {
   group = new Group()
-  constructor(public mat: RawShaderMaterial, public zone: number, at: { pos: V3; yaw: number }, draw: (p: Pen) => void, public move: (g: Group, t: number) => void) {
-    const s = new Sink(), p = new Pen(s); p.free(0, 0, 0); draw(p)
-    const m = new Mesh(s.build(), mat); m.frustumCulled = false
-    const inner = new Group(); inner.add(m)
+  /** paint: for the painted world, does the drawing (prop.ts, `drawn`) */
+  constructor(public mat: RawShaderMaterial, public zone: number, at: { pos: V3; yaw: number }, draw: (p: Pen) => void, public move: (g: Group, t: number) => void, paint?: (into: Group, draw: (p: Pen) => void) => void) {
+    const inner = new Group()
+    if (paint) paint(inner, draw); else { const s = new Sink(), p = new Pen(s); p.free(0, 0, 0); draw(p); const m = new Mesh(s.build(), mat); m.frustumCulled = false; inner.add(m) }
     this.group.position.set(...at.pos); this.group.rotation.y = at.yaw; this.group.add(inner)
   }
   update(t: number) { this.move(this.group.children[0] as Group, t) }
