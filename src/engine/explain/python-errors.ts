@@ -142,12 +142,12 @@ const SIGN: Record<string, string> = { '=>': '>=', '=<': '<=', '=!': '!=', '<>':
 const KIND = /^\s*(if|elif|else|while|for|def|class|try|except|finally|with)\b/
 const WORD = /^(?:False|None|True|and|as|assert|break|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|nonlocal|not|or|pass|raise|return|try|while|with|yield)$/
 /** What people say where Python writes a sign. */
-const SPOKEN: Record<string, string> = { more: '>', greater: '>', bigger: '>', higher: '>', above: '>', less: '<', smaller: '<', lower: '<', below: '<', equals: '==', equal: '==', plus: '+', minus: '-', times: '*', x: '*' }
+const SPOKEN: Record<string, string> = { more: '>', greater: '>', bigger: '>', higher: '>', above: '>', less: '<', smaller: '<', lower: '<', below: '<', equals: '==', equal: '==', plus: '+', minus: '-', times: '*', x: '*', X: '*', twice: '* 2', double: '* 2', doubled: '* 2', half: '/ 2', halved: '/ 2' }
 const prints = (k: Trouble): boolean => /\bprint\s*\(/.test(k.answer)
 /** Nothing has a name yet, not tonight and not in this program. Then nobody can have meant one. */
 const nameless = (k: Trouble): boolean => !k.known.length && !k.rows.some(r => /^\s*[A-Za-z_]\w*\s*=(?!=)/.test(r))
 /** The words of a line that mean nothing here: none of my own, and nothing hangs under them. */
-const strangers = (k: Look): string[] => [...noText(k.row).matchAll(/(?<![.\w])[A-Za-z_]\w*(?!\w|\s*=(?!=))/g)].map(m => m[0]).filter(w => /[A-Za-z]/.test(w) && !WORD.test(w) && !BUILTIN.test(w) && !k.known.includes(w) && !setOn(k, w).length && !madeOn(k, w))
+const strangers = (k: Look): string[] => [...noText(k.row).matchAll(/(?<![.\w])[A-Za-z_]\w*(?!\w|\s*=(?!=))/g)].map(m => m[0]).filter(w => /[A-Za-z]/.test(w) && !WORD.test(w) && !BUILTIN.test(w) && !k.known.includes(w) && !setOn(k, w).length && !madeOn(k, w) && !k.rows.some(r => /^\s*def\b/.test(r) && names(r).includes(w)))
 const QUOTED = /(["'])(?:\\.|(?!\1).)*\1/g
 /** what a whole line of each kind looks like */
 const FORMS: Record<string, string> = {
@@ -183,8 +183,9 @@ const nothing = (k: Look, say: Ways): Told => {
 }
 
 const ROWS: Row[] = [
+  [/^(?:SyntaxError|NameError)$/, /./, 'bare-word', k => noteLost(k)],
   // Names -------------------------------------------------------------------------
-  [/^NameError$/, /name '(true|false|none)' is not defined/, 'tall-letter', k => ({ say: `${k.L} says \`${k.m[1]}\`. I know \`${tall(k.m[1]!)}\`, with a capital.`, more: `Capitals count. \`True\`, \`False\` and \`None\` are the three words that begin with one.` })],
+  [/^NameError$/, /name '(true|false|none)' is not defined/, 'tall-letter', k => ({ say: `${k.L} says \`${k.m[1]}\`. I know \`${tall(k.m[1]!)}\`, with a capital.`, more: ['Capitals count. `True`, `False` and `None` are the three words that begin with one.', 'To me a capital and a small letter are two different letters.'] })],
   [/^NameError$/, /name '(\w+)'/, 'tall-letter', k => {
     const { near } = k.d, name = k.m[1]!
     return near && near !== name && near.toLowerCase() === name.toLowerCase() ? { say: `${k.L} says \`${name}\`. I only know \`${near}\`. A capital makes it another name.`, more: 'Small letters and capitals are different letters to me, in every name.' } : undefined
@@ -225,15 +226,17 @@ const ROWS: Row[] = [
     if (within) return { say: `${k.L} uses \`${name}\`. It was only made inside a function, on line ${within}, and it stayed in there.`, more: 'Names made in a function end with it. `return` hands the value out.' }
     return all.some(l => l < k.line) ? { say: `${k.L} uses \`${name}\`. Line ${all.filter(l => l < k.line).at(-1)} would have given it a value, and I never came past there.`, more: 'A line under an `if` or in a loop may never run. Give the name a value above it.' } : undefined
   }],
-  [/^NameError$/, /name '(\w+)'/, 'bare-word', k => noteLost(k)],
   [/^NameError$/, /name '(\w+)'/, 'crossed-sign', k => saidIs(k)],
   [/^NameError$/, /name '(\w+)'/, 'bare-word', k => plainWords(k)],
   [/^NameError$/, /name '(\w+)'/, 'bare-word', k => {
     const name = k.m[1]!
     if (k.rest.trimStart().startsWith('(')) return { say: [`${k.L} calls \`${name}()\`, and no function has that name.`, `${k.L} says \`${name}\`, and I do not know that word.`], more: ['A function needs a `def` with exactly this name above the line that calls it.', prints(k) && !k.rows.some(r => /\bprint\b/.test(r)) && 'Only `print` puts something on the sign.', 'I only know the words you have seen here. Look for the one that fits, letter by letter.'] }
     const before = noText(k.row).slice(0, Math.max(0, (k.error.col ?? 1) - 1))
+    const other = otherRound(k, name)
+    if (other) return { species: 'empty-jar', say: `${k.L} says \`${name}\`, and nothing has that name. In this loop, each one is called \`${other}\`.`, more: 'The name behind `for` stands for the next one in every round. Use that one.' }
     // `row.append(n)` and `price * 2` are no texts whose quotes were forgotten.
     if (/^\s*(?:[.[*/%<>-]|\+=)/.test(k.rest) || /(?:[*/%<>-]|\bin|\b(?:range|len|sum|max|min|sorted|reversed|enumerate|zip|int|float|round|abs)\()\s*$/.test(before)) return { species: 'empty-jar', say: `${k.L} uses \`${name}\`, and no line ever gave it a value.`, more: /^\s*\.(append|insert|extend)/.test(k.rest) ? 'A list that starts empty is `[]`. It has to be there before something goes in.' : 'Give it a value above this line, under exactly this name.', ...(/^\s*\.(append|insert|extend)/.test(k.rest) && { fix: 'bag = []' }) }
+    if (/^(?:last|end)$/.test(name) && /\[\s*$/.test(before)) return { species: 'empty-jar', say: `${k.L} asks for place \`${name}\`, and nothing has that name.`, more: ['Counted from the end, the last place is `-1`.', '`len()` says how many there are, and the last place is one less.', 'Every place has a number.'] }
     const text = /[A-Z]/.test(name) || /^\s*print\(\s*\w+\s*\)\s*$/.test(noText(k.row))
     if (nameless(k) && text) return { say: `The word \`${name}\` on line ${k.line} has no quotes around it. So I do not see where it starts and stops.`, more: 'Put a quote mark in front of it and the same one behind.', fix: 'print("tea")' }
     return { say: `${k.L} says \`${name}\` without quotes, and nothing has that name yet.`, more: ['A word for the sign needs quotes around it. A name has to get its value on a line above this one.', 'A word for the sign needs quotes around it.'], ...(text && { fix: 'print("tea")' }) }
@@ -252,7 +255,6 @@ const ROWS: Row[] = [
     if (!name || KIND.test(k.row) || WORD.test(name) || indentOf(k.rows.slice(k.line).find(r => r.trim()) ?? '') <= indentOf(k.row)) return undefined
     return { say: [`${k.L} says what \`${name}\` does. The word \`def\` is missing in front of it.`, `${k.L} says what a function does. The word \`def\` is missing in front of it.`], more: 'With `def` in front I know that a new function begins here.', fix: FORMS.def }
   }],
-  [/^SyntaxError$/, /./, 'bare-word', k => noteLost(k)],
   [/^SyntaxError$/, /invalid syntax/, 'crossed-sign', k => saidIs(k)],
   [/^SyntaxError$/, /./, 'bare-word', k => plainWords(k)],
   [/^SyntaxError$/, /invalid syntax|unterminated/, 'bare-word', k => bareWords(k)],
@@ -263,11 +265,22 @@ const ROWS: Row[] = [
     const what = /\\\w?/.exec(noText(k.row))?.[0] ?? '\\'
     return { say: `On line ${k.line} the \`${what}\` stands outside the quotes. It only works between them.`, more: 'Put it between the quotes, together with the words around it.', fix: 'print("TEA\\nTIME")' }
   }],
+  [/^SyntaxError$/, /invalid syntax/, 'folded-line', k => (/^\s*(?:[A-Za-z_]\w*\s*=\s*[^=\s,([{][^=]*?|print\s*\([^()]*\))\s+(?:[A-Za-z_]\w*\s*=(?!=)|print\s*\()/.test(noText(k.row)) ? { say: `${k.L} has two orders on it. Each of them needs a line of its own.`, more: '`Enter` makes a new line. The second one goes there.' } : undefined)],
+  [/^SyntaxError$/, /invalid syntax/, 'crossed-sign', k => (/^\s*return\s*=/.test(k.row) ? { say: `${k.L} has a \`=\` behind \`return\`. What it gives back stands right behind the word.`, more: 'No mark goes in between.', fix: 'return n * 2' } : undefined)],
+  [/^SyntaxError$/, /invalid syntax/, 'extra-guest', k => {
+    const value = /^\s*def\s+\w+\s*\(\s*(?:[A-Za-z_]\w*\s*,\s*)*(["'][^"']*["']|-?\d[\d.]*)/.exec(k.row)?.[1]
+    return value ? { say: `${k.L} has ${tick(short(value, 16))} between the parentheses. Only names can stand there.`, more: 'The values come in later, when somebody calls it.', fix: 'def twice(n):' } : undefined
+  }],
+  [/^SyntaxError$/, /invalid syntax/, 'open-gate', k => {
+    const [, row = '', cut = ''] = /\b([A-Za-z_]\w*)\(\s*([\w\s+*/-]*:[\w\s+*/-]*)\)/.exec(noText(k.row)) ?? []
+    return row && !/^\s*(?:def|class|lambda)\b/.test(k.row) ? { say: `${k.L} cuts \`${short(row, 12)}\` with \`( )\`. A piece is taken out with \`[ ]\`.`, more: `So that is \`${short(row, 12)}[${short(cut.trim(), 16)}]\`.` } : undefined
+  }],
   [/^SyntaxError$/, /invalid syntax/, 'mirror-wing', k => (/^\s*(["']).*\1\s*print\b/.test(k.row) ? { say: `${k.L} has \`print\` behind the words. I read from left to right, so it comes first.`, more: 'First `print`, then the words in their quotes, between `(` and `)`.', fix: 'print("tea")' } : undefined)],
   [/^SyntaxError$/, /invalid syntax/, 'crossed-sign', k => sideways(k)],
   [/^SyntaxError$/, /invalid syntax/, 'extra-guest', k => (/\bis\s+(?:not\s+)?in\b/.test(noText(k.row)) ? { say: `${k.L} says \`is in\`. One of the two is enough for me, \`in\`.`, more: '`in` asks if something is there.', fix: 'print("tea" in cups)' } : undefined)],
   [/^SyntaxError$/, /invalid character '([“”„«»‘’‚])'/, 'curled-quote', k => ({ say: `${k.L} has a curled quote in it, \`${k.m[1]}\`. I only know the straight ones, \`"\` and \`'\`.`, more: 'Curled quotes come along when text is copied out of a document. Delete each one and type it again.', fix: 'print("tea")' })],
   [/^SyntaxError$/, /invalid character '([×÷−–—✕∗])'/, 'crossed-sign', k => ({ say: `${k.L} has the mark \`${k.m[1]}\` in it. It is not on the list of marks I can work with.`, more: '`*` multiplies, `/` divides, and the minus is the plain `-` on the keyboard.', fix: '3 * 4' })],
+  [/^SyntaxError$/, /invalid character '([≤≥≠])'/, 'crossed-sign', k => ({ say: `${k.L} has the mark \`${k.m[1]}\` in it. I write that with two, \`${{ '≤': '<=', '≥': '>=', '≠': '!=' }[k.m[1]!]}\`.`, more: ['In marks like `>=`, `<=` and `!=` the `=` stands last.', 'In marks like `>=` and `<=` the `=` stands last.', 'The `=` stands last.'] })],
   [/^SyntaxError$/, /invalid (?:non-printable )?character(?: '(.+?)')?/, 'curled-quote', k => ({ say: [k.m[1] && `${k.L} has a character I cannot read, \`${k.m[1]}\`.`, `${k.L} has a character in it that cannot be seen, and I cannot read it.`], more: 'It often comes along when code is copied from a page. Delete that spot and type it again.' })],
   [/^SyntaxError$/, /unterminated triple-quoted|unterminated f?-?string|unterminated triple-quoted f-string/, 'half-quote', k => {
     if (/triple/.test(k.m[0])) return { say: `${k.L} opens a long text with three quotes, and three more never come.`, more: 'Three quotes at the start need the same three at the end.' }
@@ -342,6 +355,9 @@ const ROWS: Row[] = [
   [/^SyntaxError$/, /invalid syntax/, 'crossed-sign', k => {
     const row = noText(k.row), sign = /=>|=<|=!|<>|!==|===/.exec(row)?.[0]
     if (sign) return { say: `${k.L} has \`${sign}\` in it. The mark I know is \`${SIGN[sign]}\`.`, more: ['In marks like `>=`, `<=` and `!=` the `=` stands last.', 'In marks like `>=` and `<=` the `=` stands last.', 'The `=` stands last.'] }
+    const gap = /([<>!=])\s+=(?!=)/.exec(row)
+    if (gap) return { say: `${k.L} has a gap inside \`${gap[1]}=\`. To me those are two marks, one after the other.`, more: 'Take the gap out, and I read them as one.' }
+    if (/[\w)\]"]\s+not\s+(?!in\b)["'\w(]/.test(row)) return { say: `${k.L} has \`not\` between two things. For that I know a mark, \`!=\`.`, more: ['`!=` asks if the two are different.', 'It stands between them, in the place of `not`.'] }
     if (/\+\+|--/.test(row) && /\w\s*(\+\+|--)/.test(row)) return { say: `${k.L} has \`${/\+\+|--/.exec(row)![0]}\` in it. I do not know that mark.`, more: '`+= 1` adds one, and `-= 1` takes one away.', fix: 'n += 1' }
     if (/&&|\|\||(?:^|\s)!(?!=)/.test(row)) return { species: 'wrong-hinge', say: `${k.L} has \`${/&&|\|\||!/.exec(row)![0]}\` in it. I know a word for that.`, more: 'The words are `and`, `or` and `not`.', fix: 'if a and not b:' }
     return undefined
@@ -367,7 +383,7 @@ const ROWS: Row[] = [
     const hinge = sign && /^(?:[<>]=?|[=!]=)$/.test(sign) ? /\b(and|or|not)\s*$/.exec(noText(k.row).slice(0, (k.error.endCol ?? 1) - 1 || undefined).trimEnd().slice(0, -sign.length))?.[1] : undefined
     if (hinge) return { species: 'wrong-hinge', say: `The \`${sign}\` on line ${k.line} has nothing on its left. After \`${hinge}\` a whole new question starts.`, more: `Say the name again on both sides of \`${hinge}\`.`, fix: hinge === 'not' ? 'not n > 2' : `n > 2 ${hinge} n < 9` }
     const open = sign && new RegExp(`(?:[(\\[{,=]|^)\\s*${sign.replace(/[-+*/%<>=!]/g, '\\$&')}\\s*$`).test(noText(k.row).slice(0, (k.error.endCol ?? 1) - 1 || undefined).trimEnd()) && !/[-+]/.test(sign)
-    return sign ? { say: `The \`${sign}\` on line ${k.line} has nothing on its ${open ? 'left' : 'right'}. It works with what stands on both sides.`, more: 'Put the missing value there, or take the sign out.' } : undefined
+    return sign ? { say: `The \`${sign}\` on line ${k.line} has nothing on its ${open ? 'left' : 'right'}. It works with what stands on both sides.`, more: 'Put the missing value there, or take the mark out.' } : undefined
   }],
   [/^SyntaxError$/, /Perhaps you forgot a comma/, 'bare-word', k => bareWords(k)],
   [/^SyntaxError$/, /Perhaps you forgot a comma/, 'bare-word', k => stranger(k)],
@@ -379,7 +395,7 @@ const ROWS: Row[] = [
     const head = (x: { r: string }) => tick(x.r.trim().split(/\W/)[0]!), level = above.findLast(x => x.at === at && opener.test(x.r)), cut = level && above.find(x => x.l > level.l && x.at <= at), other = above.findLast(x => opener.test(x.r))
     if (level && cut && word === 'else' && /^\s*else\b/.test(cut.r)) return { species: 'second-question', say: `Line ${level.l} has an \`else\` already, on line ${cut.l}. Line ${k.line} is a second one.`, more: '`else` takes everything that is left, so there is only one. A question of its own needs `elif`.' }
     if (level && cut) return { say: `Line ${cut.l} stands between the ${head(level)} on line ${level.l} and the \`${word}\` on line ${k.line}.`, more: `\`${word}\` comes right after the lines that stand further in. Anything else between them cuts it off.` }
-    if (other && other.at !== at) return { say: `${k.L} says \`${word}\`, ${at} spaces in. The ${head(other)} on line ${other.l} starts ${other.at} spaces in.`, more: `\`${word}\` starts in the same column as the line it belongs to.` }
+    if (other && other.at !== at) return { say: `${k.L} says \`${word}\`, ${at} spaces in. The ${head(other)} on line ${other.l} starts ${other.at ? `${other.at} spaces in` : 'at the edge'}.`, more: [`\`${word}\` starts in the same column as the line it belongs to. ${other.at < at ? '`Backspace` at its start takes it back' : 'Four spaces at its start push it in'}.`, `\`${word}\` starts in the same column as the line it belongs to.`] }
     return { say: `${k.L} says \`${word}\`, and there is no \`${/else|elif/.test(word) ? 'if' : 'try'}\` above it.`, more: `\`${word}\` is the other road of a question. The question itself comes first.` }
   }],
   [/^SyntaxError$/, /invalid syntax/, 'wide-gap', k => {
@@ -398,7 +414,7 @@ const ROWS: Row[] = [
   }],
   [/^IndentationError$/, /unexpected indent/, 'leaning-line', k => {
     const above = k.rows.slice(0, k.line - 1).findLastIndex(r => r.trim() && !r.trimStart().startsWith('#')) + 1, under = above ? `right under the first letter of line ${above}` : 'at the left edge'
-    const back = `Go in front of \`${/^\W*\w*/.exec(k.row.trim())![0]}\` and press Backspace until it stands ${under}.`
+    const back = `Go in front of \`${/^\W*\w*/.exec(k.row.trim())![0]}\` and press \`Backspace\` until it stands ${under}.`
     return { say: `${k.L} stands too far to the right.`, more: [`Only a line that ends with \`:\` lets the next one start further in. ${back}`, back] }
   }],
   [/^IndentationError$/, /unindent does not match/, 'leaning-line', k => ({ say: `${k.L} starts ${k.indent(k.line)} spaces in. The lines above it start at ${(k.d.expected ?? '0').replaceAll(' or ', ', ').replace(/, (\d+)$/, ' or $1')}.`, more: 'Lines that belong together start in exactly the same column.' })],
@@ -412,7 +428,7 @@ const ROWS: Row[] = [
   // Kinds that do not mix ---------------------------------------------------------
   [/^TypeError$/, /unsupported operand type\(s\) for (\S+?)(?: or pow\(\))?: '(\w+)' and '(\w+)'|can only concatenate (\w+) \(not "(\w+)"\)|must be str, not/, 'oil-and-water', k => {
     const { op = '+', left, right } = k.d, sides = [left, right], text = sides.includes('str'), what = `That is ${kind(left)} and ${kind(right)}`
-    if (sides.some(s => /function|method|^type$/.test(s ?? ''))) return { species: 'silent-bell', say: [`${k.L} works with a function itself, in ${tick(short(k.piece, 30))}. Nobody rang it, so there is no answer yet.`, `${k.L} works with a function itself. Nobody rang it, so there is no answer yet.`], more: 'Parentheses after the name run the function and give its answer.', fix: 'total() + 1' }
+    if (sides.some(s => /function|method|^type$/.test(s ?? ''))) return { species: 'silent-bell', say: [`${k.L} works with a function itself, in ${tick(short(k.piece, 30))}. Nobody rang it, so there is no answer yet.`, `${k.L} works with a function itself. Nobody rang it, so there is no answer yet.`], more: ['Parentheses after the name run the function and give its answer.', 'What it works on stands right behind it, between `(` and `)`.'], fix: 'total() + 1' }
     if (/^sum\s*\(/.test(k.piece)) return { say: `\`sum()\` on line ${k.line} starts at \`0\` and adds the things one by one. It met ${kind(right)}, and \`+\` cannot mix those.`, more: text ? 'Digits in quotes are text. `int()` makes a number of each.' : '`sum()` adds numbers, and nothing else.', ...(text && { fix: 'sum(int(n) for n in ["3", "4"])' }) }
     if (op === '^' || op === '^=') return { species: 'crossed-sign', say: `${k.L} has \`^\` in it. That is not the mark for a power.`, more: '`**` is, as in `3 ** 2`.', fix: '3 ** 2   # 9' }
     if (/^\+=?$/.test(op) && text) return { say: [`${k.L} works out ${worked(k)}. ${what}, and \`+\` cannot mix them.`, `${k.L} adds a text and something else. \`+\` cannot mix them.`], more: [dressed(k), '`str()` turns a number into text, and `int()` turns digits into a number.', /^\s*print\s*\(/.test(k.row) && 'A comma between the two shows both, one after the other.', 'With quotes around it a number is text too, and `+` joins two texts.'], ...(!dressed(k) && { fix: '"Coins: " + str(5)' }) }
@@ -425,7 +441,7 @@ const ROWS: Row[] = [
     if (row) return { species: 'wrong-jar', say: [`${k.L} works out ${worked(k)}. ${what}, and \`${op}\` needs a number on both sides.`, `${k.L} uses \`${op}\` on a row of things. It needs a number on both sides.`], more: [`\`len(${row})\` is a number. It says how many are in there.`, '`len()` says how many things are in a row, and that is a number.'], fix: row === 'cups' ? 'len(eggs) - 1' : 'len(cups) - 1' }
     return { species: 'wrong-jar', say: [`${k.L} works out ${worked(k)}. ${what}, and \`${op}\` does not work on those.`, `${k.L} uses \`${op}\` on two kinds of value that it does not work on.`], more: 'Say what kind each side is. Then take one thing out of the row, or change the mark between them.' }
   }],
-  [/^TypeError$/, /can't multiply sequence by non-int of type '(\w+)'/, 'paper-number', k => (k.m[1] === 'float' ? { species: 'cut-coin', say: `${k.L} repeats something ${k.parts[1] ? tick(k.parts[1]) : 'half a'} times. I can only repeat a whole number of times.`, more: '`//` gives a whole number, and so does `int()`.' } : { say: [`${k.L} works out ${worked(k)}. With \`*\`, at least one side has to be a number.`, `${k.L} multiplies, and neither side is a number.`], more: 'Digits in quotes are text. `int()` makes a number of them.', fix: 'int("7") * 2   # 14' })],
+  [/^TypeError$/, /can't multiply sequence by non-int of type '(\w+)'/, 'paper-number', k => (k.m[1] === 'float' ? { species: 'cut-coin', say: `${k.L} repeats something ${k.parts[1] ? tick(k.parts[1]) : 'half a'} times. I can only repeat a whole number of times.`, more: '`//` gives a whole number, and so does `int()`.' } : { say: [`${k.L} works out ${worked(k)}. With \`*\`, at least one side has to be a number.`, `${k.L} multiplies, and neither side is a number.`], more: ['Digits in quotes are text. `int()` makes a number of them.', 'Digits in quotes are text. Without the quotes they are a number.'], fix: 'int("7") * 2   # 14' })],
   [/^TypeError$/, /'(\S+)' not supported between instances of '(\w+)' and '(\w+)'/, 'paper-number', k => {
     const text = k.m[2] === 'str' || k.m[3] === 'str', digits = k.parts.some(p => /^['"]\d+['"]$/.test(p))
     if ((k.m[2] === 'list' || k.m[3] === 'list') && (wholeRow(k) ?? wholeCall(k))) return wholeRow(k) ?? wholeCall(k)
@@ -482,13 +498,21 @@ const ROWS: Row[] = [
   [/^TypeError$/, /'(\w+)' object is not iterable|argument of type '(\w+)' is not (?:iterable|a container)|cannot unpack non-iterable (\w+)/, 'wrong-jar', k => {
     const type = (k.m[1] ?? k.m[2] ?? k.m[3])!, loop = /^\s*for\s.*\bin\s+(.+?):/.exec(k.row)
     if (k.m[3]) return { species: 'extra-guest', say: `${k.L} has more than one name on the left, and only ${kind(type)} on the right.`, more: 'Two names on the left need two values on the right.', fix: 'a, b = 3, 5' }
-    if (loop && k.m[1]) return { say: [`The \`for\` on line ${k.line} walks through \`${short(loop[1]!)}\`. That is ${kind(type)}, and there is nothing in it to walk through.`, `The \`for\` on line ${k.line} walks through ${kind(type)}, and there is nothing in it to walk through.`], more: type === 'int' ? '`range(5)` gives `0, 1, 2, 3, 4`, one in each round.' : 'A `for` walks through a list, a text, a range or a dictionary.', ...(type === 'int' && { fix: 'for n in range(5):' }) }
+    if (loop && k.m[1]) return { say: [`The \`for\` on line ${k.line} walks through \`${short(loop[1]!)}\`. That is ${kind(type)}, and there is nothing in it to walk through.`, `The \`for\` on line ${k.line} walks through ${kind(type)}, and there is nothing in it to walk through.`], more: [type === 'int' && '`range(5)` gives `0, 1, 2, 3, 4`, one in each round.', type !== 'int' && 'A `for` walks through a list, a text, a range or a dictionary.', 'Behind `in` stands the row itself, with the things in it.'], ...(type === 'int' && { fix: 'for n in range(5):' }) }
+    const inIt = /\bin\s+([A-Za-z_][\w.]*(?:\([^()]*\))?)/.exec(noText(k.row))?.[1]
+    if (k.m[2] || inIt) return { say: [inIt && `${k.L} looks for something in ${tick(short(inIt, 20))}. That is ${kind(type)}, and nothing is inside it.`, `${k.L} looks inside ${kind(type)}, and there is nothing in it.`], more: ['Behind `in` stands the row itself, with the things in it.'] }
     return { say: `${k.L} looks inside ${kind(type)}, and there is nothing in it to walk through.`, more: 'Lists, texts, ranges and dictionaries have things in them. A single number does not.' }
+  }],
+  [/^TypeError$/, /'in <string>' requires string as left operand, not (\w+)/, 'mirror-wing', k => {
+    const [, a, b] = /([A-Za-z_]\w*|\d+)\s+in\s+([A-Za-z_]\w*)/.exec(noText(k.row)) ?? []
+    return /^(?:list|tuple|dict|set)$/.test(k.m[1]!) ? { say: a && b ? `${k.L} looks for all of \`${a}\` inside \`${b}\`. That is the wrong way round.` : `${k.L} looks for ${kind(k.m[1])} inside a text. That is the wrong way round.`, more: 'First comes what you look for, then `in`, then the row you look in.' }
+      : { species: 'paper-number', say: `${k.L} looks for ${kind(k.m[1])} inside a text. Only a text can be in there.`, more: 'With quotes around it, a number is text too.' }
   }],
   [/^TypeError$/, /unhashable type: '(\w+)'/, 'wrong-jar', k => ({ say: `${k.L} uses ${kind(k.m[1])} as a key or puts it in a set. Keys must never change, and it can.`, more: k.m[1] === 'list' ? 'A tuple never changes, so it can be a key. `tuple(row)` makes one.' : 'Texts, numbers and tuples can be keys.' })],
   [/^TypeError$/, /(string|list|tuple|byte) indices must be integers.*?, not '?(\w+)/, 'wrong-jar', k => {
     const row = { string: 'text', list: 'list', tuple: 'tuple', byte: 'text' }[k.m[1]!]!, asked = k.parts[1]
     if (k.m[2] === 'float') return { species: 'cut-coin', say: `${k.L} asks for place ${asked ? tick(asked) : 'number something and a half'}. That is a decimal, and places are whole numbers.`, more: '`/` always gives a decimal. `//` gives a whole number.', fix: 'middle = len(row) // 2' }
+    if (k.m[2] === 'tuple' && /\[[^\]:]*,[^\]:]*\]/.test(noText(k.row))) return { species: 'crossed-sign', say: `${k.L} has a \`,\` between the two places. From one place to another is written with \`:\`.`, more: 'I start at the first of the two and stop right before the second.', fix: 'row[1:3]' }
     if (k.m[2] === 'str' && asked && /^['"]\d+['"]$/.test(asked)) return { species: 'paper-number', say: `${k.L} asks for place ${tick(asked)}. That is a text, and places are numbers.`, more: '`int()` turns digits into a number.' }
     return { say: [`${k.L} asks the ${row} for place ${asked ? tick(short(asked)) : kind(k.m[2])}. That is ${kind(k.m[2])}, and places are whole numbers.`, `${k.L} asks for a place with ${kind(k.m[2])}. Places are whole numbers.`], more: k.m[2] === 'str' && row === 'list' ? 'A `for` over a list gives the things themselves, not their places. Only a dictionary is asked by name.' : 'Places start at `0`. Only a dictionary is asked by name.' }
   }],
@@ -597,15 +621,19 @@ function bareWords(k: Look): Told | undefined {
 
 /** `24 sweets`, where a note for people was asked for: the `#` in front of it is missing. */
 function noteLost(k: Look): Told | undefined {
-  const row = k.row.trim()
-  if (!/^\s*#/m.test(k.answer) || k.rows.some(r => /^\s*#/.test(r)) || !/[A-Za-z]/.test(row) || /["'`()=[\]{}<>:]/.test(row) || WORD.test(/^[A-Za-z_]\w*/.exec(row)?.[0] ?? '')) return undefined
-  return { species: 'bare-word', span: undefined, say: `Is line ${k.line} a note for people? Then it starts with \`#\`.`, more: 'Behind a `#` I stop reading, so anything can stand there.', fix: '# about 30 cups' }
+  const row = k.row.trim(), told = { species: 'bare-word', span: undefined, more: 'Behind a `#` I stop reading, so anything can stand there.', fix: '# about 30 cups' }
+  if (!/^\s*#/m.test(k.answer) || k.rows.some(r => r.includes('#'))) return undefined
+  if (/^\/\//.test(row)) return { ...told, species: 'crossed-sign', say: `${k.L} begins with \`//\`. A note for people begins with \`#\`.` }
+  if (!/[A-Za-z]/.test(row) || /["'`()=[\]{}<>]/.test(row) || WORD.test(/^[A-Za-z_]\w*/.exec(row)?.[0] ?? '')) return undefined
+  return { ...told, say: `${k.L} looks like a note for people, and it has no \`#\` in front.` }
 }
 
 /** `i am bo`, or `I'm bo.`: somebody talks to the sign, and no order puts it up there. */
 function plainWords(k: Look): Told | undefined {
   const row = k.row.trim(), words = row.match(/[A-Za-z_]\w*/g) ?? []
   if (!prints(k) || !words.length || !/^[A-Za-z\d][\w\s.,!?'’-]*$/.test(row) || (/^\d/.test(row) && words.some(w => SPOKEN[w])) || WORD.test(words[0]!) || BUILTIN.test(words[0]!) || words.some(w => k.known.includes(w) || setOn(k, w).length || madeOn(k, w))) return undefined
+  // `guests 7`, where a value goes under a name: nobody says that to a sign.
+  if (/^[A-Za-z_]\w*\s+-?\d+(?:\.\d+)?$/.test(row) && /(?<![=!<>])=(?!=)/.test(k.answer)) return undefined
   // `foo.bar` and `a - b` are meant for me, `see you. bye` is not
   if (/\w\.\w|\s-\s|\w-\w/.test(row)) return undefined
   return { species: 'bare-word', span: undefined, say: words.length > 1 ? `${k.L} has words on it and no \`print\`, so I do not say them.` : `${k.L} has a word on it and no \`print\`, so I do not say it.`, more: `Tell me to say ${words.length > 1 ? 'them' : 'it'}. The words stand between two quotes.`, fix: 'print("hi")' }
@@ -638,12 +666,25 @@ function saidIs(k: Look): Told | undefined {
   return { species: 'crossed-sign', span: undefined, say: [`${k.L} says \`is\` where a \`=\` has to stand.`, ...[talk?.say ?? []].flat()], more: ['`=` puts the value on its right under the name on its left.', ...[talk?.more ?? []].flat()], fix: name === 'pet' ? 'cat = "Milo"' : 'pet = "Milo"' }
 }
 
+/** `for ride in rides: total += fare(km)`: the name behind `for` that no line of the loop asks for, when this one is wrong inside it. */
+function otherRound(k: Look, name: string): string | undefined {
+  for (let i = k.line - 2, edge = indentOf(k.row); i >= 0 && edge; i--) {
+    const r = k.rows[i]!, at = indentOf(r)
+    if (!r.trim() || at >= edge) continue
+    edge = at
+    const each = /^\s*for\s+(\w+)\s+in\b/.exec(r)?.[1]
+    if (each && each !== name && k.rows.slice(i + 1).every(x => !new RegExp(`\\b${each}\\b`).test(noText(x)))) return each
+  }
+  return undefined
+}
+
 /** Nothing else fits. Then the word that nobody knows is at least the place where it went wrong. */
 function stranger(k: Look): Told | undefined {
-  const [word] = strangers(k), tool = word && TOOLS.find(t => slips(word, t) === 1), first = /^\s*([A-Za-z_]\w*)/.exec(k.row)?.[1]
+  const all = strangers(k), word = all.find(w => SPOKEN[w]) ?? all[0], tool = word && TOOLS.find(t => slips(word, t) === 1), first = /^\s*([A-Za-z_]\w*)/.exec(k.row)?.[1]
   if (!word) return undefined
   const at = noText(k.row).search(new RegExp(`(?<![.\\w])${word}\\b`)) + 1, here = { species: 'bare-word', span: [at, at + word.length] as [number, number] }
   if (tool) return { ...here, species: 'nearly', say: `${k.L} says \`${word}\`. I do not know \`${word}\`. I only know \`${tool}\`.`, more: 'Put the two side by side and compare them letter by letter.' }
+  if (/^x$/i.test(word) && /[\w)\]]\s*x\s*[\w(]/i.test(noText(k.row))) return { ...here, species: 'crossed-sign', say: `${k.L} has the letter \`${word}\` in the middle. I take a letter for a name, and not for a mark.`, more: ['For times I know the star, `*`.', 'Only the signs you have seen here work.'] }
   const put = !!first && (k.known.includes(first) || setOn(k, first).length > 0) && !/=/.test(k.row)
   return { ...here, say: `${k.L} says \`${word}\`, and I do not know that word.`, more: [
     SPOKEN[word] && `I know a mark for that, \`${SPOKEN[word]}\`.`,
@@ -659,7 +700,7 @@ function stranger(k: Look): Told | undefined {
 function sideways(k: Look): Told | undefined {
   const [, name, value] = /^\s*=?\s*([A-Za-z_]\w*)\s+(["'].*["']|-?\d+(?:\.\d+)?)\s*$/.exec(k.row) ?? []
   if (!name || WORD.test(name) || BUILTIN.test(name) || !/(?<![=!<>])=(?!=)/.test(k.answer)) return undefined
-  return { span: undefined, say: `On line ${k.line} \`${name}\` and ${tick(short(value!, 20))} have no \`=\` between them.`, more: 'The `=` puts what is on its right under the name on its left.', fix: name === 'pet' ? 'cat = "Milo"' : 'pet = "Milo"' }
+  return { span: undefined, say: `On line ${k.line} \`${name}\` and ${tick(short(value!, 20))} have no \`=\` between them.`, more: 'The `=` puts what is on its right under the name on its left.', fix: /^["']/.test(value!) ? (name === 'pet' ? 'cat = "Milo"' : 'pet = "Milo"') : 'count = 5' }
 }
 
 /** `pile = crates 2`: two values side by side, and nobody says what to do with them. */

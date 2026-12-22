@@ -407,7 +407,7 @@ function onMissing(h: Expr, s: Stmt, names: string[], d: Dialect, add: Add): voi
   walk([{ ...s, k: 'expr', x: h } as Stmt], { expr: e => { if (!handles.has(e) && (e.k === 'name' || e.k === 'attr' || e.k === 'sub' || e.k === 'bin' || (e.k === 'call' && !/^(print|range|\.print|\.println)$/.test(called(e))))) parts.push(e) } })
   const used = new Set(parts.map(p => (p.k === 'name' ? p.id : '')))
   for (const p of parts.slice(0, 8)) for (const id of names.slice(0, 9)) if (id !== 'self') for (const op of ['+', '-', '*', '//', '%', '/']) if (d.signs.includes(op)) {
-    const other = as(p, { k: 'name', id }), was = used.has(id) ? 'used' : 'unused', rank = used.has(id) ? 9.2 : 9
+    const other = as(p, { k: 'name', id }), was = used.has(id) ? `used ${op}` : 'unused', rank = used.has(id) ? 9.2 : 9
     add('piece', rank, s, () => put(p, { k: 'bin', op, l: { ...p }, r: other }), { was, now: id })
     if (op === '-') add('piece', rank, s, () => put(p, { k: 'bin', op, l: other, r: { ...p } }), { was, now: id })
   }

@@ -12,6 +12,7 @@ import { haloMesh, type HaloMesh } from './extras'
 import { cord } from './fronts/tower/forms'
 import { lathe } from './fronts/tower/build'
 import type { Lamp } from './kit'
+import { Ring } from './life/flame-ring'
 import type { V3 } from './pen'
 import type { Rule } from './pieces'
 import { clear, LIT, prop } from './prop'
@@ -51,7 +52,7 @@ export class HandLamp {
   /** where the flame is, in the world */
   readonly flame = new Vector3()
   /** What we last told the painter about a second lantern in the dark. When two play it belongs to the other lamplighter, and this one only glows. */
-  private told = new Vector4(0, -999, 0, 0.01); private together = false
+  private told = new Vector4(0, -999, 0, 0.01); private together = false; private ring = new Ring()
 
   /** i: the place it belongs to. size: how many times bigger than one you carry */
   constructor(private w: World, readonly i: number, private size = 1) {
@@ -103,7 +104,7 @@ export class HandLamp {
   private carry(reach: number): void {
     const o = this.w.ink.shared.uOther!.value as Vector4, own = this.w.ink.shared.uLantern!.value as Vector4
     if (o.w > 0.02 && !o.equals(this.told)) { this.together = Math.hypot(o.x - own.x, o.y - own.y, o.z - own.z) < (this.together ? 5 : 3); if (!this.together || reach < 0.05) return }
-    if (reach > 0.05) o.set(this.flame.x, this.flame.y, this.flame.z, reach); else o.set(0, -999, 0, 0.01)
+    if (reach > 0.05) this.w.ink.carry(this.flame, reach, this.ring.at, 1); else o.set(0, -999, 0, 0.01)
     this.told.copy(o)
   }
 
@@ -116,7 +117,7 @@ export class HandLamp {
     }
     this.handle.rotation.x += ((rests ? 1.95 : 0) - this.handle.rotation.x) * Math.min(1, dt * (rests ? 9 : 30)) // let go of, it tips over
     g.rotation.set(-this.out, yawAt(s), this.side, 'YXZ'); g.updateMatrixWorld(true)
-    this.flame.set(0, -FLAME, 0).applyMatrix4(g.matrixWorld)
+    this.flame.set(0, -FLAME, 0).applyMatrix4(g.matrixWorld); this.ring.step(dt, this.flame, HERE.set(f.x, hand.y, f.z)) // (it swings on its hand, where its light ends doesn't)
     if (this.since !== null) { this.since += dt; this.shine(this.bright(this.since)); if (this.burning) (this.w.ink.shared.uBurns!.value as Vector2).y = 1 + 0.03 * Math.sin(this.since * 2.9 + 0.7 * Math.sin(this.since * 1.13)) } // (a reach that wobbles makes the border of the light jump, so only the brightness breathes)
     const p = this.flame; this.lamp.p[0] = p.x; this.lamp.p[1] = p.y; this.lamp.p[2] = p.z; this.lamp.s = s
     const c = this.halo.geometry.getAttribute('aC'); for (let q = 0; q < 4; q++) c.setXYZW(q, p.x, p.y, p.z, 99); c.needsUpdate = true
@@ -138,4 +139,4 @@ export class HandLamp {
   }
   gone(): void { this.shine(0); clear(this.group); this.group.removeFromParent(); this.halo.geometry.dispose(); this.halo.removeFromParent() }
 }
-const NOW = new Vector3(), PULL = new Vector3()
+const NOW = new Vector3(), PULL = new Vector3(), HERE = new Vector3()

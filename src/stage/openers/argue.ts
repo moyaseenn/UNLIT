@@ -65,6 +65,7 @@ export async function argue(s: Scene, o: Argue): Promise<boolean> {
     s.here()
     if (run.out.trim()) host.board.got(shapeOf(run.out.trimEnd(), true))
     host.sound(wrong ? 'right' : 'wrong')
+    await s.back()
     if (wrong) break
     s.owner(TOLD_YOU[misses % TOLD_YOU.length]!)
     await s.stay()

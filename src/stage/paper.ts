@@ -5,6 +5,7 @@
 import leaf from '../ui/small/leaf.webp'
 import peg3 from '../ui/small/peg.webp'
 import rope3 from '../ui/small/rope.webp'
+import { keyName } from './laptop'
 
 const INK = '#120a2a'
 
@@ -93,7 +94,7 @@ export function words(text: string): DocumentFragment {
     if (!part) return
     if (i % 2) {
       const c = document.createElement('code')
-      c.textContent = part
+      c.textContent = keyName(part)
       if (all[i - 1]!.endsWith('\n')) c.className = 'own'
       else if (part.length < 22) c.className = 'short'
       f.append(c)
