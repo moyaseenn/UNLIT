@@ -21,7 +21,6 @@ import { python } from '../engine/python'
 import type { DemoReport } from '../engine/types'
 import { Say } from '../stage/say'
 import { Gate, LAMPS, lampX } from '../world/gate'
-import { ZONES } from '../render/shaders'
 import type { Game } from './game'
 import { TRIES, type Try } from './tries'
 import { Wings, type Press } from './wings'
@@ -170,7 +169,7 @@ class Fight {
       if (s.lamp !== undefined) {
         const lit = gate.ledges[s.lamp]?.lit
         if (slow) board.note(line, { out: String(s.lamp) })
-        if (lit) { put.set(s.lamp, line); gate.set(s.lamp, false); sound.play('wing'); this.burst(gate.at(s.lamp, -0.3), 'dust', 9, 1.1) }
+        if (lit) { put.set(s.lamp, line); gate.set(s.lamp, false); sound.play('wing'); this.burst(gate.at(s.lamp, -0.3), 'powder', 9, 1.1) }
         await this.wait(slow ? 0.42 : 0.2)
       }
     }
@@ -231,7 +230,7 @@ class Fight {
   /** An eye goes out. */
   private async shut(e: number, why: string): Promise<void> {
     const { gate, board } = this, k = this.spot(e)
-    this.bubble.hide(); this.burst(gate.eye(k), 'spark', 26, 2.6); sound.play('eye', { n: e }); sound.play('burst')
+    this.bubble.hide(); this.burst(gate.eye(k), 'sparks', 26, 2.6); sound.play('eye', { n: e }); sound.play('burst')
     gate.moth?.lid(k, 1); if (e === this.all - 1) gate.moth?.lid(4, 1)
     gate.stir = 1; void this.g.wait(0.5).then(() => { if (!gate.flying) gate.stir = 0 })
     board.eyes(this.all, e + 1, this.m.name); board.tell(why, 'yes')
@@ -247,7 +246,7 @@ class Fight {
     void g.glide(2.4, u => { gate.stir = 0.25 + 0.95 * u }); await this.wait(2.6)
     gate.stir = 0.2; sound.play('wing'); gate.leave(); this.bubble.hide()
     await this.wait(1.1)
-    w.beacon(this.i); gate.all(true); sound.play('beacon'); for (let n = 0; n < LAMPS; n++) this.burst(gate.at(n, 0.1), 'spark', 6, 1.4)
+    w.beacon(this.i); gate.all(true); sound.play('beacon'); for (let n = 0; n < LAMPS; n++) this.burst(gate.at(n, 0.1), 'sparks', 6, 1.4)
     board.ask(`${m.name} is gone, and the gate is lit.`); sound.play('win')
     await this.enter('Go on')
   }
@@ -260,7 +259,7 @@ class Fight {
     const at = this.g.world.project(this.gate.head()), size = Math.max(15, Math.min(24, innerHeight * 0.027))
     this.bubble.show(text, at, { voice: 'moth', side: 'down', size, width: innerWidth * 0.27, within: { x0: 8, y0: this.g.world.project(this.g.world.out(this.g.world.lot(this.i), 0, 4.0, 1)).y, x1: innerWidth * 0.485, y1: innerHeight - 8 } })
   }
-  private burst(at: [number, number, number], what: 'spark' | 'dust', n: number, force: number): void { const l = this.g.world.lot(this.i); this.g.world.crumbs.throw(what, new Vector3(...at), new Vector3(l.tx, 0, l.tz), ZONES - 1, n, force) }
+  private burst(at: [number, number, number], what: 'sparks' | 'powder', n: number, force: number): void { const l = this.g.world.lot(this.i); this.g.world.crumbs[what](new Vector3(...at), new Vector3(l.tx, 0, l.tz), n, force) }
   private esc: Press = { key: 'Esc', label: 'Leave', run: () => this.leave() }
   private enter(label: string): Promise<void> {
     this.board.press([{ key: 'Enter', label, run: () => this.keys.enter?.() }, this.esc])

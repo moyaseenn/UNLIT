@@ -9,7 +9,7 @@ import type { Ink } from '../render/ink'
 import { PAINT } from '../render/paint/names'
 import { veilMaterial, veilMesh } from '../render/paint/veil'
 import { CabinLight, casts } from './chart-light'
-import { buildIsle, carousel, FOOT, gear, NUMBER, Panes, PLACES, RIDE, SHOWN, SIZE, WHEELS, WHOLE, type Isle } from './chart-isles'
+import { buildIsle, carousel, FOOT, gear, LAND, NUMBER, Panes, PLACES, RIDE, SHOWN, SIZE, WHEELS, WHOLE, type Isle } from './chart-isles'
 import { canvas, chartPaper, LOG, logPage, nameBoard, PLATE_AT, railPlate, signBoard, type Page } from './chart-paper'
 import { Make } from './make'
 import { Pen, rng, Sink, wedges, type V2, type V3 } from './pen'
@@ -44,11 +44,11 @@ void main() {
   o0 = vec4(mix(dark, lit, sat(vOn)), 0.); o1 = vec4(.5, .5, 2. / 255., 16. / 255.);
 }`
 const GLOW_VERT = /* glsl */ `
-in vec3 position; in vec2 aC; in vec4 aK; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform sampler2D tOn; out vec2 vC; flat out vec4 vG;
-void main() { float on = texelFetch(tOn, ivec2(int(aK.x + .5), 0), 0).r; vC = aC; vG = vec4(on * aK.z, aK.w, aK.x, 0.); vec4 v = viewMatrix * modelMatrix * vec4(position, 1.); v.xy += aC * aK.y; v.z += .12; gl_Position = on > .02 ? projectionMatrix * v : vec4(5., 5., 5., 1.); }`
+in vec3 position; in vec2 aC; in vec4 aK; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform sampler2D tOn, tWarm; uniform vec4 uWarm; out vec2 vC; flat out vec4 vG;
+void main() { float on = texelFetch(tOn, ivec2(int(aK.x + .5), 0), 0).r; vC = aC; float crowd = max(0., textureLod(tWarm, (position.xz - uWarm.xy) * uWarm.zw, 0.).r * 4. - 1.); vG = vec4(on * aK.z / (1. + .8 * crowd + .14 * crowd * crowd), /* where many stand together they share one glow */ aK.w, aK.x, 0.); vec4 v = viewMatrix * modelMatrix * vec4(position, 1.); v.xy += aC * aK.y; v.z += .26; gl_Position = on > .02 ? projectionMatrix * v : vec4(5., 5., 5., 1.); }`
 const GLOW_FRAG = /* glsl */ `
 in vec2 vC; flat in vec4 vG;
-void main() { float r = length(vC) + (noise(vC * .23 + vG.z * .37) - .5) * .22, a = .10 * smoothstep(1., .72, r) + .15 * smoothstep(.70, .42, r) + .20 * smoothstep(.40, .10, r); vec3 c = vG.y < .5 ? vec3(1., .60, .24) : vG.y < 1.5 ? vec3(.30, .95, .74) : vec3(1., .74, .46); o0 = vec4(c * a * vG.x, 0.); o1 = vec4(0.); }`
+void main() { float r = length(vC) + (noise(vC * .23 + vG.z * .37) - .5) * .22, a = .20 * smoothstep(1., .66, r) + .26 * smoothstep(.74, .40, r) + .30 * smoothstep(.42, .08, r); vec3 c = vG.y < .5 ? vec3(1., .57, .19) : vG.y < 1.5 ? vec3(.30, .95, .74) : vec3(1., .74, .46); o0 = vec4(c * a * vG.x, 0.); o1 = vec4(0.); }`
 // the glass of the hanging lamp: calm and bright, brightest round the flame
 const FLAME_VERT = /* glsl */ `
 in vec3 position; in vec3 normal; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec3 vL, vN, vW; void main() { vL = position; vN = mat3(modelMatrix) * normal; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`
@@ -83,7 +83,9 @@ void main() {
   float r = length(vC), t = uTime * .22, a = atan(vC.y, vC.x), jade = step(.5, vKind); vec2 p = vW.xz; float n = noise(p * .23 + vec2(t * .021, t * .013)), m = noise(vec2(p.x * .47 - t * .03, p.y * 1.25 + t * .017)), k = noise(vec2(p.x * .9 + t * .02, p.y * 2.6 - t * .03));
   vec3 deep = mix(vec3(.050, .185, .330), vec3(.03, .30, .30), jade), pale = mix(vec3(.16, .43, .55), vec3(.18, .66, .58), jade), c = mix(deep, pale, smoothstep(.42, 1.02, r + (n - .5) * .5)); c += (smoothstep(.55, .60, m) - smoothstep(.64, .70, m) * .5) * mix(vec3(.05, .11, .13), vec3(.06, .16, .12), jade); c += smoothstep(.66, .70, k) * vec3(.13, .16, .15);
   vec3 N = normalize(vec3((m - .5) * .5, 1., (k - .5) * .5)), V = normalize(cameraPosition - vW); Place at = Place(vW, vec3(vW.x, 9., -vW.z), vec3(0., 1., 0.), N, V, vec3(0.), vec3(vC, 0.), 1, 0., .9, 60., .2); Light o = lightOn(at); vec3 q = finish(c, o, at, 0., 0.);
-  float lie = smoothstep(.35, .95, r + (k - .5) * .5) * smoothstep(.44, .56, noise(vec2(a * 1.9, r * 1.4 + t * .05))) * step(0., -vC.y + .55); q += vOn * mix(vec3(.62, .36, .10), vec3(.18, .62, .46), jade) * (lie * .85 + jade * (.42 - .3 * r)); // the windows, upside down
+  // the windows behind the water, upside down in it and torn into strokes by the ripples. The jade well shines by itself, the more the more of its town is awake
+  float lie = 0.; for (int i = 1; i < 4; i++) lie += texture(tWarm, (p - vec2((m - .5) * .10, .13 * float(i)) - uWarm.xy) * uWarm.zw).r; lie *= smoothstep(.40, .56, noise(vec2(p.x * 2.6 + (m - .5) * .4, p.y * .42 + t * .02)));
+  q += mix(vec3(.80, .44, .13), vec3(.30, .72, .50), jade) * min(lie * 2., 1.6) * .8 + jade * vec3(.10, .62, .47) * (.12 + .88 * vOn) * max(0., 1. - r * .8) * .75;
   o0 = vec4(q, 0.); o1 = vec4(.5, .5, 1. / 255., 20. / 255.);
 }`
 
@@ -102,7 +104,7 @@ export class ChartTable {
 
   constructor(private ink: Ink) {
     const L = (this.light = new CabinLight(ink, [-9.4, 9.4, -4.5, 4.7])); L.lamps[0]!.set(HOOK[0], HOOK[1] - CHAIN, HOOK[2], REACH)
-    this.mats = { paint: L.paint(), marks: L.paint(true), pane: L.special(PANE_VERT, PANE_FRAG), glow: L.special(GLOW_VERT, GLOW_FRAG, { laid: true }), water: L.special(WATER_VERT, WATER_FRAG), veils: veilMaterial(L.own), look: L.special(VIEW_VERT, VIEW_FRAG, { uniforms: { uRoll: { value: 0 }, uLitAll: { value: new Vector2() } } }), flame: L.special(FLAME_VERT, FLAME_FRAG), ink: L.sheet(solidInk(), 1) }
+    this.mats = { paint: L.paint(), marks: L.paint(true), pane: L.special(PANE_VERT, PANE_FRAG), glow: L.special(GLOW_VERT, GLOW_FRAG, { laid: true, air: true }), water: L.special(WATER_VERT, WATER_FRAG), veils: veilMaterial(L.own), look: L.special(VIEW_VERT, VIEW_FRAG, { uniforms: { uRoll: { value: 0 }, uLitAll: { value: new Vector2() } } }), flame: L.special(FLAME_VERT, FLAME_FRAG), ink: L.sheet(solidInk(), 1) }
     this.work = this.build()
   }
   /** Builds one more piece (a few hundredths of a second), true when nothing is left. So it can be made while somebody plays, without a stutter. */
@@ -111,7 +113,7 @@ export class ChartTable {
   finish(): this { while (!this.step()); return this }
 
   private solid(draw: Draw, seed: number, id: number, into: Group | Scene = this.scene, throws = true): Mesh {
-    const sink = new Sink(true), over = new Sink(true), p = new Pen(sink), m = new Make(p, seed), w = new Panes(), q = this.mats; p.marks = over; p.casts = true; p.zone = 0; p.id = id; p.free(0, 0, 0); draw(p, m, w)
+    const sink = new Sink(true), over = new Sink(true), p = new Pen(sink), m = new Make(p, seed), w = new Panes(), q = this.mats; p.marks = over; p.casts = true; p.zone = 0; p.id = id; p.free(0, 0, 0); draw(p, m, w); this.lights.push(...w.lights)
     const mesh = new Mesh(wedges(sink)[0]!, q.paint); mesh.frustumCulled = false; if (throws) casts(mesh); into.add(mesh)
     if (over.count) { const o = new Mesh(wedges(over, 1, false)[0]!, q.marks); o.renderOrder = 3; o.frustumCulled = false; mesh.add(o) }
     if (m.veils.length) mesh.add(veilMesh(m.veils, q.veils)); for (const o of w.meshes(q.pane, q.glow, q.water)) if (o.geometry.index!.count) mesh.add(o); return mesh
@@ -132,17 +134,32 @@ export class ChartTable {
     // the lamp, the boat, what turns, the flags
     this.lamp.position.set(...HOOK); this.boat.scale.setScalar(1.3); this.scene.add(this.lamp, this.boat, this.ride); this.solid(lampBody, 7, 60, this.lamp, false); this.solid(boat, 9, 40, this.boat)
     const glass = new Mesh(turnedBody([[0.2, -0.42], [0.33, -0.3], [0.36, -0.05], [0.3, 0.2], [0.2, 0.38]], 20), this.mats.flame); glass.position.y = -CHAIN; glass.frustumCulled = false; this.lamp.add(glass)
-    for (const q of WHEELS) { const at = PLACES[q.on], g = new Group(); g.position.set(at.x + q.at[0] * SIZE, q.at[1] * SIZE, at.z + q.at[2] * SIZE); g.rotation.y = q.yaw; g.scale.setScalar(SIZE); this.scene.add(g); this.wheels.push({ m: this.solid(p => { gear(p, q.mat, q.r, 0.055, q.teeth) }, 1, 200 + q.teeth, g), by: q.by }) } yield
-    const fox = PLACES.foxwick; this.ride.position.set(fox.x, RIDE * SIZE, fox.z); this.ride.scale.setScalar(SIZE); this.solid((p, _, w) => carousel(p, w, WHOLE + isleNumber('foxwick')), 1, 180, this.ride)
+    for (const q of WHEELS) { const at = PLACES[q.on], g = new Group(); g.position.set(at.x + q.at[0] * SIZE, q.at[1] * SIZE, at.z + q.at[2] * SIZE); g.rotation.y = q.yaw; g.scale.setScalar(SIZE); this.scene.add(g); this.wheels.push({ m: this.solid(p => { p.zone = LAND + isleNumber(q.on); gear(p, q.mat, q.r, 0.055, q.teeth) }, 1, 200 + q.teeth, g), by: q.by }) } yield
+    const fox = PLACES.foxwick; this.ride.position.set(fox.x, RIDE * SIZE, fox.z); this.ride.scale.setScalar(SIZE); this.solid((p, _, w) => { p.zone = LAND + isleNumber('foxwick'); carousel(p, w, WHOLE + isleNumber('foxwick')) }, 1, 180, this.ride)
     for (const id of Object.keys(PLACES) as IslandId[]) { const q = this.solid(p => isles[id].pins.forEach((at, i) => pennant(p, at, 0.3, 0.2, i % 2 ? 'coral' : 'cream')), 2, 150); q.visible = false; this.flags.set(id, q) }
     this.gold = this.solid(p => { p.zone = SHOWN; pennant(p, [0, 0, 0], 0.62, 0.44, '#ffd23f') }, 2, 190); this.gold.visible = false; this.dash = this.laid(new BufferGeometry(), this.mats.ink, [0, 0, 0]); this.frame(16, 9)
   }
 
-  /** Which houses are lit: 0 dark to 1 bright, for every lesson of the game. */
-  lit(level: (house: string) => number): void {
-    const d = this.light.on.image.data as Uint8Array, share = (of: readonly string[]): number => of.filter(h => level(h) >= 1).length / max(1, of.length); for (const [id, k] of NUMBER) d[k * 4] = Math.round(max(0, min(1, level(id))) * 255)
-    for (const id of Object.keys(PLACES) as IslandId[]) d[(WHOLE + isleNumber(id)) * 4] = Math.round(share(road.filter(q => q.island === id).flatMap(q => q.lessons)) * 255); d[SHOWN * 4] = d[SHOWN * 4 + 1] = 255; this.light.on.needsUpdate = true
-    ;(this.mats.look.uniforms.uLitAll!.value as Vector2).set(share([...NUMBER.keys()]), Math.min(1, level(road[5]!.lessons.at(-1)!)))
+  /** Which houses are lit: 0 dark to 1 bright, for every lesson of the game. fresh: lit since somebody stood here the last time. Those are still dark when the table opens, and go on one after the other while you watch. */
+  lit(level: (house: string) => number, fresh: (house: string) => boolean = () => false): void {
+    const late: number[] = []; for (const [id, n] of NUMBER) { const l = max(0, min(1, level(id))); this.goal[n] = l; this.now[n] = l; this.flash[n] = 0; if (fresh(id)) { late.push(n); this.now[n] = 0; this.goal[n] = 0 } }
+    const gap = min(0.3, 1.7 / max(1, late.length)); this.due = late.map((n, k) => ({ n, at: 0.55 + k * gap, k, of: late.length })); this.show()
+  }
+  private now = new Float32Array(256); private goal = new Float32Array(256); private flash = new Float32Array(256); private due: { n: number; at: number; k: number; of: number }[] = []; private lights: Panes['lights'] = []
+  /** a house has just gone on, the k-th of so many */
+  rang: (k: number, of: number) => void = () => {}
+  /** Puts how bright every house is right now into the paint, and pours its light on what is around it. */
+  private show(): void {
+    const d = this.light.on.image.data as Uint8Array, share = (of: readonly string[]): number => of.reduce((s, h) => s + (this.now[NUMBER.get(h)!]! > 0.8 ? 1 : 0), 0) / max(1, of.length), mine = this.picked ? road.filter(q => q.island === this.picked)[this.street]?.lessons ?? [] : []
+    d.fill(0); d[0] = 255; for (const n of NUMBER.values()) { d[n * 4] = Math.round(this.now[n]! * 255); d[n * 4 + 3] = 255 } for (const h of mine) d[NUMBER.get(h)! * 4 + 1] = 255; d[SHOWN * 4] = d[SHOWN * 4 + 1] = d[SHOWN * 4 + 3] = 255
+    for (const id of Object.keys(PLACES) as IslandId[]) { const k = isleNumber(id), s = share(road.filter(q => q.island === id).flatMap(q => q.lessons)); this.now[WHOLE + k] = s; d[(WHOLE + k) * 4] = Math.round(s * 255); d.set([0, id === this.picked ? 96 : 0, 255, 255], (LAND + k) * 4) }
+    this.light.on.needsUpdate = true; this.light.pour(this.lights.map(([n, x, z, r]) => [x, z, r, this.now[n]! * (1 + 1.3 * this.flash[n]!)] as const)); (this.mats.look.uniforms.uLitAll!.value as Vector2).set(share([...NUMBER.keys()]), this.now[NUMBER.get(road[5]!.lessons.at(-1)!)!]!)
+  }
+  /** Lamps don't jump: a house that goes on flares up, and calms down. */
+  private wake(dt: number): void {
+    let moved = false; for (const q of this.due) if ((q.at -= dt) <= 0) { this.goal[q.n] = 1; this.flash[q.n] = 1; this.rang(q.k, q.of) } this.due = this.due.filter(q => q.at > 0)
+    for (const n of NUMBER.values()) { const d = this.goal[n]! - this.now[n]!; if (d) { this.now[n] = Math.abs(d) < 0.004 ? this.goal[n]! : this.now[n]! + d * (1 - Math.exp(-dt * 11)); moved = true } if (this.flash[n]) { this.flash[n] = this.flash[n]! < 0.01 ? 0 : this.flash[n]! * Math.exp(-dt * 3.2); moved = true } }
+    if (moved) this.show()
   }
   /** The log says something else. */
   write(p: Page): void { logPage(this.page, p); (this.log.uniforms.tInk!.value as { needsUpdate: boolean }).needsUpdate = true }
@@ -151,7 +168,7 @@ export class ChartTable {
   /** Another island is picked, and a street of it: its houses stand in our light, its flag is up, and the course to it is drawn on the chart. */
   pick(id: IslandId, row: number): void {
     const was = this.picked; if (was === id && this.street === row) return; this.picked = id; this.street = row; const pin = this.isles[id].pins[row] ?? this.isles[id].pins[0]!; this.gold.visible = true; this.gold.position.set(...pin); for (const [k, m] of this.flags) m.visible = k === id
-    const d = this.light.on.image.data as Uint8Array, mine = road.filter(q => q.island === id)[row]?.lessons ?? []; for (const k of NUMBER.values()) d[k * 4 + 1] = 0; for (const h of mine) d[NUMBER.get(h)! * 4 + 1] = 255; this.light.on.needsUpdate = true
+    this.show()
     if (was !== id) { this.way = id === this.here ? [] : course(this.isles[this.here], this.isles[id]); this.long = this.way.reduce((s, q, i) => s + (i ? q.distanceTo(this.way[i - 1]!) : 0), 0); const g = this.dash.geometry; this.dash.geometry = dashes(this.way); g.dispose(); this.shown = 0 }
   }
   /** how long the course is, in the table's measure */
@@ -171,7 +188,7 @@ export class ChartTable {
 
   /** One picture of the table. dt: seconds since the last one. */
   draw(dt: number, w: number, h: number): void {
-    const t = (this.time += dt), ink = this.ink, L = this.light, plain = ink.brush.uPlain!.value as { set(a: number, b: number, c: number, d: number): void }; this.frame(w, h, dt)
+    this.wake(dt); const t = (this.time += dt), ink = this.ink, L = this.light, plain = ink.brush.uPlain!.value as { set(a: number, b: number, c: number, d: number): void }; this.frame(w, h, dt)
     // the ship rolls and pitches a little, the lamp is a pendulum on it: θ″ = −(g/L)(θ − roll) − 2ζωθ′, in small steps so it stays the same on every computer
     const roll = LEAN * (sin((t / ROLL) * TAU) + 0.55 * sin((t / 4.7) * TAU + 1)), pitch = LEAN * 0.55 * sin((t / 3.9) * TAU + 2), s = min(dt, 0.1), n = Math.ceil(s / 0.008), e = s / max(1, n), k2 = SWING * SWING, z = 2 * DRAG * SWING
     for (let i = 0; i < n; i++) { this.om.x += (-k2 * (this.th.x - roll) - z * this.om.x) * e; this.om.y += (-k2 * (this.th.y - pitch) - z * this.om.y) * e; this.th.x += this.om.x * e; this.th.y += this.om.y * e }
@@ -206,7 +223,7 @@ export const NAMES: [IslandId, string, string][] = [['saltwick', 'Saltwick', 'Py
 /** how far the hanging lamp reaches */
 const REACH = 15
 /** the name boards lean on the front of the feet, so they look at us */
-const BOARD = { w: 2.46, h: 0.88, y: 0.32, z: 1.56, tilt: PI / 2 - 0.66 }
+const BOARD = { w: 2.46, h: 0.97, y: 0.345, z: 1.585, tilt: PI / 2 - 0.66 }
 /** the plate with the keys lies on the slanted rail in front. Where on it each key is, from the left: up to there, this one */
 const KEYS = { x: 0.15, y: 0.2, z: 4.215, w: 10.4, h: 0.56, tilt: 0.62 }, CAP = (0.66 * KEYS.h) / KEYS.w, PLATE: [number, NonNullable<Hit['key']>][] = [[PLATE_AT[0] + CAP, 'left'], [0.28, 'right'], [PLATE_AT[1] + CAP, 'up'], [0.56, 'down'], [0.78, 'go'], [2, 'stay']]
 const SIGN = { x: -2.38, y: 1.95, z: -4.11, w: 3.5, h: 0.98 }
