@@ -11,8 +11,9 @@ import type { Broken } from '../content/build'
 import { before } from '../content/python'
 import type { Explanation } from '../engine/explain'
 import { explain } from '../engine/explain'
-import type { RunReport } from '../engine/types'
+import type { RepoView, RunReport } from '../engine/types'
 import { compare, shapeOf, type Shape } from '../world/shape'
+import { lastSaid } from './album'
 import { Desk, runKey } from './desk'
 import { codeOf, play as playOpener } from './openers'
 import { Left } from './pick'
@@ -33,6 +34,8 @@ export class Floor extends Desk {
   private hints = 0
   private flip = 0
   private last: RunReport | null = null
+  /** Git only: the folder every run starts with */
+  private folder: RepoView | undefined
   private history: string[] = []
 
   constructor(stage: Stage, host: Host, spec: Spec) {
@@ -67,6 +70,7 @@ export class Floor extends Desk {
       s.perf.stop()
       stage.nights.onPick = undefined
       stage.onScrap = undefined
+      s.album?.remove()
       stage.close()
     }
   }
@@ -86,6 +90,7 @@ export class Floor extends Desk {
     stage.expect(codeOf(o))
     e.write(codeOf(o))
     stage.code.classList.add('fixed')
+    await this.unfold(spec.folder)
     await s.arrive()
     const well = await playOpener(s, o)
     if (spec.tell[1]) {
@@ -97,6 +102,14 @@ export class Floor extends Desk {
     stage.glim.hide()
     stage.code.classList.remove('fixed')
     return well
+  }
+
+  /** Git only: how the folder of an exercise looks before anybody types. */
+  private async unfold(exercise: string | null | undefined): Promise<void> {
+    const { s } = this
+    if (!s.album || !exercise) return
+    this.folder = toMoments((await s.until(s.demo('', { call: exercise }))).trace)[0]?.repo
+    if (this.folder) s.album.draw(this.folder, true)
   }
 
   // ---- writing ----
@@ -129,11 +142,12 @@ export class Floor extends Desk {
     stage.onScrap = () => this.help()
     stage.order(spec.job)
     s.lanterns(0)
+    await this.unfold(spec.task.exercise)
     s.owner(spec.ask)
     await s.arrive()
     this.busy = false
     // The first two nights take turns until the first key, so it shows what moves and what stays.
-    if (n > 1 && !stage.wire.still) this.flip = window.setInterval(() => !this.busy && s.lanterns(s.night ? 0 : 1), 3200)
+    if (n > 1 && !s.album && !stage.wire.still) this.flip = window.setInterval(() => !this.busy && s.lanterns(s.night ? 0 : 1), 3200)
     if (!well && spec.scrap) this.help()
     if (!spec.opener && spec.tell[0]) s.glim(spec.tell[0], 'down')
     e.focus(!spec.holes)
@@ -161,6 +175,7 @@ export class Floor extends Desk {
     this.moments = []
     this.said = null
     host.board.got(null)
+    if (this.folder) s.album?.draw(this.folder, true)
     this.shutters()
     stage.slipAway(false)
     s.lanterns(Math.min(s.night, 1, spec.task.checks.length - 1))
@@ -266,13 +281,15 @@ export class Floor extends Desk {
         return false
       }
       // The nights before the one worth watching go by quickly.
-      if (!ok) for (let i = 0; i < f; i++) await this.pass(report, i, 230)
+      if (!ok && !s.album) for (let i = 0; i < f; i++) await this.pass(report, i, 230)
       s.lanterns(f)
       perf.load(moments, new Set(stage.wire.names))
       const first = this.tries === 1
       await perf.play({ fast: this.fast, first: first ? 620 : ok ? 420 : 560, budget: first ? 5200 : ok ? 2600 : 5200 })
       s.here()
       await this.answer(report, f)
+      // Git runs once for all of its windows, so the ones that are right light up after it.
+      if (!ok && s.album) for (let i = 0; i < f; i++) await this.pass(report, i, 230)
       if (!ok) {
         await s.rest(260)
         if (!report.rule) stage.nights.put(f, 'fail')
@@ -344,7 +361,9 @@ export class Floor extends Desk {
   private shutters(): void {
     const { stage, spec } = this.s
     const n = spec.task.checks.length
-    stage.nights.set(n, Math.min(2, n), spec.queue?.who)
+    const git = !!this.s.album
+    stage.nights.set(n, git ? n : Math.min(2, n), git ? spec.task.checks.map(c => c.label ?? '') : spec.queue?.who)
+    stage.nights.el.classList.toggle('goals', git)
   }
 
   /** A night that comes out right: its answer flashes by and its window lights. */
@@ -370,6 +389,7 @@ export class Floor extends Desk {
 
   private shapeAt(report: RunReport, i: number): Shape | null {
     const c = report.checks[i]
+    if (this.s.album) return shapeOf(lastSaid(this.moments, report.ok), true)
     if (!c || c.error) return null
     if (this.s.printed) return c.gotText ? shapeOf(c.gotText, true) : null
     return c.got === undefined ? null : shapeOf(c.got, false)
