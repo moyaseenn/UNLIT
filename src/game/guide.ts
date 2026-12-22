@@ -14,7 +14,7 @@ import type { Folk } from '../world/people'
 import { yawAt } from '../world/strip'
 import type { Climb } from '../world/lot'
 import { spots } from '../world/shot'
-import { Climber, way } from './ahead'
+import { away, Climber, way } from './ahead'
 import type { Game } from './game'
 import { OVER } from './hint'
 import { Talk } from './talk'
@@ -141,6 +141,7 @@ export class Guide {
     if (hops && !h) { g.book.see('climb'); g.hints.hide('way'); return }
     if (!h || (h.on && b.y < h.from.y - 0.3)) { g.hints.hide('way'); return } // on a hoist there is nothing to press, it goes up by itself
     const left = h.from.x - b.x, dir = Math.sign(h.to.x - h.from.x)
+    if (away(h) && Math.abs(left) < 1.6) { g.hints.hide('way'); return } // and it comes down by itself
     // near enough to the edge, and not under the plank: now jump
     if (Math.abs(left) < 0.55 || (Math.sign(left) === dir && Math.abs(left) < 1.6)) this.key(dir ? [dir > 0 ? '→' : '←', 'space'] : ['space']); else this.key([left > 0 ? '→' : '←'])
   }
