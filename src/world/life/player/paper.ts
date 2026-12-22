@@ -29,7 +29,7 @@ export const playerPaper: PlayerPaper = (part, x, y) => {
 /** for the painter: the point of an unrolled part, `up` metres high on the body and `a` radians round it (0 in front) */
 export const unrolled = (part: Part) => (a: number, up: number): V2 => { const top = PLACE[part].from[1]; return [a, top - (top - up) * (TALL[part] ?? 1)] }
 const again = (p: Place): [Vector4, Vector4] => { const w = p.size[0] * p.k, h = p.size[1] * p.k; return [new Vector4((p.at[0] + 2) / WIDE, (p.at[1] + 2) / HIGH, (p.at[0] + w - 2) / WIDE, (p.at[1] + h - 2) / HIGH), new Vector4((p.at[0] + 2) / WIDE, (p.at[1] + 2) / HIGH, (w - 4) / WIDE, (h - 4) / HIGH)] }
-/** places 0 to 2 of the body: brows, eyes, mouth. Place 3: the glass of the lantern, Glim four times */
+/** places 0 to 2 of the body: brows, eyes, mouth. Place 3: the glass of the lantern, from lit to dark */
 export const AGAIN: [Vector4, Vector4 | Vector4[]][] = [...faceAgain({ at: PLACE.face.at, sheet: [WIDE, HIGH] }), again(PLACE.glass)]
 /** the hands: the palm in the upper half of their place, below it the three fingers and the thumb, each unrolled with the back of the hand in the middle */
 export const handPaper: HandPaper = (part, a, along) => { const [x, y] = PLACE.hand.at, half = (a + 1) / 2; return part === 'palm' ? [(x + 2 + half * 146) / WIDE, (y + 2 + along * 42) / HIGH] : [(x + 2 + part * 37 + half * 34) / WIDE, (y + 48 + along * 40) / HIGH] }

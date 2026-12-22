@@ -1,0 +1,30 @@
+/**
+ * Painted things that belong to no house: the sign with the code, the lanterns with the answer. They are painted like the houses, but they stand
+ * in a group of their own and can move, and it's never dark for them: only the lamps near them decide how bright they are.
+ */
+import { Mesh, type Group } from 'three'
+import type { Shape } from './fronts/tower/shape'
+import { Make } from './make'
+import type { Piece, Rule } from './pieces'
+import { Pen, Sink, wedges } from './pen'
+import type { World } from './world'
+import { ZONES } from '../render/shaders'
+
+/** the zone that is never dark */
+export const LIT = ZONES - 1
+/** give a piece a name, say what it's made of, and its shape */
+export type Put = (name: string, of: string, S: Shape) => void
+
+/** Paint some pieces and hang them in a group. */
+export function prop(w: World, into: Group, seed: number, rules: Record<string, Rule>, draw: (put: Put) => void): void {
+  const list: Piece[] = []; if (!w.paint) return
+  draw((name, of, S) => { list.push({ name, of, S }) }); if (!list.length) return
+  const p = new Pen(new Sink()).free(0, 0, 0); p.zone = LIT; p.paint = new Sink(true); p.marks = new Sink(true); p.repaint = true
+  new Make(p, seed).pieces(list, rules)
+  for (const [sink, mat, order] of [[p.paint, w.paint.solid, 0], [p.marks, w.paint.marks, 3]] as const) {
+    const g = sink.count ? wedges(sink, 1, !order)[0] : undefined; if (!g) continue
+    const m = new Mesh(g, mat); m.renderOrder = order; m.frustumCulled = false; into.add(m)
+  }
+}
+/** Take everything out of a group and forget it. */
+export function clear(g: Group): void { g.traverse(o => { if (o instanceof Mesh) o.geometry.dispose() }); g.clear() }

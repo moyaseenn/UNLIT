@@ -69,7 +69,7 @@ export abstract class Desk {
 
   protected more(): void {
     const said = this.said
-    if (said?.more) this.s.glim(said.fix ? `${said.more} Like this: \`${said.fix}\`` : said.more, 'down')
+    if (said?.more) this.s.glim(said.fix ? `${said.more} Like this: \`${said.fix}\`` : said.more)
   }
 
   /** A moth sits down on the line, the machine's own words stand under the code, and Glim says it in people's words. */
@@ -84,9 +84,11 @@ export abstract class Desk {
       await perf.walk(said.line, 260)
     }
     host.sound('moth')
-    stage.flame.mood = 'wide'
+    stage.flame.mood = said.line && !said.file ? 'wrong' : 'wide'
+    const spot = said.line && said.span ? stage.editor.box(said.line, said.span[0] - 1, said.span[1] - 1) : null
+    if (spot) stage.flame.look((spot.x0 + spot.x1) / 2, (spot.y0 + spot.y1) / 2)
     stage.machine(error ? `${error.kind}: ${error.message}` : null)
-    this.s.glim(said.say, 'down')
+    this.s.glim(said.say)
   }
 
   /** Everything the last run left on the code goes away. */

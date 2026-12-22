@@ -8,6 +8,7 @@
  * by cell, where an answer differs from the goal.
  */
 import type { Json } from '../engine/types'
+import { boardOf } from './lot'
 
 export type ShapeKind = 'text' | 'number' | 'bool' | 'posts' | 'steps' | 'grid' | 'pairs' | 'empty'
 
@@ -176,7 +177,7 @@ const middle = (s: { x0: number; x1: number }): number => (s.x0 + s.x1) / 2
  * Rows are one-way ledges you can jump up through, so only two things matter:
  * no step up is higher than a jump, and every gap can be crossed.
  */
-function stand(shape: Shape, board: Board, at: number): Block[] {
+export function stand(shape: Shape, board: Board, at: number): Block[] {
   const rise = board.to.y - board.from.y
   const width = board.x1 - board.x0
   const blocks: Block[] = []
@@ -199,24 +200,31 @@ function stand(shape: Shape, board: Board, at: number): Block[] {
     return [{ row: 0, col: 0, cell, x: board.x0 + (width - w) * at, y: board.from.y + 0.5, w, h: 1.05, ride: { y: board.to.y } }]
   }
 
+  if (shape.kind === 'text') {
+    // The letters of a word stand side by side. A long line is broken where a space is, if that makes the letters bigger.
+    const { lines, w, h } = broken(shape.rows, width, n => (rise / (n + 1)) * 0.8)
+    for (const [k, line] of lines.entries())
+      for (let col = line.from; col < line.to; col++)
+        blocks.push({ row: line.row, col, cell: shape.rows[line.row]![col]!, x: board.x0 + (width - (line.to - line.from) * w) * at + (col - line.from) * w, y: board.to.y - (rise / (lines.length + 1)) * (k + 1), w, h })
+    return blocks
+  }
+
   const rows = shape.rows.length
   const gap = rise / (rows + 1)
   // More rows than a jump apart can't happen (rise / 2 <= jump), fewer just get closer.
   shape.rows.forEach((row, r) => {
     const base = board.to.y - gap * (r + 1)
-    const lettering = shape.kind === 'text'
     // How many letters wide each block is, with room around the writing.
-    const size = row.map(c => (lettering ? 1 : Math.max(2, c.text.length + (c.tag ? c.tag.length + 1 : 0)) + 1))
+    const size = row.map(c => Math.max(2, c.text.length + (c.tag ? c.tag.length + 1 : 0)) + 1)
     const total = size.reduce((a, b) => a + b, 0)
-    // A short word is written big, it is the whole front of a house.
-    const biggest = lettering ? Math.min(1.5, Math.max(0.95, 6.1 / Math.max(...shape.rows.map(q => q.length)))) : row.some(c => c.lift !== undefined) ? 0.56 : 0.42
-    const least = lettering || row.length < 2 ? 0 : 0.35
+    const biggest = row.some(c => c.lift !== undefined) ? 0.56 : 0.42
+    const least = row.length < 2 ? 0 : 0.35
     const unit = Math.min(biggest, (width - least * (row.length - 1)) / total)
     // A short answer spreads out, so it still bridges the two ledges.
     const loose = row.length > 1 ? Math.min(2.2, Math.max(least, (SPAN - total * unit) / (row.length - 1))) : 0
     const wide = total * unit + loose * (row.length - 1)
     let x = board.x0 + (width - wide) * at
-    const h = Math.min(gap * 0.8, lettering ? unit * 1.35 : 0.95)
+    const h = Math.min(gap * 0.8, 0.95)
     row.forEach((cell, c) => {
       const w = size[c]! * unit
       let y = base
@@ -235,6 +243,39 @@ function stand(shape: Shape, board: Board, at: number): Block[] {
     })
   })
   return blocks
+}
+
+/** One line of letters: from which row of the answer, and from which letter of it to which. */
+interface Line { row: number; from: number; to: number }
+/**
+ * How to write some rows of text as big as it goes: which lines it makes, and how wide and high one letter is then.
+ * @param most how high a letter may be when there are n lines
+ */
+export function broken(rows: readonly (readonly Cell[])[], wide: number, most: (n: number) => number): { lines: Line[]; w: number; h: number } {
+  const longest = Math.max(1, ...rows.map(r => r.length))
+  let best: { lines: Line[]; w: number; h: number } | null = null
+  for (let limit = longest; limit > 5; limit--) {
+    const lines = rows.flatMap((r, row) => cutAt(r, limit).map(([from, to]) => ({ row, from, to })))
+    const cols = Math.max(1, ...lines.map(l => l.to - l.from)), h = Math.min(most(lines.length), Math.min(1.5, wide / cols) * 1.35), w = Math.min(wide / cols, h * 0.92)
+    // one more line has to be worth it
+    if (!best || w > best.w * (lines.length > best.lines.length ? 1.25 : 1)) best = { lines, w, h }
+  }
+  if (best) return best
+  const h = Math.min(most(rows.length), 1.5), w = Math.min(wide / longest, h * 0.92)
+  return { lines: rows.map((r, row) => ({ row, from: 0, to: r.length })), w, h: Math.min(h, w * 1.35) }
+}
+/** Break a row at its spaces so that no piece is longer than `limit`, unless one word is. */
+function cutAt(row: readonly Cell[], limit: number): [number, number][] {
+  const out: [number, number][] = []
+  let from = 0
+  while (row.length - from > limit) {
+    let cut = -1
+    for (let i = from + 1; i < row.length; i++) if (row[i]!.text === ' ') { if (i - from <= limit) cut = i; else { if (cut < 0) cut = i; break } }
+    if (cut < 0) break
+    out.push([from, cut])
+    from = cut + 1
+  }
+  return [...out, [from, row.length]]
 }
 
 /** Can the climb be made on these blocks with an ordinary jump? Used by tests and by the world as a safety net. */
@@ -264,4 +305,32 @@ export function climbable(blocks: readonly Block[], board: Board): boolean {
     }
   }
   return false
+}
+
+/** Any word will do, and nobody has said one yet: as many empty places as it has letters so far. */
+export const places = (word: string): Shape => ({ kind: 'text', rows: [[...(word || ' ')].map(c => ({ text: word && c === ' ' ? ' ' : '' }))] })
+
+/** How big a letter of the code font is written on a block, and how wide one is then. */
+export const sizeOn = (b: Block): number => Math.min((b.h * 0.94) / 0.95, ((b.w - 2 * Math.min(0.035, b.w * 0.04)) * 0.94) / (Math.max(1, [...b.cell.text].length) * 0.62))
+/** The same blocks hung up close together, the way words stand on a page. All in the metres of their house: x from the left edge, y down from the top, and how wide one letter is. */
+export interface Hung { at: Map<Block, { x: number; y: number }>; wide: number; high: number; letter: number }
+export function hung(blocks: readonly Block[]): Hung {
+  const at: Hung['at'] = new Map(), rows = [...new Set(blocks.map(b => b.row))].sort((a, b) => a - b), one = (b: Block): boolean => [...b.cell.text].length < 2 && b.cell.lift === undefined
+  const text = blocks.length > 1 && blocks.every(one), line = rows.map(r => blocks.filter(b => b.row === r).sort((a, b) => a.col - b.col))
+  let wide = 0, y = 0
+  const width = (row: readonly Block[]): number => row.reduce((w, b) => w + b.w, 0) + (text ? 0 : 0.16 * (row.length - 1))
+  for (const row of line) wide = Math.max(wide, width(row))
+  for (const row of line) {
+    const posts = row.some(b => b.cell.lift !== undefined), high = Math.max(...row.map(b => b.h)) + (posts ? 0.65 : 0)
+    let x = text ? 0 : (wide - width(row)) / 2
+    for (const b of row) { at.set(b, { x, y: y + (posts ? (1 - (b.cell.lift ?? 0)) * 0.65 : 0) }); x += b.w + (text ? 0 : 0.16) }
+    y += high + Math.min(0.22, high * 0.16)
+  }
+  return { at, wide, high: Math.max(0, y), letter: text ? Math.max(...blocks.map(b => b.w)) : Math.min(...blocks.map(b => sizeOn(b) * 0.62)) }
+}
+/** How wide and how high a shape is then, counted in its own letters. */
+export function inLetters(s: Shape): { wide: number; high: number } {
+  if (s.kind === 'empty') return { wide: 4, high: 1.4 }
+  const h = hung(layout(s, boardOf(0, 1)).filter(b => b.row >= 0))
+  return { wide: h.wide / h.letter, high: h.high / h.letter }
 }
