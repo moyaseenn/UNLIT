@@ -36,6 +36,8 @@ export const PAINTS: Record<string, Six> = {
   lampCoral: ['#8a2418', '#e4502f', '#ffbc74', '#d98a34', '#3a100c', '#ffd0a0'],
   lampRose: ['#b8442c', '#f58e62', '#ffd9a6', '#d98a34', '#3a100c', '#ffe0c0'], // pale enough to read dark letters on it
   lampMint: ['#155c4c', '#3cb48c', '#dcf4ac', '#7aa04a', '#0c2a24', '#d8ffd8'],
+  note: ['#c9a873', '#efdcb4', '#fff3d4', '#c08a5c', '#2a1e26', '#e8d8bc'],
+  noteBlue: ['#9fb4bc', '#d3e3e2', '#f2f8ee', '#9a9a86', '#1e2230', '#cfe0ea'],
   // cloth, rope, green
   cloth: ['#80686a', '#dcc6a0', '#fff0cc', '#c99a6a', '#2a1b20', '#aaa4c4'],
   hemp: ['#584a30', '#a49169', '#dccf9c', '#a49169', '#22130a', '#654526'],

@@ -47,11 +47,11 @@ export const say = (v: Val, n: number): string =>
   v.t === 'fn' ? clip(toolName(v), n) : v.t === 'obj' && v.kv?.length && v.r.startsWith('<') ? clip(v.kv.slice(0, 2).map(([, x]) => shown(x.r)).join(' '), n) : clip(shown(v.r), n)
 const f = (n: number): string => String(+n.toFixed(2))
 
-/** One piece of a lantern: its box, and what colour of paper it has (a name from TINT, or a colour). */
-export interface Part { kind: 'cord' | 'paper' | 'cap' | 'bar' | 'flag' | 'tag' | 'net' | 'sheet' | 'rod' | 'wall' | 'roof' | 'handle' | 'ring' | 'slip' | 'board' | 'foot'; x: number; y: number; w: number; h: number; look?: string }
-let parts: Part[] | null = null
+/** One piece of a lantern: its box, and what colour of paper it has (a name from TINT, or a colour). cell: it belongs to this lamp of a row */
+export interface Part { kind: 'cord' | 'paper' | 'cap' | 'bar' | 'flag' | 'tag' | 'net' | 'sheet' | 'rod' | 'wall' | 'roof' | 'handle' | 'ring' | 'slip' | 'board' | 'foot'; x: number; y: number; w: number; h: number; look?: string; cell?: number }
+let parts: Part[] | null = null, cell: number | undefined
 /** Notes a piece down while a lantern is being drawn. */
-function part(kind: Part['kind'], x: number, y: number, w: number, h: number, look?: string): void { parts?.push({ kind, x, y, w, h, look }) }
+function part(kind: Part['kind'], x: number, y: number, w: number, h: number, look?: string): void { parts?.push({ kind, x, y, w, h, look, cell }) }
 
 export interface Drawn {
   svg: string
@@ -62,6 +62,8 @@ export interface Drawn {
   /** the middle of what it holds, and of each thing in it when it holds several */
   at: { x: number; y: number }
   cells: { x: number; y: number }[]
+  /** what is written on each lamp of a row. A row that has the same ones and more behind them has got longer */
+  row?: string[]
 }
 
 export const text = (s: string, x: number, y: number, size: number, fill: string, weight = 780, extra = ''): string =>
@@ -220,18 +222,18 @@ function rail(items: { v: Val; key?: string }[], more: number, o: { count: boole
   lamps.forEach((it, i) => {
     const cw = wide[i]!
     const cx = x + cw / 2
-    svg += string(cx, y + 2, top + 1)
+    cell = i; svg += `<g data-cell="${i}">${string(cx, y + 2, top + 1)}`
     if (it.k !== undefined) part('flag', cx - cw / 2 + 1, y + 4.5, cw - 2, 10.5)
     if (it.k !== undefined) svg += `<path d="M${f(cx - cw / 2 + 1)} ${f(y + 4.5)}h${f(cw - 2)}v10.5h${f(-(cw - 2))}z" fill="${PAPER}" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>${text(it.k, cx, y + 9.8, 8.6, '#1a0f30', 700)}`
-    svg += body(x, top, cw, h, tintOf(it.v), 0, 2) + text(it.s, cx, top + h / 2, it.s.length <= 2 ? 14 : 11, darkText(it.v))
-    if (o.count) svg += text(String(i), cx, low + slat / 2, 8.2, '#1a0f30', 720)
+    svg += `${body(x, top, cw, h, tintOf(it.v), 0, 2)}${text(it.s, cx, top + h / 2, it.s.length <= 2 ? 14 : 11, darkText(it.v))}</g>`; cell = undefined
+    if (o.count) svg += `<g data-no="${i}">${text(String(i), cx, low + slat / 2, 8.2, '#1a0f30', 720)}</g>`
     cells.push({ x: cx, y: top + h / 2 })
     x += cw + gap
   })
   if (more) svg += text(`+${more}`, x + 7, top + h / 2, 10, '#fdf0d2', 700)
   if (!lamps.length) svg += text(o.ends.join(''), w / 2, low + slat / 2, 9.6, '#1a0f30', 720)
   svg += `<path d="M4 ${f(y)}h${f(w - 8)}" stroke="${INK}" stroke-width="7.6" stroke-linecap="round"/><path d="M4 ${f(y)}h${f(w - 8)}" stroke="${o.bar}" stroke-width="4" stroke-linecap="round"/>`
-  return { svg, w, h: slat ? low + slat + 1 : top + h + 9, at: { x: w / 2, y: top + h / 2 }, cells }
+  return { svg, w, h: slat ? low + slat + 1 : top + h + 9, at: { x: w / 2, y: top + h / 2 }, cells, row: lamps.map(i => `${i.k ?? ''} ${i.s}`) }
 }
 
 /** A list of lists, or anything deeper: rows of small lamps. */
@@ -322,7 +324,7 @@ export function lantern(names: readonly string[], v: Val, o: { given?: boolean; 
   let h = d.h
   tags.forEach((t, i) => {
     const drawn = tagShape(t.n, x + wide[i]! / 2, d.h + 3, o.given ? '#a9d8ef' : PAPER, t.tilt, i ? undefined : note)
-    svg += drawn.svg
+    svg += `<g data-tag="${i}">${drawn.svg}</g>`
     x += wide[i]! + 4
     h = Math.max(h, d.h + 3 + drawn.h + 2)
   })
@@ -334,5 +336,6 @@ export function lantern(names: readonly string[], v: Val, o: { given?: boolean; 
     h,
     at: { x: d.at.x + dx, y: d.at.y },
     cells: d.cells.map(c => ({ x: c.x + dx, y: c.y })),
+    row: d.row,
   }
 }

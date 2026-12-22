@@ -231,7 +231,7 @@ export class Stage {
       this.slip.style.transform = this.laid ?? ''
     }
     const busy = !this.slip.hidden && !this.slip.classList.contains('away')
-    this.wire.place(p.wire.x1 - p.wire.x0 - (this.big ? 0 : p.u * 6.5), p.wire.y1 - p.wire.y0, Math.max(13, p.u * (this.big ? 2.25 : 2.62)), busy ? this.slip.offsetLeft + this.slip.offsetWidth - p.wire.x0 + p.u * 2 : this.big ? p.text.x0 + CHAIN - p.wire.x0 : 0)
+    this.wire.place(p.wire.x1 - p.wire.x0 - (this.big ? 0 : p.u * 6.5), p.wire.y1 - p.wire.y0, Math.max(13, p.u * (this.big ? 2.25 : 2.62)), busy ? this.slip.offsetLeft + this.slip.offsetWidth - p.wire.x0 + p.u * 2 : this.big ? p.text.x0 + CHAIN - p.wire.x0 : 0, p.sign.x0 + CHAIN + p.u * 2 - p.wire.x0)
     this.onBoard?.()
   }
 

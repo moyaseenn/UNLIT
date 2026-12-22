@@ -24,7 +24,7 @@ const BEHIND = 2
 const READ = 13
 
 /** One thing on the line: the middle of its upper edge and how big its letters are, in CSS pixels, how wide it is and what it's made of, in tenths of that size. back: how many calls it hangs behind the front one */
-export interface Hung { key: string; el: HTMLElement; x: number; y: number; em: number; w: number; back: number; parts: readonly Part[] }
+export interface Hung { key: string; el: HTMLElement; x: number; y: number; em: number; w: number; back: number; parts: readonly Part[]; row?: readonly string[] }
 /** Whoever builds the lanterns: told what hangs there every time that changes, and which one is being looked at. uses: are these words still on one of them? */
 export interface Builder { show(list: Hung[]): void; touch(key: string): void; uses(words: Element): boolean }
 
@@ -59,8 +59,8 @@ export class Wire {
   private rooms: Room[] = []
   private board: HTMLElement | null = null
   private box = { w: 700, h: 200 }
-  /** pixels of rope kept free on the left, for the order slip */
-  private kept = 0
+  /** pixels of rope kept free on the left, for the order slip, and where the sign's left chain is: nothing hangs in front of it as long as there's room beside it */
+  private kept = 0; private chain = 0
   /** size of a lantern, in CSS pixels */
   size = 20
   /** how big the small words on the tags are, in tenths of that: never so small that nobody can read them */
@@ -93,20 +93,22 @@ export class Wire {
     this.clear()
   }
 
-  /** Where the line hangs, in pixels, and how much of its left end is taken. */
-  place(w: number, h: number, size: number, kept = 0): void {
+  /** Where the line hangs, in pixels, how much of its left end is taken, and where the chain is. */
+  place(w: number, h: number, size: number, kept = 0, chain = 0): void {
     this.box = { w, h }
     this.size = size
-    this.kept = kept
+    this.kept = kept; this.chain = chain
     this.layout()
   }
 
   /** new: other values hang there from now on, not the same ones once more */
   clear(anew = false): void {
+    const left = anew ? undefined : this.rooms[0]?.left // the same ones once more hang where they hung
     if (anew) this.notes.clear()
     this.board = null
     this.empty()
     this.enter(null)
+    this.rooms[0]!.left = left
   }
   /** Nothing hangs here any more. */
   private empty(): void {
@@ -184,26 +186,27 @@ export class Wire {
     this.rooms.forEach((room, i) => {
       const back = front - i, deep = Math.min(back, BEHIND + 1), k = 1 - 0.12 * Math.min(back, BEHIND)
       room.el.style.opacity = back > BEHIND ? '0' : back ? '.42' : '1'
-      room.el.style.transform = back ? `translateY(${-h * 0.16 * deep}px) scale(${k})` : ''
+      room.el.style.transform = back && !this.builder ? `translateY(${-h * 0.16 * deep}px) scale(${k})` : ''
       room.el.classList.toggle('behind', back > 0)
       const start = room.call ? 0 : this.kept
-      const board = room.call ? room.el.querySelector<HTMLElement>('.room') : i ? null : this.board
+      // (the call the town asked for is on one board, also while the program works on it)
+      const board = room.call ? room.el.querySelector<HTMLElement>('.room') : i || this.rooms.some(r => r.call === this.board?.textContent) ? null : this.board
       if (board) {
         // A long question is written smaller, so that it always fits on the rope.
         board.style.fontSize = ''
         const room = (w - start) * (i || !this.rooms[0]!.lamps.length ? 0.96 : 0.5)
         if (board.offsetWidth > room) board.style.fontSize = `${Math.max(0.55, room / board.offsetWidth)}em`
         board.style.left = `${start}px`
-        board.style.top = `${this.sag(start + board.offsetWidth / 2)}px`
-        const em = parseFloat(getComputedStyle(board).fontSize), wide = (board.offsetWidth / em) * 10, x = start + board.offsetWidth / 2
-        if (this.builder && back <= BEHIND) hung.push({ key: `${i}`, el: board, x: w / 2 + (x - w / 2) * k, y: this.sag(x) * k - h * 0.16 * deep, em: em * k, w: wide, back, parts: [{ kind: 'cord', x: wide * 0.16, y: 0, w: 0, h: 10 }, { kind: 'cord', x: wide * 0.84, y: 0, w: 0, h: 10 }, { kind: 'board', x: 0, y: 10, w: wide, h: (board.offsetHeight / em) * 10 }] })
+        const em = parseFloat(getComputedStyle(board).fontSize), wide = (board.offsetWidth / em) * 10, x = start + board.offsetWidth / 2, y = this.builder ? h * 0.2 : this.sag(x)
+        board.style.top = `${y}px`
+        if (this.builder && !back) hung.push({ key: `call ${board.textContent}`, el: board, x, y, em, w: wide, back, parts: [{ kind: 'cord', x: wide * 0.16, y: 0, w: 0, h: 10 }, { kind: 'cord', x: wide * 0.84, y: 0, w: 0, h: 10 }, { kind: 'board', x: 0, y: 10, w: wide, h: (board.offsetHeight / em) * 10 }] })
       }
       const gap = 1.1, across = (): number => room.lamps.reduce((all, l) => all + l.d.w / 10, 0) + gap * Math.max(0, room.lamps.length - 1), need = across()
       // The lanterns say it all when there is no room for the board that asks.
       const tight = !!board && !room.call && room.lamps.length > 0 && w - start - board.offsetWidth - this.size < need * this.size * 0.86
       if (board && !room.call) board.style.visibility = tight ? 'hidden' : ''
       if (tight) hung.pop()
-      const from = start + (board && !tight ? board.offsetWidth + this.size * 1.4 : 0)
+      const after = start + (board && !tight ? board.offsetWidth + this.size * 1.4 : 0), from = across() * this.size <= w - this.chain ? Math.max(after, this.chain) : after
       const free = w - from
       // As big as asked for, unless the row or the tallest one would not fit. The small words on the tags stay big enough to read, whatever that does to the lanterns
       const fits = (): number => Math.min(this.size, free / Math.max(1, across()), (h * 0.86) / Math.max(1, ...room.lamps.map(l => l.d.h / 10)))
@@ -217,15 +220,15 @@ export class Wire {
       const loose = room.lamps.length > 1 ? Math.min(size * 1.6, spare / (room.lamps.length + 1)) : 0
       // what hangs there stays where it is as long as all of them fit: a list gets longer to the right, and a new one comes after it
       const most = Math.max(0, spare - loose * (room.lamps.length - 1)), was = room.left
-      let x = from + (was === undefined ? most * (board ? 0.1 : this.kept ? 0.28 : 0.36) : Math.min(most, Math.max(0, was - from)))
-      room.left = room.lamps.length ? x : undefined
+      let x = from + (was === undefined ? most * (board ? 0.1 : 0.2) : Math.min(most, Math.max(0, was - from)))
+      if (room.lamps.length) room.left = x
       room.lamps.forEach((l, k) => {
         const lw = widths[k]! * size
         const mid = x + lw / 2
         l.el.style.fontSize = `${size}px`
         l.el.style.left = `${mid}px`
         l.el.style.top = `${this.sag(mid)}px`
-        if (this.builder && !back) hung.push({ key: `${i} ${l.names[0]}`, el: l.el, x: mid, y: this.sag(mid), em: size, w: l.d.w, back, parts: l.d.parts ?? [] })
+        if (this.builder && !back) hung.push({ key: `${i} ${l.names[0]}`, el: l.el, x: mid, y: this.sag(mid), em: size, w: l.d.w, back, parts: l.d.parts ?? [], row: l.d.row })
         x += lw + gap * size + loose
       })
     })

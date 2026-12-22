@@ -29,7 +29,7 @@ const RULES: Record<string, Rule> = {
   int: [GOLD, PAPER], float: [GOLD, PAPER], str: ['lampRose skin', PAPER], other: ['lampRose skin', PAPER], bool: ['lampMint skin', PAPER], off: ['#4a50a0 cloth', PAPER], none: ['#343a80 cloth', PAPER], fn: [GOLD, PAPER],
   cord: ['hemp rope', { ink: 1 }], cap: ['dark planks', { ink: 1 }], iron: ['iron metal', { ink: 1 }], pale: ['#fff4dc cloth', { wear: 0, lines: 0.12, ink: 1.2 }],
   '#d98a4b': ['#b06a34 planks', { wear: 0.4, lines: 0.5, ink: 1.4 }], '#c9c0f2': ['#ded2ff planks', { wear: 0.3, lines: 0.5, ink: 1.4 }], '#93e0b8': ['#4fa184 planks', { wear: 0.4, lines: 0.5, ink: 1.4 }], '#f2674e': ['#b8452f planks', { wear: 0.4, lines: 0.5, ink: 1.4 }],
-  '#a9d8ef': ['#e4f1f6 skin', { wear: 0.2, lines: 0.1, ink: 1.4 }], '#fdf0d2': ['#f6e6c0 skin', { wear: 0.3, lines: 0.1, ink: 1.4 }], board: ['#d9975a planks', { wear: 0.35, lines: 0.45, ink: 1.6 }], wall: ['#f0c98c planks', { wear: 0.3, lines: 0.4, ink: 1.4 }], foot: ['#e6c088 planks', { wear: 0.25, lines: 0.4, ink: 1.3 }], roof: ['#b8452f planks', { wear: 0.4, lines: 0.5, ink: 1.6 }],
+  '#a9d8ef': ['noteBlue skin', { wear: 0.1, lines: 0.1, ink: 1.4 }], '#fdf0d2': ['note skin', { wear: 0.1, lines: 0.1, ink: 1.4 }], board: ['#e6b87c planks', { wear: 0.2, lines: 0.2, ink: 1.6 }], wall: ['#f0c98c planks', { wear: 0.3, lines: 0.4, ink: 1.4 }], foot: ['#e6c088 planks', { wear: 0.25, lines: 0.4, ink: 1.3 }], roof: ['#b8452f planks', { wear: 0.4, lines: 0.5, ink: 1.6 }],
 }
 const rect = (w: number, h: number): V2[] => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]
 
@@ -58,6 +58,11 @@ function shape(put: Put, kind: Part['kind'], w: number, h: number, look = ''): v
   else put(kind, 'board', wood([[-w / 2, 0, 0], [0, 0.006, 0], [w / 2, 0, 0]], h, 0.16, [0, 0, 1], { seed: kind + Math.round(w * 9), n: 3, edge: 0.04, crooked: 0.01, chip: 0.05 }))
 }
 
+/** Has a row got longer, with all its lamps still where they were? */
+const longer = ({ row: a }: Hung, { row: b }: Hung): boolean => !!a && !!b && b.length > a.length && a.every((s, i) => s === b[i])
+/** Every piece by its name, and where its middle is, in the page's dots. */
+const middles = (h: Hung): Map<string, { x: number; w: number }> => { const all = new Map<string, { x: number; w: number }>(); for (const p of h.parts) { let n = 0, k = ''; do k = `${p.kind} ${p.cell ?? ''} ${n++}`; while (all.has(k)); all.set(k, { x: h.x + (p.x + p.w / 2 - h.w / 2) * h.em * 0.1, w: p.w }) } return all }
+
 /** One lantern on its cords. It hangs from 0,0,0 of its group. */
 class Lantern {
   readonly group = new Group()
@@ -68,14 +73,37 @@ class Lantern {
   turn = 0
   /** where it is along the arm, how far it's still hauled up, how far it swings, and how fast */
   x = 0; up = 1; angle = 0; spin = 0
+  /** so many seconds it waits up behind the arm before it comes down */
+  wait = 0
   going = false
+  /** 1..0: a row is getting longer. What was there slides to its new place, rail and slat stretch, and the new lamp comes down at the end */
+  grow = 0
+  private moves: { it: Group; x: number; y: number; dx: number; wide: number; late: boolean }[] = []; private words: { q: string; dx: number; late: boolean }[] = []
   private look = ''
   constructor(private hang: number) {}
   /** the angle it's turned by, from the front to its edge and from the other edge to the front again */
   get yaw(): number { const t = this.turn; return t ? Math.PI * (t * t * (3 - 2 * t) - (t < 0.5 ? 0 : 1)) : 0 }
+  /** The pieces in the order of h.parts, and where each of them was before. unit: metres for a tenth of a letter */
+  longer(before: ReadonlyMap<string, { x: number; w: number }>, h: Hung, unit: number): void {
+    const now = [...middles(h)], tenth = h.em * 0.1; this.grow = 1; this.words = []
+    this.moves = now.map(([k, m], i) => {
+      const was = before.get(k), it = this.group.children[i] as Group, dx = was ? (was.x - m.x) / tenth : 0, [kind, cell] = k.split(' '), late = !was
+      if (kind === 'paper') this.words.push({ q: `[data-cell="${cell}"]`, dx, late }, { q: `[data-no="${cell}"]`, dx, late }); else if (kind === 'tag') this.words.push({ q: '[data-tag]', dx, late: false })
+      return { it, x: it.position.x, y: it.position.y, dx: dx * unit, wide: was && m.w ? was.w / m.w : 1, late }
+    })
+  }
+  /** @param unit as above */
+  grows(dt: number, unit: number): void {
+    if (!this.moves.length) return
+    this.grow = Math.max(0, this.grow - dt / 0.5); const g = this.grow, slides = Math.min(1, Math.max(0, g * 1.7 - 0.7)), a = slides * slides * (3 - 2 * slides), falls = g * g * 2.6
+    for (const m of this.moves) { m.it.position.set(m.x + a * m.dx, m.y + (m.late ? falls : 0), 0); m.it.scale.x = 1 + a * (m.wide - 1) }
+    for (const { q, dx, late } of this.words) for (const e of this.at.el.querySelectorAll<SVGElement>(q)) { const no = q.startsWith('[data-no'); if (late && no) e.style.opacity = String(1 - Math.min(1, g * 2)); else e.setAttribute('transform', `translate(${(a * dx).toFixed(2)} ${late ? (-falls / unit).toFixed(2) : 0})`) }
+    if (!g) this.moves = []
+  }
   /** what it's made of has changed */
   fresh(h: Hung, drop: number): boolean { const now = JSON.stringify([h.parts, Math.round(drop * 50)]), new_ = now !== this.look; this.look = now; return new_ }
   step(dt: number, to: number, air: number, still: boolean): void {
+    if (this.wait > 0 && !this.going && !still) { this.wait -= dt; this.x = to; return }
     this.x += (to - this.x) * (1 - Math.exp(-dt * 15))
     if (this.going) this.up += dt * (2.5 + this.up * 9); else { const was = this.up; this.up *= Math.exp(-dt * 12); if (was > 0.3 && this.up <= 0.3) this.spin += this.hang % 2 ? 0.5 : -0.5 }
     if (still) this.angle = this.spin = 0
@@ -88,22 +116,26 @@ export class Values {
   readonly group = new Group()
   private list = new Map<string, Lantern>()
   private made = new Map<string, Group>()
-  private clock = 0; private count = 0
+  private clock = 0; private count = 0; private later = 0
   /** what the paper lanterns shine on */
   lamps: { at: V3; r: number }[] = []
   /** @param over how high the arm hangs over the upper edge of the face, in dots of the page */
   constructor(private w: World, private dots: number, private over: number) {}
 
+  /** Their place is taken for so many seconds: what comes now waits, and then one comes down after the other. */
+  hold(seconds: number): void { this.later = seconds }
+
   /** This hangs there from now on. x and y in dots of the page, from the middle of the sign's face and down from its upper edge. */
   show(list: readonly Hung[], still = false): void {
-    const seen = new Set<string>(); this.lamps = []
+    const seen = new Set<string>(); let more = 0; this.lamps = []
     for (const h of list) {
       const key = h.key; seen.add(key); h.el.style.visibility = ''
       let l = this.list.get(key)
       // the last one is still on its way up: this one comes down after it
       const after = !!l?.going; if (l && after) { this.list.delete(key); this.list.set(`${key} ${this.count++}`, l); l = undefined }
-      if (!l) { l = new Lantern(this.count++); l.up = still ? 0 : after ? 2.4 : 1; l.x = h.x / this.dots; this.list.set(key, l); this.group.add(l.group); this.put(l, h) }
+      if (!l) { l = new Lantern(this.count++); l.up = still ? 0 : after ? 2.4 : 1; l.wait = this.later + 0.12 * more++; l.x = h.x / this.dots; this.list.set(key, l); this.group.add(l.group); this.put(l, h) }
       else if (still || h.el === l.at.el || h.el.textContent === l.at.el.textContent) this.put(l, h)
+      else if (!l.next && !l.turn && longer(l.at, h)) { const before = middles(l.at); l.x += (h.x - l.at.x) / this.dots; this.put(l, h); l.longer(before, h, EM / 10 / this.dots); l.grows(0, EM / 10 / this.dots) }
       else { if (!l.next) l.turn = l.turn ? 1 - l.turn : 1e-4; l.next = h; h.el.style.visibility = 'hidden' }
       const big = h.parts.find(p => p.kind === 'paper' && p.h > 30 && p.look !== 'off' && p.look !== 'none'); if (big) this.lamps.push({ at: [h.x / this.dots, -(this.over + h.y + (big.y + big.h / 2) * h.em * 0.1) / this.dots, 1.1], r: 3.4 })
     }
@@ -127,9 +159,9 @@ export class Values {
   /** Somebody looks at this one, or it has just got something new. */
   touch(key: string): void { const l = this.list.get(key); if (l) l.spin += l.angle > 0 ? -0.55 : 0.55 }
   step(dt: number, still = false): void {
-    this.clock += dt
+    this.clock += dt; this.later = Math.max(0, this.later - dt)
     for (const [k, l] of this.list) {
-      l.step(dt, (l.next ?? l.at).x / this.dots, 0.05 * (gust(l.x * 3, this.clock) - 1), still)
+      l.step(dt, (l.next ?? l.at).x / this.dots, 0.05 * (gust(l.x * 3, this.clock) - 1), still); l.grows(still ? 9 : dt, EM / 10 / this.dots)
       if (l.up > 6) { l.group.removeFromParent(); this.list.delete(k); continue }
       if (l.turn) {
         const was = l.turn; l.turn = still ? 1 : Math.min(1, was + dt / TURN)

@@ -27,6 +27,8 @@ export interface Frame {
   x1: number
   /** their feet stand this high on the screen */
   floor: number
+  /** the right ends of the words over the door, in the building's own metres: neither the sign nor the boards beside it may cover one of them */
+  names?: readonly V3[]
   /** the face of the sign */
   text: Box
 }
@@ -96,8 +98,13 @@ export function close(climb: Climb, flip: number, f: Frame): Lens {
   // from his back to the far side of her lantern, as wide as it looks from here
   const wide = (you[0] - owner[0]) * Math.cos(turn) - (you[2] - owner[2]) * Math.sin(turn) + BACK + LANTERN + 0.1
   const s = Math.min(f.h * TALL.close, (f.x1 - f.x0) / wide), spare = f.x1 - f.x0 - wide * s
-  // what is left over stays mostly behind them, so she and the sign belong together
-  return eyeFor(you, f.x1 - spare * 0.42 - LANTERN * Math.cos(turn) * s, f.floor, s, turn, f.w, f.h)
+  // what is left over stays mostly behind them, so she and the sign belong together. Where a name would end behind the sign all of them go to the left, and only then a little further away
+  let part = 0.42, size = s, lens = eyeFor(you, f.x1 - spare * part - LANTERN * Math.cos(turn) * s, f.floor, s, turn, f.w, f.h)
+  while (f.names?.some(n => lens.see(n).x > f.x1) && size > s * 0.86) {
+    if (part < 0.95) part = Math.min(0.95, part + 0.07); else size *= 0.98
+    lens = eyeFor(you, f.x1 - (f.x1 - f.x0 - wide * size) * part - LANTERN * Math.cos(turn) * size, f.floor, size, turn, f.w, f.h)
+  }
+  return lens
 }
 
 /** The whole answer, and the two of them beside it, with the same air on both sides. */

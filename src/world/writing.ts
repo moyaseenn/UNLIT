@@ -45,7 +45,8 @@ export class Writing {
   private old: Letter[] = []; private gone: Inlay[] = []; private edge = 0; private end = 0
 
   constructor(private w: World, private lines: Lines) {
-    ;[this.letters, this.here, this.waits] = [5, 6, 6].map(order => { const m = new Mesh(new BufferGeometry(), writingPaint(w.ink)); m.frustumCulled = false; m.renderOrder = order; this.group.add(m); return m }) as [Mesh, Mesh, Mesh]
+    const paint = (order: number): Mesh => { const m = new Mesh(new BufferGeometry(), writingPaint(w.ink)); m.frustumCulled = false; m.renderOrder = order; this.group.add(m); return m }
+    this.letters = paint(5); this.here = paint(6); this.waits = paint(6)
   }
 
   paint(o: Written): void {

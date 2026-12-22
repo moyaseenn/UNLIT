@@ -171,8 +171,8 @@ export class Sign {
   get rolled(): boolean { return this.up >= 1 }
   /** Let this order down, or pull up the one that hangs there. */
   order(o: Sheet | null): void {
-    this.wants = o ? 0 : 1; if (!o) return
-    clear(this.paper); if (this.age < 0.05) this.up = 0 // (the sign itself is still coming down, and brings it along)
+    this.wants = o ? 0 : 1; if (!o) { this.values.hold(this.up < 1 ? 0.36 : 0); return }
+    clear(this.paper); if (this.age < 0.05) this.up = 0; else this.values.hold(0.42) // (the sign itself is still coming down, and brings it along)
     const x = -this.w2 + o.x / DOTS, y = this.h2 - o.y / DOTS, wide = o.wide / DOTS, high = o.high / DOTS, r = rng(Math.round(o.wide + o.high * 7)), [a, b] = this.hooks as [number, number]
     this.deep = this.arm - y + high
     this.piece(this.paper, 91, put => {
@@ -196,6 +196,8 @@ export class Sign {
 
   /** where the outer edge of its left post is, from the middle */
   get left(): number { return -this.w2 - this.rim }
+  /** and where its frame ends below, from the upper edge of the face */
+  get low(): number { return -2 * this.h2 - this.rim }
   dispose(): void { this.values.dispose(); this.nights.dispose(); this.writing.dispose(); clear(this.group); this.group.removeFromParent() }
 }
 
