@@ -28,6 +28,8 @@ export class Doorstep {
   private greeted = new Set<string>()
   /** somebody says thank you right now */
   private two = false
+  /** whoever has just got their last light. Nobody sends them anywhere until you've gone */
+  private happy: Folk | null = null
 
   constructor(private g: Game) { g.each(() => this.step()); g.world.climbs = (i, climb) => this.goes(i, climb) }
   /** The other player has lit something here: whoever lives there walks and climbs to the next floor for us too. */
@@ -36,7 +38,7 @@ export class Doorstep {
     const hops = way(w.ground.ledges(l.s, 9), { x: o.along, y: o.at.y }, end, w.rides(i)); if (!hops) return false
     const c = new Climber(w, o, l, hops, end, 0.5); w.led.add(o)
     const off = g.each(dt => {
-      const mine = g.guide.at !== i && w.folk.includes(o), opens = w.shot.k === 'stage' && w.shot.lot === i
+      const mine = g.guide.at !== i && w.folk.includes(o) && this.happy !== o, opens = w.shot.k === 'stage' && w.shot.lot === i
       if (mine && !opens && !c.update(dt)) return
       off(); if (mine) { o.pace = 0; w.led.delete(o) }
     })
@@ -101,7 +103,7 @@ export class Doorstep {
   }
   /** Whoever lives here is glad, looks at you while they talk, and then over to the one who is next. */
   private glad(o: Folk, i: number): () => void {
-    const { g } = this, w = g.world, l = w.lot(i); let t = 0, shows = 0; w.led.add(o)
+    const { g } = this, w = g.world, l = w.lot(i); let t = 0, shows = 0; w.led.add(o); this.happy = o; o.pace = 0
     const off = g.each(dt => {
       if (!w.folk.includes(o)) return
       const talks = g.guide.talk.on === o, n = g.guide.at, there = n >= 0 && n !== i ? Math.sign(w.lot(n).s - l.s) : 0, d = w.body.x - o.along, near = Math.abs(d) < 6
@@ -111,7 +113,7 @@ export class Doorstep {
       o.pose = talks ? 'talk' : t < 3.4 ? 'cheer' : over && free ? 'point' : 'idle'; o.look = over ? w.places[n]!.owner!.at : near ? w.kid.light : null
       const yaw = yawAt(o.along) + (over ? there * 0.6 : near ? Math.max(-0.7, Math.min(0.7, d * 0.8)) : 0); o.yaw += Math.atan2(Math.sin(yaw - o.yaw), Math.cos(yaw - o.yaw)) * Math.min(1, dt * 6)
     })
-    return () => { off(); w.led.delete(o); o.pose = 'idle' }
+    return () => { off(); w.led.delete(o); o.pose = 'idle'; if (this.happy === o) this.happy = null }
   }
 }
 
