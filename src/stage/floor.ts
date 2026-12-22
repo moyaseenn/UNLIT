@@ -287,6 +287,8 @@ export class Floor extends Desk {
       return false
     }
     this.busy = true
+    this.fast = false // whoever hurried the talking before hasn't seen the run yet
+    stage.flame.speed = 1
     host.sound('run')
     this.hands = false
     this.tries++
@@ -422,7 +424,9 @@ export class Floor extends Desk {
   /** A night that comes out right: its answer flashes by and its window lights. */
   private async pass(report: RunReport, i: number, ms: number): Promise<void> {
     const { stage, host, spec } = this.s
+    stage.picture.quiet = true // the picture shows the night that was played, the others only flash by
     this.s.lanterns(i)
+    stage.picture.quiet = false
     this.show(report, i)
     if (spec.ride) host.hooks?.(spec.ride.ends[i]!, spec.ride.ends[i]!)
     stage.nights.put(i, 'pass')

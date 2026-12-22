@@ -9,7 +9,7 @@ export const place: Place = {
   gift: 'bounce',
   owner: { name: 'Bram', look: { build: 'broad', head: 'cap', extra: 'toolbelt' }, habit: 'swaps whatever is standing next to each other in the wrong order' },
   idea: 'Put a row in order by swapping',
-  part: { code: 'row[i], row[i + 1] = row[i + 1], row[i]', says: 'Two neighbours change places, and nobody gets lost.' },
+  part: { code: 'row[i], row[i + 1] = row[i + 1], row[i]', says: 'Two neighbors change places, and nobody gets lost.' },
   pays: { code: 'glow, cloak = cloak, glow', says: 'Your light and your cloak change places. One line.' },
   arrive: 'Hold on. You and your shadow are the wrong way round.',
   lit: 'His lamp next to mine. For once I moved nothing.',
@@ -51,7 +51,7 @@ export const place: Place = {
           { line: 3, visit: 2, pick: 'road' },
         ],
       },
-      tell: ['Two neighbours change seats in one go. Watch the 2.', 'It moved one seat on. So I met the 2 again.'],
+      tell: ['Two neighbors change seats in one go. Watch the 2.', 'It moved one seat on. So I met the 2 again.'],
       scrap: {
         code: 'row = [9, 4, 4, 1]\nfor i in range(len(row) - 1):\n    if row[i] == row[i + 1]:\n        print("twins at", i)\n\nrow[0], row[3] = row[3], row[0]\nprint(row)',
         notes: ['The last one has nobody after it. I walked off the end of a row once.', 'Each step is about two places, `i` and `i + 1`. Swap them on a single line.', 'for i in range(len(___) - ___):\n    if row[___] > row[___]:\n        ___, ___ = ___, ___\nreturn ___'],
@@ -238,7 +238,7 @@ export const place: Place = {
           'def swap_from(row, i):\n    while i < len(row) - 1:\n        if row[i] > row[i + 1]:\n            row[i], row[i + 1] = row[i + 1], row[i]\n        i += 2\n\ndef pair_up(row):\n    swap_from(row, 0)\n    swap_from(row, 1)\n    return row',
         ],
         wrong: [
-          { code: 'def pair_up(row):\n    for i in range(len(row) - 1):\n        if row[i] > row[i + 1]:\n            row[i], row[i + 1] = row[i + 1], row[i]\n    return row', slip: 'goes from neighbour to neighbour, so one swimmer crosses the whole pool' },
+          { code: 'def pair_up(row):\n    for i in range(len(row) - 1):\n        if row[i] > row[i + 1]:\n            row[i], row[i + 1] = row[i + 1], row[i]\n    return row', slip: 'goes from neighbor to neighbor, so one swimmer crosses the whole pool' },
           { code: 'def pair_up(row):\n    for i in range(0, len(row) - 1, 2):\n        if row[i] > row[i + 1]:\n            row[i], row[i + 1] = row[i + 1], row[i]\n    return row', slip: 'blows the whistle once and leaves out the second time' },
           { code: 'def pair_up(row):\n    for start in [1, 2]:\n        for i in range(start, len(row) - 1, 2):\n            if row[i] > row[i + 1]:\n                row[i], row[i + 1] = row[i + 1], row[i]\n    return row', slip: 'counts from 1 and leaves the very first swimmer standing' },
         ],

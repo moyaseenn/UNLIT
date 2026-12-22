@@ -89,6 +89,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
       steps(board, String(Object.values(spec.ride?.ends[0] ?? {})[0] ?? climb + 1)); g.book.win(plan.id, climb, both(board.shown, g.book.answers(plan.id)[climb] ?? null, g.together.coat), last)
     },
   }
+  stage.picture.words = () => host.names?.() ?? [] // a picture beside the sign never cuts the name of the house in two
   // whoever is speaking moves their mouth and looks at you
   const talk = g.each(() => {
     const up = stage.owner.up

@@ -32,8 +32,10 @@ export interface Bit {
   /** degrees */
   turn?: number
   tip?: 'up' | 'left'
-  /** small numbers or words along the front of a shelf */
-  along?: [number, string][]
+  /** painted on the front of a shelf, and not on the planks behind it */
+  front?: boolean
+  /** painted letters that are being wiped off */
+  off?: boolean
 }
 
 export const wide = (s: string, size = 13): number => s.length * size * 0.6
@@ -52,8 +54,14 @@ export const pointer = (name: string, look = 'mark'): Bit => ({ ...tag(name, loo
 export const stone = (s: string, w: number, h: number, seed: number): Bit => ({ is: 'stone', x: 0, y: -h / 2, w, h, say: s, size: Math.min(15, (w - 8) / Math.max(1, s.length * 0.6)), seed })
 export const card = (s: string, w: number, seed: number, look = 'name'): Bit => ({ is: 'card', x: 0, y: -12.7, w, h: 25.4, say: s, size: s.length <= 2 ? 15 : 12, seed, look, turn: ((seed % 5) - 2) * 0.6 })
 export const gap = (w: number): Bit => ({ is: 'gap', x: 0, y: -12.7, w, h: 25.4, say: 'None', size: Math.min(10.5, (w - 5) / 2.4) })
-/** Its top is at y. With numbers along its front it's as high as they need. */
-export const shelf = (x0: number, x1: number, y: number, along?: [number, string][]): Bit => { const h = along?.length ? 14.5 : 7; return { is: 'shelf', x: (x0 + x1) / 2, y: y + h / 2, w: x1 - x0, h, along, size: 10 } }
+/** Its top is at y. If numbers come along its front it's as high as they need. */
+export const shelf = (x0: number, x1: number, y: number, numbered = false): Bit => { const h = numbered ? 14.5 : 7; return { is: 'shelf', x: (x0 + x1) / 2, y: y + h / 2, w: x1 - x0, h } }
+/** A number or a word on the front of that shelf, under whatever stands over it. */
+export const front = (s: string): Bit => ({ is: 'say', x: 0, y: 7.25, w: wide(s, 10), h: 10, say: s, size: 10, front: true })
+/** Only paint. It doesn't come from anywhere and can't be carried off: it's painted on, and wiped off. */
+export const painted = (bits: readonly Bit[]): boolean => bits.every(b => b.is === 'say')
+/** What is built into the board: that isn't turned round or carried about. */
+export const built = (bits: readonly Bit[]): boolean => bits.some(b => b.is === 'shelf' || b.is === 'rail')
 export const say = (s: string, x: number, y: number, size = 10): Bit => ({ is: 'say', x, y, w: wide(s, size), h: size, say: s, size })
 
 // ---- the writing on them ----
@@ -61,9 +69,8 @@ export const say = (s: string, x: number, y: number, size = 10): Bit => ({ is: '
 export interface Written { s: string; x: number; y: number; size: number; /** light letters on something dark */ pale: boolean }
 /** Where its letters stand: x is the middle of the line, y the middle of its height. */
 export function written(b: Bit): Written[] {
-  const pale = b.is === 'gap' || b.is === 'ring' || b.is === 'say' || b.is === 'shelf' || b.is === 'crate' && false || ((b.is === 'lamp' || b.is === 'house') && !b.glow) || (b.is === 'tile' && !b.glow) || (b.is === 'disc' && b.look !== 'gold')
-  if (b.along) return b.along.map(([x, s]) => ({ s, x, y: b.y, size: b.size!, pale: true }))
-  if (!b.say) return []
+  const pale = b.is === 'gap' || b.is === 'ring' || b.is === 'say' || ((b.is === 'lamp' || b.is === 'house') && !b.glow) || (b.is === 'tile' && !b.glow) || (b.is === 'disc' && b.look !== 'gold')
+  if (!b.say || b.off) return []
   // in a house the letters stand in its window, under the roof
   return [{ s: b.say, x: b.x, y: b.is === 'house' ? b.y + ROOF / 2 - 0.5 : b.y, size: b.size ?? 12, pale }]
 }

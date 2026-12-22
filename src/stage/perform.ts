@@ -165,6 +165,8 @@ export class Performer {
       this.onMoment?.(i)
       await this.moment(m, beats[i - from]!, mine, !!o.arrived && i === from)
       if (mine !== this.stamp) return false
+      await this.wire.picture?.settled() // one thing after the other: the next line waits until everything in the picture stands where it belongs
+      if (mine !== this.stamp) return false
     }
     this.fold.drop()
     this.editor.mark([])
@@ -343,6 +345,7 @@ export class Performer {
       this.wire.picture?.at(this.moments, this.at)
       await this.front(m.line, fast ? ms : Math.min(420, ms * 0.8))
       if (!live()) return
+      await this.wire.picture?.settled()
       // The line that asked goes on from where it stopped.
       if (live() && m.effects.length) await this.work(m, ms, live)
       return

@@ -41,7 +41,7 @@ export const place: Place = {
         ],
       },
       ask: 'My nephew turns the wheel. He wants his turns counted.',
-      job: 'One turn goes along `row` and swaps two neighbours when the left one is bigger. `again` remembers if anything moved. `turns(row)` returns how many turns it takes until one swaps nothing, that one too.',
+      job: 'One turn goes along `row` and swaps two neighbors when the left one is bigger. `again` remembers if anything moved. `turns(row)` returns how many turns it takes until one swaps nothing, that one too.',
       given: { row: 'the numbers on the cards' },
       opener: {
         kind: 'carry',
@@ -61,7 +61,7 @@ export const place: Place = {
           'count = 0\nagain = ___\nwhile again:\n    again = ___\n    count += ___\n    for i in range(___):\n        ...',
         ],
       },
-      deep: 'One turn carries the biggest card to the far end. The others may still be in a mess, so I turn again. `again` goes back to False at the top of every turn, and any swap makes it True. If it is still False at the bottom, no two neighbours are the wrong way round. Then the whole deck is in order.',
+      deep: 'One turn carries the biggest card to the far end. The others may still be in a mess, so I turn again. `again` goes back to False at the top of every turn, and any swap makes it True. If it is still False at the bottom, no two neighbors are the wrong way round. Then the whole deck is in order.',
       done: 'Two turns. He told his mother nine.',
     },
     {
@@ -227,7 +227,7 @@ export const place: Place = {
         ],
       },
       ask: 'Tall ones to the left! One round for every song.',
-      job: 'A round goes along `row` from left to right. Two neighbours swap when the right one is taller. Write `stand(row, songs)`. One song is one round. It returns the row after the last song.',
+      job: 'A round goes along `row` from left to right. Two neighbors swap when the right one is taller. Write `stand(row, songs)`. One song is one round. It returns the row after the last song.',
       given: { row: 'how tall they are, left to right', songs: 'how many songs the band plays' },
       done: 'Nearly. The band has gone home, so nearly will do.',
     },

@@ -10,7 +10,7 @@ export const place: Place = {
   owner: { name: 'Wilhelmina', look: { build: 'old', head: 'headscarf', extra: 'apron' }, habit: 'turns left for less and right for more, in real life too' },
   idea: 'Go left for less, right for more',
   part: { code: 'if target < jar:\n    tree = left\nelse:\n    tree = right', says: 'Less hangs left, more hangs right. One question forgets half of it.' },
-  pays: { code: 'glow = "jade"\nif height > 5:\n    glow = "gold"', says: 'A fork, five metres up. Less is jade, more is gold.' },
+  pays: { code: 'glow = "jade"\nif height > 5:\n    glow = "gold"', says: 'A fork, five meters up. Less is jade, more is gold.' },
   arrive: 'Hungry? Right. Only a little hungry? Left. Mind your head.',
   lit: 'All of them lit. I thought there were about nine.',
   floors: [

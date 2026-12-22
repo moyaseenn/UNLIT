@@ -11,7 +11,7 @@
  */
 import type { Picture } from '../content/town'
 import type { Val } from '../engine/types'
-import { card, gap, lamp, pointer, say as words, seedOf, shelf, stone, tag, tagWide, wide, type Bit, type Glow } from './bits'
+import { card, front, gap, lamp, pointer, say as words, seedOf, shelf, stone, tag, tagWide, wide, type Bit, type Glow } from './bits'
 import { say } from './lantern'
 import type { Frame } from './script'
 import { shown } from './shown'
@@ -32,6 +32,10 @@ export interface Thing extends Pt {
   hop?: number
   /** the light has to run here from that thing before this one changes */
   by?: string
+  /** it isn't lying anywhere: a cord holds it the whole time */
+  held?: boolean
+  /** it belongs to the board, like a shelf: it's there before anything stands on it */
+  fix?: boolean
 }
 /** Something tied to things that follows them: ropes, the beams of a mobile, roads with their arrows. */
 export interface Line { k: string; is: 'rope' | 'lit' | 'back' | 'beam' | 'road' | 'way' | 'head' | 'headway'; run(at: (k: string) => Pt): Pt[][] }
@@ -178,15 +182,20 @@ function row(s: Seen, d: Extract<Picture, { as: 'row' | 'queue' }>): View {
   const out = (i: number): boolean => { const n = i + (base.get(rows[0]!.n) ?? 0); return !!ends && (n < ends.from! || n > ends.to! || (n === ends.to && !!s.keep.get('open'))) }
   const marks = d.as === 'row' ? [...new Set([...(ends?.p ?? []), ...(d.marks ?? []).flatMap(m => (m === '*' ? s.places : [m]))])] : []
   const hand = d.as === 'row' && d.hand ? s.now(d.hand) : undefined
-  const over = d.as === 'row' && d.hand ? 40 : 0
+  const over = 0, handy = d.as === 'row' && d.hand ? Math.max(w, tagWide(d.hand)) + 14 : 0
   // The names that hold a place hang under the first shelf, so the second one makes room for them.
   const pins = d.as === 'row' && (!!d.ends || !!d.marks?.length)
   const space = pins ? 42 : 19
-  const under = d.as === 'row' && d.ends ? 70 : pins && !many ? 44 : 14
+  // Two names at one place, or side by side and wider than their places: one of them hangs lower, on a longer cord.
+  const firstRow = base.get(rows[0]?.n ?? '') ?? 0, longest = Math.max(2, ...rows.map(r => r.xs.length))
+  const pinned = marks.flatMap(m => { const n = number(s.now(m)), i = n === null ? -1 : n - firstRow; return n === null || i < (ends ? -1 : 0) || i > longest ? [] : [{ m, i, deep: 0 }] })
+  pinned.forEach((p, k) => { while (pinned.slice(0, k).some(o => o.deep === p.deep && Math.abs(o.i - p.i) * step < (tagWide(o.m) + tagWide(p.m)) / 2 + 4)) p.deep++ })
+  const under = d.as === 'row' && d.ends ? 70 : pins && !many ? 44 + 19 * Math.max(0, ...pinned.map(p => p.deep)) : 14
   const tall = (stones ? 53 : 28) + (many ? 5 : 8)
   const things: Thing[] = []
+  const lines: Line[] = []
   const cells: View['cells'] = {}
-  const most = Math.max(2, ...rows.map(r => r.xs.length))
+  const most = longest
   const seenBefore = new Map<string, Pt>()
   rows.forEach((r, k) => {
     const xs = r.xs
@@ -195,11 +204,11 @@ function row(s: Seen, d: Extract<Picture, { as: 'row' | 'queue' }>): View {
     const at = (i: number): number => left + w / 2 + 4 + i * step
     const plank = `plank ${r.n}`
     cells[r.n] = xs.map((v, i) => ({ x: at(i), y: y - high(v) / 2 }))
-    const along: [number, string][] = d.as === 'row' && !base.has(r.n) && !thin ? xs.map((_, i) => [at(i), r.words ? r.words[i]! : String(i)]) : d.as === 'queue' && xs.length ? [[at(0), 'front']] : []
-    // a shelf that will carry numbers is high enough for them before the first one stands there
-    const board = shelf(left, left + most * step + 6, 0, along.length ? along : d.as === 'row' && !base.has(r.n) && !thin ? [[-999, '']] : undefined)
-    things.push({ k: plank, x: 0, y, z: -4, bits: [{ ...board, along: along.length ? along : undefined }] })
-    if (many) things.push({ k: `name ${r.n}`, x: left / 2 - 4, y: y - 10, bits: [tag(r.n)] })
+    const numbered = d.as === 'row' && !base.has(r.n) && !thin
+    things.push({ k: plank, x: 0, y, z: -4, fix: true, bits: [shelf(left, left + most * step + 6, 0, numbered || d.as === 'queue')] })
+    if (numbered) xs.forEach((_, i) => things.push({ k: `no ${r.n} ${i}`, x: at(i), y, z: -4, bits: [front(r.words ? r.words[i]! : String(i))] }))
+    if (d.as === 'queue') things.push({ k: `no ${r.n}`, x: at(0), y, z: -4, fix: true, bits: [front('front')] })
+    if (many) things.push({ k: `name ${r.n}`, x: left / 2 - 4, y: y - 10, fix: true, bits: [tag(r.n)] })
     xs.forEach((v, i) => {
       const it = ids[i]!
       const t = label(v)
@@ -209,24 +218,18 @@ function row(s: Seen, d: Extract<Picture, { as: 'row' | 'queue' }>): View {
       seenBefore.set(`${it.id}|${v.r}`, { x: at(i), y })
     })
     if (k) return
-    const taken: number[] = []
-    for (const m of marks) {
-      const n = number(s.now(m))
-      const i = n === null ? -1 : n - (base.get(r.n) ?? 0)
-      if (i < (ends ? -1 : 0) || n === null || i > most) continue
-      const deep = taken.filter(x => x === i).length
-      taken.push(i)
-      const p = { x: at(i), y: y + 34 + deep * 17 }
-      things.push({ k: `mark ${m}`, ...p, z: 8, bits: [deep ? tag(m, 'mark') : pointer(m)] })
+    for (const { m, i, deep } of pinned) {
+      const p = { x: at(i), y: y + 34 + deep * 19 }
+      things.push({ k: `mark ${m}`, ...p, z: 8 - deep, from: { x: p.x, y: y + 6 }, comes: 'behind', bits: [pointer(m)] })
+      lines.push({ k: `tie ${m}`, is: 'back', run: q => { const t = q(`mark ${m}`); return [[{ x: t.x, y: y + 5 }, { x: t.x, y: t.y - 16 }]] } })
       cells[m] = [p]
     }
     if (hand && !hand.xs && !hand.kv) {
-      const i = marks.map(m => number(s.now(m))).find(n => n !== null) ?? most
       const t = label(hand), name = (d as { hand: string }).hand
-      things.push({ k: 'hand', x: at(Math.min(i, most - 1)), y: over - 4, z: 10, bits: [number(hand) !== null && stones ? stone(t, w, Math.min(34, high(hand)), 3) : card(t, w, 1), tag(name, 'mark', w / 2 + tagWide(name) / 2 + 3, -12)] })
+      things.push({ k: 'hand', x: at(most - 1) + w / 2 + handy / 2 + 6, y: y - 22, z: 4, held: true, bits: [number(hand) !== null && stones ? stone(t, w, Math.min(34, high(hand)), 3) : card(t, w, 1), tag(name, 'mark', 0, 10, 0)] })
     }
   })
-  return { w: left + (most + (ends ? 0.8 : 0)) * step + 8, h: over + rows.length * tall + (rows.length - 1) * space + 6 + under, things, lines: [], tags: many ? [] : rows.map(r => ({ name: base.has(r.n) ? `${base.get(r.n)} to ${r.xs.at(-1)?.r ?? base.get(r.n)}` : r.n, look: 'name' })), cells }
+  return { w: left + (most + (ends ? 0.8 : 0)) * step + 8 + handy, h: over + rows.length * tall + (rows.length - 1) * space + 6 + under, things, lines, tags: many ? [] : rows.map(r => ({ name: base.has(r.n) ? `${base.get(r.n)} to ${r.xs.at(-1)?.r ?? base.get(r.n)}` : r.n, look: 'name' })), cells }
 }
 
 function pile(s: Seen, d: Extract<Picture, { as: 'pile' }>): View {
@@ -243,17 +246,17 @@ function pile(s: Seen, d: Extract<Picture, { as: 'pile' }>): View {
     const mid = x + w / 2
     const at = (i: number): number => most * h - i * h
     cells[p.n] = p.xs.map((_, i) => ({ x: mid, y: at(i) - h / 2 }))
-    things.push({ k: `plank ${p.n}`, x: 0, y: most * h, z: -4, bits: [shelf(x, x + w, 0)] })
-    if (piles.length > 1) things.push({ k: `name ${p.n}`, x: mid, y: most * h + 18, bits: [tag(p.n)] })
+    if (piles.length > 1) things.push({ k: `name ${p.n}`, x: mid, y: most * h + 18, fix: true, bits: [tag(p.n)] })
     p.xs.forEach((v, i) => {
       const t = label(v, 14)
       const seed = seedOf(ids[i]!.id)
       const bw = w - 8 - (seed % 3) * 3
       things.push({ k: ids[i]!.id, x: mid + (seed % 5) - 2, y: at(i), bits: [{ is: 'crate', x: 0, y: -h / 2 + 0.3, w: bw, h: h - 0.6, say: t, size: Math.min(13.5, (bw - 16) / Math.max(1, t.length * 0.6)), seed }] })
     })
-    if (p.xs.length) things.push({ k: `top ${p.n}`, x: x + w + 23, y: at(p.xs.length - 1) - h / 2, z: 8, bits: [{ ...tag('top', 'mark', 0, 0, 0), tip: 'left' }] })
+    if (p.xs.length) things.push({ k: `top ${p.n}`, x: x + w + 23, y: at(p.xs.length - 1) - h / 2, z: 8, from: { x: mid, y: at(p.xs.length - 1) - h / 2 }, comes: 'behind', bits: [{ ...tag('top', 'mark', 0, 0, 0), tip: 'left' }] })
     x += w + 48
   }
+  if (piles.length) things.unshift({ k: 'plank', x: 0, y: most * h, z: -4, fix: true, bits: [shelf(0, Math.max(80, x), 0)] })
   return { w: Math.max(80, x), h: most * h + (piles.length > 1 ? 30 : 9), things, lines: [], tags: piles.length > 1 ? [] : piles.map(p => ({ name: p.n, look: 'name' })), cells }
 }
 
@@ -270,7 +273,7 @@ function hooks(s: Seen, d: Extract<Picture, { as: 'hooks' }>): View {
   rows.forEach((r, i) => {
     const y = i * h + 15
     at.push({ x: 14, y })
-    things.push({ k: `hook ${i}`, x: 14, y, z: -4, bits: [{ is: 'rail', x: Math.max(150, most) / 2 - 4, y: -3, w: Math.max(150, most) - 8, h: 4 }, { is: 'disc', x: 0, y: 0, w: 22, h: 22, say: String(i), size: 13, look: 'gold' }] })
+    things.push({ k: `hook ${i}`, x: 14, y, z: -4, fix: true, bits: [{ is: 'rail', x: Math.max(150, most) / 2 - 4, y: -3, w: Math.max(150, most) - 8, h: 4 }, { is: 'disc', x: 0, y: 0, w: 22, h: 22, say: String(i), size: 13, look: 'gold' }] })
     let x = 34
     const ids = follow(s, `${name} ${i}`, r.xs ?? [])
     ;(r.xs ?? []).forEach((v, k) => {
@@ -293,7 +296,7 @@ function bars(s: Seen, d: Extract<Picture, { as: 'bars' }>): View {
   rows.forEach((r, i) => {
     const y = i * 36 + 27
     at.push({ x: 20, y: y - 12 })
-    things.push({ k: `oven ${i}`, x: 0, y, z: -4, bits: [shelf(24, 30 + most * unit, 0), { is: 'disc', x: 10, y: -9, w: 19, h: 19, say: String(i), size: 12, look: 'gold' }] })
+    things.push({ k: `oven ${i}`, x: 0, y, z: -4, fix: true, bits: [shelf(24, 30 + most * unit, 0), { is: 'disc', x: 10, y: -9, w: 19, h: 19, say: String(i), size: 12, look: 'gold' }] })
     let x = 27
     const ids = follow(s, `${d.of} ${i}`, r)
     r.forEach((v, k) => {
@@ -334,18 +337,18 @@ const each = (n: Node | null, see: (n: Node, up: Node | null) => void, up: Node 
 }
 
 
-/** What a lamp's children hang from: a short rope, a beam that tips to the heavier side, and a rope down to each of them. `two`: one side can be empty, the beam still has its other arm. */
-function mobile(k: string, kids: string[], two: boolean, half: (k: string) => number, drop: number): Line[] {
+/** What a lamp's children hang from: a short rope, a beam that tips to the heavier side, and a rope down to each of them. `two`: one side can be empty, the beam still has its other arm (`whole`: as long as the first). It never tips by more than nine degrees, also not while somebody is being hung on it. */
+function mobile(k: string, kids: string[], two: boolean, half: (k: string) => number, drop: number, whole = false): Line[] {
   const bar = (at: (k: string) => Pt): { p: Pt; mid: Pt; ends: (Pt & { to: number })[] } => {
     const p = at(k)
-    return { p, mid: { x: p.x, y: p.y + 21 }, ends: kids.map(c => { const q = at(c); return { x: q.x, y: q.y - drop + 21, to: q.y - half(c) } }) }
+    return { p, mid: { x: p.x, y: p.y + 21 }, ends: kids.map(c => { const q = at(c), far = Math.abs(q.x - p.x) * 0.165; return { x: q.x, y: p.y + 21 + (two ? Math.max(-far, Math.min(far, q.y - drop - p.y)) : q.y - drop - p.y), to: q.y - half(c) } }) }
   }
   return [{
     k: `ropes ${k}`, is: 'rope', run: at => { const { p, mid, ends } = bar(at); return [[{ x: p.x, y: p.y + half(k) }, mid], ...ends.map(e => [{ x: e.x, y: e.y }, { x: e.x, y: e.to }])] },
   }, {
     k: `beam ${k}`, is: 'beam', run: at => {
       const { p, mid, ends } = bar(at)
-      const e = ends[0]!, far = 16 / Math.max(16, Math.abs(e.x - p.x))
+      const e = ends[0]!, far = whole ? 1 : 16 / Math.max(16, Math.abs(e.x - p.x))
       const all: Pt[] = ends.length === 1 && two ? [e, { x: p.x + (p.x - e.x) * far, y: mid.y + (mid.y - e.y) * far }] : ends.length === 1 ? [mid, e] : ends
       return [[...all].sort((a, b) => a.x - b.x)].flatMap(q => q.slice(1).map((b, i) => [q[i]!, b]))
     },
@@ -392,19 +395,21 @@ function tree(s: Seen, d: Extract<Picture, { as: 'tree' }>): View {
   const lines: Line[] = []
   const cells: Pt[] = []
   let low = 0
-  let right = 0
+  let right = 0, left = 0
   const parts = new Set<number>()
   each(root, (t, up) => {
     if (t.id !== undefined) parts.add(t.id)
     const me = here !== undefined && t.id === here && s.rooms.length > 1
     const l = lamp(t.s, !d.lit || burning.has(t.r) ? 2 : 0, me)
-    things.push({ k: t.k, x: t.x + dx / 2, y: t.y, bits: [l] })
+    things.push({ k: t.k, x: t.x + dx / 2, y: t.y, from: up ? { x: up.x + dx / 2, y: up.y } : undefined, comes: up ? 'behind' : undefined, bits: [l] })
     low = Math.max(low, t.y)
     right = Math.max(right, t.x + dx)
     if (me) cells.push({ x: t.x + dx / 2, y: t.y }, ...t.kids.map(k => ({ x: (k?.x ?? t.x) + dx / 2, y: k?.y ?? t.y + 20 })))
     let fy = 0
     for (const name of flags(s, t.id, t === root && s.rooms.length < 2 ? [d.of] : [])) {
-      const x = t.x + dx / 2 + l.w / 2 + tagWide(name) / 2 - 1
+      // whoever hangs on the left has its name on the left, so no name covers the lamp next to it
+      const side = up && up.x > t.x ? -1 : 1, x = t.x + dx / 2 + side * (l.w / 2 + tagWide(name) / 2 - 1)
+      left = Math.min(left, x - tagWide(name) / 2)
       things.push({ k: `flag ${name}`, x, y: t.y - 9 + fy, z: 8, from: { x: t.x + dx / 2, y: t.y }, comes: 'behind', bits: [tag(name, 'mark')] })
       right = Math.max(right, x + tagWide(name) / 2)
       fy += 16
@@ -414,7 +419,11 @@ function tree(s: Seen, d: Extract<Picture, { as: 'tree' }>): View {
     if (kids.length) lines.push(...mobile(t.k, kids, t.two, () => 13, dy))
   })
   const tags = [{ name: d.of, look: 'name' }, ...(d.lit ? [{ name: d.lit, look: 'gold' }] : [])]
-  return { w: right, h: low + 20, things, lines, tags, cells: { [d.of]: cells.length ? cells : [{ x: root.x + dx / 2, y: root.y }] }, parts }
+  // A name that sticks out on the left moves everybody over, so nothing hangs outside the frame.
+  const over = Math.max(0, -left)
+  if (over) for (const t of things) { t.x += over; if (t.from) t.from = { x: t.from.x + over, y: t.from.y } }
+  const at = cells.length ? cells : [{ x: root.x + dx / 2, y: root.y }]
+  return { w: right + over, h: low + 20, things, lines, tags, cells: { [d.of]: at.map(p => ({ x: p.x + over, y: p.y })) }, parts }
 }
 
 /** A list as a tree, filled from the left. The number is on the hook, so it stays when the lantern goes: it's the place in the list. */
@@ -432,8 +441,10 @@ function heap(s: Seen, d: Extract<Picture, { as: 'heap' }>): View {
     const slot = (base * w) / 2 ** deep
     return { x: (i + 1 - 2 ** deep + 0.5) * slot, y: 26 + deep * 54 }
   }
-  const things: Thing[] = xs.map((v, i) => ({ k: ids[i]!.id, ...at(i), hop: 12, on: 'heap', bits: [lamp(label(v))] }))
-  xs.forEach((_, i) => things.push({ k: `at ${i}`, x: at(i).x, y: at(i).y - 22, z: -2, bits: [{ is: 'disc', x: 0, y: 0, w: 14, h: 14, say: String(i), size: i > 9 ? 8 : 9.5 }] }))
+  /** a new one comes out from behind the one it hangs under */
+  const over = (i: number): Pick<Thing, 'from' | 'comes'> => (i ? { from: at((i - 1) >> 1), comes: 'behind' } : {})
+  const things: Thing[] = xs.map((v, i) => ({ k: ids[i]!.id, ...at(i), ...over(i), hop: 12, on: 'heap', bits: [lamp(label(v))] }))
+  xs.forEach((_, i) => things.push({ k: `at ${i}`, x: at(i).x, y: at(i).y - 22, z: -2, ...over(i), bits: [{ is: 'disc', x: 0, y: 0, w: 14, h: 14, say: String(i), size: i > 9 ? 8 : 9.5 }] }))
   const taken: number[] = []
   const cells: View['cells'] = { [d.of]: xs.map((_, i) => at(i)) }
   for (const m of d.marks ?? []) {
@@ -449,7 +460,7 @@ function heap(s: Seen, d: Extract<Picture, { as: 'heap' }>): View {
   const still = (run: (k: string) => Pt) => (k: string): Pt => { const p = run(k); return { x: p.x, y: p.y + 22 } }
   const lines: Line[] = xs.flatMap((_, i) => {
     const kids = [2 * i + 1, 2 * i + 2].filter(k => k < xs.length).map(hook)
-    return kids.length ? mobile(hook(i), kids, true, () => 13, 54).map(l => ({ ...l, run: (at: (k: string) => Pt) => l.run(still(at)) })) : []
+    return kids.length ? mobile(hook(i), kids, true, () => 13, 54, true).map(l => ({ ...l, run: (at: (k: string) => Pt) => l.run(still(at)) })) : []
   })
   if (xs.length) lines.push({ k: 'hook', is: 'rope', run: at => { const p = at(hook(0)); return [[{ x: p.x, y: -34 }, { x: p.x, y: p.y + 9 }]] } })
   const right = Math.max(100, base * w, ...(d.marks ?? []).flatMap(m => (cells[m] ?? []).map(p => p.x + tagWide(m) / 2 + 3)))
@@ -481,7 +492,7 @@ function rings(s: Seen, name: string, xs: readonly Val[], marks: readonly string
     if (i === null || i < 0 || i >= xs.length) continue
     const deep = taken.filter(x => x === i).length
     taken.push(i)
-    things.push({ k: `mark ${m}`, x: at(i).x, y: y + 56 + deep * 17, z: 8, bits: [deep ? tag(m, 'mark') : pointer(m)] })
+    things.push({ k: `mark ${m}`, x: at(i).x, y: y + 56 + deep * 17, z: 8, from: { x: at(i).x, y }, comes: 'behind', bits: [pointer(m)] })
     cells[m] = [{ x: at(i).x, y: y + 56 }]
   }
   return { w: Math.max(100, xs.length * step), h: y + 36 + (marks.length ? 40 : 0), things, lines, tags: [{ name, look: 'name' }], cells }
@@ -496,6 +507,8 @@ function chain(s: Seen, d: Extract<Picture, { as: 'chain' }>): View {
   const been = new Set<number>()
   let y = 30
   let most = 0
+  /** the lowest name of this row: the next row starts below it */
+  let low = 0
   const draw = (v: Val | undefined): boolean => {
     let x = 0
     let at = v
@@ -509,11 +522,11 @@ function chain(s: Seen, d: Extract<Picture, { as: 'chain' }>): View {
       const l = lamp(head ? label(head, 9) : ' ')
       const k = `o${at.id}`
       things.push({ k, x: x + l.w / 2, y, bits: [{ is: 'nail', x: 0, y: -20, w: 5, h: 8 }, l] })
-      let fx = 0
-      for (const n of flags(s, at.id)) {
-        things.push({ k: `flag ${n}`, x: x + l.w / 2 + fx * 0.5, y: y + 33 + fx * 0.57, z: 8, bits: [fx ? tag(n, 'mark') : pointer(n)] })
-        fx += 30
-      }
+      flags(s, at.id).forEach((n, i) => {
+        things.push({ k: `flag ${n}`, x: x + l.w / 2, y: y + 33 + i * 20, z: 8 - i, from: { x: x + l.w / 2, y }, comes: 'behind', bits: [pointer(n)] })
+        lines.push({ k: `flagtie ${n}`, is: 'back', run: p => { const t = p(`flag ${n}`), o = p(k); return [[{ x: t.x, y: Math.min(o.y + 11, t.y) }, { x: t.x, y: t.y - 14 }]] } })
+        low = Math.max(low, y + 33 + i * 20 + 12)
+      })
       if (last) {
         const from = last
         const run = (p: (k: string) => Pt): { a: Pt; c: Pt; e: Pt } => { const a = p(from.k), b = p(k), e = { x: b.x - l.w / 2 - 1, y: b.y }; return { a: { x: a.x + from.w / 2 - 3, y: a.y }, c: { x: (a.x + from.w / 2 + e.x) / 2, y: Math.max(a.y, b.y) + 9 }, e } }
@@ -529,7 +542,7 @@ function chain(s: Seen, d: Extract<Picture, { as: 'chain' }>): View {
       most = Math.max(most, x)
       at = next
     }
-    y += 76
+    y = Math.max(y + 76, low + 30)
     return true
   }
   for (const n of [d.of].flat()) draw(s.get(n))
@@ -602,6 +615,8 @@ function calls(s: Seen, d: Extract<Picture, { as: 'calls' }>): View {
   const w = Math.max(38, ...all.map(a => wide(a.s, size) + 15))
   const dx = w + 34
   const line = all.every(a => a.kids.length < 2)
+  /** An answer hangs on its way back under the rope, on a cord of its own, so it's in front of nobody's window. */
+  const HANGS = 29
   // Calls that split up grow to the side or hang down, whichever leaves the houses bigger on a board that is wider than it is high.
   const spread = (a: (typeof all)[number]): { deep: number; ends: number } => {
     const kids = a.kids.map(k => spread(by.get(k)!))
@@ -636,11 +651,14 @@ function calls(s: Seen, d: Extract<Picture, { as: 'calls' }>): View {
     things.push({ k: `c${a.c.k}`, x: a.x, y: a.y, from: up && { x: up.x, y: up.y }, comes: up && 'behind', bits: [{ is: 'house', x: 0, y: -6, w, h: 36, say: a.s, size, glow: on, here: on === 2, seed: a.c.k }] })
     const value = a.c.value && a.c.value.t !== 'none' ? a.c.value : null
     if (!up) {
-      if (value) things.push({ k: `v${a.c.k}`, x: a.x, y: a.y + 28, z: 8, from: { x: a.x, y: a.y }, comes: 'behind', bits: [lamp(label(value, 9), 2, true)] })
+      if (value) {
+        things.push({ k: `v${a.c.k}`, x: a.x, y: a.y + HANGS, z: 3, from: { x: a.x, y: a.y }, comes: 'behind', bits: [lamp(label(value, 9), 2, true)] })
+        lines.push({ k: `tie v${a.c.k}`, is: 'back', run: at => { const p = at(`c${a.c.k}`), q = at(`v${a.c.k}`); return [[{ x: p.x, y: p.y + 10 }, { x: q.x, y: q.y - 9 }]] } })
+      }
       continue
     }
     const [from, to] = [`c${up.c.k}`, `c${a.c.k}`]
-    const p = down ? { x: a.x + (up.x - a.x) * 0.16, y: a.y - 33 } : { x: a.x - w / 2 - 17, y: a.y + 4 + (line ? 0 : (up.y - a.y) * 0.3) }
+    const p = down ? { x: a.x + (up.x - a.x) * 0.16, y: a.y - 33 } : { x: a.x - w / 2 - 17, y: line ? a.y + HANGS : a.y + 4 + (up.y - a.y) * 0.3 }
     lines.push({
       k: `way ${to}`, is: a.c.open ? 'lit' : 'rope',
       run: at => {
@@ -648,10 +666,11 @@ function calls(s: Seen, d: Extract<Picture, { as: 'calls' }>): View {
         return [down ? swoop({ x: p.x, y: p.y + 12 }, { x: p.x, y: p.y + 26 }, { x: q.x, y: q.y - 38 }, { x: q.x, y: q.y - 23 }) : swoop({ x: p.x + w / 2, y: p.y + 4 }, { x: p.x + w / 2 + 14, y: p.y + 4 }, { x: q.x - w / 2 - 14, y: q.y + 4 }, { x: q.x - w / 2, y: q.y + 4 })]
       },
     })
-    if (value) things.push({ k: `v${a.c.k}`, ...p, z: 8, from: { x: a.x, y: a.y }, comes: 'behind', bits: [little(label(value, 7))] })
+    if (value) things.push({ k: `v${a.c.k}`, ...p, z: line ? 3 : 8, from: { x: a.x, y: a.y }, comes: 'behind', bits: [little(label(value, 7))] })
+    if (value && line) lines.push({ k: `tie v${a.c.k}`, is: 'back', run: at => { const f = at(from), t = at(to), q = at(`v${a.c.k}`); return [[{ x: (f.x + t.x) / 2, y: (f.y + t.y) / 2 + 5 }, { x: q.x, y: q.y - 9 }]] } })
   }
   const deep = Math.max(0, ...all.map(a => a.x))
-  return { w: deep + w / 2 + 10, h: Math.max(70, ...all.map(a => a.y + (roots.includes(a) && (a.kids.length < 2 || !down) ? 42 : 18))), things, lines, tags: [], cells: {} }
+  return { w: deep + w / 2 + 10, h: Math.max(70, ...all.map(a => a.y + (line || (roots.includes(a) && (a.kids.length < 2 || !down)) ? HANGS + 14 : 18))), things, lines, tags: [], cells: {} }
 }
 
 // ---- maps ----
@@ -729,6 +748,18 @@ function survey(land: Land, before: Map<string, Pt>, unit: number): Pt[] {
   const flip = !before.size && (out[0]?.x ?? 0) > 0 ? -1 : 1
   return out.map(q => ({ x: q.x * flip * unit, y: q.y * unit }))
 }
+/** The board is twice as wide as it is high. So a map is pulled a little wider and pressed a little flatter, which makes its names bigger, and nobody stands on anybody's name. */
+function widen(at: Pt[], big: number[], most: number): Pt[] {
+  if (at.length < 3) return at
+  const xs = at.map(p => p.x), ys = at.map(p => p.y), w = Math.max(...xs) - Math.min(...xs) + Math.max(...big), h = Math.max(...ys) - Math.min(...ys) + 40
+  const k = Math.max(1, Math.min(most, Math.sqrt((1.95 * h) / w))), out = at.map(p => ({ x: p.x * k, y: p.y / k }))
+  for (let turn = 0; turn < 60; turn++) for (let i = 0; i < out.length; i++) for (let j = 0; j < i; j++) {
+    const a = out[i]!, b = out[j]!, dx = a.x - b.x, dy = a.y - b.y, px = (big[i]! + big[j]!) / 2 + 26 - Math.abs(dx), py = 46 - Math.abs(dy)
+    if (px <= 0 || py <= 0) continue
+    if (py < px) { const m = (dy < 0 ? -1 : 1) * py * 0.5; a.y += m; b.y -= m } else { const m = (dx < 0 ? -1 : 1) * px * 0.5; a.x += m; b.x -= m }
+  }
+  return out
+}
 /** How long a road is, when an average one is 1. */
 function longOf(land: Land, r: Road): number {
   const costs = land.roads.map(x => x.cost ?? 1)
@@ -739,7 +770,7 @@ function longOf(land: Land, r: Road): number {
  * A road that is longer than the straight line goes in a bow. A flat bow of height h over a line d is
  * about d(1 + 8/3 (h/d)²) long, so that says how high it has to be.
  */
-const bowOf = (long: number, straight: number): number => (long > straight * 1.03 ? Math.min(0.62, Math.sqrt(0.375 * (long / Math.max(1, straight) - 1))) * straight : 0)
+const bowOf = (long: number, straight: number): number => (long > straight * 1.03 ? Math.min(0.62 * straight, 46, Math.sqrt(0.375 * (long / Math.max(1, straight) - 1)) * straight) : 0)
 
 
 function map(s: Seen, d: Extract<Picture, { as: 'map' }>): View {
@@ -749,9 +780,9 @@ function map(s: Seen, d: Extract<Picture, { as: 'map' }>): View {
   let at = old?.at
   const priced = land.roads.some(r => r.cost !== undefined)
   const big = land.names.map(r => lamp(bare(r).slice(0, 10)).w)
-  const unit = (priced ? 92 : 72) + (Math.max(29, ...big) - 29) * 0.75
+  const unit = (priced ? 78 : 66) + (Math.max(29, ...big) - 29) * 0.6
   if (old?.key !== land.key || !at) {
-    at = d.at && d.at.length >= n ? d.at.slice(0, n).map(([x, y]) => ({ x: x * 72, y: y * 72 })) : survey(land, old?.by ?? new Map(), unit)
+    at = d.at && d.at.length >= n ? d.at.slice(0, n).map(([x, y]) => ({ x: x * 72, y: y * 72 })) : widen(survey(land, old?.by ?? new Map(), unit), big, priced ? 1.5 : 1.6)
     s.keep.set('land', { key: land.key, at, by: new Map(land.names.map((r, i) => [r, at![i]!])) })
   }
   const lit = d.lit ? s.get(d.lit) : undefined
@@ -778,10 +809,12 @@ function map(s: Seen, d: Extract<Picture, { as: 'map' }>): View {
   /** the highest point of the road's bow */
   const top = land.roads.map((r, i) => ({ x: (at![r.a]!.x + at![r.b]!.x) / 2 + bows[i]!.x, y: (at![r.a]!.y + at![r.b]!.y) / 2 + bows[i]!.y }))
   const x0 = Math.min(0, ...at.map((p, i) => p.x - big[i]! / 2), ...top.map(p => p.x - 10)) - 6, y0 = Math.min(0, ...at.map(p => p.y - 10), ...top.map(p => p.y)) - 14
-  const w = Math.max(60, ...at.map((p, i) => p.x + big[i]! / 2), ...top.map(p => p.x + 10)) - x0 + 8 + (lit ? 8 : 0), h = Math.max(20, ...at.map(p => p.y + (d.here ? 30 : lit ? 24 : 8)), ...top.map(p => p.y)) - y0 + 14
+  let w = Math.max(60, ...at.map((p, i) => p.x + big[i]! / 2), ...top.map(p => p.x + 10)) - x0 + 8 + (lit ? 8 : 0), h = Math.max(20, ...at.map(p => p.y + (d.here ? 30 : lit ? 24 : 8)), ...top.map(p => p.y)) - y0 + 14
   const things: Thing[] = []
   const lines: Line[] = []
   const cells: View['cells'] = {}
+  /** where something is already, as middles and sizes: lanterns, prices, and what is written on tags */
+  const full: { x: number; y: number; w: number; h: number }[] = [...at.map((p, i) => ({ x: p.x - x0, y: p.y - y0, w: big[i]!, h: 27 })), ...land.roads.flatMap((r, i) => (r.cost === undefined ? [] : [{ x: top[i]!.x - x0, y: top[i]!.y - y0, w: 21, h: 21 }]))]
   land.names.forEach((r, i) => {
     const v = of(i)
     const on: Glow = !states || (lit && !dark(v)) || inside(seen, r) ? 2 : inside(next, r) ? 1 : 0
@@ -791,13 +824,22 @@ function map(s: Seen, d: Extract<Picture, { as: 'map' }>): View {
     const b = lamp(bare(r).slice(0, 10), on, me)
     things.push({ k: `p${r}`, ...p, by: here && on && !me ? `p${here.r}` : undefined, bits: [{ is: 'nail', x: 0, y: -20, w: 5, h: 8 }, b] })
     if (says) things.push({ k: `says ${r}`, x: p.x + b.w / 2 + 4, y: p.y + 13, z: 7, by: here && !me ? `p${here.r}` : undefined, from: p, comes: 'behind', bits: [tag(says, 'mint', 0, 0, 2)] })
-    const mine = heres.filter(name => s.now(name)?.r === r)
-    mine.forEach((name, k) => {
-      const q = { x: p.x, y: p.y + 34 + k * 17 }
-      things.push({ k: `here ${name}`, ...q, z: 9, bits: [k ? tag(name, 'mark', 0, 0, 2) : pointer(name)] })
-      cells[name] = [q]
-    })
+    if (says) full.push({ x: p.x + b.w / 2 + 4, y: p.y + 13, w: tagWide(says), h: 17 })
   })
+  land.names.forEach((r, i) => heres.filter(name => s.now(name)?.r === r).forEach((name, k) => {
+    const p = { x: at![i]!.x - x0, y: at![i]!.y - y0 }, t = tagWide(name), side = big[i]! / 2 + t / 2
+    // Under its lantern, or beside it, or over it: where nobody else is. All of these are off the lantern's own number.
+    const free: (Pt & { bit: Bit })[] = [
+      { x: p.x, y: p.y + 34, bit: pointer(name) }, { x: p.x + side + 11, y: p.y, bit: { ...tag(name, 'mark', 0, 0, 0), tip: 'left' } }, { x: p.x - side + 1, y: p.y, bit: tag(name, 'mark', 0, 0, 0) },
+      { x: p.x, y: p.y + 54, bit: pointer(name) }, { x: p.x, y: p.y - 24, bit: tag(name, 'mark', 0, 0, 0) },
+    ]
+    const lies = (q: Pt): number => full.reduce((n, o) => n + Math.max(0, (o.w + t) / 2 + 2 - Math.abs(o.x - q.x)) * Math.max(0, (o.h + 17) / 2 + 2 - Math.abs(o.y - q.y)), Math.max(0, t / 2 + 2 - q.x) * 17)
+    const best = free.reduce((a, q) => (lies(q) < lies(a) - 1 ? q : a)), q = { x: best.x, y: best.y }
+    full.push({ ...q, w: t, h: 17 })
+    things.push({ k: `here ${name}`, ...q, z: 9 - k, from: p, comes: 'behind', bits: [best.bit] })
+    cells[name] = [q]
+    w = Math.max(w, q.x + t / 2 + 4); h = Math.max(h, q.y + 14)
+  }))
   const walks = way.length > 1
   land.roads.forEach((r, n) => {
     const [a, b] = [`p${land.names[r.a]}`, `p${land.names[r.b]}`]

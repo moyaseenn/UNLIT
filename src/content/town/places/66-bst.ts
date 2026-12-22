@@ -93,7 +93,7 @@ export const place: Place = {
   features: ['pots on hooks, two under every one, all the way down the front', 'a tiny splint and a bow on every bent twig', 'a watering can on a very long rope'],
   alive: 'the pots open like lamps and the whole garden sways on its hooks',
   gift: 'swing',
-  owner: { name: 'Kofi', look: { build: 'tall', head: 'hat', extra: 'apron' }, habit: 'apologises to every twig' },
+  owner: { name: 'Kofi', look: { build: 'tall', head: 'hat', extra: 'apron' }, habit: 'apologizes to every twig' },
   idea: 'Plant and prune without breaking the order',
   part: { code: 'node.left = insert(node.left, key)', says: 'Ask the side, then tie on whatever comes back.' },
   pays: { code: 'seed = steps % 15 + 1\nhum = sorted([3, 8, 12, seed])', says: 'Every step plants a note. It goes in where it belongs.' },

@@ -251,7 +251,7 @@ export const place: Place = {
         ],
         wrong: [
           { code: 'def suspects(row):\n    out = []\n    order = sorted(row)\n    for i in range(len(row)):\n        if row[i] == order[i]:\n            out.append(row[i])\n    return out', slip: 'trusts the place alone, with the wrong people on both sides' },
-          { code: 'def suspects(row):\n    out = []\n    for i in range(len(row)):\n        if i > 0 and row[i - 1] >= row[i]:\n            continue\n        if i < len(row) - 1 and row[i + 1] <= row[i]:\n            continue\n        out.append(row[i])\n    return out', slip: 'asks only the two neighbours' },
+          { code: 'def suspects(row):\n    out = []\n    for i in range(len(row)):\n        if i > 0 and row[i - 1] >= row[i]:\n            continue\n        if i < len(row) - 1 and row[i + 1] <= row[i]:\n            continue\n        out.append(row[i])\n    return out', slip: 'asks only the two neighbors' },
           { code: 'def suspects(row):\n    out = []\n    for i in range(len(row)):\n        fits = True\n        for n in row[:i]:\n            if n > row[i]:\n                fits = False\n        for n in row[i + 1:]:\n            if n < row[i]:\n                fits = False\n        if fits:\n            out.append(row[i])\n    return out', slip: 'lets a twin through, who is not shorter and not taller' },
         ],
       },

@@ -4,7 +4,7 @@ export const place: Place = {
   id: '66-dfs',
   name: 'The Cave Guide',
   kind: 'cave mouth with a ticket counter',
-  features: ['a cave mouth as wide as the street, with a wooden counter built into it', 'coloured threads running out of every hole and tied to one hook', 'a row of lost gloves pinned up, all of them left hands'],
+  features: ['a cave mouth as wide as the street, with a wooden counter built into it', 'colored threads running out of every hole and tied to one hook', 'a row of lost gloves pinned up, all of them left hands'],
   alive: 'the threads light up one by one, all the way in and all the way back out',
   gift: 'line',
   owner: { name: 'Elspeth', look: { build: 'tall', head: 'hood', extra: 'lamp' }, habit: 'ties a thread to everything, people included' },
@@ -94,7 +94,7 @@ export const place: Place = {
           { code: 'def threads(graph):\n    thread = [None] * len(graph)\n\n    def walk(cave, number):\n        if thread[cave] is None:\n            thread[cave] = number\n            for other in graph[cave]:\n                walk(other, number)\n\n    count = 0\n    for cave in range(len(graph)):\n        walk(cave, count)\n        count += 1\n    return thread', slip: 'takes a new number for every cave, even one that has a thread' },
         ],
       },
-      ask: 'One colour of thread for each walk. Which cave gets which?',
+      ask: 'One color of thread for each walk. Which cave gets which?',
       job: 'These tunnels go both ways. Caves you can walk between share a thread. Number the threads from 0, in order of their lowest cave. Finish `threads(graph)`. It returns each cave\'s thread number, in cave order.',
       given: { graph: 'for each cave, where its tunnels lead' },
       opener: {

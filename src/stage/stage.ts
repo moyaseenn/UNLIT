@@ -89,6 +89,7 @@ export class Stage {
     this.picture.code = () => this.editor.code
     this.flame = new Flame(this.el)
     this.flame.follow(this.editor, n => this.home(n))
+    this.picture.speed = () => this.flame.speed
     this.mothEl.className = 'on-line'
     this.el.append(this.mothEl)
     this.owner = new Say(this.el)
@@ -112,7 +113,7 @@ export class Stage {
       el.style.height = `${r.y1 - r.y0}px`
     }
     put(this.code, p.text)
-    this.picture.place(p.over)
+    this.picture.place({ ...p.over, x1: Math.min(p.over.x1, p.nights.x0 - p.u) }) // the boards of the nights hang beside it, not before it
     this.wire.el.style.left = `${p.wire.x0}px`
     this.wire.el.style.top = `${p.wire.y0}px`
     this.nights.el.style.left = `${p.nights.x0}px`

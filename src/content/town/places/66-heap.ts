@@ -238,7 +238,7 @@ export const place: Place = {
       ask: 'You can have the top one. Which is mine after that?',
       job: '`row` is a heap, smallest on top. Write `second(row)`. Return the smallest that is left once the top one is taken, or `None` when nothing is left. Only two pebbles can be it.',
       given: { row: 'pebble sizes, place 0 on top' },
-      done: 'Small, grey, a bit crooked. I wanted it all along.',
+      done: 'Small, gray, a bit crooked. I wanted it all along.',
     },
     {
       uses: { '66.heap.rule': 1, '66.heap.row': 0.8, '65.list.slice': 0.4 },

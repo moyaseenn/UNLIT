@@ -15,7 +15,7 @@ export const place: Place = {
     line: 10,
     says: '`heapreplace` takes the top one out and puts another in, both at once.',
   },
-  pays: { code: 'glow = min([6, "jade"], [height, "rose"])[1]', says: 'Two colours want your lamp. The lower number gets it.' },
+  pays: { code: 'glow = min([6, "jade"], [height, "rose"])[1]', says: 'Two colors want your lamp. The lower number gets it.' },
   arrive: 'Sit. Breathe. It is only a thumb. Is that kettle on?',
   lit: 'Everyone is asleep. Nobody move. I am boiling the kettle.',
   floors: [
@@ -26,7 +26,7 @@ export const place: Place = {
       task: {
         mode: 'function',
         method: 'heap',
-        frame: 'import heapq\n\ndef urgent(ranks, k):\n    heapq.«       »(ranks)\n    out = []\n    while «     » and len(out) < «  »:\n        out.append(heapq.«       »(ranks))\n    return out',
+        frame: 'import heapq\n\ndef urgent(ranks, k):\n    heapq.heapify(ranks)\n    out = []\n    while «     » and len(out) < «  »:\n        out.append(«                 »)\n    return out',
         checks: [
           { call: 'urgent([5, 1, 3, 1], 3)', want: [1, 1, 3] },
           { call: 'urgent([4, 2], 5)', want: [2, 4] },

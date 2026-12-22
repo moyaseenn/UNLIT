@@ -12,7 +12,7 @@
 import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Group, Mesh, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, Vector3 } from 'three'
 import { PAINT_FRAG, PAINT_VERT } from '../render/paint/shaders'
 import { HEAD } from '../render/paint/light'
-import { ROOF, seedOf, tag, written, type Bit } from '../stage/bits'
+import { built, painted, ROOF, seedOf, tag, written, type Bit } from '../stage/bits'
 import type { Pose, Show } from '../stage/picture'
 import type { Line, Pt, View } from '../stage/views'
 import { cord, loaf, wood } from './fronts/tower/forms'
@@ -32,13 +32,14 @@ const FRONT = -0.27, BACK = -0.56
 const RIM = 13
 /** the arm's upper and lower edge, in dots of the page, and where the two lamps over the picture are, seen from its middle, as a part of its width */
 const LAMPS = 0.4
-const WOOD = { wear: 0.35, lines: 0.5, ink: 1.8 }, SIGN = { wear: 0.3, lines: 0.15, ink: 1.3 }, PAPER = { lines: 0.15, ink: 1.2 }
+/** wood that carries letters has a quiet grain */
+const LABEL = { wear: 0.25, lines: 0.16, ink: 1.8 }, WOOD = { wear: 0.35, lines: 0.5, ink: 1.8 }, SIGN = { wear: 0.3, lines: 0.15, ink: 1.3 }, PAPER = { lines: 0.15, ink: 1.2 }
 const RULES: Record<string, Rule> = {
   frame: ['#a8622f planks', WOOD], slate: ['#262f3c slate', { wear: 0.35, lines: 0.2, ink: 1 }], back: ['#0c0f16 plain', { ink: 0 }], strap: ['iron metal', { ink: 1.1 }], nail: ['iron metal', { ink: 0.7 }], ring: ['steel metal', { ink: 1.2 }],
   paper: ['lampGold skin', PAPER], cap: ['dark planks', { ink: 1 }], cord: ['hemp rope', { ink: 0.9 }], rope: ['hemp rope', { ink: 1.1 }], lit: ['#e8b04a rope', { ink: 1.1 }], beam: ['#c98a4e planks', { wear: 0.35, lines: 0.45, ink: 1.4 }],
   name: ['#f6e6c0 skin', SIGN], mark: ['#a9d8ef skin', SIGN], gold: ['#f2c04e skin', SIGN], mint: ['#a8f0cb skin', SIGN], warm: ['#d9905c skin', SIGN],
   stone: ['#c9bba8 stone', { wear: 0.6, lines: 0.8, ink: 1.6 }], block: ['#7d7488 stone', { wear: 0.8, ink: 1.4 }], tile: ['lampGold skin', PAPER],
-  wood0: ['#e2ad74 planks', WOOD], wood1: ['#d99a8e planks', WOOD], wood2: ['#9dbfc9 planks', WOOD], wood3: ['#b9cfa6 planks', WOOD], batten: ['#8a5230 planks', WOOD],
+  wood0: ['#e2ad74 planks', LABEL], wood1: ['#d99a8e planks', LABEL], wood2: ['#9dbfc9 planks', LABEL], wood3: ['#b9cfa6 planks', LABEL], batten: ['#8a5230 planks', WOOD],
   crust: ['#d98f45 skin', { wear: 0.5, lines: 0.5, ink: 1.6 }], crumb: ['#f3cf90 skin', { lines: 0.2, ink: 0.6 }],
   wall: ['#e6b87c planks', WOOD], roof: ['#b8452f planks', { wear: 0.4, lines: 0.5, ink: 1.6 }], pane: ['lampGold skin', PAPER], room: ['#5a4a78 planks', { wear: 0.3, lines: 0.4, ink: 1.2 }],
   brass: ['#e9b648 skin', SIGN], plate: ['#2a2f5c skin', SIGN], pale: ['bone planks', { wear: 0.3, lines: 0.4, ink: 1.4 }], head: ['#cdbfe6 planks', { wear: 0.2, lines: 0.3, ink: 1.2 }], headway: ['#f2b83e planks', { wear: 0.2, lines: 0.3, ink: 1.2 }], bead: ['glass skin', { lines: 0, ink: 0.6 }],
@@ -49,7 +50,7 @@ const standing = (x: number, y0: number, y1: number, z: number, w: number, d: nu
 
 // ---- what every kind of piece is built of. w and h in metres, its middle at 0,0,0. `lit` is what a lamp burns in: that gets dark by itself
 
-interface Built { /** how far in front its writing stands */ face: number; draw(put: Put, w: number, h: number, b: Bit): void; lit?(put: Put, w: number, h: number, b: Bit): void }
+interface Built { /** how far in front its writing stands */ face: number | ((w: number, h: number) => number); draw(put: Put, w: number, h: number, b: Bit): void; lit?(put: Put, w: number, h: number, b: Bit): void }
 /** A block with four corners that aren't quite where they should be. */
 const hewn = (w: number, h: number, seed: number): V2[] => { const r = (i: number): number => (((seed * (i * 7 + 3)) % 11) / 11 - 0.5) * 0.05; return [[-w / 2 + r(1), -h / 2], [w / 2 + r(2), -h / 2], [w / 2 + r(3) * 0.8, h / 2 + r(4) * 0.5], [-w / 2 + r(5) * 0.8, h / 2 + r(6) * 0.5]] }
 /** paper on hoops of bamboo: a ball, or a long one that lies on its side */
@@ -60,7 +61,7 @@ function paper(w: number, h: number): Shape {
 }
 const cap = (w: number, h: number, y: number): Shape => moved(lathe([[w * 0.42, -h / 2], [w / 2, -h * 0.3], [w / 2, h / 2], [0, h * 0.62]], 12), shift([0, y, 0]))
 const BUILD: Record<Bit['is'], Built> = {
-  lamp: { face: 0.2, lit: (put, w, h) => put('paper', 'paper', paper(w, h)), draw: (put, w, h) => { const k = w > h * 1.3 ? [-w * 0.27, w * 0.27] : [0]; for (const x of k) { put('cap' + x, 'cap', moved(cap(0.2, 0.07, h / 2 + 0.01), shift([x, 0, 0]))); put('foot' + x, 'cap', moved(cap(0.16, 0.05, -h / 2 - 0.005), shift([x, 0, 0]))) } } },
+  lamp: { face: (w, h) => (w > h * 1.3 ? h * 0.3 + 0.012 : w * 0.375 + 0.008), lit: (put, w, h) => put('paper', 'paper', paper(w, h)), draw: (put, w, h) => { const k = w > h * 1.3 ? [-w * 0.27, w * 0.27] : [0]; for (const x of k) { put('cap' + x, 'cap', moved(cap(0.2, 0.07, h / 2 + 0.01), shift([x, 0, 0]))); put('foot' + x, 'cap', moved(cap(0.16, 0.05, -h / 2 - 0.005), shift([x, 0, 0]))) } } },
   tag: { face: 0.09, draw: (put, w, h, b) => {
     const c = h * 0.22, t = 0.23, of = RULES[b.look ?? 'name'] ? b.look ?? 'name' : 'name'
     const o: V2[] = b.tip === 'up' ? [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [t * 0.62, h / 2], [0, h / 2 + t], [-t * 0.62, h / 2], [-w / 2, h / 2]] : b.tip ? [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2], [-w / 2 - t, 0]] : [[-w / 2 + c, -h / 2], [w / 2 - c, -h / 2], [w / 2, 0], [w / 2 - c * 0.6, h / 2], [-w / 2 + c * 0.6, h / 2], [-w / 2, 0]]
@@ -68,22 +69,22 @@ const BUILD: Record<Bit['is'], Built> = {
   } },
   stone: { face: 0.185, draw: (put, w, h, b) => put('stone', 'stone', loaf(FACE, hewn(w, h, b.seed ?? 1), -0.16, 0.175, 0.06)) },
   sliver: { face: 0.1, draw: (put, w, h) => put('sliver', 'stone', plate(-w * 0.45, -h / 2, w * 0.45, h / 2, -0.1, 0.09, 0.012)) },
-  card: { face: 0.075, draw: (put, w, h, b) => put('card', 'wood' + (/^\d$/.test(b.look ?? '') ? +b.look! % 4 : (b.seed ?? 0) % 4), lying(-w / 2, w / 2, 0, 0, h, 0.14, 'card' + (b.seed ?? 0) % 5, { belly: 0.006 })) },
+  card: { face: 0.1, draw: (put, w, h, b) => put('card', 'wood' + (/^\d$/.test(b.look ?? '') ? +b.look! % 4 : (b.seed ?? 0) % 4), lying(-w / 2, w / 2, 0, 0, h, 0.14, 'card' + (b.seed ?? 0) % 5, { belly: 0.006 })) },
   loaf: { face: 0.225, draw: (put, w, h) => {
     const r = Math.min(w * 0.46, h * 0.42), o: V2[] = [[-w / 2 + 0.01, -h / 2], [w / 2 - 0.01, -h / 2], ...oval(w / 2 - r - 0.01, h / 2 - r, r, r, 24, 90, 0).slice(0).reverse().map(([x, y]): V2 => [x, y]).filter(([x, y]) => x >= w / 2 - r - 0.02 && y >= h / 2 - r - 0.02), ...oval(-w / 2 + r + 0.01, h / 2 - r, r, r, 24, 0, -90).map(([x, y]): V2 => [x, y]).filter(([x, y]) => x <= -w / 2 + r + 0.02 && y >= h / 2 - r - 0.02)]
     put('loaf', 'crust', loaf(FACE, order(o), -0.2, 0.215, Math.min(0.1, w * 0.3)))
   } },
-  crate: { face: 0.17, draw: (put, w, h, b) => {
+  crate: { face: 0.19, draw: (put, w, h, b) => {
     const of = 'wood' + ((b.seed ?? 0) % 3), g = 0.012
     put('inside', 'back', plate(-w / 2 + 0.03, -h / 2 + 0.02, w / 2 - 0.03, h / 2 - 0.02, -0.16, 0.02, 0.01))
-    for (const s of [-1, 1]) put('board' + s, of, lying(-w / 2, w / 2, (s * h) / 4, 0.09, h / 2 - g, 0.14, 'crate' + s + (b.seed ?? 0) % 7))
+    for (const [s, high, y] of [[-1, 0.2, -0.4], [0, 0.6, 0], [1, 0.2, 0.4]] as const) put('board' + s, of, lying(-w / 2, w / 2, y * h, 0.09, high * h - g, 0.14, 'crate' + s + (b.seed ?? 0) % 7)) // three boards, and the word is on the wide one
     for (const s of [-1, 1]) { put('post' + s, 'batten', standing((s * w) / 2 - s * 0.055, -h / 2 + 0.01, h / 2 - 0.01, 0.165, 0.1, 0.06, 'post' + s)); for (const t of [-1, 1]) put('nail' + s + t, 'nail', bolt([(s * w) / 2 - s * 0.055, t * h * 0.25, 0.195], [0, 0, 1], 0.026)) }
   } },
   gap: { face: -0.02, draw: (put, w, h) => {
     const t = 0.06; put('back', 'back', plate(-w / 2 + t / 2, -h / 2 + t / 2, w / 2 - t / 2, h / 2 - t / 2, -0.1, -0.05, 0.01))
     for (const s of [-1, 1]) { put('side' + s, 'batten', standing((s * (w - t)) / 2, -h / 2, h / 2, 0, t, 0.2, 'gap' + s)); put('lid' + s, 'batten', lying(-w / 2, w / 2, (s * (h - t)) / 2, 0.005, t, 0.2, 'gaplid' + s)) }
   } },
-  shelf: { face: 0.27, draw: (put, w, h) => { put('shelf', 'frame', lying(-w / 2, w / 2, 0, (BACK + 0.26) / 2, h, 0.26 - BACK, 'shelf' + Math.round(h * 100), { open: true, belly: 0 })) } },
+  shelf: { face: 0, draw: (put, w, h) => { put('shelf', 'frame', lying(-w / 2, w / 2, 0, (BACK + 0.26) / 2, h, 0.26 - BACK, 'shelf' + Math.round(h * 100), { open: true, belly: 0 })) } },
   rail: { face: 0, draw: (put, w) => { put('rail', 'strap', rod([[-w / 2, 0, -0.03], [w / 2, 0, -0.03]], 0.035, 8)) } },
   house: { face: 0.12, lit: (put, w, h) => { const top = h / 2 - ROOF * U; put('pane', 'pane', plate(-w / 2 + 0.09, -h / 2 + 0.06, w / 2 - 0.09, top - 0.03, 0.03, 0.11, 0.015)) }, draw: (put, w, h) => {
     const top = h / 2 - ROOF * U, t = 0.085
@@ -103,7 +104,7 @@ const BUILD: Record<Bit['is'], Built> = {
   block: { face: 0.3, draw: (put, w, h, b) => put('block', 'block', loaf(FACE, hewn(w - 0.01, h, b.seed ?? 1), -0.05, 0.28, 0.06)) },
   frame: { face: 0, draw: (put, w, h) => { const t = 0.07; for (const s of [-1, 1]) { put('side' + s, 'pale', standing((s * (w - t)) / 2, -h / 2, h / 2, 0.02, t, 0.12, 'frame' + s)); put('beam' + s, 'pale', lying(-w / 2 - 0.02, w / 2 + 0.02, (s * (h - t)) / 2, 0.03, t, 0.12, 'framebeam' + s)) } } },
   disc: { face: 0.075, draw: (put, w, _h, b) => put('disc', b.look === 'gold' ? 'brass' : 'plate', loaf(FACE, oval(0, 0, w / 2, w / 2, 20), 0, 0.07, 0.022)) },
-  ring: { face: -0.1, draw: (put, w) => { put('ring', 'ring', rod(Array.from({ length: 25 }, (_, i): V3 => { const a = (i / 24) * Math.PI * 2; return [Math.cos(a) * w * 0.46, Math.sin(a) * w * 0.46, 0] }), 0.05, 7)); put('plate', 'back', loaf(FACE, oval(0, 0, w * 0.44, w * 0.44, 20), -0.16, -0.11, 0.01)) } },
+  ring: { face: -0.02, draw: (put, w) => { put('ring', 'ring', rod(Array.from({ length: 25 }, (_, i): V3 => { const a = (i / 24) * Math.PI * 2; return [Math.cos(a) * w * 0.46, Math.sin(a) * w * 0.46, 0] }), 0.05, 7)); put('plate', 'back', loaf(FACE, oval(0, 0, w * 0.44, w * 0.44, 20), -0.09, -0.035, 0.01)) } },
   nail: { face: 0, draw: (put, _w, h) => { put('nail', 'nail', rod([[0, 0, BACK], [0, 0, -0.02], [0, 0.05, 0.02]], 0.028, 6)); put('tie', 'cord', cord([[0, 0.02, -0.03], [0, -h / 2, -0.01], [0, -h, 0]], 0.02, { lump: 0.08, seed: 'tie' })) } },
   say: { face: BACK + 0.02, draw: () => {} },
 }
@@ -115,15 +116,23 @@ function order(o: V2[]): V2[] { const x = o.reduce((n, p) => n + p[0], 0) / o.le
 const STEPS = 12
 /** The painted things of the town with one number more: how much of their light is on. What is left without it is what the night leaves of everything here. */
 const DIM_FRAG = PAINT_FRAG.replace('void main() {', 'uniform float uOwn;\nvoid main() {').replace('o0 = vec4(c, 0.);', 'o0 = vec4(mix(c * vec3(.23, .25, .46) + vec3(.012, .016, .055), c, uOwn), 0.);')
-/** Letters lie on a thing like paint: a brush leaves a little more here and a little less there. They leave the outlines of what they lie on alone. */
-const INK_VERT = `${HEAD}in vec3 position; in vec2 uv; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec2 vUV; out vec2 vP; void main() { vUV = uv; vP = position.xy; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }`
+/**
+ * Letters lie on a thing like paint: a brush leaves a little more here and a little less there. They leave the outlines of what they lie on alone.
+ * On something round they'd slide out of its middle, because they lie in front of it and one looks at the picture from the side. So their mesh says how deep
+ * behind them that middle is (its z scale), and they lie where the line from there to the eye comes through. A thing that turns away takes them along.
+ */
+const INK_VERT = `${HEAD}in vec3 position; in vec2 uv; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 cameraPosition; out vec2 vUV; out vec2 vP;
+void main() { vUV = uv; vP = position.xy; vec3 w = (modelMatrix * vec4(position, 1.)).xyz, n = modelMatrix[2].xyz, m = w - n, e = cameraPosition - m; float d = dot(n, e), l = length(n); d = abs(d) < 1e-7 ? 1e-7 : d;
+  w = mix(w, m + e * (l * l / d), smoothstep(.45, .8, abs(d) / (l * length(e) + 1e-7))); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`
+/** how far in front (above 0) or behind (below 0) the letters on something are of where one sees its middle */
+const DEEP: Partial<Record<Bit['is'], number>> = { gap: -0.12, say: BACK + 0.02, ring: -0.04 }
 const INK_FRAG = `${HEAD}in vec2 vUV; in vec2 vP; uniform sampler2D tGlyph, tNoise; uniform vec3 uInk; uniform float uOn; layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 void main() { float g = texture(tGlyph, vUV).r, w = fwidth(g) * .75 + 1e-4, n = texture(tNoise, vP * vec2(.9, 3.1)).r - .5, a = smoothstep(.5 - w, .5 + w, g + n * .045) * uOn * (1. - .16 * max(n, 0.)); if (a < .004) discard; o0 = vec4(uInk * (1. + n * .16) * a, a); o1 = vec4(0.); }`
 const DARK: V3 = [0.115, 0.055, 0.15], PALE: V3 = [0.95, 0.89, 0.78], NIGHT: V3 = [0.62, 0.6, 0.8]
 const between = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
 interface Part { mesh: Mesh; role: 'thing' | 'light' | 'dark' | 'pale'; b: Bit }
-interface Item { at: Group; body: Group; bits: readonly Bit[]; made: string; parts: Part[]; cord: Mesh | null; sling: Group | null; top: number; wide: number; /** how bright it is, what a lamp in it burns, how much of its writing is there, and where they are going */ now: V3; to: V3; paint: boolean }
+interface Item { at: Group; body: Group; bits: readonly Bit[]; made: string; parts: Part[]; cord: Mesh | null; sling: Group | null; top: number; wide: number; /** the middle of the board, seen from here, for what goes right across it */ mid: number; /** how bright it is, what a lamp in it burns, how much of its writing is there, and where they are going */ now: V3; to: V3; paint: boolean }
 interface Rope { mesh: Mesh; rest: Float32Array; of: Float32Array; uv: Float32Array }
 /** One picture with everything on it. When it's hauled up it goes as a whole, and the next one is a new one. */
 interface Flown { all: Group; flat: Group; things: Map<string, Item>; ropes: Map<string, { list: (Rope | Mesh)[]; is: Line['is'] }>; hold: Group; names: Group; tags: string; at: { x0: number; y0: number; x1: number; y1: number }; /** where its lower edge is, and is going */ foot: number; goal: number; /** 1: out of the picture, 0: it hangs */ up: number; leaves: boolean; k: number }
@@ -169,10 +178,11 @@ export class Shelf implements Show {
   board(at: { x0: number; y0: number; x1: number; y1: number } | null, tags: View['tags']): void {
     if (!at) { if (this.now) { this.now.leaves = true; this.going.push(this.now); this.now = null; this.sparks.forEach(s => s.mesh.removeFromParent()); this.sparks.clear() } return }
     let n = this.now
+    const same = !!n // the window has another size: a new flat, but it hangs there already
     if (n && (n.at.x0 !== at.x0 || n.at.x1 !== at.x1)) { this.lose(n); n = null }
     if (!n) {
       const all = new Group(), flat = this.flat(at.x1 - at.x0), hold = new Group(), names = new Group(); flat.position.x = at.x0 / DOTS
-      all.add(flat, hold, names); this.group.add(all); n = this.now = { all, flat, things: new Map(), ropes: new Map(), hold, names, tags: '', at, foot: at.y1, goal: at.y1, up: 1, leaves: false, k: 1 }; this.raise(n)
+      all.add(flat, hold, names); this.group.add(all); n = this.now = { all, flat, things: new Map(), ropes: new Map(), hold, names, tags: '', at, foot: at.y1, goal: at.y1, up: same ? 0 : 1, leaves: false, k: 1 }; this.raise(n)
     }
     n.at = at; n.goal = at.y1; this.reach(at)
     const key = JSON.stringify(tags); if (key !== n.tags) { n.tags = key; this.name(n, tags) }
@@ -208,7 +218,7 @@ export class Shelf implements Show {
   private name(n: Flown, tags: View['tags']): void {
     n.names.clear(); const list = tags.map(t => tag(t.name, t.look)), k = Math.min(1.4, ((n.at.x1 - n.at.x0) * 0.62) / Math.max(1, list.reduce((s, b) => s + b.w + 8, 0))), all = list.reduce((s, b) => s + b.w * k + 9, -9); let x = (n.at.x0 + n.at.x1) / 2 - all / 2
     for (const b of list) {
-      const g = new Group(), one = this.item([{ ...b, turn: 0 }]); g.position.set((x + (b.w * k) / 2) / DOTS, -(ARM + 17) / DOTS, 0.02); one.at.scale.setScalar(k / 1.4); g.add(one.at)
+      const g = new Group(), one = this.item([{ ...b, turn: 0 }]); g.position.set((x + (b.w * k) / 2) / DOTS, -(ARM + 17) / DOTS, 0.3); one.at.scale.setScalar(k / 1.4); g.add(one.at)
       for (const s of [-1, 1]) { const c = this.piece('short', 5, put => put('cord', 'cord', cord([[0, 0, 0], [0, 0.12, 0], [0, 0.3, 0]], 0.02, { lump: 0.08, seed: 'short' }))).clone(); c.position.set(s * (b.w * k * 0.32) / DOTS, 0.05, 0.05); g.add(c) }
       n.names.add(g); x += b.w * k + 9
     }
@@ -220,8 +230,8 @@ export class Shelf implements Show {
   }
   /** Shelves and rails run from post to post, however big the picture is drawn. */
   private across(n: Flown, i: Item): void {
-    const inner = (n.at.x1 - n.at.x0 - 2 * RIM) / 1.4 / DOTS, s = 1.4 / n.k, mid = ((n.at.x0 + n.at.x1) / 2 / DOTS - n.hold.position.x) * s
-    for (const p of i.parts) if (p.b.is === 'shelf' || p.b.is === 'rail') { p.mesh.parent!.scale.x = (inner * s) / (p.b.w * U); p.mesh.parent!.position.x = mid - i.at.position.x }
+    const inner = (n.at.x1 - n.at.x0 - 2 * RIM + 6) / DOTS, s = 1.4 / n.k, mid = ((n.at.x0 + n.at.x1) / 2 / DOTS - n.hold.position.x) * s; i.mid = mid - i.at.position.x
+    for (const p of i.parts) if (p.b.is === 'shelf' || p.b.is === 'rail') if (p.role === 'thing') { p.mesh.scale.x = (inner * s) / (p.b.w * U); p.mesh.position.x = mid - i.at.position.x - p.b.x * U } // (its numbers stay where their stones are)
   }
 
   // ---- its things
@@ -232,7 +242,8 @@ export class Shelf implements Show {
     const made = shapeOf(bits), to = levels(bits)
     if (was && was.made === made) { was.bits = bits; was.to = to; return }
     const i = this.item(bits)
-    if (was) { i.at.position.copy(was.at.position); i.at.rotation.copy(was.at.rotation); i.cord = was.cord; i.sling = was.sling; was.cord = was.sling = null; if (i.cord) i.at.add(i.cord); if (i.sling) i.at.add(i.sling); was.at.removeFromParent(); this.cut(was) } else if (i.paint) i.now = [to[0], to[1], 0]
+    if (was) { i.at.position.copy(was.at.position); i.at.rotation.copy(was.at.rotation); i.cord = was.cord; i.sling = was.sling; was.cord = was.sling = null; if (i.cord) i.at.add(i.cord); if (i.sling) i.at.add(i.sling); was.at.removeFromParent(); this.cut(was) }
+    if (i.paint) i.now = [to[0], to[1], 0]
     n.hold.add(i.at); n.things.set(k, i); this.across(n, i); this.light(i)
   }
   private item(bits: readonly Bit[]): Item {
@@ -243,19 +254,24 @@ export class Shelf implements Show {
       for (const [role, draw] of [['thing', B.draw], ['light', B.lit]] as const) if (draw) for (const m of this.piece(`${size} ${role}`, seedOf(size) % 97, put => draw(put, w, h, b)).children) { const mesh = (m as Mesh).clone(); g.add(mesh); parts.push({ mesh, role, b }) }
       const own = written({ ...b, x: 0, y: 0 }); if (own.length) for (const pale of [false, true]) {
         const list = own.filter(q => q.pale === pale || (b.is === 'lamp' || b.is === 'house' || b.is === 'tile') && !pale); if (!list.length || (pale && (b.is === 'lamp' || b.is === 'house' || b.is === 'tile'))) continue
-        const mesh = new Mesh(this.written(list), this.ink(DARK, 1)); mesh.position.z = B.face; mesh.renderOrder = 4; mesh.frustumCulled = false; g.add(mesh); parts.push({ mesh, role: pale ? 'pale' : 'dark', b })
+        const mesh = new Mesh(this.written(list), this.ink(DARK, 1)); mesh.position.z = b.front ? 0.27 : typeof B.face === 'number' ? B.face : B.face(w, h); mesh.scale.z = b.front ? 0.09 : b.is === 'lamp' ? mesh.position.z : DEEP[b.is] ?? 1e-4; mesh.renderOrder = 4; mesh.frustumCulled = false; g.add(mesh); parts.push({ mesh, role: pale ? 'pale' : 'dark', b })
       }
       body.add(g)
     }
     const top = Math.max(0, ...bits.filter(b => b.is !== 'nail').map(b => b.h / 2 - b.y)), main = bits.find(b => b.is !== 'nail') ?? bits[0]!, to = levels(bits)
-    return { at, body, bits, made: shapeOf(bits), parts, cord: null, sling: null, top: top * U, wide: main.w * U, now: [...to], to, paint: bits.every(b => b.is === 'say') }
+    return { at, body, bits, made: shapeOf(bits), parts, cord: null, sling: null, top: top * U, wide: main.w * U, mid: 0, now: [...to], to, paint: painted(bits) }
   }
   pose(k: string, p: Pose): void {
     const i = this.now?.things.get(k); if (!i) return
     const reach = 1.1, x = p.x * U + Math.sin(p.lean) * reach, y = -p.y * U + (1 - Math.cos(p.lean)) * reach
     i.at.position.set(x, y, p.z * U); i.at.rotation.z = p.lean; i.body.rotation.y = (p.turn * Math.PI) / 180
-    if (i.bits.some(b => b.is === 'shelf' || b.is === 'rail')) this.across(this.now!, i)
+    const board = built(i.bits); if (board) this.across(this.now!, i)
     if (i.paint) return
+    if (board) { // a shelf is let down on two ropes, one near each post
+      if (p.cord > 0 && !i.sling) { i.sling = new Group(); for (const s of [-1, 1]) { const c = this.piece('lift', 9, put => put('lift', 'cord', cord([[0, 0, 0], [0, 5, 0], [0, 10, 0]], 0.024, { lump: 0.08, seed: 'lift' }))).clone(); c.name = String(s); i.sling.add(c) } i.at.add(i.sling) }
+      if (i.sling) { const n = this.now!, half = ((n.at.x1 - n.at.x0) / 2 - RIM - 26) / DOTS * (1.4 / n.k); i.sling.visible = p.cord > 0; i.sling.position.y = (1 - hand(p.cord)) * 7; for (const c of i.sling.children) c.position.x = i.mid + Number(c.name) * half }
+      return
+    }
     if (p.cord > 0) { // two ropes hold it at its upper corners, one goes up from there and out of the picture
       if (!i.cord) { i.cord = this.rope('cord'); i.at.add(i.cord) }
       if (!i.sling) { const w = Math.max(0.2, Math.min(1.1, i.wide * 0.72)); i.sling = this.piece(`sling ${w.toFixed(1)}`, 9, put => { for (const s of [-1, 1]) put('arm' + s, 'cord', cord([[(s * w) / 2, 0, 0], [(s * w) / 4, 0.12, 0], [0, 0.24, 0]], 0.02, { lump: 0.08, seed: 'sling' + s })); put('ring', 'strap', bolt([0, 0.24, 0.01], [0, 0, 1], 0.05)) }).clone(); i.at.add(i.sling) }
@@ -362,11 +378,11 @@ export class Shelf implements Show {
 
 /** no two of these look the same */
 const VARIED = new Set<Bit['is']>(['stone', 'card', 'crate', 'block'])
-const shapeOf = (bits: readonly Bit[]): string => JSON.stringify(bits.map(({ glow: _g, here: _h, dim: _d, ...b }) => b))
+const shapeOf = (bits: readonly Bit[]): string => JSON.stringify(bits.map(({ glow: _g, here: _h, dim: _d, off: _o, ...b }) => b))
 /** How bright a thing is, how much the lamp in it burns, and that its writing is there. */
 function levels(bits: readonly Bit[]): V3 {
   const l = bits.find(b => b.glow !== undefined), out = bits.some(b => b.dim)
-  return [out ? 0.12 : l?.is === 'house' ? [0.42, 0.8, 1][l.glow!]! : 1, l ? [0, 0.45, 1][l.glow!]! : 1, 1]
+  return [out ? 0.12 : l?.is === 'house' ? [0.42, 0.8, 1][l.glow!]! : 1, l ? [0, 0.45, 1][l.glow!]! : 1, bits.some(b => b.off) ? 0 : 1]
 }
 const hand = (t: number): number => { const u = Math.max(0, Math.min(1, t)); return u * u * u * (10 - 15 * u + 6 * u * u) }
 /** Lay a rope along these points. Every corner of it knows how far along it is and on which side, so it only has to be carried there. */

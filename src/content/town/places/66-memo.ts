@@ -27,7 +27,7 @@ export const place: Place = {
         ],
         answers: [
           'def drop(floor):\n    print("PLOP")\n    return floor * 3\n\nfor floor in asked:\n    if floor not in book:\n        book[floor] = drop(floor)\n    print(book[floor])',
-          'def drop(floor):\n    print("PLOP")\n    return floor * 3\n\nfor floor in asked:\n    if floor in book:\n        print(book[floor])\n    else:\n        metres = drop(floor)\n        book[floor] = metres\n        print(metres)',
+          'def drop(floor):\n    print("PLOP")\n    return floor * 3\n\nfor floor in asked:\n    if floor in book:\n        print(book[floor])\n    else:\n        meters = drop(floor)\n        book[floor] = meters\n        print(meters)',
         ],
         wrong: [
           { code: 'def drop(floor):\n    print("PLOP")\n    return floor * 3\n\nfor floor in asked:\n    print(drop(floor))', slip: 'drops a stone for every question, even the same one' },
@@ -38,7 +38,7 @@ export const place: Place = {
       },
       ask: 'How deep is it, they all ask. Every time, another stone.',
       job: 'Show how deep each floor in `asked` is. When it is in `book`, show what is written there. When it is not, call `drop(floor)`, which says `PLOP`, and write what comes back in `book`.',
-      given: { asked: 'floors people ask about, in order', book: 'metres already written down, by floor' },
+      given: { asked: 'floors people ask about, in order', book: 'meters already written down, by floor' },
       opener: {
         kind: 'carry',
         code: 'book = {"tea": 4}\ndef price(item):\n    if item in book:\n        return book[item]\n    print("ask the cook")\n    return 9\n\nprice("soup")\nprice("soup")',
@@ -88,7 +88,7 @@ export const place: Place = {
         kind: 'toy',
         code: 'written = {{0|0..5}}\ndef questions(n):\n    if n == written or n < 2:\n        return 1\n    return 1 + questions(n - 1) + questions(n - 2)\n\nprint(questions(6))',
         goal: '9',
-        ask: 'Which written page saves the most? Make it say 9.',
+        ask: '`questions(6)`: which written page brings it down to 9?',
       },
       tell: ['Each question asks two more. One answer can be written down already.', 'One page saved me sixteen questions. Nobody has written the others yet.'],
       scrap: {

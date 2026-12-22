@@ -224,12 +224,12 @@ export const place: Place = {
       ask: 'Inside the big tune is the small tune. Twice, I counted.',
       job: 'Write `tune(n)`. It returns a list of notes: the whole tune for `n - 1`, then the note `n`, then the tune for `n - 1` once more. When `n` is 0, return `[]`.',
       given: { n: 'the highest note in the tune' },
-      done: 'Seven notes. The neighbours know four of them by now.',
+      done: 'Seven notes. The neighbors know four of them by now.',
     },
     {
       uses: { '66.self.nested': 1, '66.self.trust': 0.7, '65.type.join': 0.4, '65.list.build': 0.3 },
       picture: { as: 'nest', of: 'items' },
-      who: 'A traveller with bags',
+      who: 'A traveler with bags',
       task: {
         mode: 'function',
         starter: 'def outline(items):\n    pass',
