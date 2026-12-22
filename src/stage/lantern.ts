@@ -318,7 +318,8 @@ export function lantern(names: readonly string[], v: Val, o: { given?: boolean; 
   parts = []
   const d = draw(v), mine = parts; parts = []
   const tags = names.map((n, i) => ({ n, tilt: (n.length + i) % 2 ? 1.6 : -1.8 }))
-  const small = o.small ?? 9, name = (n: string, size = 11.5): number => n.length * size * ADV + 13, note = o.note ? noteOf(o.note.replaceAll('`', ''), small, Math.max(name(names[0]!, named(small)) - 13, names.length > 1 ? 0 : d.w * 0.9, 56)) : undefined
+  const small = o.small ?? 9, name = (n: string, size = 11.5): number => n.length * size * ADV + 13, text = o.note?.replaceAll('`', ''), least = Math.max(name(names[0]!, named(small)) - 13, names.length > 1 ? 0 : d.w * 0.9)
+  let note = text ? noteOf(text, small, Math.max(least, 56)) : undefined; if (note && note.rows.length > 3) note = noteOf(text!, small, Math.max(least, 78)) // (rather a wider paper than four short lines)
   const wide = tags.map((t, i) => (i || !note ? name(t.n) : Math.max(name(t.n, named(small)), note.wide + 15)))
   const total = wide.reduce((a, b) => a + b, 0) + 4 * Math.max(0, tags.length - 1)
   const w = Math.max(d.w, total)

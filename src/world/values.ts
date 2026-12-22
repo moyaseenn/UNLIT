@@ -31,7 +31,7 @@ const RULES: Record<string, Rule> = {
   int: [GOLD, PAPER], float: [GOLD, PAPER], str: ['lampRose skin', PAPER], other: ['lampRose skin', PAPER], bool: ['lampMint skin', PAPER], off: ['#4a50a0 cloth', PAPER], none: ['#343a80 cloth', PAPER], fn: [GOLD, PAPER],
   cord: ['hemp rope', { ink: 1 }], cap: ['dark planks', { ink: 1 }], iron: ['iron metal', { ink: 1 }], pale: ['#fff4dc cloth', { wear: 0, lines: 0.12, ink: 1.2 }],
   '#d98a4b': ['#b06a34 planks', { wear: 0.4, lines: 0.5, ink: 1.4 }], '#c9c0f2': ['#ded2ff planks', { wear: 0.3, lines: 0.5, ink: 1.4 }], '#93e0b8': ['#4fa184 planks', { wear: 0.4, lines: 0.5, ink: 1.4 }], '#f2674e': ['#b8452f planks', { wear: 0.4, lines: 0.5, ink: 1.4 }],
-  '#a9d8ef': ['noteBlue skin', { wear: 0.1, lines: 0.1, ink: 1.4 }], '#fdf0d2': ['note skin', { wear: 0.1, lines: 0.1, ink: 1.4 }], board: ['#e6b87c planks', { wear: 0.2, lines: 0.2, ink: 1.6 }], wall: ['#f0c98c planks', { wear: 0.3, lines: 0.4, ink: 1.4 }], foot: ['#e6c088 plank', { wear: 0.2, lines: 0.06, ink: 1.3 }], roof: ['#b8452f planks', { wear: 0.4, lines: 0.5, ink: 1.6 }],
+  '#a9d8ef': ['noteBlue skin', { wear: 0.1, lines: 0.1, ink: 1.4 }], '#fdf0d2': ['note skin', { wear: 0.1, lines: 0.1, ink: 1.4 }], board: ['#e6b87c plank', { wear: 0.15, lines: 0.06, ink: 1.6 }], wall: ['#f0c98c plank', { wear: 0.15, lines: 0.06, ink: 1.4 }], foot: ['#e6c088 plank', { wear: 0.2, lines: 0.06, ink: 1.3 }], roof: ['#b8452f planks', { wear: 0.4, lines: 0.5, ink: 1.6 }],
 }
 const rect = (w: number, h: number): V2[] => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]
 
