@@ -58,6 +58,8 @@ export class Friend {
   /** nothing comes from their laptop any more: they stand where they stood and their flame burns low, until they're back or really gone */
   low = false
   private dim = 0
+  /** how many seconds they have waited for their paint so far */
+  private waits = 0
   /** where they are, as we draw them: along the street, and how high */
   at: { x: number; y: number } | null = null
   /** where their laptop says they are, and what holds them */
@@ -99,7 +101,8 @@ export class Friend {
   /** now: our clock. raise: they hold their lantern up, because they are writing. room: what they have to leave free. lift: our own platform, when they are on theirs: then they are as high over ours as they are over theirs */
   update(dt: number, now: number, raise: boolean, room: Room | null, lift: Ledge | null): void {
     if (!this.here) return
-    const at = this.glide.at(now) as [...spot: Spot, deep?: number] | null
+    // right after they've come their paint is still on its way. Nobody is seen all in one red, and nobody waits longer than three seconds for it either
+    const at = this.kid.there || (this.waits += dt) > 3 ? this.glide.at(now) as [...spot: Spot, deep?: number] | null : null
     if (!!at !== this.drawn) this.see(!!at)
     if (!at) return
     const under = this.lift.at(now), floor = under && under[1]! > 0.5 ? under[0]! / under[1]! : null, before = this.floor, stepped = (floor === null) !== (before === null); this.floor = floor
