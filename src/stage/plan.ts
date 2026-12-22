@@ -47,7 +47,7 @@ export interface Plan {
   nights: Rect
   wire: Rect
   slip: Rect
-  /** the face of the sign, planks times lines */
+  /** the face of the sign: a plank for every line, and bare wood over and under them */
   text: Rect
   /** the whole sign with its frame */
   sign: Rect
@@ -63,8 +63,10 @@ export interface Plan {
 /** The code font: one letter is 0.6 of its size wide. A plank is 1.62 high. */
 export const LETTER = 0.6
 export const LINE = 1.62
-/** Paint around the code, in sizes of a letter: Glim stands on the left. One plank stays empty for a line more. */
-export const FACE = { left: 1.9, right: 1.2, more: 1 }
+/** Bare wood left and right of the code, in sizes of a letter: Glim stands on the left. */
+export const FACE = { left: 1.9, right: 1.2 }
+/** Bare wood over the first line, and just as much under the last one. On top of the words of a single line there is room for Glim. */
+const air = (lines: number): number => (lines < 2 ? 1.2 : 0.8)
 /** the frame round the face, in sizes of a letter */
 const FRAME = { side: 0.8, top: 0.62, low: 0.62 }
 
@@ -83,9 +85,8 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
   if (wide) return site(w, h, u, edge)
 
   const { cols, says, lamps } = need
-  const planks = need.lines + FACE.more
   const top = h * (need.lines > 9 ? 0.235 : 0.27), low = h * 0.905
-  const across = cols * LETTER + FACE.left + FACE.right + FRAME.side * 2, down = planks * LINE + FRAME.top + FRAME.low
+  const across = cols * LETTER + FACE.left + FACE.right + FRAME.side * 2, down = need.lines * LINE + 2 * air(need.lines) + FRAME.top + FRAME.low
   const broad = w * (cols > 60 ? 0.6 : cols > 44 ? 0.57 : 0.54) - edge
   // Under the sign hang the small letters, and under them stays room for what Glim says.
   const under = u * (need.lines > 9 ? 6.5 : 11)
@@ -153,6 +154,6 @@ function site(w: number, h: number, u: number, edge: number): Plan {
 
 /** Letters when somebody writes more than was expected: still inside the sign's face. */
 export function letters(p: Plan, lines: number, cols: number): number {
-  const wide = (p.text.x1 - p.text.x0) / (cols * LETTER + FACE.left + FACE.right), tall = (p.text.y1 - p.text.y0) / (lines * LINE)
+  const wide = (p.text.x1 - p.text.x0) / (cols * LETTER + FACE.left + FACE.right), tall = (p.text.y1 - p.text.y0) / (lines * LINE + 0.8)
   return Math.max(11, Math.min(p.code, wide, tall))
 }
