@@ -1,19 +1,12 @@
-# Where UNLIT stands (read this first)
+# Where UNLIT stands
 
-Last written: Monday Dec 21, 2026, 9:55 PM CST. The bar is docs/ASKS.md, newest message first. If this file and the code disagree, the code is right.
+## Right now (Monday Dec 21, 10:30 PM): finished tonight, by 1 AM
 
+The newest orders are messages 14, 15 and 16 in docs/ASKS.md. The real game (this folder, branch main) opens at any minute: nobody edits here. Everybody has a copy in ~/Developer/unlit-try/live/<name> (git worktrees, branch live/<name>), hands a piece in with tools/ready.mjs, and tools/land.mjs (running, log .cache/land.log, pid .cache/land.pid, order .cache/order.txt) merges one at a time, packs it into one file, opens title and six islands, and only then moves main. Every version that opened has a tag opens-HHMM and is packed as dist/UNLIT.html.
 
+Who (ids in the lead's summary): play (doors, saves, title, then two laptops by 12:30), words (ten git houses), engine (sky, moon, water, awnings), street (shadows), people-c (gull, cat, two players), people-a (townspeople), watcher (tools/watch/houses.mjs plays every house), java-one and java-two (Cogwick's 24 houses), gates (Great Moths, since 10:28), lead (ferry, src/game/ferry.ts). Finished: art A, art B, tower, attached.
 
-## Right now (Mon Dec 21, 9:55 PM): the new look and the coding part, side by side, in the real game
-Mo's message 13 (`docs/ASKS.md`) set a new order at 9:45 PM. Two rules come before everything: research first (one page per thing in `docs/research/real/`), and real physics. `docs/NEXT.md` is the plan, with the two percents.
-
-- **The painted look is switched on in the real game** since 9:51 PM (`World.usePaint()` before `w.open`, `?plain` leaves it off, new strips come in with `node tools/paint/bring.mjs`). People, animals, water, sky, moon, awnings and a few patterns still have the old look. Not committed yet, engine is still fixing the light.
-- **The coding part runs again**: "play" makes the opening, the saving and the one file, "words" writes the Radio Tower's floors 2 and 3, the beacon and its returns, then the other houses. Brief: `~/Developer/unlit-try/BRIEF-coding.md`.
-- **The Radio Tower's five faults** from the first small round (0 of 4 fresh judges said "same artist", all four put it closest to her): light and wood are solved, metal, worn paint, stone and cloth are being finished. One fresh look, then the style is done.
-- **Living things**: gull, then cat, then our two players (people C and people A), each with a research page and a checker.
-- **Physics**: "attached" builds one wind and a small solver in `src/physics/`, "street" gets lamps and real shadows after the stone.
-- **What's paused** and where each job stopped: `docs/paused/*.md`. The four old workflows stay stopped, fresh agents read those notes.
-- **The practice house passed at 8:49 PM** (two of eight fresh AI judges found Krahn's, six took ours for the original). Everything about it: `~/Developer/unlit-try/table/`, how to paint: `docs/ART.md`.
+Every 15 minutes the lead checks everybody and sends Mo one line, every 30 minutes a picture. 12:30 to 1:00 is only checking.
 
 ## Before that (Mon Dec 21, 5:05 PM)
 - **The opening runs**: `src/game/` (`cold-open.ts`, `door.ts`, `game.ts`), film it with `node tools/film.mjs`. Played by the machine only.

@@ -36,10 +36,10 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
     const moments = s.album ? toMoments(run.trace) : []
     const repo = moments.at(-1)?.repo
     if (repo) s.album!.draw(repo, true)
-    const out = run.error ? '' : s.album ? onWall(moments.at(-1)?.screen ?? '') : run.out.replace(/\n$/, '')
+    const out = run.error ? '' : s.album ? onWall(moments.at(-1)?.screen ?? '') : run.out.trimEnd()
     host.board.got(out ? shapeOf(out, true) : null)
     if (run.error) s.glim('I cannot read that. Turn it on.', 'down')
-    if (mine === asked && !run.error && out === o.goal) done()
+    if (mine === asked && !run.error && out === o.goal.trimEnd()) done()
   }
   const turn = (d: number): void => {
     const next = Math.max(0, Math.min(dials[on]!.options.length - 1, at[on]! + d))
