@@ -19,6 +19,8 @@ export class Talk {
   private off = { on: false, x: 0, y: 0, looks: 0 }
   /** how fast we run along the street right now, in metres a second, where we were, and how near we have come to whoever talks */
   private run = 0; private was = NaN; private near = Infinity
+  /** we have stood beside them and run on: nobody opens a paper behind our back */
+  private leaves = false
   constructor(private g: Game) {
     g.each(dt => this.step(dt))
   }
@@ -31,8 +33,8 @@ export class Talk {
     const off = this.off; this.who = who; this.left = readingTime(text) / 1000 + more; this.near = Infinity
     const w = this.g.world, i = w.island.strip.lotAt(who.along).i
     this.say.show(text, () => this.mouth(who, off), {
-      along: true, ready: () => who.there, within: { x0: 14, y0: 14, x1: innerWidth - 14, y1: innerHeight * 0.86 },
-      clear: () => { const k = w.kid.group.position; return { keep: this.taken(who, i), spare: [...[i - 1, i, i + 1].flatMap(n => names(w, n)).map(box => ({ box, price: 1500 })), { box: this.ahead(around(w, [k.x, k.y + 0.6, k.z], 0.5, 0.8, 0.7)), price: 160 + 240 * Math.min(3, Math.abs(this.run)) }, { box: around(w, [k.x, k.y + OVER, k.z], 0.7, 0.9, 0), price: 40 }] } },
+      along: true, ready: () => who.there && !this.leaves, within: { x0: 14, y0: 14, x1: innerWidth - 14, y1: innerHeight * 0.82 },
+      clear: () => { const k = w.kid.group.position; return { keep: [...this.taken(who, i), ...[i - 1, i, i + 1].flatMap(n => names(w, n))], spare: [{ box: this.ahead(around(w, [k.x, k.y + 0.6, k.z], 0.5, 0.8, 0.7)), price: 160 + 240 * Math.min(3, Math.abs(this.run)) }, { box: around(w, [k.x, k.y + OVER, k.z], 0.7, 0.9, 0), price: 40 }] } },
     })
   }
   /** A box as wide as one metre round us, and as far as we get in the next second: nobody's paper opens right where we're about to run. */
@@ -60,6 +62,7 @@ export class Talk {
     if (!this.who) return
     // whoever has stood beside them and walks on has heard enough: their paper rolls shut and doesn't come along behind them
     const off = Math.abs(this.who.along - x), left = this.near < 3 && off > Math.max(4.5, this.near + 3); this.near = Math.min(this.near, off)
+    this.leaves = this.near < 3 && off > this.near + 0.5 && Math.abs(this.run) > 1.5 && (x - this.who.along) * this.run > 0
     const o = this.off, to = besideUs(this.g.world, mouthOf(this.g.world, this.who)), q = Math.min(1, dt * 14)
     o.x += ((to?.x ?? 0) - o.x) * q; o.y += ((to?.y ?? 0) - o.y) * q; if (to) o.looks = to.looks; o.on = !!to || Math.hypot(o.x, o.y) > 1.5
     this.left -= dt

@@ -27,6 +27,15 @@ function wholeOfIt(k: Look): Told | undefined {
   return { species: 'wrong-jar', say: `${k.L} takes \`${all.id}\`, and that is all of them. \`${one}\` is one of them.`, more: `Every time round, \`${one}\` is the next one. Work with that.` }
 }
 
+/** `total = total + 1` in a loop, on a night that needs all of them added up. */
+function counts(k: Look): Told | undefined {
+  const rows = rowsOf(k.c.code), at = Number(/\d+/.exec(k.L)?.[0] ?? 0), row = (rows[at - 1] ?? '').replace(/#.*|\/\/.*/, '')
+  if (!/^\s*([A-Za-z_]\w*)\s*(?:\+=\s*1|=\s*\1\s*\+\s*1|=\s*1\s*\+\s*\1|\+\+)\s*;?\s*$/.test(row)) return undefined
+  const edge = row.search(/\S/), loop = rows.slice(0, at - 1).findLast(r => /^\s*(?:for|while)\b/.test(r) && r.search(/\S/) < edge); if (!loop) return undefined
+  const one = /^\s*for\s+(\w+)\s+in\b/.exec(loop)?.[1] ?? /^\s*for\s*\(\s*\w+\s+(\w+)\s*:/.exec(loop)?.[1]
+  return { species: 'wrong-hook', say: `${k.L} adds \`1\` in each round. That counts them, and this night needs them added up.`, more: one ? `Every time round, \`${one}\` is the next one. Add that, and they add up.` : 'Adding up the things and counting the things are two different jobs.' }
+}
+
 const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
   // Questions
   edge: ['edge', k => {
@@ -147,7 +156,7 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
   }],
   frozen: ['frozen-answer', k => (k.slip.now === '[ ]'
     ? { say: [`${k.L} looks in place ${k.code} in every round. The loop moves on, and that place does not.`], more: 'The name behind `for` is the one that changes from round to round.' }
-    : { say: [`${k.L} says ${k.code}. It says ${k.code} every night, whatever I am given.`, `${k.L} has a value typed into it, so it is the same every night.`], more: 'The names you are given change from night to night. A typed value never does.' })],
+    : counts(k) ?? { say: [`${k.L} says ${k.code}. It says ${k.code} every night, whatever I am given.`, `${k.L} has a value typed into it, so it is the same every night.`], more: 'The names you are given change from night to night. A typed value never does.' })],
   quoted: ['name-tag', k => {
     const { was, watch } = k.slip, more = 'Quotes mean say exactly this. Without them, a name gives its value.'
     if (was === 'value') return { say: [`${k.L} gives the value of ${k.code}, ${k.gave}. The sign has the word itself there.`, `${k.L} gives the value of ${k.code}. The sign has the word itself there.`], more }
@@ -232,9 +241,9 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
     return { say: [old && by && `${k.L} adds ${by} to ${old}, the value from before.`, `${k.L} adds to the value from before.`], more: '`+=` adds to the old value. `=` puts a new one in its place.' }
   }],
   count: ['wrong-hook', k => {
-    const s = k.slip.watch, plus = s.k === 'aug' && s.op === '+', more = 'Adding up the things and counting the things are two different jobs.'
+    const s = k.slip.watch, plus = s.k === 'aug' && /^\+=?$/.test(s.op), more = 'Adding up the things and counting the things are two different jobs.'
     if (k.slip.was !== 'one') return { say: [k.parts[1] && `${k.L} adds ${k.parts[1]}, the value itself. Counting adds \`1\` each time.`, `${k.L} adds the value itself. Counting adds \`1\` each time.`], more }
-    if (plus && loopAround(k)) return { say: `${k.L} adds \`1\` in each round. That counts them, and this night needs them added up.`, more }
+    const counted = counts(k); if (counted) return counted
     return { species: 'frozen-answer', say: `${k.L} ${plus ? 'adds `1`' : 'works with `1`'} every time, whatever I am given.`, more: 'The names you are given change from night to night. A typed value never does.' }
   }],
   shared: ['twin', k => {
