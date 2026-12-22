@@ -79,7 +79,7 @@ vec4 paintAt(out float k, out vec3 full, out float cover) {
     { vec2 at = vEdge, dA = dFdx(at), dB = dFdy(at), gA = dFdx(vUV), gB = dFdy(vUV); float um = length(gA) / max(length(dA), 1e-6), tl = 1.25 / vP.y, r0 = floor(vH.y * vP.y);
       vec2 ex = vec2(dA.x / vR.x, dA.y / 1.25), ey = vec2(dB.x / vR.x, dB.y / 1.25); k = max(length(ex * vec2(1024., 256.)), length(ey * vec2(1024., 256.)));
       vec4 w = textureGrad(tPaint, vec3((at.x + vH.z * vR.x) / vR.x, (r0 + abs(mod(at.y / tl, 2.) - 1.) * .996 + .002) / vP.y, vP.x), ex, ey);
-      float near = sat(1.5 - k * .5), rag = ((w.r - .5) * .20 + (noise(at * 2.3) - .5) * .07) * near, g = texture(tGlyph, vUV).r, e = fwidth(g) * .75 + 1e-4, body = smoothstep(.5 - e, .5 + e, g + rag);
+      float near = sat(1.5 - k * .5), rag = clamp((w.r - .5) * .20 + (noise(at * 2.3) - .5) * .07, -.055, .01) * near - .012, /* never so ragged that the eye of an e closes or its thin bar goes away: it read as a c */ g = texture(tGlyph, vUV).r, e = fwidth(g) * .75 + 1e-4, body = smoothstep(.5 - e, .5 + e, g + rag);
       float g2 = texture(tGlyph, vUV - vec2(.016, .020) * um).r, shade = smoothstep(.5 - e, .5 + e, g2 + .02) * (1. - body); // under every letter, down to the right, the painter's thin dark shade
       float bare = rubbed(w.b, vLook.x, k) * near; body *= 1. - .9 * bare; cover = max(body, shade * .80); full = vec3(.5);
       return vec4(mix(.5, w.r, .9), max(shade * (1. - body), lines(w.g, vDrawn, k) * .30), 0., 0.); }

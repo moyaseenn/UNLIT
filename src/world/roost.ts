@@ -4,13 +4,13 @@
  * its feet. So nobody trusts those numbers: when a house is finished, a line
  * from above finds what is really there.
  */
-import type { Sink, V3 } from './pen'
+import type { V3 } from './pen'
 
 /** How high the thing is that lies under (or just above) this place in the world, or null when there is only air. up, down: how far it may be from where somebody thought it was. */
-export function under(drawn: readonly (Sink | undefined)[], at: V3, up = 0.5, down = 1.2): number | null {
+export function under(drawn: readonly { p: ArrayLike<number>; i: ArrayLike<number> }[], at: V3, up = 0.5, down = 1.2): number | null {
   let best: number | null = null; const [x, y, z] = at
   for (const k of drawn) {
-    if (!k) continue; const P = k.p, I = k.i
+    const P = k.p, I = k.i
     for (let f = 0; f < I.length; f += 3) {
       const a = I[f]! * 3, b = I[f + 1]! * 3, c = I[f + 2]! * 3, ax = P[a]! - x, az = P[a + 2]! - z, bx = P[b]! - x, bz = P[b + 2]! - z, cx = P[c]! - x, cz = P[c + 2]! - z
       if ((ax > 0 && bx > 0 && cx > 0) || (ax < 0 && bx < 0 && cx < 0) || (az > 0 && bz > 0 && cz > 0) || (az < 0 && bz < 0 && cz < 0)) continue

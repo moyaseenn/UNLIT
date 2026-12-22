@@ -277,3 +277,58 @@ Tried wrong, and what it said: `type(found)` without print: "The sign has 2 line
 Smiled: "A label with its own little fence. I approve."
 
 Not played yet: the other lights and the last one. I start this house fresh with the new coding screen.
+
+# Third round: from the title on, for Wednesday (Dec 22, from 4:00 AM)
+
+New game, one save, houses in order. Houses 1 to 3 in the 4:01 file without one reload, house 4 and 5 in the 4:37 file, house 6 in the 5:27 file with the same save. Pictures: `~/Developer/unlit-try/shots/beginner/go`. On every light I made at least one mistake on purpose, the one I'd really make. "Stuck" = nothing on the screen told me what to change. "Guessed" = I got it, but nobody had shown it to me, so it counts as not taught.
+
+**The save:** closed in the middle of house 6, opened a newer file. Same spot, all my lights on, my own sentences on the signs, map says "5 of 40 lit". I haven't found a place where I can read my old programs again.
+
+## Opening
+Not stuck. The arrows are on the screen, "← the lift", then up. I'd say: "ooh". Nothing to guess.
+
+## House 1, Radio Tower. Stuck 2 of 4, bored 0
+- **Light 1:** fine. I typed "is anybody there" and it hung on the house. "That's MY sentence."
+- **Light 2: stuck.** I wrote `i am bo` without print. Glim: "I can follow line 1 up to `am`. From there on it makes no sense to me." and "The trouble often begins a little earlier." I looked at Glim, at the paper, at the hint. Nothing says "print is missing" (`19a`, `19b`). `print(i am bo)` got a very good answer with an example. The word `the` was yellow like print, so I thought it was a command (`20b`).
+- **Light 3: stuck.** `print(\"where are you\")` got the same sentence as above (`26a`, `26b`).
+- **Light 4:** alone, second try. "Under NURA CALLING the sign has no empty line. An empty print makes one." Perfect. The end ("one of them blinks like my sister") gave me goosebumps.
+
+## House 2, Ferry Office. Stuck 0, bored 0
+- **Light 1:** fine, only the yellow line went right through the code, like crossed out (`33-3`).
+- **Light 2:** fine. `thing = "one sock"`: "It was mine. I would like it back."
+- **Light 3:** "Big S and small s are two names. Nobody hung up a stop." Got it at once.
+- **Light 4:** alone, first try. "That last one. Say it again. Slowly." I didn't get, because the night with the man in uniform was gone in a second (`46a`).
+
+## House 3, The Crane. Stuck 1, bored 0
+- **Light 1: stuck.** I wrote `crates 2` with nothing between, and Glim talked about something else.
+- **Light 2:** "Your program works it out and never hangs it up, so nothing moves." Great.
+- **Light 3:** "Nobody hung up a `lunch`, so there is no hook." But there is a hook on my board. Helped by the hint (page, mark, page), that one shows the trick with something else.
+- **Light 4:** alone, second try. `you = her` / `her = you`, then Why? "Your program writes over the first number, so both end up side by side." I thought of `old = you` myself and was proud. Riding up on my own number is the best thing in the first three houses.
+
+## House 4, Sweet Boat. Stuck 1 and a half, bored 0
+- **Light 1:** `"cups", cups` puts a word and a number on one line. I forgot the comma, Glim told me exactly. The answers have a reason now ("I work that out first. What comes out goes up.").
+- **Light 2: half stuck.** "You first. Count it in your head and type both lines." I didn't see where to type. After two wrong tries the 7 just appears without a reason. `print("soon", now = now - 4)`: "One = saves a value, it asks nothing." Nobody has asked anything yet in this house (`95c`).
+- **Light 3: stuck** when I left out the #. "Line 1 says `sweets`, and I do not know that word." (`101c`). A wrong number in the note got the best answer of the whole game: "The note says 20. The sign says 24. One of the two is wrong."
+- **Light 4:** alone, third try. She gives me a sweet at the end and I may keep it.
+
+## House 5, Customs House. Stuck 1, bored 0
+- **Light 1:** "Type a number that proves Inspector Dov wrong." This is the most fun kind of question. 25, then 20. "Twenty is not less than twenty. So that was my sign."
+- **Light 2:** `flag == "red" or "blue"`: "That is half a question, and it counts as yes." Got it.
+- **Light 3:** `and < 12`: a small example (`n > 2 and n < 9`) under the sentence. Please everywhere.
+- **Light 4: stuck.** The paper says "bag and box together", so I wrote `bag and box <= 20`. "Ask that question yourself, out loud." Out loud twelve and nine is 21. Nothing says that `and` doesn't add (`131a`, `131b`). Then `bag + box`. Alone: yes, third try.
+
+## House 6, The Drawbridge. Stuck 0, guessed 1, bored 0
+- **Light 1:** `if` / `else` with the snow, sled or bike. `mast >= 4`: "Your program lifts it for the singing boat too, and exactly 4 fits under."
+- **Light 2: guessed.** Lines push themselves in, but nobody says how to get back to the edge. The hint says "go back to the edge", not with which key. I clicked in front of the line and pressed delete, and it jumped out. "Your program pushes the CLUNK in, so small boats hear nothing and Grandpa wakes up." is wonderful.
+- **Light 3:** `elif`. Twelve proves Wen wrong: "It said yes at 3 already. So it never got to the ten." Then I made three mistakes in a row on purpose and all three answers told me what to do.
+- **Light 4:** alone, third try (`fog = True`, then the mast before the fog: "a tall ship sails straight into the fog"). "He opened one eye. He said, good bridge." Best ending of the street.
+
+| House | understood | fun | where to look | what next |
+|---|---|---|---|---|
+| 1 | 5 | 5 | 4 | 4 |
+| 2 | 5 | 5 | 4 | 5 |
+| 3 | 5 | 5 | 4 | 4 |
+| 4 | 5 | 5 | 4 | 4 |
+| 5 | 5 | 5 | 4 | 5 |
+| 6 | 5 | 5 | 4 | 5 |
+

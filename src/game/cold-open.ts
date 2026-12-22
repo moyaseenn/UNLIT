@@ -32,7 +32,7 @@ export async function coldOpen(g: Game): Promise<void> {
   g.push = { right: true }
   await Promise.race([g.until(() => g.input.moved), g.wait(2.6)])
   g.push = null
-  if (!g.input.moved) g.hints.show('run', () => { const p = w.kid.group.position; return [p.x, p.y + 2.5, p.z] }, ['←', '→', 'space'])
+  if (!g.input.moved) g.hints.show('run', () => { const p = w.kid.group.position; return [p.x, p.y, p.z] }, ['←', '→', 'space'], '', true)
   await g.until(() => g.input.moved)
   g.hints.hide('run')
 

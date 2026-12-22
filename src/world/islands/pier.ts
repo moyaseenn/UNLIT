@@ -111,7 +111,7 @@ const market: SetPiece = {
     k.pot(-6.0, 1.0, 1.1, 'bloom'); k.barrel(1.55, 0.7, 1); p.ink('wood', PAT.lattice, 'mustard').like('weave'); p.group(() => { p.move(5.75, 0, 1.2); p.lathe([[0.26, 0], [0.36, 0.42]], 12) }); for (let i = 0; i < 6; i++) { p.ink('coral'); p.ball(5.75 + Math.sin(i) * 0.17, 0.46 + (i % 2) * 0.08, 1.2 + Math.cos(i * 1.7) * 0.16, 0.11, { seg: 8, rings: 6 }) }
   },
   people: [
-    some(who('round', 'bald', 'moustache'), [-4.45, 0.12, 0.1], 'beckon', { face: 0.3 }), some(who('small', 'bun', 'apron'), [-0.7, 0.22, 0.1], 'work', { face: 0 }), some(who('tall', 'turban', 'beard'), [2.9, 0, 0.1], 'talk', { face: 0.3 }),
+    some(who('round', 'hat', 'moustache'), [-4.45, 0.12, 0.1], 'beckon', { face: 0.3 }), some(who('small', 'bun', 'apron'), [-0.7, 0.22, 0.1], 'work', { face: 0 }), some(who('tall', 'turban', 'beard'), [2.9, 0, 0.1], 'talk', { face: 0.3 }),
     some(who('child', 'braid'), [0.75, 0, 1.24], 'dance', { face: 0.3 }), some(who('broad', 'curls'), [-3.3, 0, 1.25], 'carry', { holds: 'basket', face: 0.5 }), some(who('old', 'headscarf', 'shawl'), [4.7, 0, 1.24], 'talk', { face: -0.9 }), some(who('small', 'hat', 'glasses'), [3.75, 0, 1.24], 'think', { face: 0.8 }),
   ],
 }

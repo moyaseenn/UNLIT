@@ -2,6 +2,7 @@
 import { places } from '../src/content/town/all'
 import type { OwnerLook } from '../src/content/town'
 import { islands, ISLANDS } from '../src/world/islands'
+import { numberOf } from '../src/world/life/town/somebody'
 import { OWN_WEAR } from '../src/world/life/town/wear'
 import { coloursOf, DYES, type Colours } from '../src/world/people'
 
@@ -10,7 +11,7 @@ const one = (name: string, look: OwnerLook, seed: number, own: Partial<Colours> 
 /** the ferry's mate, and then everybody by island */
 export const CAST: Somebody[] = [one('s41', { build: 'broad', head: 'cap', extra: 'beard' }, 41), ...ISLANDS.flatMap(id => {
   const isl = islands[id](); return isl.lots.flatMap((l, i): Somebody[] => {
-    if (l.kind === 'house') { const look = places.get(l.id)?.owner?.look; return look ? [one(l.id, look, 11 + i * 3)] : [] }
+    if (l.kind === 'house') { const look = places.get(l.id)?.owner?.look; return look ? [one(l.id, look, numberOf(l.id, i))] : [] }
     return l.kind === 'set' ? (isl.sets?.[l.id]?.people ?? []).map(p => one('s' + p.seed, p.look, p.seed, p.colours)) : []
   })
 })]

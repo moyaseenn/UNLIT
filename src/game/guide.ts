@@ -142,8 +142,8 @@ export class Guide {
     const up = this.goal.y - w.lot(this.i).y > 1 && w.island.strip.lotAt(b.x).i === this.i
     if (door) g.hints.hide('way'); else if (up) this.keys(); else if (!this.knows && !inside && (call.key ? this.t > KEY : this.idle > STILL && wave < 14)) this.key([turn > 0 ? '→' : '←']); else g.hints.hide('way')
   }
-  /** One key, big, right over us. */
-  private key(keys: string[]): void { const p = this.g.world.kid.group.position; this.g.hints.show('way', () => [p.x, p.y + OVER, p.z], keys, '', true) }
+  /** One key, big, right over us, and what it does beside it. */
+  private key(keys: string[]): void { const p = this.g.world.kid.group.position; this.g.hints.show('way', () => [p.x, p.y + OVER, p.z], keys, '', true, true) }
   private asked: { on: Ledge | null; at: number; hops: Hop[] | null } = { on: null, at: -1, hops: null }
   /** The first time anybody climbs: always the one key that comes next, up to where they wait. After that they know, and see it only when they don't get on. */
   private keys(): void {
