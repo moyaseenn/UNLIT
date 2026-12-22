@@ -1,6 +1,7 @@
 /**
  * The sign the code is painted on: dark planks in a rough wooden frame, one plank for every line of code. Two chains hold it, they come down from
- * the arm of a harbour crane that lies across the top of the picture. Lamps shine on it, and the order is pegged to a rope between the chains.
+ * the arm of a harbour crane that lies across the top of the picture. Lamps on that arm shine on it, the order is pegged to a rope between the chains,
+ * and beside the order hang the values the program works with (values.ts).
  *
  * It is always parallel to the picture, so the page can lay its letters on the planks to the dot. It's built in own metres, DOTS of the page long
  * each, and scaled to where it hangs (Easel): so its wood looks the same from near and from far.
@@ -16,16 +17,19 @@ import type { Shape } from './fronts/tower/shape'
 import type { Rule } from './pieces'
 import { rng, type Rng, type V2, type V3 } from './pen'
 import { clear, prop, type Put } from './prop'
+import { Values } from './values'
 
 /** Where the sign hangs: the middle of its face in the world, how it is turned, how many metres one dot of the page is there, and how far it is hauled up (0 it hangs, 1 it's out of the picture). */
 export interface Easel { at: V3; yaw: number; m: number; up: number }
 /** What the page says about the letters, in its dots: how wide the face is, its lines and how high one is, how far in the first letter stands and how wide one is, how much of the picture is above the face and to the right of its middle.
- *  says, tell: the room under the sign for what the program says, and how wide one of those letters may get. */
-export interface Face { wide: number; rows: number; row: number; left: number; letter: number; over: number; right: number; says: number; tell: number }
+ *  reach: how far things hang to the left of its middle, on the arm. values: some hang beside the order. says, tell: the room under the sign for what the program says, and how wide one of those letters may get. */
+export interface Face { wide: number; rows: number; row: number; left: number; letter: number; over: number; right: number; reach: number; values: boolean; says: number; tell: number }
 /** A sheet of paper, in dots of the page, from the face's upper left corner: its own upper left corner (down is more), how wide and how high. */
 export interface Sheet { x: number; y: number; wide: number; high: number }
 
 const DOTS = 62
+/** how far down the picture the lower edge of the arm is, in dots of the page */
+export const ARM = 24
 /** seconds for one swing on chains this long, in the world about 40 cm: 2 pi times the root of length over gravity */
 const SWING = 1.27
 const TIMBER = '#a8622f planks', ROUGH = { wear: 0.35, lines: 0.5, ink: 2 }
@@ -44,8 +48,9 @@ export class Sign {
   private hung = new Group()
   private chains: Group[] = []
   private paper = new Group()
+  /** the values beside the order */
+  readonly values: Values
   private bulbs: { at: V3; r: number }[] = []
-  private paperBulb: { at: V3; r: number } | null = null
   /** half the face, and how thick the frame is, in own metres */
   private readonly w2: number; private readonly h2: number; private readonly rim: number; private readonly arm: number
   private age = 0
@@ -57,9 +62,10 @@ export class Sign {
     this.piece(this.group, 31, put => this.crane(put)); this.piece(this.hung, 57, put => this.board(put))
     for (const x of this.hooks) {
       const g = new Group(); g.position.set(x, this.arm, 0); this.chains.push(g); this.group.add(g)
-      this.piece(g, 77, put => this.links(put, [0, -0.27, 0], [0, this.h2 + this.rim + 0.12 - this.arm, 0.05]))
+      this.piece(g, 77, put => this.links(put, [0, -0.27, -0.09], [0, this.h2 + this.rim + 0.12 - this.arm, -0.09]))
     }
-    this.group.add(this.hung, this.paper); this.group.traverse(o => { o.frustumCulled = false }); w.scene.add(this.group)
+    this.values = new Values(w, DOTS, face.over - ARM); this.values.group.position.y = this.arm - 0.2
+    this.group.add(this.hung, this.paper, this.values.group); this.group.traverse(o => { o.frustumCulled = false }); w.scene.add(this.group)
   }
 
   // ---- where things are, in the world
@@ -75,7 +81,7 @@ export class Sign {
   /** What the program says hangs small from the lower edge of the frame. */
   get peg(): Peg { const m = this.easel.m, f = this.face; return { at: this.world(0, -this.h2 - this.rim, 0), yaw: this.easel.yaw, wide: f.wide * m, high: f.says * m, letter: f.tell * m } }
   /** what lights the sign */
-  get lamps(): { p: V3; r: number }[] { const s = this.easel.m * DOTS; return [...this.bulbs, ...(this.paperBulb ? [this.paperBulb] : [])].map(b => ({ p: this.world(...b.at), r: b.r * s })) }
+  get lamps(): { p: V3; r: number }[] { const s = this.easel.m * DOTS; const from = this.arm - 0.2; return [...this.bulbs, ...this.values.lamps.map(l => ({ at: [l.at[0], l.at[1] + from, l.at[2]] as V3, r: l.r }))].map(b => ({ p: this.world(...b.at), r: b.r * s })) }
 
   /** Hang it there. */
   place(e: Easel, dt: number): void {
@@ -83,8 +89,10 @@ export class Sign {
     // it comes down on its chains, swings a little to the side, and air and iron take that away again
     const t = this.age, swing = t < 5 ? 0.05 * Math.exp(-t * 0.95) * Math.sin((t / SWING) * Math.PI * 2) : 0, away = e.up * (this.arm + this.h2 + this.rim + 0.8)
     this.group.scale.setScalar(e.m * DOTS); this.group.rotation.set(0, e.yaw, 0); this.group.position.set(e.at[0], e.at[1] + away * e.m * DOTS, e.at[2]); this.group.updateMatrixWorld(true)
-    this.hung.position.x = swing; for (const c of this.chains) c.rotation.z = swing / (this.arm - this.h2)
+    this.values.step(dt); this.hung.position.x = swing; for (const c of this.chains) c.rotation.z = swing / (this.arm - this.h2)
   }
+  /** How far something is moved on the screen, in dots, because it hangs in front of the letters' plane and not in it. x, y in dots from the middle of the face's upper edge. */
+  before(x: number, y: number, z: number): { x: number; y: number } { const at = [x / DOTS, this.h2 - y / DOTS] as const, a = this.w.project(this.world(...at, 0)), b = this.w.project(this.world(...at, z)); return { x: b.x - a.x, y: b.y - a.y } }
   /** Where the corners of the face are on the screen right now: upper left, upper right, lower right, lower left. The letters of the page belong exactly there. */
   get corners(): { x: number; y: number }[] { return [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => this.w.project(this.world(x! * this.w2, y! * this.h2, 0))) }
 
@@ -92,14 +100,20 @@ export class Sign {
 
   // ---- the crane's arm. We see its iron tip, the rest goes out of the picture to where the crane stands
   private crane(put: Put): void {
-    const y = this.arm, tip = this.hooks[0]! - 0.95, end = this.face.right / DOTS + 1.5, n = 8
+    const y = this.arm, tip = Math.min(this.hooks[0]! - 0.95, -this.face.reach / DOTS), end = this.face.right / DOTS + 1.5, n = 8
     put('crane-arm', 'arm', wood(Array.from({ length: n + 1 }, (_, i): V3 => [tip + ((end - tip) * i) / n, y - 0.03 * Math.sin((i / n) * Math.PI), 0]), 0.42, 0.44, [0, 0, 1], { seed: 'arm', n, edge: 0.06, crooked: 0.02, chip: [0.05, 0.05] }))
     put('shoe', 'shoe', loaf(FACE, [[tip - 0.06, y - 0.2], [tip + 0.3, y - 0.24], [tip + 0.3, y + 0.24], [tip - 0.06, y + 0.2]], -0.25, 0.25, 0.04))
     for (const s of [-0.13, 0.13]) put('nail-tip' + s, 'nail', bolt([tip + 0.16, y + s, 0.25], [0, 0, 1], 0.045))
+    // Enamel lamps on the arm look down on the letters and on the order. They hang far out, so nothing is ever behind them
+    // (where values hang, those have the right half of the arm, and shine themselves)
+    const left = this.face.values ? -this.face.reach / DOTS : -this.w2, wide = this.face.values ? (this.w2 - left) * 0.52 : 2 * this.w2, many = Math.max(1, Math.round(wide / 3.6)); for (let i = 0; i < many; i++) {
+      const x = left + (wide * (i + 0.5)) / many, low = y - 0.2
+      put('lamp-neck' + i, 'lamp', rod([[x, low + 0.2, 0.2], [x, low + 0.24, 0.6], [x, low + 0.16, 1.02], [x, low, 1.1]], 0.032, 7)); this.bulbs.push(this.shade(put, [x, low, 1.1], 'a' + i, 9))
+    }
     for (const x of this.hooks) { put('band' + x, 'strap', plate(x - 0.08, y - 0.27, x + 0.08, y + 0.26, -0.27, 0.27)); put('nail-band' + x, 'nail', bolt([x, y - 0.12, 0.27], [0, 0, 1], 0.045)) }
   }
   /** Where along the board the two chains are. */
-  private get hooks(): number[] { const x = this.w2 - Math.min(2.05, this.w2 * 0.42); return [-x, x] }
+  private get hooks(): number[] { const x = this.w2 - Math.min(2.05, this.w2 * 0.42); return [-x, this.face.values ? this.w2 - 0.32 : x] }
   /** A chain of big links, every other one seen from the side. */
   private links(put: Put, a: V3, b: V3): void {
     const L = a[1] - b[1], n = Math.max(2, Math.round(L / 0.2)), h = L / n, r = 0.075, tall = h / 2 + 0.035
@@ -126,17 +140,9 @@ export class Sign {
       for (const [u, v] of [[0, 0], [l * 0.76, 0], [0, l * 0.76]] as const) put('nail' + sx + sy + u + v, 'nail', bolt([...q(u, v), 0.18] as V3, [0, 0, 1], t * 0.11))
     }
     for (const x of this.hooks) { // the rings the chains hold on to
-      put('ring' + x, 'chain', rod(Array.from({ length: 11 }, (_, k): V3 => { const a = (k / 10) * Math.PI * 2; return [x + Math.cos(a) * 0.09, h2 + t + 0.09 + Math.sin(a) * 0.1, 0.05] }), 0.032, 5))
+      put('ring' + x, 'chain', rod(Array.from({ length: 11 }, (_, k): V3 => { const a = (k / 10) * Math.PI * 2; return [x + Math.cos(a) * 0.09, h2 + t + 0.09 + Math.sin(a) * 0.1, -0.09] }), 0.032, 5))
       put('foot' + x, 'strap', loaf(FACE, [[x - 0.13, h2 + t - 0.06], [x + 0.13, h2 + t - 0.06], [x + 0.1, h2 + t + 0.05], [x - 0.1, h2 + t + 0.05]], -0.16, 0.17, 0.02))
     }
-    // lamps on goosenecks look down on the letters
-    const n = Math.max(1, Math.round((2 * w2) / 4.2)); for (let i = 0; i < n; i++) this.gooseneck(put, -w2 + (2 * w2 * (i + 0.5)) / n, h2 + t)
-  }
-  private gooseneck(put: Put, x: number, y: number): void {
-    const out = 0.95, top = y + 0.72, s = 'g' + x
-    put('lamp-foot' + s, 'lamp', loaf(FACE, [[x - 0.11, y - 0.03], [x + 0.11, y - 0.03], [x + 0.08, y + 0.08], [x - 0.08, y + 0.08]], -0.1, 0.12, 0.02))
-    put('lamp-neck' + s, 'lamp', rod([[x, y, 0], [x, y + 0.4, -0.02], [x, top - 0.04, 0.1], [x, top + 0.06, 0.36], [x, top, 0.66], [x, top - 0.12, out - 0.08], [x, top - 0.24, out]], 0.032, 7))
-    this.bulbs.push(this.shade(put, [x, top - 0.24, out], s, 7.5))
   }
   /** An enamel shade with its bulb, held at p. Gives back where its light comes from. */
   private shade(put: Put, p: V3, name: string, r: number): { at: V3; r: number } {
@@ -147,16 +153,13 @@ export class Sign {
 
   // ---- the order: a sheet of thick paper, two wooden pegs, and a rope between the chains. Its weight pulls the rope down where the pegs are
   order(o: Sheet | null): void {
-    clear(this.paper); this.paperBulb = null; if (!o) return
+    clear(this.paper); if (!o) return
     const x = -this.w2 + o.x / DOTS, y = this.h2 - o.y / DOTS, wide = o.wide / DOTS, high = o.high / DOTS, r = rng(Math.round(o.wide + o.high * 7)), [a, b] = this.hooks as [number, number]
     this.piece(this.paper, 91, put => {
       const at = [0.13, 0.87].map((u): V3 => [x + wide * u, y + 0.015, 0.1]), from: V3 = [Math.min(a, x - 0.3), y + 0.34, 0.02], to: V3 = [Math.max(b, x + wide + 0.3), y + 0.3, 0.02]
       put('rope', 'rope', cord([...hangs(from, at[0]!, 0.05, 6), ...hangs(at[0]!, at[1]!, 0.045, 7).slice(1), ...hangs(at[1]!, to, 0.05, 6).slice(1)], 0.034, { lump: 0.08, seed: 'line' }))
       put('sheet', 'sheet', paper(x, y, wide, high, r))
       at.forEach((q, k) => this.clip(put, q, k, r.range(-0.1, 0.1)))
-      // a lamp on the arm shines on it
-      const lx = x + wide / 2, ly = this.arm - 0.2
-      put('lamp-neck-p', 'lamp', rod([[lx, ly + 0.2, 0.2], [lx, ly + 0.24, 0.6], [lx, ly + 0.16, 1.02], [lx, ly, 1.1]], 0.032, 7)); this.paperBulb = this.shade(put, [lx, ly, 1.1], 'p', 8)
     })
     this.paper.traverse(o => { o.frustumCulled = false })
   }
@@ -166,7 +169,7 @@ export class Sign {
     put('spring' + k, 'strap', rod([[q[0] - 0.075, q[1] + 0.02, z + 0.11], [q[0], q[1] + 0.03, z + 0.145], [q[0] + 0.075, q[1] + 0.02, z + 0.11]], 0.016, 5))
   }
 
-  dispose(): void { clear(this.group); this.group.removeFromParent() }
+  dispose(): void { this.values.dispose(); clear(this.group); this.group.removeFromParent() }
 }
 
 /** A rope from a to b that sags by so much in its middle. */

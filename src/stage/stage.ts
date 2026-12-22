@@ -150,12 +150,14 @@ export class Stage {
   }
   /** something about the board or the paper is different now */
   onBoard?: () => void
+  /** Will values hang beside the order? */
+  get lit(): boolean { return !!this.need.lamps }
   /** The board hangs there on the screen now (its four corners), so the letters and the order go along. */
   layOn(corners: readonly Spot[]): void {
     const b = this.board(), m = lay({ x: b.x, y: b.y, wide: b.wide, high: b.rows * b.row }, corners)
     if (m === this.laid) return
     this.laid = m
-    for (const el of [this.code, this.slip, this.nights.el]) { el.style.transformOrigin = m ? `${-el.offsetLeft}px ${-el.offsetTop}px` : ''; el.style.transform = m ?? '' }
+    for (const el of [this.code, this.slip, this.nights.el, this.wire.el]) { el.style.transformOrigin = m ? `${-el.offsetLeft}px ${-el.offsetTop}px` : ''; el.style.transform = m ?? '' }
   }
   private laid: string | null = null
 
@@ -195,7 +197,7 @@ export class Stage {
       this.slip.style.transform = this.laid ?? ''
     }
     const busy = !this.big && !this.slip.hidden && !this.slip.classList.contains('away')
-    this.wire.place(p.wire.x1 - p.wire.x0, p.wire.y1 - p.wire.y0, Math.max(13, p.u * 2.62), busy ? this.slip.offsetLeft + this.slip.offsetWidth - p.wire.x0 + p.u * 2 : 0)
+    this.wire.place(p.wire.x1 - p.wire.x0 - (this.big ? 0 : p.u * 6.5), p.wire.y1 - p.wire.y0, Math.max(13, p.u * 2.62), busy ? this.slip.offsetLeft + this.slip.offsetWidth - p.wire.x0 + p.u * 2 : 0)
     this.onBoard?.()
   }
 
