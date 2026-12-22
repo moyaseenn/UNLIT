@@ -75,6 +75,19 @@ Looked up December 22, 2026, 6:00 AM. Photo opened: [five paper boats](https://c
 2. **All its lines are folds**: dead straight, with a light side and a shadow side, never a curve.
 3. From the side it's a wide low shape with two points, from the front a kite with one crease down its middle.
 
+## Not built yet: the Tile Works (house 11), two chess pieces that are kilns
+
+Looked up December 22, 2026. Nothing of it stands in the game yet, so whoever builds it can start from here.
+
+1. **Chess pieces have fixed sizes to each other.** King 9.5 cm, queen 8.5, rook 5.5, and the foot is 40 to 50 percent as wide as the piece is tall ([FIDE handbook](https://handbook.fide.com/chapter/StandardsOfChessEquipment2022)). The usual shape is the Staunton one, a wide foot, a thin waist and a clear top that one can tell apart from far away ([how it got its look](https://www.smithsonianmag.com/arts-culture/how-the-chess-set-got-its-look-and-feel-14299092/), [an early set](https://www.britishmuseum.org/collection/object/H_2004-1214-1-a-hh)).
+2. **A bottle oven is a brick chimney with a belly**, up to about 70 feet tall, with iron bands around it about a foot apart, and 8 to 11 fire mouths around the foot ([bottle oven](https://en.wikipedia.org/wiki/Bottle_oven), [how one is built](https://bottleoven.blogspot.com/p/construction.html), [Middleport's kiln](https://re-form.org/middleportpottery/history-of-bottle-kiln-middleport-pottery)).
+3. **Ours:** the rook of pale brick ('#b09d86') at x -6.5, the queen of red brick ('#a3432e', '#8f3a22') at x 6.5, both at z -.95, the foot down to y -1.5, three iron hoops, a glowing fire mouth, smoke out of the top (then the old `chimney` goes), and the 11th house needs its place in `FILLED` in kit/street.ts. Rings from the foot up, [radius, height] in meters. Rook: [1,0] [1.02,.1] [.98,.28] [.88,.34] [.9,.42] [.86,.52] [.78,.58] [.7,.8] [.6,1.4] [.545,2.2] [.53,2.9] [.56,3.25] [.7,3.32] [.74,3.42] [.7,3.52] [.6,3.56] [.62,3.62] [.74,3.78] [.8,3.9] [.8,4.3], then six merlons up to 4.62. Queen: [1.05,0] [1.07,.12] [1.02,.32] [.92,.38] [.95,.48] [.9,.6] [.8,.66] [.7,.95] [.55,1.7] [.43,2.6] [.37,3.5] [.36,4] [.39,4.3] [.62,4.38] [.66,4.48] [.62,4.58] [.46,4.62] [.54,4.7] [.56,4.77] [.5,4.84] [.38,4.9] [.4,5] [.5,5.35] [.6,5.62], a crown with eight notches up to 5.92, a dome, and a ball of .13 at 6.1.
+
+## Not built yet: Florin's Cart (house 12), a gable that is a camera
+
+1. **The front of an old plate camera** is a mahogany board with a brass barrel in it, and the lens inside is dark and shows a small bright picture of what's in front of it ([plate camera](https://commons.wikimedia.org/wiki/File:Camera,_plate_(AM_1966.222-5).jpg), [studio lens](https://develop.fleaglass.com/ads/good-petzval-type-studio-camera-lens/)).
+2. **Ours:** the gable is the camera's front, a mahogany frame, a black board, a brass ring of radius 1.15 around (0, 12.4) and dark glass with the moon in it, nothing further out than z .42. His photographs hang on a line toward the site.
+
 ## Small things for these houses, looked up quickly
 
 December 22, 2026, 8:15 AM.
