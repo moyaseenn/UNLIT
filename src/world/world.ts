@@ -17,6 +17,7 @@ import { places as cast } from '../content/town/all'
 import { Bones } from './bones'
 import { Crumbs } from './crumbs'
 import { flamePiece, Flock, Lamplighter, LIGHT, shade } from './figures'
+import { Glim, type Lamp } from './life/flame-glim'
 import { frontOf } from './fronts'
 import { TowerAnimals } from './life/tower'
 import { Gulls } from './birds'
@@ -171,6 +172,9 @@ export class World {
   private spot: Mesh
   private kidMat: RawShaderMaterial
   private lampHalo: ReturnType<typeof haloMesh>
+  /** the flame in our lantern, or out on the code */
+  readonly glim: Glim
+  private lamp: Lamp = { wick: new Vector3(), up: new Vector3(0, 1, 0) }
   private flock: Flock
   private lampMoths = [0, 1, 2].map(i => ({ home: new Vector3(), R: 0.55 + i * 0.22, seed: 0.2 + i * 0.31, size: 0.24, speed: 1.5 - i * 0.2 }))
   private glows: Glow[] = []
@@ -209,6 +213,7 @@ export class World {
     this.kidMat = ink.worldMaterial(true)
     this.folkMat = ink.worldMaterial(true, this.bones.tex)
     this.kid = new Lamplighter(this.kidMat); this.scene.add(this.kid.group)
+    this.glim = new Glim(ink); this.scene.add(this.glim.group)
     this.spot = shade(this.kidMat, 0.34); this.scene.add(this.spot)
     const h: Halo = { p: [0, 0, 0], zone: 99, size: 1.12, power: 1.15, tint: 0 }
     this.lampHalo = haloMesh([h], ink.halo); this.lampHalo.renderOrder = 5; this.scene.add(this.lampHalo)
@@ -424,7 +429,7 @@ export class World {
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
     this.kidMat.uniforms.uDynZone!.value = i
-    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on && !body.rope, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0) })
+    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on && !body.rope, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0, this.glim.raise) })
     k.group.rotation.y += yaw; k.group.updateMatrixWorld(true); k.light.copy(LIGHT).applyMatrix4((k as unknown as { hang: Group }).hang.matrixWorld)
     this.spark(yaw)
     // the spot of shade falls on whatever is under the feet
@@ -433,6 +438,8 @@ export class World {
     this.spot.position.set(k.group.position.x, under, k.group.position.z); this.spot.rotation.y = yaw; this.spot.scale.setScalar(Math.max(0.35, 1 - (b.y - under) * 0.16))
 
     this.aim(dt)
+    // the flame sits in the lantern or is out on the code: from here on `light` is where it is
+    k.lamp(this.lamp.wick, this.lamp.up); this.glim.update(dt, { camera: this.camera, lamp: this.lamp, wide: ink.width, high: ink.height, goes: Math.sign(body.vx) * Math.min(1, Math.abs(body.vx) / 3) }); k.light.copy(this.glim.light); k.glass(this.glim.glass, true)
     this.lights()
     this.show(i, dt)
     this.crowd(dt)
@@ -461,7 +468,7 @@ export class World {
     const md = turn - (m.az * Math.PI) / 180
     ink.sea.uniforms.uMoonDir!.value.set(-Math.sin(md), -Math.cos(md)); ink.sea.uniforms.uFwd!.value.set(-Math.sin(turn), -Math.cos(turn))
     const flick = 1 + 0.018 * Math.sin(this.clock * 9) + 0.012 * Math.sin(this.clock * 14.3)
-    if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1); ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1 * flick)
+    if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1 * this.glim.bright); ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1 * flick)
     const c = this.lampHalo.geometry.getAttribute('aC'); for (let q = 0; q < 4; q++) c.setXYZW(q, k.light.x, k.light.y, k.light.z, 99); c.needsUpdate = true
     ink.face(RIGHT.x, RIGHT.z); if (this.drawn++ % this.every === 0) ink.render(this.scene, cam, this.town, this.walk.s, this.clock)
     return this.motions

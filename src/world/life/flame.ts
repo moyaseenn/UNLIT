@@ -1,0 +1,180 @@
+// The flame that lives in our lantern and reads the code: its body, and what it feels. How real fire moves, with films and numbers: docs/research/real/flame.md. How it is painted: flame-paint.ts.
+// Nobody animates it. Its body hangs on where its foot was: hot gas leaves the foot, rises, and the wind and the foot's own way decide where it is by the time it gets to the tip.
+// So it leans when it moves, trails like a comet when it flies, comes up again when it stands, and swings a little past. The rest is one slow beat, three times a second for a flame as wide as this one,
+// in which it grows taller and thinner and falls back, always with the same amount of fire in it.
+import { Group, Vector2, Vector3, type PerspectiveCamera, type Vector4 } from 'three'
+import type { Ink } from '../../render/ink'
+import { card, LICKS, SPINE } from './flame-paint'
+
+/** calm: nothing to do. work: it reads, or works something out. wide: a surprise. shut: it doesn't look. proud: it worked. flat: that can't be all. sad: it didn't work. wrong: this line is broken, it ducks */
+export type Mood = 'calm' | 'work' | 'wide' | 'shut' | 'proud' | 'flat' | 'sad' | 'wrong'
+
+/** A feeling, as numbers. It is in the fire first and in the face second. */
+interface Feel {
+  /** how tall and wide it is, 1 at rest */ tall: number; wide: number
+  /** how much its height swings, and how fast, 1 = as fast as a flame of its size */ beat: number; rate: number
+  /** how far the flames lick out of it, and how much its tip curls over */ licks: number; curl: number
+  /** blue, from the foot up */ cold: number; shine: number
+  /** eyes: how far open, how big; or a closed line (1) that bends up (1, glad) or down (-1, asleep) */ eyes: number; big: number; arc: number; bend: number
+  /** brows: more than 0 is down in the middle (it thinks), less than 0 up (it worries). lifted. how much one sees of them */ brow: number; lift: number; brows: number
+  open: number; smile: number; mouth: number; cheeks: number
+  /** how far it leans towards what it looks at */ lean: number; shiver: number
+}
+const CALM: Feel = { tall: 1, wide: 1, beat: 0.07, rate: 1, licks: 0.8, curl: 0.85, cold: 0, shine: 1, eyes: 1, big: 1, arc: 0, bend: 0, brow: 0, lift: 0, brows: 0, open: 0, smile: 0.85, mouth: 1, cheeks: 0.55, lean: 0.25, shiver: 0 }
+export const FEEL: Record<Mood, Feel> = {
+  calm: CALM,
+  work: { ...CALM, tall: 1.09, wide: 0.94, beat: 0.09, rate: 1.15, licks: 0.95, curl: 0.15, eyes: 0.86, brow: 0.38, lift: -0.25, brows: 0.95, smile: 0.2, mouth: 0.72, cheeks: 0.3, lean: 0.85 },
+  wide: { ...CALM, tall: 1.34, wide: 0.9, beat: 0.15, rate: 1.4, licks: 1.5, curl: 0, eyes: 1.1, big: 1.16, lift: 0.75, brows: 0.7, open: 0.8, smile: 0, mouth: 0.6, cheeks: 0.2, lean: -0.2 },
+  shut: { ...CALM, tall: 0.93, wide: 1.03, beat: 0.045, rate: 0.7, licks: 0.5, curl: 1, eyes: 0, arc: 1, bend: -1, smile: 0.6, mouth: 0.75, lean: 0 },
+  proud: { ...CALM, tall: 1.24, wide: 1.07, beat: 0.13, rate: 1.2, licks: 1.35, curl: 0.5, shine: 1.02, eyes: 0, arc: 1, bend: 1, open: 0.6, smile: 1.3, mouth: 1.3, cheeks: 1, lean: 0.1 },
+  flat: { ...CALM, tall: 0.75, wide: 1.2, beat: 0.03, rate: 0.7, licks: 0.3, curl: 0.35, eyes: 0.42, brow: 0.05, lift: -0.5, brows: 0.8, smile: -0.12, mouth: 0.95, cheeks: 0.15, lean: 0.1 },
+  sad: { ...CALM, tall: 0.68, wide: 1, beat: 0.03, rate: 0.6, licks: 0.25, curl: 1.7, cold: 0.16, shine: 0.9, eyes: 0.82, brow: -0.42, lift: 0.1, brows: 0.95, smile: -1, mouth: 0.8, cheeks: 0, lean: 0.1 },
+  wrong: { ...CALM, tall: 0.55, wide: 1.06, beat: 0.05, rate: 1.6, licks: 0.35, curl: 0.2, cold: 0.95, eyes: 1.08, big: 1.12, brow: -0.38, lift: 0.5, brows: 0.8, open: 0.28, smile: -0.7, mouth: 0.62, cheeks: 0, lean: 0.7, shiver: 1 },
+}
+const PARTS = Object.keys(CALM) as (keyof Feel)[]
+/** what springs a little past where it wants to go, like anything soft. Everything else gets there and stops */
+const SOFT: ReadonlySet<keyof Feel> = new Set(['tall', 'wide', 'licks', 'curl', 'big', 'lift'])
+
+const clamp = (x: number, a = 0, b = 1): number => Math.min(b, Math.max(a, x)), mix = (a: number, b: number, t: number): number => a + (b - a) * t, TAU = Math.PI * 2
+const soft = (a: number, b: number, x: number): number => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
+const chance = (n: number): number => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x) }
+type P = [number, number]
+const turned = (d: P, a: number): P => { const c = Math.cos(a), s = Math.sin(a); return [d[0] * c - d[1] * s, d[0] * s + d[1] * c] }
+const unit = (x: number, y: number): P => { const l = Math.hypot(x, y) || 1; return [x / l, y / l] }
+
+class Spring {
+  v = 0
+  /** w: how fast (radians a second), z: 1 stops dead, less swings past */
+  constructor(public x: number, private w: number, private z: number) {}
+  to(goal: number, dt: number): number { for (let n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; n > 0; n--) { this.v += (-(this.x - goal) * this.w * this.w - 2 * this.z * this.w * this.v) * h; this.x += this.v * h } return this.x }
+}
+
+/** along its body, from the foot to the tip: where the points of its spine are, how thick it is there standing and flying */
+const AT = [0, 0.1, 0.2, 0.32, 0.44, 0.56, 0.68, 0.79, 0.9, 1], STANDS = [0.44, 0.8, 0.99, 0.96, 0.76, 0.54, 0.36, 0.225, 0.11, 0], FLIES = [0.9, 1.08, 1, 0.78, 0.57, 0.42, 0.3, 0.195, 0.1, 0]
+/** the flames that lick out of it: which side, where they start, how long and wide they get, and how many beats one of them lives. No two are alike, or it would look like a crown */
+const LICK = [{ side: -1, from: 0.24, long: 0.5, wide: 0.115, every: 0.41, seed: 0.13 }, { side: 1, from: 0.3, long: 0.42, wide: 0.1, every: 0.53, seed: 0.62 }, { side: 1, from: 0.1, long: 0.36, wide: 0.085, every: 0.37, seed: 0.35 }, { side: -1, from: 0.44, long: 0.3, wide: 0.066, every: 0.67, seed: 0.88 }, { side: 1, from: 0.5, long: 0.24, wide: 0.055, every: 0.79, seed: 0.5 }]
+const FREE = LICKS - LICK.length
+
+/** a piece that tore off: it goes on rising on its own and is gone after two tenths of a second */
+interface Torn { at: Vector3; go: Vector3; way: P; age: number; life: number; long: number; wide: number; bend: number }
+
+/** What it is told, once for every picture. */
+export interface Tell {
+  camera: PerspectiveCamera
+  /** where its foot is, in the world */ at: Vector3
+  /** how high it stands when it is calm, in metres */ high: number
+  mood: Mood
+  /** what it looks at, from its own eyes: right and up, -1 to 1 */ look?: P
+  /** the wind that gets to it, metres a second */ wind?: Vector3
+  /** in the glass of a lantern no wind gets to it and its air comes along with it. up: which way the lantern hangs */ up?: Vector3
+  /** it is talking: 0 to 1, how far its mouth is open right now */ talk?: number
+  /** it was put somewhere else, it didn't move there */ put?: boolean
+}
+
+const RIGHT = new Vector3(), UP = new Vector3(), BACK = new Vector3(), V = new Vector3(), Q = new Vector3()
+
+export class Fire {
+  readonly group = new Group()
+  /** the middle of its fire, in the world: this is where its light comes from */
+  readonly light = new Vector3()
+  /** how bright it burns, 1 = calm. It never changes by more than a twentieth, or your eyes get tired */
+  bright = 1
+  private card: ReturnType<typeof card>
+  private feel: Record<keyof Feel, Spring>
+  /** how fast its foot went, the newest first: right, up, seconds since then */
+  private past: [number, number, number][] = []
+  private last = new Vector3(); private fresh = true
+  private beats: number; private clock = 0; private tore = 0
+  private stretch = new Spring(0, 17, 0.3); private sway = new Spring(0, 15, 0.26); private tilt = new Spring(0, 16, 0.8)
+  private eye: [Spring, Spring] = [new Spring(0, 24, 0.9), new Spring(0, 24, 0.9)]
+  private lid = 0; private blinks = 1.4; private torn: Torn[] = []
+
+  constructor(ink: Ink, private seed = 0.37, private face = true) {
+    this.card = card(ink); this.group.add(this.card.solid, this.card.edge); this.beats = seed * 7
+    this.feel = Object.fromEntries(PARTS.map(k => [k, new Spring(CALM[k], SOFT.has(k) ? 15 : 18, SOFT.has(k) ? 0.42 : 1)])) as Record<keyof Feel, Spring>
+  }
+
+  /** It gets a push: more than 0 makes it tall and thin for a moment, less than 0 flat and wide. */
+  kick(k: number): void { this.stretch.v += k * 9 }
+
+  update(dt: number, o: Tell): void {
+    dt = clamp(dt, 1e-3, 0.05); this.clock += dt
+    const e = o.camera.matrixWorld.elements; RIGHT.set(e[0]!, e[1]!, e[2]!); UP.set(e[4]!, e[5]!, e[6]!); BACK.set(e[8]!, e[9]!, e[10]!)
+    const f = {} as Feel; for (const k of PARTS) f[k] = this.feel[k].to(FEEL[o.mood][k], dt)
+    const S = o.high, glass = !!o.up
+
+    // ---- how its foot moves. In the glass only a jolt counts, outside every metre
+    if (this.fresh || o.put) { this.last.copy(o.at); this.past.length = 0; this.fresh = false; this.torn.length = 0 }
+    V.copy(o.at).sub(this.last).divideScalar(dt); this.last.copy(o.at); const old = this.past[0], vx = V.dot(RIGHT), vy = V.dot(UP), k = Math.min(1, dt * 40), nx = old ? old[0] + (vx - old[0]) * k : vx, ny = old ? old[1] + (vy - old[1]) * k : vy
+    for (const p of this.past) p[2] += dt; this.past.unshift([nx, ny, 0]); while (this.past.length > 2 && this.past[this.past.length - 1]![2] > 0.6) this.past.pop()
+    const jolt = old ? [clamp(nx - old[0], -3, 3), clamp(ny - old[1], -3, 3)] : [0, 0], size = Math.sqrt(S / 0.3)
+    this.sway.v -= (jolt[0]! / size) * (glass ? 0.7 : 1.6); this.stretch.v -= (jolt[1]! / size) * (glass ? 1.1 : 2.6)
+    const q = clamp(this.stretch.to(0, dt), -0.4, 0.5), sway = clamp(this.sway.to(0, dt), -0.5, 0.5)
+
+    // ---- the gas: how fast it rises, and what it meets on the way
+    const rises = 1.25 * size, takes = S / rises, then = (t: number): P => { const p = this.past; for (let i = 1; i < p.length; i++) if (p[i]![2] >= t) { const a = p[i - 1]!, b = p[i]!, u = clamp((t - a[2]) / Math.max(1e-4, b[2] - a[2])); return [mix(a[0], b[0], u), mix(a[1], b[1], u)] } const z = p[p.length - 1]!; return [z[0], z[1]] }
+    const up: P = glass ? unit(o.up!.dot(RIGHT), o.up!.dot(UP)) : [0, 1], blown: P = o.wind && !glass ? [o.wind.dot(RIGHT) * 0.24, o.wind.dot(UP) * 0.24] : [0, 0]
+    const look = o.look ?? [0, 0], lx = this.eye[0].to(clamp(look[0], -1, 1), dt), ly = this.eye[1].to(clamp(look[1], -1, 1), dt), ways: P[] = [], hard: number[] = []
+    for (const s of AT) { const v = glass ? [0, 0] : then(s * takes * 1.15), x = up[0] * rises + blown[0] * (0.4 + s) - v[0]! + lx * f.lean * rises * 0.34 * s, y = up[1] * rises + blown[1] - v[1]!; hard.push(Math.hypot(x, y) / rises); const d = unit(x, y), b = ways[ways.length - 1]; ways.push(b ? unit(mix(b[0], d[0], 0.46), mix(b[1], d[1], 0.46)) : d) }
+    const fast = clamp((hard.reduce((a, b) => a + b, 0) / hard.length - 0.9) / 1.0, -0.12, 1.5), fly = soft(0.25, 1.15, fast), longer = 1 + 0.5 * fast
+
+    // ---- its beat: three fifths of it rising, two fifths falling back, and never quite the same twice
+    const rate = (1.68 / Math.sqrt(0.6 * S)) * 0.78 * f.rate * (1 + 0.16 * Math.sin(this.clock * 0.9 + this.seed * 9)), before = Math.floor(this.beats + 0.42); this.beats += dt * rate
+    const phase = this.beats % 1, puff = phase < 0.6 ? -Math.cos((Math.PI * phase) / 0.6) : Math.cos((Math.PI * (phase - 0.6)) / 0.4), how = f.beat * (0.7 + 0.6 * chance(Math.floor(this.beats)))
+    const grow = f.tall * (1 + how * puff) * (1 + q) * longer, high = S * Math.max(0.3, grow), belly = (S * 0.3 * f.wide) / Math.max(0.5, (1 + how * puff) * (1 + q) * longer ** 0.3), shake = f.shiver * Math.sin(this.clock * 61) * 0.012 * S
+
+    // ---- the spine: from the foot along the gas, a slow wave runs up it, and at rest its tip curls over like the point of a hood
+    const thick = AT.map((s, i) => belly * mix(STANDS[i]!, FLIES[i]!, fly) * (1 + how * 1.5 * Math.sin(TAU * (phase - s * 0.9)) * soft(0.25, 0.6, s)))
+    const pts: P[] = [], bent: P[] = []; let x = up[0] * thick[0]! * 0.92 + shake, y = up[1] * thick[0]! * 0.92
+    AT.forEach((s, i) => {
+      const d = ways[i]!, step = i ? (s - AT[i - 1]!) * (high - thick[0]! * 0.92) : 0; x += d[0] * step; y += d[1] * step
+      const wave = Math.sin(TAU * (this.beats * 0.5 - s * 0.8) + this.seed * 20) * s ** 1.4 * (0.035 + f.beat * 0.22), hook = s > 0.55 ? ((s - 0.55) / 0.45) ** 2 : 0, side = (f.curl * (1 - fly) * (-0.05 * Math.sin(Math.PI * s) + 0.17 * hook) + wave + sway * s * s * 0.5) * S
+      pts.push([x + d[1] * side, y - d[0] * side - f.curl * (1 - fly) * hook * 0.05 * S])
+    })
+    pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)]!, b = pts[Math.min(pts.length - 1, i + 1)]!; bent.push(unit(b[0] - a[0], b[1] - a[1])); void p })
+    const on = (s: number): { p: P; d: P; r: number } => { let i = 1; while (i < AT.length - 1 && AT[i]! < s) i++; const u = clamp((s - AT[i - 1]!) / (AT[i]! - AT[i - 1]!)), a = pts[i - 1]!, b = pts[i]!, c = bent[i - 1]!, g = bent[i]!; return { p: [mix(a[0], b[0], u), mix(a[1], b[1], u)], d: unit(mix(c[0], g[0], u), mix(c[1], g[1], u)), r: mix(thick[i - 1]!, thick[i]!, u) } }
+
+    const u = this.card.u, AB = u.uAB!.value as Vector4[], RS = u.uRS!.value as Vector4[]; let n = 0; const box = [1e3, 1e3, -1e3, -1e3]
+    const put = (a: P, b: P, ra: number, rb: number, sa: number, sb: number): void => { AB[n]!.set(a[0], a[1], b[0], b[1]); RS[n++]!.set(ra, rb, sa, sb); for (const [p, r] of [[a, ra], [b, rb]] as const) { box[0] = Math.min(box[0]!, p[0] - r); box[1] = Math.min(box[1]!, p[1] - r); box[2] = Math.max(box[2]!, p[0] + r); box[3] = Math.max(box[3]!, p[1] + r) } }
+    for (let i = 0; i < SPINE; i++) put(pts[i]!, pts[i + 1]!, thick[i]!, thick[i + 1]!, AT[i]!, AT[i + 1]!)
+
+    // ---- the licks: each one starts at its side, climbs along it, bends in again, and at the end lets go
+    for (const [j, l] of LICK.entries()) {
+      const all = this.beats * l.every + l.seed, no = Math.floor(all), t = all - no, dice = chance(no * 3.1 + j * 17), luck = dice < 0.22 ? 0.25 : 0.45 + 0.8 * dice, side = chance(no * 1.7 + j * 5) < 0.2 ? -l.side : l.side
+      const a = on(l.from + 0.3 * t), out = soft(0, 0.38, t), gone = soft(0.72, 1, t), long = S * l.long * luck * f.licks * out * (1 + 0.5 * fly), w = S * l.wide * (0.75 + 0.35 * luck) * Math.min(1, 0.55 + f.licks * 0.5) * (1 - gone * 0.75) * soft(0, 0.2, t) / longer ** 0.4, open = 1 - 0.65 * fly
+      const p0: P = [a.p[0] - a.d[1] * -side * a.r * (0.42 + 0.3 * t) + a.d[0] * gone * S * 0.14, a.p[1] + a.d[0] * -side * a.r * (0.42 + 0.3 * t) + a.d[1] * gone * S * 0.14]
+      const d0 = turned(a.d, -side * (0.7 - 0.42 * t) * open), d1 = turned(a.d, -side * 0.16 * open), d2 = turned(a.d, side * (0.42 + 0.3 * t) * open), p1: P = [p0[0] + d0[0] * long * 0.36, p0[1] + d0[1] * long * 0.36], p2: P = [p1[0] + d1[0] * long * 0.36, p1[1] + d1[1] * long * 0.36], p3: P = [p2[0] + d2[0] * long * 0.32, p2[1] + d2[1] * long * 0.32]
+      put(p0, p1, w * (1 - gone), w * 0.86, 0.4, 0.6); put(p1, p2, w * 0.86, w * 0.5, 0.6, 0.85); put(p2, p3, w * 0.5, 0, 0.85, 1.1)
+    }
+
+    // ---- what tears off at the tip: once a beat, when the neck under it has got thin. In flight it stays behind where it was
+    const tip = on(0.93), beat = Math.floor(this.beats + 0.42) > before && chance(Math.floor(this.beats) * 2.3) < 0.35 + f.beat * 4
+    this.tore -= dt; if (this.face && (beat || (fly > 0.5 && this.tore <= 0)) && this.torn.length < FREE) {
+      const from = on(0.93 - fly * 0.35 * chance(this.clock * 91)); this.tore = 0.035
+      this.torn.push({ at: new Vector3().copy(o.at).addScaledVector(RIGHT, from.p[0]).addScaledVector(UP, from.p[1]), go: new Vector3().copy(UP).multiplyScalar(rises * 0.7).addScaledVector(RIGHT, blown[0]), way: tip.d, age: 0, life: fly > 0.5 ? 0.13 : 0.24, long: S * (0.16 + 0.14 * chance(this.clock * 37)) * (1 + fly * 0.6), wide: S * (0.034 + 0.03 * chance(this.clock * 53)), bend: (chance(this.clock * 71) - 0.5) * 1.6 })
+    }
+    this.torn = this.torn.filter(t => (t.age += dt) < t.life)
+    for (const t of this.torn) {
+      t.at.addScaledVector(t.go, dt); Q.copy(t.at).sub(o.at); const a: P = [Q.dot(RIGHT), Q.dot(UP)], h = 1 - t.age / t.life, w = t.wide * Math.sqrt(h), l = t.long * (0.5 + 0.5 * h), d1 = turned(t.way, t.bend * 0.4), d2 = turned(t.way, -t.bend * 0.7), p1: P = [a[0] + t.way[0] * l * 0.3, a[1] + t.way[1] * l * 0.3], p2: P = [p1[0] + d1[0] * l * 0.35, p1[1] + d1[1] * l * 0.35], p3: P = [p2[0] + d2[0] * l * 0.35, p2[1] + d2[1] * l * 0.35]
+      put(a, p1, 0, w, 0.9, 0.95); put(p1, p2, w, w * 0.6, 0.95, 1); put(p2, p3, w * 0.6, 0, 1, 1.15)
+    }
+    u.uLicks!.value = LICK.length + this.torn.length
+
+    // ---- the face sits where its belly is widest and hardly tilts with the rest: the part of a fire that stays calm
+    const seat = on(mix(0.255, 0.14, fly)), slant = this.tilt.to(clamp(-Math.atan2(seat.d[0], Math.max(0.2, seat.d[1])) * 0.4, -0.42, 0.42), dt), m = S * 0.1
+    this.blinks -= dt; if (this.blinks < 0) { this.lid = 1; this.blinks = chance(this.clock * 17) < 0.2 ? 0.16 : 1.8 + chance(this.clock * 13) * 3.4 } this.lid = Math.max(0, this.lid - dt * 6.5)
+    const shut = Math.sin(Math.min(1, this.lid) * Math.PI), eyes = f.eyes * (1 - shut)
+    ;(u.uFoot!.value as Vector3).copy(o.at); (u.uRight!.value as Vector3).copy(RIGHT); (u.uUp!.value as Vector3).copy(UP); (u.uBox!.value as Vector4).set(box[0]! - m, box[1]! - m, box[2]! + m, box[3]! + m)
+    const flow = on(0.5), way = unit(flow.p[0] - seat.p[0] + seat.d[0] * S * 0.2, flow.p[1] - seat.p[1] + seat.d[1] * S * 0.2)
+    ;(u.uBody!.value as Vector4).set(S, belly, this.seed, Math.floor(this.clock * 12) / 12); (u.uFlow!.value as Vector4).set(way[0], way[1], clamp(f.cold), f.shine)
+    ;(u.uHead!.value as Vector4).set(seat.p[0], seat.p[1], Math.cos(slant), Math.sin(slant)); (u.uEyes!.value as Vector4).set(eyes, eyes, lx + fly * clamp(nx, -1, 1) * 0.5, ly)
+    ;(u.uLids!.value as Vector4).set(soft(0.35, 0.65, f.arc), clamp(f.bend, -1, 1), f.brow, f.lift); (u.uMouth!.value as Vector4).set(Math.max(f.open, (o.talk ?? 0) * 0.85), f.smile, Math.max(0.3, f.mouth * (1 - 0.2 * (o.talk ?? 0))), f.big)
+    ;(u.uMore!.value as Vector4).set(1, 1, clamp(f.cheeks), clamp(f.brows)); (u.uBits!.value as Vector2).set(1 - fly, this.face ? 1 : 0)
+    this.bright = 1 + 0.045 * puff * Math.min(1, how / 0.07) * 0.7
+    this.light.copy(o.at).addScaledVector(RIGHT, seat.p[0]).addScaledVector(UP, seat.p[1] + S * 0.12)
+  }
+
+  /** Where its mouth is, in the world. */
+  mouth(out: Vector3): Vector3 { const h = this.card.u.uHead!.value as Vector4, b = this.card.u.uBody!.value as Vector4; return out.copy(this.last).addScaledVector(RIGHT, h.x).addScaledVector(UP, h.y - b.y * 0.33) }
+  dispose(): void { this.card.dispose(); this.group.removeFromParent() }
+}

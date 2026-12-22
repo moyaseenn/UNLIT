@@ -210,6 +210,7 @@ export class Scene {
     const low = this.below()
     const within = { x0: nights.x1 + u, y0: where === 'up' ? u : low.y, x1: w - u, y1: h - u }
     const o = { voice: 'glim' as const, side: where, size: stage.talkSize(), width: u * 46, within }
+    if (!stage.glim.up || this.said !== text) stage.flame.talk((this.said = text))
     stage.glim.show(text, where === 'up' ? at : { x: at.x, y: Math.max(at.y, low.y - u * 2.4) }, o)
     if (where === 'down') this.aside(text, o)
   }
@@ -234,6 +235,7 @@ export class Scene {
   glimAgain(): void {
     if (this.stage.glim.up && this.saying) this.glim(this.saying.text, this.saying.where)
   }
+  private said = ''
   private saying: { text: string; where: 'up' | 'down' } | null = null
 
   owner(text: string): void {
@@ -250,15 +252,12 @@ export class Scene {
     if (at) stage.owner.show(text, { x: nights.x0 - u * 2, y: at.y }, { voice: 'owner', side: 'up', size: stage.talkSize(), width: u * 34, within: { x0: u, y0: stage.under + u, x1: nights.x0 - u * 0.5, y1: h - u } })
   }
 
-  /** The flame leaves the lamp and comes to the code. */
+  /** The flame jumps out of the lantern and on to the code. */
   async arrive(line = 1): Promise<void> {
     const { flame } = this.stage
-    const lamp = this.host.lamp()
-    if (flame.shown < 0.05) flame.at(lamp.x, lamp.y)
-    flame.show(true)
     flame.small = false
     const h = this.stage.home(line)
-    await flame.go(h.x, h.y, 520)
+    await flame.out(h.x, h.y)
     this.here()
   }
 

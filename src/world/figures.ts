@@ -100,14 +100,14 @@ export class Lamplighter {
     }))
     this.flame = flamePiece(M)
     this.flame.position.set(0, -0.605, 0.02)
+    this.walls = (['glow', 'navy'] as const).map(ink => piece(M, p => { p.ink(ink, PAT.flat); p.lathe([[0.166, -0.625], [0.196, -0.40], [0.182, -0.19]], 10, { a0: Math.PI * 0.5, a1: Math.PI * 1.5 }) })); this.glass(1)
     // the lantern is nearly all light: a pale back wall, a thin cage, a cap like a little roof
     this.cage.add(piece(M, (p) => {
       p.ink('iron'); p.tube([[0, 0, 0], [0, -0.08, 0]], 0.013, 5)
       p.lathe([[0.02, -0.05], [0.07, -0.075], [0.245, -0.165], [0.245, -0.195], [0.19, -0.195]], 8)
       p.lathe([[0.185, -0.615], [0.205, -0.615], [0.205, -0.655], [0.08, -0.70], [0, -0.715]], 8)
-      p.ink('glow', PAT.flat); p.lathe([[0.166, -0.625], [0.196, -0.40], [0.182, -0.19]], 10, { a0: Math.PI * 0.5, a1: Math.PI * 1.5 })
       p.ink('iron'); for (const s of [-1, 1]) p.tube([[s * 0.183, -0.19, 0.02], [s * 0.199, -0.40, 0.02], [s * 0.168, -0.625, 0.02]], 0.0095, 4)
-    }), this.flame)
+    }), this.flame, ...this.walls)
     this.hang.add(this.cage)
     this.hang.position.set(0.33, 1.5, 0)
     this.pole.add(this.hang)
@@ -132,6 +132,12 @@ export class Lamplighter {
     const c = s.mesh.geometry.getAttribute('aA') as BufferAttribute; for (let i = 0; i < c.count; i++) c.setZ(i, 214)
     return { mesh: s.mesh, pos: s.pos, nor: s.nor, pts: Array.from({ length: 10 }, () => new Vector3()) }
   }
+
+  private walls: Mesh[] = []
+  /** How bright the back of the lantern is: 0 when nobody is in it. own: somebody else paints the flame (life/flame-glim.ts). */
+  glass(k: number, own = false): void { this.walls.forEach((w, i) => { w.visible = i === (k > 0.5 ? 0 : 1) }); if (own) this.flame.visible = false }
+  /** Where the wick is, in the world, and which way is up along the lantern. */
+  lamp(wick: Vector3, up: Vector3): void { wick.set(0, -0.6, 0.02).applyMatrix4(this.hang.matrixWorld); up.set(0, 1, 0).transformDirection(this.hang.matrixWorld) }
 
   /** v is metres a second along the street, vy is up. dir is which way they face. */
   update(dt: number, t: number, o: { v: number; vy: number; air: boolean; dir: number; raise?: number }) {

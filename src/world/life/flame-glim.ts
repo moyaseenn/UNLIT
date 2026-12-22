@@ -1,0 +1,76 @@
+// Where our flame is: in the glass of the lantern, in the air, or out on the code. There is one of it and never two, so when it's out, the lantern is dark but for an ember on the wick,
+// and the light in the street comes from where the flame is. The page (stage/flame.ts) only says where it should be; how it gets there is a throw like any other: a crouch, a push,
+// a curve under gravity, and it lands with its weight.
+import { Group, Vector3, type PerspectiveCamera } from 'three'
+import type { Ink } from '../../render/ink'
+import { Fire } from './flame'
+import { errand } from './flame-errand'
+
+/** The lantern as it hangs right now: where the wick is, and which way is up along its rod. */
+export interface Lamp { wick: Vector3; up: Vector3 }
+
+const G = 9.81, IN = 0.35, CROUCH = 0.46, A = new Vector3(), B = new Vector3(), C = new Vector3()
+const smooth = (t: number): number => t * t * (3 - 2 * t)
+
+export class Glim {
+  readonly group = new Group()
+  /** where its light is, in the world: everything that is lit by our lantern is lit from here */
+  readonly light = new Vector3()
+  /** 1 while the lantern should be held up: it is about to jump out, or on its way home */
+  raise = 0
+  /** how bright the glass of the lantern is: 1 with the flame in it, 0 without. A little over 1 in the moment it comes home */
+  glass = 1
+  /** how far its light reaches, 1 = as far as in the lantern. Out in the air it gets bigger, and a flame twice as high lights things half as far again */
+  bright = 1
+  private fire: Fire; private ember: Fire
+  private is: 'in' | 'crouch' | 'out' | 'there' | 'home' = 'in'
+  private t = 0; private long = 1; private lift = 0.5; private from = new Vector3(); private at = new Vector3(); private deep = 0; private high = IN; private wasHigh = IN
+  private glance: [number, number] = [0, 0]; private next = 1; private clock = 0; private flare = 0
+
+  constructor(ink: Ink) { this.fire = new Fire(ink, 0.37); this.ember = new Fire(ink, 0.71, false); this.group.add(this.fire.group, this.ember.group); this.ember.group.visible = false }
+
+  /** a throw from where it is to `to`: as high as the way is long, and as long as gravity takes for that */
+  private throws(to: Vector3): void { this.t = 0; this.from.copy(this.at); this.wasHigh = this.high; this.lift = 0.3 + 0.09 * this.from.distanceTo(to); this.long = Math.sqrt((8 * this.lift) / G) }
+
+  update(dt: number, o: { camera: PerspectiveCamera; lamp: Lamp; /** the picture in CSS pixels */ wide: number; high: number; /** any point on the board the code stands on, while there is one */ board?: Vector3 | null; wind?: Vector3; /** which way the player goes: -1, 0, 1 */ goes?: number }): void {
+    const e = errand, cam = o.camera, tan = Math.tan((cam.fov * Math.PI) / 360), m = cam.matrixWorld.elements, deepOf = (p: Vector3): number => (m[12]! - p.x) * m[8]! + (m[13]! - p.y) * m[9]! + (m[14]! - p.z) * m[10]!
+    this.clock += dt; this.t += dt * Math.max(1, e.speed); this.flare = Math.max(0, this.flare - dt * 2.6)
+    // how far away from us it flies: a hand in front of the board with the code, or beside the lantern when there is none
+    const far = o.board ? deepOf(o.board) - 0.3 : deepOf(o.lamp.wick), place = (out: Vector3): Vector3 => out.set(((e.x / o.wide) * 2 - 1) * tan * cam.aspect * this.deep, (1 - (e.y / o.high) * 2) * tan * this.deep, -this.deep).applyMatrix4(cam.matrixWorld)
+    this.deep = this.is === 'there' ? this.deep + (far - this.deep) * Math.min(1, dt * 12) : far
+    const goal = (e.high / o.high) * 2 * tan * this.deep, wick = o.lamp.wick
+    let put = false, look = e.look, mood = e.mood
+
+    if (this.is === 'in' && e.out) { this.is = 'crouch'; this.t = 0 }
+    if (this.is === 'crouch' && this.t > CROUCH) { this.is = 'out'; this.throws(place(A)); this.fire.kick(1.1) }
+    if ((this.is === 'there' || this.is === 'out') && !e.out) { this.is = 'home'; this.throws(wick); this.fire.kick(0.8) }
+    if (this.is === 'crouch' && !e.out) this.is = 'in'
+    if (this.is === 'home' && e.out) { this.is = 'out'; this.throws(place(A)) }
+
+    if (this.is === 'out' || this.is === 'home') {
+      const u = Math.min(1, this.t / this.long), to = this.is === 'out' ? place(B) : B.copy(wick)
+      this.at.lerpVectors(this.from, to, u); this.at.y += 4 * this.lift * u * (1 - u); this.high = this.wasHigh + ((this.is === 'out' ? goal : IN) - this.wasHigh) * smooth(u)
+      if (u >= 1) { this.fire.kick(this.is === 'out' ? -0.9 : -0.6); if (this.is === 'home') { this.flare = 1; this.is = 'in' } else this.is = 'there' }
+    } else if (this.is === 'there') { if (e.put) put = true; place(this.at); this.high += (goal - this.high) * Math.min(1, dt * 9) }
+    if (this.is === 'in' || this.is === 'crouch') {
+      this.at.copy(wick); this.high += (IN - this.high) * Math.min(1, dt * 12)
+      // in its glass it looks about: ahead when she walks, and now and then at something
+      this.next -= dt; if (this.next < 0) { this.next = 1.1 + Math.random() * 2.6; this.glance = Math.random() < 0.45 ? [0, 0] : [Math.random() * 1.6 - 0.8, Math.random() * 0.9 - 0.35] }
+      look = this.is === 'crouch' ? this.towards(place(A), cam) : [this.glance[0] * 0.7 + (o.goes ?? 0) * 0.6, this.glance[1]]
+      if (this.is === 'in') mood = this.flare > 0 ? 'proud' : 'calm'
+    }
+    e.put = false; e.there = this.is === 'there'
+    if (this.is === 'crouch') { mood = 'calm'; if (this.t > CROUCH - 0.2 && this.t - dt <= CROUCH - 0.2) this.fire.kick(-1) } else if (this.is === 'out' || this.is === 'home') look = this.towards(this.is === 'out' ? place(A) : wick, cam)
+
+    const inside = this.is === 'in' || this.is === 'crouch', wants = this.is === 'crouch' || this.is === 'out' || this.is === 'home' ? 1 : 0
+    this.raise += (wants - this.raise) * Math.min(1, dt * (wants ? 30 : 5))
+    this.fire.update(dt * Math.min(3, Math.max(1, e.speed * 0.4)), { camera: cam, at: this.at, high: this.high, mood, look, wind: o.wind, up: inside ? o.lamp.up : undefined, talk: e.talk, put })
+    this.ember.group.visible = !inside; if (!inside) this.ember.update(dt, { camera: cam, at: wick, high: 0.05 + 0.006 * Math.sin(this.clock * 5), mood: 'calm', up: o.lamp.up })
+    this.glass += ((inside ? 1 + 0.3 * this.flare : 0) - this.glass) * Math.min(1, dt * 16); this.bright = this.fire.bright * (1 + 0.1 * this.flare) * Math.min(1.55, Math.max(1, Math.sqrt(this.high / IN)))
+    // on the board the light stands a bit further out than the flame, so it falls on the wood and doesn't only graze it
+    this.light.copy(this.fire.light); if (!inside && o.board) this.light.addScaledVector(C.set(m[8]!, m[9]!, m[10]!), 0.14)
+  }
+  private towards(p: Vector3, cam: PerspectiveCamera): [number, number] { const m = cam.matrixWorld.elements, d = C.copy(p).sub(this.at); const l = d.length() || 1; return [(d.x * m[0]! + d.y * m[1]! + d.z * m[2]!) / l, (d.x * m[4]! + d.y * m[5]! + d.z * m[6]!) / l] }
+  /** Where its mouth is on the page. */
+  mouth(out: Vector3): Vector3 { return this.fire.mouth(out) }
+}
