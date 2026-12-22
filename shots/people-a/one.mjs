@@ -1,0 +1,7 @@
+// Several of these little programs one after the other in one browser, so the line only has to be waited for once.
+//   node one.mjs "ten.mjs near/ten2 65-names" "AT=65-types heads.mjs near/side.png 65-names -90,0 6 0 1" ...
+import { chromium } from '/Users/yaseenmo/Developer/unlit/node_modules/playwright/index.mjs'
+const jobs = process.argv.slice(2), b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), open = []
+const same = new Proxy(b, { get: (t, k) => (k === 'close' ? async () => { for (const p of open.splice(0)) await p.close().catch(() => {}) } : k === 'newPage' || k === 'newContext' ? async (...a) => { const p = await t[k](...a); open.push(p); return p } : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) }); chromium.launch = async () => same
+let n = 0; for (const j of jobs) { const w = j.trim().split(/\s+/), env = {}; while (/^[A-Z]+=/.test(w[0])) { const [k, ...v] = w.shift().split('='); env[k] = process.env[k]; process.env[k] = v.join('=') } process.argv = [process.argv[0], ...w]; const t = Date.now(); try { await import(new URL(w[0], import.meta.url).href + '?' + n++) } catch (e) { console.log('FAILED', j, String(e.message).slice(0, 300)) } await same.close(); for (const [k, v] of Object.entries(env)) if (v === undefined) delete process.env[k]; else process.env[k] = v; console.log(`-- ${w[0]} ${((Date.now() - t) / 1000).toFixed(0)} s`) }
+await b.close()

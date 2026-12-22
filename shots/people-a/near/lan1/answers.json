@@ -1,0 +1,87 @@
+{
+ "65-names": {
+  "name": "Ferry Office",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "print(\"NOW BOARDING\")\nprint(passenger)"
+    ],
+    "starter": "print()\nprint()",
+    "any": false,
+    "mode": "stdout",
+    "nights": 5,
+    "holes": 2,
+    "fills": [
+     "\"NOW BOARDING\"",
+     "passenger"
+    ],
+    "slip": {
+     "gaps": [
+      "passenger",
+      "passenger"
+     ],
+     "says": "puts the name on both lines, so nobody hears that they are boarding"
+    }
+   },
+   "floor1": {
+    "kind": "toy",
+    "answers": [
+     "boat = \"SOUP\"\nprint(passenger)\nprint(\"SAILS ON\")\nprint(boat)",
+     "boat = \"THE SECOND BREAKFAST\"\nway = \"SAILS ON\"\nprint(passenger)\nprint(way)\nprint(boat)"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "stdout",
+    "nights": 4,
+    "holes": 0,
+    "fills": null,
+    "slip": {
+     "code": "boat = \"SOUP\"\nprint(passenger)\nprint(\"SAILS ON\")\nprint(\"boat\")",
+     "says": "puts quotes round boat, so that is what everybody calls her"
+    },
+    "from": [
+     0
+    ],
+    "to": [
+     2
+    ]
+   },
+   "floor2": {
+    "kind": "leap",
+    "answers": [
+     "lost = \"ONE SHOE\"\nprint(\"FOUND\")\nprint(lost)\nprint(\"WHOSE IS\")\nprint(lost)",
+     "left_behind = \"A TOOTH\"\nquestion = \"WHOSE IS\"\nprint(\"FOUND\")\nprint(left_behind)\nprint(question)\nprint(left_behind)"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "stdout",
+    "nights": 1,
+    "holes": 0,
+    "fills": null,
+    "slip": {
+     "code": "print(\"FOUND\")\nprint(\"ONE SHOE\")\nprint(\"WHOSE IS\")\nprint(\"ONE SHOE\")",
+     "says": "types it twice, so tomorrow you mend it twice"
+    },
+    "right": "Error"
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "print(\"\\\"LAST CALL\\\"\")\nprint(passenger)\nprint()\nprint(stop)\nprint(\"\\\"LAST CALL\\\"\")",
+     "call = \"\\\"LAST CALL\\\"\"\nprint(call)\nprint(passenger)\nprint()\nprint(stop)\nprint(call)"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "stdout",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "slip": {
+     "code": "print(\"LAST CALL\")\nprint(passenger)\nprint()\nprint(stop)\nprint(\"LAST CALL\")",
+     "says": "forgets the quote marks that go up on the sign"
+    }
+   }
+  }
+ }
+}

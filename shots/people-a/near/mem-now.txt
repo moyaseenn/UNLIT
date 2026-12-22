@@ -1,0 +1,3 @@
+In line for a test browser: 4 before you. It starts by itself, please don't start it twice.
+standing: {"people":39,"arraysMB":251,"textures":125,"MB":222.4,"buffersMB":12.1,"renderMB":0,"heapMB":441,"biggest":["4 x 2560x1440: 59.0","2 x 4096x1536: 50.3","22 x 768x448: 40.4","22 x 960x318: 35.8","1 x 1536x1000: 8.2","1 x 1280x1184: 8.1","1 x 2048x2560: 7.0","2 x 1024x768: 6.3","1 x 1280x880: 6.0"]} {"browser":19}
+after 30 s of walking: {"people":68,"arraysMB":300,"textures":160,"MB":254.2,"buffersMB":23.4,"renderMB":0,"heapMB":632,"biggest":["4 x 2560x1440: 59.0","30 x 768x448: 55.0","2 x 4096x1536: 50.3","30 x 960x318: 48.8","1 x 1536x1000: 8.2","1 x 1280x1184: 8.1","1 x 2048x2560: 7.0","2 x 1024x768: 6.3","1 x 1280x880: 6.0"]} {"browser":20}

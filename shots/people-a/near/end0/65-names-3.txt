@@ -1,0 +1,227 @@
+  0 {"shot":"walk","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.68,0.85],"he":[1.84,10.8,"idle"],"his":null,"level":3,"says":""}
+  1 {"shot":"walk","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.67,0.87],"he":[1.84,10.8,"idle"],"his":null,"level":3,"says":""}
+  2 {"shot":"walk","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.68,0.85],"he":[1.84,10.8,"idle"],"his":null,"level":3,"says":""}
+  3 {"shot":"walk","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.69,0.87],"he":[1.84,10.8,"idle"],"his":null,"level":3,"says":""}
+  4 {"shot":"walk","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.67,0.86],"he":[1.84,10.8,"idle"],"his":null,"level":3,"says":""}
+  5 {"shot":"walk","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.69,0.86],"he":[1.84,10.8,"idle"],"his":null,"level":3,"says":""}
+  6 {"shot":"walk","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.69,0.86],"he":[1.84,10.8,"idle"],"his":[0,null,true,11.56],"level":3,"says":""}
+  7 {"shot":"walk","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.68,0.85],"he":[1.84,10.8,"idle"],"his":[3.2,null,true,11.48],"level":3,"says":""}
+  8 {"shot":"walk","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.7,0.85],"he":[1.84,10.8,"idle"],"his":[3.89,null,true,11.46],"level":3,"says":""}
+  9 {"shot":"walk","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.7,0.84],"he":[1.84,10.8,"idle"],"his":[4.09,null,true,11.46],"level":3,"says":""}
+ 10 {"shot":"walk","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.69,0.83],"he":[1.84,10.8,"idle"],"his":[3.61,null,true,11.46],"level":3,"says":""}
+ 11 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.7,0.83],"he":[1.84,10.8,"idle"],"his":[1.53,null,true,11.46],"level":3,"says":""}
+ 12 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.7,0.82],"he":[1.84,10.8,"idle"],"his":[2.84,null,true,11.36],"level":3,"says":""}
+ 13 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.7,0.82],"he":[1.84,10.8,"idle"],"his":[4.1,null,true,11.26],"level":3,"says":""}
+ 14 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.63,0.98],"he":[1.84,10.8,"point"],"his":[4.5,null,true,11.26],"level":3,"says":""}
+ 15 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.57,0.97],"he":[1.84,10.8,"point"],"his":[4.5,null,true,11.26],"level":3,"says":""}
+ 16 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.69,0.9],"he":[1.84,10.8,"point"],"his":[4.5,null,true,11.26],"level":3,"says":""}
+ 17 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.7,0.88],"he":[1.84,10.8,"point"],"his":[4.47,null,true,11.26],"level":3,"says":""}
+ 18 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.64,0.89],"he":[1.84,10.8,"point"],"his":[4.38,null,true,11.26],"level":3,"says":""}
+ 19 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.69,0.89],"he":[1.84,10.8,"point"],"his":[4.28,null,true,11.26],"level":3,"says":""}
+ 20 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.68,0.89],"he":[1.84,10.8,"point"],"his":[4.21,null,true,11.26],"level":3,"says":""}
+ 21 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.51,1.28],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 22 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-0.39,1.38],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 23 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-1.83,1.66],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 24 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.26,1.68],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 25 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.65,1.53],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 26 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 27 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.67,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 28 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 29 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 30 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 31 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 32 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 33 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 34 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 35 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 36 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 37 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 38 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 39 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 40 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 41 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 42 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 43 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 44 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 45 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 46 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 47 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 48 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 49 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 50 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 51 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 52 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 53 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 54 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 55 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 56 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 57 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 58 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 59 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 60 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 61 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 62 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 63 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 64 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 65 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 66 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 67 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 68 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 69 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 70 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 71 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 72 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 73 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 74 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 75 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 76 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 77 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 78 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 79 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 80 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 81 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 82 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 83 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 84 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 85 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 86 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 87 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 88 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 89 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 90 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 91 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 92 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 93 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 94 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 95 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 96 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 97 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 98 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+ 99 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+100 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+101 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+102 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+103 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+104 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+105 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+106 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+107 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+108 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+109 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+110 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+111 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+112 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+113 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+114 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+115 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+116 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+117 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+118 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+119 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+120 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+121 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+122 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+123 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+124 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+125 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+126 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+127 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+128 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+129 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+130 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+131 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+132 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+133 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+134 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+135 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+136 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+137 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+138 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+139 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+140 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+141 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+142 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+143 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+144 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+145 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+146 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+147 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":[4.2,null,true,11.26],"level":3,"says":""}
+148 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":null,"level":3,"says":""}
+149 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":null,"level":3,"says":""}
+150 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":null,"level":3,"says":""}
+151 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":null,"level":3,"says":""}
+152 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":null,"level":3,"says":""}
+153 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":null,"level":3,"says":""}
+154 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":null,"level":3,"says":""}
+155 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":null,"level":3,"says":""}
+156 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":null,"level":3,"says":""}
+157 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":null,"level":3,"says":""}
+158 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.66,1.51],"he":[1.84,10.8,"point"],"his":null,"level":3,"says":""}
+159 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-3.35,1.59],"he":[1.84,10.8,"point"],"his":null,"level":3,"says":""}
+160 {"shot":"stage","raise":0,"stick":"front","glim":"","she":[2.66,10.8],"light":[-2,1.63],"he":[1.84,10.8,"point"],"his":null,"level":3,"says":""}
+161 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.71,1.35],"he":[1.84,10.8,"point"],"his":null,"level":3,"says":""}
+162 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.12,1.51],"he":[1.84,10.8,"point"],"his":null,"level":3,"says":""}
+163 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.41,1.34],"he":[1.84,10.8,"point"],"his":null,"level":3,"says":""}
+164 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.35,1.18],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+165 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.19,1.18],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+166 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.33,1.02],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+167 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.38,1.55],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+168 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.17,1.49],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+169 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.36,1.49],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+170 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.27,1.5],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+171 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.26,1.46],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+172 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.37,1.4],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+173 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.24,1.23],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+174 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.31,1.14],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+175 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.35,1.16],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+176 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.24,1.16],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+177 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.32,1.16],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+178 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.32,1.16],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+179 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.26,1.16],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+180 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.32,1.16],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+181 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.31,1.16],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+182 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.28,1.16],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+183 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.32,1.16],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+184 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.31,1.16],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+185 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.3,1.15],"he":[1.84,10.8,"talk"],"his":null,"level":4,"says":"owner: That last one. Say it again. Slowly."}
+186 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.32,1.14],"he":[1.84,10.8,"talk"],"his":null,"level":4,"says":"owner: That last one. Say it again. Slowly."}
+187 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.31,1.14],"he":[1.84,10.8,"talk"],"his":null,"level":4,"says":"owner: That last one. Say it again. Slowly."}
+188 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.31,1.14],"he":[1.84,10.8,"talk"],"his":null,"level":4,"says":"owner: That last one. Say it again. Slowly."}
+189 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.32,1.13],"he":[1.84,10.8,"talk"],"his":null,"level":4,"says":"owner: That last one. Say it again. Slowly."}
+190 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.32,1.13],"he":[1.84,10.8,"talk"],"his":null,"level":4,"says":"owner: That last one. Say it again. Slowly."}
+191 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.32,1.13],"he":[1.84,10.8,"talk"],"his":null,"level":4,"says":"owner: That last one. Say it again. Slowly."}
+192 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.33,1.13],"he":[1.84,10.8,"talk"],"his":null,"level":4,"says":"owner: That last one. Say it again. Slowly."}
+193 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.32,1.13],"he":[1.84,10.8,"talk"],"his":null,"level":4,"says":"owner: That last one. Say it again. Slowly."}
+194 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.32,1.13],"he":[1.84,10.8,"idle"],"his":null,"level":4,"says":""}
+195 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.32,1.14],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+196 {"shot":"stage house","raise":0.55,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.32,1.15],"he":[1.84,10.8,"point"],"his":null,"level":4,"says":""}
+197 {"shot":"walk","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.3,1.29],"he":[1.84,10.8,"cheer"],"his":null,"level":4,"says":""}
+198 {"shot":"walk","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.2,1.35],"he":[1.84,10.8,"cheer"],"his":null,"level":4,"says":""}
+199 {"shot":"walk","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.19,1.35],"he":[1.84,10.8,"cheer"],"his":null,"level":4,"says":""}
+200 {"shot":"walk","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.24,1.35],"he":[1.84,10.8,"cheer"],"his":null,"level":4,"says":""}
+201 {"shot":"pose","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.19,1.35],"he":[1.84,10.8,"cheer"],"his":null,"level":5,"says":""}
+202 {"shot":"pose","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.2,1.31],"he":[1.84,10.8,"cheer"],"his":null,"level":5,"says":""}
+203 {"shot":"pose","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[0.11,1.49],"he":[1.84,10.8,"cheer"],"his":null,"level":5,"says":""}
+204 {"shot":"pose","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.57,1.23],"he":[1.84,10.8,"cheer"],"his":null,"level":5,"says":""}
+205 {"shot":"pose","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.52,1.05],"he":[1.84,10.8,"cheer"],"his":null,"level":5,"says":""}
+206 {"shot":"pose","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.64,1.05],"he":[1.84,10.8,"cheer"],"his":null,"level":5,"says":""}
+207 {"shot":"pose","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.61,1.04],"he":[1.84,10.8,"cheer"],"his":null,"level":5,"says":""}
+208 {"shot":"pose","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.44,0.94],"he":[1.84,10.8,"cheer"],"his":null,"level":5,"says":""}
+209 {"shot":"pose","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.68,0.97],"he":[1.84,10.8,"cheer"],"his":null,"level":5,"says":""}
+210 {"shot":"pose","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.54,0.95],"he":[1.84,10.8,"cheer"],"his":null,"level":5,"says":""}
+211 {"shot":"pose","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.48,0.95],"he":[1.84,10.8,"cheer"],"his":null,"level":5,"says":""}
+212 {"shot":"pose","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.67,0.96],"he":[1.84,10.8,"cheer"],"his":null,"level":5,"says":""}
+213 {"shot":"pose","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.53,0.94],"he":[1.84,10.8,"cheer"],"his":null,"level":5,"says":""}
+214 {"shot":"pose","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.54,0.94],"he":[1.84,10.8,"idle"],"his":null,"level":5,"says":""}
+215 {"shot":"pose","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.64,0.95],"he":[1.84,10.8,"idle"],"his":null,"level":5,"says":""}
+216 {"shot":"pose","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.54,0.94],"he":[1.84,10.8,"idle"],"his":null,"level":5,"says":""}
+217 {"shot":"pose","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.57,0.94],"he":[1.84,10.8,"idle"],"his":null,"level":5,"says":""}
+218 {"shot":"walk","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.61,0.94],"he":[1.84,10.8,"idle"],"his":null,"level":5,"says":""}
+219 {"shot":"walk","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.55,0.94],"he":[1.84,10.8,"idle"],"his":null,"level":5,"says":""}
+220 {"shot":"walk","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.58,0.94],"he":[1.84,10.8,"idle"],"his":null,"level":5,"says":""}
+221 {"shot":"walk","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.6,0.94],"he":[1.84,10.8,"idle"],"his":null,"level":5,"says":""}
+222 {"shot":"walk","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.56,0.94],"he":[1.84,10.8,"idle"],"his":null,"level":5,"says":""}
+223 {"shot":"walk","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.59,0.94],"he":[1.84,10.8,"idle"],"his":null,"level":5,"says":""}
+224 {"shot":"walk","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.59,0.93],"he":[1.84,10.8,"talk"],"his":null,"level":5,"says":"owner: Attention please. The clerk is out. The clerk is s"}
+225 {"shot":"walk","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.57,0.93],"he":[1.84,10.8,"talk"],"his":null,"level":5,"says":"owner: Attention please. The clerk is out. The clerk is s"}
+226 {"shot":"walk","raise":0,"stick":"back","glim":"","she":[2.66,10.8],"light":[-0.59,0.93],"he":[1.84,10.8,"talk"],"his":null,"level":5,"says":"owner: Attention please. The clerk is out. The clerk is s"}

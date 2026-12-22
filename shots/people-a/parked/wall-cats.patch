@@ -1,0 +1,59 @@
+diff --git a/src/world/kit.ts b/src/world/kit.ts
+index 5135544..7d6dbba 100644
+--- a/src/world/kit.ts
++++ b/src/world/kit.ts
+@@ -17,6 +17,8 @@ export class Notes {
+   smoke: { p: V3; zone: number; size: number }[] = []
+   /** soft light and soft dark that lie over the painted things (render/paint/veil.ts) */
+   veils: Veil[] = []
++  /** places where a cat sits (cats.ts) */
++  cats: Seat[] = []
+ }
+ 
+ /** Pushes a ball in and out a little, so its edge is a row of petals. */
+@@ -439,6 +441,7 @@ export class Kit {
+   }
+   cat(x: number, y: number, z: number, k = 1, mat = 'ink') {
+     const p = this.p
++    if (p.repaint) { const a = p.world(x, y, z), b = p.world(x, y, z + 1); this.n.cats.push({ at: a, s: p.s0 + x, back: p.r0 - z, size: k, yaw: Math.atan2(b[0] - a[0], b[2] - a[2]) + this.r.range(-0.7, 0.7), zone: p.zone }); return } // a real one, it lives
+     p.group(() => {
+       p.move(x, y, z); p.scale(k)
+       p.ink(mat, mat === 'ink' ? 0 : 0)
+diff --git a/src/world/world.ts b/src/world/world.ts
+index ea9ad1e..751acbd 100644
+--- a/src/world/world.ts
++++ b/src/world/world.ts
+@@ -74,6 +74,8 @@ class Place {
+   gulls: Gulls | null = null
+   /** the gull and the cat of the Radio Tower */
+   animals: TowerAnimals | null = null
++  /** the cats that sit on its walls and roofs */
++  cats: Cat[] = []
+   lift: Lift | null = null
+   /** the letters of every sign on this place, which can be stolen */
+   letters: Theft | null = null
+@@ -91,6 +93,7 @@ class Place {
+     const names = nameMesh(b.notes.words, ink.glyphs, w.sheet); if (names) { this.group.add(names); this.letters = new Theft(names, i + 3) }
+     if (b.notes.halos.length) { const h = haloMesh(b.notes.halos, ink.halo); h.renderOrder = 5; this.group.add(h) }
+     if (b.notes.smoke.length) this.group.add(smokeMesh(b.notes.smoke, w.sheet))
++    this.cats = b.notes.cats.map((seat, k) => new Cat(ink, seat, i * 5 + k)); for (const c of this.cats) this.group.add(c.mesh)
+     if (q.kind === 'house') {
+       const p = new Pen(new Sink()).at(l.s, FACADE, l.y); if (q.flip < 0) p.scale(-1, 1, 1)
+       for (const m of frontOf(q.id).moves ?? []) {
+@@ -225,7 +228,7 @@ export class World {
+     this.island = island; useStrip(island.strip)
+     for (const o of [...this.town.children]) o.removeFromParent()
+     for (const f of this.folk) f.dispose(); this.folk.length = 0
+-    for (const p of this.places) { p?.gulls?.dispose(); p?.animals?.dispose() }
++    for (const p of this.places) { p?.gulls?.dispose(); p?.animals?.dispose(); for (const c of p?.cats ?? []) c.dispose() }
+     this.places = island.lots.map(() => null); this.answers.clear(); this.near.clear(); this.wave = null
+     this.glows = island.lots.map(() => ({ level: 0, top: 0, at: 0, heat: 0 }))
+     const lots = island.strip.lots
+@@ -562,6 +565,7 @@ export class World {
+     const c = this.now.look
+     for (const p of this.places) if (p?.gulls && p.group.visible) { if (p.gulls.update(dt, this.kid.light, this.camera, this.level(p.i) > 0)) this.scared = true }
+     for (const p of this.places) if (p?.animals && p.group.visible) p.animals.update({ dt, top: this.glows[p.i]!.top, level: this.level(p.i), camera: this.camera, who: this.kid.light })
++    for (const p of this.places) if (p?.cats.length && p.group.visible) for (const cat of p.cats) { cat.mesh.visible = cat.at.distanceTo(c) < 26; if (cat.mesh.visible) cat.update(dt, this.kid.light, this.camera) }
+     for (const f of this.folk) { const far = Math.hypot(f.at.x - c.x, f.at.z - c.z); f.mesh.visible = far < 34; if (f.mesh.visible) { f.update(dt); f.light(this.clock, this.camera) } }
+     this.bones.send()
+   }
