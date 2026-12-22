@@ -39,7 +39,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   const [spec, engine] = await Promise.all([specOf(place, step), engineFor(plan.id)])
   stage.fit()
   // the page says how much room the sign needs, and the camera takes the rest (stage/plan.ts, world/shot.ts)
-  const frame = (): void => { const p = stage.plan, b = stage.board(); w.frame = { w: p.w, h: p.h, x0: p.front.x0, x1: p.front.x1, floor: p.floor, text: { x0: b.x, y0: b.y, x1: b.x + b.wide, y1: b.y + b.rows * b.row } } }
+  const frame = (): void => { const p = stage.plan, b = stage.board(); w.frame = { w: p.w, h: p.h, x0: p.front.x0, x1: p.front.x1, floor: p.floor, text: { x0: b.x, y0: b.y, x1: b.x + b.wide, y1: b.y + b.high } } }
   stage.onPlan = frame; stage.expect(needOf(spec))
   const board = w.answer(i, climb), down = hangSign(g, board)
   w.quiet(i); w.go({ k: 'stage', lot: i, climb }, 1.05)
