@@ -272,10 +272,14 @@ export class Scene {
   /** What words never lie on (the sign, its letters, the order, faces, lamps, the keys), and what they'd better not. */
   private free(): { keep: Rect[]; spare: { box: Rect; price: number }[] } {
     const { stage, host } = this, p = stage.plan, who = host.people?.(), keep = [...stage.taken(), ...(host.lamps?.() ?? []), ...(host.others?.() ?? [])]
+    const e = stage.editor, rows = (): (Rect | null)[] => e.code.split('\n').map((t, i) => (t.trim() ? e.box(i + 1) : null))
     if (stage.whole) {
-      const e = stage.editor, rows = e.code.split('\n').map((t, i) => (t.trim() ? e.box(i + 1) : null))
-      for (const b of rows) if (b && b.y0 < p.text.y1) keep.push(b)
-    } else if (this.hangs) keep.push(p.sign, p.says)
+      for (const b of rows()) if (b && b.y0 < p.text.y1) keep.push(b)
+    } else if (this.hangs) {
+      keep.push(p.sign, p.says)
+      // the tail that hangs down to Glim runs over no line that stands above it either: often that's the very line it talks about
+      for (const b of rows()) if (b && b.y1 < stage.flame.y - 4) keep.push(b)
+    }
     const answer = host.answer?.()
     if (answer) keep.push(answer)
     if (who) keep.push(who.owner.face, who.you, who.lamp)

@@ -19,9 +19,10 @@ type Stop = Carry['stops'][number]
 
 export async function carry(s: Scene, o: Carry): Promise<boolean> {
   const { stage, spec, perf } = s
-  // What it's about is said first and stays until it has been read, and then until there's something else to say.
+  // What it's about is said first and stays until it has been read. Then the paper goes, and only then Glim starts to read: a sentence that hangs on somebody who walks is hard to read, and its tail would run over the code.
   if (spec.tell[0]) s.glim(spec.tell[0])
   const [demo] = await Promise.all([s.until(s.demo(o.code)), spec.tell[0] ? s.stay() : null])
+  stage.glim.hide()
   const moments = toMoments(demo.trace)
   const lines = o.code.split('\n')
   perf.load(moments)
