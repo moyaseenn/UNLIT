@@ -1,7 +1,8 @@
 /**
- * What stands on the sign, read from the page: every word of the program with its place and its colour, and every pale strip a missing word or a
- * value lies on. The page keeps the real text, for typing and for the cursor, but it doesn't show it: the world paints it on the planks (world/writing.ts).
+ * What stands on the sign, read from the page: every word of the program with its place and its colour, every pale strip a missing word or a
+ * value lies on, and every dial. The page keeps the real text, for typing and for the cursor, but it doesn't show it: the world paints it on the planks (world/writing.ts).
  */
+import type { Dial } from '../world/dial'
 import type { Run, Strip, Written } from '../world/writing'
 import { type Editor, SIDE } from './editor'
 import type { Fold, Piece } from './fold'
@@ -11,19 +12,19 @@ const DARK = 0x24123f
 interface Cell { ch: string; ink: number; hot: boolean }
 const inkOf = (el: Element): number => { const c = getComputedStyle(el).color.match(/[\d.]+/g) ?? []; return (Number(c[0]) << 16) | (Number(c[1]) << 8) | Number(c[2]) }
 
-/** Every letter of a line with its colour. A dial has its own board on the page, so its letters stay there. */
+/** Every letter of a line with its colour. */
 function cells(line: HTMLElement): Cell[] {
   const out: Cell[] = [], walk = document.createTreeWalker(line, NodeFilter.SHOW_TEXT)
   for (let t; (t = walk.nextNode() as Text | null); ) {
-    const by = t.parentElement!, ink = inkOf(by), hot = !!by.closest('.l-hot'), dial = !!by.closest('.c-dial')
-    for (const ch of t.data) out.push({ ch: dial ? ' ' : ch, ink, hot })
+    const by = t.parentElement!, ink = inkOf(by), hot = !!by.closest('.l-hot')
+    for (const ch of t.data) out.push({ ch, ink, hot })
   }
   return out
 }
 
 /** fold: the line that is being worked out right now stands there folded */
 export function written(editor: Editor, fold: Fold): Written {
-  const runs: Run[] = [], strips: Strip[] = [], { top, page } = editor
+  const runs: Run[] = [], strips: Strip[] = [], dials: Dial[] = [], { top, page } = editor
   for (const line of editor.view.contentDOM.querySelectorAll<HTMLElement>('.cm-line')) {
     // a whole program can be longer than its board: a line above or below it isn't painted
     const no = editor.view.state.doc.lineAt(editor.view.posAtDOM(line)).number, row = no - top + 1; if (page.rows && (row < 1 || row > page.rows)) continue
@@ -33,7 +34,9 @@ export function written(editor: Editor, fold: Fold): Written {
       let run: Run | null = null, from = gaps.some(g => g.c0 < a && g.c1 > a) ? at : -1
       const close = (): void => { strips.push({ row, from, to: at }); from = -1; run = null }
       for (let c = a; c <= b; c++) {
-        for (const g of gaps) {
+        const d = gaps.find(g => g.dial && g.c0 === c)
+        if (d) { const to = at + d.before + d.c1 - d.c0 + d.after; dials.push({ row, from: at, to, text: all.slice(c, d.c1).map(x => x.ch).join(''), ...d.dial! }); at = to; run = null; c = d.c1 - 1; continue }
+        for (const g of gaps) if (!g.dial) {
           if (from >= 0 && g.c1 === c && g.c0 < c) { at += g.after; close() }
           if (g.c0 === c && (c < b || end)) { from = at; at += g.before; run = null; if (g.c1 === c) { at += g.after; close() } }
         }
@@ -55,5 +58,5 @@ export function written(editor: Editor, fold: Fold): Written {
       at += wide
     })
   }
-  return { runs, strips }
+  return { runs, strips, dials, other: editor.rewritten() }
 }

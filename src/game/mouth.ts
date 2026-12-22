@@ -18,6 +18,16 @@ export function mouthOf(w: World, who: Folk): Mouth {
   const lips = who.mouth(A), m = w.project([lips.x, lips.y, lips.z]), skull = who.middle(A), c = w.project([skull.x, skull.y, skull.z]), k = metre(w, skull), r = who.round * k
   return { x: m.x, y: m.y, looks: Math.max(-1, Math.min(1, (m.x - c.x) / (r * 0.8))), near: 0.035 * k, far: 0.075 * k, head: { x: c.x, y: c.y, r } }
 }
+/**
+ * We stand right in front of whoever talks, and our head is over their mouth. Then the tip comes to their cheek, on the side where there's more of it to see,
+ * or to the top of their head when there's nothing else. Gives back how far it moves off the mouth, in dots, and null when the mouth is free.
+ */
+export function besideUs(w: World, m: Mouth): { x: number; y: number; looks: number } | null {
+  const k = w.kid.group.position, us = around(w, [k.x, k.y + 1.1, k.z], 0.27, 0.36, 0.22), h = m.head; if (!h || !w.kid.group.visible || m.x < us.x0 || m.x > us.x1 || m.y < us.y0 || m.y > us.y1) return null
+  const right = h.x + h.r - us.x1, left = us.x0 - (h.x - h.r), some = h.r * 0.12
+  if (Math.max(right, left) < some) return { x: h.x - m.x, y: h.y - h.r * 1.25 - m.y, looks: 0 }
+  return right > left ? { x: us.x1 - m.x, y: 0, looks: 1 } : { x: us.x0 - m.x, y: 0, looks: -1 }
+}
 /** Glim, out on the page. size: of its body, as the page wants it (stage/flame.ts). */
 export function mouthOfGlim(w: World, size: number): Mouth {
   const v = w.glim.mouth(w.kid.group.position.clone()), m = w.project([v.x, v.y, v.z])

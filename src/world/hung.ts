@@ -19,7 +19,7 @@ import type { V2, V3 } from './pen'
 import { clear, prop } from './prop'
 import { dressed } from './scrap'
 import { shadeMat, shades, sheet, type Point, type Shade } from './sheet'
-import { spell, type Letter } from './spell'
+import { spell, type Letter, type Stroke } from './spell'
 import type { World } from './world'
 
 const HIGH = 12.4, HELD = 2.3, CM = 0.127, G = 981 * CM
@@ -51,7 +51,9 @@ class Sway {
 }
 /** One sheet. text: what is written on it. Or wide and high, in its own metres: an empty one, and the page writes on it (game/meet.ts). */
 export interface Paper { text?: string; wide?: number; high?: number }
-interface Leaf { group: Group; body: Group; mesh: Mesh<BufferGeometry>; /** what lies on it: its letters and the shade of its pegs, and where their corners are when the paper hangs still */ on: { mesh: Mesh<BufferGeometry>; lies: Float32Array }[]; pegs: Group; x: number; w: number; h: number; /** how much of the wind's push it takes: a big sheet is heavy */ calm: number; flat: Point[]; swing: Sway; twist: Sway; bend: Sway; seed: number }
+/** Something that lies on a paper. lies: where its corners are when the paper hangs still. long: its letters are written one after the other and that takes so many seconds, from since on */
+interface Lying { mesh: Mesh<BufferGeometry>; lies: Float32Array; since: number; long: number }
+interface Leaf { group: Group; body: Group; mesh: Mesh<BufferGeometry>; /** what lies on it: the shade of its pegs, its letters, and whatever the page writes there */ on: Map<string, Lying>; height: (x: number, y: number) => number; pegs: Group; x: number; w: number; h: number; /** how much of the wind's push it takes: a big sheet is heavy */ calm: number; flat: Point[]; swing: Sway; twist: Sway; bend: Sway; seed: number }
 
 export class Hung {
   readonly group = new Group()
@@ -70,7 +72,7 @@ export class Hung {
   private slack = 1; private pull = 0; private hold = 1
   private dip = new Sway(0, DIP); private dips = 0
   /** our flame: where it stands, where it jumps to, and how far that jump is */
-  private at: V2 | null = null; private from: V2 = [0, 0]; private hop = 1; private long = 0.3; private stands = -1
+  private at: V2 | null = null; private from: V2 = [0, 0]; private hop = 1; private long = 0.3; private stands: number | string = -1
   private clock = 0; private wait = 0; private follows = true; private wide = 0; private back = new Vector3(); private lamp = new Vector3()
   private done: (() => void) | null = null
 
@@ -101,7 +103,7 @@ export class Hung {
     // every peg carries half of its paper, and all of them together pull the middle of the rope down by what's left of its sag
     this.loads = this.leaves.flatMap(l => holds(l.w).map((p): [number, number] => [l.x + p, l.w])); const all4 = this.loads.reduce((a, [p, k]) => a + k * (1 - Math.abs(p) / this.half), 0); for (const l of this.loads) l[1] *= (SAG - OWN) / all4
     // let go, even the highest of them is under the lower edge of the picture
-    this.far = (this.high / 2 + this.at0 + this.lift + 2.2) / Math.max(0.25, 1 - (all / 2 / this.half) ** 2)
+    this.far = (this.high / 2 + this.at0 + Math.max(this.lift, this.up.x) + 2.2) / Math.max(0.25, 1 - (all / 2 / this.half) ** 2)
     // three strands, each round the other two
     const n = 40, strand = new Shape(), r0 = R * 0.54, r1 = R * 0.5
     for (let k = 0; k < 3; k++) strand.add(cord(Array.from({ length: n + 1 }, (_, i): V3 => { const u = i / n, a = u * 4 * Math.PI * 2 + (k * Math.PI * 2) / 3; return [(u - 0.5) * PIECE, Math.cos(a) * r0, Math.sin(a) * r0] }), r1, { sides: 6, seed: 'strand' + k }), 0, k * 0.3)
@@ -142,22 +144,36 @@ export class Hung {
   private leaf(text: string, w: number, h: number, x: number, i: number): Leaf {
     const g = new Group(), body = new Group(), pegs = new Group(), top = 1.5 * CM, ink = this.w.ink, turn = i % 2 ? -1 : 1 // it lies in front of the rope and reaches over it
     const list: Letter[] = []; let at = -(w - SIDE * 2) / 2, gap = 0; for (const ch of text) { const a = ink.glyphs.get(ch, 'voice').adv * TYPE; if (ch === ' ') gap = at + a / 2; list.push({ ch, x: at, wide: a, y: -h / 2 + top - TYPE * 0.235, z: 0, size: TYPE, ink: 0x20122e, dim: 1, face: 'voice' }); at += a }
-    const held = holds(w), long = 0.6, own = 24 + i * 2, fold = gap || w * 0.03, c = sheet({ wide: w, high: h, top, fold, pegs: held, roll: [turn, long], thick: THICK, seed: 40 + i * 7 + Math.round(h * 10) })
+    const held = holds(w), long = 0.6, own = 24 + i * 2, fold = gap || w * 0.03, c = sheet({ wide: w, high: h, top, fold, pegs: held, roll: [turn, long], thick: THICK, seed: 40 + i * 7 + Math.round(h * 10), step: w > 8 ? 0.26 : 0.12 })
     const mesh = new Mesh(dressed(c.uv, c.idx, 60 + i * 9, own, 2), this.w.paint!.solid), A = mesh.geometry.getAttribute('aA'), pale = paint('#fffaf0')
     c.flat.forEach((q, k) => { if (q.on === 1) A.setZ(k, own + 1); else if (q.on === 2) A.setX(k, pale) }) // the line of the pen runs between two numbers: so there's one round the rolled corner too
     // what keeps the light away: the pegs, the rope it hangs over, the crease down its middle, and the roll
     const cx = (turn * w) / 2 - turn * long * 0.78, cy = top - h + long * 0.78
     const dark: Shade[] = [...held.map(p => ({ x: p + 0.05, y: -0.06, w: 0.15, h: 0.27, k: 0.42 })), { x: 0, y: -0.15, w: w * 0.5, h: 0.1, k: 0.2 }, { x: fold, y: top - h / 2, w: 0.035, h: h * 0.47, k: 0.3 }, { x: cx, y: cy, w: long * 0.95, h: 0.09, turn: (turn * Math.PI) / 4, k: 0.3 }]
-    const geos = [shades(dark, c.height, THICK / 2 + 0.01)], mats: Material[] = [(this.dusk ??= shadeMat())]
-    if (list.length) { const spelled = spell(ink, list), P = spelled.getAttribute('position'); for (let k = 0; k < P.count; k++) P.setZ(k, c.height(P.getX(k), P.getY(k)) + THICK / 2 + 0.02); geos.push(spelled); mats.push(writingPaint(ink, true)) }
-    const on = geos.map((q, k) => { const m = new Mesh(q, mats[k]); m.renderOrder = 4.5 + k / 2; return { mesh: m, lies: Float32Array.from(q.getAttribute('position').array) } })
+    const on = new Map<string, Lying>(); this.lies(body, on, 'shade', shades(dark, c.height, THICK / 2 + 0.01), (this.dusk ??= shadeMat()), 4.5); if (list.length) this.lies(body, on, 'text', this.onto(spell(ink, list), c.height), writingPaint(ink, true), 5)
     held.forEach((p, k) => this.peg(pegs, p, c.height(p, -0.05), k % 2 ? -24 : 27, k % 2 ? -4 + i * 3 : 3 - i * 5, 80 + i * 4 + k * 2))
-    body.add(mesh, ...on.map(q => q.mesh), pegs); g.add(body); this.group.add(g)
+    body.add(mesh, pegs); g.add(body); this.group.add(g)
     // a taller sheet swings more slowly, as every longer pendulum, and the same wind moves the heavier one less
     const slow = Math.sqrt(TALL / h), calm = (TALL / h) ** 1.5
-    return { group: g, body, mesh, on, pegs, x, w, h, calm, flat: c.flat, swing: new Sway(0.25 * calm, [SWING[0]! * slow, SWING[1]!]), twist: new Sway(0, [TWIST[0]! * slow, TWIST[1]!]), bend: new Sway(0, [BEND[0]! * slow, BEND[1]!]), seed: 1.7 + i * 2.3 }
+    return { group: g, body, mesh, on, height: c.height, pegs, x, w, h, calm, flat: c.flat, swing: new Sway(0.25 * calm, [SWING[0]! * slow, SWING[1]!]), twist: new Sway(0, [TWIST[0]! * slow, TWIST[1]!]), bend: new Sway(0, [BEND[0]! * slow, BEND[1]!]), seed: 1.7 + i * 2.3 }
   }
   private dusk: ReturnType<typeof shadeMat> | null = null
+  /** letters follow every fold of their paper */
+  private onto(geo: BufferGeometry, height: Leaf['height']): BufferGeometry { const P = geo.getAttribute('position'); for (let k = 0; k < P.count; k++) P.setZ(k, height(P.getX(k), P.getY(k)) + THICK / 2 + 0.02); return geo }
+  private lies(body: Group, on: Leaf['on'], name: string, geo: BufferGeometry, mat: Material, order: number, long = 0): void {
+    const old = on.get(name); if (old) { old.mesh.geometry.dispose(); old.mesh.removeFromParent() }
+    const mesh = new Mesh(geo, mat); mesh.renderOrder = order; mesh.frustumCulled = false; body.add(mesh); on.set(name, { mesh, lies: Float32Array.from(geo.getAttribute('position').array), since: this.clock, long }); if (long) geo.setDrawRange(0, 0)
+  }
+  /**
+   * Write on a sheet, as somebody with a brush: letters, and lines from here to there, in metres from its upper left corner, to the right and down. What was written there under
+   * the same name is gone. long: the letters come one after the other, and the last one after so many seconds.
+   */
+  write(i: number, name: string, letters: readonly Letter[], lines: readonly Stroke[] = [], long = 0): void {
+    const l = this.leaves[i]; if (!l) return; const x = -l.w / 2, y = 1.5 * CM
+    this.lies(l.body, l.on, name, this.onto(spell(this.w.ink, letters.map(q => ({ ...q, x: q.x + x, y: y - q.y })), lines.map(q => ({ ...q, x0: q.x0 + x, x1: q.x1 + x, y0: y - q.y0, y1: y - q.y1 }))), l.height), writingPaint(this.w.ink, true), 5, long)
+  }
+  /** Is this there right now, or is it gone for a moment: a cursor blinks. */
+  show(i: number, name: string, on: boolean): void { const q = this.leaves[i]?.on.get(name); if (q) q.mesh.visible = on }
 
   /** How far the air and its swing move it towards us at (x, y). y: 0 at the rope, less further down. */
   private deep(l: Leaf, x: number, y: number, t: number, g: number): number {
@@ -172,7 +188,10 @@ export class Hung {
       const z = this.deep(l, q.x, q.y, t, g), zx = (this.deep(l, q.x + e, q.y, t, g) - z) / e, zy = (this.deep(l, q.x, q.y + e, t, g) - z) / e, nx = q.nx - zx * q.nz, ny = q.ny - zy * q.nz, k = 127 / (Math.hypot(nx, ny, q.nz) || 1)
       P[i * 3] = q.x; P[i * 3 + 1] = q.y; P[i * 3 + 2] = z + q.z; N[i * 4] = nx * k; N[i * 4 + 1] = ny * k; N[i * 4 + 2] = q.nz * k
     })
-    for (const { mesh, lies: L } of l.on) { const A = mesh.geometry.attributes.position!, Q = A.array as Float32Array; for (let i = 0; i < L.length; i += 3) Q[i + 2] = L[i + 2]! + this.deep(l, L[i]!, L[i + 1]!, t, g); A.needsUpdate = true }
+    for (const { mesh, lies: L, since, long } of l.on.values()) {
+      const A = mesh.geometry.attributes.position!, Q = A.array as Float32Array; for (let i = 0; i < L.length; i += 3) Q[i + 2] = L[i + 2]! + this.deep(l, L[i]!, L[i + 1]!, t, g); A.needsUpdate = true
+      if (long) { const all = mesh.geometry.index!.count / 6; mesh.geometry.setDrawRange(0, 6 * Math.min(all, Math.ceil((all * (t - since)) / long))) }
+    }
     l.mesh.geometry.attributes.position!.needsUpdate = l.mesh.geometry.attributes.normal!.needsUpdate = true
   }
 
@@ -186,12 +205,15 @@ export class Hung {
   raise(after = 0): void { this.wait = after; this.at = null; this.stands = -1 }
   /** While the rope hangs down out of the picture somebody pegs other papers to it and pulls it up again. */
   change(papers: readonly Paper[]): void {
-    this.papers = papers; this.on = 0; this.lift = Math.max(0, Math.max(...papers.map(p => p.high ?? TALL)) - TALL - 0.35); this.boxes.length = 0; this.build(); this.raise()
+    const high = Math.max(...papers.map(p => p.high ?? TALL)); this.papers = papers; this.on = 0; this.stand = null; this.lift = high > TALL ? high - TALL + 0.66 : 0; this.boxes.length = 0; this.build(); this.raise()
   }
-  /** Where a paper hangs right now, for whatever the page writes on it: its upper left corner, its size, how far it's turned, and how far it swings towards us (radians). In CSS pixels, seen from `eye` away. */
-  sheet(i = 0): { x: number; y: number; w: number; h: number; turn: number; swing: number; eye: number } {
-    const l = this.leaves[i]!, U = innerHeight / this.high; return { x: innerWidth / 2 + (l.x - l.w / 2) * U, y: innerHeight / 2 - (l.group.position.y + 1.5 * CM + this.up.x) * U, w: l.w * U, h: l.h * U, turn: -l.group.rotation.z, swing: -l.swing.x, eye: (HELD / this.group.scale.x) * U }
+  /** Where a paper hangs when everything has come to rest, for the page that is laid out on it: its upper left corner and its size, in CSS pixels, and how many of those are one of its metres. */
+  sheet(i = 0): { x: number; y: number; w: number; h: number; m: number } {
+    const l = this.leaves[i]!, m = innerHeight / this.high, { slack } = this, dip = this.dip.x; this.slack = this.dip.x = 0; const d = l.w / 2 - 0.5, top = (this.rope(l.x - d) + this.rope(l.x + d)) / 2 + 1.5 * CM + this.lift; this.slack = slack; this.dip.x = dip
+    return { x: innerWidth / 2 + (l.x - l.w / 2) * m, y: innerHeight / 2 - top * m, w: l.w * m, h: l.h * m, m }
   }
+  /** Where our flame stands on a sheet somebody writes on: beside the line where it goes on, in metres from its upper left corner. null: on the rope over it, as always. */
+  stand: V2 | null = null
 
   /** Once in every picture, right before it's drawn. */
   private update = (dt: number, cam: PerspectiveCamera): void => {
@@ -233,15 +255,14 @@ export class Hung {
   /** Where our flame stands. It comes over once the rope is up, and jumps from one paper to the next as anything that jumps: pushed off, pulled down, and it lands with its weight. */
   private flame(dt: number, U: number): void {
     if (this.hold || this.slack > 0.12) return
-    const spot = (i: number): V2 => { const l = this.leaves[i]!; return [l.x, this.rope(l.x) + 0.1] }
-    if (!this.at) { this.at = spot(this.on); this.stands = this.on; this.hop = 1; errand.out = true }
-    if (this.stands !== this.on && this.hop >= 1) { this.from = [...this.at] as V2; this.stands = this.on; this.hop = 0; this.long = 0.3 + 0.022 * Math.abs(spot(this.on)[0] - this.at[0]); errand.kick += 0.8 }
-    const to = spot(this.stands), was = this.hop
+    const goes = this.stand, l = this.leaves[this.on]!, key = goes ? `${goes}` : this.on, to: V2 = goes ? [l.x - l.w / 2 + goes[0], l.group.position.y + 1.5 * CM - goes[1]] : [l.x, this.rope(l.x) + 0.1], was = this.hop
+    if (!this.at) { this.at = to; this.stands = key; this.hop = 1; errand.out = true }
+    if (this.stands !== key && this.hop >= 1) { this.from = [...this.at] as V2; this.stands = key; this.hop = 0; this.long = 0.3 + 0.022 * Math.hypot(to[0] - this.at[0], to[1] - this.at[1]); errand.kick += 0.8 }
     if (this.hop < 1) {
       this.hop = Math.min(1, this.hop + dt / this.long); const u = this.hop; this.at = [this.from[0] + (to[0] - this.from[0]) * u, this.from[1] + (to[1] - this.from[1]) * u + 4 * u * (1 - u) * ((G * this.long ** 2) / 8) * 0.9]
-      if (this.hop >= 1 && was < 1) { this.dips = to[0]; this.dip.v += 1.3; errand.kick -= 0.7; this.leaves[this.stands]!.swing.v += 1.5 }
+      if (this.hop >= 1 && was < 1) { errand.kick -= 0.7; if (!goes) { this.dips = to[0]; this.dip.v += 1.3; l.swing.v += 1.5 * l.calm } }
     } else this.at = to
-    Object.assign(errand, { x: innerWidth / 2 + this.at[0] * U, y: innerHeight / 2 - (this.at[1] + this.up.x) * U, high: 0.98 * U, mood: 'calm', speed: 1, room: 1e3 }); errand.look = [0.15, -0.55]
+    Object.assign(errand, { x: innerWidth / 2 + this.at[0] * U, y: innerHeight / 2 - (this.at[1] + this.up.x) * U, high: (goes ? 0.8 : 0.98) * U, mood: 'calm', speed: 1, room: 1e3 }); errand.look = [0.15, -0.55]
   }
 
   /** From now on it stays where it is and the camera flies on past it. */
