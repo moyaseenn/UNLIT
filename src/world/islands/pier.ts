@@ -17,11 +17,12 @@ const who = (build: OwnerLook['build'], head: OwnerLook['head'], extra?: OwnerLo
 let seed = 200
 const some = (look: OwnerLook, at: V3, pose: Extra['pose'], more: Partial<Extra> = {}): Extra => ({ look, at, pose, dark: 'cold', seed: seed++, ...more })
 
-/** Heaps of things to sell, on a slanted board. */
-function goods(k: Kit, x: number, w: number, y: number, z: number, what: 'fish' | 'fruit' | 'flowers' | 'lamps'): void {
+/** Heaps of things to sell, on a slanted board. In front of whoever sells them there's none, so you see who it is. */
+function goods(k: Kit, x: number, w: number, y: number, z: number, what: 'fish' | 'fruit' | 'flowers' | 'lamps', seller = Infinity): void {
   const p = k.p, n = Math.floor(w / 0.62)
   for (let i = 0; i < n; i++) {
     const cx = x - w / 2 + (i + 0.5) * (w / n), hw = (w / n) * 0.45
+    if (Math.abs(cx - seller) < 0.2) continue
     if (what === 'flowers') { p.ink('iron'); p.group(() => { p.move(cx, y, z); p.lathe([[0.13, 0], [0.18, 0.34]], 10) }); k.leaves(cx, y + 0.5, z, 0.3, 0.3, i % 2 ? 'bloom' : 'mustard', 5); continue }
     if (what === 'lamps') { k.paper(cx, y + 0.39, z, 0.17, ['mustard', 'coral', 'mint'][i % 3]!, 0); continue } // they stand on the counter
     p.ink('wood', PAT.plankH, 'mustard'); p.group(() => { p.move(cx, y, z); p.rx(0.42); p.box(-hw, 0, -0.32, hw, 0.13, 0.32) })
@@ -33,13 +34,13 @@ function goods(k: Kit, x: number, w: number, y: number, z: number, what: 'fish' 
   }
 }
 /** A stall with its counter, and the awning everybody bounces on. Four posts, a rail along each side under the cloth, and a pole across from rail to rail: the lamp hangs from that one. */
-function stall(k: Kit, x: number, w: number, y: number, a: string, b: string, what: Parameters<typeof goods>[5]): void {
+function stall(k: Kit, x: number, w: number, y: number, a: string, b: string, what: Parameters<typeof goods>[5], seller?: number): void {
   const p = k.p, side = w / 2 - 0.12
   p.ink('wood'); for (const q of [-1, 1]) { p.box(x + q * side - 0.05, 0, 0.02, x + q * side + 0.05, y, 0.12); p.box(x + q * side - 0.045, 0, 1.72, x + q * side + 0.045, y - 0.47, 1.81) }
   p.ink('wood'); for (const q of [-1, 1]) p.tube([[x + q * side, y - 0.06, 0.02], [x + q * side, y - 0.32, 1.15], [x + q * side, y - 0.59, 2.03]], 0.034, 5)
   p.ink('wood'); p.tube([[x - side - 0.16, y - 0.34, 1.15], [x + side + 0.16, y - 0.34, 1.15]], 0.036, 6)
   p.ink(b, PAT.plankV, a); p.box(x - w / 2 + 0.18, 0, 0.32, x + w / 2 - 0.18, 0.74, 0.95); p.ink('bone'); p.box(x - w / 2 + 0.1, 0.74, 0.26, x + w / 2 - 0.1, 0.82, 1.02)
-  goods(k, x, w - 0.5, 0.82, 0.66, what)
+  goods(k, x, w - 0.5, 0.82, 0.66, what, seller)
   k.awning(x, y, w, { out: 2.05, drop: 0.55, a, b, z: 0, bounce: true, stays: false })
   k.lantern(x + w * 0.31, y - 0.68, 1.15, 0.52, 3.4, { from: y - 0.35 })
 }
@@ -83,7 +84,7 @@ const landing: SetPiece = {
     k.pennants(k.tie([1.5, 6.72, -0.2]), k.tie(next(k, -6.2, 5.4, -0.3)), 0.7, 11, ['coral', 'mustard', 'mint', 'bone'])
     mooring(k, -8.6, 6.55, -0.2)
     k.garland(k.tie([-5.2, 6.72, -0.2]), k.tie([-8.6, 6.2, -0.2], 0.118), 0.5, 5)
-    stall(k, -1.9, 3.5, 2.45, 'teal', 'bone', 'fish')
+    stall(k, -1.9, 3.5, 2.45, 'teal', 'bone', 'fish', -2.27)
     // up you go
     k.crate(2.75, 0.95, 1.05); k.crate(3.95, 0.95, 1.05); k.crate(3.98, 0.93, 1.02, 0.86, 0.06, 'copper'); k.crate(4.0, 0.1, 1.0, 0, 0.2); k.barrel(5.3, 0.6, 1.25); k.barrel(5.75, 1.15, 0.95)
     // an anchor taller than most people
@@ -91,8 +92,8 @@ const landing: SetPiece = {
     p.ink('sand').like('rope'); for (let i = 0; i < 3; i++) p.group(() => { p.move(0.95, 0.05 + i * 0.09, 0.7); p.rx(Math.PI / 2); p.ring(0.3 - i * 0.03, 0.05, 18, 5) })
   },
   ledges: [{ x0: 2.22, x1: 4.48, y: 0.87 }, { x0: 3.46, x1: 4.5, y: 1.71 }],
-  people: [
-    some(who('broad', 'cap', 'apron'), [-2.6, 0, 0.12], 'talk', { face: 0.25 }), some(who('child', 'short'), [0.28, 0, 0.9], 'wave', { face: -0.3 }), some(who('old', 'bun', 'cane'), [1.85, 0, 0.75], 'idle', { face: -0.6 }),
+  people: [ // behind the counter nobody sees feet, so the tall one stands lower and the small ones on a box
+    some(who('broad', 'cap', 'apron'), [-2.27, -0.17, 0.12], 'talk', { face: 0.25 }), some(who('child', 'short'), [0.28, 0, 0.9], 'wave', { face: -0.3 }), some(who('old', 'bun', 'cane'), [1.85, 0, 0.75], 'idle', { face: -0.6 }),
     some(who('tall', 'hat', 'bag'), [4.72, 0, 0.8], 'lean', { face: -0.3 }), some(who('small', 'headscarf', 'bird'), [-4.25, 0, 0.95], 'wave', { face: 0.4 }),
   ],
   gulls: [[-3.5, 7.56, -0.15], [-1.0, 7.77, -0.15], [0.1, 7.46, -0.15]],
@@ -102,7 +103,7 @@ const market: SetPiece = {
   draw(k) {
     const p = k.p
     backWall(k, -6.4, 6.4, 1.7)
-    stall(k, -4.1, 3.3, 2.6, 'coral', 'bone', 'fruit'); stall(k, -0.35, 3.3, 3.0, 'mustard', 'bone', 'flowers'); stall(k, 3.5, 3.4, 3.45, 'plum', 'rose', 'lamps')
+    stall(k, -4.1, 3.3, 2.6, 'coral', 'bone', 'fruit', -4.45); stall(k, -0.35, 3.3, 3.0, 'mustard', 'bone', 'flowers', -0.7); stall(k, 3.5, 3.4, 3.45, 'plum', 'rose', 'lamps')
     // paper lanterns over all of it
     for (const x of [-6.2, 6.0]) striped(k, x, 0, 7.6, -0.3, 'teal', 'bone')
     const rope = k.rope(k.tie([-6.2, 7.4, -0.3]), k.tie([6.0, 7.4, -0.3]), 0.9)
@@ -110,7 +111,7 @@ const market: SetPiece = {
     k.pot(-6.0, 1.0, 1.1, 'bloom'); k.barrel(1.55, 0.7, 1); p.ink('wood', PAT.lattice, 'mustard').like('weave'); p.group(() => { p.move(5.75, 0, 1.2); p.lathe([[0.26, 0], [0.36, 0.42]], 12) }); for (let i = 0; i < 6; i++) { p.ink('coral'); p.ball(5.75 + Math.sin(i) * 0.17, 0.46 + (i % 2) * 0.08, 1.2 + Math.cos(i * 1.7) * 0.16, 0.11, { seg: 8, rings: 6 }) }
   },
   people: [
-    some(who('round', 'bald', 'moustache'), [-4.6, 0, 0.1], 'beckon', { face: 0.3 }), some(who('small', 'bun', 'apron'), [-0.9, 0, 0.1], 'work', { face: 0 }), some(who('tall', 'turban', 'beard'), [2.9, 0, 0.1], 'talk', { face: 0.3 }),
+    some(who('round', 'bald', 'moustache'), [-4.45, 0.12, 0.1], 'beckon', { face: 0.3 }), some(who('small', 'bun', 'apron'), [-0.7, 0.22, 0.1], 'work', { face: 0 }), some(who('tall', 'turban', 'beard'), [2.9, 0, 0.1], 'talk', { face: 0.3 }),
     some(who('child', 'braid'), [0.75, 0, 1.24], 'dance', { face: 0.3 }), some(who('broad', 'curls'), [-3.3, 0, 1.25], 'carry', { holds: 'basket', face: 0.5 }), some(who('old', 'headscarf', 'shawl'), [4.7, 0, 1.24], 'talk', { face: -0.9 }), some(who('small', 'hat', 'glasses'), [3.75, 0, 1.24], 'think', { face: 0.8 }),
   ],
 }
@@ -200,11 +201,11 @@ const band: SetPiece = {
     for (let i = 0; i < 5; i++) k.paper(-2 + i, 3.41, 1.35 - Math.abs(i - 2) * 0.32, 0.2, ['mustard', 'mint', 'coral', 'mint', 'mustard'][i]!, i % 2 ? 0 : 4.4, 0.34)
     for (const x of [-5.6, 5.6]) striped(k, x, 0, 6.4, -0.3, 'mustard', 'plum')
     for (const q of [-1, 1]) k.garland(k.tie([q * 5.6, 6.2, -0.3]), k.eye([q * 2.6, 4.55, 1.065], [q * 0.88, 0, 0.48]), 0.3, 6)
-    k.pot(-4.3, 0.3, 1.2, 'bloom'); k.pot(4.3, 0.3, 1.2, 'mustard')
+    k.pot(-3.4, -0.05, 1.2, 'bloom'); k.pot(3.4, -0.05, 1.2, 'mustard') // well behind the dancers: they throw their arms about
   },
   ledges: [{ x0: -2.75, x1: 2.75, y: 4.64, bounce: 5.2 }, { x0: -3.05, x1: 3.05, y: 0.55 }],
-  people: [
-    some(who('broad', 'cap', 'moustache'), [-1.35, 0.56, -0.4], 'work', { holds: 'drum', face: 0.2, dark: 'idle' }), some(who('tall', 'curls'), [0, 0.56, -0.1], 'work', { holds: 'squeezebox', dark: 'idle' }), some(who('small', 'headscarf'), [1.35, 0.56, -0.4], 'work', { holds: 'fiddle', face: -0.2, dark: 'idle' }),
+  people: [ // the band sits between the posts, so that no post stands in front of a face when we stop in the middle
+    some(who('broad', 'cap', 'moustache'), [-1.9, 0.56, -0.4], 'work', { holds: 'drum', face: 0.2, dark: 'idle' }), some(who('tall', 'curls'), [0, 0.56, -0.1], 'work', { holds: 'squeezebox', dark: 'idle' }), some(who('small', 'headscarf'), [1.9, 0.56, -0.4], 'work', { holds: 'fiddle', face: -0.2, dark: 'idle' }),
     some(who('round', 'bun'), [-4.95, 0, 1.05], 'dance', { face: 0.7 }), some(who('tall', 'hat'), [-3.75, 0, 1.05], 'dance', { face: -0.7 }), some(who('child', 'curls'), [3.6, 0, 1.0], 'dance', { face: 0.2 }), some(who('small', 'braid', 'shawl'), [4.55, 0, 1.05], 'dance', { face: -0.4 }), some(who('old', 'bald', 'cane'), [5.75, 0, 0.8], 'cheer', { face: -0.6 }),
   ],
 }
@@ -231,6 +232,8 @@ const lift: SetPiece = {
     k.finial(0, HI + 4.42, 0.1, 1.2)
     // the keeper's hut
     p.ink('mint', PAT.plankV, 'bone'); p.box(2.5, 0, -0.4, 4.7, 2.5, 0.5); k.window(3.6, 1.0, 1.0, 0.95, { z: 0.51, kind: 'flat', bars: 'cross' }); p.ink('coral'); p.box(2.3, 2.5, -0.6, 4.9, 2.66, 0.9, { tx: 0.1 }); k.board(3.6, 3.2, 0.1, 'Up', 0.62, { w: 1.5, frame: 'mustard', back: 'board', mat: 'cream', legs: 0.44 })
+    // the foot of the lever
+    p.ink('iron'); p.box(2.08, 0, 0.78, 2.52, 0.07, 1.02); p.tube([[2.14, 0.05, 0.9], [2.3, 0.33, 0.9], [2.46, 0.05, 0.9]], 0.035, 5); p.group(() => { p.move(2.3, 0.33, 0.9); p.rx(Math.PI / 2); p.lathe([[0, -0.08], [0.07, -0.07], [0.07, 0.07], [0, 0.08]], 9) })
     k.streetLamp(-4.6, 0, 0.4, { h: 3.2, side: 1, r: 5 }); k.crate(-3.4, 0.4, 0.7); k.barrel(-2.75, 0.3, 0.9)
     // the town gate, shut for the feast: today everybody goes up by lift
     for (const z of [-0.5, 3.35]) { p.ink('copper'); p.box(5.05, 0, z - 0.2, 5.5, 5.1, z + 0.2); k.finial(5.27, 5.1, z, 0.7) }
@@ -241,7 +244,7 @@ const lift: SetPiece = {
     k.lantern(5.27, 5.42, 1.425, 0.7, 4.2, { from: 5.69 })
     gallows(k, -4.3, 0, SLIDE.to[1], 'mustard', 'plum')
   },
-  moves: [{ at: [2.25, 0.62, 0.9], draw(p) { p.ink('copper'); p.tube([[0, 0, 0], [0, 0.85, 0]], 0.045, 6); p.ink('redDark'); p.ball(0, 0.92, 0, 0.1, { seg: 9, rings: 7 }) }, move(g, t) { g.rotation.z = -0.4 + 0.25 * Math.sin(t * 0.9) } }],
+  moves: [{ at: [2.3, 0.33, 0.9], draw(p) { p.ink('copper'); p.tube([[0, 0, 0], [0, 0.62, 0]], 0.04, 6); p.ink('redDark'); p.ball(0, 0.68, 0, 0.09, { seg: 9, rings: 7 }) }, move(g, t) { g.rotation.z = 0.4 + 0.25 * Math.sin(t * 0.9) } }],
   lift: {
     x0: -1.6, x1: 1.6, lo: 0.16, hi: HI, z: 0.9,
     draw(p) {

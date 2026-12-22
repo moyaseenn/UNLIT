@@ -42,6 +42,8 @@ export interface Doing {
   lean?: number; aside?: number; twist?: number
   /** the head: nose up, turned to their right, tilted to their right, in degrees */
   nod?: number; turn?: number; tilt?: number
+  /** what has to stay so that we see their face: how far the head turns at most, from here to there (degrees to their right), and how far it goes down */
+  seen?: { from: number; to: number; down: number }
   /** the hips so much lower than when they stand, in metres */
   low?: number
   /** 0..1 how still they stand: 1 for somebody asleep */
@@ -115,10 +117,10 @@ export class Person {
     const waist0: V3 = [0, f.waist, 0], chest = chain(shift(put(hips, waist0)), turn('y', -turned - swing * mix(4, 10, run)), turn('x', over + sway * 1.6 + calm * this.rests * 3.4), turn('z', -lean - f.stoop * 0.72), grow(1 + 0.012 * breath * rest, 1 + 0.004 * breath, 1 + 0.01 * breath * rest), shift([0, -f.waist, 0]))
     const waist = hips.map((x, i) => (x + chest[i]!) / 2) as Bone, b = this.bones, set = (i: number, m: Bone): void => { b[i] = chain(place, m) }
     // ---- the head goes where they look, the eyes were there first. An old back is bent, but the face still looks ahead
-    const neck = put(chest, [0, f.neck - e.shrug * k * 0.5, 0]), look = e.look ?? o.look; let wantTurn = o.turn ?? 0, wantNod = o.nod ?? 0
+    const neck = put(chest, [0, f.neck - e.shrug * k * 0.5, 0]), look = e.look ?? o.look, told = e.look && o.turn !== undefined; let wantTurn = told ? 0 : o.turn ?? 0, wantNod = told ? 0 : o.nod ?? 0 // what catches their eye counts more than where they were told to look
     if (look) { const it = own(look), h: V3 = [neck[0], neck[1] + f.head[1] - f.neck, neck[2]], d = sub([it[0], look[1] - body[1], it[2]], h); wantTurn += Math.atan2(d[2], d[0]) * 57.3; wantNod += clamp(Math.atan2(d[1], Math.hypot(d[0], d[2])) * 57.3, -32, 38) }
     else if (o.turn === undefined) { const glance = moment(t, 4.2, 81 + this.seed); wantTurn += (1 - still) * mix(1, 0.4, go) * (dice(glance.n, 82) - 0.5) * 64 * (dice(glance.n, 83) < 0.62 ? 1 : 0.15); wantNod += (1 - still) * (dice(glance.n, 84) - 0.6) * 13 }
-    const most = 62 - 14 * f.old, gaze = this.gaze.to(clamp(wantTurn, -most, most), dt), nod = this.nod.to(wantNod, dt) + e.nod, tilt = this.tilt.to((o.tilt ?? 0) + calm * this.rests * 2.5, dt) + e.tilt; this.eyes = clamp((wantTurn - gaze) / 30, -1, 1)
+    const most = 62 - 14 * f.old, to = clamp(o.seen?.to ?? most, -most, most), gaze = this.gaze.to(clamp(wantTurn, clamp(o.seen?.from ?? -most, -most, to), to), dt), nod = this.nod.to(Math.max(wantNod, o.seen?.down ?? -99), dt) + e.nod, tilt = this.tilt.to((o.tilt ?? 0) + calm * this.rests * 2.5, dt) + e.tilt; this.eyes = clamp((wantTurn - gaze) / 30, -1, 1)
     const facing = LEVEL(chest), up = chain(shift(neck), facing.map((x, i) => (i % 4 === 3 ? 0 : x)) as Bone), head = chain(up, turn('y', -gaze - e.turn + turned * 0.3), turn('z', nod - lean * 0.25 - f.stoop * 0.22 + 1.1 * breath * calm), turn('x', tilt), shift([0, -f.neck, 0]))
     const mid = [chest, head].reduce<number[]>((sum, m) => m.map((x, i) => (sum[i] ?? 0) + x / 2), []) as Bone
     set(BONE.hips, hips); set(BONE.waist, waist); set(BONE.chest, chest); set(BONE.neck, mid); set(BONE.head, head)
