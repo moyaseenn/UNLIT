@@ -45,7 +45,7 @@ Painted fishing boats like the Maltese luzzu: pointed at both ends, a high green
 |---|---|---|
 | a stroke | 12 long, 4 thick | 10 to 12 long, 4 thick |
 | after 0.07 / 0.13 / 0.20 s it's still | 77 / 55 / 40 percent | 72 / 50 / 32 percent |
-| an upright edge wanders, from the wall towards us | 17, 28, 31, 44 dots | 8, 23, 34, 40 dots |
+| an upright edge wanders, from the wall towards us | 17, 28, 31, 44 dots | 7, 18, 35, 41 dots (it was 5, 9, 9, 13, a line as if cut with a knife) |
 | boats up and down | 2 to 3 s | 2 to 3.5 s |
 | how high | 5 cm | 10 to 25 cm |
 
