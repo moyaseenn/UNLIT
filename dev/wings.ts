@@ -22,4 +22,4 @@ if (!q.has('hit')) {
   w.show(eye.hit.code, { wrong: eye.hit.line, given: 'It runs with `n = 3`' }); w.ask(`${eye.hit.should} One line is wrong.`); w.press([{ key: 'Enter', label: 'Run it', run: () => undefined }, { key: 'Esc', label: 'Leave', run: () => undefined }]); w.field?.focus({ preventScroll: true })
   if (q.has('said')) w.tell('Now it says `4`. That\'s what it was meant to do.', 'yes')
 }
-Object.assign(window, { w, ready: true })
+Object.assign(window, { ready: true, tick: () => undefined, game: { world: w } })

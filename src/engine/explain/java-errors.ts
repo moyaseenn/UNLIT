@@ -7,7 +7,7 @@
  */
 import type { RunError } from '../types'
 import { noText } from './look'
-import { short, tick, type Finding, type Ways } from './say'
+import { endedIn, hung, short, tick, type Finding, type Ways } from './say'
 
 export interface Trouble {
   error: RunError
@@ -328,7 +328,9 @@ function missing(k: Look): Told | undefined {
 
 /** A loop that was stopped from outside: does anything in it change what it asks? */
 function endless(k: Look): Told {
-  const what = k.error.kind === 'OutputLimit' ? 'printed more than 20,000 letters' : k.error.kind === 'MemoryLimit' ? 'used up all the memory' : 'was still going after 10 million lines'
+  const step = hung(k.error, k.line)
+  if (step) return step
+  const what = endedIn(k.error)
   let at = k.line - 1
   while (at >= 0 && !/^\s*(\}?\s*while|for|do)\b/.test(noText(k.rows[at] ?? ''))) at--
   const test = at < 0 ? '' : /\bwhile\s*\((.*)\)\s*\{?/.exec(noText(k.rows[at]!))?.[1] ?? /\bfor\s*\([^;]*;([^;]*);/.exec(noText(k.rows[at]!))?.[1] ?? '', word = /\b(while|for|do)\b/.exec(k.rows[at] ?? '')?.[1]

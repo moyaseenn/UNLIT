@@ -1,7 +1,7 @@
 /** The whole game, held together: one loop, one street, one stage, and whatever scene is on. */
 import type { Object3D } from 'three'
 import { sound } from '../audio'
-import type { Keys } from '../move/body'
+import { RUN_DOWN, type Keys } from '../move/body'
 import { assetBytes, forgetAsset } from '../platform/assets'
 import { Glyphs } from '../render/glyphs'
 import { cardOf, guess, ladder, Meter, Pace } from '../render/pace'
@@ -362,7 +362,8 @@ export class Game {
   async walkTo(s: number): Promise<void> {
     const b = this.world.body
     let t = 0
-    await this.until(() => { t++; const d = s - b.x; this.push = Math.abs(d) < 0.12 || t > 70 ? {} : { left: d < 0, right: d > 0 }; return Math.abs(d) < 0.12 || t > 70 })
+    // she lets go early enough to come to a stop right there, and not with a boot over the edge
+    await this.until(() => { t++; const d = s - b.x, slides = (b.vx * Math.abs(b.vx)) / (2 * RUN_DOWN), more = d - slides, there = (Math.abs(d) < 0.1 && Math.abs(b.vx) < 0.4) || t > 90; this.push = there || Math.abs(more) < 0.05 ? {} : { left: more < 0, right: more > 0 }; return there })
     this.push = null
   }
 

@@ -67,14 +67,15 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
         bodies: [around(w, [o.x, y, o.z], 0.36, 0, y - o.y), around(w, [k.x, k.y + 1.1, k.z], 0.36, 0, 1.1)],
       }
     },
-    names: () => names(w, i),
+    names: () => [i - 1, i, i + 1].flatMap(n => names(w, n)),
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
     draft: id => g.book.draft(id),
     once: what => { const first = !g.book.seen(what); g.book.see(what); return first },
     keep: (id, code) => { last = code; g.book.keep(id, code) },
     sign: down => { w.haul(!down); return g.wait(0.72) },
     home: () => {
-      w.haul(true); w.go({ k: 'stage', lot: i, climb, view: 'house' }, 1.25); board.fly(); home = true; w.raise = 0.55
+      w.haul(true); w.go({ k: 'stage', lot: i, climb, view: 'house' }, 1.25); board.fly(); home = true
+      w.raise = side === theirs && Math.abs(where.owner[0] - mine) < 1.3 ? 0 : 0.55 // (up on the roof the two stand so close that a lantern held up would hang right in front of that face)
       if (!back) void g.wait(0.5).then(shine) // it's the letters that light the house
       return g.wait(1.3)
     },

@@ -152,7 +152,7 @@ export class Scene {
     this.perf = new Performer(stage.editor, stage.wire, stage.flame, host.board, host.notes, stage.fold)
     this.perf.hush = () => this.hush()
     this.perf.beam = () => stage.beam
-    stage.clear = () => { const who = host.people?.(); return { faces: who ? [who.owner.face, who.you, who.lamp] : [], things: who?.things ?? [] } }
+    stage.clear = () => { const who = host.people?.(); return { faces: who ? [who.owner.face, who.you, who.lamp] : [], things: who?.things ?? [], words: [...(host.names?.() ?? []), ...(this.hangs ? [] : [host.answer?.()].filter(r => !!r))] } }
     if (spec.ride) this.perf.onNames = names => this.hooks(names)
     this.album = spec.lang === 'git' ? new Album(stage) : null
     if (this.album) this.perf.album = this.album
@@ -350,8 +350,9 @@ export class Scene {
   /** The program has ended, and Glim is going to talk about it. First it goes back beside the code: there its words hang next to the sign, and their tail runs over no letter. */
   async back(): Promise<void> { if (this.stage.whole) await this.stoop(); else { this.stage.flame.speed = 1; await this.until(this.perf.back()) } }
 
-  /** Glim talks. It jumps out of the lantern, lands and looks at you first. `clear`: what else has to stay free, for instance the answers to its question. */
+  /** Glim talks. It jumps out of the lantern, lands and looks at you first. `clear`: what else has to stay free, for instance the answers to its question. The very first time it says its name, wherever that is: the second one of two players may start on another floor. */
   glim(text: string, clear: readonly Rect[] = []): void {
+    if (this.host.once?.('glim') && !text.includes('I am Glim')) text = `I am Glim. ${text}`
     const { stage } = this, { flame } = stage; let stands = stage.glim.up ? 9 : 0, waits = 0 // (while it's talking it stands there already)
     this.saying = { text, clear }
     stage.owner.hide()

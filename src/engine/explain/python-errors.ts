@@ -9,7 +9,7 @@ import { slips } from '../git/spelling'
 import type { RunError } from '../types'
 import { split } from './evidence'
 import { bare } from './look'
-import { short, tall, tick, type Finding, type Ways } from './say'
+import { endedIn, hung, short, tall, tick, type Finding, type Ways } from './say'
 
 export interface Trouble {
   error: RunError
@@ -726,13 +726,15 @@ function around(k: Look): number {
 
 /** A loop that was stopped from outside: does anything in it change what it asks? */
 function endless(was: Look): Told | undefined {
+  const step = hung(was.error, was.line)
+  if (step) return step
   const line = around(was), k: Look = line === was.line ? was : { ...was, line, row: was.rows[line - 1]! }
   const told = endlessAt(k)
   return told && line !== was.line ? { ...told, line, span: undefined } : told
 }
 function endlessAt(k: Look): Told | undefined {
   const { row } = k, at = k.indent(k.line), rows = k.rows.slice(k.line), stop = rows.findIndex(r => r.trim() && indentOf(r) <= at), inside = (stop < 0 ? rows : rows.slice(0, stop)).map(noText), loop = /^\s*(while|for)\b\s*(.*?):/.exec(noText(row))
-  const what = k.error.kind === 'OutputLimit' ? 'printed more than 20,000 letters' : k.error.kind === 'MemoryLimit' ? 'used up all the memory' : 'was still going after 2 million lines'
+  const what = endedIn(k.error)
   if (!loop) return { say: k.line ? `I stopped it on line ${k.line}. The program ${what}.` : `The program ${what}, so I stopped it.`, more: 'Look for a loop whose question never turns to no.' }
   const [, word, test = ''] = loop, asked = [...new Set(test.match(/[A-Za-z_]\w*/g) ?? [])].filter(n => !/^(and|or|not|in|is|True|False|None|len|int|str|range)$/.test(n))
   if (word === 'for') {

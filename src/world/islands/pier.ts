@@ -36,7 +36,7 @@ function goods(k: Kit, x: number, w: number, y: number, z: number, what: 'fish' 
 /** A stall with its counter, and the awning everybody bounces on. Four posts, a rail along each side under the cloth, and a pole across from rail to rail: the lamp hangs from that one. */
 function stall(k: Kit, x: number, w: number, y: number, a: string, b: string, what: Parameters<typeof goods>[5], seller?: number): void {
   const p = k.p, side = w / 2 - 0.12
-  p.ink('wood'); for (const q of [-1, 1]) { p.box(x + q * side - 0.05, 0, 0.02, x + q * side + 0.05, y, 0.12); p.box(x + q * side - 0.045, 0, 1.72, x + q * side + 0.045, y - 0.47, 1.81) }
+  p.ink('wood'); for (const q of [-1, 1]) { p.box(x + q * side - 0.05, 0, 0.02, x + q * side + 0.05, y, 0.12); p.box(x + q * side - 0.045, 0, 1.1, x + q * side + 0.045, y - 0.33, 1.19) } // the front ones stand at the counter and hold the rail, the awning reaches out over them, so whoever walks by has no post in front of their face
   p.ink('wood'); for (const q of [-1, 1]) p.tube([[x + q * side, y - 0.06, 0.02], [x + q * side, y - 0.32, 1.15], [x + q * side, y - 0.59, 2.03]], 0.034, 5)
   p.ink('wood'); p.tube([[x - side - 0.16, y - 0.34, 1.15], [x + side + 0.16, y - 0.34, 1.15]], 0.036, 6)
   p.ink(b, PAT.plankV, a); p.box(x - w / 2 + 0.18, 0, 0.32, x + w / 2 - 0.18, 0.74, 0.95); p.ink('bone'); p.box(x - w / 2 + 0.1, 0.74, 0.26, x + w / 2 - 0.1, 0.82, 1.02)
