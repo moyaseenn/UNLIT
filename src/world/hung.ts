@@ -108,6 +108,11 @@ export class Hung {
    * and from there it runs straight to both sides: the bending line of a string with loads on it. The heaviest is our flame's landing.
    */
   private rope(x: number): number {
+    // between its pegs a sheet holds the rope straight: there's only as much of it there as the paper is wide. It sags where nothing is pegged to it
+    for (const l of this.leaves) { const d = holds(l.w).at(-1)!; if (Math.abs(x - l.x) < d) { const a = this.loose(l.x - d), b = this.loose(l.x + d); return a + ((b - a) * (x - l.x + d)) / (2 * d) } }
+    return this.loose(x)
+  }
+  private loose(x: number): number {
     const h = this.half, q = 1 - (x / h) ** 2, tent = (a: number): number => ((x < a ? (x + h) * (h - a) : (h - x) * (h + a)) / (h * h))
     let low = 0; for (const [a, w] of this.loads) low += w * tent(a)
     return this.at0 + SAG - (OWN + this.slack * this.far) * q - low - this.dip.x * tent(this.dips)

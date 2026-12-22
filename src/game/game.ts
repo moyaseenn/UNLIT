@@ -50,6 +50,9 @@ export interface Spot {
 /** What other files put into a street once it is there: the ferry, the gates, whoever comes back with an old problem. They may be missing. */
 const extras = import.meta.glob<Record<string, unknown>>(['./ferry.ts', './gate.ts', './visits.ts', './site.ts'], { eager: true })
 
+/** The painted night that's there before the game is (index.html): as soon as there's a real picture under it, it goes. */
+const dawn = (): void => { const first = document.getElementById('first'); if (!first) return; if (params.has('film')) first.remove(); else { first.style.opacity = '0'; setTimeout(() => first.remove(), 900) } }
+
 export class Game {
   readonly world: World
   readonly stage: Stage
@@ -258,7 +261,7 @@ export class Game {
     requestAnimationFrame(loop)
   }
   private step(dt: number): void {
-    this.clock += dt; this.frames++
+    this.clock += dt; this.frames++; if (this.frames === 2) dawn()
     const w = this.world
     this.ears.tick(w.update(dt, this.input.read(this.push ?? (this.busy ? {} : undefined))), dt, this.busy)
     if (w.buildSome(w.body.x, w.body.face)) this.wake()
@@ -309,8 +312,8 @@ export class Game {
   }
   /** What a key in the air gives way to: somebody's words, lamps, the names over the doors, and every face but ours (it hangs over that one). */
   private overhead(): Rect[] {
-    const w = this.world, i = w.island.strip.lotAt(w.body.x).i, paper = paperAt()
-    return [...(paper ? [paper] : []), ...lamps(w, i), ...[i - 1, i, i + 1].flatMap(n => names(w, n)), ...([0, 1, 2, 3] as const).flatMap(n => (n < w.level(i) ? w.answer(i, n).front ?? [] : [])), ...w.folk.filter(f => f.mesh.visible && Math.abs(f.along - w.body.x) < 9).map(f => faceOf(w, f))]
+    const w = this.world, i = w.island.strip.lotAt(w.body.x).i, paper = paperAt(), map = document.querySelector('.map-key.in')?.getBoundingClientRect()
+    return [...(paper ? [paper] : []), ...(map ? [{ x0: map.left, y0: map.top, x1: map.right, y1: map.bottom }] : []), ...lamps(w, i), ...[i - 1, i, i + 1].flatMap(n => names(w, n)), ...([0, 1, 2, 3] as const).flatMap(n => (n < w.level(i) ? w.answer(i, n).front ?? [] : [])), ...w.folk.filter(f => f.mesh.visible && Math.abs(f.along - w.body.x) < 9).map(f => faceOf(w, f))]
   }
   /** A door without a program behind it says so. */
   private closed(): void {
