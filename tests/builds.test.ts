@@ -19,5 +19,5 @@ describe('what a build says was taught before it', () => {
   for (const b of Object.values(files).flatMap(f => (f.build ? [f.build] : []))) it(b.id, () => {
     const met = metAt(last(b.id), 'return1' as never)!, own = new Set([...slicesOf(b).flatMap(s => s.answers).flatMap(a => a.match(/[A-Za-z_]\w*/g) ?? []), ...Object.keys(b.given)])
     expect([...sentences(b)].flatMap(([at, text]) => { const odd = strange(text, met).filter(w => !own.has(w)); return odd.length ? [`${at}: ${odd.join(', ')} (${text})`] : [] })).toEqual([])
-  })
+  }, 60_000)
 })

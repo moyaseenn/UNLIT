@@ -13,7 +13,8 @@ const bad = []
 async function look(name, query, then) {
   const c = await b.newContext({ viewport: { width: 1366, height: 768 } }), p = await c.newPage(), errors = []
   p.on('pageerror', e => errors.push(`${e.message} ${(e.stack ?? '').split('\n').slice(1, 3).join(' | ').trim()}`))
-  p.on('console', m => { const t = m.text(); if (m.type() === 'error' || t.includes('no paint today')) errors.push(t.slice(0, 300)) })
+  // (GL_INVALID… and WebGL: INVALID…: the card has thrown a draw call away, so something is missing in the picture)
+  p.on('console', m => { const t = m.text(); if (m.type() === 'error' || /no paint today|GL_(INVALID|OUT_OF)_|WebGL: (INVALID|OUT_OF|CONTEXT_LOST|too many)/.test(t)) errors.push(t.replace(/^\[\.WebGL-0x\w+\] ?/, '').slice(0, 300)) })
   try {
     await p.goto(url + (url.endsWith('.html') ? query.slice(1) : query), { timeout: 30000 })
     await p.waitForFunction(() => window.ready, null, { timeout: 30000 })

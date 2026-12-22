@@ -178,7 +178,7 @@ export class Sign {
     this.piece(this.paper, 91, put => {
       const at = [0.13, 0.87].map((u): V3 => [x + wide * u, y + 0.015, 0.1]), from: V3 = [Math.min(a, x - 0.3), y + 0.34, 0.02], to: V3 = [Math.max(b, x + wide + 0.3), y + 0.3, 0.02]
       put('rope', 'rope', cord([...hangs(from, at[0]!, 0.05, 6), ...hangs(at[0]!, at[1]!, 0.045, 7).slice(1), ...hangs(at[1]!, to, 0.05, 6).slice(1)], 0.034, { lump: 0.08, seed: 'line' }))
-      put('sheet', 'sheet', paper(x, y, wide, high, r))
+      put('sheet', 'sheet', paper(x, y, wide, high, r, this.h2 + this.rim + 0.06))
       at.forEach((q, k) => this.clip(put, q, k, r.range(-0.1, 0.1)))
     })
     this.paper.traverse(o => { o.frustumCulled = false }); this.pull(0)
@@ -201,8 +201,9 @@ export class Sign {
 
 /** A rope from a to b that sags by so much in its middle. */
 const hangs = (a: V3, b: V3, sag: number, n: number): V3[] => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t] })
-/** A sheet pegged at two spots: between them its edge follows the rope, below it rolls a little towards us, and its foot was torn off a roll. */
-function paper(x: number, y: number, wide: number, high: number, r: Rng): Shape {
-  const nu = 18, nv = 7, torn = Array.from({ length: nu + 1 }, (_, i) => (i % nu ? r.range(-0.035, 0.035) : 0)), bow = r.range(-0.03, 0.03)
-  return cloth((u, v) => [x + wide * u, y - 0.145 * u * (1 - u) * (1 - v) - v * (high + torn[Math.round(u * nu)]!), 0.12 + 0.05 * Math.sin(u * Math.PI * 2 + 0.6) * v + (v > 0.72 ? (v - 0.72) ** 2 * 1.6 : 0) + bow * v], nu, nv, 0.02, [wide, high])
+/** A sheet pegged at two spots: between them its edge follows the rope, below it rolls a little towards us, and its foot was torn off a roll. beam: how high the sign's frame reaches. A long order lies over it, and the wood doesn't come through the paper */
+function paper(x: number, y: number, wide: number, high: number, r: Rng, beam: number): Shape {
+  const over = (at: number): number => { const t = Math.max(0, Math.min(1, (beam + 0.16 - at) / 0.2)); return t * t * (3 - 2 * t) }
+  const nu = 18, nv = 9, torn = Array.from({ length: nu + 1 }, (_, i) => (i % nu ? r.range(-0.035, 0.035) : 0)), bow = r.range(-0.03, 0.03)
+  return cloth((u, v) => [x + wide * u, y - 0.145 * u * (1 - u) * (1 - v) - v * (high + torn[Math.round(u * nu)]!), 0.12 + 0.05 * Math.sin(u * Math.PI * 2 + 0.6) * v + (v > 0.72 ? (v - 0.72) ** 2 * 1.6 : 0) + bow * v + 0.19 * over(y - v * high)], nu, nv, 0.02, [wide, high])
 }
