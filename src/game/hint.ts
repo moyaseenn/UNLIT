@@ -44,19 +44,23 @@ interface Hint {
   over?: (down: number) => string
 }
 
+/** What a board gives way to. dear: a face, what somebody says, another board. It lies on that only when there's really no other place, and on anything else sooner than that. */
+export type Taken = Rect & { dear?: boolean }
+const price = (r: Taken): number => (r.dear ? 6000 : 900)
+
 /**
  * The shortest way out of everybody's way: sideways or up, so that this box lies on none of the others and stays in the picture. It stays where it has gone
- * (`was`) as long as that's nearly as short, because a key that jumps to and fro is worse than one that hangs a bit further away. Nothing free: it doesn't move.
+ * (`was`) as long as that's nearly as short, because a key that jumps to and fro is worse than one that hangs a bit further away. Nothing free: where it costs the least.
  */
-export function aside(b: Rect, taken: readonly Rect[], was: { x: number; y: number }, size: { w: number; h: number }, air = 8): { x: number; y: number } {
+export function aside(b: Rect, taken: readonly Taken[], was: { x: number; y: number }, size: { w: number; h: number }, air = 8): { x: number; y: number } {
   const X = [0, was.x], Y = [0, was.y]
   for (const r of taken) { X.push(r.x0 - air - b.x1, r.x1 + air - b.x0); Y.push(r.y0 - air - b.y1) }
   let best = { x: 0, y: 0 }, least = Infinity
   for (const x of X) for (const y of Y) {
     if (y > 0 || b.x0 + x < EDGE || b.x1 + x > size.w - EDGE || b.y0 + y < EDGE || b.y1 + y > size.h - EDGE) continue
-    const cost = Math.hypot(x, y * 1.4) + Math.hypot(x - was.x, y - was.y) * 0.3; if (cost >= least) continue
-    if (taken.some(r => b.x0 + x < r.x1 + air - 1 && b.x1 + x > r.x0 - air + 1 && b.y0 + y < r.y1 + air - 1 && b.y1 + y > r.y0 - air + 1)) continue
-    best = { x, y }; least = cost
+    let cost = Math.hypot(x, y * 1.4) + Math.hypot(x - was.x, y - was.y) * 0.3
+    for (const r of taken) if (b.x0 + x < r.x1 + air - 1 && b.x1 + x > r.x0 - air + 1 && b.y0 + y < r.y1 + air - 1 && b.y1 + y > r.y0 - air + 1) cost += price(r)
+    if (cost < least) { best = { x, y }; least = cost }
   }
   return best
 }
@@ -69,7 +73,7 @@ export class Hints {
   /** a click on a hint is the key it shows, so a mouse can do whatever Enter can */
   press: (code: string) => void = () => undefined
   /** what no key may hang on, in dots of the page. The game knows (game.ts) */
-  taken: () => readonly Rect[] = () => []
+  taken: () => readonly Taken[] = () => []
   constructor(parent: HTMLElement, private project: (p: V3) => { x: number; y: number }) {
     this.el.className = 'hud'; parent.append(this.el); addEventListener('resize', this.measure)
     // whoever presses a key sees the painted one go down
@@ -109,7 +113,7 @@ export class Hints {
   clear(): void { for (const h of this.list.values()) h.on = false }
 
   update(dt = 1 / 60): void {
-    let all: readonly Rect[] | null = null; const taken = (): readonly Rect[] => (all ??= this.taken()), air = innerHeight * 0.02, t = performance.now() / 1000, list = [...this.list.values()]
+    let all: readonly Taken[] | null = null; const taken = (): readonly Taken[] => (all ??= this.taken()), air = innerHeight * 0.02, t = performance.now() / 1000, list = [...this.list.values()]
     for (const h of list) if (h.near) this.stands(h, dt)
     const up = new Map(list.map(h => [h, h.on && !(h.near && h.calm < STOOD) && this.ready(h) ? h.at() : null]))
     // the ones on the lower edge stand side by side, as many as fit, and the others over them
@@ -132,7 +136,7 @@ export class Hints {
       if (!p) { if (h.over) s.transform = h.over(h.down); continue }
       const q = this.project(p), X = Math.max(EDGE, Math.min(innerWidth - h.w - EDGE, q.x - h.w / 2)), Y = Math.max(EDGE, q.y - h.h)
       // (where there's no room over her it hangs beside her, never in front of her)
-      const feet = this.project([p[0], p[1] - OVER, p[2]]).y, half = (feet - q.y) * 0.2, room = Math.max(8, innerHeight * 0.016), her: Rect = { x0: q.x - half, y0: q.y + room, x1: q.x + half, y1: feet }
+      const feet = this.project([p[0], p[1] - OVER, p[2]]).y, half = (feet - q.y) * 0.2, room = Math.max(8, innerHeight * 0.016), her: Taken = { x0: q.x - half, y0: q.y + room, x1: q.x + half, y1: feet, dear: true }
       h.to = aside({ x0: X, y0: Y, x1: X + h.w, y1: Y + h.h }, [...taken(), her], h.to, { w: innerWidth, h: innerHeight }, room)
       // it comes down where there's room, and later it slides
       const k = fresh ? 1 : 1 - Math.exp(-dt * 11); h.gone.x += (h.to.x - h.gone.x) * k; h.gone.y += (h.to.y - h.gone.y) * k
@@ -155,12 +159,13 @@ export class Hints {
    * Where boards begin that stand so many dots (`up`) over the lower edge and are so wide and high: in the middle, or as near to it as the words down there let them. They stay where they
    * were (`was`) as long as that's nearly as good.
    */
-  private beside(wide: number, up: number, high: number, was: number | undefined, taken: readonly Rect[]): number {
+  private beside(wide: number, up: number, high: number, was: number | undefined, taken: readonly Taken[]): number {
     const mid = (innerWidth - wide) / 2, air = Math.max(EDGE, innerHeight * 0.02), low = taken.filter(r => r.y1 > innerHeight - up - high - 6 && r.y0 < innerHeight - up + 6)
     let best = mid, least = Infinity
     for (const x of [mid, was ?? mid, ...low.flatMap(r => [r.x0 - air - wide, r.x1 + air])]) {
-      const cost = Math.abs(x - mid) + Math.abs(x - (was ?? mid)) * 0.3
-      if (cost < least && x >= air && x + wide <= innerWidth - air && !low.some(r => x < r.x1 + 6 && x + wide > r.x0 - 6)) { best = x; least = cost }
+      if (x < air || x + wide > innerWidth - air) continue
+      let cost = Math.abs(x - mid) + Math.abs(x - (was ?? mid)) * 0.3; for (const r of low) if (x < r.x1 + 6 && x + wide > r.x0 - 6) cost += price(r)
+      if (cost < least) { best = x; least = cost }
     }
     return best
   }
