@@ -68,12 +68,13 @@ export class Site extends Desk {
 
   async play(): Promise<'done' | 'left'> {
     const { stage, host } = this.s
+    const key = (e: KeyboardEvent): void => this.key(e)
     const refit = (): void => {
       stage.fit()
       this.s.settle(!this.busy)
     }
     stage.wide(true)
-    this.listen(true)
+    addEventListener('keydown', key, true)
     addEventListener('resize', refit)
     stage.wire.el.addEventListener('pointerdown', this.press)
     try {
@@ -96,7 +97,7 @@ export class Site extends Desk {
       if (e instanceof Left) return 'left'
       throw e
     } finally {
-      this.listen(false)
+      removeEventListener('keydown', key, true)
       removeEventListener('resize', refit)
       stage.wire.el.removeEventListener('pointerdown', this.press)
       this.s.leave()

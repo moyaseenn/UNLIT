@@ -2,6 +2,7 @@
 import type { IslandId, OwnerLook } from '../content/town'
 import type { Move } from './front'
 import { frontOf } from './fronts'
+import { drawGate } from './gate'
 import { Kit, Notes } from './kit'
 import { FACADE, useStrip, type Strip } from './strip'
 import { behind, edge, flight, footings, gap, near, pave, rest, type Dress, type Edge, type Gap, type Near, type Rest } from './street'
@@ -71,6 +72,7 @@ export function build(island: Island, i: number, painted = false): Built {
   if (q.kind === 'house') p.group(() => { if (q.flip < 0) p.scale(-1, 1, 1); frontOf(q.id).draw(k, q.name) })
   else if (q.kind === 'rest') rest(k, l, q.rest ?? 'trees', d)
   else if (q.kind === 'set' && island.sets?.[q.id]) island.sets[q.id]!.draw(k)
+  else if (q.kind === 'gate') drawGate(k, d)
   else island.extra?.(k, i, q.kind)
   p.flag = 0; p.shared = 0; p.sway = 0; p.both = false
   if (n) gap(k, l, n, q.fill, d)

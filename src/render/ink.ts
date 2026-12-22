@@ -111,7 +111,7 @@ export class Ink {
 
     this.shared = {
       ...this.passers.uniforms,
-      uZone: { value: this.zones }, uSpan: { value: this.spans }, uLamp: { value: this.lamps }, uLampS: { value: this.only }, uLampN: { value: 0 }, uLantern: { value: new Vector4(0, -999, 0, 0.01) },
+      uZone: { value: this.zones }, uSpan: { value: this.spans }, uLamp: { value: this.lamps }, uLampS: { value: this.only }, uLampN: { value: 0 }, uLantern: { value: new Vector4(0, -999, 0, 0.01) }, /* the second player's: place and reach, filled in by whoever knows where she is */ uOther: { value: new Vector4(0, -999, 0, 0.01) },
       tPal: { value: this.pal }, tNoise: { value: this.noise }, tGlyph: { value: this.glyphs.tex }, tShadow: { value: this.rtShadow.depthTexture }, tShFar: { value: this.rtShadow.texture },
       uShWin: { value: new Vector4(0, 1 / 80, -14, 1 / 30) }, uShDir: { value: new Vector3(0.8, 1.15, 1) },
       uTime: { value: 0 }, uBoil: { value: 0 }, uFar: { value: 44 }, uHaze: { value: new Vector4(0.365, 0.335, 0.64, 1.7) }, uNear: { value: 1 }, uAfar: { value: 0 }, uSide: { value: 1 }, uRound: { value: 135 }, /* metres from the island's middle to its street, for the wind (src/physics/wind.ts) */

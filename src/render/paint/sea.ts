@@ -24,7 +24,7 @@ void main() {
   float h = 0., sum = 0., lost = .0006; vec2 g = vec2(0.);
   vec2 going = vW.xz - normalize(uWaves[5].xy) * uTime * 1.3; vec3 herd = .30 + 1.4 * vec3(nz(going * .0065), nz(going * .0093 + .31), nz(going * .0137 + .67)); // waves come in groups, and a group is half as fast as its waves
   for (int i = 0; i < ${WAVES.length}; i++) {
-    vec4 w = uWaves[i]; float p = dot(w.xy, vW.xz), f = smoothstep(1.7, .45, fwidth(p)) * herd[i % 3]; p += float(i) * 2.4 - w.z * uTime;
+    vec4 w = uWaves[i]; float p = dot(w.xy, vW.xz), f = smoothstep(1.7, .45, fwidth(p)) * herd[i % 3]; p += float(i) * 2.4 - w.z * uTime + (herd[(i + 1) % 3] - 1.) * 5.; // no wave is a perfect ruler: its crests wander, or the small ones would cross into a net
     float s = sin(p), seen = f * smoothstep(0., .25, f); f = min(f, 1.); h += seen * s; sum += seen * seen; g += seen * w.w * normalize(w.xy) * cos(p); lost += (1. - f * f) * w.w * w.w * .5;
   }
   h /= sqrt(sum * .5 + .06); // how high for its size: 1 is an ordinary crest, whatever waves one still sees here
@@ -43,8 +43,8 @@ void main() {
   for (int i = 0; i < 12; i++) {
     vec4 l = uGlint[i]; if (l.w <= 0.) continue; vec3 to = l.xyz - vW; float d = length(to); H = V + to / d; need = -H.xz / H.y - g;
     float q = dot(need, need); if (q > .5) continue;
-    float s = exp(-q / (2. * (.0011 + .0045 * l.w * l.w + lost))) * smoothstep(uGlintC[i].w * 3., uGlintC[i].w * .4, d); s = smoothstep(.26, .50, s * (.85 + .30 * clamp(h, -1., 1.4)) + hand * .16);
-    c = mix(c, uGlintC[i].rgb, s * .88);
+    float s = exp(-q / (2. * (.0011 + .0045 * l.w * l.w + lost))) * smoothstep(uGlintC[i].w * 3., uGlintC[i].w * .4, d); s = s * (.80 + .34 * clamp(h, -1., 1.4)) + hand * .30;
+    c = mix(c, uGlintC[i].rgb * vec3(.62, .46, .42), smoothstep(.08, .34, s) * .55); c = mix(c, uGlintC[i].rgb * vec3(1., 1.06, 1.10), smoothstep(.32, .52, s) * .90); // a warm shine, and the bright strokes in it
   }
   // the edge of the sea: foam that goes up and down the stone with the waves that hit it
   float an = atan(vW.z, vW.x), rr = length(vW.xz), foam = 0.;

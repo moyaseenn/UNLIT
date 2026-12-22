@@ -22,6 +22,8 @@ export interface LedgeLook {
   round?: boolean
   /** a low lip along the front, never higher than 0.2 */
   lip?: 'none' | 'step' | 'beads'
+  /** a name hangs under it: whatever holds it up stands at the two ends, so every letter can be read */
+  clear?: boolean
 }
 
 /** One ledge to stand on. In the dark it is a dashed line and lets you through. */
@@ -37,14 +39,14 @@ export function ledge(k: Kit, s: Span, o: LedgeLook = {}): void {
     }
     if (o.lip === 'step') { p.ink(e); p.box(x0, y, z1 - 0.1, x1, y + 0.09, z1, { skip: 'u' }) }
     else if (o.lip === 'beads') { p.ink(e); const n = Math.round((x1 - x0) / 0.5); for (let i = 0; i <= n; i++) p.ball(x0 + 0.1 + ((x1 - x0 - 0.2) * i) / n, y + 0.06, z1 - 0.12, 0.08, { seg: 8, rings: 5 }) }
-    const under = o.under ?? 'console', n = Math.max(2, Math.round((x1 - x0) / 1.3))
+    const under = o.under ?? 'console', n = o.clear ? 2 : Math.max(2, Math.round((x1 - x0) / 1.3)), end = o.clear ? 0.07 : 0.28, low = o.clear ? 0.17 : 0.5
     if (under === 'console') for (let i = 0; i < n; i++) {
-      const x = x0 + 0.28 + ((x1 - x0 - 0.56) * i) / (n - 1)
+      const x = x0 + end + ((x1 - x0 - end * 2) * i) / (n - 1)
       p.ink(m); p.group(() => { p.move(x, y - t, 0); p.ry(-Math.PI / 2); p.slab(join([[0, 0], [0, -0.62]], bez([0, -0.62], [0.12, -0.3], [0.5, -0.26], [z1 * 0.72, -0.06], 7), [[z1 * 0.72, 0]]), -0.07, 0.07, { back: true, smooth: 0.7 }) })
     }
-    else if (under === 'strut') for (const x of [x0 + 0.2, x1 - 0.2]) { p.ink('iron'); p.tube([[x, y - t - 0.95, 0.02], [x, y - t, z1 * 0.5]], 0.045, 5) }
+    else if (under === 'strut') for (const x of [x0 + (o.clear ? 0.05 : 0.2), x1 - (o.clear ? 0.05 : 0.2)]) { p.ink('iron'); p.tube([[x, y - t - 0.95, 0.02], [x, y - t, z1 * 0.5]], 0.045, 5) }
     else if (under === 'chain') for (const x of [x0 + 0.15, x1 - 0.15]) { p.ink('iron'); p.tube([[x, y, z1 - 0.16], [x, y + 1.9, 0.02]], 0.02, 4) }
-    else if (under === 'arch') { p.ink(m); p.group(() => { p.move(0, y - t, 0); p.slab(join([[x0 + 0.1, 0], [x0 + 0.1, -0.5]], bez([x0 + 0.1, -0.5], [x0 + 0.4, -0.08], [x1 - 0.4, -0.08], [x1 - 0.1, -0.5], 10), [[x1 - 0.1, 0]]), 0.9, 1.05, { back: true, smooth: 0.7 }) }) }
+    else if (under === 'arch') { p.ink(m); p.group(() => { p.move(0, y - t, 0); p.slab(join([[x0 + 0.1, 0], [x0 + 0.1, -low]], bez([x0 + 0.1, -low], [x0 + 0.4, -0.08], [x1 - 0.4, -0.08], [x1 - 0.1, -low], 10), [[x1 - 0.1, 0]]), 0.9, 1.05, { back: true, smooth: 0.7 }) }) }
     if (p.repaint) dashed(k, x0 + (o.round ? 0.42 : 0.05), x1 - (o.round ? 0.42 : 0.05), y, z1); else dashed(k, x0, x1, y, z1)
   })
 }

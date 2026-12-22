@@ -29,20 +29,20 @@ export async function coldOpen(g: Game): Promise<void> {
   g.push = { right: true }
   await Promise.race([g.until(() => g.input.moved), g.wait(2.6)])
   g.push = null
-  const over = (): [number, number, number] => { const p = w.kid.group.position; return [p.x, p.y + 2.5, p.z] }
-  if (!g.input.moved) g.hints.show('run', over, ['←', '→', 'space'])
+  if (!g.input.moved) g.hints.show('run', () => { const p = w.kid.group.position; return [p.x, p.y + 2.5, p.z] }, ['←', '→', 'space'])
   await g.until(() => g.input.moved)
   g.hints.hide('run')
 
   const end = w.island.lots.findIndex(l => l.id === 'pier-5'), tower = w.island.lots.findIndex(l => l.kind === 'house'), top = w.lot(end)
-  // the gate behind the lift is shut today. Whoever ran past the lift stands there and doesn't know why, so after three seconds comes the key for the way back
+  // the gate behind the lift is shut: whoever stands there for a moment is shown the way back
   let stuck = 0
-  const back = g.each(dt => {
-    stuck = body.x > top.s + 2 && body.on !== w.places[end]?.lift?.ledge ? stuck + dt : 0
-    if (stuck > 3) g.hints.show('back', over, ['←']); else g.hints.hide('back')
+  const lost = g.each(dt => {
+    const lift = w.places[end]?.lift?.ledge; if (!lift) return
+    stuck = body.x > lift.x1 + 0.4 ? stuck + dt : 0
+    if (stuck > 1.2) g.hints.show('back', () => { const p = w.kid.group.position; return [p.x, p.y + 2.5, p.z] }, ['←'], 'the lift'); else g.hints.hide('back')
   })
   await g.until(() => (w.places[end]?.lift?.high ?? 0) > 0.72 && body.on === w.places[end]!.lift!.ledge)
-  back(); g.hints.hide('back')
+  lost(); g.hints.hide('back')
   await moths(g, end, tower)
 
   // dark. Wind, and one lamp
@@ -51,6 +51,7 @@ export async function coldOpen(g: Game): Promise<void> {
   sound.play('land', { ground: 'stone', force: 1 })
   await g.wait(1.5)
   g.push = null; g.scene = false
+  void top
 }
 
 /** The first word anybody writes is the first thing that holds. From up there, or after a while, the name of the game. */
