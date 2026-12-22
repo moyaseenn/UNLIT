@@ -237,3 +237,11 @@ Quick rule until 1 AM. Every 15 minutes, go through every helper one by one. Are
 If somebody's late, stuck or doing something I didn't ask for, stop them right there and take the simple way or leave it out. Nobody starts anything new, and nobody waits on anybody else. When somebody finishes early, they help with whatever's the furthest behind.
 
 1 AM still counts. After every check, send me one line with what's done, what's late and what you cut.
+
+## 16. Mo, Monday December 21, 2026, about 10:08 PM (word for word): own copies, one piece at a time, the real game always opens
+
+The real game doesn't open right now. My other chat tried three times around 10:05 PM and it broke every time, first because of WIND in shaders.ts, then because of people.ts and pen.ts. Everybody's changing it at the same time.
+
+So fix that first. From now on, everybody builds and tests in their own copy. When a piece works, it goes into the real game in one go, one helper at a time, and you decide who's next. Open the game right after. If it doesn't come up, take that piece right back out. Save a version every time it works, so you can always go back.
+
+Working in a copy is fine, but nothing stays there. The real game has to open at any minute from now until 1 AM.

@@ -5,7 +5,7 @@ import type { Rule } from '../../pieces'
 
 /** the two blue-greens of the boards, the posts, and the honey coloured rings and frames */
 const SEA = '#0cb1bf', SEA2 = '#1bbfc9', POST = '#b36d3d', RING = '#cb7a40'
-const WOOD = { wear: .25, lines: .42 }, BIG = { ink: 2 }, HONEY = RING + ' planks', LEATHER = 'leather leather', PAINT = SEA + ' board', PAINT2 = SEA2 + ' board', IRON = '#6f655d metal', STEEL = '#a2968a metal'
+const WOOD = { wear: .25, lines: .42 }, BIG = { ink: 2 }, HONEY = RING + ' planks', LEATHER = 'leather leather', PAINT = SEA + ' board', PAINT2 = SEA2 + ' board', IRON = 'iron metal', STEEL = 'steel metal'
 /** every board has its own fixed dice, so that chalk never lands on something when a piece gets added somewhere else */
 const B = (seed: number) => ({ wear: .55, lines: .4, seed })
 // The black line: thick round the whole building and round big things that stand in front of others, thin on small ones. ink 2 is about 5 dots in a picture that the house fills.

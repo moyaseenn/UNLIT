@@ -13,7 +13,7 @@ import type { Pose, World } from '../world/world'
 import type { Game } from './game'
 
 /** Out over the water, looking back at the town. */
-function across(w: World, s: number, back: number, up: number, look: number, fov = 35): Pose {
+export function across(w: World, s: number, back: number, up: number, look: number, fov = 35): Pose {
   const k = w.island.strip.side, e = at(s, k * back, up), t = at(s, 0, look)
   return { eye: new Vector3(e.x, e.y, e.z), look: new Vector3(t.x, t.y, t.z), fov }
 }

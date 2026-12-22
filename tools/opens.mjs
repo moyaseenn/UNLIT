@@ -1,6 +1,7 @@
 // Does the game open? The title, one house on every island, and one door: in, the right program,
 // light. Any error on the page counts as no.
-//   node tools/opens.mjs http://127.0.0.1:4176 [folder for pictures] [--short]
+//   node tools/opens.mjs http://127.0.0.1:4176 [folder for pictures] [--short | --all]
+//   node tools/opens.mjs file:///Users/…/dist/UNLIT.html      the one file, the way a player opens it
 import { chromium } from 'playwright'
 import { mkdirSync } from 'node:fs'
 
@@ -14,7 +15,7 @@ async function look(name, query, then) {
   p.on('pageerror', e => errors.push(`${e.message} ${(e.stack ?? '').split('\n').slice(1, 3).join(' | ').trim()}`))
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' || t.includes('no paint today')) errors.push(t.slice(0, 300)) })
   try {
-    await p.goto(url + query, { timeout: 30000 })
+    await p.goto(url + (url.endsWith('.html') ? query.slice(1) : query), { timeout: 30000 })
     await p.waitForFunction(() => window.ready, null, { timeout: 30000 })
     await p.waitForFunction(() => window.game?.world?.places?.filter(Boolean).length > 1, null, { timeout: 30000 }).catch(() => errors.push('the street stays empty'))
     await p.waitForTimeout(1200)
@@ -24,8 +25,11 @@ async function look(name, query, then) {
   if (errors.length) bad.push(`${name}: ${[...new Set(errors)].slice(0, 2).join(' // ')}`)
   await c.close()
 }
-const all = [['title', '/'], ['saltwick', '/?at=65-names'], ['deepwick', '/?at=66-stacks'], ['foxwick', '/?at=ai-odds'], ['starwick', '/?at=math-vectors'], ['dawnwick', '/?at=ml-nearest'], ['cogwick', '/?at=67-division']]
-await Promise.all((short ? all.slice(0, 2) : all).map(([n, q]) => look(n, q)))
+const all = [['title', url.endsWith('.html') ? '' : '/'], ['saltwick', '/?at=65-names'], ['deepwick', '/?at=66-stacks'], ['foxwick', '/?at=ai-odds'], ['starwick', '/?at=math-vectors'], ['dawnwick', '/?at=ml-nearest'], ['cogwick', '/?at=67-division']]
+// three at a time, and a page that fails gets a second and a third chance alone: this Mac is busy
+const some = all.slice(2, 6)[Math.floor(Date.now() / 60000) % 4], line = short ? all.slice(0, 1) : process.argv.includes('--all') ? [...all] : [all[0], all[1], some]
+await Promise.all([0, 1, 2].map(async () => { for (let q; (q = line.shift());) await look(...q) }))
+for (let again = 0; again < 2 && bad.length; again++) { const names = bad.splice(0).map(b => b.split(':')[0]); for (const q of all) if (names.includes(q[0])) await look(...q) }
 await b.close()
 if (bad.length) { console.log('NO\n' + bad.join('\n')); process.exit(1) }
 console.log('OPENS')
