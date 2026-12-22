@@ -1,7 +1,7 @@
 /**
- * The first minutes, before anybody says what this is. A lit town, a run, a
- * ride up. Then the moths come, everything that ran on words goes out, and you
- * fall through what held you a second ago. That is the rule of the game, learned
+ * The first minutes. A lit town, a run, somebody who knows you, a ride up and
+ * the last lamp (lift.ts). Then the moths come, everything that ran on words goes
+ * out, and the lift that stood on light a second ago falls with you. That is the rule of the game, learned
  * by losing it. The first word you write is the first thing that holds again.
  */
 import { Vector3 } from 'three'
@@ -10,6 +10,7 @@ import { H } from '../world/lot'
 import { at } from '../world/strip'
 import type { Pose, World } from '../world/world'
 import type { Game } from './game'
+import { evening, gateOpens, lastLamp } from './lift'
 
 /** Out over the water, looking back at the town. */
 export function across(w: World, s: number, back: number, up: number, look: number, fov = 35): Pose {
@@ -24,7 +25,7 @@ const spot = (s: number, r: number, y: number): Vector3 => { const p = at(s, r, 
 
 export async function coldOpen(g: Game): Promise<void> {
   const w = g.world, n = w.island.lots.length, body = w.body
-  g.scene = true
+  g.scene = true; evening(g)
   for (let i = 0; i < n; i++) w.light(i, 5, false)
   sound.music('street', { island: w.island.id, lit: 1, voices: 40 })
 
@@ -36,28 +37,20 @@ export async function coldOpen(g: Game): Promise<void> {
   await g.until(() => g.input.moved)
   g.hints.hide('run')
 
-  const end = w.island.lots.findIndex(l => l.id === 'pier-5'), tower = w.island.lots.findIndex(l => l.kind === 'house'), top = w.lot(end)
-  // the gate behind the lift is shut: whoever stands there for a moment is shown the way back
-  let stuck = 0
-  const lost = g.each(dt => {
-    const lift = w.places[end]?.lift?.ledge; if (!lift) return
-    stuck = body.x > lift.x1 + 0.4 ? stuck + dt : 0
-    if (stuck > 1.2) g.hints.show('back', () => { const p = w.kid.group.position; return [p.x, p.y + 2.5, p.z] }, ['←'], 'the lift'); else g.hints.hide('back')
-  })
-  await g.until(() => (w.places[end]?.lift?.high ?? 0) > 0.72 && body.on === w.places[end]!.lift!.ledge)
-  lost(); g.hints.hide('back')
-  await moths(g, end, tower)
+  const end = w.island.lots.findIndex(l => l.id === 'pier-5'), tower = w.island.lots.findIndex(l => l.kind === 'house')
+  await g.until(() => !!w.places[end]?.lift)
+  await lastLamp(g, end)
+  await moths(g, end)
 
   // dark. Wind, and one lamp
-  await g.until(() => !!body.on?.stone)
+  await g.until(() => !!body.on)
   g.input.let(); g.push = {}
-  sound.play('land', { ground: 'stone', force: 1 })
+  sound.play('land', { ground: 'plank', force: 1 })
   // on the other side of the dark somebody else has a lamp too
   await g.wait(0.35)
   g.guide.start(tower, { say: 'You there, with the lamp. Over here. Over.', again: 'This way. Come to my light. Over.', key: true })
   await g.wait(0.25)
   g.push = null; g.scene = false
-  void top
 }
 
 /** The first word anybody writes is the first thing that holds. From up there, or after a while, the name of the game. */
@@ -70,10 +63,9 @@ export async function firstName(g: Game): Promise<void> {
 }
 
 /** They come over the roofs for the words, and take the light with them. */
-async function moths(g: Game, end: number, tower: number): Promise<void> {
+async function moths(g: Game, end: number): Promise<void> {
   const w = g.world, l = w.lot(end), lift = w.places[end]!.lift!, s = l.s
   sound.play('wing', { far: 0.9 })
-  await g.until(() => lift.high > 0.985 || w.body.on !== lift.ledge)
   lift.order = 'stay'
   g.push = {}
   // the whole harbour, for the last time
@@ -101,12 +93,13 @@ async function moths(g: Game, end: number, tower: number): Promise<void> {
   w.alarm(end, 3)
   await g.wait(1.15)
   // and then the last one, the one that holds you up
-  w.snuff(end, 0.32); gone(0); sign?.lantern(false); sound.play('fade')
-  await g.until(() => w.level(end) === 0)
-  lift.order = 'down'
-  w.go({ k: 'walk' }, 1.15); void g.glide(0.9, u => (w.moon.size = 1.55 - 0.55 * u * u * (3 - 2 * u))) // she falls for a second, and the picture comes down with her
+  w.snuff(end, 0.32); gone(0); sign?.lantern(false); sound.play('fade'); await g.wait(0.16); g.last.douse()
+  await g.until(() => w.level(end) === 0); g.last.held = false; lift.order = null
+  // it was light that held the lift: it slips, the picture comes to her, and then it falls with her on it (world.ts, Lift)
+  sound.play('creak'); w.go({ k: 'walk' }, 1.15); void g.glide(0.9, u => (w.moon.size = 1.55 - 0.55 * u * u * (3 - 2 * u)))
+  await g.until(() => lift.brace > 0.8 || lift.high < 0.01); void gateOpens(g)
+  await g.until(() => !lift.falls)
   g.push = null
-  void tower
 }
 
 /** UNLIT, over the roofs: all five letters come back, as in the first picture. Then the first two go out. */

@@ -27,6 +27,8 @@ const NEAR = 5.2
 export class Doorstep {
   /** whoever has said hello since the game was opened */
   private greeted = new Set<string>()
+  /** how close the picture comes while a scene runs, 0 to 1 */
+  near = 0
   /** somebody says thank you right now */
   private two = false
   /** whoever has just got their last light. Nobody sends them anywhere until you've gone */
@@ -57,7 +59,7 @@ export class Doorstep {
     return begun ?? open.find(i => i >= here && lots[i]!.part === lots[here]!.part) ?? open[0] ?? -1
   }
   /** what the key at a door is for */
-  label(i: number, climb: number): string { return climb === 0 ? `Help ${this.g.world.places[i]?.owner ? places.get(this.g.world.island.lots[i]!.id)!.owner.name : 'them'}` : climb < 3 ? 'Next light' : 'The big light' }
+  label(i: number, climb: number): string { return climb === 0 ? `Help ${this.g.world.places[i]?.owner ? places.get(this.g.world.island.lots[i]!.id)!.owner.name : 'them'}` : climb < 3 ? 'Light this floor' : 'Light the big lamp' }
   /** The next one strikes a lamp and calls. */
   call(i = this.next()): void {
     const w = this.g.world; if (i < 0 || this.g.guide.at === i) return
@@ -81,7 +83,7 @@ export class Doorstep {
   private hello: Folk | null = null; private beside = 0
   /** Whoever you come near looks up and says hello, once. Not to somebody who only falls or runs past, or still stands in front of their face, and nobody talks on behind your back. */
   private step(dt: number): void {
-    const { g } = this, w = g.world; if (!g.busy) w.closer = g.scene ? 0 : this.two ? 1 : g.guide.climbs ? 0.8 : g.hints.box('door') ? 1 : 0 // two who talk are worth a closer look. While somebody writes it stays as it was, so the way back out ends where it's needed
+    const { g } = this, w = g.world; if (!g.busy) w.closer = g.scene ? this.near : this.two ? 1 : g.guide.climbs ? 0.8 : g.hints.box('door') ? 1 : 0 // two who talk are worth a closer look. While somebody writes it stays as it was, so the way back out ends where it's needed
     if (g.busy || g.scene || !w.island) return
     const b = w.body, { hello } = this
     if (hello && g.guide.talk.on !== hello) this.hello = null; else if (hello && (Math.abs(hello.along - b.x) > NEAR + 2.5 || Math.abs(hello.at.y - b.y) > 3)) { g.guide.talk.hide(); this.hello = null }
@@ -105,10 +107,11 @@ export class Doorstep {
       // first the whole house, while the light goes down over it and everything begins to move
       w.go({ k: 'pose', pose: whole(w, i, close ? to : -1) }, 1.6)
       ;(w as World & { deed?(i: number): Deed | undefined }).deed?.(i)?.start()
-      await g.wait(1.6); g.push = null; g.input.let(); x = b.x; y = b.y; run = g.until(away); await Promise.race([g.wait(1.9), run])
+      await g.wait(1.6); g.push = null; g.input.let(); x = b.x; y = b.y; run = g.until(away); g.postcards.look(); await Promise.race([g.wait(1.9), run])
     } finally { w.go({ k: 'walk' }, 1.5); g.push = null; g.scene = false }
     // then whoever lives here, close enough to see them say it
     if (o && !away()) { this.two = true; await Promise.race([g.wait(1.1), run]); g.guide.says(o, place.lit, 1.7); await Promise.race([g.wait(readingTime(place.lit) / 1000 + 1.2), run]); this.two = false; if (!away()) { g.guide.talk.hide(); await g.wait(0.35) } }
+    await g.postcards.send(plan.id, !away())
     this.call(to)
     // they stay up there until you've gone, and are back at their door when nobody is looking
     await g.until(() => Math.abs(b.x - l.s) > 24 || !o || !w.folk.includes(o)); off()

@@ -4,11 +4,11 @@
 
 **Mo and their sister start playing on WEDNESDAY, December 23**, two or three houses a day, done with CS 65 and CS 66 before January 25. **Houses 1 to 10 come first for everybody** (65-strings, names, variables, first, booleans, conditions, then the Parrot, then sequences, loops, functions and types, with the Stair Organ at the end of Lamp Street). They have to be perfect before we stop at 97, and after that we always stay ahead of them. The sister's laptop is most likely an HP with Windows.
 
-**They play from `play/UNLIT.html`**, which only changes when the lead runs `node tools/release.mjs` (not run yet at 8:05 AM). `dist/UNLIT.html` is the moving one.
+**They play from `play/UNLIT.html`**, which only changes when the lead runs `node tools/release.mjs` . `dist/UNLIT.html` is the moving one. First release made at 8:37 AM (state of 8:25), all 8 old saves opened in it.
 
 **Rules right now:** no clock. **The cap is 97 percent of Mo's week** (at 95 nobody starts anything new, at 97 everybody stops, everything's saved, the game opens; past 90 it's checked every ten minutes). On Sunday, December 27, 11 AM the week starts over and KoaPact goes first. Usage: 80 % at 5:34 AM, 82 at 6:38, 83 at 7:08, 85 at 7:38.
 
-**Why the Mac is slow:** Low Power Mode is on whenever it's plugged in (`pmset -g custom`), so macOS gives us 6 of 12 cores (`sysctl kern.sched_recommended_cores` says 63). Only Mo can switch that off (System Settings, Battery). Memory is full too (45 days without a restart). Two browser places and three for the beginners are all it takes.
+**The Mac:** never put our programs at a low priority. With everything at nice 15 (the lead's own mistake until 9:17 AM) macOS only gave us 6 of 12 cores and a landing took up to 831 seconds, now it's about 75. `.cache/polite.mjs` puts test browsers into the background class only while a piece lands. Low Power Mode is on while plugged in, only Mo can switch that off.
 
 ## In the real game (`dist/UNLIT.html`, one file, about 39 MB, opens at any minute)
 - **1:43 to 2:37 AM:** the painted board with Glim on every house, no letter flies over the code, a real body for everybody, gaps on all first floors of Saltwick, code painted on the planks.

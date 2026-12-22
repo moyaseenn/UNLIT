@@ -34,8 +34,9 @@ export interface SetPiece {
   draw(k: Kit): void
   ledges?: { x0: number; x1: number; y: number; y1?: number; bounce?: number }[]
   lines?: { from: [number, number]; to: [number, number] }[]
-  /** x of something too high to jump, solid like everything else only while it is lit */
+  /** x of something too high to jump, solid like everything else only while it is lit. shut: a gate says for itself whether it's in the way */
   wall?: number
+  shut?(): boolean
   people?: Extra[]
   gulls?: V3[]
   moves?: Move[]
