@@ -17,7 +17,7 @@ Did Mo give you a USB stick? Then start with number 3.
 
 ## Play together
 
-Both of you open UNLIT and pick **Play together**. One reads two words and a number out loud, the other one types them. That's it. It works when you sit next to each other, and from two different cities. You both just need internet.
+Both of you open UNLIT and pick **Play together**. One reads two words and a number out loud, the other one types them. That's it. It works when you sit next to each other, and from two different cities. You both just need internet. If one of you is playing alone already, close the window, open UNLIT again and pick **Play together**. Every light stays on.
 
 A house that one of you lights is lit for both. You can still go in and write your own lines.
 
@@ -25,7 +25,7 @@ A house that one of you lights is lit for both. You can still go in and write yo
 
 ## Stop whenever you want
 
-Just close the window. You don't have to save anything. Next time you stand right where you stopped.
+Just close the window. You don't have to save anything. Next time you stand right where you stopped, and if the other one is playing, you're side by side again a few seconds later. You don't need the words for that. It's the same when a laptop goes to sleep or the Wi-Fi is gone for a while.
 
 When your first street is lit, UNLIT asks if you want a **postcard**. Say yes. Your whole town is on it, and it lies in your Downloads.
 

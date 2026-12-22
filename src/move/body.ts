@@ -106,7 +106,7 @@ const LEAST = 0.08
 /** nobody falls faster than this, or there's no time to see where they'll land */
 const TERMINAL = 16.5
 const RUN_UP = 62
-const RUN_DOWN = 74
+export const RUN_DOWN = 74
 const AIR = 40
 /** the first push off the street: she's this fast in the very first picture after the key, not a few pictures later */
 const KICK = 2.2

@@ -183,13 +183,13 @@ function single(v: Val): Drawn {
     const w = 51
     const h = 46
     const y = DROP + 3
-    return { svg: string(w / 2, 0, DROP + 1) + body(2, y, w - 4, h, t, 5) + cap(w / 2, DROP - 1, 17) + cap(w / 2, y + h - 2.4, 15) + text(s, w / 2 - 0.4, y + h / 2, size, darkText(v)), w, h: y + h + 3, at: { x: w / 2, y: y + h / 2 }, cells: [] }
+    return { svg: string(w / 2, 0, DROP + 1) + body(2, y, w - 4, h, t, 5) + cap(w / 2, DROP - 1, 17) + cap(w / 2, y + h - 2.4, 15) + text(s, w / 2 - 0.4, y + h / 2 + LOW, size, darkText(v)), w, h: y + h + 3, at: { x: w / 2, y: y + h / 2 }, cells: [] }
   }
   const size = n <= 14 ? 13.5 : 12
   const w = n * size * ADV + 26
   const h = 34
   const y = DROP + 5
-  return { svg: string(w * 0.25, 0, DROP + 3) + string(w * 0.75, 0, DROP + 3) + body(2, y, w - 4, h, t, 3) + cap(w * 0.25, DROP + 1, 12) + cap(w * 0.75, DROP + 1, 12) + text(s, w / 2, y + h / 2, size, darkText(v)), w, h: y + h + 1, at: { x: w / 2, y: y + h / 2 }, cells: [] }
+  return { svg: string(w * 0.25, 0, DROP + 3) + string(w * 0.75, 0, DROP + 3) + body(2, y, w - 4, h, t, 3) + cap(w * 0.25, DROP + 1, 12) + cap(w * 0.75, DROP + 1, 12) + text(s, w / 2, y + h / 2 + LOW, size, darkText(v)), w, h: y + h + 1, at: { x: w / 2, y: y + h / 2 }, cells: [] }
 }
 
 const small = (v: Val): string => say(v, 13)
@@ -197,6 +197,8 @@ const small = (v: Val): string => say(v, 13)
 const lettersOf = (s: string): number => (s.length <= 2 ? 15 : 12.5)
 const cellWide = (s: string): number => Math.max(25, s.length * lettersOf(s) * ADV + 13)
 
+/** The upper cap hides a bit of a lamp, so the middle of what we see is a little lower. */
+const LOW = 1.4
 /** The slat under a row of lamps, tied to the rail at both ends: their numbers stand on it, and the tag with the name hangs on it. */
 function foot(w: number, from: number, y: number, h: number): string {
   const cords = [6, w - 6].map(x => string(x, from, y + 1)).join(''); part('foot', 3, y, w - 6, h)
@@ -227,13 +229,13 @@ function rail(items: { v: Val; key?: string }[], more: number, o: { count: boole
     cell = i; svg += `<g data-cell="${i}">${string(cx, y + 2, top + 1)}`
     if (it.k !== undefined) part('flag', cx - cw / 2 + 1, y + 4.5, cw - 2, 10.5)
     if (it.k !== undefined) svg += `<path d="M${f(cx - cw / 2 + 1)} ${f(y + 4.5)}h${f(cw - 2)}v10.5h${f(-(cw - 2))}z" fill="${PAPER}" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>${text(it.k, cx, y + 9.8, 8.6, '#1a0f30', 700)}`
-    svg += `${body(x, top, cw, h, tintOf(it.v), 0, 2)}${text(it.s, cx, top + h / 2, lettersOf(it.s), darkText(it.v))}</g>`; cell = undefined
-    if (o.count) svg += `<g data-no="${i}">${text(String(i), cx, low + slat / 2, 14.6, '#1a0f30', 760)}</g>`
+    svg += `${body(x, top, cw, h, tintOf(it.v), 0, 2)}${text(it.s, cx, top + h / 2 + LOW * 1.4, lettersOf(it.s), darkText(it.v))}</g>`; cell = undefined
+    if (o.count) svg += `<g data-no="${i}">${text(String(i), cx, low + slat / 2 + LOW, 14.6, '#1a0f30', 760)}</g>`
     cells.push({ x: cx, y: top + h / 2 })
     x += cw + gap
   })
   if (more) svg += text(`+${more}`, x + 7, top + h / 2, 10, '#fdf0d2', 700)
-  if (!lamps.length) svg += text(o.ends.join(''), w / 2, low + slat / 2, 13, '#1a0f30', 720)
+  if (!lamps.length) svg += text(o.ends.join(''), w / 2, low + slat / 2 + LOW, 13, '#1a0f30', 720)
   svg += `<path d="M4 ${f(y)}h${f(w - 8)}" stroke="${INK}" stroke-width="7.6" stroke-linecap="round"/><path d="M4 ${f(y)}h${f(w - 8)}" stroke="${o.bar}" stroke-width="4" stroke-linecap="round"/>`
   return { svg, w, h: slat ? low + slat + 1 : top + h + 9, at: { x: w / 2, y: top + h / 2 }, cells, row: lamps.map(i => `${i.k ?? ''} ${i.s}`) }
 }
@@ -242,11 +244,12 @@ function rail(items: { v: Val; key?: string }[], more: number, o: { count: boole
 function rows(v: Val): Drawn {
   const lines = (v.xs ?? []).slice(0, 6).map(r => (r.xs ?? [r]).slice(0, 9))
   const rest = (v.n ?? v.xs?.length ?? 0) - lines.length
-  const cw = Math.max(18, ...lines.flat().map(x => say(x, 7).length * 9 * ADV + 9))
-  const cols = Math.max(1, ...lines.map(l => l.length))
+  // a board of squares has squares of one size. Rows of two or three things (a song and its seconds) have room for whole words, and every column is as wide as it needs
+  const cols = Math.max(1, ...lines.map(l => l.length)), most = cols < 4 ? 14 : 7, needs = (x?: Val): number => (x ? say(x, most).length * 9 * ADV + 9 : 0), one = Math.max(18, ...lines.flat().map(needs))
+  const wide = Array.from({ length: cols }, (_, c) => (cols < 4 ? Math.max(18, ...lines.map(l => needs(l[c]))) : one)), from = (c: number): number => 20 + wide.slice(0, c).reduce((n, q) => n + q + 2, 0)
   const h = 18
   const y = DROP + 5
-  const w = Math.max(44, cols * (cw + 2) + 26), bottom = y + 6 + lines.length * (h + 4)
+  const w = Math.max(44, from(cols) + 6), bottom = y + 6 + lines.length * (h + 4)
   let svg = string(w * 0.2, 0, y) + string(w * 0.8, 0, y) + foot(w, y, bottom + (rest > 0 ? 9 : 0), 4.4)
   const cells: Drawn['cells'] = []
   part('bar', 4, y - 3.8, w - 8, 7.6, '#d98a4b'); part('foot', 9, y + 6, 9, bottom - y - 9)
@@ -256,8 +259,8 @@ function rows(v: Val): Drawn {
     const top = y + 6 + r * (h + 4)
     svg += `<path d="M6 ${f(top + h / 2)}h${f(w - 12)}" stroke="#f6e7c6" stroke-width="1.2"/>${text(String(r), 13.5, top + h / 2, 7.8, '#1a0f30', 720)}`
     line.forEach((x, c) => {
-      const left = 20 + c * (cw + 2)
-      svg += body(left, top, cw, h, tintOf(x), 0, 1.7) + text(say(x, 7), left + cw / 2, top + h / 2, 9, darkText(x))
+      const left = from(c), cw = wide[c]!
+      svg += body(left, top, cw, h, tintOf(x), 0, 1.7) + text(say(x, most), left + cw / 2, top + h / 2, 9, darkText(x))
     })
     cells.push({ x: w / 2, y: top + h / 2 })
   })
@@ -316,7 +319,8 @@ export function lantern(names: readonly string[], v: Val, o: { given?: boolean; 
   parts = []
   const d = draw(v), mine = parts; parts = []
   const tags = names.map((n, i) => ({ n, tilt: (n.length + i) % 2 ? 1.6 : -1.8 }))
-  const small = o.small ?? 9, name = (n: string, size = 11.5): number => n.length * size * ADV + 13, note = o.note ? noteOf(o.note.replaceAll('`', ''), small, Math.max(name(names[0]!, named(small)) - 13, names.length > 1 ? 0 : d.w * 0.9, 56)) : undefined
+  const small = o.small ?? 9, name = (n: string, size = 11.5): number => n.length * size * ADV + 13, text = o.note?.replaceAll('`', ''), least = Math.max(name(names[0]!, named(small)) - 13, names.length > 1 ? 0 : d.w * 0.9)
+  let note = text ? noteOf(text, small, Math.max(least, 56)) : undefined; if (note && note.rows.length > 3) note = noteOf(text!, small, Math.max(least, 78)) // (rather a wider paper than four short lines)
   const wide = tags.map((t, i) => (i || !note ? name(t.n) : Math.max(name(t.n, named(small)), note.wide + 15)))
   const total = wide.reduce((a, b) => a + b, 0) + 4 * Math.max(0, tags.length - 1)
   const w = Math.max(d.w, total)

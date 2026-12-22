@@ -10,7 +10,7 @@ import { methodRule, recursionRule, TUPLE, TUPLE_INSIDE } from './rules'
 export interface Driver {
   load(job: string): string
   check(n: number, brief: boolean, alive?: () => void): string
-  story(n: number, error: string, tell?: (event: string) => void): string
+  story(n: number, error: string, tell?: (event: string) => void, alive?: () => void): string
 }
 
 /** What driver.check() says about one check. */
@@ -128,11 +128,11 @@ export function runTask(driver: Driver, task: Task, sub: Submission, trace: bool
   }
   if (!trace || !checks.length) return report
   tell({ judged: true, report })
-  return { ...report, ...traceOf(story(driver, traceIndex, checks[traceIndex]?.error)), ms: spent() }
+  return { ...report, ...traceOf(story(driver, traceIndex, () => tell(), checks[traceIndex]?.error)), ms: spent() }
 }
 
-function story(driver: Driver, index: number, error?: RunError, tell?: (event: string) => void): Story {
-  const told = JSON.parse(driver.story(index, error ? JSON.stringify(error) : '', tell)) as Story
+function story(driver: Driver, index: number, alive: () => void, error?: RunError, tell?: (event: string) => void): Story {
+  const told = JSON.parse(driver.story(index, error ? JSON.stringify(error) : '', tell, alive)) as Story
   if (told.trouble) console.error('the story broke off:', told.trouble)
   return told
 }
@@ -144,10 +144,10 @@ const traceOf = ({ events, truncated }: Story) => ({ trace: events, ...(truncate
  * happens. Should it come back this time, it gives the error that ended it, if there was one.
  */
 export function runStory(
-  driver: Driver, task: Task, sub: Submission, index: number, tell: (event: string) => void,
+  driver: Driver, task: Task, sub: Submission, index: number, tell: (event: string) => void, alive: () => void = () => {},
 ): RunError | undefined {
   load(driver, task, task.checks, sub, false)
-  return story(driver, index, undefined, tell).error ?? undefined
+  return story(driver, index, alive, undefined, tell).error ?? undefined
 }
 
 export function runDemo(
@@ -156,7 +156,9 @@ export function runDemo(
   // What the call gives is printed too, so an example without a print still has something to show.
   const { error } = load(driver, {}, [{ setup: check.setup, call: check.call }], { code, files }, true)
   if (error) return { out: '', error, trace: [asEvent(error)] }
-  const outcome = JSON.parse(driver.check(0, false, () => tell())) as Outcome
-  tell()
-  return { out: outcome.out, ...(outcome.error ? { error: outcome.error } : {}), ...traceOf(story(driver, 0, outcome.error)) }
+  const alive = () => tell()
+  alive() // it has been read, and now it runs
+  const outcome = JSON.parse(driver.check(0, false, alive)) as Outcome
+  alive()
+  return { out: outcome.out, ...(outcome.error ? { error: outcome.error } : {}), ...traceOf(story(driver, 0, alive, outcome.error)) }
 }

@@ -174,11 +174,13 @@ class Room extends WidgetType {
 const room = (h: Open): number => Math.max(0, h.wide - (h.to - h.from))
 /** how much of the strip is before the word and behind it. A word on a dial lies in the middle, one that is typed begins on the left */
 const before = (h: Open): number => SIDE + (h.dial ? room(h) / 2 : 0), after = (h: Open): number => SIDE + room(h) / (h.dial ? 2 : 1)
+/** a letter that stands right beside a strip keeps a little away from its edge. (A bracket or a quote is thin and has that air already.) */
+const air = (s: EditorState, at: number): number => (/\w/.test(s.sliceDoc(Math.max(0, at), at + 1)) ? 0.4 : 0)
 const holeMarks = EditorView.decorations.compute([holesField, 'doc'], state =>
   Decoration.set(
     (state.field(holesField) ?? []).flatMap(h => [
-      Decoration.widget({ widget: new Room(before(h), false), side: -1 }).range(h.from),
-      Decoration.widget({ widget: new Room(after(h), true), side: 1 }).range(h.to),
+      Decoration.widget({ widget: new Room(air(state, h.from - 1) + before(h), false), side: -1 }).range(h.from),
+      Decoration.widget({ widget: new Room(after(h) + air(state, h.to), true), side: 1 }).range(h.to),
     ]),
     true,
   ),
@@ -326,24 +328,24 @@ export class Editor {
     let most = 1
     for (let n = 1; n <= doc.lines; n++) {
       const l = doc.line(n)
-      most = Math.max(most, holes.filter(h => h.from >= l.from && h.to <= l.to).reduce((all, h) => all + 2 * SIDE + room(h), l.length))
+      most = Math.max(most, holes.filter(h => h.from >= l.from && h.to <= l.to).reduce((all, h) => all + 2 * SIDE + room(h) + air(this.view.state, h.from - 1) + air(this.view.state, h.to), l.length))
     }
     return most
   }
 
-  /** The gaps in a line: from which to which column, and how many letters of empty strip are before and behind the word. */
-  gaps(line: number): { c0: number; c1: number; before: number; after: number; dial?: Hole['dial'] }[] {
-    const l = this.view.state.doc.line(line)
-    return (this.view.state.field(holesField) ?? []).filter(h => h.from >= l.from && h.to <= l.to).map(h => ({ c0: h.from - l.from, c1: h.to - l.from, before: before(h), after: after(h), dial: h.dial }))
+  /** The gaps in a line: from which to which column, how many letters of empty strip are before and behind the word, and how much bare wood to its left and right belongs to it. */
+  gaps(line: number): { c0: number; c1: number; before: number; after: number; left: number; right: number; dial?: Hole['dial'] }[] {
+    const { state } = this.view, l = state.doc.line(line)
+    return (this.view.state.field(holesField) ?? []).filter(h => h.from >= l.from && h.to <= l.to).map(h => ({ c0: h.from - l.from, c1: h.to - l.from, before: before(h), after: after(h), left: h.from > l.from ? air(state, h.from - 1) : 0, right: air(state, h.to), dial: h.dial }))
   }
   /** How wide a piece of a line is, in letters, with the room on the strips. */
   span(line: number, c0: number, c1: number): number {
-    return this.gaps(line).reduce((all, g) => all + (g.c0 >= c0 && g.c0 < c1 ? g.before : 0) + (g.c1 > c0 && g.c1 <= c1 ? g.after : 0), c1 - c0)
+    return this.gaps(line).reduce((all, g) => all + (g.c0 >= c0 && g.c0 < c1 ? g.left + g.before : 0) + (g.c1 > c0 && g.c1 <= c1 ? g.after + g.right : 0), c1 - c0)
   }
 
   /** How wide a letter is on the page, in dots, and how many of them fit on the board. */
   get letter(): number { return parseFloat(getComputedStyle(this.view.contentDOM).fontSize) * LETTER }
-  get most(): number { return this.view.scrollDOM.clientWidth / this.letter - (FACE.left + (this.page.rows ? NUMBERS.wide : 0) + FACE.right * 0.5) / LETTER }
+  get most(): number { return this.view.scrollDOM.clientWidth / this.letter - (FACE.left + (this.page.rows ? NUMBERS.wide : 0) + FACE.right * 0.2) / LETTER }
 
   /** Is there a gap with nothing in it? */
   get gap(): boolean {
@@ -426,6 +428,11 @@ export class Editor {
   }
   /** The letters have another size or another place on the page now, so the chalk under them moves along. */
   moved(): void { this.view.plugin(chalk)?.later() }
+  /** On the sign the letters from here on stand so many letters further to the right, because the line where one types is in front of them. The chalk under them goes along. */
+  makesRoom(at: { line: number; col: number } | null, letters: number): void {
+    const c = this.view.plugin(chalk), now = at && { ...at, letters }; if (!c || (c.open?.line === now?.line && c.open?.col === now?.col)) return
+    c.open = now; c.later()
+  }
 
   private marked: Mark[] = []
   private unlit: ReadonlyMap<number, number> = new Map()

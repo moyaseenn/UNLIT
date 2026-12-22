@@ -61,6 +61,12 @@ Looked up December 22, 2026, 6:05 AM. Read: [the double-beam drawbridge](https:/
 2. **The other end of the beam carries a weight**, so one person can lift it with a chain.
 3. The leaf is planks across, on two or three long beams that one sees from below when it's up.
 
+**Second version, 11:15 AM.** From the street the first one was a dark ladder in a dark gap, because the leaf hung crosswise behind a tall frame and one looked at its underside. So now it's the bridge everybody knows, the one of a castle. Read: [drawbridges](https://en.wikipedia.org/wiki/Drawbridge), [castle gatehouses](https://en.wikipedia.org/wiki/Gatehouse).
+
+1. **The deck is hinged at the doorstep and stands upright when it's raised**, like a second door. So one looks at the side the carts roll on: planks across, worn tracks along them, iron at the end.
+2. **Two chains** go from the far end of the deck up to a roller (a windlass) in the room over the gate, and **a weight** on the same roller does most of the lifting, so one person can turn it. Without the weight nobody could.
+3. The gate stands between two round towers, higher than the deck is long. Ours are 6.5 metres to the hat, the deck is 4.25.
+
 ## The Sweet Boat: folded out of paper
 
 Looked up December 22, 2026, 6:00 AM. Photo opened: [five paper boats](https://commons.wikimedia.org/wiki/File:Five_Paper_Boats_-_Schiemond_-_Delfshaven_-_Rotterdam_-_From_orange_to_pink.jpg).

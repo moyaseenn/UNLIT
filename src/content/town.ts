@@ -281,6 +281,8 @@ export interface Place {
   pays?: { code: string; says: string }
   /** the piece this house gives to the machine of its street: a few lines the player has understood here */
   part?: { code: string; /** ≤14 words */ says: string }
+  /** one short word that a boat far out on the water blinks back in Morse once the last program is right (world/fleet.ts). The owner reads it out in `lit` */
+  far?: string
   /** N.'s own way of lighting the beacon, shown next to yours once it's lit. `line` is where it differs */
   another?: { code: string; line: number; /** ≤16 words */ says: string }
   moment?: Moment

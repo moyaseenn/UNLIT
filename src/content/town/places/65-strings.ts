@@ -67,7 +67,8 @@ export const place: Place = {
   idea: 'Make a sign say your words',
   part: { code: 'print("\\"SQUAWK!\\"")', says: 'Quote marks on the sign, because somebody else is talking.' },
   arrive: 'The moths ate our words. No words, no light. Over.',
-  lit: "Go to bed, she says. That's her. That's really her.",
+  far: 'BED',
+  lit: "B. E. D. Bed, she says. That's really her.",
   floors: [
     {
       uses: { '65.print.text': 1 },

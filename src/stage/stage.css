@@ -120,14 +120,14 @@
 .slip .words { position: relative; padding: 1.35em 1.1em .95em 1.25em; font-size: var(--words); line-height: 1.36; text-wrap: balance; }
 .slip .beside { display: flex; align-items: center; gap: 1.3em; }
 .slip .job { flex: 1 1 0; min-width: 0; text-wrap: balance; }
-/* how the sign could look: little boards, one for every line, and an empty line is an empty board */
-.like { flex: none; display: grid; justify-items: center; gap: .2em; font: 780 .93em/1.06 "Unlit Code", monospace; color: var(--ink); }
-.like b { position: relative; z-index: 0; font-weight: inherit; white-space: pre; padding: .36em .8em .4em; }
-.like b::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 0 solid transparent; border-image: url(../ui/small/plank.webp) 30 44 30 44 fill / .5em .73em .5em .73em stretch; filter: drop-shadow(0 .1em .06em #06031677); }
-.like b:nth-child(even)::before { rotate: 180deg; filter: drop-shadow(0 -.1em .06em #06031677); }
-/* an empty line is a bare rod, as on the sign itself */
-.like b.none { box-sizing: border-box; width: 100%; min-width: 3.4em; height: 1.72em; padding: 0; }
-.like b.none::before { inset: calc(50% - .16em) 4%; border-image: none; background: url(../ui/small/rod.webp) center / 100% 100% no-repeat; }
+/* how the sign could look: as many rods as it has lines, all equally far apart, and on each a lit board with its words. An empty line is a bare rod, as on the sign itself */
+.like { flex: none; display: grid; gap: .24em; font: 780 .93em/1.06 "Unlit Code", monospace; color: var(--ink); }
+.like b { position: relative; z-index: 0; display: grid; place-items: center; height: 1.86em; padding: 0 .5em; font-weight: inherit; }
+.like b::before { content: ''; position: absolute; inset: calc(50% - .15em) 0; z-index: -2; background: url(../ui/small/rod.webp) center / 100% 100% no-repeat; }
+.like i { position: relative; font-style: normal; white-space: pre; padding: .36em .8em .4em; }
+.like i::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 0 solid transparent; border-image: url(../ui/small/plank.webp) 30 44 30 44 fill / .5em .73em .5em .73em stretch; filter: brightness(1.7) drop-shadow(0 .1em .06em #06031677); }
+.like b:nth-child(even) i::before { rotate: 180deg; filter: brightness(1.7) drop-shadow(0 -.1em .06em #06031677); }
+.like i:empty { display: none; }
 .slip code, .scrap code, .say code { font: 700 .93em "Unlit Code", monospace; border: 0 solid transparent; border-image: var(--wash) 8 14 8 14 fill / .28em .46em / .04em .12em stretch; padding: .02em .22em; white-space: pre-wrap; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
 .scrap { position: absolute; z-index: 5; pointer-events: auto; color: #41305c; transform-origin: 80% 100%; }
@@ -151,6 +151,7 @@
 .nights[hidden] { display: none; }
 .nights { position: absolute; z-index: 3; pointer-events: auto; }
 .night { all: unset; box-sizing: border-box; display: block; width: 100%; margin-bottom: .34em; padding: .4em .3em; font: 400 1.18em/1.1 "Unlit Sign", serif; text-align: center; text-wrap: balance; color: transparent; cursor: pointer; }
+.night[hidden] { display: none; }
 .night.shut { cursor: default; }
 .nights.goals { font-size: .92em; }
 

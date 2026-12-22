@@ -14,12 +14,12 @@ type Alive = Folk & { reacts?: Reacts }
 const at = (p: { x: number; y: number; z: number }): { x: number; y: number; z: number } => ({ x: p.x, y: p.y, z: p.z })
 const mouth = (f: Folk): V3 => [f.at.x, f.at.y + f.tall * 0.86, f.at.z]
 
-/** somewhere in the street: metres along it, and up. face: how high the middle of a face is */
-interface Place { x: number; y: number; face?: number }
+/** somewhere in the street: metres along it, and up. face: how high the middle of a face is. looks: which way they look, when somebody knows it */
+interface Place { x: number; y: number; face?: number; looks?: number }
 /** What is the lantern in the way of, when it hangs so far ahead of me? A face counts most, and then the room between two who look at each other */
 function covers(ahead: number, me: Place, way: number, all: Place[]): number {
   let much = 0, looks = false
-  for (const p of all) { const d = (p.x - me.x) * way; if (Math.abs(p.y - me.y) > 1.5) continue; if (Math.abs(d - ahead) < 0.45) much += Math.abs((p.face ?? 9) - 0.88) < 0.4 ? 4 : 1; if (ahead > 0 && d > 0 && d < 2.3) looks = true }
+  for (const p of all) { const d = (p.x - me.x) * way; if (Math.abs(p.y - me.y) > 1.5) continue; if (Math.abs(d - ahead) < 0.45) much += Math.abs((p.face ?? 9) - 0.88) < 0.4 ? 4 : 1; if (ahead > 0 && d > 0 && d < 2.3 && p.looks !== way) looks = true }
   return much + (looks ? 2 : 0)
 }
 /** Whoever stops in front of somebody takes the stick over the shoulder, so that nothing hangs between the two. When it would be in the way back there as well, it goes straight up. It stays like that until there is room again, or they turn round. */
@@ -74,8 +74,8 @@ export class Feel {
       const light = w.out(w.lot(i), 0, 0.8 + 1.5 * now, 0), much = now >= 5 ? 1.3 : 1; kid.reacts.cheer(light, much); everybody.forEach((r, n) => r?.cheer(light, much, 0.12 + 0.13 * n))
     }
     // nobody's face behind a lantern, not hers, not the other player's and nobody's in the street. Whoever just walks by doesn't count, or the stick would never rest
-    const faces = near.filter(f => f.pose !== 'walk').map(f => ({ x: f.along, y: f.at.y, face: f.tall * 0.88 })), me = { x: w.body.x, y: w.body.y, face: 1.07 }
-    this.mine.move(kid, me, Math.abs(w.body.vx), dt, other ? [...faces, { ...other.at, face: 1.07 }] : faces)
+    const faces = near.filter(f => f.pose !== 'walk').map(f => ({ x: f.along, y: f.at.y, face: f.tall * 0.88 })), me = { x: w.body.x, y: w.body.y, face: 1.07, looks: kid.faces } // (between two who look the same way, one behind the other, a lantern is in nobody's way)
+    this.mine.move(kid, me, Math.abs(w.body.vx), dt, other ? [...faces, { ...other.at, face: 1.07, looks: other.kid.faces }] : faces)
     if (other) this.theirs.move(other.kid, other.at, Math.abs(other.vx), dt, [...faces, me])
     // she looks at whoever talks to her
     const says = this.g.guide.talk.on ?? near.find(f => f.pose === 'talk') ?? null; kid.reacts.listen(w.shows ?? (says ? mouth(says) : null))

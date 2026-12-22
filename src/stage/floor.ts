@@ -11,12 +11,12 @@ import type { Broken } from '../content/build'
 import { before } from '../content/python'
 import { metAt, strange } from '../content/taught'
 import type { Explanation } from '../engine/explain'
-import { explain, idle, known } from '../engine/explain'
+import { explain, idle, known, ours } from '../engine/explain'
 import { given, nextLine } from '../engine/explain/next-line'
 import type { RepoView, RunReport } from '../engine/types'
 import { compare, shapeOf, type Shape } from '../world/shape'
 import { lastSaid } from './album'
-import { Desk, readOut, runKey } from './desk'
+import { closed, Desk, readOut, runKey, tripOf } from './desk'
 import type { Hole } from './editor'
 import { rollers, starts } from './dials'
 import { codeOf, needOf, play as playOpener } from './openers'
@@ -28,6 +28,9 @@ import { refill, type Spec } from './spec'
 import type { Prompt, Stage } from './stage'
 import { forks, Roads, unwalked } from './untaken'
 
+/** After so many milliseconds without an answer Glim says that it's still at it: a laptop can be busy with something else */
+const SLOW = 3500
+
 export type { Host, StageSound } from './scene'
 export type Outcome = 'lit' | 'left'
 
@@ -35,11 +38,6 @@ export type Outcome = 'lit' | 'left'
 const finished = (code: string): boolean => {
   const row = (code.trimEnd().split('\n').at(-1) ?? '').replace(/\\./g, '').replace(/"[^"]*"|'[^']*'/g, 'x'), count = (all: RegExp): number => row.match(all)?.length ?? 0
   return /\w\(.*\)\s*$|=\s*\S/.test(row) && !/["']/.test(row) && count(/[([{]/g) === count(/[)\]}]/g)
-}
-/** Is everything closed again that this line opens? */
-const closed = (line: string): boolean => {
-  const row = line.replace(/\\./g, '').replace(/"[^"]*"|'[^']*'/g, 'x'), count = (all: RegExp): number => row.match(all)?.length ?? 0
-  return !/["']/.test(row) && count(/[([{]/g) === count(/[)\]}]/g)
 }
 const oneLine = (code: string): boolean => !code.includes('\n')
 /** The owner may thank you for one night's words ("Cloud Bay. How pretty that sounds.", "That last one. Say it again."). Then that's the night the house shows, and else it's the first one. */
@@ -74,6 +72,7 @@ export class Floor extends Desk {
       later = window.setTimeout(() => s.settle(!this.busy), 300) // once more when the camera has moved too, because words look where faces are
     }
     addEventListener('keydown', key, true)
+    stage.editor.view.contentDOM.addEventListener('focus', this.clicked)
     addEventListener('resize', refit)
     try {
       stage.editor.setup({ lang: spec.lang, closing: false })
@@ -92,6 +91,7 @@ export class Floor extends Desk {
       clearInterval(this.flip)
       clearTimeout(later)
       removeEventListener('keydown', key, true)
+      stage.editor.view.contentDOM.removeEventListener('focus', this.clicked)
       removeEventListener('resize', refit)
       s.leave()
       stage.listening = false
@@ -319,7 +319,7 @@ export class Floor extends Desk {
   /** Look at one night: its lanterns, its goal, and what your program last said there. */
   protected look(i: number): void {
     const { s } = this, turns = s.lanterns(i, !this.last).length ? TURNS : 0
-    if (this.last) s.host.board.got(this.shapeAt(this.last, i), s.goal(i) ?? undefined, turns)
+    if (this.last) s.host.board.got(this.shapeAt(this.last, i), s.goal(i) ?? undefined, turns, !!this.last.checks[i]?.error)
   }
   protected count(): number {
     return this.s.spec.task.checks.length
@@ -366,7 +366,7 @@ export class Floor extends Desk {
     const { stage, host } = this.s, { notes } = this
     if ((!notes.length && !this.stuck) || this.busy) return
     host.sound('paper')
-    const who = host.once?.('n') ? 'N., the old lamplighter' : undefined
+    const who = host.once?.('n') ? 'N., the lamplighter before you' : undefined
     stage.scrap({ ...(this.stuck ? this.line() : notes[this.hints % notes.length]!), who })
     this.hints++
     this.prompts()
@@ -413,7 +413,19 @@ export class Floor extends Desk {
     host.board.moth(null)
     host.board.got(null)
     try {
-      const report = await s.until(host.engine.run(spec.task, { code, files: spec.task.files }))
+      let slow = false
+      const wait = setTimeout(() => { slow = true; s.glim('Still reading. Give me a moment.') }, SLOW)
+      const report = await s.until(host.engine.run(spec.task, { code, files: spec.task.files })).finally(() => clearTimeout(wait))
+      if (slow) stage.glim.hide()
+      const trouble = report.error ?? report.checks.find(c => c.error)?.error
+      if (ours(trouble)) {
+        // The laptop had no time, or something of ours broke. That's no try, and no moth sits down for it.
+        this.tries--
+        this.said = null
+        s.glim(explain({ task: spec.task, code, report, lang: spec.lang }).say)
+        stage.flame.mood = 'flat'
+        return false
+      }
       const stopped = !!report.error || report.checks.some(c => c.error)
       const bad = spec.test && !stopped ? await s.holds(spec.test) : null
       const ok = spec.test ? !stopped && !bad : spec.any ? !stopped && !!report.checks[0]?.gotText.trim() : report.ok
@@ -440,7 +452,7 @@ export class Floor extends Desk {
       // The nights before the one worth watching go by quickly.
       if (!ok && !s.album) for (let i = 0; i < f; i++) await this.pass(report, i, Math.min(900, each(f)))
       s.lanterns(f)
-      perf.load(moments, new Set(stage.wire.names))
+      perf.load(moments, new Set(stage.wire.names), tripOf(said))
       const first = this.tries === 1
       await perf.play({ fast: this.fast, first: first ? 620 : ok ? 420 : 560, budget: first ? 5200 : ok ? 2600 : 5200 })
       s.here()
@@ -582,8 +594,10 @@ export class Floor extends Desk {
   private shapeAt(report: RunReport, i: number): Shape | null {
     const c = report.checks[i]
     if (this.s.album) return shapeOf(lastSaid(this.moments, report.ok), true)
-    if (!c || c.error) return null
+    if (!c || (c.error && !this.s.printed)) return null
     if (this.s.printed) return c.gotText ? shapeOf(c.gotText, true) : null
+    // Nothing came back: then the sign says so, or nobody sees what went wrong.
+    if (c.got === null && !c.ok) return shapeOf(c.gotText || 'None', true)
     return c.got === undefined ? null : shapeOf(c.got, false)
   }
 
@@ -596,7 +610,7 @@ export class Floor extends Desk {
 
   /** What the program answered on a night, over what the town wanted. */
   private show(report: RunReport, i: number): void {
-    this.s.host.board.got(this.shapeAt(report, i))
+    this.s.host.board.got(this.shapeAt(report, i), undefined, 0, !!report.checks[i]?.error)
   }
 
   /** Something is wrong: a moth sits on the line, and on the first wrong letter. */

@@ -24,12 +24,18 @@ import type { Lamp } from './goals'
 
 export type { Lamp } from './goals'
 
-/** A run takes a few milliseconds. After this many without an answer, the worker is lost. */
+/**
+ * A run takes a few milliseconds. After this many without an answer the worker is lost, or the laptop is very busy.
+ * Then a new one is asked the same, with more patience, and nobody hears of it (docs/research/real/busy-laptop.md).
+ */
 const PATIENCE = 10_000
+const AGAIN = 30_000
+
+interface Waiting { question: Question; end: (end: Tell | RunError) => void; late: ReturnType<typeof setTimeout> }
 
 let worker: Worker | undefined
 let serial = 0
-const open = new Map<number, (end: Tell | RunError) => void>()
+const open = new Map<number, Waiting>()
 
 /** Throws the worker away and tells everyone who still waits why. The next question starts a new one. */
 function close(error: RunError): void {
@@ -37,14 +43,26 @@ function close(error: RunError): void {
   worker = undefined
   const waiting = [...open.values()]
   open.clear()
-  for (const end of waiting) end(error)
+  for (const { end } of waiting) end(error)
+}
+
+/** Throws the worker away and asks a new one everything that is still open. */
+function again(): void {
+  worker?.terminate()
+  worker = start()
+  for (const [id, one] of open) {
+    clearTimeout(one.late)
+    one.late = setTimeout(() => close({ kind: 'Busy', message: 'Git gave no answer' }), AGAIN)
+    worker.postMessage({ id, question: one.question } satisfies Ask)
+  }
 }
 
 function start(): Worker {
   const made = new GitWorker()
   made.onmessage = ({ data }: MessageEvent<Tell>) => {
-    open.get(data.id)?.(data)
+    const one = open.get(data.id)
     open.delete(data.id)
+    one?.end(data)
   }
   made.onerror = event => close({ kind: 'Engine', message: event.message || 'the Git worker did not start' })
   return made
@@ -53,11 +71,15 @@ function start(): Worker {
 function ask<T>(question: Question, without: (error: RunError) => T): Promise<T> {
   return new Promise(resolve => {
     const id = ++serial
-    const late = setTimeout(() => close({ kind: 'Engine', message: 'Git gave no answer' }), PATIENCE)
-    open.set(id, end => {
-      clearTimeout(late)
-      resolve('done' in end ? (end.done as T) : without('broken' in end ? { kind: 'Engine', message: end.broken } : end))
-    })
+    const one: Waiting = {
+      question,
+      late: setTimeout(again, PATIENCE),
+      end(end) {
+        clearTimeout(one.late)
+        resolve('done' in end ? (end.done as T) : without('broken' in end ? { kind: 'Engine', message: end.broken } : end))
+      },
+    }
+    open.set(id, one)
     worker ??= start()
     worker.postMessage({ id, question } satisfies Ask)
   })
