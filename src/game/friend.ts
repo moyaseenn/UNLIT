@@ -85,10 +85,10 @@ export class Friend {
     if (dt > 0 && !far) { this.vx += ((x - was[0]) / dt - this.vx) * u; this.vy += ((y - was[1]) / dt - this.vy) * u } else { this.vx = 0; this.vy = 0 }
     if (Math.abs(this.vx) < 0.05) this.vx = 0
     this.last = at
-    const step = (this.sidestep(x, y, face, room) - this.aside) * Math.min(1, dt * 5)
     const base = useStrip(this.w.island.strip).ground(x), rides = !!lift && held && x > lift.x0 - 0.5 && x < lift.x1 + 0.5 && Math.abs(y - lift.y) < 1.3
-    // whoever steps aside on a roof stays on that roof
-    const roof = held && y - base > 0.4 ? this.w.ground.ledges(x, 1).find(l => x > l.x0 - 0.4 && x < l.x1 + 0.4 && Math.abs(topAt(l, x) - y) < 0.5) : undefined
+    // whoever steps aside on a roof stays on that roof, and it goes on where the next board touches it
+    const boards = held && y - base > 0.4 ? this.w.ground.ledges(x, 1).filter(l => x > l.x0 - 0.4 && x < l.x1 + 0.4 && Math.abs(topAt(l, x) - y) < 0.5) : [], roof = boards.length ? { x0: Math.min(...boards.map(l => l.x0)), x1: Math.max(...boards.map(l => l.x1)) } : undefined
+    const step = (this.sidestep(x, y, face, room, roof) - this.aside) * Math.min(1, dt * 5)
     this.aside += step; if (roof) this.aside = Math.max(roof.x0 + 0.1 - x, Math.min(roof.x1 - 0.1 - x, this.aside))
     const s = rides ? Math.max(lift.x0 + 0.35, Math.min(lift.x1 - 0.35, x + this.aside)) : x + this.aside // nobody stands beside the lift in the air
     const strip = useStrip(this.w.island.strip), ground = strip.ground(s), f = strip.frame(s), yaw = yawAt(s), k = this.kid, g = k.group
@@ -111,9 +111,12 @@ export class Friend {
     if (this.w.paint) this.w.ink.passers.here.push({ body: g, s, at: new Vector3(g.position.x, up + 1, g.position.z), r: 1.2, feet: new Vector3(g.position.x, held ? up : ground, g.position.z), wide: 0.8 * Math.max(0.3, 1 - (held ? 0 : up - ground) * 0.2) })
   }
   /** Nobody stands inside anybody, and nobody stands between two who talk. */
-  private sidestep(x: number, y: number, face: number, room: Room | null): number {
+  private sidestep(x: number, y: number, face: number, room: Room | null, roof?: { x0: number; x1: number }): number {
     const b = this.w.body; if (Math.abs(y - b.y) > 0.8) return 0
-    if (room && x > room.from - 0.9 && x < room.to + 0.9) return (room.out > 0 ? room.to + 0.9 : room.from - 0.9) - x
+    if (room && x > room.from - 0.9 && x < room.to + 0.9) {
+      const [first, then] = room.out > 0 ? [room.to + 0.9, room.from - 0.9] : [room.from - 0.9, room.to + 0.9], fits = (q: number): boolean => !roof || (q > roof.x0 + 0.1 && q < roof.x1 - 0.1)
+      return (fits(first) || !fits(then) ? first : then) - x // where the roof ends behind us there may still be a place behind the owner
+    }
     // Two who stand still leave each other room: 0.8 m from middle to middle is a pair of shoulders. Whoever looks at the other one
     // holds a lantern a meter in front of them, right before that face, so then it's 1.7 m and both lanterns hang between the two.
     const gap = x - b.x, slow = Math.max(0, 1 - Math.max(Math.abs(b.vx), Math.abs(this.vx)) / 2), way = Math.abs(gap) > 0.05 ? Math.sign(gap) : this.side
