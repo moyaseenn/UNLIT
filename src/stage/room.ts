@@ -101,7 +101,7 @@ export function price(b: Rect, r: Room, limit = Infinity): { cost: number; hit: 
     const t = tongue(b, m, letter, undefined, k); let more = (k - BENDS[0]) * 6
     for (let i = 1; i < 12; i++) {
       const p = along(t, i / 12)
-      for (const q of r.keep) if (inside(p, q) && !inside(t.tip, q)) { more += 26; break }
+      for (const q of r.keep) if (inside(p, q) && !inside(t.tip, q)) { more += 60; break }
       if (h2 && i > 1 && Math.hypot(p.x - h2.x, p.y - h2.y) < h2.r * 1.12) more += 40
     }
     if (more < least) { least = more; bend = k }

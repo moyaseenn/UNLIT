@@ -60,7 +60,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     people: () => {
       const o = owner.at, R = owner.shape.head, y = o.y + owner.tall - R, k = w.kid.group.position, [, up, out] = where.you
       // where her lantern hangs once she has turned, not where it swings right now: in front of her, or over the shoulder when somebody's face is there (feel.ts)
-      const back = !home && facing() === theirs && Math.abs(where.owner[0] - mine) < 2.3 && climb < 3, lamp = w.out(l, mine + (back ? -0.9 : 0.97) * facing(), up + (back ? 1.1 : 1.25) + w.raise, out)
+      const back = !home && facing() === theirs && Math.abs(where.owner[0] - mine) < 2.3, lamp = w.out(l, mine + (back ? -0.9 : 0.97) * facing(), up + (back ? 1.1 : 1.25) + w.raise, out)
       return {
         owner: { face: faceOf(w, owner) }, you: around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2), lamp: around(w, lamp, 0.2, 0.08, 0.68),
         bodies: [around(w, [o.x, y, o.z], 0.36, 0, y - o.y), around(w, [k.x, k.y + 1.1, k.z], 0.36, 0, 1.1)],
