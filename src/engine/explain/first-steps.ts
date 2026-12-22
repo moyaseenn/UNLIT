@@ -24,7 +24,7 @@ export const andAdds: Rule = k => {
     const [, one, mark, limit, two_] = /(?<![\w.])([A-Za-z_]\w*)\s*(<=|>=|<|>)\s*(\d+)\s+and\s+([A-Za-z_]\w*)\s*\2\s*\3(?![\w.])/.exec(noText(row)) ?? []
     const num = (name?: string): number => Number(k.given.find(g => g.name === name)?.text ?? NaN), both = num(one) + num(two_)
     if (one && two_ && mark && limit && !Number.isNaN(both) && summed(one, two_)) return finding(k, 'crossed-sign', `Line ${i + 1} asks about \`${one}\` alone, and then about \`${two_}\` alone. Together they are \`${both}\`.`, add, { line: i + 1, fix })
-    const [, a, word, b] = /(?:^|\(|=|\b(?:and|or|if|elif|while|return))\s*([A-Za-z_]\w*)\s+(and|or)\s+([A-Za-z_]\w*)\s*(?:<=|>=|<|>|==|!=)/.exec(noText(row)) ?? []
+    const [, a, word, b] = /(?:^|\(|=|\b(?:and|or|if|elif|while|return))\s*([A-Za-z_]\w*)\s+(and|or)\s+([A-Za-z_]\w*)\s*\)?\s*(?:<=|>=|<|>|==|!=)/.exec(noText(row)) ?? []
     const value = (name?: string): string | undefined => k.given.find(g => g.name === name)?.text, two = value(b)
     if (!a || !b || !two || !isNumber(value(a) ?? '') || !isNumber(two) || !summed(a, b)) continue
     return finding(k, 'crossed-sign', `\`${word}\` never adds. Line ${i + 1} only asks about \`${b}\`, and that is \`${two}\` tonight.`, add, { line: i + 1, fix })
@@ -125,17 +125,6 @@ export const asksFirst: Rule = k => {
   const i = k.c.lang === 'python' ? rows(k).findIndex((r, n) => k.walk.ran.has(n + 1) && /\b(?:int|float)\(\s*\w+\s*(?:[<>]=?|[=!]=)\s*\w+\s*\)/.test(noText(r))) : -1
   const [, tool = '', a = '', mark = '', b = ''] = i < 0 ? [] : /\b(int|float)\(\s*(\w+)\s*([<>]=?|[=!]=)\s*(\w+)\s*\)/.exec(rows(k)[i]!) ?? []
   return tool ? finding(k, 'shuffler', `Line ${i + 1} asks \`${a} ${mark} ${b}\` first, and \`${tool}\` only gets the answer, a yes or a no.`, `Each of the two needs its own \`${tool}( )\`. The mark stands between them.`, { line: i + 1, fix: `${tool}(tea) ${mark} ${tool}(milk)` }) : undefined
-}
-
-/** `row[0:-lost]` on the one night when `lost` is 0: minus nothing is the first place, and the piece is over before it began. */
-export const zeroCut: Rule = k => {
-  if (k.c.lang !== 'python') return undefined
-  for (const [i, row] of rows(k).entries()) {
-    const name = /\w\[[^[\]:]*:\s*-\s*([A-Za-z_]\w*)\s*\]/.exec(noText(row))?.[1], value = name && k.given.find(g => g.name === name)?.text
-    if (!value || !k.walk.ran.has(i + 1) || Number(value) !== 0) continue
-    return finding(k, 'forgotten-corner', `Line ${i + 1} stops the piece at \`-${name}\`, and tonight \`${name}\` is \`0\`. So I stop at place 0, before I took anything.`, ['Count first how many stay, with `len( )`. Then stop the piece at that number.', 'Work out first where the piece ends. Then stop it at that number.'], { line: i + 1, fix: 'end = len(days) - 1\nprint(days[0:end])' })
-  }
-  return undefined
 }
 
 /** `boxes = 0`, a loop, `print(boxes)`: and no line in between ever counts. */

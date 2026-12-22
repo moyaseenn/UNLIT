@@ -27,7 +27,7 @@ import { pythonError } from './python-errors'
 import { ruleFinding } from './rules'
 import { fit, MORE, rowsOf, SAY, source, spoken, tick, type Case, type Finding, type Ways } from './say'
 import { forgotten, halfAsked, idleLine, shapeFinding } from './shape'
-import { slipFinding } from './slip-words'
+import { onceMore, slipFinding } from './slip-words'
 
 export { MOTHS, mothOf, streetMoth, type Moth } from './moths'
 export type { Compare, Mark } from './compare'
@@ -87,7 +87,7 @@ export function explain({ task, code, report, lang, history = [], files = {}, gi
   // The house says what it looks like from outside only when nothing is proved from inside. With two causes for one mistake nobody knows which one to look at.
   const story = own && own.startsWith('It comes out as if') && PROVED.has(finding.species) ? undefined : own
   return {
-    ...written(finding, history.at(-1) === code ? again(finding.more) : finding.more, clear),
+    ...written(finding, history.at(-1) === code ? again(finding.more) : finding.more, clear, lang === 'python' ? asTyped(code, shown && task.mode !== 'function' ? [bad.gotText, bad.wantText] : []) : undefined),
     ...(story && { story }),
     ...(shown && { compare: task.mode === 'function' ? compareValue(bad.gotText, bad.wantText) : compareText(bad.gotText, bad.wantText) }),
   }
@@ -108,13 +108,22 @@ function again(advice: Ways = []): Ways {
   return [...more.map(m => `${same}. ${m}`), ...more, `${same}, so nothing else could come out.`]
 }
 
+/** Python writes a text with `'` around it, and everybody here types `"`. What stands on the sign or in the program itself stays as it is. */
+function asTyped(code: string, signs: string[]): (sentence: string) => string {
+  const rows = signs.flatMap(rowsOf)
+  return text => text.replace(/`[^`]*`/g, part => {
+    const inside = part.slice(1, -1)
+    return !inside.includes("'") || inside.includes('"') || rows.some(r => r.startsWith(inside.replace(/…$/, ''))) ? part : part.replace(/'([^'\\]*)('|(?=…))/g, (all, x: string, end: string) => (code.includes(`'${x}'`) ? all : `"${x}${end && '"'}`))
+  })
+}
+
 /** Picks the words that fit, and leaves out whatever is not known. */
-function written(f: Finding, extra: Ways | undefined, clear: (sentence: string) => boolean): Explanation {
+function written(f: Finding, extra: Ways | undefined, clear: (sentence: string) => boolean, look: (sentence: string) => string = t => t): Explanation {
   // What went wrong has to be said in any case. Advice that needs something nobody has shown yet helps nobody, so then there is none.
   const say = fit(f.say, SAY, clear) ?? fit(f.say, SAY), more = fit(extra, MORE, clear), fix = f.fix && more && clear(tick(f.fix)) ? f.fix : undefined
   return {
-    species: f.species, say: spoken(say ?? 'I did what the lines say, and what came out is not what was needed.'),
-    ...(more && { more: spoken(more) }), ...(f.line && { line: f.line }), ...(f.line && f.span && { span: f.span }), ...(fix && { fix }), ...(f.file && { file: f.file }),
+    species: f.species, say: look(spoken(say ?? 'I did what the lines say, and what came out is not what was needed.')),
+    ...(more && { more: look(spoken(more)) }), ...(f.line && { line: f.line }), ...(f.line && f.span && { span: f.span }), ...(fix && { fix }), ...(f.file && { file: f.file }),
   }
 }
 
@@ -137,7 +146,7 @@ function wrong(c: Case): Finding {
   if (c.lang === 'git') return bad.error ? stopped(c, bad.error) : goalFinding(bad.gotText, bad.wantText, c.code, c.report.trace)
   const rehearsal = rehearse(c.lang, c.code, c.task, c.report, c.files)
   if (bad.error) return withCause(stopped(c, bad.error, rehearsal && bad.error.line ? culprit(rehearsal, c.lang, bad.error, bad.index) : undefined, typed(c.check)), c, rehearsal)
-  return rehearsal?.slip ? halfAsked(c, rehearsal) ?? slipFinding(c, rehearsal, rehearsal.slip) : shapeFinding(c, rehearsal)
+  return rehearsal?.slip ? halfAsked(c, rehearsal) ?? (onceMore(c, rehearsal.slip) ? shapeFinding(c, rehearsal) : slipFinding(c, rehearsal, rehearsal.slip)) : shapeFinding(c, rehearsal)
 }
 
 /** The error says where it stopped. When the line that led there is proved as well, it is the second thing to say. */

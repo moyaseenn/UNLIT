@@ -11,13 +11,13 @@ import type { Json } from '../types'
 import { align } from './compare'
 import { calledIn } from './evidence'
 import { code, type Asked, type Back, type Event, type Heard, type Save, type Values } from './heard'
-import { finding, firstRow, isList, needs, tonight, written, type Look, type Rule } from './look'
+import { finding, firstRow, isList, needs, noText, tonight, written, type Look, type Rule } from './look'
 import { called } from './mini/graft'
 import { Bag, Dict, lettersOf, Obj, Real, Seq, type Machine, type Value } from './mini/machine'
 import { meets, passes } from './mini/rehearse'
 import { STEPS } from './mini/slips'
 import { Beyond, walk, type Expr, type Stmt } from './mini/tree'
-import { plural, printed, short, tall, tick, type Finding } from './say'
+import { plural, printed, rowsOf, short, tall, tick, type Finding } from './say'
 
 /** One place in the program, what it gave there, and what was needed from it. */
 interface Spot extends Back { got: Json | undefined; want: Json | undefined; asText: boolean }
@@ -302,6 +302,13 @@ function spoken(k: Look, h: Heard, s: Spot): Finding | undefined {
   return undefined
 }
 
+/** The questions of a program that does the job, with the first two the other way round: the line of the one that has to come first, or 0. `!=` is `==` seen from the other side. */
+function sooner(k: Look): number {
+  const asked = (text: string): { q: string; line: number }[] => rowsOf(text).flatMap((r, i) => { const q = /^\s*(?:el)?if\s+(.+?)\s*:\s*$/.exec(noText(r))?.[1]; return q ? [{ q: q.replace(/\s+/g, '').replace('!=', '=='), line: i + 1 }] : [] })
+  const [mine, ...rest] = asked(k.c.code), [first, second] = asked(k.c.answer ?? '')
+  return mine && first && second && mine.q !== first.q && mine.q === second.q ? rest.find(r => r.q === first.q)?.line ?? 0 : 0
+}
+
 /** The answer is a value somebody typed in, and a question sent me to it. */
 function fixed(k: Look, h: Heard, s: Spot, gave: string, need: string): Finding | undefined {
   const { x, want } = s
@@ -309,9 +316,9 @@ function fixed(k: Look, h: Heard, s: Spot, gave: string, need: string): Finding 
   const asked = h.asks.filter(a => a.at < s.at && a.call === s.call), last = asked.at(-1), line = typeof want === 'string' ? lineSaying(h, want) : undefined
   // The needed word is in the program, and no road led to it.
   if (last && line && line !== x.line) {
-    const then = `${answer(last.yes)}, and out came ${gave}.`
+    const then = `${answer(last.yes)}, and out came ${gave}.`, first = sooner(k)
     return finding(k, fromOutside(h, last.test, last.stmt) ? 'wrong-hinge' : 'plain-moth', [...asks(k, h, last, last.values).map(q => `${q}. ${then} ${need}`), `The answer on line ${last.test.line} was a ${last.yes ? 'yes' : 'no'}, and out came ${gave}. ${need}`],
-      `${tall(printed(want as string))} stands on line ${line}, and tonight no road led there.`, sit(last.test))
+      [first > 0 && `The first yes wins, and the rest is never asked. The question from line ${first} has to come first.`, `${tall(printed(want as string))} stands on line ${line}, and tonight no road led there.`], sit(last.test))
   }
   if (line || typeof want !== 'string' || !/\p{L}{2}/u.test(want) || /^(true|false|null|none)$/i.test(want) || k.given.some(g => g.text.includes(want)) || !k.c.report.checks.some(n => n.ok)) return undefined
   return finding(k, 'forgotten-corner', [`Tonight ${gave} came out, from line ${x.line}. ${tall(printed(want))} was needed, and no line of the program says that.`, `${tall(printed(want))} was needed tonight, and no line of the program says that.`], unused(k, h) ?? tonight(k), { line: x.line })

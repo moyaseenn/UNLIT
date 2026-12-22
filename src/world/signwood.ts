@@ -15,10 +15,11 @@ import { Make } from './make'
 import type { Piece, Rule } from './pieces'
 import { Pen, rng, Sink, type V2, type V3 } from './pen'
 import { LIT, type Put } from './prop'
+import { CUTS, HARBOR, type Cut, type View } from './harborwood'
 
 /** What the page says about the letters, in its dots: how wide and high the face is, how much bare wood is over the first line, its lines and how high one is, how far in the first letter stands, how wide one is and how big the font, how much of the picture is above the face and to the right of its middle.
  *  reach: how far things hang to the left of its middle, on the arm. values: some hang beside the order. says, tell, most: the room under the sign for what the program says, how wide one of those letters may get, and how many of them stand side by side at most. deep: and the room down to the keys, for a program that says too much. */
-export interface Face { wide: number; high: number; top: number; rows: number; row: number; left: number; letter: number; size: number; over: number; right: number; reach: number; values: boolean; says: number; deep: number; tell: number; most: number }
+export interface Face { wide: number; high: number; top: number; rows: number; row: number; left: number; letter: number; size: number; over: number; right: number; reach: number; values: boolean; says: number; deep: number; tell: number; most: number; /** a picture that hangs under it (harborwood.ts) */ view?: View }
 
 /** one metre of the sign is so many dots of the page */
 export const DOTS = 62
@@ -91,12 +92,13 @@ function shade(put: Put, p: V3, name: string): void {
   put('shade' + name, 'shade', moved(lathe([[0.34, -0.3], [0.35, -0.26], [0.27, -0.12], [0.14, -0.04], [0.1, 0.04], [0, 0.06]], 14), f)); put('bulb' + name, 'bulb', moved(lathe([[0, -0.42], [0.09, -0.4], [0.14, -0.32], [0.12, -0.24], [0.06, -0.16]], 10), f))
 }
 
-export type Part = 'crane' | 'board' | 'chain'
-export const PARTS: readonly Part[] = ['crane', 'board', 'chain']
-const DRAWS: Record<Part, [seed: number, draw: (f: Face, put: Put) => void]> = { crane: [31, crane], board: [57, board], chain: [77, chain] }
+export type Timber = 'crane' | 'board' | 'chain'
+export type Part = Timber | Cut
+export const PARTS: readonly Timber[] = ['crane', 'board', 'chain']
+const DRAWS: Record<Part, [seed: number, draw: (f: Face, put: Put) => void]> = { crane: [31, crane], board: [57, board], chain: [77, chain], ...CUTS }
 /** One of the three as plain numbers. The sign has two chains, and both are this one. */
 export function wooden(part: Part, f: Face): Built {
   const [seed, draw] = DRAWS[part], list: Piece[] = [], p = new Pen(new Sink()).free(0, 0, 0); p.zone = LIT; p.paint = new Sink(true); p.marks = new Sink(true); p.repaint = true
-  draw(f, (name, of, S) => { list.push({ name, of, S }) }); new Make(p, seed).pieces(list, RULES)
+  draw(f, (name, of, S) => { list.push({ name, of, S }) }); new Make(p, seed).pieces(list, part in CUTS ? HARBOR : RULES)
   return { sink: p.sink, paint: p.paint, marks: p.marks, notes: new Notes() }
 }
