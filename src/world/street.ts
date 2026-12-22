@@ -289,7 +289,7 @@ export function near(k: Kit, l: Lot, kind: Near, d: Dress, next?: Lot, between =
 }
 
 /** Something big hangs in the gap before each of these houses (kit/things.ts), and nothing else gets in front of it. */
-export const FILLED = new Set(['65-variables', '65-first', '65-booleans', '65-conditions', '65-functions'])
+export const FILLED = new Set(['65-variables', '65-first', '65-booleans', '65-conditions', '65-loops', '65-functions'])
 /** Blind arches, doors and small windows in the wall under the street, seen when the camera flies out. */
 export function footings(k: Kit, l: Lot, d: Dress): void {
   const p = k.p
