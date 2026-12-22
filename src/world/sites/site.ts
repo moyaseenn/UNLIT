@@ -48,6 +48,8 @@ export interface Thing {
   /** where its words come out, in the world, and whose balloon they stand in */
   mouth(): V3
   readonly voice: 'owner' | 'moth' | 'glim' | 'none'
+  /** its mouth is low and its face is above it: its words hang under its chin, only so many lines at once, or their tongue would run across the whole face */
+  readonly low?: number
   /** what no words may cover while it's worth looking at */
   keep(): Kept[]
   /** where its own light is: that's where the flame jumps when all of it is done */

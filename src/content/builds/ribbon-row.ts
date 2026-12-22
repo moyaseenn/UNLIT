@@ -830,7 +830,7 @@ export const build: BuildPlan = {
       { code: seven1.replace('    if len(places) == 1:\n        return places[0]\n', ''), wish: 9, slip: 'asks for a place even when there is only one' },
       { code: seven1.replace('    print("It is there", len(places), "times. Which place?")\n    return int(input()) - 1', '    return places[-1]'), wish: 18, slip: 'takes the last one without asking him' },
     ],
-    done: 'His is out, mine is in. This machine and I will be friends.',
+    done: 'His is out, mine is in. Friends at last, it and I.',
     show: [{ songs: hung(THREE) }],
   },
   talks: { is: 'what Vito types', next: (_lines, said, piece) => HIS[piece]?.[said.length] ?? null },

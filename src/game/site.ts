@@ -38,7 +38,7 @@ class Voice {
     if (!n || !this.lines.length) return this.hide()
     if (!this.say.up) this.say.line(0)
     this.thing.speaks?.(true); this.last = performance.now()
-    this.say.show(this.lines.join('\n'), () => this.mouth(), { voice: this.thing.voice, rows: MOST, ready: this.ready, ...this.free() }); this.say.line(n)
+    this.say.show(this.lines.join('\n'), () => this.mouth(), { voice: this.thing.voice, rows: this.thing.low ?? MOST, ready: this.ready, ...this.free() }); this.say.line(n)
   }
   /** Whoever is in a hurry gets one paper when it's over, and not one after the other that only just begin to open */
   private ready = (): boolean => !this.quick() || performance.now() - this.last > 320
@@ -77,7 +77,7 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
   // its words lie beside it, over everybody's head, and never on a face, a lamp, the order or the sign
   const free = (): Free => {
     const p = stage.plan, x1 = p.slip.x0 - p.u, area = (y1: number): Rect => ({ x0: p.front.x0, y0: p.u, x1, y1 })
-    return { within: [area(p.h * 0.6), area(p.h - p.u)], clear: () => ({ keep: [...stage.taken(), ...lamps(w, i), ...faces(w), ...never()], spare: held().flatMap(({ box, price }) => (price ? [{ box, price }] : [])) }) }
+    return { within: [...(thing.low ? [] : [area(p.h * 0.6)]), area(p.h - p.u)], clear: () => ({ keep: [...stage.taken(), ...lamps(w, i), ...faces(w), ...never()], spare: held().flatMap(({ box, price }) => (price ? [{ box, price }] : [])) }) }
   }
   const host: Host = {
     board: { want() {}, got() {}, solid() {}, moth() {}, touch() {}, at: () => null, spot: () => w.project(thing.mouth()), heard, asked: async reply => { if (count <= 26) await thing.asked?.(reply, act) }, stands: screen => voice.stand(linesOf(screen)) },

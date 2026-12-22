@@ -136,6 +136,7 @@ class Safe implements Thing {
   readonly owner: V3 = [-1.78, 0, 1.15]
   readonly top: V3 = MAST
   readonly voice = 'moth' as const
+  readonly low = 2
   readonly plays = [{ name: 'secret', label: 'Hide a new number', x: 2.5 }]
   private place = new Group(); private door = new Group(); private leaf = new Group()
   private eyes: { ball: Group; up: Group; low: Group }[] = []; private dial!: Group; private figures!: Group; private jaw!: Group; private lit!: ReturnType<typeof heap>; private bars: Group[] = []; private pins!: Group; private puffs: Group[] = []; private cards: Card[] = []
