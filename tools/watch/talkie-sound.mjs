@@ -5,14 +5,16 @@
  *   node tools/watch/talkie-sound.mjs <work folder> <out.mp4> <fps> <take,take,…>
  */
 import { execFileSync } from 'node:child_process'
-import { linkSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, linkSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { cache, load, loudness, open, wav } from '../../tests/audio/rig.ts'
 
 const [work, out, fpsText, names] = process.argv.slice(2), fps = Number(fpsText), RATE = 48000
 const takes = names.split(',').map(name => ({ name, ...JSON.parse(readFileSync(join(work, name + '.json'), 'utf8')) }))
 const rig = await open()
-for (const t of takes) await rig.record(`film/${t.name}.wav`, t.cues, t.seconds, 3)
+// a take that was filmed again gets its sound again. The others keep theirs
+const when = f => (existsSync(f) ? statSync(f).mtimeMs : 0)
+for (const t of takes) if (when(join(cache, `film/${t.name}.wav`)) < when(join(work, t.name + '.json'))) await rig.record(`film/${t.name}.wav`, t.cues, t.seconds, 3)
 await rig.close()
 
 // one after the other. Each one comes in and goes out softly, together with the picture
@@ -30,7 +32,7 @@ console.log(`the game itself: ${l.whole.toFixed(1)} LUFS, true peak ${l.peak.toF
 const all = join(work, 'all'); rmSync(all, { recursive: true, force: true }); mkdirSync(all)
 let n = 0; for (const t of takes) for (let i = 0; i < t.pictures; i++) linkSync(join(work, t.name, String(i).padStart(5, '0') + '.jpg'), join(all, String(n++).padStart(6, '0') + '.jpg'))
 const cuts = takes.flatMap((t, i) => { const end = t.from + t.seconds; return [...(i ? [`fade=t=in:st=${t.from}:d=0.2:enable='between(t,${t.from},${t.from + 0.2})'`] : []), `fade=t=out:st=${end - 0.27}:d=0.25:enable='between(t,${end - 0.27},${end})'`] }).join(',')
-execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', join(all, '%06d.jpg'), '-i', whole, '-vf', cuts, '-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-c:a', 'aac', '-b:a', '224k', '-movflags', '+faststart', '-shortest', out])
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', join(all, '%06d.jpg'), '-i', whole, '-vf', cuts, '-c:v', 'libx264', '-preset', 'fast', '-crf', '20', '-maxrate', '3000k', '-bufsize', '6000k', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-c:a', 'aac', '-b:a', '224k', '-movflags', '+faststart', '-shortest', out])
 
 // ------------------------------------------------------------------ and now the finished film, opened again
 const back = join(work, 'back.wav'); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', out, '-vn', '-c:a', 'pcm_f32le', '-ar', String(RATE), '-ac', '2', back])
