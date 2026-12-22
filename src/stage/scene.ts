@@ -347,21 +347,30 @@ export class Scene {
   /** The program has ended, and Glim is going to talk about it. First it goes back beside the code: there its words hang next to the sign, and their tail runs over no letter. */
   async back(): Promise<void> { if (this.stage.whole) await this.stoop(); else { this.stage.flame.speed = 1; await this.until(this.perf.back()) } }
 
-  /** Glim talks. It jumps out of the lantern, lands and looks at you first. `clear`: what else has to stay free, for instance the answers to its question. */
-  glim(text: string, clear: readonly Rect[] = []): void {
+  /**
+   * Glim talks. It jumps out of the lantern, lands and looks at you first. `clear`: what else has to stay free, for instance the answers to its question.
+   * `walks`: it's carried up and down the program while these words hang there, so they hang where their tail gets to every line.
+   */
+  glim(text: string, clear: readonly Rect[] = [], walks = false): void {
     const { stage } = this, { flame } = stage; let stands = stage.glim.up ? 9 : 0, waits = 0 // (while it's talking it stands there already)
     this.saying = { text, clear }
     stage.owner.hide()
     stage.glim.show(text, this.mouth, {
-      voice: 'glim', behind: () => stage.nights.box, clear: () => { const { keep, spare } = this.free(); return { keep: [...keep, ...clear], spare } }, within: this.all, begins: () => flame.talk(text),
+      voice: 'glim', behind: () => stage.nights.box, clear: () => { const { keep, spare } = this.free(); return { keep: [...keep, ...clear], spare } }, within: this.all, begins: () => flame.talk(text), ...(walks && { also: () => this.ends() }),
       ready: () => { stands = flame.shown ? stands + 1 : 0; return stands > 9 || ++waits > 300 }, // (whatever happens to the flame, nobody waits for a sentence forever)
     })
   }
 
-  /** Glim asks something. The answers, so high and so wide, lie under the sign, and nothing covers them. Gives back where they begin. */
+  /** Glim's mouth where it would be on the first line and on the last one. */
+  private ends(): Mouth[] {
+    const { flame, editor } = this.stage, m = this.mouth(), last = editor.code.trimEnd().split('\n').length
+    return [1, last].flatMap(n => { const f = this.perf.feet(n); if (!f) return []; const dx = f.x - flame.x, dy = f.y - flame.y; return [{ ...m, x: m.x + dx, y: m.y + dy, ...(m.head && { head: { ...m.head, x: m.head.x + dx, y: m.head.y + dy } }) }] })
+  }
+
+  /** Glim asks which line, and is carried there. The answers, so high and so wide, lie under the sign, and nothing covers them. Gives back where they begin. */
   asks(text: string, high: number, wide: number): Spot {
     const low = this.below(), air = this.stage.plan.u * 1.5
-    this.glim(text, [{ x0: low.x - air, y0: low.y - air, x1: low.x + wide + air, y1: low.y + high + air }])
+    this.glim(text, [{ x0: low.x - air, y0: low.y - air, x1: low.x + wide + air, y1: low.y + high + air }], true)
     return low
   }
 

@@ -61,7 +61,6 @@ export class Stage {
   readonly fold = new Fold()
   readonly owner: Say
   readonly glim: Say
-  readonly aside: Say
   readonly code = document.createElement('div')
   private slip = document.createElement('div')
   private slipWords = document.createElement('div')
@@ -99,13 +98,12 @@ export class Stage {
     this.editor = new Editor(this.code, opts)
     this.picture.code = () => this.editor.code
     this.flame = new Flame(this.el)
-    // under a whole program it stays down on the beam as long as its words hang there
-    this.flame.follow(this.editor, n => (this.big && this.glim.up ? { x: this.flame.x, y: this.flame.y } : this.home(n)))
+    // as long as its words hang there it stays where it is: at the line it talks about, and under a whole program down on the beam
+    this.flame.follow(this.editor, n => (this.glim.up ? { x: this.flame.x, y: this.flame.y } : this.home(n)))
     this.mothEl.className = 'on-line'
     this.el.append(this.mothEl)
     this.owner = new Say(this.el)
     this.glim = new Say(this.el)
-    this.aside = new Say(this.el)
     this.el.append(this.keys.el)
     this.keys.onBoard = () => { if (this.big && this.scrapEl) this.pin() } // with the hands off the code there are more keys, and a note makes room for them
     this.fit()
@@ -447,7 +445,6 @@ export class Stage {
   close(): void {
     this.owner.hide()
     this.glim.hide()
-    this.aside.hide()
     this.scrap(null)
     this.moth(null)
     this.order(null)

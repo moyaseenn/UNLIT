@@ -30,10 +30,15 @@ export interface Room {
   spare?: readonly { box: Rect; price: number }[]
   /** size of its letters. Everything else is measured in them */
   letter: number
-  /** where it was for the last sentence: words that jump about are hard to read */
+  /** where the last sentence of the same mouth hung, and the side its tongue left it on: whoever goes on talking does it from where they talked before */
   was?: Spot | null
-  /** the side its tongue leaves it on right now. To hang it round the other way it has to roll up first, so that has to be worth it */
   side?: Side | null
+  /** the paper hangs there already, and its tongue leaves it on this side, wherever the mouth goes */
+  tied?: Side
+  /** where the mouth will be as well while these words hang there: the paper stays, and its tongue has to get to all of them */
+  also?: readonly Mouth[]
+  /** two people in the street walk about under it, so it better hangs over their heads than beside them */
+  over?: boolean
 }
 
 export type Side = 'left' | 'right' | 'up' | 'down'
@@ -62,6 +67,9 @@ export function sideOf(b: Rect, m: Spot, letter: number): Side {
   if (Math.max(right, left) > 0) return right > left ? 'right' : 'left'
   return under > above ? 'down' : 'up'
 }
+
+/** How far this mouth has got behind the edge its tongue leaves the paper on. More than nothing, and the tongue would have to go back under its own paper. */
+export const past = (b: Rect, m: Spot, side: Side): number => (side === 'down' ? b.y1 - m.y : side === 'up' ? m.y - b.y0 : side === 'left' ? m.x - b.x0 : b.x1 - m.x)
 
 /** So many letters is the longest way from a mouth to its paper that anybody still sees as one thing. */
 export const REACH = 7.5
@@ -116,8 +124,11 @@ export function price(b: Rect, r: Room, limit = Infinity): { cost: number; hit: 
   if (Math.abs(looks) > 0.25 && ((b.x0 + b.x1) / 2 - m.x) * looks < 0) cost += 14 // behind somebody's back
   if (b.y0 > m.y) cost += 24 // words come out of a mouth and go up
   cost += Math.abs(Math.log(w / h / 3.4)) * 7
+  const side = sideOf(b, m, letter)
   if (r.was) cost += (Math.hypot(b.x0 - r.was.x, b.y0 - r.was.y) / letter) * 0.6
-  if (r.side && sideOf(b, m, letter) !== r.side) cost += 60
+  if (r.side && side !== r.side) cost += 40
+  if (r.over && side !== 'down') cost += 30
+  for (const q of r.also ?? []) { const long = farFrom(b, q, letter); cost += Math.max(0, long - 2.8) * 4 + Math.max(0, long - REACH) * 30 + (past(b, q, side) > 0 ? 300 : 0) }
   if (cost >= limit) return { cost, hit, bend: BENDS[0], lean: 1 }
   for (const k of r.keep) { const near = over(b, grown(k, letter * 0.75)); if (near) { hit += over(b, k); cost += (near / size) * 2200 } } // some air round everything
   if (hit) cost += 1e5 + (hit / size) * 1e5
@@ -128,11 +139,12 @@ export function price(b: Rect, r: Room, limit = Infinity): { cost: number; hit: 
   for (const q of LEANS) {
     if (least < 24) break // (nothing in the way, and most of it is there to see)
     for (const k of BENDS) {
-      const t = tongue(b, m, letter, undefined, k, q), on = crosses(t, r.keep, letter); let more = (k - BENDS[0]) * 6 + (1 - q) * 4 + on.over * 60 + on.behind * 6
+      const t = tongue(b, m, letter, r.tied ?? side, k, q), on = crosses(t, r.keep, letter); let more = (k - BENDS[0]) * 6 + (1 - q) * 4 + on.over * 60 + on.behind * 6
       if (h2) for (let i = 2; i < 12; i++) { const p = along(t, i / 12); if (Math.hypot(p.x - h2.x, p.y - h2.y) < h2.r * 1.12) more += 40 }
       if (more < least) { least = more; bend = k; lean = q }
     }
   }
+  for (const q of r.also ?? []) least += crosses(tongue(b, q, letter, side, bend, lean), r.keep, letter).over * 20
   return { cost: cost + least, hit, bend, lean }
 }
 
