@@ -13,7 +13,7 @@ import { Album } from './album'
 import { plain } from './alike'
 import type { Board } from './board'
 import type { SayOptions } from './say'
-import { askedOf, givenNames, namesOf } from './given'
+import { askedOf, givenNames } from './given'
 import { Performer, type Notes } from './perform'
 import { Left } from './pick'
 import { short } from './shown'
@@ -320,12 +320,12 @@ export class Scene {
       return stage.wire.plate(said ? `typed in: ${short(said.replace(/\s*\n\s*/g, ' ↵ '), 34)}` : null)
     }
     this.hung = givenNames(check, spec.lang)
-    for (const [n, v] of this.hung) hang(n, v)
-    this.hooks(this.hung)
     // A function gets its values with the question. They hang beside it under the names it will use.
-    const asked = askedOf(check?.call, spec.lang)
-    const names = asked ? namesOf(spec.answers[0] ?? spec.starter, asked.fn) : []
-    if (asked?.args && names.length >= asked.args.length) asked.args.forEach((v, k) => hang(names[k]!, v))
+    const asked = askedOf(check?.call, spec.lang, spec.answers[0] ?? spec.starter, check?.setup)
+    const read = !!asked?.args && asked.names.length >= asked.args.length
+    for (const [n, v] of this.hung) if (!read || !asked!.handed.includes(n)) hang(n, v)
+    this.hooks(this.hung)
+    if (read) asked!.args!.forEach((v, k) => hang(asked!.names[k]!, v))
     stage.wire.plate(check?.call ? short(asked?.text ?? check.call, 30) : null)
   }
 }
