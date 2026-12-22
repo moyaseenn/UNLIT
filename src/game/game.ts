@@ -16,7 +16,7 @@ import type { V3 } from '../world/pen'
 import { World } from '../world/world'
 import { Scratch, type Book } from './book'
 import { coldOpen, firstName } from './cold-open'
-import { enter, nextClimb } from './door'
+import { enter, nextClimb, steps } from './door'
 import { front } from './front'
 import { hear } from './hear'
 import { Hints } from './hint'
@@ -148,7 +148,8 @@ export class Game {
       const q = w.island.lots[i]!
       if (q.kind !== 'house') return
       if (!places.has(q.id) && p.owner) { w.goodbye(p.owner); p.owner = null }
-      this.book.answers(q.id).forEach((a, n) => { if (a && this.book.level(q.id) > n) w.answer(i, n as Climb).keep(a) })
+      const said = this.book.answers(q.id), level = Math.min(4, this.book.level(q.id))
+      for (let n = 0; n < level; n++) { const wall = w.answer(i, n as Climb), a = said[n]; if (a) wall.keep(a); steps(wall, String(n + 1)) }
     })
     w.settle()
   }
