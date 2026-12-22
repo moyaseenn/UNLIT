@@ -627,7 +627,6 @@ function noteLost(k: Look): Told | undefined {
   if (!/[A-Za-z]/.test(row) || /["'`()=[\]{}<>]/.test(row) || WORD.test(/^[A-Za-z_]\w*/.exec(row)?.[0] ?? '')) return undefined
   return { ...told, say: `${k.L} looks like a note for people, and it has no \`#\` in front.` }
 }
-}
 
 /** `i am bo`, or `I'm bo.`: somebody talks to the sign, and no order puts it up there. */
 function plainWords(k: Look): Told | undefined {
