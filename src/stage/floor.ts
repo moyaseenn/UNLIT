@@ -11,6 +11,7 @@ import type { Broken } from '../content/build'
 import { before } from '../content/python'
 import type { Explanation } from '../engine/explain'
 import { explain } from '../engine/explain'
+import { known } from '../engine/explain/known'
 import { given, nextLine } from '../engine/explain/next-line'
 import type { RepoView, RunReport } from '../engine/types'
 import { compare, shapeOf, type Shape } from '../world/shape'
@@ -396,7 +397,7 @@ export class Floor extends Desk {
     host.sound('fail')
     stage.slipAway(false)
     stage.flame.mood = 'wide'
-    this.tell(this.said.say, undefined, ran.error)
+    this.tell(this.said.say, undefined, ran.error, known(s.spec.lang, stage.editor.code, s.spec.task, report, s.spec.task.files ?? {}, s.spec.known ?? []))
     return false
   }
 
