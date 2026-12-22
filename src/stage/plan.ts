@@ -67,6 +67,8 @@ export interface Plan {
 /** The code font: one letter is 0.6 of its size wide. A plank is 1.62 high. */
 export const LETTER = 0.6
 export const LINE = 1.62
+/** In a whole program the lines stand a little closer. */
+export const TIGHT = 1.5
 /** Bare wood left and right of the code, in sizes of a letter: Glim stands on the left. */
 export const FACE = { left: 1.9, right: 1.2 }
 /** Bare wood over the first line, and just as much under the last one. On top of the words of a single line there is room for Glim. */
@@ -106,9 +108,9 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
   const text = { x0: sign.x0 + FRAME.side * size, y0: sign.y0 + FRAME.top * size, x1: sign.x1 - FRAME.side * size, y1: sign.y1 - FRAME.low * size }
   const tell = small(size, text.x1 - text.x0, u, says, need.lines), letters = { x0: text.x0, y0: sign.y1, x1: text.x1, y1: sign.y1 + (says ? tell * says.high + size * HOOK : 0) }
 
-  // The boards of the nights hang on an arm of the sign's frame, on its left.
-  const arm = Math.max(14.5, u * 1.95), boards = need.nights ? Math.min(w * 0.13, Math.min(need.nights, 14) * arm * 0.56 + arm * 1.3) : 0
-  const front = { x0: edge, y0: h * 0.04, x1: Math.max(w * 0.33, sign.x0 - Math.max(u * 1.5, w * 0.01) - (boards ? boards + u : 0)), y1: h * 0.985 }
+  // The boards of the nights hang on an arm of the sign's frame, on its left, and the lantern and the house's name end before them.
+  const arm = Math.max(14.5, u * 1.95), boards = need.nights ? Math.min(w * 0.13, Math.min(need.nights, 14) * arm * 0.5 + arm * 1.1) : 0
+  const front = { x0: edge, y0: h * 0.04, x1: Math.max(w * 0.33, sign.x0 - Math.max(u * 1.5, w * 0.01) - (boards ? boards + u * 4.5 : 0)), y1: h * 0.985 }
   const paper = lamps ? rope0 + u * 2 : Math.max(rope0 + u * 2, Math.min(right - u * 2 - sheet, (sign.x0 + sign.x1 - sheet) / 2))
   return {
     w,
@@ -133,31 +135,39 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
   }
 }
 
-/** A building site, where whole programs are written: the order hangs over the building, the lanterns get a thin strip, and the code has the rest of the height. */
+/** the chains hang so far from the ends of the board, in CSS pixels, with room for a link and a bit of air */
+export const CHAIN = 36
+/** A building site, where whole programs are written: the thing itself stands on the left, as high as the picture. The sign has the rest of the height, and over it hang the wish and tonight's numbers. The wish hangs further out on the crane's arm, so that the numbers have room between the chains. */
 function site(w: number, h: number, u: number, edge: number): Plan {
-  const left = w * 0.485, right = w - edge, top = h * 0.205, code = Math.max(17.5, Math.min(34, u * 2.55))
-  const text = { x0: left - u * 0.5, y0: top, x1: right, y1: h * 0.895 }
+  const left = w * 0.485, right = w - edge, top = h * 0.25, code = Math.max(17.5, Math.min(42, u * 3.3)), text = { x0: left, y0: top, x1: right - Math.max(u, code * FRAME.side), y1: h * 0.88 }
+  const paper = w * 0.394, end = text.x1 - CHAIN, sheet = Math.min((end - paper) * 0.53, Math.max(u * 62, 400))
   return {
     w,
     h,
     u,
     code,
-    row: code * 1.5,
+    row: code * LINE,
     tell: 0,
     most: 0,
     words: Math.max(14, u * 2.12),
-    front: { x0: w * 0.03, y0: h * 0.07, x1: w * 0.415, y1: h * 0.93 },
-    floor: h * 0.8,
-    nights: { x0: w * 0.43, y0: h * 0.2, x1: w * 0.43 + u * 5.6, y1: h * 0.86 },
-    wire: { x0: left, y0: 0, x1: right, y1: h * 0.195 },
-    slip: { x0: w * 0.03, y0: h * 0.012, x1: w * 0.03 + Math.min(w * 0.385, u * 58), y1: top },
+    front: { x0: edge, y0: h * 0.02, x1: w * 0.378, y1: h * 0.985 },
+    floor: h * 0.865,
+    nights: { x0: w * 0.394, y0: h * 0.3, x1: w * 0.394 + Math.min(u * 14, w * 0.078), y1: h * 0.86 },
+    wire: { x0: paper, y0: 0, x1: end, y1: h * 0.222 },
+    slip: { x0: paper, y0: h * 0.022, x1: paper + sheet, y1: top },
     text,
     sign: text,
     says: { ...text, y0: text.y1 },
     under: { ...text, y0: text.y1 - u * 12 },
-    over: { x0: w * 0.03, y0: top, x1: w * 0.415, y1: h * 0.4 },
-    keys: { x0: left, y0: h * 0.915, x1: right, y1: h * 0.975 },
+    over: { x0: edge, y0: h * 0.05, x1: w * 0.4, y1: h * 0.4 },
+    keys: { x0: left, y0: h * 0.925, x1: right, y1: h * 0.98 },
   }
+}
+
+/** Letters of a whole program: so big that its longest version fits, and never too small to read. If somebody needs more lines than that, it scrolls. */
+export function whole(p: Plan, lines: number, cols: number): number {
+  const wide = (p.text.x1 - p.text.x0) / (cols * LETTER + FACE.left + FACE.right), tall = (p.text.y1 - p.text.y0) / (lines * TIGHT + 0.8)
+  return Math.max(12.5, Math.min(p.code, wide, Math.max(16.5, tall)))
 }
 
 /** Letters when somebody writes more than was expected: still inside the sign's face. */

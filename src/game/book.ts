@@ -33,6 +33,10 @@ export interface Book {
   rest(stand: Stand): void
 }
 
+/** A building site (src/content/builds) has no floors: `build-65-1` is its program, `build-65-1/at` how many pieces of it are done, and 'all' when the last wish holds too. */
+export const isSite = (id: string): boolean => id.startsWith('build-')
+export const siteLevel = (at: string | null): number => (at === 'all' ? 5 : Math.min(3, Number(at) || 0))
+
 /** Lasts as long as the page is open. */
 export class Scratch implements Book {
   private levels = new Map<string, number>()
@@ -42,8 +46,8 @@ export class Scratch implements Book {
   private beats = new Set<string>()
   private gates = new Set<string>()
   private spot: Stand | null = null
-  level(b: string): number { return this.levels.get(b) ?? 0 }
-  mine(b: string): number { return this.own.get(b) ?? 0 }
+  level(b: string): number { return isSite(b) ? siteLevel(this.draft(`${b}/at`)) : (this.levels.get(b) ?? 0) }
+  mine(b: string): number { return isSite(b) ? this.level(b) : (this.own.get(b) ?? 0) }
   win(b: string, climb: number, answer: Shape | null): void { this.own.set(b, Math.max(this.mine(b), climb === 3 ? 5 : climb + 1)); this.share(b, climb, answer) }
   share(b: string, climb: number, answer: Shape | null): void {
     this.levels.set(b, Math.max(this.level(b), climb === 3 ? 5 : climb + 1))

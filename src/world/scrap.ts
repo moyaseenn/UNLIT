@@ -1,0 +1,154 @@
+/**
+ * A scrap of thick paper held in front of the picture, with a tongue that ends at somebody's mouth. What people say is written on it (stage/say.ts).
+ * It's the paper of the order, in the same paint, ink and lamplight, but it belongs to the picture and not to the street, so it goes along with the
+ * camera. That's why it's measured in dots of the page (DOTS of them are one of its own metres, as on the sign) and held a few steps in front of the lens.
+ *
+ * It grows out of the mouth as a small roll and unrolls, and it goes back the same way. Paper at the distance s from the edge with the tongue lies flat
+ * as far as it is unrolled (F). Beyond that it goes round a cylinder: along = F + r sin a, up = R - r cos a, with a = (s - F) / R.
+ * How bubbles are drawn in comics and games, and why this one is paper: docs/research/real/bubbles.md.
+ */
+import { BufferAttribute, BufferGeometry, Group, Mesh, Vector3, type PerspectiveCamera, type Vector4 } from 'three'
+import { PAPER } from '../render/ink'
+import { PAINT } from '../render/paint/names'
+import type { Rect } from '../stage/plan'
+import { along, OUT, type Side, type Spot, type Tongue } from '../stage/room'
+import { Pen, rng, Sink } from './pen'
+import { LIT } from './prop'
+import type { World } from './world'
+
+/** dots of the page in one metre of the paper: the same grain as on the sign */
+const DOTS = 62
+/** Metres in front of the lens. Nothing else in the picture is as near, and the pen knows that (render/paint/ink.ts). */
+const HELD = 2.3
+const THICK = 0.03, ROLL = 0.15
+/** The pen draws a line where two numbers meet, and there are only 255 of them. Nothing else in town has this one, so the paper has its outline on whatever it lies. (3 is the sea, the houses begin at 6.) */
+const OWN = 5
+/** rows of the tongue from its tip to where it lies on the sheet, and corners across */
+const TN = 17, TM = 4
+
+/** How it lies in this picture. x, y: its upper left corner on the page. grow: 0 it's still in the mouth, 1 it's as big as it gets. open: how far it is unrolled, 0 to 1. foot: half as wide as the tongue is where it leaves the paper, in dots. */
+export interface Lie { x: number; y: number; t: Tongue; grow: number; open: number; foot: number }
+interface Corner { x: number; y: number; s: number; off: number; nx: number; ny: number; nz: number; z: number; gx: number; gy: number }
+
+export class Scrap {
+  private group = new Group()
+  private mesh: Mesh<BufferGeometry>
+  /** of the sheet: where every corner lies when it's flat (from the middle of the sheet), how far it is from the edge with the tongue, which way it looks, and how the paper lies there */
+  private flat: Corner[] = []
+  private side: Side = 'down'; private w = 1; private h = 1
+  private last = ''
+  private lampAt = new Vector3(); private out = new Vector3()
+  /** where it is on the page, for the pen */
+  box: Rect | null = null
+
+  constructor(private world: World) {
+    this.mesh = new Mesh(new BufferGeometry(), world.paint!.solid); this.mesh.frustumCulled = false; this.mesh.visible = false
+    this.group.add(this.mesh); world.scene.add(this.group); world.ink.before.add(this.held)
+  }
+  /** once in every picture, after it was laid */
+  private held = (_: number, cam: PerspectiveCamera): void => {
+    const { ink } = this.world, b = this.box, pen = ink.brush.uHeld!.value as Vector4, l = b && this.hold(cam, ink.height); if (!b || !l) { pen.set(-9, 0, 0, 0); return }
+    pen.set((b.x0 + b.x1) / 2 / ink.width, 1 - (b.y0 + b.y1) / 2 / ink.height, ((b.x1 - b.x0) / 2 + 18) / ink.width, ((b.y1 - b.y0) / 2 + 18) / ink.height); ink.lampMore(l.p, l.r)
+  }
+
+  /** the paper isn't quite flat: it was folded once, one corner has curled up, and it bends a little */
+  private lift: (x: number, y: number) => number = () => 0
+
+  /** Cut a new sheet, w wide and h high in dots of the page. Its tongue leaves it on this side. */
+  cut(w: number, h: number, side: Side, seed: number): void {
+    this.w = w / DOTS; this.h = h / DOTS; this.side = side; this.last = ''
+    const r = rng(seed + 1), W = this.w, H = this.h, tall = side === 'up' || side === 'down', L = tall ? H : W, C = tall ? W : H, round = Math.min(0.17, H * 0.2)
+    // cut by hand: every edge runs a little crooked, and no two corners are equally round
+    const waves = Array.from({ length: 4 }, () => [r.range(0.7, 1.5), r.range(0, 6), r.range(2.2, 3.6), r.range(0, 6)] as const), wave = (n: number, x: number): number => { const [a, b, c, d] = waves[n]!; return 0.018 * Math.sin(x * a + b) + 0.012 * Math.sin(x * c + d) }
+    const turn = Array.from({ length: 4 }, () => round * r.range(0.7, 1.35)), inset = (s: number, k: number): number => (s >= k ? 0 : k - Math.sqrt(Math.max(0, k * k - (k - s) ** 2)))
+    const near = [0, 0.05, 0.14, 0.3, 0.55, 1, 1.35].map(q => q * round), last = near[near.length - 1]!, mid = Math.max(2, Math.ceil((L - 2 * last) / 0.062)), rows = [...near, ...Array.from({ length: mid - 1 }, (_, i) => last + ((L - 2 * last) * (i + 1)) / mid), ...near.map(q => L - q).reverse()]
+    const cols = Math.max(5, Math.min(16, Math.round(C / 0.34)))
+    const fold = (r.range(0.36, 0.64) - 0.5) * W, curl = 0.4 + r.range(0, 0.18), right = r.chance(0.5) ? 1 : -1, high = side === 'up' ? -1 : 1, bow = r.range(0, 6)
+    this.lift = (x, y) => { const k = curl - ((W / 2 - x * right) + (H / 2 - y * high)) * 0.75; return -0.045 * Math.min(2.4, Math.abs(x - fold)) + 0.025 * Math.sin(y * 1.3 + bow) + (k > 0 ? 0.95 * k * k : 0) }
+    const f: Corner[] = (this.flat = []), idx: number[] = [], uv: number[] = []
+    const put = (x: number, y: number, s: number, off: number, nx: number, ny: number, nz: number): number => { const e = 0.02, z = this.lift(x, y); f.push({ x, y, s, off, nx, ny, nz, z, gx: (this.lift(x + e, y) - z) / e, gy: (this.lift(x, y + e) - z) / e }); uv.push(x + 7, y + 3); return f.length - 1 }
+    /** row i and corner j across, on the flat sheet */
+    const at = (i: number, j: number): [number, number, number] => {
+      const s0 = rows[i]!, u = j / cols, e = L - s0, c0 = Math.max(inset(s0, turn[0]!), inset(e, turn[1]!)) + wave(0, s0), c1 = Math.max(inset(s0, turn[2]!), inset(e, turn[3]!)) + wave(1, s0), c = c0 + (C - c0 - c1) * u, s = s0 + wave(2, c) * Math.max(0, 1 - s0 / 0.4) + wave(3, c) * Math.max(0, 1 - e / 0.4)
+      return side === 'down' ? [c - W / 2, s - H / 2, s] : side === 'up' ? [c - W / 2, H / 2 - s, s] : side === 'left' ? [s - W / 2, c - H / 2, s] : [W / 2 - s, c - H / 2, s]
+    }
+    /** a face, turned so that it's seen from where it looks to */
+    const face = (a: number, b: number, c: number): void => {
+      const A = f[a]!, B = f[b]!, D = f[c]!, u = [B.x - A.x, B.y - A.y, B.off - A.off] as const, v = [D.x - A.x, D.y - A.y, D.off - A.off] as const, to = (u[1] * v[2] - u[2] * v[1]) * A.nx + (u[2] * v[0] - u[0] * v[2]) * A.ny + (u[0] * v[1] - u[1] * v[0]) * A.nz
+      if (to < 0) idx.push(a, c, b); else idx.push(a, b, c)
+    }
+    for (const k of [1, -1]) {
+      const from = f.length
+      for (let i = 0; i < rows.length; i++) for (let j = 0; j <= cols; j++) put(...at(i, j), (k * THICK) / 2, 0, 0, k)
+      for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j < cols; j++) { const a = from + i * (cols + 1) + j, b = a + 1, c = a + cols + 2, d = a + cols + 1; face(a, b, c); face(a, c, d) }
+    }
+    const rim = (a: [number, number, number], b: [number, number, number]): void => {
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = (b[1] - a[1]) / l, y = (a[0] - b[0]) / l, o = x * (a[0] + b[0]) + y * (a[1] + b[1]) > 0 ? 1 : -1, z = THICK / 2
+      const k = [put(...a, z, x * o, y * o, 0), put(...b, z, x * o, y * o, 0), put(...b, -z, x * o, y * o, 0), put(...a, -z, x * o, y * o, 0)] as const; face(k[0], k[1], k[2]); face(k[0], k[2], k[3])
+    }
+    for (let i = 0; i + 1 < rows.length; i++) { rim(at(i, 0), at(i + 1, 0)); rim(at(i, cols), at(i + 1, cols)) }
+    for (let j = 0; j < cols; j++) { rim(at(0, j), at(0, j + 1)); rim(at(rows.length - 1, j), at(rows.length - 1, j + 1)) }
+    // the tongue is laid anew for every picture (lay), here it only gets its corners
+    const first = f.length
+    for (let i = 0; i < 2 * TN * (TM + 1); i++) uv.push(0, 0)
+    for (const back of [0, 1]) for (let i = 0; i + 1 < TN; i++) for (let j = 0; j < TM; j++) { const a = first + (back * TN + i) * (TM + 1) + j, b = a + 1, c = a + TM + 2, d = a + TM + 1; if (back) idx.push(a, b, c, a, c, d); else idx.push(a, c, b, a, d, c) }
+    this.build(uv, idx, seed)
+  }
+
+  /** The numbers every corner of a painted thing gets from the pen (pen.ts, vert): colour, strip, how worn it is, how fat its outline is. */
+  private build(uv: number[], idx: number[], seed: number): void {
+    const n = uv.length / 2, p = new Pen(new Sink()).ink('#fff4dc', PAINT.cloth), g = new BufferGeometry()
+    const A = new Uint8Array(n * 4), B = new Uint8Array(n * 4), S = new Float32Array(n * 3), E = new Uint16Array(n * 4).fill(65535), N = new Int8Array(n * 4)
+    for (let i = 0; i < n; i++) { A.set([p.mat, LIT, OWN, p.pat], i * 4); B.set([0, 0, 14, 4], i * 4); S.set([PAPER, 2.5, 0], i * 3); E[i * 4] = 0; N[i * 4 + 3] = (seed % 200) - 100 }
+    g.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new BufferAttribute(N, 4, true)); g.setAttribute('aA', new BufferAttribute(A, 4)); g.setAttribute('aB', new BufferAttribute(B, 4))
+    g.setAttribute('aUV', new BufferAttribute(new Float32Array(uv), 2)); g.setAttribute('aS', new BufferAttribute(S, 3)); g.setAttribute('aE', new BufferAttribute(E, 4)); g.setIndex(new BufferAttribute(new Uint16Array(idx), 1))
+    this.mesh.geometry.dispose(); this.mesh.geometry = g
+  }
+
+  /** Lay it like this, for one picture. */
+  lay(o: Lie): void {
+    const { t, grow } = o, key = [o.x, o.y, t.tip.x, t.tip.y, t.root.x, t.root.y, grow * 200, o.open * 400].map(v => v.toFixed(1)).join(); this.mesh.visible = grow > 0.02
+    this.box = this.mesh.visible ? { x0: Math.min(o.x, t.tip.x), y0: Math.min(o.y, t.tip.y), x1: Math.max(o.x + this.w * DOTS, t.tip.x), y1: Math.max(o.y + this.h * DOTS, t.tip.y) } : null
+    if (key === this.last || !this.mesh.visible) return
+    this.last = key
+    const at = this.mesh.geometry.attributes, P = at.position!.array as Float32Array, N = at.normal!.array as Int8Array, U = at.aUV!.array as Float32Array, wide = innerWidth / 2, high = innerHeight / 2
+    // in its own metres: the tip, the middle of the sheet, which way it runs from the edge with the tongue (y up), and how far it is unrolled
+    const tx = (t.tip.x - wide) / DOTS, ty = (high - t.tip.y) / DOTS, cx = (o.x - wide) / DOTS + this.w / 2, cy = (high - o.y) / DOTS - this.h / 2, ax = -OUT[this.side].x, ay = OUT[this.side].y, L = ax ? this.w : this.h, F = o.open >= 1 ? 1e6 : L * o.open
+    const set = (i: number, x: number, y: number, z: number, nx: number, ny: number, nz: number): void => {
+      P[i * 3] = tx + (x - tx) * grow; P[i * 3 + 1] = ty + (y - ty) * grow; P[i * 3 + 2] = z * grow
+      const l = 127 / (Math.hypot(nx, ny, nz) || 1); N[i * 4] = nx * l; N[i * 4 + 1] = ny * l; N[i * 4 + 2] = nz * l
+    }
+    for (let i = 0; i < this.flat.length; i++) {
+      const v = this.flat[i]!, k = Math.min(1, Math.max(0, (F - v.s) / 0.35)), a = Math.max(0, v.s - F) / ROLL, r = Math.max(0.05, ROLL - 0.004 * a), co = Math.cos(a), si = Math.sin(a), move = a > 0 ? F + r * si - v.s : 0, up = a > 0 ? ROLL - r * co : 0
+      // which way the paper looks here: its slope, turned round the roll
+      const nx = v.nx - v.gx * v.nz * k, ny = v.ny - v.gy * v.nz * k, na = nx * ax + ny * ay, more = -v.nz * si + na * (co - 1)
+      set(i, cx + v.x + ax * (move - si * v.off), cy + v.y + ay * (move - si * v.off), v.z * k + up + co * v.off, nx + ax * more, ny + ay * more, v.nz * co + na * si)
+    }
+    // the tongue: a horn that bends from the edge to the mouth, a little hollow like a leaf. Its last two rows lie on the sheet
+    const from = this.flat.length, half = o.foot / DOTS, rx = (t.root.x - wide) / DOTS, ry = (high - t.root.y) / DOTS, zr = this.lift(rx - cx, ry - cy) * Math.min(1, F / 0.35); let run = 0, was: Spot | null = null
+    for (let i = TN - 1; i >= 0; i--) {
+      const q = i / (TN - 3), c1 = Math.min(1, q), on = along(t, c1), e = 0.02, n0 = along(t, Math.max(0, c1 - e)), n1 = along(t, Math.min(1, c1 + e)), dx = n1.x - n0.x, dy = n0.y - n1.y, l = Math.hypot(dx, dy) || 1, sx = -dy / l, sy = dx / l
+      const more = q > 1 ? 0.05 * (i - TN + 3) : 0, x = (on.x - wide) / DOTS + ax * more, y = (high - on.y) / DOTS + ay * more, fat = 0.012 + (half - 0.012) * c1 ** 1.15 + half * 0.8 * Math.max(0, (c1 - 0.66) / 0.34) ** 2.2
+      run -= more ? 0 : was ? Math.hypot(x - was.x, y - was.y) : 0; if (!more) was = { x, y }
+      for (let j = 0; j <= TM; j++) {
+        const c = (j / TM) * 2 - 1, free = 1 - c1, X = x + sx * fat * c, Y = y + sy * fat * c, z = zr * c1 + 0.05 * c * c * free + 0.006, tilt = c * 0.55 * Math.min(1, free * 3)
+        for (const back of [0, 1]) {
+          const k = from + (back * TN + i) * (TM + 1) + j, d = back ? -1 : 1; set(k, X, Y, z + (d * THICK) / 2, -sx * tilt * d, -sy * tilt * d, d)
+          // the paint goes on from the sheet without a seam, and belongs to the paper: when the tongue gets longer it doesn't slide
+          U[k * 2] = rx - cx + 7 + ax * (more + run) - ay * fat * c; U[k * 2 + 1] = ry - cy + 3 + ay * (more + run) + ax * fat * c
+        }
+      }
+    }
+    for (const name of ['position', 'normal', 'aUV']) at[name]!.needsUpdate = true
+    this.lampAt.set(tx + (cx - this.w * 0.22 - tx) * grow, ty + (cy + this.h / 2 + 0.9 - ty) * grow, 3.2)
+  }
+
+  /** Hold it in front of the lens, wherever that is right now. high: of the page, in dots. Gives back the lamp it's read by, which hangs over its left half, close to it. */
+  private hold(cam: PerspectiveCamera, high: number): { p: Vector3; r: number } {
+    cam.updateMatrixWorld(); const m = (2 * Math.tan((cam.fov * Math.PI) / 360) * HELD) / high, e = cam.matrixWorld.elements
+    this.group.scale.setScalar(m * DOTS); this.group.quaternion.setFromRotationMatrix(cam.matrixWorld); this.group.position.set(e[12]! - e[8]! * HELD, e[13]! - e[9]! * HELD, e[14]! - e[10]! * HELD); this.group.updateMatrixWorld(true)
+    return { p: this.group.localToWorld(this.out.copy(this.lampAt)), r: (12 + this.w * 1.6) * this.group.scale.x }
+  }
+  hide(): void { this.mesh.visible = false; this.box = null; this.last = '' }
+  dispose(): void { this.mesh.geometry.dispose(); this.group.removeFromParent(); this.world.ink.before.delete(this.held) }
+}

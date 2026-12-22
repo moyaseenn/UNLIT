@@ -262,10 +262,10 @@ function stand(shape: Shape, board: Board, at: number, over = false): Block[] {
   return blocks
 }
 
+/** A line stays in one piece as long as its letters are this wide, in metres. */
+const WHOLE = 0.2
 /** One line of letters: from which row of the answer, and from which letter of it to which. */
 interface Line { row: number; from: number; to: number }
-/** letters narrower than this, in metres, are hard to read from the street */
-const READABLE = 0.2
 /**
  * How to write some rows of text as big as it goes: which lines it makes, and how wide and high one letter is then.
  * @param most how high a letter may be when there are n lines
@@ -278,8 +278,7 @@ export function broken(rows: readonly (readonly Cell[])[], wide: number, most: (
     const cols = Math.max(1, ...lines.map(l => l.to - l.from)), h = Math.min(most(lines.length), Math.min(1.5, wide / cols) * 1.35), w = Math.min(wide / cols, h * 0.92)
     // one more line has to be worth it
     if (!best || w > best.w * (lines.length > best.lines.length ? 1.25 : 1)) best = { lines, w, h }
-    // several lines are several prints: they stay whole as long as anybody can read them
-    if (rows.length > 1 && best.w > READABLE) break
+    if (lines.length === rows.length && best.w >= WHOLE) return best // two lines on the sign are two lines on the wall, or somebody who has just learned what a line is counts three
   }
   if (best) return best
   const h = Math.min(most(rows.length), 1.5), w = Math.min(wide / longest, h * 0.92)

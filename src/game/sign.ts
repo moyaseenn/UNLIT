@@ -10,31 +10,35 @@ import { ARM } from '../world/sign'
 import type { Game } from './game'
 
 /** Hang a sign for the program that is open, and under it, small, what the program says. Gives back how to take it down: it goes as soon as it is out of the picture. */
-export function hangSign(g: Game, answer: Answer): () => void {
+export function hangSign(g: Game, answer: Answer | null): () => void {
   const w = g.world, stage = g.stage, same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
-  let face: Face | null = null, sheet: Sheet | null = null, over = false, hung: readonly Hung[] = [], fresh = true
+  let face: Face | null = null, sheet: Sheet | null = null, over = false, hung: readonly Hung[] = [], fresh = true, still = false
   // from the page's own corner to the middle of the sign's upper edge
   const from = (h: Hung): Hung => { const b = stage.board(), { x0, y0 } = stage.plan.wire; return { ...h, x: h.x + x0 - b.x - b.wide / 2, y: h.y + y0 - b.y } }
-  const lanterns = (): void => w.sign?.values.show(hung.map(from))
+  const lanterns = (): void => w.sign?.values.show(hung.map(from), still)
   const fit = (): void => {
     if (over) return
     const b = stage.board(), dots = Math.round, { says, tell, most } = stage.plan
     stage.onPlan?.()
     const middle = b.x + b.wide / 2, f: Face = { wide: dots(b.wide), high: dots(b.high), top: b.top, rows: b.rows, row: b.row, left: b.left, letter: b.letter, size: b.size, over: dots(b.y), right: dots(stage.plan.w - middle), reach: dots(middle - stage.plan.wire.x0), values: stage.lit, says: dots(says.y1 - says.y0), tell, most }
-    if (!same(f, face)) { face = f; sheet = null; w.hang(f, answer); lanterns(); fresh = true }
+    if (!same(f, face)) { still = !!face; face = f; sheet = null; w.hang(f, answer); lanterns(); stage.nights.again(); fresh = true; still = false } // another sign in the same place: what hangs there just hangs there
     const p = b.paper, s = p && { x: dots(p.x - b.x), y: dots(p.y - b.y), wide: p.wide, high: p.high }
     if (!same(s, sheet)) { sheet = s; w.sign?.order(s) }
   }
   fit(); stage.onBoard = fit
   // the letters of the page are painted on the planks, anew whenever one of them is different
   const look = new MutationObserver(() => { fresh = true }), what = { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] }
-  look.observe(stage.code, what); let folded: unknown = null
+  look.observe(stage.code, what); let folded: unknown = null, top = 1
   const letters = (): void => {
     if (stage.fold.pieces !== folded || stage.fold.moves) { folded = stage.fold.pieces; fresh = true }
+    if (stage.editor.top !== top) { top = stage.editor.top; fresh = true } // a whole program was scrolled
     if (fresh) { fresh = false; w.sign?.write(stage.written()) }
   }
   stage.painted(true); w.ink.sharpen(1) // (small letters have to be drawn finely, on a slow computer too)
   if (w.sign) stage.wire.built = { show: list => { hung = list; lanterns() }, touch: key => w.sign?.values.touch(key) }
+  // the nights and the wishes hang from the sign's left post
+  stage.nights.built = list => { const b = stage.board(), { x0, y0 } = stage.plan.nights; w.sign?.nights.show(list.map(n => ({ ...n, x: n.x + x0 - b.x - b.wide / 2, y: n.y + y0 - b.y })), w.sign.left, still || !w.easel || w.easel.up > 0.5) }
+  stage.nights.again()
   // the writing on a lantern swings with it, round the place where its cord is tied to the arm
   const swing = (): void => {
     for (const h of hung) {
@@ -44,7 +48,7 @@ export function hangSign(g: Game, answer: Answer): () => void {
     }
   }
   const stop = g.each(() => {
-    if (over && !w.easel) { stop(); look.disconnect(); stage.painted(false); w.ink.sharpen(0); if (w.sign === mine) { w.hang(null); stage.wire.built = null }; return }
+    if (over && !w.easel) { stop(); look.disconnect(); stage.painted(false); w.ink.sharpen(0); if (w.sign === mine) { w.hang(null); stage.wire.built = null; stage.nights.built = null }; return }
     w.ink.shared.uHush!.value = w.easel ? Math.max(0, 1 - w.easel.up) : 0 // the light moves over to the sign, so the eye does too
     if (w.easel && w.sign) { stage.layOn(w.sign.corners); swing(); letters(); stage.hoist(w.sign.lifted, ARM, w.sign.rolled) }
   })

@@ -96,10 +96,10 @@ const quay: Street = {
     },
   ],
   build: {
-    id: 'build-65-1', title: 'The Parrot Who Judges You', lines: 20,
-    job: 'A parrot on the quay says out loud what it thinks of your evening. Three values are set at the top: how many biscuits you ate, how many hours you slept, and whether it is raining. The program works out one mood number from them, picks one of at least four moods from it, and says three lines: a greeting with one of the numbers in it and a squawk between quote marks, a verdict, and one piece of advice that depends on two of the three values together. The edges between the moods are written down in a note, and before the first run you write on paper what it will say.',
-    toy: 'A loud parrot on a post by the water. The three values are dials on its perch, and it says your lines. Your sister turns the dials and tries to get the mood she has not heard yet. The same file runs on her own laptop with the three values at the top.',
-    uses: ['65.print.marks', '65.name.good', '65.name.stays', '65.prog.whole', '65.prog.expect', '65.prog.comma', '65.prog.comment', '65.bug.hunt', '65.bool.range', '65.if.chain', '65.if.nest'],
+    id: 'build-65-1', title: 'The Parrot Who Judges You', lines: 17,
+    job: 'A parrot in a cage as tall as a house says out loud what it thinks of your evening. Three things hang there: how many biscuits you ate, how many hours you slept, and whether it is raining. The program works out one mood number from them, picks one of four opinions from it, and says four lines: a hello, the number of biscuits, the opinion, and one piece of advice that depends on two of the three things together. Before each piece you work out one evening by hand and say what will come out. When it runs, one group of people must never hear the two bad opinions.',
+    toy: 'The parrot stays on his scales in the street and says your lines to whoever walks by. A biscuit from the tin lands in his pan, the needle moves, and he thinks again. Your sister tries to get the opinion she has not heard yet.',
+    uses: ['65.name.good', '65.name.stays', '65.prog.whole', '65.prog.expect', '65.bool.range', '65.bool.join', '65.if.chain'],
   },
 }
 
@@ -199,9 +199,9 @@ const lampStreet: Street = {
   ],
   build: {
     id: 'build-65-2', title: 'The Stair Organ', lines: 35,
-    job: 'A tune is a list of numbers, one for each note, and 0 is a rest. Yesterday\'s tune and tonight\'s stand at the top. Write the organ in at least five functions and a main: one hands back a note moved up or down but leaves a rest a rest, one counts the notes that sound, one finds the highest, one says whether the tune, moved, fits under a ceiling, and one plays: it shows one number for each note, moved, and the last note twice. When tonight\'s tune does not fit, the organ keeps yesterday\'s. When the two differ, it first shows the first three notes as a try-out. It says in one line how many notes sound, and whether there is a rest at all. An empty tune plays nothing and breaks nothing. Before running it, write the table for a tune of four notes by hand.',
-    toy: 'A flight of stairs in Lamp Street that is also an organ. Every number becomes a pipe that sounds and holds you, so you climb your own tune. Your sister types in another list, hears it, and finds out whether anybody can climb it. On her laptop the same file shows the numbers.',
-    uses: ['65.list.in', '65.list.slice', '65.loop.count', '65.loop.range', '65.num.order', '65.func.early', '65.func.flow', '65.split.main', '65.type.clash', '65.loop.best', '65.loop.flag', '65.list.builtin', '65.trace.table', '65.trace.purpose', '65.keep.copy', '65.keep.differ', '65.run.file', '65.run.shell'],
+    job: 'A tune is a list of numbers, one for each note, and 0 is a rest. Every note becomes a stair as high as its number. The program shows one number on a line for each note, moved up by tonight\'s number, and a rest stays a rest: that is a function of the player\'s own. A second one finds the highest note, and when that is above the roof nothing plays and one line says how high it would have been. A third one counts the notes that sound, for the last line. An empty tune plays nothing and breaks nothing. When all of it runs, a rest must no longer be a hole: it keeps the stair before it. Before each piece you say what a small tune will bring.',
+    toy: 'A flight of stairs in Lamp Street that is also an organ. Every number becomes a pipe that sounds and holds you, so you climb your own tune. Turn its roll to the next tune and hear what your program makes of it, and your sister climbs the stairs of hers.',
+    uses: ['65.list.in', '65.loop.count', '65.loop.range', '65.num.order', '65.func.early', '65.func.flow', '65.loop.best', '65.keep.copy'],
   },
 }
 
@@ -295,10 +295,10 @@ const market: Street = {
     },
   ],
   build: {
-    id: 'build-65-3', title: 'The Safe With a Temper', lines: 60,
-    job: 'A talking safe. The owner types a secret number from 1 to 99 and a word that lies behind the door. The thief at the keyboard sees one dash for every letter of the word and has 7 tries. After each try the safe says higher or lower and how hot that was: how far away counts as burning, hot, warm, cool or ice cold stands in two lists side by side. It also shows a bar of ten signs that loses one for every ten steps you are away, also when the ten are not full. The same number twice in a row makes it sulk: that costs two tries. Typing 0 gives up. When it opens, the word comes out letter by letter on one line, with the number of tries. When it stays shut, it counts down from 3 and then tells the number, like: 4 tens and 7. Six functions or so, with usual values for the tries and for the sign of the bar, and no name shared outside them.',
-    toy: 'A safe as big as a door, with a face, on the market. Your sister sets the number on her laptop and hides one word in it. You have to talk it open to read the word. Then you swap.',
-    uses: ['65.num.left', '65.num.fill', '65.num.apart', '65.conv.text', '65.in.number', '65.out.end', '65.range.list', '65.range.letters', '65.range.build', '65.range.pair', '65.func.default', '65.func.keyword', '65.scope.pass', '65.scope.local', '65.while.both', '65.while.count', '65.ctl.continue', '65.ctl.middle', '65.ctl.choose', '65.split.main', '65.func.early'],
+    id: 'build-65-3', title: 'The Safe With a Temper', lines: 55,
+    job: 'A talking safe. A number from 1 to 99 is the right one, and a word lies behind the door. Somebody says a number, then the next, and the program answers each one: HIGHER, LOWER or OPEN. There are seven tries. Behind the answer comes a row of ten lights that loses one for every ten steps you are away, also when the ten are not full. The same number twice in a row makes it sulk, and that costs two tries. A 0 gives up. When it opens, it says how many numbers it took and spells the word letter by letter on one line. When it stays shut, it counts down from 3 and then tells the number, like: 4 tens and 7. When all of it runs, every third answer has to be a lie, but the lights stay true.',
+    toy: 'A safe as big as a door, with a face, on the market. Whoever says a number to it gets the answers your program gives, temper and lies included. Your sister sets the number on her laptop and hides one word in it. You have to talk it open to read the word. Then you swap.',
+    uses: ['65.num.left', '65.num.fill', '65.num.apart', '65.in.number', '65.out.end', '65.range.list', '65.range.letters', '65.range.build', '65.scope.pass', '65.while.both', '65.while.count', '65.ctl.middle', '65.ctl.choose', '65.split.main', '65.func.early'],
   },
 }
 

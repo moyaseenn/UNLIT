@@ -73,4 +73,4 @@ export const hooks = (checks: Check[], ride: Ride): Test => async run => {
 }
 
 /** Both tests, one after the other. */
-export const both = (a: Test, b: Test): Test => async (run, code) => (await a(run, code)) ?? (await b(run, code))
+export const both = (a: Test, b: Test): Test => async (run, code, at) => (await a(run, code, at)) ?? (await b(run, code, at))

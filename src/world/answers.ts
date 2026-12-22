@@ -83,6 +83,11 @@ export class Answer implements StageBoard {
     const all = this.blocks().filter(b => b.cell.text !== ' ').flatMap(b => [[b.x, b.y], [b.x + b.w, b.y - b.h]].map(([x, y]) => this.w.project(this.w.out(this.lot, x!, y!, FRONT)))), xs = all.map(p => p.x), ys = all.map(p => p.y)
     return all.length ? { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) } : null
   }
+  /** how far down the small boards reach, and what holds them, in pixels of the page */
+  get low(): number | null {
+    const all = [...this.places.values()], f = this.first; if (!this.small || !this.peg || !(all.length || f)) return null
+    return this.w.project(this.world(0, Math.min(...all.map(b => b.y - b.h), f ? f.y(this.rows - 1) - 0.2 : 0), FRONT)).y
+  }
   at(x: number, y: number): At | null {
     let best: At | null = null, far = 1e9
     for (const b of this.blocks()) {
@@ -172,13 +177,6 @@ export class Answer implements StageBoard {
     return this.small ? [0, -0.8] : [(B.x0 + B.x1) / 2, (B.from.y + B.to.y) / 2]
   }
   private point(row: number, col: number, z: number): V3 { return this.world(...this.middle(row, col), FRONT + z) }
-  /** The small boards and what holds them, as a box on the page. null: nothing hangs under the sign. */
-  low(): { x0: number; y0: number; x1: number; y1: number } | null {
-    const all = [...this.places.values()]; if (!this.small || !this.peg || !(all.length || this.first)) return null
-    const f = this.first, x0 = f ? f.x - 0.2 : Math.min(...all.map(b => b.x)), x1 = f ? f.x + this.peg.most + 0.2 : Math.max(...all.map(b => b.x + b.w)), y = Math.min(...all.map(b => b.y - b.h), f ? f.y(this.rows - 1) - 0.2 : 0)
-    const a = this.w.project(this.world(x0, 0, FRONT)), b = this.w.project(this.world(x1, y, FRONT))
-    return { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) }
-  }
   /** how many lines hang there */
   private rows = 0
   /** On the lower beam, right over one of the small boards. null while none hang there (in a guessing round they come with the first right answer): nobody runs to a place that doesn't exist. */
@@ -205,7 +203,7 @@ export class Answer implements StageBoard {
     const said = all.filter(b => !b.cell.off && b.cell.text !== ' '), B = boardOf(this.climb, this.flip)
     if (this.any) stand({ id: `a${this.lot.i}.${this.climb}.top`, x0: this.lot.s + B.x0, x1: this.lot.s + B.x1, y: this.lot.y + this.top, lit: true })
     else for (const s of said) {
-      const l = stand({ id: `a${this.lot.i}.${this.climb}.${s.row}.${s.col}`, x0: this.lot.s + s.x, x1: this.lot.s + s.x + s.w, y: this.lot.y + s.y, lit: true })
+      const l = stand({ id: `a${this.lot.i}.${this.climb}.${s.row}.${s.col}`, x0: this.lot.s + s.x, x1: this.lot.s + s.x + s.w, y: this.lot.y + s.y, lit: true, thick: s.h })
       if (s.ride) this.rides.push({ ledge: l, y0: this.lot.y + s.y, y1: this.lot.y + s.ride.y })
     }
     if (!said.length || !here) return

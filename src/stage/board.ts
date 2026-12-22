@@ -4,7 +4,6 @@
  * of the shape (src/world/shape.ts), so both agree on where a letter stands.
  */
 import type { Shape } from '../world/shape'
-import type { Rect } from './plan'
 
 export interface Cell {
   row: number
@@ -20,10 +19,16 @@ export interface Board {
   spot(row: number, col: number): { x: number; y: number }
   /** none of them is turning any more */
   still?(): boolean
+  /**
+   * Something big in the street says or plays what is printed itself: every line, counted from 0, at the moment it's there, and the program waits for it.
+   * `stands`: everything printed so far is simply there, for stepping through by hand.
+   */
+  heard?(line: string, n: number): Promise<void>
+  stands?(screen: string): void
   /** on the lower beam of the sign, right over this one: the flame's light falls on it from there. null when they don't hang under a sign */
   over?(row: number, col: number): { x: number; y: number } | null
-  /** what hangs small under the sign right now, with its ropes, as a box on the page. null: nothing */
-  low?(): Rect | null
+  /** how far down on the page it reaches while it hangs small under a sign, null while nothing hangs there */
+  readonly low?: number | null
   /** right at last: it turns solid. false takes the light away again */
   solid(on: boolean): void
   /** a moth sits down on one of them, or leaves */
