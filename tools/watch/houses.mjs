@@ -236,7 +236,7 @@ async function playHouse(browser, id) {
   const cover = async when => { for (const c of (await look(true)).covered) { const key = `${climb} ${c.replace(/\d+ dots/, '')}`; if (seen.has(key)) continue; seen.add(key); await wrong(`code covered ${when}`, c) } }
 
   try {
-    await page.goto(address(id), { waitUntil: 'load', timeout: 60000 })
+    await page.goto(address(id), { waitUntil: 'load', timeout: 240000 })
     let s = await until(q => q.up && !q.scene, 60000, 'the game never came up')
     if (s.i < 0) throw new Trouble(`this house doesn't stand on the island that opened (${s.island})`)
     if (!book) { book = (await page.evaluate(answersOf, [id]))[id]; answers[id] = book }

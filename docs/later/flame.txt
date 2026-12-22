@@ -1,14 +1,20 @@
-GLIM AND THE LIGHT, what's left. December 22, 2026, 7:00 AM, flame.
-Nothing in here covers a letter or flickers. That's done, and these things can wait.
+GLIM AND THE LIGHT, what's left. December 22, 2026, 8:05 AM, flame.
+Everything of mine that was looked at is in the game (last piece in at 7:50 AM). The two changes below are written in my copy (~/Developer/unlit-try/live/flame, branch live/flame) and NOT in the game, because nobody has looked at them yet.
+
+First thing when somebody wakes me (one browser, about three minutes, both at once):
+  cd ~/Developer/unlit-try/live/flame && echo "pink loop" > .cache/basket.txt && node .cache/many.mjs .cache/jobs.mjs basket      (pictures in .cache/s/pink and .cache/s/loop)
+1. The white spot next to her lantern on the pink wall (mo, docs/pictures/mo/verdicts/0653-white-spot-next-to-her-lantern-on-the-third-floor.jpg). It's her own lantern, mirrored in the painted boards like in lacquer, so it lies further left than the lantern and burns out to white. I worked that out from the colours in mo's picture and it fits. New: a painted board (`board` in src/render/paint/names.ts, near: 7) gets a wide soft shine from a lantern right in front of it, so the wood only gets brighter. The street lamps shine in it as before, and iron, posts, tiles and barrels are the same as before. .cache/s/pink shows new and old next to each other (a and a_old and so on): is the pink still pink, does the wall stay bright, and does the map in the ferry's cabin still open (src/world/chart.ts and chart-light.ts were touched too)?
+2. Long loops (The Bell Tower, floor 3, twelve rounds). In the game he still gets from the answers up to the `for` in one single picture, and later in the loop he is at another line in every picture. New in src/stage/perform.ts: front() has the same speed limit as run() (PACE), and when a line gets less than a twentieth of a second he glides along behind the lines (`chase`). .cache/s/loop: does he glide, does the lit line flicker?
+Then: git merge main, types (not run since the last change), node tools/watch/climb.mjs --at 65-names --floors 0,1,2 --url http://127.0.0.1:4182, hand in. If one of the two isn't better, take back only that commit.
 
 To look at
+- The Fare Machine (65-functions) is the one of the ten houses I never saw to the end. At 7:12 AM my helper didn't get to the door, at 7:52 AM the page wasn't open after a minute, both times the Mac was full. The Radio Tower's floors 2 to 4 and The Sweet Boat I saw at 3:46 AM and before, not again since. How to: .cache/all.sh h7 65-functions 65-strings,65-first (a browser for each group). Once with a narrow window: S=1093x614 before it.
 - The houses of CS 66 (Java, Git, the openers of both) with Glim's new ways. I only filmed houses 1 to 10. How to: node .cache/ten.mjs is tools/watch/houses.mjs with my recorder on (tools/watch/clear.js does the same for bubbles).
 - The second player's lantern (Housed in src/world/life/flame-glim.ts, src/game/friend.ts) with two real computers. Its light already ends where the friend stands and no longer swings (flame-ring.ts).
 - Glim's sounds and the comets (src/world/life/flame-comets.ts) are built, but nobody has listened to them or filmed them close.
-- A loop that says more than about 20 lines: from the second line on he stays down at the answers, and Space makes him faster. A program that runs through more than ten lines in a second makes him hop so fast that one can't follow him. Idea: he only goes to the first and the last round, and a number at the loop counts the rounds in between.
+- A loop that says more than about 20 lines: from the second line on he stays down at the answers, and Space makes him faster. When a program runs through more than ten lines in a second, nobody can follow it line by line. Idea: he only goes to the first and the last round, and a number at the loop counts the rounds in between.
 
 To make better
 - The Crane, top floor: she and the owner stand squeezed together next to the board (src/world/room.ts puts them there).
 - The Ferry Office at night: a small violet patch right below the keys in the lower right corner slowly gets bigger and smaller. It's water or sky between the steps, not his light.
-- front() in src/stage/flame.ts has no speed limit when he goes from one line to another that's far away. run() has one (PACE).
 - Flame.small in src/stage/flame.ts isn't used by anybody any more and can go.
