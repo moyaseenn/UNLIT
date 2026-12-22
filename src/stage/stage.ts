@@ -150,12 +150,14 @@ export class Stage {
   }
   /** something about the board or the paper is different now */
   onBoard?: () => void
+  /** Will values hang beside the order? */
+  get lit(): boolean { return !!this.need.lamps }
   /** The board hangs there on the screen now (its four corners), so the letters and the order go along. */
   layOn(corners: readonly Spot[]): void {
     const b = this.board(), m = lay({ x: b.x, y: b.y, wide: b.wide, high: b.rows * b.row }, corners)
     if (m === this.laid) return
     this.laid = m
-    for (const el of [this.code, this.slip, this.nights.el]) { el.style.transformOrigin = m ? `${-el.offsetLeft}px ${-el.offsetTop}px` : ''; el.style.transform = m ?? '' }
+    for (const el of [this.code, this.slip, this.nights.el, this.wire.el]) { el.style.transformOrigin = m ? `${-el.offsetLeft}px ${-el.offsetTop}px` : ''; el.style.transform = m ?? '' }
   }
   private laid: string | null = null
 
@@ -195,7 +197,7 @@ export class Stage {
       this.slip.style.transform = this.laid ?? ''
     }
     const busy = !this.big && !this.slip.hidden && !this.slip.classList.contains('away')
-    this.wire.place(p.wire.x1 - p.wire.x0, p.wire.y1 - p.wire.y0, Math.max(13, p.u * 2.62), busy ? this.slip.offsetLeft + this.slip.offsetWidth - p.wire.x0 + p.u * 2 : 0)
+    this.wire.place(p.wire.x1 - p.wire.x0 - (this.big ? 0 : p.u * 6.5), p.wire.y1 - p.wire.y0, Math.max(13, p.u * 2.62), busy ? this.slip.offsetLeft + this.slip.offsetWidth - p.wire.x0 + p.u * 2 : 0)
     this.onBoard?.()
   }
 
@@ -250,9 +252,9 @@ export class Stage {
     el.style.bottom = `${this.plan.h - text.y1 + u}px`
     el.firstElementChild!.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(o.note), 'tlr', Math.max(2, u * 0.34))
     el.style.transform = 'rotate(1.4deg)'
-    // Where it would lie over the code it goes to the other side, over the pavement.
-    const r = el.getBoundingClientRect(), rows = this.editor.code.split('\n').map((t, i) => (t.trim() ? this.editor.box(i + 1) : null))
-    if (rows.some(b => b && b.y1 > r.top && b.y0 < r.bottom && b.x1 > r.left && b.x0 < r.right)) { el.style.right = ''; el.style.left = `${this.plan.front.x0}px`; el.style.bottom = `${u * 1.5}px` }
+    // Where it would lie over the code, or over what is still to be written, it goes to the other side, over the pavement.
+    const r = el.getBoundingClientRect(), rows = Math.max(this.need.lines, this.editor.code.split('\n').length), end = text.x0 + (FACE.left + this.need.cols * LETTER) * this.plan.code
+    if (r.top < text.y0 + rows * this.plan.row && r.left < end) { el.style.right = ''; el.style.left = `${this.plan.front.x0}px`; el.style.bottom = `${u * 1.5}px` }
     el.animate([{ transform: 'translateX(60px) rotate(9deg)', opacity: 0 }, { transform: 'rotate(.2deg)', opacity: 1, offset: 0.7 }, { transform: 'rotate(1.4deg)' }], { duration: 300, easing: 'ease-out' })
     el.addEventListener('pointerdown', () => this.onScrap?.())
     this.scrapEl = el
