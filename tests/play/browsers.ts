@@ -122,6 +122,8 @@ async function main(): Promise<number> {
     build: { outDir: join(SCRATCH, 'page'), emptyOutDir: true, rolldownOptions: { input: join(ROOT, 'tests/play/index.html') } },
   })
 
+  // The Mac has a line for test browsers, and whoever closes their last one goes to its end. One that does nothing holds the place, or a scenario that restarts thirty times waits thirty times.
+  const place = await chromium.launch({ channel: 'chromium', headless: true })
   let passed = 0
   const failed: string[] = []
   for (const browser of names) {
