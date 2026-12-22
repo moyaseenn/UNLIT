@@ -36,6 +36,8 @@ const LIFT = 1.1, SHOUT = 1.35, KEY = 2.1
 /** whoever stands still for so long after that sees the arrow */
 const STILL = 3
 const LOST = 5
+/** and whoever stops again somewhere on the way gets it back this soon, without anybody calling */
+const RESTS = 3
 /** whoever has got up once this evening finds the way alone. After so many seconds without coming closer the keys come back, and stay until they're up */
 const STUCK = 4
 
@@ -138,7 +140,7 @@ export class Guide {
       this.twice = true; this.idle = 0; this.waved = this.t; this.best = this.from = this.back = far; this.knows = false; this.stood = { x: b.x, y: b.y }; if (call.again) this.shout(who, call.again)
     }
     if (far > this.back) this.back = far; else if (this.back - far > 1.5) { this.knows = true; this.asks = false; this.back = far }
-    this.rest = b.on && Math.abs(b.vx) < 0.3 ? this.rest + dt : 0; if (this.rest > LOST && !this.asks) { this.asks = true; this.rested = b.x; this.knows = false; this.back = far } else if (this.asks && Math.abs(b.x - this.rested) > 3) this.asks = false
+    this.rest = b.on && Math.abs(b.vx) < 0.3 ? this.rest + dt : 0; if (this.rest > RESTS && !this.asks) { this.asks = true; this.rested = b.x; this.knows = false; this.back = far } else if (this.asks && Math.abs(b.x - this.rested) > 3) this.asks = false
     const wave = this.t - this.waved, still = Math.abs(b.x - this.stood.x) < 0.6 && Math.abs(b.y - this.stood.y) < 1
     w.also = (side > 4 || Math.abs(high) > 6) && side < 40 && !door && (wave < 6 || this.idle < 1.5 || (still && wave < 16)) ? { s: who.along, y: who.at.y } : null
     // they wait on a floor of the house we stand in front of: the keys say how to get up there, however near it is already. Anywhere else it's only which way
