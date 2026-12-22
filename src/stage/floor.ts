@@ -15,7 +15,7 @@ import type { RepoView, RunReport } from '../engine/types'
 import { compare, shapeOf, type Shape } from '../world/shape'
 import { lastSaid } from './album'
 import { Desk, runKey } from './desk'
-import { codeOf, play as playOpener } from './openers'
+import { codeOf, needOf, play as playOpener } from './openers'
 import { Left } from './pick'
 import { readingTime } from './say'
 import { linesOf, Scene, Stopped, type Host } from './scene'
@@ -55,6 +55,7 @@ export class Floor extends Desk {
     addEventListener('resize', refit)
     try {
       stage.editor.setup({ lang: spec.lang, closing: false })
+      stage.expect(needOf(spec))
       // Somebody who wrote here before comes back to their own lines, not to the small game before them.
       const well = spec.opener && s.host.draft(spec.id) === null ? await this.open() : true
       await this.write(well)
@@ -87,7 +88,6 @@ export class Floor extends Desk {
     host.board.want(null)
     host.board.got(null)
     e.setup({ fixed: true })
-    stage.expect(codeOf(o))
     e.write(codeOf(o))
     stage.code.classList.add('fixed')
     await this.unfold(spec.folder)
@@ -122,7 +122,6 @@ export class Floor extends Desk {
     const n = spec.task.checks.length
     host.board.got(null)
     host.board.moth(null)
-    stage.expect(spec.starter, spec.answers[0] ?? '')
     const kept = host.draft(spec.id), gaps = kept !== null && spec.holes ? refill(spec.starter, spec.holes, kept) : null
     if (kept !== null && (gaps || !spec.holes)) e.write(kept, gaps)
     else e.write(spec.starter, spec.holes)
