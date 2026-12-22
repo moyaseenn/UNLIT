@@ -440,7 +440,6 @@ export class Floor extends Desk {
     s.here()
     const out = linesOf(ran.out)
     host.board.got(out.length ? shapeOf(out.join('\n'), true) : null)
-    await host.perform?.(out, bad.night)
     if (i >= 0) stage.nights.put(i, 'fail')
     host.sound('fail')
     stage.slipAway(false)

@@ -25,6 +25,12 @@ export interface Asked {
 }
 
 export async function ask(s: Scene, question: string, truth: string, o: Asked = {}): Promise<boolean> {
+  return (await slip(s, question, truth, o)).ok
+}
+/** Somebody only says what they think will come. Nothing says yet whether it's right. */
+export const typeIn = async (s: Scene, question: string): Promise<string> => (await slip(s, question, null)).said
+
+async function slip(s: Scene, question: string, truth: string | null, o: Asked = {}): Promise<{ ok: boolean; said: string }> {
   const { stage } = s
   const size = ticketSize(stage) * 1.12
   const at = s.asks(question, size * 2.2, size * 7)
@@ -56,6 +62,7 @@ export async function ask(s: Scene, question: string, truth: string, o: Asked = 
   box.focus()
   try {
     const said = await s.until(typed(s, box))
+    if (truth === null) { box.blur(); s.host.sound('paper'); await s.rest(240); return { ok: true, said: said.trim() } }
     const got = read(said, truth, o), ok = got !== null
     s.host.sound(ok ? 'right' : 'wrong')
     stage.flame.mood = ok ? 'proud' : 'flat'
@@ -79,7 +86,7 @@ export async function ask(s: Scene, question: string, truth: string, o: Asked = 
     if (says) s.glim(says, [paper])
     if (says || !ok) await s.stay()
     else await s.rest(near ? 2400 : 1200)
-    return ok
+    return { ok, said }
   } finally {
     el.remove()
     stage.glim.hide()

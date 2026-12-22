@@ -13,6 +13,9 @@ Each JSON row on the left is one reply; a prompt row is what must be on the
 screen by then. On the right a file is supplied, and the program may have to
 save another and read it back. The last row names text the file must hold (or,
 `# Shown exactly`, the screen must show) down to the spaces nobody can see.
+
+A build has both, values that hang there and somebody who types. There the
+setup is ordinary Python, and each reply is a comment of its own: # Typed "50"
 """
 import builtins
 import io
@@ -145,6 +148,7 @@ class Script:
         head, *rows = setup.split('\n')
         self.ordinary = head != '# Scripted input' and not head.startswith('# Memory file ')
         if self.ordinary:
+            self.replies = [json.loads(row.removeprefix('# Typed ')) for row in (head, *rows) if row.startswith('# Typed ')]
             return
         if head != '# Scripted input':
             self.source = head.removeprefix('# Memory file '), json.loads(rows.pop(0))
