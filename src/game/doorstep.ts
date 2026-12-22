@@ -72,14 +72,14 @@ export class Doorstep {
 
   /** who is saying hello right now, and for how long you've been standing near somebody new */
   private hello: Folk | null = null; private beside = 0
-  /** Whoever you come near looks up and says hello, once. Not to somebody who only falls or runs past, and nobody talks on behind your back. */
+  /** Whoever you come near looks up and says hello, once. Not to somebody who only falls or runs past, or still stands in front of their face, and nobody talks on behind your back. */
   private step(dt: number): void {
     const { g } = this, w = g.world; if (!g.busy) w.closer = g.scene ? 0 : this.two ? 1 : g.guide.climbs ? 0.8 : g.hints.box('door') ? 1 : 0 // two who talk are worth a closer look. While somebody writes it stays as it was, so the way back out ends where it's needed
     if (g.busy || g.scene || !w.island) return
     const b = w.body, { hello } = this
     if (hello && g.guide.talk.on !== hello) this.hello = null; else if (hello && (Math.abs(hello.along - b.x) > NEAR + 2.5 || Math.abs(hello.at.y - b.y) > 3)) { g.guide.talk.hide(); this.hello = null }
     const i = w.island.strip.lotAt(w.body.x).i, o = w.places[i]?.owner; if (!o || !this.dark(i)) { this.beside = 0; return }
-    const id = w.island.lots[i]!.id, near = !!b.on && Math.abs(o.along - b.x) < NEAR && Math.abs(o.at.y - b.y) < 2.5; this.beside = near ? this.beside + dt : 0
+    const id = w.island.lots[i]!.id, gap = Math.abs(o.along - b.x), near = !!b.on && gap < NEAR && gap > 0.6 && Math.abs(o.at.y - b.y) < 2.5; this.beside = near ? this.beside + dt : 0
     if (this.greeted.has(id) || this.beside < 0.3 || (g.guide.talk.on && g.guide.talk.on !== o)) return
     this.greeted.add(id); if (g.book.mine(id) > 0) return // they know you by now
     this.hello = o; g.guide.says(o, places.get(id)!.arrive)
