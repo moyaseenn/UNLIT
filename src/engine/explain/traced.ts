@@ -280,6 +280,8 @@ function spoken(k: Look, h: Heard, s: Spot): Finding | undefined {
     return finding(k, known ? 'wrong-hook' : 'plain-moth', [at && `${L} takes the one in place ${tick(at)} and gets ${gave}. ${need}`, `${L} takes ${source(k, x)} and gets ${gave}. ${need}`], spare ?? (h.java ? 'Places count from `0`. Say in words which one you mean, then count to it.' : ['Places count from `0`, and `-1` is the last one. Say in words which one you mean, then count to it.', 'Places count from `0`. Say in words which one you mean, then count to it.']), sit(x))
   }
   if (x.k === 'call') return finding(k, 'plain-moth', [did && `${L} works out ${did} and gets ${gave}. ${need}`, `${L} works out ${source(k, x)} and gets ${gave}. ${need}`], spare ?? tonight(k), sit(x))
+  // It is right, and something else on that line is not.
+  if (need === needs(k, gave)) return undefined
   if (x.k === 'name' || x.k === 'attr') return finding(k, 'plain-moth', [`${L} uses ${source(k, x)}, and tonight that is ${gave}. ${need}`], spare ?? tonight(k), sit(x))
   return undefined
 }

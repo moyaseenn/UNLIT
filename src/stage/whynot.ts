@@ -95,6 +95,11 @@ export function whyNot(typed: string, l: Line): string | undefined {
       if (/\band\b/.test(p) && l.truth === 'False' && is('True')) return 'One of them is a no. `and` wants two times yes.'
       if (/ in /.test(p) && !/\bnot\b/.test(p) && /^(?:True|False)$/.test(l.truth) && is(l.truth === 'True' ? 'False' : 'True')) return l.truth === 'True' ? 'I look at every one of them, and it is there.' : 'I look at every one of them, and it is not there.'
       if (/!=/.test(p) && /^(?:True|False)$/.test(l.truth) && is(l.truth === 'True' ? 'False' : 'True')) return `\`!=\` asks if they are different, and they are${l.truth === 'True' ? '' : ' not'}.`
+      // only one half of it: the whole thing with the numbers in it
+      if (sign && sign !== '==' && x !== undefined && y !== undefined && [a, b].some(t => /^["'\d]/.test(t) && alone(work(t, l.held)))) {
+        const own = (t: string): string => shown(l.held.get(t) ?? t), name = [a, b].find(t => l.held.has(t))
+        return typeof x === 'string' ? `I put both together, \`${own(a)}\` and \`${own(b)}\`.` : `The whole sum is \`${own(a)} ${sign} ${own(b)}\`${name ? `, because \`${name}\` is \`${own(name)}\`` : ''}.`
+      }
       const flat = work(p, l.held, true)
       if (flat !== undefined && flat !== work(p, l.held) && alone(flat)) return '`*` and `/` go first, and then `+` and `-`.'
       const [, row = '', place = ''] = /^(\w+)\[(\d+)\]$/.exec(p) ?? [], all = literal(l.held.get(row) ?? ''), letters = value(l.held.get(row))

@@ -479,7 +479,7 @@ export class Site extends Desk {
     }
     if (!ran.error) return true
     const report: RunReport = { ok: false, checks: never ? [] : [{ index: 0, ok: false, gotText: ran.out, wantText: '', error: ran.error }], error: never ? ran.error : undefined, trace: ran.trace, traceIndex: 0, work: 0, ms: 0 }
-    this.said = explain({ task: s.spec.task, code, report, lang: 'python', history: this.history })
+    this.said = explain({ task: s.spec.task, code, report, lang: 'python', history: this.history, given: Object.keys(night.values ?? {}) })
     const it = cause && (await s.until(cause))
     if (it?.line) this.said = { ...it, say: together(this.said.say, it.say) }
     this.history.push(code)

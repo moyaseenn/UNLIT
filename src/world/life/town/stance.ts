@@ -40,7 +40,7 @@ const WAYS: Record<Way, (x: number) => [Rest | null, Rest | null, Body]> = {
 const HABITS = {
   neck: (x: number): [Rest, Body] => [rest([-0.07, 0.9 + 0.01 * Math.sin(x * 9), 0.128], [0.3, 0.35, 1], LOOSE, [0.3, 0, -1]), { nod: -4, tilt: -6 }],
   scratch: (x: number): [Rest, Body] => [rest([-0.045, 1.045 + 0.008 * Math.sin(x * 21), 0.158 + 0.006 * Math.cos(x * 21)], [0.25, 0.1, 1], { closed: 0.55 }, [0, -0.3, -1]), { nod: -3, tilt: -7 }],
-  hat: (): [Rest, Body] => [rest([0.02, 1.08, 0.2], [0.1, -0.2, 1], { closed: 0.6 }, [0, 0, -1]), { nod: 3 }],
+  hat: (): [Rest, Body] => [rest([0.085, 1.03, 0.222], [0.1, -0.35, 1], { closed: 0.55 }, [-0.45, 0.1, -1]), { nod: 3 }], // the thumb under its edge, the fingers in front of it
 }
 /** On the way from one place to the next a hand first comes out beside them, so it never goes through a belly */
 const BESIDE = rest([0.12, 0.585, 0.24], [-0.6, -0.4, 0.8], LOOSE, [-0.6, 0, -1])
