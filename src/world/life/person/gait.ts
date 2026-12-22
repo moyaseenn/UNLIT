@@ -7,7 +7,7 @@ import { CHILD, type Frame } from './frame'
 
 const rad = Math.PI / 180, HEEL = 0.08, LEG = CHILD.hip[0] - CHILD.ankle
 /** the smaller one of two, without a corner where they change places */
-export const softMin = (a: number, b: number): number => -Math.log(Math.exp(-a * 70) + Math.exp(-b * 70)) / 70 + 0.0099
+export const softMin = (a: number, b: number): number => Math.min(a, b) - Math.log(1 + Math.exp(-Math.abs(a - b) * 70)) / 70 + 0.0099
 
 export class Gait {
   /** how much longer their legs are than our girl's */
