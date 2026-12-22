@@ -251,9 +251,9 @@ export class House {
   /** The dark underside of a roof, so nobody looks through it: the same surface, a little lower. */
   under(P: (u: number, v: number) => V3, mat = 'dark', nu = 6, nv = 3, off = 0.03): this { const N = (u: number, v: number): V3 => { const e = 0.01, a = P(Math.min(1, u + e), v), b = P(Math.max(0, u - e), v), c = P(u, Math.min(1, v + e)), d = P(u, Math.max(0, v - e)); return norm(cross(sub(a, b), sub(c, d))) }, big = len(sub(P(1, 0), P(0, 0))), high = len(sub(P(0.5, 1), P(0.5, 0))); return this.put([`${mat} planks`, { ink: 1.6 }], cloth((u, v) => mad(P(u, v), N(u, v), -off), nu, nv, 0.05, [big, high]), { name: 'under' }) }
   /** A round roof of layers, like a hat somebody sat on: rings [radius, height] from the brim to the tip, bent over to one side. */
-  hat(x: number, z: number, rings: V2[], o: { n?: number; bend?: V2; mats?: readonly string[]; teeth?: number } = {}): this {
+  hat(x: number, z: number, rings: V2[], o: { n?: number; bend?: V2; mats?: readonly string[]; teeth?: number; /** how far each layer sticks out over the one below */ flare?: number } = {}): this {
     const n = o.n ?? 14, mats = o.mats ?? this.pal.roof, bend = o.bend ?? [0, 0], y0 = rings[0]![1], y1 = rings[rings.length - 1]![1], F = (p: V3): V3 => { const t = clamp((p[1] - y0) / (y1 - y0)), q = t * t; return [p[0] + x + bend[0] * q, p[1] + bend[1] * q * t, p[2] + z] }, r = this.r
-    for (let j = 0; j + 1 < rings.length; j++) { const [ra, ya] = rings[j]!, [rb, yb] = rings[j + 1]!, d = Array.from({ length: n }, () => r.s(o.teeth ?? 0.05)), flare = 0.08
+    for (let j = 0; j + 1 < rings.length; j++) { const [ra, ya] = rings[j]!, [rb, yb] = rings[j + 1]!, d = Array.from({ length: n }, () => r.s(o.teeth ?? 0.05)), flare = j ? (o.flare ?? 0.08) : 0.08
       this.put([`${mats[j % mats.length]} board`, { wear: 0.8, lines: 0.6, ink: 1.7 }], moved(lathe([[ra * 0.9, ya - 0.03], [ra + flare, ya - 0.07], [ra + flare * 0.9, ya + 0.03], [mix(ra, rb, 0.5) + 0.015, mix(ya, yb, 0.5)], [rb, yb + 0.02]], n, r.f(0, 20), 0, 0, { wob: (i, k) => (k < 3 ? [d[i]! * 0.5, d[i]! + (i % 2 ? -0.05 : 0.03)] : [0, 0]), capTop: j === rings.length - 2 }), F), { crease: 32, name: 'hat' }) }
     return this
   }
@@ -293,11 +293,11 @@ export class House {
   }
 
   // ------------------------------------------------------------------ and all of it on the street
-  draw(k: Kit): void {
+  *draw(k: Kit): Generator<void> {
     const m = new Make(k.p, 3)
-    m.pieces(this.list, this.rules)
+    for (let i = 0; i < this.list.length; i += 5) { { const some = this.list.slice(i, i + 5), rules: Record<string, Rule> = {}; for (const q of some) rules[q.name] = this.rules[q.name]!; m.pieces(some, rules) }; yield }
     m.under(0, 0, 0.2, 11.4, 4.4)
-    for (const f of this.late) f(m, k)
+    for (const f of this.late) { f(m, k); yield }
     for (const l of this.lamps) k.lamp(...l.at, l.r, l.halo ?? 0, 0, l.only)
     k.n.veils.push(...m.veils)
     for (const q of this.holds) holds(k, ...q)

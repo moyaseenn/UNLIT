@@ -10,6 +10,7 @@
  */
 import { FACE, FLOOR, House, OUTLINES, UP, WALLS, WOODS, ROOFS, Z, add, beam, bolt, clamp, cord, curve, cut, dice, fix, lathe, len, loaf, mad, mix, moved, norm, oval, ring, rod, shift, slab, sub, thing, turnY, turnZ, chain, wood, TAU, DEG, cloth, type Pal } from './house'
 import type { Front } from '../../front'
+import type { Kit } from '../../kit'
 import type { V2, V3 } from '../../pen'
 import { DOOR } from '../../lot'
 
@@ -121,7 +122,7 @@ export function turret(h: House, x: number, z: number, R: number, y0: number, y1
   const r = h.r, wallMat = o.wall ?? h.pal.trim, n = 9
   for (let i = 0; i < n; i++) { const a0 = -100 + (i * 200) / n, a1 = -100 + ((i + 1) * 200) / n, am = ((a0 + a1) / 2) * DEG, half = R * Math.sin(((a1 - a0) / 2) * DEG) + 0.01; h.put([`${wallMat} board`, { wear: r.f(0.6, 1.3), lines: 0.4, ink: 1.1 }], moved(cut([[-half, y0 - r.f(0, 0.08)], [half, y0 - r.f(0, 0.08)], [half * 1.04, y1], [-half * 1.04, y1]], -0.08, r.f(0, 0.025), 0.02, 90), chain((p): V3 => [p[0], p[1], p[2] + R * Math.cos(((a1 - a0) / 2) * DEG)], turnY(am / DEG), shift([x, 0, z]))), { crease: 38, name: 'board' }) }
   // the cone it stands on, down to the wall
-  h.put([`${h.pal.wood} planks`, { ink: 1.8, wear: 0.3 }], lathe([[R * 0.12, y0 - R * 1.15], [R * 0.52, y0 - R * 0.72], [R * 0.95, y0 - 0.26], [R + 0.16, y0 - 0.14], [R + 0.17, y0 + 0.02], [R - 0.05, y0 + 0.05]], 14, 0, x, z), { crease: 40, name: 'corbel' })
+  h.put([`${h.pal.wood} planks`, { ink: 1.8, wear: 0.3 }], lathe([[R * 0.12, y0 - R * 1.15], [R * 0.52, y0 - R * 0.72], [R * 0.95, y0 - 0.26], [R + 0.07, y0 - 0.14], [R + 0.08, y0 - 0.02], [R - 0.05, y0 + 0.0]], 14, 0, x, z), { crease: 40, name: 'corbel' })
   for (const a of o.windows ?? [0]) { const F = chain(turnY(a), shift([x, 0, z])), at = (S) => moved(S, F), f = R + 0.02, w = 0.62, y = mix(y0, y1, 0.22), hh = (y1 - y0) * 0.56
     h.put([`${h.pal.glass ?? 'glass'} skin`, { lines: 0, ink: 0.6 }], at(cut([[-w / 2, y], [w / 2, y], [w / 2, y + hh], [-w / 2, y + hh]], f, f + 0.04, 0)), { name: 'pane' })
     for (const q of [[[-w / 2 - 0.08, y - 0.02], [-w / 2 - 0.08, y + hh]], [[w / 2 + 0.08, y - 0.02], [w / 2 + 0.08, y + hh]]]) h.put([`${h.pal.wood2 ?? h.pal.wood} planks`, { ink: 1.5 }], at(beam([q[0]![0], q[0]![1], f + 0.05], [q[1]![0], q[1]![1], f + 0.05], 0.17, 0.2, Z, { bevel: 0.03 })), { crease: 38, name: 'bar' })
@@ -129,7 +130,7 @@ export function turret(h: House, x: number, z: number, R: number, y0: number, y1
     h.put([`${h.pal.wood2 ?? h.pal.wood} planks`, { ink: 1 }], at(beam([0, y, f + 0.05], [0, y + hh, f + 0.05], 0.07, 0.07, Z, { bevel: 0.015 })), { crease: 38, name: 'bar' }) }
   const a = (o.windows ?? [0])[0]! * DEG; h.lamp(x + Math.sin(a) * (R + 0.9), mix(y0, y1, 0.5), z + Math.cos(a) * (R + 0.9), 2.6)
   h.put([`${h.pal.wood} planks`, { ink: 1.7 }], lathe([[R - 0.02, y1 - 0.16], [R + 0.16, y1 - 0.12], [R + 0.2, y1 + 0.04], [R - 0.02, y1 + 0.06]], 16, 0, x, z), { crease: 40, name: 'corbel' })
-  const kind = o.kind ?? 'witch', H = o.hat ?? R * (kind === 'witch' ? 2.6 : kind === 'onion' ? 2.3 : 1.5), b = kind === 'witch' ? (o.bend ?? 0.35) : 0; h.hat(x, z, kind === 'onion' ? [[R + 0.3, y1], [R * 1.16, y1 + H * 0.16], [R * 1.1, y1 + H * 0.36], [R * 0.76, y1 + H * 0.56], [R * 0.3, y1 + H * 0.74], [0.04, y1 + H * 1.05]] : kind === 'cap' ? [[R + 0.45, y1], [R * 0.95, y1 + H * 0.34], [R * 0.6, y1 + H * 0.68], [0.05, y1 + H * 1.05]] : [[R + 0.42, y1], [R * 0.98, y1 + H * 0.2], [R * 0.68, y1 + H * 0.42], [R * 0.42, y1 + H * 0.66], [R * 0.18, y1 + H * 0.88], [0.03, y1 + H * 1.05]], { bend: [b, -0.05], teeth: 0.05 })
+  const kind = o.kind ?? 'witch', H = o.hat ?? R * (kind === 'witch' ? 2.6 : kind === 'onion' ? 2.3 : 1.5), b = kind === 'witch' ? (o.bend ?? 0.35) : 0; h.hat(x, z, kind === 'onion' ? [[R + 0.3, y1], [R * 1.16, y1 + H * 0.16], [R * 1.1, y1 + H * 0.36], [R * 0.76, y1 + H * 0.56], [R * 0.3, y1 + H * 0.74], [0.04, y1 + H * 1.05]] : kind === 'cap' ? [[R + 0.45, y1], [R * 0.95, y1 + H * 0.34], [R * 0.6, y1 + H * 0.68], [0.05, y1 + H * 1.05]] : [[R + 0.42, y1], [R * 0.98, y1 + H * 0.2], [R * 0.68, y1 + H * 0.42], [R * 0.42, y1 + H * 0.66], [R * 0.18, y1 + H * 0.88], [0.03, y1 + H * 1.05]], { bend: [b, -0.05], teeth: 0.05, flare: kind === 'onion' ? 0.02 : 0.08 })
   const brim = h.lean([x, y1, z]); h.holds.push([brim[0] - R - 0.3, brim[0] + R + 0.3, y1 + 0.03])
   h.put(['brass metal', { wear: 0.3, ink: 1.4 }], lathe([[0.02, y1 + H * 1.0], [0.05, y1 + H * 1.05], [0.11, y1 + H * 1.05 + 0.1], [0.04, y1 + H * 1.05 + 0.2], [0.01, y1 + H * 1.05 + 0.42]], 8, 0, x + b, z), { crease: 70, name: 'tip' })
 }
@@ -149,7 +150,8 @@ export function steps(h: House, w: Wall, x0: number, x1: number, y: number, top:
 }
 
 const HOME = ['cat', 'plant', 'books', 'lamp', 'clock', 'curtain', 'sleeper', 'hat', 'cups', 'ship', 'globe', 'shelf', 'woman', 'jars']
-export function build(id: string, name: string, d: Design): House {
+/** A house, a floor at a time. */
+export function* build(id: string, name: string, d: Design): Generator<void, House> {
   const pal: Pal = { wood: WOODS[d.wood], wood2: d.wood2 ? WOODS[d.wood2] : undefined, trim: WALLS[d.trim] ?? d.trim, roof: ROOFS[d.roof] }, r0 = dice(id + 'bend')
   const h = new House(id, pal, { lean: d.lean ?? r0.pick([-1, 1]) * r0.f(1.7, 2.9), belly: d.belly ?? r0.pick([1, 1, -1]) * r0.f(0.1, 0.24), sag: d.sag ?? r0.f(0.12, 0.3) }), r = h.r
   const paints = (w: Wall): Wall => [w[0], ...w.slice(1).map(c => WALLS[c] ?? WOODS[c] ?? c)] as Wall, W = d.walls.map(paints)
@@ -174,14 +176,17 @@ export function build(id: string, name: string, d: Design): House {
   h.lamp(-1.7, 1.9, 2.4, 3.9)
   h.door({ kind: d.door ?? 'arch' }); h.sign(name, { mat: d.signMat, text: d.text, y: 2.98 })
   h.then((_, k) => k.wallLamp(2.36, 2.14, 0.02, 0.7, 4.0))
+  yield
   // ---- the ledge over the door, on two bent struts
   h.deck(1.7, 5.2, 3.6); for (const x of [1.98, 4.94]) h.strut(x, 3.6)
+  yield
   // ---- the first floor
   wall(h, W[1]!, -5.1, 5.1, 3.46, 7.08, z1)
   if (W[1]![0] === 'timber' || W[1]![0] === 'plaster') frame(h, W[1]![0] === 'timber' ? [-4.9, -3.12, 0.05, 3.15, 4.92] : [-4.9, 4.92], 3.5, 6.78, z1, { brace: W[1]![0] === 'timber' ? [r() < 0.5 ? [-2.85, -0.25] : [-0.2, -2.85], r() < 0.5 ? [0.4, 2.85] : [2.85, 0.4]] : [] })
   else for (const s of [-1, 1]) h.timber([s * 4.93, 3.5], [s * 4.92, 6.78], { z: z1 + 0.14, w: 0.44, d: 0.28 })
   const over = d.over ?? 'arch'; if (over === 'arch') h.window(4.12, 3.82, 1.0, 2.15, { z: z1, kind: 'arch', bars: 'cross', sill: false, inside: next(), fat: 0.22 }); else if (over === 'round') h.window(4.1, 4.5, 1.25, 1.25, { z: z1, kind: 'round', inside: next(), fat: 0.22 }); else h.window(4.05, 4.3, 1.15, 1.5, { z: z1, bars: 'cross', box: true, inside: next(), fat: 0.22 })
   const mid = d.mid ?? 'two', shut = W[1]![0] === 'timber' ? undefined : pal.trim; if (mid === 'two') for (const x of [-1.55, 1.6]) h.window(x, 4.75, 0.86, 1.2, { z: z1, inside: athome(), lamp: false, fat: 0.18, shut }); else if (mid === 'one') h.window(0, 4.55, 1.5, 1.4, { z: z1, bars: 'cross', inside: athome(), lamp: false, shut }); else if (mid === 'round') h.window(0.05, 4.45, 1.55, 1.55, { z: z1, kind: 'round', inside: athome(), lamp: false, fat: 0.24 }); else if (mid === 'three') for (const x of [-2.0, 0, 2.0]) h.window(x, 4.6, 0.76, 1.45, { z: z1, kind: 'arch', inside: athome(), lamp: false, fat: 0.17 })
+  yield
   h.lamp(-0.2, 5.2, 3.0, 4.0)
   const bay = d.bay ?? 'box'
   if (bay === 'box') { const a = -5.06, b = -3.42, z = 1.02, y = 4.35, hh = 2.4; for (let i = 0; i < 2; i++) h.put([`${pal.trim} board`, { wear: 0.9, lines: 0.4, ink: 1.3 }], cut([[mix(a, b, i / 2) + 0.01, y], [mix(a, b, (i + 1) / 2) - 0.01, y], [mix(a, b, (i + 1) / 2) - 0.01, y + 0.8], [mix(a, b, i / 2) + 0.01, y + 0.8]], z - 0.08, z + r.f(0, 0.02), 0.02, 90), { crease: 38, name: 'board' })
@@ -191,6 +196,7 @@ export function build(id: string, name: string, d: Design): House {
     for (const x of [a + 0.24, b - 0.24]) h.strut(x, y - 0.02, { z0: z1 + 0.02, out: 0.62, down: 0.7, w: 0.2 }); h.shade(a, b, y - 0.1, z1 + 0.03, 0.8) }
   else if (bay === 'round') h.window(-4.24, 4.75, 1.12, 1.12, { z: z1, kind: 'round', inside: next(), fat: 0.21 }); else h.window(-4.16, 4.35, 0.95, 1.6, { z: z1, bars: 'cross', box: true, inside: next(), fat: 0.2 })
   h.shade(-5.2, -1.7, 6.9, z1 + 0.12, 1.0)
+  yield
   // ---- the ledge on the left, and the second floor
   h.deck(-5.2, -1.7, 7.2); if (bay !== 'box') h.strut(-4.98, 7.2, { z0: z1 }); h.strut(-3.5, 7.2, { z0: z1, down: bay === 'box' ? 0.5 : 0.85 }); h.teeth(-2.9, -1.95, 6.93, 0.95, { every: 0.8, out: 0.12, s: 0.2, still: true })
   jetty(-1.6, 5.1, 7.1, z1, z2)
@@ -201,6 +207,7 @@ export function build(id: string, name: string, d: Design): House {
   else for (const s of [-1, 1]) if (!line || s < 0) h.timber([s * 4.95, 7.08], [s * 4.94, y2], { z: z2 + 0.14, w: 0.42, d: 0.28 })
   const wx = W[2]![0] === 'timber' && !line ? 3.35 : 2.45; h.window(wx, 8.0, 0.95, 1.2, { z: z2, inside: athome(), lamp: false, shut: line ? undefined : pal.trim, fat: 0.19 })
   const high = d.high ?? 'double'; if (high === 'round') h.window(-3.4, 7.62, 1.6, 1.6, { z: z2, kind: 'round', inside: athome(), fat: 0.25 }); else if (high === 'arch') h.window(-3.35, 7.42, 1.3, 1.85, { z: z2, kind: 'arch', sill: false, inside: athome(), fat: 0.23, bars: 'cross' }); else h.window(-3.35, 7.75, 1.4, 1.35, { z: z2, bars: 'cross', inside: athome(), shut: pal.trim, fat: 0.21 })
+  yield
   h.lamp(2.0, 8.9, 3.0, 3.9)
   // ---- the roof
   if (!line) { h.shade(-5.1, 5.1, y2 - 0.12, z2 + 0.12, 0.5, 0.7); h.timber([-5.2, y2 + 0.02], [5.2, y2 + 0.02 + r.s(0.05)], { z: z2 + 0.1, w: 0.38, d: 0.28, n: 4 }) }
@@ -209,6 +216,7 @@ export function build(id: string, name: string, d: Design): House {
   else if (d.outline === 'twins') { crown(h, 'gable', T, -5.12, -0.06, y2, 13.1 + r.f(0, 0.4), z3); crown(h, 'gable', T, 0.06, 5.12, y2, 13.1 + r.f(0, 0.4), z3); for (const x of [-2.6, 2.6]) h.window(x, y2 + 0.75, 1.0, 1.15, { z: z3, kind: 'round', inside: athome(), fat: 0.2, lamp: 2.4 }); for (let i = 0; i < 6; i++) h.put([`${['#8f8465', '#857a5c', '#988c6c'][i % 3]} blocks`, { ink: 1.7, wear: 0.6 }], beam([r.s(0.03), 10.3 + i * 0.64, -0.75], [r.s(0.03), 10.93 + i * 0.64, -0.75], 1.5 * r.f(0.97, 1.05) - i * 0.03, 1.2, Z, { bevel: 0.05 }), { crease: 38, name: 'stack' }) }
   else if (d.outline === 'steps') { steps(h, T, -5.12, 5.12, y2, 13.95, z3); eye(11.4, 1.5, 1.8) }
   else { const U = crown(h, d.outline, T, -5.12, 5.12, y2, 14.15, z3, { wall: !line }); void U; eye(d.outline === 'witch' ? 11.35 : 11.5, 1.3, 1.6) }
+  yield
   h.shade(-3, 3, 10.5, z3 + 0.03, 0.75); h.deck(-3, 3, 10.8); for (const x of [-2.8, -1.65]) h.strut(x, 10.8, { z0: z2, down: 0.9 }); h.teeth(-0.6, 2.75, 10.53, 0.95, { every: 1.1, out: 0.15, s: 0.22, still: true })
   if (d.turret) turret(h, d.turret === 'left' ? -4.55 : 4.55, 0.15, 1.05, 10.9, 13.0, { kind: d.hat, wall: pal.trim, windows: [d.turret === 'left' ? -8 : 8], bend: d.turret === 'left' ? -0.3 : 0.35 })
   for (const x of d.chimney ?? []) h.chimney(x, d.outline === 'long' ? 11.8 : 11.0, 14.7 + r.s(0.5), -1.5, { w: r.f(0.72, 0.95), lean: r.s(0.22), bend: r.s(0.12), smoke: 0.5 })
@@ -218,5 +226,8 @@ export function build(id: string, name: string, d: Design): House {
   return h
 }
 /** A front for the game out of a description. */
-export const front = (id: string, d: Design, bare: Front): Front => ({ draw(k, name) { if (!k.p.paint) return bare.draw(k, name); build(id, name, d).draw(k) } })
+export const front = (id: string, d: Design, bare: Front): Front => ({ draw(k, name) { if (!k.p.paint) return bare.draw(k, name); return drawing(k, id, name, d) } })
+function* drawing(k: Kit, id: string, name: string, d: Design): Generator<void> { const h = yield* build(id, name, d); yield* h.draw(k) }
+/** The whole house at once, for tools. */
+export const whole = (id: string, name: string, d: Design): House => { const g = build(id, name, d); for (;;) { const r = g.next(); if (r.done) return r.value } }
 void FLOOR; void add; void bolt; void cord; void curve; void dice; void len; void loaf; void mad; void oval; void ring; void rod; void slab; void sub; void turnZ; void TAU; void DOOR; void FACE

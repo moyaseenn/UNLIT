@@ -60,24 +60,26 @@ export interface Island {
 export interface Built { sink: Sink; notes: Notes; /** what is painted, and the marks on it (only with `painted`) */ paint?: Sink; marks?: Sink }
 
 /** Everything that stands on one stretch of street and in the gap after it. No page needed, so it can run anywhere. */
-export function build(island: Island, i: number, painted = false): Built {
+export function build(island: Island, i: number, painted = false): Built { const g = building(island, i, painted); for (;;) { const r = g.next(); if (r.done) return r.value } }
+/** The same, a handful at a time: whoever calls it says when to go on (the world gives it a few milliseconds in every picture). */
+export function* building(island: Island, i: number, painted = false): Generator<void, Built> {
   useStrip(island.strip)
   const l = island.strip.lots[i]!, n = island.strip.lots[i + 1], q = island.lots[i]!, d = island.dress[q.part]!
   const sink = new Sink(), notes = new Notes(), p = new Pen(sink), k = new Kit(p, notes, 1009 * (i + 1) + q.part)
   p.zone = i; const paint = painted ? (p.paint = new Sink(true)) : undefined, marks = painted ? (p.marks = new Sink(true)) : undefined; p.repaint = painted
-  pave(k, l, d); footings(k, l, d)
+  pave(k, l, d); yield; footings(k, l, d); yield
   edge(k, l.s0, l.s1, q.edge, d)
   if (n) { flight(k, l, n, d); if (q.edge !== 'open') edge(k, l.s1, n.s0, 'rail', d) }
   p.at(l.s, FACADE, l.y)
-  if (q.kind === 'house') p.group(() => { if (q.flip < 0) p.scale(-1, 1, 1); frontOf(q.id).draw(k, q.name) })
+  if (q.kind === 'house') { p.push(); if (q.flip < 0) p.scale(-1, 1, 1); const g = frontOf(q.id).draw(k, q.name); if (g) yield* g; p.pop() }
   else if (q.kind === 'rest') rest(k, l, q.rest ?? 'trees', d)
   else if (q.kind === 'set' && island.sets?.[q.id]) island.sets[q.id]!.draw(k)
   else if (q.kind === 'gate') drawGate(k, d)
   else island.extra?.(k, i, q.kind)
-  p.flag = 0; p.shared = 0; p.sway = 0; p.both = false
+  yield; p.flag = 0; p.shared = 0; p.sway = 0; p.both = false
   if (n) gap(k, l, n, q.fill, d, [q.kind === 'rest', island.lots[i + 1]!.kind === 'rest'])
-  if (q.kind !== 'rest') behind(k, l.s0, n ? n.s0 : l.s1, d, l.y)
-  near(k, l, q.near, d, n)
+  yield; if (q.kind !== 'rest') behind(k, l.s0, n ? n.s0 : l.s1, d, l.y)
+  yield; near(k, l, q.near, d, n)
   if (q.kind !== 'gate' && q.kind !== 'set') { p.at(l.s, FACADE, l.y); k.streetLamp(5.15, 0, 0.62, { h: 2.9, side: 1, r: 5 }) } // behind the lane we walk on: nothing ever stands between us and her
   return { sink, notes, paint, marks }
 }
