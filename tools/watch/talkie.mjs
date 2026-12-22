@@ -50,7 +50,7 @@ for (const take of takes) {
   // the town is painted once for every picture, in the last of its moments, and never while nobody films
   await page.evaluate(k => { const w = window.game.world; w.every = k; w.drawn = 1; window.film.start() }, dry ? 1e9 : each)
   await take.play(hand)
-  const heard = await page.evaluate(() => window.heard), seconds = n / fps, at = c => c.at - from
+  const heard = JSON.parse(await page.evaluate(() => JSON.stringify(window.earLog))), seconds = n / fps, at = c => c.at - from
   const last = kind => heard.cues.filter(c => kind in c && at(c) < 0).slice(-1).map(c => ({ ...c, at: 0 }))
   const cues = [...last('music'), ...last('weather'), ...heard.cues.filter(c => at(c) >= 0 && at(c) < seconds).map(c => ({ ...c, at: at(c) }))]
   writeFileSync(join(work, take.name + '.json'), JSON.stringify({ seconds, pictures: n, marks: pictures, cues, seen: heard.seen.map(s => ({ ...s, at: s.t / 1000 - from })).filter(s => s.at >= 0) }))

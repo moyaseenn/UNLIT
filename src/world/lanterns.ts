@@ -2,7 +2,8 @@
  * Lanterns that show an answer, wherever they hang: big on the front of a house, small under the sign with the code. When something about one of
  * them changes it turns round its rod, one after the other, and swings until it hangs still. After that all of them are drawn as one piece.
  */
-import { Group, Mesh, type RawShaderMaterial } from 'three'
+import { Group, Mesh, Vector3, type RawShaderMaterial } from 'three'
+import { noise } from '../audio/noise'
 import type { Glyphs } from '../render/glyphs'
 import { write } from './letters'
 import { Pen, Sink, type V3 } from './pen'
@@ -65,6 +66,7 @@ class Turning {
   }
 }
 
+const P = new Vector3()
 /** seconds until a rack is folded up, and until it's drawn open */
 const SHUT = 0.16, OPEN = 0.4
 const soft = (k: number): number => k * k * (3 - 2 * k)
@@ -98,12 +100,12 @@ export class Lanterns {
     const gap = Math.min(0.13, spread / Math.max(1, order.length)), quick = Math.min(0.02, gap); let j = 0
     for (const b of order) {
       const home = b.fixed ? this.lift : this.roll?.rung(b.row) ?? this.each, old = this.one.get(key(b)), was = old?.group.parent === home ? old : undefined, o = was?.goal; seen.add(key(b)) // (what hung on a rung that is being rolled up goes away with it)
-      if (was && o && o.x === b.x && o.y === b.y && o.w === b.w && o.h === b.h) { if (JSON.stringify(o) !== JSON.stringify(b)) was.change(b, start + (o.look !== 'blank' && read(o) !== read(b) ? j++ * quick : k++ * gap), () => { was.box = b; this.paint(was.group, b) }); continue }
+      if (was && o && o.x === b.x && o.y === b.y && o.w === b.w && o.h === b.h) { if (JSON.stringify(o) !== JSON.stringify(b)) was.change(b, start + (o.look !== 'blank' && read(o) !== read(b) ? j++ * quick : k++ * gap), this.shows(was, b, k, gap, order.length)); continue }
       if (was ?? (old && old.group.parent === this.lift)) this.drop(old!)
       const from: Box = b.look === 'blank' || b.look === 'want' || b.fixed ? b : { ...b, look: 'blank', words: [] }, t = new Turning(from)
       this.one.set(key(b), t); this.paint(t.group, from); home.add(t.group)
       if (b.look === 'want') { if (hung) t.come(); else t.kick(-1.6) } // on a rod that is there already it comes from its edge, with a new rope it swings
-      if (from !== b) t.change(b, start + k++ * gap, () => { t.box = b; this.paint(t.group, b) })
+      if (from !== b) t.change(b, start + k++ * gap, this.shows(t, b, k, gap, order.length))
     }
     for (const [name, t] of this.one) if (!seen.has(name)) { if (this.roll && t.group.parent === this.roll.rung(t.box.row)) { t.leave(); this.leaving.push(t) } else if (!this.roll) this.drop(t); this.one.delete(name) }
   }
@@ -113,6 +115,14 @@ export class Lanterns {
     for (const [into, list] of [[this.whole, boxes.filter(b => !b.fixed)], [this.lift, boxes.filter(b => b.fixed)]] as const) {
       props(this.w, into, RULES, list.map(b => ({ at: [b.x, b.y, OUT], seed: diceOf(b), draw: put => { for (const q of partsOf(b, b.look === 'blank' && !b.fixed)) put(...q) } })), this.zone)
       this.write(into, list, true)
+    }
+  }
+  /** What happens when its turn comes: it shows its other side, and one hears it in the same picture. A letter that takes fire sings, one that's wrong is only wood, and on the house they climb. n: the how manieth it is of so many, every so many seconds one */
+  private shows(t: Turning, b: Box, n: number, gap: number, of: number): () => void {
+    return () => {
+      const was = t.box.look; t.box = b; this.paint(t.group, b); if (b.look === was || !b.words.length || (n - 1) % Math.max(1, Math.ceil(0.08 / Math.max(gap, 0.001))) > 0) return
+      const at = t.group.getWorldPosition(P), steps = Math.min(of, 9)
+      if (this.roll) { if (b.look === 'burns') noise('letter', { at }); else if (b.look === 'wrong') noise('set', { at, force: 0.4, n: 0, gain: 0.8 }) } else if (b.look === 'lit') noise('lamp', { at, n: Math.round(((n - 1) / Math.max(1, of - 1)) * (steps - 1)), of: steps, gain: 0.7 })
     }
   }
   touch(row: number, col: number): void { this.one.get(`${row},${col}`)?.kick(1.8) }

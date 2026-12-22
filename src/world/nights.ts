@@ -8,6 +8,7 @@
  * In the sign's own metres, DOTS of the page long each: x to the right from the middle of the face, y up from its upper edge.
  */
 import { BufferAttribute, BufferGeometry, Group, Mesh } from 'three'
+import { noise } from '../audio/noise'
 import { writingPaint } from '../render/paint/writing'
 import type { Night } from '../stage/nights'
 import { lathe, rod } from './fronts/tower/build'
@@ -78,7 +79,8 @@ class Slat {
     if (still) { this.y = y; this.turn = turn; this.lean = lean; this.vy = this.vt = this.vl = 0 }
     // a spring each: it slides to its place and stops, it turns over and swings once past the end, and out of its pin it wobbles for a moment
     const pull = (at: number, to: number, v: number, W: number, damp: number): number => v + (W * W * (to - at) - 2 * damp * W * v) * dt
-    this.vy = pull(this.y, y, this.vy, 13, 1); this.y += this.vy * dt; this.vt = pull(this.turn, turn, this.vt, 12, 0.55); this.turn += this.vt * dt; this.vl = pull(this.lean, lean, this.vl, 11, 0.22); this.lean += this.vl * dt
+    this.vy = pull(this.y, y, this.vy, 13, 1); this.y += this.vy * dt; this.vt = pull(this.turn, turn, this.vt, 12, 0.55); { const was = this.turn; this.turn += this.vt * dt; if (turn && was < 0.5 && this.turn >= 0.5) noise('shutter', { yes: true, n: this.seed }) } // (its golden side is there)
+    this.vl = pull(this.lean, lean, this.vl, 11, 0.22); this.lean += this.vl * dt
     this.pin.position.set(-this.wide / 2, this.y, n.now ? 0.05 : 0); this.pin.rotation.z = this.lean; this.axis.rotation.x = -this.turn * Math.PI
   }
 }
