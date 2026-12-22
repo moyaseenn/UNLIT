@@ -134,7 +134,7 @@ const answersOf = async ids => {
   const { places } = await import('/src/content/town/all.ts')
   const { specOf } = await import('/src/stage/spec.ts')
   const { dialsOf, fill, settings } = await import('/src/stage/dials.ts')
-  const { engineFor } = await import('/src/game/door.ts')
+  const { engineFor } = await import('/src/game/door.ts'), { loose } = await import('/src/stage/tongue.ts')
   const quote = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const literal = v => v === null ? 'None' : v === true ? 'True' : v === false ? 'False' : typeof v === 'string' ? JSON.stringify(v) : Array.isArray(v) ? `[${v.map(literal).join(', ')}]` : typeof v === 'object' ? `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${literal(x)}`).join(', ')}}` : String(v)
   /** What goes into the gaps so that the program becomes one of the answers. */
@@ -171,7 +171,7 @@ const answersOf = async ids => {
           let tried = 0
           for (const values of settings(dials)) {
             if (++tried > 1500) break
-            const run = await engine.demo('stdout', fill(o.code, values))
+            const it = loose(spec.lang, fill(o.code, values)), run = await engine.demo(it.mode, it.code, spec.folder ? { call: spec.folder } : undefined)
             if (!run.error && run.out.replace(/\n$/, '') === o.goal) { one.to = values.map((v, i) => dials[i].options.indexOf(v)); break }
           }
           if (!one.to) one.wrong = `no setting of the dials gives ${JSON.stringify(o.goal)} (${tried} tried)`

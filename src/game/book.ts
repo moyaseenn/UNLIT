@@ -7,8 +7,10 @@ import type { StepName } from '../stage/spec'
 import type { Shape } from '../world/shape'
 
 export interface Book {
-  /** 0 dark, 1 to 3 floors, 5 all of it with the beacon */
+  /** how far a house is alight, whoever did it: 0 dark, 1 to 3 floors, 5 all of it with the beacon */
   level(building: string): number
+  /** how far this player has written it. What the other one lit is alight here too, but nobody learns from somebody else's program */
+  mine(building: string): number
   /** a light went on */
   win(building: string, climb: number, answer: Shape | null, code: string): void
   /** the answers standing on a building */
@@ -34,13 +36,16 @@ export interface Book {
 /** Lasts as long as the page is open. */
 export class Scratch implements Book {
   private levels = new Map<string, number>()
+  private own = new Map<string, number>()
   private shapes = new Map<string, (Shape | null)[]>()
   private drafts = new Map<string, string>()
   private beats = new Set<string>()
   private gates = new Set<string>()
   private spot: Stand | null = null
   level(b: string): number { return this.levels.get(b) ?? 0 }
-  win(b: string, climb: number, answer: Shape | null): void {
+  mine(b: string): number { return this.own.get(b) ?? 0 }
+  win(b: string, climb: number, answer: Shape | null): void { this.own.set(b, Math.max(this.mine(b), climb === 3 ? 5 : climb + 1)); this.share(b, climb, answer) }
+  share(b: string, climb: number, answer: Shape | null): void {
     this.levels.set(b, Math.max(this.level(b), climb === 3 ? 5 : climb + 1))
     const all = this.shapes.get(b) ?? [null, null, null, null]; all[climb] = answer; this.shapes.set(b, all)
   }
@@ -49,7 +54,6 @@ export class Scratch implements Book {
   keep(id: string, code: string): void { this.drafts.set(id, code) }
   seen(what: string): boolean { return this.beats.has(what) }
   see(what: string): void { this.beats.add(what) }
-  share(b: string, climb: number, answer: Shape | null): void { this.win(b, climb, answer) }
   beaten(gate: string): boolean { return this.gates.has(gate) }
   beat(gate: string): void { this.gates.add(gate) }
   visitors(): { building: string; step: StepName }[] { return [] }
