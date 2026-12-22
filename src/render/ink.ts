@@ -290,7 +290,7 @@ export class Ink {
   /** One lamp more in this picture: the one that a paper in front of the lens is read by. It shines on the paper and on nothing else (light.ts, lampOn), and nothing else shines on the paper, so everybody's words are equally bright, wherever they are said. When there are as many as this computer can take, it gets the place of the farthest, which has faded out anyway. */
   lampMore(p: Vector3, r: number): void {
     const k = Math.min(this.shared.uLampN!.value as number, Math.min(LEVELS[this.level]!.lamps, LAMPS) - 1)
-    this.lamps[k]!.set(p.x, p.y, p.z, r); this.only[k]!.set(PAPER, PAPER + 1); this.shared.uLampN!.value = k + 1
+    this.lamps[k]!.set(p.x, p.y, p.z, r); this.only[k]!.set(PAPER - 50, PAPER + 50); this.shared.uLampN!.value = k + 1
   }
 
   render(scene: Scene, camera: PerspectiveCamera, town: Object3D, s: number, time: number) {
