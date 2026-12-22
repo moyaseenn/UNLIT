@@ -257,12 +257,13 @@ export function readSign(raw: unknown): Shape | undefined {
 
 function readCell(raw: unknown): Cell[] {
   if (!isObject(raw) || typeof raw.text !== 'string') return []
-  const { text, lift, off, tag } = raw
+  const { text, lift, off, tag, coat } = raw
   return [{
     text: text.slice(0, 200),
     ...(typeof lift === 'number' && Number.isFinite(lift) && { lift }),
     ...(typeof off === 'boolean' && { off }),
     ...(typeof tag === 'string' && { tag: tag.slice(0, 200) }),
+    ...((coat === 'red' || coat === 'blue') && { coat }),
   }]
 }
 
