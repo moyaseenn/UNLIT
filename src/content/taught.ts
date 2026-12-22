@@ -83,7 +83,7 @@ const all = (code: string): string => code.replace(/\{\{([^|}]*)\|([^}]*)\}\}/g,
 /** What a step shows to everybody. `alone`: only what stands there before they have written it. */
 function shown(s: Step, alone: boolean): Set<string> {
   const out = new Set<string>(), text = (t?: string): void => { if (t) for (const b of needs(t)) out.add(b) }, code = (c?: string): void => { if (c) for (const b of bits(all(c))) out.add(b) }
-  text(s.ask); text(s.job); for (const t of Object.values(s.given ?? {})) text(t)
+  text(s.ask); text(s.job); if (s.like) text(`\`${s.like}\``); for (const t of Object.values(s.given ?? {})) text(t)
   const job = typeof s.task === 'string' ? null : s.task as Job
   if (job) { code(job.starter); code(job.frame?.replace(/[«»]/g, '')); if (!alone) code(job.answers[0]) }
   if (isFloor(s)) {

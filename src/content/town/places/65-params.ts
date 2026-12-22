@@ -114,6 +114,7 @@ export const place: Place = {
         planks: ['3', '3\n5', '5'],
         right: 2,
         why: 'It handed back 3. Nobody tied a name to it.',
+        but: ['The `paint` inside is another one. The one out here was never touched.', 'There is one `print`, and it prints the `paint` out here.'],
       },
       tell: ['There is a `paint` outside and a `paint` inside. Two tags.', 'What I name inside is gone when I leave. Only `return` brings something out.'],
       scrap: {
