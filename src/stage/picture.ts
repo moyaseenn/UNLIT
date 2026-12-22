@@ -154,7 +154,8 @@ export class Picture {
   }
   /** On the way back every answer goes through every door. That is the part people miss, so it gets its time. */
   get waysBack(): boolean {
-    return this.def?.as === 'calls' || this.def?.as === 'nest'
+    const d = this.def
+    return d?.as === 'calls' || d?.as === 'nest' || (d?.as === 'map' && !!d.way?.startsWith('calls '))
   }
   /** The run as it stands after moment `i`. Forwards, backwards, anywhere. `dial`: the same program with another number in it, so what is there moves to its new place. */
   at(moments: readonly Moment[], i: number, dial = false): void {

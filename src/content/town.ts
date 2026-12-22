@@ -52,9 +52,10 @@ export type Picture =
   /**
    * places and the ways between them. lit: a value for each place (dark while it is None, -1 or False).
    * seen: a list or set of places. next: the ones that wait. here: names of places, the first is where the program is.
-   * way: a list of places in a row. slips: the map is a list of [from, to] or [from, to, cost]
+   * way: a list of places in a row, or 'calls cave': what `cave` is in every call that waits, the thread on the floor.
+   * dark: a value in `lit` that also means dark. slips: the map is a list of [from, to] or [from, to, cost]
    */
-  | { as: 'map'; of: string; lit?: string; seen?: string; next?: string; here?: string | string[]; way?: string; slips?: boolean; at?: [number, number][] }
+  | { as: 'map'; of: string; lit?: string; seen?: string; next?: string; here?: string | string[]; way?: string; dark?: string; slips?: boolean; at?: [number, number][] }
   /** a floor with walls. lit: places as (row, column), or a grid of numbers. here: the two names of the place you are at */
   | { as: 'grid'; of: string; lit?: string; here?: [string, string] }
   /** a list of lists of times, one row for each oven */

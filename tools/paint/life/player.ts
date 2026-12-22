@@ -8,7 +8,7 @@ import { eye, herFace, mouth, paintFace, type FaceDrawing } from './face'
 // every colour as it looks in the light of a lamp
 const SEEN = {
   red: '#dd4a34', redPale: '#f0714a', redDeep: '#a92f30', redDark: '#7d2030', navy: '#46518a', navyPale: '#6a76ad', navyDeep: '#2c3364', wood: '#a8683a', woodPale: '#cf9152', woodDeep: '#6d3d28', boot: '#8d5636', bootPale: '#b97a48', bootDeep: '#573226', sole: '#3c2a2c',
-  skin: '#f3ba8c', skinPale: '#fcd2a4', skinRed: '#e2866a', skinDeep: '#c4775c', hair: '#4b2f34', hairPale: '#74463c', white: '#fff4de', brass: '#f0b444', iron: '#5b6480', ironPale: '#97a2bd', ironDeep: '#39405c', mouth: '#7a2230', tongue: '#e0705f', tooth: '#fff2da', glow: '#ffe08a', glowDeep: '#f7a53a', fire: '#ff9d2e', fireIn: '#ffd75e', fireCore: '#fffbe6',
+  skin: '#f3ba8c', skinPale: '#fcd2a4', skinRed: '#e2866a', skinDeep: '#c4775c', hair: '#4b2f34', hairPale: '#74463c', white: '#fff4de', brass: '#f0b444', iron: '#5b6480', ironPale: '#97a2bd', ironDeep: '#39405c', mouth: '#7a2230', tongue: '#e0705f', tooth: '#fff2da', glow: '#ffe08a', glowDeep: '#f7a53a', fire: '#ff9d2e', fireIn: '#ffd75e', fireCore: '#fffbe6', fading: '#a4602c', faded: '#5a3440', dusk: '#2b2f52', duskPale: '#4b5482',
 }
 /** What's different: scarf, cuffs and lining, and for the Drop a warm brown skin and black curls */
 const OWN: Record<Who, { own: string; pale: string; deep: string } & Partial<typeof SEEN>> = {
@@ -103,17 +103,16 @@ function iron(e: Easel, c: Paint): void {
   for (const a of [-2.6, -1.75, -0.9, 0.1, 0.95, 1.9, 2.7]) e.stroke(l([a, -0.095], [a + 0.04, -0.14], [a, -0.176]), c.ironDeep, { wide: [0.03, 0.06, 0.09] }); for (const a of [-1.35, -0.4, 0.55, 1.4]) e.spot(at(a, -0.187), [0.09, 0.09], c.brass)
   e.stroke(l([-1.4, -0.54], [0, -0.538], [1.2, -0.541]), c.ironPale, { wide: [0, 0.09, 0] }); e.stroke(l([-0.9, -0.122], [-0.2, -0.114], [0.4, -0.12]), c.white, { wide: [0, 0.07, 0], alpha: 0.8 }); e.stroke(l([-1.1, -0.181], [-0.1, -0.179], [0.8, -0.182]), c.white, { wide: [0, 0.06, 0], alpha: 0.7 })
 }
-/** The glass with Glim in it: a small living flame with two eyes who never stands still. The last drawing is a blink. */
+/** The glass, empty. Whoever burns in it is alive and isn't painted here (src/world/life/flame-glim.ts). Four times: the flame is in, it's just gone or just coming, hardly any light is left, and dark with only the glow of the ember. */
 function glass(e: Easel, c: Paint, how: number): void {
-  const at = unrolled('glass'), l = (...p: V2[]): V2[] => p.map(([a, y]) => at(a, y)), sway = [0, 0.13, -0.1, 0.04][how]!, tall = [0, 0.022, 0.008, -0.012][how]!
+  const at = unrolled('glass'), l = (...p: V2[]): V2[] => p.map(([a, y]) => at(a, y)), lit = [1, 0.6, 0.24, 0][how]!
   e.area(l([-1.7, -0.19], [1.7, -0.19], [1.7, -0.25], [-1.7, -0.25]), c.glowDeep, { alpha: 0.8, blur: 0.2, round: false }); for (const s of [-1, 1]) e.area(l([s * 1.75, -0.18], [s * 1.2, -0.18], [s * 1.12, -0.36], [s * 1.2, -0.55], [s * 1.75, -0.55]), c.glowDeep, { alpha: 0.75, blur: 0.18, round: false })
   e.spot(at(0, -0.4), [0.8, 0.95], c.fireCore, { alpha: 0.7, blur: 0.25 })
-  const drop = (k: number, low: number, up: number): V2[] => l([0, low], [-0.46 * k, low + 0.016], [-0.62 * k, low + 0.066 * k], [-0.44 * k, low + 0.118 * k], [-0.16 * k + sway * 0.4, low + 0.16 * k], [0.05 + sway, low + up + tall], [0.16 * k + sway * 0.6, low + 0.165 * k], [0.36 * k, low + 0.125 * k], [0.6 * k, low + 0.07 * k], [0.46 * k, low + 0.016])
-  e.area(drop(1.12, -0.53, 0.262), c.fire); e.area(drop(0.86, -0.522, 0.196), c.fireIn); e.area(drop(0.56, -0.514, 0.12), c.fireCore)
-  for (const s of [-1, 1]) if (how === 3) e.stroke(l([s * 0.27 - 0.09, -0.452], [s * 0.27, -0.459], [s * 0.27 + 0.09, -0.452]), 'ink', { wide: [0.02, 0.05, 0.02] }); else { e.spot(at(s * 0.26, -0.452), [0.075, 0.15], 'ink'); e.spot(at(s * 0.26 + 0.025, -0.446), [0.024, 0.04], c.white, { over: true }) } e.stroke(l([-0.07, -0.482], [0, -0.487], [0.08, -0.481]), 'ink', { wide: [0.015, 0.04, 0.015] })
+  if (how) { e.area(l([-1.75, -0.18], [1.75, -0.18], [1.75, -0.56], [-1.75, -0.56]), [c.dusk, c.fading, c.faded, c.dusk][how]!, { alpha: [0, 0.66, 0.9, 0.97][how]!, round: false }); e.spot(at(0, -0.525), [0.62, 0.42], c.glowDeep, { alpha: 0.34 + 0.3 * lit, blur: 0.24 }); // light goes the way it does in a cooling iron: gold, brown, a dark plum, night
+    e.dry(l([0.5, -0.21], [0.62, -0.36], [0.56, -0.53]), 0.3, c.duskPale, { alpha: 0.5 * (1 - lit), hairs: 5, seed: 7 }) }
   // the bars of the cage, bent by hand
   for (const [a, b] of [[-0.98, -0.92], [1.0, 0.94]] as const) { e.stroke(l([a, -0.19], [a * 1.05, -0.36], [b, -0.545]), c.ironDeep, { wide: [0.12, 0.11, 0.12] }); e.stroke(l([a - 0.02, -0.22], [a * 1.05 - 0.02, -0.36], [b - 0.02, -0.5]), c.ironPale, { wide: [0, 0.035, 0] }) }
-  e.stroke(l([-0.72, -0.24], [-0.78, -0.3], [-0.76, -0.37]), c.white, { wide: [0, 0.07, 0] })
+  e.stroke(l([-0.72, -0.24], [-0.78, -0.3], [-0.76, -0.37]), c.white, { wide: [0, 0.07, 0], alpha: 0.45 + 0.55 * lit })
 }
 
 /** The Drop: round cheeks, big brown eyes with long lashes, a small calm smile with a dimple, and black curls that push out from under the hood. The Match's face is herFace in face.ts */

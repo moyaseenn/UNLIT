@@ -10,8 +10,8 @@ import { toMoments } from '../script'
 
 export async function point(s: Scene, o: Extract<Opener, { kind: 'point' }>): Promise<boolean> {
   const { stage, host, perf, spec } = s
-  if (spec.tell[0]) s.glim(spec.tell[0], 'down')
-  const run = await s.until(s.demo(o.code))
+  if (spec.tell[0]) s.glim(spec.tell[0])
+  const [run] = await Promise.all([s.until(s.demo(o.code)), spec.tell[0] ? s.stay() : null])
   host.board.want(shapeOf(o.want, true))
   perf.load(toMoments(run.trace))
   await perf.play({ first: 620, budget: 5600 })
@@ -21,7 +21,7 @@ export async function point(s: Scene, o: Extract<Opener, { kind: 'point' }>): Pr
   if (run.error) stage.machine(`${run.error.kind}: ${run.error.message}${run.error.line ? `   line ${run.error.line}` : ''}`)
   let misses = 0
   for (;;) {
-    s.glim(misses ? 'That line does its work. Look again.' : o.ask, 'down')
+    s.glim(misses ? 'That line does its work. Look again.' : o.ask)
     const line = await pickLine(s, misses ? o.line : perf.moments[perf.at]?.line)
     const ok = line === o.line
     host.sound(ok ? 'right' : 'wrong')
@@ -30,7 +30,7 @@ export async function point(s: Scene, o: Extract<Opener, { kind: 'point' }>): Pr
   stage.flame.mood = misses < 3 ? 'proud' : 'calm'
   stage.editor.mark([{ line: o.line, class: 'l-err' }])
   await perf.walk(o.line, 200)
-  s.glim(o.why, 'down')
+  s.glim(o.why)
   await s.stay()
   stage.machine(null)
   stage.glim.hide()

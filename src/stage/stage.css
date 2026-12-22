@@ -8,10 +8,10 @@
   --ink: #120a2a;
   --paper: #fdf0d2;
   --bone: #fdf0d2;
-  --mustard: #ffce52;
-  --coral: #ff9a7c;
-  --mint: #a8f0cb;
-  --lilac: #c9c0f2;
+  --mustard: #ffc72e;
+  --coral: #ff8468;
+  --mint: #7ee8c0;
+  --lilac: #a9d3ff;
   --night: #161a4c;
   --u: 8px;
   --code: 27px;
@@ -27,6 +27,7 @@
 .stage .flame { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6; }
 
 /* ---- code ---- */
+/* the letters and the paper's words go along with the sign in the street (game/sign.ts) */
 .code { position: absolute; pointer-events: auto; z-index: 2; font-size: var(--code); transition: opacity .25s; }
 .code .cm-editor { background: none; outline: none !important; height: 100%; }
 .code .cm-scroller { font-family: "Unlit Code", ui-monospace, monospace; line-height: 1.62; overflow: auto; scrollbar-width: none; padding: .5em 0; }
@@ -45,24 +46,17 @@
 .c-fn { color: var(--mustard); }
 .c-def { color: #fff7e2; }
 .c-op { color: var(--lilac); }
-.c-note { color: #9ea3e0; }
-.c-hole { background: rgba(150, 170, 255, .22); border-radius: .22em; box-shadow: inset 0 -.11em 0 var(--lilac); }
+.c-note { color: #a8b0bf; }
+.c-hole { background: rgba(255, 238, 200, .13); border-radius: .16em; box-shadow: inset 0 0 0 .055em rgba(255, 238, 200, .62), inset 0 .14em .1em rgba(0, 0, 0, .45); } /* a gap: a shallow slot in the plank where a word belongs */
 .c-gap { display: inline-block; height: 1.12em; vertical-align: -.22em; margin: 0 .06em; }
 
-/* The light under the letters: two flat steps and an ink line. */
-.glow { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-.glow text { white-space: pre; font: inherit; font-family: "Unlit Code", ui-monospace, monospace; font-weight: 700; fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.g1 { stroke: #2c2d78; stroke-width: .92em; opacity: .62; transition: stroke .12s; }
-.g2 { stroke: #46439a; stroke-width: .54em; opacity: .7; transition: stroke .12s; }
-.g3 { stroke: var(--ink); stroke-width: .22em; }
-.l-now .g1 { stroke: #5a3a86; opacity: .8; } .l-now .g2 { stroke: #b1507a; opacity: .9; }
-.l-yes .g1 { stroke: #1f5f74; } .l-yes .g2 { stroke: #2f9f86; opacity: .9; }
-.l-no .g1 { stroke: #23265f; } .l-no .g2 { stroke: #33366f; opacity: .9; }
-.l-err .g1 { stroke: #5b1f55; opacity: .85; } .l-err .g2 { stroke: #c0355a; opacity: .95; }
-.l-from .g1 { stroke: #1d5178; } .l-from .g2 { stroke: #2c9f98; opacity: .95; }
-.l-dim .g1, .l-dim .g2 { opacity: .3; }
+/* One stroke of chalk under a line says what happens there. */
+.chalk { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.chalk path { fill: none; }
+.chalk .l-now { fill: var(--mustard); } .chalk .l-yes { fill: #8fe3b4; } .chalk .l-no { fill: #8b93a8; } .chalk .l-err { fill: #ff6a5a; } .chalk .l-from { fill: #7fd6e8; }
+.cm-line.l-no { opacity: .55; }
 .cm-line.l-dim { opacity: .42; }
-.glow-line.l-lifted { opacity: 0; }
+.chalk .l-lifted { opacity: 0; }
 .cm-line.l-lifted, .cm-line.l-lifted span { color: transparent !important; }
 
 /* ---- a line being worked out ---- */
@@ -81,12 +75,17 @@
 .wire.behind { filter: brightness(.62) saturate(.7); }
 .lantern { position: absolute; transform: translateX(-50%); transition: left .24s, font-size .24s; }
 .lantern .body { transform-origin: 50% 0; }
-.lantern svg { display: block; overflow: visible; }
+.lantern svg { display: block; overflow: visible; margin: 0 auto; }
 .lantern text { font-family: "Unlit Code", monospace; }
 .lantern .lit { transform-box: fill-box; transform-origin: 50% 40%; animation: sway 5.4s ease-in-out infinite; animation-delay: calc(var(--k, 0) * -.7s); }
 @keyframes sway { 0%, 100% { transform: rotate(-1.1deg); } 50% { transform: rotate(1.3deg); } }
 .lantern.picked svg { filter: drop-shadow(0 0 0 #fff) brightness(1.12); }
 .lantern .what { font: 500 .78em/1.12 "Unlit Voice"; color: #bfe6f7; text-align: center; margin: .35em auto 0; max-width: calc(var(--wide, 11em) / .78); text-wrap: balance; -webkit-text-stroke: .22em var(--ink); paint-order: stroke fill; }
+/* built in the street: only the writing is left here */
+.built .rope, .built .lantern :is(path, circle, ellipse), .built .room::before, .built .room::after { display: none; }
+.built .lantern, .built .lantern .lit, .built .room { transition: none; animation: none; }
+.built .room { background: none; border-color: transparent; }
+.built .behind { filter: none; }
 .room { position: absolute; left: 0; font: 780 1.02em/1 "Unlit Code", monospace; color: var(--ink); background: #d98a4b; margin-top: 1em; padding: .5em .7em .56em; border: .15em solid var(--ink); border-radius: .2em .5em .4em .3em; white-space: nowrap; animation: sway 6s ease-in-out infinite; transform-origin: 50% -1em; }
 .wire.behind .lantern { opacity: 0; transition: opacity .15s; }
 .wire.behind .lantern.peek { opacity: 1; }
@@ -111,15 +110,13 @@
 .album { position: absolute; z-index: 3; pointer-events: none; overflow: visible; }
 .album .snap { transform-box: fill-box; transform-origin: 50% 0; animation: snap .5s cubic-bezier(.2, 1.5, .4, 1); }
 @keyframes snap { 0% { transform: scale(1.5) rotate(9deg); filter: brightness(4); } 45% { filter: brightness(1.6); } 100% { transform: none; filter: none; } }
-.nights.goals .who { font-size: calc(var(--u) * 1.85); }
-.nights.goals .night.open .who { opacity: 1; }
 
 /* ---- paper ---- */
 .paper { position: absolute; color: #1a1034; background: var(--paper); filter: drop-shadow(0 0 0 var(--ink)); }
-.slip { position: absolute; z-index: 4; pointer-events: auto; color: #1a1034; font-weight: 520; transform-origin: 50% 0; transition: transform .32s cubic-bezier(.3, 1.2, .5, 1); }
-.slip.away { transform: translateY(-112%) rotate(-2deg); }
-.slip svg.sheet { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.slip .words { position: relative; padding: 1.35em 1.1em .95em 1.25em; font-size: calc(var(--u) * 2.12); line-height: 1.36; text-wrap: pretty; }
+.slip { position: absolute; z-index: 4; pointer-events: auto; color: #140a08; font-weight: 640; }
+.slip.away { visibility: hidden; }
+.slip svg.sheet { display: none; } /* the sheet itself, its pegs and its rope hang in the street (world/sign.ts) */
+.slip .words { position: relative; padding: 1.35em 1.1em .95em 1.25em; font-size: var(--words); line-height: 1.36; text-wrap: balance; }
 .slip code, .scrap code, .say code { font: 700 .93em "Unlit Code", monospace; background: #ffd98a; border-radius: .25em; padding: .02em .22em; white-space: pre-wrap; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
 .scrap { position: absolute; z-index: 5; pointer-events: auto; color: #41305c; transform-origin: 80% 100%; }
@@ -133,22 +130,20 @@
 .say svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .say p { position: relative; margin: 0; font-weight: 600; line-height: 1.28; text-align: center; text-wrap: balance; }
 
-/* ---- nights ---- */
-.nights { position: absolute; z-index: 3; display: flex; flex-direction: column; pointer-events: auto; }
-.night { position: relative; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: default; }
-.night svg { display: block; width: 100%; height: auto; overflow: visible; }
-.night .leaf { transition: transform .28s cubic-bezier(.3, 1.3, .5, 1); transform-box: fill-box; }
-.night .leaf.l { transform-origin: 0 50%; } .night .leaf.r { transform-origin: 100% 50%; }
-.night.open .leaf { transform: scaleX(.16); }
-.night.open { cursor: pointer; }
-.night .glass { fill: #0d1238; transition: fill .12s; }
-.night.open .glass { fill: #232863; }
-.night.now .glass { fill: #4f51a0; }
-.night.pass .glass { fill: #ffd35c; }
-.night.pass .leaf { transform: scaleX(.16); }
-.night.fail .glass { fill: #2a1a4a; }
-.night.fail .leaf { transform: scaleX(.16); }
-.night:focus-visible { outline: .2em solid var(--mustard); outline-offset: .2em; border-radius: .4em; }
+/* ---- nights: boards on an arm of the sign's frame ---- */
+.nights[hidden] { display: none; }
+.nights { position: absolute; z-index: 3; pointer-events: auto; }
+.nights .arm { position: absolute; left: 0; top: 0; overflow: visible; }
+.night { all: unset; box-sizing: border-box; display: block; position: relative; padding: .42em .5em .46em; font: 640 1em/1.14 "Unlit Voice", sans-serif; text-align: center; color: #b7a6b4; cursor: default; transform-origin: 20% 0; transition: transform .2s; }
+.night > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.night span { position: relative; text-wrap: balance; }
+.night .sitter { position: absolute; right: -.5em; top: -.7em; width: 2em; height: 1.7em; overflow: visible; }
+.night.open { color: #fdf0d2; cursor: pointer; }
+.night.now { transform: scale(1.1); color: #fffbe9; z-index: 1; }
+.night.now .wood { filter: brightness(1.3) saturate(1.1); }
+.night.pass { color: #3a1c08; }
+.night.fail { color: #ffd9c4; rotate: 7deg; }
+.nights.goals { font-size: .92em; }
 
 /* ---- keys and the cord ---- */
 .keys { position: absolute; z-index: 5; display: flex; gap: 1.5em; align-items: center; font: 600 calc(var(--u) * 1.95)/1 "Unlit Voice"; color: var(--bone); pointer-events: auto; }
@@ -205,20 +200,3 @@
 .tickets.done .ticket { pointer-events: none; }
 .ticket.bare { padding: .34em .5em; }
 @media (prefers-reduced-motion: reduce) { .moth .wing { animation: none; } }
-
-/* somebody in the queue: a tag beside their window */
-.night .who {
-  position: absolute;
-  right: 104%;
-  top: 34%;
-  padding: 0.28em 0.6em;
-  white-space: nowrap;
-  font: 600 calc(var(--u) * 1.5) / 1.1 'Unlit Voice', sans-serif;
-  color: #2a1636;
-  background: #fff2d4;
-  border: calc(var(--u) * 0.2) solid #160c2c;
-  border-radius: 0.5em 0.3em 0.45em 0.35em;
-  opacity: 0;
-  transition: opacity 0.12s;
-}
-.night.now .who, .night.fail .who, .night:hover .who { opacity: 1; }
