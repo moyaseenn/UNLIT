@@ -1,0 +1,10 @@
+In line for a test browser: 4 before you. It starts by itself, please don't start it twice.
+[6,85.35,85.94999999999999]
+till document.querySelector('.says')?.showing?.()?.open after 0 ticks
+CONSOLE The AudioContext encountered an error from the audio device or the WebAudio renderer.
+till document.querySelector('.says')?.showing?.()?.open after 36 ticks
+till document.querySelector('.says')?.showing?.()?.open after 114 ticks
+till !!document.querySelector('.answer textarea') after 24 ticks
+till /quotes I say/.test(game.stage.glim.text)&&game.stage.glim.up NEVER
+["What goes on the sign?",{"x0":279,"y0":307,"x1":559,"y1":362,"tip":{"x":706.386737829751,"y":400.8109169189679},"tongue":{"side":"right","root":{"x":559,"y":343.89056},"tip":{"x":706.386737829751,"y":400.8109169189679},"way":{"x":-0.9438583563660174,"y":-0.33035042472810605}},"open":true}]
+film ended 0

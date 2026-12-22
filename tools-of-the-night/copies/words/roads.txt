@@ -1,0 +1,95 @@
+65-strings floor1  1 "print(\"SOUP\")" -> 2 "print()"  ::  I read from the top down, one line after the other.
+65-conditions floor1  2 "if thirsty:" -> 5 "print(\"SLEEP\")"  ::  It is `False`. So I skip what is inside.
+65-loops floor0  1 "for snack in [\"plum\", \"nut\"]:" -> 3 "print(\"nap\")"  ::  Nothing left to pick up. I go on.
+65-functions floor0  1 "def twice(n):" -> 4 "box = twice(4)"  ::  I only learn the name here. Nobody has called it yet.
+65-functions floor0  4 "box = twice(4)" -> 2 "return n * 2"  ::  That line calls `twice`. I go there first.
+65-input floor0  4 "code = caller()" -> 2 "return \"04\""  ::  That line calls `caller`. I go there first.
+65-while floor0  2 "while bag < 6:" -> 3 "bag = bag + 3"  ::  It is `True`. So I go in.
+65-while floor0  2 "while bag < 6:" -> 5 "print(\"ZIP\")"  ::  It is `False` now. So the loop is over.
+65-loopctl floor0  3 "if key == \"iron\":" -> 1 "for key in [\"brass\", \"iron\", \"gold\"]:"  ::  It is `False`. So I skip what is inside and go back up to the loop.
+65-loopctl floor0  3 "if key == \"iron\":" -> 4 "break"  ::  It is `True`. So I go in.
+65-loopctl floor0  4 "break" -> 5 "print(\"OPEN\")"  ::  `break` ends the loop. I go to the first line after it.
+git-start floor0 ReferenceError: Worker is not defined
+git-start floor1 ReferenceError: Worker is not defined
+git-start floor2 ReferenceError: Worker is not defined
+git-start beacon ReferenceError: Worker is not defined
+65-listmethods floor0  5 "if 7 in scores:" -> 8 "print(\"no 7\")"  ::  It is `False`. So I skip what is inside.
+git-inspect floor0 ReferenceError: Worker is not defined
+git-inspect floor1 ReferenceError: Worker is not defined
+git-inspect floor2 ReferenceError: Worker is not defined
+git-inspect beacon ReferenceError: Worker is not defined
+65-grids floor2  3 "for c in range(len(seats[r])):" -> 2 "for r in range(len(seats)):"  ::  Nothing left to pick up here. So I go back up to the loop around it.
+65-records floor0  4 "if word != \"\":" -> 2 "for line in note.splitlines():"  ::  It is `False`. So I skip what is inside and go back up to the loop.
+git-stage floor0 ReferenceError: Worker is not defined
+git-stage floor1 ReferenceError: Worker is not defined
+git-stage floor2 ReferenceError: Worker is not defined
+git-stage beacon ReferenceError: Worker is not defined
+65-errors floor0  3 "cakes = int(text)" -> 5 "except ValueError:"  ::  That went wrong. So I jump down to `except`.
+65-errors floor0  6 "print(\"ASK COOK\")" -> 7 "print(\"NEXT\")"  ::  I read from the top down, one line after the other.
+65-prompts floor0  4 "guests = int(replies.pop(0))" -> 6 "except ValueError:"  ::  That went wrong. So I jump down to `except`.
+65-prompts floor0  7 "print(\"AGAIN\")" -> 2 "while True:"  ::  That was the last line inside the loop. So I go back up to where it starts.
+65-prompts floor0  5 "break" -> 8 "print(guests)"  ::  `break` ends the loop. I go to the first line after it.
+65-workshop floor0  4 "basket = double(5)" -> 2 "return eggs + 2"  ::  That line calls `double`. I go there first.
+65-objects floor0  5 "mine = Cup(\"tea\")" -> 3 "self.drink = drink"  ::  That line makes a new one. So `__init__` runs first.
+65-objects2 floor0  7 "print(tom)" -> 5 "return \"I am \" + self.name"  ::  That line needs `__str__`. I go there first.
+65-objects2 floor2  2 "if __name__ == \"bakery\":" -> 4 "if __name__ == \"__main__\":"  ::  It is `False`. So I skip what is inside.
+65-objects2 floor2  4 "if __name__ == \"__main__\":" -> 5 "print(\"AT HOME\")"  ::  It is `True`. So I go in.
+git-commit floor0 ReferenceError: Worker is not defined
+git-commit floor1 ReferenceError: Worker is not defined
+git-commit floor2 ReferenceError: Worker is not defined
+git-commit beacon ReferenceError: Worker is not defined
+git-push floor0 ReferenceError: Worker is not defined
+git-push floor1 ReferenceError: Worker is not defined
+git-push floor2 ReferenceError: Worker is not defined
+git-push beacon ReferenceError: Worker is not defined
+66-containers floor0  7 "print(len(tea))" -> 5 "return len(self.cups)"  ::  That line needs `__len__`. I go there first.
+66-stacks floor0  3 "while pile:" -> 5 "print(\"bare table\")"  ::  It is `False` now. So the loop is over.
+66-debug floor2  4 "if old != new:" -> 1 "for n in [12, 4, 7]:"  ::  It is `False`. So I skip what is inside and go back up to the loop.
+66-debug floor2  4 "if old != new:" -> 5 "print(\"look at\", n)"  ::  It is `True`. So I go in.
+git-branch floor0 ReferenceError: Worker is not defined
+git-branch floor1 ReferenceError: Worker is not defined
+git-branch floor2 ReferenceError: Worker is not defined
+git-branch beacon ReferenceError: Worker is not defined
+66-linked floor2  4 "yield n" -> 7 "print(left)"  ::  `yield` hands one out and waits here. Now the loop goes on with it.
+66-linked floor2  6 "for left in count():" -> 5 "n = n - 1"  ::  The loop asks `count` for the first one. I go there.
+66-binary floor0  4 "if mid < secret:" -> 5 "first = mid + 1"  ::  It is `True`. So I go in.
+66-search floor0  2 "while lo < hi:" -> 3 "mid = (lo + hi) // 2"  ::  It is `True`. So I go in.
+66-search floor0  2 "while lo < hi:" -> 6 "print(\"nothing left\")"  ::  It is `False` now. So the loop is over.
+66-hashing floor0  3 "while seats[spot] is not None:" -> 5 "print(\"Cy sits at\", spot)"  ::  It is `False` now. So the loop is over.
+git-review floor0 ReferenceError: Worker is not defined
+git-review floor1 ReferenceError: Worker is not defined
+git-review floor2 ReferenceError: Worker is not defined
+git-review beacon ReferenceError: Worker is not defined
+66-recursion floor0  4 "inside = weigh(doll - 1)" -> 2 "if doll == 0:"  ::  That line calls `weigh`. I go there first.
+66-recursion floor0  3 "return 0" -> 5 "return doll + inside"  ::  It gives something back, so I return to the line that asked.
+66-recursion floor2  3 "if isinstance(item, list):" -> 4 "unpack(item)"  ::  It is `True`. So I go in.
+66-recursion floor2  4 "unpack(item)" -> 2 "for item in bag:"  ::  That line calls `unpack`. I go there first.
+66-memo floor0  3 "if item in book:" -> 5 "print(\"ask the cook\")"  ::  It is `False`. So I skip what is inside.
+66-memo floor0  3 "if item in book:" -> 5 "print(\"ask the cook\")"  ::  It is `False`. So I skip what is inside.
+66-sort floor0  3 "if cups[i] < cups[i + 1]:" -> 4 "cups[i], cups[i + 1] = cups[i + 1], cups[i]"  ::  It is `True`. So I go in.
+66-sort floor2  4 "if left[0] < right[0]:" -> 7 "print(right.pop(0))"  ::  It is `False`. So I skip what is inside.
+66-sort floor2  3 "while left and right:" -> 8 "print(left + right)"  ::  It is `False` now. So the loop is over.
+66-sorts floor0  3 "while moved:" -> 4 "moved = False"  ::  It is `True`. So I go in.
+66-sorts floor0  5 "if cups[0] > cups[1]:" -> 3 "while moved:"  ::  It is `False`. So I skip what is inside and go back up to the loop.
+66-sorts floor0  3 "while moved:" -> 8 "print(cups)"  ::  It is `False` now. So the loop is over.
+66-quick floor0  5 "if n < pick:" -> 4 "for n in bags:"  ::  It is `False`. So I skip what is inside and go back up to the loop.
+git-merge floor0 ReferenceError: Worker is not defined
+git-merge floor1 ReferenceError: Worker is not defined
+git-merge floor2 ReferenceError: Worker is not defined
+git-merge beacon ReferenceError: Worker is not defined
+66-trees floor0  5 "if 5 < shoe:" -> 6 "fork = left"  ::  It is `True`. So I go in.
+66-trees floor0  5 "if 5 < shoe:" -> 8 "fork = right"  ::  It is `False`. So I skip what is inside.
+66-bst floor0  2 "if chain == []:" -> 4 "chain[1] = add(chain[1], n)"  ::  It is `False`. So I skip what is inside.
+66-bst floor0  2 "if chain == []:" -> 3 "return [n, []]"  ::  It is `True`. So I go in.
+66-heap floor0  4 "while i > 0:" -> 7 "print(word)"  ::  It is `False` now. So the loop is over.
+git-sync floor0 ReferenceError: Worker is not defined
+git-sync floor1 ReferenceError: Worker is not defined
+git-sync floor2 ReferenceError: Worker is not defined
+git-sync beacon ReferenceError: Worker is not defined
+66-bfs floor0  4 "while line:" -> 5 "who = line.popleft()"  ::  It is `True`. So I go in.
+66-dijkstra floor0  4 "if new < fares[stop]:" -> 5 "fares[stop] = new"  ::  It is `True`. So I go in.
+66-dijkstra floor0  4 "if new < fares[stop]:" -> 2 "for stop, coins in [[\"Pier\", 4], [\"Baths\", 6]]:"  ::  It is `False`. So I skip what is inside and go back up to the loop.
+git-conflict floor0 ReferenceError: Worker is not defined
+git-conflict floor1 ReferenceError: Worker is not defined
+git-conflict floor2 ReferenceError: Worker is not defined
+git-conflict beacon ReferenceError: Worker is not defined

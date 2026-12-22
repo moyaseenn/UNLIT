@@ -1,0 +1,79 @@
+http://127.0.0.1:4188/?at=build-65-1&full .cache/o
+until window.game && game.world && game.world.island && game.world.lot
+wait 1200
+eval (game.book.keep('build-65-1', 'print("SQUAWK!")\nprint(biscuits)\n\nmood = hours * 2 - biscuits\nif mood >= 12:\n    print("You look rested. Suspicious.")\nelif mood >= 6:\n    print("You will do.")\nelif mood >= 0:\n    print("I have seen better evenings.")\nelse:\n    print("Look the other way, please.")\n'), game.book.keep('build-65-1/at', '2'), game.world.put(game.world.lot(game.world.island.lots.findIndex(l=>l.id==='build-65-1')).s-0.6), 1)
+wait 900
+key Enter
+wait 3200
+until document.querySelector(".keys").textContent.includes("Go on")
+key Enter
+until document.querySelector('.answer textarea')
+wait 700
+type Bed. Take the umbrella.
+key Enter
+wait 1800
+until document.querySelector(".keys").textContent.includes("Go on")
+wait 300
+key Enter
+wait 1200
+until document.querySelector(".keys").textContent.includes("Run it")
+wait 900
+eval window.stuck=()=>{[...document.querySelectorAll('.keys button')].find(b=>b.textContent.includes('Stuck?')).dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))},stuck(),1
+wait 600
+eval stuck(),1
+wait 600
+eval stuck(),1
+wait 700
+shot n3
+eval stuck(),1
+wait 700
+shot n4
+eval stuck(),1
+wait 700
+shot n5
+size 1920,1080
+wait 1500
+shot n5big
+size 1093,520
+wait 1500
+shot n5small
+size 1366,768
+wait 1200
+key Meta+ArrowDown
+type if rain and hours < 6:
+key Enter
+type print("Bed. Take the umbrella.")
+key Enter
+key Backspace
+type elif rain:
+key Enter
+type print("Take the umbrella.")
+key Enter
+key Backspace
+type else:
+key Enter
+type print("Go and look at the boats.")
+wait 500
+shot full
+size 1093,520
+wait 1500
+shot fullsmall
+size 1366,768
+wait 1200
+key Meta+Enter
+wait 1200
+shot run1
+wait 1200
+shot run2
+wait 1200
+shot run3
+wait 1200
+shot run4
+wait 1200
+shot run5
+wait 1200
+shot run6
+key Space
+until document.querySelector(".keys").textContent.includes("Go on") || document.querySelector(".keys").textContent.includes("Run it")
+wait 700
+shot after

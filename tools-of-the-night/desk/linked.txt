@@ -1,0 +1,515 @@
+66-linked · Build a linked collection
+why it matters: Two names point to a node. What changes if you edit its data, and what changes if you move one name?
+the thought: "Compare a shared object with two separate references. Explain which link keeps a chain reachable."
+  Accessor: A method that reads one part of an object.
+  Mutator: A method that changes an object.
+  Iterator: An object that gives a loop its next item on demand.
+
+== 66-linked/0 · Wire two trail markers · guided · function
+  old words (never copy): Finish the four methods on `Node`. Read or set `data` and `next` as named. Keep the exact node given to `set_next`. A link may be `None`. The program changes the second marker after linking it, then reads both.
+  example:
+      class Sign:
+          def __init__(self, label):
+              self.label = label
+          def rename(self, text):
+              self.label = text
+          def read(self):
+              return self.label
+      road = Sign("Elm")
+      map_sign = road
+      map_sign.rename("Oak")
+      print(road.read())
+    gives "Oak"
+  starter:
+      class Node:
+          def __init__(self, value):
+              self.data = value
+              self.next = None
+      
+          def get_data(self):
+              pass
+      
+          def set_data(self, value):
+              pass
+      
+          def get_next(self):
+              pass
+      
+          def set_next(self, other):
+              pass
+    night: with def check(a, b, change): ;     left = Node(a) ;     right = Node(b) ;     clean = left.get_next() is None ;     left.set_next(right) ;     right.set_data(change) ;     linked = left.get_next() ;     value = linked.get_data() ;     left.set_next(None) ;     cleared = left.get_next() is None ;     return [left.get_data(), linked is right, ;             value, clean and cleared] · call check(3, 7, 8) · wants [3,true,8,true]
+    night: with def check(a, b, change): ;     left = Node(a) ;     right = Node(b) ;     clean = left.get_next() is None ;     left.set_next(right) ;     right.set_data(change) ;     linked = left.get_next() ;     value = linked.get_data() ;     left.set_next(None) ;     cleared = left.get_next() is None ;     return [left.get_data(), linked is right, ;             value, clean and cleared] · call check(0, 4, 0) · wants [0,true,0,true]
+    night: with def check(a, b, change): ;     left = Node(a) ;     right = Node(b) ;     clean = left.get_next() is None ;     left.set_next(right) ;     right.set_data(change) ;     linked = left.get_next() ;     value = linked.get_data() ;     left.set_next(None) ;     cleared = left.get_next() is None ;     return [left.get_data(), linked is right, ;             value, clean and cleared] · call check(5, 5, 1) · wants [5,true,1,true]
+    night: with def check(a, b, change): ;     left = Node(a) ;     right = Node(b) ;     clean = left.get_next() is None ;     left.set_next(right) ;     right.set_data(change) ;     linked = left.get_next() ;     value = linked.get_data() ;     left.set_next(None) ;     cleared = left.get_next() is None ;     return [left.get_data(), linked is right, ;             value, clean and cleared] · call check(2, -4, -3) · wants [2,true,-3,true]
+    night: with def check(a, b, change): ;     left = Node(a) ;     right = Node(b) ;     clean = left.get_next() is None ;     left.set_next(right) ;     right.set_data(change) ;     linked = left.get_next() ;     value = linked.get_data() ;     left.set_next(None) ;     cleared = left.get_next() is None ;     return [left.get_data(), linked is right, ;             value, clean and cleared] · call check("A", "B", "C") · wants ["A",true,"C",true]
+  answer:
+      class Node:
+          def __init__(self, value):
+              self.data = value
+              self.next = None
+      
+          def get_data(self):
+              return self.data
+      
+          def set_data(self, value):
+              self.data = value
+      
+          def get_next(self):
+              return self.next
+      
+          def set_next(self, other):
+              self.next = other
+
+== 66-linked/1 · Give each group a head · guided · function
+  old words (never copy): Finish `UnorderedList`. Each `add(value)` puts a fresh `Node` at the front. Keep the old chain. Give back the number of nodes from `size()` and True or False from `is_empty()`. The goal also shows the first value after each add.
+  example:
+      class Step:
+          def __init__(self, name):
+              self.name = name
+              self.next = None
+      a = Step("ink")
+      b = Step("dry")
+      a.next = b
+      here = a
+      while here is not None:
+          print(here.name)
+          here = here.next
+    gives "ink\ndry"
+  starter:
+      class UnorderedList:
+          def __init__(self):
+              self.head = None
+      
+          def add(self, value):
+              pass
+      
+          def size(self):
+              pass
+      
+          def is_empty(self):
+              pass
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def check(values): ;     chain = UnorderedList() ;     heads = [] ;     kept = True ;     for value in values: ;         old = chain.head ;         chain.add(value) ;         heads.append(chain.head.data) ;         kept = kept and chain.head.next is old ;     return [heads, chain.size(), ;             chain.is_empty(), kept] · call check([3, 7]) · wants [[3,7],2,false,true]
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def check(values): ;     chain = UnorderedList() ;     heads = [] ;     kept = True ;     for value in values: ;         old = chain.head ;         chain.add(value) ;         heads.append(chain.head.data) ;         kept = kept and chain.head.next is old ;     return [heads, chain.size(), ;             chain.is_empty(), kept] · call check([]) · wants [[],0,true,true]
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def check(values): ;     chain = UnorderedList() ;     heads = [] ;     kept = True ;     for value in values: ;         old = chain.head ;         chain.add(value) ;         heads.append(chain.head.data) ;         kept = kept and chain.head.next is old ;     return [heads, chain.size(), ;             chain.is_empty(), kept] · call check([0]) · wants [[0],1,false,true]
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def check(values): ;     chain = UnorderedList() ;     heads = [] ;     kept = True ;     for value in values: ;         old = chain.head ;         chain.add(value) ;         heads.append(chain.head.data) ;         kept = kept and chain.head.next is old ;     return [heads, chain.size(), ;             chain.is_empty(), kept] · call check([2, 2, 2]) · wants [[2,2,2],3,false,true]
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def check(values): ;     chain = UnorderedList() ;     heads = [] ;     kept = True ;     for value in values: ;         old = chain.head ;         chain.add(value) ;         heads.append(chain.head.data) ;         kept = kept and chain.head.next is old ;     return [heads, chain.size(), ;             chain.is_empty(), kept] · call check([5, 1, 0, 3]) · wants [[5,1,0,3],4,false,true]
+  answer:
+      class UnorderedList:
+          def __init__(self):
+              self.head = None
+      
+          def add(self, value):
+              item = Node(value)
+              item.next = self.head
+              self.head = item
+      
+          def size(self):
+              total = 0
+              current = self.head
+              while current is not None:
+                  total += 1
+                  current = current.next
+              return total
+      
+          def is_empty(self):
+              return self.head is None
+
+== 66-linked/2 · Open the chain to loops · guided · function
+  old words (never copy): Make each loop over an `UnorderedList` read its values from head to end. Finish `search(value)` and `__contains__` so both tell whether the value occurs. The program loops twice, so reading must leave the chain as it was.
+  example:
+      class Steps:
+          def __iter__(self):
+              yield "mix"
+              yield "bake"
+      recipe = Steps()
+      for action in recipe:
+          print(action)
+      print(list(recipe))
+    gives "mix\nbake\n['mix', 'bake']"
+  starter:
+      class UnorderedList:
+          def __init__(self):
+              self.head = None
+      
+          def __iter__(self):
+              pass
+      
+          def search(self, value):
+              pass
+      
+          def __contains__(self, value):
+              pass
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def line(values): ;     chain = UnorderedList() ;     last = None ;     for x in values: ;         item = Node(x) ;         if last is None: ;             chain.head = item ;         else: ;             last.next = item ;         last = item ;     return chain ;  ; def check(values, key): ;     chain = line(values) ;     return [list(chain), chain.search(key), ;             key in chain, list(chain)] · call check([8, 4], 4) · wants [[8,4],true,true,[8,4]]
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def line(values): ;     chain = UnorderedList() ;     last = None ;     for x in values: ;         item = Node(x) ;         if last is None: ;             chain.head = item ;         else: ;             last.next = item ;         last = item ;     return chain ;  ; def check(values, key): ;     chain = line(values) ;     return [list(chain), chain.search(key), ;             key in chain, list(chain)] · call check([], 7) · wants [[],false,false,[]]
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def line(values): ;     chain = UnorderedList() ;     last = None ;     for x in values: ;         item = Node(x) ;         if last is None: ;             chain.head = item ;         else: ;             last.next = item ;         last = item ;     return chain ;  ; def check(values, key): ;     chain = line(values) ;     return [list(chain), chain.search(key), ;             key in chain, list(chain)] · call check([1, 2], 9) · wants [[1,2],false,false,[1,2]]
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def line(values): ;     chain = UnorderedList() ;     last = None ;     for x in values: ;         item = Node(x) ;         if last is None: ;             chain.head = item ;         else: ;             last.next = item ;         last = item ;     return chain ;  ; def check(values, key): ;     chain = line(values) ;     return [list(chain), chain.search(key), ;             key in chain, list(chain)] · call check([0], 0) · wants [[0],true,true,[0]]
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def line(values): ;     chain = UnorderedList() ;     last = None ;     for x in values: ;         item = Node(x) ;         if last is None: ;             chain.head = item ;         else: ;             last.next = item ;         last = item ;     return chain ;  ; def check(values, key): ;     chain = line(values) ;     return [list(chain), chain.search(key), ;             key in chain, list(chain)] · call check([6, 6, 2], 6) · wants [[6,6,2],true,true,[6,6,2]]
+  answer:
+      class UnorderedList:
+          def __init__(self):
+              self.head = None
+      
+          def __iter__(self):
+              current = self.head
+              while current is not None:
+                  yield current.data
+                  current = current.next
+      
+          def search(self, value):
+              for data in self:
+                  if data == value:
+                      return True
+              return False
+      
+          def __contains__(self, value):
+              return self.search(value)
+
+== 66-linked/3 · Read a stop by number · recall · function
+  old words (never copy): Make `chain[i]` give the data at index `i`, counting from 0 at the head. Return `None` for a negative or missing index. Repeated reads should leave the links alone.
+  starter:
+      class UnorderedList:
+          def __init__(self):
+              self.head = None
+      
+          def __getitem__(self, i):
+              pass
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def line(values): ;     chain = UnorderedList() ;     last = None ;     for x in values: ;         item = Node(x) ;         if last is None: ;             chain.head = item ;         else: ;             last.next = item ;         last = item ;     return chain ;  ; def check(values, indexes): ;     chain = line(values) ;     return [chain[i] for i in indexes] · call check([5, 4, 8], [0, 2, 0]) · wants [5,8,5]
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def line(values): ;     chain = UnorderedList() ;     last = None ;     for x in values: ;         item = Node(x) ;         if last is None: ;             chain.head = item ;         else: ;             last.next = item ;         last = item ;     return chain ;  ; def check(values, indexes): ;     chain = line(values) ;     return [chain[i] for i in indexes] · call check([], [0]) · wants [null] · (An empty list)
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def line(values): ;     chain = UnorderedList() ;     last = None ;     for x in values: ;         item = Node(x) ;         if last is None: ;             chain.head = item ;         else: ;             last.next = item ;         last = item ;     return chain ;  ; def check(values, indexes): ;     chain = line(values) ;     return [chain[i] for i in indexes] · call check([0], [-1, 0]) · wants [null,0] · (A list with one item)
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def line(values): ;     chain = UnorderedList() ;     last = None ;     for x in values: ;         item = Node(x) ;         if last is None: ;             chain.head = item ;         else: ;             last.next = item ;         last = item ;     return chain ;  ; def check(values, indexes): ;     chain = line(values) ;     return [chain[i] for i in indexes] · call check([1, 2], [2, 1]) · wants [null,2] · (A shorter list than the first time)
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def line(values): ;     chain = UnorderedList() ;     last = None ;     for x in values: ;         item = Node(x) ;         if last is None: ;             chain.head = item ;         else: ;             last.next = item ;         last = item ;     return chain ;  ; def check(values, indexes): ;     chain = line(values) ;     return [chain[i] for i in indexes] · call check([2, 2, 0], [1, 2, 3]) · wants [2,0,null] · (Numbers in rising order)
+  answer:
+      class UnorderedList:
+          def __init__(self):
+              self.head = None
+      
+          def __getitem__(self, i):
+              current = self.head
+              while current is not None:
+                  if i == 0:
+                      return current.data
+                  current = current.next
+                  i -= 1
+              return None
+
+== 66-linked/4 · Clear every closed stop · solo · function
+  old words (never copy): Remove every node with data equal to `key` from the chain. Return the count removed. Keep the exact other nodes in their original order. Update `head` if needed. The goal shows the count, the remaining values and whether the nodes were kept.
+  starter:
+      class UnorderedList:
+          def __init__(self):
+              self.head = None
+      
+          def remove(self, key):
+              pass
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def line(values): ;     chain = UnorderedList() ;     last = None ;     for x in values: ;         item = Node(x) ;         if last is None: ;             chain.head = item ;         else: ;             last.next = item ;         last = item ;     return chain ;  ; def nodes(chain, limit): ;     out = [] ;     cur = chain.head ;     while cur is not None and len(out) <= limit: ;         out.append(cur) ;         cur = cur.next ;     return out ;  ; def check(values, key): ;     chain = line(values) ;     before = nodes(chain, len(values)) ;     kept = [n for n in before if n.data != key] ;     count = chain.remove(key) ;     after = nodes(chain, len(values)) ;     return [count, [n.data for n in after], ;             kept == after] · call check([2, 1, 3], 1) · wants [1,[2,3],true]
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def line(values): ;     chain = UnorderedList() ;     last = None ;     for x in values: ;         item = Node(x) ;         if last is None: ;             chain.head = item ;         else: ;             last.next = item ;         last = item ;     return chain ;  ; def nodes(chain, limit): ;     out = [] ;     cur = chain.head ;     while cur is not None and len(out) <= limit: ;         out.append(cur) ;         cur = cur.next ;     return out ;  ; def check(values, key): ;     chain = line(values) ;     before = nodes(chain, len(values)) ;     kept = [n for n in before if n.data != key] ;     count = chain.remove(key) ;     after = nodes(chain, len(values)) ;     return [count, [n.data for n in after], ;             kept == after] · call check([1, 1, 2], 1) · wants [2,[2],true] · (A repeated value in the list)
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def line(values): ;     chain = UnorderedList() ;     last = None ;     for x in values: ;         item = Node(x) ;         if last is None: ;             chain.head = item ;         else: ;             last.next = item ;         last = item ;     return chain ;  ; def nodes(chain, limit): ;     out = [] ;     cur = chain.head ;     while cur is not None and len(out) <= limit: ;         out.append(cur) ;         cur = cur.next ;     return out ;  ; def check(values, key): ;     chain = line(values) ;     before = nodes(chain, len(values)) ;     kept = [n for n in before if n.data != key] ;     count = chain.remove(key) ;     after = nodes(chain, len(values)) ;     return [count, [n.data for n in after], ;             kept == after] · call check([], 3) · wants [0,[],true] · (An empty list)
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def line(values): ;     chain = UnorderedList() ;     last = None ;     for x in values: ;         item = Node(x) ;         if last is None: ;             chain.head = item ;         else: ;             last.next = item ;         last = item ;     return chain ;  ; def nodes(chain, limit): ;     out = [] ;     cur = chain.head ;     while cur is not None and len(out) <= limit: ;         out.append(cur) ;         cur = cur.next ;     return out ;  ; def check(values, key): ;     chain = line(values) ;     before = nodes(chain, len(values)) ;     kept = [n for n in before if n.data != key] ;     count = chain.remove(key) ;     after = nodes(chain, len(values)) ;     return [count, [n.data for n in after], ;             kept == after] · call check([0, 2, 0, 0], 0) · wants [3,[2],true] · (Zero among the values)
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def line(values): ;     chain = UnorderedList() ;     last = None ;     for x in values: ;         item = Node(x) ;         if last is None: ;             chain.head = item ;         else: ;             last.next = item ;         last = item ;     return chain ;  ; def nodes(chain, limit): ;     out = [] ;     cur = chain.head ;     while cur is not None and len(out) <= limit: ;         out.append(cur) ;         cur = cur.next ;     return out ;  ; def check(values, key): ;     chain = line(values) ;     before = nodes(chain, len(values)) ;     kept = [n for n in before if n.data != key] ;     count = chain.remove(key) ;     after = nodes(chain, len(values)) ;     return [count, [n.data for n in after], ;             kept == after] · call check([4, 4], 4) · wants [2,[],true] · (The same value repeated)
+    night: with class Node: ;     def __init__(self, value): ;         self.data = value ;         self.next = None ;  ; def line(values): ;     chain = UnorderedList() ;     last = None ;     for x in values: ;         item = Node(x) ;         if last is None: ;             chain.head = item ;         else: ;             last.next = item ;         last = item ;     return chain ;  ; def nodes(chain, limit): ;     out = [] ;     cur = chain.head ;     while cur is not None and len(out) <= limit: ;         out.append(cur) ;         cur = cur.next ;     return out ;  ; def check(values, key): ;     chain = line(values) ;     before = nodes(chain, len(values)) ;     kept = [n for n in before if n.data != key] ;     count = chain.remove(key) ;     after = nodes(chain, len(values)) ;     return [count, [n.data for n in after], ;             kept == after] · call check([3, 2], 8) · wants [0,[3,2],true] · (A value that is not there)
+  answer:
+      class UnorderedList:
+          def __init__(self):
+              self.head = None
+      
+          def remove(self, key):
+              prev = None
+              cur = self.head
+              count = 0
+              while cur is not None:
+                  if cur.data == key:
+                      count += 1
+                      if prev is None:
+                          self.head = cur.next
+                      else:
+                          prev.next = cur.next
+                  else:
+                      prev = cur
+                  cur = cur.next
+              return count
+
+-- 66-linked/b0 · Count color changes · help · function
+  old words (never copy): Follow the ribbon from `self.head`. Each node has a color in `data` and a `next` link. Return how many times the color changes between neighbors. An empty ribbon has no changes.
+  starter:
+      class Ribbon:
+          def __init__(self, head):
+              self.head = head
+      
+          def changes(self):
+              
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Ribbon(head) ;     result = r.changes() ;     return result · call check([3, 3, 2, 1]) · wants 2
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Ribbon(head) ;     result = r.changes() ;     return result · call check([]) · wants 0
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Ribbon(head) ;     result = r.changes() ;     return result · call check([1]) · wants 0
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Ribbon(head) ;     result = r.changes() ;     return result · call check([0, 1, 0]) · wants 2
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Ribbon(head) ;     result = r.changes() ;     return result · call check([4, 4, 4]) · wants 0
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Ribbon(head) ;     result = r.changes() ;     return result · call check([1, 1, 2, 2]) · wants 1
+  answer:
+      class Ribbon:
+          def __init__(self, head):
+              self.head = head
+      
+          def changes(self):
+              cur = self.head
+              n = 0
+              while cur and cur.next:
+                  if cur.data != cur.next.data:
+                      n += 1
+                  cur = cur.next
+              return n
+  slip: counts equal neighbors
+  slip: counts the first color as a change
+  slip: counts a color only once
+
+-- 66-linked/b1 · Read the running score · recall · function
+  old words (never copy): A score sheet starts at `self.head`. Each node has points in `data` and a `next` link. A loop over the sheet must read the running score after each node, starting from zero. Negative points count. An empty sheet gives no scores.
+  starter:
+      class ScoreSheet:
+          def __init__(self, head):
+              self.head = head
+      
+          def __iter__(self):
+              
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = ScoreSheet(head) ;     result = r.__iter__() ;     return list(result) · call check([3, 2, -4]) · wants [3,5,1]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = ScoreSheet(head) ;     result = r.__iter__() ;     return list(result) · call check([]) · wants []
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = ScoreSheet(head) ;     result = r.__iter__() ;     return list(result) · call check([0]) · wants [0]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = ScoreSheet(head) ;     result = r.__iter__() ;     return list(result) · call check([1, 0, 2]) · wants [1,1,3]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = ScoreSheet(head) ;     result = r.__iter__() ;     return list(result) · call check([-1, -2]) · wants [-1,-3]
+  answer:
+      class ScoreSheet:
+          def __init__(self, head):
+              self.head = head
+      
+          def __iter__(self):
+              total = 0
+              cur = self.head
+              while cur:
+                  total += cur.data
+                  yield total
+                  cur = cur.next
+  slip: skips a zero score
+  slip: gives individual points
+  slip: reports the total too early
+
+-- 66-linked/b2 · Reach a tag in time · recall · function
+  old words (never copy): Start at `self.head`. Each node has a whole number in `data` and a `next` link. The first negative value closes the route. Return whether `tag` appears before that point. With no closure, check the full route. A negative tag never counts.
+  starter:
+      class Trail:
+          def __init__(self, head):
+              self.head = head
+      
+          def before_stop(self, tag):
+              
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, tag): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Trail(head) ;     result = r.before_stop(tag) ;     return result · call check([4, 0, -1, 3], 0) · wants true
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, tag): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Trail(head) ;     result = r.before_stop(tag) ;     return result · call check([], 1) · wants false
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, tag): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Trail(head) ;     result = r.before_stop(tag) ;     return result · call check([-1, 2], 2) · wants false
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, tag): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Trail(head) ;     result = r.before_stop(tag) ;     return result · call check([3, -2], -2) · wants false
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, tag): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Trail(head) ;     result = r.before_stop(tag) ;     return result · call check([4, 3], 3) · wants true
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, tag): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Trail(head) ;     result = r.before_stop(tag) ;     return result · call check([0], 8) · wants false
+  answer:
+      class Trail:
+          def __init__(self, head):
+              self.head = head
+      
+          def before_stop(self, tag):
+              p = self.head
+              while p and p.data >= 0:
+                  if p.data == tag:
+                      return True
+                  p = p.next
+              return False
+  slip: searches after the closure
+  slip: treats zero as closed
+  slip: accepts the closing value
+
+-- 66-linked/b3 · Trade the book labels · recall · function
+  old words (never copy): Start at `self.head`. Each node has a label in `data` and a `next` link. If there are at least two nodes, swap the first and last labels and return True, even when equal. Otherwise return False. Leave every node and link in place.
+  starter:
+      class Bookends:
+          def __init__(self, head):
+              self.head = head
+      
+          def exchange(self):
+              
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Bookends(head) ;     result = r.exchange() ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([1, 6, 8]) · wants [true,[[0,8],[1,6],[2,1]]]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Bookends(head) ;     result = r.exchange() ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([]) · wants [false,[]]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Bookends(head) ;     result = r.exchange() ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([8]) · wants [false,[[0,8]]]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Bookends(head) ;     result = r.exchange() ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([2, 2]) · wants [true,[[0,2],[1,2]]]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Bookends(head) ;     result = r.exchange() ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([0, 2]) · wants [true,[[0,2],[1,0]]]
+  answer:
+      class Bookends:
+          def __init__(self, head):
+              self.head = head
+      
+          def exchange(self):
+              a = self.head
+              if not a or not a.next:
+                  return False
+              b = a
+              while b.next:
+                  b = b.next
+              a.data, b.data = b.data, a.data
+              return True
+  slip: pretends equal labels mean one node
+  slip: copies the last label to both ends
+  slip: counts a single node as a trade
+
+-- 66-linked/b4 · Shorten the light show · recall · function
+  old words (never copy): Each node from `self.head` has a color in `data` and a `next` link. Keep only the first node in each unbroken run of one color. Return the number removed. A color can appear again after a different color. Keep all surviving nodes in order.
+  starter:
+      class Lights:
+          def __init__(self, head):
+              self.head = head
+      
+          def compress(self):
+              
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Lights(head) ;     result = r.compress() ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([1, 1, 2]) · wants [1,[[0,1],[2,2]]]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Lights(head) ;     result = r.compress() ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([]) · wants [0,[]]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Lights(head) ;     result = r.compress() ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([3, 3, 3]) · wants [2,[[0,3]]]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Lights(head) ;     result = r.compress() ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([1, 2, 1]) · wants [0,[[0,1],[1,2],[2,1]]]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Lights(head) ;     result = r.compress() ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([0, 0, 1, 1]) · wants [2,[[0,0],[2,1]]]
+  answer:
+      class Lights:
+          def __init__(self, head):
+              self.head = head
+      
+          def compress(self):
+              p = self.head
+              removed = 0
+              while p and p.next:
+                  if p.data == p.next.data:
+                      p.next = p.next.next
+                      removed += 1
+                  else:
+                      p = p.next
+              return removed
+  slip: steps past the second repeat
+  slip: reports only whether any node was removed
+  slip: keeps repeats and drops changes
+
+-- 66-linked/b5 · Price the last tickets · recall · function
+  old words (never copy): A roll of tickets starts at `self.head`. Each node stores a price in `data` and has a `next` link. `k` is how many tickets to price, counting from the end. Return the sum of their prices. If there are fewer, include them all. When `k` is 0, return 0. It is never negative.
+  starter:
+      class Tickets:
+          def __init__(self, head):
+              self.head = head
+      
+          def tail_sum(self, k):
+              
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, k): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Tickets(head) ;     result = r.tail_sum(k) ;     return result · call check([2, 4, 6], 2) · wants 10
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, k): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Tickets(head) ;     result = r.tail_sum(k) ;     return result · call check([], 2) · wants 0
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, k): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Tickets(head) ;     result = r.tail_sum(k) ;     return result · call check([9], 0) · wants 0
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, k): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Tickets(head) ;     result = r.tail_sum(k) ;     return result · call check([4, 8], 3) · wants 12
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, k): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Tickets(head) ;     result = r.tail_sum(k) ;     return result · call check([2, 3, 4], 1) · wants 4
+  answer:
+      class Tickets:
+          def __init__(self, head):
+              self.head = head
+      
+          def tail_sum(self, k):
+              values = []
+              p = self.head
+              while p:
+                  values.append(p.data)
+                  p = p.next
+              return sum(values[max(0,len(values) - k):])
+  slip: takes the first prices
+  slip: counts every price for a zero request
+  slip: starts from a negative index when short
+
+-- 66-linked/b6 · Add a new tag · recall · function
+  old words (never copy): A guest list starts at `self.head`. Each `Node` has `data` and a `next` link. Add `Node(item)` at the front only if `item` is absent anywhere in the chain. Return True for an addition, False otherwise. Keep all original nodes in order.
+  starter:
+      class GuestList:
+          def __init__(self, head):
+              self.head = head
+      
+          def admit(self, item):
+              
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, item): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = GuestList(head) ;     result = r.admit(item) ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([1, 3], 2) · wants [true,[[-1,2],[0,1],[1,3]]]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, item): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = GuestList(head) ;     result = r.admit(item) ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([], 4) · wants [true,[[-1,4]]]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, item): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = GuestList(head) ;     result = r.admit(item) ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([0], 0) · wants [false,[[0,0]]]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, item): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = GuestList(head) ;     result = r.admit(item) ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([2, 5, 1], 1) · wants [false,[[0,2],[1,5],[2,1]]]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, item): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = GuestList(head) ;     result = r.admit(item) ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([8, 8], 0) · wants [true,[[-1,0],[0,8],[1,8]]]
+  answer:
+      class GuestList:
+          def __init__(self, head):
+              self.head = head
+      
+          def admit(self, item):
+              p = self.head
+              while p:
+                  if p.data == item:
+                      return False
+                  p = p.next
+              fresh = Node(item)
+              fresh.next = self.head
+              self.head = fresh
+              return True
+  slip: checks only the first tag
+  slip: rejects an empty ribbon
+  slip: loses the original head
+
+-- 66-linked/b7 · Find the prior track · place · function
+  old words (never copy): From `self.head` follow each `next` link. Each label in `data` is a number. Return the label immediately before the first `tag`. Return `None` when the tag is missing or is on the first node. Equal labels can occur on separate nodes.
+  starter:
+      class Playlist:
+          def __init__(self, head):
+              self.head = head
+      
+          def prior(self, tag):
+              
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, tag): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Playlist(head) ;     result = r.prior(tag) ;     return result · call check([2, 4, 3], 3) · wants 4
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, tag): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Playlist(head) ;     result = r.prior(tag) ;     return result · call check([3, 1], 3) · wants null
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, tag): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Playlist(head) ;     result = r.prior(tag) ;     return result · call check([], 7) · wants null
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, tag): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Playlist(head) ;     result = r.prior(tag) ;     return result · call check([1, 0, 8, 2, 8], 8) · wants 0
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, tag): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Playlist(head) ;     result = r.prior(tag) ;     return result · call check([9, 2], 1) · wants null
+  answer:
+      class Playlist:
+          def __init__(self, head):
+              self.head = head
+      
+          def prior(self, tag):
+              prior = None
+              cur = self.head
+              while cur:
+                  if cur.data == tag:
+                      return prior
+                  prior = cur.data
+                  cur = cur.next
+              return None
+  slip: returns the matched tag
+  slip: returns the final label after a miss
+  slip: mistakes a zero label for missing
+
+-- 66-linked/b8 · Unhook a freight car · exit · function
+  old words (never copy): From `self.head`, follow `next` to the first node with `data` equal to `key`. If it has a next node, remove that next node and return its data. Otherwise return `None`. Keep the exact other nodes in order. A missing key also gives `None`.
+  starter:
+      class Freight:
+          def __init__(self, head):
+              self.head = head
+      
+          def unhook(self, key):
+              
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, key): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Freight(head) ;     result = r.unhook(key) ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([2, 4, 8], 2) · wants [4,[[0,2],[2,8]]]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, key): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Freight(head) ;     result = r.unhook(key) ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([], 5) · wants [null,[]]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, key): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Freight(head) ;     result = r.unhook(key) ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([1, 0], 0) · wants [null,[[0,1],[1,0]]]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, key): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Freight(head) ;     result = r.unhook(key) ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([7, 8], 6) · wants [null,[[0,7],[1,8]]]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, key): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Freight(head) ;     result = r.unhook(key) ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([1, 5, 5, 7], 5) · wants [5,[[0,1],[1,5],[3,7]]]
+    night: with class Node: ;     def __init__(self, data): ;         self.data = data ;         self.next = None ;  ; def check(values, key): ;     old = [Node(x) for x in values] ;     head = None ;     for node in old[::-1]: ;         node.next = head ;         head = node ;     r = Freight(head) ;     result = r.unhook(key) ;     row = [] ;     cur = r.head ;     while cur and len(row) <= len(values): ;         i = -1 ;         if cur in old: ;             i = old.index(cur) ;         row.append([i, cur.data]) ;         cur = cur.next ;     return [result, row] · call check([2, 3, 0], 3) · wants [0,[[0,2],[1,3]]]
+  answer:
+      class Freight:
+          def __init__(self, head):
+              self.head = head
+      
+          def unhook(self, key):
+              cur = self.head
+              while cur and cur.data != key:
+                  cur = cur.next
+              if not cur or not cur.next:
+                  return None
+              removed = cur.next
+              cur.next = removed.next
+              return removed.data
+  slip: reports the key instead of its neighbor
+  slip: cuts off the remaining chain
+  slip: never moves from the first node

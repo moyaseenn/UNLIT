@@ -1,0 +1,654 @@
+
+=================== 66-recursion House in House (Vesna)
+
+--- floor0 [own] function list rec
+ GLIM Inside this doll is a smaller one. Whoever asks waits for the answer.
+ CARRY  [[4,1,"road"],[3,1,"road"],[8,1,"value","2","0"]]  
+    def weigh(doll):
+        if doll == 0:
+            return 0
+        inside = weigh(doll - 1)
+        return doll + inside
+    
+    total = weigh(2)
+    print(total)
+ GLIM The smallest answers first. Then each one that waited finishes its line.
+ ASK We need new curtains. For which house? For all of them.
+ JOB Write `houses(n)`, and let it call itself. Inside a house of height `n` stands one half as tall, rounded down. Return every height, `n` first. Height 0 is no house: return `[]`.
+ GIVEN n=how tall the outside house is
+ STARTER
+    def houses(n):
+        pass
+ N>  houses(13) => [13,6,3,1]
+ N>  houses(8) => [8,4,2,1]
+ ANSWER
+    def houses(n):
+        if n == 0:
+            return []
+        return [n] + houses(n // 2)
+ SLIPS never says where to stop, so I am still opening doors | sends me into the smaller house and drops what I bring back | stops one house early, so the smallest gets nothing
+ SCRAP
+    def peel(word):
+        if word == "":
+            return []
+        return [word] + peel(word[1:])
+    
+    print(peel("TEA"))
+  n1 Write first where it ends. I once wrote that line last, and never got home.
+  n2 Do one house yourself. Trust the smaller call with all the others.
+  n3 def houses(n): ⏎     if n == ___: ⏎         return ___ ⏎     return [___] + houses(___)
+ DEEP Every call gets a small room of its own, with its own `n`. I leave the first room half done and go into the next. In the last one I can answer straight away. Then I walk back out, and every room that was waiting finishes its line with what I bring.
+ DONE Thirteen, six, three, one. The last curtain is a handkerchief.
+
+--- floor1 [own] function list rec
+ GLIM There is a line under the call. When do I get to it?
+ LEAP    ["open 2\nshut 2\nopen 1\nshut 1","open 2\nopen 1\nshut 1\nshut 2","open 2\nopen 1\nshut 1"] R1 The line under the call waits until the smaller one is done.
+    def box(n):
+        if n > 0:
+            print("open", n)
+            box(n - 1)
+            print("shut", n)
+    
+    box(2)
+ GLIM Last one open, first one shut. I did not plan that.
+ ASK Soup for Mother, in the smallest one. Shut every door behind you.
+ JOB Write `doors(n)`, and let it call itself. Return the doors in the order you touch them: in from `n` down to 1, then `0` for Mother, then out from 1 up to `n`.
+ GIVEN n=the number on the outside door
+ STARTER
+    def doors(n):
+        pass
+ N>  doors(3) => [3,2,1,0,1,2,3]
+ N>  doors(1) => [1,0,1]
+ ANSWER
+    def doors(n):
+        if n == 0:
+            return [0]
+        return [n] + doors(n - 1) + [n]
+ SLIPS goes in through every door and never comes out again | shuts each door before the soup is through the next one | turns round one step before Mother, soup and all
+ SCRAP
+    def wrap(n):
+        if n == 0:
+            return "bean"
+        return "(" + wrap(n - 1) + ")"
+    
+    print(wrap(3))
+  n1 Mine went in and never came out. Mind the second half.
+  n2 What stands before the call happens going in. What stands after it happens coming out.
+  n3 def doors(n): ⏎     if n == 0: ⏎         return [___] ⏎     return [___] + doors(___) + [___]
+ DEEP Look where the call stands. What comes before it happens on the way in. What comes after it waits, and happens on the way out, smallest first. Nobody writes down which doors are open. The calls that are still waiting know it, because each one keeps its own `n`.
+ DONE She says thank you, and why is the soup cold.
+
+--- floor2 [own] function rec
+ GLIM `isinstance(item, list)` asks one thing. Is this a list?
+ CARRY  [[3,2,"road"],[4,1,"road"],[6,3,"value","sock","['sock']"]]  
+    def unpack(bag):
+        for item in bag:
+            if isinstance(item, list):
+                unpack(item)
+            else:
+                print(item)
+    
+    unpack(["hat", ["sock"], "map"])
+ GLIM Another bag? Same word again. Then I come back and carry on.
+ ASK Everybody to supper tonight. How many spoons is everybody?
+ JOB Write `people(house)`, and let it call itself. A number in the list is a room with that many people. A list is a smaller house. Return how many people there are altogether.
+ GIVEN house=rooms, and smaller houses
+ STARTER
+    def people(house):
+        pass
+ N>  people([2, [3, [4]], 1]) => 10
+ N>  people([[1, 1], [2, 2]]) => 6
+ ANSWER
+    def people(house):
+        total = 0
+        for item in house:
+            if isinstance(item, list):
+                total += people(item)
+            else:
+                total += item
+        return total
+ SLIPS counts the smaller house and then forgets to add it | goes home after the first smaller house and misses the next room | opens one smaller house by hand, and there was another inside
+ SCRAP
+    def flat(bag):
+        out = []
+        for item in bag:
+            if isinstance(item, list):
+                out = out + flat(item)
+            else:
+                out.append(item)
+        return out
+    
+    print(flat(["hat", ["sock", ["ring"]]]))
+  n1 A house inside a house is still a house. You already have a word for it.
+  n2 Whatever the smaller call brings back, add it on. I once lost a whole family that way.
+  n3 total = 0 ⏎ for item in ___: ⏎     if isinstance(___, list): ⏎         total += ___ ⏎     else: ⏎         total += ___ ⏎ return ___
+ DEEP Some things in the list are numbers and some are lists, and `isinstance` tells me which. A number I can add at once. For a list I ask the whole question again and add what comes back. You never need to know how deep it goes. A house with no list inside ends it by itself.
+ DONE Ten spoons. Uncle says eleven, but Uncle eats twice.
+
+--- beacon [own] function rec
+ ASK One lamp, for Mother's window. How deep in does she live?
+ JOB Write `deep(house)`, and let it call itself. Return how deep the deepest house is. The outside house is 1, a house inside it is 2, and so on. Empty houses count too.
+ GIVEN house=numbers are rooms, lists are smaller houses
+ STARTER
+    def deep(house):
+        pass
+ N>  deep([3, [1, [4]], []]) => 3
+ N>  deep([[], []]) => 2
+ ANSWER
+    def deep(house):
+        best = 1
+        for item in house:
+            if isinstance(item, list):
+                best = max(best, 1 + deep(item))
+        return best
+ SLIPS counts every house there is, not how far in the deepest one stands | believes the last house it looked at, deep or not | forgets to count the house it is standing in
+ DONE She is waving. Three houses in, and she is waving.
+
+--- return0 [66-recursion/3] function WHO A night baker
+ ASK Too big, I cut it. Still too big, I cut that.
+ JOB Write `pieces(weight, limit)`. A lump over `limit` is cut in two: half its weight, rounded down, and the rest. Cut each part the same way until none is over `limit`. Return how many lumps there are.
+ GIVEN weight=what the dough weighs | limit=the heaviest lump the oven takes
+ STARTER
+    def pieces(weight, limit):
+        pass
+ N>  pieces(10, 3) => 4
+ N>  pieces(1, 1) => 1
+ ANSWER
+    def pieces(weight, limit):
+        if weight <= limit:
+            return 1
+        left = weight // 2
+        return pieces(left, limit) + pieces(weight - left, limit)
+ DONE Then I need a fourth plate.
+
+--- return1 [own] function list WHO A music box maker
+ ASK Inside the big tune is the small tune. Twice, I counted.
+ JOB Write `tune(n)`. It returns a list of notes: the whole tune for `n - 1`, then the note `n`, then the tune for `n - 1` once more. When `n` is 0, return `[]`.
+ GIVEN n=the highest note in the tune
+ STARTER
+    def tune(n):
+        pass
+ N>  tune(3) => [1,2,1,3,1,2,1]
+ N>  tune(2) => [1,2,1]
+ ANSWER
+    def tune(n):
+        if n == 0:
+            return []
+        small = tune(n - 1)
+        return small + [n] + small
+ SLIPS plays the small tune once and forgets it after the new note | puts the new note on both sides instead of in the middle | never says which tune is the smallest, so it never starts
+ DONE The cat left after the third note. That is praise.
+
+--- return2 [own] function WHO A nervous traveller
+ ASK Bags in bags in bags. Read it out before the boat goes.
+ JOB Write `outline(items)`. Return one line of text, a space between things. A list inside is a bag: the same again, between `(` and `)`. An empty bag is `()`. An empty `items` gives `""`.
+ GIVEN items=words, and bags as lists
+ STARTER
+    def outline(items):
+        pass
+ N>  outline(["hat", ["sock", "shoe"], "map"]) => "hat (sock shoe) map"
+ N>  outline([["key"], [], "tea"]) => "(key) () tea"
+ ANSWER
+    def outline(items):
+        parts = []
+        for item in items:
+            if isinstance(item, list):
+                parts.append("(" + outline(item) + ")")
+            else:
+                parts.append(item)
+        return " ".join(parts)
+ SLIPS tips every bag out, so nobody knows what was in which | opens one bag by hand and trips over the bag inside it | scrubs out every small mark, even the one that belongs to Ada
+ DONE One sock. One shoe. I knew something was wrong.
+
+=================== 66-memo The Remembering Room (Mr Ito)
+
+--- floor0 [own] stdout
+ GLIM Somebody wants the price of soup. Then they ask again.
+ CARRY  [[3,1,"road"],[3,2,"road"]]  
+    book = {"tea": 4}
+    def price(item):
+        if item in book:
+            return book[item]
+        print("ask the cook")
+        return 9
+    
+    price("soup")
+    price("soup")
+ GLIM Nobody wrote it down. So I asked the cook twice.
+ ASK How deep is it, they all ask. Every time, another stone.
+ JOB Show how deep each floor in `asked` is. When it is in `book`, show what is written there. When it is not, call `drop(floor)`, which says `PLOP`, and write what comes back in `book`.
+ GIVEN asked=floors people ask about, in order | book=metres already written down, by floor
+ STARTER
+    def drop(floor):
+        print("PLOP")
+        return floor * 3
+    
+    
+ N> asked = [3, 1, 3] ⏎ book = {}  => "PLOP\n9\nPLOP\n3\n9"
+ N> asked = [4, 4] ⏎ book = {4: 13}  => "13\n13"
+ ANSWER
+    def drop(floor):
+        print("PLOP")
+        return floor * 3
+    
+    for floor in asked:
+        if floor not in book:
+            book[floor] = drop(floor)
+        print(book[floor])
+ SLIPS drops a stone for every question, even the same one | says the answer and never writes it down | starts a book of its own and leaves the old one shut | takes a written 0 for an empty page, and drops another
+ SCRAP
+    book = {}
+    def price(item):
+        if item not in book:
+            book[item] = len(item) * 2
+        return book[item]
+    
+    print(price("soup"))
+    print(price("soup"))
+    print(book)
+  n1 Knowing a thing once was never enough. I had to write it down.
+  n2 Ask if the floor is in the book. Only when it is not, drop and write.
+  n3 for floor in ___: ⏎     if floor not in ___: ⏎         book[___] = ___ ⏎     print(___)
+ DEEP A dictionary can be a memory. I do the slow thing only when the key is not there, and keep the answer under it. After that I believe the page, even if a new stone would say something else. Ask with `in`, not by the value. A depth of 0 is still an answer.
+ DONE Two stones, three questions. The lady downstairs sends cake.
+
+--- floor1 [own] function rec
+ GLIM Each question asks two more. One answer can be written down already.
+ TOY Which written page saves the most? Make it say 9.  goal="9" 
+    written = {{0|0..5}}
+    def questions(n):
+        if n == written or n < 2:
+            return 1
+        return 1 + questions(n - 1) + questions(n - 2)
+    
+    print(questions(6))
+ GLIM One page saved me sixteen questions. Nobody has written the others yet.
+ ASK Forty stairs to bed. I never go the same way twice.
+ JOB Write `nights(stairs, book)`, and let it call itself. It counts the ways up: the ways for one stair less plus the ways for two less. With 0 or 1 stairs, 1 way. Keep answers in `book`.
+ GIVEN stairs=stairs, climbed one or two at once | book=answers written down so far
+ STARTER
+    def nights(stairs, book):
+        pass
+ N>  nights(4, {}) => 5
+ N>  nights(40, {}) => 165580141
+ ANSWER
+    def nights(stairs, book):
+        if stairs in book:
+            return book[stairs]
+        if stairs < 2:
+            return 1
+        book[stairs] = nights(stairs - 1, book) + nights(stairs - 2, book)
+        return book[stairs]
+ SLIPS looks in the book and never writes in it, so forty takes till morning | takes two from the last stair and falls below the floor | says no stairs is no way, when it is one: stay in bed
+ SCRAP
+    def folds(n, book):
+        if n in book:
+            return book[n]
+        if n == 0:
+            return 1
+        book[n] = 2 * folds(n - 1, book)
+        return book[n]
+    
+    pages = {}
+    print(folds(3, pages))
+    print(pages)
+  n1 Look, work, write it down. I skipped the third one and was up all night.
+  n2 Write it in before you hand it back. After `return` it is too late.
+  n3 if stairs in book: ⏎     return ___ ⏎ if stairs < ___: ⏎     return ___ ⏎ book[___] = nights(___, book) + nights(___, book) ⏎ return ___
+ DEEP For 40 I need 39 and 38. For 39 I need 38 again. So the same stairs come back, more and more often the further down I go. The book cuts that off. The first time I reach 38 I work it out and write it in. After that I read it. Forty stairs, about forty sums.
+ DONE A hundred and sixty-five million nights. I had better start.
+
+--- floor2 [own] function
+ GLIM First a small tea. Then a very large one.
+ LEAP    ["3\n15","3\nError","3\n3"] R2 I looked under tea. The page did not say which size.
+    book = {}
+    def price(item, size):
+        if item not in book:
+            book[item] = size * 3
+        return book[item]
+    
+    print(price("tea", 1))
+    print(price("tea", 5))
+ GLIM `(item, size)` is one key made of two things.
+ ASK The old lamplighter wrote this one. It says fifteen. I count ten.
+ JOB `walks(ahead, right, book)` counts the ways to the far corner of a hall, one tile ahead or one tile right each time. The counting is fine. How it keeps answers in `book` is not. Mend it.
+ GIVEN ahead=tiles still to go straight on | right=tiles still to go right | book=answers written down so far
+ STARTER
+    def walks(ahead, right, book):
+        if ahead == 0 or right == 0:
+            return 1
+        if ahead not in book:
+            one = walks(ahead - 1, right, book)
+            two = walks(ahead, right - 1, book)
+            book[ahead] = one + two
+        return book[ahead]
+ N>  walks(2, 1, {}) => 3
+ N>  walks(3, 2, {}) => 10
+ ANSWER
+    def walks(ahead, right, book):
+        if ahead == 0 or right == 0:
+            return 1
+        key = (ahead, right)
+        if key not in book:
+            one = walks(ahead - 1, right, book)
+            two = walks(ahead, right - 1, book)
+            book[key] = one + two
+        return book[key]
+ SLIPS remembers the half it forgot, and forgets the other half | adds both numbers, so 3 and 1 reads the page of 2 and 2 | throws the book away, and the big hall never ends
+ SCRAP
+    book = {}
+    def price(item, size):
+        key = (item, size)
+        if key not in book:
+            book[key] = size * 3
+        return book[key]
+    
+    print(price("tea", 1))
+    print(price("tea", 5))
+    print(book)
+  n1 There is nothing wrong with my sums. Look at what I wrote on top of each page.
+  n2 Whatever changes the answer belongs in the key. I left half of it out, for years.
+  n3 key = (___, ___) ⏎ if key not in ___: ⏎     ... ⏎     book[___] = one + two ⏎ return book[___]
+ DEEP The key has to say everything the answer depends on. With `ahead` alone, a narrow hall and a wide one share a page, and the second gets the number of the first. Nothing stops and nothing complains. The answer is wrong and looks fine. So put both numbers in, side by side.
+ DONE So even the old lamplighter forgot half of something once.
+
+--- beacon [own] function
+ ASK My wife is asleep up there. Only the quietest way, tonight.
+ JOB Write `hush(stair, creaks, book)`. From the silent floor, 0, he climbs one or two stairs at a time and stops on `stair`. Every stair he touches adds its number from `creaks`. Return the least noise. Use `book`.
+ GIVEN stair=the stair he wants to reach | creaks=noise of each stair, from the floor | book=answers written down so far
+ STARTER
+    def hush(stair, creaks, book):
+        pass
+ N>  hush(3, [0, 3, 1, 4], {}) => 5
+ N>  hush(4, [0, 1, 9, 9, 1], {}) => 10
+ ANSWER
+    def hush(stair, creaks, book):
+        if stair <= 0:
+            return 0
+        if stair not in book:
+            one = hush(stair - 1, creaks, book)
+            two = hush(stair - 2, creaks, book)
+            book[stair] = creaks[stair] + min(one, two)
+        return book[stair]
+ SLIPS takes the quieter stair each time and ends up on the loud ones | looks one step back instead of at the whole way there | never opens the book, so she is awake before it is done | steps from stair 1 to below the floor and keeps going
+ DONE She turned over. She did not wake. Good stairs.
+
+--- return0 [own] function list WHO A forgetful messenger
+ ASK My head is small. When something goes in, something falls out.
+ JOB Write `remember(errands, room)`. A new errand goes in at the end of what he knows. One he already knows changes nothing. Over `room`, the oldest falls out. Return what he still knows, oldest first.
+ GIVEN errands=what people tell him, in order | room=how many fit in his head
+ STARTER
+    def remember(errands, room):
+        pass
+ N>  remember(["soup", "fish", "soup"], 2) => ["soup","fish"]
+ N>  remember(["soup", "fish", "tea"], 2) => ["fish","tea"]
+ ANSWER
+    def remember(errands, room):
+        head = []
+        for errand in errands:
+            if errand not in head:
+                head.append(errand)
+                if len(head) > room:
+                    head.pop(0)
+        return head
+ SLIPS moves an errand to the end when he hears it again | keeps the last few he heard, even the same one twice | stops listening when his head is full
+ DONE Fish and tea. Was there something before the fish?
+
+--- return1 [own] function WHO A toll keeper
+ ASK Going costs the same as coming back. People argue anyway.
+ JOB Write `tolls(trips, fees)`. A trip is two town numbers. `fees` has each pair once, smaller number first. It costs the same both ways. A pair that is not there costs 5. Return the total.
+ GIVEN trips=pairs of towns, from and to | fees=what a pair of towns costs
+ STARTER
+    def tolls(trips, fees):
+        pass
+ N>  tolls([(1, 2), (2, 3)], {(1, 2): 8, (2, 3): 4}) => 12
+ N>  tolls([(2, 1), (2, 3)], {(1, 2): 8, (2, 3): 4}) => 12
+ ANSWER
+    def tolls(trips, fees):
+        total = 0
+        for a, b in trips:
+            key = (min(a, b), max(a, b))
+            if key in fees:
+                total += fees[key]
+            else:
+                total += 5
+        return total
+ SLIPS thinks the way back is a different road | takes a fee of 0 for no fee at all, and charges 5 | lets people through free when the pair is not in the book
+ DONE You tell them. They like you.
+
+--- return2 [own] function WHO A ribbon seller
+ ASK One ribbon, one pair of scissors. Where does the first cut go?
+ JOB Write `ribbon(n, prices)`. Cut a ribbon of length `n` into whole lengths. `prices[0]` pays for a piece of 1, `prices[1]` for 2, and so on. Longer pieces do not sell. Return the most coins.
+ GIVEN n=how long it is, 0 or more | prices=coins for each length, from 1 up
+ STARTER
+    def ribbon(n, prices):
+        pass
+ N>  ribbon(3, [2, 3, 4]) => 6
+ N>  ribbon(4, [1, 5, 8]) => 10
+ ANSWER
+    def ribbon(n, prices):
+        best = {0: 0}
+        for length in range(1, n + 1):
+            best[length] = 0
+            for piece in range(1, min(length, len(prices)) + 1):
+                coins = prices[piece - 1] + best[length - piece]
+                best[length] = max(best[length], coins)
+        return best[n]
+ SLIPS always sells the longest piece it can | cuts every piece the same length | works out the same short ribbon again and again until closing time
+ DONE All in ones? My grandfather is turning in his chair.
+
+=================== 66-sort The Stone Yard (Bram)
+
+--- floor0 [own] function list
+ GLIM Two neighbours change seats in one go. Watch the 2.
+ CARRY  [[4,1,"value","[7, 7, 5]","[7, 5, 2]"],[3,2,"road"]]  
+    cups = [2, 7, 5]
+    for i in range(2):
+        if cups[i] < cups[i + 1]:
+            cups[i], cups[i + 1] = cups[i + 1], cups[i]
+    print(cups)
+ GLIM It moved one seat on. So I met the 2 again.
+ ASK That row. I cannot look at it. One walk, please.
+ JOB Write `sweep(weights)`. Walk along the row once, left to right. When a stone is heavier than the one after it, swap those two. Return the row as it is after that one walk.
+ GIVEN weights=the stones, in the order they stand
+ STARTER
+    def sweep(weights):
+        pass
+ N>  sweep([5, 3, 2, 4]) => [3,2,4,5]
+ N>  sweep([4, 3, 2, 1]) => [3,2,1,4]
+ ANSWER
+    def sweep(weights):
+        for i in range(len(weights) - 1):
+            if weights[i] > weights[i + 1]:
+                weights[i], weights[i + 1] = weights[i + 1], weights[i]
+        return weights
+ SLIPS asks the last stone about the one after it, and there is none | puts one stone down on top of the other, so one is gone | goes home after the first two stones
+ SCRAP
+    row = [9, 4, 4, 1]
+    for i in range(len(row) - 1):
+        if row[i] == row[i + 1]:
+            print("twins at", i)
+    
+    row[0], row[3] = row[3], row[0]
+    print(row)
+  n1 The last one has nobody after it. I walked off the end of a row once.
+  n2 Each step is about two places, `i` and `i + 1`. Swap them on a single line.
+  n3 for i in range(len(___) - ___): ⏎     if weights[___] > weights[___]: ⏎         ___, ___ = ___, ___ ⏎ return ___
+ DEEP `a, b = b, a` picks up both values before it hangs either of them, so nothing gets lost. After a swap the heavy stone stands one place further on, and the next question is about that same stone. So one walk carries the heaviest to the end. The rest can still be mixed up.
+ DONE The five is home. The three still bothers me.
+
+--- floor1 [own] function
+ GLIM A five comes last and passes the eight. Not the other fives.
+ TOY Send the new one all the way to the front.  goal="passes 8\npasses 5\npasses 5\npasses 3\nstands at 0" 
+    queue = [3, 5, 5, 8]
+    new = {{5|1..9}}
+    i = len(queue)
+    while i > 0 and queue[i - 1] > new:
+        print("passes", queue[i - 1])
+        i -= 1
+    print("stands at", i)
+ GLIM At the front, `i > 0` says stop. Place -1 is the last one.
+ ASK A stone came from my brother. No letter. Only the stone.
+ JOB Write `place(row, stone)`. Each stone is `[weight, name]`. `row` is already in order, lightest first. Put `stone` where it belongs, behind any of the same weight. Return the row, without sorting it.
+ GIVEN row=stones in order, lightest first | stone=the new one
+ STARTER
+    def place(row, stone):
+        pass
+ N>  place([[2, "Pip"], [5, "Ada"], [9, "Moss"]], [4, "Nub"]) => [[2,"Pip"],[4,"Nub"],[5,"Ada"],[9,"Moss"]]
+ N>  place([[2, "Pip"], [5, "Zeb"], [9, "Moss"]], [5, "Bo"]) => [[2,"Pip"],[5,"Zeb"],[5,"Bo"],[9,"Moss"]]
+ ANSWER
+    def place(row, stone):
+        row.append(stone)
+        i = len(row) - 1
+        while i > 0 and row[i - 1][0] > row[i][0]:
+            row[i - 1], row[i] = row[i], row[i - 1]
+            i -= 1
+        return row
+ SLIPS pushes in front of a stone of the same weight | compares the names as well, so a tie goes by the alphabet | walks off the front and meets the heaviest one round the back
+ SCRAP
+    row = ["ANT", "BEE", "COW"]
+    i = len(row) - 1
+    while i > 0:
+        print(row[i], "looks at", row[i - 1])
+        i -= 1
+    print(row[i], "is at the front")
+    print(row[i - 1], "is not before", row[i])
+  n1 The new one starts at the back. It moves forward until somebody will not move.
+  n2 Two questions before each step. Is anyone in front, and is that one heavier?
+  n3 row.append(___) ⏎ i = len(row) - 1 ⏎ while i > ___ and row[___][0] > row[___][0]: ⏎     ___, ___ = ___, ___ ⏎     i -= 1 ⏎ return ___
+ DEEP Everybody else is in order, so only the new stone has to move. It starts at the back and changes places with the one in front, as long as that one is heavier. The same weight is not heavier, so there it stops. `[0]` is the weight, `[1]` is the name.
+ DONE He painted the name himself, and he hates painting.
+
+--- floor2 [own] function list
+ GLIM Two queues, one gate. I only ever look at the two fronts.
+ CARRY  [[4,2,"road"],[3,4,"out"],[8,1,"value","[]","['CAL', 'DAN']"]]  
+    left = ["ANA", "DAN"]
+    right = ["BEA", "CAL"]
+    while left and right:
+        if left[0] < right[0]:
+            print(left.pop(0))
+        else:
+            print(right.pop(0))
+    print(left + right)
+ GLIM One queue is empty. The others come through without a question.
+ ASK Now he brings his whole row. And himself. One yard again.
+ JOB Write `join(his, mine)`. Both rows are in order, lightest first. Return them as one row in order, without sorting. When two stones weigh the same, the one from `his` goes first.
+ GIVEN his=his stones, each `[weight, name]` | mine=my stones, each `[weight, name]`
+ STARTER
+    def join(his, mine):
+        pass
+ N>  join([[2, "Oak"], [7, "Elm"]], [[3, "Pip"], [5, "Ada"]]) => [[2,"Oak"],[3,"Pip"],[5,"Ada"],[7,"Elm"]]
+ N>  join([[4, "Yew"], [6, "Ash"]], [[4, "Bo"], [9, "Moss"]]) => [[4,"Yew"],[4,"Bo"],[6,"Ash"],[9,"Moss"]]
+ ANSWER
+    def join(his, mine):
+        i = 0
+        j = 0
+        out = []
+        while i < len(his) and j < len(mine):
+            if his[i][0] <= mine[j][0]:
+                out.append(his[i])
+                i += 1
+            else:
+                out.append(mine[j])
+                j += 1
+        return out + his[i:] + mine[j:]
+ SLIPS puts mine first when the weights are the same | stops when one row is empty and leaves the rest in the road | stands one row behind the other and calls it a day
+ SCRAP
+    queue = ["ANA", "BEA", "CAL", "DAN"]
+    inside = []
+    while len(queue) > 2:
+        inside.append(queue.pop(0))
+    print(inside)
+    print(queue)
+    print(inside + queue)
+  n1 Look at the two in front and nobody else. Take one, and the next steps up.
+  n2 Same weight? Read the order again and see who goes first. My two hands always argued.
+  n3 out = [] ⏎ while ___ and ___: ⏎     if his[0][0] ___ mine[0][0]: ⏎         out.append(___.pop(0)) ⏎     else: ⏎         ... ⏎ return out + ___ + ___
+ DEEP Both rows are in order, so the lightest stone of all has to be at one of the two fronts. Take that one and ask again. Every question puts one stone away for good, and nobody is looked at twice. When one row runs out, the rest of the other is already in order.
+ DONE Ties go to him. He has mentioned it twice already.
+
+--- beacon [own] function
+ ASK Everybody carried. Their names go on the wall. Strongest first.
+ JOB Write `wall(carriers)`. Each one is `[name, stones]`. Return only the names, the most stones first. When two carried the same number, whoever came first in `carriers` stays in front.
+ GIVEN carriers=who came, and how much they carried
+ STARTER
+    def wall(carriers):
+        pass
+ N>  wall([["Jory", 3], ["Bram", 3], ["Ilka", 7]]) => ["Ilka","Jory","Bram"]
+ N>  wall([["Sam", 2], ["Wim", 5], ["Ada", 5], ["Lot", 9]]) => ["Lot","Wim","Ada","Sam"]
+ ANSWER
+    def wall(carriers):
+        row = []
+        for one in carriers:
+            row.append(one)
+            i = len(row) - 1
+            while i > 0 and row[i - 1][1] < row[i][1]:
+                row[i - 1], row[i] = row[i], row[i - 1]
+                i -= 1
+        return [one[0] for one in row]
+ SLIPS walks along once and calls it finished | turns the finished row round, and the ties turn with it | swaps people who carried the same, again and again
+ DONE One name behind my brother. Leave it. It is true.
+
+--- return0 [own] function list WHO A puppet player
+ ASK Smallest in front, please. Two hands, so only two can move.
+ JOB Write `front(row)`. Find the smallest puppet, the first one if several are the same. It changes places with the one at the front. Nobody else moves. Return the row.
+ GIVEN row=how tall they are, front to back
+ STARTER
+    def front(row):
+        pass
+ N>  front([6, 4, 3, 5]) => [3,4,6,5]
+ N>  front([5, 2, 8, 2]) => [2,5,8,2]
+ ANSWER
+    def front(row):
+        small = 0
+        for i in range(len(row)):
+            if row[i] < row[small]:
+                small = i
+        row[0], row[small] = row[small], row[0]
+        return row
+ SLIPS moves everybody, and there are only two hands | pushes in at the front, so the others all shuffle along | takes the last of the smallest instead of the first
+ DONE They can all see him now. He has gone shy.
+
+--- return1 [own] function list WHO A dance caller
+ ASK Tall ones to the right, quickly, the band is waiting.
+ JOB Write `pair_up(row)`. Pair the first and second, the third and fourth, and so on. In each pair the taller goes right. Then once more, starting with the second and third. Return the row.
+ GIVEN row=how tall they are, left to right
+ STARTER
+    def pair_up(row):
+        pass
+ N>  pair_up([4, 3, 2, 1]) => [3,1,4,2]
+ N>  pair_up([1, 5, 3, 2, 4]) => [1,2,5,3,4]
+ ANSWER
+    def pair_up(row):
+        for start in [0, 1]:
+            for i in range(start, len(row) - 1, 2):
+                if row[i] > row[i + 1]:
+                    row[i], row[i + 1] = row[i + 1], row[i]
+        return row
+ SLIPS goes from neighbour to neighbour, so one dancer crosses the whole floor | dances the first round and leaves out the second | counts from 1 and leaves the very first dancer standing
+ DONE Nobody stepped on anybody. The band is almost disappointed.
+
+--- return2 [66-sort/b7] function list WHO A tram guard
+ ASK Two queues, a few seats, and everybody was here first.
+ JOB Write `teams(red, blue, seats)`. Red and blue are two queues. Whoever came earliest sits down next. On a tie, blue. Return a list with `"R"` or `"B"` for each seat, until seats or people run out.
+ GIVEN red=when each red one came, earliest first | blue=when each blue one came, earliest first | seats=how many can sit
+ STARTER
+    def teams(red, blue, seats):
+        
+ N>  teams([1, 4, 6], [2, 3], 4) => ["R","B","B","R"]
+ N>  teams([2, 2], [2], 3) => ["B","R","R"]
+ ANSWER
+    def teams(red, blue, seats):
+        i = 0
+        j = 0
+        out = []
+        while len(out) < seats and (i < len(red) or j < len(blue)):
+            if j == len(blue) or (i < len(red) and red[i] < blue[j]):
+                out.append("R")
+                i += 1
+            else:
+                out.append("B")
+                j += 1
+        return out
+ SLIPS gives red priority on ties | stops when just one line runs out | takes one person too many
+ DONE All seated. The gentleman who was here first is standing.

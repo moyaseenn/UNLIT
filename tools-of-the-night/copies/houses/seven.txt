@@ -1,0 +1,28 @@
+In line for a test browser: 7 before you. It starts by itself, please don't start it twice.
+
+=== .cache/write.mjs .cache/small/write 65-names 2
+writing: [ 6, 0 ]
+.cache/small/write done
+    (133 s)
+
+=== .cache/look.mjs .cache/small 65-loops street:21 near:6.4:7:9
+.cache/small/65-loops-street_21.png
+.cache/small/65-loops-near_6_4_7_9.png
+    (19 s)
+
+=== .cache/look.mjs .cache/small 65-functions whole street:21 near:0:3:10
+.cache/small/65-functions-whole.png
+.cache/small/65-functions-street_21.png
+.cache/small/65-functions-near_0_3_10.png
+    (22 s)
+
+=== .cache/look.mjs .cache/small 65-conditions whole street:21 near:6.4:5:9
+.cache/small/65-conditions-whole.png
+.cache/small/65-conditions-street_21.png
+.cache/small/65-conditions-near_6_4_5_9.png
+    (56 s)
+
+=== .cache/look.mjs .cache/small 65-types near:-6.4:7:10 street:21
+.cache/small/65-types-near_-6_4_7_10.png
+.cache/small/65-types-street_21.png
+    (52 s)

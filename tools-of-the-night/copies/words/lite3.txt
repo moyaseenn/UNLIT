@@ -1,0 +1,16 @@
+green known.test.ts: 5 of 5, 0.2 s
+green rules.test.ts: 3 of 3, 0.0 s
+green moths.test.ts: 68 of 68, 0.0 s
+  x 66-network
+      toEqual
+      got  [ 'return1 needs .items' ]
+      want []
+  x 66-parallel
+      toEqual
+      got  [ 'return0 needs time' ]
+      want []
+RED  asked.test.ts: 68 of 70, 0.2 s
+green next-line.test.ts: 169 of 169, 0.8 s
+green story.test.ts: 70 of 70, 1085.8 s
+RED: 383 of 385
+lite ended 12:18:30

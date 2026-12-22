@@ -1,0 +1,124 @@
+=== bank-review-8  [["Short list shown","The short list of changed files was shown."],["Short history shown","The history was shown with one line for each commit, the newest one too."],["Proposal read","The whole proposal was shown, before anything was joined."],["Decision made","There is one decision, made after reading, and the changed lines support it."]]
+[1] diff --git a/test_rent.py b/test_rent.py
+index 3d108db..2b3d2cf 100644
+--- a/test_rent.py
++++ b/test_rent.py
+@@ -1,2 +1,2 @@
+ from rent import hire
+-assert hire(3) == 21
++assert hire(3) == 32
+
+first {"k":"repo","repo":{"branch":"main","commits":[{"id":"87102ef","parents":[],"msg":"Open harbor","who":"you"},{"id":"93a75a1","parents":["87102ef"],"msg":"Propose change","who":"mate"},{"id":"e20d99d","parents":["87102ef"],"msg":"Switch piers","who":"you"}],"refs":{"hourly":"93a75a1","main":"e20d99d"},"files":[{"name":"crew.txt","state":"new"},{"name":"dock.py","state":"clean"},{"name":"rates.md","state":"clean"},{"na
+last {"k":"repo","repo":{"branch":"main","commits":[{"id":"87102ef","parents":[],"msg":"Open harbor","who":"you"},{"id":"93a75a1","parents":["87102ef"],"msg":"Propose change","who":"mate"},{"id":"e20d99d","parents":["87102ef"],"msg":"Switch piers","who":"you"}],"refs":{"hourly":"93a75a1","main":"e20d99d"},"files":[{"name":"crew.txt","state":"new"},{"name":"dock.py","state":"clean"},{"name":"rates.md","state":"clean"},{"name":"rent.py","state":"clean"},{"name":"test_rent.py","state":"clean"}]}}
+=== bank-review-8  [["Short list shown","The short list of changed files was shown."],["Short history shown","The history was shown with one line for each commit, the newest one too."],["Proposal read","The whole proposal was shown, before anything was joined."],["Decision made","There is one decision, made after reading, and the changed lines support it."]]
+[1] diff --git a/rates.md b/rates.md
+index b31a143..a81cfc5 100644
+--- a/rates.md
++++ b/rates.md
+@@ -1 +1 @@
+-An hour costs 7 coins.
++An hour costs 8 coins.
+
+first {"k":"repo","repo":{"branch":"main","commits":[{"id":"87102ef","parents":[],"msg":"Open harbor","who":"you"},{"id":"93a75a1","parents":["87102ef"],"msg":"Propose change","who":"mate"},{"id":"e20d99d","parents":["87102ef"],"msg":"Switch piers","who":"you"}],"refs":{"hourly":"93a75a1","main":"e20d99d"},"files":[{"name":"crew.txt","state":"new"},{"name":"dock.py","state":"clean"},{"name":"rates.md","state":"clean"},{"na
+last {"k":"repo","repo":{"branch":"main","commits":[{"id":"87102ef","parents":[],"msg":"Open harbor","who":"you"},{"id":"93a75a1","parents":["87102ef"],"msg":"Propose change","who":"mate"},{"id":"e20d99d","parents":["87102ef"],"msg":"Switch piers","who":"you"}],"refs":{"hourly":"93a75a1","main":"e20d99d"},"files":[{"name":"crew.txt","state":"new"},{"name":"dock.py","state":"clean"},{"name":"rates.md","state":"clean"},{"name":"rent.py","state":"clean"},{"name":"test_rent.py","state":"clean"}]}}
+=== bank-review-8  [["Short list shown","The short list of changed files was shown."],["Short history shown","The history was shown with one line for each commit, the newest one too."],["Proposal read","The whole proposal was shown, before anything was joined."],["Decision made","There is one decision, made after reading, and the changed lines support it."]]
+[1] diff --git a/rent.py b/rent.py
+index cd26b08..6752c41 100644
+--- a/rent.py
++++ b/rent.py
+@@ -1,2 +1,2 @@
+ def hire(hours):
+-    return hours * 7
++    return hours * 8
+
+first {"k":"repo","repo":{"branch":"main","commits":[{"id":"87102ef","parents":[],"msg":"Open harbor","who":"you"},{"id":"93a75a1","parents":["87102ef"],"msg":"Propose change","who":"mate"},{"id":"e20d99d","parents":["87102ef"],"msg":"Switch piers","who":"you"}],"refs":{"hourly":"93a75a1","main":"e20d99d"},"files":[{"name":"crew.txt","state":"new"},{"name":"dock.py","state":"clean"},{"name":"rates.md","state":"clean"},{"na
+last {"k":"repo","repo":{"branch":"main","commits":[{"id":"87102ef","parents":[],"msg":"Open harbor","who":"you"},{"id":"93a75a1","parents":["87102ef"],"msg":"Propose change","who":"mate"},{"id":"e20d99d","parents":["87102ef"],"msg":"Switch piers","who":"you"}],"refs":{"hourly":"93a75a1","main":"e20d99d"},"files":[{"name":"crew.txt","state":"new"},{"name":"dock.py","state":"clean"},{"name":"rates.md","state":"clean"},{"name":"rent.py","state":"clean"},{"name":"test_rent.py","state":"clean"}]}}
+=== git-review-10  [["Proposal read","The whole proposal was shown, before anything was joined."],["Decision made","There is one decision, made after reading, and the changed lines support it."]]
+[1] diff --git a/copies.py b/copies.py
+index dca22bf..7576e3d 100644
+--- a/copies.py
++++ b/copies.py
+@@ -1,2 +1,2 @@
+ def price(count):
+-    return count * 5
++    return count * 6
+diff --git a/poster.md b/poster.md
+index 40124b8..7e57f02 100644
+--- a/poster.md
++++ b/poster.md
+@@ -1,2 +1,2 @@
+-One copy costs 5 coins.
++One copy costs 6 coins.
+ Paper is Gloss.
+
+first {"k":"repo","repo":{"branch":"main","commits":[{"id":"8484b34","parents":[],"msg":"Open print shop","who":"you"},{"id":"03e5000","parents":["8484b34"],"msg":"Propose change","who":"mate"}],"refs":{"counter":"03e5000","main":"8484b34"},"files":[{"name":"copies.py","state":"clean"},{"name":"paper.py","state":"clean"},{"name":"poster.md","state":"clean"},{"name":"test_copies.py","state":"clean"}]}}
+last {"k":"repo","repo":{"branch":"main","commits":[{"id":"8484b34","parents":[],"msg":"Open print shop","who":"you"},{"id":"03e5000","parents":["8484b34"],"msg":"Propose change","who":"mate"}],"refs":{"counter":"03e5000","main":"8484b34"},"files":[{"name":"copies.py","state":"clean"},{"name":"paper.py","state":"clean"},{"name":"poster.md","state":"clean"},{"name":"test_copies.py","state":"clean"}]}}
+=== git-review-9  [["Proposal read","The whole proposal was shown, before anything was joined."],["Decision made","There is one decision, made after reading, and the changed lines support it."]]
+[1] diff --git a/paper.py b/paper.py
+index 6172374..7bd11ef 100644
+--- a/paper.py
++++ b/paper.py
+@@ -1 +1 @@
+-stock = "Gloss"
++stock = "Card"
+diff --git a/poster.md b/poster.md
+index 40124b8..eaa80a4 100644
+--- a/poster.md
++++ b/poster.md
+@@ -1,2 +1,2 @@
+ One copy costs 5 coins.
+-Paper is Gloss.
++Paper is Linen.
+
+first {"k":"repo","repo":{"branch":"main","commits":[{"id":"8484b34","parents":[],"msg":"Open print shop","who":"you"},{"id":"b8d33d4","parents":["8484b34"],"msg":"Propose change","who":"mate"}],"refs":{"linen":"b8d33d4","main":"8484b34"},"files":[{"name":"copies.py","state":"clean"},{"name":"paper.py","state":"clean"},{"name":"poster.md","state":"clean"},{"name":"test_copies.py","state":"clean"}]}}
+last {"k":"repo","repo":{"branch":"main","commits":[{"id":"8484b34","parents":[],"msg":"Open print shop","who":"you"},{"id":"b8d33d4","parents":["8484b34"],"msg":"Propose change","who":"mate"}],"refs":{"linen":"b8d33d4","main":"8484b34"},"files":[{"name":"copies.py","state":"clean"},{"name":"paper.py","state":"clean"},{"name":"poster.md","state":"clean"},{"name":"test_copies.py","state":"clean"}]}}
+=== git-review-6  [["Proposal read","The whole proposal was shown, before anything was joined."],["Decision made","There is one decision, made after reading, and the changed lines support it."]]
+[1] diff --git a/copies.py b/copies.py
+index dca22bf..e839297 100644
+--- a/copies.py
++++ b/copies.py
+@@ -1,2 +1,2 @@
+ def price(count):
+-    return count * 5
++    return count * 7
+diff --git a/test_copies.py b/test_copies.py
+index 1cc9c83..48737a7 100644
+--- a/test_copies.py
++++ b/test_copies.py
+@@ -1,2 +1,2 @@
+ from copies import price
+-assert price(3) == 15
++assert price(3) == 18
+
+first {"k":"repo","repo":{"branch":"main","commits":[{"id":"8484b34","parents":[],"msg":"Open print shop","who":"you"},{"id":"cd3a149","parents":["8484b34"],"msg":"Propose change","who":"mate"}],"refs":{"main":"8484b34","print-quote":"cd3a149"},"files":[{"name":"copies.py","state":"clean"},{"name":"paper.py","state":"clean"},{"name":"poster.md","state":"clean"},{"name":"test_copies.py","state":"clean"}]}}
+last {"k":"repo","repo":{"branch":"main","commits":[{"id":"8484b34","parents":[],"msg":"Open print shop","who":"you"},{"id":"cd3a149","parents":["8484b34"],"msg":"Propose change","who":"mate"}],"refs":{"main":"8484b34","print-quote":"cd3a149"},"files":[{"name":"copies.py","state":"clean"},{"name":"paper.py","state":"clean"},{"name":"poster.md","state":"clean"},{"name":"test_copies.py","state":"clean"}]}}
+=== git-review-4  [["Proposal read","The whole proposal was shown, before anything was joined."],["Decision made","There is one decision, made after reading, and the changed lines support it."]]
+[1] diff --git a/guide.md b/guide.md
+index 7bdcea5..6c4c9a0 100644
+--- a/guide.md
++++ b/guide.md
+@@ -1,2 +1,2 @@
+ A ride costs 3 coins.
+-Next stop is Hill.
++Next stop is Bay.
+diff --git a/route.py b/route.py
+index b05994d..327299c 100644
+--- a/route.py
++++ b/route.py
+@@ -1 +1 @@
+-destination = "Hill"
++destination = "Bay"
+
+first {"k":"repo","repo":{"branch":"main","commits":[{"id":"323378e","parents":[],"msg":"Open station","who":"you"},{"id":"b12f49d","parents":["323378e"],"msg":"Propose change","who":"mate"}],"refs":{"bay-stop":"b12f49d","main":"323378e"},"files":[{"name":"fare.py","state":"clean"},{"name":"guide.md","state":"clean"},{"name":"route.py","state":"clean"},{"name":"test_fare.py","state":"clean"}]}}
+last {"k":"repo","repo":{"branch":"main","commits":[{"id":"323378e","parents":[],"msg":"Open station","who":"you"},{"id":"b12f49d","parents":["323378e"],"msg":"Propose change","who":"mate"}],"refs":{"bay-stop":"b12f49d","main":"323378e"},"files":[{"name":"fare.py","state":"clean"},{"name":"guide.md","state":"clean"},{"name":"route.py","state":"clean"},{"name":"test_fare.py","state":"clean"}]}}
+=== bank-merge-0  [["Branches joined","main has the work from bake-time."],["Straight ahead","main moved straight to bake-time, and the command allowed nothing else."],["Branch name shown","The name of the branch you end on was shown."],["Last file list","The short list of files was shown after the last change."]]
+[1] diff --git a/oven.py b/oven.py
+index e9a4399..6d8a450 100644
+--- a/oven.py
++++ b/oven.py
+@@ -1 +1 @@
+-minutes = 18
++minutes = 20
+
+first {"k":"repo","repo":{"branch":"main","commits":[{"id":"4046a8a","parents":[],"msg":"Open bakery","who":"you"},{"id":"c60cfda","parents":["4046a8a"],"msg":"Propose change","who":"mate"}],"refs":{"bake-time":"c60cfda","main":"4046a8a"},"files":[{"name":"bread.py","state":"clean"},{"name":"menu.md","state":"clean"},{"name":"oven.py","state":"clean"},{"name":"test_bread.py","state":"clean"}]}}
+last {"k":"repo","repo":{"branch":"main","commits":[{"id":"4046a8a","parents":[],"msg":"Open bakery","who":"you"},{"id":"c60cfda","parents":["4046a8a"],"msg":"Propose change","who":"mate"}],"refs":{"bake-time":"c60cfda","main":"4046a8a"},"files":[{"name":"bread.py","state":"clean"},{"name":"menu.md","state":"clean"},{"name":"oven.py","state":"clean"},{"name":"test_bread.py","state":"clean"}]}}

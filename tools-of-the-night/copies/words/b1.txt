@@ -1,0 +1,19 @@
+10 houses, 2 at once, 3:09:42 AM
+plays      65-strings 144s [16 39 27 29]
+plays      65-names 146s [38 23 26 27]
+plays      65-variables 129s [29 30 39 21]
+plays      65-first 127s [41 36 21 22]
+STUCK      65-conditions 34s []
+      light 1: could not walk to the door (after 15 s) on the screen: 
+STUCK      65-booleans 47s []
+      light 1: the script broke: page.evaluate: Target page, context or browser has been closed on the screen: the page is gone
+STUCK      65-sequences 12s []
+      light 1: the script broke: page.goto: Target page, context or browser has been closed on the screen: the page is gone
+STUCK      65-loops 0s []
+      : the script broke: browser.newContext: Target page, context or browser has been closed 
+STUCK      65-functions 0s []
+      : the script broke: browser.newContext: Target page, context or browser has been closed 
+STUCK      65-types 0s []
+      : the script broke: browser.newContext: Target page, context or browser has been closed 
+
+4 of 10 play to the end, 4 with nothing wrong. 322 s. /private/tmp/claude-501/s/257038339302/scratchpad/words/b1/list.md

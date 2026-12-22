@@ -1,0 +1,82 @@
+  build-65-4 slice 1, wish 1, writes 1:5 for 65 seconds, because a single digit has no 0 in front
+      on {"songs":[{"()":["Wet Shoes",200]},{"()":["Soup",72]},{"()":["Last Tram",140]},{"()":["Blue Door",185]}]}: 4 songs should stand there. I see 3, and Blue Door is not one of them.
+  build-65-4 slice 1, wish 1, starts counting at 0, but nobody has a place 0
+      on {"songs":[{"()":["Wet Shoes",200]},{"()":["Soup",72]},{"()":["Last Tram",140]},{"()":["Blue Door",185]}]}: Wet Shoes stands at place 1. Its row says 0.
+  build-65-4 slice 1, wish 2, leaves no room for a second digit, so row 10 slips to the right
+      on {"songs":[{"()":["Rain",60]},{"()":["Salt",65]},{"()":["Gull",119]},{"()":["Soup",72]},{"()":["Blue Door",185]},{"()":["Stairs",204]},{"()":["Wet Shoes",200]},{"()":["Moth",47]},{"()":["Last Tram",140]},{"()":["Harbour",241]},{"()":["Umbrella",9]}]}: From row 10 on the `:` stands further right than in row 1.
+  build-65-4 slice 1, wish 3, keeps only the last length, not all of them together
+      on {"songs":[{"()":["Wet Shoes",200]},{"()":["Soup",72]},{"()":["Last Tram",140]},{"()":["Blue Door",185]}]}: Together they take 597 seconds, that is 9:57. It says `All of it: 3:05`.
+  build-65-4 slice 1, wish 3, shows the seconds of all songs, not minutes and seconds
+      on {"songs":[{"()":["Wet Shoes",200]},{"()":["Soup",72]},{"()":["Last Tram",140]},{"()":["Blue Door",185]}]}: Below the rows there should be one more length, 9:57. There is none.
+  build-65-4 slice 1, wish 1, says how long all of it takes after every single song
+      on {"songs":[{"()":["Wet Shoes",200]},{"()":["Soup",72]},{"()":["Last Tram",140]},{"()":["Blue Door",185]}]}: I see 1, and Soup is not one of them. Line 11 got its turn 4 times. It stands inside the `for` on line 7.
+      Why? What stands inside goes round with it, once for every one of them.
+      What helps? Everything that begins further right than line 7 belongs to it. What comes once, at the end, begins as far left as line 7.
+  build-65-4 slice 2, wish 4, still puts the list up at the start, before anybody has said a word
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed show stop: The list should come once. It came twice.
+  build-65-4 slice 2, wish 5, hears only small letters, so SHOW is nonsense
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed SHOW stop: He typed SHOW. The list should come now, and it does not.
+  build-65-4 slice 2, wish 5, forgets the spaces around the word
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed  Show  show  STOP show: (it stops: EOFError: EOF when reading a line)
+  build-65-4 slice 2, wish 6, says nothing at all when it does not know a word
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed dance show stop: He typed `dance`, and nobody answered him.
+  build-65-4 slice 2, wish 6, gives up after the first nonsense and hears nothing more
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed dance show stop: He typed dance, show. The list should come now, and it does not.
+  build-65-4 slice 3, wish 7, puts the new song at the front
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed add Stairs 204 show stop: He typed add, Stairs. Place 1 should be Salt. It says `Stairs`.
+  build-65-4 slice 3, wish 7, keeps the spaces he typed around the name
+      on {"songs":[{"()":["Salt",65]}]}, typed add   Rain  60 show stop: He typed two spaces in front of Rain. Now that name does not stand below the other one.
+  build-65-4 slice 3, wish 8, asks a second time, but believes whatever comes then
+      on {"songs":[{"()":["Salt",65]}]}, typed add Gull -5 0 -1 119 show stop: Gull takes 119 seconds, that is 1:59. The row says 0:00.
+  build-65-4 slice 3, wish 8, takes a song of 0 seconds, because 0 is not below 0
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed add Rain 0 60 show stop: Rain takes 60 seconds, that is 1:00. The row says 0:00.
+  build-65-4 slice 3, wish 7, makes a new list inside the function, and the old one never hears of it
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed add Stairs 204 show stop: He typed add, Stairs. 4 songs should stand there. I see 3, and Stairs is not one of them.
+  build-65-4 slice 4, wish 9, finds a song only when every capital is right
+      on {"songs":[{"()":["Wet Shoes",200]},{"()":["Soup",72]},{"()":["Last Tram",140]},{"()":["Blue Door",185]}]}, typed drop  last tram show drop WET SHOES show stop: He typed drop, last tram. Place 3 should be Blue Door. It says `Last Tram`.
+  build-65-4 slice 4, wish 9, looks at the first song only, because the `return` for nothing stands inside the loop
+      on {"songs":[{"()":["Wet Shoes",200]},{"()":["Soup",72]},{"()":["Last Tram",140]},{"()":["Blue Door",185]}]}, typed drop  last tram show drop WET SHOES show stop: Place 3 should be Blue Door. It says `Last Tram`. Line 26 says `return` inside the `for` on line 22, so I was gone after round 2.
+      Why? A `return` leaves at once, no matter how many are still waiting for their turn.
+      What helps? Everything that begins further right than line 22 belongs to it. What comes once, at the end, begins as far left as line 22.
+  build-65-4 slice 4, wish 10, sends the song to the end instead of the front
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed first gull show stop: He typed first, gull. Place 1 should be Gull. It says `Salt`.
+  build-65-4 slice 4, wish 10, puts it in front and forgets to take it out behind, so it is there twice
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed first gull show stop: He typed first, gull. 3 songs should stand there. It is 4 rows.
+  build-65-4 slice 4, wish 11, takes the last song when the name is not there, because -1 is a place too
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed drop Moon show stop: He typed drop, Moon. There is no song called that, and nobody said NOT HERE.
+  build-65-4 slice 5, wish 12, puts the same list away again and again, and it changes along
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed drop last tram undo show stop: He typed drop, last tram, undo. Place 2 should be Last Tram. It says `Gull`.
+  build-65-4 slice 5, wish 14, puts a copy away before it knows whether the song is there
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed drop salt drop moon undo show stop: He typed drop, moon, undo. Place 1 should be Salt. It says `Last Tram`.
+  build-65-4 slice 5, wish 13, looks at the last copy and leaves it there, so the next undo finds it again
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed drop salt first gull undo show undo show stop: He typed undo. Place 1 should be Salt. It says `Last Tram`.
+  build-65-4 slice 5, wish 13, takes the oldest copy, so one undo goes all the way back
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed drop salt first gull undo show undo show stop: He typed first, gull, undo. Place 1 should be Last Tram. It says `Salt`.
+  build-65-4 slice 5, wish 13, says nothing when there is nothing to take back
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed undo show stop: He typed undo with nothing to take back, and nobody answered him.
+  WRONG    build-65-4 slice 5: a program that puts the copy away when the song is already in it: he points at line 18, and nobody expected that
+  build-65-4 slice 5, wish 12, puts the copy away when the song is already in it
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed add Rain 60 undo show stop: He typed add, Rain, undo. 3 songs should stand there. Line 18 got its turn only once, after everything. It stands outside the `while` on line 16.
+      Why? Only what begins further right than line 16 goes round with it.
+      What helps? Two lines that belong together begin at the same place, one right under the other. Where does the line above line 18 begin?
+  build-65-4 slice 6, wish 15, puts nothing away before it sorts, so there is no way back
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed sort show undo show stop: He typed undo. Place 1 should be Salt. It says `Gull`.
+  build-65-4 slice 6, wish 16, finds a piece only when the capitals are right
+      on {"songs":[{"()":["Wet Shoes",200]},{"()":["Soup",72]},{"()":["Last Tram",140]},{"()":["Blue Door",185]}]}, typed find tram stop: He looks for `tram`. Last Tram at place 3 has that in it, and it is not shown.
+  build-65-4 slice 6, wish 16, counts the places only when it finds something
+      on {"songs":[{"()":["Wet Shoes",200]},{"()":["Soup",72]},{"()":["Last Tram",140]},{"()":["Blue Door",185]}]}, typed find tram stop: He looks for `tram`. Last Tram at place 3 has that in it, and it is not shown.
+  WRONG    build-65-4 slice 6: a program that remembers the song above only when it already was the same: he points at line 15, and nobody expected that
+  build-65-4 slice 6, wish 17, remembers the song above only when it already was the same
+      on {"songs":[{"()":["Salt",65]},{"()":["Gull",119]},{"()":["Gull",119]},{"()":["Gull",119]},{"()":["Soup",72]}]}, typed show stop: There should be a `*` behind it. Line 15 never got its turn. It stands inside the `if` on line 13.
+      Why? The question on line 13 got a no, so I walked past everything inside it.
+      What helps? Everything that begins further right than line 13 belongs to it. What has to happen every time begins as far left as line 13.
+  build-65-4 slice 6, wish 17, puts a star behind every song that is new
+      on {"songs":[{"()":["Salt",65]},{"()":["Gull",119]},{"()":["Gull",119]},{"()":["Gull",119]},{"()":["Soup",72]}]}, typed show stop: Place 1 is Salt, and just above it is nothing. So no star.
+  WRONG    build-65-4 change: done is 13 words, the limit is 12: "His is out, mine is in. This machine and I will be friends."
+  build-65-4 change, wish 18, takes his 3 as it is, but the list starts counting at 0
+      on {"songs":[{"()":["Last Tram",140]},{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed drop last tram 3 show stop: He typed drop, last tram, 3. Place 3 should be Gull. It says `Last Tram`.
+  build-65-4 change, wish 9, asks for a place even when there is only one
+      on {"songs":[{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed drop Salt show stop: (it stops: ValueError: invalid literal for int() with base 10: 'show')
+  build-65-4 change, wish 18, takes the last one without asking him
+      on {"songs":[{"()":["Last Tram",140]},{"()":["Salt",65]},{"()":["Last Tram",140]},{"()":["Gull",119]}]}, typed drop LAST TRAM 1 show drop last tram show stop: He typed drop, last tram, 1. Place 1 should be Salt. It says `Last Tram`.
+4 builds, 1911 programs run, 3 wrong

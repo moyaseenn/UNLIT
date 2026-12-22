@@ -1,0 +1,135 @@
+
+ RUN  v5.1.2 /Users/yaseenmo/Developer/unlit
+
+············································································································································································································································································································································································································································································································································································stdout | tests/play/economy.test.ts > the price of things, over the first 45 buildings > keeps the best things for weeks later
+evening 21, 14:30 played, 45 buildings, 1978 embers
+
+Without ever buying, within reach on
+   15  Straw hat              evening  1,  0:06 played,  0 buildings
+   15  Sawdust                evening  1,  0:06 played,  0 buildings
+   20  Patched cloak          evening  1,  0:06 played,  0 buildings
+   20  Jam jar                evening  1,  0:06 played,  0 buildings
+   25  Bobble hat             evening  1,  0:09 played,  0 buildings
+   25  Diamond kite           evening  1,  0:09 played,  0 buildings
+   35  Rain hat               evening  1,  0:13 played,  1 buildings
+   35  Paper globe            evening  1,  0:13 played,  1 buildings
+   35  Petals                 evening  1,  0:13 played,  1 buildings
+   40  Awning cloak           evening  1,  0:17 played,  1 buildings
+   40  Window light           evening  1,  0:17 played,  1 buildings
+   40  Barrel raft            evening  1,  0:17 played,  1 buildings
+   45  Ear muffs              evening  1,  0:17 played,  1 buildings
+   45  Soap bubbles           evening  1,  0:17 played,  1 buildings
+   45  Snail                  evening  1,  0:17 played,  1 buildings
+   50  Fish-scale cloak       evening  1,  0:17 played,  1 buildings
+   55  Goggles                evening  1,  0:20 played,  1 buildings
+   55  Ship's lamp            evening  1,  0:20 played,  1 buildings
+   55  Fish kite              evening  1,  0:20 played,  1 buildings
+   60  Harbour light          evening  1,  0:26 played,  2 buildings
+   60  Feathers               evening  1,  0:26 played,  2 buildings
+   65  Tile cloak             evening  1,  0:26 played,  2 buildings
+   70  Beehive lamp           evening  1,  0:26 played,  2 buildings
+   70  Harbour crab           evening  1,  0:26 played,  2 buildings
+   75  Dotted cloak           evening  5,  3:17 played, 12 buildings
+   75  Lampshade              evening  1,  0:30 played,  2 buildings
+   75  Lit footsteps          evening  4,  2:35 played, 10 buildings
+   80  Coin cloak             evening  9,  5:38 played, 20 buildings
+   80  Tree light             evening  6,  4:02 played, 15 buildings
+   80  Long-tailed kite       evening  1,  0:30 played,  2 buildings
+   85  Red thread             evening 19, 12:56 played, 40 buildings
+   85  Rowing boat            evening  1,  0:33 played,  2 buildings
+   90  Loose-stitch cloak     evening 12,  7:56 played, 27 buildings
+   95  Star lantern           evening  1,  0:36 played,  2 buildings
+   95  Sleeping light         evening 13,  8:47 played, 30 buildings
+   95  Bathtub                evening  1,  0:36 played,  2 buildings
+  100  Blotted cloak          evening 15, 10:17 played, 34 buildings
+  100  Hedgehog               evening  1,  0:40 played,  3 buildings
+  105  Twig antlers           evening 19, 12:56 played, 40 buildings
+  110  Ring cloak             later
+  115  Teapot lamp            evening 11,  7:09 played, 25 buildings
+  115  Paper fleet            evening 16, 10:35 played, 35 buildings
+  120  Moth feelers           evening 10,  6:23 played, 22 buildings
+  120  Cat                    evening  2,  0:44 played,  3 buildings
+  125  Frog                   evening  8,  5:29 played, 20 buildings
+  130  Snow light             later
+  140  Moth dust              evening 15, 10:26 played, 34 buildings
+  150  Clockwork lamp         later
+  150  Lantern kite           evening 13,  8:47 played, 30 buildings
+  160  Tortoise               evening 19, 12:56 played, 40 buildings
+  170  Diver's helmet         evening 21, 14:30 played, 45 buildings
+  180  Red sail               evening  8,  5:29 played, 20 buildings
+  190  Star map               later
+  220  Goat                   evening 18, 12:18 played, 40 buildings
+  240  Great Moth kite        evening 18, 12:27 played, 40 buildings
+  260  Small tug              later
+  280  Evening cloak          evening 18, 12:27 played, 40 buildings
+  280  Jellyfish on a string  later
+  360  Small lighthouse       evening 18, 12:27 played, 40 buildings
+  420  Clockwork fox          later
+  500  Houseboat              later
+  550  Paper dragon           later
+  600  Moon in a net          later
+  800  Dawn cloak             later
+
+stdout | tests/play/economy.test.ts > the price of things, over the first 45 buildings > has something new about every quarter of an hour at first, and never makes anybody wait long
+Buying the cheapest thing whenever there is enough
+   15  Straw hat              evening  1,  0:06 played,  0 buildings, 7 min later
+   15  Sawdust                evening  1,  0:13 played,  1 buildings, 7 min later
+   20  Patched cloak          evening  1,  0:17 played,  1 buildings, 4 min later
+   20  Jam jar                evening  1,  0:26 played,  2 buildings, 9 min later
+   25  Bobble hat             evening  1,  0:36 played,  2 buildings, 9 min later
+   25  Diamond kite           evening  2,  0:44 played,  3 buildings, 8 min later
+   35  Rain hat               evening  2,  0:58 played,  4 buildings, 14 min later
+   35  Paper globe            evening  2,  1:12 played,  5 buildings, 14 min later
+   35  Petals                 evening  3,  1:33 played,  6 buildings, 21 min later
+   40  Awning cloak           evening  3,  1:38 played,  6 buildings, 4 min later
+   40  Window light           evening  3,  1:52 played,  7 buildings, 14 min later
+   40  Barrel raft            evening  4,  2:06 played,  8 buildings, 14 min later
+   45  Ear muffs              evening  4,  2:25 played,  9 buildings, 19 min later
+   45  Soap bubbles           evening  5,  2:45 played, 10 buildings, 20 min later
+   45  Snail                  evening  5,  3:04 played, 12 buildings, 19 min later
+   50  Fish-scale cloak       evening  5,  3:17 played, 12 buildings, 12 min later
+   55  Goggles                evening  6,  3:39 played, 13 buildings, 23 min later
+   55  Ship's lamp            evening  6,  4:07 played, 15 buildings, 27 min later
+   55  Fish kite              evening  7,  4:30 played, 16 buildings, 23 min later
+   60  Harbour light          evening  8,  4:58 played, 18 buildings, 28 min later
+   60  Feathers               evening  8,  5:24 played, 19 buildings, 27 min later
+   65  Tile cloak             evening  9,  5:43 played, 20 buildings, 18 min later
+   70  Beehive lamp           evening 10,  6:20 played, 22 buildings, 37 min later
+   70  Harbour crab           evening 10,  6:47 played, 24 buildings, 28 min later
+   75  Dotted cloak           evening 11,  7:25 played, 26 buildings, 38 min later
+   75  Lampshade              evening 12,  7:56 played, 27 buildings, 31 min later
+   75  Lit footsteps          evening 13,  8:30 played, 29 buildings, 34 min later
+   80  Coin cloak             evening 14,  9:10 played, 31 buildings, 40 min later
+   80  Tree light             evening 14,  9:45 played, 33 buildings, 35 min later
+   80  Long-tailed kite       evening 15, 10:17 played, 34 buildings, 32 min later
+   85  Rowing boat            evening 16, 11:04 played, 36 buildings, 47 min later
+   90  Loose-stitch cloak     evening 17, 11:48 played, 38 buildings, 44 min later
+   95  Star lantern           evening 18, 12:27 played, 40 buildings, 39 min later
+   85  Red thread             evening 19, 13:14 played, 41 buildings, 47 min later
+   95  Sleeping light         evening 21, 14:11 played, 44 buildings, 57 min later
+
+stdout | tests/play/economy.test.ts > the price of everything > is well under what there is to earn
+64 things for 8820 embers. There are 11578 to earn.
+
+····································································································stdout | tests/play/economy.test.ts > the price of everything > can be paid by somebody who walks the whole road, and nothing stays off the shelf
+The road ends on evening 112, 81:08 played, 166 buildings with 61 of 64 things bought. The last one is bought on evening 172, 113:22 played, 166 buildings.
+
+··················································································································································································(node:6246) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+································································································································································································································································stdout | tests/play/code.test.ts > a short code > is short enough to read out loud, and stays that way
+{
+  firstEvening: 9,
+  fortyFive: 14,
+  ninety: 17,
+  finished: 21,
+  allGold: 8,
+  jumping: 36
+} 2AAR-PSGF-CB6F-CW
+
+··································
+
+ Test Files  28 passed (28)
+      Tests  1124 passed (1124)
+   Start at  21:02:50
+   Duration  9.21s (tests 97%, import 2%, transform 1%)
+

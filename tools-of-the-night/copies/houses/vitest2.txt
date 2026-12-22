@@ -1,0 +1,10 @@
+
+ RUN  v5.1.2 /Users/yaseenmo/Developer/unlit-try/live/houses
+
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  12:10:58
+   Duration  227.14s (tests 98%, import 2%)
+
+vitest done

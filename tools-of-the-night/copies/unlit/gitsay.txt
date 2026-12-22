@@ -1,0 +1,108 @@
+=== git-start-1  [["A repository","This folder has a Git repository."]]
+[1] Initialized empty Git repository in /home/you/station/.git/
+
+first {"k":"repo","repo":{"branch":null,"commits":[],"refs":{},"files":[{"name":"fare.py","state":"new"},{"name":"guide.md","state":"new"},{"name":"route.py","state":"new"},{"name":"test_fare.py","state":"new"}]}}
+last {"k":"repo","repo":{"branch":"main","commits":[],"refs":{},"files":[{"name":"fare.py","state":"new"},{"name":"guide.md","state":"new"},{"name":"route.py","state":"new"},{"name":"test_fare.py","state":"new"}]}}
+=== git-start-2  [["A repository","This folder has a Git repository."],["Files listed","The list of changed files was shown."]]
+[1] ERR fatal: not a git repository (or any of the parent directories): .git
+Git is not watching this folder yet. Start a repository first.
+first {"k":"repo","repo":{"branch":null,"commits":[],"refs":{},"files":[{"name":"fare.py","state":"new"},{"name":"guide.md","state":"new"},{"name":"route.py","state":"new"},{"name":"test_fare.py","state":"new"}]}}
+last {"k":"repo","repo":{"branch":null,"commits":[],"refs":{},"files":[{"name":"fare.py","state":"new"},{"name":"guide.md","state":"new"},{"name":"route.py","state":"new"},{"name":"test_fare.py","state":"new"}]}}
+=== git-start-3  [["A repository","This folder has a Git repository."],["On the right branch","The current branch is launch."],["Branch name shown","The name of the branch you end on was shown."]]
+[1] Initialized empty Git repository in /home/you/station/.git/
+
+[2] launch
+
+first {"k":"repo","repo":{"branch":null,"commits":[],"refs":{},"files":[{"name":"fare.py","state":"new"},{"name":"guide.md","state":"new"},{"name":"route.py","state":"new"},{"name":"test_fare.py","state":"new"}]}}
+last {"k":"repo","repo":{"branch":"launch","commits":[],"refs":{},"files":[{"name":"fare.py","state":"new"},{"name":"guide.md","state":"new"},{"name":"route.py","state":"new"},{"name":"test_fare.py","state":"new"}]}}
+=== git-start-4  [["A repository","This folder has a Git repository."],["On the right branch","The current branch is archive."],["Branch name shown","The name of the branch you end on was shown."],["Short list shown","The short list of changed files was shown."]]
+[1] Initialized empty Git repository in /home/you/station/.git/
+
+[2] archive
+
+[3] ?? fare.py
+?? guide.md
+?? route.py
+?? test_fare.py
+
+first {"k":"repo","repo":{"branch":null,"commits":[],"refs":{},"files":[{"name":"fare.py","state":"new"},{"name":"guide.md","state":"new"},{"name":"route.py","state":"new"},{"name":"test_fare.py","state":"new"}]}}
+last {"k":"repo","repo":{"branch":"archive","commits":[],"refs":{},"files":[{"name":"fare.py","state":"new"},{"name":"guide.md","state":"new"},{"name":"route.py","state":"new"},{"name":"test_fare.py","state":"new"}]}}
+=== git-inspect-1  [["Files listed","The list of changed files was shown."],["Waiting lines shown","The changed lines that are not staged were shown."]]
+[1] On branch main
+Changes not staged for commit:
+	modified:   fare.py
+
+no changes added to commit
+
+[2] diff --git a/fare.py b/fare.py
+index 75ff4f3..a157987 100644
+--- a/fare.py
++++ b/fare.py
+@@ -1,2 +1,2 @@
+ def fare(rides):
+-    return rides * 3
++    return rides * 4
+
+first {"k":"repo","repo":{"branch":"main","commits":[{"id":"323378e","parents":[],"msg":"Open station","who":"you"}],"refs":{"main":"323378e"},"files":[{"name":"fare.py","state":"changed"},{"name":"guide.md","state":"clean"},{"name":"route.py","state":"clean"},{"name":"test_fare.py","state":"clean"}]}}
+last {"k":"repo","repo":{"branch":"main","commits":[{"id":"323378e","parents":[],"msg":"Open station","who":"you"}],"refs":{"main":"323378e"},"files":[{"name":"fare.py","state":"changed"},{"name":"guide.md","state":"clean"},{"name":"route.py","state":"clean"},{"name":"test_fare.py","state":"clean"}]}}
+=== git-inspect-2  [["Short list shown","The short list of changed files was shown."],["One file shown","The waiting change in test_fare.py was shown by itself."]]
+[1]  M fare.py
+ M test_fare.py
+
+[2] diff --git a/test_fare.py b/test_fare.py
+index 5270a1b..a8dde66 100644
+--- a/test_fare.py
++++ b/test_fare.py
+@@ -1,2 +1,2 @@
+ from fare import fare
+-assert fare(2) == 6
++assert fare(2) == 8
+
+first {"k":"repo","repo":{"branch":"main","commits":[{"id":"323378e","parents":[],"msg":"Open station","who":"you"}],"refs":{"main":"323378e"},"files":[{"name":"fare.py","state":"changed"},{"name":"guide.md","state":"clean"},{"name":"route.py","state":"clean"},{"name":"test_fare.py","state":"changed"}]}}
+last {"k":"repo","repo":{"branch":"main","commits":[{"id":"323378e","parents":[],"msg":"Open station","who":"you"}],"refs":{"main":"323378e"},"files":[{"name":"fare.py","state":"changed"},{"name":"guide.md","state":"clean"},{"name":"route.py","state":"clean"},{"name":"test_fare.py","state":"changed"}]}}
+=== git-inspect-3  [["Staged lines shown","The staged lines were shown."],["Waiting lines shown","The changed lines that are not staged were shown."]]
+[1] diff --git a/fare.py b/fare.py
+index 75ff4f3..a157987 100644
+--- a/fare.py
++++ b/fare.py
+@@ -1,2 +1,2 @@
+ def fare(rides):
+-    return rides * 3
++    return rides * 4
+
+[2] diff --git a/guide.md b/guide.md
+index 7bdcea5..665f4c9 100644
+--- a/guide.md
++++ b/guide.md
+@@ -1,2 +1,2 @@
+-A ride costs 3 coins.
++A ride costs 4 coins.
+ Next stop is Hill.
+
+first {"k":"repo","repo":{"branch":"main","commits":[{"id":"323378e","parents":[],"msg":"Open station","who":"you"}],"refs":{"main":"323378e"},"files":[{"name":"fare.py","state":"staged"},{"name":"guide.md","state":"changed"},{"name":"route.py","state":"clean"},{"name":"test_fare.py","state":"clean"}]}}
+last {"k":"repo","repo":{"branch":"main","commits":[{"id":"323378e","parents":[],"msg":"Open station","who":"you"}],"refs":{"main":"323378e"},"files":[{"name":"fare.py","state":"staged"},{"name":"guide.md","state":"changed"},{"name":"route.py","state":"clean"},{"name":"test_fare.py","state":"clean"}]}}
+=== git-stage-1  [["Right files staged","The staging area holds the files that were asked for, and no others."]]
+[2] On branch main
+Changes to be committed:
+	modified:   fare.py
+
+Changes not staged for commit:
+	modified:   guide.md
+
+first {"k":"repo","repo":{"branch":"main","commits":[{"id":"323378e","parents":[],"msg":"Open station","who":"you"}],"refs":{"main":"323378e"},"files":[{"name":"fare.py","state":"changed"},{"name":"guide.md","state":"changed"},{"name":"route.py","state":"clean"},{"name":"test_fare.py","state":"clean"}]}}
+last {"k":"repo","repo":{"branch":"main","commits":[{"id":"323378e","parents":[],"msg":"Open station","who":"you"}],"refs":{"main":"323378e"},"files":[{"name":"fare.py","state":"staged"},{"name":"guide.md","state":"changed"},{"name":"route.py","state":"clean"},{"name":"test_fare.py","state":"clean"}]}}
+=== git-commit-1  [["One commit saved","One new commit was saved."],["Right files saved","The commit holds the files that were asked for, and no others."]]
+[1] [main 443e97c] Save fare
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+first {"k":"repo","repo":{"branch":"main","commits":[{"id":"323378e","parents":[],"msg":"Open station","who":"you"}],"refs":{"main":"323378e"},"files":[{"name":"fare.py","state":"staged"},{"name":"guide.md","state":"changed"},{"name":"route.py","state":"clean"},{"name":"test_fare.py","state":"staged"}]}}
+last {"k":"repo","repo":{"branch":"main","commits":[{"id":"323378e","parents":[],"msg":"Open station","who":"you"},{"id":"443e97c","parents":["323378e"],"msg":"Save fare","who":"you"}],"refs":{"main":"443e97c"},"files":[{"name":"fare.py","state":"clean"},{"name":"guide.md","state":"changed"},{"name":"route.py","state":"clean"},{"name":"test_fare.py","state":"clean"}]}}
+=== git-commit-2  [["One commit saved","One new commit was saved."],["Right files saved","The commit holds the files that were asked for, and no others."],["Short history shown","The history was shown with one line for each commit, the newest one too."]]
+[2] [main f81429b] Update guide
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+[3] f81429b Update guide
+323378e Open station
+
+first {"k":"repo","repo":{"branch":"main","commits":[{"id":"323378e","parents":[],"msg":"Open station","who":"you"}],"refs":{"main":"323378e"},"files":[{"name":"fare.py","state":"clean"},{"name":"guide.md","state":"changed"},{"name":"route.py","state":"changed"},{"name":"test_fare.py","state":"clean"}]}}
+last {"k":"repo","repo":{"branch":"main","commits":[{"id":"323378e","parents":[],"msg":"Open station","who":"you"},{"id":"f81429b","parents":["323378e"],"msg":"Update guide","who":"you"}],"refs":{"main":"f81429b"},"files":[{"name":"fare.py","state":"clean"},{"name":"guide.md","state":"clean"},{"name":"route.py","state":"changed"},{"name":"test_fare.py","state":"clean"}]}}

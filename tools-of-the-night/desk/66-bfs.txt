@@ -1,0 +1,525 @@
+66-bfs · Explore in waves
+why it matters: Why might two routes to one stop cause duplicate work before the stop has its turn?
+the thought: "Distinguish entering the queue from leaving it. Explain how wave order affects distance when every edge costs one hop."
+  Breadth-first search: A search that visits vertices in waves of increasing distance.
+  Hop: One edge crossed to reach another vertex.
+  Discovered: A vertex already reached, including one still waiting in the queue.
+
+== 66-bfs/0 · Trace the wave · guided · function
+  old words (never copy): `graph[i]` lists outgoing neighbors in order. Return the BFS visit order from `start`, including the start. Visit each reachable vertex only once.
+  example:
+      from collections import deque
+      pals = [[2, 1], [3], [3], []]
+      q = deque([0])
+      seen = {0}
+      while q:
+          u = q.popleft()
+          for v in pals[u]:
+              if v not in seen:
+                  seen.add(v)
+                  q.append(v)
+          print(u, list(q))
+    gives "0 [2, 1]\n2 [1, 3]\n1 [3]\n3 []"
+  starter:
+      from collections import deque
+      
+      def bfs(graph, start):
+          q = deque([start])
+          seen = {start}
+          out = []
+          # Process the queue until it is empty.
+          return out
+    night: call bfs([[1, 2], [3], [4], [], []], 0) · wants [0,1,2,3,4]
+    night: call bfs([[2, 1], [3], [3, 0], [4], []], 0) · wants [0,2,1,3,4]
+    night: call bfs([[]], 0) · wants [0]
+    night: call bfs([[0, 1, 1], [0], []], 0) · wants [0,1]
+    night: call bfs([[1], [], [1]], 2) · wants [2,1]
+  answer:
+      from collections import deque
+      
+      def bfs(graph, start):
+          q = deque([start])
+          seen = {start}
+          out = []
+          while q:
+              u = q.popleft()
+              out.append(u)
+              for v in graph[u]:
+                  if v not in seen:
+                      seen.add(v)
+                      q.append(v)
+          return out
+
+== 66-bfs/1 · Measure minimum hops · guided · function
+  old words (never copy): Every outgoing edge in `graph` takes one hop. Return the fewest hops from `start` to `goal`, or -1 if it cannot be reached. Both vertices exist.
+  example:
+      calls = [[1, 2], [3], [3], []]
+      dist = [-1] * len(calls)
+      dist[0] = 0
+      for v in calls[0]:
+          if dist[v] == -1:
+              dist[v] = dist[0] + 1
+      print(dist)
+    gives "[0, 1, 1, -1]"
+  starter:
+      def hops(graph, start, goal):
+          pass
+    night: call hops([[2, 1], [3], [3, 0], [4], []], 0, 4) · wants 3
+    night: call hops([[1, 2], [3], [4], [], []], 0, 0) · wants 0
+    night: call hops([[1], [], [1]], 1, 0) · wants -1
+    night: call hops([[1, 2], [3], [4], [4], []], 0, 4) · wants 2
+    night: call hops([[0, 1], [0, 2], [0]], 0, 2) · wants 2
+    night: call hops([[1, 3], [2], [3], []], 0, 3) · wants 1
+  answer:
+      from collections import deque
+      
+      def hops(graph, start, goal):
+          q = deque([start])
+          dist = [-1] * len(graph)
+          dist[start] = 0
+          while q:
+              u = q.popleft()
+              for v in graph[u]:
+                  if dist[v] == -1:
+                      dist[v] = dist[u] + 1
+                      q.append(v)
+          return dist[goal]
+
+== 66-bfs/2 · Signal from several towers · guided · function
+  old words (never copy): All `sources` send at time zero. Each directed link in `graph` takes one minute. Return the first arrival time at each vertex in index order. Use -1 for unreachable vertices. Sources can repeat.
+  example:
+      from collections import deque
+      dist = [-1] * 4
+      q = deque()
+      for s in [2, 0, 2]:
+          if dist[s] == -1:
+              dist[s] = 0
+              q.append(s)
+      print(list(q), dist)
+    gives "[2, 0] [0, -1, 0, -1]"
+  starter:
+      from collections import deque
+      
+      def arrival(graph, sources):
+          dist = [-1] * len(graph)
+          q = deque()
+          # Initialize all towers before advancing time.
+          return dist
+    night: call arrival([[1], [2], [], [2]], [0, 3]) · wants [0,1,1,0]
+    night: call arrival([], []) · wants []
+    night: call arrival([[], [0]], []) · wants [-1,-1]
+    night: call arrival([[1], [0], []], [0, 0]) · wants [0,1,-1]
+    night: call arrival([[1, 2], [3], [3], [], [3]], [0, 4]) · wants [0,1,1,1,0]
+    night: call arrival([[1], [], [1]], [1]) · wants [-1,0,-1]
+    night: call arrival([[1], [], [0]], [0, 2]) · wants [0,1,0] · (One tower is in reach of another tower)
+  answer:
+      from collections import deque
+      
+      def arrival(graph, sources):
+          dist = [-1] * len(graph)
+          q = deque()
+          for s in sources:
+              if dist[s] == -1:
+                  dist[s] = 0
+                  q.append(s)
+          while q:
+              u = q.popleft()
+              for v in graph[u]:
+                  if dist[v] == -1:
+                      dist[v] = dist[u] + 1
+                      q.append(v)
+          return dist
+
+== 66-bfs/3 · Mark every vertex k hops away · recall · function
+  old words (never copy): `graph[i]` lists the outgoing neighbors of vertex `i`. The distance to a vertex is the fewest edges from `start` to it. Return the sorted IDs of every vertex at a distance of exactly `k`. Ignore longer detours to a vertex reached earlier. `k` is zero or more.
+  starter:
+      def ring(graph, start, k):
+          pass
+    night: call ring([[1, 2], [3], [3, 4], [], []], 0, 2) · wants [3,4]
+    night: call ring([[1], [0]], 0, 0) · wants [0] · (Two equal values)
+    night: call ring([[1, 2], [2], []], 0, 2) · wants [] · (A shorter list than the first time)
+    night: call ring([[2, 1], [0], [], []], 0, 1) · wants [1,2] · (A shorter list than the first time)
+    night: call ring([[8, 1], [], [], [], [], [], [], [], []], 0, 1) · wants [1,8] · (A high vertex listed first)
+    night: call ring([[]], 0, 3) · wants [] · (A list with one item)
+  answer:
+      from collections import deque
+      
+      def ring(graph, start, k):
+          dist = [-1] * len(graph)
+          dist[start] = 0
+          q = deque([start])
+          while q:
+              u = q.popleft()
+              for v in graph[u]:
+                  if dist[v] == -1:
+                      dist[v] = dist[u] + 1
+                      q.append(v)
+          out = []
+          for v in range(len(graph)):
+              if dist[v] == k:
+                  out.append(v)
+          return out
+
+== 66-bfs/4 · Follow a broadcast · solo · function
+  old words (never copy): Return the letters of rooms reachable from `start`, in BFS order, including the start. `doors[i]` lists outgoing room IDs in order. Visit each room once. Keep a repeated letter if different rooms share it. `letters[i]` names room i.
+  starter:
+      def broadcast(doors, letters, start):
+          pass
+    night: call broadcast([[2, 1], [3], [3], []], "ABCD", 0) · wants ["A","C","B","D"]
+    night: call broadcast([[1], [0], []], "XYZ", 1) · wants ["Y","X"] · (A shorter list than the first time)
+    night: call broadcast([[]], "R", 0) · wants ["R"] · (A list with one item)
+    night: call broadcast([[0, 1, 1], []], "SP", 0) · wants ["S","P"] · (A shorter list than the first time)
+    night: call broadcast([[], [2], [0]], "KLM", 1) · wants ["L","M","K"] · (A shorter list than the first time)
+    night: call broadcast([[2, 1], [3], [3], [], []], "AAZAR", 0) · wants ["A","Z","A","A"] · (A longer list than the first time)
+  answer:
+      from collections import deque
+      
+      def broadcast(doors, letters, start):
+          queue = deque([start])
+          seen = {start}
+          out = []
+          while queue:
+              u = queue.popleft()
+              out.append(letters[u])
+              for v in doors[u]:
+                  if v not in seen:
+                      seen.add(v)
+                      queue.append(v)
+          return out
+
+-- 66-bfs/b0 · Ring the phone tree · help · function
+  old words (never copy): On a snow day, family `start` hears the news in round 0. Row i of `calls` lists the families that family i phones in the round after it first hears. Return a list of rounds. Each round lists the families who first hear in it, once each, sorted low to high. Families who never hear are left out.
+  starter:
+      def rounds(calls, start):
+          
+    night: call rounds([[3, 1], [2], [], [4], []], 0) · wants [[0],[1,3],[2,4]]
+    night: call rounds([[1, 2], [3], [3], []], 0) · wants [[0],[1,2],[3]]
+    night: call rounds([[1], [2], [0]], 0) · wants [[0],[1],[2]]
+    night: call rounds([[1, 3], [2], [3], []], 0) · wants [[0],[1,3],[2]]
+    night: call rounds([[], [0]], 0) · wants [[0]]
+    night: call rounds([[1], [], [0, 1]], 2) · wants [[2],[0,1]]
+    night: call rounds([[1, 2], [3], [4], [], [3]], 0) · wants [[0],[1,2],[3,4]]
+    night: call rounds([[1, 2], [2], []], 0) · wants [[0],[1,2]]
+  answer:
+      from collections import deque
+      
+      def rounds(calls, start):
+          heard = [-1] * len(calls)
+          heard[start] = 0
+          line = deque([start])
+          out = []
+          while line:
+              fam = line.popleft()
+              if heard[fam] == len(out):
+                  out.append([])
+              out[heard[fam]].append(fam)
+              for other in calls[fam]:
+                  if heard[other] == -1:
+                      heard[other] = heard[fam] + 1
+                      line.append(other)
+          return [sorted(r) for r in out]
+  slip: marks a family only when its turn to phone comes, so one called twice shows twice
+  slip: never marks the start family, so a call back to it adds a round
+  slip: takes the newest family from the back of the line instead of the front
+  slip: follows the calls of one family all the way down first, so a long way sets the round
+
+-- 66-bfs/b1 · Water the garden beds · recall · function
+  old words (never copy): Water enters a garden at bed `tap`. Row i of `pipes` lists the beds that one-way pipes carry water to from bed i. Water takes one minute to flow along a pipe. Return the minutes until every bed the water can ever reach is wet. Beds it can never reach do not count. If no pipe leaves `tap`, return 0.
+  starter:
+      def soaked(pipes, tap):
+          
+    night: call soaked([[1, 2], [3], [], [4], []], 0) · wants 3
+    night: call soaked([[1, 3], [2], [3], [4], []], 0) · wants 2
+    night: call soaked([[], [0]], 0) · wants 0
+    night: call soaked([[1], [], [0]], 0) · wants 1
+    night: call soaked([[1], [2], [0]], 0) · wants 2
+    night: call soaked([[1, 2], [3], [4], [], [3]], 0) · wants 2
+    night: call soaked([[2], [0, 3], [], [2]], 1) · wants 2
+    night: call soaked([[1, 2], [2], []], 0) · wants 1
+  answer:
+      from collections import deque
+      
+      def soaked(pipes, tap):
+          minute = [-1] * len(pipes)
+          minute[tap] = 0
+          line = deque([tap])
+          last = 0
+          while line:
+              bed = line.popleft()
+              last = minute[bed]
+              for nxt in pipes[bed]:
+                  if minute[nxt] == -1:
+                      minute[nxt] = minute[bed] + 1
+                      line.append(nxt)
+          return last
+  slip: follows the first pipe as deep as it goes, so a bed gets its minute from a long way
+  slip: takes the newest bed from the back of the line instead of the front
+  slip: never marks the tap as wet, so a pipe back to it gives it a later minute
+  slip: counts the wet beds minus one instead of the minutes
+  slip: marks a bed only when it is taken out, so a later pipe can change its minute
+
+-- 66-bfs/b2 · Ride to a library · recall · function
+  old words (never copy): Bus lines in a town run one way. Row i of `lines` lists the stops one ride away from stop i. Each stop in `libraries` has a library. Return the fewest rides from stop `home` to any library, or -1 if no library can be reached. If `home` has a library, return 0.
+  starter:
+      def nearest(lines, home, libraries):
+          
+    night: call nearest([[1], [2, 3], [], []], 0, [2, 3]) · wants 2
+    night: call nearest([[1], [2], [3], []], 0, [3, 1]) · wants 1
+    night: call nearest([[1], [], [0]], 0, [2, 1]) · wants 1
+    night: call nearest([[1], [0]], 1, [1]) · wants 0
+    night: call nearest([[1], [], []], 0, [2]) · wants -1
+    night: call nearest([[1, 3], [2], [3], []], 0, [3]) · wants 1
+    night: call nearest([[1, 2], [3], [4], [], [3]], 0, [3]) · wants 2
+    night: call nearest([[1], []], 0, []) · wants -1
+    night: call nearest([[1, 2], [2], []], 0, [2]) · wants 1
+    night: call nearest([[2], [], [4], [], [1]], 0, [1, 2, 4]) · wants 1
+  answer:
+      from collections import deque
+      
+      def nearest(lines, home, libraries):
+          rides = [-1] * len(lines)
+          rides[home] = 0
+          q = deque([home])
+          while q:
+              stop = q.popleft()
+              if stop in libraries:
+                  return rides[stop]
+              for nxt in lines[stop]:
+                  if rides[nxt] == -1:
+                      rides[nxt] = rides[stop] + 1
+                      q.append(nxt)
+          return -1
+  slip: measures only the first library in the list
+  slip: takes the smallest of all the rides, so an unreached library gives -1
+  slip: checks for a library only after a ride, so home itself is never checked
+  slip: takes the newest stop from the back of the line instead of the front
+  slip: gives the rides to the farthest library, not the closest
+  slip: marks a stop only when it is taken out, so a later ride can change its count
+  slip: measures the library listed last
+
+-- 66-bfs/b3 · Light every lamp · recall · function
+  old words (never copy): The lamps in `lit` are switched on at minute 0. Row i of `wires` lists the lamps that lamp i turns on one minute after it lights up. Return the minute the last lamp lights up, or -1 if some lamp never lights. `lit` may name a lamp twice.
+  starter:
+      def last_lamp(wires, lit):
+          
+    night: call last_lamp([[1], [2], [], [4], []], [0, 3]) · wants 2
+    night: call last_lamp([[1], [2], [3], []], [2, 0]) · wants 1
+    night: call last_lamp([[1], [], [1]], [0]) · wants -1
+    night: call last_lamp([[], [], []], [2, 0, 1]) · wants 0
+    night: call last_lamp([[1, 2], [3], [3], []], [0, 0]) · wants 2
+    night: call last_lamp([[1, 2], [3], [4], [], [3]], [0]) · wants 2
+    night: call last_lamp([[1], [], [1]], [0, 2]) · wants 1
+    night: call last_lamp([[1], [2], [0]], [1]) · wants 2
+    night: call last_lamp([[1, 2], [2], []], [0]) · wants 1
+    night: call last_lamp([[1], [2], []], [0, 1]) · wants 1
+    night: call last_lamp([[1], [], []], [0, 0]) · wants -1
+  answer:
+      from collections import deque
+      
+      def last_lamp(wires, lit):
+          on = [-1] * len(wires)
+          q = deque()
+          for s in lit:
+              if on[s] == -1:
+                  on[s] = 0
+                  q.append(s)
+          while q:
+              u = q.popleft()
+              for v in wires[u]:
+                  if on[v] == -1:
+                      on[v] = on[u] + 1
+                      q.append(v)
+          if -1 in on:
+              return -1
+          return max(on)
+  slip: switches on only the first lamp in the list at minute 0
+  slip: runs one search per lit lamp and keeps the minute of the last search, not the smallest
+  slip: forgets the lamps that never light and gives the largest minute anyway
+  slip: takes the newest lamp from the back of the line instead of the front
+  slip: marks a lamp only when it is taken out, so a later wire can change its minute
+  slip: searches from each lit lamp in turn with one record, so a lamp reached first never gets a closer minute
+  slip: gives only the first lit lamp minute 0, so a lit lamp it wires to gets minute 1
+  slip: counts the lamps as they light, so a lamp named twice in lit is counted twice
+
+-- 66-bfs/b4 · Press the fewest buttons · place · function
+  old words (never copy): A toy calculator shows the number `start`. One button adds 1 to the number, one doubles it, and one triples it. Return the fewest presses that make the calculator show `goal`. If `goal` is less than `start`, return -1. If they are equal, return 0. Both numbers are whole and 0 or more.
+  starter:
+      def presses(start, goal):
+          
+    night: call presses(2, 9) · wants 2
+    night: call presses(1, 10) · wants 3
+    night: call presses(5, 5) · wants 0
+    night: call presses(7, 4) · wants -1
+    night: call presses(0, 4) · wants 3
+    night: call presses(3, 10) · wants 2
+    night: call presses(1, 15) · wants 4
+    night: call presses(0, 0) · wants 0
+    night: call presses(2, 4) · wants 1
+    night: call presses(2, 22) · wants 4
+  answer:
+      from collections import deque
+      
+      def presses(start, goal):
+          if goal < start:
+              return -1
+          dist = {start: 0}
+          q = deque([start])
+          while q:
+              n = q.popleft()
+              if n == goal:
+                  return dist[n]
+              for m in [n + 1, n * 2, n * 3]:
+                  if m <= goal and m not in dist:
+                      dist[m] = dist[n] + 1
+                      q.append(m)
+          return -1
+  slip: triples or doubles whenever that stays at or under goal, then adds 1 the rest of the way
+  slip: works back from goal and divides by 3, else by 2, whenever it can, so it misses a shorter way
+  slip: takes the newest number from the back of the line instead of the front
+  slip: writes <= in the first check, so equal numbers give -1
+  slip: leaves out the triple button
+
+-- 66-bfs/b5 · Drive back home · exit · function
+  old words (never copy): Roads between towns run one way. Row i of `roads` lists the towns a road leads to from town i. For each town, find the fewest roads to drive from it to town `home`. Return these in town order, with -1 for a town that cannot get to `home`. `home` itself gets 0.
+  starter:
+      def to_home(roads, home):
+          
+    night: call to_home([[1], [2], [], [2]], 2) · wants [2,1,0,1]
+    night: call to_home([[1], [0]], 0) · wants [0,1]
+    night: call to_home([[1, 3], [2], [3], []], 3) · wants [1,2,1,0]
+    night: call to_home([[1], [], [0], [], [3]], 1) · wants [1,0,2,-1,-1]
+    night: call to_home([[], [0], [0], [1, 4], [2]], 0) · wants [0,1,1,2,2]
+    night: call to_home([[]], 0) · wants [0]
+    night: call to_home([[0, 1], [1]], 1) · wants [1,0]
+    night: call to_home([[], [0], [0, 1]], 0) · wants [0,1,1]
+    night: call to_home([[1], [2], []], 0) · wants [0,-1,-1]
+    night: call to_home([[1], [2], [3], [4], []], 4) · wants [4,3,2,1,0]
+    night: call to_home([[1, 2], [2], []], 2) · wants [1,1,0]
+  answer:
+      from collections import deque
+      
+      def to_home(roads, home):
+          back = [[] for town in roads]
+          for a in range(len(roads)):
+              for b in roads[a]:
+                  back[b].append(a)
+          dist = [-1] * len(roads)
+          dist[home] = 0
+          q = deque([home])
+          while q:
+              u = q.popleft()
+              for v in back[u]:
+                  if dist[v] == -1:
+                      dist[v] = dist[u] + 1
+                      q.append(v)
+          return dist
+  slip: searches forward from home, so it measures roads out of home, not into it
+  slip: never marks home as reached, so a road back into home changes its 0
+  slip: follows the first road from each town as deep as it goes and counts that route
+  slip: takes the newest town from the back of the line instead of the front
+  slip: marks a town only when it is taken out, so a later road can change its count
+  slip: treats every road as two-way, so a town home can drive to looks able to drive back
+  slip: looks only one and two roads ahead of each town instead of searching on
+  slip: runs a search from each town but marks a town only when taken out, so its count can change
+
+-- 66-bfs/b6 · Remember each messenger · recall · function
+  old words (never copy): A message starts at `source`. Each row of `calls` lists outgoing contacts in order. At each wave, send in the order people first heard. Return a list by person number giving who first told each person, with `source` listed as its own sender. Put -1 for anyone never reached.
+  starter:
+      def senders(calls, source):
+          
+    night: call senders([[1, 2], [3], [3], []], 0) · wants [0,0,0,1]
+    night: call senders([[2, 1], [3], [3], []], 0) · wants [0,0,0,2]
+    night: call senders([[]], 0) · wants [0]
+    night: call senders([[1], [0], []], 1) · wants [1,1,-1]
+    night: call senders([[2, 1], [2], [0, 3], []], 1) · wants [2,1,1,2]
+    night: call senders([[], [3], [2], []], 1) · wants [-1,1,-1,1]
+    night: call senders([[1, 1, 0], [], [0]], 2) · wants [2,0,2]
+  answer:
+      from collections import deque
+      
+      def senders(calls, source):
+          parent = [-1] * len(calls)
+          parent[source] = source
+          queue = deque([source])
+          while queue:
+              p = queue.popleft()
+              for contact in calls[p]:
+                  if parent[contact] == -1:
+                      parent[contact] = p
+                      queue.append(contact)
+          return parent
+  slip: sorts each contact list before sending
+  slip: chooses the newest contact first
+  slip: marks everyone as told by the start
+
+-- 66-bfs/b7 · Cross the floor · recall · function
+  old words (never copy): The rectangle `floor` has one string per row, and at least one row. A dot is open and `#` is blocked. Return the fewest moves from the top left to the bottom right. Move one square up, down, left or right on open squares. Return -1 if stuck or if either end is blocked.
+  starter:
+      def cross(floor):
+          
+    night: call cross(["..#", "..."]) · wants 3
+    night: call cross(["."]) · wants 0
+    night: call cross(["#"]) · wants -1
+    night: call cross(["#.", ".."]) · wants -1
+    night: call cross(["..", ".#"]) · wants -1
+    night: call cross([".#", "#."]) · wants -1
+    night: call cross([".#...", ".#.#.", "...#."]) · wants 10
+    night: call cross(["..."]) · wants 2
+  answer:
+      from collections import deque
+      
+      def cross(floor):
+          h = len(floor)
+          w = len(floor[0])
+          if floor[0][0] == "#":
+              return -1
+          steps = {(0, 0): 0}
+          q = deque([(0, 0)])
+          while q:
+              r, c = q.popleft()
+              if r == h - 1 and c == w - 1:
+                  return steps[(r, c)]
+              for x, y in [(r+1, c), (r-1, c), (r, c+1), (r, c-1)]:
+                  if 0 <= x < h and 0 <= y < w:
+                      if floor[x][y] == "." and (x, y) not in steps:
+                          steps[(x, y)] = steps[(r, c)] + 1
+                          q.append((x, y))
+          return -1
+  slip: forgets that the starting square may be blocked
+  slip: moves only right or down
+  slip: counts squares rather than moves
+
+-- 66-bfs/b8 · Count the fastest routes · recall · function
+  old words (never copy): Each row of `roads` lists one-way neighbors with no repeats. Each move takes one minute. Return how many different routes from `start` to `end` take the fewest minutes. Return zero if unreachable. From a place to itself, staying put counts as one route.
+  starter:
+      def routes(roads, start, end):
+          
+    night: call routes([[1, 2], [3], [3], []], 0, 3) · wants 2
+    night: call routes([[]], 0, 0) · wants 1
+    night: call routes([[], [0]], 0, 1) · wants 0
+    night: call routes([[1, 2], [2], []], 0, 2) · wants 1
+    night: call routes([[1, 2], [0, 3], [3], [4], []], 0, 4) · wants 2
+    night: call routes([[0, 1], [1, 2, 3], [4], [4], []], 0, 4) · wants 2
+    night: call routes([[1, 2], [3, 4], [3, 4], [5], [5], []], 0, 5) · wants 4
+    night: call routes([[1], [0]], 0, 0) · wants 1
+  answer:
+      from collections import deque
+      
+      def routes(roads, start, end):
+          depth = [-1] * len(roads)
+          ways = [0] * len(roads)
+          depth[start] = 0
+          ways[start] = 1
+          queue = deque([start])
+          while queue:
+              here = queue.popleft()
+              for to in roads[here]:
+                  if depth[to] == -1:
+                      depth[to] = depth[here] + 1
+                      queue.append(to)
+                  if depth[to] == depth[here] + 1:
+                      ways[to] += ways[here]
+          return ways[end]
+  slip: counts final links rather than routes
+  slip: keeps only the latest route
+  slip: allows sideways and backward detours

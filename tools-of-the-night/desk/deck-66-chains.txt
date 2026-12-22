@@ -1,0 +1,380 @@
+66-chains · Build a map with buckets
+why it matters: Why can two tables with the same number of keys and slots have different lookup costs?
+the thought: "Show how two groups of keys can land in different patterns. Compare the length of the chain a search must walk."
+  Bucket: One row of a table that can hold several entries.
+  Collision: Two different keys asking for the same slot.
+  Load factor: Number of stored keys divided by the number of slots.
+
+== 66-chains/0 · Group the mail · guided · function
+  old words (never copy): Each number in `keys` marks a letter. Put it in row `key % width` where `width` is positive. Keep every letter, even repeats, in arrival order within its row. Return a list of all rows, including empty ones.
+  example:
+      bins = []
+      for i in range(3):
+          bins.append([])
+      for tag in [7, 4, 9]:
+          spot = tag % 3
+          bins[spot].append(str(tag))
+      print(bins[1])
+    gives "['7', '4']"
+  starter:
+      def sort_mail(keys, width):
+          pass
+    night: call sort_mail([5, 1, 6], 3) · wants [[6],[1],[5]]
+    night: call sort_mail([], 2) · wants [[],[]]
+    night: call sort_mail([2, 4, 2], 2) · wants [[2,4,2],[]]
+    night: call sort_mail([-1, 5, 4], 3) · wants [[],[4],[-1,5]]
+    night: call sort_mail([0, 1], 1) · wants [[0,1]]
+  answer:
+      def sort_mail(keys, width):
+          rows = []
+          for i in range(width):
+              rows.append([])
+          for key in keys:
+              rows[key % width].append(key)
+          return rows
+
+== 66-chains/1 · Update a locker map · guided · function
+  old words (never copy): Fill in `HashTable.put` and `get`. Store each `[key, value]` in the row at key modulo the number of rows. Add new pairs at the end. Update an existing key in place. Look in its row only. Give back its value, or `None` if missing. The table has at least one row.
+  example:
+      row = [[3, 6], [8, 5]]
+      for pair in row:
+          if pair[0] == 8:
+              pair[1] += 1
+              break
+      print(row)
+    gives "[[3, 6], [8, 6]]"
+  starter:
+      class HashTable:
+          def __init__(self, width):
+              self.slots = []
+              for i in range(width):
+                  self.slots.append([])
+      
+          def put(self, key, value):
+              pass
+      
+          def get(self, key):
+              pass
+    night: with def check(width, pairs, asks): ;     table = HashTable(width) ;     for key, value in pairs: ;         table.put(key, value) ;     found = [table.get(k) for k in asks] ;     return [found, table.slots] · call check(2, [[1, 4], [3, 7]], [3, 1]) · wants [[7,4],[[],[[1,4],[3,7]]]]
+    night: with def check(width, pairs, asks): ;     table = HashTable(width) ;     for key, value in pairs: ;         table.put(key, value) ;     found = [table.get(k) for k in asks] ;     return [found, table.slots] · call check(1, [], [8]) · wants [[null],[[]]]
+    night: with def check(width, pairs, asks): ;     table = HashTable(width) ;     for key, value in pairs: ;         table.put(key, value) ;     found = [table.get(k) for k in asks] ;     return [found, table.slots] · call check(2, [[2, 5], [4, 1], [2, 0]], [2, 1]) · wants [[0,null],[[[2,0],[4,1]],[]]]
+    night: with def check(width, pairs, asks): ;     table = HashTable(width) ;     for key, value in pairs: ;         table.put(key, value) ;     found = [table.get(k) for k in asks] ;     return [found, table.slots] · call check(3, [[-1, 8]], [-1, 2]) · wants [[8,null],[[],[],[[-1,8]]]]
+    night: with def check(width, pairs, asks): ;     table = HashTable(width) ;     for key, value in pairs: ;         table.put(key, value) ;     found = [table.get(k) for k in asks] ;     return [found, table.slots] · call check(1, [[9, 0], [9, 2]], [9, 2]) · wants [[2,null],[[[9,2]]]]
+  answer:
+      class HashTable:
+          def __init__(self, width):
+              self.slots = []
+              for i in range(width):
+                  self.slots.append([])
+      
+          def put(self, key, value):
+              row = self.slots[key % len(self.slots)]
+              for pair in row:
+                  if pair[0] == key:
+                      pair[1] = value
+                      return
+              row.append([key, value])
+      
+          def get(self, key):
+              row = self.slots[key % len(self.slots)]
+              for pair in row:
+                  if pair[0] == key:
+                      return pair[1]
+              return None
+
+== 66-chains/2 · Resize a route table · guided · function
+  old words (never copy): This time every key in the map is different. `width` is the new number of rows. Replace `self.slots` with that many new rows that hold nothing yet. Visit the old rows in order, and the pairs in each row left to right. Append each pair to the new row at its key modulo `width`. Both sizes are positive. The goal shows the changed table.
+  example:
+      tags = [1, 5, 9]
+      for size in [4, 6]:
+          print(len(tags) / size)
+          print([t % size for t in tags])
+    gives "0.75\n[1, 1, 1]\n0.5\n[1, 5, 3]"
+  starter:
+      class HashTable:
+          def __init__(self, width):
+              self.slots = []
+              for i in range(width):
+                  self.slots.append([])
+      
+          def resize(self, width):
+              pass
+    night: with def check(rows, width): ;     table = HashTable(len(rows)) ;     table.slots = rows ;     table.resize(width) ;     return table.slots · call check([[[2, 4]], [[1, 7]]], 3) · wants [[],[[1,7]],[[2,4]]]
+    night: with def check(rows, width): ;     table = HashTable(len(rows)) ;     table.slots = rows ;     table.resize(width) ;     return table.slots · call check([[], []], 1) · wants [[]]
+    night: with def check(rows, width): ;     table = HashTable(len(rows)) ;     table.slots = rows ;     table.resize(width) ;     return table.slots · call check([[[6, 1], [2, 8]], [[3, 2]]], 1) · wants [[[6,1],[2,8],[3,2]]]
+    night: with def check(rows, width): ;     table = HashTable(len(rows)) ;     table.slots = rows ;     table.resize(width) ;     return table.slots · call check([[[-2, 5]], [[3, 6]]], 3) · wants [[[3,6]],[[-2,5]],[]]
+    night: with def check(rows, width): ;     table = HashTable(len(rows)) ;     table.slots = rows ;     table.resize(width) ;     return table.slots · call check([[[4, 3], [1, 7]]], 2) · wants [[[4,3]],[[1,7]]]
+  answer:
+      class HashTable:
+          def __init__(self, width):
+              self.slots = []
+              for i in range(width):
+                  self.slots.append([])
+      
+          def resize(self, width):
+              rows = []
+              for i in range(width):
+                  rows.append([])
+              for old in self.slots:
+                  for pair in old:
+                      rows[pair[0] % width].append(pair)
+              self.slots = rows
+
+== 66-chains/3 · Spot a heavy chain · recall · function
+  old words (never copy): Each row in `buckets` has the keys stored there. At least one row exists. From left to right, return a list of the indexes of rows whose length is more than the table’s load factor. A row equal to it is left out.
+  starter:
+      def heavy(buckets):
+          pass
+    night: call heavy([[2, 4], []]) · wants [0]
+    night: call heavy([[], [], []]) · wants [] · (The same value repeated)
+    night: call heavy([[0, 3], [1], [2, 5]]) · wants [0,2] · (Zero among the values)
+    night: call heavy([[0], [1]]) · wants [] · (Zero among the values)
+    night: call heavy([[], [1], []]) · wants [1] · (A repeated value in the list)
+    night: call heavy([[0, 3, 6], [1], [2]]) · wants [0] · (Zero among the values)
+  answer:
+      def heavy(buckets):
+          count = 0
+          for row in buckets:
+              count += len(row)
+          out = []
+          for i in range(len(buckets)):
+              if len(buckets[i]) * len(buckets) > count:
+                  out.append(i)
+          return out
+
+== 66-chains/4 · Try square jumps · solo · function
+  old words (never copy): Each place in `slots` has one key or `None`. For `key`, try quadratic probing at (key + step²) modulo the row length. Steps start at 0. Try at most the length of this row, which has at least one place. Stop on a matching key or empty place. Return `[index, probes]` with every index tried, even repeats. If neither occurs, give −1 as index.
+  starter:
+      def square(slots, key):
+          pass
+    night: call square([0, 1, None, 3, None], 5) · wants [4,[0,1,4]]
+    night: call square([None], 0) · wants [0,[0]] · (A list with one item)
+    night: call square([0, 1, None, None], 4) · wants [-1,[0,1,0,1]] · (A shorter list than the first time)
+    night: call square([None, 2, 5], 5) · wants [2,[2]] · (A shorter list than the first time)
+    night: call square([0, None, 2], -1) · wants [-1,[2,0,0]] · (A negative number among the values)
+    night: call square([7], 4) · wants [-1,[0]] · (A list with one item)
+  answer:
+      def square(slots, key):
+          size = len(slots)
+          probes = []
+          for step in range(size):
+              i = (key + step * step) % size
+              probes.append(i)
+              if slots[i] is None or slots[i] == key:
+                  return [i, probes]
+          return [-1, probes]
+
+-- 66-chains/b0 · Measure a failed lookup · help · function
+  old words (never copy): Search only the bucket for `code`, chosen by remainder in the table `rows`, which has at least one bucket. Its keys are in arrival order. Return how many keys you check before stopping at the first match or the end of that bucket. Include a matching check.
+  starter:
+      def effort(rows, code):
+          
+    night: call effort([[2, 6], [1, 5, 3]], 5) · wants 2
+    night: call effort([[]], 0) · wants 0
+    night: call effort([[0], [1]], 7) · wants 1
+    night: call effort([[4, 2, 8], []], 4) · wants 1
+    night: call effort([[], [1, 3]], 0) · wants 0
+    night: call effort([[0], [1], [-1, 2]], -1) · wants 1
+    night: call effort([[6, 2, 4], [3]], 4) · wants 3
+    night: call effort([[8, 2, 6], [1]], 4) · wants 3
+  answer:
+      def effort(rows, code):
+          n = 0
+          for k in rows[code % len(rows)]:
+              n += 1
+              if k == code:
+                  break
+          return n
+  slip: counts a miss as free
+  slip: checks every key in the bucket
+  slip: leaves out the matching check
+  slip: stops at the first key that is not smaller
+
+-- 66-chains/b1 · Credit a drink tab · recall · function
+  old words (never copy): The table `rows` has at least one bucket. A pair `[number, balance]` goes in the bucket `number % len(rows)`. No number is there twice. Add `amount` to the balance for `key`. Add a new pair at the end of its bucket if absent. Return the updated table. An amount may be negative or zero.
+  starter:
+      def credit(rows, key, amount):
+          
+    night: call credit([[[2, 7]], []], 2, 3) · wants [[[2,10]],[]]
+    night: call credit([[], []], 3, 0) · wants [[],[[3,0]]]
+    night: call credit([[[1, 3], [7, 2]]], 7, -4) · wants [[[1,3],[7,-2]]]
+    night: call credit([[[0, 0]], []], 4, 5) · wants [[[0,0],[4,5]],[]]
+    night: call credit([[[1, 0]]], 1, 8) · wants [[[1,8]]]
+    night: call credit([[[9, 1], [5, 2], [3, 6]]], 3, 4) · wants [[[9,1],[5,2],[3,10]]]
+  answer:
+      def credit(rows, key, amount):
+          bucket = rows[key % len(rows)]
+          for pair in bucket:
+              if pair[0] == key:
+                  pair[1] += amount
+                  return rows
+          bucket.append([key, amount])
+          return rows
+  slip: replaces the balance
+  slip: skips a missing tab
+  slip: credits the first account in a shared row
+
+-- 66-chains/b2 · Sound a crowd alarm · recall · function
+  old words (never copy): `width` is how many buckets there are, all empty at first. Each whole number in `tags` goes in the bucket for its remainder. Skip any tag already stored. Return the first input index whose arrival takes its bucket above `limit`, or −1 if none does. Width is positive and the limit is zero or more.
+  starter:
+      def alarm(tags, width, limit):
+          
+    night: call alarm([2, 0, 6], 2, 1) · wants 1
+    night: call alarm([1, 1, 3], 2, 1) · wants 2
+    night: call alarm([], 5, 0) · wants -1
+    night: call alarm([3, 1, 2], 3, 1) · wants -1
+    night: call alarm([0], 1, 0) · wants 0
+    night: call alarm([6, 2, -2], 4, 2) · wants 2
+  answer:
+      def alarm(tags, width, limit):
+          bins = []
+          for j in range(width):
+              bins.append([])
+          for i, x in enumerate(tags):
+              row = bins[x % width]
+              if x not in row:
+                  row.append(x)
+                  if len(row) > limit:
+                      return i
+          return -1
+  slip: stores repeated arrivals
+  slip: sounds the alarm at the limit
+  slip: gives the bucket number
+
+-- 66-chains/b3 · Retire an old key · recall · function
+  old words (never copy): Each key belongs in the row found by key modulo row count. The table `rows` has at least one row and may have stale copies in other rows. Remove every copy of `old` in its own row only. Keep the order and all other entries. Return the table.
+  starter:
+      def retire(rows, old):
+          
+    night: call retire([[4, 2], [1]], 4) · wants [[2],[1]]
+    night: call retire([[1, 1], [1, 5, 1]], 1) · wants [[1,1],[5]]
+    night: call retire([[], []], 0) · wants [[],[]]
+    night: call retire([[3, 1, 3, 0]], 3) · wants [[1,0]]
+    night: call retire([[1], [0]], 0) · wants [[1],[0]]
+  answer:
+      def retire(rows, old):
+          spot = old % len(rows)
+          rows[spot] = [x for x in rows[spot] if x != old]
+          return rows
+  slip: erases every row
+  slip: empties the whole bucket
+  slip: deletes just the first copy
+
+-- 66-chains/b4 · Buy the smaller shelf · recall · function
+  old words (never copy): The list `widths` is not empty. Each number in it is a possible bucket count, at least one. The whole numbers in `keys` are all different, and each goes in the bucket for its remainder. Pick the count whose fullest bucket holds the fewest keys. On a tie, pick the smaller count. Return that count. With no keys, every bucket holds 0.
+  starter:
+      def shelf(keys, widths):
+          
+    night: call shelf([0, 2, 4], [2, 3]) · wants 3
+    night: call shelf([0, 1], [5, 2]) · wants 2
+    night: call shelf([], [4, 1, 3]) · wants 1
+    night: call shelf([0, 6, 12], [2, 3, 4]) · wants 4
+    night: call shelf([1, 5, 9], [4, 3, 8]) · wants 3
+    night: call shelf([0, 3, 1, 4, 2, 5], [3, 4]) · wants 3
+    night: call shelf([0, 1, 4, 6], [2, 3]) · wants 3
+  answer:
+      def shelf(keys, widths):
+          costs = []
+          for n in widths:
+              loads = [0] * n
+              for key in keys:
+                  loads[key % n] += 1
+              costs.append([max(loads), n])
+          return min(costs)[1]
+  slip: buys the largest table
+  slip: buys the smallest table
+  slip: favors the larger table on a tie
+  slip: counts collisions, not the fullest bucket
+  slip: counts the crowded buckets, not the fullest one
+
+-- 66-chains/b5 · Keep room for arrivals · recall · function
+  old words (never copy): The list `lengths` gives the number of keys in each bucket. There is at least one bucket. How many more new keys fit before the load factor would go above `top` divided by `bottom`? Return 0 if already over. Both parts of the limit are positive whole numbers.
+  starter:
+      def space(lengths, top, bottom):
+          
+    night: call space([1, 0, 0, 1], 3, 4) · wants 1
+    night: call space([3, 2], 1, 1) · wants 0
+    night: call space([0, 0, 0], 1, 2) · wants 1
+    night: call space([0], 3, 1) · wants 3
+    night: call space([1, 1, 0], 2, 3) · wants 0
+    night: call space([0, 0], 1, 3) · wants 0
+    night: call space([2, 0, 1, 0], 1, 1) · wants 1
+    night: call space([3, 0, 0, 0], 3, 2) · wants 3
+  answer:
+      def space(lengths, top, bottom):
+          allowed = len(lengths) * top // bottom
+          return max(0, allowed - sum(lengths))
+  slip: rounds the capacity up
+  slip: reports negative space
+  slip: divides the limit before scaling
+  slip: counts used buckets, not stored keys
+
+-- 66-chains/b6 · Warm up the index · recall · function
+  old words (never copy): In `rows`, find the bucket for `query` by remainder. The table has at least one bucket. No key is there twice. Move the matching entry to the front of that bucket. On a miss, leave everything alone. Keep other keys in order. Return the chosen row.
+  starter:
+      def warm(rows, query):
+          
+    night: call warm([[], [3, 1, 5]], 1) · wants [1,3,5]
+    night: call warm([[], [3]], 0) · wants []
+    night: call warm([[3, 2, 1]], 4) · wants [3,2,1]
+    night: call warm([[4, 2], []], 4) · wants [4,2]
+    night: call warm([[0, 4, 6], []], 6) · wants [6,0,4]
+  answer:
+      def warm(rows, query):
+          row = rows[query % len(rows)]
+          for i in range(len(row)):
+              if row[i] == query:
+                  row.insert(0, row.pop(i))
+                  break
+          return row
+  slip: adds a missing entry
+  slip: puts the match at the back
+  slip: swaps and disturbs the other keys
+
+-- 66-chains/b7 · Check a jump plan · place · function
+  old words (never copy): `width` is how many slots a table has, at least one. A search for `key` tries the key plus the square of the step, modulo the width. Steps start at zero. The number of tries is exactly `width`. How many slots does the search never touch? Count each untouched slot once.
+  starter:
+      def untouched(width, key):
+          
+    night: call untouched(4, 3) · wants 2
+    night: call untouched(1, 0) · wants 0
+    night: call untouched(5, 3) · wants 2
+    night: call untouched(6, 1) · wants 2
+    night: call untouched(7, -2) · wants 3
+    night: call untouched(8, 1) · wants 5
+  answer:
+      def untouched(width, key):
+          seen = set()
+          for step in range(width):
+              seen.add((key + step * step) % width)
+          return width - len(seen)
+  slip: reports how many were visited
+  slip: jumps by the step alone
+  slip: skips the first probe
+
+-- 66-chains/b8 · Rebuild the address book · exit · function
+  old words (never copy): Each pair in `entries` is a whole-number key and a value. Keep just the last pair for each key. Group those pairs by key modulo `size` in that many rows. Within each row, keep the order of those last appearances. Return all rows. Size is positive.
+  starter:
+      def restore(entries, size):
+          
+    night: call restore([[1, 7], [3, 4]], 2) · wants [[],[[1,7],[3,4]]]
+    night: call restore([], 1) · wants [[]]
+    night: call restore([[0, 4], [2, 8], [0, 9]], 2) · wants [[[2,8],[0,9]],[]]
+    night: call restore([[1, 5], [1, 0]], 1) · wants [[[1,0]]]
+    night: call restore([[-1, 2], [0, 3]], 3) · wants [[[0,3]],[],[[-1,2]]]
+    night: call restore([[1, 1], [4, 2], [7, 3], [4, 5]], 3) · wants [[],[[1,1],[7,3],[4,5]],[]]
+  answer:
+      def restore(entries, size):
+          out = []
+          for i in range(size):
+              out.append([])
+          seen = set()
+          for pair in entries[::-1]:
+              key = pair[0]
+              if key not in seen:
+                  seen.add(key)
+                  out[key % size].insert(0, pair)
+          return out
+  slip: keeps every old version
+  slip: reverses arrivals within a bucket
+  slip: saves the first version of each key

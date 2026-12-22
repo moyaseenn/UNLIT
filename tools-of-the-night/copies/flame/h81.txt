@@ -1,0 +1,6 @@
+In line for a test browser: 1 before you. It starts by itself, please don't start it twice.
+1 houses, 1 at once, 12:29:55 PM
+STUCK      65-functions 59s []
+      light 1: the program never came up (after 9 s) on the screen: 
+
+0 of 1 play to the end, 0 with nothing wrong. 149 s. .cache/h81/list.md

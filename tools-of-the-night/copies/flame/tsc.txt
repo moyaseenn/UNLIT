@@ -1,0 +1,34 @@
+src/memory/doors.ts(8,10): error TS6133: 'INSIDE' is declared but its value is never read.
+src/memory/doors.ts(9,1): error TS6192: All imports in import declaration are unused.
+src/memory/doors.ts(10,10): error TS6133: 'DAY' is declared but its value is never read.
+src/memory/doors.ts(12,1): error TS6192: All imports in import declaration are unused.
+src/memory/doors.ts(13,10): error TS6133: 'chance' is declared but its value is never read.
+src/memory/doors.ts(14,10): error TS6133: 'about' is declared but its value is never read.
+src/memory/doors.ts(14,22): error TS6133: 'Course' is declared but its value is never read.
+src/memory/doors.ts(14,35): error TS6133: 'Floor' is declared but its value is never read.
+src/memory/doors.ts(14,47): error TS6133: 'House' is declared but its value is never read.
+src/memory/doors.ts(29,7): error TS6133: 'FINE' is declared but its value is never read.
+src/memory/doors.ts(31,1): error TS6199: All variables are unused.
+src/memory/doors.ts(33,7): error TS6133: 'WORN' is declared but its value is never read.
+src/memory/doors.ts(43,20): error TS6133: 'mind' is declared but its value is never read.
+src/memory/doors.ts(44,20): error TS6133: 'town' is declared but its value is never read.
+src/memory/doors.ts(45,20): error TS6133: 'now' is declared but its value is never read.
+src/memory/doors.ts(46,20): error TS6133: 'tonight' is declared but its value is never read.
+src/memory/doors.ts(47,20): error TS6133: 'chances' is declared but its value is never read.
+src/memory/doors.ts(54,24): error TS2339: Property 'openRounds' does not exist on type 'Doors'.
+src/memory/doors.ts(55,22): error TS2339: Property 'openNews' does not exist on type 'Doors'.
+src/memory/doors.ts(56,23): error TS2339: Property 'openBuild' does not exist on type 'Doors'.
+src/memory/doors.ts(57,23): error TS2339: Property 'openComma' does not exist on type 'Doors'.
+tools/memory/ours.ts(2,26): error TS2307: Cannot find module '../../src/memory/jobs.ts' or its corresponding type declarations.
+tools/memory/ours.ts(4,41): error TS2307: Cannot find module '../../src/memory/next.ts' or its corresponding type declarations.
+tools/memory/ours.ts(5,10): error TS2305: Module '"../../src/memory/skill.ts"' has no exported member 'weigh'.
+tools/memory/player.ts(9,26): error TS2307: Cannot find module '../../src/memory/jobs.ts' or its corresponding type declarations.
+tools/memory/player.ts(90,77): error TS7006: Parameter 'q' implicitly has an 'any' type.
+tools/memory/rivals.ts(5,10): error TS2305: Module '"../../src/memory/fsrs.ts"' has no exported member 'begin'.
+tools/memory/rivals.ts(6,26): error TS2307: Cannot find module '../../src/memory/jobs.ts' or its corresponding type declarations.
+tools/memory/rivals.ts(46,69): error TS7006: Parameter 'id' implicitly has an 'any' type.
+tools/memory/rivals.ts(46,104): error TS7006: Parameter 'q' implicitly has an 'any' type.
+tools/memory/rivals.ts(101,63): error TS2345: Argument of type 'string' is not assignable to parameter of type 'boolean'.
+  Type 'string' is not assignable to type 'boolean'.
+tools/memory/world.ts(6,32): error TS2307: Cannot find module '../../src/memory/jobs.ts' or its corresponding type declarations.
+done 2

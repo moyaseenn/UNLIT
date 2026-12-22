@@ -1,0 +1,10 @@
+import { chromium } from 'playwright'
+const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
+const p = await b.newPage({ viewport: { width: 1440, height: 810 }, deviceScaleFactor: 2 })
+p.on('pageerror', e => console.log('pageerror', e.message))
+await p.goto('http://127.0.0.1:4171/?shot=code')
+await p.waitForTimeout(3500)
+await p.evaluate(() => { document.getElementById('stage').style.visibility = 'hidden' })
+await p.waitForTimeout(300)
+await p.screenshot({ path: '.cache/bg-code.png' })
+await b.close()

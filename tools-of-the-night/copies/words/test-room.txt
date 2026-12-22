@@ -1,0 +1,10 @@
+
+ RUN  v5.1.2 /Users/yaseenmo/Developer/unlit-try/live/words
+
+
+ Test Files  3 passed (3)
+      Tests  59 passed (59)
+   Start at  11:05:28
+   Duration  16.56s (tests 69%, transform 26%, import 4%)
+
+ended 0 11:05:45

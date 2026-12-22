@@ -1,0 +1,1817 @@
+===== 67-division Java numbers id,track,title,terms,why,reasoning,steps,practice
+-- 67-division/0 body guided | You are given `parcels` and `capacity`. Print the number of full flights. Put the division inside the empty parentheses and keep the semicolon at the end.
+System.out.println();
+>>>ANS
+System.out.println(parcels / capacity);
+{"setup":"int parcels = 13;\nint capacity = 4;","want":"3","label":"One left over"}
+-- 67-division/1 body guided | `slots` is how many positions a dial has, numbered from 0. It starts at `start` and moves forward one place at a time, going back to 0 after the last position. `steps` is how many places it moves. Print where it ends.
+
+>>>ANS
+System.out.println((start + steps) % slots);
+{"setup":"int start = 6;\nint steps = 3;\nint slots = 8;","want":"1","label":"One wrap"}
+-- 67-division/2 body guided | A battery reading goes from `before` to `after`, and `minutes` is how many minutes that takes. Print the change per minute and keep the fraction. A draining battery gives a negative number.
+
+>>>ANS
+System.out.println((double) (after - before) / minutes);
+{"setup":"int before = 8;\nint after = 13;\nint minutes = 2;","want":"2.5","label":"Charging"}
+-- 67-division/3 body recall | Print how many vans are needed for all `riders`. `seats` is how many seats each van has. Include a partly filled van. With no riders, print 0. Seats are positive.
+
+>>>ANS
+System.out.println((riders + seats - 1) / seats);
+{"setup":"int riders = 13, seats = 5;","want":"3","label":"Partial van"}
+-- 67-division/4 body solo | `clipSeconds` is how many seconds one clip lasts, and `available` is how many seconds there are. Print how many whole clips fit. Both values are whole numbers. Each clip has positive length.
+
+>>>ANS
+System.out.println(available / clipSeconds);
+{"setup":"int available = 20, clipSeconds = 6;","want":"3","label":"Some time left"}
+-- 67-division/5 body encore | You are given `parcelsNext` and `capacity`. Print the number of full flights. Put the division inside the empty parentheses and keep the semicolon at the end.
+System.out.println();
+>>>ANS
+System.out.println(parcelsNext / capacity);
+{"setup":"int parcelsNext = 47;\nint capacity = 6;","want":"7"}
+-- 67-division/6 body encore | `slots` is how many positions a dial has, numbered from 0. It starts at `startNext` and moves forward one place at a time, going back to 0 after the last position. `steps` is how many places it moves. Print where it ends.
+
+>>>ANS
+System.out.println((startNext + steps) % slots);
+{"setup":"int startNext = 8;\nint steps = 46;\nint slots = 11;","want":"10"}
+-- 67-division/7 body encore | A battery reading goes from `beforeNext` to `after`, and `minutes` is how many minutes that takes. Print the change per minute and keep the fraction. A draining battery gives a negative number.
+
+>>>ANS
+System.out.println((double) (after - beforeNext) / minutes);
+{"setup":"int beforeNext = 32;\nint after = 17;\nint minutes = 4;","want":"-3.75"}
+-- 67-division/8 body encore | Print how many vans are needed for all `ridersNext`. `seats` is how many seats each van has. Include a partly filled van. With no riders, print 0. Seats are positive.
+
+>>>ANS
+System.out.println((ridersNext + seats - 1) / seats);
+{"setup":"int ridersNext = 31, seats = 6;","want":"6"}
+-- 67-division/9 body encore | `clipSeconds` is how many seconds one clip lasts, and `availableNext` is how many seconds there are. Print how many whole clips fit. Both values are whole numbers. Each clip has positive length.
+
+>>>ANS
+System.out.println(availableNext / clipSeconds);
+{"setup":"int availableNext = 122, clipSeconds = 15;","want":"8"}
+===== 67-decisions Text and decisions id,track,title,terms,why,reasoning,steps,practice
+-- 67-decisions/0 body guided | You are given a String called `signal`. Print OPEN if it holds exactly the text GO. Otherwise print HOLD. Case matters: capital letters count, so go is not GO.
+
+>>>ANS
+if ("GO".equals(signal)) {
+    System.out.println("OPEN");
+} else {
+    System.out.println("HOLD");
+}
+{"setup":"String signal = new String(\"GO\");","want":"OPEN","label":"Go signal"}
+-- 67-decisions/1 body guided | Print true if the bridge is safe and false if it is not. It is safe only when `open` is true and either `wind` is below 20 or `shield` is true.
+
+>>>ANS
+System.out.println(open && (wind < 20 || shield));
+{"setup":"boolean open = true;\nint wind = 29;\nboolean shield = true;","want":"true","label":"Sheltered"}
+-- 67-decisions/2 body guided | Print URGENT if `kind` equals OUTAGE. Otherwise print REVIEW if `hours` is at least 24 or `kind` equals BILLING. Print QUEUE in all other cases.
+
+>>>ANS
+if ("OUTAGE".equals(kind)) {
+    System.out.println("URGENT");
+} else if (hours >= 24 || "BILLING".equals(kind)) {
+    System.out.println("REVIEW");
+} else {
+    System.out.println("QUEUE");
+}
+{"setup":"String kind = new String(\"OUTAGE\");\nint hours = 48;","want":"URGENT","label":"Two matches"}
+-- 67-decisions/3 body recall | Print true only if `team` is BLUE or GOLD and the group size `people` is from 1 to `capacity`, both included. Print false otherwise. Case matters.
+
+>>>ANS
+boolean allowed = "BLUE".equals(team) || "GOLD".equals(team);
+System.out.println(allowed && people >= 1 && people <= capacity);
+{"setup":"String team = new String(\"GOLD\");\nint people = 6, capacity = 6;","want":"true","label":"Full room"}
+-- 67-decisions/4 body solo | Print ON AIR when `mode` contains exactly the text LIVE. Otherwise print QUIET. Case matters.
+
+>>>ANS
+if ("LIVE".equals(mode)) {
+    System.out.println("ON AIR");
+} else {
+    System.out.println("QUIET");
+}
+{"setup":"String mode = new String(\"LIVE\");","want":"ON AIR","label":"Broadcast"}
+-- 67-decisions/5 body encore | You are given a String called `signalNext`. Print OPEN if it holds exactly the text GO. Otherwise print HOLD. Case matters: capital letters count, so go is not GO.
+
+>>>ANS
+if ("GO".equals(signalNext)) {
+    System.out.println("OPEN");
+} else {
+    System.out.println("HOLD");
+}
+{"setup":"String signalNext = new String(\"Go\");","want":"HOLD"}
+-- 67-decisions/6 body encore | Print true if the bridge is safe and false if it is not. It is safe only when `openNext` is true and either `wind` is below 20 or `shield` is true.
+
+>>>ANS
+System.out.println(openNext && (wind < 20 || shield));
+{"setup":"boolean openNext = true;\nint wind = 22;\nboolean shield = false;","want":"false"}
+-- 67-decisions/7 body encore | Print URGENT if `kindNext` equals OUTAGE. Otherwise print REVIEW if `hours` is at least 24 or `kindNext` equals BILLING. Print QUEUE in all other cases.
+
+>>>ANS
+if ("OUTAGE".equals(kindNext)) {
+    System.out.println("URGENT");
+} else if (hours >= 24 || "BILLING".equals(kindNext)) {
+    System.out.println("REVIEW");
+} else {
+    System.out.println("QUEUE");
+}
+{"setup":"String kindNext = new String(\"QUESTION\");\nint hours = 27;","want":"REVIEW"}
+-- 67-decisions/8 body encore | Print true only if `teamNext` is BLUE or GOLD and the group size `people` is from 1 to `capacity`, both included. Print false otherwise. Case matters.
+
+>>>ANS
+boolean allowed = "BLUE".equals(teamNext) || "GOLD".equals(teamNext);
+System.out.println(allowed && people >= 1 && people <= capacity);
+{"setup":"String teamNext = new String(\"BLUE\");\nint people = 9, capacity = 8;","want":"false"}
+-- 67-decisions/9 body encore | Print ON AIR when `modeNext` contains exactly the text LIVE. Otherwise print QUIET. Case matters.
+
+>>>ANS
+if ("LIVE".equals(modeNext)) {
+    System.out.println("ON AIR");
+} else {
+    System.out.println("QUIET");
+}
+{"setup":"String modeNext = new String(\"Live now\");","want":"QUIET"}
+===== 67-text Characters and text id,track,title,terms,why,reasoning,steps,practice
+-- 67-text/0 body guided | You are given a String called `sign`, a radio call sign. Print its first and last characters side by side on one line, with nothing between them. For K7XB, print KB. A call sign of one character shows it twice.
+
+>>>ANS
+System.out.println("" + sign.charAt(0) + sign.charAt(sign.length() - 1));
+{"setup":"String sign = \"K7XB\";","want":"KB","label":"Four characters"}
+-- 67-text/1 body guided | This code should print the alert in `msg` in capital letters, with ! at the end. It prints `msg` unchanged. Fix it.
+msg.toUpperCase();
+System.out.println(msg + "!");
+>>>ANS
+msg = msg.toUpperCase();
+System.out.println(msg + "!");
+{"setup":"String msg = \"storm ahead\";","want":"STORM AHEAD!","label":"Storm"}
+-- 67-text/2 body guided | You are given a ticket `code` such as NY-4471-B. Print the part between the first and the second dash, here 4471. If the code has fewer than two dashes, print NONE.
+
+>>>ANS
+int first = code.indexOf("-");
+int second = code.indexOf("-", first + 1);
+if (first == -1 || second == -1) {
+    System.out.println("NONE");
+} else {
+    System.out.println(code.substring(first + 1, second));
+}
+{"setup":"String code = \"NY-4471-B\";","want":"4471","label":"Two dashes"}
+-- 67-text/3 body recall | You are given a String called `day`, such as Mon. Capitals may vary, so mon, MON and Mon are the same day. Print PASTA on Mon or Wed, TACOS on Fri, SOUP on Sat or Sun, and CLOSED on any other day. Only these exact day names count.
+
+>>>ANS
+String d = day.toUpperCase();
+switch (d) {
+    case "MON" -> System.out.println("PASTA");
+    case "WED" -> System.out.println("PASTA");
+    case "FRI" -> System.out.println("TACOS");
+    case "SAT" -> System.out.println("SOUP");
+    case "SUN" -> System.out.println("SOUP");
+    default -> System.out.println("CLOSED");
+}
+{"setup":"String day = \"Wed\";","want":"PASTA","label":"Pasta day"}
+-- 67-text/4 body solo | You are given two items, `first` and `second`, and their prices, `firstPrice` and `secondPrice`. Print three lines: the first item, the second item, then TOTAL with the sum of both prices. On each line, pad the name on the right to 10 characters, add one space, then the price with two decimals, padded on the left to 6 characters.
+
+>>>ANS
+System.out.printf("%-10s %6.2f%n", first, firstPrice);
+System.out.printf("%-10s %6.2f%n", second, secondPrice);
+System.out.printf("%-10s %6.2f%n", "TOTAL", firstPrice + secondPrice);
+{"setup":"String first = \"Tea\";\ndouble firstPrice = 2.5;\nString second = \"Cake\";\ndouble secondPrice = 3.75;","want":"Tea          2.50\nCake         3.75\nTOTAL        6.25","label":"Tea and cake"}
+-- 67-text/5 body encore | You are given a String called `signNext`, a radio call sign. Print its first and last characters side by side on one line, with nothing between them. For K7XB, print KB. A call sign of one character shows it twice.
+
+>>>ANS
+System.out.println("" + signNext.charAt(0) + signNext.charAt(signNext.length() - 1));
+{"setup":"String signNext = new String(\"4AB7\");","want":"47"}
+-- 67-text/6 body encore | This code should print the alert in `msgNext` in capital letters, with ! at the end. It prints `msgNext` unchanged. Fix it.
+msgNext.toUpperCase();
+System.out.println(msgNext + "!");
+>>>ANS
+msgNext = msgNext.toUpperCase();
+System.out.println(msgNext + "!");
+{"setup":"String msgNext = new String(\"Exit 3b, now\");","want":"EXIT 3B, NOW!"}
+-- 67-text/7 body encore | You are given a ticket `codeNext` such as NY-4471-B. Print the part between the first and the second dash, here 4471. If the code has fewer than two dashes, print NONE.
+
+>>>ANS
+int first = codeNext.indexOf("-");
+int second = codeNext.indexOf("-", first + 1);
+if (first == -1 || second == -1) {
+    System.out.println("NONE");
+} else {
+    System.out.println(codeNext.substring(first + 1, second));
+}
+{"setup":"String codeNext = \"ROOM-12\";","want":"NONE"}
+-- 67-text/8 body encore | You are given a String called `dayNext`, such as Mon. Capitals may vary, so mon, MON and Mon are the same day. Print PASTA on Mon or Wed, TACOS on Fri, SOUP on Sat or Sun, and CLOSED on any other day. Only these exact day names count.
+
+>>>ANS
+String d = dayNext.toUpperCase();
+switch (d) {
+    case "MON" -> System.out.println("PASTA");
+    case "WED" -> System.out.println("PASTA");
+    case "FRI" -> System.out.println("TACOS");
+    case "SAT" -> System.out.println("SOUP");
+    case "SUN" -> System.out.println("SOUP");
+    default -> System.out.println("CLOSED");
+}
+{"setup":"String dayNext = new String(\"Thu\");","want":"CLOSED"}
+-- 67-text/9 body encore | You are given two items, `firstNext` and `second`, and their prices, `firstPrice` and `secondPrice`. Print three lines: the first item, the second item, then TOTAL with the sum of both prices. On each line, pad the name on the right to 10 characters, add one space, then the price with two decimals, padded on the left to 6 characters.
+
+>>>ANS
+System.out.printf("%-10s %6.2f%n", firstNext, firstPrice);
+System.out.printf("%-10s %6.2f%n", second, secondPrice);
+System.out.printf("%-10s %6.2f%n", "TOTAL", firstPrice + secondPrice);
+{"setup":"String firstNext = \"Pizza\";\ndouble firstPrice = 9.999;\nString second = \"Lemonade\";\ndouble secondPrice = 0.5;","want":"Pizza       10.00\nLemonade     0.50\nTOTAL       10.50"}
+===== 67-scan Read an input stream id,track,title,terms,why,reasoning,steps,practice
+-- 67-scan/0 body guided | You are given a Scanner called `feed` holding whole-number weights. Count how many are at least 5 and print that count. A blank feed has no parcels.
+
+>>>ANS
+int count = 0;
+while (feed.hasNextInt()) {
+    int weight = feed.nextInt();
+    if (weight >= 5) {
+        count++;
+    }
+}
+System.out.println(count);
+{"setup":"Scanner feed = new Scanner(\"5 2 10 4\");","want":"2","label":"Four parcels"}
+-- 67-scan/1 body guided | You are given a Scanner called `feed`. Take whole numbers from it until the first -1, the marker, or until the input ends. Print the sum of the numbers before the marker. Other negative numbers still count.
+
+>>>ANS
+int sum = 0;
+while (feed.hasNextInt()) {
+    int weight = feed.nextInt();
+    if (weight == -1) {
+        break;
+    }
+    sum += weight;
+}
+System.out.println(sum);
+{"setup":"Scanner feed = new Scanner(\"4 9 -1 30\");","want":"13","label":"Ignore the tail"}
+-- 67-scan/2 body guided | You are given a Scanner called `feed` that mixes whole numbers and words. Print the last whole number in it, or NONE if it has no whole number. Skip the words.
+
+>>>ANS
+String last = "NONE";
+while (feed.hasNext()) {
+    if (feed.hasNextInt()) {
+        last = Integer.toString(feed.nextInt());
+    } else {
+        feed.next();
+    }
+}
+System.out.println(last);
+{"setup":"Scanner feed = new Scanner(\"6 jam 8 end\");","want":"8","label":"Broken sensor"}
+-- 67-scan/3 body recall | Scanner `in` mixes words and whole numbers. Print the first whole number greater than `limit`. Print NONE if it never happens. Skip the words.
+
+>>>ANS
+String first = "NONE";
+while (in.hasNext()) {
+    if (in.hasNextInt()) {
+        int value = in.nextInt();
+        if (value > limit) {
+            first = Integer.toString(value);
+            break;
+        }
+    } else {
+        in.next();
+    }
+}
+System.out.println(first);
+{"setup":"Scanner in = new Scanner(\"cold 5 9 14\");\nint limit = 5;","want":"9","label":"Two alerts"}
+-- 67-scan/4 body solo | Scanner `in` has whole-number temperatures. Print how many are below 0. The input may be empty.
+
+>>>ANS
+int count = 0;
+while (in.hasNextInt()) {
+    int reading = in.nextInt();
+    if (reading < 0) {
+        count++;
+    }
+}
+System.out.println(count);
+{"setup":"Scanner in = new Scanner(\"-2 0 4 -7\");","want":"2","label":"Night readings"}
+-- 67-scan/5 body encore | You are given a Scanner called `feedNext` holding whole-number weights. Count how many are at least 5 and print that count. A blank feed has no parcels.
+
+>>>ANS
+int count = 0;
+while (feedNext.hasNextInt()) {
+    int weight = feedNext.nextInt();
+    if (weight >= 5) {
+        count++;
+    }
+}
+System.out.println(count);
+{"setup":"Scanner feedNext = new Scanner(\"14 5 3 7 6 0\");","want":"4"}
+-- 67-scan/6 body encore | You are given a Scanner called `feedNext`. Take whole numbers from it until the first -1, the marker, or until the input ends. Print the sum of the numbers before the marker. Other negative numbers still count.
+
+>>>ANS
+int sum = 0;
+while (feedNext.hasNextInt()) {
+    int weight = feedNext.nextInt();
+    if (weight == -1) {
+        break;
+    }
+    sum += weight;
+}
+System.out.println(sum);
+{"setup":"Scanner feedNext = new Scanner(\"8 -3 6 -1 23\");","want":"11"}
+-- 67-scan/7 body encore | You are given a Scanner called `feedNext` that mixes whole numbers and words. Print the last whole number in it, or NONE if it has no whole number. Skip the words.
+
+>>>ANS
+String last = "NONE";
+while (feedNext.hasNext()) {
+    if (feedNext.hasNextInt()) {
+        last = Integer.toString(feedNext.nextInt());
+    } else {
+        feedNext.next();
+    }
+}
+System.out.println(last);
+{"setup":"Scanner feedNext = new Scanner(\"low 6 18 skip -7 last\");","want":"-7"}
+-- 67-scan/8 body encore | Scanner `inNext` mixes words and whole numbers. Print the first whole number greater than `limit`. Print NONE if it never happens. Skip the words.
+
+>>>ANS
+String first = "NONE";
+while (inNext.hasNext()) {
+    if (inNext.hasNextInt()) {
+        int value = inNext.nextInt();
+        if (value > limit) {
+            first = Integer.toString(value);
+            break;
+        }
+    } else {
+        inNext.next();
+    }
+}
+System.out.println(first);
+{"setup":"Scanner inNext = new Scanner(\"nine 17 fog 19 30\");\nint limit = 17;","want":"19"}
+-- 67-scan/9 body encore | Scanner `inNext` has whole-number temperatures. Print how many are below 0. The input may be empty.
+
+>>>ANS
+int count = 0;
+while (inNext.hasNextInt()) {
+    int reading = inNext.nextInt();
+    if (reading < 0) {
+        count++;
+    }
+}
+System.out.println(count);
+{"setup":"Scanner inNext = new Scanner(\"-4 0 -1 2 -11\");","want":"3"}
+===== 67-arrays Array boundaries id,track,title,terms,why,reasoning,steps,practice
+-- 67-arrays/0 body guided | You are given an int array called `ids`. Print its last value, or -1 if the array is empty.
+
+>>>ANS
+if (ids.length == 0) {
+    System.out.println(-1);
+} else {
+    System.out.println(ids[ids.length - 1]);
+}
+{"setup":"int[] ids = {8, 1, 6};","want":"6","label":"Route end"}
+-- 67-arrays/1 body guided | You are given an int array called `fuel`. Print the first index where a reading is lower than the reading just before it. Print -1 if the readings never drop.
+
+>>>ANS
+int dip = -1;
+for (int i = 1; i < fuel.length; i++) {
+    if (fuel[i] < fuel[i - 1]) {
+        dip = i;
+        break;
+    }
+}
+System.out.println(dip);
+{"setup":"int[] fuel = {4, 7, 3, 2};","want":"2","label":"Two dips"}
+-- 67-arrays/2 body guided | Each row of `laps` lists one runner’s times. Print the sum of the last time in each row that is not empty. Runners can finish different numbers of laps.
+
+>>>ANS
+int total = 0;
+for (int[] row : laps) {
+    if (row.length > 0) {
+        total += row[row.length - 1];
+    }
+}
+System.out.println(total);
+{"setup":"int[][] laps = {{4, 9}, {}, {8, 7, 5}};","want":"14","label":"Uneven heats"}
+-- 67-arrays/3 body recall | In the seating chart `rows`, each row can have a different length. A 0 is a free seat. Print the number of rows with at least one free seat.
+
+>>>ANS
+int count = 0;
+for (int[] row : rows) {
+    for (int seat : row) {
+        if (seat == 0) {
+            count++;
+            break;
+        }
+    }
+}
+System.out.println(count);
+{"setup":"int[][] rows = {{0,0}, {}, {1}, {1,0}};","want":"2","label":"Two openings in one row"}
+-- 67-arrays/4 body solo | Print the final value in `temperatures` minus the first value. For one reading print 0. With no readings print EMPTY.
+
+>>>ANS
+if (temperatures.length == 0) {
+    System.out.println("EMPTY");
+} else {
+    int last = temperatures[temperatures.length - 1];
+    System.out.println(last - temperatures[0]);
+}
+{"setup":"int[] temperatures = {9, 2, 5};","want":"-4","label":"Cooling"}
+-- 67-arrays/5 body encore | You are given an int array called `idsNext`. Print its last value, or -1 if the array is empty.
+
+>>>ANS
+if (idsNext.length == 0) {
+    System.out.println(-1);
+} else {
+    System.out.println(idsNext[idsNext.length - 1]);
+}
+{"setup":"int[] idsNext = {11, 7, 9, 24};","want":"24"}
+-- 67-arrays/6 body encore | You are given an int array called `fuelNext`. Print the first index where a reading is lower than the reading just before it. Print -1 if the readings never drop.
+
+>>>ANS
+int dip = -1;
+for (int i = 1; i < fuelNext.length; i++) {
+    if (fuelNext[i] < fuelNext[i - 1]) {
+        dip = i;
+        break;
+    }
+}
+System.out.println(dip);
+{"setup":"int[] fuelNext = {2, 5, 5, 8, 7, 1};","want":"4"}
+-- 67-arrays/7 body encore | Each row of `lapsNext` lists one runner’s times. Print the sum of the last time in each row that is not empty. Runners can finish different numbers of laps.
+
+>>>ANS
+int total = 0;
+for (int[] row : lapsNext) {
+    if (row.length > 0) {
+        total += row[row.length - 1];
+    }
+}
+System.out.println(total);
+{"setup":"int[][] lapsNext = {{}, {5, 8}, {3}, {2, 7, 9}};","want":"20"}
+-- 67-arrays/8 body encore | In the seating chart `rowsNext`, each row can have a different length. A 0 is a free seat. Print the number of rows with at least one free seat.
+
+>>>ANS
+int count = 0;
+for (int[] row : rowsNext) {
+    for (int seat : row) {
+        if (seat == 0) {
+            count++;
+            break;
+        }
+    }
+}
+System.out.println(count);
+{"setup":"int[][] rowsNext = {{1}, {0,1,0}, {1,0}, {}, {0}};","want":"3"}
+-- 67-arrays/9 body encore | Print the final value in `temperaturesNext` minus the first value. For one reading print 0. With no readings print EMPTY.
+
+>>>ANS
+if (temperaturesNext.length == 0) {
+    System.out.println("EMPTY");
+} else {
+    int last = temperaturesNext[temperaturesNext.length - 1];
+    System.out.println(last - temperaturesNext[0]);
+}
+{"setup":"int[] temperaturesNext = {-7, 4, -1, 8};","want":"15"}
+===== 67-types Python habits in Java id,track,title,terms,why,reasoning,steps,practice
+-- 67-types/0 body guided | You are given a whole number, `level`. This code saves text under `level`, an int, so Java will not run it. Keep `level` a number and save the text under a new String name. Print `level` doubled, then how many characters that doubled number has. A minus sign counts.
+level = level * 2;
+System.out.println(level);
+level = Integer.toString(level);
+System.out.println(level.length());
+>>>ANS
+level = level * 2;
+System.out.println(level);
+String text = Integer.toString(level);
+System.out.println(text.length());
+{"setup":"int level = 7;","want":"14\n2","label":"Two digits"}
+-- 67-types/1 body guided | You are given a `balance` that some `people` share. A negative balance is a debt, and `people` is always more than 0. Print each share as Java’s / gives it. On the next line, print what % gives. On a third line, print the share rounded down, the way Python’s // does.
+
+>>>ANS
+System.out.println(balance / people);
+System.out.println(balance % people);
+System.out.println(Math.floorDiv(balance, people));
+{"setup":"int balance = -7;\nint people = 3;","want":"-2\n-1\n-3","label":"A shared debt"}
+-- 67-types/2 body guided | You are given `n`, `a` and `b`. Bays are numbered from 1, but `n` counts from 0. Print Bay and the bay’s number, like Bay 4 when `n` is 3. On the next line, print Total and the sum of `a` and `b`, like Total 9 for 4 and 5.
+
+>>>ANS
+System.out.println("Bay " + (n + 1));
+System.out.println("Total " + (a + b));
+{"setup":"int n = 3;\nint a = 4;\nint b = 5;","want":"Bay 4\nTotal 9","label":"Bay four"}
+-- 67-types/3 body recall | You are given `sales`, an array of ticket sales in cents. Print their exact total. A big tour can sell more than 2147483647 cents, the top of an int. With no sales, print 0.
+
+>>>ANS
+long total = 0;
+for (int sale : sales) {
+    total += sale;
+}
+System.out.println(total);
+{"setup":"int[] sales = {1200, 850, 3000};","want":"5050","label":"Three sales"}
+-- 67-types/4 body solo | You are given an array of words, `words`, and a number, `k`. Print how many words have more than `k` characters. On the next line, print the index of the last such word, or -1 if there is none.
+
+>>>ANS
+int count = 0;
+int last = -1;
+for (int i = 0; i < words.length; i++) {
+    if (words[i].length() > k) {
+        count++;
+        last = i;
+    }
+}
+System.out.println(count);
+System.out.println(last);
+{"setup":"String[] words = {\"cat\", \"zebra\", \"ox\", \"koala\"};\nint k = 3;","want":"2\n3","label":"Two big words"}
+-- 67-types/5 body encore | You are given a whole number, `levelNext`. This code saves text under `levelNext`, an int, so Java will not run it. Keep `levelNext` a number and save the text under a new String name. Print `levelNext` doubled, then how many characters that doubled number has. A minus sign counts.
+levelNext = levelNext * 2;
+System.out.println(levelNext);
+levelNext = Integer.toString(levelNext);
+System.out.println(levelNext.length());
+>>>ANS
+levelNext = levelNext * 2;
+System.out.println(levelNext);
+String text = Integer.toString(levelNext);
+System.out.println(text.length());
+{"setup":"int levelNext = -50;","want":"-100\n4"}
+-- 67-types/6 body encore | You are given a `balanceNext` that some `people` share. A negative balance is a debt, and `people` is always more than 0. Print each share as Java’s / gives it. On the next line, print what % gives. On a third line, print the share rounded down, the way Python’s // does.
+
+>>>ANS
+System.out.println(balanceNext / people);
+System.out.println(balanceNext % people);
+System.out.println(Math.floorDiv(balanceNext, people));
+{"setup":"int balanceNext = -11;\nint people = 4;","want":"-2\n-3\n-3"}
+-- 67-types/7 body encore | You are given `nNext`, `a` and `b`. Bays are numbered from 1, but `nNext` counts from 0. Print Bay and the bay’s number, like Bay 4 when `nNext` is 3. On the next line, print Total and the sum of `a` and `b`, like Total 9 for 4 and 5.
+
+>>>ANS
+System.out.println("Bay " + (nNext + 1));
+System.out.println("Total " + (a + b));
+{"setup":"int nNext = 19;\nint a = -3;\nint b = 10;","want":"Bay 20\nTotal 7"}
+-- 67-types/8 body encore | You are given `salesNext`, an array of ticket sales in cents. Print their exact total. A big tour can sell more than 2147483647 cents, the top of an int. With no sales, print 0.
+
+>>>ANS
+long total = 0;
+for (int sale : salesNext) {
+    total += sale;
+}
+System.out.println(total);
+{"setup":"int[] salesNext = {2147483647, 2147483647, 2};","want":"4294967296"}
+-- 67-types/9 body encore | You are given an array of words, `wordsNext`, and a number, `k`. Print how many words have more than `k` characters. On the next line, print the index of the last such word, or -1 if there is none.
+
+>>>ANS
+int count = 0;
+int last = -1;
+for (int i = 0; i < wordsNext.length; i++) {
+    if (wordsNext[i].length() > k) {
+        count++;
+        last = i;
+    }
+}
+System.out.println(count);
+System.out.println(last);
+{"setup":"String[] wordsNext = {\"sun\", \"planet\", \"moon\", \"comet\", \"sky\"};\nint k = 3;","want":"3\n3"}
+===== 67-methods Methods and arguments id,track,title,terms,why,reasoning,steps,practice
+-- 67-methods/0 members guided | Complete `missing` between the braces. Return how many units of fuel would bring `held` up to `need`. Return 0 if there is already enough. Your method is called, and what it returns is printed.
+static int missing(int held, int need) {
+    
+}
+>>>ANS
+static int missing(int held, int need) {
+    if (need > held) {
+        return need - held;
+    }
+    return 0;
+}
+{"call":"System.out.println(missing(3, 10));","want":"7","label":"Short"}
+-- 67-methods/1 members guided | Write both `minutes` methods. One converts whole hours into minutes. The other also gets `extra`, how many more minutes to add to that. Return an int in each method.
+static int minutes(int hours) {
+    
+}
+static int minutes(int hours, int extra) {
+    
+}
+>>>ANS
+static int minutes(int hours) {
+    return hours * 60;
+}
+static int minutes(int hours, int extra) {
+    return minutes(hours) + extra;
+}
+{"call":"System.out.println(minutes(2));\nSystem.out.println(minutes(2, 8));","want":"120\n128","label":"Two calls"}
+-- 67-methods/2 members guided | Change the array `levels` itself. Replace each value below 0 with 0, and each value above `cap` with `cap`. Leave every other value where it is.
+static void limit(int[] levels, int cap) {
+    
+}
+>>>ANS
+static void limit(int[] levels, int cap) {
+    for (int i = 0; i < levels.length; i++) {
+        if (levels[i] < 0) {
+            levels[i] = 0;
+        }
+        if (levels[i] > cap) {
+            levels[i] = cap;
+        }
+    }
+}
+{"setup":"int[] a = {-2, 8, 5, 1};","call":"limit(a, 5);\nSystem.out.println(Arrays.toString(a));","want":"[0, 5, 5, 1]","label":"Both ends"}
+-- 67-methods/3 members recall | In `fill`, replace each -1 in `data` with `backup` and return how many replacements you made. Change the array `data` itself. Other negative numbers are valid.
+static int fill(int[] data, int backup) {
+    
+}
+>>>ANS
+static int fill(int[] data, int backup) {
+    int changes = 0;
+    for (int i = 0; i < data.length; i++) {
+        if (data[i] == -1) {
+            data[i] = backup;
+            changes++;
+        }
+    }
+    return changes;
+}
+{"setup":"int[] a = {-1, 6, -1};","call":"System.out.println(fill(a, 8) + \" \" + Arrays.toString(a));","want":"2 [8, 6, 8]","label":"Two missing"}
+-- 67-methods/4 members solo | In `change`, return the amount left from `paid` after buying something at `price`. Return -1 if payment falls short. Both inputs are zero or more. The program prints the result.
+static int change(int price, int paid) {
+    
+}
+>>>ANS
+static int change(int price, int paid) {
+    if (paid < price) {
+        return -1;
+    }
+    return paid - price;
+}
+{"call":"System.out.println(change(8, 15));","want":"7","label":"Extra payment"}
+-- 67-methods/5 members encore | Complete `missingNext` between the braces. Return how many units of fuel would bring `held` up to `need`. Return 0 if there is already enough. Your method is called, and what it returns is printed.
+static int missingNext(int held, int need) {
+    
+}
+>>>ANS
+static int missingNext(int held, int need) {
+    if (need > held) {
+        return need - held;
+    }
+    return 0;
+}
+{"call":"System.out.println(missingNext(14, 25));","want":"11"}
+-- 67-methods/6 members encore | Write both `minutesNext` methods. One converts whole hours into minutes. The other also gets `extra`, how many more minutes to add to that. Return an int in each method.
+static int minutesNext(int hours) {
+    
+}
+static int minutesNext(int hours, int extra) {
+    
+}
+>>>ANS
+static int minutesNext(int hours) {
+    return hours * 60;
+}
+static int minutesNext(int hours, int extra) {
+    return minutesNext(hours) + extra;
+}
+{"call":"System.out.println(minutesNext(3));\nSystem.out.println(minutesNext(3, 42));","want":"180\n222"}
+-- 67-methods/7 members encore | Change the array `levels` itself. Replace each value below 0 with 0, and each value above `cap` with `cap`. Leave every other value where it is. Use the name `limitNext` for `limit` in this version.
+static void limitNext(int[] levels, int cap) {
+    
+}
+>>>ANS
+static void limitNext(int[] levels, int cap) {
+    for (int i = 0; i < levels.length; i++) {
+        if (levels[i] < 0) {
+            levels[i] = 0;
+        }
+        if (levels[i] > cap) {
+            levels[i] = cap;
+        }
+    }
+}
+{"setup":"int[] a = {9, -4, 6, 8, 0, 3};","call":"limitNext(a, 8);\nSystem.out.println(Arrays.toString(a));","want":"[8, 0, 6, 8, 0, 3]"}
+-- 67-methods/8 members encore | In `fillNext`, replace each -1 in `data` with `backup` and return how many replacements you made. Change the array `data` itself. Other negative numbers are valid.
+static int fillNext(int[] data, int backup) {
+    
+}
+>>>ANS
+static int fillNext(int[] data, int backup) {
+    int changes = 0;
+    for (int i = 0; i < data.length; i++) {
+        if (data[i] == -1) {
+            data[i] = backup;
+            changes++;
+        }
+    }
+    return changes;
+}
+{"setup":"int[] a = {-1, -4, -1, -1, 7};","call":"System.out.println(fillNext(a, 8) + \" \" + Arrays.toString(a));","want":"3 [8, -4, 8, 8, 7]"}
+-- 67-methods/9 members encore | In `changeNext`, return the amount left from `paid` after buying something at `price`. Return -1 if payment falls short. Both inputs are zero or more. The program prints the result.
+static int changeNext(int price, int paid) {
+    
+}
+>>>ANS
+static int changeNext(int price, int paid) {
+    if (paid < price) {
+        return -1;
+    }
+    return paid - price;
+}
+{"call":"System.out.println(changeNext(27, 31));","want":"4"}
+===== 67-program Your first Java file id,track,title,terms,why,reasoning,steps,practice
+-- 67-program/0 java-file guided | Finish `Main.java`. The scanner `in` gets two whole numbers. The first is how many riders got on. The second is how many got off. Print how many are still on board.
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    
+  }
+}
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    int boarded = in.nextInt();
+    int left = in.nextInt();
+    System.out.println(boarded - left);
+  }
+}
+{"setup":"9 4\n","want":"5","label":"Some left"}
+-- 67-program/1 java-file guided | Finish `main`. Read one whole number on the first line. The next line has a band name. Two guests join the band. Print the new count and then the whole name on a line of its own.
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    
+  }
+}
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    int musicians = in.nextInt();
+    in.nextLine();
+    String band = in.nextLine();
+    System.out.println(musicians + 2);
+    System.out.println(band);
+  }
+}
+{"setup":"5\nBlue Birds\n","want":"7\nBlue Birds","label":"Two words"}
+-- 67-program/2 java-file guided | Write `Main.java` from a blank file. The first number is a reading goal in minutes. Each number after it is time spent reading. All are small whole numbers of at least 0. Print how many minutes remain. Print 0 if the goal is met or passed.
+
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    int left = in.nextInt();
+    while (in.hasNextInt()) {
+      left = left - in.nextInt();
+    }
+    System.out.println(Math.max(left, 0));
+  }
+}
+{"setup":"30 8 4\n","want":"18","label":"Some time left"}
+-- 67-program/3 java-file recall | Write `Main.java`. Read a small number of climbers on line one and a route name on line two. Groups hold up to four people. Print the whole route name, then the fewest groups needed on the next line. With no climbers, print 0 groups.
+
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    int climbers = in.nextInt();
+    in.nextLine();
+    String route = in.nextLine();
+    System.out.println(route);
+    System.out.println((climbers + 3) / 4);
+  }
+}
+{"setup":"6\nBlue Ridge\n","want":"Blue Ridge\n2","label":"Last group short"}
+-- 67-program/4 java-file solo | Write `Main.java`. Read a seat count on line one and a show name on line two. The rest holds group sizes. Seat a group only if all of it fits. Keep going after a refusal. Print the whole show name, then the seats left on the next line. All counts are small and positive.
+
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    int seats = in.nextInt();
+    in.nextLine();
+    String show = in.nextLine();
+    while (in.hasNextInt()) {
+      int group = in.nextInt();
+      if (group <= seats) {
+        seats = seats - group;
+      }
+    }
+    System.out.println(show);
+    System.out.println(seats);
+  }
+}
+{"setup":"12\nBlue Moon\n2 11 3\n","want":"Blue Moon\n7","label":"One refusal"}
+-- 67-program/5 java-file encore | Finish `Main.java`. The scanner `in` gets two whole numbers. The first is how many riders got off at this stop. The second is how many were on board before it. Print how many are still on board.
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    
+  }
+}
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    int off = in.nextInt();
+    int before = in.nextInt();
+    System.out.println(before - off);
+  }
+}
+{"setup":"4 9\n","want":"5"}
+-- 67-program/6 java-file encore | Finish `main`. The first line has two whole numbers: the band size and how many guests join. The next line has the band name. Print the new count and then the whole name on a line of its own.
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    
+  }
+}
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    int band = in.nextInt();
+    int guests = in.nextInt();
+    in.nextLine();
+    String name = in.nextLine();
+    System.out.println(band + guests);
+    System.out.println(name);
+  }
+}
+{"setup":"5 3\nBlue Birds\n","want":"8\nBlue Birds"}
+-- 67-program/7 java-file encore | Write `Main.java` from a blank file. The first number is a reading goal in minutes. Each number after it is time spent reading. All are small whole numbers of at least 0. Print how many minutes went past the goal. Print 0 if the goal is not passed.
+
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    int goal = in.nextInt();
+    int read = 0;
+    while (in.hasNextInt()) {
+      read = read + in.nextInt();
+    }
+    System.out.println(Math.max(read - goal, 0));
+  }
+}
+{"setup":"30 8 40\n","want":"18"}
+-- 67-program/8 java-file encore | Write `Main.java`. Read a small number of climbers on line one and a route name on line two. Only full groups of four may climb. Print the whole route name, then how many climbers are left out on the next line.
+
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    int climbers = in.nextInt();
+    in.nextLine();
+    String route = in.nextLine();
+    System.out.println(route);
+    System.out.println(climbers % 4);
+  }
+}
+{"setup":"19\nGreen Valley\n","want":"Green Valley\n3"}
+-- 67-program/9 java-file encore | Write `Main.java`. Read a seat count on line one and a show name on line two. The rest holds group sizes. Seat a group only if all of it fits, and keep going after a refusal. Print the whole show name, then the number of groups turned away on the next line.
+
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    int seats = in.nextInt();
+    in.nextLine();
+    String show = in.nextLine();
+    int refused = 0;
+    while (in.hasNextInt()) {
+      int group = in.nextInt();
+      if (group <= seats) {
+        seats = seats - group;
+      } else {
+        refused++;
+      }
+    }
+    System.out.println(show);
+    System.out.println(refused);
+  }
+}
+{"setup":"9\nLate Show\n4 6 5\n","want":"Late Show\n1"}
+===== 67-state Objects and private state id,track,title,terms,why,reasoning,steps,practice
+-- 67-state/0 members guided | Finish `Bin`. Its private field `count` starts at `start`. Each `add(n)` adds n to that bin’s count, and `total()` returns its current count. Every input is 0 or more.
+static class Bin {
+    private int count;
+    Bin(int start) { }
+    void add(int n) { }
+    int total() { }
+}
+>>>ANS
+static class Bin {
+    private int count;
+    Bin(int start) { count = start; }
+    void add(int n) { count += n; }
+    int total() { return count; }
+}
+{"setup":"Bin box = new Bin(3);","call":"box.add(4);\nbox.add(2);\nSystem.out.println(box.total());","want":"9","label":"Two arrivals"}
+-- 67-state/1 members guided | `seats` is how many free seats a `Cabin` starts with. Keep the count in a private field of your own. `book(n)` takes n seats and returns true when n is more than 0 and that many seats are free. Otherwise it returns false and leaves `left()` unchanged. `left()` returns the seats still free.
+static class Cabin {
+    Cabin(int seats) { }
+    boolean book(int n) { }
+    int left() { }
+}
+>>>ANS
+static class Cabin {
+    private int free;
+    Cabin(int seats) { free = seats; }
+    boolean book(int n) {
+        if (n <= 0 || n > free) {
+            return false;
+        }
+        free -= n;
+        return true;
+    }
+    int left() { return free; }
+}
+{"setup":"Cabin c = new Cabin(5);","call":"System.out.println(c.book(3));\nSystem.out.println(c.book(4));\nSystem.out.println(c.left());","want":"true\nfalse\n2","label":"Second group too large"}
+-- 67-state/2 members guided | A new `Timer` has no laps. `lap(seconds)` records a positive time. `best()` returns the shortest time, or -1 with no laps. `reset()` clears only that timer.
+static class Timer {
+    void lap(int seconds) { }
+    int best() { }
+    void reset() { }
+}
+>>>ANS
+static class Timer {
+    private int fastest = -1;
+    void lap(int seconds) {
+        if (fastest == -1 || seconds < fastest) {
+            fastest = seconds;
+        }
+    }
+    int best() { return fastest; }
+    void reset() { fastest = -1; }
+}
+{"setup":"Timer t = new Timer();","call":"t.lap(51);\nt.lap(43);\nt.lap(50);\nSystem.out.println(t.best());","want":"43","label":"Middle lap wins"}
+-- 67-state/3 members recall | A new `Card` has no stamps and a positive `goal`. Each `visit()` adds one stamp and returns true when it reaches the goal. Then the card starts over. Other visits return false.
+static class Card {
+    Card(int goal) { }
+    boolean visit() { }
+}
+>>>ANS
+static class Card {
+    private int goal;
+    private int stamps;
+    Card(int goal) {
+        this.goal = goal;
+    }
+    boolean visit() {
+        stamps += 1;
+        if (stamps == goal) {
+            stamps = 0;
+            return true;
+        }
+        return false;
+    }
+}
+{"setup":"Card c = new Card(2);","call":"System.out.println(c.visit() + \" \" + c.visit() + \" \" + c.visit());","want":"false true false","label":"Every second visit"}
+-- 67-state/4 members solo | Each `Score` starts with its own `points`. Calling `lose(n)` subtracts n points, even below zero. Calling `read()` returns the current score.
+static class Score {
+    Score(int points) { }
+    void lose(int n) { }
+    int read() { }
+}
+>>>ANS
+static class Score {
+    private int points;
+    Score(int points) { this.points = points; }
+    void lose(int n) { points -= n; }
+    int read() { return points; }
+}
+{"setup":"Score s = new Score(13);","call":"s.lose(1); s.lose(5); System.out.println(s.read());","want":"7","label":"Two penalties"}
+-- 67-state/5 members encore | Finish `BinNext`. Its private field `count` starts at `start`. Each `add(n)` adds n to that bin’s count, and `total()` returns its current count. Every input is 0 or more.
+static class BinNext {
+    private int count;
+    BinNext(int start) { }
+    void add(int n) { }
+    int total() { }
+}
+>>>ANS
+static class BinNext {
+    private int count;
+    BinNext(int start) { count = start; }
+    void add(int n) { count += n; }
+    int total() { return count; }
+}
+{"setup":"BinNext box = new BinNext(16);","call":"box.add(4);\nbox.add(2);\nSystem.out.println(box.total());","want":"22"}
+-- 67-state/6 members encore | `seats` is how many free seats a `CabinNext` starts with. Keep the count in a private field of your own. `book(n)` takes n seats and returns true when n is more than 0 and that many seats are free. Otherwise it returns false and leaves `left()` unchanged. `left()` returns the seats still free.
+static class CabinNext {
+    CabinNext(int seats) { }
+    boolean book(int n) { }
+    int left() { }
+}
+>>>ANS
+static class CabinNext {
+    private int free;
+    CabinNext(int seats) { free = seats; }
+    boolean book(int n) {
+        if (n <= 0 || n > free) {
+            return false;
+        }
+        free -= n;
+        return true;
+    }
+    int left() { return free; }
+}
+{"setup":"CabinNext c = new CabinNext(7);","call":"System.out.println(c.book(3));\nSystem.out.println(c.book(4));\nSystem.out.println(c.left());","want":"true\ntrue\n0"}
+-- 67-state/7 members encore | A new `TimerNext` has no laps. `lap(seconds)` records a positive time. `best()` returns the shortest time, or -1 with no laps. `reset()` clears only that timer.
+static class TimerNext {
+    void lap(int seconds) { }
+    int best() { }
+    void reset() { }
+}
+>>>ANS
+static class TimerNext {
+    private int fastest = -1;
+    void lap(int seconds) {
+        if (fastest == -1 || seconds < fastest) {
+            fastest = seconds;
+        }
+    }
+    int best() { return fastest; }
+    void reset() { fastest = -1; }
+}
+{"setup":"TimerNext t = new TimerNext();","call":"t.lap(34);\nt.reset();\nt.lap(72);\nt.lap(61);\nSystem.out.println(t.best());","want":"61"}
+-- 67-state/8 members encore | A new `CardNext` has no stamps and a positive `goal`. Each `visit()` adds one stamp and returns true when it reaches the goal. Then the card starts over. Other visits return false.
+static class CardNext {
+    CardNext(int goal) { }
+    boolean visit() { }
+}
+>>>ANS
+static class CardNext {
+    private int goal;
+    private int stamps;
+    CardNext(int goal) {
+        this.goal = goal;
+    }
+    boolean visit() {
+        stamps += 1;
+        if (stamps == goal) {
+            stamps = 0;
+            return true;
+        }
+        return false;
+    }
+}
+{"setup":"CardNext c = new CardNext(4);","call":"System.out.println(c.visit() + \" \" + c.visit() + \" \" + c.visit() + \" \" + c.visit() + \" \" + c.visit());","want":"false false false true false"}
+-- 67-state/9 members encore | Each `ScoreNext` starts with its own `points`. Calling `lose(n)` subtracts n points, even below zero. Calling `read()` returns the current score.
+static class ScoreNext {
+    ScoreNext(int points) { }
+    void lose(int n) { }
+    int read() { }
+}
+>>>ANS
+static class ScoreNext {
+    private int points;
+    ScoreNext(int points) { this.points = points; }
+    void lose(int n) { points -= n; }
+    int read() { return points; }
+}
+{"setup":"ScoreNext s = new ScoreNext(4);","call":"s.lose(1); s.lose(5); System.out.println(s.read());","want":"-2"}
+===== 67-driver A class and its driver id,track,title,terms,why,reasoning,steps,practice
+-- 67-driver/0 java-file guided | Finish `main`. Read two small whole numbers, a starting fare and a discount. Make a `Fare` object with the first. Call its `reduce` method with the second. Print its new fare. Keep the private field and the two top-level classes.
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    
+  }
+}
+class Fare {
+  private int value;
+  Fare(int start) { value = start; }
+  void reduce(int n) {
+    value = Math.max(0, value - n);
+  }
+  int amount() { return value; }
+}
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    Fare bill = new Fare(in.nextInt());
+    bill.reduce(in.nextInt());
+    System.out.println(bill.amount());
+  }
+}
+class Fare {
+  private int value;
+  Fare(int start) { value = start; }
+  void reduce(int n) {
+    value = Math.max(0, value - n);
+  }
+  int amount() { return value; }
+}
+{"setup":"12 5\n","want":"7","label":"Small discount"}
+-- 67-driver/1 java-file guided | Read three small counts. The first two are coins in two jars. The last is a request to move coins from the first jar to the second. Move the whole request if it fits. Make two `Jar` objects in `main`. Call their methods. Print both counts with one space between them. Keep the private field.
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    
+  }
+}
+class Jar {
+  private int coins;
+  Jar(int n) { coins = n; }
+  int count() { return coins; }
+  void change(int n) { coins += n; }
+}
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    Jar first = new Jar(in.nextInt());
+    Jar second = new Jar(in.nextInt());
+    int request = in.nextInt();
+    if (request <= first.count()) {
+      first.change(-request);
+      second.change(request);
+    }
+    System.out.println(first.count() + " " + second.count());
+  }
+}
+class Jar {
+  private int coins;
+  Jar(int n) { coins = n; }
+  int count() { return coins; }
+  void change(int n) { coins += n; }
+}
+{"setup":"8 3 5\n","want":"3 8","label":"Fits"}
+-- 67-driver/2 java-file guided | In `Main.java`, make and call an object of a second top-level class with a private field. Start at sea level. Each small whole number is a change in height and may be negative. Read them all. Print the highest level reached, including the start.
+
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    Hill trail = new Hill();
+    while (in.hasNextInt()) {
+      trail.move(in.nextInt());
+    }
+    System.out.println(trail.peak());
+  }
+}
+class Hill {
+  private int here = 0;
+  private int highest = 0;
+  void move(int n) {
+    here += n;
+    highest = Math.max(highest, here);
+  }
+  int peak() { return highest; }
+}
+{"setup":"3 4 -6 2\n","want":"7","label":"Drop after a peak"}
+-- 67-driver/3 java-file recall | In `Main.java`, make and call an object of a second top-level class with a private field. A lift starts on floor 1. Read the words UP and DOWN in order. Each moves the lift one floor. Ignore moves outside floors 1 to 5. Print the final floor.
+
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    Lift cab = new Lift();
+    while (in.hasNext()) {
+      cab.go(in.next());
+    }
+    System.out.println(cab.floor());
+  }
+}
+class Lift {
+  private int floor = 1;
+  void go(String word) {
+    if (word.equals("UP") && floor < 5) {
+      floor++;
+    } else if (word.equals("DOWN") && floor > 1) {
+      floor--;
+    }
+  }
+  int floor() { return floor; }
+}
+{"setup":"UP UP DOWN\n","want":"2","label":"Turn back"}
+-- 67-driver/4 java-file solo | In `Main.java`, make and call an object of a second top-level class with a private field. Read one or more words in order. Each names the camera for a shot. Count a cut only when the name changes from the last shot. Case matters. Print the number of cuts.
+
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    Cuts film = new Cuts(in.next());
+    while (in.hasNext()) {
+      film.take(in.next());
+    }
+    System.out.println(film.total());
+  }
+}
+class Cuts {
+  private String last;
+  private int count = 0;
+  Cuts(String first) { last = first; }
+  void take(String name) {
+    if (!name.equals(last)) {
+      count++;
+    }
+    last = name;
+  }
+  int total() { return count; }
+}
+{"setup":"wide wide side wide\n","want":"2","label":"A switch back"}
+-- 67-driver/5 java-file encore | Finish `main`. Read a starting fare and a discount. Make a `Fare` object with the first number. Print its fare, call `reduce` with the second, then print the new fare on the next line. Keep the private field and the two top-level classes.
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    
+  }
+}
+class Fare {
+  private int value;
+  Fare(int start) { value = start; }
+  void reduce(int n) {
+    value = Math.max(0, value - n);
+  }
+  int amount() { return value; }
+}
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    Fare bill = new Fare(in.nextInt());
+    System.out.println(bill.amount());
+    bill.reduce(in.nextInt());
+    System.out.println(bill.amount());
+  }
+}
+class Fare {
+  private int value;
+  Fare(int start) { value = start; }
+  void reduce(int n) {
+    value = Math.max(0, value - n);
+  }
+  int amount() { return value; }
+}
+{"setup":"15 4\n","want":"15\n11"}
+-- 67-driver/6 java-file encore | Read three small counts: coins in two jars, then a request to move coins from the first jar to the second. Move the whole request if it fits. Otherwise move every coin the first jar has. Make two `Jar` objects in `main` and call their methods. Print both counts with one space between them.
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    
+  }
+}
+class Jar {
+  private int coins;
+  Jar(int n) { coins = n; }
+  int count() { return coins; }
+  void change(int n) { coins += n; }
+}
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    Jar first = new Jar(in.nextInt());
+    Jar second = new Jar(in.nextInt());
+    int moved = Math.min(in.nextInt(), first.count());
+    first.change(-moved);
+    second.change(moved);
+    System.out.println(first.count() + " " + second.count());
+  }
+}
+class Jar {
+  private int coins;
+  Jar(int n) { coins = n; }
+  int count() { return coins; }
+  void change(int n) { coins += n; }
+}
+{"setup":"3 6 5\n","want":"0 9"}
+-- 67-driver/7 java-file encore | In `Main.java`, make and call an object of a second top-level class with a private field. Start at sea level. Each small whole number is a change in height and may be negative. There is at least one. Print the highest level reached after a change. Sea level at the start does not count.
+
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    Hill trail = new Hill(in.nextInt());
+    while (in.hasNextInt()) {
+      trail.move(in.nextInt());
+    }
+    System.out.println(trail.peak());
+  }
+}
+class Hill {
+  private int here;
+  private int highest;
+  Hill(int start) {
+    here = start;
+    highest = start;
+  }
+  void move(int n) {
+    here += n;
+    highest = Math.max(highest, here);
+  }
+  int peak() { return highest; }
+}
+{"setup":"-2 -3 4\n","want":"-1"}
+-- 67-driver/8 java-file encore | In `Main.java`, make and call an object of a second top-level class with a private field. A lift starts on floor 1. Read the words UP and DOWN in order. Each moves the lift one floor, but a move that would leave floors 1 to 5 is ignored. Print how many moves were ignored.
+
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    Lift cab = new Lift();
+    while (in.hasNext()) {
+      cab.go(in.next());
+    }
+    System.out.println(cab.ignored());
+  }
+}
+class Lift {
+  private int floor = 1;
+  private int ignored = 0;
+  void go(String word) {
+    if (word.equals("UP") && floor < 5) {
+      floor++;
+    } else if (word.equals("DOWN") && floor > 1) {
+      floor--;
+    } else {
+      ignored++;
+    }
+  }
+  int ignored() { return ignored; }
+}
+{"setup":"DOWN UP UP\n","want":"1"}
+-- 67-driver/9 java-file encore | In `Main.java`, make and call an object of a second top-level class with a private field. Read one or more words in order. Each names the camera for a shot. Count a cut only when the camera changes from the last shot. Letter case does not matter: `Near` and `NEAR` are one camera. Print the number of cuts.
+
+>>>ANS
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    Cuts film = new Cuts(in.next());
+    while (in.hasNext()) {
+      film.take(in.next());
+    }
+    System.out.println(film.total());
+  }
+}
+class Cuts {
+  private String last;
+  private int count = 0;
+  Cuts(String first) { last = first; }
+  void take(String name) {
+    if (!name.equalsIgnoreCase(last)) {
+      count++;
+    }
+    last = name;
+  }
+  int total() { return count; }
+}
+{"setup":"Near near NEAR side\n","want":"1"}
+===== 67-equality Objects that print, match and sort id,track,title,terms,why,reasoning,steps,practice
+-- 67-equality/0 members guided | Finish `toString` in `Parcel`. Give back the letter P and the `id`, then a space, then the `kg` and the word kg inside parentheses. So `new Parcel(7, 3)` gives P7 (3 kg). Give the text back and do not print it. The program prints your parcels.
+static class Parcel {
+    private int id;
+    private int kg;
+    Parcel(int id, int kg) {
+        this.id = id;
+        this.kg = kg;
+    }
+    @Override
+    public String toString() {
+        
+    }
+}
+>>>ANS
+static class Parcel {
+    private int id;
+    private int kg;
+    Parcel(int id, int kg) {
+        this.id = id;
+        this.kg = kg;
+    }
+    @Override
+    public String toString() {
+        return "P" + id + " (" + kg + " kg)";
+    }
+}
+{"setup":"Parcel p = new Parcel(7, 3);","call":"System.out.println(p);","want":"P7 (3 kg)","label":"On the screen"}
+-- 67-equality/1 members guided | Two `Seat` objects with the same `row` and the same `number` are the same seat. Write `equals(Object o)`: true for a seat with the same row and number, false for anything else. Write `hashCode()` so equal seats give the same hash code. The program keeps seats in a `HashSet`, which must hold each seat once.
+static class Seat {
+    private int row;
+    private int number;
+    Seat(int row, int number) {
+        this.row = row;
+        this.number = number;
+    }
+}
+>>>ANS
+static class Seat {
+    private int row;
+    private int number;
+    Seat(int row, int number) {
+        this.row = row;
+        this.number = number;
+    }
+    @Override
+    public boolean equals(Object o) {
+        if (o instanceof Seat s) {
+            return row == s.row && number == s.number;
+        }
+        return false;
+    }
+    @Override
+    public int hashCode() {
+        return Objects.hash(row, number);
+    }
+}
+{"setup":"Seat a = new Seat(4, 12);\nSeat b = new Seat(4, 12);","call":"System.out.println(a.equals(b));\nHashSet<Seat> taken = new HashSet<>();\ntaken.add(a);\ntaken.add(b);\nSystem.out.println(taken.size());","want":"true\n1","label":"One seat, twice"}
+-- 67-equality/2 members guided | Make climbers sort by `height`, highest first. Two climbers of the same height go in A-to-Z order of `name`, capitals first, which is Java’s natural String order. Write `compareTo(Climber other)`: negative when this climber goes first, positive when `other` goes first, and 0 for the same height and name. A height can be any int.
+static class Climber implements Comparable<Climber> {
+    private String name;
+    private int height;
+    Climber(String name, int height) {
+        this.name = name;
+        this.height = height;
+    }
+    @Override
+    public String toString() {
+        return name;
+    }
+}
+>>>ANS
+static class Climber implements Comparable<Climber> {
+    private String name;
+    private int height;
+    Climber(String name, int height) {
+        this.name = name;
+        this.height = height;
+    }
+    @Override
+    public String toString() {
+        return name;
+    }
+    @Override
+    public int compareTo(Climber other) {
+        int byHeight = Integer.compare(other.height, height);
+        if (byHeight == 0) {
+            return name.compareTo(other.name);
+        }
+        return byHeight;
+    }
+}
+{"setup":"List<Climber> team = new ArrayList<>();\nteam.add(new Climber(\"Ana\", 7));\nteam.add(new Climber(\"Bo\", 9));\nteam.add(new Climber(\"Cy\", 4));","call":"Collections.sort(team);\nSystem.out.println(team);","want":"[Bo, Ana, Cy]","label":"Highest first"}
+-- 67-equality/3 members recall | Two `Ticket` objects with the same `code` are the same ticket, even when their `seat` differs, and `equals` already says so. The program keeps tickets in a `HashSet`, which right now keeps every copy. Add what is missing so the set has one ticket per code.
+static class Ticket {
+    private String code;
+    private int seat;
+    Ticket(String code, int seat) {
+        this.code = code;
+        this.seat = seat;
+    }
+    @Override
+    public boolean equals(Object o) {
+        if (o instanceof Ticket t) {
+            return code.equals(t.code);
+        }
+        return false;
+    }
+}
+>>>ANS
+static class Ticket {
+    private String code;
+    private int seat;
+    Ticket(String code, int seat) {
+        this.code = code;
+        this.seat = seat;
+    }
+    @Override
+    public boolean equals(Object o) {
+        if (o instanceof Ticket t) {
+            return code.equals(t.code);
+        }
+        return false;
+    }
+    @Override
+    public int hashCode() {
+        return Objects.hash(code);
+    }
+}
+{"setup":"HashSet<Ticket> box = new HashSet<>();","call":"box.add(new Ticket(\"A12\", 3));\nbox.add(new Ticket(\"A12\", 3));\nbox.add(new Ticket(\"B07\", 3));\nSystem.out.println(box.size());","want":"2","label":"Two copies"}
+-- 67-equality/4 members solo | Finish `Track`. Printing a track shows its `title`, a space, then its `seconds` and the letter s in parentheses, as in Rain (95s). Tracks with the same title and seconds are equal, and a `HashSet` has one of them. Tracks sort shortest first, then by title in Java’s natural String order.
+static class Track {
+    Track(String title, int seconds) { }
+}
+>>>ANS
+static class Track implements Comparable<Track> {
+    private String title;
+    private int seconds;
+    Track(String title, int seconds) {
+        this.title = title;
+        this.seconds = seconds;
+    }
+    @Override
+    public String toString() {
+        return title + " (" + seconds + "s)";
+    }
+    @Override
+    public boolean equals(Object o) {
+        if (o instanceof Track t) {
+            return title.equals(t.title) && seconds == t.seconds;
+        }
+        return false;
+    }
+    @Override
+    public int hashCode() {
+        return Objects.hash(title, seconds);
+    }
+    @Override
+    public int compareTo(Track other) {
+        if (seconds == other.seconds) {
+            return title.compareTo(other.title);
+        }
+        return Integer.compare(seconds, other.seconds);
+    }
+}
+{"setup":"List<Track> mix = new ArrayList<>();\nmix.add(new Track(\"Rain\", 95));\nmix.add(new Track(\"Arc\", 210));\nmix.add(new Track(\"Bee\", 95));","call":"Collections.sort(mix);\nSystem.out.println(mix);","want":"[Bee (95s), Rain (95s), Arc (210s)]","label":"Sort and print"}
+-- 67-equality/5 members encore | Finish `toString` in `ParcelNext`. Give back the letter P and the `id`, then a space, then the `kg` and the word kg inside parentheses. So `new ParcelNext(7, 3)` gives P7 (3 kg). Give the text back and do not print it. The program prints your parcels.
+static class ParcelNext {
+    private int id;
+    private int kg;
+    ParcelNext(int id, int kg) {
+        this.id = id;
+        this.kg = kg;
+    }
+    @Override
+    public String toString() {
+        
+    }
+}
+>>>ANS
+static class ParcelNext {
+    private int id;
+    private int kg;
+    ParcelNext(int id, int kg) {
+        this.id = id;
+        this.kg = kg;
+    }
+    @Override
+    public String toString() {
+        return "P" + id + " (" + kg + " kg)";
+    }
+}
+{"setup":"ParcelNext p = new ParcelNext(88, 105);","call":"System.out.println(p);","want":"P88 (105 kg)"}
+-- 67-equality/6 members encore | Two `SeatNext` objects with the same `row` and the same `number` are the same seat. Write `equals(Object o)`: true for a seat with the same row and number, false for anything else. Write `hashCode()` so equal seats give the same hash code. The program keeps seats in a `HashSet`, which must hold each seat once.
+static class SeatNext {
+    private int row;
+    private int number;
+    SeatNext(int row, int number) {
+        this.row = row;
+        this.number = number;
+    }
+}
+>>>ANS
+static class SeatNext {
+    private int row;
+    private int number;
+    SeatNext(int row, int number) {
+        this.row = row;
+        this.number = number;
+    }
+    @Override
+    public boolean equals(Object o) {
+        if (o instanceof SeatNext s) {
+            return row == s.row && number == s.number;
+        }
+        return false;
+    }
+    @Override
+    public int hashCode() {
+        return Objects.hash(row, number);
+    }
+}
+{"setup":"SeatNext a = new SeatNext(8, 3);\nSeatNext b = new SeatNext(3, 8);","call":"System.out.println(a.equals(b));\nHashSet<SeatNext> taken = new HashSet<>();\ntaken.add(a);\ntaken.add(b);\nSystem.out.println(taken.size());","want":"false\n2"}
+-- 67-equality/7 members encore | Make climbers sort by `height`, highest first. Two climbers of the same height go in A-to-Z order of `name`, capitals first, which is Java’s natural String order. Write `compareTo(ClimberNext other)`: negative when this climber goes first, positive when `other` goes first, and 0 for the same height and name. A height can be any int.
+static class ClimberNext implements Comparable<ClimberNext> {
+    private String name;
+    private int height;
+    ClimberNext(String name, int height) {
+        this.name = name;
+        this.height = height;
+    }
+    @Override
+    public String toString() {
+        return name;
+    }
+}
+>>>ANS
+static class ClimberNext implements Comparable<ClimberNext> {
+    private String name;
+    private int height;
+    ClimberNext(String name, int height) {
+        this.name = name;
+        this.height = height;
+    }
+    @Override
+    public String toString() {
+        return name;
+    }
+    @Override
+    public int compareTo(ClimberNext other) {
+        int byHeight = Integer.compare(other.height, height);
+        if (byHeight == 0) {
+            return name.compareTo(other.name);
+        }
+        return byHeight;
+    }
+}
+{"setup":"List<ClimberNext> team = new ArrayList<>();\nteam.add(new ClimberNext(\"Rio\", 3));\nteam.add(new ClimberNext(\"Ola\", 3));\nteam.add(new ClimberNext(\"Pax\", 11));\nteam.add(new ClimberNext(\"Abe\", -1));","call":"Collections.sort(team);\nSystem.out.println(team);","want":"[Pax, Ola, Rio, Abe]"}
+-- 67-equality/8 members encore | Two `TicketNext` objects with the same `code` are the same ticket, even when their `seat` differs, and `equals` already says so. The program keeps tickets in a `HashSet`, which right now keeps every copy. Add what is missing so the set has one ticket per code.
+static class TicketNext {
+    private String code;
+    private int seat;
+    TicketNext(String code, int seat) {
+        this.code = code;
+        this.seat = seat;
+    }
+    @Override
+    public boolean equals(Object o) {
+        if (o instanceof TicketNext t) {
+            return code.equals(t.code);
+        }
+        return false;
+    }
+}
+>>>ANS
+static class TicketNext {
+    private String code;
+    private int seat;
+    TicketNext(String code, int seat) {
+        this.code = code;
+        this.seat = seat;
+    }
+    @Override
+    public boolean equals(Object o) {
+        if (o instanceof TicketNext t) {
+            return code.equals(t.code);
+        }
+        return false;
+    }
+    @Override
+    public int hashCode() {
+        return Objects.hash(code);
+    }
+}
+{"setup":"HashSet<TicketNext> box = new HashSet<>();","call":"box.add(new TicketNext(\"C1\", 4));\nbox.add(new TicketNext(\"C1\", 5));\nbox.add(new TicketNext(\"C2\", 4));\nbox.add(new TicketNext(\"C3\", 4));\nbox.add(new TicketNext(\"C2\", 9));\nSystem.out.println(box.size());","want":"3"}
+-- 67-equality/9 members encore | Finish `TrackNext`. Printing a track shows its `title`, a space, then its `seconds` and the letter s in parentheses, as in Rain (95s). Tracks with the same title and seconds are equal, and a `HashSet` has one of them. Tracks sort shortest first, then by title in Java’s natural String order.
+static class TrackNext {
+    TrackNext(String title, int seconds) { }
+}
+>>>ANS
+static class TrackNext implements Comparable<TrackNext> {
+    private String title;
+    private int seconds;
+    TrackNext(String title, int seconds) {
+        this.title = title;
+        this.seconds = seconds;
+    }
+    @Override
+    public String toString() {
+        return title + " (" + seconds + "s)";
+    }
+    @Override
+    public boolean equals(Object o) {
+        if (o instanceof TrackNext t) {
+            return title.equals(t.title) && seconds == t.seconds;
+        }
+        return false;
+    }
+    @Override
+    public int hashCode() {
+        return Objects.hash(title, seconds);
+    }
+    @Override
+    public int compareTo(TrackNext other) {
+        if (seconds == other.seconds) {
+            return title.compareTo(other.title);
+        }
+        return Integer.compare(seconds, other.seconds);
+    }
+}
+{"setup":"List<TrackNext> mix = new ArrayList<>();\nmix.add(new TrackNext(\"Owl\", 300));\nmix.add(new TrackNext(\"Elk\", 45));\nmix.add(new TrackNext(\"Ant\", 300));","call":"Collections.sort(mix);\nSystem.out.println(mix);","want":"[Elk (45s), Ant (300s), Owl (300s)]"}
+===== 67-order Lists and sorting id,track,title,terms,why,reasoning,steps,practice
+-- 67-order/0 body guided | You are given `route`, a list of stop names, and one name, `stop`. Take the first copy of `stop` out of `route`, if there is one. Then add `stop` at the end. Print the whole list.
+
+>>>ANS
+route.remove(stop);
+route.add(stop);
+System.out.println(route);
+{"setup":"List<String> route = new ArrayList<>(List.of(\"N\", \"E\", \"W\"));\nString stop = \"E\";","want":"[N, W, E]","label":"Change order"}
+-- 67-order/1 members guided | Return a new list with the words in `names`, shortest first. Break ties in A-to-Z order with capital letters before small ones, which is Java’s natural String order. Keep repeats, and leave `names` itself unchanged.
+static List<String> rank(List<String> names) {
+    
+}
+>>>ANS
+static List<String> rank(List<String> names) {
+    ArrayList<String> sorted = new ArrayList<>(names);
+    sorted.sort(Comparator.comparing(String::toString));
+    sorted.sort(Comparator.comparing(String::length));
+    return sorted;
+}
+{"setup":"List<String> a = List.of(\"Fog\", \"Z\", \"Bay\");","call":"System.out.println(rank(a));\nSystem.out.println(a);","want":"[Z, Bay, Fog]\n[Fog, Z, Bay]","label":"Tie on length"}
+-- 67-order/2 members guided | Sort the list `racers` itself, in place, highest `points` first. Break ties by `name` from A to Z, with capital letters before lowercase letters. Keep every racer.
+record Racer(String name, int points) {}
+static void order(List<Racer> racers) {
+    
+}
+>>>ANS
+record Racer(String name, int points) {}
+static void order(List<Racer> racers) {
+    racers.sort(Comparator.comparing(Racer::points).reversed()
+        .thenComparing(Racer::name));
+}
+{"setup":"var r = new ArrayList<>(List.of(new Racer(\"Zoe\", 8), new Racer(\"Ari\", 8), new Racer(\"Ben\", 4)));","call":"order(r);\nfor (Racer x : r) System.out.println(x.name());","want":"Ari\nZoe\nBen","label":"Tied leaders"}
+-- 67-order/3 members recall | Return the name of the earliest train at or after `now`. Break ties by name from A to Z, with capital letters before lowercase letters. Return NONE if no train is left. Keep `trains` unchanged.
+record Train(String name, int time) {}
+static String next(List<Train> trains, int now) {
+    
+}
+>>>ANS
+record Train(String name, int time) {}
+static String next(List<Train> trains, int now) {
+    ArrayList<Train> sorted = new ArrayList<>(trains);
+    sorted.sort(Comparator.comparing(Train::time).thenComparing(Train::name));
+    for (Train t : sorted) {
+        if (t.time() >= now) {
+            return t.name();
+        }
+    }
+    return "NONE";
+}
+{"setup":"var t = List.of(new Train(\"West\", 7), new Train(\"East\", 9));","call":"System.out.println(next(t, 9));","want":"East","label":"At departure"}
+-- 67-order/4 body solo | Change the list `shows` itself. It may repeat titles. Remove just the first copy of `title` if present. Print the remaining list on one line, then true or false on a new line to say whether a title was removed.
+
+>>>ANS
+boolean removed = shows.remove(title);
+System.out.println(shows);
+System.out.println(removed);
+{"setup":"List<String> shows = new ArrayList<>(List.of(\"Ice\",\"Dawn\",\"Ice\"));\nString title = new String(\"Ice\");","want":"[Dawn, Ice]\ntrue","label":"First copy only"}
+-- 67-order/5 body encore | You are given `routeNext`, a list of stop names, and one name, `stop`. Take the first copy of `stop` out of `routeNext`, if there is one. Then add `stop` at the end. Print the whole list.
+
+>>>ANS
+routeNext.remove(stop);
+routeNext.add(stop);
+System.out.println(routeNext);
+{"setup":"List<String> routeNext = new ArrayList<>(List.of(\"Lake\", \"Park\", \"Lake\", \"Bay\"));\nString stop = \"Lake\";","want":"[Park, Lake, Bay, Lake]"}
+-- 67-order/6 members encore | Return a new list with the words in `names`, shortest first. Break ties in A-to-Z order with capital letters before small ones, which is Java’s natural String order. Keep repeats, and leave `names` itself unchanged. Use the name `rankNext` for `rank` in this version.
+static List<String> rankNext(List<String> names) {
+    
+}
+>>>ANS
+static List<String> rankNext(List<String> names) {
+    ArrayList<String> sorted = new ArrayList<>(names);
+    sorted.sort(Comparator.comparing(String::toString));
+    sorted.sort(Comparator.comparing(String::length));
+    return sorted;
+}
+{"setup":"List<String> a = List.of(\"Wave\", \"Day\", \"I\", \"Bay\", \"Bay\");","call":"System.out.println(rankNext(a));\nSystem.out.println(a);","want":"[I, Bay, Bay, Day, Wave]\n[Wave, Day, I, Bay, Bay]"}
+-- 67-order/7 members encore | Sort the list `racers` itself, in place, highest `points` first. Break ties by `name` from A to Z, with capital letters before lowercase letters. Keep every racer. Use the name `RacerNext` for `Racer` in this version.
+record RacerNext(String name, int points) {}
+static void order(List<RacerNext> racers) {
+    
+}
+>>>ANS
+record RacerNext(String name, int points) {}
+static void order(List<RacerNext> racers) {
+    racers.sort(Comparator.comparing(RacerNext::points).reversed()
+        .thenComparing(RacerNext::name));
+}
+{"setup":"var r = new ArrayList<>(List.of(new RacerNext(\"Pia\", 5), new RacerNext(\"Leo\", 9), new RacerNext(\"Ana\", 5)));","call":"order(r);\nfor (RacerNext x : r) System.out.println(x.name());","want":"Leo\nAna\nPia"}
+-- 67-order/8 members encore | Return the name of the earliest train at or after `now`. Break ties by name from A to Z, with capital letters before lowercase letters. Return NONE if no train is left. Keep `trains` unchanged. Use the name `TrainNext` for `Train` in this version.
+record TrainNext(String name, int time) {}
+static String next(List<TrainNext> trains, int now) {
+    
+}
+>>>ANS
+record TrainNext(String name, int time) {}
+static String next(List<TrainNext> trains, int now) {
+    ArrayList<TrainNext> sorted = new ArrayList<>(trains);
+    sorted.sort(Comparator.comparing(TrainNext::time).thenComparing(TrainNext::name));
+    for (TrainNext t : sorted) {
+        if (t.time() >= now) {
+            return t.name();
+        }
+    }
+    return "NONE";
+}
+{"setup":"var t = List.of(new TrainNext(\"Bay\", 11), new TrainNext(\"Lake\", 8), new TrainNext(\"Air\", 11));","call":"System.out.println(next(t, 9));","want":"Air"}
+-- 67-order/9 body encore | Change the list `showsNext` itself. It may repeat titles. Remove just the first copy of `title` if present. Print the remaining list on one line, then true or false on a new line to say whether a title was removed.
+
+>>>ANS
+boolean removed = showsNext.remove(title);
+System.out.println(showsNext);
+System.out.println(removed);
+{"setup":"List<String> showsNext = new ArrayList<>(List.of(\"Blue\",\"Moon\",\"Moon\",\"Dawn\"));\nString title = new String(\"Moon\");","want":"[Blue, Moon, Dawn]\ntrue"}

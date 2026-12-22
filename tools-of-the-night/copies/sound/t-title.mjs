@@ -1,0 +1,4 @@
+export default [
+  { name: 'title', play: async h => { await h.run(1); await h.go(); await h.run(1); await h.press('ArrowRight'); await h.run(0.6); await h.press('ArrowLeft'); await h.run(0.6); await h.press('ArrowRight'); await h.run(3); h.say('Play together'); await h.press('Enter'); await h.run(1); await h.type('Mo B', 0.2); await h.press('Backspace'); await h.run(0.4); h.say('Esc'); await h.press('Escape'); await h.run(1.2); h.say('Play'); await h.press('Enter'); await h.run(5) } },
+  { name: 'map', at: 'at=65-strings', wait: 7, play: async h => { await h.do("game.book.see('opening'); game.book.see('name')"); await h.run(1); await h.go(); await h.run(1); h.say('M'); await h.press('KeyM'); await h.run(6); await h.press('ArrowRight'); await h.run(8); h.say('Esc'); await h.press('Escape'); await h.run(3); h.say('M again, to Deepwick'); await h.press('KeyM'); await h.run(2); await h.press('ArrowRight'); await h.run(1); await h.press('Enter'); await h.run(6) } },
+]

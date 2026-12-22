@@ -1,0 +1,38 @@
+467-/** Lists in lists: houses with houses in them. The one a call is in has its lights on. */
+468:function nest(s: Seen, d: Extract<Picture, { as: 'nest' }>): View {
+469-  const inside = new Set(s.rooms.map(r => r.names.get(d.of)?.id).filter(x => x !== undefined))
+470-  const here = s.now(d.of)?.id
+471-  const things: Thing[] = []
+472-  const cells: Pt[] = []
+473-  const size = (v: Val): { w: number; h: number } => {
+474-    if (!v.xs) return { w: lamp(label(v, 9)).w, h: 27 }
+475-    const all = v.xs.map(size)
+476-    return { w: Math.max(34, all.reduce((n, a) => n + a.w + 6, 6)), h: Math.max(27, ...all.map(a => a.h)) + 31 }
+477-  }
+478-  const draw = (v: Val, x: number, floor: number, path: string, deep: number): void => {
+479-    const { w, h } = size(v)
+480-    if (!v.xs) return void things.push({ k: path, x: x + w / 2, y: floor - 14, z: 20, html: lamp(label(v, 9), inside.size ? 2 : 1).html })
+481-    const on = v.id !== undefined && inside.has(v.id)
+482-    const me = on && v.id === here
+483-    const wall = me ? '#8a4a6a' : on ? '#5a3a7c' : ['#2b2f6e', '#343a80', '#3d4490', '#484fa0'][deep % 4]!
+484-    things.push({ k: `house ${path}`, x: x + w / 2, y: floor, z: deep + 1, html: `<path d="M${f(-w / 2)} 0V${f(-h + 17)}L${f(-w / 2 - 4)} ${f(-h + 17)}L0 ${f(-h)}L${f(w / 2 + 4)} ${f(-h + 17)}L${f(w / 2)} ${f(-h + 17)}V0z" fill="${wall}" stroke="${me ? '#ffce52' : INK}" stroke-width="${me ? 3 : 2.4}" stroke-linejoin="round"/><path d="M${f(-w / 2 - 4)} ${f(-h + 17)}L0 ${f(-h)}L${f(w / 2 + 4)} ${f(-h + 17)}z" fill="${on ? '#f2674e' : '#a8443f'}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>` })
+485-    let at = x + 6
+486-    v.xs.forEach((k, i) => {
+487-      const a = size(k)
+488-      if (me) cells.push({ x: at + a.w / 2, y: floor - 16 })
+489-      draw(k, at, floor - (k.xs ? 3 : 3), `${path}.${i}`, deep + 1)
+490-      at += a.w + 6
+491-    })
+492-  }
+493-  const all = s.whole(d.of)
+494-  if (!all?.xs) return { w: 120, h: 50, things, lines: [], tags: [{ name: d.of, fill: PAPER }], cells: {} }
+495-  const { w, h } = size(all)
+496-  draw(all, 5, h, 'n', 0)
+497-  return { w: w + 10, h: h + 3, things, lines: [], tags: [{ name: d.of, fill: PAPER }], cells: { [d.of]: cells.length ? cells : [{ x: w / 2, y: h / 2 }] } }
+498-}
+499-
+500-/** Every call is a small house. It has its light on while it waits, and its answer goes back to the door it came from. */
+501-function calls(s: Seen, d: Extract<Picture, { as: 'calls' }>): View {
+502-  const mine = s.calls.filter(c => !d.of || c.fn === d.of).slice(0, 64)
+503-  const known = new Map(mine.map(c => [c.k, c]))
+504-  /** something handed on untouched says nothing about this call */

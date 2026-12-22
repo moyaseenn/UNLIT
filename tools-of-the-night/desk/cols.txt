@@ -1,0 +1,12 @@
+/** The plain colour of every part, without any light on it: measured by eye and ruler on photos of paint without light. First match wins.
+ *  Light, shine and the last push of contrast come later, the same for all of them. */
+const COLS: [RegExp, string][] = [
+  [/^ring$|^post[LR]$|^stave/, '#54b6b9'], [/^tub$/, '#d1b083'], [/^wall$/, '#cdab79'], [/^sign$/, '#a87256'], [/^rimA$/, '#eb3e38'], [/^rimB$/, '#eb3e38'], [/^rimC$/, '#cd3934'], [/^bench$/, '#e44341'], [/^benchplanks$/, '#5f2c12'],
+  [/^door$/, '#932d2b'], [/^belly$/, '#6a6163'], [/^neck$/, '#544c4b'], [/^elbow$/, '#7c665c'], [/^flange$/, '#7b6d69'], [/^skirt$/, '#cdab79'], [/^strut/, '#835e45'], [/^strap$/, '#8a6242'], [/^lid$/, '#6c6567'], [/^lidin$/, '#373332'], [/^collar$/, '#625c5c'], [/^knob$/, '#625c5c'], [/^step$/, '#827773'],
+  [/^stone\d/, '#c69d68'], [/^boards$/, '#5a3213'], [/^attic$/, '#b98c58'], [/^epost/, '#56b1b1'], [/^ebeam/, '#54a6a4'], [/^lat[hv]/, '#1b3f3a'], [/^sill$/, '#3b2c12'], [/^lintel$/, '#221c10'],
+  [/^strap[LR]$/, '#554e50'], [/^half[LR]$/, '#554e50'], [/^ringiron$/, '#554e50'], [/^bar\d/, '#b0302c'], [/^wheel/, '#912928'], [/^hood/, '#a32c2a'], [/^tile/, '#c4322c'], [/^hoop/, '#833e27'], [/^pan/, '#8a2a24'],
+  [/^side/, '#9e2c2b'], [/^foot$/, '#1b140c'], [/^step/, '#574f4c'], [/^big/, '#5b534f'], [/^slab/, '#4f4a45'], [/^stoneL/, '#4a4541'],
+  [/^rock/, '#696b6b'], [/^tread/, '#6b4b2f'], [/^post[A-F]/, '#724228'], [/^postL/, '#6d5c44'], [/^rail/, '#5c3420'],
+  [/^fence[AB]/, '#6d765e'], [/^fenceC/, '#736a52'], [/^leanA$/, '#643217'], [/^leanB$/, '#120702'], [/^(la|lb|lc|ld|le|lf|lg|lh|ra|rb|rc|coil)\d/, '#645f50'], [/^pot/, '#877841'], [/^soil/, '#33230f'],
+  [/^[gpq]\d/, '#3a5e2f'], [/^(gl|pl|ql)\d/, '#2c4a26'], [/^leaf/, '#25300e'], [/^grass$/, '#5c743c'], [/^ground$/, '#3d4817'], [/^under1$/, '#1c0d05'], [/^under2$/, '#5c1c14'], [/^underP5$/, '#3a2a17'], [/bolt|^stud/, '#4a4140'],
+]

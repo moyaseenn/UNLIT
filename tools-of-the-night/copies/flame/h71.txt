@@ -1,0 +1,6 @@
+In line for a test browser: 8 before you. It starts by itself, please don't start it twice.
+1 houses, 1 at once, 7:52:15 AM
+STUCK      65-functions 71s []
+      light 1: the script broke: page.goto: Timeout 60000ms exceeded. on the screen: the page is gone
+
+0 of 1 play to the end, 0 with nothing wrong. 1529 s. .cache/h71/list.md

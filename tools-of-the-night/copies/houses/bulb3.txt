@@ -1,0 +1,22 @@
+In line for a test browser: 4 before you. It starts by itself, please don't start it twice.
+
+=== .cache/look.mjs .cache/small/ten 65-conditions near:7.4:3.6:11 street:21
+65-conditions {"calls":40,"tris":139087,"built":4113,"paintMs":1650,"level":5,"lots":5,"all":118419,"meshMB":9.6}
+.cache/small/ten/65-conditions-near_7_4_3_6_11.png
+.cache/small/ten/65-conditions-street_21.png
+65-conditions {"calls":56,"tris":195741,"built":4113,"paintMs":1650,"level":5,"lots":5,"all":118419,"meshMB":9.6}
+65-strings {"calls":45,"tris":232838,"built":4357,"paintMs":1200,"level":5,"lots":5,"all":174914,"meshMB":14.12}
+.cache/small/ten/65-strings-pose_8_2_13_5_14_5_3_12_9.png
+65-strings {"calls":57,"tris":270238,"built":4357,"paintMs":1200,"level":5,"lots":5,"all":174914,"meshMB":14.12}
+    (44 s)
+
+=== .cache/title.mjs .cache/small/title.jpg
+.cache/small/title.jpg
+    (32 s)
+
+=== .cache/words.mjs .cache/small/words 65-names 1 1,9,16,27,40,140,260,275
+before: []
+0 passenger pictures 330 usually -2 -86 more than 6 dots away in 15 1,2,-6 | 114,1,7 | 306,1,-12 | 307,1,-11 | 308,1,-10 | 309,1,-9 | 310,1,-8 | 311,1,-8
+65-names 1 WORDS LEAVE THEIR SIGN by 12 dots
+    (53 s)
+finished

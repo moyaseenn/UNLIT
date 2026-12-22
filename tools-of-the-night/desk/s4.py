@@ -1,0 +1,11 @@
+from lib import F
+f=F('66-stacks')
+f.r("with the lower one minus the top one. Return the number","with the lower one minus the top. Return the number")
+f.w()
+f=F('66-queues')
+f.r("I left those out once, and by my book the night was over at ten.","I left those out once, and my whole night came out short.")
+f.r("Each `BUS` takes up to `seats` people from the front. Return one list for every `BUS`, with the names it took. A bus leaves even if nobody gets on.","Each `BUS` takes up to `seats` people from the front, and leaves even if nobody gets on. Return one list of names for every `BUS`.")
+f.r("forgets who has heard it but has not called yet, so somebody is there twice","only counts people once they call, so somebody hears it twice")
+f.r("""{ call: 'still_here([["Ana", "Ben", "Cleo"], ["Dov"], [], []])', want: ['Ben', 'Cleo', 'Dov'] }""","""{ call: 'still_here([["Ana", "Ben"], [], ["Cleo"]])', want: ['Ben', 'Cleo'] }""")
+f.r("'Ben, Cleo, Dov. And after them, I suppose. Well. Me.'","'Ben, Cleo. And after them, I suppose. Well. Me.'")
+f.w()

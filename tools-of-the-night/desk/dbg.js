@@ -1,0 +1,4 @@
+(()=>{const st=window.stage,gl=st.r.getContext();const out=[];const seen=new Set();
+const od=gl.drawElements.bind(gl);while(gl.getError());
+gl.drawElements=(...a)=>{od(...a);const e=gl.getError();if(e){const p=gl.getParameter(gl.CURRENT_PROGRAM);if(seen.has(p))return;seen.add(p);const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);const r=[];for(let i=0;i<n;i++){const u=gl.getActiveUniform(p,i);if([gl.SAMPLER_2D,gl.SAMPLER_2D_SHADOW,gl.SAMPLER_2D_ARRAY].includes(u.type)){const unit=gl.getUniform(p,gl.getUniformLocation(p,u.name));gl.activeTexture(gl.TEXTURE0+unit);const t2=gl.getParameter(gl.TEXTURE_BINDING_2D),ta=gl.getParameter(gl.TEXTURE_BINDING_2D_ARRAY);let cm=null;if(t2)cm=gl.getTexParameter(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE);r.push([u.name,u.type==gl.SAMPLER_2D_SHADOW?'shadow':u.type==gl.SAMPLER_2D?'2d':'arr',unit,!!t2,!!ta,cm])}}out.push([e,r])}};
+st.render(3);return out})()

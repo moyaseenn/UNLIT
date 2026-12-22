@@ -1,0 +1,2 @@
+S=/private/tmp/claude-501/s/257038339302/scratchpad; mkdir -p $S/t
+for f in /Users/yaseenmo/.claude/projects/-Users-yaseenmo-Library-Application-Support-Claude-scratch-workspaces-ffc2bbaa*/e524338e*/tool-results/webfetch-*.pdf; do o=$S/t/$(basename "$f" .pdf | cut -d- -f3).txt; [ -s $o ] || { osascript -l JavaScript $S/pdf.js "$f" $o >/dev/null 2>$S/err; echo "$o $(wc -w <$o) | $(grep -E '[A-Za-z]{4}' $o | head -3 | tr '\n' ' ' | cut -c1-150)"; }; done

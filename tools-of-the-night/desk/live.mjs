@@ -1,0 +1,16 @@
+// live.mjs plan.json : the world bench of my live copy (4173). plan: { page, size, pre?: js, shots: [{ run?: seconds, js?, out?, crop? }] }  each shot first runs the world for so long (60 steps a second), then takes a picture
+import { chromium } from '/Users/yaseenmo/Developer/unlit/node_modules/playwright/index.mjs'
+import { readFileSync, writeFileSync } from 'node:fs'; import { spawn } from 'node:child_process'
+const plan = JSON.parse(readFileSync(process.argv[2], 'utf8')), [w, h] = plan.size ?? [1280, 720]
+const b = await chromium.launch({ args: ['--use-angle=metal'] }), p = await b.newPage({ viewport: { width: w, height: h } })
+p.on('pageerror', e => console.log('page error:', String(e.stack ?? e).slice(0, 700))); p.on('console', m => { if (['error', 'warning'].includes(m.type())) console.log(m.type(), m.text().slice(0, 700)) })
+try {
+  await p.goto(`http://127.0.0.1:${plan.port ?? 4194}/dev/world.html?hold&${plan.page}`); await p.waitForFunction(() => window.ready, null, { timeout: 25000 }); await p.waitForTimeout(plan.wait ?? 700)
+  await p.evaluate(() => { window.CAM = (d = 6, fov = 17, look = 0.85, ahead = 0.25) => { const W = window.world, p = W.kid.group.position, f = W.island.strip.frame(W.body.x), c = W.camera, q = W.body.face * ahead; c.position.set(p.x - f.tz * d + f.tx * q, p.y + look + 0.1, p.z + f.tx * d + f.tz * q); c.fov = fov; c.updateProjectionMatrix(); c.lookAt(p.x + f.tx * q, p.y + look, p.z + f.tz * q); c.updateMatrixWorld(); W.ink.render(W.scene, c, W.town, W.walk.s, W.clock) } })
+  if (plan.pre) console.log(JSON.stringify(await p.evaluate(s => new Function(s)(), plan.pre)))
+  const shot = async s => { const r = await p.evaluate(s => { const n = Math.round((s.run ?? 0) * 60); for (let i = 0; i < n; i++) { if (s.each) new Function('i', s.each)(i); window.world.update(1 / 60, window.keys) } const back = s.js ? new Function(s.js)() : undefined; if (!s.out && !s.film) return { back }; if (s.view) { const c = window.world.camera, W = window.world; c.position.set(...s.view.eye); c.fov = s.view.fov ?? c.fov; c.updateProjectionMatrix(); c.lookAt(...s.view.look); c.updateMatrixWorld(); W.animalsAt?.(c); W.ink.render(W.scene, c, W.town, W.walk?.s ?? 0, W.clock) } return { back, png: window.world.ink.gl.domElement.toDataURL('image/png').slice(22) } }, s); if (r.back !== undefined) console.log(JSON.stringify(r.back).slice(0, 1500)); return r.png }
+  for (const s of plan.shots) {
+    if (s.film) { const ff = spawn('/opt/homebrew/bin/ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(s.fps ?? 30), '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '17', '-preset', 'medium', '-movflags', '+faststart', s.film], { stdio: ['pipe', 'inherit', 'inherit'] }); for (let i = 0; i < s.seconds * (s.fps ?? 30); i++) { const png = Buffer.from(await shot({ film: 1, run: 1 / (s.fps ?? 30), each: s.each, js: s.cam ?? (i ? undefined : s.js) }), 'base64'); if (!ff.stdin.write(png)) await new Promise(r => ff.stdin.once('drain', r)) } ff.stdin.end(); await new Promise(r => ff.on('close', r)); continue }
+    const png = await shot(s); if (s.out) writeFileSync(s.out, Buffer.from(png, 'base64'))
+  }
+} finally { await b.close() }

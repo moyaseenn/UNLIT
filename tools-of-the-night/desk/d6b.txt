@@ -1,0 +1,736 @@
+
+=================== 66-dfs The Cave Guide (Elspeth)
+
+--- floor0 [own] function
+ GLIM I sweep a house. A door I reach is a door I go through.
+ CARRY  [[3,2,"value","attic","hall"],[3,3,"value","attic","den"],[3,4,"value","hall","den"]]  
+    doors = {"hall": ["den", "attic"], "den": ["pantry"]}
+    def sweep(room):
+        print(room)
+        for door in doors.get(room, []):
+            sweep(door)
+    sweep("hall")
+ GLIM The attic was second from the start. It waited until the den was done.
+ ASK I skipped a cave on Tuesday. They still talk about it.
+ JOB Finish `tour(graph, start)`. In every cave, take the tunnels in order. Finish everything behind one tunnel before you try the next. Never enter a cave twice. Return the caves in the order you enter them.
+ GIVEN graph=for each cave, where its tunnels lead | start=the cave you walk in through
+ STARTER
+    def tour(graph, start):
+        out = []      # the caves, in order
+        seen = set()  # the caves you have been in
+    
+        def visit(u):
+            pass
+    
+        visit(start)
+        return out
+ N>  tour([[1, 2], [3], [4], [], []], 0) => [0,1,3,2,4]
+ N>  tour([[2, 1], [3], [3, 0], [4], []], 0) => [0,2,3,4,1]
+ ANSWER
+    def tour(graph, start):
+        out = []
+        seen = set()
+    
+        def visit(u):
+            if u in seen:
+                return
+            seen.add(u)
+            out.append(u)
+            for v in graph[u]:
+                visit(v)
+    
+        visit(start)
+        return out
+ SLIPS looks into every near cave first and leaves the deep ones for later | never asks if you have been here, so two caves can go round forever | writes a cave down on the way out, not on the way in
+ SCRAP
+    stairs = [[1, 2], [2], [0]]
+    been = set()
+    def climb(u):
+        if u in been:
+            print(u, "again")
+            return
+        been.add(u)
+        for v in stairs[u]:
+            climb(v)
+    climb(0)
+    print(len(been), "landings")
+  n1 Have I been here? Ask that first, at the mouth of every cave. I asked it last, for three days.
+  n2 Write the cave down, then send your own word into each tunnel. It finds its own way back.
+  n3 if u in ___: ⏎     return ⏎ ___.add(u) ⏎ ___.append(u) ⏎ for v in ___: ⏎     visit(___)
+ DEEP At a fork I take the first tunnel and leave the others for later. In the next cave I do the same, so I go deeper. When a cave has nothing new, that call is finished, and I am back in the cave before it, at its next tunnel. The waiting call remembers which one. Old maps call this depth first.
+ DONE That is the whole tour. Lunch goes in the middle.
+
+--- floor1 [own] function list
+ GLIM Pull one boat, and whatever it is tied to comes along.
+ TOY Three pulls. Make all five boats move.  goal="5 boats moved" 
+    tied = [[3], [4], [], [0], [1]]
+    moved = []
+    def pull(boat):
+        if boat not in moved:
+            moved.append(boat)
+            for other in tied[boat]:
+                pull(other)
+    for boat in [{{0|0..4}}, {{3|0..4}}, {{4|0..4}}]:
+        pull(boat)
+    print(len(moved), "boats moved")
+ GLIM The loose one needed a pull all to itself.
+ ASK One colour of thread for each walk. Which cave gets which?
+ JOB These tunnels go both ways. Caves you can walk between share a thread. Number the threads from 0, in order of their lowest cave. Write `threads(graph)`. Return each cave's thread number, in cave order.
+ GIVEN graph=for each cave, where its tunnels lead
+ N>  threads([[2], [3], [0], [1]]) => [0,1,0,1]
+ N>  threads([[2], [3], [0], [1], []]) => [0,1,0,1,2]
+ ANSWER
+    def threads(graph):
+        thread = [None] * len(graph)
+    
+        def walk(u, number):
+            if thread[u] is None:
+                thread[u] = number
+                for v in graph[u]:
+                    walk(v, number)
+    
+        count = 0
+        for u in range(len(graph)):
+            if thread[u] is None:
+                walk(u, count)
+                count += 1
+        return thread
+ SLIPS threads the caves next door and stops, though the tunnels go on | uses the number of the cave, so some thread numbers are skipped | takes a new number for every cave, even one that has a thread
+ SCRAP
+    tied = [[2], [], [0]]
+    flag = [None] * 3
+    def hang(boat, word):
+        if flag[boat] is None:
+            flag[boat] = word
+            for other in tied[boat]:
+                hang(other, word)
+    hang(0, "red")
+    print(flag)
+  n1 One walk only gets to what hangs together. So go past all the caves, in order, and look in each.
+  n2 No thread in it? Take a new number, and carry that number with you on the whole walk.
+  n3 thread = [None] * ___ ⏎ def walk(u, number): ⏎     if thread[u] is ___: ⏎         thread[u] = ___ ⏎         for v in graph[u]: ⏎             walk(___, ___) ⏎ count = 0 ⏎ for u in range(___): ⏎     if ___: ⏎         walk(u, ___) ⏎         count += 1 ⏎ return ___
+ DEEP One walk reaches everything that hangs together and nothing else. So I go past the caves in order. If a cave has a number, an earlier walk came through, and I leave it. If it has none, no walk so far could get there. It starts the next thread, and every cave on that walk gets the same number.
+ DONE The wool shop thinks I am knitting a scarf.
+
+--- floor2 [own] function
+ GLIM Going in, I add the room to my trail. Going out, I remove it.
+ LEAP    ["hall False\nden False\nyard False\nyard True","hall False\nden False\nyard False\nyard False","hall False\nden False\nyard False"] R1 I came twice, but I had left in between. That is no circle.
+    leads = {"hall": ["den", "yard"], "den": ["yard"], "yard": []}
+    trail = []
+    def go(room):
+        print(room, room in trail)
+        trail.append(room)
+        for other in leads[room]:
+            go(other)
+        trail.pop()
+    go("hall")
+ GLIM Been here before is one thing. Still in here is another.
+ ASK These ones are slides. One way. I once met my own thread.
+ JOB Finish `circle(graph)`. Return `True` if you can slide out of some cave and end up back in it. Otherwise return `False`. Getting to one cave by two different ways is no circle.
+ GIVEN graph=for each cave, where its slides lead
+ STARTER
+    def circle(graph):
+        # 0 new, 1 still inside, 2 done
+        state = [0] * len(graph)
+    
+        def visit(u):
+            pass
+    
+        for u in range(len(graph)):
+            if visit(u):
+                return True
+        return False
+ N>  circle([[1], [2], [0]]) => true
+ N>  circle([[1, 2], [3], [3], []]) => false
+ ANSWER
+    def circle(graph):
+        state = [0] * len(graph)
+    
+        def visit(u):
+            if state[u] == 1:
+                return True
+            if state[u] == 2:
+                return False
+            state[u] = 1
+            for v in graph[u]:
+                if visit(v):
+                    return True
+            state[u] = 2
+            return False
+    
+        for u in range(len(graph)):
+            if visit(u):
+                return True
+        return False
+ SLIPS calls any cave it has seen before a circle, even one it has left | thinks a slide to a lower number must be a slide back | gives its answer after the first slide and never tries the others | looks only behind cave 0, and a circle can be anywhere
+ SCRAP
+    rooms = [[1, 2], [], [3], []]
+    def cat(u):
+        if u == 3:
+            return True
+        for v in rooms[u]:
+            if cat(v):
+                return True
+        return False
+    print(cat(0), cat(1))
+  n1 Thread on the floor: you are still inside. Thread wound up: you left. Only the first one is trouble.
+  n2 `return cat(v)` would give up after one tunnel. Only a yes may stop you. A no means try the next.
+  n3 if state[u] == ___: ⏎     return True ⏎ if state[u] == ___: ⏎     return False ⏎ state[u] = ___ ⏎ for v in graph[u]: ⏎     if visit(v): ⏎         return ___ ⏎ state[u] = ___ ⏎ return ___
+ DEEP Two slides may end in the same cave. That is no circle. A circle is when I slide into a cave where my own thread still lies on the floor. So each cave has a number. `0` is new. `1` means I am still inside, thread and all. `2` means done, and nothing behind it leads back.
+ DONE Then that one gets a sign. And a bench.
+
+--- beacon [66-dfs/b1] function
+ ASK The old lamplighter left a lamp down there. No dead ends, please.
+ JOB Write `route(paths, start, goal)`. Always take the first untried tunnel. Never enter a cave twice. At a dead end, turn back. Return the caves from `start` to `goal`, without the dead ends. No way there: `[]`.
+ GIVEN paths=for each cave, where its tunnels lead | start=where you walk in | goal=the cave with the lamp
+ STARTER
+    def route(paths, start, goal):
+        
+ N>  route([[1, 2], [3], [4], [], []], 0, 4) => [0,2,4]
+ N>  route([[1, 3], [2], [3], []], 0, 3) => [0,1,2,3]
+ ANSWER
+    def route(paths, start, goal):
+        way = []
+        seen = set()
+        def walk(u):
+            seen.add(u)
+            way.append(u)
+            if u == goal:
+                return True
+            for v in paths[u]:
+                if v not in seen and walk(v):
+                    return True
+            way.pop()
+            return False
+        walk(start)
+        return way
+ SLIPS never takes a dead end back off the route | finds the route with the fewest paths instead of the first one tried | checks for goal only among the next spots, so starting on goal is missed | forgets the seen record, so a loop of paths goes round forever
+ DONE There it hangs. With a thread on it. Not mine.
+
+--- return0 [66-dfs/b5] function WHO A boy in new boots
+ ASK Mum says one jump per puddle. How many puddles are there?
+ JOB `#` is water, `.` is dry. Water that touches up, down, left or right is one puddle. Corners do not count. Write `puddles(lot)`. Return how many puddles there are. No rows: `0`.
+ GIVEN lot=one piece of writing per row
+ STARTER
+    def puddles(lot):
+        
+ N>  puddles(["##..", "#...", "..##"]) => 2
+ N>  puddles(["#.", ".#"]) => 2
+ ANSWER
+    def puddles(lot):
+        seen = set()
+        def soak(r, c):
+            if r < 0 or r >= len(lot) or c < 0 or c >= len(lot[r]):
+                return
+            if lot[r][c] != "#" or (r, c) in seen:
+                return
+            seen.add((r, c))
+            soak(r - 1, c)
+            soak(r + 1, c)
+            soak(r, c - 1)
+            soak(r, c + 1)
+        count = 0
+        for r in range(len(lot)):
+            for c in range(len(lot[r])):
+                if lot[r][c] == "#" and (r, c) not in seen:
+                    count += 1
+                    soak(r, c)
+        return count
+ SLIPS joins squares that touch at a corner too | checks only the far edges, so position -1 wraps round to the other side | starts a puddle at any water square whose upper and left squares are dry | counts the water squares, not the puddles
+ DONE Done. She never said how high the jumps could be.
+
+--- return1 [own] function list WHO A cook with a plan
+ ASK Dough first. But before that the oven. But before that the wood.
+ JOB Write `plan(needs)`. Go through steps 0, 1, 2 and so on, each once. If a step needs others, do those first, in the order listed. Return the order. If needs go in a circle: `[]`.
+ GIVEN needs=for each step, what it needs first
+ N>  plan([[2, 1], [], [3], []]) => [3,2,1,0]
+ N>  plan([[1, 2], [], [3], []]) => [1,3,2,0]
+ ANSWER
+    def plan(needs):
+        state = [0] * len(needs)
+        order = []
+    
+        def do(u):
+            if state[u] == 1:
+                return False
+            if state[u] == 0:
+                state[u] = 1
+                for v in needs[u]:
+                    if not do(v):
+                        return False
+                state[u] = 2
+                order.append(u)
+            return True
+    
+        for u in range(len(needs)):
+            if not do(u):
+                return []
+        return order
+ SLIPS does the lowest step that is ready, not the one needed next | does a step before the things it needs | never notices two steps that wait for each other
+ DONE So it starts with washing up. It always does.
+
+--- return2 [own] function list WHO A hotel caretaker
+ ASK Every key is safe. Every key is in a locked room.
+ JOB Room 0 is open, all the others are locked. Row `i` of `keys` lists the keys lying in room `i`. Write `shut(keys)`. Return the rooms you can never open, lowest first.
+ GIVEN keys=which rooms the keys inside open
+ N>  shut([[2], [1], [0], [2, 1], []]) => [1,3,4]
+ N>  shut([[2], [1], [0, 3], [2, 1], []]) => [4]
+ ANSWER
+    def shut(keys):
+        opened = set()
+    
+        def go(room):
+            if room not in opened:
+                opened.add(room)
+                for other in keys[room]:
+                    go(other)
+    
+        go(0)
+        return [room for room in range(len(keys)) if room not in opened]
+ SLIPS counts a key that lies behind a door nobody can open | goes past the doors once and never comes back with the new keys | stops after the first room and leaves its keys unused
+ DONE Somebody is asleep in room 4. Lucky man.
+
+=================== 66-dijkstra The Courier's Den (Rafa)
+
+--- floor0 [own] function
+ GLIM Getting to the Well cost 2 coins. Two boats leave from there.
+ CARRY  [[3,1,"value","4","13"],[4,1,"road"],[4,2,"road"]]  
+    fares = {"Pier": 9, "Well": 2, "Baths": 7}
+    for stop, coins in [["Pier", 4], ["Baths", 6]]:
+        new = fares["Well"] + coins
+        if new < fares[stop]:
+            fares[stop] = new
+    print(fares["Pier"], fares["Baths"])
+ GLIM Changing boats was cheaper for one of them. The other fare stays.
+ ASK The board says eight minutes to the baths. From here I could
+ JOB Write `via(times, here, roads)`. For each road, add its minutes to the time at `here`. If that is less than the board says, or the board says `None`, write it on the board. Return `times`.
+ GIVEN times=the board: best minutes to each door | here=the door he stands at | roads=`[door, minutes]` for each road from here
+ STARTER
+    def via(times, here, roads):
+        pass
+ N>  via([0, 8, 3], 2, [[1, 4]]) => [0,7,3]
+ N>  via([0, 5, 3, None], 2, [[1, 4], [3, 2]]) => [0,5,3,5]
+ ANSWER
+    def via(times, here, roads):
+        for door, minutes in roads:
+            new = times[here] + minutes
+            if times[door] is None or new < times[door]:
+                times[door] = new
+        return times
+ SLIPS forgets the minutes it took to get here | writes the new time down even when the old one was quicker | takes 0 minutes for a door nobody has reached
+ SCRAP
+    record = [12, None, 9]
+    for lane, seconds in [[0, 10], [1, 14], [2, 11]]:
+        if record[lane] is None or seconds < record[lane]:
+            record[lane] = seconds
+    print(record)
+  n1 Nobody starts out standing at `here`. First you had to get there, and that took minutes too.
+  n2 `None` cannot be held against a number. Ask about `None` first, and about quicker second.
+  n3 for door, minutes in ___: ⏎     new = times[___] + ___ ⏎     if times[door] is ___ or new < ___: ⏎         times[door] = ___ ⏎ return times
+ DEEP The board does not say how long a road is. It says how long the best way so far takes, right from the start. So a way through here costs the time for here, and then the road on top. If that beats what the board says for the other door, I write over it. If not, I leave it.
+ DONE Seven, not eight. I use that minute for breakfast.
+
+--- floor1 [own] function list
+ GLIM Fish was 7. Then somebody sold it for 3.
+ LEAP    ["3 fish\n5 soap","3 fish\n7 fish\n5 soap","3 fish\n5 soap\n7 fish"] R2 A better price does not remove the old one. It comes out later.
+    import heapq
+    pile = [[7, "fish"]]
+    heapq.heappush(pile, [3, "fish"])
+    heapq.heappush(pile, [5, "soap"])
+    while pile:
+        price, thing = heapq.heappop(pile)
+        print(price, thing)
+ GLIM I never tear up a note. Somebody has to see that it is old.
+ ASK Every door hands me more notes. Some are old. Which first?
+ JOB Finish `trips(pile, more)`. Take notes off `pile`, smallest first, until none are left. If he has been to that door, drop it. If not, he goes, and `more[door]` joins the pile. Return his doors in order.
+ GIVEN pile=`[minutes, door]` notes, in no order | more=the notes he gets at each door
+ STARTER
+    import heapq
+    
+    def trips(pile, more):
+        heapq.heapify(pile)
+        been = set()
+        out = []
+    
+        return out
+ N>  trips([[9, 1], [5, 3], [2, 2]], [[], [], [[6, 0]], []]) => [2,3,0,1]
+ N>  trips([[9, 1], [5, 3], [2, 2]], [[], [], [[3, 1]], []]) => [2,1,3]
+ ANSWER
+    import heapq
+    
+    def trips(pile, more):
+        heapq.heapify(pile)
+        been = set()
+        out = []
+        while pile:
+            minutes, door = heapq.heappop(pile)
+            if door in been:
+                continue
+            been.add(door)
+            out.append(door)
+            for note in more[door]:
+                heapq.heappush(pile, note)
+        return out
+ SLIPS sorts the pile once and puts the new notes at the bottom | goes home at the first old note, with good ones still waiting | throws away a better note because the door has one already
+ SCRAP
+    import heapq
+    calls = [[5, "cat"], [2, "dog"], [6, "ant"]]
+    heapq.heapify(calls)
+    while calls:
+        minute, pet = heapq.heappop(calls)
+        if pet == "cat":
+            continue
+        print(minute, pet)
+        if pet == "dog":
+            heapq.heappush(calls, [3, "owl"])
+  n1 Smallest note off the top, every time. A new one may be smaller than all the rest.
+  n2 `continue` drops one note and takes the next. `break` goes home. I went home once. People waited.
+  n3 while ___: ⏎     minutes, door = heapq.heappop(___) ⏎     if door in ___: ⏎         continue ⏎     been.add(___) ⏎     out.append(___) ⏎     for note in ___: ⏎         heapq.heappush(pile, ___) ⏎ return out
+ DEEP Sorting the pile once is not enough, because new notes come in while I work. I need the smallest one there is now. A door can have two notes in there. I do not dig for the old one. The better note has the smaller number, so it comes out first. When the old one turns up, I have been there.
+ DONE Look at that. There is a desk under here.
+
+--- floor2 [own] function list
+ GLIM This is night 3. Row 0 holds the roads that leave door 0.
+ SET Start at door 0. How many minutes to each door?   
+ GLIM The road to door 2 takes 8. Through door 1 it takes 4.
+ ASK New town, empty board, one note on the pile. If I only
+ JOB Finish `fastest(roads, start)`. Row `i` of `roads` holds `[door, minutes]` for each road leaving door `i`. Return the fewest minutes from `start` to every door, in door order. `None` when there is no way.
+ GIVEN roads=one row for each door | start=the door he stands at
+ STARTER
+    import heapq
+    
+    def fastest(roads, start):
+        times = [None] * len(roads)
+        times[start] = 0
+        pile = [[0, start]]
+    
+        return times
+ N> town = [[[1, 9], [2, 2]], [], [[1, 5]]] fastest(town, 0) => [0,7,2]
+ N> town = [[[1, 9], [2, 2]], [], [[1, 5]]] fastest(town, 2) => [null,5,0]
+ ANSWER
+    import heapq
+    
+    def fastest(roads, start):
+        times = [None] * len(roads)
+        times[start] = 0
+        pile = [[0, start]]
+        while pile:
+            spent, here = heapq.heappop(pile)
+            for door, minutes in roads[here]:
+                new = spent + minutes
+                if times[door] is None or new < times[door]:
+                    times[door] = new
+                    heapq.heappush(pile, [new, door])
+        return times
+ SLIPS goes on from each door once, before it knows the best time there | goes round the town twice, and a long way needs more than that | keeps the first time it hears, even when a quicker way turns up | counts only the last road and not the way there
+ SCRAP
+    import heapq
+    pile = [[0, 0]]
+    while pile:
+        coins, stair = heapq.heappop(pile)
+        print(coins, stair)
+        if stair < 2:
+            heapq.heappush(pile, [coins + 1, stair + 1])
+            heapq.heappush(pile, [coins + 5, stair + 2])
+  n1 You have both halves already. A board that only gets better, and a pile that gives you the smallest note.
+  n2 Whenever the board gets better, that door goes on the pile. I should have told somebody that.
+  n3 while pile: ⏎     spent, here = ___ ⏎     for door, minutes in roads[___]: ⏎         new = ___ ⏎         if ___: ⏎             times[door] = ___ ⏎             heapq.heappush(pile, [___, door]) ⏎ return times
+ DEEP I always take the smallest note. Say it is 4 minutes, for door 2. Could a quicker way turn up later? It would have to go through some other note on the pile, and they all say 4 or more already. No road gives minutes back. So a door is settled the first time it comes off the pile.
+ DONE I have gone the wrong way since I was twelve.
+
+--- beacon [own] function list
+ ASK Soup from my mother. Who can I get to while it is
+ JOB Row `i` of `roads` holds `[door, minutes]` for each road from door `i`. Write `warm(roads, start, limit)`. Return the doors he can reach in `limit` minutes or less, earliest first, without `start`. On a tie, lower door first.
+ GIVEN roads=one row for each door | start=his mother's door | limit=minutes until the soup is cold
+ N> town = [[[1, 6], [2, 2]], [[3, 2]], [[1, 2]], []] warm(town, 0, 6) => [2,1,3]
+ N> town = [[[1, 6], [2, 2]], [[3, 2]], [[1, 2]], []] warm(town, 0, 5) => [2,1]
+ ANSWER
+    import heapq
+    
+    def warm(roads, start, limit):
+        seen = set()
+        out = []
+        pile = [[0, start]]
+        while pile:
+            spent, here = heapq.heappop(pile)
+            if here in seen or spent > limit:
+                continue
+            seen.add(here)
+            if here != start:
+                out.append(here)
+            for door, minutes in roads[here]:
+                heapq.heappush(pile, [spent + minutes, door])
+        return out
+ SLIPS puts the doors in number order, not in the order he gets there | says the soup is cold when he arrives right at the limit | goes by the fewest roads, not the fewest minutes
+ DONE All warm. She will ask if I ate. Tell her
+
+--- return0 [own] function WHO Somebody in slippers
+ ASK No milk. Which shop is nearest, for a person dressed like this?
+ JOB From stop 0, which of the `shops` takes the fewest minutes to reach? Write `shop(roads, shops)`. Return its number. On a tie, the lower one. If no shop can be reached: `None`.
+ GIVEN roads=for each stop, `[stop, minutes]` per path out | shops=the stops with an open shop
+ N>  shop([[[1, 6], [2, 2]], [], [[3, 3]], []], [1, 3]) => 3
+ N>  shop([[[1, 6], [2, 2]], [], [[3, 4]], []], [1, 3]) => 1
+ ANSWER
+    import heapq
+    
+    def shop(roads, shops):
+        been = set()
+        pile = [[0, 0]]
+        while pile:
+            spent, here = heapq.heappop(pile)
+            if here in been:
+                continue
+            if here in shops:
+                return here
+            been.add(here)
+            for stop, minutes in roads[here]:
+                heapq.heappush(pile, [spent + minutes, stop])
+        return None
+ SLIPS finds the shop with the fewest paths, not the fewest minutes | goes on from a stop before it knows the best time there | looks only at shops one path away
+ DONE They had milk. They also had opinions about the slippers.
+
+--- return1 [own] function WHO An egg seller
+ ASK Small bumps are fine. One big one and I am sticky.
+ JOB A way is as bad as its biggest bump. Write `bump(roads, start, goal)`. Find the way from `start` to `goal` whose biggest bump is smallest. Return that bump. If there is no way: `None`.
+ GIVEN roads=for each stop, `[stop, bump]` per road out | start=where the cart is | goal=where the eggs are wanted
+ N>  bump([[[1, 6], [2, 8]], [[3, 7]], [[3, 1]], []], 0, 3) => 7
+ N>  bump([[[1, 6], [2, 5]], [[3, 7]], [[3, 1]], []], 0, 3) => 5
+ ANSWER
+    import heapq
+    
+    def bump(roads, start, goal):
+        been = set()
+        pile = [[0, start]]
+        while pile:
+            worst, here = heapq.heappop(pile)
+            if here == goal:
+                return worst
+            if here in been:
+                continue
+            been.add(here)
+            for stop, size in roads[here]:
+                heapq.heappush(pile, [max(worst, size), stop])
+        return None
+ SLIPS adds the bumps up, though only the biggest one breaks eggs | picks the way with the fewest bumps in all, then looks for its worst | remembers only the last bump and not the one before
+ DONE One cracked. That one was lunch anyway.
+
+--- return2 [own] function list WHO A midwife with a bag
+ ASK Do not tell me how long. Tell me where to turn.
+ JOB Write `way(roads, start, goal)`. Return the doors on the quickest way, `start` first and `goal` last. There is never more than one quickest way. If there is no way at all: `[]`.
+ GIVEN roads=for each door, `[door, minutes]` per road out | start=her own door | goal=the door where they wait
+ N>  way([[[1, 9], [2, 2]], [[3, 1]], [[1, 3]], []], 0, 3) => [0,2,1,3]
+ N>  way([[[1, 4], [2, 2]], [[3, 1]], [[1, 3]], []], 0, 3) => [0,1,3]
+ ANSWER
+    import heapq
+    
+    def way(roads, start, goal):
+        been = set()
+        pile = [[0, start, [start]]]
+        while pile:
+            spent, here, doors = heapq.heappop(pile)
+            if here == goal:
+                return doors
+            if here in been:
+                continue
+            been.add(here)
+            for door, minutes in roads[here]:
+                heapq.heappush(pile, [spent + minutes, door, doors + [door]])
+        return []
+ SLIPS finds the way with the fewest doors, not the fewest minutes | names every door it tried, also the ones off the way | walks it from the goal back and forgets to turn it round
+ DONE The baby waited. Very polite, for a first meeting.
+
+=================== 66-parallel The Deep Bakery (Ada and Ona)
+
+--- floor0 [own] function
+ GLIM They all start at once. Teo has two things to put on.
+ TOY Three people get dressed. Get everybody out at minute 5.  goal="everybody out at minute 5" 
+    mia = {{4|1..9}}
+    teo = {{6|1..9}} + {{3|1..9}}
+    lou = 5
+    print("everybody out at minute", max(mia, teo, lou))
+ GLIM Nobody cares how quick Mia is. The door waits for the last one.
+ ASK One oven is plenty. Many are quicker. How much quicker, then?
+ JOB Each list in `lanes` is one oven's trays, baked one after another. All ovens start together. Write `saved(lanes)`. Return how many minutes sooner they finish than one oven baking every tray. No ovens: `0`.
+ GIVEN lanes=for each oven, the minutes per tray
+ N>  saved([[4, 1], [6, 3], [2]]) => 7
+ N>  saved([[4, 1], [], [2]]) => 2
+ ANSWER
+    def saved(lanes):
+        together = 0
+        longest = 0
+        for lane in lanes:
+            minutes = sum(lane)
+            together += minutes
+            longest = max(longest, minutes)
+        return together - longest
+ SLIPS says when the last oven is done, not how much sooner that is | waits for the slowest tray, though the oven has more trays | waits for the first oven, whichever one is slowest
+ SCRAP
+    bags = [[3, 2], [], [1, 7]]
+    for bag in bags:
+        print(sum(bag))
+    
+    tallest = 0
+    for height in [4, 9, 6]:
+        tallest = max(tallest, height)
+    print(tallest)
+  n1 Trays in one oven wait for each other, so add those. Ovens wait for nobody. I envied them.
+  n2 Every oven has one total. All of them together is one number. The biggest of them is the other.
+  n3 together = 0 ⏎ longest = 0 ⏎ for lane in ___: ⏎     minutes = sum(___) ⏎     together += ___ ⏎     longest = max(___, ___) ⏎ return ___ - ___
+ DEEP Inside one oven there is a line. A tray waits for the tray before it, so those minutes add up. Two ovens side by side do not wait for each other. Both bake at once, so you only wait for the last one. With a single oven, every tray would stand in the same line, and all the minutes would add up.
+ DONE Seven. I said seven. You said eight. I meant seven.
+
+--- floor1 [own] function list
+ GLIM Three tills. Everybody who comes picks the shortest line.
+ CARRY  [[4,1,"value","2","0"],[4,2,"value","1","4"],[6,1,"value","[5, 11, 4]","[11, 5, 4]"]]  
+    tills = [5, 2, 4]
+    for bags in [3, 6]:
+        least = min(tills)
+        spot = tills.index(least)
+        tills[spot] += bags
+    print(tills)
+ GLIM The second time another line was the shortest. So I look every time.
+ ASK Next tray. Take the left oven. Take the empty one.
+ JOB All ovens start empty. Each tray, in order, goes to the oven with the fewest minutes so far. On a tie, the first of them. Write `share(trays, count)`. Return each tray's oven, counting from 0.
+ GIVEN trays=the minutes each tray needs | count=how many ovens, at least one
+ N>  share([4, 2, 3, 1], 2) => [0,1,1,0]
+ N>  share([4, 2, 3, 1], 3) => [0,1,2,1]
+ ANSWER
+    def share(trays, count):
+        loads = [0] * count
+        places = []
+        for tray in trays:
+            spot = loads.index(min(loads))
+            loads[spot] += tray
+            places.append(spot)
+        return places
+ SLIPS goes round the ovens in turn, however full they are | never adds the tray, so the first oven always looks empty | takes the last oven on a tie, not the first
+ SCRAP
+    boats = [0] * 3
+    boats[1] += 4
+    boats[0] += 2
+    print(boats)
+    print(min(boats))
+    print(boats.index(min(boats)))
+  n1 Every oven starts at nothing. Then one tray at a time, and look again each time.
+  n2 You need its number, not its minutes. `index` gives the first one it finds, so ties look after themselves.
+  n3 loads = [0] * ___ ⏎ places = [] ⏎ for tray in ___: ⏎     spot = loads.index(___) ⏎     loads[___] += ___ ⏎     places.append(___) ⏎ return ___
+ DEEP `min` says how many minutes the least busy oven has. It does not say which oven that is. `index` goes along the list and says where that number first turns up, so on a tie the lower oven gets the tray. The tray has to be added before I look for the next one, or every tray lands in the same place.
+ DONE No oven is jealous. One oven is a little jealous.
+
+--- floor2 [own] function list
+ GLIM Two people read one book. A page turns when both are done.
+ LEAP    ["8","11","14"] R1 Every page waits for its slower reader. The empty one waits for nobody.
+    pages = [[2, 5], [], [6, 1]]
+    clock = 0
+    for page in pages:
+        clock += max(page, default=0)
+    print(clock)
+ GLIM One read for 8 minutes, one for 6. Together it took 11.
+ ASK Rolls wait for loaves and go cold. They rest. They go cold.
+ JOB Trays in a load wait for the slowest one. Then the next load starts. An empty load takes `0`. Finish `delays(loads)`. `minutes` is the time for all loads. `waiting` is every tray's waiting added up.
+ GIVEN loads=for each load, the minutes per tray
+ STARTER
+    def delays(loads):
+        minutes = 0
+        waiting = 0
+    
+        return [minutes, waiting]
+ N>  delays([[1, 4], [5, 2]]) => [9,6]
+ N>  delays([[1, 4], []]) => [4,3]
+ ANSWER
+    def delays(loads):
+        minutes = 0
+        waiting = 0
+        for load in loads:
+            slowest = max(load, default=0)
+            minutes += slowest
+            for tray in load:
+                waiting += slowest - tray
+        return [minutes, waiting]
+ SLIPS asks for the slowest tray in a load with no trays | adds up the trays of one load, though they bake together | keeps only the last tray's waiting and forgets the others
+ SCRAP
+    cups = [2, 5, 3]
+    full = max(cups, default=0)
+    for cup in cups:
+        print(full - cup)
+    print(max([], default=0))
+  n1 One load at a time. Find the slowest tray in it and forget the other loads for a moment.
+  n2 A tray waits the slowest minus its own minutes. The slowest waits nothing. `default=0` is for an empty load.
+  n3 for load in ___: ⏎     slowest = max(load, default=___) ⏎     minutes += ___ ⏎     for tray in load: ⏎         waiting += ___ - ___ ⏎ return [minutes, waiting]
+ DEEP If the ovens never had to meet, the longest single oven would decide. But here they meet after every load. So each load costs as much as its slowest tray, and that can be a different oven every time. Add up the slowest ones and you have the minutes. Add up all the gaps below them and you have the waiting.
+ DONE Wasted minutes. Cooling. Wasted. It is called cooling.
+
+--- beacon [own] function
+ ASK Bread by the bell. Light every oven. And who carries the coal?
+ JOB Each tray, in order, goes to the oven with the fewest minutes so far. Write `ovens(trays, limit)`. Return the fewest ovens that finish within `limit` minutes. If no number is enough: `-1`. No trays: `0`.
+ GIVEN trays=the minutes each tray needs, in order | limit=minutes until the bell
+ N>  ovens([5, 3, 4, 2], 7) => 2
+ N>  ovens([4, 4, 4], 6) => 3
+ ANSWER
+    def ovens(trays, limit):
+        if not trays:
+            return 0
+        for count in range(1, len(trays) + 1):
+            loads = [0] * count
+            for tray in trays:
+                loads[loads.index(min(loads))] += tray
+            if max(loads) <= limit:
+                return count
+        return -1
+ SLIPS shares out the minutes as if a tray could be cut in two | calls it late when the last oven finishes right on the limit | puts the big trays in first instead of taking them in order
+ DONE The cat has taken the ovens we did not light.
+
+--- return0 [own] function WHO A little sister
+ ASK We play when everybody has done their jobs. When is that?
+ JOB Each entry in `chores` is `[name, minutes]`. Everyone starts together and does their own chores one after another. Write `all_done(chores)`. It returns the minutes until the last person is done. No chores: `0`.
+ GIVEN chores=who does what, and for how long
+ N>  all_done([["Bo", 3], ["Ana", 6], ["Bo", 4]]) => 7
+ N>  all_done([["Bo", 3], ["Ana", 8], ["Bo", 4]]) => 8
+ ANSWER
+    def all_done(chores):
+        minutes = {}
+        for name, time in chores:
+            minutes[name] = minutes.get(name, 0) + time
+        longest = 0
+        for name in minutes:
+            longest = max(longest, minutes[name])
+        return longest
+ SLIPS keeps only the last chore of each person | waits for the longest chore, not for the person with the most | adds everybody up, as if they took turns
+ DONE My brother is always last. So I went and helped.
+
+--- return1 [66-parallel/b3] function WHO A walking club
+ ASK At every bench we wait for each other. How long is that?
+ JOB Each list in `hikers` is one walker's minutes, stretch by stretch. After each stretch all wait for the last one, then go on. Write `trail_time(hikers)`. Return the minutes for the whole trail. No walkers: `0`.
+ GIVEN hikers=one list for each walker, equally long
+ STARTER
+    def trail_time(hikers):
+        
+ N>  trail_time([[12, 20], [10, 15], [9, 18]]) => 32
+ N>  trail_time([[10, 20], [15, 5]]) => 35
+ ANSWER
+    def trail_time(hikers):
+        total = 0
+        parts = max([len(h) for h in hikers], default=0)
+        for k in range(parts):
+            total += max([h[k] for h in hikers])
+        return total
+ SLIPS takes the biggest hiker total, as if nobody waited between parts | reads each list as one part, so it adds the slowest of each hiker | counts the parts from the first hiker, so no hikers stops with an error | adds the fastest hiker of each part instead of the slowest
+ DONE Long. Nobody walked alone, though.
+
+--- return2 [own] function list WHO A house painter
+ ASK I wait for the wall. The wall waits for the bricks.
+ JOB Job `i` takes `minutes[i]`. It starts the moment every job in `needs[i]` is done, and those have lower numbers. Many jobs can run side by side. Write `ready(minutes, needs)`. Return when each job is done.
+ GIVEN minutes=how long each job takes | needs=for each job, what it waits for
+ N>  ready([3, 5, 2], [[], [], [0, 1]]) => [3,5,7]
+ N>  ready([3, 5, 2], [[], [0], [0, 1]]) => [3,8,10]
+ ANSWER
+    def ready(minutes, needs):
+        done = []
+        for i in range(len(minutes)):
+            start = 0
+            for job in needs[i]:
+                start = max(start, done[job])
+            done.append(start + minutes[i])
+        return done
+ SLIPS adds up the jobs it waits for, though they ran side by side | forgets that those jobs had to wait too | waits only for the last job in the row
+ DONE It is dry. Do not ask to see my elbow.

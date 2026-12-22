@@ -1,0 +1,501 @@
+The Laundry. Pilar: "Mind your head. Tomasz is dripping. Not him. His shirt."
+
+shelf = ["tea", "salt", "soap", "rope"]
+print(shelf[0])
+print(shelf[2])
+n = 2
+print(shelf[n + 1])
+
+Pilar: "Marisol swears hers is on peg two. Go and look."
+THE ORDER: `shirts` is in order, and the pegs are numbered from 0. Show whose shirt hangs on number `peg`. Under it, show whose hangs on the peg before. `peg` is never 0.
+   shirts: whose shirt is on each peg
+   peg: the peg to look at
+
+NIGHT 1
+   already there:
+      shirts = ["Tomasz", "Marisol", "Nura", "Dov"]
+      peg = 2
+   the sign has to say: 
+      Nura
+      Marisol
+
+NIGHT 2
+   already there:
+      shirts = ["Tomasz", "Marisol", "Nura", "Dov"]
+      peg = 1
+   the sign has to say: 
+      Marisol
+      Tomasz
+
+3 more nights stay shuttered until you run it.
+A running program with dials {{start|choices}}. Turn both dials until the last two lines say MOTH.
+bugs = ["ANT", "BEE", "FLY", "MOTH", "WASP"]
+front = {{0|0..4}}
+back = {{-5|-5..-1}}
+print(len(bugs))
+print(bugs[front])
+print(bugs[back])
+
+Pilar: "How many tonight? And who is stuck out at the end?"
+THE ORDER: Two lines: how many `shirts` there are, then whose shirt is last. There is always at least one.
+   shirts: whose shirt is on each peg
+
+NIGHT 1
+   already there:
+      shirts = ["Wen", "Bo", "Dov"]
+   the sign has to say: 
+      3
+      Dov
+
+NIGHT 2
+   already there:
+      shirts = ["Nura"]
+   the sign has to say: 
+      1
+      Nura
+
+3 more nights stay shuttered until you run it.
+Three planks. Which one does this program say?
+keys = ["A", "B", "C", "D", "E"]
+print(keys[1:3])
+print("E" in keys[2:-1])
+
+   A: "['B', 'C', 'D']\nTrue"
+   B: "['B', 'C']\nTrue"
+   C: "['B', 'C']\nFalse"
+   (afterwards: the right one is C. I stop before the second number, from either end. So no E.)
+
+Pilar: "Rain. The roof covers the middle. Is this one dry?"
+THE ORDER: The first and the last of the `shirts` get wet. Show `True` when a shirt between them belongs to `name`, otherwise `False`. One person may have several shirts.
+   shirts: whose shirt is on each peg
+   name: whose shirt we worry about
+
+NIGHT 1
+   already there:
+      shirts = ["Bo", "Dov", "Wen", "Nura"]
+      name = "Dov"
+   the sign has to say: 
+      True
+
+NIGHT 2
+   already there:
+      shirts = ["Bo", "Dov", "Wen", "Nura"]
+      name = "Nura"
+   the sign has to say: 
+      False
+
+4 more nights stay shuttered until you run it.
+Pilar: "The wind took some. Is the one marked N still up?"
+THE ORDER: The wind took the last `lost` of the `shirts`. Two lines: how many still hang, then whose shirt is last now. At least one always stays.
+   shirts: what hung there before the wind
+   lost: how many blew away
+
+NIGHT 1
+   already there:
+      shirts = ["Bo", "Wen", "N", "Dov", "Nura"]
+      lost = 2
+   the sign has to say: 
+      3
+      N
+
+NIGHT 2
+   already there:
+      shirts = ["Bo", "Wen", "N", "Dov", "Nura"]
+      lost = 0
+   the sign has to say: 
+      5
+      Nura
+
+3 more nights stay shuttered until you run it.
+A barber: "Everybody in here says they are first. Now this one too."
+THE ORDER: Show `NEXT` when `name` is first in the `queue`, `WAIT` when they are further back, and `SORRY` when they are not in it at all. Somebody is always waiting.
+   queue: people waiting, first to last
+   name: who is asking
+
+NIGHT 1
+   already there:
+      queue = ["Ava", "Bo", "Cy"]
+      name = "Bo"
+   the sign has to say: 
+      WAIT
+
+NIGHT 2
+   already there:
+      queue = ["Ava", "Bo", "Cy"]
+      name = "Ava"
+   the sign has to say: 
+      NEXT
+
+4 more nights stay shuttered until you run it.
+A cloakroom boy: "The last one out took the wrong coat. Whose was it?"
+THE ORDER: `coats` says whose coat hung on each peg, from peg 0 on. `taken` is the numbers of the pegs that were emptied, in order. Show whose coat went last.
+   coats: whose coat was on each peg
+   taken: pegs, in the order they were emptied
+
+NIGHT 1
+   already there:
+      coats = ["Bo", "Ana", "Ravi", "Lin"]
+      taken = [1, 3, 0]
+   the sign has to say: 
+      Bo
+
+NIGHT 2
+   already there:
+      coats = ["Bo", "Ana", "Ravi", "Lin"]
+      taken = [1, 3, 0, 2]
+   the sign has to say: 
+      Ravi
+
+3 more nights stay shuttered until you run it.
+A scorekeeper: "The first ones are old news. And my board is short."
+THE ORDER: `scores` are in the order they came. Leave out the first `skip`, then show the next `count` as a list. Fewer left? Show those. None left is `[]`.
+   scores: points, in the order they came
+   skip: how many are old news
+   count: how many fit on the board
+
+NIGHT 1
+   already there:
+      scores = [7, 3, 8, 6, 4]
+      skip = 1
+      count = 2
+   the sign has to say: 
+      [3, 8]
+
+NIGHT 2
+   already there:
+      scores = [5, 9, 1, 6]
+      skip = 2
+      count = 3
+   the sign has to say: 
+      [1, 6]
+
+4 more nights stay shuttered until you run it.
+The Bell Tower. Old Yusuf: "The stairs? Two hundred. Oh. You said good evening."
+
+eggs = 5
+for laid in [2, 4]:
+    eggs = eggs + laid
+print(eggs)
+
+Old Yusuf: "My ears gave up counting. How many was that? Speak up."
+THE ORDER: `rings` says how many times each bell rang. Add them all up and show the total once, at the end. When no bell rang, show `0`.
+   rings: how many times each bell rang
+
+NIGHT 1
+   already there:
+      rings = [2, 5, 4]
+   the sign has to say: 
+      11
+
+NIGHT 2
+   already there:
+      rings = []
+   the sign has to say: 
+      0
+
+3 more nights stay shuttered until you run it.
+Three planks. Which one does this program say?
+big_fish = 0
+for fish in [4, 1, 6]:
+    if fish > 3:
+        big_fish += 1
+print(big_fish)
+
+   A: "10"
+   B: "2"
+   C: "1\n1\n2"
+   (afterwards: the right one is B. Every yes adds one, however big the fish is.)
+
+Old Yusuf: "In fog I ring all night. How many nights was that?"
+THE ORDER: `views` says how far he could see, one number for each night. Below `clear` means fog. Exactly `clear` does not. Show how many nights had fog.
+   views: how far he saw each night
+   clear: from here up, there is no fog
+
+NIGHT 1
+   already there:
+      views = [9, 4, 5, 2]
+      clear = 5
+   the sign has to say: 
+      2
+
+NIGHT 2
+   already there:
+      views = []
+      clear = 8
+   the sign has to say: 
+      0
+
+4 more nights stay shuttered until you run it.
+A running program with dials {{start|choices}}. Make it say 3, 5, 7.
+for n in range({{1|0..4}}, {{7|5..10}}, {{1|1..3}}):
+    print(n)
+
+Old Yusuf: "I ring the odd hours. The even ones are my sister's."
+THE ORDER: He rings the odd hours, `1`, `3`, `5` and so on, up to and including `last`. But he always sleeps through hour `nap`. Show the hours he rings, one on each line.
+   last: the last hour of the night
+   nap: the hour he sleeps through
+
+NIGHT 1
+   already there:
+      last = 7
+      nap = 3
+   the sign has to say: 
+      1
+      5
+      7
+
+NIGHT 2
+   already there:
+      last = 6
+      nap = 4
+   the sign has to say: 
+      1
+      3
+      5
+
+3 more nights stay shuttered until you run it.
+Old Yusuf: "Midnight. The whole town counts along under the blankets."
+THE ORDER: `rings` says how many times each bell rings. After each bell, show the count so far. At the end, show `MIDNIGHT` if it is exactly 12, otherwise `NOT YET`. No bells is `NOT YET`.
+   rings: how many times each bell rings
+
+NIGHT 1
+   already there:
+      rings = [3, 4, 5]
+   the sign has to say: 
+      3
+      7
+      12
+      MIDNIGHT
+
+NIGHT 2
+   already there:
+      rings = [2, 2, 3]
+   the sign has to say: 
+      2
+      4
+      7
+      NOT YET
+
+4 more nights stay shuttered until you run it.
+A tram driver: "I only stop where somebody rang. Where is that tonight?"
+THE ORDER: The tram passes `stops` in that order. It halts once at each stop that is in `wanted`. Show where it halts, one on each line, then `DEPOT` at the end.
+   stops: all the stops along the street
+   wanted: stops that somebody rang for
+
+NIGHT 1
+   already there:
+      stops = ["Quay", "Market", "Steps", "Lighthouse"]
+      wanted = ["Steps", "Quay"]
+   the sign has to say: 
+      Quay
+      Steps
+      DEPOT
+
+NIGHT 2
+   already there:
+      stops = ["Quay", "Market", "Steps", "Lighthouse"]
+      wanted = ["Market", "Market", "Market"]
+   the sign has to say: 
+      Market
+      DEPOT
+
+3 more nights stay shuttered until you run it.
+An actor with one suitcase: "A hat, a coat, a nose. How many people can I be?"
+THE ORDER: `choices` says how many things each rack holds. He wears one from every rack. Show how many different outfits there are. 2 hats and 3 coats make 6. No racks is `1`: his own clothes.
+   choices: how many things on each rack
+
+NIGHT 1
+   already there:
+      choices = [2, 3, 4]
+   the sign has to say: 
+      24
+
+NIGHT 2
+   already there:
+      choices = [3, 0, 4]
+   the sign has to say: 
+      0
+
+4 more nights stay shuttered until you run it.
+A man with thin boots: "Every night was awful. How cold was the least awful one?"
+THE ORDER: `temps` is how warm each night was, one number for each. Many are below 0, and -3 is warmer than -8. Show the warmest. There is always at least one night.
+   temps: degrees, one number for each night
+
+NIGHT 1
+   already there:
+      temps = [-8, -3, -5]
+   the sign has to say: 
+      -3
+
+NIGHT 2
+   already there:
+      temps = [2, -4, 6, 1]
+   the sign has to say: 
+      6
+
+4 more nights stay shuttered until you run it.
+The Fare Machine. Greta: "Do not kick her. She remembers everyone who has kicked her."
+
+def twice(n):
+    return n * 2
+
+box = twice(4)
+print(box + 1)
+
+Greta: "You tell her how far. She should hand you a price."
+THE ORDER: Write `fare(km, rate)`. It gives back what the trip costs: `rate` coins for each of the `km` kilometres. Your line goes where `pass` is.
+   km: how long the trip is
+   rate: coins for one kilometre
+
+NIGHT 1
+   they call: fare(6, 3)
+   has to give back: 18
+
+NIGHT 2
+   they call: fare(8, 4)
+   has to give back: 32
+
+3 more nights stay shuttered until you run it.
+
+Already on the wall:
+def fare(km, rate):
+    pass
+Three planks. Which one does this program say?
+def entry(age):
+    if age < 5:
+        return 0
+    return 8
+
+print(entry(3))
+
+   A: "0\n8"
+   B: "8"
+   C: "0"
+   (afterwards: the right one is C. I leave at the first `return` I reach. The 8 never happens.)
+
+Greta: "She hates it when coins are missing. Tell them how many."
+THE ORDER: Write `shortage(need, have)`. It returns how many coins are still missing. When `have` is the same as `need` or more, it returns `0`.
+   need: coins the trip costs
+   have: coins in the slot
+
+NIGHT 1
+   they call: shortage(10, 7)
+   has to give back: 3
+
+NIGHT 2
+   they call: shortage(3, 8)
+   has to give back: 0
+
+3 more nights stay shuttered until you run it.
+
+Already on the wall:
+def shortage(need, have):
+    pass
+A running program with dials {{start|choices}}. Make it say 15 and nothing else.
+def fare(km):
+    {{print|print,return}} (km * 3)
+
+total = fare({{2|1..6}})
+print(total)
+
+Greta: "Some people ride all day. She wants to charge them once."
+THE ORDER: Write `day(rides)`. It returns the price of all the `rides` together. No rides cost `0`. `fare(km)` is there already and gives the price of one ride. Leave it as it is.
+   rides: how long each ride is
+   km: how long one ride is
+
+NIGHT 1
+   they call: day([4, 2])
+   has to give back: 12
+
+NIGHT 2
+   they call: day([12, 1, 1])
+   has to give back: 28
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def fare(km):
+    if km > 9:
+        return 20
+    return 3 + km
+
+def day(rides):
+    pass
+Greta: "Now her voice. In fog she shouts. The neighbours wrote letters."
+THE ORDER: Write `voice(loud, fog, limit)`. It returns how loud she speaks. That is `loud`, or twice as much when `fog` is `True`. But it is never more than `limit`, fog or no fog.
+   loud: how loud she feels tonight
+   fog: True when there is fog
+   limit: the most the neighbours allow
+
+NIGHT 1
+   they call: voice(3, True, 10)
+   has to give back: 6
+
+NIGHT 2
+   they call: voice(12, False, 10)
+   has to give back: 10
+
+5 more nights stay shuttered until you run it.
+
+Already on the wall:
+def voice(loud, fog, limit):
+    pass
+A generous boy: "I told them I would pay. For everybody. Can I?"
+THE ORDER: Write `can_pay(coins, price, friends)`. A ticket costs `price`. It returns `True` when `coins` is enough for all his `friends` and himself, otherwise `False`. Exactly enough is enough.
+   coins: coins in his pocket
+   price: coins for one ticket
+   friends: how many friends came along
+
+NIGHT 1
+   they call: can_pay(30, 5, 4)
+   has to give back: true
+
+NIGHT 2
+   they call: can_pay(18, 4, 4)
+   has to give back: false
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def can_pay(coins, price, friends):
+    pass
+A sleepy commuter: "A month card, or pay every time? I always choose wrong."
+THE ORDER: Write `choose(zones, rides, card)`. `single(zones)` gives the price of one ride. Return `CARD` when the card costs less than paying for all the `rides`. Otherwise, or when both cost the same, return `SINGLE`.
+   zones: zones each ride crosses
+   rides: how many rides this month
+   card: coins for the month card
+
+NIGHT 1
+   they call: choose(2, 4, 16)
+   has to give back: "CARD"
+
+NIGHT 2
+   they call: choose(1, 2, 6)
+   has to give back: "SINGLE"
+
+5 more nights stay shuttered until you run it.
+
+Already on the wall:
+def single(zones):
+    return 1 + zones * 2
+
+def choose(zones, rides, card):
+    pass
+A porter: "One box too heavy and the whole cart stays here."
+THE ORDER: Write `all_fit(loads, limit)`. It returns `True` when every box weighs `limit` or less, and `False` when even one weighs more. No boxes at all is `True`.
+   loads: what each box weighs
+   limit: the most one box may weigh
+
+NIGHT 1
+   they call: all_fit([2, 3, 4], 5)
+   has to give back: true
+
+NIGHT 2
+   they call: all_fit([1, 6], 5)
+   has to give back: false
+
+5 more nights stay shuttered until you run it.
+
+Already on the wall:
+def all_fit(loads, limit):
+    

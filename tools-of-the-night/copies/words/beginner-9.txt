@@ -1,0 +1,6 @@
+House 9 (65-functions), beginner 10:50, 9:19 file
+1 l1 print for return: sign under the board is empty, "where's my 18?" -> say that this sign only shows what's handed back
+2 l3 story says "kilometres", the paper of l1 "kilometers" -> one spelling (US)
+3 l3 "Line 10": had to count to ten -> numbers? (street/builder: stage.numbers)
+4 l4 first try (if fog: return loud * 2 first): What helps? "Work tonight out on paper... leaves one of them out" -> one of what?
+5 l4 second try (limit first): "Line 2 uses loud once. For tonight that is one time too few." wrong and unclear. The Why? sentence belongs first: "Your program asks about the limit first and doubles it afterwards." Help: "return leaves at once. Give loud its new number first, without leaving, and then ask about the limit."

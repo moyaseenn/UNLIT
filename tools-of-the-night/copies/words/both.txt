@@ -1,0 +1,22 @@
+In line for a test browser: 6 before you. It starts by itself, please don't start it twice.
+both [ 7, 98.35 ]
+   Marisol 0 ["down",518,447,714,528,422,559] 139
+   Marisol 1 ["down",633,294,851,375,752,505] 215
+   Marisol 2 ["down",611,447,786,528,515,557] 477
+   {"keys":"EnterGo on","slip":false,"says":"Something blinked out there. It wants to know who we are. Over."} 628
+   {"keys":"EnterGo on","slip":false,"says":"I am Glim. Carry me through. I start at the top line."} 860
+   {"keys":"↑↓Which line?","slip":false,"says":"Where do I go next?"} 1152
+   {"keys":"EnterThat's my answer","slip":true,"says":"What goes on the sign?"} 1666
+   {"keys":"EnterGo on","slip":true,"says":"What goes on the sign?"} 1878
+   {"keys":"EnterGo on","slip":false,"says":"One print, one line. An empty print leaves an empty line."} 2171
+  NEVER document.querySelector(".says")?.showing?.()?.open
+   {"keys":"⌘EnterLight itEscHGive me a hintEscStop writing","slip":false} 2606
+   writing 2609
+   Print 2857
+  NEVER document.querySelector(".says")?.showing?.()?.open
+  NEVER document.querySelector(".says")?.showing?.()?.open
+  NEVER document.querySelector(".says")?.showing?.()?.open
+   In Python's words 3610
+   no bracket 3733
+both 3809 pictures drawn in 104.9 s, 1099 kept
+both ended 0 11:57:15

@@ -1,0 +1,46 @@
+In line for a test browser: 2 before you. It starts by itself, please don't start it twice.
+
+=== .cache/look.mjs .cache/small 65-booleans street:21 near:-3.4:1.8:6 near:3.4:7:6
+.cache/small/65-booleans-street_21.png
+.cache/small/65-booleans-near_-3_4_1_8_6.png
+.cache/small/65-booleans-near_3_4_7_6.png
+    (52 s)
+
+=== .cache/look.mjs .cache/small saltwick-1-rest street:21 near:0:2.4:9 dark
+.cache/small/saltwick-1-rest-street_21.png
+.cache/small/saltwick-1-rest-near_0_2_4_9.png
+.cache/small/saltwick-1-rest-dark.png
+    (37 s)
+
+=== .cache/write.mjs .cache/small/write 65-names 2
+writing: [ 6, 0 ]
+.cache/small/write done
+    (205 s)
+
+=== .cache/look.mjs .cache/small 65-names street:21 near:-3.8:5.4:8 dark whole
+.cache/small/65-names-street_21.png
+.cache/small/65-names-near_-3_8_5_4_8.png
+.cache/small/65-names-dark.png
+.cache/small/65-names-whole.png
+    (42 s)
+
+=== .cache/look.mjs .cache/small 65-loops near:6.4:7:9 whole dark
+.cache/small/65-loops-near_6_4_7_9.png
+.cache/small/65-loops-whole.png
+.cache/small/65-loops-dark.png
+    (44 s)
+
+=== .cache/look.mjs .cache/small 65-types near:-6.4:7:10 whole dark
+.cache/small/65-types-near_-6_4_7_10.png
+.cache/small/65-types-whole.png
+.cache/small/65-types-dark.png
+    (59 s)
+
+=== .cache/look.mjs .cache/small 65-sequences street:21 near:6.4:6.5:9
+.cache/small/65-sequences-street_21.png
+.cache/small/65-sequences-near_6_4_6_5_9.png
+    (46 s)
+
+=== .cache/look.mjs .cache/small 65-functions dark
+.cache/small/65-functions-dark.png
+    (31 s)

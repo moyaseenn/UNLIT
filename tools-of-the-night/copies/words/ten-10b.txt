@@ -1,0 +1,16 @@
+## 65-types floor0
+print(found)
+print(int(found))
+## 65-types floor2
+coins = 0
+for thing in pockets:
+    if thing == int:
+        coins = coins + thing
+print(coins)
+## 65-types beacon
+if found == claim:
+    print("YOURS")
+elif type(found) == type(claim):
+    print("NOT YOURS")
+else:
+    print("WRONG KIND")

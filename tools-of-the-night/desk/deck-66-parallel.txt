@@ -1,0 +1,348 @@
+66-parallel · Balance parallel work
+why it matters: How can the total work stay the same while the finish time changes?
+the thought: "Distinguish total work from a worker’s own load. Explain how an uneven distribution changes the final finish time."
+  Worker: One resource that handles its own jobs in sequence.
+  Elapsed time: Time from the first start until the last finish.
+  Barrier: A point where everyone waits until the whole group is ready.
+
+== 66-parallel/0 · Find the bottleneck · guided · function
+  old words (never copy): Each list in `lanes` has one worker's job times. Return the minutes until every worker finishes. Empty lanes and no workers take zero minutes.
+  example:
+      robots = [[3, 2], [4], [1, 7]]
+      longest = 0
+      for jobs in robots:
+          longest = max(longest, sum(jobs))
+          print(sum(jobs), longest)
+    gives "5 5\n4 5\n8 8"
+  starter:
+      def elapsed(lanes):
+          pass
+    night: call elapsed([[4, 6], [1]]) · wants 10
+    night: call elapsed([]) · wants 0
+    night: call elapsed([[], [7], []]) · wants 7
+    night: call elapsed([[3, 1], [2, 2]]) · wants 4
+    night: call elapsed([[5], [1, 3, 2]]) · wants 6
+  answer:
+      def elapsed(lanes):
+          longest = 0
+          for lane in lanes:
+              longest = max(longest, sum(lane))
+          return longest
+
+== 66-parallel/1 · Route the next job · guided · function
+  old words (never copy): `workers` is how many workers there are. Each starts with a load of 0. Give each time in `jobs`, in order, to the worker with the smallest load, and add it to that load. A tie goes to the lowest index. Return the final loads in index order. There is at least one worker.
+  example:
+      lines = [5, 2, 4, 2]
+      print(min(lines))
+      spot = lines.index(min(lines))
+      print(spot)
+      lines[spot] += 3
+      print(lines)
+    gives "2\n1\n[5, 5, 4, 2]"
+  starter:
+      def distribute(jobs, workers):
+          pass
+    night: call distribute([4, 2, 3, 1], 2) · wants [5,5]
+    night: call distribute([], 3) · wants [0,0,0]
+    night: call distribute([2, 2, 5], 2) · wants [7,2]
+    night: call distribute([1, 3], 4) · wants [1,3,0,0]
+    night: call distribute([8, 3, 2], 1) · wants [13]
+  answer:
+      def distribute(jobs, workers):
+          loads = [0] * workers
+          for job in jobs:
+              i = loads.index(min(loads))
+              loads[i] += job
+          return loads
+
+== 66-parallel/2 · Wait for each wave · guided · function
+  old words (never copy): Each list in `waves` gives the workers’ times for one wave. The next wave waits for everyone. Return `[elapsed, total_idle]` for all waves. Add up the time each worker spends waiting. Empty waves take zero time.
+  example:
+      arrive = [2, 5, 3]
+      leave = max(arrive, default=0)
+      waits = [leave - t for t in arrive]
+      print(leave, waits, sum(waits))
+      print(max([], default=0))
+    gives "5 [3, 0, 2] 5\n0"
+  starter:
+      def delays(waves):
+          elapsed = 0
+          idle = 0
+          pass
+    night: call delays([[1, 4], [5, 2]]) · wants [9,6]
+    night: call delays([]) · wants [0,0]
+    night: call delays([[], []]) · wants [0,0]
+    night: call delays([[2, 2, 2], [0, 3, 1]]) · wants [5,5]
+    night: call delays([[8], [1]]) · wants [9,0]
+  answer:
+      def delays(waves):
+          elapsed = 0
+          idle = 0
+          for wave in waves:
+              longest = max(wave, default=0)
+              elapsed += longest
+              for time in wave:
+                  idle += longest - time
+          return [elapsed, idle]
+
+== 66-parallel/3 · Find the minutes saved · recall · function
+  old words (never copy): Each list in `teams` contains one team’s job times. Teams work simultaneously but each team runs its jobs in order. Return minutes saved compared with one worker doing every job. No setup cost.
+  starter:
+      def saved(teams):
+          pass
+    night: call saved([[4, 2], [1, 3], [2]]) · wants 6
+    night: call saved([]) · wants 0 · (An empty list)
+    night: call saved([[], []]) · wants 0 · (An empty list inside a list)
+    night: call saved([[8, 1]]) · wants 0 · (A list with one item)
+    night: call saved([[1, 1], [7], [3, 4]]) · wants 9 · (Larger numbers than the first time)
+    night: call saved([[], [3], [2]]) · wants 2 · (An empty list inside a list)
+  answer:
+      def saved(teams):
+          loads = [sum(team) for team in teams]
+          return sum(loads) - max(loads, default=0)
+
+== 66-parallel/4 · Time the kitchen · solo · function
+  old words (never copy): Each row of `stations` has one cook’s task times in minutes, done one after another. All cooks start together. `cleanup` is how many minutes of cleanup come after every cook finishes. Return the time until everyone can leave. No cooks means only cleanup.
+  starter:
+      def closing(stations, cleanup):
+          pass
+    night: call closing([[3, 4], [2, 7]], 5) · wants 14
+    night: call closing([], 4) · wants 4 · (An empty list)
+    night: call closing([[], []], 0) · wants 0 · (An empty list inside a list)
+    night: call closing([[5, 1], [], [4]], 0) · wants 6 · (An empty list inside a list)
+    night: call closing([[2], [2]], 1) · wants 3 · (The same value repeated)
+  answer:
+      def closing(stations, cleanup):
+          end = 0
+          for row in stations:
+              end = max(end, sum(row))
+          return end + cleanup
+
+-- 66-parallel/b0 · Find the last picker · help · function
+  old words (never copy): Apple pickers start at the same time. Each list in `pickers` has one picker's minutes for each basket, picked one after another. Return the number of the picker who finishes last, counting from 0. If several finish last together, return the lowest number. A picker with no baskets finishes at 0. There is at least one picker.
+  starter:
+      def last_done(pickers):
+          
+    night: call last_done([[2, 3], [4, 5], [1]]) · wants 1
+    night: call last_done([[6], [2, 3, 4]]) · wants 1
+    night: call last_done([[4, 4], [3, 5], [8]]) · wants 0
+    night: call last_done([[], [1]]) · wants 1
+    night: call last_done([[], []]) · wants 0
+    night: call last_done([[1], [2, 2], [4]]) · wants 1
+    night: call last_done([[5, 5, 5]]) · wants 0
+  answer:
+      def last_done(pickers):
+          ends = [sum(baskets) for baskets in pickers]
+          return ends.index(max(ends))
+  slip: looks for the longest single basket, not the biggest total
+  slip: writes >=, so a tie goes to the higher number
+  slip: gives back the finishing minute instead of the picker number
+
+-- 66-parallel/b1 · Finish the house chores · recall · function
+  old words (never copy): Each pair `[name, minutes]` in `chores` is one chore and who does it. Everyone starts at the same time, and each person does their own chores one after another. Return the minutes until every chore is done. No chores means 0.
+  starter:
+      def all_done(chores):
+          
+    night: call all_done([["Ana", 8], ["Bo", 3], ["Bo", 2]]) · wants 8
+    night: call all_done([["Ana", 4], ["Bo", 3], ["Bo", 2]]) · wants 5
+    night: call all_done([]) · wants 0
+    night: call all_done([["Cy", 1], ["Cy", 1], ["Cy", 1]]) · wants 3
+    night: call all_done([["Al", 2], ["Di", 6], ["Al", 4], ["Ed", 1]]) · wants 6
+    night: call all_done([["Bo", 3], ["Ana", 9], ["Bo", 7]]) · wants 10
+  answer:
+      def all_done(chores):
+          time = {}
+          for name, minutes in chores:
+              time[name] = time.get(name, 0) + minutes
+          return max([time[n] for n in time], default=0)
+  slip: saves each chore over the last one with =, so a person keeps only their last chore
+  slip: takes the longest single chore, not the longest person
+  slip: adds every chore together, as if one person did them all
+  slip: calls max with no default, so no chores stops with an error
+
+-- 66-parallel/b2 · Pick a checkout lane · recall · function
+  old words (never copy): The list `waiting` gives the minutes of work each checkout lane already has. New shoppers arrive together, and `carts` gives their minutes in order. In turn, each picks the lane with the fewest minutes of work so far. On a tie, it picks the lowest number. It adds its minutes there. Return the lane each shopper picks, counting from 0.
+  starter:
+      def pick_lanes(waiting, carts):
+          
+    night: call pick_lanes([5, 1, 3], [3, 2, 4]) · wants [1,2,1]
+    night: call pick_lanes([0, 0], [3, 3, 1]) · wants [0,1,0]
+    night: call pick_lanes([2, 2, 2], [1]) · wants [0]
+    night: call pick_lanes([7], [1, 2]) · wants [0,0]
+    night: call pick_lanes([0, 9], [5, 5, 1]) · wants [0,0,1]
+    night: call pick_lanes([3, 1], [2, 1, 5]) · wants [1,0,1]
+  answer:
+      def pick_lanes(waiting, carts):
+          load = waiting.copy()
+          chosen = []
+          for minutes in carts:
+              lane = load.index(min(load))
+              load[lane] += minutes
+              chosen.append(lane)
+          return chosen
+  slip: writes <=, so a tie goes to the highest lane number
+  slip: starts every lane at 0 and forgets the minutes already waiting
+  slip: never adds the shopper to the lane, so every shopper picks the same lane
+  slip: sends shoppers to the lanes in turn, 0, 1, 2 and round again
+
+-- 66-parallel/b3 · Regroup on the hiking trail · recall · function
+  old words (never copy): A trail has several parts. Each list in `hikers` has one hiker's minutes for each part, in trail order, and all lists are the same length. At the end of each part, everyone waits until the whole group arrives, then they start the next part together. Return the minutes the whole trail takes. No hikers means 0.
+  starter:
+      def trail_time(hikers):
+          
+    night: call trail_time([[12, 20], [10, 15], [9, 18]]) · wants 32
+    night: call trail_time([[10, 20], [15, 5]]) · wants 35
+    night: call trail_time([]) · wants 0
+    night: call trail_time([[4, 5, 6]]) · wants 15
+    night: call trail_time([[5, 5], [5, 5]]) · wants 10
+    night: call trail_time([[1, 9, 2], [8, 1, 3], [2, 2, 7]]) · wants 24
+  answer:
+      def trail_time(hikers):
+          total = 0
+          parts = max([len(h) for h in hikers], default=0)
+          for k in range(parts):
+              total += max([h[k] for h in hikers])
+          return total
+  slip: takes the biggest hiker total, as if nobody waited between parts
+  slip: reads each list as one part, so it adds the slowest of each hiker
+  slip: counts the parts from the first hiker, so no hikers stops with an error
+  slip: adds the fastest hiker of each part instead of the slowest
+
+-- 66-parallel/b4 · Time the painters · place · function
+  old words (never copy): Painters start at different times. The list `starts` gives the minute each painter starts. Row i of `jobs` lists painter i's job minutes, done one after another. Return the minutes from the first start until the last painter finishes. No painters means 0.
+  starter:
+      def paint_time(starts, jobs):
+          
+    night: call paint_time([0, 5, 2], [[4, 3], [2], [6]]) · wants 8
+    night: call paint_time([3, 4], [[2], [5]]) · wants 6
+    night: call paint_time([], []) · wants 0
+    night: call paint_time([0, 9], [[5], [1]]) · wants 10
+    night: call paint_time([4, 2, 6], [[1, 1], [3], [2]]) · wants 6
+    night: call paint_time([5], [[2, 2]]) · wants 4
+  answer:
+      def paint_time(starts, jobs):
+          ends = [starts[i] + sum(jobs[i]) for i in range(len(starts))]
+          if not ends:
+              return 0
+          return max(ends) - min(starts)
+  slip: never takes away the first start, so it gives the clock time of the last finish
+  slip: takes away the start of painter 0, not the earliest start
+  slip: adds only the longest job to each start, not all of them
+  slip: ignores the start times and gives the biggest painter total
+
+-- 66-parallel/b5 · Hire enough movers · exit · function
+  old words (never copy): Each number in `boxes` is one box's carry time in minutes. Movers start together, and boxes are handed out in order, each to the mover with the least work so far. Return the fewest movers that finish within `limit`, the most minutes allowed, or -1 if no number of movers can. No boxes needs 0 movers.
+  starter:
+      def movers(boxes, limit):
+          
+    night: call movers([4, 3, 3, 2], 6) · wants 2
+    night: call movers([4, 4, 4], 6) · wants 3
+    night: call movers([], 5) · wants 0
+    night: call movers([2, 9], 8) · wants -1
+    night: call movers([3, 3], 3) · wants 2
+    night: call movers([1, 2, 3], 10) · wants 1
+    night: call movers([1, 1, 2], 2) · wants 3
+  answer:
+      def movers(boxes, limit):
+          def finish(count):
+              loads = [0] * count
+              for b in boxes:
+                  i = loads.index(min(loads))
+                  loads[i] += b
+              return max(loads)
+          for count in range(1, len(boxes) + 1):
+              if finish(count) <= limit:
+                  return count
+          if boxes:
+              return -1
+          return 0
+  slip: divides all the minutes by limit and rounds up, as if boxes could be split
+  slip: writes < limit, so finishing right at limit counts as too late
+  slip: hands out the biggest boxes first instead of in the given order
+  slip: gives back -1 when there are no boxes, not 0
+
+-- 66-parallel/b6 · Total each runner’s wait · recall · function
+  old words (never copy): Each row in `legs` gives one runner’s times for the same series of legs. All runners start together. After each leg everyone waits for the last runner, even at the finish. Return a list giving each runner’s total wait in the original order. No legs means zero wait.
+  starter:
+      def waits(legs):
+          
+    night: call waits([[2, 5], [4, 1]]) · wants [2,4]
+    night: call waits([]) · wants []
+    night: call waits([[], []]) · wants [0,0]
+    night: call waits([[3, 2, 1]]) · wants [0]
+    night: call waits([[3, 1], [3, 1]]) · wants [0,0]
+    night: call waits([[1, 2], [2, 3], [0, 3]]) · wants [2,0,2]
+    night: call waits([[4], [1], [4]]) · wants [0,3,0]
+  answer:
+      def waits(legs):
+          wait = [0] * len(legs)
+          if not legs:
+              return wait
+          for k in range(len(legs[0])):
+              last = max([row[k] for row in legs])
+              for i in range(len(legs)):
+                  wait[i] += last - legs[i][k]
+          return wait
+  slip: drops the last wait
+  slip: records only the longest wait
+  slip: meets only after the whole race
+
+-- 66-parallel/b7 · Turn away extra work · recall · function
+  old words (never copy): The list `limits` gives each worker’s time budget. The list `jobs` gives job times in order. Give each to the worker with the least total work so far among those with enough time left. Ties go to the lower index. Skip a job if nobody can take it. Return a list of skipped job indexes from zero.
+  starter:
+      def skipped(limits, jobs):
+          
+    night: call skipped([5, 4], [3, 4, 3]) · wants [2]
+    night: call skipped([1, 8], [3, 3, 2]) · wants []
+    night: call skipped([], [1, 3]) · wants [0,1]
+    night: call skipped([3, 2], []) · wants []
+    night: call skipped([2, 2], [2, 2, 1, 1]) · wants [2,3]
+    night: call skipped([3, 5], [3, 5]) · wants []
+    night: call skipped([2, 2], [5, 2, 2]) · wants [0]
+    night: call skipped([3, 6], [3, 6, 1]) · wants [2]
+    night: call skipped([3, 3], [1, 1, 3]) · wants [2]
+  answer:
+      def skipped(limits, jobs):
+          used = [0] * len(limits)
+          out = []
+          for index, time in enumerate(jobs):
+              best = None
+              for i in range(len(limits)):
+                  if used[i] + time <= limits[i]:
+                      if best is None or used[i] < used[best]:
+                          best = i
+              if best is None:
+                  out.append(index)
+              else:
+                  used[best] += time
+          return out
+  slip: refuses an exact fit
+  slip: gives a tie to the last worker
+  slip: stops after a single rejection
+
+-- 66-parallel/b8 · Count finished parcels · recall · function
+  old words (never copy): Each row of `lines` lists packing times in minutes for one worker. All workers start at minute zero. Each packs in order, one parcel at a time without breaks. Return how many parcels are done by minute `bell`, including those finished just then. A parcel can take zero minutes.
+  starter:
+      def packed(lines, bell):
+          
+    night: call packed([[2, 3], [1, 1, 5]], 4) · wants 3
+    night: call packed([[2, 0, 1], [0, 2]], 2) · wants 4
+    night: call packed([[5, 1], [6, 1]], 2) · wants 0
+    night: call packed([[], [0], []], 0) · wants 1
+    night: call packed([], 1) · wants 0
+    night: call packed([[2, 2, 2], [1, 2]], 4) · wants 4
+    night: call packed([[0, 0, 1]], 0) · wants 2
+  answer:
+      def packed(lines, bell):
+          n = 0
+          for line in lines:
+              elapsed = 0
+              for minutes in line:
+                  elapsed += minutes
+                  if elapsed > bell:
+                      break
+                  n += 1
+          return n
+  slip: leaves out the jobs that finish exactly at the bell
+  slip: forgets time spent on earlier parcels
+  slip: runs one clock for all workers

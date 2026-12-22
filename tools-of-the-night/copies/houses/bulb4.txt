@@ -1,0 +1,45 @@
+In line for a test browser: 2 before you. It starts by itself, please don't start it twice.
+
+=== .cache/words.mjs .cache/small/words 65-names 1 1,6,12,16,20,27,34,44,60,120,180,240,250,260,270,280,300,340,400
+program: "boat = \"SOUP\"\nprint(passenger)\nprint(\"SAILS ON\")\nprint(boat)"
+before: [["0 passenger",-1,-90,1]]
+0 passenger pictures 420 usually -1 -90 more than 6 dots away in 16 92,16,0 | 245,-7,0 | 246,-7,0 | 247,-8,0 | 248,-8,0 | 249,-8,0 | 250,-8,0 | 251,-8,0
+0 boat pictures 329 usually -2 -61 more than 6 dots away in 1 92,7,-206
+65-names 1 WORDS LEAVE THEIR SIGN by 206 dots
+    (177 s)
+
+=== .cache/bulb.mjs .cache/bulb/d lamp
+page says: no paint for town/s212-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/65-strings-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/65-strings-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/65-strings-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/65-names-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s224-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s226-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/65-variables-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s225-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s223-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s222-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s221-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s218-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s217-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s216-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s219-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s220-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s215-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s212-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s214-wear: InvalidStateError: The source image could not be decoded.
+written {"open":0,"at":[-234,410],"eye":[2.31,12.37,5.47],"turn":18,"fov":35,"l":3.06}
+page says: no paint for the parrot: InvalidStateError: The source image could not be decoded.
+right after 1600 ticks: ⌘EnterLight itEscStop writing
+the great lamp after 400 ticks
+after-0408 {"open":0,"at":[-234,410],"eye":[2.31,12.37,5.47],"turn":18,"fov":35,"l":3.06}
+after-0456 {"open":0,"at":[-234,410],"eye":[2.31,12.37,5.47],"turn":18,"fov":35,"l":3.06}
+after-0504 {"open":0,"at":[-234,410],"eye":[2.31,12.37,5.47],"turn":18,"fov":35,"l":3.06}
+after-0552 {"open":0,"at":[-234,410],"eye":[2.31,12.37,5.47],"turn":18,"fov":35,"l":3.06}
+after-0600 {"open":0,"at":[-234,410],"eye":[2.31,12.37,5.47],"turn":18,"fov":35,"l":3.06}
+after-0648 {"open":0,"at":[-234,410],"eye":[2.31,12.37,5.47],"turn":18,"fov":35,"l":3.06}
+after-0696 {"open":0,"at":[-234,410],"eye":[2.31,12.37,5.47],"turn":18,"fov":35,"l":3.06}
+after-0744 {"open":0,"at":[-234,410],"eye":[2.31,12.37,5.47],"turn":18,"fov":35,"l":3.06}
+    (125 s)
+finished

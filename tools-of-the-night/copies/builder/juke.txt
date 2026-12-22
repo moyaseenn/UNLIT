@@ -1,0 +1,50 @@
+0.0 start:  arms 0.00 lever 0.00
+2.6 show: Wet Shoes@0 x-1.29 y1.52 z-0.16 r0.38 up1.00 | Soup@1 x-0.43 y1.52 z-0.19 r0.23 up1.00 | Last Tram@2 x0.43 y1.52 z-0.23 r0.32 up1.00 | Blue Door@3 x1.29 y1.52 z-0.26 r0.37 up1.00 arms 1.35 hidden lever -1.08
+5.2 first, Soup gone, at once: Wet Shoes@1 x-0.10 y1.52 z-0.19 r0.38 up1.00 | Soup@-1 x-0.02 y1.09 z-0.17 r0.23 up0.23 | Last Tram@2 x0.88 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x-0.81 y1.52 z-0.16 r0.37 up1.00 arms 1.35 hidden lever -1.08
+6.4 a second later: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x-0.90 y1.52 z-0.16 r0.37 up1.00 arms 1.35 hidden lever -1.08
+7.6 NOT HERE: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x-0.90 y1.52 z-0.16 r0.37 up1.00 arms 1.59 lever -1.08
+7.9 after it: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x-0.90 y1.52 z-0.16 r0.37 up1.00 arms 1.63 lever -1.08
+8.4 plays roll: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x-0.21 y1.52 z-0.06 r0.37 up1.00 arms 1.17 lever -1.08
+8.7 plays rise: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y1.52 z-0.06 r0.37 up1.00 arms 1.12 lever -1.08
+9.0 plays rise: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y1.95 z-0.06 r0.37 up1.00 arms 1.56 lever -1.08
+9.2 plays rise: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y2.52 z-0.06 r0.37 up1.00 arms 2.23 lever -1.08
+9.5 plays rise: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y2.96 z-0.06 r0.37 up1.00 arms 2.75 lever -1.08
+9.7 plays rise: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.25 z-0.06 r0.37 up1.00 arms 3.09 lever -1.08
+10.0 plays rise: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.42 z-0.06 r0.37 up1.00 arms 3.29 lever -1.08
+10.2 plays rise: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.52 z-0.06 r0.37 up1.00 arms 3.40 lever -1.08
+10.5 plays rise: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.57 z-0.06 r0.37 up1.00 arms 3.47 lever -1.08
+10.7 plays rise: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.60 z-0.06 r0.37 up1.00 arms 3.50 lever -1.08
+11.0 plays play: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.60 z-0.06 r0.37 up1.00 arms 3.52 lever -0.30
+11.2 plays play: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.60 z-0.06 r0.37 up1.00 arms 3.53 lever 0.00
+11.5 plays play: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.60 z-0.06 r0.37 up1.00 arms 3.53 lever 0.01
+11.7 plays play: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.60 z-0.06 r0.37 up1.00 arms 3.54 lever 0.00
+12.0 plays play: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.60 z-0.06 r0.37 up1.00 arms 3.54 lever -0.00
+12.2 plays play: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.60 z-0.06 r0.37 up1.00 arms 3.54 lever -0.00
+12.5 plays play: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.60 z-0.06 r0.37 up1.00 arms 3.54 lever 0.00
+12.7 plays play: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.60 z-0.06 r0.37 up1.00 arms 3.54 lever 0.00
+13.0 plays play: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.60 z-0.06 r0.37 up1.00 arms 3.54 lever 0.00
+13.2 plays play: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.60 z-0.06 r0.37 up1.00 arms 3.54 lever -0.00
+13.5 plays play: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.60 z-0.06 r0.37 up1.00 arms 3.54 lever -0.00
+13.7 plays play: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.60 z-0.06 r0.37 up1.00 arms 3.54 lever 0.00
+14.0 plays play: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.60 z-0.06 r0.37 up1.00 arms 3.54 lever 0.00
+14.2 plays play: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.60 z-0.06 r0.37 up1.00 arms 3.54 lever -0.00
+14.5 plays play: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.60 z-0.06 r0.37 up1.00 arms 3.54 lever -0.00
+14.7 plays fall: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y3.48 z-0.06 r0.37 up1.00 arms 3.33 lever -0.50
+15.0 plays fall: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y2.78 z-0.06 r0.37 up1.00 arms 2.65 lever -1.05
+15.2 plays fall: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y1.52 z-0.06 r0.37 up1.00 arms 2.04 lever -1.09
+15.5 plays over: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x0.00 y1.52 z-0.06 r0.37 up1.00 arms 1.63 lever -1.08
+15.7 plays over: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x-0.35 y1.52 z-0.13 r0.37 up1.00 arms 1.67 lever -1.08
+16.0 plays over: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x-0.66 y1.52 z-0.15 r0.37 up1.00 arms 1.52 lever -1.08
+16.2 plays over: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x-0.81 y1.52 z-0.16 r0.37 up1.00 arms 1.44 lever -1.08
+16.5 plays over: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x-0.87 y1.52 z-0.16 r0.37 up1.00 arms 1.40 lever -1.08
+16.7 plays over: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x-0.89 y1.52 z-0.16 r0.37 up1.00 arms 1.38 hidden lever -1.08
+17.0 plays over: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x-0.90 y1.52 z-0.16 r0.37 up1.00 arms 1.36 hidden lever -1.08
+17.2 plays over: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x-0.90 y1.52 z-0.16 r0.37 up1.00 arms 1.36 hidden lever -1.08
+17.5 plays over: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x-0.90 y1.52 z-0.16 r0.37 up1.00 arms 1.35 hidden lever -1.08
+17.7 plays over: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x-0.90 y1.52 z-0.16 r0.37 up1.00 arms 1.35 hidden lever -1.08
+18.0 plays over: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x-0.90 y1.52 z-0.16 r0.37 up1.00 arms 1.35 hidden lever -1.08
+18.2 plays over: Wet Shoes@1 x-0.00 y1.52 z-0.19 r0.38 up1.00 | Last Tram@2 x0.90 y1.52 z-0.23 r0.32 up1.00 | Blue Door@0 x-0.90 y1.52 z-0.16 r0.37 up1.00 arms 1.35 hidden lever -1.08
+18.6 new evening: Wet Shoes@1 x-0.00 y0.82 z-0.19 r0.38 up0.19 | Last Tram@2 x0.90 y0.92 z-0.23 r0.32 up0.19 | Blue Door@0 x-0.90 y0.85 z-0.16 r0.37 up0.19 arms 1.35 hidden lever -1.08
+21.8 eleven: Song 0@0 x-1.56 y1.52 z-0.16 r0.21 up1.00 | Song 1@1 x-1.25 y1.52 z-0.19 r0.30 up1.00 | Song 2@2 x-0.94 y1.52 z-0.23 r0.36 up1.00 | Song 3@3 x-0.62 y1.52 z-0.26 r0.42 up1.00 | Song 4@4 x-0.31 y1.52 z-0.30 r0.46 up1.00 | Song 5@5 x0.01 y1.52 z-0.33 r0.46 up1.00 | Song 6@6 x0.32 y1.52 z-0.36 r0.46 up1.00 | Song 7@7 x0.63 y1.52 z-0.40 r0.46 up1.00 | Song 8@8 x0.94 y1.52 z-0.43 r0.46 up1.00 | Song 9@9 x1.26 y1.52 z-0.47 r0.46 up1.00 | Song 10@10 x1.56 y1.52 z-0.50 r0.46 up1.00 arms 1.35 hidden lever -1.08
+[[[-0.42,2.92,0.17],1,0.18,0.18],[[2.34,1.62,1],0.24,0.3,0.3],[[0,2.05,0],1.85,0.6,0.55,420]]
+gone

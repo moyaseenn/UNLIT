@@ -1,0 +1,630 @@
+
+=================== 66-graphs The Map Room (Cyril)
+
+--- floor0 [own] function
+ GLIM Ponds 0, 1 and 2. Row 1 is every jump out of pond 1.
+ CARRY  [[3,1,"value","[2]","[]"],[4,1,"value","2","1"],[5,1,"value","[0, 2]","[0]"]]  
+    hops = [[2], [0, 2], []]
+    pond = 1
+    print(hops[pond])
+    pond = hops[pond][0]
+    print(hops[pond])
+ GLIM The row is where it sits. The numbers in it are where next.
+ ASK The postman drew me this walk. Can anybody really walk it?
+ JOB `tunnels[i]` lists the rooms you can walk to from room `i`. Write `walkable(tunnels, route)`. It returns `True` when every step of `route` has a tunnel going that way. A route of one room is `True`.
+ GIVEN tunnels=row `i` says where room `i` leads | route=room numbers, in walking order
+ N> tunnels = [[1, 2], [3], [0], []] walkable(tunnels, [2, 0, 1, 3]) => true
+ N> tunnels = [[1, 2], [3], [0], []] walkable(tunnels, [3, 1, 0, 2]) => false
+ ANSWER
+    def walkable(tunnels, route):
+        for i in range(len(route) - 1):
+            if route[i + 1] not in tunnels[route[i]]:
+                return False
+        return True
+ SLIPS looks in the row of the next room, so it walks every step backwards | takes one step and decides about the whole walk | looks for a room after the last one, and I stop
+ SCRAP
+    ferries = [[1, 2], [2], []]
+    print(ferries[0])
+    print(2 in ferries[1])
+    print(1 in ferries[2])
+  n1 This is a map, even if it does not look like one. Put your finger on the first room.
+  n2 One step at a time. Open the row of the room you are in. Is the next room there?
+  n3 for i in range(len(route) - 1): ⏎     if route[___] not in tunnels[route[___]]: ⏎         return ___ ⏎ return ___
+ DEEP Row 0 belongs to room 0, row 1 to room 1. So `tunnels[2]` is everywhere you can walk from room 2. It does not say you can walk back. If 2 leads to 0, only row 2 knows about it. How long the tunnel is, or how it bends, is not in here at all. Only what leads to what.
+ DONE And with parcels. I have never walked any of them.
+
+--- floor1 [own] function
+ GLIM Three hooks, all empty. Then things arrive.
+ LEAP    ["[['rope'], [], ['coat', 'hat']]","[['rope'], ['coat', 'hat']]","[['rope'], [], ['hat']]"] R0 Hook 2 holds both. Nothing went to hook 1, and it keeps its place.
+    hooks = [[] for _ in range(3)]
+    hooks[2].append("coat")
+    hooks[0].append("rope")
+    hooks[2].append("hat")
+    print(hooks)
+ GLIM An empty row is a room with no way out. It still counts.
+ ASK People hand me slips. One tunnel on each. Make me a map.
+ JOB A slip `[a, b, both]` is a tunnel from `a` to `b`. If `both` is `True`, it leads back as well. Write `draw(n, slips)`. It returns `n` rows. Row `i` lists where room `i` leads, in slip order.
+ GIVEN n=how many rooms, counted from 0 | slips=one tunnel each
+ N>  draw(3, [[0, 1, False], [1, 2, False]]) => [[1],[2],[]]
+ N>  draw(3, [[0, 1, True], [1, 2, False]]) => [[1],[0,2],[]]
+ ANSWER
+    def draw(n, slips):
+        rows = [[] for _ in range(n)]
+        for a, b, both in slips:
+            rows[a].append(b)
+            if both:
+                rows[b].append(a)
+        return rows
+ SLIPS writes every tunnel down once, so nobody can walk back | makes one row and hangs it up everywhere | lets you walk back up tunnels that only go down
+ SCRAP
+    rows = [[] for _ in range(3)]
+    rows[0].append(2)
+    rows[2].append(0)
+    rows[1].append(2)
+    print(rows)
+  n1 Hang up all the empty rows first. One for each room, even the dull ones.
+  n2 My second and third lines are one tunnel, written in two rows. That is how you walk back.
+  n3 rows = [[] for _ in range(___)] ⏎ for a, b, both in slips: ⏎     rows[___].append(___) ⏎     if both: ⏎         rows[___].append(___) ⏎ return rows
+ DEEP Make every row before you read a single slip. Then a slip only has to find its row. A tunnel you can walk both ways is really two tunnels, so it is written in two rows. Mind how you make the rows. `[[]] * n` is one row with `n` names, and whatever you write in it turns up everywhere.
+ DONE That is this cuff full. May I have the other?
+
+--- floor2 [own] function
+ GLIM Each dial says which basket one chute drops into.
+ TOY Three laundry chutes. Make it say `[1, 0, 2]`.  goal="[1, 0, 2]" 
+    chutes = [{{1|0..2}}, {{0|0..2}}, {{0|0..2}}]
+    landed = [0, 0, 0]
+    for basket in chutes:
+        landed[basket] += 1
+    print(landed)
+ GLIM I count at the end where things land. Not where they start.
+ ASK This is room 0. Nine years, and nobody drops in. Why?
+ JOB Row `i` says where room `i` leads. Turn it round. Write `arrivals(tunnels)`. Row `i` of the new map lists every room that leads into room `i`, smallest first. If none do, the row is empty.
+ GIVEN tunnels=row `i` says where room `i` leads
+ N>  arrivals([[1, 2], [2], [1]]) => [[],[0,2],[0,1]]
+ N>  arrivals([[2], [2, 3], [1], []]) => [[],[2],[0,1],[1]]
+ ANSWER
+    def arrivals(tunnels):
+        into = [[] for _ in tunnels]
+        for a, row in enumerate(tunnels):
+            for b in row:
+                into[b].append(a)
+        return into
+ SLIPS copies the map out again, the same way round | leaves out the empty rows, so every room after them gets a wrong number | counts the visitors and forgets where they came from
+ SCRAP
+    likes = [[1, 2], [2], []]
+    for who, row in enumerate(likes):
+        if 2 in row:
+            print(who, "likes 2")
+  n1 Cyril asked me this once and I was busy. It is all in there, written from the other end.
+  n2 Mine asks about one name. You want a new row for each, and `who` is what goes in it.
+  n3 into = [[] for _ in tunnels] ⏎ for a, row in enumerate(tunnels): ⏎     for b in row: ⏎         into[___].append(___) ⏎ return into
+ DEEP Row 2 says where you can go from 2. Who can come to 2? It has no idea. For that I have to look through everybody else. When row 5 has a 2 in it, a 5 goes into the new row 2. What was the row is now the thing written down, and the other way about.
+ DONE Nothing leads here. Nobody could. I thought nobody wanted to.
+
+--- beacon [own] function
+ ASK They dug me a way in. An outing, then. There and back.
+ JOB Write `outings(tunnels, home)`. It returns the rooms that have a tunnel from `home` and another one straight back to it. Smallest number first. If there are none, return `[]`.
+ GIVEN tunnels=row `i` says where room `i` leads | home=the room he starts from
+ N> tunnels = [[1, 3, 4], [0, 2], [1], [2], [0, 3]] outings(tunnels, 0) => [1,4]
+ N> tunnels = [[1, 3, 4], [0, 2], [1], [2], [0, 3]] outings(tunnels, 1) => [0,2]
+ ANSWER
+    def outings(tunnels, home):
+        out = []
+        for room in tunnels[home]:
+            if home in tunnels[room]:
+                out.append(room)
+        return sorted(out)
+ SLIPS gets him out and never asks about the way back | finds who can come to him, even from rooms he cannot walk to | leaves the rooms in the order of the tunnels, not smallest first
+ DONE Two rooms. I have packed for nine.
+
+--- return0 [own] function WHO A dance teacher
+ ASK They are all copying somebody. I would like to know who.
+ JOB There are `n` dancers, numbered from 0. `[a, b]` in `follows` means `a` copies `b`. Write `star(n, follows)`. It returns the one all the others copy, who copies nobody. If there is none, it returns `-1`.
+ GIVEN n=how many dancers | follows=who copies whom
+ N>  star(3, [[0, 2], [1, 2], [0, 1]]) => 2
+ N>  star(4, [[0, 1], [2, 0], [3, 1]]) => -1
+ ANSWER
+    def star(n, follows):
+        copies = [0] * n
+        copied = [0] * n
+        for a, b in follows:
+            copies[a] += 1
+            copied[b] += 1
+        for who in range(n):
+            if copies[who] == 0 and copied[who] == n - 1:
+                return who
+        return -1
+ SLIPS finds the one who copies nobody and never asks who copies her | finds the one they all copy, even when she copies somebody too
+ DONE Her? She came to mend the piano.
+
+--- return1 [own] function WHO A rope maker
+ ASK My father cannot see a map. He can feel knots, though.
+ JOB Row `i` of `ropes` lists where the ropes from platform `i` go. Write `chart(ropes)`. It returns a square grid: `1` in row `a`, column `b` when any rope goes from `a` to `b`, otherwise `0`.
+ GIVEN ropes=one row for each platform
+ N>  chart([[1], [2], []]) => [[0,1,0],[0,0,1],[0,0,0]]
+ N>  chart([[1], [0, 2], []]) => [[0,1,0],[1,0,1],[0,0,0]]
+ ANSWER
+    def chart(ropes):
+        n = len(ropes)
+        grid = [[0] * n for _ in range(n)]
+        for a, row in enumerate(ropes):
+            for b in row:
+                grid[a][b] = 1
+        return grid
+ SLIPS counts the ropes, so two to the same place make a 2 | ties a knot at both ends, though nobody can slide back up | makes one row and hangs it up everywhere
+ DONE He has found the bakery already. With one thumb.
+
+--- return2 [own] function WHO A sign painter
+ ASK One stop closes. I must repaint every number after it.
+ JOB Row `i` of `routes` lists where stop `i` leads. Write `close(routes, gone)`. Take out row `gone` and every link to it. Every bigger stop number goes down by one. Keep the order and the repeats.
+ GIVEN routes=where each stop leads | gone=the stop that closes
+ N>  close([[1, 2], [2], [0, 1]], 1) => [[1],[0]]
+ N>  close([[2, 2, 0, 1], [], [1, 2]], 1) => [[1,1,0],[1]]
+ ANSWER
+    def close(routes, gone):
+        rows = []
+        for stop, row in enumerate(routes):
+            if stop != gone:
+                new = []
+                for to in row:
+                    if to < gone:
+                        new.append(to)
+                    elif to > gone:
+                        new.append(to - 1)
+                rows.append(new)
+        return rows
+ SLIPS takes the stop away and leaves the old numbers up | takes one off every number, even the ones before the gap
+ DONE The old stop 5 will not answer to 4.
+
+=================== 66-network The Tram Depot (Nadira)
+
+--- floor0 [own] function
+ GLIM First the place I am at. Then the place I want. Then a price.
+ CARRY  [[3,1,"value","4","2"],[5,1,"value","4","1"],[6,1,"value","2","0"]]  
+    boat = {"Mill": {"Port": 4, "Farm": 1}, "Farm": {"Port": 2}, "Port": {}}
+    here = "Mill"
+    print(boat[here]["Farm"])
+    here = "Farm"
+    print(boat[here]["Port"])
+    print(boat["Port"].get("Farm"))
+ GLIM Same Port, another row, another price. Nothing goes back, so `get` gives None.
+ ASK He wants the Canteen by way of the Kiln. How much?
+ JOB `lines[a][b]` is what one ride from `a` to `b` costs. Write `fare(lines, route)`. It returns what the whole `route` costs, or `None` when a ride on it does not exist. One stop alone costs `0`.
+ GIVEN lines=stop, next stop, coins. `0` is free | route=the stops, in order
+ N> lines = {"Depot": {"Kiln": 3, "Well": 4}, ⏎     "Kiln": {"Canteen": 2, "Well": 0}, ⏎     "Canteen": {"Depot": 6}, "Well": {}} fare(lines, ["Depot", "Kiln", "Canteen"]) => 5
+ N> lines = {"Depot": {"Kiln": 3, "Well": 4}, ⏎     "Kiln": {"Canteen": 2, "Well": 0}, ⏎     "Canteen": {"Depot": 6}, "Well": {}} fare(lines, ["Canteen", "Depot", "Kiln", "Well"]) => 9
+ ANSWER
+    def fare(lines, route):
+        total = 0
+        for i in range(len(route) - 1):
+            a = route[i]
+            b = route[i + 1]
+            if b not in lines[a]:
+                return None
+            total += lines[a][b]
+        return total
+ SLIPS rides for nothing where there is no line at all | thinks a free ride is no ride | asks for every price at the first stop and never moves along
+ SCRAP
+    price = {"tea": {"cup": 2, "pot": 5}, "bun": {"plain": 0}}
+    order = price["tea"]["cup"] + price["bun"]["plain"]
+    print(order)
+    print(price["bun"].get("cherry"))
+  n1 You ride in pairs. This stop and the next one, then that one and the next.
+  n2 A plain bun costs 0. A cherry bun is not there at all. I mixed those two up for years.
+  n3 total = 0 ⏎ for i in range(len(route) - 1): ⏎     a, b = route[___], route[___] ⏎     if ___ not in lines[a]: ⏎         return ___ ⏎     total += lines[___][___] ⏎ return total
+ DEEP Each stop has a row, and the row says where you can ride from there and for how much. Two pairs of brackets, two questions: from where, to where. A trip costs all its rides added up. When you get off, you are at a new stop, so the next price is in another row.
+ DONE Five. He is counting it out in buttons.
+
+--- floor1 [own] function
+ GLIM I hang up a row for tea. Then I hang another in its place.
+ LEAP    ["{'tea': {'cup': 2, 'pot': 5}}","{'tea': {'cup': 2}}","{'tea': {'pot': 5}}"] R2 A new row takes the place of the old one. No more cups.
+    shop = {}
+    shop["tea"] = {"cup": 2}
+    shop["tea"] = {"pot": 5}
+    print(shop)
+ GLIM To add to a row, go into it first. Two keys, one price.
+ ASK Old prices, new prices, all with soup on. Make one board.
+ JOB Each slip is `[a, b, coins]`, the same price both ways. For the same two stops, the newest slip counts. Write `board(slips)`. It returns a table where `table[a][b]` is the price. No slips: `{}`.
+ GIVEN slips=stop, stop, coins. Oldest first
+ N>  board([["Depot", "Kiln", 3], ["Kiln", "Baths", 2]]) => {"Depot":{"Kiln":3},"Kiln":{"Depot":3,"Baths":2},"Baths":{"Kiln":2}}
+ N>  board([["Depot", "Kiln", 5], ["Depot", "Baths", 4], ["Kiln", "Depot", 3]]) => {"Depot":{"Kiln":3,"Baths":4},"Kiln":{"Depot":3},"Baths":{"Depot":4}}
+ ANSWER
+    def board(slips):
+        table = {}
+        for a, b, coins in slips:
+            if a not in table:
+                table[a] = {}
+            if b not in table:
+                table[b] = {}
+            table[a][b] = coins
+            table[b][a] = coins
+        return table
+ SLIPS hangs up a new row every time, so only the last line stays | sells the ride there and not the ride back | puts a price in a row that is not hanging there yet | keeps the dearest price, though the newest slip says less
+ SCRAP
+    shop = {"tea": {"cup": 2}}
+    shop["tea"]["pot"] = 5
+    if "bun" not in shop:
+        shop["bun"] = {}
+    shop["bun"]["plain"] = 1
+    print(shop)
+  n1 Every slip touches two rows. Are they hanging there yet? Ask that before anything else.
+  n2 Hang up an empty row when there is none. After that, only ever put things in it.
+  n3 table = {} ⏎ for a, b, coins in slips: ⏎     if a not in table: ⏎         table[a] = ___ ⏎     if ___ not in table: ⏎         ... ⏎     table[a][b] = ___ ⏎     table[___][___] = coins ⏎ return table
+ DEEP `table["Kiln"]` is a whole row, everywhere you can ride from there. `table["Kiln"]["Baths"]` is one price in it. If the row is not there yet, I cannot go into it, and I stop. If it is there and you hang a new one on top, the old prices are gone. So make a row once, then only add.
+ DONE Over the stairs with it. Take the 3.
+
+--- floor2 [own] function
+ GLIM Straight to school, or past the baker. Every road has its minutes.
+ TOY Make the way past the baker save 3 minutes.  goal="BUNS SAVE 3" 
+    home = {"School": {{6|5..7}}, "Baker": {{4|2..6}}}
+    baker = {"School": {{5|1..6}}}
+    straight = home["School"]
+    buns = home["Baker"] + baker["School"]
+    print("BUNS SAVE", straight - buns)
+ GLIM Two short roads can beat a long one. I add minutes, not roads.
+ ASK The 9 goes straight to the Vault. Always empty. Why?
+ JOB Write `cheapest(lines, a, b)`. It returns the stops on the cheapest way from `a` to `b`, straight or with one change. No two ways cost the same. If there is no such way, return `[]`.
+ GIVEN lines=`lines[a][b]` is the price of one ride | a=where you get on | b=where you want to be, never `a`
+ N> lines = {"Depot": {"Vault": 9, "Kiln": 3, "Canteen": 4}, ⏎     "Kiln": {"Vault": 5}, "Canteen": {"Vault": 2}, ⏎     "Vault": {}} cheapest(lines, "Depot", "Vault") => ["Depot","Canteen","Vault"]
+ N> lines = {"Depot": {"Vault": 5, "Kiln": 3, "Canteen": 4}, ⏎     "Kiln": {"Vault": 5}, "Canteen": {"Vault": 2}, ⏎     "Vault": {}} cheapest(lines, "Depot", "Vault") => ["Depot","Vault"]
+ ANSWER
+    def cheapest(lines, a, b):
+        best, way = None, []
+        if b in lines[a]:
+            best, way = lines[a][b], [a, b]
+        for mid in lines[a]:
+            if b in lines[mid]:
+                total = lines[a][mid] + lines[mid][b]
+                if best is None or total < best:
+                    best, way = total, [a, mid, b]
+        return way
+ SLIPS goes straight when it can, whatever that costs | compares only the first ride and forgets the second has a price | takes a price of 0 for no price yet
+ SCRAP
+    bus = {"Elm": {"Oak": 2, "Ash": 5}, "Oak": {"Bay": 3}, "Ash": {}}
+    for mid in bus["Elm"]:
+        if "Bay" in bus[mid]:
+            print(mid, bus["Elm"][mid], bus[mid]["Bay"])
+  n1 I always took the straight one. Years of it. Nobody told me about the Canteen.
+  n2 Every stop in the row of `a` is a place to change. Does its own row go on to `b`?
+  n3 best, way = None, [] ⏎ if b in lines[a]: ⏎     best, way = lines[a][b], [a, b] ⏎ for mid in lines[a]: ⏎     if b in lines[___]: ⏎         total = ___ + ___ ⏎         if best is None or total < ___: ⏎             ... ⏎ return way
+ DEEP A price belongs to one ride. A trip costs all of its rides together. So the trip with the fewest trams is not always the cheapest. Here you try every place to change, once, and keep the best so far. With more changes there are far too many ways to try them all. That is somebody else's trade, further down.
+ DONE Everybody changes at the Canteen, and comes out with soup.
+
+--- beacon [own] function
+ ASK My Paulo went out with nine coins. He is very careful.
+ JOB He leaves `start` with `coins`. Of the stops he has not been to, he takes the cheapest ride. If he cannot pay it, or there is none, he stays. `trace(lines, start, coins)` returns his stops in order.
+ GIVEN lines=prices, no two alike from one stop | start=where he set out | coins=what he had in his pocket
+ N> lines = {"Depot": {"Kiln": 2, "Well": 5}, ⏎     "Kiln": {"Depot": 1, "Baths": 4, "Canteen": 3}, ⏎     "Canteen": {"Kiln": 4, "Depot": 2, "Vault": 6}, ⏎     "Baths": {}, "Well": {"Baths": 1}, "Vault": {}} trace(lines, "Depot", 9) => ["Depot","Kiln","Canteen"]
+ N> lines = {"Depot": {"Kiln": 2, "Well": 5}, ⏎     "Kiln": {"Depot": 1, "Baths": 4, "Canteen": 3}, ⏎     "Canteen": {"Kiln": 4, "Depot": 2, "Vault": 6}, ⏎     "Baths": {}, "Well": {"Baths": 1}, "Vault": {}} trace(lines, "Depot", 11) => ["Depot","Kiln","Canteen","Vault"]
+ ANSWER
+    def trace(lines, start, coins):
+        stops = [start]
+        while True:
+            row = lines[stops[-1]]
+            best = None
+            for stop in row:
+                if stop not in stops and (best is None or row[stop] < row[best]):
+                    best = stop
+            if best is None or row[best] > coins:
+                return stops
+            coins -= row[best]
+            stops.append(best)
+ SLIPS rides back to where he has been, because it is cheap | stays put when he has exactly enough | never takes the coins out of his pocket | remembers only the stop before, so he can ride round in a circle
+ DONE The Canteen. Tonight is dumplings. He was never lost.
+
+--- return0 [own] function WHO A mushroom picker
+ ASK At every fork I wrote down where I had come from.
+ JOB `before[x]` is where she was before `x`. Write `rebuild(before, start, end)`. It returns the way from `start` to `end`, both included. If a note is missing, or the notes go round without reaching `start`, return `[]`.
+ GIVEN before=each fork, and the one before it | start=where she set out | end=where she is standing now
+ N>  rebuild({2: 1, 4: 2}, 1, 4) => [1,2,4]
+ N>  rebuild({3: 2, 2: 3}, 1, 3) => []
+ ANSWER
+    def rebuild(before, start, end):
+        way = [end]
+        while way[-1] != start:
+            here = way[-1]
+            if here not in before or before[here] in way:
+                return []
+            way.append(before[here])
+        return way[::-1]
+ SLIPS hands her the way backwards, from the last fork home | notices a missing note and forgets that notes can go round
+ DONE That is all? I told everybody it was thirty forks.
+
+--- return1 [own] function WHO A flatmate
+ ASK Everybody owes somebody. Tonight we pay. Who ends up short?
+ JOB `owes[a][b]` is how many coins `a` owes `b`. Everybody pays at once. Write `short(owes)`. It returns who loses the most: what they pay minus what they get. No two lose the same.
+ GIVEN owes=a row for everybody, sometimes empty
+ N>  short({"Ana": {"Kit": 4}, "Kit": {"Bo": 6}, "Bo": {"Ana": 1}}) => "Ana"
+ N>  short({"Ana": {"Kit": 2}, "Kit": {"Bo": 6}, "Bo": {"Ana": 1}}) => "Kit"
+ ANSWER
+    def short(owes):
+        left = {}
+        for name in owes:
+            left[name] = 0
+        for a, row in owes.items():
+            for b, coins in row.items():
+                left[a] -= coins
+                left[b] += coins
+        worst = None
+        for name in left:
+            if worst is None or left[name] < left[worst]:
+                worst = name
+        return worst
+ SLIPS finds who pays the most and forgets what comes back in | looks for the biggest single debt, though small ones add up | mixes up who pays and who is paid
+ DONE It was the cheese again. Who eats that much cheese?
+
+--- return2 [own] function WHO A nervous uncle
+ ASK The cheapest seat, please. And is there a second one?
+ JOB Each of the `trips` is `[from, to, price]`, one way only. `quote(trips, a, b)` returns a list of two: the lowest price straight from `a` to `b`, and how many trips cost that. If there are none, `[None, 0]`.
+ GIVEN trips=every trip on sale | a=where he is | b=where the wedding is
+ N>  quote([["Pier", "Baths", 4], ["Baths", "Pier", 1], ["Pier", "Baths", 4]], "Pier", "Baths") => [4,2]
+ N>  quote([["Pier", "Baths", 7], ["Pier", "Baths", 2]], "Pier", "Baths") => [2,1]
+ ANSWER
+    def quote(trips, a, b):
+        prices = []
+        for start, end, price in trips:
+            if start == a and end == b:
+                prices.append(price)
+        if not prices:
+            return [None, 0]
+        low = min(prices)
+        return [low, prices.count(low)]
+ SLIPS counts every trip there, not only the cheap ones | sells him trips going the other way | looks at every trip on sale, wherever it goes
+ DONE One for me and one for the hat.
+
+=================== 66-bfs The Drum House (Jabari)
+
+--- floor0 [own] function
+ GLIM 0 has news. Whoever hears it queues up to tell it on.
+ CARRY  [[6,2,"value","2","3"],[6,3,"value","3","1"],[4,5,"out"]]  
+    from collections import deque
+    tells = [[1, 2], [3], [3], []]
+    line = deque([0])
+    while line:
+        who = line.popleft()
+        print(who)
+        for friend in tells[who]:
+            line.append(friend)
+ GLIM Near before far. And 3 spoke twice, because nobody marked who had heard.
+ ASK I tap twice. After that it is out of my hands.
+ JOB When house `i` drums, the houses in `hears[i]` hear it. Every house drums once, in the order they heard. Finish `spread(hears, start)`. It returns that order, `start` first. Leave out houses that never hear.
+ GIVEN hears=who hears house `i`, quickest first | start=the house that drums first
+ STARTER
+    from collections import deque
+    
+    def spread(hears, start):
+        line = deque([start])
+        heard = {start}
+        order = []
+    
+        return order
+ N>  spread([[2, 1], [3], [], [4], []], 0) => [0,2,1,3,4]
+ N>  spread([[2, 1], [3], [3, 0], [4], []], 2) => [2,3,0,4,1]
+ ANSWER
+    from collections import deque
+    
+    def spread(hears, start):
+        line = deque([start])
+        heard = {start}
+        order = []
+        while line:
+            house = line.popleft()
+            order.append(house)
+            for other in hears[house]:
+                if other not in heard:
+                    heard.add(other)
+                    line.append(other)
+        return order
+ SLIPS lets the newest house drum first, so far ones go before near ones | marks a house when it drums, so it can stand in the line twice | marks nobody, so two houses can drum at each other all night
+ SCRAP
+    from collections import deque
+    tells = [[1, 2], [2], []]
+    line = deque([0])
+    heard = {0}
+    who = line.popleft()
+    for friend in tells[who]:
+        if friend not in heard:
+            heard.add(friend)
+            line.append(friend)
+    print(who, list(line))
+  n1 This is one turn, by hand. Yours goes on for as long as somebody is in the line.
+  n2 I used to mark a house when it drummed. Too late. It was in the line twice by then.
+  n3 while ___: ⏎     house = line.___() ⏎     order.append(___) ⏎     for other in hears[___]: ⏎         if other not in ___: ⏎             heard.add(___) ⏎             line.___(other)
+ DEEP New ones join at the back. I always take the next drummer from the front. So all the houses one beat away drum before any house two beats away, like rings in water. A house can hear many drums. I put it in `heard` the first time, the moment it joins the line. After that I walk past it.
+ DONE House 4 is last again. It takes that personally.
+
+--- floor1 [own] function
+ GLIM 0 knows. -1 means not yet. Each pair is one telling another.
+ LEAP    ["[0, 1, 2, 3, 4]","[0, 1, 1, 2, 3]","[0, 1, 1, 3, 4]"] R1 One more than whoever told them. Only the first time counts.
+    when = [0, -1, -1, -1, -1]
+    for a, b in [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4]]:
+        if when[b] == -1:
+            when[b] = when[a] + 1
+    print(when)
+ GLIM 1 and 2 heard on the same beat. So I write the same number.
+ ASK My sister lives at the bottom. How long until she hears?
+ JOB `start` drums on beat 0. Every house passes it on, so the sound travels one house a beat. Write `beats(hears, start, goal)`. It returns the beat when it reaches `goal`, or `-1` for never.
+ GIVEN hears=row `i` lists who hears house `i` | start=the house that drums first | goal=the house at the bottom
+ N>  beats([[2, 1], [3], [3, 0], [4], []], 0, 4) => 3
+ N>  beats([[2, 1, 3], [3], [3, 0], [4], []], 0, 4) => 2
+ ANSWER
+    from collections import deque
+    
+    def beats(hears, start, goal):
+        when = [-1] * len(hears)
+        when[start] = 0
+        line = deque([start])
+        while line:
+            house = line.popleft()
+            for other in hears[house]:
+                if when[other] == -1:
+                    when[other] = when[house] + 1
+                    line.append(other)
+        return when[goal]
+ SLIPS counts houses, not beats, though two can drum on the same beat | follows the newest drum first, so the sound comes the long way round | never says the first house is at 0, so every beat is one short
+ SCRAP
+    when = [-1] * 4
+    when[2] = 0
+    for friend in [0, 3]:
+        if when[friend] == -1:
+            when[friend] = when[2] + 1
+    print(when)
+  n1 Do not count houses. Two of them can hear on the same beat. I waited up with him once.
+  n2 Write down a number where you used to put a mark. A -1 already says who has not heard.
+  n3 when = [-1] * len(hears) ⏎ when[___] = ___ ⏎ ... ⏎ while line: ⏎     house = line.popleft() ⏎     for other in hears[house]: ⏎         if when[other] == ___: ⏎             when[other] = when[___] + ___ ⏎             line.append(___) ⏎ return when[___]
+ DEEP It is the same line as downstairs. This time every house gets a number when it first hears: one more than the house it heard it from. Near houses drum first, so the first number a house gets is also the smallest it could get. That is why I never have to go back and change one.
+ DONE Three beats. I always imagined it took all night.
+
+--- floor2 [own] function
+ GLIM Ten houses in a row, 0 to 9. The dials move two drums.
+ TOY Ten houses, two drums. Nobody waits longer than 2.  goal="LAST ONE WAITS 2" 
+    a = {{0|0..9}}
+    b = {{9|0..9}}
+    last = 0
+    for house in range(10):
+        from_a = max(a - house, house - a)
+        from_b = max(b - house, house - b)
+        last = max(last, min(from_a, from_b))
+    print("LAST ONE WAITS", last)
+ GLIM Each house only cares about the drum that reaches it first.
+ ASK My cousins brought drums. Whose will she hear first?
+ JOB All of `drums` start together. Sound travels one house a beat. `whose(hears, drums)` returns a list: whose drum reaches each house first, `-1` for none. On a tie, the one earlier in `drums`.
+ GIVEN hears=row `i` lists who hears house `i` | drums=who starts. They hear their own drum
+ N>  whose([[1], [2], [3], [], [3], []], [0, 4]) => [0,0,0,4,4,-1]
+ N>  whose([[1], [2], [3], [], [3], []], [0, 4, 2]) => [0,0,2,4,4,-1]
+ ANSWER
+    from collections import deque
+    
+    def whose(hears, drums):
+        first = [-1] * len(hears)
+        line = deque()
+        for house in drums:
+            first[house] = house
+            line.append(house)
+        while line:
+            house = line.popleft()
+            for other in hears[house]:
+                if first[other] == -1:
+                    first[other] = first[house]
+                    line.append(other)
+        return first
+ SLIPS lets one drum finish before the next begins, so the first gets everywhere | writes down who passed it on, not who began it | puts the drummers in line without saying whose drum they hear
+ SCRAP
+    from collections import deque
+    first = [-1] * 4
+    line = deque()
+    for house in [2, 0]:
+        first[house] = house
+        line.append(house)
+    print(list(line), first)
+  n1 The beginning is new. So is what you write down. The rest of it you have already.
+  n2 Count nothing. Each drummer starts with their own number, and it is handed on from house to house.
+  n3 line = deque() ⏎ for house in ___: ⏎     first[house] = ___ ⏎     line.append(___) ⏎ while line: ⏎     ... ⏎         if first[other] == ___: ⏎             first[other] = first[___] ⏎             ... ⏎ return ___
+ DEEP You could run one drum, then the next, and compare who was quicker. But the line does not mind how many are in it at the start. If all the drummers are in there first, their waves grow together, one ring each. When I come to a house that has a number already, a quicker drum has been.
+ DONE The last house never hears. He sleeps under two pillows.
+
+--- beacon [own] function
+ ASK Down to her. Back up to me. How long do I listen?
+ JOB `me` drums on beat 0. Sound travels one house a beat. On the beat it reaches `sister`, she starts a new drum. Write `answer(hears, me, sister)`. It returns the beat when hers reaches `me`, `-1` for never.
+ GIVEN hears=row `i` lists who hears house `i` | me=his house | sister=her house
+ N>  answer([[1], [2], [0, 3], [4], [1]], 0, 3) => 7
+ N>  answer([[1, 2], [0], [1]], 0, 2) => 3
+ ANSWER
+    def answer(hears, me, sister):
+        total = 0
+        for start, goal in [(me, sister), (sister, me)]:
+            when = {start: 0}
+            line = [start]
+            for house in line:
+                for other in hears[house]:
+                    if other not in when:
+                        when[other] = when[house] + 1
+                        line.append(other)
+            if goal not in when:
+                return -1
+            total += when[goal]
+        return total
+ SLIPS thinks the way back is as long as the way there | adds a never to a number and gets a beat that is not true | stops listening the moment she hears it
+ DONE Seven. Sit with me. One. Two. Three.
+
+--- return0 [own] function WHO A man with a secret
+ ASK I told one person. One. Now the cat looks at me.
+ JOB `tells[i]` lists who person `i` tells, the night after `i` first hears. Write `nights(tells, start)`. It returns one list per night: who heard for the first time, lowest number first. The first list is `[start]`.
+ GIVEN tells=row `i` is who person `i` tells | start=the one person he told
+ N>  nights([[3, 1], [2], [], [4], []], 0) => [[0],[1,3],[2,4]]
+ N>  nights([[1, 2], [2], []], 0) => [[0],[1,2]]
+ ANSWER
+    from collections import deque
+    
+    def nights(tells, start):
+        when = [-1] * len(tells)
+        when[start] = 0
+        line = deque([start])
+        out = []
+        while line:
+            who = line.popleft()
+            if when[who] == len(out):
+                out.append([])
+            out[when[who]].append(who)
+            for other in tells[who]:
+                if when[other] == -1:
+                    when[other] = when[who] + 1
+                    line.append(other)
+        return [sorted(row) for row in out]
+ SLIPS leaves each night in the order of telling, not lowest first | writes a new list for every person, not for every night
+ DONE Three nights. My mother heard it from the plumber.
+
+--- return1 [own] function WHO A boy in socks
+ ASK Half the floor is wet. I live on the other side.
+ JOB `.` is dry, `#` is wet. `cross(floor)` returns the fewest steps from top left to bottom right: up, down, left or right, never off the floor. `-1` if there is no dry way.
+ GIVEN floor=one piece of writing per row
+ N>  cross(["..#", "..."]) => 3
+ N>  cross([".#...", ".#.#.", "...#."]) => 10
+ ANSWER
+    from collections import deque
+    
+    def cross(floor):
+        high, wide = len(floor), len(floor[0])
+        if floor[0][0] == "#":
+            return -1
+        steps = {(0, 0): 0}
+        line = deque([(0, 0)])
+        while line:
+            row, col = line.popleft()
+            for r, c in [(row + 1, col), (row - 1, col), (row, col + 1), (row, col - 1)]:
+                if 0 <= r < high and 0 <= c < wide:
+                    if floor[r][c] == "." and (r, c) not in steps:
+                        steps[(r, c)] = steps[(row, col)] + 1
+                        line.append((r, c))
+        return steps.get((high - 1, wide - 1), -1)
+ SLIPS only ever goes down or right, and the dry way goes back up | steps off the edge, and row -1 is the bottom row again
+ DONE Dry. One of them is dry. Do not ask.
+
+--- return2 [66-bfs/b4] function WHO A lift attendant
+ ASK My lift has three buttons. Whoever built it liked sums.
+ JOB One button adds 1 to the floor number, one doubles it, one triples it. `presses(start, goal)` returns the fewest presses from `start` to `goal`: `0` when they are the same, `-1` when `goal` is smaller.
+ GIVEN start=the floor you are on | goal=the floor you want
+ STARTER
+    def presses(start, goal):
+        
+ N>  presses(2, 9) => 2
+ N>  presses(1, 10) => 3
+ ANSWER
+    from collections import deque
+    
+    def presses(start, goal):
+        if goal < start:
+            return -1
+        dist = {start: 0}
+        q = deque([start])
+        while q:
+            n = q.popleft()
+            if n == goal:
+                return dist[n]
+            for m in [n + 1, n * 2, n * 3]:
+                if m <= goal and m not in dist:
+                    dist[m] = dist[n] + 1
+                    q.append(m)
+        return -1
+ SLIPS triples or doubles whenever that stays at or under goal, then adds 1 the rest of the way | works back from goal and divides by 3, else by 2, whenever it can, so it misses a shorter way | takes the newest number from the back of the line instead of the front | writes <= in the first check, so equal numbers give -1 | leaves out the triple button
+ DONE And down? Nobody has ever asked me about down.

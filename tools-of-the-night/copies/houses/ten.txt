@@ -1,0 +1,28 @@
+In line for a test browser: 6 before you. It starts by itself, please don't start it twice.
+
+=== .cache/row.mjs .cache/small/deep-1.png 66-indices,66-cost,66-sets,66-functional,66-json,git-push,66-classes,66-containers whole 4
+66-indices {"tris":110707,"calls":27,"all":65721,"ms":1719}
+66-cost {"tris":127554,"calls":28,"all":100130,"ms":1960}
+66-sets {"tris":141564,"calls":34,"all":93875,"ms":1159}
+66-functional {"tris":116205,"calls":32,"all":68771,"ms":837}
+66-json {"tris":124328,"calls":32,"all":75937,"ms":3485}
+git-push {"tris":129848,"calls":32,"all":81786,"ms":2292}
+66-classes {"tris":125574,"calls":30,"all":80990,"ms":3470}
+66-containers {"tris":125251,"calls":29,"all":96681,"ms":2228}
+.cache/small/deep-1.png
+    (192 s)
+
+=== .cache/look.mjs .cache/small 66-indices street:21 near:-1.5:2.2:8 dark
+.cache/small/66-indices-street_21.png
+.cache/small/66-indices-near_-1_5_2_2_8.png
+.cache/small/66-indices-dark.png
+    (28 s)
+
+=== .cache/look.mjs .cache/small 66-links street:21 dark
+.cache/small/66-links-street_21.png
+.cache/small/66-links-dark.png
+    (24 s)
+
+=== .cache/look.mjs .cache/small 66-recursion street:21
+.cache/small/66-recursion-street_21.png
+    (28 s)

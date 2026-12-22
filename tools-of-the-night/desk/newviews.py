@@ -1,0 +1,687 @@
+import json
+K=json.load(open('/private/tmp/claude-501/s/257038339302/scratchpad/keepviews.json'))
+head='''/**
+ * How the things a program works on look: stones on a shelf, a tree that hangs
+ * like a mobile, a map with roads, calls that wait like one house behind the
+ * other. Each kind here is one function: it gets what the program knows at
+ * this moment and says which things stand where and what they're made of
+ * (bits.ts). Moving them is picture.ts, building them of wood and paper is
+ * world/shelf.ts.
+ *
+ * Why these and no others, and where the sizes and the tilt come from:
+ * docs/research/real/pictures-of-data.md.
+ */
+import type { Picture } from '../content/town'
+import type { Val } from '../engine/types'
+import { card, gap, lamp, pointer, say as words, seedOf, shelf, stone, tag, tagWide, wide, type Bit, type Glow } from './bits'
+import { say } from './lantern'
+import type { Frame } from './script'
+import { shown } from './shown'
+
+export interface Pt { x: number; y: number }
+/** One thing that can move. Its pieces are drawn around 0, 0. */
+export interface Thing extends Pt {
+  k: string
+  bits: Bit[]
+  /** how far in front of the others, in dots */
+  z?: number
+  /** where it comes from the first time it's seen */
+  from?: Pt
+  /** and how: let down from above on a cord (when nothing is said), out from behind that spot, or off the thing there, like the top sheet off a pad */
+  comes?: 'behind' | 'off'
+  /** the shelf it stands on. Whoever is lifted off it goes over the others, by this much */
+  on?: string
+  hop?: number
+  /** the light has to run here from that thing before this one changes */
+  by?: string
+}
+/** Something tied to things that follows them: ropes, the beams of a mobile, roads with their arrows. */
+export interface Line { k: string; is: 'rope' | 'lit' | 'back' | 'beam' | 'road' | 'way' | 'head' | 'headway'; run(at: (k: string) => Pt): Pt[][] }
+export interface View {
+  w: number
+  h: number
+  things: Thing[]
+  lines: Line[]
+  /** the names that can be seen here, as plates on the beam, and what they stand for */
+  tags: { name: string; look: string }[]
+  /** where the parts of a name are, so that whoever reads one touches it */
+  cells: Record<string, Pt[]>
+  /** the numbers of the lists and objects that can be seen here as one thing each */
+  parts?: Set<number>
+}
+'''
+helpers='''const number = (v: Val | undefined): number | null => (v && (v.t === 'int' || v.t === 'float') ? Number(v.r) : null)
+const bare = (r: string): string => shown(r).replace(/^"([^"\\\\]*)"$/, '$1')
+/** A value as the few letters that fit on a thing. */
+const label = (v: Val, n = 11): string => {
+  if (v.t === 'obj') return say(v, n + 4).replace(/"/g, '')
+  const s = (v.t === 'list' || v.t === 'tuple') && v.xs?.length && v.xs.every(x => !x.xs && !x.kv) ? v.xs.map(x => bare(x.r)).join(' ') : bare(v.r)
+  return s.length > n ? `${s.slice(0, n - 1)}…` : s
+}
+const round = (n: number): string => String(+n.toFixed(1))
+/** A smaller lantern: an answer on its way. */
+const little = (s: string, x = 0, y = 0): Bit => { const size = s.length <= 2 ? 13 : 11; return { is: 'lamp', x, y, w: Math.max(24, wide(s, size) + 12), h: 22, say: s, size, glow: 2 } }
+
+// ---- curves, as the points a rope runs through ----
+
+const bend = (a: Pt, c: Pt, b: Pt, n = 8): Pt[] => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return { x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y } })
+const swoop = (a: Pt, c: Pt, d: Pt, b: Pt, n = 10): Pt[] => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return { x: u ** 3 * a.x + 3 * u * u * t * c.x + 3 * u * t * t * d.x + t ** 3 * b.x, y: u ** 3 * a.y + 3 * u * u * t * c.y + 3 * u * t * t * d.y + t ** 3 * b.y } })
+/** An arrow's three corners: its tip, coming from there. */
+const arrow = (tip: Pt, from: Pt, size = 10): Pt[] => { const d = Math.hypot(tip.x - from.x, tip.y - from.y) || 1, ux = (tip.x - from.x) / d, uy = (tip.y - from.y) / d; return [tip, { x: tip.x - ux * size - uy * size * 0.6, y: tip.y - uy * size + ux * size * 0.6 }, { x: tip.x - ux * size + uy * size * 0.6, y: tip.y - uy * size - ux * size * 0.6 }] }
+
+'''
+body=r'''// ---- lists: stones, cards, piles, queues ----
+
+/** What two ends are called that close in on something. */
+const PAIRS = [['first', 'last'], ['lo', 'hi'], ['low', 'high'], ['start', 'end'], ['begin', 'end'], ['left', 'right'], ['a', 'b']] as const
+
+function row(s: Seen, d: Extract<Picture, { as: 'row' | 'queue' }>): View {
+  const names = listsOf(s, d.of)
+  const base = new Map<string, number>()
+  const count = (n: string): Val[] | undefined => {
+    const m = /^(\d+)\.\.(\w+)$/.exec(n)
+    const to = m && (number(s.get(m[2]!)) ?? (/^\d+$/.test(m[2]!) ? Number(m[2]) : null))
+    if (!m || to === null) return undefined
+    base.set(n, Number(m[1]))
+    return Array.from({ length: Math.min(128, Math.max(0, to - Number(m[1]) + 1)) }, (_, i) => ({ t: 'int', r: String(i + Number(m[1])) }) as Val)
+  }
+  // A dictionary stands there like a list, with its words on the shelf where a list has its numbers.
+  const rows = names.flatMap(n => { const v = s.get(n) ?? (count(n) && ({ t: 'list', r: n } as Val)); const xs = v?.xs ?? count(n) ?? (v?.t === 'dict' ? v.kv?.map(([, x]) => x) : undefined); return v && xs ? [{ n, v, xs, words: v.t === 'dict' ? v.kv!.map(([k]) => bare(k)) : null }] : [] })
+  const all = rows.flatMap(r => r.xs)
+  const stones = !d.flat && all.length > 0 && all.every(v => number(v) !== null)
+  const top = Math.max(1, ...all.map(v => number(v) ?? 0))
+  const low = Math.min(0, ...all.map(v => number(v) ?? 0))
+  const high = (v: Val): number => (stones ? 21 + 32 * ((number(v)! - low) / (top - low)) : 26)
+  // More than anybody could read: narrow ones without a number.
+  const thin = stones && all.length > 20
+  const w = thin ? Math.max(2, 440 / all.length) : Math.max(31, ...all.map(v => wide(label(v), stones ? 14 : 12) + 13), ...rows.flatMap(r => (r.words ?? []).map(k => wide(k, 10) + 2)))
+  const step = thin ? w : w + 6
+  const many = rows.length > 1
+  const left = many ? Math.max(...rows.map(r => tagWide(r.n))) + 12 : 0
+  const ends = d.as === 'row' && d.ends ? PAIRS.map(p => ({ p, from: number(s.now(p[0])), to: number(s.now(p[1])) })).find(e => e.from !== null && e.to !== null) : undefined
+  // Does the second end stand on the last one, or one behind it? Its first value says so.
+  if (ends && s.keep.get('open') === undefined) s.keep.set('open', ends.to === rows[0]?.xs.length && !base.get(rows[0]?.n ?? ''))
+  const out = (i: number): boolean => { const n = i + (base.get(rows[0]!.n) ?? 0); return !!ends && (n < ends.from! || n > ends.to! || (n === ends.to && !!s.keep.get('open'))) }
+  const marks = d.as === 'row' ? [...new Set([...(ends?.p ?? []), ...(d.marks ?? []).flatMap(m => (m === '*' ? s.places : [m]))])] : []
+  const hand = d.as === 'row' && d.hand ? s.now(d.hand) : undefined
+  const over = d.as === 'row' && d.hand ? 40 : 0
+  // The names that hold a place hang under the first shelf, so the second one makes room for them.
+  const pins = d.as === 'row' && (!!d.ends || !!d.marks?.length)
+  const space = pins ? 42 : 19
+  const under = d.as === 'row' && d.ends ? 70 : pins && !many ? 44 : 14
+  const tall = (stones ? 53 : 28) + (many ? 5 : 8)
+  const things: Thing[] = []
+  const cells: View['cells'] = {}
+  const most = Math.max(2, ...rows.map(r => r.xs.length))
+  const seenBefore = new Map<string, Pt>()
+  rows.forEach((r, k) => {
+    const xs = r.xs
+    const ids = r.words ? r.words.map(k => ({ id: `${r.n}|${k}`, r: k })) : follow(s, r.n, xs)
+    const y = over + tall * (k + 1) + space * k
+    const at = (i: number): number => left + w / 2 + 4 + i * step
+    const plank = `plank ${r.n}`
+    cells[r.n] = xs.map((v, i) => ({ x: at(i), y: y - high(v) / 2 }))
+    const along: [number, string][] = d.as === 'row' && !base.has(r.n) && !thin ? xs.map((_, i) => [at(i), r.words ? r.words[i]! : String(i)]) : d.as === 'queue' && xs.length ? [[at(0), 'front']] : []
+    // a shelf that will carry numbers is high enough for them before the first one stands there
+    const board = shelf(left, left + most * step + 6, 0, along.length ? along : d.as === 'row' && !base.has(r.n) && !thin ? [[-999, '']] : undefined)
+    things.push({ k: plank, x: 0, y, z: -4, bits: [{ ...board, along: along.length ? along : undefined }] })
+    if (many) things.push({ k: `name ${r.n}`, x: left / 2 - 4, y: y - 10, bits: [tag(r.n)] })
+    xs.forEach((v, i) => {
+      const it = ids[i]!
+      const t = label(v)
+      const twin = [...seenBefore].find(([key]) => key.endsWith(`|${v.r}`))?.[1]
+      const bit: Bit = thin ? { is: 'sliver', x: 0, y: -high(v) / 2, w, h: high(v) } : stones ? stone(t, w, high(v), seedOf(it.id)) : v.t === 'none' ? gap(w) : card(t, w, seedOf(it.id))
+      things.push({ k: it.id, x: at(i), y, on: plank, hop: (stones ? 53 : 28) + 6, from: twin, comes: twin && 'off', bits: [k === 0 && out(i) ? { ...bit, dim: true } : bit] })
+      seenBefore.set(`${it.id}|${v.r}`, { x: at(i), y })
+    })
+    if (k) return
+    const taken: number[] = []
+    for (const m of marks) {
+      const n = number(s.now(m))
+      const i = n === null ? -1 : n - (base.get(r.n) ?? 0)
+      if (i < (ends ? -1 : 0) || n === null || i > most) continue
+      const deep = taken.filter(x => x === i).length
+      taken.push(i)
+      const p = { x: at(i), y: y + 34 + deep * 17 }
+      things.push({ k: `mark ${m}`, ...p, z: 8, bits: [deep ? tag(m, 'mark') : pointer(m)] })
+      cells[m] = [p]
+    }
+    if (hand && !hand.xs && !hand.kv) {
+      const i = marks.map(m => number(s.now(m))).find(n => n !== null) ?? most
+      const t = label(hand), name = (d as { hand: string }).hand
+      things.push({ k: 'hand', x: at(Math.min(i, most - 1)), y: over - 4, z: 10, bits: [number(hand) !== null && stones ? stone(t, w, Math.min(34, high(hand)), 3) : card(t, w, 1), tag(name, 'mark', w / 2 + tagWide(name) / 2 + 3, -12)] })
+    }
+  })
+  return { w: left + (most + (ends ? 0.8 : 0)) * step + 8, h: over + rows.length * tall + (rows.length - 1) * space + 6 + under, things, lines: [], tags: many ? [] : rows.map(r => ({ name: base.has(r.n) ? `${base.get(r.n)} to ${r.xs.at(-1)?.r ?? base.get(r.n)}` : r.n, look: 'name' })), cells }
+}
+
+function pile(s: Seen, d: Extract<Picture, { as: 'pile' }>): View {
+  // A list of piles is as many piles as it has, `pegs[0]`, `pegs[1]` and so on.
+  const piles = listsOf(s, d.of).flatMap(n => { const xs = s.get(n)?.xs; return !xs ? [] : xs.length > 1 && xs.every(x => x.xs) ? xs.map((x, i) => ({ n: `${n}[${i}]`, xs: x.xs! })) : [{ n, xs }] })
+  const most = Math.max(4, ...piles.map(p => p.xs.length))
+  const things: Thing[] = []
+  const cells: View['cells'] = {}
+  let x = 0
+  const h = 27
+  for (const p of piles) {
+    const w = Math.max(64, ...p.xs.map(v => wide(label(v, 14), 12.5) + 22), tagWide(p.n) + 8)
+    const ids = follow(s, p.n, p.xs)
+    const mid = x + w / 2
+    const at = (i: number): number => most * h - i * h
+    cells[p.n] = p.xs.map((_, i) => ({ x: mid, y: at(i) - h / 2 }))
+    things.push({ k: `plank ${p.n}`, x: 0, y: most * h, z: -4, bits: [shelf(x, x + w, 0)] })
+    if (piles.length > 1) things.push({ k: `name ${p.n}`, x: mid, y: most * h + 18, bits: [tag(p.n)] })
+    p.xs.forEach((v, i) => {
+      const t = label(v, 14)
+      const seed = seedOf(ids[i]!.id)
+      const bw = w - 8 - (seed % 3) * 3
+      things.push({ k: ids[i]!.id, x: mid + (seed % 5) - 2, y: at(i), bits: [{ is: 'crate', x: 0, y: -h / 2 + 0.3, w: bw, h: h - 0.6, say: t, size: Math.min(13.5, (bw - 16) / Math.max(1, t.length * 0.6)), seed }] })
+    })
+    if (p.xs.length) things.push({ k: `top ${p.n}`, x: x + w + 23, y: at(p.xs.length - 1) - h / 2, z: 8, bits: [{ ...tag('top', 'mark', 0, 0, 0), tip: 'left' }] })
+    x += w + 48
+  }
+  return { w: Math.max(80, x), h: most * h + (piles.length > 1 ? 30 : 9), things, lines: [], tags: piles.length > 1 ? [] : piles.map(p => ({ name: p.n, look: 'name' })), cells }
+}
+
+/** Coats on numbered hooks: a list of lists, each row one hook. */
+function hooks(s: Seen, d: Extract<Picture, { as: 'hooks' }>): View {
+  const name = listsOf(s, d.of, v => !!v.xs?.length && v.xs.every(x => x.xs))[0] ?? [d.of].flat()[0]!
+  const rows = s.get(name)?.xs ?? []
+  const things: Thing[] = []
+  const at: Pt[] = []
+  const h = Math.min(32, 200 / Math.max(5, rows.length))
+  let most = 90
+  const wideOf = (v: Val): number => wide(label(v, 13), 11.5) + 13
+  for (const r of rows) most = Math.max(most, 34 + (r.xs ?? []).reduce((n, v) => n + wideOf(v) + 6, 0))
+  rows.forEach((r, i) => {
+    const y = i * h + 15
+    at.push({ x: 14, y })
+    things.push({ k: `hook ${i}`, x: 14, y, z: -4, bits: [{ is: 'rail', x: Math.max(150, most) / 2 - 4, y: -3, w: Math.max(150, most) - 8, h: 4 }, { is: 'disc', x: 0, y: 0, w: 22, h: 22, say: String(i), size: 13, look: 'gold' }] })
+    let x = 34
+    const ids = follow(s, `${name} ${i}`, r.xs ?? [])
+    ;(r.xs ?? []).forEach((v, k) => {
+      const t = label(v, 13), w = wideOf(v)
+      things.push({ k: ids[k]!.id, x: x + w / 2, y: y + 11, on: `hook ${i}`, hop: 18, bits: [{ ...card(t, w, seedOf(ids[k]!.id), String(seedOf(t) % 3)), size: 11.5 }] })
+      x += w + 6
+    })
+  })
+  return { w: Math.max(170, most), h: Math.max(1, rows.length) * h + 8, things, lines: [], tags: [{ name, look: 'name' }], cells: { [name]: at } }
+}
+
+/** Each oven is a row, each loaf as long as it bakes. The longest row is when everything is done. */
+function bars(s: Seen, d: Extract<Picture, { as: 'bars' }>): View {
+  const rows = (s.get(d.of)?.xs ?? []).map(r => r.xs ?? [r])
+  const sum = rows.map(r => r.reduce((n, v) => n + (number(v) ?? 0), 0))
+  const most = Math.max(1, ...sum)
+  const unit = Math.min(26, 250 / most)
+  const things: Thing[] = []
+  const at: Pt[] = []
+  rows.forEach((r, i) => {
+    const y = i * 36 + 27
+    at.push({ x: 20, y: y - 12 })
+    things.push({ k: `oven ${i}`, x: 0, y, z: -4, bits: [shelf(24, 30 + most * unit, 0), { is: 'disc', x: 10, y: -9, w: 19, h: 19, say: String(i), size: 12, look: 'gold' }] })
+    let x = 27
+    const ids = follow(s, `${d.of} ${i}`, r)
+    r.forEach((v, k) => {
+      const w = Math.max(6, (number(v) ?? 0) * unit)
+      things.push({ k: ids[k]!.id, x: x + w / 2, y, on: `oven ${i}`, hop: 26, bits: [{ is: 'loaf', x: 0, y: -12, w, h: 24, say: w > 13 ? label(v) : undefined, size: 13 }] })
+      x += w
+    })
+    if (sum[i]) things.push({ k: `sum ${i}`, x: 44 + most * unit, y: y - 11, bits: [words(round(sum[i]!), 0, 0, sum[i] === most ? 16 : 13)] })
+  })
+  return { w: 60 + most * unit, h: Math.max(1, rows.length) * 36 + 4, things, lines: [], tags: [{ name: d.of, look: 'name' }], cells: { [d.of]: at } }
+}
+
+// ---- things tied to each other ----
+
+@@NODE@@
+/** What a lamp's children hang from: a short rope, a beam that tips to the heavier side, and a rope down to each of them. `two`: one side can be empty, the beam still has its other arm. */
+function mobile(k: string, kids: string[], two: boolean, half: (k: string) => number, drop: number): Line[] {
+  const bar = (at: (k: string) => Pt): { p: Pt; mid: Pt; ends: (Pt & { to: number })[] } => {
+    const p = at(k)
+    return { p, mid: { x: p.x, y: p.y + 21 }, ends: kids.map(c => { const q = at(c); return { x: q.x, y: q.y - drop + 21, to: q.y - half(c) } }) }
+  }
+  return [{
+    k: `ropes ${k}`, is: 'rope', run: at => { const { p, mid, ends } = bar(at); return [[{ x: p.x, y: p.y + half(k) }, mid], ...ends.map(e => [{ x: e.x, y: e.y }, { x: e.x, y: e.to }])] },
+  }, {
+    k: `beam ${k}`, is: 'beam', run: at => {
+      const { p, mid, ends } = bar(at)
+      const e = ends[0]!, far = 16 / Math.max(16, Math.abs(e.x - p.x))
+      const all: Pt[] = ends.length === 1 && two ? [e, { x: p.x + (p.x - e.x) * far, y: mid.y + (mid.y - e.y) * far }] : ends.length === 1 ? [mid, e] : ends
+      return [[...all].sort((a, b) => a.x - b.x)].flatMap(q => q.slice(1).map((b, i) => [q[i]!, b]))
+    },
+  }]
+}
+
+/** A tree of lamps, hung up like a mobile: the heavier side of a beam goes down. */
+function tree(s: Seen, d: Extract<Picture, { as: 'tree' }>): View {
+  const root = nodeOf(s.whole(d.of))
+  const empty: View = { w: 120, h: 50, things: [], lines: [], tags: [{ name: d.of, look: 'name' }], cells: {} }
+  if (!root) return empty
+  let two = true
+  let wmax = 29
+  each(root, n => { if (n.kids.length && !n.two) two = false; wmax = Math.max(wmax, lamp(n.s).w) })
+  const dx = wmax + 5
+  const dy = 50
+  let n = 0
+  // In a tree with a left and a right, reading from left to right is the order of the jars.
+  const place = (t: Node): void => {
+    if (two) {
+      if (t.kids[0]) place(t.kids[0])
+      t.x = n++ * dx
+      if (t.kids[1]) place(t.kids[1])
+    } else {
+      const kids = t.kids.filter((k): k is Node => !!k)
+      kids.forEach(place)
+      t.x = kids.length ? (kids[0]!.x + kids[kids.length - 1]!.x) / 2 : n++ * (dx + 6)
+    }
+    t.m = 1 + t.kids.reduce((m, k) => m + (k?.m ?? 0), 0)
+  }
+  place(root)
+  // tan(tilt) = (right - left) · arm / ((left + right + beam) · h), held so that it can be read
+  const drop = (t: Node, y: number): void => {
+    t.y = y
+    const turn = t.kids.reduce((m, k) => m + (k ? k.m * (k.x - t.x) : 0), 0) / ((t.m + 1) * 70)
+    const lean = two ? Math.max(-0.158, Math.min(0.158, turn)) : 0
+    for (const k of t.kids) if (k) drop(k, y + dy + (k.x - t.x) * lean)
+  }
+  drop(root, 24)
+  const lit = d.lit ? s.get(d.lit) : undefined
+  const burning = new Set((lit?.xs ?? lit?.kv?.map(([k]) => ({ r: k }) as Val) ?? []).map(x => x.r))
+  const here = s.now(d.of)?.id
+  const things: Thing[] = []
+  const lines: Line[] = []
+  const cells: Pt[] = []
+  let low = 0
+  let right = 0
+  const parts = new Set<number>()
+  each(root, (t, up) => {
+    if (t.id !== undefined) parts.add(t.id)
+    const me = here !== undefined && t.id === here && s.rooms.length > 1
+    const l = lamp(t.s, !d.lit || burning.has(t.r) ? 2 : 0, me)
+    things.push({ k: t.k, x: t.x + dx / 2, y: t.y, bits: [l] })
+    low = Math.max(low, t.y)
+    right = Math.max(right, t.x + dx)
+    if (me) cells.push({ x: t.x + dx / 2, y: t.y }, ...t.kids.map(k => ({ x: (k?.x ?? t.x) + dx / 2, y: k?.y ?? t.y + 20 })))
+    let fy = 0
+    for (const name of flags(s, t.id, t === root && s.rooms.length < 2 ? [d.of] : [])) {
+      const x = t.x + dx / 2 + l.w / 2 + tagWide(name) / 2 - 1
+      things.push({ k: `flag ${name}`, x, y: t.y - 9 + fy, z: 8, from: { x: t.x + dx / 2, y: t.y }, comes: 'behind', bits: [tag(name, 'mark')] })
+      right = Math.max(right, x + tagWide(name) / 2)
+      fy += 16
+    }
+    if (!up) lines.push({ k: 'hook', is: 'rope', run: at => { const p = at(t.k); return [[{ x: p.x, y: -34 }, { x: p.x, y: p.y - 13 }]] } })
+    const kids = t.kids.filter((k): k is Node => !!k).map(k => k.k)
+    if (kids.length) lines.push(...mobile(t.k, kids, t.two, () => 13, dy))
+  })
+  const tags = [{ name: d.of, look: 'name' }, ...(d.lit ? [{ name: d.lit, look: 'gold' }] : [])]
+  return { w: right, h: low + 20, things, lines, tags, cells: { [d.of]: cells.length ? cells : [{ x: root.x + dx / 2, y: root.y }] }, parts }
+}
+
+/** A list as a tree, filled from the left. The number is on the hook, so it stays when the lantern goes: it's the place in the list. */
+function heap(s: Seen, d: Extract<Picture, { as: 'heap' }>): View {
+  const xs = s.get(d.of)?.xs ?? []
+  const ids = follow(s, d.of, xs)
+  // Whoever leaves takes nobody's place away: the pile stays as wide as it was.
+  const most = s.keep.get('heap') as { w: number; rows: number } | undefined
+  const w = Math.max(most?.w ?? 0, 36, ...xs.map(v => lamp(label(v)).w + 5))
+  const rows = Math.max(most?.rows ?? 1, Math.floor(Math.log2(Math.max(1, xs.length))) + 1)
+  s.keep.set('heap', { w, rows })
+  const base = 2 ** (rows - 1)
+  const at = (i: number): Pt => {
+    const deep = Math.floor(Math.log2(i + 1))
+    const slot = (base * w) / 2 ** deep
+    return { x: (i + 1 - 2 ** deep + 0.5) * slot, y: 26 + deep * 54 }
+  }
+  const things: Thing[] = xs.map((v, i) => ({ k: ids[i]!.id, ...at(i), hop: 12, on: 'heap', bits: [lamp(label(v))] }))
+  xs.forEach((_, i) => things.push({ k: `at ${i}`, x: at(i).x, y: at(i).y - 22, z: -2, bits: [{ is: 'disc', x: 0, y: 0, w: 14, h: 14, say: String(i), size: i > 9 ? 8 : 9.5 }] }))
+  const taken: number[] = []
+  const cells: View['cells'] = { [d.of]: xs.map((_, i) => at(i)) }
+  for (const m of d.marks ?? []) {
+    const i = number(s.now(m))
+    if (i === null || i < 0 || i >= xs.length) continue
+    const p = { x: at(i).x + w / 2 + tagWide(m) / 2 - 9, y: at(i).y - 8 + 16 * taken.filter(x => x === i).length }
+    things.push({ k: `mark ${m}`, ...p, z: 8, bits: [tag(m, 'mark')] })
+    cells[m] = [p]
+    taken.push(i)
+  }
+  // The ropes and beams belong to the hooks, so they hold still while two lanterns change places.
+  const hook = (i: number): string => `at ${i}`
+  const still = (run: (k: string) => Pt) => (k: string): Pt => { const p = run(k); return { x: p.x, y: p.y + 22 } }
+  const lines: Line[] = xs.flatMap((_, i) => {
+    const kids = [2 * i + 1, 2 * i + 2].filter(k => k < xs.length).map(hook)
+    return kids.length ? mobile(hook(i), kids, true, () => 13, 54).map(l => ({ ...l, run: (at: (k: string) => Pt) => l.run(still(at)) })) : []
+  })
+  if (xs.length) lines.push({ k: 'hook', is: 'rope', run: at => { const p = at(hook(0)); return [[{ x: p.x, y: -34 }, { x: p.x, y: p.y + 9 }]] } })
+  const right = Math.max(100, base * w, ...(d.marks ?? []).flatMap(m => (cells[m] ?? []).map(p => p.x + tagWide(m) / 2 + 3)))
+  return { w: right, h: 26 + rows * 54 - 32, things, lines, tags: [{ name: d.of, look: 'name' }], cells }
+}
+
+/** A list in which every place says which one comes next: rings on a wall, and the chain runs from ring to ring. */
+function rings(s: Seen, name: string, xs: readonly Val[], marks: readonly string[]): View {
+  const step = 56
+  const far = Math.max(1, ...xs.map((v, i) => (number(v) === null ? 0 : Math.abs(number(v)! - i))))
+  const y = 34 + 11 * far
+  const at = (i: number): Pt => ({ x: 28 + i * step, y })
+  const things: Thing[] = []
+  const lines: Line[] = []
+  const cells: View['cells'] = { [name]: xs.map((_, i) => at(i)) }
+  xs.forEach((v, i) => {
+    const to = number(v)
+    things.push({ k: `ring ${i}`, ...at(i), bits: [{ is: 'ring', x: 0, y: 0, w: 35, h: 35, say: to === null ? 'None' : String(to), size: to === null ? 10 : 15 }] })
+    things.push({ k: `at ${i}`, x: at(i).x, y: y + 29, bits: [words(String(i), 0, 0, 11)] })
+    if (to === null || to < 0 || to >= xs.length) return
+    const way = to >= i ? 1 : -1
+    const a = { x: at(i).x + 7 * way, y: y - 18 }, b = to === i ? { x: at(i).x - 8, y: y - 17 } : { x: at(to).x - 7 * way, y: y - 19 }
+    const h = to === i ? 26 : 13 + 20 * Math.abs(to - i) + (way < 0 ? 8 : 0), c = { x: a.x + (to === i ? 10 : 6 * way), y: a.y - h }, e = { x: b.x - (to === i ? 10 : 6 * way), y: b.y - h }
+    lines.push({ k: `way ${i}`, is: 'rope', run: () => [swoop(a, c, e, b)] }, { k: `head ${i}`, is: 'head', run: () => [arrow(b, e, 8)] })
+  })
+  const taken: number[] = []
+  for (const m of new Set(marks)) {
+    const i = number(s.now(m))
+    if (i === null || i < 0 || i >= xs.length) continue
+    const deep = taken.filter(x => x === i).length
+    taken.push(i)
+    things.push({ k: `mark ${m}`, x: at(i).x, y: y + 56 + deep * 17, z: 8, bits: [deep ? tag(m, 'mark') : pointer(m)] })
+    cells[m] = [{ x: at(i).x, y: y + 56 }]
+  }
+  return { w: Math.max(100, xs.length * step), h: y + 36 + (marks.length ? 40 : 0), things, lines, tags: [{ name, look: 'name' }], cells }
+}
+
+/** Things that each know the next one, tied together with a rope. */
+function chain(s: Seen, d: Extract<Picture, { as: 'chain' }>): View {
+  const wall = [d.of].flat().find(n => s.get(n)?.xs)
+  if (wall) return rings(s, wall, s.get(wall)!.xs!, (d.marks ?? []).flatMap(m => (m === '*' ? s.places : [m])))
+  const things: Thing[] = []
+  const lines: Line[] = []
+  const been = new Set<number>()
+  let y = 30
+  let most = 0
+  const draw = (v: Val | undefined): boolean => {
+    let x = 0
+    let at = v
+    let last: { k: string; w: number } | null = null
+    if (!at?.kv || at.id === undefined || been.has(at.id)) return false
+    while (at?.kv && at.id !== undefined && !been.has(at.id)) {
+      been.add(at.id)
+      const cls: string | undefined = at.cls
+      const head = at.kv.find(([, z]) => solid(z))?.[1]
+      const next: Val | undefined = at.kv.find(([n, z]) => z.t === 'obj' && z.cls === cls && !/^(prev|before|back|parent)$/.test(n))?.[1]
+      const l = lamp(head ? label(head, 9) : ' ')
+      const k = `o${at.id}`
+      things.push({ k, x: x + l.w / 2, y, bits: [{ is: 'nail', x: 0, y: -20, w: 5, h: 8 }, l] })
+      let fx = 0
+      for (const n of flags(s, at.id)) {
+        things.push({ k: `flag ${n}`, x: x + l.w / 2 + fx * 0.5, y: y + 33 + fx * 0.57, z: 8, bits: [fx ? tag(n, 'mark') : pointer(n)] })
+        fx += 30
+      }
+      if (last) {
+        const from = last
+        const run = (p: (k: string) => Pt): { a: Pt; c: Pt; e: Pt } => { const a = p(from.k), b = p(k), e = { x: b.x - l.w / 2 - 1, y: b.y }; return { a: { x: a.x + from.w / 2 - 3, y: a.y }, c: { x: (a.x + from.w / 2 + e.x) / 2, y: Math.max(a.y, b.y) + 9 }, e } }
+        lines.push({ k: `tie ${from.k} ${k}`, is: 'rope', run: p => { const { a, c, e } = run(p); return [bend(a, c, e, 6)] } }, { k: `tip ${from.k} ${k}`, is: 'head', run: p => { const { c, e } = run(p); return [arrow(e, c, 8)] } })
+      }
+      const back: Val | undefined = at.kv.find(([n, z]) => z.t === 'obj' && z.cls === cls && /^(prev|before|back)$/.test(n))?.[1]
+      if (back?.id !== undefined) {
+        const run = (p: (k: string) => Pt): { a: Pt; c: Pt; e: Pt } => { const a = p(k), b = p(`o${back.id}`); return { a: { x: a.x - 10, y: a.y - 11 }, c: { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 26 }, e: { x: b.x + 12, y: b.y - 13 } } }
+        lines.push({ k: `back ${k}`, is: 'back', run: p => { const { a, c, e } = run(p); return [bend(a, c, e)] } }, { k: `backtip ${k}`, is: 'head', run: p => { const { c, e } = run(p); return [arrow(e, c, 7)] } })
+      }
+      last = { k, w: l.w }
+      x += l.w + 26
+      most = Math.max(most, x)
+      at = next
+    }
+    y += 76
+    return true
+  }
+  for (const n of [d.of].flat()) draw(s.get(n))
+  // One that nobody has tied on yet lies below, so that it isn't lost from sight.
+  const kind = things.length
+  if (kind || s.rooms.length > 1) for (const [n, v] of s.rooms[s.rooms.length - 1]?.names ?? []) if (n !== 'self' && v.t === 'obj' && v.kv?.some(([, z]) => z.t === 'none' || z.cls === v.cls)) draw(v)
+  return { w: Math.max(110, most - 20), h: Math.max(76, y - 20), things, lines, tags: [d.of].flat().map(name => ({ name, look: 'name' })), cells: { [[d.of].flat()[0]!]: things.filter(t => t.k.startsWith('o')).map(t => ({ x: t.x, y: t.y })) }, parts: been }
+}
+
+/**
+ * Lists in lists and boxes in boxes: houses with houses in them. The one a call is in has its lights on. What
+ * stands in a dictionary has its word on a tag. If nobody has the name `of`, the first thing with an inside is shown.
+ */
+function nest(s: Seen, d: Extract<Picture, { as: 'nest' }>): View {
+  const name = s.get(d.of) ? d.of : ([...(s.rooms[s.rooms.length - 1]?.names ?? [])].find(([, v]) => v.kv || v.xs?.some(x => x.kv))?.[0] ?? d.of)
+  const inside = new Set(s.rooms.map(r => r.names.get(name)?.id).filter(x => x !== undefined))
+  const here = s.now(name)?.id
+  const things: Thing[] = []
+  const cells: Pt[] = []
+  const kids = (v: Val): [string, Val][] | undefined => v.xs?.map((x): [string, Val] => ['', x]) ?? v.kv?.map(([k, x]): [string, Val] => [bare(k), x])
+  const size = (v: Val): { w: number; h: number } => {
+    const all = kids(v)?.map(space)
+    if (!all) return { w: lamp(label(v, 9)).w, h: 27 }
+    return { w: Math.max(34, all.reduce((n, a) => n + a.w + 6, 6)), h: Math.max(27, ...all.map(a => a.h)) + 31 }
+  }
+  const space = ([word, v]: [string, Val]): { w: number; h: number } => ({ w: Math.max(size(v).w, word ? tagWide(word) : 0), h: size(v).h + (word ? 19 : 0) })
+  const draw = (v: Val, x: number, floor: number, path: string, deep: number): void => {
+    const { w, h } = size(v)
+    const all = kids(v)
+    if (!all) return void things.push({ k: path, x: x + w / 2, y: floor - 14, z: deep * 5, bits: [lamp(label(v, 9), v.t === 'none' ? 0 : inside.size ? 2 : 1)] })
+    const on = v.id !== undefined && inside.has(v.id)
+    const me = on && v.id === here
+    things.push({ k: `house ${path}`, x: x + w / 2, y: floor, z: deep * 5, bits: [{ is: 'room', x: 0, y: -h / 2, w, h, glow: on ? 2 : 0, here: me, seed: deep }] })
+    let at = x + 6
+    all.forEach(([word, k], i) => {
+      const a = space([word, k])
+      const up = word ? 21 : 3
+      if (me) cells.push({ x: at + a.w / 2, y: floor - 13 - up })
+      if (word) things.push({ k: `word ${path}.${i}`, x: at + a.w / 2, y: floor - 11, z: deep * 5 + 3, bits: [tag(word)] })
+      draw(k, at + (a.w - size(k).w) / 2, floor - up, `${path}.${i}`, deep + 1)
+      at += a.w + 6
+    })
+  }
+  const all = s.whole(name)
+  if (!all?.xs && !all?.kv) return { w: 120, h: 50, things, lines: [], tags: [{ name, look: 'name' }], cells: {} }
+  const { w, h } = size(all)
+  draw(all, 5, h, 'n', 0)
+  return { w: w + 10, h: h + 3, things, lines: [], tags: [{ name, look: 'name' }], cells: { [name]: cells.length ? cells : [{ x: w / 2, y: h / 2 }] } }
+}
+
+/** Every call is a small house. It has its light on while it waits, and its answer goes back to the door it came from. */
+function calls(s: Seen, d: Extract<Picture, { as: 'calls' }>): View {
+  const mine = s.calls.filter(c => !d.of || c.fn === d.of).slice(0, 64)
+  const known = new Map(mine.map(c => [c.k, c]))
+  /** something handed on untouched says nothing about this call */
+  const says = (c: Call): string => {
+    const up = known.get(c.up)
+    const own = c.args.filter(([n, v]) => n !== 'self' && !(v.id !== undefined && up?.args.some(([m, w]) => m === n && w.id === v.id)))
+    const plain = own.filter(([, v]) => !(v.xs ?? v.kv))
+    // One short row of plain things reads best without its brackets and commas: 5 2 4 1.
+    const only = !plain.length && own.length === 1 ? own[0]![1] : null
+    if (only?.xs && only.xs.length === only.n && only.xs.every(x => !(x.xs ?? x.kv))) return only.xs.length ? only.xs.map(x => shown(x.r)).join(' ').replace(/^(.{15}).{2,}$/, '$1…') : '[]'
+    return (plain.length ? plain : own).map(([, v]) => shown(v.r)).join(', ').replace(/^(.{11}).{2,}$/, '$1…')
+  }
+  const all = mine.map(c => ({ c, s: says(c), kids: [] as number[], x: 0, y: 0 }))
+  const by = new Map(all.map(a => [a.c.k, a]))
+  const roots = all.filter(a => !by.has(a.c.up) || (by.get(a.c.up)!.kids.push(a.c.k), false))
+  // short things are written big: with many calls the houses get small, and a number has to be read all the same
+  const size = all.every(a => a.s.length <= 3) ? 15.5 : 12.5
+  const w = Math.max(38, ...all.map(a => wide(a.s, size) + 15))
+  const dx = w + 34
+  const line = all.every(a => a.kids.length < 2)
+  // Calls that split up grow to the side or hang down, whichever leaves the houses bigger on a board that is wider than it is high.
+  const spread = (a: (typeof all)[number]): { deep: number; ends: number } => {
+    const kids = a.kids.map(k => spread(by.get(k)!))
+    return { deep: 1 + Math.max(0, ...kids.map(k => k.deep)), ends: kids.reduce((n, k) => n + k.ends, 0) || 1 }
+  }
+  const all0 = roots.map(spread), deepest = Math.max(1, ...all0.map(r => r.deep)), ends = all0.reduce((n, r) => n + r.ends, 0)
+  const down = !line && Math.min(2.4 / (ends * (w + 12)), 1 / (deepest * 62 + 20)) > Math.min(2.4 / (deepest * dx), 1 / (ends * 45 + 20))
+  let rowAt = 0
+  const place = (a: (typeof all)[number], deep: number): void => {
+    const kids = a.kids.map(k => by.get(k)!)
+    if (down) {
+      kids.forEach(k => place(k, deep + 1))
+      a.x = kids.length ? (kids[0]!.x + kids[kids.length - 1]!.x) / 2 : rowAt++ * (w + 12) + w / 2 + 8
+      a.y = 34 + deep * 62
+      return
+    }
+    a.x = deep * dx + w / 2 + 6
+    if (!kids.length) a.y = line ? 38 + deep * 9 : 34 + rowAt++ * 45
+    else {
+      kids.forEach(k => place(k, deep + 1))
+      a.y = line ? 38 + deep * 9 : (kids[0]!.y + kids[kids.length - 1]!.y) / 2
+    }
+  }
+  roots.forEach(r => place(r, 0))
+  const last = [...all].reverse().find(a => a.c.open && a.c.seen)
+  const things: Thing[] = []
+  const lines: Line[] = []
+  for (const a of all) {
+    if (!a.c.seen) continue
+    const on: Glow = a === last ? 2 : a.c.open ? 1 : 0
+    const up = by.get(a.c.up)
+    things.push({ k: `c${a.c.k}`, x: a.x, y: a.y, from: up && { x: up.x, y: up.y }, comes: up && 'behind', bits: [{ is: 'house', x: 0, y: -6, w, h: 36, say: a.s, size, glow: on, here: on === 2, seed: a.c.k }] })
+    const value = a.c.value && a.c.value.t !== 'none' ? a.c.value : null
+    if (!up) {
+      if (value) things.push({ k: `v${a.c.k}`, x: a.x, y: a.y + 28, z: 8, from: { x: a.x, y: a.y }, comes: 'behind', bits: [lamp(label(value, 9), 2, true)] })
+      continue
+    }
+    const [from, to] = [`c${up.c.k}`, `c${a.c.k}`]
+    const p = down ? { x: a.x + (up.x - a.x) * 0.16, y: a.y - 33 } : { x: a.x - w / 2 - 17, y: a.y + 4 + (line ? 0 : (up.y - a.y) * 0.3) }
+    lines.push({
+      k: `way ${to}`, is: a.c.open ? 'lit' : 'rope',
+      run: at => {
+        const p = at(from), q = at(to)
+        return [down ? swoop({ x: p.x, y: p.y + 12 }, { x: p.x, y: p.y + 26 }, { x: q.x, y: q.y - 38 }, { x: q.x, y: q.y - 23 }) : swoop({ x: p.x + w / 2, y: p.y + 4 }, { x: p.x + w / 2 + 14, y: p.y + 4 }, { x: q.x - w / 2 - 14, y: q.y + 4 }, { x: q.x - w / 2, y: q.y + 4 })]
+      },
+    })
+    if (value) things.push({ k: `v${a.c.k}`, ...p, z: 8, from: { x: a.x, y: a.y }, comes: 'behind', bits: [little(label(value, 7))] })
+  }
+  const deep = Math.max(0, ...all.map(a => a.x))
+  return { w: deep + w / 2 + 10, h: Math.max(70, ...all.map(a => a.y + (roots.includes(a) && (a.kids.length < 2 || !down) ? 42 : 18))), things, lines, tags: [], cells: {} }
+}
+
+// ---- maps ----
+
+@@LAND@@
+function map(s: Seen, d: Extract<Picture, { as: 'map' }>): View {
+  const land = landOf(s.get(d.of), d.slips)
+  const n = land.names.length
+  const old = s.keep.get('land') as { key: string; at: Pt[]; by: Map<string, Pt> } | undefined
+  let at = old?.at
+  const priced = land.roads.some(r => r.cost !== undefined)
+  const big = land.names.map(r => lamp(bare(r).slice(0, 10)).w)
+  const unit = (priced ? 92 : 72) + (Math.max(29, ...big) - 29) * 0.75
+  if (old?.key !== land.key || !at) {
+    at = d.at && d.at.length >= n ? d.at.slice(0, n).map(([x, y]) => ({ x: x * 72, y: y * 72 })) : survey(land, old?.by ?? new Map(), unit)
+    s.keep.set('land', { key: land.key, at, by: new Map(land.names.map((r, i) => [r, at![i]!])) })
+  }
+  const lit = d.lit ? s.get(d.lit) : undefined
+  const seen = d.seen ? s.get(d.seen) : undefined
+  const next = d.next ? s.get(d.next) : undefined
+  const waits = d.way?.startsWith('calls ') ? d.way.slice(6) : null
+  const way = waits ? s.rooms.flatMap(r => r.names.get(waits)?.r ?? []) : ((d.way ? s.get(d.way) : undefined)?.xs?.map(x => x.r) ?? [])
+  const heres = [d.here ?? []].flat()
+  const here = heres[0] ? s.now(heres[0]) : undefined
+  const dark = (v: Val | undefined): boolean => !v || v.t === 'none' || v.r === 'False' || v.r === '-1' || v.r === 'inf' || v.r === d.dark
+  const of = (i: number): Val | undefined => (lit?.kv ? lit.kv.find(([k]) => k === land.names[i])?.[1] : lit?.xs?.[Number(land.names[i])])
+  const inside = (v: Val | undefined, r: string): boolean => !!v && (v.kv ? v.kv.some(([k]) => k === r) : !!v.xs?.some(x => x.r === r || !!x.xs?.some(y => y.r === r && y.t !== 'float' && x.xs!.indexOf(y) === x.xs!.length - 1) || (x.xs?.[0]?.r === r && x.xs[0].t === 'str')))
+  const states = !!(lit ?? seen ?? next)
+  // Bent roads go round the outside, away from the middle of the town.
+  const mid = { x: at.reduce((a, p) => a + p.x, 0) / Math.max(1, n), y: at.reduce((a, p) => a + p.y, 0) / Math.max(1, n) }
+  const bows = land.roads.map(r => {
+    const a = at![r.a]!, b = at![r.b]!, dx = b.x - a.x, dy = b.y - a.y, straight = Math.hypot(dx, dy) || 1
+    const between = at!.some((p, i) => { if (i === r.a || i === r.b) return false; const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / straight ** 2; return t > 0.08 && t < 0.92 && Math.abs((p.x - a.x) * dy - (p.y - a.y) * dx) / straight < 19 })
+    const h = Math.max(priced ? bowOf(longOf(land, r) * unit, straight) : 0, between ? 34 : 0)
+    const out = ((a.x + b.x) / 2 - mid.x) * -dy + ((a.y + b.y) / 2 - mid.y) * dx
+    const side = Math.abs(out) < 60 ? -Math.sign(dx || 1) : Math.sign(out)
+    return { x: (-dy / straight) * h * side, y: (dx / straight) * h * side }
+  })
+  /** the highest point of the road's bow */
+  const top = land.roads.map((r, i) => ({ x: (at![r.a]!.x + at![r.b]!.x) / 2 + bows[i]!.x, y: (at![r.a]!.y + at![r.b]!.y) / 2 + bows[i]!.y }))
+  const x0 = Math.min(0, ...at.map((p, i) => p.x - big[i]! / 2), ...top.map(p => p.x - 10)) - 6, y0 = Math.min(0, ...at.map(p => p.y - 10), ...top.map(p => p.y)) - 14
+  const w = Math.max(60, ...at.map((p, i) => p.x + big[i]! / 2), ...top.map(p => p.x + 10)) - x0 + 8 + (lit ? 8 : 0), h = Math.max(20, ...at.map(p => p.y + (d.here ? 30 : lit ? 24 : 8)), ...top.map(p => p.y)) - y0 + 14
+  const things: Thing[] = []
+  const lines: Line[] = []
+  const cells: View['cells'] = {}
+  land.names.forEach((r, i) => {
+    const v = of(i)
+    const on: Glow = !states || (lit && !dark(v)) || inside(seen, r) ? 2 : inside(next, r) ? 1 : 0
+    const me = here?.r === r
+    const p = { x: at![i]!.x - x0, y: at![i]!.y - y0 }
+    const says = lit && !dark(v) && v!.t !== 'bool' && !v!.xs ? label(v!, 6) : ''
+    const b = lamp(bare(r).slice(0, 10), on, me)
+    things.push({ k: `p${r}`, ...p, by: here && on && !me ? `p${here.r}` : undefined, bits: [{ is: 'nail', x: 0, y: -20, w: 5, h: 8 }, b] })
+    if (says) things.push({ k: `says ${r}`, x: p.x + b.w / 2 + 4, y: p.y + 13, z: 7, by: here && !me ? `p${here.r}` : undefined, from: p, comes: 'behind', bits: [tag(says, 'mint', 0, 0, 2)] })
+    const mine = heres.filter(name => s.now(name)?.r === r)
+    mine.forEach((name, k) => {
+      const q = { x: p.x, y: p.y + 34 + k * 17 }
+      things.push({ k: `here ${name}`, ...q, z: 9, bits: [k ? tag(name, 'mark', 0, 0, 2) : pointer(name)] })
+      cells[name] = [q]
+    })
+  })
+  const walks = way.length > 1
+  land.roads.forEach((r, n) => {
+    const [a, b] = [`p${land.names[r.a]}`, `p${land.names[r.b]}`]
+    const walked = walks && way.some((x, i) => i > 0 && ((x === land.names[r.b] && way[i - 1] === land.names[r.a]) || (r.both && x === land.names[r.a] && way[i - 1] === land.names[r.b])))
+    const bow = bows[n]!
+    const bent = (m: Pt, o: Pt): Pt => ({ x: (m.x + o.x) / 2 + bow.x * 2, y: (m.y + o.y) / 2 + bow.y * 2 })
+    lines.push({ k: `road ${a} ${b}`, is: walked ? 'way' : 'road', run: q => { const m = q(a), o = q(b); return [bow.x || bow.y ? bend(m, bent(m, o), o, 10) : [m, o]] } })
+    if (!r.both) lines.push({ k: `head ${a} ${b}`, is: walked ? 'headway' : 'head', run: q => {
+      const m = q(a), o = q(b), c = bent(m, o), len = Math.hypot(o.x - c.x, o.y - c.y) || 1, ux = (o.x - c.x) / len, uy = (o.y - c.y) / len
+      const cut = Math.min(len * 0.6, Math.abs(ux) > 0.5 ? big[r.b]! / 2 + 7 : 23)
+      return [arrow({ x: o.x - ux * cut, y: o.y - uy * cut }, c)]
+    } })
+    if (r.cost !== undefined) things.push({ k: `cost ${a} ${b}`, x: top[n]!.x - x0, y: top[n]!.y - y0, z: 3, bits: [{ is: 'disc', x: 0, y: 0, w: 21, h: 21, say: label({ t: 'int', r: String(r.cost) }), size: String(r.cost).length > 2 ? 9 : 12, look: walked ? 'gold' : 'dark' }] })
+  })
+  const tags = [{ name: d.of, look: 'name' }, ...(d.lit ? [{ name: d.lit, look: 'mint' }] : []), ...(d.seen ? [{ name: d.seen, look: 'gold' }] : []), ...(d.next ? [{ name: d.next, look: 'warm' }] : [])]
+  const cell = at.map(p => ({ x: p.x - x0, y: p.y - y0 }))
+  return { w, h, things, lines, tags, cells: { ...cells, [d.of]: cell, ...(d.lit ? { [d.lit]: cell } : {}), ...(d.seen ? { [d.seen]: cell } : {}) } }
+}
+
+/** A floor with walls, one letter a square. */
+function grid(s: Seen, d: Extract<Picture, { as: 'grid' }>): View {
+  const rows = (s.get(d.of)?.xs ?? []).map(r => (r.xs ? r.xs.map(x => bare(x.r)) : [...bare(r.r)]))
+  const cols = Math.max(1, ...rows.map(r => r.length))
+  const z = Math.min(30, 330 / cols, 190 / Math.max(1, rows.length))
+  const lit = d.lit ? s.get(d.lit) : undefined
+  const key = (r: number, c: number): string => `(${r}, ${c})`
+  const of = (r: number, c: number): Val | true | undefined => {
+    if (!lit) return undefined
+    if (lit.kv) return lit.kv.find(([k]) => k === key(r, c))?.[1]
+    const two = lit.xs?.[r]?.xs
+    if (two && lit.xs!.length === rows.length && two.length === cols && !lit.xs!.every(x => x.xs?.length === 2 && cols !== 2)) { const v = two[c]; return v && v.t !== 'none' && v.r !== '-1' && v.r !== 'False' ? v : undefined }
+    return lit.xs?.some(x => x.r === key(r, c) || x.r === `[${r}, ${c}]`) || undefined
+  }
+  const [hr, hc] = [number(s.now(d.here?.[0] ?? '')), number(s.now(d.here?.[1] ?? ''))]
+  const things: Thing[] = []
+  rows.forEach((r, y) => r.forEach((ch, x) => {
+    const v = of(y, x)
+    const wall = ch === '#'
+    const says = v && v !== true && number(v) !== null ? v.r : wall || ch === '.' || ch === ' ' ? '' : ch
+    things.push({ k: `g${y},${x}`, x: x * z + z / 2, y: y * z + z / 2, z: wall ? -6 : -10, bits: [{ is: wall ? 'block' : 'tile', x: 0, y: 0, w: z, h: z, say: says || undefined, size: Math.min(14, z * 0.56), glow: v ? 2 : 0, seed: (x * 7 + y * 3) % 4 }] })
+  }))
+  if (hr !== null && hc !== null) things.push({ k: 'here', x: hc * z + z / 2, y: hr * z + z / 2, z: 4, bits: [{ is: 'frame', x: 0, y: 0, w: z, h: z }] })
+  return { w: cols * z, h: rows.length * z + 4, things, lines: [], tags: [{ name: d.of, look: 'name' }, ...(d.lit ? [{ name: d.lit, look: 'gold' }] : [])], cells: { [d.of]: rows.map((r, y) => ({ x: (r.length * z) / 2, y: y * z + z / 2 })) } }
+}
+
+/** What there is to see. A list that is there and holds nothing says so, or nobody knows it's there. */
+export function viewOf(s: Seen, d: Picture): View {
+  const v = draw(s, d)
+  if (v.things.length || d.as === 'calls' || d.as === 'nest') return v
+  const names = [d.of].flat(), bare = names.map(n => s.get(n)).find(x => x?.xs?.length === 0 || x?.kv?.length === 0)
+  return bare ? { ...v, w: Math.max(v.w, 120), h: Math.max(v.h, 52), things: [{ k: 'nothing', x: Math.max(v.w, 120) / 2, y: 26, bits: [words(bare.kv ? '{}' : '[]', 0, 0, 21)] }] } : v
+}
+function draw(s: Seen, d: Picture): View {
+  switch (d.as) {
+    case 'row': case 'queue': return row(s, d)
+    case 'pile': return pile(s, d)
+    case 'hooks': return hooks(s, d)
+    case 'bars': return bars(s, d)
+    case 'tree': return tree(s, d)
+    case 'heap': return heap(s, d)
+    case 'chain': return chain(s, d)
+    case 'nest': return nest(s, d)
+    case 'calls': return calls(s, d)
+    case 'map': return map(s, d)
+    case 'grid': return grid(s, d)
+  }
+}
+'''
+out=head+K['seen']+helpers+K['own']+K['foll']+body.replace('@@NODE@@',K['node']).replace('@@LAND@@',K['lands'])+K['tail']
+open('src/stage/views.ts','w').write(out)
+print(len(out), out.count('\n'))

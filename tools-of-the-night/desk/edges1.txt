@@ -1,0 +1,19 @@
+65-strings Radio Tower
+   FALLS  y 3.52  x 1.76 to 4.96, 1.52 m out, front at z 1.57: 8 of 12 drops go through, -0.76 m down
+65-first The Sweet Boat
+   FALLS  y 11.88  x -0.60 to 0.60, 0.43 m out, front at z -0.17: 4 of 4 drops go through, 1.08 m down
+65-input Telephone Exchange
+   FALLS  y 11.88  x -0.60 to 0.60, 0.43 m out, front at z -0.17: 4 of 4 drops go through, 1.08 m down
+65-params The Juice Bar
+   FALLS  y 11.88  x -0.60 to 0.60, 0.43 m out, front at z -0.17: 4 of 4 drops go through, 1.08 m down
+65-while The Water Tower
+   FALLS  y 11.88  x -0.60 to 0.60, 0.43 m out, front at z -0.17: 4 of 4 drops go through, 1.08 m down
+65-maps Hotel Bougainvillea
+   FALLS  y 11.88  x -0.60 to 0.60, 0.43 m out, front at z -0.17: 4 of 4 drops go through, 1.08 m down
+65-random The Toy Shop
+   FALLS  y 11.88  x -0.60 to 0.60 (mirrored), 0.43 m out, front at z -0.17: 4 of 4 drops go through, 1.08 m down
+65-files The Bookbinder
+   FALLS  y 11.88  x -0.60 to 0.60 (mirrored), 0.43 m out, front at z -0.17: 4 of 4 drops go through, 1.08 m down
+65-objects2 The Greenhouse
+   FALLS  y 11.88  x -0.60 to 0.60 (mirrored), 0.43 m out, front at z -0.17: 4 of 4 drops go through, 1.08 m down
+40 houses, 197 edges that look like ledges, 9 of them wrong

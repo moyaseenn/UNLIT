@@ -1,0 +1,120 @@
+x start, 4 times slower: 1 pictures in 25.2 s, level 0 > 4, places 0 > 11
+
+by themselves
+13990.77 ms a picture  (idle) :0
+1529.51 ms a picture  onFirstUse three.js:46828
+1237.64 ms a picture  (program) :0
+ 326.82 ms a picture  study pieces.ts:55
+ 283.83 ms a picture  texSubImage2D three.js:48844
+ 250.38 ms a picture  vert pen.ts:544
+ 195.09 ms a picture  root pieces.ts:87
+ 190.67 ms a picture  move somebody.ts:183
+ 189.41 ms a picture  createBuffer three.js:42796
+ 182.28 ms a picture  chain flesh.ts:135
+ 163.56 ms a picture  (garbage collector) :0
+ 163.14 ms a picture  seize hand.ts:556
+ 157.64 ms a picture  move cloth.ts:42
+ 156.97 ms a picture  pieces make.ts:506
+ 142.03 ms a picture  dot three.js:4614
+ 135.17 ms a picture  loop flame.ts:49
+ 129.51 ms a picture  (nameless) pieces.ts:359
+ 129.38 ms a picture  add flesh.ts:11
+ 122.12 ms a picture  wedges pen.ts:146
+ 120.48 ms a picture  step fly.ts:120
+ 115.09 ms a picture  (nameless) weld.ts:72
+ 111.68 ms a picture  swim ink.ts:619
+ 109.33 ms a picture  point flesh.ts:182
+ 100.96 ms a picture  update player.ts:332
+  99.71 ms a picture  renumber ready.ts:59
+  90.11 ms a picture  (nameless) main.ts:1
+  88.98 ms a picture  writePiece pieces.ts:772
+  88.81 ms a picture  long flesh.ts:23
+  87.62 ms a picture  splitSelector dist-pWBdlk40.js:44
+  86.68 ms a picture  equals three.js:24957
+  77.92 ms a picture  add sea.ts:138
+  77.90 ms a picture  sortLinked three.js:24883
+  76.28 ms a picture  measure pen.ts:86
+  76.10 ms a picture  (nameless) tower.ts:1
+  72.96 ms a picture  seaGeometry sea.ts:9
+  72.21 ms a picture  normalize three.js:4649
+  71.29 ms a picture  (nameless) body.ts:188
+  69.96 ms a picture  computeBoundingSphere three.js:14231
+  67.97 ms a picture  sheet flesh.ts:213
+  67.84 ms a picture  setFromAxisAngle three.js:3692
+  66.99 ms a picture  dot pieces.ts:30
+  61.46 ms a picture  EditorView dist-pWBdlk40.js:6903
+  60.93 ms a picture  dot flesh.ts:17
+  60.57 ms a picture  pass glyphs.ts:20
+  59.93 ms a picture  (nameless) flesh.ts:135
+
+with all they call
+24943.14 ms a picture  (root) :0
+13990.77 ms a picture  (idle) :0
+4871.43 ms a picture  loop game.ts:358
+4867.36 ms a picture  step game.ts:367
+4710.73 ms a picture  update world.ts:1076
+2935.16 ms a picture  start game.ts:131
+2294.09 ms a picture  WebGLRenderer.render three.js:52926
+2278.86 ms a picture  sail game.ts:233
+2250.64 ms a picture  render ink.ts:659
+2149.75 ms a picture  renderObjects three.js:53129
+2149.75 ms a picture  renderScene three.js:53054
+2119.01 ms a picture  renderObject three.js:53139
+2114.81 ms a picture  WebGLRenderer.renderBufferDirect three.js:52716
+1918.68 ms a picture  setProgram three.js:53267
+1688.67 ms a picture  pieces make.ts:506
+1671.32 ms a picture  open world.ts:444
+1529.51 ms a picture  onFirstUse three.js:46828
+1529.51 ms a picture  WebGLProgram.getUniforms three.js:46867
+1520.73 ms a picture  writePiece pieces.ts:772
+1290.44 ms a picture  Title title.ts:316
+1237.64 ms a picture  (program) :0
+1223.40 ms a picture  paint title.ts:327
+1054.41 ms a picture  study pieces.ts:55
+1024.55 ms a picture  crowd world.ts:1414
+ 767.14 ms a picture  update player.ts:332
+ 726.81 ms a picture  up world.ts:94
+ 712.13 ms a picture  raiseLot world.ts:623
+ 682.30 ms a picture  (nameless) main.ts:1
+ 656.30 ms a picture  front front.ts:143
+ 643.95 ms a picture  (nameless) title.ts:347
+ 642.21 ms a picture  rounded pieces.ts:658
+ 603.76 ms a picture  update people.ts:1931
+ 592.19 ms a picture  Game game.ts:75
+ 591.49 ms a picture  live people.ts:2047
+ 527.08 ms a picture  Folk people.ts:1518
+ 527.08 ms a picture  person world.ts:566
+ 505.43 ms a picture  Somebody somebody.ts:74
+ 498.29 ms a picture  prop prop.ts:12
+ 482.85 ms a picture  World world.ts:391
+ 479.80 ms a picture  move somebody.ts:183
+ 437.38 ms a picture  build hung.ts:154
+ 437.38 ms a picture  Hung hung.ts:133
+ 437.38 ms a picture  Rope front.ts:15
+ 437.38 ms a picture  sound.play.n front.ts:188
+ 411.16 ms a picture  move cloth.ts:42
+ 380.88 ms a picture  Boats boats.ts:515
+ 335.61 ms a picture  Sky sky.ts:42
+ 307.17 ms a picture  uploadTexture three.js:49503
+ 307.17 ms a picture  setTexture2D three.js:49335
+ 307.17 ms a picture  setValueT1 three.js:46050
+ 307.17 ms a picture  upload three.js:46349
+ 294.36 ms a picture  move boats.ts:761
+ 283.83 ms a picture  texSubImage2D three.js:48844
+ 276.83 ms a picture  (nameless) tower.ts:1
+ 269.49 ms a picture  update birds.ts:273
+ 269.49 ms a picture  (nameless) birds.ts:579
+ 269.49 ms a picture  update birds.ts:577
+ 264.73 ms a picture  vert pen.ts:544
+ 254.49 ms a picture  poly pen.ts:926
+ 253.52 ms a picture  out cloth.ts:120
+ 247.76 ms a picture  draw passers.ts:126
+ 245.91 ms a picture  (nameless) passers.ts:156
+ 243.38 ms a picture  loadPaint load.ts:18
+ 242.21 ms a picture  chain flesh.ts:135
+ 229.96 ms a picture  bonesOf pose.ts:89
+ 227.79 ms a picture  head head.ts:132
+ 223.52 ms a picture  wedges pen.ts:146
+ 223.38 ms a picture  move person.ts:153
+ 217.20 ms a picture  sheet flesh.ts:213
+ 208.64 ms a picture  (nameless) pose.ts:188

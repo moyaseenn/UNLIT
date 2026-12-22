@@ -1,0 +1,30 @@
+In line for a test browser: 1 before you. It starts by itself, please don't start it twice.
+
+=== .cache/look.mjs .cache/small 65-strings near:2.9:1.5:4
+.cache/small/65-strings-near_2_9_1_5_4.png
+    (15 s)
+
+=== .cache/look.mjs .cache/small 65-names near:-3:1.6:5
+.cache/small/65-names-near_-3_1_6_5.png
+    (20 s)
+
+=== .cache/look.mjs .cache/small 65-variables near:3.4:1.6:7 near:-5.5:1.8:8 near:3:1.7:-1
+.cache/small/65-variables-near_3_4_1_6_7.png
+.cache/small/65-variables-near_-5_5_1_8_8.png
+.cache/small/65-variables-near_3_1_7_-1.png
+    (44 s)
+
+=== .cache/stand.mjs .cache/small/gap2.png 65-variables -5.6:0,-6.8:0,-8:0 5 3
+-5.6:0 {"x":-5.6,"y":0,"lane":0}
+-6.8:0 {"x":-6.8,"y":0,"lane":0}
+-8:0 {"x":-8,"y":0,"lane":0}
+.cache/small/gap2.png
+    (47 s)
+
+=== .cache/wk/title.mjs
+fresh 18.5 s until the first picture {"stand":[0,1,2,3,4,5,6],"titling":true,"island":"saltwick","x":1.6}
+  longest blocks (from, ms): [[15535,1715],[17250,1110],[8015,472],[23082,119],[32907,118],[22454,115],[9045,92],[18406,67]]
+back 23.2 s until the first picture {"stand":[0,1,2,3,4,5,6,9,10,11,12],"titling":true,"island":"saltwick","x":133.2}
+  longest blocks (from, ms): [[19852,1876],[21728,1041],[8598,449],[22914,175],[9610,138],[9052,101],[23228,89],[22773,82]]
+after Play {"stand":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32],"titling":false,"island":"saltwick","x":133.2}
+    (75 s)

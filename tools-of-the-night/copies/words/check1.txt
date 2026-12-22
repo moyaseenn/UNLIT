@@ -1,0 +1,8 @@
+In line for a type check, test run or packing: 5 before you. It starts by itself, please don't start it twice.
+tsc done
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  05:34:43
+   Duration  138.95s (tests 53%, transform 41%, import 5%, worker 1%)
+
+said done

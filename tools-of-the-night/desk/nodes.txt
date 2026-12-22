@@ -1,0 +1,379 @@
+66-nodes · Link real nodes
+why it matters: Why must a new car be linked into the train before a name moves onto it?
+the thought: "Say what each name and each next points to before and after the change. Explain which car is lost when the name moves first. Then say which links a two-way car adds, and why the last car needs its own check."
+  Linked list: A chain of node objects. Each node keeps its value in data and the node after it in next.
+  Tail: The last node of a linked list. Its next is None.
+  Doubly linked list: A linked list whose nodes also keep prev, a link back to the node before them.
+
+== 66-nodes/0 · Walk the train cars · guided · function
+  old words (never copy): Each car of a train is a `Node`. That class is already written for you. Its `data` is the load it holds, and its `next` is the car after it, or `None` after the last car. `head` is the first car, or `None` for an empty train. Return the sum of every car's `data`. A car can hold 0, and the cars after it still count.
+  example:
+      class Node:
+          def __init__(self, data, next):
+              self.data = data
+              self.next = next
+      
+      c = Node("hay", None)
+      b = Node("coal", c)
+      a = Node("logs", b)
+      current = a
+      while current is not None:
+          print(current.data)
+          current = current.next
+    gives "logs\ncoal\nhay"
+  starter:
+      def total(head):
+          pass
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next · call total(Node(3, Node(5, Node(2, None)))) · wants 10
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next · call total(None) · wants 0 · (An empty train)
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next · call total(Node(7, None)) · wants 7 · (A train of one car)
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next · call total(Node(4, Node(0, Node(6, None)))) · wants 10 · (A car that holds 0 in the middle)
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next · call total(Node(0, Node(9, None))) · wants 9 · (A first car that holds 0)
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next · call total(Node(1, Node(2, Node(3, Node(40, None))))) · wants 46 · (A heavy last car)
+  answer:
+      def total(head):
+          weight = 0
+          current = head
+          while current is not None:
+              weight += current.data
+              current = current.next
+          return weight
+
+== 66-nodes/1 · Add to the front · guided · function
+  old words (never copy): Add a new car holding `value` at the front of the train that starts at `head`, and return the new first car. The new car must link to the old first car itself. `head` is `None` for an empty train. You are given `Node`, and `cars` reads the train you return, front to back.
+  example:
+      class Node:
+          def __init__(self, data, next):
+              self.data = data
+              self.next = next
+      
+      head = Node("cab", None)
+      tail = head
+      for load in ["sand", "salt"]:
+          tail.next = Node(load, None)
+          tail = tail.next
+      print(head.data, head.next.data, tail.data)
+    gives "cab sand salt"
+  starter:
+      def push_front(head, value):
+          pass
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out · call cars(push_front(Node(5, Node(2, None)), 9)) · wants [9,5,2]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out · call cars(push_front(None, 4)) · wants [4] · (An empty train)
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out · call cars(push_front(Node(1, None), 0)) · wants [0,1] · (A new car that holds 0)
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out · call cars(push_front(Node(3, Node(3, Node(8, None))), 3)) · wants [3,3,3,8]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; old = Node(2, Node(6, None)) · call push_front(old, 1).next is old · wants true · (The new car links to the old first car itself)
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out · call cars(push_front(Node(6, Node(7, Node(8, Node(9, None)))), 5)) · wants [5,6,7,8,9] · (A longer train)
+  answer:
+      def push_front(head, value):
+          return Node(value, head)
+
+== 66-nodes/2 · Uncouple a car · guided · function
+  old words (never copy): The train starts at `head`. Take out the first car whose `data` equals `value`. Return the first car of the train that is left. Later cars that match stay. If no car matches, return the train as it was. `head` can be `None`. You are given `Node`, and `cars` reads what you return.
+  example:
+      class Car:
+          def __init__(self, data):
+              self.data = data
+              self.prev = None
+              self.next = None
+      
+      a, b, c = Car("A"), Car("B"), Car("C")
+      a.next = b
+      b.prev = a
+      b.next = c
+      c.prev = b
+      b.prev.next = b.next
+      if b.next is not None:
+          b.next.prev = b.prev
+      print(a.next.data, c.prev.data)
+    gives "C A"
+  starter:
+      def remove(head, value):
+          pass
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out · call cars(remove(Node(4, Node(7, Node(9, None))), 7)) · wants [4,9]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out · call cars(remove(Node(4, Node(7, None)), 4)) · wants [7] · (The first car matches)
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out · call cars(remove(None, 3)) · wants [] · (An empty train)
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out · call cars(remove(Node(5, Node(6, None)), 8)) · wants [5,6] · (No car matches)
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out · call cars(remove(Node(2, Node(8, Node(2, None))), 2)) · wants [8,2] · (Two cars match)
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out · call cars(remove(Node(1, Node(6, Node(6, Node(3, None)))), 6)) · wants [1,6,3]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out · call cars(remove(Node(3, Node(5, Node(0, None))), 0)) · wants [3,5] · (The last car holds 0 and matches)
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out · call cars(remove(Node(9, None), 9)) · wants [] · (The only car matches)
+  answer:
+      def remove(head, value):
+          if head is None:
+              return None
+          if head.data == value:
+              return head.next
+          before = head
+          while before.next is not None:
+              if before.next.data == value:
+                  before.next = before.next.next
+                  return head
+              before = before.next
+          return head
+
+== 66-nodes/3 · Keep a caboose · recall · function
+  old words (never copy): A `Train` keeps its first car in `head` and its last car, the caboose, in `tail`. An empty train has `None` in both. `push(value)` adds a car at the front. `append(value)` adds a car at the back by linking it after `tail`. After every call, `head` and `tail` must name the right cars. You are given `Node`.
+  starter:
+      class Train:
+          def __init__(self):
+              self.head = None
+              self.tail = None
+      
+          def push(self, value):
+              pass
+      
+          def append(self, value):
+              pass
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def ride(moves): ;     t = Train() ;     for where, value in moves: ;         if where == "front": ;             t.push(value) ;         else: ;             t.append(value) ;     return [cars(t.head), cars(t.tail)] · call ride([["end", 4], ["end", 7], ["front", 1]]) · wants [[1,4,7],[7]]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def ride(moves): ;     t = Train() ;     for where, value in moves: ;         if where == "front": ;             t.push(value) ;         else: ;             t.append(value) ;     return [cars(t.head), cars(t.tail)] · call ride([]) · wants [[],[]] · (An empty train)
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def ride(moves): ;     t = Train() ;     for where, value in moves: ;         if where == "front": ;             t.push(value) ;         else: ;             t.append(value) ;     return [cars(t.head), cars(t.tail)] · call ride([["front", 5], ["end", 8]]) · wants [[5,8],[8]] · (A push into an empty train, then an append)
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def ride(moves): ;     t = Train() ;     for where, value in moves: ;         if where == "front": ;             t.push(value) ;         else: ;             t.append(value) ;     return [cars(t.head), cars(t.tail)] · call ride([["end", 2]]) · wants [[2],[2]] · (One append into an empty train)
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def ride(moves): ;     t = Train() ;     for where, value in moves: ;         if where == "front": ;             t.push(value) ;         else: ;             t.append(value) ;     return [cars(t.head), cars(t.tail)] · call ride([["front", 3], ["front", 6]]) · wants [[6,3],[3]] · (Two pushes)
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def ride(moves): ;     t = Train() ;     for where, value in moves: ;         if where == "front": ;             t.push(value) ;         else: ;             t.append(value) ;     return [cars(t.head), cars(t.tail)] · call ride([["front", 1], ["end", 2], ["front", 0], ["end", 3]]) · wants [[0,1,2,3],[3]] · (Zero among the values)
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def ride(moves): ;     t = Train() ;     for where, value in moves: ;         if where == "front": ;             t.push(value) ;         else: ;             t.append(value) ;     return [cars(t.head), cars(t.tail)] · call ride([["end", 0], ["end", 9], ["end", 9], ["front", 0]]) · wants [[0,0,9,9],[9]] · (Zero among the values)
+  answer:
+      class Train:
+          def __init__(self):
+              self.head = None
+              self.tail = None
+      
+          def push(self, value):
+              self.head = Node(value, self.head)
+              if self.tail is None:
+                  self.tail = self.head
+      
+          def append(self, value):
+              node = Node(value, None)
+              if self.tail is None:
+                  self.head = node
+              else:
+                  self.tail.next = node
+              self.tail = node
+
+== 66-nodes/4 · Two-way cars · solo · function
+  old words (never copy): You are given `Car`. Each car has `data`, `prev` (the car before it) and `next` (the car after it), with `None` where there is no car. Add a new car holding `value` right after `car`. Fix every link so the train reads in order from front to back and from back to front. `car` may be the last car. No other car has to move, however long the train is, unlike adding into the middle of a Python list.
+  starter:
+      def insert_after(car, value):
+          pass
+    night: with class Car: ;     def __init__(self, data): ;         self.data = data ;         self.prev = None ;         self.next = None ;  ; def both_ways(loads, at, value): ;     cars = [] ;     for load in loads: ;         car = Car(load) ;         if cars: ;             car.prev = cars[-1] ;             cars[-1].next = car ;         cars.append(car) ;     insert_after(cars[at], value) ;     ahead = [] ;     car = cars[0] ;     while car is not None and len(ahead) < 9: ;         ahead.append(car.data) ;         last = car ;         car = car.next ;     back = [] ;     while last is not None and len(back) < 9: ;         back.append(last.data) ;         last = last.prev ;     return [ahead, back] · call both_ways([1, 2, 3], 1, 9) · wants [[1,2,9,3],[3,9,2,1]]
+    night: with class Car: ;     def __init__(self, data): ;         self.data = data ;         self.prev = None ;         self.next = None ;  ; def both_ways(loads, at, value): ;     cars = [] ;     for load in loads: ;         car = Car(load) ;         if cars: ;             car.prev = cars[-1] ;             cars[-1].next = car ;         cars.append(car) ;     insert_after(cars[at], value) ;     ahead = [] ;     car = cars[0] ;     while car is not None and len(ahead) < 9: ;         ahead.append(car.data) ;         last = car ;         car = car.next ;     back = [] ;     while last is not None and len(back) < 9: ;         back.append(last.data) ;         last = last.prev ;     return [ahead, back] · call both_ways([4], 0, 5) · wants [[4,5],[5,4]] · (A train of one car)
+    night: with class Car: ;     def __init__(self, data): ;         self.data = data ;         self.prev = None ;         self.next = None ;  ; def both_ways(loads, at, value): ;     cars = [] ;     for load in loads: ;         car = Car(load) ;         if cars: ;             car.prev = cars[-1] ;             cars[-1].next = car ;         cars.append(car) ;     insert_after(cars[at], value) ;     ahead = [] ;     car = cars[0] ;     while car is not None and len(ahead) < 9: ;         ahead.append(car.data) ;         last = car ;         car = car.next ;     back = [] ;     while last is not None and len(back) < 9: ;         back.append(last.data) ;         last = last.prev ;     return [ahead, back] · call both_ways([6, 7], 1, 0) · wants [[6,7,0],[0,7,6]] · (A new car after the last car)
+    night: with class Car: ;     def __init__(self, data): ;         self.data = data ;         self.prev = None ;         self.next = None ;  ; def both_ways(loads, at, value): ;     cars = [] ;     for load in loads: ;         car = Car(load) ;         if cars: ;             car.prev = cars[-1] ;             cars[-1].next = car ;         cars.append(car) ;     insert_after(cars[at], value) ;     ahead = [] ;     car = cars[0] ;     while car is not None and len(ahead) < 9: ;         ahead.append(car.data) ;         last = car ;         car = car.next ;     back = [] ;     while last is not None and len(back) < 9: ;         back.append(last.data) ;         last = last.prev ;     return [ahead, back] · call both_ways([2, 8], 0, 5) · wants [[2,5,8],[8,5,2]] · (A new car after the first car)
+    night: with class Car: ;     def __init__(self, data): ;         self.data = data ;         self.prev = None ;         self.next = None ;  ; def both_ways(loads, at, value): ;     cars = [] ;     for load in loads: ;         car = Car(load) ;         if cars: ;             car.prev = cars[-1] ;             cars[-1].next = car ;         cars.append(car) ;     insert_after(cars[at], value) ;     ahead = [] ;     car = cars[0] ;     while car is not None and len(ahead) < 9: ;         ahead.append(car.data) ;         last = car ;         car = car.next ;     back = [] ;     while last is not None and len(back) < 9: ;         back.append(last.data) ;         last = last.prev ;     return [ahead, back] · call both_ways([5, 1, 4, 2], 2, 7) · wants [[5,1,4,7,2],[2,7,4,1,5]] · (A match at the end of the list)
+    night: with class Car: ;     def __init__(self, data): ;         self.data = data ;         self.prev = None ;         self.next = None ;  ; def both_ways(loads, at, value): ;     cars = [] ;     for load in loads: ;         car = Car(load) ;         if cars: ;             car.prev = cars[-1] ;             cars[-1].next = car ;         cars.append(car) ;     insert_after(cars[at], value) ;     ahead = [] ;     car = cars[0] ;     while car is not None and len(ahead) < 9: ;         ahead.append(car.data) ;         last = car ;         car = car.next ;     back = [] ;     while last is not None and len(back) < 9: ;         back.append(last.data) ;         last = last.prev ;     return [ahead, back] · call both_ways([8, 6, 4], 2, 2) · wants [[8,6,4,2],[2,4,6,8]] · (A longer train, after its last car)
+  answer:
+      def insert_after(car, value):
+          new = Car(value)
+          new.prev = car
+          new.next = car.next
+          if car.next is not None:
+              car.next.prev = new
+          car.next = new
+
+-- 66-nodes/b0 · Count the stops · help · function
+  old words (never copy): A chain starts at `head`. Each node has a stop in `data` and points to the next node with `next`. Count how many times the stop `goal` comes up. A chain with no nodes starts at `None` and has zero matches.
+  starter:
+      def count_stop(head, goal):
+          
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call count_stop(line([2, 1, 2]), 2) · wants 2
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call count_stop(None, 0) · wants 0
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call count_stop(line([2]), 3) · wants 0
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call count_stop(line([1, 0, 1]), 0) · wants 1
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call count_stop(line([0, 0, 0]), 0) · wants 3
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call count_stop(line([3, 5, 2]), 2) · wants 1
+  answer:
+      def count_stop(head, goal):
+          found = 0
+          while head is not None:
+              if head.data == goal:
+                  found += 1
+              head = head.next
+          return found
+  slip: counts all nodes
+  slip: stops on a zero value
+  slip: stops at the first match
+
+-- 66-nodes/b1 · Find a falling pair · recall · function
+  old words (never copy): A chain of readings starts at `head`. Each node has `data` and a `next` link. Return the first pair of readings where the second is smaller than the one just before it. Give the pair as a list. For no drop, even on an empty chain, give back `[]`.
+  starter:
+      def drop(head):
+          
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call drop(line([1, 5, 3, 7])) · wants [5,3]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call drop(None) · wants []
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call drop(line([2, 2, 3])) · wants []
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call drop(line([7, 5, 2])) · wants [7,5]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call drop(line([4])) · wants []
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call drop(line([0, -1])) · wants [0,-1]
+  answer:
+      def drop(head):
+          while head and head.next:
+              if head.data > head.next.data:
+                  return [head.data, head.next.data]
+              head = head.next
+          return []
+  slip: a tie counts as a drop
+  slip: keeps the last drop
+  slip: gives the lower value first
+
+-- 66-nodes/b2 · Pick a page · recall · function
+  old words (never copy): Each page has `data` and a `next` link. The first page `head` is at spot zero. Give back the page itself at spot `k`, a whole number at least zero. Give back `None` past the end. The goal shows the page and all pages after it.
+  starter:
+      def page(head, k):
+          
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(page(line([4, 2, 9]), 1)) · wants [2,9]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(page(None, 0)) · wants []
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(page(line([5]), 1)) · wants []
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(page(line([4, 2]), 0)) · wants [4,2]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(page(line([2]), 4)) · wants []
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head ; first = line([5, 0, 9]) · call page(first, 2) is first.next.next · wants true
+  answer:
+      def page(head, k):
+          while head is not None and k > 0:
+              head = head.next
+              k -= 1
+          return head
+  slip: counts the first page as one
+  slip: stops at the last page for a spot past it
+  slip: makes a new page instead of giving the old page back
+
+-- 66-nodes/b3 · Zip two chains · recall · function
+  old words (never copy): Two chains start at `a` and `b`. Each node has a number in `data` and a `next` link. Return a list of sums, first node plus first node, second plus second, and so on. Stop when either chain runs out. A missing node is `None`.
+  starter:
+      def combine(a, b):
+          
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call combine(line([1, 3]), line([4, 2])) · wants [5,5]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call combine(None, line([1])) · wants []
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call combine(line([7, 8]), line([2])) · wants [9]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call combine(line([0]), line([4, 2])) · wants [4]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call combine(line([-1, 2]), line([1, -2])) · wants [0,0]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call combine(None, None) · wants []
+  answer:
+      def combine(a, b):
+          sums = []
+          while a and b:
+              sums.append(a.data + b.data)
+              a = a.next
+              b = b.next
+          return sums
+  slip: repeats the first right node
+  slip: adds leftover values too
+  slip: stops on a zero
+
+-- 66-nodes/b4 · Keep the odd pages · place · function
+  old words (never copy): A chain starts at `head`. Its nodes have `data` and a `next` link. Keep the first, third, fifth and so on, in order. Link those same nodes together. Give back the first node, or `None` for an empty chain. The goal shows the chain you return.
+  starter:
+      def odd(head):
+          
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(odd(line([2, 4, 5, 6]))) · wants [2,5]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(odd(None)) · wants []
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(odd(line([5]))) · wants [5]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(odd(line([0, 1, 0]))) · wants [0,0]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(odd(line([7, 3]))) · wants [7]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head ; h = line([6, 1, 5]) ; saved = h.next.next · call odd(h).next is saved · wants true
+  answer:
+      def odd(head):
+          node = head
+          while node and node.next:
+              node.next = node.next.next
+              node = node.next
+          return head
+  slip: removes only the second page
+  slip: drops the last page if the length is odd
+  slip: keeps odd values instead of odd positions
+
+-- 66-nodes/b5 · Turn the trail around · exit · function
+  old words (never copy): The first node of a trail is `head`. Each node has `data` and a `next` link. Turn all the links around and give back the new first node. Keep the same nodes and their data. An empty trail gives back `None`. The goal shows the trail from its new start.
+  starter:
+      def turn(head):
+          
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(turn(line([5, 2, 1]))) · wants [1,2,5]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(turn(None)) · wants []
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(turn(line([0]))) · wants [0]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(turn(line([1, 2, 3, 4]))) · wants [4,3,2,1]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(turn(line([0, 2, 0]))) · wants [0,2,0]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head ; h = line([3, 4, 5]) ; last = h.next.next · call turn(h) is last · wants true
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head ; h = line([1, 2, 3]) · call turn(h).next.next is h · wants true
+  answer:
+      def turn(head):
+          back = None
+          while head:
+              after = head.next
+              head.next = back
+              back = head
+              head = after
+          return back
+  slip: makes copies of all nodes
+  slip: gives back the old head
+  slip: rewrites the values in place
+
+-- 66-nodes/b6 · Find the heaviest car · recall · function
+  old words (never copy): A train starts at `head`. Each car has a weight in `data` and a `next` link. Return the first car with the greatest weight. Keep the train intact. An empty train gives `None`. The goal shows the train from the car you return.
+  starter:
+      def heaviest(head):
+          
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(heaviest(line([3, 7, 2]))) · wants [7,2]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call heaviest(None) is None · wants true
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(heaviest(line([0]))) · wants [0]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(heaviest(line([6, 1, 6]))) · wants [6,1,6]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(heaviest(line([4, 6, 9]))) · wants [9]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head ; h = line([1, 3, 3]) · call heaviest(h) is h.next · wants true
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head ; h = line([5, 8, 1]) · call [cars(heaviest(h)), cars(h)] · wants [[8,1],[5,8,1]]
+  answer:
+      def heaviest(head):
+          best = head
+          while head:
+              if head.data > best.data:
+                  best = head
+              head = head.next
+          return best
+  slip: loses the first car on a tie
+  slip: picks the lightest car
+  slip: returns a new car with the same load
+
+-- 66-nodes/b7 · Double every flash · recall · function
+  old words (never copy): A chain of lights starts at `head`. Each `Node` has a color in `data` and a `next` link. Put one new `Node` of the same color just after each old light. Keep every old light. Return the first light or `None` for an empty chain. The goal shows the chain.
+  starter:
+      def double(head):
+          
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(double(line([2, 5, 7]))) · wants [2,2,5,5,7,7]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call double(None) is None · wants true
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(double(line([0]))) · wants [0,0]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(double(line([3, 3]))) · wants [3,3,3,3]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def cars(head): ;     out = [] ;     while head is not None and len(out) < 9: ;         out.append(head.data) ;         head = head.next ;     return out ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call cars(double(line([1, 2, 3, 4]))) · wants [1,1,2,2,3,3,4,4]
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head ; h = line([7, 2]) · call double(h) is h · wants true
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head ; h = line([0, 9]) ; last = h.next · call double(h).next.next is last · wants true
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head ; h = line([1]) · call double(h).next is not h · wants true
+  answer:
+      def double(head):
+          light = head
+          while light:
+              after = light.next
+              light.next = Node(light.data, after)
+              light = after
+          return head
+  slip: skips lights with a zero color
+  slip: misses the last light
+  slip: puts the copy before the original
+
+-- 66-nodes/b8 · Read the beads both ways · recall · function
+  old words (never copy): A strand starts at `head`. Each bead has a number in `data` and a `next` link. Return `True` if the numbers read the same in both directions. Return `False` otherwise. An empty strand or a single bead counts as a match.
+  starter:
+      def mirror(head):
+          
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call mirror(line([2, 7, 7, 2])) · wants true
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call mirror(None) · wants true
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call mirror(line([1])) · wants true
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call mirror(line([3, 1, 2, 3])) · wants false
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call mirror(line([0, 3, 2])) · wants false
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call mirror(line([2, 1, 2])) · wants true
+    night: with class Node: ;     def __init__(self, data, next): ;         self.data = data ;         self.next = next ;  ; def line(data): ;     head = None ;     for x in data[::-1]: ;         head = Node(x, head) ;     return head · call mirror(line([2, 2, 1, 1])) · wants false
+  answer:
+      def mirror(head):
+          values = []
+          while head:
+              values.append(head.data)
+              head = head.next
+          return values == values[::-1]
+  slip: compares only the ends
+  slip: ends the walk at a zero
+  slip: compares node objects rather than their numbers

@@ -1,0 +1,35 @@
+In line for a type check, test run or packing: 6 before you. It starts by itself, please don't start it twice.
+
+ RUN  v5.1.2 /Users/yaseenmo/Developer/unlit-try/live/words
+
+ ❯ tests/explain/python.test.ts (314 tests | 1 failed) 246704ms
+   × one = inside a call 295ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/explain/python.test.ts > one = inside a call
+AssertionError: expected 'A `print` can only show. Put `n=5` on…' to match /Line 1 wants to save `n`/
+
+- Expected:
+/Line 1 wants to save `n`/
+
++ Received:
+"A `print` can only show. Put `n=5` on a line of its own above it."
+
+ ❯ tests/explain/python.test.ts:16:17
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+     16|   expect(e.say).toMatch(t.says)
+       |                 ^
+     17|   expect(faults(e, t.code)).toEqual([])
+     18| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 5 passed (6)
+      Tests  1 failed | 380 passed (381)
+   Start at  05:37:16
+   Duration  329.25s (tests 52%, transform 42%, import 5%)
+
+tests ended 1

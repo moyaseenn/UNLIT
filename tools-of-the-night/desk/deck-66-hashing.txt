@@ -1,0 +1,398 @@
+66-hashing · Resolve collisions
+why it matters: Why could removing a key make a later, unrelated key harder to find?
+the thought: "Explain how collisions change where keys are stored. Distinguish a position that was never occupied from one whose key was deleted."
+  Hash: A rule that maps a key to a starting location.
+  Bucket: One place where several keys may be grouped.
+  Collision: Two different keys have the same starting location.
+  Slot: One place in a table. It holds at most one key.
+  Probe: To look at one slot and see what it holds.
+  Circuit: One full trip around every slot of a table, back to the start.
+
+== 66-hashing/0 · Count bucket loads · guided · function
+  old words (never copy): `size` is how many buckets there are, numbered from 0. Each whole number in `keys` goes in the bucket whose number is the remainder after dividing it by `size`. Return a list of how many keys land in each bucket, in bucket order. Repeated keys count again. There is at least one bucket.
+  example:
+      shelves = [0] * 3
+      for book in [10, 4, 8]:
+          shelf = book % 3
+          shelves[shelf] += 1
+      print(shelves)
+      print(max(shelves))
+    gives "[0, 2, 1]\n2"
+  starter:
+      def loads(keys, size):
+          pass
+    night: call loads([3, 6, 4, 9], 3) · wants [3,1,0]
+    night: call loads([], 2) · wants [0,0]
+    night: call loads([-1, 3, 7], 4) · wants [0,0,0,3]
+    night: call loads([4, 4], 1) · wants [2]
+    night: call loads([0, 3, 6], 4) · wants [1,0,1,1]
+  answer:
+      def loads(keys, size):
+          counts = [0] * size
+          for key in keys:
+              counts[key % size] += 1
+          return counts
+
+== 66-hashing/1 · Probe for space · guided · function
+  old words (never copy): Find the first `None` slot from `key % len(table)` onward, wrapping at the end. Return its index, or -1 after one circuit. The table has at least one slot, and the key is new.
+  example:
+      riders = [0, 3, 0, 0]
+      start = 2
+      for step in range(4):
+          stop = (start + step) % 4
+          if riders[stop] > 0:
+              print("pick up at", stop)
+              break
+          print("pass", stop)
+    gives "pass 2\npass 3\npass 0\npick up at 1"
+  starter:
+      def free(table, key):
+          pass
+    night: call free([None, 1, 2, 3], 7) · wants 0
+    night: call free([0, None, 2], 3) · wants 1
+    night: call free([0, 1], 4) · wants -1
+    night: call free([None], 7) · wants 0
+    night: call free([None, 1, 2, 3, None], 6) · wants 4
+  answer:
+      def free(table, key):
+          n = len(table)
+          for offset in range(n):
+              i = (key + offset) % n
+              if table[i] is None:
+                  return i
+          return -1
+
+== 66-hashing/2 · Recover a deleted path · guided · function
+  old words (never copy): Find `key` from `key % len(table)` onward, wrapping at the end of the table. The table has at least one slot. Skip deleted slots marked `"X"`. Return the index of `key`, or -1 if you hit `None` or finish one circuit.
+  example:
+      table = [None, 5, "X", 13]
+      for spot in [1, 2, 3, 0]:
+          if table[spot] is None:
+              print("empty, stop")
+              break
+          elif table[spot] == 13:
+              print("found at", spot)
+              break
+          else:
+              print("walk past", table[spot])
+    gives "walk past 5\nwalk past X\nfound at 3"
+  starter:
+      def locate(table, key):
+          pass
+    night: call locate(["X", 4, 8, None], 8) · wants 2
+    night: call locate([None, None], 2) · wants -1
+    night: call locate([0, 1, "X"], 3) · wants -1
+    night: call locate([7, None, 2, "X"], 7) · wants 0
+    night: call locate([0], 0) · wants 0
+    night: call locate([None, 5, 9], 9) · wants -1 · (An empty slot on the probe path)
+    night: call locate([4, None, 8, None], 8) · wants -1 · (The key is stored after a gap)
+    night: call locate([None, 4, 9], 4) · wants 1 · (The home slot is not slot zero)
+    night: call locate(["X"], 0) · wants -1
+    night: call locate([None, 7, 2, "X"], 7) · wants -1 · (An empty slot immediately after a deleted slot)
+  answer:
+      def locate(table, key):
+          n = len(table)
+          for offset in range(n):
+              i = (key + offset) % n
+              if table[i] is None:
+                  break
+              if table[i] == key:
+                  return i
+          return -1
+
+== 66-hashing/3 · Look inside one bucket · recall · function
+  old words (never copy): Each bucket in `buckets` is a list of `[key, value]` pairs, and there is at least one bucket. Look only in bucket `key % len(buckets)`. Return the value paired with `key` there, or `None` if it is not there. Keys are whole numbers, and no key appears twice.
+  starter:
+      def lookup(buckets, key):
+          pass
+    night: call lookup([[[0, "A"], [3, "D"]], [[1, "B"]], []], 3) · wants "D"
+    night: call lookup([[], []], 0) · wants null · (The same value repeated)
+    night: call lookup([[[4, "Q"]], []], 2) · wants null · (A shorter list than the first time)
+    night: call lookup([[], [[1, 0], [3, 8]]], 1) · wants 0 · (A shorter list than the first time)
+    night: call lookup([[[4, "Q"]], [[2, "W"]]], 2) · wants null · (A pair kept in another bucket)
+    night: call lookup([[[-2, "N"]]], -2) · wants "N" · (A list with one item)
+  answer:
+      def lookup(buckets, key):
+          for k, value in buckets[key % len(buckets)]:
+              if k == key:
+                  return value
+          return None
+
+== 66-hashing/4 · Measure mailbox use · solo · function
+  old words (never copy): Each ticket `t` is a whole number, zero or more, and goes to mailbox `t % count`. Return the number of tickets in the busiest mailbox. There is at least one mailbox. Repeated tickets count each time.
+  starter:
+      def busiest(tickets, count):
+          pass
+    night: call busiest([2, 3, 6, 10], 4) · wants 3
+    night: call busiest([], 3) · wants 0 · (An empty list)
+    night: call busiest([0, 1, 2], 3) · wants 1 · (Zero among the values)
+    night: call busiest([8, 8, 4], 2) · wants 3 · (A repeated value in the list)
+    night: call busiest([1, 2, 3, 4], 1) · wants 4 · (A match at the start of the list)
+  answer:
+      def busiest(tickets, count):
+          boxes = [0] * count
+          for t in tickets:
+              boxes[t % count] += 1
+          return max(boxes)
+
+-- 66-hashing/b0 · Hang the coats · help · function
+  old words (never copy): `size` is the number of coat hooks, numbered from 0, all empty at first. Coats come in the order of `coats`. Coat number `c` goes on hook `c % size`. If that hook is taken, try the next, with hook 0 after the last. Return the list of hooks, with `None` on each empty hook. There are never more coats than hooks.
+  starter:
+      def hang(coats, size):
+          
+    night: call hang([7, 3, 12], 5) · wants [null,null,7,3,12]
+    night: call hang([], 3) · wants [null,null,null]
+    night: call hang([4, 9, 14], 5) · wants [9,14,null,null,4]
+    night: call hang([6, 2, 10, 3], 4) · wants [10,3,6,2]
+    night: call hang([2, 0, 5], 3) · wants [0,5,2]
+    night: call hang([8], 1) · wants [8]
+    night: call hang([1, 11, 21, 31], 10) · wants [null,1,11,21,31,null,null,null,null,null]
+  answer:
+      def hang(coats, size):
+          hooks = [None] * size
+          for c in coats:
+              start = c % size
+              for step in range(size):
+                  spot = (start + step) % size
+                  if hooks[spot] is None:
+                      hooks[spot] = c
+                      break
+          return hooks
+  slip: never wraps back to hook 0, so a coat runs off the end
+  slip: tries one hook too few, so the last free hook of a full circuit is missed
+  slip: forgets break, so one coat fills every free hook after its own
+  slip: puts every coat on its own hook, so a later coat replaces an earlier one
+
+-- 66-hashing/b1 · Give every runner a lane · recall · function
+  old words (never copy): Runners wear different bib numbers, listed in `bibs`. Lanes are numbered from 0, and `n` is how many lanes there are. Bib `b` runs in lane `b % n`. Return the smallest `n` that puts no two runners in the same lane. There is at least one runner, and every bib number is 0 or more.
+  starter:
+      def lanes(bibs):
+          
+    night: call lanes([3, 7, 12]) · wants 6
+    night: call lanes([5]) · wants 1
+    night: call lanes([0, 1, 2]) · wants 3
+    night: call lanes([10, 20]) · wants 3
+    night: call lanes([4, 8, 12, 16]) · wants 5
+    night: call lanes([0, 6, 12]) · wants 5
+    night: call lanes([2, 9]) · wants 2
+    night: call lanes([1, 13]) · wants 5
+    night: call lanes([0, 1, 4, 5]) · wants 6
+  answer:
+      def lanes(bibs):
+          n = 1
+          while True:
+              spots = []
+              for b in bibs:
+                  spots.append(b % n)
+              if len(set(spots)) == len(bibs):
+                  return n
+              n += 1
+  slip: only tries sizes below the biggest bib, so it gives back None when more lanes are needed
+  slip: compares each runner only with the runner listed just before
+  slip: returns the number of runners, as if that many lanes always works
+  slip: compares each runner with the one before, and the first with the last
+  slip: divides with // where the remainder is wanted
+
+-- 66-hashing/b2 · Find the farthest packet · recall · function
+  old words (never copy): Seed packet `p` belongs in drawer `p % len(drawers)`. If that drawer is taken, the packet moves on one drawer at a time, with drawer 0 after the last. `drawers` shows where every packet ended up, with `None` for an empty drawer. Return the most moves any packet made, or 0 if no packet moved.
+  starter:
+      def farthest(drawers):
+          
+    night: call farthest([None, 6, 11, 2, 16]) · wants 3
+    night: call farthest([None, None, None]) · wants 0
+    night: call farthest([9, 14, None, None, 4]) · wants 2
+    night: call farthest([7, 11, 2, 3]) · wants 2
+    night: call farthest([0, 5, 2]) · wants 2
+    night: call farthest([3, None, 5]) · wants 0
+    night: call farthest([1, 5, 9, 13]) · wants 3
+  answer:
+      def farthest(drawers):
+          n = len(drawers)
+          most = 0
+          for i, p in enumerate(drawers):
+              if p is not None:
+                  home = p % n
+                  if i >= home:
+                      moves = i - home
+                  else:
+                      moves = i + n - home
+                  most = max(most, moves)
+          return most
+  slip: subtracts the drawer numbers without wrapping, so a packet past the end counts below zero
+  slip: takes the plain gap between the drawers, so a wrapped packet counts the long way round
+  slip: adds up every packet’s moves instead of finding the most
+
+-- 66-hashing/b3 · Find the lost bikes · recall · function
+  old words (never copy): Bike `b` is kept at spot `b % len(rack)` or the next free spot, with spot 0 after the last. A search for `b` starts at that first spot and moves on past other bikes and `"X"` marks. A `None` spot ends it. Some bikes were taken out later. Return, in rack order, the bikes in `rack` a search would not find.
+  starter:
+      def lost(rack):
+          
+    night: call lost([None, 6, None, 16, 3]) · wants [16]
+    night: call lost([None, None, None]) · wants []
+    night: call lost([7, "X", 12]) · wants []
+    night: call lost([9, None, None, None, None]) · wants [9]
+    night: call lost([5, 10, None, 15, 20]) · wants [15,20]
+    night: call lost([None, 4, "X", 8, 1]) · wants [4]
+    night: call lost([3, 7, 11]) · wants []
+    night: call lost([None, 6, "X", None, 16]) · wants [16]
+    night: call lost([None, None, 7, 5, None]) · wants [5]
+  answer:
+      def lost(rack):
+          n = len(rack)
+          missed = []
+          for i in range(n):
+              b = rack[i]
+              if b is None or b == "X":
+                  continue
+              spot = b % n
+              while spot != i and rack[spot] is not None:
+                  spot = (spot + 1) % n
+              if spot != i:
+                  missed.append(b)
+          return missed
+  slip: stops at an "X" mark as if it were an empty slot
+  slip: searches only up to the last slot and never wraps to slot 0
+  slip: stops at an "X" mark and counts the bike as found
+  slip: notes the bike at a None spot but walks on, so two None spots list it twice
+  slip: calls every bike that is not in its own spot lost
+
+-- 66-hashing/b4 · Count the tray clashes · place · function
+  old words (never copy): `trays` is how many trays a bakery has, numbered from 0. Cookies come in the order of `cookies`, and no two have the same number. Cookie `c` goes on tray `c % trays`. Return how many cookies land on a tray that already holds a cookie.
+  starter:
+      def clashes(cookies, trays):
+          
+    night: call clashes([4, 9, 14, 7], 5) · wants 2
+    night: call clashes([], 3) · wants 0
+    night: call clashes([1, 2, 3], 3) · wants 0
+    night: call clashes([0, 6, 12, 18], 6) · wants 3
+    night: call clashes([5], 1) · wants 0
+    night: call clashes([2, 7, 3, 8, 12], 5) · wants 3
+    night: call clashes([10, 11], 1) · wants 1
+  answer:
+      def clashes(cookies, trays):
+          used = set()
+          count = 0
+          for c in cookies:
+              tray = c % trays
+              if tray in used:
+                  count += 1
+              else:
+                  used.add(tray)
+          return count
+  slip: counts the trays that hold two or more, not the extra cookies
+  slip: counts only the extra cookies on the busiest tray
+  slip: compares each cookie only with the cookie just before it
+
+-- 66-hashing/b5 · Move to more lockers · exit · function
+  old words (never copy): A gym lists member numbers in `rows`, one list per row of lockers. Member `m` is in row `m % len(rows)`. The gym is changing its number of rows to `size`. Return the new rows, with member `m` in row `m % size` and `[]` for a row with no one. Each new row lists members in the order you meet them in `rows`.
+  starter:
+      def regroup(rows, size):
+          
+    night: call regroup([[0, 3], [4, 7], [2]], 4) · wants [[0,4],[],[2],[3,7]]
+    night: call regroup([[]], 2) · wants [[],[]]
+    night: call regroup([[6, 2], [5]], 4) · wants [[],[5],[6,2],[]]
+    night: call regroup([[0, 4], [1, 5], [2], [3, 7]], 2) · wants [[0,4,2],[1,5,3,7]]
+    night: call regroup([[3, 1, 4]], 1) · wants [[3,1,4]]
+    night: call regroup([[], [10], [8]], 5) · wants [[10],[],[],[8],[]]
+  answer:
+      def regroup(rows, size):
+          new = []
+          for i in range(size):
+              new.append([])
+          for row in rows:
+              for m in row:
+                  new[m % size].append(m)
+          return new
+  slip: makes the rows with [[]] * size, so every row is one list under many names
+  slip: still finds the row with the old number of rows
+  slip: sorts each new row instead of keeping the order members were read
+  slip: moves whole old rows by their row number instead of moving each member
+
+-- 66-hashing/b6 · Reuse a vacant slot · recall · function
+  old words (never copy): A `rack` with at least one slot holds numbers, `None` for free or `"X"` for deleted. Scan from `key % len(rack)`, wrapping once. Stop at `key` or `None`. If missing, put `key` in the first deleted slot passed, else the first free one. With no room, leave it out. Return the list.
+  starter:
+      def reserve(rack, key):
+          
+    night: call reserve([None, 1, "X", None], 5) · wants [null,1,5,null]
+    night: call reserve([None, "X", 5, None], 5) · wants [null,"X",5,null]
+    night: call reserve([3, None, 2], 5) · wants [3,5,2]
+    night: call reserve([2, "X", 5, 6], 9) · wants [2,9,5,6]
+    night: call reserve([0, 1, 2], 4) · wants [0,1,2]
+    night: call reserve([None], 0) · wants [0]
+    night: call reserve(["X"], 9) · wants [9]
+    night: call reserve([0, None, "X", None], 5) · wants [0,5,"X",null]
+    night: call reserve([1, 2, 3, 7], 7) · wants [1,2,3,7]
+    night: call reserve([0, "X", "X", 3], 4) · wants [0,4,"X",3]
+  answer:
+      def reserve(rack, key):
+          n = len(rack)
+          first = None
+          for step in range(n):
+              i = (key + step) % n
+              if rack[i] == key:
+                  return rack
+              if rack[i] == "X" and first is None:
+                  first = i
+              if rack[i] is None:
+                  if first is None:
+                      first = i
+                  break
+          if first is not None:
+              rack[first] = key
+          return rack
+  slip: grabs the first deletion before checking for the key
+  slip: keeps the most recent deletion
+  slip: misses slots before the start
+
+-- 66-hashing/b7 · Share the mail · recall · function
+  old words (never copy): `size` is how many bins there are, at least one, all empty at first. Read the numbers in `letters` in order. The home bin for each number `k` is `k % size`. Compare home with the next bin, wrapping around. Put the letter in the less full bin. Ties stay home. Return a list of counts in bin order.
+  starter:
+      def share(letters, size):
+          
+    night: call share([2, 5, 8, 4], 3) · wants [1,1,2]
+    night: call share([], 2) · wants [0,0]
+    night: call share([4, 0, 0], 2) · wants [2,1]
+    night: call share([7, 7, 7, 7], 1) · wants [4]
+    night: call share([0, 0, 0, 1, 1], 3) · wants [2,2,1]
+    night: call share([3, 7, 11, 0], 4) · wants [1,1,0,2]
+    night: call share([1, 1], 3) · wants [0,1,1]
+  answer:
+      def share(letters, size):
+          bins = [0] * size
+          for k in letters:
+              home = k % size
+              other = (home + 1) % size
+              if bins[home] > bins[other]:
+                  bins[other] += 1
+              else:
+                  bins[home] += 1
+          return bins
+  slip: waits until two letters separate the bins
+  slip: gives ties to the neighbor
+  slip: looks at the bin on the left
+
+-- 66-hashing/b8 · Find the first clash · recall · function
+  old words (never copy): A number `k` goes to bucket `k % size`, with `size` positive. Read `codes` in order. Return the first pair of different numbers sent to the same bucket, as a list with the older one first. Repeated copies of the same number do not clash. Return `[]` if there is no clash.
+  starter:
+      def clash(codes, size):
+          
+    night: call clash([5, 2, 9, 6], 4) · wants [5,9]
+    night: call clash([4, 4, 3, 5], 3) · wants []
+    night: call clash([0, 0, 2], 2) · wants [0,2]
+    night: call clash([2, 3, 6, 5], 3) · wants [3,6]
+    night: call clash([7, 7], 1) · wants []
+    night: call clash([4, 3], 1) · wants [4,3]
+    night: call clash([], 3) · wants []
+    night: call clash([2, 0, 2, 5, 3], 3) · wants [2,5]
+  answer:
+      def clash(codes, size):
+          seen = {}
+          for code in codes:
+              spot = code % size
+              if spot in seen and seen[spot] != code:
+                  return [seen[spot], code]
+              seen[spot] = code
+          return []
+  slip: counts repeated copies
+  slip: reverses the pair
+  slip: looks for identical numbers

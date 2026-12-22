@@ -1,0 +1,1 @@
+.cache/crane2.mjs /private/tmp/claude-501/s/257038339302/scratchpad/first/cr3 1366 768

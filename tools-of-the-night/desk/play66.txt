@@ -1,0 +1,583 @@
+#### 66-graphs floor0
+The Map Room. Cyril: "Hold still. You have a very good sleeve for a map."
+
+GLIM: Three ponds. Row 1 says where the frog can jump from pond 1.
+You carry the flame through this program and choose where it goes at line 3: what does it make, line 4: what does it make, line 5: what does it make.
+hops = [[2], [0, 2], []]
+pond = 1
+print(hops[pond])
+pond = hops[pond][0]
+print(hops[pond])
+GLIM: The row is where it sits. The numbers in it are where next.
+
+Cyril: "The postman drew me this walk. Can anybody really walk it?"
+THE ORDER: `tunnels[i]` lists the rooms you can walk to from room `i`. Write `walkable(tunnels, route)`. It returns `True` when every step of `route` has a tunnel going that way. A route of one room is `True`.
+   tunnels: row `i` says where room `i` leads
+   route: room numbers, in walking order
+
+NIGHT 1
+   already there:
+      tunnels = [[1, 2], [3], [0], []]
+   they call: walkable(tunnels, [2, 0, 1, 3])
+   has to give back: true
+
+NIGHT 2
+   already there:
+      tunnels = [[1, 2], [3], [0], []]
+   they call: walkable(tunnels, [3, 1, 0, 2])
+   has to give back: false
+
+4 more nights stay shuttered until you run it.
+
+SCRAP, note 1: This is a map, even if it does not look like one. Put your finger on the first room.
+SCRAP, note 2: One step at a time. Open the row of the room you are in. Is the next room there?
+ferries = [[1, 2], [2], []]
+print(ferries[0])
+print(2 in ferries[1])
+print(1 in ferries[2])
+#### 66-graphs floor1
+GLIM: Three hooks, all empty. Then things arrive.
+Three planks. Which one does this program say?
+hooks = [[] for _ in range(3)]
+hooks[2].append("coat")
+hooks[0].append("rope")
+hooks[2].append("hat")
+print(hooks)
+
+   A: "[['coat', 'hat'], ['rope']]"
+   B: "[['rope'], ['coat', 'hat']]"
+   C: "[['rope'], [], ['coat', 'hat']]"
+   (afterwards: the right one is C. Nothing went to hook 1. It keeps its place, empty.)
+GLIM: An empty row is a room with no way out. It still counts.
+
+Cyril: "Two hundred slips, one tunnel on each. Make me a map."
+THE ORDER: A slip `[a, b, both]` is a tunnel from `a` to `b`. If `both` is `True`, it leads back as well. Write `draw(n, slips)`. It returns `n` rows. Row `i` lists where room `i` leads, in slip order.
+   n: how many rooms, counted from 0
+   slips: one tunnel each
+
+NIGHT 1
+   they call: draw(3, [[0, 1, False], [1, 2, False]])
+   has to give back: [[1],[2],[]]
+
+NIGHT 2
+   they call: draw(3, [[0, 1, True], [1, 2, False]])
+   has to give back: [[1],[0,2],[]]
+
+4 more nights stay shuttered until you run it.
+
+SCRAP, note 1: Hang up all the empty rows first. One for each room, even the dull ones.
+SCRAP, note 2: My second and third lines are one tunnel, written in two rows. That is how you walk back.
+rows = [[] for _ in range(3)]
+rows[0].append(2)
+rows[2].append(0)
+rows[1].append(2)
+print(rows)
+#### 66-graphs floor2
+GLIM: Each dial says which basket one chute drops into.
+A running program with dials {{start|choices}}. Three laundry chutes. Make it say `[1, 0, 2]`.
+chutes = [{{1|0..2}}, {{0|0..2}}, {{0|0..2}}]
+landed = [0, 0, 0]
+for basket in chutes:
+    landed[basket] += 1
+print(landed)
+GLIM: I count at the end where things land. Not where they start.
+
+Cyril: "This is room 0. Nine years, and nobody drops in. Why?"
+THE ORDER: Row `i` says where room `i` leads. Turn it round. Write `arrivals(tunnels)`. Row `i` of the new map lists every room that leads into room `i`, smallest first. If none do, the row is empty.
+   tunnels: row `i` says where room `i` leads
+
+NIGHT 1
+   they call: arrivals([[1, 2], [2], [1]])
+   has to give back: [[],[0,2],[0,1]]
+
+NIGHT 2
+   they call: arrivals([[2], [2, 3], [1], []])
+   has to give back: [[],[2],[0,1],[1]]
+
+4 more nights stay shuttered until you run it.
+
+SCRAP, note 1: Cyril asked me this once and I was busy. It is all in there, written from the other end.
+SCRAP, note 2: Mine asks about one name. You want a new row for each, and `who` is what goes in it.
+likes = [[1, 2], [2], []]
+for who, row in enumerate(likes):
+    if 2 in row:
+        print(who, "likes 2")
+#### 66-graphs beacon
+Cyril: "They dug me a way in. So now, where can I go?"
+THE ORDER: Write `outings(tunnels, home)`. It returns the rooms where one tunnel leads there from `home`, and one tunnel leads straight back. Smallest number first. If there are none, return `[]`.
+   tunnels: row `i` says where room `i` leads
+   home: the room he starts from
+
+NIGHT 1
+   already there:
+      tunnels = [[1, 3, 4], [0, 2], [1], [2], [0, 3]]
+   they call: outings(tunnels, 0)
+   has to give back: [1,4]
+
+NIGHT 2
+   already there:
+      tunnels = [[1, 3, 4], [0, 2], [1], [2], [0, 3]]
+   they call: outings(tunnels, 1)
+   has to give back: [0,2]
+
+3 more nights stay shuttered until you run it.
+#### 66-graphs return0
+A dance teacher: "They are all copying somebody. I would like to know who."
+THE ORDER: There are `n` dancers, numbered from 0. `[a, b]` in `follows` means `a` copies `b`. Write `star(n, follows)`. It returns the one all the others copy, who copies nobody. If there is none, it returns `-1`.
+   n: how many dancers
+   follows: who copies whom
+
+NIGHT 1
+   they call: star(3, [[0, 2], [1, 2], [0, 1]])
+   has to give back: 2
+
+NIGHT 2
+   they call: star(3, [[0, 2], [1, 2], [2, 0]])
+   has to give back: -1
+
+5 more nights stay shuttered until you run it.
+
+Already on the wall:
+def star(n, follows):
+    
+#### 66-graphs return1
+A rope maker: "My father cannot see a map. He can feel knots, though."
+THE ORDER: Row `i` of `zips` lists the platforms you can slide to from platform `i`. `chart(zips)` returns a square grid: `1` in row `a`, column `b` when a rope goes from `a` to `b`, otherwise `0`.
+   zips: where each platform's ropes go
+
+NIGHT 1
+   they call: chart([[1], [2], []])
+   has to give back: [[0,1,0],[0,0,1],[0,0,0]]
+
+NIGHT 2
+   they call: chart([])
+   has to give back: []
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def chart(zips):
+    
+#### 66-graphs return2
+A sign painter: "One stop closes, and I have to climb every single ladder."
+THE ORDER: Row `i` of `routes` lists where stop `i` leads. Write `close(routes, gone)`. Take out row `gone` and every link to it. Every bigger stop number goes down by one. Keep the order and the repeats.
+   routes: where each stop leads
+   gone: the stop that closes
+
+NIGHT 1
+   they call: close([[1, 2], [2], [0, 1]], 1)
+   has to give back: [[1],[0]]
+
+NIGHT 2
+   they call: close([[]], 0)
+   has to give back: []
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def close(routes, gone):
+    
+#### 66-network floor0
+The Tram Depot. Nadira: "The door? Take the 2 to the mat, change there."
+
+GLIM: First the place I am at. Then the place I want. Then a price.
+You carry the flame through this program and choose where it goes at line 3: what does it make, line 5: what does it make, line 6: what does it make.
+boat = {"Mill": {"Port": 4, "Farm": 1}, "Farm": {"Port": 2}, "Port": {}}
+here = "Mill"
+print(boat[here]["Farm"])
+here = "Farm"
+print(boat[here]["Port"])
+print(boat["Port"].get("Farm"))
+GLIM: Same Port, another row, another price. And nothing at all for coming back.
+
+Nadira: "He wants the Canteen by way of the Kiln. How much?"
+THE ORDER: `lines[a][b]` is what one ride from `a` to `b` costs. Write `fare(lines, route)`. It returns what the whole `route` costs, or `None` when a ride on it does not exist. One stop alone costs `0`.
+   lines: stop, next stop, coins. `0` is free
+   route: the stops, in order
+
+NIGHT 1
+   already there:
+      lines = {"Depot": {"Kiln": 3, "Well": 4},
+          "Kiln": {"Canteen": 2, "Well": 0},
+          "Canteen": {"Depot": 6}, "Well": {}}
+   they call: fare(lines, ["Depot", "Kiln", "Canteen"])
+   has to give back: 5
+
+NIGHT 2
+   already there:
+      lines = {"Depot": {"Kiln": 3, "Well": 4},
+          "Kiln": {"Canteen": 2, "Well": 0},
+          "Canteen": {"Depot": 6}, "Well": {}}
+   they call: fare(lines, ["Canteen", "Depot", "Kiln", "Well"])
+   has to give back: 9
+
+4 more nights stay shuttered until you run it.
+
+SCRAP, note 1: You ride in pairs. This stop and the next one, then that one and the next.
+SCRAP, note 2: A plain bun costs 0. A cherry bun is not there at all. I mixed those two up for years.
+price = {"tea": {"cup": 2, "pot": 5}, "bun": {"plain": 0}}
+order = price["tea"]["cup"] + price["bun"]["plain"]
+print(order)
+print(price["bun"].get("cherry"))
+#### 66-network floor1
+GLIM: I hang up a row for tea. Then I hang another in its place.
+Three planks. Which one does this program say?
+shop = {}
+shop["tea"] = {"cup": 2}
+shop["tea"] = {"pot": 5}
+print(shop)
+
+   A: "{'tea': {'cup': 2, 'pot': 5}}"
+   B: "{'tea': {'pot': 5}}"
+   C: "{'tea': {'cup': 2}, 'tea': {'pot': 5}}"
+   (afterwards: the right one is B. A new row takes the place of the old one. No more cups.)
+GLIM: To add to a row, go into it first. Two keys, one price.
+
+Nadira: "Old prices, new prices, all with soup on. Make one board."
+THE ORDER: Each slip is `[a, b, coins]`. It costs the same both ways. A newer slip replaces an older one for the same two stops. Write `board(slips)`. It returns a table where `table[a][b]` is the price.
+   slips: stop, stop, coins. Oldest first
+
+NIGHT 1
+   they call: board([["Depot", "Kiln", 3], ["Kiln", "Baths", 2]])
+   has to give back: {"Depot":{"Kiln":3},"Kiln":{"Depot":3,"Baths":2},"Baths":{"Kiln":2}}
+
+NIGHT 2
+   they call: board([["Depot", "Kiln", 3], ["Depot", "Baths", 4], ["Kiln", "Depot", 5]])
+   has to give back: {"Depot":{"Kiln":5,"Baths":4},"Kiln":{"Depot":5},"Baths":{"Depot":4}}
+
+3 more nights stay shuttered until you run it.
+
+SCRAP, note 1: Every slip touches two rows. Are they hanging there yet? Ask that before anything else.
+SCRAP, note 2: Hang up an empty row when there is none. After that, only ever put things in it.
+shop = {"tea": {"cup": 2}}
+shop["tea"]["pot"] = 5
+if "bun" not in shop:
+    shop["bun"] = {}
+shop["bun"]["plain"] = 1
+print(shop)
+#### 66-network floor2
+GLIM: Straight to school, or past the baker. Every road has its minutes.
+A running program with dials {{start|choices}}. Make the way past the baker save 3 minutes.
+home = {"School": {{6|5..9}}, "Baker": {{4|1..6}}}
+baker = {"School": {{5|1..6}}}
+straight = home["School"]
+buns = home["Baker"] + baker["School"]
+print("BUNS SAVE", straight - buns)
+GLIM: Two short roads can beat a long one. I add minutes, not roads.
+
+Nadira: "The 9 goes straight to the Vault. Always empty. Why?"
+THE ORDER: Write `cheapest(lines, a, b)`. It returns the stops on the cheapest way from `a` to `b`, straight or with one change. No two ways cost the same. If there is no such way, return `[]`.
+   lines: `lines[a][b]` is the price of one ride
+   a: where you get on
+   b: where you want to be
+
+NIGHT 1
+   already there:
+      lines = {"Depot": {"Vault": 9, "Kiln": 3, "Canteen": 4},
+          "Kiln": {"Vault": 5}, "Canteen": {"Vault": 2},
+          "Vault": {}}
+   they call: cheapest(lines, "Depot", "Vault")
+   has to give back: ["Depot","Canteen","Vault"]
+
+NIGHT 2
+   already there:
+      lines = {"Depot": {"Vault": 5, "Kiln": 3, "Canteen": 4},
+          "Kiln": {"Vault": 5}, "Canteen": {"Vault": 2},
+          "Vault": {}}
+   they call: cheapest(lines, "Depot", "Vault")
+   has to give back: ["Depot","Vault"]
+
+4 more nights stay shuttered until you run it.
+
+SCRAP, note 1: I always took the straight one. Years of it. Nobody told me about the Canteen.
+SCRAP, note 2: Every stop in the row of `a` is a place to change. Does its own row go on to `b`?
+bus = {"Elm": {"Oak": 2, "Ash": 5}, "Oak": {"Bay": 3}, "Ash": {}}
+for mid in bus["Elm"]:
+    if "Bay" in bus[mid]:
+        print(mid, bus["Elm"][mid], bus[mid]["Bay"])
+#### 66-network beacon
+Nadira: "My Paulo went out with nine coins. He is very careful."
+THE ORDER: He leaves `start` with `coins`. He takes the cheapest line to a stop he has not been to. When he cannot pay it, or there is none, he stays. `trace(lines, start, coins)` returns his stops in order.
+   lines: prices, no two alike from one stop
+   start: where he set out
+   coins: what he had in his pocket
+
+NIGHT 1
+   already there:
+      lines = {"Depot": {"Kiln": 2, "Well": 5},
+          "Kiln": {"Depot": 1, "Baths": 4, "Canteen": 3},
+          "Canteen": {"Kiln": 4, "Vault": 6},
+          "Baths": {}, "Well": {"Baths": 1}, "Vault": {}}
+   they call: trace(lines, "Depot", 9)
+   has to give back: ["Depot","Kiln","Canteen"]
+
+NIGHT 2
+   already there:
+      lines = {"Depot": {"Kiln": 2, "Well": 5},
+          "Kiln": {"Depot": 1, "Baths": 4, "Canteen": 3},
+          "Canteen": {"Kiln": 4, "Vault": 6},
+          "Baths": {}, "Well": {"Baths": 1}, "Vault": {}}
+   they call: trace(lines, "Depot", 11)
+   has to give back: ["Depot","Kiln","Canteen","Vault"]
+
+3 more nights stay shuttered until you run it.
+#### 66-network return0
+A mushroom picker: "At every fork I wrote down where I had come from."
+THE ORDER: `prior[x]` is the place she came to `x` from. `rebuild(prior, start, end)` returns the way from `start` to `end`, both included. If the notes run out or go in a circle before `start`, it returns `[]`.
+   prior: each fork, and the one before it
+   start: where she set out
+   end: where she is standing now
+
+NIGHT 1
+   they call: rebuild({2:1, 4:2}, 1, 4)
+   has to give back: [1,2,4]
+
+NIGHT 2
+   they call: rebuild({}, 0, 0)
+   has to give back: [0]
+
+5 more nights stay shuttered until you run it.
+
+Already on the wall:
+def rebuild(prior, start, end):
+    pass
+#### 66-network return1
+A flatmate: "Everybody paid somebody back. Nobody knows who is short."
+THE ORDER: `n` people, numbered from 0, start at `0` each. `[a, b, fee]` in `trips` means `a` gave `b` that many coins. Write `balance(n, trips)`. It returns what each one ends on, in order. Below `0` is allowed.
+   n: how many people
+   trips: who gave whom how much
+
+NIGHT 1
+   they call: balance(3, [[0,1,3],[1,2,2]])
+   has to give back: [-3,1,2]
+
+NIGHT 2
+   they call: balance(0, [])
+   has to give back: []
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def balance(n, trips):
+    
+#### 66-network return2
+A nervous uncle: "The cheapest seat, please. And is there a second one?"
+THE ORDER: Each of the `edges` is `[from, to, price]`, one way only. `quote(edges, a, b)` returns a list of two: the lowest price straight from `a` to `b`, and how many trips cost that. If there are none, `[None, 0]`.
+   edges: every trip on sale
+   a: where he is
+   b: where the wedding is
+
+NIGHT 1
+   they call: quote([[1,3,2],[1,3,7]], 1, 3)
+   has to give back: [2,1]
+
+NIGHT 2
+   they call: quote([], 1, 3)
+   has to give back: [null,0]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def quote(edges, a, b):
+    
+#### 66-bfs floor0
+The Drum House. Jabari: "Tap tap. Who is it? No. That was me."
+
+GLIM: 0 has news. Whoever hears it queues up to tell it on.
+You carry the flame through this program and choose where it goes at line 6 (time 2): what does it make, line 8 (time 3): what does it make, line 6 (time 3): what does it make.
+from collections import deque
+tells = [[1, 2], [3], [4], [], []]
+line = deque([0])
+while line:
+    who = line.popleft()
+    print(who)
+    for friend in tells[who]:
+        line.append(friend)
+GLIM: Everybody near spoke before anybody far. The queue did that. Not me.
+
+Jabari: "I tap twice. After that it is out of my hands."
+THE ORDER: When house `i` drums, the houses in `hears[i]` hear it. Every house drums once, in the order they heard. Finish `spread(hears, start)`. It returns that order, `start` first. Some never hear.
+   hears: row `i` lists who hears house `i`
+   start: the house that drums first
+
+NIGHT 1
+   they call: spread([[2, 1], [3], [], [4], []], 0)
+   has to give back: [0,2,1,3,4]
+
+NIGHT 2
+   they call: spread([[2, 1], [3], [3, 0], [4], []], 0)
+   has to give back: [0,2,1,3,4]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+from collections import deque
+
+def spread(hears, start):
+    line = deque([start])
+    heard = {start}
+    order = []
+
+    return order
+
+SCRAP, note 1: This is one turn, by hand. Yours goes on for as long as somebody is in the line.
+SCRAP, note 2: I used to mark a house when it drummed. Too late. It was in the line twice by then.
+from collections import deque
+tells = [[1, 2], [2], []]
+line = deque([0])
+heard = {0}
+who = line.popleft()
+for friend in tells[who]:
+    if friend not in heard:
+        heard.add(friend)
+        line.append(friend)
+print(who, list(line))
+#### 66-bfs floor1
+GLIM: 0 knows. -1 means not yet. Each pair is one telling another.
+Three planks. Which one does this program say?
+when = [0, -1, -1, -1, -1]
+for a, b in [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4]]:
+    if when[b] == -1:
+        when[b] = when[a] + 1
+print(when)
+
+   A: "[0, 1, 2, 3, 4]"
+   B: "[0, 1, 1, 2, 3]"
+   C: "[0, 1, 1, 3, 4]"
+   (afterwards: the right one is B. One more than whoever told them. Only the first time counts.)
+GLIM: 1 and 2 heard on the same beat. So I write the same number.
+
+Jabari: "My sister lives at the bottom. How long until she hears?"
+THE ORDER: Each house drums one beat after it first hears. `hears[i]` lists who hears house `i`. Write `beats(hears, start, goal)`. It returns how many beats until `goal` hears: `0` for `start` itself, `-1` for never.
+   hears: row `i` lists who hears house `i`
+   start: the house that drums first
+   goal: the house at the bottom
+
+NIGHT 1
+   they call: beats([[2, 1], [3], [3, 0], [4], []], 0, 4)
+   has to give back: 3
+
+NIGHT 2
+   they call: beats([[2, 1, 3], [3], [3, 0], [4], []], 0, 4)
+   has to give back: 2
+
+4 more nights stay shuttered until you run it.
+
+SCRAP, note 1: Do not count houses. Two of them can hear on the same beat. I waited up with him once.
+SCRAP, note 2: Write down a number where you used to put a mark. A -1 already says who has not heard.
+when = [-1] * 4
+when[2] = 0
+for friend in [0, 3]:
+    if when[friend] == -1:
+        when[friend] = when[2] + 1
+print(when)
+#### 66-bfs floor2
+GLIM: Ten houses in a row, 0 to 9. The dials move two drums.
+A running program with dials {{start|choices}}. Ten houses, two drums. Nobody waits longer than 2.
+a = {{0|0..9}}
+b = {{9|0..9}}
+last = 0
+for house in range(10):
+    from_a = max(a - house, house - a)
+    from_b = max(b - house, house - b)
+    last = max(last, min(from_a, from_b))
+print("LAST ONE WAITS", last)
+GLIM: Each house only cares about the drum that reaches it first.
+
+Jabari: "My cousins brought drums. All of us, on the same beat."
+THE ORDER: The houses in `drums` all start at beat 0. Others drum one beat after they first hear. Write `waves(hears, drums)`. It returns when each house first hears, in house order. Drummers get `0`, never is `-1`.
+   hears: row `i` lists who hears house `i`
+   drums: the houses that start, together
+
+NIGHT 1
+   they call: waves([[1], [2], [3], [], [3], []], [0, 4])
+   has to give back: [0,1,2,1,0,-1]
+
+NIGHT 2
+   they call: waves([[1], [2], [3], [], [3], []], [0, 4, 2])
+   has to give back: [0,1,0,1,0,-1]
+
+4 more nights stay shuttered until you run it.
+
+SCRAP, note 1: You have written nearly all of this already. Only the beginning is new.
+SCRAP, note 2: Get every drummer into the line at 0 before the first turn. Then it is one wave, not three.
+from collections import deque
+when = [-1] * 4
+line = deque()
+for house in [2, 0]:
+    when[house] = 0
+    line.append(house)
+print(list(line), when)
+#### 66-bfs beacon
+Jabari: "Down to her. Back up to me. How long do I listen?"
+THE ORDER: `me` drums at beat 0. When `sister` hears it, she starts a new drum, and it travels the same way, house to house. Write `answer(hears, me, sister)`: the beat when `me` hears hers, or `-1` for never.
+   hears: row `i` lists who hears house `i`
+   me: his house
+   sister: her house
+
+NIGHT 1
+   they call: answer([[1], [2], [0, 3], [4], [1]], 0, 3)
+   has to give back: 7
+
+NIGHT 2
+   they call: answer([[1, 2], [0], [1]], 0, 2)
+   has to give back: 3
+
+4 more nights stay shuttered until you run it.
+#### 66-bfs return0
+A late reader: "This book was due nine years ago. Nearest library, please."
+THE ORDER: Row `i` of `lines` lists the stops one ride from stop `i`. `nearest(lines, home, libraries)` returns the fewest rides from `home` to any stop in `libraries`: `0` if `home` is one, `-1` if none can be reached.
+   lines: where each stop's trams go
+   home: where he gets on
+   libraries: the stops that have one
+
+NIGHT 1
+   they call: nearest([[1], [2, 3], [], []], 0, [2, 3])
+   has to give back: 2
+
+NIGHT 2
+   they call: nearest([[1], [2], [3], []], 0, [3, 1])
+   has to give back: 1
+
+8 more nights stay shuttered until you run it.
+
+Already on the wall:
+def nearest(lines, home, libraries):
+    
+#### 66-bfs return1
+A boy in socks: "Half the floor is wet. I live on the other side."
+THE ORDER: `.` is dry, `#` is wet. `cross(floor)` returns the fewest dry steps, up, down, left or right, from top left to bottom right. `-1` if a corner is wet or there is no way.
+   floor: one piece of writing per row
+
+NIGHT 1
+   they call: cross(["..#", "..."])
+   has to give back: 3
+
+NIGHT 2
+   they call: cross(["."])
+   has to give back: 0
+
+6 more nights stay shuttered until you run it.
+
+Already on the wall:
+def cross(floor):
+    
+#### 66-bfs return2
+A lift attendant: "My lift has three buttons. Whoever built it liked sums."
+THE ORDER: One button adds 1 to the floor number, one doubles it, one triples it. `presses(start, goal)` returns the fewest presses from `start` to `goal`: `0` when they are the same, `-1` when `goal` is smaller.
+   start: the floor you are on
+   goal: the floor you want
+
+NIGHT 1
+   they call: presses(2, 9)
+   has to give back: 2
+
+NIGHT 2
+   they call: presses(1, 10)
+   has to give back: 3
+
+8 more nights stay shuttered until you run it.
+
+Already on the wall:
+def presses(start, goal):
+    

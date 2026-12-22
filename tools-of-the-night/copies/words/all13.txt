@@ -1,0 +1,28 @@
+In line for a test browser: 2 before you. It starts by itself, please don't start it twice.
+[6,85.35,85.94999999999999]
+till document.querySelector('.says')?.showing?.()?.open after 96 ticks
+till document.querySelector('.says')?.showing?.()?.open after 192 ticks
+till document.querySelector('.says')?.showing?.()?.open after 234 ticks
+till !!document.querySelector('.answer textarea') after 0 ticks
+till !!document.querySelector('.answer textarea') after 0 ticks
+till document.querySelector('.says')?.showing?.()?.open after 54 ticks
+["What goes on the sign?",true]
+till !game.busy && !game.scene after 0 ticks
+[6,85.35]
+till game.stage.glim.up after 1104 ticks
+[null]
+till !game.busy && !game.scene after 0 ticks
+[6,85.35]
+till !game.busy && !game.scene after 6 ticks
+[5,72.35]
+till game.stage.glim.up after 330 ticks
+[null]
+till !game.busy && !game.scene after 0 ticks
+[11,148.15]
+["if mast > 4:\n    print(\"UP\")\n    print(\"HOLD THE CAT\")\nprint(\"CLUNK\")",null]
+till !game.busy && !game.scene after 0 ticks
+[6,85.35]
+till game.stage.glim.up after 912 ticks
+[null]
+["The outer quotes stay down here. For the sign, `\\\"` goes in front of the words and behind them."]
+film ended 0

@@ -1,0 +1,33 @@
+Merge made by the 'ort' strategy.
+ README.md                       |  69 ++++++++++++++++++++++++-------
+ dev/github.html                 |   1 +
+ dev/github.ts                   |  55 +++++++++++++++++++++++++
+ docs/STATE.md                   |  88 ++++++++++++++++++----------------------
+ docs/TEAM.md                    |   4 ++
+ docs/github/how-we-play.webp    | Bin 0 -> 35726 bytes
+ docs/github/play-it.webp        | Bin 0 -> 32350 bytes
+ docs/github/start-the-game.webp | Bin 0 -> 35818 bytes
+ docs/github/title.webp          | Bin 0 -> 268056 bytes
+ docs/github/what-is-lit.webp    | Bin 0 -> 47096 bytes
+ docs/github/whats-done.webp     | Bin 0 -> 35220 bytes
+ docs/later/houses.txt           |   2 +-
+ docs/later/keeper.txt           |  17 ++++----
+ docs/later/state-dec-22-noon.md |  49 ++++++++++++++++++++++
+ docs/later/street.txt           |  23 +++++------
+ src/stage/desk.ts               |   4 +-
+ src/stage/floor.ts              |   3 +-
+ src/stage/perform.ts            |  16 +++++---
+ src/stage/scene.ts              |  21 +++++++---
+ src/stage/stage.ts              |   6 +--
+ tools/paint/github.mjs          |  13 ++++++
+ 21 files changed, 272 insertions(+), 99 deletions(-)
+ create mode 100644 dev/github.html
+ create mode 100644 dev/github.ts
+ create mode 100644 docs/github/how-we-play.webp
+ create mode 100644 docs/github/play-it.webp
+ create mode 100644 docs/github/start-the-game.webp
+ create mode 100644 docs/github/title.webp
+ create mode 100644 docs/github/what-is-lit.webp
+ create mode 100644 docs/github/whats-done.webp
+ create mode 100644 docs/later/state-dec-22-noon.md
+ create mode 100644 tools/paint/github.mjs

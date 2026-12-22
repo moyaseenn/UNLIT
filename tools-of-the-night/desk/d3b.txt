@@ -1,0 +1,747 @@
+
+=================== 66-search The Drawer Wall (Thandiwe)
+
+--- floor0 [own] function
+ GLIM `hi` is one past the end. I never open what it points at.
+ CARRY  [[3,2,"value","1","3"],[2,4,"out"],[2,5,"out"]]  
+    lo, hi = 0, 8
+    while lo < hi:
+        mid = (lo + hi) // 2
+        print("open", mid)
+        hi = mid
+    print("nothing left")
+ GLIM The middle has been opened, so `hi` can stand on it. No minus one.
+ ASK A new ticket. In front of which drawer does it go?
+ JOB Return the position of the first number in `labels` that is `ticket` or more. If there is none, return `len(labels)`. The wall can have a billion drawers, so halve it.
+ GIVEN labels=the number on each drawer, rising | ticket=the number that wants a place
+ STARTER
+    def slot(labels, ticket):
+        pass
+ N>  slot([2, 5, 5, 9], 5) => 1
+ N>  slot([2, 5, 5, 9], 12) => 4
+ ANSWER
+    def slot(labels, ticket):
+        lo, hi = 0, len(labels)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if labels[mid] < ticket:
+                lo = mid + 1
+            else:
+                hi = mid
+        return lo
+ SLIPS stops at the first match it touches, not the leftmost one | moves `hi` one too far, past a drawer that could be the one | starts `hi` on the last drawer, so past the end never comes out | walks along the wall, and a billion drawers take until spring
+ SCRAP
+    ripe = [False, False, False, True, True]
+    lo, hi = 0, len(ripe)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if ripe[mid]:
+            hi = mid
+        else:
+            lo = mid + 1
+    print(lo)
+  n1 Two cases, not three. Big enough, or not yet. I kept writing the third one for years.
+  n2 Big enough could be the one. Put `hi` on it and look to the left.
+  n3 lo, hi = 0, ___ ⏎ while ___: ⏎     mid = ___ ⏎     if labels[mid] < ___: ⏎         lo = ___ ⏎     else: ⏎         hi = ___ ⏎ return ___
+ DEEP Think of the wall as two parts: too small on the left, big enough on the right. You want the line between them. A drawer that is too small pushes `lo` past it. A drawer that is big enough pulls `hi` onto it. When they meet they stand on the line, even if that is one past the last drawer.
+ DONE In front of the fives. I never opened the nine.
+
+--- floor1 [own] function
+ GLIM The hours of one evening. I hold two of them against the last.
+ LEAP    ["True\nTrue","True\nFalse","False\nTrue"] R1 Up to the 12, every hour beats the last one. After it, none does.
+    hours = [9, 10, 11, 12, 1, 2, 3]
+    for place in [2, 5]:
+        print(hours[place] > hours[-1])
+ GLIM Ask all seven and you get yes, yes, yes, yes, no, no, no.
+ ASK After the flood they put the wall back. Wrong end first.
+ JOB `labels` rose from low to high, no two the same. Then a piece from the front went to the back, or nothing moved. Return the position of the lowest number. There can be a billion.
+ GIVEN labels=the numbers now, at least one
+ STARTER
+    def start(labels):
+        pass
+ N>  start([9, 12, 3, 5, 7]) => 2
+ N>  start([4, 6, 8]) => 0
+ ANSWER
+    def start(labels):
+        lo, hi = 0, len(labels)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if labels[mid] > labels[-1]:
+                lo = mid + 1
+            else:
+                hi = mid
+        return lo
+ SLIPS compares with the first drawer, so a wall nobody moved comes out wrong | steps over a drawer that could be the lowest | gives the number on the drawer, not where the drawer is | opens every drawer to find the lowest, all billion of them
+ SCRAP
+    week = ["Thu", "Fri", "Sat", "Mon", "Tue"]
+    late = ["Thu", "Fri", "Sat"]
+    lo, hi = 0, len(week)
+    mid = (lo + hi) // 2
+    if week[mid] in late:
+        lo = mid + 1
+    else:
+        hi = mid
+    print("Monday is in", week[lo:hi])
+  n1 Two rising pieces, one behind the other. You want the first drawer of the second piece.
+  n2 Which piece is the middle in? The last drawer knows. I asked the first one, and it lied to me.
+  n3 lo, hi = 0, ___ ⏎ while lo < hi: ⏎     mid = ___ ⏎     if labels[mid] > labels[___]: ⏎         lo = ___ ⏎     else: ⏎         hi = ___ ⏎ return ___
+ DEEP Every number in the first piece is higher than the last drawer of all. No number in the second piece is. So one comparison tells you which piece you are standing in, and which half can go. If nothing was moved, there is only the second piece, and it begins at 0. The first drawer cannot tell you that.
+ DONE So the wall begins behind the broom. Of all places.
+
+--- floor2 [own] function
+ GLIM Four boats, 30 people. Line two tries a boat one seat smaller.
+ TOY Make the first line True and the second one False.  goal="True\nFalse" 
+    boats = 4
+    people = 30
+    seats = {{3|1..12}}
+    print(seats * boats >= people)
+    print((seats - 1) * boats >= people)
+ GLIM Too small, too small, then enough. After that it stays enough.
+ ASK The wall is still damp. Everything moves tonight. How big a basket?
+ JOB `trips(stacks, size)`, already written, counts the trips for one basket size. Each trip takes from one stack only. Return the smallest size that needs `most` trips or fewer. A stack can have a billion papers.
+ GIVEN stacks=papers in each stack | most=the most trips, never fewer than stacks
+ STARTER
+    def basket(stacks, most):
+        pass
+    
+    def trips(stacks, size):
+        count = 0
+        for stack in stacks:
+            count += stack // size
+            if stack % size > 0:
+                count += 1
+        return count
+ N>  basket([3, 6, 7, 11], 8) => 4
+ N>  basket([3, 6, 7, 11], 4) => 11
+ ANSWER
+    def basket(stacks, most):
+        lo, hi = 1, max(stacks)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if trips(stacks, mid) <= most:
+                hi = mid
+            else:
+                lo = mid + 1
+        return lo
+    
+    def trips(stacks, size):
+        count = 0
+        for stack in stacks:
+            count += stack // size
+            if stack % size > 0:
+                count += 1
+        return count
+ SLIPS says no to a basket that needs exactly `most` trips | returns the last size it tried, not where the two ends met | tries every size from 1, and there are a billion sizes
+ SCRAP
+    lo, hi = 1, 30
+    while lo < hi:
+        side = (lo + hi) // 2
+        if side * side >= 30:
+            hi = side
+        else:
+            lo = side + 1
+    print(lo, "tiles along each side")
+  n1 There is no row to look in this time. The sizes are the row.
+  n2 The tallest stack is a size that always works. Start `hi` there. Then ask the middle size: few enough trips?
+  n3 lo, hi = 1, max(___) ⏎ while ___: ⏎     mid = ___ ⏎     if trips(stacks, ___) <= ___: ⏎         ___ ⏎     else: ⏎         ___ ⏎ return ___
+ DEEP Every size from 1 up is a drawer you could open. Opening it means asking `trips`. Small baskets need too many. From one size on it is few enough, and it stays so. You want that first one. Nobody needs a basket bigger than the tallest stack, so stop there. A billion sizes take about thirty questions.
+ DONE My sister keeps bread in one that size. Not tonight.
+
+--- beacon [own] function list
+ ASK The old lamplighter rented some. Never paid. Which ones, please?
+ JOB `labels` goes from low to high. A renter can have many drawers. Return `[first, last]`, the positions of the first and last drawer of `renter`, or `[]` if there are none. There can be a billion.
+ GIVEN labels=whose drawer it is, by number | renter=the number of one renter
+ STARTER
+    def rented(labels, renter):
+        pass
+ N>  rented([3, 5, 5, 5, 9], 5) => [1,3]
+ N>  rented([3, 5, 5, 5, 9], 6) => []
+ ANSWER
+    def first(labels, number):
+        lo, hi = 0, len(labels)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if labels[mid] < number:
+                lo = mid + 1
+            else:
+                hi = mid
+        return lo
+    
+    def rented(labels, renter):
+        begin = first(labels, renter)
+        after = first(labels, renter + 1)
+        if begin == after:
+            return []
+        return [begin, after - 1]
+ SLIPS halves to the first one, then walks to the last | gives the drawer after the last one, which is somebody else | opens a drawer past the end when the renter is higher than all
+ DONE Three drawers, fifty years behind. Go on, open the first.
+
+--- return0 [own] function WHO A badge maker
+ ASK One number fell off the belt. I stamped a billion.
+ JOB The badges count up from 0, in order, and one is missing. Return its number. If there is no gap, it is the one after the last. `badges` can hold a billion.
+ GIVEN badges=the badges that are left
+ STARTER
+    def missing(badges):
+        pass
+ N>  missing([0, 1, 3, 4]) => 2
+ N>  missing([0, 1, 2]) => 3
+ ANSWER
+    def missing(badges):
+        lo, hi = 0, len(badges)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if badges[mid] == mid:
+                lo = mid + 1
+            else:
+                hi = mid
+        return lo
+ SLIPS looks at every badge, and there are a billion | starts `hi` on the last badge, so it never says the next one
+ DONE Under the belt, next to my sandwich. Where else.
+
+--- return1 [own] function WHO A late traveler
+ ASK I do not mind early or late. I do mind waiting.
+ JOB `times` goes from early to late. Return the minute closest to `goal`. If two are equally close, return the earlier one. There can be a billion buses.
+ GIVEN times=one minute per bus, never empty | goal=when I want to go
+ STARTER
+    def nearest(times, goal):
+        pass
+ N>  nearest([3, 8, 11, 16, 19], 10) => 11
+ N>  nearest([3, 7], 5) => 3
+ ANSWER
+    def nearest(times, goal):
+        lo, hi = 0, len(times)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if times[mid] < goal:
+                lo = mid + 1
+            else:
+                hi = mid
+        if lo == 0:
+            return times[0]
+        if lo == len(times) or goal - times[lo - 1] <= times[lo] - goal:
+            return times[lo - 1]
+        return times[lo]
+ SLIPS takes the first bus from then on, and forgets the one before | reads the whole table, and there are a billion buses
+ DONE One minute. I brought a whole book for one minute.
+
+--- return2 [66-search/b1] function WHO A wedding cook
+ ASK Every oven is slow in its own way. When do we eat?
+ JOB Oven `i` needs `ovens[i]` minutes for a tray. All bake together. Return the fewest whole minutes until `trays` whole trays are done. One oven alone would do, only slower. `trays` can be a billion.
+ GIVEN ovens=minutes per tray, oven by oven | trays=how many trays we need
+ STARTER
+    def minutes(ovens, trays):
+        
+ N>  minutes([2, 3], 5) => 6
+ N>  minutes([4], 3) => 12
+ ANSWER
+    def minutes(ovens, trays):
+        lo, hi = 1, ovens[0] * trays
+        while lo < hi:
+            mid = (lo + hi) // 2
+            baked = 0
+            for t in ovens:
+                baked += mid // t
+            if baked >= trays:
+                hi = mid
+            else:
+                lo = mid + 1
+        return lo
+ SLIPS divides with / so half-baked trays count | writes > so exactly enough trays is not enough | starts hi at trays, as if a tray took one minute | gives back the last middle it tried, not where lo and hi meet
+ DONE Then they can stop looking at me and dance.
+
+=================== 66-chains The Cloakroom (Gus)
+
+--- floor0 [own] function list
+ GLIM The remainder picks the shelf. Even when another one is empty.
+ CARRY  [[3,1,"value","2","7"],[5,1,"value","[[9], [4, 10], [7]]","[[9], [7, 4, 10], []]"]]  
+    shelves = [[9], [4, 10], []]
+    box = 7
+    shelf = box % len(shelves)
+    shelves[shelf].append(box)
+    print(shelves)
+ GLIM Taken is no trouble here. The new one goes behind the old one.
+ ASK Ticket seven, hook one. Ticket ten, also hook one. Fine.
+ JOB There are `hooks` hooks, counted from 0. Ticket `t` hangs on hook `t % hooks`. Return a list with one list for each hook: its tickets in the order they came. An empty hook is `[]`.
+ GIVEN tickets=the ticket numbers, as they came | hooks=how many hooks, at least one
+ STARTER
+    def hang(tickets, hooks):
+        pass
+ N>  hang([7, 3, 10, 5], 3) => [[3],[7,10],[5]]
+ N>  hang([7, 3, 10, 5], 4) => [[],[5],[10],[7,3]]
+ ANSWER
+    def hang(tickets, hooks):
+        rows = []
+        for i in range(hooks):
+            rows.append([])
+        for t in tickets:
+            rows[t % hooks].append(t)
+        return rows
+ SLIPS makes one hook with many names, so every coat hangs everywhere | uses how often it fits, where what is left over is wanted | puts a new coat up and drops the ones already there
+ SCRAP
+    jars = []
+    for i in range(3):
+        jars.append([])
+    jars[1].append("tea")
+    jars[1].append("figs")
+    print(jars)
+  n1 First the bare hooks, a new `[]` for each. I once hung up the same one three times.
+  n2 Then one ticket at a time. The remainder says which hook, `append` puts it at the back.
+  n3 rows = [] ⏎ for i in range(___): ⏎     rows.append(___) ⏎ for t in tickets: ⏎     rows[___].append(___) ⏎ return rows
+ DEEP More coats than hooks, so they have to share. What is left when you divide by the number of hooks is always one of the hooks, and for one ticket it is always the same one. So later you go to a single hook, not through the whole room. That is the entire trick, and it is a good one.
+ DONE Ten goes behind seven, and seven never even noticed.
+
+--- floor1 [own] stdout
+ GLIM Two things on one plate. The number tells me which is which.
+ LEAP    ["[[3, 'tea'], [8, 'bun'], [8, 'jam']]","[[3, 'tea'], [8, 'bun']]","[[3, 'tea'], [8, 'jam']]"] R2 `pair` is not a copy. It is the very pair on the plate.
+    plate = [[3, "tea"], [8, "bun"]]
+    for pair in plate:
+        if pair[0] == 8:
+            pair[1] = "jam"
+    print(plate)
+ GLIM I compare numbers until one fits. Then I change that one.
+ ASK Ticket ten, hook one. Fine. But which of these coats?
+ JOB A ticket belongs on hook `ticket % len(self.hooks)`. `hang` changes the coat if the ticket is there, or adds `[ticket, coat]` at the end. `find` returns the coat or `None`. The lines below use `coats` and `asks`.
+ GIVEN coats=tickets with their coats, in order | asks=the tickets people bring back
+ STARTER
+    class Cloakroom:
+        def __init__(self, count):
+            self.hooks = [[] for i in range(count)]
+    
+        def hang(self, ticket, coat):
+            pass
+    
+        def find(self, ticket):
+            pass
+    
+    room = Cloakroom(3)
+    room.hooks[0].append([12, "cape"])
+    for ticket, coat in coats:
+        room.hang(ticket, coat)
+    for ticket in asks:
+        print(room.find(ticket))
+    print([len(hook) for hook in room.hooks])  # how many on each hook
+ N> coats = [[7, "red"], [10, "tan"], [5, "blue"]] ⏎ asks = [10, 12]  => "tan\ncape\n[1, 2, 1]"
+ N> coats = [[7, "red"], [10, "tan"], [7, "green"]] ⏎ asks = [7, 4]  => "green\nNone\n[1, 2, 0]"
+ ANSWER
+    class Cloakroom:
+        def __init__(self, count):
+            self.hooks = [[] for i in range(count)]
+    
+        def hang(self, ticket, coat):
+            hook = self.hooks[ticket % len(self.hooks)]
+            for pair in hook:
+                if pair[0] == ticket:
+                    pair[1] = coat
+                    return
+            hook.append([ticket, coat])
+    
+        def find(self, ticket):
+            for pair in self.hooks[ticket % len(self.hooks)]:
+                if pair[0] == ticket:
+                    return pair[1]
+            return None
+    
+    room = Cloakroom(3)
+    room.hooks[0].append([12, "cape"])
+    for ticket, coat in coats:
+        room.hang(ticket, coat)
+    for ticket in asks:
+        print(room.find(ticket))
+    print([len(hook) for hook in room.hooks])
+ SLIPS never checks for the same ticket, so the old coat is found first | gives up after the first coat on the hook | changes the coat, then hangs it up a second time as well | keeps a book beside the hooks and never looks on them
+ SCRAP
+    def feed(bowls, name, food):
+        for bowl in bowls:
+            if bowl[0] == name:
+                bowl[1] = food
+                return
+        print("no bowl for", name)
+    
+    bowls = [["Rex", "old fish"], ["Bo", "milk"]]
+    feed(bowls, "Rex", "cake")
+    feed(bowls, "Tom", "cake")
+    print(bowls)
+  n1 The hook only narrows it down. After that you read every ticket on it.
+  n2 Only when the whole hook has been read do you know the ticket is not there.
+  n3 hook = self.hooks[___] ⏎ for pair in hook: ⏎     if pair[0] == ___: ⏎         pair[1] = ___ ⏎         return ⏎ hook.append(___)
+ DEEP Two steps, always. The remainder takes you to one hook. Then you go along that hook and compare tickets, because 7 and 10 both live there. A `return` inside the loop leaves at once, so the line after the loop only runs when nothing fitted. With short hooks this is fast, however big the room is.
+ DONE Under a cape. Everything here is under a cape.
+
+--- floor2 [own] function list
+ GLIM Turn the number of hooks. Watch the fullest one.
+ TOY Give every coat a hook of its own.  goal="fullest hook: 1" 
+    coats = [1, 7, 11, 31]
+    hooks = {{4|2..12}}
+    load = [0] * hooks
+    for coat in coats:
+        load[coat % hooks] += 1
+    print("fullest hook:", max(load))
+ GLIM New number, new remainders. Everybody has to be hung up again.
+ ASK Hook one is coming off the wall. Too many coats.
+ JOB When there are more tickets than hooks, make twice as many hooks. Go along each old hook, front to back, and hang every ticket by its new remainder. Otherwise change nothing. Return the hooks.
+ GIVEN rows=the tickets on each hook
+ STARTER
+    def grow(rows):
+        pass
+ N>  grow([[9, 3], [7, 4], [2]]) => [[],[7],[2],[9,3],[4],[]]
+ N>  grow([[3], [4, 7], []]) => [[3],[4,7],[]]
+ ANSWER
+    def grow(rows):
+        count = 0
+        for row in rows:
+            count += len(row)
+        if count <= len(rows):
+            return rows
+        size = len(rows) * 2
+        new = [[] for i in range(size)]
+        for row in rows:
+            for t in row:
+                new[t % size].append(t)
+        return new
+ SLIPS screws in new hooks and leaves every coat where it was | grows already when there is one coat for each hook | still divides by the old number of hooks | sorts the tickets, so early coats end up at the back
+ SCRAP
+    jars = [[1, 9], [5]]
+    for size in [2, 4, 5]:
+        for jar in jars:
+            for tag in jar:
+                print(tag, "goes to", tag % size, "of", size)
+  n1 Empty hooks at the end are not enough. I tried that. Nobody got their own coat back.
+  n2 Count the tickets first. Then new bare hooks, and each ticket gets its new remainder.
+  n3 if ___ <= len(rows): ⏎     return rows ⏎ size = ___ ⏎ new = ___ ⏎ for row in rows: ⏎     for t in row: ⏎         new[___].append(t) ⏎ return new
+ DEEP You find a coat by its remainder, and the remainder depends on how many hooks there are. With three hooks ticket 4 is on hook 1. With six it belongs on hook 4. Add hooks and move nobody, and you look on an empty hook. So everybody moves once. After that the hooks are short again, and so is the looking.
+ DONE Please do not tell my wife we have more hooks.
+
+--- beacon [own] function list
+ ASK The show is over. They are all coming at once.
+ JOB Each hook holds `[ticket, coat]` pairs. For each of `tickets`, look on hook `ticket % len(rows)` only. Take the pair off and note its coat. If the ticket is not there, note `"GONE"`. Return your notes in order.
+ GIVEN rows=the hooks, with pairs on them | tickets=who comes to the counter, in order
+ STARTER
+    def hand(rows, tickets):
+        pass
+ N> rows = [ ⏎     [[3, "gray"]], ⏎     [[7, "red"], [10, "tan"]], ⏎     [], ⏎ ] ⏎ tickets = [10, 3] hand(rows, tickets) => ["tan","gray"]
+ N> rows = [ ⏎     [[3, "gray"]], ⏎     [[7, "red"], [10, "tan"]], ⏎     [], ⏎ ] ⏎ tickets = [7, 7, 4] hand(rows, tickets) => ["red","GONE","GONE"]
+ ANSWER
+    def hand(rows, tickets):
+        out = []
+        for ticket in tickets:
+            hook = rows[ticket % len(rows)]
+            coat = "GONE"
+            for i in range(len(hook)):
+                if hook[i][0] == ticket:
+                    coat = hook[i][1]
+                    hook.pop(i)
+                    break
+            out.append(coat)
+        return out
+ SLIPS leaves the coat hanging, so it is handed out twice | goes through the whole room and not one hook | says nothing at all when the coat is not there
+ DONE Everybody went home warm, and one coat is still here.
+
+--- return0 [own] function list WHO A spice merchant
+ ASK It is always at the back. Then they come for it again.
+ JOB Jar `n` stands in box `n % len(boxes)`. For each of `orders`, count the jars you look at from the front until you find it, itself included. Then put it back at the front. Return the counts.
+ GIVEN boxes=the jars in each box, front first | orders=jars people want, all of them there
+ STARTER
+    def looks(boxes, orders):
+        pass
+ N>  looks([[6, 3], [7, 4, 1]], [1, 1, 7]) => [3,1,2]
+ N>  looks([[6, 2, 4], [5]], [4, 2, 4, 5]) => [3,3,2,1]
+ ANSWER
+    def looks(boxes, orders):
+        out = []
+        for jar in orders:
+            box = boxes[jar % len(boxes)]
+            spot = box.index(jar)
+            out.append(spot + 1)
+            box.pop(spot)
+            box.insert(0, jar)
+        return out
+ SLIPS puts every jar back where it was | puts the jar back at the far end | does not count the jar it was looking for
+ DONE Cinnamon at the front? Since when is it that easy?
+
+--- return1 [own] function WHO A bus conductor
+ ASK Same doors, same people, every evening. Somebody gets squashed.
+ JOB Rider `r` uses door `r % doors`, and the same number twice is one rider. Return the position in `riders` where a door first gets more than `limit`. If no door gets too full, return `-1`.
+ GIVEN riders=rider numbers, as they arrive | doors=how many doors | limit=how many fit at one door
+ STARTER
+    def squash(riders, doors, limit):
+        pass
+ N>  squash([2, 5, 6], 2, 1) => 2
+ N>  squash([1, 1, 4, 3], 2, 1) => 3
+ ANSWER
+    def squash(riders, doors, limit):
+        groups = [[] for i in range(doors)]
+        for i, rider in enumerate(riders):
+            group = groups[rider % doors]
+            if rider not in group:
+                group.append(rider)
+            if len(group) > limit:
+                return i
+        return -1
+ SLIPS counts one rider twice when they tap in twice | stops when the door is full, not when it is too full | gives the rider, not the place in the row
+ DONE Him. The one with the double bass.
+
+--- return2 [own] function WHO A seed collector
+ ASK The shop has several cabinets. I hate a crowded drawer.
+ JOB The number of a cabinet is how many drawers it has. Packet `p` goes in drawer `p % drawers`. Return the number from `cabinets` whose fullest drawer holds the fewest `packets`. On a tie, the smaller one.
+ GIVEN packets=the numbers on my seed packets | cabinets=drawers in each cabinet
+ STARTER
+    def cabinet(packets, cabinets):
+        pass
+ N>  cabinet([0, 2, 4], [2, 3]) => 3
+ N>  cabinet([0, 1], [5, 2]) => 2
+ ANSWER
+    def cabinet(packets, cabinets):
+        best = None
+        fewest = None
+        for drawers in sorted(cabinets):
+            load = [0] * drawers
+            for packet in packets:
+                load[packet % drawers] += 1
+            if best is None or max(load) < fewest:
+                best = drawers
+                fewest = max(load)
+        return best
+ SLIPS takes the biggest cabinet without trying the packets in it | takes the first one on a tie, not the smaller one
+ DONE Three drawers is plenty, and it fits through my door.
+
+=================== 66-hashing The Pigeonholes (Yevgenia)
+
+--- floor0 [own] function list
+ GLIM Cy has number 7. I know where Cy should sit.
+ CARRY  [[2,1,"value","1","7"],[4,1,"value","4","1"],[3,3,"out"]]  
+    seats = ["Ana", None, None, "Bo"]
+    spot = 7 % 4
+    while seats[spot] is not None:
+        spot = (spot + 1) % 4
+    print("Cy sits at", spot)
+ GLIM Taken, so one along. After the last seat comes the first.
+ ASK Taken. Taken. There is a hole somewhere, and I want it.
+ JOB `letter` belongs in hole `letter % len(holes)`. If that is taken, try the next one along, and hole 0 after the last. Put it in the first `None` hole. If all are taken, change nothing. Return `holes`.
+ GIVEN holes=a letter number in each, or `None` | letter=the number of the new letter
+ STARTER
+    def post(holes, letter):
+        pass
+ N>  post([None, 1, 2, None, None], 6) => [null,1,2,6,null]
+ N>  post([None, 1, None, None, 4], 9) => [9,1,null,null,4]
+ ANSWER
+    def post(holes, letter):
+        spot = letter % len(holes)
+        for step in range(len(holes)):
+            if holes[spot] is None:
+                holes[spot] = letter
+                break
+            spot = (spot + 1) % len(holes)
+        return holes
+ SLIPS pushes the letter in on top of the one that lives there | stops at the last hole and never goes round to 0 | forgets to stop, so one letter fills every empty hole | takes letter number 0 for an empty hole
+ SCRAP
+    cups = ["full", "", "full", "full"]
+    spot = 2
+    for step in range(4):
+        if cups[spot] == "":
+            cups[spot] = "tea"
+            break
+        spot = (spot + 1) % 4
+    print(cups)
+  n1 Never more steps than there are holes. On a full wall I once walked until breakfast.
+  n2 Look, and if it is `None`, fill it and stop. If not, one along, with `%` for the corner.
+  n3 spot = ___ ⏎ for step in range(___): ⏎     if holes[spot] is ___: ⏎         holes[spot] = ___ ⏎         break ⏎     spot = (___) % ___ ⏎ return holes
+ DEEP One hole holds one letter. The remainder says where a letter would like to live. If somebody is there, it moves in with the next empty hole along. The last hole has a neighbor too: `(spot + 1) % len(holes)` turns one past the end into 0. After one full round you have seen them all, so stop.
+ DONE Not taken. I have to sit down for a moment.
+
+--- floor1 [own] function list
+ GLIM I am looking for 9. It is there. You can see it.
+ LEAP    ["9","5","None"] R2 An empty hole ends the search. I never got as far as 9.
+    row = [None, 5, None, 9]
+    spot = 9 % 4
+    while row[spot] is not None and row[spot] != 9:
+        spot += 1
+    print(row[spot])
+ GLIM Empty says: nobody ever had to walk past me. So I stop.
+ ASK An old man asks for his letter every evening. I say no.
+ JOB Look for `letter`. Start at hole `letter % len(holes)` and go along, 0 after the last. Stop when you find `letter` or `None`, or after one round. Return the holes you looked in, the last one too.
+ GIVEN holes=a letter number in each, or `None` | letter=the letter somebody asks for
+ STARTER
+    def tried(holes, letter):
+        pass
+ N>  tried([None, 6, 11, 3, None], 11) => [1,2]
+ N>  tried([None, 6, 11, None, 16], 16) => [1,2,3]
+ ANSWER
+    def tried(holes, letter):
+        n = len(holes)
+        out = []
+        for step in range(n):
+            i = (letter + step) % n
+            out.append(i)
+            if holes[i] is None or holes[i] == letter:
+                break
+        return out
+ SLIPS walks on past an empty hole | leaves out the empty hole, though it did look in it | starts at hole 0 every time, not where the letter belongs
+ SCRAP
+    bench = ["Lu", "Ana", "Kai", None]
+    spot = 1
+    seen = []
+    while bench[spot] is not None and bench[spot] != "Bo":
+        seen.append(bench[spot])
+        spot = (spot + 1) % 4
+    print(seen, "then", bench[spot])
+  n1 It is the same walk as putting a letter in. Same start, same direction, same corner.
+  n2 Write the hole down first, then look. Two things end it early: the letter, or nothing.
+  n3 out = [] ⏎ for step in range(___): ⏎     i = (letter + ___) % ___ ⏎     out.append(___) ⏎     if holes[i] is ___ or holes[i] == ___: ⏎         break ⏎ return out
+ DEEP A letter that found its hole taken went to the next empty one. So to find it, walk the way it walked. If you come to an empty hole, the letter would have moved in there. It did not, so it was never here. That is why you may stop early, and need not look through the whole wall.
+ DONE Hole three was empty, so I stopped. I always stop.
+
+--- floor2 [own] function list
+ GLIM I call at each door until I come to Di or an empty one.
+ TOY Bo has moved out. Get me past Cy to Di.  goal="Ana\nCy\nstopped at 3" 
+    row = ["Ana", {{""|"","X","Bo"}}, {{""|"","X","Cy"}}, "Di"]
+    spot = 0
+    while row[spot] != "" and row[spot] != "Di":
+        if row[spot] != "X":
+            print(row[spot])
+        spot += 1
+    print("stopped at", spot)
+ GLIM Empty stops me. An X says somebody was here, so I walk on.
+ ASK I hand out one letter, and a different one goes missing.
+ JOB `tried(holes, letter)`, already there, gives the holes a search looks in. It walks past `"X"`. For each of `letters`, if the search ends on that letter, put `"X"` in its hole. Return `holes`.
+ GIVEN holes=letter numbers, `None` empty, `"X"` handed out | letters=the letters handed out, one by one
+ STARTER
+    def collect(holes, letters):
+        pass
+    
+    def tried(holes, letter):
+        looked = []
+        for step in range(len(holes)):
+            spot = (letter + step) % len(holes)
+            looked.append(spot)
+            if holes[spot] is None or holes[spot] == letter:
+                break
+        return looked
+ N>  collect([None, 6, 11, 16, None], [11]) => [null,6,"X",16,null]
+ N>  collect([None, 6, 11, 16, None], [11, 16]) => [null,6,"X","X",null]
+ ANSWER
+    def tried(holes, letter):
+        looked = []
+        for step in range(len(holes)):
+            spot = (letter + step) % len(holes)
+            looked.append(spot)
+            if holes[spot] is None or holes[spot] == letter:
+                break
+        return looked
+    
+    def collect(holes, letters):
+        for letter in letters:
+            spot = tried(holes, letter)[-1]
+            if holes[spot] == letter:
+                holes[spot] = "X"
+        return holes
+ SLIPS leaves `None` behind, so the letters after it are lost | marks the last hole without looking whether the letter is in it | looks only in the first hole, where the letter wanted to live | looks through the whole wall, past the empty holes too
+ SCRAP
+    doors = ["Ana", "X", "Bo", None, "Cy"]
+    for name in doors:
+        if name is None:
+            print("stop")
+            break
+        if name == "X":
+            print("moved out, walk on")
+        else:
+            print(name)
+  n1 For a year I emptied holes and wondered where the post went. I had cut the path.
+  n2 `tried` does the walking. You need the hole where it ended, and one look at what is in it.
+  n3 for letter in ___: ⏎     spot = tried(holes, letter)[___] ⏎     if holes[___] == ___: ⏎         holes[spot] = ___ ⏎ return holes
+ DEEP Say 6, 11 and 16 all wanted hole 1, so they sit in 1, 2 and 3. Hand out 11 and leave the hole empty. Now a search for 16 stops at hole 2 and says it never came. An `"X"` keeps the path open. It means empty today, but people walked past here once.
+ DONE So all this time, the letters were behind the gaps.
+
+--- beacon [own] function list
+ ASK Every letter I said was not here. Find them for me.
+ JOB A search for letter `b` starts at hole `b % len(rack)` and goes along, 0 after the last. It passes `"X"` and stops at `None`. Return the letters in `rack` that it cannot find, left to right.
+ GIVEN rack=letter numbers, `None` empty, `"X"` handed out
+ STARTER
+    def lost(rack):
+        pass
+ N>  lost([None, 6, None, 16, 3]) => [16]
+ N>  lost([None, 6, "X", 16, None]) => []
+ ANSWER
+    def lost(rack):
+        n = len(rack)
+        missed = []
+        for i in range(n):
+            letter = rack[i]
+            if letter is None or letter == "X":
+                continue
+            spot = letter % n
+            while rack[spot] is not None and rack[spot] != letter:
+                spot = (spot + 1) % n
+            if rack[spot] is None:
+                missed.append(letter)
+        return missed
+ SLIPS calls a letter lost when it only moved along | stops at an `X`, though people walked past there | stops at the last hole and never goes round to 0
+ DONE I told him no for a year. It was here.
+
+--- return0 [own] function list WHO A dinner host
+ ASK Two guests, one chair. I want to know before they do.
+ JOB Guest `g` sits on chair `g % chairs`. Read `guests` in order. As soon as two different guests meet at one chair, return both, the earlier one first. If nobody meets, return `[]`.
+ GIVEN guests=guest numbers, as they arrive | chairs=how many chairs
+ STARTER
+    def clash(guests, chairs):
+        pass
+ N>  clash([5, 2, 9, 6], 4) => [5,9]
+ N>  clash([4, 4, 3, 5], 3) => []
+ ANSWER
+    def clash(guests, chairs):
+        seated = {}
+        for guest in guests:
+            chair = guest % chairs
+            if chair in seated and seated[chair] != guest:
+                return [seated[chair], guest]
+            seated[chair] = guest
+        return []
+ SLIPS thinks a guest can be in their own way | goes guest by guest, so a later pair can come out first
+ DONE Those two? Last time there was soup on the ceiling.
+
+--- return1 [66-hashing/b2] function WHO A tulip grower
+ ASK Every packet has its drawer. Hardly any of them live there.
+ JOB Packet `p` belongs in drawer `p % len(drawers)`. If that was taken it moved along drawer by drawer, 0 after the last. Return how far the packet that moved most had to go, `0` if none did.
+ GIVEN drawers=where each packet is, `None` is empty
+ STARTER
+    def farthest(drawers):
+        
+ N>  farthest([None, 6, 11, 2, 16]) => 3
+ N>  farthest([None, None, None]) => 0
+ ANSWER
+    def farthest(drawers):
+        n = len(drawers)
+        most = 0
+        for i, p in enumerate(drawers):
+            if p is not None:
+                home = p % n
+                if i >= home:
+                    moves = i - home
+                else:
+                    moves = i + n - home
+                most = max(most, moves)
+        return most
+ SLIPS subtracts the drawer numbers without wrapping, so a packet past the end counts below zero | takes the plain gap between the drawers, so a wrapped packet counts the long way round | adds up every packet’s moves instead of finding the most
+ DONE No wonder it never came up. Three drawers from home!
+
+--- return2 [own] function list WHO A harbor master
+ ASK They all want the same pier. The next one is right there.
+ JOB Boat `b` belongs at pier `b % piers`. If the next pier, 0 after the last, has fewer boats, it goes there. Otherwise it stays at its own. Return how many boats lie at each pier.
+ GIVEN boats=boat numbers, in the order they come | piers=how many piers, all empty at first
+ STARTER
+    def share(boats, piers):
+        pass
+ N>  share([2, 5, 8, 4], 3) => [1,1,2]
+ N>  share([4, 0, 0], 2) => [2,1]
+ ANSWER
+    def share(boats, piers):
+        count = [0] * piers
+        for boat in boats:
+            home = boat % piers
+            other = (home + 1) % piers
+            if count[other] < count[home]:
+                count[other] += 1
+            else:
+                count[home] += 1
+        return count
+ SLIPS sends a boat on when both piers are equally full | ties every boat up at its own pier, however full | thinks nothing comes after the last pier
+ DONE And not one of them shouted. Is something wrong?

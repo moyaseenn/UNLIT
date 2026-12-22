@@ -1,0 +1,531 @@
+=== recursion floor0
+House in House. Vesna: "Come in. My aunt says her aunt always said, come in again."
+
+GLIM: Inside this doll is a smaller one. Whoever asks waits for the answer.
+You carry the flame through this program and choose where it goes at line 4: which way, line 3: which way, line 8: what does it make.
+def weigh(doll):
+    if doll == 0:
+        return 0
+    inside = weigh(doll - 1)
+    return doll + inside
+
+total = weigh(2)
+print(total)
+GLIM: The smallest answers first. Then each one that waited finishes its line.
+
+Vesna: "We need new curtains. For which house? For all of them."
+THE ORDER: Write `houses(n)`, and let it call itself. Inside a house of height `n` stands one half as tall, rounded down. Return every height, `n` first. Height 0 is no house: return `[]`.
+   n: how tall the outside house is
+
+NIGHT 1
+   they call: houses(13)
+   has to give back: [13,6,3,1]
+
+NIGHT 2
+   they call: houses(8)
+   has to give back: [8,4,2,1]
+
+3 more nights stay shuttered until you run it.
+
+Already on the wall:
+def houses(n):
+    pass
+=== recursion floor1
+GLIM: There is a line under the call. When do I get to it?
+Three planks. Which one does this program say?
+def box(n):
+    if n > 0:
+        print("open", n)
+        box(n - 1)
+        print("shut", n)
+
+box(2)
+
+   A: "open 2\nshut 2\nopen 1\nshut 1"
+   B: "open 2\nopen 1\nshut 1\nshut 2"
+   C: "open 2\nopen 1\nshut 1"
+   (afterwards: the right one is B. The line under the call waits until the smaller one is done.)
+GLIM: Last one open, first one shut. I did not plan that.
+
+Vesna: "Soup for Mother, in the smallest one. Shut every door behind you."
+THE ORDER: Write `doors(n)`, and let it call itself. Return the doors in the order you touch them: in from `n` down to 1, then `0` for Mother, then out from 1 up to `n`.
+   n: the number on the outside door
+
+NIGHT 1
+   they call: doors(3)
+   has to give back: [3,2,1,0,1,2,3]
+
+NIGHT 2
+   they call: doors(1)
+   has to give back: [1,0,1]
+
+2 more nights stay shuttered until you run it.
+
+Already on the wall:
+def doors(n):
+    pass
+=== recursion floor2
+GLIM: `isinstance(item, list)` asks one thing. Is this a list?
+You carry the flame through this program and choose where it goes at line 3 (time 2): which way, line 4: which way, line 6 (time 3): what does it make.
+def unpack(bag):
+    for item in bag:
+        if isinstance(item, list):
+            unpack(item)
+        else:
+            print(item)
+
+unpack(["hat", ["sock"], "map"])
+GLIM: Another bag? Same word again. Then I come back and carry on.
+
+Vesna: "Everybody to supper tonight. How many spoons is everybody?"
+THE ORDER: Write `people(house)`, and let it call itself. A number in the list is a room with that many people. A list is a smaller house. Return how many people there are altogether.
+   house: rooms, and smaller houses
+
+NIGHT 1
+   they call: people([2, [3, [4]], 1])
+   has to give back: 10
+
+NIGHT 2
+   they call: people([[1, 1], [2, 2]])
+   has to give back: 6
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def people(house):
+    pass
+=== recursion beacon
+Vesna: "One lamp, for Mother's window. How deep in does she live?"
+THE ORDER: Write `deep(house)`, and let it call itself. Return how deep the deepest house is. The outside house is 1, a house inside it is 2, and so on. Empty houses count too.
+   house: numbers are rooms, lists are smaller houses
+
+NIGHT 1
+   they call: deep([3, [1, [4]], []])
+   has to give back: 3
+
+NIGHT 2
+   they call: deep([[], []])
+   has to give back: 2
+
+5 more nights stay shuttered until you run it.
+
+Already on the wall:
+def deep(house):
+    pass
+=== recursion return0
+A night baker: "Too big, I cut it. Still too big, I cut that."
+THE ORDER: Write `pieces(weight, limit)`. A lump over `limit` is cut in two: half its weight, rounded down, and the rest. Cut each part the same way until none is over `limit`. Return how many lumps there are.
+   weight: what the dough weighs
+   limit: the heaviest lump the oven takes
+
+NIGHT 1
+   they call: pieces(10, 3)
+   has to give back: 4
+
+NIGHT 2
+   they call: pieces(1, 1)
+   has to give back: 1
+
+7 more nights stay shuttered until you run it.
+
+Already on the wall:
+def pieces(weight, limit):
+    pass
+=== recursion return1
+A music box maker: "Inside the big tune is the small tune. Twice, I counted."
+THE ORDER: Write `tune(n)`. It returns a list of notes: the whole tune for `n - 1`, then the note `n`, then the tune for `n - 1` once more. When `n` is 0, return `[]`.
+   n: the highest note in the tune
+
+NIGHT 1
+   they call: tune(3)
+   has to give back: [1,2,1,3,1,2,1]
+
+NIGHT 2
+   they call: tune(2)
+   has to give back: [1,2,1]
+
+2 more nights stay shuttered until you run it.
+
+Already on the wall:
+def tune(n):
+    pass
+=== recursion return2
+A nervous traveller: "Bags in bags in bags. Read it out before the boat goes."
+THE ORDER: Write `outline(items)`. Return one line of text, a space between things. A list inside is a bag: the same again, between `(` and `)`. An empty bag is `()`. An empty `items` gives `""`.
+   items: words, and bags as lists
+
+NIGHT 1
+   they call: outline(["hat", ["sock", "shoe"], "map"])
+   has to give back: "hat (sock shoe) map"
+
+NIGHT 2
+   they call: outline([["key"], [], "tea"])
+   has to give back: "(key) () tea"
+
+3 more nights stay shuttered until you run it.
+
+Already on the wall:
+def outline(items):
+    pass
+=== memo floor0
+The Remembering Room. Mr Ito: "Ask me anything. Ask me once."
+
+GLIM: Somebody wants the price of soup. Then they ask again.
+You carry the flame through this program and choose where it goes at line 3: which way, line 3 (time 2): which way.
+book = {"tea": 4}
+def price(item):
+    if item in book:
+        return book[item]
+    print("ask the cook")
+    return 9
+
+price("soup")
+price("soup")
+GLIM: Nobody wrote it down. So I asked the cook twice.
+
+Mr Ito: "How deep is it, they all ask. Every time, another stone."
+THE ORDER: Show how deep each floor in `asked` is. When it is in `book`, show what is written there. When it is not, call `drop(floor)`, which says `PLOP`, and write what comes back in `book`.
+   asked: floors people ask about, in order
+   book: metres already written down, by floor
+
+NIGHT 1
+   already there:
+      asked = [3, 1, 3]
+      book = {}
+   the sign has to say: 
+      PLOP
+      9
+      PLOP
+      3
+      9
+
+NIGHT 2
+   already there:
+      asked = [4, 4]
+      book = {4: 13}
+   the sign has to say: 
+      13
+      13
+
+2 more nights stay shuttered until you run it.
+
+Already on the wall:
+def drop(floor):
+    print("PLOP")
+    return floor * 3
+
+
+=== memo floor1
+GLIM: Each question asks two more. One answer can be written down already.
+A running program with dials {{start|choices}}. Which written page saves the most? Make it say 9.
+written = {{0|0..5}}
+def questions(n):
+    if n == written or n < 2:
+        return 1
+    return 1 + questions(n - 1) + questions(n - 2)
+
+print(questions(6))
+GLIM: One page saved me sixteen questions. Nobody has written the others yet.
+
+Mr Ito: "Forty stairs to bed. I never go the same way twice."
+THE ORDER: Write `nights(stairs, book)`, and let it call itself. It counts the ways up: the ways for one stair less plus the ways for two less. With 0 or 1 stairs, 1 way. Keep answers in `book`.
+   stairs: stairs, climbed one or two at once
+   book: answers written down so far
+
+NIGHT 1
+   they call: nights(4, {})
+   has to give back: 5
+
+NIGHT 2
+   they call: nights(40, {})
+   has to give back: 165580141
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def nights(stairs, book):
+    pass
+=== memo floor2
+GLIM: First a small tea. Then a very large one.
+Three planks. Which one does this program say?
+book = {}
+def price(item, size):
+    if item not in book:
+        book[item] = size * 3
+    return book[item]
+
+print(price("tea", 1))
+print(price("tea", 5))
+
+   A: "3\n15"
+   B: "3\nError"
+   C: "3\n3"
+   (afterwards: the right one is C. I looked under tea. The page did not say which size.)
+GLIM: `(item, size)` is one key made of two things.
+
+Mr Ito: "The old lamplighter wrote this one. It says fifteen. I count ten."
+THE ORDER: `walks(ahead, right, book)` counts the ways to the far corner of a hall, one tile ahead or one tile right each time. The counting is fine. How it keeps answers in `book` is not. Mend it.
+   ahead: tiles still to go straight on
+   right: tiles still to go right
+   book: answers written down so far
+
+NIGHT 1
+   they call: walks(2, 1, {})
+   has to give back: 3
+
+NIGHT 2
+   they call: walks(3, 2, {})
+   has to give back: 10
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def walks(ahead, right, book):
+    if ahead == 0 or right == 0:
+        return 1
+    if ahead not in book:
+        one = walks(ahead - 1, right, book)
+        two = walks(ahead, right - 1, book)
+        book[ahead] = one + two
+    return book[ahead]
+=== memo beacon
+Mr Ito: "My wife is asleep up there. Only the quietest way, tonight."
+THE ORDER: Write `hush(stair, creaks, book)`. From the silent floor, 0, he climbs one or two stairs at a time and stops on `stair`. Every stair he touches adds its number from `creaks`. Return the least noise. Use `book`.
+   stair: the stair he wants to reach
+   creaks: noise of each stair, from the floor
+   book: answers written down so far
+
+NIGHT 1
+   they call: hush(3, [0, 3, 1, 4], {})
+   has to give back: 5
+
+NIGHT 2
+   they call: hush(4, [0, 1, 9, 9, 1], {})
+   has to give back: 10
+
+5 more nights stay shuttered until you run it.
+
+Already on the wall:
+def hush(stair, creaks, book):
+    pass
+=== memo return0
+A forgetful messenger: "My head is small. When something goes in, something falls out."
+THE ORDER: Write `remember(errands, room)`. A new errand goes in at the end of what he knows. One he already knows changes nothing. Over `room`, the oldest falls out. Return what he still knows, oldest first.
+   errands: what people tell him, in order
+   room: how many fit in his head
+
+NIGHT 1
+   they call: remember(["soup", "fish", "soup"], 2)
+   has to give back: ["soup","fish"]
+
+NIGHT 2
+   they call: remember(["soup", "fish", "tea"], 2)
+   has to give back: ["fish","tea"]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def remember(errands, room):
+    pass
+=== memo return1
+A toll keeper: "Going costs the same as coming back. People argue anyway."
+THE ORDER: Write `tolls(trips, fees)`. A trip is two town numbers. `fees` has each pair once, smaller number first. It costs the same both ways. A pair that is not there costs 5. Return the total.
+   trips: pairs of towns, from and to
+   fees: what a pair of towns costs
+
+NIGHT 1
+   they call: tolls([(1, 2), (2, 3)], {(1, 2): 8, (2, 3): 4})
+   has to give back: 12
+
+NIGHT 2
+   they call: tolls([(2, 1), (2, 3)], {(1, 2): 8, (2, 3): 4})
+   has to give back: 12
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def tolls(trips, fees):
+    pass
+=== memo return2
+A ribbon seller: "One ribbon, one pair of scissors. Where does the first cut go?"
+THE ORDER: Write `ribbon(n, prices)`. Cut a ribbon of length `n` into whole lengths. `prices[0]` pays for a piece of 1, `prices[1]` for 2, and so on. Longer pieces do not sell. Return the most coins.
+   n: how long it is, 0 or more
+   prices: coins for each length, from 1 up
+
+NIGHT 1
+   they call: ribbon(3, [2, 3, 4])
+   has to give back: 6
+
+NIGHT 2
+   they call: ribbon(4, [1, 5, 8])
+   has to give back: 10
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def ribbon(n, prices):
+    pass
+=== sort floor0
+The Stone Yard. Bram: "Hold on. You and your shadow are the wrong way round."
+
+GLIM: Two neighbours change seats in one go. Watch the 2.
+You carry the flame through this program and choose where it goes at line 4: what does it make, line 3 (time 2): which way.
+cups = [2, 7, 5]
+for i in range(2):
+    if cups[i] < cups[i + 1]:
+        cups[i], cups[i + 1] = cups[i + 1], cups[i]
+print(cups)
+GLIM: It moved one seat on. So I met the 2 again.
+
+Bram: "That row. I cannot look at it. One walk, please."
+THE ORDER: Write `sweep(weights)`. Walk along the row once, left to right. When a stone is heavier than the one after it, swap those two. Return the row as it is after that one walk.
+   weights: the stones, in the order they stand
+
+NIGHT 1
+   they call: sweep([5, 3, 2, 4])
+   has to give back: [3,2,4,5]
+
+NIGHT 2
+   they call: sweep([4, 3, 2, 1])
+   has to give back: [3,2,1,4]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def sweep(weights):
+    pass
+=== sort floor1
+GLIM: A five comes last and passes the eight. Not the other fives.
+A running program with dials {{start|choices}}. Send the new one all the way to the front.
+queue = [3, 5, 5, 8]
+new = {{5|1..9}}
+i = len(queue)
+while i > 0 and queue[i - 1] > new:
+    print("passes", queue[i - 1])
+    i -= 1
+print("stands at", i)
+GLIM: At the front, `i > 0` says stop. Place -1 is the last one.
+
+Bram: "A stone came from my brother. No letter. Only the stone."
+THE ORDER: Write `place(row, stone)`. Each stone is `[weight, name]`. `row` is already in order, lightest first. Put `stone` where it belongs, behind any of the same weight. Return the row, without sorting it.
+   row: stones in order, lightest first
+   stone: the new one
+
+NIGHT 1
+   they call: place([[2, "Pip"], [5, "Ada"], [9, "Moss"]], [4, "Nub"])
+   has to give back: [[2,"Pip"],[4,"Nub"],[5,"Ada"],[9,"Moss"]]
+
+NIGHT 2
+   they call: place([[2, "Pip"], [5, "Zeb"], [9, "Moss"]], [5, "Bo"])
+   has to give back: [[2,"Pip"],[5,"Zeb"],[5,"Bo"],[9,"Moss"]]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def place(row, stone):
+    pass
+=== sort floor2
+GLIM: Two queues, one gate. I only ever look at the two fronts.
+You carry the flame through this program and choose where it goes at line 4 (time 2): which way, line 3 (time 4): which way, line 8: what does it make.
+left = ["ANA", "DAN"]
+right = ["BEA", "CAL"]
+while left and right:
+    if left[0] < right[0]:
+        print(left.pop(0))
+    else:
+        print(right.pop(0))
+print(left + right)
+GLIM: One queue is empty. The others come through without a question.
+
+Bram: "Now he brings his whole row. And himself. One yard again."
+THE ORDER: Write `join(his, mine)`. Both rows are in order, lightest first. Return them as one row in order, without sorting. When two stones weigh the same, the one from `his` goes first.
+   his: his stones, each `[weight, name]`
+   mine: my stones, each `[weight, name]`
+
+NIGHT 1
+   they call: join([[2, "Oak"], [7, "Elm"]], [[3, "Pip"], [5, "Ada"]])
+   has to give back: [[2,"Oak"],[3,"Pip"],[5,"Ada"],[7,"Elm"]]
+
+NIGHT 2
+   they call: join([[4, "Yew"], [6, "Ash"]], [[4, "Bo"], [9, "Moss"]])
+   has to give back: [[4,"Yew"],[4,"Bo"],[6,"Ash"],[9,"Moss"]]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def join(his, mine):
+    pass
+=== sort beacon
+Bram: "Everybody carried. Their names go on the wall. Strongest first."
+THE ORDER: Write `wall(carriers)`. Each one is `[name, stones]`. Return only the names, the most stones first. When two carried the same number, whoever came first in `carriers` stays in front.
+   carriers: who came, and how much they carried
+
+NIGHT 1
+   they call: wall([["Jory", 3], ["Bram", 3], ["Ilka", 7]])
+   has to give back: ["Ilka","Jory","Bram"]
+
+NIGHT 2
+   they call: wall([["Sam", 2], ["Wim", 5], ["Ada", 5], ["Lot", 9]])
+   has to give back: ["Lot","Wim","Ada","Sam"]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def wall(carriers):
+    pass
+=== sort return0
+A puppet player: "Smallest in front, please. Two hands, so only two can move."
+THE ORDER: Write `front(row)`. Find the smallest puppet, the first one if several are the same. It changes places with the one at the front. Nobody else moves. Return the row.
+   row: how tall they are, front to back
+
+NIGHT 1
+   they call: front([6, 4, 3, 5])
+   has to give back: [3,4,6,5]
+
+NIGHT 2
+   they call: front([5, 2, 8, 2])
+   has to give back: [2,5,8,2]
+
+3 more nights stay shuttered until you run it.
+
+Already on the wall:
+def front(row):
+    pass
+=== sort return1
+A dance caller: "Tall ones to the right, quickly, the band is waiting."
+THE ORDER: Write `pair_up(row)`. Pair the first and second, the third and fourth, and so on. In each pair the taller goes right. Then once more, starting with the second and third. Return the row.
+   row: how tall they are, left to right
+
+NIGHT 1
+   they call: pair_up([4, 3, 2, 1])
+   has to give back: [3,1,4,2]
+
+NIGHT 2
+   they call: pair_up([1, 5, 3, 2, 4])
+   has to give back: [1,2,5,3,4]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def pair_up(row):
+    pass
+=== sort return2
+A tram guard: "Two queues, a few seats, and everybody was here first."
+THE ORDER: Write `teams(red, blue, seats)`. Red and blue are two queues. Whoever came earliest sits down next. On a tie, blue. Return a list with `"R"` or `"B"` for each seat, until seats or people run out.
+   red: when each red one came, earliest first
+   blue: when each blue one came, earliest first
+   seats: how many can sit
+
+NIGHT 1
+   they call: teams([1, 4, 6], [2, 3], 4)
+   has to give back: ["R","B","B","R"]
+
+NIGHT 2
+   they call: teams([2, 2], [2], 3)
+   has to give back: ["B","R","R"]
+
+5 more nights stay shuttered until you run it.
+
+Already on the wall:
+def teams(red, blue, seats):
+    

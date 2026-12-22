@@ -1,0 +1,18 @@
+
+=== .cache/look.mjs .cache/small 65-variables near:-5.5:1.8:8 n1
+.cache/small/65-variables-near_-5_5_1_8_8.png
+.cache/small/65-variables-n1.png
+    (12 s)
+
+=== .cache/look.mjs .cache/small 65-names near:3.4:2.9:6 near:-3:1.6:5
+.cache/small/65-names-near_3_4_2_9_6.png
+.cache/small/65-names-near_-3_1_6_5.png
+    (9 s)
+
+=== .cache/look.mjs .cache/small 65-loops near:3.4:2.9:7
+.cache/small/65-loops-near_3_4_2_9_7.png
+    (11 s)
+
+=== .cache/look.mjs .cache/small 65-sequences near:3.4:2.9:7
+.cache/small/65-sequences-near_3_4_2_9_7.png
+    (10 s)

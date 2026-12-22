@@ -1,0 +1,2 @@
+const ids=['65-strings','65-names','65-variables','65-first','65-booleans','65-conditions','65-sequences','65-loops','65-functions','65-types']
+for (const id of ids) { try { const {place:p}=await import(`../src/content/town/places/${id}.ts`); console.log(id, p.name, [...p.floors,p.beacon].map(f=>{const t=f.task; return typeof t==='string'?t:`${f.opener?.kind??'-'}:${t.checks.length}${t.frame?'g':''}`}).join('  ')) } catch(e) { console.log(id, String(e.message).slice(0,100)) } }

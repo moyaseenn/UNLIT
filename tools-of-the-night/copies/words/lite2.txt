@@ -1,0 +1,4 @@
+green ten.test.ts: 90 of 90, 50.3 s
+green python.test.ts: 362 of 362, 177.8 s
+green: 452 of 452
+lite ended 11:57:26

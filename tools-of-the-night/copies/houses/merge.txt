@@ -1,0 +1,6 @@
+Merge made by the 'ort' strategy.
+ docs/NEXT.md                         | 156 ++++++++++++-----------------------
+ docs/TEAM.md                         |   1 +
+ docs/later/next-until-noon-dec-22.md | 109 ++++++++++++++++++++++++
+ 3 files changed, 161 insertions(+), 105 deletions(-)
+ create mode 100644 docs/later/next-until-noon-dec-22.md

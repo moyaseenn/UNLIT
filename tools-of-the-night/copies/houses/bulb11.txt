@@ -1,0 +1,29 @@
+
+=== .cache/look.mjs .cache/small/ten 65-names near:-3.4:11.5:7 stand:-4.26:5.4:7
+65-names {"calls":45,"tris":214136,"built":5337,"paintMs":1725,"level":5,"lots":5,"all":190487,"meshMB":15.54}
+.cache/small/ten/65-names-near_-3_4_11_5_7.png
+.cache/small/ten/65-names-stand_-4_26_5_4_7.png
+65-names {"calls":67,"tris":301613,"built":5337,"paintMs":1725,"level":5,"lots":5,"all":190487,"meshMB":15.54}
+65-input {"calls":38,"tris":146180,"built":2598,"paintMs":638,"level":5,"lots":5,"all":127169,"meshMB":10.88}
+.cache/small/ten/65-input-near_6_5_1_6_8.png
+65-input {"calls":41,"tris":158797,"built":2598,"paintMs":638,"level":5,"lots":5,"all":127169,"meshMB":10.88}
+65-booleans {"calls":35,"tris":140853,"built":2079,"paintMs":303,"level":5,"lots":5,"all":137376,"meshMB":11.25}
+.cache/small/ten/65-booleans-whole.png
+.cache/small/ten/65-booleans-stand_-3_5_12_1_9.png
+.cache/small/ten/65-booleans-stand_5_8_13_9_9.png
+65-booleans {"calls":35,"tris":134403,"built":2079,"paintMs":303,"level":5,"lots":5,"all":137376,"meshMB":11.25}
+65-loops {"calls":41,"tris":185471,"built":102669,"paintMs":342,"level":5,"lots":5,"all":165547,"meshMB":13.65}
+.cache/small/ten/65-loops-whole.png
+.cache/small/ten/65-loops-stand_3_14_2_9.png
+65-loops {"calls":49,"tris":202892,"built":102669,"paintMs":342,"level":5,"lots":5,"all":165547,"meshMB":13.65}
+    (182 s)
+
+=== tools/fronts/edges.mjs saltwick --url http://127.0.0.1:4175 --at 65-names,65-booleans,65-loops
+65-names Ferry Office
+   FALLS  y 10.84  x -3.92 to 5.36, 1.05 m out, front at z 1.45: 3 of 37 drops go through, 3.64 m down, at x -3.8 -3.5 -3.3
+65-loops The Bell Tower
+   FALLS  y 5.80  x 5.88 to 7.44, 0.16 m out, front at z 0.46: 6 of 6 drops go through, 4.02 m down, at x 6.0 6.3 6.5 6.8 7.0 7.3
+3 places, 34 edges that look like ledges, 2 of them wrong
+exit 1
+    (21 s)
+finished

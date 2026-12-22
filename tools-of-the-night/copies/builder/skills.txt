@@ -1,0 +1,2 @@
+65  9 streets, 72 houses (26 new, 24 grow), 266 skills, builds 17 → 35 → 55 → 95 → 105 → 155 → 190 → 230 → 290 lines, 7 finals (225, 300, 190, 160, 200, 290, 230 lines), 86 Drake topics, 81 more
+The map holds.

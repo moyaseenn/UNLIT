@@ -1,0 +1,135 @@
+ai-odds · Conditional chance
+why it matters: How can the fraction of late flights in fog differ from the fraction of foggy flights among late flights?
+the thought: "Describe the group you count in each question. Explain why the same overlapping flights can give two different fractions."
+  probability: A number from 0 to 1 that describes how likely an event is.
+  frequency: The number of times something happened.
+  denominator: The number below a fraction bar, here the size of the group being considered.
+  conditional probability: The chance of something within a group restricted by a fact you already know.
+
+== ai-odds/0 · Measure storm risk · guided · function
+  old words (never copy): Return the fraction of readings equal to `"storm"`. Return `None` if there are no readings.
+  example:
+      naps = ["sofa", "bed", "sofa", "box", "sofa"]
+      sofa = naps.count("sofa")
+      print(sofa, len(naps))
+      print(sofa / len(naps))
+    gives "3 5\n0.6"
+  starter:
+      def risk(weather):
+          
+    night: call risk(["storm", "clear", "clear", "storm"]) · wants 0.5 · (Mixed sky)
+    night: call risk([]) · wants null · (No readings)
+    night: call risk(["clear"]) · wants 0 · (Clear sky)
+    night: call risk(["storm", "storm"]) · wants 1 · (All storms)
+    night: call risk(["storm", "clear", "clear"]) · wants 0.3333333333333333 · (Three readings)
+  answer:
+      def risk(weather):
+          if not weather:
+              return None
+          return weather.count("storm") / len(weather)
+
+== ai-odds/1 · Filter the flights · guided · function
+  old words (never copy): Each row is `[weather, late]` where 1 means late and 0 means on time. Return the fraction late among rows matching `sky`. Return `None` if that weather never occurred.
+  example:
+      mon = [["rain", 1], ["sun", 1], ["rain", 0]]
+      tue = [["rain", 1], ["rain", 1]]
+      rides = mon + tue
+      group = 0
+      flats = 0
+      for weather, flat in rides:
+          if weather == "rain":
+              group += 1
+              flats += flat
+      print(flats, group)
+      print(flats / group)
+    gives "3 4\n0.75"
+  starter:
+      def late_when(rows, sky):
+          
+    night: call late_when([["fog", 1], ["sun", 1], ["fog", 0]], "fog") · wants 0.5 · (Fog subset)
+    night: call late_when([["sun", 1]], "fog") · wants null · (No fog)
+    night: call late_when([["sky", 0]], "sky") · wants 0 · (No delay)
+    night: call late_when([["rain", 1], ["rain", 1]], "rain") · wants 1 · (All delayed)
+    night: call late_when([["fog", 1], ["fog", 0], ["fog", 0], ["sun", 1]], "fog") · wants 0.3333333333333333 · (Three foggy flights)
+  answer:
+      def late_when(rows, sky):
+          selected = [late for weather, late in rows if weather == sky]
+          if not selected:
+              return None
+          return sum(selected) / len(selected)
+
+== ai-odds/2 · Reverse the question · guided · function
+  old words (never copy): A row is `[weather, late]` with 1 meaning late and 0 on time. Among all late flights, what fraction had `"fog"`? Return `None` when no flight was late.
+  example:
+      mon = [["bus", 1], ["car", 1], ["bus", 0]]
+      tue = [["car", 1], ["car", 1]]
+      trips = mon + tue
+      late = []
+      cars = []
+      for ride, flag in trips:
+          if flag == 1:
+              late.append(ride)
+          if ride == "car":
+              cars.append(flag)
+      print(late.count("car") / len(late))
+      print(sum(cars) / len(cars))
+    gives "0.75\n1.0"
+  starter:
+      def fog_share(rows):
+          
+    night: call fog_share([["fog", 0], ["fog", 1], ["sun", 1], ["sun", 1]]) · wants 0.3333333333333333 · (Different denominator)
+    night: call fog_share([["fog", 0]]) · wants null · (No late flights)
+    night: call fog_share([["sun", 1]]) · wants 0 · (No late fog)
+    night: call fog_share([]) · wants null · (No data)
+    night: call fog_share([["fog", 1], ["fog", 0]]) · wants 1 · (Every delay in fog)
+  answer:
+      def fog_share(rows):
+          late = [weather for weather, flag in rows if flag]
+          if not late:
+              return None
+          return late.count("fog") / len(late)
+
+== ai-odds/3 · Pool the rain logs · recall · function
+  old words (never copy): A log row gives `[region, foggy_days, late_on_foggy_days]`. Return the fraction of foggy days with a delay for the chosen region, combining all its logs. Return `None` if there were no matching foggy days.
+  starter:
+      def pooled(rows, region):
+          
+    night: call pooled([["A", 2, 2], ["A", 8, 0], ["B", 9, 9]], "A") · wants 0.2 · (Uneven logs)
+    night: call pooled([["A", 0, 0]], "A") · wants null · (No fog)
+    night: call pooled([["A", 2, 0]], "A") · wants 0 · (No delays)
+    night: call pooled([], "B") · wants null · (No logs)
+    night: call pooled([["X", 3, 2], ["X", 3, 1]], "X") · wants 0.5 · (Two reports)
+    night: call pooled([["A", 2, 1], ["A", 4, 1]], "A") · wants 0.3333333333333333 · (Two small logs)
+  answer:
+      def pooled(rows, region):
+          days = 0
+          late = 0
+          for name, count, misses in rows:
+              if name == region:
+                  days += count
+                  late += misses
+          if days == 0:
+              return None
+          return late / days
+
+== ai-odds/4 · Count hot days · solo · function
+  old words (never copy): Return the fraction of daily temperatures above `limit`. Each reading represents one day. Return `None` if `days` is empty.
+  starter:
+      def hot(days, limit):
+          
+    night: call hot([27, 30, 31, 34], 30) · wants 0.5 · (Warm spell)
+    night: call hot([-3, -2, -3], -3) · wants 0.3333333333333333 · (Negative degrees)
+    night: call hot([], 23) · wants null · (No report)
+    night: call hot([20, 20], 20) · wants 0 · (Exact boundary)
+    night: call hot([1], 0) · wants 1 · (Only hot day)
+  answer:
+      def hot(days, limit):
+          if len(days) == 0:
+              return None
+          count = 0
+          for day in days:
+              if day > limit:
+                  count += 1
+          return count / len(days)
+
+No fresh problems here. The three returns are yours to invent.

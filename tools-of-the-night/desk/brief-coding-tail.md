@@ -1,0 +1,33 @@
+
+---
+
+# The coding part: the opening and the three floors of the Radio Tower, playable tonight
+
+Mo: "bring the coding part back right now ... because this is a coding game. If the two fight over helpers or usage, the coding part goes first. The goal is the Quay, start to finish, good enough that me and my sister can sit down and really play it. You run, you meet people, you write real code, the building lights up, and it saves. Do the opening and the three floors of the Radio Tower first, and tell me how to open it the second they work."
+
+Everything happens in **`~/Developer/unlit`** itself (branch main), not in a copy. The game runs at `http://127.0.0.1:4176` (dev server is up, `.cache/serve.sh` restarts it when it doesn't know a new file). `?at=65-strings` starts in front of the Radio Tower.
+
+Before you start, and again before you say you're done: `docs/ASKS.md` (message 13 at the bottom is the newest order), `docs/TEAM.md`, `docs/LEARNING.md`, `docs/WRITING.md`. Write what you do in the team's note with `node tools/team.mjs "<your name>" doing|done|learned|help|careful "<at most 420 letters>"`, run inside the game's folder.
+
+**Other people in the same folder right now:** "engine" is moving the new painted look into `src/render` and `src/world`. Leave those two folders alone, and if you need something changed there, ask in the note. Look with `git status` before you touch a file somebody else might have open. Nobody commits but the lead. No packages without asking the lead. Ports 5173, 4177, 4178, 4202 and 4203 belong to other things of Mo's and are never touched.
+
+## Job "words" (one maker)
+Files that are yours: `src/content/town/places/65-*.ts` of the Quay, `docs/research/real/*` pages about lessons, and small changes in `src/stage/` when a floor needs them (say so in the note).
+1. Research first, one page: `docs/research/real/first-words.md`. How real radio operators talk (what Over, Out and a word-for-word read-back really mean and why, on ships and planes), and what real beginners get wrong with quote marks, lines and the backslash. Start in `docs/research/novices.md`, `teaching.md` and `docs/pictures/alive/real-world/physics-and-code.md`, then look up what's missing.
+2. The Radio Tower, `65-strings.ts`: the full design is in `docs/paused/tower-and-boat.md` (floor 1 stays, floors 2 and 3, the beacon, three returns). Write it, run the checker until it says 0 wrong, play it on the bench and then in the real game, right once and wrong in every written way.
+   A new thing the building has to pay back: letters are solid and heavy. What you print is what you climb, so before floor 2's words are hung up the player says where they'd fall or whether the stair goes up (a pointed or typed guess, one, never a list), and then it shows.
+3. Then the other houses of the Quay in the order of `docs/curriculum/cs65.md`, one after another: Ferry Office (`docs/paused/ferry-and-bridge.md`), The Crane (written, floors 1 and 2 played, `docs/paused/crane-and-customs.md`), the Ferry Kitchen (work in `~/Developer/unlit-try/cook`, `docs/paused/kitchen.md`), the Sweet Boat, Customs House, the Drawbridge. The Net Mender (`65-faults.ts`) is the model of how good a house has to be.
+   Where the player types a number, something real has to move because of it, with its real weight and its real time (a longer rope swings slower), and they guess first. `real-world/physics-and-code.md` says why guessing first matters: watching alone taught nothing.
+
+## Job "play" (one maker)
+Files that are yours: `src/game/*`, `src/play/*`, `src/main.ts`, `src/stage/*`, `tools/pack.mjs`, `tests/play/*`.
+1. **It saves.** `src/game/game.ts` line 25 still runs on `Scratch`, which forgets everything when the page closes. The keeper is written and tested (`src/play/save.ts`, `openKeeper()`). Write the `Book` on top of it: lights, the answers standing on the houses, drafts, what was seen. Close the page in the middle of a program, open it again, and you stand where you were with your code still there. What the paused memory needs later (`docs/paused/memory.md`, "Needs from somebody else") gets written down from the first day: which job, which night, clean or not, help taken, minutes.
+2. **Coming back.** With a save the opening doesn't play again: you stand in front of the last house, the town as you left it, and the title is only a moment. Somebody new gets the opening. Somewhere simple you can start over without losing the old save (the keeper knows several players). The beacon only opens two nights later, `docs/LEARNING.md`; tonight that means the house says goodbye after floor 3 and the street goes on.
+3. **The opening, played by hand like somebody who never played a game**: stand still, run the wrong way, ignore the lift, jump off, ignore the tower, press every key, only the mouse, a small window (1093 by 520), a big one. Nobody may ever be stuck or see something break. With the sound on (check that the right sounds are asked for at the right time, nobody can hear them here).
+4. **How Mo opens it.** `tools/pack.mjs` makes `dist/UNLIT.html`, one file you double-click. Make sure it really starts from `file://` in Chromium, Firefox and WebKit, runs Python in there, saves, and comes back after closing. That file is what Mo gets, so its path and one plain sentence how to open it are the last thing you hand me. Something with a red mark in the console isn't done.
+5. Tell the lead the moment the opening and floor 1 run from the packed file, and again when floors 2 and 3 are in.
+
+## Done means
+Somebody who didn't make it plays it in the real game from the first second to the third light, at normal speed, and finds nothing broken and nothing weird. So play it that way yourself first, look at your own pictures at full size, and go through every moving moment frame by frame. A first list of weird spots with pictures is in `docs/pictures/alive/read-me-first.md` ("What's weird right now"): 03 the fall has no landing, 04 HELLO pops in, 07 letters flash, 13 poles pop in, 14 a ghost bracket sits in the typing box and 02 a neighbor jumps to the roof are yours to watch for.
+
+Tools: `node .cache/play.mjs '<url>' <picture prefix> <w> <h> 'wait 500; shot a; type hello; key Meta+Enter; film name,count,gapms; eval <no semicolons>; until <expression>; click x,y'` (env `DPR=2` for sharp pictures), `node tools/film.mjs <url> <out.mp4> <w> <h> <fps> '<steps>'`, bench `http://127.0.0.1:4176/dev/floor.html?id=65-strings&step=floor1`, `node tools/words/check.mts 65-strings`, `npx vitest run tests/play tests/python`, `npx tsc --noEmit -p .` (32 old errors sit in `src/memory` and `tools/memory`, nothing may come on top).

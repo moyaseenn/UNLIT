@@ -1,0 +1,9 @@
+// What holds at a house, as the feet see it:   node .cache/ledges.mjs <id>:x0:x1:y0:y1 …
+import { chromium } from 'playwright'
+const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 640, height: 400 } }), n = v => (v === undefined ? '-' : typeof v === 'number' ? v.toFixed(2) : String(v))
+for (const a of process.argv.slice(2)) {
+  const [id, x0, x1, y0, y1] = a.split(':'); await p.goto(`http://127.0.0.1:4175/dev/world.html?paint&island=saltwick&at=${id}&near=1&hold&q=2`); await p.waitForFunction(() => window.ready, null, { timeout: 120000 })
+  const list = await p.evaluate(([id, x0, x1, y0, y1]) => { const i = world.island.lots.findIndex(l => l.id === id), l = world.lot(i); for (let j = 0; j < world.island.lots.length; j++) if (world.places[j]) world.light(j, 5, false); world.put(l.s, l.y + 0.1); const all = world.ground.ledges(l.s, 14).filter(q => q.x1 > l.s + x0 && q.x0 < l.s + x1 && q.y - l.y > y0 && q.y - l.y < y1); return { flip: l.flip, raw: (world.island.places?.[i]?.notes?.platforms ?? world.places[i]?.notes?.platforms ?? []).filter(q => q.s1 > l.s + x0 && q.s0 < l.s + x1 && q.y - l.y > y0 && q.y - l.y < y1).map(q => ({ id: 'platform ' + q.kind, x0: q.s0 - l.s, x1: q.s1 - l.s, y: q.y - l.y, r: q.r })), list: all.map(q => ({ id: q.id, x0: q.x0 - l.s, x1: q.x1 - l.s, y: q.y - l.y, r: q.r, clear: q.clear, stone: q.stone, lit: q.lit, thick: q.thick })) } }, [id, +x0, +x1, +y0, +y1])
+  console.log(`${id} flip ${list.flip}`); for (const q of [...list.raw, ...list.list]) console.log(`   ${q.id}  x ${n(q.x0)}..${n(q.x1)}  y ${n(q.y)}  deep ${n(q.r)}${q.clear ? ' clear' : ''}${q.stone ? ' stone' : ''}${q.lit === false ? ' dark' : ''}${q.thick !== undefined ? ' thick ' + n(q.thick) : ''}`)
+}
+await b.close()

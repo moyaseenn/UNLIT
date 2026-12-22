@@ -1,0 +1,13 @@
+import { chromium } from 'playwright'
+const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
+const p = await b.newPage({ viewport: { width: 1366, height: 768 } })
+await p.goto('http://127.0.0.1:4182/?at=65-strings&go&full'); await p.waitForFunction(() => window.ready)
+const cdp = await p.context().newCDPSession(p); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 })
+await p.waitForTimeout(700)
+await p.evaluate(() => { const g = window.game, w = g.world, i = 5; w.put(w.lot(i).s - 1.2, w.lot(i).y); window.gaps = []; let l = performance.now(); const f = n => { if (n - l > 60) window.gaps.push([Math.round(l - window.t0), Math.round(n - l)]); l = n; requestAnimationFrame(f) }; window.t0 = l; requestAnimationFrame(f); void import('/src/game/door.ts').then(m => m.enter(g, i, 0)) })
+await p.waitForFunction(() => !window.game.stage.el.classList.contains('away')); console.log('open at', await p.evaluate(() => Math.round(performance.now() - window.t0)))
+await cdp.send('Profiler.start'); await p.waitForTimeout(2600); const { profile } = await cdp.send('Profiler.stop')
+console.log(JSON.stringify(await p.evaluate(() => window.gaps)))
+const self = new Map(), by = new Map(profile.nodes.map(n => [n.id, n])); profile.samples.forEach((id, k) => { const n = by.get(id), f = n.callFrame, key = `${f.functionName || '(anon)'} ${f.url.split('/').slice(-2).join('/').slice(0, 50)}:${f.lineNumber}`; self.set(key, (self.get(key) ?? 0) + (profile.timeDeltas[k] ?? 0) / 1000) })
+console.log([...self].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => `${v.toFixed(0)} ms  ${k}`).join('\n'))
+await b.close()

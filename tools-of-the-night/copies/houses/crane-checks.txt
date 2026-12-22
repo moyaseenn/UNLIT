@@ -1,0 +1,28 @@
+In line for a test browser: 1 before you. It starts by itself, please don't start it twice.
+
+=== tools/fronts/edges.mjs saltwick --url http://127.0.0.1:4175 --at 65-variables,65-first
+2 places, 11 edges that look like ledges, all of them hold
+    (10 s)
+
+=== tools/fronts/names.mjs saltwick --url http://127.0.0.1:4175 --at 65-variables,65-first
+2 houses, every name and every face is free
+    (12 s)
+
+=== tools/watch/climb.mjs --at 65-variables --floors 0,1,2 --url http://127.0.0.1:4175
+65-variables:0 OK 
+  start {"busy":false,"x":-2.14,"y":0,"on":"s7","ride":-1,"rider":null,"lifts":[[1.17,1.17,3.6]],"owner":[-3.92,0],"climbs":true,"hop":{"left":2.18,"up":0,"dir":1,"on":false},"end":[-3.95,3.6],"door":false}
+  owner 11.0 s, lift went up 2.43, {"busy":false,"x":-2.14,"y":0,"on":"s7","ride":-1,"rider":null,"lifts":[[1.17,1.17,3.6]],"owner":[-4.95,3.6],"climbs":false,"hop":{"left":2.18,"up":0,"dir":1,"on":false},"end":[-3.95,3.6],"door":false}
+  she 2.5 s, 2 hops, rode 2.43, {"busy":false,"x":-2.28,"y":3.6,"on":"t7.0","ride":-1,"rider":null,"lifts":[[1.17,3.28,3.6]],"owner":[-4.95,3.6],"climbs":false,"hop":"there","end":[-3.95,3.6],"door":true}
+  next light opens: {"busy":true,"writing":{"i":7,"climb":1}} 
+65-variables:1 OK 
+  start {"busy":false,"x":-3.95,"y":3.6,"on":"t7.0","ride":-1,"rider":null,"lifts":[[1.17,1.17,3.6],[4.77,4.77,7.2]],"owner":[-4.95,3.6],"climbs":true,"hop":{"left":2.1,"up":0,"dir":1,"on":false},"end":[3.45,7.2],"door":false}
+  owner 8.0 s, lift went up 2.43, {"busy":false,"x":-3.95,"y":3.6,"on":"t7.0","ride":-1,"rider":null,"lifts":[[1.17,1.17,3.6],[4.77,6.73,7.2]],"owner":[1.95,7.2],"climbs":false,"hop":{"left":2.1,"up":0,"dir":1,"on":false},"end":[3.45,7.2],"door":false}
+  she 1.1 s, 2 hops, rode 0.00, {"busy":false,"x":4.74,"y":7.2,"on":"t7.1","ride":-1,"rider":null,"lifts":[[1.17,1.17,3.6],[4.77,6.77,7.2]],"owner":[1.98,7.2],"climbs":false,"hop":"there","end":[3.45,7.2],"door":true}
+  next light opens: {"busy":true,"writing":{"i":7,"climb":2}} 
+65-variables:2 OK 
+  start {"busy":false,"x":3.41,"y":7.2,"on":"t7.1","ride":-1,"rider":null,"lifts":[[1.17,1.17,3.6],[4.77,4.77,7.2]],"owner":[1.95,7.2],"climbs":true,"hop":{"left":-1.56,"up":0,"dir":-1,"on":false},"end":[-1.92,10.8],"door":false}
+  owner 7.4 s, lift went up 0.00, {"busy":false,"x":3.41,"y":7.2,"on":"t7.1","ride":-1,"rider":null,"lifts":[[1.17,1.17,3.6],[4.77,4.77,7.2]],"owner":[-2.72,10.8],"climbs":false,"hop":{"left":-1.56,"up":0,"dir":-1,"on":false},"end":[-1.92,10.8],"door":false}
+  she 1.9 s, 1 hops, rode 0.00, {"busy":false,"x":-0.06,"y":10.8,"on":"t7.2","ride":-1,"rider":null,"lifts":[[1.17,1.17,3.6],[4.77,4.77,7.2]],"owner":[-2.72,10.8],"climbs":false,"hop":"there","end":[-1.92,10.8],"door":true}
+  next light opens: {"busy":true,"writing":{"i":7,"climb":3}} 
+every way up works
+    (387 s)

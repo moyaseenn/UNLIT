@@ -1,0 +1,525 @@
+=== math-nullspace floor0 help1
+Already on the wall:
+def quiet(bells, pulls):
+    pass
+
+SCRAP, note 1: One bell at a time. Let every rope on it have its say before you judge.
+=== math-nullspace floor0 help2
+Already on the wall:
+def quiet(bells, pulls):
+    pass
+
+SCRAP, note 1: One bell at a time. Let every rope on it have its say before you judge.
+SCRAP, note 2: One moving bell settles it. Silence takes longer. For that you have to hear the last one too.
+def empty(shelves):
+    for row in shelves:
+        if sum(row) != 0:
+            return False
+    return True
+
+print(empty([[0, 0], [0, 3]]))
+=== math-nullspace floor0 help3
+Already on the wall:
+def quiet(bells, pulls):
+    pass
+
+SCRAP, note 1: One bell at a time. Let every rope on it have its say before you judge.
+SCRAP, note 2: One moving bell settles it. Silence takes longer. For that you have to hear the last one too.
+def empty(shelves):
+    for row in shelves:
+        if sum(row) != 0:
+            return False
+    return True
+
+print(empty([[0, 0], [0, 3]]))
+SCRAP, note 3:
+for row in bells:
+    move = ___
+    if move != ___:
+        return ___
+return ___
+=== math-nullspace floor1 help1
+Already on the wall:
+def settle(bells):
+    pass
+
+SCRAP, note 1: Ask each bell how far the last rope moved it. Its own rope takes back that much.
+=== math-nullspace floor1 help2
+Already on the wall:
+def settle(bells):
+    pass
+
+SCRAP, note 1: Ask each bell how far the last rope moved it. Its own rope takes back that much.
+SCRAP, note 2: `row[-1]` is the end of the row. A minus turns a pull round. Then one more pull to write.
+bills = [["tea", 4], ["rope", 9]]
+owed = []
+for row in bills:
+    owed.append(row[-1])
+print(owed)
+print(-owed[0])
+=== math-nullspace floor1 help3
+Already on the wall:
+def settle(bells):
+    pass
+
+SCRAP, note 1: Ask each bell how far the last rope moved it. Its own rope takes back that much.
+SCRAP, note 2: `row[-1]` is the end of the row. A minus turns a pull round. Then one more pull to write.
+bills = [["tea", 4], ["rope", 9]]
+owed = []
+for row in bills:
+    owed.append(row[-1])
+print(owed)
+print(-owed[0])
+SCRAP, note 3:
+pulls = []
+for row in bells:
+    pulls.append(___)
+pulls.append(___)
+return pulls
+=== math-nullspace floor2 help1
+Already on the wall:
+def hushes(bell):
+    pass
+
+SCRAP, note 1: A fresh list for every rope. I used one list for all of them. They all came out the same.
+=== math-nullspace floor2 help2
+Already on the wall:
+def hushes(bell):
+    pass
+
+SCRAP, note 1: A fresh list for every rope. I used one list for all of them. They all came out the same.
+SCRAP, note 2: Zeros everywhere, then the 1. Then ask what rope 0 has to do about it.
+for seat in range(3):
+    row = ["-"] * 3
+    row[seat] = "me"
+    print(row)
+=== math-nullspace floor2 help3
+Already on the wall:
+def hushes(bell):
+    pass
+
+SCRAP, note 1: A fresh list for every rope. I used one list for all of them. They all came out the same.
+SCRAP, note 2: Zeros everywhere, then the 1. Then ask what rope 0 has to do about it.
+for seat in range(3):
+    row = ["-"] * 3
+    row[seat] = "me"
+    print(row)
+SCRAP, note 3:
+out = []
+for j in range(1, len(bell)):
+    pulls = [0] * ___
+    pulls[j] = ___
+    pulls[0] = ___
+    out.append(___)
+return out
+=== math-nullspace beacon help1
+Already on the wall:
+def rest(pulls, still, rope):
+    pass
+=== math-nullspace beacon help2
+Already on the wall:
+def rest(pulls, still, rope):
+    pass
+=== math-nullspace beacon help3
+Already on the wall:
+def rest(pulls, still, rope):
+    pass
+=== math-nullspace return0 help1
+Already on the wall:
+def twins(guests, a, b):
+    pass
+=== math-nullspace return0 help2
+Already on the wall:
+def twins(guests, a, b):
+    pass
+=== math-nullspace return0 help3
+Already on the wall:
+def twins(guests, a, b):
+    pass
+=== math-nullspace return1 help1
+Already on the wall:
+def swap(worth, give, get):
+    pass
+=== math-nullspace return1 help2
+Already on the wall:
+def swap(worth, give, get):
+    pass
+=== math-nullspace return1 help3
+Already on the wall:
+def swap(worth, give, get):
+    pass
+=== math-nullspace return2 help1
+Already on the wall:
+def most(stores, trade):
+    pass
+=== math-nullspace return2 help2
+Already on the wall:
+def most(stores, trade):
+    pass
+=== math-nullspace return2 help3
+Already on the wall:
+def most(stores, trade):
+    pass
+=== math-reduction floor0 help1
+Already on the wall:
+def grip(plates, start, col):
+    pass
+
+SCRAP, note 1: You want the number of the plate, not the plate. So count as you go down.
+=== math-reduction floor0 help2
+Already on the wall:
+def grip(plates, start, col):
+    pass
+
+SCRAP, note 1: You want the number of the plate, not the plate. So count as you go down.
+SCRAP, note 2: Minus 4 is a fine grip. Only 0 slides off. I threw away good plates for years.
+def first_open(doors, start):
+    for i in range(start, len(doors)):
+        if doors[i] == "open":
+            return i
+    return -1
+
+print(first_open(["open", "shut", "open"], 1))
+=== math-reduction floor0 help3
+Already on the wall:
+def grip(plates, start, col):
+    pass
+
+SCRAP, note 1: You want the number of the plate, not the plate. So count as you go down.
+SCRAP, note 2: Minus 4 is a fine grip. Only 0 slides off. I threw away good plates for years.
+def first_open(doors, start):
+    for i in range(start, len(doors)):
+        if doors[i] == "open":
+            return i
+    return -1
+
+print(first_open(["open", "shut", "open"], 1))
+SCRAP, note 3:
+for i in range(___, len(plates)):
+    if plates[___][___] != ___:
+        return ___
+return ___
+=== math-reduction floor1 help1
+Already on the wall:
+def begin(plates):
+    pass
+
+SCRAP, note 1: Swap first, rub second. I rubbed first. There was a 0 in front. It was a long night.
+=== math-reduction floor1 help2
+Already on the wall:
+def begin(plates):
+    pass
+
+SCRAP, note 1: Swap first, rub second. I rubbed first. There was a 0 in front. It was a long night.
+SCRAP, note 2: Build the new row in one go. The old one keeps still until you are finished with it.
+line = ["Bo", "Ada", "Kit"]
+line[0], line[2] = line[2], line[0]
+print(line)
+row = [6, 9, 12]
+row = [n - row[0] for n in row]
+print(row)
+=== math-reduction floor1 help3
+Already on the wall:
+def begin(plates):
+    pass
+
+SCRAP, note 1: Swap first, rub second. I rubbed first. There was a 0 in front. It was a long night.
+SCRAP, note 2: Build the new row in one go. The old one keeps still until you are finished with it.
+line = ["Bo", "Ada", "Kit"]
+line[0], line[2] = line[2], line[0]
+print(line)
+row = [6, 9, 12]
+row = [n - row[0] for n in row]
+print(row)
+SCRAP, note 3:
+for i in range(len(plates)):
+    if plates[i][0] != ___:
+        plates[0], plates[i] = ___
+        break
+plates[0] = [n / ___ for n in ___]
+return plates
+=== math-reduction floor2 help1
+Already on the wall:
+def polish(clues):
+    pass
+
+SCRAP, note 1: Down, then back up. I always stopped halfway, admired it, and wondered why it was no use.
+=== math-reduction floor2 help2
+Already on the wall:
+def polish(clues):
+    pass
+
+SCRAP, note 1: Down, then back up. I always stopped halfway, admired it, and wondered why it was no use.
+SCRAP, note 2: Give the low row a 1 of its own first. Then it can wipe the top one clean.
+top = [4, 8, 20]
+low = [1, 5, 11]
+top = [n / top[0] for n in top]
+m = low[0]
+low = [b - m * a for a, b in zip(top, low)]
+print(top)
+print(low)
+=== math-reduction floor2 help3
+Already on the wall:
+def polish(clues):
+    pass
+
+SCRAP, note 1: Down, then back up. I always stopped halfway, admired it, and wondered why it was no use.
+SCRAP, note 2: Give the low row a 1 of its own first. Then it can wipe the top one clean.
+top = [4, 8, 20]
+low = [1, 5, 11]
+top = [n / top[0] for n in top]
+m = low[0]
+low = [b - m * a for a, b in zip(top, low)]
+print(top)
+print(low)
+SCRAP, note 3:
+if top[0] == 0:
+    ___
+top = [n / ___ for n in top]
+low = [b - ___ * a for a, b in zip(top, low)]
+low = [n / ___ for n in low]
+top = [a - ___ * b for a, b in zip(top, low)]
+return [top, low]
+=== math-reduction beacon help1
+Already on the wall:
+def find(clues):
+    pass
+=== math-reduction beacon help2
+Already on the wall:
+def find(clues):
+    pass
+=== math-reduction beacon help3
+Already on the wall:
+def find(clues):
+    pass
+=== math-reduction return0 help1
+Already on the wall:
+def entrances(parts):
+    pass
+=== math-reduction return0 help2
+Already on the wall:
+def entrances(parts):
+    pass
+=== math-reduction return0 help3
+Already on the wall:
+def entrances(parts):
+    pass
+=== math-reduction return1 help1
+Already on the wall:
+def stories(told):
+    pass
+=== math-reduction return1 help2
+Already on the wall:
+def stories(told):
+    pass
+=== math-reduction return1 help3
+Already on the wall:
+def stories(told):
+    pass
+=== math-reduction return2 help1
+Already on the wall:
+def mix(a, b, want):
+    pass
+=== math-reduction return2 help2
+Already on the wall:
+def mix(a, b, want):
+    pass
+=== math-reduction return2 help3
+Already on the wall:
+def mix(a, b, want):
+    pass
+=== math-eliminate floor0 help1
+Already on the wall:
+def choose(rules):
+    pass
+
+SCRAP, note 1: Write down the followers. Whoever is not on that list is free. I never sent mine to anybody.
+=== math-eliminate floor0 help2
+Already on the wall:
+def choose(rules):
+    pass
+
+SCRAP, note 1: Write down the followers. Whoever is not on that list is free. I never sent mine to anybody.
+SCRAP, note 2: Only the first number that is not 0 counts. A 1 further along the row means nothing.
+met = [0, 3]
+left = []
+for n in range(5):
+    if n not in met:
+        left.append(n)
+print(left)
+=== math-eliminate floor0 help3
+Already on the wall:
+def choose(rules):
+    pass
+
+SCRAP, note 1: Write down the followers. Whoever is not on that list is free. I never sent mine to anybody.
+SCRAP, note 2: Only the first number that is not 0 counts. A 1 further along the row means nothing.
+met = [0, 3]
+left = []
+for n in range(5):
+    if n not in met:
+        left.append(n)
+print(left)
+SCRAP, note 3:
+led = []
+for row in rules:
+    for j in range(___):
+        if row[j] != ___:
+            led.append(___)
+            break
+return [j for j in range(___) if j not in ___]
+=== math-eliminate floor1 help1
+Already on the wall:
+def clear(rows, i, j):
+    pass
+
+SCRAP, note 1: Make the 1 first. Then every other row can read off how often to take it away.
+=== math-eliminate floor1 help2
+Already on the wall:
+def clear(rows, i, j):
+    pass
+
+SCRAP, note 1: Make the 1 first. Then every other row can read off how often to take it away.
+SCRAP, note 2: Leave out row `i`. A row taken away from itself is gone, and all the others needed it.
+bags = [5, 8, 6]
+for k in range(len(bags)):
+    if k != 1:
+        bags[k] = bags[k] - bags[1]
+print(bags)
+=== math-eliminate floor1 help3
+Already on the wall:
+def clear(rows, i, j):
+    pass
+
+SCRAP, note 1: Make the 1 first. Then every other row can read off how often to take it away.
+SCRAP, note 2: Leave out row `i`. A row taken away from itself is gone, and all the others needed it.
+bags = [5, 8, 6]
+for k in range(len(bags)):
+    if k != 1:
+        bags[k] = bags[k] - bags[1]
+print(bags)
+SCRAP, note 3:
+rows[i] = [n / ___ for n in rows[i]]
+for k in range(___):
+    if k != ___:
+        m = ___
+        rows[k] = [a - m * b for a, b in zip(___, ___)]
+return rows
+=== math-eliminate floor2 help1
+Already on the wall:
+def clear(rows, i, j):
+    rows[i] = [n / rows[i][j] for n in rows[i]]
+    for k in range(len(rows)):
+        if k != i:
+            m = rows[k][j]
+            rows[k] = [a - m * b for a, b in zip(rows[k], rows[i])]
+    return rows
+
+def sieve(rows):
+    pass
+
+SCRAP, note 1: Two counters. `j` moves on every time. `i` moves on only when a column gave you something.
+=== math-eliminate floor2 help2
+Already on the wall:
+def clear(rows, i, j):
+    rows[i] = [n / rows[i][j] for n in rows[i]]
+    for k in range(len(rows)):
+        if k != i:
+            m = rows[k][j]
+            rows[k] = [a - m * b for a, b in zip(rows[k], rows[i])]
+    return rows
+
+def sieve(rows):
+    pass
+
+SCRAP, note 1: Two counters. `j` moves on every time. `i` moves on only when a column gave you something.
+SCRAP, note 2: Never look above `i`. Those rows have done their work. Let them sleep.
+pegs = ["-", "Ada", "-", "Bo"]
+i = 0
+for j in range(len(pegs)):
+    if pegs[j] == "-":
+        continue
+    pegs[i], pegs[j] = pegs[j], pegs[i]
+    i += 1
+print(pegs)
+=== math-eliminate floor2 help3
+Already on the wall:
+def clear(rows, i, j):
+    rows[i] = [n / rows[i][j] for n in rows[i]]
+    for k in range(len(rows)):
+        if k != i:
+            m = rows[k][j]
+            rows[k] = [a - m * b for a, b in zip(rows[k], rows[i])]
+    return rows
+
+def sieve(rows):
+    pass
+
+SCRAP, note 1: Two counters. `j` moves on every time. `i` moves on only when a column gave you something.
+SCRAP, note 2: Never look above `i`. Those rows have done their work. Let them sleep.
+pegs = ["-", "Ada", "-", "Bo"]
+i = 0
+for j in range(len(pegs)):
+    if pegs[j] == "-":
+        continue
+    pegs[i], pegs[j] = pegs[j], pegs[i]
+    i += 1
+print(pegs)
+SCRAP, note 3:
+i = 0
+for j in range(___):
+    for k in range(___, len(rows)):
+        if rows[k][j] != 0:
+            rows[i], rows[k] = ___
+            clear(rows, ___, ___)
+            i += ___
+            break
+return rows
+=== math-eliminate beacon help1
+Already on the wall:
+def sky(rules, sent):
+    pass
+=== math-eliminate beacon help2
+Already on the wall:
+def sky(rules, sent):
+    pass
+=== math-eliminate beacon help3
+Already on the wall:
+def sky(rules, sent):
+    pass
+=== math-eliminate return0 help1
+Already on the wall:
+def pack(rules):
+    pass
+=== math-eliminate return0 help2
+Already on the wall:
+def pack(rules):
+    pass
+=== math-eliminate return0 help3
+Already on the wall:
+def pack(rules):
+    pass
+=== math-eliminate return1 help1
+Already on the wall:
+def without(cakes, jam, own):
+    pass
+=== math-eliminate return1 help2
+Already on the wall:
+def without(cakes, jam, own):
+    pass
+=== math-eliminate return1 help3
+Already on the wall:
+def without(cakes, jam, own):
+    pass
+=== math-eliminate return2 help1
+Already on the wall:
+def spare(rules):
+    pass
+=== math-eliminate return2 help2
+Already on the wall:
+def spare(rules):
+    pass
+=== math-eliminate return2 help3
+Already on the wall:
+def spare(rules):
+    pass

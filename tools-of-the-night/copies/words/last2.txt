@@ -1,0 +1,11 @@
+both [ 7, 98.35 ]
+  NEVER document.querySelector(".says")?.showing?.()?.open
+   {"keys":"EnterGo on","cards":[],"says":"Every night they forget something else on the boat."} 1765
+   {"keys":"EnterGo on","cards":[],"says":"I am Glim. The next stop is Ridge, a village. Look closely."} 1908
+   {"keys":"↑↓another oneEnterthis one","cards":["Error","Ridge","stop"],"says":"What lands on the sign?"} 1974
+   {"keys":"EnterGo on","cards":["Error","Ridge","stop"],"says":"Ridge has the tag `Stop`, with a big S. That is another name."} 2589
+   {"keys":"EnterGo on","cards":["Error","Ridge","stop"],"says":"Big S and small s are two names. Nobody hung up a `stop`."} 2686
+   {"keys":"EnterGo on","cards":[],"says":"Write a name the same way every time. And pick one that people understand."} 2738
+   {"keys":"⌘EnterLight itEscHGive me a hintEscStop writing","cards":[]} 2797
+both 2798 pictures drawn in 64.4 s, 1323 kept
+last ended 0 12:20:48

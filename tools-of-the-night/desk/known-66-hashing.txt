@@ -1,0 +1,82 @@
+Everything met before 66-hashing, in order. Nothing later may be used without showing it first.
+
+65-strings: Make a sign say words
+65-names: Show a value that changes every night
+65-variables: Work out numbers and change them
+65-first: Put lines together and catch a lie
+65-booleans: Ask questions that are true or false
+65-conditions: Let the program choose what to do
+65-sequences: Read a list from either end
+65-loops: Go round again and keep count
+65-functions: Teach the machine a word that answers
+65-types: Tell a number from writing that looks alike
+65-arithmetic: Divide, square, and choose what goes first
+65-history: Keep an old copy safe and compare
+65-packing: Make full groups and count what is left
+65-conversion: Turn writing into numbers and back
+65-input: Read what somebody answers
+65-output: Choose what goes between, and what goes last
+65-params: Give a function a usual value
+65-while: Keep going until something is true
+65-loopctl: Leave a loop early, or skip one
+git-start: Start a repository
+65-text: Cut words up and tidy them
+65-format: Put numbers neatly inside a sentence
+65-lists: Build a new list, piece by piece
+65-listmethods: Rearrange a list, or a copy of it
+65-tuples: Keep things in pairs and untie them
+65-maps: Look things up by name
+git-inspect: Read file changes
+65-grids: Find one square by row and column
+65-library: Borrow a tool somebody else made
+65-random: Draw by chance, and draw it again
+65-records: Take writing apart and put it back
+65-files: Keep words in a file
+65-csv: Read rows whose names have commas inside
+git-stage: Choose files to stage
+65-errors: Catch a mistake and carry on
+65-prompts: Ask again until the answer fits
+65-workshop: Follow a wrong number back home
+65-objects: Make things that remember their own values
+65-objects2: Teach a thing to say what it is
+git-commit: Record a snapshot
+66-indices: Track positions and values
+    seats = ["A", "B", "C", "D", "E", "F", "G"] ⏎ print(seats[1::2]) ⏎ print(seats[::3])   |   coats = ["red", "blue", "red"] ⏎ for hook, coat in enumerate(coats): ⏎     print(hook, coat)   |   cups = ["red", "tan", "blue", "gold"] ⏎ print(cups[1:] + cups[:1]) ⏎ print(6 % 4, -1 % 4) ⏎ print(cups[3:] + cups[:3])
+66-cost: Count the work
+    count = 0 ⏎ for snack in ["nut", "fig", "plum"]: ⏎     count += 1 ⏎     if snack == "fig": ⏎         break ⏎ print(count)   |   kids = ["Al", "Bo", "Cy"] ⏎ shakes = 0 ⏎ for i in range(len(kids)): ⏎     for j in range(i + 1, len(kids)): ⏎         print(kids[i], kids[j]) ⏎         shakes += 1 ⏎ print(shakes)   |   for pages in [6, 12]: ⏎     while pages > 0: ⏎         print(pages) ⏎         pages //
+66-sets: Find distinct stops
+    stickers = ["star", "moon", "star", "sun"] ⏎ book = set(stickers) ⏎ print(len(stickers)) ⏎ print(len(book))   |   ana = {"kiwi", "fig", "plum"} ⏎ ben = set(["fig", "lime", "kiwi", "fig"]) ⏎ both = ana & ben ⏎ print(len(both)) ⏎ print(sorted(both))   |   stamps = set() ⏎ for kid in ["Mo", "Jo", "Mo"]: ⏎     if kid in stamps: ⏎         print(kid, "has one") ⏎     else: ⏎         stamps.add(kid) ⏎   
+66-functional: Pass a rule
+    marks = [1, 4, 2] ⏎ out = [] ⏎ for n in marks: ⏎     if n > 1: ⏎         out.append(n * 10) ⏎ print(out) ⏎ print([n * 10 for n in marks if n > 1])   |   def shout(word): ⏎     return word.upper() + "!" ⏎  ⏎ def whisper(word): ⏎     return word.lower() + "..." ⏎  ⏎ def speak(rule, word): ⏎     return rule(word) ⏎  ⏎ print(speak(shout, "Hi")) ⏎ print(speak(whisper, "Hi"))   |   def grow(n): ⏎     re
+66-json: Decode a dispatch
+    import json ⏎ text = '{"pet": "owl", "age": 3}' ⏎ data = json.loads(text) ⏎ print(type(text), type(data)) ⏎ print(data["pet"], data.get("legs", 0))   |   import json ⏎ text = '[{"dog": "Rex", "fed": true}, ' ⏎ text += '{"dog": "Bo", "fed": false}]' ⏎ pets = json.loads(text) ⏎ print(pets[0]["fed"]) ⏎ for pet in pets: ⏎     if not pet["fed"]: ⏎         print(pet["dog"], "is hungry")   |   import jso
+git-push: Send a saved version
+66-classes: Describe, compare and hold objects
+    class Box: ⏎     def __init__(self, snacks): ⏎         self.snacks = snacks ⏎  ⏎     def __len__(self): ⏎         return len(self.snacks) ⏎  ⏎     def __getitem__(self, i): ⏎         return self.snacks[i] ⏎  ⏎     def __repr__(self): ⏎         return f"Box of {len(self.snacks)}" ⏎  ⏎ lunch = Box(["fig", "nut"]) ⏎ print(len(lunch), lunch[0]) ⏎ print(repr(lunch))   |   class Card: ⏎     def __init__
+66-containers: Design a container
+    class Playlist: ⏎     def __init__(self, songs): ⏎         self.songs = songs ⏎  ⏎     def __len__(self): ⏎         return len(self.songs) ⏎  ⏎ mix = Playlist(["Sun", "Rain", "Sun"]) ⏎ print(len(mix))   |   votes = ["cat", "dog", "cat"] ⏎ print(votes.count("cat")) ⏎ print(votes.count("fish"))   |   recent = [] ⏎ for song in ["A", "B", "C"]: ⏎     recent.append(song) ⏎     if len(recent) > 2: ⏎    
+66-adt: Build the stack and the queue yourself
+    class Pile: ⏎     def __init__(self): ⏎         self.items = [] ⏎  ⏎     def push(self, item): ⏎         self.items.append(item) ⏎  ⏎     def peek(self): ⏎         return self.items[-1] ⏎  ⏎ books = Pile() ⏎ books.push("maps") ⏎ books.push("poems") ⏎ print(books.peek()) ⏎ print(books.items)   |   line = [] ⏎ line.insert(0, "Ana") ⏎ line.insert(0, "Ben") ⏎ print(line) ⏎ print(line.pop()) ⏎ print(li
+66-stacks: Undo the latest move
+    plates = ["blue"] ⏎ plates.append("red") ⏎ plates.append("gold") ⏎ top = plates.pop() ⏎ print(top) ⏎ print(plates)   |   drawing = ["sun"] ⏎ for press in range(2): ⏎     if drawing: ⏎         drawing.pop() ⏎         print("undone") ⏎     else: ⏎         print("nothing to undo") ⏎ print(drawing)   |   needs = {"}": "{", ">": "<"} ⏎ stack = [] ⏎ for ch in "{<>}": ⏎     if ch in needs: ⏎         prin
+66-queues: Serve in arrival order
+    from collections import deque ⏎ line = deque() ⏎ line.append("Ana") ⏎ line.append("Ben") ⏎ print(line.popleft()) ⏎ print(line.popleft()) ⏎ if line: ⏎     print(line.popleft()) ⏎ print("closed")   |   from collections import deque ⏎ room = deque(["Kai", "Lu"]) ⏎ print(len(room) < 2) ⏎ room.popleft() ⏎ print(len(room) < 2) ⏎ room.append("Max") ⏎ print(list(room))   |   from collections import deque 
+66-debug: Find the failing case
+    def has_cat(pets): ⏎     for pet in pets: ⏎         if pet == "cat": ⏎             return True ⏎         return False ⏎  ⏎ print(has_cat(["dog", "cat"]))   |   trays = [[]] * 2 ⏎ plates = [[] for _ in range(2)] ⏎ trays[0].append("cake") ⏎ plates[0].append("cake") ⏎ print(trays) ⏎ print(plates)   |   for bag in [[2, 3], [5], []]: ⏎     old_rule = sum(bag) >= 5 ⏎     new_rule = 5 in bag ⏎     print(
+66-workshop: Debug order and selection
+    def tall_enough(height): ⏎     return height > 120 ⏎  ⏎ print(tall_enough(130)) ⏎ print(tall_enough(120)) ⏎ print(tall_enough(119))   |   stops = [] ⏎ for city in ["Elm", "Bay", "Elm"]: ⏎     if city not in stops: ⏎         stops.insert(0, city) ⏎ print(stops)   |   names = ["oak", "ash", "elm"] ⏎ first = names[:2] ⏎ turned = first[::-1] ⏎ print(turned)
+git-branch: Try work on a branch
+66-links: Follow links
+    clues = [3, None, 0, 1] ⏎ spot = 2 ⏎ while spot is not None: ⏎     print(spot) ⏎     spot = clues[spot]   |   route = [1, None] ⏎ route.append(route[0]) ⏎ route[0] = 2 ⏎ print(route)   |   links = [1, 2, 0] ⏎ seen = set() ⏎ i = 0 ⏎ while i is not None: ⏎     if i in seen: ⏎         print("back at", i) ⏎         break ⏎     seen.add(i) ⏎     i = links[i]
+66-linked: Build a linked collection
+    class Sign: ⏎     def __init__(self, label): ⏎         self.label = label ⏎     def rename(self, text): ⏎         self.label = text ⏎     def read(self): ⏎         return self.label ⏎ road = Sign("Elm") ⏎ map_sign = road ⏎ map_sign.rename("Oak") ⏎ print(road.read())   |   class Step: ⏎     def __init__(self, name): ⏎         self.name = name ⏎         self.next = None ⏎ a = Step("ink") ⏎ b = Step(
+66-nodes: Link real nodes
+    class Node: ⏎     def __init__(self, data, next): ⏎         self.data = data ⏎         self.next = next ⏎  ⏎ c = Node("hay", None) ⏎ b = Node("coal", c) ⏎ a = Node("logs", b) ⏎ current = a ⏎ while current is not None: ⏎     print(current.data) ⏎     current = current.next   |   class Node: ⏎     def __init__(self, data, next): ⏎         self.data = data ⏎         self.next = next ⏎  ⏎ head = Node(
+66-binary: Search between two ends
+    pages = [4, 8, 12, 16] ⏎ first = 0 ⏎ last = len(pages) - 1 ⏎ while first <= last: ⏎     mid = (first + last) // 2 ⏎     print(pages[mid]) ⏎     if pages[mid] < 6: ⏎         first = mid + 1 ⏎     else: ⏎         last = mid - 1   |   levels = [3, 6, 9, 12, 15] ⏎ first, last = 1, 3 ⏎ best = None ⏎ while first <= last: ⏎     mid = (first + last) // 2 ⏎     if levels[mid] > 7: ⏎         best = mid ⏎   
+66-search: Narrow a search
+    buses = [3, 8, 12, 15, 21] ⏎ lo, hi = 0, len(buses) ⏎ while lo < hi: ⏎     mid = (lo + hi) // 2 ⏎     print(mid) ⏎     if buses[mid] == 15: ⏎         break ⏎     if buses[mid] < 15: ⏎         lo = mid + 1 ⏎     else: ⏎         hi = mid   |   ripe = [False, False, False, True, True] ⏎ lo, hi = 0, len(ripe) ⏎ while lo < hi: ⏎     mid = (lo + hi) // 2 ⏎     if ripe[mid]: ⏎         hi = mid ⏎     else
+66-chains: Build a map with buckets
+    bins = [] ⏎ for i in range(3): ⏎     bins.append([]) ⏎ for tag in [7, 4, 9]: ⏎     spot = tag % 3 ⏎     bins[spot].append(str(tag)) ⏎ print(bins[1])   |   row = [[3, 6], [8, 5]] ⏎ for pair in row: ⏎     if pair[0] == 8: ⏎         pair[1] += 1 ⏎         break ⏎ print(row)   |   tags = [1, 5, 9] ⏎ for size in [4, 6]: ⏎     print(len(tags) / size) ⏎     print([t % size for t in tags])
+
+Island: deepwick. After 66-hashing come: git-review, 66-recursion, 66-memo, 66-sort, 66-sorts

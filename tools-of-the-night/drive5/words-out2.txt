@@ -1,0 +1,300 @@
+A "12:21:47 + 358,753 Play
+12:21:47 + 622,755 Play together
+12:21:56 - Play
+12:21:56 - Play together
+12:21:57 + 257,497 What do they call you?
+12:21:57 + 257,552 Read this out loud
+12:21:57 + 257,598 iguana fiddle 78
+12:21:57 + 737,552 or type what the other one reads
+12:21:57 + 257,660 One moment.
+12:21:57 + 549,816 EnterNext
+12:21:57 + 773,816 Esc Back
+12:21:58 + 257,660 I’m listening. As soon as the other one has typed your words, you’re both in.
+12:21:58 - One moment.
+12:21:58 + 405,824 EnterGo in, they can come later
+12:21:58 > 917,824 Esc Back
+12:21:58 - EnterNext
+12:22:37 + 257,659 I hear somebody.
+12:22:37 + 483,824 EnterGo in together
+12:22:37 > 839,824 Esc Back
+12:22:37 - I’m listening. As soon as the other one has typed your words, you’re both in.
+12:22:37 - EnterGo in, they can come later
+12:22:38 + 257,659 Mia is here.
+12:22:38 - I hear somebody.
+12:22:40 - Esc Back
+12:22:40 - EnterGo in together
+12:22:41 + 1327,-18 Mia →
+12:22:41 - What do they call you?
+12:22:41 - Read this out loud
+12:22:41 - iguana fiddle 78
+12:22:41 - or type what the other one reads
+12:22:41 - Mia is here.
+12:22:41 > 1327,101 Mia →
+12:22:42 > 1327,-3 Mia →
+12:22:42 - Mia →
+12:22:46 + 507,870 ←
+12:22:46 + 576,871 →
+12:22:46 + 632,873 walk
+12:22:46 + 765,872 Space
+12:22:46 + 877,875 jump
+12:22:46 > 764,812 Space
+12:22:46 > 877,812 jump
+12:23:45 - ←
+12:23:45 - →
+12:23:45 - walk
+12:23:45 - Space
+12:23:45 - jump
+12:23:48 + 874,576 Evening, lamplighters.
+12:23:53 - Evening, lamplighters.
+12:23:53 + 718,555 Over here. Mia is on the lift.
+12:24:16 - Over here. Mia is on the lift.
+12:24:16 + 110,521 You're the last two. One lamp is still dark, up there.
+12:24:21 - You're the last two. One lamp is still dark, up there.
+12:24:26 + 437,811 Enter
+12:24:26 + 548,812 Light it
+12:24:26 > 503,822 Enter
+12:24:26 > 613,819 Light it
+12:24:27 - Enter
+12:24:27 - Light it
+12:24:44 + 1327,90 Mia →
+12:24:44 > 1327,15 Mia →
+12:24:44 + 637,356 Mia
+12:24:44 > 625,569 Mia
+12:24:44 - Mia →
+12:24:44 > 555,585 Mia
+12:24:45 + 909,543 You there, with the lamp. Over here. Over.
+12:24:45 > 472,587 Mia
+12:24:45 + 326,-7 →
+12:24:45 + 383,-5 walk
+12:24:46 > 321,216 →
+12:24:46 > 378,217 walk
+12:24:46 > 466,430 Mia
+12:24:46 > 319,338 →
+12:24:46 > 375,336 walk
+12:24:47 > 466,142 Mia
+12:24:47 > 313,503 →
+12:24:47 > 370,505 walk
+12:24:47 > 308,568 →
+12:24:47 > 364,570 walk
+12:24:47 - Mia
+12:24:52 + 856,542 This way. Come to my light. Over.
+12:24:52 - You there, with the lamp. Over here. Over.
+12:24:58 - This way. Come to my light. Over.
+12:25:10 > 401,560 →
+12:25:10 > 457,561 walk
+12:25:10 > 471,563 →
+12:25:10 > 528,558 walk
+12:25:11 > 528,555 →
+12:25:11 > 594,556 walk
+12:25:43 > 548,268 →
+12:25:43 > 604,264 walk
+12:25:43 > 548,-1 →
+12:25:43 > 604,-5 walk
+12:25:44 - →
+12:25:44 - walk
+12:25:45 + 453,571 The moths ate our words. No words, no light. Over.
+12:25:45 + 596,857 Enter
+12:25:45 + 706,861 Help Nura
+12:25:50 - The moths ate our words. No words, no light. Over.
+12:25:50 - Enter
+12:25:50 - Help Nura
+12:25:51 + 1270,847 Enter
+12:25:51 + 1339,847 Go on
+12:25:51 + 176,737 Say something. Anything. The ships might still be listening. Over.
+12:25:58 - Enter
+12:25:58 - Go on
+12:25:58 - Say something. Anything. The ships might still be listening. Over.
+12:25:58 + 836,40 print(\"\")
+12:25:59 + 1270,890 Enter
+12:25:59 + 1339,891 Go on
+12:26:00 + 871,95 I am Glim. I say whatever is between the quotes.
+12:26:12 - Enter
+12:26:12 - Go on
+12:26:12 - I am Glim. I say whatever is between the quotes.
+12:26:13 + 951,-39 Type a word between the quotes, then press Enter.
+12:26:13 + 794,844 Enter
+12:26:13 + 862,844 Light it
+12:26:13 + 1229,844 Esc
+12:26:13 + 1024,844 H
+12:26:13 + 1057,844 Give me a hint
+12:26:13 + 1278,844 Stop writing
+12:26:15 + 836,335 print(\"m\")
+12:26:15 - print(\"\")
+12:26:15 + 836,335 print(\"mo\")
+12:26:15 - print(\"m\")
+12:26:15 + 836,335 print(\"moo\")
+12:26:15 - print(\"mo\")
+12:26:16 + 836,335 print(\"moon\")
+12:26:16 - print(\"moo\")
+12:26:17 + 1264,854 Space
+12:26:17 + 1334,855 Faster
+12:26:17 - Enter
+12:26:17 - Light it
+12:26:17 - Esc
+12:26:17 - H
+12:26:17 - Give me a hint
+12:26:17 - Stop writing
+12:26:23 - Type a word between the quotes, then press Enter.
+12:26:24 + 1280,25 print(\"moon
+12:26:24 - print(\"moon\")
+12:26:25 - print(\"moon
+12:26:29 + 1255,847 Enter
+12:26:29 + 1324,847 Climb it
+12:26:29 + 702,438 First word out of here since the moths. Over.
+12:26:29 - Space
+12:26:29 - Faster"
+B "12:21:47 + 374,642 Play
+12:21:47 + 599,643 Play together
+12:21:56 - Play
+12:21:56 - Play together
+12:21:57 + 288,427 What do they call you?
+12:21:57 + 288,473 Read this out loud
+12:21:57 + 288,513 vanilla bucket 53
+12:21:57 + 696,473 or type what the other one reads
+12:21:57 + 288,566 One moment.
+12:21:58 + 538,701 EnterNext
+12:21:58 + 727,701 Esc Back
+12:21:58 + 288,566 I’m listening. As soon as the other one has typed your words, you’re both in.
+12:21:58 - One moment.
+12:21:58 + 415,708 EnterGo in, they can come later
+12:21:58 > 850,704 Esc Back
+12:21:58 - EnterNext
+12:22:05 + 511,704 EnterCall them
+12:22:05 > 754,704 Esc Back
+12:22:05 - EnterGo in, they can come later
+12:22:13 + 288,566 Calling “iguana fiddle 78”.
+12:22:13 + 415,704 EnterGo in, they can come later
+12:22:13 > 850,704 Esc Back
+12:22:13 - I’m listening. As soon as the other one has typed your words, you’re both in.
+12:22:13 - EnterCall them
+12:22:23 + 288,566 Nobody answers yet. Does the other laptop show “iguana fiddle 78” right now? I keep calling.
+12:22:23 - Calling “iguana fiddle 78”.
+12:22:38 + 288,565 I hear somebody.
+12:22:38 + 481,704 EnterGo in together
+12:22:38 > 784,704 Esc Back
+12:22:38 - EnterGo in, they can come later
+12:22:38 - Nobody answers yet. Does the other laptop show “iguana fiddle 78” right now? I keep calling.
+12:22:39 + 288,565 Mo is here.
+12:22:39 - I hear somebody.
+12:22:40 - Esc Back
+12:22:40 - EnterGo in together
+12:22:41 - What do they call you?
+12:22:41 - Read this out loud
+12:22:41 - vanilla bucket 53
+12:22:41 - or type what the other one reads
+12:22:41 - Mo is here.
+12:22:41 + 41,-16 ← Mo
+12:22:41 > 40,90 ← Mo
+12:22:42 > 40,13 ← Mo
+12:22:42 - ← Mo
+12:22:45 + 501,731 ←
+12:22:45 + 560,731 →
+12:22:45 + 608,733 walk
+12:22:45 + 721,733 Space
+12:22:45 + 817,736 jump
+12:23:45 - ←
+12:23:45 - →
+12:23:45 - walk
+12:23:45 - Space
+12:23:45 - jump
+12:23:48 + 880,503 Evening, lamplighters.
+12:23:50 + 388,7 ← Mo
+12:23:50 > 335,104 ← Mo
+12:23:50 - Evening, lamplighters.
+12:23:50 + 82,439 We’ll wait for Mo.
+12:24:16 > 361,39 ← Mo
+12:24:16 - ← Mo
+12:24:16 - We’ll wait for Mo.
+12:24:17 + 41,408 You're the last two. One lamp is still dark, up there.
+12:24:22 - You're the last two. One lamp is still dark, up there.
+12:24:26 + 682,755 Enter
+12:24:26 + 777,757 Light it
+12:24:26 > 682,690 Enter
+12:24:26 > 776,690 Light it
+12:24:27 - Enter
+12:24:27 - Light it
+12:24:44 + 41,84 ← Mo
+12:24:44 > 41,13 ← Mo
+12:24:44 - ← Mo
+12:24:45 + 776,445 You there, with the lamp. Over here. Over.
+12:24:45 + 383,31 →
+12:24:45 + 431,32 walk
+12:24:46 > 379,223 →
+12:24:46 > 427,223 walk
+12:24:46 > 376,346 →
+12:24:46 > 424,343 walk
+12:24:47 > 372,452 →
+12:24:47 > 420,453 walk
+12:24:52 - You there, with the lamp. Over here. Over.
+12:24:52 + 749,445 This way. Come to my light. Over.
+12:24:58 - This way. Come to my light. Over.
+12:25:10 > 404,481 →
+12:25:10 > 452,482 walk
+12:25:10 > 467,480 →
+12:25:10 > 515,480 walk
+12:25:11 > 525,477 →
+12:25:11 > 584,477 walk
+12:25:43 > 553,307 →
+12:25:43 > 601,303 walk
+12:25:44 > 553,34 →
+12:25:44 > 601,30 walk
+12:25:44 - →
+12:25:44 - walk
+12:25:45 + 577,766 Enter
+12:25:45 + 371,458 The moths ate our words. No words, no light. Over.
+12:25:45 > 577,693 Enter
+12:25:45 + 671,695 Help Nura
+12:25:51 + 895,181 Mo is writing
+12:25:52 - The moths ate our words. No words, no light. Over.
+12:25:53 - Enter
+12:25:53 - Help Nura
+12:25:53 - Mo is writing
+12:25:54 + 1208,715 Enter
+12:25:54 + 1272,715 Go on
+12:25:54 + 39,654 Say something. Anything. The ships might still be listening. Over.
+12:25:58 - Enter
+12:25:58 - Go on
+12:25:58 - Say something. Anything. The ships might still be listening. Over.
+12:25:58 + 794,26 print(\"\")
+12:26:00 + 1208,738 Enter
+12:26:00 + 1272,739 Go on
+12:26:00 + 688,97 I am Glim. I say whatever is between the quotes.
+12:26:12 - Enter
+12:26:12 - Go on
+12:26:13 - I am Glim. I say whatever is between the quotes.
+12:26:13 + 902,-30 Type a word between the quotes, then press Enter.
+12:26:14 + 758,715 Enter
+12:26:14 + 822,715 Light it
+12:26:14 + 1169,714 Esc
+12:26:14 + 975,715 H
+12:26:14 + 1006,715 Give me a hint
+12:26:14 + 1214,715 Stop writing
+12:26:15 + 794,294 print(\"h\")
+12:26:15 - print(\"\")
+12:26:15 + 794,294 print(\"he\")
+12:26:15 - print(\"h\")
+12:26:15 + 794,294 print(\"hel\")
+12:26:15 - print(\"he\")
+12:26:16 + 794,294 print(\"hell\")
+12:26:16 - print(\"hel\")
+12:26:16 + 794,294 print(\"hello\")
+12:26:16 - print(\"hell\")
+12:26:26 - Enter
+12:26:26 - Light it
+12:26:26 - Esc
+12:26:26 - H
+12:26:26 - Give me a hint
+12:26:26 - Stop writing
+12:26:26 + 1202,715 Space
+12:26:26 + 1268,715 Faster
+12:26:33 - Type a word between the quotes, then press Enter.
+12:26:34 + 1229,-28 print(\"
+12:26:34 - print(\"hello\")
+12:26:34 - print(\"
+12:26:38 - Space
+12:26:38 - Faster
+12:26:38 + 1194,715 Enter
+12:26:38 + 1258,716 Climb it
+12:26:38 + 671,347 First word out of here since the moths. Over."
+A (no errors)
+B (no errors)

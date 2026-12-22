@@ -1,0 +1,8 @@
+import { chromium } from '/Users/yaseenmo/Developer/unlit/node_modules/playwright/index.mjs'
+const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), page = await b.newPage({ viewport: { width: 320, height: 200 } }); page.setDefaultTimeout(300000); page.setDefaultNavigationTimeout(300000)
+await page.goto(`http://127.0.0.1:4190/dev/world.html?paint=half&island=saltwick&near=0&hold&q=1`); await page.waitForFunction(() => window.ready, null, { timeout: 240000 })
+for (const id of process.argv.slice(2)) {
+  const r = await page.evaluate(async id => { const { build } = await import('/src/world/island.ts'), { FACADE } = await import('/src/world/strip.ts'); const isle = window.world.island, i = isle.lots.findIndex(q => q.id === id || q.house === id || q.house?.id === id), l = window.world.lot(i); globalThis.FOOT = []; const t = build(isle, i, true); const f = FOOT[0]; globalThis.FOOT = undefined; return { i, FACADE, y: l.y, s: l.s, keys: Object.keys(isle.lots[i] ?? {}).slice(0, 12), n: f && [f.was.length, f.now.length], was: f?.was.map(q => [q.kind, +(q.s0 - (l.s ?? 0)).toFixed(2), +(q.s1 - (l.s ?? 0)).toFixed(2), +(q.y - l.y).toFixed(2), q.r]), now: f?.now.map(q => [q.kind, +(q.s0 - (l.s ?? 0)).toFixed(2), +(q.s1 - (l.s ?? 0)).toFixed(2), +(q.y - l.y).toFixed(2), q.r]) } }, id)
+  console.log(id, r.i, 'FACADE', r.FACADE, r.keys.join(), r.n); const has = (list, q) => list?.find(z => Math.abs(z[3] - q[3]) < 0.21 && z[2] > q[1] && z[1] < q[2]); for (const q of r.was ?? []) console.log('  was', q.join(' '), '->', (has(r.now, q) ?? ['gone']).join(' '))
+}
+await b.close()

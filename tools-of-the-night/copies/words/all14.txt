@@ -1,0 +1,26 @@
+In line for a test browser: 4 before you. It starts by itself, please don't start it twice.
+[6,85.35]
+till game.stage.glim.up after 1212 ticks
+till document.querySelector('.says')?.showing?.()?.open >= 1 after 84 ticks
+["Tomorrow it is something else, and the label still says `sock`."]
+till !game.busy && !game.scene after 0 ticks
+[5,72.35]
+till game.stage.glim.up after 426 ticks
+till document.querySelector('.says')?.showing?.()?.open >= 1 after 90 ticks
+["No quote marks on the sign. So who says that, `A GHOST` or you?"]
+till !game.busy && !game.scene after 0 ticks
+[11,148.15]
+till document.querySelector('.says')?.showing?.()?.open >= 1 NEVER, gave up after 900 ticks
+["if mast > 4:\n    print(\"UP\")\n    print(\"HOLD THE CAT\")\nprint(\"CLUNK\")",null]
+till !game.busy && !game.scene after 0 ticks
+[6,85.35]
+till game.stage.glim.up after 912 ticks
+till document.querySelector('.says')?.showing?.()?.open >= 1 after 90 ticks
+["Line 1 of the sign has no quote mark at both ends. So who is shouting?"]
+till document.querySelector('.says')?.showing?.()?.open >= 1 after 30 ticks
+till document.querySelector('.says')?.showing?.()?.open >= 1 after 30 ticks
+["The outer quotes stay down here. For the sign, `\\\"` goes in front of the words and behind them."]
+till !game.busy && !game.scene after 0 ticks
+[6,85.35]
+till game.stage.nights.at > 0 after 150 ticks
+film ended 0

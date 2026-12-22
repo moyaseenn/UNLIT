@@ -1,0 +1,28 @@
+In line for a type check, test run or packing: 1 before you. It starts by itself, please don't start it twice.
+
+ RUN  v5.1.2 /Users/yaseenmo/Developer/unlit-try/live/words
+
+ ❯ tests/stage/roads.test.ts (8 tests | 8 skipped) 60165ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/stage/roads.test.ts [ tests/stage/roads.test.ts ]
+HookTimeoutError: Hook timed out in 60000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ ❯ tests/stage/roads.test.ts:8:1
+      6|
+      7| let python: Awaited<ReturnType<typeof start>>
+      8| beforeAll(async () => { python = await start() })
+       | ^
+      9|
+     10| /** What Glim says when somebody guessed wrong at this line, the n-th …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  48 passed | 8 skipped (56)
+   Start at  06:51:52
+   Duration  126.09s (tests 58%, transform 36%, import 5%, worker 1%)
+
+ended 1

@@ -1,0 +1,1 @@
+(() => { window.__r = []; const t0 = performance.now(); const f = () => { const b = game.world.body; window.__r.push([Math.round(performance.now()-t0), +b.x.toFixed(2), +b.y.toFixed(2)]); if (performance.now()-t0 < 1500) requestAnimationFrame(f) }; f(); return 1 })()

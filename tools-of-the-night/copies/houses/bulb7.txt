@@ -1,0 +1,48 @@
+In line for a test browser: 4 before you. It starts by itself, please don't start it twice.
+
+=== .cache/bulb.mjs .cache/bulb/f done,lamp
+page says: no paint for town/s212-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/65-strings-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/65-names-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/65-names-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/65-names-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s224-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s226-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/65-variables-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s225-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s223-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s222-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s221-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s218-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s217-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s216-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s219-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s220-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s215-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s214-wear: InvalidStateError: The source image could not be decoded.
+written {"open":0,"at":[-234,410],"eye":[2.31,12.37,5.47],"turn":18,"fov":35,"l":3.06}
+page says: no paint for the parrot: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s213-wear: InvalidStateError: The source image could not be decoded.
+right after 1296 ticks: EnterLight the big lamp
+done-000 {"open":1,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+done-045 {"open":0,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+done-090 {"open":1,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+done-135 {"open":0,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+done-180 {"open":0,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+done-225 {"open":0,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+done-270 {"open":0,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+done-315 {"open":0,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+done-360 {"open":0,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+done-405 {"open":0,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+the great lamp after 37 ticks
+page says: no paint for town/65-first-wear: InvalidStateError: The source image could not be decoded.
+after-0408 {"open":0,"at":[438,349],"eye":[7.04,12.25,19.32],"turn":-7.59,"fov":35,"l":3.06}
+after-0456 {"open":0,"at":[693,359],"eye":[8.2,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0504 {"open":0,"at":[693,359],"eye":[8.2,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0552 {"open":1,"at":[693,359],"eye":[8.2,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0600 {"open":1,"at":[693,359],"eye":[8.2,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0648 {"open":0,"at":[693,359],"eye":[8.2,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0696 {"open":1,"at":[693,359],"eye":[8.2,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0744 {"open":1,"at":[687,359],"eye":[8.15,13.48,12.1],"turn":-19.45,"fov":35,"l":3.06}
+    (96 s)
+finished

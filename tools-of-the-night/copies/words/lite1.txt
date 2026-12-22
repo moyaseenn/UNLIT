@@ -1,0 +1,104 @@
+  x 65-loops floor2: for hour in range(1, last + 1): /     if hour == nap: /         print(222) /     else: /         print(hour)
+      toMatch
+      got  "Line 3 printed the number `222`. The sign needs `SNORE`, and that is a word."
+      want /Line 3 printed the number `222`\. The sign needs `ZZZ`, and that is a word/
+  x 66-cost floor0: def knocks(doors, name): /     count = 0 /     for door in doors: /         count += 1 /         if door == name: /             return /     ret
+      not toContain
+      got  [
+  'def knocks(doors, name):',
+  'count = 0',
+  'for door in doors:',
+  'count += 1',
+  'if door == name:',
+  'break',
+  'return count',
+  'def knocks(doors, name):',
+  'for i, door in enumerate(doors):',
+  'if door == name:',
+  'return i + 1',
+  'return len(doors)'
+]
+      want "break"
+  x 66-cost beacon: def owed(doors, visits): /     total = 0 /     for name in visits: /         top = doors.index(name) + 1 /         bottom = len(doors) - doors.i
+      toMatch
+      got  "`.index( )` on line 4 stops at the first one it finds. It never looks any further."
+      want /Line 6 runs every single time\. Nobody asks first if it should/
+RED  ten.test.ts: 84 of 87, 1.5 s
+  x a function that nobody wrote
+      toMatch
+      got  "Line 1 says `double`, and I do not know that word."
+      want /`double\(\)`/
+  x a number joined to a text
+      toMatch
+      got  "Line 2 works out `\"Age: \" + 5`. That is a text and a number, and `+` cannot mix them."
+      want /`'Age: ' \+ 5`/
+  x digits in quotes minus two
+      toMatch
+      got  "Line 1 works out `\"7\" - 2`. That is a text and a number, and `-` needs numbers."
+      want /`'7' - 2`/
+  x a list asked by name
+      toMatch
+      got  "Line 2 asks the list for place `\"a\"`. That is a text, and places are whole numbers."
+      want /Line 2 .*`'a'`/
+  x range of a text
+      toMatch
+      got  "`range` on line 2 got a text, `\"3\"`. It needs a whole number."
+      want /`range` .*`'3'`/
+  x int of a word
+      toMatch
+      got  "`int()` on line 1 got `\"five\"`, and that is not a whole number."
+      want /`int\(\)` .*`'five'`/
+  x int of nothing
+      toMatch
+      got  "`int()` on line 1 got `\"\"`, and that is not a whole number."
+      want /`int\(\)` .*`''`/
+  x int of a decimal text
+      toMatch
+      got  "`int()` on line 1 got `\"3.5\"`, and that is not a whole number."
+      want /`'3\.5'`/
+  x a key that is not there
+      toMatch
+      got  "Line 2 looks up `\"Bo\"`, and there is no such key."
+      want /`'Bo'`/
+  x a key with another capital
+      toMatch
+      got  "Line 2 looks up `\"ana\"`. The key in there is `\"Ana\"`. Capitals count."
+      want /`'ana'`.*`'Ana'`/
+  x counting a key that has no number yet
+      toMatch
+      got  "Line 3 adds to what is kept under `\"a\"`, and nothing is kept there yet."
+      want /Line 3 .*`'a'`/
+  x a question with nothing in it
+      toMatch
+      got  "second-question: Line 2 says `if` and asks nothing. The question stands between `if` and `:`."
+      want /^plain-moth: /
+  x int of several numbers
+      toMatch
+      got  "`int()` on line 1 got `\"3 4\"`, and that is not a whole number."
+      want /`'3 4'`/
+  x typed numbers glued together
+      toMatch
+      got  "`a` is `\"3\"` tonight. That is a text, and line 3 uses it as it is."
+      want /`'3'`.*a text.*line 3/
+  x a number given back as text
+      toMatch
+      got  "`str()` on line 2 turned it into `\"5\"`. What it was before fits this night."
+      want /`'5'`/
+  x a text three times
+      toMatch
+      got  "`n` is `\"4\"` tonight. That is a text, and line 2 uses it as it is."
+      want /`'4'`|`'444'`/
+  x capitals in the way
+      toMatch
+      got  "Line 2 compares `\"Yes\"` with `\"yes\"`. Capitals count, so to me they differ."
+      want /`'Yes'`/
+  x the key for its value
+      toMatch
+      got  "plain-moth: `n` goes `0`, `3`, `7` tonight. `14` was needed."
+      want /^wrong-hook: /
+  x a piece that stops at minus nothing
+      toMatch
+      got  "Tonight `lost` is `0`. On line 2, `[0:-0]` stops before the very first one, so nothing is left."
+      want /Line 2 stops the piece at `-lost`, and tonight `lost` is `0`/
+RED  python.test.ts: 343 of 362, 231.4 s
+RED: 427 of 449

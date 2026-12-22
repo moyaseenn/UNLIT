@@ -1,0 +1,24 @@
+In line for a test browser: 8 before you. It starts by itself, please don't start it twice.
+
+=== .cache/look.mjs .cache/small 65-booleans whole street:21
+.cache/small/65-booleans-whole.png
+.cache/small/65-booleans-street_21.png
+    (88 s)
+
+=== .cache/look.mjs .cache/small 65-loops whole street:21
+page error: no such paint: sky     at paint (http://127.0.0.1:4175/src/render/paint/colours.ts:430:18) |     at Pen.ink (http://127.0.0.1:4175/src/world/pen.ts:523:27) |     at Make.cloth (http://127.0.0.1:4175/src/world/make.ts:820:6) |     at http://127.0.0.1:4175/src/world/fronts/kit/things.ts?t=1797943459009:1158:5
+65-loops never ready
+    (192 s)
+
+=== .cache/look.mjs .cache/small 65-types whole street:21
+page error: no such paint: amber     at paint (http://127.0.0.1:4175/src/render/paint/colours.ts:430:18) |     at Pen.ink (http://127.0.0.1:4175/src/world/pen.ts:523:27) |     at writePiece (http://127.0.0.1:4175/src/world/pieces.ts:782:4) |     at Make.pieces (http://127.0.0.1:4175/src/world/make.ts:511:4)
+65-types never ready
+    (26 s)
+
+=== .cache/look.mjs .cache/small 65-sequences whole street:21
+!! browser.newPage: Target page, context or browser has been closed
+    (0 s)
+
+=== .cache/look.mjs .cache/small 65-functions whole street:21
+!! browser.newPage: Target page, context or browser has been closed
+    (0 s)

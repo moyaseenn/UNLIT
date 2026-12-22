@@ -1,0 +1,9 @@
+In line for a test browser: 5 before you. It starts by itself, please don't start it twice.
+65-names:0 NEVER LIT "EnterLight itEscWWhy?EscHGive me a hintEscStop writing"
+65-names:1 NEVER LIT "⌘EnterLight itEscWWhy?EscHGive me a hintEscStop writing"
+65-names:2 STOPPED page.goto: Timeout 180000ms exceeded.
+Call log:
+  - navigating to "http://127.0.0.1:4196/.cache/still/?film&at=65-names", waiting until "load"
+ 
+3 STUCK
+climb ended 1 11:02:04

@@ -1,0 +1,145 @@
+In line for a test browser: 7 before you. It starts by itself, please don't start it twice.
+
+=== .cache/bulb.mjs .cache/bulb/b done,lamp,title
+page says: no paint for town/s212-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/65-strings-wear: InvalidStateError: The source image could not be decoded.
+written {"open":0,"at":[-234,410],"eye":[2.31,12.37,5.47],"turn":18,"fov":35,"l":3.06}
+page says: no paint for town/65-names-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s224-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s226-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for the parrot: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/65-variables-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s225-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s223-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s222-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s221-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s218-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s217-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s216-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s220-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s219-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s215-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s212-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s214-wear: InvalidStateError: The source image could not be decoded.
+page says: no paint for town/s213-wear: InvalidStateError: The source image could not be decoded.
+right after 1424 ticks: EnterLight the big lamp
+done-000 {"open":1,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+done-045 {"open":0,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+done-090 {"open":1,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+done-135 {"open":1,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+done-180 {"open":0,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+done-225 {"open":0,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+done-270 {"open":1,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+done-315 {"open":0,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+done-360 {"open":0,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+done-405 {"open":0,"at":[124,407],"eye":[-0.99,12.3,6.37],"turn":6,"fov":35,"l":3.06}
+the great lamp after 34 ticks
+lamp-000 {"open":1,"at":[218,362],"eye":[2.8,14.57,17.66],"turn":2.25,"fov":35,"l":3.06}
+lamp-008 {"open":1,"at":[222,360],"eye":[3.56,15,19.98],"turn":2.06,"fov":35,"l":3.06}
+lamp-016 {"open":1,"at":[224,358],"eye":[4.11,15.15,21.89],"turn":1.99,"fov":35,"l":3.06}
+lamp-024 {"open":1,"at":[224,357],"eye":[4.49,14.98,23.6],"turn":2.01,"fov":35,"l":3.06}
+lamp-032 {"open":1,"at":[223,354],"eye":[4.74,14.51,25.24],"turn":2.09,"fov":35,"l":3.06}
+lamp-040 {"open":0.63,"at":[220,352],"eye":[4.88,13.79,26.83],"turn":2.22,"fov":35,"l":3.06}
+lamp-048 {"open":0,"at":[218,349],"eye":[4.95,12.94,28.34],"turn":2.35,"fov":35,"l":3.06}
+page says: no paint for town/65-first-wear: InvalidStateError: The source image could not be decoded.
+lamp-056 {"open":0.74,"at":[216,347],"eye":[4.98,12.05,29.71],"turn":2.48,"fov":35,"l":3.06}
+lamp-064 {"open":1,"at":[213,344],"eye":[4.97,11.25,30.86],"turn":2.6,"fov":35,"l":3.06}
+lamp-072 {"open":0,"at":[212,343],"eye":[4.96,10.62,31.72],"turn":2.68,"fov":35,"l":3.06}
+lamp-080 {"open":0.74,"at":[211,341],"eye":[4.95,10.21,32.26],"turn":2.73,"fov":35,"l":3.06}
+lamp-088 {"open":1,"at":[211,341],"eye":[4.94,10.03,32.49],"turn":2.75,"fov":35,"l":3.06}
+lamp-096 {"open":1,"at":[211,341],"eye":[4.94,10,32.53],"turn":2.76,"fov":35,"l":3.06}
+lamp-104 {"open":1,"at":[211,341],"eye":[4.94,10,32.53],"turn":2.76,"fov":35,"l":3.06}
+lamp-112 {"open":1,"at":[211,341],"eye":[4.94,10,32.53],"turn":2.76,"fov":35,"l":3.06}
+after-0120 {"open":1,"at":[211,341],"eye":[4.94,10,32.53],"turn":2.76,"fov":35,"l":3.06}
+after-0144 {"open":1,"at":[211,341],"eye":[4.94,10,32.53],"turn":2.76,"fov":35,"l":3.06}
+after-0168 {"open":0,"at":[211,341],"eye":[4.94,10,32.53],"turn":2.76,"fov":35,"l":3.06}
+after-0192 {"open":0,"at":[211,341],"eye":[4.94,10,32.53],"turn":2.76,"fov":35,"l":3.06}
+after-0216 {"open":0,"at":[211,341],"eye":[4.94,10,32.53],"turn":2.76,"fov":35,"l":3.06}
+after-0240 {"open":0,"at":[211,341],"eye":[4.94,10,32.53],"turn":2.76,"fov":35,"l":3.06}
+after-0264 {"open":1,"at":[211,341],"eye":[4.94,10,32.53],"turn":2.76,"fov":35,"l":3.06}
+after-0288 {"open":0,"at":[211,341],"eye":[4.94,10,32.53],"turn":2.76,"fov":35,"l":3.06}
+after-0312 {"open":1,"at":[211,341],"eye":[4.94,10,32.53],"turn":2.76,"fov":35,"l":3.06}
+after-0336 {"open":1,"at":[238,342],"eye":[5.23,10.38,30.28],"turn":1.55,"fov":35,"l":3.06}
+after-0360 {"open":0,"at":[389,348],"eye":[6.38,11.9,21.41],"turn":-5.27,"fov":35,"l":3.06}
+after-0384 {"open":0,"at":[633,357],"eye":[7.42,13.27,13.37],"turn":-16.82,"fov":35,"l":3.06}
+after-0408 {"open":1,"at":[694,359],"eye":[7.6,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0432 {"open":0,"at":[694,359],"eye":[7.6,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0456 {"open":0,"at":[694,359],"eye":[7.6,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0480 {"open":0,"at":[694,359],"eye":[7.6,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0504 {"open":0,"at":[694,359],"eye":[7.6,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0528 {"open":1,"at":[694,359],"eye":[7.6,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0552 {"open":1,"at":[694,359],"eye":[7.6,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0576 {"open":1,"at":[694,359],"eye":[7.6,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0600 {"open":1,"at":[694,359],"eye":[7.6,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0624 {"open":0,"at":[694,359],"eye":[7.6,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0648 {"open":0,"at":[694,359],"eye":[7.6,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0672 {"open":0,"at":[694,359],"eye":[7.6,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0696 {"open":1,"at":[694,359],"eye":[7.6,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0720 {"open":0,"at":[694,359],"eye":[7.6,13.5,12],"turn":-19.73,"fov":35,"l":3.06}
+after-0744 {"open":1,"at":[688,359],"eye":[7.56,13.48,12.1],"turn":-19.45,"fov":35,"l":3.06}
+after-0768 {"open":1,"at":[497,356],"eye":[6.2,11.16,16.06],"turn":-10.29,"fov":35,"l":3.06}
+after-0792 {"open":0,"at":[267,353],"eye":[4.86,8.72,21.97],"turn":0.16,"fov":35,"l":3.06}
+after-0816 {"open":0,"at":[200,352],"eye":[5.64,7.87,24.12],"turn":2.91,"fov":35,"l":3.06}
+after-0840 {"open":1,"at":[186,351],"eye":[6.56,7.66,24.49],"turn":3.39,"fov":35,"l":3.06}
+after-0864 {"open":0,"at":[180,351],"eye":[6.95,7.63,24.58],"turn":3.6,"fov":35,"l":3.06}
+after-0888 {"open":0,"at":[178,351],"eye":[7.09,7.63,24.6],"turn":3.68,"fov":35,"l":3.06}
+after-0912 {"open":0,"at":[178,351],"eye":[7.13,7.63,24.61],"turn":3.7,"fov":35,"l":3.06}
+after-0936 {"open":0,"at":[178,351],"eye":[7.15,7.63,24.61],"turn":3.7,"fov":35,"l":3.06}
+after-0960 {"open":0,"at":[177,351],"eye":[7.15,7.63,24.61],"turn":3.71,"fov":35,"l":3.06}
+after-0984 {"open":0,"at":[177,351],"eye":[7.15,7.63,24.61],"turn":3.71,"fov":35,"l":3.06}
+after-1008 {"open":0,"at":[177,351],"eye":[7.15,7.63,24.61],"turn":3.71,"fov":35,"l":3.06}
+after-1032 {"open":0,"at":[177,351],"eye":[7.15,7.63,24.61],"turn":3.71,"fov":35,"l":3.06}
+after-1056 {"open":0,"at":[177,351],"eye":[7.15,7.63,24.61],"turn":3.71,"fov":35,"l":3.06}
+    (267 s)
+
+=== .cache/look.mjs .cache/small/ten saltwick-1-rest,65-conditions lit,street:21,near:5:4.6:15
+saltwick-1-rest {"calls":40,"tris":179387,"built":3692,"paintMs":1266,"level":5,"lots":5,"all":155463,"meshMB":12.78}
+.cache/small/ten/saltwick-1-rest-lit,street_21,near_5_4_6_15.png
+saltwick-1-rest {"calls":43,"tris":182891,"built":3692,"paintMs":1266,"level":5,"lots":5,"all":155463,"meshMB":12.78}
+65-conditions {"calls":40,"tris":139087,"built":3267,"paintMs":1425,"level":5,"lots":5,"all":118425,"meshMB":9.61}
+.cache/small/ten/65-conditions-lit,street_21,near_5_4_6_15.png
+65-conditions {"calls":48,"tris":169103,"built":3267,"paintMs":1425,"level":5,"lots":5,"all":118425,"meshMB":9.61}
+saltwick-1-rest {"calls":40,"tris":179387,"built":3478,"paintMs":1578,"level":5,"lots":5,"all":155463,"meshMB":12.78}
+.cache/small/ten/saltwick-1-rest-near_0_2_6_11.png
+.cache/small/ten/saltwick-1-rest-near_-1_5_3_4_6.png
+.cache/small/ten/saltwick-1-rest-wholedark.png
+.cache/small/ten/saltwick-1-rest-street_21.png
+saltwick-1-rest {"calls":53,"tris":207074,"built":3478,"paintMs":1578,"level":5,"lots":5,"all":155463,"meshMB":12.78}
+65-conditions {"calls":40,"tris":139087,"built":9268,"paintMs":6558,"level":5,"lots":5,"all":118425,"meshMB":9.61}
+.cache/small/ten/65-conditions-near_7_4_3_6_11.png
+.cache/small/ten/65-conditions-near_7_4_4_5_19.png
+.cache/small/ten/65-conditions-wholedark.png
+65-conditions {"calls":47,"tris":151349,"built":9268,"paintMs":6558,"level":5,"lots":5,"all":118425,"meshMB":9.61}
+build-65-1 {"calls":41,"tris":141256,"built":3618,"paintMs":1444,"level":5,"lots":5,"all":146552,"meshMB":12.13}
+.cache/small/ten/build-65-1-lit.png
+.cache/small/ten/build-65-1-street_21.png
+build-65-1 {"calls":59,"tris":198996,"built":3618,"paintMs":1444,"level":5,"lots":5,"all":146552,"meshMB":12.13}
+65-names {"calls":45,"tris":214068,"built":5340,"paintMs":1805,"level":5,"lots":5,"all":190419,"meshMB":15.53}
+.cache/small/ten/65-names-near_-4_3_5_2_6.png
+.cache/small/ten/65-names-street_21.png
+.cache/small/ten/65-names-lit.png
+65-names {"calls":73,"tris":318908,"built":5340,"paintMs":1805,"level":5,"lots":5,"all":190419,"meshMB":15.53}
+65-sequences {"calls":36,"tris":146036,"built":2756,"paintMs":971,"level":5,"lots":5,"all":146905,"meshMB":12.09}
+.cache/small/ten/65-sequences-near_6_5_6_6_11.png
+.cache/small/ten/65-sequences-street_21.png
+.cache/small/ten/65-sequences-whole.png
+65-sequences {"calls":65,"tris":224907,"built":2756,"paintMs":971,"level":5,"lots":5,"all":146905,"meshMB":12.09}
+65-functions {"calls":38,"tris":173381,"built":32129,"paintMs":4954,"level":5,"lots":5,"all":166663,"meshMB":13.71}
+.cache/small/ten/65-functions-near_0_5_6_13.png
+.cache/small/ten/65-functions-street_21.png
+.cache/small/ten/65-functions-n1.png
+.cache/small/ten/65-functions-whole.png
+65-functions {"calls":56,"tris":223776,"built":32129,"paintMs":4954,"level":5,"lots":5,"all":166663,"meshMB":13.71}
+65-types {"calls":41,"tris":186022,"built":4301,"paintMs":1693,"level":5,"lots":5,"all":164761,"meshMB":13.64}
+.cache/small/ten/65-types-near_-6_5_6_11.png
+.cache/small/ten/65-types-street_21.png
+.cache/small/ten/65-types-whole.png
+65-types {"calls":54,"tris":215498,"built":4301,"paintMs":1693,"level":5,"lots":5,"all":164761,"meshMB":13.64}
+65-variables {"calls":38,"tris":203858,"built":3305,"paintMs":700,"level":5,"lots":5,"all":184850,"meshMB":15.15}
+.cache/small/ten/65-variables-whole.png
+65-variables {"calls":49,"tris":225591,"built":3305,"paintMs":700,"level":5,"lots":5,"all":184850,"meshMB":15.15}
+65-booleans {"calls":35,"tris":138649,"built":4988,"paintMs":2337,"level":5,"lots":5,"all":135174,"meshMB":11.05}
+.cache/small/ten/65-booleans-whole.png
+65-booleans {"calls":49,"tris":173310,"built":4988,"paintMs":2337,"level":5,"lots":5,"all":135174,"meshMB":11.05}
+    (331 s)
+finished

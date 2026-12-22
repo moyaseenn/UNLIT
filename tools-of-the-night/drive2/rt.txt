@@ -1,0 +1,18 @@
+goto ?at=65-types&full
+wait 1500
+eval (()=>{window.__p=new Promise(r=>{const t0=performance.now();const f=()=>{if(game.world.body.x>=220.2||performance.now()-t0>15000){window.dispatchEvent(new KeyboardEvent("keyup",{key:"ArrowRight",code:"ArrowRight",bubbles:true}));r(1)}else requestAnimationFrame(f)};f()});return 1})()
+down ArrowRight
+eval window.__p
+up ArrowRight
+wait 3000
+pos
+text
+key Enter
+wait 6000
+key Enter
+wait 6000
+type 9
+key Enter
+wait 9000
+shot 10-types/22-rt1
+text

@@ -1,0 +1,28 @@
+In line for a test browser: 4 before you. It starts by itself, please don't start it twice.
+street [ 5, 72.35 ]
+ERROR street Error: Python did not start: SyntaxError: Cannot use import statement outside a module
+    at Room.start (http://127.0.0.1:4196/.cache/still/src/engine/python/index.ts:58:32)
+street 151 pictures drawn in 13.3 s, 64 kept
+nura [ 5, 72.35 ]
+ERROR nura Error: Python did not start: SyntaxError: Cannot use import statement outside a module
+    at Room.start (http://127.0.0.1:4196/.cache/still/src/engine/python/index.ts:58:32)
+  NEVER document.querySelector(".says")?.showing?.()?.open
+nura 300 pictures drawn in 23.1 s, 80 kept
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4196/.cache/still/?film&at=65-strings
+Call log:
+  - navigating to "http://127.0.0.1:4196/.cache/still/?film&at=65-strings", waiting until "load"
+
+    at scene (/Users/yaseenmo/Developer/unlit-try/live/words/.cache/real.mjs:22:11)
+    at async file:///Users/yaseenmo/Developer/unlit-try/live/words/.cache/real.mjs:45:31 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4196/.cache/still/?film&at=65-strings", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v26.12.1
+real ended 1 11:15:36

@@ -1,0 +1,287 @@
+
+######## 66-bst  The Well Garden (hanging garden) idea: Plant and prune without breaking the order
+Kofi, apologises to every twig
+  features: pots on hooks, two under every one, all the way down the front / a tiny splint and a bow on every bent twig / a watering can on a very long rope
+  alive: the pots open like lamps and the whole garden sways on its hooks
+  "Sorry, leaf. Sorry, other leaf. Oh, a person. Sorry." ... lit: "Smell that. Eleven kinds of green. And nobody fell."
+
+== FLOOR 1
+GLIM 1: A chain of one, and a 9 that wants to hang under it.
+[carry] stops: line 2 road, line 2 visit 2 road, line 7 value
+    def add(chain, n):
+        if chain == []:
+            return [n, []]
+        chain[1] = add(chain[1], n)
+        return chain
+    line = add([4, []], 9)
+    print(line)
+GLIM 2: Down to the empty end. Coming back, each link tied its lower half on.
+"Seedlings. Somewhere on this wall, each of them has a hook."
+JOB: In `insert(node, key)` smaller keys go `left`, bigger ones `right`, until a hook is empty. A new `Plant(key)` hangs there. A repeat changes nothing. Return what hangs on this hook now. `wall` uses it.
+  node: the plant on this hook, or `None` | key: the number of the seedling | wall: plants each key, shows `[key, left, right]`
+FRAME
+    class Plant:
+        def __init__(self, key):
+            self.key = key
+            self.left = None
+            self.right = None
+    
+    def insert(node, key):
+        if node is None:
+            return «             »
+        if key < node.key:
+            node.left = insert(«           », key)
+        elif key > node.key:
+            «            » = insert(node.right, key)
+        return «      »
+SCRAP 1: Start with the empty hook. That is the only place where anything new is made.
+SCRAP 2: Mine has one way down. Yours has two, so ask first which way. Then tie back whatever comes up.
+    class Pot:
+        def __init__(self, n):
+            self.n = n
+            self.under = None
+    
+    def hang(pot, n):
+        if pot is None:
+            return Pot(n)
+        pot.under = hang(pot.under, n)
+        return pot
+    
+    row = None
+    for n in [4, 9]:
+        row = hang(row, n)
+    print(row.n, row.under.n)
+SCRAP 3:
+    if node is None:
+        return ___
+    if key < node.key:
+        node.left = insert(___, key)
+    elif key > node.key:
+        ___ = insert(___, key)
+    return ___
+DEEP: At every hook I ask one question and send the seedling down one side. `insert` always hands back what should hang there now: the same plant, or a new one if the hook was empty. So tie what comes back onto the side you asked. Leave that out and I make the new plant, and nobody is holding it.
+ANSWER 1
+    class Plant:
+        def __init__(self, key):
+            self.key = key
+            self.left = None
+            self.right = None
+    
+    def insert(node, key):
+        if node is None:
+            return Plant(key)
+        if key < node.key:
+            node.left = insert(node.left, key)
+        elif key > node.key:
+            node.right = insert(node.right, key)
+        return node
+WRONG: makes the new plant and never ties it on / plants a repeat a second time / hands nothing back when the hook was already taken
+DONE: "And not one of them had to move over."
+
+== FLOOR 2
+GLIM 1: Two strands on the left hook, one on the right.
+[toy] Turn the strands until the program prints 3. goal: "3"
+    fern = {{4|0..4}}
+    moss = {{3|0..4}}
+    ivy = {{4|0..4}}
+    left = 1 + max(fern, moss)
+    print(1 + max(left, ivy))
+GLIM 2: Shorten the short one and nothing happens. The longest side decides.
+"The same seven seeds on two walls. How much rope for each?"
+JOB: A link joins a plant to one right under it. Write `height(node)`. Return how many links the longest way down from `node` has. One plant alone gives `0`. No plant, `None`, gives `-1`.
+  node: a plant with `left`, `right`, or `None` | grow: plants each key, returns the top plant
+STARTER
+    def height(node):
+        pass
+SCRAP 1: Ask both sides how deep they are. Do not go and look yourself.
+SCRAP 2: The -1 of an empty hook annoyed me for a week. Then I tried it on a single pot.
+    class Pot:
+        def __init__(self, n, left, right):
+            self.n = n
+            self.left = left
+            self.right = right
+    
+    def most(pot):
+        if pot is None:
+            return 0
+        return max(pot.n, most(pot.left), most(pot.right))
+    
+    top = Pot(5, Pot(7, None, None), Pot(2, None, None))
+    print(most(top))
+SCRAP 3:
+    if node is None:
+        return ___
+    return 1 + ___(height(___), height(___))
+DEEP: Each side knows its own depth. Take the deeper one and add one link to reach it. A single plant is 0 and both its sides are empty, so an empty side has to be -1. Then it comes out. Plant 1 to 7 in that order and each hangs to the right of the last. One long string.
+ANSWER 1
+    def height(node):
+        if node is None:
+            return -1
+        return 1 + max(height(node.left), height(node.right))
+WRONG: counts plants, which is one more than the links / goes down one side only / adds the two sides together
+DONE: "Two. And six. The same seeds. Sorry, seeds, my fault."
+
+== FLOOR 3
+GLIM 1: The 9 went brown. One line tries to take it out.
+[leap] planks: "[4, [2, []]]" "[4, [9, [2, []]]]" "[4, []]" right 2 why: `lift` hands up the 2. Nobody ties it on without `row[1] =`.
+    def lift(chain):
+        return chain[1]
+    row = [4, [9, [2, []]]]
+    lift(row[1])
+    print(row)
+GLIM 2: I handed up the 2 and nobody took it. The 9 is still there.
+"This one went brown. The little one under it did not."
+JOB: Write `remove(node, key)`. The brown one never has two branches tonight. Its one branch, or nothing, takes its place. A missing key changes nothing. Return the plant on this hook now. `prune` uses it.
+  node: the plant on this hook, or `None` | key: the number of the brown one | prune: plants, removes one, shows the rest
+STARTER
+    def remove(node, key):
+        pass
+SCRAP 1: I used to cut first and look after. Then I learned to ask who was holding it.
+SCRAP 2: Go down the way you planted, tying back what comes up. When you find it, hand up its branch.
+    class Pot:
+        def __init__(self, n, under):
+            self.n = n
+            self.under = under
+    
+    def take(pot, n):
+        if pot is None:
+            return None
+        if pot.n == n:
+            return pot.under
+        pot.under = take(pot.under, n)
+        return pot
+    
+    row = Pot(4, Pot(9, Pot(2, None)))
+    row = take(row, 9)
+    print(row.n, row.under.n)
+SCRAP 3:
+    if node is None:
+        return ___
+    if key < node.key:
+        node.left = remove(___, key)
+    elif key > node.key:
+        ...
+    elif node.left is None:
+        return ___
+    else:
+        return ___
+    return node
+DEEP: I walk down to the brown plant the way I would look for it. Then I hand its only branch up to whoever asked, and that one ties it on. Its own branches come along. If both sides are empty, I hand up `None`. The smallest plant on any side is the one that hangs as far left as I can go.
+ANSWER 1
+    def remove(node, key):
+        if node is None:
+            return None
+        if key < node.key:
+            node.left = remove(node.left, key)
+        elif key > node.key:
+            node.right = remove(node.right, key)
+        elif node.left is None:
+            return node.right
+        else:
+            return node.left
+        return node
+WRONG: cuts the whole branch off with the brown plant / forgets that the branch may hang on the left / hands the branch up, and nobody ties it on
+DONE: "It moved up a hook and never dropped a leaf."
+
+== BEACON
+"My father planted this one. It is holding up two others."
+JOB: Mend `remove`: a plant with two branches loses one. Copy the smallest key from the right side onto that plant, then remove it from the right side. The rest already works. `prune` uses it.
+  node: the plant on this hook, or `None` | key: the number of the old one | prune: plants, removes one, shows the rest
+STARTER
+    def remove(node, key):
+        if node is None:
+            return None
+        if key < node.key:
+            node.left = remove(node.left, key)
+        elif key > node.key:
+            node.right = remove(node.right, key)
+        elif node.left is None:
+            return node.right
+        else:
+            return node.left
+        return node
+ANSWER 1
+    def remove(node, key):
+        if node is None:
+            return None
+        if key < node.key:
+            node.left = remove(node.left, key)
+        elif key > node.key:
+            node.right = remove(node.right, key)
+        elif node.left is None:
+            return node.right
+        elif node.right is None:
+            return node.left
+        else:
+            small = node.right
+            while small.left is not None:
+                small = small.left
+            node.key = small.key
+            node.right = remove(node.right, small.key)
+        return node
+WRONG: hands up the left branch and drops the right one / looks for a right side that is not there / leaves the small one hanging, so it is there twice / takes the first plant on the right, not the smallest / drops what was hanging under the small one
+DONE: "Everything still hangs. Thank you, old thing. Sorry, old thing."
+
+== RETURN 1 A lost cellist
+"Left, right, they said. This case is heavy. Which door, please?"
+JOB: Every door leads to a `left` and a `right` one, or `None`. `follow(root, turns)` goes `left` for each `L` and `right` for each `R`. Return the `key` of the door you reach. No door there: `None`.
+  root: the first door, or `None` | turns: a word like `LR`, or `""`
+STARTER
+    def follow(root, turns):
+        
+ANSWER 1
+    def follow(root, turns):
+        for turn in turns:
+            if root is None:
+                return None
+            if turn == "L":
+                root = root.left
+            else:
+                root = root.right
+        if root is None:
+            return None
+        return root.key
+WRONG: walks on through a door that is not there / stays where it is when a door is missing
+DONE: "I hear a flute. A bad one. That is us."
+
+== RETURN 2 A bookkeeper
+"Today I pay the middle ones. Take the others off the wall."
+JOB: Each bill has a `key`, smaller ones `left`, bigger ones `right`. `keep(root, low, high)` takes off every bill below `low` or above `high`. Return the top bill that is left, or `None`. `read` lists them.
+  root: the top bill, or `None` | low: the smallest bill to pay | high: the biggest bill to pay
+STARTER
+    def keep(root, low, high):
+        
+ANSWER 1
+    def keep(root, low, high):
+        if root is None:
+            return None
+        if root.key < low:
+            return keep(root.right, low, high)
+        if root.key > high:
+            return keep(root.left, low, high)
+        root.left = keep(root.left, low, high)
+        root.right = keep(root.right, low, high)
+        return root
+WRONG: throws away the good bills under a bad one / cleans both sides and never ties them back on / hands up a side without looking through it first / takes off the bills of exactly `low` and `high`
+DONE: "The big ones are in a drawer. I hear them."
+
+== RETURN 3 A race clerk
+"Everybody knows who won. Who came second? Third? Nobody asks."
+JOB: Each runner has a time in `key`, faster ones `left`, slower ones `right`, no two the same. `ranked(root, k)` returns the time in place `k`. Place 1 is fastest. Fewer than `k` runners: `None`.
+  root: the top runner, or `None` | k: the place, 1 for the winner
+STARTER
+    def ranked(root, k):
+        
+ANSWER 1
+    def times(root):
+        if root is None:
+            return []
+        return times(root.left) + [root.key] + times(root.right)
+    
+    def ranked(root, k):
+        found = times(root)
+        if k > len(found):
+            return None
+        return found[k - 1]
+WRONG: looks for a place where nobody finished / counts the places from 0 / writes the top one down before the faster ones on its left
+DONE: "Somebody run and tell her. She has already gone home."

@@ -1,0 +1,55 @@
+In line for a test browser: 4 before you. It starts by itself, please don't start it twice.
+10 houses, 2 at once, 3:20:49 AM
+plays      65-strings 195s [18 64 53 46]
+plays      65-names 210s [42 56 59 41]
+plays      65-variables 182s [37 52 57 28]
+plays      65-first 190s [47 54 42 37]
+plays      65-booleans 178s [38 58 45 27]
+plays      65-conditions 184s [27 59 44 38]
+plays      65-sequences 182s [26 57 48 33]
+plays      65-loops 205s [61 65 39 31]
+plays      65-functions 193s [43 56 43 33]
+plays      65-types 204s [38 60 52 36]
+
+10 of 10 play to the end, 10 with nothing wrong. 1338 s. /private/tmp/claude-501/s/257038339302/scratchpad/words/b2/list.md
+198 sentences in 10 houses. RED: 43. Tip to mouth: half within 5.4 cm, the worst 7.5 cm.
+| 65-booleans | light 2 | glim | Anything that is not empty and not `0` counts as yes. Write a whole qu | its tail crosses arm |
+| 65-conditions | street | owner | Grandpa is asleep, so I am the bridge. Clunk. | covers 508 dots of our lantern for 0.5 s |
+| 65-first | light 1 | glim | A comma stands between two things. I put both on one line. | its tail crosses our lantern, its tail crosses a lamp |
+| 65-first | light 1 | glim | What goes on the sign? | its tail crosses our lantern |
+| 65-first | light 1 | glim | The space between them comes with the comma. | its tail crosses our lantern |
+| 65-first | light 2 | glim | You first. Count it in your head and type both lines. | its tail crosses our lantern |
+| 65-first | light 2 | glim | Enter makes a new line here. When you're done, hold `⌘` and press `Ent | its tail crosses our lantern, its tail crosses arm |
+| 65-first | light 3 | glim | There is a new sign, `#`. I read it differently. What will the sign sa | its tail crosses our lantern |
+| 65-first | light 3 | glim | After a `#` I stop reading. That line is only for people. | its tail crosses an answer on the house |
+| 65-first | light 3 | glim | A note tells you when one of us is wrong. | its tail crosses our lantern |
+| 65-functions | light 2 | glim | Enter makes a new line here. When you're done, hold `⌘` and press `Ent | its tail crosses line 1 of the code |
+| 65-loops | light 2 | glim | Enter makes a new line here. When you're done, hold `⌘` and press `Ent | its tail crosses arm, its tail crosses night |
+| 65-names | light 1 | glim | First I hang the word up and tie a name to it. | its tail crosses our lantern |
+| 65-names | light 1 | glim | What goes on the sign? | its tail crosses our lantern |
+| 65-names | light 1 | glim | With quotes I say the word. Without, I say its value, what hangs there | its tail crosses our lantern |
+| 65-names | light 2 | glim | The name stands left of the `=`. Its value, what hangs there, stands r | its tail crosses our lantern |
+| 65-names | light 2 | glim | Enter makes a new line here. When you're done, hold `⌘` and press `Ent | its tail crosses our lantern |
+| 65-names | light 3 | glim | Look closely. What lands on the sign? | its tail crosses our lantern |
+| 65-names | light 3 | glim | Big S and small s are two names. Nobody hung up a `stop`. | its tail crosses our lantern |
+| 65-names | light 3 | glim | To me every name is fine. Pick one that people understand. | its tail crosses our lantern |
+| 65-sequences | light 2 | glim | Enter makes a new line here. When you're done, hold `⌘` and press `Ent | its tail crosses arm |
+| 65-sequences | light 2 | glim | Your program puts the whole row on the sign, and nobody asked for that | its tail crosses arm |
+| 65-sequences | light 3 | glim | From the back I count -1, -2, -3. So -1 is the last one. | its tail crosses line 1 of the code |
+| 65-strings | street | owner | Five dead bulbs and nobody to talk to. Over. | covers 511 dots of our lantern for 0.4 s |
+| 65-strings | light 1 | glim | I am Glim. I say whatever is between the quotes. | its tail crosses our lantern |
+| 65-strings | light 2 | glim | Carry me through. I start at the top line. | its tail crosses our lantern |
+| 65-strings | light 2 | glim | Where do I go next? | its tail crosses our lantern |
+| 65-strings | light 2 | glim | What goes on the sign? | its tail crosses our lantern |
+| 65-strings | light 2 | glim | One print, one line. An empty print leaves an empty line. | its tail crosses our lantern |
+| 65-strings | light 2 | glim | Enter makes a new line here. When you're done, hold `⌘` and press `Ent | its tail crosses our lantern |
+| 65-strings | light 3 | glim | `\"` puts a quote mark up. `\n` starts a new line. | its tail crosses our lantern |
+| 65-types | light 1 | glim | Quotes mean say exactly this. Without them, a name gives its value. | its tail crosses night |
+| 65-types | light 2 | glim | Enter makes a new line here. When you're done, hold `⌘` and press `Ent | its tail crosses arm |
+| 65-variables | light 1 | glim | The hook hangs as high as its number. The water is 0. | its tail crosses our lantern |
+| 65-variables | light 1 | glim | What do I hang up? | its tail crosses our lantern |
+| 65-variables | light 1 | glim | The star means times. Below 0 is wet. | its tail crosses our lantern |
+| 65-variables | light 2 | glim | Right side first, with the old number. Then the hook moves. Find a nig | its tail crosses our lantern |
+| 65-variables | light 2 | glim | Where it hung before, I have already forgotten. | its tail crosses our lantern |
+| 65-variables | light 2 | glim | Enter makes a new line here. When you're done, hold `⌘` and press `Ent | its tail crosses our lantern |
+| 65-variables | light 3 | glim | Two hooks now. You stand on `hook`. | its tail crosses our lantern |

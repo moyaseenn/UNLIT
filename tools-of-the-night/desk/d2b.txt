@@ -1,0 +1,716 @@
+
+=================== 66-queues The Pump Room (Rosalba)
+
+--- floor0 [own] function
+ GLIM A `deque` is a list that is open at both ends.
+ CARRY  [[4,1,"value","Tess","Raj"],[6,1,"value","Uri","Mia"]]  
+    from collections import deque
+    line = deque(["Mia", "Raj"])
+    line.append("Tess")
+    print(line.popleft())
+    line.append("Uri")
+    print(line.popleft())
+ GLIM They join at the back. `popleft` takes the one in front.
+ ASK They all say they were here first. One of them was.
+ JOB Write `served(log)`. A name joins the back of the line. `NEXT` gives water to whoever is in front, if anybody is. Return the names that got water, in that order.
+ GIVEN log=names and `NEXT`, as it happened
+ STARTER
+    from collections import deque
+    
+    def served(log):
+        waiting = deque()
+        pass
+ N>  served(["Ana", "Ben", "NEXT", "Cleo", "NEXT"]) => ["Ana","Ben"]
+ N>  served(["NEXT", "Dov", "Ana", "NEXT"]) => ["Dov"]
+ ANSWER
+    from collections import deque
+    
+    def served(log):
+        waiting = deque()
+        had = []
+        for word in log:
+            if word == "NEXT":
+                if waiting:
+                    had.append(waiting.popleft())
+            else:
+                waiting.append(word)
+        return had
+ SLIPS serves whoever came last, and the first one is still standing there | calls somebody forward when nobody is there | returns the ones still waiting, not the ones who got water
+ SCRAP
+    from collections import deque
+    boats = deque(["Otter", "Gull"])
+    for tide in range(3):
+        if boats:
+            print(boats.popleft(), "sails")
+        else:
+            print("empty harbour")
+  n1 Keep two lists. One for who is waiting, one for who has had theirs.
+  n2 A `NEXT` with nobody there does nothing. Ask `if waiting:` before you call anybody.
+  n3 if word == ___: ⏎     if ___: ⏎         had.append(___) ⏎ else: ⏎     waiting.append(___)
+ DEEP A stack gives back the newest. A queue gives back the one who has waited longest. That is the whole difference. You add at the back with `append` and take from the front with `popleft()`. A plain list can do it with `pop(0)`, but then everybody behind shuffles up one place. In a long line, that is a lot of shuffling.
+ DONE No elbows. Not one. I rather miss the elbows.
+
+--- floor1 [own] function
+ GLIM Everybody wears the minute they came. One leaves every minute.
+ TOY Leave these four waiting: 2, 2, 3, 3.  goal="[2, 2, 3, 3]" 
+    from collections import deque
+    line = deque()
+    for minute in range({{3|1..6}}):
+        for person in range({{1|1..3}}):
+            line.append(minute)
+        line.popleft()
+    print(list(line))
+ GLIM `list(line)` makes a plain list of the line, front first.
+ ASK One jug a minute. The pump will not be hurried.
+ JOB Write `minutes(arrivals)`. Every minute, the new people join the back of the line. Then the front person gets water. Return one name for each minute, or `None` for a minute with nobody there.
+ GIVEN arrivals=who comes, one list for each minute
+ STARTER
+    from collections import deque
+    
+    def minutes(arrivals):
+        waiting = deque()
+        pass
+ N>  minutes([["Ana", "Ben"], ["Cleo"], []]) => ["Ana","Ben","Cleo"]
+ N>  minutes([["Ana"], [], ["Ben", "Dov"]]) => ["Ana",null,"Ben"]
+ ANSWER
+    from collections import deque
+    
+    def minutes(arrivals):
+        waiting = deque()
+        served = []
+        for group in arrivals:
+            for name in group:
+                waiting.append(name)
+            if waiting:
+                served.append(waiting.popleft())
+            else:
+                served.append(None)
+        return served
+ SLIPS says nothing about an empty minute, so the list comes out too short | calls somebody forward when nobody is there | serves everybody the moment they come in | serves the first of each minute and forgets who is still waiting
+ SCRAP
+    from collections import deque
+    shelf = deque(["fig"])
+    for box in [["nut", "pear"], []]:
+        print("a box with", len(box), "in it")
+        for thing in box:
+            shelf.append(thing)
+    print(list(shelf))
+  n1 A minute has two halves. First they come in. Then somebody drinks.
+  n2 An empty minute is still a minute. I left those out once, and my whole night came out short.
+  n3 for group in arrivals: ⏎     for name in ___: ⏎         waiting.append(___) ⏎     if ___: ⏎         ___ ⏎     else: ⏎         ___
+ DEEP The pump goes by the clock, not by the crowd. So the outer loop goes round once for every minute, however many people come. The inner loop lets in everybody from that minute. Whoever is not served stays in the line and is still there next time round. You do not have to remember them. The line does that.
+ DONE There was one minute with nobody. I said next anyway.
+
+--- floor2 [own] function
+ GLIM Two children, one swing. Raj wants three turns.
+ LEAP    ["Raj\n[['Tess', 1]]","Tess\n[['Raj', 2]]","Tess\n[['Raj', 3]]"] R1 Raj went to the back, with one turn less than before.
+    from collections import deque
+    swing = deque([["Raj", 3], ["Tess", 1]])
+    name, turns = swing.popleft()
+    swing.append([name, turns - 1])
+    name, turns = swing.popleft()
+    print(name)
+    print(list(swing))
+ GLIM I put him back with one less. Less, or it never ends.
+ ASK One man, six jugs. Behind him, a girl with a cup.
+ JOB Write `filled(line)`. Each turn, the front person fills one jug. Anybody with more to fill goes to the back. The others go home. Return who filled a jug at each turn, in order.
+ GIVEN line=a name and jugs, one or more
+ STARTER
+    from collections import deque
+    
+    def filled(line):
+        waiting = deque(line)
+        pass
+ N>  filled([["Dov", 6], ["Mia", 1], ["Ana", 2]]) => ["Dov","Mia","Ana","Dov","Ana","Dov","Dov","Dov","Dov"]
+ N>  filled([["Ana", 2], ["Ben", 2], ["Cleo", 1]]) => ["Ana","Ben","Cleo","Ana","Ben"]
+ ANSWER
+    from collections import deque
+    
+    def filled(line):
+        waiting = deque(line)
+        turns = []
+        while waiting:
+            name, jugs = waiting.popleft()
+            turns.append(name)
+            if jugs > 1:
+                waiting.append([name, jugs - 1])
+        return turns
+ SLIPS puts them back in front, so the man with six jugs never moves | sends them to the back once more, with no jug left to fill | sends everybody home after one jug
+ SCRAP
+    from collections import deque
+    cats = deque([["Sox", 3], ["Pip", 1]])
+    while cats:
+        name, bites = cats.popleft()
+        print(name, "eats", bites, "in one go")
+  n1 Take the front one. Fill one jug. Then decide, back of the line or home.
+  n2 They go back with one less to fill. I forgot the one less, and never got to bed.
+  n3 while ___: ⏎     name, jugs = ___ ⏎     turns.append(___) ⏎     if jugs > ___: ⏎         waiting.append([___, ___]) ⏎ return ___
+ DEEP Nobody gets everything at once. Everybody gets a little, again and again, until they are done. That way a small job never has to wait for a huge one to finish. It is also how one machine can seem to do a hundred things together. It takes the front one, gives it a moment, and sends it to the back.
+ DONE She had drunk it before she reached the door.
+
+--- beacon [own] function
+ ASK Two jugs each, one at a time. Who is still here?
+ JOB Write `still_here(arrivals)`. Each minute people join the back, then the front one fills a jug. After one jug they go to the back, after two they leave. Return a list of the line, front first.
+ GIVEN arrivals=who comes each minute, every name once
+ STARTER
+    from collections import deque
+    
+    def still_here(arrivals):
+        pass
+ N>  still_here([["Ana", "Ben"], [], ["Cleo"]]) => ["Ben","Cleo"]
+ N>  still_here([["Ana"], ["Ben", "Cleo"], []]) => ["Cleo","Ben"]
+ ANSWER
+    from collections import deque
+    
+    def still_here(arrivals):
+        waiting = deque()
+        once = set()
+        for group in arrivals:
+            for name in group:
+                waiting.append(name)
+            if waiting:
+                name = waiting.popleft()
+                if name not in once:
+                    once.add(name)
+                    waiting.append(name)
+        return list(waiting)
+ SLIPS sends them home after one jug | returns the deque itself, not a plain list of who is in it | sends them to the back for ever, however many jugs they have | calls somebody forward when nobody is there
+ DONE Ben, Cleo. And after them, I suppose. Well. Me.
+
+--- return0 [66-queues/b0] function WHO A tram driver
+ ASK Full platform, empty seats. One of us is doing it wrong.
+ JOB Write `shuttle(events, seats)`. A name joins the line. Each `BUS` takes up to `seats` people from the front, and leaves even if nobody gets on. Return one list of names for every `BUS`.
+ GIVEN events=names and `BUS`, in order | seats=seats on every bus
+ STARTER
+    def shuttle(events, seats):
+        
+ N>  shuttle(["A", "B", "C", "BUS", "D", "BUS"], 2) => [["A","B"],["C","D"]]
+ N>  shuttle(["BUS", "A", "BUS"], 3) => [[],["A"]]
+ ANSWER
+    from collections import deque
+    
+    def shuttle(events, seats):
+        line = deque()
+        trips = []
+        for e in events:
+            if e == "BUS":
+                bus = []
+                while line and len(bus) < seats:
+                    bus.append(line.popleft())
+                trips.append(bus)
+            else:
+                line.append(e)
+        return trips
+ SLIPS takes riders with pop, so the newest arrival boards first | never checks for an empty line, so a bus with spare seats crashes | leaves out a bus that took nobody
+ DONE One of them left empty. I sang in that one.
+
+--- return1 [own] function WHO A bridge keeper
+ ASK One narrow bridge. Both sides are honking. One is a goat.
+ JOB Write `cross(left, right)`. The front of `left` goes over first, then the front of `right`, and so on in turns. When one side is empty, the other keeps going. Return everybody in the order they cross.
+ GIVEN left=waiting on the left, front first | right=waiting on the right, front first
+ STARTER
+    def cross(left, right):
+        pass
+ N>  cross(["cart", "tram"], ["goat"]) => ["cart","goat","tram"]
+ N>  cross(["cart"], ["goat", "bike", "drum"]) => ["cart","goat","bike","drum"]
+ ANSWER
+    from collections import deque
+    
+    def cross(left, right):
+        a = deque(left)
+        b = deque(right)
+        over = []
+        while a or b:
+            if a:
+                over.append(a.popleft())
+            if b:
+                over.append(b.popleft())
+        return over
+ SLIPS goes home as soon as one side is empty | waves somebody over from a side where nobody is left | lets one whole side over before the other gets a turn
+ DONE The goat went second and has written to the mayor.
+
+--- return2 [own] function WHO A grandmother
+ ASK I tell two, they each tell two. Who hears it last?
+ JOB Write `news(first, calls)`. People make their calls in the order they heard, each going down their own list, if they have one. Hearing it again changes nothing. Return everybody who hears it, in order.
+ GIVEN first=who knows it first | calls=for each caller, a list of names
+ STARTER
+    def news(first, calls):
+        pass
+ N>  news("Ana", {"Ana": ["Ben", "Cleo"], "Ben": ["Dov"]}) => ["Ana","Ben","Cleo","Dov"]
+ N>  news("Ana", {"Ana": ["Ben", "Cleo"], "Ben": ["Cleo", "Ana"], "Cleo": ["Dov"]}) => ["Ana","Ben","Cleo","Dov"]
+ ANSWER
+    from collections import deque
+    
+    def news(first, calls):
+        line = deque([first])
+        heard = [first]
+        while line:
+            caller = line.popleft()
+            for name in calls.get(caller, []):
+                if name not in heard:
+                    heard.append(name)
+                    line.append(name)
+        return heard
+ SLIPS only counts people once they call, so somebody hears it twice | lets whoever heard it last call first | looks for a list that somebody does not have
+ DONE And she says she knew already. She always knew already.
+
+=================== 66-debug The Pipe Doctor (Dr Voss)
+
+--- floor0 [own] function
+ GLIM It says it can find a cat. Catch it out.
+ TOY Put one cat where it will not find it.  goal="cats in there: 1\nit says: False" 
+    def has_cat(pets):
+        for pet in pets:
+            if pet == "cat":
+                return True
+            return False
+    pets = [{{"cat"|"cat","dog","owl"}}, {{"dog"|"cat","dog","owl"}}, {{"owl"|"cat","dog","owl"}}]
+    print("cats in there:", pets.count("cat"))
+    print("it says:", has_cat(pets))
+ GLIM I leave at the first `return` I meet. The rest stays unread.
+ ASK My machine says this wall is healthy. The wall disagrees.
+ JOB `first_leak(pipes)` should return the position of the first pipe that goes `drip`, counting from 0, or `-1` if none does. On some walls it is right. Find out why, and mend it.
+ GIVEN pipes=the sound of each pipe
+ STARTER
+    def first_leak(pipes):
+        for i, sound in enumerate(pipes):
+            if sound == "drip":
+                return i
+            return -1
+ N>  first_leak(["hum", "knock", "drip"]) => 2
+ N>  first_leak(["drip", "hum"]) => 0
+ ANSWER
+    def first_leak(pipes):
+        for i, sound in enumerate(pipes):
+            if sound == "drip":
+                return i
+        return -1
+ SLIPS takes the `-1` out, so a dry wall gets no answer at all | says the same thing with an `else`, and still leaves after one pipe | listens to the end and keeps the last drip, not the first
+ SCRAP
+    def first_big(nums):
+        for n in nums:
+            if n > 9:
+                return n
+        return 0
+    
+    print(first_big([3, 12]))
+    print(first_big([3, 4]))
+  n1 Do not test with the wall that works. Take the smallest one that does not, and walk it by finger.
+  n2 How many pipes has it heard when it says `-1`? Look at how far in that line stands.
+  n3 for i, sound in enumerate(pipes): ⏎     if ___: ⏎         return ___ ⏎ return ___
+ DEEP One good answer proves very little. This one is right whenever the first pipe drips, so it fooled everybody. Look for the smallest wall that makes it wrong. Two pipes are enough. Then follow the lines with your finger, one by one, and stop where it stops. The fault is standing right there.
+ DONE Two. Behind the stove. Nobody ever looks behind the stove.
+
+--- floor1 [own] function
+ GLIM Two trays, two plates. One cake goes on the first of each.
+ LEAP    ["[['cake'], []]\n[['cake'], []]","[['cake'], ['cake']]\n[['cake'], []]","[['cake'], ['cake']]\n[['cake'], ['cake']]"] R1 `* 2` hangs one list in two places. It does not make another.
+    trays = [[]] * 2
+    plates = [[], []]
+    trays[0].append("cake")
+    plates[0].append("cake")
+    print(trays)
+    print(plates)
+ GLIM One list can hang in two places. Touch it once, both change.
+ ASK One knock, in room 1. My notebook writes it everywhere.
+ JOB `notebook(rooms, heard)` should return one list for every room. Each pair in `heard` is a room, counting from 0, and a sound. The sound belongs in that room's list and nowhere else. Mend it.
+ GIVEN rooms=how many rooms | heard=pairs, a room and a sound
+ STARTER
+    def notebook(rooms, heard):
+        pages = [[]] * rooms
+        for room, sound in heard:
+            pages[room].append(sound)
+        return pages
+ N>  notebook(3, [[1, "knock"]]) => [[],["knock"],[]]
+ N>  notebook(2, [[0, "drip"], [1, "hiss"], [0, "knock"]]) => [["drip","knock"],["hiss"]]
+ ANSWER
+    def notebook(rooms, heard):
+        pages = [[] for _ in range(rooms)]
+        for room, sound in heard:
+            pages[room].append(sound)
+        return pages
+ SLIPS makes one page before the loop and hangs that same one everywhere | copies the page once, then still hangs that one copy everywhere | starts the page again at every sound, so the first drip is lost
+ SCRAP
+    bags = []
+    for _ in range(2):
+        bags.append([])
+    bags[0].append("fig")
+    print(bags)
+  n1 The line that shows the trouble is innocent. It went wrong before the first knock.
+  n2 Make a fresh list for every room, one at a time. `_` is a name for a number nobody needs.
+  n3 pages = [] ⏎ for _ in range(___): ⏎     pages.append(___)
+ DEEP Count the lists, not the brackets. `[[]] * 3` makes one list and hangs it in three places, so what you write in one shows up in all of them. A `[]` made fresh on every trip gives three real ones. The trouble shows at `append`, but it was made further up. It often is.
+ DONE It was only the neighbour. She wants her ladder back.
+
+--- floor2 [own] function
+ GLIM Two rules, one number at a time. I compare what they say.
+ CARRY  [[4,1,"road"],[4,3,"road"]]  
+    for n in [12, 4, 7]:
+        old = n > 5
+        new = n > 9
+        if old != new:
+            print("look at", n)
+            break
+    print("done")
+ GLIM Where they agree, I learn nothing. So I go on.
+ ASK Two rules for a sick wall. I want to hear them argue.
+ JOB Old rule: a wall is sick when its numbers add up to under 10. New rule: it is sick when one number is 0. Write `first_split(walls)`. Return the first wall where they disagree, or `None`.
+ GIVEN walls=lists of numbers, one per pipe
+ STARTER
+    def first_split(walls):
+        pass
+ N>  first_split([[5, 6], [9, 0, 8], [2, 3]]) => [9,0,8]
+ N>  first_split([[3, 0], [3, 4], [0, 20]]) => [3,4]
+ ANSWER
+    def first_split(walls):
+        for wall in walls:
+            old = sum(wall) < 10
+            new = 0 in wall
+            if old != new:
+                return wall
+        return None
+ SLIPS only catches the old rule missing one, never the new rule | calls a wall that adds up to exactly 10 sick | gives up after one wall, the way the leak finder did
+ SCRAP
+    for word in ["oar", "sea", "harbour"]:
+        long = len(word) > 4
+        hissing = "s" in word
+        print(word, long, hissing, long != hissing)
+  n1 Ask both rules about the same wall. Keep both answers before you compare anything.
+  n2 `!=` between two yes or no answers means they disagree. It does not say who is right.
+  n3 for wall in walls: ⏎     old = ___ < 10 ⏎     new = 0 in ___ ⏎     if ___ != ___: ⏎         return ___ ⏎ return ___
+ DEEP To find out whether two programs do the same, a wall where they agree is worth nothing. You need one where they disagree. That is what a good test is. So do not try what ought to work. Try what might be embarrassing. Exactly the limit. A zero. An empty list. A number below nothing.
+ DONE I have walked past that wall for thirty years.
+
+--- beacon [own] function
+ ASK The gauge says the water is up here. My feet are dry.
+ JOB `high(levels)` should return a list: the highest level, then how many times the water was that high. A level below the street is less than 0. Two things are wrong.
+ GIVEN levels=at least one number, in centimetres
+ STARTER
+    def high(levels):
+        best = 0
+        times = 0
+        for level in levels:
+            if level > best:
+                best = level
+            if level == best:
+                times += 1
+        return [best, times]
+ N>  high([-2, -5, -2]) => [-2,2]
+ N>  high([-6, -3, -3]) => [-3,2]
+ ANSWER
+    def high(levels):
+        best = levels[0]
+        times = 0
+        for level in levels:
+            if level > best:
+                best = level
+                times = 0
+            if level == best:
+                times += 1
+        return [best, times]
+ SLIPS keeps the old count when the water climbs higher | still starts at 0, so no deep water is ever the highest | guesses a very low start, and some water is lower
+ DONE So it is down there. My feet knew all along.
+
+--- return0 [own] function WHO A museum guard
+ ASK We were shut. A man with a pass walked straight in.
+ JOB `entry(open_now, ticket, pass_card)` should return `True` when the museum is open and the visitor has a ticket, or a pass card, or both. When it is shut, nobody gets in. Mend it.
+ GIVEN open_now=`True` when the museum is open | ticket=`True` if they have one | pass_card=`True` if they have one
+ STARTER
+    def entry(open_now, ticket, pass_card):
+        return open_now and ticket or pass_card
+ N>  entry(False, False, True) => false
+ N>  entry(True, False, True) => true
+ ANSWER
+    def entry(open_now, ticket, pass_card):
+        return open_now and (ticket or pass_card)
+ SLIPS wants both, so nearly everybody stands outside | puts parentheses where I had them anyway
+ DONE Shut is shut. Even for the man with the sandwiches.
+
+--- return1 [own] function WHO A furniture mover
+ ASK Two boxes marked KITCHEN. It finds the same one twice.
+ JOB `labels(tags)` should return the position of every box that has a tag, counting from 0, in order. An empty tag is `""`, and that box is left out. Boxes may share a tag. Mend it.
+ GIVEN tags=what is written on each box
+ STARTER
+    def labels(tags):
+        found = []
+        for tag in tags:
+            if tag != "":
+                found.append(tags.index(tag))
+        return found
+ N>  labels(["KITCHEN", "", "KITCHEN"]) => [0,2]
+ N>  labels(["BATH", "", "KITCHEN"]) => [0,2]
+ ANSWER
+    def labels(tags):
+        found = []
+        for i, tag in enumerate(tags):
+            if tag != "":
+                found.append(i)
+        return found
+ SLIPS counts the boxes nobody wrote on | stops naming a box twice by leaving the second one behind
+ DONE Now I see why they own two kettles.
+
+--- return2 [own] function WHO A windowsill gardener
+ ASK I pulled out every weed. Two stood together. One still does.
+ JOB `weeded(row)` should return the plants without any `weed`, the others in the same order. When two weeds stand side by side, one stays behind. Find out why, and mend it.
+ GIVEN row=what grows in the window box
+ STARTER
+    def weeded(row):
+        for plant in row:
+            if plant == "weed":
+                row.remove("weed")
+        return row
+ N>  weeded(["bean", "weed", "weed", "pea"]) => ["bean","pea"]
+ N>  weeded(["weed", "bean", "weed", "pea"]) => ["bean","pea"]
+ ANSWER
+    def weeded(row):
+        good = []
+        for plant in row:
+            if plant != "weed":
+                good.append(plant)
+        return good
+ SLIPS goes back for one more weed, and there may be more than one | counts the places first, and then there are fewer of them
+ DONE One bean and one pea. It was mostly weeds, then.
+
+=================== 66-workshop The Stuck Lift (Fenna)
+
+--- floor0 [own] function
+ GLIM I have not run yet. Do this one by hand.
+ SET Limit 8. Crates 2, 7, 3 and 3. Who rides?   
+ GLIM Now you know what it should say. Find where I part from it.
+ ASK It holds eight. It says so. Then it refuses eight.
+ JOB `board(crates, limit)` should return the crates that get in, in order. One that would take the lift over `limit` stays out, and the next one is tried. Two lines are wrong.
+ GIVEN crates=weights, in the order they come | limit=what the lift can carry
+ STARTER
+    def board(crates, limit):
+        total = 0
+        inside = []
+        for crate in crates:
+            if fits(total, crate, limit):
+                inside.append(crate)
+            total += crate
+        return inside
+    
+    def fits(total, crate, limit):
+        return total + crate < limit
+ N>  board([3, 4, 1], 8) => [3,4,1]
+ N>  board([5, 6, 2], 8) => [5,2]
+ ANSWER
+    def board(crates, limit):
+        total = 0
+        inside = []
+        for crate in crates:
+            if fits(total, crate, limit):
+                inside.append(crate)
+                total += crate
+        return inside
+    
+    def fits(total, crate, limit):
+        return total + crate <= limit
+ SLIPS mends the limit, but still weighs the crates left on the landing | weighs the right crates, but refuses a lift that is exactly full | shuts the doors at the first crate that does not fit
+ SCRAP
+    coins = 5
+    bag = []
+    for price in [4, 3, 1]:
+        if price <= coins:
+            bag.append(price)
+            coins -= price
+        print(price, bag, coins)
+  n1 Print `total` on every trip. The first number you did not expect has a line to blame.
+  n2 Full is not too full. And a crate on the landing weighs nothing in the lift.
+  n3 if fits(total, crate, limit): ⏎     inside.append(crate) ⏎     ___ += ___
+ DEEP Do night 1 by hand and write down the total after each crate. Then look at mine. Where the two first differ, that is the place. Night 1 and night 2 fail for different reasons, so mend one and run again. Wrong in a new way is good news. It means the first fault is gone.
+ DONE It took all eight. Here, have some soup.
+
+--- floor1 [own] function
+ GLIM Four presses. Somebody pressed nine twice.
+ LEAP    ["4 2\nFalse","4 4\nTrue","4 3\nTrue"] R2 A set keeps one 9, and the 4 was in there already.
+    calls = [9, 4, 9, 6]
+    once = set(calls)
+    once.add(4)
+    print(len(calls), len(once))
+    print(9 in once)
+ GLIM One of each. But a set promises nothing about the order.
+ ASK Nine, then four, then nine again. I was quite sick.
+ JOB Deeper floors have bigger numbers. `stops(calls, here)` should return the called floors deeper than `here`, the nearest first, each one once. Two things are wrong.
+ GIVEN calls=every floor button that was pressed | here=the floor the lift is at
+ STARTER
+    def below(calls, here):
+        return [call for call in calls if call > here]
+    
+    def stops(calls, here):
+        route = below(calls, here)
+        route.sort(reverse=True)
+        return route
+ N>  stops([6, 9, 4], 3) => [4,6,9]
+ N>  stops([9, 4, 9, 2], 3) => [4,9]
+ ANSWER
+    def below(calls, here):
+        return [call for call in calls if call > here]
+    
+    def stops(calls, here):
+        return sorted(set(below(calls, here)))
+ SLIPS gets the order right and stops twice at the same floor | trusts a set to be in order, and a set never promised that | forgets where the lift is, and calls at floors behind it
+ SCRAP
+    seats = [7, 2, 7]
+    print(sorted(seats))
+    print(sorted(seats, reverse=True))
+    print(len(seats), len(set(seats)))
+  n1 Right floors? Right number of times? Right order? Three questions. Ask them one after another.
+  n2 A set forgets the order. So drop the doubles first, and sort last.
+  n3 route = below(calls, here) ⏎ return ___(set(___))
+ DEEP The right floors in the wrong order look almost right, and that is worse than plain wrong. So check three things, one at a time. Are these the floors that were asked for? Is any of them there twice? Are they in order? A set has no order you can count on, even on nights when it happens to look sorted.
+ DONE Like stairs, except that I get to sit.
+
+--- floor2 [own] function
+ GLIM Two small machines, three places. I start with the innermost.
+ TOY Make it say 11.  goal="11" 
+    def double(n):
+        return n * 2
+    def add(n):
+        return n + 3
+    print({{add|add,double}}({{add|add,double}}({{double|add,double}}(1))))
+ GLIM Same machines, another order, another number. I work from the inside out.
+ ASK Two stops, then a rest. Some nights it only rests.
+ JOB `trip(calls, here)` should return the two nearest floors deeper than `here`, the nearest first. If fewer are deeper, return those. Every part works. The trip does not.
+ GIVEN calls=floors called, each only once | here=the floor the lift is at
+ STARTER
+    def trip(calls, here):
+        return below(two(sorted(calls)), here)
+    
+    def two(floors):
+        return floors[:2]
+    
+    def below(floors, here):
+        return [floor for floor in floors if floor > here]
+ N>  trip([2, 8, 5, 6], 3) => [5,6]
+ N>  trip([1, 2, 7], 3) => [7]
+ ANSWER
+    def trip(calls, here):
+        return two(below(sorted(calls), here))
+    
+    def two(floors):
+        return floors[:2]
+    
+    def below(floors, here):
+        return [floor for floor in floors if floor > here]
+ SLIPS drops the sorting, so it takes the first two pressed, not the nearest | sorts after cutting, when the nearest floor may already be gone | cuts a bigger piece until night 1 fits, and leaves the order wrong
+ SCRAP
+    ages = [9, 3, 12, 7]
+    first = ages[:2]
+    print([n for n in first if n > 8])
+    grown = [n for n in ages if n > 8]
+    print(grown[:2])
+  n1 I took all three parts to pieces, to be sure. They work. I was up all night, and unpaid.
+  n2 If you cut before you choose, you may cut off the very ones you wanted.
+  n3 near = below(___, here) ⏎ in_order = ___(near) ⏎ return ___(in_order)
+ DEEP Choose, sort, cut. Three right steps still make a wrong answer when one of them comes too early. Cut first, and the floors you wanted may be gone already. Brackets run from the inside out, so the innermost step comes first. If that is hard to follow, give each step a line and a lantern of its own.
+ DONE Oh. Something moved. Was that you, or was that us?
+
+--- beacon [own] function
+ ASK One whole trip. I pressed the button for floor four. Finally.
+ JOB `plan(calls, here)` should return every stop. First `here`, if it was called. Then the deeper floors, nearest first. Then the higher ones, nearest first. Three things are wrong.
+ GIVEN calls=floors called, each only once | here=the floor the lift is at
+ STARTER
+    def below(calls, here):
+        return sorted([floor for floor in calls if floor > here])
+    
+    def above(calls, here):
+        return sorted([floor for floor in calls if floor < here])
+    
+    def plan(calls, here):
+        return above(calls, here) + below(calls, here)
+ N>  plan([2, 6, 1, 4], 3) => [4,6,2,1]
+ N>  plan([4, 7, 2, 3], 4) => [4,7,3,2]
+ ANSWER
+    def below(calls, here):
+        return sorted([floor for floor in calls if floor >= here])
+    
+    def above(calls, here):
+        return sorted([floor for floor in calls if floor < here], reverse=True)
+    
+    def plan(calls, here):
+        return below(calls, here) + above(calls, here)
+ SLIPS rides all the way to the top before it stops on the way up | leaves without the person who is standing right there | stops at the same floor twice, going down and coming back
+ DONE Doors. Those are doors. Nobody say anything for a second.
+
+--- return0 [own] function WHO A poster printer
+ ASK The last page lands on top. Every single night.
+ JOB `pages(first, last)` should return the pages to print, from `last` down to `first`, including both. Then the pile comes out the right way round. Two things are wrong.
+ GIVEN first=the lowest page number | last=the highest page number
+ STARTER
+    def pages(first, last):
+        order = []
+        for page in range(first, last):
+            order.append(page)
+        return order
+ N>  pages(3, 6) => [6,5,4,3]
+ N>  pages(1, 2) => [2,1]
+ ANSWER
+    def pages(first, last):
+        order = []
+        for page in range(first, last + 1):
+            order.insert(0, page)
+        return order
+ SLIPS turns the pile round and still forgets the last page | has all the pages, in the order that comes out upside down | counts down and stops one page early
+ DONE Page one on top. I feel oddly important.
+
+--- return1 [own] function WHO A man with a ladder
+ ASK I turned every arrow round. Now they all point left.
+ JOB `turned(signs)` should return the signs with `RIGHT` for every `LEFT`, and `LEFT` for every `RIGHT`. Any other sign stays as it is. Mend it.
+ GIVEN signs=the words on the signs, in order
+ STARTER
+    def turned(signs):
+        out = []
+        for sign in signs:
+            if sign == "LEFT":
+                sign = "RIGHT"
+            if sign == "RIGHT":
+                sign = "LEFT"
+            out.append(sign)
+        return out
+ N>  turned(["LEFT", "RIGHT", "LEFT"]) => ["RIGHT","LEFT","RIGHT"]
+ N>  turned(["RIGHT", "STAIRS", "RIGHT"]) => ["LEFT","STAIRS","LEFT"]
+ ANSWER
+    def turned(signs):
+        out = []
+        for sign in signs:
+            if sign == "LEFT":
+                sign = "RIGHT"
+            elif sign == "RIGHT":
+                sign = "LEFT"
+            out.append(sign)
+        return out
+ SLIPS swaps the two questions, so now every arrow points right | makes a left arrow out of the stairs
+ DONE Left. No, right. No. Now you have me doing it.
+
+--- return2 [own] function WHO A father with a mop
+ ASK It ran over. The machine thinks that water is still in there.
+ JOB `bath(size, turns)` should return the water left at the end. A number below 0 lets water out. What runs over is gone at once, and an empty tub cannot get emptier. Two things are wrong.
+ GIVEN size=what the tub can hold | turns=water in or out, one after another
+ STARTER
+    def bath(size, turns):
+        water = 0
+        for turn in turns:
+            water += turn
+        return in_tub(water, size)
+    
+    def in_tub(water, size):
+        if water > size:
+            return size
+        return water
+ N>  bath(10, [8, 5, -4]) => 6
+ N>  bath(10, [3, -5, 4]) => 4
+ ANSWER
+    def bath(size, turns):
+        water = 0
+        for turn in turns:
+            water = in_tub(water + turn, size)
+        return water
+    
+    def in_tub(water, size):
+        if water > size:
+            return size
+        if water < 0:
+            return 0
+        return water
+ SLIPS mops up in time, but lets a tub hold less than nothing | only looks at the tub once, when everything has long run over
+ DONE Then the missing three are in my shoes.

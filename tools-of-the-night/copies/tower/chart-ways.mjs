@@ -1,0 +1,7 @@
+import { chromium } from 'playwright'
+const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1366, height: 768 } })
+p.on('pageerror', e => console.log('pageerror', e.message)); await p.goto('http://127.0.0.1:4183/dev/chart.html?pick=cogwick&hold&lit=.5', { waitUntil: 'load' }); await p.waitForFunction(() => window.ready, null, { timeout: 120000 })
+console.log(await p.evaluate(async () => { const m = await import('/src/world/chart.ts'), t = window.table, ids = Object.keys(t.isles), out = []; for (const a of ids) for (const b of ids) if (a !== b) { const s = performance.now(), w = m.course(t.isles[a], t.isles[b]), ms = performance.now() - s; let far = 0, turn = 0; w.forEach((q, i) => { if (i) far += q.distanceTo(w[i - 1]) }); out.push(`${a} ${b} points ${w.length} far ${far.toFixed(1)} least ${Math.min(...w.map(q => m.water(q.x, q.z))).toFixed(2)} ${ms.toFixed(1)} ms`) } return out.join('\n') }))
+const pairs = [['saltwick', 'cogwick'], ['cogwick', 'dawnwick'], ['deepwick', 'starwick'], ['starwick', 'foxwick']]
+for (const [a, c] of pairs) { await p.evaluate(([a, c]) => { const t = window.table; t.picked = null; t.put(a); window.go(c, 0); for (let i = 0; i < 60; i++) window.draw(0.016) }, [a, c]); await p.screenshot({ path: `/private/tmp/claude-501/s/257038339302/scratchpad/look/way-${a}-${c}.png` }) }
+await b.close()

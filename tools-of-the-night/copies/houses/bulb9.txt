@@ -1,0 +1,23 @@
+In line for a test browser: 4 before you. It starts by itself, please don't start it twice.
+
+=== .cache/look.mjs .cache/small/ten 65-conditions near:7.4:3.6:9 street:21 dark
+.cache/small/ten/65-conditions-near_7_4_3_6_9.png
+.cache/small/ten/65-conditions-street_21.png
+.cache/small/ten/65-conditions-dark.png
+    (34 s)
+
+=== tools/fronts/edges.mjs saltwick --url http://127.0.0.1:4175 --at 65-names,65-conditions,65-sequences,65-functions,65-types,saltwick-1-rest
+65-names Ferry Office
+   FALLS  y 5.52  x -5.04 to -3.52, 0.92 m out, front at z 1.24: 6 of 6 drops go through, 5.52 m down
+65-functions The Fare Machine
+   FALLS  y 1.24  x -0.68 to 1.08 (mirrored), 0.20 m out, front at z 0.26: 7 of 7 drops go through, 1.24 m down
+   FALLS  y 1.08  x 1.48 to 3.08 (mirrored), 0.47 m out, front at z 0.54: 6 of 6 drops go through, 1.08 m down
+   FALLS  y 1.08  x 1.48 to 3.08 (mirrored), 0.47 m out, front at z 0.54: 6 of 6 drops go through, 1.08 m down
+5 places, 37 edges that look like ledges, 4 of them wrong
+exit 1
+    (16 s)
+
+=== tools/fronts/names.mjs saltwick --url http://127.0.0.1:4175 --at 65-names,65-conditions,65-sequences,65-functions,65-types,saltwick-1-rest
+5 houses, every name and every face is free
+    (18 s)
+finished

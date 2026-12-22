@@ -1,0 +1,2 @@
+{"x0":165,"y0":118,"x1":395,"y1":190,"free":true,"cost":96,"side":"down","bend":0.3,"long":197}
+{"x0":172,"y0":136,"x1":402,"y1":190,"free":true,"cost":93,"side":"down","bend":0.65,"long":189}

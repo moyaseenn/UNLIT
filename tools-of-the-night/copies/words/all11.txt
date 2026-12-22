@@ -1,0 +1,22 @@
+In line for a test browser: 14 before you. It starts by itself, please don't start it twice.
+[6,85.35,85.94999999999999]
+till document.querySelector('.says')?.showing?.()?.open after 0 ticks
+till document.querySelector('.says')?.showing?.()?.open after 36 ticks
+till document.querySelector('.says')?.showing?.()?.open after 132 ticks
+till !!document.querySelector('.answer textarea') after 24 ticks
+till !!document.querySelector('.answer textarea') after 0 ticks
+till document.querySelector('.says')?.showing?.()?.open after 216 ticks
+["With quotes I say the word. Without, I say its value, what hangs there.",true]
+till document.querySelector('.says')?.showing?.()?.open NEVER
+[null,false]
+[6,85.35]
+till game.stage.glim.up after 138 ticks
+["Tomorrow it is something else, and the label still says `sock`."]
+[6,85.35]
+till game.stage.glim.up after 48 ticks
+boat = "SOUP"
+print(passenger)
+print("SAILS ON")
+print(boat)
+["Line 1 says `SOUP` without quotes, and nothing has that name yet.",null]
+film ended 0

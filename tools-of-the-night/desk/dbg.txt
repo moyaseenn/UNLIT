@@ -1,0 +1,357 @@
+66-debug · Find the failing case
+why it matters: How could a function pass with one score but fail on a longer list? What would you look for in a trace, and what input would test the fix?
+the thought: "Point to the earliest difference between the expected and observed behavior. Explain which new input would distinguish a real repair from a lucky pass."
+  Bug: A defect that causes unexpected behavior.
+  Trace: A record of what runs and how values change.
+  Alias: Another name that refers to the same object.
+
+== 66-debug/0 · Trace the missed reading · guided · function
+  old words (never copy): Repair `first_bad`. It should return the position of the first negative reading in `values`, or -1 if there is none. Trace the given code by hand on `[5, 4, -2]` first: which lines run, and where does it stop?
+  example:
+      def has_cat(pets):
+          for pet in pets:
+              if pet == "cat":
+                  return True
+              return False
+      
+      print(has_cat(["dog", "cat"]))
+    gives "False"
+  starter:
+      def first_bad(values):
+          for i, v in enumerate(values):
+              if v < 0:
+                  return i
+              return -1
+    night: call first_bad([5, 4, -2]) · wants 2
+    night: call first_bad([]) · wants -1
+    night: call first_bad([-1, 3]) · wants 0
+    night: call first_bad([0, 2, 7]) · wants -1
+    night: call first_bad([6, -3, -7]) · wants 1
+  answer:
+      def first_bad(values):
+          for i, v in enumerate(values):
+              if v < 0:
+                  return i
+          return -1
+
+== 66-debug/1 · Separate the bins · guided · function
+  old words (never copy): Repair `bins(n, events)`. Return `n` lists. Each `[index, parcel]` adds the parcel only to that bin. All indexes are valid. Keep arrival order.
+  example:
+      trays = [[]] * 2
+      plates = [[] for _ in range(2)]
+      trays[0].append("cake")
+      plates[0].append("cake")
+      print(trays)
+      print(plates)
+    gives "[['cake'], ['cake']]\n[['cake'], []]"
+  starter:
+      def bins(n, events):
+          out = [[]] * n
+          for i, code in events:
+              out[i].append(code)
+          return out
+    night: call bins(2, [[1, "A"]]) · wants [[],["A"]]
+    night: call bins(3, [[0, "P"], [2, "Q"], [0, "S"]]) · wants [["P","S"],[],["Q"]]
+    night: call bins(1, [[0, "Z"]]) · wants [["Z"]]
+    night: call bins(0, []) · wants []
+    night: call bins(3, []) · wants [[],[],[]]
+  answer:
+      def bins(n, events):
+          out = [[] for _ in range(n)]
+          for i, code in events:
+              out[i].append(code)
+          return out
+
+== 66-debug/2 · Expose a false alarm · guided · function
+  old words (never copy): The sensor reports a fault when the sum of `values` is zero. It should report a fault whenever the list contains a zero. Return whether these rules give different answers, including for an empty list.
+  example:
+      for bag in [[2, 3], [5], []]:
+          old_rule = sum(bag) >= 5
+          new_rule = 5 in bag
+          print(bag, old_rule != new_rule)
+    gives "[2, 3] True\n[5] False\n[] False"
+  starter:
+      def disagrees(values):
+          pass
+    night: call disagrees([4, -4]) · wants true
+    night: call disagrees([0]) · wants false
+    night: call disagrees([0, 3]) · wants true
+    night: call disagrees([]) · wants true
+    night: call disagrees([5, -3]) · wants false
+    night: call disagrees([0, -2, 2]) · wants false
+  answer:
+      def disagrees(values):
+          old_rule = sum(values) == 0
+          new_rule = 0 in values
+          return old_rule != new_rule
+
+== 66-debug/3 · Detect an average bug · recall · function
+  old words (never copy): A broken dashboard divides the total score by the number of different scores. The right average divides by the number of entries. Return whether the two averages differ. For an empty list return `False`.
+  starter:
+      def wrong(scores):
+          pass
+    night: call wrong([1, 2, 2]) · wants true
+    night: call wrong([]) · wants false · (An empty list)
+    night: call wrong([0, 0]) · wants false · (Only zeros)
+    night: call wrong([-1, -1, 2]) · wants false · (A negative number among the values)
+    night: call wrong([1, 3, 5]) · wants false · (Numbers in rising order)
+    night: call wrong([0, 0, 1]) · wants true · (Zeros and one positive score)
+    night: call wrong([-3, -3]) · wants true · (Only negative numbers)
+  answer:
+      def wrong(scores):
+          if not scores:
+              return False
+          return sum(scores) / len(scores) != sum(scores) / len(set(scores))
+
+== 66-debug/4 · Fix a quality check · solo · function
+  old words (never copy): Repair `all_clear`. Return whether every item in `scores` is at least `limit`. An empty batch passes.
+  starter:
+      def all_clear(scores, limit):
+          for score in scores:
+              if score < limit:
+                  return False
+              return True
+          return True
+    night: call all_clear([9, 2, 10], 5) · wants false
+    night: call all_clear([4, 4], 4) · wants true · (The same value repeated)
+    night: call all_clear([], 8) · wants true · (An empty list)
+    night: call all_clear([0, 8], 3) · wants false · (Zero among the values)
+    night: call all_clear([6, 7, 8], 5) · wants true · (Numbers in rising order)
+  answer:
+      def all_clear(scores, limit):
+          for score in scores:
+              if score < limit:
+                  return False
+          return True
+
+-- 66-debug/b0 · Count the good days · help · function
+  old words (never copy): Repair `good_days`. `eggs` lists how many eggs a hen laid each day, and `goal` is a number of eggs. Return how many days she laid at least that many. An empty list gives 0. Trace the given code on `[5, 2, 6]` with `goal` 4, and watch what `count` has on each trip.
+  starter:
+      def good_days(eggs, goal):
+          for n in eggs:
+              count = 0
+              if n >= goal:
+                  count += 1
+          return count
+    night: call good_days([5, 2, 6], 4) · wants 2
+    night: call good_days([], 3) · wants 0
+    night: call good_days([4, 4], 4) · wants 2
+    night: call good_days([7, 1], 5) · wants 1
+    night: call good_days([1, 2], 9) · wants 0
+    night: call good_days([8, 9, 10], 8) · wants 3
+  answer:
+      def good_days(eggs, goal):
+          count = 0
+          for n in eggs:
+              if n >= goal:
+                  count += 1
+          return count
+  slip: leaves count = 0 inside the loop, so only the last day can count
+  slip: moves count = 0 up but indents return under for, so it stops after day one
+  slip: writes > goal, so a day of exactly goal eggs is not counted
+
+-- 66-debug/b1 · Find the last late bus · recall · function
+  old words (never copy): Repair `last_late`. `delays` is how many minutes each bus was late, in the order they came. A bus with a delay above 0 was late, and a delay below 0 means it came early. Return the position of the last late bus, counting from 0, or -1 if no bus was late.
+  starter:
+      def last_late(delays):
+          for i, d in enumerate(delays):
+              if d > 0:
+                  return i
+          return -1
+    night: call last_late([0, 3, 0, 5, 0]) · wants 3
+    night: call last_late([]) · wants -1
+    night: call last_late([0, 0]) · wants -1
+    night: call last_late([2]) · wants 0
+    night: call last_late([4, 0, 0]) · wants 0
+    night: call last_late([1, 1, 1]) · wants 2
+    night: call last_late([0, -2, 0]) · wants -1
+  answer:
+      def last_late(delays):
+          last = -1
+          for i, d in enumerate(delays):
+              if d > 0:
+                  last = i
+          return last
+  slip: returns at the first late bus, which ends the function early
+  slip: starts last at 0, so a day with no late bus gives 0
+  slip: walks back with a range that stops at 1, so position 0 is skipped
+  slip: indents return last under for, so only the first bus is looked at
+
+-- 66-debug/b2 · Keep each round's score · recall · function
+  old words (never copy): Repair `running`. Each item in `rounds` is a pair `[red, blue]`: the points two teams scored in one round. Return a list with the total so far, `[red, blue]`, after each round.
+  starter:
+      def running(rounds):
+          score = [0, 0]
+          out = []
+          for red, blue in rounds:
+              score[0] += red
+              score[1] += blue
+              out.append(score)
+          return out
+    night: call running([[2, 1], [0, 3]]) · wants [[2,1],[2,4]]
+    night: call running([]) · wants []
+    night: call running([[5, 5]]) · wants [[5,5]]
+    night: call running([[1, 0], [1, 0], [1, 0]]) · wants [[1,0],[2,0],[3,0]]
+    night: call running([[0, 0], [3, 2]]) · wants [[0,0],[3,2]]
+    night: call running([[4, 1], [0, 2], [6, 0]]) · wants [[4,1],[4,3],[10,3]]
+  answer:
+      def running(rounds):
+          score = [0, 0]
+          out = []
+          for red, blue in rounds:
+              score[0] += red
+              score[1] += blue
+              out.append(score.copy())
+          return out
+  slip: appends score itself, so every place in out is the same list
+  slip: starts from the first round, so an empty list crashes
+  slip: saves a copy before adding the round, so each total is one round behind
+  slip: saves score under a second name and appends that, which is still one list
+
+-- 66-debug/b3 · Catch the rules disagreeing · recall · function
+  old words (never copy): An old rule calls a basket heavy when its weights add up to more than 10. A new rule calls it heavy when it holds more than 3 items. Return the first basket in `baskets` where one rule says heavy and the other does not, or `None` if there is none.
+  starter:
+      def first_split(baskets):
+          
+    night: call first_split([[2, 3], [6, 7], [1]]) · wants [6,7]
+    night: call first_split([]) · wants null
+    night: call first_split([[1, 1, 1, 1]]) · wants [1,1,1,1]
+    night: call first_split([[4, 4, 4, 4], [11]]) · wants [11]
+    night: call first_split([[5, 5], [1, 2, 3]]) · wants null
+    night: call first_split([[2, 9], [9, 9]]) · wants [2,9]
+    night: call first_split([[], [0, 0, 0, 0, 0]]) · wants [0,0,0,0,0]
+  answer:
+      def first_split(baskets):
+          for basket in baskets:
+              old_rule = sum(basket) > 10
+              new_rule = len(basket) > 3
+              if old_rule != new_rule:
+                  return basket
+          return None
+  slip: writes >= 10, so weights of exactly 10 count as heavy
+  slip: keeps looking after a match, so it gives the last basket that splits
+  slip: only checks one way of disagreeing: heavy by weight but not by count
+  slip: indents return None under for, so only the first basket is tried
+
+-- 66-debug/b4 · Find the best game total · place · function
+  old words (never copy): Repair `best_total`. A game takes points away for every mistake, so a total can be far below 0. It should return the highest number in `totals`, which always holds at least one. The given code is right for some lists and wrong for others.
+  starter:
+      def best_total(totals):
+          best = 0
+          for t in totals:
+              if t > best:
+                  best = t
+          return best
+    night: call best_total([3, -2, 5]) · wants 5
+    night: call best_total([-4, -1, -7]) · wants -1
+    night: call best_total([6]) · wants 6
+    night: call best_total([-3]) · wants -3
+    night: call best_total([0, -2]) · wants 0
+    night: call best_total([2, 8, 8, 1]) · wants 8
+    night: call best_total([-150, -120]) · wants -120
+    night: call best_total([-1500, -1200]) · wants -1200
+    night: call best_total([-3000000, -2000000]) · wants -2000000
+    night: call best_total([-8000000000000, -9000000000000]) · wants -8000000000000
+  answer:
+      def best_total(totals):
+          best = totals[0]
+          for t in totals:
+              if t > best:
+                  best = t
+          return best
+  slip: starts best at 0, so a list of only negative totals gives 0
+  slip: starts best at -100, which still beats a list of bigger losses
+  slip: starts best at -1000, a guess at a low enough number
+  slip: starts best at -999999999, a bigger guess, but a total can be lower still
+  slip: indents return under for, so it gives back the first total
+
+-- 66-debug/b5 · Raise the prices · exit · function
+  old words (never copy): Repair `raised`. It should return a new list with `extra` added to every price in `prices`. The list `prices` itself must stay as it was.
+  starter:
+      def raised(prices, extra):
+          out = prices
+          for i in range(len(out)):
+              out[i] += extra
+          return out
+    night: call raised([3, 5], 2) · wants [5,7]
+    night: with old = [3, 5] · call [raised(old, 2), old] · wants [[5,7],[3,5]]
+    night: with old = [] · call [raised(old, 4), old] · wants [[],[]]
+    night: with old = [1, 2, 3] · call [old, raised(old, 1)] · wants [[1,2,3],[2,3,4]]
+    night: call raised([0, 9, 4], 3) · wants [3,12,7]
+    night: with a = [7, 1] · call [raised(a, 5), raised(a, 5)] · wants [[12,6],[12,6]]
+  answer:
+      def raised(prices, extra):
+          out = prices.copy()
+          for i in range(len(out)):
+              out[i] += extra
+          return out
+  slip: saves prices under a second name, which is the same list
+  slip: makes the copy after the loop, when prices has already changed
+  slip: adds to the loop name p, which never changes the list
+
+-- 66-debug/b6 · Repair the admission check · recall · function
+  old words (never copy): Repair `entry`. The museum is open when `open_now` is True. Return True only if the museum is open and the visitor has a `ticket` or a `pass_card`, or both. If the museum is closed nobody gets in. All three inputs are Booleans.
+  starter:
+      def entry(open_now, ticket, pass_card):
+          return open_now and ticket or pass_card
+    night: call entry(True, False, True) · wants true
+    night: call entry(True, True, False) · wants true
+    night: call entry(False, False, True) · wants false
+    night: call entry(False, True, False) · wants false
+    night: call entry(False, True, True) · wants false
+    night: call entry(True, False, False) · wants false
+    night: call entry(True, True, True) · wants true
+    night: call entry(False, False, False) · wants false
+  answer:
+      def entry(open_now, ticket, pass_card):
+          return open_now and (ticket or pass_card)
+  slip: lets a pass bypass a closure
+  slip: requires both credentials
+  slip: refuses a visitor with both credentials
+
+-- 66-debug/b7 · Repair the score table · recall · function
+  old words (never copy): Repair `bonus`. Return a new grid where every score in `rows` goes up by `extra`. Keep `rows` unchanged. The rows can have different lengths, even zero. A bonus can be zero. Scores may be negative. No rows gives an empty grid.
+  starter:
+      def bonus(rows, extra):
+          new = rows.copy()
+          for row in new:
+              for i in range(len(row)):
+                  row[i] += extra
+          return new
+    night: call bonus([[3, 5], [7]], 1) · wants [[4,6],[8]]
+    night: with scores = [[2, 3], [4]] · call [bonus(scores, 2), scores] · wants [[[4,5],[6]],[[2,3],[4]]]
+    night: call bonus([[], [1]], 3) · wants [[],[4]]
+    night: call bonus([], 1) · wants []
+    night: call bonus([[-1], [-5, 7]], 2) · wants [[1],[-3,9]]
+    night: call bonus([[1], [2, 3]], 0) · wants [[1],[2,3]]
+  answer:
+      def bonus(rows, extra):
+          out = []
+          for row in rows:
+              out.append([score + extra for score in row])
+          return out
+  slip: copies the outer list but edits each shared row
+  slip: leaves the bonus at one point
+  slip: drops rows with no scores
+
+-- 66-debug/b8 · Repair the duplicate labels · recall · function
+  old words (never copy): Repair `labels`. The list `tags` has box codes. Give back one list of all their positions, in order from 0, with a gap wherever the code is empty text. Leave that index out of the result. Two boxes can share a code that is not empty. An empty list stays empty.
+  starter:
+      def labels(tags):
+          result = []
+          for code in tags:
+              if code != "":
+                  result.append(tags.index(code))
+          return result
+    night: call labels(["A", "", "B"]) · wants [0,2]
+    night: call labels(["A", "A", "B"]) · wants [0,1,2]
+    night: call labels([]) · wants []
+    night: call labels(["", ""]) · wants []
+    night: call labels(["Q", "Z", "Q", ""]) · wants [0,1,2]
+    night: call labels(["", "T", "", "T"]) · wants [1,3]
+  answer:
+      def labels(tags):
+          return [i for i, tag in enumerate(tags) if tag != ""]
+  slip: keeps returning the first position for repeated codes
+  slip: numbers only the boxes with labels
+  slip: keeps empty codes

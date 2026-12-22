@@ -1,0 +1,11 @@
+In line for a type check, test run or packing: 2 before you. It starts by itself, please don't start it twice.
+
+ RUN  v5.1.2 /Users/yaseenmo/Developer/unlit-try/live/words
+
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  07:06:03
+   Duration  109.91s (tests 74%, transform 25%, import 1%)
+
+ended 0

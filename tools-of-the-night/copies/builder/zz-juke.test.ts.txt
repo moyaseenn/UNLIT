@@ -1,0 +1,29 @@
+import { writeFileSync } from 'node:fs'
+import { Group, MeshBasicMaterial, type Mesh } from 'three'
+import { it } from 'vitest'
+it('moves', async () => {
+  const { sites } = await import('../src/world/sites')
+  const out: string[] = [], i = 3, l = { s: 40, y: 0, x: 40, z: 0, tx: 1, tz: 0 }
+  const mat = new MeshBasicMaterial(), folk: unknown[] = []
+  const w = {
+    clock: 0, folk, paint: { solid: mat }, kid: { light: null },
+    ink: new Proxy({ glyphs: { width: (t: string) => t.length * 0.6, get: () => ({ x0: 0, x1: 0.5, y0: 0, y1: 0.7, u0: 0, u1: 1, v0: 0, v1: 1 }) } } as Record<string, unknown>, { get: (o, k) => (k in o ? o[k as string] : k === 'follow' ? () => mat : mat) }),
+    out: (_l: unknown, x: number, y: number, z: number) => [x, y, z], person: () => { const f = { yaw: 0, pose: 'idle', pace: 0, look: null, zone: 0, handle: { set() {} }, tall: 1.7 }; folk.push(f); return f }, stand() {}, goodbye() {},
+  }
+  const made = sites['build-65-4']!.make(w as never, l as never, i)
+  let t: Awaited<ReturnType<never>> | any
+  if ('next' in (made as object)) { const g = made as Generator<void, unknown>; for (;;) { const r = g.next(); if (r.done) { t = r.value; break } } } else t = made
+  let time = 0
+  const step = (s: number): void => { for (let q = 0; q < Math.round(s * 60); q++) { time += 1 / 60; t.update(1 / 60, { clock: time, camera: null, level: 5, writing: true }) } }
+  const o = { rest: async (s: number) => step(s), say() {} }, r = (n: number): string => n.toFixed(2)
+  const state = (what: string): void => { out.push(`${time.toFixed(1)} ${what}: ` + t.songs.map((s: any) => `${s.name}@${s.slot} x${r(s.mesh.position.x)} y${r(s.mesh.position.y - s.r)} z${r(s.mesh.position.z)} r${r(s.r)} up${r(s.up.y)}`).join(' | ') + ` arms ${r(t.arms[0].position.y)}${t.arms[0].visible ? '' : ' hidden'} lever ${r(t.lever.rotation.z)}`); writeFileSync('.cache/juke.txt', out.join('\n') + '\n') }
+  const rows = async (list: string[]): Promise<void> => { for (const x of list) await t.line(x, 0, o) }
+  t.night({ songs: [['Wet Shoes', 200], ['Soup', 72], ['Last Tram', 140], ['Blue Door', 185]].map(p => ({ '()': p })) }, true); state('start')
+  await t.begin(o); await t.asked('show', o); await rows([' 1  3:20  Wet Shoes', ' 2  1:12  Soup', ' 3  2:20  Last Tram', ' 4  3:05  Blue Door', 'All of it: 9:57']); step(1); state('show')
+  await t.asked('first', o); await t.asked('blue door', o); await t.asked('show', o); await rows([' 1  3:05  Blue Door', ' 2  3:20  Wet Shoes', ' 3  2:20  Last Tram', 'All of it: 8:45']); state('first, Soup gone, at once'); step(1.2); state('a second later')
+  await t.asked('drop', o); await t.asked('gull', o); const p = t.line('NOT HERE', 0, o); state('NOT HERE'); await p; state('after it')
+  await t.end(o); for (let q = 0; q < 40; q++) { step(0.25); state(`plays ${t.act?.phase ?? 'over'}`) }
+  await t.begin(o); state('new evening'); await rows(Array.from({ length: 11 }, (_, q) => `${String(q + 1).padStart(2)}  ${q + 1}:0${q % 10}  Song ${q}${q === 4 ? ' *' : ''}`)); step(1); state('eleven')
+  out.push(JSON.stringify(t.keep())); t.dispose(); out.push('gone'); void (Group as unknown as Mesh)
+  writeFileSync('.cache/juke.txt', out.join('\n') + '\n')
+}, 900_000)

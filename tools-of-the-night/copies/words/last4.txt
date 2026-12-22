@@ -1,0 +1,13 @@
+both [ 7, 98.35 ]
+65-strings 0 [[-2.35,0,1.6],-1]
+   {"keys":"EnterGo on","slip":false,"says":"Say something. Anything. The ships might still be listening. Over.","box":["up",20,642,320,748,144,503],"her":[365,491]}
+   {"keys":"EnterGo on","slip":false,"says":"I am Glim. I say whatever is between the quotes.","box":["right",350,280,662,361,717,319],"her":[365,491]}
+  NEVER document.querySelector(".says")?.showing?.()?.open
+   {"keys":"EnterLight itEscHGive me a hintEscStop writing","slip":false,"box":null,"her":[365,491]}
+65-strings 2 [[3.45,7.2,0.9],-1]
+   {"keys":"EnterGo on","slip":false,"says":"They said something back. You have the headphones. Word for word. Over.","box":["up",162,638,473,744,138,497],"her":[1238,452]}
+   {"keys":"↑turn↓turn back→the next dial","slip":false,"says":"A backslash `\\` changes what comes after it. Put FRESH between two quote marks.","box":["right",329,181,612,313,656,270],"her":[1238,463]}
+   {"keys":"↑turn↓turn back→the next dial","slip":false,"says":"A backslash `\\` changes what comes after it. Put FRESH between two quote marks.","box":["right",329,181,612,313,656,267],"her":[1238,452]}
+   {"keys":"↑turn↓turn back→the next dial","slip":false,"says":"A backslash `\\` changes what comes after it. Put FRESH between two quote marks.","box":["right",329,181,612,313,656,269],"her":[1238,452]}
+both 1538 pictures drawn in 35.6 s, 763 kept
+last ended 0 13:00:57

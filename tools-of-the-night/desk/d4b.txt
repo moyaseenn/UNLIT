@@ -1,0 +1,501 @@
+
+=================== 66-sorts The Card Printer (Lucette)
+
+--- floor0 [own] function
+ GLIM Two cups of water. I pour until they are level.
+ CARRY  [[3,2,"out"],[5,3,"road"],[3,4,"out"]]  
+    cups = [5, 1]
+    moved = True
+    while moved:
+        moved = False
+        if cups[0] > cups[1]:
+            cups = [cups[0] - 1, cups[1] + 1]
+            moved = True
+    print(cups)
+ GLIM I stop after a round where nothing moved. Not before.
+ ASK My nephew turns the wheel. He wants his turns counted.
+ JOB One turn goes along `deck` from left to right and swaps two neighbours when the left one is bigger. Turn until a whole turn swaps nothing. `turns(deck)` returns how many turns, that last one too.
+ GIVEN deck=the numbers on the cards
+ STARTER
+    def turns(deck):
+        pass
+ N>  turns([3, 1, 2]) => 2
+ N>  turns([1, 2, 3]) => 1
+ ANSWER
+    def turns(deck):
+        count = 0
+        again = True
+        while again:
+            again = False
+            count += 1
+            for i in range(len(deck) - 1):
+                if deck[i] > deck[i + 1]:
+                    deck[i], deck[i + 1] = deck[i + 1], deck[i]
+                    again = True
+        return count
+ SLIPS leaves out the last quiet turn | lets one quiet pair wipe out a swap from the same turn | takes one turn per card and never notices it was done
+ SCRAP
+    row = [2, 5, 9]
+    again = True
+    while again:
+        again = False
+        for i in range(len(row) - 1):
+            if row[i] < row[i + 1]:
+                row[i], row[i + 1] = row[i + 1], row[i]
+                again = True
+        print(row)
+  n1 Every turn starts by saying nothing has moved yet. One swap is enough to change that.
+  n2 You only find out it is finished by going round once for nothing. That one counts too.
+  n3 count = 0 ⏎ again = ___ ⏎ while again: ⏎     again = ___ ⏎     count += ___ ⏎     for i in range(___): ⏎         ...
+ DEEP One turn carries the biggest card to the far end. The others may still be in a mess, so I turn again. `again` goes back to False at the top of every turn, and any swap makes it True. If it is still False at the bottom, no two neighbours are the wrong way round. Then the whole deck is in order.
+ DONE Two turns. He told his mother nine.
+
+--- floor1 [own] function list
+ GLIM A 4 comes in from the right. Where does it stop?
+ LEAP    ["place 1 looks 2","place 1 looks 3","place 0 looks 3"] R1 I look at 9, at 5, at 2. The 2 stops me.
+    hand = [2, 5, 9]
+    j, looks = 3, 0
+    while j > 0:
+        looks += 1
+        if hand[j - 1] <= 4:
+            break
+        j -= 1
+    print("place", j, "looks", looks)
+ GLIM The look that stops me is a look too.
+ ASK The good paper I sort by hand. How many looks is that?
+ JOB Write `looks(cards)`. From the second card on, each slides left past every bigger one and stays there. It returns a list: how many cards each was compared with, the one that stopped it too.
+ GIVEN cards=numbers, in the order they were printed
+ STARTER
+    def looks(cards):
+        pass
+ N>  looks([2, 5, 3, 4]) => [1,2,2]
+ N>  looks([1, 2, 3, 4, 5]) => [1,1,1,1]
+ ANSWER
+    def looks(cards):
+        out = []
+        for i in range(1, len(cards)):
+            j = i
+            count = 0
+            while j > 0:
+                count += 1
+                if cards[j - 1] <= cards[j]:
+                    break
+                cards[j - 1], cards[j] = cards[j], cards[j - 1]
+                j -= 1
+            out.append(count)
+        return out
+ SLIPS counts only the swaps, not the card that said stop | adds a last look even at the left end, where no card is | slides a card past its twin
+ SCRAP
+    queue = [9, 7, 4]
+    for late in [8, 5]:
+        queue.append(late)
+        j = len(queue) - 1
+        while j > 0 and queue[j - 1] < queue[j]:
+            queue[j - 1], queue[j] = queue[j], queue[j - 1]
+            j -= 1
+        print(queue)
+  n1 Thursdays I sat here, fourth chair, sorting my hand like this. One new card at a time.
+  n2 A fresh count for every card. Count first, then ask if it is bigger, then slide or stop.
+  n3 for i in range(1, ___): ⏎     j = ___ ⏎     count = ___ ⏎     while j > 0: ⏎         count += 1 ⏎         if ___: ⏎             break ⏎         ... ⏎     out.append(___)
+ DEEP Everything left of the new card is in order already. So it walks left until one card is not bigger, and nobody beyond that needs a look. A deck in order costs one look a card. A deck that is backwards sends every card all the way to the front. Same cards, a very different evening.
+ DONE Flat means a good deck. Stairs means a headache.
+
+--- floor2 [own] function list rec
+ GLIM I cut a word in two and do the same to each half.
+ TOY Turn both dials until it says STOP.  goal="STOP" 
+    def turn(word):
+        if len(word) < {{5|2..5}}:
+            return word
+        mid = len(word) // 2
+        return turn(word[mid:]) + turn(word[:mid])
+    
+    print(turn({{"TOPS"|"TOPS","SPOT","OPTS","POTS"}}))
+ GLIM A piece too small to cut goes straight back. Then I join.
+ ASK Sixty cards. I cut them in two and wake my sisters.
+ JOB Finish `tidy(deck)`, without `sorted`. It cuts the deck at `len(deck) // 2`, tidies both halves the same way, down to single cards, and joins them with `merge`, which already works. Lowest first. An empty deck stays empty.
+ GIVEN deck=the numbers on the cards
+ STARTER
+    def tidy(deck):
+        pass
+    
+    def merge(a, b):
+        out = []
+        i = 0
+        j = 0
+        while i < len(a) and j < len(b):
+            if a[i] <= b[j]:
+                out.append(a[i])
+                i += 1
+            else:
+                out.append(b[j])
+                j += 1
+        return out + a[i:] + b[j:]
+ N>  tidy([5, 2, 4, 1, 3]) => [1,2,3,4,5]
+ N>  tidy([2, 9, 2]) => [2,2,9]
+ ANSWER
+    def tidy(deck):
+        if len(deck) < 2:
+            return deck
+        mid = len(deck) // 2
+        left = tidy(deck[:mid])
+        right = tidy(deck[mid:])
+        return merge(left, right)
+    
+    def merge(a, b):
+        out = []
+        i = 0
+        j = 0
+        while i < len(a) and j < len(b):
+            if a[i] <= b[j]:
+                out.append(a[i])
+                i += 1
+            else:
+                out.append(b[j])
+                j += 1
+        return out + a[i:] + b[j:]
+ SLIPS joins the halves before anybody has put them in order | never says when a deck is small enough, so I cut for ever | drops the card at the cut, every time it cuts
+ SCRAP
+    def tallest(row):
+        if len(row) == 1:
+            return row[0]
+        mid = len(row) // 2
+        left = tallest(row[:mid])
+        right = tallest(row[mid:])
+        return max(left, right)
+    
+    print(tallest([3, 8, 5]))
+  n1 One card, or none, is in order already. Say that first and you have somewhere to stop.
+  n2 I used to check what came back from the halves. Trust them. They are you, with fewer cards.
+  n3 if len(deck) < ___: ⏎     return ___ ⏎ mid = ___ ⏎ left = tidy(deck[___]) ⏎ right = tidy(deck[___]) ⏎ return merge(___, ___)
+ DEEP Take four cards. I cut them into two and two, then into single cards. A single card is always in order, so it comes straight back. Then `merge` joins one and one, and after that two and two. All the comparing happens on the way back up. Even sixty cards are only six cuts deep.
+ DONE Half the street is awake, each holding one card.
+
+--- beacon [own] function list
+ ASK The old lamplighter paid for this one. Never picked it up.
+ JOB Write `new_deck(cards)`, any of the three ways, without `sorted`. It returns them as a new deck comes: letters in alphabetical order, and within one letter the lowest number first. No cards gives `[]`.
+ GIVEN cards=a letter and a number, like `M7`
+ STARTER
+    def new_deck(cards):
+        pass
+ N>  new_deck(["M7", "L10", "L9", "M1"]) => ["L9","L10","M1","M7"]
+ N>  new_deck(["S2", "L3", "M1"]) => ["L3","M1","S2"]
+ ANSWER
+    def after(a, b):
+        if a[0] != b[0]:
+            return a[0] > b[0]
+        return int(a[1:]) > int(b[1:])
+    
+    def new_deck(cards):
+        again = True
+        while again:
+            again = False
+            for i in range(len(cards) - 1):
+                if after(cards[i], cards[i + 1]):
+                    cards[i], cards[i + 1] = cards[i + 1], cards[i]
+                    again = True
+        return cards
+ SLIPS compares them as writing, so L10 comes before L9 | looks only at the numbers, so the letters get mixed | goes along the deck once and calls it done
+ DONE New deck. I will not shuffle it. I will not.
+
+--- return0 [own] function list WHO A dance teacher
+ ASK Tall ones to the left! One round for every song.
+ JOB A round goes along `row` from left to right. Two neighbours swap when the right one is taller. Write `stand(row, songs)`. One song is one round. It returns the row after the last song.
+ GIVEN row=how tall they are, left to right | songs=how many songs the band plays
+ STARTER
+    def stand(row, songs):
+        pass
+ N>  stand([1, 3, 2, 4], 1) => [3,2,4,1]
+ N>  stand([1, 3, 2, 4], 2) => [3,4,2,1]
+ ANSWER
+    def stand(row, songs):
+        for song in range(songs):
+            for i in range(len(row) - 1):
+                if row[i] < row[i + 1]:
+                    row[i], row[i + 1] = row[i + 1], row[i]
+        return row
+ SLIPS keeps them bumping until they are in order, long after the music | sends the tall ones to the wrong end | plays one song, whatever the band was asked for
+ DONE Nearly. The band has gone home, so nearly will do.
+
+--- return1 [own] function list WHO An innkeeper
+ ASK My book and my husband's book. Some guests are in both.
+ JOB `a` and `b` are guest numbers, smallest first. Write `guests(a, b)`, without `sorted`. It returns one list, smallest first, with every number in it once, even if it comes twice in the same book.
+ GIVEN a=numbers in her book | b=numbers in his book
+ STARTER
+    def guests(a, b):
+        pass
+ N>  guests([1, 4], [2, 4, 7]) => [1,2,4,7]
+ N>  guests([2, 2, 3], []) => [2,3]
+ ANSWER
+    def guests(a, b):
+        out = []
+        while a or b:
+            if not b or (a and a[0] <= b[0]):
+                number = a.pop(0)
+            else:
+                number = b.pop(0)
+            if not out or out[-1] != number:
+                out.append(number)
+        return out
+ SLIPS drops a guest who is in both books, but not one written twice | closes both books when the first one runs out | reads one whole book, then the other, so the order is gone
+ DONE So we have been charging the plumber twice. For years.
+
+--- return2 [66-sorts/b8] function list WHO A rowing club steward
+ ASK They want their places read out. In the order they signed up.
+ JOB Write `rank(times)`. It returns each boat's place, in the order of `times`. The smallest time is place 1. Equal times share a place. Two boats in 1st means the next is 3rd.
+ GIVEN times=one time per boat, in signup order
+ STARTER
+    def rank(times):
+        
+ N>  rank([12, 9, 15]) => [2,1,3]
+ N>  rank([]) => []
+ ANSWER
+    def rank(times):
+        places = {}
+        for i, time in enumerate(sorted(times)):
+            if time not in places:
+                places[time] = i + 1
+        return [places[t] for t in times]
+ SLIPS gives ties the last of their places | skips no places after ties | loses signup order
+ DONE Last place wants to know who checked the clock.
+
+=================== 66-quick The Splitting House (Osric)
+
+--- floor0 [own] function list
+ GLIM The first bag decides. I hold every bag against it.
+ CARRY  [[5,1,"road"],[7,1,"value","[2, 3] 6","[6, 3, 2] 6"]]  
+    bags = [6, 3, 9, 2]
+    pick = bags[0]
+    light = []
+    for n in bags:
+        if n < pick:
+            light.append(n)
+    print(light, pick)
+ GLIM They stay in the order they came. Light does not mean sorted.
+ ASK The photographer wants a line. Are you shorter than Nell? Left.
+ JOB Write `split(row, pick)`. It returns one list: everybody below `pick`, then everybody equal to it, then everybody above. Inside each group they keep the order they came in.
+ GIVEN row=how many bricks tall each one is | pick=the height that decides
+ STARTER
+    def split(row, pick):
+        pass
+ N>  split([7, 2, 4, 9, 1], 4) => [2,1,4,7,9]
+ N>  split([5, 9, 5, 8, 3], 5) => [3,5,5,9,8]
+ ANSWER
+    def split(row, pick):
+        low = [n for n in row if n < pick]
+        same = [n for n in row if n == pick]
+        high = [n for n in row if n > pick]
+        return low + same + high
+ SLIPS puts everybody in order, when only the doors were asked for | always puts in one `pick`, even when there are two, or none | sends the same height through the low door
+ SCRAP
+    coins = [4, 9, 4, 1]
+    mark = 4
+    under = [c for c in coins if c < mark]
+    on = [c for c in coins if c == mark]
+    print(under)
+    print(on)
+    print(on + under)
+  n1 My own pencil mark is on that doorpost. People are under it, on it or over it.
+  n2 Three groups, then add them together. Nobody may fall in between, and nobody may be counted twice.
+  n3 low = [n for n in row if ___] ⏎ same = [n for n in row if ___] ⏎ high = [n for n in row if ___] ⏎ return ___ + ___ + ___
+ DEEP This does not put the line in order. It does one smaller thing. Everybody left of the picked one is shorter, everybody right of her is taller. Both groups may still be a mess. But if two people went left, she stands at place 2, counting from 0, and she never has to move again.
+ DONE Nell can stop moving. The rest of you cannot.
+
+--- floor1 [own] function list rec
+ GLIM I keep my pick and ask again about the smaller ones only.
+ TOY Make it say [1, 3, 4, 7].  goal="[1, 3, 4, 7]" 
+    def lower(row):
+        if row == []:
+            return []
+        pick = row[0]
+        low = [n for n in row if n < pick]
+        return lower(low) + [pick]
+    
+    print(lower([7, 4, {{9|1..9}}, {{8|1..9}}]))
+ GLIM Bigger than a pick, and you are gone. Nobody looked behind that door.
+ ASK I pick, I split. Behind each door I pick again.
+ JOB Write `line_up(row)`, without `sorted`. It returns everybody, shortest first. Pick the first and split the row around it. Then line up the shorter group and the taller group the same way. Nobody gives `[]`.
+ GIVEN row=how many bricks tall each one is
+ STARTER
+    def line_up(row):
+        pass
+ N>  line_up([5, 2, 8, 9, 1, 3]) => [1,2,3,5,8,9]
+ N>  line_up([4, 6, 4, 1]) => [1,4,4,6]
+ ANSWER
+    def line_up(row):
+        if len(row) < 2:
+            return row
+        pick = row[0]
+        low = [n for n in row if n < pick]
+        same = [n for n in row if n == pick]
+        high = [n for n in row if n > pick]
+        return line_up(low) + same + line_up(high)
+ SLIPS splits once and goes home | loses everybody who is as tall as the picked one | sends the picked one along again, so it never ends
+ SCRAP
+    def stairs(low, high):
+        if low > high:
+            return []
+        mid = (low + high) // 2
+        return stairs(low, mid - 1) + [mid] + stairs(mid + 1, high)
+    
+    print(stairs(1, 5))
+  n1 Nobody, or one person. That line is finished. Say so first.
+  n2 Split as you did downstairs, then use your own word on both sides. I should have shown somebody this.
+  n3 if len(row) < ___: ⏎     return ___ ⏎ pick = row[___] ⏎ ... ⏎ return line_up(___) + ___ + line_up(___)
+ DEEP After one split the picked one stands where she belongs, and both groups are smaller. So I do the same to the shorter ones and the same to the taller ones. Sooner or later a group has one person or nobody in it, and there is nothing left to do. Leave the same heights out of both groups.
+ DONE Would you look at that. They go up like stairs.
+
+--- floor2 [own] function
+ GLIM This row is in order before I begin. I split it anyway.
+ LEAP    ["2 left\n1 left","3 left","3 left\n2 left\n1 left"] R2 Nobody is smaller than the first. So only the pick leaves, every time.
+    row = [1, 2, 3, 4]
+    while len(row) > 1:
+        pick = row[0]
+        row = [n for n in row if n > pick]
+        print(len(row), "left")
+ GLIM I do not notice that it is in order. I ask everybody.
+ ASK Are you taller than her? Are you? I am losing my voice.
+ JOB Pick the first and ask each other one once. The shorter and the taller ones become new groups, equal ones are done. `asked(row)` returns the number of questions. `below` and `above` already work.
+ GIVEN row=how many bricks tall each one is
+ STARTER
+    def asked(row):
+        pass
+    
+    def below(row, pick):
+        return [n for n in row if n < pick]
+    
+    def above(row, pick):
+        return [n for n in row if n > pick]
+ N>  asked([3, 1, 4, 2, 5]) => 6
+ N>  asked([1, 2, 3, 4, 5]) => 10
+ ANSWER
+    def asked(row):
+        if len(row) < 2:
+            return 0
+        pick = row[0]
+        return len(row) - 1 + asked(below(row, pick)) + asked(above(row, pick))
+    
+    def below(row, pick):
+        return [n for n in row if n < pick]
+    
+    def above(row, pick):
+        return [n for n in row if n > pick]
+ SLIPS asks the picked one about herself | counts the first round and forgets what happens behind the doors | asks the same heights again behind the tall door
+ SCRAP
+    def cuts(rope):
+        if rope < 2:
+            return 0
+        half = rope // 2
+        return 1 + cuts(half) + cuts(rope - half)
+    
+    print(cuts(4))
+  n1 Nobody asks the picked one about herself. Five people, four questions, and then the doors.
+  n2 Three numbers to add. This round, then whatever the low door costs, then the tall one.
+  n3 if len(row) < ___: ⏎     return ___ ⏎ pick = ___ ⏎ return ___ + asked(below(___)) + asked(above(___))
+ DEEP If the picked one is somewhere in the middle, two short lines are left, and short lines are quick. If she is the shortest, nobody goes left and the rest stay in one long line. So with the first one picked, a line already in order is the slowest there is. Picking from the middle would mend that.
+ DONE Second in the hall, first behind the door. People argue.
+
+--- beacon [own] function list
+ ASK One of the middle ones holds the lamp. Not me. Never me.
+ JOB Shortest first, place `k` holds the lamp, counting from 0. Pick the first, split, keep the lamp's group, pick again. Stop when the pick, or a twin, holds it. `find(row, k)` returns every pick, in turn.
+ GIVEN row=how many bricks tall each one is | k=the place that holds the lamp
+ STARTER
+    def find(row, k):
+        pass
+ N>  find([6, 2, 8, 1, 9], 3) => [6,8]
+ N>  find([6, 2, 8, 1, 9], 1) => [6,2]
+ ANSWER
+    def find(row, k):
+        picked = []
+        while True:
+            pick = row[0]
+            picked.append(pick)
+            low = [n for n in row if n < pick]
+            same = [n for n in row if n == pick]
+            high = [n for n in row if n > pick]
+            if k < len(low):
+                row = low
+            elif k < len(low) + len(same):
+                return picked
+            else:
+                k -= len(low) + len(same)
+                row = high
+ SLIPS forgets that the ones left behind took places too | gives people of the same height only one place | goes through both doors, when only one of them matters
+ DONE Her. She has been asking all night. Hold it high.
+
+--- return0 [own] function list WHO A little brother
+ ASK I say higher or lower. My sister never listens.
+ JOB He says higher or lower after each guess, until she gets it. Write `silly(guesses, secret)`. It returns, in order, the guesses his earlier answers had already made impossible. The same guess twice counts. None gives `[]`.
+ GIVEN guesses=her guesses, in order | secret=his number, from 1 to 100
+ STARTER
+    def silly(guesses, secret):
+        pass
+ N>  silly([5, 8, 9, 6, 7], 7) => [9]
+ N>  silly([20, 10, 10, 25, 14], 14) => [10,25]
+ ANSWER
+    def silly(guesses, secret):
+        low = 0
+        high = 101
+        out = []
+        for guess in guesses:
+            if guess <= low or guess >= high:
+                out.append(guess)
+            elif guess < secret:
+                low = guess
+            elif guess > secret:
+                high = guess
+        return out
+ SLIPS forgets that the same guess twice is silly too | believes the silly guess, and forgets what it knew before | remembers only the last answer
+ DONE Nine. After I said lower than eight. Nine!
+
+--- return1 [own] function list WHO A choir leader
+ ASK Somebody split my choir around one singer. Nobody remembers which one.
+ JOB Write `suspects(row)`. It returns the height of every singer with only shorter ones before her and only taller ones after her, from left to right. At an end, one side is enough. None gives `[]`.
+ GIVEN row=how tall they are, left to right
+ STARTER
+    def suspects(row):
+        pass
+ N>  suspects([2, 6, 4, 7, 9]) => [2,7,9]
+ N>  suspects([2, 6, 4, 7, 3]) => [2]
+ ANSWER
+    def suspects(row):
+        out = []
+        for i in range(len(row)):
+            fits = True
+            for n in row[:i]:
+                if n >= row[i]:
+                    fits = False
+            for n in row[i + 1:]:
+                if n <= row[i]:
+                    fits = False
+            if fits:
+                out.append(row[i])
+        return out
+ SLIPS trusts the place alone, with the wrong people on both sides | asks only the two neighbours | lets a twin through, who is not shorter and not taller
+ DONE Three suspects, and each one points at the next.
+
+--- return2 [own] function WHO A boatman
+ ASK Light ones in this boat, heavy in that. Where do I cut?
+ JOB Lighter ones take one boat, heavier ones the other. Anybody exactly at the cut waits. `choose(row, a, b)` returns the cut, `a` or `b`, whose fuller boat holds fewer people. A tie gives `a`.
+ GIVEN row=how heavy everybody is | a=one place to cut | b=another place to cut
+ STARTER
+    def choose(row, a, b):
+        pass
+ N>  choose([2, 4, 6, 8, 9], 4, 6) => 6
+ N>  choose([2, 4, 6, 8, 9], 4, 8) => 4
+ ANSWER
+    def fuller(row, cut):
+        light = 0
+        heavy = 0
+        for n in row:
+            if n < cut:
+                light += 1
+            elif n > cut:
+                heavy += 1
+        return max(light, heavy)
+    
+    def choose(row, a, b):
+        if fuller(row, b) < fuller(row, a):
+            return b
+        return a
+ SLIPS asks how alike the boats are, not how full the fuller one is | gives a tie to `b` | looks at the emptier boat | puts the ones exactly at the cut in the heavy boat
+ DONE Both boats float. I had a whole speech ready.

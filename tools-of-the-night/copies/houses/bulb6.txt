@@ -1,0 +1,10 @@
+In line for a test browser: 6 before you. It starts by itself, please don't start it twice.
+
+=== .cache/words.mjs .cache/small/words2 65-names 1 92,93,120
+program: "boat = \"SOUP\"\nprint(passenger)\nprint(\"SAILS ON\")\nprint(boat)"
+before: [["0 passenger",0,-90,1]]
+0 passenger pictures 420 usually -1 -90 more than 6 dots away in 12 199,7,0 | 200,7,0 | 201,7,0 | 202,7,0 | 203,7,0 | 204,7,0 | 205,7,0 | 206,7,0
+0 boat pictures 377 usually -2 -61 more than 6 dots away in 0 
+65-names 1 WORDS LEAVE THEIR SIGN by 7 dots
+    (82 s)
+finished

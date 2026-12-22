@@ -1,0 +1,12 @@
+// one owner in the moment their light goes on: glad.mjs <port> <prefix> <id> [first tick] [ticks between] [pictures]. They cheer for 3.4 s, then they talk
+import { chromium } from '/Users/yaseenmo/Developer/unlit/node_modules/playwright/index.mjs'
+const [port, pre, id, from = '6', each = '16', n = '18'] = process.argv.slice(2), b = await chromium.launch({ args: ['--use-angle=metal'] }), p = await b.newPage({ viewport: { width: 460, height: 640 }, deviceScaleFactor: 1 }); p.on('pageerror', e => console.log('page error:', String(e.stack ?? e).slice(0, 400))); p.setDefaultNavigationTimeout(180000)
+const go = async n => { for (let left = n; left > 0; left -= 15) { await p.evaluate(k => { const w = window.game.world; w.every = k; w.drawn = 1; for (let i = 0; i < k; i++) { window.each?.(); window.tick(1 / 60) } }, Math.min(15, left)); await p.waitForTimeout(3) } }
+try {
+  await p.goto(`http://127.0.0.1:${port}/?film&full&at=${id}&go`); await p.waitForFunction('window.ready && window.tick', null, { timeout: 120000 }); await go(60)
+  await p.evaluate(() => { const st = document.createElement('style'); st.textContent = 'body *{visibility:hidden!important} canvas{visibility:visible!important}'; document.head.append(st); const w = window.game.world, c = w.camera, base = Object.getPrototypeOf(c).updateProjectionMatrix; c.updateProjectionMatrix = function () { const L = window.LENS; if (L) { const f = w.island.strip.frame(L.s), a = L.who.at; this.position.set(a.x - f.tz * L.d + f.tx * L.side, a.y + L.up, a.z + f.tx * L.d + f.tz * L.side); this.lookAt(a.x, a.y + L.aim, a.z); this.fov = L.fov ?? 32; this.updateMatrixWorld() } return base.call(this) } })
+  const i = await p.evaluate(id => { const w = window.game.world, i = w.island.lots.findIndex(q => q.id === id), l = w.lot(i); w.put(l.s + (3.45 + 1.35) * w.island.lots[i].flip); return i }, id); await go(110)
+  await p.evaluate(i => { const w = window.game.world, o = w.places[i].owner, t = o.tall ?? 1.3; window.LENS = { who: o, s: o.along ?? w.lot(i).s, d: 2.6 * t / 1.3, up: t * 0.72, aim: t * 0.62, side: 0 }; let k = 0; window.each = () => { k++; o.pose = k / 60 < 3.4 ? 'cheer' : 'talk'; o.look = w.kid.light }; w.light(i, 5) }, i)
+  await go(+from); for (let k = 0; k < +n; k++) { if (k) await go(+each); await p.screenshot({ path: `ow/${pre}-${String(k).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 86 }) }
+  console.log('done', pre, n)
+} finally { await b.close() }

@@ -1,0 +1,23 @@
+// Do the words stay on their boards while a sign or the paper moves? Writes the right program at a light, starts it, and measures in every picture how far the words of each hanging sign are from the middle of it.
+//   node .cache/words.mjs <out prefix> <id> <floor 0..2> [pictures at these ticks, 9,16,27,…]
+import { chromium } from 'playwright'
+const [out, id, f = '1', at = '1,9,16,27,40'] = process.argv.slice(2), floor = +f, port = process.env.PORT ?? 4175, when = new Set(at.split(',').map(Number))
+const b = await chromium.launch({ args: ['--use-angle=metal'] }), x = await b.newContext({ viewport: { width: 1366, height: 768 } }), p = await x.newPage(); p.setDefaultTimeout(300000); p.setDefaultNavigationTimeout(300000)
+p.on('pageerror', e => console.log('page error:', e.message)); await p.addInitScript({ path: process.cwd() + '/tools/watch/clock.js' }); await p.addInitScript(() => { if (!localStorage.__fresh) { localStorage.clear(); localStorage.__fresh = 1 } })
+await p.goto(`http://127.0.0.1:${port}/?film&at=${id}`); await p.waitForFunction(() => window.tick && window.game && !window.game.scene); await p.waitForTimeout(1500)
+const answer = await p.evaluate(async ([id, floor]) => {
+  const g = game, w = g.world, i = w.island.lots.findIndex(l => l.id === id), l = w.lot(i), flip = w.island.lots[i].flip, { shapeOf } = await import('/src/world/shape.ts'), { places } = await import('/src/content/town/all.ts'), { specOf } = await import('/src/stage/spec.ts'), here = places.get(id)
+  for (let q = 0; q < floor; q++) { const s = await specOf(here, ['floor0', 'floor1', 'floor2'][q]), want = s.task.checks[0]?.want; w.answer(i, q)?.keep(shapeOf(typeof want === 'string' ? want : 'HELLO')) } if (floor) w.light(i, floor); w.settle()
+  const s = await specOf(here, ['floor0', 'floor1', 'floor2', 'beacon'][floor]); g.book.keep(s.id, s.starter); w.put(l.s + [3.45, 3.75, -3.75, 1.9][floor] * flip, l.y + floor * 3.6); window.where = i
+  window.off = () => { const v = window.values ??= (function find(o, d) { if (!o || typeof o !== 'object' || d > 4) return null; if (o.constructor?.name === 'Values' || (o.list instanceof Map && o.made instanceof Map)) return o; for (const k of Object.keys(o)) { if (/^(w|world|game|g|scene|parent|ink|kid|folk)$/.test(k)) continue; const r = find(o[k], d + 1); if (r) return r } return null })(w.sign, 0) ?? (g.stage.values ?? null); if (!v) return null
+    const r = []; for (const [k, l] of v.list) { const m = l.group; m.updateWorldMatrix(true, false); const e = m.matrixWorld.elements, V = w.camera.position.constructor, h = l.at, q = new V(e[12], e[13], e[14]).project(w.camera), el = h.el.getBoundingClientRect(); r.push([String(k), Math.round((q.x * .5 + .5) * innerWidth - (el.left + el.width / 2)), Math.round((.5 - q.y * .5) * innerHeight - (el.top + el.height / 2)), +getComputedStyle(h.el).opacity]) } return r }
+  return s.answers[0]
+}, [id, floor])
+await p.evaluate(() => { game.world.every = 1e9; film.start() }); const tick = (k = 1) => p.evaluate(k => { const w = game.world; w.every = k; w.drawn = 1; film.tick(k) }, k)
+await tick(60); await p.evaluate(f => { void game.open(where, f) }, floor); for (let q = 0; q < 60; q++) { await p.waitForTimeout(300); await tick(20); if (q > 8 && (await p.evaluate(() => (off() ?? []).length && /Light it/.test(game.stage.el.querySelector('.keys')?.textContent ?? '')))) break } await tick(60)
+await p.evaluate(a => game.stage.editor.write(a), answer); await tick(20); console.log('program:', JSON.stringify(answer)); console.log('before:', JSON.stringify(await p.evaluate(() => off())))
+await p.keyboard.press(/⌘/.test(await p.evaluate(() => game.stage.el.querySelector('.keys')?.textContent ?? '')) ? 'Meta+Enter' : 'Enter')
+const seen = new Map(); let worst = 0
+for (let k = 1; k <= 420; k++) { await tick(1); const r = await p.evaluate(() => off()); for (const [n, dx, dy, o] of r ?? []) { if (o < .05) continue; const s = seen.get(n) ?? seen.set(n, []).get(n); s.push([k, dx, dy]) } if (when.has(k)) await p.screenshot({ path: `${out}-${String(k).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 85 }) }
+for (const [n, s] of seen) { const mid = i => s.map(q => q[i]).sort((a, b) => a - b)[s.length >> 1], mx = mid(1), my = mid(2), far = s.map(([k, a, c]) => [k, a - mx, c - my]).filter(([, a, c]) => Math.hypot(a, c) > 6); worst = Math.max(worst, ...far.map(([, a, c]) => Math.hypot(a, c))); console.log(n, 'pictures', s.length, 'usually', mx, my, 'more than 6 dots away in', far.length, far.slice(0, 8).join(' | ')) }
+console.log(id, floor, worst ? `WORDS LEAVE THEIR SIGN by ${worst.toFixed(0)} dots` : 'words stay on their signs'); await b.close()

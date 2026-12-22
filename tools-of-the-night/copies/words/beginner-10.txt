@@ -1,0 +1,5 @@
+House 10 (65-types, Lost Property), beginner 11:38, 10:37 file, typed wrong on purpose
+1 l1 gap 2 `int` for `type` -> say, Why? great. What helps? "Tonight found is 7." she sees that herself. Better: "Put type into the gap, it says the kind for you."
+2 l2 hook = 1 left -> three out of three, "that's how it should always be"
+3 l3 `if thing == int:` -> say very good ("got a no all 3 times"). Why?: "Tonight pockets is [3, "back soon", 5]." is no answer to why, and it's the only question. Needed: "3 is a number and int is the name of a kind, so they are never the same. Ask type(thing) == int."
+4 l4 found == claim asked first -> say, Why? perfect. What helps? "WRONG KIND stands on line 6, and tonight no road led there." true, but doesn't tell what to do. Better: "Ask about the type first, and only then if they are equal."

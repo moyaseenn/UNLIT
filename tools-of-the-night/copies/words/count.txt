@@ -1,0 +1,36 @@
+floor0
+141
+lines
+4 7 8 11 23
+ letters
+26 44 57 66 94
+floor1
+141
+lines
+4 8 10 13 32
+ letters
+29 47 59 70 123
+floor2
+141
+lines
+5 9 12 17 33
+ letters
+32 52 64 75 94
+beacon
+141
+lines
+5 10 13 19 38
+ letters
+34 52 66 80 103
+66-bst/beacon 38x50
+66-adt/floor2 33x47
+66-bst/floor1 32x57
+66-bst/floor2 29x44
+66-containers/beacon 29x43
+66-adt/beacon 28x56
+66-linked/beacon 27x38
+66-adt/floor1 26x61
+66-chains/floor1 25x66
+66-containers/floor2 24x44
+66-adt/floor0 23x36
+65-objects2/beacon 22x39

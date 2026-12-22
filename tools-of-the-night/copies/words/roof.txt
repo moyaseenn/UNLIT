@@ -1,0 +1,6 @@
+In line for a test browser: 1 before you. It starts by itself, please don't start it twice.
+[5,3,13.863452260475606]
+till game.stage.owner.up after 0 ticks
+[false,false,["⌘EnterLight it","EscStop writing"]]
+till [...document.querySelectorAll('.keys button')].some(b=>/big lamp|Climb|Go on/.test(b.textContent)) after 720 ticks
+["EnterLight the big lamp"]

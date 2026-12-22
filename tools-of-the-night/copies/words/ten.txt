@@ -1,0 +1,27 @@
+
+ RUN  v5.1.2 /Users/yaseenmo/Developer/unlit-try/live/words/.cache
+
+ ❯ psrc3/tests/explain/ten.test.ts (78 tests | 78 skipped) 65976ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  psrc3/tests/explain/ten.test.ts [ psrc3/tests/explain/ten.test.ts ]
+HookTimeoutError: Hook timed out in 60000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ ❯ psrc3/tests/explain/ten.test.ts:15:1
+     13|
+     14| let python: Awaited<ReturnType<typeof start>>
+     15| beforeAll(async () => { python = await start() })
+       | ^
+     16|
+     17| const FARE = 'def fare(km):\n    if km > 9:\n        return 20\n    re…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 passed | 78 skipped (79)
+   Start at  09:46:19
+   Duration  666.05s (tests 55%, transform 40%, import 5%)
+
+ten done 1

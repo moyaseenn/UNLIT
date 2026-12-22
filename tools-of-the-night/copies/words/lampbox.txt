@@ -1,0 +1,1 @@
+(() => { const w = game.world, k = w.kid.group.position, b = w.kid.lamp, l = w.lot(look.i), r = w.out(l,1,0,0), o = w.out(l,0,0,0), t=[r[0]-o[0],r[2]-o[2]]; const dx = (b[3]-k.x)*t[0]+(b[11]-k.z)*t[1]; return ['lamp right of her', dx.toFixed(2), 'up', (b[7]-k.y).toFixed(2), 'raise', w.raise, w.glim.raise, 'box', JSON.stringify(game.stage.glim.box)] })()

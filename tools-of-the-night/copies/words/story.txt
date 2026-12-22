@@ -1,0 +1,47 @@
+65-strings/floor1: Your program starts with the longest line, so the stairs stand on their head.
+65-strings/floor1: Your program puts all of it into one line, and nobody climbs one step.
+65-strings/floor1: Your program forgets the quotes on the last line.
+65-strings/floor1: Your program leaves the middle empty, and there you fall through.
+65-strings/floor2: Your program leaves the quote marks off, so nobody knows who is talking.
+65-strings/floor2: Your program puts marks inside marks, and the words end before they begin.
+65-strings/floor2: Your program leans the slash the wrong way, so it goes up on the sign.
+65-strings/floor2: Your program opens the marks and never closes them.
+65-strings/beacon: Your program leaves no empty line, so it all runs together.
+65-strings/beacon: Your program leaves the quote marks off the secret.
+65-strings/beacon: Your program forgets to say who it was at the end.
+65-names/floor1: Your program puts quotes round boat, so that is what everybody calls her.
+65-names/floor1: Your program leaves the quotes off her name, so I go looking for a SOUP.
+65-names/floor1: Your program has the name tag on the right, and I only tie it on the left.
+65-names/floor1: Your program shouts her name and never hangs it up.
+65-names/floor2: Your program types it twice, so tomorrow you mend it twice.
+65-names/floor2: Your program names it after tonight, and tomorrow it is an umbrella.
+65-names/floor2: Your program calls it x, and by tomorrow nobody knows what x was.
+65-names/floor2: Your program puts a space into the name, so I read two of them.
+65-variables/floor0: Your program adds 2 once, however many crates there are.
+65-variables/floor0: Your program writes the times sign from school, and I only know the star.
+65-variables/floor0: Your program starts above the water, so you hang in the air over the pile.
+65-variables/floor0: Your program has the 2 and the 3 the wrong way round.
+65-variables/floor0: Your program starts 2 below the water, and the sea floor is 3 below it.
+65-variables/floor0: Your program makes the pile 3 times as high, and it only starts lower.
+65-variables/floor0: Your program starts the pile at the water, and it stands on the sea floor.
+65-variables/floor0: Your program makes every crate 3 high, and they are only 2.
+65-variables/floor0: Your program takes 2 away, and every crate makes the pile higher.
+65-variables/floor0: Your program multiplies the crates by themselves. One star is enough.
+65-variables/floor0: Your program goes down to the sea floor twice.
+65-variables/floor0: Your program puts two things side by side and never says what to do.
+65-variables/floor0: Your program puts `pile` and 3 side by side and never says what to do.
+65-variables/floor1: Your program works it out and never hangs it up, so nothing moves.
+65-variables/floor1: Your program does the sum in your head, and the crate stays where it was.
+65-variables/floor1: Your program goes up first, with nothing on the hook.
+65-variables/floor1: Your program forgets where it was, so it stops at 7 every night.
+65-variables/floor2: Your program hangs lunch up after the dive, so everybody stays on the sea floor.
+65-variables/floor2: Your program has the last line the wrong way round, so lunch goes swimming.
+65-variables/floor2: Your program counts the way down for tonight, and tomorrow it is another way.
+65-variables/floor2: Your program hangs lunch up and never dives.
+65-variables/beacon: Your program writes over the first number, so both end up side by side.
+65-variables/beacon: Your program keeps the old number and then forgets to use it.
+65-variables/beacon: Your program moves Marisol first, and her own number is gone.
+65-first/floor2: Your program forgets the `#`, so I take the note for an order.
+65-first/floor2: Your program types the answer in, and nobody has worked anything out.
+65-first/floor2: Your program adds in the head and multiplies on the page.
+65-first/floor2: Your program never says who is coming, so I look for guests and find none.

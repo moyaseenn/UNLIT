@@ -1,0 +1,23 @@
+## 65-functions beacon
+   1 | def voice(loud, fog, limit):
+   2 |     if fog:
+   3 |         return loud * 2
+   4 |     if loud > limit:
+   5 |         return limit
+   6 |     return loud
+   SAY   Line 3 works out `7 * 2` and gets `14`. `10` was needed.   (line 3, 16–24, crossed-sign)
+   MORE  A `return` leaves at once. So line 4, the one with `limit`, never got its turn tonight.
+   STORY Your program leaves early in fog, before anybody asks about the limit.
+
+## 65-functions beacon
+   1 | def voice(loud, fog, limit):
+   2 |     if loud > limit:
+   3 |         return limit
+   4 |     if fog:
+   5 |         return loud * 2
+   6 |     return loud
+   SAY   Line 2 asks `loud > limit`, tonight `7 > 10`. That is a no. Down the other road, tonight comes out right.   (line 2, 8–20, wrong-hinge)
+   MORE  Ask that question yourself, out loud, with tonight's values in it.
+   STORY Your program asks about the limit too early, before `loud` is doubled.
+
+11:25:13

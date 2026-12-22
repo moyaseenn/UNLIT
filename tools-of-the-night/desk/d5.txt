@@ -1,0 +1,1047 @@
+
+=================== 66-trees The Root Cellar (Wilhelmina)
+
+--- floor0 [own] function
+ GLIM Find shoe 5. Every fork has two sides. `[]` means nothing hangs there.
+ CARRY  [[5,1,"road"],[5,2,"road"],[4,3,"value","12","3"]]  
+    fork = [8, [3, [], [5, [], []]], [12, [], []]]
+    for step in range(3):
+        shoe, left, right = fork
+        print(shoe)
+        if 5 < shoe:
+            fork = left
+        else:
+            fork = right
+ GLIM Three shoes looked at. The 12 never saw me.
+ ASK One jar, one candle, and I am eighty. Which way?
+ JOB Write `path(tree, target)`. Smaller jars hang left, bigger ones right. Start at the top and return a list of every jar you pass. Stop after `target`, or when nothing hangs there.
+ GIVEN tree=a fork `[jar, left, right]`, or `[]` for nothing | target=the number on the jar she wants
+ STARTER
+    def path(tree, target):
+        pass
+ N>  path([6, [3, [1, [], []], [4, [], []]], [9, [7, [], []], []]], 7) => [6,9,7]
+ N>  path([6, [3, [1, [], []], [4, [], []]], [9, [7, [], []], []]], 3) => [6,3]
+ ANSWER
+    def path(tree, target):
+        seen = []
+        while tree:
+            jar, left, right = tree
+            seen.append(jar)
+            if jar == target:
+                break
+            if target < jar:
+                tree = left
+            else:
+                tree = right
+        return seen
+ SLIPS finds the jar and walks on past it | stops before it writes down the jar she wanted | turns left for more and right for less
+ SCRAP
+    fork = [8, [3, [], [5, [], []]], [12, [], []]]
+    seen = []
+    while fork:
+        shoe, left, right = fork
+        seen.append(shoe)
+        fork = left
+    print(seen)
+  n1 They call it a tree, though it grows down. I took each fork apart into three names and felt better.
+  n2 This one only ever goes left. `[]` counts as no, so the loop ends when nothing hangs there.
+  n3 while tree: ⏎     jar, left, right = tree ⏎     ___.append(jar) ⏎     if jar == target: ⏎         ___ ⏎     if target < jar: ⏎         tree = ___ ⏎     else: ⏎         tree = ___
+ DEEP A fork is a list of three: the jar, everything to its left, everything to its right. Left and right are forks too, or `[]` when nothing hangs there. All of the left is smaller and all of the right is bigger. So one question tells me which side to forget, and I forget it.
+ DONE There it is, and hardly any wax gone.
+
+--- floor1 [66-trees/1] function
+ GLIM I say the letter first. Then I go down.
+ TOY Hang the letters so that it says JARS.  goal="JARS" 
+    def call(tree):
+        if tree:
+            letter, left, right = tree
+            print(letter, end="")
+            call(left)
+            call(right)
+    call(["J", [{{"S"|"A","R","S"}}, [{{"A"|"A","R","S"}}, [], []], []], [{{"R"|"A","R","S"}}, [], []]])
+ GLIM All of the left, to the very bottom. Only then the right.
+ ASK My grandson hung these back up. Read me what he did.
+ JOB Write `inorder(tree)`. The jar goes in the middle: everything on its left, then the jar, then everything on its right. The same at every fork. Return one list. Do not sort it. `[]` gives `[]`.
+ GIVEN tree=a fork `[jar, left, right]`, or `[]`
+ STARTER
+    def inorder(tree):
+        pass
+ N>  inorder([3, [7, [], []], [1, [], []]]) => [7,3,1]
+ N>  inorder([]) => []
+ ANSWER
+    def inorder(tree):
+        if not tree:
+            return []
+        key, left, right = tree
+        return inorder(left) + [key] + inorder(right)
+ SCRAP
+    def weigh(tree):
+        if not tree:
+            return 0
+        jar, left, right = tree
+        return jar + weigh(left) + weigh(right)
+    
+    crates = [5, [2, [], []], [8, [], [9, [], []]]]
+    print(weigh(crates))
+  n1 Trust the smaller call. I never did. I followed it down every time and came up dizzy.
+  n2 Mine adds numbers. Yours glues lists, so a bare end gives an empty list and the jar needs brackets.
+  n3 if not tree: ⏎     return ___ ⏎ jar, left, right = tree ⏎ return inorder(___) + [___] + inorder(___)
+ DEEP Each side of a fork is a smaller tree of the same shape. So I ask the same question of the left side, get a finished list back, put this jar after it, and glue on the list from the right side. Where a side is `[]` there is nothing to say, and I come straight back.
+ DONE That boy hangs jars the way he combs his hair.
+
+--- floor2 [own] function
+ GLIM Every number hangs between a low one and a high one.
+ LEAP    ["0 50 100\n0 20 50\n20 30 100","0 50 100\n0 20 50\n0 30 50","0 50 100\n0 20 50\n20 30 50"] R2 The 30 went left at 50. That still counts, two forks down.
+    def limits(tree, low, high):
+        if tree:
+            number, left, right = tree
+            print(low, number, high)
+            limits(left, low, number)
+            limits(right, number, high)
+    limits([50, [20, [], [30, [], []]], []], 0, 100)
+ GLIM Left brings the high end down. Right brings the low end up.
+ ASK One jar on the wrong side, and I never find it again.
+ JOB Jars are numbered 1 to 99. Finish `check`, so `ordered` returns `True` when, at every fork, everything left is smaller and everything right is bigger. Equal jars make it `False`. `[]` is `True`.
+ GIVEN tree=a fork `[jar, left, right]`, or `[]` | low=every jar in `tree` must be more | high=every jar in `tree` must be less
+ STARTER
+    def check(tree, low, high):
+        pass
+    
+    
+    def ordered(tree):
+        return check(tree, 0, 100)
+ N>  ordered([5, [2, [], [6, [], []]], [8, [], []]]) => false
+ N>  ordered([5, [2, [], [4, [], []]], [8, [], []]]) => true
+ ANSWER
+    def check(tree, low, high):
+        if not tree:
+            return True
+        jar, left, right = tree
+        return low < jar < high and check(left, low, jar) and check(right, jar, high)
+    
+    
+    def ordered(tree):
+        return check(tree, 0, 100)
+ SLIPS compares each jar only with the one right above it | forgets one of the two limits at every fork | lets two equal jars through
+ SCRAP
+    def short(tree, top):
+        if not tree:
+            return True
+        jar, left, right = tree
+        return jar < top and short(left, top) and short(right, top)
+    
+    print(short([5, [2, [], []], [8, [], []]], 9))
+    print(short([5, [2, [], []], [8, [], []]], 7))
+  n1 I looked at each jar and the one above it. All fine. One was still lost. Look further up.
+  n2 This checks one limit, all the way down. You carry two. Left changes one, right the other.
+  n3 if not tree: ⏎     return ___ ⏎ jar, left, right = tree ⏎ return low < jar < high and check(left, ___, ___) and check(right, ___, ___)
+ DEEP Say 6 hangs to the right of 2, and 2 hangs to the left of 5. Six is more than two, so that pair looks fine. But whoever wants 6 turns right at 5 and never finds it. So I carry both limits down with me. At the top they are 0 and 100, because no jar goes past those.
+ DONE I will wake him gently. He meant well.
+
+--- beacon [own] function
+ ASK I owe the old lamplighter a jar. My newest one, that winter.
+ JOB A jar has the number of its winter, smaller ones left. `owed(tree, winter)` returns the jar from `winter`, or else the closest one before it. If all are later, or there are none, return `0`.
+ GIVEN tree=a fork `[jar, left, right]`, or `[]` | winter=the winter the light was mended
+ N>  owed([30, [12, [5, [], []], [21, [], []]], [44, [37, [], []], [52, [], []]]], 37) => 37
+ N>  owed([30, [12, [5, [], []], [21, [], []]], [44, [37, [], []], [52, [], []]]], 35) => 30
+ ANSWER
+    def owed(tree, winter):
+        best = 0
+        while tree:
+            jar, left, right = tree
+            if jar <= winter:
+                best = jar
+                tree = right
+            else:
+                tree = left
+        return best
+ SLIPS returns the last jar it passed, even one from a later winter | walks past the jar from exactly that winter | takes the first jar that fits and never looks for a closer one
+ DONE Plums, then. It waits by the door with a spoon.
+
+--- return0 [66-trees/b6] function list WHO A chandelier cleaner
+ ASK The ladder reaches one row at a time. Which bulbs are those?
+ JOB Write `row(tree, k)`. Return the numbers of the bulbs that hang `k` links below the top, left to right. The top bulb is row 0. When nothing hangs that low, return `[]`.
+ GIVEN tree=a bulb `[number, left, right]`, or `[]` | k=which row, counted down from 0
+ STARTER
+    def row(tree, k):
+        
+ N>  row([5, [2, [], []], [9, [], []]], 1) => [2,9]
+ N>  row([], 0) => []
+ ANSWER
+    def row(tree, k):
+        if not tree:
+            return []
+        if k == 0:
+            return [tree[0]]
+        return row(tree[1], k - 1) + row(tree[2], k - 1)
+ SLIPS reads the right half first | keeps short branches on deeper rows | counts the root as row one
+ DONE Now nobody breathe on it until I am down.
+
+--- return1 [66-trees/b1] function WHO One of two sisters
+ ASK Same stairs, different doors. How far do we walk together?
+ JOB Smaller signs hang left. One sister walks from the top to `a`, the other to `b`. Both are there. `meet(trail, a, b)` returns the last sign they both reach. It can be `a` or `b` itself.
+ GIVEN trail=a sign `[number, left, right]`, or `[]` | a=the sign at my door | b=the sign at her door
+ STARTER
+    def meet(trail, a, b):
+        
+ N> trail = [8, [3, [1, [], []], [6, [], []]], ⏎     [10, [], []]] meet(trail, 1, 6) => 3
+ N> trail = [8, [3, [1, [], []], [6, [4, [], []], ⏎     [7, [], []]]], [10, [], [14, [13, [], []], []]]] meet(trail, 7, 4) => 6
+ ANSWER
+    def meet(trail, a, b):
+        low = min(a, b)
+        high = max(a, b)
+        while trail:
+            key, left, right = trail
+            if low <= key <= high:
+                return key
+            if high < key:
+                trail = left
+            else:
+                trail = right
+ SLIPS takes for granted that a is the smaller sign | writes <= and >=, so it walks on past a sign that is one of the two | joins the checks with or, so it goes down when only one hiker would
+ DONE This is where she turns round and waves. Every night.
+
+--- return2 [own] function WHO A goatherd
+ ASK My goats will only sit down somewhere with a view.
+ JOB `views(hill)` returns how many spots have a view. The start has one. Any other has to be higher than every spot on the way there. The same height is not enough. `[]` gives `0`.
+ GIVEN hill=a spot `[height, left, right]`, or `[]`
+ STARTER
+    def views(hill):
+        
+ N>  views([3, [5, [], []], [1, [], [4, [], []]]]) => 3
+ N>  views([4, [4, [], []], [6, [6, [], []], []]]) => 2
+ ANSWER
+    def seen(hill, top):
+        if not hill:
+            return 0
+        height, left, right = hill
+        if height > top:
+            return 1 + seen(left, height) + seen(right, height)
+        return seen(left, top) + seen(right, top)
+    
+    def views(hill):
+        if not hill:
+            return 0
+        height, left, right = hill
+        return 1 + seen(left, height) + seen(right, height)
+ SLIPS starts from height 0, so a low start gets no view | compares each spot only with the one right before it | gives a view to a spot of the same height
+ DONE They sat. One faces the wall. We respect that.
+
+=================== 66-bst The Well Garden (Kofi)
+
+--- floor0 [own] function
+ GLIM A chain of one, and a 9 that wants to hang under it.
+ CARRY  [[2,1,"road"],[2,2,"road"],[7,1,"value","[9, []]","[4, []]"]]  
+    def add(chain, n):
+        if chain == []:
+            return [n, []]
+        chain[1] = add(chain[1], n)
+        return chain
+    line = add([4, []], 9)
+    print(line)
+ GLIM Down to the empty end. Coming back, each link tied its lower half on.
+ ASK Seedlings. Somewhere on this wall, each of them has a hook.
+ JOB Finish `insert(node, key)`. Smaller keys go `left`, bigger ones `right`, until a hook is empty. A new `Plant(key)` hangs there. A repeat changes nothing. Return the plant on this hook, new or old. `wall` uses it.
+ GIVEN node=the plant on this hook, or `None` | key=the number of the seedling | wall=plants each key, shows `[key, left, right]`
+ STARTER
+    class Plant:
+        def __init__(self, key):
+            self.key = key
+            self.left = None
+            self.right = None
+    
+    
+    def insert(node, key):
+        pass
+ N> def grow(keys): ⏎     top = None ⏎     for key in keys: ⏎         top = insert(top, key) ⏎     return top ⏎  ⏎ def draw(node): ⏎     if node is None: ⏎         return [] ⏎     return [node.key, draw(node.left), ⏎             draw(node.right)] ⏎  ⏎ def wall(keys): ⏎     return draw(grow(keys)) wall([5, 3, 8, 4]) => [5,[3,[],[4,[],[]]],[8,[],[]]]
+ N> def grow(keys): ⏎     top = None ⏎     for key in keys: ⏎         top = insert(top, key) ⏎     return top ⏎  ⏎ def draw(node): ⏎     if node is None: ⏎         return [] ⏎     return [node.key, draw(node.left), ⏎             draw(node.right)] ⏎  ⏎ def wall(keys): ⏎     return draw(grow(keys)) wall([5, 3, 8, 4, 8]) => [5,[3,[],[4,[],[]]],[8,[],[]]]
+ ANSWER
+    class Plant:
+        def __init__(self, key):
+            self.key = key
+            self.left = None
+            self.right = None
+    
+    
+    def insert(node, key):
+        if node is None:
+            return Plant(key)
+        if key < node.key:
+            node.left = insert(node.left, key)
+        elif key > node.key:
+            node.right = insert(node.right, key)
+        return node
+ SLIPS makes the new plant and never ties it on | plants a repeat a second time | hands nothing back when the hook was already taken
+ SCRAP
+    class Pot:
+        def __init__(self, n):
+            self.n = n
+            self.under = None
+    
+    def hang(pot, n):
+        if pot is None:
+            return Pot(n)
+        pot.under = hang(pot.under, n)
+        return pot
+    
+    row = None
+    for n in [4, 9]:
+        row = hang(row, n)
+    print(row.n, row.under.n)
+  n1 Start with the empty hook. That is the only place where anything new is made.
+  n2 Mine has one way down. Yours has two, so ask first which way. Then tie back whatever comes up.
+  n3 if node is None: ⏎     return ___ ⏎ if key < node.key: ⏎     node.left = insert(___, key) ⏎ elif key > node.key: ⏎     ___ = insert(___, key) ⏎ return ___
+ DEEP At every hook I ask one question and send the seedling down one side. `insert` always hands back what should hang there now: the same plant, or a new one if the hook was empty. So tie what comes back onto the side you asked. Leave that out and I make the new plant, and nobody is holding it.
+ DONE And not one of them had to move over.
+
+--- floor1 [own] function
+ GLIM Two strands on the left hook, one on the right.
+ TOY Turn the strands until the program prints 3.  goal="3" 
+    fern = {{4|0..4}}
+    moss = {{3|0..4}}
+    ivy = {{4|0..4}}
+    left = 1 + max(fern, moss)
+    print(1 + max(left, ivy))
+ GLIM Shorten the short one and nothing happens. The longest side decides.
+ ASK The same seven seeds on two walls. How much rope for each?
+ JOB A link joins a plant to one right under it. Finish `height(node)`. Return how many links the longest way down from `node` has. One plant alone gives `0`. No plant, `None`, gives `-1`.
+ GIVEN node=the plant at the top, or `None` | key=the number on a plant | grow=plants each key, returns the top plant
+ STARTER
+    class Plant:
+        def __init__(self, key):
+            self.key = key
+            self.left = None
+            self.right = None
+    
+    
+    def insert(node, key):
+        if node is None:
+            return Plant(key)
+        if key < node.key:
+            node.left = insert(node.left, key)
+        elif key > node.key:
+            node.right = insert(node.right, key)
+        return node
+    
+    
+    def height(node):
+        pass
+ N> def grow(keys): ⏎     top = None ⏎     for key in keys: ⏎         top = insert(top, key) ⏎     return top height(grow([4, 2, 6, 1, 3, 5, 7])) => 2
+ N> def grow(keys): ⏎     top = None ⏎     for key in keys: ⏎         top = insert(top, key) ⏎     return top height(grow([1, 2, 3, 4, 5, 6, 7])) => 6
+ ANSWER
+    class Plant:
+        def __init__(self, key):
+            self.key = key
+            self.left = None
+            self.right = None
+    
+    
+    def insert(node, key):
+        if node is None:
+            return Plant(key)
+        if key < node.key:
+            node.left = insert(node.left, key)
+        elif key > node.key:
+            node.right = insert(node.right, key)
+        return node
+    
+    
+    def height(node):
+        if node is None:
+            return -1
+        return 1 + max(height(node.left), height(node.right))
+ SLIPS counts plants, which is one more than the links | goes down one side only | adds the two sides together
+ SCRAP
+    class Pot:
+        def __init__(self, n, left, right):
+            self.n = n
+            self.left = left
+            self.right = right
+    
+    def most(pot):
+        if pot is None:
+            return 0
+        return max(pot.n, most(pot.left), most(pot.right))
+    
+    top = Pot(5, Pot(7, None, None), Pot(2, None, None))
+    print(most(top))
+  n1 Ask both sides how deep they are. Do not go and look yourself.
+  n2 The -1 of an empty hook annoyed me for a week. Then I tried it on a single pot.
+  n3 if node is None: ⏎     return ___ ⏎ return 1 + ___(height(___), height(___))
+ DEEP Each side knows its own depth. Take the deeper one and add one link to reach it. A single plant is 0 and both its sides are empty, so an empty side has to be -1. Then it comes out. Plant 1 to 7 in that order and each hangs to the right of the last. One long string.
+ DONE Longer rope, then. Sorry about your shoes.
+
+--- floor2 [own] function
+ GLIM The 9 went brown. Two lines try to take it out.
+ LEAP    ["[4, [2, []]]\n[4, []]","[4, [9, [2, []]]]\n[4, []]","[4, [9, [2, []]]]\n[4, [2, []]]"] R2 `lift` hands up the 2. The 4 only holds it after `row[1] =`.
+    def lift(chain):
+        return chain[1]
+    row = [4, [9, [2, []]]]
+    lift(row[1])
+    print(row)
+    row[1] = lift(row[1])
+    print(row)
+ GLIM The first time, I handed up the 2 and nobody took it.
+ ASK This one went brown. The little one under it did not.
+ JOB Finish `remove(node, key)`. The brown one never has two branches tonight. Its one branch, or nothing, takes its place. A missing key changes nothing. Return the plant on this hook now. `prune` uses it.
+ GIVEN node=the plant on this hook, or `None` | key=the number of the brown one | prune=plants, removes one, shows the rest
+ STARTER
+    class Plant:
+        def __init__(self, key):
+            self.key = key
+            self.left = None
+            self.right = None
+    
+    
+    def insert(node, key):
+        if node is None:
+            return Plant(key)
+        if key < node.key:
+            node.left = insert(node.left, key)
+        elif key > node.key:
+            node.right = insert(node.right, key)
+        return node
+    
+    
+    def remove(node, key):
+        pass
+ N> def grow(keys): ⏎     top = None ⏎     for key in keys: ⏎         top = insert(top, key) ⏎     return top ⏎  ⏎ def draw(node): ⏎     if node is None: ⏎         return [] ⏎     return [node.key, draw(node.left), ⏎             draw(node.right)] ⏎  ⏎ def prune(keys, key): ⏎     return draw(remove(grow(keys), key)) prune([5, 3, 8, 4], 3) => [5,[4,[],[]],[8,[],[]]]
+ N> def grow(keys): ⏎     top = None ⏎     for key in keys: ⏎         top = insert(top, key) ⏎     return top ⏎  ⏎ def draw(node): ⏎     if node is None: ⏎         return [] ⏎     return [node.key, draw(node.left), ⏎             draw(node.right)] ⏎  ⏎ def prune(keys, key): ⏎     return draw(remove(grow(keys), key)) prune([5, 3, 8, 4], 4) => [5,[3,[],[]],[8,[],[]]]
+ ANSWER
+    class Plant:
+        def __init__(self, key):
+            self.key = key
+            self.left = None
+            self.right = None
+    
+    
+    def insert(node, key):
+        if node is None:
+            return Plant(key)
+        if key < node.key:
+            node.left = insert(node.left, key)
+        elif key > node.key:
+            node.right = insert(node.right, key)
+        return node
+    
+    
+    def remove(node, key):
+        if node is None:
+            return None
+        if key < node.key:
+            node.left = remove(node.left, key)
+        elif key > node.key:
+            node.right = remove(node.right, key)
+        elif node.left is None:
+            return node.right
+        else:
+            return node.left
+        return node
+ SLIPS cuts the whole branch off with the brown plant | forgets that the branch may hang on the left | hands the branch up, and nobody ties it on
+ SCRAP
+    class Pot:
+        def __init__(self, n, under):
+            self.n = n
+            self.under = under
+    
+    def take(pot, n):
+        if pot is None:
+            return None
+        if pot.n == n:
+            return pot.under
+        pot.under = take(pot.under, n)
+        return pot
+    
+    row = Pot(4, Pot(9, Pot(2, None)))
+    row = take(row, 9)
+    print(row.n, row.under.n)
+  n1 I used to cut first and look after. Then I learned to ask who was holding it.
+  n2 Go down the way you planted, tying back what comes up. When you find it, hand up its branch.
+  n3 if node is None: ⏎     return ___ ⏎ if key < node.key: ⏎     node.left = remove(___, key) ⏎ elif key > node.key: ⏎     ... ⏎ elif node.left is None: ⏎     return ___ ⏎ else: ⏎     return ___ ⏎ return node
+ DEEP I walk down to the brown plant the way I would look for it. Then I hand its only branch up to whoever asked, and that one ties it on. Its own branches come along. If both sides are empty, I hand up `None`. The smallest plant on any side is the one that hangs as far left as I can go.
+ DONE It moved up a hook and never dropped a leaf.
+
+--- beacon [own] function
+ ASK My father planted this one. It is holding up two others.
+ JOB Mend `remove`: a plant with two branches loses one. Copy the smallest key from the right side onto that plant, then remove it from the right side. The rest already works. `prune` uses it.
+ GIVEN node=the plant on this hook, or `None` | key=the number of the old one | prune=plants, removes one, shows the rest
+ STARTER
+    class Plant:
+        def __init__(self, key):
+            self.key = key
+            self.left = None
+            self.right = None
+    
+    
+    def insert(node, key):
+        if node is None:
+            return Plant(key)
+        if key < node.key:
+            node.left = insert(node.left, key)
+        elif key > node.key:
+            node.right = insert(node.right, key)
+        return node
+    
+    
+    def remove(node, key):
+        if node is None:
+            return None
+        if key < node.key:
+            node.left = remove(node.left, key)
+        elif key > node.key:
+            node.right = remove(node.right, key)
+        elif node.left is None:
+            return node.right
+        else:
+            return node.left
+        return node
+ N> def grow(keys): ⏎     top = None ⏎     for key in keys: ⏎         top = insert(top, key) ⏎     return top ⏎  ⏎ def draw(node): ⏎     if node is None: ⏎         return [] ⏎     return [node.key, draw(node.left), ⏎             draw(node.right)] ⏎  ⏎ def prune(keys, key): ⏎     return draw(remove(grow(keys), key)) prune([8, 3, 10, 1, 6, 4], 3) => [8,[4,[1,[],[]],[6,[],[]]],[10,[],[]]]
+ N> def grow(keys): ⏎     top = None ⏎     for key in keys: ⏎         top = insert(top, key) ⏎     return top ⏎  ⏎ def draw(node): ⏎     if node is None: ⏎         return [] ⏎     return [node.key, draw(node.left), ⏎             draw(node.right)] ⏎  ⏎ def prune(keys, key): ⏎     return draw(remove(grow(keys), key)) prune([8, 3, 10, 1, 6, 4], 8) => [10,[3,[1,[],[]],[6,[4,[],[]],[]]],[]]
+ ANSWER
+    class Plant:
+        def __init__(self, key):
+            self.key = key
+            self.left = None
+            self.right = None
+    
+    
+    def insert(node, key):
+        if node is None:
+            return Plant(key)
+        if key < node.key:
+            node.left = insert(node.left, key)
+        elif key > node.key:
+            node.right = insert(node.right, key)
+        return node
+    
+    
+    def remove(node, key):
+        if node is None:
+            return None
+        if key < node.key:
+            node.left = remove(node.left, key)
+        elif key > node.key:
+            node.right = remove(node.right, key)
+        elif node.left is None:
+            return node.right
+        elif node.right is None:
+            return node.left
+        else:
+            small = node.right
+            while small.left is not None:
+                small = small.left
+            node.key = small.key
+            node.right = remove(node.right, small.key)
+        return node
+ SLIPS hands up the left branch and drops the right one | looks for a right side that is not there | leaves the small one hanging, so it is there twice | takes the first plant on the right, not the smallest | drops what was hanging under the small one
+ DONE Everything still hangs. Thank you, old thing. Sorry, old thing.
+
+--- return0 [own] function WHO A lost cellist
+ ASK Left, right, they said. This case is heavy. Which door, please?
+ JOB Every door leads to a `left` and a `right` one, or `None`. `follow(root, turns)` goes `left` for each `L` and `right` for each `R`. Return the `key` of the door you reach. No door there: `None`.
+ GIVEN root=the first door, or `None` | turns=a word like `LR`, or `""`
+ STARTER
+    def follow(root, turns):
+        
+ N> class Door: ⏎     def __init__(self, key, left=None, right=None): ⏎         self.key = key ⏎         self.left = left ⏎         self.right = right ⏎  ⏎ root = Door(8, ⏎     Door(3, Door(1), Door(6)), ⏎     Door(10, None, Door(14, Door(13)))) follow(root, "LR") => 6
+ N> class Door: ⏎     def __init__(self, key, left=None, right=None): ⏎         self.key = key ⏎         self.left = left ⏎         self.right = right ⏎  ⏎ root = Door(8, ⏎     Door(3, Door(1), Door(6)), ⏎     Door(10, None, Door(14, Door(13)))) follow(root, "RL") => null
+ ANSWER
+    def follow(root, turns):
+        for turn in turns:
+            if root is None:
+                return None
+            if turn == "L":
+                root = root.left
+            else:
+                root = root.right
+        if root is None:
+            return None
+        return root.key
+ SLIPS walks on through a door that is not there | stays where it is when a door is missing
+ DONE I hear a flute. A bad one. That is us.
+
+--- return1 [own] function WHO A bookkeeper
+ ASK Today I pay the middle ones. Take the others off the wall.
+ JOB Each bill has a `key`, smaller ones `left`, bigger ones `right`. `keep(root, low, high)` takes off every bill below `low` or above `high`. Return the top bill that is left, or `None`. `read` lists them.
+ GIVEN root=the top bill, or `None` | low=the smallest bill to pay | high=the biggest bill to pay
+ STARTER
+    def keep(root, low, high):
+        
+ N> class Bill: ⏎     def __init__(self, key, left=None, right=None): ⏎         self.key = key ⏎         self.left = left ⏎         self.right = right ⏎  ⏎ def read(bill): ⏎     if bill is None: ⏎         return [] ⏎     return read(bill.left) + [bill.key] + read(bill.right) ⏎  ⏎ root = Bill(5, ⏎     Bill(2, None, Bill(4)), ⏎     Bill(9, Bill(7), Bill(12))) read(keep(root, 3, 8)) => [4,5,7]
+ N> class Bill: ⏎     def __init__(self, key, left=None, right=None): ⏎         self.key = key ⏎         self.left = left ⏎         self.right = right ⏎  ⏎ def read(bill): ⏎     if bill is None: ⏎         return [] ⏎     return read(bill.left) + [bill.key] + read(bill.right) ⏎  ⏎ root = Bill(5, ⏎     Bill(2, None, Bill(4)), ⏎     Bill(9, Bill(7), Bill(12))) read(keep(root, 6, 10)) => [7,9]
+ ANSWER
+    def keep(root, low, high):
+        if root is None:
+            return None
+        if root.key < low:
+            return keep(root.right, low, high)
+        if root.key > high:
+            return keep(root.left, low, high)
+        root.left = keep(root.left, low, high)
+        root.right = keep(root.right, low, high)
+        return root
+ SLIPS throws away the good bills under a bad one | cleans both sides and never ties them back on | hands up a side without looking through it first | takes off the bills of exactly `low` and `high`
+ DONE The big ones are in a drawer. I hear them.
+
+--- return2 [own] function WHO A race clerk
+ ASK Everybody knows who won. Who came second? Third? Nobody asks.
+ JOB Each runner has a time in `key`, faster ones `left`, slower ones `right`, no two the same. `ranked(root, k)` returns the time in place `k`. Place 1 is fastest. Fewer than `k` runners: `None`.
+ GIVEN root=the top runner, or `None` | k=the place, 1 for the winner
+ STARTER
+    def ranked(root, k):
+        
+ N> class Runner: ⏎     def __init__(self, key, left=None, right=None): ⏎         self.key = key ⏎         self.left = left ⏎         self.right = right ⏎  ⏎ root = Runner(31, ⏎     Runner(24, Runner(22), Runner(27)), ⏎     Runner(40, Runner(35))) ranked(root, 2) => 24
+ N> class Runner: ⏎     def __init__(self, key, left=None, right=None): ⏎         self.key = key ⏎         self.left = left ⏎         self.right = right ⏎  ⏎ root = Runner(31, ⏎     Runner(24, Runner(22), Runner(27)), ⏎     Runner(40, Runner(35))) ranked(root, 7) => null
+ ANSWER
+    def times(root):
+        if root is None:
+            return []
+        return times(root.left) + [root.key] + times(root.right)
+    
+    def ranked(root, k):
+        found = times(root)
+        if k > len(found):
+            return None
+        return found[k - 1]
+ SLIPS looks for a place where nobody finished | counts the places from 0 | writes the top one down before the faster ones on its left
+ DONE Somebody run and tell her. She has already gone home.
+
+=================== 66-heap The Mushroom Heap (Pia)
+
+--- floor0 [own] function
+ GLIM Six letters stacked: T, then A E, then C H N. I climb.
+ CARRY  [[5,1,"value","4","3"],[6,1,"value","'NH'","'NA'"],[4,3,"out"]]  
+    row = "TAECHN"
+    i = 5
+    word = row[i]
+    while i > 0:
+        i = (i - 1) // 2
+        word += row[i]
+    print(word)
+ GLIM The one above place `i` is always at `(i - 1) // 2`.
+ ASK Small ones sit on top. Shh. Somebody underneath is squeaking.
+ JOB `heap` is the pile read row by row, top first, two under each. Whoever is smaller than the one right above gets squashed. Write `squashed(heap)`. Return the squashed sizes in list order.
+ GIVEN heap=mushroom sizes, the top one first
+ N>  squashed([2, 6, 3, 4, 8, 1]) => [4,1]
+ N>  squashed([2, 3, 6, 4, 8, 7]) => []
+ ANSWER
+    def squashed(heap):
+        out = []
+        for i in range(1, len(heap)):
+            if heap[i] < heap[(i - 1) // 2]:
+                out.append(heap[i])
+        return out
+ SLIPS looks at the one next door, not the one above | forgets to take 1 away before halving, so it looks at the wrong one | calls it squashed when both are the same size
+ SCRAP
+    team = ["Ana", "Ben", "Cy", "Dee"]
+    for i in range(1, len(team)):
+        up = (i - 1) // 2
+        print(team[i], "is under", team[up])
+  n1 The top one has nobody above it. Start at place 1.
+  n2 Take one away, halve it, drop the rest. That is who sits on your head.
+  n3 for i in range(1, ___): ⏎     if heap[___] < heap[(___) // 2]: ⏎         ___
+ DEEP Draw it. Place 0 on top. Under it 1 and 2. Under 1 come 3 and 4, under 2 come 5 and 6. The list never says who is above whom, the place number does. A pile where nobody is smaller than the one above is called a heap. The rows need no order from left to right.
+ DONE Four and One. One says thank you. Four is sulking.
+
+--- floor1 [own] function
+ GLIM The cat climbs past anybody bigger. Then it lies down.
+ TOY Get a cat of size 4 onto stair 1.  goal="cat of size 4 on stair 1" 
+    asleep = [{{5|1..5}}, 5, 7, 8]
+    cat = {{9|0..9}}
+    stair = len(asleep)
+    while stair > 0 and cat < asleep[(stair - 1) // 2]:
+        stair = (stair - 1) // 2
+    print("cat of size", cat, "on stair", stair)
+ GLIM It only ever meets the ones straight above. Nobody else wakes up.
+ ASK A new one came. How high up does it get to sit?
+ JOB Write `add(heap, size)`. Put `size` at the end of `heap`. As long as it is smaller than the one right above it, those two swap places. Then return the heap.
+ GIVEN heap=the pile, nobody squashed | size=the new mushroom
+ N>  add([2, 5, 3, 8], 4) => [2,4,3,8,5]
+ N>  add([2, 5, 3, 8], 1) => [1,2,3,8,5]
+ ANSWER
+    def add(heap, size):
+        heap.append(size)
+        i = len(heap) - 1
+        while i > 0 and heap[i] < heap[(i - 1) // 2]:
+            up = (i - 1) // 2
+            heap[i], heap[up] = heap[up], heap[i]
+            i = up
+        return heap
+ SLIPS climbs one step and stops, even when it could go on | sorts the whole pile, so everybody moves | pushes along the row instead of climbing up the pile
+ SCRAP
+    row = [2, 7, 5, 8]
+    row.append(3)
+    i = len(row) - 1
+    up = (i - 1) // 2
+    if row[i] < row[up]:
+        row[i], row[up] = row[up], row[i]
+        i = up
+    print(row, i)
+  n1 New ones start at the end. I used to sort the whole pile every time. For years.
+  n2 My scrap climbs one step. Yours has to keep climbing, so `if` will not do.
+  n3 heap.append(___) ⏎ i = len(heap) - 1 ⏎ while i > 0 and heap[i] < ___: ⏎     ___ ⏎     i = ___ ⏎ return heap
+ DEEP The new one goes at the end, because that is the only free place in a list. Then it asks the one above: are you bigger than me? If yes, they swap, and it asks again one row up. In a pile of a thousand it asks about ten times. Everybody it does not meet stays where they are.
+ DONE It waved from the second row. I am nearly sure.
+
+--- floor2 [own] function
+ GLIM A nine is on top. That will not last.
+ LEAP    ["[4, 9, 2, 7, 6]","[2, 4, 6, 7, 9]","[2, 4, 9, 7, 6]"] R2 The nine trades with the smaller of two. The others stay put.
+    hats = [9, 4, 2, 7, 6]
+    i = 0
+    down = 2 * i + 1
+    if down + 1 < len(hats) and hats[down + 1] < hats[down]:
+        down += 1
+    hats[i], hats[down] = hats[down], hats[i]
+    print(hats)
+ GLIM Under place `i` sits `2 * i + 1`. The next one too, if it exists.
+ ASK The top one got picked for soup. Now there is a hole.
+ JOB Write `take(heap)`. The last one replaces the top one. While somebody right under it is smaller, it swaps with the smaller of those two, or the left one if they are equal. Return the heap.
+ GIVEN heap=at least two, nobody squashed
+ N>  take([1, 3, 2, 7, 4, 6, 8]) => [2,3,6,7,4,8]
+ N>  take([1, 2, 3, 7, 4, 6, 8]) => [2,4,3,7,8,6]
+ ANSWER
+    def take(heap):
+        heap[0] = heap.pop()
+        i = 0
+        while 2 * i + 1 < len(heap):
+            down = 2 * i + 1
+            if down + 1 < len(heap) and heap[down + 1] < heap[down]:
+                down += 1
+            if heap[i] <= heap[down]:
+                break
+            heap[i], heap[down] = heap[down], heap[i]
+            i = down
+        return heap
+ SLIPS closes the gap by shuffling along, so everybody lands under somebody new | always swaps with the left one, even when the right one is smaller | overlooks somebody who has only one underneath
+ SCRAP
+    row = [7, 3, 2, 8]
+    for i in [0, 1]:
+        down = 2 * i + 1
+        if down + 1 < len(row) and row[down + 1] < row[down]:
+            down += 1
+        print(row[i], "looks at", row[down])
+  n1 Fill the hole with the last one. It is too big up there, so it sinks.
+  n2 Somebody may have one underneath, or none. Ask how long the list is before you look.
+  n3 heap[0] = heap.pop() ⏎ i = 0 ⏎ while ___ < len(heap): ⏎     down = ___ ⏎     ... ⏎     if heap[i] <= heap[down]: ⏎         break ⏎     ... ⏎ return heap
+ DEEP Why the smaller of the two? Because whoever comes up will sit over the other one. If the bigger came up, the smaller would be squashed at once. So: find the smaller one below, compare, swap, go down there, look again. Stop when nobody below is smaller, or when there is nobody below.
+ DONE No more hole. There was a next smallest all along.
+
+--- beacon [own] function
+ ASK A snail had one for supper. From the middle. Naturally.
+ JOB Write `gone(heap, i)`. The one at place `i` is eaten and the last one takes its place. Swap it up or down until nobody is squashed. `sink(heap, i)` does the way down. Return the heap.
+ GIVEN heap=the pile, before the snail | i=place of the eaten one, maybe last
+ STARTER
+    def sink(heap, i):
+        while 2 * i + 1 < len(heap):
+            down = 2 * i + 1
+            if down + 1 < len(heap) and heap[down + 1] < heap[down]:
+                down += 1
+            if heap[i] <= heap[down]:
+                break
+            heap[i], heap[down] = heap[down], heap[i]
+            i = down
+    
+    def gone(heap, i):
+        
+ N>  gone([1, 5, 2, 8, 6, 3, 4], 2) => [1,5,3,8,6,4]
+ N>  gone([1, 5, 2, 8, 6, 3, 4], 3) => [1,4,2,5,6,3]
+ ANSWER
+    def sink(heap, i):
+        while 2 * i + 1 < len(heap):
+            down = 2 * i + 1
+            if down + 1 < len(heap) and heap[down + 1] < heap[down]:
+                down += 1
+            if heap[i] <= heap[down]:
+                break
+            heap[i], heap[down] = heap[down], heap[i]
+            i = down
+    
+    def gone(heap, i):
+        last = heap.pop()
+        if i < len(heap):
+            heap[i] = last
+            while i > 0 and heap[i] < heap[(i - 1) // 2]:
+                up = (i - 1) // 2
+                heap[i], heap[up] = heap[up], heap[i]
+                i = up
+            sink(heap, i)
+        return heap
+ SLIPS only lets it sink, but it can be too small for that place | forgets that the eaten one can be the last one | closes the gap by shuffling along, so everybody lands under somebody new
+ DONE No squeaking. The snail says sorry with its mouth full.
+
+--- return0 [own] function WHO An office clerk
+ ASK Nobu took my chair. I took his lamp. Who decides?
+ JOB Desk 0 is the top. Every desk has two under it, numbered row by row. Write `meet(a, b)`. Return the nearest desk above both. If one is above the other, return that one.
+ GIVEN a=my desk | b=Nobu's desk
+ N>  meet(7, 4) => 1
+ N>  meet(2, 13) => 2
+ ANSWER
+    def meet(a, b):
+        while a != b:
+            if a > b:
+                a = (a - 1) // 2
+            else:
+                b = (b - 1) // 2
+        return a
+ SLIPS sends both up at once, even when one starts lower down | forgets to take 1 away before halving | leaves both desks at once, though one may be the answer
+ DONE Our boss at desk one, who then kept both.
+
+--- return1 [own] function WHO A pebble collector
+ ASK You can have the top one. Which is mine after that?
+ JOB `row` is a heap, smallest on top. Write `second(row)`. Return the smallest that is left once the top one is taken, or `None` when nothing is left. Only two pebbles can be it.
+ GIVEN row=pebble sizes, place 0 on top
+ N>  second([1, 4, 2, 6, 5]) => 2
+ N>  second([1, 3, 4, 6, 5]) => 3
+ ANSWER
+    def second(row):
+        if len(row) < 2:
+            return None
+        return min(row[1:3])
+ SLIPS takes the left one without looking at the right one | looks for pebbles that are not there
+ DONE Small, grey, a bit crooked. I wanted it all along.
+
+--- return2 [own] function WHO A bell hanger
+ ASK Big bells hang above small ones. Somebody was tired.
+ JOB `row` is a heap the other way up: biggest on top, two under each. Write `too_small(row)`. Return the place of every bell that is smaller than one right under it, lowest place first.
+ GIVEN row=bell sizes, place 0 on top
+ N>  too_small([9, 3, 5, 6]) => [1]
+ N>  too_small([2, 7, 9]) => [0]
+ ANSWER
+    def too_small(row):
+        out = []
+        for i in range(len(row)):
+            for under in row[2 * i + 1:2 * i + 3]:
+                if row[i] < under and i not in out:
+                    out.append(i)
+        return out
+ SLIPS writes a place down twice when both under it are bigger | counts a bell the same size as one under it | returns the size of the bell, not its place
+ DONE Place one. Ah. That was my evening shift.
+
+=================== 66-priority The Infirmary (Nurse Adair)
+
+--- floor0 [66-priority/0] function
+ GLIM Somebody already built a heap machine. It is called `heapq`.
+ CARRY  [[4,1,"value","8","5"],[5,1,"value","6","3"],[6,1,"value","4","3"]]  
+    import heapq
+    candles = [8, 6, 3, 5]
+    heapq.heapify(candles)
+    print(heapq.heappop(candles))
+    print(heapq.heappop(candles))
+    print(len(candles))
+ GLIM `heapify` makes the heap. `heappop` takes the lowest out and mends it.
+ ASK One means hurry. Nine means you are mostly bored.
+ JOB Write `urgent(ranks, k)`. A lower number is more urgent. Take the `k` lowest numbers off a heap, without sorting, and return them lowest first. If fewer are waiting, return all.
+ GIVEN ranks=a number for everyone waiting | k=how many beds are free
+ STARTER
+    import heapq
+    
+    def urgent(ranks, k):
+        pass
+ N>  urgent([5, 1, 3, 1], 3) => [1,1,3]
+ N>  urgent([], 4) => []
+ ANSWER
+    import heapq
+    
+    def urgent(ranks, k):
+        heapq.heapify(ranks)
+        out = []
+        while ranks and len(out) < k:
+            out.append(heapq.heappop(ranks))
+        return out
+ SCRAP
+    import heapq
+    tins = [8, 6, 3]
+    heapq.heapify(tins)
+    while tins:
+        print(heapq.heappop(tins))
+    print("EMPTY")
+  n1 I sat on that bench once, a nine. Make the heap first, then keep taking the top off.
+  n2 There are two reasons to stop. Enough people, or no people.
+  n3 heapq.heapify(___) ⏎ out = [] ⏎ while ___ and len(out) < ___: ⏎     out.append(heapq.heappop(___)) ⏎ return out
+ DEEP `heapify` swaps things about in the list until the lowest is on top. It does not sort the rest, because nobody asked about the rest. `heappop` hands you the top one, then puts the next lowest there, the way the mushrooms did it. You can call it again and again until the list is empty.
+ DONE The five can wait. He has started counting ceiling tiles.
+
+--- floor1 [own] function
+ GLIM Each cat has a number and a name. One of those decides.
+ LEAP    ["Ada\n3","Zoe\n3","Zoe\n2"] R1 The first thing in each pair decides. Looking takes nothing out.
+    import heapq
+    cats = [[3, "Ada"], [1, "Zoe"], [2, "Bo"]]
+    heapq.heapify(cats)
+    print(cats[0][1])
+    print(len(cats))
+ GLIM `cats[0]` looks at the top. Only `heappop` takes it away.
+ ASK Tea is soon. Very soon. Who cannot wait until after?
+ JOB Write `before_tea(waiting, limit)`. See people from the lowest number up. Stop when the next number is over `limit`. Return what was wrong with everyone seen, in that order.
+ GIVEN waiting=a `[number, what]` each, no number twice | limit=this number and lower cannot wait
+ STARTER
+    import heapq
+    
+    def before_tea(waiting, limit):
+        
+ N>  before_tea([[4, "cough"], [1, "thumb"], [2, "bee sting"]], 2) => ["thumb","bee sting"]
+ N>  before_tea([[4, "cough"], [1, "thumb"], [2, "bee sting"]], 1) => ["thumb"]
+ ANSWER
+    import heapq
+    
+    def before_tea(waiting, limit):
+        heapq.heapify(waiting)
+        seen = []
+        while waiting and waiting[0][0] <= limit:
+            number, what = heapq.heappop(waiting)
+            seen.append(what)
+        return seen
+ SLIPS makes the one exactly at the limit wait | looks at the top when nobody is left | sees them in the order they sat down
+ SCRAP
+    import heapq
+    pots = [[7, "soup"], [2, "milk"]]
+    heapq.heapify(pots)
+    print(pots[0][0])
+    minutes, what = heapq.heappop(pots)
+    print(what, "is boiling over")
+  n1 Look before you call. Once somebody stands up, it is rude to send them back.
+  n2 `pots[0]` is the top pair. `pots[0][0]` is its number.
+  n3 while ___ and waiting[0][0] <= ___: ⏎     number, what = heapq.heappop(___) ⏎     ___.append(___)
+ DEEP A heap can hold pairs. I compare the first thing in each pair, so put the number there and carry whatever you like behind it. The top is at place 0, so `waiting[0][0]` is the number of the next one. But ask whether anybody is there first. An empty list has no place 0.
+ DONE Thumb. Bee sting. Two minutes left. Is it boiling yet?
+
+--- floor2 [own] function
+ GLIM `heappush` puts one in. Every one here has two numbers.
+ TOY Zoe first, then Bo, then Ana.  goal="Zoe\nBo\nAna" 
+    import heapq
+    line = []
+    heapq.heappush(line, (2, {{4|1..5}}, "Zoe"))
+    heapq.heappush(line, ({{1|1..3}}, 3, "Bo"))
+    heapq.heappush(line, (2, {{2|1..5}}, "Ana"))
+    while line:
+        print(heapq.heappop(line)[2])
+ GLIM Same first number? Then I look at the one behind it.
+ ASK Same number, both of them, and both swear they were first.
+ JOB Write `call_in(door)`. A `[number, what]` sits down. A `None` is a free bed for the lowest number, or the earliest if two are equal. If nobody waits, nothing happens. Return each `what` that got a bed.
+ GIVEN door=what happens tonight, in order
+ STARTER
+    import heapq
+    
+    def call_in(door):
+        
+ N>  call_in([[3, "cough"], [2, "thumb"], [2, "hiccups"], None, None]) => ["thumb","hiccups"]
+ N>  call_in([[3, "cough"], [2, "hiccups"], [2, "thumb"], None, None]) => ["hiccups","thumb"]
+ ANSWER
+    import heapq
+    
+    def call_in(door):
+        line = []
+        seen = []
+        for turn, event in enumerate(door):
+            if event is not None:
+                number, what = event
+                heapq.heappush(line, (number, turn, what))
+            elif line:
+                seen.append(heapq.heappop(line)[2])
+        return seen
+ SLIPS settles a tie by the alphabet, so hiccups beats thumb | calls somebody in when nobody is waiting | puts the turn before the number, so it is first come again
+ SCRAP
+    import heapq
+    line = []
+    for turn, cup in enumerate([[3, "mint"], [3, "anise"]]):
+        size, tea = cup
+        heapq.heappush(line, (size, turn, tea))
+    print(heapq.heappop(line))
+  n1 People with the same number will argue. Give each of them a second number.
+  n2 `enumerate` counts as they come through the door. Smaller means earlier.
+  n3 for turn, event in enumerate(door): ⏎     if event is not None: ⏎         heapq.heappush(line, (___, ___, ___)) ⏎     elif ___: ⏎         ___
+ DEEP When two first numbers are equal I do not shrug. I compare the next thing, and if that is a word, the alphabet decides who gets the bed. So put something fair in the middle: a count that goes up with every arrival. No two are ever the same, so I never get as far as the word.
+ DONE Hiccups was second, and says hic. That means yes.
+
+--- beacon [own] function
+ ASK The night round. Every visit helps a little. Only a little.
+ JOB Write `rounds(beds, visits)`. Take every visit off a heap. The lowest number is next, or the earlier bed if two are equal. A visit makes that number 1 higher. Return each `what` visited, in order.
+ GIVEN beds=a `[number, what]` each, at least one | visits=how many visits there is time for
+ N>  rounds([[1, "thumb"], [3, "cough"], [2, "bee sting"]], 5) => ["thumb","thumb","bee sting","thumb","cough"]
+ N>  rounds([[2, "thumb"], [2, "cough"], [2, "bee sting"]], 5) => ["thumb","cough","bee sting","thumb","cough"]
+ ANSWER
+    import heapq
+    
+    def rounds(beds, visits):
+        line = []
+        for spot, bed in enumerate(beds):
+            heapq.heappush(line, (bed[0], spot, bed[1]))
+        seen = []
+        for visit in range(visits):
+            number, spot, what = heapq.heappop(line)
+            seen.append(what)
+            heapq.heappush(line, (number + 1, spot, what))
+        return seen
+ SLIPS forgets that a visit helps, so one person gets the whole night | never puts anybody back, so each gets one visit | sends each one to the back of the row after a visit
+ DONE They all got a little better, together. I looked twice.
+
+--- return0 [66-priority/b5] function WHO A costume keeper
+ ASK They all come back at once, and I have two arms.
+ JOB Write `put_away(days, per_day)`. Each day, costumes come in. Then you hang up the lowest hook numbers still waiting, at most `per_day`. Return a list for each day: the hook numbers you filled.
+ GIVEN days=hook numbers that came back each day | per_day=the most you can hang a day
+ STARTER
+    def put_away(days, per_day):
+        
+ N>  put_away([[5, 2, 8], [1, 6]], 2) => [[2,5],[1,6]]
+ N>  put_away([], 3) => []
+ ANSWER
+    import heapq
+    
+    def put_away(days, per_day):
+        waiting = []
+        out = []
+        for books in days:
+            for b in books:
+                heapq.heappush(waiting, b)
+            today = []
+            while waiting and len(today) < per_day:
+                today.append(heapq.heappop(waiting))
+            out.append(today)
+        return out
+ SLIPS sorts each day's returns alone, so books left over are lost | takes per_day books even when fewer are waiting | puts books away before that day's returns come in | serves yesterday's leftovers before today's returns, whatever their numbers
+ DONE Number eight slept on the floor. It is a ghost.
+
+--- return1 [66-priority/3] function WHO A wool spinner
+ ASK So many little balls. My granddaughter wants one big one.
+ JOB Write `merge_cost(weights)`. Join the two lightest balls into one until only one is left. Each join costs what those two weigh together. Return the whole cost, `0` if nothing needs joining.
+ GIVEN weights=what each ball of wool weighs
+ STARTER
+    def merge_cost(weights):
+        pass
+ N>  merge_cost([4, 1, 2]) => 10
+ N>  merge_cost([]) => 0
+ ANSWER
+    import heapq
+    
+    def merge_cost(weights):
+        heapq.heapify(weights)
+        total = 0
+        while len(weights) > 1:
+            cost = heapq.heappop(weights) + heapq.heappop(weights)
+            total += cost
+            heapq.heappush(weights, cost)
+        return total
+ DONE One ball. The cat has already seen it.
+
+--- return2 [own] function WHO A singing judge
+ ASK They all ask me the same thing. Am I still in?
+ JOB The best `k` scores so far have places, and equal scores each take one. Write `last_place(scores, k)`. Return a list: after each score, the lowest score with a place, or `None` while a place is empty.
+ GIVEN scores=scores, in singing order | k=how many places there are
+ N>  last_place([5, 2, 4, 7], 2) => [null,2,4,5]
+ N>  last_place([5, 5, 3], 2) => [null,5,5]
+ ANSWER
+    import heapq
+    
+    def last_place(scores, k):
+        best = []
+        out = []
+        for score in scores:
+            heapq.heappush(best, score)
+            if len(best) > k:
+                heapq.heappop(best)
+            if len(best) < k:
+                out.append(None)
+            else:
+                out.append(best[0])
+        return out
+ SLIPS gives two equal scores one place | never sends anybody home, so the worst score keeps a place | forgets the `None` while there are empty places
+ DONE Five now. The boy with the four is clapping loudest.

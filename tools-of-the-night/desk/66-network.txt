@@ -1,0 +1,430 @@
+66-network · Wire a weighted graph
+why it matters: How can a trip through two edges cost less than one direct trip, and what information lets you rebuild that trip?
+the thought: "Distinguish an edge count from a sum of weights. Show how to follow the preceding stops and turn them into a path."
+  Vertex: One point in a graph, such as a bus stop.
+  Weight: A number on an edge, such as the time between stops.
+  Predecessor: The point immediately before a given point on a path.
+
+== 66-network/0 · Save one-way fares · guided · function
+  old words (never copy): Finish `Vertex`. Read its key with `get_key`. Map each neighbor object to its weight in `neighbors`. Set or replace a weight with `set_neighbor`. Read it with `get_neighbor`, giving `None` for a missing edge. Let `get_neighbors` give all neighbor objects. The program changes one weight and looks for an edge the other way.
+  example:
+      class Stop:
+          pass
+      x = Stop()
+      y = Stop()
+      rates = {x: 5}
+      rates[x] = 0
+      print(rates.get(x), rates.get(y))
+      print(len(rates.keys()))
+    gives "0 None\n1"
+  starter:
+      class Vertex:
+          def __init__(self, key):
+              self.key = key
+              self.neighbors = {}
+      
+          def get_key(self):
+              pass
+      
+          def set_neighbor(self, other, weight=0):
+              pass
+      
+          def get_neighbor(self, other):
+              pass
+      
+          def get_neighbors(self):
+              pass
+    night: with def check(a, b, w, new=None): ;     x, y = Vertex(a), Vertex(b) ;     x.set_neighbor(y, w) ;     old = x.get_neighbor(y) ;     if new is None: ;         x.set_neighbor(y) ;     else: ;         x.set_neighbor(y, new) ;     edge = x.get_neighbor(y) ;     back = y.get_neighbor(x) ;     one = list(x.get_neighbors()) == [y] ;     return [x.get_key(), y.get_key(), ;             old, edge, back, one] · call check("A", "B", 5, 2) · wants ["A","B",5,2,null,true]
+    night: with def check(a, b, w, new=None): ;     x, y = Vertex(a), Vertex(b) ;     x.set_neighbor(y, w) ;     old = x.get_neighbor(y) ;     if new is None: ;         x.set_neighbor(y) ;     else: ;         x.set_neighbor(y, new) ;     edge = x.get_neighbor(y) ;     back = y.get_neighbor(x) ;     one = list(x.get_neighbors()) == [y] ;     return [x.get_key(), y.get_key(), ;             old, edge, back, one] · call check("A", "A", 0, 4) · wants ["A","A",0,4,null,true]
+    night: with def check(a, b, w, new=None): ;     x, y = Vertex(a), Vertex(b) ;     x.set_neighbor(y, w) ;     old = x.get_neighbor(y) ;     if new is None: ;         x.set_neighbor(y) ;     else: ;         x.set_neighbor(y, new) ;     edge = x.get_neighbor(y) ;     back = y.get_neighbor(x) ;     one = list(x.get_neighbors()) == [y] ;     return [x.get_key(), y.get_key(), ;             old, edge, back, one] · call check(2, 3, 7, 0) · wants [2,3,7,0,null,true]
+    night: with def check(a, b, w, new=None): ;     x, y = Vertex(a), Vertex(b) ;     x.set_neighbor(y, w) ;     old = x.get_neighbor(y) ;     if new is None: ;         x.set_neighbor(y) ;     else: ;         x.set_neighbor(y, new) ;     edge = x.get_neighbor(y) ;     back = y.get_neighbor(x) ;     one = list(x.get_neighbors()) == [y] ;     return [x.get_key(), y.get_key(), ;             old, edge, back, one] · call check(0, 1, 1, 1) · wants [0,1,1,1,null,true]
+    night: with def check(a, b, w, new=None): ;     x, y = Vertex(a), Vertex(b) ;     x.set_neighbor(y, w) ;     old = x.get_neighbor(y) ;     if new is None: ;         x.set_neighbor(y) ;     else: ;         x.set_neighbor(y, new) ;     edge = x.get_neighbor(y) ;     back = y.get_neighbor(x) ;     one = list(x.get_neighbors()) == [y] ;     return [x.get_key(), y.get_key(), ;             old, edge, back, one] · call check("E", "W", 3) · wants ["E","W",3,0,null,true]
+  answer:
+      class Vertex:
+          def __init__(self, key):
+              self.key = key
+              self.neighbors = {}
+      
+          def get_key(self):
+              return self.key
+      
+          def set_neighbor(self, other, weight=0):
+              self.neighbors[other] = weight
+      
+          def get_neighbor(self, other):
+              return self.neighbors.get(other)
+      
+          def get_neighbors(self):
+              return self.neighbors.keys()
+
+== 66-network/1 · Register each stop · guided · function
+  old words (never copy): Build `Graph`. Add a new `Vertex` for each key given to `set_vertex`. Store it in `vertices`. Read it with `get_vertex` or give `None` on a miss. Make `in` test keys. Let `get_vertices` give all keys. Looping over the graph must give the stored vertex objects in insertion order.
+  example:
+      class Rack:
+          def __init__(self):
+              self.bins = {"A": 8, "B": 5}
+          def __iter__(self):
+              for name in self.bins:
+                  yield self.bins[name]
+      r = Rack()
+      print(list(r.bins.keys()))
+      print(list(r))
+    gives "['A', 'B']\n[8, 5]"
+  starter:
+      class Graph:
+          def __init__(self):
+              self.vertices = {}
+      
+          def set_vertex(self, key):
+              pass
+      
+          def get_vertex(self, key):
+              pass
+      
+          def __contains__(self, key):
+              pass
+      
+          def get_vertices(self):
+              pass
+      
+          def __iter__(self):
+              pass
+    night: with class Vertex: ;     def __init__(self, key): ;         self.key = key ;         self.neighbors = {} ;  ; def check(keys, query): ;     g = Graph() ;     for k in keys: ;         g.set_vertex(k) ;     names = list(g.get_vertices()) ;     point = g.get_vertex(query) ;     key = None ;     if point is not None: ;         key = point.key ;     nodes = [g.get_vertex(k) for k in keys] ;     return [names, query in g, key, ;             list(g) == nodes == list(g)] · call check([2, 8, 3], 8) · wants [[2,8,3],true,8,true]
+    night: with class Vertex: ;     def __init__(self, key): ;         self.key = key ;         self.neighbors = {} ;  ; def check(keys, query): ;     g = Graph() ;     for k in keys: ;         g.set_vertex(k) ;     names = list(g.get_vertices()) ;     point = g.get_vertex(query) ;     key = None ;     if point is not None: ;         key = point.key ;     nodes = [g.get_vertex(k) for k in keys] ;     return [names, query in g, key, ;             list(g) == nodes == list(g)] · call check([], 1) · wants [[],false,null,true]
+    night: with class Vertex: ;     def __init__(self, key): ;         self.key = key ;         self.neighbors = {} ;  ; def check(keys, query): ;     g = Graph() ;     for k in keys: ;         g.set_vertex(k) ;     names = list(g.get_vertices()) ;     point = g.get_vertex(query) ;     key = None ;     if point is not None: ;         key = point.key ;     nodes = [g.get_vertex(k) for k in keys] ;     return [names, query in g, key, ;             list(g) == nodes == list(g)] · call check([0], 0) · wants [[0],true,0,true]
+    night: with class Vertex: ;     def __init__(self, key): ;         self.key = key ;         self.neighbors = {} ;  ; def check(keys, query): ;     g = Graph() ;     for k in keys: ;         g.set_vertex(k) ;     names = list(g.get_vertices()) ;     point = g.get_vertex(query) ;     key = None ;     if point is not None: ;         key = point.key ;     nodes = [g.get_vertex(k) for k in keys] ;     return [names, query in g, key, ;             list(g) == nodes == list(g)] · call check([4, 1], 3) · wants [[4,1],false,null,true]
+    night: with class Vertex: ;     def __init__(self, key): ;         self.key = key ;         self.neighbors = {} ;  ; def check(keys, query): ;     g = Graph() ;     for k in keys: ;         g.set_vertex(k) ;     names = list(g.get_vertices()) ;     point = g.get_vertex(query) ;     key = None ;     if point is not None: ;         key = point.key ;     nodes = [g.get_vertex(k) for k in keys] ;     return [names, query in g, key, ;             list(g) == nodes == list(g)] · call check(["A", "B"], "A") · wants [["A","B"],true,"A",true]
+  answer:
+      class Graph:
+          def __init__(self):
+              self.vertices = {}
+      
+          def set_vertex(self, key):
+              self.vertices[key] = Vertex(key)
+      
+          def get_vertex(self, key):
+              return self.vertices.get(key)
+      
+          def __contains__(self, key):
+              return key in self.vertices
+      
+          def get_vertices(self):
+              return self.vertices.keys()
+      
+          def __iter__(self):
+              for key in self.vertices:
+                  yield self.vertices[key]
+
+== 66-network/2 · Lay the bus lines · guided · function
+  old words (never copy): Write `add_edge` on `Graph`. Create any missing vertices. Keep existing ones, even on a loop back to the same stop. Set the weight for just the given direction. A later edge for the same pair replaces the old weight. The goal shows every edge, then True when no vertex was replaced.
+  example:
+      class Stop:
+          def __init__(self):
+              self.prices = {}
+          def set_neighbor(self, other, fee):
+              self.prices[other] = fee
+      a, b, c = Stop(), Stop(), Stop()
+      a.set_neighbor(b, 4)
+      a.set_neighbor(c, 2)
+      print(a.prices[b] + a.prices[c])
+      print(len(c.prices))
+    gives "6\n0"
+  starter:
+      class Graph:
+          def __init__(self):
+              self.vertices = {}
+      
+          def add_edge(self, from_vert, to_vert,
+                       weight=0):
+              pass
+    night: with class Vertex: ;     def __init__(self, key): ;         self.key = key ;         self.neighbors = {} ;  ;     def set_neighbor(self, other, weight=0): ;         self.neighbors[other] = weight ;  ; def check(edges): ;     g = Graph() ;     seen = {} ;     for e in edges: ;         if len(e) == 2: ;             g.add_edge(e[0], e[1]) ;         else: ;             g.add_edge(e[0], e[1], e[2]) ;         for k in e[:2]: ;             if k not in seen: ;                 seen[k] = g.vertices.get(k) ;     rows = [] ;     for k in g.vertices: ;         x = g.vertices[k] ;         for y in x.neighbors: ;             if y is not g.vertices.get(y.key): ;                 return [[], False] ;             rows.append([k, y.key, ;                          x.neighbors[y]]) ;     return [sorted(rows), g.vertices == seen] · call check([[2, 4, 3], [4, 5, 6]]) · wants [[[2,4,3],[4,5,6]],true]
+    night: with class Vertex: ;     def __init__(self, key): ;         self.key = key ;         self.neighbors = {} ;  ;     def set_neighbor(self, other, weight=0): ;         self.neighbors[other] = weight ;  ; def check(edges): ;     g = Graph() ;     seen = {} ;     for e in edges: ;         if len(e) == 2: ;             g.add_edge(e[0], e[1]) ;         else: ;             g.add_edge(e[0], e[1], e[2]) ;         for k in e[:2]: ;             if k not in seen: ;                 seen[k] = g.vertices.get(k) ;     rows = [] ;     for k in g.vertices: ;         x = g.vertices[k] ;         for y in x.neighbors: ;             if y is not g.vertices.get(y.key): ;                 return [[], False] ;             rows.append([k, y.key, ;                          x.neighbors[y]]) ;     return [sorted(rows), g.vertices == seen] · call check([]) · wants [[],true]
+    night: with class Vertex: ;     def __init__(self, key): ;         self.key = key ;         self.neighbors = {} ;  ;     def set_neighbor(self, other, weight=0): ;         self.neighbors[other] = weight ;  ; def check(edges): ;     g = Graph() ;     seen = {} ;     for e in edges: ;         if len(e) == 2: ;             g.add_edge(e[0], e[1]) ;         else: ;             g.add_edge(e[0], e[1], e[2]) ;         for k in e[:2]: ;             if k not in seen: ;                 seen[k] = g.vertices.get(k) ;     rows = [] ;     for k in g.vertices: ;         x = g.vertices[k] ;         for y in x.neighbors: ;             if y is not g.vertices.get(y.key): ;                 return [[], False] ;             rows.append([k, y.key, ;                          x.neighbors[y]]) ;     return [sorted(rows), g.vertices == seen] · call check([[1, 1, 0]]) · wants [[[1,1,0]],true]
+    night: with class Vertex: ;     def __init__(self, key): ;         self.key = key ;         self.neighbors = {} ;  ;     def set_neighbor(self, other, weight=0): ;         self.neighbors[other] = weight ;  ; def check(edges): ;     g = Graph() ;     seen = {} ;     for e in edges: ;         if len(e) == 2: ;             g.add_edge(e[0], e[1]) ;         else: ;             g.add_edge(e[0], e[1], e[2]) ;         for k in e[:2]: ;             if k not in seen: ;                 seen[k] = g.vertices.get(k) ;     rows = [] ;     for k in g.vertices: ;         x = g.vertices[k] ;         for y in x.neighbors: ;             if y is not g.vertices.get(y.key): ;                 return [[], False] ;             rows.append([k, y.key, ;                          x.neighbors[y]]) ;     return [sorted(rows), g.vertices == seen] · call check([[2, 3, 1], [2, 3, 8]]) · wants [[[2,3,8]],true]
+    night: with class Vertex: ;     def __init__(self, key): ;         self.key = key ;         self.neighbors = {} ;  ;     def set_neighbor(self, other, weight=0): ;         self.neighbors[other] = weight ;  ; def check(edges): ;     g = Graph() ;     seen = {} ;     for e in edges: ;         if len(e) == 2: ;             g.add_edge(e[0], e[1]) ;         else: ;             g.add_edge(e[0], e[1], e[2]) ;         for k in e[:2]: ;             if k not in seen: ;                 seen[k] = g.vertices.get(k) ;     rows = [] ;     for k in g.vertices: ;         x = g.vertices[k] ;         for y in x.neighbors: ;             if y is not g.vertices.get(y.key): ;                 return [[], False] ;             rows.append([k, y.key, ;                          x.neighbors[y]]) ;     return [sorted(rows), g.vertices == seen] · call check([[7, 2, 1], [2, 7, 5]]) · wants [[[2,7,5],[7,2,1]],true]
+    night: with class Vertex: ;     def __init__(self, key): ;         self.key = key ;         self.neighbors = {} ;  ;     def set_neighbor(self, other, weight=0): ;         self.neighbors[other] = weight ;  ; def check(edges): ;     g = Graph() ;     seen = {} ;     for e in edges: ;         if len(e) == 2: ;             g.add_edge(e[0], e[1]) ;         else: ;             g.add_edge(e[0], e[1], e[2]) ;         for k in e[:2]: ;             if k not in seen: ;                 seen[k] = g.vertices.get(k) ;     rows = [] ;     for k in g.vertices: ;         x = g.vertices[k] ;         for y in x.neighbors: ;             if y is not g.vertices.get(y.key): ;                 return [[], False] ;             rows.append([k, y.key, ;                          x.neighbors[y]]) ;     return [sorted(rows), g.vertices == seen] · call check([[1, 3], [1, 2, 4]]) · wants [[[1,2,4],[1,3,0]],true]
+  answer:
+      class Graph:
+          def __init__(self):
+              self.vertices = {}
+      
+          def add_edge(self, from_vert, to_vert, weight=0):
+              for key in [from_vert, to_vert]:
+                  if key not in self.vertices:
+                      self.vertices[key] = Vertex(key)
+              start = self.vertices[from_vert]
+              end = self.vertices[to_vert]
+              start.set_neighbor(end, weight)
+
+== 66-network/3 · Check a ticket · recall · function
+  old words (never copy): Read `fares`, a list of directed edges `[from, to, price]`. Keep the last price for each pair. Return the total for the given `path`, paying for each leg. An empty trip costs zero. If any leg is missing, return `None`.
+  starter:
+      def ticket(fares, path):
+          pass
+    night: call ticket([[1,2,3],[2,3,4]], [1,2,3]) · wants 7
+    night: call ticket([], []) · wants 0 · (An empty list)
+    night: call ticket([], [4]) · wants 0 · (An empty list)
+    night: call ticket([[1,2,4]], [2,1]) · wants null · (A list with one item)
+    night: call ticket([[1,2,1],[1,2,0]], [1,2]) · wants 0 · (Zero among the values)
+    night: call ticket([[1,1,3]], [1,1,1]) · wants 6 · (A list with one item)
+    night: call ticket([[1,2,4]], [1,2,3]) · wants null · (A list with one item)
+  answer:
+      def ticket(fares, path):
+          cost = {}
+          for start, end, price in fares:
+              cost[(start, end)] = price
+          total = 0
+          for i in range(1, len(path)):
+              leg = (path[i - 1], path[i])
+              if leg not in cost:
+                  return None
+              total += cost[leg]
+          return total
+
+== 66-network/4 · Rebuild the path · solo · function
+  old words (never copy): The table `prior` maps each known stop to its predecessor. Return a list of stops from `start` through `end`, including both. If the walk back misses a key or repeats a stop before reaching `start`, return an empty list. A trip to the start itself takes just one stop.
+  starter:
+      def rebuild(prior, start, end):
+          pass
+    night: call rebuild({2:1, 4:2}, 1, 4) · wants [1,2,4]
+    night: call rebuild({}, 0, 0) · wants [0] · (An empty dictionary)
+    night: call rebuild({}, 0, 1) · wants [] · (An empty dictionary)
+    night: call rebuild({3:2, 2:3}, 1, 3) · wants []
+    night: call rebuild({8:5}, 1, 8) · wants [] · (Larger numbers than the first time)
+    night: call rebuild({4:4, 3:4}, 4, 3) · wants [4,3]
+    night: call rebuild({0:1, 1:9}, 9, 0) · wants [9,1,0] · (Zero among the values)
+  answer:
+      def rebuild(prior, start, end):
+          out = []
+          seen = set()
+          while end != start:
+              if end in seen or end not in prior:
+                  return []
+              seen.add(end)
+              out.append(end)
+              end = prior[end]
+          out.append(start)
+          return out[::-1]
+
+-- 66-network/b0 · Find affordable stops · help · function
+  old words (never copy): In `self.fares` a key is a stop number and its value is the cost of a direct trip. Return a list of stops with a cost at most `cap`. Keep the order of keys in the table.
+  starter:
+      class Station:
+          def __init__(self, fares):
+              self.fares = fares
+      
+          def within(self, cap):
+              
+    night: with def check(fares, cap): ;     s = Station(fares) ;     return s.within(cap) · call check({3: 2, 5: 8}, 4) · wants [3]
+    night: with def check(fares, cap): ;     s = Station(fares) ;     return s.within(cap) · call check({}, 3) · wants []
+    night: with def check(fares, cap): ;     s = Station(fares) ;     return s.within(cap) · call check({1: 0, 6: 4}, 0) · wants [1]
+    night: with def check(fares, cap): ;     s = Station(fares) ;     return s.within(cap) · call check({6: 2, 1: 2}, 2) · wants [6,1]
+    night: with def check(fares, cap): ;     s = Station(fares) ;     return s.within(cap) · call check({7: 1, 9: 4}, 5) · wants [7,9]
+  answer:
+      class Station:
+          def __init__(self, fares):
+              self.fares = fares
+      
+          def within(self, cap):
+              out = []
+              for k in self.fares.keys():
+                  if self.fares[k] <= cap:
+                      out.append(k)
+              return out
+  slip: treats an exact fare as too high
+  slip: lists prices instead of places
+  slip: reorders affordable stops
+
+-- 66-network/b1 · Save the better rate · recall · function
+  old words (never copy): The table `self.rates` has the best deal for each stop. For `stop`, keep the new `price` only when there was no deal or this one is cheaper. Return `True` if you stored it, `False` otherwise. The goal shows the saved price and table size.
+  starter:
+      class Quote:
+          def __init__(self, rates):
+              self.rates = rates
+      
+          def offer(self, stop, price):
+              
+    night: with def check(rates, stop, price): ;     q = Quote(rates) ;     ok = q.offer(stop, price) ;     return [ok, q.rates[stop], len(q.rates)] · call check({1: 6}, 1, 3) · wants [true,3,1]
+    night: with def check(rates, stop, price): ;     q = Quote(rates) ;     ok = q.offer(stop, price) ;     return [ok, q.rates[stop], len(q.rates)] · call check({}, 7, 1) · wants [true,1,1]
+    night: with def check(rates, stop, price): ;     q = Quote(rates) ;     ok = q.offer(stop, price) ;     return [ok, q.rates[stop], len(q.rates)] · call check({1: 4}, 1, 6) · wants [false,4,1]
+    night: with def check(rates, stop, price): ;     q = Quote(rates) ;     ok = q.offer(stop, price) ;     return [ok, q.rates[stop], len(q.rates)] · call check({1: 3}, 1, 3) · wants [false,3,1]
+    night: with def check(rates, stop, price): ;     q = Quote(rates) ;     ok = q.offer(stop, price) ;     return [ok, q.rates[stop], len(q.rates)] · call check({0: 0}, 0, 2) · wants [false,0,1]
+    night: with def check(rates, stop, price): ;     q = Quote(rates) ;     ok = q.offer(stop, price) ;     return [ok, q.rates[stop], len(q.rates)] · call check({7: 2}, 4, 0) · wants [true,0,2]
+  answer:
+      class Quote:
+          def __init__(self, rates):
+              self.rates = rates
+      
+          def offer(self, stop, price):
+              old = self.rates.get(stop)
+              if old is None or price < old:
+                  self.rates[stop] = price
+                  return True
+              return False
+  slip: accepts an identical deal
+  slip: mistakes a free trip for an unknown price
+  slip: always takes the latest price
+
+-- 66-network/b2 · Compare both directions · recall · function
+  old words (never copy): Each row of `fares` maps stops to outgoing prices. From `home`, look at all other stops that have both a direct trip out and a direct trip back. Return a list of `[stop, total]` pairs in order of the outgoing keys. A stop may have no row.
+  starter:
+      def returns(fares, home):
+          
+    night: call returns({1:{2:3}, 2:{1:6}}, 1) · wants [[2,9]]
+    night: call returns({}, 1) · wants []
+    night: call returns({0:{1:2}}, 0) · wants []
+    night: call returns({1:{1:6}}, 1) · wants []
+    night: call returns({3:{4:0},4:{3:0}}, 3) · wants [[4,0]]
+    night: call returns({0:{2:1,1:4},1:{0:3},2:{0:8}}, 0) · wants [[2,9],[1,7]]
+  answer:
+      def returns(fares, home):
+          out = []
+          row = fares.get(home, {})
+          for s in row.keys():
+              back = fares.get(s, {})
+              if s != home and home in back:
+                  out.append([s, row[s] + back[home]])
+          return out
+  slip: lets a loop count as a trip away
+  slip: doubles the outgoing price
+  slip: drops free rides back
+
+-- 66-network/b3 · Count a detour · recall · function
+  old words (never copy): A table `prior` lists the planned predecessor for each stop. The list `trip` gives the actual stops in order. Return how many arrivals after the first stop came from a different place than planned. A missing plan counts as different.
+  starter:
+      def change(prior, trip):
+          
+    night: call change({2:1,3:2}, [1,2,1,2]) · wants 1
+    night: call change({}, []) · wants 0
+    night: call change({}, [8]) · wants 0
+    night: call change({2:1,3:2}, [1,3,2]) · wants 2
+    night: call change({0:0}, [0,0,0]) · wants 0
+    night: call change({1:0}, [1,7,1]) · wants 2
+  answer:
+      def change(prior, trip):
+          count = 0
+          for i in range(1,len(trip)):
+              if prior.get(trip[i]) != trip[i-1]:
+                  count += 1
+          return count
+  slip: adds a charge for the trip origin
+  slip: ignores an arrival with no plan
+  slip: counts unknown stops only
+
+-- 66-network/b4 · Repair a missing mirror · recall · function
+  old words (never copy): Each directed edge `[a, b, price]` in `edges` occurs once per pair. For a two-way map, add a reverse edge of equal cost wherever the reverse is absent. Return only the new edges in the order of their originals. Keep any existing reverse price.
+  starter:
+      def mirror(edges):
+          
+    night: call mirror([[2,1,3]]) · wants [[1,2,3]]
+    night: call mirror([]) · wants []
+    night: call mirror([[1,1,7]]) · wants []
+    night: call mirror([[1,2,2],[2,1,9]]) · wants []
+    night: call mirror([[8,1,0],[4,6,2]]) · wants [[1,8,0],[6,4,2]]
+    night: call mirror([[1,2,3],[2,1,3],[2,0,1]]) · wants [[0,2,1]]
+  answer:
+      def mirror(edges):
+          seen = set()
+          for a,b,w in edges:
+              seen.add((a,b))
+          add = []
+          for a,b,w in edges:
+              if (b,a) not in seen:
+                  add.append([b,a,w])
+          return add
+  slip: demands an exact price match in reverse
+  slip: adds a return for every edge
+  slip: leaves the direction unchanged
+
+-- 66-network/b5 · Track a shared expense · recall · function
+  old words (never copy): `n` is how many stops there are, numbered from 0. Each starts with a balance of zero. For every `[a, b, fee]` in `trips`, subtract the fee from a and add it to b. Return the list of final balances by stop index. Include stops with no traffic.
+  starter:
+      def balance(n, trips):
+          
+    night: call balance(3, [[0,1,3],[1,2,2]]) · wants [-3,1,2]
+    night: call balance(0, []) · wants []
+    night: call balance(3, []) · wants [0,0,0]
+    night: call balance(1, [[0,0,7]]) · wants [0]
+    night: call balance(2, [[0,1,4],[0,1,4],[1,0,1]]) · wants [-7,7]
+    night: call balance(2, [[1,0,0]]) · wants [0,0]
+  answer:
+      def balance(n, trips):
+          out = [0] * n
+          for a,b,fee in trips:
+              out[a] -= fee
+              out[b] += fee
+          return out
+  slip: replaces the last arrival instead of adding it
+  slip: gives both ends the payment
+  slip: charges a stop for returning to itself
+
+-- 66-network/b6 · Locate a cycle · recall · function
+  old words (never copy): Follow predecessor links in `parent` from `stop` until a key is missing or a stop repeats. On a repeat, return the number of links in the cycle itself. Otherwise return 0.
+  starter:
+      def loop_size(parent, stop):
+          
+    night: call loop_size({1:2,2:1}, 1) · wants 2
+    night: call loop_size({}, 4) · wants 0
+    night: call loop_size({3:3}, 3) · wants 1
+    night: call loop_size({0:3,3:2,2:3}, 0) · wants 2
+    night: call loop_size({1:2,2:3,3:1}, 9) · wants 0
+    night: call loop_size({8:6,6:4}, 8) · wants 0
+  answer:
+      def loop_size(parent, stop):
+          seen = {}
+          while stop in parent.keys():
+              if stop in seen:
+                  return len(seen) - seen[stop]
+              seen[stop] = len(seen)
+              stop = parent[stop]
+          return 0
+  slip: includes the approach before the cycle
+  slip: stops one edge early
+  slip: counts a missing link as a cycle too
+
+-- 66-network/b7 · Quote a one-way link · place · function
+  old words (never copy): The list `edges` gives directed trips as `[from, to, price]`. Find the lowest direct price from `a` to `b`. Return a list with that price and the number of trips at that price. If no trip fits, return `[None, 0]`.
+  starter:
+      def quote(edges, a, b):
+          
+    night: call quote([[1,3,2],[1,3,7]], 1, 3) · wants [2,1]
+    night: call quote([], 1, 3) · wants [null,0]
+    night: call quote([[2,1,3]], 1, 2) · wants [null,0]
+    night: call quote([[4,4,2],[4,4,2]], 4, 4) · wants [2,2]
+    night: call quote([[1,2,5],[1,2,0]], 1, 2) · wants [0,1]
+    night: call quote([[2,4,2],[4,2,2]], 2, 4) · wants [2,1]
+  answer:
+      def quote(edges, a, b):
+          prices = [w for x,y,w in edges if x == a and y == b]
+          if not prices:
+              return [None, 0]
+          low = min(prices)
+          return [low, prices.count(low)]
+  slip: returns only a single winning trip
+  slip: forgets the direction
+  slip: keeps the first direct fare
+
+-- 66-network/b8 · Keep a route open · exit · function
+  old words (never copy): Each row in `board` maps stops to prices, indexed by origin. Start at the first stop of `path` with `cap` to spend. Follow the route until the next leg is missing or too expensive for the money left. Return the stop reached and money left as a list. The path has at least one stop.
+  starter:
+      def fallback(board, path, cap):
+          
+    night: call fallback([{1:2},{0:4}], [0,1,0], 3) · wants [1,1]
+    night: call fallback([{}], [0], 5) · wants [0,5]
+    night: call fallback([{1:0},{}], [0,1], 0) · wants [1,0]
+    night: call fallback([{},{}], [0,1], 4) · wants [0,4]
+    night: call fallback([{1:2},{0:2}], [0,1,0], 4) · wants [0,0]
+    night: call fallback([{0:1}], [0,0,0,0], 2) · wants [0,0]
+  answer:
+      def fallback(board, path, cap):
+          here = path[0]
+          for stop in path[1:]:
+              fee = board[here].get(stop)
+              if fee is None or fee > cap:
+                  break
+              cap -= fee
+              here = stop
+          return [here, cap]
+  slip: requires leftover money after every leg
+  slip: treats a free edge as missing
+  slip: waives fares while checking affordability

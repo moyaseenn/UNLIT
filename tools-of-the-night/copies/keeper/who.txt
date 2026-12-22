@@ -1,0 +1,70 @@
+--- kept y4myavw4 mine 3m6klt15 (mine is smaller), in the town: y4myavw4
+bringIn      3m6klt15: id 3m6klt15 ids 3m6klt15,y4myavw4 houses 65-first,65-strings
+a change     3m6klt15: id 3m6klt15 ids 3m6klt15,y4myavw4 houses 65-first,65-strings
+same again   3m6klt15: id 3m6klt15 ids 3m6klt15,y4myavw4 houses 65-first,65-strings
+written      3m6klt15: id 3m6klt15 ids 3m6klt15,y4myavw4 houses 65-first,65-strings -> 1
+--- kept x60ijibo mine padb7ep1 (mine is smaller), in the town: x60ijibo
+bringIn      padb7ep1: id padb7ep1 ids padb7ep1,x60ijibo houses 65-first,65-strings
+a change     padb7ep1: id padb7ep1 ids padb7ep1,x60ijibo houses 65-first,65-strings
+same again   padb7ep1: id padb7ep1 ids padb7ep1,x60ijibo houses 65-first,65-strings
+written      padb7ep1: id padb7ep1 ids padb7ep1,x60ijibo houses 65-first,65-strings -> 1
+--- kept 0chnv2qx mine c1d336qz (kept is smaller), in the town: 0chnv2qx
+bringIn      0chnv2qx: id 0chnv2qx ids c1d336qz,0chnv2qx houses 65-first,65-strings
+a change     0chnv2qx: id 0chnv2qx ids c1d336qz,0chnv2qx houses 65-first,65-strings
+same again   0chnv2qx: id 0chnv2qx ids c1d336qz,0chnv2qx houses 65-first,65-strings
+written      0chnv2qx: id 0chnv2qx ids c1d336qz,0chnv2qx houses 65-first,65-strings -> 1
+--- kept q55hwj63 mine egizpmtk (mine is smaller), in the town: q55hwj63
+bringIn      egizpmtk: id egizpmtk ids egizpmtk,q55hwj63 houses 65-first,65-strings
+a change     egizpmtk: id egizpmtk ids egizpmtk,q55hwj63 houses 65-first,65-strings
+same again   egizpmtk: id egizpmtk ids egizpmtk,q55hwj63 houses 65-first,65-strings
+written      egizpmtk: id egizpmtk ids egizpmtk,q55hwj63 houses 65-first,65-strings -> 1
+--- kept dclzhqzw mine n14vme1t (kept is smaller), in the town: dclzhqzw
+bringIn      dclzhqzw: id dclzhqzw ids n14vme1t,dclzhqzw houses 65-first,65-strings
+a change     dclzhqzw: id dclzhqzw ids n14vme1t,dclzhqzw houses 65-first,65-strings
+same again   dclzhqzw: id dclzhqzw ids n14vme1t,dclzhqzw houses 65-first,65-strings
+written      dclzhqzw: id dclzhqzw ids n14vme1t,dclzhqzw houses 65-first,65-strings -> 1
+--- kept kr10tn8j mine km7wvgfh (mine is smaller), in the town: kr10tn8j
+bringIn      km7wvgfh: id km7wvgfh ids km7wvgfh,kr10tn8j houses 65-first,65-strings
+a change     km7wvgfh: id km7wvgfh ids km7wvgfh,kr10tn8j houses 65-first,65-strings
+same again   km7wvgfh: id km7wvgfh ids km7wvgfh,kr10tn8j houses 65-first,65-strings
+written      km7wvgfh: id km7wvgfh ids km7wvgfh,kr10tn8j houses 65-first,65-strings -> 1
+--- kept vveoxevm mine 623oxchg (mine is smaller), in the town: vveoxevm
+bringIn      623oxchg: id 623oxchg ids 623oxchg,vveoxevm houses 65-first,65-strings
+a change     623oxchg: id 623oxchg ids 623oxchg,vveoxevm houses 65-first,65-strings
+same again   623oxchg: id 623oxchg ids 623oxchg,vveoxevm houses 65-first,65-strings
+written      623oxchg: id 623oxchg ids 623oxchg,vveoxevm houses 65-first,65-strings -> 1
+--- kept b5kigbkb mine h0mykgq4 (kept is smaller), in the town: b5kigbkb
+bringIn      b5kigbkb: id b5kigbkb ids h0mykgq4,b5kigbkb houses 65-first,65-strings
+a change     b5kigbkb: id b5kigbkb ids h0mykgq4,b5kigbkb houses 65-first,65-strings
+same again   b5kigbkb: id b5kigbkb ids h0mykgq4,b5kigbkb houses 65-first,65-strings
+written      b5kigbkb: id b5kigbkb ids h0mykgq4,b5kigbkb houses 65-first,65-strings -> 1
+--- kept w8hstqrs mine s7twbjkp (mine is smaller), in the town: w8hstqrs
+bringIn      s7twbjkp: id s7twbjkp ids s7twbjkp,w8hstqrs houses 65-first,65-strings
+a change     s7twbjkp: id s7twbjkp ids s7twbjkp,w8hstqrs houses 65-first,65-strings
+same again   s7twbjkp: id s7twbjkp ids s7twbjkp,w8hstqrs houses 65-first,65-strings
+written      s7twbjkp: id s7twbjkp ids s7twbjkp,w8hstqrs houses 65-first,65-strings -> 1
+--- kept bls2ftwl mine st8osme4 (kept is smaller), in the town: bls2ftwl
+bringIn      bls2ftwl: id bls2ftwl ids st8osme4,bls2ftwl houses 65-first,65-strings
+a change     bls2ftwl: id bls2ftwl ids st8osme4,bls2ftwl houses 65-first,65-strings
+same again   bls2ftwl: id bls2ftwl ids st8osme4,bls2ftwl houses 65-first,65-strings
+written      bls2ftwl: id bls2ftwl ids st8osme4,bls2ftwl houses 65-first,65-strings -> 1
+--- kept mljsnueq mine u32tcqrb (kept is smaller), in the town: mljsnueq
+bringIn      mljsnueq: id mljsnueq ids u32tcqrb,mljsnueq houses 65-first,65-strings
+a change     mljsnueq: id mljsnueq ids u32tcqrb,mljsnueq houses 65-first,65-strings
+same again   mljsnueq: id mljsnueq ids u32tcqrb,mljsnueq houses 65-first,65-strings
+written      mljsnueq: id mljsnueq ids u32tcqrb,mljsnueq houses 65-first,65-strings -> 1
+--- kept gz6zucv1 mine t0tam6um (kept is smaller), in the town: gz6zucv1
+bringIn      gz6zucv1: id gz6zucv1 ids t0tam6um,gz6zucv1 houses 65-first,65-strings
+a change     gz6zucv1: id gz6zucv1 ids t0tam6um,gz6zucv1 houses 65-first,65-strings
+same again   gz6zucv1: id gz6zucv1 ids t0tam6um,gz6zucv1 houses 65-first,65-strings
+written      gz6zucv1: id gz6zucv1 ids t0tam6um,gz6zucv1 houses 65-first,65-strings -> 1
+--- kept yetqjsyy mine qwduopru (mine is smaller), in the town: yetqjsyy
+bringIn      qwduopru: id qwduopru ids qwduopru,yetqjsyy houses 65-first,65-strings
+a change     qwduopru: id qwduopru ids qwduopru,yetqjsyy houses 65-first,65-strings
+same again   qwduopru: id qwduopru ids qwduopru,yetqjsyy houses 65-first,65-strings
+written      qwduopru: id qwduopru ids qwduopru,yetqjsyy houses 65-first,65-strings -> 1
+--- kept 9dnp9uie mine k32abjr9 (kept is smaller), in the town: 9dnp9uie
+bringIn      9dnp9uie: id 9dnp9uie ids k32abjr9,9dnp9uie houses 65-first,65-strings
+a change     9dnp9uie: id 9dnp9uie ids k32abjr9,9dnp9uie houses 65-first,65-strings
+same again   9dnp9uie: id 9dnp9uie ids k32abjr9,9dnp9uie houses 65-first,65-strings
+written      9dnp9uie: id 9dnp9uie ids k32abjr9,9dnp9uie houses 65-first,65-strings -> 1

@@ -1,0 +1,424 @@
+66-workshop · Debug order and selection
+why it matters: Why might the right values still give a wrong answer?
+the thought: "Check selection, equality at the boundary, duplicates and return order separately. Give one example that separates a wrong order from a wrong comparison."
+  Breakpoint: A place to stop before running a line.
+  Predicate: A decision function that returns true or false.
+  Boundary: An input where the rule changes, like a number equal to a limit.
+
+== 66-workshop/0 · Lost parcels · guided · function
+  old words (never copy): The weights arrive oldest first. Return a list of the first two that are at least as big as the limit, oldest first. Keep repeats. If only one fits, return just that one. There are two mistakes. Step through the first run. After the first 6, look at the list that should have it and fix that cause. Then look at the order on its own.
+  example:
+      def tall_enough(height):
+          return height > 120
+      
+      print(tall_enough(130))
+      print(tall_enough(120))
+      print(tall_enough(119))
+    gives "True\nFalse\nFalse"
+  starter:
+      from select_rows import filter_rows
+      from pick import choose
+      
+      def delivery(ordered, limit):
+          candidates = filter_rows(ordered, limit)
+          return choose(candidates, 2)
+    night: call delivery([1,6,8,3,6,9,4,2], 6) · wants [6,8]
+    night: call delivery([], 5) · wants [] · (An empty list)
+    night: call delivery([4], 4) · wants [4] · (A list with one item)
+    night: call delivery([2,2,1,9,10,3,7,8], 3) · wants [9,10] · (Larger numbers than the first time)
+    night: call delivery([3,3,3,3,3], 3) · wants [3,3] · (The same value repeated)
+    night: call delivery([-3,-1,0,1,5], 0) · wants [0,1] · (Zero among the values)
+    night: with from filter_rule import keep · call keep(8, 10) · wants false · (A single comparison)
+    night: with from filter_rule import keep · call keep(10, 10) · wants true · (A single comparison)
+    night: with from filter_rule import keep · call keep(11, 10) · wants true · (A single comparison)
+    night: with from select_rows import filter_rows · call filter_rows([9, 3, 1, 3, 8, 2], 3) · wants [9,3,3,8] · (Matches in arrival order)
+    night: with from pick import choose · call choose([3, 5, 1, 9], 1) · wants [3] · (Order after filtering)
+    night: with from pick import choose · call choose([3, 5, 1, 9], 2) · wants [3,5] · (Order after filtering)
+    night: with from pick import choose · call choose([3, 5, 1, 9], 3) · wants [3,5,1] · (Order after filtering)
+  answer:
+      from select_rows import filter_rows
+      from pick import choose
+      
+      def delivery(ordered, limit):
+          candidates = filter_rows(ordered, limit)
+          return choose(candidates, 2)
+
+== 66-workshop/1 · Late signups · guided · function
+  old words (never copy): The ages arrive oldest signup first. Return a list of the first two ages above the limit, oldest signup first. Keep repeats. If only one fits, return just that one. Compare each yes or no with what gets collected. Find the first wrong value and fix the line that made it.
+  example:
+      stops = []
+      for city in ["Elm", "Bay", "Elm"]:
+          if city not in stops:
+              stops.insert(0, city)
+      print(stops)
+    gives "['Bay', 'Elm']"
+  starter:
+      from select_rows import filter_rows
+      from pick import choose
+      
+      def signup(signup, limit):
+          candidates = filter_rows(signup, limit)
+          return choose(candidates, 2)
+    night: call signup([1,6,8,3,6,9,4,2], 6) · wants [8,9]
+    night: call signup([], 5) · wants [] · (An empty list)
+    night: call signup([4], 4) · wants [] · (A list with one item)
+    night: call signup([2,2,1,9,10,3,7,8], 3) · wants [9,10] · (Larger numbers than the first time)
+    night: call signup([3,3,3,3,3], 3) · wants [] · (The same value repeated)
+    night: call signup([-3,-1,0,1,5], 0) · wants [1,5] · (Zero among the values)
+    night: with from filter_rule import keep · call keep(8, 10) · wants false · (A single comparison)
+    night: with from filter_rule import keep · call keep(10, 10) · wants false · (A single comparison)
+    night: with from filter_rule import keep · call keep(11, 10) · wants true · (A single comparison)
+    night: with from select_rows import filter_rows · call filter_rows([9, 3, 1, 3, 8, 2], 3) · wants [9,8] · (Matches in arrival order)
+    night: with from pick import choose · call choose([3, 5, 1, 9], 1) · wants [3] · (Order after filtering)
+    night: with from pick import choose · call choose([3, 5, 1, 9], 2) · wants [3,5] · (Order after filtering)
+    night: with from pick import choose · call choose([3, 5, 1, 9], 3) · wants [3,5,1] · (Order after filtering)
+  answer:
+      from select_rows import filter_rows
+      from pick import choose
+      
+      def signup(signup, limit):
+          candidates = filter_rows(signup, limit)
+          return choose(candidates, 2)
+
+== 66-workshop/2 · A stack of receipts · guided · function
+  old words (never copy): The totals arrive oldest first. Return a list of up to two totals below the limit, newest first. Keep repeats. Look at which totals are kept, then at their order. Find the first wrong value and fix the line that made it.
+  example:
+      names = ["oak", "ash", "elm"]
+      first = names[:2]
+      turned = first[::-1]
+      print(turned)
+    gives "['ash', 'oak']"
+  starter:
+      from select_rows import filter_rows
+      from pick import choose
+      
+      def return_desk(receipts, limit):
+          candidates = filter_rows(receipts, limit)
+          return choose(candidates, 2)
+    night: call return_desk([1,6,8,3,6,9,4,2], 6) · wants [2,4]
+    night: call return_desk([], 5) · wants [] · (An empty list)
+    night: call return_desk([4], 4) · wants [] · (A list with one item)
+    night: call return_desk([2,2,1,9,10,3,7,8], 3) · wants [1,2] · (Larger numbers than the first time)
+    night: call return_desk([3,3,3,3,3], 3) · wants [] · (The same value repeated)
+    night: call return_desk([-3,-1,0,1,5], 0) · wants [-1,-3] · (Zero among the values)
+    night: with from filter_rule import keep · call keep(8, 10) · wants true · (A single comparison)
+    night: with from filter_rule import keep · call keep(10, 10) · wants false · (A single comparison)
+    night: with from filter_rule import keep · call keep(11, 10) · wants false · (A single comparison)
+    night: with from select_rows import filter_rows · call filter_rows([9, 3, 1, 3, 8, 2], 3) · wants [1,2] · (Matches in arrival order)
+    night: with from pick import choose · call choose([3, 5, 1, 9], 1) · wants [9] · (Order after filtering)
+    night: with from pick import choose · call choose([3, 5, 1, 9], 2) · wants [9,1] · (Order after filtering)
+    night: with from pick import choose · call choose([3, 5, 1, 9], 3) · wants [9,1,5] · (Order after filtering)
+  answer:
+      from select_rows import filter_rows
+      from pick import choose
+      
+      def return_desk(receipts, limit):
+          candidates = filter_rows(receipts, limit)
+          return choose(candidates, 2)
+
+== 66-workshop/3 · Film festival · recall · function
+  old words (never copy): The ratings arrive oldest first. Return a list of up to two ratings that are at least as high as the limit, newest first. Keep repeats. If fewer fit, return the ones that do. `filter_rows` collects everything that fits, oldest first, and `choose` picks from that. Step through the first run, find the first wrong value and fix the line that made it.
+  starter:
+      from select_rows import filter_rows
+      from pick import choose
+      
+      def festival(movies, limit):
+          candidates = filter_rows(movies, limit)
+          return choose(candidates, 2)
+    night: call festival([1,6,8,3,6,9,4,2], 6) · wants [9,6]
+    night: call festival([], 5) · wants [] · (An empty list)
+    night: call festival([4], 4) · wants [4] · (A list with one item)
+    night: call festival([2,2,1,9,10,3,7,8], 3) · wants [8,7] · (Larger numbers than the first time)
+    night: call festival([3,3,3,3,3], 3) · wants [3,3] · (The same value repeated)
+    night: call festival([-3,-1,0,1,5], 0) · wants [5,1] · (Zero among the values)
+    night: with from filter_rule import keep · call keep(8, 10) · wants false · (A single comparison)
+    night: with from filter_rule import keep · call keep(10, 10) · wants true · (A single comparison)
+    night: with from filter_rule import keep · call keep(11, 10) · wants true · (A single comparison)
+    night: with from select_rows import filter_rows · call filter_rows([9, 3, 1, 3, 8, 2], 3) · wants [9,3,3,8] · (Matches in arrival order)
+    night: with from pick import choose · call choose([3, 5, 1, 9], 1) · wants [9] · (Order after filtering)
+    night: with from pick import choose · call choose([3, 5, 1, 9], 2) · wants [9,1] · (Order after filtering)
+    night: with from pick import choose · call choose([3, 5, 1, 9], 3) · wants [9,1,5] · (Order after filtering)
+  answer:
+      from select_rows import filter_rows
+      from pick import choose
+      
+      def festival(movies, limit):
+          candidates = filter_rows(movies, limit)
+          return choose(candidates, 2)
+
+== 66-workshop/4 · Tide pools · solo · function
+  old words (never copy): The depths arrive oldest first. Return a list of the first two that are no higher than the limit, oldest first. Keep repeats. If fewer fit, return the ones that do. `filter_rows` collects everything that fits, oldest first, and `choose` picks from that. Step through the first run, find the first wrong value and fix the line that made it.
+  starter:
+      from select_rows import filter_rows
+      from pick import choose
+      
+      def sensor(samples, limit):
+          candidates = filter_rows(samples, limit)
+          return choose(candidates, 2)
+    night: call sensor([6,6,2,8,9], 6) · wants [6,6]
+    night: call sensor([], 5) · wants [] · (An empty list)
+    night: call sensor([4], 4) · wants [4] · (A list with one item)
+    night: call sensor([2,2,1,9,10,3,7,8], 3) · wants [2,2] · (A longer list than the first time)
+    night: call sensor([3,3,3,3,3], 3) · wants [3,3] · (The same value repeated)
+    night: call sensor([-3,-1,0,1,5], 0) · wants [-3,-1] · (Zero among the values)
+    night: with from filter_rule import keep · call keep(8, 10) · wants true · (A single comparison)
+    night: with from filter_rule import keep · call keep(10, 10) · wants true · (A single comparison)
+    night: with from filter_rule import keep · call keep(11, 10) · wants false · (A single comparison)
+    night: with from select_rows import filter_rows · call filter_rows([9, 3, 1, 3, 8, 2], 3) · wants [3,1,3,2] · (Matches in arrival order)
+    night: with from pick import choose · call choose([3, 5, 1, 9], 1) · wants [3] · (Order after filtering)
+    night: with from pick import choose · call choose([3, 5, 1, 9], 2) · wants [3,5] · (Order after filtering)
+    night: with from pick import choose · call choose([3, 5, 1, 9], 3) · wants [3,5,1] · (Order after filtering)
+  answer:
+      from select_rows import filter_rows
+      from pick import choose
+      
+      def sensor(samples, limit):
+          candidates = filter_rows(samples, limit)
+          return choose(candidates, 2)
+
+-- 66-workshop/b0 · Two recent passes · help · function
+  old words (never copy): Scores arrive oldest first. `passing` keeps scores at or above the limit in that order, even ties. `recent` gives the last two passes as a list, older one first. Give all if fewer pass. Step through the first run, find the first wrong value and fix the line that made it.
+  starter:
+      from recent_marks import recent
+      from score_rule import passing
+      
+      def marks(scores, limit):
+          valid = passing(scores, limit)
+          return recent(valid)
+    night: call marks([8,3,9,7],7) · wants [9,7]
+    night: call marks([],5) · wants []
+    night: call marks([4,6,4],6) · wants [6]
+    night: call marks([5,5,5],5) · wants [5,5]
+    night: call marks([8,1,1],9) · wants []
+    night: with from score_rule import passing · call passing([2,3,2,1],2) · wants [2,3,2] · (One helper on its own)
+    night: with from recent_marks import recent · call recent([6,3,9]) · wants [3,9] · (One helper on its own)
+    night: with from recent_marks import recent · call recent([7]) · wants [7] · (One helper on its own)
+  answer:
+      from recent_marks import recent
+      from score_rule import passing
+      
+      def marks(scores, limit):
+          valid = passing(scores, limit)
+          return recent(valid)
+  slip: Flips the final pair into newest-first order
+  slip: Drops a lone pass
+  slip: Takes the first two scores instead
+
+-- 66-workshop/b1 · First and last trip · recall · function
+  old words (never copy): A time of zero means a missed trip. `valid` keeps all positive times at or below the cap, in order. `ends` returns the first and last good times as a list. Include a lone trip just once. No good trips give `[]`. Step through the first run, find the first wrong value and fix the line that made it.
+  starter:
+      from endpoints import ends
+      from trip_times import valid
+      
+      def routes(times, cap):
+          runs = valid(times, cap)
+          return ends(runs)
+    night: call routes([0,5,8],5) · wants [5]
+    night: call routes([3,4,3],4) · wants [3,3]
+    night: call routes([4,7,3,2],4) · wants [4,2]
+    night: call routes([7,0,10],4) · wants []
+    night: call routes([],5) · wants []
+    night: with from trip_times import valid · call valid([0,4,4,6,-1],4) · wants [4,4] · (One helper on its own)
+    night: with from endpoints import ends · call ends([5]) · wants [5] · (One helper on its own)
+    night: with from endpoints import ends · call ends([4,8,2]) · wants [4,2] · (One helper on its own)
+  answer:
+      from endpoints import ends
+      from trip_times import valid
+      
+      def routes(times, cap):
+          runs = valid(times, cap)
+          return ends(runs)
+  slip: Repeats the only valid time
+  slip: Collapses equal endpoints from different trips
+  slip: Takes two early trips
+
+-- 66-workshop/b2 · Catch a sharp change · recall · function
+  old words (never copy): A rise or fall of at least the positive limit counts. `large` returns those changes in arrival order with their signs. `latest` takes up to three, newest first. Keep ties and repeats. Return that list. Step through the first run, find the first wrong value and fix the line that made it.
+  starter:
+      from jumps import large
+      from last_three import latest
+      
+      def changes(delta, limit):
+          hits = large(delta, limit)
+          return latest(hits)
+    night: call changes([-5,2,7],5) · wants [7,-5]
+    night: call changes([],2) · wants []
+    night: call changes([5,-5,5,-5],5) · wants [-5,5,-5]
+    night: call changes([3,-3,4,-4],4) · wants [-4,4]
+    night: call changes([0,1,-1],2) · wants []
+    night: with from jumps import large · call large([-7,5,0,-5],5) · wants [-7,5,-5] · (One helper on its own)
+    night: with from last_three import latest · call latest([1,2,3,4]) · wants [4,3,2] · (One helper on its own)
+  answer:
+      from jumps import large
+      from last_three import latest
+      
+      def changes(delta, limit):
+          hits = large(delta, limit)
+          return latest(hits)
+  slip: Drops a decline right on the boundary
+  slip: Makes every fall positive
+  slip: Ignores positive equality
+
+-- 66-workshop/b3 · Ignore the warmup · recall · function
+  old words (never copy): The first safe reading warms up a gauge. `safe` lists readings at least zero, in order. `after` drops the warmup, then keeps up to two more readings in order. Leave repeats in. Return the list. Step through the first run, find the first wrong value and fix the line that made it.
+  starter:
+      from warmup import after
+      from gauge_rule import safe
+      
+      def gauge(samples):
+          readings = safe(samples)
+          return after(readings)
+    night: call gauge([-1,7,4,2]) · wants [4,2]
+    night: call gauge([1,1,1,8]) · wants [1,1]
+    night: call gauge([0]) · wants []
+    night: call gauge([-1,-3]) · wants []
+    night: call gauge([3,0,-5]) · wants [0]
+    night: call gauge([]) · wants []
+    night: with from gauge_rule import safe · call safe([-2,0,2,0]) · wants [0,2,0] · (One helper on its own)
+    night: with from warmup import after · call after([1,2,3,4]) · wants [2,3] · (One helper on its own)
+  answer:
+      from warmup import after
+      from gauge_rule import safe
+      
+      def gauge(samples):
+          readings = safe(samples)
+          return after(readings)
+  slip: Uses the stop index as a count
+  slip: Keeps every later measurement
+  slip: Keeps the dropped reading
+
+-- 66-workshop/b4 · Call the next pair · recall · function
+  old words (never copy): Rows hold a name and a ticket number. `called` lists the names with the requested number in arrival order. `pair` returns up to two of those names, earliest first. Keep repeated names. Step through the first run, find the first wrong value and fix the line that made it.
+  starter:
+      from tickets import called
+      from first_pair import pair
+      
+      def counter(rows, ticket):
+          waiting = called(rows, ticket)
+          return pair(waiting)
+    night: call counter([["Li",4],["Jo",4]],4) · wants ["Li","Jo"]
+    night: call counter([["A",2],["A",2]],2) · wants ["A","A"]
+    night: call counter([["D",8],["B",1]],1) · wants ["B"]
+    night: call counter([],3) · wants []
+    night: call counter([["A",1]],7) · wants []
+    night: with from tickets import called · call called([["X",3],["Z",3],["X",3]],3) · wants ["X","Z","X"] · (One helper on its own)
+    night: with from first_pair import pair · call pair(["A","B","C"]) · wants ["A","B"] · (One helper on its own)
+  answer:
+      from tickets import called
+      from first_pair import pair
+      
+      def counter(rows, ticket):
+          waiting = called(rows, ticket)
+          return pair(waiting)
+  slip: Uses a ticket number where a name belongs
+  slip: Keeps each matching name only once
+  slip: Reverses the matching names
+
+-- 66-workshop/b5 · Odd spots in the line · recall · function
+  old words (never copy): `short` keeps names with at most four letters, including repeats. `odd` gives the first, third, fifth and so on from that list. Keep their order. Return the second list. Step through the first run, find the first wrong value and fix the line that made it.
+  starter:
+      from spots import odd
+      from name_length import short
+      
+      def roll(names):
+          kept = short(names)
+          return odd(kept)
+    night: call roll(["Bo","Alice","Ana","Jin"]) · wants ["Bo","Jin"]
+    night: call roll([]) · wants []
+    night: call roll(["Ella","Leon","Ella"]) · wants ["Ella","Ella"]
+    night: call roll(["Robin"]) · wants []
+    night: call roll(["A","B","C","D","E"]) · wants ["A","C","E"]
+    night: with from name_length import short · call short(["Dee","Nadia","Lily"]) · wants ["Dee","Lily"] · (One helper on its own)
+    night: with from spots import odd · call odd(["A","B","C","D","E","F"]) · wants ["A","C","E"] · (One helper on its own)
+  answer:
+      from spots import odd
+      from name_length import short
+      
+      def roll(names):
+          kept = short(names)
+          return odd(kept)
+  slip: Starts at the second name that fits
+  slip: Stops after the third name that fits
+  slip: Takes names that stand next to each other
+
+-- 66-workshop/b6 · Cool the samples · recall · function
+  old words (never copy): `cool` lists the readings below the limit, starting with the oldest. Keep equal readings as separate readings. `lowest` gives the two smallest of those values, smallest first. Keep just one if that is all you have. Return a list. Step through the first run, find the first wrong value and fix the line that made it.
+  starter:
+      from ordered import lowest
+      from cold import cool
+      
+      def freezer(temps, limit):
+          readings = cool(temps, limit)
+          return lowest(readings)
+    night: call freezer([4,2,9,-1],8) · wants [-1,2]
+    night: call freezer([0,0,1],2) · wants [0,0]
+    night: call freezer([],4) · wants []
+    night: call freezer([-6,4],4) · wants [-6]
+    night: call freezer([3,3],3) · wants []
+    night: with from cold import cool · call cool([3,2,1,2],3) · wants [2,1,2] · (One helper on its own)
+    night: with from ordered import lowest · call lowest([1,5,2,1]) · wants [1,1] · (One helper on its own)
+  answer:
+      from ordered import lowest
+      from cold import cool
+      
+      def freezer(temps, limit):
+          readings = cool(temps, limit)
+          return lowest(readings)
+  slip: Chooses the earliest pair instead of the smallest pair
+  slip: Uses each temperature only once
+  slip: Sorts only the initial pair
+
+-- 66-workshop/b7 · Two recent pickups · place · function
+  old words (never copy): Each row has a stop name and a seat count. `stops` lists names with enough seats for the whole group. Keep their order and repeats. `back` sends back up to two names in a list, latest first. Step through the first run, find the first wrong value and fix the line that made it.
+  starter:
+      from capacity import stops
+      from arrivals import back
+      
+      def pickup(rows, group):
+          names = stops(rows, group)
+          return back(names)
+    night: call pickup([["A",4],["B",7]],4) · wants ["B","A"]
+    night: call pickup([],2) · wants []
+    night: call pickup([["R",3]],4) · wants []
+    night: call pickup([["M",6]],6) · wants ["M"]
+    night: call pickup([["K",3],["K",4],["A",1]],2) · wants ["K","K"]
+    night: with from capacity import stops · call stops([["Q",3],["P",5],["Q",4]],3) · wants ["Q","P","Q"] · (One helper on its own)
+    night: with from arrivals import back · call back(["A","B","C"]) · wants ["C","B"] · (One helper on its own)
+  answer:
+      from capacity import stops
+      from arrivals import back
+      
+      def pickup(rows, group):
+          names = stops(rows, group)
+          return back(names)
+  slip: Excludes stops with just enough seats
+  slip: Lets a smaller car in as well
+  slip: Picks only a perfect fit
+
+-- 66-workshop/b8 · Band rehearsal takes · exit · function
+  old words (never copy): Keep clips from the start time through the moment before the end time. `inside` lists all such times, oldest first. Keep repeats. `encore` skips the newest match and gives up to two more, newest first. Return this list. Step through the first run, find the first wrong value and fix the line that made it.
+  starter:
+      from interval import inside
+      from takes import encore
+      
+      def clips(times, start, end):
+          marked = inside(times, start, end)
+          return encore(marked)
+    night: call clips([2,4,6,7],2,7) · wants [4,2]
+    night: call clips([1,3,4],2,6) · wants [3]
+    night: call clips([],0,4) · wants []
+    night: call clips([2,2,3],2,4) · wants [2,2]
+    night: call clips([5],5,6) · wants []
+    night: with from interval import inside · call inside([1,2,2,5,6],2,6) · wants [2,2,5] · (One helper on its own)
+    night: with from interval import inside · call inside([1,1],1,1) · wants [] · (One helper on its own)
+    night: with from takes import encore · call encore([1,2,3,4]) · wants [3,2] · (One helper on its own)
+  answer:
+      from interval import inside
+      from takes import encore
+      
+      def clips(times, start, end):
+          marked = inside(times, start, end)
+          return encore(marked)
+  slip: Lets the closing instant through the upper boundary
+  slip: Excludes the first instant too
+  slip: Assumes all clips start after the lower bound

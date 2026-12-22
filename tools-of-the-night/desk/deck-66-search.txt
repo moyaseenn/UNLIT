@@ -1,0 +1,451 @@
+66-search · Narrow a search
+why it matters: How do you know a binary search is getting closer to stopping when the target is absent?
+the thought: "Describe which positions are still possible and which can be discarded. Explain what makes the candidate interval shrink."
+  Binary search: A search that repeatedly discards half of an ordered range.
+  Probe: One position checked during a search.
+  Exclusive bound: An endpoint outside the remaining candidates.
+
+== 66-search/0 · Trace the probes · guided · function
+  old words (never copy): `values` is in rising order. Return the positions that binary search probes while looking for `key`, in the order it probes them. Use the `mid` in the given code. Stop when the value at the probe is `key`, or when no positions are left in play.
+  example:
+      buses = [3, 8, 12, 15, 21]
+      lo, hi = 0, len(buses)
+      while lo < hi:
+          mid = (lo + hi) // 2
+          print(mid)
+          if buses[mid] == 15:
+              break
+          if buses[mid] < 15:
+              lo = mid + 1
+          else:
+              hi = mid
+    gives "2\n4\n3"
+  starter:
+      def probes(values, key):
+          lo, hi = 0, len(values)
+          out = []
+          while lo < hi:
+              mid = (lo + hi) // 2
+              # Replace break with the search steps.
+              break
+          return out
+    night: call probes([2, 4, 6, 8, 10], 4) · wants [2,1]
+    night: call probes([], 1) · wants []
+    night: call probes([1], 1) · wants [0]
+    night: call probes([3, 5, 8, 12], 1) · wants [2,1,0]
+    night: call probes([1, 3, 5, 7], 9) · wants [2,3]
+    night: call probes([0, 2, 2, 2], 2) · wants [2]
+  answer:
+      def probes(values, key):
+          lo, hi = 0, len(values)
+          out = []
+          while lo < hi:
+              mid = (lo + hi) // 2
+              out.append(mid)
+              if values[mid] == key:
+                  break
+              if values[mid] < key:
+                  lo = mid + 1
+              else:
+                  hi = mid
+          return out
+
+== 66-search/1 · Find the first slot · guided · function · must use lower
+  old words (never copy): `values` is in rising order. Use binary search on it without a scan or copy. Return the first position whose value is at least `target`. If none is that big, return the list length. For ties, find the leftmost position.
+  example:
+      ripe = [False, False, False, True, True]
+      lo, hi = 0, len(ripe)
+      while lo < hi:
+          mid = (lo + hi) // 2
+          if ripe[mid]:
+              hi = mid
+          else:
+              lo = mid + 1
+      print(lo)
+    gives "3"
+  starter:
+      def slot(values, target):
+          pass
+    night: call slot([2, 5, 5, 9], 5) · wants 1
+    night: call slot([], 2) · wants 0
+    night: call slot([3, 4], 5) · wants 2
+    night: call slot([2, 5, 7], 6) · wants 2
+    night: call slot([7, 7], 0) · wants 0
+    night: call slot([1, 1, 1], 1) · wants 0
+    night: call slot([0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108, 110, 112, 114, 116, 118, 120, 122, 124, 126], 119) · wants 60 · (A long row with a gap near the end)
+  answer:
+      def slot(values, target):
+          lo, hi = 0, len(values)
+          while lo < hi:
+              mid = (lo + hi) // 2
+              if values[mid] < target:
+                  lo = mid + 1
+              else:
+                  hi = mid
+          return lo
+
+== 66-search/2 · Find the lightest lift · guided · function
+  old words (never copy): Capacity is the most parcels a lift carries on one trip. `parcels` is how many parcels there are, and `trips` is the most trips allowed. Find the smallest whole-number capacity that moves every parcel within the trips allowed. Return `[capacity, tested]`. While `lo < hi`, add the probe `(lo + hi) // 2` to `tested`. If that capacity works, set `hi` to the probe. If not, set `lo` one above the probe.
+  example:
+      lo, hi = 1, 30
+      while lo < hi:
+          mid = (lo + hi) // 2
+          if mid * mid >= 30:
+              hi = mid
+          else:
+              lo = mid + 1
+      print(lo)
+    gives "6"
+  starter:
+      def lift(parcels, trips):
+          lo, hi = 1, parcels
+          tested = []
+          # Both inputs are positive. Include both endpoints.
+          pass
+    night: call lift(9, 3) · wants [3,[5,3,2]]
+    night: call lift(1, 1) · wants [1,[]]
+    night: call lift(5, 8) · wants [1,[3,2,1]]
+    night: call lift(8, 1) · wants [8,[4,6,7]]
+    night: call lift(13, 4) · wants [4,[7,4,2,3]]
+  answer:
+      def lift(parcels, trips):
+          lo, hi = 1, parcels
+          tested = []
+          while lo < hi:
+              mid = (lo + hi) // 2
+              tested.append(mid)
+              if mid * trips >= parcels:
+                  hi = mid
+              else:
+                  lo = mid + 1
+          return [lo, tested]
+
+== 66-search/3 · Locate the ticket range · recall · function · must use bounds
+  old words (never copy): `prices` is sorted from low to high. Find the first index whose value is at least `price`. Then find the first index whose value is above `price`. Return both as a two-item list. If no index fits, use the length of the list. Use binary search, without a scan or a copy.
+  starter:
+      def bounds(prices, price):
+          pass
+    night: call bounds([3, 5, 5, 5, 9], 5) · wants [1,4]
+    night: call bounds([], 8) · wants [0,0] · (An empty list)
+    night: call bounds([2, 4, 6], 3) · wants [1,1] · (A value that is not there)
+    night: call bounds([4, 4], 9) · wants [2,2] · (The same value repeated)
+    night: call bounds([2, 8], 1) · wants [0,0] · (A value that is not there)
+    night: call bounds([7], 7) · wants [0,1] · (A list with one item)
+    night: call bounds([0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 10, 11, 11, 11, 12, 12, 12, 13, 13, 13, 14, 14, 14, 15, 15, 15, 16, 16, 16, 17, 17, 17, 18, 18, 18, 19, 19, 19, 20, 20, 20, 21, 21, 21, 22, 22, 22, 23, 23, 23, 24, 24, 24, 25, 25, 25, 26, 26, 26, 27, 27, 27, 28, 28, 28, 29, 29, 29, 30, 30, 30, 31, 31, 31], 28) · wants [84,87] · (A long row with several equal prices)
+  answer:
+      def bounds(prices, price):
+          lo, hi = 0, len(prices)
+          while lo < hi:
+              mid = (lo + hi) // 2
+              if prices[mid] >= price:
+                  hi = mid
+              else:
+                  lo = mid + 1
+          first = lo
+          lo, hi = 0, len(prices)
+          while lo < hi:
+              mid = (lo + hi) // 2
+              if prices[mid] > price:
+                  hi = mid
+              else:
+                  lo = mid + 1
+          return [first, lo]
+
+== 66-search/4 · Count catalog probes · solo · function
+  old words (never copy): `codes` is sorted from low to high. Use binary search to look for `wanted` in it. Each time, check the middle of the items that remain. When two items share the middle, check the later one. Stop when you find `wanted` or when no items remain. Return how many items you checked.
+  starter:
+      def lookups(codes, wanted):
+          pass
+    night: call lookups([1, 4, 6, 9], 1) · wants 3
+    night: call lookups([], 7) · wants 0 · (An empty list)
+    night: call lookups([2, 5, 7, 9], 7) · wants 1
+    night: call lookups([1, 4, 5, 8], 10) · wants 2 · (A value that is not there)
+    night: call lookups([2, 3, 4, 5, 6], 5) · wants 3 · (A longer list than the first time)
+    night: call lookups([1, 1, 1], 1) · wants 1 · (The same value repeated)
+  answer:
+      def lookups(codes, wanted):
+          lo, hi = 0, len(codes)
+          n = 0
+          while lo < hi:
+              mid = (lo + hi) // 2
+              n += 1
+              if codes[mid] == wanted:
+                  break
+              if codes[mid] < wanted:
+                  lo = mid + 1
+              else:
+                  hi = mid
+          return n
+
+-- 66-search/b0 · Search the scoreboard · help · function
+  old words (never copy): `scores` is sorted from highest to lowest. Find `score` with binary search. Start with `lo` at 0 and `hi` at the length, and each time check position `(lo + hi) // 2`. Return a list of the scores you check, in order. Stop when you find `score` or no positions are left.
+  starter:
+      def looked(scores, score):
+          
+    night: call looked([90, 75, 60, 42, 30, 12], 30) · wants [42,12,30]
+    night: call looked([90, 75, 60, 42, 30, 12], 42) · wants [42]
+    night: call looked([50, 40, 30], 35) · wants [40,30]
+    night: call looked([], 5) · wants []
+    night: call looked([80, 70, 60, 50], 99) · wants [60,70,80]
+    night: call looked([80, 70, 60, 50], 1) · wants [60,50]
+    night: call looked([7], 7) · wants [7]
+  answer:
+      def looked(scores, score):
+          lo, hi = 0, len(scores)
+          seen = []
+          while lo < hi:
+              mid = (lo + hi) // 2
+              seen.append(scores[mid])
+              if scores[mid] == score:
+                  break
+              if scores[mid] > score:
+                  lo = mid + 1
+              else:
+                  hi = mid
+          return seen
+  slip: drops the halves as if the list went smallest first
+  slip: never stops on a match, so it keeps checking after finding the score
+  slip: records the positions checked instead of the scores
+  slip: starts hi at the last position, so the middles come out wrong
+
+-- 66-search/b1 · Time the bakery ovens · recall · function
+  old words (never copy): A bakery's ovens all bake at once. `ovens[i]` is how many minutes oven `i` needs for one tray. In a time of `m`, it bakes `m // ovens[i]` trays. `trays` is how many trays are needed. Return the fewest whole minutes for all the `ovens` together to bake that many. `trays` can be a billion. The first oven alone needs `ovens[0] * trays` minutes.
+  starter:
+      def minutes(ovens, trays):
+          
+    night: call minutes([2, 3], 5) · wants 6
+    night: call minutes([4], 3) · wants 12
+    night: call minutes([7, 2, 9], 1000000000) · wants 1326315790
+    night: call minutes([2, 2, 2], 6) · wants 4
+    night: call minutes([5, 3], 1) · wants 3
+    night: call minutes([1], 7) · wants 7
+  answer:
+      def minutes(ovens, trays):
+          lo, hi = 1, ovens[0] * trays
+          while lo < hi:
+              mid = (lo + hi) // 2
+              baked = 0
+              for t in ovens:
+                  baked += mid // t
+              if baked >= trays:
+                  hi = mid
+              else:
+                  lo = mid + 1
+          return lo
+  slip: divides with / so half-baked trays count
+  slip: writes > so exactly enough trays is not enough
+  slip: starts hi at trays, as if a tray took one minute
+  slip: gives back the last middle it tried, not where lo and hi meet
+
+-- 66-search/b2 · Stack the block triangle · recall · function
+  old words (never copy): A triangle of blocks has 1 block in row 1, 2 in row 2, and so on, so rows 1 through `n` need `n * (n + 1) // 2` blocks. `blocks` is how many blocks you have. Return the most rows you can finish. Leftovers are fine. `blocks` can be a billion billion. Decimals that big get rounded, so keep every step in whole numbers.
+  starter:
+      def rows(blocks):
+          
+    night: call rows(12) · wants 4
+    night: call rows(10) · wants 4
+    night: call rows(0) · wants 0
+    night: call rows(1) · wants 1
+    night: call rows(2) · wants 1
+    night: call rows(1000000000000000000) · wants 1414213561
+    night: call rows(5000050000) · wants 100000
+    night: call rows(14) · wants 4
+    night: call rows(999999998765257140) · wants 1414213560
+  answer:
+      def rows(blocks):
+          lo, hi = 0, blocks + 1
+          while lo < hi:
+              mid = (lo + hi) // 2
+              if mid * (mid + 1) // 2 > blocks:
+                  hi = mid
+              else:
+                  lo = mid + 1
+          return lo - 1
+  slip: writes >= so a triangle that uses every block counts as too big
+  slip: gives back lo, the first row count that is too big
+  slip: starts hi at blocks, so 0 or 1 block gives the wrong answer
+  slip: finds the fewest rows that reach blocks instead of the most that fit
+  slip: divides with / instead of //, so a huge block count is rounded and comes out wrong
+
+-- 66-search/b3 · Guess the hidden number · recall · function
+  old words (never copy): A friend picks a whole number from 1 to `n`. You are given `hint`. `hint(guess)` gives back `"up"` if the number is bigger than `guess`, `"down"` if it is smaller, or `"yes"` if `guess` is right. Return the number. `n` can be a million million, too many to try one by one.
+  starter:
+      def find_number(n, hint):
+          
+    night: with def hint(guess): ;     if guess < 37: ;         return "up" ;     if guess > 37: ;         return "down" ;     return "yes" · call find_number(100, hint) · wants 37
+    night: with def hint(guess): ;     if guess < 1: ;         return "up" ;     if guess > 1: ;         return "down" ;     return "yes" · call find_number(50, hint) · wants 1
+    night: with def hint(guess): ;     if guess < 64: ;         return "up" ;     if guess > 64: ;         return "down" ;     return "yes" · call find_number(64, hint) · wants 64
+    night: with def hint(guess): ;     if guess < 1: ;         return "up" ;     if guess > 1: ;         return "down" ;     return "yes" · call find_number(1, hint) · wants 1
+    night: with def hint(guess): ;     if guess < 777777777777: ;         return "up" ;     if guess > 777777777777: ;         return "down" ;     return "yes" · call find_number(1000000000000, hint) · wants 777777777777
+    night: with def hint(guess): ;     if guess < 2: ;         return "up" ;     if guess > 2: ;         return "down" ;     return "yes" · call find_number(1000000000000, hint) · wants 2
+    night: with def hint(guess): ;     if guess < 4: ;         return "up" ;     if guess > 4: ;         return "down" ;     return "yes" · call find_number(7, hint) · wants 4
+  answer:
+      def find_number(n, hint):
+          lo, hi = 1, n + 1
+          while lo < hi:
+              mid = (lo + hi) // 2
+              said = hint(mid)
+              if said == "yes":
+                  return mid
+              if said == "up":
+                  lo = mid + 1
+              else:
+                  hi = mid
+          return lo
+  slip: starts hi at n with hi left out, so n itself is never guessed
+  slip: mixes up up and down, so the search moves away from the number
+  slip: gives back the hint instead of the number
+  slip: sets hi to mid - 1 when hi is left out, so a number can be dropped
+
+-- 66-search/b4 · Find the first painted post · place · function
+  old words (never copy): A fence has posts numbered 1 to `n`. The painters started at the far end, so from some post on, every post is painted. You are given `painted`, and `painted(p)` gives back True if post `p` is painted. Return the number of the first painted post, or 0 if none is. `n` can be a million million.
+  starter:
+      def first_painted(n, painted):
+          
+    night: with def painted(p): ;     return p >= 37 · call first_painted(100, painted) · wants 37
+    night: with def painted(p): ;     return False · call first_painted(50, painted) · wants 0
+    night: with def painted(p): ;     return True · call first_painted(9, painted) · wants 1
+    night: with def painted(p): ;     return p >= 20 · call first_painted(20, painted) · wants 20
+    night: with def painted(p): ;     return p >= 123456789012 · call first_painted(1000000000000, painted) · wants 123456789012
+    night: with def painted(p): ;     return p >= 1 · call first_painted(1, painted) · wants 1
+    night: with def painted(p): ;     return False · call first_painted(1, painted) · wants 0
+    night: with def painted(p): ;     return p >= 51 · call first_painted(50, painted) · wants 0
+  answer:
+      def first_painted(n, painted):
+          lo, hi = 1, n + 1
+          while lo < hi:
+              mid = (lo + hi) // 2
+              if painted(mid):
+                  hi = mid
+              else:
+                  lo = mid + 1
+          if lo > n:
+              return 0
+          return lo
+  slip: forgets the case where no post is painted, so it gives back n + 1
+  slip: starts hi at n, so an unpainted fence gives back n
+  slip: moves the wrong way on a painted post
+  slip: gives back the last unpainted post instead of the first painted one
+  slip: asks about post n + 1 after the search, a post the fence does not have
+
+-- 66-search/b5 · Count markers up the hill · exit · function
+  old words (never copy): A road climbs a hill past markers at positions 0 to `n - 1`. You are given `height`, and `height(i)` gives back the whole-number height at marker `i`. Heights never go down, and two markers can share a height. Return how many markers have a height from `low` to `high`, both included. `n` can be a million million.
+  starter:
+      def markers(n, height, low, high):
+          
+    night: with def height(i): ;     return 3 * i + 1 · call markers(10, height, 5, 20) · wants 5
+    night: with def height(i): ;     return i // 2 · call markers(10, height, 1, 3) · wants 6
+    night: with def height(i): ;     return 3 * i + 1 · call markers(10, height, 2, 3) · wants 0
+    night: with def height(i): ;     return 3 * i + 1 · call markers(10, height, 0, 100) · wants 10
+    night: with def height(i): ;     return i // 2 · call markers(10, height, 2, 2) · wants 2
+    night: with def height(i): ;     return 2 * i · call markers(1000000000000, height, 10, 100000000000) · wants 49999999996
+    night: with def height(i): ;     return i // 3 · call markers(1000000000000, height, 5, 5) · wants 3
+    night: with def height(i): ;     return 3 * i + 1 · call markers(10, height, 50, 60) · wants 0
+  answer:
+      def markers(n, height, low, high):
+          lo, hi = 0, n
+          while lo < hi:
+              mid = (lo + hi) // 2
+              if height(mid) >= low:
+                  hi = mid
+              else:
+                  lo = mid + 1
+          start = lo
+          lo, hi = 0, n
+          while lo < hi:
+              mid = (lo + hi) // 2
+              if height(mid) > high:
+                  hi = mid
+              else:
+                  lo = mid + 1
+          return lo - start
+  slip: writes >= in the second search, so heights equal to high are left out
+  slip: writes > in the first search, so heights equal to low are left out
+  slip: starts hi at the last position, so a range past the end is cut short
+  slip: adds 1 to the difference, as if counting both end positions
+
+-- 66-search/b6 · Catch the closest bus · recall · function
+  old words (never copy): `n` is how many buses there are, at least one and up to a billion. The function `time` gives the arrival minute at each index, starting at zero. Times go from early to late. Return the minute closest to `goal`. On a tie, choose the earlier minute.
+  starter:
+      def nearest(n, time, goal):
+          
+    night: with def time(i): ;     return [3, 8, 11, 16, 19][i] · call nearest(5, time, 10) · wants 11
+    night: with def time(i): ;     return [3, 7][i] · call nearest(2, time, 5) · wants 3
+    night: with def time(i): ;     return [9][i] · call nearest(1, time, 10) · wants 9
+    night: with def time(i): ;     return [4, 4, 9][i] · call nearest(3, time, 1) · wants 4
+    night: with def time(i): ;     return [1, 3, 3, 5][i] · call nearest(4, time, 3) · wants 3
+    night: with def time(i): ;     return [2, 7, 11, 18][i] · call nearest(4, time, 8) · wants 7
+    night: with def time(i): ;     return 3 * i + 1 · call nearest(1000000000, time, 2000000000) · wants 1999999999
+  answer:
+      def nearest(n, time, goal):
+          lo, hi = 0, n
+          while lo < hi:
+              mid = (lo + hi) // 2
+              if time(mid) < goal:
+                  lo = mid + 1
+              else:
+                  hi = mid
+          if lo == 0:
+              return time(0)
+          if lo == n or goal - time(lo - 1) <= time(lo) - goal:
+              return time(lo - 1)
+          return time(lo)
+  slip: picks the later bus on a tie
+  slip: always takes the next bus
+  slip: returns a position in place of a minute
+
+-- 66-search/b7 · Spot a missing badge · recall · function
+  old words (never copy): Badges run from 0 through `n`. One is missing. The other `n` are in order. The function `badge` gives the number at each index from 0 through `n - 1`. Return the missing number. There may be zero badges left or as many as a billion.
+  starter:
+      def missing(n, badge):
+          
+    night: with def badge(i): ;     return [0, 1, 3, 4][i] · call missing(4, badge) · wants 2
+    night: with def badge(i): ;     return [][i] · call missing(0, badge) · wants 0
+    night: with def badge(i): ;     return [1][i] · call missing(1, badge) · wants 0
+    night: with def badge(i): ;     return [0, 1, 2][i] · call missing(3, badge) · wants 3
+    night: with def badge(i): ;     return [0, 1, 2, 3, 5][i] · call missing(5, badge) · wants 4
+    night: with def badge(i): ;     return i if i < 819143319 else i + 1 · call missing(1000000000, badge) · wants 819143319
+  answer:
+      def missing(n, badge):
+          lo, hi = 0, n
+          while lo < hi:
+              mid = (lo + hi) // 2
+              if badge(mid) == mid:
+                  lo = mid + 1
+              else:
+                  hi = mid
+          return lo
+  slip: assumes there is a later badge
+  slip: takes the first gap seen before finding its start
+  slip: looks to the left of a match
+
+-- 66-search/b8 · Cut equal strips · recall · function
+  old words (never copy): The list `rolls` has ribbon lengths in whole inches, each from 1 to a billion. `need` is the fewest strips you must cut, all of the same whole length. You may leave scraps but cannot join them. Return the longest length that works or 0 if none does. `need` is positive and the list is not empty.
+  starter:
+      def width(rolls, need):
+          
+    night: call width([8, 5, 7], 5) · wants 3
+    night: call width([5], 5) · wants 1
+    night: call width([7, 8, 2], 1) · wants 8
+    night: call width([1, 1], 3) · wants 0
+    night: call width([5, 5], 3) · wants 2
+    night: call width([8, 8], 4) · wants 4
+    night: call width([9, 2], 2) · wants 4
+    night: call width([1000000000, 1000000000], 4) · wants 500000000
+  answer:
+      def width(rolls, need):
+          lo = 0
+          hi = max(rolls) + 1
+          while hi - lo > 1:
+              length = (lo + hi) // 2
+              pieces = 0
+              for roll in rolls:
+                  pieces += roll // length
+              if pieces >= need:
+                  lo = length
+              else:
+                  hi = length
+          return lo
+  slip: never tries the full length
+  slip: joins leftover scraps
+  slip: throws out exact fits

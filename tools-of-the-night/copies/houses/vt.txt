@@ -1,0 +1,22 @@
+
+ RUN  v5.1.2 /Users/yaseenmo/Developer/unlit-try/live/houses
+
+ ❯ tests/world/raise.test.ts (5 tests | 5 skipped) 60046ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/world/raise.test.ts [ tests/world/raise.test.ts ]
+HookTimeoutError: Hook timed out in 60000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ ❯ tests/world/raise.test.ts:13:1
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 skipped (5)
+   Start at  04:41:02
+   Duration  72.81s (tests 95%, transform 4%, import 1%)
+
+end 1

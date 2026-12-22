@@ -1,0 +1,15 @@
+In line for a test browser: 3 before you. It starts by itself, please don't start it twice.
+
+=== .cache/look.mjs .cache/small 65-variables whole near:5.2:6.5:15 street:14 street:21 dark
+.cache/small/65-variables-whole.png
+.cache/small/65-variables-near_5_2_6_5_15.png
+.cache/small/65-variables-street_14.png
+.cache/small/65-variables-street_21.png
+.cache/small/65-variables-dark.png
+    (66 s)
+
+=== .cache/answers.mjs .cache/small/crane-answers.png 65-variables,65-first 5 2 6.6 26
+65-variables text NIGHT | text NIGHT | text NIGHT | text 10/13
+65-first text bags 7/sweets 21 | text now 13/soon 9 | text NIGHT | text from 2 to 5
+.cache/small/crane-answers.png
+    (59 s)

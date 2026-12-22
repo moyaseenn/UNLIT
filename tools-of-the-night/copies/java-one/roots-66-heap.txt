@@ -1,0 +1,221 @@
+
+######## 66-heap  The Mushroom Heap (mushroom shed) idea: Keep the smallest on top without sorting
+Pia, whispers to the smallest one, and tells you what it said
+  features: a great pile of mushrooms, one at the very top and more in every row below / a low door only a child fits through / a tiny ladder leaning on the pile
+  alive: the mushroom caps glow one after another and puff when stepped on
+  "Shh. I am telling the smallest one a secret." ... lit: "Even the big ones whisper back. They have deep voices."
+
+== FLOOR 1
+GLIM 1: Six letters stacked: T, then A E, then C H N. I climb.
+[carry] stops: line 5 visit 1 value, line 6 visit 1 value, line 4 visit 3 out
+    row = ["T", "A", "E", "C", "H", "N"]
+    i = 5
+    word = row[i]
+    while i > 0:
+        i = (i - 1) // 2
+        word += row[i]
+    print(word)
+GLIM 2: The one above place `i` is always at `(i - 1) // 2`.
+"Small ones sit on top. Shh. Somebody underneath is squeaking."
+JOB: `heap` is the pile read row by row, top first, two under each. Whoever is smaller than the one right above gets squashed. `squashed(heap)` returns the squashed sizes in list order.
+  heap: mushroom sizes, the top one first
+FRAME
+    def squashed(heap):
+        out = []
+        for i in range(1, len(heap)):
+            up = «              »
+            if heap[i] < heap[«    »]:
+                out.append(«         »)
+        return out
+SCRAP 1: The top one has nobody above it. Start at place 1.
+SCRAP 2: Take one away, halve it, drop the rest. That is who sits on your head.
+    team = ["Ana", "Ben", "Cy", "Dee"]
+    for i in range(1, len(team)):
+        up = (i - 1) // 2
+        print(team[i], "is under", team[up])
+SCRAP 3:
+    for i in range(1, ___):
+        up = (___) // 2
+        if heap[___] < heap[___]:
+            ___
+DEEP: Draw it. Place 0 on top. Under it 1 and 2. Under 1 come 3 and 4, under 2 come 5 and 6. The list never says who is above whom, the place number does. A pile where nobody is smaller than the one above is called a heap. The rows need no order from left to right.
+ANSWER 1
+    def squashed(heap):
+        out = []
+        for i in range(1, len(heap)):
+            up = (i - 1) // 2
+            if heap[i] < heap[up]:
+                out.append(heap[i])
+        return out
+WRONG: looks at the one next door, not the one above / forgets to take 1 away before halving, so it looks at the wrong one / calls it squashed when both are the same size
+DONE: "Four and One. One says thank you. Four is sulking."
+
+== FLOOR 2
+GLIM 1: The cat climbs past anybody bigger. Then it lies down.
+[toy] Get a cat of size 4 onto stair 1. goal: "cat of size 4 on stair 1"
+    asleep = [{{5|1..5}}, 5, 7, 8]
+    cat = {{9|0..9}}
+    stair = len(asleep)
+    while stair > 0 and cat < asleep[(stair - 1) // 2]:
+        stair = (stair - 1) // 2
+    print("cat of size", cat, "on stair", stair)
+GLIM 2: It only ever meets the ones straight above. Nobody else wakes up.
+"A new one came. How high up does it get to sit?"
+JOB: Write `add(heap, size)`. Put `size` at the end of `heap`. As long as it is smaller than the one right above it, those two swap places. Then return the heap.
+  heap: the pile, nobody squashed | size: the new mushroom
+SCRAP 1: New ones start at the end. I used to sort the whole pile every time. For years.
+SCRAP 2: My scrap climbs one step. Yours has to keep climbing, so `if` will not do.
+    row = [2, 7, 5, 8]
+    row.append(3)
+    i = len(row) - 1
+    up = (i - 1) // 2
+    if row[i] < row[up]:
+        row[i], row[up] = row[up], row[i]
+        i = up
+    print(row, i)
+SCRAP 3:
+    heap.append(___)
+    i = len(heap) - 1
+    while i > 0 and heap[i] < ___:
+        ___
+        i = ___
+    return heap
+DEEP: The new one goes at the end, because that is the only free place in a list. Then it asks the one above: are you bigger than me? If yes, they swap, and it asks again one row up. In a pile of a thousand it asks about ten times. Everybody it does not meet stays where they are.
+ANSWER 1
+    def add(heap, size):
+        heap.append(size)
+        i = len(heap) - 1
+        while i > 0 and heap[i] < heap[(i - 1) // 2]:
+            up = (i - 1) // 2
+            heap[i], heap[up] = heap[up], heap[i]
+            i = up
+        return heap
+WRONG: climbs one step and stops, even when it could go on / sorts the whole pile, so everybody moves / pushes along the row instead of climbing up the pile
+DONE: "It waved from the second row. I am nearly sure."
+
+== FLOOR 3
+GLIM 1: A nine is on top. That will not last.
+[leap] planks: "[4, 9, 2, 7, 6]" "[2, 4, 6, 7, 9]" "[2, 4, 9, 7, 6]" right 3 why: The nine trades with the smaller of two. The others stay put.
+    hats = [9, 4, 2, 7, 6]
+    i = 0
+    down = 2 * i + 1
+    if down + 1 < len(hats) and hats[down + 1] < hats[down]:
+        down += 1
+    hats[i], hats[down] = hats[down], hats[i]
+    print(hats)
+GLIM 2: Under place `i` sits `2 * i + 1`. The next one too, if it exists.
+"The top one got picked for soup. Now there is a hole."
+JOB: In `take(heap)` the last one goes on top and sinks. Write `under(heap, i)`: the place of the smaller of the two right under `i`, the left one if equal, `None` if nobody is there.
+  heap: at least two, nobody squashed | i: the place of the one that sinks
+STARTER
+    def take(heap):
+        heap[0] = heap.pop()
+        i = 0
+        down = under(heap, i)
+        while down is not None and heap[down] < heap[i]:
+            heap[i], heap[down] = heap[down], heap[i]
+            i = down
+            down = under(heap, i)
+        return heap
+    
+    def under(heap, i):
+        pass
+SCRAP 1: Fill the hole with the last one. It is too big up there, so it sinks.
+SCRAP 2: Somebody may have one underneath, or none. Ask how long the list is before you look.
+    row = [7, 3, 2, 8]
+    for i in [0, 1]:
+        down = 2 * i + 1
+        if down + 1 < len(row) and row[down + 1] < row[down]:
+            down += 1
+        print(row[i], "looks at", row[down])
+SCRAP 3:
+    down = ___
+    if down >= ___:
+        return ___
+    if down + 1 < ___ and heap[___] < heap[___]:
+        return ___
+    return ___
+DEEP: Why the smaller of the two? Because whoever comes up will sit over the other one. If the bigger came up, the smaller would be squashed at once. So: find the smaller one below, compare, swap, go down there, look again. Stop when nobody below is smaller, or when there is nobody below.
+ANSWER 1
+    def take(heap):
+        heap[0] = heap.pop()
+        i = 0
+        down = under(heap, i)
+        while down is not None and heap[down] < heap[i]:
+            heap[i], heap[down] = heap[down], heap[i]
+            i = down
+            down = under(heap, i)
+        return heap
+    
+    def under(heap, i):
+        down = 2 * i + 1
+        if down >= len(heap):
+            return None
+        if down + 1 < len(heap) and heap[down + 1] < heap[down]:
+            return down + 1
+        return down
+WRONG: always sends up the left one, even when the right one is smaller / looks at a second one that is not there / counts one place too early, so the top one meets itself
+DONE: "No more hole. There was a next smallest all along."
+
+== BEACON
+"A snail had one for supper. From the middle. Naturally."
+JOB: Write `gone(heap, i)`. The one at place `i` is eaten and the last one takes its place. Swap it up or down until nobody is squashed. `sink(heap, i)` does the way down. Return the heap.
+  heap: the pile, before the snail | i: place of the eaten one, maybe last | sink: lets the one at `i` sink
+STARTER
+    def gone(heap, i):
+        pass
+ANSWER 1
+    def gone(heap, i):
+        last = heap.pop()
+        if i < len(heap):
+            heap[i] = last
+            while i > 0 and heap[i] < heap[(i - 1) // 2]:
+                up = (i - 1) // 2
+                heap[i], heap[up] = heap[up], heap[i]
+                i = up
+            sink(heap, i)
+        return heap
+WRONG: only lets it sink, but it can be too small for that place / forgets that the eaten one can be the last one / closes the gap by shuffling along, so everybody lands under somebody new
+DONE: "No squeaking. The snail says sorry with its mouth full."
+
+== RETURN 1 An office clerk
+"Nobu took my chair. I took his lamp. Who decides?"
+JOB: Desk 0 is the top. Every desk has two under it, numbered row by row. Write `meet(a, b)`. Return the nearest desk above both. If one is above the other, return that one.
+  a: my desk | b: Nobu's desk
+ANSWER 1
+    def meet(a, b):
+        while a != b:
+            if a > b:
+                a = (a - 1) // 2
+            else:
+                b = (b - 1) // 2
+        return a
+WRONG: sends both up at once, even when one starts lower down / forgets to take 1 away before halving / leaves both desks at once, though one may be the answer
+DONE: "Our boss at desk one, who then kept both."
+
+== RETURN 2 A pebble collector
+"You can have the top one. Which is mine after that?"
+JOB: `row` is a heap, smallest on top. Write `second(row)`. Return the smallest that is left once the top one is taken, or `None` when nothing is left. Only two pebbles can be it.
+  row: pebble sizes, place 0 on top
+ANSWER 1
+    def second(row):
+        if len(row) < 2:
+            return None
+        return min(row[1:3])
+WRONG: takes the left one without looking at the right one / looks for pebbles that are not there
+DONE: "Small, grey, a bit crooked. I wanted it all along."
+
+== RETURN 3 A bell hanger
+"Big bells hang above small ones. Somebody was tired."
+JOB: `row` is a heap the other way up: biggest on top, two under each. Write `too_small(row)`. Return the place of every bell that is smaller than one right under it, lowest place first.
+  row: bell sizes, place 0 on top
+ANSWER 1
+    def too_small(row):
+        out = []
+        for i in range(len(row)):
+            for under in row[2 * i + 1:2 * i + 3]:
+                if row[i] < under and i not in out:
+                    out.append(i)
+        return out
+WRONG: writes a place down twice when both under it are bigger / counts a bell the same size as one under it / returns the size of the bell, not its place
+DONE: "Place one. Ah. That was my evening shift."

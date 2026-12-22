@@ -1,0 +1,19 @@
+[6,85.35]
+till game.stage.glim.up after 534 ticks
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+page.evaluate: TypeError: e.gap is not a function
+    at eval (eval at <anonymous> (eval at evaluate (:377:30)), <anonymous>:1:55)
+    at eval (eval at <anonymous> (eval at evaluate (:377:30)), <anonymous>:1:60)
+    at eval (<anonymous>)
+    at eval (eval at evaluate (:377:30), <anonymous>:1:27)
+    at UtilityScript.evaluate (<anonymous>:379:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:47)
+    at /Users/yaseenmo/Developer/unlit-try/live/words/.cache/film.mjs:20:51 {
+  log: []
+}
+
+Node.js v26.12.1
+film ended 1

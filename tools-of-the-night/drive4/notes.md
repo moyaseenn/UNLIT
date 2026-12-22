@@ -1,0 +1,198 @@
+# my own notes (scratch)
+House 1 line SENT 09:59 (23 points, new file).
+Coordinator ~10:00: switch to newest file (9:58). First tell whether 4 lights + every word still there. Then house 2, 3. Point 8 no film check needed (nothing blinks, being built). After house 3: play the opening again from the very beginning with a SECOND EMPTY save, title -> first light only.
+Copy 3: Tue Dec 22 10:01:43 CST 2026 Dec 22 10:01:23 2026 39065473 a1eb6a421f458f6c3a70f86bdc8a59fe
+profile-after-house1 = copy of the saved game after house 1
+SENT 10:08: lights+words still there in file 09:58; came back on top of the arch (n-174, n-172); officer bubble same words twice (n-175, 4.1-6.6 s)
+HOUSE 2 notes (new file 09:58)
+- ran past Tomasz: Crane lets me start (Enter: Help Marisol) BEFORE house 2, nobody says Tomasz first: n-178-to-tomasz.jpg, n-180-crane-too-early.jpg (10:10). "I counted that pile twice": no pile in sight. Arrow keys do nothing there, no "Esc" shown, Esc leads out (n-183).
+- after I looked in at Marisol, Tomasz' lantern is gone, he stands without a lamp though he called me: n-186, n-187 (2.3 s on)
+- "Everybody in this line has a name": no line of people anywhere n-190
+- cut-off bollard at the bottom edge = brown lump n-195, n-191
+- "The Crane" sign cut in half by the board n-191 (small)
+- moths in the dark look like little blue lightning n-193 (small)
+- H2-A BROKEN rope of the task paper runs right through/over the red word sign when it swings: n-208 (5.23 s after Go on, 10:23); sign also swings into the beam
+- H2-B label under it is white paper while it moves, grey like metal when still n-208 (5.23 -> 5.47); before the tag was yellow paper (cat). Same thing, three looks.
+- H2-C "who stands at the counter" touches both edges of its label n-210
+- H2-D "The Crane" behind is cut into bits under the label n-210, n-206
+- H2-E list a diver.../twins... pale letters on same wood, nearly unreadable, another font; no people to be seen, only words n-209, n-206
+- H2-F the sign I shall make already hangs there finished in big letters where my own letters come: is it done already? n-206
+- H2-G screen very full: paper, red sign, label, list, board, sign, 3 keys (n-206)
+- H2-H "What goes on the sign?" while a red sign "Pickles" hangs right there: which sign? n-196
+- H2-I name is "tied to it", then "What is in it goes up": two pictures n-202 vs n-191
+- H2-J slip cat->Pickles floats in the air over my head, nothing holds it n-202
+- H2-K ropes of the red sign end in the middle of the beam, no nail n-198
+- GOOD: in print(cat) the name turns into "Pickles" on a yellow piece, then letters go up (n-205, 2.78-4.03 s)
+- H2-1 BROKEN (worst so far): after Enter with a mistake the red sign "Ida and Ada" jumps into the task paper, half see-through, words over words (1.22-1.42 s), then words hang outside their boards: "Otto" beside its sign, passenger beside label, last line of the paper below the paper (1.85 s): n-215-sign-over-paper.jpg (10:25:50)
+- H2 bubble tail covers "a diver, still dripping" n-213
+- red box over NOW BOARDING: violet on pink hard to read n-213
+- moth sits at the far right on the frame of the board, not at the word n-213
+- H2-2 the five passengers fly by in 2.9 s (6.9-9.8 s after Enter), ~0.6 s each, only the first letter or two get lit; that's the whole point of the lesson: n-220, n-219 (10:28)
+- H2-3 the baby's name is "Passenger": sign says "Passenger", just like the name passenger in my code; in the lesson "the name isn't what goes up" that says the opposite n-220 (8.85 s)
+- words slide off their little tag when it swings n-220 (8.87 s)
+- "The baby waved. At me. Did you see that?" no baby anywhere, big letters hang right over the people in the windows n-218
+- GOOD: list lights up yellow one by one, sign goes from white target letters to lit wood
+- sign on ropes "<- walk" hangs over Tomasz' arm and right over the lantern in his hand n-226, n-224 (8 s after Climb it, 10:31)
+- post of my sign stands right in front of the street lamp post n-221 (tiny)
+- jumping up to Tomasz I land inside him, my body and lantern stick through his, then I stand left of him n-234 (0.85-1.28 s) small
+- GOOD: my words are stairs again, climbing works first time (n-233)
+- H2-0 BROKEN BIG: second light, picture with cat = "MILO": the flame is gone out of the top of the window, stretched into a long thin orange strip over the board's chain, its bubble's tail runs out of the top; stays like that for minutes. n-238-boat1.jpg, n-240-flame-gone.jpg, n-242-boat-still.jpg (from 2.9 s after Go on, 10:40:02, still at 10:41:32). And the red sign with the tag cat isn't there at all, though it says "One lantern. Every line that says cat looks into it".
+- words: tied to it / in it / lantern, looks into it: three pictures for the same thing
+- I changed sides with Tomasz again (left of him before Enter, right after) n-232 vs n-235, slow Mac, no picture between
+- GOOD: "We have a new boat, and nobody named her." makes me want to do it
+- H2 light 2 (boat), 10:43-10:48
+  - n-247: list "Night 1..4", nobody says what a night is, Night 3/4 pale on wood unreadable again
+  - n-252: I've put the quotes in line 1, flame stays blue and still says they're missing (same as H1 point 9); its tail lies over the Night list
+  - n-253: flame stands on line 1 and talks about line 3; tail and bubble over Night 1-3
+  - n-250/251: flame stands on line 4 and talks about line 1
+  - n-250: moth sits far right on the frame, only "Queen" pink, "Soup" not (words says "Soup Queen")
+  - GOOD: message names the right word and line; the second message comes only after the first is fixed, one thing at a time
+  - n-255-sign-over-paper2.jpg: at 0.15 s after Light it "Otto / passenger / who is sailing tonight" lies over the words of the paper, the two boards on the right are empty; 0.45 s paper goes up half behind the beam, sign jumps left; 0.47 s words cut off at the right side of the boards. Every single time I press Light it here.
+  - n-260-words-slide-off.jpg: 2.27 s "Otto" half on the paper half on the sign; 4.40 s "tto" and "senger" cut at the left edge of their boards, the word "boat" hangs in the air on the beam before its sign is there; 4.50 s "Soup Queen" on the lower edge of its sign; 4.67 s "boat" sticks out under its tag
+  - n-261-soup-quee.jpg: the piece in print( ) says "Soup Quee... the boat's name cut off with three dots although it has only ten letters (15.27 s)
+  - n-258/n-262: Tomasz's bubble hangs under him, tail runs from his mouth down across his whole coat, bubble covers his feet and lantern, touches the Ferry Office sign, key touches both
+  - "It's painted on now." On what? No boat in sight
+  - n-265: after "Climb it" the picture runs to the right first (1.28-2.27 s, The Crane fills the middle, Tomasz and his balloon leave the picture on the left), then all the way back left till 6 s. Expected: straight to where he is going
+  - GOOD: Tomasz's balloon lights the wall as it flies past, n-267-balloon3.jpg; the town picture n-264-climb-boat.jpg is beautiful
+- H2 light 3 (11:00-)
+  - n-276-wood-seam.jpg: the wooden cone under the turret has a straight seam down the middle, the painted lines break off there, big in the picture during the whole talk
+  - n-277: "Every night they forget something else on the boat." and then the board shows Stop = "Ridge" - no forgotten thing, no boat, nobody says what a stop or Ridge is
+  - n-269/n-268: walk sign hangs on two ropes that come out of the open sky
+  - n-285-error-first.jpg: my guess is crossed out 0.05 s after Enter and "Error" hangs there finished at 0.95 s; the flame reads the line where it happens only at 2.4-3.3 s. The answer comes before the showing. Expected: flame reads both lines, finds no stop, turns blue, THEN Error, THEN my guess gets crossed out
+  - n-283: "The ridge hangs under Stop" / "hang it up under boat", but in the picture the tag with the name hangs UNDER the sign, so Ridge hangs above Stop. "under" points the wrong way.
+  - n-277/279: code is much smaller here than on the other boards (letters ~20 px instead of 29) although the board is two thirds empty, flame only ~22 px and half on the frame
+  - GOOD: big S / small s trap, message "with a big S. That is another name." is clear, "Look closely." is fair
+  - n-289: "To me every name is fine." right after I learned that stop isn't fine when it's called Stop. Sounds like the opposite
+  - n-293-paper-in.jpg, n-295-hint-covers-lantern.jpg: a note from "N." fades in see-through out of nothing (0.75-0.85 s after Go on), lies right on Tomasz's burning lantern and hides it the whole time; I hadn't asked for a hint and hadn't read the task yet, and it tells me the answer (thing / found)
+  - n-294-ridge-off.jpg: 0.75 s "Stop" stands on the red sign, its own tag is empty, "Ridge" on the upper edge; 1.00-1.10 s last line and "ONE SHOE" hang out under the paper
+  - n-291: task text: "Hang it up once, under a name that also fits tomorrow's thing." I read it three times. I know "hang up under a name" from the boat, so I know what to write, but only because of that
+  - GOOD: typed A TUBA twice without a name: "It is typed twice and hangs nowhere. Tomorrow you have to change both lines." n-299-lazy-says.jpg, clear and true
+  - GOOD: name tuba: "Tomorrow it is something else, and the label still says tuba." n-310-tuba-says.jpg
+  - GOOD: arrow keys "One step" go line by line back and forth, letters come and go n-303-step2.jpg
+  - clouds: bright edge is a flat white ribbon with hard edges, cloud below has the colour of the sky, looks like a white worm in the sky, n-312-cloud-edge2.jpg, n-311-cloud-edge.jpg
+  - run takes 2.9 s per line, five lines = 15 s, the third time it's long (Space = Faster is there)
+  - n-318-window-squeezed.jpg: when the light reaches the windows (5.45 s after Light it with Faster) both windows with their shutters are squeezed to about 60% of their height, then stretched too tall (5.53), like jelly; wood doesn't do that. Same kind as the iron handle / bulb in house 1
+  - n-317-sign-comes-close.jpg: the big sign comes out of nothing: 5.45 s empty wall, 5.53 s a black pole in the middle of the wall, 0.3 s later it has been pulled wide like an accordion, boards squeezed to strips
+  - GOOD: "Attention please. It was mine. I would like it back." (my tuba!) made me laugh n-314-thing-run.jpg
+  - n-324-horizon-line.jpg: the hair-thin light line across the whole sea at the horizon is still there in the 9:58 file (also n-322 at y 350)
+  - n-321-sign-on-roof.jpg: "walk / jump" sign (very big, ropes from the sky) lies over the gable, the left half of the platform I should jump to, and Tomasz's hand
+- H2 light 4 (big lamp) from 11:14
+  - n-338-signs-shrink.jpg: big lamp of house 2, two red signs come down big and readable (2.65-2.82 s after Go on), then jump to the right and shrink to half in one go when the paper comes down (3.07 s), Grandma Bell spins sideways; after that "where they want to go" is ~11 px high (n-335-two-signs.jpg)
+  - n-338 6.43 s: the paper already says Otto / The Sea Floor, the red signs still say Grandma Bell / Ridge
+  - n-336-list-unreadable.jpg: three of five on the list can't be read (still under that blanket / a knight in slippers / a man in uniform), pale on orange wood
+  - n-337-coat-patches.jpg: see-through round patches and a pale green half on Tomasz's coat, hard edges, belong to no lamp
+  - n-332-bubble-on-coat.jpg: bubble lies over his arm, tail over his white collar
+  - n-333: no "Give me a hint" key here any more, nobody says that I'm on my own at the big lamp
+  - n-331-plate-on-roof.jpg: a brown block with one nail sits on a roof tile, nothing hangs on it (later?)
+  - n-342-rows-turn.jpg BROKEN: in the third print the two rows that hang there already turn into blank planks (9.00 s after Light it), for 0.4-1.3 s all my words are gone, then come back on long planks instead of single tiles (10.37 s). Looks as if print(stop) wipes what was there. Expected: what hangs, stays; only the new row turns.
+  - n-343-tail-over-list.jpg: flame's tail runs right across the list and covers "still under"; g of Ridge is cut by the lower edge of its plank, R G and l touch the ends; the small l looks like the number 1 ("Be11")
+  - GOOD: "Under Grandma Bell the sign has no empty line." names the exact spot
+  - n-344/n-345: I made an empty line in the code (what I'd do first when I read "has no empty line"), the flame says word for word the same thing again. A beginner thinks "but I did". Only Why? says it: "A print() with nothing in it makes one." (n-347). Expected: "An empty line in the code makes nothing. print() makes one."
+  - n-345: the bubble's tail runs across the lower three list boards, covers "slippers" and "in uniform"
+  - n-352-lantern-gone.jpg BROKEN: Tomasz's burning lantern at his feet is gone from one picture to the next (13.12 -> 13.15 s after Light it), his light too, the whole man and roof turn blue-dark in one go. Nobody took it, nobody blew it out.
+  - n-351-five-fly2.jpg: five passengers in 2.8 s (10.93 -> 13.75 s). Rows 2 and 4 are blank planks nearly all that time; I can only read Grandma Bell and Tomasz. "Nowhere" (still under that blanket) and "Sir Pip"/"Bed" never appear on MY sign. That's the whole point of the lesson and I can't read it.
+  - n-349: "That last one. Say it again. Slowly." Tomasz's own name is the last passenger, he goes "Anywhere" -> GOOD, touching, I got it
+  - n-355-window-jelly.jpg BROKEN (strong): when the light comes back, the round gable window and the whole roof are squeezed flat to half height (16.43 s after Light it), then pulled tall like an egg (16.53-16.67 s), only round again at 16.88 s; the little roof window next to me gets thin and tall too (16.53 s). The big sign starts as a thin strip on the left (16.72 s) and is pulled wide like an accordion (16.88 s). Wood and walls don't do that.
+  - n-355 16.33-16.45 s: my lantern lies right over Tomasz's face; n-356 later it still covers his ear and the back of his head, bubble covers his shoes and the tail runs from his mouth down over the sign's post
+  - n-359-crane-bubble.jpg NOT SMOOTH: Marisol's bubble "This way. Come to my lamp." jumps about 120 px up on its own (21.0 -> 22.08 s after the big lamp), the tail is then as long as a whole floor; the bubble before drops 60 px (16.4 -> 17.12 s)
+  - n-360-torn-light.jpg UGLY: Marisol's lantern light ends on the wall like torn paper: full orange next to nearly black, no getting weaker; straight dark edge through the middle of "The Crane" sign
+  - n-361-ferry-top.jpg: walk sign's ropes come out of the open sky, sign is as big as the gable; the letters of FOUND... lie over a window, cut into bits behind them
+  - GOOD n-357-big2-after.jpg: the whole house glows, every word I wrote hangs there. "Attention please. The clerk is out. The clerk is sailing." made me smile.
+  - n-366-wall-ivy.jpg (11:26, after I fell off the roof, 3 floors, nobody says anything): I stand in front of the garden wall, not on it: both shoes hang ~15 px below its top edge on the front face over the ivy
+  - n-365: the walk sign hangs on ropes ~450 px long from the open sky, right in front of the window of floor 2 (bat/pear lamp) 
+  - 11:27:12 opened again after house 2; 11:27:20 plain dark blue (n-367)
+  - n-370-continue2.jpg (11:28:48): after closing and opening again all eight lights and every word are there. I closed on the garden wall in front of The Crane and stand on the roof of the Ferry Office again.
+  - n-370/n-373: Tomasz, who just said "The clerk is sailing", stands at his door and waves
+  - n-369-title-menu2.jpg: title shows only house 1 cut off at the right edge, the house I just lit isn't in the picture; there's no way to start over from the beginning
+SENT House 2 line at ~11:35 (37 points).
+=== HOUSE 3 (The Crane, Marisol), file 09:58 ===
+  - n-376-bubble-thrice.jpg NOT SMOOTH: I ran past Marisol; "This way. Come to my lamp." opens, rolls shut, opens half with cut words, rolls shut, opens a third time, all within 1.8 s (6.4-8.2 s)
+  - n-377 3.87 s: house 4 already says "Enter: Help Auntie Bo" before I've done house 3
+  - GOOD: when I run too far she calls me and the sign says "<- walk" (n-374)
+  - n-383-h3-start.jpg (11:33:49): Marisol "I counted that pile twice. Two different answers. You do it." no pile anywhere in the picture; bubble hangs under her, covers her feet and her lantern, tail runs along her body
+  - n-378: rope of the walk sign goes through the big dial's numbers, sign covers the gate
+- LIGHT 1 of house 3 (11:34 on)
+  - n-389-ghost-slip.jpg BROKEN: a pale see-through slip of paper flashes in the top left corner of the window 0.28-1.1 s after "Go on", over the red wall, before the question comes up somewhere else
+  - n-385/n-387/n-391 CONFUSING (big): "The hook hangs as high as its number." There's no hook in the picture, and the board covers the big dial. I guess, the slip says 4*2 -> 8, and nothing else happens: no hook goes up. Expected: I guess, then I SEE the hook go to 8.
+  - n-391: after the bubble is gone the slip "4*2 -> 8" floats in the air over The Crane, hangs on nothing
+  - question "What is in hook now?": "in" again (house 2 said under/tied/looks into)
+  - Good: "I work that out first. What comes out goes in." answers exactly my mistake
+  - n-398-after-guess2.jpg: "The water is 0. Below 0 is wet." Fun line, but there's no water and no hook in the picture, and the dial is covered. The thing called hook is a paper lantern (n-395-lantern-hook.jpg), its thread comes out of the lamp's shade
+  - n-396-guess2.jpg: I guessed 2 for 1 - 3, it's crossed out, "-2" stands there, no word why
+  - n-404-crates-lantern.jpg BROKEN: number and words leave the lantern and its label: 0.90 s after Go on "crates / crates in the pile / hook" lie on top of each other on the lantern, 5 and -2 over each other on the beam; 2.22 s lantern and label are empty and "5 crates" hangs see-through 150 px to the right in the air; 3.03-3.58 s 5 and "crat" half beside them
+  - n-400-h3-d.jpg CONFUSING (biggest of the house so far): "crates stand in one pile, each 2 high. The pile starts on the sea floor, 3 below the water. Hang hook on top. The water is 0." It's a word problem with nothing to look at: no pile, no water, no hook in the picture. Only a lantern with 5 that changes to 1 and back.
+  - n-402-crates-task.jpg: the big dial's own numbers 3 and 4 stick out right beside and under the lantern with the 5, looks like they belong together; Night 3 to 5 can't be read
+  - n-400/n-403: hint from N. comes by itself again, covers Marisol's feet and lantern, gives a hint before I've read the task. "My hat is still down there" is fun.
+  - n-403-hint-paper.jpg: one trouser leg of Marisol is see-through white, black blobs with hard edges on both sleeves and the pocket
+  - n-406-x2-run.jpg GOOD: I wrote x 2 for times. "Line 1 has the letter x in the middle. I take a letter for a name, and not for a mark." Exactly my mistake.
+  - n-408-lantern-through-paper.jpg BROKEN (strong): after every Light it (0.15-1.35 s) the lantern leaves its number behind: "1" and "crates" stand on the task paper while lantern and label are empty (0.15-0.52), then the lantern hangs IN the paper, the paper's words run right over it (0.55-1.13), then it's turned sideways and empty in front of the paper (1.22-1.25), "5" half beside it (1.35)
+  - n-409 GOOD: "Your program writes times with an x, like in school, and I only know the star."
+  - n-411/n-412: I put the star in, the bubble rolls shut and opens again with the same words, flame stays blue (same as before)
+  - n-413/n-414 CONFUSING (biggest): the whole light is about a pile of crates under water and a hook, and even in the run I see neither pile, nor water, nor hook. 5 -> 10 -> 7 on paper lanterns, then a sign "7" in front of the gate. "The top one. And your shoes are dry. Mostly." The top one of what? Expected: the pile stands there and the hook moves up to 7 / down into the water.
+  - n-415-nights-row.jpg CONFUSING: nights 2 to 5 rush by in 2.5 s (5.4-7.9 s after Light it), the lantern only shows crates 1, 7, 0, 3, 5; what pile and hook are on those nights I never see, although that's the point (0 crates -> hook under water would be fun). 9.27 s: words slide off the label onto the lantern
+  - n-416-seven-row.jpg: the 7 sign starts narrow (11.27 s) and is pulled wide like an accordion (11.38-11.68 s)
+  - n-419-marisol-rides.jpg GOOD: the 7 I made is a lift, Marisol jumps on it, it carries her up on chains, so I see how it works. Best "climb" so far.
+  - n-420-her-lantern-back.jpg BROKEN: Marisol's lantern is gone as soon as she starts walking (0.87 s after Climb it) and pops into her hand at the top (6.80 -> 7.12 s); the ropes of the walk sign run right through her when she walks past (6.55 s); the sign jumps 150 px to the right (6.80 -> 7.12 s) and covers the end of "The Crane"
+  - n-417: "Jump on the letters." There are no letters, it's a 7.
+  - n-423-on-seven.jpg GOOD: I jump on my 7, it lifts me one floor up by itself. Best moment of the house so far. Only the ropes of the walk sign run through the attic window with the plant, 400 px long, out of the sky.
+  - n-427-fall-through.jpg / n-428-looks-like-floor.jpg BROKEN+CONFUSING: on top of my 7 the sign says "<- walk". I walk, and fall straight through the wooden beam between the 7 and Marisol's porch roof (0.93 s), down to the street. The beam looks exactly like a floor. Expected: I can walk on it, or there's a gap I can see, or the sign says jump. (To check: how long the fall takes)
+- LIGHT 2 of house 3 (11:48 on)
+  - n-431-floor2-a.jpg UGLY: Marisol's bubble covers me from the waist down, its tail squeezes between her and me; we stand so close that we touch. Her right half is washed out white-yellow, the left half has its colors. "No idea where it hangs." What's "it"?
+  - n-433-floor2-b.jpg / n-435 / n-436 BROKEN again (same as house 2 point 1): the flame flies up to the beam (5.5 s after Go on), turns into a long thin orange strip over beam and chain, its face pulled long, half of it out of the picture, and stays there while it explains the most important thing: "Right side first, with the old number. Then the hook moves."
+  - n-439-floor2-d.jpg GOOD: I put any number in and see what happens. And right after it the flame says it clearly: "Type a number that proves Marisol wrong." (n-443, 0.0 s) = GOOD, the most fun question so far. CONFUSING: the hook is again only a word on a board; the real hook hangs to the right of the house, not in the picture.
+  - Right side of Marisol's trousers/coat: hard straight line between blue-green and yellow-white, as if half of her were lit by a second lamp (n-431, n-433, n-437, n-439).
+  - n-444-run3-row.jpg BROKEN (same as before): 5.13 s after start of recording (about 1.9 s after Enter), when the lantern comes down the 3 slides off the lantern onto the label, the label is blank and "hook" stands alone on the dark wall 45 px below.
+  - n-442-after-3.jpg GOOD: "See? Like always." after 3 -> 6. Marisol answers my try, I want to beat her.
+  - n-447-after-0.jpg GOOD: 0 is my own idea and it counts: "Not always up, then. Nobody hangs my lunch on that one."
+  - n-449-bubble-moves.jpg NOT SMOOTH/BROKEN: as soon as I type the 0 the flame goes from line 3 to line 1 and its bubble "Another number, then." jumps: 0.23 -> 0.50 s 46 px up, 0.72 s 75 px higher, 0.75 s all of a sudden below the picture part (> 90 px down), 1.25 s rolls open again beside the flame with the same words, 1.50 s rolls shut. Expected: it goes away once, when I start typing.
+  - n-449 1.42-1.50 s BROKEN: when the lantern leaves, the word "hook" stays behind above its label (cut in half).
+  - the 0 on board and lantern has a line through it, the 0 on the big dial of the crane hasn't. Small, but a beginner asks what the line means.
+  - n-450-after-0-go.jpg CONFUSING: "Where it hung before, I have already forgotten." comes with my 0: before 0, now 0, so there's nothing to forget. I only understand it with a number that changes (3 -> 6). Expected: the old 3 falls off the lantern in front of me, or the sentence comes with the 3.
+  - n-452-floor2-e.jpg / n-455-task2-zoom.jpg CONFUSING: "The crate stands 2 below hook. Go down and get it. Then take it up 7." No crate, no crane hook in the picture, only a paper lantern with 3, that turns to 1 and back to 3 by itself every 3 s (5.40, 8.77 s). The only thing that says why (Night 1 / Night 2) is a 12 px double arrow at the left edge of the list, I took it for a moth.
+  - Task doesn't say that I have to print/show anything.
+  - n-457-task2-first-after.jpg GOOD: my mistake "hook - 2 / hook + 7" gets the exact answer: "Line 1 works out hook - 2, and then it is gone. Nothing new goes into hook." And in the run I see 1 and 10 stand on the line and the lantern stays 3. Best explanation of the house.
+  - same picture UGLY: the tail of this bubble runs right across "Night 2 / Night 3" of the list; list is tilted; with my lantern dark blue.
+  - LIGHT 2 of house 3 LIT 11:55:20. My answers: 3, 0, then "hook - 2 / hook + 7" (wrong), then "hook = hook - 2 / hook = hook + 7" (right, no print needed). GOOD: two lines and I understood what they do.
+  - n-461-task2-second-after.jpg BROKEN: Marisol's bubble hangs under her, its tail runs as a broad white strip right across Nura's body (stomach, legs); bubble covers both our feet and the roof. "It came up full. I'd have sent it up empty." I never saw a crate.
+  - n-462 0.0-0.67 s CONFUSING/BROKEN: I've fixed line 1 (hook = hook - 2), the old bubble had rolled shut while I typed and opens again by itself: "Line 1 works out hook - 2, and then it is gone. Nothing new goes into hook." That's not true any more. Tail runs over Night 3/4. Flame still blue.
+  - n-463-task2-words-slide.jpg BROKEN: 0.4 s after Light it the lantern and its label are empty, the "3" and "hook" stand cut off behind the right edge of the task paper.
+  - n-462 5.4-7.4 s: nights 2, 3, 4 run through in 2 s, only the lantern changes: 1, 5, -1. "-1" would be under water: nothing gets wet.
+  - n-467-marisol-rides2.jpg BROKEN again: Marisol's lantern is gone while she walks and rides (1.73-6.07 s) and is in her hand again at 6.32 s from one picture to the next.
+  - n-468-on-8.jpg GOOD: riding up on my 8 with moon, crane and sea = the best picture of the house. Now I see the whole crane and its real hook for the first time (x 930, y 580), it hangs right next to us. That's the hook I want to move with my number.
+- LIGHT 3 of house 3 (11:57 on)
+  - n-471-floor3-a.jpg GOOD: the real hook hangs big in the picture, bubble sits right above Marisol, her face is free. That's how it should have been in light 1 and 2 already.
+  - n-473-floor3-b.jpg / n-474 0.70-1.88 s CONFUSING+BROKEN: the code board comes down exactly over the real hook and covers it. "Two hooks now. You stand on hook." I stand on a roof, not on a hook, and I see only one hook (half of it, behind the board). What is "lunch"? Another hook? Expected: two hooks side by side, one with a tag "lunch", one with "hook", me on one of them; the board stands so that both stay free.
+  - n-479-floor3-q1.jpg CONFUSING: "What is in lunch now?" while the lantern "lunch" right above says -2. "Now" = -2, I can read it there. It means: after line 3. Expected: "What will lunch say after this line?" Good: bubble and slip hang free, nothing is covered.
+  - n-480-floor3-a1.jpg GOOD: exact answer to my -2: "That was in there before this line." UGLY: the slip "-2 -> 7" (crossed out) hangs in the air on nothing, 150 px away from the new bubble.
+  - n-483 0.48 s UGLY: the answer slip gets see-through and fades away instead of falling / being taken off (paper has weight).
+  - n-482-floor3-d.jpg GOOD: lantern "lunch" turns to 7, "hook" stays -2: here I see what the code means. (The answer to "What goes on the sign?" hangs right above in the lantern, that's fine.)
+  - n-484-floor3-e.jpg GOOD words, CONFUSING picture: "I copied a number. I did not tie the ropes." Great sentence, but there are no two hooks and no ropes to see, only two paper lanterns. Expected: lunch goes up 9, the other hook stays in the water.
+  - n-486-floor3-f.jpg task 3: "hook dives to -3, the sea floor, and comes back to exactly where it was. lunch hangs up here the whole time and stays dry." GOOD: a small riddle. CONFUSING: "exactly where it was" = the lantern flips between 4 and 9; "you" in "where you are before the dive": am I the hook? The board and list again hide the real hook and rope.
+  - my first idea as a beginner: hook = -3, hook = 4 (I read the 4 from the lantern).
+  - n-489-task3-first-after.jpg GOOD: answer to my "hook = 4": "I looked for lunch, and nobody hung it up." Right and friendly. UGLY: tail over "Night 3 / Night 4".
+  - n-491-task3-run-row.jpg BROKEN (again): 0.62-0.68 s after Light it the lantern with 4 and its label hang in the task paper, paper words run over them. CONFUSING: during the run the lantern shows -3 while its label still says "where you are before the dive".
+  - n-493-task3-why.jpg, n-494, n-496-task3-why2-row.jpg NOT SMOOTH: I press W "Why?": the bubble rolls shut, the board says "Say it again" now and nothing comes, at least 9 s (12:02:36 and 12:02:45 nothing). I press W again: 6.3 s until the old sentence opens. Third press: answer after 1.8 s. Expected: words within a second, every time.
+  - n-497-task3-why3.jpg GOOD: "Before the dive, one line hangs the number of hook up under lunch. After the dive, that is your way back." That's clear, now I know what to do. Tail over "Night 3/4".
+  - n-500-l-like-1.jpg CONFUSING: on the board the l of "lunch" looks like the number 1: "hook = 1unch". In a house full of numbers I'd type a 1. (On the task paper it's fine.)
+  - n-501-task3-second-after.jpg GOOD: my wrong direction (hook = lunch first) gets: "Line 1 says lunch without quotes, and nothing has that name yet.", the word is marked red. CONFUSING: "without quotes" makes me think that I should put quotes there, but the answer is another line.
+  - n-502 1.50 s BROKEN: lantern empty, label words pushed to the edge, again.
+  - n-504-task3-quotes-after.jpg CONFUSING: I follow "without quotes" and write hook = "lunch". Then: "Line 3 says lunch without quotes, and nothing has that name yet." So I'd put quotes there too and go in circles. Expected: "nothing has the name lunch yet. Hang something up under lunch first." (Why? said it well: n-497.)
+  - n-505 2.51-6.0 s: slow Mac, no judgement. 5.75-6.0 s BROKEN again: lantern and label empty, their words in the task paper.
+  - LIGHT 3 of house 3 LIT 12:07:12. My answers: -2 (instead of 7), -2, then hook = -3/hook = 4 (wrong), hook = lunch first (wrong), "lunch" with quotes (wrong), then lunch = hook / hook = -3 / hook = lunch (right).
+  - n-507-task3-third-after.jpg GOOD: bubble sits free above Marisol, everybody visible. CONFUSING: "There's my lunch. Where I left it. Dry." She points to the left, there's no lunch anywhere in the picture, there never was.
+  - n-509-the-4-comes.jpg UGLY/BROKEN (3rd time): the big wooden frame with the 4 comes as a thin pole (8.80 s), then narrow (8.95 s) and is pulled wide like an accordion till 9.43 s. Wood doesn't stretch. Expected: it's let down on its chains or swings around like a door.
+  - n-510-task3-lanterns.jpg BROKEN (again): 0.43-0.50 s lantern in the task paper, 0.87-1.0 s "lunch" cut in half / off its label.
+  - n-513-climb3b.jpg GOOD: beautiful picture, moon behind clouds, warm wall. The walk sign hangs over the round window and its ropes come out of the sky beside the crane (height of the picture!), covers the window's top.
+  - n-517-through-beam.jpg BROKEN: the 4 lifts me straight up through the thick roof beam (2.05-2.58 s): head, body, feet pass it, then I stand on it. Marisol too (she stands on the same beam). Expected: head bumps, or there's a gap / hatch in the beam, or the lift is next to it.
+- LIGHT 4 (big lamp) of house 3
+  - n-518-big-a.jpg CONFUSING: "Thirty years down here. Swap with me." We stand on the top of the roof, not "down here". Swap what? UGLY: bubble under her, the tail runs from her mouth over her own chest and arm, bubble covers her leg and lantern.
+  - n-520-big-b.jpg CONFUSING: "You hang at you. Marisol stands at her. Swap the two heights". "You hang at you" reads like a typing mistake; we both stand on the same beam, side by side, nobody hangs. Expected: I hang on one hook high up, Marisol stands on another one down there, and after the run we've changed places.
+  - n-521 2.67 s BROKEN again: both lanterns and labels empty.
+  - n-523-big-first-after.jpg GOOD: the mistake everybody makes (you = her / her = you) gets the exact, short answer: "Now you both hang at 1. The 9 is gone." and both lanterns stay at 1. Very good.
+  - n-526-big-words-walk.jpg 4.62 s BROKEN: when the lanterns move to the right, "1 / you / your hook" is on her lantern, my lantern is empty, and "1 / her / Marisol's hook" stands alone in the night sky, see-through.
+  - n-525-white-corner.jpg UGLY: the metal corner of the board (bottom left) turns white from one picture to the next (between 7.17 and 7.45 s) and stays white, the other three stay brown.
+  - n-529-big-helps.jpg GOOD: "A name has room for one number. Before you write over it, put the old one somewhere else." clear, no answer given away. (Why? then What helps? then Say it again: three steps.)
+  - n-530-big-second.jpg: my right code (lunch = you / you = her / her = lunch); the old sentence opens again on its own while I type (again).
+  - n-533-big-run-later.jpg after the right swap: "Oh. That's my kitchen. I left the light on." The 1 stands in front of that window. We both stand where we stood before.
+  - n-536-big3-lit.jpg 12:16 BIG LAMP OF HOUSE 3 LIT. n-535 and rec h8b made, not looked at.
+- PAUSED 12:17 on main's word. House 3 line SENT (33 points). OPEN: walk around + map after house 3; opening again with an empty save (NAME=b PROF=profile-new2, title to first light, newest file); page fresh-alone-1.md.

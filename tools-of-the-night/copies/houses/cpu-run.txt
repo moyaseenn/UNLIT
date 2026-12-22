@@ -1,0 +1,170 @@
+65-names run, 4 times slower: 1117 pictures in 26.4 s, level 5 > 3, places 37 > 58
+
+by themselves
+   6.69 ms a picture  (idle) :0
+   3.18 ms a picture  open index.ts:50
+   2.06 ms a picture  (program) :0
+   1.00 ms a picture  out cloth.ts:120
+   0.45 ms a picture  (garbage collector) :0
+   0.31 ms a picture  show world.ts:1475
+   0.31 ms a picture  move cloth.ts:42
+   0.28 ms a picture  chain flesh.ts:135
+   0.25 ms a picture  update world.ts:1076
+   0.23 ms a picture  mirror world.ts:1316
+   0.21 ms a picture  lay scrap.ts:236
+   0.18 ms a picture  drawn body.ts:183
+   0.17 ms a picture  passing world.ts:1444
+   0.17 ms a picture  (nameless) world.ts:1156
+   0.17 ms a picture  update player.ts:340
+   0.17 ms a picture  here site.ts:329
+   0.15 ms a picture  (nameless) flesh.ts:135
+   0.15 ms a picture  syllable things.ts:130
+   0.15 ms a picture  light body.ts:212
+   0.13 ms a picture  go boots.ts:74
+   0.13 ms a picture  add flesh.ts:11
+   0.13 ms a picture  projectObject three.js:53008
+   0.11 ms a picture  off body.ts:214
+   0.11 ms a picture  set three.js:8987
+   0.10 ms a picture  show hint.ts:15
+   0.10 ms a picture  tread strip.ts:157
+   0.10 ms a picture  long flesh.ts:23
+   0.10 ms a picture  lights world.ts:1248
+   0.10 ms a picture  level boots.ts:138
+   0.10 ms a picture  lie cloth.ts:125
+   0.09 ms a picture  bubble things.ts:67
+   0.09 ms a picture  (nameless) flame.ts:541
+   0.09 ms a picture  walk body.ts:255
+   0.09 ms a picture  keeper world.ts:1342
+   0.08 ms a picture  updateMatrixWorld three.js:10157
+   0.08 ms a picture  (nameless) crumbs.ts:138
+   0.07 ms a picture  creak things.ts:41
+   0.07 ms a picture  getBoundingClientRect :0
+   0.07 ms a picture  step fly.ts:120
+   0.07 ms a picture  getProgramInfoLog :0
+   0.06 ms a picture  price room.ts:91
+   0.06 ms a picture  goal say.ts:311
+   0.06 ms a picture  bonesOf pose.ts:64
+   0.06 ms a picture  turn flesh.ts:82
+   0.06 ms a picture  strike voices.ts:62
+
+longer than 45 ms without a rest: 71
+  5472 ms at 0.00 s   safely index.ts:41 3869, start index.ts:71 3618, (nameless) index.ts:133 3618, unlock index.ts:132 3618, Game.input.onTouch game.ts:112 3618, (nameless) input.ts:44 3618, open index.ts:50 3555, (program) :0 831, update world.ts:1076 656
+              itself: open index.ts:50 3555, (program) :0 831, update player.ts:340 92, (garbage collector) :0 83, update world.ts:1076 72
+   553 ms at 12.36 s   update world.ts:1076 415, update player.ts:340 271, go boots.ts:74 118, move cloth.ts:42 54, WebGLRenderer.render three.js:52926 50, render ink.ts:659 50, (program) :0 45, renderObject three.js:53139 42, renderObjects three.js:53129 42
+              itself: go boots.ts:74 118, (program) :0 45, lie cloth.ts:125 39, move cloth.ts:42 37, at hand.ts:493 31
+   396 ms at 16.22 s   (program) :0 369, update world.ts:1076 24, get three.js:45254 10, projectObject three.js:53008 10, WebGLRenderer.render three.js:52926 10, render ink.ts:659 10, update people.ts:1931 5, crowd world.ts:1415 5, hinge person.ts:420 5
+              itself: (program) :0 369, get three.js:45254 10, hinge person.ts:420 5, show world.ts:1475 4, out cloth.ts:120 4
+   370 ms at 7.11 s   update world.ts:1076 267, render ink.ts:659 156, draw say.ts:357 152, step say.ts:110 152, lay scrap.ts:236 148, mirror world.ts:1316 45, lights world.ts:1248 45, thing things.ts:1426 39, forge index.ts:27 39
+              itself: lay scrap.ts:236 148, mirror world.ts:1316 45, bubble things.ts:67 36, (program) :0 35, light body.ts:212 24
+   335 ms at 23.61 s   update world.ts:1076 321, live people.ts:2047 259, update people.ts:1931 259, crowd world.ts:1415 259, chain flesh.ts:135 251, at hand.ts:493 251, (nameless) hand.ts:502 251, pose hand.ts:488 251, move somebody.ts:183 251
+              itself: chain flesh.ts:135 251, out cloth.ts:120 46, (program) :0 14, stick flesh.ts:153 12, grips people.ts:2230 8
+   320 ms at 7.96 s   show world.ts:1475 256, update world.ts:1076 256, creak things.ts:41 64, rope things.ts:1367 64, thing things.ts:1426 64, forge index.ts:27 64, get bank.ts:74 64, small air.ts:310 64, tick air.ts:270 64
+              itself: show world.ts:1475 256, creak things.ts:41 55, run dsp.ts:50 6, noise things.ts:10 4
+   318 ms at 21.04 s   update world.ts:1076 261, (nameless) world.ts:1156 84, update player.ts:340 55, show world.ts:1475 52, crowd world.ts:1415 45, move cloth.ts:42 41, out cloth.ts:120 37, (program) :0 31, bonesOf pose.ts:64 27
+              itself: (nameless) world.ts:1156 84, out cloth.ts:120 37, (program) :0 31, show world.ts:1475 29, bonesOf pose.ts:64 27
+   312 ms at 6.80 s   update world.ts:1076 297, drawn body.ts:183 205, render ink.ts:659 86, step say.ts:110 86, open say.ts:322 67, put scrap.ts:59 62, rim scrap.ts:120 62, cutPaper scrap.ts:26 62, cut scrap.ts:217 62
+              itself: drawn body.ts:183 205, put scrap.ts:59 62, lay scrap.ts:236 19, syllable things.ts:130 6, update player.ts:340 6
+   311 ms at 10.38 s   update world.ts:1076 159, update player.ts:340 132, (garbage collector) :0 121, tread strip.ts:157 110, k.update.ground world.ts:1108 110, ground player.ts:346 110, level boots.ts:138 110, fits boots.ts:137 110, go boots.ts:74 110
+              itself: (garbage collector) :0 121, tread strip.ts:157 110, (program) :0 27, update flame.ts:467 12, long flesh.ts:23 9
+   272 ms at 19.97 s   update world.ts:1076 227, update flame-glim.ts:184 105, update flame.ts:467 104, (nameless) flame.ts:541 102, update player.ts:340 70, move cloth.ts:42 54, out cloth.ts:120 44, (program) :0 29, crowd world.ts:1415 21
+              itself: (nameless) flame.ts:541 102, out cloth.ts:120 44, (program) :0 29, long flesh.ts:23 11, about acts.ts:9 9
+   258 ms at 21.85 s   update world.ts:1076 194, WebGLRenderer.render three.js:52926 146, render ink.ts:659 146, projectObject three.js:53008 134, step doorstep.ts:100 33, (nameless) doorstep.ts:27 33, update people.ts:1931 18, crowd world.ts:1415 18, find say.ts:271 17
+              itself: projectObject three.js:53008 134, (program) :0 16, getBoundingClientRect :0 13, to boots.ts:12 12, update hint.ts:65 9
+   254 ms at 5.74 s   (garbage collector) :0 124, slap things.ts:1273 71, thing things.ts:1426 71, forge index.ts:27 71, get bank.ts:74 71, strike effects.ts:1874 71, thing effects.ts:1826 71, slap effects.ts:1531 71, play effects.ts:207 71
+              itself: (garbage collector) :0 124, bubble things.ts:67 41, (nameless) dsp.ts:15 27, out cloth.ts:120 25, (program) :0 18
+   250 ms at 6.02 s   update world.ts:1076 177, update player.ts:340 51, crowd world.ts:1415 41, move cloth.ts:42 37, out cloth.ts:120 34, (program) :0 21, about acts.ts:9 20, (nameless) acts.ts:23 20, sleeping acts.ts:18 20
+              itself: out cloth.ts:120 34, (program) :0 21, about acts.ts:9 20, update world.ts:1076 16, light body.ts:212 14
+   237 ms at 16.82 s   update world.ts:1076 211, passing world.ts:1444 191, (program) :0 26, setComponents three.js:15257 8, setFromProjectionMatrix three.js:18925 8, update boats.ts:749 8, flatten three.js:45805 5, setValueV4fArray three.js:46142 5, upload three.js:46349 5
+              itself: passing world.ts:1444 191, (program) :0 26, setComponents three.js:15257 8, flatten three.js:45805 5, bonesOf pose.ts:64 4
+   213 ms at 15.56 s   update world.ts:1076 124, update player.ts:340 63, move cloth.ts:42 53, add flesh.ts:11 51, step talk.ts:122 38, (nameless) talk.ts:20 38, crowd world.ts:1415 25, (program) :0 21, update ferry.ts:132 16
+              itself: add flesh.ts:11 51, step talk.ts:122 38, (program) :0 21, yawAt strip.ts:217 13, update world.ts:1076 11
+   208 ms at 15.94 s   update world.ts:1076 206, set three.js:8987 120, update player.ts:340 120, render ink.ts:659 73, goal say.ts:311 69, elsewhere say.ts:300 69, step say.ts:110 69, bonesOf pose.ts:64 13, update parrot.ts:161 13
+              itself: set three.js:8987 120, goal say.ts:311 69, bonesOf pose.ts:64 13, bindFramebuffer :0 4, show hint.ts:15 2
+   200 ms at 15.12 s   (nameless) gate.ts:45 101, Gate gate.ts:129 94, GreatMoth moth.ts:282 53, safely index.ts:41 42, lamp gate.ts:205 36, update world.ts:1076 31, small air.ts:310 29, tick air.ts:270 29, tick engine.ts:175 29
+              itself: strike voices.ts:62 26, get glyphs.ts:72 19, GreatMoth moth.ts:282 19, face pen.ts:598 16, ring dsp.ts:62 16
+   198 ms at 5.53 s   update world.ts:1076 117, move cloth.ts:42 55, update player.ts:340 55, play engine.ts:151 37, (nameless) index.ts:182 37, safely index.ts:41 37, play index.ts:181 37, (nameless) index.ts:238 37, noise noise.ts:26 37
+              itself: add flesh.ts:11 24, out cloth.ts:120 20, syllable things.ts:130 18, (program) :0 17, (garbage collector) :0 12
+   186 ms at 17.08 s   (nameless) site.ts:397 186, here site.ts:329 186
+              itself: here site.ts:329 186, (nameless) site.ts:397 0
+   181 ms at 13.19 s   update world.ts:1076 89, (garbage collector) :0 44, update player.ts:340 39, move cloth.ts:42 36, out cloth.ts:120 35, (program) :0 30, WebGLRenderer.renderBufferDirect three.js:52716 18, renderObject three.js:53139 18, renderObjects three.js:53129 18
+              itself: (garbage collector) :0 44, out cloth.ts:120 35, (program) :0 30, update world.ts:1076 16, strike voices.ts:62 12
+   152 ms at 14.61 s   update world.ts:1076 148, update player.ts:340 123, level boots.ts:138 110, fits boots.ts:137 110, go boots.ts:74 110, move cloth.ts:42 13, out cloth.ts:120 12, (nameless) player.ts:999 12, updateMatrixWorld three.js:10157 10
+              itself: level boots.ts:138 110, out cloth.ts:120 12, updateMatrixWorld three.js:10157 10, move person.ts:153 6, (nameless) flame.ts:538 5
+   136 ms at 15.32 s   update world.ts:1076 102, WebGLRenderer.renderBufferDirect three.js:52716 85, renderObject three.js:53139 85, renderObjects three.js:53129 85, renderScene three.js:53054 85, WebGLRenderer.render three.js:52926 85, render ink.ts:659 85, setProgram three.js:53267 78, getProgramInfoLog :0 73
+              itself: getProgramInfoLog :0 73, out cloth.ts:120 16, BufferAttribute three.js:12773 11, (program) :0 8, setMaterial three.js:48730 7
+   131 ms at 9.68 s   update world.ts:1076 95, update player.ts:340 38, light body.ts:212 28, lit player.ts:1122 28, sub three.js:4280 27, way body.ts:258 27, move cloth.ts:42 22, tick hear.ts:98 21, out cloth.ts:120 17
+              itself: sub three.js:4280 27, out cloth.ts:120 17, look hear.ts:202 11, setProgram three.js:53267 10, (program) :0 9
+   126 ms at 12.24 s   update world.ts:1076 91, update player.ts:340 40, move cloth.ts:42 34, console.<computed> client:363 20, next paper.ts:109 20, crowd world.ts:1415 19, update people.ts:1931 16, out cloth.ts:120 15, live people.ts:2047 13
+              itself: console.<computed> client:363 20, out cloth.ts:120 15, move cloth.ts:42 15, Blob :0 9, shining title.ts:595 9
+
+with all they call
+  22.35 ms a picture  (root) :0
+   9.59 ms a picture  loop game.ts:395
+   9.56 ms a picture  step game.ts:404
+   7.82 ms a picture  update world.ts:1076
+   6.69 ms a picture  (idle) :0
+   3.90 ms a picture  safely index.ts:41
+   3.24 ms a picture  start index.ts:71
+   3.24 ms a picture  (nameless) index.ts:133
+   3.24 ms a picture  unlock index.ts:132
+   3.24 ms a picture  Game.input.onTouch game.ts:112
+   3.24 ms a picture  (nameless) input.ts:44
+   3.18 ms a picture  open index.ts:50
+   2.58 ms a picture  update player.ts:340
+   2.06 ms a picture  (program) :0
+   1.49 ms a picture  move cloth.ts:42
+   1.28 ms a picture  crowd world.ts:1415
+   1.27 ms a picture  render ink.ts:659
+   1.00 ms a picture  out cloth.ts:120
+   0.93 ms a picture  update people.ts:1931
+   0.81 ms a picture  live people.ts:2047
+   0.75 ms a picture  WebGLRenderer.render three.js:52926
+   0.68 ms a picture  move somebody.ts:183
+   0.57 ms a picture  get bank.ts:74
+   0.57 ms a picture  forge index.ts:27
+   0.56 ms a picture  tick hear.ts:98
+   0.56 ms a picture  play engine.ts:151
+   0.56 ms a picture  (nameless) index.ts:182
+   0.56 ms a picture  play index.ts:181
+   0.56 ms a picture  (nameless) index.ts:238
+   0.56 ms a picture  noise noise.ts:26
+   0.56 ms a picture  play effects.ts:207
+   0.55 ms a picture  thing things.ts:1426
+   0.55 ms a picture  strike effects.ts:1874
+   0.54 ms a picture  thing effects.ts:1826
+   0.46 ms a picture  step say.ts:110
+   0.45 ms a picture  (garbage collector) :0
+   0.45 ms a picture  renderScene three.js:53054
+   0.45 ms a picture  show world.ts:1475
+   0.44 ms a picture  renderObject three.js:53139
+   0.44 ms a picture  renderObjects three.js:53129
+   0.43 ms a picture  WebGLRenderer.renderBufferDirect three.js:52716
+   0.43 ms a picture  chain flesh.ts:135
+   0.40 ms a picture  pose hand.ts:488
+   0.38 ms a picture  setProgram three.js:53267
+   0.38 ms a picture  lights world.ts:1248
+   0.37 ms a picture  light body.ts:212
+   0.35 ms a picture  go boots.ts:74
+   0.34 ms a picture  (nameless) hand.ts:502
+   0.33 ms a picture  move person.ts:153
+   0.28 ms a picture  at hand.ts:493
+   0.26 ms a picture  draw say.ts:357
+   0.26 ms a picture  lit player.ts:1122
+   0.25 ms a picture  buildSome world.ts:659
+   0.24 ms a picture  up world.ts:94
+   0.23 ms a picture  mirror world.ts:1316
+   0.21 ms a picture  Folk people.ts:1518
+   0.21 ms a picture  person world.ts:566
+   0.21 ms a picture  lay scrap.ts:236
+   0.21 ms a picture  Somebody somebody.ts:74
+   0.20 ms a picture  update flame-glim.ts:184
+   0.20 ms a picture  projectObject three.js:53008
+   0.20 ms a picture  (nameless) world.ts:1156
+   0.20 ms a picture  level boots.ts:138
+   0.20 ms a picture  fits boots.ts:137
+   0.19 ms a picture  upload three.js:46349
+   0.19 ms a picture  slap effects.ts:1531
+   0.18 ms a picture  drawn body.ts:183
+   0.18 ms a picture  step speech.ts:45
+   0.18 ms a picture  doors game.ts:513
+   0.17 ms a picture  passing world.ts:1444

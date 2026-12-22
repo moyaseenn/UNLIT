@@ -1,0 +1,19 @@
+In line for a test browser: 1 before you. It starts by itself, please don't start it twice.
+[6,85.35,85.94999999999999]
+till document.querySelector('.says')?.showing?.()?.open after 96 ticks
+till document.querySelector('.says')?.showing?.()?.open after 192 ticks
+till document.querySelector('.says')?.showing?.()?.open after 234 ticks
+till !!document.querySelector('.answer textarea') after 0 ticks
+till !!document.querySelector('.answer textarea') after 144 ticks
+till document.querySelector('.says')?.showing?.()?.open after 132 ticks
+["With quotes I say the word. Without, I say its value, what hangs there.",true]
+[6,85.35]
+till game.stage.glim.up after 0 ticks
+["With quotes I say the word. Without, I say its value, what hangs there."]
+[6,85.35]
+[5,72.35]
+till game.stage.glim.up after 0 ticks
+["With quotes I say the word. Without, I say its value, what hangs there."]
+[11,148.15]
+["cat = \"Pickles\"\nprint(\"cat\")\nprint(cat)","With quotes I say the word. Without, I say its value, what hangs there."]
+film ended 0

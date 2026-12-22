@@ -1,0 +1,21 @@
+In line for a test browser: 11 before you. It starts by itself, please don't start it twice.
+
+=== .cache/look.mjs .cache/small 65-loops whole street:21
+.cache/small/65-loops-whole.png
+.cache/small/65-loops-street_21.png
+    (46 s)
+
+=== .cache/look.mjs .cache/small 65-types whole street:21
+.cache/small/65-types-whole.png
+.cache/small/65-types-street_21.png
+    (25 s)
+
+=== .cache/look.mjs .cache/small 65-sequences whole street:21
+.cache/small/65-sequences-whole.png
+.cache/small/65-sequences-street_21.png
+    (21 s)
+
+=== .cache/look.mjs .cache/small 65-functions whole street:21
+.cache/small/65-functions-whole.png
+.cache/small/65-functions-street_21.png
+    (35 s)

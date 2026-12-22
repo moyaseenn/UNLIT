@@ -1,0 +1,3 @@
+65-input near:6.5:1.6:8
+65-booleans whole stand:-3.5:12.1:9 stand:5.8:13.9:9
+65-loops whole stand:3:14.2:9

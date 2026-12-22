@@ -1,0 +1,10 @@
+In line for a type check, test run or packing: 3 before you. It starts by itself, please don't start it twice.
+
+ RUN  v5.1.2 /Users/yaseenmo/Developer/unlit-try/live/houses
+
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  05:48:17
+   Duration  373.33s (tests 99%, transform 1%)
+

@@ -1,0 +1,1 @@
+wait 600; down ArrowRight; wait 300; eval game.world.put(game.world.lot(4).s-0.2); up ArrowRight; wait 17500; eval game.world.put(game.world.lot(5).s+2.6); wait 200; down ArrowRight; wait 260; up ArrowRight; wait 2600

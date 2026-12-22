@@ -1,0 +1,425 @@
+## 65-strings floor0  line 1
+print("HELLO)
+   SAY   The text on line 1 opens with `"` and never closes.
+   STORY -
+   MORE  The same mark has to stand at both ends of a text, on the same line.
+   FIX   print("tea")
+
+## 65-strings floor1  line 1
+i am bo
+i live by the sea
+i lost my left shoe today
+   SAY   Line 1 has words on it and no `print`, so I do not say them.
+   STORY -
+   MORE  Tell me to say them. The words stand between two quotes.
+   FIX   print("hi")
+
+## 65-strings floor1  line 1
+print(i am bo)
+print(i live by the sea)
+print(i lost my left shoe today)
+   SAY   The words `i am bo` on line 1 have no quotes around them. So I do not see where they start and stop.
+   STORY -
+   MORE  Put a quote mark in front of them and the same one behind.
+   FIX   print("tea at five")
+
+## 65-strings floor1  line 1
+print "i am bo"
+print "i live by the sea"
+print "i lost my left shoe today"
+   SAY   Line 1 says `print` without its `( )`.
+   STORY -
+   MORE  What goes on the sign stands between `(` and `)`.
+   FIX   print("tea")
+
+## 65-strings floor1  line 1
+print("i am bo")print("i live by the sea")print("i lost my left shoe today")
+   SAY   Line 1 has two orders on one line. I expected the line to end after `print("i am bo")`.
+   STORY -
+   MORE  Each order gets a line of its own.
+   FIX   -
+
+## 65-strings floor1  line -
+Print("i am bo")
+Print("i live by the sea")
+Print("i lost my left shoe today")
+   SAY   One line so far. Three make stairs.
+   STORY -
+   MORE  Each `print` makes one line on the sign. So three lines need three of them, one under the other.
+   FIX   -
+
+## 65-strings floor1  line 1
+print("i am bo"
+print("i live by the sea"
+print("i lost my left shoe today"
+   SAY   Lines 1, 2 and 3 open a `(`, and none of them closes it.
+   STORY -
+   MORE  Each `(` needs a `)`. Here it belongs behind the last quote.
+   FIX   -
+
+## 65-strings floor2  line 2
+print("the ship FISH")
+print(\"where are you\")
+   SAY   The two outer quotes still have to be there. `\"` is only the one that people see.
+   STORY -
+   MORE  So there are two marks at the front and two at the end.
+   FIX   print("\"HI\"")
+
+## 65-strings floor2  line -
+print("the ship FISH")
+print("where are you")
+   SAY   No quote marks on the sign. So who says that, the ship or you?
+   STORY -
+   MORE  The quotes around the words stay down here. For the sign, `\"` goes in front of the words and behind them.
+   FIX   -
+
+## 65-strings floor2  line 2
+print("the ship FISH")
+print(""where are you"")
+   SAY   On line 2 the second quote closes the text. What comes after it stands outside.
+   STORY -
+   MORE  Put a `\` in front of each quote that belongs to the text.
+   FIX   print("She said \"hi\"")
+
+## 65-strings floor2  line 2
+print("the ship FISH")
+"where are you"
+   SAY   Line 2 has no `print`, so I do not say it.
+   STORY -
+   MORE  Only `print` puts something on the sign.
+   FIX   print("hi")
+
+## 65-strings beacon  line -
+print("NURA CALLING")
+print("\"i have your hat\"")
+print("NURA CALLING")
+   SAY   Under `NURA CALLING` the sign has no empty line. An empty `print()` makes one.
+   STORY -
+   MORE  Put `print()` on a line of its own, right under the first one.
+   FIX   -
+
+## 65-names floor0  line 2
+print("NOW BOARDING")
+print(Otto)
+   SAY   Line 2 says `Otto` without quotes, and nothing has that name yet.
+   STORY Your program looks for a lantern called Otto, and his name hangs in `passenger`.
+   MORE  A word for the sign needs quotes around it. A name has to get its value on a line above this one.
+   FIX   print("tea")
+
+## 65-names floor1  line -
+boat is SOUP
+print(passenger)
+print("SAILS ON")
+print(boat)
+   SAY   Nothing hangs under `boat`. She still has no name.
+   STORY -
+   MORE  The top line begins with `boat =`. Behind that goes her name, in its quotes.
+   FIX   -
+
+## 65-names floor1  line 1
+boat = "SOUP
+print(passenger)
+print("SAILS ON")
+print(boat)
+   SAY   The text on line 1 opens with `"` and never closes.
+   STORY -
+   MORE  The same mark has to stand at both ends of a text, on the same line.
+   FIX   print("tea")
+
+## 65-variables floor0  line 1
+pile = crates times 2
+hook = pile - 3
+   SAY   Line 1 says `times`, and I do not know that word.
+   STORY -
+   MORE  I know a mark for that, `*`.
+   FIX   -
+
+## 65-variables floor1  line 1
+hook = hook 2
+hook = hook + 7
+   SAY   On line 1 `hook` and `2` stand side by side, and nothing says what to do with them.
+   STORY -
+   MORE  A mark goes in between. `*` is for times, `+` for more and `-` for less.
+   FIX   -
+
+## 65-first floor0  line 2
+bags = guests + spare
+print("bags" + bags)
+print("sweets" + bags * 3)
+   SAY   Line 2 works out `'bags' + 7`. That is a text and a number, and `+` cannot mix them.
+   STORY -
+   MORE  A comma between the two shows both, one after the other.
+   FIX   -
+
+## 65-first floor1  line 3
+now = jars * 6 - eaten
+print("now", now)
+print("soon", now = now - 4)
+   SAY   A `print` can only show. Put `now = now - 4` on a line of its own above it.
+   STORY -
+   MORE  First comes the line that changes the value, and then the `print` that shows it.
+   FIX   coins = coins + 5 | print(coins)
+
+## 65-first floor1  line 1
+print("now", now = jars * 6 - eaten)
+print("soon", now - 4)
+   SAY   A `print` can only show. Put `now = jars * 6 - eaten` on a line of its own above it.
+   STORY -
+   MORE  First comes the line that changes the value, and then the `print` that shows it.
+   FIX   coins = coins + 5 | print(coins)
+
+## 65-first floor1  line 1
+print("now", 11)
+print("soon", 7)
+   SAY   Line 1 printed the same thing, tonight and every other night. The nights are not the same.
+   STORY -
+   MORE  Use `jars` and `eaten` on that line. They change from night to night.
+   FIX   -
+
+## 65-first floor1  line 2
+print("now", jars * 6 - eaten)
+print("soon", 7)
+   SAY   Line 2 printed `soon 7`, tonight and every other night. The nights are not the same.
+   STORY -
+   MORE  Use `jars` and `eaten` on that line. They change from night to night.
+   FIX   -
+
+## 65-first floor2  line 1
+24 sweets
+guests = 6
+each = 4
+print("sweets", guests * each)
+   SAY   Is line 1 a note for people? Then it starts with `#`.
+   STORY -
+   MORE  Behind a `#` I stop reading, so anything can stand there.
+   FIX   # about 30 cups
+
+## 65-first floor2  line -
+sweets
+guests = 6
+each = 4
+print("sweets", guests * each)
+   SAY   No note yet. That is a line with `#` in front, and your number.
+   STORY -
+   MORE  It goes on top, before anything else. I skip it, and people read it.
+   FIX   -
+
+## 65-first floor2  line 1
+i think 24
+guests = 6
+each = 4
+print("sweets", guests * each)
+   SAY   Is line 1 a note for people? Then it starts with `#`.
+   STORY -
+   MORE  Behind a `#` I stop reading, so anything can stand there.
+   FIX   # about 30 cups
+
+## 65-first floor2  line 1
+24 sweets for 6 guests!
+guests = 6
+each = 4
+print("sweets", guests * each)
+   SAY   Is line 1 a note for people? Then it starts with `#`.
+   STORY -
+   MORE  Behind a `#` I stop reading, so anything can stand there.
+   FIX   # about 30 cups
+
+## 65-first floor2  line -
+24
+guests = 6
+each = 4
+print("sweets", guests * each)
+   SAY   No note yet. That is a line with `#` in front, and your number.
+   STORY -
+   MORE  It goes on top, before anything else. I skip it, and people read it.
+   FIX   -
+
+## 65-first floor2  line -
+# 20 sweets
+guests = 6
+each = 4
+print("sweets", guests * each)
+   SAY   The note says 20. The sign says 24. One of the two is wrong.
+   STORY -
+   MORE  Count once more in your head. When the sign is right, change the note.
+   FIX   -
+
+## 65-first floor2  line 4
+# 24 sweets
+guests = 6
+each = 4
+print("sweets", guests x each)
+   SAY   Line 4 says `x`, and I do not know that word.
+   STORY -
+   MORE  I know a mark for that, `*`.
+   FIX   -
+
+## 65-first beacon  line 1
+print(cups)
+print(cups * price - 10)
+   SAY   Line 1 printed `8`. That is right, and `cups` is missing in front of it.
+   STORY -
+   MORE  A comma in `print` puts a second thing on the same line, with a space between them.
+   FIX   print("cups", cups)
+
+## 65-first beacon  line 2
+print("cups", cups)
+print(profit, cups * price - 10)
+   SAY   Line 2 says `profit` without quotes, and nothing has that name yet.
+   STORY -
+   MORE  A word for the sign needs quotes around it. A name has to get its value on a line above this one.
+   FIX   -
+
+## 65-booleans floor0  line 1
+print(weight =< 20)
+print(age => 10)
+   SAY   Line 1 has `=<` in it. The mark I know is `<=`.
+   STORY Your program has the `=` in front, and I only know it at the end.
+   MORE  In marks like `>=` and `<=` the `=` stands last.
+   FIX   -
+
+## 65-booleans floor0  line 1
+print(weight = 20)
+print(age = 10)
+   SAY   Line 1 asks with one `=`. One `=` saves a value, it asks nothing.
+   STORY -
+   MORE  The marks that ask are `<`, `>`, `<=` and `>=`.
+   FIX   -
+
+## 65-booleans floor0  line 1
+print(weight 20)
+print(age 10)
+   SAY   On line 1 two things stand side by side with nothing between them, `weight 20`.
+   STORY -
+   MORE  A mark that asks goes in between, like `<`.
+   FIX   print(n < 5)
+
+## 65-booleans floor0  line 1
+weight <= 20
+age >= 10
+   SAY   Line 1 works out `weight <= 20`, and then it is gone. No `print` takes it.
+   STORY -
+   MORE  Only `print` puts something on the sign.
+   FIX   -
+
+## 65-conditions floor0  line 1
+if mast > 4 print("UP")
+else print("DOWN")
+   SAY   Line 1 needs a `:` after its question, and then a new line.
+   STORY -
+   MORE  What belongs to the `if` stands below it, 4 spaces further in.
+   FIX   if n > 3: |     print("big")
+
+## 65-conditions floor0  line 1
+if mast is more than 4:
+    print("UP")
+else:
+    print("DOWN")
+   SAY   Line 1 says `more`, and I do not know that word.
+   STORY -
+   MORE  I know a mark for that, `>`.
+   FIX   -
+
+## 65-sequences floor0  line 1
+print(shirts, peg)
+print(shirts, peg - 1)
+   SAY   Line 1 printed `['Bo', 'Wen', 'Nura', 'Do…`. The sign needs `Nura`.
+   STORY -
+   MORE  Tonight `shirts` is `["Bo", "Wen", "Nura", "Dov"]` and `peg` is `2`.
+   FIX   -
+
+## 65-loops floor0  line 1
+for bell in bells
+    print(bell)
+print("QUIET")
+   SAY   Line 1 starts with `for` and has no `:` at its end.
+   STORY -
+   MORE  A line that begins with `for` ends with `:`. What belongs to it stands below, further in.
+   FIX   for name in names: |     print(name)
+
+## 65-names floor0  line 1
+24 passengers
+print("NOW BOARDING")
+print(passenger)
+   SAY   Line 1 has a word on it and no `print`, so I do not say it.
+   STORY -
+   MORE  Tell me to say it. The words stand between two quotes.
+   FIX   print("hi")
+
+## 65-booleans floor0  line 2
+print(weight == 20)
+print(age == 10)
+   SAY   Line 2 asks `age == 10`, tonight `40 == 10`. That is a no, and tonight needs a yes.
+   STORY -
+   MORE  Ask that question yourself, out loud, with tonight's values in it.
+   FIX   -
+
+## 65-booleans floor1  line 1
+print(flag red or blue)
+   SAY   Line 1 says `red`, and I do not know that word.
+   STORY -
+   MORE  I only know the words you have seen here. Look for the one that fits.
+   FIX   -
+
+## 65-booleans floor2  line 2
+print(9 <= hour < 12)
+print(hour < 9, hour >= 12)
+   SAY   Line 2 printed `False False`. `False` is too much at the end, after `False`.
+   STORY -
+   MORE  Tonight `hour` is `9`.
+   FIX   -
+
+## 65-conditions floor1  line 1
+print("UP")
+print("HOLD THE CAT")
+print("CLUNK")
+   SAY   Line 1 printed the same thing, tonight and every other night. The nights are not the same.
+   STORY -
+   MORE  `mast` changes from night to night. A typed value does not.
+   FIX   -
+
+## 65-sequences floor0  line 1
+print("Nura")
+print("Wen")
+   SAY   Line 1 printed the same thing, tonight and every other night. The nights are not the same.
+   STORY -
+   MORE  `shirts` and `peg` change from night to night. A typed value does not.
+   FIX   -
+
+## 65-functions floor0  line 2
+def fare(km, rate):
+    return 12
+   SAY   Line 2 says `12`. It says `12` every night, whatever I am given.
+   STORY -
+   MORE  The names you are given change from night to night. A typed value never does.
+   FIX   -
+
+## 65-functions floor1  line 2
+def shortage(need, have):
+    return 3
+   SAY   `shortage(3, 8)` gave `3`, tonight and every other night. The nights are not the same.
+   STORY -
+   MORE  What you are given changes from night to night. A typed value does not.
+   FIX   -
+
+## 65-variables floor0  line -
+pile = 8
+hook = 5
+   SAY   `hook` ends up at 5. Tonight it should be at 7.
+   STORY -
+   MORE  That is 2 too low. Go down your lines one by one, and each time say out loud where `hook` hangs.
+   FIX   -
+
+## 65-types floor0  line 2
+print(7)
+print("int")
+   SAY   Line 2 printed the word `int`. In quotes it is only a word.
+   STORY -
+   MORE  Without quotes, and with something in `( )` behind it, `int` goes to work.
+   FIX   -
+
+met 65-strings floor1: quotes  print  "
+
+met 65-booleans floor0: quotes  print  "  \  \n  value  =  { }  *  -  +  print(a, b)  comma  #  True  False  <  <=  >=  >
+
+met 65-booleans floor2: quotes  print  "  \  \n  value  =  { }  *  -  +  print(a, b)  comma  #  True  False  <=  >=  <  ==  or  and  >

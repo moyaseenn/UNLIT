@@ -1,0 +1,15 @@
+In line for a test browser: 5 before you. It starts by itself, please don't start it twice.
+nura [ 5, 72.35 ]
+nura 603 pictures drawn in 18.5 s, 57 kept
+code [ 5, 72.35 ]
+  NEVER /Where do I go/.test(document.querySelector(".says")?.showing?.()?.text ?? '') && document
+   the question for the next line 1519
+  NEVER document.querySelector(".answer textarea")
+   the answer slip 2895
+  NEVER /Light it|Next gap/.test(game.stage.el.querySelector(".keys")?.textContent ?? "")
+   writing 5209
+   Print 5321
+   In Python's words 5572
+   no bracket 5677
+code 5728 pictures drawn in 178.6 s, 1390 kept
+real ended 0 11:38:24

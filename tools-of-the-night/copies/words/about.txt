@@ -1,0 +1,45 @@
+65-conditions floor1 4 "HIGH" | HIGH. Glug glug GLUG. The seals like that one.
+65-names floor0 1 "Cloud Bay" | Cloud Bay. I had forgotten how pretty that sounds.
+67-exceptions floor0 1 "Farewell, Gustav" | Farewell, Gustav. Welcome, Gustav the Second.
+67-exceptions floor1 1 "switch on\nswitch off\ntick" | Off. Then the tick. Then the tears. In that order.
+git-branch floor0 ReferenceError: Worker is not defined
+git-branch floor1 ReferenceError: Worker is not defined
+git-branch floor2 ReferenceError: Worker is not defined
+git-branch beacon ReferenceError: Worker is not defined
+git-commit floor0 ReferenceError: Worker is not defined
+git-commit floor1 ReferenceError: Worker is not defined
+git-commit floor2 ReferenceError: Worker is not defined
+git-commit beacon ReferenceError: Worker is not defined
+git-conflict floor0 ReferenceError: Worker is not defined
+git-conflict floor1 ReferenceError: Worker is not defined
+git-conflict floor2 ReferenceError: Worker is not defined
+git-conflict beacon ReferenceError: Worker is not defined
+git-inspect floor0 ReferenceError: Worker is not defined
+git-inspect floor1 ReferenceError: Worker is not defined
+git-inspect floor2 ReferenceError: Worker is not defined
+git-inspect beacon ReferenceError: Worker is not defined
+git-merge floor0 ReferenceError: Worker is not defined
+git-merge floor1 ReferenceError: Worker is not defined
+git-merge floor2 ReferenceError: Worker is not defined
+git-merge beacon ReferenceError: Worker is not defined
+git-push floor0 ReferenceError: Worker is not defined
+git-push floor1 ReferenceError: Worker is not defined
+git-push floor2 ReferenceError: Worker is not defined
+git-push beacon ReferenceError: Worker is not defined
+git-review floor0 ReferenceError: Worker is not defined
+git-review floor1 ReferenceError: Worker is not defined
+git-review floor2 ReferenceError: Worker is not defined
+git-review beacon ReferenceError: Worker is not defined
+git-stage floor0 ReferenceError: Worker is not defined
+git-stage floor1 ReferenceError: Worker is not defined
+git-stage floor2 ReferenceError: Worker is not defined
+git-stage beacon ReferenceError: Worker is not defined
+git-start floor0 ReferenceError: Worker is not defined
+git-start floor1 ReferenceError: Worker is not defined
+git-start floor2 ReferenceError: Worker is not defined
+git-start beacon ReferenceError: Worker is not defined
+git-sync floor0 ReferenceError: Worker is not defined
+git-sync floor1 ReferenceError: Worker is not defined
+git-sync floor2 ReferenceError: Worker is not defined
+git-sync beacon ReferenceError: Worker is not defined
+math-inverse beacon 4 "SHOW SOMEONE" | SHOW SOMEONE. And then crossed out. I know that feeling.

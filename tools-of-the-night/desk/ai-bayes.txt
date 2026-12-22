@@ -1,0 +1,131 @@
+ai-bayes · Updating a forecast
+why it matters: Why might most alarms be false even when a sensor detects nearly every storm?
+the thought: "Describe how common storms are before an alarm. Consider how many alarms can occur during the other, more common weather."
+  prior: The probability assigned before receiving a new report.
+  likelihood: How likely the observed report would be under a particular explanation.
+  posterior: The revised probability of an explanation after the report.
+  conditional independence: Once a condition is fixed, one observation tells you nothing more about another.
+
+== ai-bayes/0 · Weigh two skies · guided · function
+  old words (never copy): It rains with probability `prior`. A bell rings with probability `hit` in rain and `false_alarm` otherwise. Return `[rain_and_bell, dry_and_bell]`.
+  example:
+      cat = 0.25
+      bark_if_cat = 0.5
+      bark_if_empty = 0.25
+      print(cat * bark_if_cat)
+      print((1 - cat) * bark_if_empty)
+    gives "0.125\n0.1875"
+  starter:
+      def evidence(prior, hit, false_alarm):
+          
+    night: call evidence(0.2, 0.9, 0.1) · wants [0.18,0.08] · (Two explanations)
+    night: call evidence(0, 1, 0.4) · wants [0,0.4] · (Never rains)
+    night: call evidence(1, 0.6, 0.2) · wants [0.6,0] · (Always rains)
+    night: call evidence(0.5, 0, 0) · wants [0,0] · (Silent bell)
+    night: call evidence(0.3, 0.7, 0.45) · wants [0.21,0.315] · (Long decimals)
+    night: call evidence(0.125, 0.6, 0.35) · wants [0.075,0.30625] · (Finer chances)
+  answer:
+      def evidence(prior, hit, false_alarm):
+          return [prior * hit, (1 - prior) * false_alarm]
+
+== ai-bayes/1 · Trust the bell · guided · function
+  old words (never copy): The bell rang. Return the probability of rain now that you know it rang. `prior` is the chance of rain before that. `hit` and `false_alarm` are the chances of a ring in rain and in dry weather. Return `None` if the bell could never ring.
+  example:
+      cat_bark = 3
+      empty_bark = 2
+      all_barks = cat_bark + empty_bark
+      print(cat_bark / all_barks)
+    gives "0.6"
+  starter:
+      def posterior(prior, hit, false_alarm):
+          
+    night: call posterior(0.1, 0.9, 0.1) · wants 0.5 · (Low base rate)
+    night: call posterior(0.4, 0.5, 0.5) · wants 0.4 · (Uninformative bell)
+    night: call posterior(0.8, 0, 0) · wants null · (Impossible bell)
+    night: call posterior(0.4, 1, 0) · wants 1 · (No false alarms)
+    night: call posterior(0.8, 0, 0.2) · wants 0 · (Rain ruled out)
+    night: call posterior(0.5, 0.6, 0.3) · wants 0.6666666666666666 · (Long decimal answer)
+    night: call posterior(0, 0.9, 0) · wants null · (Never rains)
+    night: call posterior(0, 0.5, 0.5) · wants 0 · (Never rains, bell still rings)
+    night: call posterior(1, 0, 0.5) · wants null · (Always rains, bell never rings in rain)
+    night: call posterior(1, 0.5, 0.8) · wants 1 · (Certain rain with a possible bell)
+  answer:
+      def posterior(prior, hit, false_alarm):
+          rain = prior * hit
+          dry = (1 - prior) * false_alarm
+          if rain + dry == 0:
+              return None
+          return rain / (rain + dry)
+
+== ai-bayes/2 · Combine the sensors · guided · function
+  old words (never copy): Each row of `readings` is one report with its likelihoods `[if_rain, if_dry]`. Assume conditional independence: once the weather is known, one report tells you nothing more about another. Return the new chance of rain, or `None` if the reports could never all happen. With no reports, return `prior`.
+  example:
+      cat, dog = 0.5, 0.5
+      reports = [[0.75, 0.25], [0.5, 1.0]]
+      for if_cat, if_dog in reports:
+          cat *= if_cat
+          dog *= if_dog
+          print(cat, dog)
+      print(cat / (cat + dog))
+    gives "0.375 0.125\n0.1875 0.125\n0.6"
+  starter:
+      def forecast(prior, readings):
+          
+    night: call forecast(0.5, [[0.8, 0.2], [0.75, 0.5]]) · wants 0.8571428571428571 · (Two reports)
+    night: call forecast(0.25, []) · wants 0.25 · (No evidence)
+    night: call forecast(0.3, [[1, 0], [0, 1]]) · wants null · (Incompatible reports)
+    night: call forecast(0.9, [[0, 0.9]]) · wants 0 · (Dry only)
+    night: call forecast(0.25, [[0.3, 0.3], [0.2, 0.2]]) · wants 0.25 · (Neutral reports)
+    night: call forecast(0, [[0.5, 0]]) · wants null · (Never rains, report rules out dry)
+  answer:
+      def forecast(prior, readings):
+          rain = prior
+          dry = 1 - prior
+          for if_rain, if_dry in readings:
+              rain *= if_rain
+              dry *= if_dry
+          if rain + dry == 0:
+              return None
+          return rain / (rain + dry)
+
+== ai-bayes/3 · Listen for silence · recall · function
+  old words (never copy): A storm has probability `prior`. An alarm sounds with probability `hit` in a storm and `false_alarm` in calm weather. The alarm stayed silent. Return the updated storm probability or `None` if silence was impossible.
+  starter:
+      def silent(prior, hit, false_alarm):
+          
+    night: call silent(0.5, 0.75, 0.25) · wants 0.25 · (Silence lowers risk)
+    night: call silent(0.3, 1, 1) · wants null · (Impossible silence)
+    night: call silent(0.1, 0, 0) · wants 0.1 · (Always silent)
+    night: call silent(0.8, 1, 0) · wants 0 · (Perfect alarm)
+    night: call silent(0.75, 0.5, 0.75) · wants 0.8571428571428571 · (Misleading alarm)
+    night: call silent(1, 1, 0.5) · wants null · (Storm every day)
+    night: call silent(1, 0.5, 0.3) · wants 1 · (Storm always)
+    night: call silent(0, 0.5, 1) · wants null · (Never storms, alarm always sounds in calm)
+    night: call silent(0, 0.5, 0.3) · wants 0 · (Silence is possible in calm weather)
+  answer:
+      def silent(prior, hit, false_alarm):
+          storm = prior * (1 - hit)
+          calm = (1 - prior) * (1 - false_alarm)
+          if storm + calm == 0:
+              return None
+          return storm / (storm + calm)
+
+== ai-bayes/4 · Trace a quality check · solo · function
+  old words (never copy): A factory checks every part it makes. A part is broken with probability `fault`. A good part passes the check with probability `pass_good`, and a broken part with probability `pass_bad`. Pick one part at random. Return `[good_and_passes, broken_and_passes]`: the joint probability that it is good and passes, then that it is broken and passes.
+  starter:
+      def accepted(fault, pass_good, pass_bad):
+          
+    night: call accepted(0.25, 0.8, 0.2) · wants [0.6,0.05] · (Some faults)
+    night: call accepted(0, 0.75, 0.4) · wants [0.75,0] · (All good)
+    night: call accepted(1, 0.9, 0.6) · wants [0,0.6] · (All faulty)
+    night: call accepted(0.4, 0, 0) · wants [0,0] · (Nothing passes)
+    night: call accepted(0.1, 1, 1) · wants [0.9,0.1] · (Everything passes)
+    night: call accepted(0.3, 0.75, 0.45) · wants [0.525,0.135] · (Long decimals)
+    night: call accepted(0.125, 0.85, 0.35) · wants [0.74375,0.04375] · (Finer chances)
+  answer:
+      def accepted(fault, pass_good, pass_bad):
+          good = (1 - fault) * pass_good
+          broken = fault * pass_bad
+          return [good, broken]
+
+No fresh problems here. The three returns are yours to invent.

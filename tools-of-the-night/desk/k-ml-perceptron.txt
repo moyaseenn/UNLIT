@@ -1,0 +1,174 @@
+Everything met before ml-perceptron, in order. Nothing later may be used without showing it first.
+
+65-strings: Make a sign say words
+65-names: Show a value that changes every night
+65-variables: Work out numbers and change them
+65-first: Put lines together and catch a lie
+65-booleans: Ask questions that are true or false
+65-conditions: Let the program choose what to do
+65-sequences: Read a list from either end
+65-loops: Go round again and keep count
+65-functions: Teach the machine a word that answers
+65-types: Tell a number from writing that looks alike
+65-arithmetic: Divide, square, and choose what goes first
+65-history: Keep an old copy safe and compare
+65-packing: Make full groups and count what is left
+65-conversion: Turn writing into numbers and back
+65-input: Read what somebody answers
+65-output: Choose what goes between, and what goes last
+65-params: Give a function a usual value
+65-while: Keep going until something is true
+65-loopctl: Leave a loop early, or skip a turn
+git-start: Start a repository
+65-text: Cut words up and tidy them
+65-format: Put numbers neatly inside a sentence
+65-lists: Build a new list, piece by piece
+65-listmethods: Rearrange a list, or a copy of it
+65-tuples: Keep things in pairs and untie them
+65-maps: Look things up by name
+git-inspect: Read file changes
+65-grids: Find one square by row and column
+65-library: Borrow a tool somebody else made
+65-random: Draw by chance, and draw it again
+65-records: Take writing apart and put it back
+65-files: Keep words in a file
+65-csv: Read rows whose names have commas inside
+git-stage: Choose files to stage
+65-errors: Catch a mistake and carry on
+65-prompts: Ask again until the answer fits
+65-workshop: Follow a wrong number back home
+65-objects: Make things that remember their own values
+65-objects2: Teach a thing to say what it is
+git-commit: Record a snapshot
+66-indices: Keep track of a thing and its place
+66-cost: Count the work and find the shorter way
+66-sets: Keep one of each and spot newcomers
+66-functional: Give a function another function to use
+66-json: Unpack a message and find things inside it
+git-push: Send a saved version
+66-classes: Teach things to answer `==` and `<`
+66-containers: Make your own thing answer `len` and `in`
+66-adt: Build a pile and a line by hand
+66-stacks: Take back the newest thing first
+66-queues: Serve whoever has waited longest
+66-debug: Find the one night that goes wrong
+66-workshop: Check what is picked, then in what order
+git-branch: Try work on a branch
+66-links: Follow a chain from link to link
+66-linked: Build a chain out of real things
+66-nodes: Couple and uncouple without losing the train
+66-binary: Find it by halving what is left
+66-search: Close in on where something begins
+66-chains: Share a few hooks among many things
+66-hashing: Move along when the place is taken
+git-review: Review a pull request
+66-recursion: Let a function call itself
+66-memo: Work it out once, then remember it
+66-sort: Put a row in order by swapping
+66-sorts: Put a whole list in order, three ways
+66-quick: Pick one, split the rest, start again
+git-merge: Bring branches together
+66-trees: Go left for less, right for more
+66-bst: Plant and prune without breaking the order
+66-heap: Keep the smallest on top without sorting
+66-priority: Always take the most urgent one next
+git-sync: Bring in a teammate’s work
+66-graphs: Write down which place leads to which
+66-network: Put a price on every way there
+66-bfs: Reach everybody, the nearest ones first
+66-dfs: Follow one way to its end, then back
+66-dijkstra: Find the quickest way through any town
+66-parallel: Find the slow one everybody waits for
+git-conflict: Resolve a merge conflict
+67-division: Java numbers
+67-decisions: Text and decisions
+67-text: Characters and text
+67-scan: Read an input stream
+67-arrays: Array boundaries
+67-types: Python habits in Java
+67-methods: Methods and arguments
+67-program: Your first Java file
+67-state: Objects and private state
+67-driver: A class and its driver
+67-equality: Objects that print, match and sort
+67-order: Lists and sorting
+67-inheritance: Inheritance and composition
+67-strategy: Interfaces and strategies
+67-validation: Exceptions and recovery
+67-exceptions: Checked exceptions and stack traces
+67-trace: Find the first fault
+67-tests: Write tests that catch bugs
+67-index: Sets and maps
+67-generics: Generic code
+67-events: Events and callbacks
+67-encoding: Save and restore data
+67-repository: A replaceable store
+67-files: Read and write text
+ai-agent: Make a machine that sees, acts and remembers
+ai-plan: Find the fewest moves to get there
+ai-frontier: Choose which way to try next
+ai-climb: Climb by feel, and try another hill
+ai-minimax: Choose as if they will answer well
+ai-slots: Take a choice back and try another
+ai-odds: Find a share inside the right group
+ai-bayes: Change a guess when a clue comes
+ai-payoff: Choose what works out best on average
+ai-future: Count later things a little less
+ai-q: Move a guess towards what really happened
+ai-audit: See who a good score leaves out
+math-rates: Find how much goes with one
+math-spread: Find the average and measure the wobble
+math-chance: Say how likely something is
+math-vectors: Add moves, stretch them, turn them round
+math-shape: Read a table by rows and by columns
+math-dot: Measure how much two arrows agree
+math-matvec: Get one answer from every row
+math-multiply: Turn two steps into one step
+math-octave: Read the old marks for the same sums
+math-rows: Do the same thing to both sides
+math-systems: Find the one place two rules share
+math-spaces: Tell what two arrows can reach together
+math-rank: Count the poles that really hold something
+math-nullspace: Find the pulls that change nothing
+math-reduction: Rub a muddle down to plain answers
+math-eliminate: Choose a few and work out the rest
+math-maps: Know a whole mirror from two steps
+math-determinant: Tell how much bigger a picture gets
+math-inverse: Find the way back, if there is one
+math-eigen: Find the arrows that never turn
+math-eigenspace: Find the direction where it only hums
+math-diagonal: Split a tangle into parts that never mix
+math-markov: Carry a chance from tonight into tomorrow
+math-projection: Find the nearest spot on a line
+math-orthogonal: Make two directions that do not mix
+math-fit: Draw the line that misses by least
+math-curves: Find a whole arch from three marks
+math-fourier: Take a noise apart and rebuild it
+math-compress: Make a whole grid from a few threads
+math-pca: Find the direction that says the most
+math-rates-of-change: Find how steep it is right here
+math-descent: Step downhill until you reach the bottom
+ml-features: Tell what you know from what you want
+    names = [] ⏎ for kind, kilos in [["cod", 4], ["eel", 1]]: ⏎     names.append(kind) ⏎ print(names)   |   days = ["Mon", "Tue", "Wed", "Thu"] ⏎ i = 1 ⏎ print(days[:i]) ⏎ print(days[i + 1:]) ⏎ print(days[:i] + days[i + 1:])   |   last = {"hat": None, "coat": None} ⏎ for day, what, size in [[1, "hat", 6], [2, "shoe", 4], [3, "hat", 7]]: ⏎     if what in last: ⏎         last[what] = size ⏎ print(last["
+ml-split: Keep some back to find out the truth
+    line = ["Ana", "Bo", "Cy", "Dee"] ⏎ stop = len(line) - 1 ⏎ print(line[:stop]) ⏎ print(line[stop:])   |   late = ["Bo", "Cy"] ⏎ for name, room in [["Ana", 2], ["Bo", 5], ["Cy", 1]]: ⏎     if name in late: ⏎         print(name, room)   |   shoes = [["red", 4], ["blue", 6], ["red", 8]] ⏎ colors = [] ⏎ for color, size in shoes: ⏎     if color not in colors: ⏎         colors.append(color) ⏎ print(color
+ml-scale: Put very different things on one scale
+    known = [] ⏎ for guests in [2, None, 0]: ⏎     if guests is not None: ⏎         known.append(guests) ⏎ print(known) ⏎ if not known: ⏎     print("nobody knows")   |   prices = [3, None, 5] ⏎ out = [] ⏎ for p in prices: ⏎     if p is None: ⏎         out.append(4) ⏎     else: ⏎         out.append(p) ⏎ print(out)   |   steps = [2, 6] ⏎ m = sum(steps) / len(steps) ⏎ squares = [(s - m) ** 2 for s in ste
+ml-nearest: Copy the answer of whatever lies closest
+    mine = [2, 7, 1] ⏎ hers = [5, 7, 3] ⏎ for x, y in zip(mine, hers): ⏎     print(x, y, x - y)   |   me = [1, 2] ⏎ shops = [[4, 6, "hats"], [1, 0, "ink"]] ⏎ for across, up, shop in shops: ⏎     far = (across - me[0]) ** 2 + (up - me[1]) ** 2 ⏎     print(shop, far)   |   shoes = [[40, "red"], [36, "blue"], [38, "blue"]] ⏎ near = sorted(shoes, key=lambda s: abs(s[0] - 39)) ⏎ print(near) ⏎ print(near[:2
+ml-estimate: Guess a number, trusting the close ones more
+    walks = [[9, 40], [2, 11], [5, 20]] ⏎ near = sorted(walks, key=lambda w: abs(w[0] - 4))[:2] ⏎ print(near) ⏎ print([w[1] for w in near])   |   top = 0 ⏎ bottom = 0 ⏎ for cups, sugar in [[2, 5], [1, 8]]: ⏎     top += cups * sugar ⏎     bottom += cups ⏎ print(top, bottom, top / bottom)   |   jars = [["plum", 3], ["fig", 7], ["plum", 5]] ⏎ plums = [n for name, n in jars if name == "plum"] ⏎ if len(plu
+ml-error: Measure how far off a guess is
+    said = [5, 9, 2] ⏎ was = [5, 6, 4] ⏎ for s, w in zip(said, was): ⏎     print(s, w, abs(s - w))   |   late = [1, 6, 2] ⏎ squares = [] ⏎ for m in late: ⏎     squares.append(m ** 2) ⏎ print(squares) ⏎ print(sum(squares) / len(squares))   |   soups = [["leek", 6], ["bean", 2], ["beet", 9]] ⏎ salt = [s[1] for s in soups] ⏎ print(salt) ⏎ print(salt.index(min(salt)))
+ml-alert: Draw the line where a bell should ring
+    taps = [3, 0, 8] ⏎ for room, drops in enumerate(taps): ⏎     if drops > 0: ⏎         print("room", room, "drips")   |   days = [[True, False], [False, False], [True, True]] ⏎ for rain, coat in days: ⏎     if rain and coat: ⏎         print("dry") ⏎     elif rain: ⏎         print("wet") ⏎     else: ⏎         print("fine")   |   found = 3 ⏎ beeps = 4 ⏎ buried = 6 ⏎ print("a beep means coins:", found 
+ml-tree: Find the one question worth asking first
+    low, high = [], [] ⏎ for step, creaks in [[2, "yes"], [7, "no"], [3, "yes"]]: ⏎     if step <= 3: ⏎         low.append(creaks) ⏎     else: ⏎         high.append(creaks) ⏎ print([low, high])   |   mail = ["bill", "card", "bill", "bill"] ⏎ bills = mail.count("bill") ⏎ cards = mail.count("card") ⏎ if bills >= cards: ⏎     print("GUESS bill, wrong for", cards) ⏎ else: ⏎     print("GUESS card, wrong fo
+ml-forest: Let many poor guesses make one good one
+    heights = [9, 14, 11, 8] ⏎ tall = 0 ⏎ for h in heights: ⏎     if h >= 10: ⏎         tall += 1 ⏎ print(tall, "of", len(heights)) ⏎ print(tall > len(heights) / 2)   |   marks = [[1, 0, 1], [1, 1, 0], [0, 0, 1]] ⏎ for row in marks: ⏎     print("one member", row) ⏎ for n in range(3): ⏎     night = [row[n] for row in marks] ⏎     print("one night", night, sum(night))   |   recipes = ["soup", "pie", "st
+ml-cluster: Find groups that nobody has named
+    jars = [8, 3, 5] ⏎ need = 4 ⏎ off = [abs(j - need) for j in jars] ⏎ print(off) ⏎ print(min(off)) ⏎ print(off.index(min(off)))   |   boats = [[3, 5, 10], [], [8]] ⏎ seat = [1, 4, 6] ⏎ for people, old in zip(boats, seat): ⏎     if people: ⏎         print(sum(people) / len(people)) ⏎     else: ⏎         print(old)   |   def tidy(row): ⏎     return [max(1, n - 2) for n in row] ⏎  ⏎ row = [6, 3, 2] ⏎ n
+ml-linear: Guess from what each thing counts for
+    coins = {"fig": 3, "plum": 2} ⏎ bag = {"fig": 2, "nut": 5} ⏎ for fruit in bag: ⏎     print(fruit, bag[fruit] * coins.get(fruit, 0))   |   jumps = [3, -8, 5] ⏎ print(sorted(jumps, key=lambda j: -abs(j)))   |   fee = 2 ⏎ trips = {"Ada": [3, 1], "Bo": [5]} ⏎ for name in trips: ⏎     cost = fee ⏎     for stops in trips[name]: ⏎         cost += stops * 4 ⏎     print(name, cost)
+
+Island: dawnwick. After ml-perceptron come: ml-fit, ml-hidden, ml-filter, ml-sequence, ml-attention

@@ -1,0 +1,16 @@
+
+=== .cache/look.mjs .cache/small/ten 65-names stand:-4.95:5.5:7 stand:-3.7:5.5:10
+.cache/small/ten/65-names-stand_-4_95_5_5_7.png
+.cache/small/ten/65-names-stand_-3_7_5_5_10.png
+    (25 s)
+
+=== tools/fronts/edges.mjs saltwick --url http://127.0.0.1:4175 --at 65-names
+65-names Ferry Office
+   FALLS  y 13.16  x -5.36 to -3.88, 0.24 m out, front at z 1.58: 5 of 5 drops go through, 5.96 m down
+   FALLS  y 13.76  x -5.36 to -4.16, 0.16 m out, front at z 1.11: 4 of 4 drops go through, 6.56 m down
+   FALLS  y 5.52  x -5.04 to -3.52, 0.92 m out, front at z 1.24: 6 of 6 drops go through, 5.52 m down
+   FALLS  y 10.84  x -3.92 to 5.36, 1.05 m out, front at z 1.45: 3 of 37 drops go through, 3.64 m down
+1 places, 10 edges that look like ledges, 4 of them wrong
+exit 1
+    (18 s)
+finished

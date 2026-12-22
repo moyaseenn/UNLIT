@@ -1,0 +1,429 @@
+66-dijkstra · Find the fastest route
+why it matters: Why is the first route you find sometimes too expensive, and when is it safe to settle a stop?
+the thought: "Contrast discovering a path with settling its cost. Explain what the least current cost and edge costs of zero or more guarantee."
+  Distance: The lowest cost of a route from the start found so far.
+  Relax: Try to improve a distance by following one more edge.
+  Settle: Accept a stop with the least current cost as final.
+
+== 66-dijkstra/0 · Try a shorter way · guided · function
+  old words (never copy): `dist` lists the lowest cost found so far for each stop, or `None` if no way there is known. A road from `u` to `v` costs `w`. If `dist[u]` is `None`, change nothing. Otherwise going through u costs `dist[u] + w`. If `dist[v]` is `None` or more than that, save the new cost in `dist[v]` and save u in `prior[v]`. Return True if you changed them, and False if not.
+  example:
+      known = {"A": 4, "B": 10}
+      prior = {"B": "C"}
+      via = known["A"] + 2
+      if via < known["B"]:
+          known["B"] = via
+          prior["B"] = "A"
+      print(known["B"], prior["B"])
+    gives "6 A"
+  starter:
+      def relax(dist, prior, u, v, w):
+          pass
+    night: with def check(dist, u, v, w): ;     prior = [-1] * len(dist) ;     ok = relax(dist, prior, u, v, w) ;     return [ok, dist, prior] · call check([0, 7, 2], 2, 1, 3) · wants [true,[0,5,2],[-1,2,-1]]
+    night: with def check(dist, u, v, w): ;     prior = [-1] * len(dist) ;     ok = relax(dist, prior, u, v, w) ;     return [ok, dist, prior] · call check([0, None], 0, 1, 0) · wants [true,[0,0],[-1,0]]
+    night: with def check(dist, u, v, w): ;     prior = [-1] * len(dist) ;     ok = relax(dist, prior, u, v, w) ;     return [ok, dist, prior] · call check([None, 5], 0, 1, 2) · wants [false,[null,5],[-1,-1]]
+    night: with def check(dist, u, v, w): ;     prior = [-1] * len(dist) ;     ok = relax(dist, prior, u, v, w) ;     return [ok, dist, prior] · call check([2, 4], 0, 1, 2) · wants [false,[2,4],[-1,-1]]
+    night: with def check(dist, u, v, w): ;     prior = [-1] * len(dist) ;     ok = relax(dist, prior, u, v, w) ;     return [ok, dist, prior] · call check([3, 1], 0, 1, 1) · wants [false,[3,1],[-1,-1]]
+    night: with def check(dist, u, v, w): ;     prior = [-1] * len(dist) ;     ok = relax(dist, prior, u, v, w) ;     return [ok, dist, prior] · call check([0], 0, 0, 0) · wants [false,[0],[-1]]
+  answer:
+      def relax(dist, prior, u, v, w):
+          if dist[u] is None:
+              return False
+          candidate = dist[u] + w
+          if dist[v] is None or candidate < dist[v]:
+              dist[v] = candidate
+              prior[v] = u
+              return True
+          return False
+
+== 66-dijkstra/1 · Drop old offers · guided · function
+  old words (never copy): Each offer in `waiting` is `[cost, stop]`. Take the lowest cost first, then lower stop on a tie. Skip an offer if its cost differs from `dist` at that stop. Return `[stop, skipped]` for the first current offer and number skipped before it. If none fit, give `None` for the stop.
+  example:
+      import heapq
+      q = [(7, 2)]
+      heapq.heappush(q, (3, 2))
+      heapq.heappush(q, (3, 1))
+      best = [0, 3, 3]
+      while q:
+          total, stop = heapq.heappop(q)
+          print(stop, total == best[stop])
+    gives "1 True\n2 True\n2 False"
+  starter:
+      def next_stop(waiting, dist):
+          pass
+    night: call next_stop([[6,1],[3,0],[4,2]], [2,6,4]) · wants [2,1]
+    night: call next_stop([], [0]) · wants [null,0]
+    night: call next_stop([[3,1],[3,0]], [3,3]) · wants [0,0]
+    night: call next_stop([[5,0],[8,1]], [2,4]) · wants [null,2]
+    night: call next_stop([[0,1],[2,0]], [2,0]) · wants [1,0]
+    night: call next_stop([[9,1],[4,0],[3,2]], [4,1,3]) · wants [2,0]
+  answer:
+      import heapq
+      
+      def next_stop(waiting, dist):
+          heapq.heapify(waiting)
+          skipped = 0
+          while waiting:
+              cost, stop = heapq.heappop(waiting)
+              if cost == dist[stop]:
+                  return [stop, skipped]
+              skipped += 1
+          return [None, skipped]
+
+== 66-dijkstra/2 · Settle the network · guided · function · must use settle
+  old words (never copy): Run Dijkstra from `start`. Row i of `roads` has outgoing `[stop, cost]` pairs. Every cost is zero or more. Take each next offer with `heapq.heappop`. Settle each reachable stop once, lower stop first on ties among current offers. Return `[distances, order]` as a list of lists. Give `None` for unreachable costs.
+  example:
+      roads = [[[1, 8], [2, 3]], [], [[1, 1]]]
+      for stop, fee in roads[0]:
+          print(stop, fee)
+      next_stop, extra = roads[2][0]
+      print(next_stop, 3 + extra)
+    gives "1 8\n2 3\n1 4"
+  starter:
+      import heapq
+      
+      def dijkstra(roads, start):
+          pass
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, start): ;     return dijkstra(board(n, edges), start) · call check(3, [[0,1,8],[0,2,2],[2,1,1]], 0) · wants [[0,3,2],[0,2,1]]
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, start): ;     return dijkstra(board(n, edges), start) · call check(1, [], 0) · wants [[0],[0]]
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, start): ;     return dijkstra(board(n, edges), start) · call check(3, [[1,2,0]], 1) · wants [[null,0,0],[1,2]]
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, start): ;     return dijkstra(board(n, edges), start) · call check(4, [[0,2,1],[0,1,1],[1,3,2]], 0) · wants [[0,1,1,3],[0,1,2,3]]
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, start): ;     return dijkstra(board(n, edges), start) · call check(4, [[3,2,1],[2,1,0],[2,3,1]], 3) · wants [[null,1,1,0],[3,2,1]]
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, start): ;     return dijkstra(board(n, edges), start) · call check(3, [[0,1,5],[0,1,2],[1,1,0]], 0) · wants [[0,2,null],[0,1]]
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, start): ;     return dijkstra(board(n, edges), start) · call check(4, [[1,0,2],[1,2,2],[0,3,4],[2,3,1]], 1) · wants [[2,0,2,3],[1,0,2,3]]
+  answer:
+      import heapq
+      
+      def dijkstra(roads, start):
+          dist = [None] * len(roads)
+          dist[start] = 0
+          waiting = [(0, start)]
+          order = []
+          while waiting:
+              cost, stop = heapq.heappop(waiting)
+              if cost != dist[stop]:
+                  continue
+              order.append(stop)
+              for other, road in roads[stop]:
+                  total = cost + road
+                  if dist[other] is None or total < dist[other]:
+                      dist[other] = total
+                      heapq.heappush(waiting, (total, other))
+          return [dist, order]
+
+== 66-dijkstra/3 · Send a route · recall · function
+  old words (never copy): Find a cheapest path from `start` to `end`. Each row in `roads` has outgoing `[stop, cost]` pairs, and every cost is zero or more. Settle by cost, then lower stop. Keep the first route on ties. Return `[cost, path]` including both ends, or `[None, []]` for no route.
+  starter:
+      def route(roads, start, end):
+          pass
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, start, end): ;     return route(board(n, edges), start, end) · call check(3, [[0,2,6],[0,1,1],[1,2,2]], 0, 2) · wants [3,[0,1,2]]
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, start, end): ;     return route(board(n, edges), start, end) · call check(2, [], 0, 1) · wants [null,[]] · (An empty list)
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, start, end): ;     return route(board(n, edges), start, end) · call check(1, [], 0, 0) · wants [0,[0]] · (An empty list)
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, start, end): ;     return route(board(n, edges), start, end) · call check(3, [[0,2,2],[0,1,1],[1,2,1]], 0, 2) · wants [2,[0,2]]
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, start, end): ;     return route(board(n, edges), start, end) · call check(4, [[0,2,1],[0,1,1],[1,3,4],[2,3,4]], 0, 3) · wants [5,[0,1,3]] · (A longer list than the first time)
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, start, end): ;     return route(board(n, edges), start, end) · call check(3, [[2,0,0],[0,1,3],[1,2,5]], 2, 1) · wants [3,[2,0,1]]
+  answer:
+      import heapq
+      
+      def route(roads, start, end):
+          dist = [None] * len(roads)
+          dist[start] = 0
+          prior = {}
+          waiting = [(0, start)]
+          while waiting:
+              cost, stop = heapq.heappop(waiting)
+              if cost != dist[stop]:
+                  continue
+              for other, road in roads[stop]:
+                  total = cost + road
+                  if dist[other] is None or total < dist[other]:
+                      dist[other] = total
+                      prior[other] = stop
+                      heapq.heappush(waiting, (total, other))
+          if dist[end] is None:
+              return [None, []]
+          path = [end]
+          while path[-1] != start:
+              path.append(prior[path[-1]])
+          path.reverse()
+          return [dist[end], path]
+
+== 66-dijkstra/4 · Deliver before closing · solo · function
+  old words (never copy): Each row of `roads` has outgoing `[stop, minutes]` pairs. `limit` is the most minutes a delivery can take. Return a list of the stops you can reach from `depot` within `limit`. Exclude the depot. List stop numbers in rising order. Return `None` instead if any road has a negative time, even outside the reachable area.
+  starter:
+      def deliver(roads, depot, limit):
+          pass
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, depot, limit): ;     return deliver(board(n, edges), ;                    depot, limit) · call check(3, [[0,2,2],[2,1,3]], 0, 5) · wants [1,2]
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, depot, limit): ;     return deliver(board(n, edges), ;                    depot, limit) · call check(1, [], 0, 0) · wants [] · (An empty list)
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, depot, limit): ;     return deliver(board(n, edges), ;                    depot, limit) · call check(2, [[0,1,0]], 0, 0) · wants [1] · (A list with one item)
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, depot, limit): ;     return deliver(board(n, edges), ;                    depot, limit) · call check(3, [[1,2,-1]], 0, 4) · wants null · (A list with one item)
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, depot, limit): ;     return deliver(board(n, edges), ;                    depot, limit) · call check(4, [[3,1,7],[3,2,1],[2,1,3]], 3, 4) · wants [1,2] · (Two equal values)
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, depot, limit): ;     return deliver(board(n, edges), ;                    depot, limit) · call check(3, [[0,1,3],[1,2,3],[2,0,0]], 0, 5) · wants [1] · (A longer list than the first time)
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, depot, limit): ;     return deliver(board(n, edges), ;                    depot, limit) · call check(2, [[0,1,-4]], 0, 2) · wants null · (A list with one item)
+    night: with def board(n, edges): ;     roads = [[] for i in range(n)] ;     for a, b, weight in edges: ;         roads[a].append([b, weight]) ;     return roads ;  ; def check(n, edges, depot, limit): ;     return deliver(board(n, edges), ;                    depot, limit) · call check(4, [[0,1,2],[1,2,0],[2,1,0],[2,3,1]], 0, 3) · wants [1,2,3] · (A loop with no travel time)
+  answer:
+      import heapq
+      
+      def deliver(roads, depot, limit):
+          for row in roads:
+              for stop, minutes in row:
+                  if minutes < 0:
+                      return None
+          dist = {depot: 0}
+          waiting = [(0, depot)]
+          while waiting:
+              spent, stop = heapq.heappop(waiting)
+              if spent != dist[stop]:
+                  continue
+              for other, minutes in roads[stop]:
+                  total = spent + minutes
+                  if total <= limit and (other not in dist or total < dist[other]):
+                      dist[other] = total
+                      heapq.heappush(waiting, (total, other))
+          return sorted([stop for stop in dist if stop != depot])
+
+-- 66-dijkstra/b0 · Offer a connection · help · function
+  old words (never copy): Two lists describe routes through possible transfer stops. Each entry of `starts` gives the cost to that stop or `None` for unknown. At the same index `costs` gives the fee to finish. Return the least known total, or `None` if no start is known.
+  starter:
+      def via(starts, costs):
+          
+    night: call via([2, 5], [6, 1]) · wants 6
+    night: call via([], []) · wants null
+    night: call via([None, 2], [1, 0]) · wants 2
+    night: call via([None], [3]) · wants null
+    night: call via([0, 1], [0, 2]) · wants 0
+    night: call via([1, 1, 3], [1, 4, 0]) · wants 2
+  answer:
+      def via(starts, costs):
+          best = None
+          for i in range(len(starts)):
+              if starts[i] is None:
+                  continue
+              total = starts[i] + costs[i]
+              if best is None or total < best:
+                  best = total
+          return best
+  slip: skips a start that is free
+  slip: compares the final fees alone
+  slip: lets each new offer replace the current winner
+
+-- 66-dijkstra/b1 · Find the bad edge · recall · function
+  old words (never copy): Before Dijkstra, check every row of `roads` for a negative cost. Each row gives `[stop, cost]` pairs leaving a stop. Return the first bad edge as `[from, to]`, or `None` if all costs fit. Scan rows by index and pairs in the order given.
+  starter:
+      def blocked(roads):
+          
+    night: call blocked([[[1,2]],[[0,-1]]]) · wants [1,0]
+    night: call blocked([]) · wants null
+    night: call blocked([[[0,0]]]) · wants null
+    night: call blocked([[],[],[[2,-2],[1,-5]]]) · wants [2,2]
+    night: call blocked([[[0,-1]],[[1,-2]]]) · wants [0,0]
+    night: call blocked([[[0,2],[1,-7]],[]]) · wants [0,1]
+  answer:
+      def blocked(roads):
+          for i in range(len(roads)):
+              for stop,w in roads[i]:
+                  if w < 0:
+                      return [i,stop]
+          return None
+  slip: rejects zero weights
+  slip: reports the bad direction backward
+  slip: looks only at the first edge in a row
+
+-- 66-dijkstra/b2 · Count better offers · recall · function
+  old words (never copy): Scan `edges`, each `[a, b, fee]`, once in order. The table `dist` has known costs. Whenever a is known, try its cost plus the fee at b. Store a new cost only for a fresh stop or a lower price. Return the number of changes. Count repeat improvements.
+  starter:
+      def updates(dist, edges):
+          
+    night: call updates({0:0}, [[0,1,4],[1,2,5]]) · wants 2
+    night: call updates({}, [[1,1,0]]) · wants 0
+    night: call updates({1:3}, []) · wants 0
+    night: call updates({0:0,1:3}, [[0,1,3]]) · wants 0
+    night: call updates({2:0}, [[2,1,7],[2,1,4],[2,1,8]]) · wants 2
+    night: call updates({0:2}, [[1,2,3],[0,1,1]]) · wants 1
+    night: call updates({1:9,2:4}, [[1,2,1]]) · wants 0
+  answer:
+      def updates(dist, edges):
+          count = 0
+          for a,b,w in edges:
+              if a in dist:
+                  price = dist[a] + w
+                  if b not in dist or price < dist[b]:
+                      dist[b] = price
+                      count += 1
+          return count
+  slip: includes a tie as an improvement
+  slip: stops updating a known stop
+  slip: prices each edge in isolation
+
+-- 66-dijkstra/b3 · Ring all bells · recall · function
+  old words (never copy): Each row of `board` lists `[next, delay]` pairs. Every delay is zero or more. At time 0 only `bell` rings. When a bell first rings it alerts every neighbor at once. Return the earliest time all bells have rung, or `None` if some bell will never ring.
+  starter:
+      def finish(board, bell):
+          
+    night: call finish([[[1,3]],[[2,2]],[]], 0) · wants 5
+    night: call finish([[]], 0) · wants 0
+    night: call finish([[],[]], 1) · wants null
+    night: call finish([[[1,8],[2,1]],[],[[1,2]]], 0) · wants 3
+    night: call finish([[[1,2],[2,5]],[],[]], 0) · wants 5
+    night: call finish([[[1,0]],[[0,0]]], 1) · wants 0
+  answer:
+      def finish(board, bell):
+          import heapq
+          q = [(0,bell)]
+          known = {}
+          while q:
+              t,u = heapq.heappop(q)
+              if u in known: continue
+              known[u] = t
+              for v,w in board[u]:
+                  if v not in known:
+                      heapq.heappush(q,(t+w,v))
+          if len(known) == len(board):
+              return max([known[k] for k in known])
+          return None
+  slip: ignores a bell outside the reachable area
+  slip: adds the arrival times at different bells
+  slip: measures only the last delay
+
+-- 66-dijkstra/b4 · Count stale departures · recall · function
+  old words (never copy): Run Dijkstra from `start`, where `n` is how many stops there are. Each `[a, b, cost]` in `edges` has a cost of zero or more. Scan outgoing edges in input order. Push one offer per strict improvement or new stop. Pop by cost then stop until empty. Return the number of stale offers popped.
+  starter:
+      def discarded(n, edges, start):
+          
+    night: call discarded(3, [[0,1,4],[0,2,1],[2,1,1]], 0) · wants 1
+    night: call discarded(1, [], 0) · wants 0
+    night: call discarded(2, [[0,1,3],[0,1,3]], 0) · wants 0
+    night: call discarded(2, [[0,1,1],[0,1,7]], 0) · wants 0
+    night: call discarded(2, [[0,1,7],[0,1,5],[0,1,2]], 0) · wants 2
+    night: call discarded(3, [[2,0,2],[2,1,1],[1,0,1]], 2) · wants 0
+    night: call discarded(3, [[0,1,1],[2,1,2]], 2) · wants 0
+  answer:
+      def discarded(n, edges, start):
+          import heapq
+          q = [(0,start)]
+          dist = {start:0}
+          old = 0
+          while q:
+              cost,u = heapq.heappop(q)
+              if cost != dist[u]:
+                  old += 1
+                  continue
+              for a,b,w in edges:
+                  if a == u and (b not in dist or cost+w < dist[b]):
+                      dist[b] = cost+w
+                      heapq.heappush(q,(cost+w,b))
+          return old
+  slip: counts the stale offers only as a yes or no
+  slip: treats every fresh offer as dropped
+  slip: saves every new price even when worse
+
+-- 66-dijkstra/b5 · Open several clinics · recall · function
+  old words (never copy): Each stop has a row in `roads` of `[next, time]` pairs. Every time is zero or more. Travel may start at any stop in `sources` for free. Return a list of least times to each stop by index, with `None` for unreachable stops.
+  starter:
+      def clinics(roads, sources):
+          
+    night: call clinics([[[1,2]],[],[[1,5]]], [0,2]) · wants [0,2,0]
+    night: call clinics([], []) · wants []
+    night: call clinics([[],[]], []) · wants [null,null]
+    night: call clinics([[[1,7]],[],[[1,1]]], [0,2]) · wants [0,1,0]
+    night: call clinics([[],[[0,3]]], [1,1]) · wants [3,0]
+    night: call clinics([[[1,0]],[[2,2]],[]], [0]) · wants [0,0,2]
+    night: call clinics([[],[]], [1]) · wants [null,0]
+  answer:
+      def clinics(roads, sources):
+          import heapq
+          dist = [None] * len(roads)
+          q = [(0,s) for s in sources]
+          heapq.heapify(q)
+          while q:
+              t,u = heapq.heappop(q)
+              if dist[u] is not None: continue
+              dist[u] = t
+              for v,w in roads[u]:
+                  heapq.heappush(q,(t+w,v))
+          return dist
+  slip: starts only at the first clinic
+  slip: bills a flat minute per road
+  slip: drops free roads
+
+-- 66-dijkstra/b6 · Keep equally good edges · recall · function
+  old words (never copy): The least costs from one start are in `dist`. A missing cost is `None`. Which `[a, b, fee]` entries in `edges` extend a known best route to a into an equally good route to b? Return their indexes as a list in input order. Keep zero-cost ties.
+  starter:
+      def tight(dist, edges):
+          
+    night: call tight([0,2], [[0,1,2],[0,1,5]]) · wants [0]
+    night: call tight([], []) · wants []
+    night: call tight([0,None], [[1,0,3]]) · wants []
+    night: call tight([0,3,4], [[1,2,1],[0,2,4]]) · wants [0,1]
+    night: call tight([0,0], [[1,0,0],[0,1,0]]) · wants [0,1]
+    night: call tight([0,None,None], [[1,2,0]]) · wants []
+  answer:
+      def tight(dist, edges):
+          good = []
+          for i in range(len(edges)):
+              a,b,w = edges[i]
+              if dist[a] is not None and dist[a]+w == dist[b]:
+                  good.append(i)
+          return good
+  slip: requires a positive fare
+  slip: counts any edge between reached stops
+  slip: keeps only routes from the source
+
+-- 66-dijkstra/b7 · Nearest open shop · place · function
+  old words (never copy): Start at stop 0 in a `graph` with at least one stop. Rows hold outgoing `[stop, time]` pairs. Times are positive. Return the number of the nearest reachable stop listed in `shops`. Break ties by lower stop number. If no shop is reachable, return `None`.
+  starter:
+      def shop(graph, shops):
+          
+    night: call shop([[[1,3],[2,2]],[],[]], [1,2]) · wants 2
+    night: call shop([[]], []) · wants null
+    night: call shop([[]], [0]) · wants 0
+    night: call shop([[[2,2],[1,2]],[],[]], [2,1]) · wants 1
+    night: call shop([[[1,8],[2,1]],[],[[1,1]]], [1]) · wants 1
+    night: call shop([[],[]], [1]) · wants null
+    night: call shop([[[1,7],[2,1]],[],[[3,1]],[]], [1,3]) · wants 3
+  answer:
+      def shop(graph, shops):
+          import heapq
+          seen = set()
+          q = [(0,0)]
+          while q:
+              t,u = heapq.heappop(q)
+              if u in seen: continue
+              if u in shops: return u
+              seen.add(u)
+              for v,w in graph[u]:
+                  heapq.heappush(q,(t+w,v))
+          return None
+  slip: returns the first shop listed
+  slip: settles by hop count instead of time
+  slip: misses the shop at the origin
+
+-- 66-dijkstra/b8 · Allow time to transfer · exit · function
+  old words (never copy): Start at stop 0. Return the cheapest time to the final stop or `None` if unreachable. The list `lines`, with at least one row, gives outgoing `[stop, minutes]` pairs with positive times. Each transfer between rides adds the minutes in `wait`, with no wait before the first ride. The wait is zero or more.
+  starter:
+      def commute(lines, wait):
+          
+    night: call commute([[[1,3]],[[2,2]],[]], 1) · wants 6
+    night: call commute([[]], 4) · wants 0
+    night: call commute([[],[]], 3) · wants null
+    night: call commute([[[1,4]],[]], 5) · wants 4
+    night: call commute([[[2,7],[1,2]],[[2,2]],[]], 4) · wants 7
+    night: call commute([[[2,8],[1,1]],[[2,3]],[]], 0) · wants 4
+    night: call commute([[[1,2]],[[0,2],[2,3]],[[3,1]],[]], 2) · wants 10
+  answer:
+      def commute(lines, wait):
+          import heapq
+          q = [(0,0)]
+          seen = set()
+          while q:
+              t,u = heapq.heappop(q)
+              if u in seen: continue
+              if u == len(lines)-1: return t
+              seen.add(u)
+              if u != 0: t += wait
+              for v,w in lines[u]:
+                  heapq.heappush(q,(t+w,v))
+          return None
+  slip: charges before every ride
+  slip: waives all transfer time
+  slip: charges at most one transfer

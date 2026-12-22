@@ -1,0 +1,10 @@
+both [ 7, 98.35 ]
+65-strings 1 [[-3.95,3.6,0.9],-1]
+   {"keys":"EnterGo on","slip":false,"says":"Something blinked out there. It wants to know who we are. Over.","box":["down",20,305,306,411,155,482],"her":[399,1189]}
+   {"keys":"EnterGo on","slip":false,"says":"I am Glim. Carry me through. I start at the top line.","box":["right",372,238,613,344,661,283],"her":[399,1189]}
+   {"keys":"↑↓Which line?","slip":false,"says":"Where do I go next?","box":["right",364,258,613,313,659,283],"her":[399,1189]}
+   {"keys":"EnterThat's my answer","slip":true,"says":"What goes on the sign?","box":["right",292,304,572,359,659,386],"her":[399,1189]}
+   {"keys":"EnterGo on","slip":true,"says":"What goes on the sign?","box":["right",292,304,572,359,660,391],"her":[399,1189]}
+   {"keys":"EnterGo on","slip":false,"says":"One print, one line. An empty print leaves an empty line.","box":["right",273,327,612,408,658,389],"her":[399,1189]}
+both 1521 pictures drawn in 29.7 s, 756 kept
+last ended 0 13:02:09

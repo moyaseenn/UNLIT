@@ -1,0 +1,13 @@
+import { writeFileSync } from 'node:fs'
+import { it } from 'vitest'
+it('counts', async () => {
+  const [{ build }, { islands }, c] = await Promise.all([import('../../src/world/island'), import('../../src/world/islands'), import('../../src/render/paint/colours')])
+  const out: string[] = [], start = c.mixed().length
+  for (const id of ['saltwick', 'deepwick'] as const) {
+    const isle = islands[id](), was = c.mixed().length
+    for (let i = 0; i < isle.lots.length; i++) { try { build(isle, i, true) } catch (e) { out.push(`${id} ${i} ${isle.lots[i]!.id}: ${String(e)}`) } if (i % 8 === 7) out.push(`${id} ${i}: ${c.mixed().length} mixed, ${c.shared()} shared`) }
+    out.push(`${id}: ${isle.lots.length} places, ${was} before, ${c.mixed().length} mixed, ${c.shared()} shared`)
+  }
+  out.push(`${start} at the start`)
+  writeFileSync('.cache/paints.txt', out.join('\n') + '\n')
+}, 900_000)

@@ -1,0 +1,10 @@
+src=open('/private/tmp/claude-501/s/257038339302/scratchpad/e1.py').read().split('# ------------------------------------------------ eigenspace')[0]
+exec(src)
+f=F('math-eigenspace.ts')
+f.r("The two notes of a glass add up to top left","The two notes add up to top left")
+f.r("Only the slant from corner to corner. I left the rest alone, and it came out right.","Only the slant, corner to corner. Once I took it off every number, and lost the whole sound.")
+f.save()
+f=F('math-markov.ts')
+f.r("says where the people of pier `p` go","says where people from pier `p` go")
+f.r("So each share wants the other one\\'s number.","I had my two shares swapped for a year.")
+f.save()

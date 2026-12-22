@@ -1,0 +1,7 @@
+In line for a test browser: 2 before you. It starts by itself, please don't start it twice.
+65-names run, 4 times slower: 1117 pictures in 26.4 s, level 5 > 3, places 37 > 58
+
+by themselves
+   6.69 ms a picture  (idle) :0
+   3.18 ms a picture  open index.ts:50
+   2.06 ms a picture  (program)

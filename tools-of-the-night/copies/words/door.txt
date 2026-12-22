@@ -1,0 +1,6 @@
+In line for a test browser: 6 before you. It starts by itself, please don't start it twice.
+[5,72.35,1,65.94999999999999]
+till window.game.world.body.x>window.X after 66 ticks
+[6,85.35,1,79.85]
+till window.game.world.body.x>window.X after 66 ticks
+[0.5637847222231329,[0.6,7.85],["EnterHelp Tomasz"]]

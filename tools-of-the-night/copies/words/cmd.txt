@@ -1,0 +1,4 @@
+press ArrowUp; wait 1500; press ArrowRight; wait 600; press ArrowUp; wait 3800; press Enter; wait 3500; type git merge platform
+edit file "Fare 4. Stop Bay."
+git add guide.md
+git commit -m "Merge platform"; wait 500; shot /private/tmp/claude-501/s/257038339302/scratchpad/words/shots/cj-b.png; press Meta+Enter; wait 14000; shot /private/tmp/claude-501/s/257038339302/scratchpad/words/shots/cj-c.png; eval document.querySelector(".keys").textContent; press Enter; wait 2500; eval String(window.how)

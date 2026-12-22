@@ -1,0 +1,508 @@
+66-dfs · Follow a branch
+why it matters: When two tasks depend on the same earlier task, how can you tell whether there is a cycle?
+the thought: "Distinguish a call that is still active from one that has finished. Explain how returning from a branch changes the current path."
+  Depth-first search: A search that follows one unvisited neighbor at a time and backtracks when none are left.
+  Backtracking: Returning to an earlier choice after a branch finishes.
+  Cycle: A chain of one or more edges that leads back to a vertex on that chain.
+
+== 66-dfs/0 · Follow the first branch · guided · function
+  old words (never copy): Return the recursive DFS visit order from `start`. Record each vertex once on first arrival. Explore outgoing neighbors in the order listed in `graph`.
+  example:
+      cave = [[1, 2], [3], [3], []]
+      seen = set()
+      def explore(u):
+          if u in seen:
+              return
+          seen.add(u)
+          print("in", u)
+          for v in cave[u]:
+              explore(v)
+          print("out", u)
+      
+      explore(0)
+    gives "in 0\nin 1\nin 3\nout 3\nout 1\nin 2\nout 2\nout 0"
+  starter:
+      def dfs(graph, start):
+          out, seen = [], set()
+          def visit(u):
+              pass
+          visit(start)
+          return out
+    night: call dfs([[1, 2], [3], [4], [], []], 0) · wants [0,1,3,2,4]
+    night: call dfs([[2, 1], [3], [3, 0], [4], []], 0) · wants [0,2,3,4,1]
+    night: call dfs([[0]], 0) · wants [0]
+    night: call dfs([[], [2], [1]], 1) · wants [1,2]
+    night: call dfs([[1, 2], [2, 3], [], []], 0) · wants [0,1,2,3] · (A vertex reachable from two branches)
+    night: call dfs([[1, 1], [0], []], 2) · wants [2]
+  answer:
+      def dfs(graph, start):
+          out, seen = [], set()
+          def visit(u):
+              if u in seen:
+                  return
+              seen.add(u)
+              out.append(u)
+              for v in graph[u]:
+                  visit(v)
+          visit(start)
+          return out
+
+== 66-dfs/1 · Count isolated groups · guided · function
+  old words (never copy): This time each link in `graph` works in both directions. Return the number of connected groups. A vertex with no neighbors forms one group. An empty graph has none.
+  example:
+      pals = [[1], [0], []]
+      group = [-1, -1, -1]
+      def tag(u, mark):
+          if group[u] != -1:
+              return
+          group[u] = mark
+          for v in pals[u]:
+              tag(v, mark)
+      
+      label = 0
+      for u in range(3):
+          if group[u] == -1:
+              tag(u, label)
+              label += 1
+      print(group)
+    gives "[0, 0, 1]"
+  starter:
+      def groups(graph):
+          pass
+    night: call groups([[1], [0], []]) · wants 2
+    night: call groups([]) · wants 0
+    night: call groups([[], [], []]) · wants 3
+    night: call groups([[1], [0, 2], [1]]) · wants 1
+    night: call groups([[1, 2], [0, 2], [0, 1], [4], [3]]) · wants 2
+    night: call groups([[0]]) · wants 1
+  answer:
+      def groups(graph):
+          seen = set()
+          def visit(u):
+              if u in seen:
+                  return
+              seen.add(u)
+              for v in graph[u]:
+                  visit(v)
+          count = 0
+          for u in range(len(graph)):
+              if u not in seen:
+                  count += 1
+                  visit(u)
+          return count
+
+== 66-dfs/2 · Find a dependency loop · guided · function
+  old words (never copy): Each `graph[i]` lists tasks required by task `i`. Return whether any chain points back to a task still on that chain. Check disconnected groups too. Two tasks may share a completed dependency.
+  example:
+      needs = [[1, 2], [2, 0], []]
+      state = [0, 0, 0]
+      def walk(u):
+          if state[u] == 1:
+              print(u, "is still active: a cycle")
+          elif state[u] == 2:
+              print(u, "is finished, so it is safe")
+          else:
+              state[u] = 1
+              print(u, "is active")
+              for v in needs[u]:
+                  walk(v)
+              state[u] = 2
+      
+      walk(0)
+    gives "0 is active\n1 is active\n2 is active\n0 is still active: a cycle\n2 is finished, so it is safe"
+  starter:
+      def cyclic(graph):
+          # 0 = new, 1 = active, 2 = finished
+          state = [0] * len(graph)
+          def visit(u):
+              pass
+          for u in range(len(graph)):
+              if visit(u):
+                  return True
+          return False
+    night: call cyclic([[1], [2], [0]]) · wants true
+    night: call cyclic([[1, 2], [3], [3], []]) · wants false
+    night: call cyclic([]) · wants false
+    night: call cyclic([[0]]) · wants true
+    night: call cyclic([[], [2], [1]]) · wants true
+    night: call cyclic([[1], [2], []]) · wants false
+    night: call cyclic([[1, 1], []]) · wants false
+  answer:
+      def cyclic(graph):
+          state = [0] * len(graph)
+          def visit(u):
+              if state[u] == 1:
+                  return True
+              if state[u] == 2:
+                  return False
+              state[u] = 1
+              for v in graph[u]:
+                  if visit(v):
+                      return True
+              state[u] = 2
+              return False
+          for u in range(len(graph)):
+              if visit(u):
+                  return True
+          return False
+
+== 66-dfs/3 · Record finished rooms · recall · function
+  old words (never copy): `graph[i]` lists outgoing doorways in order. Start at `entry`. Return each reachable room once, when its recursive DFS visit finishes after all unseen neighbors. Ignore edges to rooms already entered.
+  starter:
+      def finished(graph, entry):
+          pass
+    night: call finished([[1, 2], [3], [3], []], 0) · wants [3,1,2,0]
+    night: call finished([[1], [0]], 0) · wants [1,0] · (A shorter list than the first time)
+    night: call finished([[]], 0) · wants [0] · (A list with one item)
+    night: call finished([[], [3, 2], [], [0]], 1) · wants [0,3,2,1]
+    night: call finished([[1, 2], [2], []], 0) · wants [2,1,0] · (A room reachable from two branches)
+    night: call finished([[0, 1, 1], []], 0) · wants [1,0] · (A shorter list than the first time)
+  answer:
+      def finished(graph, entry):
+          done = []
+          seen = set()
+          def visit(u):
+              if u in seen:
+                  return
+              seen.add(u)
+              for v in graph[u]:
+                  visit(v)
+              done.append(u)
+          visit(entry)
+          return done
+
+== 66-dfs/4 · Tour a gallery · solo · function
+  old words (never copy): From `start`, visit rooms in recursive DFS order. Each `doors[i]` lists the rooms you can walk to from room `i`, in the order to try them. `colors[i]` is the color of room `i`. Return a list of the colors of the rooms you reach, in the order you first enter them. Keep repeated colors.
+  starter:
+      def tour(doors, colors, start):
+          pass
+    night: call tour([[1, 2], [3], [3], []], "RGYB", 0) · wants ["R","G","B","Y"]
+    night: call tour([[1], [0]], "AA", 0) · wants ["A","A"] · (A shorter list than the first time)
+    night: call tour([[], [2], [2, 0]], "RGB", 1) · wants ["G","B","R"] · (A shorter list than the first time)
+    night: call tour([[1, 2], [2, 3], [], []], "ABCD", 0) · wants ["A","B","C","D"] · (A room reachable from two branches)
+    night: call tour([[]], "Z", 0) · wants ["Z"] · (A list with one item)
+    night: call tour([[2, 1], [], [0, 2]], "ABC", 0) · wants ["A","C","B"] · (A shorter list than the first time)
+  answer:
+      def tour(doors, colors, start):
+          seen = set()
+          found = []
+      
+          def visit(room):
+              if room in seen:
+                  return
+              seen.add(room)
+              found.append(colors[room])
+              for door in doors[room]:
+                  visit(door)
+      
+          visit(start)
+          return found
+
+-- 66-dfs/b0 · Find the biggest friend group · help · function
+  old words (never copy): At a summer camp, row i of `pals` lists the friends of camper i. Every friendship goes both ways and shows on both rows. Friends, friends of friends, and so on form one group. Return the number of campers in the biggest group. A camper with no friends is a group of one. No campers means 0.
+  starter:
+      def biggest(pals):
+          
+    night: call biggest([[1], [0, 2], [1], [4], [3]]) · wants 3
+    night: call biggest([[1], [0, 2], [1, 3], [2]]) · wants 4
+    night: call biggest([[1, 2], [0, 2], [0, 1]]) · wants 3
+    night: call biggest([]) · wants 0
+    night: call biggest([[], [], []]) · wants 1
+    night: call biggest([[], [2], [1, 3], [2]]) · wants 3
+    night: call biggest([[3], [2], [1], [0, 4], [3]]) · wants 3
+    night: call biggest([[1, 2, 3], [0], [0], [0], [5], [4, 6], [5, 7], [6, 8], [7]]) · wants 5
+    night: call biggest([[1], [0, 2], [1, 3], [2, 4], [3, 5], [4]]) · wants 6
+  answer:
+      def biggest(pals):
+          seen = set()
+          def visit(u):
+              if u in seen:
+                  return 0
+              seen.add(u)
+              size = 1
+              for v in pals[u]:
+                  size += visit(v)
+              return size
+          best = 0
+          for u in range(len(pals)):
+              if u not in seen:
+                  best = max(best, visit(u))
+          return best
+  slip: counts only a camper and their direct friends, not friends of friends
+  slip: measures only the group of camper 0
+  slip: takes max of a list that is empty when there are no campers
+  slip: counts the groups instead of the campers in the biggest one
+  slip: measures only the group of the camper with the most friends
+  slip: counts friends and friends of friends by hand, then stops, so a long chain is cut short
+
+-- 66-dfs/b1 · Walk out of the corn maze · recall · function
+  old words (never copy): In a corn maze, row i of `paths` lists the spots one-way paths lead to from spot i. From `start`, take the first untried path each time, never enter a spot twice, and turn back at dead ends. Return the spots of your route from `start` to `goal`, dead ends left out. Return `[]` if you never reach `goal`.
+  starter:
+      def route(paths, start, goal):
+          
+    night: call route([[1, 2], [3], [4], [], []], 0, 4) · wants [0,2,4]
+    night: call route([[1, 3], [2], [3], []], 0, 3) · wants [0,1,2,3]
+    night: call route([[1], []], 0, 0) · wants [0]
+    night: call route([[1], [0], []], 0, 2) · wants []
+    night: call route([[1], [2], [0, 3], []], 0, 3) · wants [0,1,2,3]
+    night: call route([[1, 2], [2], [], [4], []], 0, 2) · wants [0,1,2]
+    night: call route([[1, 2], [], [3], []], 0, 3) · wants [0,2,3]
+  answer:
+      def route(paths, start, goal):
+          way = []
+          seen = set()
+          def walk(u):
+              seen.add(u)
+              way.append(u)
+              if u == goal:
+                  return True
+              for v in paths[u]:
+                  if v not in seen and walk(v):
+                      return True
+              way.pop()
+              return False
+          walk(start)
+          return way
+  slip: never takes a dead end back off the route
+  slip: finds the route with the fewest paths instead of the first one tried
+  slip: checks for goal only among the next spots, so starting on goal is missed
+  slip: forgets the seen record, so a loop of paths goes round forever
+
+-- 66-dfs/b2 · Number the island groups · recall · function
+  old words (never copy): Row i of `bridges` lists the islands with a bridge to island i. Every bridge shows on both rows. Islands joined by any chain of bridges form one group, and a lone island is a group too. Number the groups 0, 1, 2 and so on, in order of their lowest island. Return each island's group number, in island order.
+  starter:
+      def tag_islands(bridges):
+          
+    night: call tag_islands([[2], [3], [0], [1]]) · wants [0,1,0,1]
+    night: call tag_islands([]) · wants []
+    night: call tag_islands([[], [2], [1], []]) · wants [0,1,1,2]
+    night: call tag_islands([[3], [2], [1, 3], [0, 2]]) · wants [0,0,0,0]
+    night: call tag_islands([[], [2, 3], [1, 3], [1, 2]]) · wants [0,1,1,1]
+    night: call tag_islands([[1], [0], [4], [], [2]]) · wants [0,0,1,2,1]
+    night: call tag_islands([[]]) · wants [0]
+  answer:
+      def tag_islands(bridges):
+          tag = [-1] * len(bridges)
+          def visit(u, g):
+              if tag[u] != -1:
+                  return
+              tag[u] = g
+              for v in bridges[u]:
+                  visit(v, g)
+          count = 0
+          for u in range(len(bridges)):
+              if tag[u] == -1:
+                  visit(u, count)
+                  count += 1
+          return tag
+  slip: gives the number only to islands one bridge away, not islands further along
+  slip: numbers each group by its lowest island, so the numbers skip
+  slip: starts a group only at an island with a bridge, so a lone island gets -1
+  slip: counts up before tagging, so the first group is 1
+
+-- 66-dfs/b3 · Find a round trip · recall · function
+  old words (never copy): Row i of `trails` lists the huts joined to hut i by a trail. Every trail works both ways and shows on both rows. No two trails join the same two huts. Return True if you can leave some hut and get back to it without walking any trail twice. Else return False.
+  starter:
+      def round_trip(trails):
+          
+    night: call round_trip([[1, 2], [0, 2], [0, 1], []]) · wants true
+    night: call round_trip([[1], [0, 2], [1]]) · wants false
+    night: call round_trip([]) · wants false
+    night: call round_trip([[], []]) · wants false
+    night: call round_trip([[1], [0], [3, 4], [2, 4], [2, 3]]) · wants true
+    night: call round_trip([[1, 2, 3], [0], [0], [0]]) · wants false
+    night: call round_trip([[1, 3], [0, 2], [1, 3], [2, 0]]) · wants true
+    night: call round_trip([[1], [0, 2, 3], [1], [1, 4], [3]]) · wants false
+    night: call round_trip([[1], [0, 2, 4], [1, 3], [2, 4], [3, 1]]) · wants true
+  answer:
+      def round_trip(trails):
+          seen = set()
+          def walk(u, came):
+              seen.add(u)
+              for v in trails[u]:
+                  if v == came:
+                      continue
+                  if v in seen:
+                      return True
+                  if walk(v, u):
+                      return True
+              return False
+          for u in range(len(trails)):
+              if u not in seen and walk(u, -1):
+                  return True
+          return False
+  slip: calls any hut seen before a loop, so walking a trail and straight back counts
+  slip: marks huts new, active and finished as for one-way links, so the hut just left is still active
+  slip: searches only the group of hut 0
+  slip: passes on the hut it came from instead of the hut it is on
+  slip: counts only a walk that gets back to the hut it started from
+  slip: calls a hut with two or more trails part of a loop
+
+-- 66-dfs/b4 · Plan the recipe steps · place · function
+  old words (never copy): Row i of `needs` lists the recipe steps to do before step i. Go through steps 0, 1, 2 and so on. To do a step that is not done yet, first do each step it needs, in listed order, then do it. Return the steps in the order done. If a step needs itself, even through others, return `[]`.
+  starter:
+      def plan(needs):
+          
+    night: call plan([[1, 2], [], [1]]) · wants [1,2,0]
+    night: call plan([[1], [0]]) · wants []
+    night: call plan([[], [], []]) · wants [0,1,2]
+    night: call plan([]) · wants []
+    night: call plan([[1], [], [3], []]) · wants [1,0,3,2]
+    night: call plan([[], [1]]) · wants []
+    night: call plan([[], [2], [1]]) · wants []
+    night: call plan([[1, 2], [3], [3], []]) · wants [3,1,2,0]
+  answer:
+      def plan(needs):
+          state = [0] * len(needs)
+          order = []
+          def do(u):
+              if state[u] == 1:
+                  return False
+              if state[u] == 2:
+                  return True
+              state[u] = 1
+              for v in needs[u]:
+                  if not do(v):
+                      return False
+              state[u] = 2
+              order.append(u)
+              return True
+          for u in range(len(needs)):
+              if not do(u):
+                  return []
+          return order
+  slip: keeps only a done record, so a step that needs itself is never noticed
+  slip: starts only from step 0, so steps nothing leads to are left out
+  slip: writes a step down before the steps it needs
+  slip: gives back the steps done so far when a loop shows up, not an empty list
+
+-- 66-dfs/b5 · Count the puddles · exit · function
+  old words (never copy): After rain, `lot` maps a parking lot as a list of rows, all the same length. In each row, `#` is water and `.` is dry. Water squares that touch up, down, left or right form one puddle. Squares that touch only at a corner do not. Return the number of puddles. An empty map has none.
+  starter:
+      def puddles(lot):
+          
+    night: call puddles(["##..", "#...", "..##"]) · wants 2
+    night: call puddles(["#.", ".#"]) · wants 2
+    night: call puddles([]) · wants 0
+    night: call puddles(["...", "..."]) · wants 0
+    night: call puddles(["#..#"]) · wants 2
+    night: call puddles(["#.#", "###"]) · wants 1
+    night: call puddles(["#", ".", "#"]) · wants 2
+    night: call puddles([".#.#.#"]) · wants 3
+  answer:
+      def puddles(lot):
+          seen = set()
+          def soak(r, c):
+              if r < 0 or r >= len(lot) or c < 0 or c >= len(lot[r]):
+                  return
+              if lot[r][c] != "#" or (r, c) in seen:
+                  return
+              seen.add((r, c))
+              soak(r - 1, c)
+              soak(r + 1, c)
+              soak(r, c - 1)
+              soak(r, c + 1)
+          count = 0
+          for r in range(len(lot)):
+              for c in range(len(lot[r])):
+                  if lot[r][c] == "#" and (r, c) not in seen:
+                      count += 1
+                      soak(r, c)
+          return count
+  slip: joins squares that touch at a corner too
+  slip: checks only the far edges, so position -1 wraps round to the other side
+  slip: starts a puddle at any water square whose upper and left squares are dry
+  slip: counts the water squares, not the puddles
+
+-- 66-dfs/b6 · Log the tunnel trip · recall · function
+  old words (never copy): From `start`, try the outgoing tunnels in each row of `links` in order. Finish a room’s whole branch before the next tunnel. Skip rooms already seen. Return a list with `"+"` then the room number in one string on entry and `"-"` then its number on leaving. Include both events for the start.
+  starter:
+      def journey(links, start):
+          
+    night: call journey([[1, 2], [2], []], 0) · wants ["+0","+1","+2","-2","-1","-0"]
+    night: call journey([[]], 0) · wants ["+0","-0"]
+    night: call journey([[2, 1], [], []], 0) · wants ["+0","+2","-2","+1","-1","-0"]
+    night: call journey([[1], [2], [0]], 1) · wants ["+1","+2","+0","-0","-2","-1"]
+    night: call journey([[0, 0], []], 0) · wants ["+0","-0"]
+    night: call journey([[1, 2], [3], [3], []], 0) · wants ["+0","+1","+3","-3","-1","+2","-2","-0"]
+  answer:
+      def journey(links, start):
+          result = []
+          seen = set()
+          def visit(room):
+              if room in seen:
+                  return
+              seen.add(room)
+              result.append("+" + str(room))
+              for other in links[room]:
+                  visit(other)
+              result.append("-" + str(room))
+          visit(start)
+          return result
+  slip: sorts the tunnels before visiting
+  slip: leaves before visiting each child
+  slip: records a second entry on revisits
+
+-- 66-dfs/b7 · Count separated pairs · recall · function
+  old words (never copy): Each row of `wires` lists the machines linked to that machine. Links go both ways. Return the number of pairs of different machines that cannot reach each other, even through other machines. Count each pair only once. No machines means zero pairs.
+  starter:
+      def apart(wires):
+          
+    night: call apart([[1], [0], []]) · wants 2
+    night: call apart([[1], [0, 2], [1]]) · wants 0
+    night: call apart([]) · wants 0
+    night: call apart([[]]) · wants 0
+    night: call apart([[], [], []]) · wants 3
+    night: call apart([[1], [0], [3], [2]]) · wants 4
+    night: call apart([[1, 2], [0, 2], [0, 1], [], []]) · wants 7
+  answer:
+      def apart(wires):
+          seen = set()
+          def size(u):
+              if u in seen:
+                  return 0
+              seen.add(u)
+              count = 1
+              for v in wires[u]:
+                  count += size(v)
+              return count
+          pairs = 0
+          for i in range(len(wires)):
+              if i not in seen:
+                  before = len(seen)
+                  pairs += before * size(i)
+          return pairs
+  slip: counts only gaps between immediate neighbors
+  slip: counts each pair twice
+  slip: ignores the size of each new group
+
+-- 66-dfs/b8 · Spot a return to work · recall · function
+  old words (never copy): Each row of `needs` lists tasks required by that task, in order. Begin with `job`. Finish each branch before the next. Return the first `[task, requirement]` where that requirement is already active on the current branch. Skip finished tasks. Give back `[]` if this job has no such loop.
+  starter:
+      def loop(needs, job):
+          
+    night: call loop([[1], [2], [1]], 0) · wants [2,1]
+    night: call loop([[]], 0) · wants []
+    night: call loop([[1, 2], [3], [3], []], 0) · wants []
+    night: call loop([[], [1]], 0) · wants []
+    night: call loop([[0]], 0) · wants [0,0]
+    night: call loop([[2, 1], [1], [0]], 0) · wants [2,0]
+    night: call loop([[1], [2], [0]], 1) · wants [0,1]
+  answer:
+      def loop(needs, job):
+          state = [0] * len(needs)
+          def visit(task):
+              state[task] = 1
+              for other in needs[task]:
+                  if state[other] == 1:
+                      return [task, other]
+                  if state[other] == 0:
+                      found = visit(other)
+                      if found:
+                          return found
+              state[task] = 2
+              return []
+          return visit(job)
+  slip: mistakes a finished branch for a loop
+  slip: reverses the two ends
+  slip: starts at zero instead of the requested task

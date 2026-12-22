@@ -1,0 +1,1037 @@
+
+=================== 66-links The Chain Ferry (Ragnhild)
+
+--- floor0 [66-links/0] function
+ GLIM Four people. Each one calls the number in their place. 2 begins.
+ CARRY  [[3,1,"value","3","1"],[4,1,"value","True","0"],[5,1,"value","0","1"]]  
+    calls = [3, None, 0, 1]
+    who = 2
+    who = calls[who]
+    print(who is None)
+    who = calls[who]
+    print(who)
+ GLIM 0 is a person. `None` is nobody. I never mix them up.
+ ASK The moths ate my chart. Which rings does the chain go through?
+ JOB Write `trace(links, head)`. Begin at ring `head`. `links[i]` is the ring after ring `i`, and `None` is the end. Return the rings in the order you reach them. A `head` of `None` means no rings.
+ GIVEN links=for each ring, the one after it | head=the ring where the chain begins
+ STARTER
+    def trace(links, head):
+        pass
+ N>  trace([2, None, 1], 0) => [0,2,1]
+ N>  trace([], None) => []
+ ANSWER
+    def trace(links, head):
+        path = []
+        while head is not None:
+            path.append(head)
+            head = links[head]
+        return path
+ SCRAP
+    doors = [None, 0, 1]
+    here = 2
+    steps = 0
+    while here is not None:
+        steps = steps + 1
+        here = doors[here]
+    print(steps)
+  n1 The next ring is not the next number. Look inside the list to find it.
+  n2 I wrote `while here:` once. It stopped at 0, and 0 was a real door.
+  n3 while ___ is not None: ⏎     path.append(___) ⏎     head = links[___]
+ DEEP `links[4]` holds no ring. It holds the number of the ring that comes after ring 4. So `head = links[head]` means: read the number here, then go and stand there. I ask `is not None` because a plain `while head` treats 0 as nothing, and there is a ring with that number.
+ DONE Zero, two, one. My hands knew. My head had forgotten.
+
+--- floor1 [66-links/1] function
+ GLIM I copy one number into another place. Watch what does not move.
+ LEAP    ["[2, None]","[2, 2, None]","[1, 1, None]"] R1 I changed one number. Everything else stays where it hangs.
+    after = [1, 2, None]
+    after[0] = after[1]
+    print(after)
+ GLIM Place 1 still points to 2. Nobody points to place 1 now.
+ ASK One ring is rusted through. Take it out. Do not drop us.
+ JOB Write `bypass(links, i)`. Change only `links[i]`, so the chain skips the ring after `i` and goes to the one after that. If nothing comes after `i`, change nothing. Return `links`.
+ GIVEN links=for each ring, the one after it | i=the ring before the rusty one
+ STARTER
+    def bypass(links, i):
+        pass
+ N>  bypass([2, None, 1], 0) => [1,null,1]
+ N>  bypass([None], 0) => [null]
+ ANSWER
+    def bypass(links, i):
+        nxt = links[i]
+        if nxt is not None:
+            links[i] = links[nxt]
+        return links
+ SCRAP
+    calls = {"Ana": "Bo", "Bo": "Cy", "Cy": None}
+    away = calls["Ana"]
+    calls["Ana"] = calls[away]
+    print(calls)
+  n1 Three rings matter: this one, the rusty one, and the one after it.
+  n2 Write down who gets skipped before you change anything. Then ask if there is anyone to skip.
+  n3 gone = links[___] ⏎ if gone is not None: ⏎     links[___] = links[___] ⏎ return ___
+ DEEP Nothing gets thrown away here. The skipped ring keeps its place in the list and its own number. It is out of the chain because no ring before it points there any more. First I read which ring is rusty, then I read where that one goes, and only then I change `links[i]`.
+ DONE It holds. The rusty one still thinks it is working.
+
+--- floor2 [66-links/2] function
+ GLIM Turn a number and my walk changes. I take six steps.
+ TOY Walk me 0, 3, 1, 2, and round again.  goal="[0, 3, 1, 2, 3, 1]" 
+    after = [{{1|0..3}}, {{2|0..3}}, 3, {{0|0..3}}]
+    spot = 0
+    walk = []
+    for step in range(6):
+        walk.append(spot)
+        spot = after[spot]
+    print(walk)
+ GLIM I stood on 3 twice. I did not notice. I never do.
+ ASK We have been pulling for hours. That ring looks familiar.
+ JOB Write `repeat(links, head)`. Follow the chain from ring `head`. Return the first ring you come to a second time. If the chain comes to an end, return `None`.
+ GIVEN links=for each ring, the one after it | head=the ring where we begin
+ STARTER
+    def repeat(links, head):
+        pass
+ N>  repeat([2, None, 3, 2], 0) => 2
+ N>  repeat([], None) => null
+ ANSWER
+    def repeat(links, head):
+        seen = set()
+        while head is not None:
+            if head in seen:
+                return head
+            seen.add(head)
+            head = links[head]
+        return None
+ SCRAP
+    visits = ["Ana", "Bo", "Cy", "Bo", "Ana"]
+    seen = set()
+    for name in visits:
+        if name in seen:
+            print(name, "came back")
+            break
+        seen.add(name)
+  n1 The same walk as at the bottom. This time, remember every ring you stood on.
+  n2 Ask first, then write it down. The other way round, everybody has been here before.
+  n3 while head is not None: ⏎     if head in ___: ⏎         return ___ ⏎     seen.add(___) ⏎     head = ___ ⏎ return ___
+ DEEP A chain with an end reaches `None` sooner or later. A chain that bites its own tail never does, and then my loop would never stop. So I keep a set of the rings I stood on. Before I add a ring, I ask if it is in there. If it is, that is the ring.
+ DONE I have wished that ring good evening four times.
+
+--- beacon [own] function
+ ASK I pull, and nobody pulls back. Where does this chain end?
+ JOB Write `last(links, first)`. Follow the chain from ring `first` and return the last ring. If `first` is `None`, return `None`. If you come to a ring a second time, return -1.
+ GIVEN links=for each ring, the one after it | first=the ring where we begin
+ STARTER
+    def last(links, first):
+        pass
+ N>  last([2, None, 1], 0) => 1
+ N>  last([2, None, 0], 0) => -1
+ ANSWER
+    def last(links, first):
+        ring = None
+        seen = set()
+        while first is not None:
+            if first in seen:
+                return -1
+            seen.add(first)
+            ring = first
+            first = links[first]
+        return ring
+ SLIPS walks one step too far and comes back with nobody | finds an end, but never checks that this chain goes there | has no memory, so in a circle it walks for ever | only remembers the first ring, and the circle can begin later
+ DONE Something down there pulled back. Twice. Get in, get in.
+
+--- return0 [66-links/b0] function WHO A boy with cards
+ ASK My sister wrote me a secret. Then she dropped it.
+ JOB Card `i` has the word `words[i]` and names the next card in `links[i]`, or `None` at the end. Write `note(words, links, head)`. Return the words from card `head` on, a space between them. No card gives `""`.
+ GIVEN words=the word on each card | links=for each card, the next one | head=the first card
+ STARTER
+    def note(words, links, head):
+        
+ N>  note(["x", "we", "won"], [None, 2, None], 1) => "we won"
+ N>  note(["go", "now"], [1, None], None) => ""
+ ANSWER
+    def note(words, links, head):
+        found = []
+        while head is not None:
+            found.append(words[head])
+            head = links[head]
+        return " ".join(found)
+ SLIPS writes while head:, so the walk stops at card 0 | joins every card in list order, even ones the walk never reaches | follows the link before reading the card, so the first word is lost | gives back the list of words instead of one text
+ DONE It says... no. I am not telling you.
+
+--- return1 [66-links/b2] function WHO A duck keeper
+ ASK Two lines of ducklings and I have one gate.
+ JOB Write `join(links, a, b)`. One line begins at duckling `a`, another at `b`. Put line `b` behind the last duckling of line `a` and return `links`. If `b` is `None`, change nothing. `a` is never `None`.
+ GIVEN links=who walks behind each duckling | a=first of one line | b=first of the other line
+ STARTER
+    def join(links, a, b):
+        
+ N>  join([1, None, 3, None], 0, 2) => [1,2,3,null]
+ N>  join([None, 0, 3, None], 1, 2) => [2,0,3,null]
+ ANSWER
+    def join(links, a, b):
+        last = a
+        while links[last] is not None:
+            last = links[last]
+        links[last] = b
+        return links
+ SLIPS writes while links[last]:, so a link to duckling 0 looks like the end | walks one step past the last duckling, onto None | puts line b right behind the first duckling, so the rest of line a is lost | puts line a behind line b instead | steps to the next index instead of following the link
+ DONE One line. Quiet, too. That never happens.
+
+--- return2 [66-links/b3] function WHO A funfair inspector
+ ASK I followed the arrows all evening. What did I miss?
+ JOB Ride `i` sends you to ride `links[i]`, or out with `None`. Paths can run in circles. Write `missed(links, start)`. Return the rides you never reach from `start`, lowest first. A `start` of `None` reaches none.
+ GIVEN links=where each ride sends you | start=the first ride
+ STARTER
+    def missed(links, start):
+        
+ N>  missed([None, 4, None, 1, 2], 3) => [0]
+ N>  missed([1, 2, 0, None], 0) => [3]
+ ANSWER
+    def missed(links, start):
+        seen = set()
+        while start is not None:
+            if start in seen:
+                break
+            seen.add(start)
+            start = links[start]
+        out = []
+        for i in range(len(links)):
+            if i not in seen:
+                out.append(i)
+        return out
+ SLIPS writes while start:, so the walk stops at ride 0 | gives back the rides reached instead of the ones missed | gives back an empty list for a None start, though every ride is missed | starts the list at ride 1, so a missed ride 0 is left out | counts a ride as missed only when no link points to it
+ DONE The swings? All night, and I missed the swings?
+
+=================== 66-linked The Lantern String (Beppe)
+
+--- floor0 [own] function
+ GLIM Ana holds Ben. Not a copy of Ben. Ben.
+ CARRY  [[9,1,"value","crown","cap"],[10,1,"value","cap","pot"]]  
+    class Dancer:
+        def __init__(self, hat):
+            self.hat = hat
+            self.next = None
+    ana = Dancer("cap")
+    ben = Dancer("crown")
+    ana.next = ben
+    ben.hat = "pot"
+    print(ana.next.hat)
+    print(ben.next)
+ GLIM `next` goes one way. Ben does not know who is holding him.
+ ASK No string left. The lamps will have to hold hands.
+ JOB Lamp `c` goes by the door. Finish `tie(a, b, c)`. With `next`, let `c` hold `a`, and `a` hold `b`. Return the lamp by the door. `hang` names three lamps, ties them and reads the string.
+ GIVEN a=the lamp in the middle | b=the lamp at the far end | c=the lamp by the door | name=who a lamp is for
+ STARTER
+    class Lamp:
+        def __init__(self, name):
+            self.name = name
+            self.next = None
+    
+    def tie(a, b, c):
+        pass
+ N> def hang(one, two, three): ⏎     here = tie(Lamp(one), Lamp(two), Lamp(three)) ⏎     seen = [] ⏎     while here is not None and len(seen) < 9: ⏎         seen.append(here.name) ⏎         here = here.next ⏎     return seen hang("Ada", "Omar", "Rosa") => ["Rosa","Ada","Omar"]
+ N> def hang(one, two, three): ⏎     here = tie(Lamp(one), Lamp(two), Lamp(three)) ⏎     seen = [] ⏎     while here is not None and len(seen) < 9: ⏎         seen.append(here.name) ⏎         here = here.next ⏎     return seen hang("Ada", "Omar", "Bea") => ["Bea","Ada","Omar"]
+ ANSWER
+    class Lamp:
+        def __init__(self, name):
+            self.name = name
+            self.next = None
+    
+    def tie(a, b, c):
+        c.next = a
+        a.next = b
+        return c
+ SLIPS ties them in the order they came in, not the order asked for | hands back the far end, and nobody hangs behind that one | gives it a written name to hold, not a lamp | uses one hand twice, so the first lamp in it falls
+ SCRAP
+    class Step:
+        def __init__(self, word):
+            self.word = word
+            self.next = None
+    
+    mix = Step("MIX")
+    bake = Step("BAKE")
+    mix.next = bake
+    
+    step = mix
+    print(step.word)
+    step = step.next
+    print(step.word, step.next)
+  n1 Every new lamp comes with one free hand. It is called `next`, and it holds `None`.
+  n2 Say out loud who holds whom. Then one line for each hand. A hand holds a lamp, not a name.
+  n3 ___.next = ___ ⏎ ___.next = ___ ⏎ return ___
+ DEEP On the ferry a list said what comes after what. Here every lamp says it itself: `a.next` is the lamp that `a` holds. Not its name, the whole lamp. So `here = here.next` puts my tag on the next one. People call one such thing in a chain a node.
+ DONE This one has that one, who has that one.
+
+--- floor1 [own] function
+ GLIM Turn who holds whom. If somebody holds nobody too early, I stop there.
+ TOY Cy joins in front. Ben, at the end, holds nobody.  goal="CY ANA\nBEN None" 
+    class Dancer:
+        def __init__(self, name):
+            self.name = name
+    a, b, c = Dancer("ANA"), Dancer("BEN"), Dancer("CY")
+    a.next = {{b|None,b,c}}
+    b.next = {{c|None,a,c}}
+    c.next = {{None|None,a,b}}
+    first = {{a|a,b,c}}
+    print(first.name, first.next.name)
+    print(first.next.next.name, first.next.next.next)
+ GLIM Cy takes hold of Ana. Then Cy is called first.
+ ASK New neighbours hang by the door. The others move along.
+ JOB `self.head` is the lamp by the door, or `None`. Finish `add(name)`: make a new `Lamp` and hang it in front of all the others. `hang` adds every name, then reads from the door.
+ GIVEN name=who the new lamp is for
+ STARTER
+    class Lamp:
+        def __init__(self, name):
+            self.name = name
+            self.next = None
+    
+    class Lights:
+        def __init__(self):
+            self.head = None
+    
+        def add(self, name):
+            pass
+ N> def hang(names): ⏎     string = Lights() ⏎     for name in names: ⏎         string.add(name) ⏎     seen = [] ⏎     here = string.head ⏎     while here is not None and len(seen) < 9: ⏎         seen.append(here.name) ⏎         here = here.next ⏎     return seen hang(["Ada", "Omar", "Rosa"]) => ["Rosa","Omar","Ada"]
+ N> def hang(names): ⏎     string = Lights() ⏎     for name in names: ⏎         string.add(name) ⏎     seen = [] ⏎     here = string.head ⏎     while here is not None and len(seen) < 9: ⏎         seen.append(here.name) ⏎         here = here.next ⏎     return seen hang(["Ada"]) => ["Ada"]
+ ANSWER
+    class Lamp:
+        def __init__(self, name):
+            self.name = name
+            self.next = None
+    
+    class Lights:
+        def __init__(self):
+            self.head = None
+    
+        def add(self, name):
+            lamp = Lamp(name)
+            lamp.next = self.head
+            self.head = lamp
+ SLIPS lets go of the old first lamp, and all the others fall | moves `head` too early, so the new lamp holds its own hand | hangs it behind the first one, and whoever was there falls
+ SCRAP
+    class Cup:
+        def __init__(self, tea):
+            self.tea = tea
+            self.under = None
+    
+    pile = None
+    for tea in ["mint", "rose"]:
+        cup = Cup(tea)
+        cup.under = pile
+        pile = cup
+    print(pile.tea, "on", pile.under.tea)
+  n1 The string itself holds one lamp, the first. The rest hang on that one.
+  n2 Take hold, then move the name. I did it the other way round once, and dropped forty lamps.
+  n3 lamp = Lamp(___) ⏎ lamp.next = ___ ⏎ self.head = ___
+ DEEP `self.head` is the only lamp the string knows. All the others hang on that one. So the new lamp first takes hold of the old first one, and after that `self.head` can move. The other way round, nobody holds the rest and I can never find them again. With no lamps yet, the new one takes hold of `None`.
+ DONE Rosa, by the door. One, two, three. Nobody fell.
+
+--- floor2 [own] function
+ GLIM `yield` hands one thing out. Then I leave `count` waiting, right there.
+ CARRY  [[4,1,"road"],[6,2,"road"]]  
+    def count():
+        n = 2
+        while n > 0:
+            yield n
+            n = n - 1
+    for left in count():
+        print(left)
+    print("GO")
+ GLIM The loop asked again. I went on below the `yield`. `n` was still 2.
+ ASK Read them out, I will point. Is Rosa there? Say yes.
+ JOB Finish `__iter__`: `yield` every `name`, from the door on. Both `for` and `in` ask `__iter__` for the names. `hang` adds the names, reads them with `for`, then asks if one is `in` the string.
+ STARTER
+    class Lamp:
+        def __init__(self, name):
+            self.name = name
+            self.next = None
+    
+    class Lights:
+        def __init__(self):
+            self.head = None
+    
+        def add(self, name):
+            lamp = Lamp(name)
+            lamp.next = self.head
+            self.head = lamp
+    
+        def __iter__(self):
+            pass
+ N> def hang(names, wanted): ⏎     string = Lights() ⏎     for name in names: ⏎         string.add(name) ⏎     seen = [] ⏎     for name in string: ⏎         if len(seen) == 9: ⏎             break ⏎         seen.append(name) ⏎     return seen + [wanted in string] hang(["Rosa", "Omar"], "Rosa") => ["Omar","Rosa",true]
+ N> def hang(names, wanted): ⏎     string = Lights() ⏎     for name in names: ⏎         string.add(name) ⏎     seen = [] ⏎     for name in string: ⏎         if len(seen) == 9: ⏎             break ⏎         seen.append(name) ⏎     return seen + [wanted in string] hang(["Bea", "Omar"], "Rosa") => ["Omar","Bea",false]
+ ANSWER
+    class Lamp:
+        def __init__(self, name):
+            self.name = name
+            self.next = None
+    
+    class Lights:
+        def __init__(self):
+            self.head = None
+    
+        def add(self, name):
+            lamp = Lamp(name)
+            lamp.next = self.head
+            self.head = lamp
+    
+        def __iter__(self):
+            here = self.head
+            while here is not None:
+                yield here.name
+                here = here.next
+ SLIPS walks with `self.head`, so after one reading the string is gone | says `return`, which leaves for good. `yield` comes back | steps on before it reads, so the first lamp is skipped | hands out the whole lamp, and nobody is called that
+ SCRAP
+    class Recipe:
+        def __init__(self):
+            self.steps = ["MIX", "WAIT", "BAKE"]
+    
+        def __iter__(self):
+            for step in self.steps:
+                yield step
+    
+    bread = Recipe()
+    for step in bread:
+        print(step)
+    print("BURN" in bread)
+  n1 One walk, written down once. After that, anybody can read the string. I should have done more like that.
+  n2 Walk with a name of your own. Never move `self.head` to read. I read a whole street away like that.
+  n3 here = self.___ ⏎ while ___ is not None: ⏎     yield ___ ⏎     here = ___
+ DEEP `for` can walk along a list because a list knows how. Your string learns it from `__iter__`. Each `yield` hands one name to the loop, and I wait there until the loop wants another. When my walk runs out, the loop is over. `in` takes the same walk, and stops as soon as a name fits.
+ DONE Second from the door. That one. Evening, Rosa.
+
+--- beacon [own] function
+ ASK One more, at the dark end. The old lamplighter never had one.
+ JOB Finish `append(name)`. Hang a new lamp at the far end, return `True`. If that name hangs there already, change nothing, return `False`. `hang` appends every name, then shows the last answer and the string.
+ GIVEN name=who the new lamp is for
+ STARTER
+    class Lamp:
+        def __init__(self, name):
+            self.name = name
+            self.next = None
+    
+    class Lights:
+        def __init__(self):
+            self.head = None
+    
+        def __iter__(self):
+            here = self.head
+            while here is not None:
+                yield here.name
+                here = here.next
+    
+        def append(self, name):
+            pass
+ N> def hang(names, new): ⏎     string = Lights() ⏎     for name in names: ⏎         string.append(name) ⏎     seen = [string.append(new)] ⏎     for name in string: ⏎         if len(seen) == 10: ⏎             break ⏎         seen.append(name) ⏎     return seen hang(["Omar"], "Lamplighter") => [true,"Omar","Lamplighter"]
+ N> def hang(names, new): ⏎     string = Lights() ⏎     for name in names: ⏎         string.append(name) ⏎     seen = [string.append(new)] ⏎     for name in string: ⏎         if len(seen) == 10: ⏎             break ⏎         seen.append(name) ⏎     return seen hang(["Rosa", "Omar"], "Omar") => [false,"Rosa","Omar"]
+ ANSWER
+    class Lamp:
+        def __init__(self, name):
+            self.name = name
+            self.next = None
+    
+    class Lights:
+        def __init__(self):
+            self.head = None
+    
+        def __iter__(self):
+            here = self.head
+            while here is not None:
+                yield here.name
+                here = here.next
+    
+        def append(self, name):
+            if self.head is None:
+                self.head = Lamp(name)
+                return True
+            here = self.head
+            while True:
+                if here.name == name:
+                    return False
+                if here.next is None:
+                    here.next = Lamp(name)
+                    return True
+                here = here.next
+ SLIPS looks for a last lamp when nothing hangs there yet | hangs it by the door, not at the far end | never asks the last lamp for its name
+ DONE We owed them that much. And some money.
+
+--- return0 [own] function WHO A ribbon dyer
+ ASK Every new color, I scrub the pot. How many scrubs tonight?
+ JOB Each `Node` has a color in `data` and a `next`. Finish `changes()`. Walk from `self.head` and return how often a color differs from the one right before it. An empty ribbon gives 0.
+ GIVEN head=the first piece of ribbon, or `None`
+ STARTER
+    class Ribbon:
+        def __init__(self, head):
+            self.head = head
+    
+        def changes(self):
+            pass
+ N> class Node: ⏎     def __init__(self, data): ⏎         self.data = data ⏎         self.next = None ⏎  ⏎ def line(values): ⏎     head = None ⏎     for x in values[::-1]: ⏎         node = Node(x) ⏎         node.next = head ⏎         head = node ⏎     return head Ribbon(line(["red", "red", "tan", "blue"])).changes() => 2
+ N> class Node: ⏎     def __init__(self, data): ⏎         self.data = data ⏎         self.next = None ⏎  ⏎ def line(values): ⏎     head = None ⏎     for x in values[::-1]: ⏎         node = Node(x) ⏎         node.next = head ⏎         head = node ⏎     return head Ribbon(line(["red", "red", "red"])).changes() => 0
+ ANSWER
+    class Ribbon:
+        def __init__(self, head):
+            self.head = head
+    
+        def changes(self):
+            here = self.head
+            count = 0
+            while here is not None and here.next is not None:
+                if here.data != here.next.data:
+                    count += 1
+                here = here.next
+            return count
+ SLIPS counts the first color as a change | asks an empty ribbon what comes next | counts the colors, not the places where they change
+ DONE Only two. I will sleep tonight. My hands stay blue.
+
+--- return1 [own] function WHO Two brothers in line
+ ASK He is first, I am last, and he has my coat on.
+ JOB Each `Node` is a person with a coat in `data`, holding the `next`. Write `trade(head)`. The first and the last swap coats, everybody stays put. Return `head`. `coats` then reads the line.
+ GIVEN head=the first person, or `None`
+ STARTER
+    def trade(head):
+        pass
+ N> class Node: ⏎     def __init__(self, data): ⏎         self.data = data ⏎         self.next = None ⏎  ⏎ def line(values): ⏎     head = None ⏎     for x in values[::-1]: ⏎         node = Node(x) ⏎         node.next = head ⏎         head = node ⏎     return head ⏎  ⏎ def coats(person): ⏎     seen = [] ⏎     while person is not None and len(seen) < 9: ⏎         seen.append(person.data) ⏎         person = person.next ⏎     return seen coats(trade(line(["wool", "silk", "fur"]))) => ["fur","silk","wool"]
+ N> class Node: ⏎     def __init__(self, data): ⏎         self.data = data ⏎         self.next = None ⏎  ⏎ def line(values): ⏎     head = None ⏎     for x in values[::-1]: ⏎         node = Node(x) ⏎         node.next = head ⏎         head = node ⏎     return head ⏎  ⏎ def coats(person): ⏎     seen = [] ⏎     while person is not None and len(seen) < 9: ⏎         seen.append(person.data) ⏎         person = person.next ⏎     return seen coats(trade(line(["wool"]))) => ["wool"]
+ ANSWER
+    def trade(head):
+        if head is None:
+            return None
+        last = head
+        while last.next is not None:
+            last = last.next
+        head.data, last.data = last.data, head.data
+        return head
+ SLIPS covers the first coat before anybody has saved it | looks for a last person when nobody is there | swaps the two tags. The coats never move | sends everybody home and brings in new people
+ DONE My coat. My sandwich was in it. Was.
+
+--- return2 [own] function WHO A marbles champion
+ ASK I was winning at some point. I want to see when.
+ JOB Each `Node` has the points of one game in `data` and a `next`. Finish `__iter__`, so a loop over the sheet gets the total so far after every game, beginning from 0. `list(...)` collects them.
+ GIVEN head=the first game, or `None`
+ STARTER
+    class Sheet:
+        def __init__(self, head):
+            self.head = head
+    
+        def __iter__(self):
+            pass
+ N> class Node: ⏎     def __init__(self, data): ⏎         self.data = data ⏎         self.next = None ⏎  ⏎ def line(values): ⏎     head = None ⏎     for x in values[::-1]: ⏎         node = Node(x) ⏎         node.next = head ⏎         head = node ⏎     return head list(Sheet(line([3, 2, -4]))) => [3,5,1]
+ N> class Node: ⏎     def __init__(self, data): ⏎         self.data = data ⏎         self.next = None ⏎  ⏎ def line(values): ⏎     head = None ⏎     for x in values[::-1]: ⏎         node = Node(x) ⏎         node.next = head ⏎         head = node ⏎     return head list(Sheet(line([3, 0, 2]))) => [3,3,5]
+ ANSWER
+    class Sheet:
+        def __init__(self, head):
+            self.head = head
+    
+        def __iter__(self):
+            total = 0
+            here = self.head
+            while here is not None:
+                total += here.data
+                yield total
+                here = here.next
+ SLIPS gives the points of each game, not the total so far | says the total before the new points are in it | waits for the end and says one number
+ DONE After game two! Frame that. Ignore the rest.
+
+=================== 66-nodes The Little Railway (Shira)
+
+--- floor0 [own] function
+ GLIM Ant pulls cat. Now a bee pushes in between.
+ CARRY  [[8,1,"value","CAT","ANT"],[9,1,"value","CAT","BEE"]]  
+    class Node:
+        def __init__(self, data, next):
+            self.data = data
+            self.next = next
+    cat = Node("CAT", None)
+    ant = Node("ANT", cat)
+    ant.next = Node("BEE", None)
+    print(ant.next.data)
+    print(ant.next.next)
+ GLIM Nobody pulls cat now. The line said `None`, so I hooked on `None`.
+ ASK Milk goes behind the coal. Chh. And do not lose the hay.
+ JOB Write `couple(head, spot, load)`. Find the first car whose `data` is `spot`. Right behind it, hook in a new `Node` with `load`, and keep the rest. Return `head`. No such car: change nothing. `cars` reads the train.
+ GIVEN head=the first car, or `None` | spot=the load to look for | load=what the new car carries
+ STARTER
+    def couple(head, spot, load):
+        pass
+ N> class Node: ⏎     def __init__(self, data, next): ⏎         self.data = data ⏎         self.next = next ⏎  ⏎ def cars(head): ⏎     out = [] ⏎     while head is not None and len(out) < 9: ⏎         out.append(head.data) ⏎         head = head.next ⏎     return out cars(couple(Node("coal", Node("hay", None)), "coal", "milk")) => ["coal","milk","hay"]
+ N> class Node: ⏎     def __init__(self, data, next): ⏎         self.data = data ⏎         self.next = next ⏎  ⏎ def cars(head): ⏎     out = [] ⏎     while head is not None and len(out) < 9: ⏎         out.append(head.data) ⏎         head = head.next ⏎     return out cars(couple(Node("coal", Node("hay", None)), "hay", "milk")) => ["coal","hay","milk"]
+ ANSWER
+    def couple(head, spot, load):
+        car = head
+        while car is not None:
+            if car.data == spot:
+                car.next = Node(load, car.next)
+                return head
+            car = car.next
+        return head
+ SLIPS gives the new car nobody to pull, so the rest rolls away | lets go too early, so the new car pulls itself round and round | walks with `head`, so the cars in front are left out | does it at every match, not only the first | builds a whole new train, and the old one is still standing there
+ SCRAP
+    class Node:
+        def __init__(self, data, next):
+            self.data = data
+            self.next = next
+    
+    last = Node("SHOES", None)
+    first = Node("SOCKS", last)
+    new = Node("LACES", None)
+    new.next = first.next
+    first.next = new
+    print(first.data, first.next.data, first.next.next.data)
+  n1 Walk with a second name, `car`. Let `head` stand still, you have to hand it back.
+  n2 The new car takes hold first. Then the old one lets go. With real wagons you learn this once.
+  n3 car = head ⏎ while car is not None: ⏎     if ___ == spot: ⏎         car.next = Node(___, ___) ⏎         return ___ ⏎     car = ___ ⏎ return ___
+ DEEP `Node(load, car.next)` makes a car that already pulls everything behind `car`. Then `car.next` is tied to that new car. Two links, and no other car notices. In a list, everybody behind the gap would have to move up one place. Here nobody moves. Only the hooks change.
+ DONE Coal, milk, hay. Chh chh. Nobody left on the platform.
+
+--- floor1 [own] function
+ GLIM `here` walks past the cow. Does the hen let go of her?
+ LEAP    ["PIG PIG","PIG COW","COW COW"] R1 I walked on with `here`. The hen still holds the cow.
+    class Node:
+        def __init__(self, data, next):
+            self.data = data
+            self.next = next
+    hen = Node("HEN", Node("COW", Node("PIG", None)))
+    here = hen.next
+    here = here.next
+    print(here.data, hen.next.data)
+ GLIM I can walk all night. Only a change to `hen.next` lets a cow go.
+ ASK Car 7 has a square wheel. Chh, thunk. Chh, thunk. Out.
+ JOB Write `remove(head, value)`. Take out the first car whose `data` is `value`, and return the first car that is left. No such car: change nothing. `cars` reads the train you return.
+ GIVEN head=the first car, or `None` | value=the number of the bad car
+ STARTER
+    def remove(head, value):
+        pass
+ N> class Node: ⏎     def __init__(self, data, next): ⏎         self.data = data ⏎         self.next = next ⏎  ⏎ def cars(head): ⏎     out = [] ⏎     while head is not None and len(out) < 9: ⏎         out.append(head.data) ⏎         head = head.next ⏎     return out ⏎  ⏎ def line(data): ⏎     head = None ⏎     for x in data[::-1]: ⏎         head = Node(x, head) ⏎     return head cars(remove(line([4, 7, 9]), 7)) => [4,9]
+ N> class Node: ⏎     def __init__(self, data, next): ⏎         self.data = data ⏎         self.next = next ⏎  ⏎ def cars(head): ⏎     out = [] ⏎     while head is not None and len(out) < 9: ⏎         out.append(head.data) ⏎         head = head.next ⏎     return out ⏎  ⏎ def line(data): ⏎     head = None ⏎     for x in data[::-1]: ⏎         head = Node(x, head) ⏎     return head cars(remove(line([7, 4, 9]), 7)) => [4,9]
+ ANSWER
+    def remove(head, value):
+        if head is None:
+            return None
+        if head.data == value:
+            return head.next
+        car = head
+        while car.next is not None:
+            if car.next.data == value:
+                car.next = car.next.next
+                return head
+            car = car.next
+        return head
+ SLIPS only looks behind other cars, so a bad first car stays | moves its own tag, and no hook changes | takes out every car with that number, not only the first | builds a whole new train, and the old one is still standing there
+ SCRAP
+    class Node:
+        def __init__(self, data, next):
+            self.data = data
+            self.next = next
+    
+    row = Node("HEN", Node("PIG", Node("COW", None)))
+    here = row
+    while here.next.data != "COW":
+        here = here.next
+    print(here.data, "stands in front of the cow")
+  n1 The bad car cannot unhook itself. The one in front of it has to do that.
+  n2 So look one car ahead. And the first car has nobody in front, so ask about that one first.
+  n3 if head is None: ⏎     return None ⏎ if head.data == ___: ⏎     return head.___ ⏎ car = head ⏎ while car.next is not None: ⏎     if car.next.data == ___: ⏎         car.next = ___ ⏎         ...
+ DEEP Taking a car out is one line: `car.next = car.next.next`. The car in front takes hold of the one after the gap, and nobody points to the bad one any more. The first car is special. If that one goes, there is no hook to change. The train then begins at `head.next`, so that is what you return.
+ DONE Listen. Nothing. That is the best noise she makes.
+
+--- floor2 [66-nodes/4] function
+ GLIM Two hooks on every car. `next` points down, `prev` points back up.
+ CARRY  [[8,1,"value","B A","A B"],[10,1,"value","A A","None None"]]  
+    class Car:
+        def __init__(self, data):
+            self.data = data
+            self.prev = None
+            self.next = None
+    a, b = Car("A"), Car("B")
+    a.next = b
+    print(a.next.data, b.prev)
+    b.prev = a
+    print(b.prev.data, b.next)
+ GLIM One hook never sets the other. I do only what the line says.
+ ASK Down is easy. Nobody ever planned how we get back up.
+ JOB Write `insert_after(car, value)`. Right behind `car`, hook in a new `Car(value)`. Set every `next` and every `prev`, also when `car` is the last. `both_ways` picks the car, then reads the train down and back up.
+ GIVEN car=the car to couple behind | value=what the new car carries
+ STARTER
+    def insert_after(car, value):
+        pass
+ N> class Car: ⏎     def __init__(self, data): ⏎         self.data = data ⏎         self.prev = None ⏎         self.next = None ⏎  ⏎ def both_ways(loads, at, value): ⏎     cars = [] ⏎     for load in loads: ⏎         car = Car(load) ⏎         if cars: ⏎             car.prev = cars[-1] ⏎             cars[-1].next = car ⏎         cars.append(car) ⏎     insert_after(cars[at], value) ⏎     ahead = [] ⏎     car = cars[0] ⏎     while car is not None and len(ahead) < 9: ⏎         ahead.append(car.data) ⏎         last = car ⏎         car = car.next ⏎     back = [] ⏎     while last is not None and len(back) < 9: ⏎         back.append(last.data) ⏎         last = last.prev ⏎     return [ahead, back] both_ways([1, 2, 3], 1, 9) => [[1,2,9,3],[3,9,2,1]]
+ N> class Car: ⏎     def __init__(self, data): ⏎         self.data = data ⏎         self.prev = None ⏎         self.next = None ⏎  ⏎ def both_ways(loads, at, value): ⏎     cars = [] ⏎     for load in loads: ⏎         car = Car(load) ⏎         if cars: ⏎             car.prev = cars[-1] ⏎             cars[-1].next = car ⏎         cars.append(car) ⏎     insert_after(cars[at], value) ⏎     ahead = [] ⏎     car = cars[0] ⏎     while car is not None and len(ahead) < 9: ⏎         ahead.append(car.data) ⏎         last = car ⏎         car = car.next ⏎     back = [] ⏎     while last is not None and len(back) < 9: ⏎         back.append(last.data) ⏎         last = last.prev ⏎     return [ahead, back] both_ways([4], 0, 5) => [[4,5],[5,4]]
+ ANSWER
+    def insert_after(car, value):
+        new = Car(value)
+        new.prev = car
+        new.next = car.next
+        if car.next is not None:
+            car.next.prev = new
+        car.next = new
+ SCRAP
+    class Car:
+        def __init__(self, data):
+            self.data = data
+            self.prev = None
+            self.next = None
+    
+    a, b, c = Car("A"), Car("B"), Car("C")
+    a.next, b.next = b, c
+    b.prev, c.prev = a, b
+    b.prev.next = b.next
+    if b.next is not None:
+        b.next.prev = b.prev
+    print(a.next.data, c.prev.data)
+  n1 This scrap takes a car out. Four hooks meet at a new car, so draw it first. I still do.
+  n2 Set both hooks on the new car first. Then its neighbours. Behind the last car there is no neighbour.
+  n3 new = Car(___) ⏎ new.prev = ___ ⏎ new.next = ___ ⏎ if ___ is not None: ⏎     ___.prev = ___ ⏎ car.next = ___
+ DEEP Four hooks change. The new car gets a `prev` and a `next`. The car behind the gap gets a new `prev`, if there is one. The car in front gets a new `next`, and that one comes last, because until then `car.next` is the only way I have to find the car behind.
+ DONE The same train, backwards. Hhc hhc hhc.
+
+--- beacon [66-nodes/3] function
+ ASK The red light hangs on the last car. Never lose that one.
+ JOB `head` is the first car, `tail` the last, both `None` when empty. `push(value)` adds a `Node` in front, `append(value)` one at the end. `ride` makes the moves, then reads from `head` and from `tail`.
+ GIVEN value=what the new car carries
+ STARTER
+    class Train:
+        def __init__(self):
+            self.head = None
+            self.tail = None
+    
+        def push(self, value):
+            pass
+    
+        def append(self, value):
+            pass
+ N> class Node: ⏎     def __init__(self, data, next): ⏎         self.data = data ⏎         self.next = next ⏎  ⏎ def cars(head): ⏎     out = [] ⏎     while head is not None and len(out) < 9: ⏎         out.append(head.data) ⏎         head = head.next ⏎     return out ⏎  ⏎ def ride(moves): ⏎     t = Train() ⏎     for where, value in moves: ⏎         if where == "front": ⏎             t.push(value) ⏎         else: ⏎             t.append(value) ⏎     return [cars(t.head), cars(t.tail)] ride([["end", 4], ["end", 7], ["front", 1]]) => [[1,4,7],[7]]
+ N> class Node: ⏎     def __init__(self, data, next): ⏎         self.data = data ⏎         self.next = next ⏎  ⏎ def cars(head): ⏎     out = [] ⏎     while head is not None and len(out) < 9: ⏎         out.append(head.data) ⏎         head = head.next ⏎     return out ⏎  ⏎ def ride(moves): ⏎     t = Train() ⏎     for where, value in moves: ⏎         if where == "front": ⏎             t.push(value) ⏎         else: ⏎             t.append(value) ⏎     return [cars(t.head), cars(t.tail)] ride([]) => [[],[]]
+ ANSWER
+    class Train:
+        def __init__(self):
+            self.head = None
+            self.tail = None
+    
+        def push(self, value):
+            self.head = Node(value, self.head)
+            if self.tail is None:
+                self.tail = self.head
+    
+        def append(self, value):
+            node = Node(value, None)
+            if self.tail is None:
+                self.head = node
+            else:
+                self.tail.next = node
+            self.tail = node
+ DONE There, the red light. And my brother, waving, as usual.
+
+--- return0 [66-nodes/b3] function WHO Two sisters with baskets
+ ASK My first with her first. Until one of us runs out.
+ JOB Two chains begin at `a` and `b`. Each node has a number in `data` and a `next`. Write `combine(a, b)`. Return a list: first plus first, second plus second, until either chain ends.
+ GIVEN a=the first node of one chain | b=the first node of the other
+ STARTER
+    def combine(a, b):
+        
+ N> class Node: ⏎     def __init__(self, data, next): ⏎         self.data = data ⏎         self.next = next ⏎  ⏎ def line(data): ⏎     head = None ⏎     for x in data[::-1]: ⏎         head = Node(x, head) ⏎     return head combine(line([1, 3]), line([4, 2])) => [5,5]
+ N> class Node: ⏎     def __init__(self, data, next): ⏎         self.data = data ⏎         self.next = next ⏎  ⏎ def line(data): ⏎     head = None ⏎     for x in data[::-1]: ⏎         head = Node(x, head) ⏎     return head combine(None, line([1])) => []
+ ANSWER
+    def combine(a, b):
+        sums = []
+        while a and b:
+            sums.append(a.data + b.data)
+            a = a.next
+            b = b.next
+        return sums
+ SLIPS repeats the first right node | adds leftover values too | stops on a zero
+ DONE She ran out first. She says I did.
+
+--- return1 [own] function WHO A signal tester
+ ASK The ferrymen blink, and miss half. Show everything twice.
+ JOB Each `Node` has a color in `data` and a `next`. Write `double(head)`. Put one new `Node` of the same color right behind every old one. Keep the old ones. Return `head`. `cars` reads the colors.
+ GIVEN head=the first light, or `None`
+ STARTER
+    def double(head):
+        pass
+ N> class Node: ⏎     def __init__(self, data, next): ⏎         self.data = data ⏎         self.next = next ⏎  ⏎ def cars(head): ⏎     out = [] ⏎     while head is not None and len(out) < 9: ⏎         out.append(head.data) ⏎         head = head.next ⏎     return out ⏎  ⏎ def line(data): ⏎     head = None ⏎     for x in data[::-1]: ⏎         head = Node(x, head) ⏎     return head cars(double(line(["red", "blue"]))) => ["red","red","blue","blue"]
+ N> class Node: ⏎     def __init__(self, data, next): ⏎         self.data = data ⏎         self.next = next ⏎  ⏎ def cars(head): ⏎     out = [] ⏎     while head is not None and len(out) < 9: ⏎         out.append(head.data) ⏎         head = head.next ⏎     return out ⏎  ⏎ def line(data): ⏎     head = None ⏎     for x in data[::-1]: ⏎         head = Node(x, head) ⏎     return head cars(double(line(["jade"]))) => ["jade","jade"]
+ ANSWER
+    def double(head):
+        light = head
+        while light is not None:
+            light.next = Node(light.data, light.next)
+            light = light.next.next
+        return head
+ SLIPS steps onto the new light and doubles that one too | walks with `head`, so nobody is left to hand back | gives the new light nothing to hold, so the rest goes out
+ DONE They blinked back. Twice, naturally.
+
+--- return2 [66-nodes/b5] function WHO A lost walker
+ ASK This trail brought me here. Now it has to take me home.
+ JOB Each `Node` has `data` and a `next`. Write `turn(head)`. Turn every link round, so the trail runs backwards. Use the same nodes. Return the new first one, or `None`. `cars` reads the trail.
+ GIVEN head=where the trail begins, or `None`
+ STARTER
+    def turn(head):
+        
+ N> class Node: ⏎     def __init__(self, data, next): ⏎         self.data = data ⏎         self.next = next ⏎  ⏎ def cars(head): ⏎     out = [] ⏎     while head is not None and len(out) < 9: ⏎         out.append(head.data) ⏎         head = head.next ⏎     return out ⏎  ⏎ def line(data): ⏎     head = None ⏎     for x in data[::-1]: ⏎         head = Node(x, head) ⏎     return head cars(turn(line([5, 2, 1]))) => [1,2,5]
+ N> class Node: ⏎     def __init__(self, data, next): ⏎         self.data = data ⏎         self.next = next ⏎  ⏎ def cars(head): ⏎     out = [] ⏎     while head is not None and len(out) < 9: ⏎         out.append(head.data) ⏎         head = head.next ⏎     return out ⏎  ⏎ def line(data): ⏎     head = None ⏎     for x in data[::-1]: ⏎         head = Node(x, head) ⏎     return head cars(turn(None)) => []
+ ANSWER
+    def turn(head):
+        back = None
+        while head:
+            after = head.next
+            head.next = back
+            back = head
+            head = after
+        return back
+ SLIPS makes copies of all nodes | gives back the old head | rewrites the values in place
+ DONE Same stones, other way. Tell my mother I am coming.
+
+=================== 66-binary The Depth Gauge (Milos)
+
+--- floor0 [own] function
+ GLIM A secret from 1 to 8. I ask about the middle.
+ CARRY  [[3,1,"value","5","4.5"],[4,1,"road"],[8,1,"value","Still 4 to 8","Still 1 to 3"]]  
+    secret = 7
+    first, last = 1, 8
+    mid = (first + last) // 2
+    if mid < secret:
+        first = mid + 1
+    else:
+        last = mid - 1
+    print("Still", first, "to", last)
+ GLIM One question, and half the numbers are out. I did not guess.
+ ASK Her bell hangs down there somewhere. Middle first. Always.
+ JOB The bell is at `depth`, a step from 1 to `size`. Write `calls(size, depth)`. Call the middle of what is left, rounded down, then drop the wrong half. Return every number called, the hit included.
+ GIVEN size=how many steps go down | depth=the step where the bell hangs
+ STARTER
+    def calls(size, depth):
+        pass
+ N>  calls(7, 5) => [4,6,5]
+ N>  calls(7, 4) => [4]
+ ANSWER
+    def calls(size, depth):
+        first, last = 1, size
+        said = []
+        while first <= last:
+            mid = (first + last) // 2
+            said.append(mid)
+            if mid == depth:
+                break
+            if mid < depth:
+                first = mid + 1
+            else:
+                last = mid - 1
+        return said
+ SLIPS goes home when one step is left, and she is on it | keeps the middle in, so I can ask about it for ever | tries every step from the top down | goes deeper when it was already too deep
+ SCRAP
+    first, last = 1, 100
+    for said in ["deeper", "deeper", "higher"]:
+        mid = (first + last) // 2
+        print("I asked", mid)
+        if said == "deeper":
+            first = mid + 1
+        else:
+            last = mid - 1
+    print("Between", first, "and", last)
+  n1 Two numbers are enough. The first step it can be, and the last.
+  n2 The middle is used up, so step past it. I forgot that once and asked about 5 until morning.
+  n3 while first <= last: ⏎     mid = (___ + ___) // 2 ⏎     said.append(___) ⏎     if mid == depth: ⏎         ... ⏎     if mid < depth: ⏎         first = ___ ⏎     else: ⏎         last = ___
+ DEEP Everything from `first` to `last` can still be it. I ask about the middle. If it is too shallow, that step and all above it are out, so `first` becomes `mid + 1`. If it is too deep, `last` becomes `mid - 1`. A hundred steps are 49 or 50 after one call, then about 25, then about 12.
+ DONE Step five. That is her, knocking on the brass.
+
+--- floor1 [own] function
+ GLIM Both ends stand on place 4. Is there anything left to look at?
+ LEAP    ["0 4 4","1 4 4","1 5 4"] R2 One place left is still a place. After that look, none is.
+    first, last = 4, 4
+    looks = 0
+    while first <= last:
+        mid = (first + last) // 2
+        looks = looks + 1
+        first = mid + 1
+    print(looks, first, last)
+ GLIM When `first` has passed `last`, I have looked everywhere it could be.
+ ASK Her rope has marks, all uneven. Is this depth on it?
+ JOB `marks` run from shallow to deep, no two the same. Write `find(marks, depth)`. Look at the middle place of what is left, rounded down, and halve. Return `[place, looks]`. If `depth` is not there, `place` is -1.
+ GIVEN marks=depths painted on the rope | depth=the depth he wants
+ STARTER
+    def find(marks, depth):
+        pass
+ N>  find([2, 6, 9, 14], 2) => [0,2]
+ N>  find([2, 6, 9, 14], 10) => [-1,3]
+ ANSWER
+    def find(marks, depth):
+        first, last = 0, len(marks) - 1
+        looks = 0
+        while first <= last:
+            mid = (first + last) // 2
+            looks += 1
+            if marks[mid] == depth:
+                return [mid, looks]
+            if marks[mid] < depth:
+                first = mid + 1
+            else:
+                last = mid - 1
+        return [-1, looks]
+ SLIPS stops when one place is left, without looking at it | compares the place with the depth, and never reads the mark | forgets to count the look that hit | reads the marks one by one from the top
+ SCRAP
+    houses = [4, 8, 15, 16, 23]
+    first, last = 0, len(houses) - 1
+    mid = (first + last) // 2
+    print("place", mid, "holds", houses[mid])
+    if houses[mid] < 16:
+        first = mid + 1
+    print("left:", houses[first:last + 1])
+  n1 A place and a mark are two different numbers. Halve the places. Compare the marks.
+  n2 Count the look first, then ask. The look that hits is a look as well.
+  n3 first, last = 0, len(marks) - 1 ⏎ while first <= last: ⏎     mid = ___ ⏎     looks += 1 ⏎     if marks[___] == depth: ⏎         return ___ ⏎     ... ⏎ return [___, looks]
+ DEEP It is the same halving, but the ends are places in the list now, from 0 to `len(marks) - 1`. `mid` tells me where to look and `marks[mid]` tells me what is painted there. It only works because the marks are in order. If they were mixed, throwing away a half would throw away the answer with it.
+ DONE Two looks. This is where I usually brag.
+
+--- floor2 [own] function
+ GLIM The best thing these coins can buy? I ask the middle, then again.
+ TOY Make me say maybe 8, then maybe 10.  goal="Maybe 8\nMaybe 10" 
+    prices = [2, 4, 6, 8, 10, 12, 14]
+    coins = {{3|1..15}}
+    first, last = 0, 6
+    while first <= last:
+        mid = (first + last) // 2
+        if prices[mid] <= coins:
+            print("Maybe", prices[mid])
+            first = mid + 1
+        else:
+            last = mid - 1
+ GLIM A yes is only a maybe. The last maybe was the best one.
+ ASK Somewhere the rope turns wet. That is where her water begins.
+ JOB `marks` get deeper, some are the same. Wet is `water` or more. Write `first_wet(marks, water)`. Look at the middle, rounded down, until no place is left. Return `[place, looks]`: the first wet place, or -1.
+ GIVEN marks=depths painted on the rope | water=the depth where the water begins
+ STARTER
+    def first_wet(marks, water):
+        pass
+ N>  first_wet([2, 5, 9, 11], 6) => [2,2]
+ N>  first_wet([2, 5, 9, 11], 5) => [1,2]
+ ANSWER
+    def first_wet(marks, water):
+        first, last = 0, len(marks) - 1
+        best = -1
+        looks = 0
+        while first <= last:
+            mid = (first + last) // 2
+            looks += 1
+            if marks[mid] >= water:
+                best = mid
+                last = mid - 1
+            else:
+                first = mid + 1
+        return [best, looks]
+ SLIPS is happy with the first wet mark it happens to hit | calls a mark dry when the water is exactly there | gives back the mark, not its place | looks deeper for something that was too deep already | feels its way down one mark at a time
+ SCRAP
+    ages = [3, 7, 9, 12, 40]
+    first, last = 0, 4
+    best = None
+    while first <= last:
+        mid = (first + last) // 2
+        if ages[mid] < 12:
+            best = mid
+            first = mid + 1
+        else:
+            last = mid - 1
+    print("last one under 12:", ages[best])
+  n1 Hitting a wet mark is not the end. There may be a wet one above it.
+  n2 Write the maybe down, then look on the shallow side of it. Mine goes the other way, look twice.
+  n3 best = -1 ⏎ while first <= last: ⏎     mid = ___ ⏎     ... ⏎     if marks[mid] >= ___: ⏎         best = ___ ⏎         last = ___ ⏎     else: ⏎         first = ___ ⏎ return [___, ___]
+ DEEP The marks are dry, dry, dry, then wet all the way down. I am looking for the place where that turns. When the middle is wet, I keep it as my best so far and look above it. When it is dry, everything above it is dry too, so I look below. When nothing is left, my best is the answer.
+ DONE Wet below, air above. She always finds the air.
+
+--- beacon [66-binary/4] function list
+ ASK Her radio is on. Find the channel. Write down every look.
+ JOB The `bands` run from high to low. Write `tune(bands, start, end, channel)`. Halve between places `start` and `end`, both included, middle rounded down. Return a list of `[first, mid, last]`, one for each look. Stop at a match.
+ GIVEN bands=channels, highest first | start=the first place it can be | end=the last place, before `start` means none | channel=the one she sends on
+ STARTER
+    def tune(bands, start, end, channel):
+        pass
+ N>  tune([9, 7, 5, 2], 0, 3, 5) => [[0,1,3],[2,2,3]]
+ N>  tune([], 0, -1, 9) => []
+ ANSWER
+    def tune(bands, start, end, channel):
+        record = []
+        while start <= end:
+            mid = (start + end) // 2
+            record.append([start, mid, end])
+            if bands[mid] == channel:
+                break
+            if bands[mid] > channel:
+                start = mid + 1
+            else:
+                end = mid - 1
+        return record
+ DONE She answered. She is asking what day it is.
+
+--- return0 [own] function WHO A shoe seller
+ ASK Too small, too small, too small. There must be a rule.
+ JOB `sizes` go from small to big, no two the same. Write `too_small(sizes, foot)`. Halve, middle rounded down, until one fits or none is left. Return the sizes you tried that were too small.
+ GIVEN sizes=the boxes on the shelf | foot=the size that would fit
+ STARTER
+    def too_small(sizes, foot):
+        pass
+ N>  too_small([36, 38, 39, 40, 43], 41) => [39,40]
+ N>  too_small([36, 38, 39, 40, 43], 38) => [36]
+ ANSWER
+    def too_small(sizes, foot):
+        first, last = 0, len(sizes) - 1
+        tried = []
+        while first <= last:
+            mid = (first + last) // 2
+            if sizes[mid] == foot:
+                break
+            if sizes[mid] < foot:
+                tried.append(sizes[mid])
+                first = mid + 1
+            else:
+                last = mid - 1
+        return tried
+ SLIPS opens every small box in the shop | writes down every box, also the ones that were too big | gives up with one box still closed
+ DONE Three boxes opened. The queue behind you is grateful.
+
+--- return1 [own] function WHO A big sister
+ ASK Bigger, he says. Then smaller. I think he made it up.
+ JOB His number is from 1 to `size`. She asks the middle of what is left, rounded down. He says `bigger` or `smaller`. Write `caught(size, answers)`. Return which answer left no number, counting from 1, or 0.
+ GIVEN size=the highest number he may pick | answers=what he said, in order
+ STARTER
+    def caught(size, answers):
+        pass
+ N>  caught(8, ["bigger", "smaller", "smaller"]) => 3
+ N>  caught(8, ["bigger", "smaller"]) => 0
+ ANSWER
+    def caught(size, answers):
+        first, last = 1, size
+        count = 0
+        for answer in answers:
+            count += 1
+            mid = (first + last) // 2
+            if answer == "bigger":
+                first = mid + 1
+            else:
+                last = mid - 1
+            if first > last:
+                return count
+        return 0
+ SLIPS calls him a liar while one number still fits | counts the answers from 0, so it is one short | lets him talk to the end before it looks
+ DONE The third answer. I knew it. I am telling Mama.
+
+--- return2 [own] function WHO A girl with matches
+ ASK Every look costs me a match. How much dark is left?
+ JOB One match shows the middle door that is left, rounded down, and rules out the wrong half. Write `left(doors, goal, matches)`. Return how many doors could still be right when the matches are gone, 0 once found.
+ GIVEN doors=how many doors, numbered from 1 | goal=the right door, maybe not there | matches=how many looks she has
+ STARTER
+    def left(doors, goal, matches):
+        pass
+ N>  left(10, 8, 1) => 5
+ N>  left(10, 8, 2) => 0
+ ANSWER
+    def left(doors, goal, matches):
+        first, last = 1, doors
+        while first <= last and matches > 0:
+            mid = (first + last) // 2
+            matches -= 1
+            if mid == goal:
+                return 0
+            if mid < goal:
+                first = mid + 1
+            else:
+                last = mid - 1
+        return last - first + 1
+ SLIPS counts the steps between the doors, not the doors | keeps looking after the last match is gone | counts the matches, not the doors
+ DONE Five doors. I can do five doors in the dark.

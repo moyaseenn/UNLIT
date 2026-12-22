@@ -1,0 +1,2602 @@
+## 65-booleans floor1
+      | print(flag == red or blue)
+   SAY   Line 1 says `red` without quotes, and nothing has that name yet.
+   MORE  A word for the sign needs quotes around it. A name has to get its value on a line above this one.
+
+## 65-booleans floor1
+      | print(flag == "red" or "blue")
+   SAY   Line 1 has `"blue"` on its own beside `or`. That is half a question, and it counts as yes.
+   MORE  Anything that is not empty and not `0` counts as yes. Write a whole question on each side.
+   STORY Your program asks only half a question, so the sign says blue.
+
+## 65-booleans floor1
+      | print(flag == "red", "blue")
+   SAY   Line 1 has a `,` in it, so two things go on the sign, `False blue`. It has room for one answer.
+   MORE  `or` makes one question out of two. A whole question stands on each side of it.
+   FIX   print(day == "Sat" or day == "Sun")
+
+## 65-booleans floor1
+      | print(flag == "red" or flag == "blue"
+   SAY   Line 1 opens a `(`, and it is never closed.
+   MORE  Each `(` needs a `)`. Here it belongs behind the last quote.
+
+## 65-booleans floor1
+      | print(flag = "red" or flag = "blue")
+   SAY   Line 1 asks with one `=`. One `=` saves a value, it asks nothing.
+   MORE  Two of them, `==`, ask if both sides are the same.
+   FIX   print(n == 5)
+   STORY Your program has only one `=` each time, and that one hangs things up.
+
+## 65-booleans floor1
+      | print("red" or "blue")
+   SAY   No line uses `flag`. So the sign says the same every night.
+   MORE  Write the name in that place. Then I look up what hangs there tonight.
+
+## 65-booleans floor1
+      | flag == "red" or flag == "blue"
+   SAY   Line 1 works out `flag == "red" or flag == …`, and then it is gone. No `print` takes it.
+   MORE  Only `print` puts something on the sign.
+
+## 65-booleans floor1
+      | print(flag is "red" or "blue")
+   SAY   Line 1 asks with the word `is`. I have a mark for that question, `==`.
+   MORE  It asks if both sides are the same.
+
+## 65-booleans floor1
+      | print(flag == "red")
+      | print(flag == "blue")
+   SAY   Lines 1 and 2 each ask a question of their own. So the sign gets 2 answers, and it has room for 1.
+   MORE  `or` makes one question out of two. A whole question stands on each side of it.
+   FIX   print(day == "Sat" or day == "Sun")
+
+## 65-booleans floor1
+      | print(red or blue)
+   SAY   Line 1 says `red` without quotes, and nothing has that name yet.
+   MORE  A word for the sign needs quotes around it. A name has to get its value on a line above this one.
+
+## 65-booleans floor2
+      | print(hour >= 9 and < 12)
+      | print(hour < 9 or >= 12)
+   SAY   The `<` on line 1 has nothing on its left. After `and` a whole new question starts.
+   MORE  Say the name again on both sides of `and`.
+   FIX   n > 2 and n < 9
+   STORY Your program says the name once, and I need a whole question each time.
+
+## 65-booleans floor2
+      | print(hour is 9 or more and less than 12)
+      | print(hour < 9 or hour >= 12)
+   SAY   Line 1 says `9 or more`. I have one mark for that, `>=`, and it stands in front of the number.
+   MORE  The `=` in it says that the number itself counts too.
+   FIX   print(n >= 5)
+
+## 65-booleans floor2
+      | print(hour >= 9 and hour < 12)
+      | print(hour < 9 and hour >= 12)
+   SAY   Line 2 joins its questions with `and`. One answer was no, so all of it was no.
+   MORE  `and` needs a yes on every side. `or` needs only one yes.
+   FIX   True and False   # False | True or False    # True
+
+## 65-booleans floor2
+      | print(hour >= 9 and hour < 12)
+      | print(False)
+   SAY   Line 2 printed `False`. The sign needs `True`.
+   MORE  Tonight `hour` is `12`.
+
+## 65-booleans floor2
+      | print(hour >= 9 and hour < 12)
+      | print(not hour >= 9 and hour < 12)
+   SAY   Line 2 works out `not hour >= 9` first, and then the rest.
+   MORE  Brackets go first, then `not`, then `and`, then `or`.
+
+## 65-booleans floor2
+      | print(hour > 9 and hour < 12)
+      | print(hour < 9 or hour > 12)
+   SAY   Line 1 asks `9 > 9 and …`. That is a no, and tonight needs a yes.
+   MORE  Ask that question yourself, out loud, with tonight's values in it.
+   STORY Your program forgets nine and twelve themselves, and then nobody is there.
+
+## 65-booleans floor2
+      | print(hour >= 9 or hour < 12)
+      | print(hour < 9 or hour >= 12)
+   SAY   Line 1 joins its questions with `or`. One yes was enough.
+   MORE  `and` needs a yes on every side. `or` needs only one yes.
+   FIX   True and False   # False | True or False    # True
+
+## 65-booleans floor2
+      | print(hour between 9 and 12)
+      | print(hour < 9 or hour >= 12)
+   SAY   Line 1 says `between`, and I do not know that word.
+   MORE  Ask two questions, one for each end, and put `and` in the middle.
+   FIX   print(n > 2 and n < 9)
+
+## 65-booleans floor2
+      | print(hour = 9 to 12)
+      | print(hour < 9 or hour >= 12)
+   SAY   Line 1 says `to`, and I do not know that word.
+   MORE  Ask two questions, one for each end, and put `and` in the middle.
+   FIX   print(n > 2 and n < 9)
+
+## 65-booleans beacon
+      | print(stamp == "SALT" and bag and box <= 20)
+   SAY   `and` never adds. Line 1 only asks about `box`, and that is `8` tonight.
+   MORE  Two numbers together need a `+` between them.
+   FIX   print(tea + milk < 9)
+   STORY Your program only weighs the box, and never asks how heavy the bag is.
+
+## 65-booleans beacon
+      | print(stamp = "SALT" and bag + box <= 20)
+   SAY   Line 1 asks with one `=`. One `=` saves a value, it asks nothing.
+   MORE  Two of them, `==`, ask if both sides are the same.
+   FIX   print(n == 5)
+
+## 65-booleans beacon
+      | print(stamp == SALT and bag + box <= 20)
+   SAY   Line 1 says `SALT` without quotes, and nothing has that name yet.
+   MORE  A word for the sign needs quotes around it. A name has to get its value on a line above this one.
+   FIX   print("tea")
+   STORY Your program leaves the quotes off, so I look for a lantern called SALT.
+
+## 65-booleans beacon
+      | print(stamp == "SALT")
+      | print(bag + box <= 20)
+   SAY   Lines 1 and 2 each ask a question of their own. So the sign gets 2 answers, and it has room for 1.
+   MORE  `and` makes one question out of two. A whole question stands on each side of it.
+   FIX   print(n > 2 and n < 9)
+
+## 65-booleans beacon
+      | print(stamp == "SALT" and bag, box <= 20)
+   SAY   Line 1 has a `,` in it, so two things go on the sign, `12 True`. It has room for one answer.
+   MORE  `and` makes one question out of two. A whole question stands on each side of it.
+   FIX   print(n > 2 and n < 9)
+
+## 65-booleans beacon
+      | print(stamp == "SALT" and (bag and box) <= 20)
+   SAY   `and` never adds. Line 1 only asks about `box`, and that is `8` tonight.
+   MORE  Two numbers together need a `+` between them.
+   FIX   print(tea + milk < 9)
+   STORY It comes out as if your program weighs each of them alone, and together they may be too much.
+
+## 65-booleans beacon
+      | print(stamp == "SALT" and bag <= 20 and box <= 20)
+   SAY   Line 1 asks about `bag` and `box` one at a time. Tonight they are `21` together.
+   MORE  Two numbers together need a `+` between them.
+   FIX   print(tea + milk < 9)
+   STORY Your program weighs each of them alone, and together they may be too much.
+
+## 65-booleans beacon
+      | print("stamp" == "SALT" and bag + box <= 20)
+   SAY   Line 1 has `"stamp"` in quotes. So I say the word, not its value.
+   MORE  Quotes mean say exactly this. Without them, a name gives its value.
+
+## 65-booleans beacon
+      | stamp == "SALT" and bag + box <= 20
+   SAY   Line 1 works out `stamp == "SALT" and bag +…`, and then it is gone. No `print` takes it.
+   MORE  Only `print` puts something on the sign.
+
+## 65-booleans beacon
+      | print(stamp is "SALT" and bag + box <= 20)
+   SAY   Line 1 asks with the word `is`. I have a mark for that question, `==`.
+   MORE  It asks if both sides are the same.
+
+## 65-booleans beacon
+      | print(stamp == "salt" and bag + box <= 20)
+   SAY   Line 1 asks for `"salt"`, and `stamp` is `"SALT"` tonight. To me those are two different words.
+   MORE  A capital and a small letter are two different letters. Compare them one by one.
+
+## 65-booleans beacon
+      | print(stamp == "SALT" and bag + box is 20 or less)
+   SAY   Line 1 says `20 or less`. I have one mark for that, `<=`, and it stands in front of the number.
+   MORE  The `=` in it says that the number itself counts too.
+   FIX   print(n <= 5)
+
+## 65-booleans beacon
+      | print(stamp == "SALT" and bag box <= 20)
+   SAY   On line 1 `bag` and `box` stand side by side, and nothing says what to do with them.
+   MORE  Two numbers together need a `+` between them.
+   FIX   print(tea + milk)
+
+## 65-booleans beacon
+      | print(stamp == "SALT" and bag + box < 20)
+   SAY   Line 1 asks `20 < 20`. That is a no.
+   MORE  `<` leaves the limit itself out. `<=` lets it in.
+   FIX   9 < 9    # False | 9 <= 9   # True
+   STORY Your program sends the tailor home, and he has exactly twenty.
+
+## 65-booleans beacon
+      | print(SALT and bag + box <= 20)
+   SAY   Line 1 says `SALT` without quotes, and nothing has that name yet.
+   MORE  A word for the sign needs quotes around it. A name has to get its value on a line above this one.
+   FIX   print("tea")
+
+## 65-conditions floor0
+      | if mast > 4
+      |     print("UP")
+      | else
+      |     print("DOWN")
+   SAY   Line 1 starts with `if` and has no `:` at its end.
+   MORE  A line that begins with `if` ends with `:`. What belongs to it stands below, further in.
+   FIX   if n > 3: |     print("big")
+
+## 65-conditions floor0
+      | if mast > 4:
+      | print("UP")
+      | else:
+      | print("DOWN")
+   SAY   Line 1 ends with `:`, and line 2 does not stand further in.
+   MORE  What belongs to the `if` starts 4 spaces further in than the `if` does.
+   FIX   if n > 3: |     print("big")
+
+## 65-conditions floor0
+      | if mast > 4:
+      |     print(UP)
+      | else:
+      |     print(DOWN)
+   SAY   Line 2 says `UP` without quotes, and nothing has that name yet.
+   MORE  A word for the sign needs quotes around it. A name has to get its value on a line above this one.
+   FIX   print("tea")
+   STORY Your program leaves the quotes off, so I look for a lantern called UP.
+
+## 65-conditions floor0
+      | if mast > 4:
+      |     print("UP")
+      |     else:
+      |     print("DOWN")
+   SAY   Line 3 says `else`, 4 spaces in. The `if` on line 1 starts at the left edge.
+   MORE  Go in front of `else` and press `Backspace` until it stands right under the `if`.
+
+## 65-conditions floor0
+      | if mast > 4:
+      |     print("UP")
+      | otherwise:
+      |     print("DOWN")
+   SAY   Line 3 says `otherwise`, and I do not know that word.
+   MORE  The word I know for that is `else`.
+   FIX   if n > 3: |     print("big") | else: |     print("small")
+
+## 65-conditions floor0
+      | If mast > 4:
+      |     print("UP")
+      | Else:
+      |     print("DOWN")
+   SAY   Line 1 says `If`. The word I know is `if`.
+   MORE  My own words have one spelling each. Compare them letter by letter.
+
+## 65-conditions floor0
+      | if mast > 4 then:
+      |     print("UP")
+      | else:
+      |     print("DOWN")
+   SAY   Line 1 starts with `if` and ends with `then`. Such a line ends with `:`.
+   MORE  Behind the `:` comes nothing else on that line. What belongs to the `if` stands below, further in.
+   FIX   if n > 3: |     print("big")
+
+## 65-conditions floor0
+      | if mast over 4:
+      |     print("UP")
+      | else:
+      |     print("DOWN")
+   SAY   Line 1 says `over`, and I do not know that word.
+   MORE  I know a mark for that, `>`.
+
+## 65-conditions floor0
+      | if mast > 4:
+      |     print("UP")
+      | else mast <= 4:
+      |     print("DOWN")
+   SAY   Line 3 asks something after `else`. `else` takes everything that is left and asks nothing.
+   MORE  So that line is only the word and its `:`, nothing in between.
+   FIX   else:
+
+## 65-conditions floor0
+      | if mast > 4:
+      |     "UP"
+      | else:
+      |     "DOWN"
+   SAY   Line 2 has no `print`, so I do not say it.
+   MORE  Only `print` puts something on the sign.
+   FIX   print("hi")
+
+## 65-conditions floor0
+      | if mast > 4:
+      |     UP
+      | else:
+      |     DOWN
+   SAY   Line 2 has a word on it and no `print`, so I do not say it.
+   MORE  Tell me to say it. The words stand between two quotes.
+   FIX   print("hi")
+
+## 65-conditions floor0
+      | if mast >= 4:
+      |     print("UP")
+      | else:
+      |     print("DOWN")
+   SAY   Line 1 asks `4 >= 4`. That is a yes, so I took that road.
+   MORE  `>=` lets the limit itself in. `>` leaves it out.
+   FIX   9 > 9    # False | 9 >= 9   # True
+   STORY Your program lifts it for the singing boat too, and exactly 4 fits under.
+
+## 65-conditions floor0
+      | if mast < 4:
+      |     print("UP")
+      | else:
+      |     print("DOWN")
+   SAY   Line 1 asks `9 < 4`. That is a no, so I took the other road.
+   MORE  `<` asks if the left side is smaller. Read the line with the values in it.
+   STORY Your program lifts it for the low boats and lets the tall ship wait.
+
+## 65-conditions floor0
+      | if "mast" > 4:
+      |     print("UP")
+      | else:
+      |     print("DOWN")
+   SAY   Line 1 has `mast` in quotes, so I take the word, and not what is in it.
+   MORE  Without the quotes, a name gives its value.
+   FIX   print(age > 5)
+
+## 65-conditions floor0
+      | mast > 4 = "UP"
+   SAY   Line 1 has `mast > 4` on the left of `=`. Only a name can stand there.
+   MORE  Work out on the right, and save under one name on the left.
+   FIX   total = a + b
+
+## 65-conditions floor0
+      | if mast > 4:
+      |     print("UP")
+      | print("DOWN")
+   SAY   Line 3 runs on every road, also after the yes on line 1.
+   MORE  How far in a line stands decides when it runs. Four spaces at its start push it in.
+
+## 65-conditions floor0
+      | if mast = 4:
+      |     print("UP")
+      | else:
+      |     print("DOWN")
+   SAY   Line 1 asks its question with one `=`. One `=` saves a value, and I cannot save inside a question.
+   MORE  Two of them, `==`, ask if both sides are the same.
+   FIX   if n == 5:
+   STORY Your program has only a `=`, and that one never asks anything.
+
+## 65-conditions floor0
+      | print("UP" if mast more than 4)
+   SAY   Line 1 says `more`, and I do not know that word.
+   MORE  I know a mark for that, `>`.
+
+## 65-conditions floor0
+      | if mast > 4:
+      |     print("UP")
+   SAY   The question got a no tonight, and no line is there for that. The sign needs `DOWN`.
+   MORE  `else` takes everything that is left.
+
+## 65-conditions floor1
+      | if mast > 4:
+      |     print("UP")
+      |     print("HOLD THE CAT")
+      |     print("CLUNK")
+   SAY   Line 4 belongs to the `if` above it, so it runs only on that road.
+   MORE  How far in a line stands decides when it runs. `Backspace` at its start takes it back.
+   STORY Your program pushes the CLUNK in, so small boats hear nothing and Grandpa wakes up.
+
+## 65-conditions floor1
+      | if mast > 4:
+      |     print("UP")
+      | print("HOLD THE CAT")
+      | print("CLUNK")
+   SAY   Line 3 does not belong to the `if` above it, so it runs on every road.
+   MORE  How far in a line stands decides when it runs. Four spaces at its start push it in.
+   STORY Your program leaves the cat at the edge, so she is held all night.
+
+## 65-conditions floor1
+      | if mast > 4:
+      |     print("UP")
+      |         print("HOLD THE CAT")
+      | print("CLUNK")
+   SAY   Line 3 stands too far to the right.
+   MORE  Go in front of `print` and press `Backspace` until it stands right under the first letter of line 2.
+
+## 65-conditions floor1
+      | if mast > 4:
+      |     print("UP")
+      |     print("HOLD THE CAT")
+      | else:
+      |     print("CLUNK")
+   SAY   Line 5 belongs to the `else` above it, so it runs only on that road.
+   MORE  How far in a line stands decides when it runs. `Backspace` at its start takes it back.
+   STORY Your program gives the CLUNK to the small boats only.
+
+## 65-conditions floor1
+      | if mast > 4:
+      |     print("UP", "HOLD THE CAT")
+      | print("CLUNK")
+   SAY   The words are right. On the sign they need 3 lines, and you have 2.
+   MORE  One `print` makes one line. A new line needs a `print` of its own.
+
+## 65-conditions floor1
+      | if mast > 4:
+      |     print("UP")
+      |     print("HOLD THE CAT")
+      |  print("CLUNK")
+   SAY   Line 4 starts 1 space in. The lines above it start at 0 or 4.
+   MORE  Go in front of `print` and press `Backspace` until it stands right under the first letter of line 1.
+
+## 65-conditions floor1
+      | if mast > 4:
+      |     print("UP")
+      |     print("HOLD THE CAT")
+      |   print("CLUNK")
+   SAY   Line 4 starts 2 spaces in. The lines above it start at 0 or 4.
+   MORE  Go in front of `print` and press `Backspace` until it stands right under the first letter of line 1.
+
+## 65-conditions floor1
+      | if mast > 4:
+      |     print("UP")
+      |   print("HOLD THE CAT")
+      | print("CLUNK")
+   SAY   Line 3 starts 2 spaces in. The lines above it start at 0 or 4.
+   MORE  Go in front of `print` and press the space bar until it stands right under the first letter of line 2.
+
+## 65-conditions floor1
+      | if mast > 4:
+      | print("UP")
+      | print("HOLD THE CAT")
+      | print("CLUNK")
+   SAY   Line 1 ends with `:`, and line 2 does not stand further in.
+   MORE  What belongs to the `if` starts 4 spaces further in than the `if` does.
+   FIX   if n > 3: |     print("big")
+   STORY Your program pushes nothing in, so the `if` has no road at all.
+
+## 65-conditions floor1
+      | if mast > 4:
+      |     print("UP HOLD THE CAT")
+      | print("CLUNK")
+   SAY   The words are right. On the sign they need 3 lines, and you have 2.
+   MORE  One `print` makes one line. A new line needs a `print` of its own.
+
+## 65-conditions floor1
+      | if mast > 4:
+      |     print("UP")
+      |     print("HOLD THE CAT")
+   SAY   The sign has 3 lines, and I printed 2. `CLUNK` is missing after `HOLD THE CAT`.
+   MORE  Point at each line of the sign and find the `print` that makes it.
+
+## 65-conditions floor2
+      | if mast > 8:
+      |     print("UP")
+      | if mast > 4:
+      |     print("HALF")
+      | else:
+      |     print("DOWN")
+   SAY   The `if` on line 3 asks again, even when the one above it said yes.
+   MORE  `elif` asks only when everything above it said no.
+   STORY Your program starts over with a second `if`, so a tall ship hears two words.
+
+## 65-conditions floor2
+      | if mast > 4:
+      |     print("HALF")
+      | elif mast > 8:
+      |     print("UP")
+      | else:
+      |     print("DOWN")
+   SAY   Line 1 said yes first, so I never asked the questions below it.
+   MORE  I take the first yes. Put the question that is hardest to pass at the top.
+   STORY Your program asks the wide question first, so nothing is ever tall.
+
+## 65-conditions floor2
+      | if mast > 8:
+      |     print("UP")
+      | else if mast > 4:
+      |     print("HALF")
+      | else:
+      |     print("DOWN")
+   SAY   Line 3 says `else if`. I know those two as one word, `elif`.
+   MORE  `elif` asks a new question when the one above said no.
+   FIX   elif n < 10:
+
+## 65-conditions floor2
+      | if mast > 8:
+      |     print("UP")
+      | elseif mast > 4:
+      |     print("HALF")
+      | else:
+      |     print("DOWN")
+   SAY   Line 3 says `elseif`, and I do not know that word.
+   MORE  The word I know for that is `elif`.
+   FIX   elif n > 3:
+
+## 65-conditions floor2
+      | if mast > 8:
+      |     print("UP")
+      | elif mast > 4
+      |     print("HALF")
+      | else:
+      |     print("DOWN")
+   SAY   Line 3 starts with `elif` and has no `:` at its end.
+   MORE  A line that begins with `elif` ends with `:`. What belongs to it stands below, further in.
+   FIX   elif n > 3:
+
+## 65-conditions floor2
+      | if mast > 8:
+      |     print("UP")
+      | else mast > 4:
+      |     print("HALF")
+      | else:
+      |     print("DOWN")
+   SAY   Line 3 asks something after `else`. `else` takes everything that is left and asks nothing.
+   MORE  A question of its own needs `elif`.
+   FIX   elif n < 10:
+
+## 65-conditions floor2
+      | if mast > 8:
+      |     print("UP")
+      | elif mast > 4 and < 8:
+      |     print("HALF")
+      | else:
+      |     print("DOWN")
+   SAY   The `<` on line 3 has nothing on its left. After `and` a whole new question starts.
+   MORE  Say the name again on both sides of `and`.
+   FIX   n > 2 and n < 9
+
+## 65-conditions floor2
+      | if mast > 8:
+      |     print("UP")
+      | elif:
+      |     print("HALF")
+      | else:
+      |     print("DOWN")
+   SAY   Line 3 says `elif` and asks nothing. The question stands between `elif` and `:`.
+   MORE  When there is nothing left to ask, the word is `else`.
+   FIX   elif n > 3:
+
+## 65-conditions floor2
+      | if mast > 8:
+      |     print("UP")
+      | elif mast > 4 and mast < 8:
+      |     print("HALF")
+      | else:
+      |     print("DOWN")
+   SAY   Line 3 asks `8 < 8`. That is a no, so I took the other road.
+   MORE  `<` leaves the limit itself out. `<=` lets it in.
+   FIX   9 < 9    # False | 9 <= 9   # True
+
+## 65-conditions floor2
+      | if mast > 8:
+      |     print("UP")
+      | else:
+      |     print("HALF")
+      | else:
+      |     print("DOWN")
+   SAY   Line 1 has an `else` already, on line 3. Line 5 is a second one.
+   MORE  `else` takes everything that is left, so there is only one. A question of its own needs `elif`.
+
+## 65-conditions floor2
+      | if mast > 8:
+      |     print("UP")
+      | elif mast < 8:
+      |     print("HALF")
+      | else:
+      |     print("DOWN")
+   SAY   Line 3 asks `mast < 8`, tonight `4 < 8`. That is a yes. Down the other road, tonight comes out right.
+   MORE  Ask that question yourself, out loud, with tonight's values in it.
+
+## 65-conditions floor2
+      | if mast > 8:
+      |     print("UP")
+      | elif mast = 4:
+      |     print("HALF")
+      | else:
+      |     print("DOWN")
+   SAY   Line 3 asks its question with one `=`. One `=` saves a value, and I cannot save inside a question.
+   MORE  Two of them, `==`, ask if both sides are the same.
+   FIX   if n == 5:
+
+## 65-conditions floor2
+      | if mast > 8:
+      |     print("UP")
+      | elif mast > 4:
+      |     print("HALF")
+      | else mast:
+      |     print("DOWN")
+   SAY   Line 5 asks something after `else`. `else` takes everything that is left and asks nothing.
+   MORE  So that line is only the word and its `:`, nothing in between.
+   FIX   else:
+
+## 65-conditions beacon
+      | if fog == "True":
+      |     print("WAIT")
+      | elif mast > 4:
+      |     print("UP")
+      | else:
+      |     print("DOWN")
+      | print("CLUNK")
+   SAY   Line 1 has `"True"` in quotes. That is a text that looks like `True`, and not `True` itself.
+   MORE  `True` and `False` stand without quotes.
+
+## 65-conditions beacon
+      | if fog = True:
+      |     print("WAIT")
+      | elif mast > 4:
+      |     print("UP")
+      | else:
+      |     print("DOWN")
+      | print("CLUNK")
+   SAY   Line 1 asks its question with one `=`. One `=` saves a value, and I cannot save inside a question.
+   MORE  Two of them, `==`, ask if both sides are the same.
+   FIX   if n == 5:
+
+## 65-conditions beacon
+      | if "fog":
+      |     print("WAIT")
+      | elif mast > 4:
+      |     print("UP")
+      | else:
+      |     print("DOWN")
+      | print("CLUNK")
+   SAY   Line 1 has `"fog"` in quotes. So I say the word, not its value.
+   MORE  Quotes mean say exactly this. Without them, a name gives its value.
+
+## 65-conditions beacon
+      | if mast > 4:
+      |     print("UP")
+      | elif fog:
+      |     print("WAIT")
+      | else:
+      |     print("DOWN")
+      | print("CLUNK")
+   SAY   Line 1 said yes first, so I never asked the questions below it.
+   MORE  I take the first yes. Put the question that is hardest to pass at the top.
+   STORY Your program asks the mast first, so a tall ship sails straight into the fog.
+
+## 65-conditions beacon
+      | if fog:
+      |     print("WAIT")
+      | elif mast > 4:
+      |     print("UP")
+      | else:
+      |     print("DOWN")
+      |     print("CLUNK")
+   SAY   The sign has 2 lines, and I printed 1. `CLUNK` is missing after `UP`.
+   MORE  Point at each line of the sign and find the `print` that makes it.
+   STORY Your program pushes the CLUNK in, so only the small ones hear it.
+
+## 65-conditions beacon
+      | if fog:
+      |     print("WAIT")
+      | if mast > 4:
+      |     print("UP")
+      | else:
+      |     print("DOWN")
+      | print("CLUNK")
+   SAY   The `if` on line 3 asks again, even when the one above it said yes.
+   MORE  `elif` asks only when everything above it said no.
+   STORY Your program says wait, and then it opens all the same.
+
+## 65-conditions beacon
+      | fog = True
+      | if fog:
+      |     print("WAIT")
+      | elif mast > 4:
+      |     print("UP")
+      | else:
+      |     print("DOWN")
+      | print("CLUNK")
+   SAY   Line 1 puts `True` into `fog` every night. What hangs there tonight is gone.
+   MORE  `fog` has its value before I start. Take line 1 out, and I use that one.
+
+## 65-conditions beacon
+      | if there is fog:
+      |     print("WAIT")
+      | elif mast > 4:
+      |     print("UP")
+      | else:
+      |     print("DOWN")
+      | print("CLUNK")
+   SAY   Line 1 says `there`, and nothing has that name.
+   MORE  `fog` is a yes or a no already. The name alone is the whole question.
+   FIX   if rain:
+
+## 65-conditions beacon
+      | if fog:
+      |     print("WAIT")
+      | else:
+      |     if mast > 4:
+      |     print("UP")
+      |     else:
+      |     print("DOWN")
+      | print("CLUNK")
+   SAY   Line 4 ends with `:`, and line 5 does not stand further in.
+   MORE  What belongs to the `if` starts 4 spaces further in than the `if` does.
+   FIX   if n > 3: |     print("big")
+
+## 65-conditions beacon
+      | if foggy:
+      |     print("WAIT")
+      | elif mast > 4:
+      |     print("UP")
+      | else:
+      |     print("DOWN")
+      | print("CLUNK")
+   SAY   Line 1 says `foggy`. Nothing has that name. There is a `fog`.
+   MORE  Put the two side by side and compare them letter by letter.
+
+## 65-sequences floor0
+      | print(shirts, peg)
+      | print(shirts, peg - 1)
+   SAY   Line 1 has a `,` between `shirts` and `peg`, so I take both, side by side.
+   MORE  Which one you take out of a row stands in `[ ]`, right behind the name of the row.
+   FIX   print(cups[2])
+
+## 65-sequences floor0
+      | print(shirts[peg])
+      | print(shirts[peg] - 1)
+   SAY   Line 2 works out `"Nura" - 1`. That is a text and a number, and `-` needs numbers.
+   MORE  The `-` belongs to the place, so it stands inside of the `[ ]`.
+   FIX   print(cups[n - 1])
+
+## 65-sequences floor0
+      | print(shirts(peg))
+      | print(shirts(peg - 1))
+   SAY   Line 1 puts `( )` after `shirts`. That is not how something is taken out of `shirts`.
+   MORE  Square brackets take one thing out, `row[0]`.
+
+## 65-sequences floor0
+      | print(shirts[2])
+      | print(shirts[1])
+   SAY   The `2` on line 1 is typed in. `peg` changes every night, and no line uses it.
+   MORE  Write the name in that place. Then I look up what hangs there tonight.
+   STORY Your program types tonight's peg, so it looks at the same pegs every night.
+
+## 65-sequences floor0
+      | print(peg)
+      | print(peg - 1)
+   SAY   Line 1 uses `peg`, and tonight that is `2`. The sign needs `Nura`.
+   MORE  `shirts` hangs up there tonight, and no line uses it. See what the order says about it.
+
+## 65-sequences floor0
+      | print(shirts[peg]
+      | print(shirts[peg - 1]
+   SAY   Lines 1 and 2 open a `(`, and none of them closes it.
+   MORE  Each `(` needs a `)`. Count both kinds from left to right.
+
+## 65-sequences floor0
+      | print([peg])
+      | print([peg - 1])
+   SAY   Line 1 printed a whole row at once, `[2]`. The sign needs `Nura`.
+   MORE  A number in `[ ]` behind the name takes one of them out.
+
+## 65-sequences floor0
+      | print(shirts.peg)
+      | print(shirts.peg - 1)
+   SAY   Line 1 asks a list for `.peg`. A list has no such tool.
+   MORE  Which one you take out of a row stands in `[ ]`, right behind the name of the row.
+   FIX   print(cups[2])
+
+## 65-sequences floor0
+      | print(shirts peg)
+      | print(shirts peg - 1)
+   SAY   On line 1 `shirts` and `peg` stand side by side, and nothing says what to do with them.
+   MORE  Which one you take out of a row stands in `[ ]`, right behind the name of the row.
+   FIX   print(cups[2])
+
+## 65-sequences floor0
+      | print(shirts[peg])
+      | print(shirts[peg - 2])
+   SAY   Line 2 looks in place `0` and finds `"Bo"`. That is one place too early.
+   MORE  Places start at `0`. The first thing is in place `0`, the second in place `1`.
+
+## 65-sequences floor0
+      | print("shirts[peg]")
+      | print("shirts[peg - 1]")
+   SAY   Line 1 has `shirts[peg]` between the quotes. So I say the words, and look nothing up.
+   MORE  Quotes mean say exactly this. What has a value stands outside of them.
+
+## 65-sequences floor0
+      | print(peg[shirts])
+      | print(peg[shirts] - 1)
+   SAY   Line 1 looks for a place in `2`. That is a number, and it has no places.
+   MORE  First comes the row. Which one you take out of it stands behind it, in `[ ]`.
+   FIX   print(cups[2])
+
+## 65-sequences floor0
+      | print(shirts[peg])
+      | print(shirts[peg + 1])
+   SAY   Line 2 works out `2 + 1` and gets `3`.
+   MORE  Say the sum in words first. The mark on the line has to say the same.
+   STORY Your program takes the shirt after it, not the one before.
+
+## 65-sequences floor0
+      | shirts[peg]
+      | shirts[peg - 1]
+   SAY   Line 1 works out `shirts[peg]`, and then it is gone. No `print` takes it.
+   MORE  Only `print` puts something on the sign.
+
+## 65-sequences floor0
+      | print(shirts)
+      | print(shirts)
+   SAY   Line 1 printed a whole row at once, `['Bo', 'Wen', 'Nura', 'Do…`. The sign needs `Nura`.
+   MORE  A number in `[ ]` behind the name takes one of them out.
+
+## 65-sequences floor0
+      | print(shirts["peg"])
+      | print(shirts["peg" - 1])
+   SAY   Line 1 has `peg` in quotes, so I take the word, and not what is in it.
+   MORE  Without the quotes, a name gives its value.
+   FIX   print(age > 5)
+
+## 65-sequences floor0
+      | print(shirts[peg])
+      | print(shirts[peg before])
+   SAY   Line 2 says `before`, and I do not know that word.
+   MORE  I only know the words you have seen here. Look for the one that fits.
+
+## 65-sequences floor0
+      | print(shirts[peg])
+      | print(shirts[peg])
+   SAY   Line 2 looks in place `2` and finds `"Nura"`. That is one place too late.
+   MORE  Places start at `0`. The first thing is in place `0`, the second in place `1`.
+   STORY Your program looks at the same peg twice.
+
+## 65-sequences floor0
+      | print(peg 2)
+      | print(peg 1)
+   SAY   On line 1 two things stand side by side with nothing between them, `peg 2`.
+   MORE  Things in brackets need a `,` between them. To join two texts, use `+`.
+   FIX   print("Tea for", guest)
+
+## 65-sequences floor1
+      | print(shirts)
+      | print(name in shirts)
+   SAY   Line 1 gives all of it, `['Wen', 'Bo', 'Dov']`. How many there are was needed.
+   MORE  -
+   STORY Your program puts the whole row on the sign, and nobody asked for that.
+
+## 65-sequences floor1
+      | print(len)
+      | print(name in shirts)
+   SAY   Line 1 printed `<built-in function len>`. That is `len` itself, and not what it gives back.
+   MORE  What it works on stands right behind it, between `(` and `)`.
+   FIX   print(len("lamp"))
+
+## 65-sequences floor1
+      | print(len shirts)
+      | print(name in shirts)
+   SAY   Line 1 says `len` without parentheses. What it works on has to stand between `(` and `)`.
+   MORE  Right behind its name comes a `(`, then what it works on, then a `)`.
+   FIX   len("lamp")   # 4
+
+## 65-sequences floor1
+      | print(len[shirts])
+      | print(name in shirts)
+   SAY   Line 1 puts `[ ]` behind `len`. It needs `( )`.
+   MORE  Square brackets take one thing out of a row. Parentheses run something.
+   FIX   print("tea")
+
+## 65-sequences floor1
+      | print(len("shirts"))
+      | print(name in shirts)
+   SAY   Line 1 has `"shirts"` in quotes. So I say the word, not its value.
+   MORE  Quotes mean say exactly this. Without them, a name gives its value.
+
+## 65-sequences floor1
+      | print(len(shirts))
+      | print(name in "shirts")
+   SAY   Line 2 has `"shirts"` in quotes. So I say the word, not its value.
+   MORE  Quotes mean say exactly this. Without them, a name gives its value.
+
+## 65-sequences floor1
+      | print(len(shirts))
+      | print("name" in shirts)
+   SAY   Line 2 has `"name"` in quotes. So I say the word, not its value.
+   MORE  Quotes mean say exactly this. Without them, a name gives its value.
+   STORY Your program has quotes round it, so I look for somebody called name.
+
+## 65-sequences floor1
+      | print(len(shirts))
+      | print(shirts in name)
+   SAY   Line 2 looks for all of `shirts` inside `name`. That is the wrong way round.
+   MORE  First comes what you look for, then `in`, then the row you look in.
+
+## 65-sequences floor1
+      | print(len(shirts))
+      | print(name == shirts)
+   SAY   Line 2 asks `"Bo" == ["Wen", "Bo", "Dov"]`. That is a no.
+   MORE  `==` asks if the two sides are the same. `in` asks if the left side is somewhere in the right one.
+   STORY Your program asks if one person is the whole row, and nobody is.
+
+## 65-sequences floor1
+      | print(3)
+      | print(True)
+   SAY   No line uses `shirts` or `name`. So the sign says the same every night.
+   MORE  Write the name in that place. Then I look up what hangs there tonight.
+
+## 65-sequences floor1
+      | print(count(shirts))
+      | print(name in shirts)
+   SAY   Line 1 says `count`, and I do not know that word.
+   MORE  The word I know for that is `len`. What it counts stands right behind it, in `( )`.
+   FIX   print(len(cups))
+
+## 65-sequences floor1
+      | print(len(shirts))
+      | print(in shirts)
+   SAY   The `in` on line 2 has nothing on its left. It works with what stands on both sides.
+   MORE  Put the missing value there, or take the mark out.
+
+## 65-sequences floor1
+      | len(shirts)
+      | name in shirts
+   SAY   Line 1 works out `len(shirts)`, and then it is gone. No `print` takes it.
+   MORE  Only `print` puts something on the sign.
+
+## 65-sequences floor1
+      | print(len(shirts))
+      | print(name is in shirts)
+   SAY   Line 2 says `is in`. One of the two is enough for me, `in`.
+   MORE  `in` asks if something is there.
+   FIX   print("tea" in cups)
+
+## 65-sequences floor1
+      | print(len(shirts))
+      | print(shirts[name])
+   SAY   Line 2 asks the list for place `"Bo"`. That is a text, and places are whole numbers.
+   MORE  To ask if something is in a row, put `in` between the two.
+   FIX   print("tea" in cups)
+
+## 65-sequences floor1
+      | print(shirts.len)
+      | print(name in shirts)
+   SAY   Line 1 asks a list for `.len`. A list has no such tool.
+   MORE  `len()` stands in front, `len(row)`, and not behind a dot.
+
+## 65-sequences floor1
+      | print(len(shirts))
+      | if name in shirts:
+      |     print(True)
+   SAY   The sign has 2 lines, and I printed 1. `False` is missing after `3`.
+   MORE  Point at each line of the sign and find the `print` that makes it.
+
+## 65-sequences floor1
+      | print(len(shirts) + 1)
+      | print(name in shirts)
+   SAY   Line 1 gets `4` from `len(shirts) + 1`. That is one too many.
+   MORE  Write down the first and the last one you need, and count them with a finger.
+
+## 65-sequences floor2
+      | print(shirts[-1])
+      | print(shirts[1:3])
+   SAY   Line 2 stops before place `3` every night, and `shirts` is not always this long.
+   MORE  Counted from the end, `-1` is the last place, however long the row is.
+
+## 65-sequences floor2
+      | print(shirts[last])
+      | print(shirts[1:-1])
+   SAY   Line 1 asks for place `last`, and nothing has that name.
+   MORE  Counted from the end, the last place is `-1`.
+
+## 65-sequences floor2
+      | print(shirts[-1])
+      | print(shirts[1:])
+   SAY   Line 2 cuts out `shirts[1:]` and gets `['Dov', 'Wen', 'Nura']`.
+   MORE  `[a:b]` starts at place `a` and stops one before place `b`. Places start at `0`.
+   FIX   "lamp"[0:2]   # "la"
+
+## 65-sequences floor2
+      | print(shirts[-1])
+      | print(shirts[1,-1])
+   SAY   Line 2 has a `,` between the two places. From one place to another is written with `:`.
+   MORE  I start at the first of the two and stop right before the second.
+   FIX   row[1:3]
+
+## 65-sequences floor2
+      | print(shirts[4])
+      | print(shirts[1:-1])
+   SAY   Line 1 asks for place `4`. The list has 4 things, so its last place is `3`.
+   MORE  Places start at `0`. The number of things is always one more than the last place.
+
+## 65-sequences floor2
+      | print(shirts[-1])
+      | print(shirts[2:-1])
+   SAY   Line 2 cuts out `shirts[2:-1]` and gets `['Wen']`.
+   MORE  `[a:b]` starts at place `a` and stops one before place `b`. Places start at `0`.
+   FIX   "lamp"[0:2]   # "la"
+
+## 65-sequences floor2
+      | print(shirts[-1])
+      | print(shirts[1-3])
+   SAY   Line 2 takes the one in place `-2` and gets `Wen`. The sign needs `['Dov', 'Wen']`.
+   MORE  Places count from `0`, and `-1` is the last one. Say in words which one you mean, then count to it.
+
+## 65-sequences floor2
+      | print(shirts[1:-1])
+      | print(shirts[-1])
+   SAY   Line 2 prints too late. What I print first stands first.
+   MORE  Put the lines in the order the sign has.
+
+## 65-sequences floor2
+      | print(shirts[-1])
+      | print(shirts[1])
+      | print(shirts[2])
+   SAY   Line 2 takes the one in place `1` and gets `Dov`. The sign needs `['Dov', 'Wen']`.
+   MORE  Places count from `0`, and `-1` is the last one. Say in words which one you mean, then count to it.
+
+## 65-sequences floor2
+      | print(shirts[-1])
+      | print(shirts[0:-1])
+   SAY   Line 2 cuts out `shirts[0:-1]` and gets `['Bo', 'Dov', 'Wen']`.
+   MORE  `[a:b]` starts at place `a` and stops one before place `b`. Places start at `0`.
+   FIX   "lamp"[0:2]   # "la"
+   STORY Your program starts at 0, and the first one is soaked.
+
+## 65-sequences floor2
+      | print(shirts[0])
+      | print(shirts[1:-1])
+   SAY   Line 1 takes the first one, `"Bo"`.
+   MORE  `[0]` is the first, and `[-1]` is the last.
+
+## 65-sequences floor2
+      | print(shirts[len(shirts)])
+      | print(shirts[1:-1])
+   SAY   Line 1 asks for place `4`. The list has 4 things, so its last place is `3`.
+   MORE  Places start at `0`. The number of things is always one more than the last place.
+   STORY Your program walks one peg past the end, where nothing hangs.
+
+## 65-sequences floor2
+      | print(shirts(-1))
+      | print(shirts(1:-1))
+   SAY   Line 2 cuts `shirts` with `( )`. A piece is taken out with `[ ]`.
+   MORE  So that is `shirts[1:-1]`.
+
+## 65-sequences floor2
+      | print(shirts[-1])
+      | print(shirts[1:-2])
+   SAY   Line 2 cuts out `shirts[1:-2]` and gets `['Dov']`.
+   MORE  `[a:b]` starts at place `a` and stops one before place `b`. Places start at `0`.
+   FIX   "lamp"[0:2]   # "la"
+   STORY Your program stops one too early, so a dry shirt is missing.
+
+## 65-sequences floor2
+      | print(shirts[1])
+      | print(shirts[1:-1])
+   SAY   Line 1 always takes place `1`. Where the last one stands changes with how long the row is.
+   MORE  `[-1]` is the last one, however long the row is.
+
+## 65-sequences beacon
+      | print(shirts - lost)
+      | print("N" in shirts)
+   SAY   Line 1 works out `["Bo", "Wen", ""… - 1`. That is a list and a number, and `-` needs a number on both sides.
+   MORE  `len(shirts)` is a number. It says how many are in there.
+   FIX   len(cups) - 1
+
+## 65-sequences beacon
+      | print(len(shirts) - lost)
+      | print("N" in shirts)
+   SAY   Line 2 asks `"N" in shirts`, tonight `"N" in ["Bo", "Wen", "N"…`. That is a yes, and tonight needs a no.
+   MORE  Ask that question yourself, out loud, with tonight's values in it.
+   STORY Your program looks for it in the whole row, the ones in the harbor too.
+
+## 65-sequences beacon
+      | print(len(shirts) - lost)
+      | print(N in shirts)
+   SAY   Line 2 says `N` without quotes, and nothing has that name yet.
+   MORE  A word for the sign needs quotes around it. A name has to get its value on a line above this one.
+   FIX   print("tea")
+
+## 65-sequences beacon
+      | print(len(shirts - lost))
+      | print("N" in shirts)
+   SAY   Line 1 works out `["Bo", "Wen", ""… - 1`. That is a list and a number, and `-` needs a number on both sides.
+   MORE  `len(shirts)` is a number. It says how many are in there.
+   FIX   len(cups) - 1
+
+## 65-sequences beacon
+      | print(len(shirts) - lost)
+      | print("N" in shirts[0:lost])
+   SAY   Line 2 asks `"N" in shirts[0:lost]`, tonight `"N" in ["Bo"]`. That is a no, and tonight needs a yes.
+   MORE  Ask that question yourself, out loud, with tonight's values in it.
+
+## 65-sequences beacon
+      | print(len(shirts) - lost)
+      | print("N" in shirts[:-lost])
+   SAY   Tonight `lost` is `0`. On line 2, `[:-0]` stops before the very first one, so nothing is left.
+   MORE  Counted from the front, the end is right every night. `len()` says how many there are.
+   STORY It comes out as if your program cuts at 0 on a calm night, and then nothing is left.
+
+## 65-sequences beacon
+      | print(len(shirts))
+      | print("N" in shirts)
+   SAY   Line 1 works out `len(["Bo", "Wen", "N"…)` and gets `4`. The sign needs `3`.
+   MORE  `lost` hangs up there tonight, and no line uses it. See what the order says about it.
+   STORY It comes out as if your program forgets that the wind took any.
+
+## 65-sequences beacon
+      | print(len(shirts) - lost)
+      | print("N" in shirts[0:len(shirts) - lost - 1])
+   SAY   Line 2 cuts out `shirts[0:len(shirts) - lost -…` and gets `["Bo", "Wen"]`.
+   MORE  `[a:b]` starts at place `a` and stops one before place `b`. Places start at `0`.
+   FIX   "lamp"[0:2]   # "la"
+   STORY It comes out as if your program stops one early, and I already stop before the number.
+
+## 65-sequences beacon
+      | print(len(shirts) - lost)
+      | print("N" in shirts[len(shirts) - lost])
+   SAY   Line 2 asks `"N" in shirts[len(shirts) - l…`, tonight `"N" in "Dov"`. That is a no, and tonight needs a yes.
+   MORE  Ask that question yourself, out loud, with tonight's values in it.
+
+## 65-sequences beacon
+      | print(len(shirts) - lost)
+      | print("N" in shirts[lost:])
+   SAY   Line 2 starts at place `lost` and goes on to the end. So the first ones are left out.
+   MORE  In front of the `:` stands where I start, and behind it where I stop.
+   FIX   "lamp"[0:2]   # "la"
+   STORY It comes out as if your program looks for it in the whole row, the ones in the harbor too.
+
+## 65-sequences beacon
+      | print(len(shirts) - lost)
+      | print("N")
+   SAY   Line 2 printed `N`, tonight and every other night. The nights are not the same.
+   MORE  What you are given changes from night to night. A typed value does not.
+
+## 65-loops floor0
+      | for bells:
+      |     print(bell)
+      | print("QUIET")
+   SAY   Line 1 says `for` and then only `bells`. There are two names, with `in` between them.
+   MORE  First a new name for the one that is in my hand, then `in`, then the row.
+   FIX   for cup in cups:
+
+## 65-loops floor0
+      | for bell in bells:
+      | print(bell)
+      | print("QUIET")
+   SAY   Line 1 ends with `:`, and line 2 does not stand further in.
+   MORE  What belongs to the `for` starts 4 spaces further in than the `for` does.
+   FIX   for name in names: |     print(name)
+
+## 65-loops floor0
+      | for bell in bells:
+      |     print(bells)
+      | print("QUIET")
+   SAY   Line 2 takes `bells`, and that is all of them. `bell` is one of them.
+   MORE  Every time round, `bell` is the next one. Work with that.
+   STORY Your program shows the whole row every time, not the one in my hand.
+
+## 65-loops floor0
+      | for bell in bells:
+      |     print(bell)
+      |     print("QUIET")
+   SAY   Line 3 is inside the loop, so I printed twice, once in every round it came by.
+   MORE  Below the loop, level with its first word, a line runs once, when the loop is done.
+   STORY Your program pushes QUIET in, so it is quiet after every single bell.
+
+## 65-loops floor0
+      | print(bells)
+      | print("QUIET")
+   SAY   Line 1 printed a whole row at once, `['DING', 'DONG']`. The sign needs `DING`.
+   MORE  Printed whole, a list shows its brackets, commas and quotes. A loop prints the things one by one.
+
+## 65-loops floor0
+      | for bell in bells:
+      |     print("bell")
+      | print("QUIET")
+   SAY   Line 2 has `"bell"` in quotes. So I say the word, not its value.
+   MORE  Quotes mean say exactly this. Without them, a name gives its value.
+   STORY Your program has quotes round it, so every bell says bell.
+
+## 65-loops floor0
+      | for bell in "bells":
+      |     print(bell)
+      | print("QUIET")
+   SAY   Line 1 has `"bells"` in quotes. So I say the word, not its value.
+   MORE  Quotes mean say exactly this. Without them, a name gives its value.
+   STORY Your program has quotes round it, so it rings the letters of the word.
+
+## 65-loops floor0
+      | for i in bells:
+      |     print(bell)
+      | print("QUIET")
+   SAY   Line 2 says `bell`, and nothing has that name. In this loop, each one is called `i`.
+   MORE  The name behind `for` stands for the next one in every round. Use that one.
+
+## 65-loops floor0
+      | print(bells[0])
+      | print(bells[1])
+      | print("QUIET")
+   SAY   The sign has 4 lines, and I printed 3. `DING` is missing after `DING`.
+   MORE  Point at each line of the sign and find the `print` that makes it.
+
+## 65-loops floor0
+      | for bell in bells:
+      |     print(bell)
+      | print(QUIET)
+   SAY   Line 3 says `QUIET` without quotes, and nothing has that name yet.
+   MORE  A word for the sign needs quotes around it. A name has to get its value on a line above this one.
+   FIX   print("tea")
+   STORY Your program leaves the quotes off, so I look for a lantern called QUIET.
+
+## 65-loops floor0
+      | for each bell in bells:
+      |     print(bell)
+      | print("QUIET")
+   SAY   Line 1 has a `for` and no `in` after the name.
+   MORE  A `for` names one thing, then says `in`, then names the row it walks through.
+   FIX   for name in names:
+
+## 65-loops floor0
+      | for bell in bells:
+      |     bell
+      | print("QUIET")
+   SAY   Line 2 says `bell`, and then it is gone. No `print` takes it.
+   MORE  Only `print` puts something on the sign.
+
+## 65-loops floor0
+      | for bell in len(bells):
+      |     print(bell)
+      | print("QUIET")
+   SAY   The `for` on line 1 walks through `len(bells)`. That is a number, and there is nothing in it to walk through.
+   MORE  Behind `in` stands the row itself, with the things in it.
+
+## 65-loops floor0
+      | for bells in bell:
+      |     print(bell)
+      | print("QUIET")
+   SAY   Line 1 has the two names the wrong way round. The row is called `bells`, and it stands behind `in`.
+   MORE  Behind `for` comes a new name, for the one that is in my hand.
+   FIX   for cup in cups:
+
+## 65-loops floor0
+      | for bell in bells:
+      |     print(bell)
+   SAY   Line 2 printed 2 times, and that was all. No line says `QUIET`.
+   MORE  A line below the loop, level with the `for`, runs once, after the last round.
+   FIX   for cup in cups: |     print(cup) | print("full")
+   STORY It comes out as if your program has the word there and never shows it.
+
+## 65-loops floor0
+      | print(bell)
+      | print("QUIET")
+   SAY   Line 1 says `bell`. Nothing has that name. There is a `bells`.
+   MORE  Put the two side by side and compare them letter by letter.
+
+## 65-loops floor0
+      | for bell in bells
+      |     print(bell)
+      | print("QUIET")
+   SAY   Line 1 starts with `for` and has no `:` at its end.
+   MORE  A line that begins with `for` ends with `:`. What belongs to it stands below, further in.
+   FIX   for name in names: |     print(name)
+
+## 65-loops floor0
+      | for bell of bells:
+      |     print(bell)
+      | print("QUIET")
+   SAY   Line 1 has a `for` and no `in` after the name.
+   MORE  A `for` names one thing, then says `in`, then names the row it walks through.
+   FIX   for name in names:
+
+## 65-loops floor0
+      | print("DING")
+      | print("DONG")
+      | print("QUIET")
+   SAY   No line uses `bells`. So the sign says the same every night.
+   MORE  Write the name in that place. Then I look up what hangs there tonight.
+
+## 65-loops floor0
+      | for bell in bells:
+      |     print(bell)
+      | else
+      |     print("QUIET")
+   SAY   Line 3 starts with `else` and has no `:` at its end.
+   MORE  A line that begins with `else` ends with `:`. What belongs to it stands below, further in.
+   FIX   if n > 3: |     print("big") | else: |     print("small")
+
+## 65-loops floor1
+      | total = 0
+      | for n in rings:
+      |     total = n
+      | print(total)
+   SAY   Line 3 saves `4` in `total`, and what was there before is gone.
+   MORE  `=` throws the old value away. `+=` adds to it.
+   STORY Your program throws away the old count at every bell.
+
+## 65-loops floor1
+      | for n in rings:
+      |     total = total + n
+      | print(total)
+   SAY   Line 2 works with the old value of `total`, and there is no old value yet.
+   MORE  Give `total` a value above this line first. For a sum that starts with nothing, that is `0`.
+   FIX   coins = 0 | coins = coins + 5
+
+## 65-loops floor1
+      | total = 0
+      | for n in rings:
+      |     total + n
+      | print(total)
+   SAY   Line 3 works out `total + n`, and then it is gone. Nothing new goes into `total`.
+   MORE  Begin the line with `total =`. Then the new value goes in there.
+   FIX   coins = coins + 5
+
+## 65-loops floor1
+      | total = 0
+      | for n in rings:
+      |     total = total + n
+      |     print(total)
+   SAY   Line 4 is inside the loop, so I printed 3 times, once in every round it came by.
+   MORE  Below the loop, level with its first word, a line runs once, when the loop is done.
+   FIX   for n in [1, 2]: |     coins += n | print(coins)
+   STORY Your program pushes the print in, so it shows after every bell.
+
+## 65-loops floor1
+      | total = 0
+      | for n in rings:
+      |     total = 0
+      |     total += n
+      | print(total)
+   SAY   Line 3 is inside the loop, so `total` starts over in every round.
+   MORE  What should happen once stands above the loop, level with its first word.
+   STORY It comes out as if your program throws away the old count at every bell.
+
+## 65-loops floor1
+      | total = 0
+      | for n in rings:
+      |     total =+ n
+      | print(total)
+   SAY   Line 3 saves `4` in `total`, and what was there before is gone.
+   MORE  `=` throws the old value away. `+=` adds to it.
+   STORY It comes out as if your program throws away the old count at every bell.
+
+## 65-loops floor1
+      | total = 0
+      | for n in rings:
+      |     total += 1
+      | print(total)
+   SAY   Line 3 adds `1` in each round. That counts them, and this night needs them added up.
+   MORE  Every time round, `n` is the next one. Add that, and they add up.
+
+## 65-loops floor1
+      | print(len(rings))
+   SAY   Line 1 says how many there are, `3`. The sign needs all of them added up, `11`.
+   MORE  Begin with `0` above a `for`. In every round, add one of them to it.
+   FIX   for egg in eggs: |     total = total + egg
+
+## 65-loops floor1
+      | total = 0
+      | for n in rings:
+      |     total += rings
+      | print(total)
+   SAY   Line 3 takes `rings`, and that is all of them. `n` is one of them.
+   MORE  Every time round, `n` is the next one. Work with that.
+   FIX   for egg in eggs: |     total = total + egg
+   STORY Your program adds the whole row to a number, and that does not go.
+
+## 65-loops floor1
+      | print(rings + rings)
+   SAY   Line 1 printed a whole row at once, `[2, 5, 4, 2, 5, 4]`. The sign needs `11`.
+   MORE  Printed whole, a list shows its brackets, commas and quotes. A loop prints the things one by one.
+
+## 65-loops floor1
+      | print(rings)
+   SAY   Line 1 printed a whole row at once, `[2, 5, 4]`. The sign needs `11`.
+   MORE  Printed whole, a list shows its brackets, commas and quotes. A loop prints the things one by one.
+
+## 65-loops floor1
+      | for n in rings:
+      |     print(n)
+   SAY   Line 2 printed every number of `rings` on its own. The sign needs one number, all of them together.
+   MORE  Begin with `0` above the loop. In every round, add one of them to it.
+
+## 65-loops floor1
+      | total = 0
+      | for n in rings:
+      |     n += total
+      | print(total)
+   SAY   On line 3, `total` and `n` stand in each other's place.
+   MORE  Read the line out loud with the values in it, and listen for the one that sounds wrong.
+
+## 65-loops floor1
+      | total = 0
+      | for n in rings:
+      |     total += n
+      | print(n)
+   SAY   Line 4 shows `n`. After the loop, only the last one is left in there, `4`.
+   MORE  What grew in every round has a name of its own. Show that one.
+
+## 65-loops floor1
+      | print(rings[0] + rings[1] + rings[2])
+   SAY   Line 1 asks for place `1`. Tonight the list has only 1 thing.
+   MORE  A `for` takes them all, however many there are tonight.
+   FIX   for cup in cups:
+
+## 65-loops floor1
+      | total = 5
+      | for n in rings:
+      |     total += n
+      | print(total)
+   SAY   Line 1 starts `total` at `5`, and everything after that builds on it.
+   MORE  Think of a night with nothing to go through. Then the start is the answer.
+
+## 65-loops floor1
+      | total = 0
+      | for total in rings:
+      |     total += total
+      | print(total)
+   SAY   `total` goes `0`, `4`, `10`, `8` tonight. The sign needs `11`.
+   MORE  Go round by round on paper, and write down what `total` should be after each one.
+
+## 65-loops floor1
+      | total = 0
+      | for n in rings
+      |     total += n
+      | print(total)
+   SAY   Line 2 starts with `for` and has no `:` at its end.
+   MORE  A line that begins with `for` ends with `:`. What belongs to it stands below, further in.
+   FIX   for name in names: |     print(name)
+
+## 65-loops floor1
+      | total = ""
+      | for n in rings:
+      |     total += n
+      | print(total)
+   SAY   Line 3 works out `"" + 2`. That is a text and a number, and `+` cannot mix them.
+   MORE  With quotes around it a number is text too, and `+` joins two texts.
+
+## 65-loops floor2
+      | for hour in range(1, last):
+      |     if hour == nap:
+      |         print("ZZZ")
+      |     else:
+      |         print(hour)
+   SAY   `range(1, last)` on line 1 gives `1, 2, 3`. `4` never gets a turn.
+   MORE  `range(a, b)` starts at `a` and stops one before `b`.
+   FIX   range(5)      # 0, 1, 2, 3, 4 | range(1, 5)   # 1, 2, 3, 4
+   STORY Your program stops before `last`, so the last hour never rings.
+
+## 65-loops floor2
+      | for hour in range(last):
+      |     if hour == nap:
+      |         print("ZZZ")
+      |     else:
+      |         print(hour)
+   SAY   `range(last)` on line 1 gives `0, 1, 2, 3`. Each of them is one too small.
+   MORE  `range(a, b)` starts at `a` and stops one before `b`.
+   FIX   range(5)      # 0, 1, 2, 3, 4 | range(1, 5)   # 1, 2, 3, 4
+
+## 65-loops floor2
+      | for hour in last:
+      |     if hour == nap:
+      |         print("ZZZ")
+      |     else:
+      |         print(hour)
+   SAY   The `for` on line 1 walks through `last`. That is a number, and there is nothing in it to walk through.
+   MORE  `range(5)` gives `0, 1, 2, 3, 4`, one in each round.
+   FIX   for n in range(5):
+   STORY Your program gives me one number, and I cannot walk along a number.
+
+## 65-loops floor2
+      | for hour in range(1, last + 1):
+      |     print(hour)
+      |     if hour == nap:
+      |         print("ZZZ")
+   SAY   Line 2 prints before anybody has asked. Then the `if` on line 3 got a yes, and line 4 prints as well.
+   MORE  When only one of the two may come, the other one stands under an `else`.
+   FIX   if n > 3: |     print("big") | else: |     print("small")
+
+## 65-loops floor2
+      | for hour in range(1, last + 1):
+      |     if hour == nap:
+      |         print("ZZZ")
+      |     print(hour)
+   SAY   Line 4 runs on every road, also after the yes on line 2.
+   MORE  How far in a line stands decides when it runs. Four spaces at its start push it in.
+   STORY Your program says ZZZ and rings anyway.
+
+## 65-loops floor2
+      | for hour in range(1, last + 1):
+      |     if hour = nap:
+      |         print("ZZZ")
+      |     else:
+      |         print(hour)
+   SAY   Line 2 asks its question with one `=`. One `=` saves a value, and I cannot save inside a question.
+   MORE  Two of them, `==`, ask if both sides are the same.
+   FIX   if n == 5:
+
+## 65-loops floor2
+      | for hour in range(1, last + 1):
+      |     if nap:
+      |         print("ZZZ")
+      |     else:
+      |         print(hour)
+   SAY   Line 2 only says `nap`, and that is `2` tonight. A number alone always counts as a yes.
+   MORE  A question has two sides, with a sign like `==` or `>` between them.
+
+## 65-loops floor2
+      | for hour in range(1 to last):
+      |     if hour == nap:
+      |         print("ZZZ")
+      |     else:
+      |         print(hour)
+   SAY   Line 1 says `to`, and I do not know that word.
+   MORE  `range(1, 4)` counts for me, 1, 2, 3. The last number is where it stops.
+
+## 65-loops floor2
+      | for hour in range(1, last + 1):
+      |     if hour == nap:
+      |         print(ZZZ)
+      |     else:
+      |         print(hour)
+   SAY   Line 3 says `ZZZ` without quotes, and nothing has that name yet.
+   MORE  A word for the sign needs quotes around it. A name has to get its value on a line above this one.
+   FIX   print("tea")
+
+## 65-loops floor2
+      | for hour in range(1, last + 1):
+      |     print(hour)
+   SAY   Line 2 uses `hour`, and tonight that is `2`. The sign needs `ZZZ`.
+   MORE  `nap` hangs up there tonight, and no line uses it. See what the order says about it.
+
+## 65-loops floor2
+      | for hour in range(1, last + 1):
+      |     if hour == "nap":
+      |         print("ZZZ")
+      |     else:
+      |         print(hour)
+   SAY   Line 2 has `"nap"` in quotes. So I say the word, not its value.
+   MORE  Quotes mean say exactly this. Without them, a name gives its value.
+
+## 65-loops floor2
+      | for hour in range(1, last + 1):
+      | if hour == nap:
+      |     print("ZZZ")
+      | else:
+      |     print(hour)
+   SAY   Line 1 ends with `:`, and line 2 does not stand further in.
+   MORE  What belongs to the `for` starts 4 spaces further in than the `for` does.
+   FIX   for name in names: |     print(name)
+
+## 65-loops floor2
+      | for hour in range(1, "last"):
+      |     print(hour)
+   SAY   Line 1 has `last` in quotes, so I take the word, and not what is in it.
+   MORE  Without the quotes, a name gives its value.
+   FIX   print(age > 5)
+
+## 65-loops floor2
+      | for hour in range 1, last + 1:
+      |     print(hour)
+   SAY   Line 1 says `range` without parentheses. What it works on has to stand between `(` and `)`.
+   MORE  Right behind its name comes a `(`, then what it works on, then a `)`.
+   FIX   for n in range(5):
+
+## 65-loops floor2
+      | for hour in range(1, last + 1):
+      |     if hour == nap:
+      |         print("ZZZ")
+      | else:
+      |     print(hour)
+   SAY   The `else` on line 4 stands level with the `for`. So it does not belong to the `if` on line 2.
+   MORE  An `else` stands right under the `if` it belongs to, just as far in.
+   FIX   if n > 3: |     print("big") | else: |     print("small")
+
+## 65-loops floor2
+      | for hour in range(1, 4):
+      |     if hour == nap:
+      |         print("ZZZ")
+      |     else:
+      |         print(hour)
+   SAY   The sign has 4 lines, and I printed 3. `4` is missing after `3`.
+   MORE  Point at each line of the sign and find the `print` that makes it.
+
+## 65-loops beacon
+      | foggy = 0
+      | for view in views:
+      |     if view <= clear:
+      |         foggy += 1
+      | print(foggy)
+   SAY   Line 3 asks `5 <= 5`. That is a yes, so I took that road.
+   MORE  `<=` lets the limit itself in. `<` leaves it out.
+   FIX   9 < 9    # False | 9 <= 9   # True
+   STORY Your program calls a night of exactly `clear` foggy.
+
+## 65-loops beacon
+      | foggy = 0
+      | for view in views:
+      |     if views < clear:
+      |         foggy += 1
+      | print(foggy)
+   SAY   Line 3 takes `views`, and that is all of them. `view` is one of them.
+   MORE  Every time round, `view` is the next one. Work with that.
+   FIX   for egg in eggs: |     total = total + egg
+   STORY Your program asks about all the nights at once, not the one in my hand.
+
+## 65-loops beacon
+      | foggy = 0
+      | for view in views:
+      |     if view < clear:
+      |         print(view)
+   SAY   `foggy` is saved on line 1, and no line ever uses it. Line 4 printed `4`. The sign needs `2`.
+   MORE  A value that nobody uses changes nothing. Say in words what this one is for.
+
+## 65-loops beacon
+      | foggy = 0
+      | for view in views:
+      |     if view < clear:
+      |         foggy = 1
+      | print(foggy)
+   SAY   Line 4 saves `1` in `foggy`, and what was there before is gone.
+   MORE  `=` throws the old value away. `+=` adds to it.
+
+## 65-loops beacon
+      | foggy = 0
+      | for view in views:
+      |     if view < clear:
+      |         foggy += view
+      | print(foggy)
+   SAY   Line 4 adds `4`, the value itself. Counting adds `1` each time.
+   MORE  Adding up the things and counting the things are two different jobs.
+   STORY Your program adds up how far he saw, not how many nights.
+
+## 65-loops beacon
+      | foggy = 0
+      | for view in views:
+      |     if view < clear:
+      |         foggy += 1
+      |         print(foggy)
+   SAY   Line 5 is inside the loop, so I printed twice, once in every round it came by.
+   MORE  Below the loop, level with its first word, a line runs once, when the loop is done.
+   FIX   for n in [1, 2]: |     coins += n | print(coins)
+
+## 65-loops beacon
+      | print(views < clear)
+   SAY   Line 1 asks `[9, 4, 5, 2] < 5`. That is a list and a number, and neither can be the bigger one.
+   MORE  A `for` takes them out one by one. Then you can ask about each of them.
+
+## 65-loops beacon
+      | for view in views:
+      |     if view < clear:
+      |         foggy += 1
+      | print(foggy)
+   SAY   Line 3 works with the old value of `foggy`, and there is no old value yet.
+   MORE  Give `foggy` a value above this line first. For a sum that starts with nothing, that is `0`.
+   FIX   coins = 0 | coins = coins + 5
+
+## 65-loops beacon
+      | foggy = 0
+      | for view in views:
+      |     if view < clear:
+      |     foggy += 1
+      | print(foggy)
+   SAY   Line 3 ends with `:`, and line 4 does not stand further in.
+   MORE  What belongs to the `if` starts 4 spaces further in than the `if` does.
+   FIX   if n > 3: |     print("big")
+
+## 65-loops beacon
+      | foggy = 0
+      | for view in views:
+      |     if view > clear:
+      |         foggy += 1
+      | print(foggy)
+   SAY   Line 3 asks `9 > 5`. That is a yes, so I took that road.
+   MORE  `>` asks if the left side is bigger. Read the line with the values in it.
+
+## 65-loops beacon
+      | foggy = 0
+      | for view in views:
+      |     if view < "clear":
+      |         foggy += 1
+      | print(foggy)
+   SAY   Line 3 has `clear` in quotes, so I take the word, and not what is in it.
+   MORE  Without the quotes, a name gives its value.
+   FIX   print(age > 5)
+
+## 65-loops beacon
+      | foggy = 0
+      | if view < clear:
+      |     foggy += 1
+      | print(foggy)
+   SAY   Line 2 says `view`. Nothing has that name. There is a `views`.
+   MORE  Put the two side by side and compare them letter by letter.
+
+## 65-loops beacon
+      | foggy = 0
+      | for view in views:
+      |     foggy += 1
+      | print(foggy)
+   SAY   `foggy` was `2` for a while, and that was needed. Then line 3 made it `3`.
+   MORE  That happened when `view` was `5`. See what should have kept me from that line.
+
+## 65-functions floor0
+      | def fare(km, rate):
+      |     print(km * rate)
+   SAY   Line 2 prints `18`. A print is not handed back, so the call got `None`.
+   MORE  `print` lights the sign. `return` puts the value in the hand of whoever called.
+   FIX   def twice(n): |     return n * 2
+   STORY Your program shows the price on the sign and hands nothing back.
+
+## 65-functions floor0
+      | def fare(km, rate):
+      |     km * rate
+   SAY   Line 2 works out `km * rate`, and then it is gone. No `return` takes it.
+   MORE  `return` hands the answer to whoever called.
+
+## 65-functions floor0
+      | def fare(km, rate):
+      |     return km + rate
+   SAY   Line 2 works out `6 + 3` and gets `9`.
+   MORE  Say the sum in words first. The mark on the line has to say the same.
+   STORY Your program adds the two numbers, so a long trip is nearly free.
+
+## 65-functions floor0
+      | def fare(km, rate):
+      |     return "km * rate"
+   SAY   Line 2 gives back `"km * rate"`. In quotes I only say it, and nobody works it out.
+   MORE  Without the quotes I work it out.
+   STORY Your program has quotes round `km * rate`, so nobody works it out.
+
+## 65-functions floor0
+      | def fare(km, rate):
+      | return km * rate
+   SAY   Line 1 ends with `:`, and line 2 does not stand further in.
+   MORE  What belongs to the `def` starts 4 spaces further in than the `def` does.
+   FIX   def wave(): |     print("bye")
+
+## 65-functions floor0
+      | def fare(km, rate):
+      |     price = km * rate
+   SAY   I went past line 2 and came to the end of the function without a `return`. The call got `None`.
+   MORE  Walk every road through the function, and see that each one ends in a `return`.
+   STORY Your program works it out and then leaves with empty hands.
+
+## 65-functions floor0
+      | def fare(km, rate):
+      |     return(km, rate)
+   SAY   On line 2 a comma stands between two things, so I keep both, side by side.
+   MORE  A comma only keeps them both. For times, a `*` stands between them.
+   FIX   total = cups * 2
+
+## 65-functions floor0
+      | return km * rate
+   SAY   Line 1 says `return`, and it stands in no function.
+   MORE  `return` belongs to a `def`, so it stands further in than the `def` above it.
+   FIX   def twice(n): |     return n * 2
+
+## 65-functions floor0
+      | fare = km * rate
+   SAY   Line 1 uses `km`, and no line ever gave it a value.
+   MORE  Give it a value above this line, under exactly this name.
+
+## 65-functions floor0
+      | def fare(km, rate)
+      |     return km * rate
+   SAY   Line 1 starts with `def` and has no `:` at its end.
+   MORE  A line that begins with `def` ends with `:`. What belongs to it stands below, further in.
+   FIX   def wave(): |     print("bye")
+
+## 65-functions floor0
+      | def fare(km, rate):
+      |     return km x rate
+   SAY   Line 2 has the letter `x` in the middle. I take a letter for a name, and not for a mark.
+   MORE  For times I know the star, `*`.
+
+## 65-functions floor0
+      | def fare(km, rate):
+      |     return rate
+   SAY   `km` is handed in, and no line uses it.
+   MORE  Say the sum in words, then look for each of those words in the line.
+   STORY Your program hands back the price of one kilometer.
+
+## 65-functions floor0
+      | def fare(km, rate):
+      |     pass
+   SAY   There is no `return` with a value in `fare`. So the call got `None`.
+   MORE  Whatever a function works out is gone at its end, unless `return` hands it over.
+   FIX   def twice(n): |     return n * 2
+
+## 65-functions floor0
+      | def fare(km, rate):
+      |     return price
+   SAY   Line 2 says `price`, and nothing has that name.
+   MORE  What comes in here is called `km` and `rate`. A new name needs a line above that gives it a value.
+
+## 65-functions floor0
+      | def fare(km, rate):
+      |     fare = km * rate
+      |     print(fare)
+   SAY   Line 3 prints `18`. A print is not handed back, so the call got `None`.
+   MORE  `print` lights the sign. `return` puts the value in the hand of whoever called.
+   FIX   def twice(n): |     return n * 2
+
+## 65-functions floor0
+      | def fare(km, rate):
+      |     return km * rate km
+   SAY   On line 2 `rate` and `km` stand side by side, and nothing says what to do with them.
+   MORE  A mark goes in between. `*` is for times, `+` for more and `-` for less.
+
+## 65-functions floor0
+      | def fare(3, 4):
+      |     return 3 * 4
+   SAY   Line 1 has `3` between the parentheses. Only names can stand there.
+   MORE  The values come in later, when somebody calls it.
+   FIX   def twice(n):
+
+## 65-functions floor0
+      | def fare(km, rate):
+      |     Return km * rate
+   SAY   Line 2 says `Return`. The word I know is `return`.
+   MORE  My own words have one spelling each. Compare them letter by letter.
+
+## 65-functions floor0
+      | print(km * rate)
+   SAY   Line 1 uses `km`, and no line ever gave it a value.
+   MORE  Give it a value above this line, under exactly this name.
+
+## 65-functions floor0
+      | def fare(km, rate):
+      |     return km
+      |     return rate
+   SAY   Line 2 leaves out `rate`, and this night needs it there.
+   MORE  Say the sum in words, then look for each of those words in the line.
+   STORY It comes out as if your program hands back how far it is, not what it costs.
+
+## 65-functions floor1
+      | def shortage(need, have):
+      |     return need - have
+   SAY   Line 2 gives `-5`, and that is below zero. This night does not go below `0`.
+   MORE  Ask about this night first, with an `if`, and give it a `return` of its own.
+   STORY Your program has one way out, so paying too much gives a number below zero.
+
+## 65-functions floor1
+      | def shortage(need, have):
+      |     if have >= need:
+      |         print(0)
+      |     return need - have
+   SAY   Line 3 prints `0`. A print is not handed back, so the call got `None`.
+   MORE  `print` lights the sign. `return` puts the value in the hand of whoever called.
+   FIX   def twice(n): |     return n * 2
+
+## 65-functions floor1
+      | def shortage(need, have):
+      |     return have - need
+   SAY   `shortage(10, 7)` gave `-3`. `3` was needed. It is the same number on the other side of zero.
+   MORE  `3 - 10` and `10 - 3` differ only in their sign. The first number is the one you start from.
+
+## 65-functions floor1
+      | def shortage(need, have):
+      |     if have = need:
+      |         return 0
+      |     return need - have
+   SAY   Line 2 asks its question with one `=`. One `=` saves a value, and I cannot save inside a question.
+   MORE  Two of them, `==`, ask if both sides are the same.
+   FIX   if n == 5:
+
+## 65-functions floor1
+      | def shortage(need, have):
+      |     if have >= need:
+      |         return 0
+      |     else
+      |         return need - have
+   SAY   Line 4 starts with `else` and has no `:` at its end.
+   MORE  A line that begins with `else` ends with `:`. What belongs to it stands below, further in.
+   FIX   if n > 3: |     print("big") | else: |     print("small")
+
+## 65-functions floor1
+      | def shortage(need, have):
+      |     if have == need:
+      |         return 0
+      |     return need - have
+   SAY   Line 2 asks `8 == 3`. That is a no, so I walked past.
+   MORE  `==` asks if the two sides are the same. `>` asks if the left side is bigger.
+   STORY It comes out as if your program has one way out, so paying too much gives a number below zero.
+
+## 65-functions floor1
+      | def shortage(need, have):
+      |     if have >= need:
+      |         return "0"
+      |     return need - have
+   SAY   Line 3 gives back `"0"`. With quotes around it that is a text, and a number was needed.
+   MORE  A number stands there without quotes.
+   FIX   return 7
+
+## 65-functions floor1
+      | def shortage(need, have):
+      |     if have => need:
+      |         return 0
+      |     return need - have
+   SAY   Line 2 has `=>` in it. The mark I know is `>=`.
+   MORE  In marks like `>=` and `<=` the `=` stands last.
+
+## 65-functions floor1
+      | def shortage(need, have):
+      |     if have >= need:
+      |         return 0
+   SAY   Tonight line 2 was the last one I ran in `shortage`. No `return` came, so the call got `None`.
+   MORE  Walk every road through the function, and see that each one ends in a `return`.
+
+## 65-functions floor1
+      | def shortage(need, have):
+      |     return need - have
+      |     if have >= need:
+      |         return 0
+   SAY   Line 2 gives back a value, and that ends the function. Line 3 never got its turn.
+   MORE  `return` ends the function at once. Nothing below it on that road runs.
+   STORY Your program leaves on the first line, so I never reach the question.
+
+## 65-functions floor1
+      | def shortage(need, have):
+      |     if have > need:
+      |         0
+      |     return need - have
+   SAY   Line 3 says `0`, and then it is gone. No `return` takes it.
+   MORE  `return` hands the answer to whoever called.
+
+## 65-functions floor1
+      | def shortage(need, have):
+      |     if have >= need:
+      |         return 0
+      |         return need - have
+   SAY   Line 4 belongs to the `if` above it, so it runs only on that road.
+   MORE  How far in a line stands decides when it runs. `Backspace` at its start takes it back.
+
+## 65-functions floor1
+      | def shortage(need, have):
+      |     missing = need - have
+      |     return "missing"
+   SAY   Line 3 gives back `"missing"`. In quotes I only say it, and never look what is in it.
+   MORE  Without the quotes, a name gives its value.
+
+## 65-functions floor1
+      | def shortage(need, have):
+      |     need - have
+   SAY   Line 2 works out `need - have`, and then it is gone. No `return` takes it.
+   MORE  `return` hands the answer to whoever called.
+
+## 65-functions floor2
+      | def day(rides):
+      |     return fare(rides)
+   SAY   Line 7 hands `fare` all of `rides` at once. It works with one at a time.
+   MORE  Go through `rides` with a `for`, and hand over one each time round.
+   FIX   for cup in cups: |     total += price(cup)
+
+## 65-functions floor2
+      | def day(rides):
+      |     total = 0
+      |     for km in rides:
+      |         total += km
+      |     return total
+   SAY   `total` goes `0`, `4`, `6` tonight. `12` was needed.
+   MORE  Go round by round on paper, and write down what `total` should be after each one.
+   STORY Your program adds the kilometres and never asks for a price.
+
+## 65-functions floor2
+      | def day(rides):
+      |     total = 0
+      |     for ride in rides:
+      |         total += fare(km)
+      |     return total
+   SAY   Line 9 says `km`, and nothing has that name. In this loop, each one is called `ride`.
+   MORE  The name behind `for` stands for the next one in every round. Use that one.
+
+## 65-functions floor2
+      | def day(rides):
+      |     for km in rides:
+      |         return fare(km)
+   SAY   Line 8 leaves the loop in its very first round. There were 2 things to look at tonight.
+   MORE  No question stands in front of that line, so no second round ever comes. Leave when the answer is certain, and not before.
+   STORY It comes out as if your program pushes the return in, so I leave after the first ride.
+
+## 65-functions floor2
+      | def day(rides):
+      |     total = 0
+      |     for km in rides:
+      |         total += fare(km)
+      |         return total
+   SAY   Line 10 is inside the loop, so `return` ended it in the very first round.
+   MORE  `return` ends the whole function at once, loop and all.
+   STORY Your program pushes the return in, so I leave after the first ride.
+
+## 65-functions floor2
+      | def day(rides):
+      |     total = 0
+      |     for km in rides:
+      |         fare(km)
+      |     return total
+   SAY   Line 9 works out `fare(km)`, and then it is gone. Nothing goes into `total`.
+   MORE  Begin the line with `total +=`. Then it is added to what is in there.
+   FIX   coins += 5
+
+## 65-functions floor2
+      | def day(rides):
+      |     total = 0
+      |     for km in rides:
+      |         total += fare(km)
+      |     print(total)
+   SAY   Line 10 prints `12`. A print is not handed back, so the call got `None`.
+   MORE  `print` lights the sign. `return` puts the value in the hand of whoever called.
+   FIX   def twice(n): |     return n * 2
+   STORY Your program shows the total on the sign and hands over nothing.
+
+## 65-functions floor2
+      | def day(rides):
+      |     return sum(rides)
+   SAY   Line 7 works out `sum([4, 2])` and gets `6`. `12` was needed.
+   MORE  Tonight `rides` is `[4, 2]`.
+   STORY It comes out as if your program adds the kilometres and never asks for a price.
+
+## 65-functions floor2
+      | def day(rides):
+      |     total = 0
+      |     for km in rides:
+      |         total += fare
+      |     return total
+   SAY   Line 9 works with a function itself, in `total += fare`. Nobody rang it, so there is no answer yet.
+   MORE  What it works on stands right behind it, between `(` and `)`.
+   FIX   total() + 1
+
+## 65-functions floor2
+      | def day(rides):
+      |     for km in rides:
+      |         total += fare(km)
+      |     return total
+   SAY   Line 8 uses `total`. Tonight no line in this function gave it a value before that.
+   MORE  A line under an `if` or in a loop may never run. Give the name a value above it.
+
+## 65-functions floor2
+      | def day(rides):
+      |     total = 0
+      |     for km in rides:
+      |         total = fare(km)
+      |     return total
+   SAY   Line 9 saves `5` in `total`, and what was there before is gone.
+   MORE  `=` throws the old value away. `+=` adds to it.
+
+## 65-functions floor2
+      | def day(rides):
+      |     fare(km) + fare(km)
+   SAY   Line 7 says `km`, and nothing has that name.
+   MORE  What comes in here is called `rides`. A new name needs a line above that gives it a value.
+
+## 65-functions beacon
+      | def voice(loud, fog, limit):
+      |     if fog:
+      |         return loud * 2
+      |     return loud
+   SAY   Line 4 uses `loud`, and tonight that is `12`. `10` was needed.
+   MORE  `limit` is handed in, and no line uses it. See what the order says about it.
+
+## 65-functions beacon
+      | def voice(loud, fog, limit):
+      |     if fog == True:
+      |         loud * 2
+      |     if loud > limit:
+      |         return limit
+      |     return loud
+   SAY   Line 3 works out `loud * 2`, and then it is gone. Nothing new goes into `loud`.
+   MORE  Begin the line with `loud =`. Then the new value goes in there.
+   FIX   coins = coins + 5
+
+## 65-functions beacon
+      | def voice(loud, fog, limit):
+      |     if loud > limit:
+      |         return limit
+      |     if fog:
+      |         return loud * 2
+      |     return loud
+   SAY   Line 2 asks `loud > limit`, tonight `7 > 10`. That is a no. Down the other road, tonight comes out right.
+   MORE  Ask that question yourself, out loud, with tonight's values in it.
+   STORY Your program asks about the limit first and doubles it afterwards.
+
+## 65-functions beacon
+      | def voice(loud, fog, limit):
+      |     if fog:
+      |         return loud twice
+      |     return loud
+   SAY   Line 3 says `twice`, and I do not know that word.
+   MORE  I write that as `* 2`, behind the name.
+   FIX   print(cups * 2)
+
+## 65-functions beacon
+      | def voice(loud, fog, limit):
+      |     if fog = True:
+      |         loud = loud * 2
+      |     if loud > limit:
+      |         return limit
+      |     return loud
+   SAY   Line 2 asks its question with one `=`. One `=` saves a value, and I cannot save inside a question.
+   MORE  Two of them, `==`, ask if both sides are the same.
+   FIX   if n == 5:
+
+## 65-functions beacon
+      | def voice(loud, fog, limit):
+      |     loud = loud * 2
+      |     if loud > limit:
+      |         return limit
+      |     return loud
+   SAY   Line 2 works out `4 * 2` and gets `8`. `4` was needed.
+   MORE  `fog` is handed in, and no line uses it. See what the order says about it.
+
+## 65-functions beacon
+      | def voice(loud, fog, limit):
+      |     if fog:
+      |         loud = loud * 2
+      |     if loud > limit:
+      |         loud = limit
+   SAY   I went past line 4 and came to the end of the function without a `return`. The call got `None`.
+   MORE  Walk every road through the function, and see that each one ends in a `return`.
+
+## 65-functions beacon
+      | def voice(loud, fog, limit):
+      |     if fog:
+      |         loud = loud * 2
+      |         if loud > limit:
+      |             return limit
+      |     return loud
+   SAY   Line 4 belongs to the `if` above it, so it runs only on that road.
+   MORE  How far in a line stands decides when it runs. `Backspace` at its start takes it back.
+
+## 65-functions beacon
+      | def voice(loud, fog, limit):
+      |     if fog:
+      |         loud = loud + 2
+      |     if loud > limit:
+      |         return limit
+      |     return loud
+   SAY   Line 3 works out `3 + 2` and gets `5`.
+   MORE  Say the sum in words first. The mark on the line has to say the same.
+
+## 65-functions beacon
+      | def voice(loud, fog, limit):
+      |     return loud
+   SAY   Line 2 uses `loud`, and tonight that is `3`. `6` was needed.
+   MORE  `fog` is handed in, and no line uses it. See what the order says about it.
+
+## 65-functions beacon
+      | def voice(loud, fog, limit):
+      |     if fog:
+      |         loud = loud * 2
+      |     if loud > limit:
+      |         return "limit"
+      |     return loud
+   SAY   Line 5 gives back `"limit"`. In quotes I only say it, and never look what is in it.
+   MORE  Without the quotes, a name gives its value.
+
+## 65-types floor0
+      | print(found)
+      | print(type)
+   SAY   Line 2 has `type` and nothing behind it. So `type` tells about itself.
+   MORE  What it looks at stands right behind it, between `(` and `)`.
+   FIX   print(type(7))
+
+## 65-types floor0
+      | print(found)
+      | print(type found)
+   SAY   Line 2 says `type` without parentheses. What it works on has to stand between `(` and `)`.
+   MORE  Right behind its name comes a `(`, then what it works on, then a `)`.
+   FIX   print(type(7))
+
+## 65-types floor0
+      | print(found)
+      | print(type("found"))
+   SAY   Line 2 has `"found"` in quotes. So I say the word, not its value.
+   MORE  Quotes mean say exactly this. Without them, a name gives its value.
+   STORY Your program puts quotes on the name, so it is writing every night.
+
+## 65-types floor0
+      | print(found)
+      | type(found)
+   SAY   Line 2 works out `type(found)`, and then it is gone. No `print` takes it.
+   MORE  Only `print` puts something on the sign.
+
+## 65-types floor0
+      | print(found, type(found))
+   SAY   Line 1 printed all of it on one line. The sign has 2 lines.
+   MORE  One `print` makes one line. A new line needs a `print` of its own.
+
+## 65-types floor0
+      | print(type(found))
+      | print(found)
+   SAY   Line 2 prints too late. What I print first stands first.
+   MORE  Put the lines in the order the sign has.
+   STORY Your program has the two lines the wrong way round.
+
+## 65-types floor0
+      | print(found.type)
+   SAY   Line 1 asks a number for `.type`. A number has no such tool.
+   MORE  `type` stands in front, and what it looks at right behind it, in `( )`.
+   FIX   print(type(7))
+
+## 65-types floor0
+      | print(found)
+      | print(int)
+   SAY   Line 2 uses `int`, and tonight that is `<class 'int'>`. The sign needs `<class 'str'>`.
+   MORE  Tonight `found` is `"7"`.
+   STORY It comes out as if your program asks about a 7 every night, and not about tonight's thing.
+
+## 65-types floor0
+      | print(found)
+      | print("type(found)")
+   SAY   Line 2 has `type(found)` between the quotes. So I say the words, and look nothing up.
+   MORE  Quotes mean say exactly this. What has a value stands outside of them.
+
+## 65-types floor0
+      | print(found)
+      | print(type[found])
+   SAY   Line 2 has `[ ]` behind `type`. It needs `( )` there.
+   MORE  What it looks at stands right behind it, between `(` and `)`.
+   FIX   print(type(7))
+
+## 65-types floor0
+      | found
+      | type(found)
+   SAY   Line 1 says `found`, and then it is gone. No `print` takes it.
+   MORE  Only `print` puts something on the sign.
+
+## 65-types floor0
+      | print(found)
+      | print(found type)
+   SAY   Line 2 has `type` behind `found`. It stands in front, and what it works on comes right behind it, in `( )`.
+   MORE  First the tool, then `(`, then what it works on, then `)`.
+   FIX   print(type(7))
+
+## 65-types floor0
+      | print("found")
+      | print(type(found))
+   SAY   Line 1 has `"found"` in quotes. So I say the word, not its value.
+   MORE  Quotes mean say exactly this. Without them, a name gives its value.
+   STORY Your program shows the word `found`, not the thing somebody brought in.
+
+## 65-types floor0
+      | type(print(found))
+   SAY   Line 1 works out `type(print(found))`, and then it is gone. No `print` takes it.
+   MORE  Only `print` puts something on the sign.
+
+## 65-types floor0
+      | print(found)
+      | print(type(7))
+   SAY   Line 2 says `7`. It says `7` every night, whatever I am given.
+   MORE  The names you are given change from night to night. A typed value never does.
+   STORY Your program asks about a 7 every night, and not about tonight's thing.
+
+## 65-types floor0
+      | print(found)
+      | print(str(found))
+   SAY   Line 2 uses `found`, and tonight that is `7`. The sign needs `<class 'int'>`.
+   MORE  Tonight `found` is `7`.
+   STORY Your program names a kind itself, and `type` is the one that finds out.
+
+## 65-types floor1
+      | hook = 1
+      | monday = 2
+      | tuesday = 3
+      | print("HOOK " + hook)
+      | print(monday + tuesday + tonight)
+   SAY   Line 4 works out `"HOOK " + 1`. That is a text and a number, and `+` cannot mix them.
+   MORE  `hook` is a number on line 1. Only text joins onto text, and text has quotes around it.
+   STORY Your program leaves `hook` a number, and a number cannot join onto a word.
+
+## 65-types floor1
+      | hook = "1"
+      | monday = "2"
+      | tuesday = "3"
+      | print("HOOK " + hook)
+      | print(monday + tuesday + tonight)
+   SAY   Line 5 works out `"23" + 4`. That is a text and a number, and `+` cannot mix them.
+   MORE  `monday` and `tuesday` have quotes on lines 2 and 3, so they are text. Without the quotes they are numbers.
+
+## 65-types floor1
+      | hook = "1"
+      | monday = 2
+      | tuesday = "3"
+      | print("HOOK " + hook)
+      | print(monday + tuesday + tonight)
+   SAY   Line 5 works out `2 + "3"`. That is a number and a text, and `+` cannot mix them.
+   MORE  `tuesday` has quotes on line 3, so it is text. Without the quotes it is a number.
+   STORY Your program leaves the quotes on one of the two, so I stop there.
+
+## 65-types floor1
+      | hook = "1"
+      | monday = 2
+      | tuesday = 3
+      | print("HOOK " + "hook")
+      | print(monday + tuesday + tonight)
+   SAY   Line 4 has `"hook"` in quotes. So I say the word, not its value.
+   MORE  Quotes mean say exactly this. Without them, a name gives its value.
+
+## 65-types floor1
+      | hook = "1
+      | monday = 2
+      | tuesday = 3
+      | print("HOOK " + hook)
+      | print(monday + tuesday + tonight)
+   SAY   The text on line 1 opens with `"` and never closes.
+   MORE  The same mark has to stand at both ends of a text, on the same line.
+   FIX   print("tea")
+
+## 65-types floor1
+      | hook = one
+      | monday = two
+      | tuesday = three
+      | print("HOOK " + hook)
+      | print(monday + tuesday + tonight)
+   SAY   Line 1 says `one`. I know numbers only in digits, like `1`.
+   MORE  Digits need no quotes. With quotes around them they are a word again.
+   FIX   cups = 7
+
+## 65-types floor1
+      | hook = "1"
+      | monday = 2
+      | tuesday = 3
+      | print("HOOK" + hook)
+      | print(monday + tuesday + tonight)
+   SAY   Line 4 printed `HOOK1`. There is a space missing between `HOOK` and `1`.
+   MORE  I add no space of my own when text is joined with `+`. Every space has to stand inside quotes.
+
+## 65-types floor1
+      | hook = "1"
+      | monday = 2
+      | tuesday = 3
+      | print("HOOK " + hook)
+      | print(monday, tuesday, tonight)
+   SAY   Line 5 printed `2 3 4`. A `,` only puts them side by side.
+   MORE  To add them up, a `+` goes between them.
+   FIX   print(tea + milk)
+
+## 65-types floor1
+      | hook = "1"
+      | monday = 2
+      | tuesday = 3
+      | print("HOOK " hook)
+      | print(monday + tuesday + tonight)
+   SAY   On line 4 two things stand side by side with nothing between them, `"HOOK " hook`.
+   MORE  Things in brackets need a `,` between them. To join two texts, use `+`.
+   FIX   print("Tea for", guest)
+
+## 65-types floor1
+      | hook = "HOOK 1"
+      | monday = 2
+      | tuesday = 3
+      | print("HOOK " + hook)
+      | print(monday + tuesday + tonight)
+   SAY   Line 4 printed `HOOK HOOK 1`. `HOOK` stands on line 4, and once more on line 1.
+   MORE  One of the two is enough. Take it out in one place.
+
+## 65-types floor1
+      | hook = int(1)
+      | monday = 2
+      | tuesday = 3
+      | print("HOOK " + hook)
+      | print(monday + tuesday + tonight)
+   SAY   Line 4 works out `"HOOK " + 1`. That is a text and a number, and `+` cannot mix them.
+   MORE  `str()` turns a number into text, and `int()` turns digits into a number.
+   FIX   "Coins: " + str(5)
+
+## 65-types floor1
+      | hook = str
+      | monday = int
+      | tuesday = int
+      | print("HOOK " + hook)
+      | print(monday + tuesday + tonight)
+   SAY   Line 4 works with a function itself, in `"HOOK " + hook`. Nobody rang it, so there is no answer yet.
+   MORE  What it works on stands right behind it, between `(` and `)`.
+   FIX   total() + 1
+
+## 65-types floor2
+      | coins = 0
+      | for thing in pockets:
+      |     if thing == int:
+      |         coins += thing
+      | print(coins)
+   SAY   Line 3 asks if `thing` is `int` itself. A value is never its own kind, so that is always a no.
+   MORE  `type( )` tells what kind something is. Ask about that.
+   FIX   print(type("tea") == str)
+
+## 65-types floor2
+      | coins = 0
+      | for thing in pockets:
+      |     if type(thing) == "int":
+      |         coins += thing
+      | print(coins)
+   SAY   Line 3 has `"int"` in quotes. That is a word, and the kind of value itself stands without quotes.
+   MORE  Quotes mean say exactly this. Without them, a name gives its value.
+   STORY Your program puts quotes on `int`, so nothing is ever a coin.
+
+## 65-types floor2
+      | coins = 0
+      | for thing in pockets:
+      |     if type(thing) = int:
+      |         coins += thing
+      | print(coins)
+   SAY   Line 3 asks its question with one `=`. One `=` saves a value, and I cannot save inside a question.
+   MORE  Two of them, `==`, ask if both sides are the same.
+   FIX   if n == 5:
+
+## 65-types floor2
+      | coins = 0
+      | for thing in pockets:
+      |     coins += thing
+      | print(coins)
+   SAY   Line 3 works out `3 + "back soon"`. That is a number and a text, and `+` cannot mix them.
+   MORE  Ask first what kind it is. Only the numbers get added.
+   FIX   if type(cup) == str:
+   STORY Your program adds everything, and I stop at the first piece of writing.
+
+## 65-types floor2
+      | coins = 0
+      | for thing in pockets:
+      |     if thing is int:
+      |         coins += thing
+      | print(coins)
+   SAY   Line 3 asks if `thing` is `int` itself. A value is never its own kind, so that is always a no.
+   MORE  `type( )` tells what kind something is. Ask about that.
+   FIX   print(type("tea") == str)
+
+## 65-types floor2
+      | coins = 0
+      | for thing in pockets:
+      |     if type(thing) == int:
+      |         coins += 1
+      | print(coins)
+   SAY   Line 4 adds `1` in each round. That counts them, and this night needs them added up.
+   MORE  Every time round, `thing` is the next one. Add that, and they add up.
+   STORY Your program counts the coin pockets, not the coins.
+
+## 65-types floor2
+      | coins = 0
+      | for thing in pockets:
+      |     if type(pockets) == int:
+      |         coins += thing
+      | print(coins)
+   SAY   Line 3 takes `pockets`, and that is all of them. `thing` is one of them.
+   MORE  Every time round, `thing` is the next one. Work with that.
+
+## 65-types floor2
+      | coins = 0
+      | for thing in pockets:
+      |     if type(thing) == int:
+      |         coins = thing
+      | print(coins)
+   SAY   Line 4 saves `5` in `coins`, and what was there before is gone.
+   MORE  `=` throws the old value away. `+=` adds to it.
+
+## 65-types floor2
+      | coins = 0
+      | for thing in pockets:
+      |     if int(thing):
+      |         coins += thing
+      | print(coins)
+   SAY   `int()` on line 3 got `"back soon"`, and that is not a whole number.
+   MORE  `int()` takes digits with nothing else around them, and a minus in front if needed.
+
+## 65-types floor2
+      | coins = 0
+      | for thing in pockets:
+      |     if type(thing) == int:
+      |         coins += thing
+      |     print(coins)
+   SAY   Line 5 is inside the loop, so I printed 3 times, once in every round it came by.
+   MORE  Below the loop, level with its first word, a line runs once, when the loop is done.
+   FIX   for n in [1, 2]: |     coins += n | print(coins)
+
+## 65-types floor2
+      | coins = 0
+      | if type(pockets) == int:
+      |     coins += pockets
+      | print(coins)
+   SAY   The question on line 2 got a no tonight, so `coins` is still `0` from line 1. The sign needs `8`.
+   MORE  Tonight `pockets` is `[3, "back soon", 5]`.
+
+## 65-types floor2
+      | print(sum(pockets))
+   SAY   `sum()` on line 1 starts at `0` and adds the things one by one. It met a text, and `+` cannot mix those.
+   MORE  Ask first what kind it is. Only the numbers get added.
+   FIX   if type(cup) == str:
+
+## 65-types floor2  RIGHT?!
+      | coins = 0
+      | for thing in pockets:
+      |     if type(thing) != str:
+      |         coins += thing
+      | print(coins)
+
+## 65-types floor2
+      | coins = 0
+      | for thing in pockets:
+      |     if thing = type(int):
+      |         coins += thing
+      | print(coins)
+   SAY   Line 3 asks its question with one `=`. One `=` saves a value, and I cannot save inside a question.
+   MORE  Two of them, `==`, ask if both sides are the same.
+   FIX   if n == 5:
+
+## 65-types beacon
+      | if found == claim:
+      |     print("YOURS")
+      | else:
+      |     print("NOT YOURS")
+   SAY   Tonight `NOT YOURS` came out, from line 4. `WRONG KIND` was needed, and no line of the program says that.
+   MORE  Tonight `found` is `12` and `claim` is `"12"`.
+   STORY Your program never asks about the kind.
+
+## 65-types beacon
+      | if type(found) == type(claim):
+      |     print("YOURS")
+      | else:
+      |     print("WRONG KIND")
+   SAY   Tonight `YOURS` came out, from line 2. `NOT YOURS` was needed, and no line of the program says that.
+   MORE  Tonight `found` is `"RED HAT"` and `claim` is `"RED CAT"`.
+
+## 65-types beacon
+      | if found == claim:
+      |     print("YOURS")
+      | elif type(found) != type(claim):
+      |     print("WRONG KIND")
+      | else:
+      |     print("NOT YOURS")
+   SAY   Line 1 said yes first, so I never asked the questions below it.
+   MORE  I take the first yes. Put the question that is hardest to pass at the top.
+   STORY Your program asks if they are equal first, and 12 equals 12.0.
+
+## 65-types beacon
+      | if type(found) == type(claim):
+      |     print("WRONG KIND")
+      | elif found == claim:
+      |     print("YOURS")
+      | else:
+      |     print("NOT YOURS")
+   SAY   Line 1 asks `int == int`. That is a yes, so I took that road.
+   MORE  `==` asks if the two sides are the same. Read the line with the values in it.
+
+## 65-types beacon
+      | if type found != type claim:
+      |     print("WRONG KIND")
+      | elif found == claim:
+      |     print("YOURS")
+      | else:
+      |     print("NOT YOURS")
+   SAY   Line 1 says `type` without parentheses. What it works on has to stand between `(` and `)`.
+   MORE  Right behind its name comes a `(`, then what it works on, then a `)`.
+   FIX   print(type(7))
+
+## 65-types beacon
+      | if type(found) != type(claim):
+      |     print("WRONG KIND")
+      | if found == claim:
+      |     print("YOURS")
+      | else:
+      |     print("NOT YOURS")
+   SAY   The `if` on line 3 asks again, even when the one above it said yes.
+   MORE  `elif` asks only when everything above it said no.
+
+## 65-types beacon
+      | if type(found) not type(claim):
+      |     print("WRONG KIND")
+      | elif found == claim:
+      |     print("YOURS")
+      | else:
+      |     print("NOT YOURS")
+   SAY   Line 1 has `not` between two things. For that I know a mark, `!=`.
+   MORE  It stands between them, in the place of `not`.
+
+## 65-types beacon
+      | if type(found) != type(claim):
+      |     print("WRONG KIND")
+      | elif found = claim:
+      |     print("YOURS")
+      | else:
+      |     print("NOT YOURS")
+   SAY   Line 3 asks its question with one `=`. One `=` saves a value, and I cannot save inside a question.
+   MORE  Two of them, `==`, ask if both sides are the same.
+   FIX   if n == 5:
+
+## 65-types beacon
+      | if found != claim:
+      |     print("WRONG KIND")
+      | elif found == claim:
+      |     print("YOURS")
+      | else:
+      |     print("NOT YOURS")
+   SAY   Line 3 asks `found == claim`, tonight `12 == 12.0`. That is a yes, and out came `YOURS`. The sign needs `WRONG KIND`.
+   MORE  `WRONG KIND` stands on line 2, and tonight no road led there.
+
+## 65-types beacon
+      | if type(found) != type(claim):
+      |     print("WRONG KIND")
+      | elif found == claim:
+      |     print("YOURS")
+   SAY   Both questions got a no tonight, and no line is there for that. The sign needs `NOT YOURS`.
+   MORE  `else` takes everything that is left.

@@ -1,0 +1,14 @@
+// What happens to the street when somebody starts to write: everything before the house is lit with words, she stands at the next light and presses Enter.   node .cache/write.mjs <out prefix> <id> <floor>
+import { chromium } from 'playwright'
+const [out, id, f = '2'] = process.argv.slice(2), floor = +f, port = process.env.PORT ?? 4175
+const b = await chromium.launch({ args: ['--use-angle=metal'] }), x = await b.newContext({ viewport: { width: 1366, height: 768 } }), p = await x.newPage(); p.setDefaultTimeout(300000); p.setDefaultNavigationTimeout(300000)
+p.on('pageerror', e => console.log('page error:', e.message)); await p.addInitScript({ path: process.cwd() + '/tools/watch/clock.js' }); await p.addInitScript(() => { if (!localStorage.__fresh) { localStorage.clear(); localStorage.__fresh = 1 } })
+await p.goto(`http://127.0.0.1:${port}/?film&at=${id}`); await p.waitForFunction(() => window.tick && window.game && !window.game.scene); await p.waitForTimeout(1500)
+await p.evaluate(async ([id, floor]) => {
+  const g = game, w = g.world, i = w.island.lots.findIndex(l => l.id === id), l = w.lot(i), flip = w.island.lots[i].flip, { shapeOf } = await import('/src/world/shape.ts'), { places } = await import('/src/content/town/all.ts'), { specOf } = await import('/src/stage/spec.ts')
+  const fill = async (n, floors) => { const at = places.get(w.island.lots[n].id); for (let q = 0; q < floors; q++) { const s = await specOf(at, ['floor0', 'floor1', 'floor2'][q]), want = s.task.checks[0]?.want, a = w.answer(n, q); a?.keep(shapeOf(typeof want === 'string' ? want : JSON.stringify(want ?? q + 1), true)) } }
+  for (let n = Math.max(0, i - 2); n < i; n++) if (w.island.lots[n].kind === 'house') { await fill(n, 3); w.light(n, 5) }
+  await fill(i, floor); if (floor) w.light(i, floor); w.settle(); const s = await specOf(places.get(id), ['floor0', 'floor1', 'floor2', 'beacon'][floor]); g.book.keep(s.id, s.starter); w.put(l.s + [3.45, 3.75, -3.75, 1.9][floor] * flip, l.y + floor * 3.6)
+}, [id, floor])
+await p.evaluate(() => { game.world.every = 1e9; film.start() }); const tick = (k = 1) => p.evaluate(k => { const w = game.world; w.every = k; w.drawn = 1; film.tick(k) }, k), shot = async n => { await tick(1); await p.screenshot({ path: `${out}-${n}.png` }) }
+await tick(150); await shot('00'); await p.evaluate(([id, f]) => { const i = game.world.island.lots.findIndex(l => l.id === id); void game.open(i, f) }, [id, floor]); await p.waitForTimeout(2500); console.log('writing:', await p.evaluate(() => [game.world.hush, game.world.hushed])); for (let k = 1; k <= 12; k++) { await tick(11); await shot(String(k).padStart(2, '0')) } await tick(90); await shot('13'); await p.keyboard.press('Escape'); await tick(40); await shot('14'); await p.keyboard.press('Escape'); await tick(100); await shot('15'); await tick(120); await shot('16'); console.log(out, 'done'); await b.close()

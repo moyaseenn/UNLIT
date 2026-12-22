@@ -1,0 +1,43 @@
+In line for a type check, test run or packing: 3 before you. It starts by itself, please don't start it twice.
+
+ RUN  v5.1.2 /Users/yaseenmo/Developer/unlit-try/live/words
+
+(node:76847) PromiseRejectionHandledWarning: Promise rejection was handled asynchronously (rejection id: 1)
+(Use `node --trace-warnings ...` to show where the warning was created)
+stderr | .cache/psrc2/tests/stage/roads.test.ts
+Error occurred while installing the standard library:
+[Error: ENOENT: no such file or directory, open '/Users/yaseenmo/Developer/unlit-try/live/words/.cache/psrc2/public/assets/pyodide/python_stdlib.zip'] {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/Users/yaseenmo/Developer/unlit-try/live/words/.cache/psrc2/public/assets/pyodide/python_stdlib.zip'
+}
+
+ ❯ .cache/psrc2/tests/stage/roads.test.ts (8 tests | 8 skipped) 4683ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  .cache/psrc2/tests/stage/roads.test.ts [ .cache/psrc2/tests/stage/roads.test.ts ]
+ExitStatus: Program terminated with exit(1)
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+Error: ENOENT: no such file or directory, open '/Users/yaseenmo/Developer/unlit-try/live/words/.cache/psrc2/public/assets/pyodide/python_stdlib.zip'
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { errno: -2, code: 'ENOENT', syscall: 'open', path: '/Users/yaseenmo/Developer/unlit-try/live/words/.cache/psrc2/public/assets/pyodide/python_stdlib.zip' }
+This error originated in ".cache/psrc2/tests/stage/roads.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  1 failed | 6 passed (7)
+      Tests  155 passed | 8 skipped (163)
+     Errors  1 error
+   Start at  09:38:55
+   Duration  44.44s (tests 58%, transform 39%, import 3%)
+
+room done 1

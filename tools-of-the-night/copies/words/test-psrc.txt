@@ -1,0 +1,468 @@
+
+ RUN  v5.1.2 /Users/yaseenmo/Developer/unlit-try/live/words/.cache/psrc3
+
+ ❯ tests/explain/ten.test.ts (87 tests | 3 failed) 3774ms
+   × 65-loops floor2: for hour in range(1, last + 1): /     if hour == nap: /         print(222) /     else: /         print(hour) 26ms
+   × 66-cost floor0: def knocks(doors, name): /     count = 0 /     for door in doors: /         count += 1 /         if door == name: /             return /     return count 154ms
+   × 66-cost beacon: def owed(doors, visits): /     total = 0 /     for name in visits: /         top = doors.index(name) + 1 /         bottom = len(doors) - doors.index(name) /         total += top - bottom /     return total 69ms
+ ❯ tests/explain/python.test.ts (361 tests | 20 failed) 13572ms
+   × a function that nobody wrote 20ms
+   × a number joined to a text 15ms
+   × digits in quotes minus two 14ms
+   × a list asked by name 14ms
+   × range of a text 10ms
+   × int of a word 34ms
+   × int of nothing 32ms
+   × int of a decimal text 9ms
+   × a key that is not there 30ms
+   × a key with another capital 17ms
+   × counting a key that has no number yet 15ms
+   × a question with nothing in it 2ms
+   × int of several numbers 11ms
+   × typed numbers glued together 53ms
+   × a number given back as text 43ms
+   × a text three times 88ms
+   × capitals in the way 9ms
+   × the key for its value 46ms
+   × what is left over needs a box too 6ms
+   × a piece that stops at minus nothing 28ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 23 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/explain/python.test.ts > a function that nobody wrote
+AssertionError: expected 'Line 1 says `double`, and I do not kn…' to match /`double\(\)`/
+
+- Expected:
+/`double\(\)`/
+
++ Received:
+"Line 1 says `double`, and I do not know that word."
+
+ ❯ tests/explain/python.test.ts:16:17
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+     16|   expect(e.say).toMatch(t.says)
+       |                 ^
+     17|   expect(faults(e, t.code)).toEqual([])
+     18| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/23]⎯
+
+ FAIL  tests/explain/python.test.ts > a number joined to a text
+AssertionError: expected 'Line 2 works out `"Age: " + 5`. That …' to match /`'Age: ' \+ 5`/
+
+- Expected:
+/`'Age: ' \+ 5`/
+
++ Received:
+"Line 2 works out `\"Age: \" + 5`. That is a text and a number, and `+` cannot mix them."
+
+ ❯ tests/explain/python.test.ts:16:17
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+     16|   expect(e.say).toMatch(t.says)
+       |                 ^
+     17|   expect(faults(e, t.code)).toEqual([])
+     18| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/23]⎯
+
+ FAIL  tests/explain/python.test.ts > digits in quotes minus two
+AssertionError: expected 'Line 1 works out `"7" - 2`. That is a…' to match /`'7' - 2`/
+
+- Expected:
+/`'7' - 2`/
+
++ Received:
+"Line 1 works out `\"7\" - 2`. That is a text and a number, and `-` needs numbers."
+
+ ❯ tests/explain/python.test.ts:16:17
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+     16|   expect(e.say).toMatch(t.says)
+       |                 ^
+     17|   expect(faults(e, t.code)).toEqual([])
+     18| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/23]⎯
+
+ FAIL  tests/explain/python.test.ts > a list asked by name
+AssertionError: expected 'Line 2 asks the list for place `"a"`.…' to match /Line 2 .*`'a'`/
+
+- Expected:
+/Line 2 .*`'a'`/
+
++ Received:
+"Line 2 asks the list for place `\"a\"`. That is a text, and places are whole numbers."
+
+ ❯ tests/explain/python.test.ts:16:17
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+     16|   expect(e.say).toMatch(t.says)
+       |                 ^
+     17|   expect(faults(e, t.code)).toEqual([])
+     18| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/23]⎯
+
+ FAIL  tests/explain/python.test.ts > range of a text
+AssertionError: expected '`range` on line 2 got a text, `"3"`. …' to match /`range` .*`'3'`/
+
+- Expected:
+/`range` .*`'3'`/
+
++ Received:
+"`range` on line 2 got a text, `\"3\"`. It needs a whole number."
+
+ ❯ tests/explain/python.test.ts:16:17
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+     16|   expect(e.say).toMatch(t.says)
+       |                 ^
+     17|   expect(faults(e, t.code)).toEqual([])
+     18| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/23]⎯
+
+ FAIL  tests/explain/python.test.ts > int of a word
+AssertionError: expected '`int()` on line 1 got `"five"`, and t…' to match /`int\(\)` .*`'five'`/
+
+- Expected:
+/`int\(\)` .*`'five'`/
+
++ Received:
+"`int()` on line 1 got `\"five\"`, and that is not a whole number."
+
+ ❯ tests/explain/python.test.ts:16:17
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+     16|   expect(e.say).toMatch(t.says)
+       |                 ^
+     17|   expect(faults(e, t.code)).toEqual([])
+     18| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/23]⎯
+
+ FAIL  tests/explain/python.test.ts > int of nothing
+AssertionError: expected '`int()` on line 1 got `""`, and that …' to match /`int\(\)` .*`''`/
+
+- Expected:
+/`int\(\)` .*`''`/
+
++ Received:
+"`int()` on line 1 got `\"\"`, and that is not a whole number."
+
+ ❯ tests/explain/python.test.ts:16:17
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+     16|   expect(e.say).toMatch(t.says)
+       |                 ^
+     17|   expect(faults(e, t.code)).toEqual([])
+     18| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/23]⎯
+
+ FAIL  tests/explain/python.test.ts > int of a decimal text
+AssertionError: expected '`int()` on line 1 got `"3.5"`, and th…' to match /`'3\.5'`/
+
+- Expected:
+/`'3\.5'`/
+
++ Received:
+"`int()` on line 1 got `\"3.5\"`, and that is not a whole number."
+
+ ❯ tests/explain/python.test.ts:16:17
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+     16|   expect(e.say).toMatch(t.says)
+       |                 ^
+     17|   expect(faults(e, t.code)).toEqual([])
+     18| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/23]⎯
+
+ FAIL  tests/explain/python.test.ts > a key that is not there
+AssertionError: expected 'Line 2 looks up `"Bo"`, and there is …' to match /`'Bo'`/
+
+- Expected:
+/`'Bo'`/
+
++ Received:
+"Line 2 looks up `\"Bo\"`, and there is no such key."
+
+ ❯ tests/explain/python.test.ts:16:17
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+     16|   expect(e.say).toMatch(t.says)
+       |                 ^
+     17|   expect(faults(e, t.code)).toEqual([])
+     18| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/23]⎯
+
+ FAIL  tests/explain/python.test.ts > a key with another capital
+AssertionError: expected 'Line 2 looks up `"ana"`. The key in t…' to match /`'ana'`.*`'Ana'`/
+
+- Expected:
+/`'ana'`.*`'Ana'`/
+
++ Received:
+"Line 2 looks up `\"ana\"`. The key in there is `\"Ana\"`. Capitals count."
+
+ ❯ tests/explain/python.test.ts:16:17
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+     16|   expect(e.say).toMatch(t.says)
+       |                 ^
+     17|   expect(faults(e, t.code)).toEqual([])
+     18| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/23]⎯
+
+ FAIL  tests/explain/python.test.ts > counting a key that has no number yet
+AssertionError: expected 'Line 3 adds to what is kept under `"a…' to match /Line 3 .*`'a'`/
+
+- Expected:
+/Line 3 .*`'a'`/
+
++ Received:
+"Line 3 adds to what is kept under `\"a\"`, and nothing is kept there yet."
+
+ ❯ tests/explain/python.test.ts:16:17
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+     16|   expect(e.say).toMatch(t.says)
+       |                 ^
+     17|   expect(faults(e, t.code)).toEqual([])
+     18| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/23]⎯
+
+ FAIL  tests/explain/python.test.ts > a question with nothing in it
+AssertionError: expected 'second-question: Line 2 says `if` and…' to match /^plain-moth: /
+
+- Expected:
+/^plain-moth: /
+
++ Received:
+"second-question: Line 2 says `if` and asks nothing. The question stands between `if` and `:`."
+
+ ❯ tests/explain/python.test.ts:15:36
+     13|   const task = jobOf(t), report = python.run(t.code, task), e = explai…
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+       |                                    ^
+     16|   expect(e.say).toMatch(t.says)
+     17|   expect(faults(e, t.code)).toEqual([])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/23]⎯
+
+ FAIL  tests/explain/python.test.ts > int of several numbers
+AssertionError: expected '`int()` on line 1 got `"3 4"`, and th…' to match /`'3 4'`/
+
+- Expected:
+/`'3 4'`/
+
++ Received:
+"`int()` on line 1 got `\"3 4\"`, and that is not a whole number."
+
+ ❯ tests/explain/python.test.ts:16:17
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+     16|   expect(e.say).toMatch(t.says)
+       |                 ^
+     17|   expect(faults(e, t.code)).toEqual([])
+     18| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/23]⎯
+
+ FAIL  tests/explain/python.test.ts > typed numbers glued together
+AssertionError: expected '`a` is `"3"` tonight. That is a text,…' to match /`'3'`.*a text.*line 3/
+
+- Expected:
+/`'3'`.*a text.*line 3/
+
++ Received:
+"`a` is `\"3\"` tonight. That is a text, and line 3 uses it as it is."
+
+ ❯ tests/explain/python.test.ts:16:17
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+     16|   expect(e.say).toMatch(t.says)
+       |                 ^
+     17|   expect(faults(e, t.code)).toEqual([])
+     18| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/23]⎯
+
+ FAIL  tests/explain/python.test.ts > a number given back as text
+AssertionError: expected '`str()` on line 2 turned it into `"5"…' to match /`'5'`/
+
+- Expected:
+/`'5'`/
+
++ Received:
+"`str()` on line 2 turned it into `\"5\"`. What it was before fits this night."
+
+ ❯ tests/explain/python.test.ts:16:17
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+     16|   expect(e.say).toMatch(t.says)
+       |                 ^
+     17|   expect(faults(e, t.code)).toEqual([])
+     18| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/23]⎯
+
+ FAIL  tests/explain/python.test.ts > a text three times
+AssertionError: expected '`n` is `"4"` tonight. That is a text,…' to match /`'4'`|`'444'`/
+
+- Expected:
+/`'4'`|`'444'`/
+
++ Received:
+"`n` is `\"4\"` tonight. That is a text, and line 2 uses it as it is."
+
+ ❯ tests/explain/python.test.ts:16:17
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+     16|   expect(e.say).toMatch(t.says)
+       |                 ^
+     17|   expect(faults(e, t.code)).toEqual([])
+     18| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/23]⎯
+
+ FAIL  tests/explain/python.test.ts > capitals in the way
+AssertionError: expected 'Line 2 compares `"Yes"` with `"yes"`.…' to match /`'Yes'`/
+
+- Expected:
+/`'Yes'`/
+
++ Received:
+"Line 2 compares `\"Yes\"` with `\"yes\"`. Capitals count, so to me they differ."
+
+ ❯ tests/explain/python.test.ts:16:17
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+     16|   expect(e.say).toMatch(t.says)
+       |                 ^
+     17|   expect(faults(e, t.code)).toEqual([])
+     18| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/23]⎯
+
+ FAIL  tests/explain/python.test.ts > the key for its value
+AssertionError: expected 'plain-moth: `n` goes `0`, `3`, `7` to…' to match /^wrong-hook: /
+
+- Expected:
+/^wrong-hook: /
+
++ Received:
+"plain-moth: `n` goes `0`, `3`, `7` tonight. `14` was needed."
+
+ ❯ tests/explain/python.test.ts:15:36
+     13|   const task = jobOf(t), report = python.run(t.code, task), e = explai…
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+       |                                    ^
+     16|   expect(e.say).toMatch(t.says)
+     17|   expect(faults(e, t.code)).toEqual([])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/23]⎯
+
+ FAIL  tests/explain/python.test.ts > what is left over needs a box too
+AssertionError: expected 'crossed-sign: Line 1 works out `11 / …' to match /^cut-coin: /
+
+- Expected:
+/^cut-coin: /
+
++ Received:
+"crossed-sign: Line 1 works out `11 / 4` and gets `2.75`."
+
+ ❯ tests/explain/python.test.ts:15:36
+     13|   const task = jobOf(t), report = python.run(t.code, task), e = explai…
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+       |                                    ^
+     16|   expect(e.say).toMatch(t.says)
+     17|   expect(faults(e, t.code)).toEqual([])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/23]⎯
+
+ FAIL  tests/explain/python.test.ts > a piece that stops at minus nothing
+AssertionError: expected 'Tonight `lost` is `0`. On line 2, `[0…' to match /Line 2 stops the piece at `-lost`, an…/
+
+- Expected:
+/Line 2 stops the piece at `-lost`, and tonight `lost` is `0`/
+
++ Received:
+"Tonight `lost` is `0`. On line 2, `[0:-0]` stops before the very first one, so nothing is left."
+
+ ❯ tests/explain/python.test.ts:16:17
+     14|   expect(report.ok).toBe(false)
+     15|   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: …
+     16|   expect(e.say).toMatch(t.says)
+       |                 ^
+     17|   expect(faults(e, t.code)).toEqual([])
+     18| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/23]⎯
+
+ FAIL  tests/explain/ten.test.ts > 65-loops floor2: for hour in range(1, last + 1): /     if hour == nap: /         print(222) /     else: /         print(hour)
+AssertionError: expected 'Line 3 printed the number `222`. The …' to match /Line 3 printed the number `222`\. The…/
+
+- Expected:
+/Line 3 printed the number `222`\. The sign needs `ZZZ`, and that is a word/
+
++ Received:
+"Line 3 printed the number `222`. The sign needs `SNORE`, and that is a word."
+
+ ❯ tests/explain/ten.test.ts:119:17
+    117|   expect(report.ok).toBe(false)
+    118|   const e = explain({ task: spec.task, code, report, lang: 'python', k…
+    119|   expect(e.say).toMatch(say)
+       |                 ^
+    120|   expect(e.more ?? '').toMatch(more)
+    121|   expect(faults(e, code)).toEqual([])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/23]⎯
+
+ FAIL  tests/explain/ten.test.ts > 66-cost floor0: def knocks(doors, name): /     count = 0 /     for door in doors: /         count += 1 /         if door == name: /             return /     return count
+AssertionError: expected [ 'def knocks(doors, name):', …(11) ] to not include 'break'
+ ❯ tests/explain/ten.test.ts:123:162
+    121|   expect(faults(e, code)).toEqual([])
+    122|   // an example shows the way with something else, never the line that…
+    123|   for (const row of (e.fix ?? '').split('\n')) if (row.trim() && row.t…
+       |                                                                                                                                                                  ^
+    124| })
+    125|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/23]⎯
+
+ FAIL  tests/explain/ten.test.ts > 66-cost beacon: def owed(doors, visits): /     total = 0 /     for name in visits: /         top = doors.index(name) + 1 /         bottom = len(doors) - doors.index(name) /         total += top - bottom /     return total
+AssertionError: expected '`.index( )` on line 4 stops at the fi…' to match /Line 6 runs every single time\. Nobod…/
+
+- Expected:
+/Line 6 runs every single time\. Nobody asks first if it should/
+
++ Received:
+"`.index( )` on line 4 stops at the first one it finds. It never looks any further."
+
+ ❯ tests/explain/ten.test.ts:119:17
+    117|   expect(report.ok).toBe(false)
+    118|   const e = explain({ task: spec.task, code, report, lang: 'python', k…
+    119|   expect(e.say).toMatch(say)
+       |                 ^
+    120|   expect(e.more ?? '').toMatch(more)
+    121|   expect(faults(e, code)).toEqual([])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/23]⎯
+
+
+ Test Files  2 failed | 3 passed (5)
+      Tests  23 failed | 439 passed (462)
+   Start at  11:09:41
+   Duration  17.60s (tests 74%, transform 19%, import 6%)
+
+ended 1 11:09:59

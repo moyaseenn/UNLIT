@@ -1,0 +1,7 @@
+In line for a test browser: 12 before you. It starts by itself, please don't start it twice.
+till game.busy===true after 84 ticks
+till game.stage.owner.up===true after 66 ticks
+["Say something. Anything. The ships might still be listening. Over.",{"x0":25.71744,"y0":625.248,"x1":246.71744,"y1":757.248},true,99]
+undefined
+till game.stage.glim.up===true after 120 ticks
+["I am Glim. I say whatever is between the quotes.",{"x0":341.6773058064517,"y0":252.22728000000004,"x1":653.6773058064517,"y1":333.22728000000006},true,30]

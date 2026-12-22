@@ -1,0 +1,14 @@
+## 65-functions beacon
+def voice(loud, fog, limit):
+    if fog:
+        return loud * 2
+    if loud > limit:
+        return limit
+    return loud
+## 65-functions beacon
+def voice(loud, fog, limit):
+    if loud > limit:
+        return limit
+    if fog:
+        return loud * 2
+    return loud

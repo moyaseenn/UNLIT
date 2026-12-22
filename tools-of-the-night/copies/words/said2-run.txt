@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 /Users/yaseenmo/Developer/unlit-try/live/words/.cache
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  05:12:30
+   Duration  26.65s (tests 55%, transform 35%, import 10%, worker 1%)
+

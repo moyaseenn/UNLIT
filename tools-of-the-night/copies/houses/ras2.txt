@@ -1,0 +1,2 @@
+WebSocket server error: Port 24678 is already in use
+.cache/ras/65-functions-near_0_4_11.png

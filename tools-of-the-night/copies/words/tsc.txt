@@ -1,0 +1,3 @@
+In line for a type check, test run or packing: 4 before you. It starts by itself, please don't start it twice.
+tsc done
+tsc done

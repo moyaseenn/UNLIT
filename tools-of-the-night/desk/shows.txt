@@ -1,0 +1,726 @@
+######## stacks floor0
+The Rope Loft. Tam: "Excuse my back. I walk this way to remember things."
+
+GLIM: I put things down one by one. Then I pick them up.
+You carry the flame through this program and choose where it goes at line 4: what does it make, line 3 (time 4): which way.
+pile = ["book", "plate"]
+pile.append("cup")
+while pile:
+    print(pile.pop())
+print("bare table")
+GLIM: `pop` takes the newest. An empty list counts as no, so I leave.
+
+Tam: "I had my scissors two rooms ago. Walk me back."
+THE ORDER: Write `back(rooms, n)`. It returns the last `n` rooms, the newest first. If there are fewer than `n`, return all of them, newest first.
+   rooms: where Tam went, first to last
+   n: how many rooms to walk back
+
+NIGHT 1
+   they call: back(["door", "stairs", "kitchen", "loft"], 2)
+   has to give back: ["loft","kitchen"]
+
+NIGHT 2
+   they call: back(["door", "stairs"], 5)
+   has to give back: ["stairs","door"]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def back(rooms, n):
+    pass
+######## stacks floor1
+GLIM: On, off, on, off. What is still standing?
+Three planks. Which one does this program say?
+cups = ["red", "blue"]
+cups.pop()
+cups.append("gold")
+cups.pop()
+cups.append("tan")
+print(cups)
+
+   A: "['gold', 'tan']"
+   B: "['red', 'tan']"
+   C: "['red', 'blue', 'tan']"
+   (afterwards: the right one is B. Each `pop` takes the newest of what is there now.)
+GLIM: What came off is gone. It does not come back by itself.
+
+Tam: "I tied and untied all evening. What is still on?"
+THE ORDER: Write `tied(log)`. Read `log` from the start. A knot's name means it was tied. `UNDO` means the newest knot came off, if there was one. Return the knots left on the rope, oldest first.
+   log: knots and `UNDO`, as it happened
+
+NIGHT 1
+   they call: tied(["reef", "bowline", "UNDO", "anchor"])
+   has to give back: ["reef","anchor"]
+
+NIGHT 2
+   they call: tied(["UNDO", "reef", "loop"])
+   has to give back: ["reef","loop"]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def tied(log):
+    pass
+######## stacks floor2
+GLIM: Three loops are open. Turn the marks that close them.
+A running program with dials {{start|choices}}. Close all three loops. Three times True.
+partner = {")": "(", "]": "["}
+loops = ["[", "(", "["]
+for mark in [{{")"|")","]"}}, {{")"|")","]"}}, {{")"|")","]"}}]:
+    print(loops.pop() == partner[mark])
+GLIM: Opened last, closed first. It works from the inside out.
+
+Tam: "This one has to hold my sister. No crossed loops."
+THE ORDER: Write `holds(rope)`. `(` and `[` open a loop, `)` and `]` close one. Return `True` when every closing mark fits the newest open loop, and no loop stays open. Otherwise return `False`.
+   rope: the marks along the rope, as text
+
+NIGHT 1
+   they call: holds("([])()")
+   has to give back: true
+
+NIGHT 2
+   they call: holds("([)]")
+   has to give back: false
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def holds(rope):
+    partner = {")": "(", "]": "["}
+    pass
+######## stacks beacon
+Tam: "My sister is on the other end. Which way did she go?"
+THE ORDER: Write `laid(steps)`. Each step lays rope. A step opposite to the newest rope picks that piece up instead. `N` and `S` are opposites, so are `E` and `W`. Return the rope left, oldest first.
+   steps: every step she took, in order
+
+NIGHT 1
+   they call: laid(["N", "E", "W", "N"])
+   has to give back: ["N","N"]
+
+NIGHT 2
+   they call: laid(["N", "E", "S", "W"])
+   has to give back: ["N","E","S","W"]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def laid(steps):
+    pass
+######## stacks return0
+A market porter: "Heavy on light. You could hear it three streets away."
+THE ORDER: Write `crush(weights)`. Crates land on one pile, in this order. While the top crate is lighter than the new one, it breaks and is gone. Return what is left, from the bottom up.
+   weights: the crates, first to land comes first
+
+NIGHT 1
+   they call: crush([5, 2, 3, 1])
+   has to give back: [5,3,1]
+
+NIGHT 2
+   they call: crush([])
+   has to give back: []
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def crush(weights):
+    
+######## stacks return1
+A piano teacher: "They hand in songs faster than I can hum them."
+THE ORDER: Write `marked(events)`. A name puts a sheet on top of the tray. `MARK` marks the top one, if there is one. At the end the rest are marked, top first. Return the names as marked.
+   events: names and `MARK`, in order
+
+NIGHT 1
+   they call: marked(["Ana", "Ben", "MARK", "Cy"])
+   has to give back: ["Ben","Cy","Ana"]
+
+NIGHT 2
+   they call: marked([])
+   has to give back: []
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def marked(events):
+    
+######## stacks return2
+A retired shopkeeper: "My adding machine has no equals key. It never needed one."
+THE ORDER: Write `calc(cards)`. A number goes on the pile. `"+"` takes off the top two and puts back their sum, `"-"` the lower one minus the top one. Return the top number at the end.
+   cards: numbers, `"+"` and `"-"`, in order
+
+NIGHT 1
+   they call: calc([7, 3, "+", 4, "-"])
+   has to give back: 6
+
+NIGHT 2
+   they call: calc([5])
+   has to give back: 5
+
+5 more nights stay shuttered until you run it.
+
+Already on the wall:
+def calc(cards):
+    
+######## queues floor0
+The Pump Room. Rosalba: "Next! Oh. There is no next. Come in, then."
+
+GLIM: A `deque` is a list that is open at both ends.
+You carry the flame through this program and choose where it goes at line 4: what does it make, line 6: what does it make.
+from collections import deque
+line = deque(["Mia", "Raj"])
+line.append("Tess")
+print(line.popleft())
+line.append("Uri")
+print(line.popleft())
+GLIM: They join at the back. `popleft` takes the one in front.
+
+Rosalba: "They all say they were here first. One of them was."
+THE ORDER: Write `served(log)`. A name joins the back of the line. `NEXT` gives water to whoever is in front, if anybody is. Return the names that got water, in that order.
+   log: names and `NEXT`, as it happened
+
+NIGHT 1
+   they call: served(["Ana", "Ben", "NEXT", "Cleo", "NEXT"])
+   has to give back: ["Ana","Ben"]
+
+NIGHT 2
+   they call: served(["NEXT", "Dov", "Ana", "NEXT"])
+   has to give back: ["Dov"]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+from collections import deque
+
+def served(log):
+    waiting = deque()
+    pass
+######## queues floor1
+GLIM: `len(line)` counts who is standing there now.
+A running program with dials {{start|choices}}. Put Tess in front, with no room for more.
+from collections import deque
+line = deque(["Mia", "Raj", "Tess"])
+for go in range({{0|0..3}}):
+    line.popleft()
+line.append("Uri")
+print(line[0], "is in front")
+print("room for more:", len(line) < {{4|1..5}})
+GLIM: Two in line, room for two. That is full.
+
+Rosalba: "There is only so much floor. Who did I send away?"
+THE ORDER: Write `sent_away(log, room)`. A name joins the line only if fewer than `room` people are waiting. `NEXT` serves the front one, if there is one. Return the names that did not get in, in order.
+   log: names and `NEXT`, as it happened
+   room: how many can stand in line
+
+NIGHT 1
+   they call: sent_away(["Ana", "Ben", "Cleo", "NEXT", "Dov", "Eli"], 2)
+   has to give back: ["Cleo","Eli"]
+
+NIGHT 2
+   they call: sent_away(["NEXT", "Ana", "Ben", "NEXT", "Cleo"], 1)
+   has to give back: ["Ben"]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+from collections import deque
+
+def sent_away(log, room):
+    pass
+######## queues floor2
+GLIM: Two children, one swing. Raj wants two turns.
+Three planks. Which one does this program say?
+from collections import deque
+swing = deque([("Raj", 2), ("Tess", 1)])
+while swing:
+    name, turns = swing.popleft()
+    print(name)
+    if turns > 1:
+        swing.append((name, turns - 1))
+
+   A: "Raj\nRaj\nTess"
+   B: "Raj\nTess"
+   C: "Raj\nTess\nRaj"
+   (afterwards: the right one is C. One turn at a time. Whoever wants another goes to the back.)
+GLIM: I put Raj back with one turn less. Less, or it never ends.
+
+Rosalba: "One man, six jugs. Behind him, a girl with a cup."
+THE ORDER: Write `home(line)`. Each turn the front person fills one jug. If they have more to fill, they go to the back. If not, they go home. Return the names in the order they go home.
+   line: a name and jugs, one or more
+
+NIGHT 1
+   they call: home([["Dov", 6], ["Mia", 1], ["Ana", 2]])
+   has to give back: ["Mia","Ana","Dov"]
+
+NIGHT 2
+   they call: home([["Ana", 2], ["Ben", 2], ["Cleo", 1]])
+   has to give back: ["Cleo","Ana","Ben"]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+from collections import deque
+
+def home(line):
+    pass
+######## queues beacon
+Rosalba: "Two jugs each, one at a time. Who is still here?"
+THE ORDER: Write `still_here(log)`. A name joins the back. `NEXT` fills a jug for the front person, if there is one. After one they go to the back. After two they leave. Return the line, front first.
+   log: names, each only once, and `NEXT`
+
+NIGHT 1
+   they call: still_here(["Ana", "Ben", "NEXT", "NEXT", "NEXT", "Cleo"])
+   has to give back: ["Ben","Cleo"]
+
+NIGHT 2
+   they call: still_here(["Ana", "Ben", "NEXT", "Cleo"])
+   has to give back: ["Ben","Ana","Cleo"]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def still_here(log):
+    pass
+######## queues return0
+A tram driver: "Full platform, empty seats. One of us is doing it wrong."
+THE ORDER: Write `shuttle(events, seats)`. A name joins the line. Each `BUS` takes up to `seats` people from the front. Return one list for every `BUS`, with the names it took. It leaves even with nobody.
+   events: names and `BUS`, in order
+   seats: seats on every bus
+
+NIGHT 1
+   they call: shuttle(["A", "B", "C", "BUS", "D", "BUS"], 2)
+   has to give back: [["A","B"],["C","D"]]
+
+NIGHT 2
+   they call: shuttle(["BUS", "A", "BUS"], 3)
+   has to give back: [[],["A"]]
+
+5 more nights stay shuttered until you run it.
+
+Already on the wall:
+def shuttle(events, seats):
+    
+######## queues return1
+A cheese seller: "Two counters. They all stand at mine and stare at hers."
+THE ORDER: Write `checkout(events)`. A name joins the shorter line, or line 1 when they are the same. `GO` serves the front of each line that has anybody. Return a list of both lines, line 1 first.
+   events: names and `GO`, in order
+
+NIGHT 1
+   they call: checkout(["A", "B", "C", "GO", "D"])
+   has to give back: [["C"],["D"]]
+
+NIGHT 2
+   they call: checkout([])
+   has to give back: [[],[]]
+
+5 more nights stay shuttered until you run it.
+
+Already on the wall:
+def checkout(events):
+    
+######## queues return2
+A grandmother: "I tell two, they each tell two. Who hears it last?"
+THE ORDER: Write `news(first, calls)`. `first` knows it first. People call in the order they heard, each going down their own list in `calls`. No list, no calls. Return everybody, in the order they heard.
+   first: who starts
+   calls: a name, then who they call
+
+NIGHT 1
+   they call: news("A", {"A": ["B", "C"], "B": ["D"]})
+   has to give back: ["A","B","C","D"]
+
+NIGHT 2
+   they call: news("A", {})
+   has to give back: ["A"]
+
+7 more nights stay shuttered until you run it.
+
+Already on the wall:
+def news(first, calls):
+    
+######## debug floor0
+The Pipe Doctor. Dr Voss: "Shh. This wall is telling me where it hurts."
+
+GLIM: It says it can find a cat. Catch it out.
+A running program with dials {{start|choices}}. There is one cat. Make it miss the cat.
+def has_cat(pets):
+    for pet in pets:
+        if pet == "cat":
+            return True
+        return False
+pets = [{{"cat"|"cat","dog","owl"}}, {{"dog"|"cat","dog","owl"}}, {{"owl"|"cat","dog","owl"}}]
+print("cats in there:", pets.count("cat"))
+print("it says:", has_cat(pets))
+GLIM: I leave at the first `return` I meet. The rest stays unread.
+
+Dr Voss: "My machine says this wall is healthy. The wall disagrees."
+THE ORDER: `first_leak(pipes)` should return the position of the first pipe that goes `drip`, counting from 0, or `-1` if none does. On some walls it is right. Find out why, and mend it.
+   pipes: the sound of each pipe
+
+NIGHT 1
+   they call: first_leak(["hum", "knock", "drip"])
+   has to give back: 2
+
+NIGHT 2
+   they call: first_leak(["drip", "hum"])
+   has to give back: 0
+
+3 more nights stay shuttered until you run it.
+
+Already on the wall:
+def first_leak(pipes):
+    for i, sound in enumerate(pipes):
+        if sound == "drip":
+            return i
+        return -1
+######## debug floor1
+GLIM: Two trays, two plates. One cake goes on the first of each.
+Three planks. Which one does this program say?
+trays = [[]] * 2
+plates = [[], []]
+trays[0].append("cake")
+plates[0].append("cake")
+print(trays)
+print(plates)
+
+   A: "[['cake'], []]\n[['cake'], []]"
+   B: "[['cake'], ['cake']]\n[['cake'], []]"
+   C: "[['cake'], ['cake']]\n[['cake'], ['cake']]"
+   (afterwards: the right one is B. `* 2` hangs one list in two places. It does not make another.)
+GLIM: One list can hang in two places. Touch it once, both change.
+
+Dr Voss: "One knock, in room 1. My notebook writes it everywhere."
+THE ORDER: `notebook(rooms, heard)` should return one list for every room. Each pair in `heard` is a room, counting from 0, and a sound. The sound belongs in that room's list and nowhere else. Mend it.
+   rooms: how many rooms
+   heard: pairs, a room and a sound
+
+NIGHT 1
+   they call: notebook(3, [[1, "knock"]])
+   has to give back: [[],["knock"],[]]
+
+NIGHT 2
+   they call: notebook(2, [[0, "drip"], [1, "hiss"], [0, "knock"]])
+   has to give back: [["drip","knock"],["hiss"]]
+
+3 more nights stay shuttered until you run it.
+
+Already on the wall:
+def notebook(rooms, heard):
+    pages = [[]] * rooms
+    for room, sound in heard:
+        pages[room].append(sound)
+    return pages
+######## debug floor2
+GLIM: Two rules, one number at a time. I compare what they say.
+You carry the flame through this program and choose where it goes at line 4: which way, line 4 (time 3): which way.
+for n in [12, 4, 7]:
+    old = n > 5
+    new = n > 9
+    if old != new:
+        print("look at", n)
+        break
+print("done")
+GLIM: Where they agree, I learn nothing. So I go on.
+
+Dr Voss: "Two rules for a sick wall. Show me where they part."
+THE ORDER: The old rule calls a wall sick when its numbers add up to under 10. The new rule, when it has a 0. Write `first_split(walls)`. Return the first wall where they disagree, or `None`.
+   walls: lists of numbers, one per pipe
+
+NIGHT 1
+   they call: first_split([[5, 6], [9, 0, 8], [2, 3]])
+   has to give back: [9,0,8]
+
+NIGHT 2
+   they call: first_split([[3, 0], [3, 4], [0, 20]])
+   has to give back: [3,4]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def first_split(walls):
+    pass
+######## debug beacon
+Dr Voss: "The gauge says the water is up here. My feet are dry."
+THE ORDER: `high(levels)` should return a list: the highest level, then how many times the water stood there. Below the street, a level is less than 0. Two things are wrong. Mend both.
+   levels: at least one number, in metres
+
+NIGHT 1
+   they call: high([-2, -5, -2])
+   has to give back: [-2,2]
+
+NIGHT 2
+   they call: high([-6, -3, -3])
+   has to give back: [-3,2]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def high(levels):
+    best = 0
+    times = 0
+    for level in levels:
+        if level > best:
+            best = level
+        if level == best:
+            times += 1
+    return [best, times]
+######## debug return0
+A museum guard: "We were shut. A man with a pass walked straight in."
+THE ORDER: `entry(open_now, ticket, pass_card)` should return `True` when the museum is open and the visitor has a ticket, or a pass card, or both. When it is shut, nobody gets in. Mend it.
+   open_now: `True` when the museum is open
+   ticket: `True` if they have one
+   pass_card: `True` if they have one
+
+NIGHT 1
+   they call: entry(True, False, True)
+   has to give back: true
+
+NIGHT 2
+   they call: entry(True, True, False)
+   has to give back: true
+
+6 more nights stay shuttered until you run it.
+
+Already on the wall:
+def entry(open_now, ticket, pass_card):
+    return open_now and ticket or pass_card
+######## debug return1
+A removal man: "Two boxes marked KITCHEN. It finds the same one twice."
+THE ORDER: `labels(tags)` should return the position of every box that has a tag, counting from 0, in order. An empty tag is `""`, and that box is left out. Boxes may share a tag. Mend it.
+   tags: what is written on each box
+
+NIGHT 1
+   they call: labels(["A", "", "B"])
+   has to give back: [0,2]
+
+NIGHT 2
+   they call: labels(["A", "A", "B"])
+   has to give back: [0,1,2]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def labels(tags):
+    result = []
+    for code in tags:
+        if code != "":
+            result.append(tags.index(code))
+    return result
+######## debug return2
+A street football referee: "It writes the last score next to every round."
+THE ORDER: `running(rounds)` should return the score so far after each round, as a list of `[red, blue]` lists. Each item in `rounds` is what the two teams won in that round. Mend it.
+   rounds: pairs, points for red and blue
+
+NIGHT 1
+   they call: running([[2, 1], [0, 3]])
+   has to give back: [[2,1],[2,4]]
+
+NIGHT 2
+   they call: running([])
+   has to give back: []
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def running(rounds):
+    score = [0, 0]
+    out = []
+    for red, blue in rounds:
+        score[0] += red
+        score[1] += blue
+        out.append(score)
+    return out
+######## workshop floor0
+The Stuck Lift. Fenna: "Between three and four. Come in. Well. Come near."
+
+GLIM: I have not run yet. Do this one by hand.
+Night 3 is empty: Night three. Which crates get in?
+GLIM: Now you know what it should say. Find where I part from it.
+
+Fenna: "It holds eight. It says so. Then it refuses eight."
+THE ORDER: `board(crates, limit)` should return the crates that get in, in order. One that would take the lift over `limit` stays out, and the next one is tried. Two lines are wrong.
+   crates: weights, in the order they come
+   limit: what the lift can carry
+
+NIGHT 1
+   they call: board([3, 4, 1], 8)
+   has to give back: [3,4,1]
+
+NIGHT 2
+   they call: board([5, 6, 2], 8)
+   has to give back: [5,2]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def board(crates, limit):
+    total = 0
+    inside = []
+    for crate in crates:
+        if fits(total, crate, limit):
+            inside.append(crate)
+        total += crate
+    return inside
+
+def fits(total, crate, limit):
+    return total + crate < limit
+######## workshop floor1
+GLIM: Four buttons were pressed, one of them twice.
+Three planks. Which one does this program say?
+calls = [9, 4, 9, 6]
+once = set(calls)
+route = sorted(once)
+print(len(calls), len(route))
+print(route[0])
+
+   A: "4 3\n4"
+   B: "4 3\n9"
+   C: "4 4\n4"
+   (afterwards: the right one is A. A set keeps each one once. `sorted` puts the smallest first.)
+GLIM: First I drop the double. Then I put them in order.
+
+Fenna: "Nine, then four, then nine again. I was quite sick."
+THE ORDER: The lift goes down from `here`. `stops(calls, here)` should return the called floors deeper than `here`, the nearest first, each one once. Mend it.
+   calls: every floor button that was pressed
+   here: floor now, deeper means a bigger number
+
+NIGHT 1
+   they call: stops([6, 9, 4], 3)
+   has to give back: [4,6,9]
+
+NIGHT 2
+   they call: stops([9, 4, 9, 2], 3)
+   has to give back: [4,9]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def below(calls, here):
+    return [call for call in calls if call > here]
+
+def stops(calls, here):
+    route = below(calls, here)
+    route.sort(reverse=True)
+    return route
+######## workshop floor2
+GLIM: Two small machines, three places. I start with the innermost.
+A running program with dials {{start|choices}}. Make it say 11.
+def double(n):
+    return n * 2
+def add(n):
+    return n + 3
+print({{add|add,double}}({{add|add,double}}({{double|add,double}}(1))))
+GLIM: Same machines, another order, another number. I work from the inside out.
+
+Fenna: "Two stops, then a rest. Some nights it only rests."
+THE ORDER: `trip(calls, here)` should return the two nearest floors deeper than `here`, the nearest first. If only one is deeper, return that one. Every part works. They are used in the wrong order.
+   calls: floors called, each only once
+   here: floor now, deeper means a bigger number
+
+NIGHT 1
+   they call: trip([2, 8, 5, 6], 3)
+   has to give back: [5,6]
+
+NIGHT 2
+   they call: trip([1, 2, 7], 3)
+   has to give back: [7]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def trip(calls, here):
+    return below(two(sorted(calls)), here)
+
+def two(floors):
+    return floors[:2]
+
+def below(floors, here):
+    return [floor for floor in floors if floor > here]
+######## workshop beacon
+Fenna: "One whole trip. And I pressed four. That one is mine."
+THE ORDER: `plan(calls, here)` should return every stop. First `here`, if it was called. Then the deeper floors, nearest first. Then the higher ones, nearest first. Three things are wrong.
+   calls: floors called, each only once
+   here: floor now, deeper means a bigger number
+
+NIGHT 1
+   they call: plan([2, 6, 1, 5], 3)
+   has to give back: [5,6,2,1]
+
+NIGHT 2
+   they call: plan([4, 7, 2, 3], 4)
+   has to give back: [4,7,3,2]
+
+4 more nights stay shuttered until you run it.
+
+Already on the wall:
+def below(calls, here):
+    return sorted([floor for floor in calls if floor > here])
+
+def above(calls, here):
+    return sorted([floor for floor in calls if floor < here])
+
+def plan(calls, here):
+    return above(calls, here) + below(calls, here)
+######## workshop return0
+A poster printer: "The last page lands on top. Every single night."
+THE ORDER: `pages(first, last)` should return the pages to print, from `last` down to `first`, with both of them in it. Then the pile comes out the right way round. Two things are wrong.
+   first: the lowest page number
+   last: the highest page number
+
+NIGHT 1
+   they call: pages(3, 6)
+   has to give back: [6,5,4,3]
+
+NIGHT 2
+   they call: pages(1, 2)
+   has to give back: [2,1]
+
+2 more nights stay shuttered until you run it.
+
+Already on the wall:
+def pages(first, last):
+    order = []
+    for page in range(first, last):
+        order.append(page)
+    return order
+######## workshop return1
+A race timekeeper: "Two of them tied. Now nobody is standing on third."
+THE ORDER: `podium(times)` should return the three smallest different times, the smallest first. If there are fewer than three different ones, return those. Mend it.
+   times: seconds, one for each runner
+
+NIGHT 1
+   they call: podium([61, 58, 61, 64])
+   has to give back: [58,61,64]
+
+NIGHT 2
+   they call: podium([59, 60, 59, 59])
+   has to give back: [59,60]
+
+3 more nights stay shuttered until you run it.
+
+Already on the wall:
+def podium(times):
+    best = sorted(times)[:3]
+    return sorted(set(best))
+######## workshop return2
+A man with coupons: "Coupon first, then half price. It says so right here."
+THE ORDER: `bill(prices, coupon)` should add up the prices, take off `coupon`, and then halve what is left. A bill never goes below 0. Two things are wrong.
+   prices: what each thing costs
+   coupon: coins off the whole bill
+
+NIGHT 1
+   they call: bill([8, 6], 4)
+   has to give back: 5
+
+NIGHT 2
+   they call: bill([3], 5)
+   has to give back: 0
+
+3 more nights stay shuttered until you run it.
+
+Already on the wall:
+def bill(prices, coupon):
+    return off(half(sum(prices)), coupon)
+
+def off(total, coupon):
+    return total - coupon
+
+def half(total):
+    return total // 2

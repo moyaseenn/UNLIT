@@ -1,0 +1,1259 @@
+
+=================== 66-classes The Ticket Vault (Orsolya)
+
+--- floor0 [own] stdout
+ GLIM This cat has two answers ready. Watch which one I ask for.
+ LEAP    ["meow\n[meow]","purr\n[purr]","meow\n[purr]"] R2 Alone, I ask a thing for `__str__`. Inside a list, for `__repr__`.
+    class Cat:
+        def __str__(self):
+            return "meow"
+        def __repr__(self):
+            return "purr"
+    tom = Cat()
+    print(tom)
+    print([tom])
+ GLIM With no `__str__` written, I ask `__repr__` both times.
+ ASK Four hundred things down here, and not one says its name.
+ JOB Finish `__repr__`. It returns the thing, a space, then row and hook together, like `tuba B12`. The lines below make a ticket for each of the `things` and show them.
+ GIVEN things=what it is, its row, its hook
+ STARTER
+    class Ticket:
+        def __init__(self, what, row, hook):
+            self.what = what
+            self.row = row
+            self.hook = hook
+    
+        def __repr__(self):
+            pass
+    
+    vault = [Ticket(w, r, h) for w, r, h in things]
+    print(vault)
+    print(vault[0])
+ N> things = [["tuba", "B", 12], ["hat", "A", 7]]  => "[tuba B12, hat A7]\ntuba B12"
+ N> things = [["sled", "C", 30], ["hat", "A", 7]]  => "[sled C30, hat A7]\nsled C30"
+ ANSWER
+    class Ticket:
+        def __init__(self, what, row, hook):
+            self.what = what
+            self.row = row
+            self.hook = hook
+    
+        def __repr__(self):
+            return self.what + " " + self.row + str(self.hook)
+    
+    vault = [Ticket(w, r, h) for w, r, h in things]
+    print(vault)
+    print(vault[0])
+ SLIPS says it out loud and hands nothing back | glues a number onto writing, and I stop | puts a space between the row and the hook | only speaks when it is alone, not inside the vault
+ SCRAP
+    class Boat:
+        def __init__(self, name, oars):
+            self.name = name
+            self.oars = oars
+    
+        def __repr__(self):
+            return f"{self.name}/{self.oars}"
+    
+    print([Boat("Otter", 6), Boat("Eel", 2)])
+  n1 Everything else is already wired. Only one line is missing, and it starts with `return`.
+  n2 Take the three values off `self`. The hook is a number, so mind how you glue it.
+  n3 return f"{self.___} {self.___}{self.___}"
+ DEEP Why two? `__str__` is for whoever reads the sign. `__repr__` is for telling things apart when many stand together, so a list uses it. Write only `__repr__` and I use it everywhere. Write neither, and a ticket shows up as `<Ticket object>` and a long number. That is where I keep it, not what it is.
+ DONE My brother used to kick it and listen. Tuba, B12.
+
+--- floor1 [own] function
+ GLIM Two cups. The same tea in both.
+ CARRY  [[6,1,"value","True","3 == 3"],[8,1,"value","False","mine"]]  
+    class Cup:
+        def __init__(self, tea):
+            self.tea = tea
+    mine = Cup(3)
+    yours = Cup(3)
+    print(mine == yours)
+    yours = mine
+    print(mine == yours)
+ GLIM `==` asks if it is one cup. Write `__eq__`, and I ask your lines.
+ ASK Half on the wall, half in your pocket. One ticket, or two?
+ JOB `__eq__` answers `==`. It returns `True` when `row` and `hook` are both the same as on the `other` half, and `False` when not. The `place` where a half was kept changes nothing.
+ GIVEN row=a letter | hook=a number | place=where this half was kept | other=the half after `==`
+ STARTER
+    class Half:
+        def __init__(self, row, hook, place):
+            self.row = row
+            self.hook = hook
+            self.place = place
+    
+        def __eq__(self, other):
+            pass
+ N>  Half("B", 12, "wall") == Half("B", 12, "pocket") => true
+ N>  Half("B", 12, "wall") == Half("B", 21, "pocket") => false
+ ANSWER
+    class Half:
+        def __init__(self, row, hook, place):
+            self.row = row
+            self.hook = hook
+            self.place = place
+    
+        def __eq__(self, other):
+            return self.row == other.row and self.hook == other.hook
+ SLIPS also wants them kept in the same place, and halves never are | forgets the row, so A5 walks off with C5 | asks if they are one piece, and they are always two | answers the question with the same question, until I stop
+ SCRAP
+    class Key:
+        def __init__(self, teeth, color):
+            self.teeth = teeth
+            self.color = color
+    
+        def __eq__(self, other):
+            return self.teeth == other.teeth
+    
+    print(Key("zigzag", "red") == Key("zigzag", "blue"))
+  n1 A red key and a blue key open the same door. Decide what counts and leave out the rest.
+  n2 Mine is `self`. The one after `==` is `other`. Ask both for the same thing.
+  n3 return self.___ == other.___ and self.___ == other.___
+ DEEP In `a == b`, `a` becomes `self` and `b` becomes `other`. Then I run your lines and take what comes back. Without `__eq__` I only check whether both names hang on one lantern, and two things made one after the other never do. When I look for something with `in`, I ask `==` at every stop.
+ DONE See the teeth? My brother tears them crooked on purpose.
+
+--- floor2 [own] stdout
+ GLIM `sorted` only ever asks one thing: is this one before that one?
+ TOY Get the boot between the cap and the hat.  goal="cap boot hat" 
+    class Box:
+        def __init__(self, what, kilos):
+            self.what = what
+            self.kilos = kilos
+        def __lt__(self, other):
+            return self.kilos < other.kilos
+    pile = sorted([Box("hat", 4), Box("cap", {{6|1..9}}), Box("boot", {{8|1..9}})])
+    print(pile[0].what, pile[1].what, pile[2].what)
+ GLIM It never looked at a hat. It asked `__lt__`, two boxes at a time.
+ ASK I pass that tuba four times a night. Plan my walk.
+ JOB `__lt__` answers `<`. It returns `True` when this ticket comes before `other`: an earlier row, or the same row and a smaller hook. The lines below put the `slips` in order.
+ GIVEN slips=the tickets to fetch, row and hook
+ STARTER
+    class Ticket:
+        def __init__(self, row, hook):
+            self.row = row
+            self.hook = hook
+    
+        def __repr__(self):
+            return f"{self.row}{self.hook}"
+    
+        def __lt__(self, other):
+            pass
+    
+    for t in sorted([Ticket(r, h) for r, h in slips]):
+        print(t)
+ N> slips = [["B", 2], ["A", 9], ["B", 1]]  => "A9\nB1\nB2"
+ N> slips = [["B", 2], ["A", 9], ["A", 1]]  => "A1\nA9\nB2"
+ ANSWER
+    class Ticket:
+        def __init__(self, row, hook):
+            self.row = row
+            self.hook = hook
+    
+        def __repr__(self):
+            return f"{self.row}{self.hook}"
+    
+        def __lt__(self, other):
+            if self.row == other.row:
+                return self.hook < other.hook
+            return self.row < other.row
+    
+    for t in sorted([Ticket(r, h) for r, h in slips]):
+        print(t)
+ SLIPS gets the rows right and leaves the hooks as they came | lets a small hook jump ahead of a whole row | reads the hooks as writing, so 10 comes before 9
+ SCRAP
+    class Cake:
+        def __init__(self, layers, candles):
+            self.layers = layers
+            self.candles = candles
+    
+        def __lt__(self, other):
+            if self.layers == other.layers:
+                return self.candles < other.candles
+            return self.layers < other.layers
+    
+    print(Cake(2, 9) < Cake(3, 1))
+  n1 Two tickets, one question. Do I meet this one before that one?
+  n2 Look at the rows. Only when they are the same do the hooks get a say.
+  n3 if self.___ == other.___: ⏎     return self.___ < other.___ ⏎ return self.___ < other.___
+ DEEP The letters stand for less than. In `a < b` I run `__lt__` with `a` as `self` and `b` as `other`. `sorted` puts any two things in order by asking that, over and over. So you never sort the vault yourself. You explain what before means, for two tickets, and `sorted` does the walking.
+ DONE Past the tuba once. He owes me a cake.
+
+--- beacon [own] stdout
+ ASK My brother writes from up top. He swears he left me something.
+ JOB Finish `Parcel`. In a list it shows its `name`. Two are equal when both values match. The longest wait comes first, and equal waits go by the alphabet. The lines below use `parcels` and `letter`.
+ GIVEN parcels=a name, and years it has waited | letter=the years his letter says it waited
+ STARTER
+    class Parcel:
+        def __init__(self, name, years):
+            self.name = name
+            self.years = years
+    
+    shelf = [Parcel(n, y) for n, y in parcels]
+    print(sorted(shelf))
+    print(Parcel("Orsolya", letter) in shelf)
+ N> parcels = [["Bo", 3], ["Orsolya", 11], ["Mina", 7]] ⏎ letter = 11  => "[Orsolya, Mina, Bo]\nTrue"
+ N> parcels = [["Mina", 7], ["Orsolya", 2], ["Bo", 7]] ⏎ letter = 11  => "[Bo, Mina, Orsolya]\nFalse"
+ ANSWER
+    class Parcel:
+        def __init__(self, name, years):
+            self.name = name
+            self.years = years
+    
+        def __repr__(self):
+            return self.name
+    
+        def __eq__(self, other):
+            return self.name == other.name and self.years == other.years
+    
+        def __lt__(self, other):
+            if self.years == other.years:
+                return self.name < other.name
+            return self.years > other.years
+    
+    shelf = [Parcel(n, y) for n, y in parcels]
+    print(sorted(shelf))
+    print(Parcel("Orsolya", letter) in shelf)
+ SLIPS puts the newest parcel first and leaves the oldest waiting | takes any parcel with her name, from any year | never says what equal means, so nothing is ever found
+ DONE It was here the whole time. Those are his knots.
+
+--- return0 [own] stdout WHO A talent show host
+ ASK Minus points? Not at my table. I have seen their faces.
+ JOB `acts` has the marks of every act. Each `Sheet` in the list shows its marks added up, a space and `pts`, like `7 pts`. Marks below 0 are left out. No marks gives `0 pts`.
+ GIVEN acts=one list of marks for each act
+ STARTER
+    class Sheet:
+        def __init__(self, marks):
+            self.marks = marks
+    
+    sheets = [Sheet(marks) for marks in acts]
+    print(sheets)
+ N> acts = [[3, 4], [2, 0, 6]]  => "[7 pts, 8 pts]"
+ N> acts = [[5, -2], []]  => "[5 pts, 0 pts]"
+ ANSWER
+    class Sheet:
+        def __init__(self, marks):
+            self.marks = marks
+    
+        def __repr__(self):
+            total = 0
+            for mark in self.marks:
+                if mark > 0:
+                    total += mark
+            return f"{total} pts"
+    
+    sheets = [Sheet(marks) for marks in acts]
+    print(sheets)
+ SLIPS lets the minus points count | answers when it is alone, and here it is in a list | hands me a number where I need words, and I stop
+ DONE Everybody got something. The part with the ladder never happened.
+
+--- return1 [66-classes/b2] function WHO A tunnel digger
+ ASK He digs from Well to Root. I dig from Root to Well.
+ JOB An `Edge` is a tunnel between the two places in `pair`. Two tunnels are equal when they join the same two places, in either order. Names must match exactly. Both ends can be one place.
+ GIVEN pair=the names of the two places
+ STARTER
+    class Edge:
+        def __init__(self, pair):
+            self.a = pair[0]
+            self.b = pair[1]
+    
+        def __eq__(self, other):
+            
+ N>  Edge(["A", "B"]) == Edge(["A", "B"]) => true
+ N>  Edge(["B", "A"]) == Edge(["A", "B"]) => true
+ ANSWER
+    class Edge:
+        def __init__(self, pair):
+            self.a = pair[0]
+            self.b = pair[1]
+    
+        def __eq__(self, other):
+            if self.a == other.a and self.b == other.b:
+                return True
+            return self.a == other.b and self.b == other.a
+ SLIPS requires the same direction | counts one common end as enough | accepts a repeated stop if that stop occurs anywhere | joins the two names before comparing | only asks if the other ends are both found here | checks one end of the reversed pair | matches one reversed end and only looks for the other
+ DONE Then who is that knocking? Oh. It is probably him.
+
+--- return2 [own] stdout WHO A coat seller
+ ASK The alphabet puts large before small. The alphabet never sold a coat.
+ JOB The last line sorts the coats from `rack`. Teach `Coat` which of two coats comes first: `S`, then `M`, then `L`, then `XL`.
+ GIVEN rack=the size of every coat
+ STARTER
+    class Coat:
+        def __init__(self, size):
+            self.size = size
+    
+        def __repr__(self):
+            return self.size
+    
+    print(sorted([Coat(size) for size in rack]))
+ N> rack = ["L", "S", "M"]  => "[S, M, L]"
+ N> rack = ["XL", "M", "L", "M"]  => "[M, M, L, XL]"
+ ANSWER
+    class Coat:
+        def __init__(self, size):
+            self.size = size
+    
+        def __repr__(self):
+            return self.size
+    
+        def __lt__(self, other):
+            sizes = ["S", "M", "L", "XL"]
+            return sizes.index(self.size) < sizes.index(other.size)
+    
+    print(sorted([Coat(size) for size in rack]))
+ SLIPS asks the alphabet, and the alphabet puts large first | counts the letters, and three of the sizes have one | starts with the biggest coat
+ DONE Now my uncle can stop trying on the small one.
+
+=================== 66-containers The Jar Vault (Dimitar)
+
+--- floor0 [own] function
+ GLIM Somebody asks for the `len` of a tray. I have no idea.
+ CARRY  [[7,1,"road"],[5,1,"value","1","['red', 'blue']"]]  
+    class Tray:
+        def __init__(self, cups):
+            self.cups = cups
+        def __len__(self):
+            return len(self.cups)
+    tea = Tray(["red", "blue"])
+    print(len(tea))
+ GLIM So I ask the tray. `__len__` is its answer.
+ ASK I know how many. I want to hear the shelf say it.
+ JOB Each label in `jars` has a number: how many jars stand behind it. Finish `__len__`, so that `len(shelf)` is all the jars together. An empty shelf gives `0`.
+ GIVEN jars=each label, and how many
+ STARTER
+    class Shelf:
+        def __init__(self, jars):
+            self.jars = jars
+    
+        def __len__(self):
+            pass
+ N>  len(Shelf({"plum": 2, "fig": 1})) => 3
+ N>  len(Shelf({"plum": 2, "fig": 4})) => 6
+ ANSWER
+    class Shelf:
+        def __init__(self, jars):
+            self.jars = jars
+    
+        def __len__(self):
+            total = 0
+            for what in self.jars:
+                total += self.jars[what]
+            return total
+ SLIPS counts the labels and not the jars behind them | goes home after the first label | calls the number out and hands nothing back
+ SCRAP
+    class Trip:
+        def __init__(self, days):
+            self.days = days
+    
+        def __len__(self):
+            return sum(self.days)
+    
+    walk = Trip([12, 9, 4])
+    print(len(walk))
+  n1 Glim will take any whole number you hand back. So first decide what you are counting.
+  n2 Go along the labels. At each one, look up its number and add it on.
+  n3 total = 0 ⏎ for what in self.___: ⏎     total += self.___[___] ⏎ return ___
+ DEEP There are two lengths here. `len(self.jars)` asks the dictionary, and it counts labels. `len(shelf)` asks the shelf, and the shelf says whatever your `__len__` hands back. Whoever asks never sees how you worked it out. The number has to be whole, and never below 0, or I stop.
+ DONE I knew that. It is nicer when somebody answers, though.
+
+--- floor1 [own] function
+ GLIM No leek soup left. Watch what I say about it.
+ LEAP    ["False\nFalse","True\nTrue","True\nFalse"] R2 In a dictionary, `in` looks at the labels. It never reads the numbers.
+    class Kitchen:
+        def __init__(self, soup):
+            self.soup = soup
+        def __contains__(self, what):
+            return what in self.soup
+    home = Kitchen({"pea": 2, "leek": 0})
+    print("leek" in home)
+    print(2 in home)
+ GLIM `in` asks `__contains__`. You decide there what counts as being in.
+ ASK They read the label and ask for fig. There is no fig.
+ JOB `what in shelf` is `True` when at least one jar of `what` is left. A label with `0` jars is `False`, and so is something with no label at all.
+ GIVEN jars=each label, and how many | what=what somebody asks for
+ STARTER
+    class Shelf:
+        def __init__(self, jars):
+            self.jars = jars
+    
+        def __contains__(self, what):
+            pass
+ N>  "plum" in Shelf({"plum": 2, "fig": 0}) => true
+ N>  "fig" in Shelf({"plum": 2, "fig": 0}) => false
+ ANSWER
+    class Shelf:
+        def __init__(self, jars):
+            self.jars = jars
+    
+        def __contains__(self, what):
+            return self.jars.get(what, 0) > 0
+ SLIPS reads the label and never looks behind it | stops when they ask for something with no label | says no when there is one jar left
+ SCRAP
+    class Club:
+        def __init__(self, youngest):
+            self.youngest = youngest
+    
+        def __contains__(self, age):
+            return age >= self.youngest
+    
+    club = Club(12)
+    print(9 in club)
+    print(14 in club)
+  n1 I once promised a whole wedding figs. Look behind the label first.
+  n2 `get` with a 0 at the end gives you 0 when there is no such label.
+  n3 return self.___.get(___, ___) > ___
+ DEEP In `"fig" in shelf`, the shelf becomes `self` and `"fig"` becomes `what`. I run `__contains__` and say True or False, whatever you hand back. A dictionary only answers for its labels, so a 0 still counts as being there. Your shelf may know better. That is the good thing about writing your own.
+ DONE No fig. The label stays up. I am an optimist.
+
+--- floor2 [own] stdout
+ GLIM Four hats and never enough pegs.
+ TOY Red and blue go. The last two hats stay.  goal="red goes\nblue goes\n['tan', 'gold'] stay" 
+    pegs = []
+    for hat in ["red", "blue", "tan", "gold"]:
+        pegs.append(hat)
+        if len(pegs) > {{1|0..4}}:
+            print(pegs.pop({{-1|-1,0}}), "goes")
+    print(pegs, "stay")
+ GLIM `pop(0)` takes the oldest and hands it to me.
+ ASK A new jar comes, the oldest goes. Into me, mostly.
+ JOB The new `jars` come one by one. `add(jar)` puts one at the end. If that makes more than `room`, it takes off the oldest and returns it. `len(shelf)` is how many stand there.
+ GIVEN room=how many jars fit, maybe none | jars=new jars, in the order they come
+ STARTER
+    class Shelf:
+        def __init__(self, room):
+            self.room = room
+            self.jars = []
+    
+        def add(self, jar):
+            pass
+    
+        def __len__(self):
+            pass
+    
+    shelf = Shelf(room)
+    lunch = []
+    for jar in jars:
+        old = shelf.add(jar)
+        if old is not None:
+            lunch.append(old)
+    print("LUNCH", lunch)
+    print(shelf.jars, len(shelf))
+ N> room = 2 ⏎ jars = ["fig", "pea", "plum"]  => "LUNCH ['fig']\n['pea', 'plum'] 2"
+ N> room = 3 ⏎ jars = ["fig", "pea", "plum"]  => "LUNCH []\n['fig', 'pea', 'plum'] 3"
+ ANSWER
+    class Shelf:
+        def __init__(self, room):
+            self.room = room
+            self.jars = []
+    
+        def add(self, jar):
+            self.jars.append(jar)
+            if len(self.jars) > self.room:
+                return self.jars.pop(0)
+    
+        def __len__(self):
+            return len(self.jars)
+    
+    shelf = Shelf(room)
+    lunch = []
+    for jar in jars:
+        old = shelf.add(jar)
+        if old is not None:
+            lunch.append(old)
+    print("LUNCH", lunch)
+    print(shelf.jars, len(shelf))
+ SLIPS eats a jar as soon as the shelf is full, not over | eats the newest jar and lets the old ones get older | takes the old jar off and never says which one | shouts LUNCH itself and comes back with empty hands | says how many would fit, not how many there are
+ SCRAP
+    class Tray:
+        def __init__(self, letters):
+            self.letters = letters
+    
+        def read(self):
+            if len(self.letters) > 0:
+                return self.letters.pop(0)
+    
+    tray = Tray(["rent", "aunt"])
+    print(tray.read())
+    print(tray.read())
+    print(tray.read())
+  n1 Put the new one on first. Worry about the room afterwards.
+  n2 My letters go the same way. `pop(0)` puts the first one in my hand, and `return` hands it on.
+  n3 self.jars.___(___) ⏎ if len(self.jars) > self.___: ⏎     return self.jars.___(___)
+ DEEP A function with no `return` on its road hands back `None`. So when there is room you can say nothing at all, and nobody has to eat. Outside, people only use `add` and `len`. What the shelf does behind that, and what it throws off, is its own business.
+ DONE Fig, from before the moths. It still tasted like morning.
+
+--- beacon [own] stdout
+ ASK Nine hundred and twelve jars. I know nine hundred and eleven.
+ JOB Write `Vault`. It gets one `Row` for each list in `rows`. `len(vault)` is all their jars together. `what in vault` is `True` when any row has it. A `Row` can already answer both.
+ GIVEN rows=what stands on each row
+ STARTER
+    class Row:
+        def __init__(self, jars):
+            self.jars = jars
+    
+        def __len__(self):
+            return len(self.jars)
+    
+        def __contains__(self, what):
+            return what in self.jars
+    
+    class Vault:
+        pass
+    
+    vault = Vault([Row(jars) for jars in rows])
+    print(len(vault))
+    print("coins" in vault)
+ N> rows = [["plum", "fig"], ["pea", "coins", "pea"]]  => "5\nTrue"
+ N> rows = [["plum", "fig"], ["pea", "pea"]]  => "4\nFalse"
+ ANSWER
+    class Row:
+        def __init__(self, jars):
+            self.jars = jars
+    
+        def __len__(self):
+            return len(self.jars)
+    
+        def __contains__(self, what):
+            return what in self.jars
+    
+    class Vault:
+        def __init__(self, rows):
+            self.rows = rows
+    
+        def __len__(self):
+            total = 0
+            for row in self.rows:
+                total += len(row)
+            return total
+    
+        def __contains__(self, what):
+            for row in self.rows:
+                if what in row:
+                    return True
+            return False
+    
+    vault = Vault([Row(jars) for jars in rows])
+    print(len(vault))
+    print("coins" in vault)
+ SLIPS counts the rows and not what stands on them | looks along the first row and gives up | looks for a row called coins, and rows have no names
+ DONE One more than I counted. It says: owed, the lamplighter.
+
+--- return0 [66-containers/b7] function WHO A father of five
+ ASK Five children, ten feet, and I can never find two alike.
+ JOB `len(drawer)` is how many pairs you can make. A pair is two socks of the same color. A sock left on its own does not count. Counting must not change `colors`.
+ GIVEN colors=the color of every sock
+ STARTER
+    class Drawer:
+        def __init__(self, colors):
+            self.colors = colors
+    
+        def __len__(self):
+            
+ N>  len(Drawer(["R", "G", "R", "G"])) => 2
+ N>  len(Drawer([])) => 0
+ ANSWER
+    class Drawer:
+        def __init__(self, colors):
+            self.colors = colors
+    
+        def __len__(self):
+            pairs = 0
+            for color in set(self.colors):
+                pairs += self.colors.count(color) // 2
+            return pairs
+ SLIPS pairs socks of different colors | counts only one pair of each color | counts the same color once per sock
+ DONE So that is why somebody small is wearing mine.
+
+--- return1 [own] function WHO An accordion player
+ ASK There are quiet hours, says my neighbour. She will not say when.
+ JOB `hour in quiet` is `True` from `start` up to `end`, but not at `end`. Hours go from 0 to 23. When `start` is bigger, the quiet runs past midnight. `start` and `end` are never the same.
+ GIVEN start=the first quiet hour | end=the hour the quiet is over | hour=when somebody wants to play
+ STARTER
+    class Quiet:
+        def __init__(self, start, end):
+            self.start = start
+            self.end = end
+    
+        def __contains__(self, hour):
+            pass
+ N>  23 in Quiet(22, 6) => true
+ N>  6 in Quiet(22, 6) => false
+ ANSWER
+    class Quiet:
+        def __init__(self, start, end):
+            self.start = start
+            self.end = end
+    
+        def __contains__(self, hour):
+            if self.start < self.end:
+                return self.start <= hour and hour < self.end
+            return hour >= self.start or hour < self.end
+ SLIPS never gets past midnight | is right at night, and quiet all day too | stays quiet for one hour more than the sign says
+ DONE Six in the morning. The whole street will be delighted.
+
+--- return2 [own] stdout WHO A girl with full pockets
+ ASK I won them all. Nobody plays me now. What have I got?
+ JOB The marbles from `won` go in one by one. `add(color)` puts one in, even when that color is already there. `count(color)` returns how many have that color. `len(pouch)` is how many different colors there are.
+ GIVEN won=the color of each marble
+ STARTER
+    class Pouch:
+        def __init__(self):
+            self.marbles = []
+    
+        def add(self, color):
+            pass
+    
+    pouch = Pouch()
+    for color in won:
+        pouch.add(color)
+    print(len(pouch), "colors")
+    print(pouch.count("red"), "red")
+ N> won = ["red", "blue", "red", "green"]  => "3 colors\n2 red"
+ N> won = ["gold", "tan", "gold", "gold"]  => "2 colors\n0 red"
+ ANSWER
+    class Pouch:
+        def __init__(self):
+            self.marbles = []
+    
+        def add(self, color):
+            self.marbles.append(color)
+    
+        def count(self, color):
+            return self.marbles.count(color)
+    
+        def __len__(self):
+            return len(set(self.marbles))
+    
+    pouch = Pouch()
+    for color in won:
+        pouch.add(color)
+    print(len(pouch), "colors")
+    print(pouch.count("red"), "red")
+ SLIPS counts the marbles, and she asked for the colors | throws the second red one away
+ DONE Two reds. Would you like one? Then we can play.
+
+=================== 66-adt The Canteen (Ignacia)
+
+--- floor0 [own] stdout
+ GLIM A tower of books. The end of the list is the top.
+ CARRY  [[5,1,"value","maps","None"],[6,1,"value","['maps', 'poems']","['poems']"]]  
+    tower = []
+    tower.append("maps")
+    tower.append("poems")
+    print(tower[-1])
+    print(tower.pop())
+    print(tower)
+ GLIM `[-1]` looks at the top. `pop()` takes it and hands it to me.
+ ASK Wash one, on top. Need one, from the top. Never the middle.
+ JOB `push(plate)` puts one on top. `peek()` returns the top plate and leaves it there. `pop()` returns it and takes it off. With no plates, both return `None`. The `washed` plates go on in order.
+ GIVEN washed=clean plates, first one washed first
+ STARTER
+    class Pile:
+        def __init__(self):
+            self.plates = []
+    
+        def push(self, plate):
+            pass
+    
+        def peek(self):
+            pass
+    
+        def pop(self):
+            pass
+    
+    pile = Pile()
+    for plate in washed:
+        pile.push(plate)
+    print(pile.peek())
+    print(pile.pop())
+    print(pile.pop())
+ N> washed = ["red", "blue"]  => "blue\nblue\nred"
+ N> washed = ["white"]  => "white\nwhite\nNone"
+ ANSWER
+    class Pile:
+        def __init__(self):
+            self.plates = []
+    
+        def push(self, plate):
+            self.plates.append(plate)
+    
+        def peek(self):
+            if not self.plates:
+                return None
+            return self.plates[-1]
+    
+        def pop(self):
+            if not self.plates:
+                return None
+            return self.plates.pop()
+    
+    pile = Pile()
+    for plate in washed:
+        pile.push(plate)
+    print(pile.peek())
+    print(pile.pop())
+    print(pile.pop())
+ SLIPS takes the plate away when it was only asked to look | pulls plates out from the bottom, and the tower comes down | reaches for a plate when there are none, and I stop
+ SCRAP
+    class Diary:
+        def __init__(self):
+            self.pages = []
+    
+        def write(self, page):
+            self.pages.append(page)
+    
+        def last(self):
+            if not self.pages:
+                return "nothing yet"
+            return self.pages[-1]
+    
+    diary = Diary()
+    print(diary.last())
+    diary.write("Rain. Lit nine lamps.")
+    print(diary.last())
+  n1 Pick one end of the list and call it the top. Then stay there. I once used both. Crash.
+  n2 To look is one thing, to take is another. Both ask the same question first: is there anything there?
+  n3 self.plates.___(plate) ⏎ ... ⏎ if not self.plates: ⏎     return ___ ⏎ return self.plates[___] ⏎ ... ⏎ return self.plates.___()
+ DEEP A list lets you reach in anywhere. Your pile does not. It has three doors, `push`, `peek` and `pop`, and all of them open at the top. That is a promise, and people build on promises. In books a pile like this is called a stack. The last one on is the first one off.
+ DONE I think the red one was starting to sulk.
+
+--- floor1 [own] stdout
+ GLIM Three people, one list. Who goes first depends on the door.
+ LEAP    ["Ana\nBen","Cy\nAna","Ana\nCy"] R1 `pop()` takes the last one who came. `pop(0)` takes the first.
+    line = []
+    line.append("Ana")
+    line.append("Ben")
+    line.append("Cy")
+    print(line.pop())
+    print(line.pop(0))
+ GLIM In at one end, out at the other. That is a line.
+ ASK Now soup. People are not plates. We tried that once.
+ JOB `join(name)` puts somebody at the back. `serve()` takes out whoever came first and returns the name, or `None` when nobody is there. `ahead(name)` is how many stand before `name`. The `names` join, `who` asks.
+ GIVEN names=people, in the order they come | who=somebody still in line, asking how long
+ STARTER
+    class Line:
+        def __init__(self):
+            self.people = []
+    
+        def join(self, name):
+            pass
+    
+        def serve(self):
+            pass
+    
+        def ahead(self, name):
+            pass
+    
+    line = Line()
+    for name in names:
+        line.join(name)
+    print(line.serve())
+    print(line.ahead(who))
+    print(line.serve())
+    print(line.serve())
+ N> names = ["Ana", "Ben", "Cy"] ⏎ who = "Cy"  => "Ana\n1\nBen\nCy"
+ N> names = ["Dia", "Eve"] ⏎ who = "Eve"  => "Dia\n0\nEve\nNone"
+ ANSWER
+    class Line:
+        def __init__(self):
+            self.people = []
+    
+        def join(self, name):
+            self.people.append(name)
+    
+        def serve(self):
+            if not self.people:
+                return None
+            return self.people.pop(0)
+    
+        def ahead(self, name):
+            return self.people.index(name)
+    
+    line = Line()
+    for name in names:
+        line.join(name)
+    print(line.serve())
+    print(line.ahead(who))
+    print(line.serve())
+    print(line.serve())
+ SLIPS serves whoever came in last, like a pile | serves the first one again and again | calls the next one when nobody is there, and I stop | counts the one who asked as well
+ SCRAP
+    shelf = ["tea", "salt", "rice"]
+    print(shelf.index("rice"))
+    print(shelf.pop(0))
+    print(shelf.index("rice"))
+  n1 Same list as the pile. Only one of the doors has moved.
+  n2 New people go to the end, so place 0 came first. Whoever stands at place 2 has two in front.
+  n3 self.people.___(name) ⏎ ... ⏎ if not self.people: ⏎     return ___ ⏎ return self.people.___(___) ⏎ ... ⏎ return self.people.___(name)
+ DEEP In books this is called a queue. First in, first out. There is a price, though. When I take place 0 out of a list, everybody behind it moves up one, and I do that one by one. With three people nobody notices. With two hundred you can hear it.
+ DONE Ana gets hers first. She was here before the pot.
+
+--- floor2 [own] stdout
+ GLIM Three piles. I may only touch the tops.
+ TOY Egg and jam on the right, tea in the middle.  goal="['tea'] ['egg', 'jam']" 
+    left = ["egg", "jam", "tea"]
+    middle = []
+    right = []
+    while len(left) > {{2|0..3}}:
+        middle.append(left.pop())
+    while len(middle) > {{2|0..3}}:
+        right.append(middle.pop())
+    print(middle, right)
+ GLIM Flip a pile over, and what went in first is on top.
+ ASK Let them sit. I keep their names in piles. Top card only.
+ JOB `serve()` returns the top card of `turn`. If `turn` is empty, first move every card over from `came`, top one first. Nobody waiting gives `None`. In `moves`, `NEXT` calls `serve()`. Any name joins the line.
+ GIVEN moves=each name that comes, or `NEXT`
+ STARTER
+    class Pile:
+        def __init__(self):
+            self.cards = []
+        def push(self, card):
+            self.cards.append(card)
+        def pop(self):
+            return self.cards.pop()
+        def __len__(self):
+            return len(self.cards)
+    
+    class Line:
+        def __init__(self):
+            self.came = Pile()
+            self.turn = Pile()
+    
+        def join(self, name):
+            self.came.push(name)
+    
+        def serve(self):
+            pass
+    
+    line = Line()
+    for move in moves:
+        if move == "NEXT":
+            print(line.serve())
+        else:
+            line.join(move)
+    print(len(line.came), len(line.turn))
+ N> moves = ["Ana", "Ben", "Cy", "NEXT"]  => "Ana\n0 2"
+ N> moves = ["Ana", "Ben", "NEXT", "Cy", "NEXT"]  => "Ana\nBen\n1 0"
+ ANSWER
+    class Pile:
+        def __init__(self):
+            self.cards = []
+        def push(self, card):
+            self.cards.append(card)
+        def pop(self):
+            return self.cards.pop()
+        def __len__(self):
+            return len(self.cards)
+    
+    class Line:
+        def __init__(self):
+            self.came = Pile()
+            self.turn = Pile()
+    
+        def join(self, name):
+            self.came.push(name)
+    
+        def serve(self):
+            if len(self.turn) == 0:
+                while len(self.came) > 0:
+                    self.turn.push(self.came.pop())
+            if len(self.turn) == 0:
+                return None
+            return self.turn.pop()
+    
+    line = Line()
+    for move in moves:
+        if move == "NEXT":
+            print(line.serve())
+        else:
+            line.join(move)
+    print(len(line.came), len(line.turn))
+ SLIPS flips new cards onto the old ones, so Cy pushes in | takes the newest card and calls that a line | pulls a card out from the bottom of the pile | flips one card over and leaves the rest lying there | reaches for a card when nobody is waiting, and I stop
+ SCRAP
+    cards = ["one", "two", "three"]
+    flipped = []
+    while len(cards) > 0:
+        flipped.append(cards.pop())
+    print(flipped)
+    print(flipped.pop())
+  n1 Two piles. One for cards coming in, one for cards going out. Look at the second one first.
+  n2 Only flip when it is empty. Flip too early and the new people land on top of the old.
+  n3 if len(self.turn) == ___: ⏎     while len(self.___) > 0: ⏎         self.___.push(self.___.pop()) ⏎ ... ⏎ return self.turn.___()
+ DEEP From outside nothing has changed. `join` and `serve` still promise the same thing, so nobody at the counter has to know. Inside, no one moves up a place any more. Each card is flipped once and taken once. The promise is one thing. How you keep it is another, and you may change your mind.
+ DONE Nobody got up. Nobody got skipped. Listen to that. Nothing.
+
+--- beacon [own] stdout
+ ASK Everybody eats tonight. We may even reach the bottom plate.
+ JOB `wash(plate)` adds to the pile, `join(name)` to the line. `ready()` is `True` while both `plates` and `names` are left. `serve()` takes the first name and the top plate, and returns `Ana blue`. `len(canteen)` counts who waits.
+ GIVEN plates=washed in this order | names=people, in the order they come
+ STARTER
+    class Canteen:
+        pass
+    
+    canteen = Canteen()
+    for plate in plates:
+        canteen.wash(plate)
+    for name in names:
+        canteen.join(name)
+    while canteen.ready():
+        print(canteen.serve())
+    print(len(canteen))
+ N> plates = ["gold", "red", "blue"] ⏎ names = ["Ana", "Ben"]  => "Ana blue\nBen red\n0"
+ N> plates = ["gold", "red", "blue"] ⏎ names = ["Ana", "Ben", "Cy", "Dia"]  => "Ana blue\nBen red\nCy gold\n1"
+ ANSWER
+    class Canteen:
+        def __init__(self):
+            self.pile = []
+            self.line = []
+    
+        def wash(self, plate):
+            self.pile.append(plate)
+    
+        def join(self, name):
+            self.line.append(name)
+    
+        def ready(self):
+            return len(self.pile) > 0 and len(self.line) > 0
+    
+        def serve(self):
+            return self.line.pop(0) + " " + self.pile.pop()
+    
+        def __len__(self):
+            return len(self.line)
+    
+    canteen = Canteen()
+    for plate in plates:
+        canteen.wash(plate)
+    for name in names:
+        canteen.join(name)
+    while canteen.ready():
+        print(canteen.serve())
+    print(len(canteen))
+ SLIPS pulls the bottom plate out first, and the rest come down | feeds the last to arrive and lets the first go hungry | carries on when only people or only plates are left | looks at both and takes neither, so it never ends
+ DONE That is my grandmother's plate. Go on. It still works.
+
+--- return0 [own] stdout WHO A nervous typist
+ ASK Dear sir, I began. Then the R got stuck. Now look.
+ JOB `back()` takes off the last letter of `typed`. While the new last one is the same, it takes that off too. It returns how many came off, or `0` for an empty page.
+ GIVEN typed=every letter, the newest one last
+ STARTER
+    class Page:
+        def __init__(self, letters):
+            self.letters = letters
+    
+        def back(self):
+            pass
+    
+    page = Page(typed)
+    print(page.back())
+    print(page.letters)
+ N> typed = ["d", "e", "a", "r", "r", "r"]  => "3\n['d', 'e', 'a']"
+ N> typed = ["n", "o", "n", "n"]  => "2\n['n', 'o']"
+ ANSWER
+    class Page:
+        def __init__(self, letters):
+            self.letters = letters
+    
+        def back(self):
+            if not self.letters:
+                return 0
+            last = self.letters[-1]
+            count = 0
+            while self.letters and self.letters[-1] == last:
+                self.letters.pop()
+                count += 1
+            return count
+    
+    page = Page(typed)
+    print(page.back())
+    print(page.letters)
+ SLIPS takes that letter out of the whole page | looks once more and then stops looking | runs out of letters and keeps reaching, so I stop
+ DONE Dea. Good. Now one r, and gently. Gently. Oh no.
+
+--- return1 [own] stdout WHO A cable car guard
+ ASK Families go together. I have seen what happens otherwise.
+ JOB `let_in(seats)` takes whole `groups` from the front, until the next one does not fit in the `seats` left. Nobody behind that group gets in either. It returns how many people got in.
+ GIVEN groups=how many in each group, front first | seats=seats in the car
+ STARTER
+    class Line:
+        def __init__(self, groups):
+            self.groups = groups
+    
+        def let_in(self, seats):
+            pass
+    
+    line = Line(groups)
+    print(line.let_in(seats))
+    print(line.groups)
+ N> groups = [2, 3, 4] ⏎ seats = 6  => "5\n[4]"
+ N> groups = [4, 1] ⏎ seats = 2  => "0\n[4, 1]"
+ ANSWER
+    class Line:
+        def __init__(self, groups):
+            self.groups = groups
+    
+        def let_in(self, seats):
+            people = 0
+            while self.groups and people + self.groups[0] <= seats:
+                people += self.groups.pop(0)
+            return people
+    
+    line = Line(groups)
+    print(line.let_in(seats))
+    print(line.groups)
+ SLIPS leaves the last seats empty when a group fits exactly | lets a small group slip past a big one | packs them in until somebody hangs out of the door
+ DONE Five up, four waving. The four have packed a cake.
+
+--- return2 [own] stdout WHO A carousel keeper
+ ASK One go each, then to the back. Crying has been tried.
+ JOB `ride(horses)` takes one name for each of the `horses` from the front of `riders`, or everybody if there are fewer. It puts them at the back in that order and returns them as a list.
+ GIVEN riders=the line, front first | horses=how many can ride at once
+ STARTER
+    class Carousel:
+        def __init__(self, riders):
+            self.riders = riders
+    
+        def ride(self, horses):
+            pass
+    
+    carousel = Carousel(riders)
+    print(carousel.ride(horses))
+    print(carousel.ride(horses))
+    print(carousel.riders)
+ N> riders = ["Ana", "Ben", "Cy"] ⏎ horses = 2  => "['Ana', 'Ben']\n['Cy', 'Ana']\n['Ben', 'Cy', 'Ana']"
+ N> riders = ["Dia", "Bo"] ⏎ horses = 3  => "['Dia', 'Bo']\n['Dia', 'Bo']\n['Dia', 'Bo']"
+ ANSWER
+    class Carousel:
+        def __init__(self, riders):
+            self.riders = riders
+    
+        def ride(self, horses):
+            up = []
+            while self.riders and len(up) < horses:
+                up.append(self.riders.pop(0))
+            for name in up:
+                self.riders.append(name)
+            return up
+    
+    carousel = Carousel(riders)
+    print(carousel.ride(horses))
+    print(carousel.ride(horses))
+    print(carousel.riders)
+ SLIPS sends each one back at once, so somebody rides twice | lets them ride and never puts them back in line | fills every horse, even when there is nobody left
+ DONE Everybody wants the white horse. We only have the one.
+
+=================== 66-stacks The Rope Loft (Tam)
+
+--- floor0 [own] function
+ GLIM I put things down one by one. Then I pick them up.
+ CARRY  [[4,1,"value","book","plate"],[3,4,"out"]]  
+    pile = ["book", "plate"]
+    pile.append("cup")
+    while pile:
+        print(pile.pop())
+    print("bare table")
+ GLIM `pop` takes the newest. An empty list counts as no, so I leave.
+ ASK My scissors are in the kitchen. How did I get here?
+ JOB Write `back(rooms, place)`. Go back through `rooms`, newest first, as far as `place`. Return the rooms on the way, `place` too. If Tam was never there, return them all.
+ GIVEN rooms=where Tam went, first to last | place=the room to get back to
+ STARTER
+    def back(rooms, place):
+        found = []
+        pass
+ N>  back(["door", "stairs", "kitchen", "loft"], "kitchen") => ["loft","kitchen"]
+ N>  back(["door", "stairs", "yard"], "attic") => ["yard","stairs","door"]
+ ANSWER
+    def back(rooms, place):
+        found = []
+        while rooms:
+            room = rooms.pop()
+            found.append(room)
+            if room == place:
+                break
+        return found
+ SLIPS starts at the door, where the evening began | keeps walking back after the rooms have run out | stops outside the last room and never goes in | walks past the place, all the way back to the start
+ SCRAP
+    bread = ["end", "slice", "slice"]
+    while bread:
+        piece = bread.pop()
+        print(piece, "eaten,", len(bread), "left")
+  n1 I looked for my glasses from the front door on. They were in the last place I had been.
+  n2 `pop()` takes it off the pile for good. Tie a name to it, or you cannot look at it twice.
+  n3 while ___: ⏎     room = ___ ⏎     found.append(___) ⏎     if ___ == ___: ⏎         break ⏎ return ___
+ DEEP A pile has one open end. `append` puts a thing on it. `pop()` takes the newest one off and hands it over. So things come back in the opposite order. People call that a stack. If nothing is left, `pop()` stops the whole program, so look first. `while rooms:` means as long as there is something in there.
+ DONE The kitchen. In the bread, in fact. Do not ask.
+
+--- floor1 [own] function
+ GLIM On, off, on, off. What is still standing?
+ LEAP    ["['gold', 'tan']","['red', 'tan']","['red', 'gold', 'tan']"] R1 Each `pop` takes the newest of what is there now.
+    cups = ["red", "blue"]
+    cups.pop()
+    cups.append("gold")
+    cups.pop()
+    cups.append("tan")
+    print(cups)
+ GLIM What came off is gone. It does not come back by itself.
+ ASK I tied and untied all evening. What is still on?
+ JOB Write `tied(log)`. In `log`, a knot's name means it was tied. `UNDO` means the newest knot came off, if there was one. Return the knots still on the rope, oldest first.
+ GIVEN log=knots and `UNDO`, as it happened
+ STARTER
+    def tied(log):
+        pass
+ N>  tied(["reef", "bowline", "UNDO", "anchor"]) => ["reef","anchor"]
+ N>  tied(["UNDO", "reef", "loop"]) => ["reef","loop"]
+ ANSWER
+    def tied(log):
+        rope = []
+        for word in log:
+            if word == "UNDO":
+                if rope:
+                    rope.pop()
+            else:
+                rope.append(word)
+        return rope
+ SLIPS ties the word UNDO on, when there was no knot to undo | unties a rope that has no knots on it | undoes the oldest knot, the one under all the others
+ SCRAP
+    coins = 1
+    for word in ["buy", "buy", "save"]:
+        if word == "buy":
+            if coins > 0:
+                coins -= 1
+        else:
+            coins += 1
+    print(coins)
+  n1 Keep the rope in a list of its own. The log only says what happens to it.
+  n2 An `UNDO` with nothing tied does nothing at all. That is a question inside a question.
+  n3 for word in log: ⏎     if word == ___: ⏎         if ___: ⏎             ___ ⏎     else: ⏎         ___ ⏎ return ___
+ DEEP You never look at the whole log. You keep one list that is always the rope as it is now, and each word changes it a little. After a few undos the newest knot is one that was tied long ago, and the list knows which. Everything that can be undone is kept like this.
+ DONE Reef and anchor. So the bowline is in my pocket.
+
+--- floor2 [own] function
+ GLIM Three loops are open. Turn the marks until each one closes.
+ TOY Close all three loops. Three times True.  goal="True\nTrue\nTrue" 
+    partner = {")": "(", "]": "["}
+    loops = ["[", "(", "["]
+    for mark in [{{"("|"(",")","]"}}, {{")"|"(",")","]"}}, {{")"|"(",")","]"}}]:
+        if mark in partner:
+            print(loops.pop() == partner[mark])
+        else:
+            print("not a closing mark")
+ GLIM Opened last, closed first. It works from the inside out.
+ ASK This one has to hold my sister. No crossed loops.
+ JOB Write `holds(rope)`. `(` and `[` open a loop, `)` and `]` close one. Return `True` when every closing mark fits the newest open loop, and no loop stays open. Otherwise return `False`.
+ GIVEN rope=the marks along the rope, as text
+ STARTER
+    def holds(rope):
+        partner = {")": "(", "]": "["}
+        pass
+ N>  holds("([])()") => true
+ N>  holds("([)]") => false
+ ANSWER
+    def holds(rope):
+        partner = {")": "(", "]": "["}
+        loops = []
+        for mark in rope:
+            if mark in partner:
+                if not loops or loops.pop() != partner[mark]:
+                    return False
+            else:
+                loops.append(mark)
+        return loops == []
+ SLIPS counts the loops, so crossed ones look fine | never looks for a loop that is still open at the end | closes a loop without asking if any is open
+ SCRAP
+    undoes = {"SHUT": "OPEN", "OFF": "ON"}
+    for word in ["ON", "SHUT"]:
+        if word in undoes:
+            print(word, "undoes", undoes[word])
+        else:
+            print(word, "starts something")
+  n1 Opening marks go on a pile. A closing mark looks at the top of it.
+  n2 Three ways to fail. Nothing open, the wrong one open, or one still open at the end.
+  n3 for mark in rope: ⏎     if mark in partner: ⏎         if not ___ or ___ != partner[mark]: ⏎             return ___ ⏎     else: ⏎         ___ ⏎ return ___ == []
+ DEEP Each opening mark goes on the pile. A closing mark needs its partner on top, so take the top one off and compare. If the pile is empty, there was nothing to close. If something is left at the end, a loop never closed. Counting is not enough. `([)]` has a partner for every mark and still jams.
+ DONE I hung from it upside down. She can go.
+
+--- beacon [own] function
+ ASK My sister is on the other end. Which way did she go?
+ JOB Write `laid(steps)`. Each step lays rope. When it is opposite to the newest piece still there, it picks that up instead. `N` and `S` are opposites, `E` and `W` too. Return the rope, oldest first.
+ GIVEN steps=every step she took, in order
+ STARTER
+    def laid(steps):
+        pass
+ N>  laid(["N", "E", "W", "N"]) => ["N","N"]
+ N>  laid(["N", "E", "S", "W"]) => ["N","E","S","W"]
+ ANSWER
+    def laid(steps):
+        opposite = {"N": "S", "S": "N", "E": "W", "W": "E"}
+        rope = []
+        for step in steps:
+            if rope and rope[-1] == opposite[step]:
+                rope.pop()
+            else:
+                rope.append(step)
+        return rope
+ SLIPS looks at the newest rope before any has been laid | compares with the step before, not with the rope that is lying there | picks up rope from the middle, where nobody is standing
+ DONE North, and north again. Hold my bag, I am pulling.
+
+--- return0 [own] function WHO A market porter
+ ASK Heavy on light. You could hear it three streets away.
+ JOB Write `crush(weights)`. Crates land on one pile, one by one. As long as the top crate is lighter than the new one, that top crate breaks and is gone. Return the pile, bottom first.
+ GIVEN weights=the crates, first to land comes first
+ STARTER
+    def crush(weights):
+        pass
+ N>  crush([5, 2, 3, 1]) => [5,3,1]
+ N>  crush([4, 1, 1, 9, 9]) => [9,9]
+ ANSWER
+    def crush(weights):
+        pile = []
+        for new in weights:
+            while pile and pile[-1] < new:
+                pile.pop()
+            pile.append(new)
+        return pile
+ SLIPS breaks one crate and stops, with another weak one right under it | breaks a crate that is exactly as heavy as the new one | looks for the top crate when no crate is there
+ DONE So the eggs go on last. Somebody write that down.
+
+--- return1 [own] function WHO A patient aunt
+ ASK My nephew says he won. I wrote down every move.
+ JOB Write `rings(pegs, moves)`. Each pair in `moves` takes the top ring from one peg to another. Skip it if the first peg is empty, or the second has a smaller ring on top. Return `pegs`.
+ GIVEN pegs=ring sizes on each peg, bottom first | moves=pairs like `[0, 2]`, peg 0 to 2
+ STARTER
+    def rings(pegs, moves):
+        pass
+ N>  rings([[3, 2, 1], [], []], [[0, 2], [0, 1]]) => [[3],[2],[1]]
+ N>  rings([[3], [1], []], [[0, 1], [1, 0], [2, 1]]) => [[3,1],[],[]]
+ ANSWER
+    def rings(pegs, moves):
+        for a, b in moves:
+            if pegs[a] and (not pegs[b] or pegs[a][-1] < pegs[b][-1]):
+                pegs[b].append(pegs[a].pop())
+        return pegs
+ SLIPS puts a big ring on a small one | takes a ring from a peg that has none | never lets a ring go onto an empty peg
+ DONE One ring on every peg. That is not winning, Emil.
+
+--- return2 [own] function WHO A retired shopkeeper
+ ASK My adding machine has no equals key. It never needed one.
+ JOB Write `calc(cards)`. Numbers go on a pile. `"+"` takes the top two off and puts their sum back. `"-"` does the same, with the lower one minus the top. Return the number left on top.
+ GIVEN cards=numbers, `"+"` and `"-"`, in order
+ STARTER
+    def calc(cards):
+        pass
+ N>  calc([7, 3, "+", 4, "-"]) => 6
+ N>  calc([9, 5, 2, "-"]) => 3
+ ANSWER
+    def calc(cards):
+        pile = []
+        for card in cards:
+            if card == "+":
+                top = pile.pop()
+                pile.append(pile.pop() + top)
+            elif card == "-":
+                top = pile.pop()
+                pile.append(pile.pop() - top)
+            else:
+                pile.append(card)
+        return pile[-1]
+ SLIPS takes the lower number away from the top one | looks at the two numbers and leaves them lying there | adds up the whole pile at the end, not the top one
+ DONE My wife said six as well, and she was faster.

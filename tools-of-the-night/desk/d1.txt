@@ -1,0 +1,952 @@
+
+=================== 66-indices The Bucket Chain (Hob)
+
+--- floor0 [own] function
+ GLIM The first number is where I start. The last is how far I step.
+ CARRY  [[2,1,"value","['BOOM', 'tick', 'tap']","['tap', 'tap']"],[3,1,"value","['tick', 'tap']","['BOOM', 'BOOM']"]]  
+    beat = ["BOOM", "tick", "tap", "BOOM", "tick", "tap"]
+    print(beat[0::3])
+    print(beat[1::3])
+ GLIM The middle says where to stop. Nothing there, so I go to the end.
+ ASK Half of you pull, half of you rest. Then we swap.
+ JOB Write `pulling(line, shift)`. It returns the list of people who pull. On `shift` 0 that is places 0, 2, 4 and so on. On `shift` 1 it is places 1, 3, 5 and so on.
+ GIVEN line=who stands where, from the bottom up | shift=always 0 or 1
+ N>  pulling(["Ana", "Bo", "Cy", "Dee", "Eve"], 0) => ["Ana","Cy","Eve"]
+ N>  pulling(["Ana", "Bo", "Cy", "Dee", "Eve"], 1) => ["Bo","Dee"]
+ ANSWER
+    def pulling(line, shift):
+        return line[shift::2]
+ SLIPS never looks at the shift, so the same people pull all night | leaves out a colon, so the 2 says where to stop | takes steps of 0, and that goes nowhere
+ SCRAP
+    week = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    print(week[2::3])
+    print(week[::-1])
+  n1 I pulled here every winter. They called me Six. Look who starts, then how far to the next.
+  n2 Start, stop, step. An empty stop means on to the end. A tag may stand where a number stands.
+  n3 return line[___::___]
+ DEEP `line[start:stop:step]` has three parts. Start is where I take the first one. Stop is where I give up, and if it is empty I go to the end. Step is how far I walk before I take another. A step of 1 takes everybody. A step of -1 walks back from the end.
+ DONE Zero, Two, Four, pull. One, Three, blow on your hands.
+
+--- floor1 [own] function
+ GLIM `enumerate` hands me two things each time round.
+ LEAP    ["1 red\n2 blue\n3 red","0 red\n1 blue\n0 red","0 red\n1 blue\n2 red"] R2 Two red coats, two hooks. Same thing, different place.
+    coats = ["red", "blue", "red"]
+    for hook, coat in enumerate(coats):
+        print(hook, coat)
+ GLIM First the place, counted from 0. Then what is there.
+ ASK Somebody shouted for Bo. Three people let go. Where?
+ JOB Write `places(line, name)`. It returns a list of every place where `name` stands, counted from 0. If nobody has that name, it returns `[]`.
+ GIVEN line=who stands where, from the bottom up | name=who was shouted for
+ N>  places(["Bo", "Ana", "Bo", "Bo", "Cy"], "Bo") => [0,2,3]
+ N>  places(["Bo", "Ana", "Bo", "Bo", "Cy"], "Cy") => [4]
+ ANSWER
+    def places(line, name):
+        out = []
+        for i, who in enumerate(line):
+            if who == name:
+                out.append(i)
+        return out
+ SLIPS asks the list where Bo is, and it always points at the first | writes down who it was and not where | goes home after the first one
+ SCRAP
+    race = ["Kit", "Rex", "Sox"]
+    for i, dog in enumerate(race):
+        if dog == "Rex":
+            print("Rex is at", i)
+  n1 One name can stand in four places. I used to stop at the first and call it done.
+  n2 Two names after `for`: the place, then who is there. Compare one. Keep the other.
+  n3 out = [] ⏎ for ___, ___ in enumerate(line): ⏎     if ___ == name: ⏎         out.append(___) ⏎ return out
+ DEEP `for who in line` tells me who, and never where. `enumerate(line)` ties the two together, and I untie them into two names after `for`. If you only have the name, you can ask the list where it is, but it will always point at the first one. The others are lost.
+ DONE So that is why. From now on I shout numbers.
+
+--- floor2 [own] function
+ GLIM One list, cut in two and glued the other way round.
+ TOY Turn the weathervane until W comes first.  goal="3\n['W', 'N', 'E', 'S']" 
+    vane = ["N", "E", "S", "W"]
+    gusts = {{2|2..5}}
+    pushes = gusts * {{2|1..3}}
+    cut = pushes % 4
+    print(cut)
+    print(vane[cut:] + vane[:cut])
+ GLIM `%` throws the full turns away. Only what is left over moves the list.
+ ASK The bottom is the heavy end. Nobody stays there all night.
+ JOB At every bell, the person at place 0 walks round to the back of the `line`. Write `after(line, bells)`. It returns the line after that many `bells`. An empty line stays empty.
+ GIVEN line=who stands where, from the bottom up | bells=how often the bell rang
+ N>  after(["Ana", "Bo", "Cy", "Dee"], 1) => ["Bo","Cy","Dee","Ana"]
+ N>  after(["Ana", "Bo", "Cy"], 5) => ["Cy","Ana","Bo"]
+ ANSWER
+    def after(line, bells):
+        if len(line) == 0:
+            return []
+        cut = bells % len(line)
+        return line[cut:] + line[:cut]
+ SLIPS cuts past the end when there are more bells than people | shares the bells among nobody when the line is empty | walks the last one to the front, which is the other way
+ SCRAP
+    cups = ["red", "tan", "blue", "gold"]
+    print(cups[1:] + cups[:1])
+    print(4 % 4, 5 % 4, 9 % 4)
+  n1 Four people, four bells, and everybody is back where they began. I stood there three winters before I saw that.
+  n2 Cut where the new first one stands. The back piece goes in front. Ask about the empty line first.
+  n3 if len(line) == 0: ⏎     return ___ ⏎ cut = ___ % ___ ⏎ return line[___:] + line[:___]
+ DEEP Ring as many bells as there are people and nothing has changed. So only the bells left over count, and `bells % len(line)` is how many those are. `line[cut:]` is everybody from there on, `line[:cut]` is everybody before. With nobody there, `len` is 0. I cannot divide by 0, so ask about that first.
+ DONE One is Zero now. Zero is Three. They will manage.
+
+--- beacon [own] function
+ ASK Lamp out. Call your names. That was one too few. Where?
+ JOB Everybody on the `line` calls their name, in order, but one may stay silent. Two people may share a name. Write `silent(line, calls)`. It returns the place of the silent one, or -1 when all called.
+ GIVEN line=who stands where, from the bottom up | calls=names as heard, maybe one too few
+ N>  silent(["Ana", "Bo", "Cy", "Dee"], ["Ana", "Bo", "Dee"]) => 2
+ N>  silent(["Ana", "Bo", "Cy", "Dee"], ["Ana", "Bo", "Cy", "Dee"]) => -1
+ ANSWER
+    def silent(line, calls):
+        for i, name in enumerate(line):
+            if i == len(calls) or calls[i] != name:
+                return i
+        return -1
+ SLIPS hears one Bo and thinks that was both of them | listens for one call too many when the last one is silent | says all is well when only the last one is silent
+ DONE It is Cy. Asleep on his feet, and still holding.
+
+--- return0 [own] function WHO A whistling judge
+ ASK A tie goes to the later one. She was nervous for longer.
+ JOB Write `top_spot(scores)`. It returns the place of the highest score, counted from 0. If several share it, the last of them wins. There is always at least one score.
+ GIVEN scores=points in order, maybe below 0
+ N>  top_spot([4, 9, 2, 9, 5]) => 3
+ N>  top_spot([9, 4, 2]) => 0
+ ANSWER
+    def top_spot(scores):
+        best = 0
+        for i, score in enumerate(scores):
+            if score >= scores[best]:
+                best = i
+        return best
+ SLIPS stops at the first of the two who share it | starts at 0 points, and tonight nobody got that far | says how high the score was and not where
+ DONE She thought she had lost. Now she keeps bowing.
+
+--- return1 [66-indices/b4] function WHO A grandfather with cards
+ ASK One for you, one for you. They watch my hands, you know.
+ JOB Write `deal(deck, n)`. Cards go out one by one, to player 0, player 1 and round again. It returns a list of `n` hands, one for each player. A hand may be empty.
+ GIVEN deck=the cards, first one first | n=how many are playing
+ STARTER
+    def deal(deck, n):
+        
+ N>  deal([5, 2, 9, 4, 7, 1], 3) => [[5,4],[2,7],[9,1]]
+ N>  deal([5, 2, 9, 4, 7], 3) => [[5,4],[2,7],[9]]
+ ANSWER
+    def deal(deck, n):
+        hands = []
+        for p in range(n):
+            hands.append(deck[p::n])
+        return hands
+ SLIPS deals only full rounds, so cards left over at the end are never dealt | leaves out a player who gets no cards | gives each player a block of cards in a row, not one card each in turn | swaps the start and the step in the slice | numbers the players from 1, so the first card is never dealt
+ DONE Count them yourself, I told her. She is still counting.
+
+--- return2 [66-indices/b3] function WHO A storyteller
+ ASK Everybody adds one line. Tonight somebody else begins.
+ JOB Write `start_at(circle, name)`. It returns the circle turned so that `name` comes first and the rest follow in order. If `name` is there twice, use the earlier one. If not at all, change nothing.
+ GIVEN circle=the names, in the order they sit | name=who begins tonight
+ STARTER
+    def start_at(circle, name):
+        
+ N>  start_at(["Ali", "Bea", "Cam", "Dan"], "Cam") => ["Cam","Dan","Ali","Bea"]
+ N>  start_at(["Ali", "Bea", "Cam"], "Ali") => ["Ali","Bea","Cam"]
+ ANSWER
+    def start_at(circle, name):
+        cut = -1
+        for i, kid in enumerate(circle):
+            if kid == name and cut == -1:
+                cut = i
+        if cut == -1:
+            return circle
+        return circle[cut:] + circle[:cut]
+ SLIPS keeps the last place the name sits, not the earlier one | joins the two pieces back in their old order | cuts one place too far, after the name | forgets a missing name, so it cuts at -1
+ DONE Cam began with a dragon. Now Dan must feed it.
+
+=================== 66-cost The Toll Stairs (Perpetua)
+
+--- floor0 [own] function
+ GLIM Looking is work too. I count every look.
+ CARRY  [[5,1,"value","FOUND 1","FOUND 3"],[6,1,"value","2","1"]]  
+    looks = 0
+    for sock in ["red", "blue", "red"]:
+        looks += 1
+        if sock == "blue":
+            print("FOUND", looks)
+    print(looks)
+ GLIM I had it after two, and I went on. Nobody said stop.
+ ASK The baker's boy knocked until he found Dee. I heard everything.
+ JOB Somebody knocks on the `doors` in order and stops at `name`. Write `knocks(doors, name)`. It returns how many knocks that takes, the last one included. If `name` is not there, every door gets one.
+ GIVEN doors=who lives behind each, in order | name=who they are looking for
+ N>  knocks(["Ana", "Bo", "Cy", "Dee", "Eve"], "Dee") => 4
+ N>  knocks(["Ana", "Bo", "Cy", "Dee", "Eve"], "Zoe") => 5
+ ANSWER
+    def knocks(doors, name):
+        count = 0
+        for door in doors:
+            count += 1
+            if door == name:
+                break
+        return count
+ SLIPS counts after looking, so the last knock is free | finds the door and goes on knocking | charges nothing when nobody was found, after all that knocking
+ SCRAP
+    looks = 0
+    for coat in ["grey", "red", "green"]:
+        looks += 1
+        if coat == "red":
+            break
+    print(looks)
+  n1 The knock that finds them is a knock too. She always charged me for that one.
+  n2 Count first, then see who opened. When it is the right one, stop.
+  n3 count = 0 ⏎ for ___ in ___: ⏎     count += ___ ⏎     if ___ == ___: ⏎         ___ ⏎ return count
+ DEEP To say what something costs, choose one thing and count it. Here it is knocks. Each door costs one, before I know who lives there. In the same row, Ana costs one and Eve costs five. Worst of all is somebody who does not live here. Then I pay for every door.
+ DONE Dee was not even at home. He still owes four.
+
+--- floor1 [own] function
+ GLIM A tower of cups. Row one has one, row two has two.
+ LEAP    ["6\n12","6\n21","9\n36"] R1 Each new row is wider. Twice the rows, more than three times the cups.
+    for rows in [3, 6]:
+        cups = 0
+        for row in range(1, rows + 1):
+            for spot in range(row):
+                cups += 1
+        print(cups)
+ GLIM I touch every cup. The wide rows keep me busy.
+ ASK Twice the queue. I expected twice the coins. Look at this.
+ JOB `n` people queue on the stairs. The front one leaves without paying. Everybody behind moves down and pays one coin. Repeat until nobody is left. Write `coins(n)`. It returns all the coins together.
+ GIVEN n=how many are queueing at the start
+ N>  coins(4) => 6
+ N>  coins(8) => 28
+ ANSWER
+    def coins(n):
+        total = 0
+        while n > 0:
+            n -= 1
+            total += n
+        return total
+ SLIPS charges the one who has left as well | counts the first move and forgets there are more | charges as if the queue never got any shorter
+ SCRAP
+    logs = 0
+    for row in range(3, 0, -1):
+        print("row of", row)
+        logs += row
+    print(logs)
+  n1 Try it with four people and your fingers. Three move down. Then how many? Then how many?
+  n2 The one who leaves does not pay. So take one off the queue first, then add what is left.
+  n3 total = 0 ⏎ while ___ > 0: ⏎     n = n - ___ ⏎     total += ___ ⏎ return total
+ DEEP With four people, three move, then two, then one, then nobody. That is six. With eight it is twenty-eight, not twelve. A longer queue moves more often, and more people move each time. Both grow, so the coins grow much faster than the queue. Ten times the people is about a hundred times the coins.
+ DONE Twenty-eight? I said twelve. I need a deeper bowl.
+
+--- floor2 [own] function
+ GLIM I halve it until ten or less is left.
+ TOY Find a rope that takes seven cuts.  goal="7" 
+    rope = {{100|100..1600|100}}
+    cuts = 0
+    while rope > 10:
+        rope = rope // 2
+        cuts += 1
+    print(cuts)
+ GLIM Twice the rope is one more cut. One.
+ ASK These doors go A to Z, so my sister starts halfway down.
+ JOB Write `ways(doors)`. It returns two numbers in a list: one knock for each door, then the sister's way. She knocks once and keeps half the doors, rounded down, again and again, until none are left.
+ GIVEN doors=how many doors there are
+ N>  ways(9) => [9,4]
+ N>  ways(1000) => [1000,10]
+ ANSWER
+    def ways(doors):
+        left = doors
+        count = 0
+        while left > 0:
+            count += 1
+            left = left // 2
+        return [doors, count]
+ SLIPS halves the number it still needs, so the first one ends at 0 | never knocks on the last door left | halves without rounding, so there is always a bit of door left
+ SCRAP
+    cake = 20
+    left = cake
+    bites = 0
+    while left > 1:
+        left = left // 2
+        bites += 1
+    print(cake, bites)
+  n1 You need the number of doors again at the end. So do not halve the only one you have.
+  n2 Three doors become one, and one becomes none. That last door gets a knock too.
+  n3 left = doors ⏎ count = 0 ⏎ while left > ___: ⏎     count += ___ ⏎     left = left // ___ ⏎ return [___, ___]
+ DEEP The names go A to Z, so one knock in the middle tells her further up or further down. Half the doors are out of it. A thousand become five hundred, then two hundred and fifty. Twice as many doors costs one more knock. If the names were in a muddle, she would have to try them all.
+ DONE Ten, for a thousand. Oh. That poor lamplighter's knees.
+
+--- beacon [own] function
+ ASK Count again, from the bottom. I charged the old lamplighter too much.
+ JOB The lamplighter knocked from the top for each name in `visits`. If knocking from the bottom takes fewer, the difference goes back. Write `owed(doors, visits)`. It returns all the coins that go back, one per knock.
+ GIVEN doors=names from the top, all different | visits=who was looked for, night by night
+ N>  owed(["Ana", "Bo", "Cy", "Dee", "Eve"], ["Eve", "Bo", "Dee"]) => 6
+ N>  owed(["Ana", "Bo", "Cy", "Dee", "Eve"], ["Ana", "Cy", "Bo"]) => 0
+ ANSWER
+    def owed(doors, visits):
+        total = 0
+        for name in visits:
+            for i, door in enumerate(doors):
+                if door == name:
+                    top = i + 1
+                    bottom = len(doors) - i
+                    if bottom < top:
+                        total += top - bottom
+        return total
+ SLIPS takes coins back for every night the top was shorter | lets the bottom door be reached without a knock | counts each door once, however often it was visited
+ DONE All of it is in an envelope. It says sorry.
+
+--- return0 [own] function WHO An arm-wrestling referee
+ ASK Winners go on, losers get soup. How long until somebody wins?
+ JOB Write `rounds(wrestlers)`. In each round they meet in pairs, and the winners go on. Anybody with nobody to meet goes on too. It returns how many rounds it takes until one is left.
+ GIVEN wrestlers=how many begin, at least 1
+ N>  rounds(8) => 3
+ N>  rounds(5) => 3
+ ANSWER
+    def rounds(wrestlers):
+        count = 0
+        while wrestlers > 1:
+            wrestlers = (wrestlers + 1) // 2
+            count += 1
+        return count
+ SLIPS sends the one with nobody to meet home | counts the matches, not the rounds | makes the winner wrestle once more, against nobody
+ DONE Seven bowls of soup, and one very tired arm.
+
+--- return1 [66-cost/b5] function WHO A caretaker on his knees
+ ASK The key is on this floor. I can't see past a wall.
+ JOB Write `sweep(rows)`. Check each row from the left. A wall is 1: count it, then go to the next row. The key is 2: count it, then stop. It returns how many squares were checked.
+ GIVEN rows=rows of squares, 0 is floor
+ STARTER
+    def sweep(rows):
+        
+ N>  sweep([[0, 1, 0], [0, 0], [0, 2, 0]]) => 6
+ N>  sweep([]) => 0
+ ANSWER
+    def sweep(rows):
+        count = 0
+        for row in rows:
+            for square in row:
+                count += 1
+                if square == 1:
+                    break
+                if square == 2:
+                    return count
+        return count
+ SLIPS uses break for the key too, so the robot goes on to the next row after finding it | uses return for the wall too, so the first wall ends the whole search | uses continue at a wall, so the robot walks on past it | asks whether the row holds a key with in, which sees a key past a wall | counts after the checks, so the wall or key it stops at is left out
+ DONE It was under my other knee the whole time.
+
+--- return2 [own] function WHO A diary writer
+ ASK My diary is full. New book, and I copy everything. Again.
+ JOB The first book holds one page. If the next page does not fit, she buys one twice as big and copies the old pages. Write `copies(pages)`. It returns how many pages she copied altogether.
+ GIVEN pages=how many pages she writes
+ N>  copies(5) => 7
+ N>  copies(4) => 3
+ ANSWER
+    def copies(pages):
+        room = 1
+        copied = 0
+        while room < pages:
+            copied += room
+            room *= 2
+        return copied
+ SLIPS buys a new book although the last page still fits | counts the new books, not the copied pages | copies the empty pages of the new book too
+ DONE Five pages, and I copied seven. My hand has opinions.
+
+=================== 66-sets The Echo Catcher (Silvan)
+
+--- floor0 [own] function
+ GLIM A set has room for one of each. No more.
+ CARRY  [[2,1,"value","{2, 5, 5, 5}","[5, 2, 5, 5]"],[4,1,"value","4","1"]]  
+    coins = [5, 2, 5, 5]
+    bowl = set(coins)
+    print(len(coins))
+    print(len(bowl))
+ GLIM Throw in another 5. I look inside, and nothing changes.
+ ASK Forty jars, and all I dropped was one spoon.
+ JOB The first of each sound is real. Every time it comes again, that is an echo. Write `echoes(heard)`. It returns how many of the sounds in `heard` were echoes.
+ GIVEN heard=every sound, in the order it came
+ N>  echoes(["clink", "drip", "clink", "clink", "clink"]) => 3
+ N>  echoes(["drip", "drip", "boom", "boom"]) => 2
+ ANSWER
+    def echoes(heard):
+        return len(heard) - len(set(heard))
+ SLIPS counts the real ones, not the echoes | thinks there was only one real sound | takes a whole jar away from a number
+ SCRAP
+    stamps = ["star", "moon", "star", "sun"]
+    book = set(stamps)
+    print(len(stamps))
+    print(len(book))
+    print("moon" in book)
+  n1 Count everything that came in. Then count again without the doubles.
+  n2 `set` takes a list and keeps one of each. `len` works on both.
+  n3 return len(___) - len(___(___))
+ DEEP A set is like a list that will not take doubles. Give it the same thing a hundred times and there is still one in there. It pays for that by forgetting the order, so it has no place 0. What it does very fast is tell you whether something is inside.
+ DONE That spoon answered itself three times. I was almost jealous.
+
+--- floor1 [own] function
+ GLIM `&` keeps what is in both. `|` pours the two together.
+ TOY Leave them one fruit in common, and five in all.  goal="['plum']\n['fig', 'kiwi', 'lime', 'nut', 'plum']" 
+    ana = {"fig", "kiwi", "plum"}
+    ben = {"nut", {{"fig"|"fig","lime","plum"}}, {{"kiwi"|"kiwi","fig","lime"}}}
+    print(sorted(ana & ben))
+    print(sorted(ana | ben))
+ GLIM Curly brackets make a set. It has no order. `sorted` makes a list.
+ ASK One of my three listeners sneezes. I trust what two report.
+ JOB Write `trusted(left, right, door)`. It returns a list of the sounds that at least two listeners heard, each once, A to Z. One listener hearing it twice is still one. No such sound gives `[]`.
+ GIVEN left=heard at the left wall | right=heard at the right wall | door=heard at the door
+ N>  trusted(["drip", "creak", "boom"], ["boom", "hiss"], ["creak", "hum"]) => ["boom","creak"]
+ N>  trusted(["drip", "drip", "tap"], ["tap"], ["hum"]) => ["tap"]
+ ANSWER
+    def trusted(left, right, door):
+        a = set(left)
+        b = set(right)
+        c = set(door)
+        return sorted((a & b) | (a & c) | (b & c))
+ SLIPS wants all three to agree, when two are enough | believes one listener who heard it twice | forgets that the other two can agree without the left one | asks lists to do what only sets can do
+ SCRAP
+    mon = set(["tea", "bun", "tea"])
+    tue = {"jam", "tea"}
+    wed = {"bun"}
+    print(sorted(mon & tue))
+    print(sorted((mon & tue) | wed))
+  n1 What comes in are three lists. Lists do not know `&`. Sets do, and they swallow the doubles.
+  n2 Which two agree? There are three ways to pick two people. I forgot the third for a year.
+  n3 a = set(left) ⏎ b = ___(___) ⏎ c = ___(___) ⏎ return sorted((a & b) | (___ & ___) | (___ & ___))
+ DEEP Lay two sets on top of each other. `&` keeps what is in both, and `|` keeps everything from either. What comes out is a set again, so you can go on with it. Parentheses say which two meet first. A sound that comes out of two pairs is still in there once, because a set has no room for doubles.
+ DONE So the drip was somebody's nose. I suspected as much.
+
+--- floor2 [own] function
+ GLIM `set()` is an empty one. `add` puts one thing in.
+ LEAP    ["5 AGAIN","5 AGAIN\n8 AGAIN\n5 AGAIN","5 AGAIN\n8 AGAIN"] R1 It went in one line earlier. So I always find it there.
+    seen = set()
+    for n in [5, 8, 5]:
+        seen.add(n)
+        if n in seen:
+            print(n, "AGAIN")
+ GLIM Ask first, then add. The other way, I always say yes.
+ ASK Some nights bring nothing new. Should I have stayed in bed?
+ JOB Write `fresh(nights)`. It returns a list with one number for each night: how many of its sounds were never heard before. A new sound that comes twice in one night counts once.
+ GIVEN nights=a list of sounds for each night
+ N>  fresh([["drip", "boom"], ["boom", "drip"], ["drip", "creak", "hum"]]) => [2,0,2]
+ N>  fresh([["drip", "drip", "boom"], ["hum"]]) => [2,1]
+ ANSWER
+    def fresh(nights):
+        jars = set()
+        counts = []
+        for night in nights:
+            new = 0
+            for sound in night:
+                if sound not in jars:
+                    jars.add(sound)
+                    new += 1
+            counts.append(new)
+        return counts
+ SLIPS empties the jars every night, so old sounds are new again | puts the sound in first, so nothing is ever new | never sets the count back to 0 for a new night
+ SCRAP
+    met = set()
+    for name in ["Jo", "Al", "Jo"]:
+        if name not in met:
+            print("Hello", name)
+            met.add(name)
+    print(len(met))
+  n1 The jars stay full from night to night. The count begins again. I had it the wrong way round.
+  n2 Three things to hang up: the set and the list above both loops, the count inside the first.
+  n3 jars = set() ⏎ ... ⏎ for night in nights: ⏎     new = ___ ⏎     for sound in night: ⏎         if sound not in ___: ⏎             ... ⏎     counts.append(___)
+ DEEP The set is my memory. It hangs above both loops, so it is never emptied. For each sound I ask if it is in there. If not, it is new, so I count it and put it in at once. Then a second one the same night finds it there. `{}` would make an empty dictionary, so write `set()`.
+ DONE Nothing on the second night. Good, I was asleep.
+
+--- beacon [own] function
+ ASK I sent down three sounds. Something came back that wasn't mine.
+ JOB Write `strangers(sent, heard)`. It returns a list of the sounds in `heard` that nobody sent, each once, A to Z, in small letters. `Boom` and `boom` are the same sound.
+ GIVEN sent=what was called down the well | heard=what came back up
+ N>  strangers(["Hello", "Clap", "Boom"], ["hello", "BOOM", "goodnight", "clap", "Goodnight"]) => ["goodnight"]
+ N>  strangers(["Hum"], ["tap", "hum", "Cough", "HUM"]) => ["cough","tap"]
+ ANSWER
+    def strangers(sent, heard):
+        mine = set()
+        for sound in sent:
+            mine.add(sound.lower())
+        others = set()
+        for sound in heard:
+            if sound.lower() not in mine:
+                others.add(sound.lower())
+        return sorted(others)
+ SLIPS compares before the capitals are gone, so its own hello is a stranger | keeps a stranger as often as it called | tries three ways to write it, and somebody always finds a fourth | keeps its own echoes and drops the stranger
+ DONE Goodnight. Nobody up here said that.
+
+--- return0 [66-sets/b2] function WHO A boy with an album
+ ASK I need one of each. I keep getting the cat.
+ JOB There is one sticker in each pack. Write `collect(packs, kinds)`. It returns how many packs must be opened until there are `kinds` different stickers. If the packs run out first, it returns -1.
+ GIVEN packs=the stickers, in the order they come | kinds=how many different ones there are
+ STARTER
+    def collect(packs, kinds):
+        
+ N>  collect(["cat", "dog", "cat", "owl"], 3) => 4
+ N>  collect(["cat", "dog", "cat"], 3) => -1
+ ANSWER
+    def collect(packs, kinds):
+        have = set()
+        opened = 0
+        for sticker in packs:
+            opened += 1
+            have.add(sticker)
+            if len(have) == kinds:
+                return opened
+        return -1
+ SLIPS counts the packs opened, not the different stickers | gives back every pack once the album is full, not the pack that filled it | gives back the packs opened when the album never fills, not -1 | gives back the position of the last pack, counted from 0
+ DONE Does anybody want a cat? I have one too many.
+
+--- return1 [own] function WHO Two birdwatchers
+ ASK An owl once is luck. An owl every day is a neighbour.
+ JOB Write `every_day(days)`. It returns a list of the birds that were seen on every single day, each name once, A to Z. There is always at least one day, but a day can be empty.
+ GIVEN days=a list of birds for each day
+ N>  every_day([["owl", "jay", "wren"], ["jay", "owl"], ["kite", "owl", "jay"]]) => ["jay","owl"]
+ N>  every_day([["owl", "owl", "jay"], ["jay", "wren"]]) => ["jay"]
+ ANSWER
+    def every_day(days):
+        always = set(days[0])
+        for day in days:
+            always = always & set(day)
+        return sorted(always)
+ SLIPS looks at the first day and the last, and sleeps in between | takes two owls on one day for an owl on two days | starts with an empty set, and nothing is in both
+ DONE We should bake them something. The jay looks thin.
+
+--- return2 [66-sets/b7] function WHO An aunt with a voucher
+ ASK Two gifts, nothing left over. They notice when it is uneven.
+ JOB Write `two_prices(prices, goal)`. It returns `True` when two different things together cost exactly `goal`, and `False` when not. Two things may have the same price, but one thing cannot be bought twice.
+ GIVEN prices=what each thing in the shop costs | goal=what the voucher is worth
+ STARTER
+    def two_prices(prices, goal):
+        
+ N>  two_prices([2, 7, 3], 9) => true
+ N>  two_prices([4], 8) => false
+ ANSWER
+    def two_prices(prices, goal):
+        seen = set()
+        for price in prices:
+            if goal - price in seen:
+                return True
+            seen.add(price)
+        return False
+ SLIPS pairs an item with itself | allows only two different values | looks only for one item at the full price
+ DONE A kite and a drum. Their mother will be thrilled.
+
+=================== 66-functional The Sieve House (Marta)
+
+--- floor0 [own] function list
+ GLIM A whole loop, folded into one pair of brackets.
+ CARRY  [[2,1,"value","[1, 4, 2]","70"],[3,1,"value","[False, True, True]","[1]"],[4,1,"value","[10, 40, 20]","[4, 2]"]]  
+    cups = [1, 4, 2]
+    print([c * 10 for c in cups])
+    print([c for c in cups if c > 1])
+    print([c * 10 for c in cups if c > 1])
+ GLIM The front says what goes in. The `if` says who may come.
+ ASK I pay for sand. They keep weighing the sacks as well.
+ JOB `sacks` is what each sack weighs. An empty sack weighs 2. Write `sand(sacks)`. It returns a list of how much sand is in each one, in order. Leave out the empty sacks.
+ GIVEN sacks=what the scale says for each sack
+ STARTER
+    def sand(sacks):
+        pass
+ N>  sand([6, 2, 5]) => [4,3]
+ N>  sand([2, 9, 3, 2]) => [7,1]
+ ANSWER
+    def sand(sacks):
+        return [s - 2 for s in sacks if s > 2]
+ SLIPS lets every sack in, so the empty ones stand there as 0 | asks if the sack weighs anything, and even an empty one does | keeps the right sacks but never takes the 2 off | puts the question in front, so the list holds True and False
+ SCRAP
+    tides = [3, 8, 5]
+    out = []
+    for t in tides:
+        if t > 4:
+            out.append(t + 1)
+    print(out)
+    print([t + 1 for t in tides if t > 4])
+  n1 Two questions. Which sacks come along, and what do I write down for each? I used to mix them up.
+  n2 My last line does the work of the five above it. Read it from the `for`.
+  n3 return [___ - ___ for s in sacks if ___ > ___]
+ DEEP Start reading in the middle. `for t in tides` hands me one number at a time. The `if` at the end decides whether it comes along. What stands at the front goes into the new list. It can be a sum, a word, even a question. Leave the `if` out and everybody comes along.
+ DONE They charged me for thirteen. There is seven in there.
+
+--- floor1 [own] function list
+ GLIM A function can be handed over, like a number or a word.
+ LEAP    ["HO!\nHO!","HO!\nHO!HO!","HO!\nHOHO"] R2 `how` is a tag. It hangs on whichever function was handed over.
+    def loud(word):
+        return word + "!"
+    def twice(word):
+        return word + word
+    def say(how, word):
+        return how(word)
+    print(say(loud, "HO"))
+    print(say(twice, "HO"))
+ GLIM No parentheses: here is the tool. Parentheses: use it now.
+ ASK They all bring their own sieve now. My arms stay the same.
+ JOB Write `shake(sand, sieve)`. `sieve` is a function that somebody hands you. Give it one grain and it returns `True` if that grain stays. Return a list of the grains that stay, in order.
+ GIVEN sand=the size of each grain | sieve=a function, another one each night
+ STARTER
+    def shake(sand, sieve):
+        pass
+ N> def coarse(grain): ⏎     return grain > 5 shake([2, 7, 4, 9], coarse) => [7,9]
+ N> def fine(grain): ⏎     return grain > 3 shake([2, 7, 4, 9], fine) => [7,4,9]
+ ANSWER
+    def shake(sand, sieve):
+        return [g for g in sand if sieve(g)]
+ SLIPS holds the sieve but puts nothing in it, so everything stays | writes down what the sieve said, not the grains | copies the rule of the first sieve and never uses the second | asks for one sieve by name, and tomorrow it is another one
+ SCRAP
+    def is_long(word):
+        return len(word) > 3
+    def count(words, test):
+        total = 0
+        for word in words:
+            if test(word):
+                total += 1
+        return total
+    print(count(["sea", "lamp", "rope"], is_long))
+    drawer = {"long": is_long}
+    print(drawer["long"]("lamp"))
+  n1 Do not go looking for the rule. Somebody put it in your hand. It is called `sieve`.
+  n2 One grain between the parentheses, and it answers True or False. An `if` can use that.
+  n3 return [___ for g in sand if ___(___)]
+ DEEP `is_long` alone is the tool lying on the bench. `is_long("lamp")` is the tool at work, and an answer comes out. Hand it over and it gets a second tag, like any other value. I use it by that tag. It can lie in a dictionary too. `drawer["long"]` takes it out, and the parentheses after that use it.
+ DONE The baker smiled. The gravel man smiled. Strange night.
+
+--- floor2 [own] function list
+ GLIM Two jobs, one inside the other. Turn them and watch.
+ TOY Make it say 9.  goal="9" 
+    def half(n):
+        return n // 2
+    def add_4(n):
+        return n + 4
+    def double(n):
+        return n * 2
+    print({{half|half,add_4,double}}({{add_4|half,add_4,double}}(10)))
+ GLIM The inside goes first. I need something to carry out.
+ ASK First dry it, then bag it. Somebody once did it backwards.
+ JOB Write `work(sacks, first, second)`. `first` and `second` are functions: a weight goes in, a new weight comes out. Put each sack through `first`. Put the result through `second`. Return a list of the new weights.
+ GIVEN sacks=what each sack weighs | first=the function that goes first | second=the function that goes after it
+ STARTER
+    def work(sacks, first, second):
+        pass
+ N> def dry(kg): ⏎     return kg // 2 ⏎ def bag(kg): ⏎     return kg + 2 work([8, 4], dry, bag) => [6,4]
+ N> def dry(kg): ⏎     return kg // 2 ⏎ def bag(kg): ⏎     return kg + 2 work([8, 4], bag, dry) => [5,3]
+ ANSWER
+    def work(sacks, first, second):
+        return [second(first(s)) for s in sacks]
+ SLIPS puts `second` on the inside, and the inside goes first | lets go of what `first` gave back, so only `second` counts | puts the whole pile in at once, not sack by sack
+ SCRAP
+    def twice(w):
+        return w + w
+    def mark(w):
+        return w + "!"
+    
+    middle = twice("HO")
+    print(mark(middle))
+    print(mark(twice("HO")))
+    print(twice(mark("HO")))
+  n1 Give the middle a name of its own. Nobody was there to check my order, so I learned to.
+  n2 What the first one hands back is what the second one gets. One sack at a time.
+  n3 for s in sacks: ⏎     middle = ___(___) ⏎     out.append(___(___))
+ DEEP `mark(twice("HO"))` is written with mark in front, but I cannot start mark before I have something to put in it. So I do twice, carry HOHO out, and give that to mark. If it makes you dizzy, put the middle on a line of its own. It is the same work in the same order.
+ DONE Dry bags. Last time we sold a very heavy puddle.
+
+--- beacon [own] function list
+ ASK Here. Take the sand. My mother's ring is in it somewhere.
+ JOB `sieves` is a list of functions. Each takes one size and returns `True` if it may stay. Write `search(sand, sieves)`. It returns the sizes that every sieve lets stay, in order. With no sieves, everything stays.
+ GIVEN sand=the size of everything in the heap | sieves=some functions, or none
+ STARTER
+    def search(sand, sieves):
+        pass
+ N> def not_thin(size): ⏎     return size > 6 ⏎ def not_wide(size): ⏎     return size < 10 search([3, 8, 14, 5], [not_thin, not_wide]) => [8]
+ N> def not_thin(size): ⏎     return size > 6 ⏎ def not_wide(size): ⏎     return size < 10 search([3, 8, 14, 5], [not_thin]) => [8,14]
+ ANSWER
+    def search(sand, sieves):
+        for sieve in sieves:
+            sand = [g for g in sand if sieve(g)]
+        return sand
+ SLIPS goes back to the whole heap each time, so only the last sieve counts | keeps a grain once for each sieve it stays in | goes home after the first sieve | counts on two sieves, and some nights there are more or fewer
+ DONE An eight. Hers was an eight. Wait. Let me sit.
+
+--- return0 [66-functional/b0] function WHO An ice seller
+ ASK On cold days I sit there and watch it not melt.
+ JOB `temps` is how warm each day was. 20 or more gets a sun. Write `suns(temps)`. It returns a list, one entry a day, in order: `True` for a sun, `False` for none.
+ GIVEN temps=how warm it was, day by day
+ STARTER
+    def suns(temps):
+        
+ N>  suns([18, 25, 21, 9]) => [false,true,true,false]
+ N>  suns([20, 19]) => [true,false]
+ ANSWER
+    def suns(temps):
+        return [high >= 20 for high in temps]
+ SLIPS writes > 20, so a high of exactly 20 gets False | keeps the warm highs instead of marking every day | adds an if, so the cold days are left out instead of marked False | turns the check round, so warm days get False
+ DONE Two good days, two for sitting. I will bring soup.
+
+--- return1 [own] function list WHO A ship's cook
+ ASK I shout CHOP and every machine in the kitchen starts. Every one.
+ JOB `machines` is a dictionary with a function under each name. An order is a name and an amount. Write `cook(orders, machines)`. Put each amount into the machine it names. Return a list of what comes out.
+ GIVEN orders=a name and an amount, each time | machines=names, each with a function
+ STARTER
+    def cook(orders, machines):
+        pass
+ N> def chop(n): ⏎     return n * 4 ⏎ def mash(n): ⏎     return n - 1 ⏎ kitchen = {"chop": chop, "mash": mash} cook([["chop", 2], ["mash", 5]], kitchen) => [8,4]
+ N> def boil(n): ⏎     return n + 10 ⏎ def cut(n): ⏎     return n * 6 ⏎ other_ship = {"boil": boil, "cut": cut} cook([["cut", 1], ["boil", 4], ["cut", 0]], other_ship) => [6,14,0]
+ ANSWER
+    def cook(orders, machines):
+        out = []
+        for name, amount in orders:
+            machine = machines[name]
+            out.append(machine(amount))
+        return out
+ SLIPS finds the right machine and never puts anything in | knows two machines by heart, and another ship has others | takes the amount for the name of a machine
+ DONE CHOP TWO! Eight pieces, and the masher never blinked.
+
+--- return2 [own] function WHO A man with coupons
+ ASK It matters which one goes first. The clerk will not say how.
+ JOB Coupons `a` and `b` are functions: a price goes in, a new price comes out. Write `cheapest(price, a, b)`. Go two ways from `price`: `a` then `b`, and `b` then `a`. Return the smaller result.
+ GIVEN price=what it costs before the coupons | a=one coupon, a function | b=the other coupon, a function
+ STARTER
+    def cheapest(price, a, b):
+        pass
+ N> def half(p): ⏎     return p // 2 ⏎ def ten_off(p): ⏎     return p - 10 cheapest(100, half, ten_off) => 40
+ N> def half(p): ⏎     return p // 2 ⏎ def ten_off(p): ⏎     return p - 10 cheapest(60, ten_off, half) => 20
+ ANSWER
+    def cheapest(price, a, b):
+        one = b(a(price))
+        two = a(b(price))
+        return min(one, two)
+ SLIPS only goes one way round, and some nights the other is cheaper | uses one coupon or the other, never both | starts the second way from a price that is already cut
+ DONE Forty. The line behind me has gone home, but forty.
+
+=================== 66-json The Message Tubes (Edda)
+
+--- floor0 [own] function
+ GLIM A dictionary, written out as text so it can travel. That is JSON.
+ CARRY  [[3,1,"value","cat","Milo"],[5,1,"value","cat","\"cat\": \"Milo\""],[6,1,"value","41","legs1"]]  
+    import json
+    text = '{"cat": "Milo", "legs": 4}'
+    print(text[0])
+    box = json.loads(text)
+    print(box["cat"])
+    print(box["legs"] + 1)
+ GLIM `json.loads` unpacks the writing. Now there is something to open.
+ ASK It says who it is for. Somewhere in all this ink.
+ JOB `text` is a label, written in JSON. Write `who(text)`. Unpack it and return what stands under `to`. If the label has no `to`, return `NO NAME`.
+ GIVEN text=a label, still only writing
+ STARTER
+    import json
+    
+    def who(text):
+        pass
+ N>  who('{"to": "Hob", "from": "Silvan"}') => "Hob"
+ N>  who('{"from": "Silvan"}') => "NO NAME"
+ ANSWER
+    import json
+    
+    def who(text):
+        label = json.loads(text)
+        return label.get("to", "NO NAME")
+ SLIPS asks the writing before it is unpacked, and writing has no `get` | expects a `to` on every label, so one without it stops everything | counts the quotes and takes whatever comes first on the label | finds the letters `to` anywhere, even in the middle of a note
+ SCRAP
+    import json
+    text = '{"bun": 3, "tea": 0}'
+    shop = json.loads(text)
+    print(shop["bun"])
+    print(shop.get("pie", "NONE"))
+  n1 Do not hunt through the letters. Unpack it first and hang that up under a name.
+  n2 What comes out is an ordinary dictionary. You know those. `get` has a second place for when there is nothing.
+  n3 label = json.loads(___) ⏎ return label.get(___, ___)
+ DEEP JSON is a way to write a dictionary or a list down as plain letters, so that it can travel. When it lands here it is still only letters. `json.loads` reads them and builds the real thing again. After that line you can use square brackets and `get`, as you do with any dictionary.
+ DONE It is for Hob. I only opened it a little.
+
+--- floor1 [own] function list
+ GLIM The dials are in the writing this time. I unpack what you turn.
+ TOY Make it say Rex 10.  goal="Rex 10" 
+    import json
+    text = '[{"dog": "Rex", "bag": {"balls": {{2|0..6}}, "wet": {{true|true,false}}}}]'
+    for pet in json.loads(text):
+        bag = pet["bag"]
+        if bag["wet"]:
+            print("WET DOG")
+        else:
+            print(pet["dog"], bag["balls"] * 2)
+ GLIM `true` on paper comes out as `True`. One lid at a time.
+ ASK Which of these are lunch? I ask for no reason.
+ JOB `text` is a JSON list of parcels. Each has a `to` and a `box`. In the box, `food` is `true` or `false`. Write `lunch(text)`. It returns the `to` of every parcel with food, in order.
+ GIVEN text=a list of parcels, as text
+ STARTER
+    import json
+    
+    def lunch(text):
+        pass
+ N>  lunch('[{"to": "Hob", "box": {"food": true}}, {"to": "Silvan", "box": {"food": false}}]') => ["Hob"]
+ N>  lunch('[{"to": "Hob", "box": {"food": false}}, {"to": "Ana", "box": {"food": true}}, {"to": "Tam", "box": {"food": true}}]') => ["Ana","Tam"]
+ ANSWER
+    import json
+    
+    def lunch(text):
+        out = []
+        for p in json.loads(text):
+            if p["box"]["food"]:
+                out.append(p["to"])
+        return out
+ SLIPS looks for the word true, but unpacking made it a real `True` | looks for `food` on the outside, but it is written in the box | asks whether there is a box, and there always is | takes the whole parcel, not the name on it
+ SCRAP
+    import json
+    text = '[{"cat": "Milo", "bed": {"soft": true}}]'
+    cats = json.loads(text)
+    print(cats[0]["bed"])
+    for cat in cats:
+        if cat["bed"]["soft"]:
+            print(cat["cat"], "sleeps")
+  n1 A list, with parcels in it, with a box in every parcel. Open them in that order.
+  n2 One pair of square brackets opens one lid. Two lids, two pairs, from the outside in.
+  n3 for p in json.loads(___): ⏎     if p[___][___]: ⏎         out.append(p[___])
+ DEEP Square brackets in the writing become a list. Curly ones become a dictionary. `true` and `false` become `True` and `False`, ready to go into an `if`. To reach something deep inside, open one lid at a time from the left. `cat["bed"]` gives me the bed, and `["soft"]` after it asks the bed.
+ DONE Hob's. Still warm. I was only asking.
+
+--- floor2 [own] function list
+ GLIM A room behind a room. On paper, behind the last one is `null`.
+ LEAP    ["BLUE\nnull\nFalse","BLUE\nNone\nTrue","RED\nNone\nTrue"] R1 I went one door further. Behind the blue one is nothing: `None`.
+    import json
+    text = '{"door": "RED", "behind": {"door": "BLUE", "behind": null}}'
+    room = json.loads(text)
+    room = room["behind"]
+    print(room["door"])
+    print(room["behind"])
+    print(room["behind"] is None)
+ GLIM `null` comes out as `None`. `is None` asks if nothing is there.
+ ASK It rattles. And then the rattle rattles. May I?
+ JOB Each parcel has a `say` and an `inside`. `inside` is another parcel, or `null` when there is nothing more. Write `unwrap(text)`. It returns a list of every `say`, from the outside in.
+ GIVEN text=one parcel, as text
+ STARTER
+    import json
+    
+    def unwrap(text):
+        pass
+ N>  unwrap('{"say": "BOX", "inside": {"say": "TIN", "inside": null}}') => ["BOX","TIN"]
+ N>  unwrap('{"say": "SACK", "inside": null}') => ["SACK"]
+ ANSWER
+    import json
+    
+    def unwrap(text):
+        parcel = json.loads(text)
+        out = []
+        while parcel is not None:
+            out.append(parcel["say"])
+            parcel = parcel["inside"]
+        return out
+ SLIPS stops one lid early, so the last one is never read | waits for the word null, but what comes out is `None` | opens two lids every time, and a sack has only one | looks inside once and then gives up
+ SCRAP
+    import json
+    text = '{"step": 1, "down": {"step": 2, "down": null}}'
+    here = json.loads(text)
+    print(here is not None)
+    print(here["step"])
+    here = here["down"]
+    print(here is not None)
+    print(here["step"])
+    here = here["down"]
+    print(here is not None)
+  n1 You cannot know how many lids there are. That is what `while` is for.
+  n2 Ask, read, move `here` one down. Ask, read, move. I wrote it all twice, with a pencil this short.
+  n3 while ___ is not None: ⏎     out.append(___[___]) ⏎     ___ = ___[___]
+ DEEP A parcel in a parcel is a dictionary in a dictionary. Open one, and what you hold can be opened the same way. `null` comes out as `None`, which is not 0, not empty text and not the word null. `x is not None` is True as long as there is still something in there.
+ DONE A crate, a box, a tin, and one olive. Respect.
+
+--- beacon [own] function
+ ASK This one says Edda. I have never opened it.
+ JOB `text` is a bill in JSON. Under `lines` is a list, each line with its `coins`. Write `to_pay(text)`. It returns the total. When `coins` is `null` or missing, add 2 coins. A 0 stays 0.
+ GIVEN text=the whole bill, as text
+ STARTER
+    import json
+    
+    def to_pay(text):
+        pass
+ N>  to_pay('{"from": "N", "lines": [{"for": "oil", "coins": 4}, {"for": "wicks", "coins": 3}]}') => 7
+ N>  to_pay('{"from": "N", "lines": [{"for": "oil", "coins": 4}, {"for": "matches", "coins": null}, {"for": "your company", "coins": 0}]}') => 6
+ ANSWER
+    import json
+    
+    def to_pay(text):
+        total = 0
+        for line in json.loads(text)["lines"]:
+            coins = line.get("coins")
+            if coins is None:
+                coins = 2
+            total += coins
+        return total
+ SLIPS is ready for a missing price, but `null` is there, and comes out `None` | charges 2 for a gift, because 0 also counts as not | is ready for `null`, but some lines have no `coins` at all
+ DONE Oil. Matches. And for my company, nothing. Oh.
+
+--- return0 [own] function list WHO A vote counter
+ ASK Should the bridge be blue? Some of them only looked at me.
+ JOB `text` is a dictionary in JSON, with a vote under each name. `true` is yes, `false` is no, `null` is no answer. Write `tally(text)`. It returns a list of three counts: yes, no, no answer.
+ GIVEN text=all the votes, as text
+ STARTER
+    import json
+    
+    def tally(text):
+        pass
+ N>  tally('{"Ana": true, "Ben": false, "Cy": null, "Dee": true}') => [2,1,1]
+ N>  tally('{"a true friend": false, "Ben": null}') => [0,1,1]
+ ANSWER
+    import json
+    
+    def tally(text):
+        votes = json.loads(text)
+        yes = 0
+        no = 0
+        silent = 0
+        for name in votes:
+            if votes[name] is None:
+                silent += 1
+            elif votes[name]:
+                yes += 1
+            else:
+                no += 1
+        return [yes, no, silent]
+ SLIPS counts words in the writing, and one of the names has `true` in it | takes no answer for a no, because `not None` is also True | looks at the names and never at what they said
+ DONE Blue it is. The shy one can hold the ladder.
+
+--- return1 [own] function WHO A trip leader
+ ASK Forty children, one bus. I hope somebody is driving it.
+ JOB `text` is a trip in JSON. It has a `bus`, the bus has a `driver`, and the driver has a `name`. Write `at_the_wheel(text)`. It returns that name. When `driver` is `null`, it returns `NOBODY`.
+ GIVEN text=the plan for the trip, as text
+ STARTER
+    import json
+    
+    def at_the_wheel(text):
+        pass
+ N>  at_the_wheel('{"bus": {"driver": {"name": "Rosa"}}}') => "Rosa"
+ N>  at_the_wheel('{"bus": {"driver": null}}') => "NOBODY"
+ ANSWER
+    import json
+    
+    def at_the_wheel(text):
+        trip = json.loads(text)
+        driver = trip["bus"]["driver"]
+        if driver is None:
+            return "NOBODY"
+        return driver["name"]
+ SLIPS asks nobody for a name, before looking if somebody is there | sees `null` anywhere and thinks it is about the driver | looks for the driver outside the bus
+ DONE If Rosa drives, they will sing all the way there.
+
+--- return2 [own] function list WHO An uncle with a radio
+ ASK My nephew fixed it. Now I need to know what he touched.
+ JOB `before` and `after` are settings in JSON. Both have the same names, maybe in another order. Write `changed(before, after)`. It returns a list of the names whose value is different now, in the order of `after`.
+ GIVEN before=the settings as they were | after=the settings as they are now
+ STARTER
+    import json
+    
+    def changed(before, after):
+        pass
+ N>  changed('{"sound": 5, "bass": true}', '{"sound": 9, "bass": true}') => ["sound"]
+ N>  changed('{"sound": 3, "voice": "low"}', '{"voice": "high", "sound": 4}') => ["voice","sound"]
+ ANSWER
+    import json
+    
+    def changed(before, after):
+        old = json.loads(before)
+        new = json.loads(after)
+        out = []
+        for name in new:
+            if new[name] != old[name]:
+                out.append(name)
+        return out
+ SLIPS walks through the old settings, so the names come in the old order | hands back the new values, not the names | misses whatever was switched off, because `False` and 0 say no
+ DONE He turned up the sound. He thinks I am deaf.

@@ -1,0 +1,71 @@
+In line for a test browser: 3 before you. It starts by itself, please don't start it twice.
+
+=== .cache/wk/page.mjs
+22.2 s a helper starts: http://127.0.0.1:4175/src/world/life/unfold.worker.ts?worker_file&type=module
+29.0 s open
+33.9 s a helper starts: http://127.0.0.1:4175/src/engine/python/python.worker.ts?worker_file&type=module
+warning: no paint for town/s212-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/65-names-wear: InvalidStateError: The source image could not be decoded.
+43.9 s a helper starts: http://127.0.0.1:4175/src/world/raise.worker.ts?worker_file&type=module
+warning: no paint for town/65-strings-wear: InvalidStateError: The source image could not be decoded.
+45.6 s {"n":8,"of":58,"island":"saltwick"}
+warning: no paint for town/65-variables-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/s224-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/s226-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/s225-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/s215-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/s223-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/s222-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/s221-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for the parrot: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/s218-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/s217-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/s216-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/s220-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/s219-wear: InvalidStateError: The source image could not be decoded.
+127.8 s {"n":58,"of":58,"island":"saltwick"}
+warning: no paint for town/66-indices-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/66-cost-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/s41-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/66-sets-wear: InvalidStateError: The source image could not be decoded.
+151.6 s {"n":14,"of":52,"island":"deepwick"} names: The Bucket Chain | The Toll Stairs | The Echo Catcher | The Sieve House | The Message Tubes | Florin's Balloon
+warning: no paint for town/66-functional-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/66-json-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/66-links-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/66-linked-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/65-first-wear: InvalidStateError: The source image could not be decoded.
+warning: no paint for town/65-booleans-wear: InvalidStateError: The source image could not be decoded.
+157.4 s {"n":5,"of":58,"island":"saltwick"}
+    (160 s)
+
+=== .cache/names-look.mjs http://127.0.0.1:4175/ .cache/names-mine.png 65-names,65-variables 5,2,0
+65-names {"corners":44,"lo":6.0722455978393555,"hi":6.703697204589844,"words":[["Ferry Office","bone",[107.79,6.28,83.24],0.29]],"visible":true,"defines":{"FINE":1,"MARK":1,"WORDS":1}}
+65-variables {"corners":32,"lo":6.667324066162109,"hi":7.189635753631592,"words":[["The Crane","bone",[103.89,6.77,88.07],0.29]],"visible":true,"defines":{"FINE":1,"MARK":1,"WORDS":1}}
+.cache/names-mine.png
+    (83 s)
+
+=== .cache/look.mjs .cache/small 65-strings near:3.4:1.6:6
+.cache/small/65-strings-near_3_4_1_6_6.png
+    (20 s)
+
+=== .cache/look.mjs .cache/small 65-names near:-3:1.6:7 near:3.4:1.6:6 n1
+.cache/small/65-names-near_-3_1_6_7.png
+.cache/small/65-names-near_3_4_1_6_6.png
+.cache/small/65-names-n1.png
+    (35 s)
+
+=== .cache/look.mjs .cache/small 65-variables near:3.4:1.6:6
+.cache/small/65-variables-near_3_4_1_6_6.png
+    (39 s)
+
+=== .cache/look.mjs .cache/small pier-2 near:0:1.5:9 near:3:1.5:7
+.cache/small/pier-2-near_0_1_5_9.png
+.cache/small/pier-2-near_3_1_5_7.png
+    (29 s)
+
+=== .cache/stand.mjs .cache/small/gap.png 65-variables 5.6:0,6.5:0,7.5:0 5 3
+5.6:0 {"x":5.6,"y":0.01,"lane":0}
+6.5:0 {"x":6.5,"y":0,"lane":0}
+7.5:0 {"x":7.5,"y":0,"lane":0}
+.cache/small/gap.png
+    (44 s)

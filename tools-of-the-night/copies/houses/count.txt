@@ -1,0 +1,5 @@
+65-booleans        pieces  346 tris  24490 ms 3625 lamps 9
+65-conditions      pieces  324 tris  21170 ms 1731 lamps 10
+65-sequences       pieces  365 tris  21586 ms 2483 lamps 11
+65-loops           pieces  361 tris  27828 ms 1147 lamps 9
+65-functions       pieces  337 tris  21968 ms 1669 lamps 9

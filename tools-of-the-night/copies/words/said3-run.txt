@@ -1,0 +1,11 @@
+In line for a type check, test run or packing: 1 before you. It starts by itself, please don't start it twice.
+
+ RUN  v5.1.2 /Users/yaseenmo/Developer/unlit-try/live/words/.cache
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  08:09:32
+   Duration  333.20s (tests 67%, transform 32%, import 1%)
+
+said3 done 0

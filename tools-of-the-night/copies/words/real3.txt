@@ -1,0 +1,14 @@
+In line for a test browser: 1 before you. It starts by itself, please don't start it twice.
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+page.waitForFunction: Timeout 240000ms exceeded.
+    at scene (/Users/yaseenmo/Developer/unlit-try/live/words/.cache/real.mjs:22:77)
+    at async file:///Users/yaseenmo/Developer/unlit-try/live/words/.cache/real.mjs:45:31 {
+  log: [],
+  name: 'TimeoutError'
+}
+
+Node.js v26.12.1
+real ended 1 11:47:43

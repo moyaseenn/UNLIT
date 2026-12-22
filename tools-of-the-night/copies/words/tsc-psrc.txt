@@ -1,0 +1,2 @@
+In line for a type check, test run or packing: 7 before you. It starts by itself, please don't start it twice.
+tsc ended 11:09:20

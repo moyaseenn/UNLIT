@@ -1,0 +1,24 @@
+
+ RUN  v5.1.2 /Users/yaseenmo/Developer/unlit-try/live/houses
+
+ ❯ tests/world/raise.test.ts (6 tests | 1 failed) 318593ms
+   ❯ the helper beside the game (6)
+     × builds place 5 of saltwick like the game does 172370ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/world/raise.test.ts > the helper beside the game > builds place 5 of saltwick like the game does
+TestTimeoutError: Test timed out in 170000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/world/raise.test.ts:23:236
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 12 passed (13)
+   Start at  11:39:26
+   Duration  350.21s (tests 97%, transform 2%, import 1%)
+
+vitest done

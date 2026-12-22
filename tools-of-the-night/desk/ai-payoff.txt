@@ -1,0 +1,122 @@
+ai-payoff · Choosing under risk
+why it matters: Why can a choice that usually wins still have a negative average payoff?
+the thought: "Consider both frequency and size of each outcome. Explain why a rare but costly event can matter to a repeated decision."
+  outcome: A possible result of a decision.
+  reward: The gain or cost associated with one result. A loss has a negative sign.
+  expected value: A long-run average accounting for how often each outcome occurs.
+  policy: A rule for choosing an action in each situation.
+
+== ai-payoff/0 · Price the shortcut · guided · function
+  old words (never copy): Each row is `[probability, reward]`, and the probabilities add up to 1. Return the expected value. A loss is a negative reward, so keep its minus sign.
+  example:
+      wheel = [[0.5, 0], [0.25, 2], [0.25, 8]]
+      total = 0
+      for chance, coins in wheel:
+          total += chance * coins
+      print(total)
+      print(total - 3)
+    gives "2.5\n-0.5"
+  starter:
+      def value(outcomes):
+          
+    night: call value([[0.75, 8], [0.25, -4]]) · wants 5 · (Good odds)
+    night: call value([[1, -3]]) · wants -3 · (Certain loss)
+    night: call value([[0, 50], [1, 1]]) · wants 1 · (Impossible bonus)
+    night: call value([[0.2, 2], [0.3, 3], [0.5, -1]]) · wants 0.8 · (Three outcomes)
+    night: call value([[0.0625, 7], [0.4375, 2], [0.5, -1]]) · wants 0.8125 · (Finer chances)
+  answer:
+      def value(outcomes):
+          total = 0
+          for p, reward in outcomes:
+              total += p * reward
+          return total
+
+== ai-payoff/1 · Choose a lane · guided · function
+  old words (never copy): Each route is `[name, chance_of_success, reward, loss]`. If a route fails, you lose `loss`, which is a cost of 0 or more. Return the name of the route with the highest expected value. If routes tie, return the first of them. There is always at least one route.
+  example:
+      p = 0.75
+      flip = p * 6 - (1 - p) * 2
+      ride = 4
+      scores = [flip, ride]
+      print(scores)
+      print(scores.index(max(scores)))
+    gives "[4.0, 4]\n0"
+  starter:
+      def lane(routes):
+          
+    night: call lane([["fast", 0.5, 10, 8], ["safe", 1, 3, 0]]) · wants "safe" · (Lower upside)
+    night: call lane([["Z", 0.5, 8, 2], ["A", 1, 3, 0]]) · wants "Z" · (First tie)
+    night: call lane([["A", 0, 8, 3], ["B", 0, 9, 1]]) · wants "B" · (All losses)
+    night: call lane([["solo", 0.1, 7, 3]]) · wants "solo" · (Only route)
+  answer:
+      def lane(routes):
+          scores = []
+          for name, p, reward, loss in routes:
+              scores.append(p * reward - (1 - p) * loss)
+          best = scores.index(max(scores))
+          return routes[best][0]
+
+== ai-payoff/2 · Switch the forecast · guided · function
+  old words (never copy): Each row lists the possible scores of one route, and no row is empty. If `hostile` is `True`, a rival picks the worst score in each row. If it is `False`, every score in a row is equally likely. Return the value of the best route. There is always at least one route.
+  example:
+      plans = [[8, 0], [3, 3]]
+      worst = []
+      for row in plans:
+          worst.append(min(row))
+          print(min(row), sum(row) / len(row))
+      print(max(worst))
+    gives "0 4.0\n3 3.0\n3"
+  starter:
+      def policy(table, hostile):
+          
+    night: call policy([[8, -2], [2]], False) · wants 3 · (Chance outcome)
+    night: call policy([[8, -2], [2]], True) · wants 2 · (Rival chooses)
+    night: call policy([[-8, -4], [-5, -5, -5]], False) · wants -5 · (Unequal row sizes)
+    night: call policy([[1, 4, 7]], False) · wants 4 · (Single route)
+    night: call policy([[-1, -3], [-2, -4]], True) · wants -3 · (Worst case)
+    night: call policy([[0, 1, 4], [1]], False) · wants 1.6666666666666667 · (Fractional average)
+  answer:
+      def policy(table, hostile):
+          values = []
+          for row in table:
+              if hostile:
+                  values.append(min(row))
+              else:
+                  values.append(sum(row) / len(row))
+          return max(values)
+
+== ai-payoff/3 · Price the backup · recall · function
+  old words (never copy): A trip pays `gain` on success and costs `loss` on failure, with success probability `p`. A backup costs `fee` on every trip and cancels only the failure cost. Return `[expected_without, expected_with, buy]`. Buy only for a strict improvement. Use True or False for `buy`.
+  starter:
+      def backup(p, gain, loss, fee):
+          
+    night: call backup(0.75, 8, 12, 2) · wants [3,4,true] · (Backup helps)
+    night: call backup(0.5, 6, 4, 2) · wants [1,1,false] · (Exact tie)
+    night: call backup(1, 9, 100, 1) · wants [9,8,false] · (Guaranteed success)
+    night: call backup(0, 6, 5, 1) · wants [-5,-1,true] · (Avoid most of a loss)
+    night: call backup(0.875, 8, 8, 1) · wants [6,6,false] · (Fractional break-even)
+    night: call backup(0.0625, 8, 3, 1) · wants [-2.3125,-0.5,true] · (Finer chances)
+  answer:
+      def backup(p, gain, loss, fee):
+          ordinary = p * gain - (1 - p) * loss
+          insured = p * gain - fee
+          return [ordinary, insured, insured > ordinary]
+
+== ai-payoff/4 · Plan a fundraiser · solo · function
+  old words (never copy): A player pays `entry` for one attempt. Each row is `[prize, probability]`. Prizes are amounts received and probabilities sum to 1. Return the expected net gain for the player after the entry cost.
+  starter:
+      def earnings(prizes, entry):
+          
+    night: call earnings([[0, 0.75], [12, 0.25]], 2) · wants 1 · (One fee)
+    night: call earnings([[0, 1]], 5) · wants -5 · (No prize)
+    night: call earnings([[8, 0.5], [4, 0.5]], 6) · wants 0 · (Break even)
+    night: call earnings([[300, 0], [1, 1]], 0) · wants 1 · (Impossible jackpot)
+    night: call earnings([[7, 0.0625], [2, 0.4375], [0, 0.5]], 1) · wants 0.3125 · (Finer chances)
+  answer:
+      def earnings(prizes, entry):
+          total = 0
+          for prize, p in prizes:
+              total += prize * p
+          return total - entry
+
+No fresh problems here. The three returns are yours to invent.

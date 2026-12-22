@@ -1,0 +1,49 @@
+In line for a test browser: 1 before you. It starts by itself, please don't start it twice.
+65-strings Radio Tower
+   FALLS  y 10.76  x -2.96 to 3.32, 2.17 m out, front at z 1.57: 1 of 25 drops go through, 3.60 m down, at x 3.2
+   FALLS  y 1.88  x 5.12 to 8.00, 1.68 m out, front at z 1.08: 1 of 11 drops go through, 1.88 m down, at x 5.2
+65-names Ferry Office
+   FALLS  y 10.84  x -3.92 to 5.36, 1.05 m out, front at z 1.45: 3 of 37 drops go through, 3.64 m down, at x -3.8 -3.5 -3.3
+65-first The Sweet Boat
+   FALLS  y 1.80  x 5.20 to 8.00, 1.70 m out, front at z 1.10: 1 of 11 drops go through, 1.80 m down, at x 5.3
+65-booleans Customs House
+   FALLS  y 12.08  x -4.16 to -2.92 (mirrored), 1.17 m out, front at z 0.57: 2 of 5 drops go through, 8.48 m down, at x -3.3 -3.0
+   FALLS  y 12.08  x 2.92 to 4.16 (mirrored), 1.17 m out, front at z 0.57: 5 of 5 drops go through, 4.88 m down, at x 3.0 3.3 3.5 3.8 4.0
+   FALLS  y 11.08  x 4.08 to 5.24 (mirrored), 1.17 m out, front at z 0.57: 1 of 4 drops go through, 3.88 m down, at x 4.2
+65-loops The Bell Tower
+   FALLS  y 5.80  x 5.88 to 7.44, 0.16 m out, front at z 0.46: 6 of 6 drops go through, 4.02 m down, at x 6.0 6.3 6.5 6.8 7.0 7.3
+65-functions The Fare Machine
+   FALLS  y 1.24  x -0.68 to 1.08 (mirrored), 0.20 m out, front at z 0.26: 7 of 7 drops go through, 1.24 m down, at x -0.6 -0.3 -0.1 0.2 0.4 0.7 0.9
+   FALLS  y 1.08  x 1.48 to 3.08 (mirrored), 0.47 m out, front at z 0.54: 6 of 6 drops go through, 1.08 m down, at x 1.6 1.9 2.1 2.4 2.6 2.9
+   FALLS  y 1.08  x 1.48 to 3.08 (mirrored), 0.47 m out, front at z 0.54: 6 of 6 drops go through, 1.08 m down, at x 1.6 1.9 2.1 2.4 2.6 2.9
+65-arithmetic The Tile Works
+   FALLS  y 1.80  x 5.24 to 7.80, 1.68 m out, front at z 1.08: 1 of 10 drops go through, 1.80 m down, at x 5.4
+65-conversion The Weights Shop
+   FALLS  y 1.56  x 5.24 to 7.80, 1.68 m out, front at z 1.08: 2 of 10 drops go through, 1.56 m down, at x 5.4 5.6
+65-input Telephone Exchange
+   FALLS  y 1.16  x 5.16 to 8.00, 0.31 m out, front at z -0.29: 8 of 11 drops go through, 1.16 m down, at x 5.3 5.5 5.8 6.0 6.3 6.5 6.8 7.0
+git-start Florin's Empty Album
+   FALLS  y 1.20  x 5.24 to 8.00, 0.29 m out, front at z -0.31: 8 of 11 drops go through, 1.20 m down, at x 5.4 5.6 5.9 6.1 6.4 6.6 6.9 7.1
+65-text The Tailor
+   FALLS  y 10.84  x -3.92 to 1.56 (mirrored), 1.06 m out, front at z 1.48: 3 of 22 drops go through, 7.24 m down, at x -3.8 -3.5 -3.3
+65-format The Sign Painter
+   FALLS  y 1.24  x 5.28 to 8.00, 0.31 m out, front at z -0.29: 7 of 10 drops go through, 1.24 m down, at x 5.4 5.7 5.9 6.2 6.4 6.7 6.9
+65-tuples The Shoe Shop
+   FALLS  y 10.84  x -3.60 to 1.84 (mirrored), 1.06 m out, front at z 1.49: 2 of 21 drops go through, 7.24 m down, at x -3.5 -3.2
+   FALLS  y 1.36  x 5.16 to 8.00 (mirrored), 0.31 m out, front at z -0.29: 7 of 11 drops go through, 1.36 m down, at x 5.3 5.5 5.8 6.0 6.3 6.5 6.8
+65-maps Hotel Bougainvillea
+   FALLS  y 1.88  x 5.08 to 7.08, 1.69 m out, front at z 1.09: 3 of 8 drops go through, 1.88 m down, at x 5.2 5.5 5.7
+65-library The Library
+   FALLS  y 10.84  x -3.32 to -1.80, 1.06 m out, front at z 1.49: 1 of 6 drops go through, 3.64 m down, at x -3.2
+65-csv The Spice House
+   FALLS  y 1.88  x 5.12 to 6.80, 1.67 m out, front at z 1.07: 1 of 6 drops go through, 1.88 m down, at x 5.2
+65-errors Lifeboat Station
+   FALLS  y 10.84  x -3.32 to -1.72, 1.04 m out, front at z 1.49: 1 of 6 drops go through, 3.64 m down, at x -3.2
+65-prompts The Gatehouse
+   FALLS  y 1.56  x 5.12 to 8.00, 0.31 m out, front at z -0.29: 6 of 11 drops go through, 1.56 m down, at x 5.2 5.5 5.7 6.0 6.2 6.5
+65-objects The Puppet Theatre
+   FALLS  y 14.00  x 4.16 to 5.28, 0.19 m out, front at z 1.26: 4 of 4 drops go through, 0.96 m down, at x 4.3 4.5 4.8 5.0
+git-commit Florin's Shutter
+   FALLS  y 1.52  x 5.28 to 8.00, 0.25 m out, front at z -0.35: 6 of 10 drops go through, 1.52 m down, at x 5.4 5.7 5.9 6.2 6.4 6.7
+40 places, 283 edges that look like ledges, 26 of them wrong
+finished

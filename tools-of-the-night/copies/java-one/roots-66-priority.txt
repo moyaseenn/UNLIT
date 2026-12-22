@@ -1,0 +1,260 @@
+
+######## 66-priority  The Infirmary (infirmary) idea: Always take the most urgent one next
+Nurse Adair, calls people by what hurts, calm about everything except tea
+  features: a long bench polished by people waiting / a row of beds with tidy white curtains / one kettle on a shelf of its own
+  alive: curtains swing open in turn and the kettle steams
+  "Sit. Breathe. It is only a thumb. Is that kettle on?" ... lit: "Everyone is asleep. Nobody move. I am boiling the kettle."
+
+== FLOOR 1
+GLIM 1: Somebody already built a heap machine. It is called `heapq`.
+[carry] stops: line 4 value, line 5 value, line 6 value
+    import heapq
+    candles = [8, 6, 3, 5]
+    heapq.heapify(candles)
+    print(heapq.heappop(candles))
+    print(heapq.heappop(candles))
+    print(len(candles))
+GLIM 2: `heapify` makes the heap. `heappop` takes the lowest out and mends it.
+"One means hurry. Nine means you are mostly bored."
+JOB: In `urgent(ranks, k)` a lower number is more urgent. Make a heap, then take the top one off, `k` times or until nobody is left. Return the numbers you took, in that order.
+  ranks: a number for everyone waiting | k: how many beds are free
+FRAME
+    import heapq
+    
+    def urgent(ranks, k):
+        heapq.«       »(ranks)
+        out = []
+        while «     » and len(out) < «  »:
+            out.append(heapq.«       »(ranks))
+        return out
+SCRAP 1: I sat on that bench once, a nine. Make the heap first, then keep taking the top off.
+SCRAP 2: There are two reasons to stop. Enough people, or no people.
+    import heapq
+    tins = [8, 6, 3]
+    heapq.heapify(tins)
+    while tins:
+        print(heapq.heappop(tins))
+    print("EMPTY")
+SCRAP 3:
+    heapq.___(ranks)
+    out = []
+    while ___ and len(out) < ___:
+        out.append(heapq.___(ranks))
+    return out
+DEEP: `heapify` swaps things about in the list until the lowest is on top. It does not sort the rest, because nobody asked about the rest. `heappop` hands you the top one, then puts the next lowest there, the way the mushrooms did it. You can call it again and again until the list is empty.
+ANSWER 1
+    import heapq
+    
+    def urgent(ranks, k):
+        heapq.heapify(ranks)
+        out = []
+        while ranks and len(out) < k:
+            out.append(heapq.heappop(ranks))
+        return out
+WRONG: keeps taking when nobody is left on the bench / cuts the front off a heap, but only the top one is in order / calls one person more than there are beds
+DONE: "The five can wait. He has started counting ceiling tiles."
+
+== FLOOR 2
+GLIM 1: Each cat has a number and a name. One of those decides.
+[leap] planks: "Ada 3" "Zoe 3" "Zoe 2" right 2 why: The first thing in each pair decides. Looking takes nothing out.
+    import heapq
+    cats = [[3, "Ada"], [1, "Zoe"], [2, "Bo"]]
+    heapq.heapify(cats)
+    print(cats[0][1], len(cats))
+GLIM 2: `cats[0]` looks at the top. Only `heappop` takes it away.
+"Tea is soon. Very soon. Who cannot wait until after?"
+JOB: Write `before_tea(waiting, limit)`. See people from the lowest number up. Stop when the next number is over `limit`. Return what was wrong with everyone seen, in that order.
+  waiting: a `[number, what]` each, no number twice | limit: this number and lower cannot wait
+STARTER
+    import heapq
+    
+    def before_tea(waiting, limit):
+        
+SCRAP 1: Look before you call. Once somebody stands up, it is rude to send them back.
+SCRAP 2: `pots[0]` is the top pair. `pots[0][0]` is its number.
+    import heapq
+    pots = [[7, "soup"], [2, "milk"]]
+    heapq.heapify(pots)
+    print(pots[0][0])
+    minutes, what = heapq.heappop(pots)
+    print(what, "is boiling over")
+SCRAP 3:
+    while ___ and waiting[0][0] <= ___:
+        number, what = heapq.heappop(___)
+        ___.append(___)
+DEEP: A heap can hold pairs. I compare the first thing in each pair, so put the number there and carry whatever you like behind it. The top is at place 0, so `waiting[0][0]` is the number of the next one. But ask whether anybody is there first. An empty list has no place 0.
+ANSWER 1
+    import heapq
+    
+    def before_tea(waiting, limit):
+        heapq.heapify(waiting)
+        seen = []
+        while waiting and waiting[0][0] <= limit:
+            number, what = heapq.heappop(waiting)
+            seen.append(what)
+        return seen
+WRONG: makes the one exactly at the limit wait / looks at the top when nobody is left / sees them in the order they sat down
+DONE: "Bram's thumb, again. Bee sting. Is it boiling yet?"
+
+== FLOOR 3
+GLIM 1: `heappush` puts one in. Every one here has two numbers.
+[toy] Zoe first, then Bo, then Ana. goal: "Zoe\nBo\nAna"
+    import heapq
+    line = []
+    heapq.heappush(line, (2, {{4|1..5}}, "Zoe"))
+    heapq.heappush(line, ({{1|1..3}}, 3, "Bo"))
+    heapq.heappush(line, (2, {{2|1..5}}, "Ana"))
+    while line:
+        print(heapq.heappop(line)[2])
+GLIM 2: Same first number? Then I look at the one behind it.
+"Same number, both of them, and both swear they were first."
+JOB: Write `call_in(door)`. A `[number, what]` sits down. A `None` is a free bed for the lowest number, or the earliest if two are equal. If nobody waits, nothing happens. Return each `what` that got a bed.
+  door: what happens tonight, in order
+STARTER
+    import heapq
+    
+    def call_in(door):
+        line = []
+        
+SCRAP 1: People with the same number will argue. Give each of them a second number.
+SCRAP 2: `turn` goes up with everybody who comes in, so a smaller one means earlier.
+    import heapq
+    line = []
+    turn = 0
+    for cup in [[3, "mint"], [3, "anise"]]:
+        size, tea = cup
+        turn += 1
+        heapq.heappush(line, (size, turn, tea))
+    print(heapq.heappop(line))
+SCRAP 3:
+    for event in door:
+        turn += 1
+        if event is not None:
+            number, what = event
+            heapq.heappush(line, (___, ___, ___))
+        elif ___:
+            ___
+DEEP: When two first numbers are equal I do not shrug. I compare the next thing, and if that is a word, the alphabet decides who gets the bed. So put something fair in the middle: a count that goes up with every arrival. No two are ever the same, so I never get as far as the word.
+ANSWER 1
+    import heapq
+    
+    def call_in(door):
+        line = []
+        seen = []
+        turn = 0
+        for event in door:
+            turn += 1
+            if event is not None:
+                number, what = event
+                heapq.heappush(line, (number, turn, what))
+            elif line:
+                seen.append(heapq.heappop(line)[2])
+        return seen
+WRONG: settles a tie by the alphabet, so hiccups beats thumb / calls somebody in when nobody is waiting / puts the turn before the number, so it is first come again
+DONE: "Hiccups was second, and says hic. That means yes."
+
+== BEACON
+"The night round. Every visit helps a little. Only a little."
+JOB: Write `rounds(beds, visits)`. Take every visit off a heap. The lowest number is next, or the earlier bed if two are equal. A visit makes that number 1 higher. Return each `what` visited, in order.
+  beds: a `[number, what]` each, at least one | visits: how many visits there is time for
+STARTER
+    import heapq
+    
+    def rounds(beds, visits):
+        line = []
+        
+ANSWER 1
+    import heapq
+    
+    def rounds(beds, visits):
+        line = []
+        for spot in range(len(beds)):
+            number, what = beds[spot]
+            heapq.heappush(line, (number, spot, what))
+        seen = []
+        for visit in range(visits):
+            number, spot, what = heapq.heappop(line)
+            seen.append(what)
+            heapq.heappush(line, (number + 1, spot, what))
+        return seen
+WRONG: forgets that a visit helps, so one person gets the whole night / never puts anybody back, so each gets one visit / sends each one to the back of the row after a visit
+DONE: "They all got a little better, together. I looked twice."
+
+== RETURN 1 A costume keeper (deck 66-priority/b5)
+"They all come back at once, and I have two arms."
+JOB: Write `put_away(days, per_day)`. Each day, costumes come in. Then you hang up the lowest hook numbers still waiting, at most `per_day`. Return a list for each day: the hook numbers you filled.
+  days: hook numbers that came back each day | per_day: the most you can hang a day
+STARTER
+    def put_away(days, per_day):
+        
+ANSWER 1
+    import heapq
+    
+    def put_away(days, per_day):
+        waiting = []
+        out = []
+        for books in days:
+            for b in books:
+                heapq.heappush(waiting, b)
+            today = []
+            while waiting and len(today) < per_day:
+                today.append(heapq.heappop(waiting))
+            out.append(today)
+        return out
+WRONG: sorts each day's returns alone, so books left over are lost / takes per_day books even when fewer are waiting / puts books away before that day's returns come in / serves yesterday's leftovers before today's returns, whatever their numbers
+DONE: "Number eight slept on the floor. It is a ghost."
+
+== RETURN 2 A wool spinner (deck 66-priority/3)
+"So many little balls. My granddaughter wants one big one."
+JOB: Write `merge_cost(weights)`. Join the two lightest balls into one until only one is left. Each join costs what those two weigh together. Return the whole cost, `0` if nothing needs joining.
+  weights: what each ball of wool weighs
+STARTER
+    def merge_cost(weights):
+        pass
+ANSWER 1
+    import heapq
+    
+    def merge_cost(weights):
+        heapq.heapify(weights)
+        total = 0
+        while len(weights) > 1:
+            cost = heapq.heappop(weights) + heapq.heappop(weights)
+            total += cost
+            heapq.heappush(weights, cost)
+        return total
+DONE: "One ball. She cannot lift it, and will not share."
+
+== RETURN 3 A kite contest steward
+"They all ask me the same thing. Am I still in?"
+JOB: The best `k` scores so far have places, and equal scores each take one. Write `last_place(scores, k)`. Return a list: after each score, the lowest score with a place, or `None` while a place is empty.
+  scores: scores, in the order they came | k: how many places there are
+ANSWER 1
+    import heapq
+    
+    def last_place(scores, k):
+        best = []
+        out = []
+        for score in scores:
+            heapq.heappush(best, score)
+            if len(best) > k:
+                heapq.heappop(best)
+            if len(best) < k:
+                out.append(None)
+            else:
+                out.append(best[0])
+        return out
+WRONG: gives two equal scores one place / never sends anybody home, so the worst score keeps a place / forgets the `None` while there are empty places
+DONE: "Five now. The boy with the four is clapping loudest."
+
+N.'s own way (line 10): `heapreplace` takes the top one out and puts another in, both at once.
+    import heapq
+    
+    def rounds(beds, visits):
+        line = [(beds[i][0], i, beds[i][1]) for i in range(len(beds))]
+        heapq.heapify(line)
+        seen = []
+        for visit in range(visits):
+            number, spot, what = line[0]
+            seen.append(what)
+            heapq.heapreplace(line, (number + 1, spot, what))
+        return seen

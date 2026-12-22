@@ -1,0 +1,295 @@
+base.angle.turn 1
+    66.self.picture :: draw a picture that has smaller copies of itself in it, and foresee what one change does
+base.app.install 4
+    65.run.file :: write a program in a file on my own laptop, save it, and start it by typing its name in the terminal
+    65.lib.install :: say what comes with Python, what has to be fetched, and how to fetch it
+    ml.trial.book :: find a table out in the world, read where it comes from and what I may do with it, and keep the whole trial in a notebook on my own laptop, words, code and charts in turn, t
+    ml.torch.real :: run the very same file with the real PyTorch outside the game, as a program and in a notebook, and compare the curves
+base.area.shapes 2
+    math.det.area :: say what it means: how many times bigger every area gets, and a minus for turned over like a glove
+    math.slope.strips :: add up the area under a curve in thin strips, and make it better with thinner ones (integral)
+base.arith.four 1
+    65.num.sum :: add, take away and multiply with numbers and names, also below zero
+base.arith.order 3
+    65.num.order :: say what is worked out first in a long sum, and use brackets to change it
+    67.number.mix :: work out piece by piece what comes out when ints and doubles meet in one line
+    67.nest.run :: build a sum like 2 + 3 * 4 as a tree of things and let the tree work itself out
+base.arith.remainder 2
+    65.num.groups :: count how many full boxes I get, with //
+    67.number.divide :: know that 7 / 2 is 3 here, because two whole numbers give a whole number and the rest is dropped
+base.average.what 9
+    ai.trial.fair :: send two machines through the same many random maps and compare their averages
+    65.loop.mean :: work out an average, and say what to do when there is nothing to average
+    66.case.average :: work out the work of an ordinary night when every place is equally likely
+    66.time.repeat :: measure the same thing many times and report the middle one and how far they spread
+    67.number.cast :: turn a number into another kind with (double) or (int) at the right spot, for a true average
+    math.data.mean :: find the average, also when some values count more than others
+    ml.table.summary :: sum up a column with average, middle, most common, smallest, largest, and find the row the largest one came from (mean, median, mode)
+    ml.near.average :: turn the voting into averaging, so the neighbours guess a number instead of a kind (kNN regression)
+    ml.why.sum :: show by hand that the squared miss is the lean squared plus the jump plus noise nobody can remove (bias-variance decomposition)
+base.brackets.open 6
+    math.product.splits :: show on numbers, and then with letters in their place, that A(u + v) = Au + Av and A(cu) = c(Au)
+    math.dot.why :: show where the angle formula comes from, with the triangle made of two arrows and the arrow between them
+    math.abstract.map :: write a rule on polynomials, like putting x + 1 in for x, as a matrix
+    math.slope.power :: write down the slope of formulas like 3x² - 5x + 2 at every place, without trying it out, and show for x² why it is 2x
+    math.spin.number :: add and multiply numbers with an i in them, and see times i as a quarter turn
+    ml.why.sum :: show by hand that the squared miss is the lean squared plus the jump plus noise nobody can remove (bias-variance decomposition)
+base.chance.fair 1
+    65.rand.many :: play something a thousand times to find out how often it happens, and again to see how far the answer jumps
+base.chance.what 3
+    ai.cool.chance :: take a worse step with a chance that shrinks when the step is worse and when it is colder
+    ai.pay.average :: multiply every outcome by its chance and add up, losses with a minus
+    66.case.average :: work out the work of an ordinary night when every place is equally likely
+base.circle.area 1
+    ai.monte.share :: find a number nobody told you by throwing at random and counting, like the size of a pond or pi
+base.coord.grid 10
+    ai.guess.distance :: guess how far it still is, by counting rows and columns or along a straight line
+    ai.queens.count :: count how many pairs quarrel on a board, along rows and slanted lines
+    ai.monte.share :: find a number nobody told you by throwing at random and counting, like the size of a pond or pi
+    65.draw.points :: say where a point lands when 0, 0 is at the top left
+    67.grid.make :: make a wall of rows and columns and reach one tile with [row][column]
+    67.draw.shapes :: paint shapes on an empty sheet, in the right order and with y going down
+    math.vector.add :: do two moves one after the other by adding them number by number, and draw it tip to tail (adding vectors)
+    ml.near.distance :: work out the straight-line distance between two rows with two columns or twenty: subtract, square, add, root (Euclidean distance)
+    ml.chart.line :: draw two or three lines in one chart with names on both axes, dots at the measured points and a key
+    ml.know.shatter :: show which sets of dots a line can split in every possible way: any three in a triangle, never four (VC dimension)
+base.count.choices 4
+    ai.brief.table :: work out how long a book with an answer for every possible history would be, and why nobody can use one
+    ai.state.count :: count how many states a puzzle can have, and pick the smaller of two ways to write it
+    ai.judge.count :: work out how many places a search looks at from the choices per place and the depth
+    66.radix.floor :: show with a tree of questions why no sort that only compares can beat n log n
+base.division.rest 2
+    ml.table.bins :: count how many values fall into each stretch of a scale and read the shape: one hump, two humps, a long tail (histogram)
+    ml.conv.size :: work out how big the picture is after every layer from stencil, step and border (stride and padding)
+base.equation.balance 1
+    math.story.equation :: give every unknown thing a letter and turn each sentence of a story into an equation
+base.equation.rearrange 1
+    ai.q.error :: write it as "surprise times how much of the way", also with α and γ like a book does, and say what a surprise of 0 means
+base.equation.solve 5
+    ai.bluff.mix :: find the mix of moves nobody can use against you, by hand for two moves each
+    ai.later.ever :: work out what something is worth that may go on for ever, by writing its worth on both sides, like V = 4 + two thirds of V
+    math.system.crossing :: solve two equations with two letters and see the answer as the place where two lines cross
+    math.slope.flat :: find the places where it is flat, and tell a top from a bottom from neither by how the slope itself is changing there (the second derivative)
+    math.shadow.why :: find the formula yourself from the square corner, and show with Pythagoras that every other spot is further away
+base.file.folder 8
+    65.run.file :: write a program in a file on my own laptop, save it, and start it by typing its name in the terminal
+    65.git.start :: type commands in a terminal to start an album in my project folder
+    65.file.gone :: carry on sensibly when the file is not there, or not where I think
+    66.part.files :: split a program into several files that borrow from each other in one direction only
+    67.crew.files :: put classes into files of their own name, group them into packages and know who may see what
+    67.disk.read :: read a text file line by line to the end
+    ml.torch.real :: run the very same file with the real PyTorch outside the game, as a program and in a notebook, and compare the curves
+    ml.image.folder :: load my own pictures from folders named after the kinds, all in the same size and brightness
+base.file.name 1
+    65.file.read :: open a file, go through it line by line and let go of it again
+base.fraction.add 1
+    math.echelon.exact :: carry fractions through a whole reduction without rounding, on the slate and with Fraction in Python
+base.fraction.decimal 2
+    65.num.divide :: divide, and know that the answer always has a point in it
+    67.type.pick :: choose int, double, boolean, char or String for a real thing and say why
+base.fraction.divide 6
+    math.story.perone :: find how much goes with one, and use it for any amount
+    math.row.scale :: multiply or divide a whole row by a number that is not 0
+    math.inverse.two :: write the inverse of a 2 by 2 matrix: swap, two minus signs, divide by the determinant
+    math.slope.between :: find how much something rises for each step across, between two places
+    math.shadow.amount :: work out how many steps along an arrow bring you nearest to a place
+    ml.near.weight :: let each neighbour count one over its distance squared, and not crash when one sits exactly on the spot (weighted kNN)
+base.fraction.multiply 3
+    ai.eye.score :: write a judge that adds up a few things that matter, each with its weight, and never beats a real win
+    ai.joint.chain :: build a square of the quilt by multiplying: the wind, then the rain when there is wind, then the flood when both
+    ai.later.fade :: add up what you get over many nights when each night of waiting counts a little less
+base.fraction.of 14
+    ai.breed.pick :: give everybody a score and draw parents so that better ones come up more often
+    ai.pay.average :: multiply every outcome by its chance and add up, losses with a minus
+    ai.luck.playout :: judge a move by playing on at random a few hundred times and counting wins
+    ai.odds.share :: count how often something happened and say it as a share from 0 to 1
+    ai.learn.nudge :: move a guess part of the way towards what you found
+    66.cost.pairs :: add up 1 + 2 + 3 up to n without adding, and spot it in loops over pairs
+    math.vector.scale :: stretch, shrink or turn an arrow round by multiplying every number in it
+    math.story.perone :: find how much goes with one, and use it for any amount
+    math.chance.share :: count how many of all equally likely cases are the ones you mean
+    math.chance.both :: multiply chances when one thing does not care about the other, and spot when it does
+    ml.gap.find :: count the holes in every column and say what share is missing, also when somebody wrote -1, "?" or nothing at all
+    ml.bell.trust :: work out two shares and keep them apart: how many of my rings were fires, how many of the fires I rang for (precision and recall)
+    ml.tree.muddle :: work out by hand how mixed a pile is: 0 when all are alike, 1 when two kinds are half and half, and more than 1 with more kinds (entropy)
+    ml.boost.weigh :: make the rows it got wrong heavier and the others lighter, so that all together weigh 1 again, by hand for two rounds
+base.function.inside 1
+    math.chain.links :: find the slope of something inside something: outer slope times inner slope
+base.function.rule 3
+    math.map.linear :: test whether a rule is linear: twice the input gives twice the output, and a sum goes to the sum
+    math.slope.here :: bring the two places closer and closer and see what the slope settles on (the derivative)
+    math.slope.strips :: add up the area under a curve in thin strips, and make it better with thinner ones (integral)
+base.graph.read 6
+    ai.breed.run :: run one round by hand and a hundred in a program, and draw how the best and the middle change
+    ai.want.worth :: say with numbers why the hundredth coin makes you less happy than the first, and why people pay to be safe
+    ai.learn.rate :: choose how big the nudge is, and read from a curve when it is too big or too small
+    66.time.chart :: draw the times as a chart with honest axes and a control that changes what is shown
+    67.grow.clock :: time a job on twice as much and again, and read from that how it grows
+    ml.loss.map :: read a height map with two screws on its axes: where is it steep, where is the bottom, which way is down (loss surface, contours)
+base.key.symbols 1
+    65.print.text :: make the screen say the exact words I put between quotes
+base.letter.alphabet 2
+    65.code.number :: turn a letter into its number and back
+    67.text.char :: tell one letter in single quotes from a text, and count with letters, because 'a' + 1 is a number
+base.letter.unknown 4
+    66.cost.formula :: write the number of steps as a formula with n for the size
+    math.vector.line :: write a whole line as one place on it plus any amount of one arrow (the parametric form)
+    math.sign.which :: read the small numbers and the Greek letters, x₂, v₃, a₂₃, λ, θ, and say which number of which list or table is meant
+    math.story.equation :: give every unknown thing a letter and turn each sentence of a story into an equation
+base.line.draw 4
+    math.system.crossing :: solve two equations with two letters and see the answer as the place where two lines cross
+    math.slope.between :: find how much something rises for each step across, between two places
+    math.fit.miss :: measure how wrong a line is by squaring every miss and adding them up
+    ml.gate.side :: turn weights into a line on paper, say which side a dot is on and how far away, and what that is with three clues or more (hyperplane)
+base.log.rules 5
+    ai.words.log :: add logs in place of multiplying tiny numbers, so that they do not vanish
+    math.chain.log :: use the slope of ln x, which is 1 over x, and turn a long product into a sum with it
+    math.curve.logs :: fit something that doubles again and again by taking logs first, and turn the answer back
+    ml.odds.likely :: say how likely everything I saw is under one setting, and pick the setting that makes it most likely, first for a bent coin (maximum likelihood)
+    ml.bayes.log :: add logs instead of multiplying hundreds of tiny shares, and say why the winner stays the same
+base.log.what 8
+    ai.luck.grow :: spend more tries on moves that look good, without forgetting those hardly tried, and pass every result back up
+    ai.words.log :: add logs in place of multiplying tiny numbers, so that they do not vanish
+    66.big.log :: spot halving and say how many times something can be halved
+    math.chain.log :: use the slope of ln x, which is 1 over x, and turn a long product into a sum with it
+    ml.tree.muddle :: work out by hand how mixed a pile is: 0 when all are alike, 1 when two kinds are half and half, and more than 1 with more kinds (entropy)
+    ml.boost.say :: work out how loud each one may speak from how often it was wrong, and add the voices up (AdaBoost)
+    ml.know.enough :: say how many rows I need so that a rule that looked right very probably is right, and how that grows with the number of rules I tried (PAC bound, sample size)
+    ml.odds.miss :: work out the price of a guess from how sure it was, and why sure and wrong costs so much (cross-entropy, log loss)
+base.logic.ifthen 2
+    math.argue.all :: tell "always" from "there is one", and say what settles each: one case that fails ends an "always", a thousand that work do not prove it
+    math.argue.turn :: keep "if A then B" apart from "if B then A", turn it into "if not B then not A", and know that "exactly when" needs both ways
+base.number.absolute 4
+    ml.near.other :: measure along streets instead of as the crow flies, and know both are one recipe with a different power in it (Manhattan and Minkowski distance)
+    ml.miss.plain :: work out by hand and in code how far off the guesses are on average, too high and too low counting the same (mean absolute error, MAE)
+    ml.line.push :: say which clue pushed one guess up or down the most
+    ml.leash.plain :: use plain sizes instead of squares and see weights go to exactly 0, and say why the squares never quite do that (lasso, L1)
+base.number.negative 16
+    ai.pay.average :: multiply every outcome by its chance and add up, losses with a minus
+    ai.learn.nudge :: move a guess part of the way towards what you found
+    65.num.sum :: add, take away and multiply with numbers and names, also below zero
+    65.list.end :: ask how long a list is, and take the last one
+    65.num.apart :: say how far apart two numbers are, whichever of them is bigger, with abs
+    65.range.list :: write down exactly which numbers a range gives, also backwards
+    65.move.bounce :: make it bounce off an edge by turning its speed round
+    66.road.minus :: show a road below zero that fools it, and use the slower search that goes over all roads again and again
+    67.number.rest :: use % to get what is left over, to split seconds into minutes, and know what it does below zero
+    67.number.overflow :: say why two billion plus two billion comes out negative, and pick long when it matters
+    math.vector.add :: do two moves one after the other by adding them number by number, and draw it tip to tail (adding vectors)
+    math.row.add :: take a multiple of one row away from another, the number behind the bar too
+    math.det.two :: work out the determinant of a 2 by 2 matrix: one slant minus the other
+    ml.near.distance :: work out the straight-line distance between two rows with two columns or twenty: subtract, square, add, root (Euclidean distance)
+    ml.loss.step :: take one step against the slope with all the screws at the same time
+    ml.gate.rule :: change every weight by rate times (truth minus guess) times clue, across a whole table by hand (perceptron learning rule)
+base.number.odd 1
+    math.null.guard :: hide sums in a message so that the row that is not 0 tells which number got broken
+base.number.order 1
+    65.bool.compare :: ask whether one number is bigger, smaller, at least or at most another, and keep the answer under a name
+base.number.scientific 1
+    math.octave.dust :: spot when a tiny number like 1e-16 is really 0 and only rounding dust
+base.percent.of 3
+    ai.bayes.count :: picture a thousand visitors and count who sets off the goose, thieves and guests apart
+    65.data.group :: work out one number for each group, and rank the groups fairly
+    math.given.crowd :: answer "the test says yes, is it true?" by counting it out on 1,000 windows
+base.percent.what 4
+    ml.gap.find :: count the holes in every column and say what share is missing, also when somebody wrote -1, "?" or nothing at all
+    ml.hold.split :: shuffle with a fixed seed, lay about a fifth under the cloth, and keep clues and answers together while doing it (train/test split)
+    ml.miss.range :: say a range and not only one number: line up the misses on hidden rows and take the stretch that holds 9 out of 10, further to one side when too little costs more than too m
+    ml.bell.trap :: show with numbers why 99 of 100 right can be worthless when fires are rare (accuracy and rare classes)
+base.place.value 3
+    65.bit.binary :: read a row of open and shut as a number, and write a small number that way
+    66.frame.base :: turn a number into text in base 2, 10 or 16, from the last digit forward
+    66.radix.digits :: sort long numbers digit by digit from the back, keeping the order each time
+base.polynomial.read 2
+    math.abstract.things :: treat polynomials, tables and other things that can be added and stretched as arrows, and write them as a list of numbers
+    math.poly.three :: find the three numbers of a 3 by 3 matrix: open it up, try small whole numbers, and take the bracket you found out of the rest
+base.power.decimal 3
+    ai.cool.chance :: take a worse step with a chance that shrinks when the step is worse and when it is colder
+    ai.next.heat :: turn a dial from "always the likeliest word" to "wild", and say what happens to the shares
+    ml.near.other :: measure along streets instead of as the crow flies, and know both are one recipe with a different power in it (Manhattan and Minkowski distance)
+base.power.e 6
+    math.chain.growth :: use e to the x, the curve that is always as steep as it is high, also with something in the power
+    ml.boost.weigh :: make the rows it got wrong heavier and the others lighter, so that all together weigh 1 again, by hand for two rounds
+    ml.know.enough :: say how many rows I need so that a rule that looked right very probably is right, and how that grows with the number of rules I tried (PAC bound, sample size)
+    ml.odds.glow :: bend any number into 0 to 1 with the soft step and say what 0, a big number and a big minus become (sigmoid)
+    ml.soft.share :: turn points for several doors into shares that make 1 together, also when a point is below 0 or enormous, and show that with two doors it is the glow from next door (softmax
+    ml.hill.fit :: fit a bell-shaped hill to a pile of numbers, by hand from average and wobble, and read off how high it is at a spot (Gaussian, normal density)
+base.power.negative 2
+    ai.cool.chance :: take a worse step with a chance that shrinks when the step is worse and when it is colder
+    ml.odds.glow :: bend any number into 0 to 1 with the soft step and say what 0, a big number and a big minus become (sigmoid)
+base.power.square 1
+    65.num.power :: write a square or any other power
+base.power.what 16
+    ai.brief.table :: work out how long a book with an answer for every possible history would be, and why nobody can use one
+    ai.state.count :: count how many states a puzzle can have, and pick the smaller of two ways to write it
+    ai.judge.count :: work out how many places a search looks at from the choices per place and the depth
+    ai.logic.table :: go through every world there could be, all true and false mixes, and leave none out
+    ai.net.small :: count how many numbers the arrows save against one big table
+    ai.later.fade :: add up what you get over many nights when each night of waiting counts a little less
+    66.big.drop :: throw away the constant and the smaller parts of a formula, and say why that is allowed
+    67.number.overflow :: say why two billion plus two billion comes out negative, and pick long when it matters
+    67.grow.price :: work out how many moves a thousand adds cost if the row doubles, and if it grows by one
+    math.cofactor.whole :: tell what happens when one row is doubled when the whole matrix is, and when it is flipped
+    math.lu.cost :: count the steps and say what happens when the table gets twice as big: about 8 times the work
+    math.slope.power :: write down the slope of formulas like 3x² - 5x + 2 at every place, without trying it out, and show for x² why it is 2x
+    math.chance.not :: find the chance of "at least once" through the chance of "never"
+    math.curve.columns :: fit an arch or a wave by choosing the columns: ones, x, x squared, or a sine
+    ml.near.distance :: work out the straight-line distance between two rows with two columns or twenty: subtract, square, add, root (Euclidean distance)
+    ml.bend.columns :: add columns like x squared or height times wind and fit a curve with the very same straight-line machine (polynomial features)
+base.prime.what 1
+    66.probe.jump :: follow the rules with jumps, fixed or growing, and say why the size should be prime
+base.quadratic.solve 2
+    math.cofactor.unknown :: find every value of an unknown entry that makes the determinant 0
+    math.poly.two :: find both numbers of a 2 by 2 matrix by hand, by taking apart the brackets or with the formula
+base.ratio.scale 3
+    ai.joint.scale :: fold away what is ruled out and stretch the rest until it adds up to 1 again
+    66.time.double :: double the size, divide the times and read the growth from what comes out
+    66.chain.load :: work out how full the hooks are on average and how long a search takes then
+base.root.square 13
+    ai.guess.distance :: guess how far it still is, by counting rows and columns or along a straight line
+    ai.luck.grow :: spend more tries on moves that look good, without forgetting those hardly tried, and pass every result back up
+    ai.monte.more :: say how sure you are after so many tries, and why four times the tries only halve the error
+    ai.near.score :: turn two texts into word counts and measure how near they are, long or short
+    ai.want.worth :: say with numbers why the hundredth coin makes you less happy than the first, and why people pay to be safe
+    math.dot.length :: find how long an arrow is, and how far apart two places are, in any number of directions
+    math.data.spread :: measure how much the values wobble: average the squared gaps (variance), then take the root (standard deviation)
+    math.bell.many :: say what many tries that do not care about each other add up to: averages add, squared wobbles add, the sum piles up as a bell, and 4 times as many tries only halve the wob
+    math.spin.number :: add and multiply numbers with an i in them, and see times i as a quarter turn
+    ml.near.distance :: work out the straight-line distance between two rows with two columns or twenty: subtract, square, add, root (Euclidean distance)
+    ml.miss.square :: square the misses first, take the root at the end to get back to minutes, and say why one huge miss now rules (mean squared error, MSE, and RMSE)
+    ml.scale.wobble :: work out average and usual wobble by hand, and say how many wobbles a value lies above or below (standard deviation, z-score)
+    ml.look.root :: show why the points are divided by the root of the arrow's length before sharing (scaled dot-product)
+base.round.nearest 2
+    65.fmt.money :: show exactly two places after the point
+    67.input.format :: print columns that line up and money with two places, using printf
+base.speed.time 1
+    67.draw.time :: move by speed times time, so it is as fast on a slow laptop
+base.sum.halves 1
+    67.grow.price :: work out how many moves a thousand adds cost if the row doubles, and if it grows by one
+base.table.read 4
+    65.grid.cell :: read or change one square by its row and its column
+    67.case.mix :: write a table for a rule with several conditions and one that beats all others, and test the rows that matter
+    67.table.shape :: put things into tables: a row each, a number that says which one, and that number in the other table
+    ml.data.example :: point at one example, one clue and the answer in a table I have never seen (example, feature, target)
+base.time.clock 1
+    65.num.wrap :: make a number go round like a clock
+base.triangle.pythagoras 1
+    65.move.touch :: notice when two things touch
+base.triangle.side 4
+    ai.guess.distance :: guess how far it still is, by counting rows and columns or along a straight line
+    67.draw.hit :: find out whether two circles or two boxes touch
+    math.dot.length :: find how long an arrow is, and how far apart two places are, in any number of directions
+    math.dot.right :: tell from the number alone whether two arrows make a square corner, a narrow or a wide angle
+base.trig.circle 4
+    math.dot.angle :: work out the angle between two arrows from the dot product and the two lengths: first its cosine, then back from the cosine to the angle
+    math.move.turn :: write the matrix that turns everything by an angle, from where the two steps land, also about one of the three directions in space, where that step stays put
+    math.chain.wave :: use the slopes of sine and cosine
+    math.fourier.sample :: write a wave as a list of moments, and weigh a recorded noise against it
+base.trig.rules 1
+    math.wave.apart :: prove that sine waves with different whole speeds stand square to each other, all of them at once
+base.web.account 1
+    65.git.remote :: say what is on my laptop, what is on GitHub, and what is on hers
+base.web.address 3
+    66.data.web :: send a question to a web address in code, check the status number and only then read the answer
+    67.web.route :: say what happens between typing an address and seeing the answer, and hang a method on an address
+    ml.trial.book :: find a table out in the world, read where it comes from and what I may do with it, and keep the whole trial in a notebook on my own laptop, words, code and charts in turn, t

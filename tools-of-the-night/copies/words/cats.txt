@@ -1,0 +1,10 @@
+In line for a test browser: 1 before you. It starts by itself, please don't start it twice.
+before [ 6, 85.35 ]
+before { flame: [ 921, -234 ], beside: [ 921, 291 ], moving: false }
+before { flame: [ 921, -234 ], beside: [ 921, 291 ], moving: false }
+before 1504 pictures drawn in 29.6 s, 124 kept
+after [ 6, 85.35 ]
+after { flame: [ 922, 291 ], beside: [ 921, 291 ], moving: false }
+after { flame: [ 922, 291 ], beside: [ 921, 291 ], moving: false }
+after 2673 pictures drawn in 46.3 s, 123 kept
+cats ended 0 11:42:02
