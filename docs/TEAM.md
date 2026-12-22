@@ -305,3 +305,4 @@ If you see a `careful` or a `help` you can do something about, do it and say so.
 - 10:36 PM **Real game** done: IN java-two: The Family Forge (67-inheritance), all four lights and three visitors
 - 10:39 PM **people A** done: 10:41: everybody in town is painted, waiting in line (ready people-a). Before and after: ~/Developer/unlit-try/shots/people-a/tonight/before-after-1040.png, in the dark: tonight/dark/all.png. In already: nobody stands between the player and us, on every lot. Next: every owner close up at their house, how they move in the dark, the small animals (which ones are left over from people C?).
 - 10:43 PM **Real game** done: IN words: Git on the stage and the first Git house, git-start: all seven steps play on the bench
+- 10:43 PM **Real game** done: IN play: Room under every program for words and tickets (nothing lies over the code any more), N.'s scrap moves aside, and the game opens again by itself when the graphics card drops it
