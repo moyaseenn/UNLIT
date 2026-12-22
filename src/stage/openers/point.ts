@@ -4,6 +4,7 @@
  */
 import type { Opener } from '../../content/town'
 import { shapeOf } from '../../world/shape'
+import { ownWords, tongueOf } from '../desk'
 import { pickLine } from '../line'
 import type { Scene } from '../scene'
 import { toMoments } from '../script'
@@ -18,7 +19,11 @@ export async function point(s: Scene, o: Extract<Opener, { kind: 'point' }>): Pr
   s.here()
   host.sound('fail')
   stage.flame.mood = 'wide'
-  if (run.error) stage.machine(`${run.error.kind}: ${run.error.message}${run.error.line ? `   line ${run.error.line}` : ''}`)
+  if (run.error) {
+    // what the language says itself, for as long as somebody needs to read it. Then the question
+    s.glim(`I had to stop${run.error.line ? ` on line ${run.error.line}` : ''}. ${tongueOf(spec.lang)} calls it this:\n\`${ownWords(run.error)}\``)
+    await s.stay()
+  }
   let misses = 0
   for (;;) {
     s.glim(misses ? 'That line does its work. Look again.' : o.ask)
@@ -32,7 +37,6 @@ export async function point(s: Scene, o: Extract<Opener, { kind: 'point' }>): Pr
   await perf.walk(o.line, 200)
   s.glim(o.why)
   await s.stay()
-  stage.machine(null)
   stage.glim.hide()
   stage.editor.mark([])
   host.board.got(null)

@@ -216,7 +216,7 @@ export class Site extends Desk {
   protected writing(): Prompt[] {
     return [
       { key: runKey(), label: 'Run tonight', run: () => this.go?.() },
-      ...(this.said?.more ? [{ key: '', label: 'Why?', run: () => this.more() }] : []),
+      ...this.whys(),
       { key: 'Esc', label: 'Let go', run: () => this.handsOff() },
     ]
   }
@@ -226,7 +226,7 @@ export class Site extends Desk {
       ...this.steps(),
       { key: '↑', label: 'Turn a lantern', run: () => this.turn(Object.keys(this.b.given)[this.picked], 1) },
       { key: 'H', label: 'Stuck?', run: () => this.help() },
-      ...(this.said?.more ? [{ key: 'W', label: 'Why?', run: () => this.more() }] : []),
+      ...this.whys('W'),
       { key: 'Esc', label: 'Come back later', run: () => this.leave() },
     ]
   }
