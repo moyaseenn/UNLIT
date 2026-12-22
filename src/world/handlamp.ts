@@ -35,6 +35,8 @@ const RULES: Record<string, Rule> = {
 }
 const GLASS: [number, number][] = [[0.046, 0.1], [0.066, 0.124], [0.077, 0.158], [0.074, 0.198], [0.054, 0.236], [0.045, 0.248]]
 
+/** how high its handle is when it stands on the ground */
+export const HANDLE = TALL
 export class HandLamp {
   readonly group = new Group()
   private lit = new Group(); private cold = new Group(); private handle = new Group()
@@ -106,14 +108,14 @@ export class HandLamp {
     this.told.copy(o)
   }
 
-  /** Hangs from this hand. rests: it stands on the ground there instead, with its handle folded down. s: metres along the street. */
-  update(dt: number, hand: Vector3, s: number, rests = false): void {
+  /** Hangs from this hand. rests: it stands on the ground there instead, with its handle folded down. s: metres along the street. tight: a fist that holds on to something, or a belt, has its handle, so it swings only a little. */
+  update(dt: number, hand: Vector3, s: number, rests = false, tight = false): void {
     this.group.visible = true
     const f = this.w.island.strip.frame(s), g = this.group
     if (rests) { this.last = null; this.side = this.out = this.vs = this.vo = 0; g.position.set(hand.x, hand.y + TALL, hand.z) } else {
-      this.hang(dt, hand, f, s); g.position.copy(hand)
+      this.hang(dt, hand, f, s, tight); g.position.copy(hand)
     }
-    this.handle.rotation.x = rests ? 1.95 : 0
+    this.handle.rotation.x += ((rests ? 1.95 : 0) - this.handle.rotation.x) * Math.min(1, dt * (rests ? 9 : 30)) // let go of, it tips over
     g.rotation.set(-this.out, yawAt(s), this.side, 'YXZ'); g.updateMatrixWorld(true)
     this.flame.set(0, -FLAME, 0).applyMatrix4(g.matrixWorld)
     if (this.since !== null) { this.since += dt; this.shine(this.bright(this.since)); if (this.burning) (this.w.ink.shared.uBurns!.value as Vector2).y = 1 + 0.03 * Math.sin(this.since * 2.9 + 0.7 * Math.sin(this.since * 1.13)) } // (a reach that wobbles makes the border of the light jump, so only the brightness breathes)
@@ -121,17 +123,17 @@ export class HandLamp {
     const c = this.halo.geometry.getAttribute('aC'); for (let q = 0; q < 4; q++) c.setXYZW(q, p.x, p.y, p.z, 99); c.needsUpdate = true
   }
   /** A weight on a wire whose upper end is carried around. In the hand's own world gravity points where the hand doesn't go. */
-  private hang(dt: number, hand: Vector3, f: { tx: number; tz: number }, s: number): void {
+  private hang(dt: number, hand: Vector3, f: { tx: number; tz: number }, s: number, tight: boolean): void {
     if (!this.last || this.last.distanceToSquared(hand) > 1) { this.last = hand.clone(); this.v.set(0, 0, 0); this.a.set(0, 0, 0); return }
     if (dt <= 0) return
     NOW.copy(hand).sub(this.last).divideScalar(dt); this.last.copy(hand)
     PULL.copy(NOW).sub(this.v).divideScalar(dt).clampLength(0, 30); this.v.copy(NOW); this.a.lerp(PULL, Math.min(1, dt * 24))
     const blow = BREEZE * gust(s, this.w.clock), wind = 0.032 * blow * blow // half the air's weight times its speed squared, on a lantern 20 by 36 cm that weighs a kilo and a half
-    const along = -(this.a.x * f.tx + this.a.z * f.tz) + wind, outward = this.a.x * f.tz - this.a.z * f.tx, down = 9.81 + this.a.y
+    const pull = tight ? 0.3 : 1, slows = tight ? 5 : 0.9, along = -(this.a.x * f.tx + this.a.z * f.tz) * pull + wind, outward = (this.a.x * f.tz - this.a.z * f.tx) * pull, down = 9.81 + this.a.y * pull
     const n = Math.max(1, Math.ceil(dt / 0.006)), h = dt / n
     for (let k = 0; k < n; k++) {
-      this.vs += ((along * Math.cos(this.side) - down * Math.sin(this.side)) / HEAVY - 0.9 * this.vs) * h; this.side += this.vs * h
-      this.vo += ((outward * Math.cos(this.out) - down * Math.sin(this.out)) / HEAVY - 0.9 * this.vo) * h; this.out += this.vo * h
+      this.vs += ((along * Math.cos(this.side) - down * Math.sin(this.side)) / HEAVY - slows * this.vs) * h; this.side += this.vs * h
+      this.vo += ((outward * Math.cos(this.out) - down * Math.sin(this.out)) / HEAVY - slows * this.vo) * h; this.out += this.vo * h
     }
     this.side = Math.max(-1.2, Math.min(1.2, this.side)); this.out = Math.max(-0.8, Math.min(0.8, this.out))
   }
