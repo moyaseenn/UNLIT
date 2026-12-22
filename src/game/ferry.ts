@@ -49,7 +49,7 @@ const mapKey = (): HTMLButtonElement => {
 
 /** The streets of an island. */
 const streets = (g: Game, id: IslandId): Row[] => road.filter(r => r.island === id).map(r => ({
-  name: r.name, lit: r.lessons.filter(h => g.book.level(h) >= 5).length, all: r.lessons.length, next: r.lessons.find(h => g.book.level(h) < 5) ?? r.lessons[0]!,
+  name: r.name, lit: r.lessons.filter(h => g.book.level(h) >= 5).length, all: r.lessons.length, next: r.lessons.find(h => g.book.mine(h) < 5) ?? r.lessons[0]!,
 }))
 
 /** How many houses of an island are lit to the top, out of all that have a program. */

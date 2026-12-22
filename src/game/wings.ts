@@ -16,6 +16,12 @@ export function inked(line: string): Node[] {
   }
   out.push(document.createTextNode(line.slice(at))); return out
 }
+/** Tab and Backspace in front of the words move four spaces at a time, like in an editor. */
+function indent(e: KeyboardEvent, f: HTMLInputElement): void {
+  const at = f.selectionStart ?? 0, lead = /^ */.exec(f.value)![0].length, put = (n: number): void => { e.preventDefault(); f.value = ' '.repeat(n) + f.value.slice(lead); const c = Math.max(n, at + n - lead); f.setSelectionRange(c, c) }
+  if (e.key === 'Tab') put(e.shiftKey ? Math.max(0, Math.ceil(lead / 4) * 4 - 4) : Math.floor(lead / 4) * 4 + 4)
+  else if (e.key === 'Backspace' && at === f.selectionEnd && at > 0 && at <= lead && !e.metaKey && !e.altKey) put(Math.max(0, lead - (at % 4 || 4)))
+}
 /** Words with `code` in them. */
 const mixed = (text: string): Node[] => text.split('`').map((t, i) => (i % 2 ? el('code', '', t) : document.createTextNode(t)))
 
@@ -63,9 +69,10 @@ export class Wings {
       row.append(text, note); this.rows.push(row)
       if (o.wrong !== i + 1) return [row]
       row.classList.add('crossed')
-      const mine = el('div', 'w-row mine'), space = el('code', '', line.match(/^ */)![0]), f = (this.field = el('input', 'w-field'))
+      const mine = el('div', 'w-row mine'), f = (this.field = el('input', 'w-field'))
       f.type = 'text'; f.spellcheck = false; f.autocomplete = 'off'; f.setAttribute('autocapitalize', 'off'); f.setAttribute('autocorrect', 'off'); f.setAttribute('aria-label', 'The right line'); f.placeholder = 'write it right'
-      mine.append(space, f); return [row, mine]
+      // the spaces in front are the player's too: sometimes they're what is wrong
+      f.value = line.match(/^ */)![0]; f.addEventListener('keydown', e => indent(e, f)); mine.append(f); return [row, mine]
     }))
     this.fit()
   }
@@ -76,9 +83,11 @@ export class Wings {
     const n = this.notes.get(line) ?? { set: '', out: [] }; this.notes.set(line, n)
     if (o.set) n.set = o.set
     if (o.out && !n.out.includes(o.out)) n.out.push(o.out)
-    const at = this.rows[line - 1]?.querySelector('.w-note'); if (at) at.replaceChildren(...(n.set ? [el('b', 'set', n.set)] : []), ...(n.out.length ? [el('b', 'out', `${n.out.join(' ')} out`)] : []))
+    const at = this.rows[line - 1]?.querySelector('.w-note'); at?.classList.remove('later'); if (at) at.replaceChildren(...(n.set ? [el('b', 'set', n.set)] : []), ...(n.out.length ? [el('b', 'out', `${n.out.join(' ')} out`)] : []))
   }
-  wipe(): void { this.notes.clear(); for (const r of this.rows) r.querySelector('.w-note')?.replaceChildren(); this.line(null) }
+  /** What will be written behind the lines later is there from the start, only not to be seen, so nothing moves when it comes. */
+  keep(list: { line: number; set?: string; out?: string }[]): void { for (const n of list) this.note(n.line, n); this.fit(); this.wipe() }
+  wipe(): void { this.notes.clear(); for (const r of this.rows) r.querySelector('.w-note')?.classList.add('later'); this.line(null) }
   /** Three stones with a value on each. */
   stones(name: string, values: readonly string[], pick: (n: number) => void): void {
     this.picks.replaceChildren(el('code', 'w-name', `${name} =`), ...values.map((v, i) => {
@@ -90,10 +99,10 @@ export class Wings {
     this.keys.replaceChildren(...list.map(p => { const b = el(p.run ? 'button' : 'span', 'w-key-row'); if (b instanceof HTMLButtonElement) { b.type = 'button'; b.tabIndex = -1 } for (const k of p.key.split(' ')) b.append(el('span', 'cap', k)); b.append(p.label); if (p.run) b.addEventListener('pointerdown', e => { e.preventDefault(); p.run!() }); return b }))
   }
   hush(): void { this.question.replaceChildren(); this.given.replaceChildren(); this.prog.replaceChildren(); this.picks.replaceChildren(); this.word.replaceChildren(); this.keys.replaceChildren(); this.rows = []; this.field = null }
-  /** The biggest letters with which everything still fits. */
+  /** The biggest letters with which everything still fits. A line that would need small ones is folded instead, the way an editor does. */
   private fit(): void {
-    const most = Math.min(34, innerHeight * 0.041)
-    for (let f = most; f >= 11; f -= 1) { this.el.style.setProperty('--code', `${f}px`); if (this.prog.scrollWidth <= this.prog.clientWidth + 1 && this.el.scrollHeight <= this.el.clientHeight + 1) break }
+    const most = Math.min(34, innerHeight * 0.041), fits = (f: number): boolean => { this.el.style.setProperty('--code', `${f}px`); return this.prog.scrollWidth <= this.prog.clientWidth + 1 && this.el.scrollHeight <= this.el.clientHeight + 1 }
+    for (const [fold, least] of [[false, 18], [true, 11]] as const) { this.prog.classList.toggle('folded', fold); for (let f = most; f >= least; f -= 1) if (fits(f)) return }
   }
   close(): void { removeEventListener('resize', this.size); this.el.classList.remove('in'); this.air.remove(); setTimeout(() => this.el.remove(), 350) }
 }

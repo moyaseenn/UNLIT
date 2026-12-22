@@ -1,74 +1,85 @@
 # What's next (the one plan)
 
-Rewritten Monday, December 21, 2026, 9:50 PM, after Mo's message 13, which beats every older order of work. `docs/ASKS.md` says what Mo wants, word for word. This file says in which order it happens and how we know a thing is done. `docs/STATE.md` says where we are today. When they disagree, ASKS wins.
+Rewritten Monday, December 21, 2026, 11:22 PM, after Mo's messages 17 and 18. `docs/ASKS.md` has it word for word, `docs/pictures/mo/what-mo-wants.md` answers for Mo, `docs/STATE.md` says where we are, `docs/LOOK.md` is the list of everything we see. The plan before this one lies in `docs/old/NEXT-until-message-13.md`, and everything still open in it stands in parts 1 and 2 here.
 
-- `[ ]` not there · `[~]` built, or tests are green, but nobody who didn't make it has seen it work · `[x]` seen working **in the real game** by somebody who didn't make it, with the picture or film named here. Work that sits in a test copy counts for nothing.
-- Every line ends with **Exit**, which is what done looks like. Nothing gets an `[x]` from its own maker.
-- **Two rules before everything** (word for word at the top of `docs/TEAM.md`): no research, no building, one page per thing in `docs/research/real/`. And real physics: everything has weight, nothing moves unless something moves it.
-- **Whatever is good goes into the real game the same day.** One maker and one checker for each job, no more rounds of judges. If art and coding fight over helpers or usage, coding wins.
+- `[ ]` not there · `[~]` built, or in the real game without a yes · `[x]` in the real game, and the helper who plays Mo said yes (`docs/pictures/mo/verdicts.md`). Nobody overrules that helper, and a maker never gives an `[x]`.
+- Something goes in as soon as it's clearly better than the old one and nothing is broken. One piece at a time, the game always opens.
+- Before anything is fixed: does it get replaced anyway? Then the work goes into the new one.
+- Everything gets looked up first (`docs/research/real/`), moves like the real thing, and looks like the Radio Tower.
+
+## 1 · The order (message 18, 11:17 PM: no clock, CS 65 first, CS 66 right behind it, 80 percent of the week)
+
+### 1a · Characters: the bar is `docs/pictures/mo/pictures/THE-ONE-red-hood.jpg`
+- [ ] **The one with the red hood, perfect** (people-c). Fingers close around the stick, the lantern never covers the face, no hand through the cloak, no hard shadow across the face. Walk, run, jump, land, stop, turn, climb, carry something heavy, each next to a film of a real person, picture by picture. The whole body reacts (moth, light, somebody talking). Exit: `docs/research/real/runner.md`, films side by side, a yes.
+- [ ] **The second player**: same body, own look, told apart in one second, also in the dark.
+- [ ] **Everybody in town the same way** (people-a, hands and faces first): the old lady with the bun, then in the order Mo meets them, Saltwick, Deepwick, then the other islands. Own age, size, weight, speed, face, hair, clothes, hands, walk, reactions, job. A reason why they need their light, and something that changes for them when it's on. Exit: up close next to the red hood, just as good.
+- [ ] **Moths** (moths): small ones, swarm, Great Moths, look and flight like real ones.
+- [ ] **One picture with all the new characters together** for Mo.
+
+### 1a+ · The first five minutes and the streets (from `mo`'s ten things, 11:25 PM)
+- [ ] **The first five minutes** (first). Who she is and why she's here, nobody runs past the lift, within three seconds after the moths took the light a player knows what to do, one clear next thing after every lit house, small words with their key, the title's five lamps. Exit: `mo` plays from the title without once standing still and not knowing what to do.
+- [ ] **Every street and house on Saltwick, then Deepwick, as good as the Radio Tower** (houses). No plain box with one window, every outline different, then the one big idea of each house (`docs/OBJECTS.md`). Exit: a yes per street, dark and lit, at 160 pixels wide and up close.
+
+### 1b · The coding screen and everything around it, on Saltwick and Deepwick
+- [ ] **The painted sign** (street), Radio Tower first, then every house there; paper, clips, rope, answers as painted letters.
+- [ ] **Sizes, spots, camera, bubbles** (words). Nothing covers the code, a face, a sign or the answer, nothing cut off at 1093x520, 1366x768, 1920x1080. "I always know where to look and what to do next."
+- [ ] **The flame** (flame) · [ ] **Music and sounds** (sound), one-minute film · [ ] **The water** (engine) · [ ] **The map** (tower).
+- [~] **Playing together** (play). In since 10:59 PM. Exit: tried like two people on two laptops, by somebody who didn't make it.
+- [ ] When a number in the code changes, something real moves, guessed first, in every house where it fits.
+- [ ] Then `docs/LOOK.md` from the top.
+
+### 1c · CS 65, Saltwick, perfected
+- [~] Every house plays: 40 of 40 have a lesson, 35 of 36 played from door to beacon by a script with real keys at 10:21 PM, the 36th (csv) fixed since, the 4 Git houses not yet. Exit: `tools/watch/houses.mjs` on the packed file, all lit.
+- [ ] **The beginner understands every step** and says where they're lost or bored (beginner finds, play fixes). Exit: a second, new beginner gets through without a new finding.
+- [ ] **A build at the end of every street**, from an empty file, bigger every time (`docs/curriculum/cs65.md`, sizes 20 to 290 lines; The Parrot Who Judges You is in `src/content/builds/quay.ts`).
+- [ ] **At the end they write a program on their own**, weeks later, never seen, no hints. Exit: the beginner does it.
+- [ ] The 32 houses of the map that aren't built (`docs/curriculum/cs65.md`, the bold ones first).
+
+### 1d · CS 66, Deepwick, perfected
+- [~] Every house plays: 36 of 40 in, 4 Git houses on the bench. Exit: the same script.
+- [ ] **Understood by somebody who only did Saltwick** (deep-one, deep-two, each reads the other's half as a beginner), then a real new beginner.
+- [ ] **A build at the end of every street** (`docs/curriculum/cs66.md`, 75 to 250 lines) and a program on their own at the end.
+- [ ] The 23 new houses of the map (cost gets its own street, hashing, sorting, trees).
+
+### 1e · What's left after that
+- [ ] The other four classes: the last five Java houses (generics, events, encoding, repository, files: what's missing stands in the note at 11:10 and 11:14 PM), then CS 67, AI, machine learning, linear algebra, as in `docs/curriculum/`.
+- [ ] Lines that run past the edge (Mint, Timetable Hall, Tram Works, `ai-audit`, programs over 16 lines): the new sign has to solve it.
+
+## 2 · Then the rest of the big message from 4 PM
+- [ ] **What comes back, and when** (`src/memory/`, `docs/paused/memory.md`). Today: 2, 5 and 12 days after a house is lit. Exit: it knows what each player has down, what's slipping and what gets mixed up, tested with simulated learners, and says why in one sentence.
+- [ ] **Comma**, who only gets it when it's taught right by typing (`docs/paused/comma.md`).
+- [ ] **Git and GitHub for real**, and one project on the own laptop, outside the game.
+- [ ] **The true stories and what no class makes time for**, played, not read.
+- [ ] The 6,122 puzzles in more places than the gates, real Git photographs at the gate.
+- [ ] One wind on every rope, sign, lamp and cloth; every animal; smoke, fire, paper.
+- [ ] One file in Chromium, Firefox and WebKit, 1093x520 to 2560x1440, a weak laptop, a README for the other laptop.
 
 ## The two percents
-Only what works in the real game and was watched by somebody who didn't make it.
+Only what works in the real game and was watched by somebody who didn't make it. A house a script played with real keys counts a third, because a script doesn't get lost or bored.
 
-**The Quay = 100 points**
-
-| Part | Points | Now |
-|---|---|---|
-| The opening, from the first second to the title, by hand and with sound | 8 | 2, runs, nobody else has played it |
-| Radio Tower, three floors, beacon | 9 | 2, floor 1 runs in the game |
-| Seven more houses, three floors and a beacon each, 6 a house | 42 | 0 |
-| The build (The Parrot Who Judges You) | 9 | 0 |
-| It saves, comes back, says what to do next, two evenings in a row | 8 | 0, written and not used |
-| Comma, the moths, the gate at the end | 6 | 0 |
-| The street itself: people, animals, wind, water, light and shadow like the real ones, nothing weird | 12 | 0 |
-| The new look on everything we see there | 6 | 0 |
-
-**The whole game = 100 points:** Saltwick (CS 65) 34, of which the Quay is 5 and the other eight streets 29 · Cogwick (CS 67) 12 · Foxwick (CS 143) 12 · Dawnwick (CS 167) 12 · Deepwick (CS 66) 10 · Starwick (MATH 80) 10 · real Git, GitHub and the project on the own laptop 5 · two laptops, menus, one file on every machine 5.
-
-## 1 · Tonight: the new look and the coding part, side by side
-- [ ] **The painted look in the real game** (maker: engine). `src/render` and `src/world`, with one command for new strips. Exit: the opening and the street run in it at `http://127.0.0.1:4176`, somebody else has watched all of it at normal speed, no light without a lamp, and a number for a slow laptop is written down.
-- [~] **The opening and the three floors of the Radio Tower, played by hand, saved, from one file** (makers: play, words). Exit: a fresh player gets from the double click to the third light without help, closes it, comes back to the same spot, in Chromium, Firefox and WebKit. **The second it works, Mo gets the path and how to open it.**
-- [~] **The Radio Tower, the five things the judges named** (maker: tower, with art A wood and worn paint, art B metal, street stone and light, people A cloth). Exit: `ruler/pairs.sh` looked at for all six details, then **one** fresh look next to her house. After that the style is done and the painters are free.
-- [ ] **The new tower in the real game**, waking up floor by floor like a real valve radio. Exit: `docs/research/real/valve-radio.md`, film next to the real film, checked.
-
-## 2 · What moves, with both rules (doesn't wait for the style)
-- [~] **The gull** (maker: people C). Exit: `docs/research/real/gull.md`, walks, never hops, held next to a real film by people B, in the real game instead of the flying boards, before and after to Mo.
-- [ ] **The cat.** Exit: the same, `docs/research/real/cat.md`.
-- [ ] **Our two players** (people C models, people A paints). Exit: `docs/research/real/runner.md`, about three and a half steps a second or a reason why not, cloak and scarf hang and lag for real, checked by people B in the dark street, sent to Mo.
-- [ ] **One wind, ropes, cloth, lanterns, signs, laundry** (maker: attached). `src/physics/`. Exit: the checks in `docs/pictures/alive/real-world/how-to-build-it.md`, a rope sags where you step on it, the answer you printed hangs with its weight.
-- [ ] **Light and shadows** (maker: street). Exit: `docs/research/real/lamp-and-shadow.md`, everybody throws a shadow, it swings when you run past a lamp, no bright spot without a lamp, on the lowest level too.
-- [ ] **Water, smoke, fire, moths, paper, boats.** One page each, worst first.
-- [ ] **Nobody goes through anything, nothing floats, nothing jumps between two frames.** Exit: a script goes over every film (`read-me-first.md`, "What a script checks first"), and the build stops when a rope, lamp or sign isn't tied to something.
-
-## 3 · The Quay, start to finish
-Two people can sit down and really play it.
-- [ ] Ferry Office · [ ] The Crane (written) · [ ] Ferry Kitchen · [ ] Sweet Boat · [ ] The Net Mender (done on the bench) · [ ] Customs House · [ ] The Drawbridge. Exit for each: researched, three floors, a beacon, three returns, played right and wrong in the real game by somebody who has never coded (an agent playing that part), and a number in the code moves something real.
-- [ ] **The build**, The Parrot Who Judges You, with help and a change of wishes. Exit: written from an empty file by a fresh player.
-- [ ] **The memory** picks what comes next and says why in one sentence (`docs/paused/memory.md`). Exit: tests with simulated learners, and it runs in the game.
-- [ ] **Comma**, who gets taught by typing. Exit: `docs/paused/comma.md`, its open numbers closed.
-- [ ] **The six owners and the neighbours** as real people in the new look. Exit: told apart in black, checked against the page for people.
-- [ ] **The gate**, the Great Moth, real Git photographs. Exit: played.
-- [ ] **Two evenings in a row**, by a fresh player with the clock moved. Exit: the second evening starts with the right things.
-
-## 4 · Then, by ourselves, worst first
-After the three floors play: take whatever looks, moves or plays the worst in the real game, research it, fix it there, take the next. The list with pictures is `docs/pictures/alive/read-me-first.md` ("What's weird right now") and `docs/LOOK.md`. First the Quay, then the other eight streets of Saltwick (72 houses, 9 builds, 7 finals), then CS 67, AI and ML with the maths they need, then CS 66 and MATH 80.
-
-## 5 · One file, two laptops
-- [ ] `dist/UNLIT.html` in Chromium, Firefox and WebKit from a double click, 1093 by 520 to 2560 by 1440, saves that survive an update, two laptops with a room code. A README for the other laptop. The exact push command for Mo. Try-out folders cleared up.
+| The Quay | Points | Now | The whole game | Points | Now |
+|---|---|---|---|---|---|
+| The opening | 8 | 4 | Saltwick (CS 65) | 34 | 5 |
+| Radio Tower | 9 | 4 | Cogwick (CS 67) | 12 | 0.5 |
+| Seven more houses | 42 | 14 | Foxwick (CS 143) | 12 | 1 |
+| The build | 9 | 0 | Dawnwick (CS 167) | 12 | 0 |
+| Saves, comes back, what's next | 8 | 3 | Deepwick (CS 66) | 10 | 1.5 |
+| Comma, moths, the gate | 6 | 1 | Starwick (MATH 80) | 10 | 0 |
+| The street, alive and real | 12 | 3 | Git, GitHub, own project | 5 | 0.5 |
+| The new look on everything | 6 | 1 | Two laptops, menus, one file | 5 | 1.5 |
+| **Together** | **100** | **30** | **Together** | **100** | **10** |
 
 ## Capped until Mo acts
-Anything about real light and sound in a room, and anything about fun over weeks. Agents can only say "nothing is broken and it held my attention for one sitting".
+How it sounds in a room, how it feels over weeks, and whether two real people love it. Agents can only say that nothing is broken and that it held their attention.
 
 ## Blocked on a person
-1. **Playing it**: Mo and their sister for an evening each. Agents passing it is no proof that somebody learns.
-2. **The other laptop** (not a Mac, maybe weak): frame rate, Edge, a room code between two houses.
-3. **Listening**: music and voices with real ears.
+1. **Playing it**: Mo and their sister for an evening each. A helper passing it is no proof that somebody learns.
+2. **The other laptop** (not a Mac, maybe weak): speed, Edge, a room code between two houses.
+3. **Ears** for the music and the sounds.
 4. **Weeks**: nobody can speed up "still knows it in four weeks".
-5. **The push** to a new private GitHub repo: Mo runs the command.
+5. **The push** to a private GitHub repo: Mo runs the command.
 6. **Real GitHub inside the game**: their own accounts.
+7. **Restarting the Mac** when this run is over: its file watcher holds many gigabytes after 45 days.
 
-## Usage
-Half of the week was gone on Monday at 9:45 PM, and it comes back on Sunday, December 27, at 11 AM. So at most six helpers at once, painters stop when their strip is in, and the coding part goes first.
-
-## When it's finished
-Everything outside Capped and Blocked is `[x]`. Then the final report says straight what still needs a real person.
+## When it stops
+Done means: everything in messages 17 and 18 is in the real game, CS 65 and CS 66 are perfected and the other four classes are there too, and two new helpers in a row, who only read Mo's page, play all of it and find nothing. Then one more look at everything. At **78 percent of the week** nobody starts anything new, at **80 percent** everybody stops, everything is saved, the game opens, and Mo hears what isn't done. Usage gets checked every half hour (54 percent at 11:09 PM, 56 at 11:26 PM; the week starts again Sunday, December 27, 11 AM).

@@ -77,15 +77,22 @@ export class Answer implements StageBoard {
 
   // ---- where things are
   private stand(s: Shape): Block[] { return layout(s, boardOf(this.climb, this.flip)) }
+  /** The program said more than the sign was measured for. Its own words get the whole sign then, and the outline waits, so nothing runs in behind the code. */
+  private over(): boolean {
+    const g = this.goal, t = this.told
+    if (!g || !t || g.kind !== 'text' || t.kind !== 'text') return false
+    const goal = this.stand(g), edge = boardOf(this.climb, this.flip).x1 + 0.15
+    return t.rows.some((row, r) => { const here = goal.filter(b => b.row === r), last = here[here.length - 1]; return !!last && last.x + last.w * (row.length - here.length + 1) > edge })
+  }
   /** Everything that hangs there now, in the places of the goal where there is one. */
   private blocks(): Block[] {
-    const goal = this.goal ? this.stand(this.goal) : [], said = this.told ? this.placed(goal) : []
+    const goal = this.goal && !this.over() ? this.stand(this.goal) : [], said = this.told ? this.placed(goal) : []
     const seen = new Set(said.map(b => `${b.row},${b.col}`))
     return [...said, ...goal.filter(b => !seen.has(`${b.row},${b.col}`))]
   }
   private placed(goal: Block[]): Block[] {
     const own = this.stand(this.told!)
-    if (!this.goal || this.goal.kind !== this.told!.kind) return own
+    if (!goal.length || !this.goal || this.goal.kind !== this.told!.kind) return own
     return own.map(b => {
       const g = goal.find(x => x.row === b.row && x.col === b.col)
       if (g) return { ...g, cell: b.cell }
@@ -102,7 +109,7 @@ export class Answer implements StageBoard {
     const all = this.blocks(), b = all.find(b => b.row === row && b.col === col)
     if (b) return this.world(b.x + b.w / 2, b.y - b.h / 2, D1 + z)
     const last = all.filter(b => b.row === row).pop(), B = boardOf(this.climb, this.flip)
-    return last ? this.world(last.x + last.w * (1.5 + col - last.col), last.y - last.h / 2, D1 + z) : this.world((B.x0 + B.x1) / 2, (B.from.y + B.to.y) / 2, D1 + z)
+    return last ? this.world(Math.min(B.x1, last.x + last.w * (1.5 + col - last.col)), last.y - last.h / 2, D1 + z) : this.world((B.x0 + B.x1) / 2, (B.from.y + B.to.y) / 2, D1 + z)
   }
 
   // ---- drawing
@@ -110,7 +117,7 @@ export class Answer implements StageBoard {
     for (const m of [this.still, this.moving]) { if (m) { m.geometry.dispose(); m.removeFromParent() } }
     this.still = this.moving = null
     this.ledges.length = 0; this.rides = []; this.lamps = []; this.lift.position.y = 0
-    const goal = this.goal ? this.stand(this.goal) : [], said = this.told ? this.placed(goal) : []
+    const over = this.over(), goal = this.goal && !over ? this.stand(this.goal) : [], said = this.told ? this.placed(goal) : []
     if (!goal.length && !said.length) return
     const a = new Sink(), b = new Sink(), N = new Notes()
     const pens = [a, b].map(s => { const p = new Pen(s).at(this.lot.s, FACADE, this.lot.y); p.zone = this.lot.i; p.flag = 4; return new Kit(p, N, 5) }) as [Kit, Kit]
@@ -118,7 +125,7 @@ export class Answer implements StageBoard {
     this.frame(pens[0], [...goal, ...said])
     const done = new Set<string>()
     for (const s of said) {
-      const g = goal.find(x => x.row === s.row && x.col === s.col), same = !this.goal || (!!g && g.cell.text === s.cell.text && !g.cell.off === !s.cell.off && g.cell.tag === s.cell.tag)
+      const g = over ? this.goal!.rows[s.row]?.[s.col] : goal.find(x => x.row === s.row && x.col === s.col)?.cell, same = !this.goal || (!!g && g.text === s.cell.text && !g.off === !s.cell.off && g.tag === s.cell.tag)
       const k = pens[this.lit && s.ride && !s.cell.off ? 1 : 0]
       if (same || this.lit) { done.add(`${s.row},${s.col}`); this.tile(k, s, this.lit && !s.cell.off ? 'solid' : s.cell.off ? 'want' : 'said', many) }
       else this.tile(k, s, 'wrong', many)

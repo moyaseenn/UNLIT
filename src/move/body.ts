@@ -7,6 +7,8 @@
  * outline and lets you through.
  */
 
+import { stepLength } from '../physics/steps'
+
 export interface Ledge {
   id: string
   x0: number
@@ -102,8 +104,6 @@ const HALF = 0.32
 const STEP = 1 / 120
 /** the highest thing you walk up without noticing */
 const KERB = 0.32
-/** a step is heard every this many metres */
-const STRIDE = 1.15
 
 export const topAt = (l: Ledge, x: number): number => {
   if (l.y1 === undefined || l.y1 === l.y) return l.y
@@ -136,7 +136,8 @@ export class Body {
   private coyote = 0
   private early = 0
   private wasJump = false
-  private stride = 0
+  /** 0..1 how far the next step is. Steps get longer with the speed, and whoever draws the legs says where they are (world.ts), so a step is heard when it is seen */
+  stride = 0
   private skip: Ledge | null = null
   private passed = new Set<string>()
   private wasAt = { x: 0, y: 0 }
@@ -257,9 +258,10 @@ export class Body {
     this.y = topAt(this.on!, this.x)
     this.vy = 0
     if (this.on!.stone || this.on!.lit) this.safe = { x: this.x, y: this.y }
-    this.stride += Math.abs(this.vx) * dt
-    if (this.stride > STRIDE) {
-      this.stride = 0
+    const pace = Math.abs(this.vx)
+    this.stride = pace < 0.1 ? 0.6 : this.stride + (pace * dt) / stepLength(pace)
+    if (this.stride > 1) {
+      this.stride -= 1
       seen.push({ k: 'step', ledge: this.on! })
     }
   }
@@ -310,7 +312,7 @@ export class Body {
       }
       this.on = best
       this.vy = 0
-      this.stride = STRIDE * 0.6
+      this.stride = 0
       seen.push(hauled ? { k: 'mantle', ledge: best } : { k: 'land', speed, ledge: best })
       return
     }

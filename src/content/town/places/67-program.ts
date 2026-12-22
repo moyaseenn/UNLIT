@@ -20,7 +20,7 @@ export const place: Place = {
     {
       task: {
         mode: 'java-file',
-        frame: 'public class Main {\n  «public static void main(String[] args)» {\n    System.out.println(«"TOOT"»);\n    «System.out.println("GOOD EVENING");»\n  }\n}',
+        frame: 'public class Main {\n  «                        » {\n    System.out.println(«      »);\n    «                        »\n  }\n}',
         checks: [{ want: 'TOOT\nGOOD EVENING' }],
         answers: ['public class Main {\n  public static void main(String[] args) {\n    System.out.println("TOOT");\n    System.out.println("GOOD EVENING");\n  }\n}', 'public class Main {\n  static void toot(String text) {\n    System.out.println("TOOT\\n" + text);\n  }\n  public static void main(String[] args) {\n    toot("GOOD EVENING");\n  }\n}'],
         wrong: [

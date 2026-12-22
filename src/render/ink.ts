@@ -10,7 +10,8 @@ import { paletteTexture } from '../world/palette'
 import { Glyphs } from './glyphs'
 import { PAINT_FRAG, PAINT_VERT } from './paint/shaders'
 import { PAINT_INK_FRAG } from './paint/ink'
-import { PAINT_SEA_FRAG, PAINT_SEA_VERT, seaWaves } from './paint/sea'
+import { sea } from '../physics/sea'
+import { FLOATS, PAINT_SEA_FRAG, PAINT_SEA_VERT } from './paint/sea'
 import { paintsTexture } from './paint/colours'
 import { Passers } from './paint/passers'
 import { table } from './paint/names'
@@ -123,10 +124,10 @@ export class Ink {
     this.shadowMat = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: SHADOW_VERT, fragmentShader: SHADOW_FRAG, side: DoubleSide, uniforms: { uShWin: this.shared.uShWin!, uShDir: this.shared.uShDir!, tPal: this.shared.tPal! } })
     this.sea = new RawShaderMaterial({
       glslVersion: GLSL3, vertexShader: SEA_VERT, fragmentShader: SEA_FRAG, side: DoubleSide,
-      uniforms: { tNoise: this.shared.tNoise!, uTime: this.shared.uTime!, uBoil: this.shared.uBoil!, uMoonDir: { value: new Vector2(0, -1) }, uShore: { value: new Vector2(0, 0) }, uFwd: { value: new Vector2(0, -1) },
+      uniforms: { tNoise: this.shared.tNoise!, uTime: this.shared.uTime!, uBoil: this.shared.uBoil!, uMoonDir: { value: new Vector2(0, -1) }, uShore: { value: sea.shore }, uFwd: { value: new Vector2(0, -1) },
         uGlint: { value: Array.from({ length: 12 }, () => new Vector4()) }, uGlintC: { value: Array.from({ length: 12 }, () => new Vector4(1, 0.7, 0.4, 30)) } },
     })
-    this.paintSea = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: PAINT_SEA_VERT, fragmentShader: PAINT_SEA_FRAG, side: DoubleSide, uniforms: { ...this.sea.uniforms, uWaves: { value: seaWaves(1, 0) } } }) // the moon and the sky's inks come with the inking pass, further down
+    this.paintSea = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: PAINT_SEA_VERT, fragmentShader: PAINT_SEA_FRAG, side: DoubleSide, uniforms: { ...this.sea.uniforms, uWaves: { value: sea.waves }, uRun: { value: sea.run }, uArc: { value: sea.arc }, uFrom: { value: 0 }, ...Object.fromEntries(['uAfloat', 'uAfloatB'].map(n => [n, { value: Array.from({ length: FLOATS }, () => new Vector4()) }])), uAfloatC: { value: Array.from({ length: FLOATS }, () => new Vector3()) } } }) // the moon and the sky's inks come with the inking pass, further down
     this.halo = new RawShaderMaterial({
       glslVersion: GLSL3, vertexShader: HALO_VERT, fragmentShader: HALO_FRAG, side: DoubleSide, transparent: true, depthWrite: false,
       blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
@@ -270,12 +271,18 @@ export class Ink {
     for (const o of cull) o.frustumCulled = true
     scene.visible = keep
   }
+  /** The ten things nearest to us that lie in the water, for the shader. */
+  private swim(camera: PerspectiveCamera) {
+    const eye = camera.position, u = this.paintSea.uniforms; u.uFrom!.value = this.level < 2 ? 3 : 0; const A = u.uAfloat!.value as Vector4[], B = u.uAfloatB!.value as Vector4[], C = u.uAfloatC!.value as Vector3[]
+    const near = [...sea.floats].map(f => ({ f, d: (f.x - eye.x) ** 2 + (f.z - eye.z) ** 2 })).sort((a, b) => a.d - b.d)
+    for (let i = 0; i < FLOATS; i++) { const f = near[i]?.f; if (!f) { B[i]!.x = 0; continue } A[i]!.set(f.x, f.z, Math.cos(f.yaw) * f.long, -Math.sin(f.yaw) * f.long); B[i]!.set(f.wide, f.high, f.stir, f.open ? 1 : 0); C[i]!.set(...f.color) }
+  }
   private shadowScene = new Scene()
   freshShadows() { this.shadowAt = 1e9 }
 
   render(scene: Scene, camera: PerspectiveCamera, town: Object3D, s: number, time: number) {
     this.gl.info.reset()
-    this.shared.uTime!.value = time
+    this.shared.uTime!.value = sea.time = time; if (this.painted) this.swim(camera)
     const boil = Math.floor(time * 2) % 5
     this.shared.uBoil!.value = boil * 0.137
     if (!(this.shared.uKey!.value as Vector3).lengthSq()) this.face(1, 0) // (whoever draws a street says so before)

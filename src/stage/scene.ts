@@ -13,7 +13,7 @@ import { Album } from './album'
 import { plain } from './alike'
 import type { Board } from './board'
 import type { SayOptions } from './say'
-import { askedOf, givenNames, namesOf } from './given'
+import { askedOf, givenNames } from './given'
 import { Performer, type Notes } from './perform'
 import { Left } from './pick'
 import { short } from './shown'
@@ -316,16 +316,19 @@ export class Scene {
     // A whole program in Java hears its values from the keyboard. They stand on the plate.
     if (spec.task.mode === 'java-file') {
       this.hung = new Map()
+      stage.picture.before(this.hung, null)
       const said = check?.setup?.trim()
       return stage.wire.plate(said ? `typed in: ${short(said.replace(/\s*\n\s*/g, ' ↵ '), 34)}` : null)
     }
     this.hung = givenNames(check, spec.lang)
-    for (const [n, v] of this.hung) hang(n, v)
+    // A function gets its values with the question. They hang beside it under the names it will use: the town
+    // of `fastest(town, 0)` is what the function calls `roads`, so it hangs there once, under that name.
+    const asked = askedOf(check?.call, spec.lang, spec.answers[0] ?? spec.starter, check?.setup)
+    const args = asked?.args && asked.names.length >= asked.args.length ? asked.args.map((v, k): [string, Val] => [asked.names[k]!, v]) : []
+    for (const [n, v] of this.hung) if (!args.length || !asked!.used.includes(n)) hang(n, v)
     this.hooks(this.hung)
-    // A function gets its values with the question. They hang beside it under the names it will use.
-    const asked = askedOf(check?.call, spec.lang)
-    const names = asked ? namesOf(spec.answers[0] ?? spec.starter, asked.fn) : []
-    if (asked?.args && names.length >= asked.args.length) asked.args.forEach((v, k) => hang(names[k]!, v))
-    stage.wire.plate(check?.call ? short(asked?.text ?? check.call, 30) : null)
+    stage.picture.before(this.hung, asked ? { fn: asked.fn, args } : null)
+    for (const [n, v] of args) hang(n, v)
+    stage.wire.plate(check?.call ? ((asked && stage.picture.call(asked.fn, args)) ?? short(asked?.text ?? check.call, 30)) : null)
   }
 }
