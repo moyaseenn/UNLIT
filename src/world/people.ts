@@ -465,6 +465,11 @@ export class Folk {
     const plain = this.pose === 'work' && !this.holds ? 'busy' : this.holds && this.pose !== 'startle' && this.pose !== 'cold' ? 'glad' : FEELS[this.pose] ?? 'calm', turn = Math.abs(side) > 95 ? 6 : (this.t * 0.9 + this.seed * 1.7) % 7 // nobody laughs all the time: one laugh with the eyes shut, then they look at us again. Seen from the side they only smile: an open mouth on the edge of a face is just a hole
     self.face(this.t, { flinch: self.person.feels.flinch, mood: self.person.feels.mood ?? (plain !== 'glad' ? plain : turn < 1.3 ? 'glad' : turn < 3.4 || this.pose === 'cheer' || this.pose === 'wave' ? 'merry' : 'pleased'), says: talks, aside: -this.v[K.ex]!, asleep: this.pose === 'asleep' })
   }
+  /** the middle of their face in the world, and how far it is from there to its edge */
+  middle(to = new Vector3()): Vector3 { return this.self ? to.set(...this.self.middle) : to.copy(this.at).setY(this.at.y + this.tall - this.shape.head) }
+  get round(): number { return this.self?.round ?? this.shape.head }
+  /** Their paint is there, so one sees them. Nobody talks before that. */
+  get there(): boolean { return this.self?.there ?? true }
   /** far: how many metres they are away. Can we see them from there? Their paint is fetched a little before that, and let go of when they're far behind us */
   seen(far: number, camera: PerspectiveCamera): boolean {
     if (this.self) { if (far > 50) this.self.near(0); else if (far < 44) this.self.near((this.ink.height * this.ink.gl.getPixelRatio()) / 2 / Math.tan((camera.fov * Math.PI) / 360) / Math.max(1, camera.position.distanceTo(this.at) - 0.5)) }
