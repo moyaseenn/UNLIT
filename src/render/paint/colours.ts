@@ -76,6 +76,10 @@ export function paint(name: string | Six): number {
   const six = typeof name !== 'string' ? name : (PAINTS[name] ?? (/^#[0-9a-f]{6}$/i.test(name) ? sixOf(hex(name)) : undefined)); if (!six) throw new Error('no such paint: ' + name)
   if (next >= WIDE) throw new Error('more than 256 paints'); write(next, six); made.set(key, next); return next++
 }
+/** Every paint that was mixed so far, and its number. Whoever builds houses beside the game (world/raise.worker.ts) mixes in another order and sends this along. */
+export const mixed = (): [string, number][] => [...made]
+/** The number a paint of theirs has here. (Six paints written by hand go by all six.) */
+export const paintOf = (key: string): number => paint(key.includes(',') ? (key.split(',') as unknown as Six) : key)
 /** Its own colour, red, green and blue from 0 to 1. */
 export const rgbOf = (name: string | Six): [number, number, number] => { const i = (WIDE + paint(name)) * 4; return [data[i]! / 255, data[i + 1]! / 255, data[i + 2]! / 255] }
 export function paintsTexture(): DataTexture {
