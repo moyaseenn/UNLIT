@@ -1,6 +1,6 @@
 # How things get painted
 
-For everybody who builds something for UNLIT in the painted style. Written by "engine", Monday, December 21, 2026. Everything here runs today on the bench page `http://127.0.0.1:4187/dev/paint.html` (copy `~/Developer/unlit-try/engine`). It isn't in the game yet.
+For everybody who builds something for UNLIT in the painted style. Written by "engine", Monday, December 21, 2026. Since 10:15 PM the whole game looks like this. The bench page is `/dev/paint.html`, the street is `/dev/world.html?paint` (add `&hold` to keep it still).
 
 ![the tower](../../shots/engine/33-tower-writing-0.png)
 
@@ -151,6 +151,8 @@ m.ground(-13, 13, -3, 3, { near: [[2, 1, 1.6]] })    // few stones drawn, more o
 m.under(x, y, z, wide, deep) m.glow(x, y, z, r)      // a soft dark on the ground, a lamp's glow
 ```
 
+The pen has one more, `p.plank(low, high)`: one long board bent round something, like the side of a boat, between a lower and an upper line with as many points. The grain runs along it without a seam.
+
 ## 8. How to look at it
 
 `/dev/paint.html?what=tower|row|plank|names` and these, in any mix:
@@ -167,7 +169,22 @@ m.under(x, y, z, wide, deep) m.glow(x, y, z, r)      // a soft dark on the groun
 
 `what=tower&bare` leaves the marks away.
 
-## 9. Not there yet
+## 9. The evening, the sky and the sea
 
-- People, animals, water, sky: they still have the old way.
-- The game itself: the moving plan comes with the next report.
+- **The evening.** `uDusk` is 1 and `uTown` .07 in the game, so the lamps do the work. A lamp is half as bright at .38 of its reach and a fifth at twice that (`paint/light.ts`). Our lantern is the brightest thing in the street. Bodies (`paint/body.ts`) copy the same sum on the processor: whoever changes one has to change the other.
+- **Two lanterns.** `ink.shared.uLantern` is ours, `ink.shared.uOther` the second player's (place and reach, off is `0,-999,0,.01`). For every spot the one counts that is nearer for its reach. Hers throws no shadows.
+- **The night** (`paint/night.ts`) reads one gray sheet, `public/assets/paint/sky.webp`, painted by `tools/paint/sky.py` (about two minutes): clouds, brush strokes and the moon as a ball with balls bitten out of it. The colours are the four inks of each island. The clouds drift .03 degrees a second, the silver edge always looks at the moon.
+- **The sea** is one sum of twelve real waves (`src/physics/sea.ts`), and everybody asks the same one: the picture (`paint/sea.ts`) and whatever swims. `sea.height(x, z)` says how high the water stands there now, `sea.slope(x, z)` how steep it is. The quay wall throws the waves back, so at the stone they're twice as high. The first 30 m in front of a wall are a real skin that goes up and down, further out it's flat and only painted. Sky, town, hulls, moon and lamps are mirrored, worked out for every dot, nothing is drawn. Up to y 1.5 stone and wood are painted wet (`paint/shaders.ts`).
+- **Something that swims.** Put a `Floating` into `sea.floats` (place, half its length and width, how high, its color) and it gets rings, stands in the mirror, and with `open: true` the water stays out of it. Take it out again when you leave. How it moves is `src/physics/boat.ts`: weight, its own beat, ropes that only pull when they're tight. The boats themselves are in `src/world/boats.ts`, one line each in `HARBOUR`. A boat nobody sees rests and costs nothing.
+- **Old patterns** (stripes, zigzag, letters) keep the old shader. For stripes there's `k.striped`, for paper lanterns `k.paper`, both painted.
+- A missing sheet never stops the game: without `sky.webp` the old sky stays, without `strips.webp` the old look.
+- The server only knows the files in `public/` that were there when it started. A new sheet needs a new start, or it comes back as a web page ("could not be decoded").
+
+**What it costs**, Saltwick, all lit, 1280 by 720, everybody's pieces in, 11:03 PM: our code 2 to 4 ms a picture with the processor slowed six times (one in ten up to 9 ms), the chip of this Mac .8 ms at level 0, 1.4 at level 1, 2.3 at level 3. A weak laptop hasn't been measured, only this Mac slowed down, and a browser can't slow the chip.
+
+## 10. Not there yet
+
+- Nothing splashes when a wave slaps into a corner, and no water runs back down the wall.
+- Only Saltwick has a harbour. On the other islands the sea lies behind the houses.
+- The second player's lantern throws no shadows.
+- `half` in `World.usePaint` (a quarter of the memory) is built but nobody switches it on.
