@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'stdout',
+        frame: 'while «            »:\n    level = «         »\nprint(«     »)',
         checks: [
           { setup: 'level = 4\nfull = 11', want: '13' },
           { setup: 'level = 11\nfull = 11', want: '11' },

@@ -1,9 +1,12 @@
 /** Where a mouth is on the page, which way its face looks there, and everything in the street that nobody's words may cover. For the paper people's words are on (stage/say.ts). */
+import { Vector3 } from 'three'
 import type { Mouth } from '../stage/say'
 import type { Rect } from '../stage/plan'
 import type { V3 } from '../world/pen'
 import type { Folk } from '../world/people'
 import type { World } from '../world/world'
+
+const A = new Vector3()
 
 /** how many dots one metre is, so far away */
 function metre(w: World, p: { x: number; y: number; z: number }): number {
@@ -12,7 +15,7 @@ function metre(w: World, p: { x: number; y: number; z: number }): number {
 }
 /** Somebody in town. The tip of the tongue ends a finger's width from their lips, at the edge of the face if that's closer than three. */
 export function mouthOf(w: World, who: Folk): Mouth {
-  const m = w.project([who.lips.x, who.lips.y, who.lips.z]), c = w.project([who.skull.x, who.skull.y, who.skull.z]), k = metre(w, who.skull), r = who.round * k
+  const lips = who.mouth(A), m = w.project([lips.x, lips.y, lips.z]), skull = who.middle(A), c = w.project([skull.x, skull.y, skull.z]), k = metre(w, skull), r = who.round * k
   return { x: m.x, y: m.y, looks: Math.max(-1, Math.min(1, (m.x - c.x) / (r * 0.8))), near: 0.035 * k, far: 0.075 * k, head: { x: c.x, y: c.y, r } }
 }
 /** Glim, out on the page. size: of its body, as the page wants it (stage/flame.ts). */
@@ -28,7 +31,7 @@ export function around(w: World, [x, y, z]: V3, side: number, up: number, down: 
 }
 const seen = (r: Rect): boolean => r.x1 > 0 && r.y1 > 0 && r.x0 < innerWidth && r.y0 < innerHeight
 /** Somebody's whole face, with what they wear on their head. */
-export const faceOf = (w: World, who: Folk): Rect => around(w, [who.skull.x, who.skull.y, who.skull.z], who.round * 1.15, who.round * 1.4, who.round * 1.15)
+export const faceOf = (w: World, who: Folk): Rect => { const p = who.middle(A); return around(w, [p.x, p.y, p.z], who.round * 1.15, who.round * 1.4, who.round * 1.15) }
 /** Every face in the picture but one: ours, the other player's, and everybody's in the street. */
 export function faces(w: World, but?: Folk): Rect[] {
   const k = w.kid.group.position, all = w.folk.filter(f => f !== but && f.mesh.visible).map(f => faceOf(w, f))

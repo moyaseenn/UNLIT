@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'stdout',
+        frame: 'for bid in bids:\n    if «            »:\n        print(«   »)\n        «     »\nprint("NEXT")',
         checks: [
           { setup: 'bids = [2, 3, 5, 9]\nprice = 4', want: '5\nNEXT' },
           { setup: 'bids = [2, 3, 1]\nprice = 4', want: 'NEXT' },

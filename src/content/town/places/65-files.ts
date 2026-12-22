@@ -13,7 +13,24 @@ export const place: Place = {
   lit: 'Smell that. Warm paper. And people, reading it.',
   floors: [
     {
-      task: '65-files/0',
+      task: {
+        mode: 'stdout',
+        frame: 'with open(«          ») as f:\n    text = f.«      »\nprint("<" + «    » + ">")',
+        checks: [
+          { setup: '# Memory file note.txt\n"Hi\\nJo"', want: '<Hi\nJo>' },
+          { setup: '# Memory file note.txt\n""\n# Shown exactly "<>"', want: '<>' },
+          { setup: '# Memory file note.txt\n"A\\n"\n# Shown exactly "<A\\n>"', want: '<A\n>' },
+          { setup: '# Memory file note.txt\n" A \\n\\nB "\n# Shown exactly "< A \\n\\nB >"', want: '< A \n\nB >' },
+        ],
+        answers: [
+          'with open("note.txt") as f:\n    text = f.read()\nprint("<" + text + ">")',
+          'with open("note.txt") as f:\n    print("<" + f.read() + ">")',
+        ],
+        wrong: [
+          { code: 'with open(note.txt) as f:\n    text = f.read()\nprint("<" + text + ">")', slip: 'leaves the quotes off the name of the file' },
+          { code: 'with open("note.txt") as f:\n    text = f.readline()\nprint("<" + text + ">")', slip: 'reads one line and closes the book' },
+        ],
+      },
       ask: 'A note fell out of this old logbook. Give it covers.',
       job: 'Show `<`, then everything in `note.txt`, then `>`. Keep every space and every line break, and add none of your own. An empty note gives `<>`.',
       opener: {

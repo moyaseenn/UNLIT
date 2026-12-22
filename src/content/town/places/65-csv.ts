@@ -14,7 +14,26 @@ export const place: Place = {
   lit: 'There. She smells of the sea. You, of lamp oil.',
   floors: [
     {
-      task: '65-csv/0',
+      task: {
+        mode: 'stdout',
+        frame: 'import csv\nwith open("stock.csv", newline="") as f:\n    for row in csv.«         »:\n        print(row[« »] + ":" + row[« »])',
+        checks: [
+          { setup: '# Memory file stock.csv\n"Pen,07\\nBag,1"', want: '07:Pen\n1:Bag' },
+          { setup: '# Memory file stock.csv\n"\\"Tin, blue\\",03"', want: '03:Tin, blue' },
+          { setup: '# Memory file stock.csv\n"\\"Bob\\"\\"s\\",K"', want: 'K:Bob"s' },
+          { setup: '# Memory file stock.csv\n",0\\nInk,"', want: '0:\n:Ink' },
+          { setup: '# Memory file stock.csv\n""', want: '' },
+        ],
+        answers: [
+          'import csv\nwith open("stock.csv", newline="") as f:\n    for row in csv.reader(f):\n        print(row[1] + ":" + row[0])',
+          'import csv\nwith open("stock.csv", newline="") as f:\n    for name, code in csv.reader(f):\n        print(code + ":" + name)',
+        ],
+        wrong: [
+          { code: 'import csv\nwith open("stock.csv", newline="") as f:\n    for row in csv.reader(f):\n        print(row[0] + ":" + row[1])', slip: 'has the name first and the code behind it' },
+          { code: 'with open("stock.csv") as f:\n    for line in f:\n        row = line.strip().split(",")\n        print(row[1] + ":" + row[0])', slip: 'cuts at every comma, the one inside the quotes too' },
+          { code: 'import csv\nwith open("stock.csv", newline="") as f:\n    for row in csv.reader(f):\n        print(row[2] + ":" + row[1])', slip: 'counts from one, and walks off the end of the row' },
+        ],
+      },
       ask: 'The back shelf first. My sister puts commas in everything.',
       job: 'Each row of `stock.csv` is a name and a code. Show the code, a `:` and the name, one row a line, like `07:Pen`. A comma inside quotes belongs to the name.',
       opener: {
