@@ -87,7 +87,7 @@ void main() {
     c = mix(c, L > .5 ? uInks[0] : uInks[2], smoothstep(0., 1.6, e) * mix(.45, .92, L));
     if (L < .5) { float w = clamp(2.6 * uPx * clamp(pow(17. / z0, .62), .3, 1.6), .9 * uPx, 5. * uPx); vec2 to = normalize(uMoon + vec2(0., .35)); float dm = depthAt(uv + to * w / uRes), zm = dm >= .99999 ? uClip.y : lin(dm); c = mix(c, mix(vec3(.47, .47, .78), vec3(.36, .36, .66), clamp((z0 - 24.) / 14., 0., .86) * (1. - uSeaMode)), step(.32 + z0 * .014, zm - z0 - w * z0 * uTan.y * 3. / uRes.y / max(.12, n0.z))); }
   }
-  c = mix(c, mix(c, mix(uInks[2], uInks[0], L), .7), low == 8. && !air ? col.a : 0.);
+  c = mix(c, mix(c, mix(uInks[2], uInks[0], L), .7), low == 8. && !air && !water ? col.a : 0.); // (not on the sea: whatever glass stood in front of it got a blue box there, from the horizon down)
   // outside the line is black. A thin one inside a house is what the paint beside it would be without any light: brown on wood, dark green on a painted board, charcoal on steel
   vec3 pen = inkL > .5 ? uInks[0] : uInks[1]; pen = mix(pen, pen + c * vec3(.19, .15, .15) + vec3(.030, .016, .010) * inkL, inner * inkL);
   c = mix(c, pen, ink);
