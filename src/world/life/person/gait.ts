@@ -56,6 +56,8 @@ export class Gait {
 
   /** how high the hips can be when an ankle is so far away from below them, and so high */
   under(away: number, high: number): number { return high + Math.sqrt(Math.max(0.03, this.reach * this.reach - away * away)) }
+  /** Would the hips have to sink a good deal so that the leg still reaches an ankle there? Then the boot lets go */
+  tooFar(away: number, high: number): boolean { return this.under(away, high) < this.hip - 0.15 * this.k }
   /** How high the hips are in a walk: as high as both legs let them, so the body goes over the standing leg like over a stick */
   vault(u: number, v: number): number { const one = (q: number): number => { const [x, y] = this.walking(q % 1, Math.max(v, 0.3)); return this.under(x, y) }; return Math.min(this.hip - 0.008, softMin(one(u), one(u + 0.5)) - 0.004) }
   /** How high the body is in a run: lowest over the standing boot, highest in the middle of the flight. -1 .. 1 */
