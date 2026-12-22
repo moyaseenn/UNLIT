@@ -6,7 +6,7 @@ import type { World } from '../world/world'
 import type { Stand } from '../play/progress'
 import { ASIDE, quay } from './cold-open'
 import type { Game } from './game'
-import { meet } from './meet'
+import { early, meet } from './meet'
 import { lost } from './question'
 
 /** Papers pegged to a rope across the picture (world/hung.ts paints them). Arrow keys and Enter, or the mouse: every paper has a button that nobody sees. */
@@ -96,7 +96,7 @@ export async function front(g: Game, was: Stand | null = null): Promise<void> {
   await new Promise<void>(done => {
     const rope = new Rope(w, [
       { text: was ? 'Continue' : 'Play', go: () => { street(); sound.unlock(); void rope.away().then(() => { rope.leave(); done() }) } },
-      { text: 'Play together', go: () => { sound.unlock(); void rope.away().then(() => meet(g, rope.hung)).then(into => { if (into) { rope.leave(); street(); done() } else rope.back() }) } },
+      { text: 'Play together', go: () => { sound.unlock(); const typed = early(); void rope.away().then(() => meet(g, rope.hung, typed)).then(into => { if (into) { rope.leave(); street(); done() } else rope.back() }) } },
     ])
     g.rope = rope
     // somebody pressed Enter a moment before there was anything to press it on: that was meant for the first paper, and it's taken as soon as one has seen it hang there. An older one isn't, because by now they may want to play together

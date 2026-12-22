@@ -37,11 +37,23 @@ const WIDE = 14.2, HIGH = 4.4
 const plain = (words: string): string => words.replaceAll('-', ' ')
 
 /**
+ * Somebody knows what comes and types their name while the first papers are still falling. Those letters wait here until the paper with the line for them hangs there.
+ * What comes back stops it and says what they've typed.
+ */
+export function early(): () => string {
+  let said = ''
+  const key = (e: KeyboardEvent): void => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (e.key.length === 1) said += e.key; else if (e.key === 'Backspace') said = said.slice(0, -1) }
+  addEventListener('keydown', key, true)
+  return () => { removeEventListener('keydown', key, true); return said.trim() }
+}
+
+/**
  * True: into the town, with the other one or before them. False: back to the first picture. hung: the rope, and nothing hangs on it any more.
  * Whoever has played with somebody before goes back to them: their words still work, and new ones are only for somebody new.
+ * typed: what early() has kept. It's a name only when the paper with that line comes next, and not when a question comes first.
  */
-export async function meet(g: Game, hung: Hung | null): Promise<boolean> {
-  const t = g.together, last = Together.last
+export async function meet(g: Game, hung: Hung | null, typed: () => string = () => ''): Promise<boolean> {
+  const t = g.together, last = Together.last, first = last ? (typed(), '') : typed()
   if (last) {
     const here = t.state === 'together', who = (here && t.friendName) || last.who || 'your friend'
     const key = await ask(g, here ? `${who} is playing right now. Do you want to go there?` : `The last time you played with ${who}. Your words still work: ${plain(last.room).replaceAll(' ', '\u00a0')}.`, [['Enter', here ? `Go to ${who}` : `Go back to ${who}`], ['N', 'New words'], ['Esc', 'Back']])
@@ -50,10 +62,10 @@ export async function meet(g: Game, hung: Hung | null): Promise<boolean> {
     else if (t.state === 'together') return true // (they've found each other while we asked)
     else if (Together.room !== last.room) { t.leave(); t.again() }
   }
-  return page(g, hung, Together.last)
+  return page(g, hung, Together.last, first)
 }
 
-function page(g: Game, hung: Hung | null, last: Last | null): Promise<boolean> {
+function page(g: Game, hung: Hung | null, last: Last | null, first: string): Promise<boolean> {
   const t = g.together, box = document.createElement('div'), mine = Together.room || makeCode()
   box.className = 'meet'
   box.innerHTML = `<div class="paper"><svg></svg><div class="in">
@@ -115,7 +127,7 @@ function page(g: Game, hung: Hung | null, last: Last | null): Promise<boolean> {
   const watch = setInterval(tell, 200); if (hung) hung.laid = blink
   addEventListener('resize', draw); void document.fonts.ready.then(draw)
   if (!hung) box.animate([{ opacity: 0, transform: 'translateY(6vh)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3,1.3,.5,1)' })
-  ;(who.value ? typed : who).focus(); tell()
+  if (first && !who.value) { who.value = first.slice(0, who.maxLength); who.focus(); tell() } else { (who.value ? typed : who).focus(); tell() }
 
   let done: (into: boolean) => void = () => undefined
   const leave = (into: boolean): void => {

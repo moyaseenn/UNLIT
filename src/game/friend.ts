@@ -167,8 +167,12 @@ export class Friend {
     const go = (taken: Taken[], past: boolean, edge?: number): Spare | null => spare(x, floor, at, face > 0 ? 1 : -1, ledges, [...taken, ...boards], past, edge)
     // while we write there's one place that is in the picture for sure: right behind us, on the side where the sign hangs, so both laptops show the same
     const side = room ? (room.out > 0 ? room.to : room.from - 1.25) : 0, behind: Taken[] = [{ from: -1e6, to: side, who: [] }, { from: side + 1.25, to: 1e6, who: [] }]
+    // The end of a shelf where the answer hangs on the owner's other side: there's no place left that is anybody's own. They stand between the two of us then,
+    // three heads next to each other like on a family picture, and never inside us (house 1, after the second and the fourth light)
+    const mid = who && owner.length ? (who.along + b.x) / 2 : x, half = Math.abs(b.x - mid), holds = ledges.some(l => (l.lit || l.stone) && mid > l.x0 - 0.1 && mid < l.x1 + 0.1 && Math.abs(topAt(l, mid) - floor) < 0.35)
+    const between: Spare | null = half > 0.35 && half < 1 && holds ? { x: mid, turn: false } : null
     // on something as small as the board of a hoist they stand shoulder to shoulder
-    return (room ? go([...roomy, ...behind], true) : null) ?? go(roomy, false) ?? (room || lift ? go(roomy, true) : null) ?? go(close, !!room) ?? go([...owner, me(0.6, 0.6)], true, 0.12) ?? here
+    return (room ? go([...roomy, ...behind], true) : null) ?? go(roomy, false) ?? (room || lift ? go(roomy, true) : null) ?? go(close, !!room) ?? go([...owner, me(0.6, 0.6)], true, 0.12) ?? between ?? here
   }
 }
 const A = new Vector3(), B = new Vector3()
