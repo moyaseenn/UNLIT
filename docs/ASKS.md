@@ -386,3 +386,15 @@ And the cap is 82 percent now, not 80.
 > is that supposed to be there if not fix eveyr problen like this
 
 The picture (`docs/pictures/mo/pictures/26-bubble-corner.webp`): Marisol at The Crane says "This way. Come to my lamp." The bubble stands right beside Marisol, and where its tail meets the upper left corner a small square piece of paper sticks out with a black edge around it. Circled in the first picture, an arrow in the second.
+
+## 27. Tuesday, December 22, 2026, about 12:21 PM (pasted by Mo, the newest)
+
+"At 97 percent nobody starts anything new, but nobody stops in the middle either. Everybody who's still working on something keeps going after 97 until it's really finished and in the game. If somebody already put something away half done because of the limit, they pick it up again and finish it. This replaces everything I said before about stopping at 97.
+
+At 100 everything gets cut off, so start with what's closest to done, save after every piece, and be done with all of it, also the GitHub part, before 99.
+
+When everybody's finished, make the final file and open it like we would, completely new. Play the first house once alone and once like two people on two laptops, and fix what's broken.
+
+Then I need everything on GitHub and up to date. UNLIT isn't on there yet, so it gets its own private repo. Put everything in, the game, the notes, the research and what every helper made, so nothing is only on my laptop. Update the notes first, so it's clear what's done, what's left and how to start the game. Make sure there are no passwords or keys in there and no pictures from other games or artists, also not in the older versions. Then give me the one command I have to run.
+
+At the end tell me in a few short sentences what's in, what isn't, and which file we open tomorrow."
