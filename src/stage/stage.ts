@@ -247,7 +247,7 @@ export class Stage {
   get ordered(): boolean { return !!this.job }
   /** Where the values are going to hang, as long as there's no order. Nobody's words lie there, or the first lantern would come down behind them. */
   get rope(): Rect | null { return this.need.lamps && !this.big && !this.job ? this.plan.wire : null }
-  /** The order, pegged to the rope. null: it's pulled up. `like`: how it could look, as a little sign beside the words. An empty line on it is an empty board. */
+  /** The order, pegged to the rope. null: it's pulled up. `like`: how it could look, as a little sign beside the words. An empty line on it is a rod with no board. */
   order(text: string | null, like: string | null = null): void {
     this.next = { text, like }; this.runs = false // (nothing runs any more: it stays, whatever hangs beside it)
     if (this.job && this.job !== text && this.onBoard) { this.job = null; this.onBoard(); return }
@@ -256,7 +256,7 @@ export class Stage {
   /** The little sign beside the job, as it looks tonight. */
   like(text: string): void {
     const rows = text.split('\n')
-    this.slipWords.querySelectorAll('.like b').forEach((b, i) => { if (b.textContent !== rows[i]) b.textContent = rows[i] ?? '' })
+    this.slipWords.querySelectorAll('.like i').forEach((board, i) => { const row = rows[i]?.trim() ? rows[i]! : ''; if (board.textContent !== row) board.textContent = row })
   }
   /** The words of the next order are on the paper now. */
   private paper(): void {
@@ -267,8 +267,8 @@ export class Stage {
       this.slipWords.classList.toggle('beside', !!like)
       const job = document.createElement('div'), sign = document.createElement('div')
       job.className = 'job'; sign.className = 'like'; job.append(words(text))
-      for (const row of like?.split('\n') ?? []) { const b = document.createElement('b'); b.textContent = row; if (!row.trim()) b.className = 'none'; sign.append(b) }
-      sign.style.minWidth = `${((this.need.like?.wide ?? 0) * 0.6 + 1.4).toFixed(2)}em` // (as wide as on any night, so the paper never changes its size)
+      for (const row of like?.split('\n') ?? []) { const rod = document.createElement('b'), board = document.createElement('i'); board.textContent = row.trim() ? row : ''; rod.append(board); sign.append(rod) }
+      sign.style.minWidth = `${((this.need.like?.wide ?? 0) * 0.6 + 2.6).toFixed(2)}em` // (as wide as on any night, so the paper never changes its size)
       this.slipWords.replaceChildren(...(like ? [job, sign] : [words(text)]))
       this.slip.classList.remove('away')
       this.sheets()
@@ -451,6 +451,8 @@ export class Stage {
   }
 
   /** What hangs or lies on the page right now, apart from the sign: nobody's words may cover it. */
+  /** The board with the keys, when it's there. */
+  get plate(): Rect | null { const { el } = this.keys; return el.hidden || el.offsetWidth < 3 ? null : { x0: el.offsetLeft, y0: el.offsetTop, x1: el.offsetLeft + el.offsetWidth, y1: el.offsetTop + el.offsetHeight } }
   taken(): Keep[] {
     const all: Keep[] = [], add = (x: number, y: number, w: number, h: number, front = false): void => void (w > 2 && h > 2 && all.push({ x0: x, y0: y, x1: x + w, y1: y + h, front }))
     // where it ends up, not where it is while it's still swinging in
