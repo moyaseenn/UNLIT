@@ -5,7 +5,9 @@
 import type { Opener } from '../../content/town'
 import { shapeOf } from '../../world/shape'
 import { dialsOf, fill, spotsOf } from '../dials'
+import { onWall } from '../album'
 import type { Scene } from '../scene'
+import { toMoments } from '../script'
 
 export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promise<boolean> {
   const { stage, spec, host } = s
@@ -30,7 +32,11 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
     // Answers can overtake each other while a dial spins.
     if (mine < shown || s.signal.aborted) return
     shown = mine
-    const out = run.error ? '' : run.out.trimEnd()
+    // Git has one answer for each line, and the last one is what the dial changes.
+    const moments = s.album ? toMoments(run.trace) : []
+    const repo = moments.at(-1)?.repo
+    if (repo) s.album!.draw(repo, true)
+    const out = run.error ? '' : s.album ? onWall(moments.at(-1)?.screen ?? '') : run.out.trimEnd()
     host.board.got(out ? shapeOf(out, true) : null)
     if (run.error) s.glim('I cannot read that. Turn it on.', 'down')
     if (mine === asked && !run.error && out === o.goal.trimEnd()) done()
@@ -79,7 +85,8 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
     { key: '↓', label: 'less', run: () => turn(-1) },
     ...(dials.length > 1 ? [{ key: '→', label: 'the next dial', run: () => step(1) }] : []),
   ])
-  host.board.want(shapeOf(o.goal, true))
+  // Git's answers have very different sizes, so there is no outline to lay them on.
+  if (!s.album) host.board.want(shapeOf(o.goal, true))
   s.glim([spec.tell[0], o.ask].filter(Boolean).join(' '), 'down')
   try {
     await show()

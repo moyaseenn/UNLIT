@@ -436,7 +436,8 @@ function newer(p: Place): void {
 
 function building(p: Place, file: string): void {
   where = file
-  foreign = /^67-/.test(file)
+  // Git's houses are run by tests/git/houses.test.ts, with the game's own Git.
+  foreign = /^(67|git)-/.test(file)
   if (p.id !== file) no(`the file is called ${file} but the building says ${p.id}`)
   if (!road.some(d => d.lessons.includes(p.id)) && !houses.has(p.id)) no('not on the road')
   newer(p)
