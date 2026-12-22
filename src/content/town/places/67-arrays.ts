@@ -20,7 +20,7 @@ export const place: Place = {
     {
       task: {
         mode: 'body',
-        frame: 'System.out.println(«bells.length»);\nSystem.out.println(bells[«0»]);\nSystem.out.println(bells[«bells.length - 1»]);',
+        frame: 'System.out.println(«            »);\nSystem.out.println(bells[«     »]);\nSystem.out.println(bells[«                »]);',
         checks: [
           { setup: 'int[] bells = {5, 9, 4};', want: '3\n5\n4' },
           { setup: 'int[] bells = {2, 8, 6, 1};', want: '4\n2\n1' },
@@ -41,7 +41,7 @@ export const place: Place = {
         kind: 'toy',
         code: 'int[] bells = {4, 7, 2, 9};\nSystem.out.println("o".repeat(bells[{{0|0..3}}]));\nSystem.out.println("o".repeat(bells[{{0|0..3}}]));',
         goal: 'ooooooooo\nooooooo',
-        ask: 'The heaviest bell on top. The second heaviest below.',
+        ask: 'Heaviest bell on top, the next one below.',
       },
       tell: ['Each bell hangs on a numbered hook, and the numbers start at zero.', 'Four bells, and the last one hangs on hook three.'],
       scrap: {

@@ -40,5 +40,5 @@ export default defineConfig({
   cacheDir: join(out, 'vite'),
   plugins: [recorder()],
   worker: { format: 'iife' },
-  server: { host: '127.0.0.1', port: 4181, strictPort: true, hmr: false, watch: null, fs: { strict: true } },
+  server: { host: '127.0.0.1', port: Number(process.env.SOUND_PORT ?? 4181), strictPort: true, hmr: false, watch: null, fs: { strict: true } },
 })

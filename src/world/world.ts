@@ -569,9 +569,11 @@ export class World {
   }
   /** Everybody who is near throws shadows: us, the people. Animals and whoever else comes by say so themselves (ink.passers.here.push, once a picture). */
   private passing(under: number): void {
-    const here = this.ink.passers.here, g = this.kid.group.position, up = (p: Vector3, y: number): Vector3 => new Vector3(p.x, p.y + y, p.z); this.spot.visible = false
+    const here = this.ink.passers.here, g = this.kid.group.position, up = (p: Vector3, y: number): Vector3 => new Vector3(p.x, p.y + y, p.z), along = (p: Vector3): number => this.body.x + (p.x - g.x) * RIGHT.x + (p.z - g.z) * RIGHT.z
+    this.spot.visible = false
     here.push({ body: this.kid.group, s: this.body.x, at: up(g, 1), r: 1.2, feet: new Vector3(g.x, under, g.z), wide: 0.8 * Math.max(0.3, 1 - (g.y - under) * 0.2), own: { at: up(g, 0.62), r: 0.74, strong: Math.max(0, 1 - 2.2 * this.kid.sweep) } })
-    for (const f of this.folk) if (f.mesh.visible && f.at.distanceToSquared(g) < 260) here.push({ body: f.mesh, s: this.body.x + (f.at.x - g.x) * RIGHT.x + (f.at.z - g.z) * RIGHT.z, at: up(f.at, f.tall / 2), r: f.tall * 0.62, feet: f.at, wide: Math.max(0.75, f.shape.hip * 3.2) })
+    for (const f of this.folk) if (f.mesh.visible && f.at.distanceToSquared(g) < 260) here.push({ body: f.mesh, s: along(f.at), at: up(f.at, f.tall / 2), r: f.tall * 0.62, feet: f.at, wide: Math.max(0.75, f.shape.hip * 3.2) })
+    for (const p of this.places) if (p?.gulls && p.group.visible) for (const b of p.gulls.near(g)) here.push({ ...b, s: along(b.at) })
   }
   private view = new Frustum(); private lens = new Matrix4()
   private show(at: number, dt: number): void {

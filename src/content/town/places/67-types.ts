@@ -221,7 +221,7 @@ export const place: Place = {
         ],
         answers: ['int free = pies / 4;\nSystem.out.println(price * (pies - free));', 'double cost = (pies - pies / 4) * price;\nSystem.out.println(cost);'],
         wrong: [
-          { code: 'System.out.println(price * pies - pies / 4);', slip: 'takes one coin off for every free pie instead of the price of a pie' },
+          { code: 'System.out.println(price * pies - pies / 4);', slip: 'takes one coin off for every free pie, not what a pie costs' },
           { code: 'System.out.println(price * (pies - pies / 4.0));', slip: 'gives away a quarter of a pie to somebody who bought one' },
           { code: 'int cost = price * (pies - pies / 4);\nSystem.out.println(cost);', slip: 'puts half coins in a drawer for whole ones' },
         ],

@@ -214,15 +214,16 @@ export class Scene {
     if (where === 'down') this.aside(text, o)
   }
 
-  /** A long program leaves no room below it. Then the words go beside its last lines, or under the sign, and cover none of it. */
+  /** A long program leaves no room below it. Then the words go beside its last lines, or under the sign, and cover neither it nor the keys. */
   private aside(text: string, o: SayOptions): void {
     const { stage } = this
     const { u, w, h, nights, text: page } = stage.plan
     const e = stage.editor
     const lines = e.code.split('\n').length
-    const { offsetTop: top, offsetWidth: wide, offsetHeight: tall } = stage.glim.el
+    const { offsetTop: top, offsetLeft: left, offsetWidth: wide, offsetHeight: tall } = stage.glim.el
     const boxes = Array.from({ length: lines }, (_, i) => e.box(i + 1)).filter(b => b && b.y0 < page.y1)
-    if (!boxes.some(b => b!.y1 > top + u * 0.5)) return
+    const keys = stage.plan.keys, onKeys = top + tall > keys.y0 && left + wide > keys.x1 - u * 46
+    if (!onKeys && !boxes.some(b => b!.y1 > top + u * 0.5)) return
     const y0 = page.y1 - tall
     const edge = Math.max(page.x0, ...boxes.filter(b => b!.y1 > y0 - u).map(b => b!.x1)) + u * 4
     if (edge + wide < w - u) stage.glim.show(text, { x: edge - u * 3, y: y0 + tall / 2 }, { ...o, side: 'right', within: { x0: edge, y0, x1: w - u, y1: page.y1 } })

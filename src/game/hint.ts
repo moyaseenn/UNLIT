@@ -6,18 +6,21 @@ interface Hint { el: HTMLElement; at: () => V3 | null; on: boolean }
 export class Hints {
   readonly el = document.createElement('div')
   private list = new Map<string, Hint>()
+  /** a click on a hint is the key it shows, so a mouse can do whatever Enter can */
+  press: (code: string) => void = () => undefined
   constructor(parent: HTMLElement, private project: (p: V3) => { x: number; y: number }) { this.el.className = 'hud'; parent.append(this.el) }
 
   show(id: string, at: () => V3 | null, keys: string[], label = ''): void {
     let h = this.list.get(id)
     if (!h) {
       const el = document.createElement('div'); el.className = 'hint'
+      el.addEventListener('pointerdown', e => { if (!h!.on || !el.dataset.is?.startsWith('Enter|')) return; e.preventDefault(); e.stopPropagation(); this.press('Enter') })
       this.list.set(id, (h = { el, at, on: false })); this.el.append(el)
     }
     h.at = at
     const want = keys.join('+') + '|' + label
     if (h.el.dataset.is !== want) {
-      h.el.dataset.is = want
+      h.el.dataset.is = want; h.el.classList.toggle('can', want.startsWith('Enter|'))
       h.el.replaceChildren(...keys.map(k => { const c = document.createElement('span'); c.className = 'cap'; c.textContent = k; return c }), label)
     }
     h.on = true

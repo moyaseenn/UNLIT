@@ -146,7 +146,7 @@ export const bands: Record<IslandId, Band> = {
   cogwick: {
     island: 'cogwick', tonic: 164.814, mode: modes.nikriz, pace: 212, lilt: 0, room: 'foundry', tunes: tunes.cogwick, buildings: 24, trim: -6,
     parts: [
-      part('clock', 'shake', 1, 0, skin, 0, -3, 0.3, 0.22, ['x...x...x.....|x...x.....', 'x.X.x.X.x.X.X.|x.X.X.x.X.', 'xxX.xxX.xxX.X.|xxX.X.xxX.']),
+      part('clock', 'shake', 1, 0, skin, 0, -0.8, 0.3, 0.22, ['x...x...x.....|x...x.....', 'x.X.x.X.x.X.X.|x.X.X.x.X.', 'xxX.xxX.xxX.X.|xxX.X.xxX.']),
       part('qanun', 'tune', 1, 0, pluck('qanun'), 0, 0, -0.12, 0.26),
       part('pizz', 'bass', 2, 0.25, pluck('pizz'), -1, 0, 0.06, 0.12, ['1:2 3:2 4:3|1:3 3:2', '1:2 3:2 4 3 1|1 3 4 3:2', '1 1 3:2 4 3 w|1 1 3 4 w']),
       part('frame', 'heart', 3, 0.3, skin, 0, -1, 0, 0.18, ['D.......d.....|D.....d...', 'D...d...D.....|D.....D...']),
