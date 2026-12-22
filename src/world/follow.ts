@@ -24,6 +24,8 @@ const LOW = 0.6
 const EDGE = 8.5, SINK = 1.9
 
 const between = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v)
+/** v, but never further from 0 than most. It gets there softly, from FREE of the way on, so whatever is held back like this never lets go with a jerk */
+const FREE = 0.7, within = (v: number, most: number): number => { const a = Math.abs(v), k = most * FREE, w = most - k; return a <= k ? v : Math.sign(v) * (k + w * (1 - Math.exp((k - a) / w))) }
 
 /** Two springs in a row, worked out exactly for every step. It gets to its goal and never past it, and starts and stops without a kink. */
 export class Soft {
@@ -98,7 +100,7 @@ export class Follow {
     this.up.to(this.high(this.soon(b, ground, base)), UP, dt)
 
     this.down.to(two ? two.up : 0, WIDE, dt)
-    this.back.to(two ? two.back : 0, WIDE, dt)
+    this.back.to(two ? two.back : 0, two ? WIDE : LEAD, dt) // as quick as it comes back to her side, so she stays where she is in the picture
     this.note(b.x, b.y - base)
   }
 
@@ -116,7 +118,7 @@ export class Follow {
     const n = this.is, small = 1 - 0.34 * this.near.x // so much closer, so much less is in the picture
     n.back = this.back.x; n.near = this.near.x
     const edge = EDGE * small * (1 + n.back / this.dist) // and so much further back, so much more
-    n.s = between(this.along.x, x - edge, x + edge)
+    n.s = x + within(this.along.x - x, edge)
     n.lift = Math.min(this.up.x + this.down.x, this.high(h) + SINK * small + n.back * 0.3)
   }
 
