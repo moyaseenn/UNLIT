@@ -186,7 +186,7 @@ export class Game {
   /** Go to an island, as it was left, and stand somewhere on it. x and y in the metres of that place. */
   sail(id: IslandId, lot?: string, x?: number, y = 0): void {
     const w = this.world
-    this.spots.clear(); this.woken.clear(); this.hints.clear(); this.here = -1
+    this.spots.clear(); this.woken.clear(); this.waking = null; this.hints.clear(); this.here = -1
     // the words on the walls belong to the island we leave (world.open forgets them, but leaves them hanging)
     for (const all of (w as unknown as { answers: Map<number, ({ group: Object3D } | null)[]> }).answers.values()) for (const a of all) a?.group.removeFromParent()
     w.open(islands[id]())
@@ -194,7 +194,7 @@ export class Game {
     for (let i = 0; i < lots.length; i++) { const n = this.stands(i); if (n) w.light(i, n, false) }
     const to = lots.findIndex(l => l.id === lot), l = w.lot(Math.max(0, to))
     for (let i = to - 1; i < Math.max(0, to) + 3; i++) w.raiseLot(i)
-    this.wake()
+    for (const _ of this.rouse()); // (nobody sees the picture yet)
     const s = l.s + (x ?? -4.4), ground = w.island.strip.ground(s)
     w.put(s, Math.max(ground, l.y + y))
     for (const m of Object.values(extras)) for (const make of ['harbor', 'gates', 'visits', 'sites']) if (typeof m[make] === 'function') (m[make] as (g: Game) => void)(this)
@@ -224,7 +224,6 @@ export class Game {
     }
     w.settle()
   }
-  private wake(): void { this.waking = null; for (const _ of this.rouse()); }
   /** What a house said goes back up on its wall, as far as it is alight. The wall somebody is writing on stays theirs. */
   private hang(i: number): void { for (const _ of this.hanging(i)); }
   private *hanging(i: number): Generator<void, void> {

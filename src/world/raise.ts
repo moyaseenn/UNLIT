@@ -13,7 +13,7 @@ import { paintOf } from '../render/paint/colours'
 import { ownNumber } from '../render/paint/own'
 import { ready, renumber, type Ready } from './ready'
 import Beside from './raise.worker?worker&inline'
-import type { Answer, Ask } from './raise.worker'
+import type { Answer, Ask, What } from './raise.worker'
 
 /** The one helper, for all islands. null: this browser has none. */
 let helper: Worker | null | undefined, asks = 0
@@ -27,9 +27,9 @@ function beside(): Worker | null {
 }
 /** What the helper works on, what it has brought and nobody took yet, and what it couldn't do. By island and place. */
 const asked = new Map<string, Promise<void>>(), there = new Map<string, Ready>(), alone = new Set<string>()
-const key = (island: string, painted: boolean, i: number): string => `${island}${painted ? '' : ', plain'} ${i}`
-function ask(island: Island['id'], i: number, painted: boolean): Promise<void> {
-  const k = key(island, painted, i), was = asked.get(k); if (was || there.has(k) || alone.has(k) || !beside()) return was ?? Promise.resolve()
+const key = (q: What): string => ('thing' in q ? q.thing : `${q.island}${q.painted ? '' : ', plain'} ${q.i}`)
+function ask(q: What): Promise<void> {
+  const k = key(q), was = asked.get(k); if (was || there.has(k) || alone.has(k) || !beside()) return was ?? Promise.resolve()
   const id = ++asks, job = new Promise<void>(done => {
     waits.set(id, a => {
       asked.delete(k)
@@ -40,12 +40,17 @@ function ask(island: Island['id'], i: number, painted: boolean): Promise<void> {
       }
       done()
     })
-    helper!.postMessage({ id, island, i, painted } satisfies Ask)
+    helper!.postMessage({ ...q, id } satisfies Ask)
   })
   asked.set(k, job); return job
 }
-/** Places somebody will stand in front of in a moment, at the start of the game or after the ferry. Comes back when they're there, or after a while without them: then the game builds what's missing itself. */
-export const early = async (island: Island['id'], places: readonly number[], painted: boolean): Promise<void> => { await Promise.race([Promise.all(places.map(i => ask(island, i, painted))), new Promise(done => setTimeout(done, 20e3))]) }
+/** Places somebody will stand in front of in a moment, at the start of the game or after the ferry, and the sign over the roofs of the quay. Comes back when they're there, or after a while without them: then the game builds what's missing itself. */
+export async function early(island: Island['id'], places: readonly number[], painted: boolean): Promise<void> {
+  const all: What[] = [...(island === 'saltwick' && painted ? [{ thing: 'title' } as const] : []), ...places.map(i => ({ island, i, painted }))]
+  await Promise.race([Promise.all(all.map(ask)), new Promise(done => setTimeout(done, 20e3))])
+}
+/** Something the helper has drawn that isn't a place, if it's finished. Whoever takes it has it alone. */
+export function brought(thing: string): Ready | undefined { const r = there.get(thing); there.delete(thing); return r }
 
 /** How many places the helper has on its list at once: one it works on and one behind it, so it never waits for the next picture. */
 const LIST = 2
@@ -53,13 +58,13 @@ const LIST = 2
 export class Raiser {
   private half: { i: number; g: Generator<void, Built> } | null = null
   private readonly name: string
-  constructor(private island: Island, private painted: boolean) { this.name = key(island.id, painted, 0).slice(0, -1); for (const k of there.keys()) if (!k.startsWith(this.name)) there.delete(k) }
+  constructor(private island: Island, private painted: boolean) { this.name = key({ island: island.id, i: 0, painted }).slice(0, -1); for (const k of there.keys()) if (!k.startsWith(this.name)) there.delete(k) }
 
   /** The nearest place that's finished, or null while there is none. missing: every place that doesn't stand yet, the nearest first. ms: for how long the game may build by itself in this picture, where nobody helps. */
   next(missing: readonly number[], ms: number): [i: number, Ready] | null {
     const id = this.island.id; for (const k of there.keys()) if (k.startsWith(this.name) && !missing.includes(Number(k.slice(this.name.length)))) there.delete(k) // (somebody couldn't wait for that one, and the game has built it itself)
     for (const i of missing) { const r = this.take(i); if (r) return [i, r] }
-    if (beside()) for (const i of missing) { if (asked.size >= LIST) break; void ask(id, i, this.painted) }
+    if (beside()) for (const i of missing) { if (asked.size >= LIST) break; void ask({ island: id, i, painted: this.painted }) }
     const i = helper ? missing.find(i => alone.has(this.name + i)) : missing[0]; if (i === undefined) return null
     const r = this.some(this.half && missing.includes(this.half.i) ? this.half.i : i, ms); return r && [r[0], ready(r[1])]
   }

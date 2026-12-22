@@ -31,7 +31,7 @@ import { frontOf } from './fronts'
 import { TowerAnimals } from './life/tower'
 import { Gulls } from './birds'
 import type { Extra, Island } from './island'
-import { Raiser } from './raise'
+import { brought, Raiser } from './raise'
 import { geometry, solids, type Ready } from './ready'
 import { under } from './roost'
 import type { Halo, Notes } from './kit'
@@ -290,7 +290,7 @@ export class World {
     this.boats?.gone(); this.boats = new Boats(this)
     const inks = this.ink.ink.uSkyInk!.value as { set(h: string): { convertLinearToSRGB(): void } }[]
     island.sky.forEach((h, i) => inks[i]!.set(h).convertLinearToSRGB())
-    this.title?.dispose(); if (island.id === 'saltwick' && this.paint) this.title = new Title(this)
+    this.title?.dispose(); if (island.id === 'saltwick' && this.paint) this.title = new Title(this, brought('title'))
     this.ink.freshShadows()
   }
   /** Where the moon hangs for somebody looking from a pose, so far away from them. */

@@ -4,24 +4,25 @@
  * them, although paints get their numbers over there in another order.
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import type { Answer } from '../../src/world/raise.worker'
+import type { Answer, What } from '../../src/world/raise.worker'
 
 type Rows = [string, ArrayLike<number>, number, boolean][]
 const row = (r: Rows, name: string) => r.find(q => q[0] === name)![1]
-let ask: (island: 'saltwick' | 'deepwick', i: number) => Answer, ours: typeof import('../../src/world/ready') & typeof import('../../src/world/island') & typeof import('../../src/world/islands') & typeof import('../../src/render/paint/colours') & typeof import('../../src/render/paint/own')
+let ask: (q: What) => Answer, ours: typeof import('../../src/world/ready') & typeof import('../../src/world/island') & typeof import('../../src/world/islands') & typeof import('../../src/render/paint/colours') & typeof import('../../src/render/paint/own') & typeof import('../../src/world/title')
 
 beforeAll(async () => {
   let last: Answer | undefined; const there = { postMessage: (m: Answer) => { last = m } } as unknown as { onmessage(e: unknown): void }
-  vi.stubGlobal('self', there); await import('../../src/world/raise.worker'); ask = (island, i) => { there.onmessage({ data: { id: 1, island, i, painted: true } }); return last! }
+  vi.stubGlobal('self', there); await import('../../src/world/raise.worker'); ask = q => { there.onmessage({ data: { ...q, id: 1 } }); return last! }
   vi.resetModules() // from here on everything is loaded a second time, like on the page: its paints get their own numbers
-  const all = await Promise.all([import('../../src/world/ready'), import('../../src/world/island'), import('../../src/world/islands'), import('../../src/render/paint/colours'), import('../../src/render/paint/own')]); ours = Object.assign({}, ...all)
+  const all = await Promise.all([import('../../src/world/ready'), import('../../src/world/island'), import('../../src/world/islands'), import('../../src/render/paint/colours'), import('../../src/render/paint/own'), import('../../src/world/title')]); ours = Object.assign({}, ...all)
   for (const c of ['#123456', '#654321', '#3a5a7a']) ours.paint(c) // and somebody on the page asked for other paints first
 }, 170_000)
 
 describe('the helper beside the game', () => {
-  for (const [island, i] of [['saltwick', 5], ['saltwick', 6], ['saltwick', 9], ['saltwick', 2], ['deepwick', 5]] as const) it(`builds place ${i} of ${island} like the game does`, () => {
-    const a = ask(island, i); if ('error' in a) throw new Error(a.error)
-    const mine = ours.ready(ours.build(ours.islands[island](), i, true)), paints: number[] = [], owners: number[] = [], theirs = structuredClone(a.built)
+  const place = (island: 'saltwick' | 'deepwick', i: number) => [`builds place ${i} of ${island}`, { island, i, painted: true }, () => ours.build(ours.islands[island](), i, true)] as const
+  for (const [what, q, built] of [place('saltwick', 5), place('saltwick', 6), place('saltwick', 9), place('saltwick', 2), place('deepwick', 5), ['draws the sign over the roofs', { thing: 'title' }, () => ours.signOnRoofs()] as const]) it(`${what} like the game does`, () => {
+    const a = ask(q); if ('error' in a) throw new Error(a.error)
+    const mine = ours.ready(built()), paints: number[] = [], owners: number[] = [], theirs = structuredClone(a.built)
     for (const [name, n] of a.paints) paints[n] = ours.paintOf(name); for (const [name, n] of a.owners) owners[n] = ours.ownNumber(name)
     ours.renumber(theirs, paints, owners); expect(theirs.notes).toEqual({ ...mine.notes })
     for (const part of ['town', 'paint', 'marks'] as const) {
