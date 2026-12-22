@@ -72,7 +72,7 @@ export class Player {
     this.body = new Body(ink, flesh.geometry(), { bones: n, number: NUMBER[who], sheet: sheetOf(who, [148, 48, 38]), again: AGAIN, black: BLACK, joints, faces: [B.face], dial: 0.2 }); this.group.add(this.body.mesh)
     // the point of the hood is stiff felt, the scarf is loose wool, the cape is heavy cloth, and the lantern hangs on its ring
     this.tip = new Hanging(TIP[who].map(([c]) => [c[0], c[1], 0]), who === 'match' ? [1, 0.26, 0.17, 0.12] : [1, 0.16, 0.07, 0.035], 1.1); for (let i = 0; i < 3; i++) this.tip.tie(i, i + 1)
-    this.ends = ENDS[who].map(e => { const h = new Hanging(Array.from({ length: LINKS }, (_, j) => add(e.from, [0, -j * e.link, 0])), Array.from({ length: LINKS }, (_, j) => (j ? 0 : 1)), 3.0, 5); for (let j = 1; j < LINKS; j++) { h.tie(j - 1, j); if (j > 1) h.tie(j - 2, j, 0.75) } return h })
+    this.ends = ENDS[who].map(e => { const h = new Hanging(Array.from({ length: LINKS }, (_, j) => add(e.from, [0, -j * e.link, 0])), Array.from({ length: LINKS }, (_, j) => (j ? 0 : 1)), 5.5, 1.6); h.flag = e.link * (LINKS - 1); for (let j = 1; j < LINKS; j++) { h.tie(j - 1, j); if (j > 1) h.tie(j - 2, j, 0.75) } return h })
     const rows = CAPE[who].rows.length, stiff = who === 'match' ? [1, 0.55, 0.13, 0.055, 0.032, 0.022, 0.016] : [1, 0.5, 0.1, 0.035, 0.018, 0.011, 0.008, 0.007]
     this.cape = new Hanging(this.capeRest, this.capeRest.map((_, i) => stiff[Math.floor(i / COLUMNS)]!), who === 'match' ? 2.5 : 2.0, 0.55)
     for (let j = 0; j < rows; j++) for (let k = 0; k < COLUMNS; k++) { const i = j * COLUMNS + k; if (j) this.cape.tie(i - COLUMNS, i, 0.9); if (k && j) this.cape.tie(i - 1, i, 0.3); if (j > 1) this.cape.tie(i - 2 * COLUMNS, i, 0.72) }
@@ -95,7 +95,7 @@ export class Player {
     this.ran += v * dt; gait.short = startStep(this.ran, v); const start = (1 - gait.short) / 0.42 // the first steps are short and quick, and the whole body leans into them
     if (moves) this.phase = (this.phase + (v * dt) / (2 * gait.step(v))) % 1; else if (v <= 0.12 && !air) this.phase = 0.3
     if (air && !l.air) this.lead = Math.floor(this.phase * 2 + 0.6) % 2; this.airTime = air ? this.airTime + dt : 0
-    if (!air && l.air) { this.phase = this.lead ? 0.5 : 0; if (l.vy < -1.5) { this.low.v += Math.min(1.15, -l.vy / 13) * (v > 2 ? 7.5 : 11); this.nod.v -= Math.min(1, -l.vy / 13) * 150 } } // whoever comes down bends the knees, and the head follows a moment later
+    if (!air && l.air) { this.phase = this.lead ? 0.5 : 0; if (l.vy < -1.5) { const hard = Math.min(1.15, -l.vy / 14.3); this.low.v += hard * (v > 2 ? 7.5 : 11); this.nod.v -= Math.min(1, hard) * 150 } } // whoever comes down bends the knees, and the head follows a moment later
     if (air && !l.air && o.vy > 2) this.low.v -= 4
     const go = this.going, run = this.running, low = clamp(this.low.to(0, dt), -0.25, 1), crouch = Math.max(0, low), nod = this.nod.to(0, dt), breath = Math.sin(t * 1.75), still = (1 - go) * (1 - this.flying), wave = gait.bounce(this.phase, Math.max(v, 1))
     // along the street: forward in a run, far forward for a moment at the start, back when they brake
@@ -196,7 +196,13 @@ export class Player {
     this.group.rotation.set(0, o.yaw ?? 0, 0); this.group.updateMatrixWorld(true); const e = this.group.matrixWorld.elements, place: Bone = [e[0]!, e[4]!, e[8]!, e[12]!, e[1]!, e[5]!, e[9]!, e[13]!, e[2]!, e[6]!, e[10]!, e[14]!], body = chain(place, face), all: Bone[] = bones.map((b, i) => (i < B.lamp || (i >= B.face && i < B.end) ? chain(body, b) : b))
     const axes = (b: Bone): [V3, V3, V3] => [[b[0], b[4], b[8]], [b[1], b[5], b[9]], [b[2], b[6], b[10]]], turnedHead = axes(chain(face, head)), q = this.tip.p
     TIP[this.who].forEach(([c], i) => { const was = unit(sub(i < 3 ? tipRest[i + 1]! : tipRest[i]!, i < 3 ? tipRest[i]! : tipRest[i - 1]!)), is = unit(sub(i < 3 ? q[i + 1]! : q[i]!, i < 3 ? q[i]! : q[i - 1]!)), z: V3 = [0, 0, 1], zNow = turnedHead[2], r = lie(z, was), n = lie(zNow, is); all[B.tip + i] = chain(place, from(r, [c[0], c[1], 0], n, q[i]!)) })
-    this.ends.forEach((h, n) => { const link = ENDS[this.who][n]!, r = lie([0, 0, 1], [0, -1, 0]), across = turnedHead[2]; h.p.forEach((p, j) => { const d = unit(sub(h.p[Math.min(LINKS - 1, j + 1)]!, h.p[Math.max(0, j - 1)]!)); all[B.end + n * LINKS + j] = chain(place, from(r, add(link.from, [0, -j * link.link, 0]), lie(add([across[0] * 0.5, 1.3 * Math.abs(d[0]), 0.35], across, 1 - Math.abs(d[0]) * 0.8), d), p)) }) })
+    this.ends.forEach((h, n) => { // the end of the scarf. The wave that runs down it turns the wool a little on the way, so one sees its other side
+      const link = ENDS[this.who][n]!, r = lie([0, 0, 1], [0, -1, 0]), across = turnedHead[2]
+      h.p.forEach((p, j) => {
+        const d = unit(sub(h.p[Math.min(LINKS - 1, j + 1)]!, h.p[Math.max(0, j - 1)]!)), flies = Math.abs(d[0]), flat = unit(add([across[0] * 0.5, 1.3 * flies, 0.35], across, 1 - flies * 0.8)), twist = 0.85 * flies * Math.sin(h.beat - (j / (LINKS - 1)) * Hanging.BEHIND + 1.2)
+        all[B.end + n * LINKS + j] = chain(place, from(r, add(link.from, [0, -j * link.link, 0]), lie(add(mix3([0, 0, 0], flat, Math.cos(twist)), cross(d, flat), Math.sin(twist)), d), p))
+      })
+    })
     const lies = this.net(this.cape.p); this.cape.p.forEach((p, i) => { all[B.cape + i] = chain(place, from(this.capeLies[i]!, this.capeRest[i]!, lies[i]!, p)) })
     // ---- the lantern hangs from the end of the pole and swings like the heavy thing it is
     const [ring, weight] = this.rope.p as [V3, V3], off = sub(weight, ring), d = unit([-clamp(off[0], -0.25, 0.25), Math.max(-off[1], 0.3), -clamp(off[2], -0.07, 0.07)]), wide = unit([d[1], -d[0], 0]); this.lamp = all[B.lamp] = chain(place, bone(wide, d, unit(cross(wide, d)), ring)); this.light.set(...put(place, add(ring, d, -0.38))); this.body.pose(all)
