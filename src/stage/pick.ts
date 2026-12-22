@@ -17,7 +17,7 @@ export interface Ticket {
 export interface PickOptions {
   /** height of the letters */
   size: number
-  /** the one under the hand first */
+  /** the one under the hand first. -1: none yet, so nothing looks like the answer before somebody has chosen */
   start?: number
   onLook?(i: number): void
   signal: AbortSignal
@@ -104,8 +104,8 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
       if ((e.key === 'Enter' || e.key === ' ') && (e.repeat || performance.now() - since < 350)) void 0
       else if (n >= 1 && n <= els.length) end(n - 1)
       else if (['ArrowDown', 'ArrowRight', 's', 'd'].includes(e.key)) look(on + 1)
-      else if (['ArrowUp', 'ArrowLeft', 'w', 'a'].includes(e.key)) look(on - 1)
-      else if (e.key === 'Enter' || e.key === ' ') end(on)
+      else if (['ArrowUp', 'ArrowLeft', 'w', 'a'].includes(e.key)) look(Math.max(on, 0) - 1)
+      else if (e.key === 'Enter' || e.key === ' ') { if (on < 0) look(0); else end(on) }
       else return
       e.preventDefault()
       e.stopPropagation()
@@ -128,6 +128,6 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
         if (!layer.classList.contains('done')) end(i)
       })
     })
-    look(on)
+    if (on >= 0) look(on)
   })
 }

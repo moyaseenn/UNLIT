@@ -12,6 +12,7 @@
  * --every  a picture each time something new is said or shown, in the order a player sees them, as the game really draws them
  * --slip   first makes a mistake that the house knows by heart, on every floor, and asks Glim why until there's nothing left
  *          to ask. What Glim says is written into <out folder>/said.md
+ * --say    a picture of every sentence, once the paper it's on lies there: <house>-<light>-say-<number>-<who>.jpg
  * --with   something that looks over the player's shoulder in the page. What it leaves in window.heard goes to <house>-heard.json
  * The answers come out of the lessons themselves. A packed file has no lessons to read from outside, so
  * it takes the answers.json that a run on the server left in its folder.
@@ -61,7 +62,7 @@ const inPage = calm => {
     const scroller = e.view.scrollDOM.getBoundingClientRect()
     const lines = e.code.split('\n').map((text, i) => ({ text, i, b: text.trim() ? e.box(i + 1, text.length - text.trimStart().length) : null })).filter(l => l.b && l.b.y0 >= scroller.top - 2 && l.b.y1 <= scroller.bottom + 2)
     const over = []
-    for (const el of stage.el.querySelectorAll('.slip, .say, .machine, .scrap, .answer, .ticket, .keys button, .nights > *, .wire > *')) {
+    for (const el of [...stage.el.querySelectorAll('.slip, .machine, .scrap, .answer, .ticket, .keys button, .nights > *, .wire > *'), ...document.querySelectorAll('.says .say')]) {
       if (!show(el) || el.closest('.away') !== null && el.classList.contains('slip')) continue
       const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue
       over.push([el.className?.baseVal ?? el.className ?? el.tagName, r])
@@ -125,7 +126,7 @@ const inPage = calm => {
       x: w.body.x, y: w.body.y, on: !!w.body.on, level: g.book.level(id), island: w.island.id,
       prompts, tickets, answer: !!answer && !answer.readOnly, guess: !!guess && !guess.readOnly,
       code: st.editor.code, holes: st.editor.filled.length, fixed: st.editor.view.state.readOnly, focus: st.editor.view.hasFocus,
-      glim: st.glim.up ? st.glim.el.textContent : '', owner: st.owner.up ? st.owner.el.textContent : '',
+      glim: st.glim.up ? st.glim.text : '', owner: st.owner.up ? st.owner.text : '',
       machine: st.el.querySelector('.machine')?.hidden ? '' : st.el.querySelector('.machine')?.textContent ?? '',
       covered: !cover || st.el.classList.contains('away') || g.world.easel?.up > 0.02 ? [] : covered(st), // (a sign that is hauled up takes its code along)
     }
@@ -223,6 +224,14 @@ async function playHouse(browser, id) {
   /** Writes into the gaps, from the first to the last. */
   // Enter goes on to the next gap that is still empty, as the corner says. When they're all full already, Tab goes round.
   const gaps = async (texts, key = 'Enter') => { for (const [k, text] of texts.entries()) { if (k) await press(key); await page.keyboard.type(text, { delay: 8 }) } }
+  const said = new Set()
+  /** Waits until the paper lies there and can be read, and takes its picture the first time */
+  const sentence = async () => {
+    if (!has('say')) return
+    let q = null; for (const t = Date.now(); Date.now() - t < 3000; await wait(60)) { q = await page.evaluate(() => { const st = window.game.stage, by = [st.glim, st.owner, st.aside].find(b => b.up), s = by && document.querySelector('.says')?.showing?.(); return by && { text: by.text, who: by.voice, open: !!s && s.up && s.open && s.text === by.text } }); if (!q || q.open) break }
+    if (!q?.text || said.has(`${climb} ${q.text}`)) return
+    said.add(`${climb} ${q.text}`); await wait(150); await picture(`say-${String(said.size).padStart(2, '0')}-${q.who}`)
+  }
   const seen = new Set()
   const cover = async when => { for (const c of (await look(true)).covered) { const key = `${climb} ${c.replace(/\d+ dots/, '')}`; if (seen.has(key)) continue; seen.add(key); await wrong(`code covered ${when}`, c) } }
 
@@ -247,6 +256,8 @@ async function playHouse(browser, id) {
         const way = QUICK ? { ok: true, jumps: 'not tried' } : await page.evaluate(([h, c]) => window.reach(h, c), [id, climb]); climbs.push(way.ok ? `${way.jumps}${way.lift ? ' and a lift' : ''}` : 'no way')
         if (!way.ok) await wrong('no way up', `from ${way.from.map(v => v.toFixed(1)).join(', ')} the feet get ${way.high.toFixed(1)} m high, the next light is at ${way.need.toFixed(1)} m (${way.tried} jumps tried)`)
         await page.evaluate(([x, y, h]) => { const g = window.game, i = g.world.island.lots.findIndex(l => l.id === h), l = g.world.lot(i), f = g.world.island.lots[i].flip; g.world.put(l.s + x * f, l.y + y) }, [X, climb * H, id])
+        // whoever lives here climbs ahead of you. With --say they have to be there, or their words come from below
+        if (has('say')) for (const t = Date.now(); Date.now() - t < 12000 && !(await page.evaluate(h => { const w = window.game.world, i = w.island.lots.findIndex(l => l.id === h), o = w.places[i]?.owner, was = o?.was; if (!o) return true; o.was = `${o.at.x.toFixed(2)} ${o.at.y.toFixed(2)}`; return Math.abs(o.at.y - w.body.y) < 1 && was === o.was }, id)); ) await wait(350)
       }
       s = await until(q => q.open || q.busy || q.on, 4000, 'never stood on the ledge')
       for (let k = 0; k < 12 && !s.busy; k++) { await press('Enter'); await wait(180); s = await look() }
@@ -269,29 +280,29 @@ async function playHouse(browser, id) {
         const can = label => s.prompts.some(p => p.includes(label))
 
         if (s.tickets.length) {
-          await wait(260); await cover('by the tickets')
+          await wait(260); await sentence(); await cover('by the tickets')
           const n = step.kind === 'leap' ? s.tickets.indexOf(step.right) : 0
           if (n < 0) await wrong('the small game', `none of the tickets says ${JSON.stringify(step.right)}: ${JSON.stringify(s.tickets)}`)
           await press(String(Math.max(0, n) + 1)); await wait(250)
         } else if (s.answer) {
-          await wait(200); await cover('by the slip you write on')
+          await wait(200); await sentence(); await cover('by the slip you write on')
           await page.keyboard.type('1', { delay: 15 }); await press('Enter'); await wait(250)
         } else if (s.guess) {
-          await cover('while guessing')
+          await sentence(); await cover('while guessing')
           if (++round > 3) throw new Trouble(`the small game took none of my answers (${step.right})`)
           await press('Meta+a'); await press('Backspace')
           for (const [k, row] of String(step.right).split('\n').entries()) { if (k) await press('Enter'); await page.keyboard.type(row, { delay: 6 }) }
           await press('Enter'); await wait(300)
         } else if (can('Try that night')) {
-          await cover('in the small game')
+          await sentence(); await cover('in the small game')
           if (++round > 4) throw new Trouble(`the small game took none of my answers (${step.right})`)
           await page.keyboard.type(String(step.right), { delay: 10 }); await press('Enter'); await wait(300)
         } else if (can('This one')) {
-          await cover('in the small game')
+          await sentence(); await cover('in the small game')
           if (++round > 4) throw new Trouble('the small game never took the right line')
           await press('ArrowUp', step.lines); await press('ArrowDown', step.right); await wait(80); await press('Enter'); await wait(300)
         } else if (can('more') && can('less')) {
-          await cover('in the small game')
+          await sentence(); await cover('in the small game')
           if (!step.to) throw new Trouble(step.wrong)
           for (const [k, to] of step.to.entries()) { if (k) await press('ArrowRight'); const d = to - step.from[k]; for (let j = 0; j < Math.abs(d); j++) { await press(d > 0 ? 'ArrowUp' : 'ArrowDown'); await wait(40) } }
           // the first answer has to wait until Python is there
@@ -304,7 +315,7 @@ async function playHouse(browser, id) {
             await cover('after a run that failed')
             if (++ran >= step.answers.length || ran > 3) throw new Trouble('no right answer was accepted')
           }
-          await cover('before writing')
+          await sentence(); await cover('before writing')
           if (has('slip') && step.slip && !slipped) {
             slipped = true
             if (step.holes) await gaps(step.slip.gaps); else await typeCode(page, step.slip.code)
@@ -315,11 +326,11 @@ async function playHouse(browser, id) {
             await wait(500); s = await look()
             if (s.level > before) throw new Trouble(`a mistake was taken for right: ${JSON.stringify(typed)}`)
             const ladder = [s.glim]
-            await cover('after a mistake'); await picture('slip-1')
+            await sentence(); await cover('after a mistake'); await picture('slip-1')
             for (let k = 2; k < 6; k++) {
               const key = (await look()).prompts.find(p => /Why|What helps|What was|words/.test(p)); if (!key) break
               await page.evaluate(l => [...document.querySelectorAll('.keys button')].find(b => b.textContent === l)?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })), key); await wait(700)
-              ladder.push(`${key.replace(/^W(?=[A-Z])/, '')} ${(await look()).glim}`); await cover('while Glim explains a mistake'); await picture(`slip-${k}`)
+              ladder.push(`${key.replace(/^W(?=[A-Z])/, '')} ${(await look()).glim}`); await sentence(); await cover('while Glim explains a mistake'); await picture(`slip-${k}`)
             }
             appendFileSync(`${out}/said.md`, `\n**${id}, ${LIGHT[climb]}**, the house knows it as "${step.slip.says}"\n\n\`\`\`\n${typed}\n\`\`\`\n${ladder.map(l => `- ${l}`).join('\n')}\n`)
             if (step.holes > 1) { await press('Tab'); await press('Shift+Tab', step.holes); await wait(100) } else if (step.holes) { await press('End'); await press('Backspace', 60) }
@@ -336,8 +347,8 @@ async function playHouse(browser, id) {
           wrote = true; typedAt = Date.now()
           await press('Meta+Enter')
           await until(q => !q.prompts.some(p => p.includes('Light it')), 2500, 'running it did nothing')
-        } else if (can('Climb it') || can('Go on')) {
-          await cover(can('Go on') ? 'while Glim explains' : 'when it is lit')
+        } else if (can('Climb it') || can('Light the big lamp') || can('Go on')) {
+          await sentence(); await cover(can('Go on') ? 'while Glim explains' : 'when it is lit')
           await wait(400); await press('Enter'); await wait(150)
         } else {
           if (!has('calm') && Date.now() - quiet > (QUICK ? 140 : 260)) { quiet = Date.now(); await press('Shift') }

@@ -132,7 +132,6 @@ export class Floor extends Desk {
     host.board.solid(false)
     host.board.want(null) // and with it goes what was said
     stage.glim.hide()
-    stage.glim.el.hidden = true // at once: the next program is longer and already on its way
     stage.code.classList.remove('fixed')
     return well
   }
@@ -440,7 +439,7 @@ export class Floor extends Desk {
     }
     stage.listening = true
     this.s.owner(spec.done)
-    await this.s.stay('Climb it')
+    await this.s.stay(host.then ?? 'Climb it')
   }
 
   /** Every window shut again but the first two, or everybody back in the queue. */

@@ -17,9 +17,10 @@ export async function leap(s: Scene, o: Extract<Opener, { kind: 'leap' }>): Prom
     host.sound(ok ? 'right' : 'wrong')
     stage.glim.hide()
   } else {
-    // First what it's about, until it has been read, and then the question with its cards.
-    if (spec.tell[0]) { s.glim(spec.tell[0]); await s.stay() }
-    ok = await choices(s, 'Which one will be on the sign?', [...o.planks], o.right, o.code.length)
+    // First what it's about, until it has been read, and then the question with its cards. Cards without a question are only cards.
+    const tell = spec.tell[0] ?? '', ask = tell.includes('?') ? tell : s.album ? 'What will Git say?' : 'What will the sign say?'
+    if (tell && tell !== ask) { s.glim(tell); await s.stay() }
+    ok = await choices(s, ask, [...o.planks], o.right, o.code.length)
   }
   const demo = await s.until(s.demo(o.code))
   // Git says more than fits on a plank, so its own answer comes without an outline.
