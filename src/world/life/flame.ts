@@ -76,6 +76,7 @@ export interface Tell {
   /** what it looks at, from its own eyes: right and up, -1 to 1 */ look?: P
   /** the wind that gets to it, metres a second */ wind?: Vector3
   /** in the glass of a lantern no wind gets to it and its air comes along with it. up: which way the lantern hangs */ up?: Vector3
+  /** how big that glass is: from the wick up to the iron roof, half as wide as it is at its ends and in the middle, half as wide as the roof is, in metres. Without it nothing holds the flame in */ glass?: readonly [number, number, number, number]
   /** so many metres of glass or iron are between it and us: it shines through them */ behind?: number
   /** it is talking: 0 to 1, how far its mouth is open right now */ talk?: number
   /** it was put somewhere else, it didn't move there */ put?: boolean
@@ -123,10 +124,12 @@ export class Fire {
     for (const p of this.past) p[2] += dt; this.past.unshift([nx, ny, 0]); while (this.past.length > 2 && this.past[this.past.length - 1]![2] > 0.6) this.past.pop()
     const jolt = old ? [clamp(nx - old[0], -3, 3), clamp(ny - old[1], -3, 3)] : [0, 0], size = Math.sqrt(S / 0.3)
     this.sway.v -= (jolt[0]! / size) * (glass ? 0.7 : 1.6); this.stretch.v -= (jolt[1]! / size) * (glass ? 1.1 : 2.6)
-    const q = clamp(this.stretch.to(0, dt), -0.4, 0.5), sway = clamp(this.sway.to(0, dt), -0.5, 0.5)
+    const q = clamp(this.stretch.to(0, dt), -0.4, glass ? 0.16 : 0.5), sway = clamp(this.sway.to(0, dt), -0.5, 0.5)
 
     // ---- the gas: how fast it rises, and what it meets on the way
     const rises = 1.25 * size, takes = S / rises, then = (t: number): P => { const p = this.past; for (let i = 1; i < p.length; i++) if (p[i]![2] >= t) { const a = p[i - 1]!, b = p[i]!, u = clamp((t - a[2]) / Math.max(1e-4, b[2] - a[2])); return [mix(a[0], b[0], u), mix(a[1], b[1], u)] } const z = p[p.length - 1]!; return [z[0], z[1]] }
+    // a lantern that leans towards us or away from us looks shorter, and the flame in it with it
+    const long = glass ? Math.max(0.5, Math.hypot(o.up!.dot(RIGHT), o.up!.dot(UP))) : 1, leans = glass ? o.up!.dot(BACK) : 0
     const up: P = glass ? unit(o.up!.dot(RIGHT), o.up!.dot(UP)) : [0, 1], blown: P = o.wind && !glass ? [o.wind.dot(RIGHT) * 0.24, o.wind.dot(UP) * 0.24] : [0, 0]
     const look = o.look ?? [0, 0], lx = this.eye[0].to(clamp(look[0], -1, 1), dt), ly = this.eye[1].to(clamp(look[1], -1, 1), dt), ways: P[] = [], hard: number[] = []
     for (const s of AT) { const v = glass ? [0, 0] : then(s * takes * 1.15), x = up[0] * rises + blown[0] * (0.4 + s) - v[0]! + lx * f.lean * rises * 0.34 * s, y = up[1] * rises + blown[1] - v[1]!; hard.push(Math.hypot(x, y) / rises); const d = unit(x, y), b = ways[ways.length - 1]; ways.push(b ? unit(mix(b[0], d[0], 0.46), mix(b[1], d[1], 0.46)) : d) }
@@ -135,7 +138,7 @@ export class Fire {
     // ---- its beat: three fifths of it rising, two fifths falling back, and never quite the same twice
     const rate = (1.68 / Math.sqrt(0.6 * S)) * 0.78 * f.rate * (1 + 0.16 * Math.sin(this.clock * 0.9 + this.seed * 9)), before = Math.floor(this.beats + 0.42); this.beats += dt * rate
     const phase = this.beats % 1, puff = phase < 0.6 ? -Math.cos((Math.PI * phase) / 0.6) : Math.cos((Math.PI * (phase - 0.6)) / 0.4), how = f.beat * (0.7 + 0.6 * chance(Math.floor(this.beats)))
-    const grow = f.tall * (1 + how * puff) * (1 + q) * longer, high = S * Math.max(0.3, grow), belly = (S * 0.27 * f.wide) / Math.max(0.5, (1 + how * puff) * (1 + q) * longer ** 0.3), shake = f.shiver * Math.sin(this.clock * 61) * 0.012 * S
+    const grow = f.tall * (1 + how * puff) * (1 + q) * longer, high = S * Math.max(0.3, grow) * long, belly = (S * 0.27 * f.wide) / Math.max(0.5, (1 + how * puff) * (1 + q) * longer ** 0.3), shake = f.shiver * Math.sin(this.clock * 61) * 0.012 * S
 
     // ---- the spine: from the foot along the gas, a slow wave runs up it, and at rest its tip curls over like the point of a hood
     const thick = AT.map((s, i) => belly * mix(STANDS[i]!, FLIES[i]!, fly) * (1 + how * 1.5 * Math.sin(TAU * (phase - s * 0.9)) * soft(0.25, 0.6, s)))
@@ -191,6 +194,7 @@ export class Fire {
         // It comes out of the bright middle, so nobody sees where it begins. Shoulder, elbow, wrist, then a hand like a mitten: one flame, wide in the palm, whose tip licks up, and a small one for the thumb
         const p0 = go(at.p, beside, side * at.r * 0.5), p1 = go(p0, dir(lift), L * 0.045 + at.r * 0.42), p2 = go(p1, dir(lift + bend), L * 0.078), h = lift + bend * 1.15
         const finger = (turn: number, up: number): P => { const d = dir(h + turn); return unit(mix(d[0], at.d[0], up), mix(d[1], at.d[1], up)) }, palm = go(p2, finger(0, mix(0.12, 0.02, to)), L * mix(0.05, 0.065, to)), curl = finger(0.25 + 0.2 * flick, mix(0.5, 0.05, to))
+        if (o.glass) { const most = o.glass[2] * 0.88; for (const p of [p1, p2, palm]) { const out = p[0] * up[1] - p[1] * up[0], over = Math.abs(out) - most; if (over > 0) { p[0] -= up[1] * over * Math.sign(out); p[1] += up[0] * over * Math.sign(out) } } }
         n = ARMS_AT + i * ARM; put(p0, p1, r * 0.062, r * 0.036, 0, 0.42); put(p1, p2, r * 0.036, r * 0.034, 0.42, 0.62)
         put(p2, palm, r * 0.034, r * mix(0.05, 0.036, to), 0.62, 0.8); put(palm, go(palm, curl, L * mix(0.088, 0.12, to) * (1 + 0.12 * flick)), r * mix(0.05, 0.036, to), 0, 0.8, 1.1); put(p2, go(p2, finger(bend >= 0 ? 0.95 : -0.95, 0.35), L * mix(0.075, 0.045, to)), r * 0.027, 0, 0.62, 1.02)
       }
@@ -200,7 +204,7 @@ export class Fire {
     const seat = on(mix(0.385, 0.16, fly)), slant = this.tilt.to(clamp(-Math.atan2(seat.d[0], Math.max(0.2, seat.d[1])) * 0.4, -0.42, 0.42), dt), m = S * 0.1
     this.blinks -= dt; if (this.blinks < 0) { this.lid = 1; this.blinks = chance(this.clock * 17) < 0.2 ? 0.16 : 1.8 + chance(this.clock * 13) * 3.4 } this.lid = Math.max(0, this.lid - dt * 6.5)
     const shut = Math.sin(Math.min(1, this.lid) * Math.PI), eyes = f.eyes * (1 - shut)
-    ;(u.uFoot!.value as Vector3).copy(o.at); u.uNear!.value = o.behind ?? 0; (u.uRight!.value as Vector3).copy(RIGHT); (u.uUp!.value as Vector3).copy(UP); (u.uBox!.value as Vector4).set(box[0]! - m, box[1]! - m, box[2]! + m, box[3]! + m)
+    ;(u.uFoot!.value as Vector3).copy(o.at); u.uNear!.value = (o.behind ?? 0) / long; (u.uAxis!.value as Vector3).set(up[0], up[1], leans / long); { const g = o.glass, r = u.uRoom!.value as Vector4; if (g) r.set(g[3] * 0.8 * Math.max(0, -leans) - 0.02, g[0] * long - g[3] * Math.max(0, leans), g[1], g[2]); else r.set(0, 0, 0, 0) } (u.uRight!.value as Vector3).copy(RIGHT); (u.uUp!.value as Vector3).copy(UP); (u.uBox!.value as Vector4).set(box[0]! - m, box[1]! - m, box[2]! + m, box[3]! + m)
     const flow = on(0.5), way = unit(flow.p[0] - seat.p[0] + seat.d[0] * S * 0.2, flow.p[1] - seat.p[1] + seat.d[1] * S * 0.2)
     ;(u.uBody!.value as Vector4).set(S, belly, this.seed, Math.floor(this.clock * 12) / 12); (u.uFlow!.value as Vector4).set(way[0], way[1], clamp(f.cold), f.shine)
     ;(u.uHead!.value as Vector4).set(seat.p[0], seat.p[1], Math.cos(slant), Math.sin(slant)); (u.uEyes!.value as Vector4).set(eyes, eyes, lx + fly * clamp(nx, -1, 1) * 0.5, ly)

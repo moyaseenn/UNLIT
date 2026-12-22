@@ -6,6 +6,7 @@ import { BREEZE, gust } from '../physics/wind'
 import { haloMesh } from '../world/extras'
 import { shade } from '../world/figures'
 import type { Halo } from '../world/kit'
+import { Housed } from '../world/life/flame-glim'
 import { Player } from '../world/life/player/player'
 import type { Who } from '../world/life/player/shape'
 import { useStrip, yawAt } from '../world/strip'
@@ -23,6 +24,8 @@ export interface Room { from: number; to: number; out: 1 | -1 }
 
 export class Friend {
   private kid: Player
+  /** the flame that lives in their lantern */
+  private fire: Housed
   private mat
   private under
   private halo
@@ -43,10 +46,10 @@ export class Friend {
   at: { x: number; y: number } | null = null
 
   constructor(private w: World) {
-    this.kid = new Player(w.ink, 'drop'); this.mat = w.ink.worldMaterial(true); this.under = shade(this.mat, 0.34)
+    this.kid = new Player(w.ink, 'drop'); this.fire = new Housed(w.ink); this.mat = w.ink.worldMaterial(true); this.under = shade(this.mat, 0.34)
     const h: Halo = { p: [0, 0, 0], zone: 99, size: 2, power: 1.25, tint: 0 }
     this.halo = haloMesh([h], w.ink.halo); this.halo.renderOrder = 5
-    w.scene.add(this.kid.group, this.under, this.halo); this.show(false)
+    w.scene.add(this.kid.group, this.fire.group, this.under, this.halo); this.show(false)
   }
   /** is there anything to see yet? */
   get drawn(): boolean { return this.kid.group.visible }
@@ -65,7 +68,7 @@ export class Friend {
   }
 
   private see(on: boolean): void {
-    this.kid.group.visible = this.halo.visible = on; this.under.visible = on && !this.w.paint
+    this.kid.group.visible = this.fire.group.visible = this.halo.visible = on; this.under.visible = on && !this.w.paint
     if (!on) { this.own.set(0, -999, 0, 0.01); this.shine() }
   }
   private shine(): void { (this.w.ink.shared.uOther?.value as Vector4 | undefined)?.copy(this.own) }
@@ -90,7 +93,7 @@ export class Friend {
     g.position.set(f.x + f.tz * lane, up, f.z - f.tx * lane)
     const zone = strip.lotAt(s).i, cam = this.w.camera
     k.update(dt, this.w.clock, { v: this.vx + (dt > 0 ? step / dt : 0), vy: rides ? 0 : this.vy, air: by > 0.5 && by < 1.5, rope: by > 1.5 && by < 2.5, line: by > 2.5, dir: face > 0 ? 1 : -1, raise: raise ? 1 : 0, yaw, wind: BREEZE * gust(s, this.w.clock) })
-    const p = k.light; k.lit({ zone, camera: cam, s, z: lane, ground })
+    this.fire.update(dt, cam, k.lamp, Math.max(-1, Math.min(1, this.vx / 3))); const p = k.light.copy(this.fire.light); k.lit({ zone, camera: cam, s, z: lane, ground })
     this.under.position.set(g.position.x, held ? up : ground, g.position.z); this.under.rotation.y = yaw
     // the glow hangs behind the lantern and behind them, so it never lies over a face
     const c = this.halo.geometry.getAttribute('aC'); A.copy(p).sub(cam.position); A.setLength(Math.max(0.75, B.copy(g.position).sub(cam.position).length() - A.length() + 0.6)).add(p)

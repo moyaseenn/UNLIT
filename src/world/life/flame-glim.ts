@@ -12,6 +12,8 @@ export interface Lamp { wick: Vector3; up: Vector3 }
 
 /** how high it stands in the glass, and how far under the lantern's ring its wick is (the glass goes from .2 to .535 under it, player/shape.ts) */
 const IN = 0.3, WICK = -0.527, GLASS = 0.175
+/** the inside of the lantern (player/shape.ts): from the wick to its roof, the glass at its ends and in the middle, the roof's edge */
+const INSIDE = [0.31, 0.126, 0.158, 0.196] as const
 /** A lantern hangs as a bone (flesh.ts): its ring is at 0, y goes up from the glass to the ring. */
 export function wickOf(b: readonly number[], out: Lamp): Lamp { out.up.set(b[1]!, b[5]!, b[9]!); out.wick.set(b[3]!, b[7]!, b[11]!).addScaledVector(out.up, WICK); return out }
 
@@ -31,8 +33,8 @@ class Rider {
   update(dt: number, wick: Vector3, goes: number, see: [number, number] | null, near: number, fire: Fire): void {
     if (this.fresh || this.was.distanceTo(wick) > 1.5) { this.was.copy(wick); this.slow.set(0, 0, 0); this.fresh = false }
     C.copy(wick).sub(this.was).divideScalar(Math.max(dt, 1e-3)); this.was.copy(wick); this.slow.lerp(C, Math.min(1, dt * 3)); const now = C.distanceTo(this.slow)
-    this.rough += (now - this.rough) * Math.min(1, dt * 4); this.holds = this.rough > (this.holds ? 0.55 : 0.95)
-    if (now > 4 && this.fright <= 0) { this.fright = 0.7; fire.kick(-0.5) }
+    this.rough += (now - this.rough) * Math.min(1, dt * 4); this.holds = this.rough > (this.holds ? 0.7 : 1.4) // (running is 2 to 4, landing after a jump 12)
+    if (now > 11 && this.fright <= -0.8) { this.fright = 0.7; fire.kick(-0.5) }
     if (near < 0.32 && this.fright <= -1.5) { this.fright = 0.45; fire.kick(-0.35) } // a moth bumps against the glass
     this.fright -= dt; this.idle = this.holds || goes || see ? 0 : this.idle + dt; this.hello -= dt; if (this.idle > 9) { this.idle = -14 - 10 * Math.random(); this.hello = 1.5 }
     this.next -= dt; if (this.next < 0) { this.next = 1.1 + Math.random() * 2.6; this.at = Math.random() < 0.45 ? [0, 0] : [Math.random() * 1.6 - 0.8, Math.random() * 0.9 - 0.35] }
@@ -51,7 +53,7 @@ export class Housed {
   constructor(ink: Ink, seed = 0.62) { this.fire = new Fire(ink, seed); this.group = this.fire.group }
   /** lamp: her lantern as it hangs (Player.lamp). goes: which way she walks, -1 to 1. mood: what it feels, 'proud' when she has lit something. Without one it does what a flame in a lantern does */
   update(dt: number, camera: PerspectiveCamera, lamp: readonly number[], goes = 0, mood?: Mood): void {
-    wickOf(lamp, this.lamp); this.rider.update(dt, this.lamp.wick, goes, null, 9, this.fire); this.fire.update(dt, { camera, at: this.lamp.wick, high: IN, mood: mood ?? this.rider.mood, look: this.rider.look, up: this.lamp.up, behind: GLASS }); this.light.copy(this.fire.light)
+    wickOf(lamp, this.lamp); this.rider.update(dt, this.lamp.wick, goes, null, 9, this.fire); this.fire.update(dt, { camera, at: this.lamp.wick, high: IN, mood: mood ?? this.rider.mood, look: this.rider.look, up: this.lamp.up, behind: GLASS, glass: INSIDE }); this.light.copy(this.fire.light)
   }
   dispose(): void { this.fire.dispose() }
 }
@@ -122,10 +124,10 @@ export class Glim {
     const inside = this.is === 'in' || this.is === 'crouch', wants = this.is === 'crouch' || this.is === 'out' || this.is === 'home' ? 1 : 0
     const away = this.is === 'there' ? 1 : this.is === 'out' ? Math.min(1, this.t / this.long) : this.is === 'home' ? 1 - Math.min(1, this.t / this.long) : 0, near = away * (o.board ? 1 : 0.35); this.gone += (away - this.gone) * Math.min(1, dt * 14); this.bare = this.gone * (o.board ? 1 : 0.4); this.halo[0] = 2.3 - 1.15 * near; this.halo[1] = 1.4 - 0.65 * near
     this.raise += (wants - this.raise) * Math.min(1, dt * (wants ? 30 : 5))
-    this.fire.update(dt * Math.min(3, Math.max(1, e.speed * 0.4)), { camera: cam, at: this.at, high: this.high, mood, look, wind: o.wind, up: inside ? o.lamp.up : undefined, behind: GLASS * smooth(Math.min(1, Math.max(0, 1.6 - this.at.distanceTo(wick) / 0.24))), talk: e.talk, put, room: this.is === 'there' ? (e.room / o.high) * 2 * tan * this.deep : undefined })
+    this.fire.update(dt * Math.min(3, Math.max(1, e.speed * 0.4)), { camera: cam, at: this.at, high: this.high, mood, look, wind: o.wind, up: inside ? o.lamp.up : undefined, glass: inside ? INSIDE : undefined, behind: GLASS * smooth(Math.min(1, Math.max(0, 1.6 - this.at.distanceTo(wick) / 0.24))), talk: e.talk, put, room: this.is === 'there' ? (e.room / o.high) * 2 * tan * this.deep : undefined })
     // its spark runs as along a fuse, and the light on the wood goes with it: the line it is reading is the bright one
     const runs = this.is === 'there' && !!e.spark; if (runs) this.spark.update(dt, { camera: cam, at: place(this.tip, e.spark!), high: goal * 0.36, mood: 'wide', put: !this.runs, trail: true, wind: D.set(m[0]!, m[1]!, m[2]!).multiplyScalar(-5.5) }); this.spark.group.visible = this.runs = runs; this.along += ((runs ? 1 : 0) - this.along) * Math.min(1, dt * 9)
-    this.ember.group.visible = !inside; if (!inside) this.ember.update(dt, { camera: cam, at: wick, high: 0.05 + 0.006 * Math.sin(this.clock * 5), mood: 'calm', up: o.lamp.up })
+    this.ember.group.visible = !inside; if (!inside) this.ember.update(dt, { camera: cam, at: wick, high: 0.05 + 0.006 * Math.sin(this.clock * 5), mood: 'calm', up: o.lamp.up, behind: GLASS, glass: INSIDE })
     this.glass += ((inside ? 1 + 0.3 * this.flare : 0) - this.glass) * Math.min(1, dt * 16); this.bright = this.fire.bright * (1 + 0.1 * this.flare) * (1 + 0.8 * this.gone)
     // on the board the light stands a bit further out than the flame, so it falls on the wood and doesn't only graze it
     this.light.copy(this.fire.light); if (this.along > 0.01) this.light.lerp(this.spark.light, 0.7 * this.along); this.glow.copy(this.light); if (!inside && o.board) this.light.addScaledVector(C.set(m[8]!, m[9]!, m[10]!), 0.14)
