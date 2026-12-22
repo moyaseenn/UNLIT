@@ -9,6 +9,8 @@ import { gripAt, HAND, HAND_ROOM, hand, handPaper, pose, type Hand, type Hold } 
 import { BLACK, INK, LINE } from '../src/world/life/ink'
 import { Easel, underLamp } from '../tools/paint/life/easel'
 import { paintHand } from '../tools/paint/life/hand'
+import { herFace, paintFace, type FaceDrawing } from '../tools/paint/life/face'
+import { faceAgain, faceAt, facePaper, faceRoom, show, type Look } from '../src/world/life/face'
 import { strips } from './paint-sheet'
 
 const q = new URLSearchParams(location.search), num = (k: string, d: number) => (q.has(k) ? Number(q.get(k)) : d)
@@ -22,6 +24,7 @@ ink.zones[1]!.set(0, 0, 0, lit ? 90 : -1); u.uLampN!.value = 1; ink.lamps[0]!.se
 const SHEET: [number, number] = [HAND_ROOM[0], HAND_ROOM[1] + 24], c = Object.fromEntries(Object.entries({ skin: '#f3ba8c', skinPale: '#fcd2a4', skinRed: '#e2866a', skinDeep: '#c4775c', wood: '#a8683a', woodDeep: '#6d3d28' }).map(([k, v]) => [k, underLamp(v)])) as Record<string, string>
 const easel = new Easel(...SHEET); paintHand(easel, [0, 0], c as never); easel.on({ at: [0, HAND_ROOM[1]], from: [0, 0], k: 24, size: [HAND_ROOM[0] / 24, 1] }, c.wood!, () => { easel.stroke([[0, -0.2], [6, -0.25], [12, -0.2]], c.woodDeep!, { wide: [0.15, 0.2] }); easel.stroke([[0, -0.72], [6, -0.7], [12, -0.75]], c.woodDeep!, { wide: [0.1, 0.16] }) }); const sheet = easel.texture()
 
+const what = q.get('what') ?? 'hands'
 /** one hand in the air: what it does, how thick the thing is, how we see it */
 interface Show { side: 1 | -1; o: Hold; thing?: number; long?: number; seen: Bone[]; at: [number, number] }
 const bodies: { body: Body; s: Show; h: Hand }[] = [], add1 = (s: Show): void => {
@@ -30,8 +33,25 @@ const bodies: { body: Body; s: Show; h: Hand }[] = [], add1 = (s: Show): void =>
   const body = new Body(ink, f.geometry(), { bones: HAND + 1, number: 200, sheet, black: BLACK, joints, dial: 0.2 }); scene.add(body.mesh); bodies.push({ body, s, h })
 }
 const R = 0.0175, y = (d: number) => turn('y', d), x = (d: number) => turn('x', d), z = (d: number) => turn('z', d), views: [string, Bone[]][] = [['palm', [y(0)]], ['back', [y(180)]], ['thumb side', [y(-90)]], ['three quarters', [x(20), y(-40)]], ['stick upright', [z(90), y(-20)]], ['from the outside', [z(75), y(150)]]]
+if (what === 'hands') {
 views.forEach(([, seen], i) => add1({ side: 1, o: { closed: 1, r: R }, thing: R, long: 0.12, seen, at: [-0.55 + i * 0.22, 0.24] }))
 ;([[{ closed: 1, r: 0.011 }, 0.011, [x(20), y(-40)]], [{ closed: 1, r: 0.036 }, 0.036, [z(90), y(-30)]], [{ closed: 1, r: 0.036 }, 0.036, [z(80), y(150)]], [{ closed: 0.5, r: R }, R, [x(20), y(-40)]], [{ closed: 1, r: 0.004 }, 0, [x(20), y(-40)]], [{ closed: 1, r: 0.004 }, 0, [z(180), y(0)]]] as [Hold, number, Bone[]][]).forEach(([o, thing, seen], i) => add1({ side: i % 2 ? -1 : 1, o, thing: thing || undefined, long: thing > 0.03 ? 0.05 : 0.12, seen, at: [-0.55 + i * 0.22, 0] }))
 ;([[{ closed: 0 }, [y(0)]], [{ closed: 0 }, [y(180)]], [{ closed: 0 }, [y(-70)]], [{ closed: 0, flat: 1 }, [z(180), y(0)]], [{ closed: 1, r: 0.008, point: 1 }, [z(100), y(30)]], [{ closed: 0, flat: 0.4 }, [z(170), y(180)]]] as [Hold, Bone[]][]).forEach(([o, seen], i) => add1({ side: 1, o, seen, at: [-0.55 + i * 0.22, -0.24] }))
-const picture = (t: number): void => { for (const { body, s, h } of bodies) { const place = chain(shift([s.at[0], s.at[1], 0]), ...s.seen, shift([0, 0.065, 0])); body.pose([...pose(h, s.o), shift([0, 0, 0])].map(b => chain(place, b))); body.light({ at: new Vector3(s.at[0], s.at[1], 0), time: t, zone: 1, camera }) } ink.render(scene, camera, town, 0, t) }
+}
+
+// ---- faces: a plain head with a nose that wears a painted face, once for every look, or turning
+const FACES: Record<string, () => { base: string; draw: FaceDrawing; middle: number }> = { her: () => { const c = Object.fromEntries(Object.entries({ skin: '#f3ba8c', skinPale: '#fcd2a4', skinRed: '#e2866a', skinDeep: '#c4775c', hair: '#4b2f34', hairPale: '#74463c', white: '#fff4de', mouth: '#7a2230', tongue: '#e0705f', tooth: '#fff2da' }).map(([k, v]) => [k, underLamp(v)])) as never; return { base: (c as Record<string, string>).skin!, draw: herFace(c), middle: 1.072 } } }
+const heads: { body: Body; at: [number, number]; turned: number; look: (t: number) => Look }[] = []
+if (what !== 'hands') {
+  const face = FACES[q.get('who') ?? 'her']!(), fine = num('fine', 1), room = faceRoom(fine), on = { at: [0, 0] as [number, number], sheet: room.size, fine }, e = new Easel(...room.size); paintFace(e, [0, 0], face.base, face.draw, { middle: face.middle, fine }); const sheet = e.texture(), paper = facePaper(on); Object.assign(window, { easel: e })
+  const head = (at: [number, number], turned: number, look: (t: number) => Look): void => {
+    const f = new Flesh(), tau = Math.PI * 2, mark = { bone: 0, thing: 1, line: LINE.soft, round: 0.16, ink: INK.never }, skin = (a: number, b: number): V3 => { const y = Math.sin(a) * Math.cos(b), zz = Math.sin(a) * Math.sin(b), chin = y < 0 ? 1 - 0.16 * y * y : 1; return [Math.cos(a) * 0.158 * chin + (y < -0.4 ? 0.006 : 0), y * 0.176, zz * (0.166 + (y < 0 ? 0.012 * Math.sin(-y * Math.PI) : 0))] }
+    f.sheet([0, 0.18, 0.38, 0.6, 0.84, 1.1, 1.38, 1.7, 2.2, 2.8, 3.14].map(a => Array.from({ length: 21 }, (_, k) => { const p = skin(a, (k / 20) * tau); return { at: p, paper: paper(p[2], p[1]), mark } })))
+    f.sheet(([[0.13, -0.02, 0.03], [0.163, -0.016, 0.026], [0.187, -0.006, 0.018], [0.196, -0.002, 0.004]] as const).map(([px, py, r]) => Array.from({ length: 9 }, (_, k) => { const a = (k / 8) * tau; return { at: [px, py + Math.cos(a) * r * 0.9, Math.sin(a) * r] as V3, paper: paper(Math.sin(a) * r, py + Math.cos(a) * r * 0.9), mark: { ...mark, line: LINE.thin, round: 0.03 } } })), { back: true })
+    const body = new Body(ink, f.geometry(), { bones: 1, number: 200, sheet, black: BLACK, dial: 0.2, again: faceAgain(on) }); scene.add(body.mesh); heads.push({ body, at, turned, look })
+  }
+  if (what === 'faces') { const rest: Look = { brows: 'rest', eyes: 'rest', mouth: 'rest' }, all: Look[] = [rest, ...room.drawn.map(d => ({ ...rest, [d.part]: d.name }) as Look)]; all.forEach((l, i) => head([-1.4 + (i % 8) * 0.4, 0.42 - Math.floor(i / 8) * 0.42], -90 + num('turn', 0), () => l)) }
+  else { const says = 'hello, my lamp is out. can you help me?'; void says; [0, -28, -55, -90, 30].forEach((d, i) => head([-0.8 + i * 0.4, 0], -90 + d, t => faceAt(t, { mood: (q.get('mood') ?? 'calm') as never }))) }
+}
+const picture = (t: number): void => { for (const { body, s, h } of bodies) { const place = chain(shift([s.at[0], s.at[1], 0]), ...s.seen, shift([0, 0.065, 0])); body.pose([...pose(h, s.o), shift([0, 0, 0])].map(b => chain(place, b))); body.light({ at: new Vector3(s.at[0], s.at[1], 0), time: t, zone: 1, camera }) } for (const h of heads) { show(h.body, h.look(t)); h.body.pose([chain(shift([h.at[0], h.at[1], 0]), turn('y', h.turned))]); h.body.light({ at: new Vector3(h.at[0], h.at[1], 0), time: t, zone: 1, camera }) } ink.render(scene, camera, town, 0, t) }
 picture(0); picture(1); Object.assign(window, { picture, bodies, ink, easel, ready: true })
