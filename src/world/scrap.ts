@@ -20,14 +20,16 @@ import type { World } from './world'
 const DOTS = 62
 /** Metres in front of the lens. Nothing else in the picture is as near, and the pen knows that (render/paint/ink.ts). */
 const HELD = 2.3
+/** ... and where the tongue passes behind something that hangs from the sign: behind that, and still in front of every house */
+const BACK = 4.2
 const THICK = 0.03, ROLL = 0.15
 /** The pen draws a line where two numbers meet, and there are only 255 of them. Nothing else in town has this one, so the paper has its outline on whatever it lies. (3 is the sea, the houses begin at 6.) */
 const OWN = 5
 /** rows of the tongue from its tip to where it lies on the sheet, and corners across */
-const TN = 17, TM = 4
+const TN = 33, TM = 4
 
 /** How it lies in this picture. x, y: its upper left corner on the page. grow: 0 it's still in the mouth, 1 it's as big as it gets. open: how far it is unrolled, 0 to 1. foot: half as wide as the tongue is where it leaves the paper, in dots. */
-export interface Lie { x: number; y: number; t: Tongue; grow: number; open: number; foot: number }
+export interface Lie { x: number; y: number; t: Tongue; grow: number; open: number; foot: number; /** the tongue passes behind these boards, or their names would be under it */ behind?: readonly Rect[] }
 export interface Corner { x: number; y: number; s: number; off: number; nx: number; ny: number; nz: number; z: number; gx: number; gy: number }
 /** A sheet of the town's paper. flat: every corner of it, lying flat, from its middle. idx: which three make a face. uv: its place in the paint. lift: it isn't quite flat, it was folded once, one corner has curled up, and it bends a little. */
 export interface Cut { flat: Corner[]; idx: number[]; uv: number[]; lift: (x: number, y: number) => number }
@@ -115,15 +117,18 @@ export class Scrap {
 
   /** Lay it like this, for one picture. */
   lay(o: Lie): void {
-    const { t, grow } = o, key = [o.x, o.y, t.tip.x, t.tip.y, t.root.x, t.root.y, grow * 200, o.open * 400].map(v => v.toFixed(1)).join(); this.mesh.visible = grow > 0.02
+    const { t, grow, behind = [] } = o, key = [o.x, o.y, t.tip.x, t.tip.y, t.root.x, t.root.y, grow * 200, o.open * 400, ...behind.flatMap(b => [b.x0, b.y0, b.y1])].map(v => v.toFixed(1)).join(); this.mesh.visible = grow > 0.02
     this.box = this.mesh.visible ? { x0: Math.min(o.x, t.tip.x), y0: Math.min(o.y, t.tip.y), x1: Math.max(o.x + this.w * DOTS, t.tip.x), y1: Math.max(o.y + this.h * DOTS, t.tip.y) } : null
     if (key === this.last || !this.mesh.visible) return
     this.last = key
     const at = this.mesh.geometry.attributes, P = at.position!.array as Float32Array, N = at.normal!.array as Int8Array, U = at.aUV!.array as Float32Array, wide = innerWidth / 2, high = innerHeight / 2
     // in its own metres: the tip, the middle of the sheet, which way it runs from the edge with the tongue (y up), and how far it is unrolled
     const tx = (t.tip.x - wide) / DOTS, ty = (high - t.tip.y) / DOTS, cx = (o.x - wide) / DOTS + this.w / 2, cy = (high - o.y) / DOTS - this.h / 2, ax = -OUT[this.side].x, ay = OUT[this.side].y, L = ax ? this.w : this.h, F = o.open >= 1 ? 1e6 : L * o.open
-    const set = (i: number, x: number, y: number, z: number, nx: number, ny: number, nz: number): void => {
-      P[i * 3] = tx + (x - tx) * grow; P[i * 3 + 1] = ty + (y - ty) * grow; P[i * 3 + 2] = z * grow
+    // how far behind the boards a place of the tongue has to be, 0 to 1. Further away on the same line of sight, so on the page it stays where it is
+    const under = (x: number, y: number): number => Math.max(0, ...behind.map(b => { const px = wide + x * DOTS, py = high - y * DOTS; return 1 - Math.max(b.x0 - px, px - b.x1, b.y0 - py, py - b.y1) / 8 }))
+    const set = (i: number, x: number, y: number, z: number, nx: number, ny: number, nz: number, tail = false): void => {
+      const X = tx + (x - tx) * grow, Y = ty + (y - ty) * grow, k = tail && behind.length ? 1 + (BACK / HELD - 1) * Math.min(1, under(X, Y)) : 1
+      P[i * 3] = X * k; P[i * 3 + 1] = Y * k; P[i * 3 + 2] = z * grow * k - (HELD * (k - 1)) / this.group.scale.x
       const l = 127 / (Math.hypot(nx, ny, nz) || 1); N[i * 4] = nx * l; N[i * 4 + 1] = ny * l; N[i * 4 + 2] = nz * l
     }
     for (let i = 0; i < this.flat.length; i++) {
@@ -141,7 +146,7 @@ export class Scrap {
       for (let j = 0; j <= TM; j++) {
         const c = (j / TM) * 2 - 1, free = 1 - c1, X = x + sx * fat * c, Y = y + sy * fat * c, z = zr * c1 + 0.05 * c * c * free + 0.006, tilt = c * 0.55 * Math.min(1, free * 3)
         for (const back of [0, 1]) {
-          const k = from + (back * TN + i) * (TM + 1) + j, d = back ? -1 : 1; set(k, X, Y, z + (d * THICK) / 2, -sx * tilt * d, -sy * tilt * d, d)
+          const k = from + (back * TN + i) * (TM + 1) + j, d = back ? -1 : 1; set(k, X, Y, z + (d * THICK) / 2, -sx * tilt * d, -sy * tilt * d, d, true)
           // the paint goes on from the sheet without a seam, and belongs to the paper: when the tongue gets longer it doesn't slide
           U[k * 2] = rx - cx + 7 + ax * (more + run) - ay * fat * c; U[k * 2 + 1] = ry - cy + 3 + ay * (more + run) + ax * fat * c
         }

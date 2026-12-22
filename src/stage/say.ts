@@ -9,7 +9,7 @@ import { speech } from '../audio/speech'
 import type { Voice } from './balloon'
 import { seedOf, words } from './paper'
 import type { Rect } from './plan'
-import { along, farFrom, price, REACH, room, sideOf, tongue, type Found, type Mouth, type Room, type Side, type Spot, type Tongue } from './room'
+import { along, farFrom, price, REACH, room, sideOf, tongue, type Found, type Keep, type Mouth, type Room, type Side, type Spot, type Tongue } from './room'
 import './say.css'
 
 export type { Voice } from './balloon'
@@ -20,7 +20,7 @@ export interface SayOptions {
   /** the part of the screen it may use. With more than one, the first where it covers nothing */
   within?: Rect | Rect[]
   /** what it never covers, and what it better doesn't. Asked again and again while it lies there, because lanterns swing and people walk */
-  clear?: () => { keep: readonly Rect[]; spare?: readonly { box: Rect; price: number }[] }
+  clear?: () => { keep: readonly Keep[]; spare?: readonly { box: Rect; price: number }[] }
   /** it goes along with whoever talks: in the street everything moves past */
   along?: boolean
   /** may it open yet? Glim first jumps out, lands and looks at you */
@@ -37,7 +37,7 @@ export interface SayOptions {
 /** What the words are written on. The game puts the painted paper here; without one it's a plain sheet of the page. */
 export interface Press {
   cut(w: number, h: number, side: Side, seed: number): void
-  lay(o: { x: number; y: number; t: Tongue; grow: number; open: number; foot: number }): void
+  lay(o: { x: number; y: number; t: Tongue; grow: number; open: number; foot: number; behind?: readonly Rect[] }): void
   hide(): void
 }
 export const press: { paper: Press | null } = { paper: null }
@@ -194,7 +194,7 @@ export class Say {
   }
   /** The best place for these words, and what was asked for it. */
   private best(sizes: Block[], mouth: Mouth, was: Spot | null, side: Side | null = null): { found: Found; on: Room } {
-    const { within, clear } = this.o, { keep, spare } = clear?.() ?? { keep: [], spare: undefined }
+    const { within, clear } = this.o, { keep, spare } = clear?.() ?? { keep: [] as Keep[], spare: undefined }; this.fronts = keep.filter(k => k.front)
     let best: { found: Found; on: Room } | null = null
     for (const area of within ? (Array.isArray(within) ? within : [within]) : [{ x0: 10, y0: 10, x1: innerWidth - 10, y1: innerHeight - 10 }]) {
       const on: Room = { sizes, mouth, within: area, keep, spare, letter: letterSize(), was, side }, found = room(on)
@@ -203,6 +203,8 @@ export class Say {
     }
     return best!
   }
+  /** what the tongue passes behind */
+  private fronts: readonly Rect[] = []
   private find(fresh: boolean): void {
     const em = letterSize(), mouth = this.at()
     if (em !== this.em) { this.em = em; this.blocks = this.cuts(this.text, em) }
@@ -258,7 +260,7 @@ export class Say {
     }
     const x = Math.abs(s.vx) < 3 ? Math.round(s.x) : s.x, y = Math.abs(s.vy) < 3 ? Math.round(s.y) : s.y, t = tongue({ x0: x, y0: y, x1: x + w, y1: y + h }, m, em, side, s.bend)
     const ease = (q: number, n: number): number => 1 - (1 - Math.max(0, Math.min(1, q))) ** n, grow = ease(s.t / 0.42, 2.6), open = ease((s.t - 0.3) / 0.7, 2)
-    press.paper?.lay({ x, y, t, grow, open, foot: em * 0.6 })
+    press.paper?.lay({ x, y, t, grow, open, foot: em * 0.6, behind: this.fronts })
     // the letters are written on it: they grow with it, and where it's still rolled up there are none
     const L = side === 'up' || side === 'down' ? h : w, cut = `${Math.min(L, (1 - open) * L + 9 * Math.min(1, (1 - open) * 12)).toFixed(1)}px`, st = this.el.style
     st.transform = `translate(${(t.tip.x + (x - t.tip.x) * grow).toFixed(2)}px, ${(t.tip.y + (y - t.tip.y) * grow).toFixed(2)}px) scale(${grow.toFixed(4)})`
@@ -273,7 +275,7 @@ export class Say {
   /** Does it still lie well? Something may have come under it, or the mouth has gone away. Whatever only swings by doesn't count. */
   private look(s: Sheet, m: Mouth): void {
     this.looked = 0; const { w, h } = s.block, far = !this.o.along && Math.hypot(m.x - this.from.x, m.y - this.from.y) > this.em * 3.5
-    const on = this.o.clear?.().keep.some(r => r.x0 < s.x + w && r.x1 > s.x && r.y0 < s.y + h && r.y1 > s.y) ?? false
+    const keep = this.o.clear?.().keep ?? [], on = keep.some(r => r.x0 < s.x + w && r.x1 > s.x && r.y0 < s.y + h && r.y1 > s.y); this.fronts = keep.filter(k => k.front)
     this.bad = on ? this.bad + 1 : 0
     if (far || this.bad > 2 || (on && this.stuck)) { this.again(s); this.stuck = !this.place!.free }
   }
