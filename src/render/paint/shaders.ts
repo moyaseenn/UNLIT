@@ -29,7 +29,7 @@ void main() {
   int zi = int(aA.y + .5); vZi = zi; vec4 zone = uZone[zi];
   vec3 p = (modelMatrix * vec4(position, 1.)).xyz;
   // the town takes a breath as the light reaches it; cloth and leaves: almost still in the dark, alive in the light (the same as in the old shader, so that what hangs on a house stays on it)
-  float past = pastOf(zone, uSpan[zi], p), on = step(0., past), br = clamp(past / 7.5, 0., 1.); if (aS.x > -900.) p.y += on * min(1., uSpan[zi].w) * max(aS.y, 0.) * (1. - br) * (1. - br) * sin(br * 11.) * .075;
+  float past = pastOf(zone, uSpan[zi], p), on = step(0., past), br = clamp(past / 7.5, 0., 1.); if (aS.x > -900.) p.y += on * min(1., uSpan[zi].w) * clamp(aS.y, 0., 3.) * (1. - br) * (1. - br) * sin(br * 11.) * .013;
   float sw = aB.y / 255.; if (sw > 0.) p += windPush(p, sw, mix(.4, 1., smoothstep(0., 14., past)));
   #ifdef HULL
     // the black copy: pushed out by the same width in the world, but never thinner than about a dot and a half on the screen

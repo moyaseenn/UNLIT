@@ -73,8 +73,8 @@ class Lantern {
   next: Hung | null = null
   /** how far it has turned, 0..1. In the middle one only sees its edge, and there the old words are taken for the new ones */
   turn = 0
-  /** where it is along the arm, how far it's still hauled up, how far it swings, and how fast */
-  x = 0; up = 1; angle = 0; spin = 0
+  /** where it is along the arm, how far it's still hauled up, how far it swings, and how fast. size: when it has to be bigger or smaller from now on it gets there by and by, 1 = there */
+  x = 0; up = 1; angle = 0; spin = 0; size = 1
   /** so many seconds it waits up behind the arm before it comes down */
   wait = 0
   going = false
@@ -106,7 +106,7 @@ class Lantern {
   fresh(h: Hung, drop: number): boolean { const now = JSON.stringify([h.parts, Math.round(drop * 50)]), new_ = now !== this.look; this.look = now; return new_ }
   step(dt: number, to: number, air: number, still: boolean): void {
     if (this.wait > 0 && !this.going && !still) { this.wait -= dt; this.x = to; return }
-    this.x += (to - this.x) * (1 - Math.exp(-dt * 15))
+    this.x += (to - this.x) * (1 - Math.exp(-dt * 15)); this.size = still ? 1 : 1 + (this.size - 1) * Math.exp(-dt * 11)
     if (this.going) this.up += dt * (2.5 + this.up * 9); else { const was = this.up; this.up *= Math.exp(-dt * 12); if (was > 0.3 && this.up <= 0.3) this.spin += this.hang % 2 ? 0.5 : -0.5 }
     if (still) this.angle = this.spin = 0
     // a weight on a cord about as long as an arm: one swing takes a second and a bit
@@ -146,9 +146,9 @@ export class Values {
   }
   /** That's what this one shows from now on. */
   private put(l: Lantern, h: Hung): void {
-    const unit = EM / 10 / this.dots, s = h.em / EM, drop = (this.over + h.y) / this.dots / s; l.at = h; l.next = null; h.el.style.visibility = ''
+    const unit = EM / 10 / this.dots, s = h.em / EM, drop = (this.over + h.y) / this.dots / s; if (l.at) l.size *= l.at.em / h.em; l.at = h; l.next = null; h.el.style.visibility = ''
     if (l.fresh(h, drop)) { l.group.clear(); for (const p of h.parts) l.group.add(this.piece(p, h.w, unit, drop)) }
-    l.group.scale.setScalar(s); l.group.position.z = OUT - h.back * 0.5
+    l.group.position.z = OUT - h.back * 0.5
   }
   /** Are these words on a lantern, or on the back of one? */
   uses(words: Element): boolean { return [...this.list.values()].some(l => l.at.el === words || l.next?.el === words) }
@@ -170,12 +170,12 @@ export class Values {
         if (l.next && l.turn >= 0.5) this.put(l, l.next)
         if (l.turn >= 1) l.turn = 0
       }
-      l.group.position.x = l.x; l.group.position.y = l.up * 3.2; l.group.rotation.set(0, l.yaw, l.angle, 'ZYX')
+      l.group.scale.setScalar((l.at.em / EM) * l.size); l.group.position.x = l.x; l.group.position.y = l.up * 3.2; l.group.rotation.set(0, l.yaw, l.angle, 'ZYX')
     }
   }
-  /** What is written on every lantern that hangs there, also on one that goes up: how far it is from where the page has these words, in dots, how far in front of the face, how it's turned (clockwise), and how far round its cord. */
-  each(f: (h: Hung, o: { x: number; y: number; z: number; turn: number; yaw: number }) => void): void {
-    for (const l of this.list.values()) f(l.at, { x: l.x * this.dots - l.at.x, y: -l.up * 3.2 * this.dots, z: FRONT - l.at.back * 0.5, turn: -l.angle, yaw: l.yaw })
+  /** What is written on every lantern that hangs there, also on one that goes up: how far it is from where the page has these words, in dots, how far in front of the face, how it's turned (clockwise), how far round its cord, and how big it is. */
+  each(f: (h: Hung, o: { x: number; y: number; z: number; turn: number; yaw: number; size: number }) => void): void {
+    for (const l of this.list.values()) f(l.at, { x: l.x * this.dots - l.at.x, y: -l.up * 3.2 * this.dots, z: FRONT - l.at.back * 0.5, turn: -l.angle, yaw: l.yaw, size: l.size })
   }
   dispose(): void { for (const g of this.made.values()) clear(g); this.group.clear(); this.group.removeFromParent() }
 }

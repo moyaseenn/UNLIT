@@ -84,7 +84,7 @@ export class Performer {
   ) {}
 
   load(moments: readonly Moment[], given: ReadonlySet<string> = new Set()): void {
-    const all = moments[moments.length - 1]?.screen ?? ''; if (!this.album) this.board.room?.(Math.max(0, ...all.split('\n').map(l => l.length)))
+    const all = (moments[moments.length - 1]?.screen ?? '').replace(/\n$/, ''), lines = all.split('\n'); if (!this.album) this.board.room?.(Math.max(0, ...lines.map(l => l.length)), lines.length, all.replace(/\s/g, '').length)
     this.stop()
     this.moments = moments
     this.given = given

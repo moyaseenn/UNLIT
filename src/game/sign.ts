@@ -47,9 +47,9 @@ export function hangSign(g: Game, answer: Answer | null, lot = -1): () => void {
     const { y } = stage.board(); stage.wire.tidy()
     w.sign?.values.each(({ el, x: at, y: top, em }, o) => {
       const s = el.style, board = el.classList.contains('room'), low = top + em * 4, a = em * 4, c = Math.cos(o.yaw), deep = (a / DOTS) * Math.sin(o.yaw), see = (x: number, down: number, z: number): { x: number; y: number } => w.sign!.before(at + x, low + down, z)
-      const d = see(0, 0, o.z), r = see(a * c, 0, o.z - deep), l = see(-a * c, 0, o.z + deep), tall = 1 + (see(0, a, o.z).y - see(0, -a, o.z).y) / (2 * a), k = (n: number): string => n.toFixed(4)
-      s.transformOrigin = `${board ? '50%' : '0'} ${ARM - top - y - (board ? em : 0)}px`; s.translate = `${(o.x + d.x).toFixed(1)}px ${(o.y + d.y - (tall - 1) * (low + y - ARM)).toFixed(1)}px`; s.rotate = `${k(o.turn)}rad`
-      if (!board) s.transform = `matrix(${k(c + (r.x - l.x) / (2 * a))}, ${k((r.y - l.y) / (2 * a))}, 0, ${k(tall)}, 0, 0) translateX(-50%)`
+      const d = see(0, 0, o.z), r = see(a * c, 0, o.z - deep), l = see(-a * c, 0, o.z + deep), tall = 1 + (see(0, a, o.z).y - see(0, -a, o.z).y) / (2 * a), k = (n: number): string => (n * o.size).toFixed(4)
+      s.transformOrigin = `${board ? '50%' : '0'} ${ARM - top - y - (board ? em : 0)}px`; s.translate = `${(o.x + d.x).toFixed(1)}px ${(o.y + d.y - (tall - 1) * (low + y - ARM)).toFixed(1)}px`; s.rotate = `${o.turn.toFixed(4)}rad`
+      s.transform = board ? (Math.abs(o.size - 1) > 1e-3 ? `scale(${k(1)})` : '') : `matrix(${k(c + (r.x - l.x) / (2 * a))}, ${k((r.y - l.y) / (2 * a))}, 0, ${k(tall)}, 0, 0) translateX(-50%)`
     })
   }
   // whoever stands more than half behind the sign isn't seen while it hangs there, or two legs without anybody would stand under it

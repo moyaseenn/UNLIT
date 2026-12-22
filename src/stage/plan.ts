@@ -46,6 +46,8 @@ export interface Plan {
   most: number
   /** size of the letters on paper and in balloons */
   words: number
+  /** size of the letters on the values that hang beside the paper: one size for the whole floor, so a lantern comes down as big as it stays */
+  lamp: number
   /** the part of the picture without the sign: the house and the two people */
   front: Rect
   /** this high on the screen is the floor they stand on */
@@ -99,11 +101,13 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
 
   const { cols, says, lamps = 0, like } = need
   // The paper hangs over the middle of the sign, on a rope. Where values hang there too it moves to the left, and they get the rest. When they need more than that the rope begins further left and the paper gets narrower, because they are
-  // what has to be read. A long order needs more height, and the sign hangs lower then.
-  const words = Math.max(14, u * 2.12), beside = like ? u * (like.wide * 1.3 + 6) : 0, full = Math.max(u * 60, 400) + beside, values = lamps * lampSize(u) + u * 11, near = Math.max(w * 0.42, right - u * 112)
-  const rope0 = lamps ? Math.max(w * 0.3, Math.min(near, right - full - values)) : near, rope = right - rope0, sheet = lamps ? Math.min(rope * 0.6, full, Math.max(u * 46 + beside, rope - values)) : Math.min(rope * 0.92, full)
+  // what has to be read. A long order needs more height, and the sign hangs lower then. So the paper stays as wide as it takes for that not to happen, as long as the letters of the values don't get smaller than its own.
+  const words = Math.max(14, u * 2.12), beside = like ? u * (like.wide * 1.3 + 6) : 0, full = Math.max(u * 60, 400) + beside, values = lamps * lampSize(u) + u * 11, high = h * (need.lines > 9 ? 0.235 : 0.27), near = Math.max(w * 0.42, right - u * 112)
+  const rope0 = lamps ? Math.max(w * 0.3, Math.min(near, right - full - values)) : near, rope = right - rope0, broadest = Math.min(rope * (lamps ? 0.6 : 0.92), full)
+  const leaves = (letter: number): number => Math.min(broadest, Math.max(u * 46 + beside, rope - lamps * letter - u * 11)), lines = Math.max(1, Math.floor(((high - h * SLIP - u * 1.2) / words - 2.3) / 1.36)), calm = ((need.order ?? 0) * 0.58 * words) / lines + 2.5 * words + beside
+  const sheet = lamps ? Math.max(leaves(lampSize(u)), Math.min(leaves(words), calm)) : broadest
   const rows = Math.ceil(((need.order ?? 0) * 0.58 * words) / (sheet - 2.35 * words - beside)), tall = Math.max(rows * 1.36, (like?.high ?? 0) * 1.9)
-  const top = Math.max(h * (need.lines > 9 ? 0.235 : 0.27), h * SLIP + (tall + 2.3) * words + u * 1.2), low = h * 0.905
+  const top = Math.max(high, h * SLIP + (tall + 2.3) * words + u * 1.2), low = h * 0.905
   const across = cols * LETTER + FACE.left + FACE.right + FRAME.side * 2, down = need.lines * LINE + 2 * air(need.lines) + FRAME.top + FRAME.low
   const broad = w * (cols > 60 ? 0.6 : cols > 44 ? 0.57 : 0.54) - edge
   // Under the sign hang the small letters. (What Glim says doesn't need a place of its own there: it looks for one, and there's always one left of the sign, beside him.)
@@ -119,6 +123,8 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
   const arm = Math.max(14.5, u * 1.95), boards = need.nights ? Math.min(w * 0.13, Math.min(need.nights, 14) * arm * 0.5 + arm * 1.1) : 0
   const front = { x0: edge, y0: h * 0.04, x1: Math.max(w * 0.33, sign.x0 - Math.max(u * 1.5, w * 0.01) - (boards ? boards + u * 4.5 : 0)), y1: h * 0.985 }
   const paper = lamps ? rope0 + u * 2 : Math.max(rope0 + u * 2, Math.min(right - u * 2 - sheet, (sign.x0 + sign.x1 - sheet) / 2))
+  // (what is left of the rope beside the paper. The wire ends a little before the arm does. Where nobody could read that they take what room there is at the moment)
+  const each = lamps > 1 ? (right - u * 6.5 - (paper + sheet + u * 2)) / lamps : 99, lamp = each < 13 ? lampSize(u) : Math.min(lampSize(u), each)
   return {
     w,
     h,
@@ -128,6 +134,7 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
     tell,
     most: says ? says.wide : 0,
     words,
+    lamp,
     front,
     floor: h * 0.865,
     nights: { x0: sign.x0 - boards - u * 1.1, y0: sign.y0 + u * 0.4, x1: sign.x0 - u * 1.1, y1: low },
@@ -157,6 +164,7 @@ function site(w: number, h: number, u: number, edge: number): Plan {
     tell: 0,
     most: 0,
     words: Math.max(14, u * 2.12),
+    lamp: Math.max(13, u * 2.25),
     front: { x0: edge, y0: h * 0.02, x1: w * 0.378, y1: h * 0.985 },
     floor: h * 0.865,
     nights: { x0: w * 0.394, y0: h * 0.3, x1: w * 0.394 + Math.min(u * 14, w * 0.078), y1: h * 0.86 },

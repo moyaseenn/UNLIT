@@ -15,8 +15,8 @@ export interface Board {
   want(shape: Shape | null, after?: number): void
   /** what the program has said so far, over the goal. goal: what it should say, when nobody has told that before. after: as above */
   got(shape: Shape | null, goal?: Shape, after?: number): void
-  /** the longest line of all that is going to be said, so nothing changes its size while the program runs */
-  room?(letters: number): void
+  /** all that is going to be said: its longest line, how many lines, and all its letters. So nothing changes its size while the program runs */
+  room?(cols: number, lines: number, letters: number): void
   /** where a letter or a block stands on the screen, in CSS pixels. It need not exist yet */
   spot(row: number, col: number): { x: number; y: number }
   /** none of them is turning any more */

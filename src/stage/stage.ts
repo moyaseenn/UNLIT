@@ -21,7 +21,7 @@ import { lay, type Spot } from './lay'
 import type { Written } from '../world/writing'
 import { written } from './written'
 import { Fold } from './fold'
-import { CHAIN, FACE, lampSize, LETTER, letters, LINE, plan, TIGHT, whole, type Need, type Plan, type Rect } from './plan'
+import { CHAIN, FACE, LETTER, letters, LINE, plan, TIGHT, whole, type Need, type Plan, type Rect } from './plan'
 import type { Keep } from './room'
 import { Say } from './say'
 import { Wire } from './wire'
@@ -227,7 +227,9 @@ export class Stage {
       this.slip.style.transform = this.laid ?? ''
     }
     const busy = !this.slip.hidden && !(this.slip.classList.contains('away') && (this.gone || !this.onBoard)) // (as long as it's on its way up the values stay beside it)
-    this.wire.place(p.wire.x1 - p.wire.x0 - (this.big ? 0 : p.u * 6.5), p.wire.y1 - p.wire.y0, this.big ? Math.max(13, p.u * 2.25) : lampSize(p.u), busy ? this.slip.offsetLeft + this.slip.offsetWidth - p.wire.x0 + p.u * 2 : this.big ? p.text.x0 + CHAIN - p.wire.x0 : 0, p.sign.x0 + CHAIN + p.u * 2 - p.wire.x0)
+    const { wire, sign, u } = p, paper = this.slip.hidden ? 0 : this.slip.offsetLeft + this.slip.offsetWidth - wire.x0 + u * 2
+    if (this.big) this.wire.place(wire.x1 - wire.x0, wire.y1 - wire.y0, p.lamp, busy ? paper : p.text.x0 + CHAIN - wire.x0, false)
+    else this.wire.place(wire.x1 - wire.x0 - u * 6.5, wire.y1 - wire.y0, p.lamp, paper, !busy, [sign.x0 + CHAIN - wire.x0, sign.x1 - CHAIN - wire.x0])
     this.onBoard?.()
   }
 

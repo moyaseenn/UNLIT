@@ -58,9 +58,9 @@ export class Answer implements StageBoard {
     this.group.position.set(...w.out(this.lot, 0, 0, 0)); this.group.rotation.y = yawAt(this.lot.s); this.group.add(this.big.group)
   }
 
-  /** the longest line of everything the program is going to say: the small letters are made for it, and never change size while it runs */
-  private longest = 0
-  room(letters: number): void { this.longest = letters }
+  /** everything the program is going to say: its longest line, how many lines, and all its letters. The small boards are made for that, so none of them changes its size or its kind while it runs */
+  private coming = { cols: 0, lines: 0, letters: 0 }
+  room(cols: number, lines: number, letters: number): void { this.coming = { cols, lines: Math.min(lines, 16), letters } }
 
   // ---- what the stage asks for
   want(s: Shape | null, after = 0): void {
@@ -223,7 +223,7 @@ export class Answer implements StageBoard {
   private many(all: Block[]): boolean { return all.filter(b => b.cell.text !== ' ').length > MANY }
   /** Which lanterns that makes, and what can be read on them. right: how a letter looks that is right. */
   private boxes(all: Block[], right: Look, goal: Look = 'blank'): Box[] {
-    const text = (this.told ?? this.goal)?.kind === 'text', many = this.many(all), out: Box[] = []; let last: { col: number; box: Box } | null = null
+    const text = (this.told ?? this.goal)?.kind === 'text', many = this.many(all) || (goal === 'want' && this.coming.letters > MANY), out: Box[] = []; let last: { col: number; box: Box } | null = null
     const fits = (c: Cell, g?: Cell): boolean => this.any || !this.goal || (!!g && g.text === c.text && !g.off === !c.off && g.tag === c.tag)
     // Beside something wrong the rest of the goal says nothing, or the two would be read as one word.
     const rest: Look = !this.lit && this.told?.rows.some((r, i) => r.some((c, k) => !fits(c, this.goal?.rows[i]?.[k]))) ? 'blank' : goal
@@ -251,8 +251,8 @@ export class Answer implements StageBoard {
       const wrong = !!said && !!goal && !this.any && !this.lit && said.rows.some((r, n) => r.some((c, k) => goal.rows[n]?.[k]?.text !== c.text))
       const lines = Array.from({ length: Math.max(said?.rows.length ?? 0, goal?.rows.length ?? 0) }, (_, n): Cell[] => { const s = said?.rows[n] ?? [], g = wrong ? [] : goal?.rows[n] ?? []; return Array.from({ length: Math.max(s.length, g.length) }, (_, c) => s[c] ?? g[c]!) })
       // The ropes stay where they are, whatever is said on this floor. Only something longer than anybody thought of moves them.
-      const cols = Math.max(1, this.longest, ...lines.map(l => l.length)), room = cols <= p.most ? p.most : [13, 19, 28, 40, 60].find(n => n >= cols) ?? cols
-      const s = (this.scale = Math.min(p.letter, p.wide / (room + 0.7), p.high / (HOOK + lines.length * ROW))), x0 = -p.wide / 2 / s + 0.35, rod = (n: number): number => (n < 0 ? 0 : -HOOK - n * ROW - TALL / 2)
+      const cols = Math.max(1, this.coming.cols, ...lines.map(l => l.length)), room = cols <= p.most ? p.most : [13, 19, 28, 40, 60].find(n => n >= cols) ?? cols
+      const s = (this.scale = Math.min(p.letter, p.wide / (room + 0.7), p.high / (HOOK + Math.max(lines.length, this.coming.lines) * ROW))), x0 = -p.wide / 2 / s + 0.35, rod = (n: number): number => (n < 0 ? 0 : -HOOK - n * ROW - TALL / 2)
       const x1 = x0 + room
       lines.forEach((cells, row) => {
         let x = x0; const digit = (c: number): boolean => /^\d$/.test(cells[c]?.text ?? '')
