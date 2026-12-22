@@ -1,0 +1,17 @@
+street, the coding screen. Newest state: Tuesday, December 22, about 11 AM. My copy is live/street.
+
+What's in: the board with the code, the job paper, the lanterns with their words, the small sign under it, the nights at the side, and the order of a night (paper goes, lantern turns, Glim reads, sign says it, 0.45 to 1.3 seconds each, Space makes it faster).
+
+What's left, the most important first:
+
+1. All three floors and the last light of houses 1 to 10, picture by picture at 1366x768 and 1920x1080, until mo says yes to the board in every house. I've seen: Radio Tower, Ferry Office (roof), The Crane (floors 1 and 2), Laundry (floor 2), Bell Tower (floor 1 and roof), all at 1366x768. Nothing at 1920x1080 since the last big change.
+2. Projects (the Safe, `?at=build-65-3`): when a run begins, first the paper goes up, then the lanterns slide. It's the same code as in the houses, but I haven't seen it there.
+3. A wrong program with more lines than the sign has room for (Bell Tower, floor 3), and the wavy line under a word while the typing line stands in front of it.
+4. After the last light my lantern hangs close to the owner's head, or a post of the big sign stands where I hold it (Bell Tower, Customs House). The places are SPOTS[3] in src/world/shot.ts.
+5. Lists with more than about nine things: two rows of lanterns instead of smaller ones.
+6. CS 66, The Clock and the third light of 66-indices after an error stop: a lantern and the small sign hang in front of the job paper. 66-cost, light 3: the answer board is only 25 pixels wide under the paper.
+7. In small games (openers/toy.ts) the answer boards are gone 0.7 seconds after the right turn, that's too fast to enjoy.
+8. A trestle stands in front of RADIOS MADE EASY at the Radio Tower.
+9. "N.'s scrap" on the key in the corner says nothing to somebody new. "N.'s note" or "A tip from N." would.
+
+How to check: `node tools/watch/houses.mjs <folder> --at 65-strings,65-names --pages 2 --url <address> --with tools/watch/steady.js --calm` lists every letter that gets smaller while somebody watches, or is under 12.5 pixels. tools/watch/clear.js does the same for bubbles in front of words and faces.
