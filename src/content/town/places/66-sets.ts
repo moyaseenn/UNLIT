@@ -23,6 +23,7 @@ export const place: Place = {
           { call: 'echoes(["boom", "hiss", "creak"])', want: 0 },
           { call: 'echoes([])', want: 0 },
         ],
+        frame: 'def echoes(heard):\n    return len(«     ») - len(«          »)',
         answers: [
           'def echoes(heard):\n    return len(heard) - len(set(heard))',
           'def echoes(heard):\n    jar = set()\n    count = 0\n    for sound in heard:\n        if sound in jar:\n            count += 1\n        jar.add(sound)\n    return count',

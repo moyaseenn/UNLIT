@@ -13,7 +13,7 @@ import { Album } from './album'
 import { plain } from './alike'
 import type { Board } from './board'
 import type { SayOptions } from './say'
-import { askedOf, givenNames, namesOf } from './given'
+import { askedOf, givenNames } from './given'
 import { Performer, type Notes } from './perform'
 import { Left } from './pick'
 import { short } from './shown'
@@ -321,13 +321,12 @@ export class Scene {
       return stage.wire.plate(said ? `typed in: ${short(said.replace(/\s*\n\s*/g, ' ↵ '), 34)}` : null)
     }
     this.hung = givenNames(check, spec.lang)
-    // `fastest(town, 0)`: the town is what the function calls `roads`, so it hangs there once, under that name.
-    const asked = askedOf(check?.call, spec.lang, this.hung)
-    for (const [n, v] of this.hung) if (!asked?.used.includes(n)) hang(n, v)
+    // A function gets its values with the question. They hang beside it under the names it will use: the town
+    // of `fastest(town, 0)` is what the function calls `roads`, so it hangs there once, under that name.
+    const asked = askedOf(check?.call, spec.lang, spec.answers[0] ?? spec.starter, check?.setup)
+    const args = asked?.args && asked.names.length >= asked.args.length ? asked.args.map((v, k): [string, Val] => [asked.names[k]!, v]) : []
+    for (const [n, v] of this.hung) if (!args.length || !asked!.used.includes(n)) hang(n, v)
     this.hooks(this.hung)
-    // A function gets its values with the question. They hang beside it under the names it will use.
-    const names = asked ? namesOf(spec.answers[0] ?? spec.starter, asked.fn) : []
-    const args = asked?.args && names.length >= asked.args.length ? asked.args.map((v, k): [string, Val] => [names[k]!, v]) : []
     stage.picture.before(this.hung, asked ? { fn: asked.fn, args } : null)
     for (const [n, v] of args) hang(n, v)
     stage.wire.plate(check?.call ? ((asked && stage.picture.call(asked.fn, args)) ?? short(asked?.text ?? check.call, 30)) : null)
