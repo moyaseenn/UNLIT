@@ -102,10 +102,8 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
     removeEventListener('keydown', key, true)
     stage.code.removeEventListener('pointerdown', press, true)
     stage.code.removeEventListener('wheel', wheel)
-    host.board.solid(false)
-    host.board.want(null)
-    // What came out stays up while Glim says why. floor.ts takes it down.
-    if (s.signal.aborted) host.board.got(null)
+    // What came out stays up and burns while Glim says why. floor.ts takes it down.
+    if (s.signal.aborted) { host.board.solid(false); host.board.want(null) }
     stage.flame.mood = 'calm'
   }
   // Fishing around is a fine way to find out. Fishing for very long earns the scrap.

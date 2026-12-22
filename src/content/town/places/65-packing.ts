@@ -4,6 +4,7 @@ export const place: Place = {
   id: '65-packing',
   name: 'The Egg House',
   kind: 'egg house with a hen loft',
+  shape: 'market',
   features: ['a round window in every nest', 'a tall wheel of twelve nests on the side wall', 'a doormat pushed over something on the floor'],
   alive: 'the nest wheel turns and each hen looks out in turn',
   gift: 'bounce',
@@ -14,6 +15,7 @@ export const place: Place = {
   lit: 'There was one broken one. There. I said it.',
   floors: [
     {
+      uses: { '65.num.groups': 1, '65.num.left': 0.8, '65.prog.comma': 0.3 },
       task: {
         mode: 'stdout',
         frame: 'print(total «  » size, total «  » size)',
@@ -37,6 +39,7 @@ export const place: Place = {
       ask: 'Fill the boxes. What is left goes in my basket.',
       job: '`total` eggs go into boxes of `size`. On one line, show how many boxes get full, then how many eggs are left over.',
       given: { total: 'eggs tonight', size: 'eggs in one box' },
+      queue: { who: ['a cook, nineteen eggs', 'a nurse, eight eggs', 'a boy, two eggs', 'a man, tiny boxes', 'a lady, empty hands'], grumble: 'Where did my other eggs go?' },
       opener: {
         kind: 'carry',
         code: 'days = 17\nweeks = days // 7\nextra = days % 7\nprint("WEEKS", weeks)',
@@ -55,6 +58,7 @@ export const place: Place = {
       done: 'Three full, four in the basket. Nothing on the floor.',
     },
     {
+      uses: { '65.num.wrap': 1, '65.num.left': 0.7, '65.num.order': 0.6 },
       task: {
         mode: 'stdout',
         checks: [
@@ -92,6 +96,8 @@ export const place: Place = {
       done: 'Nest three. That is Beatrice. Do not stroke Beatrice.',
     },
     {
+      uses: { '65.num.fill': 1, '65.num.groups': 0.6, '65.num.left': 0.4, '65.num.sum': 0.3 },
+      trap: '65.num.groups',
       task: {
         mode: 'stdout',
         checks: [
@@ -129,6 +135,7 @@ export const place: Place = {
     },
   ],
   beacon: {
+    uses: { '65.num.groups': 1, '65.num.left': 0.9, '65.name.store': 0.4, '65.print.lines': 0.3 },
     task: {
       mode: 'stdout',
       checks: [
