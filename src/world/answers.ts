@@ -24,9 +24,11 @@ const AIR = 0.25
 const FRONT = OUT + DEEP / 2
 /** seconds until the first lantern takes fire, from the first to the last, and until the sign is out of the way, when what they hang on has to come first */
 const START = 0.35, SPREAD = 1.1, CLEARS = 0.75
+/** so many letters in front of the small boards their light seems to come from */
+const GLOW = 4.5
 
-/** Where the small ones hang: the middle of the beam's lower edge in the world, how it is turned, and the room there in metres of the world. letter: no letter gets wider than this, most: so many of them stand side by side on this floor. rise: how high the beam is, the flame runs along on it. */
-export interface Peg { at: V3; yaw: number; wide: number; high: number; letter: number; most: number; rise: number }
+/** Where the small ones hang: the middle of the beam's lower edge in the world, how it is turned, and the room there in metres of the world. deep: and how far down it may reach when more is said than anybody thought of. letter: no letter gets wider than this, most: so many of them stand side by side on this floor. rise: how high the beam is, the flame runs along on it. */
+export interface Peg { at: V3; yaw: number; wide: number; high: number; deep: number; letter: number; most: number; rise: number }
 
 export class Answer implements StageBoard {
   readonly group = new Group()
@@ -48,6 +50,8 @@ export class Answer implements StageBoard {
   mothAt: V3 | null = null
   /** where the light of a solid answer comes from, and how many seconds after the first lantern */
   lamps: { p: V3; r: number; after: number }[] = []
+  /** the light of the small boards that have been said, one of the lamps: every one of them burns a little */
+  private glow: { p: V3; r: number; after: number } | null = null
   /** 0 when it has just turned solid, counts seconds */
   since = 99
 
@@ -114,7 +118,7 @@ export class Answer implements StageBoard {
     const was = this.peg; this.peg = p; this.steady = !!was && !!p && Math.hypot(...p.at.map((v, i) => v - was.at[i]!)) < 2e-4
     if (!p) { if (this.small) { this.small.dispose(); this.small = null; this.draw() } return }
     if (!this.small) { this.small = new Lanterns(this.w, this.g, this.mat, undefined, new Roll(this.w)); this.w.scene.add(this.small.group) }
-    if (!was || Math.abs(was.wide - p.wide) + Math.abs(was.high - p.high) + Math.abs(was.letter - p.letter) > 1e-3) this.draw()
+    if (!was || Math.abs(was.wide - p.wide) + Math.abs(was.high - p.high) + Math.abs(was.deep - p.deep) + Math.abs(was.letter - p.letter) > 1e-3) this.draw()
     this.follow()
   }
   private follow(): void { const g = this.small?.group, p = this.peg; if (g && p) { g.position.set(...p.at); g.rotation.set(0, p.yaw, 0); g.scale.setScalar(this.scale); g.translateZ(-OUT * this.scale); g.updateMatrixWorld(true) } }
@@ -199,7 +203,7 @@ export class Answer implements StageBoard {
   private draw(spread = SPREAD): void {
     // Whoever stands on a board stands on this very one, also when it's drawn anew: so a board keeps its ledge and only gets new numbers.
     const had = new Map(this.ledges.map(l => [l.id, l])), stand = (l: Ledge): Ledge => { const o = Object.assign(had.get(l.id) ?? l, l); this.ledges.push(o); return o }
-    this.ledges.length = 0; this.rides = []; this.lamps = []; this.big.lift.position.y = 0; this.ride = 0
+    this.ledges.length = 0; this.rides = []; this.lamps = this.glow ? [this.glow] : []; this.big.lift.position.y = 0; this.ride = 0
     if (!this.lit) this.flown = false
     const all = this.blocks(), here = !this.small || this.flown // does the house say it already?
     if (!here) this.under(all)
@@ -250,9 +254,9 @@ export class Answer implements StageBoard {
       // (The house breaks long lines and leaves the space out there. Nobody may copy that.) All letters are the same size and start on the left, like on a page.
       const wrong = !!said && !!goal && !this.any && !this.lit && said.rows.some((r, n) => r.some((c, k) => goal.rows[n]?.[k]?.text !== c.text))
       const lines = Array.from({ length: Math.max(said?.rows.length ?? 0, goal?.rows.length ?? 0) }, (_, n): Cell[] => { const s = said?.rows[n] ?? [], g = wrong ? [] : goal?.rows[n] ?? []; return Array.from({ length: Math.max(s.length, g.length) }, (_, c) => s[c] ?? g[c]!) })
-      // The ropes stay where they are, whatever is said on this floor. Only something longer than anybody thought of moves them.
+      // The ropes stay where they are, whatever is said on this floor. Only something longer than anybody thought of moves them. Too many lines take the room down to the keys, as big as the others: that's when somebody has to read them.
       const cols = Math.max(1, this.coming.cols, ...lines.map(l => l.length)), room = cols <= p.most ? p.most : [13, 19, 28, 40, 60].find(n => n >= cols) ?? cols
-      const s = (this.scale = Math.min(p.letter, p.wide / (room + 0.7), p.high / (HOOK + Math.max(lines.length, this.coming.lines) * ROW))), x0 = -p.wide / 2 / s + 0.35, rod = (n: number): number => (n < 0 ? 0 : -HOOK - n * ROW - TALL / 2)
+      const s = (this.scale = Math.min(p.letter, p.wide / (room + 0.7), p.deep / (HOOK + Math.max(lines.length, this.coming.lines) * ROW))), x0 = -p.wide / 2 / s + 0.35, rod = (n: number): number => (n < 0 ? 0 : -HOOK - n * ROW - TALL / 2)
       const x1 = x0 + room
       lines.forEach((cells, row) => {
         let x = x0; const digit = (c: number): boolean => /^\d$/.test(cells[c]?.text ?? '')
@@ -285,10 +289,17 @@ export class Answer implements StageBoard {
     })
   }
 
+  /** The light takes fire with the first word and goes out by and by, and it moves on with every word. */
+  private burn(dt: number): void {
+    const said = !this.small || !this.told ? [] : this.told.rows.flatMap((row, r) => row.flatMap((c, k) => { const b = c.text.trim() ? this.places.get(`${r},${k}`) : undefined; return b ? [b] : [] })), k = 1 - Math.exp(-dt * 5), g = this.glow
+    if (!said.length || !this.small) { if (g && (g.r *= 1 - k) < 0.02) { this.lamps = this.lamps.filter(l => l !== g); this.glow = null } return }
+    const x = said.map(b => b.x + b.w / 2), y = said.map(b => b.y - b.h / 2), to = this.world((Math.min(...x) + Math.max(...x)) / 2, (Math.min(...y) + Math.max(...y)) / 2, FRONT + GLOW), r = this.scale * (2 * GLOW + 0.45 * (Math.max(...x) - Math.min(...x)))
+    if (!g) this.lamps.push((this.glow = { p: to, r: 0.02, after: -99 })); else { g.p = g.p.map((v, i) => v + (to[i]! - v) * k) as V3; g.r += (r - g.r) * k }
+  }
   /** Lifts go up when somebody stands on them and come back for the next one. feet: every board that somebody stands on right now */
   private ride = 0
   update(dt: number, feet: readonly (Ledge | null)[]): void {
-    this.since += dt; this.small?.step(dt); if (this.later && (this.later.in -= dt) <= 0) this.now()
+    this.since += dt; this.small?.step(dt); this.burn(dt); if (this.later && (this.later.in -= dt) <= 0) this.now()
     if (this.big.loose && this.big.step(dt) && this.lit && !this.quiet && this.since > 1 && (!this.small || this.flown)) { this.quiet = true; this.big.rest(this.boxes(this.blocks(), 'lit')) }
     if (!this.rides.length) return
     const mine = this.rides.some(r => feet.includes(r.ledge))

@@ -24,8 +24,8 @@ import { Writing, type Written } from './writing'
 /** Where the sign hangs: the middle of its face in the world, how it is turned, how many metres one dot of the page is there, and how far it is hauled up (0 it hangs, 1 it's out of the picture). */
 export interface Easel { at: V3; yaw: number; m: number; up: number }
 /** What the page says about the letters, in its dots: how wide and high the face is, how much bare wood is over the first line, its lines and how high one is, how far in the first letter stands, how wide one is and how big the font, how much of the picture is above the face and to the right of its middle.
- *  reach: how far things hang to the left of its middle, on the arm. values: some hang beside the order. says, tell, most: the room under the sign for what the program says, how wide one of those letters may get, and how many of them stand side by side at most. */
-export interface Face { wide: number; high: number; top: number; rows: number; row: number; left: number; letter: number; size: number; over: number; right: number; reach: number; values: boolean; says: number; tell: number; most: number }
+ *  reach: how far things hang to the left of its middle, on the arm. values: some hang beside the order. says, tell, most: the room under the sign for what the program says, how wide one of those letters may get, and how many of them stand side by side at most. deep: and the room down to the keys, for a program that says too much. */
+export interface Face { wide: number; high: number; top: number; rows: number; row: number; left: number; letter: number; size: number; over: number; right: number; reach: number; values: boolean; says: number; deep: number; tell: number; most: number }
 /** A sheet of paper, in dots of the page, from the face's upper left corner: its own upper left corner (down is more), how wide and how high. */
 export interface Sheet { x: number; y: number; wide: number; high: number }
 
@@ -87,7 +87,7 @@ export class Sign {
   /** the iron on the frame's upper left corner */
   get post(): V3 { return this.world(-this.w2 - this.rim / 2, this.h2 + this.rim + 0.05, 0.05) }
   /** What the program says hangs small from the lower edge of the frame. */
-  get peg(): Peg { const m = this.easel.m, f = this.face; return { at: this.world(0, -this.h2 - this.rim, 0), yaw: this.easel.yaw, wide: f.wide * m, high: f.says * m, letter: f.tell * m, most: f.most, rise: this.rim * DOTS * m } }
+  get peg(): Peg { const m = this.easel.m, f = this.face; return { at: this.world(0, -this.h2 - this.rim, 0), yaw: this.easel.yaw, wide: f.wide * m, high: f.says * m, deep: f.deep * m, letter: f.tell * m, most: f.most, rise: this.rim * DOTS * m } }
   /** what lights the sign */
   get lamps(): { p: V3; r: number }[] { const s = this.easel.m * DOTS; const from = this.arm - 0.2; return [...this.bulbs, ...this.values.lamps.map(l => ({ at: [l.at[0], l.at[1] + from, l.at[2]] as V3, r: l.r }))].map(b => ({ p: this.world(...b.at), r: b.r * s })) }
 

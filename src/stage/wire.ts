@@ -63,6 +63,8 @@ export class Wire {
   private kept = 0; private open = true; private taken = false
   /** where the two chains of the sign come down behind the lanterns */
   private chains: readonly number[] = []
+  /** how wide everything gets that will hang here on this floor, in sizes of a letter */
+  private whole = 0
   /** size of a lantern, in CSS pixels */
   size = 20
   /** how big the small words on the tags are, in tenths of that: never so small that nobody can read them */
@@ -97,12 +99,12 @@ export class Wire {
     this.clear()
   }
 
-  /** Where the line hangs, in pixels, how much of its left end is the paper's, whether that hangs there right now, and where the chains are. */
-  place(w: number, h: number, size: number, kept = 0, open = true, chains: readonly number[] = []): void {
+  /** Where the line hangs, in pixels, how much of its left end is the paper's, whether that hangs there right now, where the chains are, and how wide everything gets that will hang here. */
+  place(w: number, h: number, size: number, kept = 0, open = true, chains: readonly number[] = [], whole = 0): void {
     this.box = { w, h }
     this.size = size
     if (kept || !this.rooms.some(r => r.lamps.length)) this.kept = kept // (what hangs there stays there when the paper is gone for good)
-    this.open = open; this.chains = chains; if (!open) this.taken = false
+    this.open = open; this.chains = chains; this.whole = whole; if (!open) this.taken = false
     this.layout()
   }
 
@@ -228,10 +230,10 @@ export class Wire {
         for (let small = 9; small <= 14; small++) { size = draw(small); if (size * small >= READ * 10) break }
         if (this.small !== was) for (const l of room.lamps) if (l.note) this.draw(l)
       }
-      const widths = room.lamps.map(l => (l.d.w / 10) * size), spare = Math.max(0, free - across() * size)
-      // what hangs there stays where it is as long as all of them fit: a list gets longer to the right, and a new one comes after it, always with the same gap
-      const wide = Math.min(size * 2, size * gap + spare / Math.max(1, room.lamps.length - 1)), most = Math.max(0, spare - (wide - size * gap) * (room.lamps.length - 1)), which = this.taken ? 2 : +(start > 0), was = room.left[which]
-      let x = from + (was === undefined ? this.free(from, widths, wide, most, most * (board ? 0.1 : 0.2)) : Math.min(most, Math.max(0, was - from)))
+      // What hangs there stays where it is as long as all of them fit: a list gets longer to the right, and a new one comes after it, always with the same gap. So the first one hangs where all of them together will hang over the middle of the sign
+      const widths = room.lamps.map(l => (l.d.w / 10) * size), all = Math.max(board ? 0 : this.whole, across()) * size, wide = size * gap + Math.min(size * 0.9, Math.max(0, free - all) / Math.max(4, room.lamps.length)), most = Math.max(0, free - all - (wide - size * gap) * (room.lamps.length - 1))
+      const which = this.taken ? 2 : +(start > 0), was = room.left[which], [a, b] = this.chains, want = board || a === undefined || b === undefined ? most * 0.1 : Math.min(most, Math.max(0, (a + b - all) / 2 - from))
+      let x = from + (was === undefined ? this.free(from, widths, wide, most, want) : Math.min(most, Math.max(0, was - from)))
       if (room.lamps.length && !this.hushed) room.left[which] = x
       room.lamps.forEach((l, k) => {
         const lw = widths[k]!, mid = x + lw / 2

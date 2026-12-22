@@ -229,7 +229,7 @@ export class Stage {
     const busy = !this.slip.hidden && !(this.slip.classList.contains('away') && (this.gone || !this.onBoard)) // (as long as it's on its way up the values stay beside it)
     const { wire, sign, u } = p, paper = this.slip.hidden ? 0 : this.slip.offsetLeft + this.slip.offsetWidth - wire.x0 + u * 2
     if (this.big) this.wire.place(wire.x1 - wire.x0, wire.y1 - wire.y0, p.lamp, busy ? paper : p.text.x0 + CHAIN - wire.x0, false)
-    else this.wire.place(wire.x1 - wire.x0 - u * 6.5, wire.y1 - wire.y0, p.lamp, paper, !busy, [sign.x0 + CHAIN - wire.x0, sign.x1 - CHAIN - wire.x0])
+    else this.wire.place(wire.x1 - wire.x0 - u * 6.5, wire.y1 - wire.y0, p.lamp, paper, !busy, [sign.x0 + CHAIN - wire.x0, sign.x1 - CHAIN - wire.x0], this.need.lamps)
     this.onBoard?.()
   }
 

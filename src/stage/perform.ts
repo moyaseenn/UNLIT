@@ -13,6 +13,7 @@ import { BESIDE, type Flame } from './flame'
 import { Fold } from './fold'
 import type { Effect, Moment } from './script'
 import { tempo } from './script'
+import { short } from './shown'
 import type { Wire } from './wire'
 
 export interface Notes {
@@ -389,6 +390,8 @@ export class Performer {
 
   /** when something in the line last turned into its value */
   private became = 0
+  /** So long a value stands in the line before the next thing happens: a list takes longer to read than a number. (A long run has no time for that.) */
+  private seen(v: Val, ms: number): number { return this.moments.length > 12 ? ms : Math.max(ms, (this.slow ? 420 : 320) + Math.min(560, short(v.r).length * 20)) }
   private wait(ms: number): Promise<void> {
     return new Promise(done => setTimeout(done, ms / this.flame.speed))
   }
@@ -492,7 +495,7 @@ export class Performer {
           await this.wait(ms * 0.5)
         }
         if (folding) { this.fold.become(e.c0, e.c1, pictured ? { t: 'other', r: e.n } : e.v); this.became = performance.now() }
-        await this.wait(ms * 0.2)
+        await this.wait(folding && !pictured ? this.seen(e.v, ms * 0.2) : ms * 0.2)
         return
       }
       case 'calc': {
@@ -508,7 +511,7 @@ export class Performer {
           else flame.look(x, first.y1)
           flame.puff(0.5)
         }
-        await this.wait(ms * 0.9)
+        await this.wait(this.seen(e.v, ms * 0.9))
         return
       }
       case 'test':

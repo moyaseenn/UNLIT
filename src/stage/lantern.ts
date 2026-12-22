@@ -219,7 +219,7 @@ function rail(items: { v: Val; key?: string }[], more: number, o: { count: boole
   part('bar', 4, y - 3.8, w - 8, 7.6, o.bar); if (o.net) part('net', 6, y + 3, w - 12, top + h + 6 - y)
   if (o.net) svg += `<path d="M6 ${f(y + 3)}Q${f(w * 0.04)} ${f(top + h + 9)} ${f(w / 2)} ${f(top + h + 9)}T${f(w - 6)} ${f(y + 3)}" fill="#1d2258" fill-opacity=".75" stroke="#f6e7c6" stroke-width="1.3" stroke-dasharray="3 2.4"/>`
   let x = side
-  const cells: Drawn['cells'] = [], low = top + h + 2, slat = o.net && lamps.length ? 0 : o.count || !lamps.length ? 13 : 4.4
+  const cells: Drawn['cells'] = [], low = top + h + 2, slat = o.net && lamps.length ? 0 : o.count || !lamps.length ? 17 : 4.4
   if (slat) svg += foot(w, y, low, slat)
   lamps.forEach((it, i) => {
     const cw = wide[i]!
@@ -228,12 +228,12 @@ function rail(items: { v: Val; key?: string }[], more: number, o: { count: boole
     if (it.k !== undefined) part('flag', cx - cw / 2 + 1, y + 4.5, cw - 2, 10.5)
     if (it.k !== undefined) svg += `<path d="M${f(cx - cw / 2 + 1)} ${f(y + 4.5)}h${f(cw - 2)}v10.5h${f(-(cw - 2))}z" fill="${PAPER}" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>${text(it.k, cx, y + 9.8, 8.6, '#1a0f30', 700)}`
     svg += `${body(x, top, cw, h, tintOf(it.v), 0, 2)}${text(it.s, cx, top + h / 2, lettersOf(it.s), darkText(it.v))}</g>`; cell = undefined
-    if (o.count) svg += `<g data-no="${i}">${text(String(i), cx, low + slat / 2, 10.6, '#1a0f30', 720)}</g>`
+    if (o.count) svg += `<g data-no="${i}">${text(String(i), cx, low + slat / 2, 14.6, '#1a0f30', 760)}</g>`
     cells.push({ x: cx, y: top + h / 2 })
     x += cw + gap
   })
   if (more) svg += text(`+${more}`, x + 7, top + h / 2, 10, '#fdf0d2', 700)
-  if (!lamps.length) svg += text(o.ends.join(''), w / 2, low + slat / 2, 9.6, '#1a0f30', 720)
+  if (!lamps.length) svg += text(o.ends.join(''), w / 2, low + slat / 2, 13, '#1a0f30', 720)
   svg += `<path d="M4 ${f(y)}h${f(w - 8)}" stroke="${INK}" stroke-width="7.6" stroke-linecap="round"/><path d="M4 ${f(y)}h${f(w - 8)}" stroke="${o.bar}" stroke-width="4" stroke-linecap="round"/>`
   return { svg, w, h: slat ? low + slat + 1 : top + h + 9, at: { x: w / 2, y: top + h / 2 }, cells, row: lamps.map(i => `${i.k ?? ''} ${i.s}`) }
 }

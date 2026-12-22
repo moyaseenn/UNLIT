@@ -22,7 +22,7 @@ export function hangSign(g: Game, answer: Answer | null, lot = -1): () => void {
     if (over) return
     const b = stage.board(), dots = Math.round, { says, tell, most } = stage.plan
     stage.onPlan?.()
-    const middle = b.x + b.wide / 2, f: Face = { wide: dots(b.wide), high: dots(b.high), top: b.top, rows: b.rows, row: b.row, left: b.left, letter: b.letter, size: b.size, over: dots(b.y), right: dots(stage.plan.w - middle), reach: dots(middle - stage.plan.wire.x0), values: stage.lit, says: dots(says.y1 - says.y0), tell, most }
+    const middle = b.x + b.wide / 2, f: Face = { wide: dots(b.wide), high: dots(b.high), top: b.top, rows: b.rows, row: b.row, left: b.left, letter: b.letter, size: b.size, over: dots(b.y), right: dots(stage.plan.w - middle), reach: dots(middle - stage.plan.wire.x0), values: stage.lit, says: dots(says.y1 - says.y0), deep: dots(Math.max(says.y1 - says.y0, stage.plan.keys.y0 - b.y - b.high - (stage.plan.sign.y1 - stage.plan.text.y1))), tell, most }
     if (!same(f, face)) { still = !!face; face = f; sheet = null; w.hang(f, answer); lanterns(); stage.wire.tidy(); stage.nights.again(); fresh = true; still = false } // another sign in the same place: what hangs there just hangs there
     const p = b.paper, s = p && { x: dots(p.x - b.x), y: dots(p.y - b.y), wide: p.wide, high: p.high }
     if (!same(s, sheet)) { sheet = s; w.sign?.order(s) }
