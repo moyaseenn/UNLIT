@@ -114,6 +114,7 @@ export function body(k: Kit, floor: 0 | 1 | 2, x0: number, x1: number, o: { mat:
   if (o.round) { // the ends are half round, like a boat or a loaf
     const r = Math.min(d / 2, 1.5)
     p.box(x0 + r, y0, z - d, x1 - r, y1, z, { skip: 'blr' })
+    if (!o.pat) p.like('plaster') // the same rough wall as in the middle. Turned things get lacquer otherwise, and a lamp drew a white bar on it
     for (const [cx, s] of [[x0 + r, -1], [x1 - r, 1]] as const) p.group(() => { p.move(cx, 0, z - r); p.lathe([[r, y0], [r, y1]], 10, { a0: s < 0 ? -Math.PI / 2 : 0, a1: s < 0 ? 0 : Math.PI / 2 }) })
   } else p.box(x0, y0 - (floor ? 0 : 0.6), z - d, x1, y1, z)
   if (o.band !== null) { p.ink(o.band ?? 'bone'); p.box(x0 - 0.07, y1 - 0.2, z - d, x1 + 0.07, y1 - 0.02, z + 0.09, { skip: 'bu' }) }
