@@ -16,7 +16,7 @@ function run(o: { strong: number; dots: number; seconds: number; fps?: number; s
   return { set, rung: p.rung, late, every: p.every, last: set[set.length - 1]!.t }
 }
 
-describe('how finely it draws', () => {
+describe('how finely it draws', { timeout: 60_000 }, () => { // (hours of play in a few seconds, and this Mac is often full)
   it('finds what fits while the title is up, and then leaves it', () => {
     for (const strong of [0.08, 0.11, 0.2, 0.35, 0.6, 1, 2]) {
       const r = run({ strong, dots: 1.05e6, seconds: 60, title: 3 }), cost = (LADDER[r.rung]!.price * 2.9 * 1.05) / strong
