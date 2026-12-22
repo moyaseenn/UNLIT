@@ -1,0 +1,21 @@
+smooth, December 22, about a quarter past twelve. My copy is live/smooth, my pages are docs/research/real/smooth-to-play.md and docs/research/real/camera.md.
+
+In the real game: her run and jump (both arrows down, a hand up on to an edge, 2.60 m high and 0.68 s in the air), one camera for the whole street, the gliding from view to view, shaders that are ready before anybody needs them, how finely it draws follows from the card, a coding screen that opens without a stop, houses built in small bites, and since 12:02 nobody stands in the air any more, on any ledge, for both players. Each of them is a commit of its own in main and can come out alone: feet = 7e7b7bd and 1444fe2, soft edge of the camera = 0832994.
+
+What isn't measured yet, because it needs a Mac with nothing else running (all numbers so far come from a full one, with 100 to 430 waiting and Low Power Mode on until about noon):
+
+1. The table: pictures a second and the longest single picture, processor four times slower, from the title to house 10. One command each, about ten minutes, nobody else at work:
+   node ~/Developer/unlit/tools/turnstile.mjs quiet smooth 10
+   node tools/watch/smooth.mjs whole dist/UNLIT.html --slow 4 --map
+   node tools/watch/smooth.mjs table dist/UNLIT.html --slow 4
+   node tools/watch/smooth.mjs table dist/UNLIT.html --slow 4 --rung 0 --size 1366x768      (a weak card: the lowest level)
+   node ~/Developer/unlit/tools/turnstile.mjs loud
+   Done means at least 50 pictures a second and no single one over 50 ms. The last line of "whole" has to say "thrown away by the card: nothing".
+2. The memory after three walks from house 1 to 10 and back: node tools/watch/memory.mjs dist/UNLIT.html --rounds 3 --what. What grows in every round is something nobody throws away. After round 1 of an older file 232 shapes, 147 pictures and 72 programs lay on the card, before it 94, 55 and 71, which is houses that hadn't been built yet and says nothing about growing.
+3. What the outline under the horizon costs on a slow laptop (seen as nothing on the full Mac, never measured on a quiet one).
+
+The three worst places on the full Mac, with whose they are: the street going up while she runs (40 a second, one picture of 833 ms, landing and houses), a light going on (52 a second, longest 83 ms, nine over 50), and coming back from the coding screen (50 a second, longest 100 ms, ten over 50). The last two are mine.
+
+Checks to use again: tools/watch/feet.mjs (does she stand on something, every ledge and every step, both players), tools/watch/smooth.mjs path (the camera, picture by picture, also --scenes way for five houses and back), tools/watch/climb.mjs --who drop (the way up with real keys, either girl), docs/later/tools/smooth/ways.mjs (up all ten houses in about four minutes instead of two hours, says how many jumps and how many missed), docs/later/tools/smooth/walls.mjs (close-ups with her on every wall between two houses).
+
+Only a person or a real Windows laptop can try: how the keys feel in the hands, whether anybody gets dizzy after an hour, and how fast the first shaders are ready with Intel graphics under Windows.
