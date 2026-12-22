@@ -147,7 +147,7 @@ export class Game {
       if (again && !known) { const s = this.book.stand(); await Promise.all([this.veil(1, 0.3), this.expect(s?.island ?? 'saltwick', s?.lot)]); this.sail(s?.island ?? 'saltwick', s?.lot, s?.x, s?.y); void this.veil(0, 0.6) }
       if (!again) { await coldOpen(this); this.book.see('opening'); for (const l of this.world.island.lots) this.shine(l.id) }
       if (!this.book.seen('name')) void firstName(this).then(() => this.book.see('name'))
-      if (again) void this.doorstep.back()
+      if (again) void this.doorstep.back(0.3)
     } else void this.doorstep.back()
     this.scene = false; this.mood()
   }
@@ -189,7 +189,8 @@ export class Game {
     const w = this.world
     this.sail(this.islandOf(id))
     const to = Math.max(0, w.island.lots.findIndex(l => l.id === id))
-    w.island.lots.forEach((l, i) => { if (i < to || l.kind === 'set') w.light(i, 5, false) })
+    // as if we had written every house before it ourselves, so the one we look at is the next one that calls
+    w.island.lots.forEach((l, i) => { if (i < to || l.kind === 'set') w.light(i, 5, false); if (i < to && l.kind === 'house' && !params.has('save')) this.book.win(l.id, 3, null, '') })
     w.put(w.lot(to).s - 6.5); for (let i = to - 2; i < to + 3; i++) w.raiseLot(i)
   }
 
@@ -345,7 +346,7 @@ export class Game {
     this.closed()
     if (!here || !errand.home) { this.hints.hide('door'); return } // (not before the flame is back in the lantern either: the key would lie right over it)
     const { id } = w.island.lots[here.i]!, me = w.kid.group.position
-    this.hints.show('door', () => [me.x, me.y, me.z], ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'))
+    this.hints.show('door', () => [me.x, me.y, me.z], ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'Write yours too' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'))
   }
   /** What a key in the air gives way to: somebody's words, lamps, the names over the doors, and every face but ours (it hangs over that one). */
   private overhead(): Rect[] {
