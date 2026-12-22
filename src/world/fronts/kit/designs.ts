@@ -4,7 +4,7 @@
  * The order is the order you walk in, so you can see that no two neighbours have the same outline, the same wall
  * or the same roof. One strong colour each, and nobody gets the Radio Tower's blue-green.
  */
-import { crane } from './things'
+import { crane, scales } from './things'
 import type { Design } from './build'
 
 const FLORIN = { wood: 'red', wood2: 'red', trim: 'plum', roof: 'plum', outline: 'bell', shop: 'round', door: 'round', over: 'round', bay: 'round', mid: 'one', high: 'round' } as const
@@ -13,7 +13,7 @@ export const DESIGNS: Record<string, Design> = {
   '65-names': { walls: [['plaster', 'cream'], ['boards', '#6c3f5e', '#7a486b', '#613653'], ['boards', '#6c3f5e', '#7a486b', '#613653']], top: ['timber', 'cream'], wood: 'dark', wood2: 'honey', trim: 'cream', roof: 'slate', outline: 'long', lean: -2, shop: 'arches', door: 'square', over: 'double', bay: 'box', mid: 'two', high: 'double', turret: 'left', inside: ['letters', 'woman', 'clock', 'ship', 'globe'] },
   '65-variables': { walls: [['planks', '#7a4a2c'], ['boards', '#a33f2b', '#8f3726', '#b14a30'], ['boards', '#a33f2b', '#8f3726', '#b14a30']], wood: 'gray', wood2: 'dark', trim: 'navy', roof: 'navy', outline: 'gambrel', lean: 2.4, shop: 'gate', door: 'square', over: 'round', bay: 'none', mid: 'one', high: 'round', inside: ['gears', 'lamp', 'smith', 'ship'], special: crane },
   '65-first': { walls: [['boards', '#b9566a', '#b09c80', '#b9566a', '#b09c80'], ['plaster', 'mint'], ['plaster', 'mint']], wood: 'honey', wood2: 'red', trim: 'rose', roof: 'rose', outline: 'barrel', lean: -2.6, belly: 0.3, shop: 'round', door: 'round', over: 'arch', bay: 'round', mid: 'round', high: 'round', inside: ['jars', 'woman', 'bottles', 'cat'] },
-  '65-booleans': { walls: [['stone', '#6f7467'], ['stone', '#6f7467'], ['plaster', 'pine']], wood: 'dark', wood2: 'gray', trim: 'pine', roof: 'copper', outline: 'steps', lean: 1.2, belly: 0.05, shop: 'arches', door: 'arch', over: 'arch', bay: 'window', mid: 'three', high: 'arch', inside: ['books', 'smith', 'lamp', 'clock', 'globe'] },
+  '65-booleans': { walls: [['stone', '#6f7467'], ['stone', '#6f7467'], ['plaster', 'pine']], wood: 'dark', wood2: 'gray', trim: 'pine', roof: 'copper', outline: 'steps', lean: 1.2, belly: 0.05, shop: 'arches', door: 'arch', over: 'arch', bay: 'window', mid: 'three', high: 'arch', inside: ['books', 'smith', 'lamp', 'clock', 'globe'], special: scales },
   '65-conditions': { walls: [['stone', '#857964'], ['planks', '#8d7a64'], ['boards', '#8d7a64', '#7b6a56', '#9a876f']], wood: 'gray', wood2: 'brown', trim: 'brick', roof: 'moss', outline: 'twins', lean: 2.2, shop: 'two', door: 'half', over: 'double', bay: 'window', mid: 'one', high: 'double', inside: ['sleeper', 'cups', 'plant', 'cat'] },
   // ---- Lamp Street
   '65-sequences': { walls: [['brick', 'sky'], ['boards', '#5b8aa8', '#4f7c99', '#6896b3'], ['boards', '#5b8aa8', '#4f7c99', '#6896b3']], wood: 'honey', wood2: 'honey', trim: 'bone', roof: 'clay', outline: 'long', lean: 2.1, shop: 'two', door: 'arch', over: 'double', bay: 'box', mid: 'two', high: 'double', chimney: [-2.5], inside: ['shirt', 'woman', 'bottles', 'plant'] },

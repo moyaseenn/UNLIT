@@ -16,6 +16,7 @@ import { ISLANDS } from '../world/islands'
 import type { Shape } from '../world/shape'
 import type { Ledge } from '../move/body'
 import { hanging, peg, rope, sheet } from '../stage/paper'
+import { EDGE } from '../stage/plan'
 import { both, sig, type Coat } from './both'
 import { Friend, whoIn, type Room, type Spot } from './friend'
 import type { Game } from './game'
@@ -270,7 +271,7 @@ export class Together {
     const on = !!says && !!from && !!over && from.y - over.y > innerHeight * 0.028 * tall; el.classList.toggle('on', on); if (!on) return
     const text = el.lastElementChild as HTMLElement, svg = el.firstElementChild!, out = from.x < 0 ? -1 : from.x > innerWidth ? 1 : 0, now = out < 0 ? `← ${says}` : out > 0 ? `${says} →` : says
     if (note.says !== now) { note.says = now; text.textContent = now }
-    const wide = text.offsetWidth, high = text.offsetHeight, edge = innerHeight * 0.02, x = Math.max(edge, Math.min(innerWidth - wide - edge, over.x - wide / 2)), y = Math.max(edge, Math.min(over.y - high, out ? innerHeight * 0.4 : Infinity)), line = Math.max(2, high * 0.07)
+    const wide = text.offsetWidth, high = text.offsetHeight, edge = Math.max(EDGE, innerHeight * 0.02), x = Math.max(edge, Math.min(innerWidth - wide - edge, over.x - wide / 2)), y = Math.max(edge, Math.min(over.y - high, out ? innerHeight * 0.4 : Infinity)), line = Math.max(2, high * 0.07)
     el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
     // the paper stays the same as long as its words do, and only the stick is drawn anew when somebody walks
     const drawn = `${wide} ${high} ${out && 1}`
