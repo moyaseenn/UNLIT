@@ -1,10 +1,10 @@
 /**
  * Runs inside the page, next to the game. It writes down every sound that is asked for and, on its own, everything that
  * can be seen to happen, each with the picture it happened in. tools/watch/ears.mjs lays the two lists side by side.
- *   window.heard = { calls: [{ t, frame, play, options }], seen: [{ t, frame, what, more }], cues: everything, with seconds, to play it again }
+ *   window.earLog = { calls: [{ t, frame, play, options }], seen: [{ t, frame, what, more }], cues: everything, with seconds, to play it again }
  */
 (() => {
-  const log = (window.heard = { calls: [], seen: [], flows: [], cues: [] })
+  const log = (window.earLog = { calls: [], seen: [], flows: [], cues: [] })
   let frame = 0
   // in a film (tools/watch/talkie.mjs) time goes by in pictures
   const t = () => (window.film ? (window.film.on ? Math.round((window.film.n / 60) * 1e5) / 100 : -1000) : Math.round(performance.now() * 10) / 10)
@@ -37,9 +37,33 @@
       }
     }
 
+    // ---- the painted sign: how it comes down, its slip, the lanterns with the values, and the boards that say the answer
+    const sign = { up: 1, slip: 1, hangs: new Map(), boards: new Map(), lit: new Map(), is: '', big: 0 }, HALF = Math.PI / 2
+    const looks = () => {
+      const s = w.sign, up = s && w.easel ? w.easel.up : 1
+      if (sign.up >= 1 && up < 1) see('the sign starts down'); if (sign.up > 0.02 && up <= 0.02) see('the sign hangs'); if (sign.up <= 0.02 && up > 0.02) see('the sign is hauled up', up.toFixed(2)); sign.up = up
+      const slip = s && up <= 0.02 && (!s.wants || s.up < 0.9) ? s.up : 1; if (sign.slip >= 1 && slip < 1) see('the slip comes down'); if (sign.slip > 0 && slip <= 0) see('the slip hangs'); if (sign.slip <= 0 && slip > 0) see('the slip goes up'); sign.slip = slip
+      const now = new Map(); for (const [k, l] of s?.values.list ?? []) {
+        const q = sign.hangs.get(l) ?? { up: 2.4, wait: 9, turn: 0, going: false, grow: 0, text: '' }, text = l.at.el.textContent
+        if (q.wait > 0 && l.wait <= 0 && l.up > 0.2) see('a value lantern comes down', text); if (q.up > 0.06 && l.up <= 0.06 && !l.going) see('a value lantern hangs', text)
+        if (!q.turn && l.turn) see('a value lantern starts to turn', text); if (q.text && q.text !== text) see('a value lantern shows its new value', `${q.text} > ${text}`); if (!q.going && l.going) see('a value lantern goes up', text); if (q.grow && !l.grow) see('a new lamp hangs in its row', text)
+        now.set(l, { up: l.up, wait: Math.max(0, l.wait), turn: l.turn, going: l.going, grow: l.grow, text })
+      } sign.hangs = now
+      const all = [...(w.answers?.values() ?? [])].flat().filter(Boolean), boards = new Map()
+      for (const a of all) for (const [name, L] of [['small', a.small], ['big', a.big]]) for (const o of L?.one.values() ?? []) {
+        const q = sign.boards.get(o), a1 = Math.abs(o.angle), word = o.box.words.map(x => x.text).join('') || '-'
+        if (q && q.look !== o.box.look) see(`a ${name} board turns`, `${word} ${q.look} > ${o.box.look}`); if (q && q.a > HALF && a1 <= HALF) see(`a ${name} board can be read`, word); if (q && !q.kick && Math.abs(o.speed) > 1 && q.look === o.box.look) see(`a ${name} board is touched`, word)
+        boards.set(o, { look: o.box.look, a: a1, kick: Math.abs(o.speed) > 1 })
+      } sign.boards = boards
+      for (const a of all) for (const l of a.lamps) { const on = a.since >= l.after; if (sign.lit.get(l) === false && on) see('a lamp of the answer comes on', l.after.toFixed(2)); sign.lit.set(l, on) }
+      const is = w.glim?.is; if (is && is !== sign.is) see(`Glim: ${sign.is} > ${is}`); sign.is = is
+      for (const [j, p] of w.places.entries()) if (p) { const lit = w.level?.(j) ?? 0; if (sign.big[j] !== undefined && sign.big[j] !== lit) see('a house changes its light', `${j}: ${sign.big[j]} > ${lit}`); (sign.big ||= {})[j] = lit }
+    }
+    const step2 = g.step.bind(g); g.step = dt => { step2(dt); looks() }
+
     // ---- the flame, and which line it reads
     const f = st.flame
-    for (const name of ['go', 'send', 'burst']) { const old = f[name].bind(f); f[name] = (...a) => { see(`the flame: ${name}`, a.slice(0, 1).join()); return old(...a) } }
+    for (const name of ['go', 'send', 'burst']) { const old = f[name]?.bind(f); if (!old) continue; f[name] = (...a) => { see(`the flame: ${name}`, a.slice(0, 1).join()); return old(...a) } }
 
     // ---- everything on the coding screen that comes, goes or changes its look
     const label = el => { const c = el.className?.baseVal ?? el.className ?? ''; return `${el.tagName.toLowerCase()}${c ? '.' + String(c).trim().split(/\s+/)[0] : ''}` }
