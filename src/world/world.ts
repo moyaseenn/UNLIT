@@ -420,6 +420,7 @@ export class World {
     this.lights()
     this.show(i)
     this.crowd(dt)
+    if (this.paint) this.passing(dt, under)
 
     const cam = this.camera, look = this.now.look
     RIGHT.set(f.tx, 0, f.tz); OUT.set(-f.tz, 0, f.tx)
@@ -533,6 +534,12 @@ export class World {
     for (const p of this.places) if (p?.gulls && p.group.visible) { if (p.gulls.update(dt, this.kid.light)) this.scared = true }
     for (const f of this.folk) { const far = Math.hypot(f.at.x - c.x, f.at.z - c.z); f.mesh.visible = far < 34; if (f.mesh.visible) f.update(dt) }
     this.bones.send()
+  }
+  /** Everybody who is near throws shadows: us, the people. Animals and whoever else comes by say so themselves (ink.passers.here.push, once a picture). */
+  private passing(_dt: number, under: number): void {
+    const here = this.ink.passers.here, g = this.kid.group.position, up = (p: Vector3, y: number): Vector3 => new Vector3(p.x, p.y + y, p.z); this.spot.visible = false
+    here.push({ body: this.kid.group, s: this.body.x, at: up(g, 1), r: 1.2, feet: new Vector3(g.x, under, g.z), wide: 0.8 * Math.max(0.3, 1 - (g.y - under) * 0.2), own: { at: up(g, 0.62), r: 0.74 } })
+    for (const f of this.folk) if (f.mesh.visible && f.at.distanceToSquared(g) < 260) here.push({ body: f.mesh, s: this.body.x + (f.at.x - g.x) * RIGHT.x + (f.at.z - g.z) * RIGHT.z, at: up(f.at, f.tall / 2), r: f.tall * 0.62, feet: f.at, wide: Math.max(0.75, f.shape.hip * 3.2) })
   }
   private view = new Frustum(); private lens = new Matrix4()
   private show(at: number): void {
