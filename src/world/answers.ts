@@ -151,7 +151,12 @@ export class Answer implements StageBoard {
     return this.small ? [0, -0.8] : [(B.x0 + B.x1) / 2, (B.from.y + B.to.y) / 2]
   }
   private point(row: number, col: number, z: number): V3 { return this.world(...this.middle(row, col), FRONT + z) }
-  over(row: number, col: number): { x: number; y: number } | null { return this.small && this.peg ? this.w.project(this.world(this.middle(row, col)[0], this.peg.rise / this.scale, FRONT)) : null }
+  /** On the lower beam, right over one of the small boards. null while none hang there (in a guessing round they come with the first right answer): nobody runs to a place that doesn't exist. */
+  over(row: number, col: number): { x: number; y: number } | null {
+    if (!this.small || !this.peg || !this.places.size || !(this.scale > 0)) return null
+    const p = this.w.project(this.world(this.middle(row, col)[0], this.peg.rise / this.scale, FRONT))
+    return Number.isFinite(p.x + p.y) ? p : null
+  }
 
   // ---- drawing
   private draw(spread = SPREAD): void {
