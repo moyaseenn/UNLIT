@@ -91,7 +91,7 @@ for (const b of builds) {
       if (!r) no(`wish ${w.wish} doesn't notice a program that ${w.slip}`)
       else {
         text(r.says, `what wish ${w.wish} says`, 22)
-        const it = /^\(it stops(?!: EOFError)/.test(r.says) ? null : await misplaced({ code: w.code, test: wish.wish.test, at: i, bad: r, turns: await turnsOn(w.code, r.night), run: asks })
+        const it = /^\(it stops(?!: EOFError)/.test(r.says) ? null : await misplaced({ code: w.code, test: wish.wish.test, at: i, bad: r, turns: await turnsOn(w.code, r.night), run: asks, kept: now.filter(x => x.no < w.wish).map(x => x.wish.test) })
         if (it) { if (!r.says.startsWith('(')) text(together(r.says, it.say), 'what he says about the line', 32); text(it.why, 'why', 30); text(it.help, 'what helps', 34) }
         if (it?.line !== w.turn) no(`a program that ${w.slip}: ${w.turn ? `line ${w.turn} stands in the wrong place, and he ${it ? `points at line ${it.line}` : 'has nothing to say about it'}` : `he points at line ${it!.line}, and nobody expected that`}`)
         if (loud) console.log(`  ${where}, wish ${w.wish}, ${w.slip}\n      on ${JSON.stringify(r.night.values ?? {})}${r.night.typed ? `, typed ${r.night.typed.join(' ')}` : ''}: ${it ? `${together(r.says, it.say)}\n      Why? ${it.why}\n      What helps? ${it.help}` : r.says}`)

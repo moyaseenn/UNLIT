@@ -162,6 +162,12 @@ export class Stage {
       paper: s.hidden || !this.job || s.classList.contains('away') ? null : { x: s.offsetLeft, y: s.offsetTop, wide: s.offsetWidth, high: s.offsetHeight },
     }
   }
+  /** Where the numbers of the lines stand on the page of a whole program. What went wrong is told with them, so no paper lies on one. */
+  get numbers(): Rect | null {
+    if (!this.big) return null
+    const b = this.board(), y = b.y + b.top
+    return { x0: b.x, y0: y, x1: b.x + b.left - b.size * (FACE.left + NUMBERS.gap), y1: y + b.row * Math.min(b.rows, this.editor.code.split('\n').length) }
+  }
   /** So many lines have their plank. The longest program of this floor fits, so nothing moves while somebody writes. */
   private rows(size: number): number {
     if (this.big) return Math.max(3, Math.floor((this.plan.text.y1 - this.plan.text.y0 - size * 0.7) / (size * TIGHT) + 0.02))

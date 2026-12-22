@@ -788,7 +788,7 @@ export const build: BuildPlan = {
         { code: six1.replace('            before.append(songs.copy())\n            songs.sort()', '            songs.sort()'), wish: 15, slip: 'puts nothing away before it sorts, so there is no way back' },
         { code: six1.replace('piece.strip().lower() in name.lower()', 'piece.strip() in name'), wish: 16, slip: 'finds a piece only when the capitals are right' },
         { code: six1.replace('            found = found + 1\n        place = place + 1', '            found = found + 1\n            place = place + 1'), wish: 16, slip: 'counts the places only when it finds something' },
-        { code: six1.replace('        last = name\n', '').replace('            star = " *"\n', '            star = " *"\n            last = name\n'), wish: 17, slip: 'remembers the song above only when it already was the same' },
+        { code: six1.replace('        last = name\n', '').replace('            star = " *"\n', '            star = " *"\n            last = name\n'), wish: 17, turn: 15, slip: 'remembers the song above only when it already was the same' },
         { code: six1.replace('        if name == last:', '        if name != last:'), wish: 17, slip: 'puts a star behind every song that is new' },
       ],
       done: 'A star. So that is why the week felt so long.',

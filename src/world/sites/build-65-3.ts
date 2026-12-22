@@ -25,13 +25,13 @@ const WIDE = 1.02, LOW = 0.62, HIGH = 3.22, BACK = -0.12, FRONT = 0.16, HINGE: V
 const EYE: V3 = [0.54, 2.72, 0.1], BALL = 0.27, NOSE: V3 = [0, 1.68, FRONT + 0.03], DIAL = 0.36, NUMBER: V3 = [0, 2.275, FRONT + 0.02], MOUTH = 1.06, LAMPS = 10, BARS = [2.0, 1.68, 1.36] as const
 /** the room behind it, the lantern on the roof, and where the string with the letters hangs */
 const MAST: V3 = [0, 7.36, -0.2], STRING: V3 = [-0.92, 2.5, -0.62]
-const DEG = Math.PI / 180, AJAR = 76 * DEG
+const DEG = Math.PI / 180, AJAR = 76 * DEG, /** and so far that it stands in front of nothing when a whole word hangs in there: the column beside it has 14 cm of air left */ WIDER = 97 * DEG
 
 type Shape = ReturnType<typeof rod>
 type List = { name: string; S: Shape }[]
 const RULES: Record<string, string | [string, object]> = {
   stone: ['#a08f6e stone', { ink: 1.6, wear: 0.5, lines: 0.5 }], dusk: ['#87785c stone', { ink: 1.6, wear: 0.5, lines: 0.55 }], pale: ['#c4b083 stone', { ink: 1.6, wear: 0.4, lines: 0.4 }], slate: ['#3f4a6b stone', { ink: 1.6, wear: 0.4, lines: 0.6 }],
-  frame: ['#24574c skin', { wear: 0.45, lines: 0.2, ink: 1.6 }], enamel: ['#1d5244 skin', { wear: 0.18, lines: 0.03, ink: 1.6 }],
+  frame: ['#24574c skin', { wear: 0.45, lines: 0.2, ink: 1.6 }], enamel: ['#1d5244 plain', { wear: 0.18, lines: 0.03, ink: 1.6 }],
   green: ['#2f6b57 metal', { wear: 0.45, lines: 0.35, ink: 1.6 }], deep: ['#1f4a43 metal', { wear: 0.45, lines: 0.4, ink: 1.5 }], iron: ['iron metal', { wear: 0.4, lines: 0.4 }], steel: ['#b9c0c9 metal', { wear: 0.3, lines: 0.35, ink: 1.3 }], brass: ['brass metal', { wear: 0.25, lines: 0.4 }],
   gold: ['#e0ad3f plain', { ink: 0 }], dark: ['#1d1430 plain', { ink: 0 }], black: ['#241a35 skin', { wear: 0.3, lines: 0.15, ink: 1.3 }], white: ['#f4ead0 skin', { wear: 0.15, lines: 0.06, ink: 1.3 }], pupil: ['#1a1030 plain', { ink: 0 }], shine: ['#ffffff plain', { ink: 0 }], red: ['#d2503f plain', { ink: 0.6 }],
   tick: ['#f0dfb8 plain', { ink: 0 }], plate: ['#f6e6c0 skin', { wear: 0.3, lines: 0.1, ink: 1.3 }], glass: ['glass skin', { lines: 0 }], off: ['#5b5274 skin', { wear: 0.2, lines: 0.1, ink: 1.3 }], oak: ['#a8683a planks', { wear: 0.3, lines: 0.45, ink: 1.4 }], back: ['#6b4327 planks', { wear: 0.3, lines: 0.5, ink: 1.2 }],
@@ -101,7 +101,7 @@ function draw(k: Kit): void {
   for (let i = 0; i < 8; i++) { const x = 2.86 + (i % 4) * 0.13, z = 0.36 + Math.floor(i / 4) * 0.17, y = 0.36 + 0.02 * (i % 3); add('lemon', lathe([[0, y - 0.07], [0.055, y - 0.045], [0.078, y], [0.055, y + 0.045], [0.02, y + 0.07], [0, y + 0.085]], 9, i * 40, x, z)) }
   m.pieces(list, RULES)
   m.under(0, 0, 0.0, 5.6, 2.6); m.under(0, 0.3, 0.1, 4.6, 1.0); m.under(3.05, 0, 0.45, 0.9, 0.7); m.foot('moss', [-2.62, 0, 0.87], [-1.5, 0, 0.87]); m.foot('dirt', [1.4, 0, 0.87], [2.62, 0, 0.87])
-  k.lamp(...MAST, 5.4, 1.2); m.glow(...MAST, 0.62); k.lamp(-0.2, 3.0, -0.5, 2.7, 1.1); for (const s of [-1, 1]) { k.lamp(s * 1.82, 3.35, 0.86, 3.9, 0.8); m.glow(s * 1.82, 3.35, 0.74, 0.34); m.glow(s * 1.05, 5.46, 0.94, 0.2) } k.lamp(0, 2.9, 2.9, 5, 0); k.lamp(0, 5.36, 1.05, 3.1, 0)
+  k.lamp(...MAST, 5.4, 1.2); m.glow(...MAST, 0.62); k.lamp(-0.2, 3.0, -0.5, 2.7, 1.1); for (const s of [-1, 1]) { k.lamp(s * 1.82, 3.35, 0.86, 3.9, 0.8); m.glow(s * 1.82, 3.35, 0.74, 0.34); m.glow(s * 1.05, 5.46, 0.94, 0.2) } k.lamp(0, 2.9, 2.9, 5, 0); k.lamp(0, 5.3, 2.1, 4.4, 0)
   k.n.veils.push(...m.veils)
   k.words(0, 4.925, 0.39, 'PATIENCE', 0.3, { mat: 'bone', dark: 'cloth' })
 }
@@ -266,7 +266,7 @@ class Safe implements Thing {
     else if (this.shut && /\d/.test(t)) {
       const [tens = 0, ones = 0] = (t.match(/\d+/g) ?? []).map(Number), n = Math.min(99, /tens/.test(t) ? tens * 10 + ones : tens); this.lids[1]!.want = 0.5; this.look(-0.9, 0); this.turn.want = this.near(n); for (let q = 0; q < 26 && Math.abs(this.turn.want - this.turn.y) > 0.6; q++) await o.rest(0.05)
       this.write(String(n)); noise('peg', { at: this.at(NOSE) }); await o.rest(0.7)
-    } else if (this.opened) { const all = t.split(/\s+/), letters = all.every(c => [...c].length === 1) ? all : [...t].filter(c => c.trim()); for (const c of letters.slice(0, 7)) { this.hangUp(c, letters.length); await o.rest(0.17) } await o.rest(0.5) }
+    } else if (this.opened) { const all = t.split(/\s+/), letters = all.every(c => [...c].length === 1) ? all : [...t].filter(c => c.trim()); if (letters.length > 2) this.goal = WIDER; for (const c of letters.slice(0, 7)) { this.hangUp(c, letters.length); await o.rest(0.17) } await o.rest(0.5) }
     else await o.rest(0.6)
   }
   async end(o: Act): Promise<void> { await o.rest(0.3) }

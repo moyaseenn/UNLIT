@@ -91,6 +91,7 @@ export class Site extends Desk {
       stage.fit()
       stage.editor.see()
       this.s.settle(!this.busy)
+      if (!this.busy && stage.glim.up) void this.s.stoop().then(() => this.s.glimAgain(), () => {}) // it goes on talking from the lower beam
     }
     addEventListener('keydown', key, true)
     addEventListener('resize', refit)
@@ -451,7 +452,7 @@ export class Site extends Desk {
     if (lazy) return { ...lazy, say: together(bad.says, lazy.say) }
     const turns = new Map<number, number>()
     for (const e of ran.trace) if (e.k === 'line') turns.set(e.l, (turns.get(e.l) ?? 0) + 1)
-    const it = await misplaced({ code, test: wish.test, at: n, bad, turns, run: other => s.nights(other, this.now), late: () => performance.now() - from > 5000 })
+    const it = await misplaced({ code, test: wish.test, at: n, bad, turns, run: other => s.nights(other, this.now), late: () => performance.now() - from > 5000, kept: this.list.map(w => w.wish).slice(0, this.list.findIndex(w => w.wish === wish)).map(w => w.test) })
     return it ? { species: it.species, line: it.line, say: together(bad.says, it.say), story: it.why, more: it.help } : { species: 'quiet', say: bad.says, ...(bad.why && { more: bad.why }) }
   }
 

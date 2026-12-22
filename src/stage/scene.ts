@@ -317,6 +317,7 @@ export class Scene {
       const e = stage.editor, rows = e.code.split('\n').map((t, i) => (t.trim() ? e.box(i + 1) : null))
       for (const b of rows) if (b && b.y0 < p.text.y1) keep.push(b)
     }
+    if (stage.numbers) keep.push(stage.numbers)
     if (!stage.whole && this.hangs) keep.push(p.sign, { ...p.says, area: true }, ...this.small(), ...(stage.rope ? [stage.rope] : []))
     const answer = this.hangs ? null : host.answer?.() // (while the sign hangs here, the house says nothing yet)
     if (answer) keep.push(answer)

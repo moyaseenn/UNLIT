@@ -172,9 +172,10 @@ async function reach(test: Test, code: string, at: number, run: (code: string) =
 
 /**
  * The piece whose place was wrong, told for the broken night. A place counts when the whole wish holds with it. One that only helps on the broken night
- * counts when the line never had its turn there: then both things are true, it never came, and with it this night is right.
+ * counts when the line never had its turn there: then both things are true, it never came, and with it this night is right. `kept`: what held before and
+ * has to go on holding, or a line could look right in a corner where it does nothing at all.
  */
-export async function misplaced(o: { code: string; test: Test; at: number; bad: Broken; turns: ReadonlyMap<number, number>; run(code: string): Run; late?(): boolean }): Promise<Told | null> {
+export async function misplaced(o: { code: string; test: Test; at: number; bad: Broken; turns: ReadonlyMap<number, number>; run(code: string): Run; late?(): boolean; kept?: readonly Test[] }): Promise<Told | null> {
   const { code, test, at, turns } = o, all = shifts(code, turns)
   if (!all.length) return idleTurn(code)
   const was = await reach(test, code, at, o.run)
@@ -182,7 +183,12 @@ export async function misplaced(o: { code: string; test: Test; at: number; bad: 
   for (const s of all) {
     if (o.late?.()) break
     const n = await reach(test, s.code, at, o.run)
-    if (n === Infinity) return tell(code, s, turns)
+    if (n === Infinity) {
+      let fine = true
+      for (const t of o.kept ?? []) if ((await reach(t, s.code, at, o.run)) !== Infinity) { fine = false; break }
+      if (fine) return tell(code, s, turns)
+      continue
+    }
     if (n > most && s.way === 'in' && !turns.get(s.line)) { most = n; half = s }
   }
   return half ? tell(code, half, turns) : idleTurn(code)
