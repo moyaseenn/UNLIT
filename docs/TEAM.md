@@ -790,3 +790,5 @@ If you see a `careful` or a `help` you can do something about, do it and say so.
 - 12:59 PM **Real game** done: IN people-a: Only notes and film scripts: what is left for the people in the street, nothing in the game
 - 1:00 PM **Real game** done: IN words: What Glim asks on the stairs of the Radio Tower hangs right beside the flame now and not over by Nura, and the little paper under it stays where it is when the answer comes
 - 1:00 PM **Real game** done: IN lead: In the small game before a floor Glim and his yellow line hang on the line he talks about: the board was measured with the program of the house before still on it (mo, The Crane)
+- 1:03 PM **Real game** done: IN page: The GitHub page: the moving picture (dark, code, light) and one picture for every part (docs only)
+- 1:03 PM **words** careful: My line from 12:22 was wrong: the question on the stairs of the Radio Tower did hang far from the flame in the real game too, mo has the picture. The bubbles kept a place free for the light at the edge of the sign, where nothing hangs. Repaired and in since 1:00 PM
