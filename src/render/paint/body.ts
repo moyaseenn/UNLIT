@@ -56,7 +56,7 @@ float blackAt(Skin k) {
 const FRAG = (black: string) => /* glsl */ `${HEAD}
 in vec3 vW, vN, vPlain, vRest, vLamp, vKey; in vec4 vOpen; in vec2 vPaper; in float vDeep, vLine, vRound; flat in float vThing, vWay, vShade; flat in vec2 vPaint;
 uniform mat4 viewMatrix; uniform vec3 cameraPosition, uStand, uToUs, uWarm, uInks[2]; uniform vec4 uFrom[4], uTo[4]; uniform sampler2D tSheet, tPaints, tStrips; uniform sampler2DArray tPaint;
-uniform int uShow; uniform float uLit, uFill, uNumber, uDial, uGround, uTanY, uResY, uGlow, uDusk;
+uniform int uShow; uniform float uLit, uFill, uBright, uNumber, uDial, uGround, uTanY, uResY, uGlow, uDusk;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 ${HELP}float shadow(vec3 S) { return vShade; } // a body has asked at its corners already
 ${FINISH}
@@ -83,9 +83,10 @@ void main() {
   // ---- the light in three flat steps, their borders cut by hand: a dark brown shade, a thin burnt band where the light ends, a warm half light, light
   vec3 lamp = normalize(vLamp), key = normalize(vKey), open = normalize(vOpen.xyz + bent * .8); float dots = uResY / (2. * uTanY * vDeep);
   float wob = (noise(vRest.xy * .55 + vRest.z * .3) - .5) * .06 + (tone - .5) * .22, d1 = dot(open, lamp) - vOpen.w + wob, face = step(9.5, vWay), s1 = max(cut(d1 - .10), face), s2 = mix(cut(d1 - .64 + vOpen.w * .5), smoothstep(.22, .78, d1), face), sky = .5 + .5 * N.y;
-  float moon = cut(dot(M, uMoonDir) + wob - .30) * .78 + .10; Light o; o.lit = uLit; o.dir = lamp; o.amt = min(uWarm.x * .5, 1.) * vShade;
+  float moon = cut(dot(M, uMoonDir) + wob - .30) * .78 + .10; Light o; o.hue = vec3(1.); o.fire = 0.; o.lit = uLit; o.dir = lamp; o.amt = min(uWarm.x * .5, 1.) * vShade;
   o.L = uWarm * mix(mix(vec3(.10, .07, .07), mix(vec3(.56, .52, .50), vec3(.60, .53, .50), face), s1), mix(vec3(.98), vec3(.82, .76, .70), face), s2 * s1) * mix(vec3(.40, .34, .34), vec3(1.), max(vShade, uFill)); // a body in the shadow of a roof gets darker as a whole, but we never lose sight of it
   o.held = max(uLit, sat(uWarm.x * 1.6)); o.base = mix(vec3(.026, .036, .172) * (.55 + .45 * sky) + vec3(.082, .124, .400) * moon, uDusk > .5 ? soft(N) * 1.25 * min(1., .10 + 1.1 * o.amt) + vec3(.056, .068, .140) * (.55 + .45 * sky) + vec3(.030, .044, .110) * max(dot(N, V), 0.) : soft(N) * 1.25, o.held);
+  float seen = mix(1., mix(uBright, 1., smoothstep(.35, 1.15, uWarm.x)), face); o.L *= seen; o.base *= seen; // at night a face is the first thing we see of somebody
   if (abs(vWay - 8.) < .5) { o.L = vec3(2.03, 1.83, 1.4); o.lit = o.amt = o.held = 1.; ink *= .92; } // it shines by itself
   vec3 c = finish(a, o, Place(vW, vec3(uStand.x, vW.y - uGround, uStand.z), N, N, V, vec3(wob, wob, 0.), vec3(0.), 0, 0., .5, 30., .3), ink, 0.); float held = o.held;
 
@@ -119,6 +120,8 @@ export interface BodyLook {
   faces?: number[]
   /** how much less black it gets: 0 as drawn, .2 our two, .4 the people of the town */
   dial?: number
+  /** so many times more light on a face where it's dim (1 = none). Next to a lamp it makes no difference */
+  bright?: number
   /** Up to four places of the sheet that were drawn more than once (eyes, brows and mouth for everything a face can feel, a side with and without its wing): where such a place lies (left, top, right, bottom), where its first drawing lies, the others beside it with four dots between them (left, top, wide, high), or a list of all its drawings. All 0..1 */
   again?: [Vector4, Vector4 | Vector4[]][]
   /** its own way of drawing the black: GLSL with float blackAt(Skin k), and what that code needs besides */
@@ -143,7 +146,7 @@ export class Body {
     this.n = o.bones; this.joints = o.joints; this.faces = o.faces ?? []; this.again = o.again ?? []; this.frontal = !!o.frontal; this.data = new Float32Array(o.bones * 20); this.tex = new DataTexture(this.data, o.bones * 5, 1, RGBAFormat, FloatType); this.tex.minFilter = this.tex.magFilter = NearestFilter
     this.lamps = Array.from({ length: o.bones }, () => new Vector3(0, 1, 0)); this.keys = Array.from({ length: o.bones }, () => new Vector3(0.6, 0.6, 0.5).normalize())
     this.u = {
-      ...ink.shared, ...o.more, tBody: { value: this.tex }, tSheet: { value: o.sheet ?? null }, uStand: { value: new Vector3(-999, 0, 0) }, uGround: { value: -99 }, uToUs: { value: new Vector3(0, 0, 1) }, uWarm: { value: new Vector3() }, uLit: { value: 0 }, uFill: { value: 0 },
+      ...ink.shared, ...o.more, tBody: { value: this.tex }, tSheet: { value: o.sheet ?? null }, uStand: { value: new Vector3(-999, 0, 0) }, uGround: { value: -99 }, uToUs: { value: new Vector3(0, 0, 1) }, uWarm: { value: new Vector3() }, uLit: { value: 0 }, uFill: { value: 0 }, uBright: { value: o.bright ?? 1 },
       uFrom: { value: [0, 1, 2, 3].map(() => new Vector4(9, 9, 9, 9)) }, uTo: { value: [0, 1, 2, 3].map(() => new Vector4()) }, uNumber: { value: o.number }, uDial: { value: o.dial ?? 0 }, uGlow: { value: 0 }, uInks: { value: [new Vector3(0.030, 0.038, 0.115), new Vector3(0.052, 0.040, 0.070)] },
     }
     this.material = ink.follow(new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG(o.black ?? BLACK), side: DoubleSide, defines: { ...(o.sheet ? { SHEET: 1 } : {}), ...(o.soft ? { SOFT: 1 } : {}) }, uniforms: this.u }))

@@ -15,7 +15,7 @@ export function paintFace(e: Easel, at: V2, base: string, draw: FaceDrawing, o: 
 
 // ---- what faces are made of
 export interface FaceInk { skin: string; skinPale: string; skinRed: string; skinDeep: string; hair: string; hairPale: string; white: string; mouth: string; tongue: string; tooth: string }
-export interface EyeShape { at: V2; r: V2; /** how much of it is pupil */ pupil: number; /** how thick the lashes are, in metres */ lash?: number; /** the colour round the pupil, if it has one */ iris?: string }
+export interface EyeShape { at: V2; r: V2; /** how much of it is pupil */ pupil: number; /** how thick the lashes are, in metres */ lash?: number; /** the colour round the pupil, if it has one */ iris?: string; /** how far the upper lid hangs, 0..0.5 */ lid?: number; /** the outer corner: 1 up, -1 down */ slant?: number; /** two lashes that stick out */ lashes?: boolean }
 /** one eye: cream, a big dark pupil, one white dot, a thick line of lashes. how: which way it looks, how far its lid is down */
 export function eye(e: Easel, c: FaceInk, s: EyeShape, how: Eye): void {
   if (how === 'none') return
@@ -23,11 +23,14 @@ export function eye(e: Easel, c: FaceInk, s: EyeShape, how: Eye): void {
   if (how === 'shut') { shut(e, [x, y - h * 0.36], w * 1.2, false, lash * 1.2); return } if (how === 'glad') { shut(e, [x, y], w * 1.2, true, lash * 1.2); return }
   if (how === 'tight') { shut(e, [x, y - h * 0.2], w * 1.15, false, lash * 1.35); const o = Math.sign(x); for (const [dy, l] of [[0.3, 0.55], [-0.45, 0.5]] as const) e.stroke([[x + o * w * 0.95, y - h * 0.2], [x + o * w * (0.95 + l), y - h * 0.2 + h * dy]], 'ink', { wide: [0.006, 0.0015] }); e.stroke([[x - w * 0.7, y + h * 0.35], [x, y + h * 0.18], [x + w * 0.7, y + h * 0.38]], c.skinDeep, { wide: [0, 0.007, 0] }); return }
   const look: V2 = how === 'work' ? [0.05, -0.2] : how === 'left' ? [-0.26, 0.02] : how === 'right' ? [0.32, 0.02] : [0.08, 0], k = how === 'wide' ? s.pupil * 0.7 : s.pupil, p: V2 = [x + look[0] * w, y + look[1] * h]
+  const hang = how === 'wide' ? 0 : s.lid ?? 0, out = Math.sign(x) * (s.slant ?? 0) * 0.16
   /** a round dab, cut off where the lid is */
-  const lid = how === 'half' ? y - h * 0.06 : 9, dab = (at: V2, r: V2, colour: string, over = false): void => { const l = Array.from({ length: 40 }, (_, i): V2 => { const a = (i / 40) * Math.PI * 2, px = at[0] + Math.cos(a) * r[0]; return [px, Math.min(at[1] + Math.sin(a) * r[1], lid + h * 0.16 * ((px - x) / w) ** 2)] }); if (at[1] - r[1] < lid) e.area(l, colour, { round: false, over }) }
+  const lid = how === 'half' ? y - h * 0.06 : hang ? y + h * (1 - hang * 1.6) : 9, dab = (at: V2, r: V2, colour: string, over = false): void => { const l = Array.from({ length: 40 }, (_, i): V2 => { const a = (i / 40) * Math.PI * 2, px = at[0] + Math.cos(a) * r[0]; return [px, Math.min(at[1] + Math.sin(a) * r[1], lid + ((px - x) / w) * h * out - h * 0.1 * ((px - x) / w) ** 2 * Math.sign(hang) + (hang ? 0 : h * 0.16 * ((px - x) / w) ** 2))] }); if (at[1] - r[1] < lid) e.area(l, colour, { round: false, over }) }
   if (how !== 'half') e.spot([x, y], [w + 0.006, h + 0.006], c.skinDeep, { alpha: 0.8 }); dab([x, y], [w, h], c.white); if (s.iris) dab(p, [w * k * 1.28, h * k * 1.24], s.iris); dab(p, [w * k, h * k], 'ink'); if (how !== 'half') dab([p[0] + w * 0.26, p[1] + h * 0.3], [w * 0.24, h * 0.2], c.white, true)
   if (how === 'half') { e.stroke([[x - w * 1.16, y + h * 0.12], [x - w * 0.45, y - h * 0.08], [x + w * 0.45, y - h * 0.08], [x + w * 1.18, y + h * 0.13]], 'ink', { wide: [0.003, lash, lash, 0.003] }); e.stroke([[x - w * 0.9, y + h * 0.62], [x, y + h * 0.82], [x + w * 0.9, y + h * 0.64]], c.skinDeep, { wide: [0, 0.006, 0] }); return } // the lid comes down over it, and its crease shows
-  e.stroke([[x - w * 1.12, y + h * 0.35], [x - w * 0.5, y + h * 0.95], [x + w * 0.4, y + h], [x + w * 1.15, y + h * 0.4]], 'ink', { wide: [0.003, lash, lash, 0.003] })
+  if (hang) { const top = 1 - hang * 1.6, rise = (t: number): number => t * h * out; e.stroke([[x - w * 1.16, y + h * (top - 0.28) + rise(-1.16)], [x - w * 0.5, y + h * top + rise(-0.5)], [x + w * 0.4, y + h * top + rise(0.4)], [x + w * 1.18, y + h * (top - 0.26) + rise(1.18)]], 'ink', { wide: [0.003, lash, lash, 0.003] }); e.stroke([[x - w, y + h * (top + 0.24)], [x, y + h * (top + 0.42)], [x + w, y + h * (top + 0.26)]], c.skinDeep, { wide: [0, 0.007, 0] }) }
+  else e.stroke([[x - w * 1.12, y + h * 0.35 - w * out], [x - w * 0.5, y + h * 0.95], [x + w * 0.4, y + h], [x + w * 1.15, y + h * 0.4 + w * out]], 'ink', { wide: [0.003, lash, lash, 0.003] })
+  if (s.lashes) for (const [t, u] of [[1.02, 0.5], [0.8, 0.78]] as const) { const o = Math.sign(x); e.stroke([[x + o * w * t, y + h * u], [x + o * w * (t + 0.42), y + h * (u + 0.34)]], 'ink', { wide: [0.007, 0.0015] }) }
 }
 /** a shut eye: one calm curve that sags, or, upside down, a happy one */
 export const shut = (e: Easel, at: V2, w: number, glad: boolean, wide = 0.0125): void => e.stroke([[at[0] - w, at[1] + (glad ? -0.008 : 0.004)], [at[0], at[1] + (glad ? 0.017 : -0.01)], [at[0] + w, at[1] + (glad ? -0.008 : 0.004)]], 'ink', { wide: [0.003, wide, 0.003] })
