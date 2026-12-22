@@ -190,6 +190,7 @@ export class Flame {
       return Promise.resolve()
     }
     const legs = this.way(x, y, low, ms < 90)
+    if (!legs.length) { this.x = x; this.y = y; this.low = low; return Promise.resolve() } // a step too small to see: nobody waits for a landing that never comes
     const long = legs.map(l => Math.max(16, Math.hypot(l.x1 - l.x0, l.y1 - l.y0)) * (l.how === 'jump' ? 1.6 : 1))
     const all = long.reduce((a, b) => a + b, 0)
     legs.forEach((l, i) => (l.life = ((ms / 1000) * long[i]!) / all))
