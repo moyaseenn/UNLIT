@@ -3,6 +3,7 @@ import '../src/stage/stage.css'
 import type { Place } from '../src/content/town'
 import { python } from '../src/engine/python'
 import { java } from '../src/engine/java'
+import { git } from '../src/engine/git'
 import { sound } from '../src/audio'
 import { slicesOf, type BuildPlan } from '../src/content/build'
 import { Floor, type Host } from '../src/stage/floor'
@@ -38,7 +39,7 @@ addEventListener('pointerdown', () => sound.unlock())
 addEventListener('keydown', () => sound.unlock())
 const host: Host = {
   board,
-  engine: spec.lang === 'java' ? java : python,
+  engine: spec.lang === 'java' ? java : spec.lang === 'git' ? git : python,
   notes: sound.notes,
   sound: () => {},
   owner: () => ({ x: stage.plan.front.x0 + (stage.plan.front.x1 - stage.plan.front.x0) * 0.3, y: stage.plan.h * 0.24 }),

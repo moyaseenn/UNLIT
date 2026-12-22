@@ -76,6 +76,12 @@ export class Game {
     this.input.me = () => { const b = this.world.kid.group.position; return this.world.project([b.x, b.y + 0.9, b.z]) }
     this.input.onTouch = () => sound.unlock()
     this.input.onKey = code => this.key(code)
+    // The graphics card can throw everything away, for instance after a long sleep. The save has it all, so the game just opens again.
+    view.addEventListener('webglcontextlost', e => { e.preventDefault(); this.note() })
+    view.addEventListener('webglcontextrestored', () => {
+      const last = Number(sessionStorage.getItem('unlit/again') ?? 0)
+      if (Date.now() - last > 30_000) { sessionStorage.setItem('unlit/again', String(Date.now())); location.reload() }
+    })
     // Before the keeper listens to the same two, so that the last steps are in what it writes down.
     addEventListener('pagehide', () => this.note()); document.addEventListener('visibilitychange', () => document.hidden && this.note())
   }
