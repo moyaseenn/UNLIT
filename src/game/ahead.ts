@@ -159,6 +159,8 @@ export class Climber {
   private x: number; private y: number; private z: number; private pace = 0
   /** how the next hop is done: just walk on, jump with both feet, or hands on the edge and over it */
   private how: 'on' | 'leap' | 'climb' = 'on'
+  /** where they were when they reached for the edge, from where the climb begins */
+  private swing: V3 | null = null
   /** front: over the front of what's right above them, or else over its end. wall: where that end (or that front) is. post: one stands there, so they stay in front of it. hang: how far under the edge they are when their hands get hold of it */
   private front = false; private wall = 0; private post = false; private hang = 0; private beats: Beat[] = []
   /** rest: they look at you for so long before they set out */
@@ -233,7 +235,9 @@ export class Climber {
         } else { who.pose = 'leap'; if (this.post) lane = LANE.letters + 0.27 * Math.sin(Math.PI * u) }
         if (this.t >= all) { this.x = to.x; this.y = to.y; this.go(climbs ? 'over' : 'land') }
       } else if (this.state === 'over') {
-        const all = this.over(this.t * BRISK, h, dir) / BRISK; lane = this.z
+        // whoever reaches for the edge from where they stand swings out in front of it first. After a jump they hang there already
+        const { x, y, z } = this, all = this.over(this.t * BRISK, h, dir) / BRISK; this.swing ??= [x - this.x, y - this.y, z - this.z]
+        const u = Math.min(1, this.t / 0.3), k = (1 - u) * (1 - u) * (1 + 2 * u); this.x += this.swing[0] * k; this.y += this.swing[1] * k; this.z += this.swing[2] * k; lane = this.z
         if (this.t >= all) { who.grab = null; this.y = h.to.y; this.k++; this.plan(); this.go('walk') }
       } else { who.pose = this.how === 'on' ? 'walk' : 'crouch'; turn = this.how === 'on' ? dir * 1.2 : 0.5 * dir; if (this.how === 'on' || this.t > LAND) { if (this.how === 'on') this.y = h.to.y; this.k++; this.plan(); this.go('walk') } }
     }
@@ -249,5 +253,5 @@ export class Climber {
   private face(yaw: number, dt: number, k: number): void { const { who } = this; who.yaw += Math.atan2(Math.sin(yaw - who.yaw), Math.cos(yaw - who.yaw)) * Math.min(1, dt * k) }
   /** Something else happens: then they're simply there. */
   leave(): void { const { who, lot, end } = this; who.grab = who.hook = null; who.pose = 'idle'; who.pace = 0; this.w.stand(who, lot, end.x - lot.s, end.y - lot.y, LANE.terrace) }
-  private go(s: Climber['state']): void { this.state = s; this.t = 0 }
+  private go(s: Climber['state']): void { this.state = s; this.t = 0; this.swing = null }
 }
