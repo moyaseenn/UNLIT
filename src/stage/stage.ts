@@ -252,9 +252,9 @@ export class Stage {
     el.style.bottom = `${this.plan.h - text.y1 + u}px`
     el.firstElementChild!.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(o.note), 'tlr', Math.max(2, u * 0.34))
     el.style.transform = 'rotate(1.4deg)'
-    // Where it would lie over the code it goes to the other side, over the pavement.
-    const r = el.getBoundingClientRect(), rows = this.editor.code.split('\n').map((t, i) => (t.trim() ? this.editor.box(i + 1) : null))
-    if (rows.some(b => b && b.y1 > r.top && b.y0 < r.bottom && b.x1 > r.left && b.x0 < r.right)) { el.style.right = ''; el.style.left = `${this.plan.front.x0}px`; el.style.bottom = `${u * 1.5}px` }
+    // Where it would lie over the code, or over what is still to be written, it goes to the other side, over the pavement.
+    const r = el.getBoundingClientRect(), rows = Math.max(this.need.lines, this.editor.code.split('\n').length), end = text.x0 + (FACE.left + this.need.cols * LETTER) * this.plan.code
+    if (r.top < text.y0 + rows * this.plan.row && r.left < end) { el.style.right = ''; el.style.left = `${this.plan.front.x0}px`; el.style.bottom = `${u * 1.5}px` }
     el.animate([{ transform: 'translateX(60px) rotate(9deg)', opacity: 0 }, { transform: 'rotate(.2deg)', opacity: 1, offset: 0.7 }, { transform: 'rotate(1.4deg)' }], { duration: 300, easing: 'ease-out' })
     el.addEventListener('pointerdown', () => this.onScrap?.())
     this.scrapEl = el
