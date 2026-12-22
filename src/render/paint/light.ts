@@ -184,9 +184,9 @@ vec3 finish(vec3 paint, inout Light o, Place a, float ink, float rust) {
   // metal: the darker its paint, the more it mirrors, a little lilac. That's why the white streak only shows on the dark patches. Rust and ink mirror nothing
   float bright = dot(alb, vec3(.3333)), dull = (1. - ink) * (1. - rust); vec3 mirror = (a.shine > 1.5 ? vec3(1., .78, .77) * (.045 + .36 * sat(1. - bright / .17)) : vec3(.038 * a.shine)) * dull;
   float f = 1. - sat(dot(N, V)), f2 = f * f; f *= f2 * f2; // everything mirrors more where we look along it instead of onto it
-  // a flat plate mirrors the lamp with its whole face at once. Painted white it would look like a hole, so it only gets a soft shine, and the white stays for chains, pipes and hoods
+  // a flat plate mirrors the lamp with its whole face at once. Painted white it would look like a hole, so it never gets more than a soft shine, and the white stays for chains, pipes and hoods
   float flat_ = a.shine > 1.5 ? 1. - smoothstep(.0004, .003, length(fwidth(N))) : 0.;
-  if (a.shine > .01) c += mirror * (1. - .75 * flat_) * LAMP * o.amt * foot * ((1. - o.own.w) * spot(a.Ns, V, o.far, a.tight) + (o.own.w < .01 ? vec3(0.) : o.own.w * mix(vec3(1.), vec3(1.22, .60, .20), min(o.fire / o.own.w, 1.)) * (a.shine > 1.5 ? mix(1., .3, o.calm) : 1.) * o.seen)) + around(reflect(-V, a.Ns), max(o.lit, o.held * .5)) * (mirror + .2 * min(a.shine, 1.) * f * dull);
+  if (a.shine > .01) { vec3 white = mirror * LAMP * o.amt * foot * ((1. - o.own.w) * spot(a.Ns, V, o.far, a.tight) + (o.own.w < .01 ? vec3(0.) : o.own.w * mix(vec3(1.), vec3(1.22, .60, .20), min(o.fire / o.own.w, 1.)) * (a.shine > 1.5 ? mix(1., .3, o.calm) : 1.) * o.seen)) + around(reflect(-V, a.Ns), max(o.lit, o.held * .5)) * (mirror + .2 * min(a.shine, 1.) * f * dull); c += mix(white, min(white, vec3(.10, .085, .07)), flat_); }
   // the cool light from behind the houses, pale lilac: we get it where we look along a thing that faces up, a step, a ledge, the upper edge of a log. It lies on the paint and never on a drawn line
   c += vec3(.80, .86, 1.30) * a.behind * mix(.04, .42, o.lit) * smoothstep(.018, .05, bright) * smoothstep(-.1, .3, R.y) * sat(-dot(R, uFront) * 1.6) * smoothstep(0., .3, N.y) * f * (1. - ink) * foot;
   return srgb(c);
