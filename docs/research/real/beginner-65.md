@@ -332,3 +332,15 @@ Not stuck. The arrows are on the screen, "← the lift", then up. I'd say: "ooh"
 | 5 | 5 | 5 | 4 | 5 |
 | 6 | 5 | 5 | 4 | 5 |
 
+## The Parrot (the big cage at the end of The Quay, an empty page). Stuck 1, bored a little
+What I wrote, all of it from The Quay (5:55 file, `184a` to `218z`):
+`print("ahoy, sleepyheads")` (house 1) / `print(biscuits)` (house 2, no quotes: what hangs there) / `mood = hours * 2 - biscuits` (house 3 and 4) / `if mood >= 12:` ... `elif mood >= 6 or hours >= 8:` ... `elif mood >= 0:` ... `else:` (house 5 and 6) / `if rain and hours < 6:` ... `elif rain:` ... `else:` (house 5 and 6)
+- **Stuck at the advice:** Enter keeps me pushed in, so my new `if` stood inside the `else`. "He looked at the sky and left it at that." doesn't tell me why. N.'s third hint ("a new `if` begins at the left edge") got me out.
+- `elif` and `else` stay pushed in when I type by hand. It gets a staircase. Glim says how many spaces, nobody says which key.
+- I thought a second `if` is always wrong, because the Drawbridge told me so.
+- `mood = hours twice - biscuits`: "have no quotes around them". I put quotes around it and was further away than before.
+- "6 hours and 0 biscuits make 12, like 8 hours and 3 biscuits." That's 13.
+- 10 to 24 seconds of evenings after every run. That's the only thing that got boring.
+- Out loud: "He says MY hello!" And when I walk past, he shouts it into the street. "He told the harbour master to go to bed. He went."
+Understood 4, fun 5, where to look 4, what next 4. Alone: yes with three hints.
+
