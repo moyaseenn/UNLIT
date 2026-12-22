@@ -23,6 +23,7 @@ export const place: Place = {
           { call: 'knocks([], "Ana")', want: 0 },
           { call: 'knocks(["Dee", "Cy", "Cy"], "Cy")', want: 2 },
         ],
+        frame: 'def knocks(doors, name):\n    count = 0\n    for door in doors:\n        count += « »\n        if «            »:\n            «     »\n    return count',
         answers: [
           'def knocks(doors, name):\n    count = 0\n    for door in doors:\n        count += 1\n        if door == name:\n            break\n    return count',
           'def knocks(doors, name):\n    for i, door in enumerate(doors):\n        if door == name:\n            return i + 1\n    return len(doors)',

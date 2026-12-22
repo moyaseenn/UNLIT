@@ -24,6 +24,7 @@ export const place: Place = {
           { call: 'pulling([], 0)', want: [] },
           { call: 'pulling(["Gus", "Ana", "Hal", "Bo", "Ida", "Cy", "Jun"], 1)', want: ['Ana', 'Bo', 'Cy'] },
         ],
+        frame: 'def pulling(line, shift):\n    return line[«     »::« »]',
         answers: [
           'def pulling(line, shift):\n    return line[shift::2]',
           'def pulling(line, shift):\n    out = []\n    for i in range(len(line)):\n        if i % 2 == shift:\n            out.append(line[i])\n    return out',

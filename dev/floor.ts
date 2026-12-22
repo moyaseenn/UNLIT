@@ -19,6 +19,9 @@ const places = import.meta.glob<{ place: Place }>('../src/content/town/places/*.
 const { place } = await places[`../src/content/town/places/${id}.ts`]!()
 const spec = await specOf(place, (q.get('step') ?? 'floor0') as StepName)
 if (q.has('write')) spec.opener = null
+// &picture={"as":"tree","of":"tree"} tries a picture out before the house has one
+if (q.has('picture')) spec.picture = JSON.parse(q.get('picture')!)
+if (q.has('openPicture')) spec.openPicture = JSON.parse(q.get('openPicture')!)
 /** ?build=quay plays a whole build instead, &slice=2 from a later piece on, &fill with that piece already written */
 const builds = import.meta.glob<{ build: BuildPlan }>('../src/content/builds/*.ts')
 const build = q.has('build') ? (await builds[`../src/content/builds/${q.get('build')}.ts`]!()).build : null
