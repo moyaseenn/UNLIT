@@ -1,5 +1,5 @@
 import type { Json } from '../../engine/types'
-import type { Broken, BuildPlan, Night, Ran, Run, Test } from '../build'
+import type { Broken, BuildPlan, Night, Run, Test } from '../build'
 
 type Song = [name: string, seconds: number]
 /** A song hangs there as a pair, the way The Shoe Shop keeps its boxes. */
@@ -469,7 +469,7 @@ export const build: BuildPlan = {
           name: 'Straight',
           says: 'And straight, please. With ten songs it always goes crooked.',
           job: 'All the `:` stand exactly below each other, and so do the names. Also when the places go up to 10 and more.',
-          test: async (run, code, at) => {
+          test: async (run, _code, at) => {
             const bad = await hang(run, [[ELEVEN]], at)
             if (bad) return bad
             const n = at ? night(ELEVEN, ['show', 'stop']) : night(ELEVEN), rows = boards((await run(n)).lines)[0]!, colon = rows.map(r => r.line.indexOf(r.time) + r.time.indexOf(':'))
