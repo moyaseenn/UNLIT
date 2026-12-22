@@ -89,7 +89,7 @@ function follow(q: Climbs, x: number, on: Ledge, tap: number): string {
       if (!hops!.length) return ''
       const h = hops![0]!, seen = press(h, b).join(' '); if (up <= 0) to = null
       if (seen === shown) late = 0; else if ((late += dt) > 0.25) {
-        shown = seen; late = 0; past.push(`${shown || 'waits'}@${b.x.toFixed(1)},${b.y.toFixed(1)}`); keys = { ...NONE, left: shown.includes('←'), right: shown.includes('→'), down: shown.includes('↓'), jump: shown.includes('space') }
+        shown = seen; late = 0; past.push(`${shown || 'waits'}@${b.x.toFixed(1)},${b.y.toFixed(1)}`); keys = { ...NONE, left: /[←⇠]/.test(shown), right: /[→⇢]/.test(shown), down: shown.includes('↓'), jump: shown.includes('space') && !/[⇠⇢]/.test(shown) } // (to the edge first, and there the next key says it once more)
         if (keys.jump) { up = tap; to = h.b }
       }
       const dir = keys.right ? 1 : keys.left ? -1 : 0
