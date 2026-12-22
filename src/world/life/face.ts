@@ -15,7 +15,7 @@ export type Brow = (typeof BROWS)[number] | 'rest'
 export type Eye = (typeof EYES)[number] | 'rest' | 'none'
 export type Mouth = (typeof MOUTHS)[number] | 'rest'
 export interface Look { brows: Brow; eyes: Eye; mouth: Mouth }
-export type Mood = 'calm' | 'glad' | 'worried' | 'scared' | 'surprised' | 'busy' | 'cross' | 'sad'
+export type Mood = 'calm' | 'glad' | 'merry' | 'pleased' | 'worried' | 'scared' | 'surprised' | 'busy' | 'cross' | 'sad'
 
 // ---- where everything lies on the painted sheet: one room, the whole face on the left, the pieces in rows beside it
 /** dots to the metre for our girl's head, and the corner of the picture seen from the middle of the head, in metres */
@@ -60,7 +60,7 @@ export function lips(text: string, sec: number, slow = 1): Mouth | null {
   return sec < 0 ? null : l.find(x => x.to * slow > sec)?.mouth ?? null
 }
 const MOODS: Record<Mood, Look> = {
-  calm: { brows: 'rest', eyes: 'rest', mouth: 'rest' }, glad: { brows: 'glad', eyes: 'glad', mouth: 'laugh' }, worried: { brows: 'worried', eyes: 'rest', mouth: 'worried' }, scared: { brows: 'worried', eyes: 'wide', mouth: 'gasp' },
+  calm: { brows: 'rest', eyes: 'rest', mouth: 'rest' }, glad: { brows: 'glad', eyes: 'glad', mouth: 'laugh' }, merry: { brows: 'glad', eyes: 'rest', mouth: 'laugh' }, pleased: { brows: 'glad', eyes: 'rest', mouth: 'rest' }, worried: { brows: 'worried', eyes: 'rest', mouth: 'worried' }, scared: { brows: 'worried', eyes: 'wide', mouth: 'gasp' },
   surprised: { brows: 'up', eyes: 'wide', mouth: 'gasp' }, busy: { brows: 'down', eyes: 'work', mouth: 'work' }, cross: { brows: 'down', eyes: 'rest', mouth: 'sad' }, sad: { brows: 'worried', eyes: 'work', mouth: 'sad' },
 }
 export interface Feels { mood?: Mood; /** the lips right now (lips()), null: nobody speaks */ says?: Mouth | null; /** where the eyes go: -1 to its own left, 1 to its own right */ aside?: number; /** 0..1 it flinches */ flinch?: number; asleep?: boolean; /** so that no two blink together */ seed?: number }

@@ -68,6 +68,10 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
         bodies: [around(w, [o.x, y, o.z], 0.36, 0, y - o.y), around(w, [k.x, k.y + 1.1, k.z], 0.36, 0, 1.1)],
       }
     },
+    names: () => (w.places[i]?.notes.words ?? []).filter(q => !q.up).map(q => {
+      const [x, y, z] = q.at, wide = Math.min(q.fit ?? 99, (w.ink.glyphs.width(q.text, q.face) * q.size) / 0.65), a = w.project(q.at), b = w.project([x + (q.tx * wide) / 2, y, z + (q.tz * wide) / 2]), half = Math.abs(b.x - a.x)
+      return { x0: a.x - half, y0: w.project([x, y + q.size, z]).y, x1: a.x + half, y1: a.y }
+    }),
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
     draft: id => g.book.draft(id),
     once: what => { const first = !g.book.seen(what); g.book.see(what); return first },

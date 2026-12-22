@@ -60,6 +60,8 @@ export class Wire {
   size = 20
   still = false
   private builder: Builder | null = null
+  /** they hang in the street and aren't only drawn */
+  get real(): boolean { return !!this.builder }
   /** From now on somebody builds the lanterns, or nobody does and they are drawn here. */
   set built(b: Builder | null) { this.builder = b; this.el.classList.toggle('built', !!b); this.layout() }
   /** do the pieces of paper here move by themselves? */
@@ -177,7 +179,8 @@ export class Wire {
       if (tight) hung.pop()
       const from = start + (board && !tight ? board.offsetWidth + this.size * 1.4 : 0)
       const free = w - from
-      const tall = Math.max(1, ...room.lamps.map(l => l.d.h / 10 + (l.say ? 2.2 : 0)))
+      // (a note under a narrow lantern has more than two lines)
+      const tall = Math.max(1, ...room.lamps.map((l, k) => l.d.h / 10 + (l.say ? 0.35 + 0.87 * Math.max(2, Math.ceil((l.say.length * 0.42) / (widths[k]! + gap + 0.8))) : 0)))
       // As big as asked for, unless the row or the tallest one would not fit.
       const size = Math.min(this.size, free / Math.max(1, need), (h * 0.86) / tall)
       const spare = Math.max(0, free - need * size)
