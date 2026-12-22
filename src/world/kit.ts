@@ -4,6 +4,9 @@ import { arc, bez, blobby, join, opening, qbez, rect, rng, type ArchKind, type P
 import { PAT } from './palette'
 import { TAU } from './strip'
 import type { Veil } from '../render/paint/veil'
+import { Make } from './make'
+import { nameBoard } from './fronts/kit/board'
+import { front, type Crown } from './plants'
 
 export interface Lamp { p: V3; r: number; zone: number; s: number; /** lights only its own house: from here to there along the street */ only?: [number, number] }
 export interface Halo { p: V3; zone: number; size: number; power: number; tint: number }
@@ -17,6 +20,8 @@ export class Notes {
   smoke: { p: V3; zone: number; size: number }[] = []
   /** soft light and soft dark that lie over the painted things (render/paint/veil.ts) */
   veils: Veil[] = []
+  /** things that stand out over a ledge or over the way (the board with a name, a turret): whoever comes by there steps out in front of them. Along the street, and in height */
+  bars: { x0: number; x1: number; y0: number; y1: number }[] = []
   /** what nobody's words may cover, besides its lamps with a halo and its name: words it's built from, a lamp that is a piece of its own. The corners of a box, in the world */
   clear: V3[][] = []
 }
@@ -81,9 +86,15 @@ export class Kit {
     })
   }
 
+  private maker: Make | null = null; private grown = 0
+  /** Who draws the green things of the painted town: real leaves (plants.ts), no more balls. */
+  private get grows(): Make { if (!this.maker) { this.maker = new Make(this.p, 5); this.maker.veils = this.n.veils } return this.maker }
+  private sown(): number { return ++this.grown + Math.round(Math.abs(this.p.s0) * 3) }
+  green(at: V3, o: Crown): void { this.grows.crown(at, { seed: this.sown(), ...o }) }
   /** A clump of leaves or flowers: a few overlapping balls, so the pen finds scalloped edges. */
-  leaves(x: number, y: number, z: number, w: number, h: number, flower: string | null = null, n = 5) {
+  leaves(x: number, y: number, z: number, w: number, h: number, flower: string | null = null, n = 5, deep = 1) {
     const p = this.p, r = this.r
+    if (p.paint) { this.green([x, y - h * 0.75, z], { high: h * 2, wide: t => w * 1.2 * Math.sqrt(Math.max(0.02, 1 - (2 * t - 0.86) ** 2 / 1.3)), leaf: Math.max(0.18, h), deep, flower: flower ?? undefined, fists: Math.max(2, Math.round(n * 0.7)), fist: Math.max(0.17, h * 0.7) }); return }
     for (let k = 0; k < n; k++) {
       const u = n === 1 ? 0 : k / (n - 1) - 0.5
       p.ink(flower && r.chance(0.6) ? flower : 'leaf', PAT.tuft)
@@ -388,6 +399,7 @@ export class Kit {
    * nothing it is bolted to the wall right behind it
    */
   board(x: number, y: number, z: number, text: string, size: number, o: { w: number; frame?: string; back?: string; mat?: string; crest?: 'round' | 'none'; legs?: number; poles?: [number, number, number]; hang?: number; fit?: number } = { w: 3 }) {
+    if (this.p.paint) return nameBoard(this, x, y, z, text, size, o)
     const p = this.p, w = o.w, h = size * 1.55, pad = 0.1
     p.group(() => {
       p.move(x, y, z)
@@ -416,12 +428,14 @@ export class Kit {
   crate(x: number, z: number, w = 0.6, y = 0, rot = 0, mat = 'wood') { const p = this.p; p.group(() => { p.move(x, y, z); p.ry(rot); p.ink(mat, PAT.plankH, 'mustard'); p.box(-w / 2, 0, -w / 2, w / 2, w * 0.82, w / 2); p.ink('ink', PAT.ink); p.stroke([[-w / 2 + 0.05, 0.05], [w / 2 - 0.05, w * 0.76]], 0.03, w / 2 + 0.006) }) }
   pot(x: number, z: number, h: number, flower: string | null = null, y = 0) {
     const p = this.p
+    if (p.paint) { this.grows.bush([x, y, z], { high: h * (flower ? 1.05 : 1.3), pot: h * 0.25, flower: flower ?? undefined, seed: this.sown() }); return }
     p.group(() => { p.move(x, y, z); p.ink('coral'); p.lathe([[0.13, 0], [0.2, h * 0.36], [0.23, h * 0.38], [0.23, h * 0.44], [0.15, h * 0.44]], 9) })
     this.leaves(x, y + h * 0.72, z, h * 0.26, h * 0.3, flower, 4)
   }
   /** A tall dark cypress, the one vertical in a town of arches. */
   cypress(x: number, z: number, h: number, w = 0.55, y = 0) {
     const p = this.p, r = this.r
+    if (p.paint) { p.group(() => { p.move(x, y, z); p.ink('wood'); p.lathe([[0.1, -0.25], [0.075, h * 0.14]], 7) }); this.green([x, y + h * 0.06, z], { high: h * 0.96, wide: t => w * 0.82 * (1 - t) ** 0.66 * (0.5 + 0.62 * Math.min(1, t * 5)) + 0.02, leaf: 0.4 + h * 0.02, broad: 0.72, up: 1, light: 'ivyDark', dark: 'shoreDark', dim: 0.5, far: z < -1, sway: [0.04, 0.45] }); return }
     p.ink('wood'); p.group(() => { p.move(x, y, z); p.lathe([[0.09, -0.2], [0.07, h * 0.16]], 6) })
     const n = 9
     for (let k = 0; k < n; k++) {
@@ -434,6 +448,13 @@ export class Kit {
   /** Bougainvillea spilling down a wall. */
   vine(x: number, y: number, w: number, h: number, flower = 'bloom', n = 12) {
     const p = this.p, r = this.r
+    if (p.paint) { // from the foot of the wall up to its edge, along it, and from there in long arms over the front
+      const m = this.grows, s = r.chance(0.5) ? 1 : -1, look = front(m, [x - w, x + w, y - h * 1.7, y + 0.1]), wall = look(x, y - 0.4)?.z ?? 0, fx = x - s * w * 0.34; let foot = y - h * 1.25
+      for (let q = foot; q < y - 0.5; q += 0.07) { const at = look(fx, q); if (at && at.z > wall + 0.2) foot = q + 0.07 } // steps or a bench in front of the wall: it grows out of the joint above them
+      const up = y - foot
+      m.vine([[fx, foot], [fx + s * w * 0.1, foot + up * 0.36], [fx - s * w * 0.02, foot + up * 0.7], [fx + s * w * 0.16, y - 0.1], [x + s * w * 0.12, y - 0.02], [x + s * w * 0.56, y - 0.03]], { rad: 0.045, size: 0.8, leaves: 7, twin: 0.5, hang: [{ at: 0.99, long: h * 0.66, to: s }, { at: 0.88, long: h * 0.42, to: -s }, { at: 0.78, long: h * 0.58, to: s }, { at: 0.66, long: h * 0.36, to: -s }], flower: flower === 'leaf' ? undefined : flower, seed: this.sown() })
+      m.crack([fx, foot - 0.02, wall + 0.06], { size: 0.5, coins: 4, seed: this.sown() }); return
+    }
     for (let k = 0; k < n; k++) {
       const t = k / n, yy = y - h * t * t, xx = x + Math.sin(k * 1.9) * w * (0.5 - 0.3 * t) + r.range(-0.08, 0.08)
       p.ink(r.chance(0.68) ? flower : 'leaf', PAT.tuft); p.sway = 0.2
@@ -441,8 +462,9 @@ export class Kit {
       p.sway = 0
     }
   }
+  /** A cat cut out of black paper, for the old look only: in the painted town cats are alive (life/cat), and no cat is better than a flat one. */
   cat(x: number, y: number, z: number, k = 1, mat = 'ink') {
-    const p = this.p
+    const p = this.p; if (p.paint) return
     p.group(() => {
       p.move(x, y, z); p.scale(k)
       p.ink(mat, mat === 'ink' ? 0 : 0)

@@ -195,6 +195,7 @@ export class Make {
   crack(at: V3, o?: plants.Crack): void { plants.crack(this, at, o) }
   vine(path: (V2 | V3)[], o?: plants.Vine): void { plants.vine(this, path, o) }
   bush(at: V3, o?: plants.Bush): void { plants.bush(this, at, o) }
+  crown(at: V3, o: plants.Crown): void { plants.crown(this, at, o) }
   /** Anything turned on a lathe, painted. */
   turned(prof: V2[], seg: number, o: Look & { inside?: boolean } = {}): void { this.p.seed = this.look(o, 'iron', 'metal'); this.p.lathe(prof, seg, { inside: o.inside, a0: Math.PI, a1: Math.PI * 3, u: Math.max(...prof.map(q => q[0])) }); this.p.seed = 0 } // its seam lies at the back
 }

@@ -20,7 +20,7 @@ import { Pen, Sink, wedges, type V3 } from './pen'
 import type { World } from './world'
 
 const LIT = ZONES - 1
-interface Boat {
+export interface Boat {
   kind: 'boat'; s: number; /** metres in front of the quay wall */ out: number
   long: number; wide: number; high: number; /** seconds it takes to roll over and back */ beat: number
   hull: string; band: string; lip: string; post: string; inside: string; color: [number, number, number]
@@ -60,7 +60,8 @@ function shape(o: Boat) {
 const steps = (a: number, b: number, n: number): number[] => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n)
 const soft = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 
-function draw(k: Kit, o: Boat): void {
+/** One boat in its own metres. Also for boats that lie on land. */
+export function drawBoat(k: Kit, o: Boat): void {
   const p = k.p, h = shape(o), U = steps(-1, 1, 14), H = o.high
   /** a band of planks round both sides, between two heights that change along the boat */
   const band = (mat: string, low: (u: number) => number, up: (u: number) => number, pat: number = PAT.plankH) => { for (const side of [1, -1]) { p.ink(mat, pat); const a = U.map(u => h.at(u, low(u), side)), b = U.map(u => h.at(u, up(u), side)); if (side < 0) { a.reverse(); b.reverse() } p.plank(a, b) } }
@@ -143,7 +144,7 @@ export class Boats {
       p.free(0, 0, 0); p.zone = LIT
       // made fast at the bottom, a little ahead of the bow: that is where the rope goes into the water
       let ties: Tie[], rope: Rope | undefined
-      if (o.kind === 'boat') { draw(k, o); const h = shape(o), on: V3 = [h.at(1, h.rim(1), 1)[0] + 0.06, 0, h.rim(1) + 0.02], far = long / 2 + 1.7, hang = Math.hypot(far - on[0], 3.2 + on[2]) + 0.25; ties = [{ on, to: [at.x + fx * far, -3.2, at.z + fz * far], long: hang }]; rope = new Rope(w, hang, 0.034); this.group.add(rope.mesh) }
+      if (o.kind === 'boat') { drawBoat(k, o); const h = shape(o), on: V3 = [h.at(1, h.rim(1), 1)[0] + 0.06, 0, h.rim(1) + 0.02], far = long / 2 + 1.7, hang = Math.hypot(far - on[0], 3.2 + on[2]) + 0.25; ties = [{ on, to: [at.x + fx * far, -3.2, at.z + fz * far], long: hang }]; rope = new Rope(w, hang, 0.034); this.group.add(rope.mesh) }
       else { p.ink(o.mat); p.ball(0, 0.06, 0, o.r, { seg: 16, rings: 9, sy: 0.92 }); p.ink('bone'); p.lathe([[o.r * 1.0, 0.0], [o.r * 1.015, 0.05], [o.r * 0.985, 0.1]], 16); p.ink('iron'); p.tube([[0, o.r * 0.9, 0], [0, o.r + 0.1, 0]], 0.035, 6); p.group(() => { p.move(0, o.r + 0.16, 0); p.rx(Math.PI / 2); p.ring(0.075, 0.02, 12, 5) }); ties = [{ on: [0, 0, -0.1], to: [at.x + fx * 0.5, -3.2, at.z + fz * 0.5], long: 3.22 }] }
       for (const [s, mat, order] of [[sink, w.solid, 0], [paint, w.paint?.solid, 0], [marks, w.paint?.marks, 3]] as const) { const g = s?.count && mat ? wedges(s, 1, !order)[0] : undefined; if (!g || !mat) continue; const m = new Mesh(g, mat); m.renderOrder = order; group.add(m) }
       this.group.add(group)
