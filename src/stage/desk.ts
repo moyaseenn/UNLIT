@@ -128,6 +128,7 @@ export abstract class Desk {
       if (e.key === 'Escape') this.leave()
       else if (this.s.staying && plain) {
         if (e.key === 'Enter' && !e.repeat) this.s.goOn()
+        else if (this.s.letters && e.key.length === 1) { this.s.stage.editor.focus(); return this.s.goOn() } // the letter lands in the code
       } else if (plain) this.hurry()
       else return
       return take()

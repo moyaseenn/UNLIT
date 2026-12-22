@@ -178,9 +178,11 @@ export class Scene {
   /**
    * What is on the screen now stays until the player says to go on, however long that takes. Nobody
    * loses a sentence they are still reading, and an Enter that comes late can't land on the next screen.
+   * letters: it's the last thing before writing, so whoever starts to write has gone on, and no letter gets lost.
    */
-  stay(label = 'Go on'): Promise<void> {
+  stay(label = 'Go on', letters = false): Promise<void> {
     this.since = performance.now()
+    this.letters = letters
     return this.until(
       new Promise<void>(done => {
         this.onward = () => {
@@ -192,6 +194,7 @@ export class Scene {
       }),
     )
   }
+  letters = false
   /** Is Enter asked for, and nothing else? */
   get staying(): boolean {
     return !!this.onward
@@ -289,6 +292,7 @@ export class Scene {
 
   /** The owner talks, close above their own head. */
   owner(text: string): void {
+    this.heard = () => this.owner(text)
     const { stage } = this, { u, w, h, front } = stage.plan, face = this.host.people?.().owner, at = this.host.owner(), away = at.y > h
     // From a floor below the picture their words come up over its edge, with a long tail that says where from.
     const mouth = (): Spot => { const m = this.host.owner(); return { x: Math.max(u * 6, Math.min(w - u * 6, m.x)), y: Math.min(m.y, h + u * 3) } }, low = h - u * (away ? 11 : 2)
@@ -300,8 +304,12 @@ export class Scene {
     })
   }
 
+  /** what the owner or a guest said last, said again */
+  private heard: (() => void) | null = null
+
   /** Somebody in the queue says something. The tail points at the board with their name. */
   guest(i: number, text: string): void {
+    this.heard = () => this.guest(i, text)
     const { stage } = this, { u, h, nights } = stage.plan, at = stage.nights.spot(i)
     stage.glim.hide()
     if (at) stage.owner.show(text, at, { voice: 'owner', size: stage.talkSize(), width: u * 34, ...this.free(), within: { x0: u * 2, y0: u * 2, x1: nights.x0 - u * 0.5, y1: h - u * 2 } })
@@ -341,7 +349,7 @@ export class Scene {
       const at = stage.home()
       stage.flame.at(at.x, at.y)
     }
-    stage.owner.again()
+    if (stage.owner.up) this.heard?.() // a window of another size has letters of another size, and other places
     this.album?.place()
     this.glimAgain()
     stage.moth(stage.sitting)

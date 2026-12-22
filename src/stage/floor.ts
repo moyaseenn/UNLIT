@@ -28,6 +28,8 @@ export type { Host, StageSound } from './scene'
 export type Outcome = 'lit' | 'left'
 
 const oneLine = (code: string): boolean => !code.includes('\n')
+/** The owner may thank you for one night's words ("Cloud Bay. How pretty that sounds."). Then that's the night the house shows, and else it's the first one. */
+const about = (spec: Spec): number => Math.max(0, spec.task.checks.findIndex(c => typeof c.want === 'string' && c.want.split('\n').some(l => l.length > 3 && spec.done.includes(l))))
 
 export class Floor extends Desk {
   protected s: Scene
@@ -48,9 +50,12 @@ export class Floor extends Desk {
     const { s } = this
     const { stage, spec } = s
     const key = (e: KeyboardEvent): void => this.key(e)
+    let later = 0
     const refit = (): void => {
       stage.fit()
       s.settle(!this.busy)
+      clearTimeout(later)
+      later = window.setTimeout(() => s.settle(!this.busy), 300) // once more when the camera has moved too, because words look where faces are
     }
     addEventListener('keydown', key, true)
     addEventListener('resize', refit)
@@ -69,6 +74,7 @@ export class Floor extends Desk {
       throw e
     } finally {
       clearInterval(this.flip)
+      clearTimeout(later)
       removeEventListener('keydown', key, true)
       removeEventListener('resize', refit)
       s.leave()
@@ -175,7 +181,7 @@ export class Floor extends Desk {
     await s.arrive()
     for (const text of first) {
       s.glim(text)
-      await s.stay()
+      await s.stay('Go on', text === first.at(-1))
     }
     if (first.length) {
       stage.glim.hide()
@@ -383,9 +389,9 @@ export class Floor extends Desk {
 
   /** Every night came out right: the answer turns solid. */
   private async light(report: RunReport): Promise<void> {
-    const { stage, spec, host } = this.s
-    this.s.lanterns(0)
-    this.show(report, 0)
+    const { stage, spec, host } = this.s, night = about(spec)
+    this.s.lanterns(night)
+    this.show(report, night)
     if (spec.ride) host.hooks?.(spec.ride.ends[0]!, {})
     host.board.solid(true)
     host.sound('lit')
