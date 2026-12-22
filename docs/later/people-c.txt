@@ -6,17 +6,21 @@ What's left for the people (people C, Tuesday December 22, 7:30 AM). Everything 
    - Round cheeks get light on top and one stroke below (Pilar, Auntie Bo, Marisol, Mr Abara).
    How to finish it: git merge main, start a server of the copy, look with cast.mjs (65-sequences,65-loops,65-types,65-first,65-variables), then paint those five again (node tools/paint/town.mjs <port> <names>), look once at their doors with owners.mjs, hand in.
 
-2. The blue spot on our girl's cape when she brakes hard while running left (about 0.1 s, at the back edge). It is NOT her coat coming through, I drew her body part by part and nothing pokes out (look.sh). So it's paint: the moon's blue light inside a small black shadow that shrinks to a dot there. Look in src/render/paint/body.ts, a black shape under about 1 percent of the body should go away as a whole. stop3.json films the moment.
+2. The blue spot on our girl's cape when she brakes hard while running left (about 0.1 s, at the back edge). STILL IN THE GAME. What I know: making her waist wider for the cape (two sticks instead of one) did not help, so I took that out again. In a drawing by numbers of a similar run (look.sh, not the very same run as in the film) nothing of her coat or arm comes through the cape. My guess, not proven: it's paint, the blue light inside a small black shadow that shrinks to a dot. Look in src/render/paint/body.ts first. stop3.json films the moment.
 
 3. Moths in front of a face, a word, the code or Glim: 65-names, 65-variables and 65-first are played to the beacon with tools/watch/wings.js, 5,385 looks, about 25,000 moths, nothing covered. Still to run the same way: 65-booleans, 65-conditions, 65-sequences, 65-loops, 65-functions, 65-types.
    node tools/watch/houses.mjs <out> --at <three houses> --with tools/watch/wings.js --url <address> --pages 1 --limit 280
 
-4. Look once at people in the street with the new hair under their hats (s208 s200 s212 s203 s205 s204 s210 s201 s207 with cast.mjs). The owners I saw, those I didn't.
+4. IN SINCE 7:12, BUT NOBODY HAS LOOKED AT IT: the new hair under the hats of everybody in the street (I only looked at the nine owners), and where her hand goes when a moth scares her (moved once more after my last film). Look at s208 s200 s212 s203 s205 s204 s210 s201 s207 with cast.mjs, and film flinch2.json.
 
 5. How much of every picture goes into people and moths on a weak laptop: prof.mjs <port> 65-first says it by file and function. Not run yet. Idea if it's much: people far away only every second or third picture.
 
 6. Pilar's talking face: a round mouth with raised brows reads as scared (mo).
 
-7. Later, not for houses 1 to 10: the lift where half of her stood next to the platform (none of the first ten houses has one), our girl next to films of real children picture by picture for the jump (TMgzbgnTv-c, BBQBu-hQ5ec), gull and cat before and after with a second pair of eyes, Deepwick's people, and at the very end one picture with all the new characters together.
+7. Seen, not mine, and not told to anybody yet, look again first: speech papers lay over our girl while she was in the air at the first house and on the stairs at the Ferry Office (words). Glim's upper half gets cut off by the glass when the lantern tilts (flame). Once my page said "no paint for the parrot: the source image could not be decoded", probably because the Mac was full.
+
+8. Not checked with the new jump: a whole start from the title with real keys (play.mjs), landing on stairs, the ferry, people A's people who share her boots.
+
+9. Later, not for houses 1 to 10: the lift where half of her stood next to the platform (none of the first ten houses has one), our girl next to films of real children picture by picture for the jump (TMgzbgnTv-c, BBQBu-hQ5ec), gull and cat before and after with a second pair of eyes, Deepwick's people, and at the very end one picture with all the new characters together.
 
 Small tools of mine are in docs/later/tools/people-c (some paths in them still point to the old temp folder). look.sh draws her body part by part without a browser, in seconds.
