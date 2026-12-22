@@ -98,7 +98,7 @@ const quay: Street = {
   build: {
     id: 'build-65-1', title: 'The Parrot Who Judges You', lines: 17,
     job: 'A parrot in a cage as tall as a house says out loud what it thinks of your evening. Three things hang there: how many biscuits you ate, how many hours you slept, and whether it is raining. The program works out one mood number from them, picks one of four opinions from it, and says four lines: a hello, the number of biscuits, the opinion, and one piece of advice that depends on two of the three things together. Before each piece you work out one evening by hand and say what will come out. When it runs, one group of people must never hear the two bad opinions.',
-    toy: 'The parrot stays on his anchor in the street and says your lines to whoever walks by, with the biscuits you take out of the tin, the hours you were gone, and the rain that falls. Your sister tries to get the opinion she has not heard yet.',
+    toy: 'The parrot stays on his scales in the street and says your lines to whoever walks by. A biscuit from the tin lands in his pan, the needle moves, and he thinks again. Your sister tries to get the opinion she has not heard yet.',
     uses: ['65.name.good', '65.name.stays', '65.prog.whole', '65.prog.expect', '65.bool.range', '65.bool.join', '65.if.chain'],
   },
 }
@@ -199,9 +199,9 @@ const lampStreet: Street = {
   ],
   build: {
     id: 'build-65-2', title: 'The Stair Organ', lines: 35,
-    job: 'A tune is a list of numbers, one for each note, and 0 is a rest. Yesterday\'s tune and tonight\'s stand at the top. Write the organ in at least five functions and a main: one hands back a note moved up or down but leaves a rest a rest, one counts the notes that sound, one finds the highest, one says whether the tune, moved, fits under a ceiling, and one plays: it shows one number for each note, moved, and the last note twice. When tonight\'s tune does not fit, the organ keeps yesterday\'s. When the two differ, it first shows the first three notes as a try-out. It says in one line how many notes sound, and whether there is a rest at all. An empty tune plays nothing and breaks nothing. Before running it, write the table for a tune of four notes by hand.',
-    toy: 'A flight of stairs in Lamp Street that is also an organ. Every number becomes a pipe that sounds and holds you, so you climb your own tune. Your sister types in another list, hears it, and finds out whether anybody can climb it. On her laptop the same file shows the numbers.',
-    uses: ['65.list.in', '65.list.slice', '65.loop.count', '65.loop.range', '65.num.order', '65.func.early', '65.func.flow', '65.split.main', '65.type.clash', '65.loop.best', '65.loop.flag', '65.list.builtin', '65.trace.table', '65.trace.purpose', '65.keep.copy', '65.keep.differ', '65.run.file', '65.run.shell'],
+    job: 'A tune is a list of numbers, one for each note, and 0 is a rest. Every note becomes a stair as high as its number. The program shows one number on a line for each note, moved up by tonight\'s number, and a rest stays a rest: that is a function of the player\'s own. A second one finds the highest note, and when that is above the roof nothing plays and one line says how high it would have been. A third one counts the notes that sound, for the last line. An empty tune plays nothing and breaks nothing. When all of it runs, a rest must no longer be a hole: it keeps the stair before it. Before each piece you say what a small tune will bring.',
+    toy: 'A flight of stairs in Lamp Street that is also an organ. Every number becomes a pipe that sounds and holds you, so you climb your own tune. Turn its roll to the next tune and hear what your program makes of it, and your sister climbs the stairs of hers.',
+    uses: ['65.list.in', '65.loop.count', '65.loop.range', '65.num.order', '65.func.early', '65.func.flow', '65.loop.best', '65.keep.copy'],
   },
 }
 

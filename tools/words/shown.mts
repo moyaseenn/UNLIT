@@ -44,7 +44,7 @@ export const lastBefore = (build: string): string => {
 
 if (process.argv[1]?.endsWith('shown.mts')) {
   const args = process.argv.slice(2), only = args.filter(a => !a.startsWith('--')), dir = new URL('builds/', src); let bad = 0
-  for (const f of readdirSync(dir).filter(f => f.endsWith('.ts'))) {
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.ts') && f !== 'index.ts')) {
     const { build: b } = (await import(new URL(f, dir).href)) as { build: BuildPlan }; if (only.length && !only.includes(b.id)) continue
     const needs: Record<string, string> = { sister: b.sister.code }
     slicesOf(b).forEach((s, i) => { s.answers.forEach((a, k) => (needs[`piece ${i + 1}, answer ${k + 1}`] = a)); s.help.forEach((h, k) => { const c = [...h.matchAll(/`([^`]+)`/g)].map(m => m[1]!).filter(c => /[(=:]/.test(c)).map(c => (c.endsWith(':') ? `${c}\n    x = 1` : c)); if (c.length) needs[`piece ${i + 1}, help ${k + 1}`] = c.filter(q => !/^el/.test(q)).join('\n') }) })

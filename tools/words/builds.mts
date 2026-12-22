@@ -16,7 +16,7 @@ const loud = args.includes('--say')
 const only = args.filter(a => !a.startsWith('--'))
 const dir = new URL('../../src/content/builds/', import.meta.url)
 const builds: BuildPlan[] = []
-for (const f of readdirSync(dir).filter(f => f.endsWith('.ts'))) builds.push(((await import(new URL(f, dir).href)) as { build: BuildPlan }).build)
+for (const f of readdirSync(dir).filter(f => f.endsWith('.ts') && f !== 'index.ts')) builds.push(((await import(new URL(f, dir).href)) as { build: BuildPlan }).build)
 
 let wrong = 0
 let where = ''
@@ -42,7 +42,7 @@ for (const b of builds) {
     for (const id of street.street.build.uses) if (!(id in b.uses)) no(`the map says it needs ${id}, but uses doesn't`)
   }
   text(b.arrive, 'arrive', 14)
-  for (const [n, g] of Object.entries(b.given)) if (!g.turns.some(t => t === g.tonight)) no(`${n} is ${JSON.stringify(g.tonight)} tonight, and nobody can turn it to that`)
+  for (const [n, g] of Object.entries(b.given)) if (!g.turns.some(t => JSON.stringify(t) === JSON.stringify(g.tonight))) no(`${n} is ${JSON.stringify(g.tonight)} tonight, and nobody can turn it to that`)
   const last = lastBefore(b.id), all = road.flatMap(d => d.lessons), hasStep = (step: string): boolean => { const [house, light] = step.split('/'); return /^(floor[012]|beacon)$/.test(light ?? '') && all.indexOf(house!) >= 0 && all.indexOf(house!) <= all.indexOf(last) }
   text(b.lit, 'lit', 12)
   const slices = slicesOf(b)

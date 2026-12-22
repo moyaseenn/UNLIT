@@ -4,7 +4,7 @@ Looked up Tuesday, December 22, 2026, 12:05 to 12:30 AM, by the builder. For the
 
 ## Why scales
 
-`mood = hours * 2 - biscuits` is what a pair of scales does. Sleep in one pan, biscuits in the other, and one bag of sleep weighs as much as two biscuits. You see the sum before you can write it, and if your program says something else than the needle does, you know which one is wrong.
+`mood = hours * 2 - biscuits` is what a pair of scales does. Sleep in one pan, biscuits in the other, and one pillow weighs as much as two biscuits. You see the sum before you can write it, and if your program says something else than the needle does, you know which one is wrong.
 
 An animal on top of the scales that judges people is about 3,300 years old: on the papyrus of Ani a small baboon sits on the post while his heart is weighed against a feather, and a monster waits behind it ([Egypt Museum](https://egypt-museum.com/the-weighing-of-the-heart-ceremony-2/)). In Oudewater in Holland people really were weighed to prove they weren't witches, on wooden scales that have hung there since 1482, and they got a paper to take home ([Dutch News](https://www.dutchnews.nl/2020/10/halloween-hocus-pocus-find-out-if-you-are-a-witch-in-oudewaters-weigh-house)).
 
@@ -26,7 +26,7 @@ So the tilt IS the mood. And how long one swing takes grows with what lies in th
 | ours | |
 |---|---|
 | arm | 1.45 m, the whole beam 3.0 m |
-| a biscuit / a bag of sleep | 0.8 kg / 1.6 kg |
+| a biscuit / a pillow (one hour of sleep) | 0.8 kg / 1.6 kg |
 | tilt for each point of mood | tan = 0.0263, so 1.5 degrees |
 | tonight, 8 hours and 3 biscuits | mood 13, 19 degrees, the pans are 0.94 m apart in height |
 | the end of the needle (1.5 m long) | 4 cm for each point |
@@ -40,7 +40,7 @@ So the tilt IS the mood. And how long one swing takes grows with what lies in th
 
 - A real one is a drum of thin bars with flat hoops, a dome where all bars meet in a ring, and one ring to hang it up ([one with a dome and a little lantern on top](https://commons.wikimedia.org/wiki/File:Birdcage_MET_DP-14129-032.jpg)). For a macaw the bars stand 2.5 to 4 cm apart and are about 5 mm thick, with a bent door.
 - Walk-in cages for whole parks exist: the iron one at [Waddesdon](https://britishlistedbuildings.co.uk/101159354-the-aviary-waddesdon) from 1889, the [great one in Paris](https://www.jardindacclimatation.fr/en/attractions/la-grande-voliere) from 1888, a dome of steel lattice.
-- Ours is 5.6 m wide and 9.5 m high. Its bars are 5 cm thick and 45 cm apart, so you could walk out between them if you're a parrot who wants to. He doesn't want to.
+- Ours is 5.6 m wide and 9.5 m high. Its bars are 6 cm thick and 63 cm apart (26 all the way round), so you could walk out between them if you're a parrot who wants to. He doesn't want to.
 
 ## Where we leave the real one on purpose
 

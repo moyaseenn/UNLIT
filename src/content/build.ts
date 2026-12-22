@@ -43,6 +43,8 @@ export interface Broken {
 export type Test = (run: Run, code: string, at: number) => Promise<Broken | null>
 
 export interface Wish {
+  /** a word or two for the small board beside the page, at most 12 letters */
+  name: string
   /** in the owner's own words, at most 16 */
   says: string
   /** plain enough to build from: what, in which order, what happens at the edges. At most 40 words */
@@ -82,6 +84,8 @@ export interface Slice {
   wrong: { code: string; wish: number; slip: string }[]
   /** the owner, when it runs. At most 12 words */
   done: string
+  /** other evenings that go by once it holds, so it can be seen doing what was written */
+  show?: Record<string, Json>[]
 }
 
 export interface BuildPlan {
