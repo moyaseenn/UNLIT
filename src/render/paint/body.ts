@@ -57,7 +57,7 @@ float blackAt(Skin k) {
 const FRAG = (black: string) => /* glsl */ `${HEAD}
 in vec3 vW, vN, vPlain, vRest, vLamp, vKey; in vec4 vOpen; in vec2 vPaper; in float vDeep, vLine, vRound; flat in float vThing, vWay, vShade; flat in vec2 vPaint;
 uniform mat4 viewMatrix; uniform vec3 cameraPosition, uStand, uToUs, uWarm, uInks[2]; uniform vec4 uFrom[4], uTo[4]; uniform sampler2D tSheet, tPaints, tStrips; uniform sampler2DArray tPaint;
-uniform int uShow; uniform float uLit, uFill, uBright, uFolds, uNumber, uDial, uGround, uTanY, uResY, uGlow, uDusk;
+uniform int uShow; uniform float uLit, uFill, uBright, uFolds, uFloor, uNumber, uDial, uGround, uTanY, uResY, uGlow, uDusk;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 ${HELP}float shadow(vec3 S) { return vShade; } // a body has asked at its corners already
 ${FINISH}
@@ -84,21 +84,25 @@ void main() {
 
   // ---- the light in three flat steps, their borders cut by hand: a dark brown shade, a thin burnt band where the light ends, a warm half light, light
   vec3 lamp = normalize(vLamp), key = normalize(vKey), open = normalize(vOpen.xyz + bent * .8); float dots = uResY / (2. * uTanY * vDeep);
-  float wob = (noise(vRest.xy * .55 + vRest.z * .3) - .5) * .06 + (tone - .5) * .22 + uFolds * step(abs(vWay - 2.), .5) * sin(vRest.y * 13. + 1.9 * sin(vRest.y * 5. + vThing) + atan(vRest.z, vRest.x) * 1.5), d1 = dot(open, lamp) - vOpen.w + wob, face = step(9.5, vWay), s1 = max(cut(d1 - .10), face), s2 = mix(cut(d1 - .64 + vOpen.w * .5), smoothstep(.22, .78, d1), face), sky = .5 + .5 * N.y;
+  float wob = (noise(vRest.xy * .55 + vRest.z * .3) - .5) * .06 + (tone - .5) * .22 + uFolds * step(abs(vWay - 2.), .5) * sin(vRest.y * 13. + 1.9 * sin(vRest.y * 5. + vThing) + atan(vRest.z, vRest.x) * 1.5), d1 = dot(open, lamp) - vOpen.w + wob, face = step(9.5, vWay), s1 = max(uFloor > 0. ? smoothstep(.05, .15, d1) : cut(d1 - .10), face), s2 = mix(cut(d1 - .64 + vOpen.w * .5), smoothstep(.22, .78, d1), face), sky = .5 + .5 * N.y;
   float moon = cut(dot(M, uMoonDir) + wob - .30) * .78 + .10; Light o; o.hue = vec3(1.); o.fire = o.calm = 0.; o.lit = uLit; o.dir = o.far = lamp; o.own = vec4(0.); o.amt = min(uWarm.x * .5, 1.) * vShade;
-  o.L = uWarm * mix(mix(vec3(.10, .07, .07), mix(vec3(.56, .52, .50), vec3(.60, .53, .50), face), s1), mix(vec3(.98), vec3(.82, .76, .70), face), s2 * s1) * mix(vec3(.40, .34, .34), vec3(1.), max(vShade, uFill)); // a body in the shadow of a roof gets darker as a whole, but we never lose sight of it
-  o.held = max(uLit, sat(uWarm.x * 1.6)); o.base = mix(vec3(.026, .036, .172) * (.55 + .45 * sky) + vec3(.082, .124, .400) * moon, uDusk > .5 ? soft(N) * 1.25 * min(1., .10 + 1.1 * o.amt) + vec3(.056, .068, .140) * (.55 + .45 * sky) + vec3(.030, .044, .110) * max(dot(N, V), 0.) : soft(N) * 1.25, o.held);
+  // the black: shapes where the skin turns away from the lamp's side. They are ink, no lamp shines on them
+  float turned = blackAt(Skin(M, key, uToUs, vRest, vPaper, dot(open, key) - vOpen.w, smoothstep(.30, .60, vOpen.w), vRound, dots, uDial, floor(vThing), int(vWay + .5))), black = cut(turned), deep = 0.; vec3 dark = vec3(.10, .07, .07), roof = vec3(.40, .34, .34);
+  float q = max(dot(plain, V), 0.), sq = q * q, away = sq / max(length(vec2(dFdx(sq), dFdy(sq))), 1e-4) / dots, brush = noise(vRest.xy * vec2(.9, 1.7) + vRest.z * 1.3); // away: how far it is from here to the outline, in metres
+  if (uFloor > 0.) { // the people of the town have flat fronts, and on a flat one all that black lands in one piece, like a hole in their clothes. There it's their own paint, darker, with a bit of the night in it, and it begins softly. Black stays only as a line along the outline that gets up to three centimetres wide, as on our two
+    deep = (1. - face) * smoothstep(-.10, .10, turned); dark = uFloor * mix(vec3(1.09, 1.12, 1.33), vec3(.85, .88, 1.12), deep); roof = vec3(.74, .70, .74); black *= clamp((min(vRound, .11) * (.12 + .18 * brush) - away) * dots + .5, 0., 1.) * cut(.62 - q);
+  }
+  o.L = uWarm * mix(mix(dark, mix(vec3(.56, .52, .50), vec3(.60, .53, .50), face), s1), mix(vec3(.98), vec3(.82, .76, .70), face), s2 * s1) * mix(roof, vec3(1.), max(vShade, uFill)); // a body in the shadow of a roof gets darker as a whole, but we never lose sight of it
+  o.held = max(uLit, sat(uWarm.x * 1.6)); o.base = mix(vec3(.026, .036, .172) * (.55 + .45 * sky) + vec3(.082, .124, .400) * moon, uDusk > .5 ? soft(N) * 1.25 * min(1., .10 + 1.1 * o.amt) + vec3(.056, .068, .140) * (.55 + .45 * sky) + vec3(.030, .044, .110) * max(dot(N, V), 0.) : soft(N) * 1.25, o.held) * (1. - .28 * deep);
   // at night a face is the first thing we see of somebody: it never gets less light than this, and keeps its light and its dark side
-  float level = dot(uWarm * vec3(.82, .76, .70) * mix(vec3(.40, .34, .34), vec3(1.), max(vShade, uFill)) + o.base, vec3(.3, .55, .15)), seen = mix(1., max(1., uBright * mix(.42, 1., o.held) / max(level, .02)), face); o.L *= seen; o.base *= seen;
+  float level = dot(uWarm * vec3(.82, .76, .70) * mix(roof, vec3(1.), max(vShade, uFill)) + o.base, vec3(.3, .55, .15)), seen = mix(1., max(1., uBright * mix(.42, 1., o.held) / max(level, .02)), face); o.L *= seen; o.base *= seen;
   if (abs(vWay - 8.) < .5) { o.L = vec3(2.03, 1.83, 1.4); o.lit = o.amt = o.held = 1.; ink *= .92; } // it shines by itself
   vec3 c = finish(a, o, Place(vW, vec3(uStand.x, vW.y - uGround, uStand.z), N, N, V, vec3(wob, wob, 0.), vec3(0.), 0, 0., .5, 30., .3), ink, 0.); float held = o.held;
 
-  // ---- the black: shapes where the skin turns away from the lamp's side. They are ink, no lamp shines on them
-  float black = cut(blackAt(Skin(M, key, uToUs, vRest, vPaper, dot(open, key) - vOpen.w, smoothstep(.30, .60, vOpen.w), vRound, dots, uDial, floor(vThing), int(vWay + .5))));
   c = mix(c, mix(uInks[0], uInks[1], held), max(black, ink)); c = mix(c, vec3(.165, .180, .400), ink * (1. - black) * .55 * (1. - held)); // asleep, a painted line is paler than what it lies on
   #ifndef LITE // close up a few loose cool strokes just inside the outline, on the side away from the lamp
     float see = smoothstep(105., 150., dots); if (see > 0. && vRound > .035 && black * held > .5) {
-      float q = max(dot(plain, V), 0.), sq = q * q, away = sq / max(length(vec2(dFdx(sq), dFdy(sq))), 1e-4) / dots, small = clamp(vRound / .07, .3, 1.), brush = smoothstep(.36, .62, noise(vRest.xy * vec2(.9, 1.7) + vRest.z * 1.3));
+      float small = clamp(vRound / .07, .3, 1.); brush = smoothstep(.36, .62, brush);
       float from = max(.0065 * small, 3. / dots); c = mix(c, vec3(.36, .50, .80), cut(away - from) * cut(from + max(.0085 * small, 2. / dots) * brush - away) * see * step(.3, brush));
     }
   #endif
@@ -127,6 +131,8 @@ export interface BodyLook {
   bright?: number
   /** how far the border of the light swings on cloth (INK.wing), so it never runs straight down a coat. 0 = not at all, .2 the people of the town */
   folds?: number
+  /** The people of the town: how much of the light their shade keeps, so nobody is ever black in the middle of their clothes. 0 = big black shapes, as they were drawn */
+  floor?: number
   /** Up to four places of the sheet that were drawn more than once (eyes, brows and mouth for everything a face can feel, a side with and without its wing): where such a place lies (left, top, right, bottom), where its first drawing lies, the others beside it with four dots between them (left, top, wide, high), or a list of all its drawings. All 0..1 */
   again?: [Vector4, Vector4 | Vector4[]][]
   /** its own way of drawing the black: GLSL with float blackAt(Skin k), and what that code needs besides */
@@ -152,7 +158,7 @@ export class Body {
     this.n = o.bones; this.joints = o.joints; this.faces = o.faces ?? []; this.again = o.again ?? []; this.frontal = !!o.frontal; this.data = new Float32Array(o.bones * 20); this.tex = new DataTexture(this.data, o.bones * 5, 1, RGBAFormat, FloatType); this.tex.minFilter = this.tex.magFilter = NearestFilter
     this.lamps = Array.from({ length: o.bones }, () => new Vector3(0, 1, 0)); this.keys = Array.from({ length: o.bones }, () => new Vector3(0.6, 0.6, 0.5).normalize())
     this.u = {
-      ...ink.shared, ...o.more, tBody: { value: this.tex }, tSheet: { value: o.sheet ?? null }, uStand: { value: new Vector3(-999, 0, 0) }, uGround: { value: -99 }, uToUs: { value: new Vector3(0, 0, 1) }, uWarm: { value: new Vector3() }, uLit: { value: 0 }, uFill: { value: 0 }, uBright: { value: o.bright ?? 0 }, uFolds: { value: o.folds ?? 0 },
+      ...ink.shared, ...o.more, tBody: { value: this.tex }, tSheet: { value: o.sheet ?? null }, uStand: { value: new Vector3(-999, 0, 0) }, uGround: { value: -99 }, uToUs: { value: new Vector3(0, 0, 1) }, uWarm: { value: new Vector3() }, uLit: { value: 0 }, uFill: { value: 0 }, uBright: { value: o.bright ?? 0 }, uFolds: { value: o.folds ?? 0 }, uFloor: { value: o.floor ?? 0 },
       uFrom: { value: [0, 1, 2, 3].map(() => new Vector4(9, 9, 9, 9)) }, uTo: { value: [0, 1, 2, 3].map(() => new Vector4()) }, uNumber: { value: o.number }, uDial: { value: o.dial ?? 0 }, uGlow: { value: 0 }, uInks: { value: [new Vector3(0.030, 0.038, 0.115), new Vector3(0.052, 0.040, 0.070)] },
     }
     this.material = ink.follow(new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG(o.black ?? BLACK), side: DoubleSide, defines: { ...(o.sheet ? { SHEET: 1 } : {}), ...(o.soft ? { SOFT: 1 } : {}) }, uniforms: this.u }))

@@ -77,6 +77,7 @@ export class Floor extends Desk {
       later = window.setTimeout(() => s.settle(!this.busy), 300) // once more when the camera has moved too, because words look where faces are
     }
     addEventListener('keydown', key, true)
+    stage.editor.view.contentDOM.addEventListener('focus', this.clicked)
     addEventListener('resize', refit)
     try {
       stage.editor.setup({ lang: spec.lang, closing: false })
@@ -95,6 +96,7 @@ export class Floor extends Desk {
       clearInterval(this.flip)
       clearTimeout(later)
       removeEventListener('keydown', key, true)
+      stage.editor.view.contentDOM.removeEventListener('focus', this.clicked)
       removeEventListener('resize', refit)
       s.leave()
       stage.listening = false

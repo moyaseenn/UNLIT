@@ -436,6 +436,7 @@ export class Scene {
     flame.speed = 1 // a key that sent the owner's words away isn't meant for this
     const h = this.stage.home(line)
     await flame.out(h.x, h.y)
+    const now = this.stage.home(line); if (Math.hypot(now.x - h.x, now.y - h.y) > 3) await flame.go(now.x, now.y, 240) // (whatever moved meanwhile: it stands beside the words, and never up in the air)
     this.here()
   }
 

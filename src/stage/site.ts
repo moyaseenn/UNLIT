@@ -94,6 +94,7 @@ export class Site extends Desk {
       if (!this.busy && stage.glim.up) void this.s.stoop().then(() => this.s.glimAgain(), () => {}) // it goes on talking from the lower beam
     }
     addEventListener('keydown', key, true)
+    stage.editor.view.contentDOM.addEventListener('focus', this.clicked)
     addEventListener('resize', refit)
     stage.wire.el.addEventListener('pointerdown', this.press)
     try {
@@ -121,6 +122,7 @@ export class Site extends Desk {
     } finally {
       this.roads.stop()
       removeEventListener('keydown', key, true)
+      stage.editor.view.contentDOM.removeEventListener('focus', this.clicked)
       removeEventListener('resize', refit)
       stage.wire.el.removeEventListener('pointerdown', this.press)
       stage.listening = false

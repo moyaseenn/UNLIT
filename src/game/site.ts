@@ -90,7 +90,7 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
     },
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
     draft: id => g.book.draft(id), keep: (id, code) => g.book.keep(id, code),
-    sign: d => { w.haul(!d); return g.wait(0.72) },
+    sign: d => { w.haul(!d); return d ? Promise.race([g.until(() => !w.moving), g.wait(8)]) : g.wait(0.72) }, // (see door.ts)
     night: values => thing.night(values),
     said: lines => voice.stand(lines),
     begin: async (fast, lines, at) => { quick = fast; live = true; starts(lines, at); await thing.begin(act) }, over: async () => { if (count > 26) voice.upto(told); await thing.end(act); live = false },
@@ -104,7 +104,7 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
     if (up || stage.glim.up) voice.hide() // one after the other: whoever talks now has the paper, and it doesn't come back afterwards
     if (up) owner.pose = 'talk'; else if (owner.pose === 'talk') owner.pose = 'idle'
   })
-  const hold = (e: MouseEvent): void => { if ((e.target as Element).closest?.('.cm-editor, input, textarea')) return; e.preventDefault(); if (!stage.code.classList.contains('fixed') && !stage.editor.view.hasFocus) stage.editor.focus() }
+  const hold = (e: MouseEvent): void => { if ((e.target as Element).closest?.('.cm-editor, input, textarea')) return; e.preventDefault(); if (!/\b(fixed|resting)\b/.test(stage.code.className) && !stage.editor.view.hasFocus) stage.editor.focus() }
   const hurry = (e: KeyboardEvent): void => { if (e.key === ' ' && stage.code.classList.contains('fixed')) quick = true }
   addEventListener('mousedown', hold, true); addEventListener('keydown', hurry, true)
   let how: 'done' | 'left' = 'left'
