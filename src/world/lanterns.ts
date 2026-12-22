@@ -6,7 +6,8 @@ import { Group, Mesh, type RawShaderMaterial } from 'three'
 import type { Glyphs } from '../render/glyphs'
 import { write } from './letters'
 import { Pen, Sink, type V3 } from './pen'
-import { clear, LIT, prop, type Put } from './prop'
+import type { Shape } from './fronts/tower/shape'
+import { clear, LIT, prop, props, type Put } from './prop'
 import { DEEP, grips, lantern, OUT, RULES, type Look } from './rack'
 import type { Roll } from './roll'
 import type { World } from './world'
@@ -93,7 +94,7 @@ export class Lanterns {
   rest(boxes: Box[]): void {
     for (const t of this.one.values()) this.drop(t); this.one.clear(); clear(this.whole); clear(this.lift)
     for (const [into, list] of [[this.whole, boxes.filter(b => !b.fixed)], [this.lift, boxes.filter(b => b.fixed)]] as const) {
-      prop(this.w, into, 5, RULES, put => list.forEach((b, i) => { if (b.fixed) grips(put, b.w, b.h, 'b' + i, [b.x, b.y, OUT]); lantern((n, of, S) => put(n, of, b.look === 'blank' && !b.fixed ? turned(S, b) : S), b.w, b.h, b.look, 'b' + i, [b.x, b.y, OUT], b.coat === 'blue') }), this.zone)
+      props(this.w, into, RULES, list.map(b => ({ at: [b.x, b.y, OUT], seed: diceOf(b), draw: put => { for (const q of partsOf(b, b.look === 'blank' && !b.fixed)) put(...q) } })), this.zone)
       this.write(into, list, true)
     }
   }
@@ -116,7 +117,7 @@ export class Lanterns {
   dispose(): void { clear(this.group); this.group.removeFromParent() }
 
   private drop(t: Turning): void { clear(t.group); t.group.removeFromParent() }
-  private paint(into: Group, b: Box): void { clear(into); prop(this.w, into, b.row * 31 + b.col + 3, RULES, put => { if (b.fixed) grips(put, b.w, b.h); lantern(put, b.w, b.h, b.look, '', [0, 0, 0], b.coat === 'blue') }, this.zone); this.write(into, [b], false) }
+  private paint(into: Group, b: Box): void { clear(into); prop(this.w, into, diceOf(b), RULES, put => { for (const q of partsOf(b)) put(...q) }, this.zone); this.write(into, [b], false) }
   private write(into: Group, list: Box[], placed: boolean): void {
     const s = new Sink(), p = new Pen(s).free(0, 0, 0); p.zone = this.zone; p.flag = 4
     for (const b of list) { p.ink(INK[b.look]); p.id = 250; for (const q of b.words) write(p, this.g, q.text, (placed ? b.x : 0) + q.x, (placed ? b.y : 0) + q.y, (placed ? OUT : 0) + DEEP / 2 - 0.022, q.size) }
@@ -124,5 +125,19 @@ export class Lanterns {
     const m = new Mesh(s.build(), this.mat); m.frustumCulled = false; into.add(m)
   }
 }
+/** Every lantern has its own dice: how worn it is. It keeps them, whether it turns or hangs still with the others. */
+const diceOf = (b: Box): number => b.row * 31 + b.col + 3
+/**
+ * What a lantern this big is made of, with its middle at 0. All the letters of a program are equally big, and each of them turns again and again, so
+ * their shapes are worked out only once: that was two thirds of the time it took to turn one, in the very picture in which somebody pressed a key.
+ * back: seen from behind, for one that hangs still.
+ */
+const shapes = new Map<string, readonly [name: string, of: string, S: Shape][]>()
+function partsOf(b: Box, back = false): readonly [name: string, of: string, S: Shape][] {
+  const mint = b.coat === 'blue', k = [b.w.toFixed(4), b.h.toFixed(4), b.look, mint, b.fixed, back].join(' '), was = shapes.get(k); if (was) return was
+  const list: [string, string, Shape][] = [], put: Put = (name, of, S) => { list.push([name, of, back ? turned(S) : S]) }
+  if (b.fixed) grips(put, b.w, b.h); lantern(put, b.w, b.h, b.look, '', [0, 0, 0], mint)
+  if (shapes.size > 60) shapes.clear(); shapes.set(k, list); return list
+}
 /** the same shape with its back to us */
-function turned<S extends { p: V3[] }>(S: S, b: Box): S { const o = Object.assign(Object.create(Object.getPrototypeOf(S) as object) as S, S); o.p = S.p.map(([x, y, z]): V3 => [x, 2 * b.y - y, 2 * OUT - z]); return o }
+function turned(S: Shape): Shape { const o = Object.assign(Object.create(Object.getPrototypeOf(S) as object) as Shape, S); o.p = S.p.map(([x, y, z]): V3 => [x, -y, -z]); return o }
