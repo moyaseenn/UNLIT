@@ -16,7 +16,7 @@ import { yawAt } from '../world/strip'
 import type { Climb } from '../world/lot'
 import { spots } from '../world/shot'
 import type { Ledge } from '../move/body'
-import { press, way, type Climber, type Hop } from './ahead'
+import { away, press, way, type Climber, type Hop } from './ahead'
 import { goUp, type Carried } from './carried'
 import type { Game } from './game'
 import { OVER } from './hint'
@@ -100,6 +100,8 @@ export class Guide {
     w.led.add(who); this.call = call; this.t = 0; this.waved = 0; this.said = false; this.twice = false; this.idle = 0; this.knows = this.stuck = this.asks = false; this.ahead = false; this.rest = 0; this.stood = { x: w.body.x, y: w.body.y }
     this.best = this.from = this.back = this.off(who); this.goal = { x: who.along, y: who.at.y }; this.asked.at = -9
   }
+  /** We have looked at the map for a while and come back: whoever called calls once more, a second and a half later. (Whoever hasn't called yet does it now anyway) */
+  again(): void { if (this.who && !this.going && this.said) { this.twice = false; this.idle = LOST - 1.5; this.t = Math.max(this.t, LIFT + WAVES * 0.7) } }
   /** After a light: they go up to the next floor in front of us, and call from there. to: how many lights are on now */
   lead(i: number, to: number, call: Call): void {
     const w = this.g.world, who = w.places[i]?.owner, plan = w.island.lots[i]!, l = w.lot(i); if (!who) return
@@ -162,7 +164,7 @@ export class Guide {
     if (door) g.hints.hide('way'); else if (up) { if (this.ahead || this.t > KEY) this.keys(); else g.hints.hide('way') } else if (!this.knows && !inside && (this.asks || (call.key ? this.t > KEY : this.idle > STILL && wave < 14))) this.key([turn > 0 ? '→' : '←']); else g.hints.hide('way')
   }
   /** One key, big, right over us, and what it does beside it. */
-  private key(keys: string[]): void { const p = this.g.world.kid.group.position; this.g.hints.show('way', () => [p.x, p.y + OVER, p.z], keys, '', true, true) }
+  private key(keys: string[], label = ''): void { const p = this.g.world.kid.group.position; this.g.hints.show('way', () => [p.x, p.y + OVER, p.z], keys, label, true, true) }
   private asked: { on: Ledge | null; at: number; hops: Hop[] | null } = { on: null, at: -1, hops: null }
   /** The first time this evening: always the one key that comes next, up to where they wait. After that they know, and see it only when they don't get on. */
   private keys(): void {
@@ -175,7 +177,9 @@ export class Guide {
     if (hops && !hops.length) { this.knew = true; g.hints.hide('way'); return }
     // from anywhere she can stand there is a way. If there ever isn't, she goes towards them, and wherever she comes down there is one again
     const keys = hops ? press(hops[0], b) : [this.goal.x > b.x ? '→' : '←']
-    if (keys.length) this.key(keys); else g.hints.hide('way')
+    // the hoist stays up there as long as the other one of us stands on it, and nothing else would say why
+    const on = !keys.length && away(hops?.[0]) && g.together.isOn(hops![0]!.waits!.ledge)
+    if (keys.length) this.key(keys); else if (on) this.key([], `Wait for ${g.together.friendName || 'your friend'}`); else g.hints.hide('way')
   }
   /** Somebody who lands on your feet gets a step of room. true while they walk */
   private aside(who: Folk, dt: number): boolean {

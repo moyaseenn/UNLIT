@@ -319,7 +319,7 @@ export class Floor extends Desk {
   /** Look at one night: its lanterns, its goal, and what your program last said there. */
   protected look(i: number): void {
     const { s } = this, turns = s.lanterns(i, !this.last).length ? TURNS : 0
-    if (this.last) s.host.board.got(this.shapeAt(this.last, i), s.goal(i) ?? undefined, turns)
+    if (this.last) s.host.board.got(this.shapeAt(this.last, i), s.goal(i) ?? undefined, turns, !!this.last.checks[i]?.error)
   }
   protected count(): number {
     return this.s.spec.task.checks.length
@@ -592,7 +592,7 @@ export class Floor extends Desk {
   private shapeAt(report: RunReport, i: number): Shape | null {
     const c = report.checks[i]
     if (this.s.album) return shapeOf(lastSaid(this.moments, report.ok), true)
-    if (!c || c.error) return null
+    if (!c || (c.error && !this.s.printed)) return null
     if (this.s.printed) return c.gotText ? shapeOf(c.gotText, true) : null
     // Nothing came back: then the sign says so, or nobody sees what went wrong.
     if (c.got === null && !c.ok) return shapeOf(c.gotText || 'None', true)
@@ -608,7 +608,7 @@ export class Floor extends Desk {
 
   /** What the program answered on a night, over what the town wanted. */
   private show(report: RunReport, i: number): void {
-    this.s.host.board.got(this.shapeAt(report, i))
+    this.s.host.board.got(this.shapeAt(report, i), undefined, 0, !!report.checks[i]?.error)
   }
 
   /** Something is wrong: a moth sits on the line, and on the first wrong letter. */

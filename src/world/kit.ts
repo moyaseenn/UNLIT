@@ -12,7 +12,7 @@ export interface Lamp { p: V3; r: number; zone: number; s: number; /** lights on
 export interface Halo { p: V3; zone: number; size: number; power: number; tint: number }
 export interface Platform { s0: number; s1: number; y: number; r: number; kind: 'awning' | 'roof' | 'crate' }
 /** A name on a building. Its letters are cut by the world afterwards, because fonts only exist on the page. */
-export interface Words { text: string; size: number; at: V3; tx: number; tz: number; tilt: number; zone: number; s: number; r: number; mat: string; dark: string; face: 'sign' | 'code'; up?: boolean; /** no wider than this many metres */ fit?: number; /** shines by itself, no lamp needed */ own?: boolean }
+export interface Words { text: string; size: number; at: V3; tx: number; tz: number; tilt: number; zone: number; s: number; r: number; mat: string; dark: string; face: 'sign' | 'code'; up?: boolean; /** ink on paper: it is flat, it has no grain and throws no shade */ paper?: boolean; /** no wider than this many metres */ fit?: number; /** shines by itself, no lamp needed */ own?: boolean }
 
 /** Things a building leaves behind for the rest of the game to use. */
 export class Notes {
@@ -387,9 +387,9 @@ export class Kit {
   }
 
   /** The name over a door, painted in the town's own lettering. Size is the height of a capital in metres. */
-  words(x: number, y: number, z: number, text: string, size: number, o: { mat?: string; dark?: string; face?: 'sign' | 'code'; tilt?: number; up?: boolean; fit?: number } = {}) {
+  words(x: number, y: number, z: number, text: string, size: number, o: { mat?: string; dark?: string; face?: 'sign' | 'code'; tilt?: number; up?: boolean; paper?: boolean; fit?: number } = {}) {
     const p = this.p, at = p.world(x, y, z), e = p.world(x + 1, y, z), m = Math.hypot(e[0] - at[0], e[2] - at[2]) || 1, k = p.mirrored ? -1 : 1
-    this.n.words.push({ text, size, at, tx: (k * (e[0] - at[0])) / m, tz: (k * (e[2] - at[2])) / m, tilt: o.tilt ?? 0, zone: p.zone, s: p.s0 + p.local(x, y, z)[0], r: p.r0 - p.local(x, y, z)[2], mat: o.mat ?? 'cloth', dark: o.dark ?? 'cloth', face: o.face ?? 'sign', up: o.up, fit: o.fit })
+    this.n.words.push({ text, size, at, tx: (k * (e[0] - at[0])) / m, tz: (k * (e[2] - at[2])) / m, tilt: o.tilt ?? 0, zone: p.zone, s: p.s0 + p.local(x, y, z)[0], r: p.r0 - p.local(x, y, z)[2], mat: o.mat ?? 'cloth', dark: o.dark ?? 'cloth', face: o.face ?? 'sign', up: o.up, paper: o.paper, fit: o.fit })
   }
   /**
    * A painted board with a name on it, its lower edge at y and its front at z. What holds it:

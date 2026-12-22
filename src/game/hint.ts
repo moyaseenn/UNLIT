@@ -14,7 +14,9 @@ import type { V3 } from '../world/pen'
 export const OVER = 1.8
 
 /** What a key does, as long as nobody says it better. */
-const DOES: Record<string, string> = { '←': 'walk', '→': 'walk', space: 'jump' }
+const DOES: Record<string, string> = { '←': 'walk', '→': 'walk', '⇠': 'to the edge', '⇢': 'to the edge', space: 'jump' }
+/** what stands on a key whose name here isn't what's painted on it. ⇠ and ⇢ are the arrows as well, but only as far as the end of what she stands on */
+const CAP: Record<string, string> = { space: 'Space', '⇠': '←', '⇢': '→' }
 /** which keys of the keyboard push the painted one down */
 const IS: Record<string, string> = { ArrowLeft: '←', KeyA: '←', ArrowRight: '→', KeyD: '→', ArrowUp: '↑', ArrowDown: '↓', Space: 'Space', Enter: 'Enter', NumpadEnter: 'Enter', Escape: 'Esc', KeyM: 'M' }
 /** and where such keys are painted: on a board in the street, in the corner of the coding screen, on a card to choose */
@@ -113,7 +115,7 @@ export class Hints {
     for (const k of keys) { const does = label || (DOES[k] ?? ''), last = all[all.length - 1]; if (last?.does === does) last.keys.push(k); else all.push({ keys: [k], does }) }
     h.el.replaceChildren(...all.map(q => {
       const s = document.createElement('span'), b = document.createElement('b'); b.textContent = q.does
-      s.append(...q.keys.map(k => { const c = document.createElement('span'); c.className = 'cap'; c.textContent = k === 'space' ? 'Space' : k; return c }), ...(q.does ? [b] : [])); return s
+      s.append(...q.keys.map(k => { const c = document.createElement('span'); c.className = 'cap'; c.textContent = CAP[k] ?? k; return c }), ...(q.does ? [b] : [])); return s
     }))
     h.w = h.el.offsetWidth; h.h = h.el.offsetHeight; return true
   }
