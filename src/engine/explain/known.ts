@@ -29,18 +29,15 @@ export interface Known {
 /** The house's own sentence about this mistake, if the mistake is one it knows. */
 export function known(lang: Lang, code: string, task: Task, report: RunReport, files: Record<string, string>, all: readonly Known[]): string | undefined {
   if (lang === 'git' || report.error || !all.length) return undefined
-  const roomOf = (text: string): Room => (lang === 'java' ? javaRoom(text, task) : pythonRoom(text, task, files))
-  const mine = attempt(() => form(roomOf(code), task)), steps = Math.min(STEPS, 3000 + 20 * report.work)
-  // The night that went wrong goes first, since most of the known ones part from the player's program there.
-  const nights = [...report.checks].sort((a, b) => Number(a.ok) - Number(b.ok))
-  let looks: string | undefined
-  for (const k of all) {
-    const room = attempt(() => roomOf(k.code))
-    if (!room) continue
-    if (mine && mine === attempt(() => form(room, task))) return `Your program ${k.slip}.`
-    if (!looks && telling(report) && attempt(() => nights.every(c => agrees(room.run(c.index, steps), c, task)))) looks = `It comes out as if your program ${k.slip}.`
-  }
-  return looks
+  const rooms = all.map(k => attempt(() => (lang === 'java' ? javaRoom(k.code, task) : pythonRoom(k.code, task, files))))
+  const mine = attempt(() => form(lang === 'java' ? javaRoom(code, task) : pythonRoom(code, task, files), task))
+  const same = mine ? rooms.findIndex(r => r && attempt(() => form(r, task)) === mine) : -1
+  if (same >= 0) return `Your program ${all[same]!.slip}.`
+  if (!telling(report)) return undefined
+  // The night that went wrong goes first, since most of the known ones part from the player's program there. One that goes on for ever is cut off soon.
+  const nights = [...report.checks].sort((a, b) => Number(a.ok) - Number(b.ok)), steps = Math.min(STEPS, 3000 + 20 * report.work)
+  const looks = rooms.findIndex(r => r && attempt(() => nights.every(c => agrees(r.run(c.index, steps), c, task))))
+  return looks >= 0 ? `It comes out as if your program ${all[looks]!.slip}.` : undefined
 }
 
 /** Programs that stop with an error, or say the same thing every night, are alike for a hundred reasons. */

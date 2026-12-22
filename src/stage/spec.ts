@@ -5,6 +5,7 @@
 import { loadSkill, type Practice, type Step as DeckStep } from '../content/deck'
 import type { Test } from '../content/build'
 import { both, hooks } from '../content/judge'
+import { mistakes } from '../content/mistakes'
 import type { Drive, Job, Opener, Picture, Place, Queue, Ride, Step } from '../content/town'
 import type { Known } from '../engine/explain'
 import type { Lang, Task } from '../engine/types'
@@ -124,7 +125,7 @@ export async function specOf(place: Place, step: StepName, bare = false): Promis
     test: hung && job.test ? both(hung, job.test) : (hung ?? job.test ?? null),
     answers: job.answers,
     // The deck tells its mistakes in another story, so only a house's own job speaks up.
-    known: typeof s.task === 'string' ? [] : (s.task.wrong ?? []),
+    known: typeof s.task === 'string' ? [] : mistakes(s.task),
     queue: s.queue ?? null,
     ride: s.ride ?? null,
     drive: s.drive ?? null,
