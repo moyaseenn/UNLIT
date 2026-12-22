@@ -36,6 +36,8 @@ export const faceOf = (w: World, who: Folk): Rect => { const p = who.middle(A); 
 export function faces(w: World, but?: Folk): Rect[] {
   const k = w.kid.group.position, all = w.folk.filter(f => f !== but && f.mesh.visible).map(f => faceOf(w, f))
   if (w.kid.group.visible) all.push(around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2))
+  // the other one of us, with the paper over their hood that has their name on it (friend.ts)
+  if (w.guest) { const [x, y, z] = w.guest.feet; all.push(around(w, [x, y + 1.1, z], 0.36, 1, 0.3), around(w, w.guest.lamp, 0.2, 0.28, 0.24)) }
   return all.filter(seen)
 }
 /** Every lamp in the picture that is alight or could be: over doors, on posts, the ones of the sign, and the lantern in our hand. And what a house itself wants to keep free. */

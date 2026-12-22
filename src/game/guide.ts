@@ -35,7 +35,7 @@ const LIFT = 1.1, SHOUT = 1.35, KEY = 2.1
 /** whoever stands still for so long after that sees the arrow */
 const STILL = 3
 const LOST = 5
-/** whoever has climbed before finds the way alone. After so many seconds without coming closer the keys come back, and stay until they're up */
+/** whoever has got up once this evening finds the way alone. After so many seconds without coming closer the keys come back, and stay until they're up */
 const STUCK = 4
 
 export class Guide {
@@ -51,6 +51,10 @@ export class Guide {
   private best = 0; private from = 0; private idle = 0; private twice = false
   /** the farthest we have been since we last came closer, and whether we know by now which key brings us there */
   private back = 0; private knows = false
+  /** how long we've been standing still, and whether and where the arrow has come back because of that. It comes without anybody calling again, and goes when we'd rather look around */
+  private rest = 0; private asks = false; private rested = 0
+  /** they've got up somewhere since the game was opened. Whoever comes back tomorrow sees the keys once more */
+  private knew = false
   /** they've climbed before, and this time they don't get on */
   private stuck = false
   /** where we stood when they called. Whoever stands still goes on looking over there */
@@ -58,6 +62,8 @@ export class Guide {
   private hand = new Vector3()
   /** on the way up, before they call */
   private going: Climber | null = null
+  /** they've gone up in front of us, so we've seen where to. Otherwise the lamp comes first, then the call, then the key */
+  private ahead = false
   /** where they will stand and call from */
   private goal = { x: 0, y: 0 }
 
@@ -77,9 +83,9 @@ export class Guide {
   /** Whoever lives at this place strikes a match and calls. */
   start(i: number, call: Call): void {
     const w = this.g.world; w.raiseLot(i); const who = w.places[i]?.owner; if (!who) return
-    if (who.along < -900) { const [x, y, z] = spots(Math.min(3, w.level(i)) as Climb, w.island.lots[i]!.flip).owner; w.stand(who, w.lot(i), x, y, z) } // their house was only just put there, far away, and nobody has stood in front of it yet
+    if (who.along < -900) { const [x, y, z] = spots(w.waits?.(i) ?? 0, w.island.lots[i]!.flip).owner; w.stand(who, w.lot(i), x, y, z) } // their house was only just put there, far away, and nobody has stood in front of it yet
     if (this.who !== who) { this.stop(); this.who = who; this.i = i; this.lamp = new HandLamp(w, i) }
-    w.led.add(who); this.call = call; this.t = 0; this.waved = 0; this.said = false; this.twice = false; this.idle = 0; this.knows = this.stuck = false; this.stood = { x: w.body.x, y: w.body.y }
+    w.led.add(who); this.call = call; this.t = 0; this.waved = 0; this.said = false; this.twice = false; this.idle = 0; this.knows = this.stuck = this.asks = false; this.ahead = false; this.rest = 0; this.stood = { x: w.body.x, y: w.body.y }
     this.best = this.from = this.back = this.off(who); this.goal = { x: who.along, y: who.at.y }; this.asked.at = -9
   }
   /** After a light: they go up to the next floor in front of us, and call from there. to: how many lights are on now */
@@ -87,7 +93,7 @@ export class Guide {
     const w = this.g.world, who = w.places[i]?.owner, plan = w.island.lots[i]!, l = w.lot(i); if (!who) return
     const [x, y, z] = spots(Math.min(3, to) as Climb, plan.flip).owner, end = { x: l.s + x, y: l.y + y }, here = { x: who.along, y: who.at.y }
     this.talk.hide(); this.start(i, call); this.lamp!.strike(9); this.goal = end; if (Math.hypot(end.x - here.x, end.y - here.y) < 0.3) return
-    const hops = way(w.ground.ledges(l.s, 9), here, end, w.rides(i)); if (hops) this.going = new Climber(w, who, l, hops, end, 1.25); else w.stand(who, l, x, y, z)
+    const hops = way(w.ground.ledges(l.s, 9), here, end, w.rides(i)); this.ahead = true; if (hops) this.going = new Climber(w, who, l, hops, end, 1.25); else w.stand(who, l, x, y, z)
   }
   /** How far away somebody is, on foot or above our heads. */
   private off(who: Folk): number { const b = this.g.world.body; return Math.hypot(who.along - b.x, who.at.y - b.y) }
@@ -100,7 +106,7 @@ export class Guide {
 
   private step(dt: number): void {
     const { g, who, lamp, call } = this, w = g.world; if (!who || !lamp || !call) return
-    if (!w.folk.includes(who) || w.level(this.i) > 4) { this.stop(); return } // another island, or there is light enough here now
+    if (!w.folk.includes(who) || g.book.mine(w.island.lots[this.i]!.id) > 4) { this.stop(); return } // another island, or we've lit all of this one
     if (g.busy && w.island.strip.lotAt(w.body.x).i !== this.i) { this.stop(); return } // somebody else is being helped
     if (this.going) {
       if (this.going.update(dt)) { this.going = null; this.t = LIFT - 0.3; this.waved = 0; this.best = this.from = this.back = this.off(who) } else {
@@ -130,25 +136,26 @@ export class Guide {
     if (this.idle > LOST && !this.twice && !inside && !door && !other && this.t > LIFT + WAVES * 0.7) {
       this.twice = true; this.idle = 0; this.waved = this.t; this.best = this.from = this.back = far; this.knows = false; this.stood = { x: b.x, y: b.y }; if (call.again) this.shout(who, call.again)
     }
-    if (far > this.back) this.back = far; else if (this.back - far > 1.5) { this.knows = true; this.back = far }
+    if (far > this.back) this.back = far; else if (this.back - far > 1.5) { this.knows = true; this.asks = false; this.back = far }
+    this.rest = b.on && Math.abs(b.vx) < 0.3 ? this.rest + dt : 0; if (this.rest > LOST && !this.asks) { this.asks = true; this.rested = b.x; this.knows = false; this.back = far } else if (this.asks && Math.abs(b.x - this.rested) > 3) this.asks = false
     const wave = this.t - this.waved, still = Math.abs(b.x - this.stood.x) < 0.6 && Math.abs(b.y - this.stood.y) < 1
     w.also = (side > 4 || Math.abs(high) > 6) && side < 40 && !door && (wave < 6 || this.idle < 1.5 || (still && wave < 16)) ? { s: who.along, y: who.at.y } : null
     // they wait on a floor of the house we stand in front of: the keys say how to get up there, however near it is already. Anywhere else it's only which way
     const up = this.goal.y - w.lot(this.i).y > 1 && w.island.strip.lotAt(b.x).i === this.i
-    if (door) g.hints.hide('way'); else if (up) this.keys(); else if (!this.knows && !inside && (call.key ? this.t > KEY : this.idle > STILL && wave < 14)) this.key([turn > 0 ? '→' : '←']); else g.hints.hide('way')
+    if (door) g.hints.hide('way'); else if (up) { if (this.ahead || this.t > KEY) this.keys(); else g.hints.hide('way') } else if (!this.knows && !inside && (this.asks || (call.key ? this.t > KEY : this.idle > STILL && wave < 14))) this.key([turn > 0 ? '→' : '←']); else g.hints.hide('way')
   }
   /** One key, big, right over us. */
   private key(keys: string[]): void { const p = this.g.world.kid.group.position; this.g.hints.show('way', () => [p.x, p.y + OVER, p.z], keys, '', true) }
   private asked: { on: Ledge | null; at: number; hops: Hop[] | null } = { on: null, at: -1, hops: null }
-  /** The first time anybody climbs: always the one key that comes next, up to where they wait. After that they know, and see it only when they don't get on. */
+  /** The first time this evening: always the one key that comes next, up to where they wait. After that they know, and see it only when they don't get on. */
   private keys(): void {
     const { g } = this, w = g.world, b = w.body; if (this.idle > STUCK) this.stuck = true
-    if ((g.book.seen('climb') && !this.stuck) || g.busy || g.scene) { g.hints.hide('way'); return }
+    if ((this.knew && !this.stuck) || g.busy || g.scene) { g.hints.hide('way'); return }
     if (!b.on) return
     // looking for the way takes a moment, so it's asked again when she stands on something else, and else five times a second
     if (this.asked.on !== b.on || g.world.clock - this.asked.at > 0.2) this.asked = { on: b.on, at: g.world.clock, hops: way(w.ground.ledges(b.x, 9), { x: b.x, y: b.y, on: b.on }, this.goal, w.rides(this.i)) }
     const { hops } = this.asked
-    if (hops && !hops.length) { g.book.see('climb'); g.hints.hide('way'); return }
+    if (hops && !hops.length) { this.knew = true; g.hints.hide('way'); return }
     // from anywhere she can stand there is a way. If there ever isn't, she goes towards them, and wherever she comes down there is one again
     const keys = hops ? press(hops[0], b) : [this.goal.x > b.x ? '→' : '←']
     if (keys.length) this.key(keys); else g.hints.hide('way')

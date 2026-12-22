@@ -131,7 +131,7 @@ export class Game {
       if (again && !known) { const s = this.book.stand(); await this.veil(1, 0.3); this.sail(s?.island ?? 'saltwick', s?.lot, s?.x, s?.y); void this.veil(0, 0.6) }
       if (!again) { await coldOpen(this); this.book.see('opening'); for (const l of this.world.island.lots) this.shine(l.id) }
       if (!this.book.seen('name')) void firstName(this).then(() => this.book.see('name'))
-      if (again) void this.doorstep.back()
+      if (again) void this.doorstep.back(0.3)
     } else void this.doorstep.back()
     this.scene = false; this.mood()
   }
@@ -303,7 +303,7 @@ export class Game {
     this.closed()
     if (!here) { this.hints.hide('door'); return }
     const { id } = w.island.lots[here.i]!, me = w.kid.group.position // like every key, right over her head
-    this.hints.show('door', () => [me.x, me.y + OVER, me.z], ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'))
+    this.hints.show('door', () => [me.x, me.y + OVER, me.z], ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'Write yours too' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'))
   }
   /** A door without a program behind it says so. */
   private closed(): void {
