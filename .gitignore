@@ -10,3 +10,6 @@ docs/pictures/
 
 # practice copies of somebody else's picture: they stay on this Mac
 practice/
+
+# the folder Mo and their sister play from (tools/release.mjs makes it)
+play/
