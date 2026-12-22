@@ -53,15 +53,22 @@ export async function enter(g: Game, i: number, climb: Climb): Promise<Outcome> 
     owner.voice = up ? 0.5 + 0.5 * Math.sin(g.clock * 19) * Math.sin(g.clock * 7.3) : 0
     if (up) owner.pose = 'talk'; else if (owner.pose === 'talk') owner.pose = 'idle'
   })
+  // a click beside the code must not take the keyboard away from it
+  const hold = (e: MouseEvent): void => {
+    if ((e.target as Element).closest?.('.cm-editor, input')) return
+    e.preventDefault(); if (!stage.code.classList.contains('fixed') && !stage.editor.view.hasFocus) stage.editor.focus()
+  }
+  addEventListener('mousedown', hold, true)
   let how: Outcome = 'left'
   try { how = await new Floor(stage, host, spec).play() } finally {
-    talk(); owner.voice = 0; stage.el.classList.add('away'); removeEventListener('resize', frame)
+    talk(); owner.voice = 0; stage.el.classList.add('away'); removeEventListener('resize', frame); removeEventListener('mousedown', hold, true)
     w.quiet(-1); g.input.let(); g.input.free = true; g.busy = false
   }
   if (how === 'lit') {
     steps(board, String(Object.values(spec.ride?.ends[0] ?? {})[0] ?? climb + 1))
     g.book.win(plan.id, climb, board.shown, last)
-    if (climb < 3) { w.light(i, climb + 1); sound.play('floor') } else {
+    // the other player may be further up already
+    if (climb < 3) { w.light(i, Math.max(w.level(i), climb + 1)); sound.play('floor') } else {
       const from = w.out(l, BEACON.x, BEACON.y, -0.4)
       const along = g.along(i)
       w.kindle(from, () => { w.beacon(i, along); sound.play('beacon') })

@@ -116,11 +116,18 @@ const market: SetPiece = {
 const nets: SetPiece = {
   draw(k) {
     const p = k.p, W = 6.9
-    p.ink('teal', PAT.plankV, 'mint'); p.box(-W, 0, -3.4, W, 4.35, 0); p.ink('stone', PAT.ashlar, 'rose'); p.box(-W - 0.06, 0, -3.4, W + 0.06, 0.5, 0.08)
+    if (p.repaint) { // painted: the open door leads into a real room of boards, with a lamp over the boat
+      p.ink('teal', PAT.plankV, 'mint'); let id = p.id; for (const [x0, y0, x1] of [[-W, 0, -4.3], [-0.5, 0, W], [-4.3, 2.95, -0.5]] as const) { p.id = id; p.box(x0, y0, -3.4, x1, 4.35, 0) }
+      p.ink('stone', PAT.ashlar, 'rose'); id = p.id; for (const [x0, x1] of [[-W - 0.06, -4.3], [-0.5, W + 0.06]] as const) { p.id = id; p.box(x0, 0, -3.4, x1, 0.5, 0.08) }
+      p.ink('wood', PAT.plankV); p.box(-4.3, 0, -2.4, -0.5, 2.95, -2.3); p.ink('wood', PAT.plankH); p.box(-4.3, -0.02, -2.3, -0.5, 0.03, 0.04)
+      p.ink('wood'); p.box(-4.2, 1.72, -2.3, -2.9, 1.78, -2.02); for (const [x, h, m] of [[-4.0, 0.24, 'mint'], [-3.72, 0.17, 'mustard'], [-3.4, 0.28, 'coral'], [-3.1, 0.2, 'bone']] as const) { p.ink(m); p.group(() => { p.move(x, 1.78, -2.14); p.lathe([[0.075, 0], [0.085, h * 0.7], [0.05, h]], 9) }) } // tins of paint on a shelf
+      for (const [x, y] of [[-1.25, 1.95], [-0.95, 1.5]] as const) { p.ink('cloth'); p.group(() => { p.move(x, y, -2.24); p.rx(Math.PI / 2); p.ring(0.17, 0.035, 16, 5) }) } // coils of rope
+      k.lantern(-2.4, 2.42, -1.0, 0.8, 5.2, { from: 2.95 })
+    } else { p.ink('teal', PAT.plankV, 'mint'); p.box(-W, 0, -3.4, W, 4.35, 0); p.ink('stone', PAT.ashlar, 'rose'); p.box(-W - 0.06, 0, -3.4, W + 0.06, 0.5, 0.08) }
     // two great doors, one open on a boat that is being built
     k.window(-5.5, 1.35, 0.95, 1.5, { kind: 'round', frame: 'bone', bars: 'cross' })
-    p.ink('ink', PAT.ink); p.box(-4.4, 0, -0.02, -0.4, 3.0, 0.02); p.ink('pool', PAT.flat); p.poly([[-4.2, 0], [-0.6, 0], [-0.6, 2.8], [-4.2, 2.8]], 0.03)
-    p.group(() => { p.move(-2.4, 0.5, 0.05); p.ink('coral', PAT.plankH, 'bone'); p.slab(join([[-1.5, 0.95]], qbez([-1.5, 0.95], [-1.1, 0.05], [0, 0], 8), qbez([0, 0], [1.1, 0.05], [1.5, 0.95], 8)), 0, 0.16); p.ink('wood'); for (const x of [-1, -0.3, 0.4, 1.05]) p.box(x - 0.04, -0.5, 0, x + 0.04, 1.25, 0.1) })
+    if (!p.repaint) { p.ink('ink', PAT.ink); p.box(-4.4, 0, -0.02, -0.4, 3.0, 0.02); p.ink('pool', PAT.flat); p.poly([[-4.2, 0], [-0.6, 0], [-0.6, 2.8], [-4.2, 2.8]], 0.03) }
+    p.group(() => { p.move(-2.4, 0.5, p.repaint ? -1.25 : 0.05); p.ink('coral', PAT.plankH, 'bone'); p.slab(join([[-1.5, 0.95]], qbez([-1.5, 0.95], [-1.1, 0.05], [0, 0], 8), qbez([0, 0], [1.1, 0.05], [1.5, 0.95], 8)), 0, p.repaint ? 0.62 : 0.16); p.ink('wood'); for (const x of [-1, -0.3, 0.4, 1.05]) p.box(x - 0.04, -0.5, p.repaint ? 0.62 : 0, x + 0.04, 1.25, p.repaint ? 0.7 : 0.1) })
     p.ink('bone'); for (const x of [-4.55, -0.4]) p.box(x, 0, 0, x + 0.16, 3.2, 0.2); p.box(-4.75, 3.06, 0, 0.0, 3.26, 0.24)
     for (const x of [1.0, 2.5]) { p.ink('coral', PAT.plankV, 'mustard'); p.box(x - 0.7, 0, 0, x + 0.7, 2.7, 0.1); p.ink('ink', PAT.ink); p.stroke([[x - 0.62, 0.1], [x + 0.62, 2.6]], 0.07, 0.11); p.stroke([[x - 0.62, 2.6], [x + 0.62, 0.1]], 0.07, 0.11) }
     k.window(4.6, 1.3, 1.1, 1.4, { kind: 'round', frame: 'bone', bars: 'grid' }); k.wallLamp(0.45, 2.7, 0, 0.8, 5); k.wallLamp(6.05, 2.7, 0, 0.8, 5, { side: 1 })
@@ -130,7 +137,7 @@ const nets: SetPiece = {
     p.ink('wood'); p.box(-W - 0.4, 4.3, 0.18, W + 0.4, 4.46, 1.5); for (const x of [-6.5, -4.85, -3.2, -1.55, -0.2, 3.72, 5.1, 6.5]) p.box(x - 0.06, 3.7, 0.0, x + 0.06, 4.3, 0.75, { tz: 0.35 }) // none of them in front of the name
     // the lookout at the end of it
     p.ink('cream', PAT.brick, 'coral'); p.box(2.7, 4.5, -2.3, 6.3, 7.2, -0.12); k.window(4.5, 5.35, 1.0, 1.25, { z: -0.11, kind: 'round', bars: 'cross' }); p.ink('wood'); p.box(2.4, 7.2, -2.5, 6.6, 7.38, 1.4); for (const x of [2.7, 6.3]) p.box(x - 0.07, 6.4, -0.1, x + 0.07, 7.2, 0.9, { tz: 0.4 })
-    for (const x of [2.55, 6.45]) { p.ink('wood'); p.box(x - 0.07, 7.38, -2.3, x + 0.07, 10.3, -2.16) } p.ink('coral', PAT.stripe, 'bone'); p.box(2.3, 10.2, -2.6, 6.7, 10.36, -0.6)
+    for (const x of [2.55, 6.45]) { p.ink('wood'); p.box(x - 0.07, 7.38, -2.3, x + 0.07, 10.3, -2.16) } k.striped(2.3, 10.2, -2.6, 6.7, 10.36, -0.6)
     k.lantern(4.5, 9.78, -1.4, 0.9, 6, { from: 10.22 })
     p.ink('wood'); p.box(-6.66, 5.4, -2.06, -6.54, 6.8, -1.94); k.finial(-6.6, 6.8, -2, 0.5)
     k.pennants(k.tie([-6.6, 6.55, -2], 0.06, { square: true }), k.tie([2.55, 9.6, -2.23], 0.07, { square: true }), 0.9, 14, ['coral', 'mustard', 'mint', 'bone'])
@@ -153,10 +160,16 @@ const band: SetPiece = {
     backWall(k, -6.4, 6.4, 1.3)
     p.group(() => {
       p.move(0, 0, -0.35)
-      p.ink('stone', PAT.ashlar, 'rose'); p.lathe([[3.05, 0], [3.0, 0.42]], 30); p.ink('bone'); p.lathe([[3.1, 0.42], [3.1, 0.54], [2.9, 0.56], [0, 0.56]], 30)
+      p.ink('stone', PAT.ashlar, 'rose'); p.lathe([[3.05, 0], [3.0, 0.42]], 30); p.ink('bone'); p.lathe([[3.1, 0.42], [3.1, 0.54], [2.9, 0.56], [p.repaint ? 2.62 : 0, 0.56]], 30)
+      if (p.repaint) for (let z = -2.66; z < 2.6; z += 0.38) { const half = Math.sqrt(Math.max(0, 2.72 ** 2 - Math.max(z ** 2, (z + 0.38) ** 2))); if (half > 0.3) { p.ink('wood'); p.box(-half, 0.5, z, half, 0.565, z + 0.37) } } // a floor of boards, trodden by dancers
       for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.39; p.ink('bone'); p.group(() => { p.move(Math.sin(a) * 2.6, 0.54, Math.cos(a) * 2.6); p.lathe([[0.15, 0], [0.09, 0.14], [0.075, 2.7], [0.15, 2.9]], 9) }) }
       // the roof is a drum
-      p.ink('coral', PAT.zigzag, 'bone'); p.lathe([[2.85, 3.44], [2.85, 4.5]], 34); p.ink('mustard'); p.lathe([[2.95, 3.36], [2.97, 3.52], [2.88, 3.56]], 34); p.lathe([[2.88, 4.44], [2.98, 4.48], [2.96, 4.62], [2.8, 4.66]], 34); p.ink('cloth'); p.lathe([[2.82, 4.64], [0, 4.6]], 30)
+      p.ink('coral', p.repaint ? PAT.flat : PAT.zigzag, 'bone'); p.lathe([[2.85, 3.44], [2.85, 4.5]], 34)
+      if (p.repaint) { // the zigzag lies on it, one bent stripe
+        p.ink('bone').like('cloth'); const id = p.id, on = (a: number, y: number): V3 => [Math.sin(a) * 2.868, y, Math.cos(a) * 2.868]
+        for (let i = 0; i < 34; i++) { const a = (i / 34) * TAU, b = ((i + 1) / 34) * TAU, lo = i % 2 ? 4.12 : 3.6, hi = i % 2 ? 3.6 : 4.12; p.id = id; p.quad(on(a, lo), on(b, hi), on(b, hi + 0.26), on(a, lo + 0.26)) }
+      }
+       p.ink('mustard'); p.lathe([[2.95, 3.36], [2.97, 3.52], [2.88, 3.56]], 34); p.lathe([[2.88, 4.44], [2.98, 4.48], [2.96, 4.62], [2.8, 4.66]], 34); p.ink('cloth'); p.lathe([[2.82, 4.64], [0, 4.6]], 30)
       p.ink('plum'); p.lathe([[0, 3.4], [2.9, 3.4]], 24)
     })
     for (let i = 0; i < 5; i++) k.paper(-2 + i, 3.41, 1.35 - Math.abs(i - 2) * 0.32, 0.2, ['mustard', 'mint', 'coral', 'mint', 'mustard'][i]!, i % 2 ? 0 : 4.4, 0.34)
@@ -183,7 +196,7 @@ const lift: SetPiece = {
     for (const [x, z] of [[-1.75, -0.1], [1.75, -0.1], [-1.75, 1.9], [1.75, 1.9]] as V2[]) { p.ink(z < 1 ? 'wood' : 'copper'); if (z > 1) { p.box(x - 0.09, 0, z - 0.09, x + 0.09, 0.9, z + 0.09); continue } p.box(x - 0.11, 0, z - 0.11, x + 0.11, HI + 4.2, z + 0.11) }
     // every beam but the lowest goes through both posts and carries a lamp at each end
     for (let y = 0.5; y < HI + 3; y += 2.9) { const out = y < 1 || y > HI + 2 ? 1.75 : 2.22; p.ink('wood'); p.box(-out, y, -0.2, out, y + 0.14, -0.06); p.tube([[-1.7, y + 0.1, -0.16], [1.7, y + 2.9, -0.16]], 0.045, 5); p.tube([[1.7, y + 0.1, -0.2], [-1.7, y + 2.9, -0.2]], 0.045, 5); if (out > 2) for (const q of [-1, 1]) k.lantern(q * 2.12, y - 0.22, -0.13, 0.6, 4.4, { from: y + 0.03 }) }
-    p.ink('coral', PAT.stripe, 'bone'); p.box(-2.3, HI + 4.2, -0.9, 2.3, HI + 4.42, 1.1)
+    k.striped(-2.3, HI + 4.2, -0.9, 2.3, HI + 4.42, 1.1)
     // the hauling rope runs round two wheels, behind the platform, which holds on to its right half
     for (const y of [HI + 3.55, 0.75]) p.group(() => {
       p.move(0, y, ROPE.z); p.ink('mustard'); p.group(() => { p.rx(Math.PI / 2); p.ring(ROPE.x, 0.07, 22, 6) }); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI; p.tube([[-Math.cos(a) * 0.48, -Math.sin(a) * 0.48, 0], [Math.cos(a) * 0.48, Math.sin(a) * 0.48, 0]], 0.03, 4) }
