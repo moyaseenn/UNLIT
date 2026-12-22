@@ -14,7 +14,24 @@ export const place: Place = {
   lit: 'Gate shut. Everybody in. Everybody in. Everybody in.',
   floors: [
     {
-      task: '65-prompts/0',
+      task: {
+        mode: 'stdout',
+        frame: 'tries = 0\nwhile True:\n    try:\n        int(«       »)\n        «     »\n    except ValueError:\n        tries «    »\nprint(tries)',
+        checks: [
+          { setup: '# Scripted input\n"no"\n"3"', want: '1' },
+          { setup: '# Scripted input\n"0"', want: '0' },
+          { setup: '# Scripted input\n""\n"8.5"\n"-2"\n"1"', want: '2' },
+          { setup: '# Scripted input\n"9x"\n"one"\n"?"\n"4"', want: '3' },
+        ],
+        answers: [
+          'tries = 0\nwhile True:\n    try:\n        int(input())\n        break\n    except ValueError:\n        tries += 1\nprint(tries)',
+          'tries = 0\nwhile True:\n    try:\n        n = int(input())\n        break\n    except ValueError:\n        tries = tries + 1\nprint(tries)',
+        ],
+        wrong: [
+          { code: 'tries = 0\nwhile True:\n    try:\n        int(input())\n    except ValueError:\n        tries += 1\n        break\nprint(tries)', slip: 'leaves at the first bad answer, not at the first good one' },
+          { code: 'tries = 0\nwhile True:\n    try:\n        tries += 1\n        int(input())\n        break\n    except ValueError:\n        tries += 0\nprint(tries)', slip: 'counts the good answer as well' },
+        ],
+      },
       ask: 'I ask how many they are. They tell me about lunch.',
       job: 'Keep reading answers with `input()` until one is a whole number, then stop. Show how many answers came before it.',
       opener: {

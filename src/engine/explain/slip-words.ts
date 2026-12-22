@@ -98,10 +98,10 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
     return { ...(logic && { species: 'wrong-hinge' }), say: [first && first !== e && `${k.L} works out ${k.text(first)} first, and then the rest.`, `${k.L} works out its parts in another order than this night needs.`],
       more: logic ? (k.java ? 'Brackets go first, then `!`, then `&&`, then `||`.' : 'Brackets go first, then `not`, then `and`, then `or`.') : 'Brackets go first, then `*` and `/`, then `+` and `-`.', ...(!logic && { fix: k.java ? '2 + 3 * 4     // 14\n(2 + 3) * 4   // 20' : '2 + 3 * 4     # 14\n(2 + 3) * 4   # 20' }) }
   }],
-  term: ['crossed-sign', k => ({ say: [`${k.L} works out ${sum(k)}. One of those two has no place on this night.`, `${k.L} puts one thing too many into ${k.code}.`], more: 'Do the night by hand and see which of the two you never needed.' })],
+  term: ['crossed-sign', k => ({ say: [`${k.L} works out ${sum(k)}. One of those two has no place on this night.`, `${k.L} puts one thing too many into ${k.code}.`], more: 'Work tonight out on paper. Which of the two do you never need?' })],
   step: ['wrong-hook', k => ({
     say: [k.gave && (k.slip.watch.k === 'name' ? `${k.L} uses ${k.code} as it is, and tonight that is ${k.gave}. One step is missing before it fits.` : `${k.L} works out ${k.code} and gets ${k.gave}. One step is missing after that.`), `${k.L} stops one step before the end of the sum.`],
-    more: 'Do the night by hand and count your steps. Then count the steps in the line.',
+    more: 'Work tonight out on paper and count your steps. Then count the steps in the line.',
   })],
   piece: ['wrong-hook', k => {
     const heads = new Set<number>()
@@ -125,7 +125,7 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
   }],
   place: ['miscount', k => ({ say: [k.parts[1] && k.gave && `${k.L} looks in place ${k.parts[1]} and finds ${k.gave}. That is one place too ${k.slip.now === '+' ? 'early' : 'late'}.`, `${k.L} looks one place too ${k.slip.now === '+' ? 'early' : 'late'}.`], more: 'Places start at `0`. The first thing is in place `0`, the second in place `1`.' })],
   slice: ['miscount', k => ({ say: [k.slip.watch.k === 'for' ? `The loop on ${k.l} walks through every one, and this night leaves one out at the ${k.slip.now === 'a+' ? 'start' : 'end'}.` : k.gave && `${k.L} cuts out ${k.code} and gets ${k.gave}.`, `${k.L} cuts ${k.code} in the wrong place.`, `${k.L} cuts in the wrong place.`], more: '`[a:b]` starts at place `a` and stops one before place `b`. Places start at `0`.', fix: '"lamp"[0:2]   # "la"' })],
-  number: ['wrong-hook', k => ({ say: `${k.L} works with ${k.code}, and that number does not fit this night.`, more: 'Do the night by hand and see which number you use in that place.' })],
+  number: ['wrong-hook', k => ({ say: `${k.L} works with ${k.code}, and that number does not fit this night.`, more: 'Work tonight out on paper. Which number do you use in that place?' })],
   start: ['wrong-hook', k => {
     const { was, now, watch } = k.slip, id = watch.k === 'set' ? k.text(watch.targets[0]!) : 'it'
     if (watch.k === 'call') return { species: 'miscount', say: `${k.L} begins every new key at \`${was}\`.`, more: 'The second value in `.get()` is what a new key starts with.' }

@@ -36,6 +36,10 @@ const inside = (name: string): string => (name.startsWith('The ') ? `the ${name.
 /** Somebody without a name is still somebody. */
 const called = (p: Peer): string => (p.name === 'friend' ? 'Your friend' : p.name)
 
+/** A piece of paper on the glass: the svg is the sheet, the b holds the words. */
+interface Paper { el: HTMLElement; says: string }
+const paper = (): Paper => { const el = document.createElement('div'); el.className = 'flag'; el.innerHTML = '<svg></svg><b></b>'; return { el, says: '' } }
+
 export class Together {
   /** the room we're in. Before anybody has come it's the one whose words were typed last */
   link: Link | null = null
@@ -61,16 +65,16 @@ export class Together {
   /** what is still to be said. holds: it's told as long as it's true. Without that it is news, and news of more than three seconds ago is nobody's */
   private lines: { line: string; kind: string; age: number; holds: (() => boolean) | undefined }[] = []
   private reading: { left: number; holds: (() => boolean) | undefined } | null = null
-  /** a paper flag with their name, on a wire at the end of their stick */
-  private flag = document.createElement('div')
-  private named = ''
+  /** a paper with their name, on a wire above their hood, and the one on the lift that says who it waits for */
+  private flag = paper()
+  private tag = paper()
   private missed = false
   /** have we stood next to each other since they came? Then nobody has to be told that they are here */
   private near = false
   private clock = performance.now()
 
   constructor(private g: Game) {
-    this.news.className = 'news'; this.slip.className = 'words-slip'; this.slip.innerHTML = '<b></b><span></span>'; this.flag.className = 'flag'; this.flag.innerHTML = '<svg></svg><b></b>'; g.hints.el.append(this.flag, this.news, this.slip)
+    this.news.className = 'news'; this.news.innerHTML = '<svg></svg><b></b>'; this.slip.className = 'words-slip'; this.slip.innerHTML = '<b></b><span></span>'; g.hints.el.append(this.flag.el, this.tag.el, this.news, this.slip)
     g.each(dt => this.step(dt))
   }
   /** what this window called itself and its room the last time */
@@ -190,7 +194,7 @@ export class Together {
     const here = !peer.away && this.theirs?.i === i && this.theirs.w !== 3 && !g.titling
     f.show(here); f.update(dt, link.clock(), this.theirs?.w === 1, this.room(), this.lift(real, opening && here && this.theirs?.w === 2))
     if (f.at && f.drawn && !g.busy && !g.scene && Math.abs(f.at.x - b.x) < 9) this.near = true
-    this.name(here && f.drawn && !g.busy ? called(peer) + (this.theirs?.w === 1 ? ', writing' : '') : '')
+    this.hang(this.flag, f.crown, 0.3, here && f.drawn && !g.busy ? called(peer) + (this.theirs?.w === 1 ? ', writing' : '') : '')
   }
   /** While we talk to somebody the place next to them is ours, and nobody stands in between. */
   private room(): Room | null {
@@ -206,30 +210,29 @@ export class Together {
   /** In the opening the lift takes the two of us or nobody, so the moths come for both. Whoever doesn't come for half a minute is left behind, because nobody may get stuck. */
   private lift(dt: number, together: boolean): Ledge | null {
     const g = this.g, w = g.world, i = w.island.lots.findIndex(l => l.id === 'pier-5'), lift = w.places[i]?.lift, at = this.friend?.at
-    if (!lift || this.up === 'gone') { g.hints.hide('lift'); return lift?.ledge ?? null }
-    if (!together) { if (this.up === 'held') { lift.order = null; this.up = 'free' } g.hints.hide('lift'); return lift.ledge }
-    const { ledge } = lift, me = w.body.on === ledge, over = !!at && at.x > ledge.x0 - 0.2 && at.x < ledge.x1 + 0.2, them = over && Math.abs(at.y - ledge.y) < 0.6
+    if (!lift || this.up === 'gone') { this.hang(this.tag, null, 0, ''); return lift?.ledge ?? null }
+    if (!together) { if (this.up === 'held') { lift.order = null; this.up = 'free' } this.hang(this.tag, null, 0, ''); return lift.ledge }
+    const { ledge } = lift, me = w.body.on === ledge, over = !!at && at.x > ledge.x0 - 0.5 && at.x < ledge.x1 + 0.5, them = over && Math.abs(at.y - ledge.y) < 0.6
     lift.order = 'stay'; this.up = 'held'
     this.two = me && them ? this.two + dt : 0; this.patience = me && !them ? this.patience + dt : 0
     // they lost their patience and are up there already: then ours goes too
     if (this.two > 0.35 || this.patience > 30 || (over && at.y > ledge.y + 1)) { lift.order = null; this.up = 'gone' }
-    const head = (): [number, number, number] => { const p = w.kid.group.position; return [p.x, p.y + 2.5, p.z] }, name = this.friendName
-    if (me && !them) g.hints.show('lift', head, [], `The lift waits for ${name}`)
-    else if (them && !me && g.input.moved) g.hints.show('lift', head, [w.body.x < ledge.x0 ? '→' : '←'], `${name} waits at the lift`)
-    else g.hints.hide('lift')
+    // a paper on the lift itself says it, above the heads of the two
+    const p = w.lot(i), s = (ledge.x0 + ledge.x1) / 2 - p.s, name = this.friendName
+    this.hang(this.tag, [p.x + s * p.tx, ledge.y + 2.5, p.z + s * p.tz], 0.4, me && !them ? `This lift waits for ${name}` : them && !me && g.input.moved ? `${name} waits at the lift` : '')
     return ledge
   }
 
-  /** The name on its flag. The wire is stuck on the end of the stick, and the flag flies above lantern and hood, so it covers neither. When they are further along the street the flag hangs at the edge of the picture and says which way. */
-  private name(says: string): void {
-    const f = this.friend, el = this.flag, w = this.g.world, tip = f?.tip, from = tip && w.project(tip), over = tip && w.project([tip[0], tip[1] + 0.5, tip[2]])
-    // far away, when the camera has gone out over the water, nobody can read a flag
-    const on = !!says && !!from && !!over && from.y - over.y > innerHeight * 0.014; el.classList.toggle('on', on); if (!on) return
+  /** A paper on a wire, `tall` meters above a place in the street: the name over their hood, the word on the lift. When the place is further along the street the paper hangs at the edge of the picture and says which way. */
+  private hang(note: Paper, at: [number, number, number] | null | undefined, tall: number, says: string): void {
+    const { el } = note, w = this.g.world, from = at && w.project(at), over = at && w.project([at[0], at[1] + tall, at[2]])
+    // far away, when the camera has gone out over the water, nobody can read a paper
+    const on = !!says && !!from && !!over && from.y - over.y > innerHeight * 0.028 * tall; el.classList.toggle('on', on); if (!on) return
     const text = el.lastElementChild as HTMLElement, svg = el.firstElementChild!, out = from.x < 0 ? -1 : from.x > innerWidth ? 1 : 0, now = out < 0 ? `← ${says}` : out > 0 ? `${says} →` : says
-    if (this.named !== now) { this.named = now; text.textContent = now }
-    const wide = text.offsetWidth, high = text.offsetHeight, edge = innerHeight * 0.02, x = Math.max(edge, Math.min(innerWidth - wide - edge, over.x - wide * 0.14)), y = Math.max(edge, Math.min(over.y - high, out ? innerHeight * 0.4 : Infinity)), line = Math.max(2, high * 0.07)
+    if (note.says !== now) { note.says = now; text.textContent = now }
+    const wide = text.offsetWidth, high = text.offsetHeight, edge = innerHeight * 0.02, x = Math.max(edge, Math.min(innerWidth - wide - edge, over.x - wide / 2)), y = Math.max(edge, Math.min(over.y - high, out ? innerHeight * 0.4 : Infinity)), line = Math.max(2, high * 0.07)
     el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
-    svg.innerHTML = (out ? '' : `<path d="M${(from.x - x).toFixed(1)} ${(from.y - y).toFixed(1)}L${(over.x - x).toFixed(1)} ${(high * 0.5).toFixed(1)}" stroke="#120a2a" stroke-width="${(line * 1.6).toFixed(1)}" stroke-linecap="round" fill="none"/>`) + sheet(wide, high, 23, out ? '' : 'r', line)
+    svg.innerHTML = (out ? '' : `<path d="M${(from.x - x).toFixed(1)} ${(from.y - y).toFixed(1)}L${(over.x - x).toFixed(1)} ${(high * 0.5).toFixed(1)}" stroke="#120a2a" stroke-width="${(line * 1.6).toFixed(1)}" stroke-linecap="round" fill="none"/>`) + sheet(wide, high, 23, '', line)
   }
 
   /** Until somebody is there our words hang in the corner of the sky, to be read out again. */
@@ -256,6 +259,9 @@ export class Together {
       return
     }
     if (!this.lines.length || !free) return
-    const { line, holds } = this.lines.shift()!; this.news.textContent = line; this.news.classList.add('on'); this.reading = { left: 4.4, holds }
+    const { line, holds } = this.lines.shift()!, text = this.news.lastElementChild as HTMLElement; text.textContent = line
+    // it comes down from above the picture on two cords, like the washing
+    const wide = text.offsetWidth, high = text.offsetHeight, thick = Math.max(2, high * 0.07), cord = (x: number): string => `<path d="M${x.toFixed(1)} ${-innerHeight * 0.2}V${(high * 0.2).toFixed(1)}" stroke="#120a2a" stroke-width="${thick.toFixed(1)}" fill="none"/>`
+    this.news.firstElementChild!.innerHTML = cord(wide * 0.09) + cord(wide * 0.91) + sheet(wide, high, 31 + line.length, 'b', thick); this.news.classList.add('on'); this.reading = { left: 4.4, holds }
   }
 }

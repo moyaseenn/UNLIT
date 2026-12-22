@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
+        frame: 'class Puppet:\n    def __init__(self, name, mood):\n        «         » = name\n        self.mood = «    »',
         starter: 'class Puppet:\n    def __init__(self, name, mood):\n        pass',
         checks: [
           { call: 'Puppet("Bibi", "cross").mood', want: 'cross' },

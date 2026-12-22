@@ -48,14 +48,16 @@
 .meet button { all: unset; cursor: pointer; color: #fdf0d2; font-weight: 640; -webkit-text-stroke: .28em var(--ink); paint-order: stroke fill; }
 .meet button .cap { margin-right: .35em; -webkit-text-stroke: 0; }
 
-/* the other one's name, on a paper flag stuck on the end of their stick */
-.flag { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .25s; color: #1a1034; font-weight: 760; transform-origin: 14% 100%; }
+/* a paper on a wire: the other one's name above their hood, and who the lift waits for */
+.flag { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .25s; color: #1a1034; font-weight: 760; transform-origin: 50% 100%; }
 .flag.on { opacity: 1; }
 .flag svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
-.flag b { position: relative; display: block; padding: .14em .78em .2em .55em; white-space: nowrap; line-height: 1.15; font-weight: inherit; }
+.flag b { position: relative; display: block; padding: .14em .6em .2em; white-space: nowrap; line-height: 1.15; font-weight: inherit; }
 
-/* one line of news at the top of the sky: who came, what they lit */
-.news { position: absolute; left: 50%; top: 5vh; transform: translate(-50%, -1.2em); opacity: 0; transition: opacity .35s, transform .35s; font-size: 1.12em; font-weight: 680; white-space: nowrap; -webkit-text-stroke: .28em var(--ink); paint-order: stroke fill; }
+/* one line of news on a paper that comes down on two cords: who came, what they lit */
+.news { position: absolute; left: 50%; top: 4.5vh; transform: translate(-50%, -14vh); opacity: 0; transition: opacity .3s, transform .45s cubic-bezier(.3, 1.25, .5, 1); font-size: 1.12em; font-weight: 720; white-space: nowrap; color: #1a1034; }
+.news svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.news b { position: relative; display: block; padding: .3em 1em .38em; line-height: 1.15; font-weight: inherit; }
 .news.on { opacity: 1; transform: translate(-50%, 0); }
 /* the words for the other player, as long as they aren't here */
 .words-slip { position: absolute; right: 2.4vw; top: 0; padding: 1.1em .9em .6em; background: var(--paper); color: #1a1034; border: .16em solid var(--ink); border-top: 0; rotate: 1.2deg; transform: translateY(-115%); transition: transform .4s cubic-bezier(.3, 1.2, .5, 1); display: grid; justify-items: center; line-height: 1.2; }
