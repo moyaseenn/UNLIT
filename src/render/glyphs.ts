@@ -16,7 +16,8 @@ export interface Glyph {
   adv: number
 }
 
-const SIZE = 1024
+/** room for about seven hundred letters: three typefaces, and whatever a player's name is written in */
+const SIZE = 2048
 const EM = 60
 /** how far the field reaches past an edge, in pixels */
 const SPREAD = 9
