@@ -15,6 +15,7 @@ import { chromium } from 'playwright'
 const argv = process.argv.slice(2), opt = (n, or) => { const i = argv.indexOf(`--${n}`); return i < 0 ? or : argv[i + 1] }
 const island = argv[0] && !argv[0].startsWith('--') ? argv[0] : 'saltwick', url = opt('url', 'http://127.0.0.1:4176').replace(/\/$/, ''), only = opt('at', ''), all = argv.includes('--all')
 const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), page = await b.newPage({ viewport: { width: 320, height: 200 } })
+page.setDefaultTimeout(300000); page.setDefaultNavigationTimeout(300000) // a Mac with twelve helpers on it is slow, not broken
 page.on('pageerror', e => console.log('page error:', e.message))
 await page.goto(`${url}/dev/world.html?paint=half&island=${island}&near=0&hold&q=1`)
 await page.waitForFunction(() => window.ready, null, { timeout: 240000 })

@@ -10,12 +10,14 @@ import type { IslandId } from '../content/town'
 import { places } from '../content/town/all'
 import { older } from '../play/made'
 import { openKeeper, WORDS, type Keeper } from '../play/save'
+import { press, step as speak } from '../stage/say'
 import { Stage } from '../stage/stage'
 import { loadFronts } from '../world/fronts'
 import { ISLANDS, islands } from '../world/islands'
 import { DOOR, H, type Climb } from '../world/lot'
 import { spots } from '../world/shot'
 import type { V3 } from '../world/pen'
+import { Scrap } from '../world/scrap'
 import { World } from '../world/world'
 import { Scratch, type Book } from './book'
 import { coldOpen, firstName } from './cold-open'
@@ -83,7 +85,7 @@ export class Game {
   private ears: Hear
 
   constructor(view: HTMLCanvasElement) {
-    this.world = new World(view); this.ears = new Hear(this.world)
+    this.world = new World(view); this.ears = new Hear(this.world); this.world.ink.before.add(speak)
     // a browser run by a script draws a fifth of the pictures, unless it films: our own checks were eating the laptop
     if (navigator.webdriver && !params.has('film') && !params.has('full')) this.world.every = 5
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
@@ -150,7 +152,7 @@ export class Game {
     if (params.has('plain')) return
     try {
       const [strips, sky, tower] = await Promise.all(['strips', 'sky', 'tower'].map(n => assetBytes(`paint/${n}.webp`)))
-      await this.world.usePaint(new Blob([strips!]), false, new Blob([sky!])); await this.world.paint!.own.want('tower', new Blob([tower!]))
+      await this.world.usePaint(new Blob([strips!]), false, new Blob([sky!])); await this.world.paint!.own.want('tower', new Blob([tower!])); press.paper = new Scrap(this.world)
       for (const n of ['strips', 'sky', 'tower']) forgetAsset(`paint/${n}.webp`)
     } catch (e) { console.warn('no paint today:', e) }
   }
@@ -255,7 +257,7 @@ export class Game {
     this.clock += dt; this.frames++
     const w = this.world
     this.ears.tick(w.update(dt, this.input.read(this.push ?? (this.busy ? {} : undefined))), dt, this.busy)
-    if (this.frames % 3 === 0 && w.buildSome(w.body.x)) this.wake()
+    if (w.buildSome(w.body.x, w.body.face)) this.wake()
     const at = w.island.strip.lotAt(w.body.x).i
     if (at !== this.here && w.body.on) { this.here = at; this.note() }
     if (this.later.size && this.frames % 12 === 0) { const all = [...this.later]; this.later.clear(); for (const i of all) if (w.places[i]) this.hang(i); w.settle() }

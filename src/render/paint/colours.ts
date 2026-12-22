@@ -50,6 +50,7 @@ export const PAINTS: Record<string, Six> = {
   coinDark: ['#122c24', '#34603f', '#86a862', '#66633a', '#070d08', '#54887c'],
   bush: ['#1e4428', '#689a48', '#d6de7c', '#a86c34', '#090f09', '#7aa68a'],
   bushDark: ['#143022', '#3f6e3c', '#98b45c', '#7c5228', '#070c08', '#54806c'],
+  bloom: ['#641a44', '#b83662', '#f28aa0', '#d8843c', '#1c0612', '#b070b0'], // the coloured leaves round the tiny flowers of a bougainvillea
   bark: ['#2a2420', '#6e6248', '#aa9c70', '#8a6a42', '#120d0a', '#7a7c84'],
   // what gets on things
   rust: ['#4a1c0c', '#9a4a1e', '#cc7a34', '#b5621f', '#1c0a05', '#7a4a44'],

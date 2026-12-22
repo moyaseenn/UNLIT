@@ -13,7 +13,7 @@ export interface Features {
   /** how thick the brows are, in metres, how much they bend, how far they sit above the eyes */ brow: number; bend: number; above: number
   mouth: Smile; wide2: number; tilt: number; lips?: string
   /** 0 a kid .. 1 very old */ old: number; freckles?: boolean; mole?: 1 | -1; stubble?: boolean; blush: number
-  top: Top; /** which of its many looks a hair or a hat has */ way: number
+  top: Top; /** which of its many looks a hair or a hat has */ way: number; /** its colour, if it isn't the one their number gives them */ hair?: string
   beard?: 'full' | 'long' | 'goat'; moustache?: 'walrus' | 'curl' | 'brush'; glasses?: 'round' | 'half' | 'thick'; pin?: 'spoon' | 'needle' | 'pencil'
 }
 
@@ -35,6 +35,10 @@ export function featuresOf(look: OwnerLook, seed: number): Features {
 }
 /** The ones we meet first, and what makes them themselves */
 export const OWN: Record<string, Partial<Features>> = {
+  // a walrus in uniform: small friendly eyes, a big nose, and a moustache that speaks before he does
+  '65-names': { top: 'peak', moustache: 'walrus', nose: 'potato', noseSize: 1.15, eye: 0.0195, tall: 1.3, lid: 0.1, brow: 0.017, bend: 0.8, above: 0.047, old: 0.45, mouth: 'smile', hair: 'white', freckles: false },
+  // he looks down his long nose at everybody: heavy lids, one thin moustache, a mouth that enjoys saying no
+  '65-booleans': { wide: 0.86, high: 1.12, jaw: 0.4, cheek: 0.05, chin: 0.75, nose: 'long', noseSize: 1.2, eye: 0.0195, tall: 1.18, apart: 0.056, lid: 0.3, slant: 0.5, brow: 0.0145, bend: 1, above: 0.053, mouth: 'smirk', tilt: 0.14, old: 0.45, top: 'felt', moustache: 'curl', stubble: false, freckles: false, mole: 1, hair: 'hair' },
   // she gives sweets away: a round old face, all cheeks, a tiny nose, and a bun nearly as big as her head with a wooden spoon in it
   '65-first': { wide: 1.08, high: 0.96, jaw: 0.55, cheek: 1, chin: -0.3, nose: 'button', noseSize: 1.05, eye: 0.0195, tall: 1.2, apart: 0.058, lid: 0.12, slant: -0.5, brow: 0.0125, bend: 0.9, above: 0.046, mouth: 'smile', wide2: 1.05, tilt: 0.12, old: 0.8, blush: 1, top: 'bun', pin: 'spoon', ear: 1, lashes: false, mole: undefined, freckles: false },
 }

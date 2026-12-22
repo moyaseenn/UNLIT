@@ -30,8 +30,6 @@ export interface Press { key: string; label: string; run?(): void }
 
 export class Wings {
   readonly el = el('div', 'wings')
-  /** where the moth's own words go */
-  readonly air = el('div', 'wings-air')
   /** the line that's being written */
   field: HTMLInputElement | null = null
   private dots = el('div', 'w-eyes')
@@ -48,7 +46,7 @@ export class Wings {
   constructor() {
     this.word.setAttribute('role', 'status')
     this.el.append(this.dots, this.question, this.given, this.prog, this.picks, this.word, this.keys)
-    document.body.append(this.el, this.air); addEventListener('resize', this.size)
+    document.body.append(this.el); addEventListener('resize', this.size)
     requestAnimationFrame(() => this.el.classList.add('in'))
   }
   /** One round spot for every eye, open or shut, and which one looks at you now. */
@@ -104,5 +102,5 @@ export class Wings {
     const most = Math.min(34, innerHeight * 0.041), fits = (f: number): boolean => { this.el.style.setProperty('--code', `${f}px`); return this.prog.scrollWidth <= this.prog.clientWidth + 1 && this.el.scrollHeight <= this.el.clientHeight + 1 }
     for (const [fold, least] of [[false, 18], [true, 11]] as const) { this.prog.classList.toggle('folded', fold); for (let f = most; f >= least; f -= 1) if (fits(f)) return }
   }
-  close(): void { removeEventListener('resize', this.size); this.el.classList.remove('in'); this.air.remove(); setTimeout(() => this.el.remove(), 350) }
+  close(): void { removeEventListener('resize', this.size); this.el.classList.remove('in'); setTimeout(() => this.el.remove(), 350) }
 }
