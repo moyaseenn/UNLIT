@@ -5,6 +5,7 @@
  */
 import type { Mood } from '../world/life/flame'
 import { errand } from '../world/life/flame-errand'
+import type { Text } from '@codemirror/state'
 import type { Editor } from './editor'
 import './flame.css'
 
@@ -27,6 +28,8 @@ const mix = (a: number, b: number, t: number): number => a + (b - a) * t
 export const BESIDE = 0.85
 /** under letters: how high it burns there when it's calm, in its own size, and how much air stays free up to them */
 const TALL = 1.25, AIR = 0.2
+/** this part of a run it needs to get going, and the same again to stop */
+const SPURT = 0.15
 
 /** A piece of its way. run: along a line, in the gap over the letters. jump: up or down in the free strip on the left. over: from the strip up on to the words, off: back again, round the corner of the first letter both times. throw: through the air, where nothing is written */
 interface Leg {
@@ -39,6 +42,8 @@ interface Leg {
   lift: number
   /** how high it stands on this piece, 1 = as high as always */
   low: number
+  /** a run is made of so many small hops */
+  hops: number
   t: number
   life: number
 }
@@ -53,6 +58,14 @@ interface Fuse {
   /** how thick the stroke is that it leaves behind */
   thick: number
   done: () => void
+}
+
+/** A line of the code as it stands on the page: how high, and from where to where something is written (null: nothing is). */
+interface Row {
+  y0: number
+  y1: number
+  x0: number | null
+  x1: number | null
 }
 
 export class Flame {
@@ -71,7 +84,7 @@ export class Flame {
   private editor: Editor | null = null
   /** how many dots are free on its right before the first letter begins: its hands stay on its side */
   private room = 1e3
-  /** the letters over it end here, plus some air: its tongues get no higher, like a flame under a pot. (a place on the page) */
+  /** the letters over it end here, plus some air, or it's the upper beam of the sign: its tongues get no higher, like a flame under a pot. (a place on the page) */
   private sky = -1e4
   private sparks: Spark[] = []
   private lookAt: { x: number; y: number } | null = null
@@ -82,13 +95,15 @@ export class Flame {
   still = false
   /** (from the time when it walked between the lines. In its strip it never has to be small) */
   small = false
-  /** it stands on top of something, over the words or on the beam under them, and there it is this many times as high. 1 = it doesn't */
+  /** it stands on something, over the words, under the upper beam or on the lower one, and there it is this many times as high. 1 = it's in its strip */
   low = 1
   /** the upper edge of the free wood the code is painted on */
   top = -1e3
   private grown = 1
   private words = 0
   private waiting: (() => void)[] = []
+  /** so many of its own seconds somebody waits for it already */
+  private late = 0
   private spits = 0
 
   constructor(parent: HTMLElement) {
@@ -119,6 +134,7 @@ export class Flame {
   stop(): void {
     cancelAnimationFrame(this.frame)
     this.show(false)
+    this.landed()
     this.canvas.remove()
   }
 
@@ -138,9 +154,9 @@ export class Flame {
   async home(): Promise<void> {
     if (!this.want) return
     this.show(false)
-    const from = performance.now()
+    let last = performance.now(), took = 0
     await new Promise<void>(done => {
-      const look = (): unknown => (errand.home || this.want || this.speed > 8 || performance.now() - from > 1600 ? done() : requestAnimationFrame(look))
+      const look = (now: number): unknown => { took += Math.min(50, Math.max(0, now - last)); last = now; return errand.home || this.want || this.speed > 8 || took > 1600 ? done() : requestAnimationFrame(look) }
       requestAnimationFrame(look)
     })
   }
@@ -150,10 +166,8 @@ export class Flame {
     if (this.shown) return this.go(x, y, ms)
     this.at(x, y)
     this.show(true)
-    return new Promise(done => {
-      this.waiting.push(done)
-      setTimeout(() => this.landed(), 2600) // (nobody waits for a world that isn't there)
-    })
+    this.late = 0
+    return new Promise(done => void this.waiting.push(done))
   }
 
   private landed(): void {
@@ -169,7 +183,7 @@ export class Flame {
     this.y = y
     this.low = 1
     this.room = this.free(x, y, 1)
-    this.sky = -1e4
+    this.sky = this.eaves
     errand.put = true
   }
 
@@ -226,7 +240,7 @@ export class Flame {
     this.lookAt = { x, y }
     this.room = this.free(x, y, low)
     // along a beam all the letters on the way count
-    this.sky = low < 1 ? Math.max(...(this.low < 1 ? [0, 0.25, 0.5, 0.75, 1] : [1]).map(t => this.roof(mix(this.x, x, t), y))) + this.size * AIR : -1e4
+    this.sky = low < 1 ? Math.max(...(this.low < 1 ? [0, 0.25, 0.5, 0.75, 1] : [1]).map(t => this.roof(mix(this.x, x, t), y))) + this.size * AIR : this.eaves
     if (ms < 24 || Math.hypot(x - this.x, y - this.y) < 1) {
       this.x = x
       this.y = y
@@ -241,11 +255,12 @@ export class Flame {
 
   /** Nobody can read a word with a flame in front of it. So it only goes where nothing is written: up and down in its strip on the left, along a beam or the gap over the words of a short program, and through the air round the board. */
   private way(x: number, y: number, low: number, hasty: boolean): Leg[] {
-    const leg = (how: Leg['how'], lift = 0): Leg[] => [{ how, x0: this.x, y0: this.y, x1: x, y1: y, lift, low, t: 0, life: 0 }]
+    const leg = (how: Leg['how'], lift = 0, hops = 1): Leg[] => [{ how, x0: this.x, y0: this.y, x1: x, y1: y, lift, low, hops, t: 0, life: 0 }]
     const far = Math.hypot(x - this.x, y - this.y), beside = Math.abs(x - this.x) < this.size * 0.6
     if (this.low < 1 && low < 1 && Math.abs(y - this.y) < this.size * 0.2) {
       // a hop along the beam is only as high as the room up to the letters allows, everywhere on the way
-      return leg('run', Math.max(0, Math.min(this.high * 0.3, far * 0.1, y - this.sky - this.size * TALL * Math.max(this.low, low))))
+      const hops = Math.max(1, Math.round(far / (this.size * 1.4)))
+      return leg('run', Math.max(0, Math.min(this.high * 0.3, (far / hops) * 0.1, y - this.sky - this.size * TALL * Math.max(this.low, low))), hops)
     }
     if (!hasty) {
       if (beside && Math.abs(y - this.y) > this.size * 0.2) return leg('jump')
@@ -255,41 +270,45 @@ export class Flame {
     return leg('throw', Math.min(this.size * 2, this.size * 0.3 + far * 0.2))
   }
 
-  /** The line of code at this height, 0 = none. */
-  private lineAt(y: number): number {
-    const e = this.editor
-    if (e) for (let n = 1; n <= e.view.state.doc.lines; n++) {
-      const b = e.box(n)
-      if (b && y > b.y0 && y <= b.y1) return n
+  private measured = { at: -1e4, doc: null as Text | null, rows: [] as Row[] }
+  /** Every line as it stands on the page. The browser lays out the whole page for that, so it's asked a few times a second at most, and not for every spark in every picture. */
+  private rows(): Row[] {
+    const e = this.editor, doc = e?.view.state.doc, now = performance.now()
+    if (!e || !doc) return []
+    if (this.measured.doc === doc && now - this.measured.at < 250) return this.measured.rows
+    const rows: Row[] = []
+    for (let n = 1; n <= doc.lines; n++) {
+      const text = e.lineText(n).trimEnd(), first = text.search(/\S/), b = e.box(n), w = first < 0 ? null : e.box(n, first, text.length)
+      rows.push({ y0: b?.y0 ?? NaN, y1: b?.y1 ?? NaN, x0: w?.x0 ?? null, x1: w?.x1 ?? null })
     }
-    return 0
+    this.measured = { at: now, doc, rows }
+    return rows
   }
 
-  /** Where the first letter of a line begins. */
-  private left(line: number): number | null {
-    const text = this.editor?.lineText(line) ?? ''
-    const first = text.search(/\S/)
-    return first < 0 ? null : (this.editor!.box(line, first, first + 1)?.x0 ?? null)
+  /** The line of code at this height, 0 = none. */
+  private lineAt(y: number): number {
+    return this.rows().findIndex(r => y > r.y0 && y <= r.y1) + 1
+  }
+
+  /** Is something written in this line at x, or nearly? */
+  private inked(r: Row | undefined, x: number): boolean {
+    return !!r && r.x0 !== null && r.x1 !== null && x > r.x0 - this.size * 0.3 && x < r.x1 + this.size * 0.3
   }
 
   /** Standing on a word: this much over its line, so there is air between its foot and the letters. */
   private over(y: number): number {
-    const e = this.editor
-    if (e) for (let n = 1; n <= e.view.state.doc.lines; n++) {
-      const b = e.box(n), high = b ? b.y1 - b.y0 : 0
-      if (b && y > b.y0 - high * 0.5 && y < b.y0 + high * 0.3) return Math.min(y, b.y0 - high * 0.22)
-    }
-    return y
+    const r = this.rows().find(r => y > r.y0 - (r.y1 - r.y0) * 0.5 && y < r.y0 + (r.y1 - r.y0) * 0.3)
+    return r ? Math.min(y, r.y0 - (r.y1 - r.y0) * 0.22) : y
   }
 
-  /** What is over its head here: the letters of the next line, or a little over the edge of the wood. */
+  /** The upper beam of the sign: its tongues may lick at it, but never get past it, because the paper with the wish hangs right over it. */
+  private get eaves(): number {
+    return this.top - this.size * 0.5
+  }
+
+  /** What is over its head here: the letters of the next line, or the upper beam. */
   private roof(x: number, y: number): number {
-    const e = this.editor
-    if (e) for (let n = e.view.state.doc.lines; n > 0; n--) {
-      const b = e.box(n)
-      if (b && b.y1 <= y + 2 && this.written(x, (b.y0 + b.y1) / 2)) return b.y1
-    }
-    return this.top - this.size * 0.45
+    return this.rows().findLast(r => r.y1 <= y + 2 && this.inked(r, x))?.y1 ?? this.eaves - this.size * AIR
   }
 
   /** How big it is here: as big as anywhere, unless the letters over it are too low for that. */
@@ -297,9 +316,9 @@ export class Flame {
     return Math.max(0.6, Math.min(0.9, (y - this.roof(x, y) - this.size * AIR) / (this.size * TALL)))
   }
 
+  /** How many dots are free on its right before the first letter of the line it stands on. */
   private free(x: number, y: number, low: number): number {
-    const n = low < 1 ? 0 : this.lineAt(y)
-    const left = n ? this.left(n) : null
+    const left = low < 1 ? null : (this.rows()[this.lineAt(y) - 1]?.x0 ?? null)
     return left !== null && left > x ? left - x : 1e3
   }
 
@@ -315,10 +334,7 @@ export class Flame {
 
   /** Is there a letter of the code at this place, or nearly? */
   private written(x: number, y: number): boolean {
-    const n = this.lineAt(y), e = this.editor
-    if (!n || !e) return false
-    const left = this.left(n), text = e.lineText(n).trimEnd(), right = left === null ? null : (e.box(n, 0, text.length)?.x1 ?? null)
-    return left !== null && right !== null && x > left - this.size * 0.3 && x < right + this.size * 0.3
+    return this.inked(this.rows()[this.lineAt(y) - 1], x)
   }
 
   /** It says something: its mouth moves for as long as that takes. */
@@ -381,8 +397,11 @@ export class Flame {
         this.x = mix(l.x0, l.x1, t)
         this.y = mix(l.y0, l.y1, t) - 4 * l.lift * t * (1 - t)
       } else if (l.how === 'run') {
-        this.x = mix(l.x0, l.x1, t * t * (3 - 2 * t))
-        this.y = mix(l.y0, l.y1, t) - 4 * l.lift * t * (1 - t)
+        // one hop is thrown and caught. Many of them are a run: it gets going, then it's just as fast all the way, and it brakes
+        const s = l.hops < 2 ? t * t * (3 - 2 * t) : t < SPURT ? (t * t) / (2 * SPURT * (1 - SPURT)) : t > 1 - SPURT ? 1 - (1 - t) ** 2 / (2 * SPURT * (1 - SPURT)) : (t - SPURT / 2) / (1 - SPURT)
+        const hop = l.hops < 2 ? t : (s * l.hops) % 1
+        this.x = mix(l.x0, l.x1, s)
+        this.y = mix(l.y0, l.y1, t) - 4 * l.lift * hop * (1 - hop)
       } else if (l.how === 'over') {
         // first up beside the first letter, then over the words
         this.x = mix(l.x0, l.x1, t * t * t)
@@ -411,7 +430,7 @@ export class Flame {
       if (f.t >= 1) this.snuff()
     }
     this.tell()
-    if (this.waiting.length && (errand.there || this.speed > 8)) this.landed()
+    if (this.waiting.length && (errand.there || this.speed > 8 || (this.late += real) > 2.6)) this.landed() // (nobody waits for a world that isn't there. Its own seconds count and not the clock's: on a slow laptop the flight takes longer, and nothing else may start before it's there)
 
     for (const s of this.sparks) {
       s.age += real

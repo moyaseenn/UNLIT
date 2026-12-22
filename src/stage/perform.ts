@@ -34,6 +34,9 @@ export function wordsOf(text: string): [number, number][] {
   return [...text.matchAll(/[\p{L}\p{N}_]+(?:['.][\p{L}\p{N}_]+)*|[-+*/%=<>!&|^~]+/gu)].map(m => [m.index, m.index + m[0].length])
 }
 
+/** The flame runs along a beam no faster than this: so many ms for every step as long as itself is big. Faster than that and it's here, and then it's there, and nobody has seen it run. */
+const PACE = 32
+
 /** How many programs it has read since the page was opened. The first ones slowly: somebody who sees this for the first time follows every word, at about the pace they read themselves. */
 let reads = 0
 
@@ -194,9 +197,10 @@ export class Performer {
     if (!m) return
     this.at = i
     this.fold.drop()
-    this.editor.mark([{ line: m.line, class: 'l-now' }])
+    this.editor.mark([])
     this.sound.line(m.depth, m.line)
     await this.walk(m.line, ms)
+    this.editor.mark([{ line: m.line, class: 'l-now' }])
     this.flame.mood = 'calm'
   }
 
@@ -217,7 +221,7 @@ export class Performer {
     return b && { x: b.x0 - this.flame.size * BESIDE, y: b.y1 - 2 }
   }
 
-  /** From wherever it is to the front of a line, and never over a letter: from the lower beam it runs back to its strip first. */
+  /** From wherever it is to the front of a line, and never over a letter: from a beam it runs back to its strip first. */
   private async front(line: number, ms: number): Promise<void> {
     const f = this.feet(line)
     if (!f) return
@@ -225,29 +229,26 @@ export class Performer {
     await this.flame.go(f.x, f.y, ms)
   }
 
-  /** The lower beam of the sign, where the small boards hang: how far down it is, and where it ends on the left (stage.ts) */
-  beam: () => { y: number; left: number } = () => ({ y: 0, left: 0 })
-  /** it is on that beam */
-  private low = false
+  /** The lower beam of the sign, where the small boards hang: how far down it is, and where it ends on the left and on the right (stage.ts) */
+  beam: () => { y: number; left: number; right: number } = () => ({ y: 0, left: 0, right: 1e4 })
 
-  /** Along the beam in small hops, as far as x. A hop takes its time however far it is, or it would leave the beam and fly straight over the code. */
+  /** Along a beam in small hops, as far as x. It never gets faster than eyes can follow, however little time there is, and never leaves the beam. */
   private async run(x: number, y: number, ms: number): Promise<void> {
-    const { flame } = this, from = flame.x, n = Math.max(1, Math.ceil(Math.abs(x - from) / (flame.size * 1.4))), hop = ms < 90 ? ms / n : Math.max(48, ms / n)
-    for (let i = 1; i <= n; i++) await flame.go(from + ((x - from) * i) / n, y, hop, 0.68)
+    const { flame } = this, far = Math.abs(x - flame.x)
+    if (far > 1) await flame.go(x, y, ms < 24 ? ms : Math.max(ms, (far / flame.size) * PACE), 0.68)
   }
 
   /** Down its strip to the lower beam of the sign, where the small boards hang. */
   private async down(): Promise<void> {
     await this.hush()
-    const { flame } = this, x = this.feet(1)?.x ?? flame.x
-    if (!this.low && Math.abs(flame.x - x) > 2) await flame.go(x, flame.y, 180, flame.low)
-    if (!this.low) await flame.go(x, this.beam().y, 220, 0.68)
-    this.low = true
+    const { flame } = this, x = this.feet(1)?.x ?? flame.x, { y } = this.beam()
+    if (flame.low < 1 && Math.abs(flame.y - y) < 3) return // it's there already
+    if (Math.abs(flame.x - x) > 2) await flame.go(x, flame.y, Math.max(180, (Math.abs(flame.x - x) / flame.size) * PACE), flame.low)
+    await flame.go(x, y, 220, 0.68)
   }
 
   /** Down to the lower beam before it says something about a whole program: its words hang under the sign, and nothing lies between them and its mouth. */
   async stoop(): Promise<void> {
-    if (Math.abs(this.flame.y - this.beam().y) > 4) this.low = false
     await this.down(); const x = this.feet(1)?.x; if (x !== undefined) await this.run(x, this.beam().y, 260) // at its left end, or the words would hang over the small boards
   }
 
@@ -258,22 +259,26 @@ export class Performer {
       await this.down()
       await this.run(left, y, 200)
     }
-    this.low = false
     await this.flame.home()
   }
 
-  /** From the lower beam back to its strip. */
+  /** From the beam it stands on back to its strip, the way it came and never across the letters. */
   private async aside(ms = 220): Promise<void> {
     const x = this.feet(1)?.x
-    if (this.low && x !== undefined) await this.run(x, this.beam().y, ms)
-    this.low = false
+    if (this.flame.low < 1 && x !== undefined) await this.run(x, this.flame.y, ms)
   }
 
-  /** Up its strip and along the upper beam, until it stands under a lantern that is about to change. In a hurry it only looks up. */
+  /** Up its strip and along under the upper beam, until it stands below the lantern that is about to change. In a hurry it only looks up. */
   private async up(to: { x: number; y: number } | null, ms: number): Promise<void> {
-    const b = this.editor.box(1), { flame } = this
+    const b = this.editor.box(1), x = this.feet(1)?.x, { flame, stamp } = this
     if (!to) return
-    if (b && this.wire.real && ms > 260 && this.moments.length <= 8) await flame.go(to.x, b.y0 + (b.y1 - b.y0) * 0.1, Math.min(460, ms * 0.8), 0.68)
+    if (b && x !== undefined && this.wire.real && ms > 260 && this.moments.length <= 8) {
+      const y = b.y0 + (b.y1 - b.y0) * 0.1
+      if (flame.low === 1) await flame.go(x, y, 190, 0.68)
+      if (stamp !== this.stamp) return
+      await this.run(Math.max(x, Math.min(this.beam().right - flame.size, to.x)), y, ms * 0.5)
+      if (stamp !== this.stamp) return
+    }
     flame.look(to.x, to.y)
   }
 
@@ -323,6 +328,12 @@ export class Performer {
   over(line: number, c0: number, c1: number): { x: number; y: number } | null {
     const b = this.editor.box(line, c0, c1)
     return b && { x: (b.x0 + b.x1) / 2, y: b.y0 + (b.y1 - b.y0) * 0.1 }
+  }
+
+  /** Over to a piece of the line it works out, on top of the words and as they stand by now. In a longer program it does that from the front of the line. */
+  private async atop(line: number, c0: number, c1: number, ms: number): Promise<void> {
+    const b = this.long ? null : this.editor.box(line, 0, 1), x = b && b.x0 + this.fold.middle(c0, c1) * this.editor.letter
+    if (b && x !== null && Number.isFinite(x)) await this.run(x, b.y0 + (b.y1 - b.y0) * 0.1, ms)
   }
 
   /** It reads a line, and every word gets hot while it's on it. A program of one line it walks along on top of the words. In a longer one it stays at the front of the line and sends a spark along under them. */
@@ -391,20 +402,24 @@ export class Performer {
     }
     if (m.kind === 'error') {
       this.fold.drop()
+      await this.front(m.line, Math.min(420, ms))
+      if (!live()) return
       this.sound.stop()
       this.editor.mark([{ line: m.line, class: 'l-err' }])
-      await this.front(m.line, Math.min(420, ms))
       this.flame.mood = 'wrong'
       return
     }
 
-    // An ordinary line: go there, work it out piece by piece, do what it says.
+    // An ordinary line: go there, work it out piece by piece, do what it says. The line gets its mark when the flame is there, and not while it's still on its way.
     this.sound.line(m.depth, m.line)
-    this.editor.mark([{ line: m.line, class: 'l-now' }])
     const hop = fast ? ms * 0.5 : Math.min(320, ms * 0.42)
     this.fold.drop()
     this.flame.mood = 'work'
-    if (!arrived) await this.front(m.line, hop)
+    if (!arrived) {
+      if (!fast) this.editor.mark([])
+      await this.front(m.line, hop)
+    }
+    if (live()) this.editor.mark([{ line: m.line, class: 'l-now' }])
     // a slow line gets read out, a quick one only looked at
     if (live() && ms > 200) await this.read(m.line, ms * (this.moments.length < 4 ? 0.9 : 0.5), live)
     if (live()) await this.work(m, ms, live)
@@ -434,7 +449,7 @@ export class Performer {
   }
 
   private async effect(e: Effect, m: Moment, ms: number, fast: boolean, folding: boolean): Promise<void> {
-    const flame = this.flame
+    const { flame, stamp } = this
     /** `crates[2]` and `crates[i + 1]` touch one lamp on the rail, not the whole list. */
     const cellOf = (c1: number): number | undefined => {
       const i = /^\[\s*(?:(\d+)|([A-Za-z_]\w*)\s*(?:([+-])\s*(\d+))?)\s*\]/.exec(this.editor.lineText(m.line).slice(c1))
@@ -448,8 +463,8 @@ export class Performer {
         if (fast) return
         const cell = cellOf(e.c1)
         const lantern = this.wire.touch(e.n, cell)
-        const on = this.long ? null : this.over(m.line, e.c0, e.c1)
-        if (on) void flame.go(on.x, on.y, ms * 0.3, 0.68)
+        await this.atop(m.line, e.c0, e.c1, ms * 0.3)
+        if (stamp !== this.stamp) return
         this.sound.read()
         // What hangs in the picture keeps its name in the line: a whole map written out says less than the word for it.
         const pictured = !!this.wire.picture?.takes(e.n, e.v) && !!(e.v.xs ?? e.v.kv)
@@ -463,12 +478,15 @@ export class Performer {
       }
       case 'calc': {
         if (fast || !folding) return
+        // first it hops over to the piece it works out, and when it's there the piece becomes its value
+        await this.atop(m.line, e.c0, e.c1, ms * 0.35)
+        if (stamp !== this.stamp) return
         this.sound.make(); this.became = performance.now()
         const at = this.fold.become(e.c0, e.c1, e.v), first = this.editor.box(m.line, 0, 1)
         if (at !== null && first) {
-          const x = first.x0 + at * this.editor.letter, look = (): void => flame.look(x, first.y1)
-          if (this.long) look()
-          else void flame.go(x, flame.y, ms * 0.35, flame.low).then(look)
+          const x = first.x0 + at * this.editor.letter
+          if (!this.long) void this.run(x, flame.y, ms * 0.35).then(() => flame.look(x, first.y1))
+          else flame.look(x, first.y1)
           flame.puff(0.5)
         }
         await this.wait(ms * 0.9)
@@ -515,7 +533,7 @@ export class Performer {
           return
         }
         const before = m.screen.slice(0, m.screen.length - e.s.length)
-        if (this.board.heard) return this.hand(before, m.screen)
+        if (this.board.heard) { await this.hand(before, m.screen); if (e.k === 'ask') await this.board.asked?.(e.reply); return }
         await this.tell(before, e.s, fast ? 0 : ms)
         return
       }
