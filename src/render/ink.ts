@@ -15,6 +15,8 @@ import { FLOATS, PAINT_SEA_FRAG, PAINT_SEA_VERT } from './paint/sea'
 import { paintsTexture } from './paint/colours'
 import { Passers } from './paint/passers'
 import { table } from './paint/names'
+import { dress, Warm, type Way } from './warm'
+import type { Meter } from './pace'
 import type { OwnSheets } from './paint/load'
 
 /** Soft tiling noise, the only texture in the game that isn't drawn: it makes lines and edges waver. */
@@ -59,7 +61,7 @@ export const LEVELS: Quality[] = [
   { scale: 1.5, fine: true, lite: false, soft: false, lamps: 16 },
   { scale: 2, fine: true, lite: false, soft: false, lamps: 16 },
 ]
-const marks = (q: Quality): Record<string, number> => ({ ...(q.fine ? { FINE: 1 } : {}), ...(q.lite ? { LITE: 1 } : {}) })
+const wayOf = (q: Quality): Way => (q.fine ? 'fine' : q.lite ? 'lite' : 'plain')
 
 /** the metre of the street that a paper in front of the lens says it lies on. No street is that long */
 export const PAPER = 1e6
@@ -67,6 +69,8 @@ type U = Record<string, IUniform>
 
 export class Ink {
   gl: WebGLRenderer
+  /** all shaders there are, built before anybody plays (warm.ts). warm.way is how things draw right now: it follows the level as soon as the shaders for it are there */
+  readonly warm: Warm
   level = 5
   width = 1; height = 1
   pal = paletteTexture()
@@ -92,6 +96,14 @@ export class Ink {
   /** On: the outline of the painted world (paint/ink.ts). Off: the old living pen line. */
   get painted(): boolean { return this.paintedNow }
   set painted(on: boolean) { if (on === this.paintedNow) return; this.paintedNow = on; this.halo.uniforms.uPainted!.value = on ? 1 : 0; this.castInto() }
+  /** Asks for the shaders of the first picture. The earlier the better: they're built beside everything that still has to be fetched. */
+  early(scene: Object3D, painted: boolean): void {
+    if (painted) { for (const o of [{}, { mark: true }, { mark: true, words: true }]) this.forget(this.paintMaterial(o)); this.warm.know(this.paintSea) }
+    this.warm.know(painted ? this.paintInk : this.inkMat, { follows: true, flat: true }); for (const m of [this.finalMat, this.shadowMat]) this.warm.know(m, { flat: true })
+    this.look(scene, painted ? this.sea : null); this.warm.early()
+  }
+  /** Whatever hangs in there gets its shaders too. but: the one that's about to be taken out again. */
+  look(scene: Object3D, but: RawShaderMaterial | null = null): void { const mine = new Set(this.worldMats); this.warm.look(scene, m => mine.has(m), but) }
   private paintedNow = false
   private shadowMat: RawShaderMaterial
   private quad: Mesh
@@ -104,11 +116,16 @@ export class Ink {
   halo: RawShaderMaterial
   moon = new Vector2(-0.5, 0.8)
   calls = 0; tris = 0
+  /** asks the card how long it works on a picture (pace.ts) */
+  meter: Meter | null = null
+  /** somebody is running about: what can wait takes its time (game.ts says so) */
+  moving = false
 
   constructor(canvas: HTMLCanvasElement) {
     this.gl = new WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: true })
     this.gl.autoClear = false
     this.gl.info.autoReset = false
+    this.warm = new Warm(this.gl)
     this.castInto()
     this.passers = new Passers(this.gl)
 
@@ -158,7 +175,7 @@ export class Ink {
 
   /** The picture the shadows are cast into. Strong computers get one twice as fine (2 centimetres a dot), because up close their shadows are sharp behind a thing. */
   private castInto() {
-    const k = LEVELS[this.level]!.fine && this.painted ? 2 : 1, w = 2048 * k, h = 768 * k; if (this.rtShadow?.width === w) return
+    const k = this.warm.way === 'fine' && this.painted ? 2 : 1, w = 2048 * k, h = 768 * k; if (this.rtShadow?.width === w) return
     this.rtShadow?.dispose(); this.rtShadow = new WebGLRenderTarget(w, h, { minFilter: NearestFilter, magFilter: NearestFilter })
     const sd = new DepthTexture(w, h, UnsignedShortType); sd.compareFunction = LessEqualCompare; sd.minFilter = sd.magFilter = LinearFilter; this.rtShadow.depthTexture = sd
     if (this.shared) { this.shared.tShadow!.value = sd; this.shared.tShFar!.value = this.rtShadow.texture; this.freshShadows() }
@@ -166,23 +183,22 @@ export class Ink {
   /** One material for the town, one like it for each thing that moves on its own. */
   worldMaterial(dyn = false, bones?: DataTexture): RawShaderMaterial {
     const m = new RawShaderMaterial({
-      glslVersion: GLSL3, vertexShader: WORLD_VERT, fragmentShader: WORLD_FRAG, side: DoubleSide, defines: { ...marks(LEVELS[this.level]!), ...(dyn ? { DYN: 1 } : {}), ...(bones ? { BONES: 1 } : {}) },
+      glslVersion: GLSL3, vertexShader: WORLD_VERT, fragmentShader: WORLD_FRAG, side: DoubleSide, defines: { ...(dyn ? { DYN: 1 } : {}), ...(bones ? { BONES: 1 } : {}) },
       uniforms: { ...this.shared, uDynZone: { value: 0 }, uDynPos: { value: new Vector3() }, ...(bones ? { tBone: { value: bones } } : {}) },
     })
-    this.worldMats.push(m)
-    return m
+    return this.follow(m)
   }
 
   /** The painted ones: paint from the shared strips, times our light. mark: the see-through things laid on top. words: the letters of a shop's name. full: only the bench, to compare with sheets in full colour. */
   paintMaterial(o: { mark?: boolean; words?: boolean; full?: boolean } = {}): RawShaderMaterial {
     const m = new RawShaderMaterial({
-      glslVersion: GLSL3, vertexShader: PAINT_VERT, fragmentShader: PAINT_FRAG, side: FrontSide, defines: { ...marks(LEVELS[this.level]!), ...(o.mark ? { MARK: 1 } : {}), ...(o.words ? { WORDS: 1 } : {}), ...(o.full ? { FULL: 1 } : {}) }, uniforms: this.shared,
+      glslVersion: GLSL3, vertexShader: PAINT_VERT, fragmentShader: PAINT_FRAG, side: FrontSide, defines: { ...(o.mark ? { MARK: 1 } : {}), ...(o.words ? { WORDS: 1 } : {}), ...(o.full ? { FULL: 1 } : {}) }, uniforms: this.shared,
       ...(o.mark ? { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor } : {}),
     })
-    this.worldMats.push(m); return m
+    return this.follow(m)
   }
-  /** Any other material that draws the painted world (a body, paint/body.ts): from now on it knows how finely this computer draws. */
-  follow(m: RawShaderMaterial): RawShaderMaterial { m.defines = { ...m.defines, ...marks(LEVELS[this.level]!) }; this.worldMats.push(m); return m }
+  /** Any material that draws the painted world (a body, paint/body.ts): from now on it knows how finely this computer draws, and its shaders are built ahead. */
+  follow(m: RawShaderMaterial): RawShaderMaterial { dress(m, this.warm.way); this.worldMats.push(m); this.warm.know(m, { follows: true }); return m }
   forget(m: RawShaderMaterial): void { const i = this.worldMats.indexOf(m); if (i >= 0) this.worldMats.splice(i, 1) }
   setPaint(t: Texture, full?: Texture) { this.shared.tPaint!.value = t; if (full) this.shared.tFull!.value = full }
   /** the buildings' own sheets, and for every building where its sheet lies right now (-1: not here) */
@@ -205,26 +221,31 @@ export class Ink {
     ;(u.uAway!.value as Vector3).set(tx, 0, tz); (u.uFront!.value as Vector3).set(-tz, 0, tx); (u.uKey!.value as Vector3).set(-x * tx - tz, y, -x * tz + tx).normalize()
   }
   private dpr = 1
+  private part = 1
   private least = 0
   /** Never coarser than this, however weak the computer is: for a picture that has something to read in it. 0 again when it's gone. */
   /** how many of its dots it draws for one dot of the page */
-  get fine(): number { return this.dpr * Math.max(LEVELS[this.level]!.scale, this.least) }
-  sharpen(least: number) { const s = LEVELS[this.level]!.scale, now = Math.max(s, this.least) !== Math.max(s, least); this.least = least; if (now) this.build() }
+  get fine(): number { return this.dpr * Math.max(LEVELS[this.level]!.scale * this.part, this.least) }
+  sharpen(least: number) { const s = LEVELS[this.level]!.scale * this.part, now = Math.max(s, this.least) !== Math.max(s, least); this.least = least; if (now) this.build() }
   resize(w: number, h: number, dpr = 1) {
     this.width = w; this.height = h; this.dpr = dpr
     this.build()
   }
-  setLevel(n: number) {
+  /** part: how many of this level's dots along one side, if it's a little too much for this computer (pace.ts) */
+  setLevel(n: number, part = 1) {
     n = Math.max(0, Math.min(LEVELS.length - 1, n))
-    if (n === this.level && this.rt) return
-    const was = LEVELS[this.level]!, q = LEVELS[n]!
-    this.level = n
-    if (was.fine !== q.fine || was.lite !== q.lite) for (const m of [...this.worldMats, this.inkMat, this.paintInk]) { const { FINE: _f, LITE: _l, ...own } = m.defines ?? {}; m.defines = { ...own, ...marks(q) }; m.needsUpdate = true }
-    this.castInto(); this.build()
+    if (n === this.level && part === this.part && this.rt) return
+    this.level = n; this.part = part; this.redress(); this.build()
+  }
+  /** Draws the way this level asks for. If the shaders for it aren't there yet it goes on as before, only with fewer or more dots, and render() asks again. */
+  private redress(): void {
+    const way = wayOf(LEVELS[this.level]!); if (way === this.warm.way || !this.warm.ready(way)) return
+    this.warm.way = way; for (const m of [...this.worldMats, this.inkMat, this.paintInk]) { dress(m, way); m.needsUpdate = true }
+    this.castInto()
   }
   private build() {
     this.rt?.dispose(); this.rtInk?.dispose()
-    const q = LEVELS[this.level]!, d = this.dpr, scale = Math.max(q.scale, this.least)
+    const q = LEVELS[this.level]!, d = this.dpr, scale = Math.max(q.scale * this.part, this.least)
     // below full size the canvas itself gets smaller and the browser stretches it, which costs nothing
     this.gl.setPixelRatio(d * Math.min(1, scale))
     this.gl.setSize(this.width, this.height, false)
@@ -301,7 +322,7 @@ export class Ink {
 
   render(scene: Scene, camera: PerspectiveCamera, town: Object3D, s: number, time: number) {
     const dt = Math.min(0.1, Math.max(0, time - this.was)); this.was = time; this.more = 0; for (const f of this.before) f(dt, camera)
-    this.gl.info.reset()
+    this.gl.info.reset(); this.meter?.begin()
     this.shared.uTime!.value = sea.time = time; if (this.painted) this.swim(camera)
     const boil = Math.floor(time * 2) % 5
     this.shared.uBoil!.value = boil * 0.137
@@ -321,7 +342,7 @@ export class Ink {
     this.gl.setRenderTarget(this.rt)
     this.gl.setClearColor(0x000000, 0)
     this.gl.clear(true, true, false)
-    this.gl.render(scene, camera)
+    this.warm.hide(); this.gl.render(scene, camera); this.warm.show()
 
     this.quad.material = this.painted ? this.paintInk : this.inkMat
     this.gl.setRenderTarget(this.rtInk)
@@ -329,7 +350,8 @@ export class Ink {
     this.quad.material = this.finalMat
     this.gl.setRenderTarget(null)
     this.gl.render(this.quadScene, this.quadCam)
-    this.calls = this.gl.info.render.calls
+    this.meter?.end(); this.calls = this.gl.info.render.calls
     this.tris = this.gl.info.render.triangles
+    this.warm.tick(this.moving); this.redress()
   }
 }
