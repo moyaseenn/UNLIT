@@ -129,7 +129,6 @@ export class Floor extends Desk {
     if (spec.tell[1] || !('why' in o)) await s.stay()
     host.board.got(null)
     stage.glim.hide()
-    stage.glim.el.hidden = true // at once: the next program is longer and already on its way
     stage.code.classList.remove('fixed')
     return well
   }

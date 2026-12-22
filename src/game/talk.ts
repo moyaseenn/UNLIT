@@ -1,7 +1,7 @@
 /**
  * Somebody talks to you in the street, while your hands stay on the keys. Their paper goes along with them, close to their head, with its tongue on
  * their mouth, also when they are still outside the picture. It never lies on a face, a lamp, the lantern, a key or an answer (stage/room.ts finds the
- * place), and when its place isn't good any more it glides to a better one. It stays until it can be read twice slowly.
+ * place, and say.ts looks again and again whether it's still good). It stays until it can be read twice slowly.
  */
 import { speech } from '../audio/speech'
 import type { Rect } from '../stage/plan'
@@ -11,17 +11,13 @@ import type { Folk } from '../world/people'
 import type { Game } from './game'
 import { around, faceOf, faces, lamps, mouthOf, names } from './mouth'
 
-/** seconds a paper may lie on something before it looks for another place, and how often it looks */
-const BAD = 0.12, LOOKS = 0.3
 /** so many metres over our feet hangs every key that is for us */
 const KEY = 1.8
 
 export class Talk {
   private say = new Say()
   private who: Folk | null = null
-  private text = ''
   private left = 0
-  private bad = 0; private since = 0
   /** how fast we go by, metres a second, and where we were */
   private run = 0; private last = 0
   constructor(private g: Game) {
@@ -32,17 +28,14 @@ export class Talk {
   /** more: how many seconds longer than it takes to read */
   show(who: Folk, text: string, more = 1.5): void {
     if (this.who && this.who !== who) this.who.voice = 0
-    this.who = who; this.text = text; this.left = readingTime(text) / 1000 + more; this.bad = this.since = 0; this.lay()
-  }
-  hide(): void { if (!this.who) return; this.who.voice = 0; this.who = null; this.say.hide() }
-
-  private lay(): void {
-    const who = this.who!, w = this.g.world, i = w.island.strip.lotAt(who.along).i, k = w.kid.group.position
-    this.say.show(this.text, () => this.mouth(who), {
-      along: true, within: { x0: 14, y0: 14, x1: innerWidth - 14, y1: innerHeight * 0.86 }, keep: this.taken(who, i),
-      spare: [...names(w, i).map(box => ({ box, price: 160 })), { box: around(w, [k.x, k.y + 0.6, k.z], 0.5, 0.8, 0.7), price: 160 }],
+    this.who = who; this.left = readingTime(text) / 1000 + more
+    const w = this.g.world, i = w.island.strip.lotAt(who.along).i
+    this.say.show(text, () => this.mouth(who), {
+      along: true, within: { x0: 14, y0: 14, x1: innerWidth - 14, y1: innerHeight * 0.86 },
+      clear: () => { const k = w.kid.group.position; return { keep: this.taken(who, i), spare: [...names(w, i).map(box => ({ box, price: 160 })), { box: around(w, [k.x, k.y + 0.6, k.z], 0.5, 0.8, 0.7), price: 160 }] } },
     })
   }
+  hide(): void { if (!this.who) return; this.who.voice = 0; this.who = null; this.say.hide() }
   /** What nobody may talk over: every face, every lamp, the keys that hang in the air, and what the house beside them says. */
   private taken(who: Folk, i: number): Rect[] {
     const w = this.g.world, b = w.body, k = w.kid.group.position, all = [...faces(w, who), ...lamps(w, i)]; if (!this.away(who)) all.push(faceOf(w, who))
@@ -70,12 +63,8 @@ export class Talk {
   private step(dt: number): void {
     const x = this.g.world.body.x; if (dt > 0) this.run += (Math.max(-7, Math.min(7, (x - this.last) / dt)) - this.run) * Math.min(1, dt * 9); this.last = x
     this.listens(); if (!this.who) return
-    this.left -= dt; this.since += dt
+    this.left -= dt
     if (this.left <= 0 || this.g.busy || !this.g.world.folk.includes(this.who)) { this.hide(); return }
     this.who.voice = speech.open('owner')
-    // does it still lie well? What is in its way moves too
-    const l = this.say.lies; if (!l || !this.say.up || this.since < LOOKS) return
-    const i = this.g.world.island.strip.lotAt(this.who.along).i, on = this.taken(this.who, i).some(r => r.x0 < l.x1 && r.x1 > l.x0 && r.y0 < l.y1 && r.y1 > l.y0)
-    this.bad = on ? this.bad + dt : 0; if (this.bad > BAD) { this.bad = this.since = 0; this.lay() }
   }
 }

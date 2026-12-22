@@ -37,7 +37,7 @@ const inPage = () => {
     const st = g.stage, w = g.world, i = w.island.lots.findIndex(l => l.id === id), l = i >= 0 ? w.lot(i) : null
     return { up: true, busy: g.busy, scene: g.scene, open: !st.el.classList.contains('away'), i, s: l?.s, x: w.body.x, on: !!w.body.on, level: g.book.level(id),
       here: g.book.visitors(w.island.id), spot: g.at() ? 'a door' : [...g.spots.values()].find(q => q.near())?.id ?? '', prompts: [...st.el.querySelectorAll('.keys button')].map(b => b.textContent), code: st.editor.code,
-      machine: st.el.querySelector('.machine')?.hidden ? '' : st.el.querySelector('.machine')?.textContent ?? '', glim: st.glim.up ? st.glim.el.textContent : '',
+      machine: st.el.querySelector('.machine')?.hidden ? '' : st.el.querySelector('.machine')?.textContent ?? '', glim: st.glim.up ? st.glim.text : '',
       wide: st.editor.code.split('\n').map((t, k) => t.trim() ? Math.round((st.editor.box(k + 1, t.length - 1)?.x1 ?? 0) - innerWidth) : -1).reduce((a, b) => Math.max(a, b), -1) }
   }
 }

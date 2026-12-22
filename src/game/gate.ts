@@ -259,7 +259,7 @@ class Fight {
   /** The moth talks. Its paper stays on its side of the picture, under the wings, and off the lamps one stands on. */
   private talk(text: string): void {
     const w = this.g.world, mouth = (): Mouth => { const [x, y, z] = this.gate.head(), m = w.project([x, y, z]), k = Math.abs(m.y - w.project([x, y + 1, z]).y); return { ...m, near: k * 0.35 } }
-    this.bubble.show(text, mouth, { voice: 'moth', keep: [...faces(w), ...lamps(w, this.i)], within: { x0: 14, y0: w.project(w.out(w.lot(this.i), 0, 4.0, 1)).y, x1: innerWidth * 0.485, y1: innerHeight - 14 } })
+    this.bubble.show(text, mouth, { voice: 'moth', clear: () => ({ keep: [...faces(w), ...lamps(w, this.i)] }), within: { x0: 14, y0: w.project(w.out(w.lot(this.i), 0, 4.0, 1)).y, x1: innerWidth * 0.485, y1: innerHeight - 14 } })
   }
   private burst(at: [number, number, number], what: 'sparks' | 'powder', n: number, force: number): void { const l = this.g.world.lot(this.i); this.g.world.crumbs[what](new Vector3(...at), new Vector3(l.tx, 0, l.tz), n, force) }
   private esc: Press = { key: 'Esc', label: 'Leave', run: () => this.leave() }

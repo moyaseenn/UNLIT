@@ -9,7 +9,7 @@ import { speech } from '../audio/speech'
 import type { Voice } from './balloon'
 import { seedOf, words } from './paper'
 import type { Rect } from './plan'
-import { price, room, sideOf, tongue, type Found, type Mouth, type Room, type Side, type Spot, type Tongue } from './room'
+import { along, price, room, sideOf, tongue, type Found, type Mouth, type Room, type Side, type Spot, type Tongue } from './room'
 import './say.css'
 
 export type { Voice } from './balloon'
@@ -19,9 +19,8 @@ export interface SayOptions {
   voice?: Voice
   /** the part of the screen it may use. With more than one, the first where it covers nothing */
   within?: Rect | Rect[]
-  /** never cover these, and better not those */
-  keep?: readonly Rect[]
-  spare?: readonly { box: Rect; price: number }[]
+  /** what it never covers, and what it better doesn't. Asked again and again while it lies there, because lanterns swing and people walk */
+  clear?: () => { keep: readonly Rect[]; spare?: readonly { box: Rect; price: number }[] }
   /** it goes along with whoever talks: in the street everything moves past */
   along?: boolean
   /** may it open yet? Glim first jumps out, lands and looks at you */
@@ -38,8 +37,8 @@ export interface Press {
 }
 export const press: { paper: Press | null } = { paper: null }
 
-/** Seconds it takes to open and to roll up again. */
-const OPEN = 0.42, SHUT = 0.22
+/** Seconds it takes to open and to roll up again, and how often it looks whether something came under it. */
+const OPEN = 0.42, SHUT = 0.22, LOOKS = 0.1
 /** the same letters for everybody, everywhere */
 export const letterSize = (): number => Math.max(16, Math.min(innerHeight, innerWidth * 0.5625) * 0.0262)
 /** from the letters to the edge of the paper, the same on every side, in letters */
@@ -50,7 +49,7 @@ function page(): HTMLElement {
   if (layer) return layer
   layer = document.createElement('div'); layer.className = 'says'; layer.setAttribute('role', 'status')
   ruler = document.createElement('p'); ruler.className = 'ruler'; ruler.setAttribute('aria-hidden', 'true')
-  layer.append(ruler); document.body.append(layer)
+  layer.append(ruler); document.body.append(layer); Object.assign(layer, { showing })
   return layer
 }
 
@@ -82,8 +81,8 @@ function blocks(text: string, em: number, most: number): Block[] {
   return out
 }
 
-/** what lies on the paper right now */
-interface Sheet { by: Say; turn: number; block: Block; side: Side; x: number; y: number; vx: number; vy: number; /** 0 rolled up in the mouth, 1 open */ t: number; shut: boolean }
+/** what lies on the paper right now. mx, my: the mouth it goes along with, without the nodding */
+interface Sheet { by: Say; turn: number; block: Block; side: Side; x: number; y: number; vx: number; vy: number; mx: number; my: number; /** how steeply the tongue comes, it follows its place softly */ bend: number; /** 0 rolled up in the mouth, 1 open */ t: number; shut: boolean }
 let now: Sheet | null = null
 /** everybody who has something to say, whoever spoke up last at the end */
 const wants: Say[] = []
@@ -98,6 +97,12 @@ export function step(dt: number): void {
   }
   if (!now && want?.ready) now = want.open()
   now?.by.draw(now, dt)
+}
+/** What lies there in this picture, for whoever checks it (tools/watch/bubbles.js). `would`: where other words of the same speaker would lie now. */
+function showing(): object | null {
+  if (!now?.by.lies) return null
+  const { by, side, block } = now, l = by.lies!
+  return { voice: by.voice, text: by.text, up: by.up, ...l, side, block, line: Array.from({ length: 13 }, (_, i) => along(l.tongue, i / 12)), would: (text: string) => by.would(text) }
 }
 /** Is a paper on its way or lying there? */
 export const speaking = (): boolean => !!now || wants.length > 0
@@ -116,7 +121,8 @@ export class Say {
   /** where the paper goes, and where the mouth was when that was the best place */
   private place: Found | null = null
   private from: Spot = { x: 0, y: 0 }
-  private looked = 0
+  /** seconds since it last looked whether it still lies well, and how often in a row it didn't */
+  private looked = 0; private bad = 0
   up = false
 
   constructor(_near?: HTMLElement) {
@@ -127,58 +133,79 @@ export class Say {
   show(text: string, at: Mouth | (() => Mouth), o: SayOptions = {}): void {
     const fresh = !this.up || text !== this.text
     this.o = o; this.at = typeof at === 'function' ? at : () => at; this.up = true
-    if (fresh) { this.text = text; this.turn++; this.em = 0; if (now?.by !== this) this.place = null; const i = wants.indexOf(this); if (i >= 0) wants.splice(i, 1); wants.push(this) }
+    if (fresh) { this.text = text; this.turn++; this.em = 0; this.stuck = false; if (now?.by !== this) this.place = null; const i = wants.indexOf(this); if (i >= 0) wants.splice(i, 1); wants.push(this) }
     this.find(fresh)
   }
   hide(): void {
     if (!this.up) return
-    this.up = false; this.place = null; wants.splice(wants.indexOf(this), 1); speech.hush(this.o.voice ?? 'owner')
+    this.up = false; this.place = null; wants.splice(wants.indexOf(this), 1); speech.hush(this.voice)
   }
 
   get ready(): boolean { return this.o.ready?.() ?? true }
 
   /** Everything around it may be different now: is it still in a good place? */
-  again(): void { if (this.up) this.find(false) }
+  again(s: Sheet | null = now?.by === this ? now : null): void {
+    if (!this.up) return
+    if (s && this.place && this.o.along) { const { w, h } = s.block; this.place = { ...this.place, x0: s.x, y0: s.y, x1: s.x + w, y1: s.y + h } } // (it has come along with whoever talks)
+    this.find(false)
+  }
+  get voice(): Voice { return this.o.voice ?? 'owner' }
+  would(text: string): Found { const em = letterSize(); return this.best(blocks(text, em, innerWidth - em * 2), this.at(), null).found }
+  /** The best place for these words, and what was asked for it. */
+  private best(sizes: Block[], mouth: Mouth, was: Spot | null): { found: Found; on: Room } {
+    const { within, clear } = this.o, { keep, spare } = clear?.() ?? { keep: [], spare: undefined }
+    let best: { found: Found; on: Room } | null = null
+    for (const area of within ? (Array.isArray(within) ? within : [within]) : [{ x0: 10, y0: 10, x1: innerWidth - 10, y1: innerHeight - 10 }]) {
+      const on: Room = { sizes, mouth, within: area, keep, spare, letter: letterSize(), was }, found = room(on)
+      if (!best || found.free) best = { found, on }
+      if (found.free) break
+    }
+    return best!
+  }
   private find(fresh: boolean): void {
-    const em = letterSize(), mouth = this.at(), { within, keep = [], spare } = this.o, areas = within ? (Array.isArray(within) ? within : [within]) : [{ x0: 10, y0: 10, x1: innerWidth - 10, y1: innerHeight - 10 }]
-    if (em !== this.em) { this.em = em; this.blocks = blocks(this.text, em, Math.max(...areas.map(b => b.x1 - b.x0))) }
-    let best: Found | null = null, on: Room | null = null
-    for (const area of areas) { const r: Room = { sizes: this.blocks, mouth, within: area, keep, spare, letter: em, was: this.place && { x: this.place.x0, y: this.place.y0 } }, found = room(r); if (!best || found.free) { best = found; on = r } if (found.free) break }
+    const em = letterSize(), mouth = this.at()
+    if (em !== this.em) { this.em = em; this.blocks = blocks(this.text, em, innerWidth - em * 2) }
+    let { found: best, on } = this.best(this.blocks, mouth, this.place && { x: this.place.x0, y: this.place.y0 })
     // words that jump about are hard to read, so it stays where it is as long as that's nearly as good
     const old = this.place, size = old && this.blocks[old.size]
-    if (!fresh && old && size && Math.abs(old.x1 - old.x0 - size.w) < 1 && old.x1 <= innerWidth && old.y1 <= innerHeight) { const p = price(old, on!); if (!p.hit && p.cost < best!.cost + 45) best = { ...old, free: true, cost: p.cost } }
-    this.place = best!; this.from = { x: mouth.x, y: mouth.y }; this.looked = 0
+    if (!fresh && old && size && Math.abs(old.x1 - old.x0 - size.w) < 1 && old.x1 <= innerWidth && old.y1 <= innerHeight) { const p = price(old, on); if (!p.hit && p.cost < best.cost + 45) best = { ...old, free: true, bend: p.bend, cost: p.cost } }
+    this.place = best; this.from = { x: mouth.x, y: mouth.y }; this.looked = this.bad = 0
   }
 
   /** Is this other words, or a place so far from there that it has to be hung up anew? */
   elsewhere(s: Sheet): boolean {
-    const p = this.place!, b = this.blocks[p.size]!
-    return s.turn !== this.turn || Math.abs(b.w - s.block.w) > 1 || Math.abs(b.h - s.block.h) > 1 || sideOf(p, this.from, this.em) !== s.side || (!this.o.along && Math.hypot(p.x0 - s.x, p.y0 - s.y) > this.em * 9)
+    const p = this.place!, { w, h } = this.blocks[p.size]!, to = this.goal(s), m = this.at()
+    if (s.turn !== this.turn || Math.abs(w - s.block.w) > 1 || Math.abs(h - s.block.h) > 1 || sideOf(p, this.from, this.em) !== s.side || Math.hypot(to.x - s.x, to.y - s.y) > this.em * 9) return true
+    // whoever talks has walked round to another side of it
+    const past = s.side === 'down' ? s.y + h - m.y : s.side === 'up' ? m.y - s.y : s.side === 'left' ? m.x - s.x : s.x + w - m.x
+    if (past < -this.em * 0.2) return false
+    this.again(s); return true
+  }
+  /** Where it wants to lie now: its place, moved along with whoever talks, but never out of the picture. */
+  private goal(s: Sheet): Spot {
+    const p = this.place!, { w, h } = s.block; if (!this.o.along) return { x: p.x0, y: p.y0 }
+    return { x: Math.max(10, Math.min(innerWidth - 10 - w, p.x0 + s.mx - this.from.x)), y: Math.max(10, Math.min(innerHeight - 10 - h, p.y0 + s.my - this.from.y)) }
   }
   open(): Sheet {
-    const at = this.at(); if (Math.hypot(at.x - this.from.x, at.y - this.from.y) > this.em) this.find(false)
-    const p = this.place!, block = this.blocks[p.size]!, side = sideOf(p, this.from, this.em), voice = this.o.voice ?? 'owner', s = this.p.style
+    this.find(this.place === null || !this.blocks.length); const at = this.at()
+    const p = this.place!, block = this.blocks[p.size]!, side = sideOf(p, this.from, this.em), s = this.p.style
     this.p.replaceChildren(words(this.text)); s.fontSize = `${this.em}px`; s.lineHeight = String(LINE); s.width = `${block.wide}px`; s.left = `${block.left}px`; s.top = `${block.top}px`
     this.el.style.width = `${block.w}px`; this.el.style.height = `${block.h}px`; this.el.hidden = false; layer!.classList.toggle('plain', !press.paper)
-    press.paper?.cut(block.w, block.h, side, seedOf(this.text)); speech.say(voice, this.text, (at.x / innerWidth) * 2 - 1); this.o.begins?.()
-    return { by: this, turn: this.turn, block, side, x: p.x0, y: p.y0, vx: 0, vy: 0, t: 0, shut: false }
+    press.paper?.cut(block.w, block.h, side, seedOf(this.text)); speech.say(this.voice, this.text, (at.x / innerWidth) * 2 - 1); this.o.begins?.()
+    return { by: this, turn: this.turn, block, side, x: p.x0, y: p.y0, vx: 0, vy: 0, mx: at.x, my: at.y, bend: p.bend, t: 0, shut: false }
   }
 
   draw(s: Sheet, dt: number): void {
     const m = this.at(), em = this.em, { block: { w, h }, side } = s
     if (this.up && !s.shut) {
-      const p = this.place!; this.looked += dt
-      if (this.o.along) {
-        // along with whoever talks, but it doesn't nod with their head
-        const x = Math.max(10, Math.min(innerWidth - 10 - w, m.x + p.x0 - this.from.x)), y = Math.max(10, Math.min(innerHeight - 10 - h, m.y + p.y0 - this.from.y)), far = Math.hypot(x - s.x, y - s.y), k = far > em * 0.7 ? 1 - (em * 0.7) / far : 0
-        s.x += (x - s.x) * k; s.y += (y - s.y) * k
-      } else {
-        // it glides to its new place like something light on a string: fast at first, and it doesn't swing past
-        const W = 13; s.vx += (W * W * (p.x0 - s.x) - 2 * W * s.vx) * dt; s.vy += (W * W * (p.y0 - s.y) - 2 * W * s.vy) * dt; s.x += s.vx * dt; s.y += s.vy * dt
-        if (Math.hypot(m.x - this.from.x, m.y - this.from.y) > em * 3.5 && this.looked > 0.25) this.find(false)
-      }
+      // it goes along with whoever talks, but it doesn't nod with their head
+      if (this.o.along) { const dx = m.x - s.mx, dy = m.y - s.my, far = Math.hypot(dx, dy), k = far > em * 0.7 ? 1 - (em * 0.7) / far : 0; s.mx += dx * k; s.my += dy * k; s.x += dx * k; s.y += dy * k }
+      // and it glides to its new place like something light on a string: fast at first, and it doesn't swing past
+      const to = this.goal(s), W = 13; s.vx += (W * W * (to.x - s.x) - 2 * W * s.vx) * dt; s.vy += (W * W * (to.y - s.y) - 2 * W * s.vy) * dt; s.x += s.vx * dt; s.y += s.vy * dt
+      s.bend += (this.place!.bend - s.bend) * Math.min(1, dt * 8)
+      this.looked += dt; if (this.looked > LOOKS) this.look(s, m)
     }
-    const x = Math.abs(s.vx) < 3 ? Math.round(s.x) : s.x, y = Math.abs(s.vy) < 3 ? Math.round(s.y) : s.y, t = tongue({ x0: x, y0: y, x1: x + w, y1: y + h }, m, em, side)
+    const x = Math.abs(s.vx) < 3 ? Math.round(s.x) : s.x, y = Math.abs(s.vy) < 3 ? Math.round(s.y) : s.y, t = tongue({ x0: x, y0: y, x1: x + w, y1: y + h }, m, em, side, s.bend)
     const ease = (q: number, n: number): number => 1 - (1 - Math.max(0, Math.min(1, q))) ** n, grow = ease(s.t / 0.42, 2.6), open = ease((s.t - 0.3) / 0.7, 2)
     press.paper?.lay({ x, y, t, grow, open, foot: em * 0.6 })
     // the letters are written on it: they grow with it, and where it's still rolled up there are none
@@ -187,6 +214,15 @@ export class Say {
     st.clipPath = open >= 1 ? 'none' : side === 'down' ? `inset(${cut} 0 0 0)` : side === 'up' ? `inset(0 0 ${cut} 0)` : side === 'left' ? `inset(0 ${cut} 0 0)` : `inset(0 0 0 ${cut})`
     this.lies = { x0: x, y0: y, x1: x + w, y1: y + h, tip: t.tip, tongue: t, open: s.t >= 1 }
   }
+  /** Does it still lie well? Something may have come under it, or the mouth has gone away. Whatever only swings by doesn't count. */
+  private look(s: Sheet, m: Mouth): void {
+    this.looked = 0; const { w, h } = s.block, far = !this.o.along && Math.hypot(m.x - this.from.x, m.y - this.from.y) > this.em * 3.5
+    const on = this.o.clear?.().keep.some(r => r.x0 < s.x + w && r.x1 > s.x && r.y0 < s.y + h && r.y1 > s.y) ?? false
+    this.bad = on && !this.stuck ? this.bad + 1 : 0
+    if (far || this.bad > 2) { this.again(s); this.stuck = !this.place!.free }
+  }
+  /** there is no place where it covers nothing, so it doesn't look for one again and again */
+  private stuck = false
   /** where the paper lies in this picture and where its tip is, for whoever checks that */
   lies: (Rect & { tip: Spot; tongue: Tongue; open: boolean }) | null = null
 

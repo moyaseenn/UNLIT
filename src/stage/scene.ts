@@ -259,21 +259,21 @@ export class Scene {
       const e = stage.editor, rows = e.code.split('\n').map((t, i) => (t.trim() ? e.box(i + 1) : null))
       for (const b of rows) if (b && b.y0 < p.text.y1) keep.push(b)
     } else if (this.hangs) keep.push(p.sign, p.says)
-    const answer = this.hangs ? null : host.answer?.()
+    const answer = host.answer?.()
     if (answer) keep.push(answer)
     if (who) keep.push(who.owner.face, who.you, who.lamp)
-    return { keep, spare: [...(who?.bodies ?? []).map(box => ({ box, price: 160 })), ...(host.names?.() ?? []).map(box => ({ box, price: 260 }))] }
+    return { keep, spare: [...(who?.bodies ?? []).map(box => ({ box, price: 420 })), ...(host.names?.() ?? []).map(box => ({ box, price: 260 }))] }
   }
   /** the whole picture, but for a bit of its edge */
   private get all(): Rect { const { w, h, u } = this.stage.plan; return { x0: u * 1.4, y0: u * 1.4, x1: w - u * 1.4, y1: h - u * 1.4 } }
 
   /** Glim talks. It jumps out of the lantern, lands and looks at you first. `clear`: what else has to stay free, for instance the answers to its question. */
   glim(text: string, clear: readonly Rect[] = []): void {
-    const { stage } = this, { flame } = stage, { keep, spare } = this.free(); let stands = 0, waits = 0
+    const { stage } = this, { flame } = stage; let stands = 0, waits = 0
     this.saying = { text, clear }
     stage.owner.hide()
     stage.glim.show(text, this.mouth, {
-      voice: 'glim', keep: [...keep, ...clear], spare, within: this.all, begins: () => flame.talk(text),
+      voice: 'glim', clear: () => { const { keep, spare } = this.free(); return { keep: [...keep, ...clear], spare } }, within: this.all, begins: () => flame.talk(text),
       ready: () => { stands = flame.shown ? stands + 1 : 0; return stands > 9 || ++waits > 300 }, // (whatever happens to the flame, nobody waits for a sentence forever)
     })
   }
@@ -296,7 +296,7 @@ export class Scene {
     this.heard = () => this.owner(text)
     const { stage } = this, { u, w, h } = stage.plan
     stage.glim.hide()
-    stage.owner.show(text, () => { const m = this.host.owner(); return m.y < h - u && m.x > u && m.x < w - u ? m : { x: Math.max(u * 6, Math.min(w - u * 6, m.x)), y: Math.min(m.y, h + u) } }, { voice: 'owner', within: this.all, ...this.free() })
+    stage.owner.show(text, () => { const m = this.host.owner(); return m.y < h - u && m.x > u && m.x < w - u ? m : { x: Math.max(u * 6, Math.min(w - u * 6, m.x)), y: Math.min(m.y, h + u) } }, { voice: 'owner', within: this.all, clear: () => this.free() })
   }
 
   /** what the owner or a guest said last, said again */
@@ -307,7 +307,7 @@ export class Scene {
     this.heard = () => this.guest(i, text)
     const { stage } = this, at = stage.nights.spot(i)
     stage.glim.hide()
-    if (at) stage.owner.show(text, at, { voice: 'owner', within: this.all, ...this.free() })
+    if (at) stage.owner.show(text, at, { voice: 'owner', within: this.all, clear: () => this.free() })
   }
 
   /** the sign with the code hangs there, or is on its way */

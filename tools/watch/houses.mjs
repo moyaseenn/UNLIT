@@ -60,7 +60,7 @@ const inPage = calm => {
     const scroller = e.view.scrollDOM.getBoundingClientRect()
     const lines = e.code.split('\n').map((text, i) => ({ text, i, b: text.trim() ? e.box(i + 1, text.length - text.trimStart().length) : null })).filter(l => l.b && l.b.y0 >= scroller.top - 2 && l.b.y1 <= scroller.bottom + 2)
     const over = []
-    for (const el of stage.el.querySelectorAll('.slip, .say, .machine, .scrap, .answer, .ticket, .keys button, .nights > *, .wire > *')) {
+    for (const el of [...stage.el.querySelectorAll('.slip, .machine, .scrap, .answer, .ticket, .keys button, .nights > *, .wire > *'), ...document.querySelectorAll('.says .say')]) {
       if (!show(el) || el.closest('.away') !== null && el.classList.contains('slip')) continue
       const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue
       over.push([el.className?.baseVal ?? el.className ?? el.tagName, r])
@@ -124,7 +124,7 @@ const inPage = calm => {
       x: w.body.x, y: w.body.y, on: !!w.body.on, level: g.book.level(id), island: w.island.id,
       prompts, tickets, answer: !!answer && !answer.readOnly, guess: !!guess && !guess.readOnly,
       code: st.editor.code, holes: st.editor.filled.length, fixed: st.editor.view.state.readOnly, focus: st.editor.view.hasFocus,
-      glim: st.glim.up ? st.glim.el.textContent : '', owner: st.owner.up ? st.owner.el.textContent : '',
+      glim: st.glim.up ? st.glim.text : '', owner: st.owner.up ? st.owner.text : '',
       machine: st.el.querySelector('.machine')?.hidden ? '' : st.el.querySelector('.machine')?.textContent ?? '',
       covered: !cover || st.el.classList.contains('away') || g.world.easel?.up > 0.02 ? [] : covered(st), // (a sign that is hauled up takes its code along)
     }

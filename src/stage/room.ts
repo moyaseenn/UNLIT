@@ -59,12 +59,14 @@ export function sideOf(b: Rect, m: Spot, letter: number): Side {
   return under > above ? 'down' : 'up'
 }
 
+/** How steeply the tongue may come to the mouth: nearly level, slanting, or steep, where there is hardly any room beside the face */
+export const BENDS = [0.3, 0.65, 1.3] as const
 /** How the tongue goes from this sheet to that mouth: from the front of whoever looks to a side, from under the chin or over the brow of somebody who looks at us, and never across the face. */
-export function tongue(b: Rect, m: Mouth, letter: number, side: Side = sideOf(b, m, letter)): Tongue {
+export function tongue(b: Rect, m: Mouth, letter: number, side: Side = sideOf(b, m, letter), bend: number = BENDS[0]): Tongue {
   const looks = m.looks ?? 0, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, flat = side === 'left' || side === 'right', front = Math.abs(looks) > 0.25 ? Math.sign(looks) : 0
   let way: Spot
   if (flat) way = unit(front || (side === 'right' ? -1 : 1), clamp((cy - m.y) / (letter * 8), -0.35, 0.35))
-  else way = front ? unit(front, side === 'down' ? -0.62 : 0.62) : unit(clamp((cx - m.x) / (letter * 6), -1, 1) || 0.4, side === 'down' ? -0.35 : 0.8)
+  else way = front ? unit(front, side === 'down' ? -bend : bend) : unit(clamp((cx - m.x) / (letter * 6), -1, 1) || 0.4, side === 'down' ? -bend : 0.5 + bend)
   const off = edge(m, way), tip = { x: m.x + way.x * off, y: m.y + way.y * off }
   // it leaves the paper a bit further on in the direction it came from, so it bends once and softly
   const far = flat ? Math.abs(tip.x - (side === 'left' ? b.x0 : b.x1)) : Math.abs(tip.y - (side === 'up' ? b.y0 : b.y1)), corner = letter * (flat ? 0.9 : 1.7), on = (v: number, lo: number, hi: number): number => clamp(v, Math.min(lo + corner, (lo + hi) / 2), Math.max(hi - corner, (lo + hi) / 2))
@@ -79,38 +81,42 @@ export function along(t: Tongue, q: number): Spot {
 }
 
 /** What a place costs, less is better. hit: how much of something that is never covered it would cover, in dots. limit: it stops counting when it costs more than that. */
-export function price(b: Rect, r: Room, limit = Infinity): { cost: number; hit: number } {
+export function price(b: Rect, r: Room, limit = Infinity): { cost: number; hit: number; bend: number } {
   const { mouth: m, letter } = r, w = b.x1 - b.x0, h = b.y1 - b.y0, size = w * h, looks = m.looks ?? 0
   // how far the paper is from the mouth. The tongue needs a little way, and every step more is one too many
   const dx = m.x - clamp(m.x, b.x0, b.x1), dy = m.y - clamp(m.y, b.y0, b.y1), far = Math.hypot(dx, dy) / letter
   let cost = Math.max(0, 2.2 - far) * 45 + Math.max(0, far - 2.8) * 11 + (Math.abs(m.x - (b.x0 + b.x1) / 2) / letter) * 0.7, hit = 0
   if (Math.abs(looks) > 0.25 && ((b.x0 + b.x1) / 2 - m.x) * looks < 0) cost += 14 // behind somebody's back
-  if (b.y0 > m.y) cost += 10 // words come out of a mouth and go up
+  if (b.y0 > m.y) cost += 24 // words come out of a mouth and go up
   cost += Math.abs(Math.log(w / h / 3.4)) * 7
   if (r.was) cost += (Math.hypot(b.x0 - r.was.x, b.y0 - r.was.y) / letter) * 0.6
-  if (cost >= limit) return { cost, hit }
+  if (cost >= limit) return { cost, hit, bend: BENDS[0] }
   for (const k of r.keep) { const near = over(b, grown(k, letter * 0.75)); if (near) { hit += over(b, k); cost += (near / size) * 900 } } // some air round everything
   if (hit) cost += 1e5 + (hit / size) * 1e5
   for (const s of r.spare ?? []) cost += (over(b, s.box) / size) * s.price
-  if (cost >= limit) return { cost, hit }
-  // what the tongue would cross
-  const t = tongue(b, m, letter), h2 = m.head
-  for (let i = 1; i < 12; i++) {
-    const p = along(t, i / 12)
-    for (const k of r.keep) if (inside(p, k) && !inside(t.tip, k)) { cost += 26; break }
-    if (h2 && i > 2 && Math.hypot(p.x - h2.x, p.y - h2.y) < h2.r) cost += 24
+  if (cost >= limit) return { cost, hit, bend: BENDS[0] }
+  // what the tongue would cross, coming one way or the other
+  const h2 = m.head; let least = Infinity, bend: number = BENDS[0]
+  for (const k of BENDS) {
+    const t = tongue(b, m, letter, undefined, k); let more = (k - BENDS[0]) * 6
+    for (let i = 1; i < 12; i++) {
+      const p = along(t, i / 12)
+      for (const q of r.keep) if (inside(p, q) && !inside(t.tip, q)) { more += 26; break }
+      if (h2 && i > 1 && Math.hypot(p.x - h2.x, p.y - h2.y) < h2.r * 1.12) more += 40
+    }
+    if (more < least) { least = more; bend = k }
   }
-  return { cost, hit }
+  return { cost: cost + least, hit, bend }
 }
 
-export interface Found extends Rect { /** false when something that is never covered had to be covered after all */ free: boolean; /** which of the sizes */ size: number; cost: number }
+export interface Found extends Rect { /** false when something that is never covered had to be covered after all */ free: boolean; /** which of the sizes */ size: number; /** how steeply its tongue comes to the mouth */ bend: number; cost: number }
 /** The best place and the best shape of the paper: first with big steps, then round the best few with small ones. */
 export function room(r: Room): Found {
   const { within: a, letter } = r, step = letter * 1.7
-  let best: Found = { x0: a.x0, y0: a.y0, x1: a.x0 + r.sizes[0]!.w, y1: a.y0 + r.sizes[0]!.h, free: false, size: 0, cost: Infinity }
+  let best: Found = { x0: a.x0, y0: a.y0, x1: a.x0 + r.sizes[0]!.w, y1: a.y0 + r.sizes[0]!.h, free: false, size: 0, bend: BENDS[0], cost: Infinity }
   r.sizes.forEach(({ w, h }, size) => {
     const X = Math.max(a.x0, a.x1 - w), Y = Math.max(a.y0, a.y1 - h), top: Found[] = []
-    const at = (x: number, y: number, limit: number): Found | null => { const b = { x0: clamp(x, a.x0, X), y0: clamp(y, a.y0, Y), x1: 0, y1: 0 }; b.x1 = b.x0 + w; b.y1 = b.y0 + h; const p = price(b, r, limit); return p.cost < limit ? { ...b, free: !p.hit, size, cost: p.cost } : null }
+    const at = (x: number, y: number, limit: number): Found | null => { const b = { x0: clamp(x, a.x0, X), y0: clamp(y, a.y0, Y), x1: 0, y1: 0 }; b.x1 = b.x0 + w; b.y1 = b.y0 + h; const p = price(b, r, limit); return p.cost < limit ? { ...b, free: !p.hit, size, bend: p.bend, cost: p.cost } : null }
     const nx = Math.max(1, Math.ceil((X - a.x0) / step)), ny = Math.max(1, Math.ceil((Y - a.y0) / step))
     for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) { const f = at(a.x0 + ((X - a.x0) * i) / nx, a.y0 + ((Y - a.y0) * j) / ny, top[3]?.cost ?? Infinity); if (f) { top.push(f); top.sort((p, q) => p.cost - q.cost); top.length = Math.min(4, top.length) } }
     for (const from of top) {

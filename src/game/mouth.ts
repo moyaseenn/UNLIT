@@ -38,10 +38,14 @@ export function faces(w: World, but?: Folk): Rect[] {
   if (w.kid.group.visible) all.push(around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2))
   return all.filter(seen)
 }
-/** Every lamp in the picture that is alight or could be: over doors, on posts, the ones of the sign, and the lantern in our hand. */
+/** Every lamp in the picture that is alight or could be: over doors, on posts, the ones of the sign, and the lantern in our hand. And what a house itself wants to keep free. */
 export function lamps(w: World, at: number): Rect[] {
   const out: Rect[] = [], l = w.kid.light
-  for (let i = at - 1; i <= at + 1; i++) for (const q of w.places[i]?.notes.lamps ?? []) out.push(around(w, q.p, 0.4, 0.42, 0.3))
+  for (let i = at - 1; i <= at + 1; i++) {
+    const n = w.places[i]?.notes; if (!n) continue
+    for (const q of n.halos) out.push(around(w, q.p, 0.2 * q.size, 0.3 * q.size, 0.26 * q.size))
+    for (const c of n.clear) { const p = c.map(q => w.project(q)), x = p.map(q => q.x), y = p.map(q => q.y); out.push({ x0: Math.min(...x), y0: Math.min(...y), x1: Math.max(...x), y1: Math.max(...y) }) }
+  }
   for (const q of w.sign?.lamps ?? []) out.push(around(w, q.p, 0.1, 0.12, 0.05))
   if (w.kid.group.visible) out.push(around(w, [l.x, l.y, l.z], 0.2, 0.28, 0.24))
   return out.filter(seen)

@@ -17,6 +17,8 @@ export class Notes {
   smoke: { p: V3; zone: number; size: number }[] = []
   /** soft light and soft dark that lie over the painted things (render/paint/veil.ts) */
   veils: Veil[] = []
+  /** what nobody's words may cover, besides its lamps with a halo and its name: words it's built from, a lamp that is a piece of its own. The corners of a box, in the world */
+  clear: V3[][] = []
 }
 
 /** Pushes a ball in and out a little, so its edge is a row of petals. */
