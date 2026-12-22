@@ -70,6 +70,12 @@ export class Flyer implements Moth {
     // it wants the light: whoever is too far off comes back
     ay += clamp((L.y + this.high * (1 - 0.6 * calm) - this.y) * 7 - this.vy * 1.4, -7, 8) * power
     const ring = 0.95 - 0.35 * calm, will = 9 * clamp((d - ring) / 1.1, 0, 1.6 + c * 0.5); ax += ux * will; ay += uy * will; az += uz * will
+    // while somebody reads or writes it stays behind her, deeper in the picture than every face, and never past the lantern to where the board hangs
+    if (calm > 0 && air.face) {
+      const o = air.out, deep = (this.x - air.face.x) * o.x + (this.z - air.face.z) * o.z + 0.42, gx = L.x - air.face.x, gz = L.z - air.face.z, inOut = gx * o.x + gz * o.z, ex = gx - o.x * inOut, ez = gz - o.z * inOut, e = Math.hypot(ex, ez) || 1, past = ((this.x - L.x) * ex + (this.z - L.z) * ez) / e - 0.12
+      if (deep > 0) { const f = calm * (38 * Math.min(deep, 0.8) + 3 * Math.max(0, this.vx * o.x + this.vz * o.z)); ax -= o.x * f; az -= o.z * f }
+      if (past > 0) { const f = (calm * (34 * Math.min(past, 0.8) + 3 * Math.max(0, (this.vx * ex + this.vz * ez) / e))) / e; ax -= ex * f; az -= ez * f }
+    }
     // the front of the houses, and her face: it turns away early
     if (air.wall) { const q = (this.x - air.wall.x) * air.out.x + (this.z - air.wall.z) * air.out.z, f = 26 * soft(0.42, 0.12, q); ax += air.out.x * f; az += air.out.z * f }
     if (air.face) { const fx = this.x - air.face.x, fy = this.y - air.face.y, fz = this.z - air.face.z, before = Math.max(0, fx * air.out.x + fz * air.out.z), px = fx - air.out.x * before, pz = fz - air.out.z * before, r = Math.hypot(px, fy, pz) || 1e-3, f = 34 * soft(0.62, 0.3, r) / r; ax += px * f; ay += fy * f; az += pz * f }
