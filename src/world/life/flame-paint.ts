@@ -127,7 +127,7 @@ export function card(ink: Ink): { solid: Mesh; edge: Mesh; u: Uniforms; dispose(
     uBody: { value: new Vector4(1, 0.3, 0, 0) }, uFlow: { value: new Vector4(0, 1, 0, 1) }, uHead: { value: new Vector4(0, 0, 1, 0) }, uEyes: { value: new Vector4(1, 1, 0, 0) }, uLids: { value: new Vector4() }, uMouth: { value: new Vector4(0, 1, 1, 1) }, uMore: { value: new Vector4(1, 1, 0, 1) }, uBits: { value: new Vector4(1, 1, 1, 0) },
   }, u: Uniforms = { tNoise: ink.shared.tNoise!, uTanY: ink.shared.uTanY!, uResY: ink.shared.uResY!, ...own }
   const make = (edge: boolean): Mesh => {
-    const m = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG(edge), side: DoubleSide, uniforms: u, ...(edge ? { transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor } : {}) }))
+    const m = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG(edge), side: DoubleSide, forceSinglePass: true, uniforms: u, ...(edge ? { transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor } : {}) }))
     m.frustumCulled = false; m.userData.noShadow = true; m.renderOrder = edge ? 6 : 0; return m
   }
   const solid = make(false), edge = make(true)

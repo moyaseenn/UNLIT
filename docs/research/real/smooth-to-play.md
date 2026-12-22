@@ -75,7 +75,17 @@ The first jump of the game is 1.8 m, on to HELLO, and somebody new taps the key.
 
 **No rubbish.** Little throw-away lists in every picture have to be swept up now and then, and nobody can say when or how long that takes ([web.dev](https://web.dev/articles/speed-static-mem-pools)). What runs in every picture makes none.
 
-**Finer or coarser** (`src/render/pace.ts`) changes the size of the picture, and today some of its steps also build every shader again, in the middle of a run. They're all built while the title is up, and it never changes while she's in the air.
+**Finer or coarser** (`src/render/pace.ts`) changes the size of the picture, and until December 22 some of its steps also built every shader again, in the middle of a run. Now they're all built while the title is up, and it never changes while she's in the air.
+
+### What we do since December 22
+
+**Shaders** (`src/render/warm.ts`). The town has 48 of them, in three ways to draw. The browser builds them beside the page while the title is up, and each is drawn with once, one triangle into a picture four dots wide with the same two colours and depth as the real one. A change from one way to another is 0 to 7 ms of our own work, it was 3.4 to 4.7 s on a processor four times slower. `node tools/watch/shaders.mjs dist/UNLIT.html` starts, runs through the town and draws in every way there is: not one shader is built after the title.
+
+**How finely it draws** follows from the card, not from the clock. `EXT_disjoint_timer_query_webgl2` says how many milliseconds the card worked on a picture (one in four gets asked, the answer comes a few pictures later and nothing waits for it). Every rung of the ladder has a price per million dots, measured on this Mac, so one answer says what all the others would cost. It takes the finest one that needs less than 76 percent of a picture and goes back at 88. On a processor four times slower the card gives the same answer, so a slow processor alone doesn't make the picture coarser. Where the card says nothing it goes by the clock, more carefully. The next start begins where the last one ended. On a screen with 120 pictures a second it takes an even 60 when 120 is too much, because an uneven 80 looks worse than both.
+
+**Sounds** are made by the helper and never on the way of a picture. What isn't there yet comes a moment later or, if it's small, not at all. Opening the sound took 0.25 s with the first key (10 s on a full Mac), now it opens while the page is still dark and only starts with the key.
+
+**Rubbish.** Her scarf and cape alone made 3 MB of it in every picture and were the biggest single piece of work in one (4.5 ms on a processor four times slower). They're written without throw-away lists now, and move the same to within a third of a millimetre after 400 steps in a storm. Every bone of everybody comes out exactly the same in a third of the time.
 
 ## Not found
 

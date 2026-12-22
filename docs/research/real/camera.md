@@ -61,6 +61,8 @@ Measured in the game itself, with real keys and the clock pushed on picture by p
 | Up a lit house | 14.7, 9.9 | 854, 39 | 56,000, 400 |
 | To a door, into the program and out | 14.4, 17.6 | 851, 58 | 53,000, 540 |
 
+The fall with the lift in the opening is a view of its own: from 80 m away down to her in 1.15 s, exactly as long as she falls and lands, so one sees her come down with it, and the whole name over the roofs goes dark first (Mo, played, had asked for both). A closer look at a door or at two people stays as it was while she jumps on the spot, and lets go only after a quarter of a second on the ground or 1.1 s in the air.
+
 In that fall she was out of the picture for 24 pictures, now for none: the camera has to be as fast as she is there. The way into a program is 10 m in 1.05 s, and because it starts and ends without a jolt it's a little quicker in the middle. At 30 and at 144 pictures a second the numbers are the same (at 144 the last column is about twice as high, because three pictures share five steps). Most of the old jerk was one line, `near += (closer - near) * dt * 1.9`: next to somebody the camera set off at 13 m/s in a single picture.
 
 ## Dizzy

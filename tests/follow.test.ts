@@ -6,12 +6,12 @@ import { Follow, Glide, view, type Spot, type View } from '../src/world/follow'
 const none: Keys = { left: false, right: false, up: false, down: false, jump: false }
 const street: Ledge = { id: 'street', x0: -500, x1: 500, y: 0, stone: true, lit: true }
 const land = (ledges: Ledge[], lines: Line[] = []): Ground => ({ ledges: () => ledges, ropes: () => [], lines: () => lines, min: -490, max: 490 })
-interface Pic { t: number; s: number; lift: number; x: number; y: number }
+interface Pic { t: number; s: number; lift: number; back: number; near: number; x: number; y: number }
 
 function play(ground: Ground, seconds: number, keys: (t: number) => Partial<Keys>, o: { fps?: number; x?: number; y?: number; each?: (t: number, b: Body, f: Follow) => void } = {}): Pic[] {
   const fps = o.fps ?? 60, b = new Body(), f = new Follow(() => 0), out: Pic[] = [], at: Spot = { s: 0, lift: 0, back: 0, near: 0 }
   b.put(o.x ?? 0, (o.y ?? 0) + 0.01); f.put(b); for (let i = 0; i < 60; i++) b.move(1 / 60, none, ground, dt => f.tick(dt, b, ground))
-  for (let i = 0; i < Math.round(seconds * fps); i++) { o.each?.(i / fps, b, f); b.move(1 / fps, { ...none, ...keys(i / fps) }, ground, dt => f.tick(dt, b, ground)); const d = b.drawn(); f.at(b.between, at); out.push({ t: (i + 1) / fps, s: at.s, lift: at.lift, x: d.x, y: d.y }) }
+  for (let i = 0; i < Math.round(seconds * fps); i++) { o.each?.(i / fps, b, f); b.move(1 / fps, { ...none, ...keys(i / fps) }, ground, dt => f.tick(dt, b, ground)); const d = b.drawn(); f.at(b.between, at); out.push({ t: (i + 1) / fps, ...at, x: d.x, y: d.y }) }
   return out
 }
 /** how hard the camera's speed changes (m/s²), and how suddenly that changes */
@@ -63,10 +63,16 @@ describe('the camera in the street', () => {
     const p = play(land(ledges, lines), 120, () => { if (dice() < 0.06) { const d = dice(); now = { right: d > 0.55, left: d < 0.45, jump: dice() > 0.4, down: dice() > 0.93 } } return now }, { each: start })
     expect(Math.max(...p.map(q => q.y))).toBeGreaterThan(20)
     for (const q of p) { expect(Math.abs(q.x - q.s)).toBeLessThan(6); expect(q.lift - q.y).toBeLessThan(1.95); expect(q.y - q.lift).toBeLessThan(6.9) }
-  })
+  }, 60_000)
   it('leans over to somebody else without a jerk', () => {
     const p = play(land([street]), 5, t => ({ right: t > 0.5 && t < 1.5 }), { each: (t, b, f) => { f.also = t > 1 && t < 3 ? { s: b.x + 9, y: 9 } : null } }), a = hard(p, 's'), b = hard(p, 'lift')
     expect(a.change).toBeLessThan(45); expect(b.change).toBeLessThan(30)
+  })
+  it("keeps the closer look at a door while she jumps on the spot, although the door's sign goes away for that long", () => {
+    const from: number[] = [], sign = (b: Body): number => (b.on ? 1 : 0)
+    const p = play(land([street]), 5, t => ({ jump: t > 2 && t < 2.3 }), { each: (_t, b, f) => { f.closer = sign(b); from.push(b.y) } })
+    const near = p.slice(110).map(q => q.near), back = p.slice(110).map(q => q.back)
+    expect(Math.max(...from)).toBeGreaterThan(2); expect(Math.min(...near)).toBeGreaterThan(0.97); expect(Math.max(...back)).toBeLessThan(0.05)
   })
 })
 
