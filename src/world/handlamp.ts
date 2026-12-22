@@ -6,7 +6,7 @@
  * It hangs from a hand the way anything hangs: its weight pulls it under the hand, so it stays behind when the hand sets off, swings through
  * when it stops, and the wind has it a little. Nobody animates that.
  */
-import { Group, Mesh, Vector3, Vector4 } from 'three'
+import { Group, Mesh, Vector2, Vector3, Vector4 } from 'three'
 import { BREEZE, gust } from '../physics/wind'
 import { haloMesh, type HaloMesh } from './extras'
 import { cord } from './fronts/tower/forms'
@@ -116,7 +116,7 @@ export class HandLamp {
     this.handle.rotation.x = rests ? 1.95 : 0
     g.rotation.set(-this.out, yawAt(s), this.side, 'YXZ'); g.updateMatrixWorld(true)
     this.flame.set(0, -FLAME, 0).applyMatrix4(g.matrixWorld)
-    if (this.since !== null) { this.since += dt; this.shine(this.bright(this.since) * (1 + 0.025 * Math.sin(this.since * 7.3) + 0.02 * Math.sin(this.since * 11.9 + 1))) }
+    if (this.since !== null) { this.since += dt; this.shine(this.bright(this.since)); if (this.burning) (this.w.ink.shared.uBurns!.value as Vector2).y = 1 + 0.03 * Math.sin(this.since * 2.9 + 0.7 * Math.sin(this.since * 1.13)) } // (a reach that wobbles makes the border of the light jump, so only the brightness breathes)
     const p = this.flame; this.lamp.p[0] = p.x; this.lamp.p[1] = p.y; this.lamp.p[2] = p.z; this.lamp.s = s
     const c = this.halo.geometry.getAttribute('aC'); for (let q = 0; q < 4; q++) c.setXYZW(q, p.x, p.y, p.z, 99); c.needsUpdate = true
   }
