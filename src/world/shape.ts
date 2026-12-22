@@ -247,6 +247,8 @@ function stand(shape: Shape, board: Board, at: number): Block[] {
   return blocks
 }
 
+/** A line stays in one piece as long as its letters are this wide, in metres. */
+const WHOLE = 0.42
 /** One line of letters: from which row of the answer, and from which letter of it to which. */
 interface Line { row: number; from: number; to: number }
 /**
@@ -261,6 +263,7 @@ export function broken(rows: readonly (readonly Cell[])[], wide: number, most: (
     const cols = Math.max(1, ...lines.map(l => l.to - l.from)), h = Math.min(most(lines.length), Math.min(1.5, wide / cols) * 1.35), w = Math.min(wide / cols, h * 0.92)
     // one more line has to be worth it
     if (!best || w > best.w * (lines.length > best.lines.length ? 1.25 : 1)) best = { lines, w, h }
+    if (lines.length === rows.length && best.w >= WHOLE) return best // two lines on the sign are two lines on the wall, or somebody who has just learned what a line is counts three
   }
   if (best) return best
   const h = Math.min(most(rows.length), 1.5), w = Math.min(wide / longest, h * 0.92)
