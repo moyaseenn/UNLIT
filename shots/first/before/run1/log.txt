@@ -1,0 +1,38 @@
+--- 0.0s wait 6000
+000 0.0s pier-1 x-4.4 y2.6 on s0 SCENE push 35fps | note: Play | note: Play together
+001 2.4s pier-1 x-4.4 y2.6 on s0 SCENE push 28fps | note: Play | note: Play together
+--- 6.5s key Enter
+--- 14.3s wait 3000
+002 3.5s pier-1 x0.4 y2.6 on s0 SCENE push 2fps | 
+--- 17.6s down ArrowRight
+--- 21.5s wait 9000
+003 16.0s pier-1 x3.5 y2.6 on s0 SCENE 27fps | 
+004 22.0s pier-1 x5.3 y2.6 on s0 SCENE 18fps | 
+005 23.0s pier-2 x-2.2 y2.6 on s1 SCENE 58fps | 
+006 24.0s pier-2 x3.9 y2.6 on s1 SCENE 60fps | 
+007 25.0s pier-3 x-0.7 y2.6 on s2 SCENE 60fps | 
+008 26.0s pier-3 x5 y2.6 on s2 SCENE 60fps | 
+009 27.1s pier-4 x0.5 y2.6 on s3 SCENE 58fps | 
+010 28.1s pier-4 x5.7 y2.6 on s3 SCENE 58fps | 
+011 29.1s pier-5 x-0.3 y2.8 on lift4 SCENE 58fps | 
+012 30.2s pier-5 x4.8 y2.6 on s4 SCENE 60fps | 
+--- 30.5s up ArrowRight
+--- 30.5s wait 1500
+013 31.2s pier-5 x4.8 y2.6 on s4 SCENE 60fps | hint: ←the lift
+--- 32.1s down ArrowRight
+--- 32.2s wait 9000
+014 32.2s pier-5 x4.8 y2.6 on s4 SCENE 60fps | hint: ←the lift
+015 33.5s pier-5 x4.8 y2.6 on s4 SCENE 60fps | hint: ←the lift
+016 34.6s pier-5 x4.8 y2.6 on s4 SCENE 60fps | hint: ←the lift
+017 35.6s pier-5 x4.8 y2.6 on s4 SCENE 60fps | hint: ←the lift
+018 36.6s pier-5 x4.8 y2.6 on s4 SCENE 60fps | hint: ←the lift
+019 37.6s pier-5 x4.8 y2.6 on s4 SCENE 60fps | hint: ←the lift
+020 38.6s pier-5 x4.8 y2.6 on s4 SCENE 60fps | hint: ←the lift
+021 39.7s pier-5 x4.8 y2.6 on s4 SCENE 60fps | hint: ←the lift
+022 40.7s pier-5 x4.8 y2.6 on s4 SCENE 60fps | hint: ←the lift
+--- 41.2s up ArrowRight
+--- 41.2s wait 5000
+023 41.7s pier-5 x4.8 y2.6 on s4 SCENE 60fps | hint: ←the lift
+024 42.7s pier-5 x4.8 y2.6 on s4 SCENE 60fps | hint: ←the lift
+025 43.7s pier-5 x4.8 y2.6 on s4 SCENE 60fps | hint: ←the lift
+026 44.7s pier-5 x4.8 y2.6 on s4 SCENE 60fps | hint: ←the lift

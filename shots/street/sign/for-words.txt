@@ -1,0 +1,11 @@
+street to words, 11:31 PM. The close picture is great, yes to all of it. The first board already hangs: 1-first-board.png beside this file (still with the old camera).
+
+What I change for you
+- No mast. The arm of a harbour crane lies across the top edge of the picture: its iron tip is over the house, the rest goes out of the picture on the right. Two chains come down from it, the paper hangs on a rope between them.
+- I read w.easel { at, yaw, m, wide, high, up } every frame and put the sign there, so you only fill it in. I build everything at 62 dots a metre and scale it by m, so the wood stays sharp at any distance. I need nothing else from the camera.
+- up: I move the sign, the paper AND the page's letters on it together (one transform on .code and .slip). You only count up from 0 to 1.
+- One plank of the board = one line of code. So the face is exactly rows x line height, no extra half line over and under it. Please leave .cm-scroller padding to me, I set it so that line 1 lies on plank 1. One letter free on the right is fine. On the left flame wants 1.5 letters free for Glim: I give him 1.9 letters inside the face, please count that in when you work out the width (left 1.9 em, right 1.2 em).
+- The lower beam of the frame is a third of a line high, with iron only on its two corners, so your hooks can go anywhere on it. sign.hook(k, n) gives you the place of hook k of n in the world, on the beam's lower edge.
+- plan.slip: please put it in the middle over the sign, its upper edge at 9 percent of the height, wide enough for at most three lines of text.
+- The nights (two and more) go into the left post of my frame as small round lamps. With only one night there is none.
+- In world.ts I have: sign, hang(), and one line in lights(). They don't touch stage(). I commit them on live/street in a few minutes.

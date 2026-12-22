@@ -1,0 +1,88 @@
+--- 0.0s until game.input.free
+--- 2.1s down ArrowRight
+--- 7.3s until game.world.body.x > game.world.lot(4).s - 1.4
+000 0.0s pier-1 x3.6 y2.6 on s0 SCENE 4fps | 
+001 9.5s pier-2 x1.1 y2.6 on s1 SCENE 33fps | 
+002 10.9s pier-4 x-5.9 y2.6 on e2 SCENE 59fps | 
+003 14.0s pier-4 x-1 y2.6 on s3 SCENE 55fps | 
+004 15.0s pier-5 x-6 y2.6 on f3 SCENE 60fps | 
+005 16.1s pier-5 x-1.6 y2.8 on lift4 SCENE 57fps | 
+--- 16.7s up ArrowRight
+--- 16.9s until !game.scene
+006 17.1s pier-5 x1.2 y7.6 on lift4 SCENE 58fps | 
+007 18.6s pier-5 x1.2 y8.9 on lift4 SCENE 58fps | 
+008 19.7s pier-5 x1.2 y13.5 on lift4 SCENE 58fps | 
+009 20.7s pier-5 x1.2 y13.9 on lift4 SCENE push 60fps | 
+010 21.8s pier-5 x1.2 y13.9 on lift4 SCENE push 60fps | 
+011 22.8s pier-5 x1.2 y13.9 on lift4 SCENE push 60fps | 
+012 23.9s pier-5 x1.2 y13.9 on lift4 SCENE push 57fps | 
+013 25.2s pier-5 x1.2 y13.9 on lift4 SCENE push 51fps | 
+014 26.3s pier-5 x1.2 y13.9 on lift4 SCENE push 51fps | 
+015 27.5s pier-5 x1.2 y13.9 on lift4 SCENE push 58fps | 
+016 28.5s pier-5 x1.2 y13.9 on lift4 SCENE push 59fps | 
+017 29.5s pier-5 x1.2 y13.6 on - SCENE 58fps | 
+018 30.6s pier-5 x1.2 y2.6 on s4 SCENE push 60fps | 
+--- 32.6s down ArrowRight
+--- 32.6s until game.busy
+019 31.7s pier-5 x2.4 y2.6 on s4 56fps | map-key: M Map
+020 32.9s pier-5 x5.5 y2.6 on s4 52fps | map-key: M Map
+021 33.9s 65-strings x-1.6 y3.1 on s5 54fps | map-key: M Map
+--- 34.9s up ArrowRight
+--- 34.9s wait 6000
+022 34.9s 65-strings x3.7 y3.1 on s5 CODE 57fps | 
+023 36.0s 65-strings x3.7 y3.1 on s5 CODE 27fps | say: Say something. Anything. The ships might still be listening. Over.
+024 37.0s 65-strings x3.7 y3.1 on s5 CODE 27fps | say: Say something. Anything. The ships might still be listening. Over. | say: I am Glim. I say whatever is between the quotes.
+025 38.0s 65-strings x3.7 y3.1 on s5 CODE 59fps | say: Say something. Anything. The ships might still be listening. Over. | say: I am Glim. I say whatever is between the quotes.
+026 39.0s 65-strings x3.7 y3.1 on s5 CODE 55fps | say: Say something. Anything. The ships might still be listening. Over. | say: I am Glim. I say whatever is between the quotes.
+027 40.0s 65-strings x3.7 y3.1 on s5 CODE 58fps | say: Say something. Anything. The ships might still be listening. Over. | say: I am Glim. I say whatever is between the quotes.
+--- 40.9s type hi
+--- 41.2s key Enter
+--- 41.4s wait 9000
+028 41.1s 65-strings x3.7 y3.1 on s5 CODE 57fps | 
+029 42.1s 65-strings x3.7 y3.1 on s5 CODE 60fps | say: First word out of this harbour since the moths. Over.
+030 43.1s 65-strings x3.7 y3.1 on s5 CODE 58fps | say: First word out of this harbour since the moths. Over.
+031 44.1s 65-strings x3.7 y3.1 on s5 CODE 56fps | say: First word out of this harbour since the moths. Over.
+032 45.1s 65-strings x3.7 y3.1 on s5 CODE 60fps | say: First word out of this harbour since the moths. Over.
+033 46.1s 65-strings x3.7 y3.1 on s5 CODE 57fps | say: First word out of this harbour since the moths. Over.
+034 47.1s 65-strings x3.7 y3.1 on s5 SCENE 58fps | 
+035 48.2s 65-strings x3.7 y3.1 on s5 SCENE 52fps | 
+--- 50.8s until !game.busy
+036 49.4s 65-strings x3.7 y3.1 on s5 SCENE 55fps | 
+--- 51.3s wait 9000
+037 51.3s 65-strings x3.7 y3.1 on s5 SCENE 55fps | 
+038 52.4s 65-strings x3.7 y3.1 on s5 SCENE 54fps | 
+039 53.4s 65-strings x3.7 y3.1 on s5 SCENE 56fps | 
+040 54.4s 65-strings x3.7 y3.1 on s5 SCENE 54fps | 
+041 55.4s 65-strings x3.7 y3.1 on s5 SCENE 54fps | 
+042 56.9s 65-strings x3.7 y3.1 on s5 SCENE 51fps | 
+--- 60.3s down ArrowLeft
+--- 62.6s wait 1200
+--- 65.9s up ArrowLeft
+--- 69.1s wait 2500
+043 59.4s pier-3 x-2.3 y2.6 on s2 SCENE 57fps | 
+--- 72.0s down ArrowRight
+--- 73.5s wait 600
+044 69.8s pier-3 x0.6 y2.6 on s2 SCENE 55fps | 
+--- 74.2s down ArrowUp
+--- 74.2s wait 400
+045 73.8s pier-3 x1.1 y2.6 on s2 SCENE push 51fps | 
+--- 74.7s up ArrowUp
+--- 74.7s up ArrowRight
+--- 74.8s wait 25000
+046 74.8s pier-3 x1.1 y2.6 on s2 SCENE push 61fps | 
+047 75.9s pier-3 x1.1 y2.6 on s2 SCENE push 60fps | 
+048 76.9s pier-3 x1.1 y2.6 on s2 SCENE push 60fps | 
+049 78.0s pier-3 x1.1 y2.6 on s2 SCENE push 60fps | 
+050 79.0s pier-3 x1.1 y2.6 on s2 SCENE push 60fps | 
+051 81.5s pier-3 x1.1 y2.6 on s2 56fps | map-key: M Map
+052 84.0s pier-3 x1.1 y2.6 on s2 59fps | map-key: M Map
+053 85.8s pier-3 x1.1 y2.6 on s2 59fps | map-key: M Map
+054 87.9s pier-3 x1.1 y2.6 on s2 57fps | map-key: M Map
+055 90.2s pier-3 x1.1 y2.6 on s2 60fps | map-key: M Map
+056 91.2s pier-3 x1.1 y2.6 on s2 57fps | map-key: M Map
+057 92.2s pier-3 x1.1 y2.6 on s2 57fps | map-key: M Map
+058 93.2s pier-3 x1.1 y2.6 on s2 54fps | map-key: M Map
+059 94.6s pier-3 x1.1 y2.6 on s2 59fps | map-key: M Map
+060 96.7s pier-3 x1.1 y2.6 on s2 53fps | map-key: M Map
+061 98.0s pier-3 x1.1 y2.6 on s2 60fps | map-key: M Map
+062 99.0s pier-3 x1.1 y2.6 on s2 48fps | map-key: M Map

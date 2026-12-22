@@ -1,0 +1,74 @@
+--- 0.0s wait 3500
+000 0.0s pier-1 x-4.4 y2.6 on s0 SCENE push 12fps | note: Play | note: Play together
+001 1.1s pier-1 x-4.4 y2.6 on s0 SCENE push 12fps | note: Play | note: Play together
+002 2.1s pier-1 x-4.4 y2.6 on s0 SCENE push 56fps | note: Play | note: Play together
+003 3.1s pier-1 x-4.4 y2.6 on s0 SCENE push 51fps | note: Play | note: Play together
+--- 3.5s key Enter
+--- 7.4s wait 2000
+004 4.1s pier-1 x-1.2 y2.6 on s0 SCENE push 17fps | 
+005 8.0s pier-1 x0.8 y2.6 on s0 SCENE push 17fps | 
+006 9.0s pier-1 x5.7 y2.6 on s0 SCENE push 54fps | 
+--- 9.6s until game.input.free && !game.titling
+--- 9.6s down ArrowRight
+--- 9.6s until game.world.body.x > game.world.lot(4).s - 1.4
+007 10.0s pier-2 x-1.1 y2.6 on s1 SCENE 60fps | 
+008 11.0s pier-2 x5.4 y2.6 on s1 SCENE 60fps | 
+009 12.0s pier-3 x2.5 y2.6 on s2 SCENE 60fps | 
+010 13.0s pier-3 x5.6 y2.6 on s2 SCENE 60fps | 
+011 14.3s pier-4 x2.9 y2.6 on s3 SCENE 60fps | 
+--- 16.3s up ArrowRight
+012 15.3s pier-5 x-0.5 y2.8 on lift4 SCENE 60fps | 
+--- 16.4s wait 24000
+013 16.5s pier-5 x0 y4.6 on lift4 SCENE 57fps | 
+014 17.5s pier-5 x0 y7.5 on lift4 SCENE 59fps | 
+015 18.5s pier-5 x0 y10.2 on lift4 SCENE 59fps | 
+016 19.5s pier-5 x0 y13.8 on lift4 SCENE 60fps | 
+017 20.5s pier-5 x0 y13.9 on lift4 SCENE push 60fps | 
+018 21.5s pier-5 x0 y13.9 on lift4 SCENE push 60fps | 
+019 22.5s pier-5 x0 y13.9 on lift4 SCENE push 60fps | 
+020 23.5s pier-5 x0 y13.9 on lift4 SCENE push 59fps | 
+021 24.9s pier-5 x0 y13.9 on lift4 SCENE push 59fps | 
+022 26.4s pier-5 x0 y13.9 on lift4 SCENE push 59fps | 
+023 27.4s pier-5 x0 y13.9 on lift4 SCENE push 60fps | 
+024 28.4s pier-5 x0 y13.9 on lift4 SCENE push 60fps | 
+025 29.7s pier-5 x0 y4.7 on - SCENE 60fps | 
+026 30.7s pier-5 x0 y2.6 on s4 SCENE push 58fps | 
+027 31.7s pier-5 x0 y2.6 on s4 60fps | map-key: M Map
+028 32.7s pier-5 x0 y2.6 on s4 52fps | map-key: M Map
+029 33.7s pier-5 x0 y2.6 on s4 60fps | map-key: M Map
+030 34.7s pier-5 x0 y2.6 on s4 60fps | map-key: M Map
+031 35.7s pier-5 x0 y2.6 on s4 60fps | map-key: M Map
+032 36.7s pier-5 x0 y2.6 on s4 60fps | map-key: M Map
+033 37.8s pier-5 x0 y2.6 on s4 60fps | map-key: M Map
+034 38.8s pier-5 x0 y2.6 on s4 60fps | map-key: M Map
+035 39.8s pier-5 x0 y2.6 on s4 60fps | map-key: M Map
+--- 40.5s until !game.scene
+--- 40.6s wait 12000
+036 40.8s pier-5 x0 y2.6 on s4 60fps | map-key: M Map
+037 41.8s pier-5 x0 y2.6 on s4 60fps | map-key: M Map
+038 42.8s pier-5 x0 y2.6 on s4 58fps | map-key: M Map
+039 44.1s pier-5 x0 y2.6 on s4 60fps | map-key: M Map
+040 45.7s pier-5 x0 y2.6 on s4 47fps | map-key: M Map
+041 48.7s pier-5 x0 y2.6 on s4 54fps | map-key: M Map
+042 50.0s pier-5 x0 y2.6 on s4 60fps | map-key: M Map
+--- 52.7s down ArrowRight
+043 51.6s pier-5 x0 y2.6 on s4 59fps | map-key: M Map
+--- 52.7s until game.world.body.x > game.world.lot(5).s - 6
+044 52.7s pier-5 x5.3 y2.6 on s4 60fps | map-key: M Map
+--- 53.8s up ArrowRight
+--- 53.8s wait 2500
+045 53.7s 65-strings x-5.7 y3 on f4 58fps | map-key: M Map
+046 54.7s 65-strings x-5.7 y3 on f4 58fps | map-key: M Map
+047 55.7s 65-strings x-5.7 y3 on f4 60fps | map-key: M Map
+--- 56.4s down ArrowRight
+--- 56.5s until game.busy
+048 56.7s 65-strings x-2.9 y3.1 on s5 60fps | map-key: M Map
+--- 57.8s up ArrowRight
+--- 57.8s wait 7000
+049 57.8s 65-strings x3.3 y3.1 on s5 push CODE 60fps | 
+050 58.8s 65-strings x3.6 y3.1 on s5 CODE 56fps | say: Say something. Anything. The ships might still be listening. Over.
+051 59.8s 65-strings x3.6 y3.1 on s5 CODE 31fps | say: Say something. Anything. The ships might still be listening. Over. | say: I am Glim. I say whatever is between the quotes.
+052 60.9s 65-strings x3.6 y3.1 on s5 CODE 59fps | say: Say something. Anything. The ships might still be listening. Over. | say: I am Glim. I say whatever is between the quotes.
+053 62.0s 65-strings x3.6 y3.1 on s5 CODE 60fps | say: Say something. Anything. The ships might still be listening. Over. | say: I am Glim. I say whatever is between the quotes.
+054 63.0s 65-strings x3.6 y3.1 on s5 CODE 52fps | say: Say something. Anything. The ships might still be listening. Over. | say: I am Glim. I say whatever is between the quotes.
+055 64.0s 65-strings x3.6 y3.1 on s5 CODE 52fps | say: Say something. Anything. The ships might still be listening. Over. | say: I am Glim. I say whatever is between the quotes.
