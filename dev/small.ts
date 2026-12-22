@@ -4,8 +4,9 @@ import { Ink } from '../src/render/ink'
 import { Glyphs } from '../src/render/glyphs'
 import { paint } from '../src/render/paint/colours'
 import { loadPaint } from '../src/render/paint/load'
-import { cord, wood } from '../src/world/fronts/tower/forms'
-import { lathe, moved, shift, Shape } from '../src/world/fronts/tower/kit'
+import { wood } from '../src/world/fronts/tower/forms'
+import { lathe, moved, Shape } from '../src/world/fronts/tower/kit'
+import { CM, TURN, clothesPeg, strands } from '../src/world/hung'
 import type { V2, V3 } from '../src/world/pen'
 import { prop } from '../src/world/prop'
 import { dressed } from '../src/world/scrap'
@@ -39,8 +40,11 @@ function key(wide: number): Shape {
 }
 const RULES: Record<string, Rule> = {
   key: [q.get('key') ?? 'bone plaster', { wear: 0.55, lines: 0.35, ink: 1.6 }], board: ['#33264a board', { wear: 0.6, lines: 0.5, ink: 1.6 }], stick: ['dark planks', { wear: 0.6, lines: 0.6, ink: 1.25 }],
-  nail: ['#c79a58 metal', { wear: 0.35, lines: 0, ink: 1.1 }], rope: ['hemp rope', { wear: 0.3, lines: 0.5, ink: 0.72 }],
+  plank: ['#c98549 board', { wear: 0.5, lines: 0.7, ink: 1.5 }], rod: ['iron metal', { wear: 0.5, lines: 0.3, ink: 1.2 }], nail: ['#c79a58 metal', { wear: 0.35, lines: 0, ink: 1.1 }], rope: ['hemp rope', { wear: 0.3, lines: 0.5, ink: 1.1 }],
 }
+
+/** what the lathe turned lies on its side */
+const turned = (S: Shape): Shape => moved(S, ([x, y, z]): V3 => [y, -x, z])
 
 /** a sheet of paper as it lies at rest: its corners, its back in another number, its torn edge paler than the rest */
 function lay(geo: BufferGeometry, flat: readonly Point[]): void {
@@ -59,7 +63,7 @@ function overlay(d: Uint8ClampedArray): void {
 /** wide, high: how much of it the picture shows, in its own measure. dots: of the picture in one of that. */
 /** lamp: where it hangs, and how far it reaches: up on the left, higher for wood, so it doesn't mirror in its paint */
 /** over: only what the brush does to it, as light and dark with nothing in between, so it can lie on a paper of any colour and any shape (src/stage/paper.ts) */
-interface Thing { name: string; wide: number; high: number; dots: number; lamp?: [number, number, number, number]; over?: true; draw(g: Group): void }
+interface Thing { name: string; wide: number; high: number; dots: number; lamp?: [number, number, number, number]; over?: true; /** the page lays it end to end, so nothing is cut off at its ends */ tile?: true; draw(g: Group): void }
 const things: Thing[] = [
   { name: 'key', wide: 3.3, high: 1.42, dots: 96, draw: g => { prop(w, g, 11, RULES, put => put('key', 'key', key(3))); g.rotation.x = -0.5 } },
   { name: 'board', wide: 7.3, high: 1.3, dots: 110, draw: g => prop(w, g, 21, RULES, put => {
@@ -67,13 +71,18 @@ const things: Thing[] = [
     for (const [i, [x, y]] of ([[-3.28, 0.3], [-3.3, -0.31], [3.29, 0.28], [3.27, -0.3]] as V2[]).entries()) put('nail' + i, 'nail', moved(lathe([[0.105, 0], [0.1, 0.05], [0.055, 0.09], [0, 0.1]], 10), ([a, b, c]): V3 => [x + a, y - c, b + 0.08]))
   }) },
   { name: 'stick', wide: 0.6, high: 2.6, dots: 110, draw: g => prop(w, g, 31, RULES, put => put('stick', 'stick', wood([[0.02, 1.6, 0], [0, 0.6, 0], [0.02, -0.4, 0], [0, -1.6, 0]], 0.3, 0.2, Z, { seed: 'stick', edge: 0.05, crooked: 0.02 }))) },
+  // a board of the sign, small: how it could look is painted on it. And the bare rod of an empty line
+  { name: 'plank', wide: 4.5, high: 1.24, dots: 96, draw: g => prop(w, g, 51, RULES, put => put('plank', 'plank', wood([-2.1, -1, 0.1, 1.2, 2.1].map((x): V3 => [x, 0, 0]), 1.0, 0.16, Z, { seed: 'little', m: 4, edge: 0.05, chip: 0.06, crooked: 0.02, nicks: [[0.05, -1, 0.05, 0.03], [0.93, 1, 0.05, 0.03]] })))
+  { name: 'rod', wide: 4.5, high: 0.34, dots: 96, draw: g => prop(w, g, 53, RULES, put => put('rod', 'rod', turned(lathe([[0, -2.12], [0.07, -2.1], [0.075, -1.9], [0.07, 0], [0.075, 1.9], [0.07, 2.1], [0, 2.12]], 12)))) },
+  // two turns of the rope the papers of the title hang on, and one of their pegs as it sits on a sheet, seen from in front of it
+  { name: 'rope', wide: TURN * 2, high: 0.2, dots: 330, tile: true, lamp: [-2.4, 6, 5, 26], draw: g => prop(w, g, 57, RULES, put => put('rope', 'rope', strands())) },
+  { name: 'peg', wide: 2.4 * CM, high: 8.6 * CM, dots: 150, lamp: [-2.4, 6, 5, 26], draw: g => { const one = new Group(); clothesPeg(w, one, 0, 0, -20, -3, 61); one.position.y = -2.7 * CM; g.add(one) } },
   { name: 'leaf', wide: 6.4, high: 4.4, dots: 80, lamp: [-5, 7, 9, 60], over: true, draw: g => { const c = sheet({ wide: 9, high: 6.6, top: 3.5, fold: 0, pegs: [], roll: [1, 0.05], thick: 0.03, seed: 41 }), geo = dressed(c.uv.map(v => v * 0.34), c.idx, 91, 26, 2) as BufferGeometry /* strokes of a broad brush, so words can stand on them */; lay(geo, c.flat); const m = new Mesh(geo, w.paint!.solid); m.frustumCulled = false; g.add(m) } },
   { name: 'paper', wide: 5.5, high: 2.15, dots: 100, lamp: [-2.6, 4.4, 7.4, 34], draw: g => {
     const c = sheet({ wide: 5, high: 1.7, top: 0.85, fold: 0.35, pegs: [], roll: [1, 0.55], thick: 0.03, seed: 77 }), geo = dressed(c.uv, c.idx, 91, 26, 2) as BufferGeometry; lay(geo, c.flat)
     const dark = new Mesh(shades([{ x: 2.5 - 0.47, y: -0.85 + 0.47, w: 0.5, h: 0.11, turn: Math.PI / 4, k: 0.36 }], c.height, 0.03), shadeMat()); dark.renderOrder = 4; const m = new Mesh(geo, w.paint!.solid); m.frustumCulled = dark.frustumCulled = false; g.add(m, dark)
   } },
 ]
-void cord; void shift
 
 for (const z of ink.zones) z.set(0, 0, 0, 1e4); for (const s of ink.spans) s.set(-1e6, 1e6, 1e4, 0)
 const all = document.getElementById('all')!, made: Record<string, HTMLCanvasElement> = {}
@@ -88,7 +97,7 @@ for (const t of things) {
   for (let i = 0; i < out.data.length; i += 4) { const a = 255 - Math.max(0, ...[0, 1, 2].map(c => white.data[i + c]! - black.data[i + c]!)); out.data[i + 3] = a; for (let c = 0; c < 3; c++) out.data[i + c] = a ? Math.min(255, (black.data[i + c]! * 255) / a) : 0 }
   if (t.over) overlay(out.data)
   // cut off everything around it, so that the page can count from its own edge
-  let x0 = pw, y0 = ph, x1 = 0, y1 = 0; if (t.over) { x0 = y0 = 0; x1 = pw; y1 = ph } else for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) if (out.data[(y * pw + x) * 4 + 3]! > 24) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1) }
+  let x0 = pw, y0 = ph, x1 = 0, y1 = 0; if (t.over || t.tile) { x0 = y0 = 0; x1 = pw; y1 = ph } else for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) if (out.data[(y * pw + x) * 4 + 3]! > 24) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1) }
   const o = document.createElement('canvas'); o.width = x1 - x0; o.height = y1 - y0; o.getContext('2d')!.putImageData(out, -x0, -y0); o.title = `${t.name} ${o.width} x ${o.height}`; all.append(o); made[t.name] = o
 }
 Object.assign(window, { made: (name: string) => made[name]!.toDataURL('image/webp', 0.92), names: things.map(t => t.name), ready: true })
