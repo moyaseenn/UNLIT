@@ -21,7 +21,7 @@ import { lay, type Spot } from './lay'
 import type { Written } from '../world/writing'
 import { written } from './written'
 import { Fold } from './fold'
-import { CHAIN, FACE, LETTER, letters, LINE, plan, TIGHT, whole, type Need, type Plan, type Rect } from './plan'
+import { CHAIN, FACE, LETTER, letters, LINE, NUMBERS, plan, TIGHT, whole, type Need, type Plan, type Rect } from './plan'
 import type { Keep } from './room'
 import { Say } from './say'
 import { Wire } from './wire'
@@ -107,6 +107,7 @@ export class Stage {
     this.glim = new Say(this.el)
     this.aside = new Say(this.el)
     this.el.append(this.keys.el)
+    this.keys.onBoard = () => { if (this.big && this.scrapEl) this.pin() } // with the hands off the code there are more keys, and a note makes room for them
     this.fit()
   }
 
@@ -157,7 +158,7 @@ export class Stage {
   board(): Boarding {
     const size = this.codeSize(), { text } = this.plan, s = this.slip, row = size * this.line, high = text.y1 - text.y0, rows = this.rows(size)
     return {
-      x: text.x0, y: text.y0, wide: text.x1 - text.x0, high, size, row, left: size * FACE.left, letter: size * LETTER, rows, top: (high - rows * row) / 2,
+      x: text.x0, y: text.y0, wide: text.x1 - text.x0, high, size, row, left: size * (FACE.left + (this.big ? NUMBERS.wide : 0)), letter: size * LETTER, rows, top: (high - rows * row) / 2,
       paper: s.hidden || !this.job || s.classList.contains('away') ? null : { x: s.offsetLeft, y: s.offsetTop, wide: s.offsetWidth, high: s.offsetHeight },
     }
   }
@@ -321,6 +322,8 @@ export class Stage {
     for (const s of [this.glim, this.owner]) { const b = s.up ? s.el.getBoundingClientRect() : null; if (b && b.left < n.right && b.right > n.left && b.top < n.bottom && b.bottom > n.top) s.hide() }
   }
 
+  private keysAt(): Rect { const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = this.keys.el; return { x0: x, y0: y, x1: x + w, y1: y + h } }
+
   /** What a note never covers: everybody's face and the lantern, and then what the town shows for this program. */
   clear?: () => { faces: Rect[]; things: Rect[] }
 
@@ -356,7 +359,7 @@ export class Stage {
       if (!beside) {
         put(Math.min(b.wide - u * 2, code ? code * u * 1.4 + u * 34 : u * 60), true, corner)
         if (el.offsetHeight > under) {
-          const { faces, things } = this.clear?.() ?? { faces: [], things: [] }, sizes = [1, 0.93, 0.86, 0.8, 0.74]
+          const free = this.clear?.() ?? { faces: [], things: [] }, { things } = free, faces = [...free.faces, this.keysAt()], sizes = [1, 0.93, 0.86, 0.8, 0.74]
           const lies = (all: Rect[], bottom: number): boolean => { const y1 = h - bottom, y0 = y1 - el.offsetHeight, x1 = front.x0 + el.offsetWidth; return !all.some(f => f.x0 < x1 + u && f.x1 > front.x0 - u && f.y0 < y1 + u && f.y1 > y0 - u) }
           const over = (size: number, bottom = u): void => put(front.x1 - front.x0, true, { left: front.x0, bottom }, size)
           const low = sizes.some(size => { over(size); return lies(faces, u) })

@@ -73,6 +73,8 @@ export const LINE = 1.62
 export const TIGHT = 1.5
 /** Bare wood left and right of the code, in sizes of a letter: Glim stands on the left. */
 export const FACE = { left: 1.9, right: 1.2 }
+/** A whole program has the number of every line painted left of Glim, because what goes wrong gets told with it. So much more wood is there then, and a number is so much smaller than the code. */
+export const NUMBERS = { wide: 1.5, size: 0.78 }
 /** Bare wood over the first line, and just as much under the last one. On top of the words of a single line there is room for Glim. */
 const air = (lines: number): number => (lines < 2 ? 1.2 : 0.8)
 /** the frame round the face, in sizes of a letter */
@@ -170,7 +172,7 @@ function site(w: number, h: number, u: number, edge: number): Plan {
 
 /** Letters of a whole program: so big that its longest version fits, and never too small to read. If somebody needs more lines than that, it scrolls. */
 export function whole(p: Plan, lines: number, cols: number): number {
-  const wide = (p.text.x1 - p.text.x0) / (cols * LETTER + FACE.left + FACE.right), tall = (p.text.y1 - p.text.y0) / (lines * TIGHT + 0.8)
+  const wide = (p.text.x1 - p.text.x0) / (cols * LETTER + NUMBERS.wide + FACE.left + FACE.right), tall = (p.text.y1 - p.text.y0) / (lines * TIGHT + 0.8)
   return Math.max(12.5, Math.min(p.code, wide, Math.max(16.5, tall)))
 }
 

@@ -35,6 +35,7 @@
 /* a whole program: only whole lines are ever seen, with as much bare wood over them as under them */
 .stage.wide .code .cm-editor { margin-top: var(--over); height: var(--high); }
 .stage.wide .code .cm-scroller { line-height: 1.5; padding: 0; }
+.stage.wide .code .cm-content { padding-left: 3.4em; } /* FACE.left and NUMBERS.wide in plan.ts */
 .code .cm-content { padding: 0 1em 0 1.9em; color: var(--bone); caret-color: transparent; font-weight: 700; z-index: 1; }
 .code .cm-line { padding: 0; }
 /* where you write: one short stroke with a flat brush, thicker in the middle and a little crooked */

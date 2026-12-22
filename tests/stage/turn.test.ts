@@ -43,6 +43,15 @@ describe('a line in the wrong place', () => {
     expect(shifts('if a:\n    print(1)\n    n = n - 1\nelse:\n    print(3)\n    n = n - 1', turns(1, 2, 3)).filter(s => s.line === 3)).toEqual([])
   })
 
+  it('a question that is asked too late', () => {
+    const code = 'if rain:\n    print("Take the umbrella.")\nelif rain and hours < 6:\n    print("Bed.")\nelse:\n    print("Boats.")\nprint(1)', walked = turns(1, 2, 7)
+    const s = shifts(code, walked).find(x => x.way === 'below')!
+    expect([s.line, s.head]).toEqual([3, 1])
+    expect(s.code).toBe('if rain and hours < 6:\n    print("Bed.")\nelif rain:\n    print("Take the umbrella.")\nelse:\n    print("Boats.")\nprint(1)')
+    expect(tell(code, s, walked).say).toBe('Line 3 never got its turn. Line 1 got a yes first, and after a yes I skip the rest.')
+    expect(tell(code, s, turns(1, 3, 6, 7)).say).toBe('When line 1 gets a yes, I never come as far as line 3.')
+  })
+
   it('a function nobody calls', () => {
     expect(idleTurn('def moved(note):\n    return note + 1\nprint(3)')!.say).toBe('Line 1 teaches me `moved`, and no line ever calls it. So nothing in it happened.')
     expect(idleTurn('def moved(note):\n    return note + 1\nprint(moved(3))')).toBeNull()
@@ -50,6 +59,7 @@ describe('a line in the wrong place', () => {
 
   it('a long night gives its first words away, a short one keeps them', () => {
     expect(together('He looked at the sky and left it at that.', 'Line 6 never got its turn.')).toBe('He looked at the sky and left it at that. Line 6 never got its turn.')
+    expect(together('He says the same at 11 and at 5. Those are two different moods.', 'Line 8 never got its turn. Line 6 got a yes first, and after a yes I skip the rest.')).toBe('He says the same at 11 and at 5. Line 8 never got its turn. Line 6 got a yes first, and after a yes I skip the rest.')
     expect(together('The highest one is 10, above 9. It put up stairs all the same.', 'Line 11 says `return` inside the `for` on line 8, so I was gone after the first round.')).toBe('It put up stairs all the same. Line 11 says `return` inside the `for` on line 8, so I was gone after the first round.')
   })
 })
