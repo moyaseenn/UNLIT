@@ -380,3 +380,9 @@ And the cap is 82 percent now, not 80.
 > Our progress can never get lost, also not when the game gets a new version. My sister plays on her own laptop, I think it's an HP and not a Mac, so it has to run smooth there too, even if it's slower. Write one short page on how she gets the game and how we play together.
 >
 > Everything else stays the same, and nothing that's already good gets worse.
+
+## 26. Tuesday, December 22, 2026, about 11:45 AM (a picture and one line, typed)
+
+> is that supposed to be there if not fix eveyr problen like this
+
+The picture (`docs/pictures/mo/pictures/26-bubble-corner.webp`): Marisol at The Crane says "This way. Come to my lamp." The bubble stands right beside Marisol, and where its tail meets the upper left corner a small square piece of paper sticks out with a black edge around it. Circled in the first picture, an arrow in the second.
