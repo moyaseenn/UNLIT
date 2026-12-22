@@ -170,6 +170,8 @@ export class Say {
     const home = el.offsetParent?.getBoundingClientRect(); el.dataset.held = ''; el.style.opacity = '0'
     this.slip = { el, x: home?.left ?? 0, y: home?.top ?? 0, h: el.offsetHeight, at: { x: el.offsetLeft, y: el.offsetTop } }; if (this.up) this.find(true)
   }
+  /** What stands on the slip has become longer. If it doesn't fit there any more, the paper moves over together with it. */
+  grown(): void { if (this.slip) { this.slip.h = this.slip.el.offsetHeight; if (this.up) this.find(false) } }
   /** The answer goes along to the next paper, because that says something about it. */
   private carries(el: HTMLElement): void {
     const { left, top, right, bottom } = el.getBoundingClientRect(); el.style.opacity = ''
@@ -220,12 +222,16 @@ export class Say {
   private find(fresh: boolean): void {
     const em = letterSize(), mouth = this.at()
     if (em !== this.em) { this.em = em; this.blocks = this.cuts(this.text, em) }
-    const hangs = this.slip ? this.slip.h : 0, sizes = hangs ? this.blocks.map(b => ({ ...b, h: b.h + hangs })) : this.blocks // (a slip needs room too)
+    // a slip needs room too, and it may be wider than its paper
+    const hangs = this.slip?.h ?? 0, wide = this.slip?.el.offsetWidth ?? 0, beside = (b: Block): number => Math.max(0, (wide - b.w) / 2), sizes = hangs ? this.blocks.map(b => ({ ...b, w: b.w + beside(b) * 2, h: b.h + hangs })) : this.blocks
     let { found: best, on } = this.best(sizes, mouth, this.place && { x: this.place.x0, y: this.place.y0 }, !fresh && this.o.along && now?.by === this && !now.shut && now.turn === this.turn ? now.side : null)
     // words that jump about are hard to read, so it stays where it is as long as that's nearly as good
     const old = this.place, size = old && this.blocks[old.size]
-    if (!fresh && old && size && Math.abs(old.x1 - old.x0 - size.w) < 1 && old.x1 <= innerWidth - EDGE && old.y1 <= innerHeight - EDGE) { const p = price(old, on); if (!p.hit && p.cost < best.cost + 45) best = { ...old, free: true, bend: p.bend, lean: p.lean, cost: p.cost } }
-    this.place = best; this.from = { x: mouth.x, y: mouth.y }; this.looked = this.bad = 0
+    if (!fresh && old && size && Math.abs(old.x1 - old.x0 - size.w) < 1) {
+      const more = beside(size), all = { ...old, x0: old.x0 - more, x1: old.x1 + more, y1: old.y0 + size.h + hangs }, p = price(all, on)
+      if (!p.hit && p.cost < best.cost + 45 && all.x0 >= EDGE && all.x1 <= innerWidth - EDGE && all.y1 <= innerHeight - EDGE) best = { ...all, free: true, bend: p.bend, lean: p.lean, cost: p.cost }
+    }
+    const more = beside(this.blocks[best.size]!); this.place = { ...best, x0: best.x0 + more, x1: best.x1 - more }; this.from = { x: mouth.x, y: mouth.y }; this.looked = this.bad = 0
   }
 
   /** Is this other words, or a place so far from there that it has to be hung up anew? */
@@ -280,7 +286,7 @@ export class Say {
     this.lies = { x0: x, y0: y, x1: x + w, y1: y + h, tip: t.tip, tongue: t, open: s.t >= 1 }
     if (this.slip) {
       // it hangs beside the tongue when that comes out below, and else in the middle
-      const { el } = this.slip, wide = el.offsetWidth, at = side !== 'down' ? x + (w - wide) / 2 : t.root.x > x + w / 2 ? x + em * 0.6 : x + w - wide - em * 0.6
+      const { el } = this.slip, wide = el.offsetWidth, at = side !== 'down' || wide > w - em * 1.2 ? x + (w - wide) / 2 : t.root.x > x + w / 2 ? x + em * 0.6 : x + w - wide - em * 0.6
       const to = { x: at - this.slip.x, y: y + h - em * 0.3 - this.slip.y }, { moves } = this.slip
       if (!moves) { this.slip.at = to; el.style.opacity = open.toFixed(3) }
       // while the old paper rolls up it hangs still, and while the new one rolls out it slides under it
