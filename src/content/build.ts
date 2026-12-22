@@ -39,8 +39,8 @@ export interface Broken {
   says: string
 }
 
-/** Null when it holds. */
-export type Test = (run: Run, code: string) => Promise<Broken | null>
+/** Null when it holds. `at` is the slice being written, 0 the first: an old wish has to leave room for what came after it. */
+export type Test = (run: Run, code: string, at: number) => Promise<Broken | null>
 
 export interface Wish {
   /** in the owner's own words, at most 16 */
@@ -50,10 +50,27 @@ export interface Wish {
   test: Test
 }
 
+/** Before anything is written: one night worked out by hand, and the player types what will come out. */
+export interface Guess {
+  /** the values that hang there while they think */
+  night: Record<string, Json>
+  /** the owner asks, at most 18 words */
+  asks: string
+  /** what counts as right, letter for letter apart from capitals and spaces */
+  want: string[]
+  /** the same sum done aloud, for whoever got it wrong. At most 22 words */
+  walk: string
+  /** what really came, read off their own program once it runs on that night */
+  came(ran: Ran): Json | undefined
+}
+
 /** One piece of the program, about a quarter of an hour. */
 export interface Slice {
   /** the owner, when this piece comes up. At most 14 words */
   ask: string
+  guess: Guess
+  /** the light of an earlier house where the same idea was written, by its draft: '65-conditions/floor2'. Their own program from there is a better hint than anything we could say */
+  from: { step: string; idea: string }
   wishes: Wish[]
   /** wishes from before, by their number from 1, that the owner no longer wants kept */
   drops?: number[]
@@ -76,8 +93,8 @@ export interface BuildPlan {
   /** about how many lines the finished program has */
   lines: number
   uses: Uses
-  /** the values hanging there: what each one is, and where it can be turned to. The first is tonight's */
-  given: Record<string, { is: string; turns: Json[] }>
+  /** the values hanging there: what each one is, what it is tonight, and where it can be turned to, from the least to the most */
+  given: Record<string, { is: string; tonight: Json; turns: Json[] }>
   arrive: string
   slices: Slice[]
   /** once it works, the owner wants something different */

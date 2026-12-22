@@ -168,14 +168,14 @@ export class Scene {
     return this.host.engine.demo(it.mode, it.code, check ?? (this.spec.folder ? { call: this.spec.folder } : undefined))
   }
 
-  /** Does it hold? If not, the night that shows it: a wrong answer, or an error. */
-  async holds(test: Test, always: Night['values'] = {}): Promise<Broken | Stopped | null> {
+  /** Does it hold? If not, the night that shows it: a wrong answer, or an error. `at` is the piece of a whole program being written. */
+  async holds(test: Test, always: Night['values'] = {}, at = 0): Promise<Broken | Stopped | null> {
     try {
       return await test(async (night): Promise<Ran> => {
         const r = await this.run(night, always)
         if (r.error) throw new Stopped(night, r)
         return { out: r.out, lines: linesOf(r.out), names: held(before(night, always), r.trace, this.spec.lang) }
-      }, this.stage.editor.code)
+      }, this.stage.editor.code, at)
     } catch (e) {
       if (e instanceof Stopped) return e
       throw e

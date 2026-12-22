@@ -8,6 +8,8 @@ import { readdirSync } from 'node:fs'
 import { slicesOf, wishesAt, type BuildPlan } from '../../src/content/build.ts'
 import { broken, runs, sleep } from './live.mts'
 import { houses } from './maps.mts'
+import { lastBefore } from './shown.mts'
+import { road } from '../../src/content/path.ts'
 
 const args = process.argv.slice(2)
 const loud = args.includes('--say')
@@ -40,6 +42,8 @@ for (const b of builds) {
     for (const id of street.street.build.uses) if (!(id in b.uses)) no(`the map says it needs ${id}, but uses doesn't`)
   }
   text(b.arrive, 'arrive', 14)
+  for (const [n, g] of Object.entries(b.given)) if (!g.turns.some(t => t === g.tonight)) no(`${n} is ${JSON.stringify(g.tonight)} tonight, and nobody can turn it to that`)
+  const last = lastBefore(b.id), all = road.flatMap(d => d.lessons), hasStep = (step: string): boolean => { const [house, light] = step.split('/'); return /^(floor[012]|beacon)$/.test(light ?? '') && all.indexOf(house!) >= 0 && all.indexOf(house!) <= all.indexOf(last) }
   text(b.lit, 'lit', 12)
   const slices = slicesOf(b)
   let before: string[] = []
@@ -47,6 +51,17 @@ for (const b of builds) {
     where = `${b.id} ${i === slices.length - 1 ? 'change' : `slice ${i + 1}`}`
     text(s.ask, 'ask', 14)
     text(s.done, 'done', 12)
+    text(s.guess.asks, 'guess', 20)
+    text(s.guess.walk, 'guess walk', 24)
+    text(s.from.idea, 'from', 12)
+    if (!hasStep(s.from.step)) no(`from points at ${s.from.step}, which isn't on the road before this build`)
+    for (const n of Object.keys(s.guess.night)) if (!(n in b.given)) no(`the guess hangs up ${n}, which isn't one of the given things`)
+    for (const [k, a] of s.answers.entries()) {
+      let came: unknown
+      const r = await broken(async run => { came = s.guess.came(await run({ values: { ...Object.fromEntries(Object.entries(b.given).map(([n, g]) => [n, g.tonight])), ...s.guess.night } })); return null }, a, i)
+      const flat = (x: unknown): string => String(x).toLowerCase().replace(/\s+/g, '')
+      if (r || !s.guess.want.map(flat).includes(flat(came))) no(`answer ${k + 1} gives ${JSON.stringify(came)} on the night of the guess, wanted ${s.guess.want.join(' or ')}${r ? `: ${r.says}` : ''}`)
+    }
     s.help.forEach((h, k) => text(h, `help ${k + 1}`, 34))
     for (const w of s.wishes) {
       text(w.says, 'wish', 18)
@@ -56,11 +71,11 @@ for (const b of builds) {
     if (new Set(s.answers).size < 2) no('two answers that are the same')
     for (const [k, a] of s.answers.entries())
       for (const w of now) {
-        const r = await broken(w.wish.test, a)
+        const r = await broken(w.wish.test, a, i)
         if (r) no(`answer ${k + 1} breaks wish ${w.no} on ${JSON.stringify(r.night.values ?? {})}: ${r.says}`)
       }
     for (const [k, a] of before.entries()) {
-      const left = await Promise.all(now.filter(w => w.fresh).map(w => broken(w.wish.test, a)))
+      const left = await Promise.all(now.filter(w => w.fresh).map(w => broken(w.wish.test, a, i)))
       if (!left.some(Boolean)) no(`answer ${k + 1} of the slice before does this one already`)
     }
     for (const w of s.wrong) {
@@ -70,7 +85,7 @@ for (const b of builds) {
         no(`a wrong program points at wish ${w.wish}, which isn't there`)
         continue
       }
-      const r = await broken(wish.wish.test, w.code)
+      const r = await broken(wish.wish.test, w.code, i)
       if (!r) no(`wish ${w.wish} doesn't notice a program that ${w.slip}`)
       else {
         text(r.says, `what wish ${w.wish} says`, 22)

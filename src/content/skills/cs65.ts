@@ -96,10 +96,10 @@ const quay: Street = {
     },
   ],
   build: {
-    id: 'build-65-1', title: 'The Parrot Who Judges You', lines: 20,
-    job: 'A parrot on the quay says out loud what it thinks of your evening. Three values are set at the top: how many biscuits you ate, how many hours you slept, and whether it is raining. The program works out one mood number from them, picks one of at least four moods from it, and says three lines: a greeting with one of the numbers in it and a squawk between quote marks, a verdict, and one piece of advice that depends on two of the three values together. The edges between the moods are written down in a note, and before the first run you write on paper what it will say.',
-    toy: 'A loud parrot on a post by the water. The three values are dials on its perch, and it says your lines. Your sister turns the dials and tries to get the mood she has not heard yet. The same file runs on her own laptop with the three values at the top.',
-    uses: ['65.print.marks', '65.name.good', '65.name.stays', '65.prog.whole', '65.prog.expect', '65.prog.comma', '65.prog.comment', '65.bug.hunt', '65.bool.range', '65.if.chain', '65.if.nest'],
+    id: 'build-65-1', title: 'The Parrot Who Judges You', lines: 17,
+    job: 'A parrot in a cage as tall as a house says out loud what it thinks of your evening. Three things hang there: how many biscuits you ate, how many hours you slept, and whether it is raining. The program works out one mood number from them, picks one of four opinions from it, and says four lines: a hello, the number of biscuits, the opinion, and one piece of advice that depends on two of the three things together. Before each piece you work out one evening by hand and say what will come out. When it runs, one group of people must never hear the two bad opinions.',
+    toy: 'The parrot stays on his anchor in the street and says your lines to whoever walks by, with the biscuits you take out of the tin, the hours you were gone, and the rain that falls. Your sister tries to get the opinion she has not heard yet.',
+    uses: ['65.name.good', '65.name.stays', '65.prog.whole', '65.prog.expect', '65.bool.range', '65.bool.join', '65.if.chain'],
   },
 }
 
