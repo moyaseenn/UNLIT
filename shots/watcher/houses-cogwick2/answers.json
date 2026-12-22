@@ -1,0 +1,425 @@
+{
+ "67-division": {
+  "name": "The Weighbridge",
+  "steps": {
+   "floor0": {
+    "kind": "toy",
+    "answers": [
+     "System.out.println(tonnes / cart);\nSystem.out.println(tonnes % cart);",
+     "int full = tonnes / cart;\nSystem.out.println(full);\nSystem.out.println(tonnes - full * cart);"
+    ],
+    "starter": "System.out.println();\nSystem.out.println();",
+    "any": false,
+    "mode": "body",
+    "nights": 5,
+    "holes": 2,
+    "fills": [
+     "tonnes / cart",
+     "tonnes % cart"
+    ],
+    "from": [
+     4,
+     0
+    ],
+    "to": [
+     10,
+     1
+    ]
+   },
+   "floor1": {
+    "kind": "carry",
+    "answers": [
+     "System.out.println((double) load / wheels);",
+     "double each = load;\nSystem.out.println(each / wheels);",
+     "System.out.println(1.0 * load / wheels);"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "body",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   },
+   "floor2": {
+    "kind": "set",
+    "answers": [
+     "System.out.println((people + most - 1) / most);",
+     "System.out.println((int) Math.ceil((double) people / most));",
+     "int full = people / most;\nint rest = people % most;\nSystem.out.println(full + (rest + most - 1) / most);"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "body",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "\"1\""
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "int cargo = front + back - empty;\nSystem.out.println(cargo / 1000);\nSystem.out.println(cargo % 1000);\nSystem.out.println((double) cargo / 1000);",
+     "double cargo = front + back - empty;\nint tonnes = (front + back - empty) / 1000;\nSystem.out.println(tonnes);\nSystem.out.println(front + back - empty - tonnes * 1000);\nSystem.out.println(cargo / 1000);"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "body",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "67-decisions": {
+  "name": "The Signal Box",
+  "steps": {
+   "floor0": {
+    "kind": "toy",
+    "answers": [
+     "if (free == 0) {\n  System.out.println(\"STOP\");\n} else if (free == 1) {\n  System.out.println(\"SLOW\");\n} else {\n  System.out.println(\"GO\");\n}",
+     "if (free >= 2) {\n  System.out.println(\"GO\");\n} else if (free > 0) {\n  System.out.println(\"SLOW\");\n} else {\n  System.out.println(\"STOP\");\n}"
+    ],
+    "starter": "if () {\n  System.out.println(\"STOP\");\n}  {\n  System.out.println(\"SLOW\");\n}  {\n  System.out.println(\"GO\");\n}",
+    "any": false,
+    "mode": "body",
+    "nights": 4,
+    "holes": 3,
+    "fills": [
+     "free == 0",
+     "else if (free == 1)",
+     "else"
+    ],
+    "from": [
+     2
+    ],
+    "to": [
+     4
+    ]
+   },
+   "floor1": {
+    "kind": "carry",
+    "answers": [
+     "if (sent.equals(heard)) {\n  System.out.println(\"CLEAR\");\n} else {\n  System.out.println(\"AGAIN\");\n}",
+     "if (!heard.equals(sent)) {\n  System.out.println(\"AGAIN\");\n} else {\n  System.out.println(\"CLEAR\");\n}"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "body",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   },
+   "floor2": {
+    "kind": "leap",
+    "answers": [
+     "if (every > 0 && tram % every == 0) {\n  System.out.println(\"FLAG\");\n} else {\n  System.out.println(\"PASS\");\n}",
+     "if (every == 0 || tram % every != 0) {\n  System.out.println(\"PASS\");\n} else {\n  System.out.println(\"FLAG\");\n}",
+     "if (every == 0) {\n  System.out.println(\"PASS\");\n} else if (tram % every == 0) {\n  System.out.println(\"FLAG\");\n} else {\n  System.out.println(\"PASS\");\n}"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "body",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "nobody here"
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "if (flag.equals(\"RED\") || tram >= -30 && tram <= 10) {\n  System.out.println(\"DOWN\");\n} else if (tram >= -60 && tram < -30) {\n  System.out.println(\"FALLING\");\n} else {\n  System.out.println(\"UP\");\n}",
+     "if (flag.equals(\"RED\")) {\n  System.out.println(\"DOWN\");\n} else if (tram < -60 || tram > 10) {\n  System.out.println(\"UP\");\n} else if (tram < -30) {\n  System.out.println(\"FALLING\");\n} else {\n  System.out.println(\"DOWN\");\n}"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "body",
+    "nights": 8,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "67-text": {
+  "name": "The Letter Press",
+  "steps": {
+   "floor0": {
+    "kind": "toy",
+    "answers": [
+     "for (int i = 0; i < word.length(); i++) {\n  System.out.println(word.charAt(i));\n}",
+     "int i = 0;\nwhile (i < word.length()) {\n  System.out.println(word.charAt(i));\n  i++;\n}",
+     "for (char c : word.toCharArray()) {\n  System.out.println(c);\n}"
+    ],
+    "starter": "for (int i = 0; ; i++) {\n  System.out.println();\n}",
+    "any": false,
+    "mode": "body",
+    "nights": 4,
+    "holes": 2,
+    "fills": [
+     "i < word.length()",
+     "word.charAt(i)"
+    ],
+    "from": [
+     0,
+     6
+    ],
+    "to": [
+     2,
+     4
+    ]
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "int gone = 0;\nfor (int i = 0; i < word.length(); i++) {\n  if (drawer.indexOf(word.charAt(i)) < 0) {\n    gone++;\n  }\n}\nSystem.out.println(gone);",
+     "int gone = 0;\nfor (int i = 0; i < word.length(); i++) {\n  if (drawer.indexOf(word.charAt(i)) == -1) {\n    gone = gone + 1;\n  }\n}\nSystem.out.println(gone);",
+     "int gone = 0;\nfor (char c : word.toCharArray()) {\n  if (!drawer.contains(\"\" + c)) {\n    gone++;\n  }\n}\nSystem.out.println(gone);"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "body",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "right": "0\n-1"
+   },
+   "floor2": {
+    "kind": "point",
+    "answers": [
+     "String big = word.toUpperCase();\nString line = \"\";\nfor (int i = big.length() - 1; i >= 0; i--) {\n  line = line + big.charAt(i);\n}\nSystem.out.println(line);",
+     "String line = \"\";\nfor (int i = 0; i < word.length(); i++) {\n  line = word.charAt(i) + line;\n}\nSystem.out.println(line.toUpperCase());",
+     "System.out.println(new StringBuilder(word).reverse().toString().toUpperCase());"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "body",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "right": 1,
+    "lines": 4
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "boolean same = true;\nfor (int i = 0; i < word.length(); i++) {\n  char here = word.charAt(i);\n  char there = word.charAt(word.length() - 1 - i);\n  if (here != there || glass.indexOf(here) < 0) {\n    same = false;\n  }\n}\nif (same) {\n  System.out.println(\"BOTH SIDES\");\n} else {\n  System.out.println(\"ONE SIDE\");\n}",
+     "String back = \"\";\nint bad = 0;\nfor (int i = 0; i < word.length(); i++) {\n  back = word.charAt(i) + back;\n  if (glass.indexOf(word.charAt(i)) < 0) {\n    bad++;\n  }\n}\nif (bad == 0 && word.equals(back)) {\n  System.out.println(\"BOTH SIDES\");\n} else {\n  System.out.println(\"ONE SIDE\");\n}"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "body",
+    "nights": 7,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "67-arrays": {
+  "name": "The Bell Rack",
+  "steps": {
+   "floor0": {
+    "kind": "toy",
+    "answers": [
+     "System.out.println(bells.length);\nSystem.out.println(bells[0]);\nSystem.out.println(bells[bells.length - 1]);",
+     "int last = bells.length - 1;\nSystem.out.println(last + 1);\nSystem.out.println(bells[0]);\nSystem.out.println(bells[last]);"
+    ],
+    "starter": "System.out.println();\nSystem.out.println(bells[]);\nSystem.out.println(bells[]);",
+    "any": false,
+    "mode": "body",
+    "nights": 4,
+    "holes": 3,
+    "fills": [
+     "bells.length",
+     "0",
+     "bells.length - 1"
+    ],
+    "from": [
+     0,
+     0
+    ],
+    "to": [
+     3,
+     1
+    ]
+   },
+   "floor1": {
+    "kind": "carry",
+    "answers": [
+     "int[] count = new int[ropes];\nfor (int p : pulls) {\n  count[p]++;\n}\nfor (int c : count) {\n  System.out.println(c);\n}",
+     "int[] count = new int[ropes];\nfor (int i = 0; i < pulls.length; i++) {\n  count[pulls[i]] = count[pulls[i]] + 1;\n}\nfor (int i = 0; i < count.length; i++) {\n  System.out.println(count[i]);\n}",
+     "for (int r = 0; r < ropes; r++) {\n  int times = 0;\n  for (int p : pulls) {\n    if (p == r) {\n      times++;\n    }\n  }\n  System.out.println(times);\n}"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "body",
+    "nights": 4,
+    "holes": 0,
+    "fills": null
+   },
+   "floor2": {
+    "kind": "leap",
+    "answers": [
+     "for (int i = 0; i + 1 < bells.length; i += 2) {\n  int held = bells[i];\n  bells[i] = bells[i + 1];\n  bells[i + 1] = held;\n}\nfor (int b : bells) {\n  System.out.println(b);\n}",
+     "for (int i = 0; i < bells.length; i += 2) {\n  if (i + 1 < bells.length) {\n    System.out.println(bells[i + 1]);\n  }\n  System.out.println(bells[i]);\n}"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "body",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "right": "2 2"
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "for (int c = 0; c < changes; c++) {\n  for (int i = c % 2; i + 1 < bells.length; i += 2) {\n    int held = bells[i];\n    bells[i] = bells[i + 1];\n    bells[i + 1] = held;\n  }\n}\nfor (int b : bells) {\n  System.out.println(b);\n}",
+     "int from = 0;\nfor (int c = 0; c < changes; c++) {\n  for (int i = from; i < bells.length - 1; i = i + 2) {\n    int held = bells[i];\n    bells[i] = bells[i + 1];\n    bells[i + 1] = held;\n  }\n  from = 1 - from;\n}\nfor (int b : bells) {\n  System.out.println(b);\n}"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "body",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "67-methods": {
+  "name": "The Tool Crib",
+  "steps": {
+   "floor0": {
+    "kind": "toy",
+    "answers": [
+     "static int turns(int big, int small) {\n  return big / small;\n}",
+     "static int turns(int big, int small) {\n  int times = big / small;\n  return times;\n}"
+    ],
+    "starter": "static int turns(int big, int small) {\n  \n}",
+    "any": false,
+    "mode": "members",
+    "nights": 4,
+    "holes": 1,
+    "fills": [
+     "return big / small;"
+    ],
+    "from": [
+     0
+    ],
+    "to": [
+     3
+    ]
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "static void lamp(int rope) {\n  for (int i = 0; i < rope; i++) {\n    System.out.println(\"|\");\n  }\n  System.out.println(\"o\");\n}",
+     "static void lamp(int rope) {\n  System.out.println(\"|\\n\".repeat(rope) + \"o\");\n}"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "members",
+    "nights": 4,
+    "holes": 0,
+    "fills": null,
+    "right": "6"
+   },
+   "floor2": {
+    "kind": "point",
+    "answers": [
+     "static double swing(double rope) {\n  return 2 * Math.sqrt(rope);\n}\nstatic double gap(double a, double b) {\n  return Math.abs(swing(a) - swing(b));\n}",
+     "static double swing(double rope) {\n  return 2 * Math.sqrt(rope);\n}\nstatic double gap(double a, double b) {\n  if (a > b) {\n    return swing(a) - swing(b);\n  }\n  return swing(b) - swing(a);\n}"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "members",
+    "nights": 4,
+    "holes": 0,
+    "fills": null,
+    "right": 6,
+    "lines": 8
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "static int fee(int days) {\n  return (days - days / 7) * 5;\n}\nstatic int fee(int days, int late) {\n  return fee(days) + late * 2;\n}\nstatic void slip(int days, int late) {\n  System.out.println(\"to pay: \" + fee(days, late));\n}",
+     "static int fee(int days) {\n  int free = days / 7;\n  return 5 * days - 5 * free;\n}\nstatic int fee(int days, int late) {\n  int sum = fee(days);\n  sum += 2 * late;\n  return sum;\n}\nstatic void slip(int days, int late) {\n  int sum = fee(days, late);\n  System.out.println(\"to pay: \" + sum);\n}"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "members",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "67-inheritance": {
+  "name": "The Family Forge",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "class Hammer {\n  int hit(int iron) {\n    return iron + 2;\n  }\n}\nclass Twin extends Hammer {\n  int hitTwice(int iron) {\n    return hit(hit(iron));\n  }\n}\nTwin twin = new Twin();\nSystem.out.println(\"=\".repeat(twin.hit(iron)));\nSystem.out.println(\"=\".repeat(twin.hitTwice(iron)));",
+     "class Hammer {\n  int hit(int iron) {\n    return iron + 2;\n  }\n}\nclass Twin extends Hammer {\n  int hitTwice(int iron) {\n    return hit(iron) + 2;\n  }\n}\nTwin twin = new Twin();\nSystem.out.println(\"=\".repeat(twin.hit(iron)));\nSystem.out.println(\"=\".repeat(twin.hitTwice(iron)));"
+    ],
+    "starter": "class Hammer {\n  int hit(int iron) {\n    return iron + 2;\n  }\n}\nclass Twin  {\n  int hitTwice(int iron) {\n    return ;\n  }\n}\nTwin twin = new Twin();\nSystem.out.println(\"=\".repeat(twin.hit(iron)));\nSystem.out.println(\"=\".repeat(twin.hitTwice(iron)));",
+    "any": false,
+    "mode": "body",
+    "nights": 4,
+    "holes": 2,
+    "fills": [
+     "extends Hammer",
+     "hit(hit(iron))"
+    ]
+   },
+   "floor1": {
+    "kind": "toy",
+    "answers": [
+     "class Spring {\n  int stretch(int kilos) {\n    return kilos;\n  }\n}\nclass OldSpring extends Spring {\n  @Override\n  int stretch(int kilos) {\n    return super.stretch(kilos) + 2;\n  }\n}\nSpring spring = new OldSpring();\nSystem.out.print(\"|\\n\".repeat(spring.stretch(kilos)));\nSystem.out.println(\"o\");",
+     "class Spring {\n  int stretch(int kilos) {\n    return kilos;\n  }\n}\nclass OldSpring extends Spring {\n  int stretch(int kilos) {\n    int hers = super.stretch(kilos);\n    return hers + 2;\n  }\n}\nSpring spring = new OldSpring();\nSystem.out.print(\"|\\n\".repeat(spring.stretch(kilos)));\nSystem.out.println(\"o\");"
+    ],
+    "starter": "class Spring {\n  int stretch(int kilos) {\n    return kilos;\n  }\n}\n\nSpring spring = new OldSpring();\nSystem.out.print(\"|\\n\".repeat(spring.stretch(kilos)));\nSystem.out.println(\"o\");",
+    "any": false,
+    "mode": "body",
+    "nights": 4,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     0,
+     5,
+     0
+    ],
+    "to": [
+     0,
+     3,
+     1
+    ]
+   },
+   "floor2": {
+    "kind": "carry",
+    "answers": [
+     "class Hook {\n  private final int most;\n  Hook(int most) { this.most = most; }\n  boolean takes(int kilos) { return kilos <= most; }\n}\nclass Bent extends Hook {\n  Bent(int most) {\n    super(most / 2);\n  }\n}\nHook hook = new Bent(stamp);\nSystem.out.println(hook.takes(kilos));",
+     "class Hook {\n  private final int most;\n  Hook(int most) { this.most = most; }\n  boolean takes(int kilos) { return kilos <= most; }\n}\nclass Bent extends Hook {\n  Bent(int most) {\n    super(most);\n  }\n  @Override\n  boolean takes(int kilos) {\n    return super.takes(2 * kilos);\n  }\n}\nHook hook = new Bent(stamp);\nSystem.out.println(hook.takes(kilos));"
+    ],
+    "starter": "class Hook {\n  private final int most;\n  Hook(int most) { this.most = most; }\n  boolean takes(int kilos) { return kilos <= most; }\n}\n\nHook hook = new Bent(stamp);\nSystem.out.println(hook.takes(kilos));",
+    "any": false,
+    "mode": "body",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "class Load {\n  private final int kilos, place;\n  Load(int k, int p) { kilos = k; place = p; }\n  int pull() { return kilos * place; }\n}\nclass Chained extends Load {\n  Chained(int kilos, int place) {\n    super(kilos + 1, place);\n  }\n}\nLoad[] beam = { new Load(lamp, -3), new Chained(bell, 2) };\nint sum = 0;\nfor (Load load : beam) sum += load.pull();\nif (sum < 0) System.out.println(\"left\");\nelse if (sum > 0) System.out.println(\"right\");\nelse System.out.println(\"level\");",
+     "class Load {\n  private final int kilos, place;\n  Load(int k, int p) { kilos = k; place = p; }\n  int pull() { return kilos * place; }\n}\nclass Chained extends Load {\n  Chained(int kilos, int place) {\n    super(kilos + 1, place);\n  }\n}\nLoad[] beam = { new Load(lamp, -3), new Chained(bell, 2) };\nint left = beam[0].pull();\nint right = beam[1].pull();\nif (left + right == 0) System.out.println(\"level\");\nelse if (left + right > 0) System.out.println(\"right\");\nelse System.out.println(\"left\");"
+    ],
+    "starter": "class Load {\n  private final int kilos, place;\n  Load(int k, int p) { kilos = k; place = p; }\n  int pull() { return kilos * place; }\n}\n\nLoad[] beam = { new Load(lamp, -3), new Chained(bell, 2) };\n",
+    "any": false,
+    "mode": "body",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ }
+}

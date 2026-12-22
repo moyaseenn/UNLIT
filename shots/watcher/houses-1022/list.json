@@ -1,0 +1,1107 @@
+[
+ {
+  "house": "65-strings",
+  "name": "Radio Tower",
+  "level": 5,
+  "done": true,
+  "seconds": 31,
+  "times": [
+   5,
+   8,
+   9,
+   5
+  ],
+  "climbs": [
+   2,
+   2,
+   2
+  ],
+  "wrong": []
+ },
+ {
+  "house": "65-names",
+  "name": "Ferry Office",
+  "level": 5,
+  "done": true,
+  "seconds": 35,
+  "times": [
+   12,
+   7,
+   5,
+   6
+  ],
+  "climbs": [
+   2,
+   2,
+   2
+  ],
+  "wrong": []
+ },
+ {
+  "house": "65-variables",
+  "name": "The Crane",
+  "level": 5,
+  "done": true,
+  "seconds": 43,
+  "times": [
+   19,
+   6,
+   11,
+   3
+  ],
+  "climbs": [
+   "no way",
+   "no way",
+   "no way"
+  ],
+  "wrong": [
+   {
+    "house": "65-variables",
+    "light": "light 2",
+    "what": "no way up",
+    "more": "from -3.2, 0.0 the feet get 0.1 m high, the next light is at 3.6 m (910 jumps tried)",
+    "picture": "pictures/65-variables-2-wrong0.jpg"
+   },
+   {
+    "house": "65-variables",
+    "light": "light 3",
+    "what": "no way up",
+    "more": "from -3.8, 3.6 the feet get 3.6 m high, the next light is at 7.2 m (910 jumps tried)",
+    "picture": "pictures/65-variables-3-wrong1.jpg"
+   },
+   {
+    "house": "65-variables",
+    "light": "the beacon",
+    "what": "no way up",
+    "more": "from 3.8, 7.2 the feet get 7.2 m high, the next light is at 10.8 m (910 jumps tried)",
+    "picture": "pictures/65-variables-4-wrong2.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-first",
+  "name": "The Sweet Boat",
+  "level": 5,
+  "done": true,
+  "seconds": 43,
+  "times": [
+   17,
+   8,
+   8,
+   5
+  ],
+  "climbs": [
+   2,
+   2,
+   2
+  ],
+  "wrong": []
+ },
+ {
+  "house": "65-booleans",
+  "name": "Customs House",
+  "level": 5,
+  "done": true,
+  "seconds": 45,
+  "times": [
+   14,
+   15,
+   6,
+   3
+  ],
+  "climbs": [
+   2,
+   2,
+   2
+  ],
+  "wrong": []
+ },
+ {
+  "house": "65-conditions",
+  "name": "The Drawbridge",
+  "level": 5,
+  "done": true,
+  "seconds": 43,
+  "times": [
+   13,
+   9,
+   5,
+   3
+  ],
+  "climbs": [
+   2,
+   2,
+   2
+  ],
+  "wrong": [
+   {
+    "house": "65-conditions",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "say covers 87 dots of line 3 (print(\"BUY MORE\"))",
+    "picture": "pictures/65-conditions-1-wrong0.jpg"
+   },
+   {
+    "house": "65-conditions",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "say covers 93 dots of line 4 (else:)",
+    "picture": "pictures/65-conditions-1-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-sequences",
+  "name": "The Laundry",
+  "level": 5,
+  "done": true,
+  "seconds": 45,
+  "times": [
+   16,
+   6,
+   5,
+   4
+  ],
+  "climbs": [
+   2,
+   2,
+   2
+  ],
+  "wrong": []
+ },
+ {
+  "house": "65-loops",
+  "name": "The Bell Tower",
+  "level": 5,
+  "done": true,
+  "seconds": 55,
+  "times": [
+   16,
+   9,
+   6,
+   10
+  ],
+  "climbs": [
+   2,
+   "no way",
+   2
+  ],
+  "wrong": [
+   {
+    "house": "65-loops",
+    "light": "light 3",
+    "what": "no way up",
+    "more": "from 3.8, 3.6 the feet get 4.1 m high, the next light is at 7.2 m (910 jumps tried)",
+    "picture": "pictures/65-loops-3-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-functions",
+  "name": "The Fare Machine",
+  "level": 5,
+  "done": true,
+  "seconds": 51,
+  "times": [
+   11,
+   8,
+   15,
+   11
+  ],
+  "climbs": [
+   2,
+   "no way",
+   "no way"
+  ],
+  "wrong": [
+   {
+    "house": "65-functions",
+    "light": "light 3",
+    "what": "no way up",
+    "more": "from -3.8, 3.6 the feet get 4.1 m high, the next light is at 7.2 m (910 jumps tried)",
+    "picture": "pictures/65-functions-3-wrong0.jpg"
+   },
+   {
+    "house": "65-functions",
+    "light": "the beacon",
+    "what": "no way up",
+    "more": "from 3.8, 7.2 the feet get 7.7 m high, the next light is at 10.8 m (910 jumps tried)",
+    "picture": "pictures/65-functions-4-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-types",
+  "name": "Lost Property",
+  "level": 5,
+  "done": true,
+  "seconds": 52,
+  "times": [
+   12,
+   9,
+   13,
+   14
+  ],
+  "climbs": [
+   2,
+   2,
+   "no way"
+  ],
+  "wrong": [
+   {
+    "house": "65-types",
+    "light": "the beacon",
+    "what": "no way up",
+    "more": "from -3.8, 7.2 the feet get 7.7 m high, the next light is at 10.8 m (910 jumps tried)",
+    "picture": "pictures/65-types-4-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-arithmetic",
+  "name": "The Tile Works",
+  "level": 5,
+  "done": true,
+  "seconds": 47,
+  "times": [
+   18,
+   5,
+   11,
+   7
+  ],
+  "climbs": [
+   2,
+   2,
+   2
+  ],
+  "wrong": []
+ },
+ {
+  "house": "65-history",
+  "name": "Florin's Cart",
+  "level": 5,
+  "done": true,
+  "seconds": 53,
+  "times": [
+   14,
+   14,
+   14,
+   7
+  ],
+  "climbs": [
+   2,
+   2,
+   2
+  ],
+  "wrong": []
+ },
+ {
+  "house": "65-packing",
+  "name": "The Egg House",
+  "level": 5,
+  "done": true,
+  "seconds": 48,
+  "times": [
+   16,
+   9,
+   10,
+   7
+  ],
+  "climbs": [
+   2,
+   "no way",
+   "no way"
+  ],
+  "wrong": [
+   {
+    "house": "65-packing",
+    "light": "light 3",
+    "what": "no way up",
+    "more": "from -3.8, 3.6 the feet get 4.1 m high, the next light is at 7.2 m (910 jumps tried)",
+    "picture": "pictures/65-packing-3-wrong0.jpg"
+   },
+   {
+    "house": "65-packing",
+    "light": "the beacon",
+    "what": "no way up",
+    "more": "from 3.8, 7.2 the feet get 7.7 m high, the next light is at 10.8 m (910 jumps tried)",
+    "picture": "pictures/65-packing-4-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-conversion",
+  "name": "The Weights Shop",
+  "level": 5,
+  "done": true,
+  "seconds": 50,
+  "times": [
+   21,
+   15,
+   6,
+   4
+  ],
+  "climbs": [
+   2,
+   2,
+   2
+  ],
+  "wrong": []
+ },
+ {
+  "house": "65-input",
+  "name": "Telephone Exchange",
+  "level": 5,
+  "done": true,
+  "seconds": 46,
+  "times": [
+   16,
+   12,
+   6,
+   5
+  ],
+  "climbs": [
+   2,
+   2,
+   "no way"
+  ],
+  "wrong": [
+   {
+    "house": "65-input",
+    "light": "the beacon",
+    "what": "no way up",
+    "more": "from -3.8, 7.2 the feet get 7.7 m high, the next light is at 10.8 m (910 jumps tried)",
+    "picture": "pictures/65-input-4-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-output",
+  "name": "The Print Shop",
+  "level": 5,
+  "done": true,
+  "seconds": 46,
+  "times": [
+   15,
+   6,
+   9,
+   5
+  ],
+  "climbs": [
+   2,
+   2,
+   2
+  ],
+  "wrong": []
+ },
+ {
+  "house": "65-params",
+  "name": "The Juice Bar",
+  "level": 5,
+  "done": true,
+  "seconds": 35,
+  "times": [
+   12,
+   4,
+   8,
+   4
+  ],
+  "climbs": [
+   2,
+   2,
+   "no way"
+  ],
+  "wrong": [
+   {
+    "house": "65-params",
+    "light": "the beacon",
+    "what": "no way up",
+    "more": "from -3.8, 7.2 the feet get 7.7 m high, the next light is at 10.8 m (910 jumps tried)",
+    "picture": "pictures/65-params-4-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-while",
+  "name": "The Water Tower",
+  "level": 5,
+  "done": true,
+  "seconds": 40,
+  "times": [
+   14,
+   8,
+   8,
+   5
+  ],
+  "climbs": [
+   2,
+   "no way",
+   2
+  ],
+  "wrong": [
+   {
+    "house": "65-while",
+    "light": "light 3",
+    "what": "no way up",
+    "more": "from 3.8, 3.6 the feet get 4.1 m high, the next light is at 7.2 m (910 jumps tried)",
+    "picture": "pictures/65-while-3-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-loopctl",
+  "name": "The Fish Auction",
+  "level": 5,
+  "done": true,
+  "seconds": 36,
+  "times": [
+   12,
+   8,
+   7,
+   5
+  ],
+  "climbs": [
+   2,
+   2,
+   2
+  ],
+  "wrong": [
+   {
+    "house": "65-loopctl",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "ticket covers 13 dots of line 1 (for key in [\"brass\", \"ir)",
+    "picture": "pictures/65-loopctl-1-wrong0.jpg"
+   },
+   {
+    "house": "65-loopctl",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "say covers 152 dots of line 2 (print(key))",
+    "picture": "pictures/65-loopctl-1-wrong1.jpg"
+   },
+   {
+    "house": "65-loopctl",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "say covers 154 dots of line 3 (if key == \"iron\":)",
+    "picture": "pictures/65-loopctl-1-wrong2.jpg"
+   }
+  ]
+ },
+ {
+  "house": "git-start",
+  "level": 0,
+  "done": false,
+  "seconds": 0,
+  "times": [],
+  "wrong": [
+   {
+    "house": "git-start",
+    "light": "",
+    "what": "no lesson",
+    "more": "",
+    "picture": ""
+   }
+  ]
+ },
+ {
+  "house": "65-text",
+  "name": "The Tailor",
+  "level": 5,
+  "done": true,
+  "seconds": 31,
+  "times": [
+   13,
+   3,
+   9,
+   3
+  ],
+  "climbs": [
+   2,
+   2,
+   "no way"
+  ],
+  "wrong": [
+   {
+    "house": "65-text",
+    "light": "the beacon",
+    "what": "no way up",
+    "more": "from 3.8, 7.2 the feet get 7.7 m high, the next light is at 10.8 m (910 jumps tried)",
+    "picture": "pictures/65-text-4-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-format",
+  "name": "The Sign Painter",
+  "level": 5,
+  "done": true,
+  "seconds": 31,
+  "times": [
+   13,
+   7,
+   4,
+   3
+  ],
+  "climbs": [
+   2,
+   2,
+   2
+  ],
+  "wrong": []
+ },
+ {
+  "house": "65-lists",
+  "name": "The Bead Stringer",
+  "level": 5,
+  "done": true,
+  "seconds": 40,
+  "times": [
+   13,
+   8,
+   8,
+   7
+  ],
+  "climbs": [
+   2,
+   2,
+   2
+  ],
+  "wrong": []
+ },
+ {
+  "house": "65-listmethods",
+  "name": "The Picture House",
+  "level": 5,
+  "done": true,
+  "seconds": 28,
+  "times": [
+   10,
+   4,
+   6,
+   4
+  ],
+  "climbs": [
+   2,
+   2,
+   2
+  ],
+  "wrong": [
+   {
+    "house": "65-listmethods",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "say covers 145 dots of line 3 (best = max(scores))",
+    "picture": "pictures/65-listmethods-1-wrong0.jpg"
+   },
+   {
+    "house": "65-listmethods",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "say covers 145 dots of line 4 (print(scores.index(best))",
+    "picture": "pictures/65-listmethods-1-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-tuples",
+  "name": "The Shoe Shop",
+  "level": 5,
+  "done": true,
+  "seconds": 42,
+  "times": [
+   12,
+   5,
+   7,
+   15
+  ],
+  "climbs": [
+   "no way",
+   2,
+   2
+  ],
+  "wrong": [
+   {
+    "house": "65-tuples",
+    "light": "light 2",
+    "what": "no way up",
+    "more": "from -3.1, 0.0 the feet get 0.8 m high, the next light is at 3.6 m (910 jumps tried)",
+    "picture": "pictures/65-tuples-2-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-maps",
+  "name": "Hotel Bougainvillea",
+  "level": 5,
+  "done": true,
+  "seconds": 64,
+  "times": [
+   13,
+   12,
+   12,
+   22
+  ],
+  "climbs": [
+   2,
+   2,
+   "no way"
+  ],
+  "wrong": [
+   {
+    "house": "65-maps",
+    "light": "the beacon",
+    "what": "no way up",
+    "more": "from -3.8, 7.2 the feet get 7.7 m high, the next light is at 10.8 m (910 jumps tried)",
+    "picture": "pictures/65-maps-4-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "git-inspect",
+  "level": 0,
+  "done": false,
+  "seconds": 0,
+  "times": [],
+  "wrong": [
+   {
+    "house": "git-inspect",
+    "light": "",
+    "what": "no lesson",
+    "more": "",
+    "picture": ""
+   }
+  ]
+ },
+ {
+  "house": "65-grids",
+  "name": "The Bath House",
+  "level": 5,
+  "done": true,
+  "seconds": 61,
+  "times": [
+   6,
+   19,
+   24,
+   10
+  ],
+  "climbs": [
+   "no way",
+   2,
+   2
+  ],
+  "wrong": [
+   {
+    "house": "65-grids",
+    "light": "light 2",
+    "what": "no way up",
+    "more": "from -3.7, 0.0 the feet get 1.5 m high, the next light is at 3.6 m (910 jumps tried)",
+    "picture": "pictures/65-grids-2-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-library",
+  "name": "The Library",
+  "level": 5,
+  "done": true,
+  "seconds": 55,
+  "times": [
+   13,
+   10,
+   19,
+   9
+  ],
+  "climbs": [
+   2,
+   "no way",
+   "no way"
+  ],
+  "wrong": [
+   {
+    "house": "65-library",
+    "light": "light 3",
+    "what": "no way up",
+    "more": "from 3.8, 3.6 the feet get 4.1 m high, the next light is at 7.2 m (910 jumps tried)",
+    "picture": "pictures/65-library-3-wrong0.jpg"
+   },
+   {
+    "house": "65-library",
+    "light": "the beacon",
+    "what": "no way up",
+    "more": "from -3.8, 7.2 the feet get 9.3 m high, the next light is at 10.8 m (910 jumps tried)",
+    "picture": "pictures/65-library-4-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-random",
+  "name": "The Toy Shop",
+  "level": 5,
+  "done": true,
+  "seconds": 69,
+  "times": [
+   5,
+   22,
+   21,
+   13
+  ],
+  "climbs": [
+   2,
+   2,
+   "no way"
+  ],
+  "wrong": [
+   {
+    "house": "65-random",
+    "light": "light 2",
+    "what": "code covered after writing",
+    "more": "scrap covers 187 dots of line 8 (return name + \" sweeps\")",
+    "picture": "pictures/65-random-2-wrong0.jpg"
+   },
+   {
+    "house": "65-random",
+    "light": "the beacon",
+    "what": "no way up",
+    "more": "from 3.8, 7.2 the feet get 7.7 m high, the next light is at 10.8 m (910 jumps tried)",
+    "picture": "pictures/65-random-4-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-records",
+  "name": "The Post Office",
+  "level": 5,
+  "done": true,
+  "seconds": 83,
+  "times": [
+   24,
+   25,
+   11,
+   18
+  ],
+  "climbs": [
+   2,
+   "no way",
+   2
+  ],
+  "wrong": [
+   {
+    "house": "65-records",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "say covers 160 dots of line 2 (for line in note.splitli)",
+    "picture": "pictures/65-records-1-wrong0.jpg"
+   },
+   {
+    "house": "65-records",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "ticket covers 7 dots of line 2 (for line in note.splitli)",
+    "picture": "pictures/65-records-1-wrong1.jpg"
+   },
+   {
+    "house": "65-records",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "say covers 87 dots of line 3 (word = line.strip())",
+    "picture": "pictures/65-records-1-wrong2.jpg"
+   },
+   {
+    "house": "65-records",
+    "light": "light 3",
+    "what": "no way up",
+    "more": "from 3.8, 3.6 the feet get 4.1 m high, the next light is at 7.2 m (910 jumps tried)",
+    "picture": "pictures/65-records-3-wrong3.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-files",
+  "name": "The Bookbinder",
+  "level": 5,
+  "done": true,
+  "seconds": 80,
+  "times": [
+   13,
+   12,
+   26,
+   23
+  ],
+  "climbs": [
+   2,
+   "no way",
+   2
+  ],
+  "wrong": [
+   {
+    "house": "65-files",
+    "light": "light 3",
+    "what": "no way up",
+    "more": "from -3.8, 3.6 the feet get 4.1 m high, the next light is at 7.2 m (910 jumps tried)",
+    "picture": "pictures/65-files-3-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-csv",
+  "name": "The Spice House",
+  "level": 2,
+  "done": false,
+  "seconds": 58,
+  "times": [
+   29,
+   14
+  ],
+  "climbs": [
+   2,
+   "no way"
+  ],
+  "wrong": [
+   {
+    "house": "65-csv",
+    "light": "light 3",
+    "what": "the lesson itself",
+    "more": "no setting of the dials gives \"\\\"oil, hot\\\",7\" (27 tried)",
+    "picture": "pictures/65-csv-3-wrong0.jpg"
+   },
+   {
+    "house": "65-csv",
+    "light": "light 3",
+    "what": "no way up",
+    "more": "from 3.8, 3.6 the feet get 4.1 m high, the next light is at 7.2 m (910 jumps tried)",
+    "picture": "pictures/65-csv-3-wrong1.jpg"
+   },
+   {
+    "house": "65-csv",
+    "light": "light 3",
+    "what": "no setting of the dials gives \"\\\"oil, hot\\\",7\" (27 tried)",
+    "more": "on the screen: ↑more / ↓less / →the next dial | Pieces go in. The writer adds commas, and quotes only where it must. Write down seven jars of hot oil.",
+    "picture": "pictures/65-csv-3-wrong2.jpg"
+   }
+  ]
+ },
+ {
+  "house": "git-stage",
+  "level": 0,
+  "done": false,
+  "seconds": 0,
+  "times": [],
+  "wrong": [
+   {
+    "house": "git-stage",
+    "light": "",
+    "what": "no lesson",
+    "more": "",
+    "picture": ""
+   }
+  ]
+ },
+ {
+  "house": "65-errors",
+  "name": "Lifeboat Station",
+  "level": 5,
+  "done": true,
+  "seconds": 76,
+  "times": [
+   21,
+   18,
+   10,
+   16
+  ],
+  "climbs": [
+   2,
+   2,
+   "no way"
+  ],
+  "wrong": [
+   {
+    "house": "65-errors",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "say covers 89 dots of line 4 (print(cakes))",
+    "picture": "pictures/65-errors-1-wrong0.jpg"
+   },
+   {
+    "house": "65-errors",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "say covers 154 dots of line 5 (except ValueError:)",
+    "picture": "pictures/65-errors-1-wrong1.jpg"
+   },
+   {
+    "house": "65-errors",
+    "light": "the beacon",
+    "what": "no way up",
+    "more": "from -3.8, 7.2 the feet get 7.7 m high, the next light is at 10.8 m (910 jumps tried)",
+    "picture": "pictures/65-errors-4-wrong2.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-prompts",
+  "name": "The Gatehouse",
+  "level": 5,
+  "done": true,
+  "seconds": 71,
+  "times": [
+   22,
+   15,
+   12,
+   14
+  ],
+  "climbs": [
+   2,
+   2,
+   "no way"
+  ],
+  "wrong": [
+   {
+    "house": "65-prompts",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "say covers 78 dots of line 5 (break)",
+    "picture": "pictures/65-prompts-1-wrong0.jpg"
+   },
+   {
+    "house": "65-prompts",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "say covers 155 dots of line 6 (except ValueError:)",
+    "picture": "pictures/65-prompts-1-wrong1.jpg"
+   },
+   {
+    "house": "65-prompts",
+    "light": "the beacon",
+    "what": "no way up",
+    "more": "from -3.8, 7.2 the feet get 7.7 m high, the next light is at 10.8 m (910 jumps tried)",
+    "picture": "pictures/65-prompts-4-wrong2.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-workshop",
+  "name": "The Clock Mender",
+  "level": 5,
+  "done": true,
+  "seconds": 67,
+  "times": [
+   22,
+   15,
+   11,
+   10
+  ],
+  "climbs": [
+   2,
+   2,
+   2
+  ],
+  "wrong": [
+   {
+    "house": "65-workshop",
+    "light": "light 2",
+    "what": "code covered before writing",
+    "more": "say covers 168 dots of line 7 (minute, hour = split(tot)",
+    "picture": "pictures/65-workshop-2-wrong0.jpg"
+   },
+   {
+    "house": "65-workshop",
+    "light": "light 3",
+    "what": "code covered before writing",
+    "more": "say covers 196 dots of line 7 (first = days[0])",
+    "picture": "pictures/65-workshop-3-wrong1.jpg"
+   },
+   {
+    "house": "65-workshop",
+    "light": "light 3",
+    "what": "code covered before writing",
+    "more": "say covers 196 dots of line 8 (return [first, most])",
+    "picture": "pictures/65-workshop-3-wrong2.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-objects",
+  "name": "The Puppet Theatre",
+  "level": 5,
+  "done": true,
+  "seconds": 84,
+  "times": [
+   21,
+   21,
+   21,
+   10
+  ],
+  "climbs": [
+   2,
+   2,
+   2
+  ],
+  "wrong": [
+   {
+    "house": "65-objects",
+    "light": "light 2",
+    "what": "code covered by the tickets",
+    "more": "say covers 264 dots of line 9 (print(mine.sweets, yours)",
+    "picture": "pictures/65-objects-2-wrong0.jpg"
+   },
+   {
+    "house": "65-objects",
+    "light": "light 3",
+    "what": "code covered before writing",
+    "more": "say covers 267 dots of line 9 (bibi = Puppet(\"Bibi\", he)",
+    "picture": "pictures/65-objects-3-wrong1.jpg"
+   },
+   {
+    "house": "65-objects",
+    "light": "light 3",
+    "what": "code covered before writing",
+    "more": "say covers 267 dots of line 10 (zoltan = Puppet(\"Zoltan\")",
+    "picture": "pictures/65-objects-3-wrong2.jpg"
+   },
+   {
+    "house": "65-objects",
+    "light": "light 3",
+    "what": "code covered before writing",
+    "more": "say covers 267 dots of line 11 (print(bibi.give(zoltan, )",
+    "picture": "pictures/65-objects-3-wrong3.jpg"
+   }
+  ]
+ },
+ {
+  "house": "65-objects2",
+  "name": "The Greenhouse",
+  "level": 5,
+  "done": true,
+  "seconds": 78,
+  "times": [
+   22,
+   14,
+   19,
+   14
+  ],
+  "climbs": [
+   2,
+   2,
+   2
+  ],
+  "wrong": []
+ },
+ {
+  "house": "git-commit",
+  "level": 0,
+  "done": false,
+  "seconds": 0,
+  "times": [],
+  "wrong": [
+   {
+    "house": "git-commit",
+    "light": "",
+    "what": "no lesson",
+    "more": "",
+    "picture": ""
+   }
+  ]
+ }
+]

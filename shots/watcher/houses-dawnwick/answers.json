@@ -1,0 +1,1181 @@
+{
+ "ml-features": {
+  "name": "The Kindling Sorter",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def two_hands(sticks):\n    know = []\n    want = []\n    for thick, damp, minutes in sticks:\n        know.append([thick, damp])\n        want.append(minutes)\n    return [know, want]",
+     "def two_hands(sticks):\n    return [[s[:2] for s in sticks], [s[2] for s in sticks]]"
+    ],
+    "starter": "def two_hands(sticks):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "def ask_about(sticks, column):\n    know = []\n    want = []\n    for stick in sticks:\n        if stick[column] is not None:\n            know.append(stick[:column] + stick[column + 1:])\n            want.append(stick[column])\n    return [know, want]",
+     "def ask_about(sticks, column):\n    know = []\n    want = []\n    for stick in sticks:\n        rest = list(stick)\n        number = rest.pop(column)\n        if number is None:\n            continue\n        know.append(rest)\n        want.append(number)\n    return [know, want]"
+    ],
+    "starter": "def ask_about(sticks, column):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 7,
+    "holes": 0,
+    "fills": null,
+    "right": "size from ['eggs', 'sugar']\neggs from ['sugar', 'size']"
+   },
+   "floor2": {
+    "kind": "set",
+    "answers": [
+     "def before(notes, lit):\n    last = {\"thick\": None, \"damp\": None}\n    for hour, word, number in notes:\n        if hour < lit and word in last:\n            last[word] = number\n    return [last[\"thick\"], last[\"damp\"]]",
+     "def before(notes, lit):\n    thick = None\n    damp = None\n    for hour, word, number in notes:\n        if hour >= lit:\n            break\n        if word == \"thick\":\n            thick = number\n        elif word == \"damp\":\n            damp = number\n    return [thick, damp]"
+    ],
+    "starter": "def before(notes, lit):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "[None, 9]"
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def promise(old, log):\n    same = [stick[3] for stick in old if stick[:2] == log[:2]]\n    if not same:\n        return None\n    return sum(same) / len(same)",
+     "def promise(old, log):\n    total = 0\n    count = 0\n    for thick, damp, soot, minutes in old:\n        if thick == log[0] and damp == log[1]:\n            total += minutes\n            count += 1\n    if count == 0:\n        return None\n    return total / count"
+    ],
+    "starter": "def promise(old, log):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 7,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ml-split": {
+  "name": "The Two Baskets",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def hide(pears, n):\n    cut = len(pears) - n\n    return [pears[:cut], pears[cut:]]",
+     "def hide(pears, n):\n    taste = []\n    cloth = []\n    for i in range(len(pears)):\n        if i < len(pears) - n:\n            taste.append(pears[i])\n        else:\n            cloth.append(pears[i])\n    return [taste, cloth]"
+    ],
+    "starter": "def hide(pears, n):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "def by_tree(pears, covered):\n    taste = []\n    cloth = []\n    for row in pears:\n        if row[0] in covered:\n            cloth.append(row)\n        else:\n            taste.append(row)\n    return [taste, cloth]",
+     "def by_tree(pears, covered):\n    return [[p for p in pears if p[0] not in covered], [p for p in pears if p[0] in covered]]"
+    ],
+    "starter": "def by_tree(pears, covered):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "right": "[]\n['Rex']"
+   },
+   "floor2": {
+    "kind": "toy",
+    "answers": [
+     "def guesses(pears):\n    trees = []\n    for tree, sweet in pears:\n        if tree not in trees:\n            trees.append(tree)\n    out = []\n    for hidden in trees:\n        rest = [sweet for tree, sweet in pears if tree != hidden]\n        out.append(sum(rest) / len(rest))\n    return out",
+     "def guesses(pears):\n    out = {}\n    for hidden, _ in pears:\n        total = 0\n        count = 0\n        for tree, sweet in pears:\n            if tree != hidden:\n                total += sweet\n                count += 1\n        out[hidden] = total / count\n    return list(out.values())"
+    ],
+    "starter": "def guesses(pears):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     1,
+     7,
+     0
+    ],
+    "to": [
+     6,
+     0,
+     1
+    ]
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def hire(marks, n):\n    best = None\n    for name in marks:\n        if best is None or sum(marks[name][:n]) > sum(marks[best][:n]):\n            best = name\n    return [best, sum(marks[best][n:])]",
+     "def hire(marks, n):\n    best = max(marks, key=lambda name: sum(marks[name][:n]))\n    return [best, sum(marks[best][n:])]"
+    ],
+    "starter": "def hire(marks, n):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ml-scale": {
+  "name": "The Wick Trimmer",
+  "steps": {
+   "floor0": {
+    "kind": "leap",
+    "answers": [
+     "def usual(flames):\n    known = [f for f in flames if f is not None]\n    if not known:\n        return None\n    return sum(known) / len(known)",
+     "def usual(flames):\n    total = 0\n    count = 0\n    for f in flames:\n        if f is not None:\n            total += f\n            count += 1\n    if count == 0:\n        return None\n    return total / count"
+    ],
+    "starter": "def usual(flames):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "1\n2"
+   },
+   "floor1": {
+    "kind": "toy",
+    "answers": [
+     "def fill(old, new):\n    m = sum(old) / len(old)\n    out = []\n    for x in new:\n        if x is None:\n            out.append(m)\n        else:\n            out.append(x)\n    return out",
+     "def fill(old, new):\n    m = sum(old) / len(old)\n    return [m if x is None else x for x in new]"
+    ],
+    "starter": "def fill(old, new):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     2,
+     8
+    ],
+    "to": [
+     5,
+     2
+    ]
+   },
+   "floor2": {
+    "kind": "carry",
+    "answers": [
+     "def level(old, new):\n    m = sum(old) / len(old)\n    squares = [(x - m) ** 2 for x in old]\n    wobble = (sum(squares) / len(squares)) ** 0.5\n    return [(x - m) / wobble for x in new]",
+     "def level(old, new):\n    m = sum(old) / len(old)\n    total = 0\n    for x in old:\n        total += (x - m) ** 2\n    wobble = (total / len(old)) ** 0.5\n    out = []\n    for x in new:\n        out.append((x - m) / wobble)\n    return out"
+    ],
+    "starter": "def level(old, new):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def oddest(old, tonight):\n    best = None\n    most = -1\n    for word, seen in old.items():\n        m = sum(seen) / len(seen)\n        wobble = (sum((x - m) ** 2 for x in seen) / len(seen)) ** 0.5\n        far = abs(tonight[word] - m) / wobble\n        if far > most:\n            most = far\n            best = word\n    return best",
+     "def oddest(old, tonight):\n    def far(word):\n        seen = old[word]\n        m = sum(seen) / len(seen)\n        wobble = (sum((x - m) ** 2 for x in seen) / len(seen)) ** 0.5\n        return abs(tonight[word] - m) / wobble\n    return max(old, key=far)"
+    ],
+    "starter": "def oddest(old, tonight):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ml-nearest": {
+  "name": "House Next Door",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def gaps(me, doors):\n    out = []\n    for door in doors:\n        total = 0\n        for a, b in zip(me, door):\n            total += (a - b) ** 2\n        out.append(total)\n    return out",
+     "def gaps(me, doors):\n    return [sum([(a - b) ** 2 for a, b in zip(me, door)]) for door in doors]"
+    ],
+    "starter": "def gaps(me, doors):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "toy",
+    "answers": [
+     "def nearest(wells, spot):\n    best = None\n    answer = None\n    for across, up, water in wells:\n        far = (across - spot[0]) ** 2 + (up - spot[1]) ** 2\n        if best is None or far < best:\n            best = far\n            answer = water\n    return answer",
+     "def nearest(wells, spot):\n    if not wells:\n        return None\n    return min(wells, key=lambda w: (w[0] - spot[0]) ** 2 + (w[1] - spot[1]) ** 2)[2]"
+    ],
+    "starter": "def nearest(wells, spot):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 7,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     2
+    ],
+    "to": [
+     7
+    ]
+   },
+   "floor2": {
+    "kind": "leap",
+    "answers": [
+     "def ask(wells, place, k):\n    near = sorted(wells, key=lambda w: abs(w[0] - place))[:k]\n    waters = [water for steps, water in near]\n    if waters.count(\"SWEET\") > waters.count(\"SALT\"):\n        return \"SWEET\"\n    return \"SALT\"",
+     "def ask(wells, place, k):\n    near = sorted(wells, key=lambda w: abs(w[0] - place))\n    votes = {}\n    for steps, water in near[:k]:\n        votes[water] = votes.get(water, 0) + 1\n    return max(votes, key=lambda water: votes[water])"
+    ],
+    "starter": "def ask(wells, place, k):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "1 False\n3 True\n5 False"
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def knock(houses, spot, steep):\n    near = sorted(houses, key=lambda h: (h[0] - spot[0]) ** 2 + ((h[1] - spot[1]) * steep) ** 2)\n    return [h[2] for h in near]",
+     "def knock(houses, spot, steep):\n    def far(house):\n        across = house[0] - spot[0]\n        up = (house[1] - spot[1]) * steep\n        return across ** 2 + up ** 2\n    return [name for across, up, name in sorted(houses, key=far)]"
+    ],
+    "starter": "def knock(houses, spot, steep):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ml-estimate": {
+  "name": "The Kettle Room",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def wait(boils, cups, k):\n    near = sorted(boils, key=lambda b: abs(b[0] - cups))[:k]\n    minutes = [b[1] for b in near]\n    return sum(minutes) / k",
+     "def wait(boils, cups, k):\n    near = sorted(boils, key=lambda b: abs(b[0] - cups))\n    total = 0\n    for size, minutes in near[:k]:\n        total += minutes\n    return total / k"
+    ],
+    "starter": "def wait(boils, cups, k):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "toy",
+    "answers": [
+     "def weighted(rows):\n    total = 0\n    weights = 0\n    for distance, minutes in rows:\n        weight = 1 / distance\n        total += weight * minutes\n        weights += weight\n    return total / weights"
+    ],
+    "starter": "def weighted(rows):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 4,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     0,
+     0
+    ],
+    "to": [
+     2,
+     0
+    ]
+   },
+   "floor2": {
+    "kind": "leap",
+    "answers": [
+     "def guess(boils, cups):\n    same = [b[1] for b in boils if b[0] == cups]\n    if len(same) > 0:\n        return sum(same) / len(same)\n    top = 0\n    bottom = 0\n    for size, minutes in boils:\n        weight = 1 / abs(size - cups)\n        top += weight * minutes\n        bottom += weight\n    return top / bottom"
+    ],
+    "starter": "def guess(boils, cups):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "Error"
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def home(nights, snow, k):\n    near = sorted(nights, key=lambda n: abs(n[0] - snow))[:k]\n    top = 0\n    bottom = 0\n    for deep, minutes in near:\n        weight = 1 / (abs(deep - snow) + 1)\n        top += weight * minutes\n        bottom += weight\n    return top / bottom"
+    ],
+    "starter": "def home(nights, snow, k):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ml-error": {
+  "name": "The Archery Wall",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def mae(actual, guesses):\n    if not actual:\n        return None\n    misses = [abs(a - g) for a, g in zip(actual, guesses)]\n    return sum(misses) / len(misses)"
+    ],
+    "starter": "def mae(actual, guesses):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 4,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "toy",
+    "answers": [
+     "def mse(rows):\n    if not rows:\n        return None\n    squares = [(guess - actual) ** 2 for actual, guess in rows]\n    return sum(squares) / len(rows)"
+    ],
+    "starter": "def mse(rows):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     4,
+     4
+    ],
+    "to": [
+     1,
+     7
+    ]
+   },
+   "floor2": {
+    "kind": "leap",
+    "answers": [
+     "def checkpoint(history, wait):\n    best = 0\n    for i in range(1, len(history)):\n        if history[i][1] < history[best][1]:\n            best = i\n        elif i - best == wait:\n            break\n    return best",
+     "def checkpoint(history, wait):\n    lowest = None\n    best = None\n    since = 0\n    for i, week in enumerate(history):\n        if lowest is None or week[1] < lowest:\n            lowest = week[1]\n            best = i\n            since = 0\n        else:\n            since += 1\n        if since == wait:\n            return best\n    return best"
+    ],
+    "starter": "def checkpoint(history, wait):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "2\n1"
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def pick(log):\n    gaps = {}\n    for name, said, landed in log:\n        if name not in gaps:\n            gaps[name] = []\n        gaps[name].append(abs(landed - said))\n    return min(gaps, key=lambda name: sum(gaps[name]) / len(gaps[name]))",
+     "def pick(log):\n    total = {}\n    count = {}\n    for name, said, landed in log:\n        total[name] = total.get(name, 0) + abs(landed - said)\n        count[name] = count.get(name, 0) + 1\n    best = None\n    for name in total:\n        if best is None or total[name] / count[name] < total[best] / count[best]:\n            best = name\n    return best"
+    ],
+    "starter": "def pick(log):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 7,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ml-alert": {
+  "name": "The Smoke Watch",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def alerts(scores, cutoff):\n    out = []\n    for i, grey in enumerate(scores):\n        if grey >= cutoff:\n            out.append(i)\n    return out",
+     "def alerts(scores, cutoff):\n    return [i for i in range(len(scores)) if scores[i] >= cutoff]"
+    ],
+    "starter": "def alerts(scores, cutoff):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "def tally(nights, cutoff):\n    caught = 0\n    nothing = 0\n    missed = 0\n    quiet = 0\n    for fire, grey in nights:\n        rang = grey >= cutoff\n        if rang and fire:\n            caught += 1\n        elif rang:\n            nothing += 1\n        elif fire:\n            missed += 1\n        else:\n            quiet += 1\n    return [caught, nothing, missed, quiet]",
+     "def tally(nights, cutoff):\n    pairs = [[grey >= cutoff, fire] for fire, grey in nights]\n    return [pairs.count([True, True]), pairs.count([True, False]), pairs.count([False, True]), pairs.count([False, False])]"
+    ],
+    "starter": "def tally(nights, cutoff):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "right": "98 of 100"
+   },
+   "floor2": {
+    "kind": "toy",
+    "answers": [
+     "def trust(nights, cutoff):\n    rings = 0\n    fires = 0\n    caught = 0\n    for fire, grey in nights:\n        rang = grey >= cutoff\n        if rang:\n            rings += 1\n        if fire:\n            fires += 1\n        if rang and fire:\n            caught += 1\n    first = None\n    if rings > 0:\n        first = caught / rings\n    second = None\n    if fires > 0:\n        second = caught / fires\n    return [first, second]"
+    ],
+    "starter": "def trust(nights, cutoff):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     8
+    ],
+    "to": [
+     2
+    ]
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def choose(nights, cutoffs, sleep, house):\n    best = None\n    least = None\n    for line in cutoffs:\n        cost = 0\n        for fire, grey in nights:\n            if fire and grey < line:\n                cost += house\n            if not fire and grey >= line:\n                cost += sleep\n        if least is None or cost < least:\n            least = cost\n            best = line\n    return best",
+     "def choose(nights, cutoffs, sleep, house):\n    def cost(line):\n        missed = len([1 for fire, grey in nights if fire and grey < line])\n        nothing = len([1 for fire, grey in nights if not fire and grey >= line])\n        return missed * house + nothing * sleep\n    return min(cutoffs, key=cost)"
+    ],
+    "starter": "def choose(nights, cutoffs, sleep, house):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 7,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ml-tree": {
+  "name": "The Forked Path",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def partition(rows, cut):\n    left, right = [], []\n    for wind, back in rows:\n        if wind <= cut:\n            left.append(back)\n        else:\n            right.append(back)\n    return [left, right]",
+     "def partition(rows, cut):\n    left = [back for wind, back in rows if wind <= cut]\n    right = [back for wind, back in rows if wind > cut]\n    return [left, right]"
+    ],
+    "starter": "def partition(rows, cut):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "toy",
+    "answers": [
+     "def sign(side):\n    back = side.count(1)\n    over = side.count(0)\n    if back >= over:\n        return [\"STAY\", over]\n    return [\"GO\", back]",
+     "def sign(side):\n    word = \"GO\"\n    if sum(side) >= len(side) / 2:\n        word = \"STAY\"\n    return [word, min(side.count(0), side.count(1))]"
+    ],
+    "starter": "def sign(side):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     1,
+     3
+    ],
+    "to": [
+     4,
+     2
+    ]
+   },
+   "floor2": {
+    "kind": "leap",
+    "answers": [
+     "def wrong(side):\n    return min(side.count(0), side.count(1))\n\ndef best(rows, cuts):\n    lowest = None\n    keep = None\n    for cut in cuts:\n        left = [back for wind, back in rows if wind <= cut]\n        right = [back for wind, back in rows if wind > cut]\n        total = wrong(left) + wrong(right)\n        if lowest is None or total < lowest:\n            lowest = total\n            keep = cut\n    return keep",
+     "def wrong(side):\n    return min(side.count(0), side.count(1))\n\ndef best(rows, cuts):\n    totals = []\n    for cut in cuts:\n        left, right = [], []\n        for wind, back in rows:\n            if wind <= cut:\n                left.append(back)\n            else:\n                right.append(back)\n        totals.append(wrong(left) + wrong(right))\n    return cuts[totals.index(min(totals))]"
+    ],
+    "starter": "def wrong(side):\n    return min(side.count(0), side.count(1))\n\ndef best(rows, cuts):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "3 2"
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def wrong(side):\n    return min(side.count(0), side.count(1))\n\ndef ask_first(rows, deep, strong):\n    snow = wrong([r[2] for r in rows if r[0] <= deep]) + wrong([r[2] for r in rows if r[0] > deep])\n    wind = wrong([r[2] for r in rows if r[1] <= strong]) + wrong([r[2] for r in rows if r[1] > strong])\n    if wind < snow:\n        return \"WIND\"\n    return \"SNOW\"",
+     "def ask_first(rows, deep, strong):\n    totals = []\n    for what, cut in [[0, deep], [1, strong]]:\n        left, right = [], []\n        for row in rows:\n            if row[what] <= cut:\n                left.append(row[2])\n            else:\n                right.append(row[2])\n        total = 0\n        for side in [left, right]:\n            total += min(side.count(0), side.count(1))\n        totals.append(total)\n    if totals[1] < totals[0]:\n        return \"WIND\"\n    return \"SNOW\""
+    ],
+    "starter": "def ask_first(rows, deep, strong):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ml-forest": {
+  "name": "The Council",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def vote(limits, wind):\n    go = 0\n    for limit in limits:\n        if wind <= limit:\n            go += 1\n    if go > len(limits) - go:\n        return \"GO\"\n    return \"STAY\"",
+     "def vote(limits, wind):\n    hands = [limit for limit in limits if wind <= limit]\n    if len(hands) > len(limits) / 2:\n        return \"GO\"\n    return \"STAY\""
+    ],
+    "starter": "def vote(limits, wind):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "def scores(hands, truth):\n    best = 0\n    for row in hands:\n        right = 0\n        for n in range(len(truth)):\n            if row[n] == truth[n]:\n                right += 1\n        best = max(best, right)\n    council = 0\n    for n in range(len(truth)):\n        go = sum([row[n] for row in hands])\n        says = 0\n        if go > len(hands) / 2:\n            says = 1\n        if says == truth[n]:\n            council += 1\n    return [best, council]",
+     "def scores(hands, truth):\n    def right(row):\n        return sum([1 for a, b in zip(row, truth) if a == b])\n    council = []\n    for night in zip(*hands):\n        council.append(1 if sum(night) > len(hands) / 2 else 0)\n    return [max([right(row) for row in hands]), right(council)]"
+    ],
+    "starter": "def scores(hands, truth):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "right": "3 of 3"
+   },
+   "floor2": {
+    "kind": "toy",
+    "answers": [
+     "def council(book, draws, wind):\n    go = 0\n    for pages in draws:\n        limit = max([book[p] for p in pages])\n        if wind <= limit:\n            go += 1\n    if go > len(draws) / 2:\n        return \"GO\"\n    return \"STAY\"",
+     "def council(book, draws, wind):\n    limits = []\n    for pages in draws:\n        limit = 0\n        for p in pages:\n            if book[p] > limit:\n                limit = book[p]\n        limits.append(limit)\n    go = len([limit for limit in limits if limit >= wind])\n    if go > len(limits) - go:\n        return \"GO\"\n    return \"STAY\""
+    ],
+    "starter": "def council(book, draws, wind):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     2,
+     0,
+     2
+    ],
+    "to": [
+     1,
+     0,
+     1
+    ]
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def decide(members, wind):\n    total = 0\n    for limit, under, over in members:\n        if wind <= limit:\n            total += under\n        else:\n            total += over\n    if total / len(members) >= 5:\n        return \"GO\"\n    return \"STAY\"",
+     "def decide(members, wind):\n    sure = [under if wind <= limit else over for limit, under, over in members]\n    if sum(sure) >= 5 * len(sure):\n        return \"GO\"\n    return \"STAY\""
+    ],
+    "starter": "def decide(members, wind):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ml-cluster": {
+  "name": "The Shepherd",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def groups(points, centers):\n    out = []\n    for sheep in points:\n        gaps = [abs(sheep - dog) for dog in centers]\n        out.append(gaps.index(min(gaps)))\n    return out",
+     "def groups(points, centers):\n    out = []\n    for sheep in points:\n        best = 0\n        for i in range(len(centers)):\n            if abs(sheep - centers[i]) < abs(sheep - centers[best]):\n                best = i\n        out.append(best)\n    return out"
+    ],
+    "starter": "def groups(points, centers):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "toy",
+    "answers": [
+     "def relocate(points, centers):\n    flocks = [[] for c in centers]\n    for sheep in points:\n        gaps = [abs(sheep - c) for c in centers]\n        flocks[gaps.index(min(gaps))].append(sheep)\n    new = []\n    for old, flock in zip(centers, flocks):\n        if flock:\n            new.append(sum(flock) / len(flock))\n        else:\n            new.append(old)\n    return new",
+     "def relocate(points, centers):\n    picks = []\n    for sheep in points:\n        gaps = [abs(sheep - c) for c in centers]\n        picks.append(gaps.index(min(gaps)))\n    new = []\n    for dog in range(len(centers)):\n        flock = [sheep for sheep, pick in zip(points, picks) if pick == dog]\n        if len(flock) > 0:\n            new.append(sum(flock) / len(flock))\n        else:\n            new.append(centers[dog])\n    return new"
+    ],
+    "starter": "def relocate(points, centers):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     0,
+     9
+    ],
+    "to": [
+     2,
+     1
+    ]
+   },
+   "floor2": {
+    "kind": "leap",
+    "answers": [
+     "def herd(points, centers):\n    flocks = [[] for c in centers]\n    for sheep in points:\n        gaps = [abs(sheep - c) for c in centers]\n        flocks[gaps.index(min(gaps))].append(sheep)\n    return flocks\n\ndef relocate(points, centers):\n    new = []\n    for old, flock in zip(centers, herd(points, centers)):\n        if flock:\n            new.append(sum(flock) / len(flock))\n        else:\n            new.append(old)\n    return new\n\ndef settle(points, centers):\n    new = relocate(points, centers)\n    while new != centers:\n        centers = new\n        new = relocate(points, centers)\n    return herd(points, centers)",
+     "def herd(points, centers):\n    flocks = [[] for c in centers]\n    for sheep in points:\n        gaps = [abs(sheep - c) for c in centers]\n        flocks[gaps.index(min(gaps))].append(sheep)\n    return flocks\n\ndef relocate(points, centers):\n    new = []\n    for old, flock in zip(centers, herd(points, centers)):\n        if flock:\n            new.append(sum(flock) / len(flock))\n        else:\n            new.append(old)\n    return new\n\ndef settle(points, centers):\n    while True:\n        new = relocate(points, centers)\n        if new == centers:\n            return herd(points, centers)\n        centers = new"
+    ],
+    "starter": "def herd(points, centers):\n    flocks = [[] for c in centers]\n    for sheep in points:\n        gaps = [abs(sheep - c) for c in centers]\n        flocks[gaps.index(min(gaps))].append(sheep)\n    return flocks\n\ndef relocate(points, centers):\n    new = []\n    for old, flock in zip(centers, herd(points, centers)):\n        if flock:\n            new.append(sum(flock) / len(flock))\n        else:\n            new.append(old)\n    return new\n\ndef settle(points, centers):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "first dog\nsecond dog"
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def enough(points, plans, far):\n    for dogs in plans:\n        walks = [min([abs(sheep - d) for d in dogs]) for sheep in points]\n        if all([walk <= far for walk in walks]):\n            return len(dogs)\n    return None",
+     "def enough(points, plans, far):\n    for dogs in plans:\n        fine = True\n        for sheep in points:\n            if min([abs(sheep - d) for d in dogs]) > far:\n                fine = False\n        if fine:\n            return len(dogs)\n    return None"
+    ],
+    "starter": "def enough(points, plans, far):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ml-linear": {
+  "name": "The Light Scales",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def hours(lantern, worth):\n    total = 0\n    for thing in lantern:\n        total += lantern[thing] * worth.get(thing, 0)\n    return total",
+     "def hours(lantern, worth):\n    total = 0\n    for thing in lantern:\n        if thing in worth:\n            total += lantern[thing] * worth[thing]\n    return total"
+    ],
+    "starter": "def hours(lantern, worth):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "def why(lantern, worth):\n    pushes = []\n    for thing in lantern:\n        pushes.append([thing, lantern[thing] * worth[thing]])\n    return sorted(pushes, key=lambda p: -abs(p[1]))",
+     "def why(lantern, worth):\n    pushes = [[t, lantern[t] * worth[t]] for t in lantern]\n    pushes.sort(key=lambda p: abs(p[1]), reverse=True)\n    return pushes"
+    ],
+    "starter": "def why(lantern, worth):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "drum"
+   },
+   "floor2": {
+    "kind": "toy",
+    "answers": [
+     "def hours(lantern, worth):\n    total = 0\n    for thing in lantern:\n        total += lantern[thing] * worth.get(thing, 0)\n    return total\n\ndef tonight(book, shelf, worth):\n    late = []\n    for lantern, burned in book:\n        late.append(burned - hours(lantern, worth))\n    start = sum(late) / len(late)\n    return [hours(lantern, worth) + start for lantern in shelf]",
+     "def hours(lantern, worth):\n    total = 0\n    for thing in lantern:\n        total += lantern[thing] * worth.get(thing, 0)\n    return total\n\ndef tonight(book, shelf, worth):\n    extra = 0\n    for lantern, burned in book:\n        extra += burned - hours(lantern, worth)\n    out = []\n    for lantern in shelf:\n        out.append(hours(lantern, worth) + extra / len(book))\n    return out"
+    ],
+    "starter": "def hours(lantern, worth):\n    total = 0\n    for thing in lantern:\n        total += lantern[thing] * worth.get(thing, 0)\n    return total\n\ndef tonight(book, shelf, worth):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     1,
+     0
+    ],
+    "to": [
+     2,
+     3
+    ]
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def hours(lantern, worth):\n    total = 0\n    for thing in lantern:\n        total += lantern[thing] * worth.get(thing, 0)\n    return total\n\ndef missing(lantern, worth, start, night):\n    burns = start + hours(lantern, worth)\n    cups = 0\n    while burns < night:\n        burns += worth[\"oil\"]\n        cups += 1\n    return cups",
+     "import math\n\ndef hours(lantern, worth):\n    total = 0\n    for thing in lantern:\n        total += lantern[thing] * worth.get(thing, 0)\n    return total\n\ndef missing(lantern, worth, start, night):\n    short = night - start - hours(lantern, worth)\n    if short <= 0:\n        return 0\n    return math.ceil(short / worth[\"oil\"])"
+    ],
+    "starter": "def hours(lantern, worth):\n    total = 0\n    for thing in lantern:\n        total += lantern[thing] * worth.get(thing, 0)\n    return total\n\ndef missing(lantern, worth, start, night):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ml-perceptron": {
+  "name": "The Gatepost",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def nudge(mark, height, person):\n    opened = height >= mark\n    if opened and not person:\n        return mark + 1\n    if person and not opened:\n        return mark - 1\n    return mark",
+     "def nudge(mark, height, person):\n    if height >= mark and person == False:\n        mark += 1\n    elif height < mark and person == True:\n        mark -= 1\n    return mark"
+    ],
+    "starter": "def nudge(mark, height, person):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "def push(weights, clues, truth):\n    score = 0\n    for w, c in zip(weights, clues):\n        score += w * c\n    if score >= 0:\n        says = 1\n    else:\n        says = -1\n    if says == truth:\n        return weights\n    return [w + truth * c for w, c in zip(weights, clues)]",
+     "def push(weights, clues, truth):\n    score = sum([w * c for w, c in zip(weights, clues)])\n    if score >= 0:\n        says = 1\n    else:\n        says = -1\n    if says != truth:\n        for i in range(len(weights)):\n            weights[i] += truth * clues[i]\n    return weights"
+    ],
+    "starter": "def push(weights, clues, truth):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "[3, 5, 4]"
+   },
+   "floor2": {
+    "kind": "toy",
+    "answers": [
+     "def says(weights, clues):\n    score = weights[0] * clues[0] + weights[1] * clues[1]\n    if score >= 0:\n        return 1\n    return -1\n\ndef push(weights, clues, truth):\n    if says(weights, clues) == truth:\n        return weights\n    return [w + truth * c for w, c in zip(weights, clues)]\n\ndef evening(visitors):\n    weights = [0, 0]\n    said = []\n    for clues, truth in visitors:\n        if says(weights, clues) == 1:\n            said.append(\"OPEN\")\n        else:\n            said.append(\"SHUT\")\n        weights = push(weights, clues, truth)\n    return said"
+    ],
+    "starter": "def says(weights, clues):\n    score = weights[0] * clues[0] + weights[1] * clues[1]\n    if score >= 0:\n        return 1\n    return -1\n\ndef push(weights, clues, truth):\n    if says(weights, clues) == truth:\n        return weights\n    return [w + truth * c for w, c in zip(weights, clues)]\n\ndef evening(visitors):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     0,
+     0
+    ],
+    "to": [
+     1,
+     1
+    ]
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def says(weights, clues):\n    score = weights[0] * clues[0] + weights[1] * clues[1]\n    if score >= 0:\n        return 1\n    return -1\n\ndef nights(visitors, most):\n    weights = [0, 0]\n    out = []\n    while len(out) < most:\n        wrong = 0\n        for clues, truth in visitors:\n            if says(weights, clues) != truth:\n                weights = [w + truth * c for w, c in zip(weights, clues)]\n                wrong += 1\n        out.append(wrong)\n        if wrong == 0:\n            break\n    return out",
+     "def says(weights, clues):\n    score = weights[0] * clues[0] + weights[1] * clues[1]\n    if score >= 0:\n        return 1\n    return -1\n\ndef nights(visitors, most):\n    weights = [0, 0]\n    out = []\n    for night in range(most):\n        out.append(0)\n        for clues, truth in visitors:\n            if says(weights, clues) != truth:\n                weights[0] += truth * clues[0]\n                weights[1] += truth * clues[1]\n                out[-1] += 1\n        if out[-1] == 0:\n            return out\n    return out"
+    ],
+    "starter": "def says(weights, clues):\n    score = weights[0] * clues[0] + weights[1] * clues[1]\n    if score >= 0:\n        return 1\n    return -1\n\ndef nights(visitors, most):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ml-fit": {
+  "name": "The Lens Grinder",
+  "steps": {
+   "floor0": {
+    "kind": "toy",
+    "answers": [
+     "def blame(tilt, lift, far, high):\n    miss = tilt * far + lift - high\n    return [miss * far, miss]",
+     "def blame(tilt, lift, far, high):\n    lands = tilt * far + lift\n    return [(lands - high) * far, lands - high]"
+    ],
+    "starter": "def blame(tilt, lift, far, high):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     1,
+     1
+    ],
+    "to": [
+     2,
+     3
+    ]
+   },
+   "floor1": {
+    "kind": "carry",
+    "answers": [
+     "def blame(tilt, lift, far, high):\n    miss = tilt * far + lift - high\n    return [miss * far, miss]\n\ndef turn(tilt, lift, walls, much):\n    tilts = 0\n    lifts = 0\n    for far, high in walls:\n        a, b = blame(tilt, lift, far, high)\n        tilts += a\n        lifts += b\n    n = len(walls)\n    return [tilt - much * tilts / n, lift - much * lifts / n]",
+     "def blame(tilt, lift, far, high):\n    miss = tilt * far + lift - high\n    return [miss * far, miss]\n\ndef turn(tilt, lift, walls, much):\n    both = [blame(tilt, lift, far, high) for far, high in walls]\n    a = sum(b[0] for b in both) / len(both)\n    b = sum(b[1] for b in both) / len(both)\n    return [tilt - much * a, lift - much * b]"
+    ],
+    "starter": "def blame(tilt, lift, far, high):\n    miss = tilt * far + lift - high\n    return [miss * far, miss]\n\ndef turn(tilt, lift, walls, much):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   },
+   "floor2": {
+    "kind": "leap",
+    "answers": [
+     "def blame(tilt, lift, far, high):\n    miss = tilt * far + lift - high\n    return [miss * far, miss]\n\ndef turn(tilt, lift, walls, much):\n    both = [blame(tilt, lift, far, high) for far, high in walls]\n    a = sum(b[0] for b in both) / len(both)\n    b = sum(b[1] for b in both) / len(both)\n    return [tilt - much * a, lift - much * b]\n\ndef grind(walls, much, turns):\n    tilt = 0\n    lift = 0\n    out = []\n    for k in range(turns):\n        tilt, lift = turn(tilt, lift, walls, much)\n        off = 0\n        for far, high in walls:\n            off += abs(tilt * far + lift - high)\n        out.append(off)\n    return out",
+     "def blame(tilt, lift, far, high):\n    miss = tilt * far + lift - high\n    return [miss * far, miss]\n\ndef turn(tilt, lift, walls, much):\n    both = [blame(tilt, lift, far, high) for far, high in walls]\n    a = sum(b[0] for b in both) / len(both)\n    b = sum(b[1] for b in both) / len(both)\n    return [tilt - much * a, lift - much * b]\n\ndef grind(walls, much, turns):\n    screws = [0, 0]\n    out = []\n    for k in range(turns):\n        screws = turn(screws[0], screws[1], walls, much)\n        out.append(sum(abs(blame(screws[0], screws[1], far, high)[1]) for far, high in walls))\n    return out"
+    ],
+    "starter": "def blame(tilt, lift, far, high):\n    miss = tilt * far + lift - high\n    return [miss * far, miss]\n\ndef turn(tilt, lift, walls, much):\n    both = [blame(tilt, lift, far, high) for far, high in walls]\n    a = sum(b[0] for b in both) / len(both)\n    b = sum(b[1] for b in both) / len(both)\n    return [tilt - much * a, lift - much * b]\n\ndef grind(walls, much, turns):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "4"
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def blame(tilt, lift, far, high):\n    miss = tilt * far + lift - high\n    return [miss * far, miss]\n\ndef turn(tilt, lift, walls, much):\n    both = [blame(tilt, lift, far, high) for far, high in walls]\n    a = sum(b[0] for b in both) / len(both)\n    b = sum(b[1] for b in both) / len(both)\n    return [tilt - much * a, lift - much * b]\n\ndef at_sea(walls, much, close, boat):\n    tilt = 0\n    lift = 0\n    worst = close + 1\n    while worst > close:\n        tilt, lift = turn(tilt, lift, walls, much)\n        worst = 0\n        for far, high in walls:\n            worst = max(worst, abs(tilt * far + lift - high))\n    return tilt * boat + lift",
+     "def blame(tilt, lift, far, high):\n    miss = tilt * far + lift - high\n    return [miss * far, miss]\n\ndef turn(tilt, lift, walls, much):\n    both = [blame(tilt, lift, far, high) for far, high in walls]\n    a = sum(b[0] for b in both) / len(both)\n    b = sum(b[1] for b in both) / len(both)\n    return [tilt - much * a, lift - much * b]\n\ndef at_sea(walls, much, close, boat):\n    tilt, lift = 0, 0\n    while max(abs(tilt * far + lift - high) for far, high in walls) > close:\n        tilt, lift = turn(tilt, lift, walls, much)\n    return tilt * boat + lift"
+    ],
+    "starter": "def blame(tilt, lift, far, high):\n    miss = tilt * far + lift - high\n    return [miss * far, miss]\n\ndef turn(tilt, lift, walls, much):\n    both = [blame(tilt, lift, far, high) for far, high in walls]\n    a = sum(b[0] for b in both) / len(both)\n    b = sum(b[1] for b in both) / len(both)\n    return [tilt - much * a, lift - much * b]\n\ndef at_sea(walls, much, close, boat):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ml-hidden": {
+  "name": "The Mantle Room",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def lamp(hears, cares, mood):\n    score = mood\n    for h, c in zip(hears, cares):\n        score += h * c\n    return max(0, score)",
+     "def lamp(hears, cares, mood):\n    score = sum(h * c for h, c in zip(hears, cares)) + mood\n    if score < 0:\n        return 0\n    return score"
+    ],
+    "starter": "def lamp(hears, cares, mood):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "toy",
+    "answers": [
+     "def lamp(hears, cares, mood):\n    return max(0, sum(h * c for h, c in zip(hears, cares)) + mood)\n\ndef house(hears, row, door):\n    glows = []\n    for cares, mood in row:\n        glows.append(lamp(hears, cares, mood))\n    cares, mood = door\n    return lamp(glows, cares, mood)",
+     "def lamp(hears, cares, mood):\n    return max(0, sum(h * c for h, c in zip(hears, cares)) + mood)\n\ndef house(hears, row, door):\n    return lamp([lamp(hears, l[0], l[1]) for l in row], door[0], door[1])"
+    ],
+    "starter": "def lamp(hears, cares, mood):\n    return max(0, sum(h * c for h, c in zip(hears, cares)) + mood)\n\ndef house(hears, row, door):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     0,
+     0
+    ],
+    "to": [
+     1,
+     2
+    ]
+   },
+   "floor2": {
+    "kind": "leap",
+    "answers": [
+     "def teach(row, cares, wanted, much):\n    bright = 0\n    for (glow, mood), care in zip(row, cares):\n        bright += glow * care\n    miss = bright - wanted\n    out = []\n    for (glow, mood), care in zip(row, cares):\n        if glow > 0:\n            mood -= much * miss * care\n        out.append(mood)\n    return out",
+     "def teach(row, cares, wanted, much):\n    bright = 0\n    for i in range(len(row)):\n        bright += row[i][0] * cares[i]\n    miss = bright - wanted\n    out = []\n    for i in range(len(row)):\n        glow, mood = row[i]\n        if glow == 0:\n            out.append(mood)\n        else:\n            out.append(mood - much * miss * cares[i])\n    return out"
+    ],
+    "starter": "def teach(row, cares, wanted, much):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "2\n0"
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def top(hears, shelves):\n    for shelf in shelves:\n        glows = []\n        for cares, mood in shelf:\n            score = mood\n            for h, c in zip(hears, cares):\n                score += h * c\n            glows.append(max(0, score))\n        hears = glows\n    return hears",
+     "def lamp(hears, cares, mood):\n    return max(0, sum(h * c for h, c in zip(hears, cares)) + mood)\n\ndef top(hears, shelves):\n    if not shelves:\n        return hears\n    return top([lamp(hears, c, m) for c, m in shelves[0]], shelves[1:])"
+    ],
+    "starter": "def top(hears, shelves):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ml-filter": {
+  "name": "The Shutter Hall",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def slide(wall, slot):\n    out = []\n    for i in range(len(wall) - 1):\n        out.append(wall[i] * slot[0] + wall[i + 1] * slot[1])\n    return out",
+     "def slide(wall, slot):\n    a, b = slot\n    return [left * a + right * b for left, right in zip(wall, wall[1:])]"
+    ],
+    "starter": "def slide(wall, slot):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 7,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "def find(roof, shape):\n    sums = []\n    for i in range(len(roof) - len(shape) + 1):\n        total = 0\n        for k in range(len(shape)):\n            total += roof[i + k] * shape[k]\n        sums.append(total)\n    return sums.index(max(sums))",
+     "def find(roof, shape):\n    best = 0\n    most = None\n    for i in range(len(roof) - len(shape) + 1):\n        total = sum(a * b for a, b in zip(roof[i:], shape))\n        if most is None or total > most:\n            best = i\n            most = total\n    return best"
+    ],
+    "starter": "def find(roof, shape):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 7,
+    "holes": 0,
+    "fills": null,
+    "right": "3"
+   },
+   "floor2": {
+    "kind": "toy",
+    "answers": [
+     "def scores(wall, shape):\n    tall = len(shape)\n    wide = len(shape[0])\n    out = []\n    for r in range(len(wall) - tall + 1):\n        row = []\n        for c in range(len(wall[0]) - wide + 1):\n            total = 0\n            for i in range(tall):\n                for j in range(wide):\n                    total += wall[r + i][c + j] * shape[i][j]\n            row.append(total)\n        out.append(row)\n    return out",
+     "def fit(wall, shape, r, c):\n    total = 0\n    for i in range(len(shape)):\n        for j in range(len(shape[0])):\n            total += wall[r + i][c + j] * shape[i][j]\n    return total\n\ndef scores(wall, shape):\n    down = range(len(wall) - len(shape) + 1)\n    along = range(len(wall[0]) - len(shape[0]) + 1)\n    return [[fit(wall, shape, r, c) for c in along] for r in down]"
+    ],
+    "starter": "def scores(wall, shape):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     1,
+     1,
+     0,
+     0
+    ],
+    "to": [
+     0,
+     1,
+     1,
+     0
+    ]
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def fit(wall, shape, r, c):\n    total = 0\n    for i in range(len(shape)):\n        for j in range(len(shape[0])):\n            total += wall[r + i][c + j] * shape[i][j]\n    return total\n\ndef cats(wall, shapes, enough):\n    out = []\n    for shape in shapes:\n        count = 0\n        for r in range(len(wall) - len(shape) + 1):\n            for c in range(len(wall[0]) - len(shape[0]) + 1):\n                if fit(wall, shape, r, c) >= enough:\n                    count += 1\n        out.append(count)\n    return out",
+     "def fit(wall, shape, r, c):\n    total = 0\n    for i in range(len(shape)):\n        for j in range(len(shape[0])):\n            total += wall[r + i][c + j] * shape[i][j]\n    return total\n\ndef cats(wall, shapes, enough):\n    def count(shape):\n        down = range(len(wall) - len(shape) + 1)\n        along = range(len(wall[0]) - len(shape[0]) + 1)\n        return len([1 for r in down for c in along if fit(wall, shape, r, c) >= enough])\n    return [count(shape) for shape in shapes]"
+    ],
+    "starter": "def fit(wall, shape, r, c):\n    total = 0\n    for i in range(len(shape)):\n        for j in range(len(shape[0])):\n            total += wall[r + i][c + j] * shape[i][j]\n    return total\n\ndef cats(wall, shapes, enough):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ml-sequence": {
+  "name": "The Long Corridor",
+  "steps": {
+   "floor0": {
+    "kind": "leap",
+    "answers": [
+     "def hooks(words, said):\n    return [said.count(word) for word in words]",
+     "def hooks(words, said):\n    row = [0] * len(words)\n    for word in said:\n        if word in words:\n            row[words.index(word)] += 1\n    return row"
+    ],
+    "starter": "def hooks(words, said):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "[3, 2, 0]\n[0, 3, 2]"
+   },
+   "floor1": {
+    "kind": "carry",
+    "answers": [
+     "def last_door(sounds, keep):\n    held = 0\n    for sound in sounds:\n        held = keep * held + sound\n    return held",
+     "def last_door(sounds, keep):\n    held = 0\n    for sound in sounds:\n        held *= keep\n        held += sound\n    return held"
+    ],
+    "starter": "def last_door(sounds, keep):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   },
+   "floor2": {
+    "kind": "toy",
+    "answers": [
+     "def arrives(words, said, keep):\n    row = [0] * len(words)\n    for word in said:\n        row = [keep * n for n in row]\n        if word in words:\n            row[words.index(word)] += 1\n    return row",
+     "def arrives(words, said, keep):\n    row = []\n    for hook in words:\n        held = 0\n        for word in said:\n            held = keep * held\n            if word == hook:\n                held += 1\n        row.append(held)\n    return row"
+    ],
+    "starter": "def arrives(words, said, keep):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     0,
+     0,
+     1
+    ],
+    "to": [
+     0,
+     1,
+     0
+    ]
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def message(words, glows):\n    lit = [glow for glow in glows if glow > 0]\n    said = []\n    if not lit:\n        return said\n    glow = min(lit)\n    while glow <= 1:\n        if glow in glows:\n            said.append(words[glows.index(glow)])\n        else:\n            said.append(\"?\")\n        glow = glow * 2\n    return said",
+     "def message(words, glows):\n    left = len([glow for glow in glows if glow > 0])\n    said = []\n    glow = 1\n    while left > 0:\n        if glow in glows:\n            said.insert(0, words[glows.index(glow)])\n            left -= 1\n        else:\n            said.insert(0, \"?\")\n        glow = glow * 0.5\n    return said"
+    ],
+    "starter": "def message(words, glows):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ml-attention": {
+  "name": "The Listening Room",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def ask_room(question, room):\n    best = None\n    answer = None\n    for badge, said in room:\n        points = sum([q * b for q, b in zip(question, badge)])\n        if best is None or points > best:\n            best = points\n            answer = said\n    return answer",
+     "def ask_room(question, room):\n    def points(person):\n        return question[0] * person[0][0] + question[1] * person[0][1]\n    return max(room, key=points)[1]"
+    ],
+    "starter": "def ask_room(question, room):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "toy",
+    "answers": [
+     "def shares(points):\n    weights = [2 ** p for p in points]\n    total = sum(weights)\n    return [w / total for w in weights]"
+    ],
+    "starter": "def shares(points):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     1,
+     0
+    ],
+    "to": [
+     3,
+     2
+    ]
+   },
+   "floor2": {
+    "kind": "leap",
+    "answers": [
+     "def listen(question, room):\n    total = 0\n    weights = 0\n    for badge, said in room:\n        points = sum([q * b for q, b in zip(question, badge)])\n        weight = 2 ** points\n        total += weight * said\n        weights += weight\n    return total / weights",
+     "def listen(question, room):\n    weights = [2 ** (question[0] * b[0] + question[1] * b[1]) for b, said in room]\n    heard = [w * person[1] for w, person in zip(weights, room)]\n    return sum(heard) / sum(weights)"
+    ],
+    "starter": "def listen(question, room):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "9.0"
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def evening(room):\n    heard = []\n    for i in range(len(room)):\n        question = room[i][0]\n        total = 0\n        weights = 0\n        for badge, said in room[:i + 1]:\n            weight = 2 ** (question * badge)\n            total += weight * said\n            weights += weight\n        heard.append(total / weights)\n    return heard"
+    ],
+    "starter": "def evening(room):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 7,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ml-final": {
+  "name": "The Great Lamp",
+  "steps": {
+   "floor0": {
+    "kind": "leap",
+    "answers": [
+     "def stone(old, new):\n    says = 0\n    if old.count(1) > old.count(0):\n        says = 1\n    return [says, new.count(says)]",
+     "def stone(old, new):\n    if sum(old) * 2 > len(old):\n        says = 1\n    else:\n        says = 0\n    right = 0\n    for night in new:\n        if night == says:\n            right += 1\n    return [says, right]"
+    ],
+    "starter": "def stone(old, new):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "4 of 5\n1 of 5"
+   },
+   "floor1": {
+    "kind": "set",
+    "answers": [
+     "def by_heart(book, new):\n    def misses(nights):\n        count = 0\n        for fog, lamp in nights:\n            page = min(book, key=lambda row: abs(row[0] - fog))\n            if page[1] != lamp:\n                count += 1\n        return count\n    return [misses(book), misses(new)]",
+     "def by_heart(book, new):\n    result = []\n    for nights in [book, new]:\n        count = 0\n        for fog, lamp in nights:\n            best = book[0]\n            for page in book:\n                if abs(page[0] - fog) < abs(best[0] - fog):\n                    best = page\n            if best[1] != lamp:\n                count += 1\n        result.append(count)\n    return result"
+    ],
+    "starter": "def by_heart(book, new):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "[0, 1]"
+   },
+   "floor2": {
+    "kind": "toy",
+    "answers": [
+     "def guess(book, fog, k):\n    near = sorted(book, key=lambda row: abs(row[0] - fog))[:k]\n    ones = sum([row[1] for row in near])\n    return 1 if ones * 2 > k else 0\n\ndef choose(book, tryout, last):\n    def misses(nights, k):\n        count = 0\n        for fog, lamp in nights:\n            if guess(book, fog, k) != lamp:\n                count += 1\n        return count\n    best = 1\n    for k in [3, 5]:\n        if misses(tryout, k) < misses(tryout, best):\n            best = k\n    return [best, misses(last, best)]",
+     "def guess(book, fog, k):\n    near = sorted(book, key=lambda row: abs(row[0] - fog))[:k]\n    ones = sum([row[1] for row in near])\n    return 1 if ones * 2 > k else 0\n\ndef choose(book, tryout, last):\n    best = None\n    least = None\n    for k in [1, 3, 5]:\n        wrong = sum([guess(book, fog, k) != lamp for fog, lamp in tryout])\n        if least is None or wrong < least:\n            least = wrong\n            best = k\n    return [best, sum([guess(book, fog, best) != lamp for fog, lamp in last])]"
+    ],
+    "starter": "def guess(book, fog, k):\n    near = sorted(book, key=lambda row: abs(row[0] - fog))[:k]\n    ones = sum([row[1] for row in near])\n    return 1 if ones * 2 > k else 0\n\ndef choose(book, tryout, last):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     4,
+     0
+    ],
+    "to": [
+     0,
+     0
+    ]
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def without(rows, who):\n    others = [row for row in rows if row[0] != who]\n    if not others:\n        return None\n    right = 0\n    nights = 0\n    for keeper, fog, lamp in rows:\n        if keeper == who:\n            nights += 1\n            page = min(others, key=lambda row: abs(row[1] - fog))\n            if page[2] == lamp:\n                right += 1\n    return [right, nights]",
+     "def without(rows, who):\n    book = []\n    mine = []\n    for keeper, fog, lamp in rows:\n        if keeper == who:\n            mine.append([fog, lamp])\n        else:\n            book.append([fog, lamp])\n    if len(book) == 0:\n        return None\n    right = 0\n    for fog, lamp in mine:\n        best = book[0]\n        for page in book:\n            if abs(page[0] - fog) < abs(best[0] - fog):\n                best = page\n        if best[1] == lamp:\n            right += 1\n    return [right, len(mine)]"
+    ],
+    "starter": "def without(rows, who):\n    pass",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ }
+}

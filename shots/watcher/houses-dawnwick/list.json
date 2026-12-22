@@ -1,0 +1,545 @@
+[
+ {
+  "house": "ml-features",
+  "name": "The Kindling Sorter",
+  "level": 5,
+  "done": true,
+  "seconds": 35,
+  "times": [
+   13,
+   9,
+   8,
+   3
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "ml-features",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "ticket covers 8 dots of line 4 (print(\"tastes\", old_cup[)",
+    "picture": "pictures/ml-features-1-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ml-split",
+  "name": "The Two Baskets",
+  "level": 5,
+  "done": true,
+  "seconds": 32,
+  "times": [
+   10,
+   6,
+   7,
+   6
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "ml-split",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "ticket covers 10 dots of line 6 (print(fruit, \"a real gue)",
+    "picture": "pictures/ml-split-1-wrong0.jpg"
+   },
+   {
+    "house": "ml-split",
+    "light": "light 3",
+    "what": "code covered after writing",
+    "more": "line 8 runs off the screen by 25 dots",
+    "picture": "pictures/ml-split-3-wrong1.jpg"
+   },
+   {
+    "house": "ml-split",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 4 runs off the screen by 88 dots",
+    "picture": "pictures/ml-split-4-wrong2.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ml-scale",
+  "name": "The Wick Trimmer",
+  "level": 5,
+  "done": true,
+  "seconds": 25,
+  "times": [
+   4,
+   6,
+   8,
+   4
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "ml-scale",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 6 runs off the screen by 67 dots",
+    "picture": "pictures/ml-scale-4-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ml-nearest",
+  "name": "House Next Door",
+  "level": 5,
+  "done": true,
+  "seconds": 41,
+  "times": [
+   11,
+   10,
+   12,
+   6
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "ml-nearest",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "night covers 10 dots of line 1 (def knock(houses, spot, )",
+    "picture": "pictures/ml-nearest-4-wrong0.jpg"
+   },
+   {
+    "house": "ml-nearest",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 2 runs off the screen by 308 dots",
+    "picture": "pictures/ml-nearest-4-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ml-estimate",
+  "name": "The Kettle Room",
+  "level": 5,
+  "done": true,
+  "seconds": 33,
+  "times": [
+   11,
+   4,
+   5,
+   5
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2 and a lift",
+   "1 and a lift"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "ml-error",
+  "name": "The Archery Wall",
+  "level": 5,
+  "done": true,
+  "seconds": 27,
+  "times": [
+   9,
+   4,
+   5,
+   5
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2 and a lift",
+   "1 and a lift"
+  ],
+  "wrong": [
+   {
+    "house": "ml-error",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "night covers 40 dots of line 1 (def pick(log):)",
+    "picture": "pictures/ml-error-4-wrong0.jpg"
+   },
+   {
+    "house": "ml-error",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "night covers 40 dots of line 2 (gaps = {})",
+    "picture": "pictures/ml-error-4-wrong1.jpg"
+   },
+   {
+    "house": "ml-error",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "night covers 40 dots of line 3 (for name, said, landed i)",
+    "picture": "pictures/ml-error-4-wrong2.jpg"
+   },
+   {
+    "house": "ml-error",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "night covers 10 dots of line 4 (if name not in gaps:)",
+    "picture": "pictures/ml-error-4-wrong3.jpg"
+   },
+   {
+    "house": "ml-error",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "night covers 10 dots of line 6 (gaps[name].append(abs(la)",
+    "picture": "pictures/ml-error-4-wrong4.jpg"
+   },
+   {
+    "house": "ml-error",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "night covers 40 dots of line 7 (return min(gaps, key=lam)",
+    "picture": "pictures/ml-error-4-wrong5.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ml-alert",
+  "name": "The Smoke Watch",
+  "level": 5,
+  "done": true,
+  "seconds": 28,
+  "times": [
+   9,
+   6,
+   5,
+   5
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "ml-alert",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "ticket covers 18 dots of line 2 (for step, creak in enume)",
+    "picture": "pictures/ml-alert-1-wrong0.jpg"
+   },
+   {
+    "house": "ml-alert",
+    "light": "light 3",
+    "what": "code covered in the small game",
+    "more": "line 5 runs off the screen by 21 dots",
+    "picture": "pictures/ml-alert-3-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ml-tree",
+  "name": "The Forked Path",
+  "level": 5,
+  "done": true,
+  "seconds": 34,
+  "times": [
+   10,
+   3,
+   8,
+   9
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "1 and a lift"
+  ],
+  "wrong": [
+   {
+    "house": "ml-tree",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "ticket covers 42 dots of line 2 (for size, taste in [[4, )",
+    "picture": "pictures/ml-tree-1-wrong0.jpg"
+   },
+   {
+    "house": "ml-tree",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 5 runs off the screen by 382 dots",
+    "picture": "pictures/ml-tree-4-wrong1.jpg"
+   },
+   {
+    "house": "ml-tree",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 6 runs off the screen by 424 dots",
+    "picture": "pictures/ml-tree-4-wrong2.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ml-forest",
+  "name": "The Council",
+  "level": 5,
+  "done": true,
+  "seconds": 38,
+  "times": [
+   13,
+   11,
+   5,
+   6
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "ml-cluster",
+  "name": "The Shepherd",
+  "level": 5,
+  "done": true,
+  "seconds": 47,
+  "times": [
+   10,
+   11,
+   17,
+   3
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "ml-cluster",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 3 runs off the screen by 109 dots",
+    "picture": "pictures/ml-cluster-4-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ml-linear",
+  "name": "The Light Scales",
+  "level": 5,
+  "done": true,
+  "seconds": 47,
+  "times": [
+   13,
+   6,
+   9,
+   9
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "ml-perceptron",
+  "name": "The Gatepost",
+  "level": 5,
+  "done": true,
+  "seconds": 46,
+  "times": [
+   15,
+   11,
+   8,
+   8
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "ml-perceptron",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "ticket covers 15 dots of line 2 (for taste in [\"SALTY\", \")",
+    "picture": "pictures/ml-perceptron-1-wrong0.jpg"
+   },
+   {
+    "house": "ml-perceptron",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 14 runs off the screen by 109 dots",
+    "picture": "pictures/ml-perceptron-4-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ml-fit",
+  "name": "The Lens Grinder",
+  "level": 5,
+  "done": true,
+  "seconds": 50,
+  "times": [
+   3,
+   11,
+   12,
+   15
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "ml-fit",
+    "light": "light 2",
+    "what": "code covered after writing",
+    "more": "scrap covers 333 dots of line 13 (return [tilt - much * ti)",
+    "picture": "pictures/ml-fit-2-wrong0.jpg"
+   },
+   {
+    "house": "ml-fit",
+    "light": "light 3",
+    "what": "code covered before writing",
+    "more": "line 6 runs off the screen by 7 dots",
+    "picture": "pictures/ml-fit-3-wrong1.jpg"
+   },
+   {
+    "house": "ml-fit",
+    "light": "the beacon",
+    "what": "code covered before writing",
+    "more": "line 6 runs off the screen by 14 dots",
+    "picture": "pictures/ml-fit-4-wrong2.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ml-hidden",
+  "name": "The Mantle Room",
+  "level": 5,
+  "done": true,
+  "seconds": 46,
+  "times": [
+   16,
+   9,
+   8,
+   8
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2 and a lift",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "ml-hidden",
+    "light": "light 2",
+    "what": "code covered before writing",
+    "more": "line 2 runs off the screen by 63 dots",
+    "picture": "pictures/ml-hidden-2-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ml-filter",
+  "name": "The Shutter Hall",
+  "level": 5,
+  "done": true,
+  "seconds": 49,
+  "times": [
+   13,
+   7,
+   5,
+   19
+  ],
+  "climbs": [
+   "2",
+   "2 and a lift",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "ml-sequence",
+  "name": "The Long Corridor",
+  "level": 5,
+  "done": true,
+  "seconds": 35,
+  "times": [
+   4,
+   15,
+   5,
+   6
+  ],
+  "climbs": [
+   "2",
+   "2 and a lift",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "ml-attention",
+  "name": "The Listening Room",
+  "level": 5,
+  "done": true,
+  "seconds": 37,
+  "times": [
+   10,
+   3,
+   7,
+   12
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "1 and a lift"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "ml-final",
+  "name": "The Great Lamp",
+  "level": 5,
+  "done": true,
+  "seconds": 36,
+  "times": [
+   5,
+   5,
+   8,
+   14
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "ml-final",
+    "light": "light 2",
+    "what": "code covered after writing",
+    "more": "line 5 runs off the screen by 4 dots",
+    "picture": "pictures/ml-final-2-wrong0.jpg"
+   },
+   {
+    "house": "ml-final",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 10 runs off the screen by 25 dots",
+    "picture": "pictures/ml-final-4-wrong1.jpg"
+   }
+  ]
+ }
+]

@@ -1,0 +1,793 @@
+{
+ "ai-agent": {
+  "name": "The Clockwork Fox",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def act(near, gap):\n    if near:\n        return \"BOW\"\n    if gap <= 1:\n        return \"TURN\"\n    return \"TROT\"",
+     "def act(near, gap):\n    if near:\n        return \"BOW\"\n    elif gap > 1:\n        return \"TROT\"\n    else:\n        return \"TURN\""
+    ],
+    "starter": "def act(near, gap):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "toy",
+    "answers": [
+     "def follow(fox, lamps):\n    places = []\n    for lamp in lamps:\n        if lamp > fox:\n            fox += 1\n        elif lamp < fox:\n            fox -= 1\n        places.append(fox)\n    return places"
+    ],
+    "starter": "def follow(fox, lamps):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     3,
+     2
+    ],
+    "to": [
+     5,
+     7
+    ]
+   },
+   "floor2": {
+    "kind": "leap",
+    "answers": [
+     "def follow(fox, lamps):\n    last = None\n    places = []\n    for lamp in lamps:\n        if lamp is not None:\n            last = lamp\n        if last is not None:\n            if last > fox:\n                fox += 1\n            elif last < fox:\n                fox -= 1\n        places.append(fox)\n    return places",
+     "def follow(fox, lamps):\n    goal = fox\n    places = []\n    for lamp in lamps:\n        if lamp is not None:\n            goal = lamp\n        if goal > fox:\n            fox += 1\n        elif goal < fox:\n            fox -= 1\n        places.append(fox)\n    return places"
+    ],
+    "starter": "def follow(fox, lamps):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "right": "goat\ngoat\nheron\nheron"
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def listen(sounds):\n    now = \"ASLEEP\"\n    before = \"\"\n    notes = []\n    for sound in sounds:\n        if sound == \"gong\":\n            now = \"ASLEEP\"\n        elif sound == \"tap\" and before == \"tap\":\n            now = \"UP\"\n        before = sound\n        notes.append(now)\n    return notes",
+     "def listen(sounds):\n    up = False\n    taps = 0\n    notes = []\n    for sound in sounds:\n        if sound == \"tap\":\n            taps += 1\n        else:\n            taps = 0\n        if sound == \"gong\":\n            up = False\n        elif taps >= 2:\n            up = True\n        notes.append(\"UP\" if up else \"ASLEEP\")\n    return notes"
+    ],
+    "starter": "def listen(sounds):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ai-plan": {
+  "name": "The Frog Hop",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def lands(pad, springs, last):\n    found = []\n    for s in springs:\n        new = pad + s\n        if 0 <= new <= last:\n            found.append(new)\n    return sorted(found)",
+     "def lands(pad, springs, last):\n    return sorted([pad + s for s in springs if 0 <= pad + s <= last])"
+    ],
+    "starter": "def lands(pad, springs, last):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "toy",
+    "answers": [
+     "def ring(pads, springs, last):\n    found = set()\n    for pad in pads:\n        for s in springs:\n            new = pad + s\n            if 0 <= new <= last:\n                found.add(new)\n    return sorted(found)"
+    ],
+    "starter": "def ring(pads, springs, last):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     1,
+     2
+    ],
+    "to": [
+     0,
+     3
+    ]
+   },
+   "floor2": {
+    "kind": "leap",
+    "answers": [
+     "def fewest(goal, springs, last):\n    here = {0}\n    been = {0}\n    hops = 0\n    while here:\n        if goal in here:\n            return hops\n        after = set()\n        for pad in here:\n            for s in springs:\n                new = pad + s\n                if 0 <= new <= last and new not in been:\n                    been.add(new)\n                    after.add(new)\n        here = after\n        hops += 1\n    return -1",
+     "def fewest(goal, springs, last):\n    here = {0}\n    for hops in range(last + 2):\n        if goal in here:\n            return hops\n        here = {pad + s for pad in here for s in springs if 0 <= pad + s <= last}\n    return -1",
+     "from collections import deque\n\ndef fewest(goal, springs, last):\n    far = {0: 0}\n    line = deque([0])\n    while line:\n        pad = line.popleft()\n        for s in springs:\n            new = pad + s\n            if 0 <= new <= last and new not in far:\n                far[new] = far[pad] + 1\n                line.append(new)\n    return far.get(goal, -1)"
+    ],
+    "starter": "def fewest(goal, springs, last):\n    here = {0}\n    been = {0}\n    hops = 0\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 8,
+    "holes": 0,
+    "fills": null,
+    "right": "3"
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def route(last, springs, ducks):\n    ways = [[0]]\n    been = {0}\n    while ways:\n        longer = []\n        for way in ways:\n            if way[-1] == last:\n                return way\n            for s in springs:\n                new = way[-1] + s\n                if 0 <= new <= last and new not in ducks and new not in been:\n                    been.add(new)\n                    longer.append(way + [new])\n        ways = longer\n    return []",
+     "def route(last, springs, ducks):\n    came = {0: None}\n    line = [0]\n    for pad in line:\n        for s in springs:\n            new = pad + s\n            if 0 <= new <= last and new not in ducks and new not in came:\n                came[new] = pad\n                line.append(new)\n    if last not in came:\n        return []\n    way = [last]\n    while way[-1] != 0:\n        way.append(came[way[-1]])\n    return way[::-1]"
+    ],
+    "starter": "def route(last, springs, ducks):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 7,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ai-frontier": {
+  "name": "The Tent Maze",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def nearest(corners, out):\n    best = corners[0]\n    least = None\n    for corner in corners:\n        far = abs(corner[0] - out[0]) + abs(corner[1] - out[1])\n        if least is None or far < least:\n            least = far\n            best = corner\n    return best",
+     "def nearest(corners, out):\n    def far(c):\n        return abs(c[0] - out[0]) + abs(c[1] - out[1])\n    return min(corners, key=far)"
+    ],
+    "starter": "def nearest(corners, out):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "def total(path):\n    return path[1] + path[2]\n\ndef order(paths):\n    return [path[0] for path in sorted(paths, key=total)]",
+     "def order(paths):\n    names = []\n    for path in sorted(paths, key=lambda p: p[1] + p[2]):\n        names.append(path[0])\n    return names"
+    ],
+    "starter": "def order(paths):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "right": "blue\ngreen\nred"
+   },
+   "floor2": {
+    "kind": "toy",
+    "answers": [
+     "def tries(paths):\n    names = []\n    best = None\n    for name, least, real in sorted(paths, key=lambda p: p[1]):\n        if best is not None and least >= best:\n            break\n        names.append(name)\n        if best is None or real < best:\n            best = real\n    return names",
+     "def low(path):\n    return path[1]\n\ndef tries(paths):\n    names = []\n    best = 9999\n    for path in sorted(paths, key=low):\n        if path[1] < best:\n            names.append(path[0])\n            best = min(best, path[2])\n    return names"
+    ],
+    "starter": "def tries(paths):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     5,
+     2
+    ],
+    "to": [
+     3,
+     4
+    ]
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def last_try(paths, wax):\n    best = None\n    for path in paths:\n        total = path[1] + path[2]\n        if total <= wax:\n            if best is None or (total, path[2]) < (best[1] + best[2], best[2]):\n                best = path\n    if best is None:\n        return \"SHOUT\"\n    return best[0]",
+     "def last_try(paths, wax):\n    fit = [p for p in paths if p[1] + p[2] <= wax]\n    if not fit:\n        return \"SHOUT\"\n    return sorted(fit, key=lambda p: (p[1] + p[2], p[2]))[0][0]"
+    ],
+    "starter": "def last_try(paths, wax):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ai-climb": {
+  "name": "The Fog Ladder",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def step(heights, i):\n    best = i\n    for j in [i - 1, i + 1]:\n        if 0 <= j < len(heights) and heights[j] > heights[best]:\n            best = j\n    return best",
+     "def step(heights, i):\n    best = i\n    if i > 0 and heights[i - 1] > heights[best]:\n        best = i - 1\n    if i < len(heights) - 1 and heights[i + 1] > heights[best]:\n        best = i + 1\n    return best"
+    ],
+    "starter": "def step(heights, i):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 7,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "def step(heights, i):\n    best = i\n    for j in [i - 1, i + 1]:\n        if 0 <= j < len(heights) and heights[j] > heights[best]:\n            best = j\n    return best\n\ndef climb(heights, i):\n    path = [heights[i]]\n    while step(heights, i) != i:\n        i = step(heights, i)\n        path.append(heights[i])\n    return path",
+     "def step(heights, i):\n    best = i\n    for j in [i - 1, i + 1]:\n        if 0 <= j < len(heights) and heights[j] > heights[best]:\n            best = j\n    return best\n\ndef climb(heights, i):\n    path = []\n    while True:\n        path.append(heights[i])\n        after = step(heights, i)\n        if after == i:\n            return path\n        i = after"
+    ],
+    "starter": "def step(heights, i):\n    best = i\n    for j in [i - 1, i + 1]:\n        if 0 <= j < len(heights) and heights[j] > heights[best]:\n            best = j\n    return best\n\ndef climb(heights, i):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "5"
+   },
+   "floor2": {
+    "kind": "toy",
+    "answers": [
+     "def step(heights, i):\n    best = i\n    for j in [i - 1, i + 1]:\n        if 0 <= j < len(heights) and heights[j] > heights[best]:\n            best = j\n    return best\n\ndef climb(heights, i):\n    path = [heights[i]]\n    while step(heights, i) != i:\n        i = step(heights, i)\n        path.append(heights[i])\n    return path\n\ndef scout(heights, starts):\n    found = []\n    for start in starts:\n        top = climb(heights, start)[-1]\n        if found == [] or top > found[1]:\n            found = [start, top]\n    return found",
+     "def step(heights, i):\n    best = i\n    for j in [i - 1, i + 1]:\n        if 0 <= j < len(heights) and heights[j] > heights[best]:\n            best = j\n    return best\n\ndef climb(heights, i):\n    path = [heights[i]]\n    while step(heights, i) != i:\n        i = step(heights, i)\n        path.append(heights[i])\n    return path\n\ndef scout(heights, starts):\n    tops = [climb(heights, start)[-1] for start in starts]\n    high = max(tops)\n    return [starts[tops.index(high)], high]"
+    ],
+    "starter": "def step(heights, i):\n    best = i\n    for j in [i - 1, i + 1]:\n        if 0 <= j < len(heights) and heights[j] > heights[best]:\n            best = j\n    return best\n\ndef climb(heights, i):\n    path = [heights[i]]\n    while step(heights, i) != i:\n        i = step(heights, i)\n        path.append(heights[i])\n    return path\n\ndef scout(heights, starts):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 7,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     0
+    ],
+    "to": [
+     3
+    ]
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def roam(high, ropes, here):\n    path = [here]\n    while True:\n        best = here\n        for roof in ropes[here]:\n            if high[roof] > high[best]:\n                best = roof\n        if best == here:\n            return path\n        here = best\n        path.append(here)",
+     "def roam(high, ropes, here):\n    best = here\n    for roof in ropes[here]:\n        if high[roof] > high[best]:\n            best = roof\n    if best == here:\n        return [here]\n    return [here] + roam(high, ropes, best)"
+    ],
+    "starter": "def roam(high, ropes, here):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ai-minimax": {
+  "name": "The Chess Machine",
+  "steps": {
+   "floor0": {
+    "kind": "toy",
+    "answers": [
+     "def sure(moves):\n    return max([min(after) for after in moves])",
+     "def sure(moves):\n    best = min(moves[0])\n    for after in moves:\n        if min(after) > best:\n            best = min(after)\n    return best"
+    ],
+    "starter": "def sure(moves):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     2,
+     4
+    ],
+    "to": [
+     6,
+     0
+    ]
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "def pick(moves):\n    best = None\n    for piece, after in moves.items():\n        if after == []:\n            return piece\n        if best is None or min(after) > min(moves[best]):\n            best = piece\n    return best",
+     "def pick(moves):\n    for piece in moves:\n        if len(moves[piece]) == 0:\n            return piece\n    lows = [min(after) for after in moves.values()]\n    return list(moves)[lows.index(max(lows))]"
+    ],
+    "starter": "def pick(moves):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "False\nTrue"
+   },
+   "floor2": {
+    "kind": "carry",
+    "answers": [
+     "def duel(tree, us):\n    if isinstance(tree, int):\n        return tree\n    scores = []\n    for child in tree:\n        scores.append(duel(child, not us))\n    if us:\n        return max(scores)\n    return min(scores)"
+    ],
+    "starter": "def duel(tree, us):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 8,
+    "holes": 0,
+    "fills": null
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def duel(tree, us):\n    if isinstance(tree, int):\n        return tree\n    scores = []\n    for after in tree:\n        scores.append(duel(after, not us))\n    if us:\n        return max(scores)\n    return min(scores)\n\ndef finish(game):\n    best = None\n    for piece, tree in game.items():\n        score = duel(tree, False)\n        if best is None or score > most:\n            best = piece\n            most = score\n    return best",
+     "def duel(tree, us):\n    if isinstance(tree, int):\n        return tree\n    scores = []\n    for after in tree:\n        scores.append(duel(after, not us))\n    if us:\n        return max(scores)\n    return min(scores)\n\ndef finish(game):\n    scores = [duel(tree, False) for tree in game.values()]\n    return list(game)[scores.index(max(scores))]"
+    ],
+    "starter": "def duel(tree, us):\n    if isinstance(tree, int):\n        return tree\n    scores = []\n    for after in tree:\n        scores.append(duel(after, not us))\n    if us:\n        return max(scores)\n    return min(scores)\n\ndef finish(game):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ai-slots": {
+  "name": "The Carousel",
+  "steps": {
+   "floor0": {
+    "kind": "toy",
+    "answers": [
+     "def hardest(cards, taken):\n    best = None\n    for i in range(len(cards)):\n        free = 0\n        for animal in cards[i]:\n            if animal not in taken:\n                free = free + 1\n        if best is None or free < least:\n            best = i\n            least = free\n    return best",
+     "def hardest(cards, taken):\n    counts = [len([a for a in card if a not in taken]) for card in cards]\n    return counts.index(min(counts))"
+    ],
+    "starter": "def hardest(cards, taken):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     0,
+     3
+    ],
+    "to": [
+     1,
+     2
+    ]
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "def pair(ana, ben):\n    for x in ana:\n        for y in ben:\n            if x != y:\n                return [x, y]\n    return None"
+    ],
+    "starter": "def pair(ana, ben):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "['FIGS']"
+   },
+   "floor2": {
+    "kind": "carry",
+    "answers": [
+     "def seat(cards, taken):\n    if len(taken) == len(cards):\n        return taken\n    for animal in cards[len(taken)]:\n        if animal not in taken:\n            full = seat(cards, taken + [animal])\n            if full:\n                return full\n    return None",
+     "def seat(cards, taken):\n    if cards == []:\n        return []\n    for animal in cards[0]:\n        if animal not in taken:\n            rest = seat(cards[1:], taken + [animal])\n            if rest is not None:\n                return [animal] + rest\n    return None"
+    ],
+    "starter": "def seat(cards, taken):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def ride(cards, taken):\n    if len(taken) == len(cards):\n        if \"GOOSE\" in taken:\n            return taken\n        return None\n    for animal in cards[len(taken)]:\n        if animal not in taken:\n            full = ride(cards, taken + [animal])\n            if full:\n                return full\n    return None"
+    ],
+    "starter": "def ride(cards, taken):\n    if len(taken) == len(cards):\n        return taken\n    for animal in cards[len(taken)]:\n        if animal not in taken:\n            full = ride(cards, taken + [animal])\n            if full:\n                return full\n    return None",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ai-odds": {
+  "name": "The Rain Teller",
+  "steps": {
+   "floor0": {
+    "kind": "toy",
+    "answers": [
+     "def risk(weather):\n    if not weather:\n        return None\n    return weather.count(\"storm\") / len(weather)"
+    ],
+    "starter": "def risk(weather):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     1,
+     1
+    ],
+    "to": [
+     1,
+     3
+    ]
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "def rain_when(diary, tonight):\n    skies = [sky for air, sky in diary if air == tonight]\n    if not skies:\n        return None\n    return skies.count(\"rain\") / len(skies)",
+     "def rain_when(diary, tonight):\n    nights = 0\n    wet = 0\n    for air, sky in diary:\n        if air == tonight:\n            nights += 1\n            if sky == \"rain\":\n                wet += 1\n    if nights == 0:\n        return None\n    return wet / nights"
+    ],
+    "starter": "def rain_when(diary, tonight):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "0.5"
+   },
+   "floor2": {
+    "kind": "toy",
+    "answers": [
+     "def both_ways(diary):\n    both = 0\n    windy = 0\n    rainy = 0\n    for air, sky in diary:\n        if air == \"wind\":\n            windy += 1\n        if sky == \"rain\":\n            rainy += 1\n        if air == \"wind\" and sky == \"rain\":\n            both += 1\n    return [both / windy, both / rainy]",
+     "def both_ways(diary):\n    skies = [sky for air, sky in diary if air == \"wind\"]\n    airs = [air for air, sky in diary if sky == \"rain\"]\n    return [skies.count(\"rain\") / len(skies), airs.count(\"wind\") / len(airs)]"
+    ],
+    "starter": "def both_ways(diary):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     2,
+     1,
+     1
+    ],
+    "to": [
+     0,
+     0,
+     4
+    ]
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def umbrella(diary, tonight):\n    with_it = [sky for air, carried, sky in diary if air == tonight and carried]\n    without = [sky for air, carried, sky in diary if air == tonight and not carried]\n    a = with_it.count(\"rain\") / len(with_it)\n    b = without.count(\"rain\") / len(without)\n    if a > b:\n        return \"WITH\"\n    if a < b:\n        return \"WITHOUT\"\n    return \"SAME\"",
+     "def rain_share(nights):\n    return nights.count(\"rain\") / len(nights)\n\ndef umbrella(diary, tonight):\n    with_it = []\n    without = []\n    for air, carried, sky in diary:\n        if air == tonight:\n            if carried:\n                with_it.append(sky)\n            else:\n                without.append(sky)\n    a = rain_share(with_it)\n    b = rain_share(without)\n    if a > b:\n        return \"WITH\"\n    if a < b:\n        return \"WITHOUT\"\n    return \"SAME\""
+    ],
+    "starter": "def umbrella(diary, tonight):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ai-bayes": {
+  "name": "The Second Guess",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def honks(thieves, guests, hit, false_alarm):\n    return [thieves * hit, guests * false_alarm]"
+    ],
+    "starter": "def honks(thieves, guests, hit, false_alarm):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "def honked(prior, hit, false_alarm):\n    thief = prior * hit\n    guest = (1 - prior) * false_alarm\n    if thief + guest == 0:\n        return None\n    return thief / (thief + guest)",
+     "def honked(prior, hit, false_alarm):\n    thief = prior * hit\n    guest = (1 - prior) * false_alarm\n    honks = thief + guest\n    if honks > 0:\n        return thief / honks\n    return None"
+    ],
+    "starter": "def honked(prior, hit, false_alarm):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "0.2"
+   },
+   "floor2": {
+    "kind": "toy",
+    "answers": [
+     "def guesses(prior, clues):\n    now = prior\n    seen = [now]\n    for if_thief, if_guest in clues:\n        thief = now * if_thief\n        guest = (1 - now) * if_guest\n        now = thief / (thief + guest)\n        seen.append(now)\n    return seen",
+     "def guesses(prior, clues):\n    thief = prior\n    guest = 1 - prior\n    seen = [prior]\n    for if_thief, if_guest in clues:\n        thief *= if_thief\n        guest *= if_guest\n        seen.append(thief / (thief + guest))\n    return seen"
+    ],
+    "starter": "def guesses(prior, clues):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "to": [
+     2,
+     0,
+     0,
+     2
+    ]
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def visitor(prior, hit, false_alarm, nights):\n    now = prior\n    for sound in nights:\n        if sound == \"honk\":\n            thief = now * hit\n            guest = (1 - now) * false_alarm\n        else:\n            thief = now * (1 - hit)\n            guest = (1 - now) * (1 - false_alarm)\n        now = thief / (thief + guest)\n    return now",
+     "def visitor(prior, hit, false_alarm, nights):\n    thief = prior\n    guest = 1 - prior\n    for sound in nights:\n        if sound == \"honk\":\n            thief *= hit\n            guest *= false_alarm\n        else:\n            thief *= 1 - hit\n            guest *= 1 - false_alarm\n    return thief / (thief + guest)"
+    ],
+    "starter": "def visitor(prior, hit, false_alarm, nights):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ai-payoff": {
+  "name": "The Shortcut Seller",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def value(outcomes):\n    total = 0\n    for p, reward in outcomes:\n        total += p * reward\n    return total"
+    ],
+    "starter": "def value(outcomes):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "def best_route(routes):\n    scores = []\n    for name, p, gain, loss in routes:\n        scores.append(p * gain - (1 - p) * loss)\n    best = scores.index(max(scores))\n    return routes[best][0]",
+     "def best_route(routes):\n    best = None\n    most = 0\n    for name, p, gain, loss in routes:\n        worth = p * gain - (1 - p) * loss\n        if best is None or worth > most:\n            best = name\n            most = worth\n    return best"
+    ],
+    "starter": "def best_route(routes):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "right": "-1.0"
+   },
+   "floor2": {
+    "kind": "toy",
+    "answers": [
+     "def best_worth(table, angry):\n    worths = []\n    for row in table:\n        if angry:\n            worths.append(min(row))\n        else:\n            worths.append(sum(row) / len(row))\n    return max(worths)",
+     "def best_worth(table, angry):\n    if angry:\n        return max([min(row) for row in table])\n    return max([sum(row) / len(row) for row in table])"
+    ],
+    "starter": "def best_worth(table, angry):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     4,
+     4
+    ],
+    "to": [
+     1,
+     9
+    ]
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def rope(p, gain, loss, fee):\n    without = p * gain - (1 - p) * loss\n    with_it = p * gain - fee\n    return [without, with_it, with_it > without]"
+    ],
+    "starter": "def rope(p, gain, loss, fee):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ai-future": {
+  "name": "The Someday Tent",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "def worth(coins, fade):\n    total = 0\n    weight = 1\n    for coin in coins:\n        total += weight * coin\n        weight *= fade\n    return total",
+     "def worth(coins, fade):\n    total = 0\n    for i in range(len(coins)):\n        total += coins[i] * fade ** i\n    return total"
+    ],
+    "starter": "def worth(coins, fade):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "def glow(treats, fade):\n    lamps = treats[:]\n    for i in range(len(lamps) - 2, -1, -1):\n        lamps[i] += fade * lamps[i + 1]\n    return lamps",
+     "def glow(treats, fade):\n    lamps = []\n    ahead = 0\n    for treat in treats[::-1]:\n        ahead = treat + fade * ahead\n        lamps.append(ahead)\n    return lamps[::-1]"
+    ],
+    "starter": "def glow(treats, fade):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "5.0"
+   },
+   "floor2": {
+    "kind": "toy",
+    "answers": [
+     "def tonight(paths, last, fade):\n    lamps = []\n    for choices in paths:\n        worth = [treats + fade * last[stop] for treats, stop in choices]\n        if worth:\n            lamps.append(max(worth))\n        else:\n            lamps.append(0)\n    return lamps",
+     "def tonight(paths, last, fade):\n    lamps = []\n    for choices in paths:\n        best = None\n        for treats, stop in choices:\n            worth = treats + fade * last[stop]\n            if best is None or worth > best:\n                best = worth\n        if best is None:\n            best = 0\n        lamps.append(best)\n    return lamps"
+    ],
+    "starter": "def tonight(paths, last, fade):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     8,
+     0
+    ],
+    "to": [
+     4,
+     2
+    ]
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def open_when(taste, fade):\n    best = 0\n    for i in range(len(taste)):\n        if taste[i] * fade ** i > taste[best] * fade ** best:\n            best = i\n    if best == 0:\n        return \"TONIGHT\"\n    return f\"WAIT {best}\"",
+     "def open_when(taste, fade):\n    worth = []\n    weight = 1\n    for t in taste:\n        worth.append(t * weight)\n        weight *= fade\n    best = worth.index(max(worth))\n    if best == 0:\n        return \"TONIGHT\"\n    return \"WAIT \" + str(best)"
+    ],
+    "starter": "def open_when(taste, fade):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ai-q": {
+  "name": "The Tin Mouse",
+  "steps": {
+   "floor0": {
+    "kind": "toy",
+    "answers": [
+     "def learn(guess, found, rate):\n    return guess + rate * (found - guess)",
+     "def learn(guess, found, rate):\n    gap = found - guess\n    guess += rate * gap\n    return guess"
+    ],
+    "starter": "def learn(guess, found, rate):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     0,
+     0
+    ],
+    "to": [
+     2,
+     1
+    ]
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "def runs(guesses, log, rate):\n    for tunnel, found in log:\n        guesses[tunnel] += rate * (found - guesses[tunnel])\n    return guesses"
+    ],
+    "starter": "def runs(guesses, log, rate):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "[6, 3.0]"
+   },
+   "floor2": {
+    "kind": "carry",
+    "answers": [
+     "def add_trip(scores, trip):\n    room, door, cheese, after = trip\n    worth = cheese\n    if after is not None:\n        worth += 0.5 * max(scores[after])\n    scores[room][door] += 0.5 * (worth - scores[room][door])\n    return scores"
+    ],
+    "starter": "def add_trip(scores, trip):\n    room, door, cheese, after = trip\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def school(rooms, log):\n    scores = [[0, 0] for room in range(rooms)]\n    for room, door, cheese, after in log:\n        worth = cheese\n        if after is not None:\n            worth += 0.5 * max(scores[after])\n        scores[room][door] += 0.5 * (worth - scores[room][door])\n    signs = []\n    for left, right in scores:\n        if right > left:\n            signs.append(\"RIGHT\")\n        else:\n            signs.append(\"LEFT\")\n    return signs"
+    ],
+    "starter": "def school(rooms, log):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "ai-audit": {
+  "name": "The Head Counter",
+  "steps": {
+   "floor0": {
+    "kind": "leap",
+    "answers": [
+     "def forgotten(came, counted):\n    left = counted[:]\n    out = []\n    for name in came:\n        if name in left:\n            left.remove(name)\n        else:\n            out.append(name)\n    return out",
+     "def forgotten(came, counted):\n    out = []\n    for i in range(len(came)):\n        if came[:i + 1].count(came[i]) > counted.count(came[i]):\n            out.append(came[i])\n    return out"
+    ],
+    "starter": "def forgotten(came, counted):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "True\nFalse"
+   },
+   "floor1": {
+    "kind": "carry",
+    "answers": [
+     "def missed(heads):\n    came = {}\n    lost = {}\n    for row, seen in heads:\n        came[row] = came.get(row, 0) + 1\n        lost[row] = lost.get(row, 0)\n        if not seen:\n            lost[row] += 1\n    share = {}\n    for row in came:\n        share[row] = lost[row] / came[row]\n    return share",
+     "def missed(heads):\n    rows = {}\n    for row, seen in heads:\n        if row not in rows:\n            rows[row] = []\n        rows[row].append(seen)\n    return {row: rows[row].count(False) / len(rows[row]) for row in rows}"
+    ],
+    "starter": "def missed(heads):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   },
+   "floor2": {
+    "kind": "toy",
+    "answers": [
+     "def look_again(rows, limit):\n    found = []\n    for name, came, missed in rows:\n        if came > 0 and missed / came > limit:\n            found.append([missed / came, name])\n    found.sort(key=lambda pair: pair[0], reverse=True)\n    return [name for share, name in found]",
+     "def look_again(rows, limit):\n    bad = [row for row in rows if row[1] > 0 and row[2] / row[1] > limit]\n    bad = sorted(bad, key=lambda row: -row[2] / row[1])\n    return [row[0] for row in bad]"
+    ],
+    "starter": "def look_again(rows, limit):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     4
+    ],
+    "to": [
+     9
+    ]
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "def keep(old, new):\n    worst = []\n    for machine in [old, new]:\n        worst.append(max([missed / came for came, missed in machine if came > 0]))\n    if worst[1] < worst[0]:\n        return \"NEW\"\n    return \"OLD\"",
+     "def worst(machine):\n    top = 0\n    for came, missed in machine:\n        if came > 0:\n            top = max(top, missed / came)\n    return top\n\ndef keep(old, new):\n    if worst(old) <= worst(new):\n        return \"OLD\"\n    return \"NEW\""
+    ],
+    "starter": "def keep(old, new):\n    ",
+    "any": false,
+    "mode": "function",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ }
+}

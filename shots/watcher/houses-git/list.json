@@ -1,0 +1,240 @@
+[
+ {
+  "house": "git-start",
+  "name": "Florin's Empty Album",
+  "level": 1,
+  "done": false,
+  "seconds": 10,
+  "times": [
+   4
+  ],
+  "climbs": [
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "git-start",
+    "light": "light 2",
+    "what": "the lesson itself",
+    "more": "no setting of the dials gives \"?? fare.py\\n?? guide.md\\n?? route.py\\n?? test_fare.py\" (2 tried)",
+    "picture": "pictures/git-start-2-wrong0.jpg"
+   },
+   {
+    "house": "git-start",
+    "light": "light 2",
+    "what": "no setting of the dials gives \"?? fare.py\\n?? guide.md\\n?? route.py\\n?? test_fare.py\" (2 tried)",
+    "more": "on the screen: ↑more / ↓less | git status asks what Git sees in the folder. Make the answer short.",
+    "picture": "pictures/git-start-2-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "git-inspect",
+  "name": "Florin's Magnifier",
+  "level": 5,
+  "done": true,
+  "seconds": 18,
+  "times": [
+   4,
+   3,
+   7,
+   2
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "git-stage",
+  "name": "Florin's Little Stage",
+  "level": 5,
+  "done": true,
+  "seconds": 16,
+  "times": [
+   4,
+   3,
+   6,
+   2
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "git-commit",
+  "name": "Florin's Shutter",
+  "level": 0,
+  "done": false,
+  "seconds": 3,
+  "times": [],
+  "climbs": [],
+  "wrong": [
+   {
+    "house": "git-commit",
+    "light": "light 1",
+    "what": "the lesson itself",
+    "more": "no setting of the dials gives \" M guide.md\" (2 tried)",
+    "picture": "pictures/git-commit-1-wrong0.jpg"
+   },
+   {
+    "house": "git-commit",
+    "light": "light 1",
+    "what": "no setting of the dials gives \" M guide.md\" (2 tried)",
+    "more": "on the screen: ↑more / ↓less | Only whoever stands on the stage is in the photograph. Leave the guide outside.",
+    "picture": "pictures/git-commit-1-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "git-push",
+  "name": "Florin's Balloon",
+  "level": 5,
+  "done": true,
+  "seconds": 16,
+  "times": [
+   2,
+   3,
+   6,
+   2
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "git-branch",
+  "name": "Florin's Forked Path",
+  "level": 0,
+  "done": false,
+  "seconds": 3,
+  "times": [],
+  "climbs": [],
+  "wrong": [
+   {
+    "house": "git-branch",
+    "light": "light 1",
+    "what": "the lesson itself",
+    "more": "no setting of the dials gives \"main\" (2 tried)",
+    "picture": "pictures/git-branch-1-wrong0.jpg"
+   },
+   {
+    "house": "git-branch",
+    "light": "light 1",
+    "what": "no setting of the dials gives \"main\" (2 tried)",
+    "more": "on the screen: ↑more / ↓less | The yellow tag is where you stand. Turn the word and watch it. You stand on side. Walk back to main.",
+    "picture": "pictures/git-branch-1-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "git-review",
+  "name": "Florin's Easel",
+  "level": 5,
+  "done": true,
+  "seconds": 16,
+  "times": [
+   4,
+   2,
+   6,
+   2
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "git-merge",
+  "name": "Florin's Bridge",
+  "level": 1,
+  "done": false,
+  "seconds": 8,
+  "times": [
+   6
+  ],
+  "climbs": [
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "git-merge",
+    "light": "light 2",
+    "what": "the lesson itself",
+    "more": "no setting of the dials gives \"Propose change\\nOpen station\" (2 tried)",
+    "picture": "pictures/git-merge-2-wrong0.jpg"
+   },
+   {
+    "house": "git-merge",
+    "light": "light 2",
+    "what": "no setting of the dials gives \"Propose change\\nOpen station\" (2 tried)",
+    "more": "on the screen: ↑more / ↓less | A merge lands where you stand. Always. Git does not read minds. Stand where main gets the new photograph.",
+    "picture": "pictures/git-merge-2-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "git-sync",
+  "name": "Florin's Two Clocks",
+  "level": 1,
+  "done": false,
+  "seconds": 6,
+  "times": [
+   4
+  ],
+  "climbs": [
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "git-sync",
+    "light": "light 2",
+    "what": "the lesson itself",
+    "more": "no setting of the dials gives \"## main...origin/main [behind 1]\" (2 tried)",
+    "picture": "pictures/git-sync-2-wrong0.jpg"
+   },
+   {
+    "house": "git-sync",
+    "light": "light 2",
+    "what": "no setting of the dials gives \"## main...origin/main [behind 1]\" (2 tried)",
+    "more": "on the screen: ↑more / ↓less | Git does not look up by itself. It knows only what it last heard. Something happened up there. Make Git notice.",
+    "picture": "pictures/git-sync-2-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "git-conflict",
+  "name": "Florin's Two Painters",
+  "level": 0,
+  "done": false,
+  "seconds": 3,
+  "times": [],
+  "climbs": [],
+  "wrong": [
+   {
+    "house": "git-conflict",
+    "light": "light 1",
+    "what": "the lesson itself",
+    "more": "no setting of the dials gives \"poster.md now has one line:\\nPrice 6. Paper Linen.\" (4 tried)",
+    "picture": "pictures/git-conflict-1-wrong0.jpg"
+   },
+   {
+    "house": "git-conflict",
+    "light": "light 1",
+    "what": "no setting of the dials gives \"poster.md now has one line:\\nPrice 6. Paper Linen.\" (4 tried)",
+    "more": "on the screen: ↑more / ↓less / →the next dial | Two people changed the same line. Git does not guess, it asks. Main raised the price. The flyers want linen. Give both.",
+    "picture": "pictures/git-conflict-1-wrong1.jpg"
+   }
+  ]
+ }
+]

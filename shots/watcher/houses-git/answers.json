@@ -1,0 +1,591 @@
+{
+ "git-start": {
+  "name": "Florin's Empty Album",
+  "steps": {
+   "floor0": {
+    "kind": "leap",
+    "answers": [
+     "git init"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 1,
+    "holes": 0,
+    "fills": null,
+    "right": "No commits yet"
+   },
+   "floor1": {
+    "kind": "toy",
+    "answers": [
+     "git init\ngit status"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 2,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     0
+    ],
+    "wrong": "no setting of the dials gives \"?? fare.py\\n?? guide.md\\n?? route.py\\n?? test_fare.py\" (2 tried)"
+   },
+   "floor2": {
+    "kind": "carry",
+    "answers": [
+     "git init -b launch\ngit branch --show-current"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 3,
+    "holes": 0,
+    "fills": null
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "git init -b festival\ngit status"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 3,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "git-inspect": {
+  "name": "Florin's Magnifier",
+  "steps": {
+   "floor0": {
+    "kind": "leap",
+    "answers": [
+     "git status\ngit diff"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 2,
+    "holes": 0,
+    "fills": null,
+    "right": "-    return rides * 3\n+    return rides * 4"
+   },
+   "floor1": {
+    "kind": "toy",
+    "answers": [
+     "git status --short\ngit diff -- test_fare.py"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 2,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     1
+    ],
+    "to": [
+     3
+    ]
+   },
+   "floor2": {
+    "kind": "carry",
+    "answers": [
+     "git diff --staged\ngit diff"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 2,
+    "holes": 0,
+    "fills": null
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "git status\ngit diff -- guide.md"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 2,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "git-stage": {
+  "name": "Florin's Little Stage",
+  "steps": {
+   "floor0": {
+    "kind": "leap",
+    "answers": [
+     "git add fare.py"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 1,
+    "holes": 0,
+    "fills": null,
+    "right": "-A ride costs 3 coins.\n+A ride costs 4 coins."
+   },
+   "floor1": {
+    "kind": "toy",
+    "answers": [
+     "git add fare.py test_fare.py\ngit diff --staged"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 2,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     1
+    ],
+    "to": [
+     0
+    ]
+   },
+   "floor2": {
+    "kind": "carry",
+    "answers": [
+     "git add fare.py\ngit status"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 2,
+    "holes": 0,
+    "fills": null
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "git add route.py\ngit diff --staged"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 2,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "git-commit": {
+  "name": "Florin's Shutter",
+  "steps": {
+   "floor0": {
+    "kind": "toy",
+    "answers": [
+     "git commit -m \"Save fare\""
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 2,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     0
+    ],
+    "wrong": "no setting of the dials gives \" M guide.md\" (2 tried)"
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "git add guide.md\ngit commit -m \"Update guide\"\ngit log --oneline"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 3,
+    "holes": 0,
+    "fills": null,
+    "right": "Go to Bay\nOpen station"
+   },
+   "floor2": {
+    "kind": "carry",
+    "answers": [
+     "git init\ngit add fare.py test_fare.py\ngit commit -m \"Start project\""
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 3,
+    "holes": 0,
+    "fills": null
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "git add test_fare.py\ngit diff --staged\ngit commit -m \"Update fare\"\ngit status"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 4,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "git-push": {
+  "name": "Florin's Balloon",
+  "steps": {
+   "floor0": {
+    "kind": "toy",
+    "answers": [
+     "git push origin main"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 1,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     0
+    ],
+    "to": [
+     1
+    ]
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "git push -u origin main"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 2,
+    "holes": 0,
+    "fills": null,
+    "right": "Everything up-to-date"
+   },
+   "floor2": {
+    "kind": "carry",
+    "answers": [
+     "git add fare.py test_fare.py\ngit commit -m \"Update fares\"\ngit push origin main"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 3,
+    "holes": 0,
+    "fills": null
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "git diff --staged\ngit push origin main"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 2,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "git-branch": {
+  "name": "Florin's Forked Path",
+  "steps": {
+   "floor0": {
+    "kind": "toy",
+    "answers": [
+     "git switch -c reroute\ngit branch --show-current"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 3,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     0
+    ],
+    "wrong": "no setting of the dials gives \"main\" (2 tried)"
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "git switch -c guide-fix\ngit add guide.md\ngit commit -m \"Fix guide\""
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "right": "Open station"
+   },
+   "floor2": {
+    "kind": "carry",
+    "answers": [
+     "git switch -c fare-update\ngit add fare.py test_fare.py\ngit commit -m \"Update fare\"\ngit push origin fare-update"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 5,
+    "holes": 0,
+    "fills": null
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "git switch -c track-fix\ngit add route.py\ngit commit -m \"Change route\"\ngit switch main\ngit branch --show-current"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "git-review": {
+  "name": "Florin's Easel",
+  "steps": {
+   "floor0": {
+    "kind": "leap",
+    "answers": [
+     "git diff main...new-fare\nreview approve"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 2,
+    "holes": 0,
+    "fills": null,
+    "right": "-    return count * 5\n+    return count * 6"
+   },
+   "floor1": {
+    "kind": "toy",
+    "answers": [
+     "git diff main...ticket-check\nreview changes test_fare.py"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 2,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     0
+    ],
+    "to": [
+     2
+    ]
+   },
+   "floor2": {
+    "kind": "carry",
+    "answers": [
+     "git diff main...fare-guide\nreview changes guide.md"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 2,
+    "holes": 0,
+    "fills": null
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "git diff main...bay-stop\nreview approve"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 2,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "git-merge": {
+  "name": "Florin's Bridge",
+  "steps": {
+   "floor0": {
+    "kind": "carry",
+    "answers": [
+     "git merge detour\ngit status"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 2,
+    "holes": 0,
+    "fills": null
+   },
+   "floor1": {
+    "kind": "toy",
+    "answers": [
+     "git switch main\ngit merge --ff-only guide-fix\ngit log --oneline"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 4,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     0
+    ],
+    "wrong": "no setting of the dials gives \"Propose change\\nOpen station\" (2 tried)"
+   },
+   "floor2": {
+    "kind": "leap",
+    "answers": [
+     "git diff main...fare-sync\ngit merge fare-sync\ngit push origin main"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 4,
+    "holes": 0,
+    "fills": null,
+    "right": "Merge branch 'fare-sync'"
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "git diff main...release\nreview approve\ngit merge release\ngit push origin main"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 4,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "git-sync": {
+  "name": "Florin's Two Clocks",
+  "steps": {
+   "floor0": {
+    "kind": "leap",
+    "answers": [
+     "git clone station.git\ngit config --local user.name\ngit config --local user.email"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 3,
+    "holes": 0,
+    "fills": null,
+    "right": "Open station"
+   },
+   "floor1": {
+    "kind": "toy",
+    "answers": [
+     "git fetch origin\ngit status --short --branch"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 3,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     0
+    ],
+    "wrong": "no setting of the dials gives \"## main...origin/main [behind 1]\" (2 tried)"
+   },
+   "floor2": {
+    "kind": "carry",
+    "answers": [
+     "git pull --ff-only origin main\ngit log --oneline"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 2,
+    "holes": 0,
+    "fills": null
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "git fetch origin\ngit diff main..origin/main\ngit pull --ff-only origin main\ngit status --short"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 4,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ },
+ "git-conflict": {
+  "name": "Florin's Two Painters",
+  "steps": {
+   "floor0": {
+    "kind": "toy",
+    "answers": [
+     "git merge platform\nedit file \"Fare 4. Stop Bay.\"\ngit add guide.md\ngit commit -m \"Merge platform\""
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 5,
+    "holes": 0,
+    "fills": null,
+    "from": [
+     0,
+     0
+    ],
+    "wrong": "no setting of the dials gives \"poster.md now has one line:\\nPrice 6. Paper Linen.\" (4 tried)"
+   },
+   "floor1": {
+    "kind": "leap",
+    "answers": [
+     "git merge transfer\nedit file \"Fare 6. Stop Pier.\"\ngit add guide.md\ngit diff --staged\ngit commit -m \"Merge transfer\""
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 6,
+    "holes": 0,
+    "fills": null,
+    "right": "UU guide.md"
+   },
+   "floor2": {
+    "kind": "carry",
+    "answers": [
+     "git diff main...shuttle\ngit merge shuttle\nedit file \"Fare 5. Stop West.\"\ngit add guide.md\ngit commit -m \"Merge shuttle\"\ngit status"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 7,
+    "holes": 0,
+    "fills": null
+   },
+   "beacon": {
+    "kind": "none",
+    "answers": [
+     "git merge express\nedit file \"Fare 8. Stop Park.\"\ngit add guide.md\ngit commit -m \"Merge express\"\ngit log --oneline"
+    ],
+    "starter": "",
+    "any": false,
+    "mode": "git",
+    "nights": 6,
+    "holes": 0,
+    "fills": null
+   }
+  }
+ }
+}

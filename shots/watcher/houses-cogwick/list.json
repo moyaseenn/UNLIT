@@ -1,0 +1,201 @@
+[
+ {
+  "house": "67-division",
+  "name": "The Weighbridge",
+  "level": 0,
+  "done": false,
+  "seconds": 32,
+  "times": [],
+  "climbs": [],
+  "wrong": [
+   {
+    "house": "67-division",
+    "light": "light 1",
+    "what": "the lesson itself",
+    "more": "no setting of the dials gives \"###\\n2\" (48 tried)",
+    "picture": "pictures/67-division-1-wrong0.jpg"
+   },
+   {
+    "house": "67-division",
+    "light": "light 1",
+    "what": "no setting of the dials gives \"###\\n2\" (48 tried)",
+    "more": "on the screen: ↑more / ↓less / →the next dial | Here I am told what everything is. int is a whole number. Three full carts, and two tonnes left over.",
+    "picture": "pictures/67-division-1-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "67-decisions",
+  "name": "The Signal Box",
+  "level": 0,
+  "done": false,
+  "seconds": 11,
+  "times": [],
+  "climbs": [],
+  "wrong": [
+   {
+    "house": "67-decisions",
+    "light": "light 1",
+    "what": "the lesson itself",
+    "more": "no setting of the dials gives \"HOLD ON\" (10 tried)",
+    "picture": "pictures/67-decisions-1-wrong0.jpg"
+   },
+   {
+    "house": "67-decisions",
+    "light": "light 1",
+    "what": "no setting of the dials gives \"HOLD ON\" (10 tried)",
+    "more": "on the screen: ↑more / ↓less | I go from the top and take the first road that is open. Turn up the wind until I need both hands.",
+    "picture": "pictures/67-decisions-1-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "67-text",
+  "name": "The Letter Press",
+  "level": 0,
+  "done": false,
+  "seconds": 28,
+  "times": [],
+  "climbs": [],
+  "wrong": [
+   {
+    "house": "67-text",
+    "light": "light 1",
+    "what": "the lesson itself",
+    "more": "no setting of the dials gives \"INT\" (49 tried)",
+    "picture": "pictures/67-text-1-wrong0.jpg"
+   },
+   {
+    "house": "67-text",
+    "light": "light 1",
+    "what": "no setting of the dials gives \"INT\" (49 tried)",
+    "more": "on the screen: ↑more / ↓less / →the next dial | Three parts. Where I start, how long I go on, what changes. I need the letters INT. Only those three, please.",
+    "picture": "pictures/67-text-1-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "67-scan",
+  "name": "The Conveyor",
+  "level": 5,
+  "done": true,
+  "seconds": 32,
+  "times": [
+   9,
+   5,
+   9,
+   7
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "1 and a lift"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "67-arrays",
+  "name": "The Bell Rack",
+  "level": 0,
+  "done": false,
+  "seconds": 10,
+  "times": [],
+  "climbs": [],
+  "wrong": [
+   {
+    "house": "67-arrays",
+    "light": "light 1",
+    "what": "the lesson itself",
+    "more": "no setting of the dials gives \"ooooooooo\\nooooooo\" (16 tried)",
+    "picture": "pictures/67-arrays-1-wrong0.jpg"
+   },
+   {
+    "house": "67-arrays",
+    "light": "light 1",
+    "what": "no setting of the dials gives \"ooooooooo\\nooooooo\" (16 tried)",
+    "more": "on the screen: ↑more / ↓less / →the next dial | Each bell hangs on a numbered hook, and the numbers start at zero. Heaviest bell on top, the next one below.",
+    "picture": "pictures/67-arrays-1-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "67-types",
+  "name": "The Translator",
+  "level": 5,
+  "done": true,
+  "seconds": 30,
+  "times": [
+   11,
+   8,
+   4,
+   4
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "67-methods",
+  "name": "The Tool Crib",
+  "level": 0,
+  "done": false,
+  "seconds": 10,
+  "times": [],
+  "climbs": [],
+  "wrong": [
+   {
+    "house": "67-methods",
+    "light": "light 1",
+    "what": "the lesson itself",
+    "more": "no setting of the dials gives \"|\\n|\\n|\\n|\\no\\n4.0\" (6 tried)",
+    "picture": "pictures/67-methods-1-wrong0.jpg"
+   },
+   {
+    "house": "67-methods",
+    "light": "light 1",
+    "what": "no setting of the dials gives \"|\\n|\\n|\\n|\\no\\n4.0\" (6 tried)",
+    "more": "on the screen: ↑more / ↓less | swing is a tool. Rope goes in, seconds for one swing come out. One metre of rope, two seconds. I want four seconds.",
+    "picture": "pictures/67-methods-1-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "67-inheritance",
+  "name": "The Family Forge",
+  "level": 1,
+  "done": false,
+  "seconds": 20,
+  "times": [
+   6
+  ],
+  "climbs": [
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "67-inheritance",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "ticket covers 15 dots of line 5 (String push() { return r)",
+    "picture": "pictures/67-inheritance-1-wrong0.jpg"
+   },
+   {
+    "house": "67-inheritance",
+    "light": "light 2",
+    "what": "the lesson itself",
+    "more": "no setting of the dials gives \"|\\n|\\n|\\n|\\n|\\no\" (36 tried)",
+    "picture": "pictures/67-inheritance-2-wrong1.jpg"
+   },
+   {
+    "house": "67-inheritance",
+    "light": "light 2",
+    "what": "no setting of the dials gives \"|\\n|\\n|\\n|\\n|\\no\" (36 tried)",
+    "more": "on the screen: ↑more / ↓less / →the next dial | The label says Rope. What hangs there may be a Long. Hang the lamp on five pieces of rope.",
+    "picture": "pictures/67-inheritance-2-wrong2.jpg"
+   }
+  ]
+ }
+]

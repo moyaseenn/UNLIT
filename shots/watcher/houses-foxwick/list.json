@@ -1,0 +1,352 @@
+[
+ {
+  "house": "ai-agent",
+  "name": "The Clockwork Fox",
+  "level": 5,
+  "done": true,
+  "seconds": 34,
+  "times": [
+   13,
+   7,
+   6,
+   3
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "ai-agent",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "ticket covers 19 dots of line 1 (for dark, rain in [(True)",
+    "picture": "pictures/ai-agent-1-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ai-plan",
+  "name": "The Frog Hop",
+  "level": 5,
+  "done": true,
+  "seconds": 35,
+  "times": [
+   13,
+   7,
+   7,
+   4
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "1 and a lift"
+  ],
+  "wrong": [
+   {
+    "house": "ai-plan",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 11 runs off the screen by 151 dots",
+    "picture": "pictures/ai-plan-4-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ai-frontier",
+  "name": "The Tent Maze",
+  "level": 5,
+  "done": true,
+  "seconds": 35,
+  "times": [
+   13,
+   6,
+   8,
+   6
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "ai-frontier",
+    "light": "light 1",
+    "what": "code covered after writing",
+    "more": "line 5 runs off the screen by 4 dots",
+    "picture": "pictures/ai-frontier-1-wrong0.jpg"
+   },
+   {
+    "house": "ai-frontier",
+    "light": "light 3",
+    "what": "code covered after writing",
+    "more": "line 4 runs off the screen by 4 dots",
+    "picture": "pictures/ai-frontier-3-wrong1.jpg"
+   },
+   {
+    "house": "ai-frontier",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 6 runs off the screen by 172 dots",
+    "picture": "pictures/ai-frontier-4-wrong2.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ai-climb",
+  "name": "The Fog Ladder",
+  "level": 5,
+  "done": true,
+  "seconds": 37,
+  "times": [
+   10,
+   8,
+   12,
+   4
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "ai-climb",
+    "light": "light 1",
+    "what": "code covered after writing",
+    "more": "line 4 runs off the screen by 14 dots",
+    "picture": "pictures/ai-climb-1-wrong0.jpg"
+   },
+   {
+    "house": "ai-climb",
+    "light": "light 2",
+    "what": "code covered before writing",
+    "more": "line 4 runs off the screen by 14 dots",
+    "picture": "pictures/ai-climb-2-wrong1.jpg"
+   },
+   {
+    "house": "ai-climb",
+    "light": "light 3",
+    "what": "code covered before writing",
+    "more": "line 4 runs off the screen by 14 dots",
+    "picture": "pictures/ai-climb-3-wrong2.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ai-minimax",
+  "name": "The Chess Machine",
+  "level": 5,
+  "done": true,
+  "seconds": 37,
+  "times": [
+   6,
+   6,
+   14,
+   7
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "1 and a lift"
+  ],
+  "wrong": [
+   {
+    "house": "ai-minimax",
+    "light": "light 3",
+    "what": "code covered after writing",
+    "more": "scrap covers 20 dots of line 9 (return min(scores))",
+    "picture": "pictures/ai-minimax-3-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ai-slots",
+  "name": "The Carousel",
+  "level": 5,
+  "done": true,
+  "seconds": 32,
+  "times": [
+   5,
+   6,
+   11,
+   5
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "ai-slots",
+    "light": "light 1",
+    "what": "code covered in the small game",
+    "more": "line 2 runs off the screen by 74 dots",
+    "picture": "pictures/ai-slots-1-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ai-odds",
+  "name": "The Rain Teller",
+  "level": 5,
+  "done": true,
+  "seconds": 25,
+  "times": [
+   4,
+   5,
+   7,
+   5
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2 and a lift",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "ai-odds",
+    "light": "light 2",
+    "what": "code covered by the tickets",
+    "more": "line 1 runs off the screen by 32 dots",
+    "picture": "pictures/ai-odds-2-wrong0.jpg"
+   },
+   {
+    "house": "ai-odds",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 2 runs off the screen by 182 dots",
+    "picture": "pictures/ai-odds-4-wrong1.jpg"
+   },
+   {
+    "house": "ai-odds",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 3 runs off the screen by 224 dots",
+    "picture": "pictures/ai-odds-4-wrong2.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ai-bayes",
+  "name": "The Second Guess",
+  "level": 5,
+  "done": true,
+  "seconds": 34,
+  "times": [
+   11,
+   5,
+   6,
+   7
+  ],
+  "climbs": [
+   "2",
+   "2 and a lift",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "ai-payoff",
+  "name": "The Shortcut Seller",
+  "level": 5,
+  "done": true,
+  "seconds": 30,
+  "times": [
+   12,
+   6,
+   5,
+   4
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "1 and a lift"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "ai-future",
+  "name": "The Someday Tent",
+  "level": 5,
+  "done": true,
+  "seconds": 34,
+  "times": [
+   12,
+   6,
+   6,
+   6
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "ai-future",
+    "light": "light 3",
+    "what": "code covered after writing",
+    "more": "line 4 runs off the screen by 98 dots",
+    "picture": "pictures/ai-future-3-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ai-q",
+  "name": "The Tin Mouse",
+  "level": 5,
+  "done": true,
+  "seconds": 35,
+  "times": [
+   3,
+   7,
+   13,
+   7
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "ai-q",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 7 runs off the screen by 14 dots",
+    "picture": "pictures/ai-q-4-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "ai-audit",
+  "name": "The Head Counter",
+  "level": 5,
+  "done": true,
+  "seconds": 37,
+  "times": [
+   8,
+   9,
+   5,
+   5
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "ai-audit",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 4 runs off the screen by 203 dots",
+    "picture": "pictures/ai-audit-4-wrong0.jpg"
+   }
+  ]
+ }
+]

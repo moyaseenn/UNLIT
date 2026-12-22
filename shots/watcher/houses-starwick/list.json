@@ -1,0 +1,870 @@
+[
+ {
+  "house": "math-rates",
+  "name": "The Wind Shop",
+  "level": 5,
+  "done": true,
+  "seconds": 31,
+  "times": [
+   10,
+   9,
+   5,
+   3
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2 and a lift",
+   "1 and a lift"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "math-spread",
+  "name": "The Cloud Ruler",
+  "level": 5,
+  "done": true,
+  "seconds": 32,
+  "times": [
+   10,
+   8,
+   6,
+   5
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "1 and a lift"
+  ],
+  "wrong": [
+   {
+    "house": "math-spread",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 6 runs off the screen by 35 dots",
+    "picture": "pictures/math-spread-4-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "math-chance",
+  "name": "The Meteor Watch",
+  "level": 5,
+  "done": true,
+  "seconds": 33,
+  "times": [
+   10,
+   6,
+   6,
+   8
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2 and a lift",
+   "1 and a lift"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "math-vectors",
+  "name": "The Kite Loft",
+  "level": 5,
+  "done": true,
+  "seconds": 31,
+  "times": [
+   10,
+   6,
+   7,
+   4
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "math-vectors",
+    "light": "light 3",
+    "what": "code covered after writing",
+    "more": "night covers 40 dots of line 1 (def mix(sea_hours, sea, )",
+    "picture": "pictures/math-vectors-3-wrong0.jpg"
+   },
+   {
+    "house": "math-vectors",
+    "light": "light 3",
+    "what": "code covered after writing",
+    "more": "night covers 31 dots of line 2 (return [sea_hours * x + )",
+    "picture": "pictures/math-vectors-3-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "math-shape",
+  "name": "The Star Table",
+  "level": 5,
+  "done": true,
+  "seconds": 33,
+  "times": [
+   6,
+   12,
+   4,
+   3
+  ],
+  "climbs": [
+   "2",
+   "2 and a lift",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "math-dot",
+  "name": "The Shadow Clock",
+  "level": 5,
+  "done": true,
+  "seconds": 36,
+  "times": [
+   13,
+   5,
+   4,
+   3
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2 and a lift",
+   "1 and a lift"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "math-matvec",
+  "name": "The Colour Organ",
+  "level": 5,
+  "done": true,
+  "seconds": 40,
+  "times": [
+   12,
+   5,
+   13,
+   8
+  ],
+  "climbs": [
+   "2",
+   "2 and a lift",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "math-matvec",
+    "light": "light 3",
+    "what": "code covered after writing",
+    "more": "line 5 runs off the screen by 88 dots",
+    "picture": "pictures/math-matvec-3-wrong0.jpg"
+   },
+   {
+    "house": "math-matvec",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 5 runs off the screen by 25 dots",
+    "picture": "pictures/math-matvec-4-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "math-multiply",
+  "name": "The Lens Stack",
+  "level": 5,
+  "done": true,
+  "seconds": 45,
+  "times": [
+   4,
+   18,
+   13,
+   7
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "math-multiply",
+    "light": "light 1",
+    "what": "code covered after writing",
+    "more": "line 4 runs off the screen by 130 dots",
+    "picture": "pictures/math-multiply-1-wrong0.jpg"
+   },
+   {
+    "house": "math-multiply",
+    "light": "light 2",
+    "what": "code covered after writing",
+    "more": "line 6 runs off the screen by 25 dots",
+    "picture": "pictures/math-multiply-2-wrong1.jpg"
+   },
+   {
+    "house": "math-multiply",
+    "light": "light 3",
+    "what": "code covered before writing",
+    "more": "line 9 runs off the screen by 25 dots",
+    "picture": "pictures/math-multiply-3-wrong2.jpg"
+   },
+   {
+    "house": "math-multiply",
+    "light": "light 3",
+    "what": "code covered after writing",
+    "more": "line 14 runs off the screen by 25 dots",
+    "picture": "pictures/math-multiply-3-wrong3.jpg"
+   },
+   {
+    "house": "math-multiply",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 6 runs off the screen by 235 dots",
+    "picture": "pictures/math-multiply-4-wrong4.jpg"
+   }
+  ]
+ },
+ {
+  "house": "math-octave",
+  "name": "The Notation Desk",
+  "level": 5,
+  "done": true,
+  "seconds": 53,
+  "times": [
+   4,
+   17,
+   13,
+   12
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "math-octave",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 10 runs off the screen by 4 dots",
+    "picture": "pictures/math-octave-4-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "math-rows",
+  "name": "The Balance House",
+  "level": 5,
+  "done": true,
+  "seconds": 38,
+  "times": [
+   12,
+   9,
+   4,
+   5
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "math-systems",
+  "name": "The Crossing Beams",
+  "level": 5,
+  "done": true,
+  "seconds": 57,
+  "times": [
+   12,
+   11,
+   6,
+   20
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "math-spaces",
+  "name": "The Sheet-Glass Works",
+  "level": 5,
+  "done": true,
+  "seconds": 50,
+  "times": [
+   16,
+   8,
+   6,
+   16
+  ],
+  "climbs": [
+   "2",
+   "2 and a lift",
+   "1 and a lift"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "math-rank",
+  "name": "The Scaffold",
+  "level": 5,
+  "done": true,
+  "seconds": 33,
+  "times": [
+   10,
+   6,
+   5,
+   6
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "math-nullspace",
+  "name": "The Silent Bell",
+  "level": 5,
+  "done": true,
+  "seconds": 33,
+  "times": [
+   12,
+   4,
+   6,
+   4
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "math-reduction",
+  "name": "The Polishing Room",
+  "level": 5,
+  "done": true,
+  "seconds": 73,
+  "times": [
+   11,
+   8,
+   14,
+   32
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "math-reduction",
+    "light": "light 1",
+    "what": "code covered by the tickets",
+    "more": "ticket covers 13 dots of line 6 (print([n / row[0] for n )",
+    "picture": "pictures/math-reduction-1-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "math-eliminate",
+  "name": "The Star Sieve",
+  "level": 5,
+  "done": true,
+  "seconds": 57,
+  "times": [
+   7,
+   7,
+   12,
+   20
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "math-eliminate",
+    "light": "light 2",
+    "what": "code covered after writing",
+    "more": "line 6 runs off the screen by 46 dots",
+    "picture": "pictures/math-eliminate-2-wrong0.jpg"
+   },
+   {
+    "house": "math-eliminate",
+    "light": "light 3",
+    "what": "code covered before writing",
+    "more": "line 6 runs off the screen by 46 dots",
+    "picture": "pictures/math-eliminate-3-wrong1.jpg"
+   },
+   {
+    "house": "math-eliminate",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 14 runs off the screen by 67 dots",
+    "picture": "pictures/math-eliminate-4-wrong2.jpg"
+   }
+  ]
+ },
+ {
+  "house": "math-maps",
+  "name": "Hall of Mirrors",
+  "level": 5,
+  "done": true,
+  "seconds": 67,
+  "times": [
+   17,
+   5,
+   5,
+   11
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "math-maps",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 4 runs off the screen by 109 dots",
+    "picture": "pictures/math-maps-4-wrong0.jpg"
+   }
+  ]
+ },
+ {
+  "house": "math-determinant",
+  "name": "The Area Painter",
+  "level": 5,
+  "done": true,
+  "seconds": 58,
+  "times": [
+   14,
+   5,
+   12,
+   7
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2 and a lift",
+   "1 and a lift"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "math-inverse",
+  "name": "The Undo Glass",
+  "level": 5,
+  "done": true,
+  "seconds": 53,
+  "times": [
+   12,
+   8,
+   16,
+   9
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "math-inverse",
+    "light": "light 1",
+    "what": "code covered by the slip you write on",
+    "more": "line 3 runs off the screen by 11 dots",
+    "picture": "pictures/math-inverse-1-wrong0.jpg"
+   },
+   {
+    "house": "math-inverse",
+    "light": "light 3",
+    "what": "code covered after writing",
+    "more": "night covers 31 dots of line 1 (def coordinates(u, v, po)",
+    "picture": "pictures/math-inverse-3-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "math-eigen",
+  "name": "The Arrow Smith",
+  "level": 5,
+  "done": true,
+  "seconds": 66,
+  "times": [
+   17,
+   12,
+   7,
+   19
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2 and a lift",
+   "1 and a lift"
+  ],
+  "wrong": [
+   {
+    "house": "math-eigen",
+    "light": "light 1",
+    "what": "code covered by the slip you write on",
+    "more": "line 3 runs off the screen by 0 dots",
+    "picture": "pictures/math-eigen-1-wrong0.jpg"
+   },
+   {
+    "house": "math-eigen",
+    "light": "light 3",
+    "what": "code covered after writing",
+    "more": "line 3 runs off the screen by 4 dots",
+    "picture": "pictures/math-eigen-3-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "math-eigenspace",
+  "name": "The Tuning Room",
+  "level": 5,
+  "done": true,
+  "seconds": 81,
+  "times": [
+   17,
+   24,
+   9,
+   19
+  ],
+  "climbs": [
+   "2",
+   "2 and a lift",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "math-diagonal",
+  "name": "The Prism",
+  "level": 5,
+  "done": true,
+  "seconds": 77,
+  "times": [
+   17,
+   7,
+   22,
+   11
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "math-markov",
+  "name": "The Weather Wheel",
+  "level": 5,
+  "done": true,
+  "seconds": 67,
+  "times": [
+   18,
+   13,
+   9,
+   16
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "math-markov",
+    "light": "light 2",
+    "what": "code covered after writing",
+    "more": "line 3 runs off the screen by 88 dots",
+    "picture": "pictures/math-markov-2-wrong0.jpg"
+   },
+   {
+    "house": "math-markov",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 5 runs off the screen by 88 dots",
+    "picture": "pictures/math-markov-4-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "math-projection",
+  "name": "The Sundial Bridge",
+  "level": 5,
+  "done": true,
+  "seconds": 99,
+  "times": [
+   23,
+   8,
+   16,
+   28
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "1 and a lift"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "math-orthogonal",
+  "name": "The Square Corner",
+  "level": 5,
+  "done": true,
+  "seconds": 111,
+  "times": [
+   20,
+   31,
+   19,
+   25
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "math-fit",
+  "name": "The Ruler Shop",
+  "level": 5,
+  "done": true,
+  "seconds": 144,
+  "times": [
+   13,
+   19,
+   54,
+   21
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2 and a lift",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "math-fit",
+    "light": "light 3",
+    "what": "code covered after writing",
+    "more": "night covers 10 dots of line 1 (def grow(ages, heights):)",
+    "picture": "pictures/math-fit-3-wrong0.jpg"
+   },
+   {
+    "house": "math-fit",
+    "light": "light 3",
+    "what": "code covered after writing",
+    "more": "line 8 runs off the screen by 14 dots",
+    "picture": "pictures/math-fit-3-wrong1.jpg"
+   },
+   {
+    "house": "math-fit",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "night covers 10 dots of line 1 (def tall(ages, heights, )",
+    "picture": "pictures/math-fit-4-wrong2.jpg"
+   },
+   {
+    "house": "math-fit",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "line 6 runs off the screen by 14 dots",
+    "picture": "pictures/math-fit-4-wrong3.jpg"
+   }
+  ]
+ },
+ {
+  "house": "math-curves",
+  "name": "The Fountain",
+  "level": 5,
+  "done": true,
+  "seconds": 91,
+  "times": [
+   21,
+   15,
+   15,
+   13
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "math-curves",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "night covers 40 dots of line 1 (def arch(left, middle, r)",
+    "picture": "pictures/math-curves-4-wrong0.jpg"
+   },
+   {
+    "house": "math-curves",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "night covers 10 dots of line 2 (lean = (right - left) / )",
+    "picture": "pictures/math-curves-4-wrong1.jpg"
+   },
+   {
+    "house": "math-curves",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "night covers 10 dots of line 3 (bend = (left + right) / )",
+    "picture": "pictures/math-curves-4-wrong2.jpg"
+   },
+   {
+    "house": "math-curves",
+    "light": "the beacon",
+    "what": "code covered after writing",
+    "more": "night covers 10 dots of line 4 (return [max(0, middle + )",
+    "picture": "pictures/math-curves-4-wrong3.jpg"
+   }
+  ]
+ },
+ {
+  "house": "math-fourier",
+  "name": "The Organ Loft",
+  "level": 5,
+  "done": true,
+  "seconds": 144,
+  "times": [
+   16,
+   39,
+   22,
+   49
+  ],
+  "climbs": [
+   "2",
+   "2",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "math-fourier",
+    "light": "light 2",
+    "what": "code covered after writing",
+    "more": "scrap covers 246 dots of line 12 (pushes = len([p for p in)",
+    "picture": "pictures/math-fourier-2-wrong0.jpg"
+   },
+   {
+    "house": "math-fourier",
+    "light": "light 2",
+    "what": "code covered after writing",
+    "more": "scrap covers 89 dots of line 13 (out.append(total / pushe)",
+    "picture": "pictures/math-fourier-2-wrong1.jpg"
+   }
+  ]
+ },
+ {
+  "house": "math-compress",
+  "name": "The Weaver",
+  "level": 5,
+  "done": true,
+  "seconds": 133,
+  "times": [
+   16,
+   25,
+   12,
+   54
+  ],
+  "climbs": [
+   "2",
+   "2 and a lift",
+   "2"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "math-pca",
+  "name": "The Shadow Puppeteer",
+  "level": 5,
+  "done": true,
+  "seconds": 103,
+  "times": [
+   26,
+   16,
+   6,
+   21
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2 and a lift",
+   "2"
+  ],
+  "wrong": [
+   {
+    "house": "math-pca",
+    "light": "light 2",
+    "what": "code covered in the small game",
+    "more": "line 1 runs off the screen by 0 dots",
+    "picture": "pictures/math-pca-2-wrong0.jpg"
+   },
+   {
+    "house": "math-pca",
+    "light": "light 3",
+    "what": "code covered after writing",
+    "more": "night covers 40 dots of line 1 (def stage(numbers, lamp,)",
+    "picture": "pictures/math-pca-3-wrong1.jpg"
+   },
+   {
+    "house": "math-pca",
+    "light": "light 3",
+    "what": "code covered after writing",
+    "more": "night covers 21 dots of line 2 (return [[l + n * w for l)",
+    "picture": "pictures/math-pca-3-wrong2.jpg"
+   }
+  ]
+ },
+ {
+  "house": "math-rates-of-change",
+  "name": "The Cable Car",
+  "level": 5,
+  "done": true,
+  "seconds": 81,
+  "times": [
+   25,
+   6,
+   10,
+   7
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2 and a lift",
+   "1 and a lift"
+  ],
+  "wrong": []
+ },
+ {
+  "house": "math-descent",
+  "name": "The Sled Run",
+  "level": 5,
+  "done": true,
+  "seconds": 62,
+  "times": [
+   13,
+   14,
+   8,
+   6
+  ],
+  "climbs": [
+   "2 and a lift",
+   "2",
+   "1 and a lift"
+  ],
+  "wrong": []
+ }
+]
