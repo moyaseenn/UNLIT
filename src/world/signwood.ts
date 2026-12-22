@@ -17,8 +17,8 @@ import { Pen, rng, Sink, type V2, type V3 } from './pen'
 import { LIT, type Put } from './prop'
 
 /** What the page says about the letters, in its dots: how wide and high the face is, how much bare wood is over the first line, its lines and how high one is, how far in the first letter stands, how wide one is and how big the font, how much of the picture is above the face and to the right of its middle.
- *  reach: how far things hang to the left of its middle, on the arm. values: some hang beside the order. says, tell, most: the room under the sign for what the program says, how wide one of those letters may get, and how many of them stand side by side at most. */
-export interface Face { wide: number; high: number; top: number; rows: number; row: number; left: number; letter: number; size: number; over: number; right: number; reach: number; values: boolean; says: number; tell: number; most: number }
+ *  reach: how far things hang to the left of its middle, on the arm. values: some hang beside the order. says, tell, most: the room under the sign for what the program says, how wide one of those letters may get, and how many of them stand side by side at most. deep: and the room down to the keys, for a program that says too much. */
+export interface Face { wide: number; high: number; top: number; rows: number; row: number; left: number; letter: number; size: number; over: number; right: number; reach: number; values: boolean; says: number; deep: number; tell: number; most: number }
 
 /** one metre of the sign is so many dots of the page */
 export const DOTS = 62

@@ -244,6 +244,8 @@ export class Editor {
             shift: view => performance.now() < this.deaf || !view.state.doc.length || newLine(view, this.opts.lang),
           },
           { key: 'Tab', run: view => (view.state.field(holesField) ? this.nextHole(1) || true : indentMore(view)), shift: view => (view.state.field(holesField) ? this.nextHole(-1) || true : indentLess(view)) },
+          { key: 'ArrowDown', run: () => this.lineHole(1) },
+          { key: 'ArrowUp', run: () => this.lineHole(-1) },
           {
             key: 'Escape',
             run: () => {
@@ -377,6 +379,16 @@ export class Editor {
     return true
   }
 
+  /** An arrow down goes to the gap under this one, up to the one over it. Where no other line has one it's the next one in the same line, so an arrow always goes somewhere as long as there's another gap. */
+  private lineHole(way: 1 | -1): boolean {
+    const { doc, selection } = this.view.state, holes = this.view.state.field(holesField), at = selection.main.head, here = doc.lineAt(at)
+    if (!holes) return false
+    const far = (h: Open): number => { const l = doc.lineAt(h.from); return Math.abs(l.number - here.number) * 1000 + Math.abs(h.from - l.from - (at - here.from)) }
+    const next = holes.filter(h => (doc.lineAt(h.from).number - here.number) * way > 0).sort((a, b) => far(a) - far(b))[0] ?? holes[holes.findIndex(h => at >= h.from && at <= h.to) + way]
+    if (next) this.view.dispatch({ selection: EditorSelection.cursor(next.to) })
+    return true
+  }
+
   setup(opts: Partial<EditorOptions>): void {
     this.opts = { ...this.opts, ...opts }
     const effects = []
@@ -406,6 +418,12 @@ export class Editor {
     this.view.dispatch({ selection: { anchor: at } })
   }
 
+  /** The line where one types goes to this word: behind the last letter of its gap, or right behind the word. In a program with gaps and none in that line it stays where it is. */
+  goTo(line: number, span?: readonly [number, number]): void {
+    const { state } = this.view, l = state.doc.line(Math.min(line, state.doc.lines)), from = span ? Math.min(l.to, l.from + span[0] - 1) : l.from, to = span ? Math.min(l.to, l.from + span[1] - 1) : l.to, all = state.field(holesField)
+    const far = (h: { from: number; to: number }): number => Math.max(h.from - to, from - h.to, 0), gap = all?.filter(h => h.from >= l.from && h.to <= l.to).sort((a, b) => far(a) - far(b))[0]
+    if (gap || !all) this.view.dispatch({ selection: EditorSelection.cursor(gap ? gap.to : to) })
+  }
   /** The letters have another size or another place on the page now, so the chalk under them moves along. */
   moved(): void { this.view.plugin(chalk)?.later() }
 

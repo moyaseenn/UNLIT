@@ -13,6 +13,7 @@ import { BESIDE, type Flame } from './flame'
 import { Fold } from './fold'
 import type { Effect, Moment } from './script'
 import { tempo } from './script'
+import { short } from './shown'
 import type { Wire } from './wire'
 
 export interface Notes {
@@ -33,6 +34,9 @@ export const quiet: Notes = { line() {}, read() {}, make() {}, hang() {}, letter
 export function wordsOf(text: string): [number, number][] {
   return [...text.matchAll(/[\p{L}\p{N}_]+(?:['.][\p{L}\p{N}_]+)*|[-+*/%=<>!&|^~]+/gu)].map(m => [m.index, m.index + m[0].length])
 }
+
+/** Is this place inside of quotes? */
+const quoted = (text: string, at: number): boolean => { let q = ''; for (const ch of text.slice(0, at)) if (q ? ch === q : ch === '"' || ch === "'") q = q ? '' : ch; return !!q }
 
 /** The flame runs along a beam no faster than this: so many ms for every step as long as itself is big. Faster than that and it's here, and then it's there, and nobody has seen it run. */
 const PACE = 32
@@ -81,6 +85,7 @@ export class Performer {
   ) {}
 
   load(moments: readonly Moment[], given: ReadonlySet<string> = new Set()): void {
+    const all = (moments[moments.length - 1]?.screen ?? '').replace(/\n$/, ''), lines = all.split('\n'); if (!this.album) this.board.room?.(Math.max(0, ...lines.map(l => l.length)), lines.length, all.replace(/\s/g, '').length)
     this.stop()
     this.moments = moments
     this.given = given
@@ -175,6 +180,8 @@ export class Performer {
     if (mine !== this.stamp) return false
     this.fold.drop()
     this.editor.mark([])
+    if (!o.fast && end === this.moments.length) { await this.turned(mine); await this.wait(220) } // the last word can be read before anything else changes
+    if (mine !== this.stamp) return false
     this.flame.speed = 1
     return true
   }
@@ -330,6 +337,19 @@ export class Performer {
     if (first && last) await this.run(last.x, this.beam().y, Math.min(520, 110 * at.length))
   }
 
+  /** Another night goes by: back along the beam and up to the line that works with one of these names, a look at the word, and what it makes of it goes down to the small boards. */
+  async again(names: readonly string[], cells: readonly { row: number; col: number }[], show: () => void): Promise<void> {
+    const { stamp, editor } = this, rows = editor.code.split('\n')
+    const found = rows.flatMap((text, i) => wordsOf(text).filter(([a, b]) => names.includes(text.slice(a, b)) && !quoted(text, a)).map(([c0, c1]) => ({ line: i + 1, c0, c1 })))[0]
+    await this.walk(found?.line ?? Math.max(1, rows.findIndex(l => l.trim()) + 1), 240)
+    if (stamp !== this.stamp) return
+    if (found) editor.mark([{ ...found, class: 'l-hot' }])
+    await this.wait(220)
+    if (stamp !== this.stamp) return
+    editor.mark([])
+    await this.give(cells, show)
+  }
+
   /** On top of a piece of a line: it stands on the letters and never in front of them. */
   over(line: number, c0: number, c1: number): { x: number; y: number } | null {
     const b = this.editor.box(line, c0, c1)
@@ -376,6 +396,8 @@ export class Performer {
 
   /** when something in the line last turned into its value */
   private became = 0
+  /** So long a value stands in the line before the next thing happens: a list takes longer to read than a number. (A long run has no time for that.) */
+  private seen(v: Val, ms: number): number { return this.moments.length > 12 ? ms : Math.max(ms, (this.slow ? 420 : 320) + Math.min(560, short(v.r).length * 20)) }
   private wait(ms: number): Promise<void> {
     return new Promise(done => setTimeout(done, ms / this.flame.speed))
   }
@@ -479,7 +501,7 @@ export class Performer {
           await this.wait(ms * 0.5)
         }
         if (folding) { this.fold.become(e.c0, e.c1, pictured ? { t: 'other', r: e.n } : e.v); this.became = performance.now() }
-        await this.wait(ms * 0.2)
+        await this.wait(folding && !pictured ? this.seen(e.v, ms * 0.2) : ms * 0.2)
         return
       }
       case 'calc': {
@@ -495,7 +517,7 @@ export class Performer {
           else flame.look(x, first.y1)
           flame.puff(0.5)
         }
-        await this.wait(ms * 0.9)
+        await this.wait(this.seen(e.v, ms * 0.9))
         return
       }
       case 'test':

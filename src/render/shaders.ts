@@ -69,7 +69,7 @@ void main() {
   #ifndef DYN
     // the town takes a breath as the light reaches it
     float k = clamp(past / 7.5, 0., 1.);
-    p.y += on * min(1., span.w) * max(aS.y, 0.) * (1. - k) * (1. - k) * sin(k * 11.) * .075;
+    if (aS.x > -900.) p.y += on * min(1., span.w) * clamp(aS.y, 0., 3.) * (1. - k) * (1. - k) * sin(k * 11.) * .013; // (four centimetres at most, or the words leave their boards and a roof bends)
     // cloth and leaves: almost still in the dark, alive in the light
     float sw = aB.y / 255.;
     if (sw > 0.) p += windPush(p, sw, mix(.4, 1., smoothstep(0., 14., past)));
