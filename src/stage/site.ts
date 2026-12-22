@@ -279,7 +279,7 @@ export class Site extends Desk {
     const { s } = this
     const { stage, host } = s
     if (!stage.editor.code.trim()) {
-      s.glim('An empty page. I like those. Nothing on them can be wrong.', 'down')
+      s.glim('An empty page. I like those. Nothing on them can be wrong.')
       return false
     }
     this.busy = true
@@ -317,7 +317,7 @@ export class Site extends Desk {
         if (bad.night.values) await this.watch(bad.night, await s.run(bad.night, this.values), 3600)
         host.sound('moth')
         stage.flame.mood = 'wide'
-        s.glim(bad.says, 'down')
+        s.glim(bad.says)
         return false
       }
       return true

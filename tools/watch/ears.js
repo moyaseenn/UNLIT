@@ -6,7 +6,8 @@
 (() => {
   const log = (window.heard = { calls: [], seen: [], flows: [], cues: [] })
   let frame = 0
-  const t = () => Math.round(performance.now() * 10) / 10
+  // in a film (tools/watch/talkie.mjs) time goes by in pictures
+  const t = () => (window.film ? (window.film.on ? Math.round((window.film.n / 60) * 1e5) / 100 : -1000) : Math.round(performance.now() * 10) / 10)
   const see = (what, more = '') => log.seen.push({ t: t(), frame, what, more: String(more).slice(0, 60) })
 
   const start = () => {

@@ -46,7 +46,7 @@ const inPage = calm => {
     setInterval(() => {
       const g = window.game, ink = g?.world?.ink; if (!window.tick || !ink?.render || !g.world.island) return
       if (!drawn) { drawn = true; const draw = ink.render.bind(ink); ink.render = (...a) => (n % 6 ? undefined : draw(...a)) }
-      const open = g.busy && !g.stage.el.classList.contains('away')
+      const open = g.busy && !g.stage.el.classList.contains('away') && !g.world.moving
       if (++n % 30 && open) return
       window.tick(0.04); if (!open) window.tick(0.04)
     }, 33)
@@ -124,7 +124,7 @@ const inPage = calm => {
       code: st.editor.code, holes: st.editor.filled.length, fixed: st.editor.view.state.readOnly, focus: st.editor.view.hasFocus,
       glim: st.glim.up ? st.glim.el.textContent : '', owner: st.owner.up ? st.owner.el.textContent : '',
       machine: st.el.querySelector('.machine')?.hidden ? '' : st.el.querySelector('.machine')?.textContent ?? '',
-      covered: !cover || st.el.classList.contains('away') ? [] : covered(st),
+      covered: !cover || st.el.classList.contains('away') || g.world.easel?.up > 0.02 ? [] : covered(st), // (a sign that is hauled up takes its code along)
     }
   }
 }
