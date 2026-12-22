@@ -26,7 +26,7 @@ const BAR = 1.14, MOUTH = 1.4, SHAPE: V2[] = [[0.15, MOUTH], [0.27, 1.49], [0.4,
 const REACH = 3.6, GLOW = 3.4, LONG = 1.9
 
 export class Balloon {
-  readonly group = new Group()
+  readonly group = new Group(); private next = new Group()
   /** the middle of the seat: along the front, up, out from the wall. And how fast it moves */
   readonly at: V3; readonly v: V3 = [0, 0, 0]
   /** how it is turned, 0 = whoever sits on it looks at us, and how far it hangs to the side */
@@ -57,8 +57,10 @@ export class Balloon {
     this.t += dt; const was = this.v[0]; if (dt > 0) for (const k of [0, 1, 2] as const) { this.v[k] = (to[k] - this.at[k]) / dt; this.at[k] = to[k] }
     // what hangs under it comes a little later than the paper, and the seat gives when somebody sits down
     if (dt > 0) for (let n = 0; n < 2; n++) { const h = dt / 2, g = 9.81 / LONG; this.tilts += (-g * Math.sin(this.tilt) - ((this.v[0] - was) / dt / LONG) * 0.5 - 2.6 * this.tilts) * h; this.tilt += this.tilts * h; this.nodding += (-g * Math.sin(this.nods) - 2.2 * this.nodding) * h; this.nods += this.nodding * h; this.giving += (-90 * this.gives - 9 * this.giving) * h; this.gives += this.giving * h }
-    const g = this.group, p = this.at; g.position.set(...this.w.out(this.lot, p[0], p[1] + this.gives, p[2])); g.rotation.set(0, yawAt(this.lot.s + p[0]) + this.turn, 0, 'YXZ'); g.rotateOnWorldAxis(OUT.set(Math.sin(yawAt(this.lot.s + p[0])), 0, Math.cos(yawAt(this.lot.s + p[0]))), this.tilt); g.rotateX(this.nods)
-    g.updateMatrixWorld(true); this.bright = Math.min(1, this.bright + dt * 3); this.f.set(0, 1.7, 0).applyMatrix4(g.matrixWorld)
+    // whoever sits on it gets drawn a tick after they were told where to be, so what we see of it waits that long too, or their hands would be beside the ropes
+    const g = this.next, p = this.at, show = this.group, now = (): void => { show.position.copy(g.position); show.quaternion.copy(g.quaternion) }; if (dt > 0) now()
+    g.position.set(...this.w.out(this.lot, p[0], p[1] + this.gives, p[2])); g.rotation.set(0, yawAt(this.lot.s + p[0]) + this.turn, 0, 'YXZ'); g.rotateOnWorldAxis(OUT.set(Math.sin(yawAt(this.lot.s + p[0])), 0, Math.cos(yawAt(this.lot.s + p[0]))), this.tilt); g.rotateX(this.nods)
+    g.updateMatrixWorld(true); if (!dt) now(); show.updateMatrixWorld(true); this.bright = Math.min(1, this.bright + dt * 3); this.f.set(0, 1.7, 0).applyMatrix4(show.matrixWorld)
     const f = this.f, k = this.bright * (1 + 0.03 * Math.sin(this.t * 3.1 + Math.sin(this.t * 1.3))); this.lamp.p[0] = f.x; this.lamp.p[1] = f.y; this.lamp.p[2] = f.z; this.lamp.s = this.lot.s + p[0]; this.lamp.r = REACH * k
     const c = this.halo.geometry.getAttribute('aC'), h = this.halo.geometry.getAttribute('aH'); for (let q = 0; q < 4; q++) { c.setXYZW(q, f.x, f.y, f.z, 99); h.setXY(q, GLOW, 0.75 * k) } c.needsUpdate = h.needsUpdate = true
   }
@@ -67,7 +69,7 @@ export class Balloon {
   /** how far it hangs to the side right now, in degrees */
   get leans(): number { return this.tilt * 57.3 }
   /** A place on it, in the world: to the right of whoever sits there, up from the seat, ahead of them. */
-  spot(right: number, up: number, ahead: number): V3 { const q = this.f.set(-right, up, ahead).applyMatrix4(this.group.matrixWorld); return [q.x, q.y, q.z] }
+  spot(right: number, up: number, ahead: number): V3 { const q = this.f.set(-right, up, ahead).applyMatrix4(this.next.matrixWorld); return [q.x, q.y, q.z] }
   gone(): void {
     const list = this.w.places[this.i]?.notes.lamps, n = list?.indexOf(this.lamp) ?? -1; if (n >= 0) list!.splice(n, 1)
     clear(this.group); this.group.removeFromParent(); this.halo.geometry.dispose(); this.halo.removeFromParent()

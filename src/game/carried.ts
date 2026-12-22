@@ -18,10 +18,10 @@ import { Climber, way } from './ahead'
 interface Clock { world: World; each(job: (dt: number) => void): () => void }
 /** How far out from the wall it is: in front of all terraces and of what hangs on them, down in the street, and where somebody gets on and off up on a terrace */
 const FRONT = 2.1, STREET = 1.65, DECK = 1.1
-/** seconds: until it's down, to sit down, to get up. And how far up it comes from */
-const COME = 0.95, SIT = 0.36, RISE = 0.36, ABOVE = 7.4
+/** seconds: until it's down, to sit down, to get up, and for everything together */
+const COME = 1.05, SIT = 0.32, RISE = 0.32, ALL = 3.95
 /** how hard it pulls up and sideways at most (metres per second, per second), and by how much their feet clear the edge */
-const PULL = [8.5, 10.5] as const, CLEAR = 0.16
+const PULL = [9.5, 12] as const, CLEAR = 0.16
 /** somebody stands so far in front of the seat before they sit down. And so long after they got up it's higher than their head */
 const AHEAD = 0.27, OVER = 0.45
 const ease = (u: number): number => { const t = Math.max(0, Math.min(1, u)); return t * t * (3 - 2 * t) }, mix = (a: number, b: number, u: number): number => a + (b - a) * u
@@ -37,7 +37,7 @@ export class Carried {
   /** the middle of the seat: where they sit down, and where they get up again. dir: which way it carries them. high: the seat over the ground */
   private from: V3; private to: V3; private dir: 1 | -1; private high: number
   /** the ride: seconds until it's up, until it starts to go sideways, for that part, and for all of it */
-  private up: number; private later: number; private across: number; private long: number
+  private up: number; private later: number; private across: number; private long: number; private above: number; private come: number
   /** where their feet stand while they sit down or get up */
   private feet: [V3, V3] | null = null
   private paper = new Vector3(); private off: () => void; private gone: number | null = null; private last: V3
@@ -46,17 +46,23 @@ export class Carried {
     Carried.now.get(who)?.leave(); Carried.now.set(who, this) // two players, one lantern
     const w = g.world, l = (this.l = w.lot(i)), flip = w.island.lots[i]!.flip, deck = spanOf([LOW, HIGH, ROOF][Math.max(1, Math.min(3, Math.round((end.y - l.y) / H))) - 1]!, flip), f = who.shape
     this.x = who.along - l.s; this.y = who.at.y - l.y; this.z = who.out; this.high = f.leg * 0.62
-    const street = this.y < 1, m = Math.round(this.y / H), word = w.ground.ledges(l.s, 9).filter(q => q.id.startsWith(`a${i}.${m}.`)), side = this.x * flip > 0 ? 1 : -1, ends = word.map(q => Math.max((q.x0 - l.s) * flip, (q.x1 - l.s) * flip))
-    // In the street it comes down beside the lower terrace: between the letters and the lamp that has just been lit, or out at the corner of the house. The paper is a metre wide.
-    // Up on a terrace it comes to where they are, there's nothing above them
-    const corner = Math.abs(deck.x0) > Math.abs(deck.x1) ? deck.x0 - 0.5 : deck.x1 + 0.5, beside = side > 0 ? Math.max(0.98, Math.min(1.3, Math.max(0, ...ends) + 0.52)) * flip : corner, xs = street ? beside : this.x
+    const street = this.y < 1, m = Math.round(this.y / H), word = w.ground.ledges(l.s, 9).filter(q => q.id.startsWith(`a${i}.${m}.`)), reach = (high: number): number => Math.max(0, ...word.filter(q => q.y - l.y > high).map(q => Math.max((q.x0 - l.s) * flip, (q.x1 - l.s) * flip)))
+    // In the street it comes down between the letters and the lamp that has just been lit. Its paper hangs higher than most letters and is a metre wide, whoever sits under it is half as wide.
+    // If that's too far to walk it's the corner of the house. Up on a terrace it comes to where they are, there's nothing above them
+    const lamp = Math.min(9, ...(w.places[i]?.notes.lamps ?? []).filter(q => q.p[1] > l.y + 1 && q.p[1] < l.y + 3).map(q => (q.s - l.s) * flip).filter(x => x > 1 && x < 3.4)), least = Math.max(reach(1.5) + 0.58, reach(0) + 0.28, 0.9), beside = Math.max(least, Math.min(lamp - 0.72, least + 0.25)) * flip
+    const corner = Math.abs(deck.x0) > Math.abs(deck.x1) ? deck.x0 - 0.5 : deck.x1 + 0.5, xs = !street ? this.x : Math.abs(this.x - beside) < 2 ? beside : corner, walk = Math.hypot(xs - this.x, (street ? STREET : DECK) + 0.24 - this.z) / 2.2 + 0.3; this.come = Math.max(COME, walk)
     const e = end.x - l.s; this.dir = e > xs ? 1 : -1
     this.from = [xs, this.y + this.high, street ? STREET : DECK]; this.to = [Math.max(deck.x0 + 0.4, Math.min(deck.x1 - 0.4, e - this.dir * 0.4)), end.y - l.y + this.high, DECK]
     // first up, until their feet are higher than what they'd have climbed over, and only then across. A little earlier, as long as there's nothing beside them yet
-    const rise = this.to[1] - this.from[1] + CLEAR, far = Math.abs(this.to[0] - this.from[0]), over = street ? this.to[1] - this.high - 0.05 : Math.max(this.y + 0.6, ...word.map(q => q.y - l.y)), near = street ? deck.x0 : Math.max(...word.map(q => q.x1 - l.s)), near2 = street ? deck.x1 : Math.min(...word.map(q => q.x0 - l.s))
-    const room = Math.max(0.05, (word.length || street ? Math.min(Math.abs(near - xs), Math.abs(near2 - xs)) : 1) - f.waist * 0.5 - 0.22)
+    const rise = this.to[1] - this.from[1] + CLEAR, far = Math.abs(this.to[0] - this.from[0]), clear = street ? this.to[1] - this.high : Math.max(this.y + 0.6, ...word.map(q => q.y - l.y)) + 0.22, near = street ? deck.x0 : Math.max(...word.map(q => q.x1 - l.s)), near2 = street ? deck.x1 : Math.min(...word.map(q => q.x0 - l.s))
+    // and if one of you stands on their way, their boots go over your hat and not past your nose
+    const under = [w.body, w.guest].flatMap(b => (b && Math.abs(b.y - l.y - this.y) < 2 ? [(b.x - l.s - xs) * this.dir] : [])).filter(x => x > -0.4 && x < far + 0.4), over = under.length ? Math.max(clear, this.y + 1.5) : clear
+    const room = Math.max(0.05, Math.min(word.length || street ? Math.min(Math.abs(near - xs), Math.abs(near2 - xs)) : 1, ...under) - 0.5)
     this.up = Math.sqrt((6 * rise) / PULL[0]); this.across = Math.max(0.9, Math.sqrt((6 * far) / PULL[1])); this.later = Math.max(0, this.up * when((over - this.y) / rise) - this.across * when(room / Math.max(far, room))); this.long = Math.max(this.up + 0.25, this.later + this.across)
-    this.last = [this.from[0], this.from[1] + ABOVE, this.from[2]]; this.b = new Balloon(w, l, i, Math.max(0.25, f.waist * 0.5 + 0.1), this.last, this.dir * 0.5)
+    const k = Math.min(1, (ALL - this.come - SIT - RISE) / this.long); this.up *= k; this.later *= k; this.across *= k; this.long *= k
+    // it comes from above the picture, wherever that ends right now
+    this.above = 5; while (this.above < 16 && this.paper.set(...w.out(l, xs, this.from[1] + this.above - 0.1, this.from[2])).project(w.camera).y < 1.04) this.above += 0.5
+    this.last = [this.from[0], this.from[1] + this.above, this.from[2]]; this.b = new Balloon(w, l, i, Math.max(0.25, f.waist * 0.5 + 0.1), this.last, this.dir * 0.5)
     this.off = g.each(dt => this.fly(dt))
   }
   /** 1 as soon as they've left the ground: then it's your turn */
@@ -67,7 +73,7 @@ export class Carried {
     if (this.gone !== null) { // back into the night: straight up behind them, and once it's over their head away from the house
       const g = (this.gone += dt), l = this.last, u = Math.max(0, g - OVER); b.update(dt, [l[0] - this.dir * 0.8 * u * u, l[1] + 5.2 * Math.min(g, 0.3) ** 2 + 3.1 * Math.max(0, g - 0.3) + 1.6 * Math.max(0, g - 0.3) ** 2, mix(l[2], FRONT + 0.4, ease(u / 0.7))]); if (g > 2) { this.off(); b.gone() } return
     }
-    if (this.state === 'come') { const u = 1 - Math.min(1, t / COME); this.last = [from[0], from[1] + ABOVE * u * u, from[2]] } else if (this.state === 'ride') {
+    if (this.state === 'come') { const u = 1 - Math.min(1, t / this.come); this.last = [from[0], from[1] + this.above * u ** 1.8, from[2]] } else if (this.state === 'ride') {
       const end = this.long, back = Math.min(0.8, end * 0.35)
       this.last = [mix(from[0], to[0], ease((t - this.later) / this.across)), mix(from[1], to[1] + CLEAR, ease(t / this.up)) - CLEAR * ease((t - end + 0.3) / 0.3), mix(mix(from[2], FRONT, ease(t / (this.up * 0.45))), to[2], ease((t - end + back) / back))]
     }
@@ -78,10 +84,10 @@ export class Carried {
     const { who, b } = this, w = this.g.world; this.t += dt
     if (this.state === 'come') {
       const stand = this.spot(AHEAD), here = Math.hypot(stand[0] - this.x, stand[1] - this.z), way = Math.sign(stand[0] - this.x || 1); let yaw = b.turn
-      this.paper.set(...b.spot(0, 1.9, 0)); who.look = this.t < COME * 0.8 ? this.paper : w.kid.light
+      this.paper.set(...b.spot(0, 1.9, 0)); who.look = this.t < this.come * 0.8 ? this.paper : w.kid.light
       if (this.t > 0.12 && here > 0.03) { const v = Math.min(2.2, 6 * this.t, Math.sqrt(2 * 6 * here) + 0.05), k = Math.min(1, (v * dt) / here); this.x += (stand[0] - this.x) * k; this.z += (stand[1] - this.z) * k; this.pace = v * way; who.pose = 'walk'; if (here > 0.25) yaw = Math.atan2(stand[0] - this.x, stand[1] - this.z) } else { this.pace = 0; who.pose = 'idle' }
       this.face(yawAt(who.along) + yaw, dt, 11); who.pace = this.pace; w.stand(who, this.l, this.x, this.y, this.z)
-      if (here <= 0.03 && this.t >= COME && Math.abs(Math.sin((yawAt(who.along) + b.turn - who.yaw) / 2)) < 0.1) { this.go('sit'); b.sits(); this.plant(this.y) }
+      if (here <= 0.03 && this.t >= this.come && Math.abs(Math.sin((yawAt(who.along) + b.turn - who.yaw) / 2)) < 0.1) { this.go('sit'); b.sits(); this.plant(this.y) }
       return false
     }
     if (this.state === 'sit') { this.hold(ease(this.t / SIT), 24); if (this.t >= SIT) this.go('ride'); return false }
@@ -116,9 +122,9 @@ export class Carried {
     const wide = Math.min(0.1, f.hip * 0.8), low = f.leg * 0.5, t = this.t, foot = (k: 0 | 1): V3 => {
       const a = 0.1 + 0.2 * Math.sin(t * 2.7 + (k ? -0.9 : 0.9)) * Math.min(1, t), p = b.spot((k ? -1 : 1) * wide, -low * Math.cos(a) - 0.05, 0.24 + low * Math.sin(a) * 0.9), q = this.feet![k], lifts = ride ? ease((p[1] - q[1]) / 0.12) : 0
       return [mix(q[0], p[0], lifts), ride ? Math.max(p[1], q[1]) : q[1], mix(q[2], p[2], lifts)] }
-    if (ride && t > 0.6) this.feet = [foot(0), foot(1)].map(p => [p[0], ground - 9, p[2]]) as [V3, V3] // the ground is far below them now
+    if (ride && t > 0.6 && t < this.long) this.feet = [foot(0), foot(1)].map(p => [p[0], ground - 9, p[2]]) as [V3, V3] // the ground is far below them now
     const at = f.torso * 0.92, rope = (k: 1 | -1): Grip => { const p = b.spot(k * b.wide, at, 0), q = b.spot(k * b.wide, at + 0.2, 0); return { at: p, along: [q[0] - p[0], q[1] - p[1], q[2] - p[2]], r: 0.0125, hold: { closed: 0.95, r: 0.0125 }, firm: true } }, holds = s > 0.3
-    who.pose = 'climb'; who.grab = { hands: [holds ? rope(1) : null, holds ? rope(-1) : null], feet: [foot(0), foot(1)], lean: bow * Math.sin(Math.PI * s) - 4 * s, aside: Math.max(-30, Math.min(30, b.leans * 1.2)) * s }
+    who.pose = 'climb'; who.grab = { hands: [holds ? rope(1) : null, holds ? rope(-1) : null], feet: [foot(0), foot(1)], lean: bow * Math.sin(Math.PI * s) - 4 * s, tips: Math.max(-28, Math.min(28, b.leans)) * s }
     who.hook = holds ? b.spot(b.wide + 0.03, at - 0.03, 0.11) : null // the same fist has the rope and the lamp's handle
     who.look = ride && t < 0.8 ? w.kid.light : null
   }

@@ -44,6 +44,8 @@ export interface Doing {
   look?: V3 | null
   /** the upper body: bent forward, leaning to their right, turned to their right, in degrees */
   lean?: number; aside?: number; twist?: number
+  /** what they sit on hangs so far to their right, in degrees, and all of them with it. Only the head stays a bit more upright */
+  tips?: number
   /** the head: nose up, turned to their right, tilted to their right, in degrees */
   nod?: number; turn?: number; tilt?: number
   /** what has to stay so that we see their face: how far the head turns at most, from here to there (degrees to their right), and how far it goes down */
@@ -120,15 +122,15 @@ export class Person {
     const walk = gait.vault(this.phase, Math.min(v, 1.7 * Math.sqrt(k))), fast = H - 0.03 * k + gait.bounce(this.phase, Math.max(v, 1)) * 0.022 * k, high = o.feet ? H : mix(Math.min(H - 0.01 * k, this.room), mix(walk, fast, run), go)
     const lean = this.bend.to((o.lean ?? 0) + go * mix(2.5, 8, run), dt) + e.lean, over = this.over.to(o.aside ?? 0, dt) + e.aside, turned = this.twist.to(o.twist ?? 0, dt) + e.twist, swing = Math.cos(step) * go
     // the hip goes ahead with its leg, the shoulders go the other way. The free hip sinks, the shoulders lean back over the leg that stands
-    const roll = -3.2 * sway - 4.2 * calm * this.rests, hips = chain(shift([0.014 * k * calm - 0.0012 * lean * k, high - lift, aside]), turn('y', swing * mix(5.5, 8, run)), turn('x', roll + over * 0.25), turn('z', -lean * 0.3 - f.stoop * 0.12 + (o.feet ? 6 : 0)), shift([0, -H, 0]))
-    const waist0: V3 = [0, f.waist, 0], chest = chain(shift(put(hips, waist0)), turn('y', -turned - swing * mix(4, 10, run)), turn('x', over + sway * 1.6 + calm * this.rests * 3.4), turn('z', -lean - f.stoop * 0.72), grow(1 + 0.012 * breath * rest, 1 + 0.004 * breath, 1 + 0.01 * breath * rest), shift([0, -f.waist, 0]))
+    const roll = -3.2 * sway - 4.2 * calm * this.rests, hips = chain(shift([0.014 * k * calm - 0.0012 * lean * k, high - lift, aside]), turn('y', swing * mix(5.5, 8, run)), turn('x', roll + over * 0.25 + (o.tips ?? 0)), turn('z', -lean * 0.3 - f.stoop * 0.12 + (o.feet ? 6 : 0)), shift([0, -H, 0]))
+    const waist0: V3 = [0, f.waist, 0], chest = chain(shift(put(hips, waist0)), turn('y', -turned - swing * mix(4, 10, run)), turn('x', over + (o.tips ?? 0) + sway * 1.6 + calm * this.rests * 3.4), turn('z', -lean - f.stoop * 0.72), grow(1 + 0.012 * breath * rest, 1 + 0.004 * breath, 1 + 0.01 * breath * rest), shift([0, -f.waist, 0]))
     const waist = hips.map((x, i) => (x + chest[i]!) / 2) as Bone, b = this.bones, set = (i: number, m: Bone): void => { b[i] = chain(place, m) }
     // ---- the head goes where they look, the eyes were there first. An old back is bent, but the face still looks ahead
     const neck = put(chest, [0, f.neck - e.shrug * k * 0.5, 0]), look = e.look ?? o.look, told = e.look && o.turn !== undefined; let wantTurn = told ? 0 : o.turn ?? 0, wantNod = told ? 0 : o.nod ?? 0 // what catches their eye counts more than where they were told to look
     if (look) { const it = own(look), h: V3 = [neck[0], neck[1] + f.head[1] - f.neck, neck[2]], d = sub([it[0], look[1] - body[1], it[2]], h); wantTurn += Math.atan2(d[2], d[0]) * 57.3; wantNod += clamp(Math.atan2(d[1], Math.hypot(d[0], d[2])) * 57.3, -32, 38) }
     else if (o.turn === undefined) { const glance = moment(t, 4.2, 81 + this.seed); wantTurn += (1 - still) * mix(1, 0.4, go) * (dice(glance.n, 82) - 0.5) * 64 * (dice(glance.n, 83) < 0.62 ? 1 : 0.15); wantNod += (1 - still) * (dice(glance.n, 84) - 0.6) * 13 }
     const most = 62 - 14 * f.old, to = clamp(o.seen?.to ?? most, -most, most), gaze = this.gaze.to(clamp(wantTurn, clamp(o.seen?.from ?? -most, -most, to), to), dt), nod = this.nod.to(Math.max(wantNod, o.seen?.down ?? -99), dt) + e.nod, tilt = this.tilt.to((o.tilt ?? 0) + calm * this.rests * 2.5, dt) + e.tilt; this.eyes = clamp((wantTurn - gaze) / 30, -1, 1)
-    const facing = LEVEL(chest), up = chain(shift(neck), facing.map((x, i) => (i % 4 === 3 ? 0 : x)) as Bone), head = chain(up, turn('y', -gaze - e.turn + turned * 0.3), turn('z', nod - lean * 0.25 - f.stoop * 0.22 + 1.1 * breath * calm), turn('x', tilt), shift([0, -f.neck, 0]))
+    const facing = LEVEL(chest), up = chain(shift(neck), facing.map((x, i) => (i % 4 === 3 ? 0 : x)) as Bone), head = chain(up, turn('y', -gaze - e.turn + turned * 0.3), turn('z', nod - lean * 0.25 - f.stoop * 0.22 + 1.1 * breath * calm), turn('x', tilt + (o.tips ?? 0) * 0.55), shift([0, -f.neck, 0]))
     const mid = [chest, head].reduce<number[]>((sum, m) => m.map((x, i) => (sum[i] ?? 0) + x / 2), []) as Bone
     set(BONE.hips, hips); set(BONE.waist, waist); set(BONE.chest, chest); set(BONE.neck, mid); set(BONE.head, head)
 

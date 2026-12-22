@@ -240,7 +240,7 @@ export class Folk {
   /** how high the edge is that they hold on to while they climb, above the sea */
   edge = 0
   /** While they climb or get carried: what each hand holds in the world (an edge, a rope) and where each foot stands (right, left), and how far they bend over and look up, in degrees. The body goes past, hands and feet stay where they are. A hand that holds nothing does what it always does. */
-  grab: { hands: readonly [V3 | Grip | null, V3 | Grip | null]; feet: readonly [V3, V3]; lean: number; nod?: number; aside?: number } | null = null
+  grab: { hands: readonly [V3 | Grip | null, V3 | Grip | null]; feet: readonly [V3, V3]; lean: number; nod?: number; tips?: number } | null = null
   /** Where a lamp of theirs hangs while they need their hands: a place in the world. null: from their right fist */
   hook: V3 | null = null; private hung = new Vector3(); private hooks = 0
   /** somebody who strolls: how far they are from their place, which way they go next, and how long they still stand and look */
@@ -466,7 +466,7 @@ export class Folk {
       ...(Math.abs(side) < 115 && this.pose !== 'asleep' && { seen: { from: side - 43, to: side + 43, down: -this.lowest() * D } }),
       at: [this.at.x, this.at.y + up * 0.26, this.at.z], yaw: Math.PI / 2 - this.yaw - o[K.turn]!, ...(up2 ? { reach: [onto(up2.hands[0]), onto(up2.hands[1])], grips: [closed(0), closed(1)], feet: [ground(up2.feet[0]), ground(up2.feet[1])], firm: true, low: 0 }
         : { reach: [hand(0), hand(1)], grips: [see(free(0, grips[0])), see(free(1, grips[1]))], feet: same(K.FL) && same(K.FR) ? null : [foot(K.FL, 1), foot(K.FR, -1)], low: -o[K.hy]! * L }),
-      lean: up2 ? up2.lean : o[K.lean]! * D + (own?.lean ?? 0), aside: up2 ? (up2.aside ?? 0) : o[K.side]! * D + (own?.aside ?? 0), twist, nod: up2 && up2.nod !== undefined ? up2.nod : -o[K.nx]! * D + (own?.nod ?? 0), turn: -o[K.ny]! * D, tilt: o[K.nz]! * D + (own?.tilt ?? 0), still: this.pose === 'asleep' ? 1 : 0, sway: -this.bobbing * D,
+      lean: up2 ? up2.lean : o[K.lean]! * D + (own?.lean ?? 0), aside: up2 ? 0 : o[K.side]! * D + (own?.aside ?? 0), tips: up2?.tips ?? 0, twist, nod: up2 && up2.nod !== undefined ? up2.nod : -o[K.nx]! * D + (own?.nod ?? 0), turn: -o[K.ny]! * D, tilt: o[K.nz]! * D + (own?.tilt ?? 0), still: this.pose === 'asleep' ? 1 : 0, sway: -this.bobbing * D,
     })
     if (this.hook) this.hung.set(...this.hook).sub(this.at)
     this.hooks += ((this.hook ? 1 : 0) - this.hooks) * Math.min(1, dt * 14); this.grip.set(...self.fist).lerp(S.copy(this.hung).add(this.at), this.hooks < 0.01 ? 0 : this.hooks)
