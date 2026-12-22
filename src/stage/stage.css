@@ -32,7 +32,9 @@
 .code .cm-editor { background: none; outline: none !important; height: 100%; }
 .code .cm-scroller { font-family: "Unlit Code", ui-monospace, monospace; line-height: 1.62; overflow: auto; scrollbar-width: none; padding: var(--over, .5em) 0; }
 .code .cm-scroller::-webkit-scrollbar { display: none; }
-.stage.wide .code .cm-scroller { line-height: 1.5; padding: .5em 0; }
+/* a whole program: only whole lines are ever seen, with as much bare wood over them as under them */
+.stage.wide .code .cm-editor { margin-top: var(--over); height: var(--high); }
+.stage.wide .code .cm-scroller { line-height: 1.5; padding: 0; }
 .code .cm-content { padding: 0 1em 0 1.9em; color: var(--bone); caret-color: transparent; font-weight: 700; z-index: 1; }
 .code .cm-line { padding: 0; }
 /* where you write: one short stroke with a flat brush, thicker in the middle and a little crooked */
@@ -130,19 +132,11 @@
 .say code.short { white-space: pre; } /* never cut in two */
 .say code.own { display: block; width: fit-content; margin: .4em auto .1em; padding: .34em .7em; text-align: left; line-height: 1.4; }
 
-/* ---- nights: boards on an arm of the sign's frame ---- */
+/* ---- nights: small boards beside the sign. The world builds them out of wood (world/nights.ts), the page only keeps their places and their words ---- */
 .nights[hidden] { display: none; }
 .nights { position: absolute; z-index: 3; pointer-events: auto; }
-.nights .arm { position: absolute; left: 0; top: 0; overflow: visible; }
-.night { all: unset; box-sizing: border-box; display: block; position: relative; padding: .42em .5em .46em; font: 640 1em/1.14 "Unlit Voice", sans-serif; text-align: center; color: #b7a6b4; cursor: default; transform-origin: 20% 0; transition: transform .2s; }
-.night > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.night span { position: relative; text-wrap: balance; }
-.night .sitter { position: absolute; right: -.5em; top: -.7em; width: 2em; height: 1.7em; overflow: visible; }
-.night.open { color: #fdf0d2; cursor: pointer; }
-.night.now { transform: scale(1.1); color: #fffbe9; z-index: 1; }
-.night.now .wood { filter: brightness(1.3) saturate(1.1); }
-.night.pass { color: #3a1c08; }
-.night.fail { color: #ffd9c4; rotate: 7deg; }
+.night { all: unset; box-sizing: border-box; display: block; width: 100%; margin-bottom: .34em; padding: .4em .3em; font: 400 1.18em/1.1 "Unlit Sign", serif; text-align: center; text-wrap: balance; color: transparent; cursor: pointer; }
+.night.shut { cursor: default; }
 .nights.goals { font-size: .92em; }
 
 /* ---- keys and the cord ---- */

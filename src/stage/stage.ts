@@ -19,7 +19,7 @@ import { lay, type Spot } from './lay'
 import type { Written } from '../world/writing'
 import { written } from './written'
 import { Fold } from './fold'
-import { FACE, LETTER, letters, LINE, plan, type Need, type Plan, type Rect } from './plan'
+import { FACE, LETTER, letters, LINE, plan, TIGHT, whole, type Need, type Plan, type Rect } from './plan'
 import { Say } from './say'
 import { Wire } from './wire'
 
@@ -150,17 +150,19 @@ export class Stage {
 
   /** The board the letters are painted on and the paper with the order, in dots of the page. The sign in the street is built to this (game/sign.ts). */
   board(): Boarding {
-    const size = this.codeSize(), { text } = this.plan, s = this.slip, row = size * LINE, high = text.y1 - text.y0, rows = this.rows(size)
+    const size = this.codeSize(), { text } = this.plan, s = this.slip, row = size * this.line, high = text.y1 - text.y0, rows = this.rows(size)
     return {
-      x: text.x0, y: text.y0, wide: text.x1 - text.x0, high, size, row, left: size * FACE.left, letter: size * LETTER, rows, top: this.big ? 0 : (high - rows * row) / 2,
+      x: text.x0, y: text.y0, wide: text.x1 - text.x0, high, size, row, left: size * FACE.left, letter: size * LETTER, rows, top: (high - rows * row) / 2,
       paper: s.hidden || s.classList.contains('away') ? null : { x: s.offsetLeft, y: s.offsetTop, wide: s.offsetWidth, high: s.offsetHeight },
     }
   }
   /** So many lines have their plank. The longest program of this floor fits, so nothing moves while somebody writes. */
   private rows(size: number): number {
-    if (this.big) return Math.max(1, Math.floor((this.plan.text.y1 - this.plan.text.y0) / (size * LINE) + 0.02))
+    if (this.big) return Math.max(3, Math.floor((this.plan.text.y1 - this.plan.text.y0 - size * 0.7) / (size * TIGHT) + 0.02))
     return Math.max(this.need.lines, this.editor?.code.split('\n').length ?? 1)
   }
+  /** how high a line is, in letters */
+  private get line(): number { return this.big ? TIGHT : LINE }
   /** something about the board or the paper is different now */
   onBoard?: () => void
   /** What stands on the board right now, for the world to paint. */
@@ -180,7 +182,8 @@ export class Stage {
 
   /** Whoever writes more than anybody expected gets smaller letters, so it all stays on the sign. */
   private codeSize(): number {
-    if (this.big) return this.plan.code
+    // (a longer line than anybody expected makes the letters smaller in steps, not with every key)
+    if (this.big) return whole(this.plan, this.need.lines, Math.max(this.need.cols, Math.ceil((this.editor?.cols ?? 1) / 8) * 8))
     return letters(this.plan, this.editor?.view.state.doc.lines ?? 1, this.editor?.cols ?? 1)
   }
 
@@ -188,7 +191,10 @@ export class Stage {
   private paint(): void {
     const size = this.codeSize()
     this.el.style.setProperty('--code', `${size}px`)
-    if (!this.big) this.el.style.setProperty('--over', `${(this.plan.text.y1 - this.plan.text.y0 - this.rows(size) * size * LINE) / 2}px`)
+    const rows = this.rows(size), row = size * this.line
+    this.el.style.setProperty('--over', `${(this.plan.text.y1 - this.plan.text.y0 - rows * row) / 2}px`)
+    this.el.style.setProperty('--high', `${rows * row}px`)
+    if (this.editor) this.editor.page = { rows: this.big ? rows : 0, row }
   }
 
   /** The code has more or longer lines than before. */

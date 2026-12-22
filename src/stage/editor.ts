@@ -154,6 +154,7 @@ export class Editor {
   constructor(parent: HTMLElement, opts: EditorOptions = {}) {
     this.opts = opts
     this.view = new EditorView({ parent, state: this.fresh(opts) })
+    this.pages()
     if (opts.holes) this.holes(opts.holes)
   }
 
@@ -213,6 +214,7 @@ export class Editor {
         ]),
       ),
       keymap.of([...(opts.closing ? closeBracketsKeymap : []), ...defaultKeymap, ...historyKeymap]),
+      EditorView.scrollHandler.of((view, range) => { if (this.page.rows) this.turn(view.state.doc.lineAt(range.head).number); return !!this.page.rows }),
       EditorView.updateListener.of(u => {
         if (!u.docChanged || u.transactions.every(tr => tr.annotation(fromGame))) return
         this.deaf = 0
@@ -225,6 +227,26 @@ export class Editor {
 
   get code(): string {
     return this.view.state.doc.toString()
+  }
+
+  /** A whole program can be longer than its board. So many lines are seen at once, and one is so high. It only moves by whole lines, so none is ever cut through. rows 0: everything is there */
+  page = { rows: 0, row: 0 }
+  /** the first line that can be seen */
+  get top(): number { return this.page.rows ? Math.round(this.view.scrollDOM.scrollTop / this.page.row) + 1 : 1 }
+  /** Just so far that this line can be seen. */
+  private turn(line: number): void {
+    const { rows, row } = this.page, to = Math.max(1, line - rows + 1, Math.min(this.top, line))
+    if (to !== this.top) this.view.scrollDOM.scrollTop = (to - 1) * row
+  }
+  private pages(): void {
+    const el = this.view.scrollDOM; let rest = 0
+    el.addEventListener('wheel', e => {
+      const { rows, row } = this.page; if (!rows) return
+      e.preventDefault(); rest += e.deltaMode ? e.deltaY * row : e.deltaY
+      const n = Math.trunc(rest / row); if (n) { rest -= n * row; el.scrollTop = (this.top - 1 + n) * row }
+    }, { passive: false })
+    // whatever the browser scrolls by itself ends on a whole line too
+    el.addEventListener('scroll', () => { const { rows, row } = this.page; if (rows && Math.abs(el.scrollTop - (this.top - 1) * row) > 1) el.scrollTop = (this.top - 1) * row })
   }
 
   /** Put text on the wall. Not something the player typed. */

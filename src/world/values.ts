@@ -85,11 +85,11 @@ export class Values {
   constructor(private w: World, private dots: number, private over: number) {}
 
   /** This hangs there from now on. x and y in dots of the page, from the middle of the sign's face and down from its upper edge. */
-  show(list: readonly Hung[]): void {
+  show(list: readonly Hung[], still = false): void {
     const seen = new Set<string>(); this.lamps = []
     for (const h of list) {
       const key = h.key, unit = EM / 10 / this.dots, s = h.em / EM, drop = (this.over + h.y) / this.dots / s; seen.add(key)
-      let l = this.list.get(key); if (!l || l.going) { if (l) l.group.removeFromParent(); l = new Lantern(this.count++); l.x = h.x / this.dots; this.list.set(key, l); this.group.add(l.group) }
+      let l = this.list.get(key); if (!l || l.going) { if (l) l.group.removeFromParent(); l = new Lantern(this.count++); if (still) l.up = 0; l.x = h.x / this.dots; this.list.set(key, l); this.group.add(l.group) }
       l.at = h
       if (l.fresh(h, drop)) { l.group.clear(); for (const p of h.parts) l.group.add(this.piece(p, h.w, unit, drop)) }
       l.group.scale.setScalar(s); l.group.position.z = OUT - h.back * 0.5

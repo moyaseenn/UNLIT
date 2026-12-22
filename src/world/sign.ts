@@ -17,6 +17,7 @@ import type { Shape } from './fronts/tower/shape'
 import type { Rule } from './pieces'
 import { rng, type Rng, type V2, type V3 } from './pen'
 import { clear, prop, type Put } from './prop'
+import { NightBoards } from './nights'
 import { Values } from './values'
 import { Writing, type Written } from './writing'
 
@@ -51,6 +52,8 @@ export class Sign {
   private paper = new Group()
   /** the values beside the order */
   readonly values: Values
+  /** the nights or the wishes, on the left post */
+  readonly nights: NightBoards
   private writing: Writing
   private bulbs: { at: V3; r: number }[] = []
   /** half the face, and how thick the frame is, in own metres */
@@ -68,6 +71,7 @@ export class Sign {
     }
     this.values = new Values(w, DOTS, face.over - ARM); this.values.group.position.y = this.arm - 0.2
     this.writing = new Writing(w, { x: c => this.edge(c), y: n => this.middle(n), letter: face.letter / DOTS, size: face.size / DOTS }); this.hung.add(this.writing.group)
+    this.nights = new NightBoards(w, DOTS); const beside = new Group(); beside.position.y = this.h2; beside.add(this.nights.group); this.hung.add(beside)
     this.group.add(this.hung, this.paper, this.values.group); this.group.traverse(o => { o.frustumCulled = false }); w.scene.add(this.group)
   }
 
@@ -92,7 +96,7 @@ export class Sign {
     // it comes down on its chains, swings a little to the side, and air and iron take that away again
     const t = this.age, swing = t < 5 ? 0.05 * Math.exp(-t * 0.95) * Math.sin((t / SWING) * Math.PI * 2) : 0, away = e.up * (this.arm + this.h2 + this.rim + 0.8)
     this.group.scale.setScalar(e.m * DOTS); this.group.rotation.set(0, e.yaw, 0); this.group.position.set(e.at[0], e.at[1] + away * e.m * DOTS, e.at[2]); this.group.updateMatrixWorld(true)
-    this.values.step(dt); this.hung.position.x = swing; for (const c of this.chains) c.rotation.z = swing / (this.arm - this.h2)
+    this.values.step(dt); this.nights.step(dt); this.hung.position.x = swing; for (const c of this.chains) c.rotation.z = swing / (this.arm - this.h2)
   }
   /** Paint this on the planks. */
   write(o: Written): void { this.writing.paint(o) }
@@ -176,7 +180,9 @@ export class Sign {
     put('spring' + k, 'strap', rod([[q[0] - 0.075, q[1] + 0.02, z + 0.11], [q[0], q[1] + 0.03, z + 0.145], [q[0] + 0.075, q[1] + 0.02, z + 0.11]], 0.016, 5))
   }
 
-  dispose(): void { this.values.dispose(); this.writing.dispose(); clear(this.group); this.group.removeFromParent() }
+  /** where the outer edge of its left post is, from the middle */
+  get left(): number { return -this.w2 - this.rim }
+  dispose(): void { this.values.dispose(); this.nights.dispose(); this.writing.dispose(); clear(this.group); this.group.removeFromParent() }
 }
 
 /** A rope from a to b that sags by so much in its middle. */

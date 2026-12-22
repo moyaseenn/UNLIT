@@ -39,6 +39,8 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
   g.busy = true; g.input.free = false; g.input.let(); g.hints.clear()
   const engine = await engineFor(b.id.replace('build-', ''))
   stage.wide(true)
+  // the sign is made for the longest program somebody may need here, and one line more
+  { const all = slicesOf(b).flatMap(s => s.answers).map(a => a.split('\n')); stage.expect({ lines: Math.max(...all.map(a => a.length)) + 1, cols: Math.max(44, ...all.flat().map(a => a.length)) + 2, lamps: true }) }
   const frame = (): void => { const p = stage.plan, q = stage.board(); w.frame = { w: p.w, h: p.h, x0: p.front.x0, x1: p.front.x1, floor: p.floor, text: { x0: q.x, y0: q.y, x1: q.x + q.wide, y1: q.y + q.rows * q.row } } }
   stage.onPlan = frame; frame()
   const down = hangSign(g, null), voice = new Voice(stage.el, g, thing), rest = (s: number): Promise<void> => g.wait(quick ? Math.min(s, 0.05) : s)

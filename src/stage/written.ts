@@ -23,9 +23,11 @@ function cells(line: HTMLElement): Cell[] {
 
 /** fold: the line that is being worked out right now stands there folded */
 export function written(editor: Editor, fold: Fold): Written {
-  const runs: Run[] = [], strips: Strip[] = []
+  const runs: Run[] = [], strips: Strip[] = [], { top, page } = editor
   for (const line of editor.view.contentDOM.querySelectorAll<HTMLElement>('.cm-line')) {
-    const row = editor.view.state.doc.lineAt(editor.view.posAtDOM(line)).number, dim = Number(getComputedStyle(line).opacity), all = cells(line), gaps = editor.gaps(row)
+    // a whole program can be longer than its board: a line above or below it isn't painted
+    const no = editor.view.state.doc.lineAt(editor.view.posAtDOM(line)).number, row = no - top + 1; if (page.rows && (row < 1 || row > page.rows)) continue
+    const dim = Number(getComputedStyle(line).opacity), all = cells(line), gaps = editor.gaps(no)
     let at = 0
     const code = (a: number, b: number, end: boolean): void => {
       let run: Run | null = null, from = gaps.some(g => g.c0 < a && g.c1 > a) ? at : -1
@@ -44,7 +46,7 @@ export function written(editor: Editor, fold: Fold): Written {
       }
       if (from >= 0) close()
     }
-    const pieces: Piece[] = fold.row === row ? fold.pieces : [{ c0: 0, c1: all.length, text: '', value: false, was: 0, since: 0 }]
+    const pieces: Piece[] = fold.row === no ? fold.pieces : [{ c0: 0, c1: all.length, text: '', value: false, was: 0, since: 0 }]
     pieces.forEach((p, i) => {
       if (!p.value) return code(p.c0, p.c1, i === pieces.length - 1)
       const wide = fold.wide(p)

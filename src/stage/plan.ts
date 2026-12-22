@@ -63,6 +63,8 @@ export interface Plan {
 /** The code font: one letter is 0.6 of its size wide. A plank is 1.62 high. */
 export const LETTER = 0.6
 export const LINE = 1.62
+/** In a whole program the lines stand a little closer. */
+export const TIGHT = 1.5
 /** Bare wood left and right of the code, in sizes of a letter: Glim stands on the left. */
 export const FACE = { left: 1.9, right: 1.2 }
 /** Bare wood over the first line, and just as much under the last one. On top of the words of a single line there is room for Glim. */
@@ -138,9 +140,9 @@ function site(w: number, h: number, u: number, edge: number): Plan {
     row: code * LINE,
     tell: 0,
     words: Math.max(14, u * 2.12),
-    front: { x0: edge, y0: h * 0.02, x1: w * 0.4, y1: h * 0.985 },
+    front: { x0: edge, y0: h * 0.02, x1: w * 0.378, y1: h * 0.985 },
     floor: h * 0.865,
-    nights: { x0: w * 0.405, y0: h * 0.27, x1: w * 0.405 + Math.min(u * 13, w * 0.068), y1: h * 0.86 },
+    nights: { x0: w * 0.394, y0: h * 0.3, x1: w * 0.394 + Math.min(u * 14, w * 0.078), y1: h * 0.86 },
     wire: { x0: paper, y0: 0, x1: right, y1: h * 0.2 },
     slip: { x0: paper, y0: h * 0.022, x1: paper + sheet, y1: top },
     text,
@@ -150,6 +152,12 @@ function site(w: number, h: number, u: number, edge: number): Plan {
     over: { x0: edge, y0: h * 0.05, x1: w * 0.4, y1: h * 0.4 },
     keys: { x0: left, y0: h * 0.925, x1: right, y1: h * 0.98 },
   }
+}
+
+/** Letters of a whole program: so big that its longest version fits, and never too small to read. If somebody needs more lines than that, it scrolls. */
+export function whole(p: Plan, lines: number, cols: number): number {
+  const wide = (p.text.x1 - p.text.x0) / (cols * LETTER + FACE.left + FACE.right), tall = (p.text.y1 - p.text.y0) / (lines * TIGHT + 0.8)
+  return Math.max(12.5, Math.min(p.code, wide, Math.max(16.5, tall)))
 }
 
 /** Letters when somebody writes more than was expected: still inside the sign's face. */
