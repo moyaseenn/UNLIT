@@ -4,7 +4,7 @@
 //   node tools/land.mjs            works through the line forever (.cache/queue, see tools/ready.mjs)
 // Who goes first is decided by .cache/order.txt: one name per line, everybody else by time.
 import { execFile, execFileSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, copyFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, copyFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
@@ -48,14 +48,18 @@ async function land(t) {
   run('git', ['tag', '-f', `opens-${new Date().toTimeString().slice(0, 5).replace(':', '')}`], real)
 }
 
+/** Somebody measures how smooth it runs right now (tools/turnstile.mjs quiet): the next piece waits until they're done, five minutes at most. */
+const quiet = () => { try { const f = join(real, '.cache/turn/quiet'); return Date.now() < Math.min(Number(readFileSync(f, 'utf8').trim().split(' ')[1]), statSync(f).mtimeMs + 300e3) } catch { return false } }
 for (;;) {
   const order = existsSync(join(real, '.cache/order.txt')) ? readFileSync(join(real, '.cache/order.txt'), 'utf8').split('\n').map(x => x.trim()).filter(Boolean) : []
   const rank = w => { const i = order.indexOf(w); return i < 0 ? 99 : i }
   const list = readdirSync(line).filter(f => f.endsWith('.json')).map(f => JSON.parse(readFileSync(join(line, f), 'utf8'))).sort((a, b) => rank(a.who) - rank(b.who) || (a.id < b.id ? -1 : 1))
   const t = list[0]
-  if (!t) { await sleep(2000); continue }
+  if (!t || quiet()) { await sleep(2000); continue }
+  writeFileSync(join(real, '.cache/turn/landing'), t.who)
   const t0 = Date.now(); let said
   try { await land(t); said = `IN  ${t.who}: ${t.what}` } catch (e) { said = `OUT ${t.who}: ${t.what}\n${e.message}` }
+  rmSync(join(real, '.cache/turn/landing'), { force: true })
   renameSync(join(line, t.id + '.json'), join(line, t.id + '.past')); writeFileSync(join(line, t.id + '.done'), said)
   appendFileSync(join(real, 'docs/TEAM.md'), `- ${clock()} **Real game** ${said.startsWith('IN') ? 'done' : 'careful'}: ${said.replace(/\s+/g, ' ').slice(0, 400)}\n`)
   console.log(`${clock()} ${said.replace(/\n/g, ' ').slice(0, 500)} (${Math.round((Date.now() - t0) / 1000)} s: ${took})`)
