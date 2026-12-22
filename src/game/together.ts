@@ -320,9 +320,9 @@ export class Together {
    * write, and as long as they stand so far off that they're small. While they run nothing hangs over them.
    */
   private names(dt: number, here: boolean): void {
-    const { hints, world: w } = this.g, f = this.friend, at = f?.at; if (!here || !f || !at) { hints.hide('friend'); hints.hide('friend far'); this.out = 1; return }
+    const { hints, world: w } = this.g, f = this.friend, at = f?.at; if (!here || !f || !at) { hints.hide('friend'); hints.hide('friend far'); this.out = 0; this.greets = 5; return }
     const far = at.x - w.body.x, x = w.project(f.crown).x, away = Math.abs(far) > 30 || (Math.abs(far) > 4 && (x < 0 || x > innerWidth)), name = this.friendName, writes = this.theirs?.w === 1
-    this.out = Math.max(0, Math.min(1, this.out + (away ? dt : -dt) * 2)); const gone = this.out > 0.5
+    this.out = Math.max(0, Math.min(1, this.out + dt * (away ? 0.55 : -2))); const gone = this.out > 0.5 // (out of the picture for a second: after the fall the camera is still on its way to both of us)
     if (gone) this.greets = 5; else if (writes && !this.wrote) this.greets = Math.max(this.greets, 5)
     this.wrote = writes
     if (gone) hints.show('friend far', () => f.crown, [], far < 0 ? `← ${name}` : `${name} →`, false, true, far < 0 ? -1 : 1); else hints.hide('friend far')
