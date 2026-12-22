@@ -37,6 +37,14 @@ describe('light is solid', () => {
     expect(seen.filter(m => m.k === 'through')).toHaveLength(1)
   })
 
+  it('down and space on a letter lets her through, however short the press', () => {
+    for (const long of [0.02, 0.1, 0.4, 1.2]) {
+      const plank: Ledge = { id: 'p', x0: -2, x1: 2, y: 3, lit: true }, b = standing(0, 3), g = place([street, plank])
+      run(b, g, 0.3, () => ({})); expect(b.on?.id).toBe('p')
+      run(b, g, 1.5, t => ({ down: t < 1, jump: t > 0.1 && t < 0.1 + long })); expect(b.y, `${long} s`).toBe(0)
+    }
+  })
+
   it('a plank that goes dark drops you', () => {
     const plank: Ledge = { id: 'p', x0: -2, x1: 2, y: 3, lit: true }
     const b = standing(0, 3.2)
