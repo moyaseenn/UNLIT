@@ -127,6 +127,8 @@ export const topAt = (l: Ledge, x: number): number => {
 }
 
 const towards = (v: number, goal: number, by: number): number => (v < goal ? Math.min(goal, v + by) : Math.max(goal, v - by))
+/** what pulls at this speed. kept: the jump key is still down */
+const pull = (v: number, kept: boolean): number => (v > 0 ? (kept ? RISE : RISE * CUT) : FALL) * (kept && Math.abs(v) < SOFT ? 0.5 : 1)
 /** how fast somebody has to leave the ground to get this high */
 const thrust = (high: number): number => { const top = (SOFT * SOFT) / RISE; return high < top ? Math.sqrt(high * RISE) : Math.sqrt(SOFT * SOFT + 2 * RISE * (high - top)) }
 
@@ -158,7 +160,10 @@ export class Body {
   /** what she stood on after the last picture and how high it was, so we know how fast it carries her */
   private floor: Ledge | null = null
   private floorAt = 0
-  private carried = 0
+  /** how fast what she stands on goes up right now, in m/s */
+  carried = 0
+  private kept = false
+  private ahead = { x: 0, y: 0, vy: 0, on: null as Ledge | null }
   /** 0..1 how far the next step is. Steps get longer with the speed, and whoever draws the legs says where they are (world.ts), so a step is heard when it is seen */
   stride = 0
   /** metres along the ground since they last stood still */
@@ -183,8 +188,8 @@ export class Body {
     this.safe = { x, y }
   }
 
-  /** Run dt seconds. Returns what happened, in order. */
-  move(dt: number, keys: Keys, ground: Ground): Motion[] {
+  /** Run dt seconds. Returns what happened, in order. each: something that has to go in the same steps, like the camera (world/follow.ts) */
+  move(dt: number, keys: Keys, ground: Ground, each?: (dt: number) => void): Motion[] {
     const seen: Motion[] = []
     if ((keys.anew || (keys.jump && !this.wasJump)) && !this.held) this.early = EARLY
     this.wasJump = keys.jump
@@ -194,10 +199,33 @@ export class Body {
     while (this.left >= STEP) {
       this.left -= STEP
       this.tick(STEP, keys, ground, seen)
+      each?.(STEP)
     }
     this.floor = this.on
     if (this.on) this.floorAt = topAt(this.on, this.x)
     return seen
+  }
+
+  /** 0 to 1: how far this picture is from the last step to the next */
+  get between(): number { return this.left / STEP }
+  /** Where her feet will be in so many seconds, if no other key gets pressed, and what they'll have landed on by then. */
+  soon(seconds: number, ground: Ground): { readonly x: number; readonly y: number; readonly vy: number; readonly on: Ledge | null } {
+    const q = this.ahead, d = 1 / 60
+    let x = this.x, y = this.y, v = this.vy, on: Ledge | null = null
+    for (let t = 0; t < seconds && !on; t += d) {
+      const was = v, from = y
+      v = Math.max(-TERMINAL, v - pull(v, this.kept) * d); x = Math.min(ground.max, Math.max(ground.min, x + this.vx * d)); y += ((was + v) / 2) * d
+      if (v > 1.5) continue
+      let top = -Infinity
+      for (const l of ground.ledges(x, 1.5)) {
+        if ((!l.lit && !l.stone) || l === this.skip || x < l.x0 - HALF || x > l.x1 + HALF) continue
+        const at = topAt(l, x)
+        if (at > top && y <= at && (v <= 0 && from >= at - 0.02 ? true : from <= at && y >= at - MANTLE && (v <= 0 || !l.stone))) { top = at; on = l }
+      }
+      if (on) y = top
+    }
+    q.x = x; q.y = y; q.vy = v; q.on = on
+    return q
   }
 
   /** Where to draw it: between two ticks, so slow and fast screens both look smooth. On something that moves she's always exactly on top of it. */
@@ -321,9 +349,8 @@ export class Body {
     this.airTime += dt
     if (this.early > 0 && this.coyote > 0) this.jump(seen)
     // Letting go early cuts the jump short.
-    const kept = keys.jump || this.held || (this.vy > 0 && this.airTime < LEAST), was = this.vy
-    const pull = (was > 0 ? (kept ? RISE : RISE * CUT) : FALL) * (kept && Math.abs(was) < SOFT ? 0.5 : 1)
-    this.vy = Math.max(-TERMINAL, was - pull * dt)
+    const kept = (this.kept = keys.jump || this.held || (this.vy > 0 && this.airTime < LEAST)), was = this.vy
+    this.vy = Math.max(-TERMINAL, was - pull(was, kept) * dt)
     const from = this.y
     this.x += this.vx * dt
     this.y += ((was + this.vy) / 2) * dt // the middle of both, or every jump would end a few centimetres too low
@@ -388,7 +415,8 @@ export class Body {
     }
     this.x = towards(this.x, rope.x, 6 * dt)
     const go = this.held ? 0 : (keys.up ? 1 : 0) - (keys.down ? 1 : 0)
-    this.y += go * (go > 0 ? 6.2 : 8.5) * dt
+    this.vy = go * (go > 0 ? 6.2 : 8.5)
+    this.y += this.vy * dt
     if (this.early > 0) {
       this.rope = null
       this.vx = dir * this.feel.speed
@@ -435,6 +463,7 @@ export class Body {
     this.y = l.y0 + (l.y1 - l.y0) * t - sag - 1.8
     this.face = l.x1 >= l.x0 ? 1 : -1
     this.vx = pace * this.face
+    this.vy = pace * ((l.y1 - l.y0) / far - Math.PI * Math.cos(Math.PI * t) * 0.045)
     const let_go = this.early > 0 && this.along > 0.08 && !this.held
     if (t >= 1 || let_go) {
       this.line = null
