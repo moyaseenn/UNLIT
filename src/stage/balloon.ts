@@ -3,7 +3,7 @@
  * lamps don't reach, a bit of light on the upper left and shade on the lower right.
  *
  * Its tail grows out of the edge and bends towards the mouth of whoever is talking. It ends on the way there and never touches a face
- * (docs/research/real/picture-and-words.md).
+ * (docs/research/real/bubbles.md).
  */
 import type { Spot } from './room'
 

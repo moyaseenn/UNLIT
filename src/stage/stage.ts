@@ -20,6 +20,7 @@ import type { Written } from '../world/writing'
 import { written } from './written'
 import { Fold } from './fold'
 import { FACE, LETTER, letters, LINE, plan, type Need, type Plan, type Rect } from './plan'
+import type { Keep } from './room'
 import { Say } from './say'
 import { Wire } from './wire'
 
@@ -352,13 +353,14 @@ export class Stage {
   }
 
   /** What hangs or lies on the page right now, apart from the sign: nobody's words may cover it. */
-  taken(): Rect[] {
-    const all: Rect[] = [], add = (x: number, y: number, w: number, h: number): void => void (w > 2 && h > 2 && all.push({ x0: x, y0: y, x1: x + w, y1: y + h }))
+  taken(): Keep[] {
+    const all: Keep[] = [], add = (x: number, y: number, w: number, h: number, front = false): void => void (w > 2 && h > 2 && all.push({ x0: x, y0: y, x1: x + w, y1: y + h, front }))
     // where it ends up, not where it is while it's still swinging in
     const lies = (el: HTMLElement | null): void => { if (el && !el.hidden) add(el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight) }
     if (!this.slip.classList.contains('away')) lies(this.slip)
     for (const el of [this.keys, this.scrapEl]) lies(el)
-    if (this.nights.count > 1) lies(this.nights.el)
+    // the boards of the nights hang in front of the paper: the tail to Glim passes behind them
+    for (const el of this.el.querySelectorAll('.nights:not([hidden]) .night')) { const r = el.getBoundingClientRect(); add(r.left, r.top, r.width, r.height, true) }
     for (const el of this.el.querySelectorAll('.wire:not(.behind) .lantern .body, .wire:not(.behind) .room, .answer, .album')) { const r = el.getBoundingClientRect(); add(r.left, r.top, r.width, r.height) }
     if (this.picture.up) add(this.plan.over.x0, this.plan.over.y0, this.plan.over.x1 - this.plan.over.x0, this.picture.bottom - this.plan.over.y0)
     return all

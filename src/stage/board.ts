@@ -19,6 +19,8 @@ export interface Board {
   spot(row: number, col: number): { x: number; y: number }
   /** on the lower beam of the sign, right over this one: the flame's light falls on it from there. null when they don't hang under a sign */
   over?(row: number, col: number): { x: number; y: number } | null
+  /** how far down on the page it reaches while it hangs small under a sign, null while nothing hangs there */
+  readonly low?: number | null
   /** right at last: it turns solid. false takes the light away again */
   solid(on: boolean): void
   /** a moth sits down on one of them, or leaves */
