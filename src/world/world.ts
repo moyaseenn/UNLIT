@@ -16,7 +16,9 @@ import type { OwnerLook } from '../content/town'
 import { places as cast } from '../content/town/all'
 import { Bones } from './bones'
 import { Crumbs } from './crumbs'
-import { flamePiece, Flock, Lamplighter, LIGHT, shade } from './figures'
+import { flamePiece, Flock, shade } from './figures'
+import { Player } from './life/player/player'
+import { BREEZE, gust } from '../physics/wind'
 import { frontOf } from './fronts'
 import { TowerAnimals } from './life/tower'
 import { Gulls } from './birds'
@@ -151,7 +153,7 @@ export class World {
   readonly solid: RawShaderMaterial
   readonly sheet: RawShaderMaterial
   readonly body = new Body()
-  readonly kid: Lamplighter
+  readonly kid: Player
   island!: Island
   places: (Place | null)[] = []
   clock = 0
@@ -208,7 +210,7 @@ export class World {
     this.sea = new Mesh(new PlaneGeometry(2400, 2400, 1, 1).rotateX(-Math.PI / 2), ink.sea); this.sea.frustumCulled = false; this.sea.renderOrder = 70; this.scene.add(this.sea)
     this.kidMat = ink.worldMaterial(true)
     this.folkMat = ink.worldMaterial(true, this.bones.tex)
-    this.kid = new Lamplighter(this.kidMat); this.scene.add(this.kid.group)
+    this.kid = new Player(ink, 'match'); this.scene.add(this.kid.group)
     this.spot = shade(this.kidMat, 0.34); this.scene.add(this.spot)
     const h: Halo = { p: [0, 0, 0], zone: 99, size: 1.12, power: 1.15, tint: 0 }
     this.lampHalo = haloMesh([h], ink.halo); this.lampHalo.renderOrder = 5; this.scene.add(this.lampHalo)
@@ -422,8 +424,7 @@ export class World {
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
     this.kidMat.uniforms.uDynZone!.value = i
-    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on && !body.rope, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0) })
-    k.group.rotation.y += yaw; k.group.updateMatrixWorld(true); k.light.copy(LIGHT).applyMatrix4((k as unknown as { hang: Group }).hang.matrixWorld)
+    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0), yaw, wind: BREEZE * gust(b.x, this.clock) })
     this.spark(yaw)
     // the spot of shade falls on whatever is under the feet
     let under = strip.ground(b.x)
@@ -460,7 +461,8 @@ export class World {
     ink.sea.uniforms.uMoonDir!.value.set(-Math.sin(md), -Math.cos(md)); ink.sea.uniforms.uFwd!.value.set(-Math.sin(turn), -Math.cos(turn))
     const flick = 1 + 0.018 * Math.sin(this.clock * 9) + 0.012 * Math.sin(this.clock * 14.3)
     if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1); ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1 * flick)
-    const c = this.lampHalo.geometry.getAttribute('aC'); for (let q = 0; q < 4; q++) c.setXYZW(q, k.light.x, k.light.y, k.light.z, 99); c.needsUpdate = true
+    k.lit({ zone: i, camera: cam, s: b.x, z: this.lane, ground: under })
+    const c = this.lampHalo.geometry.getAttribute('aC'); P1.copy(k.light).sub(cam.position).setLength(0.75).add(k.light); for (let q = 0; q < 4; q++) c.setXYZW(q, P1.x, P1.y, P1.z, 99); c.needsUpdate = true // the glow hangs behind us, so it never lies over a face
     ink.face(RIGHT.x, RIGHT.z); ink.render(this.scene, cam, this.town, this.walk.s, this.clock)
     return this.motions
   }

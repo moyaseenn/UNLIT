@@ -10,7 +10,7 @@ import { dice, moment } from '../gull/acts'
 import { from, Hanging, lie, type Solid } from './cloth'
 import { bounce, legAt, stepLength } from './gait'
 import { AGAIN, LOOKS, playerPaper } from './paper'
-import { ANKLE, B, bonesFor, CAPE, COLUMNS, ELBOW, ENDS, HEAD, HIP, KNEE, LINKS, NECK, playerShape, POLE, SHOULDER, TIP, WAIST, WRIST, type Who } from './shape'
+import { ANKLE, B, bonesFor, CAPE, COLUMNS, ELBOW, ENDS, HEAD, HIP, KNEE, LINKS, NECK, playerShape, POLE, SHOULDER, TIP, WRIST, type Who } from './shape'
 
 export interface Move { /** metres a second along the street, and up */ v: number; vy: number; air: boolean; /** 1 looks to the right */ dir: number; /** 0..1 holds the lamp up */ raise?: number; /** on a rope, riding a line */ rope?: boolean; line?: boolean; /** how the street is turned here */ yaw?: number; /** the wind along the street, metres a second */ wind?: number }
 
@@ -61,7 +61,7 @@ export class Player {
     const run = this.going, low = clamp(this.low.to(0, dt), -0.25, 1), lean = this.lean.to(17 * sp * run * (match ? 1 : 1.25) + clamp(forward * 0.3, -15, 11) * (1 - this.flying) + this.flying * (o.vy > 0 ? 9 : 4), dt), want = o.dir > 0 ? 0.52 : Math.PI - 0.52; this.yaw = ease(this.yaw, want, 12)
     const nod = this.nod.to(0, dt), breath = Math.sin(t * 1.75), still = (1 - run) * (1 - this.flying), wave = bounce(this.phase, Math.max(v, 1)), side = clamp(Math.cos(this.yaw) * 1.6, -1, 1)
     // ---- hips, chest and head
-    const high = HIP[0] - 0.012 + still * 0.003 * breath + run * (mix(-0.012, -0.045, sp) + wave * mix(-0.008, 0.034, sp)) - Math.max(0, low) * 0.23 + this.flying * 0.01, twist = Math.cos(this.phase * Math.PI * 2) * 9 * run, shiftZ = still * 0.02 * Math.sin(t * 0.35)
+    const high = HIP[0] - 0.012 + still * 0.003 * breath + run * (mix(-0.012, -0.045, sp) + wave * mix(-0.008, 0.034, sp)) - Math.max(0, low) * 0.23 + this.flying * 0.01 - this.ride * 0.16, twist = Math.cos(this.phase * Math.PI * 2) * 9 * run, shiftZ = still * 0.02 * Math.sin(t * 0.35)
     const hips = chain(shift([0, high, shiftZ]), turn('y', -twist * 0.8), turn('z', -lean * 0.35 - Math.max(0, low) * 12), shift([0, -HIP[0], 0])), chest = chain(shift([0, high, shiftZ]), turn('y', twist * (match ? 1.1 : 0.4)), turn('z', -lean - Math.max(0, low) * 26 + nod * 0.05), turn('x', still * 1.6 * Math.sin(t * 0.35)), shift([0, -HIP[0], 0]), shift([0, 0.7, 0]), grow(1 + 0.012 * breath * still, 1 + 0.006 * breath * still, 1 + 0.012 * breath * still), shift([0, -0.7, 0])), waist: Bone = hips.map((x, i) => (x + chest[i]!) / 2) as Bone
     // the eyes go first: standing they look about, every few seconds somewhere else, and running they look ahead
     const idea = moment(t, 3.6, 61), aside = still * (dice(idea.n, 62) - 0.5) * 38 * (dice(idea.n, 63) < 0.6 ? 1 : 0), nodding = still * (dice(idea.n, 64) - 0.5) * 14; this.look = ease(this.look, aside, 7); this.scared = ease(this.scared, air && o.vy < -10 ? 1 : 0, 10)
@@ -80,15 +80,15 @@ export class Player {
       bones[B.thigh[s]] = chain(a, shift([0, -HIP[0], -HIP[1] * z])); bones[B.knee[s]] = chain(j, shift([0, -KNEE, -HIP[1] * z])); bones[B.shin[s]] = chain(b, shift([0, -KNEE, -HIP[1] * z])); bones[B.foot[s]] = chain(shift(ankle), turn('y', -z * mix(16, 4, run)), toe, shift([0, -ANKLE, -HIP[1] * z])); solids.push({ a: hip, b: k, r: 0.088 }, { a: k, b: ankle, r: 0.078 })
     }
     // ---- the pole, and the hands that hold it: the Match with the far hand like a fishing rod, the Drop with both fists, as if a dog were on a lead
-    const steep = mix(mix(match ? 41 : 33, match ? 34 : 27, run) + this.flying * 9 + 1.5 * breath * still - Math.max(0, low) * 16, 80, this.up), hold = put(chest, mix3(match ? [0.225, 0.715, -0.125] : [0.262, 0.72, -0.01], [0.17, 0.985, match ? -0.12 : -0.02], this.up)); let grip = hold, angle = steep
-    if (this.climb > 0.01) { grip = mix3(grip, [-0.17, high + 0.12, -0.1], this.climb); angle = mix(angle, 104, this.climb) } if (this.ride > 0.01) { grip = mix3(grip, [0.05, high + 0.66, -0.03], this.ride); angle = mix(angle, 4, this.ride) }
+    const steep = mix(mix(match ? 41 : 33, match ? 34 : 27, run) + this.flying * 9 + 1.5 * breath * still - Math.max(0, low) * 16, 80, this.up), hold = put(chest, mix3(match ? [0.225, 0.715, -0.125] : [0.262, 0.72, -0.01], [0.25, 0.87, match ? -0.1 : -0.02], this.up)); let grip = hold, angle = steep
+    if (this.climb > 0.01) angle = mix(angle, 56, this.climb); if (this.ride > 0.01) { grip = mix3(grip, [0.25, high + 0.46, -0.02], this.ride); angle = mix(angle, 80, this.ride) } // riding, the end of the pole is hooked over the line, 1.8 m above the boots (move/body.ts), and we hang from it
     const pole = chain(shift(grip), turn('y', side * 5), turn('z', angle - 90)); bones[B.pole] = pole
     for (const s of [0, 1] as const) {
       const z = s ? -1 : 1, sh = put(chest, [0, SHOULDER[0], SHOULDER[1] * z]), swing = -Math.cos((this.phase + (s ? 0.5 : 0)) * Math.PI * 2); let goal: V3
       if (match && s === 0) {
-        const rest = put(chest, [0.115, 0.525, 0.172]), go = put(chest, [0.03 + 0.2 * swing, 0.605 + 0.075 * swing * swing + 0.03 * swing, 0.15]), fly = put(chest, mix3([-0.13, 0.78, 0.27], [0.04, 1.0, 0.25], fall)); goal = mix3(mix3(rest, go, run), fly, this.flying); if (this.up > 0.02) goal = mix3(goal, put(pole, [0, -0.15, 0]), this.up)
+        const rest = put(chest, [0.115, 0.525, 0.172]), go = put(chest, [0.03 + 0.2 * swing, 0.605 + 0.075 * swing * swing + 0.03 * swing, 0.15]), fly = put(chest, mix3([-0.13, 0.78, 0.27], [-0.2, 0.93, 0.3], fall)); goal = mix3(mix3(rest, go, run), fly, this.flying); if (this.up > 0.02) goal = mix3(goal, put(pole, [0, -0.15, 0]), this.up)
       } else goal = match || s === 1 ? put(pole, [0, 0, 0]) : put(pole, [0, -0.19, 0])
-      if (this.climb > 0.01) goal = mix3(goal, [0.06, high + 0.6 + 0.09 * Math.sin(this.last.y * 5 + (s ? 0 : Math.PI)), z * 0.012], this.climb); if (this.ride > 0.01) goal = mix3(goal, put(pole, [0, s ? -0.05 : 0.09, 0]), this.ride)
+      if (s === 0) { if (this.climb > 0.01) goal = mix3(goal, [0.07, high + 0.5 + 0.1 * Math.sin(this.last.y * 5), 0.02], this.climb); if (this.ride > 0.01) goal = mix3(goal, put(pole, [0, 0.12, 0]), this.ride) }
       const fist = add(goal, unit(sub(goal, sh)), -0.05), e = knee(sh, fist, UPPER, FORE, put([...chest.slice(0, 3), 0, ...chest.slice(4, 7), 0, ...chest.slice(8, 11), 0] as Bone, [-0.7, -0.55, z * (match && s === 0 ? 0.35 : 0.5)])), w = add(e, unit(sub(fist, e)), FORE), front: V3 = unit(sub(add(sh, sub(w, sh), 0.5), e)), a = stick(sh, e, long(front) > 0.5 ? front : [1, 0, 0]), b = stick(e, w, long(front) > 0.5 ? front : [1, 0, 0]), j = stick(e, sub(e, half(sub(sh, e), sub(e, w))), front), at: V3 = [0, 0, -SHOULDER[1] * z]
       bones[B.upper[s]] = chain(a, shift([0, -SHOULDER[0], at[2]])); bones[B.elbow[s]] = chain(j, shift([0, -ELBOW, at[2]])); bones[B.fore[s]] = chain(b, shift([0, -ELBOW, at[2]])); bones[B.hand[s]] = chain(shift(w), [b[0], b[1], b[2], 0, b[4], b[5], b[6], 0, b[8], b[9], b[10], 0] as Bone, shift([0, -WRIST, at[2]])); solids.push({ a: sh, b: e, r: 0.086 }, { a: e, b: w, r: 0.088 })
     }
