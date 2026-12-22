@@ -165,7 +165,7 @@ export function* build(id: string, name: string, d: Design): Generator<void, Hou
   /** one floor sticks out over the other: the plate on top of the lower wall, the ends of the beams on it, and on them the lowest beam of the upper wall. Its shadow lies on the wall below. */
   const jetty = (a: number, b: number, y: number, za: number, zb: number) => { h.shade(a, b, y - 0.3, za + 0.11, 0.75); h.timber([a, y - 0.48], [b, y - 0.48 + r.s(0.03)], { z: za + 0.1, w: 0.3, d: 0.24, n: 4, ink: 1.6 }); h.teeth(a + 0.4, b - 0.35, y - 0.075, zb, { out: 0.14, s: 0.26, every: 0.82 }); h.timber([a - 0.05, y + 0.2], [b + 0.05, y + 0.2 + r.s(0.04)], { z: zb + 0.06, w: 0.36, d: 0.24, n: 4 }) }
   // ---- the street floor
-  const fh = r.f(0.5, 0.85); wall(h, W[0]!, -5.08, 5.08, 0.1, 3.5, z0); h.foot(-5.25, 2.5, fh); h.foot(4.38, 5.25, fh)
+  const fh = r.f(0.5, 0.85); wall(h, W[0]!, -5.08, 5.08, 0.1, 3.5, z0); if (d.shop === 'gate') { h.foot(-5.25, -4.2, fh); h.foot(-4.2, -0.8, 0.07); h.foot(-0.8, 2.5, fh) } else h.foot(-5.25, 2.5, fh); h.foot(4.38, 5.25, fh) // (a gate that carts go through has only a low sill)
   for (const s of [-1, 1]) { h.side(s * 5.08, 0, 3.5, z0, [`${W[0]![1]} ${W[0]![0] === 'brick' ? 'brick' : 'plaster'}`, { ink: 1.2 }]); h.side(s * 5.1, 3.5, 7.1, z1, [`${W[1]![1]} plaster`, { ink: 1.2 }]); if (d.outline !== 'slope' || s < 0) h.side(s * 5.12, 7.1, y2, z2, [`${W[2]![1]} plaster`, { ink: 1.2 }]) }
   h.timber([-4.93, 0.1], [-4.9, 3.2], { z: 0.17, w: 0.5, d: 0.3 }); h.timber([4.95, 0.1], [4.92, 3.3], { z: 0.17, w: 0.42, d: 0.3 })
   h.shade(1.7, 5.15, 3.3, z0 + 0.02, 1.1)

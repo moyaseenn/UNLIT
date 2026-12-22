@@ -109,12 +109,16 @@ class Admiral implements Thing {
   readonly voice = 'owner' as const
   readonly plays = [{ name: 'biscuits', label: 'Eat a biscuit', x: 2.7 }]
   private scales = new Scales(ARM, LOW, HEAVY, CHAIN)
-  private beam: Group; private pans: [Group, Group]; private heaps: [ReturnType<typeof heap>, ReturnType<typeof heap>]; private bird: Parrot; private place: Group; private home: Bone
+  private beam!: Group; private pans!: [Group, Group]; private heaps!: [ReturnType<typeof heap>, ReturnType<typeof heap>]; private bird!: Parrot; private place: Group; private home: Bone
   /** what there should be, what lies there, what is in the air */
   private want: [number, number] = [0, 0]; private there: [number, number] = [0, 0]; private air: Fly[] = []; private pool: [Group[], Group[]] = [[], []]; private next = 0; private rain = false; private throws = 0
   constructor(private w: World, private l: Lot, private i: number) {
     this.place = new Group(); this.place.position.set(...w.out(l, 0, 0, 0)); this.place.rotation.y = yawAt(l.s); this.mesh.add(this.place)
-    const put = (m: Mesh, g = new Group()): Group => { g.add(m); this.place.add(g); return g }
+    this.home = [l.tx, 0, -l.tz, l.x + l.tz * FACADE, 0, 1, 0, l.y, l.tz, 0, l.tx, l.z - l.tx * FACADE]
+  }
+  /** Beam, pans, heaps and bird are drawn one after the other, so no picture waits for all of them */
+  *rise(): Generator<void, this> {
+    const { w, i } = this, put = (m: Mesh, g = new Group()): Group => { g.add(m); this.place.add(g); return g }
     this.beam = put(piece(w, i, 7, m => m.pieces([
       { name: 'wood', S: slab(plane([0, 0, 1], 0), [[-ARM - 0.05, -0.02], [-0.5, -0.12], [0, -0.17], [0.5, -0.12], [ARM + 0.05, -0.02], [ARM + 0.05, 0.075], [0.5, 0.1], [0, 0.14], [-0.5, 0.1], [-ARM - 0.05, 0.075]], -0.06, 0.06, 0.02) },
       ...[-1, 1].flatMap(s => [{ name: 'brass', S: rod([[s * (ARM - 0.1), 0.03, 0], [s * (ARM + 0.12), 0.03, 0]], 0.092, 8) }, { name: 'iron-hook', S: rod([[s * ARM, -0.03, 0], [s * ARM, -0.12, 0.02], [s * (ARM + 0.03), -0.16, 0.03], [s * ARM, -0.2, 0.02], [s * (ARM - 0.04), -0.16, 0]], 0.02, 6) }]),
@@ -123,16 +127,16 @@ class Admiral implements Thing {
       // the needle hangs in front of the column
       { name: 'tip-needle', S: rod([[0, 0.02, 0.27], [0, -1, 0.27]], 0.03, 7) }, { name: 'brass-hub', S: bolt([0, 0, 0.21], [0, 0, 1], 0.1) }, { name: 'tip', S: slab(plane([0, 0, 1], 0.27), [[0, -RING], [0.08, -1.02], [0, -0.93], [-0.08, -1.02]], -0.015, 0.03, 0.008) },
     ], RULES)))
-    this.beam.position.set(...PIVOT)
-    this.pans = [0, 1].map(s => put(piece(w, i, 11 + s, m => m.pieces([
+    this.beam.position.set(...PIVOT); yield
+    const pan = (s: number): Group => put(piece(w, i, 11 + s, m => m.pieces([
       ...[90, 210, 330].map(a => ({ name: 'rope', S: cord([[0, -0.2, 0], [Math.cos(a * DEG) * 0.26, -0.2 - CHAIN * 0.48, Math.sin(a * DEG) * 0.26], [Math.cos(a * DEG) * 0.52, -CHAIN - 0.12, Math.sin(a * DEG) * 0.52]], 0.017, { sides: 5 }) })), { name: 'brass-ring', S: lathe([[0.0, -0.27], [0.05, -0.25], [0.055, -0.2], [0.03, -0.15], [0, -0.145]], 8) },
       { name: 'wood', S: lathe([[0.42, -CHAIN - 0.23], [0.55, -CHAIN - 0.21], [0.58, -CHAIN - 0.17], [0.57, -CHAIN - 0.12]], 18, 0, 0, 0, { capTop: true, capBottom: true }) }, { name: 'brass-band', S: lathe([[0.586, -CHAIN - 0.19], [0.586, -CHAIN - 0.145]], 18) },
-    ], RULES)))) as [Group, Group]
+    ], RULES)))
+    const left = pan(0); yield; this.pans = [left, pan(1)]; yield
     const one = (side: 0 | 1) => (m: Make, n: number): void => { const p = lies(side, n), c: V3 = [p[0], p[1] - CHAIN - 0.12, p[2]]; if (side) m.pieces([{ name: 'biscuit', S: biscuit(c, n * 37) }], RULES); else m.pieces([{ name: 'pillow-' + (n % 3), S: pillow(c, n * 47 + 20) }], RULES) }
-    this.heaps = [heap(w, i, MOST[0], one(0)), heap(w, i, MOST[1], one(1))]; this.pans.forEach((p, s) => p.add(this.heaps[s]!.mesh))
+    const a = heap(w, i, MOST[0], one(0)); yield; const b = heap(w, i, MOST[1], one(1)); yield; this.heaps = [a, b]; this.pans.forEach((p, s) => p.add(this.heaps[s]!.mesh))
     this.bird = new Parrot(w.ink, 63); this.mesh.add(this.bird.mesh)
-    this.home = [l.tx, 0, -l.tz, l.x + l.tz * FACADE, 0, 1, 0, l.y, l.tz, 0, l.tx, l.z - l.tx * FACADE]
-    this.night({ biscuits: 3, hours: 8, rain: false }, true)
+    this.night({ biscuits: 3, hours: 8, rain: false }, true); return this
   }
   lens(f: Frame): Lens {
     // the scales and the four corners of their swing fill the free part of the picture. Pure numbers, so it fits every screen
@@ -203,5 +207,5 @@ class Admiral implements Thing {
 export default {
   who: { build: 'child', head: 'cap', extra: 'bag' },
   draw,
-  make: (w, l, i) => new Admiral(w, l, i),
+  make: (w, l, i) => new Admiral(w, l, i).rise(),
 } satisfies SiteDef

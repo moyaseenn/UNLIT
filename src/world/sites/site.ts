@@ -56,7 +56,8 @@ export interface SiteDef {
   /** what stands still. The same rules as for a house (world/front.ts) */
   draw(k: Kit): void
   ledges?: SetPiece['ledges']
-  make(w: World, l: Lot, i: number): Thing
+  /** what moves. Drawing it takes a while, so it may give the picture back between two pieces (yield): the street goes on while a site far ahead goes up */
+  make(w: World, l: Lot, i: number): Thing | Generator<void, Thing>
 }
 
 /** A painted piece that moves: drawn once round its own zero, then it goes wherever its mesh goes. The town's light and its lamps fall on it like on everything else. */
