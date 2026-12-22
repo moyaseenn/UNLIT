@@ -237,12 +237,15 @@ export function* rest(k: Kit, l: Lot, what: Rest, d: Dress): Generator<void> {
 // ---------------------------------------------------------------- the town behind
 const BACK: Style[] = ['dome', 'tiled', 'gable', 'tower', 'vault', 'terrace', 'tiled', 'arch']
 /** Small houses further up, seen between and over the big ones. Never brighter than what you came for. */
-export function behind(k: Kit, a: number, b: number, d: Dress, y0: number): void {
+/** Where nothing stands behind the houses, in metres of the lot, so that one looks out over the sea: behind the bridge of The Drawbridge and the left half of the cage next door. */
+export const SEA: Record<string, readonly [number, number]> = { '65-conditions': [5.3, 12.2], 'build-65-1': [-8.45, -1.55] }
+export function behind(k: Kit, a: number, b: number, d: Dress, y0: number, sea?: readonly [number, number]): void {
   const p = k.p, r = k.r
   let last: Style | '' = ''
   for (const row of [0, 1]) for (let s = a + r.range(0, 2); s < b;) {
     const w = r.range(3.0, 4.6), style = r.pick(BACK.filter(q => q !== last)); last = style
     const top = y0 + r.range(d.rise[0], d.rise[1]) + row * 2.2, h = r.range(5.2, 7.4)
+    if (sea && s + w > sea[0] && s < sea[1]) { s += w; continue }
     p.at(s + w / 2, 2.5 + 7.5 + row * 5, top - h); p.ry(r.range(-0.05, 0.05))
     house(k, w - 0.1, h, style, d.back, { plain: true })
     s += w + (r.chance(0.32) ? r.range(1.5, 4) : 0.05)
