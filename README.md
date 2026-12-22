@@ -16,8 +16,62 @@
 </p>
 
 <p align="center">
-  <sub>Mo makes this game to play it with their sister, on two laptops. It isn't finished yet, and this page says honestly what's missing.</sub>
+  <img src="docs/github/light.webp" width="100%" alt="A film of the game. She runs along a dark quay with her lantern, to an old lady who calls her over. A board with one line of Python comes down. Glim, the flame out of her lantern, jumps onto it. She types HELLO between the quotes, Glim reads the line, five wooden boards turn over and show HELLO, and then the whole Radio Tower lights up from the door to the roof.">
 </p>
+
+<p align="center">
+  <sub>Mo makes this game to play it with their sister. It isn't finished yet, and this page says what's missing.</sub>
+</p>
+
+<br>
+
+<h3 align="center"><img src="docs/github/how-you-play.webp" width="332" alt="How you play"></h3>
+
+<p align="center">
+  <img src="docs/github/coding.webp" width="100%" alt="The coding screen. A wooden board hangs next to the door of the Radio Tower, on it stands print, and between the quotes the word HELLO was typed. Glim, a small flame with a face, stands in front of the line. A paper says: Type a word between the quotes, then press Enter.">
+</p>
+
+Somebody in town needs help, and a few lines of code hang next to their door. You write what's missing and press <kbd>Enter</kbd>. **Glim**, the flame from your lantern, reads your program line by line, and whatever it says happens for real: boards turn, cranes lift, lamps go on. If something's wrong, you see where, and why.
+
+Every house has four floors. On the first one you fill in a single word, and on the last one you write all of it alone. Nobody has to know anything before.
+
+<br>
+
+<h3 align="center"><img src="docs/github/two-of-you.webp" width="290" alt="Two of you"></h3>
+
+<p align="center">
+  <img src="docs/github/together.webp" width="100%" alt="Two lamplighters, one with a red hood and one with a blue one, ride a wooden lift high above the sea. Behind them is the moon, and a gull sits on the roof of the Radio Tower.">
+</p>
+
+Two laptops, one town. You ride the same lift, you both write, and a house that one of you lights is lit for both. It works alone, too.
+
+<br>
+
+<h3 align="center"><img src="docs/github/big-programs.webp" width="402" alt="The big programs"></h3>
+
+<p align="center">
+  <img src="docs/github/parrot.webp" width="100%" alt="A big coding board with seventeen lines of Python. Next to it a yellow and blue parrot spreads its wings on a crooked scale, and its keeper says: She sleeps eight hours, always. Nobody who does that should hear the two bad ones.">
+</p>
+
+At the end of a street there's an empty page. The first one brings a parrot back that judges you by how many biscuits you ate and how long you slept. After that come an organ made of stairs, a safe with a temper, and a jukebox that can take everything back.
+
+<br>
+
+<h3 align="center"><img src="docs/github/the-people.webp" width="487" alt="The people of the town"></h3>
+
+<p align="center">
+  <img src="docs/github/everybody.webp" width="100%" alt="Everybody in one picture in front of the Radio Tower: the two lamplighters with their lanterns in the middle, and around them the people of the town, old and young, waving, laughing, one with a violin. A cat sleeps on a shelf and another one at their feet.">
+</p>
+
+<br>
+
+<h3 align="center"><img src="docs/github/six-islands.webp" width="281" alt="Six islands"></h3>
+
+<p align="center">
+  <img src="docs/github/islands.webp" width="100%" alt="The map, a sea chart on a wooden table in a ship. Six small islands stand on it: Saltwick, Deepwick, Cogwick, Foxwick, Starwick and Dawnwick. The first ten houses of Saltwick are lit, everything else is still dark.">
+</p>
+
+Every island is one college class, from the very first line of Python to a program that learns by itself. You sail there with the ferry.
 
 <br>
 
@@ -33,7 +87,7 @@
 
 <h3 align="center"><img src="docs/github/what-is-lit.webp" width="474" alt="What's lit, what's dark"></h3>
 
-| Island | What one learns there | Houses with a lesson that runs | Painted houses | Big programs |
+| Island | What you learn there | Houses with a lesson that runs | Painted houses | Big programs |
 |:--|:--|:-:|:-:|:-:|
 | **Saltwick** | Python, from the very first word (CS 65) | 40 of 40 | 39 | 4 of 6 |
 | **Deepwick** | how programs store things (CS 66) | 40 of 40 | not yet | not yet |
@@ -42,7 +96,7 @@
 | **Starwick** | linear algebra (MATH 80) | 32 | not yet | not yet |
 | **Dawnwick** | how a computer learns from examples (CS 167) | 18 | not yet | not yet |
 
-The first ten houses of Saltwick are the most finished ones, and somebody new should start there. Nobody outside has played it yet, a real Windows laptop was never tried, and houses 11 to 40 still have to be played by a beginner. The whole list, the most important first: [docs/STATE.md](docs/STATE.md).
+The first ten houses of Saltwick are the most finished ones, so that's where everybody starts. Nobody outside has played it yet, nobody has tried it on a real Windows laptop, and houses 11 to 40 still need somebody who has never coded to go through them. The whole list, the most important first, is in [docs/STATE.md](docs/STATE.md).
 
 <br>
 
