@@ -69,7 +69,10 @@ export const place: Place = {
   floors: [
     {
       uses: { '65.print.text': 1 },
-      task: { mode: 'stdout', frame: 'print("«     »")', any: true, checks: [{ want: 'HELLO' }], answers: ['print("HELLO")'] },
+      task: { mode: 'stdout', frame: 'print("«     »")', any: true, checks: [{ want: 'HELLO' }], answers: ['print("HELLO")'], fills: [
+          [['"HELLO"'], 'has quotes inside the quotes, and one pair is there already'],
+          [['print("HELLO")'], 'has a whole line between the quotes, and only your word goes there'],
+        ] },
       ask: 'Say something. Anything. The ships might still be listening. Over.',
       job: 'Type a word between the quotes, then press Enter.',
       opener: { kind: 'none' },

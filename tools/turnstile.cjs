@@ -5,7 +5,7 @@
 const fs = require('node:fs'), path = require('node:path')
 const home = path.join(__dirname, '../.cache/turn')
 /** how many at the same time */
-const ROOM = { browser: 5, heavy: 2 }
+const ROOM = { browser: 4, heavy: 2 }
 const alive = pid => { try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' } }
 /** the landing works in these two folders, and it goes first */
 const landing = () => /\/unlit-try\/live\/check$|\/Developer\/unlit$/.test(process.cwd())
