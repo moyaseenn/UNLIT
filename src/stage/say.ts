@@ -9,7 +9,7 @@ import { speech } from '../audio/speech'
 import type { Voice } from './balloon'
 import { seedOf, words } from './paper'
 import type { Rect } from './plan'
-import { along, price, room, sideOf, tongue, type Found, type Mouth, type Room, type Side, type Spot, type Tongue } from './room'
+import { along, farFrom, price, REACH, room, sideOf, tongue, type Found, type Mouth, type Room, type Side, type Spot, type Tongue } from './room'
 import './say.css'
 
 export type { Voice } from './balloon'
@@ -81,8 +81,8 @@ function blocks(text: string, em: number, most: number): Block[] {
   return out
 }
 
-/** what lies on the paper right now. mx, my: the mouth it goes along with, without the nodding */
-interface Sheet { by: Say; turn: number; block: Block; side: Side; x: number; y: number; vx: number; vy: number; mx: number; my: number; /** how steeply the tongue comes, it follows its place softly */ bend: number; /** 0 rolled up in the mouth, 1 open */ t: number; shut: boolean }
+/** what lies on the paper right now. at: whose mouth its tongue ends at, from the first moment to the last, because one paper belongs to one person. mx, my: that mouth, without the nodding */
+interface Sheet { by: Say; turn: number; at: () => Mouth; along: boolean; block: Block; side: Side; x: number; y: number; vx: number; vy: number; mx: number; my: number; /** how steeply the tongue comes, it follows its place softly */ bend: number; /** 0 rolled up in the mouth, 1 open */ t: number; shut: boolean }
 let now: Sheet | null = null
 /** everybody who has something to say, whoever spoke up last at the end */
 const wants: Say[] = []
@@ -91,11 +91,11 @@ const wants: Say[] = []
 export function step(dt: number): void {
   const want = wants[wants.length - 1] ?? null
   if (now) {
-    if (!want || now.by !== want || want.elsewhere(now)) now.shut = true
+    if (!want || now.by !== want || want.elsewhere(now) || want.lost(now)) now.shut = true
     now.t += now.shut ? -dt / SHUT : dt / OPEN
     if (now.t <= 0) { now.by.el.hidden = true; press.paper?.hide(); now = null } else now.t = Math.min(1, now.t)
   }
-  if (!now && want?.ready) now = want.open()
+  if (!now && want?.ready) now = want.open(dt)
   now?.by.draw(now, dt)
 }
 /** What lies there in this picture, for whoever checks it (tools/watch/bubbles.js). `would`: where other words of the same speaker would lie now. */
@@ -104,6 +104,8 @@ function showing(): object | null {
   const { by, side, block } = now, l = by.lies!
   return { voice: by.voice, text: by.text, up: by.up, ...l, side, block, line: Array.from({ length: 13 }, (_, i) => along(l.tongue, i / 12)), would: (text: string) => by.would(text) }
 }
+/** Where a paper lies right now or is opening, for whatever has to give way to it. */
+export const paperAt = (): Rect | null => (now && !now.shut ? now.by.lies : null)
 /** Is a paper on its way or lying there? */
 export const speaking = (): boolean => !!now || wants.length > 0
 
@@ -124,6 +126,8 @@ export class Say {
   /** seconds since it last looked whether it still lies well, and how often in a row it didn't */
   private looked = 0; private bad = 0
   up = false
+  /** a slip that hangs on the lower edge of its paper: the answer is written right under the question. home: where the page begins for it */
+  private slip: { el: HTMLElement; x: number; y: number; h: number } | null = null
 
   constructor(_near?: HTMLElement) {
     this.el.className = 'say'; this.el.hidden = true; this.el.append(this.p); page().append(this.el)
@@ -133,8 +137,16 @@ export class Say {
   show(text: string, at: Mouth | (() => Mouth), o: SayOptions = {}): void {
     const fresh = !this.up || text !== this.text
     this.o = o; this.at = typeof at === 'function' ? at : () => at; this.up = true
-    if (fresh) { this.text = text; this.turn++; this.em = 0; this.stuck = false; if (now?.by !== this) this.place = null; const i = wants.indexOf(this); if (i >= 0) wants.splice(i, 1); wants.push(this) }
+    if (fresh) { this.holds(null); this.text = text; this.turn++; this.em = 0; this.stuck = false; if (now?.by !== this) this.place = null; const i = wants.indexOf(this); if (i >= 0) wants.splice(i, 1); wants.push(this) }
+    else if (now?.by === this) now.at = this.at
     this.find(fresh)
+  }
+  /** This slip hangs on the paper from now on and comes and goes with it. With other words or null it stays where it is. */
+  holds(el: HTMLElement | null): void {
+    if (this.slip) { delete this.slip.el.dataset.held; this.slip.el.style.opacity = '' }
+    if (!el) { this.slip = null; return }
+    const home = el.offsetParent?.getBoundingClientRect(); el.dataset.held = ''; el.style.opacity = '0'
+    this.slip = { el, x: home?.left ?? 0, y: home?.top ?? 0, h: el.offsetHeight }; if (this.up) this.find(true)
   }
   hide(): void {
     if (!this.up) return
@@ -165,7 +177,8 @@ export class Say {
   private find(fresh: boolean): void {
     const em = letterSize(), mouth = this.at()
     if (em !== this.em) { this.em = em; this.blocks = blocks(this.text, em, innerWidth - em * 2) }
-    let { found: best, on } = this.best(this.blocks, mouth, this.place && { x: this.place.x0, y: this.place.y0 })
+    const hangs = this.slip ? this.slip.h : 0, sizes = hangs ? this.blocks.map(b => ({ ...b, h: b.h + hangs })) : this.blocks // (a slip needs room too)
+    let { found: best, on } = this.best(sizes, mouth, this.place && { x: this.place.x0, y: this.place.y0 })
     // words that jump about are hard to read, so it stays where it is as long as that's nearly as good
     const old = this.place, size = old && this.blocks[old.size]
     if (!fresh && old && size && Math.abs(old.x1 - old.x0 - size.w) < 1 && old.x1 <= innerWidth && old.y1 <= innerHeight) { const p = price(old, on); if (!p.hit && p.cost < best.cost + 45) best = { ...old, free: true, bend: p.bend, cost: p.cost } }
@@ -186,21 +199,27 @@ export class Say {
     const p = this.place!, { w, h } = s.block; if (!this.o.along) return { x: p.x0, y: p.y0 }
     return { x: Math.max(10, Math.min(innerWidth - 10 - w, p.x0 + s.mx - this.from.x)), y: Math.max(10, Math.min(innerHeight - 10 - h, p.y0 + s.my - this.from.y)) }
   }
-  open(): Sheet {
+  /** In the street everything moves past. Whoever has gone too far for a short tongue isn't heard any more, because nobody follows one across half the picture. */
+  lost(s: Sheet): boolean { return !!this.o.along && farFrom({ x0: s.x, y0: s.y, x1: s.x + s.block.w, y1: s.y + s.block.h }, s.at(), this.em) > REACH * 1.3 }
+  /** seconds until it looks for a place near enough again */
+  private later = 0
+  open(dt: number): Sheet | null {
+    if ((this.later -= dt) > 0) return null
     this.find(this.place === null || !this.blocks.length); const at = this.at()
+    if (this.o.along && farFrom(this.place!, at, this.em) > REACH) { this.later = 0.2; this.place = null; return null }
     const p = this.place!, block = this.blocks[p.size]!, side = sideOf(p, this.from, this.em), s = this.p.style
     this.p.replaceChildren(words(this.text)); s.fontSize = `${this.em}px`; s.lineHeight = String(LINE); s.width = `${block.wide}px`; s.left = `${block.left}px`; s.top = `${block.top}px`
     this.el.style.width = `${block.w}px`; this.el.style.height = `${block.h}px`; this.el.hidden = false; layer!.classList.toggle('plain', !press.paper)
     press.paper?.cut(block.w, block.h, side, seedOf(this.text)); speech.say(this.voice, this.text, (at.x / innerWidth) * 2 - 1); this.o.begins?.()
-    return { by: this, turn: this.turn, block, side, x: p.x0, y: p.y0, vx: 0, vy: 0, mx: at.x, my: at.y, bend: p.bend, t: 0, shut: false }
+    return { by: this, turn: this.turn, at: this.at, along: !!this.o.along, block, side, x: p.x0, y: p.y0, vx: 0, vy: 0, mx: at.x, my: at.y, bend: p.bend, t: 0, shut: false }
   }
 
   draw(s: Sheet, dt: number): void {
-    const m = this.at(), em = this.em, { block: { w, h }, side } = s
+    const m = s.at(), em = this.em, { block: { w, h }, side } = s
+    // it goes along with whoever talks, also while it rolls up, but it doesn't nod with their head
+    if (s.along) { const dx = m.x - s.mx, dy = m.y - s.my, far = Math.hypot(dx, dy), k = far > em * 0.7 ? 1 - (em * 0.7) / far : 0; s.mx += dx * k; s.my += dy * k; s.x += dx * k; s.y += dy * k }
     if (this.up && !s.shut) {
-      // it goes along with whoever talks, but it doesn't nod with their head
-      if (this.o.along) { const dx = m.x - s.mx, dy = m.y - s.my, far = Math.hypot(dx, dy), k = far > em * 0.7 ? 1 - (em * 0.7) / far : 0; s.mx += dx * k; s.my += dy * k; s.x += dx * k; s.y += dy * k }
-      // and it glides to its new place like something light on a string: fast at first, and it doesn't swing past
+      // it glides to its new place like something light on a string: fast at first, and it doesn't swing past
       const to = this.goal(s), W = 13; s.vx += (W * W * (to.x - s.x) - 2 * W * s.vx) * dt; s.vy += (W * W * (to.y - s.y) - 2 * W * s.vy) * dt; s.x += s.vx * dt; s.y += s.vy * dt
       s.x = inside(s.x, innerWidth - w); s.y = inside(s.y, innerHeight - h) // whoever talks may leave the picture, their words stay in it
       s.bend += (this.place!.bend - s.bend) * Math.min(1, dt * 8)
@@ -214,6 +233,11 @@ export class Say {
     st.transform = `translate(${(t.tip.x + (x - t.tip.x) * grow).toFixed(2)}px, ${(t.tip.y + (y - t.tip.y) * grow).toFixed(2)}px) scale(${grow.toFixed(4)})`
     st.clipPath = open >= 1 ? 'none' : side === 'down' ? `inset(${cut} 0 0 0)` : side === 'up' ? `inset(0 0 ${cut} 0)` : side === 'left' ? `inset(0 ${cut} 0 0)` : `inset(0 0 0 ${cut})`
     this.lies = { x0: x, y0: y, x1: x + w, y1: y + h, tip: t.tip, tongue: t, open: s.t >= 1 }
+    if (this.slip) {
+      // it hangs beside the tongue when that comes out below, and else in the middle
+      const { el } = this.slip, wide = el.offsetWidth, at = side !== 'down' ? x + (w - wide) / 2 : t.root.x > x + w / 2 ? x + em * 0.6 : x + w - wide - em * 0.6
+      el.style.left = `${(at - this.slip.x).toFixed(1)}px`; el.style.top = `${(y + h - em * 0.3 - this.slip.y).toFixed(1)}px`; el.style.opacity = open.toFixed(3)
+    }
   }
   /** Does it still lie well? Something may have come under it, or the mouth has gone away. Whatever only swings by doesn't count. */
   private look(s: Sheet, m: Mouth): void {
