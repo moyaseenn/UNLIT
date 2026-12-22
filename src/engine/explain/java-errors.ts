@@ -137,7 +137,7 @@ const ROWS: Row[] = [
   }],
   [/^Compile$/, /^'\(' expected$/, 'open-gate', k => {
     const word = /\b(if|while|for|switch)\b/.exec(k.row)?.[1]
-    return word ? { say: `${k.L} says \`${word}\` without a \`(\` behind it.`, more: `What \`${word}\` asks stands in round brackets.`, fix: word === 'for' ? 'for (int i = 0; i < 3; i++) {' : `${word} (n > 3) {` } : { say: `${k.L} needs a \`(\` after ${tick(short(last(k), 16))}.`, more: 'Methods and questions have round brackets behind them.' }
+    return word ? { say: `${k.L} says \`${word}\` without a \`(\` behind it.`, more: `What \`${word}\` asks stands in parentheses.`, fix: word === 'for' ? 'for (int i = 0; i < 3; i++) {' : `${word} (n > 3) {` } : { say: `${k.L} needs a \`(\` after ${tick(short(last(k), 16))}.`, more: 'Methods and questions have parentheses behind them.' }
   }],
   [/^Compile$/, /^',', '\)', or '\[' expected$|^<identifier> expected$/, 'lost-comma', k => {
     const head = HEAD.exec(noText(k.row)), inside = noText(k.row).slice(noText(k.row).indexOf('(') + 1)
@@ -169,7 +169,7 @@ const ROWS: Row[] = [
     return { say: [text && `${k.L} makes sense to me up to ${tick(short(text, 14))}. No value can begin like that.`, `${k.L} stops where a value has to come.`], more: 'Two signs may stand side by side there, or something between them is missing.' }
   }],
   [/^Compile$/, /^invalid method declaration/, 'wrong-jar', k => ({ say: `${k.L} starts the method \`${/(\w+)\s*\(/.exec(k.row)?.[1] ?? ''}\` and does not say what kind of value it gives back.`, more: 'The kind stands in front of the name. `void` means that nothing comes back.', fix: 'static int twice(int n) {' })],
-  [/^Compile$/, /^missing method body/, 'loose-end', k => ({ say: `${k.L} ends with a \`;\`, so the method ends there, before it has done anything.`, more: 'After the round brackets comes a `{`, and then the lines of the method.', fix: 'static int twice(int n) {' })],
+  [/^Compile$/, /^missing method body/, 'loose-end', k => ({ say: `${k.L} ends with a \`;\`, so the method ends there, before it has done anything.`, more: 'After the parentheses comes a `{`, and then the lines of the method.', fix: 'static int twice(int n) {' })],
   [/^Compile$/, /^(variable declaration|declarations?) not allowed here|^orphaned (\w+)|^(break|continue) outside/, 'wrong-room', k => ({ say: k.m[3] ? `${k.L} says \`${k.m[3]}\`, and there is no loop around it.` : k.m[2] ? `${k.L} says \`${k.m[2]}\` outside of a \`switch\`.` : `${k.L} makes a new name in a place that has no braces of its own.`, more: k.m[1] ? 'Put `{` and `}` around it.' : 'Look at the braces above it. One of them may close too early.' })],
 
   // Names nobody made -------------------------------------------------------------
@@ -288,7 +288,7 @@ const ROWS: Row[] = [
     const [a, b] = k.parts, sum = tick(short(k.piece, 24))
     return /zero/.test(k.error.message) || b === '0' ? { say: [k.piece && a && `${k.L} works out ${sum}. Tonight that is \`${short(a, 12)}\` shared by \`0\`, and that has no answer.`, `${k.L} divides by \`0\`, and that has no answer.`], more: 'Ask if the number is `0` before the line that divides by it.', fix: 'if (people > 0) {' } : undefined
   }],
-  [/^ClassCastException$/, /class (\S+) cannot be cast to class (\S+)/, 'wrong-jar', k => ({ say: `${k.L} says that something is a \`${k.m[2]}\`. It is a \`${k.m[1]}\`.`, more: 'The name in round brackets changes no value. Ask first with `instanceof`.', fix: 'if (thing instanceof Integer n) {' })],
+  [/^ClassCastException$/, /class (\S+) cannot be cast to class (\S+)/, 'wrong-jar', k => ({ say: `${k.L} says that something is a \`${k.m[2]}\`. It is a \`${k.m[1]}\`.`, more: 'The name in parentheses changes no value. Ask first with `instanceof`.', fix: 'if (thing instanceof Integer n) {' })],
   [/^UnsupportedOperationException$/, /./, 'locked-drawer', k => ({ say: `${k.L} changes a list or a map that can never be changed.`, more: 'What `List.of()` and `Map.of()` make stays as it is. A new one made from it can change.', fix: 'List<Integer> row = new ArrayList<>(List.of(4, 5));' })],
   [/^ConcurrentModificationException$/, /./, 'twin', k => ({ say: `The loop on line ${k.line} walks through a list, and a line inside it takes things out or puts some in.`, more: 'Walk along a copy, and change the real one.', fix: 'for (int n : new ArrayList<>(row)) {' })],
   [/^NegativeArraySizeException$/, /(-\d+)/, 'false-number', k => ({ say: `${k.L} makes an array with \`${k.m[1]}\` places. It cannot have less than none.`, more: 'Look at the sum in the square brackets, and at tonight\'s values.' })],

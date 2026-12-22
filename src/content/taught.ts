@@ -26,17 +26,18 @@ export function bits(code: string): Set<string> {
   const out = new Set<string>()
   /** the open brackets: what stood before each of them */
   const open: string[] = []
-  let was = '', wasWord = false
+  let was = '', wasWord = false, before = ''
   for (const m of code.matchAll(SCAN)) {
     const { s, c, n, w, o } = m.groups!, next = code[m.index + m[0].length] ?? ''
     if (s) {
-      out.add('"'); if (/\\n/.test(s)) out.add('\\n')
+      out.add('"'); if (/\\n/.test(s)) out.add('\\n'); if (/\\["']/.test(s)) out.add('\\')
       if (/^[rb]?f/i.test(s)) { out.add('f"'); for (const part of s.matchAll(/\{([^{}]+)\}/g)) { const [code, how] = part[1]!.split(/:(?=[^\]]*$)/); for (const b of bits(code!)) out.add(b); if (how) out.add('{:}') } }
       else if (/\{[^{}]*\}/.test(s) && next === '.') out.add('.format')
     } else if (c) out.add('#')
     else if (n) { if (n.includes('.')) out.add('1.5') }
     else if (w) {
-      if (was === '.') out.add(`.${w}`)
+      // A value somebody hung on an object themselves (`self.drink`) is one thing, whatever it's called. What Python brings along is known by its name.
+      if (was === '.') out.add(METHODS.has(w) || OWN.has(before) ? `.${w}` : '.own')
       else if (open.at(-1)?.startsWith('(') && /^\s*=(?!=)/.test(code.slice(m.index + w.length))) out.add(`${w}=`)
       else if (OWN.has(w)) out.add(w)
     } else if (o) {
@@ -48,6 +49,7 @@ export function bits(code: string): Set<string> {
       else if (o === ':') { if (open.at(-1) === 'i') { out.add('[a:b]'); if (next === '-') out.add('[-1]') } }
       else if (o !== '.' && !(o === '=' && open.at(-1)?.startsWith('('))) out.add(o)
     }
+    if (o === '.') before = was
     was = s ? '"' : o ?? w ?? n ?? ''; wasWord = !!w && !(KEYWORDS.split(' ').includes(w))
   }
   return out
@@ -65,10 +67,12 @@ export const terms = (text: string): string[] => { const plain = text.replace(/`
 /** Everything in a sentence that has to have been shown before: the code in its backticks, and the words about code around it. */
 export function needs(text: string): Set<string> {
   const out = new Set(terms(text))
-  for (const [, code] of text.matchAll(/`([^`]*)`/g)) {
+  for (const [, code] of text.replace(/<class '[^']*'>/g, 'type').matchAll(/`([^`]*)`/g)) {
     const word = /^\.?([a-z]+)(\(\))?$/.exec(code!.trim())?.[1]
-    if (word && METHODS.has(word) && !OWN.has(word)) out.add(`.${word}`)
-    else for (const b of bits(code!)) out.add(b)
+    // `count` alone is as good as always a name somebody gave. `.count` and `count()` are not.
+    if (word && METHODS.has(word) && !OWN.has(word) && /^\.|\)$/.test(code!.trim())) out.add(`.${word}`)
+    else if (/^[{}]|^\{ ?\}$/.test(code!.trim()) && code!.trim().length < 4) out.add('{ }')
+    else for (const b of bits(code!)) if (!/^['…]$/.test(b)) out.add(b)
   }
   return out
 }
@@ -91,6 +95,8 @@ function shown(s: Step, alone: boolean): Set<string> {
     if (o.kind === 'point') { code(o.want); text(o.ask); text(o.why) }
     if (o.kind === 'toy') text(o.ask)
   }
+  // The braces of a filled text are braces too.
+  if (out.has('f"')) out.add('{ }')
   return out
 }
 
@@ -109,6 +115,21 @@ function before(): Map<string, Set<string>> {
     book.set(`${id}/after`, new Set(met))
   }
   return book
+}
+
+/**
+ * What a small game asks somebody to say or type before anybody has shown it: for every question the signs and words that were neither met before this step
+ * nor said by Glim at its start, nor seen at work on an earlier line of the same game.
+ */
+export function unseen(place: string, step: StepName): { line: number; code: string; odd: string[] }[] {
+  const p = places.get(place), was = before().get(`${place}/${step}`), s = p && stepOf(p, step); if (!p || !was || !s || !isFloor(s) || s.opener.kind !== 'carry') return []
+  const met = new Set(was); for (const b of needs(`${s.tell[0]} ${s.ask}`)) met.add(b)
+  const rows = s.opener.code.split('\n'), asked = new Set(s.opener.stops.map(q => q.line)), out: { line: number; code: string; odd: string[] }[] = []
+  rows.forEach((row, i) => {
+    if (asked.has(i + 1)) { const odd = [...bits(row)].filter(b => !met.has(b) && b !== '"' && b !== '1.5'); if (odd.length) out.push({ line: i + 1, code: row.trim(), odd }) }
+    for (const b of bits(row)) met.add(b)
+  })
+  return out
 }
 
 /** Everything somebody has met when they stand at this step and have not written anything yet. null: this house isn't about Python. */
