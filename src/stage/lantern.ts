@@ -13,7 +13,9 @@
  *   a function            a tool: its name on a wooden handle, and what it does
  *
  * Drawn as SVG in units of a tenth of the wire's font size. The code face is
- * monospaced, so every width is known without measuring.
+ * monospaced, so every width is known without measuring. In the street the same
+ * lanterns are built of paper and wood (world/values.ts): then only the writing
+ * is drawn here, and `parts` says what is where.
  */
 import type { Val } from '../engine/types'
 import { shown } from './shown'
@@ -41,15 +43,22 @@ export const clip = (s: string, n: number): string => (s.length > n ? `${s.slice
 /** What a function is called, without the words the machine puts round it. */
 export const toolName = (v: Val): string => /^<(?:[\w-]+ )+(.+)>$/.exec(v.r)?.[1]?.split('.').pop() ?? v.r
 /** A value in a few letters. A thing that has no words of its own says what it holds. */
-const say = (v: Val, n: number): string =>
+export const say = (v: Val, n: number): string =>
   v.t === 'fn' ? clip(toolName(v), n) : v.t === 'obj' && v.kv?.length && v.r.startsWith('<') ? clip(v.kv.slice(0, 2).map(([, x]) => shown(x.r)).join(' '), n) : clip(shown(v.r), n)
 const f = (n: number): string => String(+n.toFixed(2))
+
+/** One piece of a lantern: its box, and what colour of paper it has (a name from TINT, or a colour). */
+export interface Part { kind: 'cord' | 'paper' | 'cap' | 'bar' | 'flag' | 'tag' | 'net' | 'sheet' | 'rod' | 'wall' | 'roof' | 'handle' | 'ring' | 'slip' | 'board'; x: number; y: number; w: number; h: number; look?: string }
+let parts: Part[] | null = null
+/** Notes a piece down while a lantern is being drawn. */
+function part(kind: Part['kind'], x: number, y: number, w: number, h: number, look?: string): void { parts?.push({ kind, x, y, w, h, look }) }
 
 export interface Drawn {
   svg: string
   /** in tenths of the font size */
   w: number
   h: number
+  parts?: Part[]
   /** the middle of what it holds, and of each thing in it when it holds several */
   at: { x: number; y: number }
   cells: { x: number; y: number }[]
@@ -60,6 +69,7 @@ export const text = (s: string, x: number, y: number, size: number, fill: string
 
 /** The paper body: flat light in the middle, colour, shade on the far side, and ribs. */
 export function body(x: number, y: number, w: number, h: number, t: Tint, ribs: number, line = 2.6): string {
+  part('paper', x, y, w, h, Object.keys(TINT).find(k => TINT[k] === t))
   const r = Math.min(h / 2, w / 2)
   const cx = x + w / 2
   const shape = `M${f(x + r)} ${f(y)}H${f(x + w - r)}C${f(x + w - r * 0.35)} ${f(y)} ${f(x + w)} ${f(y + h * 0.24)} ${f(x + w)} ${f(y + h / 2)}S${f(x + w - r * 0.35)} ${f(y + h)} ${f(x + w - r)} ${f(y + h)}H${f(x + r)}C${f(x + r * 0.35)} ${f(y + h)} ${f(x)} ${f(y + h * 0.76)} ${f(x)} ${f(y + h / 2)}S${f(x + r * 0.35)} ${f(y)} ${f(x + r)} ${f(y)}Z`
@@ -73,14 +83,15 @@ export function body(x: number, y: number, w: number, h: number, t: Tint, ribs: 
   }
   return `<path d="${shape}" fill="${t.b}" stroke="${INK}" stroke-width="${line}" stroke-linejoin="round"/><path d="${shade}" fill="${t.a}" opacity=".6"/>${lines}<ellipse class="core" cx="${f(cx - w * 0.02)}" cy="${f(y + h / 2)}" rx="${f(Math.max(r * 0.66, w / 2 - r * 0.5))}" ry="${f(h * 0.3)}" fill="${t.c}"/>`
 }
-const cap = (cx: number, y: number, w: number): string => `<path d="M${f(cx - w / 2)} ${f(y)}h${f(w)}v4.4h${f(-w)}z" fill="#2a1a4a" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`
-const string = (x: number, y0: number, y1: number): string => `<path d="M${f(x)} ${f(y0)}V${f(y1)}" stroke="${INK}" stroke-width="3.4"/><path d="M${f(x)} ${f(y0)}V${f(y1)}" stroke="#f6e7c6" stroke-width="1.3"/>`
+const cap = (cx: number, y: number, w: number): string => (part('cap', cx - w / 2, y, w, 4.4), `<path d="M${f(cx - w / 2)} ${f(y)}h${f(w)}v4.4h${f(-w)}z" fill="#2a1a4a" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`)
+const string = (x: number, y0: number, y1: number): string => (part('cord', x, y0, 0, y1 - y0), `<path d="M${f(x)} ${f(y0)}V${f(y1)}" stroke="${INK}" stroke-width="3.4"/><path d="M${f(x)} ${f(y0)}V${f(y1)}" stroke="#f6e7c6" stroke-width="1.3"/>`)
 
 function tagShape(name: string, cx: number, y: number, fill: string, tilt: number): { svg: string; w: number; h: number } {
   const size = 11.5
   const w = name.length * size * ADV + 13
   const h = 16.5
   const x = cx - w / 2
+  part('tag', x, y, w, h, fill)
   return {
     w,
     h,
@@ -115,7 +126,8 @@ function sheet(v: Val): Drawn {
   const w = Math.max(...lines.map(l => l.length)) * size * ADV + 24
   const y = DROP + 3
   const h = lines.length * lh + 11
-  const rod = (at: number): string => `<path d="M2 ${f(at)}h${f(w - 4)}v5h${f(4 - w)}z" fill="#2a1a4a" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`
+  const rod = (at: number): string => (part('rod', 2, at, w - 4, 5), `<path d="M2 ${f(at)}h${f(w - 4)}v5h${f(4 - w)}z" fill="#2a1a4a" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`)
+  part('sheet', 6, y + 3, w - 12, h)
   const paper = `<path d="M6 ${f(y + 3)}H${f(w - 6)}l.8 ${f(h * 0.4)}l-1 ${f(h * 0.6)}H5.4l1.2 ${f(-h * 0.55)}z" fill="${t.b}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path class="core" d="M9 ${f(y + 6)}H${f(w - 11)}V${f(y + h - 1)}H9z" fill="${t.c}"/>`
   const written = lines.map((l, i) => `<text x="12" y="${f(y + 7 + lh * (i + 0.5) + size * 0.345)}" font-size="${size}" font-weight="780" fill="#1a0f30">${esc(l)}</text>`).join('')
   return { svg: string(w * 0.2, 0, y) + string(w * 0.8, 0, y) + paper + rod(y) + rod(y + h) + written, w, h: y + h + 6, at: { x: w / 2, y: y + h / 2 }, cells: [] }
@@ -130,6 +142,7 @@ function tool(v: Val): Drawn {
   const t = TINT.fn!
   const h = 25
   const cx = w / 2
+  part('handle', 3, y + 7, w - 7, h); part('ring', cx - 4.6, y - 3.6, 9.2, 9.2); if (rule) part('slip', cx - rule.length * 5.5 * ADV - 8, y + h + 8, rule.length * 11 * ADV + 16, 19)
   const hole = `<circle cx="${f(cx)}" cy="${f(y + 1)}" r="4.6" fill="none" stroke="${INK}" stroke-width="5"/><circle cx="${f(cx)}" cy="${f(y + 1)}" r="4.6" fill="none" stroke="${t.b}" stroke-width="2"/>`
   const handle = `<path d="M6 ${f(y + 7)}H${f(w - 9)}l5 ${f(h / 2)}l-5 ${f(h / 2)}H6l-3 ${f(-h / 2)}z" fill="${t.b}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M10 ${f(y + 10)}H${f(w - 14)}" stroke="${t.c}" stroke-width="2.2" stroke-linecap="round"/>${text(name, cx, y + 8 + h / 2, 13, '#1a0f30')}`
   const under = rule ? `<path d="M${f(cx - rule.length * 5.5 * ADV - 8)} ${f(y + h + 8)}h${f(rule.length * 11 * ADV + 16)}l-2 9l1 10h${f(-(rule.length * 11 * ADV + 14))}z" fill="${PAPER}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>${text(rule, cx, y + h + 17.6, 11, '#4a2350', 700)}` : ''
@@ -172,6 +185,7 @@ function rail(items: { v: Val; key?: string }[], more: number, o: { count: boole
   const top = y + 5 + (keyed ? 13 : 2)
   const h = 27
   let svg = string(w * 0.2, 0, y) + string(w * 0.8, 0, y)
+  part('bar', 4, y - 3.8, w - 8, 7.6, o.bar); if (o.net) part('net', 6, y + 3, w - 12, top + h + 6 - y)
   if (o.net) svg += `<path d="M6 ${f(y + 3)}Q${f(w * 0.04)} ${f(top + h + 9)} ${f(w / 2)} ${f(top + h + 9)}T${f(w - 6)} ${f(y + 3)}" fill="#1d2258" fill-opacity=".75" stroke="#f6e7c6" stroke-width="1.3" stroke-dasharray="3 2.4"/>`
   let x = side
   const cells: Drawn['cells'] = []
@@ -179,6 +193,7 @@ function rail(items: { v: Val; key?: string }[], more: number, o: { count: boole
     const cw = wide[i]!
     const cx = x + cw / 2
     svg += string(cx, y + 2, top + 1)
+    if (it.k !== undefined) part('flag', cx - cw / 2 + 1, y + 4.5, cw - 2, 10.5)
     if (it.k !== undefined) svg += `<path d="M${f(cx - cw / 2 + 1)} ${f(y + 4.5)}h${f(cw - 2)}v10.5h${f(-(cw - 2))}z" fill="${PAPER}" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>${text(it.k, cx, y + 9.8, 8.6, '#1a0f30', 700)}`
     svg += body(x, top, cw, h, tintOf(it.v), 0, 2) + text(it.s, cx, top + h / 2, it.s.length <= 2 ? 14 : 11, darkText(it.v))
     if (o.count) svg += text(String(i), cx, top + h + 6.4, 7.4, '#c9c0f2', 640)
@@ -202,7 +217,9 @@ function rows(v: Val): Drawn {
   const w = Math.max(44, cols * (cw + 2) + 22)
   let svg = string(w * 0.2, 0, y) + string(w * 0.8, 0, y)
   const cells: Drawn['cells'] = []
+  part('bar', 4, y - 3.8, w - 8, 7.6, '#d98a4b')
   lines.forEach((line, r) => {
+    part('bar', 6, y + 6 + r * (h + 4) + h / 2 - 0.6, w - 12, 1.2)
     const top = y + 6 + r * (h + 4)
     svg += `<path d="M6 ${f(top + h / 2)}h${f(w - 12)}" stroke="#f6e7c6" stroke-width="1.2"/>${text(String(r), 8, top + h / 2, 7.4, '#c9c0f2', 640)}`
     line.forEach((x, c) => {
@@ -229,6 +246,7 @@ function house(v: Val): Drawn {
   const roof = 17
   const lh = 16.5
   const h = roof + 5 + Math.max(1, line.length) * lh
+  part('wall', 6, y + roof, w - 12, h - roof); part('roof', 1, y - 1, w - 2, roof + 1)
   let svg = string(w / 2, 0, y)
   svg += `<path d="M6 ${f(y + roof)}v${f(h - roof)}h${f(w - 12)}v${f(-(h - roof))}z" fill="#ffd9a0" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>`
   svg += `<path d="M${f(w / 2)} ${f(y - 1)}L${f(w - 1)} ${f(y + roof)}H1z" fill="#c4452f" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>`
@@ -263,7 +281,8 @@ function draw(v: Val): Drawn {
 
 /** A lantern with its tag or tags. `given` ones were hung by the town, not by the program. */
 export function lantern(names: readonly string[], v: Val, o: { given?: boolean } = {}): Drawn {
-  const d = draw(v)
+  parts = []
+  const d = draw(v), mine = parts; parts = []
   const tags = names.map((n, i) => ({ n, tilt: (n.length + i) % 2 ? 1.6 : -1.8 }))
   const wide = tags.map(t => t.n.length * 11.5 * ADV + 13)
   const total = wide.reduce((a, b) => a + b, 0) + 4 * Math.max(0, tags.length - 1)
@@ -278,7 +297,9 @@ export function lantern(names: readonly string[], v: Val, o: { given?: boolean }
     x += wide[i]! + 4
     h = d.h + 3 + drawn.h + 2
   })
+  const made = [...mine.map(p => ({ ...p, x: p.x + dx })), ...parts]; parts = null
   return {
+    parts: made,
     svg: `<svg viewBox="0 0 ${f(w)} ${f(h)}" style="width:${f(w / 10)}em;height:${f(h / 10)}em" role="img" aria-label="${esc(`${names.join(' and ')}: ${shown(v.r)}`)}">${svg}</svg>`,
     w,
     h,

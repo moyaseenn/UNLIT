@@ -12,7 +12,8 @@ import { openKeeper, type Keeper } from '../play/save'
 import { Stage } from '../stage/stage'
 import { loadFronts } from '../world/fronts'
 import { ISLANDS, islands } from '../world/islands'
-import { DOOR, H, STAND, type Climb } from '../world/lot'
+import { DOOR, H, type Climb } from '../world/lot'
+import { spots } from '../world/shot'
 import type { V3 } from '../world/pen'
 import { World } from '../world/world'
 import { Scratch, type Book } from './book'
@@ -188,6 +189,7 @@ export class Game {
   /** What a house said goes back up on its wall, as far as it is alight. The wall somebody is writing on stays theirs. */
   private hang(i: number): void {
     const w = this.world, id = w.island.lots[i]!.id, said = this.book.answers(id), level = Math.min(4, this.book.level(id))
+    places.get(id)?.floors.forEach((f, n) => { if (typeof f.task === 'object' && f.task.any) w.answer(i, n as Climb).invite() })
     for (let n = 0; n < level; n++) {
       if (this.writing?.i === i && this.writing.climb === n) continue
       const wall = w.answer(i, n as Climb), a = said[n]
@@ -268,7 +270,7 @@ export class Game {
     const w = this.world, b = w.body, l = w.island.strip.lotAt(b.x), plan = w.island.lots[l.i]!
     if (plan.kind !== 'house' || !w.places[l.i] || !places.has(plan.id)) return null
     const climb = nextClimb(this.book.mine(plan.id)); if (climb === null) return null
-    const x = l.s + STAND[climb].x * plan.flip, y = l.y + climb * H
+    const x = l.s + spots(climb, plan.flip).you[0], y = l.y + climb * H
     // one step in front of whoever lives there is near enough, and up on a floor all of it
     return Math.abs(b.x - x) < (climb === 3 ? 5 : 2.6) && Math.abs(b.y - y) < 0.7 && !!b.on ? { i: l.i, climb } : null
   }

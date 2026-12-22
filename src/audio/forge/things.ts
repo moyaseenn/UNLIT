@@ -15,7 +15,7 @@ export type ThingName =
   | 'cord' | 'latch' | 'hinge' | 'vane' | 'thread' | 'lid' | 'awning'
   | 'page' | 'spark' | 'purr' | 'winch' | 'tram'
   | 'lap' | 'drip' | 'cricket' | 'rope' | 'bird'
-  | 'block' | 'ferrule' | 'bail' | 'glassy' | 'peg' | 'link' | 'tooth' | 'hand' | 'flare' | 'feather' | 'gull' | 'slap' | 'sung'
+  | 'beam' | 'block' | 'ferrule' | 'bail' | 'glassy' | 'peg' | 'link' | 'tooth' | 'hand' | 'flare' | 'feather' | 'gull' | 'slap' | 'sung'
 
 type Draw = (d: Dice, rate: number, hz: number, seconds: number, take: number) => { x: Buf; lufs: number }
 
@@ -539,6 +539,8 @@ const draws: Record<ThingName, Draw> = {
     return { x: syllable(d, rate, { long, bend, from: at(0, 4), to: at(0, 3), open: 0.016 }), lufs: -24 }
   },
 
+  // The ribs of a ship when it leans over: the same as a rope, only slower and with a room of planks round it.
+  beam: (d, rate) => { const long = d.between(0.9, 1.5); return { x: creak(d, rate, long, [[0, 4], [long * d.between(0.35, 0.6), d.between(11, 18)], [long, 4]], [[122, 8, 0.8], [243, 9, 0.8], [486, 10, 0.5], [930, 11, 0.26], [1680, 9, 0.1]]), lufs: -30 } },
   rope: (d, rate) => ({ x: creak(d, rate, 1.1, [[0, 9], [0.5, 21], [1.1, 8]], [[220, 7, 0.9], [410, 9, 0.6], [860, 10, 0.25]]), lufs: -30 }),
   bird: (d, rate) => {
     const x = blank(0.55, rate)

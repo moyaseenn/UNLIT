@@ -6,7 +6,7 @@
  * can step forwards and backwards and jump anywhere without replaying.
  */
 import type { RepoView, TraceEvent, Val } from '../engine/types'
-import { short } from './shown'
+import { board } from './shown'
 
 export type Effect =
   | { k: 'read'; n: string; v: Val; c0: number; c1: number }
@@ -46,13 +46,12 @@ export interface Moment {
 
 const top: Frame = { call: null, names: new Map() }
 
-/** `total([3, 5], 2)`, shortened so that it fits on a board. Making an object is written the way it was asked for. */
+/** A call as it stands on its board. Making an object is written the way it was asked for. */
 const asked = (name: string, all: readonly [string, Val][]): string => {
   const [cls, method] = name.split('.')
   const fn = method === '__init__' || method === '<init>' ? cls! : (method ?? name)
   const args = all[0]?.[0] === 'self' || all[0]?.[0] === 'this' ? all.slice(1) : all
-  const each = args.length > 3 ? 7 : args.length > 1 ? 11 : 18
-  return `${fn}(${args.map(([, v]) => short(v.r, each)).join(', ')})`
+  return board(fn, args)
 }
 
 function withName(frame: Frame, n: string, v: Val | null): Frame {

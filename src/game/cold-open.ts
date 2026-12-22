@@ -6,7 +6,7 @@
  */
 import { Vector3 } from 'three'
 import { sound } from '../audio'
-import { H, STAND } from '../world/lot'
+import { H } from '../world/lot'
 import { at } from '../world/strip'
 import { Title } from '../world/title'
 import type { Pose, World } from '../world/world'
@@ -123,5 +123,4 @@ async function name(g: Game, tower: number): Promise<void> {
   g.push = null
   await g.wait(1)
   title.dispose()
-  void STAND
 }

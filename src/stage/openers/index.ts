@@ -2,8 +2,11 @@
 import type { Opener } from '../../content/town'
 import type { Lang } from '../../engine/types'
 import { fill, dialsOf } from '../dials'
+import { givenNames } from '../given'
 import type { Scene } from '../scene'
-import { openFrame } from '../spec'
+import { inLetters, shapeOf } from '../../world/shape'
+import type { Need } from '../plan'
+import { openFrame, type Spec } from '../spec'
 import { argue, wall } from './argue'
 import { carry } from './carry'
 import { leap } from './leap'
@@ -16,6 +19,20 @@ export function codeOf(o: Opener, lang: Lang = 'python'): string {
   if (o.kind === 'toy') return fill(o.code, dialsOf(o.code).map(d => d.start))
   if (o.kind === 'argue') return openFrame(wall(o, lang)).code
   return 'code' in o ? o.code : ''
+}
+
+/** Everything that will stand on the sign on this floor, and how big the biggest answer gets under it. The sizes are made for all of it at once. */
+export function needOf(s: Spec): Need {
+  const o = s.opener, printed = s.task.mode === 'stdout' || s.lang !== 'python', all = s.task.checks.flatMap(c => (c.want === undefined ? [] : [inLetters(shapeOf(c.want, printed))]))
+  // a dial can be turned to its longest word
+  const first = !o ? [] : o.kind === 'toy' ? [fill(o.code, dialsOf(o.code).map(d => d.options.reduce((a, b) => (b.length > a.length ? b : a))))] : [codeOf(o, s.lang)]
+  const rows = [...first, s.starter, s.answers[0] ?? ''].map(c => c.split('\n'))
+  return {
+    lines: Math.max(1, ...rows.map(r => r.length)), cols: Math.max(18, ...rows.flat().map(l => l.length)),
+    says: { wide: Math.max(s.any ? 9 : 4, ...all.map(q => q.wide)), high: Math.max(1.4, ...all.map(q => q.high)) },
+    lamps: s.lang === 'git' || s.task.checks.some(c => !!c.call || givenNames(c, s.lang).size > 0),
+    nights: s.task.checks.length < 2 ? 0 : Math.max(7, ...(s.lang === 'git' ? s.task.checks.map(c => c.label?.length ?? 0) : (s.queue?.who ?? []).map(n => n.length))),
+  }
 }
 
 /** False when it went badly enough that a hint should come without being asked for. */

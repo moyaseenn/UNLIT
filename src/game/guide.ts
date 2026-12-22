@@ -12,7 +12,8 @@ import { noise } from '../audio/noise'
 import { HandLamp } from '../world/handlamp'
 import type { Folk } from '../world/people'
 import { yawAt } from '../world/strip'
-import { OWNER } from '../world/lot'
+import type { Climb } from '../world/lot'
+import { spots } from '../world/shot'
 import { Climber, way } from './ahead'
 import type { Game } from './game'
 import { Talk } from './talk'
@@ -64,9 +65,9 @@ export class Guide {
   /** After a light: they go up to the next floor in front of us, and call from there. to: how many lights are on now */
   lead(i: number, to: number, call: Call): void {
     const w = this.g.world, who = w.places[i]?.owner, plan = w.island.lots[i]!, l = w.lot(i); if (!who) return
-    const o = OWNER[Math.min(3, to)]!, end = { x: l.s + o.x * plan.flip, y: l.y + o.y }, here = { x: who.along, y: who.at.y }
+    const [x, y, z] = spots(Math.min(3, to) as Climb, plan.flip).owner, end = { x: l.s + x, y: l.y + y }, here = { x: who.along, y: who.at.y }
     this.talk.hide(); this.start(i, call); this.lamp!.strike(9); this.goal = end; if (Math.hypot(end.x - here.x, end.y - here.y) < 0.3) return
-    const hops = way(w.ground.ledges(l.s, 9), here, end, w.rides(i)); if (hops) this.going = new Climber(w, who, l, hops, end); else w.stand(who, l, o.x * plan.flip, o.y, o.y ? 0.72 : 0.95)
+    const hops = way(w.ground.ledges(l.s, 9), here, end, w.rides(i)); if (hops) this.going = new Climber(w, who, l, hops, end); else w.stand(who, l, x, y, z)
   }
   /** How far away somebody is, on foot or above our heads. */
   private off(who: Folk): number { const b = this.g.world.body; return Math.hypot(who.along - b.x, who.at.y - b.y) }
