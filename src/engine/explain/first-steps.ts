@@ -39,6 +39,7 @@ export const within: Rule = k => {
   for (const [i, row] of rows(k).entries()) {
     if (!k.walk.ran.has(i + 1) || /\bf["']/.test(row)) continue
     for (const [, , text = ''] of row.matchAll(TEXT)) {
+      if (/\{\s*[\w"']/.test(text)) continue // (the missing `f` is the thing to say about those)
       // The word on the sign can be the name itself, `print("bags", bags)`, and a sentence can have it by chance.
       const name = names.find(n => text !== n && uses(text, n)), alone = text.trim().split(/\s+/).length < 5
       if (!name || !alone || k.want.includes(text) || k.c.report.checks.some(n => n.wantText.includes(text))) continue
@@ -80,7 +81,7 @@ export const noQuestion: Rule = k => {
   for (const [i, row] of rows(k).entries()) {
     const name = /^\s*(?:if|elif)\s+([A-Za-z_]\w*)\s*:/.exec(row)?.[1], value = k.given.find(g => g.name === name)?.text
     if (!name || !value || !k.walk.ran.has(i + 1) || !isNumber(value) || Number(value) === 0 || new RegExp(`\\b(?:if|elif)\\s+${name}\\s*:`).test(k.c.answer ?? '')) continue
-    return finding(k, 'wrong-hinge', `Line ${i + 1} only says \`${name}\`, and that is \`${value}\` tonight. A number alone always counts as a yes.`, ['A question has two sides, with a sign like `==` or `>` between them.', 'A question has two sides, with a sign like `>` between them.', 'A question has two sides, with a sign between them that asks.'], { line: i + 1 })
+    return finding(k, 'wrong-hinge', `Line ${i + 1} only says \`${name}\`, and that is \`${value}\` tonight. A number alone always counts as a yes.`, ['A question has two sides, with a mark like `==` or `>` between them.', 'A question has two sides, with a mark like `>` between them.', 'A question has two sides, with a sign between them that asks.'], { line: i + 1 })
   }
   return undefined
 }
@@ -108,4 +109,61 @@ export const noWord: Rule = k => {
   // `['Dov', 'Wen']` on the sign, and `Dov Wen` came out: two things, and not the row.
   if (i < 0 || !/^\[.*\]$/.test(want) || /^\[/.test(got) || !got || want.replace(/[[\]',]/g, '') !== got.replace(/,/g, '')) return undefined
   return finding(k, 'wrong-jar', `${k.came(i)} ${printed(got)}, one after the other. The sign shows them as one list, ${tick(short(want))}.`, ['A piece cut out of a row, like `row[1:3]`, is a list already.', 'Square brackets around them make a list.'], { row: i })
+}
+
+/** `label.lower == name.lower`: a tool behind a point does nothing until it gets its parentheses. (A thing of somebody's own may have a part called `items`, and that one needs none.) */
+const UNRUNG = /\.(lower|upper|strip|title|capitalize|split|append|pop|sort|reverse|keys|values|items|copy|isdigit|clear)\b(?!\s*\()/
+export const unrung: Rule = k => {
+  if (k.c.lang !== 'python') return undefined
+  const i = rows(k).findIndex((r, n) => k.walk.ran.has(n + 1) && UNRUNG.test(noText(r))), tool = i < 0 ? '' : UNRUNG.exec(noText(rows(k)[i]!))![1]!
+  if (new RegExp(`\\.${tool}\\b(?!\\s*\\()`).test(noText(k.c.answer ?? ''))) return undefined
+  return tool ? finding(k, 'silent-bell', `Line ${i + 1} says \`.${tool}\` without \`( )\` behind it, so it never does its work.`, 'Every tool like that needs its `( )`, also when nothing goes in.', { line: i + 1, fix: tool === 'upper' ? 'word = word.lower()' : 'word = word.upper()' }) : undefined
+}
+
+/** `float(left > right)`: the question comes first, and only its answer is turned into a number. */
+export const asksFirst: Rule = k => {
+  const i = k.c.lang === 'python' ? rows(k).findIndex((r, n) => k.walk.ran.has(n + 1) && /\b(?:int|float)\(\s*\w+\s*(?:[<>]=?|[=!]=)\s*\w+\s*\)/.test(noText(r))) : -1
+  const [, tool = '', a = '', mark = '', b = ''] = i < 0 ? [] : /\b(int|float)\(\s*(\w+)\s*([<>]=?|[=!]=)\s*(\w+)\s*\)/.exec(rows(k)[i]!) ?? []
+  return tool ? finding(k, 'shuffler', `Line ${i + 1} asks \`${a} ${mark} ${b}\` first, and \`${tool}\` only gets the answer, a yes or a no.`, `Each of the two needs its own \`${tool}( )\`. The mark stands between them.`, { line: i + 1, fix: `${tool}(tea) ${mark} ${tool}(milk)` }) : undefined
+}
+
+/** `row[0:-lost]` on the one night when `lost` is 0: minus nothing is the first place, and the piece is over before it began. */
+export const zeroCut: Rule = k => {
+  if (k.c.lang !== 'python') return undefined
+  for (const [i, row] of rows(k).entries()) {
+    const name = /\w\[[^[\]:]*:\s*-\s*([A-Za-z_]\w*)\s*\]/.exec(noText(row))?.[1], value = name && k.given.find(g => g.name === name)?.text
+    if (!value || !k.walk.ran.has(i + 1) || Number(value) !== 0) continue
+    return finding(k, 'forgotten-corner', `Line ${i + 1} stops the piece at \`-${name}\`, and tonight \`${name}\` is \`0\`. So I stop at place 0, before I took anything.`, ['Count first how many stay, with `len( )`. Then stop the piece at that number.', 'Work out first where the piece ends. Then stop it at that number.'], { line: i + 1, fix: 'end = len(days) - 1\nprint(days[0:end])' })
+  }
+  return undefined
+}
+
+/** `boxes = 0`, a loop, `print(boxes)`: and no line in between ever counts. */
+export const neverMoved: Rule = k => {
+  const all = rows(k), loop = k.c.lang === 'python' ? all.findIndex((r, i) => /^\s*(?:for|while)\b/.test(r) && k.walk.ran.has(i + 1)) : -1
+  if (loop < 0) return undefined
+  for (const [i, row] of all.entries()) {
+    const [, shown, back] = /^\s*(?:print\(\s*([A-Za-z_]\w*)\s*\)|return\s+([A-Za-z_]\w*))\s*$/.exec(row) ?? [], name = shown ?? back
+    if (!name || i < loop || !k.walk.ran.has(i + 1)) continue
+    const from = all.findIndex(r => new RegExp(`^\\s*${name}\\s*=(?!=)`).test(r)), start = /=\s*(-?\d+(?:\.\d+)?)\s*$/.exec(all[from] ?? '')?.[1], wrong = k.c.value ? k.got : k.g[firstRow(k)]
+    if (!start || from > loop || wrong !== start || all.some((r, j) => j !== from && new RegExp(`(?<![\\w.])${name}\\s*(?:[-+*/%]|//)?=(?!=)|\\bfor\\b.*(?<![\\w.])${name}\\b.*\\bin\\b`).test(r))) continue
+    return finding(k, 'round-rider', `\`${name}\` is \`${start}\` from line ${from + 1} on. No line in the loop changes it.`, 'What grows in a loop gets its new value there, once in every round.', { line: i + 1, fix: 'coins = coins + 1' })
+  }
+  return undefined
+}
+
+/** `f"2 for price * 2"`: the `f` is there and the braces aren't. And `f"{boat}:05d"`: the rule for a number stands outside of them. */
+export const noBraces: Rule = k => {
+  if (k.c.lang !== 'python') return undefined
+  const names = [...new Set([...known(k), ...[...k.c.code.matchAll(/^\s*def\s+\w+\s*\(([^)]*)\)/gm)].flatMap(m => m[1]!.match(/[A-Za-z_]\w*/g) ?? [])])], want = k.w.join('\n')
+  for (const [i, row] of rows(k).entries()) {
+    if (!k.walk.ran.has(i + 1)) continue
+    for (const [, , text = ''] of row.matchAll(/\bf(["'])((?:\\.|(?!\1)[^\\])*)\1/g)) {
+      const rule = /\}\s*(:\d*(?:\.\d+)?[dfs]?)(?![\w{])/.exec(text)?.[1], plain = text.replace(/\{[^{}]*\}/g, ' ')
+      if (rule && rule.length > 1 && !want.includes(rule)) return finding(k, 'wide-gap', `Line ${i + 1} has \`${rule}\` behind the \`}\`. Out there it is only text.`, 'What says how a number is written stands inside of the `{ }`, right behind the name.', { line: i + 1, fix: 'f"{7:02d}"   # 07' })
+      const name = names.find(n => uses(plain, n) && !uses(want, n))
+      if (name) return finding(k, 'name-tag', `Line ${i + 1} has \`${name}\` in the text and no \`{ }\` around it. So I say the word.`, 'In a text with an `f` in front, a name gives its value only between `{` and `}`.', { line: i + 1, fix: 'f"Tea for {guest}"' })
+    }
+  }
+  return undefined
 }

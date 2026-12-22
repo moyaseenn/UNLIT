@@ -54,7 +54,7 @@ export const place: Place = {
         code: 'stickers = 14\nprint("PAGES", stickers // 4)\nprint("LEFT", stickers % 4)',
         notes: ['Two questions about the same eggs. Both answers go on one line.', '`//` for the full boxes, `%` for the rest. A comma puts both in one `print`.', 'print(___ // ___, ___ % ___)'],
       },
-      deep: 'One slash shares things out to the last crumb, so 17 / 7 is 2.4 and a bit. Two slashes count whole groups only: 2. The `%` sign gives what did not fit: 3. Together they lose nothing. Two weeks of 7, and 3 days, is 17 again.',
+      deep: 'One slash shares things out to the last crumb, so 17 / 7 is 2.4 and a bit. Two slashes count whole groups only: 2. `%` gives what did not fit: 3. Together they lose nothing. Two weeks of 7, and 3 days, is 17 again.',
       done: 'Three full, four in the basket. Nothing on the floor.',
     },
     {

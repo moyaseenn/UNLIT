@@ -6,7 +6,7 @@
  * says why wherever one can see how somebody gets there, and the program shows it.
  */
 import { read } from '../alike'
-import { seedOf, sheet } from '../paper'
+import { peg, seedOf, sheet } from '../paper'
 import { leave } from '../pick'
 import type { Scene } from '../scene'
 import { shown } from '../shown'
@@ -69,7 +69,8 @@ export function paper(s: Scene, question: string, rows = 1, real = ''): Paper {
   }
   for (const e of ['keyup', 'click', 'focus', 'select']) box.addEventListener(e, caret)
   const longest = (): number => Math.max(...box.value.split('\n').map(l => l.length))
-  const cut = (): void => { svg.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(question), 'r', Math.max(2, size * 0.11)) }
+  // two clothes pegs hold it on the paper with the question, beside what's written on it
+  const cut = (): void => { const w = el.offsetWidth; svg.innerHTML = sheet(w, el.offsetHeight, seedOf(question), 'r', Math.max(2, size * 0.11)) + [size * 0.46, w - size * 0.5].map(x => peg(x, size * 0.17)).join('') }
   const fit = (): void => { caret(); box.style.width = `${Math.max(5, longest() + 1)}ch`; cut() }
   box.addEventListener('input', fit)
   fit()

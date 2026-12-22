@@ -30,7 +30,7 @@ export const place: Place = {
         wrong: [
           { code: 'def price(cups, each):\n    return cups * each', slip: 'has no usual price, so a short call stops me' },
           { code: 'def price(cups, each=3):\n    each = 3\n    return cups * each', slip: 'hangs 3 again inside, so nobody can ever say 5' },
-          { code: 'def price(cups, each=3):\n    print(cups * each)', slip: 'shows the price on the sign and hands back nothing' },
+          { code: 'def price(cups, each=3):\n    print(cups * each)', slip: 'only says the price, and hands nothing back' },
         ],
       },
       ask: 'Three coins a cup, unless you say... oh. You said.',

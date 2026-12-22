@@ -8,8 +8,9 @@
 import { slips } from '../git/spelling'
 import type { RunError } from '../types'
 import { split } from './evidence'
+import { HANDY } from './handy'
 import { bare } from './look'
-import { short, tall, tick, type Finding, type Ways } from './say'
+import { endedIn, hung, short, tall, tick, type Finding, type Ways } from './say'
 
 export interface Trouble {
   error: RunError
@@ -28,7 +29,7 @@ export interface Trouble {
   answer: string
 }
 
-interface Look extends Trouble {
+export interface Look extends Trouble {
   m: RegExpExecArray
   /** 'Line 3' */
   L: string
@@ -42,8 +43,8 @@ interface Look extends Trouble {
   indent(line: number): number
 }
 
-type Told = Partial<Finding> & { say: Ways }
-type Row = [kind: RegExp, words: RegExp, species: string, tell: (k: Look) => Told | undefined]
+export type Told = Partial<Finding> & { say: Ways }
+export type Row = [kind: RegExp, words: RegExp, species: string, tell: (k: Look) => Told | undefined]
 
 const KINDS: Record<string, string> = {
   str: 'a text', int: 'a number', float: 'a decimal', bool: 'a yes or no', list: 'a list', tuple: 'a tuple', dict: 'a dictionary', set: 'a set', NoneType: 'nothing at all', function: 'a function',
@@ -177,13 +178,27 @@ function behindPrint(row: string): string | undefined {
   return depth ? undefined : /^\s*([-+*/%])/.exec(plain.slice(i))?.[1]
 }
 const NOTHING = '`print()`, `.append()`, `.sort()` and functions without `return` give nothing back. Find the line this value came from.'
+/** the line that saves what a function without `return` hands back, `jar = drop(jar)` */
+function savedMute(k: Look): { line: number; name: string; tool: string } | undefined {
+  for (const [i, row] of k.rows.entries()) {
+    const tool = /^\s*def\s+(\w+)/.exec(row)?.[1]; if (!tool) continue
+    let end = i + 1; while (end < k.rows.length && (!k.rows[end]!.trim() || k.indent(end + 1) > k.indent(i + 1))) end++
+    if (k.rows.slice(i + 1, end).some(r => /\b(?:return|yield)\b/.test(noText(r)))) continue
+    const at = k.rows.findIndex((r, n) => (n < i || n >= end) && new RegExp(`^\\s*\\w+\\s*=(?!=).*\\b${tool}\\(`).test(noText(r)))
+    if (at >= 0) return { line: at + 1, tool, name: /^\s*(\w+)/.exec(k.rows[at]!)![1]! }
+  }
+  return undefined
+}
 const nothing = (k: Look, say: Ways): Told => {
-  const from = savedNothing(k)
+  const mute = savedMute(k), from = savedNothing(k)
+  if (mute) return { species: 'empty-hand', line: mute.line, span: undefined, say: `Line ${mute.line} saves what \`${mute.tool}()\` hands back in \`${mute.name}\`. That is nothing at all, \`None\`.`, more: `No line in \`${mute.tool}\` says \`return\`. So what it works out stays in there.` }
   return from ? { species: 'empty-hand', line: from.line, span: undefined, say: `Line ${from.line} saves what \`${from.tool}\` gives back as \`${from.name}\`. That is nothing at all, \`None\`.`, more: `\`${from.tool}\` does its work and hands nothing back. Line ${k.line} then has nothing to use.` } : { species: 'empty-hand', say, more: NOTHING }
 }
 
 const ROWS: Row[] = [
   [/^(?:SyntaxError|NameError)$/, /./, 'bare-word', k => noteLost(k)],
+  // a tool that is known, and its name or its marks aren't quite right yet (handy.ts)
+  ...HANDY,
   // Names -------------------------------------------------------------------------
   [/^NameError$/, /name '(true|false|none)' is not defined/, 'tall-letter', k => ({ say: `${k.L} says \`${k.m[1]}\`. I know \`${tall(k.m[1]!)}\`, with a capital.`, more: ['Capitals count. `True`, `False` and `None` are the three words that begin with one.', 'To me a capital and a small letter are two different letters.'] })],
   [/^NameError$/, /name '(\w+)'/, 'tall-letter', k => {
@@ -435,7 +450,7 @@ const ROWS: Row[] = [
     const comma = sides.includes('tuple') && sideBySide(k.rows)
     if (comma) return { species: 'crossed-sign', line: comma, span: undefined, say: `On line ${comma} a comma stands between two things, so I keep both, side by side.`, more: SIDE_BY_SIDE, fix: 'total = total + 5' }
     if (sides.includes('list') && (wholeRow(k) ?? wholeCall(k))) return wholeRow(k) ?? wholeCall(k)
-    if (/^\+=?$/.test(op) && sides.includes('list')) return { species: 'wrong-jar', say: [`${k.L} works out ${worked(k)}. ${what}, and \`+\` joins only two lists.`, `${k.L} adds a list and something else. \`+\` joins only two lists.`], more: '`.append()` puts one thing at the end of a list.', fix: 'bag = [1, 2]\nbag.append(3)' }
+    if (/^\+=?$/.test(op) && sides.includes('list')) return { species: 'wrong-jar', say: [`${k.L} works out ${worked(k)}. ${what}, and \`+\` joins only two lists.`, `${k.L} adds a list and something else. \`+\` joins only two lists.`], more: ['`.append()` puts one thing at the end of a list.', 'A whole list is no number. A `for` takes the things out of it one by one.', 'A whole list is no number.'], fix: 'bag = [1, 2]\nbag.append(3)' }
     if (text) return { species: 'paper-number', say: [`${k.L} works out ${worked(k)}. ${what}, and \`${op}\` needs numbers.`, `${k.L} uses \`${op}\` on a text. It needs numbers.`], more: [dressed(k), 'Digits in quotes are text. `int()` makes a number of them.', 'Digits in quotes are text. Without the quotes they are a number.'], ...(!dressed(k) && { fix: 'int("7") - 2   # 5' }) }
     const row = sides.some(s => /^(int|float)$/.test(s ?? '')) && sides.some(s => /^(list|tuple|dict|set)$/.test(s ?? '')) && names(k.piece || k.row).find(n => n !== names(k.piece || k.row).at(-1) || sides[1] !== 'int')
     if (row) return { species: 'wrong-jar', say: [`${k.L} works out ${worked(k)}. ${what}, and \`${op}\` needs a number on both sides.`, `${k.L} uses \`${op}\` on a row of things. It needs a number on both sides.`], more: [`\`len(${row})\` is a number. It says how many are in there.`, '`len()` says how many things are in a row, and that is a number.'], fix: row === 'cups' ? 'len(eggs) - 1' : 'len(cups) - 1' }
@@ -514,7 +529,7 @@ const ROWS: Row[] = [
     if (k.m[2] === 'float') return { species: 'cut-coin', say: `${k.L} asks for place ${asked ? tick(asked) : 'number something and a half'}. That is a decimal, and places are whole numbers.`, more: '`/` always gives a decimal. `//` gives a whole number.', fix: 'middle = len(row) // 2' }
     if (k.m[2] === 'tuple' && /\[[^\]:]*,[^\]:]*\]/.test(noText(k.row))) return { species: 'crossed-sign', say: `${k.L} has a \`,\` between the two places. From one place to another is written with \`:\`.`, more: 'I start at the first of the two and stop right before the second.', fix: 'row[1:3]' }
     if (k.m[2] === 'str' && asked && /^['"]\d+['"]$/.test(asked)) return { species: 'paper-number', say: `${k.L} asks for place ${tick(asked)}. That is a text, and places are numbers.`, more: '`int()` turns digits into a number.' }
-    return { say: [`${k.L} asks the ${row} for place ${asked ? tick(short(asked)) : kind(k.m[2])}. That is ${kind(k.m[2])}, and places are whole numbers.`, `${k.L} asks for a place with ${kind(k.m[2])}. Places are whole numbers.`], more: k.m[2] === 'str' && row === 'list' ? 'A `for` over a list gives the things themselves, not their places. Only a dictionary is asked by name.' : 'Places start at `0`. Only a dictionary is asked by name.' }
+    return { say: [`${k.L} asks the ${row} for place ${asked ? tick(short(asked)) : kind(k.m[2])}. That is ${kind(k.m[2])}, and places are whole numbers.`, `${k.L} asks for a place with ${kind(k.m[2])}. Places are whole numbers.`], more: k.m[2] === 'str' && row === 'list' ? ['A `for` over a list gives the things themselves, not their places. Only a dictionary is asked by name.', 'A `for` over a list gives the things themselves, not their places.', 'Places start at `0`.'] : ['Places start at `0`. Only a dictionary is asked by name.', 'Every letter has a number, and the first one has `0`.'] }
   }],
   [/^TypeError$/, /'(\w+)' object does not support item (assignment|deletion)/, 'wrong-jar', k => ({ say: `${k.L} changes one place inside ${kind(k.m[1])}. Nothing in ${kind(k.m[1])} can be changed.`, more: k.m[1] === 'str' ? 'Build a new text out of pieces and save that.' : k.m[1] === 'tuple' ? 'A list can be changed. `list(pair)` makes one out of a tuple.' : 'Only lists and dictionaries have places you can change.', ...(k.m[1] === 'str' && { fix: 'word = "J" + word[1:]' }) })],
   [/^TypeError$/, /'(\w+)' object cannot be interpreted as an integer/, 'wrong-jar', k => {
@@ -684,7 +699,7 @@ function stranger(k: Look): Told | undefined {
   if (!word) return undefined
   const at = noText(k.row).search(new RegExp(`(?<![.\\w])${word}\\b`)) + 1, here = { species: 'bare-word', span: [at, at + word.length] as [number, number] }
   if (tool) return { ...here, species: 'nearly', say: `${k.L} says \`${word}\`. I do not know \`${word}\`. I only know \`${tool}\`.`, more: 'Put the two side by side and compare them letter by letter.' }
-  if (/^x$/i.test(word) && /[\w)\]]\s*x\s*[\w(]/i.test(noText(k.row))) return { ...here, species: 'crossed-sign', say: `${k.L} has the letter \`${word}\` in the middle. I take a letter for a name, and not for a mark.`, more: ['For times I know the star, `*`.', 'Only the signs you have seen here work.'] }
+  if (/^x$/i.test(word) && /[\w)\]]\s*x\s*[\w(]/i.test(noText(k.row))) return { ...here, species: 'crossed-sign', say: `${k.L} has the letter \`${word}\` in the middle. I take a letter for a name, and not for a mark.`, more: ['For times I know the star, `*`.', 'Only the marks you have seen here work.'] }
   const put = !!first && (k.known.includes(first) || setOn(k, first).length > 0) && !/=/.test(k.row)
   return { ...here, say: `${k.L} says \`${word}\`, and I do not know that word.`, more: [
     SPOKEN[word] && `I know a mark for that, \`${SPOKEN[word]}\`.`,
@@ -726,19 +741,24 @@ function around(k: Look): number {
 
 /** A loop that was stopped from outside: does anything in it change what it asks? */
 function endless(was: Look): Told | undefined {
+  const step = hung(was.error, was.line)
+  if (step) return step
   const line = around(was), k: Look = line === was.line ? was : { ...was, line, row: was.rows[line - 1]! }
   const told = endlessAt(k)
   return told && line !== was.line ? { ...told, line, span: undefined } : told
 }
 function endlessAt(k: Look): Told | undefined {
   const { row } = k, at = k.indent(k.line), rows = k.rows.slice(k.line), stop = rows.findIndex(r => r.trim() && indentOf(r) <= at), inside = (stop < 0 ? rows : rows.slice(0, stop)).map(noText), loop = /^\s*(while|for)\b\s*(.*?):/.exec(noText(row))
-  const what = k.error.kind === 'OutputLimit' ? 'printed more than 20,000 letters' : k.error.kind === 'MemoryLimit' ? 'used up all the memory' : 'was still going after 2 million lines'
+  const what = endedIn(k.error)
   if (!loop) return { say: k.line ? `I stopped it on line ${k.line}. The program ${what}.` : `The program ${what}, so I stopped it.`, more: 'Look for a loop whose question never turns to no.' }
   const [, word, test = ''] = loop, asked = [...new Set(test.match(/[A-Za-z_]\w*/g) ?? [])].filter(n => !/^(and|or|not|in|is|True|False|None|len|int|str|range)$/.test(n))
   if (word === 'for') {
     const list = /\bin\s+(\w+)$/.exec(test)?.[1], grows = list ? inside.findIndex(r => new RegExp(`\\b${list}\\s*(\\.(append|insert|extend)|\\+=)`).test(r)) : -1
     return grows >= 0 ? { say: `The \`for\` on line ${k.line} walks along \`${list}\`, and line ${k.line + 1 + grows} makes \`${list}\` longer in every round.`, more: 'Walk along a copy, or put the new things in another list.', fix: 'for n in list(row):' } : { say: `The \`for\` on line ${k.line} ${what}, so I stopped it.`, more: 'Count how many rounds it needs, then how many it makes.' }
   }
+  // `price - drop` in there works something out, and nothing in the loop ever changes
+  const lost = inside.findIndex(r => { const n = /^\s*([A-Za-z_]\w*)\s*(?:[-+*/%]|\/\/)\s*[\w.]+\s*$/.exec(r)?.[1]; return !!n && [test, ...inside.filter(q => /^\s*(?:if|elif)\b/.test(q))].some(q => new RegExp(`\\b${n}\\b`).test(q)) })
+  if (lost >= 0) { const n = /[A-Za-z_]\w*/.exec(inside[lost]!)![0]; return { say: `Line ${k.line + 1 + lost} works out ${tick(short(inside[lost]!.trim(), 24))}, and then it is gone. So \`${n}\` stays the same in every round.`, more: `Begin the line with \`${n} =\`. Then the new value goes in there.`, fix: n === 'coins' ? 'cups = cups - 5' : 'coins = coins - 5' } }
   if (/^\s*(True|1)\s*$/.test(test)) return inside.some(r => /\b(break|return)\b/.test(r)) ? { say: `The \`while True\` on line ${k.line} ${what}. Tonight I never came to the line that leaves it.`, more: 'Look at the question in front of `break`, and at whether it can ever be a yes.' } : { say: `\`while True\` on line ${k.line} never hears a no, and no line inside it says \`break\`.`, more: 'Put a question inside the loop that ends in `break`, or put the question behind `while`.' }
   const skips = inside.findIndex(r => /^\s+continue\b/.test(r)), step = inside.findIndex(r => asked.some(n => new RegExp(`^\\s*${n}\\s*(?:[-+*/%]|//)?=(?!=)`).test(r)))
   if (skips >= 0 && step > skips && !inside.slice(0, skips).some(r => asked.some(n => new RegExp(`^\\s*${n}\\s*(?:[-+*/%]|//)?=(?!=)`).test(r)))) return { say: `Line ${k.line + 1 + skips} says \`continue\`. That jumps over line ${k.line + 1 + step}, the only one that changes what the \`while\` on line ${k.line} asks about.`, more: '`continue` goes straight back to the question. Nothing below it runs in that round.' }

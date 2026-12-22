@@ -24,8 +24,6 @@ const AIR = 0.25
 const FRONT = OUT + DEEP / 2
 /** seconds until the first lantern takes fire, from the first to the last, and until the sign is out of the way, when what they hang on has to come first */
 const START = 0.35, SPREAD = 1.1, CLEARS = 0.75
-/** so many letters in front of the small boards their light seems to come from */
-const GLOW = 4.5
 
 /** Where the small ones hang: the middle of the beam's lower edge in the world, how it is turned, and the room there in metres of the world. deep: and how far down it may reach when more is said than anybody thought of. letter: no letter gets wider than this, most: so many of them stand side by side on this floor. rise: how high the beam is, the flame runs along on it. */
 export interface Peg { at: V3; yaw: number; wide: number; high: number; deep: number; letter: number; most: number; rise: number }
@@ -50,8 +48,6 @@ export class Answer implements StageBoard {
   mothAt: V3 | null = null
   /** where the light of a solid answer comes from, and how many seconds after the first lantern */
   lamps: { p: V3; r: number; after: number }[] = []
-  /** the light of the small boards that have been said, one of the lamps: every one of them burns a little */
-  private glow: { p: V3; r: number; after: number } | null = null
   /** 0 when it has just turned solid, counts seconds */
   since = 99
 
@@ -203,7 +199,7 @@ export class Answer implements StageBoard {
   private draw(spread = SPREAD): void {
     // Whoever stands on a board stands on this very one, also when it's drawn anew: so a board keeps its ledge and only gets new numbers.
     const had = new Map(this.ledges.map(l => [l.id, l])), stand = (l: Ledge): Ledge => { const o = Object.assign(had.get(l.id) ?? l, l); this.ledges.push(o); return o }
-    this.ledges.length = 0; this.rides = []; this.lamps = this.glow ? [this.glow] : []; this.big.lift.position.y = 0; this.ride = 0
+    this.ledges.length = 0; this.rides = []; this.lamps = []; this.big.lift.position.y = 0; this.ride = 0
     if (!this.lit) this.flown = false
     const all = this.blocks(), here = !this.small || this.flown // does the house say it already?
     if (!here) this.under(all)
@@ -272,7 +268,7 @@ export class Answer implements StageBoard {
       roll.hang(small.length ? [0] : [], tall ? 'strings' : 'rows', JSON.stringify([rows, s]), put => (tall ? strings(put, rows, s) : ladder(put, rows, s)), this.steady)
     }
     this.places = new Map(small.map(b => [`${b.row},${b.col}`, b]))
-    this.small!.show(this.boxes(small, 'lit', 'want'), 0, 0.5); this.follow()
+    this.small!.show(this.boxes(small, 'burns', 'want'), 0, 0.5); this.follow()
   }
   /** where the letters of a text hang there: the first one of each line, and how high the rod of line n is */
   private first: { x: number; y: (n: number) => number } | null = null
@@ -289,17 +285,10 @@ export class Answer implements StageBoard {
     })
   }
 
-  /** The light takes fire with the first word and goes out by and by, and it moves on with every word. */
-  private burn(dt: number): void {
-    const said = !this.small || !this.told ? [] : this.told.rows.flatMap((row, r) => row.flatMap((c, k) => { const b = c.text.trim() ? this.places.get(`${r},${k}`) : undefined; return b ? [b] : [] })), k = 1 - Math.exp(-dt * 5), g = this.glow
-    if (!said.length || !this.small) { if (g && (g.r *= 1 - k) < 0.02) { this.lamps = this.lamps.filter(l => l !== g); this.glow = null } return }
-    const x = said.map(b => b.x + b.w / 2), y = said.map(b => b.y - b.h / 2), to = this.world((Math.min(...x) + Math.max(...x)) / 2, (Math.min(...y) + Math.max(...y)) / 2, FRONT + GLOW), r = this.scale * (2 * GLOW + 0.45 * (Math.max(...x) - Math.min(...x)))
-    if (!g) this.lamps.push((this.glow = { p: to, r: 0.02, after: -99 })); else { g.p = g.p.map((v, i) => v + (to[i]! - v) * k) as V3; g.r += (r - g.r) * k }
-  }
   /** Lifts go up when somebody stands on them and come back for the next one. feet: every board that somebody stands on right now */
   private ride = 0
   update(dt: number, feet: readonly (Ledge | null)[]): void {
-    this.since += dt; this.small?.step(dt); this.burn(dt); if (this.later && (this.later.in -= dt) <= 0) this.now()
+    this.since += dt; this.small?.step(dt); if (this.later && (this.later.in -= dt) <= 0) this.now()
     if (this.big.loose && this.big.step(dt) && this.lit && !this.quiet && this.since > 1 && (!this.small || this.flown)) { this.quiet = true; this.big.rest(this.boxes(this.blocks(), 'lit')) }
     if (!this.rides.length) return
     const mine = this.rides.some(r => feet.includes(r.ledge))

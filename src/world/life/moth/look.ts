@@ -24,7 +24,7 @@ export function kindTable(): DataTexture {
 const VERT = /* glsl */ `${HEAD}
 in vec3 position, aSit, normal, aWide; in vec4 aPart; in vec2 aPaper; in float aThin, iDeep;
 in vec4 iPlace, iTurn, iBeat, iSort; // where, how big. how it is turned. beat (0 = wings up), half the way of a beat, middle, folded (1 = shut). kind, a number of its own, sitting, how awake its marks are (0..1, and from there to 2: how full of stolen light it is)
-uniform mat4 viewMatrix, projectionMatrix; uniform highp sampler2D tKind; uniform float uTanY, uResY; uniform vec4 uLamp[${LAMPS}], uLantern, uOther; uniform vec2 uLampS[${LAMPS}]; uniform int uLampN;
+uniform mat4 viewMatrix, projectionMatrix; uniform highp sampler2D tKind; uniform float uTanY, uResY; uniform vec4 uLamp[${LAMPS}], uLantern, uOther, uHost; uniform vec2 uLampS[${LAMPS}]; uniform int uLampN;
 out vec3 vW, vN, vDir; out vec2 vPaper; out vec4 vAt; out vec3 vLight; flat out vec4 vWhat, vHem; flat out float vFull;
 const float TAU = 6.2831853;
 vec4 K(int c) { return texelFetch(tKind, ivec2(c, int(iSort.x + .5)), 0); }
@@ -56,7 +56,7 @@ void main() {
   vW = W; view = viewMatrix * vec4(W, 1.); gl_Position = projectionMatrix * view; if (iDeep > 0.) { vec4 back = projectionMatrix * vec4(view.xyz * (1. + iDeep / max(-view.z, .1)), 1.); gl_Position.z = back.z / back.w * gl_Position.w; } vAt = on; // (iDeep: the same place in the picture, only further away) vWhat = vec4(aPart.x + (aPart.w > 0. ? .2 : 0.), iSort.y, dots, size > 6. ? 4. : size > 2.6 ? 2. : 0.);
   // the lamps nearby, all of them together, and the lanterns we carry. The same sum as in render/paint/light.ts, once for each corner
   float sum = 0.; vec3 dir = vec3(0.); for (int i = 0; i < uLampN; i++) { vec4 l = uLamp[i]; vec3 d = l.xyz - W; float q = dot(d, d), w = l.w * l.w, e = 1. - q / (w * 3.6); if (e <= 0.) continue; float f = e * e / (1. + q / (w * .145)); sum += f; dir += d * inversesqrt(max(q, 1e-4)) * f * 2.; }
-  float amt = 1.25 * (1. - exp2(-2.9 * pow(sum, 1.7))), lan = 0.; for (int i = 0; i < 2; i++) { vec4 l = i == 0 ? uLantern : uOther; if (l.w < .02) continue; vec3 d = l.xyz - W; float q = length(d), f = 1. - q / l.w; if (f <= 0.) continue; f = f * f * (3. - 2. * f); f *= 1.75 / (1. + q * q * .16); if (f > lan) { lan = f; dir += d / max(q, .01) * f * 2.; } }
+  float amt = 1.25 * (1. - exp2(-2.9 * pow(sum, 1.7))), lan = 0.; for (int i = 0; i < 3; i++) { vec4 l = i == 0 ? uLantern : i == 1 ? uOther : uHost; if (l.w < .02) continue; vec3 d = l.xyz - W; float q = length(d), f = 1. - q / l.w; if (f <= 0.) continue; f = f * f * (3. - 2. * f); f *= 1.75 / (1. + q * q * .16); if (f > lan) { lan = f; dir += d / max(q, .01) * f * 2.; } }
   vDir = dir; vLight = vec3(amt + lan, clamp((amt + lan) * 1.6, 0., 1.), min(iSort.w, 1.) * body.w); vFull = clamp(iSort.w - 1., 0., 1.);
 }`
 

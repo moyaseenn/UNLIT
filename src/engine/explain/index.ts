@@ -118,8 +118,10 @@ function written(f: Finding, extra: Ways | undefined, clear: (sentence: string) 
   }
 }
 
-/** Trouble that is not the player's. */
+/** Trouble that is not the player's. It never counts as a try, and nothing they wrote is called wrong. */
+export const ours = (error: RunError | undefined): boolean => !!error && error.kind in OURS
 const OURS: Record<string, Finding> = {
+  Busy: { species: PLAIN.id, say: 'This laptop is very busy right now, so I never got to the end. It was not your code. Light it once more.', more: 'Close what you do not need. Nothing you wrote is lost.' },
   Stopped: { species: PLAIN.id, say: 'You stopped me in the middle, so nothing is settled yet.', more: 'Run it again when you are ready.' },
   Engine: { species: PLAIN.id, say: 'Something broke on my side. It was not your code.', more: 'Run it once more. If it breaks again, load the page again. Nothing you wrote is lost.' },
 }
@@ -127,7 +129,7 @@ const OURS: Record<string, Finding> = {
 /** The program could not be read, or an error ended it. `at` is what is known about the piece that failed. */
 function stopped({ task, lang, code, report, files = {}, given = [], answer = 'print("tea")' }: Question, error: RunError, at: Culprit = { parts: [] }, replies: string[] = []): Finding {
   const text = error.file ? files[error.file] ?? '' : code, rows = rowsOf(text), line = error.line ?? 0
-  return OURS[error.kind] ?? (lang === 'git' ? gitError(error, code, report.trace) : lang === 'java' ? javaError({ error, rows, line, piece: at.at ? source(text, at.at) : '', parts: at.parts, file: task.mode === 'java-file' }) : pythonError({ error, code, rows, line, parts: at.parts, typed: replies, known: [...task.checks.flatMap(n => settings(n.setup ?? '').map(g => g.name)), ...given], answer }))
+  return OURS[error.kind] ?? (lang === 'git' ? gitError(error, code, report.trace) : lang === 'java' ? javaError({ error, rows, line, piece: at.at ? source(text, at.at) : '', parts: at.parts, file: task.mode === 'java-file' }) : pythonError({ error, code, rows, line, parts: at.parts, typed: replies, known: [...task.checks.flatMap(n => [...settings(n.setup ?? '').map(g => g.name), ...[...(n.setup ?? '').matchAll(/^def (\w+)/gm)].map(m => m[1]!)]), ...given], answer }))
 }
 
 function wrong(c: Case): Finding {
