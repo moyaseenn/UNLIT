@@ -27,7 +27,7 @@ const WAYS: Record<Way, (x: number) => [Rest | null, Rest | null, Body]> = {
   crossed: () => [rest([0.15, 0.69, -0.012], [-0.15, -1, 0.6], LOOSE, [-1, 0, 0]), rest([0.2, 0.728, -0.014], [-0.1, -0.9, 0.7], FLAT, [-1, -0.2, 0]), { lean: -2, tilt: -3 }],
   belly: () => [rest([0.165, 0.628, 0.045], [-0.5, -0.3, 1], LOOSE, [-1, 0, 0]), rest([0.187, 0.642, 0.042], [-0.5, -0.3, 1], LOOSE, [-1, 0, 0]), { lean: -4 }],
   front: () => [rest([0.15, 0.576, 0.032], [-0.6, -0.4, 0.8], { closed: 0.5 }, [-1, 0, 0]), rest([0.172, 0.584, 0.03], [-0.6, -0.4, 0.8], { closed: 0.5 }, [-1, 0, 0]), { lean: 1 }],
-  shawl: () => [rest([0.15, 0.768, 0.034], [-0.1, -1, 0.6], FIST, [-1, 0, 0]), rest([0.158, 0.655, -0.01], [-0.3, -0.7, 0.8], LOOSE, [-0.5, 1, 0]), { lean: 3, nod: 2, tilt: 3 }],
+  shawl: () => [rest([0.15, 0.768, 0.034], [-0.1, -1, 0.6], FIST, [-1, 0, 0]), rest([0.148, 0.668, -0.07], [-0.15, -0.9, 0.7], LOOSE, [-0.9, 0.5, 0]), { lean: 3, nod: 2, tilt: 3 }],
   lapels: () => { const h = rest([0.138, 0.748, 0.086], [-0.25, -0.75, 0.75], FIST, [-1, 0, -0.3]); return [h, h, { lean: -4, nod: 2 }] },
   shy: () => [null, rest([0.135, 0.662, -0.075], [-0.1, -1, 0.5], { closed: 0.55 }, [-1, 0, -0.3]), { lean: 2, twist: 6, tilt: 5 }],
   back: x => { const up = x % 8 > 5.6 ? 1 : 0, h = rest([-0.135, 0.615, 0.078], [-0.55, 0.1, 1], LOOSE, [1, 0, 0]); return [h, up ? h : null, up ? { lean: -9, nod: 7 } : { lean: 6, nod: 3 }] }, // every now and then they straighten up with both hands on it

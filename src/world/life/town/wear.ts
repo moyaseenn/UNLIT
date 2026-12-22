@@ -21,6 +21,8 @@ export interface Wear {
   shoe: 'boot' | 'clog' | 'shoe'
   /** colours, by their names in people.ts (DYES): what's on top, below, what trims it, the scarf, the shoes, the buttons */
   top: string; low: string; trim: string; wrap: string; leather: string; knob: string
+  /** the hat, and the band round it, if they don't just go with the rest (a book has the band's colour too) */
+  hat?: string; band?: string
 }
 /** does something hang down round their legs */
 export const skirted = (w: Wear): boolean => w.cut === 'bodice' || w.cut === 'coat'
@@ -45,6 +47,10 @@ export function wearOf(look: OwnerLook, seed: number, q: Features, c: { top: str
 }
 /** The ones we meet first, and what makes them themselves */
 export const OWN_WEAR: Record<string, Partial<Wear>> = {
+  // the ferry master: as round as a barrel in a sea-green uniform coat, two rows of brass buttons, and a cap to match
+  '65-names': { cut: 'coat', hem: 0.56, flare: 1.24, deep: 0.045, folds: 7, sleeve: 'plain', neck: 'collar', weave: 'plain', buttons: 2, patch: false, shoe: 'boot', top: '#25666a', low: '#25666a', trim: 'mustard', wrap: 'bone', leather: 'wood', knob: '#e8b44a', hat: '#1f5560', band: 'mustard' },
+  // the inspector: a long thin question mark in plum, buttoned up to the chin twice, a gold band round his hat and a green book full of no
+  '65-booleans': { cut: 'coat', hem: 0.7, flare: 1.2, deep: 0.045, folds: 7, sleeve: 'plain', neck: 'collar', weave: 'plain', buttons: 2, patch: false, shoe: 'shoe', top: '#6b3f63', low: '#6b3f63', trim: 'mustard', wrap: 'bone', leather: 'wood', knob: '#e8b44a', hat: '#4d2f4c', band: 'mustard' },
   // three scoops of ice cream: bun, head, skirt. Her apron is where the sweets are
   '65-first': { build: { tall: 1.31, weight: 0.86, shoulders: 0.94, hips: 1.26, legs: 0.545, age: 71, stoop: 7, heads: 3.8 }, cut: 'bodice', hem: 0.84, flare: 1.42, deep: 0.1, folds: 11, sleeve: 'puff', neck: 'kerchief', apron: 'bib', pocket: 'sweets', weave: 'dots', weave2: 'flowers', buttons: 1, shoe: 'clog', top: 'mustard', low: 'teal', trim: 'mint', wrap: 'mint', leather: 'wood', knob: 'bone' },
   // the Radio Tower's operator: a comma in a long quilted coat, deep in a scarf, headphones round her neck
