@@ -7,6 +7,7 @@
  */
 import { dayOf } from './days'
 import { packLines, unpackLines, type Unpacked } from './pack'
+import { insideCard } from './postcard'
 import { findPlayer, learned, roster, type Player, type PlayerId, type Save } from './progress'
 
 export interface SaveFile {
@@ -42,6 +43,8 @@ export function download(file: SaveFile): void {
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
 }
 
+/** Every page begins with it, and no save does. */
+const LESS_THAN = 0x3c
 /** Far larger than six finished games. Anything bigger is a film picked by accident. */
 const LARGEST = 50_000_000
 
@@ -64,10 +67,11 @@ async function unpress(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   return new Blob(parts).text()
 }
 
-/** Read what somebody picked as their save. It can be any file at all. */
+/** Read what somebody picked as their save. It can be a postcard (postcard.ts), and it can be any file at all. */
 export async function readFile(file: Blob): Promise<Unpacked> {
   if (file.size > LARGEST) return { kind: 'foreign' }
-  const bytes = new Uint8Array(await file.arrayBuffer())
+  let bytes = new Uint8Array(await file.arrayBuffer())
+  if (bytes[0] === LESS_THAN) bytes = insideCard(new TextDecoder().decode(bytes)) ?? bytes
   const pressed = bytes[0] === 0x1f && bytes[1] === 0x8b
   return unpackLines(pressed ? await unpress(bytes) : new TextDecoder().decode(bytes))
 }
