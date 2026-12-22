@@ -17,7 +17,7 @@ import { Lens, type Frame } from '../shot'
 import { FACADE, yawAt, type Lot } from '../strip'
 import type { World } from '../world'
 import { Scales } from './scales'
-import { heap, piece, type Act, type SiteDef, type Thing } from './site'
+import { heap, piece, type Act, type Kept, type SiteDef, type Thing } from './site'
 
 /** the cage: its middle, how wide it is inside, where the dome begins, how high that goes */
 const Z = -2.1, R = 2.62, DOME = 6.3, RISE = 2.85, DOOR = 41
@@ -76,7 +76,7 @@ function draw(k: Kit): void {
   for (const [i, [x, z, y]] of ([[-2.78, 0.6, 0.3], [-2.5, 0.72, 0.36], [-2.62, 0.5, 0.44]] as const).entries()) add('pillow-' + i, pillow([x, y, z], 40 * i)); for (let i = 0; i < 9; i++) add('biscuit', biscuit([2.62 + Math.sin(i * 2.4) * 0.13, 0.44 + i * 0.022, 0.62 + Math.cos(i * 2.4) * 0.13]))
   m.pieces(list, RULES)
   m.under(0, 0.0, Z, 6.6, 6.6); m.under(-2.62, 0, 0.62, 1.1, 1); m.under(2.62, 0, 0.62, 0.9, 0.8); m.under(0, 0.41, PIVOT[2], 1.7, 1.5); m.foot('moss', [-2.6, 0, Z + 1.72], [-1.2, 0, Z + 2.87]); m.foot('dirt', [1.2, 0, Z + 2.87], [2.6, 0, Z + 1.72])
-  k.lamp(0, 9.62, Z, 5.2, 1.3); k.lamp(-1.72, 4.62, 0.12, 4.2, 0.8); k.lamp(1.72, 4.62, 0.12, 4.2, 0.8); k.lamp(0, 5.5, 0.5, 4.6, 0)
+  k.lamp(0, 9.62, Z, 5.2, 1.3); k.lamp(-1.72, 4.62, 0.12, 4.2, 0.8); k.lamp(1.72, 4.62, 0.12, 4.2, 0.8); k.lamp(0, 4.9, 2.3, 5.4, 0)
   for (const s of [1, -1]) m.glow(1.72 * s, 4.62, 0.12, 0.42); m.glow(0, 9.62, Z, 0.8)
   k.n.veils.push(...m.veils)
   for (const q of [0, 6, 12]) { const a = angle(q) * DEG; const r = (RING + 0.05 + RIM) / 2; k.words(Math.sin(a) * r, PIVOT[1] - Math.cos(a) * r - 0.075, PIVOT[2] + 0.182, String(q), 0.15, { mat: 'plum', dark: 'cloth' }) }
@@ -109,12 +109,16 @@ class Admiral implements Thing {
   readonly voice = 'owner' as const
   readonly plays = [{ name: 'biscuits', label: 'Eat a biscuit', x: 2.7 }]
   private scales = new Scales(ARM, LOW, HEAVY, CHAIN)
-  private beam: Group; private pans: [Group, Group]; private heaps: [ReturnType<typeof heap>, ReturnType<typeof heap>]; private bird: Parrot; private place: Group; private home: Bone
+  private beam!: Group; private pans!: [Group, Group]; private heaps!: [ReturnType<typeof heap>, ReturnType<typeof heap>]; private bird!: Parrot; private place: Group; private home: Bone
   /** what there should be, what lies there, what is in the air */
-  private want: [number, number] = [0, 0]; private there: [number, number] = [0, 0]; private air: Fly[] = []; private pool: [Group[], Group[]] = [[], []]; private next = 0; private rain = false; private throws = 0
+  private want: [number, number] = [0, 0]; private there: [number, number] = [0, 0]; private air: Fly[] = []; private pool: [Group[], Group[]] = [[], []]; private wait = 0; private rain = false; private throws = 0
   constructor(private w: World, private l: Lot, private i: number) {
     this.place = new Group(); this.place.position.set(...w.out(l, 0, 0, 0)); this.place.rotation.y = yawAt(l.s); this.mesh.add(this.place)
-    const put = (m: Mesh, g = new Group()): Group => { g.add(m); this.place.add(g); return g }
+    this.home = [l.tx, 0, -l.tz, l.x + l.tz * FACADE, 0, 1, 0, l.y, l.tz, 0, l.tx, l.z - l.tx * FACADE]
+  }
+  /** Beam, pans, heaps and bird are drawn one after the other, so no picture waits for all of them */
+  *rise(): Generator<void, this> {
+    const { w, i } = this, put = (m: Mesh, g = new Group()): Group => { g.add(m); this.place.add(g); return g }
     this.beam = put(piece(w, i, 7, m => m.pieces([
       { name: 'wood', S: slab(plane([0, 0, 1], 0), [[-ARM - 0.05, -0.02], [-0.5, -0.12], [0, -0.17], [0.5, -0.12], [ARM + 0.05, -0.02], [ARM + 0.05, 0.075], [0.5, 0.1], [0, 0.14], [-0.5, 0.1], [-ARM - 0.05, 0.075]], -0.06, 0.06, 0.02) },
       ...[-1, 1].flatMap(s => [{ name: 'brass', S: rod([[s * (ARM - 0.1), 0.03, 0], [s * (ARM + 0.12), 0.03, 0]], 0.092, 8) }, { name: 'iron-hook', S: rod([[s * ARM, -0.03, 0], [s * ARM, -0.12, 0.02], [s * (ARM + 0.03), -0.16, 0.03], [s * ARM, -0.2, 0.02], [s * (ARM - 0.04), -0.16, 0]], 0.02, 6) }]),
@@ -123,21 +127,20 @@ class Admiral implements Thing {
       // the needle hangs in front of the column
       { name: 'tip-needle', S: rod([[0, 0.02, 0.27], [0, -1, 0.27]], 0.03, 7) }, { name: 'brass-hub', S: bolt([0, 0, 0.21], [0, 0, 1], 0.1) }, { name: 'tip', S: slab(plane([0, 0, 1], 0.27), [[0, -RING], [0.08, -1.02], [0, -0.93], [-0.08, -1.02]], -0.015, 0.03, 0.008) },
     ], RULES)))
-    this.beam.position.set(...PIVOT)
-    this.pans = [0, 1].map(s => put(piece(w, i, 11 + s, m => m.pieces([
+    this.beam.position.set(...PIVOT); yield
+    const pan = (s: number): Group => put(piece(w, i, 11 + s, m => m.pieces([
       ...[90, 210, 330].map(a => ({ name: 'rope', S: cord([[0, -0.2, 0], [Math.cos(a * DEG) * 0.26, -0.2 - CHAIN * 0.48, Math.sin(a * DEG) * 0.26], [Math.cos(a * DEG) * 0.52, -CHAIN - 0.12, Math.sin(a * DEG) * 0.52]], 0.017, { sides: 5 }) })), { name: 'brass-ring', S: lathe([[0.0, -0.27], [0.05, -0.25], [0.055, -0.2], [0.03, -0.15], [0, -0.145]], 8) },
       { name: 'wood', S: lathe([[0.42, -CHAIN - 0.23], [0.55, -CHAIN - 0.21], [0.58, -CHAIN - 0.17], [0.57, -CHAIN - 0.12]], 18, 0, 0, 0, { capTop: true, capBottom: true }) }, { name: 'brass-band', S: lathe([[0.586, -CHAIN - 0.19], [0.586, -CHAIN - 0.145]], 18) },
-    ], RULES)))) as [Group, Group]
+    ], RULES)))
+    const left = pan(0); yield; this.pans = [left, pan(1)]; yield
     const one = (side: 0 | 1) => (m: Make, n: number): void => { const p = lies(side, n), c: V3 = [p[0], p[1] - CHAIN - 0.12, p[2]]; if (side) m.pieces([{ name: 'biscuit', S: biscuit(c, n * 37) }], RULES); else m.pieces([{ name: 'pillow-' + (n % 3), S: pillow(c, n * 47 + 20) }], RULES) }
-    this.heaps = [heap(w, i, MOST[0], one(0)), heap(w, i, MOST[1], one(1))]; this.pans.forEach((p, s) => p.add(this.heaps[s]!.mesh))
+    const a = heap(w, i, MOST[0], one(0)); yield; const b = heap(w, i, MOST[1], one(1)); yield; this.heaps = [a, b]; this.pans.forEach((p, s) => p.add(this.heaps[s]!.mesh))
     this.bird = new Parrot(w.ink, 63); this.mesh.add(this.bird.mesh)
-    this.home = [l.tx, 0, -l.tz, l.x + l.tz * FACADE, 0, 1, 0, l.y, l.tz, 0, l.tx, l.z - l.tx * FACADE]
-    this.night({ biscuits: 3, hours: 8, rain: false }, true)
+    this.night({ biscuits: 3, hours: 8, rain: false }, true); return this
   }
   lens(f: Frame): Lens {
-    // the scales and the four corners of their swing fill the free part of the picture. Pure numbers, so it fits every screen
-    // the pans and the bird fill the free part of the picture. Pure numbers, so it fits every screen
-    const turn = -9 * DEG, m = Math.min(f.h * 0.15, (f.x1 - f.x0) / 4.3), far = new Lens([0, 0, 0], turn, f.w, f.h), d = far.f / m, side = ((f.x0 + f.x1) / 2 - 8 - f.w / 2) / m, up = PIVOT[1] + 1.55 - (f.h * 0.475) / m
+    // the pans, the bird and his words over his head fill the free part of the picture. Pure numbers, so it fits every screen
+    const turn = -9 * DEG, m = Math.min(f.h * 0.125, (f.x1 - f.x0) / 4.3), far = new Lens([0, 0, 0], turn, f.w, f.h), d = far.f / m, side = ((f.x0 + f.x1) / 2 - 8 - f.w / 2) / m, up = PIVOT[1] + 2.6 - (f.h * 0.485) / m
     return new Lens([-far.out[0] * d - far.right[0] * side, up, PIVOT[2] - far.out[1] * d - far.right[1] * side], turn, f.w, f.h)
   }
   night(values: Record<string, Json>, now = false): void {
@@ -155,7 +158,7 @@ class Admiral implements Thing {
   async end(): Promise<void> { this.bird.hush() }
   speaks(up: boolean): void { this.bird.aside = up }
   mouth(): V3 { return this.bird.mouth() }
-  keep(): [V3, number, number, number][] { const h = this.bird.mouth(); return [[h, 0.34, 0.3, 0.95], [this.dial(), 0.5, 0.35, 0.3]] }
+  keep(): Kept[] { const h = this.bird.mouth(); return [[h, 0.34, 0.3, 0.95], [this.dial(), 1.0, 0.5, 0.42]] }
   private get moving(): boolean { return this.air.length > 0 || this.there.some((n, s) => n !== this.want[s]) || Math.abs(this.scales.speed) > 0.05 }
   private out(p: V3): V3 { return this.w.out(this.l, ...p) }
   private dial(): V3 { return this.out([0, PIVOT[1] - 1.3, PIVOT[2] + 0.3]) }
@@ -163,11 +166,11 @@ class Admiral implements Thing {
   private panAt(side: 0 | 1, up = 0, x = 0, z = 0): V3 { const h = this.hook(side), a = this.scales.swing[side] * (side ? 1 : -1); return this.out([h[0] + x + Math.sin(a) * CHAIN, h[1] - (CHAIN + 0.12) * Math.cos(a) + up, h[2] + z]) }
   /** the next one that is missing gets thrown in, the next one too many comes back out. Lale does it, from where the owner stands */
   private supply(dt: number): void {
-    this.next -= dt; if (this.next > 0) return
+    this.wait -= dt; if (this.wait > 0) return
     for (const side of [0, 1] as const) {
       const coming = this.air.filter(f => f.side === side && f.in).length, have = this.there[side] + coming, hand: V3 = [this.owner[0] + 0.25, 1.15, this.owner[2] - 0.2]
-      if (have < this.want[side]) { const n = have, p = lies(side, n); this.fly(side, this.out(hand), () => this.panAt(side, p[1], p[0], p[2]), true); this.next = 0.13; return }
-      if (this.there[side] > this.want[side] && !coming) { const n = --this.there[side], p = lies(side, n), from = this.panAt(side, p[1], p[0], p[2]); this.scales.take(side, side ? BISCUIT : PILLOW); this.heaps[side]!.show(n); this.fly(side, from, () => this.out(side ? [2.62, 0.5, 0.62] : [-2.62, 0.4, 0.62]), false); this.next = 0.09; return }
+      if (have < this.want[side]) { const n = have, p = lies(side, n); this.fly(side, this.out(hand), () => this.panAt(side, p[1], p[0], p[2]), true); this.wait = 0.13; return }
+      if (this.there[side] > this.want[side] && !coming) { const n = --this.there[side], p = lies(side, n), from = this.panAt(side, p[1], p[0], p[2]); this.scales.take(side, side ? BISCUIT : PILLOW); this.heaps[side]!.show(n); this.fly(side, from, () => this.out(side ? [2.62, 0.5, 0.62] : [-2.62, 0.4, 0.62]), false); this.wait = 0.09; return }
     }
   }
   private fly(side: 0 | 1, from: V3, to: () => V3, inwards: boolean): void {
@@ -203,5 +206,5 @@ class Admiral implements Thing {
 export default {
   who: { build: 'child', head: 'cap', extra: 'bag' },
   draw,
-  make: (w, l, i) => new Admiral(w, l, i),
+  make: (w, l, i) => new Admiral(w, l, i).rise(),
 } satisfies SiteDef

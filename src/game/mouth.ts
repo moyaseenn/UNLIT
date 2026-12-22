@@ -54,7 +54,7 @@ export function lamps(w: World, at: number): Rect[] {
   const out: Rect[] = [], l = w.kid.light
   for (let i = at - 1; i <= at + 1; i++) {
     const n = w.places[i]?.notes; if (!n) continue
-    for (const q of n.halos) out.push(around(w, q.p, 0.2 * q.size, 0.3 * q.size, 0.26 * q.size))
+    for (const q of n.halos) { const b = Math.min(1.1, q.size); out.push(around(w, q.p, 0.2 * b, 0.3 * b, 0.26 * b)) } // (a glow can be as big as a door, the lamp in it never is)
     for (const c of n.clear) { const p = c.map(q => w.project(q)), x = p.map(q => q.x), y = p.map(q => q.y); out.push({ x0: Math.min(...x), y0: Math.min(...y), x1: Math.max(...x), y1: Math.max(...y) }) }
   }
   for (const q of w.sign?.lamps ?? []) out.push(around(w, q.p, 0.1, 0.12, 0.05))
