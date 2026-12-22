@@ -66,7 +66,7 @@ export const place: Place = {
   owner: { name: 'Nura', look: { build: 'old', head: 'headscarf', extra: 'glasses' }, habit: 'ends everything she says with Over, like a radio' },
   idea: 'Make a sign say your words',
   part: { code: 'print("\\"SQUAWK!\\"")', says: 'Quote marks on the sign, because somebody else is talking.' },
-  arrive: 'Five dead bulbs and nobody to talk to. Over.',
+  arrive: 'The moths ate our words. No words, no light. Over.',
   lit: "Go to bed, she says. That's her. That's really her.",
   floors: [
     {

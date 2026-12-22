@@ -62,7 +62,7 @@ export function meet(g: Game, hung: Hung | null): Promise<boolean> {
       : 'I’m listening. As soon as the other one has typed your words, you’re both in.'
     if (how.textContent !== says) how.textContent = says
     box.classList.toggle('met', met)
-    what.textContent = typed.value.trim() ? 'Call them' : document.activeElement === who ? 'Next' : 'Go in, they can come later'
+    what.textContent = met ? 'Go in together' : typed.value.trim() ? 'Call them' : document.activeElement === who ? 'Next' : 'Go in, they can come later'
     write()
     // they're both here: a moment to read it, and in. Whoever's town is only on the other laptop waits until it's here, but never for long
     if (met && t.friendName) { if (!here) sound.stage('right'); if (!here || t.asking) here = performance.now() }
@@ -108,6 +108,7 @@ export function meet(g: Game, hung: Hung | null): Promise<boolean> {
   }
   const enter = (): void => {
     sound.play('enter')
+    if (t.state === 'together') { leave(true); return }
     if (!typed.value.trim()) { if (document.activeElement === who) { t.call(name()); typed.focus() } else leave(true); return }
     const words = readCode(typed.value)
     if (!words) { note = askAgain(typed.value); tell(); return }
@@ -128,7 +129,7 @@ export function meet(g: Game, hung: Hung | null): Promise<boolean> {
   for (const e of ['input', 'keyup', 'pointerup', 'focusin', 'scroll'] as const) box.addEventListener(e, () => { struck = performance.now(); tell() }, true)
   // every letter written on this paper is heard, as on the sign
   box.addEventListener('input', e => { const { data, inputType } = e as InputEvent; if (inputType?.startsWith('delete')) sound.play('erase'); else if (data) sound.play(data.endsWith(' ') ? 'space' : 'key', { key: data.slice(-1) }) })
-  el('.go').addEventListener('click', () => { sound.unlock(); if (typed.value.trim()) enter(); else leave(true) })
+  el('.go').addEventListener('click', () => { sound.unlock(); if (typed.value.trim() || t.state === 'together') enter(); else leave(true) })
   el('.back').addEventListener('click', () => leave(false))
   return new Promise(ok => { done = ok })
 }

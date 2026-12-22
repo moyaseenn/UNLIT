@@ -57,6 +57,12 @@ export class House {
   private readonly how: { tilt: number; belly: number; sag: number }
   /** whatever looks like a ledge and isn't one of the four in lot.ts: from x to x at height y */
   readonly holds: [number, number, number][] = []
+  /** Is this house drawn the other way round? People always stand to the left of a door as one sees it, so its knob has to be on the right of it, or it sits right on somebody's nose. */
+  mirrored = false
+  /** where a window is: from x, to x, from y, to y. A nail that would sit in the middle of a pane stays away (build.ts, plates) */
+  readonly holes: [number, number, number, number][] = []
+  /** what can only be drawn when all windows are there */
+  readonly after: (() => void)[] = []
   /** what stands out so far that nobody gets past behind it: from x, to x, from y, to y */
   bars: [number, number, number, number][] = []
   /** lean in degrees, belly: how many metres the walls stand further out halfway up (minus: narrower), sag: how far the floors hang through in the middle */
@@ -142,7 +148,7 @@ export class House {
   }
   /** x is its middle, y its sill. kind: square, arch, round. z is the wall. */
   window(x: number, y: number, w: number, h: number, o: { z?: number; kind?: 'square' | 'arch' | 'round'; bars?: 'cross' | 'grid' | 'none' | 'tall'; wood?: string; sill?: boolean; shut?: string; inside?: (string | [string, V2[]])[]; box?: boolean; lamp?: number | false; fat?: number; still?: boolean } = {}): this {
-    const z = o.z ?? 0, kind = o.kind ?? 'square', mat = o.wood ?? this.pal.wood2 ?? this.pal.wood, r = this.r, f = o.fat ?? 0.2, still = o.still
+    const z = o.z ?? 0, kind = o.kind ?? 'square', mat = o.wood ?? this.pal.wood2 ?? this.pal.wood, r = this.r, f = o.fat ?? 0.2, still = o.still; this.holes.push([x - w / 2, x + w / 2, y, y + h])
     const things = (o.inside ?? []).flatMap((q): [string, V2[]][] => (typeof q === 'string' ? (kind === 'round' ? thing(q, x, y + w * 0.16, w * 0.72, w * 0.72) : thing(q, x, y, w, h * (kind === 'arch' ? 0.88 : 1))) : [[q[0], q[1].map(([a, b]): V2 => [a + x, b + y])]]))
     if (kind === 'round') {
       const R = w / 2, cy = y + R, n = R > 0.8 ? 5 : 4, a0 = r.f(0, 70)
@@ -191,14 +197,15 @@ export class House {
       for (let i = 0; i < 4; i++) { const xa = x - R * 0.93 + (i * R * 1.86) / 4 + 0.01, xb = x - R * 0.93 + ((i + 1) * R * 1.86) / 4 - 0.01, q = (t: number) => Math.sqrt(Math.max(0, 1 - ((t - x) / (R * 0.99)) ** 2)) * R * 0.99, ys = [xa, mix(xa, xb, 0.5), xb]; this.put([`${mat} board`, { wear: 0.8, lines: 0.4, ink: 1.1 }], cut([...ys.map((t): V2 => [t, cy - q(t)]), ...ys.reverse().map((t): V2 => [t, cy + q(t)])], z, z + 0.08 + r.f(0, 0.02), 0.02, 90), { crease: 38, name: 'leaf' }) }
       const a0 = r.f(10, 60); for (let i = 0; i < 5; i++) this.put([`${wd} planks`, { ...WOOD, ink: 1.9 }], ring(FACE, x, cy, R - 0.06, R + g, z - 0.05, z + 0.3 + r.s(0.02), a0 + i * 72 + 0.6, a0 + (i + 1) * 72 - 0.6, 5, { bevel: 0.055, end: 0.01 }), { crease: 40, name: 'ring' })
       this.put([`${this.pal.glass ?? 'glass'} skin`, { lines: 0, ink: 1.2 }], cut(oval(x, cy + R * 0.38, R * 0.3, R * 0.3, 14), z + 0.08, z + 0.13, 0.01), { name: 'pane' }); peep(x, cy + R * 0.38, R * 0.3, R * 0.3, 1)
-      this.put(['brass metal', { wear: 0.3, ink: 1.3 }], bolt([x + R * 0.42, cy - 0.1, z + 0.12], Z, 0.09, 0.09, 10), { name: 'knob' })
+      this.put(['brass metal', { wear: 0.3, ink: 1.3 }], bolt([x + (this.mirrored ? -1 : 1) * R * 0.42, cy - 0.1, z + 0.12], Z, 0.09, 0.09, 10), { name: 'knob' })
     } else {
       this.put(['soot plain', { ink: 0 }], cut([[a, base], [b, base], [b, base + h], [a, base + h]], z - 0.04, z + 0.01, 0), { name: 'thing' })
       const n = 4, U = (t: number) => (rise ? sp + Math.sqrt(Math.max(0, 1 - ((t - x) / (w / 2)) ** 2)) * rise : base + h)
       for (let i = 0; i < n; i++) { const xa = a + (w * i) / n + 0.008, xb = a + (w * (i + 1)) / n - 0.008, m = (xa + xb) / 2; this.put([`${mat} board`, { wear: 0.9, lines: 0.4, ink: 1.1 }], cut([[xa, base + 0.03], [xb, base + 0.03], [xb, U(xb)], [m, U(m)], [xa, U(xa)]], z, z + 0.08 + r.f(0, 0.02), 0.018, 90), { crease: 38, name: 'leaf' }) }
-      for (const q of [0.24, 0.72]) this.put(['iron metal', { wear: 0.4, lines: 0.4, ink: 1.1 }], loaf(FACE, [[a + 0.02, base + h * q - 0.05], [a + w * 0.62, base + h * q - 0.028], [a + w * 0.7, base + h * q], [a + w * 0.62, base + h * q + 0.028], [a + 0.02, base + h * q + 0.05]], z + 0.08, z + 0.125, 0.015, { steps: 1 }), { name: 'hinge' })
+      const side = (l: V2[]): V2[] => (this.mirrored ? l.map(([p, v]): V2 => [2 * x - p, v]).reverse() : l)
+      for (const q of [0.24, 0.72]) this.put(['iron metal', { wear: 0.4, lines: 0.4, ink: 1.1 }], loaf(FACE, side([[a + 0.02, base + h * q - 0.05], [a + w * 0.62, base + h * q - 0.028], [a + w * 0.7, base + h * q], [a + w * 0.62, base + h * q + 0.028], [a + 0.02, base + h * q + 0.05]]), z + 0.08, z + 0.125, 0.015, { steps: 1 }), { name: 'hinge' })
       this.put([`${this.pal.glass ?? 'glass'} skin`, { lines: 0, ink: 1.2 }], cut(rise ? oval(x, sp + rise * 0.25, w * 0.2, w * 0.2, 12) : [[x - w * 0.27, base + h * 0.8], [x + w * 0.27, base + h * 0.8], [x + w * 0.27, base + h * 0.93], [x - w * 0.27, base + h * 0.93]], z + 0.08, z + 0.13, 0.01), { name: 'pane' }); if (rise) peep(x, sp + rise * 0.25, w * 0.2, w * 0.2, 1); else peep(x, base + h * 0.865, w * 0.27, h * 0.065, 2)
-      this.put(['brass metal', { wear: 0.3, ink: 1.3 }], bolt([b - 0.17, base + h * 0.46, z + 0.1], Z, 0.075, 0.08, 8), { name: 'knob' })
+      this.put(['brass metal', { wear: 0.3, ink: 1.3 }], bolt([this.mirrored ? a + 0.17 : b - 0.17, base + h * 0.46, z + 0.1], Z, 0.075, 0.08, 8), { name: 'knob' })
       if (kind === 'half') this.timber([a - 0.02, base + h * 0.5], [b + 0.02, base + h * 0.5], { z: z + 0.2, w: 0.15, d: 0.18, mat: wd, ink: 1.2, n: 1 })
       for (const k of [-1, 1]) this.timber([x + k * (w / 2 + g * 0.45), 0.02], [x + k * (w / 2 + g * 0.45), sp + (rise ? 0.05 : 0.04)], { z: z + 0.26, w: g, d: 0.34, mat: wd, ink: 1.8, n: 2 })
       if (rise) for (let i = 0; i < 3; i++) this.put([`${wd} planks`, { ...WOOD, ink: 1.8 }], ring(FACE, x, sp, w / 2 - 0.02, w / 2 + g, z - 0.05, z + 0.28 + r.s(0.02), -90 + i * 60 + 0.6, -30 + i * 60 - 0.6, 4, { bevel: 0.05, end: 0.01 }), { crease: 40, name: 'ring' })
