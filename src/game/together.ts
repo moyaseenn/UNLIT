@@ -15,7 +15,7 @@ import { CITY, streetId } from '../play/streets'
 import { ISLANDS } from '../world/islands'
 import type { Shape } from '../world/shape'
 import type { Ledge } from '../move/body'
-import { sheet } from '../stage/paper'
+import { hanging, peg, rope, sheet } from '../stage/paper'
 import { both, sig, type Coat } from './both'
 import { Friend, whoIn, type Room, type Spot } from './friend'
 import type { Game } from './game'
@@ -48,7 +48,7 @@ const inside = (name: string): string => (name.startsWith('The ') ? `the ${name.
 const called = (p: Peer): string => (p.name === 'friend' ? 'Your friend' : p.name)
 
 /** A piece of paper on the glass: the svg is the sheet, the b holds the words. */
-interface Paper { el: HTMLElement; says: string }
+interface Paper { el: HTMLElement; says: string; /** the size it was last drawn in */ drawn?: string }
 const paper = (): Paper => { const el = document.createElement('div'); el.className = 'flag'; el.innerHTML = '<svg></svg><b></b>'; return { el, says: '' } }
 
 export class Together {
@@ -91,7 +91,7 @@ export class Together {
   private shared = 0
 
   constructor(private g: Game) {
-    this.news.className = 'news'; this.news.innerHTML = '<svg></svg><b></b>'; this.slip.className = 'words-slip'; this.slip.innerHTML = '<b></b><span></span>'; g.hints.el.append(this.flag.el, this.tag.el, this.news, this.slip)
+    this.news.className = 'news'; this.news.innerHTML = '<svg></svg><b></b>'; this.slip.className = 'words-slip'; this.slip.innerHTML = '<svg></svg><b></b><span></span>'; g.hints.el.append(this.flag.el, this.tag.el, this.news, this.slip)
     g.each(dt => this.step(dt))
   }
   /** what this window called itself and its room the last time */
@@ -263,7 +263,7 @@ export class Together {
     return ledge
   }
 
-  /** A paper on a wire, `tall` meters above a place in the street: the name over their hood, the word on the lift. When the place is further along the street the paper hangs at the edge of the picture and says which way. */
+  /** A paper on a thin stick, `tall` meters above a place in the street: the name over their hood, the word on the lift. When the place is further along the street the paper hangs on a rope at the edge of the picture and says which way. */
   private hang(note: Paper, at: [number, number, number] | null | undefined, tall: number, says: string): void {
     const { el } = note, w = this.g.world, from = at && w.project(at), over = at && w.project([at[0], at[1] + tall, at[2]])
     // far away, when the camera has gone out over the water, nobody can read a paper
@@ -272,7 +272,10 @@ export class Together {
     if (note.says !== now) { note.says = now; text.textContent = now }
     const wide = text.offsetWidth, high = text.offsetHeight, edge = innerHeight * 0.02, x = Math.max(edge, Math.min(innerWidth - wide - edge, over.x - wide / 2)), y = Math.max(edge, Math.min(over.y - high, out ? innerHeight * 0.4 : Infinity)), line = Math.max(2, high * 0.07)
     el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
-    svg.innerHTML = (out ? '' : `<path d="M${(from.x - x).toFixed(1)} ${(from.y - y).toFixed(1)}L${(over.x - x).toFixed(1)} ${(high * 0.5).toFixed(1)}" stroke="#120a2a" stroke-width="${(line * 1.6).toFixed(1)}" stroke-linecap="round" fill="none"/>`) + sheet(wide, high, 23, '', line)
+    // the paper stays the same as long as its words do, and only the stick is drawn anew when somebody walks
+    const drawn = `${wide} ${high} ${out && 1}`
+    if (note.drawn !== drawn) { note.drawn = drawn; svg.innerHTML = (out ? rope(wide / 2, -innerHeight, high * 0.2, line * 2.2) : [['#120a2a', 2.4], ['#a8764a', 1.1]].map(([ink, fat]) => `<path stroke="${ink}" stroke-width="${(line * Number(fat)).toFixed(1)}" stroke-linecap="round" fill="none"/>`).join('')) + sheet(wide, high, 23, '', line) + (out ? peg(wide / 2, high * 0.12) : '') }
+    if (!out) for (const p of [...svg.children].slice(0, 2)) p.setAttribute('d', `M${(from.x - x).toFixed(1)} ${(from.y - y).toFixed(1)}L${(over.x - x).toFixed(1)} ${(high * 0.5).toFixed(1)}`)
   }
 
   /** Until somebody is there our words hang in the corner of the sky, to be read out again. */
@@ -280,9 +283,11 @@ export class Together {
     const { link, g } = this, on = !!link && !this.peer && !g.busy && !g.scene, own = [...this.rooms.keys()][0]
     this.slip.classList.toggle('on', on); if (!on || !own) return
     const words = own.replaceAll('-', ' '), t = this.trouble, says = t === 'offline' ? 'no internet, I keep trying' : t === 'blocked' ? 'try the same phone hotspot' : t === 'version' ? 'you need the same UNLIT file' : 'read this to the other one'
-    const [b, span] = this.slip.children as unknown as [HTMLElement, HTMLElement]
+    const [svg, b, span] = this.slip.children as unknown as [Element, HTMLElement, HTMLElement]
     if (b.textContent !== words) b.textContent = words
     if (span.textContent !== says) span.textContent = says
+    const wide = this.slip.offsetWidth, high = this.slip.offsetHeight, drawn = `${wide} ${high}`; if (this.slip.dataset.drawn === drawn) return
+    this.slip.dataset.drawn = drawn; svg.innerHTML = hanging(wide, high, 37, innerHeight * 0.0062)
   }
 
   // ---------------------------------------------------------------- a line of news at the top of the sky
@@ -304,7 +309,6 @@ export class Together {
     const words = document.createRange(); words.selectNodeContents(text); const rows = [...words.getClientRects()]
     if (rows.length > 1) text.style.width = `${Math.ceil(Math.max(...rows.map(r => r.width))) + 1}px`
     // it comes down from above the picture on two cords, like the washing
-    const wide = text.offsetWidth, high = text.offsetHeight, thick = Math.max(2, high * 0.07), cord = (x: number): string => `<path d="M${x.toFixed(1)} ${-innerHeight * 0.2}V${(high * 0.2).toFixed(1)}" stroke="#120a2a" stroke-width="${thick.toFixed(1)}" fill="none"/>`
-    this.news.firstElementChild!.innerHTML = cord(wide * 0.09) + cord(wide * 0.91) + sheet(wide, high, 31 + line.length, 'b', thick); this.news.classList.add('on'); this.reading = { left: Math.max(4.4, 1.6 + line.length / 15), holds }
+    this.news.firstElementChild!.innerHTML = hanging(text.offsetWidth, text.offsetHeight, 31 + line.length, innerHeight * 0.0056); this.news.classList.add('on'); this.reading = { left: Math.max(4.4, 1.6 + line.length / 15), holds }
   }
 }
