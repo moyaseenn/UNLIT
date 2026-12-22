@@ -31,7 +31,7 @@ export class Doorstep {
   /** whoever has just got their last light. Nobody sends them anywhere until you've gone */
   private happy: Folk | null = null
 
-  constructor(private g: Game) { g.each(() => this.step()); g.world.climbs = (i, climb) => this.goes(i, climb) }
+  constructor(private g: Game) { g.each(dt => this.step(dt)); g.world.climbs = (i, climb) => this.goes(i, climb) }
   /** The other player has lit something here: whoever lives there walks and climbs to the next floor for us too. */
   private goes(i: number, climb: Climb): boolean {
     const { g } = this, w = g.world, o = w.places[i]!.owner!, l = w.lot(i), [x, y] = spots(climb, w.island.lots[i]!.flip).owner, end = { x: l.s + x, y: l.y + y }
@@ -70,15 +70,19 @@ export class Doorstep {
   /** Somebody comes back to a game they know, or out of a program they haven't finished. Whoever has opened a door by then needs no call. */
   async back(): Promise<void> { await this.g.wait(1.4); if (!this.g.scene && !this.g.busy && this.g.guide.at < 0) this.call() }
 
-  /** Whoever you come near looks up and says hello, once. */
-  private step(): void {
+  /** who is saying hello right now, and for how long you've been standing near somebody new */
+  private hello: Folk | null = null; private beside = 0
+  /** Whoever you come near looks up and says hello, once. Not to somebody who only falls or runs past, and nobody talks on behind your back. */
+  private step(dt: number): void {
     const { g } = this, w = g.world; w.closer = g.busy || g.scene ? 0 : this.two ? 1 : g.guide.climbs ? 0.8 : g.hints.box('door') ? 1 : 0 // two who talk are worth a closer look
     if (g.busy || g.scene || !w.island) return
-    const i = w.island.strip.lotAt(w.body.x).i, o = w.places[i]?.owner; if (!o || !this.dark(i)) return
-    const id = w.island.lots[i]!.id, b = w.body
-    if (this.greeted.has(id) || !b.on || Math.abs(o.along - b.x) > NEAR || Math.abs(o.at.y - b.y) > 2.5 || (g.guide.talk.on && g.guide.talk.on !== o)) return
+    const b = w.body, { hello } = this
+    if (hello && g.guide.talk.on !== hello) this.hello = null; else if (hello && (Math.abs(hello.along - b.x) > NEAR + 2.5 || Math.abs(hello.at.y - b.y) > 3)) { g.guide.talk.hide(); this.hello = null }
+    const i = w.island.strip.lotAt(w.body.x).i, o = w.places[i]?.owner; if (!o || !this.dark(i)) { this.beside = 0; return }
+    const id = w.island.lots[i]!.id, near = !!b.on && Math.abs(o.along - b.x) < NEAR && Math.abs(o.at.y - b.y) < 2.5; this.beside = near ? this.beside + dt : 0
+    if (this.greeted.has(id) || this.beside < 0.3 || (g.guide.talk.on && g.guide.talk.on !== o)) return
     this.greeted.add(id); if (g.book.mine(id) > 0) return // they know you by now
-    g.guide.says(o, places.get(id)!.arrive)
+    this.hello = o; g.guide.says(o, places.get(id)!.arrive)
   }
 
   /** The last light of a house is on. Nobody's hands are tied: whoever runs off takes the picture along. */
