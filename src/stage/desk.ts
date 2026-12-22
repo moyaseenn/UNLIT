@@ -110,6 +110,8 @@ export abstract class Desk {
     host.sound('moth')
     stage.flame.mood = said.line && !said.file ? 'wrong' : 'wide'
     const spot = said.line && said.span ? stage.editor.box(said.line, said.span[0] - 1, said.span[1] - 1) : null
+    if (stage.whole) await this.s.rest(700, false) // the moth sits there for a moment, and then Glim goes down to say it
+    await this.s.stoop()
     if (spot) stage.flame.look((spot.x0 + spot.x1) / 2, (spot.y0 + spot.y1) / 2)
     // Nothing could be said that needs only what was shown so far? Then N.'s first note helps on.
     const note = said.more || said.story ? undefined : readOut(this.s.spec.scrap?.notes[0])

@@ -39,6 +39,8 @@ import { Pen, Sink, SIZES, wedges, type V3 } from './pen'
 import { Folk, type Colours, type Holds } from './people'
 import { Follow, Glide, view, type Spot, type View } from './follow'
 import { easel as easelOf, shotOf, spots, type Frame, type Lens, type ShotKind } from './shot'
+import { sites } from './sites'
+import type { Thing } from './sites/site'
 import { Sky } from './sky'
 import { FACADE, useStrip, yawAt, type Lot } from './strip'
 import { Raid, Theft, type Swarm } from './swarm'
@@ -88,6 +90,8 @@ class Place {
   gulls: Gulls | null = null
   /** the gull and the cat of the Radio Tower */
   animals: TowerAnimals | null = null
+  /** the big thing on a building site (world/sites) */
+  thing: Thing | null = null
   lift: Lift | null = null
   /** the letters of every sign on this place, which can be stolen */
   letters: Theft | null = null
@@ -114,6 +118,8 @@ class Place {
       if (q.id === '65-strings' && w.paint) { this.animals = new TowerAnimals(ink, [l.tx, 0, -l.tz, l.x + l.tz * FACADE, 0, 1, 0, l.y, l.tz, 0, l.tx, l.z - l.tx * FACADE], i); this.group.add(this.animals.mesh) }
       this.owner = w.person(cast.get(q.id)?.owner.look ?? { build: 'small', head: 'cap' }, 11 + i * 3); this.owner.zone = i
     }
+    const site = q.kind === 'site' && w.paint ? sites[q.id] : undefined
+    if (site) { this.thing = site.make(w, l, i); this.group.add(this.thing.mesh); this.owner = w.person(site.who, 11 + i * 3); this.owner.zone = i }
     const set = q.kind === 'set' ? island.sets?.[q.id] : undefined
     if (set) {
       const pos = (x: number, y: number, z: number): V3 => w.out(l, x, y, z)
@@ -248,7 +254,7 @@ export class World {
     this.island = island; useStrip(island.strip)
     for (const o of [...this.town.children]) o.removeFromParent()
     for (const f of this.folk) f.dispose(); this.folk.length = 0
-    for (const p of this.places) { p?.gulls?.dispose(); p?.animals?.dispose() }
+    for (const p of this.places) { p?.gulls?.dispose(); p?.animals?.dispose(); p?.thing?.dispose() }
     this.places = island.lots.map(() => null); this.answers.clear(); this.near.clear(); this.wave = null
     this.glows = island.lots.map(() => ({ level: 0, top: 0, at: 0, heat: 0 }))
     const lots = island.strip.lots
@@ -631,6 +637,7 @@ export class World {
   /** What an owner does with themselves: shiver in the dark, call you over, watch you work, and get back to it once the light is on. */
   private keeper(p: Place, level: number, dt: number): void {
     if ((this.alarms.get(p.i) ?? 0) > this.clock) { p.owner!.pose = 'startle'; return }
+    if (p.thing) return p.thing.keeper(p.owner!, { near: Math.abs(this.lot(p.i).s - this.body.x) < 9, writing: this.shot.k === 'stage' && this.shot.lot === p.i, level })
     const o = p.owner!, l = this.lot(p.i), flip = this.island.lots[p.i]!.flip, near = Math.abs(l.s - this.body.x) < 9, s = this.shot, here = s.k === 'stage' && s.lot === p.i && !s.lens
     // they wait where the picture of the next program wants them (shot.ts), so nobody has to jump when it opens
     const climb = here ? s.climb : (Math.min(3, level === 5 ? 0 : level) as Climb), [x, y, z] = spots(climb, flip).owner, b = boardOf(climb, flip), shown = here && s.view === 'house'
@@ -680,6 +687,7 @@ export class World {
     const c = this.now.look
     for (const p of this.places) if (p?.gulls && p.group.visible) { if (p.gulls.update(dt, this.kid.light, this.camera, this.level(p.i) > 0)) this.scared = true }
     for (const p of this.places) if (p?.animals && p.group.visible) p.animals.update({ dt, top: this.glows[p.i]!.top, level: this.level(p.i), camera: this.camera, who: this.kid.light })
+    for (const p of this.places) if (p?.thing && p.group.visible) p.thing.update(dt, { camera: this.camera, clock: this.clock, level: this.level(p.i), writing: this.shot.k === 'stage' && this.shot.lot === p.i })
     for (const f of this.folk) { const far = Math.hypot(f.at.x - c.x, f.at.z - c.z); f.mesh.visible = f.seen(far, this.camera); if (f.mesh.visible) { f.update(dt); f.light(this.clock, this.camera) } }
     this.bones.send()
   }
