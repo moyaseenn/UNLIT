@@ -20,9 +20,10 @@ await Glyphs.ready()
 const canvas = document.getElementById('view') as HTMLCanvasElement, ink = new Ink(canvas); ink.painted = true; ink.setLevel(5); ink.setPaint(await loadPaint(ink.gl, strips, 1))
 const w = { paint: { solid: ink.paintMaterial(), marks: ink.paintMaterial({ mark: true }) }, ink } as unknown as World
 const RULES: Record<string, Rule> = {
-  click: ['#f0b56c board', { wear: 0.5, lines: 0.7, ink: 1.5 }], part: ['#8a5230 board', { wear: 0.55, lines: 0.7, ink: 1.6 }], nail: ['iron metal', { wear: 0.35, lines: 0, ink: 1.1 }],
+  click: ['#ffb474 board', { wear: 0.4, lines: 0.5, ink: 1.5 }], part: ['#8a5230 board', { wear: 0.55, lines: 0.7, ink: 1.6 }], nail: ['iron metal', { wear: 0.35, lines: 0, ink: 1.1 }],
 }
 interface Board { name: string; text: string; kind: 'click' | 'part' }
+const only = new URLSearchParams(location.search).get('only')?.split(',') // ?only=play-it,whats-done paints just these
 const boards: Board[] = [
   { name: 'play-it', text: 'Play it', kind: 'click' }, { name: 'how-we-play', text: 'How we play', kind: 'click' }, { name: 'whats-done', text: 'What’s done', kind: 'click' },
   { name: 'how-you-play', text: 'How you play', kind: 'part' }, { name: 'two-of-you', text: 'Two of you', kind: 'part' }, { name: 'big-programs', text: 'The big programs', kind: 'part' },
@@ -31,9 +32,10 @@ const boards: Board[] = [
 for (const z of ink.zones) z.set(0, 0, 0, 1e4); for (const s of ink.spans) s.set(-1e6, 1e6, 1e4, 0)
 const all = document.getElementById('all')!, made: Record<string, HTMLCanvasElement> = {}
 /** the three one can click hang side by side, so they're all as wide as the longest of them */
-const BIG = Math.max(...boards.filter(b => b.kind === 'click').map(b => ink.glyphs.width(b.text, 'voice') * 0.74)) + 1.7
+const BIG = Math.max(...boards.filter(b => b.kind === 'click').map(b => ink.glyphs.width(b.text, 'voice') * 0.86)) + 1.5
 for (const [k, b] of boards.entries()) {
-  const face: Face = b.kind === 'click' ? 'voice' : 'sign', size = b.kind === 'click' ? 0.74 : 0.78, tight = b.kind === 'click' ? 1 : 1.02
+  if (only && !only.includes(b.name)) continue
+  const face: Face = b.kind === 'click' ? 'voice' : 'sign', size = b.kind === 'click' ? 0.86 : 0.78, tight = b.kind === 'click' ? 1 : 1.02
   const long = ink.glyphs.width(b.text, face) * size * tight, half = (b.kind === 'click' ? BIG : long + 1.7) / 2, high = 1.32, g = new Group(), dots = 176
   prop(w, g, 21 + k * 7, RULES, put => {
     const n = Math.max(5, Math.round(half * 1.6)), line = Array.from({ length: n + 1 }, (_, i): V3 => [-half + (2 * half * i) / n, 0.012 * Math.sin(i * 1.7 + k), 0])
