@@ -37,8 +37,12 @@ const effects: Record<EffectName, readonly [goal: number, ...ways: EffectOptions
   uiMove: [-36, { n: 2 }], uiPick: [-31, {}], uiBack: [-33, {}], dial: [-32, { n: 4 }], page: [-31, {}], tick: [-34, {}], wave: [-27, {}],
   win: [-17, {}], lose: [-21, {}], bell: [-25, { hour: 1 }, { hour: 3 }], purr: [-34, {}], note: [-28, { n: 1 }, { n: 8 }, { n: 15 }],
 }
-/** Seconds until the next one, for those that ring longer than the rest. */
-const long: Partial<Record<EffectName, number>> = { beacon: 9, roar: 8, bell: 10, tram: 9, lift: 7, ferry: 9, win: 7, lose: 8, gold: 6, floor: 6, eye: 5, beam: 6, purr: 6 }
+/**
+ * Seconds until the next one, for those that ring longer than the rest. Deepwick lies in a valley
+ * and Starwick on a mountain: a wing beat takes six seconds to die away there, 12 dB a second and
+ * without a step. Cut off sooner, the room of one sound looks like a hard edge on the next.
+ */
+const long: Partial<Record<EffectName, number>> = { thread: 5, wing: 7, lamp: 4.5, note: 4.5, beacon: 9, roar: 8, bell: 10, tram: 9, lift: 7, ferry: 9, win: 7, lose: 8, gold: 6, floor: 6, eye: 5, beam: 6, purr: 6 }
 
 /** An outline and a spectrogram in one picture. */
 async function draw(file: string, seconds: number): Promise<void> {

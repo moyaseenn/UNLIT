@@ -70,6 +70,7 @@ export class Passers {
   private size(tile: number): void {
     if (tile === this.tile) return; this.tile = tile; this.rt?.dispose()
     this.rt = new WebGLRenderTarget(tile * 4, tile * 3, { minFilter: NearestFilter, magFilter: NearestFilter }); const d = new DepthTexture(tile * 4, tile * 3, UnsignedShortType); d.compareFunction = LessEqualCompare; d.minFilter = d.magFilter = LinearFilter; this.rt.depthTexture = d; this.uniforms.tPass!.value = d
+    this.gl.initRenderTarget(this.rt) // right away: as long as the card has no picture there, it refuses to draw anything that asks for it
   }
   /** The best pairs of a body and a lamp get a shadow. Weaker ones fade before they drop out, so none ever pops. */
   private pairs(lamps: Vector4[], only: Vector2[], n: number, lantern: Vector4, most: number): Pair[] {
@@ -85,7 +86,7 @@ export class Passers {
       if (lantern.w > 0.02) light(lantern, LAMPS)
       mine.sort((a, b) => b.weight - a.weight); const third = mine[who.own ? 3 : 2]?.weight ?? 0
       mine.length = Math.min(mine.length, who.own ? 3 : 2)
-      for (const q of mine) { const part = q.weight / sum; if (part < LEAST) continue; q.strong = Math.min(1, (part - LEAST) / 0.12) * Math.min(1, (q.weight - third) / (q.weight * 0.3)); q.weight = part * Math.min(1, sum); if (q.strong > 0.02) all.push(q) }
+      for (const q of mine) { const part = q.weight / sum; if (part < LEAST) continue; q.strong = Math.min(1, (part - LEAST) / 0.12) * Math.min(1, (q.weight - third) / (q.weight * 0.3)); q.weight = part * Math.min(1, sum) * Math.min(1, who.r); if (q.strong > 0.02) all.push(q) } // when there are too many, small ones go first
     }
     all.sort((a, b) => b.weight - a.weight); const cut = all[most]?.weight ?? 0; all.length = Math.min(all.length, most)
     for (const q of all) q.strong *= Math.min(1, (q.weight - cut) / (q.weight * 0.25))

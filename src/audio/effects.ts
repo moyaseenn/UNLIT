@@ -66,13 +66,13 @@ export interface EffectOptions {
  * only a beacon and a Great Moth may stand above it.
  */
 const trims: Record<EffectName, number> = {
-  key: -0.5, space: -5, enter: -8, erase: -4.5,
-  run: -12, hop: -2, call: -10, back: -10, hang: -3, read: -5, make: -4, test: -4.5, say: -5, letter: 1, stop: -5, shutter: -0.5,
-  lamp: -3.5, solid: -3, fade: -8, floor: -5.5, beacon: -7, gold: -1, miss: -8.5, flash: -3.5, thread: -5,
-  hatch: -6, catch: -6, mend: -3.5, throw: -4.5, drink: -9.5, burst: -4, wing: -10.5, roar: -11, beam: -2, eye: -6.5,
-  step: -4, jump: -3, land: -5.5, fall: -7.5, bounce: -8, swing: -8, ember: -1, ladder: -2, door: -8, lift: -9.5, tram: -11, ferry: -12,
-  uiMove: -3, uiPick: -10.5, uiBack: -8.5, dial: -5, page: -9.5, tick: -1.5, wave: -5,
-  win: -5.5, lose: -3.5, bell: -8.5, purr: -16.5, note: -2.5,
+  key: 0, space: -4.5, enter: -8, erase: -4.5,
+  run: -11, hop: -1, call: -9, back: -9, hang: -4, read: -3, make: -4, test: -4.5, say: -5, letter: -0.5, stop: -5, shutter: -0.5,
+  lamp: -3.5, solid: -3.5, fade: -6.5, floor: -5.5, beacon: -6.5, gold: -1, miss: -8, flash: -3.5, thread: -4,
+  hatch: -6, catch: -6, mend: -3.5, throw: -4.5, drink: -9.5, burst: -4, wing: -10, roar: -10.5, beam: -1.5, eye: -6.5,
+  step: -4, jump: -2.5, land: -4, fall: -7.5, bounce: -8, swing: -8, ember: -1, ladder: -2, door: -8, lift: -9.5, tram: -11, ferry: -11.5,
+  uiMove: -3, uiPick: -8.5, uiBack: -7.5, dial: -4, page: -9.5, tick: 2, wave: -5,
+  win: -5, lose: -3, bell: -7, purr: -16.5, note: -2.5,
 }
 
 export const effectNames = Object.keys(trims) as readonly EffectName[]
