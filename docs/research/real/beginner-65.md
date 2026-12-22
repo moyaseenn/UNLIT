@@ -83,3 +83,47 @@ Last light alone: **yes**, on the second try. `lunch = you` / `you = her` / `her
 
 Understood 5, fun 5, where to look 3, what next 3.
 
+## 4. 65-first, the lady with the bun (writing a whole little program)
+
+I thought it was about: sweets for a party. Yes.
+
+Lost:
+- **"Work one night out yourself. Then teach me." and there's no place to write.** I typed blindly. It goes onto two `?` signs on the wall, and her bubble sits on top of them, so I couldn't see my own 12 (`04-first/11-a.jpg`, `12-a`, `13-b`).
+- Why? for `guests + spare * 3`: "Brackets go first, then * and /, then + and -. Like this: 2 + 3 *" next line "4 # 14". The bubble is too small, the B hangs over the edge, the example is cut in the middle, and I don't know what `#` and `/` are (`07-why.jpg`).
+- I stood right next to her on her left and there was no `Enter`. It only comes on her other side, at the door (`02-b.jpg`). And then my lantern hangs exactly in front of her face (`03-b.jpg`).
+- "Compare the two nights with the sign." I only saw one night (`18-a.jpg`).
+- When a light is done, her last sentence goes away by itself. Twice I looked at my letters and it was gone.
+
+Tried wrong, and what it said:
+- picked CUPS 3 9: "Showing cups + 1 changes nothing. Only = moves a tag." Very good.
+- `print(guests + spare * 3)`: "Line 3 works out spare * 3 first, and then the rest." Very good.
+- `print(guests + spare) * 3`: "A print gives nothing back to work with." and "Everything that goes on the sign stands inside the brackets of print." Very good.
+
+Smiled: "A moth has been in this one. It works. It lies." "I do what the line says. Not what it meant." "Nothing broke. That is the worst kind of wrong." "If you can say it for one night, you can write it for all."
+
+Last light alone: **yes**, first try. `print("CUPS")` / `print(cups)` / `print("PROFIT")` / `print(cups * price - 10)`
+
+Understood 5, fun 4, where to look 3, what next 3.
+
+## 5. 65-booleans, the ticket man (True and False)
+
+I thought it was about: a ticket for a boat. Yes.
+
+Lost:
+- **`print(ticket = gate)`, the one mistake everybody makes in this house, gets the worst answer of all: "Line 1 hands print a value called ticket, and it has no such name."** I didn't understand a word. Why? says "One = in the brackets names a value. print knows only sep and end. To ask, use ==." Only the last four words help, and what are sep and end? (`05-b.jpg`, `06-why.jpg`)
+- **Wrong direction:** for `print(height >= low and < high)` it says "The < on line 1 has nothing on its right." On its right is `high`. It's missing on the LEFT (`11-a.jpg`).
+- `>`, `>=`, `<` and `and` come all at once in one screen, and nobody says what they mean before I have to answer. I know > from school, >= was a guess (`08-a.jpg`).
+- When the sign says True and it should be False, it shows "Truee" (my True and one empty e). Looks like a typo (`17-a.jpg`).
+- A ship's mast with its ropes stands in front of her, the man and the first letters in the whole first light (`02-a.jpg`). In the rescue light the windows hang in front of her (`16-a.jpg`). In the second one the man has the T in his face (`13-a.jpg`). On the last roof she disappears behind True (`21-a.jpg`).
+- With four lanterns the writing on them is tiny (`20-a.jpg`).
+
+A bit boring: the sign says True, True, True. In the other houses my words were different every time. The rescue boat could go out, or the gate could open.
+
+Tried wrong, and what it said: `print("True")`: "Line 1 printed True, tonight and every other night. The nights are not the same." Very good. `ticket == gate`: "none of them has a print". Good. `lost or stuck and not safe`: "Line 1 works out stuck and not safe first, and then the rest." Very good. A missing space, `andheight`: it repeats my whole line and doesn't show me the word.
+
+Smiled: "Two equals signs ask. One equals sign ties." "or wants one. and wants both. not turns it over." "True. I have never enjoyed a yes before."
+
+Last light alone: **yes**, first try. `print(stamp == harbour and coins >= fee)`
+
+Understood 5, fun 3, where to look 3, what next 4.
+
