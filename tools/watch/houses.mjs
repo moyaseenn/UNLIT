@@ -5,12 +5,14 @@
  *
  *   node tools/watch/houses.mjs <out folder> [--at 65-strings,65-loops | --island saltwick | --all | --quick]
  *        [--url http://127.0.0.1:4176 | --url file:///…/UNLIT.html --answers <answers.json>]
- *        [--pages 5] [--limit 240] [--size 1280x720] [--calm]
+ *        [--pages 3] [--limit 240] [--size 1280x720] [--calm]
+ *   node tools/watch/houses.mjs <out folder> --book      only reads the right answers of every house into <out folder>/answers.json
  *
  * --quick  one house on each island, from the door to the beacon, for after every new piece
  * --calm   nobody hurries the talking, so it takes as long as a person who reads everything
  * The answers come out of the lessons themselves. A packed file has no lessons to read from outside, so
- * it takes the answers.json that a run on the server left in its folder.
+ * it takes the answers.json that --book wrote. That's the way for long runs: the file holds still while new
+ * pieces land in the real game, and nobody else's server has to work for it.
  * It ends with 0 when every house that has a lesson played to its beacon, else with 1.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -23,7 +25,7 @@ const has = name => argv.includes(`--${name}`)
 const BASE = opt('url', 'http://127.0.0.1:4176').replace(/\/$/, ''), PACKED = BASE.endsWith('.html')
 const address = id => `${BASE}${PACKED ? '' : '/'}?at=${id}${has('calm') ? '' : '&film'}`
 const QUICK = has('quick')
-const PAGES = Number(opt('pages', 5))
+const PAGES = Number(opt('pages', 3))
 const LIMIT = Number(opt('limit', 240)) * 1000
 const [W, HT] = opt('size', '1280x720').split('x').map(Number)
 const only = opt('at', '')
@@ -32,6 +34,7 @@ mkdirSync(`${out}/pictures`, { recursive: true })
 
 const ARGS = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
 const STEPS = ['floor0', 'floor1', 'floor2', 'beacon']
+const BACK = ['return0', 'return1', 'return2']
 const LIGHT = ['light 1', 'light 2', 'light 3', 'the beacon']
 
 // ------------------------------------------------------------------ in the page: what is on the screen right now
@@ -135,6 +138,9 @@ const answersOf = async ids => {
   const { specOf } = await import('/src/stage/spec.ts')
   const { dialsOf, fill, settings } = await import('/src/stage/dials.ts')
   const { engineFor } = await import('/src/game/door.ts')
+  const { loose } = await import('/src/stage/tongue.ts')
+  const { onWall } = await import('/src/stage/album.ts')
+  const { toMoments } = await import('/src/stage/script.ts')
   const quote = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const literal = v => v === null ? 'None' : v === true ? 'True' : v === false ? 'False' : typeof v === 'string' ? JSON.stringify(v) : Array.isArray(v) ? `[${v.map(literal).join(', ')}]` : typeof v === 'object' ? `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${literal(x)}`).join(', ')}}` : String(v)
   /** What goes into the gaps so that the program becomes one of the answers. */
@@ -155,7 +161,7 @@ const answersOf = async ids => {
   for (const id of ids) {
     const place = places.get(id); if (!place) { all[id] = { none: true }; continue }
     all[id] = { name: place.name, steps: {} }
-    for (const step of ['floor0', 'floor1', 'floor2', 'beacon']) {
+    for (const step of ['floor0', 'floor1', 'floor2', 'beacon', 'return0', 'return1', 'return2']) {
       try {
         const spec = await specOf(place, step), o = spec.opener, n = spec.task.checks.length
         const one = { kind: o?.kind ?? 'none', answers: spec.answers, starter: spec.starter, any: spec.any, mode: spec.task.mode, nights: n, holes: spec.holes?.length ?? 0, fills: fills(spec) }
@@ -163,7 +169,7 @@ const answersOf = async ids => {
         if (o?.kind === 'leap') one.right = o.planks[o.right]
         if (o?.kind === 'argue') one.right = o.proofs[0]
         if (o?.kind === 'point') { const real = o.code.split('\n').map((t, i) => t.trim() ? i + 1 : 0).filter(Boolean); one.right = real.indexOf(o.line); one.lines = real.length }
-        if (o?.kind === 'set') { const want = spec.task.checks[Math.min(2, n - 1)].want; one.right = spec.task.mode === 'stdout' || spec.task.mode === 'java-file' ? String(want) : literal(want) }
+        if (o?.kind === 'set') { const want = spec.task.checks[Math.min(2, n - 1)].want; one.right = typeof want === 'string' && ['stdout', 'java-file', 'body', 'git'].includes(spec.task.mode) ? want : literal(want) }
         if (o?.kind === 'toy') {
           const dials = dialsOf(o.code), from = dials.map(d => Math.max(0, d.options.indexOf(d.start)))
           one.from = from
@@ -171,8 +177,10 @@ const answersOf = async ids => {
           let tried = 0
           for (const values of settings(dials)) {
             if (++tried > 1500) break
-            const run = await engine.demo('stdout', fill(o.code, values))
-            if (!run.error && run.out.replace(/\n$/, '') === o.goal) { one.to = values.map((v, i) => dials[i].options.indexOf(v)); break }
+            // exactly the way the small game itself runs its program and compares it
+            const it = loose(spec.lang, fill(o.code, values)), run = await engine.demo(it.mode, it.code, spec.folder ? { call: spec.folder } : undefined)
+            const said = run.error ? null : spec.lang === 'git' ? onWall(toMoments(run.trace).at(-1)?.screen ?? '') : run.out.trimEnd()
+            if (said === o.goal.trimEnd()) { one.to = values.map((v, i) => dials[i].options.indexOf(v)); break }
           }
           if (!one.to) one.wrong = `no setting of the dials gives ${JSON.stringify(o.goal)} (${tried} tried)`
         }
@@ -349,16 +357,29 @@ const browser = await chromium.launch({ args: ARGS })
 /** One house on each island for the short version: no long programs, no dials. */
 const SHORT = ['65-strings', '66-indices', '67-decisions', 'ai-agent', 'math-rates', 'ml-features']
 async function whole() {
+  if (PACKED) {
+    const mine = Object.keys(given).filter(id => has('all') || given[id].island === opt('island', 'saltwick')), not = mine.filter(id => given[id].none)
+    if (not.length) console.log(`no lesson yet: ${not.join(' ')}`)
+    return mine.filter(id => !given[id].none)
+  }
   const page = await (await browser.newContext({ viewport: { width: 900, height: 600 } })).newPage()
   await page.goto(address('65-strings'), { waitUntil: 'load', timeout: 90000 })
   for (let k = 0; !(await page.evaluate(() => !!window.ready && !!window.game?.world?.island?.lots && !window.game.scene).catch(() => false)); k++) { if (k > 300) throw new Error('the game never came up'); await wait(200) }
   const walk = await page.evaluate(async () => { const [{ road }, { places }] = await Promise.all([import('/src/content/path.ts'), import('/src/content/town/all.ts')]); return road.flatMap(r => r.lessons.map(id => ({ id, island: r.island, taught: places.has(id) }))) })
+  if (has('book')) {
+    const all = {}
+    for (const q of walk) { Object.assign(all, await page.evaluate(answersOf, [q.id])); all[q.id].island = q.island }
+    writeFileSync(`${out}/answers.json`, JSON.stringify(all, null, 1))
+    const none = walk.filter(q => all[q.id].none).map(q => q.id), odd = walk.flatMap(q => Object.entries(all[q.id].steps ?? {}).filter(([, v]) => v.wrong).map(([k, v]) => `${q.id} ${k}: ${v.wrong}`))
+    console.log(`${walk.length} houses, ${walk.length - none.length} with a lesson\nno lesson yet: ${none.join(' ')}\n${odd.join('\n')}\n${out}/answers.json`)
+    process.exit(0)
+  }
   await page.context().close()
   const mine = walk.filter(q => has('all') || q.island === opt('island', 'saltwick')), not = mine.filter(q => !q.taught).map(q => q.id)
   if (not.length) console.log(`no lesson yet: ${not.join(' ')}`)
   return mine.filter(q => q.taught).map(q => q.id)
 }
-const ids = only ? only.split(',') : QUICK ? SHORT : PACKED ? Object.keys(given).filter(id => !given[id].none) : await whole()
+const ids = only ? only.split(',') : QUICK ? SHORT : await whole()
 console.log(`${ids.length} houses, ${PAGES} at once, ${new Date().toLocaleTimeString('en-US')}`)
 
 const queue = [...ids], results = []
@@ -377,7 +398,12 @@ await Promise.all(Array.from({ length: Math.min(PAGES, ids.length) }, async (_, 
   await wait(k * (QUICK ? 150 : 700))
   while (queue.length) {
     const id = queue.shift()
-    const r = await playHouse(browser, id).catch(e => ({ house: id, level: 0, done: false, seconds: 0, times: [], wrong: [{ house: id, light: '', what: `the script broke: ${e.message}`, more: '', picture: '' }] }))
+    let r
+    for (let again = 0; again < 3; again++) {
+      r = await playHouse(browser, id).catch(e => ({ house: id, level: 0, done: false, seconds: 0, times: [], wrong: [{ house: id, light: '', what: `the script broke: ${e.message}`, more: '', picture: '' }] }))
+      if (r.done || !r.wrong.some(w => /context was destroyed|ERR_CONNECTION|page is gone/.test(w.what + w.more))) break // the game was reloaded under our feet: a new piece had landed
+      await wait(4000)
+    }
     results.push(r); save()
     if (r.wrong.some(w => w.what === 'no lesson yet')) { console.log(`no lesson yet ${id}`); continue }
     console.log(`${r.done ? (r.wrong.length ? 'plays, but' : 'plays     ') : 'STUCK     '} ${id} ${r.seconds}s [${r.times.join(' ')}]${r.wrong.slice(0, 3).map(w => `\n      ${w.light}: ${w.what} ${w.more}`.slice(0, 260)).join('')}`)
