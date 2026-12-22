@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
+        frame: 'def safe(floor, r, c):\n    return floor[« »][« »] «  » "W"',
         starter: 'def safe(floor, r, c):\n    pass',
         checks: [
           { call: 'safe([["W", "B", "B"], ["W", "W", "B"]], 1, 0)', want: true },

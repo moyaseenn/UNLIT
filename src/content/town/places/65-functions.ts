@@ -2,6 +2,7 @@ import type { Place } from '../../town'
 
 export const place: Place = {
   id: '65-functions',
+  shape: 'duet',
   name: 'The Fare Machine',
   kind: 'ticket hall built round one machine',
   features: ['a brass machine two floors tall with a hatch for a mouth', 'two round windows like eyes, half shut', 'a dent at the height of a boot'],
@@ -14,8 +15,10 @@ export const place: Place = {
   lit: 'She wished me good evening. I looked behind me.',
   floors: [
     {
+      uses: { '65.func.define': 1, '65.func.params': 0.8, '65.func.return': 0.6, '65.num.sum': 0.2 },
       task: {
         mode: 'function',
+        frame: 'def fare(km, rate):\n    «      » «         »',
         starter: 'def fare(km, rate):\n    pass',
         checks: [
           { call: 'fare(6, 3)', want: 18 },
@@ -33,8 +36,8 @@ export const place: Place = {
         ],
       },
       ask: 'You tell her how far. She should hand you a price.',
-      job: 'Write `fare(km, rate)`. It gives back what the trip costs: `rate` coins for each of the `km` kilometres. Your line goes where `pass` is.',
-      given: { km: 'how long the trip is', rate: 'coins for one kilometre' },
+      job: 'Finish `fare(km, rate)`. It gives back what the trip costs: `rate` coins for each of the `km` kilometers.',
+      given: { km: 'how long the trip is', rate: 'coins for one kilometer' },
       opener: {
         kind: 'carry',
         code: 'def twice(n):\n    return n * 2\n\nbox = twice(4)\nprint(box + 1)',
@@ -44,7 +47,7 @@ export const place: Place = {
           { line: 5, pick: 'value' },
         ],
       },
-      tell: ['`def` teaches me a word. I do nothing until somebody says it.', '`return` is how I come back with something in my hands.'],
+      tell: ['`def` makes a function, a word of yours. I wait until somebody says it.', '`return` is how I come back with something in my hands.'],
       scrap: {
         code: 'def add_tip(bill, tip):\n    return bill + tip\n\nprint(add_tip(20, 3))',
         notes: ['The two names in the parentheses already hold numbers when she starts.', 'Work it out from those names. What stands after `return` drops out of the hatch.', 'def fare(km, rate):\n    return ___ ___ ___'],
@@ -53,6 +56,7 @@ export const place: Place = {
       done: 'Eighteen, straight out of the hatch. She likes you.',
     },
     {
+      uses: { '65.func.early': 1, '65.func.return': 0.7, '65.if.two': 0.5 },
       task: {
         mode: 'function',
         starter: 'def shortage(need, have):\n    pass',
@@ -84,7 +88,7 @@ export const place: Place = {
         right: 2,
         why: 'I leave at the first `return` I reach. The 8 never happens.',
       },
-      tell: ['Two ways out. I can only use one.', '`return` ends it at once. Even in the middle of a loop.'],
+      tell: ['Two ways out. I can only use one.', '`return` ends it at once. `pass` only keeps the place, so write over it.'],
       scrap: {
         code: 'def bring(guests):\n    if guests > 4:\n        return "CAKE"\n    return "BISCUITS"\n\nprint(bring(6))',
         notes: ['Two ways out of this one. One of them hands over a plain 0.', 'Send away the people who paid enough. Whoever is left is missing something.', 'def shortage(need, have):\n    if ___ >= ___:\n        return ___\n    return ___ - ___'],
@@ -93,6 +97,8 @@ export const place: Place = {
       done: 'She sighed at him, but she waited for the three.',
     },
     {
+      uses: { '65.func.print': 1, '65.func.return': 0.7, '65.loop.total': 0.6 },
+      trap: '65.func.return',
       task: {
         mode: 'function',
         starter: 'def fare(km):\n    if km > 9:\n        return 20\n    return 3 + km\n\ndef day(rides):\n    pass',
@@ -139,13 +145,14 @@ export const place: Place = {
       tell: ['One word shows a number. The other hands it over.', '`None` is what I bring back when nothing was handed over.'],
       scrap: {
         code: 'def is_heavy(box):\n    return box > 20\n\ndef first_heavy(boxes):\n    for box in boxes:\n        if is_heavy(box):\n            return box\n    return 0\n\nprint(first_heavy([8, 25, 30]))',
-        notes: ['Two words here, and one is finished. Do not do her work again. Ask her.', 'Ask `fare` once for every ride. A `return` inside the loop leaves at the first one.', 'total = ___\nfor km in ___:\n    total += ___(___)\nreturn ___'],
+        notes: ['Two functions here, and one is finished. Do not do its work again. Ask it.', 'Ask `fare` once for every ride. A `return` inside the loop leaves at the first one.', 'total = ___\nfor km in ___:\n    total += ___(___)\nreturn ___'],
       },
       deep: 'A price on the sign is for eyes. A price that is returned can be added, compared and sent on. When you write `fare(km)` I go into that room, come back with a number, and the number stands where the call was. So a call fits anywhere a number would.',
       done: 'One price, all in. She called it robbery. Quietly.',
     },
   ],
   beacon: {
+    uses: { '65.func.early': 1, '65.if.two': 0.7, '65.func.params': 0.5 },
     task: {
       mode: 'function',
       starter: 'def voice(loud, fog, limit):\n    pass',
@@ -169,9 +176,9 @@ export const place: Place = {
         { code: 'def voice(loud, fog, limit):\n    if fog:\n        loud = loud * 2\n    if loud > limit:\n        print(limit)\n    else:\n        print(loud)', slip: 'puts it on the sign and hands over nothing' },
       ],
     },
-    ask: 'Now her voice. In fog she shouts. The neighbours wrote letters.',
+    ask: 'Now her voice. In fog she shouts. The neighbors wrote letters.',
     job: 'Write `voice(loud, fog, limit)`. It returns how loud she speaks. That is `loud`, or twice as much when `fog` is `True`. But it is never more than `limit`, fog or no fog.',
-    given: { loud: 'how loud she feels tonight', fog: 'True when there is fog', limit: 'the most the neighbours allow' },
+    given: { loud: 'how loud she feels tonight', fog: 'True when there is fog', limit: 'the most the neighbors allow' },
     done: 'That is her indoor voice. So she does have one.',
   },
   returns: [

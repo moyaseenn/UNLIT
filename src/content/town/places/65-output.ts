@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'stdout',
+        frame: 'print(tram, «                   », «       »)',
         checks: [
           { setup: 'tram = 7\nstart = "Lake"\nmiddle = "Hill"\nlast = "Pier"', want: '7/Lake/Hill/Pier' },
           { setup: 'tram = 12\nstart = "Old Town"\nmiddle = "Bay"\nlast = "Old Town"', want: '12/Old Town/Bay/Old Town' },
