@@ -69,7 +69,7 @@ function draw(k: Kit): void {
   for (const s of [1, -1]) add('iron-cheek', slab(plane([0, 0, 1], PIVOT[2] + s * 0.12), [[-0.1, 3.1], [0.1, 3.1], [0.07, PIVOT[1] + 0.03], [-0.07, PIVOT[1] + 0.03]], -0.025, 0.025, 0.01)); add('brass-pin', bolt([0, PIVOT[1], PIVOT[2] + 0.145], [0, 0, 1], 0.06))
   // the face behind the needle: four opinions, a notch where one becomes the next, and under them a pale ring with the numbers on it
   const face = plane([0, 0, 1], PIVOT[2] + 0.13), part = (name: string, from: number, to: number): void => add(name, arch(face, 0, PIVOT[1], 0.98, RING, 0, 0.05, 180 - angle(from), 180 - angle(to), 6, { bevel: 0.012 }))
-  part('zone-dark', -26, 0); part('zone-red', 0, 6); part('zone-gold', 6, 12); part('zone-mint', 12, 26); add('scale', arch(face, 0, PIVOT[1], RING, RIM, 0, 0.045, 180 - angle(-26), 180 - angle(26), 16, { bevel: 0.012 })); add('brass-rim', arch(face, 0, PIVOT[1], RIM, RIM + 0.07, -0.01, 0.08, 180 - angle(-26.5), 180 - angle(26.5), 16)); add('iron-arm', beam([0, 1.99, PIVOT[2] + 0.03], [0, 1.99, PIVOT[2] + 0.16], 0.34, 0.1, [0, 1, 0]))
+  part('zone-dark', -26, 0); part('zone-red', 0, 6); part('zone-gold', 6, 12); part('zone-mint', 12, 26); add('scale', arch(face, 0, PIVOT[1], RING, RIM, 0, 0.045, 180 - angle(-26), 180 - angle(26), 16, { bevel: 0.012 })); add('brass-rim', arch(face, 0, PIVOT[1], RIM, RIM + 0.07, -0.01, 0.08, 180 - angle(-26.5), 180 - angle(26.5), 16)); add('iron-arm', beam([0, 1.99, PIVOT[2] + 0.03], [0, 1.99, PIVOT[2] + 0.1], 0.34, 0.1, [0, 1, 0]))
   for (const q of [0, 6, 12]) { const a = angle(q) * DEG, p = (r: number): V3 => [Math.sin(a) * r, PIVOT[1] - Math.cos(a) * r, PIVOT[2] + 0.2]; add('notch', rod([p(0.95), p(RING + 0.05)], 0.016, 5)) }
   // where it all comes from: a basket of pillows on the left, a tin of biscuits on the right
   add('basket', lathe([[0.36, 0], [0.43, 0.2], [0.45, 0.42], [0.41, 0.42], [0.38, 0.2]], 14, 0, -2.62, 0.62)); add('tin', lathe([[0.3, 0], [0.32, 0.03], [0.31, 0.5], [0.335, 0.52], [0.335, 0.57], [0.28, 0.57], [0.27, 0.3]], 14, 0, 2.62, 0.62)); add('tin-band', lathe([[0.322, 0.16], [0.325, 0.4]], 14, 0, 2.62, 0.62))
@@ -153,6 +153,7 @@ class Admiral implements Thing {
     this.bird.listenTo(null); this.bird.speak(text); o.say(text); await o.rest(this.bird.long + 0.22); this.bird.hush()
   }
   async end(): Promise<void> { this.bird.hush() }
+  speaks(up: boolean): void { this.bird.aside = up }
   mouth(): V3 { return this.bird.mouth() }
   keep(): [V3, number, number, number][] { const h = this.bird.mouth(); return [[h, 0.34, 0.3, 0.95], [this.dial(), 0.5, 0.35, 0.3]] }
   private get moving(): boolean { return this.air.length > 0 || this.there.some((n, s) => n !== this.want[s]) || Math.abs(this.scales.speed) > 0.05 }

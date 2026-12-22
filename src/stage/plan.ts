@@ -128,10 +128,12 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
   }
 }
 
-/** A building site, where whole programs are written: the thing itself stands on the left, as high as the picture. The sign has the rest of the height, and over it hang the wish and tonight's numbers. */
+/** the chains hang so far from the ends of the board, in CSS pixels, with room for a link and a bit of air */
+export const CHAIN = 36
+/** A building site, where whole programs are written: the thing itself stands on the left, as high as the picture. The sign has the rest of the height, and over it hang the wish and tonight's numbers. The wish hangs further out on the crane's arm, so that the numbers have room between the chains. */
 function site(w: number, h: number, u: number, edge: number): Plan {
-  const left = w * 0.485, right = w - edge, top = h * 0.25, code = Math.max(17.5, Math.min(34, u * 2.55)), paper = left - u * 1.5, sheet = Math.min((right - left) * 0.62, Math.max(u * 62, 400))
-  const text = { x0: left, y0: top, x1: right - u, y1: h * 0.88 }
+  const left = w * 0.485, right = w - edge, top = h * 0.25, code = Math.max(17.5, Math.min(42, u * 3.3)), text = { x0: left, y0: top, x1: right - u, y1: h * 0.88 }
+  const paper = w * 0.394, end = text.x1 - CHAIN, sheet = Math.min((end - paper) * 0.53, Math.max(u * 62, 400))
   return {
     w,
     h,
@@ -143,7 +145,7 @@ function site(w: number, h: number, u: number, edge: number): Plan {
     front: { x0: edge, y0: h * 0.02, x1: w * 0.378, y1: h * 0.985 },
     floor: h * 0.865,
     nights: { x0: w * 0.394, y0: h * 0.3, x1: w * 0.394 + Math.min(u * 14, w * 0.078), y1: h * 0.86 },
-    wire: { x0: paper, y0: 0, x1: right, y1: h * 0.2 },
+    wire: { x0: paper, y0: 0, x1: end, y1: h * 0.222 },
     slip: { x0: paper, y0: h * 0.022, x1: paper + sheet, y1: top },
     text,
     sign: text,

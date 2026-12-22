@@ -18,6 +18,8 @@ import { around, engineFor, turnTo } from './door'
 import type { Game } from './game'
 import { hangSign } from './sign'
 
+/** so many lines of what it says can be read at once. The oldest ones go first */
+const MOST = 5
 /** What the thing says goes into a balloon of its own, one line under the other, exactly as the program printed it. */
 class Voice {
   private say: Say
@@ -25,11 +27,12 @@ class Voice {
   constructor(private parent: HTMLElement, private g: Game, private thing: Thing) { this.say = new Say(parent); this.say.el.classList.add('printed') }
   show(lines: string[], from: () => V3, within?: () => { x0: number; y0: number; x1: number; y1: number }[]): void {
     if (!lines.length) return this.hide()
+    this.thing.speaks?.(true)
     this.lines = lines; const at = (): { x: number; y: number } => this.g.world.project(from()), u = this.g.stage.plan.u
     this.say.show(lines.map(l => l || ' ').join('\n'), at, { voice: this.thing.voice, size: Math.max(15, u * 2.25), width: u * 52, reach: 2.6, gap: 2.4, ...(within ? { within: within(), side: 'right' as const } : { side: 'up' as const }) })
   }
   get up(): boolean { return this.lines.length > 0 }
-  hide(): void { this.lines = []; this.say.hide() }
+  hide(): void { this.lines = []; this.say.hide(); this.thing.speaks?.(false) }
   gone(): void { this.hide(); this.say.el.remove(); void this.parent }
 }
 
@@ -39,23 +42,23 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
   g.busy = true; g.input.free = false; g.input.let(); g.hints.clear()
   const engine = await engineFor(b.id.replace('build-', ''))
   stage.wide(true)
-  // the sign is made for the longest program somebody may need here, and one line more
-  { const all = slicesOf(b).flatMap(s => s.answers).map(a => a.split('\n')); stage.expect({ lines: Math.max(...all.map(a => a.length)) + 1, cols: Math.max(44, ...all.flat().map(a => a.length)) + 2, lamps: true }) }
   const frame = (): void => { const p = stage.plan, q = stage.board(); w.frame = { w: p.w, h: p.h, x0: p.front.x0, x1: p.front.x1, floor: p.floor, text: { x0: q.x, y0: q.y, x1: q.x + q.wide, y1: q.y + q.rows * q.row } } }
   stage.onPlan = frame; frame()
-  const down = hangSign(g, null), voice = new Voice(stage.el, g, thing), rest = (s: number): Promise<void> => g.wait(quick ? Math.min(s, 0.05) : s)
+  const down = hangSign(g, null), voice = new Voice(stage.el, g, thing), rest = (s: number): Promise<void> => g.wait(quick ? Math.min(s, 0.05) : s * pace)
   const level = (): number => g.book.level(b.id), room = (): { x0: number; y0: number; x1: number; y1: number }[] => { const p = stage.plan; return [{ x0: p.front.x0, y0: p.u, x1: p.slip.x0 - p.u, y1: p.h * 0.6 }] }
-  let quick = false, on = true
+  let quick = false, on = true, pace = 1, count = 0
   // what it has said so far. Each line comes in the moment the program prints it, and the program waits until it's done
-  const up: string[] = [], show = (): void => voice.show([...up], () => thing.mouth(), room), act: Act = { rest, say: line => { if (on) { up.push(line); show() } } }
+  const up: string[] = [], show = (): void => voice.show(up.slice(-MOST), () => thing.mouth(), room), act: Act = { rest, say: line => { if (on) { up.push(line); show() } } }
   const said = (lines: readonly string[]): void => { up.splice(0, up.length, ...lines); show() }
   if (level() < 2) w.light(i, 2, false) // whoever works here has a lamp hanging over it
   w.quiet(i); w.go({ k: 'stage', lot: i, climb: 0, lens: f => thing.lens(f) }, 1.05)
   sound.music('code', { lit: g.lit(), voices: g.voices() })
   await Promise.all([g.walkTo(l.s + thing.you), g.wait(1.08)])
   stage.el.classList.remove('away')
+  // A program that never stops says the same thing over and over, faster and faster, and then nobody can follow it any more
+  const heard = async (line: string, n: number): Promise<void> => { pace = 0.74 ** Math.max(0, ++count - MOST); if (count <= 26) await thing.line(line, n, act); else up.push(line) }
   const host: Host = {
-    board: { want() {}, got() {}, solid() {}, moth() {}, touch() {}, at: () => null, spot: () => w.project(thing.mouth()), heard: (line, n) => thing.line(line, n, act), stands: screen => said(linesOf(screen)) },
+    board: { want() {}, got() {}, solid() {}, moth() {}, touch() {}, at: () => null, spot: () => w.project(thing.mouth()), heard, stands: screen => said(linesOf(screen)) },
     engine, notes: sound.notes, sound: (name, n) => sound.stage(name, n),
     owner: () => { const R = owner.shape.head, a = owner.yaw + turnTo(owner); return w.project([owner.at.x + Math.sin(a) * R * 0.95, owner.at.y + owner.tall - R * 1.42, owner.at.z + Math.cos(a) * R * 0.95]) },
     people: () => {
@@ -67,8 +70,8 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
     sign: d => { w.haul(!d); return g.wait(0.72) },
     night: values => thing.night(values),
     said,
-    begin: async fast => { quick = fast; said([]); await thing.begin(act) }, over: () => thing.end(act),
-    perform: async (lines, fast) => { quick = fast; said([]); await perform(thing, lines, act) },
+    begin: async fast => { quick = fast; count = 0; pace = 1; said([]); await thing.begin(act) }, over: async () => { if (count > 26) show(); await thing.end(act) },
+    perform: async (lines, fast) => { quick = fast; pace = 1; said([]); await perform(thing, lines, act) },
     grown: () => { const n = level(); if (n > w.level(i)) { w.light(i, n); sound.play('floor') } },
   }
   const talk = g.each(() => {

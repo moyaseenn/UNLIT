@@ -339,6 +339,13 @@ export class Scene {
     this.hangs = true
     await this.until(this.host.sign?.(true) ?? Promise.resolve())
   }
+  /** It's hauled up again, so whoever speaks next has the picture for themselves. Before that Glim is back in the lantern. */
+  async raise(): Promise<void> {
+    if (!this.hangs) return
+    await this.until(this.perf.home())
+    this.hangs = false
+    await this.until(this.host.sign?.(false) ?? Promise.resolve())
+  }
   /** It's hauled up, and the picture opens. */
   async home(): Promise<void> {
     this.hangs = false
@@ -404,9 +411,10 @@ export class Scene {
   }
 
   /** The lanterns of any night there could be. */
-  hang(check: Check | undefined): void {
+  hang(check: Check | undefined): void { this.stage.wire.all(() => this.rehang(check)) }
+  private rehang(check: Check | undefined): void {
     const { stage, spec } = this
-    stage.wire.clear()
+    stage.wire.clear(true)
     const hang = (n: string, v: Val): unknown => stage.wire.hang(n, v, { quick: true, given: spec.given[n] ?? true })
     // A whole program in Java hears its values from the keyboard. They stand on the plate.
     if (spec.task.mode === 'java-file') {

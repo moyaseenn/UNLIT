@@ -122,7 +122,7 @@ export class Sign {
     for (const x of this.hooks) { put('band' + x, 'strap', plate(x - 0.08, y - 0.27, x + 0.08, y + 0.26, -0.27, 0.27)); put('nail-band' + x, 'nail', bolt([x, y - 0.12, 0.27], [0, 0, 1], 0.045)) }
   }
   /** Where along the board the two chains are. */
-  private get hooks(): number[] { const x = this.w2 - Math.min(2.05, this.w2 * 0.42); return [-x, this.face.values ? this.w2 - 0.32 : x] }
+  private get hooks(): number[] { const x = this.w2 - Math.min(2.05, this.w2 * 0.42), end = this.w2 - 0.32; return this.face.values ? [-end, end] : [-x, x] } // (where values hang too, the chains are out of their way)
   /** A chain of big links, every other one seen from the side. */
   private links(put: Put, a: V3, b: V3): void {
     const L = a[1] - b[1], n = Math.max(2, Math.round(L / 0.2)), h = L / n, r = 0.075, tall = h / 2 + 0.035

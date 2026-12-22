@@ -19,7 +19,7 @@ import { lay, type Spot } from './lay'
 import type { Written } from '../world/writing'
 import { written } from './written'
 import { Fold } from './fold'
-import { FACE, LETTER, letters, LINE, plan, TIGHT, whole, type Need, type Plan, type Rect } from './plan'
+import { CHAIN, FACE, LETTER, letters, LINE, plan, TIGHT, whole, type Need, type Plan, type Rect } from './plan'
 import { Say } from './say'
 import { Wire } from './wire'
 
@@ -126,7 +126,7 @@ export class Stage {
     this.wire.el.style.top = `${p.wire.y0}px`
     this.nights.el.style.left = `${p.nights.x0}px`
     this.nights.el.style.top = `${p.nights.y0}px`
-    this.nights.size(p.nights.x1 - p.nights.x0, Math.max(14.5, p.u * 1.95))
+    this.nights.size(p.nights.x1 - p.nights.x0, Math.max(14.5, p.u * (this.big ? 2.35 : 1.95)))
     this.keys.style.right = `${p.w - p.keys.x1}px`
     this.keys.style.top = `${p.keys.y0}px`
     this.flame.resize()
@@ -225,7 +225,7 @@ export class Stage {
       this.slip.style.transform = this.laid ?? ''
     }
     const busy = !this.slip.hidden && !this.slip.classList.contains('away')
-    this.wire.place(p.wire.x1 - p.wire.x0 - (this.big ? 0 : p.u * 6.5), p.wire.y1 - p.wire.y0, Math.max(13, p.u * (this.big ? 2.25 : 2.62)), busy ? this.slip.offsetLeft + this.slip.offsetWidth - p.wire.x0 + p.u * 2 : 0)
+    this.wire.place(p.wire.x1 - p.wire.x0 - (this.big ? 0 : p.u * 6.5), p.wire.y1 - p.wire.y0, Math.max(13, p.u * (this.big ? 2.25 : 2.62)), busy ? this.slip.offsetLeft + this.slip.offsetWidth - p.wire.x0 + p.u * 2 : this.big ? p.text.x0 + CHAIN - p.wire.x0 : 0)
     this.onBoard?.()
   }
 

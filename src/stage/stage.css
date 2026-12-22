@@ -78,7 +78,6 @@
 .lantern .lit { transform-box: fill-box; transform-origin: 50% 40%; animation: sway 5.4s ease-in-out infinite; animation-delay: calc(var(--k, 0) * -.7s); }
 @keyframes sway { 0%, 100% { transform: rotate(-1.1deg); } 50% { transform: rotate(1.3deg); } }
 .lantern.picked svg { filter: drop-shadow(0 0 0 #fff) brightness(1.12); }
-.lantern .what { font: 500 .78em/1.12 "Unlit Voice"; color: #bfe6f7; text-align: center; margin: .35em auto 0; max-width: calc(var(--wide, 11em) / .78); text-wrap: balance; -webkit-text-stroke: .22em var(--ink); paint-order: stroke fill; }
 /* built in the street: only the writing is left here */
 .built .rope, .built .lantern :is(path, circle, ellipse), .built .room::before, .built .room::after { display: none; }
 .built .lantern, .built .lantern .lit, .built .room { transition: none; animation: none; }

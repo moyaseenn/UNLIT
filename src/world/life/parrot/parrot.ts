@@ -28,7 +28,7 @@ export class Parrot {
   }
   private roll(): number { this.dice = (this.dice * 16807) % 2147483647; return this.dice / 2147483647 }
   /** he says something: his beak goes down once for every syllable */
-  speak(text: string): void { const beats: number[] = []; let t = 0.05; for (const w of text.split(/\s+/)) { for (const s of w.match(/[^aeiouy]*[aeiouy]+|[0-9]|[^aeiouy]+$/gi) ?? [w]) { beats.push(t); t += 0.1 + Math.min(4, s.length) * 0.014 } t += /[.,!?]$/.test(w) ? 0.22 : 0.05 } this.words = { at: this.clock, beats }; this.wide = this.clock }
+  speak(text: string): void { const beats: number[] = []; let t = 0.05; for (const w of text.split(/\s+/)) { for (const s of w.match(/[^aeiouy]*[aeiouy]+|[0-9]|[^aeiouy]+$/gi) ?? [w]) { beats.push(t); t += 0.1 + Math.min(4, s.length) * 0.014 } t += /[.,!?]$/.test(w) ? 0.22 : 0.05 } this.words = { at: this.clock, beats }; this.wide = this.clock; this.holds = 0 }
   /** how many seconds the words he is at take him */
   get long(): number { return (this.words?.beats.at(-1) ?? 0) + 0.2 }
   hush(): void { this.words = null }
@@ -37,19 +37,22 @@ export class Parrot {
   glance(at: V3, seconds: number): void { this.aim = at; this.aimed = this.clock + seconds; this.holds = Math.min(this.holds, 0.08) }
   /** look there until told otherwise */
   listenTo(at: V3 | null): void { this.aim = at; this.aimed = at ? 1e9 : 0; this.holds = 0 }
+  /** His words hang in the air on his left, where the picture has room for them. As long as they do, he turns his beak that way and looks at everything with the other eye, so they never lie across his face */
+  aside = false
   /** the end of his beak, in the world */
   mouth(): V3 { return [this.head.x, this.head.y, this.head.z] }
   /** which way his head has to turn so that one of his eyes looks at this point */
   private towards(p: V3): [number, number, number] {
     const m = this.place, d: V3 = [p[0] - m[3], p[1] - m[7], p[2] - m[11]], x = d[0] * m[0] + d[1] * m[4] + d[2] * m[8], y = d[0] * m[1] + d[1] * m[5] + d[2] * m[9] - HEAD[1] * TALL, z = d[0] * m[2] + d[1] * m[6] + d[2] * m[10]
+    if (this.aside && this.words) return [44, 0, 0]
     const side = Math.atan2(z, x) * (180 / Math.PI), down = Math.atan2(y, Math.hypot(x, z)) * (180 / Math.PI), way = side - this.eye * EYE_SIDE // with his right eye he looks at what lies to his right, so his beak points left of it
-    return [clamp(way, -128, 128), clamp(down * 0.45, -34, 20), clamp(-this.eye * down * 0.5, -26, 26)]
+    return [clamp(way, this.aside ? 16 : -128, 128), clamp(down * 0.45, -34, 20), clamp(-this.eye * down * 0.5, -26, 26)]
   }
   update(o: ParrotNow & { camera: PerspectiveCamera; clock: number }): void {
     const { dt } = o, t = (this.clock += Math.min(dt, 0.1)), seat = chain(o.place, turn('y', -90)); this.place = seat // he looks out of the cage, the street's z
     // where he looks: he jumps there in an eighth of a second, holds still, and now and then takes the other eye
     this.holds -= dt; this.since += dt; if (this.aim && t > this.aimed) { this.aim = null; this.holds = 0 }
-    if (this.holds <= 0) { if (!this.words && this.roll() < 0.4) this.eye = this.eye > 0 ? -1 : 1; const a = this.towards(this.aim ?? o.watch), off = Math.hypot(a[0] - this.to[0], a[1] - this.to[1]); if (off > 7 || this.since > 3) { this.from = [...this.look]; this.to = [a[0] + (this.roll() - 0.5) * 6, a[1], a[2] + (this.roll() - 0.5) * 10]; this.since = 0 } this.holds = this.aim ? 0.35 : 1.4 + this.roll() * 3.2 }
+    if (this.holds <= 0) { if (this.aside) this.eye = -1; else if (!this.words && this.roll() < 0.4) this.eye = this.eye > 0 ? -1 : 1; const a = this.towards(this.aim ?? o.watch), off = Math.hypot(a[0] - this.to[0], a[1] - this.to[1]); if (off > 7 || this.since > 3) { this.from = [...this.look]; this.to = [a[0] + (this.roll() - 0.5) * 6, a[1], a[2] + (this.roll() - 0.5) * 10]; this.since = 0 } this.holds = this.aim ? 0.35 : 1.4 + this.roll() * 3.2 }
     const far = Math.abs(this.to[0] - this.from[0]), k = ease(this.since / (0.1 + far * 0.0016)); this.look = [0, 1, 2].map(i => mix(this.from[i]!, this.to[i]!, k)) as [number, number, number]
     // his balance: when the bar drops or jumps, the wings shoot out, stay open while it moves, and fold again
     this.shaken = Math.abs(o.speed) > 17 ? 0 : this.shaken + dt; const need = this.shaken < 0.75 ? clamp(0.35 + Math.abs(o.speed) / 60) : 0; this.spread += (need - this.spread) * (1 - Math.exp(-dt * (need > this.spread ? 17 : 7))); if (this.spread < 0.012) this.spread = 0

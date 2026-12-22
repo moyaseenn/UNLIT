@@ -31,6 +31,8 @@ export interface Thing {
   line(text: string, n: number, o: Act): Promise<void>
   /** nothing more comes */
   end(o: Act): Promise<void>
+  /** its words hang beside it in the picture now, or they are gone */
+  speaks?(up: boolean): void
   /** where its words come out, in the world, and whose balloon they stand in */
   mouth(): V3
   readonly voice: 'owner' | 'moth' | 'glim' | 'none'

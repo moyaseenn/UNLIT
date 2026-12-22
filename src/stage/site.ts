@@ -10,7 +10,7 @@ import { slicesOf, wishesAt, type BuildPlan, type Night, type Slice, type Wish }
 import { hangUp } from '../content/python'
 import { places } from '../content/town/all'
 import { explain } from '../engine/explain'
-import type { DemoReport, Json, RunReport } from '../engine/types'
+import type { DemoReport, Json, RunReport, Val } from '../engine/types'
 import { alike, plain } from './alike'
 import { Desk, runKey } from './desk'
 import { typeIn } from './openers/ask'
@@ -138,14 +138,17 @@ export class Site extends Desk {
     this.tries = 0
     this.busy = true
     const list = this.list, said = `${b.id}/said${this.n}`, fresh = !this.over && host.draft(said) === null
+    stage.order(null)
     if (fresh) {
       stage.listening = true
-      stage.order(null)
       s.owner(piece.ask)
       await s.stay()
       stage.listening = false
       stage.owner.hide()
     }
+    // The sign isn't down yet, so now is the time to build it as big as this piece needs it: short programs are written large
+    { const all = [...piece.answers, stage.editor.code].map(a => a.split('\n')); stage.expect({ lines: Math.max(8, ...all.map(a => a.length + 2)), cols: Math.max(30, ...all.flat().map(a => a.length + 2)), lamps: true }) }
+    this.hang({})
     stage.nights.set(list.length, list.length, list.map(w => w.wish.name))
     list.forEach((w, i) => stage.nights.put(i, w.fresh && !this.over ? 'open' : 'pass'))
     stage.nights.onPick = i => !this.busy && this.look(i)
@@ -169,6 +172,7 @@ export class Site extends Desk {
     this.busy = true
     stage.flame.mood = 'proud'
     await this.compare(piece, said)
+    await s.raise() // the sign makes room for whoever is glad about it now
     host.sound('lit')
     s.owner(piece.done)
     await s.stay()
@@ -340,6 +344,8 @@ export class Site extends Desk {
       return false
     }
     this.busy = true
+    this.fast = false // whoever hurried the talking before hasn't seen the run yet
+    stage.flame.speed = 1
     this.hands = false
     this.tries++
     host.sound('run')
@@ -352,11 +358,12 @@ export class Site extends Desk {
     this.clean()
     host.said?.([])
     this.pick(0)
-    stage.slipAway(true) // the values get the whole rope
     try {
       // a night that broke it is the first one it runs on again
-      const again = this.shown ?? {}
-      if (!(await this.watch(again, await s.run(again, this.now), this.tries === 1 ? 6000 : 3000))) return false
+      const again = this.shown ?? {}, first = await s.run(again, this.now)
+      // the order only makes room when the values need it. As long as they fit beside it, nothing moves
+      if (!this.roomy(first)) stage.slipAway(true)
+      if (!(await this.watch(again, first, this.tries === 1 ? 6000 : 3000))) return false
       const list = this.list
       for (const [i, w] of list.entries()) {
         const bad = await s.holds(w.wish.test, this.now, this.n)
@@ -392,6 +399,7 @@ export class Site extends Desk {
       this.shown = null
       host.said?.([]) // the last evening is over, its words go with it
       this.hang({})
+      await s.until(host.begin?.(this.fast) ?? Promise.resolve()) // and everything in the street is back at tonight before anybody says a word about it
       return true
     } finally {
       stage.slipAway(false)
@@ -401,6 +409,13 @@ export class Site extends Desk {
       stage.code.classList.remove('fixed')
       stage.flame.speed = 1
     }
+  }
+
+  /** Is there room for everything this run gives a name to, beside the order? A function of their own hangs its values on a line of its own, that needs all of it. */
+  private roomy(ran: DemoReport): boolean {
+    const names = new Map<string, Val>()
+    for (const e of ran.trace) if (e.k === 'call') return false; else if (e.k === 'set') names.set(e.n, e.v)
+    return this.s.stage.wire.takes(names)
   }
 
   private same(a: Night, b: Night): boolean {

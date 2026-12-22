@@ -37,7 +37,7 @@ export function hangSign(g: Game, answer: Answer | null): () => void {
   stage.painted(true); w.ink.sharpen(1) // (small letters have to be drawn finely, on a slow computer too)
   if (w.sign) stage.wire.built = { show: list => { hung = list; lanterns() }, touch: key => w.sign?.values.touch(key) }
   // the nights and the wishes hang from the sign's left post
-  stage.nights.built = list => { const b = stage.board(), { x0, y0 } = stage.plan.nights; w.sign?.nights.show(list.map(n => ({ ...n, x: n.x + x0 - b.x - b.wide / 2, y: n.y + y0 - b.y })), w.sign.left, still) }
+  stage.nights.built = list => { const b = stage.board(), { x0, y0 } = stage.plan.nights; w.sign?.nights.show(list.map(n => ({ ...n, x: n.x + x0 - b.x - b.wide / 2, y: n.y + y0 - b.y })), w.sign.left, still || !w.easel || w.easel.up > 0.5) }
   stage.nights.again()
   // the writing on a lantern swings with it, round the place where its cord is tied to the arm
   const swing = (): void => {
