@@ -8,7 +8,7 @@ import { faceAgain, faceAt, lips, show, type Feels, type Mouth } from '../face'
 import { bone, chain, cross, dot, Flesh, grow, mix, put, shift, sub, turn, unit, type Bone, type V3 } from '../flesh'
 import { gripAt, HAND, hand, handPaper, pose, seize, type Hand, type Hold } from '../hand'
 import { BLACK } from '../ink'
-import { painted, sheetOf } from '../paper'
+import { Sheet } from '../paper'
 import { fit } from '../person/frame'
 import { BONE, Person, type Doing, type Reach } from '../person/person'
 import { clothes } from './clothes'
@@ -54,28 +54,32 @@ export class Somebody {
   fist: V3 = [0, 0, 0]
   private body: Body; private coat: Body; private swing: V3
   private hands: [Hand, Hand]; private holds: [Hold, Hold] = [{ closed: 0.3 }, { closed: 0.3 }]; private shut: [Bone[], Bone[]]; private twist: [number, number] = [0, 0]
-  private sheets: [Texture, Texture]; private since = -1
+  private sheets: Sheet[]; private asked = 0; private since = -1
   /** their paint is there, so they can be seen */
   there = false
+  /** from the middle of the head into the world */
+  private skull: Bone = shift([0, 0, 0])
   private bones: number[][] = Array.from({ length: N }, () => new Array<number>(12).fill(0))
   /** as: whose sheets they wear. number: the first of their numbers for the pen. tools: what they have in their hands (the right one first). sheets: painted just now, for the bench */
   constructor(ink: Ink, as: ReturnType<typeof paintedAs>, private seed: number, number: number, tools: readonly [Tool | null, Tool | null], sheets?: { head: Texture; wear: Texture }) {
     this.features = { ...featuresOf(as.look, as.seed), ...OWN[as.name] }; this.wear = { ...wearOf(as.look, as.seed, this.features, { top: '', low: '', trim: '', shoe: '' }), ...OWN_WEAR[as.name] }; this.person = new Person(this.wear.build, seed)
     const fr = this.person.frame, size = fr.size.hand, bright = { skin: 0.72, skinMid: 0.8, skinDark: 0.95, skinDeep: 1.1 }[as.skin] ?? 0.8
     this.hands = [{ side: 1, wrist: [0, 0, 0], size }, { side: -1, wrist: [0, 0, 0], size }]; this.shut = [pose(this.hands[0], this.holds[0]), pose(this.hands[1], this.holds[1])]
-    this.sheets = [sheets?.head ?? sheetOf(`town/${as.name}`, [176, 118, 84]), sheets?.wear ?? sheetOf(`town/${as.name}-wear`, [120, 96, 78])]
+    this.sheets = sheets ? [] : [Sheet.of(`town/${as.name}`, [176, 118, 84]), Sheet.of(`town/${as.name}-wear`, [120, 96, 78])]
     const f = new Flesh(); this.swing = head(f, this.features, 0).swing; for (const s of [0, 1] as const) { hand(f, this.hands[s], HANDS + s * HAND, s ? 4.5 : 3.5, handPaper(HANDS_AT, SHEET), 6); if (tools[s]) tool(f, tools[s], 2 + s) }
-    this.body = new Body(ink, f.geometry(), { bones: N, number, sheet: this.sheets[0], black: BLACK, dial: 0.2, bright, faces: [0], again: faceAgain({ at: [0, 0], sheet: SHEET, fine: FINE }) })
-    const c = new Flesh(); this.person.wide = clothes(c, this.wear, fr); this.coat = new Body(ink, c.geometry(), { bones: BONE.all, number, soft: true, sheet: this.sheets[1], black: BLACK, dial: 0.3, bright, folds: 0.2 }); this.mesh = this.coat.mesh; this.mesh.add(this.body.mesh)
+    this.body = new Body(ink, f.geometry(), { bones: N, number, sheet: sheets?.head ?? this.sheets[0]!.texture, black: BLACK, dial: 0.2, bright, faces: [0], again: faceAgain({ at: [0, 0], sheet: SHEET, fine: FINE }) })
+    const c = new Flesh(); this.person.wide = clothes(c, this.wear, fr); this.coat = new Body(ink, c.geometry(), { bones: BONE.all, number, soft: true, sheet: sheets?.wear ?? this.sheets[1]!.texture, black: BLACK, dial: 0.3, bright, folds: 0.2 }); this.mesh = this.coat.mesh; this.mesh.add(this.body.mesh)
   }
   /** how high the middle of the head sits over the neck */
   get up(): number { return 0.15 * this.features.high * this.features.size }
+  /** where their lips are, in the world: a bubble points there */
+  get mouth(): V3 { return put(this.skull, [0.155, -0.097, 0]) }
   /** how far their clothes stand out in front of them, so nothing they carry goes through a belly */
   get front(): number { const to = fit(this.person.frame); return Math.max(to([0.112, 0.6, 0])[0], to([0.112, 0.72, 0])[0]) * 1.08 + (this.wear.apron ? 0.012 : 0) }
   move(dt: number, o: Act): void {
     const who = this.person, fr = who.frame, side = [1, -1] as const, held = [0, 1].map(s => { const g = o.grips[s as 0 | 1]; if (!('hold' in g)) return null; return seize(this.hands[s as 0 | 1], g.r, g.at, g.along, put(who.bones[BONE.elbow[s as 0 | 1]]!, [0, fr.elbow, fr.shoulder[1] * side[s as 0 | 1]])) })
     who.move(dt, { ...o, hands: [0, 1].map(s => (held[s] ? { at: held[s]!.wrist, on: 'street' } : o.reach[s as 0 | 1])) as [Reach | null, Reach | null] })
-    const h = chain(who.bones[BONE.head]!, shift([0, fr.neck + this.up, 0]), grow(this.features.size)); this.put(0, h); this.put(1, chain(h, shift(this.swing), turn('z', o.sway), shift([-this.swing[0], -this.swing[1], -this.swing[2]])))
+    const h = (this.skull = chain(who.bones[BONE.head]!, shift([0, fr.neck + this.up, 0]), grow(this.features.size))); this.put(0, h); this.put(1, chain(h, shift(this.swing), turn('z', o.sway), shift([-this.swing[0], -this.swing[1], -this.swing[2]])))
     for (const s of [0, 1] as const) {
       const g = o.grips[s], want: Hold = 'hold' in g ? g.hold : g, now = this.holds[s], k = Math.min(1, dt * 12), next: Hold = { closed: mix(now.closed, want.closed, k), r: mix(now.r ?? 0.018, want.r ?? 0.018, k), flat: mix(now.flat ?? 0, want.flat ?? 0, k), point: mix(now.point ?? 0, want.point ?? 0, k) }
       if (Math.abs(next.closed - now.closed) + Math.abs(next.flat! - (now.flat ?? 0)) + Math.abs(next.point! - (now.point ?? 0)) + Math.abs(next.r! - (now.r ?? 0.018)) * 20 > 0.004) { this.holds[s] = next; this.shut[s] = pose(this.hands[s], next) }
@@ -94,13 +98,15 @@ export class Somebody {
   }
   private put(i: number, b: Bone): void { const o = this.bones[i]!; for (let k = 0; k < 12; k++) o[k] = b[k]! }
   face(t: number, o: Feels): void { show(this.body, faceAt(t, { ...o, seed: this.seed })) }
+  /** How many dots of the screen a metre has where they stand: their paint comes as fine as that needs, before one sees them. 0: they're far away, it goes again */
+  near(dots: number): void { if (dots === 0 ? this.asked === 0 : Math.abs(dots - this.asked) < 0.08 * this.asked) return; this.asked = dots; for (const s of this.sheets) s.ask(this, dots) }
   /** feet: where they stand. The coat is lit at its middle, the head where it is */
   light(feet: Vector3, o: { time: number; zone: number; camera: PerspectiveCamera; s: number; z: number }): void {
     // nobody shows up half painted: they're there once both sheets are (or after four seconds, if one never comes)
-    if (this.since < 0) this.since = o.time; this.there ||= o.time - this.since > 4 || this.sheets.every(painted); this.coat.material.visible = this.body.material.visible = this.there; if (!this.there) return
+    const all = this.sheets.every(s => s.fine > 0); if (all || this.since < 0) this.since = o.time; this.there = all || o.time - this.since > 4; this.coat.material.visible = this.body.material.visible = this.there; if (!this.there) return
     const fr = this.person.frame; this.coat.light({ at: AT.set(feet.x, feet.y + fr.waist, feet.z), ...o, ground: feet.y }); this.body.light({ at: AT.set(feet.x, feet.y + fr.neck + this.up, feet.z), ...o, ground: feet.y })
   }
-  dispose(): void { for (const b of [this.body, this.coat]) { b.mesh.geometry.dispose(); b.mesh.removeFromParent(); b.dispose() } }
+  dispose(): void { this.near(0); for (const b of [this.body, this.coat]) { b.mesh.geometry.dispose(); b.mesh.removeFromParent(); b.dispose() } }
 }
 const AT = new Vector3()
 
