@@ -35,6 +35,8 @@ const RULES: Record<string, Rule> = {
 }
 const GLASS: [number, number][] = [[0.046, 0.1], [0.066, 0.124], [0.077, 0.158], [0.074, 0.198], [0.054, 0.236], [0.045, 0.248]]
 
+/** how high its handle is when it stands on the ground */
+export const HANDLE = TALL
 export class HandLamp {
   readonly group = new Group()
   private lit = new Group(); private cold = new Group(); private handle = new Group()
@@ -113,7 +115,7 @@ export class HandLamp {
     if (rests) { this.last = null; this.side = this.out = this.vs = this.vo = 0; g.position.set(hand.x, hand.y + TALL, hand.z) } else {
       this.hang(dt, hand, f, s, tight); g.position.copy(hand)
     }
-    this.handle.rotation.x = rests ? 1.95 : 0
+    this.handle.rotation.x += ((rests ? 1.95 : 0) - this.handle.rotation.x) * Math.min(1, dt * (rests ? 9 : 30)) // let go of, it tips over
     g.rotation.set(-this.out, yawAt(s), this.side, 'YXZ'); g.updateMatrixWorld(true)
     this.flame.set(0, -FLAME, 0).applyMatrix4(g.matrixWorld)
     if (this.since !== null) { this.since += dt; this.shine(this.bright(this.since)); if (this.burning) (this.w.ink.shared.uBurns!.value as Vector2).y = 1 + 0.03 * Math.sin(this.since * 2.9 + 0.7 * Math.sin(this.since * 1.13)) } // (a reach that wobbles makes the border of the light jump, so only the brightness breathes)

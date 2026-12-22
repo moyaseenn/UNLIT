@@ -241,6 +241,8 @@ export class Folk {
   edge = 0
   /** While they climb or get carried: what each hand holds in the world (an edge, a rope) and where each foot stands (right, left), and how far they bend over and look up, in degrees. The body goes past, hands and feet stay where they are. A hand that holds nothing does what it always does. */
   grab: { hands: readonly [V3 | Grip | null, V3 | Grip | null]; feet: readonly [V3, V3]; lean: number; nod?: number; tips?: number } | null = null
+  /** Their lamp goes down to the ground, or comes up again: the right fist stays on its handle, and they bend for it. at: the handle, in the world. k: 0 up, 1 down */
+  puts: { at: V3; k: number } | null = null
   /** Where a lamp of theirs hangs while they need their hands: a place in the world. null: from their right fist */
   hook: V3 | null = null; private hung = new Vector3(); private hooks = 0
   /** somebody who strolls: how far they are from their place, which way they go next, and how long they still stand and look */
@@ -461,12 +463,13 @@ export class Folk {
     const see = (g: Grip | Free): Grip | Free => { if (!('hold' in g)) { if (!g.palm) return g; Q.set(...g.palm).transformDirection(M[B.chest]!); return { ...g, palm: [Q.x, Q.y, Q.z] } } S.set(...g.at).applyMatrix4(M[B.chest]!); const at: V3 = [S.x, S.y, S.z]; Q.set(...g.along).transformDirection(M[B.chest]!); if (!g.up) return { ...g, at, along: [Q.x, Q.y, Q.z] }; Q.y = 0; return { ...g, at, along: [Q.x, Q.y, Q.z], long: g.long ?? Math.max(0.2, S.y - this.at.y) } } // a cane stands on the ground, whatever the chest does
     const grips = this.grips(), vx = (this.at.x + this.at.z - this.lastX) / Math.max(dt, 1e-3); this.lastX = this.at.x + this.at.z; this.bobV += ((-Math.max(-0.5, Math.min(0.5, Math.abs(vx) * 0.12)) + 0.05 * Math.sin(this.t * 1.3) - this.bobbing) * 70 - this.bobV * 6) * h; this.bobbing += this.bobV * h
     const up2 = this.pose === 'climb' ? this.grab : null, onto = (h: V3 | Grip | null): Reach | null => (Array.isArray(h) ? { at: h, on: 'street', elbow: [-0.7, -0.3, h === up2!.hands[0] ? 0.7 : -0.7], firm: true } : null), closed = (s: 0 | 1): Grip | Free => { const h = up2!.hands[s]; return !h ? see(free(s, grips[s])) : Array.isArray(h) ? EDGE : h }, ground = (q: V3): V3 => { const x = q[0] - this.at.x, z = q[2] - this.at.z, a = Math.sin(this.yaw), b = Math.cos(this.yaw); return [x * a + z * b, q[1] - this.at.y + f.ankle, z * a - x * b] }
+    const puts = up2 ? null : this.puts, down = puts?.k ?? 0, lamp: Reach | null = puts && { at: puts.at, on: 'street', elbow: [-0.6, -0.3, 0.7], firm: true }
     const twist = -o[K.twist]! * D + (own?.twist ?? 0), us = Math.atan2(this.us.x - this.at.x, this.us.z - this.at.z) - this.yaw - o[K.turn]!, side = -Math.atan2(Math.sin(us), Math.cos(us)) * D - 0.7 * twist
     self.move(dt, {
       ...(Math.abs(side) < 115 && this.pose !== 'asleep' && { seen: { from: side - 43, to: side + 43, down: -this.lowest() * D } }),
       at: [this.at.x, this.at.y + up * 0.26, this.at.z], yaw: Math.PI / 2 - this.yaw - o[K.turn]!, ...(up2 ? { reach: [onto(up2.hands[0]), onto(up2.hands[1])], grips: [closed(0), closed(1)], feet: [ground(up2.feet[0]), ground(up2.feet[1])], firm: true, low: 0 }
-        : { reach: [hand(0), hand(1)], grips: [see(free(0, grips[0])), see(free(1, grips[1]))], feet: same(K.FL) && same(K.FR) ? null : [foot(K.FL, 1), foot(K.FR, -1)], low: -o[K.hy]! * L }),
-      lean: up2 ? up2.lean : o[K.lean]! * D + (own?.lean ?? 0), aside: up2 ? 0 : o[K.side]! * D + (own?.aside ?? 0), tips: up2?.tips ?? 0, twist, nod: up2 && up2.nod !== undefined ? up2.nod : -o[K.nx]! * D + (own?.nod ?? 0), turn: -o[K.ny]! * D, tilt: o[K.nz]! * D + (own?.tilt ?? 0), still: this.pose === 'asleep' ? 1 : 0, sway: -this.bobbing * D,
+        : { reach: [lamp ?? hand(0), hand(1)], grips: [see(free(0, grips[0])), see(free(1, grips[1]))], feet: same(K.FL) && same(K.FR) ? null : [foot(K.FL, 1), foot(K.FR, -1)], low: -o[K.hy]! * L + 0.1 * down }),
+      lean: up2 ? up2.lean : o[K.lean]! * D + (own?.lean ?? 0) + 26 * down, aside: up2 ? 0 : o[K.side]! * D + (own?.aside ?? 0), tips: up2?.tips ?? 0, twist, nod: up2 && up2.nod !== undefined ? up2.nod : -o[K.nx]! * D + (own?.nod ?? 0), turn: -o[K.ny]! * D, tilt: o[K.nz]! * D + (own?.tilt ?? 0), still: this.pose === 'asleep' ? 1 : 0, sway: -this.bobbing * D,
     })
     if (this.hook) this.hung.set(...this.hook).sub(this.at)
     this.hooks += ((this.hook ? 1 : 0) - this.hooks) * Math.min(1, dt * 14); this.grip.set(...self.fist).lerp(S.copy(this.hung).add(this.at), this.hooks < 0.01 ? 0 : this.hooks)
