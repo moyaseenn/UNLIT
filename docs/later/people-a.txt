@@ -1,7 +1,7 @@
 People A, what's left for the people in the street. Newest state: Tuesday, December 22, about noon.
 
 In this order:
-- The one picture Mo asked for: all the new characters together, next to the girl with the red hood.
+- Sitting in a long coat. In the sitting pose the boots lie on the skirt and the skirt stands off like a board (seen on Nura while I made the group picture, so she stands in it).
 - How they react with something in their hands (a tray, two cans, a basket, a net), picture by picture. It's built and in the game, but I've only looked at people with empty hands.
 - Going from one way of standing to the next, picture by picture. The hands come out beside the body first, so they shouldn't go through a belly. Not looked at yet.
 - Tomasz lifts his cap: thumb under the edge, fingers in front of it. Changed after mo's verdict, not looked at from close by yet.
@@ -19,7 +19,8 @@ In this order:
 Small things that aren't mine:
 - When somebody bends down to put their lamp on the ground and starts to talk in that moment, the paper of the bubble opens over their forehead for two or three pictures (talk.ts).
 
-Films and tests for this, outside of git, in ~/Developer/unlit-try/shots/people-a:
+Films and tests for this. I keep them in ~/Developer/unlit-try/shots/people-a, a copy of each is in docs/later/tools/people-a/film:
+- group.mjs: the group picture of everybody in front of the Radio Tower. It keeps the page open and takes a new one whenever group/layout.js changes (group-layout.js here): who stands where, how they stand, who looks at whom.
 - allups.mjs: every owner of the ten goes up to every floor in one page. Two minutes. It says who doesn't arrive and who jumps.
 - ups.mjs: one way up as a sheet of pictures, from close by or with the game's own camera (house:floor:g).
 - two.mjs: two real players at the Radio Tower.
