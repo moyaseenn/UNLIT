@@ -102,6 +102,7 @@ export const place: Place = {
         planks: ['3 3', '5 5', '3 5'],
         right: 2,
         why: 'Each jar holds its own number. I only ate from mine.',
+        but: ['`mine.eat(2)` only changes `mine`. The other jar stays full.', '`self` is my jar there. So the two sweets are gone for good.'],
       },
       tell: ['Two jars, one pattern. I eat from one of them.', 'The thing before the dot is the one I change.'],
       scrap: {

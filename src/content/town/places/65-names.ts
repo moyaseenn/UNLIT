@@ -5,50 +5,73 @@ import type { Place } from '../../town'
 /** How often these words stand in the program, in quotes. */
 const typed = (code: string, words: string): number => code.split(words).length - 1
 
+/** The name in quotes, where the lantern was meant. */
+const LOOK = (name: string): string => `With quotes I say the word. Without them I look into the lantern \`${name}\`.`
+
 /** A boat with a name of its own, hung up once and shown on every ticket. */
 const christened: Test = (run, code) =>
   each(run, nights({ passenger: ['Otto', 'Grandma Bell', 'Nobody', 'Ida and Ada'] }), ({ lines, names }, v) => {
     const boat = names.boat?.at(-1)
-    if (boat === undefined) return 'Nothing hangs under `boat`. She still has no name.'
-    if (typeof boat !== 'string' || !boat.trim()) return 'There is nothing in `boat` that anybody could shout.'
-    if (lines[0] !== v.passenger) return lines[0] === 'passenger' ? 'Line 1 says passenger. That is what they all are.' : `Line 1 should be the passenger, and tonight that is ${v.passenger}.`
-    if (lines[1] !== 'SAILS ON') return 'Line 2 does not say `SAILS ON`.'
-    if (lines[2] === 'boat' && boat !== 'boat') return 'Line 3 says boat. That is what she is, not what she is called.'
-    if (lines[2] !== boat) return `Line 3 does not say ${boat}, and that is her name.`
-    if (lines.length > 3) return 'More than three lines. The ticket is full.'
-    return typed(code, boat) > 1 && 'Her name stands there twice. Rename her, and one of them is wrong.'
+    if (boat === undefined) return ['Nothing hangs under `boat`. She still has no name.', 'The top line begins with `boat =`. Behind that goes her name, in its quotes.']
+    if (typeof boat !== 'string' || !boat.trim()) return ['There is nothing in `boat` that anybody could shout.', 'A name is a word, and words need their quotes. Put some letters between them.']
+    if (lines[0] === 'passenger') return ['Line 1 says passenger. That is what they all are.', LOOK('passenger')]
+    if (lines[0] !== v.passenger) return [`Line 1 should be the passenger, and tonight that is ${v.passenger}.`, 'The first `print` shows what hangs in `passenger`. That name goes in there without quotes.']
+    if (lines[1] !== 'SAILS ON') return ['Line 2 does not say `SAILS ON`.', 'The second `print` says those two words every night. So they stand there in quotes, all in big letters.']
+    if (lines[2] === 'boat' && boat !== 'boat') return ['Line 3 says boat. That is what she is, not what she is called.', LOOK('boat')]
+    if (lines[2] !== boat) return [`Line 3 does not say ${boat}, and that is her name.`, 'The last `print` shows what hangs in `boat`. That name goes in there without quotes.']
+    if (lines.length > 3) return ['More than three lines. The ticket is full.', 'Three times `print` is enough. Take the rest out.']
+    return typed(code, boat) > 1 && ['Her name stands there twice. Rename her, and one of them is wrong.', 'Her name in quotes stands in the line with the `=`, and nowhere else. Every `print` only says `boat`.']
   })
 
 /** Something left behind, hung up once, under a name that is still true tomorrow. */
 const labelled: Test = async (run, code) => {
   const { lines, names } = await run({ setup: '' })
-  const no = (says: string) => ({ night: { setup: '' }, says })
+  const no = (says: string, why: string) => ({ night: { setup: '' }, says, why })
   const thing = lines[1] ?? ''
-  if (lines[0] !== 'FOUND') return no('Line 1 does not say `FOUND`.')
-  if (!thing.trim() || thing === 'WHOSE IS') return no('Under `FOUND` there is nothing. So what did they find?')
-  if (lines[2] !== 'WHOSE IS') return no('Line 3 does not say `WHOSE IS`.')
-  if (lines[3] !== thing) return no('The two things are not the same. Did you find two?')
+  if (lines[0] !== 'FOUND') return no('Line 1 does not say `FOUND`.', 'The first `print` says that word, in quotes and in big letters.')
+  if (!thing.trim() || thing === 'WHOSE IS') return no('Under `FOUND` there is nothing. So what did they find?', 'Think of a thing and hang it up first, in a line with `=`. The second `print` shows it.')
+  if (lines[2] !== 'WHOSE IS') return no('Line 3 does not say `WHOSE IS`.', 'The third `print` says those two words, in quotes and in big letters.')
+  if (!lines[3]?.trim()) return no('`WHOSE IS`, and then the sign is empty. The thing has to come once more.', 'One more `print` at the end, the same one as under `FOUND`.')
+  if (names[thing]) return no(`The sign says ${thing}. That is the name, and not what hangs there.`, LOOK(thing))
+  if (lines[3] !== thing) return no('The two things are not the same. Did you find two?', 'Both times the same name goes into the `print`. Then the same thing goes up twice.')
   const name = Object.keys(names).find(n => names[n]!.includes(thing))
-  if (!name) return no('It hangs nowhere. Tomorrow you write both lines again.')
-  if (typed(code, thing) > 1) return no('It stands there twice. Tomorrow one of them is wrong.')
-  if (name.length < 3) return no(`The label says \`${name}\`. Tomorrow nobody knows what that is.`)
+  if (!name) return no('It hangs nowhere. Tomorrow you write both lines again.', 'Hang the thing up under a name, above the first `print`. Then both lines only ask for that name.')
+  if (typed(code, thing) > 1) return no('It stands there twice. Tomorrow one of them is wrong.', 'The thing itself stands in the line with the `=`, and nowhere else. Every `print` only says the name.')
+  if (name.length < 3) return no(`The label says \`${name}\`. Tomorrow nobody knows what that is.`, 'Take a word that people understand and that fits everything they could forget. Change it everywhere it stands.')
   const same = (a: string, b: string): boolean => a.length > 2 && b.length > 2 && (a.startsWith(b) || b.startsWith(a))
   const words = thing.toLowerCase().split(/\W+/), label = name.toLowerCase().split('_')
-  return label.some(l => words.some(w => same(l, w))) ? no(`Tomorrow it is something else, and the label still says \`${name}\`.`) : null
+  return label.some(l => words.some(w => same(l, w))) ? no(`Tomorrow it is something else, and the label still says \`${name}\`.`, 'Take a name that fits a shoe, an umbrella and a tooth. Change it everywhere it stands.') : null
 }
 
 /** One headline, hung up once and shouted three times. */
 const shouted: Test = async (run, code) => {
   const { lines, names } = await run({ setup: '' })
-  const no = (says: string) => ({ night: { setup: '' }, says })
+  const no = (says: string, why: string) => ({ night: { setup: '' }, says, why })
   const news = lines[0] ?? ''
-  if (!news.trim()) return no('No headline. What is he shouting?')
-  if (lines[1] !== 'EXTRA' || lines[3] !== 'EXTRA') return no('Between two headlines goes `EXTRA`.')
-  if (lines[2] !== news || lines[4] !== news) return no('He shouts the same thing three times. These are not the same.')
-  if (lines.length > 5) return no('He is still shouting. Three times is enough.')
-  if (!Object.values(names).some(v => v.includes(news)) || typed(code, news) > 1) return no('The headline is painted more than once. Paint costs money.')
+  if (!news.trim()) return no('No headline. What is he shouting?', 'Think of one and hang it up under a name. The first `print` shows it.')
+  if (lines[1] !== 'EXTRA' || lines[3] !== 'EXTRA') return no('Between two headlines goes `EXTRA`.', 'Five times `print`: the headline, `EXTRA`, the headline, `EXTRA`, and the headline.')
+  if (lines[2] !== news || lines[4] !== news) return no('He shouts the same thing three times. These are not the same.', 'Hang it up once. Then every `print` with the headline asks for the same name.')
+  if (lines.length > 5) return no('He is still shouting. Three times is enough.', 'Five lines on the sign, and then it is over. Take the rest out.')
+  if (!Object.values(names).some(v => v.includes(news)) || typed(code, news) > 1) return no('The headline is painted more than once. Paint costs money.', 'The headline itself stands in the line with the `=`, and nowhere else. Every `print` only says the name.')
   return null
 }
+
+/** The last call in their own words, twice the same, with marks that people see, and in between who has to hurry and where to. */
+const lastCall: Test = run =>
+  each(run, [{ passenger: 'Grandma Bell', stop: 'Ridge' }, { passenger: 'Otto', stop: 'The Sea Floor' }, { passenger: 'Nobody', stop: 'Nowhere' }, { passenger: 'Sir Pip', stop: 'Bed' }, { passenger: 'Tomasz', stop: 'Anywhere' }], ({ lines }, v) => {
+    const call = lines[0]?.trim() ?? ''
+    if (!lines.length) return ['Nothing on the sign. The boat leaves without them.', 'The first `print` is your call. What do you shout when a boat leaves?']
+    if (call.length < 2 || !call.startsWith('"') || !call.endsWith('"')) return ['Line 1 of the sign has no quote mark at both ends. So who is shouting?', 'The outer quotes stay down here. For the sign, `\\"` goes in front of the words and behind them.']
+    if (!/\w/.test(call)) return ['Two quote marks, and nobody shouts anything.', 'The words go between the two `\\"`.']
+    if (lines[1] === 'passenger') return ['Line 2 says passenger. That is what they all are.', LOOK('passenger')]
+    if (lines[1] !== v.passenger) return [`Line 2 should be the passenger, and tonight that is ${v.passenger}.`, 'The second `print` shows what hangs in `passenger`. That name goes in there without quotes.']
+    if (lines[2] === undefined || lines[2].trim()) return [`Under ${v.passenger} the sign has no empty line.`, 'A `print()` with nothing in it makes one. It goes between the two names.']
+    if (lines[3] === 'stop') return ['Line 4 says stop. Stop where?', LOOK('stop')]
+    if (lines[3] !== v.stop) return [`Line 4 should be the stop, and tonight that is ${v.stop}.`, 'The `print` under the empty line shows what hangs in `stop`. That name goes in there without quotes.']
+    if (!lines[4]?.trim()) return ['The last line is missing. Call them once more.', 'The call at the end is the same as the one at the start.']
+    if (lines[4].trim() !== call) return ['The second call is not the same as the first one.', 'Hang your call up under a name. Then both lines ask for it, and they are always the same.']
+    return lines.length > 5 && ['More than five lines. The boat has left.', 'Five times `print` is enough. Take the rest out.']
+  })
 
 export const place: Place = {
   id: '65-names',
@@ -153,8 +176,9 @@ export const place: Place = {
         ],
       },
       ask: 'Every night they forget something else on the boat.',
-      job: "Choose what they forgot. Hang it up once, under a name that also fits tomorrow's thing. Then show `FOUND`, the thing, `WHOSE IS`, and the thing again.",
-      opener: { kind: 'leap', code: 'Stop = "Ridge"\nprint(stop)', planks: ['Ridge', 'stop', 'Error'], right: 2, why: 'Big S and small s are two names. Nobody hung up a `stop`.' },
+      job: "Think of something they forgot. Hang it up once, under a name that also fits tomorrow's thing. Then the sign looks like this, with yours on it.",
+      like: 'FOUND\nONE SHOE\nWHOSE IS\nONE SHOE',
+      opener: { kind: 'leap', code: 'Stop = "Ridge"\nprint(stop)', planks: ['Ridge', 'stop', 'Error'], right: 2, why: 'Big S and small s are two names. Nobody hung up a `stop`.', but: ['The ridge hangs under `Stop`, with a big S. That is another name.', 'Without quotes `stop` is a name. I look for it and find nothing.'] },
       tell: ['Look closely. What lands on the sign?', 'To me every name is fine. Pick one that people understand.'],
       scrap: {
         code: 'last_boat = "RIDGE"\nprint(last_boat)',
@@ -169,12 +193,13 @@ export const place: Place = {
     task: {
       mode: 'stdout',
       checks: [
-        { setup: 'passenger = "Grandma Bell"\nstop = "Ridge"', want: '"LAST CALL"\nGrandma Bell\n\nRidge\n"LAST CALL"' },
-        { setup: 'passenger = "Otto"\nstop = "The Sea Floor"', want: '"LAST CALL"\nOtto\n\nThe Sea Floor\n"LAST CALL"' },
-        { setup: 'passenger = "Nobody"\nstop = "Nowhere"', want: '"LAST CALL"\nNobody\n\nNowhere\n"LAST CALL"' },
-        { setup: 'passenger = "Sir Pip"\nstop = "Bed"', want: '"LAST CALL"\nSir Pip\n\nBed\n"LAST CALL"' },
-        { setup: 'passenger = "Tomasz"\nstop = "Anywhere"', want: '"LAST CALL"\nTomasz\n\nAnywhere\n"LAST CALL"' },
+        { setup: 'passenger = "Grandma Bell"\nstop = "Ridge"' },
+        { setup: 'passenger = "Otto"\nstop = "The Sea Floor"' },
+        { setup: 'passenger = "Nobody"\nstop = "Nowhere"' },
+        { setup: 'passenger = "Sir Pip"\nstop = "Bed"' },
+        { setup: 'passenger = "Tomasz"\nstop = "Anywhere"' },
       ],
+      test: lastCall,
       answers: [
         'print("\\"LAST CALL\\"")\nprint(passenger)\nprint()\nprint(stop)\nprint("\\"LAST CALL\\"")',
         'call = "\\"LAST CALL\\""\nprint(call)\nprint(passenger)\nprint()\nprint(stop)\nprint(call)',
@@ -186,7 +211,8 @@ export const place: Place = {
       ],
     },
     ask: 'Last boat of the night. Call every one of them. By name.',
-    job: 'Five lines: `"LAST CALL"` with its quote marks on the sign, then the `passenger`, then an empty line, then the `stop`, then `"LAST CALL"` again.',
+    job: 'What do you shout when the last boat leaves? Put it on top and at the bottom, with quote marks, like on this sign. `passenger` and `stop` change every night.',
+    like: '"LAST CALL"\n{passenger}\n\n{stop}\n"LAST CALL"',
     given: { passenger: 'who has to hurry now', stop: 'where they want to go' },
     queue: { who: ['a grandmother, running', 'the diver, dry now', 'still under that blanket', 'a knight in slippers', 'a man in uniform'], grumble: "I'd like to hear my own name, please." },
     done: 'That last one. Say it again. Slowly.',
