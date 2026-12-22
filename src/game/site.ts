@@ -85,7 +85,7 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
     owner: () => mouthOf(w, owner), there: () => owner.there, glim: () => mouthOfGlim(w, stage.flame.size), lamps: () => lamps(w, i), others: () => [...faces(w, owner), ...never()], names: () => names(w, i),
     people: () => {
       // where her lantern hangs once she has turned to whoever talks, not where it swings right now
-      const o = owner.at, k = w.kid.group.position, to = facing(), lamp: V3 = [k.x + 0.97 * to, k.y + 1.25, k.z], things = held().map(q => q.box)
+      const o = owner.at, k = w.kid.group.position, to = facing(), lamp: V3 = [k.x + l.tx * 0.97 * to, k.y + 1.25 + w.raise, k.z + l.tz * 0.97 * to] /* (the street bends, so her right is the street's) */, things = held().map(q => q.box)
       return { owner: { face: faceOf(w, owner) }, you: around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2), lamp: around(w, lamp, 0.2, 0.08, 0.68), bodies: [around(w, [o.x, o.y + owner.tall * 0.8, o.z], 0.36, 0, owner.tall * 0.8), around(w, [k.x, k.y + 1.1, k.z], 0.36, 0, 1.1), ...things], things }
     },
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
@@ -160,11 +160,17 @@ export function sites(g: Game): void {
       if (!near) voice?.hide()
       was = near
     }))
-    for (const p of w.places[i]?.thing?.plays ?? []) {
-      offs.push(g.spot({
-        id: `${b.id} ${p.name}`, label: p.label, near: () => plays() && !busy && here(p.x, 0.9), at: () => w.out(l, p.x, 1.5, 0.8),
-        go: () => { const turns = b.given[p.name]?.turns ?? [], k = turns.findIndex(v => JSON.stringify(v) === JSON.stringify(now[p.name])); now[p.name] = turns[(k + 1) % turns.length]!; w.places[i]?.thing?.night(now); void g.wait(0.9).then(speak) },
-      }))
-    }
+    // what one can do to it out there. The place itself may be built later than the street (world/raise.ts), so it's offered once it stands
+    let stands = false
+    offs.push(g.each(() => {
+      const thing = w.places[i]?.thing; if (stands || !thing) return
+      stands = true
+      for (const p of thing.plays ?? []) {
+        offs.push(g.spot({
+          id: `${b.id} ${p.name}`, label: p.label, near: () => plays() && !busy && here(p.x, 0.9), at: () => w.out(l, p.x, 1.5, 0.8),
+          go: () => { const turns = b.given[p.name]?.turns ?? [], k = turns.findIndex(v => JSON.stringify(v) === JSON.stringify(now[p.name])); now[p.name] = turns[(k + 1) % turns.length]!; w.places[i]?.thing?.night(now); void g.wait(0.9).then(speak) },
+        }))
+      }
+    }))
   })
 }
