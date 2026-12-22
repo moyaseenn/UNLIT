@@ -105,7 +105,7 @@ export class Together {
   // ---------------------------------------------------------------- the other one
   private met(p: Peer | null): void {
     const was = this.peer; this.peer = p
-    if (p) { const [mine, theirs] = this.coats(); if (this.coat !== mine) { this.coat = mine; dress(this.g.world.kid.group, mine) } this.friend ??= new Friend(this.g.world); this.friend.wear(theirs) }
+    if (p) { const [mine, theirs] = this.coats(); if (this.coat !== mine) { this.coat = mine; dress(this.g.world.kid.group, mine) } this.friend ??= new Friend(this.g.world); this.friend.wear(theirs); this.friend.side = (this.link?.me ?? '') < p.id ? 1 : -1 }
     if (!p) { if (was) this.say(`${called(was)} went home. The words stay open, so they can come back.`); this.theirs = null; this.friend?.show(false); return }
     // somebody new, or the same one after a reload: they know nothing of what is alight here
     if (was?.id !== p.id || was.since !== p.since) {
