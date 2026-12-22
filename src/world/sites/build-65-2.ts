@@ -210,7 +210,7 @@ class Organ implements Thing {
     this.most = n(values.top, MOST); this.ropeAt.want = this.most * STEP; this.ropeText.write(String(this.most)); this.cuffAt.want = n(values.up, 8) * STEP
     if (now) { this.tune = tune; this.next = null; this.roll.now(0); this.ropeAt.now(this.ropeAt.want); this.cuffAt.now(this.cuffAt.want); return }
     if (JSON.stringify(tune) === JSON.stringify(this.next ?? this.tune)) return
-    this.sink(); this.next = tune; this.roll.now(0); this.roll.want = 1; noise('paper', { at: this.out([MID, 3.6, 0]) }) // the old tune rolls away to the left, the new one comes from the right
+    this.sink(); this.next = tune; this.roll.now(0); this.roll.want = 1; noise('page', { at: this.out([MID, 3.6, 0]) }) // the old tune rolls away to the left, the new one comes from the right
   }
   /** everything goes back into the ground */
   private sink(): void { for (const s of this.stairs) { s.air.goal = 0; s.n = 0 } this.count.write(null); this.flagAt.want = 0; this.heard = []; this.refused = false }

@@ -178,7 +178,7 @@ export const build: BuildPlan = {
         { code: `${moved}\nfor note in tune:\n    moved(note)\n    print(note)`, wish: 2, slip: 'calls the function and throws away what it hands back' },
       ],
       done: 'A window went up. That is her. She heard it.',
-      show: [{ tune: [4, 4, 0, 4, 0, 8], up: 2 }],
+      show: [{ tune: [4, 4, 0, 4, 0, 8], up: 2, top: 12 }],
     },
     {
       ask: 'It once wanted a stair above the roofs. We found it in the harbour.',

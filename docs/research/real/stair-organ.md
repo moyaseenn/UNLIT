@@ -20,11 +20,15 @@ In Zadar in Croatia people sit on seven flights of marble steps beside the sea, 
 
 **The wind.** Organ people measure it in millimeters or inches of water, 1 mm is 9.81 Pa. Old organs in Italy and Spain have about 56 mm (550 Pa), most church organs 3 to 4 inches (750 to 1,000 Pa), organs that play by themselves 1 to 12 inches (250 to 3,000 Pa) ([Tomkins](https://www.toff.org.uk/chambers/wind/), [The Diapason](https://www.thediapason.com/content/wind-72), Mechanical Music Digest, September 9, 2001).
 
-**Can wind lift a stair with somebody on it?** Wind times surface is what it lifts. Our stair is 0.73 m wide and 0.9 m deep, so 0.66 m². The box and a grown-up together are 120 kg.
+**Can wind lift a stair with somebody on it?** Wind times surface is what it lifts. Our stair is 0.53 m wide and 0.9 m deep, so 0.48 m². The box and a grown-up together are 120 kg.
 
-    120 x 9.81 / 0.66 = 1,790 Pa = 183 mm of water, a bit over 7 inches
+    120 x 9.81 / 0.48 = 2,450 Pa = 250 mm of water, nearly 10 inches
 
-That's the wind of a loud street organ, so yes. And the stones on the bellows (1.2 by 1.5 m) have to weigh 330 kg for it, which is a block as big as a trunk.
+That's the wind of a loud organ that plays by itself, so yes, just about. And the stones on the bellows (1.2 by 1.5 m) have to weigh 450 kg for it, which is two blocks as big as a trunk.
+
+**A stair on air gives.** The air under it is a spring: in a closed box 1.4 x 101,325 Pa x 0.48 m² / height, so 45,000 N/m at 1.5 m, hard as stone. Ours breathes through the bellows, and they give way, which makes it five times softer. Somebody of 60 kg sinks in about 6 cm and swings twice before it's still.
+
+**How wide a pipe is.** A longer pipe is wider, but not twice as wide for twice as long, or the high ones would hiss and the low ones hoot. Töpfer worked it out in 1832: a pipe is half as wide at every 17th half step, and the 8-foot C is 155.5 mm across, with a mouth a quarter of the way round ([scaling](https://en.wikipedia.org/wiki/Organ_flue_pipe_scaling)). Ours are twice as fat as that on purpose, because you look at them from across the street.
 
 ## What we do with it
 
@@ -36,9 +40,9 @@ That's the wind of a loud street organ, so yes. And the stones on the bellows (1
 | its note | 343 / (2 x length), so 73 swings a second for the 1 and 146 for the 8 |
 | a rest, 0 | no wind, no stair. The flap in the ground stays level |
 | a stair that comes up | wind pushes, its weight and what stands on it hold back. It starts slowly, goes a little too high, sinks back, and the more it carries the later it arrives |
-| stepping on one | it gives 3 cm, comes back, and its pipe sounds again |
-| `up` | a red cuff on the left pole. It slides up, and the whole tune with it |
-| `top` | a rope with pennants across the street. It hangs through in the middle, the wind moves it, and no stair may pass it |
+| stepping on one | it gives about 6 cm, comes back, and its pipe sounds again |
+| `up` | a red hand on the left pole. It slides up, and the whole tune with it |
+| `top` | a striped rope from pole to pole with its number at the end. A stair that goes too high lifts it, and then the bell rings |
 | the tune | holes in the paper roll, further up is higher. A rest is a place without a hole |
 
 **What it has to look like:** the same artist as the scales next door. Real wood with thickness, turned knobs, brass lips on the pipes, a carved front, one light from the lantern. Nothing flat, no numbers smaller than a hand.
