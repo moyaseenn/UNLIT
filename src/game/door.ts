@@ -4,7 +4,9 @@ import { places } from '../content/town/all'
 import type { Engine } from '../engine/types'
 import { Floor, type Host, type Outcome } from '../stage/floor'
 import { specOf, type StepName } from '../stage/spec'
+import type { Answer } from '../world/answers'
 import { BEACON, STAND, type Climb } from '../world/lot'
+import { shapeOf } from '../world/shape'
 import type { Game } from './game'
 
 const STEPS: readonly StepName[] = ['floor0', 'floor1', 'floor2', 'beacon']
@@ -12,8 +14,12 @@ const STEPS: readonly StepName[] = ['floor0', 'floor1', 'floor2', 'beacon']
 /** Which program a building is waiting for: the first light that is still out. */
 export function nextClimb(level: number): Climb | null { return level >= 4 ? null : (level as Climb) }
 
+/** There has to be something to climb after every light, also where the answer is a hook that moved and not a word: the number it ended on goes up, and a single tile is a lift. */
+export function steps(answer: Answer, say: string): void { if (!answer.ledges.length) answer.keep(shapeOf(say, true)) }
+
 export async function engineFor(id: string): Promise<Engine> {
   if (id.startsWith('67-')) return (await import('../engine/java')).java
+  if (id.startsWith('git-')) return (await import('../engine/git')).git
   return (await import('../engine/python')).python
 }
 
@@ -53,6 +59,7 @@ export async function enter(g: Game, i: number, climb: Climb): Promise<Outcome> 
     w.quiet(-1); g.input.let(); g.input.free = true; g.busy = false
   }
   if (how === 'lit') {
+    steps(board, String(Object.values(spec.ride?.ends[0] ?? {})[0] ?? climb + 1))
     g.book.win(plan.id, climb, board.shown, last)
     if (climb < 3) { w.light(i, climb + 1); sound.play('floor') } else {
       const from = w.out(l, BEACON.x, BEACON.y, -0.4)
