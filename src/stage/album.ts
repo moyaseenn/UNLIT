@@ -25,10 +25,20 @@ const text = (x: number, y: number, size: number, fill: string, s: string, font:
   `<text x="${x}" y="${y}" font-family="${font}" font-size="${size}" fill="${fill}" ${more}>${esc(s)}</text>`
 const outline = `stroke="${INK}" stroke-width="4" stroke-linejoin="round" paint-order="stroke"`
 
-/** What stands on the wall: the tabs opened, and never more lines than the wall has. */
+/** as many lines as the wall can hold and still be read */
+const WALL = 9
+
+/**
+ * What stands on the wall: the tabs opened, and never more lines than the wall has.
+ * A comparison of several files keeps what a person has to read, the names of the
+ * files and the lines that went and came. All of them are Git's own lines.
+ */
 export function onWall(said: string): string {
   const all = said.replace(/\t/g, '  ').replace(/\n+$/, '').split('\n')
-  return (all.length > 9 ? all.filter(l => l.trim() && !l.startsWith('index ')) : all).join('\n')
+  const drops = [/^\s*$|^index /, /^diff --git |^--- |^@@ /, /^ /]
+  let on = all
+  for (const drop of all.some(l => l.startsWith('diff --git ')) ? drops : drops.slice(0, 1)) if (on.length > WALL) on = on.filter(l => !drop.test(l))
+  return on.slice(0, WALL).join('\n')
 }
 
 /** The last thing Git said. When it did everything and had nothing to say: the names it now has in hand, or its newest picture. */

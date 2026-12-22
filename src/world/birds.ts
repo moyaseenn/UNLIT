@@ -14,6 +14,7 @@ import { blend, bonesOf, FLAT, REST, walk, type Pose, type Way } from './life/gu
 import { BONES, gullShape } from './life/gull/shape'
 import { BLACK } from './life/ink'
 import { sheetOf } from './life/paper'
+import type { Passer } from '../render/paint/passers'
 
 /** a real herring gull is .6 m long and 1.4 m wide with open wings. Ours are a bit bigger, or nobody would see their faces from across the street */
 const SIZE = 0.38
@@ -134,5 +135,7 @@ export class Gulls {
   /** Off they go, whoever is nearer than this. True when somebody left. */
   scare(from: Vector3, near = FLIES): boolean { let any = false; for (const b of this.birds) if (b.sits && b.at.distanceTo(from) < near) { b.scare(from); any = true } return any }
   update(dt: number, from: Vector3, camera: PerspectiveCamera, lit = true): boolean { const scared = this.scare(from); this.birds.forEach((b, i) => { const calm = b.sits && (this.turn + i) % 3 !== 0; b.waited += Math.min(dt, 0.05); if (calm) return; b.update(b.waited, from, camera, lit); b.waited = 0 }); this.turn++; return scared }
+  /** those near enough that somebody sees their shadow */
+  near(p: Vector3): Omit<Passer, 's'>[] { return this.birds.filter(b => b.at.distanceToSquared(p) < 90).map(b => ({ body: b.body.mesh, at: new Vector3(b.at.x, b.at.y + 0.24, b.at.z), r: b.sits ? 0.42 : 0.95, feet: b.at, wide: b.sits ? 0.4 : 0 })) }
   dispose(): void { for (const b of this.birds) b.body.dispose(); this.mesh.removeFromParent() }
 }

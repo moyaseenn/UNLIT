@@ -91,7 +91,7 @@ export const place: Place = {
       uses: { '67.child.extends': 1, '67.method.call': 0.3 },
       task: {
         mode: 'body',
-        frame: twins(' «extends Hammer»', '«hit(hit(iron))»'),
+        frame: twins(' «              »', '«              »'),
         checks: [
           { setup: 'int iron = 3;', want: '=====\n=======' },
           { setup: 'int iron = 8;', want: '==========\n============' },
