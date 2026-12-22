@@ -47,6 +47,14 @@ export class Crumbs {
       this.one(P, V, { life: 0.6 + Math.random() * 0.6, r: 0.006 + Math.random() * 0.011, streak: 0, air: 5, colour: [0.93, 0.82, 0.6], shine: 0.35 })
     }
   }
+  /** Old dust that comes off something that has been shaken: it is thrown a hand wide and then sinks slowly, the fine grains last. r: how wide the thing is */
+  dust(at: Vector3, along: Vector3, r: number, n: number): void {
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * Math.PI * 2, fine = Math.random(), pale = 0.8 + 0.2 * Math.random(); V.set(along.x * Math.cos(a) - along.z * Math.sin(a), 0, along.z * Math.cos(a) + along.x * Math.sin(a)) // a ring that lies flat
+      P.copy(at).addScaledVector(V, r * (0.7 + 0.5 * Math.random())); P.y += (Math.random() - 0.5) * 0.5; V.multiplyScalar(0.5 + 1.1 * Math.random()); V.y = (Math.random() - 0.3) * 1.2
+      this.one(P, V, { life: 0.9 + 1.5 * fine, r: 0.034 - 0.02 * fine, streak: 0, air: 3.6 + 1.2 * fine, colour: [0.9 * pale, 0.76 * pale, 0.55 * pale], shine: 0.2 })
+    }
+  }
   /** right, up: how the picture lies in the world */
   update(dt: number, right: Vector3, up: Vector3): void {
     if (!this.busy) return; this.busy = false
@@ -65,7 +73,7 @@ const V = new Vector3(), P = new Vector3(), ALONG = new Vector3(), ACROSS = new 
 
 /** One dab of the brush for each, without an outline: it lies on the finished picture like the glow of a lamp */
 const dab = (): RawShaderMaterial => new RawShaderMaterial({
-  glslVersion: GLSL3, side: DoubleSide, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
+  glslVersion: GLSL3, side: DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
   vertexShader: /* glsl */ `precision highp float; in vec3 position; in vec2 aCorner; in vec4 aColour; uniform mat4 viewMatrix, projectionMatrix; out vec2 vP; out vec4 vC;
 void main() { vP = aCorner; vC = aColour; gl_Position = aColour.a < 0. ? vec4(5., 5., 5., 1.) : projectionMatrix * viewMatrix * vec4(position, 1.); }`,
   fragmentShader: /* glsl */ `precision highp float; in vec2 vP; in vec4 vC; layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;

@@ -4,6 +4,7 @@ export const place: Place = {
   id: '65-history',
   name: "Florin's Cart",
   kind: "travelling photographer's cart with a darkroom on top",
+  shape: 'duet',
   features: ['a tall wagon with a camera eye the size of a cartwheel', 'photographs of signs pegged along the shafts', 'a donkey called Main who always stands at the front'],
   alive: 'the big lens opens and shuts, and the pegged photographs light up in turn',
   gift: 'line',
@@ -14,8 +15,10 @@ export const place: Place = {
   lit: 'Main, look at that. Main. Hold still and look.',
   floors: [
     {
+      uses: { '65.keep.differ': 1, '65.func.return': 0.6, '65.bool.equal': 0.5, '65.keep.copy': 0.4 },
       task: {
         mode: 'function',
+        frame: 'def changed(photo, wall):\n    «      » photo «  » wall',
         starter: 'def changed(photo, wall):\n    pass',
         checks: [
           { call: 'changed("OPEN AT TEN", "OPEN AT SIX")', want: true },
@@ -52,9 +55,10 @@ export const place: Place = {
       done: 'Ten in my picture, six on the wall. Somebody climbed.',
     },
     {
+      uses: { '65.keep.copy': 1, '65.if.two': 0.6, '65.loop.each': 0.5, '65.name.store': 0.3 },
       task: {
         mode: 'function',
-        starter: 'def caught(wall, events):\n    pass',
+        starter: 'def caught(wall, events):\n    photo = wall\n    for event in events:\n        pass\n    return photo',
         checks: [
           { call: 'caught("BREAD", ["BUNS", "CLICK", "NO BUNS"])', want: 'BUNS' },
           { call: 'caught("BREAD", ["BUNS", "NO BUNS"])', want: 'BREAD' },
@@ -71,7 +75,7 @@ export const place: Place = {
         ],
       },
       ask: 'The baker kept repainting his sign. Which one did I catch?',
-      job: 'Write `caught(wall, events)`. The first picture shows `wall`. Each `CLICK` takes a new picture of the wall. Any other event is new words, painted over the old. Return the words in the last picture.',
+      job: 'Finish `caught(wall, events)`. The first picture shows `wall`. When the event is `CLICK`, take a new picture of the wall. Any other event is new words for the wall. Return the last picture.',
       given: { wall: 'the words when the evening starts', events: 'what happens, in order' },
       opener: {
         kind: 'toy',
@@ -88,46 +92,53 @@ export const place: Place = {
       done: 'Buns. He swears there were never any buns.',
     },
     {
+      uses: { '65.loop.best': 1, '65.keep.copy': 0.5, '65.loop.each': 0.5, '65.func.return': 0.3 },
+      trap: '65.loop.total',
       task: {
         mode: 'function',
-        starter: 'def safe(events):\n    pass',
+        starter: 'def highest(marks):\n    pass',
         checks: [
-          { call: 'safe(["SNAP", "POST", "SNAP"])', want: [2, 1] },
-          { call: 'safe(["SNAP", "SNAP", "POST"])', want: [2, 2] },
-          { call: 'safe(["SNAP", "SNAP", "POST", "SNAP", "SNAP"])', want: [4, 2] },
-          { call: 'safe([])', want: [0, 0] },
-          { call: 'safe(["POST", "SNAP"])', want: [1, 0] },
-          { call: 'safe(["SNAP", "POST", "POST", "SNAP", "POST"])', want: [2, 2] },
+          { call: 'highest([3, 7, 5])', want: 7 },
+          { call: 'highest([6, 4, 2])', want: 6 },
+          { call: 'highest([2, 5, 9])', want: 9 },
+          { call: 'highest([])', want: 0 },
+          { call: 'highest([4])', want: 4 },
+          { call: 'highest([8, 1, 8, 3])', want: 8 },
         ],
-        answers: ['def safe(events):\n    cart = 0\n    attic = 0\n    for event in events:\n        if event == "SNAP":\n            cart = cart + 1\n        else:\n            attic = cart\n    return [cart, attic]'],
+        answers: ['def highest(marks):\n    best = 0\n    for mark in marks:\n        if mark > best:\n            best = mark\n    return best'],
         wrong: [
-          { code: 'def safe(events):\n    cart = 0\n    attic = 0\n    for event in events:\n        if event == "SNAP":\n            cart = cart + 1\n        else:\n            attic = attic + 1\n    return [cart, attic]', slip: 'counts the trips to the post, not the pictures' },
-          { code: 'def safe(events):\n    cart = 0\n    attic = 0\n    for event in events:\n        if event == "SNAP":\n            cart = cart + 1\n        else:\n            attic = attic + cart\n    return [cart, attic]', slip: 'adds the old pictures again at every posting' },
-          { code: 'def safe(events):\n    cart = 0\n    attic = 0\n    for event in events:\n        if event == "SNAP":\n            cart = cart + 1\n        else:\n            attic = attic + cart\n            cart = 0\n    return [cart, attic]', slip: 'empties the cart, but posting only sends copies' },
+          { code: 'def highest(marks):\n    best = 0\n    for mark in marks:\n        best = mark\n    return best', slip: 'keeps every new mark, so the last one wins' },
+          { code: 'def highest(marks):\n    best = 0\n    for mark in marks:\n        if mark > best:\n            best = best + mark\n    return best', slip: 'adds the marks up, and the sea never came that high' },
+          { code: 'def highest(marks):\n    best = 0\n    for mark in marks:\n        if mark > best:\n            best = mark\n        return best', slip: 'comes back after the first mark and never sees the others' },
+          { code: 'def highest(marks):\n    best = 0\n    for mark in marks:\n        if mark > best:\n            mark = best\n    return best', slip: 'puts the old best into `mark`, so nothing is ever kept' },
+          { code: 'def highest(marks):\n    return max(marks)', slip: 'stops on the night without a mark, because nothing is highest there' },
         ],
       },
-      ask: 'If this cart rolls into the sea, what has my sister got?',
-      job: 'Write `safe(events)`. `SNAP` puts one new picture in the cart. `POST` sends copies, so his sister\'s attic has as many as the cart. Return `[cart, attic]`, how many are in each. Both start at 0.',
-      given: { events: 'what he does, in order' },
+      ask: 'The sea climbs my wheel at night. How high did it get?',
+      job: 'Write `highest(marks)`. `marks` has one number for each night, and it says how high the sea came. Return the highest of them. When there are none, return `0`.',
+      given: { marks: 'how high the sea came' },
       opener: {
         kind: 'leap',
-        code: 'songs = 3\ncopy = songs\nsongs = songs + 2\ncopy = songs\nsongs = songs + 1\nprint([songs, copy])',
-        planks: ['[6, 6]', '[6, 8]', '[6, 5]'],
+        code: 'best = 0\nfor jump in [3, 5, 4]:\n    if jump > best:\n        best = jump\nprint(best)',
+        planks: ['4', '12', '5'],
         right: 2,
-        why: 'The second copy took the place of the first. It took 5.',
+        why: 'First 3 goes in, then 5. The 4 is lower, so 5 stays.',
+        but: ['4 comes last, but it is lower than 5. So it never gets in.', 'Nothing is added here. One number takes the place of another.'],
       },
-      tell: ['Two places. One of them is always behind, or level.', 'The far copy catches up only when somebody sends it.'],
+      tell: ['I see one number at a time. So I keep the best so far.', '`if jump > best` asks every time. Only a yes changes `best`.'],
       scrap: {
         code: 'score = 0\nbest = 0\nfor points in [4, 2, -5]:\n    score = score + points\n    if score > best:\n        best = score\nprint([score, best])',
-        notes: ['I only ever kept one copy. Learn from me. Two counters here, and only one goes up by one.', 'The attic does not count. It copies whatever number the cart has.', 'if event == "SNAP":\n    cart = ___ + 1\nelse:\n    attic = ___'],
+        notes: ['Cover the row with your hand and look at one number at a time. What do you have to remember?', 'One lantern for the best so far, before the loop. Inside it one question. Only a yes changes the lantern.', 'best = ___\nfor mark in ___:\n    if ___ > best:\n        best = ___\nreturn ___'],
       },
-      deep: 'Taking a picture and sending it away are two different things. A picture in the cart is kept, but only in the cart. A cart can roll away. Until it is posted, nobody else can see it and nobody else can save it. So look at the gap between the two numbers.',
-      done: 'The one she does not have is looking nervous.',
+      deep: 'I never see the whole row at once. I hold one mark, and I know the best one so far. When the new one is higher, it takes that place. When it is not, nothing happens. `best` starts at 0, so the first mark gets in. At the end `best` has met every mark there was, and none was higher.',
+      done: 'Seven. Main, tomorrow we park a little higher.',
     },
   ],
   beacon: {
+    uses: { '65.keep.copy': 1, '65.if.chain': 0.7, '65.loop.each': 0.5, '65.func.return': 0.4 },
     task: {
       mode: 'function',
+      starter: 'def mended(wall, events):\n    pass',
       checks: [
         { call: 'mended("BREAD", ["PIES", "CLICK", "BUNS", "MOTH"])', want: 'PIES' },
         { call: 'mended("BREAD", ["PIES", "BUNS", "MOTH"])', want: 'BREAD' },
@@ -166,7 +177,7 @@ export const place: Place = {
         checks: [
           { call: 'undo("Dear Sir", ["Hello", "UNDO"])', want: 'Dear Sir' },
           { call: 'undo("Dear Sir", ["Hello", "Oi you", "UNDO"])', want: 'Hello' },
-          { call: 'undo("Dear Sir", ["Hello", "UNDO", "UNDO"])', want: 'Dear Sir' },
+          { call: 'undo("My dear", ["Hello", "UNDO", "UNDO"])', want: 'My dear' },
           { call: 'undo("Dear Sir", ["Hello", "Oi you", "UNDO", "UNDO"])', want: 'Hello' },
           { call: 'undo("Dear Sir", ["Hello", "Dear Sir", "UNDO"])', want: 'Hello' },
           { call: 'undo("Dear Sir", ["Hello", "UNDO", "Oi you"])', want: 'Oi you' },

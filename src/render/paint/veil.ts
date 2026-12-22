@@ -44,7 +44,7 @@ void main() {
   o0 = vec4(mix(vec3(.014, .016, .070), vec3(.075, .040, .030), vH.w) * A, A); // on something lit the dark is a warm brown, on something asleep it is the night
 }`
 export const veilMaterial = (u: Record<string, IUniform>) => new RawShaderMaterial({
-  glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, side: DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: u,
+  glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, side: DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: u,
   blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
 })
 export function veilMesh(list: Veil[], mat: RawShaderMaterial): Mesh {

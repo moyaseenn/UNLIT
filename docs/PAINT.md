@@ -99,7 +99,7 @@ Found out from the shape alone, so nobody has to say it: which faces belong toge
 
 ## 4. Ledges: "this one carries you"
 
-`holds` draws one clean bone-white line along the front of the top, and only there.
+`holds` draws one pale line along the front of the top, and only there: wood worn bare by boots, wider here and thinner there, never brighter than the wood round a lamp (a straight white one looked like neon from afar).
 - `holds: 'lit'`: lit it's warm and whole, dark it's pale and dashed. That's a ledge that carries you only with light.
 - `holds: true`: always one whole line.
 
@@ -172,7 +172,7 @@ The pen has one more, `p.plank(low, high)`: one long board bent round something,
 ## 9. The evening, the sky and the sea
 
 - **The evening.** `uDusk` is 1 and `uTown` .07 in the game, so the lamps do the work. A lamp is half as bright at .38 of its reach and a fifth at twice that (`paint/light.ts`). Our lantern is the brightest thing in the street. Bodies (`paint/body.ts`) copy the same sum on the processor: whoever changes one has to change the other.
-- **Two lanterns.** `ink.shared.uLantern` is ours, `ink.shared.uOther` the second player's (place and reach, off is `0,-999,0,.01`). For every spot the one counts that is nearer for its reach. Hers throws no shadows.
+- **Three lanterns, three places.** `ink.shared.uLantern` is ours, `ink.shared.uOther` the second player's, `ink.shared.uHost` that of whoever lives here and calls from the door (place and reach, off is `0,-999,0,.01`). The names are in `CARRIED` in `paint/light.ts`, and `ink.carry(at, reach, middle, who)` fills them. Nobody ever writes into somebody else's place: as long as two shared one, somebody always stood in the dark beside their own burning lamp. Walls and stones get the light of all three, a body the one that reaches furthest over it, and a person is asked once for all their pieces (`Stand.whole`), so a jacket and a head never disagree. Only ours throws shadows.
 - **The night** (`paint/night.ts`) reads one gray sheet, `public/assets/paint/sky.webp`, painted by `tools/paint/sky.py` (about two minutes): clouds, brush strokes and the moon as a ball with balls bitten out of it. The colours are the four inks of each island. The clouds drift .03 degrees a second, the silver edge always looks at the moon.
 - **The sea** is one sum of twelve real waves (`src/physics/sea.ts`), and everybody asks the same one: the picture (`paint/sea.ts`) and whatever swims. `sea.height(x, z)` says how high the water stands there now, `sea.slope(x, z)` how steep it is. The quay wall throws the waves back, so at the stone they're twice as high. The first 30 m in front of a wall are a real skin that goes up and down, further out it's flat and only painted. Sky, town, hulls, moon and lamps are mirrored, worked out for every dot, nothing is drawn. Up to y 1.5 stone and wood are painted wet (`paint/shaders.ts`).
 - **Something that swims.** Put a `Floating` into `sea.floats` (place, half its length and width, how high, its color) and it gets rings, stands in the mirror, and with `open: true` the water stays out of it. Take it out again when you leave. How it moves is `src/physics/boat.ts`: weight, its own beat, ropes that only pull when they're tight. The boats themselves are in `src/world/boats.ts`, one line each in `HARBOUR`. A boat nobody sees rests and costs nothing.
@@ -181,6 +181,8 @@ The pen has one more, `p.plank(low, high)`: one long board bent round something,
 - The server only knows the files in `public/` that were there when it started. A new sheet needs a new start, or it comes back as a web page ("could not be decoded").
 
 **What it costs**, Saltwick, all lit, 1280 by 720, everybody's pieces in, 11:03 PM: our code 2 to 4 ms a picture with the processor slowed six times (one in ten up to 9 ms), the chip of this Mac .8 ms at level 0, 1.4 at level 1, 2.3 at level 3. A weak laptop hasn't been measured, only this Mac slowed down, and a browser can't slow the chip.
+
+Each lantern is counted by itself, never the middle between two. Light: what lands from the strongest, plus a third of the others, because the eye gets used to it. Mirror: a lacquered door shows every lamp where it hangs. With the average direction of two lanterns there was a lamp in the middle that nobody carried: a blue door turned white, and along the border of one light a white line ran across the wood.
 
 ## 10. Not there yet
 

@@ -3,6 +3,8 @@
  * in the code as {{6|1..9}}, {{0.5|0..1|0.1}} or {{"tea"|"tea","salt","rope"}}:
  * where it starts, then where it can go.
  */
+import type { Hole } from './editor'
+
 export interface Dial {
   /** as written in the program */
   start: string
@@ -45,6 +47,14 @@ export function spotsOf(code: string, values: readonly string[]): { line: number
   })
   return out
 }
+
+/** The dials as gaps in the program, each as wide as its longest word, so nothing beside it moves. at: which word each one shows, on: the one under the hand, -1 for none. */
+export function rollers(code: string, at: readonly number[], on = -1): Hole[] {
+  const dials = dialsOf(code)
+  return spotsOf(code, dials.map((d, i) => d.options[at[i]!]!)).map((s, i) => ({ ...s, wide: Math.max(...dials[i]!.options.map(x => x.length)), dial: { at: at[i]!, of: dials[i]!.options.length, on: i === on } }))
+}
+/** which word each dial shows in the beginning */
+export const starts = (code: string): number[] => dialsOf(code).map(d => Math.max(0, d.options.indexOf(d.start)))
 
 /** Every combination, the first dial turning slowest. */
 export function settings(dials: readonly Dial[]): string[][] {

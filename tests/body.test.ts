@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { Body, type Ground, type Keys, type Ledge, type Line, type Motion, type Rope } from '../src/move/body'
-import { layout, shapeOf, BODY } from '../src/world/shape'
+import { Body, FEEL, topAt, type Ground, type Keys, type Ledge, type Line, type Motion, type Rope } from '../src/move/body'
+import { farthest } from '../src/move/reach'
+import { layout, shapeOf } from '../src/world/shape'
 
 const none: Keys = { left: false, right: false, up: false, down: false, jump: false }
 
@@ -36,6 +37,23 @@ describe('light is solid', () => {
     expect(seen.filter(m => m.k === 'through')).toHaveLength(1)
   })
 
+  it('down and space lets go of the whole row she stands on, and once she has landed it holds again', () => {
+    const row: Ledge[] = [0, 1, 2, 3].map(k => ({ id: `r${k}`, x0: k * 0.43 - 0.86, x1: k * 0.43 - 0.45, y: 8.4, lit: true })), low: Ledge = { id: 'low', x0: -3, x1: 3, y: 7.2, lit: true }
+    for (const tap of [0.05, 0.35]) {
+      const b = standing(-0.2, 8.4), g = place([street, low, ...row]); run(b, g, 0.2, () => ({})); expect(b.on?.id).toMatch(/^r/)
+      run(b, g, 0.8, t => ({ down: t < tap, jump: t < tap })); expect(b.on?.id).toBe('low')
+      run(b, g, 1.2, t => ({ jump: t < 0.4 })); expect(b.on?.id).toMatch(/^r/)
+    }
+  })
+
+  it('down and space on a letter lets her through, however short the press', () => {
+    for (const long of [0.02, 0.1, 0.4, 1.2]) {
+      const plank: Ledge = { id: 'p', x0: -2, x1: 2, y: 3, lit: true }, b = standing(0, 3), g = place([street, plank])
+      run(b, g, 0.3, () => ({})); expect(b.on?.id).toBe('p')
+      run(b, g, 1.5, t => ({ down: t < 1, jump: t > 0.1 && t < 0.1 + long })); expect(b.y, `${long} s`).toBe(0)
+    }
+  })
+
   it('a plank that goes dark drops you', () => {
     const plank: Ledge = { id: 'p', x0: -2, x1: 2, y: 3, lit: true }
     const b = standing(0, 3.2)
@@ -60,8 +78,8 @@ describe('feel', () => {
         b.move(1 / fps, { ...none, jump: true }, g)
         top = Math.max(top, b.y)
       }
-      expect(top, `${fps} fps`).toBeGreaterThan(BODY.jump - 0.12)
-      expect(top, `${fps} fps`).toBeLessThan(BODY.jump + 0.05)
+      expect(top, `${fps} fps`).toBeGreaterThan(FEEL.jump - 0.03)
+      expect(top, `${fps} fps`).toBeLessThan(FEEL.jump + 0.03)
     }
   })
 
@@ -74,13 +92,65 @@ describe('feel', () => {
       b.move(1 / 60, { ...none, jump: i < 4 }, g)
       top = Math.max(top, b.y)
     }
-    expect(top).toBeLessThan(1.4)
-    expect(top).toBeGreaterThan(0.5)
+    expect(top).toBeLessThan(1.9)
+    expect(top).toBeGreaterThan(1.5)
+  })
+
+  // The shortest tap there is: down and up again before the next picture. On a slow computer that's any tap.
+  it('a tap between two pictures jumps as high as any other tap, and the second one of two counts too', () => {
+    for (const fps of [20, 30, 60]) {
+      const b = standing(), g = place([street])
+      run(b, g, 0.2, () => ({}), fps)
+      let top = 0
+      const seen = [...b.move(1 / fps, { ...none, jump: true, anew: true }, g)]
+      for (let i = 0; i < fps; i++) { seen.push(...b.move(1 / fps, none, g)); top = Math.max(top, b.y) }
+      expect(top, `${fps} fps`).toBeGreaterThan(1.5)
+      // it was down the whole time, as far as anybody could see, but it was pressed twice
+      b.move(1 / fps, { ...none, jump: true, anew: true }, g); run(b, g, 1, () => ({ jump: true }), fps); expect(b.on).not.toBeNull()
+      expect(b.move(1 / fps, { ...none, jump: true, anew: true }, g).map(m => m.k)).toContain('jump')
+    }
+  })
+
+  it('moves in the very first picture after a key', () => {
+    for (const fps of [30, 60, 120]) for (const dir of [1, -1] as const) {
+      const b = standing(), g = place([street])
+      run(b, g, 0.2, () => ({}), fps); const from = b.drawn()
+      b.move(1 / fps, { ...none, right: dir > 0, left: dir < 0 }, g)
+      expect((b.drawn().x - from.x) * dir, `${fps} fps`).toBeGreaterThan(fps > 60 ? 0.008 : 0.017); expect(b.face).toBe(dir)
+      const c = standing(); run(c, g, 0.2, () => ({}), fps); c.move(1 / fps, { ...none, jump: true }, g)
+      expect(c.drawn().y, `${fps} fps`).toBeGreaterThan(fps > 60 ? 0.06 : 0.17)
+    }
+  })
+
+  it('takes the speed of a lift along, and is drawn exactly on it at any frame rate', () => {
+    for (const fps of [30, 60, 144]) {
+      const lift: Ledge = { id: 'lift', x0: -2, x1: 2, y: 0, lit: true }, b = standing(), g = place([lift])
+      const ride = (n: number, keys: Partial<Keys>): number => { let most = -9; for (let i = 0; i < n; i++) { lift.y += 3.7 / fps; b.move(1 / fps, { ...none, ...keys }, g); if (b.on) expect(b.drawn().y, `${fps} fps`).toBeCloseTo(lift.y, 6); most = Math.max(most, b.y - lift.y) } return most }
+      run(b, g, 0.2, () => ({}), fps); ride(fps, {})
+      expect(ride(Math.round(fps * 0.5), { jump: true }), `${fps} fps`).toBeGreaterThan(FEEL.jump - 0.15) // as high above the lift as above the street
+    }
+  })
+
+  it('goes up an edge and a kerb without a jump in the picture', () => {
+    const crate: Ledge = { id: 'crate', x0: 1.2, x1: 4, y: 2.95, lit: true }, kerb: Ledge = { id: 'kerb', x0: 3, x1: 9, y: 0.3, lit: true }
+    for (const [name, ledge, keys] of [['edge', crate, { right: true, jump: true }], ['kerb', kerb, { right: true }]] as const) {
+      const b = standing(), g = place([street, ledge]); run(b, g, 0.2, () => ({}))
+      let was = b.drawn().y, fast = 0, stood = false
+      for (let i = 0; i < 90; i++) { b.move(1 / 60, stood ? none : { ...none, ...keys }, g); const y = b.drawn().y; stood ||= b.on === ledge; if (stood) fast = Math.max(fast, Math.abs(y - was) * 60); was = y }
+      expect(stood, name).toBe(true); expect(fast, name).toBeLessThan(17) // metres a second: never faster than a jump
+      expect(b.drawn().y, name).toBeCloseTo(topAt(ledge, b.x), 2)
+    }
+  })
+
+  it('an awning throws you as high as it says', () => {
+    const cloth: Ledge = { id: 'c', x0: -2, x1: 2, y: 2, lit: true, bounce: 4 }, b = standing(0, 3), g = place([street, cloth])
+    let top = 0; for (let i = 0; i < 90; i++) { const seen = b.move(1 / 60, { ...none, jump: i > 20 }, g); if (seen.some(m => m.k === 'bounce')) top = 0; top = Math.max(top, b.y) }
+    expect(top).toBeGreaterThan(5.95); expect(top).toBeLessThan(6.05)
   })
 
   it('crosses at least the gap the world promises', () => {
     const a: Ledge = { id: 'a', x0: -20, x1: 0, y: 0, stone: true, lit: true }
-    const b2: Ledge = { id: 'b', x0: BODY.reach, x1: 20, y: 0, stone: true, lit: true }
+    const b2: Ledge = { id: 'b', x0: farthest(0), x1: 20, y: 0, stone: true, lit: true }
     const b = standing(-6)
     run(b, place([a, b2]), 2, t => ({ right: true, jump: b.x > -0.3 && t > 0.2 }))
     expect(b.on?.id).toBe('b')
@@ -144,6 +214,30 @@ describe('feel', () => {
     const seen = run(b, g, 5, t => ({ right: t < 1 }))
     expect(seen.some(m => m.k === 'lost')).toBe(true)
     expect(b.y).toBeGreaterThan(-20)
+  })
+})
+
+describe('nobody stands in the air', () => {
+  // one boot is on it as long as her middle is no more than a hand beyond the edge
+  const HAND = 0.121, plank: Ledge = { id: 'p', x0: -2, x1: 2, y: 3, lit: true }
+  it('stops with her toes at an edge when no key is pressed, and the picture of her never jumps', () => {
+    for (let long = 0.1; long < 0.5; long += 0.02) {
+      const b = standing(0, 3), g = place([street, plank]); run(b, g, 0.2, () => ({}))
+      let was = b.drawn().x
+      for (let i = 0; i < 90; i++) { b.move(1 / 60, { ...none, right: i / 60 < long }, g); const x = b.drawn().x; expect(Math.abs(x - was), `${long.toFixed(2)} s`).toBeLessThan((FEEL.speed + 0.5) / 60); was = x }
+      if (b.y > 0) expect(b.x, `${long.toFixed(2)} s`).toBeLessThanOrEqual(2 + HAND); else expect(b.y).toBe(0)
+    }
+  })
+  it('is pulled on to what only just catches her', () => {
+    for (const x of [2.15, 2.31, -2.15, -2.31]) { const b = standing(x, 4), g = place([street, plank]); run(b, g, 1.5, () => ({})); expect(b.y).toBe(3); expect(Math.abs(b.x)).toBeLessThanOrEqual(2 + HAND) }
+    const b = standing(2.4, 4); run(b, place([street, plank]), 1.5, () => ({})); expect(b.y).toBe(0)
+  })
+  it('runs over the gaps between letters, and never comes to rest in one', () => {
+    const row: Ledge[] = [0, 1, 2, 3, 4].map(k => ({ id: `l${k}`, x0: k * 1.1, x1: k * 1.1 + 0.5, y: 2, lit: true }))
+    for (let long = 0.1; long < 0.7; long += 0.03) {
+      const b = standing(0.25, 2), g = place([street, ...row]); run(b, g, 0.2, () => ({})); run(b, g, 1.5, t => ({ right: t < long }))
+      if (b.y > 1) expect(row.some(l => b.x > l.x0 - HAND && b.x < l.x1 + HAND), `${long.toFixed(2)} s, at ${b.x.toFixed(2)}`).toBe(true); else expect(b.x).toBeGreaterThan(4.9)
+    }
   })
 })
 

@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'stdout',
+        frame: 'while «            »:\n    level = «         »\nprint(«     »)',
         checks: [
           { setup: 'level = 4\nfull = 11', want: '13' },
           { setup: 'level = 11\nfull = 11', want: '11' },
@@ -78,6 +79,7 @@ export const place: Place = {
         planks: ['1 1', '2 -1', '2 0'],
         right: 1,
         why: 'I only ask at the top. One cake was enough to go in.',
+        but: ['One cake is still more than 0. So I go in once more.', 'I take away two, even from one cake. That leaves -1.'],
       },
       tell: ['Three cakes. Two go every day. Watch the last day.', 'One lantern lets me out. The other one counts the trips.'],
       scrap: {
@@ -94,7 +96,7 @@ export const place: Place = {
           { setup: 'level = 10\nfull = 21\nwell = 38', want: '22\n26' },
           { setup: 'level = 10\nfull = 21\nwell = 8', want: '16\n2' },
           { setup: 'level = 0\nfull = 30\nwell = 9', want: '9\n0' },
-          { setup: 'level = 30\nfull = 30\nwell = 50', want: '30\n50' },
+          { setup: 'level = 18\nfull = 18\nwell = 50', want: '18\n50' },
           { setup: 'level = 8\nfull = 20\nwell = 1', want: '8\n1' },
         ],
         answers: ['while level < full and well >= 3:\n    level = level + 3\n    well = well - 3\nprint(level)\nprint(well)'],
@@ -153,7 +155,7 @@ export const place: Place = {
       task: '65-while/b4',
       ask: 'He fell in a well. He is fine. He is slow.',
       job: 'Each day he climbs `up`. If that gets him to the top, he is out. If not, he slides `down` at night. Finish `climb_out(depth, up, down)`. It returns the day he gets out, counting from 1.',
-      given: { depth: 'how deep the well is', up: 'metres climbed by day, more than `down`', down: 'metres lost by night' },
+      given: { depth: 'how deep the well is', up: 'meters climbed by day, more than `down`', down: 'meters lost by night' },
       done: 'He is out! I will bring him a leaf.',
     },
     {

@@ -53,6 +53,8 @@ export const place: Place = {
         ],
       },
       deep: 'One good answer proves very little. This one is right whenever the first pipe drips, so it fooled everybody. Look for the smallest wall that makes it wrong. Two pipes are enough. Then follow the lines with your finger, one by one, and stop where it stops. The fault is standing right there.',
+      picture: { as: 'row', of: 'pipes', flat: true, marks: ['*'] },
+      openPicture: { as: 'row', of: 'pets', flat: true },
       done: 'Two. Behind the stove. Nobody ever looks behind the stove.',
     },
     {
@@ -98,12 +100,14 @@ export const place: Place = {
         ],
       },
       deep: 'Count the lists, not the brackets. `[[]] * 3` makes one list and hangs it in three places, so what you write in one shows up in all of them. A `[]` made fresh on every trip gives three real ones. The trouble shows at `append`, but it was made further up. It often is.',
+      picture: { as: 'hooks', of: '*' },
+      openPicture: { as: 'hooks', of: 'trays' },
       done: 'It was only Fenna, knocking from her lift. Hello, Fenna.',
     },
     {
       task: {
         mode: 'function',
-        starter: 'def first_split(walls):\n    pass',
+        starter: 'def first_split(walls):\n    ',
         checks: [
           { call: 'first_split([[5, 6], [9, 0, 8], [2, 3]])', want: [9, 0, 8] },
           { call: 'first_split([[3, 0], [3, 4], [0, 20]])', want: [3, 4] },
@@ -127,15 +131,15 @@ export const place: Place = {
       given: { walls: 'lists of numbers, one per pipe' },
       opener: {
         kind: 'carry',
-        code: 'for n in [12, 4, 7]:\n    old = n > 5\n    new = n > 9\n    if old != new:\n        print("look at", n)\n        break\nprint("done")',
+        code: 'for cup in [[9, 3], [4, 0], [6, 1]]:\n    old = sum(cup) > 5\n    new = sum(cup) > 9\n    if old != new:\n        print("look at", cup)\n        break\nprint("done")',
         stops: [
           { line: 4, pick: 'road' },
           { line: 4, visit: 3, pick: 'road' },
         ],
       },
-      tell: ['Two rules, one number at a time. I compare what they say.', 'Where they agree, I learn nothing. So I go on.'],
+      tell: ['Two rules for every cup. I add it up, then I compare.', 'Where they agree, I learn nothing. So I go on.'],
       scrap: {
-        code: 'for word in ["oar", "sea", "harbour"]:\n    long = len(word) > 4\n    hissing = "s" in word\n    print(word, long, hissing, long != hissing)',
+        code: 'for word in ["oar", "sea", "harbor"]:\n    long = len(word) > 4\n    hissing = "s" in word\n    print(word, long, hissing, long != hissing)',
         notes: [
           'Ask both rules about the same wall. Keep both answers before you compare anything.',
           '`!=` between two yes or no answers means they disagree. It does not say who is right.',
@@ -143,6 +147,7 @@ export const place: Place = {
         ],
       },
       deep: 'To find out whether two programs do the same, a wall where they agree is worth nothing. You need one where they disagree. That is what a good test is. So do not try what ought to work. Try what might be embarrassing. Exactly the limit. A zero. An empty list. A number below nothing.',
+      picture: { as: 'hooks', of: 'walls' },
       done: 'I have walked past that wall for thirty years.',
     },
   ],
@@ -171,7 +176,8 @@ export const place: Place = {
     },
     ask: 'The gauge says the water is up here. My feet are dry.',
     job: '`high(levels)` should return a list: the highest level, then how many times the water was that high. A level below the street is less than 0. Two things are wrong.',
-    given: { levels: 'at least one number, in centimetres' },
+    given: { levels: 'at least one number, in centimeters' },
+    picture: { as: 'row', of: 'levels' },
     done: 'So it is down there. My feet knew all along.',
   },
   returns: [
@@ -196,7 +202,7 @@ export const place: Place = {
       },
       ask: 'We were shut. A man with a pass walked straight in.',
       job: '`entry(open_now, ticket, pass_card)` should return `True` when the museum is open and the visitor has a ticket, or a pass card, or both. When it is shut, nobody gets in. Mend it.',
-      given: { open_now: '`True` when the museum is open', ticket: '`True` if they have one', pass_card: '`True` if they have one' },
+      given: { open_now: 'True when the museum is open', ticket: 'True if they have one', pass_card: 'True if they have one' },
       done: 'Shut is shut. Even for a man with that hat.',
     },
     {
@@ -224,6 +230,7 @@ export const place: Place = {
       ask: 'Two boxes marked KITCHEN. It finds the same one twice.',
       job: '`labels(tags)` should return the position of every box that has a tag, counting from 0, in order. An empty tag is `""`, and that box is left out. Boxes may share a tag. Mend it.',
       given: { tags: 'what is written on each box' },
+      picture: { as: 'row', of: ['tags', '*'], flat: true, marks: ['*'] },
       done: 'Now I see why they own two kettles.',
     },
     {
@@ -252,6 +259,7 @@ export const place: Place = {
       ask: 'I pulled out every weed. Two stood together. One still does.',
       job: '`weeded(row)` should return the plants without any `weed`, the others in the same order. When two weeds stand side by side, one stays behind. Find out why, and mend it.',
       given: { row: 'what grows in the window box' },
+      picture: { as: 'row', of: 'row', flat: true },
       done: 'One bean and one pea. It was mostly weeds, then.',
     },
   ],

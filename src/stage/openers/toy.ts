@@ -4,55 +4,85 @@
  */
 import type { Opener } from '../../content/town'
 import { shapeOf } from '../../world/shape'
-import { dialsOf, fill, spotsOf } from '../dials'
+import { dialsOf, fill, rollers, spotsOf, starts } from '../dials'
 import { onWall } from '../album'
 import type { Scene } from '../scene'
 import { toMoments } from '../script'
+import { Roads, unwalked } from '../untaken'
+
+/** What still hangs there in white looks like it was said already. So after a moment of rest Glim says how far it got. */
+const REST = 1300
+const gotTo = (out: string, goal: string): string => {
+  const rows = out.split('\n'), want = goal.split('\n'), last = rows.at(-1) ?? ''
+  return out && rows.length < want.length && rows.every((r, i) => r === want[i]) ? `I only got to \`${last}\`. \`${want[rows.length]}\` is not lit yet.` : ''
+}
 
 export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promise<boolean> {
   const { stage, spec, host } = s
-  const e = stage.editor
+  const e = stage.editor, roads = new Roads(e)
   const dials = dialsOf(o.code)
-  const at = dials.map(d => Math.max(0, d.options.indexOf(d.start)))
+  const at = starts(o.code)
   const values = (): string[] => dials.map((d, i) => d.options[at[i]!]!)
   let on = 0
+  let over = false
   let turns = 0
   let asked = 0
   let shown = 0
+  let told = false
   let done: () => void = () => undefined
   const won = new Promise<void>(r => (done = r))
+  let still = 0
 
-  const mark = (): void => e.mark(spotsOf(o.code, values()).map((d, i) => ({ ...d, class: i === on ? 'c-dial c-turn' : 'c-dial' })))
+  const mark = (): void => {
+    const all = rollers(o.code, at, over ? -1 : on), d = all[on]
+    e.holes(all)
+    const b = d && e.box(d.line, d.c0, d.c1)
+    if (b) stage.flame.look((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2)
+  }
   const show = async (): Promise<void> => {
     const code = fill(o.code, values())
-    if (e.code !== code) e.write(code)
+    if (e.code !== code) { e.write(code); roads.again() }
     mark()
     const mine = ++asked
     const run = await s.demo(code)
     // Answers can overtake each other while a dial spins.
     if (mine < shown || s.signal.aborted) return
     shown = mine
+    if (!s.album) roads.to(run.error ? [] : unwalked(code, run.trace)) // turn the dial, and the light goes over to the other road
     // Git has one answer for each line, and the last one is what the dial changes.
     const moments = s.album ? toMoments(run.trace) : []
-    if (spec.openPicture) { const all = toMoments(run.trace); stage.picture.at(all, all.length - 1) }
+    if (spec.openPicture) { const all = toMoments(run.trace); stage.picture.at(all, all.length - 1, true) }
     const repo = moments.at(-1)?.repo
     if (repo) s.album!.draw(repo, true)
     const out = run.error ? '' : s.album ? onWall(moments.at(-1)?.screen ?? '') : run.out.trimEnd()
-    host.board.got(out ? shapeOf(out, true) : null)
-    if (run.error) s.glim('I cannot read that. Turn it on.', 'down')
+    // (Git's answers have very different sizes, so there is no goal to lay them on)
+    host.board.got(out ? shapeOf(out, true) : null, s.album || told ? undefined : shapeOf(o.goal, true)); told = true
+    if (run.error) s.glim('I cannot read that. Turn it on.')
     if (mine === asked && !run.error && out === o.goal.trimEnd()) done()
+    else if (turns && !s.album && !run.error) { const far = gotTo(out, o.goal.trimEnd()); clearTimeout(still); if (far) still = window.setTimeout(() => { if (mine === asked && !over && !s.signal.aborted) s.glim(far) }, REST) }
   }
   const turn = (d: number): void => {
     const next = Math.max(0, Math.min(dials[on]!.options.length - 1, at[on]! + d))
     if (next === at[on]) return
     at[on] = next
+    clearTimeout(still)
     host.sound('dial', next)
-    if (++turns === 1) s.glim(o.ask, 'down')
+    if (++turns === 1) s.glim(o.ask)
     void show()
   }
   const step = (d: number): void => {
     on = (on + d + dials.length) % dials.length
     mark()
+    caps()
+  }
+  /** A dial with numbers goes up and down. One with words only turns, so there is no more and no less on it. */
+  const caps = (): void => {
+    const counts = dials[on]!.options.every(v => /^-?\d+(?:\.\d+)?$/.test(v))
+    stage.prompt([
+      { key: '↑', label: counts ? 'more' : 'turn', run: () => turn(1) },
+      { key: '↓', label: counts ? 'less' : 'turn back', run: () => turn(-1) },
+      ...(dials.length > 1 ? [{ key: '→', label: 'the next dial', run: () => step(1) }] : []),
+    ])
   }
   const key = (ev: KeyboardEvent): void => {
     const k = ev.key
@@ -81,31 +111,25 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
   addEventListener('keydown', key, true)
   stage.code.addEventListener('pointerdown', press, true)
   stage.code.addEventListener('wheel', wheel, { passive: false })
-  stage.prompt([
-    { key: '↑', label: 'more', run: () => turn(1) },
-    { key: '↓', label: 'less', run: () => turn(-1) },
-    ...(dials.length > 1 ? [{ key: '→', label: 'the next dial', run: () => step(1) }] : []),
-  ])
-  // Git's answers have very different sizes, so there is no outline to lay them on.
-  if (!s.album) host.board.want(shapeOf(o.goal, true))
-  s.glim([spec.tell[0], o.ask].filter(Boolean).join(' '), 'down')
+  caps()
+  s.glim([spec.tell[0], o.ask].filter(Boolean).join(' '))
   try {
     await show()
     await s.until(won)
     host.sound('right')
     host.board.solid(true)
-    e.mark([])
+    over = true
+    mark()
     stage.flame.mood = 'proud'
     stage.prompt([])
     await s.rest(700)
   } finally {
+    clearTimeout(still)
     removeEventListener('keydown', key, true)
     stage.code.removeEventListener('pointerdown', press, true)
     stage.code.removeEventListener('wheel', wheel)
-    host.board.solid(false)
-    host.board.want(null)
-    // What came out stays up while Glim says why. floor.ts takes it down.
-    if (s.signal.aborted) host.board.got(null)
+    // What came out stays up and burns while Glim says why. floor.ts takes it down.
+    if (s.signal.aborted) { host.board.solid(false); host.board.want(null) }
     stage.flame.mood = 'calm'
   }
   // Fishing around is a fine way to find out. Fishing for very long earns the scrap.

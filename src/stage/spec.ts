@@ -5,7 +5,9 @@
 import { loadSkill, type Practice, type Step as DeckStep } from '../content/deck'
 import type { Test } from '../content/build'
 import { both, hooks } from '../content/judge'
+import { mistakes } from '../content/mistakes'
 import type { Drive, Job, Opener, Picture, Place, Queue, Ride, Step } from '../content/town'
+import type { Known } from '../engine/explain'
 import type { Lang, Task } from '../engine/types'
 import type { Hole } from './editor'
 
@@ -22,6 +24,8 @@ export interface Spec {
   who: string
   ask: string
   job: string
+  /** how the sign could look: a little sign beside the job */
+  like?: string | null
   done: string
   given: Record<string, string>
   opener: Opener | null
@@ -38,6 +42,8 @@ export interface Spec {
   /** many answers are right, and this knows them */
   test: Test | null
   answers: string[]
+  /** programs people write by mistake, and what slipped, in this house's own words */
+  known?: Known[]
   queue: Queue | null
   ride: Ride | null
   drive: Drive | null
@@ -107,6 +113,7 @@ export async function specOf(place: Place, step: StepName, bare = false): Promis
     who: 'who' in s ? (s as { who: string }).who : place.owner.name,
     ask: s.ask,
     job: s.job,
+    like: s.like ?? null,
     done: s.done,
     given: s.given ?? {},
     opener: floor && floor.opener.kind !== 'none' ? floor.opener : null,
@@ -118,8 +125,10 @@ export async function specOf(place: Place, step: StepName, bare = false): Promis
     starter: frame?.code ?? job.starter ?? '',
     holes: frame?.holes ?? null,
     any: !!job.any,
-    test: hung && job.test ? both(hung, job.test) : (hung ?? job.test ?? null),
+    test: hung && job.test ? both(job.test, hung) : (hung ?? job.test ?? null), // the house's own words come first, they know the story
     answers: job.answers,
+    // The deck tells its mistakes in another story, so only a house's own job speaks up.
+    known: typeof s.task === 'string' ? [] : mistakes(s.task),
     queue: s.queue ?? null,
     ride: s.ride ?? null,
     drive: s.drive ?? null,

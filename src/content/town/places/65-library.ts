@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
+        frame: 'import «    »\n\ndef side(books):\n    return math.«            »',
         starter: 'def side(books):\n    pass',
         checks: [
           { call: 'side(20)', want: 4 },
@@ -79,6 +80,7 @@ export const place: Place = {
         planks: ['2\n3', '3\n4', '3\n3'],
         right: 2,
         why: '`ceil` climbs to the next whole number. A whole one stays where it is.',
+        but: ['`ceil` goes up, never down. From 2.1 the next one up is 3.', '3.0 is a whole number already. There is nothing to climb.'],
       },
       tell: ['`ceil` is short for ceiling, the top of a room. Guess which way.', 'A tiny bit over is enough. I go all the way up.'],
       scrap: {

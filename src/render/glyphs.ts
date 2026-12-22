@@ -6,7 +6,7 @@
  */
 import { ClampToEdgeWrapping, DataTexture, LinearFilter, RedFormat, UnsignedByteType } from 'three'
 
-export type Face = 'code' | 'sign'
+export type Face = 'code' | 'sign' | 'voice'
 export interface Glyph {
   /** corners in the texture */
   u0: number; v0: number; u1: number; v1: number
@@ -16,7 +16,8 @@ export interface Glyph {
   adv: number
 }
 
-const SIZE = 1024
+/** room for about seven hundred letters: three typefaces, and whatever a player's name is written in */
+const SIZE = 2048
 const EM = 60
 /** how far the field reaches past an edge, in pixels */
 const SPREAD = 9
@@ -25,6 +26,7 @@ const ROW = 96
 const FONT: Record<Face, string> = {
   code: `800 ${EM}px "Unlit Code", monospace`,
   sign: `400 ${EM}px "Unlit Sign", "Unlit Code", serif`,
+  voice: `700 ${EM}px "Unlit Voice", "Unlit Code", sans-serif`,
 }
 
 const FAR = 1e20
@@ -67,7 +69,7 @@ export class Glyphs {
 
   /** The typefaces have to be there before the first letter is cut. */
   static ready(): Promise<unknown> {
-    return Promise.all([document.fonts.load(FONT.code, 'Aa0'), document.fonts.load(FONT.sign, 'Aa0')])
+    return Promise.all([document.fonts.load(FONT.code, 'Aa0'), document.fonts.load(FONT.sign, 'Aa0'), document.fonts.load(FONT.voice, 'Aa0')])
   }
 
   get(ch: string, face: Face): Glyph {

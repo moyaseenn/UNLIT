@@ -23,20 +23,28 @@ export interface OwnerLook {
  * street instead of the lantern with that name, and it only ever moves because
  * a line of the program has run. `of` is the name in the code, `self.items`
  * looks inside an object. How they look: src/stage/views.ts.
+ *
+ * On an empty wall nobody knows what the player will call things, so in rows,
+ * queues, piles and hooks `*` stands for every list the program makes itself,
+ * and in `marks` for every name that says where in a list, like `i` in `line[i]`.
  */
 export type Picture =
   /** every call as a small house that has its light on while it waits. `of`: only this function */
   | { as: 'calls'; of?: string }
   /** lists in lists: houses with houses in them */
   | { as: 'nest'; of: string }
-  /** a list as stones on a plank, each as high as its number. marks: names that hold a place. hand: a name that holds one of them. flat: cards, not stones */
-  | { as: 'row'; of: string | string[]; marks?: string[]; hand?: string; flat?: boolean }
+  /**
+   * a list as stones on a plank, each as high as its number. marks: names that hold a place. hand: a name that holds one of them.
+   * flat: cards, not stones. ends: two names close in on a place (first and last, lo and hi), and what is out of the question goes dark.
+   * `1..size` is a row of numbers that nobody made a list of
+   */
+  | { as: 'row'; of: string | string[]; marks?: string[]; hand?: string; flat?: boolean; ends?: true }
   | { as: 'queue'; of: string | string[]; flat?: boolean }
   | { as: 'pile'; of: string | string[] }
-  /** things that each hold the next one, tied with a rope */
-  | { as: 'chain'; of: string | string[] }
+  /** things that each hold the next one, tied with a rope. Or a list in which every place says which one comes next: rings on a wall. marks: names that hold a place there */
+  | { as: 'chain'; of: string | string[]; marks?: string[] }
   /** a list of lists, one hook for each */
-  | { as: 'hooks'; of: string }
+  | { as: 'hooks'; of: string | string[] }
   /** `[jar, left, right]` or objects with two sides, hung up like a mobile. lit: a list of the ones that burn */
   | { as: 'tree'; of: string; lit?: string }
   /** a list read as a tree */
@@ -77,7 +85,7 @@ export type Opener =
       }[]
     }
   /** A gap and three planks. The program's output is on one of them. */
-  | { kind: 'leap'; code: string; planks: [string, string, string]; right: 0 | 1 | 2; /** ≤14 words, why the right one is right */ why: string }
+  | { kind: 'leap'; code: string; planks: [string, string, string]; right: 0 | 1 | 2; /** ≤14 words, why the right one is right */ why: string; /** ≤14 words each, why the other two aren't it, in their order */ but?: [string, string] }
   /**
    * The program is already running and its values are dials: {{6|1..9}},
    * {{0.5|0..1|0.1}} or {{"tea"|"tea","salt","rope"}}. Every turn runs it again.
@@ -113,8 +121,11 @@ export type Opener =
       /** ≤16 words, why it is that line */
       why: string
     }
-  /** Night 3 hangs its lanterns over empty bulbs. You say what the board should show. */
-  | { kind: 'set'; /** ≤10 words */ ask: string }
+  /**
+   * Night 3 hangs its lanterns over empty bulbs. You say what the board should show, before anybody writes a program for it.
+   * `hint` says for each line where it comes from, the first time it isn't right, and never the answer. `why` says it with tonight's numbers when it came out wrong twice. ≤14 words each.
+   */
+  | { kind: 'set'; /** ≤10 words */ ask: string; hint?: string[]; why?: string[] }
   /** Straight to the wire. Only for the very first floor of the game. */
   | { kind: 'none' }
 
@@ -140,8 +151,10 @@ export interface Job {
   test?: Test
   /** at least one, and every one passes every check */
   answers: string[]
-  /** programs people really write by mistake, and what slipped, ≤14 words each */
+  /** programs people really write by mistake, and what slipped, ≤14 words each. Glim tells it to whoever makes the same mistake: "Your program …" */
   wrong?: { code: string; slip: string }[]
+  /** the same for the gaps of the frame: what stands in each one ('' where it's right), and what slipped */
+  fills?: [gaps: string[], slip: string][]
   files?: Record<string, string>
   list?: boolean
   recursive?: boolean
@@ -163,6 +176,8 @@ export interface Step {
   ask: string
   /** the exact order on the slip, as plain as a recipe. ≤35 words, backticks for names and exact text */
   job: string
+  /** For a job with many right answers, where nothing dark hangs under the board to fill in: how the sign could look, as a little sign beside the words. `{name}` is what hangs there tonight. One of the answers has to make exactly this. */
+  like?: string
   /** what each given lantern is, ≤6 words each: { crates: 'weights on the hook' } */
   given?: Record<string, string>
   /** what the program works on, as something to look at */
@@ -225,6 +240,8 @@ export interface Ride {
   hooks: string[]
   /** where they hang when the program is done, one for every night of the job */
   ends: Record<string, number>[]
+  /** a cut through the harbor hangs under the sign and shows all of it (world/harbor.ts): what every name is worth when the program is done, one for every night */
+  cut?: { crates: number; pile: number; hook: number }[]
 }
 
 /** Chase: what every word your program says makes the thing do that you stand on. */
@@ -264,6 +281,8 @@ export interface Place {
   pays?: { code: string; says: string }
   /** the piece this house gives to the machine of its street: a few lines the player has understood here */
   part?: { code: string; /** ≤14 words */ says: string }
+  /** one short word that a boat far out on the water blinks back in Morse once the last program is right (world/fleet.ts). The owner reads it out in `lit` */
+  far?: string
   /** N.'s own way of lighting the beacon, shown next to yours once it's lit. `line` is where it differs */
   another?: { code: string; line: number; /** ≤16 words */ says: string }
   moment?: Moment

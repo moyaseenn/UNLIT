@@ -9,13 +9,14 @@ export const place: Place = {
   gift: 'lift',
   owner: { name: 'Mr Fontaine', look: { build: 'old', head: 'hat', extra: 'cane' }, habit: 'calls guests by their room numbers' },
   idea: 'Look things up by name',
-  pays: { code: 'colours = {"The Shoe Shop": "rose", "The Picture House": "red"}\nglow = colours.get(near, "amber")', says: 'A colour for each door you stand at. Add your own.' },
+  pays: { code: 'colours = {"The Shoe Shop": "rose", "The Picture House": "red"}\nglow = colours.get(near, "amber")', says: 'A color for each door you stand at. Add your own.' },
   arrive: 'Good evening. You look like a Twelve to me.',
   lit: 'A light in every window. And I know whose.',
   floors: [
     {
       task: {
         mode: 'function',
+        frame: 'def room(book, name):\n    return book.get(«    », «  »)',
         starter: 'def room(book, name):\n    pass',
         checks: [
           { call: 'room({"Ana": 4, "Ben": 2}, "Ben")', want: 2 },
@@ -43,7 +44,7 @@ export const place: Place = {
           { line: 4, pick: 'value' },
         ],
       },
-      tell: ['This is a dictionary. Say a word, get what hangs on its hook.', 'If there is no such hook, `get` gives you the second thing.'],
+      tell: ['Say a word, get what hangs there. No hook? `get` gives the second thing.', 'This is a dictionary. `in` asks if a word has a hook in it.'],
       scrap: {
         code: 'ages = {"Rex": 3, "Bo": 9}\nif "Rex" in ages:\n    print(ages["Rex"])\nprint(ages.get("Milo", "no idea"))',
         notes: [
@@ -85,6 +86,7 @@ export const place: Place = {
         planks: ["{'Ana': 5, 'Bo': 1}", "{'Ana': 2, 'Ana': 5, 'Bo': 1}", "{'Ana': 7, 'Bo': 1}"],
         right: 0,
         why: 'One word, one hook. Hang something new and the old one goes.',
+        but: ['There is one hook with `Ana` on it. The 5 takes the 2 down.', '`=` does not add. It hangs up the 5 and drops the 2.'],
       },
       tell: ['`{}` is an empty wall. A new word gets a new hook.', 'One more for Bo is `rooms["Bo"] = rooms["Bo"] + 1`. If Bo has a hook.'],
       scrap: {

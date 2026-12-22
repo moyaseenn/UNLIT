@@ -34,6 +34,15 @@ export const place: Place = {
           { code: 'def sand(sacks):\n    return [s for s in sacks if s > 2]', slip: 'keeps the right sacks but never takes the 2 off' },
           { code: 'def sand(sacks):\n    return [s > 2 for s in sacks]', slip: 'puts the question in front, so the list holds True and False' },
         ],
+        fills: [
+          [['', 's >= 2'], 'lets a sack of exactly 2 in, and that one is empty'],
+          [['', 's < 2'], 'keeps what is lighter than an empty sack, and nothing is'],
+          [['', 's - 2 > 2'], 'wants more than 2 of sand, so a light sack is left out'],
+          [['', 'sacks > 2'], 'asks about the whole row of sacks, not about one sack'],
+          [['sacks - 2', ''], 'takes 2 from the whole row of sacks, not from one sack'],
+          [['2', ''], 'writes down what an empty sack weighs, not the sand'],
+          [['s > 2', 's - 2'], 'has the two the wrong way round, so the list only says True'],
+        ],
         list: true,
       },
       ask: 'I pay for sand. They keep weighing the sacks as well.',
@@ -58,6 +67,8 @@ export const place: Place = {
         ],
       },
       deep: 'Start reading in the middle. `for t in tides` hands me one number at a time. The `if` at the end decides whether it comes along. What stands at the front goes into the new list. It can be a sum, a word, even a question. Leave the `if` out and everybody comes along.',
+      picture: { as: 'row', of: ['sacks', '*'] },
+      openPicture: { as: 'row', of: 'cups' },
       done: 'They charged me for thirteen. There is seven in there.',
     },
     {
@@ -102,6 +113,7 @@ export const place: Place = {
         ],
       },
       deep: '`is_long` alone is the tool lying on the bench. `is_long("lamp")` is the tool at work, and an answer comes out. Hand it over and it gets a second tag, like any other value. I use it by that tag. It can lie in a dictionary too. `drawer["long"]` takes it out, and the parentheses after that use it.',
+      picture: { as: 'row', of: ['sand', '*'] },
       done: 'The baker smiled. The gravel man smiled. Strange night.',
     },
     {
@@ -144,6 +156,7 @@ export const place: Place = {
         ],
       },
       deep: '`mark(twice("HO"))` is written with mark in front, but I cannot start mark before I have something to put in it. So I do twice, carry HOHO out, and give that to mark. If it makes you dizzy, put the middle on a line of its own. It is the same work in the same order.',
+      picture: { as: 'row', of: ['sacks', '*'] },
       done: 'Dry bags. Last time we sold a very heavy puddle.',
     },
   ],
@@ -173,6 +186,7 @@ export const place: Place = {
     ask: "Here. Take the sand. My mother's ring is in it somewhere.",
     job: '`sieves` is a list of functions. Each takes one size and returns `True` if it may stay. Write `search(sand, sieves)`. It returns the sizes that every sieve lets stay, in order. With no sieves, everything stays.',
     given: { sand: 'the size of everything in the heap', sieves: 'some functions, or none' },
+    picture: { as: 'row', of: ['sand', '*'] },
     done: 'An eight. Hers was an eight. Wait. Let me sit.',
   },
   returns: [

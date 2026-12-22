@@ -14,7 +14,28 @@ export const place: Place = {
   lit: "Light's on. Now nobody has to guess where home is.",
   floors: [
     {
-      task: '65-errors/0',
+      task: {
+        mode: 'function',
+        starter: 'def parse(text):\n    try:\n        pass\n    except ValueError:\n        pass',
+        frame: 'def parse(text):\n    try:\n        return «         »\n    except «          »:\n        return «    »',
+        checks: [
+          { call: 'parse("23")', want: 23 },
+          { call: 'parse("2.7")', want: null },
+          { call: 'parse("")', want: null },
+          { call: 'parse("0")', want: 0 },
+          { call: 'parse("-3")', want: -3 },
+          { call: 'parse("--4")', want: null },
+        ],
+        answers: [
+          'def parse(text):\n    try:\n        return int(text)\n    except ValueError:\n        return None',
+          'def parse(text):\n    try:\n        n = int(text)\n    except ValueError:\n        n = None\n    return n',
+        ],
+        wrong: [
+          { code: 'def parse(text):\n    return int(text)', slip: 'has no net, so the first bad tag takes me down with it' },
+          { code: 'def parse(text):\n    try:\n        return int(text)\n    except ValueError:\n        return 0', slip: 'answers 0, and nobody can tell that from a real 0' },
+          { code: 'def parse(text):\n    try:\n        return text\n    except ValueError:\n        return None', slip: 'hands the writing back as it came' },
+        ],
+      },
       ask: 'The sea licks numbers off buoys. I guessed once. Fall number nineteen.',
       job: 'Finish `parse(text)`. It returns the whole number written in `text`. When `text` is not a whole number, like `4x` or `2.7`, it returns `None`.',
       given: { text: 'what is left on the buoy' },
@@ -45,6 +66,7 @@ export const place: Place = {
         planks: ['3', '7', '0'],
         right: 1,
         why: 'The `try` is inside the loop. One fall costs one trip.',
+        but: ['`continue` goes on with the next bag. So the 4 still counts.', 'The 3 was in there already. A bag that throws me takes nothing out.'],
       },
       tell: ['One of these three bags will throw me.', 'I lost one bag. I went back for the next.'],
       scrap: {

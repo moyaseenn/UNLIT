@@ -1,0 +1,17 @@
+words, what's left for the speech bubbles and for Glim's sentences. Newest state: Tuesday, December 22, about 12:20 PM. My copy is live/words. The rules are docs/research/real/bubbles.md, the numbers are in src/stage/room.ts, the paper with its words is src/stage/say.ts, the street is src/game/talk.ts and the coding screen is src/stage/scene.ts. Everything Glim says about a mistake is in src/engine/explain, its tests are in tests/explain.
+
+In the real game: one painted paper for everybody. It picks its place once and stays there, its tail ends at the mouth and leaves the paper away from the corners, nothing opens twice, "Why?" answers at once, and the flame stands at the word it trips over. Glim has its own sentence for about 100 kinds of mistakes, and for houses 1 to 10 a beginner's 450 programs were read one by one.
+
+In this order:
+1. House 2, seen by somebody who played it alone (docs/research/real/fresh-alone-1-house-2.md): 14 (the five passengers rush by in 2.8 seconds, a good second each would be right), 8 (Tomasz's tail runs over his whole coat, and his paper hangs on his lantern: n-262, n-332, n-356), and the flame that stays blue after the fix (n-257).
+2. Next to the boards with the nights the tip of a tail goes behind them, and only a thin line comes out, so a board seems to talk (beginner go/363b.jpg). front: true in Stage.taken() makes it pass behind on purpose, or Glim hops to the lower left corner of the board while he talks.
+3. The Fare Machine, "What helps?": the paper lies on our own body (go/329a.jpg).
+4. "Python calls it this:" isn't in the middle of its paper (n-124-python-words.jpg). blocks() in say.ts takes the widest piece of code into account, and that one is still to be looked at.
+5. Eleven sentences whose tail crossed an arm, a lantern or an answer when all ten houses were measured at 3:43 AM, not measured again since: 65-booleans light 2, 65-conditions in the street ("Grandpa is asleep"), 65-first light 3 ("After a #"), 65-functions light 2 ("Enter makes a new line here"), 65-loops light 2, 65-sequences light 2 and 3, 65-strings in the street ("Five dead bulbs"), 65-types light 1 and 2. node tools/watch/bubbles.mjs <folder> --at 65-loops --size 1366x768 --pages 2 --url http://127.0.0.1:<port> shows each one, and --read reads it again.
+6. The same check for all 80 houses and at 1093x520 and 1920x1080, five houses a run.
+7. Houses 11 to 40 the way 5 to 10 were done: what somebody who's never coded would type goes through tests/explain/ten.test.ts, and every strange answer gets its own sentence. The mistakes of Deepwick's houses are in docs/research/real/beginner-66.md.
+
+Good to know:
+- An example in a sentence must never be a line of the answer, no word like "just" or "easy", no question mark, at most 24 words for what Glim says first. tests/explain/judge.ts checks all of that.
+- A look with the clock running needs ?film&real in the address. Without real, papers open by the film's own seconds.
+- While a sentence hangs there after a run the caret stands in the code, so a key like W is typed into the program. Escape first.

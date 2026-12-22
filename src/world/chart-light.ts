@@ -6,9 +6,10 @@
 //   what is drawn on paper is a sheet of its own (tInk) instead of the shared strips.
 // The town's shaders stay untouched: a few of their lines are exchanged here (tests/chart.test.ts sees that those lines still exist).
 import {
-  BufferAttribute, BufferGeometry, CanvasTexture, CustomBlending, DataTexture, DepthTexture, DoubleSide, FrontSide, GLSL3, LessEqualCompare, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, NoColorSpace, OneFactor,
-  OneMinusSrcAlphaFactor, OneMinusSrcColorFactor, PerspectiveCamera, RawShaderMaterial, RedFormat, RGBAFormat, Scene, UnsignedByteType, UnsignedShortType, Vector2, Vector3, Vector4, WebGLRenderTarget, ZeroFactor, type IUniform, type Material,
+  BufferAttribute, BufferGeometry, CanvasTexture, CustomBlending, DataTexture, DoubleSide, FrontSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, NoColorSpace, OneFactor,
+  OneMinusSrcAlphaFactor, OneMinusSrcColorFactor, PerspectiveCamera, RawShaderMaterial, RedFormat, RGBAFormat, Scene, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderTarget, ZeroFactor, type IUniform, type Material,
 } from 'three'
+import { castPicture } from '../render/cast'
 import { LEVELS, type Ink } from '../render/ink'
 import { HEAD, LIGHT } from '../render/paint/light'
 import { PAINT_FRAG, PAINT_VERT } from '../render/paint/shaders'
@@ -100,7 +101,7 @@ export class CabinLight {
     this.on.magFilter = this.on.minFilter = NearestFilter; this.on.unpackAlignment = 1; (this.on.image.data as Uint8Array)[0] = 255; this.on.needsUpdate = true; this.fallen.magFilter = this.fallen.minFilter = LinearFilter; this.fallen.unpackAlignment = 1; this.fallen.needsUpdate = true
     this.own = {
       ...ink.shared, uZone: all(new Vector4(0, 0, 0, 999)), uSpan: all(new Vector4(-1e4, 1e4, 1e4, 0)), uWave: { value: new Vector4(0, -999, 0, -1) }, uLamp: { value: this.lamps }, uLampS: { value: Array.from({ length: LAMPS }, () => new Vector2(-1e5, 1e5)) },
-      uLampN: { value: 2 }, uLantern: { value: far }, uOther: { value: far }, uShDir: { value: new Vector3(0, 0, 0) }, uPassN: { value: 0 }, uFeetN: { value: 0 }, uAfar: { value: 0 }, uTown: { value: 0.22 }, uDusk: { value: 1 }, uDay: { value: 0 },
+      uLampN: { value: 2 }, uLantern: { value: far }, uOther: { value: far }, uHost: { value: far }, uShDir: { value: new Vector3(0, 0, 0) }, uPassN: { value: 0 }, uFeetN: { value: 0 }, uAfar: { value: 0 }, uTown: { value: 0.22 }, uDusk: { value: 1 }, uDay: { value: 0 },
       uKey: { value: new Vector3(-0.42, 0.52, 0.74).normalize() }, uAway: { value: new Vector3(1, 0, 0) }, uFront: { value: new Vector3(0, 0, 1) },
       tOn: { value: this.on }, tWarm: { value: this.fallen }, uWarm: { value: new Vector4(box[0], box[2], 1 / (box[1] - box[0]), 1 / (box[3] - box[2])) }, tCast: { value: null }, uCast: { value: new Matrix4() }, uCastPx: { value: new Vector2() }, uBounce: { value: new Vector3(0.34, 0.2, 0.09) },
     }
@@ -118,8 +119,8 @@ export class CabinLight {
   /** the shadow picture is finer on strong computers */
   private sized(): void {
     const q = LEVELS[this.ink.level]!, w = q.lite ? 1024 : q.fine ? 2048 : 1536, h = Math.round(w * 0.54); if (this.map?.width === w) return
-    this.map?.dispose(); this.map = new WebGLRenderTarget(w, h, { minFilter: NearestFilter, magFilter: NearestFilter }); const d = new DepthTexture(w, h, UnsignedShortType); d.compareFunction = LessEqualCompare; d.minFilter = d.magFilter = LinearFilter; this.map.depthTexture = d
-    this.own.tCast!.value = d; (this.own.uCastPx!.value as Vector2).set(1 / w, 1 / h)
+    this.map?.dispose(); this.map = castPicture(this.ink.gl, w, h)
+    this.own.tCast!.value = this.map.depthTexture; (this.own.uCastPx!.value as Vector2).set(1 / w, 1 / h)
   }
   /** What the lamp sees of the table right now. Only what is on layer 1 throws a shadow. */
   cast(scene: Scene): void {

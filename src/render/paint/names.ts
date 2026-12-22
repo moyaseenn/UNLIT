@@ -34,12 +34,13 @@ export const STRIPS: readonly StripDef[] = defs
 /** Layers used in a second way. planks, boards: many of them side by side on one flat face, with their joints drawn, for walls, floors, doors that are only one surface. clear: round glass you can look through, it draws its own black border. own: a building's own sheet in full colour (own.ts). */
 const again = [
   { name: 'planks', of: 'plank', kind: 'course', rows: 2, ends: 'endWood', high: 0.3, edge: 0, cut: 0.026, behind: 0.35, shine: 0.6, smooth: 0.35 },
-  { name: 'boards', of: 'board', kind: 'course', rows: 2, ends: 'endPaint', high: 0.3, edge: 1, cut: 0.01, behind: 0.6, shine: 1, smooth: 0.74 },
+  { name: 'boards', of: 'board', kind: 'course', rows: 2, ends: 'endPaint', high: 0.3, edge: 1, cut: 0.01, behind: 0.6, shine: 0.55, smooth: 0.42 }, // whole walls: paint that has stood in the salt wind for years, so a lamp makes a wide soft glow on it and no white dot
   { name: 'clear', of: 'skin', kind: 'glass', rows: 1 },
   { name: 'own', of: 'marks', kind: 'own', rows: 1 },
   { name: 'moss', of: 'leaf', kind: 'mark', rows: 1 },
+  { name: 'slate', of: 'board', kind: 'strip', rows: 2, ends: 'endPaint', edge: 1, cut: 0.01, behind: 0.1 }, // boards painted with blackboard paint: nothing shines back, or nobody could read what stands on them
 ] as const satisfies (StripDef & { of: string })[]
-export type PaintName = 'plank' | 'post' | 'board' | 'stone' | 'blocks' | 'cobble' | 'tile' | 'plaster' | 'brick' | 'metal' | 'skin' | 'leather' | 'rope' | 'cloth' | 'weave' | 'planks' | 'boards' | 'clear' | 'leaf'
+export type PaintName = 'plank' | 'post' | 'board' | 'stone' | 'blocks' | 'cobble' | 'tile' | 'plaster' | 'brick' | 'metal' | 'skin' | 'leather' | 'rope' | 'cloth' | 'weave' | 'planks' | 'boards' | 'clear' | 'leaf' | 'slate'
 /** Pattern numbers from here on are painted strips: p.ink('wood', PAINT.plank). */
 export const FIRST = 64
 export const PAINT = Object.fromEntries([...defs, ...again].map((d, i) => [d.name, FIRST + i])) as Record<PaintName | 'marks' | 'foot' | 'own' | 'moss', number>

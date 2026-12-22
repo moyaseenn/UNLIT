@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
+        frame: 'def price(cups, «      »):\n    return «           »',
         starter: 'def price(cups, each):\n    pass',
         checks: [
           { call: 'price(4)', want: 12 },
@@ -29,7 +30,7 @@ export const place: Place = {
         wrong: [
           { code: 'def price(cups, each):\n    return cups * each', slip: 'has no usual price, so a short call stops me' },
           { code: 'def price(cups, each=3):\n    each = 3\n    return cups * each', slip: 'hangs 3 again inside, so nobody can ever say 5' },
-          { code: 'def price(cups, each=3):\n    print(cups * each)', slip: 'shows the price on the sign and hands back nothing' },
+          { code: 'def price(cups, each=3):\n    print(cups * each)', slip: 'only says the price, and hands nothing back' },
         ],
       },
       ask: 'Three coins a cup, unless you say... oh. You said.',
@@ -113,6 +114,7 @@ export const place: Place = {
         planks: ['3', '3\n5', '5'],
         right: 2,
         why: 'It handed back 3. Nobody tied a name to it.',
+        but: ['The `paint` inside is another one. The one out here was never touched.', 'There is one `print`, and it prints the `paint` out here.'],
       },
       tell: ['There is a `paint` outside and a `paint` inside. Two tags.', 'What I name inside is gone when I leave. Only `return` brings something out.'],
       scrap: {
@@ -182,7 +184,7 @@ export const place: Place = {
       done: 'Enough boxes. Now all I need is wind.',
     },
     {
-      who: 'A theatre prompter',
+      who: 'A theater prompter',
       task: {
         mode: 'stdout',
         checks: [

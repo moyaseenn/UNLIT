@@ -11,3 +11,5 @@ const numbers = new Map<string, number>()
 export function ownNumber(house: string): number {
   let n = numbers.get(house); if (n === undefined) { n = numbers.size; if (n > 31) throw new Error('more than 32 buildings with a sheet of their own'); numbers.set(house, n) } return n
 }
+/** Whose sheet goes by which number so far (for world/raise.worker.ts, where they were given out in another order) */
+export const owners = (): [string, number][] => [...numbers]

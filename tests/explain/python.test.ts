@@ -6,13 +6,16 @@ import { faults } from './judge.ts'
 import { PYTHON } from './python-cases.ts'
 import { jobOf } from './try.ts'
 
+const alike = (t: RegExp): RegExp => new RegExp(t.source.replaceAll('"', "'"), t.flags)
 let python: Awaited<ReturnType<typeof start>>
 beforeAll(async () => { python = await start() })
 
 it.each(PYTHON.map(t => [t.name, t] as const))('%s', (_, t) => {
-  const task = jobOf(t), report = python.run(t.code, task), e = explain({ task, code: t.code, report, lang: 'python' })
+  const task = jobOf(t), report = python.run(t.code, task), e = explain({ task, code: t.code, report, lang: 'python', ...(t.answer && { answer: t.answer }) })
   expect(report.ok).toBe(false)
   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: `))
-  expect(e.say).toMatch(t.says)
+  // (which kind of quotes stands round a text is one and the same in Python, and everybody here types ")
+  expect(e.say.replaceAll('"', "'")).toMatch(alike(t.says))
+  if (t.more) expect(e.more?.replaceAll('"', "'")).toMatch(alike(t.more))
   expect(faults(e, t.code)).toEqual([])
 })

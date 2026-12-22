@@ -7,6 +7,7 @@
 import { BufferAttribute, BufferGeometry, Vector3, type Matrix4, type Mesh, type PerspectiveCamera } from 'three'
 import type { Ink } from '../render/ink'
 import { Body } from '../render/paint/body'
+import { IN_SHADE } from './life/town/somebody'
 import { Pen, type Sink, type V2, type V3 } from './pen'
 
 /** Which part of somebody a piece belongs to. Two parts meet in a line. One with a half grows out of its neighbour: there is a line only where it hangs in front of it. */
@@ -56,15 +57,14 @@ function roundOf(sink: Sink, from: number, to: number): number {
 
 /** The town shares three sets of numbers, so that two neighbours who overlap still get a line between them (what lives has 200 to 255, eight each: ours 200 and 208, cat 240, gull 248). */
 let next = 0
+export const nextNumbers = (): number => 216 + (next++ % 3) * 8
 const MIDDLE = new Vector3()
 
 export class Dressed {
   private body: Body
-  /** the first of its numbers. Their head and hands take the same ones */
-  readonly number: number
-  constructor(ink: Ink, sink: Sink, pieces: Piece[], bones: number) {
+  constructor(ink: Ink, sink: Sink, pieces: Piece[], bones: number, number: number) {
     const joints: V3[] = Array.from({ length: bones }, () => [0, 0, 0]) // every piece is drawn round its own joint
-    this.number = 216 + (next++ % 3) * 8; this.body = new Body(ink, geometry(sink, pieces), { bones, joints, number: this.number, dial: 0.12 })
+    this.body = new Body(ink, geometry(sink, pieces), { bones, joints, number, dial: 0.12, floor: IN_SHADE })
   }
   get mesh(): Mesh { return this.body.mesh }
   pose(bones: readonly Matrix4[]): void { this.body.pose(bones) }

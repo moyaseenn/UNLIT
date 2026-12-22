@@ -33,6 +33,19 @@ export const place: Place = {
           { code: 'def knocks(doors, name):\n    count = 0\n    for door in doors:\n        count += 1\n    return count', slip: 'finds the door and goes on knocking' },
           { code: 'def knocks(doors, name):\n    if name not in doors:\n        return 0\n    count = 0\n    for door in doors:\n        count += 1\n        if door == name:\n            return count', slip: 'charges nothing when nobody was found, after all that knocking' },
         ],
+        fills: [
+          [['0', '', ''], 'adds 0 for every knock, so none of them counts'],
+          [['door', '', ''], 'adds whoever lives there to a number, and a name is no number'],
+          [['count', '', ''], 'doubles the count, and twice nothing is still nothing'],
+          [['', 'door != name', ''], 'stops at the first door that is not the right one'],
+          [['', 'name in doors', ''], 'asks if the name lives here at all, so the first door is enough'],
+          [['', 'name == doors', ''], 'compares one name with the whole row, and that never fits'],
+          [['', 'doors == name', ''], 'compares one name with the whole row, and that never fits'],
+          [['', 'count == name', ''], 'compares a number with a name, and those two are never the same'],
+          [['', '', 'continue'], 'finds the door and goes on knocking'],
+          [['', '', 'pass'], 'finds the door and goes on knocking'],
+          [['', '', 'return door'], 'says who lives there, not how many knocks it took'],
+        ],
       },
       ask: 'The baker\'s boy knocked until he found Dee. I heard everything.',
       job: 'Somebody knocks on the `doors` in order and stops at `name`. Write `knocks(doors, name)`. It returns how many knocks that takes, the last one included. If `name` is not there, every door gets one.',
@@ -47,7 +60,7 @@ export const place: Place = {
       },
       tell: ['Looking is work too. I count every look.', 'I had it after two, and I went on. Nobody said stop.'],
       scrap: {
-        code: 'looks = 0\nfor coat in ["grey", "red", "green"]:\n    looks += 1\n    if coat == "red":\n        break\nprint(looks)',
+        code: 'looks = 0\nfor coat in ["gray", "red", "green"]:\n    looks += 1\n    if coat == "red":\n        break\nprint(looks)',
         notes: [
           'The knock that finds them is a knock too. She always charged me for that one.',
           'Count first, then see who opened. When it is the right one, stop.',
@@ -55,6 +68,7 @@ export const place: Place = {
         ],
       },
       deep: 'To say what something costs, choose one thing and count it. Here it is knocks. Each door costs one, before I know who lives there. In the same row, Ana costs one and Eve costs five. Worst of all is somebody who does not live here. Then I pay for every door.',
+      picture: { as: 'row', of: 'doors', flat: true },
       done: 'Dee was not even at home. He still owes four.',
     },
     {
@@ -168,6 +182,7 @@ export const place: Place = {
     ask: 'Count again, from the bottom. I charged the old lamplighter too much.',
     job: 'The lamplighter knocked from the top for each name in `visits`. If knocking from the bottom takes fewer, the difference goes back. Write `owed(doors, visits)`. It returns all the coins that go back, one per knock.',
     given: { doors: 'names from the top, all different', visits: 'who was looked for, night by night' },
+    picture: { as: 'row', of: ['doors', 'visits'], flat: true },
     done: 'All of it is in an envelope. It says sorry.',
   },
   returns: [
@@ -204,6 +219,7 @@ export const place: Place = {
       ask: "The key is on this floor. I can't see past a wall.",
       job: 'Write `sweep(rows)`. Check each row from the left. A wall is 1: count it, then go to the next row. The key is 2: count it, then stop. It returns how many squares were checked.',
       given: { rows: 'rows of squares, 0 is floor' },
+      picture: { as: 'grid', of: 'rows' },
       done: 'It was under my other knee the whole time.',
     },
     {

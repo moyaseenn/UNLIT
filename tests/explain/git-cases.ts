@@ -88,4 +88,9 @@ export const GIT: GitTry[] = ([
   ['git-merge-2', 'git switch main\ngit merge --ff-only guide-fix\ngit log --oneline\ngit commit --allow-empty -m "One more"', 'missing-rung', /Line 4 saved one more commit on `main`/],
   ['git-sync-1', 'git clone station.git\ngit clone station.git\ngit config --local user.name\ngit config --local user.email', 'missing-rung', /line 2 finds no `station\.git`/],
   ['git-sync-2', 'git pull --ff', 'missing-rung', /pull brought the news and joined it in one go/],
+
+  // ---- two histories, and a proposal
+  ['git-conflict-1', 'git merge platform\ngit commit -m "Join both"', 'tangled-thread', /`guide\.md` is still in conflict/],
+  ['git-merge-3', 'git merge --ff-only fare-sync', 'tangled-thread', /Both sides have a commit that the other one lacks/],
+  ['git-review-2', 'git diff main...ticket-check\nreview approve', 'quick-nod', /Line 2 says yes to every file/],
 ] as [string, string, string, RegExp][]).map(([exercise, code, species, says]) => ({ exercise, code, species, says }))

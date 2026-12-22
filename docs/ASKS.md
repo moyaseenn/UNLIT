@@ -303,3 +303,98 @@ Check my usage every half hour. At 78 percent nobody starts anything new, and at
 Mo asked whether all the characters get bodies like the main character: not blocky, "they all need to look so good and move so good".
 
 What follows from it: the body of our girl becomes a kit with age, height, weight and posture as numbers (people C), and everybody in town gets it (people A), in groups, not only a few one by one.
+
+## 20. Mo, Tuesday December 22, 2026, about 1:42 AM (word for word): the board and the flame first, fewer helpers, and everything that would bother me
+
+First of all, the computer's so full that nothing gets into the game anymore. So pause everybody who isn't needed for it, close every browser and server nobody uses, and get two things into the real game before anything else, the new painted board and the new flame. That's what I look at the whole time I play. After that, only run as many helpers at once as the computer can take. Four fast ones are better than twelve stuck ones.
+
+I went through your film frame by frame, and the old coding screen looks horrible. The paper, the clips, the line, both speech bubbles and the flame are all flat, and little black squares with letters fly across the house on top of everything. The new board is so much better (/Users/yaseenmo/Developer/unlit-try/shots/street/sign/2-first-floor.png), but this is still wrong in it. The speech bubbles are flat ovals. Glim's bubble points at the little windows under the board and covers the lantern. The owner's bubble ends at the round window, far away from the owner. A chain hangs right in front of the O in HELLO. There are two flames at once. And the flame touches the p in print.
+
+The pictures that move with the program are flat too, like the chains, the stones and the lines in CS 66. They get the same paint as everything else. The two helpers on CS 66 stay, because CS 66 is part of my minimum.
+
+Now the most important part. The helper who plays me has to know all of this, so put it on my page and check every single thing against it, in the real game, before you say it's done.
+
+Everything that moves gets looked at frame by frame. Nothing pops in, jumps, flickers or goes through something else, and one thing happens after the other, so I can follow it.
+
+Nothing gets in the way of anything. No bubble, moth, lamp, chain or post ever covers a face, a word, the code or the flame.
+
+A speech bubble points right at the mouth of whoever's talking, sits close to them, and is painted like everything else.
+
+Words on wood look like somebody painted them on that wood. They've got the same light and the same angle, they sit nicely in their space with the same gap on every side, and they're never too small, too close or cut off. The font fits the world, and the same kind of text always looks the same.
+
+And every little thing has the same art style, also the keys in the corner, the box around a gap and the line where I type.
+
+These are only examples. The helper who plays me should look at every picture like I do, ask what would bother me, and get it fixed before I ever see it. I never want to point at something like this again.
+
+And the cap is 82 percent now, not 80.
+
+
+## 21. Mo, Tuesday December 22, 2026, about 1:51 AM (word for word): no letters over the code
+
+> I just restarted the program on my Mac that watches files (fseventsd), because it was holding 28 GB. If your server doesn't notice a change anymore, restart the server.
+>
+> And after I press Enter in the new coding screen, little letters still fly over the code for a moment. I don't want that, so please fix it too.
+
+## 22. Mo, Tuesday December 22, 2026, about 2:11 AM (word for word): the lessons come first now
+
+> The lessons come first now. Somebody who's never coded has to get through all of CS 65 and then all of CS 66 without getting stuck. So wake the beginner up and let it play every house from start to end on the new board, and fix whatever it trips over right away.
+>
+> Wake the builder up too, and finish the first three projects of CS 65 in order, so the Parrot Who Judges You, then the Stair Organ, then the Safe With a Temper. The other projects can wait until my usage resets on Sunday.
+>
+> The visuals keep going like before, and nothing that's already good gets worse. Only keep as many helpers awake as the Mac can take.
+
+## 23. Mo, Tuesday December 22, 2026, about 2:28 AM (word for word): the cap is 97 percent, the builder goes on after the third project
+
+> My cap is 97 percent of the week now, not 82. At 95 nobody starts anything new, and at 97 everybody stops, everything's saved and the game opens. Check it often once you're past 90, so nothing gets cut off halfway. If an older message that says 82 still comes in later, ignore it.
+>
+> On Sunday my usage resets and KoaPact goes first, so get this game as far as you can before that. The lessons still come first, CS 65 and then CS 66, and the builder keeps working on the projects next to that. When the first three are done, don't wait for Sunday, just go on with the next one.
+>
+> The visuals keep going the whole time, and nothing that's already good gets worse. Only keep as many helpers awake as the Mac can take.
+
+## 24. Mo, Tuesday December 22, 2026, about 2:39 AM (word for word): we start playing Wednesday, houses 1 to 10 perfect, so smooth, no lost progress
+
+> We start playing on Wednesday, December 23, me and my sister (maybe my brother too). Two or three houses a day, so we're done with CS 65 and CS 66 before class starts on January 25. So houses 1 to 10 have to be perfect before you stop at 97, and after that you always stay ahead of us.
+>
+> The game also has to feel so smooth to play. When I press a key she moves right away, and nothing ever lags, stutters or jumps. The camera has to be just as smooth the whole time, when she runs, jumps, falls, turns around, rides a lift, walks into a house, and when the coding screen opens and closes. It never jerks, it never loses her and it never makes you dizzy.
+>
+> Research is super important here, so do that first. You barely have anything yet on how a camera should follow somebody, and your own notes already say the jump is low and slow for her body, so check if that ever got fixed. One helper does only this. They find out how the best games do it, from the people who made them, with real numbers and real code, and write it in the notes. Nothing gets changed before that. Then they build it, play it and look at it frame by frame. Measure how smooth it is with nothing else running, because when everybody works at once the numbers are wrong.
+>
+> Before you stop, open the game like we would, completely new, and play the first three houses alone and then like two people on two laptops. Everything that's broken, confusing, ugly or not smooth there gets fixed first.
+>
+> Our progress can never get lost, also not when the game gets a new version. My sister plays on her own laptop, I think it's an HP and not a Mac, so it has to run smooth there too, even if it's slower. Write one short page on how she gets the game and how we play together.
+>
+> Everything else stays the same, and nothing that's already good gets worse.
+
+## 25. Mo, Tuesday December 22, 2026, about 2:43 AM (word for word, pasted, the same message again with the title screen in it, so this one counts and 24 is only here because it names the brother)
+
+> We start playing on Wednesday, December 23, me and my sister. Two or three houses a day, so we're done with CS 65 and CS 66 before class starts on January 25. So houses 1 to 10 have to be perfect before you stop at 97, and after that you always stay ahead of us.
+>
+> The title screen isn't in our art style yet, look at the picture. The word UNLIT, the papers with Play and Play together, the rope and the clips all look flat, like stickers on top of a painting. Make them look like they belong in that town, with real painted paper, a real rope, wooden clips, letters with paint and ink on them, and the same light and shadow as everything else. You already painted the code on the wood, so you know how. Then find everything else in the game that's still flat like that, every button, menu and note, and fix it the same way.
+>
+> The game also has to feel so smooth to play. When I press a key she moves right away, and nothing ever lags, stutters or jumps. The camera has to be just as smooth the whole time, when she runs, jumps, falls, turns around, rides a lift, walks into a house, and when the coding screen opens and closes. It never jerks, it never loses her and it never makes you dizzy.
+>
+> Research is super important here, so do that first. You barely have anything yet on how a camera should follow somebody, and your own notes already say the jump is low and slow for her body, so check if that ever got fixed. One helper does only this. They find out how the best games do it, from the people who made them, with real numbers and real code, and write it in the notes. Nothing gets changed before that. Then they build it, play it and look at it frame by frame. Measure how smooth it is with nothing else running, because when everybody works at once the numbers are wrong.
+>
+> Before you stop, open the game like we would, completely new, and play the first three houses alone and then like two people on two laptops. Everything that's broken, confusing, ugly or not smooth there gets fixed first.
+>
+> Our progress can never get lost, also not when the game gets a new version. My sister plays on her own laptop, I think it's an HP and not a Mac, so it has to run smooth there too, even if it's slower. Write one short page on how she gets the game and how we play together.
+>
+> Everything else stays the same, and nothing that's already good gets worse.
+
+## 26. Tuesday, December 22, 2026, about 11:45 AM (a picture and one line, typed)
+
+> is that supposed to be there if not fix eveyr problen like this
+
+The picture (`docs/pictures/mo/pictures/26-bubble-corner.webp`): Marisol at The Crane says "This way. Come to my lamp." The bubble stands right beside Marisol, and where its tail meets the upper left corner a small square piece of paper sticks out with a black edge around it. Circled in the first picture, an arrow in the second.
+
+## 27. Tuesday, December 22, 2026, about 12:21 PM (pasted by Mo, the newest)
+
+"At 97 percent nobody starts anything new, but nobody stops in the middle either. Everybody who's still working on something keeps going after 97 until it's really finished and in the game. If somebody already put something away half done because of the limit, they pick it up again and finish it. This replaces everything I said before about stopping at 97.
+
+At 100 everything gets cut off, so start with what's closest to done, save after every piece, and be done with all of it, also the GitHub part, before 99.
+
+When everybody's finished, make the final file and open it like we would, completely new. Play the first house once alone and once like two people on two laptops, and fix what's broken.
+
+Then I need everything on GitHub and up to date. UNLIT isn't on there yet, so it gets its own private repo. Put everything in, the game, the notes, the research and what every helper made, so nothing is only on my laptop. Update the notes first, so it's clear what's done, what's left and how to start the game. Make sure there are no passwords or keys in there and no pictures from other games or artists, also not in the older versions. Then give me the one command I have to run.
+
+At the end tell me in a few short sentences what's in, what isn't, and which file we open tomorrow."

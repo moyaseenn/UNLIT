@@ -143,6 +143,8 @@ interface Late {
 
 /** Seconds a sound may be late for its moment. After that it would only be confusing. */
 const PATIENCE = 0.6
+/** the same for a step or a key: that late it no longer belongs to anything */
+const SOON = 0.15
 
 export class Effects {
   private readonly desk: Desk
@@ -203,7 +205,7 @@ export class Effects {
   tick(now: number): void {
     this.late = this.late.filter(l => {
       const due = l.now.at + (l.touch.at ?? 0)
-      if (now > due + PATIENCE) return false
+      if (now > due + (big(l.spec) ? PATIENCE : SOON)) return false
       if (!this.bank.ready(l.spec)) return true
       this.now = l.now
       this.strike(l.spec, { ...l.touch, at: Math.max(due, now + 0.004) - l.now.at }, l.swells)
@@ -758,8 +760,8 @@ export class Effects {
       return
     }
     const { now, desk } = this
-    // The big ones take too long to make on the spot. In the first seconds of a new key they come in a moment late rather than hold up the picture.
-    if (big(spec) && !this.bank.ready(spec)) {
+    // Nothing is made on the spot, that would hold up the picture. In the first seconds of a new key a sound comes in a moment late, and if it's a small one that's too late, not at all.
+    if ((big(spec) || this.bank.beside) && !this.bank.ready(spec)) {
       this.late.push({ spec, touch: t, swells, now })
       return
     }

@@ -1,0 +1,23 @@
+builder: the big programs at the end of a street, what comes next (written Dec 22, 2026, about 11 AM)
+
+In the real game: the Parrot Who Judges You (after house 10), the Stair Organ (end of Lamp Street), the Safe With a Temper (end of the Market), the Jukebox With an Undo (end of Ribbon Row, since 11:49 AM). A script has played each one from the empty page to the change of heart with real keys (the Jukebox's pieces 5 to 7 were pasted in one go, not typed). Whoever looks after them calls you, like the owners of the houses.
+How a build is made, with every number: docs/research/real/builds.md. The files: src/content/builds/<street>.ts (wishes, nights, hints), src/world/sites/build-65-<n>.ts (the thing in the street), one line in src/content/builds/index.ts and one in src/world/sites/index.ts, a page in docs/research/real/ about the real thing before anything is drawn. Checks: tools/words/builds.mts, tools/words/shown.mts, tools/skills/check.mts, then once through with real keys (.cache/juke.sh in live/builder is the newest script).
+
+NEXT: Moth in the Dark, build-65-5, end of Tile Steps, about 105 lines, help only about what broke.
+  Everything it may use: lists of lists, import, random with a seed, records, files, csv and all streets before. No try and except, no isdigit, no list in one line with a for in it.
+  The thing: a house front with 8 by 8 small shutters, a letter over every column, a number beside every row. Behind one of them sits a moth. Open one and a lamp in it burns, brighter the closer she is, with the distance painted on the inside. Right one: she comes out and flies a round over the street.
+  The pieces: 1 draw the dark wall (letters, numbers, dots) 2 hide her with the seed of the night 3 ask for a shutter and write the distance there 4 found, too many lamps, a shutter that isn't there 5 the book: the best evenings stay in a file until tomorrow 6 it looks by itself: every shutter that still fits all numbers so far 7 five hundred evenings at once: how many lamps does it take on an ordinary one? Guess first.
+  What breaks after it worked: the best evenings are words when they come out of the file, so 10 is less than 9. What changes: a step across the corner counts as one step now, so the distance is in one function or in five places.
+  Needs before it: a page about real shutters, hinges and how a lamp gets weaker with distance, and room for three digits in the line numbers (src/stage/written.ts, NUMBERS).
+
+THEN: the one completely alone, end of the island, 60 lines or more, no hints at all. The Tide Bell: a post in the harbour with the height of the water every half hour. The program says when somebody can walk over to the island and back, rings before the way closes, and prints the page for the board. It works, and then an evening goes over midnight and it doesn't (that's the fault they find). Then there's a second island with a lower path.
+
+FROM THE HELPER WHO PLAYS MO (about the Parrot), still open:
+  A sheet a program prints on is as big as all its lines from the start, so the first line stands alone in the upper left corner. For the parrot it's only two lines high now (Thing.atOnce), so there's hardly any empty paper. Better still: the sheet rolls down line by line (src/stage/say.ts, rows. It needs a second way to open in src/world/scrap.ts, down while it's open to the side).
+  While Glim talks about what the parrot said, the parrot's sheet is gone, because there's only one paper at a time for everybody. An idea: the line Glim means is quoted small on Glim's own paper.
+
+SEEN, AND NOT FIXED YET:
+  The Jukebox's last piece at 1366x768: its program is over 90 lines long, so Glim's question hangs in the upper right and the tail of its paper runs across the code. At 1920x1080 it hangs left of the slats, over the street, and that's where it belongs (src/stage/room.ts, the price for a tail over the code).
+  Nobody has ever written the Stair Organ, the Safe or the Jukebox without knowing the answer. The Parrot was written alone by a beginner (17 lines, stuck once). That's the first thing to do with the other three: ?at=build-65-2, -3 and -4, from an empty page.
+
+SMALL THINGS that nobody has seen going wrong, only not looked at yet: sailing away while the owner talks, scrolling a long program by whole lines at 1093x520, both players at the same thing (each has their own program, the other one gets no word about it. An idea for later: "Hear Mo's parrot").

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How we play UNLIT</title>
+<link rel="icon" href="data:,">
+<style>
+  @font-face { font-family: "Voice"; src: url("{{src/ui/fonts/voice.woff2}}") format("woff2"); font-weight: 400 800; }
+  @font-face { font-family: "Sign"; src: url("{{src/ui/fonts/sign.woff2}}") format("woff2"); }
+  * { box-sizing: border-box; }
+  html { background: #17152f; }
+  body { margin: 0; padding-bottom: 60px; overflow-x: clip; font: 560 18px/1.4 "Voice", "Segoe UI", sans-serif; color: #1d1233; background: #17152f; }
+  header { position: relative; height: clamp(300px, 34vw, 480px); background: url("{{docs/how-we-play/town.webp}}") 50% 0 / cover; }
+  header::after { content: ""; position: absolute; inset: auto 0 0; height: 32%; background: linear-gradient(#17152f00, #17152f); }
+  h1 { position: relative; z-index: 2; rotate: -.6deg; margin: -108px auto 46px; width: min(80vw, 450px); height: 92px; display: grid; place-content: center; border-style: solid; border-color: transparent; border-width: 40px 60px; border-image: url("{{docs/how-we-play/board.webp}}") 40 60 fill / 1 stretch; filter: drop-shadow(0 12px 10px #0a061c99);
+    font: 400 46px/0 "Sign", "Voice", sans-serif; letter-spacing: .02em; color: #f7e2ae; text-shadow: 0 .05em 0 #150b24, 0 0 .04em #150b24; white-space: nowrap; }
+  main { position: relative; z-index: 1; width: min(90vw, 1080px); margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 84px 84px; align-items: start; }
+  /* The paper is one painted picture whose middle stretches. Two of them lie on top of each other, a pixel apart: on a scaled screen a line would show where one is put together. */
+  section { position: relative; isolation: isolate; padding: 8px 10px; }
+  .get { grid-column: 1 / -1; } div.half { display: grid; gap: 84px; }
+  section::before, section::after { content: ""; position: absolute; z-index: -1; inset: -26px -40px -38px -34px; border-style: solid; border-color: transparent; border-width: 30px 62px 62px 34px; border-image: url("{{docs/how-we-play/paper.webp}}") 30 62 62 34 fill / 1 stretch; }
+  section::before { translate: 1px 1px; filter: drop-shadow(0 11px 9px #0a061c88); }
+  h2 { margin: 0 0 .35em; font: 400 1.75em/1.1 "Sign", "Voice", sans-serif; color: #2a1540; }
+  p { margin: .55em 0; } p:last-child { margin-bottom: 0; }
+  ol { list-style: none; margin: 0; padding: 0; counter-reset: step; } li { position: relative; padding-left: 2.1em; margin: .6em 0; min-height: 1.9em; counter-increment: step; }
+  li::before { content: counter(step); position: absolute; left: 0; top: -.14em; font: 400 1.9em/1 "Sign", "Voice", sans-serif; color: #a8341f; }
+  b { font-weight: 780; }
+  .key { display: inline-grid; grid-template-columns: repeat(2, .36em); gap: .07em; place-content: center; min-width: 1.5em; height: 1.36em; vertical-align: middle; margin-top: -.2em; padding: 0 .2em; font-weight: 760; border: 2px solid #1d1233; border-bottom-width: 4px; border-radius: 6px; background: #fbf0d3; } .key:not(:has(i)) { display: inline-block; text-align: center; line-height: 1.24em; } .key i { height: .36em; background: #1d1233; }
+  .careful { padding: .55em .8em; background: #f3b13c66; border-left: 6px solid #a8341f; border-radius: 3px; }
+  figure { margin: .2em 0 .8em; } figure > * { display: block; width: 100%; height: auto; border: 3px solid #1d1233; border-radius: 4px; }
+  .both { display: grid; grid-template-columns: 1.08fr 1fr; gap: 0 30px; align-items: start; }
+  footer { width: min(90vw, 760px); margin: 58px auto 0; text-align: center; color: #d9c9e6; font-size: .92em; }
+  @media (max-width: 760px) { .both, main { grid-template-columns: 1fr; } .get { grid-column: auto; } body { font-size: 17px; } }
+  /* on paper it's one sheet */
+  @page { size: letter; margin: 10mm; }
+  @media print { header { height: auto; background: none; } header::after, section::before, section::after { display: none; } h1 { margin: 0 auto 8px; height: auto; border: 0; line-height: 1.1; font-size: 26px; background: none; filter: none; color: #1d1233; text-shadow: none; } body, html { background: none; } body { font-size: 12.5px; padding: 0; } main { width: auto; gap: 14px 26px; } div.half { gap: 14px; } footer { color: #1d1233; margin-top: 12px; } }
+</style>
+
+<header role="img" aria-label="The town at night, with UNLIT over its roofs in lamps"></header>
+<h1>How we play</h1>
+<main>
+  <section class="get">
+    <h2>Get the game</h2>
+    <div class="both">
+      <ol>
+        <li>Open the link from Mo and click the <b>small arrow at the top left</b>. Is there a blue <b>Download</b> button in the middle? That does the same.</li>
+        <li>Hold down the <b>Windows key</b> <span class="key"><i></i><i></i><i></i><i></i></span> and press <span class="key">E</span>. Click <b>Downloads</b> on the left. There’s UNLIT.</li>
+        <li>Drag it <b>onto your desktop</b>, or onto the word <b>Desktop</b> on the left, so you find it again tomorrow.</li>
+        <li><b>Double-click it.</b> You’re in town. There’s nothing to install.</li>
+      </ol>
+      <figure>{{drive}}</figure>
+    </div>
+    <p>Did Mo give you a USB stick? Then start with number 3.</p>
+    <p class="careful"><b>Don’t play it on Google’s page</b>, even if you can already see the town there. That page forgets everything when you close it.</p>
+  </section>
+
+  <section class="half">
+    <h2>Play together</h2>
+    <p>Both of you open UNLIT and pick <b>Play together</b>. One reads two words and a number out loud, the other one types them. That’s it.</p>
+    <figure><img src="{{docs/how-we-play/meet.webp}}" alt="The paper with the two words, and the place where the other one types them"></figure>
+    <p>It works when you sit next to each other, and from two different cities. You both just need internet. If one of you is playing alone already, close the window, open UNLIT again and pick <b>Play together</b>. Every light stays on.</p>
+    <p>A house that one of you lights is lit for both. You can still go in and write your own lines.</p>
+  </section>
+
+  <div class="half">
+    <section>
+      <h2>Stop whenever you want</h2>
+      <p>Just close the window. You don’t have to save anything. Next time you stand right where you stopped, and if the other one is playing, you’re side by side again a few seconds later. You don’t need the words for that. It’s the same when a laptop goes to sleep or the Wi-Fi is gone for a while.</p>
+      <p>When your first street is lit, UNLIT asks if you want a <b>postcard</b>. Say yes. Your whole town is on it, and it lies in your Downloads.</p>
+    </section>
+    <section>
+      <h2>There’s a new UNLIT?</h2>
+      <p>Get it the same way, with the same link, and throw the old one away. If it’s called <b>UNLIT (1)</b> now, that’s fine. All your lights are still on.</p>
+      <p>You both need the new one. If one of you forgot, the game tells you who.</p>
+    </section>
+  </div>
+
+  <section class="half">
+    <h2>Your laptop stops you?</h2>
+    <p><b>It says that UNLIT was blocked,</b> or that hardly anybody downloads it. That’s true, only you two have it. Click the three dots <b>…</b> next to it, then <b>Keep</b>, then <b>Show more</b>, then <b>Keep anyway</b>. Only do that for the file from Mo.</p>
+    <p><b>It asks how you want to open it.</b> Pick <b>Microsoft Edge</b> or <b>Google Chrome</b>, and always the same one. Your town lives in there.</p>
+    <p><b>You’re cleaning up Edge or Chrome?</b> Leave the box <b>Cookies and other site data</b> empty. That’s where your town is.</p>
+  </section>
+
+  <section class="half">
+    <h2>Something’s wrong?</h2>
+    <p><b>My town is dark.</b> Don’t start again. Open your newest postcard and click the board on it. No postcard? Play together with Mo once. Mo’s laptop keeps a copy of your town and gives it back to you, and yours does the same for Mo.</p>
+    <p><b>We can’t find each other.</b> Is the internet on for both of you? Then read the words again, slowly. The Wi-Fi in schools and hotels often blocks it. Use a phone’s hotspot for both laptops.</p>
+    <p><b>It stutters.</b> Plug in the charger and close your other windows.</p>
+    <p><b>Anything else.</b> Take a photo of the screen and send it to Mo.</p>
+  </section>
+</main>
+<footer>We wrote this page without a Windows laptop next to us. If something looks different on yours, the page is wrong and not you.</footer>

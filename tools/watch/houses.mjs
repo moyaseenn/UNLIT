@@ -9,12 +9,16 @@
  *
  * --quick  one house on each island, from the door to the beacon, for after every new piece
  * --calm   nobody hurries the talking, so it takes as long as a person who reads everything
+ * --every  a picture each time something new is said or shown, in the order a player sees them, as the game really draws them
+ * --slip   first makes a mistake that the house knows by heart, on every floor, and asks Glim why until there's nothing left
+ *          to ask. What Glim says is written into <out folder>/said.md
+ * --say    a picture of every sentence, once the paper it's on lies there: <house>-<light>-say-<number>-<who>.jpg
  * --with   something that looks over the player's shoulder in the page. What it leaves in window.heard goes to <house>-heard.json
  * The answers come out of the lessons themselves. A packed file has no lessons to read from outside, so
  * it takes the answers.json that a run on the server left in its folder.
  * It ends with 0 when every house that has a lesson played to its beacon, else with 1.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 
 const argv = process.argv.slice(2)
@@ -22,7 +26,7 @@ const out = argv[0] && !argv[0].startsWith('--') ? argv[0] : '/tmp/unlit-houses'
 const opt = (name, or) => { const i = argv.indexOf(`--${name}`); return i < 0 ? or : argv[i + 1] }
 const has = name => argv.includes(`--${name}`)
 const BASE = opt('url', 'http://127.0.0.1:4176').replace(/\/$/, ''), PACKED = BASE.endsWith('.html')
-const address = id => `${BASE}${PACKED ? '' : '/'}?at=${id}${has('calm') ? '' : '&film'}`
+const address = id => `${BASE}${PACKED ? '' : '/'}?at=${id}${has('calm') || has('every') ? '' : '&film'}`
 const QUICK = has('quick')
 const PAGES = Number(opt('pages', 5))
 const LIMIT = Number(opt('limit', 240)) * 1000
@@ -46,7 +50,7 @@ const inPage = calm => {
     setInterval(() => {
       const g = window.game, ink = g?.world?.ink; if (!window.tick || !ink?.render || !g.world.island) return
       if (!drawn) { drawn = true; const draw = ink.render.bind(ink); ink.render = (...a) => (n % 6 ? undefined : draw(...a)) }
-      const open = g.busy && !g.stage.el.classList.contains('away')
+      const open = g.busy && !g.stage.el.classList.contains('away') && !g.world.moving
       if (++n % 30 && open) return
       window.tick(0.04); if (!open) window.tick(0.04)
     }, 33)
@@ -58,7 +62,7 @@ const inPage = calm => {
     const scroller = e.view.scrollDOM.getBoundingClientRect()
     const lines = e.code.split('\n').map((text, i) => ({ text, i, b: text.trim() ? e.box(i + 1, text.length - text.trimStart().length) : null })).filter(l => l.b && l.b.y0 >= scroller.top - 2 && l.b.y1 <= scroller.bottom + 2)
     const over = []
-    for (const el of stage.el.querySelectorAll('.slip, .say, .machine, .scrap, .answer, .ticket, .keys button, .nights > *, .wire > *')) {
+    for (const el of [...stage.el.querySelectorAll('.slip, .machine, .scrap, .answer, .ticket, .keys button, .nights > *, .wire > *'), ...document.querySelectorAll('.says .say')]) {
       if (!show(el) || el.closest('.away') !== null && el.classList.contains('slip')) continue
       const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue
       over.push([el.className?.baseVal ?? el.className ?? el.tagName, r])
@@ -116,15 +120,15 @@ const inPage = calm => {
     const st = g.stage, w = g.world, i = w.island.lots.findIndex(l => l.id === id), l = i >= 0 ? w.lot(i) : null, flip = i >= 0 ? w.island.lots[i].flip : 1
     const prompts = [...st.el.querySelectorAll('.keys button')].map(b => b.textContent)
     const tickets = [...st.el.querySelectorAll('.tickets:not(.done) .ticket')].map(t => t.querySelector('span')?.textContent ?? '')
-    const answer = st.el.querySelector('.answer textarea'), guess = st.el.querySelector('textarea.guess')
+    const answer = st.el.querySelector('.answer textarea:not(.guess)'), guess = st.el.querySelector('textarea.guess')
     return {
       up: true, busy: g.busy, scene: g.scene, open: !st.el.classList.contains('away'), i, flip, s: l?.s, y0: l?.y,
       x: w.body.x, y: w.body.y, on: !!w.body.on, level: g.book.level(id), island: w.island.id,
       prompts, tickets, answer: !!answer && !answer.readOnly, guess: !!guess && !guess.readOnly,
       code: st.editor.code, holes: st.editor.filled.length, fixed: st.editor.view.state.readOnly, focus: st.editor.view.hasFocus,
-      glim: st.glim.up ? st.glim.el.textContent : '', owner: st.owner.up ? st.owner.el.textContent : '',
+      glim: st.glim.up ? st.glim.text : '', owner: st.owner.up ? st.owner.text : '',
       machine: st.el.querySelector('.machine')?.hidden ? '' : st.el.querySelector('.machine')?.textContent ?? '',
-      covered: !cover || st.el.classList.contains('away') ? [] : covered(st),
+      covered: !cover || st.el.classList.contains('away') || g.world.easel?.up > 0.02 ? [] : covered(st), // (a sign that is hauled up takes its code along)
     }
   }
 }
@@ -135,6 +139,7 @@ const answersOf = async ids => {
   const { places } = await import('/src/content/town/all.ts')
   const { specOf } = await import('/src/stage/spec.ts')
   const { dialsOf, fill, settings } = await import('/src/stage/dials.ts')
+  const { inTheGaps } = await import('/src/content/mistakes.ts')
   const { engineFor } = await import('/src/game/door.ts'), { loose } = await import('/src/stage/tongue.ts'), { toMoments } = await import('/src/stage/script.ts'), { onWall } = await import('/src/stage/album.ts')
   const quote = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const literal = v => v === null ? 'None' : v === true ? 'True' : v === false ? 'False' : typeof v === 'string' ? JSON.stringify(v) : Array.isArray(v) ? `[${v.map(literal).join(', ')}]` : typeof v === 'object' ? `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${literal(x)}`).join(', ')}}` : String(v)
@@ -160,6 +165,9 @@ const answersOf = async ids => {
       try {
         const spec = await specOf(place, step), o = spec.opener, n = spec.task.checks.length
         const one = { kind: o?.kind ?? 'none', answers: spec.answers, starter: spec.starter, any: spec.any, mode: spec.task.mode, nights: n, holes: spec.holes?.length ?? 0, fills: fills(spec) }
+        // one of the mistakes people make here: in the gaps when there are any, else a whole program
+        const job = place[step === 'beacon' ? 'beacon' : 'floors'], own = step === 'beacon' ? job.task : job[Number(step.slice(5))].task
+        if (typeof own !== 'string') one.slip = one.holes ? (own.fills?.[0] ? { gaps: inTheGaps(own) ? own.fills[0][0].map((f, i) => f || one.fills?.[i] || '') : [], says: own.fills[0][1] } : null) : own.wrong[0] ? { code: own.wrong[0].code, says: own.wrong[0].slip } : null
         if (spec.any && one.holes) one.fills = Array.from({ length: one.holes }, () => 'HELLO')
         if (o?.kind === 'leap') one.right = o.planks[o.right]
         if (o?.kind === 'argue') one.right = o.proofs[0]
@@ -196,9 +204,9 @@ async function playHouse(browser, id) {
   const began = Date.now(), list = [], errors = [], times = [], climbs = []
   const context = await browser.newContext({ viewport: { width: W, height: HT }, deviceScaleFactor: 1 })
   const page = await context.newPage()
-  await page.addInitScript(inPage, has('calm') || false)
+  await page.addInitScript(inPage, has('calm') || has('every'))
   if (opt('with', '')) await page.addInitScript({ path: opt('with') })
-  let climb = 0, shots = 0
+  let climb = 0, shots = 0, strip = 0, shown = ''
   page.on('pageerror', e => errors.push(`error: ${String(e.message).slice(0, 220)}`))
   page.on('console', m => { if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 220)}`) })
   const picture = async what => {
@@ -213,6 +221,17 @@ async function playHouse(browser, id) {
     for (;;) { const s = await look(); if (test(s)) return s; over(); if (Date.now() - t > ms) throw new Trouble(`${what} (after ${Math.round(ms / 1000)} s)`); await wait(90) }
   }
   const press = (key, times = 1) => (async () => { for (let i = 0; i < times; i++) await page.keyboard.press(key) })()
+  /** Writes into the gaps, from the first to the last. */
+  // Enter goes on to the next gap that is still empty, as the corner says. When they're all full already, Tab goes round.
+  const gaps = async (texts, key = 'Enter') => { for (const [k, text] of texts.entries()) { if (k) await press(key); await page.keyboard.type(text, { delay: 8 }) } }
+  const said = new Set()
+  /** Waits until the paper lies there and can be read, and takes its picture the first time */
+  const sentence = async () => {
+    if (!has('say')) return
+    let q = null; for (const t = Date.now(); Date.now() - t < 3000; await wait(60)) { q = await page.evaluate(() => { const st = window.game.stage, by = [st.glim, st.owner, st.aside].find(b => b.up), s = by && document.querySelector('.says')?.showing?.(); return by && { text: by.text, who: by.voice, open: !!s && s.up && s.open && s.text === by.text } }); if (!q || q.open) break }
+    if (!q?.text || said.has(`${climb} ${q.text}`)) return
+    said.add(`${climb} ${q.text}`); await wait(150); await picture(`say-${String(said.size).padStart(2, '0')}-${q.who}`)
+  }
   const seen = new Set()
   const cover = async when => { for (const c of (await look(true)).covered) { const key = `${climb} ${c.replace(/\d+ dots/, '')}`; if (seen.has(key)) continue; seen.add(key); await wrong(`code covered ${when}`, c) } }
 
@@ -230,13 +249,26 @@ async function playHouse(browser, id) {
 
       // ---- to the door
       if (climb === 0) {
-        const goal = s.s + X * s.flip, dir = goal > s.x ? 'ArrowRight' : 'ArrowLeft'
-        await page.keyboard.down(dir)
-        await until(q => q.open || q.busy || Math.abs(q.x - goal) < 0.9, 15000, 'could not walk to the door').finally(() => page.keyboard.up(dir))
+        // On a busy Mac she runs past the door between two looks. So close to it she takes short steps, and whoever has run past turns round.
+        const goal = s.s + X * s.flip; let dir = ''
+        const go = async to => { if (to === dir) return; if (dir) await page.keyboard.up(dir); dir = to; if (to) await page.keyboard.down(to) }
+        await until(q => q.up, 15000, 'the street went away')
+        for (const t = Date.now(); ; await wait(90)) {
+          const q = await look(), far = goal - q.x; if (q.open || q.busy || Math.abs(far) < 0.9) break
+          over(); if (Date.now() - t > 25000) { await go(''); throw new Trouble('could not walk to the door (after 25 s)') }
+          await go(far > 0 ? 'ArrowRight' : 'ArrowLeft'); if (Math.abs(far) < 3.5) { await wait(40); await go('') }
+        }
+        await go('')
       } else {
         const way = QUICK ? { ok: true, jumps: 'not tried' } : await page.evaluate(([h, c]) => window.reach(h, c), [id, climb]); climbs.push(way.ok ? `${way.jumps}${way.lift ? ' and a lift' : ''}` : 'no way')
         if (!way.ok) await wrong('no way up', `from ${way.from.map(v => v.toFixed(1)).join(', ')} the feet get ${way.high.toFixed(1)} m high, the next light is at ${way.need.toFixed(1)} m (${way.tried} jumps tried)`)
         await page.evaluate(([x, y, h]) => { const g = window.game, i = g.world.island.lots.findIndex(l => l.id === h), l = g.world.lot(i), f = g.world.island.lots[i].flip; g.world.put(l.s + x * f, l.y + y) }, [X, climb * H, id])
+        // whoever lives here climbs ahead of you. With --say they have to be there, or their words come from below
+        if (has('say')) {
+          const there = () => page.evaluate(([h, c]) => { const g = window.game, w = g.world, i = w.island.lots.findIndex(l => l.id === h), o = w.places[i]?.owner, l = w.lot(i); return !o || g.guide.going ? `${(o.along - l.s).toFixed(2)} along, ${(o.at.y - l.y).toFixed(2)} m up, ${g.guide.going?.state}, hop ${g.guide.going?.k} of ${g.guide.going?.hops.length}` : Math.abs(o.at.y - w.body.y) < 1 ? '' : `${(o.at.y - l.y).toFixed(2)} m up, nobody on the way, floor ${c + 1}` }, [id, climb])
+          let still = 'x'; for (const t = Date.now(); Date.now() - t < 15000 && (still = await there()); ) await wait(350)
+          if (still) await wrong('the owner never came up', still)
+        }
       }
       s = await until(q => q.open || q.busy || q.on, 4000, 'never stood on the ledge')
       for (let k = 0; k < 12 && !s.busy; k++) { await press('Enter'); await wait(180); s = await look() }
@@ -244,46 +276,55 @@ async function playHouse(browser, id) {
       await until(q => q.open, 9000, 'the program never came up')
 
       // ---- the small game, the writing, the light
-      let round = 0, ran = 0, wrote = false, still = Date.now(), last = '', quiet = Date.now(), typedAt = 0
+      let round = 0, ran = 0, wrote = false, slipped = false, still = Date.now(), last = '', quiet = Date.now(), typedAt = 0
       const before = s.level
       for (;;) {
         s = await look(); over()
         if (s.level > before && !s.busy) break
         if (!s.busy && s.level === before) throw new Trouble('the program closed and the light stayed out')
         const now = JSON.stringify([s.prompts, s.tickets, s.answer, s.guess, s.code, s.glim, s.owner])
-        if (now !== last) { last = now; still = Date.now() }
+        if (now !== last) {
+          last = now; still = Date.now()
+          if (has('every')) { await wait(650); if (JSON.stringify([s.glim, s.owner, s.prompts, s.tickets]) !== shown) { shown = JSON.stringify([s.glim, s.owner, s.prompts, s.tickets]); await page.screenshot({ path: `${out}/pictures/${id}-${climb + 1}-${String(++strip).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 80 }).catch(() => undefined) } }
+        }
         if (Date.now() - still > 45000) throw new Trouble(`nothing happens any more (on the screen: ${s.prompts.join(' / ') || 'no keys'})`)
         const can = label => s.prompts.some(p => p.includes(label))
+        if (process.env.TELL) console.log(((Date.now() - began) / 1000).toFixed(1), JSON.stringify([s.prompts, s.tickets, s.answer, s.guess, s.code, s.glim.slice(0, 40), s.owner.slice(0, 40)])) // TELL=1: every look, so one sees where it hangs
 
         if (s.tickets.length) {
-          await wait(260); await cover('by the tickets')
+          await wait(260); await sentence(); await cover('by the tickets')
           const n = step.kind === 'leap' ? s.tickets.indexOf(step.right) : 0
           if (n < 0) await wrong('the small game', `none of the tickets says ${JSON.stringify(step.right)}: ${JSON.stringify(s.tickets)}`)
           await press(String(Math.max(0, n) + 1)); await wait(250)
         } else if (s.answer) {
-          await wait(200); await cover('by the slip you write on')
+          await wait(200); await sentence(); await cover('by the slip you write on')
           await page.keyboard.type('1', { delay: 15 }); await press('Enter'); await wait(250)
         } else if (s.guess) {
-          await cover('while guessing')
+          await sentence(); await cover('while guessing')
           if (++round > 3) throw new Trouble(`the small game took none of my answers (${step.right})`)
           await press('Meta+a'); await press('Backspace')
           for (const [k, row] of String(step.right).split('\n').entries()) { if (k) await press('Enter'); await page.keyboard.type(row, { delay: 6 }) }
           await press('Enter'); await wait(300)
-        } else if (can('Try that night')) {
-          await cover('in the small game')
+        } else if (can('Try it')) {
+          await sentence(); await cover('in the small game')
           if (++round > 4) throw new Trouble(`the small game took none of my answers (${step.right})`)
           await page.keyboard.type(String(step.right), { delay: 10 }); await press('Enter'); await wait(300)
+        } else if (step.kind === 'carry' && can('Which line?')) {
+          // Glim is carried to the next line. Nothing can be said before it has moved, and any line will do here: the program goes its own way afterwards.
+          await sentence(); await cover('in the small game')
+          await press('ArrowDown'); await wait(80); if (!(await look()).prompts.some(p => p.includes('This one'))) { await press('ArrowUp'); await wait(80) }
+          await press('Enter'); await wait(300)
         } else if (can('This one')) {
-          await cover('in the small game')
+          await sentence(); await cover('in the small game')
           if (++round > 4) throw new Trouble('the small game never took the right line')
           await press('ArrowUp', step.lines); await press('ArrowDown', step.right); await wait(80); await press('Enter'); await wait(300)
-        } else if (can('more') && can('less')) {
-          await cover('in the small game')
+        } else if ((can('more') && can('less')) || can('turn back')) {
+          await sentence(); await cover('in the small game')
           if (!step.to) throw new Trouble(step.wrong)
           for (const [k, to] of step.to.entries()) { if (k) await press('ArrowRight'); const d = to - step.from[k]; for (let j = 0; j < Math.abs(d); j++) { await press(d > 0 ? 'ArrowUp' : 'ArrowDown'); await wait(40) } }
           // the first answer has to wait until Python is there
-          await until(q => !q.prompts.some(p => p.includes('more')), 30000, 'the dials stood right and nothing happened')
-        } else if (can('Light it')) {
+          await until(q => !q.prompts.some(p => /more|turn back/.test(p)), 30000, 'the dials stood right and nothing happened')
+        } else if (can('Light it') || can('Next gap')) {
           if (wrote) {
             // it ran and came back: not accepted
             const said = [s.machine, s.glim].filter(Boolean).join(' | ')
@@ -291,10 +332,29 @@ async function playHouse(browser, id) {
             await cover('after a run that failed')
             if (++ran >= step.answers.length || ran > 3) throw new Trouble('no right answer was accepted')
           }
-          await cover('before writing')
+          await sentence(); await cover('before writing')
+          if (has('slip') && step.slip && !slipped) {
+            slipped = true
+            if (step.holes) await gaps(step.slip.gaps); else await typeCode(page, step.slip.code)
+            await wait(150); s = await look(); const typed = s.code
+            await press('Meta+Enter')
+            await until(q => !q.prompts.some(p => p.includes('Light it')), 2500, 'running it did nothing')
+            for (const t = Date.now(); !(await look()).prompts.some(p => /Light it|Next gap/.test(p)); ) { if (Date.now() - t > 40000) throw new Trouble('a wrong program ran and never came back'); await press('Shift'); await wait(200) }
+            await wait(500); s = await look()
+            if (s.level > before) throw new Trouble(`a mistake was taken for right: ${JSON.stringify(typed)}`)
+            const ladder = [s.glim]
+            await sentence(); await cover('after a mistake'); await picture('slip-1')
+            for (let k = 2; k < 6; k++) {
+              const key = (await look()).prompts.find(p => /Why|What helps|What was|words/.test(p)); if (!key) break
+              await page.evaluate(l => [...document.querySelectorAll('.keys button')].find(b => b.textContent === l)?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })), key); await wait(700)
+              ladder.push(`${key.replace(/^W(?=[A-Z])/, '')} ${(await look()).glim}`); await sentence(); await cover('while Glim explains a mistake'); await picture(`slip-${k}`)
+            }
+            appendFileSync(`${out}/said.md`, `\n**${id}, ${LIGHT[climb]}**, the house knows it as "${step.slip.says}"\n\n\`\`\`\n${typed}\n\`\`\`\n${ladder.map(l => `- ${l}`).join('\n')}\n`)
+            if (step.holes > 1) { await press('Tab'); await press('Shift+Tab', step.holes); await wait(100) } else if (step.holes) { await press('End'); await press('Backspace', 60) }
+          }
           if (step.holes) {
             if (!step.fills) throw new Trouble(`none of the answers fits the gaps: ${JSON.stringify(step.starter)} / ${JSON.stringify(step.answers[0])}`)
-            for (const [k, text] of step.fills.entries()) { if (k) await press('Tab'); await press('Meta+ArrowLeft', 0); await page.keyboard.type(text, { delay: 8 }) }
+            await gaps(step.fills, slipped ? 'Tab' : 'Enter')
           } else await typeCode(page, step.answers[ran] ?? step.answers[0])
           await wait(120); s = await look()
           await cover('after writing')
@@ -304,8 +364,8 @@ async function playHouse(browser, id) {
           wrote = true; typedAt = Date.now()
           await press('Meta+Enter')
           await until(q => !q.prompts.some(p => p.includes('Light it')), 2500, 'running it did nothing')
-        } else if (can('Climb it') || can('Go on')) {
-          await cover(can('Go on') ? 'while Glim explains' : 'when it is lit')
+        } else if (can('Climb it') || can('Light the big lamp') || can('Go on')) {
+          await sentence(); await cover(can('Go on') ? 'while Glim explains' : 'when it is lit')
           await wait(400); await press('Enter'); await wait(150)
         } else {
           if (!has('calm') && Date.now() - quiet > (QUICK ? 140 : 260)) { quiet = Date.now(); await press('Shift') }
@@ -325,7 +385,7 @@ async function playHouse(browser, id) {
   }
   for (const e of new Set(errors)) list.push({ house: id, light: '', what: 'console', more: e, picture: '' })
   const level = await page.evaluate(h => window.game?.book.level(h) ?? 0, id).catch(() => 0)
-  if (opt('with', '')) writeFileSync(`${out}/${id}-heard.json`, JSON.stringify(await page.evaluate(() => window.heard).catch(() => null)))
+  if (opt('with', '')) writeFileSync(`${out}/${id}-heard.json`, JSON.stringify((await page.evaluate(() => window.heard).catch(() => null)) ?? null))
   await context.close().catch(() => undefined)
   return { house: id, name: book?.name ?? '', level, done: level >= 5, seconds: Math.round((Date.now() - began) / 1000), times, climbs, wrong: list }
 }

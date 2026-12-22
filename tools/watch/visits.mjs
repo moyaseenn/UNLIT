@@ -37,7 +37,7 @@ const inPage = () => {
     const st = g.stage, w = g.world, i = w.island.lots.findIndex(l => l.id === id), l = i >= 0 ? w.lot(i) : null
     return { up: true, busy: g.busy, scene: g.scene, open: !st.el.classList.contains('away'), i, s: l?.s, x: w.body.x, on: !!w.body.on, level: g.book.level(id),
       here: g.book.visitors(w.island.id), spot: g.at() ? 'a door' : [...g.spots.values()].find(q => q.near())?.id ?? '', prompts: [...st.el.querySelectorAll('.keys button')].map(b => b.textContent), code: st.editor.code,
-      machine: st.el.querySelector('.machine')?.hidden ? '' : st.el.querySelector('.machine')?.textContent ?? '', glim: st.glim.up ? st.glim.el.textContent : '',
+      machine: st.el.querySelector('.machine')?.hidden ? '' : st.el.querySelector('.machine')?.textContent ?? '', glim: st.glim.up ? st.glim.text : '',
       wide: st.editor.code.split('\n').map((t, k) => t.trim() ? Math.round((st.editor.box(k + 1, t.length - 1)?.x1 ?? 0) - innerWidth) : -1).reduce((a, b) => Math.max(a, b), -1) }
   }
 }
@@ -64,6 +64,8 @@ async function play(browser, id) {
   page.on('pageerror', e => wrong.push(`error: ${String(e.message).slice(0, 200)}`))
   const look = () => page.evaluate(h => window.look(h), id)
   const until = async (test, ms, what) => { const t = Date.now(); for (;;) { const s = await look().catch(() => ({ up: false })); if (test(s)) return s; if (Date.now() - t > ms) throw new Error(what); await wait(90) } }
+  /** What is said stays until Enter, and an Enter in the first half second counts for nothing. */
+  const on = async s => { if (s.prompts.some(p => /Climb it|Light the big lamp|Go on/.test(p))) { await wait(500); await page.keyboard.press('Enter') } else await page.keyboard.press('Shift') }
   let at = ''
   try {
     await page.goto(`${BASE}/?at=${id}&save&film`, { timeout: 90000 })
@@ -88,7 +90,7 @@ async function play(browser, id) {
         s = await look()
         if (s.open && s.prompts.some(p => p.includes('Light it'))) break
         if (Date.now() - t > 60000) throw new Error('the visitor said nothing, or there was nowhere to write')
-        if (s.open) await page.keyboard.press('Shift')
+        if (s.open) await on(s)
         await wait(200)
       }
       let lit = false
@@ -106,7 +108,7 @@ async function play(browser, id) {
           if (!s.busy) { lit = true; break }
           if (s.prompts.some(p => p.includes('Light it'))) break
           if (Date.now() - t > 60000) throw new Error('it ran and never ended')
-          await page.keyboard.press(s.prompts.some(p => p.includes('Climb it')) ? 'Enter' : 'Shift'); await wait(200)
+          await on(s); await wait(200)
         }
         if (lit) break
         wrong.push(`${at}: answer ${k + 1} not accepted: ${s.machine} | ${s.glim}`)

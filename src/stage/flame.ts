@@ -1,10 +1,15 @@
 /**
- * Glim. A small flame with two eyes that does exactly what the line says.
- * Drawn on one canvas that lies over the code, with its sparks and the values
- * it carries. Everything here is in CSS pixels.
+ * Glim on the page. Its body burns in the world (world/life/flame.ts paints it, flame-glim.ts carries it out of the lantern and home again), so it is
+ * one flame, lit and painted like everything else, and never two. Here the page only says where it should be, what it feels and what it looks at.
+ * On the canvas over the code are only sparks: its embers, and the one that burns along under a line it reads. Everything here is in CSS pixels.
  */
+import type { Mood } from '../world/life/flame'
+import { errand } from '../world/life/flame-errand'
+import type { Text } from '@codemirror/state'
+import type { Editor } from './editor'
+import './flame.css'
 
-export type Mood = 'calm' | 'work' | 'wide' | 'shut' | 'proud' | 'flat' | 'sad'
+export type { Mood }
 
 interface Spark {
   x: number
@@ -14,180 +19,92 @@ interface Spark {
   age: number
   life: number
   size: number
-  hue: number
-  /** sparks that fly to a place instead of falling */
-  to?: { x: number; y: number }
+  /** glowing coal from the fuse: it is heavy and falls. Embers go up with the hot air */
+  falls?: boolean
 }
 
-interface Parcel {
-  text: string
+const mix = (a: number, b: number, t: number): number => a + (b - a) * t
+/** how far left of the first column its foot stands, in its own size. The board keeps a strip free there (FACE.left in plan.ts), and in that strip it stands on every line, on indented ones too: so there is never a letter over it, and at least half a letter of air beside it */
+export const BESIDE = 0.85
+/** under letters: how high it burns there when it's calm, in its own size, and how much air stays free up to them */
+const TALL = 1.25, AIR = 0.2
+/** this part of a run it needs to get going, and the same again to stop */
+const SPURT = 0.15
+
+/** A piece of its way. run: along a line, in the gap over the letters. jump: up or down in the free strip on the left. over: from the strip up on to the words, off: back again, round the corner of the first letter both times. throw: through the air, where nothing is written */
+interface Leg {
+  how: 'run' | 'jump' | 'over' | 'off' | 'throw'
   x0: number
   y0: number
   x1: number
   y1: number
+  /** how far it swings out: up in a throw or a run, to the left in a jump */
   lift: number
+  /** how high it stands on this piece, 1 = as high as always */
+  low: number
+  /** a run is made of so many small hops */
+  hops: number
   t: number
   life: number
-  size: number
-  colour: string
+}
+
+/** The line under the words burns like a fuse: from here to there, just as fast all the way. */
+interface Fuse {
+  x0: number
+  x1: number
+  y: number
+  t: number
+  life: number
+  /** how thick the stroke is that it leaves behind */
+  thick: number
   done: () => void
 }
 
-const ease = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
-const mix = (a: number, b: number, t: number): number => a + (b - a) * t
-
-// The flame is cut from flat colours with one heavy ink line, in a box 120 wide and 142 high.
-const P = (d: string): Path2D => new Path2D(d)
-let art: { ink: Path2D; red: Path2D; gold: Path2D; pale: Path2D; foot: Path2D[] } | null = null
-const paths = () =>
-  (art ??= {
-    ink: P('M61 141C24 141 9 118 12 89c2-20 17-29 24-44 6-13 0-27 12-44-1 18 15 23 24 37 4 6 5 13 4 19 6-4 9-10 9-18 17 13 26 33 24 54-3 30-19 48-48 48Z'),
-    red: P('M58 134C28 134 16 114 19 91c2-18 16-27 23-42 5-10 3-21 7-31 4 13 15 18 21 28 5 9 4 17 0 25 9-3 16-9 19-17 9 11 14 24 12 40-3 25-17 40-43 40Z'),
-    gold: P('M58 131c-21 0-31-15-29-34 2-16 14-23 20-37 3 11 13 16 17 24 3 6 2 11 0 16 7-1 14-5 18-12 6 8 8 16 6 24-3 13-14 19-32 19Z'),
-    pale: P('M57 128c-14 0-22-9-21-21 1-13 11-19 17-30 9 9 26 16 26 31 0 12-8 20-22 20Z'),
-    foot: [P('M37 128c-9 2-13 6-11 9 3 4 17 3 21-2Z'), P('M81 128c9 2 14 6 12 9-3 4-17 3-21-2Z')],
-  })
-
-/** One flame, drawn around its feet. `size` is about the width of its body. Used on the stage, in the lantern and on the title. */
-export function drawGlim(
-  c: CanvasRenderingContext2D,
-  o: { x: number; y: number; size: number; time: number; mood?: Mood; lean?: number; squash?: number; look?: { x: number; y: number }; blink?: number; alpha?: number },
-): void {
-  const { x, y, size: s, time: t } = o
-  const lean = o.lean ?? 0
-  const q = o.squash ?? 0
-  const mood = o.mood ?? 'calm'
-  const a = paths()
-  const k = (s * 1.32) / 120
-  c.save()
-  c.translate(x, y)
-  c.globalAlpha = o.alpha ?? 1
-  c.scale(k * (1 + q * 0.32), k * (1 - q * 0.32))
-  // Two flat rings of light behind it, the way every lamp in the town glows.
-  c.fillStyle = 'rgba(255,170,70,.20)'
-  c.beginPath()
-  c.arc(0, -66, 104 + Math.sin(t * 5) * 3, 0, Math.PI * 2)
-  c.fill()
-  c.fillStyle = 'rgba(255,196,96,.20)'
-  c.beginPath()
-  c.arc(0, -64, 82 + Math.sin(t * 7 + 1) * 3, 0, Math.PI * 2)
-  c.fill()
-
-  c.lineJoin = 'round'
-  c.strokeStyle = '#120a2a'
-  /** Bend the tongue around its foot: higher parts trail further. */
-  const tongue = (p: Path2D, colour: string, wob: number, phase: number, about: number) => {
-    c.save()
-    c.translate(0, -(140 - about))
-    c.transform(1, 0, lean * 0.34 + Math.sin(t * 9 + phase) * wob, 1 + Math.sin(t * 11 + phase) * wob * 0.5, 0, 0)
-    c.translate(-60, -about)
-    c.fillStyle = colour
-    c.fill(p)
-    c.restore()
-  }
-  if (q < 0.25) {
-    c.save()
-    c.translate(-60, -140)
-    for (const p of a.foot) {
-      c.fillStyle = '#c4452f'
-      c.lineWidth = 5
-      c.fill(p)
-      c.stroke(p)
-    }
-    c.restore()
-  }
-  tongue(a.ink, '#120a2a', 0.05, 0, 136)
-  tongue(a.red, '#f0593b', 0.05, 0, 136)
-  tongue(a.gold, '#ffb03f', 0.075, 1.4, 132)
-  tongue(a.pale, '#fff1c4', 0.03, 2.2, 128)
-
-  // The eyes sit low and wide, and they look where it is about to go.
-  const lx = (o.look?.x ?? 0) * 6 + lean * 7
-  const ly = (o.look?.y ?? 0) * 4
-  const blink = Math.max(0.08, 1 - (o.blink ?? 0))
-  c.fillStyle = '#1a0f30'
-  c.strokeStyle = '#1a0f30'
-  c.lineCap = 'round'
-  for (const side of [-1, 1]) {
-    const px = side * 13.5 + lx
-    const py = -41 + ly
-    c.beginPath()
-    c.lineWidth = 5
-    if (mood === 'shut') {
-      c.arc(px, py - 3, 7.5, 0.12 * Math.PI, 0.88 * Math.PI)
-      c.stroke()
-    } else if (mood === 'proud') {
-      c.arc(px, py + 5, 8, 1.1 * Math.PI, 1.9 * Math.PI)
-      c.stroke()
-    } else if (mood === 'flat') {
-      c.moveTo(px - 7, py)
-      c.lineTo(px + 7, py)
-      c.stroke()
-    } else {
-      const big = mood === 'wide' ? 1.28 : 1
-      c.ellipse(px, py, 7 * big, 11.5 * big * blink, 0, 0, Math.PI * 2)
-      c.fill()
-      if (blink > 0.5) {
-        c.fillStyle = '#fff'
-        c.beginPath()
-        c.arc(px + 2.8 * big, py - 5 * big, 3 * big, 0, Math.PI * 2)
-        c.fill()
-        c.fillStyle = '#1a0f30'
-      }
-      if (mood === 'work' || mood === 'sad') {
-        const tilt = (mood === 'work' ? 1 : -1) * side * 3
-        c.lineWidth = 4
-        c.beginPath()
-        c.moveTo(px - 7, py - 17 - tilt * -side)
-        c.lineTo(px + 7, py - 17 + tilt * -side)
-        c.stroke()
-      }
-    }
-  }
-  c.lineWidth = 3.4
-  c.beginPath()
-  if (mood === 'wide') c.ellipse(lx, -22 + ly, 5, 6.5, 0, 0, Math.PI * 2)
-  else if (mood === 'proud') c.arc(lx, -29 + ly, 8, 0.1 * Math.PI, 0.9 * Math.PI)
-  else if (mood === 'flat' || mood === 'work') {
-    c.moveTo(lx - 4, -25 + ly)
-    c.lineTo(lx + 4, -25 + ly)
-  } else if (mood === 'sad') c.arc(lx, -18 + ly, 6, 1.2 * Math.PI, 1.8 * Math.PI)
-  else {
-    c.moveTo(lx - 4.5, -26 + ly)
-    c.quadraticCurveTo(lx, -22 + ly, lx + 4.5, -26 + ly)
-  }
-  if (mood === 'wide') c.fill()
-  else c.stroke()
-  c.restore()
+/** A line of the code as it stands on the page: how high, and from where to where something is written (null: nothing is). */
+interface Row {
+  y0: number
+  y1: number
+  x0: number | null
+  x1: number | null
 }
 
 export class Flame {
   readonly canvas = document.createElement('canvas')
   private c: CanvasRenderingContext2D
+  /** the middle of its foot */
   x = 0
   y = 0
+  /** one size of it is a little more than half as high as it stands */
   size = 34
   mood: Mood = 'calm'
-  /** 0 hidden, 1 there */
-  shown = 0
-  private want = 0
-  private hop: { x0: number; y0: number; x1: number; y1: number; lift: number; t: number; life: number; done: () => void } | null = null
+  private want = false
+  private legs: Leg[] = []
+  private arrived: (() => void) | null = null
+  private fuse: Fuse | null = null
+  private editor: Editor | null = null
+  /** how many dots are free on its right before the first letter begins: its hands stay on its side */
+  private room = 1e3
+  /** the letters over it end here, plus some air, or it's the upper beam of the sign: its tongues get no higher, like a flame under a pot. (a place on the page) */
+  private sky = -1e4
   private sparks: Spark[] = []
-  private parcels: Parcel[] = []
-  private squash = 0
-  private lean = 0
   private lookAt: { x: number; y: number } | null = null
-  private time = 0
-  private blink = 0
-  private nextBlink = 2
   private frame = 0
   private last = 0
   /** 1 is normal; the stage raises it when somebody presses skip */
   speed = 1
   still = false
-  /** small enough to walk between the lines without standing on the one above */
+  /** (from the time when it walked between the lines. In its strip it never has to be small) */
   small = false
+  /** it stands on something, over the words, under the upper beam or on the lower one, and there it is this many times as high. 1 = it's in its strip */
+  low = 1
+  /** the upper edge of the free wood the code is painted on */
+  top = -1e3
   private grown = 1
+  private words = 0
+  private waiting: (() => void)[] = []
+  /** so many of its own seconds somebody waits for it already */
+  private late = 0
+  private spits = 0
 
   constructor(parent: HTMLElement) {
     this.canvas.className = 'flame'
@@ -216,102 +133,313 @@ export class Flame {
 
   stop(): void {
     cancelAnimationFrame(this.frame)
+    this.show(false)
+    this.landed()
     this.canvas.remove()
   }
 
-  show(on: boolean): void {
-    this.want = on ? 1 : 0
+  /** 1 when it stands on the page, 0 while it is in the lantern or on its way */
+  get shown(): number {
+    return this.want && errand.there ? 1 : 0
   }
 
+  /** Out on the page, or home into the lantern. */
+  show(on: boolean): void {
+    this.want = on
+    if (!on) this.snuff()
+    this.tell()
+  }
+
+  /** Home into the lantern. Ends when it's in there and the glass is bright again, so nothing else moves while it flies. */
+  async home(): Promise<void> {
+    if (!this.want) return
+    this.show(false)
+    let last = performance.now(), took = 0
+    await new Promise<void>(done => {
+      const look = (now: number): unknown => { took += Math.min(50, Math.max(0, now - last)); last = now; return errand.home || this.want || this.speed > 8 || took > 1600 ? done() : requestAnimationFrame(look) }
+      requestAnimationFrame(look)
+    })
+  }
+
+  /** Out of the lantern and on to a place. Resolves when it has landed there. */
+  out(x: number, y: number, ms = 520): Promise<void> {
+    if (this.shown) return this.go(x, y, ms)
+    this.at(x, y)
+    this.show(true)
+    this.late = 0
+    return new Promise(done => void this.waiting.push(done))
+  }
+
+  private landed(): void {
+    for (const done of this.waiting.splice(0)) done()
+  }
+
+  /** To another place at once. When it is standing there for everybody to see it hops over, because nothing here jumps from one picture to the next. */
   at(x: number, y: number): void {
+    if (!Number.isFinite(x + y)) return
+    if (this.shown && !this.still && Math.hypot(x - this.x, y - this.y) > 2) return void this.go(x, y, 240)
+    this.halt()
     this.x = x
     this.y = y
-    this.hop?.done()
-    this.hop = null
+    this.low = 1
+    this.room = this.free(x, y, 1)
+    this.sky = this.eaves
+    errand.put = true
   }
 
   look(x: number, y: number): void {
     this.lookAt = { x, y }
   }
 
-  /** Jump to a place on the code. Resolves on landing. */
-  go(x: number, y: number, ms: number): Promise<void> {
-    this.hop?.done()
-    const far = Math.hypot(x - this.x, y - this.y)
+  /**
+   * It sends a spark along under the words, as along a fuse, and stays where it is. Where the spark has been, the stroke
+   * under the line glows. Resolves at the end of the line.
+   */
+  burn(x0: number, x1: number, y: number, ms: number, thick: number): Promise<void> {
+    this.snuff()
+    if (ms < 24 || this.still) return Promise.resolve()
+    return new Promise(done => {
+      this.fuse = { x0, x1, y, t: 0, life: ms / 1000, thick, done }
+      this.char(x0)
+    })
+  }
+
+  /** The spark goes out, and whoever waits for it goes on. */
+  private snuff(): void {
+    const f = this.fuse
+    this.fuse = null
+    errand.spark = null
+    this.char(null)
+    f?.done()
+  }
+
+  /** The chalk under the line is only there as far as the spark has come. null: all of it. */
+  private char(x: number | null): void {
+    const chalk = this.editor?.view.scrollDOM.querySelector<SVGElement>('.chalk')
+    if (!chalk) return
+    const b = chalk.getBoundingClientRect()
+    chalk.style.clipPath = x === null ? '' : `inset(-60px ${(b.right - x).toFixed(1)}px -60px -60px)`
+  }
+
+  /** Whatever way it was on ends here. */
+  private halt(): void {
+    this.legs = []
+    const done = this.arrived
+    this.arrived = null
+    done?.()
+  }
+
+  /**
+   * To another place on the code, and never over a letter. Resolves on landing. low: less than 1 means on top of
+   * something. Over a word it keeps half a letter of air, and it is as big there as the room over it allows.
+   */
+  go(x: number, y: number, ms: number, low = 1): Promise<void> {
+    this.halt()
+    if (!Number.isFinite(x + y)) return Promise.resolve() // no such place: it stays, and the light of the whole street with it
+    if (low < 1) { y = this.over(y); low = this.fits(x, y) }
     this.lookAt = { x, y }
-    if (ms < 24 || far < 1) {
+    this.room = this.free(x, y, low)
+    // along a beam all the letters on the way count
+    this.sky = low < 1 ? Math.max(...(this.low < 1 ? [0, 0.25, 0.5, 0.75, 1] : [1]).map(t => this.roof(mix(this.x, x, t), y))) + this.size * AIR : this.eaves
+    if (ms < 24 || Math.hypot(x - this.x, y - this.y) < 1) {
       this.x = x
       this.y = y
+      this.low = low
       return Promise.resolve()
     }
-    return new Promise(done => {
-      this.hop = { x0: this.x, y0: this.y, x1: x, y1: y, lift: Math.min(70, 10 + far * 0.2), t: 0, life: ms / 1000, done }
-      this.squash = 0.5
-    })
+    const legs = this.way(x, y, low, ms < 90)
+    for (const l of legs) l.life = ms / 1000 / legs.length
+    this.legs = legs
+    return new Promise(done => (this.arrived = done))
   }
 
-  /** Something flies from one place to another: a value to its lantern, a letter to the sign. */
-  send(text: string, from: { x: number; y: number }, to: { x: number; y: number }, ms: number, colour = '#ffe2a6', size = 24): Promise<void> {
-    if (ms < 24) return Promise.resolve()
-    return new Promise(done => {
-      this.parcels.push({ text, x0: from.x, y0: from.y, x1: to.x, y1: to.y, lift: Math.min(90, 16 + Math.hypot(to.x - from.x, to.y - from.y) * 0.16), t: 0, life: ms / 1000, size, colour, done })
-    })
+  /** Nobody can read a word with a flame in front of it. So it only goes where nothing is written: up and down in its strip on the left, along a beam or the gap over the words of a short program, and through the air round the board. */
+  private way(x: number, y: number, low: number, hasty: boolean): Leg[] {
+    const leg = (how: Leg['how'], lift = 0, hops = 1): Leg[] => [{ how, x0: this.x, y0: this.y, x1: x, y1: y, lift, low, hops, t: 0, life: 0 }]
+    const far = Math.hypot(x - this.x, y - this.y), beside = Math.abs(x - this.x) < this.size * 0.6
+    if (this.low < 1 && low < 1 && Math.abs(y - this.y) < this.size * 0.2) {
+      // a hop along the beam is only as high as the room up to the letters allows, everywhere on the way
+      const hops = Math.max(1, Math.round(far / (this.size * 1.4)))
+      return leg('run', Math.max(0, Math.min(this.high * 0.3, (far / hops) * 0.1, y - this.sky - this.size * TALL * Math.max(this.low, low))), hops)
+    }
+    if (!hasty) {
+      if (beside && Math.abs(y - this.y) > this.size * 0.2) return leg('jump')
+      if (low < 1) return leg('over')
+      if (this.low < 1) return leg('off')
+    }
+    return leg('throw', Math.min(this.size * 2, this.size * 0.3 + far * 0.2))
   }
 
+  private measured = { at: -1e4, doc: null as Text | null, rows: [] as Row[] }
+  /** Every line as it stands on the page. The browser lays out the whole page for that, so it's asked a few times a second at most, and not for every spark in every picture. */
+  private rows(): Row[] {
+    const e = this.editor, doc = e?.view.state.doc, now = performance.now()
+    if (!e || !doc) return []
+    if (this.measured.doc === doc && now - this.measured.at < 250) return this.measured.rows
+    const rows: Row[] = []
+    for (let n = 1; n <= doc.lines; n++) {
+      const text = e.lineText(n).trimEnd(), first = text.search(/\S/), b = e.box(n), w = first < 0 ? null : e.box(n, first, text.length)
+      rows.push({ y0: b?.y0 ?? NaN, y1: b?.y1 ?? NaN, x0: w?.x0 ?? null, x1: w?.x1 ?? null })
+    }
+    this.measured = { at: now, doc, rows }
+    return rows
+  }
+
+  /** The line of code at this height, 0 = none. */
+  private lineAt(y: number): number {
+    return this.rows().findIndex(r => y > r.y0 && y <= r.y1) + 1
+  }
+
+  /** Is something written in this line at x, or nearly? */
+  private inked(r: Row | undefined, x: number): boolean {
+    return !!r && r.x0 !== null && r.x1 !== null && x > r.x0 - this.size * 0.3 && x < r.x1 + this.size * 0.3
+  }
+
+  /** Standing on a word: this much over its line, so there is air between its foot and the letters. */
+  private over(y: number): number {
+    const r = this.rows().find(r => y > r.y0 - (r.y1 - r.y0) * 0.5 && y < r.y0 + (r.y1 - r.y0) * 0.3)
+    return r ? Math.min(y, r.y0 - (r.y1 - r.y0) * 0.22) : y
+  }
+
+  /** The upper beam of the sign: its tongues may lick at it, but never get past it, because the paper with the wish hangs right over it. */
+  private get eaves(): number {
+    return this.top - this.size * 0.5
+  }
+
+  /** What is over its head here: the letters of the next line, or the upper beam. */
+  private roof(x: number, y: number): number {
+    return this.rows().findLast(r => r.y1 <= y + 2 && this.inked(r, x))?.y1 ?? this.eaves - this.size * AIR
+  }
+
+  /** How big it is here: as big as anywhere, unless the letters over it are too low for that. */
+  private fits(x: number, y: number): number {
+    return Math.max(0.6, Math.min(0.9, (y - this.roof(x, y) - this.size * AIR) / (this.size * TALL)))
+  }
+
+  /** How many dots are free on its right before the first letter of the line it stands on. */
+  private free(x: number, y: number, low: number): number {
+    const left = low < 1 ? null : (this.rows()[this.lineAt(y) - 1]?.x0 ?? null)
+    return left !== null && left > x ? left - x : 1e3
+  }
+
+  /** Embers. They fly out of its sides, to the left and to the right, and the hot air carries them up, as over a real fire. So none of them lies on its face or rains down on the words. */
   burst(x: number, y: number, n = 14, push = 170): void {
     if (this.still) return
+    const beside = Math.hypot(x - this.x, y - this.y) < this.high * 1.2 ? this.high * 0.3 : 0 // (its own ones begin where its body ends)
     for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2
-      const v = push * (0.3 + Math.random() * 0.8)
-      this.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - push * 0.4, age: 0, life: 0.4 + Math.random() * 0.5, size: 1.4 + Math.random() * 2.6, hue: 22 + Math.random() * 26 })
+      const side = i % 2 ? 1 : -1, up = 0.1 + Math.random() * 0.75, v = push * (0.35 + Math.random() * 0.75)
+      this.sparks.push({ x: (beside ? this.x : x) + side * beside * (0.8 + Math.random() * 0.5), y: y - Math.random() * beside * 0.6, vx: side * Math.cos(up) * v, vy: -Math.sin(up) * v, age: 0, life: 0.4 + Math.random() * 0.5, size: 1.4 + Math.random() * 2.6 })
     }
+  }
+
+  /** Is there a letter of the code at this place, or nearly? */
+  private written(x: number, y: number): boolean {
+    return this.inked(this.rows()[this.lineAt(y) - 1], x)
+  }
+
+  /** It says something: its mouth moves for as long as that takes. */
+  talk(text: string): void {
+    this.words = Math.min(4, 0.35 + text.length * 0.045)
+  }
+
+  /** A push of its own: more than 0 and it shoots up for a moment, less than 0 and it ducks. */
+  puff(k: number): void {
+    errand.kick += k
+  }
+
+  /** While you write it watches: its eyes go along with your cursor, and when you go to another line it comes too. */
+  follow(editor: Editor, home: (line: number) => { x: number; y: number }): void {
+    this.editor = editor
+    const see = (): void => {
+      const { view } = editor
+      if (!view.hasFocus || !this.shown || this.legs.length || view.state.readOnly) return
+      const head = view.state.selection.main.head, at = view.coordsAtPos(head), now = view.state.doc.lineAt(head).number
+      if (at) this.look(at.left, (at.top + at.bottom) / 2)
+      const to = home(now)
+      if (Math.hypot(to.x - this.x, to.y - this.y) > 2) void this.go(to.x, to.y, 260).then(() => at && this.look(at.left, at.top))
+    }
+    // (not when the cursor only comes back by itself: then it stays at the line it is talking about)
+    for (const what of ['keyup', 'pointerup', 'input']) editor.view.dom.addEventListener(what, () => requestAnimationFrame(see))
+  }
+
+  /** Where its words come from. */
+  mouth(): { x: number; y: number } {
+    return { x: this.x, y: this.y - this.high * 0.21 }
+  }
+
+  /** How high it stands. */
+  get high(): number {
+    return this.size * 1.22 * this.grown
+  }
+
+  private told = false
+  private tell(): void {
+    if (!this.want && !this.told) return // it's in the lantern, and somebody else may want it (world/hung.ts)
+    this.told = this.want
+    const l = this.lookAt, y = this.y - this.high * 0.35, dx = l ? l.x - this.x : 0, dy = l ? l.y - y : 0, d = Math.max(this.high * 0.8, Math.hypot(dx, dy))
+    Object.assign(errand, { out: this.want, x: this.x, y: this.y, high: this.high, mood: this.mood, speed: this.speed, room: this.room, head: this.y - this.sky })
+    errand.look = [dx / d, -dy / d]
+    errand.talk = this.words > 0 ? Math.abs(Math.sin(this.words * 17) * Math.sin(this.words * 7.3 + 1)) : 0
   }
 
   private step(real: number): void {
     const dt = real * this.speed
-    this.time += real
-    this.shown += (this.want - this.shown) * Math.min(1, real * 12)
-    this.grown += ((this.small ? 0.68 : 1) - this.grown) * Math.min(1, real * 10)
-    if (this.hop) {
-      const h = this.hop
-      const before = this.x
-      h.t = Math.min(1, h.t + dt / h.life)
-      const e = ease(h.t)
-      this.x = mix(h.x0, h.x1, e)
-      this.y = mix(h.y0, h.y1, e) - Math.sin(Math.PI * e) * h.lift
-      this.lean += ((this.x - before) / Math.max(0.001, dt) / 900 - this.lean) * 0.3
-      if (!this.still && Math.random() < 0.7) this.sparks.push({ x: this.x + (Math.random() - 0.5) * 8, y: this.y - this.size * 0.4, vx: (Math.random() - 0.5) * 30, vy: -10 - Math.random() * 30, age: 0, life: 0.35 + Math.random() * 0.3, size: 1 + Math.random() * 2, hue: 26 + Math.random() * 20 })
-      if (h.t >= 1) {
-        this.hop = null
-        this.squash = -0.5
-        h.done()
+    this.words = Math.max(0, this.words - real)
+    this.grown += (this.low - this.grown) * Math.min(1, real * 14)
+    for (let rest = dt; rest > 0 && this.legs.length; ) {
+      const l = this.legs[0]!
+      const takes = Math.min(rest, l.life * (1 - l.t))
+      rest -= takes
+      const t = (l.t = takes >= l.life * (1 - l.t) - 1e-6 ? 1 : l.t + takes / l.life)
+      this.low = l.low
+      if (l.how === 'throw') {
+        // just as fast sideways all the way, and up and down under gravity
+        this.x = mix(l.x0, l.x1, t)
+        this.y = mix(l.y0, l.y1, t) - 4 * l.lift * t * (1 - t)
+      } else if (l.how === 'run') {
+        // one hop is thrown and caught. Many of them are a run: it gets going, then it's just as fast all the way, and it brakes
+        const s = l.hops < 2 ? t * t * (3 - 2 * t) : t < SPURT ? (t * t) / (2 * SPURT * (1 - SPURT)) : t > 1 - SPURT ? 1 - (1 - t) ** 2 / (2 * SPURT * (1 - SPURT)) : (t - SPURT / 2) / (1 - SPURT)
+        const hop = l.hops < 2 ? t : (s * l.hops) % 1
+        this.x = mix(l.x0, l.x1, s)
+        this.y = mix(l.y0, l.y1, t) - 4 * l.lift * hop * (1 - hop)
+      } else if (l.how === 'over') {
+        // first up beside the first letter, then over the words
+        this.x = mix(l.x0, l.x1, t * t * t)
+        this.y = mix(l.y0, l.y1, 1 - (1 - t) ** 3) - this.size * 0.5 * t * (1 - t)
+      } else if (l.how === 'off') {
+        this.x = mix(l.x0, l.x1, 1 - (1 - t) ** 3)
+        this.y = mix(l.y0, l.y1, t * t * t) - this.size * 0.5 * t * (1 - t)
+      } else {
+        // down it falls, faster and faster. Up it is thrown, slower and slower
+        this.x = mix(l.x0, l.x1, t)
+        this.y = mix(l.y0, l.y1, l.y1 > l.y0 ? t * t : 1 - (1 - t) ** 2)
       }
-    } else this.lean += (0 - this.lean) * Math.min(1, real * 9)
-    this.lean = Math.max(-1.1, Math.min(1.1, this.lean))
-    this.squash += (0 - this.squash) * Math.min(1, real * 11)
-
-    this.nextBlink -= real
-    if (this.nextBlink < 0) {
-      this.blink = 1
-      this.nextBlink = 1.6 + Math.random() * 3.4
+      if (t < 1) break
+      this.legs.shift()
+      if (!this.legs.length) this.halt()
     }
-    this.blink = Math.max(0, this.blink - real * 7)
+    const f = this.fuse
+    if (f) {
+      f.t = Math.min(1, f.t + dt / f.life)
+      const x = mix(f.x0, f.x1, f.t)
+      errand.spark = { x, y: f.y }
+      this.lookAt = { x, y: f.y - this.size * 0.4 }
+      this.char(x)
+      // a fuse spits: small glowing bits that fall and are out at once
+      for (this.spits += real * 34; this.spits > 1; this.spits--) this.sparks.push({ x, y: f.y + f.thick * 0.3, vx: (Math.random() - 0.62) * this.size * 2.6, vy: (Math.random() - 0.45) * this.size * 0.9, age: 0, life: 0.1 + Math.random() * 0.16, size: this.size * (0.016 + Math.random() * 0.022), falls: true })
+      if (f.t >= 1) this.snuff()
+    }
+    this.tell()
+    if (this.waiting.length && (errand.there || this.speed > 8 || (this.late += real) > 2.6)) this.landed() // (nobody waits for a world that isn't there. Its own seconds count and not the clock's: on a slow laptop the flight takes longer, and nothing else may start before it's there)
 
     for (const s of this.sparks) {
       s.age += real
-      s.vy += 260 * real
-      s.vx *= 1 - 1.5 * real
+      s.vy += s.falls ? 260 * real : -(60 + s.vy * 2.4) * real
+      s.vx *= 1 - 2.4 * real
       s.x += s.vx * real
       s.y += s.vy * real
     }
-    this.sparks = this.sparks.filter(s => s.age < s.life)
-    for (const p of [...this.parcels]) {
-      p.t = Math.min(1, p.t + dt / p.life)
-      if (p.t >= 1) {
-        this.parcels.splice(this.parcels.indexOf(p), 1)
-        p.done()
-      }
-    }
+    if (this.sparks.length) this.sparks = this.sparks.filter(s => s.age < s.life && !this.written(s.x, s.y))
   }
 
   private draw(): void {
@@ -336,44 +464,33 @@ export class Flame {
       c.fill()
       c.restore()
     }
-    for (const p of this.parcels) {
-      const e = ease(p.t)
-      const x = mix(p.x0, p.x1, e)
-      const y = mix(p.y0, p.y1, e) - Math.sin(Math.PI * e) * p.lift
-      c.save()
-      c.translate(x, y)
-      c.rotate(Math.sin(p.t * Math.PI * 2) * 0.09)
-      const k = 1 + Math.sin(Math.PI * e) * 0.22
-      c.scale(k, k)
-      c.font = `800 ${p.size}px "Unlit Code", ui-monospace, monospace`
-      c.textAlign = 'center'
-      c.textBaseline = 'middle'
-      c.lineJoin = 'round'
-      c.strokeStyle = 'rgba(240,89,59,.55)'
-      c.lineWidth = p.size * 0.62
-      c.strokeText(p.text, 0, 0)
-      c.strokeStyle = '#120a2a'
-      c.lineWidth = p.size * 0.3
-      c.strokeText(p.text, 0, 0)
-      c.fillStyle = p.colour
-      c.fillText(p.text, 0, 0)
-      c.restore()
-    }
-    if (this.shown > 0.02) {
-      const l = this.lookAt
-      const d = l ? Math.hypot(l.x - this.x, l.y - this.y) || 1 : 1
-      drawGlim(c, {
-        x: this.x,
-        y: this.y,
-        size: this.size * this.grown * (0.4 + 0.6 * this.shown),
-        time: this.time,
-        mood: this.mood,
-        lean: this.lean,
-        squash: this.squash,
-        look: l && d > 4 ? { x: (l.x - this.x) / d, y: (l.y - this.y) / d } : { x: 0, y: 0 },
-        blink: this.blink,
-        alpha: this.shown,
-      })
+    // The stroke behind the spark is still hot: nearly white right behind it, then gold, and further back it is only chalk again.
+    const f = this.fuse
+    if (f) {
+      const x = mix(f.x0, f.x1, f.t), from = Math.max(f.x0, x - this.size * 3.2), hot = c.createLinearGradient(from, 0, x, 0)
+      hot.addColorStop(0, 'rgba(255, 190, 70, 0)')
+      hot.addColorStop(0.55, 'rgba(255, 202, 84, .85)')
+      hot.addColorStop(1, '#fff6d6')
+      c.fillStyle = hot
+      c.beginPath()
+      c.moveTo(from, f.y - f.thick * 0.2)
+      c.lineTo(x, f.y - f.thick * 0.55)
+      c.lineTo(x, f.y + f.thick * 0.55)
+      c.lineTo(from, f.y + f.thick * 0.2)
+      c.closePath()
+      c.fill()
+      // and in front the point that burns: three dabs of the brush over each other, red, gold and nearly white, never quite the same from one drawing to the next
+      const n = Math.floor(performance.now() / 83), wild = (k: number): number => { const v = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v) }
+      for (const [k, big, colour] of [[0, 1, '#e8502c'], [1, 0.7, '#ffb93d'], [2, 0.4, '#fff6d6']] as const) {
+        const r = f.thick * 1.25 * big * (0.86 + 0.28 * wild(k)), tail = r * (2.1 + wild(k + 5))
+        c.fillStyle = colour
+        c.beginPath()
+        c.moveTo(x - tail, f.y + r * (wild(k + 9) - 0.5) * 0.7)
+        c.quadraticCurveTo(x - r * 0.5, f.y - r * 1.05, x + r * 0.35, f.y - r * 0.8)
+        c.quadraticCurveTo(x + r * 1.15, f.y, x + r * 0.3, f.y + r * 0.8)
+        c.quadraticCurveTo(x - r * 0.6, f.y + r * 1.05, x - tail, f.y + r * (wild(k + 9) - 0.5) * 0.7)
+        c.fill()
+      }
     }
   }
 }

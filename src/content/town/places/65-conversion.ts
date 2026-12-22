@@ -4,6 +4,7 @@ export const place: Place = {
   id: '65-conversion',
   name: 'The Weights Shop',
   kind: 'scale and weights shop',
+  shape: 'climb',
   features: ['a giant pair of scales instead of a sign', 'brass weights on the steps, small to huge', 'a paper tag tied to everything'],
   alive: 'the giant scales swing and settle level',
   gift: 'lift',
@@ -14,8 +15,10 @@ export const place: Place = {
   lit: 'Zero. Zero. Zero. Every scale in the shop, at rest.',
   floors: [
     {
+      uses: { '65.conv.number': 1, '65.type.join': 0.4, '65.print.lines': 0.3 },
       task: {
         mode: 'stdout',
+        frame: 'print(iron)\nprint(brass)\nprint(int(«    ») + «          »)',
         checks: [
           { setup: 'iron = "12"\nbrass = "5"', want: '12\n5\n17' },
           { setup: 'iron = "1"\nbrass = "11"', want: '1\n11\n12' },
@@ -51,6 +54,7 @@ export const place: Place = {
       done: 'Look at the needle go. One. Seven. Seventeen.',
     },
     {
+      uses: { '65.conv.number': 1, '65.if.chain': 0.7, '65.bool.compare': 0.4 },
       task: {
         mode: 'stdout',
         checks: [
@@ -89,6 +93,8 @@ export const place: Place = {
       done: 'Left. Slowly, like a man getting into a bath.',
     },
     {
+      uses: { '65.conv.text': 1, '65.conv.keep': 0.9, '65.conv.number': 0.6, '65.type.join': 0.4 },
+      trap: '65.conv.number',
       task: {
         mode: 'stdout',
         checks: [
@@ -115,6 +121,7 @@ export const place: Place = {
         planks: ['040\n041B', '40\n401B', '40\n41B'],
         right: 2,
         why: 'Zeros in front are writing. A number does not have them.',
+        but: ['`number` is a real number. I write it without the zero in front.', 'The 1 is added before it becomes writing. So 40 and 1 make 41.'],
       },
       tell: ['`str` goes the other way. A number becomes writing again.', 'Writing and numbers will not join. Turn one of them first.'],
       scrap: {
@@ -126,6 +133,7 @@ export const place: Place = {
     },
   ],
   beacon: {
+    uses: { '65.conv.text': 1, '65.conv.number': 0.8, '65.conv.keep': 0.6, '65.name.store': 0.3 },
     task: {
       mode: 'stdout',
       checks: [

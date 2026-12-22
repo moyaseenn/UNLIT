@@ -44,23 +44,22 @@ export const DOOR = 3.45
 export type Climb = 0 | 1 | 2 | 3
 export const CLIMBS = 4
 
+// The house's own answer never gets to where the two of them stand (shot.ts), or to where her lantern hangs.
 const flat: Board[] = [
-  { from: STREET, to: LOW, x0: -5.1, x1: -5.1 + AREA },
-  { from: LOW, to: HIGH, x0: -AREA / 2, x1: AREA / 2 },
-  { from: HIGH, to: ROOF, x0: 5.1 - AREA, x1: 5.1 },
-  { from: ROOF, to: PERCH, x0: -AREA / 2, x1: AREA / 2 },
+  { from: STREET, to: LOW, x0: -5.1, x1: 0.9 },
+  { from: LOW, to: HIGH, x0: -AREA / 2, x1: 2.55 },
+  { from: HIGH, to: ROOF, x0: -0.9, x1: 5.1 },
+  { from: ROOF, to: PERCH, x0: -AREA / 2, x1: 1.0, top: 0.72 }, // on the roof both of you stand beside the letters, and the headphones of the Radio Tower go by over them
 ]
 const turn = (s: Span): Span => ({ x0: -s.x1, x1: -s.x0, y: s.y })
 export const spanOf = (s: Span, flip: number): Span => (flip < 0 ? turn(s) : s)
 /** The two ledges of a climb and the free wall between them, in metres from the building's middle. */
 export function boardOf(n: Climb, flip: number): Board {
   const b = flat[n]!
-  return flip < 0 ? { from: turn(b.from), to: turn(b.to), x0: -b.x1, x1: -b.x0 } : b
+  return flip < 0 ? { ...b, from: turn(b.from), to: turn(b.to), x0: -b.x1, x1: -b.x0 } : b
 }
-/** Where the lamp is plugged in for each climb, where its owner stands, and where you do. The last one you do alone: they watch from the first terrace. */
+/** Where the lamp is plugged in for each climb. Where its owner stands and where you do is in shot.ts. */
 export const PLUG = [{ x: 1.75, y: 0 }, { x: 2.1, y: H }, { x: -2.1, y: 2 * H }, { x: 2.5, y: 3 * H }] as const
-export const OWNER = [{ x: 2.35, y: 0 }, { x: 2.75, y: H }, { x: -2.75, y: 2 * H }, { x: 3.6, y: H }] as const
-export const STAND = [{ x: 3.45, y: 0 }, { x: 3.75, y: H }, { x: -3.75, y: 2 * H }, { x: 1.9, y: 3 * H }] as const
 
 /** What stays free so the answers can be read: nothing of the building may stand further out than `z` inside it. */
 export const CLEAR = flat.map(b => ({ x0: b.x0 - 0.1, x1: b.x1 + 0.1, y0: b.from.y + 0.25, y1: b.to.y, z: 0.7 }))

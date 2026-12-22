@@ -4,6 +4,8 @@
   check(n)           run one check from nothing and say what came back
   story(n, error)    run it again, slower, and write down every step
 
+Both say `alive` twice a second for as long as the program can still be stopped from here.
+
 An example or a prediction is a job with one check that wants nothing.
 
 Results always come from the plain run. The story is only for looking at, so
@@ -234,14 +236,14 @@ def check(number, brief, alive):
     return json.dumps(result)
 
 
-def story(number, error, tell=None):
+def story(number, error, tell=None, alive=None):
     """`error` is what the plain run ended with, as JSON, or empty when there was none, or none is known."""
     program, given = Job.program, Job.checks[number]
     error = json.loads(error) if error else None
     gc.collect()
     told = Story(program, ROOM, tell)
     # The setup may import a file of the player's. That is no part of the story, but it must not run for ever either.
-    meter = Meter(program.loops)
+    meter = Meter(program.loops, alive=alive or (lambda: None))
     with World(told.codes, Job.libraries, given.get('setup') or '', f'{Job.seed}:{number}', told.halt) as world:
         vars(world.builtins).update(UNHEARD)
         meter.start([part for code in told.codes.values() for part in every_code(code)])

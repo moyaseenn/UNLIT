@@ -1,33 +1,49 @@
-# Where UNLIT is (the lead, Tuesday, December 22, 2026, 12:56 AM)
+# Where UNLIT is (the lead, Tuesday, December 22, 2026, 12:20 PM)
 
-`docs/ASKS.md` has Mo's 18 messages word for word (18 is the newest and wins), `docs/pictures/mo/what-mo-wants.md` answers for Mo, `docs/NEXT.md` is the one plan, `docs/TEAM.md` the shared note with the table of who does what.
+Read this first, then `docs/ASKS.md` (Mo's 26 messages word for word: 26 is the newest, then 25, 23, 22, 21, 20, 18, 17), then `docs/pictures/mo/what-mo-wants.md` (answers for Mo, section 00 = the five rules for every picture). How the night went until noon: `docs/later/state-before-noon-dec-22.md`.
 
-**Rules right now:** no clock. Build until it's done or 80 percent of Mo's week is used (at 78 nobody starts anything new). Usage: 54 % at 11:09 PM, 57 at 11:41, 59 at midnight, 61 at 12:15 AM, 62 at 12:29, 63 at 12:54. The Mac is out of memory (fseventsd), so everything is slow and usage too: 78 comes around 4 AM or later. Helpers were told about 3 AM. Check every half hour, from 74 on every ten minutes. CS 65 first, CS 66 right behind it, both perfected. The bar for characters is `docs/pictures/mo/pictures/THE-ONE-red-hood.jpg`.
+**Mo and their sister (maybe their brother too) start playing on WEDNESDAY, December 23**, two or three houses a day, done with CS 65 and CS 66 before January 25. **Houses 1 to 10 come first**, and after that the work always stays ahead of them.
 
-## In the real game (`dist/UNLIT.html`, one file, opens at any minute)
-- Every house on Saltwick and Deepwick (80) has its lesson, the last four Git houses since 11:42 PM. Cogwick 19 of 24, Foxwick 12, Starwick 32, Dawnwick 18.
-- Played by script with real keys, from the door to the last light, in the real game: Git 10 of 10, Cogwick 8 of 8 tried, Foxwick 12 of 12, Dawnwick 18 of 18, Starwick 32 of 32, Saltwick 35 of 36 at 10:21 PM (csv fixed since). Deepwick is being played by deep-one and deep-two. All 21 Great Moths can be beaten.
-- Playing together on two laptops, finished at 11:46 PM (tried by its maker with two browsers over the real internet, `mo` tries it as two people next).
-- Our girl with the red hood, since 11:56 PM: real fingers, blinks, brakes, turns, jumps, lands.
-- Moving pictures for programs (trees, chains, piles), since 11:58 PM, no house uses them yet.
+**They play from `play/UNLIT.html`.** It only changes when the lead runs `cd ~/Developer/unlit && unsetopt bg_nice && node tools/release.mjs` (opens every island and every old save first, keeps the last two files in `play/older`). `dist/UNLIT.html` is the moving one, never send anybody there. The page for the sister is `play/How we play.html` (made by `node tools/how-we-play.mjs`).
 
-- 12:20 to 12:55 AM: The Echo and The Root Cellar on Deepwick (recursion as little houses that ask each other, a picture that moves with the program), playing together's second go (both see each other from the first second, both words on both screens in two colors), brighter windows on the map, faces never too dark.
-- Since midnight: the water (first full yes from `mo`), the title on every save, the map as the captain's table (lit windows still too weak), real small moths, every sound on its picture, a face and hands of their own for everybody in town, what looks like a ledge holds, nothing goes on by itself any more (Enter), The Lip on Deepwick with first floors in pieces.
+**The cap: 97 percent of Mo's week.** At 95 nobody starts anything new, at 97 everybody stops, everything's saved, the game opens. It stood at 96 at 12:13 PM on Tuesday. The week starts again on **Sunday, December 27, 11 AM**, and then **KoaPact goes first**, UNLIT second.
 
-## Being built, not in yet (12:31 AM)
-- **The new coding screen**, one piece: street (board, paper, plates that flip) + words (close camera, bubbles) + flame (one Glim that jumps out of the lantern and reads). street plays every house by script first and hands in at about 1:00 AM at the latest, and tells which houses only look unfinished. Pictures: `unlit-try/shots/street/sign/2-first-floor.png`, film `unlit-try/shots/flame/1-first-program.mp4`.
-- **Bodies**: people-c's kit stands and walks since 12:25 AM (class Person, live/people-c), people-a puts it on Auntie Bo and the tower's operator, then on everybody in groups. mo's points on our girl are nearly in.
-- **Houses**: all 39 fronts of Saltwick are drawn in the copy (I and mo said yes, `unlit-try/shots/houses/kit/quay.png`), three checks left (answers in front of windows, ledges, speed), then in. Then Deepwick (no background house may hang over the water, 66-recursion), then the big thing on each house, the crane first.
-- **first**: Nura's swinging lamp after the moths is in line for the real game (12:54 AM). Then the whole way from door to door: the owner's hello (`arrive`), the code, after the last light the whole house, what moves (`alive`), the thank-you (`lit`), the next lamp. Then the title letters.
-- **engine**: water at the lower edge of the street picture, then a ship that turns at the Radio Tower, then for every house on Saltwick what the number in the program moves (`docs/research/real/deeds.md`).
-- **moths**: the opening swarm, then the Great Moths. **tower**: the ferry at Deepwick (a tower grows through it), then the smoke (stones with a black line). **sound**: a first film with sound is with Mo (36 s, old coding screen), the full minute comes with the new screen. **builder**: the Parrot. **play**: CS 65 behind the beginner. **deep-two**'s moving picture gets painted like the board after The Roots and The Tunnels. **deep-one** The Vaults, **deep-two** The Echo and The Roots.
+## What's in the game
+- **CS 65 (Saltwick, 40 houses)**: every house has its lesson, one coding screen (Glim reads the line, the boards turn when the light touches them), a painted front, an owner with a body. **Four of the six big programs** from an empty page: the Parrot (end of The Quay), the Stair Organ (Lamp Street), the Safe With a Temper (The Market), the Jukebox With an Undo (Ribbon Row).
+- **Houses 1 to 10** each have one big thing to remember, people with their own faces, reactions and a lantern up high when they're old.
+- **CS 66 (Deepwick, 40 houses)**: lessons, painted moving pictures and fronts are there. Nobody who didn't make it has played it on the new board.
+- Cogwick 19 of 24 (Java), Foxwick 12, Starwick 32, Dawnwick 18: lessons run, no new fronts, no plan checked with a beginner.
+- Two laptops: a room code of two words and a number, "Continue" finds the other one, one lift for two, places for two on every floor. Saves live through every version (real old saves in `tests/play/old`), and the postcard in Downloads brings a town back.
 
-## What a beginner said (`docs/research/real/beginner-65.md`)
-First three houses: understood 5 of 5, wrote the last program alone in all three. Lost at: Enter for "Go on" also presses Enter in the next screen (every house), ledges that are painted but don't hold, nothing tells you what's next after a house, bubbles over faces.
+## Who has played it, and what came out
+- **mo** (a helper who judges like Mo): YES for title, sheet, market, gate, lift, Radio Tower, The Crane, and since 12:05 PM houses 4 to 10, each with a wrong try, roof and big lamp. List on top of `docs/pictures/mo/verdicts.md`.
+- **The beginner** (never coded, only knows what the game showed): houses 1 to 10 lit alone in one go, stuck on 9 of 40 floors, never bored, last light of every house written alone. The Parrot written alone, 17 lines. `docs/research/real/beginner-65.md`.
+- **Two new players** (one alone, one with two laptops), houses 1 to 3 in files from 6:41 to 11:20 AM: `docs/research/real/fresh-*.md`. Their lists were fixed the same morning, what's left stands under "Open".
+- Nobody real has played it yet.
 
-## The helpers (SendMessage by id), copies `~/Developer/unlit-try/live/<name>`
-mo afd369984a893aa0b · people-c a1132d8edc3dfd24b · people-a a420c49d81e42b452 · street a0784ac20830839cd · words a492dacb8bc7e4c6f · engine a3aee5a13701e75df (water, boats, ferry) · play a8d5201bd1f9e4e73 (lessons of CS 65) · flame a64d554156b297fd5 · sound aa3a303e8220d7ff4 · tower a8750af5c34ec1b0b (map) · moths a0c649ce3a79227b0 · deep-one a699b0947f415df10 · deep-two af51a488572d6d1a0 · beginner a93b6b14ed595b6f7 · first a0942a91a72097b9d · houses a4b7bd02158d04e5e · builder a4db63fb87c670729
+## Open for houses 1 to 10, the most important first
+1. The tip of Glim's bubble goes behind the boards with the nights, so those boards seem to talk (street).
+2. The house's name is cut off at the left while one codes at Customs House and The Fare Machine: the camera has to stand half a meter further left, then the right board is checked again (street).
+3. While both write at Nura's, one doesn't see the other. At house 3 and 1 the other one's lantern hung over a face in the 11:20 file, people-a's rule against it is in since 11:58 and was only seen at houses 1 and 2.
+4. Two real laptops, a real Windows laptop, Firefox, Safari and Edge: never tried. Smoothness with nothing else running: never measured. Sound: never listened to.
+5. The five passengers of house 2 go by fast, patches on Tomasz's coat, she can land inside Tomasz, Marisol's lit house goes dark when one presses Enter at Tomasz, the bandstand lady has our lantern for a head when one stops there, the "What helps?" bubble covers her own body at the Fare Machine.
+6. Alone the game never asks for a name, and there's no place to read one's old programs.
 
-## The lead's own things
-`tools/land.mjs` (puts pieces in, log `.cache/land.log`), `.cache/polite.mjs`, server 4176 for the real game (restart it after new files came in, or the script says "no lesson yet"), `tools/watch/houses.mjs` (knows Java and Git since 11:47 PM). My picture scripts: `~/Developer/unlit-try/live/lead/.cache/play.mjs`, `close.mjs` (close-ups of the player: `node .cache/close.mjs 'file:///…/UNLIT.html?at=65-names&film' .cache/h 2.4 'tick:90,shot:stand,down:ArrowRight,tick:30,shot:run'`).
-The Mac: a system program, fseventsd, holds 28 GB after 45 days, which slows everybody. Mo has the command (`sudo killall fseventsd`), only Mo can run it.
+## Next, in this order (after Sunday, KoaPact first)
+1. What Mo and their sister say after the first evening.
+2. The list above, then `docs/later/{street,words,first,smooth,keeper,play,houses,tower,people-a}.txt` from their tops.
+3. The last two big programs of CS 65: Moth in the Dark (Tile Steps) and The Tide Bell, the one they do completely alone. Both designed in `docs/later/builder.txt`. **Until then "can do it alone at the end" isn't true for CS 65.** The beginner writes the Organ, the Safe and the Jukebox from an empty page.
+4. The beginner plays houses 11 to 40, then beginner two all of CS 66 (goes on with 66-sets), fixing right behind them. First hand in what sleeps on `live/deep-two` and `live/deep-one`.
+5. Sound: sounds of the board, the one-minute film with the sound on. One picture with all the new characters together. Weak laptop (`docs/later/engine.txt`). Moths.
+6. `docs/LOOK.md` from the top, five missing Java houses (`live/java-two`), the other four classes, the whole message from Monday 4 PM.
+
+## Everybody's paused, one SendMessage wakes them (same session only), all committed on `live/<name>`
+mo afd369984a893aa0b · words a492dacb8bc7e4c6f · street a0784ac20830839cd · tower a8750af5c34ec1b0b · first a0942a91a72097b9d · smooth ad05f3c2d41388f94 · keeper af6dcf1cfb24d6b3f · play a8d5201bd1f9e4e73 · houses a4b7bd02158d04e5e · people-a a420c49d81e42b452 · people-c a1132d8edc3dfd24b · engine a3aee5a13701e75df (branch `live/engine-quay` not to be handed in) · builder a4db63fb87c670729 · beginner a93b6b14ed595b6f7 · beginner two a7deff660f732ec0d · fresh alone adb8f3933bf20726e · fresh two a8fd28a04cbf6b455 · deep-one a699b0947f415df10 · deep-two af51a488572d6d1a0 · flame a64d554156b297fd5 · moths a0c649ce3a79227b0 (don't hand that branch in) · sound aa3a303e8220d7ff4.
+
+## How the work runs
+- Everybody works in an own copy `~/Developer/unlit-try/live/<name>`. `node tools/ready.mjs <name> "what"` hands a clean commit in, `tools/land.mjs` (start it after `unsetopt bg_nice`) puts one piece in at a time, packs, checks types, opens the game and takes the piece back out if it doesn't come up. Tags `opens-HHMM` mark every good state.
+- Checks: `tools/opens.mjs`, `old-saves.mjs`, `tools/watch/{climb,smooth,memory,numbers,houses,visits,feet,whole,cream}.mjs`. In a film page (`?film`) tick in small bits.
+- Red before and still red: 32 type notes in `tools/memory/*` and `src/memory/doors.ts`, `tests/explain/asked.test.ts` 66-network and 66-parallel, `tests/java/cases.test.ts` "a list that grows". Timeouts on the full Mac only: git/voice, python/run, play/damage, play/records, play/code.
+- The line for heavy work (`tools/turnstile.mjs`) changes one line in four files of `node_modules`. `node tools/turnstile.mjs off` puts the originals back, `on` starts it again. `.cache/polite.py` gives all test programs one priority.
+- `live/watcher` was moved by the lead: `git checkout live/watcher` there, then pop the stash named "WIP on live/watcher".
+- Low Power Mode is on while the Mac is plugged in, that alone halves its speed. Only Mo can turn it off.
