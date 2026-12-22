@@ -278,8 +278,8 @@ export class Site extends Desk {
   protected writing(): Prompt[] {
     return [
       { key: runKey(), label: 'Run it', run: () => this.go?.() },
-      ...this.whys(),
-      { key: '', label: 'Give me a hint', run: () => this.help() },
+      ...this.whys('Esc+W'), // (without a mouse: Esc lets go of the page, and then it's one letter)
+      { key: 'Esc+H', label: 'Give me a hint', run: () => this.help() },
       { key: 'Esc', label: 'Stop writing', run: () => this.handsOff() },
     ]
   }
