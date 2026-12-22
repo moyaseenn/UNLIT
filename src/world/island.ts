@@ -5,7 +5,7 @@ import { frontOf } from './fronts'
 import { drawGate } from './gate'
 import { Kit, Notes } from './kit'
 import { FACADE, useStrip, type Strip } from './strip'
-import { behind, edge, flight, footings, gap, near, pave, rest, type Dress, type Edge, type Gap, type Near, type Rest } from './street'
+import { FILLED, behind, edge, flight, footings, gap, near, pave, rest, type Dress, type Edge, type Gap, type Near, type Rest } from './street'
 import type { Colours, Holds, Pose } from './people'
 import { Pen, Sink, type V3 } from './pen'
 import { sites } from './sites'
@@ -81,7 +81,7 @@ export function* building(island: Island, i: number, painted = false): Generator
   yield; p.flag = 0; p.shared = 0; p.sway = 0; p.both = false
   if (n) gap(k, l, n, q.fill, d, [q.kind === 'rest', island.lots[i + 1]!.kind === 'rest'])
   yield; if (q.kind !== 'rest') behind(k, l.s0, n ? n.s0 : l.s1, d, l.y)
-  yield; near(k, l, q.near, d, n, q.kind === 'house' && island.lots[i + 1]?.kind === 'house')
+  yield; near(k, l, q.near, d, n, q.kind === 'house' && island.lots[i + 1]?.kind === 'house' && !(painted && FILLED.has(island.lots[i + 1]!.id)))
   if (q.kind !== 'gate' && q.kind !== 'set' && q.kind !== 'site') { p.at(l.s, FACADE, l.y); k.streetLamp(-5.15, 0, 0.62, { h: 2.9, side: -1, r: 5 }) } // at the left end, because on the right the sign with the code comes down, and behind the lane we walk on, so nothing ever stands between us and her
   return { sink, notes, paint, marks }
 }
