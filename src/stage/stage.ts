@@ -199,7 +199,7 @@ export class Stage {
     const rows = this.rows(size), row = size * this.line
     this.el.style.setProperty('--over', `${(this.plan.text.y1 - this.plan.text.y0 - rows * row) / 2}px`)
     this.el.style.setProperty('--high', `${rows * row}px`)
-    if (this.editor) this.editor.page = { rows: this.big ? rows : 0, row }
+    if (this.editor) { this.editor.page = { rows: this.big ? rows : 0, row }; this.editor.moved() }
   }
 
   /** The code has more or longer lines than before. */
