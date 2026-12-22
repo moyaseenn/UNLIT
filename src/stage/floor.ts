@@ -12,6 +12,7 @@ import { before } from '../content/python'
 import { metAt, strange } from '../content/taught'
 import type { Explanation } from '../engine/explain'
 import { explain, idle, known } from '../engine/explain'
+import { given, nextLine } from '../engine/explain/next-line'
 import type { RepoView, RunReport } from '../engine/types'
 import { compare, shapeOf, type Shape } from '../world/shape'
 import { lastSaid } from './album'
@@ -251,7 +252,7 @@ export class Floor extends Desk {
     return [
       on ? { key: run, label: 'Next gap', run: () => { e.nextEmpty(); e.focus() } } : { key: run, label: 'Light it', run: () => this.go?.() },
       ...this.whys(),
-      ...(spec.scrap ? [{ key: '', label: "N.'s scrap", run: () => this.help() }] : []),
+      ...this.helps(''),
       { key: 'Esc', label: 'Let go', run: () => this.handsOff() },
     ]
   }
@@ -260,24 +261,39 @@ export class Floor extends Desk {
     return [
       { key: 'Enter', label: 'Write', run: () => this.handsOn() },
       ...this.steps(),
-      ...(this.s.spec.scrap ? [{ key: 'H', label: "N.'s scrap", run: () => this.help() }] : []),
+      ...this.helps('H'),
       ...this.whys('W'),
       { key: 'Esc', label: 'Step back', run: () => this.leave() },
     ]
   }
 
-  /**
-   * N.'s notes, one step further each time: where to look, the idea with a
-   * finished scrap, the shape with holes in it, then the long answer.
-   */
+  /** N.'s notes: where to look, the idea with a finished scrap, the shape with holes in it, then the long answer. */
+  private get notes(): { note: string; code?: string }[] {
+    const { scrap, deep } = this.s.spec
+    return scrap ? [{ note: scrap.notes[0] }, { code: scrap.code, note: scrap.notes[1] }, { code: scrap.notes[2], note: 'It goes like this. The gaps are yours.' }, ...(deep ? [{ note: deep }] : [])] : []
+  }
+  /** Nobody stands here for ever: after three programs that came out wrong, and all the notes, N. shows lines of their own, one at a time. On the roof and for a visitor there are no notes, so there it's the lines at once. */
+  private get stuck(): boolean { return this.tries > 2 && this.hints >= this.notes.length }
+  private helps(key: string): Prompt[] {
+    return this.notes.length || this.stuck ? [{ key, label: this.stuck ? 'Show me one line' : "N.'s scrap", run: () => this.help() }] : []
+  }
+  /** One step further each time. */
   protected help(): void {
-    const { stage, spec, host } = this.s
-    if (!spec.scrap || this.busy) return
+    const { stage, host } = this.s, { notes } = this
+    if ((!notes.length && !this.stuck) || this.busy) return
     host.sound('paper')
-    const { notes, code } = spec.scrap
-    const ladder = [{ note: notes[0] }, { code, note: notes[1] }, { code: notes[2], note: 'It goes like this. The gaps are yours.' }, ...(spec.deep ? [{ note: spec.deep }] : [])]
-    stage.scrap(ladder[this.hints % ladder.length]!)
+    stage.scrap(this.stuck ? this.line() : notes[this.hints % notes.length]!)
     this.hints++
+    this.prompts()
+  }
+  private asked = { code: '', times: 0 }
+  private line(): { note: string; code?: string } {
+    const { stage, spec } = this.s, code = stage.editor.code
+    this.asked = { code, times: this.asked.code === code ? this.asked.times + 1 : 0 }
+    const next = nextLine(code, spec.answers, spec.lang, given(spec.task, spec.starter, spec.job, ...Object.keys(spec.given)), this.asked.times)
+    if (next === 'extra') return { note: 'You have every line of mine, and one more. Which one is too much?' }
+    if (!next) return { note: 'Yours looks like mine. Read it to me, slowly, from the top.' }
+    return next.before === undefined ? { code: next.line, note: 'This is my first line. What does it do?' } : { code: `${next.before}\n${next.line}`, note: 'The last line here is the one I would write next. What does it do?' }
   }
 
   // ---- running ----

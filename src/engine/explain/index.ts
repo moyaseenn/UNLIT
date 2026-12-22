@@ -78,7 +78,7 @@ export function explain({ task, code, report, lang, history = [], files = {}, kn
     : report.rule ? ruleFinding(task, report.rule)
     : { species: PLAIN.id, say: 'Every night came out right. There is nothing here to fix.' }
   const shown = bad && !bad.error && !report.error && task.mode !== 'git'
-  const story = bad && known(lang, code, task, report, all, slips)
+  const story = (bad || report.error) && known(lang, code, task, report, all, slips)
   return {
     ...written(finding, history.at(-1) === code ? again(finding.more) : finding.more, clear),
     ...(story && { story }),
