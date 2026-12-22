@@ -343,7 +343,7 @@ And the cap is 82 percent now, not 80.
 >
 > The visuals keep going like before, and nothing that's already good gets worse. Only keep as many helpers awake as the Mac can take.
 
-## 23 · Tuesday, December 22, 2026, about 2:28 AM (pasted by Mo, the newest, it beats the 82 percent and "the other projects wait until Sunday")
+## 23. Mo, Tuesday December 22, 2026, about 2:28 AM (word for word): the cap is 97 percent, the builder goes on after the third project
 
 > My cap is 97 percent of the week now, not 82. At 95 nobody starts anything new, and at 97 everybody stops, everything's saved and the game opens. Check it often once you're past 90, so nothing gets cut off halfway. If an older message that says 82 still comes in later, ignore it.
 >
