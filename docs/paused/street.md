@@ -39,6 +39,16 @@ On the gray sheets I couldn't find them from 0 to 22 seconds, and found them at 
 13. Halos: a nearly white middle, then brush strokes running round it in two or three rings, each darker and redder. No rays, no disc. Over the sky they add up instead of covering it (clear alpha 1, `sky * a + colour`).
 14. Borders between steps are brushed, only the light that holds you ends in one hard line. The character's own material gets a lower lantern, so the face is lit from below.
 
+## Numbers I had worked out for this (added 8:55 PM, none of it tried on the screen yet)
+- **Lamps:** a float picture with one row per place and 12 columns, the first one with w <= 0 ends the row. The light at a dot is `f = field - .22 * (1 - facing) + brush`, the brush is `noise(vec2(u.x * .11, u.y * .9))`. Faces that look away stay deep. The next step starts at f of about .3 to .42.
+- **Our lantern:** steps near 0, .28 and .5 (brightness 42, 62, 85). On walls it reaches .62 as far in the lit town and all the way in the dark, because second 28 has to stay as good as it is. Our own character always gets at least the outer step, so it needs its own lantern value.
+- **Layers by r:** nearly black below -4, behind from 7.5 on with ink class 4.
+- **Stalls:** cloth out 1.5, drop .38, scallops .16, counter .92 high, cloth at the back at z -.3, lamp at about z .2 and y 1.75.
+- **Standing edge:** about (212, 174, 126) in the light, pale blue violet at night, about 9 cm. Windows 48 to 60. The pool of light on the ground about #965c3a. A lamp reaches about .5.
+- **Camera:** up 4.6 and aim 3.87 at distance 17.
+
+**What the teapot house changes** (`~/Developer/unlit-try/table/HOW-light-and-metal.md`, section 8, ten rules for many lamps): points 1, 2, 13 and 14 should be built on engine's painted light and not on the old shader. So look at what engine has first, or it gets built twice.
+
 ## Next step
 Write points 1 to 6 in one go, then `gray.mjs`, name the three weakest things, fix, repeat. When the gray run stands, send Mo the before and after (1, 4, 8, 12, 20, 28 seconds) before any light. Then the code screen, talking, the town from far away, a beacon, and how it's done into `docs/ART.md` section 1. `?gray` for the live game is still missing. If the teapot style changes how light and paint work, points 1, 2, 13 and 14 follow it. Everything else stays true.
 

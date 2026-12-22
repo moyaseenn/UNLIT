@@ -1,23 +1,19 @@
 # Where UNLIT stands (read this first)
 
-Last written: Monday Dec 21, 2026, 4:10 PM CST. The bar is docs/ASKS.md, newest message first. If this file and the code disagree, the code is right.
+Last written: Monday Dec 21, 2026, 9:05 PM CST. The bar is docs/ASKS.md, newest message first. If this file and the code disagree, the code is right.
 
 
 
-## Right now (Mon Dec 21, 6:35 PM): the art style first, everything else waits
-Mo's message 11 in `docs/ASKS.md` set a new order: get the painting style down, then the two players, then everybody else, then back to all the rest.
+## Right now (Mon Dec 21, 9:05 PM): the art style first, everything else waits
+Mo's message 11 in `docs/ASKS.md` set the order: get the painting style down, then the two players, then everybody else, then back to all the rest.
 
-- **One practice house for everybody**, on a shared table: `~/Developer/unlit-try/table/` (`README.md` is the plan and says who has what, `sync.mjs pull | push "…" | log` keeps the copies together, `house/` is the newest agreed state, `before/` keeps older copies). Practice only: never in the game, never in git.
-- **Her 3D house** is photographed from three angles and up close, lit, paint only and bare shape: `docs/pictures/teapot-live/` with a README (measured paint colours, how to drive the viewer). Git-ignored.
-- **Parts:** art A base, turquoise, red, stone. Art B door, roof, bristle brush. People A wood and sign. Attached shapes, cameras, side-by-side tool. Street light, shine, metal, last push of contrast. Garden plants, pots, ground. People B and C do the homework for the characters (`docs/research/characters.md`, `characters-ink.md`).
-- **Finish line:** fresh agents who have never seen either one can't tell ours from hers, from front, left, right and in close-ups. Then our Radio Tower, lit and dark, until fresh agents say the same artist made both. Then the how-to goes into `docs/ART.md`.
-- **What's paused** and where each job stopped: `docs/paused/*.md`.
-- Four workflows (engines, core, Comma and memory, the Quay) were stopped on purpose. Their scripts can be resumed or replaced by fresh agents that read `docs/paused/` first.
+- **The practice house passed at 8:49 PM.** Eight fresh judges saw Krahn's four official pictures and ours, sides and order balanced. Two found hers, six took ours for the original. The same test had found our 7:30 PM house four times out of four. They were AI judges and four angles, so Mo's eyes are still the real test. Everything about it is in `~/Developer/unlit-try/table/` (`blind/r1-result.md` has the numbers, `HOW-*.md` say how it's done, `sync.mjs` keeps the copies together). Practice only: never in the game, never in git.
+- **Now: our Radio Tower, lit and dark, until fresh judges say the same artist made both.** It's a giant old radio wearing grandmother's headphones, painted in the game's own renderer. Copy: `~/Developer/unlit-try/tower` (its parts, dirt and light in `tower/PAINT-PLAN.md`), renderer: `~/Developer/unlit-try/engine` (`docs/PAINT.md`, bench on port 4187). The test puts two buildings by other artists next to ours, so a yes means something: `table/blind/same.py`, `QUESTION-same.md`, `strangers.py`.
+- **How to paint** stands in `docs/ART.md`, sections 2 to 11.
+- **After the tower:** our two players on way C (modelled, then inked), recipe in `docs/research/characters.md` and `characters-ink.md`. The first living things in the style are the gull and the cat on the tower, being built now because Mo found the old gull's eye and feet broken.
+- **What's paused** and where each job stopped: `docs/paused/*.md`. Four workflows (engines, core, Comma and memory, the Quay) were stopped on purpose and get resumed or replaced by fresh agents that read those notes first.
 
-## Where we are (Mon Dec 21, 2026, 5:05 PM)
-
-- **The look is being mastered first** (Mo, 4:55 PM). Art A and art B each rebuild picture 10 of the teapot house for practice in `~/Developer/unlit-try/art-a` and `art-b`, folder `practice/`, never in git. Brief `BRIEF-practice.md`, ruler `ruler/beside.py`, both in `~/Developer/unlit-try/`. When a stranger can't tell: write the way of working into `docs/ART.md`, our Radio Tower lit and dark, one whole street with people and a code screen, then everything in `docs/LOOK.md`.
-- **People** are being rebuilt three ways in `people-a`, `people-b`, `people-c` (same folder), pictures land in `shots/`. Mo wants a before and after first.
+## Before that (Mon Dec 21, 5:05 PM)
 - **The opening runs**: `src/game/` (`cold-open.ts`, `door.ts`, `game.ts`), film it with `node tools/film.mjs`. Played by the machine only.
 - **How it teaches** is decided: `docs/LEARNING.md`, from all thirteen research reports. It wins over `docs/DESIGN.md` wherever they differ. Next from it: the road from the skill maps, the memory (`src/play`), the pieces floor, builds, Comma, the slate, then CS 65 rewritten to it.
 

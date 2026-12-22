@@ -161,3 +161,9 @@ What a couple of agents can do until then is the homework, same as we did with t
 Then put the style on our own people. Start with our two players, because we look at them the whole time and they're still the old ones. After that, do everybody else. Make them funny, full of life and easy to tell apart, and they should look just as good running down the real street in the dark as they do on a plain background. They're done when fresh agents see them next to the teapot house and say the same artist made both.
 
 You have full freedom on how you do all of it. Send me your teapot house next to hers when it's there, then our two players, and don't wait for me in between.
+
+## 12. Mo, Monday December 21, 2026, about 9:00 PM (while watching the film of the Radio Tower waking up)
+
+> whats going o nwith the eyes and feet
+
+With a picture of the gull on the headphones and two arrows, one at its eye and one at its leg. What was wrong: the eye was three loose pieces with three black outlines, a blink turned it into boxes, and the legs were two pegs without feet. The gull and the cat get made new. What it means for everything: small things (eyes, nostrils, stitches) are painted on, never built from little pieces that each get their own outline. Feet hold on to what they stand on. Every film gets looked at full size, close up, frame by frame where something moves, before it goes to Mo.
