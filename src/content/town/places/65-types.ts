@@ -83,7 +83,7 @@ export const place: Place = {
           { line: 4, pick: 'value' },
         ],
       },
-      tell: ['The same plus sign twice. Look at what stands beside it.', 'Numbers add up. Writing joins end to end. One of each, and I stop.'],
+      tell: ['The same `+` twice. Look at what stands beside it.', 'Numbers add up. Writing joins end to end. One of each, and I stop.'],
       scrap: {
         code: 'cups = 5\nprint(cups + 2)\nroom = "5"\nprint("ROOM " + room + "B")',
         notes: ['Somebody dressed these numbers in the dark. Look who wears quotes and who does not.', 'Quotes off if it has to add up. Quotes on if it has to join a word.', 'hook = ___\nmonday = ___\ntuesday = ___'],
