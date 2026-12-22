@@ -4,11 +4,11 @@
  */
 import { sound } from '../audio'
 import { speech } from '../audio/speech'
-import { slicesOf, type BuildPlan } from '../content/build'
+import { slicesOf, type BuildPlan, type Night } from '../content/build'
 import { builds } from '../content/builds'
-import { hangUp } from '../content/python'
-import type { Json } from '../engine/types'
-import { linesOf, type Host } from '../stage/scene'
+import { before } from '../content/python'
+import type { DemoReport, Json } from '../engine/types'
+import { linesOf, meet, turnsOf, type Host } from '../stage/scene'
 import { Say, type Mouth, type SayOptions } from '../stage/say'
 import { Site } from '../stage/site'
 import type { Rect } from '../stage/plan'
@@ -61,9 +61,11 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
   const down = hangSign(g, null), voice = new Voice(g, thing, () => free(), () => quick), rest = (s: number): Promise<void> => g.wait(quick ? Math.min(s, 0.05) : s * pace)
   const level = (): number => g.book.level(b.id)
   let quick = false, on = true, pace = 1, count = 0
+  /** the program runs: what it does out there is what everybody should look at now, so the light goes back to it for as long as that takes */
+  let live = false, shine = 0
   // Each line comes in the moment the program prints it, and the program waits until it's done
   let told = 0
-  const act: Act = { rest, say: () => { if (on) voice.upto(++told) } }, starts = (lines: readonly string[]): void => { told = count = 0; pace = 1; voice.lay(lines) }
+  const act: Act = { rest, say: () => { if (on) voice.upto(++told) }, get quick() { return quick } }, starts = (lines: readonly string[]): void => { told = count = 0; pace = 1; voice.lay(lines) }
   if (level() < 2) w.light(i, 2, false) // whoever works here has a lamp hanging over it
   w.quiet(i); w.go({ k: 'stage', lot: i, climb: 0, lens: f => thing.lens(f) }, 1.05)
   sound.music('code', { lit: g.lit(), voices: g.voices() })
@@ -71,19 +73,19 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
   stage.el.classList.remove('away')
   // A program that never stops says the same thing over and over, faster and faster, and then nobody can follow it any more
   const heard = async (line: string, n: number): Promise<void> => { pace = 0.74 ** Math.max(0, ++count - MOST); if (count <= 26) await thing.line(line, n, act); else told++ }
-  const facing = (): 1 | -1 => (stage.owner.up && stage.listening ? -1 : 1), held = (): Rect[] => thing.keep().map(([p, side, up, low]) => around(w, p, side, up, low))
+  const facing = (): 1 | -1 => (stage.owner.up && stage.listening ? -1 : 1), held = (): { box: Rect; price?: number }[] => thing.keep().map(([p, side, up, low, price]) => ({ box: around(w, p, side, up, low), price })), never = (): Rect[] => held().filter(q => !q.price).map(q => q.box)
   // its words lie beside it, over everybody's head, and never on a face, a lamp, the order or the sign
   const free = (): Free => {
     const p = stage.plan, x1 = p.slip.x0 - p.u, area = (y1: number): Rect => ({ x0: p.front.x0, y0: p.u, x1, y1 })
-    return { within: [area(p.h * 0.6), area(p.h - p.u)], clear: () => ({ keep: [...stage.taken(), ...lamps(w, i), ...faces(w), ...held().slice(0, 1)], spare: held().slice(1).map(box => ({ box, price: 160 })) }) }
+    return { within: [area(p.h * 0.6), area(p.h - p.u)], clear: () => ({ keep: [...stage.taken(), ...lamps(w, i), ...faces(w), ...never()], spare: held().flatMap(({ box, price }) => (price ? [{ box, price }] : [])) }) }
   }
   const host: Host = {
-    board: { want() {}, got() {}, solid() {}, moth() {}, touch() {}, at: () => null, spot: () => w.project(thing.mouth()), heard, stands: screen => voice.stand(linesOf(screen)) },
+    board: { want() {}, got() {}, solid() {}, moth() {}, touch() {}, at: () => null, spot: () => w.project(thing.mouth()), heard, asked: async reply => { if (count <= 26) await thing.asked?.(reply, act) }, stands: screen => voice.stand(linesOf(screen)) },
     engine, notes: sound.notes, sound: (name, n) => sound.stage(name, n),
-    owner: () => mouthOf(w, owner), there: () => owner.there, glim: () => mouthOfGlim(w, stage.flame.size), lamps: () => lamps(w, i), others: () => faces(w, owner), names: () => names(w, i),
+    owner: () => mouthOf(w, owner), there: () => owner.there, glim: () => mouthOfGlim(w, stage.flame.size), lamps: () => lamps(w, i), others: () => [...faces(w, owner), ...never()], names: () => names(w, i),
     people: () => {
       // where her lantern hangs once she has turned to whoever talks, not where it swings right now
-      const o = owner.at, k = w.kid.group.position, to = facing(), lamp: V3 = [k.x + 0.97 * to, k.y + 1.25, k.z], things = held()
+      const o = owner.at, k = w.kid.group.position, to = facing(), lamp: V3 = [k.x + 0.97 * to, k.y + 1.25, k.z], things = held().map(q => q.box)
       return { owner: { face: faceOf(w, owner) }, you: around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2), lamp: around(w, lamp, 0.2, 0.08, 0.68), bodies: [around(w, [o.x, o.y + owner.tall * 0.8, o.z], 0.36, 0, owner.tall * 0.8), around(w, [k.x, k.y + 1.1, k.z], 0.36, 0, 1.1), ...things], things }
     },
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
@@ -91,11 +93,13 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
     sign: d => { w.haul(!d); return g.wait(0.72) },
     night: values => thing.night(values),
     said: lines => voice.stand(lines),
-    begin: async (fast, lines) => { quick = fast; starts(lines); await thing.begin(act) }, over: async () => { if (count > 26) voice.upto(told); await thing.end(act) },
-    perform: async (lines, fast) => { quick = fast; starts(lines); await perform(thing, lines, act) },
-    grown: () => { const n = level(); if (n > w.level(i)) { w.light(i, n); sound.play('floor') } },
+    begin: async (fast, lines) => { quick = fast; live = true; starts(lines); await thing.begin(act) }, over: async () => { if (count > 26) voice.upto(told); await thing.end(act); live = false },
+    perform: async (turns, fast) => { quick = fast; live = true; starts(turns.filter(t => typeof t === 'string')); await perform(thing, turns, act); live = false },
+    back: async turns => { quick = true; starts([]); if (thing.stays) await perform(thing, turns, act); else await thing.begin(act) },
+    grown: () => { const n = Math.min(4, level()); /* the last one is lit when the flame jumps up there, after the desk */ if (n > w.level(i)) { w.light(i, n); sound.play('floor') } },
   }
-  const talk = g.each(() => {
+  const talk = g.each(dt => {
+    shine = Math.max(0, Math.min(1, shine + (live ? dt : -dt) / 0.5)); w.ink.shared.uHush!.value *= 1 - 0.7 * shine * shine * (3 - 2 * shine)
     const up = stage.owner.up; w.body.face = facing(); owner.voice = speech.open('owner')
     if (up || stage.glim.up) voice.hide() // one after the other: whoever talks now has the paper, and it doesn't come back afterwards
     if (up) owner.pose = 'talk'; else if (owner.pose === 'talk') owner.pose = 'idle'
@@ -131,27 +135,28 @@ export function sites(g: Game): void {
     offs.push(g.spot({
       id: b.id, near: () => !shut && !!w.places[i]?.thing && (plays() ? here(0.1, 1.6) : here(0.2, 3)),
       at: () => w.out(l, 0.2, 2.05, 1.2),
-      get label() { const n = level(); return n >= 5 ? 'Change his program' : g.book.draft(b.id) ? 'Go on writing' : 'Write it' },
+      get label() { const n = level(); return n >= 5 ? 'Change the program' : g.book.draft(b.id) ? 'Go on writing' : 'Write it' },
       go: () => { if (!g.busy) { shut = true; void write(g, i, b) } },
     }), g.each(() => { if (shut && !g.busy && !here(0.2, plays() ? 1.7 : 3.1)) shut = false }))
     // afterwards it lives there. What it says is what the player's own program prints, run at this moment with what lies in the pans
-    let voice: Voice | null = null, busy = false
+    let voice: Voice | null = null, busy = false, soon = 0.5
     const now: Record<string, Json> = Object.fromEntries(Object.entries(b.given).map(([k, v]) => [k, v.tonight]))
     const speak = async (): Promise<void> => {
       const thing = w.places[i]?.thing, code = g.book.draft(b.id); if (!thing || !code || busy) return
       busy = true
       try {
-        const engine = await engineFor(b.id.replace('build-', '')), it = loose('python', code), ran = await engine.demo(it.mode, it.code, { setup: hangUp(now) })
-        voice ??= new Voice(g, thing, () => ({ along: true, within: { x0: 14, y0: 14, x1: innerWidth - 14, y1: innerHeight * 0.86 }, clear: () => ({ keep: [...faces(w), ...lamps(w, i), ...thing.keep().slice(0, 1).map(([p, side, up, low]) => around(w, p, side, up, low))], spare: names(w, i).map(box => ({ box, price: 260 })) }) }))
-        if (!ran.error) { const lines = linesOf(ran.out).slice(0, 6); let n = 0; voice.lay(lines); await perform(thing, lines, { rest: s => g.wait(s), say: () => { n++; if (!g.busy) voice!.upto(n) } }) }
+        const engine = await engineFor(b.id.replace('build-', '')), it = loose('python', code), run = (night: Night): Promise<DemoReport> => engine.demo(it.mode, it.code, { setup: before(night, now) }), ran = await run(await meet(b.talks, {}, run))
+        voice ??= new Voice(g, thing, () => ({ along: true, within: { x0: 14, y0: 14, x1: innerWidth - 14, y1: innerHeight * 0.86 }, clear: () => ({ keep: [...faces(w), ...lamps(w, i), ...thing.keep().filter(q => !q[4]).map(([p, side, up, low]) => around(w, p, side, up, low))], spare: names(w, i).map(box => ({ box, price: 260 })) }) }))
+        if (!ran.error) { const turns = turnsOf(ran).slice(0, 30); let n = 0; voice.lay(turns.filter(t => typeof t === 'string')); await perform(thing, turns, { rest: s => g.wait(s), say: () => { n++; if (!g.busy) voice!.upto(n) } }) }
         await g.wait(3.2)
       } finally { voice?.hide(); busy = false }
     }
     let was = false
     offs.push(() => voice?.gone(), g.each(() => {
-      if (g.busy || g.scene) { voice?.hide(); return }
+      if (g.busy || g.scene) { voice?.hide(); was = false; soon = w.level(i) < 5 ? 1.6 : 5.5; return } // (whoever comes back from the desk sees it live once more, after the light has gone through the street)
       const near = here(0, 5) && !!w.places[i]?.thing
-      if (near && !was && level() > 0) void g.wait(0.5).then(speak)
+      if (near && !was && level() > 0) void g.wait(soon).then(speak)
+      soon = 0.5
       if (!near) voice?.hide()
       was = near
     }))

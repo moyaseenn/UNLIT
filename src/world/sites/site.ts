@@ -1,6 +1,7 @@
 // A building site: the place at the end of a street whose big thing waits for a whole program. What it is made of, how it moves, and what the game may ask of it.
 // Every site is one file beside this one (docs/research/real/builds.md says how to make one). The game around it is src/game/site.ts, the wishes are in src/content/builds.
 import { Mesh, type Group } from 'three'
+import type { Turn } from '../../content/build'
 import type { Json } from '../../engine/types'
 import type { OwnerLook } from '../../content/town'
 import type { SetPiece } from '../island'
@@ -13,7 +14,10 @@ import type { Lot } from '../strip'
 import type { World } from '../world'
 
 /** What a thing needs from the game while a program runs: time that goes faster when somebody is in a hurry, and a place for its words */
-export interface Act { rest(seconds: number): Promise<void>; say(line: string): void }
+export interface Act { rest(seconds: number): Promise<void>; say(line: string): void; /** somebody is in a hurry, or only wants to see how it ends: nothing waits for the thing before it */ readonly quick?: boolean }
+
+/** A box round a place in the world: so far to both sides, up and down, in metres. price: words may lie on it when every other place is worse, and so much worse. Without one they never do */
+export type Kept = [at: V3, side: number, up: number, low: number, price?: number]
 
 /** What moves on a site. It belongs to the place and is asked once a picture. Everything in the place's own metres: x along the street, y up, z to the reader */
 export interface Thing {
@@ -29,15 +33,19 @@ export interface Thing {
   begin(o: Act): Promise<void>
   /** the program has printed this line, the n-th from 0: the thing does it now, and comes back when it's done */
   line(text: string, n: number, o: Act): Promise<void>
+  /** somebody says this to it while its program listens */
+  asked?(reply: string, o: Act): Promise<void>
   /** nothing more comes */
   end(o: Act): Promise<void>
+  /** what it did stands there afterwards, so it stands there again as soon as the other nights are over: stairs, and not words */
+  readonly stays?: boolean
   /** its words hang beside it in the picture now, or they are gone */
   speaks?(up: boolean): void
   /** where its words come out, in the world, and whose balloon they stand in */
   mouth(): V3
   readonly voice: 'owner' | 'moth' | 'glim' | 'none'
-  /** what no words may cover: a place in the world, so far to both sides, up and down, in metres */
-  keep(): [V3, number, number, number][]
+  /** what no words may cover while it's worth looking at */
+  keep(): Kept[]
   /** where its own light is: that's where the flame jumps when all of it is done */
   readonly top: V3
   /** what can be done with it in the street once it runs: the value it turns, what the key says, and where to stand for it */
@@ -47,9 +55,9 @@ export interface Thing {
   update(dt: number, at: { camera: World['camera']; clock: number; level: number; writing: boolean }): void
   dispose(): void
 }
-/** All lines one after the other, for an evening that is only shown and for the street */
-export async function perform(t: Thing, lines: readonly string[], o: Act): Promise<void> {
-  await t.begin(o); for (const [n, line] of lines.entries()) await t.line(line, n, o); await t.end(o)
+/** All of it one after the other, for an evening that is only shown and for the street */
+export async function perform(t: Thing, turns: readonly Turn[], o: Act): Promise<void> {
+  let n = 0; await t.begin(o); for (const q of turns) if (typeof q === 'string') await t.line(q, n++, o); else await t.asked?.(q.typed, o); await t.end(o)
 }
 export interface SiteDef {
   who: OwnerLook

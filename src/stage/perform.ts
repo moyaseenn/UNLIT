@@ -501,7 +501,7 @@ export class Performer {
           return
         }
         const before = m.screen.slice(0, m.screen.length - e.s.length)
-        if (this.board.heard) return this.hand(before, m.screen)
+        if (this.board.heard) { await this.hand(before, m.screen); if (e.k === 'ask') await this.board.asked?.(e.reply); return }
         await this.tell(before, e.s, fast ? 0 : ms)
         return
       }

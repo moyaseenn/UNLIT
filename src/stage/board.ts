@@ -22,6 +22,8 @@ export interface Board {
    * `stands`: everything printed so far is simply there, for stepping through by hand.
    */
   heard?(line: string, n: number): Promise<void>
+  /** and somebody has typed this into it. It comes back when they have said it */
+  asked?(reply: string): Promise<void>
   stands?(screen: string): void
   /** on the lower beam of the sign, right over this one: the flame's light falls on it from there. null when they don't hang under a sign */
   over?(row: number, col: number): { x: number; y: number } | null

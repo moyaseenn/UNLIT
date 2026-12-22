@@ -17,7 +17,7 @@ import { Lens, type Frame } from '../shot'
 import { FACADE, yawAt, type Lot } from '../strip'
 import type { World } from '../world'
 import { Scales } from './scales'
-import { heap, piece, type Act, type SiteDef, type Thing } from './site'
+import { heap, piece, type Act, type Kept, type SiteDef, type Thing } from './site'
 
 /** the cage: its middle, how wide it is inside, where the dome begins, how high that goes */
 const Z = -2.1, R = 2.62, DOME = 6.3, RISE = 2.85, DOOR = 41
@@ -76,7 +76,7 @@ function draw(k: Kit): void {
   for (const [i, [x, z, y]] of ([[-2.78, 0.6, 0.3], [-2.5, 0.72, 0.36], [-2.62, 0.5, 0.44]] as const).entries()) add('pillow-' + i, pillow([x, y, z], 40 * i)); for (let i = 0; i < 9; i++) add('biscuit', biscuit([2.62 + Math.sin(i * 2.4) * 0.13, 0.44 + i * 0.022, 0.62 + Math.cos(i * 2.4) * 0.13]))
   m.pieces(list, RULES)
   m.under(0, 0.0, Z, 6.6, 6.6); m.under(-2.62, 0, 0.62, 1.1, 1); m.under(2.62, 0, 0.62, 0.9, 0.8); m.under(0, 0.41, PIVOT[2], 1.7, 1.5); m.foot('moss', [-2.6, 0, Z + 1.72], [-1.2, 0, Z + 2.87]); m.foot('dirt', [1.2, 0, Z + 2.87], [2.6, 0, Z + 1.72])
-  k.lamp(0, 9.62, Z, 5.2, 1.3); k.lamp(-1.72, 4.62, 0.12, 4.2, 0.8); k.lamp(1.72, 4.62, 0.12, 4.2, 0.8); k.lamp(0, 5.5, 0.5, 4.6, 0)
+  k.lamp(0, 9.62, Z, 5.2, 1.3); k.lamp(-1.72, 4.62, 0.12, 4.2, 0.8); k.lamp(1.72, 4.62, 0.12, 4.2, 0.8); k.lamp(0, 4.9, 2.3, 5.4, 0)
   for (const s of [1, -1]) m.glow(1.72 * s, 4.62, 0.12, 0.42); m.glow(0, 9.62, Z, 0.8)
   k.n.veils.push(...m.veils)
   for (const q of [0, 6, 12]) { const a = angle(q) * DEG; const r = (RING + 0.05 + RIM) / 2; k.words(Math.sin(a) * r, PIVOT[1] - Math.cos(a) * r - 0.075, PIVOT[2] + 0.182, String(q), 0.15, { mat: 'plum', dark: 'cloth' }) }
@@ -135,9 +135,8 @@ class Admiral implements Thing {
     this.night({ biscuits: 3, hours: 8, rain: false }, true)
   }
   lens(f: Frame): Lens {
-    // the scales and the four corners of their swing fill the free part of the picture. Pure numbers, so it fits every screen
-    // the pans and the bird fill the free part of the picture. Pure numbers, so it fits every screen
-    const turn = -9 * DEG, m = Math.min(f.h * 0.15, (f.x1 - f.x0) / 4.3), far = new Lens([0, 0, 0], turn, f.w, f.h), d = far.f / m, side = ((f.x0 + f.x1) / 2 - 8 - f.w / 2) / m, up = PIVOT[1] + 1.55 - (f.h * 0.475) / m
+    // the pans, the bird and his words over his head fill the free part of the picture. Pure numbers, so it fits every screen
+    const turn = -9 * DEG, m = Math.min(f.h * 0.125, (f.x1 - f.x0) / 4.3), far = new Lens([0, 0, 0], turn, f.w, f.h), d = far.f / m, side = ((f.x0 + f.x1) / 2 - 8 - f.w / 2) / m, up = PIVOT[1] + 2.6 - (f.h * 0.485) / m
     return new Lens([-far.out[0] * d - far.right[0] * side, up, PIVOT[2] - far.out[1] * d - far.right[1] * side], turn, f.w, f.h)
   }
   night(values: Record<string, Json>, now = false): void {
@@ -155,7 +154,7 @@ class Admiral implements Thing {
   async end(): Promise<void> { this.bird.hush() }
   speaks(up: boolean): void { this.bird.aside = up }
   mouth(): V3 { return this.bird.mouth() }
-  keep(): [V3, number, number, number][] { const h = this.bird.mouth(); return [[h, 0.34, 0.3, 0.95], [this.dial(), 0.5, 0.35, 0.3]] }
+  keep(): Kept[] { const h = this.bird.mouth(); return [[h, 0.34, 0.3, 0.95], [this.dial(), 1.0, 0.5, 0.42]] }
   private get moving(): boolean { return this.air.length > 0 || this.there.some((n, s) => n !== this.want[s]) || Math.abs(this.scales.speed) > 0.05 }
   private out(p: V3): V3 { return this.w.out(this.l, ...p) }
   private dial(): V3 { return this.out([0, PIVOT[1] - 1.3, PIVOT[2] + 0.3]) }
