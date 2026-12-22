@@ -120,7 +120,7 @@ Light lightOn(Place a) {
       one *= ramp;
       // and it is a small orange fire: a warm pool on the wood right behind it, much less a step further on. Iron and brass get less of it, or they'd turn white
       // (for the board it always burns in front of it, also while it flies round the edge)
-      vec3 q = uFlame - uBoard.xyz * max(dot(uBoard.xyz, uFlame) + uBoard.w + .14, 0.) * on - W; float s = dot(q, q), pool = uBare * ramp * (a.shine > 1.5 ? 1. : 3.) / (1. + s * 5.); to = normalize(to * one + q * inversesqrt(s + 1e-4) * pool + 1e-4 * uKey); one += pool; o.fire = uBare * one / max(one + amt, .001);
+      vec3 q = uFlame - uBoard.xyz * max(dot(uBoard.xyz, uFlame) + uBoard.w + .14, 0.) * on - W; float s = dot(q, q), pool = uBare * ramp * (a.shine > 1.5 ? .7 : 3.) / (1. + s * 5.); to = normalize(to * one + q * inversesqrt(s + 1e-4) * pool + 1e-4 * uKey); one += pool; o.fire = uBare * one / max(one + amt, .001);
     }
     end = max(end, held); one *= i == 0 ? uBurns.x : uBurns.y; if (i == 0) o.calm = max(o.fire, uSoft * one / max(one + amt, .001));
     full += one; if (i == 0) one *= hand; lan += one; dir = mix(normalize(dir + uKey * .001), to, one / max(lan + amt, .001));
@@ -159,7 +159,7 @@ vec3 around(vec3 d, float lit) {
     return mix(night, vec3(.02) + vec3(.20, .17, .18) * smoothstep(-.27, .66, d.y), lit);
   #endif
 }
-/** The finished colour: paint a (as drawn, not linear) in the light o. o.calm: a flame that flies by is mirrored wide and weak, or white spots would flash up everywhere on its way, also right beside a face. ink: how much of the dot is a drawn line, rust: how much is worn. */
+/** The finished colour: paint a (as drawn, not linear) in the light o. o.calm: a flame close by is mirrored wide and weak, and iron next to it glows instead of turning white. Or white spots would flash up everywhere on its way, also right beside a face. ink: how much of the dot is a drawn line, rust: how much is worn. */
 vec3 finish(vec3 paint, inout Light o, Place a, float ink, float rust) {
   vec3 alb = lin(paint), N = a.N, V = a.V;
   alb = mix(mix(vec3(.257 * quiet(dot(alb, vec3(.25, .60, .15)) + .002)), alb, .16), alb, o.held); // without light there is hardly any colour, and pale and dark paints move closer together
@@ -170,7 +170,7 @@ vec3 finish(vec3 paint, inout Light o, Place a, float ink, float rust) {
   // metal: the darker its paint, the more it mirrors, a little lilac. That's why the white streak only shows on the dark patches. Rust and ink mirror nothing
   float bright = dot(alb, vec3(.3333)), dull = (1. - ink) * (1. - rust); vec3 mirror = (a.shine > 1.5 ? vec3(1., .78, .77) * (.045 + .36 * sat(1. - bright / .17)) : vec3(.038 * a.shine)) * dull;
   float f = 1. - sat(dot(N, V)), f2 = f * f; f *= f2 * f2; // everything mirrors more where we look along it instead of onto it
-  if (a.shine > .01) c += mirror * LAMP * o.hue * o.amt * foot * spot(a.Ns, V, o.dir, mix(a.tight, min(a.tight, 7.), o.calm)) + around(reflect(-V, a.Ns), max(o.lit, o.held * .5)) * (mirror + .2 * min(a.shine, 1.) * f * dull);
+  if (a.shine > .01) c += mirror * LAMP * o.hue * o.amt * foot * (a.shine > 1.5 ? mix(1., .3, o.calm) : 1.) * spot(a.Ns, V, o.dir, mix(a.tight, min(a.tight, 7.), o.calm)) + around(reflect(-V, a.Ns), max(o.lit, o.held * .5)) * (mirror + .2 * min(a.shine, 1.) * f * dull);
   // the cool light from behind the houses, pale lilac: we get it where we look along a thing that faces up, a step, a ledge, the upper edge of a log. It lies on the paint and never on a drawn line
   c += vec3(.80, .86, 1.30) * a.behind * mix(.04, .42, o.lit) * smoothstep(.018, .05, bright) * smoothstep(-.1, .3, R.y) * sat(-dot(R, uFront) * 1.6) * smoothstep(0., .3, N.y) * f * (1. - ink) * foot;
   return srgb(c);

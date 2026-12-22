@@ -293,7 +293,7 @@ export class Ink {
     const dt = Math.min(0.1, Math.max(0, time - this.was)); this.was = time; for (const f of this.before) f(dt, camera)
     this.gl.info.reset()
     this.shared.uTime!.value = sea.time = time; if (this.painted) this.swim(camera)
-    const boil = Math.floor(time * 2) % 5
+    const boil = this.painted ? 0 : Math.floor(time * 2) % 5 // (the old pen line is drawn anew twice a second. A painting stands still: what the pen still draws in it, a neighbour's sign or a wall, had a border of light that jumped between five shapes)
     this.shared.uBoil!.value = boil * 0.137
     if (!(this.shared.uKey!.value as Vector3).lengthSq()) this.face(1, 0) // (whoever draws a street says so before)
     this.shadows(town, s)
