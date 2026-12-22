@@ -244,6 +244,8 @@ export class Together {
 
   /** how far the lift of the opening is: it stands and waits, or it has gone up */
   private up: 'free' | 'held' | 'gone' = 'free'
+  /** it waits for one of us right now, so nobody pulls the lever yet */
+  get holds(): boolean { return this.up === 'held' }
   private patience = 0
   private two = 0
   /** In the opening the lift takes the two of us or nobody, so the moths come for both. Whoever doesn't come for half a minute is left behind, because nobody may get stuck. */

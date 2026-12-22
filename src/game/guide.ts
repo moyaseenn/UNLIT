@@ -80,9 +80,9 @@ export class Guide {
   /** somebody is on the way up in front of us */
   get climbs(): boolean { return !!this.going }
 
-  /** What we hear is a call from over there. It's over once we're there */
-  private loud = false
-  private shout(who: Folk, text: string): void { this.loud = true; this.talk.show(who, text) }
+  /** What we hear is a call from over there. It's over once we're there, or on the way up: whoever has jumped onto the first letters has understood it, and on the next jump their paper would lie over our head. How high we were when we heard it */
+  private loud = false; private heard = 0
+  private shout(who: Folk, text: string): void { this.loud = true; this.heard = this.g.world.body.y; this.talk.show(who, text) }
   /** Somebody beside us says something. */
   says(who: Folk, text: string, more?: number): void { this.loud = false; this.talk.show(who, text, more) }
 
@@ -136,7 +136,7 @@ export class Guide {
 
     // somebody else is talking to us, or we stand at a door already: then nobody shouts from over there, and no second key hangs over us
     const door = !!g.hints.box('door')?.width, other = !!this.talk.on && this.talk.on !== who
-    if (door && this.loud && this.talk.on === who) this.talk.hide()
+    if ((door || (b.on && b.y > this.heard + 0.9)) && this.loud && this.talk.on === who) this.talk.hide()
     if (!this.said && this.t > SHOUT && !other && !door) { this.said = true; if (call.say) this.shout(who, call.say) }
     // coming closer, or not?
     if (far < this.best - 0.25) { this.best = far; this.idle = 0; if (this.from - far > 4) { this.from = far; this.twice = false } } else this.idle += dt

@@ -24,6 +24,7 @@ import { Scrap } from '../world/scrap'
 import { World } from '../world/world'
 import { Scratch, type Book } from './book'
 import { coldOpen, firstName } from './cold-open'
+import { LastLamp } from './lift'
 import { sig } from './both'
 import { enter, nextClimb, steps } from './door'
 import { Doorstep } from './doorstep'
@@ -34,7 +35,7 @@ import { Hear } from './hear'
 import { Hints, type Taken } from './hint'
 import { Input } from './input'
 import { Kept } from './kept'
-import { faceOf, lamps, names } from './mouth'
+import { faces, lamps, names } from './mouth'
 import { Postcards } from './postcard'
 import { Together } from './together'
 
@@ -92,6 +93,10 @@ export class Game {
   readonly guide: Guide
   /** hello, thank you, and who is next */
   readonly doorstep: Doorstep
+  /** the lamp over the lift */
+  readonly last: LastLamp
+  /** what Enter does in a scene that waits for it */
+  onEnter: (() => void) | null = null
   readonly postcards: Postcards
   /** the papers on the first picture, while they hang there */
   rope: Rope | null = null
@@ -127,7 +132,7 @@ export class Game {
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
     this.hints = new Hints(document.body, p => this.world.project(p)); this.hints.taken = () => this.overhead()
     this.dark.className = 'veil'; this.dark.style.opacity = '0'; document.body.append(this.dark)
-    this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this); this.doorstep = new Doorstep(this); this.postcards = new Postcards(this); new Feel(this)
+    this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this); this.doorstep = new Doorstep(this); this.postcards = new Postcards(this); this.last = new LastLamp(this); new Feel(this)
     const size = (): void => { this.world.ink.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); this.world.camera.aspect = innerWidth / innerHeight }
     addEventListener('resize', size); size()
     // How finely it's drawn: like last time, or else a guess from the name of the card, and while the title is up it's measured (render/pace.ts). Pictures and films for looking at are always as fine as it gets
@@ -371,7 +376,7 @@ export class Game {
   /** What a key in the air gives way to: somebody's words (and all the way up over them, or it would be hauled through them), lamps, the names over the doors, and every face but ours (it hangs over that one). */
   private overhead(): Taken[] {
     const w = this.world, i = w.island.strip.lotAt(w.body.x).i, paper = paperAt(), map = document.querySelector('.map-key.in')?.getBoundingClientRect()
-    return [...(paper ? [{ ...paper, y0: Math.min(0, paper.y0), dear: true }] : []), ...(map ? [{ x0: map.left, y0: map.top, x1: map.right, y1: map.bottom, dear: true }] : []), ...lamps(w, i), ...[i - 1, i, i + 1].flatMap(n => names(w, n)), ...([0, 1, 2, 3] as const).flatMap(n => (n < w.level(i) ? w.answer(i, n).front ?? [] : [])), ...w.folk.filter(f => f.mesh.visible && Math.abs(f.along - w.body.x) < 9).map(f => ({ ...faceOf(w, f), dear: true }))]
+    return [...(paper ? [{ ...paper, y0: Math.min(0, paper.y0), dear: true }] : []), ...(map ? [{ x0: map.left, y0: map.top, x1: map.right, y1: map.bottom, dear: true }] : []), ...lamps(w, i), ...[i - 1, i, i + 1].flatMap(n => names(w, n)), ...([0, 1, 2, 3] as const).flatMap(n => (n < w.level(i) ? w.answer(i, n).front ?? [] : [])), ...faces(w).map(f => ({ ...f, dear: true }))]
   }
   /** A door without a program behind it says so. */
   private closed(): void {
@@ -387,6 +392,7 @@ export class Game {
     this.note()
   }
   private key(code: string): void {
+    if (this.onEnter && (code === 'Enter' || code === 'KeyE')) { this.onEnter(); return }
     if (this.scene || this.busy) return
     if (code === 'Enter' || code === 'KeyE') { const here = this.at(); if (here) void this.open(here.i, here.climb); else [...this.spots.values()].find(s => s.near())?.go() }
     if (code === 'KeyF') { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => undefined) }
