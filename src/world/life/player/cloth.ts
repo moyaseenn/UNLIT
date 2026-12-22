@@ -1,6 +1,6 @@
 // Cloth and everything else that hangs: points with weight, tied together. Gravity pulls, the air holds them back, the body is in their way, and the wool remembers a little how it was sewn.
 // Everything is measured from where the player stands: x along the street, y up, z towards us. So running is a wind that blows into your face (docs/pictures/alive/real-world/cloth-and-ropes.md).
-import { add, cross, dot, long, soft, sub, unit, type Bone, type V3 } from '../flesh'
+import { cross, dot, long, soft, sub, unit, type Bone, type V3 } from '../flesh'
 
 /** something round that cloth can't go through: a stick with this radius */
 export interface Solid { a: V3; b: V3; r: number }
@@ -19,27 +19,36 @@ export class Hanging {
   tie(i: number, j: number, least = 1): void { this.ties.push({ i, j, long: long(sub(this.p[i]!, this.p[j]!)), least }) }
   /** put everything where it belongs, without a past */
   calm(at: V3[]): void { at.forEach((x, i) => { this.p[i] = [...x]; this.q[i] = [...x] }); this.rest = 0 }
+  /** The points stay the same arrays and only get new numbers in them. Written with vectors that are made anew for every sum this was 4 MB of rubbish in every picture, and the biggest piece of work in it. */
   move(dt: number, home: V3[], air: Air, solids: Solid[]): void {
-    this.rest = Math.min(this.rest + dt, STEP * 5); const n = Math.floor(this.rest / STEP); if (!n) { home.forEach((h, i) => { if (this.hold[i]! >= 1) { this.p[i] = h; this.q[i] = h } }); return }
-    this.rest -= n * STEP; for (let i = 0; i < this.q.length; i++) this.q[i] = add(this.q[i]!, air.push, STEP)
+    const { p, q, hold, ties, drag, flag } = this, count = p.length, set = (to: V3, x: V3): void => { to[0] = x[0]; to[1] = x[1]; to[2] = x[2] }
+    this.rest = Math.min(this.rest + dt, STEP * 5); const n = Math.floor(this.rest / STEP); if (!n) { for (let i = 0; i < count; i++) if (hold[i]! >= 1) { set(p[i]!, home[i]!); set(q[i]!, home[i]!) } return }
+    this.rest -= n * STEP; for (let i = 0; i < count; i++) { const o = q[i]!; o[0] += air.push[0] * STEP; o[1] += air.push[1] * STEP; o[2] += air.push[2] * STEP }
+    const [wx, wy, wz] = air.wind, U = Math.sqrt(wx * wx + wy * wy), quick = flag ? 6.28 * Math.min(5.5, (0.45 * U) / flag) : 0, whip = 0.1 * flag * quick * quick * soft(1.6, 3.4, U), blow = U * this.flutter, floor = air.floor ?? -Infinity, round = solids.map(c => { const x = c.b[0] - c.a[0], y = c.b[1] - c.a[1], z = c.b[2] - c.a[2]; return { a: c.a, x, y, z, l: x * x + y * y + z * z, r: c.r } })
     for (let s = 0; s < n; s++) {
-      const t = air.time + s * STEP, U = Math.hypot(air.wind[0], air.wind[1]), quick = this.flag ? 6.28 * Math.min(5.5, (0.45 * U) / this.flag) : 0, whip = 0.1 * this.flag * quick * quick * soft(1.6, 3.4, U); this.beat = (this.beat + quick * STEP) % 6.2832
-      for (let i = 0; i < this.p.length; i++) {
-        const h = home[i]!, k = this.hold[i]!; if (k >= 1) { this.p[i] = h; this.q[i] = h; continue }
-        const p = this.p[i]!, q = this.q[i]!, v: V3 = [(p[0] - q[0]) / STEP, (p[1] - q[1]) / STEP, (p[2] - q[2]) / STEP], a: V3 = [this.drag * (air.wind[0] - v[0]), this.drag * (air.wind[1] - v[1]) - G, this.drag * (air.wind[2] - v[2])]
-        const blow = Math.hypot(air.wind[0], air.wind[1]) * this.flutter, w = Math.sin(t * 23 - p[1] * 13 + p[0] * 9) + 0.6 * Math.sin(t * 37 + p[1] * 21 + p[2] * 17); a[1] += blow * w * 0.6; a[2] += blow * w
-        if (whip) { const far = i / (this.p.length - 1), at = this.beat - far * Hanging.BEHIND; a[1] += whip * far * Math.sin(at); a[2] += whip * far * 0.55 * Math.cos(at) }
-        const next: V3 = [p[0] + (v[0] + a[0] * STEP) * STEP, p[1] + (v[1] + a[1] * STEP) * STEP, p[2] + (v[2] + a[2] * STEP) * STEP]; this.q[i] = p; this.p[i] = [next[0] + (h[0] - next[0]) * k, next[1] + (h[1] - next[1]) * k, next[2] + (h[2] - next[2]) * k]
+      const t = air.time + s * STEP; this.beat = (this.beat + quick * STEP) % 6.2832
+      for (let i = 0; i < count; i++) {
+        const h = home[i]!, k = hold[i]!, a = p[i]!, b = q[i]!; if (k >= 1) { set(a, h); set(b, h); continue }
+        const x = a[0], y = a[1], z = a[2], vx = (x - b[0]) / STEP, vy = (y - b[1]) / STEP, vz = (z - b[2]) / STEP, w = blow ? Math.sin(t * 23 - y * 13 + x * 9) + 0.6 * Math.sin(t * 37 + y * 21 + z * 17) : 0
+        let ay = drag * (wy - vy) - G + blow * w * 0.6, az = drag * (wz - vz) + blow * w; const ax = drag * (wx - vx)
+        if (whip) { const far = i / (count - 1), at = this.beat - far * Hanging.BEHIND; ay += whip * far * Math.sin(at); az += whip * far * 0.55 * Math.cos(at) }
+        const nx = x + (vx + ax * STEP) * STEP, ny = y + (vy + ay * STEP) * STEP, nz = z + (vz + az * STEP) * STEP; b[0] = x; b[1] = y; b[2] = z; a[0] = nx + (h[0] - nx) * k; a[1] = ny + (h[1] - ny) * k; a[2] = nz + (h[2] - nz) * k
       }
       for (let r = 0; r < 3; r++) {
-        for (const e of this.ties) { const a = this.p[e.i]!, b = this.p[e.j]!, d = sub(b, a), l = long(d) || 1e-6, goal = l > e.long ? e.long : Math.max(l, e.long * e.least); if (goal === l) continue; const ka = this.hold[e.i]! >= 1 ? 0 : 1, kb = this.hold[e.j]! >= 1 ? 0 : 1, all = ka + kb; if (!all) continue; const m = (l - goal) / l / all; if (ka) this.p[e.i] = add(a, d, m); if (kb) this.p[e.j] = add(b, d, -m) }
-        for (let i = 0; i < this.p.length; i++) { if (this.hold[i]! >= 1) continue; let p = this.p[i]!; for (const c of solids) p = out(p, c); if (air.floor !== undefined && p[1] < air.floor) p = [p[0], air.floor, p[2]]; this.p[i] = p }
+        for (const e of ties) {
+          const a = p[e.i]!, b = p[e.j]!, x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], l = Math.sqrt(x * x + y * y + z * z) || 1e-6, goal = l > e.long ? e.long : Math.max(l, e.long * e.least); if (goal === l) continue
+          const ka = hold[e.i]! >= 1 ? 0 : 1, kb = hold[e.j]! >= 1 ? 0 : 1; if (!(ka + kb)) continue; const m = (l - goal) / l / (ka + kb); if (ka) { a[0] += x * m; a[1] += y * m; a[2] += z * m } if (kb) { b[0] -= x * m; b[1] -= y * m; b[2] -= z * m }
+        }
+        for (let i = 0; i < count; i++) { if (hold[i]! >= 1) continue; const a = p[i]!; for (const c of round) out(a, c); if (a[1] < floor) a[1] = floor }
       }
     }
   }
 }
-function out(p: V3, c: Solid): V3 {
-  const d = sub(c.b, c.a), l = dot(d, d), t = l ? Math.min(1, Math.max(0, dot(sub(p, c.a), d) / l)) : 0, m = add(c.a, d, t), e = sub(p, m), far = long(e); return far >= c.r || far < 1e-6 ? p : add(m, e, c.r / far)
+interface Round { a: V3; x: number; y: number; z: number; l: number; r: number }
+/** a point that has got into something round comes out of it on the shortest way */
+function out(p: V3, c: Round): void {
+  const x = p[0] - c.a[0], y = p[1] - c.a[1], z = p[2] - c.a[2], t = c.l ? Math.min(1, Math.max(0, (x * c.x + y * c.y + z * c.z) / c.l)) : 0, ex = x - c.x * t, ey = y - c.y * t, ez = z - c.z * t, far2 = ex * ex + ey * ey + ez * ez; if (far2 >= c.r * c.r || far2 < 1e-12) return
+  const k = c.r / Math.sqrt(far2) - 1; p[0] += ex * k; p[1] += ey * k; p[2] += ez * k
 }
 
 /** The three directions of a place in a net of cloth: across, down, and out of it. As columns of a bone without a place */

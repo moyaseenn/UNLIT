@@ -215,7 +215,7 @@ export class Body {
 /** The soft dark a body leaves on the ground, in two brushed tones like the one under a house. Set its position (a hand's breadth over the ground is too much, a finger's is right) and its scale (half as wide and deep as it stands). */
 export function footOf(ink: Ink): Mesh {
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1]), 3)); g.setIndex([0, 2, 1, 0, 3, 2])
-  const m = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, side: DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { ...ink.shared, uOn: { value: 1 } },
+  const m = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, side: DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { ...ink.shared, uOn: { value: 1 } },
     blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
     vertexShader: `${HEAD}in vec3 position; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }`,
     fragmentShader: `${HEAD}in vec3 vP; uniform float uOn; uniform int uShow; layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
