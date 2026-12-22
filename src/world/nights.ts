@@ -92,7 +92,7 @@ export class NightBoards {
     if (!list.length) { this.going = true; return } // it's hauled up, and only then forgotten
     const fresh = this.going || !this.list.length, d = this.dots, a = list[0]!, wide = a.w / d; this.going = false; this.list = list
     // the same letters on all of them, so big that the longest words have some wood left beside them
-    const most = Math.max(...list.flatMap(n => n.lines.map(l => this.w.ink.glyphs.width(l, 'sign')))), size = Math.min(a.em, (a.w * 0.84) / most) / d
+    const most = Math.max(...list.flatMap(n => n.lines.map(l => this.w.ink.glyphs.width(l, 'sign')))), size = Math.min(a.em, (a.w * 0.9) / most) / d
     while (this.slats.length > list.length) { const s = this.slats.pop()!; clear(s.pin); s.pin.removeFromParent() }
     list.forEach((n, i) => {
       let s = this.slats[i]; if (!s) { s = new Slat(this.w, i); this.slats.push(s); this.group.add(s.pin); s.y = i && !fresh ? this.y(i - 1) : this.y(i); if (fresh) s.turn = n.state === 'pass' ? 1 : 0 }
@@ -114,8 +114,8 @@ export class NightBoards {
     })
     prop(this.w, this.hand, 68, RULES, put => {
       put('ring', 'brass', moved(lathe([[0.03, -0.09], [0.066, -0.075], [0.066, 0.075], [0.03, 0.09]], 10), shift([-x, 0, 0])))
-      put('point', 'brass', loaf(FACE, [[-x - 0.33, -0.035], [-x - 0.21, -0.035], [-x - 0.21, 0.035], [-x - 0.33, 0.035]], -0.02, 0.03, 0.01))
-      put('head', 'brass', loaf(FACE, [[-x - 0.23, -0.1], [-x - 0.05, 0], [-x - 0.23, 0.1]], -0.02, 0.03, 0.01))
+      put('point', 'brass', loaf(FACE, [[-x - 0.25, -0.032], [-x - 0.16, -0.032], [-x - 0.16, 0.032], [-x - 0.25, 0.032]], -0.02, 0.03, 0.01))
+      put('head', 'brass', loaf(FACE, [[-x - 0.18, -0.085], [-x - 0.04, 0], [-x - 0.18, 0.085]], -0.02, 0.03, 0.01))
     })
     this.group.traverse(o => { o.frustumCulled = false })
   }

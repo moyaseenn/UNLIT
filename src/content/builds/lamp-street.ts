@@ -1,11 +1,11 @@
 import type { Broken, BuildPlan, Run } from '../build'
 import { each } from '../judge.ts'
 
-/** Tonight at the organ: the numbers on its roll, how far they have to go up, and the highest stair there is. */
-type Evening = { tune: number[]; up: number; roof: number }
+/** Tonight at the organ: the numbers on its roll, how far they have to go up, and the rope no stair may pass. */
+type Evening = { tune: number[]; up: number; top: number }
 
 /** nothing is moved and everything fits, as long as nobody asks for that */
-const plain = (tunes: number[][]): Evening[] => tunes.map(tune => ({ tune, up: 0, roof: 12 }))
+const plain = (tunes: number[][]): Evening[] => tunes.map(tune => ({ tune, up: 0, top: 12 }))
 const lifted = (v: Evening): number[] => v.tune.map(n => (n ? n + v.up : 0))
 const highest = (v: Evening): number => Math.max(0, ...lifted(v))
 /** a rest keeps the stair before it */
@@ -31,7 +31,7 @@ const moved = `def moved(note):
 `
 const lift = `for note in tune:
     print(moved(note))`
-const top = `def highest(notes):
+const best = `def highest(notes):
     best = 0
     for note in notes:
         if moved(note) > best:
@@ -59,7 +59,7 @@ const lift2 = `for i in range(len(tune)):
     print(higher(tune[i]))`
 const fits2 = `def fits(notes):
     for note in notes:
-        if higher(note) > roof:
+        if higher(note) > top:
             return False
     return True
 
@@ -87,7 +87,7 @@ for note in tune:
     if note != 0:
         n = n + 1
 print(n)`
-const ask = `if highest(tune) > roof:
+const ask = `if highest(tune) > top:
     print(highest(tune))
 else:
     play(tune)`
@@ -106,7 +106,7 @@ export const build: BuildPlan = {
   given: {
     tune: { is: 'tonight', tonight: [3, 5, 0, 6, 7, 2], turns: [[1, 2, 3, 4, 5, 6], [3, 5, 0, 6, 7, 2], [4, 4, 0, 4, 0, 8], [6, 0, 0, 3, 5, 9]] },
     up: { is: 'how far up', tonight: 1, turns: [0, 1, 2, 3, 4] },
-    roof: { is: 'the highest stair', tonight: 9, turns: [6, 7, 8, 9, 10] },
+    top: { is: 'no stair above this', tonight: 9, turns: [6, 7, 8, 9, 10] },
   },
   arrive: 'Hear that? Nothing. It has not played since the light went.',
   slices: [
@@ -129,7 +129,7 @@ export const build: BuildPlan = {
         },
       ],
       help: [
-        'The tune 3, 5, 0, 6 comes out as four lines: 3, then 5, then 0, then 6. Nothing is left out. Tomorrow it is another list.',
+        'Tonight the list has six numbers, tomorrow it has four. What has to happen once for every one of them?',
         'You need a line that says a note, and it has to run once for each of them.',
         'First only one stair: `print(tune[0])`. Run it. Now think how all the others get their turn.',
       ],
@@ -159,14 +159,14 @@ export const build: BuildPlan = {
           says: 'Move the whole tune up to her. But the silence stays where it is.',
           job: 'Every note goes up by the number in `up`, and a 0 stays 0. A function of your own does the moving: it takes one note and hands the new one back.',
           test: async (run, code) => {
-            const bad = await climbs(run, [{ tune: [3, 5, 0, 6, 7, 2], up: 1, roof: 12 }, { tune: [4, 0, 6], up: 3, roof: 12 }, { tune: [2, 2, 0], up: 0, roof: 12 }], lifted)
+            const bad = await climbs(run, [{ tune: [3, 5, 0, 6, 7, 2], up: 1, top: 12 }, { tune: [4, 0, 6], up: 3, top: 12 }, { tune: [2, 2, 0], up: 0, top: 12 }], lifted)
             const own = [...code.matchAll(/^def\s+(\w+)\s*\(\s*\w+/gm)].some(m => (code.match(new RegExp(`\\b${m[1]}\\s*\\(`, 'g')) ?? []).length > 1)
             return bad ?? (own ? null : { night: {}, says: 'That sounds right. But no function of yours does the moving, and later you need it twice.' })
           },
         },
       ],
       help: [
-        'Up by 1: a 3 becomes 4, a 5 becomes 6, and a 0 stays 0. So there are two kinds of notes, and one of them is left alone.',
+        'Everything goes up by 1. What does a 3 become? And a 0? So how many kinds of notes are there?',
         'Write the function above everything else. It gets one note. If that is silence, it hands back 0. If not, it hands back more.',
         'Start with a function that hands back exactly what it got, and print what it hands back. When that runs, let it do its job.',
       ],
@@ -181,51 +181,51 @@ export const build: BuildPlan = {
       show: [{ tune: [4, 4, 0, 4, 0, 8], up: 2 }],
     },
     {
-      ask: 'It once wanted a stair above the roof. We found it in the harbour.',
+      ask: 'It once wanted a stair above the roofs. We found it in the harbour.',
       guess: {
-        night: { tune: [5, 8, 0, 3], up: 2, roof: 9 },
-        asks: '5, 8, 0 and 3, all up by 2, and the roof is at 9. What is the highest stair?',
+        night: { tune: [5, 8, 0, 3], up: 2, top: 9 },
+        asks: '5, 8, 0 and 3, all up by 2, and the rope hangs at 9. What is the highest stair?',
         want: ['10', 'ten'],
-        walk: 'The highest note is 8. Two more is 10, and the roof is at 9. So it does not fit.',
+        walk: 'The highest note is 8. Two more is 10, and the rope hangs at 9. So it does not fit.',
         came: r => (r.lines[0]?.match(/-?\d+/)?.[0]),
       },
       from: { step: '65-arithmetic/floor2', idea: 'one number kept aside, changed only when a better one comes' },
       wishes: [
         {
-          name: 'The roof',
-          says: 'If it wants to go above the roof, it should rather not start at all.',
-          job: 'When the highest note, moved up, is above the number in `roof`, no stair comes. One line instead: that highest number. A note exactly at `roof` still fits.',
+          name: 'The rope',
+          says: 'If it wants to go above the rope, it should rather not start at all.',
+          job: 'When the highest note, moved up, is above the number in `top`, no stair comes. One line instead: that highest number. A note exactly at `top` still fits.',
           test: run =>
-            each(run, [{ tune: [3, 5, 0, 6, 7, 2], up: 2, roof: 9 }, { tune: [3, 5, 0, 6, 7, 2], up: 3, roof: 9 }, { tune: [8, 1, 1, 1], up: 1, roof: 8 }, { tune: [1, 2, 6], up: 1, roof: 6 }, { tune: [6, 0, 6], up: 0, roof: 6 }], ({ lines }, v) => {
+            each(run, [{ tune: [3, 5, 0, 6, 7, 2], up: 2, top: 9 }, { tune: [3, 5, 0, 6, 7, 2], up: 3, top: 9 }, { tune: [8, 1, 1, 1], up: 1, top: 8 }, { tune: [1, 2, 6], up: 1, top: 6 }, { tune: [6, 0, 6], up: 0, top: 6 }], ({ lines }, v) => {
               const most = highest(v)
-              if (most <= v.roof) return lines.length < v.tune.length && `The highest one is ${most} and the roof is at ${v.roof}. That fits, so it should have played.`
-              if (lines.length > 1) return `The highest one is ${most}, above ${v.roof}. It put up stairs all the same.`
+              if (most <= v.top) return lines.length < v.tune.length && `The highest one is ${most} and the rope hangs at ${v.top}. That fits, so it should have played.`
+              if (lines.length > 1) return `The highest one is ${most}, above ${v.top}. It put up stairs all the same.`
               return number(lines[0]) !== most && `The highest one, moved up, is ${most}. It said "${(lines[0] ?? 'nothing').slice(0, 18)}".`
             }),
         },
       ],
       help: [
-        'The tune 3, 5, 2, up by 1. Go along with one finger: 4, that is the best so far. 6, better. 3, not better. So 6.',
+        'The tune is 3, 5, 2, up by 1. Go along it with one finger. Which number do you keep in your head, and when does it change?',
         'The highest one has to be known before the first stair moves. A second function can find it and hand it back. The playing can have a name too. Then you ask once.',
         'Write the function that finds the highest, and only print what it hands back. When that number is right, put the question around the playing.',
       ],
       answers: [
-        `${moved}\n${top}\n${plays(lift)}\n${ask}`,
+        `${moved}\n${best}\n${plays(lift)}\n${ask}`,
         `${moved2}\n${fits2}\n${plays(lift2)}\n${ask2}`,
       ],
       wrong: [
-        { code: `${moved}\n${top}\n${plays(lift)}\n${ask.replace('> roof', '>= roof')}`, wish: 3, slip: 'turns away a note exactly at the roof' },
-        { code: `${moved}\nfor note in tune:\n    if moved(note) > roof:\n        print(moved(note))\n    else:\n        print(moved(note))`, wish: 3, slip: 'asks at every note, so the first stairs are up before it finds out' },
-        { code: `${moved}\n${top.replace('if moved(note) > best:\n            best = moved(note)', 'if note > best:\n            best = note')}\n${plays(lift)}\n${ask}`, wish: 3, slip: 'looks for the highest note before it is moved' },
+        { code: `${moved}\n${best}\n${plays(lift)}\n${ask.replace('> top', '>= top')}`, wish: 3, slip: 'turns away a note exactly at the rope' },
+        { code: `${moved}\nfor note in tune:\n    if moved(note) > top:\n        print(moved(note))\n    else:\n        print(moved(note))`, wish: 3, slip: 'asks at every note, so the first stairs are up before it finds out' },
+        { code: `${moved}\n${best.replace('if moved(note) > best:\n            best = moved(note)', 'if note > best:\n            best = note')}\n${plays(lift)}\n${ask}`, wish: 3, slip: 'looks for the highest note before it is moved' },
         { code: `${moved}\ndef highest(notes):\n    best = 0\n    for note in notes:\n        best = moved(note)\n    return best\n\n${plays(lift)}\n${ask}`, wish: 3, slip: 'keeps every note, so in the end it has the last one and not the highest' },
       ],
       done: 'It said no. It has never said no before. Good.',
-      show: [{ tune: [6, 0, 0, 3, 5, 9], up: 3, roof: 9 }],
+      show: [{ tune: [6, 0, 0, 3, 5, 9], up: 3, top: 9 }],
     },
     {
       ask: 'Afterwards I want to know how many I climbed. Rests are not climbing.',
       guess: {
-        night: { tune: [5, 0, 3, 3, 0], up: 1, roof: 9 },
+        night: { tune: [5, 0, 3, 3, 0], up: 1, top: 9 },
         asks: 'This tune is 5, 0, 3, 3, 0. How many notes sound in it?',
         want: ['3', 'three'],
         walk: 'The 5 sounds, and both 3s. The two 0s are rests. That makes 3.',
@@ -238,7 +238,7 @@ export const build: BuildPlan = {
           says: 'And some nights there is no tune at all. It has to survive that too.',
           job: 'After the last note comes one more line: how many notes sounded. A 0 does not count. When `tune` is empty, `[]`, that line is the only one.',
           test: run =>
-            each(run, [{ tune: [3, 5, 0, 6, 7, 2], up: 1, roof: 9 }, { tune: [], up: 1, roof: 9 }, { tune: [0, 0, 4], up: 2, roof: 9 }, { tune: [5, 5, 5], up: 0, roof: 9 }], ({ lines }, v) => {
+            each(run, [{ tune: [3, 5, 0, 6, 7, 2], up: 1, top: 9 }, { tune: [], up: 1, top: 9 }, { tune: [0, 0, 4], up: 2, top: 9 }, { tune: [5, 5, 5], up: 0, top: 9 }], ({ lines }, v) => {
               const n = v.tune.filter(Boolean).length, all = v.tune.length + 1
               if (lines.length !== all) return `${v.tune.length ? `The tune has ${v.tune.length} notes` : 'The tune is empty'}. With the count that makes ${all === 1 ? '1 line' : `${all} lines`}, and ${lines.length} came.`
               return number(lines.at(-1)) !== n && `In ${row(v.tune)} there ${n === 1 ? 'is 1 that sounds' : `are ${n} that sound`}. The last line was "${lines.at(-1)!.slice(0, 18)}".`
@@ -246,18 +246,18 @@ export const build: BuildPlan = {
         },
       ],
       help: [
-        'The tune 5, 0, 3: one that sounds, a rest, one that sounds. So the last line is 2.',
+        'The tune is 5, 0, 3. What should the last line be? And at which notes does your count go up?',
         'It is a count that goes up only for some of the notes. A third function can do it. Its line comes after the playing, not in it.',
         'Let it count every note first and look where the number lands. Then leave out the rests.',
       ],
       answers: [
-        `${moved}\n${top}\n${count}\n${plays(`${lift}\nprint(sounding(tune))`)}\n${ask}`,
+        `${moved}\n${best}\n${count}\n${plays(`${lift}\nprint(sounding(tune))`)}\n${ask}`,
         `${moved2}\n${fits2}\n${plays(`${lift2}\n${tail2}`)}\n${ask2}`,
       ],
       wrong: [
-        { code: `${moved}\n${top}\n${plays(`${lift}\nprint(len(tune))`)}\n${ask}`, wish: 4, slip: 'counts the rests too' },
-        { code: `${moved}\n${top.replace('best = 0', 'best = moved(notes[0])')}\n${count}\n${plays(`${lift}\nprint(sounding(tune))`)}\n${ask}`, wish: 4, slip: 'looks at the first note of a tune that has none' },
-        { code: `${moved}\n${top}\n${count}\n${plays('for note in tune:\n    print(moved(note))\n    print(sounding(tune))')}\n${ask}`, wish: 4, slip: 'says the count after every single note' },
+        { code: `${moved}\n${best}\n${plays(`${lift}\nprint(len(tune))`)}\n${ask}`, wish: 4, slip: 'counts the rests too' },
+        { code: `${moved}\n${best.replace('best = 0', 'best = moved(notes[0])')}\n${count}\n${plays(`${lift}\nprint(sounding(tune))`)}\n${ask}`, wish: 4, slip: 'looks at the first note of a tune that has none' },
+        { code: `${moved}\n${best}\n${count}\n${plays('for note in tune:\n    print(moved(note))\n    print(sounding(tune))')}\n${ask}`, wish: 4, slip: 'says the count after every single note' },
       ],
       done: 'Five. My knees say eight, but five.',
     },
@@ -265,7 +265,7 @@ export const build: BuildPlan = {
   change: {
     ask: 'My aunt tried it and stepped on a rest. There is nothing under that.',
     guess: {
-      night: { tune: [4, 0, 0, 2], up: 1, roof: 9 },
+      night: { tune: [4, 0, 0, 2], up: 1, top: 9 },
       asks: 'Now a rest keeps the stair before it. 4, 0, 0, 2, up by 1. What comes out?',
       want: ['5 5 5 3', '5, 5, 5, 3', '5,5,5,3', '5, 5, 5 and 3', '5 5 5 and 3'],
       walk: 'The 4 becomes 5. Then two rests, so 5 and 5 again. The 2 becomes 3.',
@@ -277,26 +277,26 @@ export const build: BuildPlan = {
         name: 'No holes',
         says: 'She is fine. She is also very loud. From now on nobody falls into a rest.',
         job: 'A 0 comes out as the line before it once more, also when there are two in a row. At the very start nothing came before, so there a 0 stays 0. The rest stays as it is.',
-        test: run => climbs(run, [{ tune: [3, 5, 0, 6, 7, 2], up: 1, roof: 9 }, { tune: [4, 0, 0, 2], up: 2, roof: 9 }, { tune: [0, 3, 0], up: 1, roof: 9 }], held),
+        test: run => climbs(run, [{ tune: [3, 5, 0, 6, 7, 2], up: 1, top: 9 }, { tune: [4, 0, 0, 2], up: 2, top: 9 }, { tune: [0, 3, 0], up: 1, top: 9 }], held),
       },
     ],
     drops: [1, 2],
     help: [
       'Say 5, 0, 0, 3 out loud the new way: five, five, five, three. When you come to a 0, what do you have to remember?',
       'One name keeps the last stair that was up. It changes when a note sounds, and it does not change at a rest.',
-      'Start it with 0, before the loop. Then look: at which notes does it get a new value?',
+      'Start it with 0, before the loop. Then look: at which notes does it change?',
     ],
     answers: [
-      `${moved}\n${top}\n${count}\n${plays(`${hold}\nprint(sounding(tune))`)}\n${ask}`,
+      `${moved}\n${best}\n${count}\n${plays(`${hold}\nprint(sounding(tune))`)}\n${ask}`,
       `${moved2}\n${fits2}\n${plays(`${hold2}\n${tail2}`)}\n${ask2}`,
     ],
     wrong: [
-      { code: `${moved}\n${top}\n${count}\n${plays(`${hold.replace('last = moved(note)', 'last = note')}\nprint(sounding(tune))`)}\n${ask}`, wish: 5, slip: 'remembers the note before it was moved' },
-      { code: `${moved}\n${top}\n${count}\n${plays('for i in range(len(tune)):\n    if tune[i] == 0:\n        print(moved(tune[i - 1]))\n    else:\n        print(moved(tune[i]))\nprint(sounding(tune))')}\n${ask}`, wish: 5, slip: 'looks one place back in the tune, and after two rests there is only another rest' },
-      { code: `${moved}\n${top}\n${count}\n${plays('for note in tune:\n    last = 0\n    if note != 0:\n        last = moved(note)\n    print(last)\nprint(sounding(tune))')}\n${ask}`, wish: 5, slip: 'forgets again at every note, because it starts anew inside the loop' },
+      { code: `${moved}\n${best}\n${count}\n${plays(`${hold.replace('last = moved(note)', 'last = note')}\nprint(sounding(tune))`)}\n${ask}`, wish: 5, slip: 'remembers the note before it was moved' },
+      { code: `${moved}\n${best}\n${count}\n${plays('for i in range(len(tune)):\n    if tune[i] == 0:\n        print(moved(tune[i - 1]))\n    else:\n        print(moved(tune[i]))\nprint(sounding(tune))')}\n${ask}`, wish: 5, slip: 'looks one place back in the tune, and after two rests there is only another rest' },
+      { code: `${moved}\n${best}\n${count}\n${plays('for note in tune:\n    last = 0\n    if note != 0:\n        last = moved(note)\n    print(last)\nprint(sounding(tune))')}\n${ask}`, wish: 5, slip: 'forgets again at every note, because it starts anew inside the loop' },
     ],
     done: 'She went all the way up. She likes it there. She stays.',
-    show: [{ tune: [6, 0, 0, 3, 5, 9], up: 0, roof: 9 }],
+    show: [{ tune: [6, 0, 0, 3, 5, 9], up: 0, top: 9 }],
   },
   toy: 'The organ stands in Lamp Street with the stairs your program puts up, and you can climb them. Turn the roll to the next tune and hear it. On your sister\'s laptop it is her program that decides who falls into a rest.',
   sister: {

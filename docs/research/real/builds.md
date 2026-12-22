@@ -46,6 +46,23 @@ A build is a whole program on an empty page. The question was: **how do people r
 - Real projects have one big list of tests at the end. Ours answers after every run, with the first night that broke, because waiting is where beginners stop.
 - Nobody in a real course sees their homework living at the end of the street. That's the whole point of ours.
 
+## How a build is made (for whoever makes the next one)
+
+Four places, all named after the build. `build-65-2` stands at the end of the second street of CS 65, `build-66-1` after the first of CS 66.
+
+| what | where | the parrot as an example |
+|---|---|---|
+| the program: owner, wishes, hints, answers, wrong programs | `src/content/builds/<name>.ts` as `build: BuildPlan` (types in `src/content/build.ts`), one line in `builds/index.ts` | `quay.ts` |
+| the thing in the street | `src/world/sites/<id>.ts`, one line in `sites/index.ts` | `build-65-1.ts` |
+| its name on the map of skills | `src/content/skills/cs65.ts`, the street's `build` | |
+| the page about the real thing | `docs/research/real/` | `scales.md`, `parrot.md` |
+
+**A wish** has a `name` (12 letters at most, it's painted on a slat), what the owner `says` (16 words), the `job` for Glim to repeat, and a `test`, which runs the program on as many nights as it likes and gives back the first one that broke (`each(run, nights, (run, night) => ...)`). `guess` is asked before anything gets written, `from` names the house that had the idea, the first `help` is always a question, `bit` is a few lines nobody has shown in that shape yet, `show` are the nights the street sees when the piece is done. `change` is the owner's change of heart, `drops` the wishes it replaces.
+
+**A thing** (`Thing` in `src/world/sites/site.ts`) does what the program prints: `night(values)` hangs tonight's numbers on it, `begin` waits until everything lies still, `line(text, n)` does the n-th line and comes back when that's done, `end` closes. `o.rest(seconds)` is the only clock it may wait on, because that one goes faster when somebody is in a hurry. `lens` is the camera beside the board, `keep` what no words may cover, `speaks` tells it that its words hang next to it. Painted things that move are made with `piece` and `heap`.
+
+**Before it goes in:** `tools/words/builds.mts <id> --say` (every wish holds for all answers and breaks for all wrong ones, and all sentences are short enough), `tools/words/shown.mts <id>` (no program needs something new), `npx vitest run tests/builds.test.ts` (no sentence does either). Then play it with real keys from the empty page to the change of heart, once with a typo and once with a loop that never stops.
+
 ## How a checker can tell
 
 1. Somebody who has done only the houses before it starts typing within a minute, and never asks "what do I do now".

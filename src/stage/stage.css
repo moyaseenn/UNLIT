@@ -120,6 +120,8 @@
 .scrap .words { position: relative; font: 420 calc(var(--u) * 2.2)/1.34 "Unlit Hand", "Unlit Voice"; padding: 1.1em 1.3em 1em; }
 .scrap svg.sheet { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .scrap pre { margin: .3em 0 .6em; font: 640 calc(var(--u) * 2.35)/1.5 "Unlit Code", monospace; color: #2a1a4a; }
+.scrap.low .words { display: flex; gap: 1.8em; align-items: flex-start; }
+.scrap.low pre { margin: 0; flex: none; font-size: calc(var(--u) * 2.2); line-height: 1.34; }
 .scrap .by { position: absolute; right: 1.2em; bottom: .7em; font: 420 calc(var(--u) * 2.6)/1 "Unlit Hand"; color: #8a5a7a; }
 
 /* ---- talk ---- */

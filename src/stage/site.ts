@@ -47,13 +47,16 @@ const specFor = (b: BuildPlan): Spec => ({
 })
 
 /** What the player wrote in an earlier house, by its name in the town, for "you had this once before". */
-const houseOf = (step: string): string => places.get(step.split('/')[0]!)?.name ?? 'an earlier house'
+/** the Ferry Office, the Crane, but Lost Property */
+const houseOf = (step: string): string => { const name = places.get(step.split('/')[0]!)?.name; return !name ? 'an earlier house' : /^The /.test(name) ? `the ${name.slice(4)}` : /(Office|Tower|House|Boat|Bridge|Crane|Shop|Machine|Yard|Mill|Gate|Hall|Room|Station|School|Library|Market|Clock)$/.test(name) && !/['’]s? /.test(name) ? `the ${name}` : name }
 
 export class Site extends Desk {
   protected s: Scene
   /** which piece is being written, and whether all of it was done before */
   private n = 0
   private over = false
+  /** Glim has said something about an empty page. The first letter on it ends that */
+  private blank = false
   /** what each value is tonight, however far the player has turned it */
   private now: Record<string, Json>
   private picked = 0
@@ -325,7 +328,7 @@ export class Site extends Desk {
     host.keep(this.b.id, code)
     this.clean()
     if (stage.scrapUp) stage.scrap(null)
-    if (stage.glim.up) this.s.glimAgain()
+    if (this.blank && code.trim()) { this.blank = false; stage.glim.hide() } else if (stage.glim.up) this.s.glimAgain()
     if (!this.moments.length && !this.said) return
     this.moments = []
     this.said = null
@@ -341,6 +344,7 @@ export class Site extends Desk {
     if (!stage.editor.code.trim()) {
       await s.stoop()
       s.glim('An empty page. I like those. Nothing on them can be wrong.')
+      this.blank = true
       return false
     }
     this.busy = true

@@ -274,18 +274,24 @@ export class Stage {
     el.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p)
     el.firstElementChild!.setAttribute('class', 'sheet')
     this.el.append(el)
-    const { u, text } = this.plan
-    el.style.width = `${Math.min(text.x1 - text.x0, u * 46)}px`
+    const { u, text, front } = this.plan, most = (t: string): number => Math.max(0, ...t.split('\n').map(l => l.length))
+    // Beside a whole program it hangs right of what is written there. Too little room, and it lies wide and low over the pavement, under everybody's face
+    const room = text.x1 - text.x0 - (FACE.left + Math.max(24, most(this.editor.code)) * LETTER) * this.plan.code - u * 2, needs = Math.max(u * 30, most(o.code ?? '') * u * 1.45 + u * 6), low = this.big && room < needs
+    el.classList.toggle('low', low)
+    el.style.width = `${low ? front.x1 - front.x0 : Math.min(text.x1 - text.x0, u * 46, this.big ? room : Infinity)}px`
     el.style.right = `${this.plan.w - text.x1 + u}px`
     el.style.bottom = `${this.plan.h - text.y1 + u}px`
     el.firstElementChild!.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(o.note), 'tlr', Math.max(2, u * 0.34))
     el.style.transform = 'rotate(1.4deg)'
     // Where it would lie over the code, or over what is still to be written, it goes to the other side, over the pavement.
     const r = el.getBoundingClientRect(), rows = Math.max(this.need.lines, this.editor.code.split('\n').length), end = text.x0 + (FACE.left + this.need.cols * LETTER) * this.plan.code
-    if (r.top < text.y0 + rows * this.plan.row && r.left < end) { el.style.right = ''; el.style.left = `${this.plan.front.x0}px`; el.style.bottom = `${u * 1.5}px` }
+    if (low || (!this.big && r.top < text.y0 + rows * this.plan.row && r.left < end)) { el.style.right = ''; el.style.left = `${this.plan.front.x0}px`; el.style.bottom = `${u * 1.5}px` }
     el.animate([{ transform: 'translateX(60px) rotate(9deg)', opacity: 0 }, { transform: 'rotate(.2deg)', opacity: 1, offset: 0.7 }, { transform: 'rotate(1.4deg)' }], { duration: 300, easing: 'ease-out' })
     el.addEventListener('pointerdown', () => this.onScrap?.())
     this.scrapEl = el
+    // Who asked for a note reads the note. Words somebody said there before make room for it
+    const n = el.getBoundingClientRect()
+    for (const s of [this.glim, this.owner]) { const b = s.up ? s.el.getBoundingClientRect() : null; if (b && b.left < n.right && b.right > n.left && b.top < n.bottom && b.bottom > n.top) s.hide() }
   }
 
   get scrapUp(): boolean {
