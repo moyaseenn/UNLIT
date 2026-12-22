@@ -19,7 +19,7 @@ import type { V2, V3 } from './pen'
 import type { Put } from './prop'
 
 /** blank: its back. want: what should be there, dark. said: the letter, no light yet. lit: a flame burns in it. wrong: a letter that doesn't belong there */
-export type Look = 'blank' | 'want' | 'said' | 'lit' | 'wrong'
+export type Look = 'blank' | 'want' | 'said' | 'lit' | 'burns' | 'wrong'
 /** how far out from the wall the lanterns hang, and how deep they are */
 export const OUT = 0.99, DEEP = 0.3
 /** Where the front of the building is behind this spot, in metres from its wall, or null when there is only air. */
@@ -29,6 +29,7 @@ const WOOD = '#8d5a34 planks', BOLD = { wear: 0.6, lines: 0.6, ink: 1.6 }
 export const RULES: Record<string, Rule> = {
   post: [WOOD, BOLD], foot: [WOOD, BOLD], lip: ['#e8b06a planks', { wear: 0.3, lines: 0.4, ink: 1.2 }], slat: ['#a8622f planks', { wear: 0.5, lines: 0.5, ink: 1.5 }], batten: ['dark planks', { ink: 1.2 }], case: ['#4a2c1e board', { wear: 0.4, lines: 0.5, ink: 1.4 }],
   dim: ['#9a9db0 plain', { ink: 0.6 }], dark: ['#2b3150 plain', { ink: 0.6 }], glow: ['glass skin', { lines: 0, ink: 0.6 }], glowMint: ['lampMint skin', { lines: 0, ink: 0.6 }],
+  burns: ['glass skin', { lines: 0, ink: 0.6, far: 2.4 }], burnsMint: ['lampMint skin', { lines: 0, ink: 0.6, far: 2.4 }], // so small that the letter hides its bright middle: the light fills all of it
   iron: ['iron metal', { ink: 1.2 }], nail: ['iron metal', { ink: 0.8 }], chain: ['steel metal', { ink: 1 }], rope: ['hemp rope', { ink: 1.1 }],
 }
 const rect = (x0: number, y0: number, x1: number, y1: number): V2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
@@ -42,7 +43,7 @@ export function lantern(put: Put, w: number, h: number, look: Look, key = '', at
   if (look === 'blank') { // two battens on its back, turned to us (the box itself is not turned here: whoever hangs it does that)
     for (const s of [-1, 1]) put('batten' + key + s, 'batten', moved(wood([[s * x * 0.52, -y * 0.86, -D - 0.02], [s * x * 0.52, y * 0.86, -D - 0.02]], Math.min(0.12, w * 0.16), 0.045, [0, 0, -1], { seed: key + s, n: 1, m: 1, edge: 0.012, chip: 0.01 }), to))
   }
-  const a = x - b * 0.7, c = y - b * 0.7; put('pane' + key, look === 'lit' ? (mint ? 'glowMint' : 'glow') : look === 'want' ? 'dark' : 'dim', moved(loaf(FACE, rect(-a, -c, a, c), D - 0.07, D - 0.035, 0.008), to))
+  const a = x - b * 0.7, c = y - b * 0.7; put('pane' + key, look === 'lit' ? (mint ? 'glowMint' : 'glow') : look === 'burns' ? (mint ? 'burnsMint' : 'burns') : look === 'want' ? 'dark' : 'dim', moved(loaf(FACE, rect(-a, -c, a, c), D - 0.07, D - 0.035, 0.008), to))
   for (const s of [-1, 1]) {
     put('slat' + key + 'v' + s, 'slat', moved(wood([[s * (x - b / 2), -y + b, D - 0.045], [s * (x - b / 2), y - b, D - 0.045]], b, 0.09, [0, 0, 1], { seed: key + 'v' + s, n: 1, m: 1, edge: e, crooked: 0.003, open: true }), to))
     put('slat' + key + 'h' + s, 'slat', moved(wood([[-x, s * (y - b / 2), D - 0.045], [x, s * (y - b / 2), D - 0.045]], b, 0.1, [0, 0, 1], { seed: key + 'h' + s, n: 1, m: 1, edge: e, crooked: 0.003, chip: 0.006 }), to))
