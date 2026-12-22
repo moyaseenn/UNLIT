@@ -22,7 +22,7 @@ export class Parrot {
   /** 0 thin, 1 twenty biscuits */
   fat = 0; feels: Feels = 'calm'
   private clock = 0; private look: [number, number, number] = [0, 0, 0]; private from: [number, number, number] = [0, 0, 0]; private to: [number, number, number] = [0, 0, 0]; private since = 9; private holds = 0; private eye: 1 | -1 = 1
-  private open = 0; private shaken = 9; private spread = 0; private wide = 0; private aim: V3 | null = null; private aimed = 0; private words: { at: number; beats: number[] } | null = null; private lean = 0; private low = 0; private blink = 2; private place: Bone = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]; private head = new Vector3(); private belly = 0; private dice = 7
+  private open = 0; private shaken = 9; private spread = 0; private wide = 0; private aim: V3 | null = null; private aimed = 0; private words: { at: number; beats: number[] } | null = null; private lean = 0; private low = 0; private blink = 2; private place: Bone = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]; private head = new Vector3(); private round = new Vector3(); private belly = 0; private dice = 7
   constructor(ink: Ink, private zone: number) {
     this.body = new Body(ink, parrotShape(parrotPaper, wingPaper).geometry(), { bones: BONES, number: 184, sheet: sheetOf('parrot', [196, 142, 60]), again: AGAIN, black: BLACK, dial: 0.34, frontal: true }); this.mesh = this.body.mesh
   }
@@ -39,6 +39,8 @@ export class Parrot {
   listenTo(at: V3 | null): void { this.aim = at; this.aimed = at ? 1e9 : 0; this.holds = 0 }
   /** His words hang in the air on his left, where the picture has room for them. As long as they do, he turns his beak that way and looks at everything with the other eye, so they never lie across his face */
   aside = false
+  /** the middle of his head, in the world, and how far it is from there to his feathers */
+  face(): { at: V3; r: number } { return { at: [this.round.x, this.round.y, this.round.z], r: 0.21 * TALL } }
   /** the end of his beak, in the world */
   mouth(): V3 { return [this.head.x, this.head.y, this.head.z] }
   /** which way his head has to turn so that one of his eyes looks at this point */
@@ -66,7 +68,7 @@ export class Parrot {
     // the eye: it blinks with a pale skin every few seconds, and the pupil jumps small and big when something happens
     this.blink -= dt; if (this.blink < -0.11) this.blink = 3 + this.roll() * 4; const pulse = t - this.wide < 1.3 && !cross ? (Math.sin((t - this.wide) * 9) > 0 ? EYE.wide : EYE.pin) : -1
     this.body.pick(0, this.blink < 0 ? EYE.film : this.low > 0.4 ? EYE.wide : pulse >= 0 && this.feels !== 'bored' ? pulse : EYE[this.feels])
-    const all = bonesOf(pose, o.tip).map(b => chain(seat, b)); this.body.pose(all); this.head.set(...put(all[B.jaw]!, [0.36 * TALL, 0.7 * TALL, 0]))
+    const all = bonesOf(pose, o.tip).map(b => chain(seat, b)); this.body.pose(all); this.head.set(...put(all[B.jaw]!, [0.36 * TALL, 0.7 * TALL, 0])); this.round.set(...put(all[B.upper]!, [HEAD[0] * TALL, HEAD[1] * TALL, 0]))
     this.body.light({ at: MID.set(...put(seat, [0, 0.55, 0])), time: o.clock, zone: this.zone, camera: o.camera })
   }
   dispose(): void { this.body.dispose() }

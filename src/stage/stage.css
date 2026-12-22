@@ -151,6 +151,7 @@
 .nights[hidden] { display: none; }
 .nights { position: absolute; z-index: 3; pointer-events: auto; }
 .night { all: unset; box-sizing: border-box; display: block; width: 100%; margin-bottom: .34em; padding: .4em .3em; font: 400 1.18em/1.1 "Unlit Sign", serif; text-align: center; text-wrap: balance; color: transparent; cursor: pointer; }
+.night[hidden] { display: none; }
 .night.shut { cursor: default; }
 .nights.goals { font-size: .92em; }
 

@@ -48,6 +48,8 @@ export interface Thing {
   /** where its words come out, in the world, and whose balloon they stand in */
   mouth(): V3
   readonly voice: 'owner' | 'moth' | 'glim' | 'none'
+  /** the round of its face, when it has one that sticks out: its words hang on the side it looks to, and their tongue comes from there and never over its eyes */
+  face?(): { at: V3; r: number }
   /** its mouth is low and its face is above it: its words hang under its chin, only so many lines at once, or their tongue would run across the whole face */
   readonly low?: number
   /** what no words may cover while it's worth looking at */
