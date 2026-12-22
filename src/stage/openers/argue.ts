@@ -5,7 +5,6 @@
 import type { Opener } from '../../content/town'
 import { shapeOf } from '../../world/shape'
 import { literal } from '../given'
-import { readingTime } from '../say'
 import type { Scene } from '../scene'
 import { toMoments } from '../script'
 import { openFrame } from '../spec'
@@ -56,7 +55,7 @@ export async function argue(s: Scene, o: Argue): Promise<boolean> {
   }
   stage.flame.mood = 'proud'
   s.owner(o.why)
-  await s.rest(readingTime(o.why) + 700)
+  await s.stay()
   e.lock(false)
   stage.owner.hide()
   host.board.got(null)

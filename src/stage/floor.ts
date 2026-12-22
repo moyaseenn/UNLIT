@@ -37,6 +37,7 @@ export class Floor extends Desk {
   /** Git only: the folder every run starts with */
   private folder: RepoView | undefined
   private history: string[] = []
+  private won = false
 
   constructor(stage: Stage, host: Host, spec: Spec) {
     super()
@@ -60,7 +61,8 @@ export class Floor extends Desk {
       await this.write(well)
       return 'lit'
     } catch (e) {
-      if (e instanceof Left) return 'left'
+      // Somebody who walks off while the owner still talks has lit it all the same.
+      if (e instanceof Left) return this.won ? 'lit' : 'left'
       throw e
     } finally {
       clearInterval(this.flip)
@@ -94,12 +96,10 @@ export class Floor extends Desk {
     await this.unfold(spec.folder)
     await s.arrive()
     const well = await playOpener(s, o)
-    if (spec.tell[1]) {
-      s.glim(spec.tell[1], 'down')
-      stage.prompt([{ key: 'Enter', label: 'Go on', run: () => s.hurry() }])
-      await s.rest(readingTime(spec.tell[1]) + 1200)
-    }
-    stage.prompt([])
+    // The other games have said why themselves, and waited for you there.
+    if (spec.tell[1]) s.glim(spec.tell[1], 'down')
+    if (spec.tell[1] || !('why' in o)) await s.stay()
+    host.board.got(null)
     stage.glim.hide()
     stage.glim.el.hidden = true // at once: the next program is longer and already on its way
     stage.code.classList.remove('fixed')
@@ -154,6 +154,7 @@ export class Floor extends Desk {
     if (!well && spec.scrap) this.help()
     if (!spec.opener && spec.tell[0]) s.glim(spec.tell[0], 'down')
     e.focus(!spec.holes)
+    e.settle()
     this.prompts()
     for (;;) {
       await s.until(new Promise<void>(done => (this.go = done)))
@@ -355,9 +356,10 @@ export class Floor extends Desk {
     host.sound('lit')
     stage.flame.mood = 'proud'
     stage.flame.burst(stage.flame.x, stage.flame.y - 20, 18, 220)
-    stage.prompt([{ key: 'Enter', label: 'Climb it', run: () => this.s.hurry() }])
+    this.won = true
+    host.lit?.()
     this.s.owner(spec.done)
-    await this.s.rest(readingTime(spec.done) + 900)
+    await this.s.stay('Climb it')
   }
 
   /** Every window shut again but the first two, or everybody back in the queue. */
