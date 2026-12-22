@@ -509,7 +509,7 @@ export class World {
 
     this.aim(dt); this.rigging(dt)
     // the flame sits in the lantern or is out on the code: from here on `light` is where it is
-    this.glim.update(dt, { camera: this.camera, lamp: wickOf(k.lamp, this.lamp), board: this.easel && BOARD.set(...this.easel.at), wide: ink.width, high: ink.height, goes: Math.sign(body.vx) * Math.min(1, Math.abs(body.vx) / 3) }); k.light.copy(this.glim.light); k.pane = this.glim.pane
+    this.glim.update(dt, { camera: this.camera, lamp: wickOf(k.lamp, this.lamp), board: this.easel && BOARD.set(...this.easel.at), wide: ink.width, high: ink.height, goes: Math.sign(body.vx) * Math.min(1, Math.abs(body.vx) / 3), see: this.heed() }); k.light.copy(this.glim.light); k.pane = this.glim.pane
     this.comets.update(dt, this.camera)
     this.boats?.update(dt)
     this.lights()
@@ -613,6 +613,11 @@ export class World {
     if (o.pose !== 'talk') o.pose = level === 5 ? (near ? 'wave' : 'work') : near ? (this.shot.k === 'stage' ? 'point' : 'beckon') : 'cold'
     o.look = shown ? SHOWN.set(...this.out(l, (b.x0 + b.x1) / 2, (b.from.y + b.to.y) / 2, 1)) : near ? this.kid.light : null
   }
+  /** What our flame looks at while it rides in the lantern: a moth right at its glass, or whoever talks to her. */
+  private heed(): Vector3 | null {
+    const p = this.kid.light, m = this.moths.nearest(p), s = this.shot; if (m && m.far < 0.5) return SEEN.set(m.moth.x, m.moth.y, m.moth.z)
+    const o = s.k === 'stage' && !s.lens ? this.places[s.lot]?.owner : null; return o ? SEEN.copy(o.at).setY(o.at.y + o.tall * 0.9) : null
+  }
   /** Where the small moths gather: at the flame. While somebody reads they stay behind her, close to the wall, or they'd fly right through the code. */
   private gather(dt: number): Vector3 {
     const s = this.shot, m = this.swarm
@@ -675,4 +680,4 @@ export class World {
 const BEHIND = 1.25
 const RAY = new Raycaster(), GONE = 2.4
 const P0 = new Vector3(), P1 = new Vector3(), RIGHT = new Vector3(), OUT = new Vector3(), UP = new Vector3(0, 1, 0), HEAD = new Vector3()
-const LEFT = new Vector3(), TOP = new Vector3(), BACK = new Vector3(), FEET = new Vector3(), SHOWN = new Vector3()
+const LEFT = new Vector3(), TOP = new Vector3(), BACK = new Vector3(), FEET = new Vector3(), SHOWN = new Vector3(), SEEN = new Vector3()

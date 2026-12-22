@@ -53,6 +53,18 @@ interface Leg {
   life: number
 }
 
+/** The line under the words burns like a fuse: from here to there, just as fast all the way. */
+interface Fuse {
+  x0: number
+  x1: number
+  y: number
+  t: number
+  life: number
+  /** how thick the stroke is that it leaves behind */
+  thick: number
+  done: () => void
+}
+
 export class Flame {
   readonly canvas = document.createElement('canvas')
   private c: CanvasRenderingContext2D
@@ -65,6 +77,7 @@ export class Flame {
   private want = false
   private legs: Leg[] = []
   private arrived: (() => void) | null = null
+  private fuse: Fuse | null = null
   private editor: Editor | null = null
   /** how many dots are free on its right before the first letter begins: its hands stay on its side */
   private room = 1e3
@@ -123,6 +136,7 @@ export class Flame {
   /** Out on the page, or home into the lantern. */
   show(on: boolean): void {
     this.want = on
+    if (!on) this.snuff()
     this.tell()
   }
 
@@ -167,6 +181,36 @@ export class Flame {
     this.lookAt = { x, y }
   }
 
+  /**
+   * It sends a spark along under the words, as along a fuse, and stays where it is. Where the spark has been, the stroke
+   * under the line glows. Resolves at the end of the line.
+   */
+  burn(x0: number, x1: number, y: number, ms: number, thick: number): Promise<void> {
+    this.snuff()
+    if (ms < 24 || this.still) return Promise.resolve()
+    return new Promise(done => {
+      this.fuse = { x0, x1, y, t: 0, life: ms / 1000, thick, done }
+      this.char(x0)
+    })
+  }
+
+  /** The spark goes out, and whoever waits for it goes on. */
+  private snuff(): void {
+    const f = this.fuse
+    this.fuse = null
+    errand.spark = null
+    this.char(null)
+    f?.done()
+  }
+
+  /** The chalk under the line is only there as far as the spark has come. null: all of it. */
+  private char(x: number | null): void {
+    const chalk = this.editor?.view.scrollDOM.querySelector<SVGElement>('.chalk')
+    if (!chalk) return
+    const b = chalk.getBoundingClientRect()
+    chalk.style.clipPath = x === null ? '' : `inset(-60px ${(b.right - x).toFixed(1)}px -60px -60px)`
+  }
+
   /** Whatever way it was on ends here. */
   private halt(): void {
     this.legs = []
@@ -181,6 +225,7 @@ export class Flame {
    */
   go(x: number, y: number, ms: number, low = 1): Promise<void> {
     this.halt()
+    if (!Number.isFinite(x + y)) return Promise.resolve() // no such place: it stays, and the light of the whole street with it
     this.lookAt = { x, y }
     this.room = this.free(x, y, low)
     if (ms < 24 || Math.hypot(x - this.x, y - this.y) < 1) {
@@ -300,7 +345,7 @@ export class Flame {
 
   private tell(): void {
     const l = this.lookAt, y = this.y - this.high * 0.35, dx = l ? l.x - this.x : 0, dy = l ? l.y - y : 0, d = Math.max(this.high * 0.8, Math.hypot(dx, dy))
-    Object.assign(errand, { out: this.want, x: this.x, y: this.y, high: this.high, mood: this.mood, speed: this.speed, room: this.room, flat: this.low < 0.5 ? 1 : 0 })
+    Object.assign(errand, { out: this.want, x: this.x, y: this.y, high: this.high, mood: this.mood, speed: this.speed, room: this.room })
     errand.look = [dx / d, -dy / d]
     errand.talk = this.words > 0 ? Math.abs(Math.sin(this.words * 17) * Math.sin(this.words * 7.3 + 1)) : 0
   }
@@ -308,7 +353,8 @@ export class Flame {
   private step(real: number): void {
     const dt = real * this.speed
     this.words = Math.max(0, this.words - real)
-    this.grown += (Math.min(this.low, this.small ? 0.68 : 1) - this.grown) * Math.min(1, real * 14)
+    const ducks = this.mood === 'wrong' || this.mood === 'sad' // (then it's low by itself, and has to be seen all the more)
+    this.grown += (Math.min(this.low, this.small && !ducks ? 0.68 : 1) - this.grown) * Math.min(1, real * 14)
     for (let rest = dt; rest > 0 && this.legs.length; ) {
       const l = this.legs[0]!
       const takes = Math.min(rest, l.life * (1 - l.t))
@@ -330,6 +376,18 @@ export class Flame {
       if (t < 1) break
       this.legs.shift()
       if (!this.legs.length) this.halt()
+    }
+    const f = this.fuse
+    if (f) {
+      f.t = Math.min(1, f.t + dt / f.life)
+      const x = mix(f.x0, f.x1, f.t)
+      errand.spark = { x, y: f.y }
+      this.lookAt = { x, y: f.y - this.size * 0.4 }
+      this.char(x)
+      if (f.t >= 1) {
+        this.burst(x, f.y, 5, 70)
+        this.snuff()
+      }
     }
     this.tell()
     if (this.waiting.length && (errand.there || this.speed > 8)) this.landed()
@@ -372,6 +430,22 @@ export class Flame {
       c.closePath()
       c.fill()
       c.restore()
+    }
+    // The stroke behind the spark is still hot: nearly white right behind it, then gold, and further back it is only chalk again.
+    const f = this.fuse
+    if (f) {
+      const x = mix(f.x0, f.x1, f.t), from = Math.max(f.x0, x - this.size * 3.2), hot = c.createLinearGradient(from, 0, x, 0)
+      hot.addColorStop(0, 'rgba(255, 190, 70, 0)')
+      hot.addColorStop(0.55, 'rgba(255, 202, 84, .85)')
+      hot.addColorStop(1, '#fff6d6')
+      c.fillStyle = hot
+      c.beginPath()
+      c.moveTo(from, f.y - f.thick * 0.2)
+      c.lineTo(x, f.y - f.thick * 0.55)
+      c.lineTo(x, f.y + f.thick * 0.55)
+      c.lineTo(from, f.y + f.thick * 0.2)
+      c.closePath()
+      c.fill()
     }
     // What it carries is thrown: just as fast sideways all the way, up and down under gravity. Bare letters, with the dark line everything here has.
     for (const p of this.parcels) {
