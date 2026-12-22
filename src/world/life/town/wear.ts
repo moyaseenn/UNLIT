@@ -6,6 +6,7 @@ import { HIGH } from './head'
 import type { Features } from './looks'
 
 export type Cut = 'bodice' | 'coat' | 'jacket' | 'sweater' | 'shirt' | 'bib'
+export type Pocket = 'sweets' | 'spoons' | 'scissors' | 'brushes' | 'carrots' | 'cloth' | 'spanner' | 'letters'
 export type Weave = 'plain' | 'stripes' | 'checks' | 'dots' | 'flowers' | 'quilt' | 'knit'
 export interface Wear {
   build: Build
@@ -15,7 +16,7 @@ export interface Wear {
   hem: number; flare: number; deep: number; folds: number; /** where they start round the body, so nobody has the same */ way: number
   sleeve: 'plain' | 'puff' | 'rolled' | 'wide'
   neck: 'scarf' | 'big' | 'collar' | 'shawl' | 'roll' | 'kerchief'
-  apron?: 'bib' | 'half'; bag?: boolean; tools?: boolean; /** headphones round the neck */ phones?: boolean
+  apron?: 'bib' | 'half'; /** what sticks out of its pocket */ pocket: Pocket; bag?: boolean; tools?: boolean; /** headphones round the neck */ phones?: boolean
   weave: Weave; weave2: Weave; buttons: 0 | 1 | 2; patch?: boolean
   shoe: 'boot' | 'clog' | 'shoe'
   /** colours, by their names in people.ts (DYES): what's on top, below, what trims it, the scarf, the shoes, the buttons */
@@ -39,13 +40,13 @@ export function wearOf(look: OwnerLook, seed: number, q: Features, c: { top: str
     apron: x === 'apron' ? (r() < 0.7 ? 'bib' : 'half') : undefined, bag: x === 'bag', tools: x === 'toolbelt',
     weave: coat ? pick('plain', 'quilt', 'checks', 'plain') : cut === 'sweater' ? 'knit' : cut === 'bodice' ? pick('dots', 'plain', 'flowers', 'stripes') : cut === 'jacket' ? 'plain' : pick('stripes', 'checks', 'plain'), weave2: cut === 'bodice' ? pick('plain', 'dots', 'flowers', 'plain') : pick('plain', 'plain', 'stripes', 'checks'),
     buttons: coat ? pick(1, 2) : cut === 'jacket' ? pick(2, 1) : cut === 'bodice' || cut === 'shirt' ? 1 : 0, patch: r() < 0.45, shoe: b === 'child' || cut === 'jacket' ? 'boot' : pick('boot', 'shoe', 'clog', 'boot'),
-    top: c.top, low: c.low, trim: c.trim, wrap: c.trim, leather: c.shoe === 'navy' ? 'wood' : c.shoe, knob: pick('mustard', 'bone', 'silver', 'mustard'),
+    top: c.top, low: c.low, trim: c.trim, wrap: c.trim, leather: c.shoe === 'navy' ? 'wood' : c.shoe, knob: pick('mustard', 'bone', 'silver', 'mustard'), pocket: pick('spoons', 'scissors', 'brushes', 'carrots', 'cloth', 'spanner', 'letters'),
   }
 }
 /** The ones we meet first, and what makes them themselves */
 export const OWN_WEAR: Record<string, Partial<Wear>> = {
   // three scoops of ice cream: bun, head, skirt. Her apron is where the sweets are
-  '65-first': { build: { tall: 1.31, weight: 0.86, shoulders: 0.94, hips: 1.26, legs: 0.545, age: 71, stoop: 7, heads: 3.8 }, cut: 'bodice', hem: 0.84, flare: 1.42, deep: 0.1, folds: 11, sleeve: 'puff', neck: 'kerchief', apron: 'bib', weave: 'dots', weave2: 'flowers', buttons: 1, shoe: 'clog', top: 'mustard', low: 'teal', trim: 'mint', wrap: 'mint', leather: 'wood', knob: 'bone' },
+  '65-first': { build: { tall: 1.31, weight: 0.86, shoulders: 0.94, hips: 1.26, legs: 0.545, age: 71, stoop: 7, heads: 3.8 }, cut: 'bodice', hem: 0.84, flare: 1.42, deep: 0.1, folds: 11, sleeve: 'puff', neck: 'kerchief', apron: 'bib', pocket: 'sweets', weave: 'dots', weave2: 'flowers', buttons: 1, shoe: 'clog', top: 'mustard', low: 'teal', trim: 'mint', wrap: 'mint', leather: 'wood', knob: 'bone' },
   // the Radio Tower's operator: a comma in a long quilted coat, deep in a scarf, headphones round her neck
   '65-strings': { build: { tall: 1.36, weight: 0.34, shoulders: 0.98, hips: 1.08, legs: 0.575, age: 76, stoop: 17, heads: 4 }, cut: 'coat', hem: 0.8, flare: 1.4, deep: 0.055, folds: 8, sleeve: 'wide', neck: 'big', phones: true, weave: 'quilt', weave2: 'quilt', buttons: 1, shoe: 'boot', top: 'coral', low: 'coral', trim: 'cream', wrap: 'teal', leather: 'wood', knob: 'mustard' },
 }

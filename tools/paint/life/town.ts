@@ -1,6 +1,6 @@
 // Paints the sheet of somebody in town: a face that can do everything, hair, a hat, an ear, hands. src/world/life/town says who looks how and where everything lies.
-import type { V2 } from '../../../src/world/life/flesh'
-import { FINE, HANDS_AT, HALF, PATCH, SHEET, type Patch } from '../../../src/world/life/town/head'
+import { mix, type V2 } from '../../../src/world/life/flesh'
+import { FINE, HANDS_AT, HALF, mouthAt, PATCH, SHEET, type Patch } from '../../../src/world/life/town/head'
 import type { Features } from '../../../src/world/life/town/looks'
 import { eye, mouth, paintFace, type FaceDrawing, type FaceInk } from './face'
 import { Easel, hand, underLamp } from './easel'
@@ -21,7 +21,7 @@ const shade = (c: string, k: number): string => '#' + [1, 3, 5].map(i => Math.ro
 
 /** A face in town. The middle of the head is 0. Everybody's drawn with the same few strokes, and nobody with the same measures */
 export const townFace = (q: Features, c: FaceInk): FaceDrawing => (e, how) => {
-  const X = q.wide, Y = q.high, p = (x: number, y: number): V2 => [x * X, y * Y], old = q.old, eyeY = 0.014, NOSE = { button: 0.05, snub: 0.047, potato: 0.058, long: 0.06, hook: 0.058, sharp: 0.05, drop: 0.063 }[q.nose] * q.noseSize, my = -NOSE - (q.moustache ? 0.046 : 0.034)
+  const X = q.wide, Y = q.high, p = (x: number, y: number): V2 => [x * X, y * Y], old = q.old, eyeY = 0.014, my = mouthAt(q), NOSE = -my - (q.moustache ? 0.046 : 0.034)
   // the big soft shapes: a light forehead, red cheeks, the shade under the brows, under the nose and under the chin
   e.area([p(-0.12, 0.14), p(0.12, 0.14), p(0.09, 0.02), p(-0.09, 0.02)], c.skinPale, { alpha: 0.6, blur: 0.03 }); e.area([p(-0.17, -0.105), p(0, -0.135), p(0.17, -0.105), p(0.13, -0.21), p(-0.13, -0.21)], c.skinDeep, { alpha: 0.6, blur: 0.014 })
   for (const s of [-1, 1]) { e.spot(p(s * (0.094 + 0.008 * q.cheek), -0.05), [0.03 + 0.012 * q.cheek, 0.021 + 0.009 * q.cheek], c.skinRed, { alpha: 0.3 + 0.45 * q.blush, blur: 0.009 }); e.area([p(s * 0.165, 0.12), p(s * 0.19, 0.12), p(s * 0.19, -0.12), p(s * 0.15, -0.1)], c.skinDeep, { alpha: 0.45, blur: 0.014 }) }
@@ -35,9 +35,17 @@ export const townFace = (q: Features, c: FaceInk): FaceDrawing => (e, how) => {
   if (old > 0.65) { line([p(-0.062, 0.098), p(-0.01, 0.106), p(0.05, 0.096)], 0.006); line([p(-0.04, 0.119), p(0.014, 0.124), p(0.064, 0.114)], 0.0052) }
   // the eyes and over them the brows, which do most of the work
   for (const s of [-1, 1]) eye(e, c, { at: [s * ex * X, eyeY + (s > 0 ? 0.0015 : 0)], r: [w * (s > 0 ? 1.03 : 1), h * (s > 0 ? 1.03 : 1)], pupil: old > 0.7 ? 0.7 : 0.73, lash: 0.0078 + w * 0.09, iris: q.iris, lid: q.lid, slant: q.slant, lashes: q.lashes }, how.eyes)
-  const BROW = q.old > 0.6 && parseInt(c.hair.slice(1, 3), 16) > 95 ? shade(c.hair, 0.72) : c.hair // white brows would get lost on the skin
+  const white = q.old > 0.6 && parseInt(c.hair.slice(1, 3), 16) > 95, bushy = q.brow > (white ? 0.0135 : 0.0165), BROW = white ? shade(c.hair, bushy ? 0.82 : 0.72) : c.hair // white brows would get lost on the skin
   const b = how.brows, lift = b === 'up' ? 0.024 : b === 'glad' ? 0.012 : b === 'down' ? -0.012 : 0, inner = b === 'down' ? -0.013 : b === 'worried' ? 0.02 : 0, outer = b === 'worried' ? -0.012 : 0, bw = q.brow
-  for (const s of [-1, 1]) { const y0 = eyeY + q.above * Y + lift + (s > 0 ? 0.006 : 0), arch = 0.011 * q.bend, l: V2[] = [[s * (ex - w * 1.35) * X, y0 + inner - arch * 0.5], [s * (ex + w * 0.1) * X, y0 + arch + outer * 0.2], [s * (ex + w * 1.7) * X, y0 - arch * 0.6 + outer]]; e.stroke(l, BROW, { wide: [bw * 0.75, bw, bw * 0.3] }); if (bw > 0.0165) { for (const [t, d] of [[0.15, 0.8], [0.4, 1], [0.68, 0.9]] as const) { const x = l[0]![0] + (l[2]![0] - l[0]![0]) * t, y = l[1]![1] - Math.abs(t - 0.5) * arch * 2; e.stroke([[x, y], [x + s * 0.006, y + bw * d]], BROW, { wide: [0.007, 0.001] }) } e.stroke([[l[0]![0] + s * 0.004, y0 + inner + bw * 0.12 - arch * 0.4], [l[1]![0], y0 + arch + bw * 0.22]], c.hairPale, { wide: [0, 0.004, 0] }) } }
+  for (const s of [-1, 1]) {
+    const y0 = eyeY + q.above * Y + lift + (s > 0 ? 0.006 : 0), arch = 0.011 * q.bend, l: V2[] = [[s * (ex - w * 1.35) * X, y0 + inner - arch * 0.5], [s * (ex + w * 0.1) * X, y0 + arch + outer * 0.2], [s * (ex + w * 1.7) * X, y0 - arch * 0.6 + outer]]
+    if (!bushy) { e.stroke(l, BROW, { wide: [bw * 0.75, bw, bw * 0.3] }); continue }
+    // Real bushy ones: every hair lies along the brow, the outer ones hang over its end, and below there's the shade they throw. (Hairs that stand up look like the lashes of a shut eye)
+    const on = (t: number, up = 0): V2 => { const u = t * 2, i = u < 1 ? 0 : 1, k = u - i; return [mix(l[i]![0], l[i + 1]![0], k), mix(l[i]![1], l[i + 1]![1], k) + up - (t > 0.8 ? (t - 0.8) * 0.02 * (0.4 + q.old) : 0)] }
+    e.stroke([on(0.02, -bw * 0.5), on(0.5, -bw * 0.5), on(0.95, -bw * 0.35)], c.skinDeep, { wide: [bw * 0.3, bw * 0.55, 0], alpha: 0.8 }); e.stroke([on(0), on(0.25, bw * 0.06), on(0.5, bw * 0.04), on(0.78), on(1.04, -bw * 0.1)], BROW, { wide: [bw * 0.8, bw * 1.12, bw * 1.05, bw * 0.7, bw * 0.12] })
+    for (let i = 0; i < 9; i++) { const t = i / 9, low = i % 3 === 1 ? 0.05 : i % 3 ? -0.3 : 0.3; e.stroke([on(t, bw * (low - 0.16)), on(t + 0.13, bw * (low + 0.06)), on(Math.min(1.12, t + 0.27), bw * (low + 0.12) * (1 - t * 0.5))], i % 2 ? c.hairPale : shade(c.hair, white ? 0.58 : 0.7), { wide: [0.001, 0.0042, 0.0008], seed: i + 3 }) }
+    e.stroke([on(0.03, -bw * 0.52), on(0.45, -bw * 0.5), on(0.9, -bw * 0.34)], 'ink', { wide: [0, 0.0034, 0] })
+  }
   // the mouth
   const at: V2 = [0.004, my * Y], k = q.wide2, tilt = q.tilt, m = (x: number, y: number): V2 => [at[0] + x * k, at[1] + y * k + x * tilt], ink = (l: V2[], wide = 0.0088): void => e.stroke(l, 'ink', { wide: [wide * 0.4, wide, wide, wide * 0.45] }), low = (y: number): void => line([m(-0.014, y), m(0.003, y - 0.0035), m(0.02, y + 0.001)], 0.006)
   if (how.mouth !== 'rest') mouth(e, c, at, how.mouth, { s: k, tilt, teeth: true })
