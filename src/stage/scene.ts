@@ -14,7 +14,7 @@ import { plain } from './alike'
 import type { Board } from './board'
 import type { Rect } from './plan'
 import type { Spot } from './room'
-import type { SayOptions } from './say'
+import type { Mouth } from './say'
 import { askedOf, givenNames } from './given'
 import { Performer, type Notes } from './perform'
 import { Left } from './pick'
@@ -31,14 +31,20 @@ export interface Host {
   engine: Engine
   notes: Notes
   sound(name: StageSound, n?: number): void
-  /** where the owner's mouth and the player's lamp are on the screen right now */
-  owner(): { x: number; y: number }
+  /** where the owner's mouth is on the screen right now, and Glim's while it's out on the sign */
+  owner(): Mouth
+  /** can the owner be seen yet? Nobody talks before that */
+  there?(): boolean
+  glim?(): Mouth
   /** what the house says in big letters, as a box on the page */
   answer?(): Rect | null
   /** where everybody is on the screen right now: faces, the lantern, and the rest of them */
   people?(): { owner: { face: Rect }; you: Rect; lamp: Rect; bodies: Rect[]; things?: Rect[] }
   /** the names painted on this house, as boxes on the page */
   names?(): Rect[]
+  /** every lamp in the picture, and the faces of whoever else is there */
+  lamps?(): Rect[]
+  others?(): Rect[]
   lamp(): { x: number; y: number }
   /** the sign with the code comes down on its chains, or is hauled up. Resolves when it hangs still */
   sign?(down: boolean): Promise<void>
@@ -52,7 +58,7 @@ export interface Host {
   /** true the first time in this player's life, for what only has to be said once */
   once?(what: string): boolean
   /** a building site: the program is about to run, so what stands there comes to rest first. What it prints goes there line by line (`board.heard`) */
-  begin?(fast: boolean): Promise<void>
+  begin?(fast: boolean, lines: string[]): Promise<void>
   /** and it has printed all of it */
   over?(): Promise<void>
   /** an evening that is only shown: the thing does all these lines, one after the other */
@@ -69,6 +75,8 @@ export interface Host {
   serve?(i: number, lines: string[], ok: boolean): Promise<void>
   /** The program is right on every night, this very moment. Whatever the player does now, the light is theirs. */
   lit?(): void
+  /** what the key does once it's right: climb the answer, or light the lamp on the roof */
+  then?: string
   /** a run finished. Tries are counted from 1 */
   ran?(spec: Spec, ok: boolean, tries: number, said: Explanation | null, report: RunReport): void
 }
@@ -102,8 +110,6 @@ export const linesOf = (out: string): string[] => {
 }
 
 
-/** what stays free beside somebody's words, in pixels: under them, or to the right of them */
-type Leave = { high?: number; wide?: number }
 export class Scene {
   readonly perf: Performer
   /** Git only: the folder, drawn as an album on the rope */
@@ -248,13 +254,14 @@ export class Scene {
   // One voice at a time: whoever starts to talk, everybody else stops.
 
   /** Where Glim's words come from. */
-  private mouth = (): Spot => this.stage.flame.mouth()
+  private mouth = (): Mouth => this.host.glim?.() ?? this.stage.flame.mouth()
 
   /** Under the sign and the small letters: the one place that never covers any of it. */
   below(): Spot {
     const e = this.stage.editor
-    const { text, u, under } = this.stage.plan
-    if (!this.stage.whole) return { x: text.x0, y: under.y0 }
+    const { text, u, under, sign } = this.stage.plan, { low } = this.host.board
+    // right under the lower beam, or under the small boards that hang there already, so the question and the answer are one look
+    if (!this.stage.whole) return { x: text.x0, y: low === undefined ? under.y0 : Math.min(under.y0, (low ?? sign.y1) + u * 1.7) }
     const doc = e.code.split('\n').length
     const last = e.box(doc)
     // A program that goes on below the edge leaves the very bottom of the screen, beside the keys.
@@ -262,74 +269,65 @@ export class Scene {
     return { x: last?.x0 ?? text.x0 + u * 6, y: (last?.y1 ?? text.y0 + u * 8) + u * 1.6 }
   }
 
-  /** What words never lie on (the sign, its letters, the paper, faces, the lantern, the keys), and what they'd better not. */
-  private free(): Pick<SayOptions, 'keep' | 'spare'> {
-    const { stage, host } = this, p = stage.plan, who = host.people?.(), keep = stage.taken()
+  /** What words never lie on (the sign, its letters, the order, faces, lamps, the keys), and what they'd better not. */
+  private free(): { keep: Rect[]; spare: { box: Rect; price: number }[] } {
+    const { stage, host } = this, p = stage.plan, who = host.people?.(), keep = [...stage.taken(), ...(host.lamps?.() ?? []), ...(host.others?.() ?? [])]
     if (stage.whole) {
       const e = stage.editor, rows = e.code.split('\n').map((t, i) => (t.trim() ? e.box(i + 1) : null))
       for (const b of rows) if (b && b.y0 < p.text.y1) keep.push(b)
     } else if (this.hangs) keep.push(p.sign, p.says)
-    const answer = this.hangs ? null : host.answer?.()
+    const answer = host.answer?.()
     if (answer) keep.push(answer)
     if (who) keep.push(who.owner.face, who.you, who.lamp)
-    return { keep, spare: [...(who?.bodies ?? []).map(box => ({ box, price: 160 })), ...(host.names?.() ?? []).map(box => ({ box, price: 260 }))] }
+    return { keep, spare: [...(who?.bodies ?? []).map(box => ({ box, price: 420 })), ...(host.names?.() ?? []).map(box => ({ box, price: 260 }))] }
   }
+  /** the whole picture, but for a bit of its edge */
+  private get all(): Rect { const { w, h, u } = this.stage.plan; return { x0: u * 1.4, y0: u * 1.4, x1: w - u * 1.4, y1: h - u * 1.4 } }
 
   /** A whole program fills the sign. So before Glim talks about it, it goes down to the lower beam and stays there. */
   async stoop(): Promise<void> { if (this.stage.whole) { this.stage.flame.speed = 1; await this.until(this.perf.stoop()) } }
 
-  /** Glim talks: under the sign, or where there's room. `leave`: so many pixels stay free under its words, or to the right of them. */
-  glim(text: string, leave: Leave = {}): void {
-    const { stage } = this, { u, w, front, under, keys } = stage.plan, size = stage.flame.size, low = this.below(), edge = u * 1.2, end = keys.y0 - u * 0.8
-    if (!stage.glim.up || this.saying?.text !== text) stage.flame.talk(text)
-    this.saying = { text, leave }
+  /** Glim talks. It jumps out of the lantern, lands and looks at you first. `clear`: what else has to stay free, for instance the answers to its question. */
+  glim(text: string, clear: readonly Rect[] = []): void {
+    const { stage } = this, { flame } = stage; let stands = 0, waits = 0
+    this.saying = { text, clear }
     stage.owner.hide()
     stage.glim.show(text, this.mouth, {
-      voice: 'glim', size: stage.talkSize(), width: u * 50, reach: 2.6, ...this.free(),
-      face: { x0: -size * 0.5, y0: -size * 0.8, x1: size * 0.5, y1: size * 0.5 },
-      within: [{ x0: Math.min(under.x0, low.x), y0: low.y, x1: w - edge - (leave.wide ?? 0), y1: end - (leave.high ?? 0) }, { x0: front.x0, y0: edge, x1: w - edge, y1: stage.plan.h - edge }],
+      voice: 'glim', clear: () => { const { keep, spare } = this.free(); return { keep: [...keep, ...clear], spare } }, within: this.all, begins: () => flame.talk(text),
+      ready: () => { stands = flame.shown ? stands + 1 : 0; return stands > 9 || ++waits > 300 }, // (whatever happens to the flame, nobody waits for a sentence forever)
     })
   }
 
-  /** Glim asks something, and the answers, so high and so wide, lie right under the words, or beside them where that's too much. Gives back where they begin. */
+  /** Glim asks something. The answers, so high and so wide, lie under the sign, and nothing covers them. Gives back where they begin. */
   asks(text: string, high: number, wide: number): Spot {
-    const low = this.below(), { glim, talkSize } = this.stage, gap = talkSize.call(this.stage) * 0.7
-    this.glim(text, { high: high + gap * 2 })
-    if (glim.box && glim.box.y0 >= low.y - 1) return { x: low.x, y: glim.box.y1 + gap }
-    this.glim(text, { wide: wide + gap * 2 })
-    const b = glim.box
-    return b && b.y0 >= low.y - 1 ? { x: b.x1 + gap, y: Math.max(low.y, (b.y0 + b.y1 - high) / 2) } : { x: low.x, y: low.y + gap }
+    const low = this.below(), air = this.stage.plan.u * 1.5
+    this.glim(text, [{ x0: low.x - air, y0: low.y - air, x1: low.x + wide + air, y1: low.y + high + air }])
+    return low
   }
 
   /** The code grew or moved: the same words, in the right place again. */
   glimAgain(): void {
-    if (this.stage.glim.up && this.saying) this.glim(this.saying.text, this.saying.leave)
+    if (this.stage.glim.up && this.saying) this.glim(this.saying.text, this.saying.clear)
   }
-  private saying: { text: string; leave: Leave } | null = null
+  private saying: { text: string; clear: readonly Rect[] } | null = null
 
-  /** The owner talks, close above their own head. */
+  /** The owner talks. From a floor below the picture their words come up over its edge. */
   owner(text: string): void {
     this.heard = () => this.owner(text)
-    const { stage } = this, { u, w, h, front } = stage.plan, face = this.host.people?.().owner, at = this.host.owner(), away = at.y > h
-    // From a floor below the picture their words come up over its edge, with a long tail that says where from.
-    const mouth = (): Spot => { const m = this.host.owner(); return { x: Math.max(u * 6, Math.min(w - u * 6, m.x)), y: Math.min(m.y, h + u * 3) } }, low = h - u * (away ? 11 : 2)
+    const { stage } = this, { u, w, h } = stage.plan
     stage.glim.hide()
-    stage.owner.show(text, mouth, {
-      voice: 'owner', size: stage.talkSize(), width: u * 46, reach: away ? 9 : undefined, ...this.free(),
-      face: face && !away ? { x0: face.face.x0 - at.x, y0: face.face.y0 - at.y, x1: face.face.x1 - at.x, y1: face.face.y1 - at.y } : undefined,
-      within: [{ x0: front.x0, y0: u * 2, x1: this.hangs ? front.x1 : w - u * 2, y1: low }, { x0: u * 2, y0: u * 2, x1: w - u * 2, y1: low }],
-    })
+    stage.owner.show(text, () => { const m = this.host.owner(); return m.y < h - u && m.x > u && m.x < w - u ? m : { x: Math.max(u * 6, Math.min(w - u * 6, m.x)), y: Math.min(m.y, h + u) } }, { voice: 'owner', within: this.all, clear: () => this.free(), ready: () => this.host.there?.() ?? true })
   }
 
   /** what the owner or a guest said last, said again */
   private heard: (() => void) | null = null
 
-  /** Somebody in the queue says something. The tail points at the board with their name. */
+  /** Somebody in the queue says something. The tongue points at the board with their name. */
   guest(i: number, text: string): void {
     this.heard = () => this.guest(i, text)
-    const { stage } = this, { u, h, nights } = stage.plan, at = stage.nights.spot(i)
+    const { stage } = this, at = stage.nights.spot(i)
     stage.glim.hide()
-    if (at) stage.owner.show(text, at, { voice: 'owner', size: stage.talkSize(), width: u * 34, ...this.free(), within: { x0: u * 2, y0: u * 2, x1: nights.x0 - u * 0.5, y1: h - u * 2 } })
+    if (at) stage.owner.show(text, at, { voice: 'owner', within: this.all, clear: () => this.free() })
   }
 
   /** the sign with the code hangs there, or is on its way */

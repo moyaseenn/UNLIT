@@ -9,31 +9,41 @@ import { builds } from '../content/builds'
 import { hangUp } from '../content/python'
 import type { Json } from '../engine/types'
 import { linesOf, type Host } from '../stage/scene'
-import { Say } from '../stage/say'
+import { Say, type Mouth, type SayOptions } from '../stage/say'
 import { Site } from '../stage/site'
+import type { Rect } from '../stage/plan'
 import { loose } from '../stage/tongue'
 import type { V3 } from '../world/pen'
 import { perform, type Act, type Thing } from '../world/sites/site'
-import { around, engineFor, turnTo } from './door'
+import { engineFor } from './door'
 import type { Game } from './game'
+import { around, faceOf, faces, lamps, mouthOf, mouthOfGlim, names } from './mouth'
 import { hangSign } from './sign'
 
 /** so many lines of what it says can be read at once. The oldest ones go first */
 const MOST = 5
-/** What the thing says goes into a balloon of its own, one line under the other, exactly as the program printed it. */
+/** What stays free of its words, and where they may lie. */
+type Free = Pick<SayOptions, 'clear' | 'within' | 'along'>
+/** What the thing says is written on a paper of its own, one line under the other, exactly as the program printed it. The paper is cut for the whole run, so it opens once and the lines come in one after another. */
 class Voice {
-  private say: Say
+  private say = new Say()
   private lines: string[] = []
-  constructor(private parent: HTMLElement, private g: Game, private thing: Thing) { this.say = new Say(parent); this.say.el.classList.add('printed') }
-  show(lines: string[], from: () => V3, within?: () => { x0: number; y0: number; x1: number; y1: number }[]): void {
-    if (!lines.length) return this.hide()
+  constructor(private g: Game, private thing: Thing, private free: () => Free) {}
+  /** The next run is going to say this, line by line. */
+  lay(lines: readonly string[]): void { this.hide(); this.lines = [...lines] }
+  /** So many of them have been said. */
+  upto(n: number): void {
+    if (!n || !this.lines.length) return this.hide()
+    if (!this.say.up) this.say.line(0)
     this.thing.speaks?.(true)
-    this.lines = lines; const at = (): { x: number; y: number } => this.g.world.project(from()), u = this.g.stage.plan.u
-    this.say.show(lines.map(l => l || ' ').join('\n'), at, { voice: this.thing.voice, size: Math.max(15, u * 2.25), width: u * 52, reach: 2.6, gap: 2.4, ...(within ? { within: within(), side: 'right' as const } : { side: 'up' as const }) })
+    this.say.show(this.lines.join('\n'), () => this.mouth(), { voice: this.thing.voice, rows: MOST, ...this.free() }); this.say.line(n)
   }
-  get up(): boolean { return this.lines.length > 0 }
-  hide(): void { this.lines = []; this.say.hide(); this.thing.speaks?.(false) }
-  gone(): void { this.hide(); this.say.el.remove(); void this.parent }
+  /** Everything at once, for whoever goes through it step by step. */
+  stand(lines: readonly string[]): void { if (!lines.every((l, i) => l === this.lines[i])) this.lay(lines); this.upto(lines.length) }
+  private mouth(): Mouth { const w = this.g.world, m = this.thing.mouth(), at = w.project(m), k = w.project([m[0], m[1] + 1, m[2]]); return { x: at.x, y: at.y, near: (at.y - k.y) * 0.05, far: (at.y - k.y) * 0.08 } }
+  get up(): boolean { return this.say.up }
+  hide(): void { this.say.hide(); this.thing.speaks?.(false) }
+  gone(): void { this.hide(); this.say.el.remove() }
 }
 
 /** Open the page at a building site, and close it again. */
@@ -44,38 +54,46 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
   stage.wide(true)
   const frame = (): void => { const p = stage.plan, q = stage.board(); w.frame = { w: p.w, h: p.h, x0: p.front.x0, x1: p.front.x1, floor: p.floor, text: { x0: q.x, y0: q.y, x1: q.x + q.wide, y1: q.y + q.rows * q.row } } }
   stage.onPlan = frame; frame()
-  const down = hangSign(g, null), voice = new Voice(stage.el, g, thing), rest = (s: number): Promise<void> => g.wait(quick ? Math.min(s, 0.05) : s * pace)
-  const level = (): number => g.book.level(b.id), room = (): { x0: number; y0: number; x1: number; y1: number }[] => { const p = stage.plan; return [{ x0: p.front.x0, y0: p.u, x1: p.slip.x0 - p.u, y1: p.h * 0.6 }] }
+  const down = hangSign(g, null), voice = new Voice(g, thing, () => free()), rest = (s: number): Promise<void> => g.wait(quick ? Math.min(s, 0.05) : s * pace)
+  const level = (): number => g.book.level(b.id)
   let quick = false, on = true, pace = 1, count = 0
-  // what it has said so far. Each line comes in the moment the program prints it, and the program waits until it's done
-  const up: string[] = [], show = (): void => voice.show(up.slice(-MOST), () => thing.mouth(), room), act: Act = { rest, say: line => { if (on) { up.push(line); show() } } }
-  const said = (lines: readonly string[]): void => { up.splice(0, up.length, ...lines); show() }
+  // Each line comes in the moment the program prints it, and the program waits until it's done
+  let told = 0
+  const act: Act = { rest, say: () => { if (on) voice.upto(++told) } }, starts = (lines: readonly string[]): void => { told = count = 0; pace = 1; voice.lay(lines) }
   if (level() < 2) w.light(i, 2, false) // whoever works here has a lamp hanging over it
   w.quiet(i); w.go({ k: 'stage', lot: i, climb: 0, lens: f => thing.lens(f) }, 1.05)
   sound.music('code', { lit: g.lit(), voices: g.voices() })
   await Promise.all([g.walkTo(l.s + thing.you), g.wait(1.08)])
   stage.el.classList.remove('away')
   // A program that never stops says the same thing over and over, faster and faster, and then nobody can follow it any more
-  const heard = async (line: string, n: number): Promise<void> => { pace = 0.74 ** Math.max(0, ++count - MOST); if (count <= 26) await thing.line(line, n, act); else up.push(line) }
+  const heard = async (line: string, n: number): Promise<void> => { pace = 0.74 ** Math.max(0, ++count - MOST); if (count <= 26) await thing.line(line, n, act); else told++ }
+  const facing = (): 1 | -1 => (stage.owner.up && stage.listening ? -1 : 1), held = (): Rect[] => thing.keep().map(([p, side, up, low]) => around(w, p, side, up, low))
+  // its words lie beside it, over everybody's head, and never on a face, a lamp, the order or the sign
+  const free = (): Free => {
+    const p = stage.plan, x1 = p.slip.x0 - p.u, area = (y1: number): Rect => ({ x0: p.front.x0, y0: p.u, x1, y1 })
+    return { within: [area(p.h * 0.6), area(p.h - p.u)], clear: () => ({ keep: [...stage.taken(), ...lamps(w, i), ...faces(w), ...held().slice(0, 1)], spare: held().slice(1).map(box => ({ box, price: 160 })) }) }
+  }
   const host: Host = {
-    board: { want() {}, got() {}, solid() {}, moth() {}, touch() {}, at: () => null, spot: () => w.project(thing.mouth()), heard, stands: screen => said(linesOf(screen)) },
+    board: { want() {}, got() {}, solid() {}, moth() {}, touch() {}, at: () => null, spot: () => w.project(thing.mouth()), heard, stands: screen => voice.stand(linesOf(screen)) },
     engine, notes: sound.notes, sound: (name, n) => sound.stage(name, n),
-    owner: () => { const R = owner.shape.head, a = owner.yaw + turnTo(owner); return w.project([owner.at.x + Math.sin(a) * R * 0.95, owner.at.y + owner.tall - R * 1.42, owner.at.z + Math.cos(a) * R * 0.95]) },
+    owner: () => mouthOf(w, owner), there: () => owner.there, glim: () => mouthOfGlim(w, stage.flame.size), lamps: () => lamps(w, i), others: () => faces(w, owner), names: () => names(w, i),
     people: () => {
-      const o = owner.at, R = owner.shape.head, y = o.y + owner.tall - R, k = w.kid.group.position, q = w.kid.lamp, things = thing.keep().map(([p, side, up, low]) => around(w, p, side, up, low))
-      return { owner: { face: around(w, [o.x, y, o.z], R * 1.2, R * 1.35, R * 1.05) }, you: around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2), lamp: around(w, [q[3], q[7], q[11]], 0.2, 0.06, 0.64), bodies: [around(w, [o.x, y, o.z], 0.36, 0, y - o.y), around(w, [k.x, k.y + 1.1, k.z], 0.36, 0, 1.1), ...things], things }
+      // where her lantern hangs once she has turned to whoever talks, not where it swings right now
+      const o = owner.at, k = w.kid.group.position, to = facing(), lamp: V3 = [k.x + 0.97 * to, k.y + 1.25, k.z], things = held()
+      return { owner: { face: faceOf(w, owner) }, you: around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2), lamp: around(w, lamp, 0.2, 0.08, 0.68), bodies: [around(w, [o.x, o.y + owner.tall * 0.8, o.z], 0.36, 0, owner.tall * 0.8), around(w, [k.x, k.y + 1.1, k.z], 0.36, 0, 1.1), ...things], things }
     },
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
     draft: id => g.book.draft(id), keep: (id, code) => g.book.keep(id, code),
     sign: d => { w.haul(!d); return g.wait(0.72) },
     night: values => thing.night(values),
-    said,
-    begin: async fast => { quick = fast; count = 0; pace = 1; said([]); await thing.begin(act) }, over: async () => { if (count > 26) show(); await thing.end(act) },
-    perform: async (lines, fast) => { quick = fast; pace = 1; said([]); await perform(thing, lines, act) },
+    said: lines => voice.stand(lines),
+    begin: async (fast, lines) => { quick = fast; starts(lines); await thing.begin(act) }, over: async () => { if (count > 26) voice.upto(told); await thing.end(act) },
+    perform: async (lines, fast) => { quick = fast; starts(lines); await perform(thing, lines, act) },
     grown: () => { const n = level(); if (n > w.level(i)) { w.light(i, n); sound.play('floor') } },
   }
   const talk = g.each(() => {
-    const up = stage.owner.up; w.body.face = up && stage.listening ? -1 : 1; owner.voice = speech.open('owner')
+    const up = stage.owner.up; w.body.face = facing(); owner.voice = speech.open('owner')
+    if (up || stage.glim.up) voice.hide() // one after the other: whoever talks now has the paper, and it doesn't come back afterwards
     if (up) owner.pose = 'talk'; else if (owner.pose === 'talk') owner.pose = 'idle'
   })
   const hold = (e: MouseEvent): void => { if ((e.target as Element).closest?.('.cm-editor, input, textarea')) return; e.preventDefault(); if (!stage.code.classList.contains('fixed') && !stage.editor.view.hasFocus) stage.editor.focus() }
@@ -119,9 +137,9 @@ export function sites(g: Game): void {
       const thing = w.places[i]?.thing, code = g.book.draft(b.id); if (!thing || !code || busy) return
       busy = true
       try {
-        const engine = await engineFor(b.id.replace('build-', '')), it = loose('python', code), ran = await engine.demo(it.mode, it.code, { setup: hangUp(now) }), up: string[] = []
-        voice ??= new Voice(document.body, g, thing)
-        if (!ran.error) await perform(thing, linesOf(ran.out).slice(0, 6), { rest: s => g.wait(s), say: line => { if (!g.busy) { up.push(line); voice!.show([...up], () => thing.mouth()) } } })
+        const engine = await engineFor(b.id.replace('build-', '')), it = loose('python', code), ran = await engine.demo(it.mode, it.code, { setup: hangUp(now) })
+        voice ??= new Voice(g, thing, () => ({ along: true, within: { x0: 14, y0: 14, x1: innerWidth - 14, y1: innerHeight * 0.86 }, clear: () => ({ keep: [...faces(w), ...lamps(w, i), ...thing.keep().slice(0, 1).map(([p, side, up, low]) => around(w, p, side, up, low))], spare: names(w, i).map(box => ({ box, price: 260 })) }) }))
+        if (!ran.error) { const lines = linesOf(ran.out).slice(0, 6); let n = 0; voice.lay(lines); await perform(thing, lines, { rest: s => g.wait(s), say: () => { n++; if (!g.busy) voice!.upto(n) } }) }
         await g.wait(3.2)
       } finally { voice?.hide(); busy = false }
     }

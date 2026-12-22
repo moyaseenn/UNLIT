@@ -25,7 +25,7 @@ export const plain = (id: string): Front => ({
     ledge(k, LOW, { ...look, clear: true }); ledge(k, HIGH, { ...look, back: -2.4 })
     deck(k, { mat: 'bone', edge: trim, posts: 'iron' })
     mast(k, { pole: of(['timber', 'column', 'timber', 'twin'], 20), mat: 'mint', mat2: trim, hood: of(['cone', 'dome', 'crown'], 22) })
-    k.wallLamp(2.42, 2.35, 0, 0.8, 5)
+    k.wallLamp(1.42, 2.35, 0, 0.8, 5) // beside the name, never in front of a letter
     k.spill(3.45, 1.1, 3.4, { z: 0.5 })
   },
 })

@@ -4,7 +4,7 @@ import {
   beatGate, buildingOf, carryOver, draftOf, dueTonight, hangSign, hasSeen, keepPiece, pieceOf, seeBeat, signOf, standAt, typeDraft, win,
   type LightId, type Stand, type Step,
 } from '../play/progress'
-import { CITY } from '../play/streets'
+import { CITY, streetId } from '../play/streets'
 import type { IslandId } from '../content/town'
 import type { StepName } from '../stage/spec'
 import type { Shape } from '../world/shape'
@@ -22,7 +22,7 @@ function stepOf(id: string): Step | null {
   return building && light !== undefined ? { building, light } : null
 }
 /** The world calls the first gate of Saltwick 'saltwick-1', the save calls its district 'saltwick/0'. */
-const streetOf = (gate: string): string => gate.replace(/-(\d+)$/, (_, n: string) => `/${Number(n) - 1}`)
+const streetOf = (gate: string): string => { const [, island = gate, n = '1'] = /^(.+)-(\d+)$/.exec(gate) ?? []; return streetId(island as IslandId, Number(n) - 1) }
 
 export class Kept implements Book {
   constructor(readonly keeper: Keeper) {}

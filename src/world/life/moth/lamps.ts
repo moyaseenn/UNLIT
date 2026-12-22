@@ -4,7 +4,7 @@ import { noise } from '../../../audio/noise'
 import type { Ink } from '../../../render/ink'
 import { sheetOf } from '../paper'
 import { Flock } from './flock'
-import { Flyer, type P3 } from './fly'
+import { Flyer, type Clear, type P3 } from './fly'
 import { SMALL } from './kinds'
 import { mothMaterial } from './look'
 
@@ -32,6 +32,8 @@ export class LampMoths {
   /** two drawings: the few that are big enough on the screen to see their fur, and all the others */
   readonly mesh = new Group()
   private near: Flock; private far: Flock; private own: Flyer[]; private street = new Map<string, Flyer[]>(); private last: P3 | null = null; private carried: P3 = { x: 0, y: 0, z: 0 }; private still = 0
+  /** what nobody flies in front of right now (game/feel.ts) */
+  clear: Clear[] = []
   constructor(ink: Ink) {
     const mat = mothMaterial(ink, sheetOf('moth', [196, 186, 170])); this.near = new Flock(mat, MOST); this.far = new Flock(mat, MOST, 'far'); this.mesh.add(this.near.mesh, this.far.mesh)
     this.own = [[0, 0.36, 0.31], [1, 0.3, 0.62], [2, 0.25, 0.87]].map(([k, span, seed]) => new Flyer(SMALL[k!]!, span!, seed!))
@@ -44,14 +46,14 @@ export class LampMoths {
     if (a.lantern) {
       // how fast the lantern is carried, without its swinging
       const L = a.lantern, far = this.last ? apart(L, this.last) : 99, k = Math.min(1, dt * 7); if (far > 2.5) { this.carried = { x: 0, y: 0, z: 0 }; this.own.forEach((m, i) => this.arrive(m, L, a, i)) } else if (dt > 0) for (const q of ['x', 'y', 'z'] as const) this.carried[q] += (Math.max(-9, Math.min(9, (L[q] - this.last![q]) / dt)) - this.carried[q]) * k
-      this.last = { x: L.x, y: L.y, z: L.z }; const air = { lamp: L, glass: GLASS, carried: this.carried, wall: { x: a.wall.x + a.out.x * 0.3, y: 0, z: a.wall.z + a.out.z * 0.3 }, out: a.out, ground: a.ground, face: a.face, calm: a.calm }
+      this.last = { x: L.x, y: L.y, z: L.z }; const air = { lamp: L, glass: GLASS, carried: this.carried, wall: { x: a.wall.x + a.out.x * 0.3, y: 0, z: a.wall.z + a.out.z * 0.3 }, out: a.out, ground: a.ground, face: a.face, calm: a.calm, clear: this.clear }
       this.own.forEach((m, i) => { if (m.far(L) > 5.5) this.arrive(m, L, a, i); m.fly(dt, air); all.push(m) })
     } else this.last = null
     const near = a.lamps.map(l => ({ l, d: apart(l.p, a.eye) })).filter(q => q.d < NEAR).sort((p, q) => p.d - q.d), here = new Set<string>()
     for (const { l } of near) {
       const some = dice(l.id, 1), n = some < 0.3 ? 0 : some < 0.62 ? 1 : some < 0.86 ? 2 : 3; if (!n || all.length + n > MOST) continue; here.add(l.id)
       let own = this.street.get(l.id); if (!own) { own = Array.from({ length: n }, (_, i) => { const m = new Flyer(SMALL[Math.floor(dice(l.id, 10 + i) * 3)]!, 0.2 + 0.12 * dice(l.id, 20 + i), dice(l.id, 30 + i)); this.arrive(m, l.p, a, i); return m }); this.street.set(l.id, own) }
-      const air = { lamp: l.p, glass: GLASS, carried: STILL, wall: { x: l.p.x - a.out.x * 0.55, y: 0, z: l.p.z - a.out.z * 0.55 }, out: a.out, ground: l.p.y - 2.4 }; for (const m of own) { m.fly(dt, air); all.push(m) }
+      const air = { lamp: l.p, glass: GLASS, carried: STILL, wall: { x: l.p.x - a.out.x * 0.55, y: 0, z: l.p.z - a.out.z * 0.55 }, out: a.out, ground: l.p.y - 2.4, clear: this.clear }; for (const m of own) { m.fly(dt, air); all.push(m) }
     }
     for (const id of this.street.keys()) if (!here.has(id)) this.street.delete(id)
     this.still -= dt; for (const m of this.own) if (m.bumped !== m.heard) { m.heard = m.bumped; if (this.still < 0) { this.still = 0.7; noise('moth', { at: m, size: m.size * 0.6 }) } } // a small one knocks on the glass

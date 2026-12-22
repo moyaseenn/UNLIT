@@ -277,16 +277,16 @@ export class Site extends Desk {
     return [
       { key: runKey(), label: 'Run it', run: () => this.go?.() },
       ...this.whys(),
-      { key: '', label: 'Stuck?', run: () => this.help() },
-      { key: 'Esc', label: 'Let go', run: () => this.handsOff() },
+      { key: '', label: 'Give me a hint', run: () => this.help() },
+      { key: 'Esc', label: 'Stop writing', run: () => this.handsOff() },
     ]
   }
   protected reading(): Prompt[] {
     return [
-      { key: 'Enter', label: 'Write', run: () => this.handsOn() },
+      { key: 'Enter', label: 'Keep writing', run: () => this.handsOn() },
       ...this.steps(),
-      { key: '↑', label: 'Turn a number', run: () => this.turn(Object.keys(this.b.given)[this.picked], 1) },
-      { key: 'H', label: 'Stuck?', run: () => this.help() },
+      { key: '↑', label: 'Turn a lantern', run: () => this.turn(Object.keys(this.b.given)[this.picked], 1) },
+      { key: 'H', label: 'Give me a hint', run: () => this.help() },
       ...this.whys('W'),
       { key: 'Esc', label: 'Come back later', run: () => this.leave() },
     ]
@@ -404,7 +404,7 @@ export class Site extends Desk {
       this.shown = null
       host.said?.([]) // the last evening is over, its words go with it
       this.hang({})
-      await s.until(host.begin?.(this.fast) ?? Promise.resolve()) // and everything in the street is back at tonight before anybody says a word about it
+      await s.until(host.begin?.(this.fast, []) ?? Promise.resolve()) // and everything in the street is back at tonight before anybody says a word about it
       return true
     } finally {
       stage.slipAway(false)
@@ -441,7 +441,7 @@ export class Site extends Desk {
     const never = !ran.trace.some(e => e.k === 'line')
     perf.load(this.moments, new Set(stage.wire.names))
     if (!never) {
-      await s.until(host.begin?.(this.fast) ?? Promise.resolve())
+      await s.until(host.begin?.(this.fast, linesOf(ran.out)) ?? Promise.resolve())
       await s.until(perf.play({ fast: this.fast, first: 420, budget }))
       await s.until(host.over?.() ?? Promise.resolve())
     }

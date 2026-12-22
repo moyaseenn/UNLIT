@@ -124,12 +124,11 @@
 .scrap.low .by { position: static; align-self: flex-end; margin-left: -1em; }
 .scrap.low pre { margin: 0; flex: none; font-size: max(12px, calc(var(--u) * 2.2 * var(--s, 1))); line-height: 1.3; }
 .scrap .by { position: absolute; right: 1.2em; bottom: .7em; font: 420 calc(var(--u) * 2.6)/1 "Unlit Hand"; color: #8a5a7a; }
+.scrap .by.whole { position: static; display: block; margin: .5em 0 0; text-align: right; }
 
 /* ---- talk ---- */
 .say { position: absolute; z-index: 7; color: #1a1034; pointer-events: none; }
 .say svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-/* what a program printed stands there line by line, as it came */
-.say.printed p { white-space: pre-wrap; text-align: left; text-wrap: wrap; font-family: "Unlit Code", monospace; font-weight: 700; line-height: 1.36; }
 .say p { position: relative; margin: 0; font-weight: 600; line-height: 1.28; text-align: center; text-wrap: balance; }
 .say code.short { white-space: pre; } /* never cut in two */
 .say code.own { display: block; width: fit-content; margin: .4em auto .1em; padding: .34em .7em; text-align: left; line-height: 1.4; }
@@ -171,8 +170,11 @@
 /* ---- a slip you write your answer on ---- */
 .answer { position: absolute; z-index: 9; pointer-events: auto; display: inline-flex; align-items: center; gap: .7em; padding: .42em .9em .46em .8em; color: #1a1034; font-family: "Unlit Code", monospace; font-weight: 700; transform: rotate(-.6deg); }
 .answer svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.answer span { position: relative; display: inline-flex; }
 .answer textarea, .answer b { position: relative; font: inherit; line-height: 1.3; color: inherit; }
-.answer textarea { box-sizing: content-box; height: 1.3em; padding: 0; border: 0; outline: 0; background: none; resize: none; overflow: hidden; white-space: pre; caret-color: #c4452f; box-shadow: 0 .16em 0 -.05em #b9a37a; }
+.answer i { position: absolute; top: .08em; width: .13em; height: 1.12em; margin-left: -.02em; border-radius: .06em .03em .07em .04em; background: #c4452f; transform: rotate(1.5deg); animation: write-here 1.06s steps(1) infinite; }
+@keyframes write-here { 50% { opacity: 0; } }
+.answer textarea { box-sizing: content-box; height: 1.3em; padding: 0; border: 0; outline: 0; background: none; resize: none; overflow: hidden; white-space: pre; caret-color: transparent; box-shadow: 0 .16em 0 -.05em #b9a37a; }
 .answer.right svg path:last-child { fill: #ffd35c; }
 .answer.wrong textarea { text-decoration: line-through .12em #c4452f; box-shadow: none; opacity: .62; }
 

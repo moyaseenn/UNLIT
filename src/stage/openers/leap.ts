@@ -17,9 +17,10 @@ export async function leap(s: Scene, o: Extract<Opener, { kind: 'leap' }>): Prom
     host.sound(ok ? 'right' : 'wrong')
     stage.glim.hide()
   } else {
-    // First what it's about, until it has been read, and then the question with its cards.
-    if (spec.tell[0]) { s.glim(spec.tell[0]); await s.stay() }
-    ok = await choices(s, 'Which one will be on the sign?', [...o.planks], o.right, o.code.length)
+    // First what it's about, until it has been read, and then the question with its cards. Where the sentence ends in a question of its own, that's the one.
+    const tell = spec.tell[0] ?? '', cut = tell.search(/[^.!?]*\?\s*$/), about = (cut < 0 ? tell : tell.slice(0, cut)).trim()
+    if (about) { s.glim(about); await s.stay() }
+    ok = await choices(s, cut < 0 ? (s.album ? 'What will Git say?' : 'Which one will be on the sign?') : tell.slice(cut).trim(), [...o.planks], o.right, o.code.length)
   }
   const demo = await s.until(s.demo(o.code))
   // Git says more than fits on a plank, so its own answer comes without an outline.
