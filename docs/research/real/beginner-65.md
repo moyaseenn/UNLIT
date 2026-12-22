@@ -2,6 +2,8 @@
 
 I'm 15. I don't know what code is. I played `dist/UNLIT.html?full` in Chromium, 1366 x 768, with real key presses. I only used what the screen had shown me until then (my list: `~/Developer/unlit-try/shots/beginner/knows.md`). When a text could be read in two ways I took the wrong one. Pictures: `~/Developer/unlit-try/shots/beginner/`. Worst things first in every house. The numbers go from 1 to 5: understood / fun / where to look / what to do next.
 
+(Points 1, 2 and 5 of "In every house" and "The opening" were fixed while I played, see "Second look".)
+
 ## The opening (before the first house)
 
 1. For about 30 seconds nobody tells me why I'm here. There's only `← → space` over her head. No name, no "do this". I walked because there was nothing else to do. (`00-title/`)
@@ -20,6 +22,21 @@ Smiled: the moment the lights go out and everybody freezes. And the lantern pain
 4. "N.'s scrap" (who is N.?), "Esc Let go" (of what?), `↑ more ↓ less` for a word. Enter turns into ⌘ Enter when there are two lines, and nobody says so.
 5. My own letters and the bubbles cover her, the person and sometimes the very thing I should look at (`01-first/90-gowest.jpg`, `02-names/15-next.jpg`, `03-variables/23-a.jpg`: the bubble sits on the name tag of the new lantern).
 6. The little windows are nights. Nobody says so. I got it in house 2 when "Ridge" was wrong on the second one.
+
+## Second look at houses 1 to 3 (00:16, after the fixes)
+
+Better, really:
+- The Enter for "Go on" doesn't press the next screen any more. The next light waits for me, clean (`01-first/r9.jpg`, `sr4.jpg`).
+- The board over SALTWICK holds. First jump, and I was up. Before that I needed about ten (`01-first/sr6.jpg`).
+- The map is a table in a ship's cabin now, says "Python, from zero" and "You are here, 6 of 40 lit" (`00-title/r5.jpg`). I looked at it for a while just because it's pretty.
+- Every house has a sign: Ferry Office, The Crane, and the Radio Tower really is a radio with headphones. I know what a house is before I talk to anybody.
+- "No quotes means go and look in the lantern." stays until I press Enter now.
+
+Still there or new:
+- **My stick goes right through the face of the person I talk to, and my lantern hangs in front of their chest or face**, in all three houses (`01-first/r8.jpg`, `02-names/r5.jpg`, `03-variables/r2.jpg`). It's the first thing I see, because it's the brightest spot in the picture.
+- Two blue poles with a dashed line stand in the round window of the tower. I don't know what they are (`01-first/r8.jpg`).
+- The K of SALTWICK covers the woman (`01-first/r10.jpg`).
+- After the tea question two bubbles come one after the other, each with "Enter Go on". I thought it was my turn after the first and typed into nothing (`01-first/r9.jpg`).
 
 ## 1. 65-strings, the Radio Tower (print and quotes)
 
