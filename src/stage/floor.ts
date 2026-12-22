@@ -389,7 +389,7 @@ export class Floor extends Desk {
 
   private shapeAt(report: RunReport, i: number): Shape | null {
     const c = report.checks[i]
-    if (this.s.album) return shapeOf(lastSaid(this.moments), true)
+    if (this.s.album) return shapeOf(lastSaid(this.moments, report.ok), true)
     if (!c || c.error) return null
     if (this.s.printed) return c.gotText ? shapeOf(c.gotText, true) : null
     return c.got === undefined ? null : shapeOf(c.got, false)

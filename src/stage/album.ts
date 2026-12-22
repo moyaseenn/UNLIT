@@ -31,9 +31,10 @@ export function onWall(said: string): string {
   return (all.length > 9 ? all.filter(l => l.trim() && !l.startsWith('index ')) : all).join('\n')
 }
 
-/** The last thing Git said. When it had nothing to say, the names it now has in hand, or its newest picture. */
-export function lastSaid(moments: readonly Moment[]): string {
+/** The last thing Git said. When it did everything and had nothing to say: the names it now has in hand, or its newest picture. */
+export function lastSaid(moments: readonly Moment[], done: boolean): string {
   for (let i = moments.length - 1; i >= 0; i--) if (moments[i]!.screen.trim()) return onWall(moments[i]!.screen)
+  if (!done) return ''
   const repo = moments.at(-1)?.repo
   const chosen = repo?.files.filter(f => f.state === 'staged' || f.state === 'both').map(f => f.name) ?? []
   return chosen.join('\n') || repo?.commits.at(-1)?.msg || repo?.branch || ''
@@ -94,7 +95,7 @@ export class Album {
       const roof = 14 + (seed % 9)
       const words = c.msg.split(' ')
       const lines: string[] = ['']
-      for (const w of words) (lines.at(-1)! + ' ' + w).trim().length > 14 ? lines.push(w) : (lines[lines.length - 1] = `${lines.at(-1)} ${w}`.trim())
+      for (const w of words) (lines.at(-1)! + ' ' + w).trim().length > 10 ? lines.push(w) : (lines[lines.length - 1] = `${lines.at(-1)} ${w}`.trim())
       const tilt = ((seed >> 4) % 5) - 2
       out += `<g transform="translate(${x} ${y})"><g class="${fresh ? 'snap' : ''}"><g transform="rotate(${tilt} ${PHOTO.w / 2} 0)">
 <path d="M0 0h${PHOTO.w}v${PHOTO.h}h-${PHOTO.w}Z" fill="${c.who === 'mate' ? '#cfe6ff' : '#fdf0d2'}" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
@@ -106,7 +107,7 @@ ${lines.slice(0, 2).map((l, i) => text(PHOTO.w / 2, (lines.length > 1 ? 71 : 80)
     }
     if (!commits.length && repo.branch) {
       const x = W - PHOTO.step + 8
-      out += `<g transform="translate(${x} 14)"><path d="M0 0h${PHOTO.w}v${PHOTO.h}h-${PHOTO.w}Z" fill="rgba(18,10,42,.55)" stroke="#8f92d6" stroke-width="2.6" stroke-dasharray="7 6"/>${text(PHOTO.w / 2, 74, 21, '#d9d2ff', 'no photo yet', 'Unlit Hand', 'text-anchor="middle"')}${tag(5, 8, repo.branch, true)}</g>`
+      out += `<g transform="translate(${x} 14)"><path d="M0 0h${PHOTO.w}v${PHOTO.h}h-${PHOTO.w}Z" fill="rgba(18,10,42,.55)" stroke="#8f92d6" stroke-width="2.6" stroke-dasharray="7 6"/>${text(PHOTO.w / 2, 62, 21, '#d9d2ff', 'no photo', 'Unlit Hand', 'text-anchor="middle"')}${text(PHOTO.w / 2, 84, 21, '#d9d2ff', 'yet', 'Unlit Hand', 'text-anchor="middle"')}${tag(5, 8, repo.branch, true)}</g>`
     }
     this.el.innerHTML = `<g transform="scale(${size.toFixed(3)})">${out}</g>${this.sheets(repo)}`
   }
