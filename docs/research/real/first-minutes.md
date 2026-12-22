@@ -24,6 +24,13 @@ Looked up December 21 and 22, 2026, by first, before touching the opening. Goes 
 - **How a harbour says "here" at night.** A white light swung up and down means "safe to land here", side to side means "dangerous" ([coastguard card](https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/1035412/Life_Saving_Signals.pdf), agreed all over the world). Nura listens for ships. She'd do exactly that.
 - **What a lamplighter does.** At dusk from lamp to lamp with a light on a long pole ([history](https://en.wikipedia.org/wiki/Lamplighter)). London still has 1,500 gas lamps and [about five people](https://www.npr.org/sections/parallels/2015/01/15/377470376/carrying-the-torch-for-londons-last-gas-lamps) for all of them. Lighting a lamp says who she is quicker than any sentence.
 
+## The lamp that calls
+- **How it moves.** In a [film of the old signals](https://www.youtube.com/watch?v=CGFn92Zs2jk) "come ahead" is one lantern, lifted from the knee to over the head with a nearly straight arm and let down again. Once up and down takes 2.5 to 3.2 s. The same lantern swung across at knee height means stop, so ours never swings sideways while she calls. [A page about railway lanterns](https://railroadiana.org/lanterns/pgLanterns_Uses.php) lists the same signs.
+- **How it hangs.** The hand moves, and the lantern follows as a pendulum: 2π·√(length/g), so 31 cm from the hand to the middle of its weight makes 1.1 s for one swing. It lags behind when the arm sets off and swings through when it stops. [One like it](https://www.galaxus.de/en/s3/product/feuerhand-276-camping-lights-14367119) is 25.5 cm high and weighs 520 g, [a ship's lantern](https://www.1stdibs.com/furniture/lighting/lanterns/solid-copper-ships-anchor-lantern-meteorite-england/id-f_32229592) 28 to 56 cm. Ours has 46 cm, so somebody 15 m away still sees what it is.
+- **How it's built** ([film of one being lit](https://www.youtube.com/watch?v=bOg4IQKJlO4)): a tank, two bowed pipes at the sides that bring the air down again, a bulging glass, a cap with holes, a wire for the hand.
+- **How it gets bright.** [A match in the dark](https://www.youtube.com/watch?v=OIGOEsQC_gA) is brightest after .1 s, lights a whole wall until .7 s, and shrinks to nearly nothing at 1.0 s. Then the wick takes over, burns too high for 1 to 3 s, and gets turned down. That flicker of bright, dark, bright is what nobody misses, so we keep all of it.
+- **What it lights.** Such a lantern has the light of 4 to 14 candles, about a tenth of a 60 watt bulb. Next to street lamps it's nothing. In a dark street it's the only warm thing in the picture, and that is the whole idea.
+
 ## What we do with it
 | Moment | Before | Now |
 |---|---|---|
