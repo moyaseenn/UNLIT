@@ -1,0 +1,101 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: 'git-conflict',
+  name: "Florin's Two Painters",
+  kind: 'corner house whose front wall two painters started from both ends at once',
+  features: ['a wall in one color on the left and another on the right', 'two ladders leaning toward each other', 'a strip of bare wall between them'],
+  alive: 'both ladders roll to the middle, the bare strip fills with color and the two halves become one picture',
+  gift: 'telescope',
+  owner: { name: 'Florin', look: { build: 'tall', head: 'cap', extra: 'bag' }, habit: 'says hold still to things that cannot move' },
+  idea: 'Settle it when two people changed one line',
+  arrive: 'They both painted the same wall. Neither was wrong. That is worse.',
+  lit: 'One wall, two painters, no tears. Hold still, paint.',
+  floors: [
+    {
+      task: 'git-conflict/0',
+      ask: 'One wrote a new fare, one a new stop. I want both.',
+      job: 'Merge `platform`. Git stops, and `git diff` shows both lines. Keep the fare from `main` and the stop from `platform`. Write the line with `edit file "..."`. Then stage `guide.md` and commit, with a note.',
+      opener: {
+        kind: 'toy',
+        code: 'git merge flyers\nedit file "Price {{5|5,6}}. Paper {{Gloss|Gloss,Linen}}."',
+        goal: 'poster.md now has one line:\nPrice 6. Paper Linen.',
+        ask: 'Main raised the price. The flyers want linen. Give both.',
+      },
+      folder: 'git-conflict-6',
+      tell: ['Two people changed the same line. Git does not guess, it asks.', 'Above the row of `=======` is yours. Below it is theirs.'],
+      scrap: {
+        code: 'git merge poster\nedit file "Open 7. Close 20."\ngit add hours.md\ngit commit -m "Merge poster"',
+        notes: ['Nothing is broken. Git waits for you to pick the words.', 'Merge, edit, add, commit. The line goes in quotes, with both dots in it.', 'git merge ___\nedit file "Fare ___. Stop ___."\ngit add ___\ngit commit -m "___"'],
+      },
+      deep: 'In a real file you would open it, delete the three rows of marks and write the line you want. `edit file` does that here, it is not a Git command. `git add` then says it is settled, and the commit closes the merge. Until then you can always call it off with `git merge --abort`.',
+      done: 'Both painters nod. One of them almost smiles.',
+    },
+    {
+      task: 'git-conflict/1',
+      ask: 'Same wall, other painters. This time, look before you press.',
+      job: 'Merge `transfer`. Keep the stop from `main` and the fare from `transfer`, in the same kind of line. Stage `guide.md`, show what is chosen, and commit with a note.',
+      opener: {
+        kind: 'leap',
+        code: 'git merge transfer\ngit status --short',
+        planks: ['M  guide.md', 'nothing at all', 'UU guide.md'],
+        right: 2,
+        why: 'Two letters, because both sides changed it. The `U` means not settled.',
+      },
+      tell: ['Git stopped in the middle. What does the short status say about it?', 'Not sure who wrote what? `git diff` after the merge shows both.'],
+      scrap: {
+        code: 'git merge poster\nedit file "Open 7. Close 20."\ngit add hours.md\ngit diff --staged\ngit commit -m "Merge poster"',
+        notes: ['Read who wrote what. It is the other way around from before.', 'Five lines. The look at the stage comes after `add` and before `commit`.', 'git merge ___\nedit file "___"\ngit add ___\ngit diff ___\ngit commit -m "___"'],
+      },
+      deep: 'Why look again, when you wrote the line yourself? Because people leave one row of marks standing, or lose half of the other person\'s work, and both look fine until somebody runs it. `git diff --staged` shows what the merge will put on the wall, compared with your side.',
+      done: 'Six coins, and the pier stays. Nobody shouted once.',
+    },
+    {
+      task: 'git-conflict/2',
+      ask: 'See it coming this time. Then settle it and sweep up.',
+      job: 'Show first what `shuttle` wants to change. Merge it. Keep the fare from `main` and the stop from `shuttle`. Stage `guide.md`, commit with a note, and ask for the status.',
+      opener: {
+        kind: 'carry',
+        code: 'git merge invites\nedit file "Price 9. Paper Silk."\ngit add poster.md\ngit status --short',
+        stops: [{ line: 4, pick: 'value' }],
+      },
+      folder: 'git-conflict-9',
+      tell: ['Both letters were `U`. I write the line and stage it. And now?', 'Settled and staged is not finished. The commit closes it.'],
+      scrap: {
+        code: 'git diff main...poster\ngit merge poster\nedit file "Open 7. Close 20."\ngit add hours.md\ngit commit -m "Merge poster"\ngit status',
+        notes: ['You know every one of these. Only the order wants to trick you.', 'Look, merge, edit, add, commit, look again. The wall keeps both painters.', 'git diff main...___\ngit merge ___\nedit file "___"\ngit add ___\ngit commit -m "___"\ngit ___'],
+      },
+      deep: 'Two people can work in the same file all day without a conflict. It only happens where both changed the same lines. So it is no accident and nobody\'s fault, it is a question. If you do not know what the other one meant, the best tool is not Git. Go and ask them.',
+      done: 'Clean. I can finally lean on that wall. Or not.',
+    },
+  ],
+  beacon: {
+    task: 'git-conflict/3',
+    ask: 'Last wall. Two ladders, one line, and a picture to remember.',
+    job: 'Merge `express`. Keep the stop from `main` and the fare from `express`. Stage `guide.md` and commit, with a note. Then show the short log.',
+    done: 'Both names in one story. That is my favorite kind.',
+  },
+  returns: [
+    {
+      who: 'The night printer',
+      task: 'git-conflict/6',
+      ask: 'My boss and I fixed the same line. Only one is sorry.',
+      job: 'Merge `brochure`. Keep the paper from `main` and the price from `brochure`. Stage `poster.md`, show what is chosen, and commit with a note.',
+      done: 'Eight coins, on card. Neither of us won. Good.',
+    },
+    {
+      who: 'A poster painter',
+      task: 'git-conflict/9',
+      ask: 'I painted on the side. He painted on main. Same line.',
+      job: 'Go to `main` and merge `catalog`. Keep the price from `main` and the paper from `catalog`. Stage `poster.md`, commit with a note, and ask for the status.',
+      done: 'Satin, for four coins. We are having tea now.',
+    },
+    {
+      who: 'A baker\'s son',
+      task: 'git-conflict/b0',
+      ask: 'The bread got dearer while the counter moved. Both are true.',
+      job: 'Merge `pickup`. Keep the loaf from `main` and the counter from `pickup`. Stage `menu.md`, commit with a note, and show the short status.',
+      done: 'Loaf three, counter south. Follow the smell.',
+    },
+  ],
+}
