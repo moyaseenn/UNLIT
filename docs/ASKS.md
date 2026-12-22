@@ -398,3 +398,7 @@ When everybody's finished, make the final file and open it like we would, comple
 Then I need everything on GitHub and up to date. UNLIT isn't on there yet, so it gets its own private repo. Put everything in, the game, the notes, the research and what every helper made, so nothing is only on my laptop. Update the notes first, so it's clear what's done, what's left and how to start the game. Make sure there are no passwords or keys in there and no pictures from other games or artists, also not in the older versions. Then give me the one command I have to run.
 
 At the end tell me in a few short sentences what's in, what isn't, and which file we open tomorrow."
+
+## 28. Tuesday, December 22, 2026, about 12:38 PM (typed)
+
+"make the guthub page look sooo nice as nice as possible"
