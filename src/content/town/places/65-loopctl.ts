@@ -83,6 +83,7 @@ export const place: Place = {
         planks: ['1\n3\nEND', '1\nEND', '1\n2\n3\nEND'],
         right: 0,
         why: '`continue` drops this one and fetches the next. The loop goes on.',
+        but: ['That would be `break`. `continue` only skips the 2.', 'At the 2 I never get as far as `print`.'],
       },
       tell: ['A new word, `continue`. Does it end the loop, or only this trip?', 'I skip what is left of this trip. Nothing more.'],
       scrap: {

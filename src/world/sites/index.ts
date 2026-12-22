@@ -1,0 +1,7 @@
+// Every building site of the town, by the id of its build (src/content/builds).
+import parrot from './build-65-1'
+import type { SiteDef } from './site'
+
+export const sites: Record<string, SiteDef> = { 'build-65-1': parrot }
+/** Which street ends with which site. Only what is really here stands in the street */
+export const siteOf = (island: string, part: number): string | null => { const id = `build-${{ saltwick: '65', deepwick: '66' }[island] ?? '00'}-${part + 1}`; return sites[id] ? id : null }

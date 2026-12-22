@@ -27,6 +27,11 @@ export interface SayOptions {
   ready?: () => boolean
   /** it opens now */
   begins?: () => void
+  /**
+   * A program talks: every line it prints gets a row of its own, from the left edge, in the letters of the code. The paper is cut for all of
+   * them at once, so many at a time, and stays as it is while they come in one after another (`line`).
+   */
+  rows?: number
 }
 
 /** What the words are written on. The game puts the painted paper here; without one it's a plain sheet of the page. */
@@ -79,6 +84,15 @@ function blocks(text: string, em: number, most: number): Block[] {
     if (!out.some(b => Math.abs(b.w - w) < 6 && Math.abs(b.h - h) < 6)) out.push({ w, h, wide, left: gap - x0, top: gap - over })
   }
   return out
+}
+
+/** A sheet for everything a program prints: as wide as its longest line, and as high as the most that lies on it at once. */
+function sheet(text: string, em: number, most: number, rows: number): Block[] {
+  page(); const gap = em * GAP, [over, under] = rest(em), r = document.createRange(), high: number[] = []; let wide = 0, tall = 0
+  ruler.className = 'ruler printed'; ruler.style.fontSize = `${em}px`; ruler.style.lineHeight = String(LINE); ruler.style.width = `${Math.floor(Math.min(25 * em, most - gap * 2))}px`
+  for (const l of text.split('\n').slice(0, 80)) { ruler.textContent = l || ' '; r.selectNodeContents(ruler); wide = Math.max(wide, r.getBoundingClientRect().width); high.push(Math.max(1, Math.round(ruler.offsetHeight / (em * LINE)))) }
+  ruler.className = 'ruler'; high.forEach((_, i) => { tall = Math.max(tall, high.slice(i, i + rows).reduce((a, b) => a + b, 0)) })
+  return [{ w: Math.ceil(wide + gap * 2), h: Math.ceil(tall * em * LINE - over - under + gap * 2), wide: Math.ceil(wide) + 1, left: gap, top: gap - over }]
 }
 
 /** what lies on the paper right now. at: whose mouth its tongue ends at, from the first moment to the last, because one paper belongs to one person. mx, my: that mouth, without the nodding */
@@ -162,7 +176,22 @@ export class Say {
     this.find(false)
   }
   get voice(): Voice { return this.o.voice ?? 'owner' }
-  would(text: string): Found { const em = letterSize(); return this.best(blocks(text, em, innerWidth - em * 2), this.at(), null).found }
+  private cuts(text: string, em: number): Block[] { return this.o.rows ? sheet(text, em, innerWidth - em * 2, this.o.rows) : blocks(text, em, innerWidth - em * 2) }
+  would(text: string): Found { return this.best(this.cuts(text, letterSize()), this.at(), null).found }
+
+  /** So many lines of a program have come, and how many letters of the newest one are written down already. */
+  private lines = 0; private ink = 0
+  line(n: number): void {
+    if (n === this.lines) return
+    const more = n > this.lines; this.lines = n; this.ink = more ? 0 : 1e6; if (now?.by !== this || now.turn !== this.turn) return // (the last sheet still rolls up)
+    if (more) speech.say(this.voice, this.text.split('\n')[n - 1] ?? '', (this.at().x / innerWidth) * 2 - 1)
+    this.write()
+  }
+  /** the last rows of what has come so far */
+  private write(): void {
+    const all = this.text.split('\n').slice(0, this.lines), last = all.length - 1; if (last >= 0) all[last] = all[last]!.slice(0, Math.floor(this.ink))
+    this.p.textContent = all.slice(-this.o.rows!).map(l => l || ' ').join('\n')
+  }
   /** The best place for these words, and what was asked for it. */
   private best(sizes: Block[], mouth: Mouth, was: Spot | null): { found: Found; on: Room } {
     const { within, clear } = this.o, { keep, spare } = clear?.() ?? { keep: [], spare: undefined }
@@ -176,7 +205,7 @@ export class Say {
   }
   private find(fresh: boolean): void {
     const em = letterSize(), mouth = this.at()
-    if (em !== this.em) { this.em = em; this.blocks = blocks(this.text, em, innerWidth - em * 2) }
+    if (em !== this.em) { this.em = em; this.blocks = this.cuts(this.text, em) }
     const hangs = this.slip ? this.slip.h : 0, sizes = hangs ? this.blocks.map(b => ({ ...b, h: b.h + hangs })) : this.blocks // (a slip needs room too)
     let { found: best, on } = this.best(sizes, mouth, this.place && { x: this.place.x0, y: this.place.y0 })
     // words that jump about are hard to read, so it stays where it is as long as that's nearly as good
@@ -208,14 +237,16 @@ export class Say {
     this.find(this.place === null || !this.blocks.length); const at = this.at()
     if (this.o.along && farFrom(this.place!, at, this.em) > REACH) { this.later = 0.2; this.place = null; return null }
     const p = this.place!, block = this.blocks[p.size]!, side = sideOf(p, this.from, this.em), s = this.p.style
-    this.p.replaceChildren(words(this.text)); s.fontSize = `${this.em}px`; s.lineHeight = String(LINE); s.width = `${block.wide}px`; s.left = `${block.left}px`; s.top = `${block.top}px`
+    this.p.classList.toggle('printed', !!this.o.rows); if (this.o.rows) this.write(); else this.p.replaceChildren(words(this.text)); s.fontSize = `${this.em}px`; s.lineHeight = String(LINE); s.width = `${block.wide}px`; s.left = `${block.left}px`; s.top = `${block.top}px`
     this.el.style.width = `${block.w}px`; this.el.style.height = `${block.h}px`; this.el.hidden = false; layer!.classList.toggle('plain', !press.paper)
-    press.paper?.cut(block.w, block.h, side, seedOf(this.text)); speech.say(this.voice, this.text, (at.x / innerWidth) * 2 - 1); this.o.begins?.()
+    press.paper?.cut(block.w, block.h, side, seedOf(this.text)); speech.say(this.voice, this.o.rows ? (this.text.split('\n')[this.lines - 1] ?? '') : this.text, (at.x / innerWidth) * 2 - 1); this.o.begins?.()
     return { by: this, turn: this.turn, at: this.at, along: !!this.o.along, block, side, x: p.x0, y: p.y0, vx: 0, vy: 0, mx: at.x, my: at.y, bend: p.bend, t: 0, shut: false }
   }
 
   draw(s: Sheet, dt: number): void {
     const m = s.at(), em = this.em, { block: { w, h }, side } = s
+    // what a program prints is written down while it's said, letter by letter
+    if (this.o.rows && s.t > 0.55 && s.turn === this.turn) { const full = this.text.split('\n')[this.lines - 1]?.length ?? 0; if (this.ink < full) { this.ink = Math.min(full, this.ink + dt * 75); this.write() } }
     // it goes along with whoever talks, also while it rolls up, but it doesn't nod with their head
     if (s.along) { const dx = m.x - s.mx, dy = m.y - s.my, far = Math.hypot(dx, dy), k = far > em * 0.7 ? 1 - (em * 0.7) / far : 0; s.mx += dx * k; s.my += dy * k; s.x += dx * k; s.y += dy * k }
     if (this.up && !s.shut) {

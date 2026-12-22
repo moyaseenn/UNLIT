@@ -5,6 +5,7 @@ import type { IslandId } from '../../content/town'
 import type { Island, LotPlan } from '../island'
 import { rng } from '../pen'
 import type { Dress, Rest } from '../street'
+import { siteOf } from '../sites'
 import { Strip, type Piece } from '../strip'
 
 /** How one district runs: its look, how steeply it climbs and where it catches its breath. */
@@ -57,6 +58,8 @@ export function compose(r: Recipe): Island {
       put({ len: 10.5, gap: 2.5, step: step() }, { kind: 'house', id, name: nameOf(id), part, flip, ...(lots.some(l => l.kind === 'house') ? {} : { near: 'none' as const }) }) // nothing slides past in front of an island's first door, everybody has to find it
       if (j === 3 && q.rest) put({ len: 8.4, gap: 2.4, step: step() }, { kind: 'rest', id: `${r.id}-${part + 1}-rest`, name: '', part, rest: q.rest, near: 'none' })
     })
+    // the big thing at the end of the street that waits for a whole program. It draws no dice, so every other place looks the way it did
+    const site = siteOf(r.id, part); if (site) { pieces.push({ len: 12, gap: 2.6, step: (q.climb[0] + q.climb[1]) / 2 }); lots.push({ kind: 'site', id: site, name: '', part, flip: 1, edge: q.dress.edges[0]!, fill: 'view', near: 'none' }) }
     put({ len: r.gate ?? 15, gap: 2.6, step: step() }, { kind: 'gate', id: `${r.id}-${part + 1}`, name: '', part, near: 'none', fill: 'view' })
   })
   return { id: r.id, strip: new Strip({ side: r.side, from: r.from, to: r.to, y: r.y, turn: r.turn, pieces }), lots, dress: r.parts.map(p => p.dress), sky: r.sky, shore: r.shore ?? [0, 0], extra: r.extra, sets: r.sets, far: r.far }

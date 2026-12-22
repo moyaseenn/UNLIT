@@ -4,6 +4,8 @@
 .says .say[hidden] { display: none; }
 .says .say p, .says p.ruler { position: absolute; margin: 0; font-weight: 600; text-align: center; text-wrap: balance; }
 .says p.ruler { visibility: hidden; left: 0; top: 0; }
+/* what a program prints: row by row from the left edge, in the letters of the code */
+.says .say p.printed, .says p.ruler.printed { font-family: "Unlit Code", monospace; font-weight: 700; font-size-adjust: none; text-align: left; text-wrap: wrap; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* code in a sentence: the same ink, on one stroke of a broad brush */
 .says .say code, .says .ruler code { font-family: "Unlit Code", monospace; font-weight: 720; font-size: .94em; padding: .02em .3em .06em; margin: 0 -.02em; border-radius: 0; color: inherit; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath d='M1 5C12 1 30 3 52 2S88 1 98 4c2 5-1 11 1 17-13 2-30 1-49 2S12 24 2 21C-1 15 3 10 1 5z' fill='%23e2a650' fill-opacity='.62'/%3E%3Cpath d='M4 8c22-3 58-2 92-1M3 15c30 2 62 0 94 1' stroke='%23fbe3ae' stroke-opacity='.5' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .says .say code.short, .says .ruler code.short { white-space: pre; } /* never cut in two */

@@ -122,6 +122,7 @@ export const place: Place = {
         planks: ['Cy\n3', 'Cy\n2', 'Ana\n2'],
         right: 1,
         why: 'One list with two names. What happens in there stays done.',
+        but: ['`pop` takes it out of the row for good. Two are left.', '`pop()` takes the last one, not the first.'],
       },
       tell: ['I carry the list in. Watch what I leave behind.', 'Nobody said it would change. The line in there said so.'],
       scrap: {

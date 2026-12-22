@@ -12,16 +12,16 @@ Rewritten Monday, December 21, 2026, 11:22 PM, after Mo's messages 17 and 18. Pa
 Two or three houses a day, so CS 65 and CS 66 are done before class starts on January 25. **Houses 1 to 10 are perfect before we stop at 97 percent, and after that we always stay ahead of them.** The cap is 97 percent of the week (at 95 nobody starts anything new, past 90 it's checked often). On Sunday, December 27, KoaPact goes first. As many helpers as the Mac can take. This part comes before everything below.
 
 ### 0a · Before they start: from the title to house 10
-- [ ] **0.1 Smooth** (smooth). She moves in the first picture after the key, nothing stutters, the camera never jerks, never loses her, never makes anybody dizzy. Research first (`docs/research/real/camera.md`, `smooth-to-play.md`), then measured with nothing else running (`tools/turnstile.mjs quiet`), then built. The jump was never fixed (RISE 30, FALL 44). Exit: numbers before and after from `tools/watch/smooth.mjs`, every scene frame by frame, `mo` says yes.
+- [~] **0.1 Smooth** (smooth, keys and jump in since 3:50 AM, camera next, then shaders and `pace.ts` for a slow laptop). She moves in the first picture after the key, nothing stutters, the camera never jerks, never loses her, never makes anybody dizzy. Research first (`docs/research/real/camera.md`, `smooth-to-play.md`), then measured with nothing else running (`tools/turnstile.mjs quiet`), then built. The jump was never fixed (RISE 30, FALL 44). Exit: numbers before and after from `tools/watch/smooth.mjs`, every scene frame by frame, `mo` says yes.
 - [ ] **0.2 The title and every flat thing in the town's paint** (tower): the word UNLIT, the papers, the rope, the clips, then every button, menu and note. Exit: the list on top of `docs/LOOK.md` is empty from the title to house 10, `mo` says yes.
-- [ ] **0.3 Nobody ever loses anything** (keeper): a new version over an old save, damaged stores, two laptops that keep each other's copy. Exit: `tests/play/old/` with real saves opens in every version, every way to lose something tried with the packed file.
+- [~] **0.3 Nobody ever loses anything** (keeper, old saves and renamed houses in since 3:45 AM): a new version over an old save, damaged stores, two laptops that keep each other's copy. Exit: `tests/play/old/` with real saves opens in every version, every way to lose something tried with the packed file.
 - [ ] **0.4 One short page** (keeper): how the sister gets the game on a Windows laptop and how they play together. Exit: `docs/HOW-WE-PLAY.md` and the same page next to the game.
 - [ ] **0.5 The lessons of houses 1 to 10** (beginner plays, play and words fix): every floor and the last program alone, on the newest version. Exit: ten lines in `docs/research/real/beginner-65.md` without a stuck.
-- [ ] **0.6 The Parrot Who Judges You** (builder), it comes up on this stretch. Exit: the beginner writes it from an empty page.
+- [~] **0.6 The Parrot Who Judges You** (builder, in since 4:29 AM, nobody but the builder has played it yet). Exit: the beginner writes it from an empty page.
 - [~] **0.7 The painted board, Glim, bubbles** (street, flame, words), code painted on the planks since 2:37 AM. Exit: `mo` says yes to all five rules at each of the ten houses.
 - [~] **0.8 The people of houses 1 to 10** (people-a, people-c): bodies in since 2:09, stick over the shoulder and reactions since 2:34. Open: dark hands, eyes under caps, second girl in blue.
 - [ ] **0.9 Hello, thank-you, next lamp** (first) at the ten houses.
-- [ ] **0.10 The ten fronts** (houses): nothing old, flat or shiny left on The Quay and Lamp Street.
+- [~] **0.10 The ten fronts** (houses, all 39 in since 4:01 AM, `mo` says YES to The Quay): nothing old, flat or shiny left on The Quay and Lamp Street.
 - [ ] **0.11 Runs on a weak Windows laptop** (engine, after smooth's numbers).
 - [ ] **0.12 Opened like they would, completely new** (two fresh players who only read Mo's page): the first three houses alone, then as two people on two laptops. Everything broken, confusing, ugly or not smooth is fixed, then once more. Exit: nothing found twice in a row.
 

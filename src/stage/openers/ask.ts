@@ -1,9 +1,11 @@
 /**
  * A question of Glim's that you answer by typing. A slip of paper hangs on the
- * question, you write on it and press Enter. If it was something else, the paper
- * says what it really is, and the program goes on and shows it.
+ * question, you write on it and press Enter. Who has the right thing in mind is right,
+ * and the paper shows beside it how it is really written, with a word about that
+ * the first time. If it was something else, the paper says what it really is, Glim
+ * says why wherever one can see how somebody gets there, and the program shows it.
  */
-import { alike } from '../alike'
+import { read } from '../alike'
 import { seedOf, sheet } from '../paper'
 import type { Scene } from '../scene'
 import { shown } from '../shown'
@@ -11,7 +13,24 @@ import { ticketSize } from './tickets'
 
 const LONGEST = 34
 
-export async function ask(s: Scene, question: string, truth: string): Promise<boolean> {
+export interface Asked {
+  /** the answer goes up on the sign, so it has no quotes round it */
+  up?: boolean
+  /** what the answer hangs under */
+  name?: string
+  /** big letters and spaces are what the line is about */
+  exact?: boolean
+  /** why it isn't what somebody typed, when that can be seen */
+  why?(typed: string): string | undefined
+}
+
+export async function ask(s: Scene, question: string, truth: string, o: Asked = {}): Promise<boolean> {
+  return (await slip(s, question, truth, o)).ok
+}
+/** Somebody only says what they think will come. Nothing says yet whether it's right. */
+export const typeIn = async (s: Scene, question: string): Promise<string> => (await slip(s, question, null)).said
+
+async function slip(s: Scene, question: string, truth: string | null, o: Asked = {}): Promise<{ ok: boolean; said: string }> {
   const { stage } = s
   const size = ticketSize(stage) * 1.12
   s.glim(question)
@@ -44,13 +63,16 @@ export async function ask(s: Scene, question: string, truth: string): Promise<bo
   box.focus()
   try {
     const said = await s.until(typed(s, box))
-    const ok = alike(said, truth)
+    if (truth === null) { box.blur(); s.host.sound('paper'); await s.rest(240); return { ok: true, said: said.trim() } }
+    const got = read(said, truth, o), ok = got !== null
     s.host.sound(ok ? 'right' : 'wrong')
     stage.flame.mood = ok ? 'proud' : 'flat'
     el.classList.add(ok ? 'right' : 'wrong')
     here.remove()
     // how it is really written: also when it was right, but without its brackets or quotes
-    if (!ok || said.trim() !== shown(truth)) {
+    const near = got && got !== 'same' ? got : null
+    if (!ok || near) {
+      if (near) el.classList.add('near')
       const real = document.createElement('b')
       real.textContent = shown(truth)
       box.style.width = `${Math.max(1, said.length)}ch`
@@ -58,10 +80,14 @@ export async function ask(s: Scene, question: string, truth: string): Promise<bo
       svg.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(question), 'r', Math.max(2, size * 0.11))
     }
     box.blur()
-    // Right: a good look at it, or a key. Wrong: the real answer stays until you have seen why.
-    if (ok) await s.rest(said.trim() === shown(truth) ? 1200 : 2400)
-    else await s.stay()
-    return ok
+    // Right: a good look at it, or a key. How it is really written is said the first time, and then the paper is enough. Wrong: the real answer stays until
+    // you have seen why.
+    const b = el.getBoundingClientRect(), home = stage.el.getBoundingClientRect(), paper = { x0: b.left - home.left, y0: b.top - home.top, x1: b.right - home.left, y1: b.bottom - home.top }
+    const says = near ? (!s.host.once || s.host.once(`looks.${near.look}`) ? near.says : undefined) : ok ? undefined : o.why?.(said)
+    if (says) s.glim(says, [paper])
+    if (says || !ok) await s.stay()
+    else await s.rest(near ? 2400 : 1200)
+    return { ok, said }
   } finally {
     el.remove()
     stage.glim.hide()
@@ -88,6 +114,6 @@ export function typed(s: Scene, box: HTMLTextAreaElement): Promise<string> {
       end()
     }
     box.addEventListener('keydown', key)
-    s.stage.prompt([{ key: 'Enter', label: 'Say it', run: end }])
+    s.stage.prompt([{ key: 'Enter', label: "That's my answer", run: end }])
   })
 }

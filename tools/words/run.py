@@ -55,6 +55,9 @@ def handed_in(setup):
     """What somebody types in that night and the file that lies there, in the two forms src/engine/python/world.py reads."""
     head, *rows = setup.split("\n")
     if head != "# Scripted input" and not head.startswith("# Memory file "):
+        typed = [json.loads(r.removeprefix("# Typed ")) for r in [head, *rows] if r.startswith("# Typed ")]
+        if typed:
+            sys.stdin = io.StringIO("".join(t + "\n" for t in typed))
         return setup
     if head != "# Scripted input":
         with open(head.removeprefix("# Memory file "), "w", encoding="utf-8", newline="") as f:

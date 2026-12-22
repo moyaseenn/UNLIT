@@ -114,6 +114,7 @@ export const place: Place = {
         planks: ['HA-HA-HA-\n\nBOO', 'HA-HA-HA-\nBOO', 'HA-HA-HA-BOO'],
         right: 1,
         why: 'The line was still open. An empty `print()` only closes it.',
+        but: ['The first line was still open. The empty `print()` ends it, no more.', 'The empty `print()` ends the line. So `BOO` gets a new one.'],
       },
       tell: ['Look at the empty `print()`. It has nothing to say.', 'One `print` can also take both, `sep` and `end`.'],
       scrap: {
