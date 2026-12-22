@@ -65,8 +65,8 @@ interface Seen { now: View; spot: Spot; dt: number }
 const BOARD = new Vector3(), POST = new Vector3()
 /** How far a lamp reaches while it comes on. A real one glows first and then gets bright, all within a quarter of a second, and how bright it is goes with the square of how far it reaches */
 const comesOn = (t: number): number => Math.sqrt(ease(Math.min(1, t)))
-/** How bright a lamp's road on the water is: the biggest ones (25 metres of light) throw all of it, every one half as big an eighth less, a window lamp only thin strokes. A lamp that is just going out gets small first, and its road with it */
-const shine = (r: number): number => (r <= 0 ? 0 : Math.min(1, r / 2.5) * Math.min(1, Math.max(0.58, 1 + 0.13 * Math.log2(r / 24))))
+/** How bright a lamp's road on the water is: the biggest ones (25 metres of light) throw all of it, every one half as big a little less, a window lamp thinner strokes. A lamp that is just going out gets small first, and its road with it */
+const shine = (r: number): number => (r <= 0 ? 0 : Math.min(1, r / 2.5) * Math.min(1, Math.max(0.7, 1 + 0.085 * Math.log2(r / 24))))
 /** Which road is this lamp's? A house that was built again has new lamps in the old places, those go on with the old roads. -1: it has none */
 const roadOf = (of: (Burning | null)[], kept: Uint8Array, l: Burning): number => {
   for (let i = 0; i < of.length; i++) if (of[i] === l) return i
