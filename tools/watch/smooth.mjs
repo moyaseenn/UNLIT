@@ -3,12 +3,17 @@
  *
  *   node tools/watch/smooth.mjs path <UNLIT.html or address> [--fps 60,120,30] [--scenes run,turn] [--out file.json]
  *   node tools/watch/smooth.mjs time <UNLIT.html or address> [--slow 4] [--size 1366x768] [--scenes run,turn] [--out file.json]
+ *   node tools/watch/smooth.mjs why  <UNLIT.html or address> [--slow 4] [--scenes start,run] [--over 25]
  *   node tools/watch/smooth.mjs film <UNLIT.html or address> --scenes jump --out folder/name [--from 0] [--to 9] [--each 4] [--cols 5] [--box 0.3,0.2,0.7,1]
  *
  * path: the clock of the game stands and gets pushed one picture at a time (?film). So it says exactly what the camera does, on a busy
  *       Mac too: how fast, how hard that changes, how suddenly that changes (jerk), where she is in the picture, how many pictures after a key she moves.
  * time: the real clock, real keys, every picture drawn (&full). It says how long pictures take, what every slow one was busy with, and how long a key takes.
  *       Only true in a quiet minute: node ~/Developer/unlit/tools/turnstile.mjs quiet smooth 3, and `loud` afterwards.
+ *
+ * why:  who holds the pictures up. The processor gets looked at 4,000 times a second, so every slow picture says which of our functions it was in, and
+ *       after that: what an ordinary picture is spent on, and who makes how much rubbish that has to be swept up. The scene `start` is the first ten
+ *       seconds after the title. Names are only readable in a build without shortening: vite build --minify false && node tools/pack.mjs.
  *
  * film: the same scene as one sheet of pictures, 15 a second, with the numbers written in each. box is the part of the picture to keep (left, top, right, bottom).
  *
@@ -34,7 +39,7 @@ const SCENES = {
   fall: { says: 'run off a roof', at: 'roof', seconds: 4, do: hold(RIGHT, 0.4, 1.6) },
   lift: { says: 'ride a lift up and jump off', at: 'lift', seconds: 7.5, do: [...hold(UP, 5.6, 5.9)] },
   climb: { says: 'up a lit house, one jump after the other', at: 'climb', seconds: 6, bot: 'climb', do: [] },
-  door: { says: 'walk to a door, open the program, look, close it, walk off', at: 'door', seconds: 9, do: [...hold(RIGHT, 0.3, 0.9), [1.6, 'press', 'Enter'], [5.4, 'press', 'Escape'], ...hold(RIGHT, 7.2, 8.4)] },
+  door: { says: 'walk to a door, open the program, look, close it, walk off', at: 'door', seconds: 9, do: [...hold(RIGHT, 0.3, 1.1), [1.8, 'press', 'Enter'], [5.4, 'press', 'Escape'], ...hold(RIGHT, 7.2, 8.4)] },
 }
 
 // ---------------------------------------------------------------- what runs inside the page
@@ -104,6 +109,8 @@ function eyes() {
     let to = [...cost.keys()].sort((p, q) => q.y - p.y)[0]; if (!to || to.y < on.y + 0.5) return null
     while (back.get(to) !== on) to = back.get(to); return to
   }
+  // a program has to be fetched before the camera sets off. The stopped clock waits for that
+  S.opens = async code => { if (code === 'Enter') for (let k = 0; k < 1500 && g.busy && w.shot.k !== 'stage'; k++) await new Promise(r => setTimeout(r, 10)) }
   let next = null, held = 0, stood = 0; const never = new Set(), into = (x, a, c) => Math.max(Math.min(a, c), Math.min(Math.max(a, c), x))
   S.bots = { climb: dt => {
     const b = w.body, on = b.on; held -= dt; let go = 0
@@ -180,7 +187,7 @@ if (how === 'path') {
         for (let i = 0; i < 90; i++) window.tick(1 / 60)
         const todo = [...s.do].sort((a, b) => a[0] - b[0]); S.pics = []; S.keys = []; S.on = true
         for (let n = 0; n < s.seconds * fps; n++) {
-          while (todo.length && todo[0][0] <= n / fps + 1e-9) { const [, what, code] = todo.shift(); if (what !== 'up') S.fire('keydown', code); if (what !== 'down') S.fire('keyup', code) }
+          while (todo.length && todo[0][0] <= n / fps + 1e-9) { const [, what, code] = todo.shift(); if (what !== 'up') S.fire('keydown', code); if (what !== 'down') S.fire('keyup', code); await S.opens(code) }
           S.bots[s.bot ?? 'none'](1 / fps); window.tick(1 / fps)
           if (n % 20 === 0) await new Promise(r => setTimeout(r)) // promises of the game get their turn
         }
@@ -205,7 +212,7 @@ if (how === 'path') {
       const todo = [...s.do].sort((a, b) => a[0] - b[0]), end = Math.min(to, s.seconds), n = Math.floor(((end - from) * 60) / each), W = Math.round(1366 * (box[2] - box[0])), H = Math.round(768 * (box[3] - box[1])), k = Math.min(1, 2400 / cols / W)
       const sheet = document.createElement('canvas'); sheet.width = Math.round(W * k) * cols; sheet.height = Math.round(H * k) * Math.ceil(n / cols); const c = sheet.getContext('2d'); let at = 0, was = null
       for (let i = 0; i < end * 60; i++) {
-        while (todo.length && todo[0][0] <= i / 60 + 1e-9) { const [, what, code] = todo.shift(); if (what !== 'up') S.fire('keydown', code); if (what !== 'down') S.fire('keyup', code) }
+        while (todo.length && todo[0][0] <= i / 60 + 1e-9) { const [, what, code] = todo.shift(); if (what !== 'up') S.fire('keydown', code); if (what !== 'down') S.fire('keyup', code); await S.opens(code) }
         S.bots[s.bot ?? 'none'](1 / 60); const take = i >= from * 60 - 1e-9 && Math.round(i - from * 60) % each === 0 && at < n; if (take) w.drawn = 0
         window.tick(1 / 60); if (i % 20 === 0) await new Promise(r => setTimeout(r))
         const e = w.now.eye, b = w.body, d = b.drawn(), v = was ? Math.hypot(e.x - was[0], e.y - was[1], e.z - was[2]) * 60 : 0; was = [e.x, e.y, e.z]
@@ -218,6 +225,43 @@ if (how === 'path') {
     }, { s, from, to, each, cols, box })
     if (!sheet) { console.log(`${name}: nowhere to play it here`); continue }
     const file = `${resolve(flag('out', '.cache/smooth/film'))}-${name}.jpg`; mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, Buffer.from(sheet.jpg.split(',')[1], 'base64')); console.log(`${file}  (${s.says}, ${sheet.spot})`)
+  }
+} else if (how === 'why') {
+  const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 }), c = await p.context().newCDPSession(p), over = Number(flag('over', 25))
+  p.on('pageerror', e => errors.push(e.message.slice(0, 200))); await p.addInitScript(ears)
+  if (slow > 1) await c.send('Emulation.setCPUThrottlingRate', { rate: slow })
+  await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 250 })
+  const watch = async (name, play) => {
+    await p.evaluate(() => { const S = window.smooth; S.frames = []; S.busy = {}; S.on = true }); await c.send('Profiler.start'); await c.send('HeapProfiler.startSampling', { samplingInterval: 16384, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true })
+    const mark = await p.evaluate(() => { function marker() { const t = performance.now(); while (performance.now() < t + 12); return t } return marker() })
+    await play(); const frames = await p.evaluate(() => { const S = window.smooth; S.on = false; return S.frames })
+    const { profile } = await c.send('Profiler.stop'), { profile: heap } = await c.send('HeapProfiler.stopSampling')
+    const by = new Map(profile.nodes.map(n => [n.id, n])), up = new Map(); for (const n of profile.nodes) for (const k of n.children ?? []) up.set(k, n.id)
+    let t = profile.startTime; const seen = profile.samples.map((id, i) => ({ id, at: (t += profile.timeDeltas[i]), ms: (profile.timeDeltas[i + 1] ?? 0) / 1000 }))
+    const zero = seen.find(s => by.get(s.id).callFrame.functionName === 'marker'); if (!zero) { console.log('  the marker got lost'); return }
+    const says = n => `${n.callFrame.functionName || '(no name)'}${n.callFrame.url ? `:${n.callFrame.lineNumber + 1}` : ''}`, clock = s => mark + (s.at - zero.at) / 1000
+    const list = seen.map(s => ({ ...s, t: clock(s) }))
+    const inside = (a, b) => { const all = new Map(); for (const s of list) if (s.t >= a && s.t < b) for (let id = s.id; id; id = up.get(id)) all.set(id, (all.get(id) ?? 0) + s.ms); return all }
+    const path = (a, b) => { const all = inside(a, b); let n = profile.nodes[0]; const out = []; for (;;) { const next = (n.children ?? []).map(k => [k, all.get(k) ?? 0]).sort((x, y) => y[1] - x[1])[0]; if (!next || next[1] < Math.max(2, (b - a) * 0.22)) break; n = by.get(next[0]); out.push(`${says(n)} ${f(next[1], 0)}`) } return out.slice(-7).join(' > ') }
+    const slowest = frames.filter(q => q.work > over).sort((a, b) => b.work - a.work).slice(0, Number(flag('most', 14)))
+    console.log(`\n${name}: ${frames.length} pictures, ${frames.filter(q => q.work > over).length} took us more than ${over} ms`)
+    for (const q of slowest) console.log(`  ${f(q.work, 0).padStart(5)} ms at ${f((q.t - frames[0].t) / 1000, 2)} s: ${path(q.t, q.t + q.work + 6)}`)
+    // between pictures: what else was going on for a long time
+    const gaps = []; for (let i = 1; i < frames.length; i++) { const a = frames[i - 1].t + frames[i - 1].work + 6, b = frames[i].t; if (b - a > over) gaps.push([b - a, a, b]) }
+    for (const [ms, a, b] of gaps.sort((x, y) => y[0] - x[0]).slice(0, 6)) console.log(`  ${f(ms, 0).padStart(5)} ms between two pictures at ${f((a - frames[0].t) / 1000, 2)} s: ${path(a, b)}`)
+    const self = new Map(); for (const s of list) if (s.t > frames[0]?.t) { const k = says(by.get(s.id)); self.set(k, (self.get(k) ?? 0) + s.ms) }
+    console.log(`  an ordinary picture, ms by function: ${[...self].filter(([k]) => !/^\((idle|program)\)/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 18).map(([k, ms]) => `${k} ${f(ms / frames.length, 2)}`).join(', ')}`)
+    const waste = new Map(); let sum = 0; const walk = n => { if (n.selfSize) { const k = says(n); waste.set(k, (waste.get(k) ?? 0) + n.selfSize); sum += n.selfSize } for (const q of n.children) walk(q) }; walk(heap.head)
+    console.log(`  new memory in a picture: ${f(sum / frames.length / 1e3, 0)} KB, ${[...waste].sort((a, b) => b[1] - a[1]).slice(0, 18).map(([k, n]) => `${k} ${f(n / frames.length / 1e3, 0)}`).join(', ')}`)
+  }
+  const flags = `at=${flag('at', '65-names')}&full`, go = async (flags, until) => { await p.goto(`${page0}?${flags}`, { waitUntil: 'commit', timeout: 180000 }); await p.waitForFunction(until, null, { timeout: 180000, polling: 50 }) }
+  if (!only.length || only.includes('start')) { await go('full', () => window.smooth && document.body); await watch('start, from the first line of the page', () => wait(Number(flag('seconds', 14)) * 1000)) }
+  if (list.length && !(only.length === 1 && only[0] === 'start')) {
+    await go(flags, () => window.ready && window.game?.world?.island && window.game.world.paint !== undefined); await wait(6000 * Math.min(slow, 2)); await p.evaluate(eyes)
+    for (const [name, s] of list) {
+      if (await p.evaluate(at => window.smooth.places[at](), s.at) === null) continue; await wait(900)
+      await watch(`${name} (${s.says})`, async () => { if (s.bot) await p.evaluate(bot => { const S = window.smooth; S.off = window.game.each(dt => S.bots[bot](dt)) }, s.bot); const from = Date.now(); for (const [t, what, code] of [...s.do].sort((a, b) => a[0] - b[0])) { await wait(from + t * 1000 - Date.now()); await p.keyboard[what](code) } await wait(from + s.seconds * 1000 - Date.now()); await p.evaluate(() => { const S = window.smooth; S.off?.(); S.off = null; S.bots.none() }) })
+    }
   }
 } else {
   const p = await open(`at=${flag('at', '65-names')}&full`)

@@ -1,19 +1,19 @@
 # A camera that follows somebody
 
-Looked up December 22, 2026, for `aim()` and `go()` in `src/world/world.ts`. The jump, the keys and the pictures are in [smooth-to-play.md](smooth-to-play.md). To compare games, lengths are parts of the picture's width. Our picture is 23.5 m wide and 13.2 m high (16:9, 21 m away), she is 1.25 m, and running through it takes 3.6 s, exactly as long as in Celeste.
+Looked up December 22, 2026, for `src/world/follow.ts` and `aim()` and `go()` in `src/world/world.ts`. The jump, the keys and the pictures are in [smooth-to-play.md](smooth-to-play.md). To compare games, lengths are parts of the picture's width. Our picture is 23.5 m wide and 13.2 m high (16:9, 21 m away), she is 1.25 m, and running through it takes 3.6 s, exactly as long as in Celeste.
 
-| | Ours today (read from the code) | The good ones | What we do (first numbers, to be played) |
+| | Ours until December 22 | The good ones | What we do now, played |
 |---|---|---|---|
 | Looks ahead | 2.6 m, 11% | Celeste 0, SuperTux 10%, Cave Story 20%, Defender 25% | 2 m, 9% |
-| Turning round | the moment a key is pressed. The camera's speed jumps by 8 m/s in one picture | Super Mario World: only after she's gone a good bit the other way. SuperTux 0.6: after 0.2 s | after 1.2 m the new way, and it starts from standing still |
+| Turning round | the moment a key is pressed. The camera's speed jumps by 8 m/s in one picture | Super Mario World: only after she's gone a good bit the other way. SuperTux 0.6: after 0.2 s | after 1.6 m the new way (1.2 was too soon, little steps to and fro still moved it), and it starts from standing still |
 | Little back and forth | swings along every time | doesn't move the look ahead at all | the same |
 | Starts running | the world starts as hard as she does: 2.6 widths a second, every second | Celeste 1.3 | 1.1. She goes first, the camera follows |
 | How far behind at full run | 0 | Celeste 6% | 1.4 m, 6% |
 | Jump on the spot | goes along by a fifth: a nod of half a metre each time | Super Mario World, Rayman, Rastan: not at all | not at all, up to 3.2 m over the last floor |
 | Jump on to something | starts when she's landed | starts when she's landed | starts 0.4 s before, we know where she'll land |
-| Long fall | loses her: from an 11 m roof she sinks 5.7 m below the line she stands on, the picture shows 2.1 | Celeste follows 8 times as fast, SuperTux never lets her out of the middle 40% | never more than 1.2 m below |
+| Long fall | loses her: from an 11 m roof she sinks 5.7 m below the line she stands on, the picture shows 2.1 | Celeste follows 8 times as fast, SuperTux never lets her out of the middle 40% | about a metre below the line, and back on it when she lands |
 | From one view to the next | every move starts and ends standing still, even when the camera was running | ABZÛ: carries on with the speed it had | place, speed and change of speed carry on |
-| 30, 60, 144 pictures | `min(1, dt * k)`: a different camera on every screen | `exp(-k * dt)` | the same steps of 1/120 s as her body |
+| 30, 60, 144 pictures | `min(1, dt * k)`: a different camera on every screen | `exp(-k * dt)` | the same steps of 1/240 s as her body, so it's the same camera on every screen |
 
 ## What the makers say
 
@@ -49,13 +49,25 @@ x = g + e * (x - g + j * dt); v = e * (v - j * w * dt)
 
 **From view to view** (door, coding screen, house) the camera is at once on its new goal, plus a rest that runs out: a curve of the fifth degree that starts with the old place, speed and change of speed and ends with none of them. Somebody can turn round in the middle of it.
 
-Worked out with her own body in seven little scenes, hardest change of the camera's speed in m/s², today and then: running off 74 and 25, turning at full run 487 and 47, back and forth ten times 493 and 49, on to a letter 28 and 23, falling from 11 m 85 and 86, but with her in the picture. The kink (how suddenly that changes) goes from 29,000 to 340 in a turn and from 4,000 to 900 in a fall.
+Measured in the game itself, with real keys and the clock pushed on picture by picture (`node tools/watch/smooth.mjs path dist/UNLIT.html`, 60 pictures a second, before and now):
+
+| | Fastest, m/s | Hardest change of its speed, m/s² | How suddenly that changes, m/s³ |
+|---|---|---|---|
+| Run right, stop, run left | 13.0, 10.2 | 484, 27 | 29,000, 220 |
+| Turn round ten times | 12.8, 10.1 | 492, 48 | 29,000, 400 |
+| Tap, jump, two jumps while running | 14.4, 8.5 | 877, 31 | 53,000, 290 |
+| Off a roof 14.3 m up | 15.3, 18.1 | 195, 81 | 23,000, 860 |
+| Up with a lift | 3.6, 3.9 | 7, 4 | 120, 22 |
+| Up a lit house | 14.7, 9.9 | 854, 39 | 56,000, 400 |
+| To a door, into the program and out | 14.4, 9.9 | 851, 25 | 53,000, 220 |
+
+In that fall she was out of the picture for 24 pictures, now for none: the camera has to be as fast as she is there, that's the one place where it got faster. At 30 and at 144 pictures a second the numbers are the same (at 144 the last column is about twice as high, because three pictures share five steps). Most of the old jerk was one line, `near += (closer - near) * dt * 1.9`: next to somebody the camera set off at 13 m/s in a single picture.
 
 ## Dizzy
 
 Looking at a swinging picture is worst when it swings once in 2.5 to 5 seconds (0.2 to 0.4 times a second), measured with 24 people who watched dots move from 0.025 to 1.6 times a second ([Diels and Howarth, Human Factors 55, 2013](https://journals.sagepub.com/doi/10.1177/0018720812469046)). That's about how often somebody turns round who's looking for something, one more reason not to swing along every time. Microsoft asks for no camera shake or bob, or a way to turn it off, and no side to side that isn't part of the game ([guideline 117](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/117)). Zooming, turning and layers moving at different speeds are what sets people off ([WebKit](https://webkit.org/blog/7551/responsive-design-for-motion/)).
 
-**We:** no shake, no bob, no zoom while playing. If the computer asks for less motion (`prefers-reduced-motion`: Windows 11 Accessibility, Visual effects, macOS Accessibility), the look ahead stays at 0 and the way into and out of a program is a soft change from one picture to the next. Many Windows laptops have that switch off to be quicker, so the game has to be just as good with it.
+**We:** no shake, no bob, no zoom while playing. If the computer asks for less motion (`prefers-reduced-motion`: Windows 11 Accessibility, Visual effects, macOS Accessibility), the look ahead stays at 0 and the way into and out of a program is a soft change from one picture to the next (0.42 s). Many Windows laptops have that switch off to be quicker, so the game has to be just as good with it.
 
 ## Two players
 

@@ -223,7 +223,7 @@ export class World {
   }
 
   constructor(canvas: HTMLCanvasElement) {
-    const ink = (this.ink = new Ink(canvas))
+    const ink = (this.ink = new Ink(canvas)), less = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'); if (less) { this.follow.calm = less.matches; less.addEventListener('change', () => { this.follow.calm = less.matches }) }
     this.solid = ink.worldMaterial(); this.solid.side = FrontSide
     this.sheet = ink.worldMaterial(); this.sheet.side = DoubleSide
     this.scene.add(this.town)
@@ -427,7 +427,7 @@ export class World {
   guest: { x: number; y: number } | null = null
   /** the hoists of one house */
   rides(i: number): { ledge: Ledge; y0: number; y1: number }[] { return (this.answers.get(i) ?? []).flatMap(a => (a as unknown as { rides: { ledge: Ledge; y0: number; y1: number }[] } | null)?.rides ?? []) }
-  go(shot: Shot, seconds = 0.95): void { this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds); this.onward(seconds) }
+  go(shot: Shot, seconds = 0.95): void { this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds); if (this.follow.calm && seconds > 0.3) { fade(this.ink.gl.domElement); seconds = 0 } this.onward(seconds) }
   /** Stand somewhere at once. */
   put(s: number, y = this.island.strip.ground(s)): void { this.body.put(s, y); this.follow.put(this.body); for (const q of this.trail) this.follow.at(1, q.spot); this.since = 99; this.cut = true }
 
@@ -441,7 +441,7 @@ export class World {
   private aim(dt: number): void {
     const f = this.follow; f.dist = this.rig.dist; f.aim = this.rig.aim
     if (this.shot.k !== 'walk' && this.stoodFor === this.shot) { // a program's picture can get another size while we look at it. Then the camera goes there, it isn't just there
-      const g = this.seen(this.shot, this.trail[0]!.spot, this.goal); let off = 0; for (let i = 0; i < 7; i++) off = Math.max(off, Math.abs(g[i]! - this.stood[i]!)); if (off > 0.01) this.onward(0.6)
+      const g = this.seen(this.shot, this.trail[0]!.spot, this.goal); let off = 0; for (let i = 0; i < 7; i++) off = Math.max(off, Math.abs(g[i]! - this.stood[i]!)); if (off > 0.01) this.onward(Math.max(0.6, this.length - this.since))
     }
     const q = dt > 0 ? this.trail.pop()! : this.trail[0]!; if (dt > 0) { this.trail.unshift(q); q.dt = dt }
     const g = this.seen(this.shot, f.at(this.body.between, q.spot), this.goal), v = q.now
@@ -709,6 +709,12 @@ export class World {
       for (const [f, e] of p.extras) this.passer(f, e, l, lit.level > 0, dt)
     }
   }
+}
+/** Somebody asked their computer for less motion: one picture goes softly over into the next, and the camera is there at once. */
+function fade(from: HTMLCanvasElement): void {
+  const c = document.createElement('canvas'), at = from.getBoundingClientRect(); c.width = from.width; c.height = from.height; c.getContext('2d')!.drawImage(from, 0, 0)
+  Object.assign(c.style, { position: 'fixed', left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: `${at.height}px`, pointerEvents: 'none' }); from.after(c)
+  c.animate({ opacity: [1, 0] }, { duration: 420, easing: 'ease-in-out', fill: 'forwards' }).finished.finally(() => c.remove())
 }
 /** The player runs 1.6 metres out from the houses. Everybody else stays behind that, this far out at most: nobody ever stands between the player and us. */
 const BEHIND = 1.25
