@@ -37,7 +37,7 @@ export async function open(which: BrowserName = 'chromium', path = 'bench.html',
     const page = await browser.newPage()
     page.on('pageerror', e => console.error('page error:', e.message))
     page.on('console', m => m.type() === 'error' && console.error('console:', m.text()))
-    await page.goto(`http://127.0.0.1:4181/tests/audio/${path}`)
+    await page.goto(`http://127.0.0.1:${process.env.SOUND_PORT ?? 4181}/tests/audio/${path}`)
     if (path === 'bench.html') await page.waitForFunction(() => 'bench' in window)
     return {
       page,

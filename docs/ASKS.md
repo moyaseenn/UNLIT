@@ -245,3 +245,55 @@ The real game doesn't open right now. My other chat tried three times around 10:
 So fix that first. From now on, everybody builds and tests in their own copy. When a piece works, it goes into the real game in one go, one helper at a time, and you decide who's next. Open the game right after. If it doesn't come up, take that piece right back out. Save a version every time it works, so you can always go back.
 
 Working in a copy is fine, but nothing stays there. The real game has to open at any minute from now until 1 AM.
+
+## 17. Mo, Monday December 21, 2026, about 11:03 PM (word for word): the last prompt, and the map
+
+This is my last prompt, so read all of it. From now on, you find the problems before I do. docs/LOOK.md has 87 things that still need our art style, and not one is checked off.
+
+First, get to know me. Everything I said today, how I decide, and what's wrong right now with pictures is in this folder: /private/tmp/claude-501/s/516681833179/scratchpad/alive/mo. Copy it to ~/Developer/unlit/docs/pictures/mo before you do anything else, because it can disappear. Every helper reads what-mo-wants.md there before their next step, also the ones who are in the middle of something. Link it at the top of the shared note, and when I say something new, add it.
+
+One helper plays me, from now until the end. They make nothing. Every time something new goes in, they open the real game, look at it up close, watch it move, and say what I'd say. You put something in as soon as it's clearly better than the old one and nothing is broken. But it's only done when they say yes, and nobody can overrule them, not even you. Everything else you settle in the shared note with my page, in ten minutes. Don't ask me unless it costs money.
+
+The 20 minutes, "do it the simple way" and "nobody starts anything new" are gone, because that's how I got the flat map. What stays is that everybody works in their own copy, one piece goes in at a time, the game always opens, and you check on everybody every 15 minutes until 1 AM.
+
+Three things count for everything. Look up the real thing before you make it, with films, photos and the math. It moves like the real world, and nothing floats or goes through anything. And it looks like the same artist made it as the Radio Tower, even the paper, its clips, the line it hangs on, the bubbles and the buttons, with everything in the right size and the right spot.
+
+Don't do work twice. Before you fix something, ask if it's getting replaced anyway. If it is, leave the old one alone and put the work into the new one. So nobody works on how the old girl walks. Her new body comes first, and her walk gets made on that body. That goes for everybody in town too.
+
+She's the most important job tonight, so if she isn't ready at 11:30, keep going and don't drop her. Use all the research we already have, it's listed in tonight.md. Real hands grab the stick, you can see it's heavy, and the lantern swings when she moves. Put her next to films of real people who walk, run, jump, land, stop and turn, picture by picture. The hips go up and down, the arms swing, the cloak follows a moment later, and no foot slides. The second player gets the same body and their own look. When they're right, everybody in town gets made the same way, with their own age, weight, speed and face. They blink, breathe, look at me and move their mouths when they talk. And I want to care about them, so everybody has a reason why they need their light back, and something changes for them when I turn it on.
+
+The coding screen is what I look at the longest. Build it out of the same painted 3D pieces as the town. One idea is a big wooden sign on the house with the code painted on it, and if you find something better, do that. Finish the sign, the size of the code and everybody's spot first, and only then the bubbles. A bubble points at the mouth of whoever's talking. Nothing ever covers the code, a face, a sign or the answer, nothing gets cut off, and it stays super easy to read. When I change something in the code, something real moves.
+
+Then the flame. It looks like a sticker, and I didn't even get why it's there. Look up how fire really moves and how the best animated movies paint a character made of fire, and make our own. It jumps out of her lantern onto the sign, lights up the line it's reading, and jumps back when it's done, so everybody gets in the first minute that it's the one who reads my code.
+
+The music and the sounds have been paused since 6:13 PM. Don't start over, docs/paused/sound.md says what's there and which ten are off. Look up what music does to your brain while you learn, and what makes a sound feel good. It's calm while I think, and it gets bigger when I light something. Every step, jump, key, wave and light has its own sound at the exact moment I see it. You can't really hear it, so send me a one-minute film with the sound on.
+
+The new night and the water are in now, and they already look a lot better. Watch the water move next to a film of a real harbor until it flows the same way, hits the wall and rocks the boats. Then the map, because it's still flat blue with little icons. One idea is the captain's wooden table with an old sea chart, and the six islands stand on it like little painted models. Then the rest of docs/LOOK.md, from the top.
+
+At 1 AM I get a file that works, no matter what. Four things come first for it. Our new girl, who walks right and really holds her stick. The new coding screen at the Radio Tower, with the bubbles, the paper, the clips and the flame. The sounds. And playing together, so my sister can join from her laptop. The Java and Git houses you already wrote go in when they play, and the other ones wait until after 1 AM. At 12:30 you stop putting things in and only check. If something isn't better than the old one by then, the old one stays, you tell me which, and the new one goes in right after 1 AM. At midnight, send me a short film of our girl, from your copy if she isn't in yet.
+
+After 1 AM, keep going by yourself with three helpers, two who make things and one who plays me. First finish everything in here. Then my big message from 4 PM counts again, all of it, because that's the main thing. Somebody who's never coded plays this, gets so good that they could teach all six classes, and doesn't want to stop. So one helper who only knows what the game has shown them plays it from the start, and you fix every spot where they're lost or bored. At the end they write a small program on their own. If they can't, fix the teaching and try again with somebody new.
+
+You're done when everything in here and all six classes are in the real game, and two new helpers in a row, who only read my page, play all of it and find nothing. At 85 percent of my week you stop, save everything and tell me what's still open. Send me a picture or a short film when something big is in, and never tell me it's done when it isn't.
+
+(And in Mo's own words in the same message:) also make the map the where to march the art style as well bc it looks so ugly
+
+## 18. Mo, Monday December 21, 2026, about 11:17 PM (word for word): the one with the red hood, no clock, CS 65 and CS 66 perfected
+
+I saw the new character with the red hood (/private/tmp/claude-501/s/516681833179/scratchpad/alive/new-character-for-mo.jpg), and that's exactly the one. From now on, every character in the game has to look that good, so the second player, everybody in town, every street and every island. Put that picture on my page, so everybody knows.
+
+And scratch the time. There's no 12:30 and no 1 AM anymore. Keep building with all your helpers until you're really done or 80 percent of my week is used up, whatever comes first. That beats the times, the three helpers and the 85 percent in my last prompt. Everything else in there still counts.
+
+My minimum is CS 65 and CS 66, perfected. In your plan CS 66 is still near the end, so change that. CS 65 is first, CS 66 is right behind it and gets its own helpers now, for example the two who did Java, and the other four classes get whatever's left after that. Perfected means every house on these two islands plays from start to finish, and somebody who's never coded understands every step, has fun, and can really do it alone at the end.
+
+The visuals are a big part of that. If the game doesn't look good or it's hard to understand what's going on, nobody's gonna play it. So every street, every person and every coding screen on these two islands has to look as good as the new character, and I always know where to look and what to do next.
+
+Keep doing research on her until she's perfect, and don't stop at the first version that's okay. Look up how real people walk, run, jump, land, stop, turn, climb and carry something heavy, with films, photos and the math, and put her next to it, picture by picture. Do the same for how people react. Maybe she flinches when a moth comes at her, she's happy when a light goes on, and she looks at whoever's talking to her. I want to see it in her whole body, not only in her face. Her cloak, her scarf, the stick and the lantern have real weight and follow when she moves.
+
+This is what I still see on her. The fingers don't close around the stick, the lantern covers her face in the turn, a hand pokes through the cloak, and a hard shadow cuts her face in half.
+
+Then do all of that with every other character, the same research, the same kind of body, the same paint, real hands, and their own age, size, face, hair, clothes, walk and reactions. Begin with the ones I meet first, like the old lady with the bun, because she stands right next to the new one and looks like a wooden doll. Nobody's done until they stand next to the one with the red hood, up close, and look just as good.
+
+But don't hurt the rest of the game for it. Nothing that's already good gets worse or gets left out, not the learning, not the houses, and not the real math in everything that moves. The moths are a good example. Up close they're still paper shapes, so look up how real moths flap, fly and circle a light, and make them look and move like that. The game always opens.
+
+Check my usage every half hour. At 78 percent nobody starts anything new, and at 80 everybody stops, everything's saved, the game opens, and you tell me what isn't done yet. If you're done before that, that's fine by me, but look at everything once more first. And send me one picture with all the new characters together.

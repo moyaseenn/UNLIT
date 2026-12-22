@@ -191,6 +191,8 @@ export function skin(voice: SkinVoice, hz: number, take: number, rate: number): 
         ring(out, rate, base * sway * r, s, l)
       knock(out, rate, base * 2.6, 0.0016, 2.4, d)
       lowpass(out, rate, 7000)
+      // A clock beats evenly: soft enough that no take of it is held back by its own peak.
+      level = -23.5
       break
     }
     // Two gears meeting: short iron, tuned a little by the size of the wheel.

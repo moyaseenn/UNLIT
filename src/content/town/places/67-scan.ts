@@ -20,7 +20,7 @@ export const place: Place = {
     {
       task: {
         mode: 'body',
-        frame: 'int total = 0;\nwhile («belt.hasNextInt()») {\n  total = total + «belt.nextInt()»;\n}\nSystem.out.println(«total»);',
+        frame: 'int total = 0;\nwhile («                 ») {\n  total = total + «              »;\n}\nSystem.out.println(«     »);',
         checks: [
           { setup: 'Scanner belt = new Scanner("5 2 10");', want: '17' },
           { setup: 'Scanner belt = new Scanner("8");', want: '8' },
@@ -119,7 +119,7 @@ export const place: Place = {
         ],
         wrong: [
           { code: 'int count = 0;\nwhile (belt.hasNext()) {\n  String what = belt.next();\n  if (what.equals("end")) {\n    break;\n  }\n  int many = belt.nextInt();\n  if (what == wanted) {\n    count += many;\n  }\n}\nSystem.out.println(count);', slip: 'compares two slips of paper, so no bolt is ever the right bolt' },
-          { code: 'int count = 0;\nwhile (belt.hasNext()) {\n  String what = belt.next();\n  int many = belt.nextInt();\n  if (what.equals(wanted)) {\n    count += many;\n  }\n}\nSystem.out.println(count);', slip: 'does not stop at the end and grabs a word where a number should be' },
+          { code: 'int count = 0;\nwhile (belt.hasNext()) {\n  String what = belt.next();\n  int many = belt.nextInt();\n  if (what.equals(wanted)) {\n    count += many;\n  }\n}\nSystem.out.println(count);', slip: 'reads past the end and grabs a word where a number should be' },
           { code: 'int count = 0;\nwhile (belt.hasNext()) {\n  String what = belt.next();\n  if (what.equals("end")) {\n    break;\n  }\n  int many = belt.nextInt();\n  if (what.equals(wanted)) {\n    count = many;\n  }\n}\nSystem.out.println(count);', slip: 'keeps the last handful and forgets the ones before' },
         ],
       },
