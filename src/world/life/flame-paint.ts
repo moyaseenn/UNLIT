@@ -114,7 +114,7 @@ void main() {
   // ---- the dark line: a brush that starts sure under its belly, on the side away from where the gas runs, and lifts off long before the tips
   dO = dBody; vec2 g = vec2(dFdx(dO), dFdy(dO)); g /= max(length(g), 1e-6); float lean = smoothstep(-.45, .75, dot(g, normalize(vec2(-.55, -.83)))), wide = ink * (.35 + .95 * lean) * (1. - smoothstep(.45, .95, way)) * (.72 + .9 * (broad + .5) * .6), A = cov(dO - wide);
   vec3 dark = mix(vec3(.250, .050, .045), vec3(.060, .060, .190), cold); c = mix(dark, c, cov(dO));
-${edge ? '  if (A >= .5 || A < .01) discard; o0 = vec4(c * A, A); o1 = vec4(0.);' : '  if (A < .5) discard; o0 = vec4(c, 0.); o1 = vec4(.5, .5, 199. / 255., 112. / 255.);'} // (it is its own light: the pen draws no line round it, and none of the lines behind it shine through)
+${edge ? '  if (!(A < .5 && A >= .01)) discard; o0 = vec4(c * A, A); o1 = vec4(0.);' : '  if (!(A >= .5)) discard; o0 = vec4(c, 0.); o1 = vec4(.5, .5, 199. / 255., 112. / 255.);'} // (it is its own light: the pen draws no line round it, and none of the lines behind it shine through)
 }`
 
 export type Uniforms = Record<string, IUniform>

@@ -121,6 +121,8 @@ export class Fire {
   kick(k: number): void { this.stretch.v += k * 9 }
 
   update(dt: number, o: Tell): void {
+    // Once a place isn't a number, everything that swings would never be one again, and the card would stand there as a white block
+    this.group.visible = Number.isFinite(o.at.x + o.at.y + o.at.z + o.high); if (!this.group.visible) { this.fresh = true; return }
     dt = clamp(dt, 1e-3, 0.05); this.clock += dt
     const e = o.camera.matrixWorld.elements; RIGHT.set(e[0]!, e[1]!, e[2]!); UP.set(e[4]!, e[5]!, e[6]!); BACK.set(e[8]!, e[9]!, e[10]!)
     const f = {} as Feel; for (const k of PARTS) f[k] = this.feel[k].to(FEEL[o.mood][k], dt)

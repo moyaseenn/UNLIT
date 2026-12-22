@@ -158,6 +158,7 @@ export class Flame {
 
   /** To another place at once. When it is standing there for everybody to see it hops over, because nothing here jumps from one picture to the next. */
   at(x: number, y: number): void {
+    if (!Number.isFinite(x + y)) return
     if (this.shown && !this.still && Math.hypot(x - this.x, y - this.y) > 2) return void this.go(x, y, 240)
     this.halt()
     this.x = x
@@ -215,6 +216,7 @@ export class Flame {
    */
   go(x: number, y: number, ms: number, low = 1): Promise<void> {
     this.halt()
+    if (!Number.isFinite(x + y)) return Promise.resolve() // no such place: it stays, and the light of the whole street with it
     if (low < 1) { y = this.over(y); low = this.fits(x, y) }
     this.lookAt = { x, y }
     this.room = this.free(x, y, low)

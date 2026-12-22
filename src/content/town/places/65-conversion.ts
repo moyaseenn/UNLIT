@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'stdout',
+        frame: 'print(iron)\nprint(brass)\nprint(int(«    ») + «          »)',
         checks: [
           { setup: 'iron = "12"\nbrass = "5"', want: '12\n5\n17' },
           { setup: 'iron = "1"\nbrass = "11"', want: '1\n11\n12' },
