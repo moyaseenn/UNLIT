@@ -13,7 +13,7 @@ import { Album } from './album'
 import { plain } from './alike'
 import type { Board } from './board'
 import type { SayOptions } from './say'
-import { askedOf, givenNames, namesOf } from './given'
+import { askedOf, givenNames } from './given'
 import { Performer, type Notes } from './perform'
 import { Left } from './pick'
 import { short } from './shown'
@@ -21,7 +21,7 @@ import type { Spec } from './spec'
 import type { Stage } from './stage'
 import { loose } from './tongue'
 
-export type StageSound = 'pass' | 'fail' | 'lit' | 'dial' | 'open' | 'moth' | 'right' | 'wrong' | 'paper' | 'ticket'
+export type StageSound = 'run' | 'pass' | 'fail' | 'lit' | 'dial' | 'open' | 'moth' | 'right' | 'wrong' | 'paper' | 'ticket'
 
 /** What the world lends to a floor. */
 export interface Host {
@@ -43,6 +43,8 @@ export interface Host {
   hooks?(now: Record<string, number | null>, goal: Record<string, number>): void
   /** market and chase: number `i` in the queue gets this, and it's right or it isn't */
   serve?(i: number, lines: string[], ok: boolean): Promise<void>
+  /** The program is right on every night, this very moment. Whatever the player does now, the light is theirs. */
+  lit?(): void
   /** a run finished. Tries are counted from 1 */
   ran?(spec: Spec, ok: boolean, tries: number, said: Explanation | null, report: RunReport): void
 }
@@ -154,6 +156,34 @@ export class Scene {
   }
   get resting(): boolean {
     return !!this.nudge
+  }
+
+  private onward: (() => void) | null = null
+  private since = 0
+  /**
+   * What is on the screen now stays until the player says to go on, however long that takes. Nobody
+   * loses a sentence they are still reading, and an Enter that comes late can't land on the next screen.
+   */
+  stay(label = 'Go on'): Promise<void> {
+    this.since = performance.now()
+    return this.until(
+      new Promise<void>(done => {
+        this.onward = () => {
+          this.onward = null
+          this.stage.prompt([])
+          done()
+        }
+        this.stage.prompt([{ key: 'Enter', label, run: () => this.onward?.() }])
+      }),
+    )
+  }
+  /** Is Enter asked for, and nothing else? */
+  get staying(): boolean {
+    return !!this.onward
+  }
+  /** An Enter in the first moment was meant for the screen before. */
+  goOn(): void {
+    if (performance.now() - this.since > 350) this.onward?.()
   }
 
   /** Your program on one night, exactly as it does it. `always` hangs there unless the night says otherwise. */
@@ -316,16 +346,19 @@ export class Scene {
     // A whole program in Java hears its values from the keyboard. They stand on the plate.
     if (spec.task.mode === 'java-file') {
       this.hung = new Map()
+      stage.picture.before(this.hung, null)
       const said = check?.setup?.trim()
       return stage.wire.plate(said ? `typed in: ${short(said.replace(/\s*\n\s*/g, ' ↵ '), 34)}` : null)
     }
     this.hung = givenNames(check, spec.lang)
-    for (const [n, v] of this.hung) hang(n, v)
+    // A function gets its values with the question. They hang beside it under the names it will use: the town
+    // of `fastest(town, 0)` is what the function calls `roads`, so it hangs there once, under that name.
+    const asked = askedOf(check?.call, spec.lang, spec.answers[0] ?? spec.starter, check?.setup)
+    const args = asked?.args && asked.names.length >= asked.args.length ? asked.args.map((v, k): [string, Val] => [asked.names[k]!, v]) : []
+    for (const [n, v] of this.hung) if (!args.length || !asked!.used.includes(n)) hang(n, v)
     this.hooks(this.hung)
-    // A function gets its values with the question. They hang beside it under the names it will use.
-    const asked = askedOf(check?.call, spec.lang)
-    const names = asked ? namesOf(spec.answers[0] ?? spec.starter, asked.fn) : []
-    if (asked?.args && names.length >= asked.args.length) asked.args.forEach((v, k) => hang(names[k]!, v))
-    stage.wire.plate(check?.call ? short(asked?.text ?? check.call, 30) : null)
+    stage.picture.before(this.hung, asked ? { fn: asked.fn, args } : null)
+    for (const [n, v] of args) hang(n, v)
+    stage.wire.plate(check?.call ? ((asked && stage.picture.call(asked.fn, args)) ?? short(asked?.text ?? check.call, 30)) : null)
   }
 }

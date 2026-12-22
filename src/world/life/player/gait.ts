@@ -12,10 +12,12 @@ export const runs = (v: number): number => soft(1.6, 2.6, v)
 export const planted = (v: number): number => mix(0.62, Math.min(0.5, 1.15 * stepLength(v)) / (2 * stepLength(v)), runs(v))
 
 /** Where the ankle is while its boot stands with the ball of the foot at `ball`, and tips by `tip` degrees: more than 0 it stands on its heel, less than 0 on its toes */
-function onGround(ball: number, tip: number): V3 {
+export function onGround(ball: number, tip: number): V3 {
   const p = tip * rad, c = Math.cos(p), s = Math.sin(p)
   return tip > 0 ? [ball - 0.18 + 0.08 * c - ANKLE * s, 0.08 * s + ANKLE * c, tip] : [ball - BALL * c - ANKLE * s, -BALL * s + ANKLE * c, tip]
 }
+/** the other way round: where the ball of the foot stands, or will stand */
+export const ballOf = ([x, , tip]: V3): number => { const p = tip * rad, c = Math.cos(p), s = Math.sin(p); return tip > 0 ? x + 0.18 - 0.08 * c + ANKLE * s : x + BALL * c + ANKLE * s }
 /** A walk: the heel comes down with the toes up, the whole boot stands, the heel leaves long before the toes do, and then the boot swings through close over the ground. u: 0..1, 0 = heel down */
 function walking(u: number, v: number): V3 {
   const s = 0.62, way = 2 * s * stepLength(v), stand = (k: number): V3 => onGround(BALL + way * 0.41 - k * way, k < 0.14 ? 20 * (1 - k / 0.14) : -52 * soft(0.56, 1.06, k)); if (u < s) return stand(u / s)

@@ -5,10 +5,11 @@
  *
  *   node tools/watch/houses.mjs <out folder> [--at 65-strings,65-loops | --island saltwick | --all | --quick]
  *        [--url http://127.0.0.1:4176 | --url file:///…/UNLIT.html --answers <answers.json>]
- *        [--pages 5] [--limit 240] [--size 1280x720] [--calm]
+ *        [--pages 5] [--limit 240] [--size 1280x720] [--calm] [--with tools/watch/ears.js]
  *
  * --quick  one house on each island, from the door to the beacon, for after every new piece
  * --calm   nobody hurries the talking, so it takes as long as a person who reads everything
+ * --with   something that looks over the player's shoulder in the page. What it leaves in window.heard goes to <house>-heard.json
  * The answers come out of the lessons themselves. A packed file has no lessons to read from outside, so
  * it takes the answers.json that a run on the server left in its folder.
  * It ends with 0 when every house that has a lesson played to its beacon, else with 1.
@@ -134,7 +135,7 @@ const answersOf = async ids => {
   const { places } = await import('/src/content/town/all.ts')
   const { specOf } = await import('/src/stage/spec.ts')
   const { dialsOf, fill, settings } = await import('/src/stage/dials.ts')
-  const { engineFor } = await import('/src/game/door.ts')
+  const { engineFor } = await import('/src/game/door.ts'), { loose } = await import('/src/stage/tongue.ts'), { toMoments } = await import('/src/stage/script.ts'), { onWall } = await import('/src/stage/album.ts')
   const quote = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const literal = v => v === null ? 'None' : v === true ? 'True' : v === false ? 'False' : typeof v === 'string' ? JSON.stringify(v) : Array.isArray(v) ? `[${v.map(literal).join(', ')}]` : typeof v === 'object' ? `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${literal(x)}`).join(', ')}}` : String(v)
   /** What goes into the gaps so that the program becomes one of the answers. */
@@ -171,8 +172,9 @@ const answersOf = async ids => {
           let tried = 0
           for (const values of settings(dials)) {
             if (++tried > 1500) break
-            const run = await engine.demo('stdout', fill(o.code, values))
-            if (!run.error && run.out.replace(/\n$/, '') === o.goal) { one.to = values.map((v, i) => dials[i].options.indexOf(v)); break }
+            const it = loose(spec.lang, fill(o.code, values)), run = await engine.demo(it.mode, it.code, spec.folder ? { call: spec.folder } : undefined)
+            const out = id.startsWith('git-') ? onWall(toMoments(run.trace).at(-1)?.screen ?? '') : run.out.trimEnd() // Git answers every line, the last one is what the dial changes
+            if (!run.error && out === o.goal.trimEnd()) { one.to = values.map((v, i) => dials[i].options.indexOf(v)); break }
           }
           if (!one.to) one.wrong = `no setting of the dials gives ${JSON.stringify(o.goal)} (${tried} tried)`
         }
@@ -195,6 +197,7 @@ async function playHouse(browser, id) {
   const context = await browser.newContext({ viewport: { width: W, height: HT }, deviceScaleFactor: 1 })
   const page = await context.newPage()
   await page.addInitScript(inPage, has('calm') || false)
+  if (opt('with', '')) await page.addInitScript({ path: opt('with') })
   let climb = 0, shots = 0
   page.on('pageerror', e => errors.push(`error: ${String(e.message).slice(0, 220)}`))
   page.on('console', m => { if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 220)}`) })
@@ -301,9 +304,9 @@ async function playHouse(browser, id) {
           wrote = true; typedAt = Date.now()
           await press('Meta+Enter')
           await until(q => !q.prompts.some(p => p.includes('Light it')), 2500, 'running it did nothing')
-        } else if (can('Climb it')) {
-          await cover('when it is lit')
-          if (has('calm')) await wait(300); else { await press('Enter'); await wait(150) }
+        } else if (can('Climb it') || can('Go on')) {
+          await cover(can('Go on') ? 'while Glim explains' : 'when it is lit')
+          await wait(400); await press('Enter'); await wait(150)
         } else {
           if (!has('calm') && Date.now() - quiet > (QUICK ? 140 : 260)) { quiet = Date.now(); await press('Shift') }
           await wait(100)
@@ -322,6 +325,7 @@ async function playHouse(browser, id) {
   }
   for (const e of new Set(errors)) list.push({ house: id, light: '', what: 'console', more: e, picture: '' })
   const level = await page.evaluate(h => window.game?.book.level(h) ?? 0, id).catch(() => 0)
+  if (opt('with', '')) writeFileSync(`${out}/${id}-heard.json`, JSON.stringify(await page.evaluate(() => window.heard).catch(() => null)))
   await context.close().catch(() => undefined)
   return { house: id, name: book?.name ?? '', level, done: level >= 5, seconds: Math.round((Date.now() - began) / 1000), times, climbs, wrong: list }
 }

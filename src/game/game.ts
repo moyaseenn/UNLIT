@@ -1,4 +1,5 @@
 /** The whole game, held together: one loop, one street, one stage, and whatever scene is on. */
+import type { Object3D } from 'three'
 import { sound } from '../audio'
 import type { Keys } from '../move/body'
 import { assetBytes, forgetAsset } from '../platform/assets'
@@ -18,7 +19,7 @@ import { Scratch, type Book } from './book'
 import { coldOpen, firstName } from './cold-open'
 import { enter, nextClimb, steps } from './door'
 import { front } from './front'
-import { hear } from './hear'
+import { Hear } from './hear'
 import { Hints } from './hint'
 import { Input } from './input'
 import { Kept } from './kept'
@@ -69,9 +70,10 @@ export class Game {
   private woken = new Set<number>()
   private here = -1
   private dark = document.createElement('div')
+  private ears: Hear
 
   constructor(view: HTMLCanvasElement) {
-    this.world = new World(view)
+    this.world = new World(view); this.ears = new Hear(this.world)
     // a browser run by a script draws a fifth of the pictures, unless it films: our own checks were eating the laptop
     if (navigator.webdriver && !params.has('film') && !params.has('full')) this.world.every = 5
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
@@ -100,14 +102,15 @@ export class Game {
     const [keeper] = await Promise.all([openKeeper(), Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')])
     this.keeper = keeper
     if (at === null || params.has('save')) this.book = new Kept(keeper)
-    const last = this.book.stand()
+    const last = this.book.stand(), was = last && this.book.seen('opening') && ISLANDS.includes(last.island) ? last : null
+    this.titling = at === null && !params.has('go') // the first picture is always the quay, wherever somebody stopped (front.ts)
     if (at !== null) this.skipTo(at)
-    else if (last && this.book.seen('opening') && ISLANDS.includes(last.island)) this.sail(last.island, last.lot, last.x, last.y)
+    else if (was && (!this.titling || was.island === 'saltwick')) this.sail(was.island, was.lot, was.x, was.y)
     else { this.sail('saltwick'); this.world.put(this.world.lot(0).s - 4.4) }
     if (params.has('film')) Object.assign(window, { tick: (dt: number) => this.step(dt) }); else this.run()
     void import('../engine/python').then(m => m.python.warm())
     if (at === null) {
-      if (!params.has('go')) await front(this)
+      if (!params.has('go')) await front(this, was)
       if (!this.book.seen('opening')) { await coldOpen(this); this.book.see('opening'); for (const l of this.world.island.lots) this.shine(l.id) }
       if (!this.book.seen('name')) void firstName(this).then(() => this.book.see('name'))
     }
@@ -136,6 +139,8 @@ export class Game {
   sail(id: IslandId, lot?: string, x?: number, y = 0): void {
     const w = this.world
     this.spots.clear(); this.woken.clear(); this.hints.clear(); this.here = -1; this.shut = -1
+    // the words on the walls belong to the island we leave (world.open forgets them, but leaves them hanging)
+    for (const all of (w as unknown as { answers: Map<number, ({ group: Object3D } | null)[]> }).answers.values()) for (const a of all) a?.group.removeFromParent()
     w.open(islands[id]())
     const { lots } = w.island
     for (let i = 0; i < lots.length; i++) { const n = this.stands(i); if (n) w.light(i, n, false) }
@@ -191,7 +196,7 @@ export class Game {
   }
   /** Remember where the player stands. */
   private note(): void {
-    const w = this.world; if (!w.island || !this.book.seen('opening')) return
+    const w = this.world; if (!w.island || !this.book.seen('opening') || this.titling) return
     const b = w.body, l = w.island.strip.lotAt(b.x)
     this.book.rest({ island: w.island.id, lot: w.island.lots[l.i]!.id, x: Math.round((b.x - l.s) * 100) / 100, y: Math.max(0, Math.round((b.y - l.y) * 100) / 100) })
   }
@@ -213,7 +218,7 @@ export class Game {
   private step(dt: number): void {
     this.clock += dt; this.frames++
     const w = this.world
-    hear(w.update(dt, this.input.read(this.push ?? (this.busy ? {} : undefined))))
+    this.ears.tick(w.update(dt, this.input.read(this.push ?? (this.busy ? {} : undefined))), dt, this.busy)
     if (this.frames % 3 === 0 && w.buildSome(w.body.x)) this.wake()
     const at = w.island.strip.lotAt(w.body.x).i
     if (at !== this.here && w.body.on) { this.here = at; this.note() }
@@ -246,7 +251,7 @@ export class Game {
   private at(): { i: number; climb: Climb } | null {
     const w = this.world, b = w.body, l = w.island.strip.lotAt(b.x), plan = w.island.lots[l.i]!
     if (plan.kind !== 'house' || !w.places[l.i] || !places.has(plan.id)) return null
-    const climb = nextClimb(this.book.level(plan.id)); if (climb === null) return null
+    const climb = nextClimb(this.book.mine(plan.id)); if (climb === null) return null
     const x = l.s + STAND[climb].x * plan.flip, y = l.y + climb * H
     return Math.abs(b.x - x) < 1.5 && Math.abs(b.y - y) < 0.7 && !!b.on ? { i: l.i, climb } : null
   }
@@ -255,8 +260,8 @@ export class Game {
     for (const s of this.spots.values()) if (!here && s.near()) this.hints.show(`spot ${s.id}`, () => s.at(), ['Enter'], s.label); else this.hints.hide(`spot ${s.id}`)
     this.closed()
     if (!here) { this.hints.hide('door'); this.shut = -1; return }
-    const l = w.lot(here.i), f = w.island.lots[here.i]!.flip, p = PLUG[here.climb]
-    this.hints.show('door', () => w.out(l, p.x * f, p.y + 2.05, 1), ['Enter'])
+    const l = w.lot(here.i), { flip: f, id } = w.island.lots[here.i]!, p = PLUG[here.climb]
+    this.hints.show('door', () => w.out(l, p.x * f, p.y + 2.05, 1), ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : '')
     // the very first door opens by itself: nobody knows about doors yet
     if (this.shut !== here.i && !this.book.seen('door')) void this.open(here.i, here.climb)
   }

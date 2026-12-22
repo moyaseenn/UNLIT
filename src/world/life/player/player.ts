@@ -9,9 +9,10 @@ import { BLACK } from '../ink'
 import { sheetOf } from '../paper'
 import { dice, moment } from '../gull/acts'
 import { from, Hanging, lie, type Solid } from './cloth'
-import { bounce, legAt, planted, runs, softMin, stepLength, under, vault } from './gait'
-import { AGAIN, handPaper, LOOKS, playerPaper } from './paper'
-import { ANKLE, B, BEHIND, BEND, bonesFor, bow, CAPE, COLUMNS, ELBOW, ENDS, HANDS, HEAD, HIP, KNEE, LINKS, NECK, playerShape, POLE, SHOULDER, THICK, TIP, WRIST, type Who } from './shape'
+import { ballOf, bounce, legAt, onGround, planted, runs, softMin, stepLength, under, vault } from './gait'
+import { faceAt, show, type Mood } from '../face'
+import { AGAIN, handPaper, playerPaper } from './paper'
+import { ANKLE, B, BALL, BEHIND, BEND, bonesFor, bow, CAPE, COLUMNS, ELBOW, ENDS, HANDS, HEAD, HIP, KNEE, LINKS, NECK, playerShape, POLE, SHOULDER, THICK, TIP, WRIST, type Who } from './shape'
 
 export interface Move { /** metres a second along the street, and up */ v: number; vy: number; air: boolean; /** 1 looks to the right */ dir: number; /** 0..1 holds the lamp up */ raise?: number; /** on a rope, riding a line */ rope?: boolean; line?: boolean; /** how the street is turned here */ yaw?: number; /** the wind along the street, metres a second */ wind?: number; /** metres of free street ahead: with a gate or a wall in the way the stick is pulled in */ room?: number }
 
@@ -28,14 +29,30 @@ const NUMBER: Record<Who, number> = { match: 218, drop: 204 }
 /** a thing on a spring: it gets there a little too far and comes back */
 class Spring { x = 0; v = 0; constructor(private k: number, private d: number) {} to(goal: number, dt: number): number { for (let i = 0; i < 2; i++) { this.v += (-(this.x - goal) * this.k - this.v * this.d) * dt * 0.5; this.x += this.v * dt * 0.5 } return this.x } }
 /** A boot that stands in the street. It stays where it is, and gets to another place only by a step: up, over, down. at: along the street, how high the ankle is, towards us, and how it tips */
-class Boot { at: number[] = [0, ANKLE, 0, 0]; shown: number[] = [0, ANKLE, 0, 0]; private from: number[] = this.at; private to: V3 = [0, 0, 0]; k = 1; private long = 0.2
+class Boot { at: number[] = [0, ANKLE, 0, 0]; k = 1; private from: number[] = this.at; private to: V3 = [0, 0, 0]; private long = 0.2; private ball: number | null = null; private over = false; private off: V3 = [0, 0, 0]; private going = false
+  /** One moment of a walk or a run. u: where in its cycle this leg is (gait.ts), way: how far along the street the body is, ahead: 1 or -1, aside: how far beside the line the boot comes down */
+  go(u: number, v: number, way: number, ahead: number, aside: number, dt: number): void {
+    const c = legAt(u, Math.max(v, 0.3)), rel: V3 = [(this.at[0]! - way) * ahead, this.at[1]!, this.at[3]!], down = u < planted(v); let f: V3
+    if (down && !this.over) { // it stands: nailed to the street until its time is up or the leg isn't long enough any more
+      this.ball ??= way + ahead * (this.going ? ballOf(c) : rel[0] + BALL); f = onGround((this.ball - way) * ahead, c[2]); this.off = sub(f, c); if (Math.abs(f[0]) > 0.42) this.over = true
+    } else { if (!down) this.over = false; if (!this.going) this.off = sub(rel, c); this.ball = null; const less = Math.exp(-dt * 13); this.off = [this.off[0] * less, this.off[1] * less, this.off[2] * less]; f = add(c, this.off); f[1] = Math.max(f[1], ANKLE * 0.98) }
+    this.at = [way + f[0] * ahead, f[1], down && this.going ? this.at[2]! : mix(this.at[2]!, aside, Math.min(1, dt * 14)), f[2]]; this.going = true; this.k = 1
+  }
+  /** does it touch the ground right now? The street's ear asks that (game/hear.ts) */
+  get stands(): boolean { return this.going ? this.ball !== null || this.over : this.k >= 1 }
+  /** it is lifted and hangs somewhere else for a while (a jump, a rope). It will come down here */
+  lift(at: V3): void { this.at = [...at, 0]; this.k = 1; this.ball = null; this.going = this.over = false }
+  /** standing: a step to a place in the street, if it isn't there yet */
   step(goal: V3, dt: number, mayGo: boolean, quick = 1): void {
+    this.going = this.over = false; this.ball = null
     const far = Math.hypot(goal[0] - this.at[0]!, goal[2] - this.at[2]!)
     if (this.k >= 1 && mayGo && (far > 0.035 || this.at[1]! > ANKLE + 0.01)) { this.from = [...this.at]; this.to = goal; this.k = 0; this.long = (0.13 + 0.22 * Math.min(far, 0.5)) / quick }
     if (this.k >= 1) return; this.k = Math.min(1, this.k + dt / this.long); const s = this.k * this.k * (3 - 2 * this.k), up = Math.sin(this.k * Math.PI) * Math.min(0.055, 0.02 + 0.14 * Math.hypot(this.to[0] - this.from[0]!, this.to[2] - this.from[2]!))
     this.at = [mix(this.from[0]!, this.to[0], s), mix(this.from[1]!, ANKLE, s) + up, mix(this.from[2]!, this.to[2], s), mix(this.from[3]!, 0, s) + 14 * Math.sin(this.k * Math.PI * 2 - Math.PI) * (1 - this.k)]
   } }
 const half = (a: V3, b: V3): V3 => unit(add(unit(a), unit(b)))
+/** a way in the street, as a bone sees it */
+const aimBack = (b: Bone, d: V3): V3 => [b[0] * d[0] + b[4] * d[1] + b[8] * d[2], b[1] * d[0] + b[5] * d[1] + b[9] * d[2], b[2] * d[0] + b[6] * d[1] + b[10] * d[2]]
 /** only how it is turned, without a place */
 const turned = (b: Bone): Bone => [b[0], b[1], b[2], 0, b[4], b[5], b[6], 0, b[8], b[9], b[10], 0]
 /** Between two bones that are turned very differently: mixed, then made straight again, so nothing gets thin on the way */
@@ -51,16 +68,20 @@ export class Player {
   sweep = 0
   /** where in a whole cycle of two steps the legs are: at 0 the right heel comes down, at .5 the left one */
   phase = 0
+  /** 0..1: the heavy stick gets hoisted into a better grip right now */
+  hoist = 0
+  /** which boots touch the ground, the right one and the left one */
+  get stands(): boolean[] { return this.boots.map(b => b.stands) }
   private body: Body; private clock = 0; private last = { v: 0, vy: 0, air: false, x: 0, y: 0, grip: 0, rise: 0 }
   // how much of everything they are doing right now, 0..1
-  private going = 0; private running = 0; private flying = 0; private up = 0; private climb = 0; private ride = 0; private loose = 0; private walks = 0; private tuck = 0; private scared = 0
+  private going = 0; private running = 0; private flying = 0; private up = 0; private climb = 0; private ride = 0; private loose = 0; private tuck = 0; private scared = 0
   private way = 0; private boots = [new Boot(), new Boot()]; private room = HIP[0]; private lead = 0; private airTime = 0; private dir = 1; private turning = 9; private corner: { x: number; dir: number; outer: number } | null = null; private look = 0
   private round = new Spring(420, 37); private lean = new Spring(170, 18); private low = new Spring(210, 17); private nod = new Spring(120, 12); private load = new Spring(150, 6.5)
   private tip: Hanging; private ends: Hanging[]; private cape: Hanging; private rope: Hanging; private capeRest: V3[]; private capeLies: [V3, V3, V3][]; private first = true
 
   constructor(ink: Ink, readonly who: Who = 'match') {
     const { flesh, cape, hands } = playerShape(who, playerPaper, handPaper), n = bonesFor(who), joints: V3[] = Array.from({ length: n }, () => [0, 0.7, 0])
-    joints[B.head] = joints[B.face] = HEAD; joints[B.neck] = [0, NECK, 0]; for (let i = 0; i < 4; i++) joints[B.tip + i] = [TIP[who][i]![0][0], TIP[who][i]![0][1], 0]; for (const s of [0, 1] as const) { const z = s ? -1 : 1; joints[B.thigh[s]] = [0, 0.45, HIP[1] * z]; joints[B.knee[s]] = [0, KNEE, HIP[1] * z]; joints[B.shin[s]] = [0, 0.2, HIP[1] * z]; joints[B.foot[s]] = [0.04, 0.06, HIP[1] * z]; joints[B.upper[s]] = [0, 0.73, SHOULDER[1] * z]; joints[B.elbow[s]] = [0, ELBOW, SHOULDER[1] * z]; joints[B.fore[s]] = [0, 0.57, SHOULDER[1] * z]; hands[s]!.forEach((j, i) => { joints[B.hand[s] + i] = j }) }
+    joints[B.head] = joints[B.face] = HEAD; joints[B.neck] = [0, NECK, 0]; for (let i = 0; i < 4; i++) joints[B.skirt + i] = [0, 0.5, i < 2 ? 0.07 : -0.07]; for (let i = 0; i < 4; i++) joints[B.tip + i] = [TIP[who][i]![0][0], TIP[who][i]![0][1], 0]; for (const s of [0, 1] as const) { const z = s ? -1 : 1; joints[B.thigh[s]] = [0, 0.45, HIP[1] * z]; joints[B.knee[s]] = [0, KNEE, HIP[1] * z]; joints[B.shin[s]] = [0, 0.2, HIP[1] * z]; joints[B.foot[s]] = [0.04, 0.06, HIP[1] * z]; joints[B.upper[s]] = [0, 0.73, SHOULDER[1] * z]; joints[B.elbow[s]] = [0, ELBOW, SHOULDER[1] * z]; joints[B.fore[s]] = [0, 0.57, SHOULDER[1] * z]; hands[s]!.forEach((j, i) => { joints[B.hand[s] + i] = j }) }
     joints[B.pole] = [0, 0.1, 0]; joints[B.rod] = [0, 0.7, 0]; joints[B.lamp] = [0, -0.35, 0.3]; ENDS[who].forEach((e, i) => { for (let j = 0; j < LINKS; j++) joints[B.end + i * LINKS + j] = add(e.from, [0, -j * e.link, 0]) })
     this.capeRest = cape.flat(); this.capeRest.forEach((p, i) => { joints[B.cape + i] = [p[0] * 0.8, p[1], p[2] * 0.8] }); this.capeLies = this.net(this.capeRest); this.round.x = TOWARDS_US
     this.body = new Body(ink, flesh.geometry(), { bones: n, number: NUMBER[who], sheet: sheetOf(who, [148, 48, 38]), again: AGAIN, black: BLACK, joints, faces: [B.face], dial: 0.2 }); this.group.add(this.body.mesh)
@@ -83,7 +104,8 @@ export class Player {
       this.dir = Math.sign(o.dir || 1); this.turning = 0; const was = Math.sign(l.v); if (Math.abs(l.v) > 2 && !air && !hangs && was !== this.dir) this.corner = { x: this.way + (was * l.v * l.v) / (2 * BRAKE), dir: was, outer: was > 0 ? 1 : 0 }
     }
     this.turning += dt; if (this.corner && (this.turning > 0.21 || air)) { if (!air) this.phase = (planted(Math.max(v, 1)) * 0.9 + (this.corner.outer ? 0.5 : 0)) % 1; this.corner = null }
-    const moves = v > 0.12 && !air && !hangs && !this.corner; if (moves) this.phase = (this.phase + (v * dt) / (2 * stepLength(v))) % 1; else if (v <= 0.12 && !air) this.phase = 0.3
+    const moves = v > 0.12 && !air && !hangs && !this.corner; if (moves && l.v === 0 && Math.abs(gain) > 20) this.phase = 0.05 // off into a run: the boot under the body pushes first
+    if (moves) this.phase = (this.phase + (v * dt) / (2 * stepLength(v))) % 1; else if (v <= 0.12 && !air) this.phase = 0.3
     if (air && !l.air) this.lead = Math.floor(this.phase * 2 + 0.6) % 2; this.airTime = air ? this.airTime + dt : 0
     if (!air && l.air) { this.phase = this.lead ? 0.5 : 0; if (l.vy < -1.5) { this.low.v += Math.min(1.15, -l.vy / 13) * (v > 2 ? 7.5 : 11); this.nod.v -= Math.min(1, -l.vy / 13) * 150 } } // whoever comes down bends the knees, and the head follows a moment later
     if (air && !l.air && o.vy > 2) this.low.v -= 4
@@ -96,22 +118,21 @@ export class Player {
 
     // ---- the boots, first those on the ground: in the street, so nothing slides
     const inStreetXZ = (p: V3): V3 => [this.way + p[0] * cos - p[2] * sin, p[1], p[0] * sin + p[2] * cos], inBody = (p: number[]): V3 => { const x = p[0]! - this.way; return [x * cos + p[2]! * sin, p[1]!, -x * sin + p[2]! * cos] }
-    this.walks = moves ? ease(this.walks, 1, 20) : 0
     const feet = [0, 1].map(s => {
-      const z = s ? -1 : 1, b = this.boots[s]!, other = this.boots[1 - s]!, u = (this.phase + (s ? 0.5 : 0)) % 1, c = this.corner
-      if (moves) { const a = legAt(u, Math.max(v, 0.3)), at = inStreetXZ([a[0], a[1], mix(z * 0.062, z * 0.045, run)]), k = this.walks > 0.97 ? 1 : this.walks; b.shown = [mix(b.at[0]!, at[0], k), mix(b.at[1]!, at[1], k), mix(b.at[2]!, at[2], k), mix(b.at[3]!, a[2], k)]; if (k === 1) b.at = b.shown; b.k = 1; return b.shown }
-      if (air || hangs) { b.at = [...inStreetXZ([s ? -0.075 : 0.065, ANKLE, z * 0.092]), 0]; b.k = 1; return (b.shown = b.at) }
-      if (b.at !== b.shown && b.k >= 1) b.at = b.shown
-      if (c) b.step(c.outer === s ? [c.x + c.dir * 0.2, ANKLE, z * 0.12 * side] : [c.x - c.dir * 0.17, ANKLE, z * 0.1 * side], dt, true, c.outer === s ? 2.6 : 1.3)
-      else { const ahead = side * z < 0 ? 0.075 : -0.07; b.step(inStreetXZ([ahead, ANKLE, z * 0.092]), dt, other.k >= 0.75 || !!(other.k >= 1)) } // the far boot stands a little ahead, under the weight of the lantern
-      return (b.shown = b.at)
+      const z = s ? -1 : 1, b = this.boots[s]!, c = this.corner, way = Math.sign(o.v)
+      if (moves) b.go((this.phase + (s ? 0.5 : 0)) % 1, v, this.way, way, z * way * mix(0.062, 0.045, run), dt)
+      else if (air || hangs) b.lift(inStreetXZ([s ? -0.075 : 0.065, ANKLE, z * 0.092]))
+      else if (c) b.step(c.outer === s ? [c.x + c.dir * 0.2, ANKLE, z * 0.12 * side] : [c.x - c.dir * 0.17, ANKLE, z * 0.1 * side], dt, true, c.outer === s ? 2.6 : 1.3)
+      else b.step(inStreetXZ([side * z < 0 ? 0.075 : -0.07, ANKLE, z * 0.092]), dt, this.boots[1 - s]!.k >= 0.75) // the far boot stands a little ahead, under the weight of the lantern
+      return b.at
     })
     // ---- the hips: as high as the standing legs let them
     const away = feet.map(f => { const [x, y, z] = inBody(f); return under(Math.hypot(x, z * 0.6), y) }); this.room = ease(this.room, Math.min(HIP[0], softMin(away[0]!, away[1]!)), 26)
     const stand = Math.min(HIP[0] - 0.014 + 0.003 * breath, this.room), walk = vault(this.phase, v), fast = HIP[0] - 0.012 + mix(-0.012, -0.045, sp) + wave * mix(-0.008, 0.034, sp), high = mix(stand, mix(walk, fast, run), go) - crouch * 0.23 + this.flying * 0.01 - this.ride * 0.16
     // the hip goes ahead with its leg, the shoulders go the other way. In a walk the free hip sinks, and the body goes over to the leg that stands
+    const astray = go * (this.dir > 0 ? yaw : yaw - Math.PI), deg = astray * 57.3 * soft(1.4, 0.7, Math.abs(astray)) // the body is turned towards us, but legs and boots go along the street
     const step = this.phase * Math.PI * 2, twist = Math.cos(step) * go * mix(1, 0.6, crouch), over = Math.cos(step - 0.3 * Math.PI * 2) * go * (1 - run), aside = still * 0.012 * Math.sin(t * 0.35) + 0.016 * over
-    const hipsAt: V3 = [0.012 * still * heavy, high, aside], hips = chain(shift(hipsAt), tilt(0.35), turn('y', twist * mix(6, 8, run)), turn('x', -4 * over), turn('z', -crouch * 12 - 2.5 * still * heavy), shift([0, -HIP[0], 0]))
+    const hipsAt: V3 = [0.012 * still * heavy, high, aside], hips = chain(shift(hipsAt), tilt(0.35), turn('y', deg * 0.6 + twist * mix(6, 8, run)), turn('x', -4 * over), turn('z', -crouch * 12 - 2.5 * still * heavy), shift([0, -HIP[0], 0]))
     const chest = chain(shift(hipsAt), tilt(1), turn('y', -twist * mix(4, 10, run)), turn('z', -crouch * 26 + nod * 0.05 + heavy * (1 - this.flying) * mix(5.5, 1, run)), turn('x', 2 * over + still * 1.4 * Math.sin(t * 0.35)), shift([0, -HIP[0], 0]), shift([0, 0.7, 0]), grow(1 + 0.012 * breath * still, 1 + 0.006 * breath * still, 1 + 0.012 * breath * still), shift([0, -0.7, 0])), waist: Bone = hips.map((x, i) => (x + chest[i]!) / 2) as Bone
     // the eyes go first: standing they look about, every few seconds somewhere else, and running they look ahead
     const idea = moment(t, 3.6, 61), glance = still * (dice(idea.n, 62) - 0.5) * 38 * (dice(idea.n, 63) < 0.6 ? 1 : 0), nodding = still * (dice(idea.n, 64) - 0.5) * 14; this.look = ease(this.look, glance, 7); this.scared = ease(this.scared, air && o.vy < -10 ? 1 : 0, 10)
@@ -119,19 +140,21 @@ export class Player {
     const bones: Bone[] = Array.from({ length: bonesFor(this.who) }, () => chest); bones[B.hips] = hips; bones[B.waist] = waist; bones[B.neck] = chain(shift(neck), tilt(0.55), shift([-0.004, -NECK, 0])); bones[B.head] = bones[B.face] = head
 
     // ---- the legs: from where each boot is to the knee that fits
-    const solids: Solid[] = [], fall = soft(3, -7, o.vy)
+    const solids: Solid[] = [], lifted = [0, 0], fall = soft(3, -7, o.vy)
     for (const s of [0, 1] as const) {
       const z = s ? -1 : 1, hip = put(hips, [0, HIP[0], HIP[1] * z]), first = this.lead === s, b = inBody(feet[s]!); let foot: V3 = [b[0], b[1], feet[s]![3]!], out = b[2]
       if (match && still > 0.9 && s === 1 && this.boots[0]!.k >= 1 && this.boots[1]!.k >= 1) { const m = moment(t, 8.5, 65), x = t - m.from - 1, k = soft(0, 0.35, x) * soft(1.9, 1.5, x); if (k > 0) { foot = mix3(foot, [-0.1, 0.2 + 0.035 * Math.sin(x * 19), -38], k); out = mix(out, 0.05, k) } } // the Match scratches one calf with the other boot
       if (this.flying > 0.01) { const a: V3 = match ? (first ? mix3([0.25, high - 0.25, 6], [0.13, high - 0.42, 8], fall) : mix3([-0.31, high - 0.33, -62], [-0.07, high - 0.4, -14], fall)) : first ? mix3([0.1, high - 0.33, -8], [0.12, high - 0.43, 12], fall) : mix3([-0.12, high - 0.32, -40], [-0.02, high - 0.42, -4], fall); foot = mix3(foot, a, this.flying); out = mix(out, z * 0.075, this.flying) }
       if (this.climb > 0.01) { const k = Math.sin(this.last.y * 5 + (s ? Math.PI : 0)); foot = mix3(foot, [0.1, high - 0.27 + 0.07 * k, -25], this.climb); out = mix(out, z * 0.035, this.climb) }
       if (this.ride > 0.01) { foot = mix3(foot, [-0.16 - 0.05 * s + 0.03 * Math.sin(t * 5 + s), high - 0.41, -28], this.ride); out = mix(out, z * 0.05, this.ride) }
-      const goal: V3 = [foot[0], foot[1], out], toe = turn('z', foot[2]), ahead: V3 = [1, 0.12, z * (match ? 0.1 : 0.22)], k = knee(hip, goal, THIGH, SHIN, ahead), ankle = add(k, unit(sub(goal, k)), SHIN), a = stick(hip, k, [1, 0, 0]), c = stick(k, ankle, [1, 0, 0]), mid = half(sub(hip, k), sub(k, ankle)), j = stick(k, sub(k, mid), [1, 0, 0])
-      bones[B.thigh[s]] = chain(a, shift([0, -HIP[0], -HIP[1] * z])); bones[B.knee[s]] = chain(j, shift([0, -KNEE, -HIP[1] * z])); bones[B.shin[s]] = chain(c, shift([0, -KNEE, -HIP[1] * z])); bones[B.foot[s]] = chain(shift(ankle), turn('y', -z * mix(16, 4, go)), toe, shift([0, -ANKLE, -HIP[1] * z])); solids.push({ a: hip, b: k, r: 0.088 }, { a: k, b: ankle, r: 0.078 })
+      const goal: V3 = [foot[0], foot[1], out], toe = turn('z', foot[2]), ahead: V3 = [Math.cos(deg / 57.3), 0.12, z * (match ? 0.1 : 0.22) - Math.sin(deg / 57.3)], k = knee(hip, goal, THIGH, SHIN, ahead), ankle = add(k, unit(sub(goal, k)), SHIN), front: V3 = [ahead[0], 0, -Math.sin(deg / 57.3)], d = aimBack(hips, sub(k, hip)), swung = Math.atan2(d[0], -d[1]) * 57.3, a = stick(add(hip, [0, -0.052 * soft(15, 85, swung), 0]), k, front), c = stick(k, ankle, front), mid = half(sub(hip, k), sub(k, ankle)), j = stick(k, sub(k, mid), front)
+      bones[B.thigh[s]] = chain(a, shift([0, -HIP[0], -HIP[1] * z])); bones[B.knee[s]] = chain(j, shift([0, -KNEE, -HIP[1] * z])); bones[B.shin[s]] = chain(c, shift([0, -KNEE, -HIP[1] * z])); bones[B.foot[s]] = chain(shift(ankle), turn('y', deg * 0.85 - z * mix(16, 4, go)), toe, shift([0, -ANKLE, -HIP[1] * z])); ; lifted[s] = swung; solids.push({ a: hip, b: k, r: 0.088 }, { a: k, b: ankle, r: 0.078 })
     }
+    for (const s of [0, 1]) { const own = lifted[s]!, other = lifted[1 - s]!; [Math.max(0, own * 0.55, other * 0.4), Math.min(0, own * 0.75, other * 0.4)].forEach((by, i) => { bones[B.skirt + s * 2 + i] = chain(hips, shift([0, HIP[0], 0]), turn('z', by), shift([0, -HIP[0], 0])) }) } // the skirt of the coat lies over the thighs
 
     // ---- the stick. It's heavy: it is carried low and close, its end sinks whenever the body goes up, and every few seconds it gets hoisted again. In a turn it swings round low, so the lantern never passes a face
     const rest = moment(t, 6.5, 69), tired = (t - rest.from) / 6.5, sag = still * heavy * (-3.5 * tired + 9 * soft(0, 0.03, tired) * soft(0.11, 0.04, tired)), dip = (this.sweep = this.turning < 0.34 ? Math.sin((this.turning / 0.34) * Math.PI) ** 0.7 : 0), bend = clamp(this.load.to(0, dt), -24, 16)
+    this.hoist = still * heavy * soft(0, 0.03, tired) * soft(0.11, 0.04, tired)
     // something in the way: the stick goes up beside the far shoulder in time, before the lantern can touch it
     this.tuck = ease(this.tuck, clamp((Math.acos(clamp(((o.room ?? 9) - v * 0.13 - 0.44) / POLE[1], 0.05, 1)) * 57.3 - 30) / 42), 15)
     let angle = mix(mix(mix(42, 34, run * go) + this.flying * 5 + 1.2 * breath * still + sag - crouch * 10, 80, this.up), 1, dip * (1 - this.up)) + bend, grip = put(chest, mix3(mix3([0.225, 0.672, -0.085 * side], [0.22, 0.655, -0.115 * side], run * go), [0.24, 0.86, -0.075 * side], this.up)), plan = side * mix(23, 8, Math.max(this.up, run * go * 0.7))
@@ -162,7 +185,7 @@ export class Player {
     this.tip.move(dt, home.tip, airs, []); this.cape.move(dt, home.cape, airs, firm); this.ends.forEach((e, i) => e.move(dt, home.ends[i]!, airs, firm.slice(-4))); this.rope.move(dt, [home.lamp, add(home.lamp, [0, -HANG, 0])], { ...airs, wind: [blow * 0.6, 0, 0], floor: undefined }, [])
 
     // ---- from here to the street: one matrix for each bone
-    this.group.rotation.set(0, o.yaw ?? 0, 0); this.group.updateMatrixWorld(true); const e = this.group.matrixWorld.elements, place: Bone = [e[0]!, e[4]!, e[8]!, e[12]!, e[1]!, e[5]!, e[9]!, e[13]!, e[2]!, e[6]!, e[10]!, e[14]!], body = chain(place, face), all: Bone[] = bones.map((b, i) => (i < B.lamp || i === B.face ? chain(body, b) : b))
+    this.group.rotation.set(0, o.yaw ?? 0, 0); this.group.updateMatrixWorld(true); const e = this.group.matrixWorld.elements, place: Bone = [e[0]!, e[4]!, e[8]!, e[12]!, e[1]!, e[5]!, e[9]!, e[13]!, e[2]!, e[6]!, e[10]!, e[14]!], body = chain(place, face), all: Bone[] = bones.map((b, i) => (i < B.lamp || (i >= B.face && i < B.end) ? chain(body, b) : b))
     const axes = (b: Bone): [V3, V3, V3] => [[b[0], b[4], b[8]], [b[1], b[5], b[9]], [b[2], b[6], b[10]]], turnedHead = axes(chain(face, head)), q = this.tip.p
     TIP[this.who].forEach(([c], i) => { const was = unit(sub(i < 3 ? tipRest[i + 1]! : tipRest[i]!, i < 3 ? tipRest[i]! : tipRest[i - 1]!)), is = unit(sub(i < 3 ? q[i + 1]! : q[i]!, i < 3 ? q[i]! : q[i - 1]!)), z: V3 = [0, 0, 1], zNow = turnedHead[2], r = lie(z, was), n = lie(zNow, is); all[B.tip + i] = chain(place, from(r, [c[0], c[1], 0], n, q[i]!)) })
     this.ends.forEach((h, n) => { const link = ENDS[this.who][n]!, r = lie([0, 0, 1], [0, -1, 0]), across = turnedHead[2]; h.p.forEach((p, j) => { const d = unit(sub(h.p[Math.min(LINKS - 1, j + 1)]!, h.p[Math.max(0, j - 1)]!)); all[B.end + n * LINKS + j] = chain(place, from(r, add(link.from, [0, -j * link.link, 0]), lie(add([across[0] * 0.5, 1.3 * Math.abs(d[0]), 0.35], across, 1 - Math.abs(d[0]) * 0.8), d), p)) }) })
@@ -170,8 +193,9 @@ export class Player {
     // ---- the lantern hangs from the end of the pole and swings like the heavy thing it is
     const [ring, weight] = this.rope.p as [V3, V3], off = sub(weight, ring), d = unit([-clamp(off[0], -0.25, 0.25), Math.max(-off[1], 0.3), -clamp(off[2], -0.07, 0.07)]), wide = unit([d[1], -d[0], 0]); this.lamp = all[B.lamp] = chain(place, bone(wide, d, unit(cross(wide, d)), ring)); this.light.set(...put(place, add(ring, d, -0.38))); this.body.pose(all)
     // ---- the face
-    const b = t - moment(t, 3.3, 66).from, blinks = b > 0 && b < 0.11; this.body.pick(0, this.scared > 0.5 ? LOOKS.wide : blinks ? LOOKS.shut : this.up > 0.6 ? LOOKS.work : air && o.vy > 1 && this.airTime > 0.05 ? LOOKS.glad : LOOKS.open)
-    const g = t - moment(t, 4.7, 67).from; this.body.pick(1, g > 0 && g < 0.12 ? 3 : Math.floor(t * 8.5 + Math.sin(t * 3.1)) % 3)
+    const mood: Mood = this.scared > 0.5 ? 'scared' : this.up > 0.6 ? 'busy' : air && o.vy > 1 && this.airTime > 0.05 ? 'glad' : 'calm'
+    show(this.body, faceAt(t, { mood, aside: (glance - this.look) / -14, seed: match ? 1 : 2 })) // the eyes are there first, the head comes after them
+    const g = t - moment(t, 4.7, 67).from; this.body.pick(3, g > 0 && g < 0.12 ? 3 : Math.floor(t * 8.5 + Math.sin(t * 3.1)) % 3)
     l.v = o.v; l.vy = o.vy; l.air = air; l.x = this.group.position.x; l.y = this.group.position.y
   }
   /** Works out its light. After the lamps of this picture are known. */
