@@ -155,7 +155,9 @@ export class Kit {
       for (const xx of [0, w]) for (const [a, b] of [[0.03, 0.27], [0.4, 0.62], [0.74, 0.95]]) this.dash([a!, (a! + b!) / 2, b!].map((t) => { const q = prof(t); return [xx, q[1] + 0.02, q[2]] as V3 }))
       const m = Math.round(w / 0.5); for (let k = 0; k < m; k++) this.dash([[(k + 0.2) * w / m, 0.02, 0.05], [(k + 0.75) * w / m, 0.02, 0.05]])
     })
-    if (o.bounce !== false) this.n.platforms.push({ s0: p.s0 + p.local(x - w / 2, 0, 0)[0], s1: p.s0 + p.local(x + w / 2, 0, 0)[0], y: p.world(x, y - drop * 0.72, 0)[1], r: 2.5 - (p.local(0, 0, z)[2] + out * 0.72), kind: 'awning' })
+    // on a mirrored house left is right, so the ends get sorted
+    const ends = [p.s0 + p.local(x - w / 2, 0, 0)[0], p.s0 + p.local(x + w / 2, 0, 0)[0]].sort((a, b) => a - b) as [number, number]
+    if (o.bounce !== false) this.n.platforms.push({ s0: ends[0], s1: ends[1], y: p.world(x, y - drop * 0.72, 0)[1], r: 2.5 - (p.local(0, 0, z)[2] + out * 0.72), kind: 'awning' })
   }
 
   /** One dash of the dotted line around a thing that is not there yet. */

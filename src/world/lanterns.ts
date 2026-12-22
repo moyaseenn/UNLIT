@@ -22,10 +22,12 @@ class Turning {
   private speed = 0
   private wait = 0
   private next: (() => void) | null = null
-  constructor(public box: Box) { this.angle = !box.fixed && box.look === 'blank' ? Math.PI : 0; this.group.position.set(box.x, box.y, OUT); this.set() }
+  /** what it is, or will be as soon as its turn has come */
+  goal: Box
+  constructor(public box: Box) { this.goal = box; this.angle = !box.fixed && box.look === 'blank' ? Math.PI : 0; this.group.position.set(box.x, box.y, OUT); this.set() }
   private set(): void { this.group.rotation.set(this.angle, 0, this.box.look === 'wrong' ? 0.05 + (((this.box.col * 37 + this.box.row * 11) % 5) - 2) * 0.02 : 0) }
   /** In so many seconds it changes, and gets a push then. */
-  change(wait: number, then: () => void): void { this.next?.(); this.wait = wait; this.next = then }
+  change(goal: Box, wait: number, then: () => void): void { this.next?.(); this.goal = goal; this.wait = wait; this.next = then }
   kick(speed: number): void { if (!this.box.fixed) this.speed += speed }
   get still(): boolean { return !this.next && this.speed === 0 }
   step(dt: number): void {
@@ -62,12 +64,13 @@ export class Lanterns {
     clear(this.whole); const seen = new Set<string>(), key = (b: Box): string => `${b.row},${b.col}`, order = [...boxes].sort((a, b) => a.row - b.row || a.x - b.x); let k = 0
     const gap = Math.min(0.13, spread / Math.max(1, order.length))
     for (const b of order) {
-      const was = this.one.get(key(b)), o = was?.box; seen.add(key(b))
-      if (was && o && o.x === b.x && o.y === b.y && o.w === b.w && o.h === b.h) { if (JSON.stringify(o) !== JSON.stringify(b)) was.change(start + k++ * gap, () => { was.box = b; this.paint(was.group, b) }); continue }
+      const was = this.one.get(key(b)), o = was?.goal; seen.add(key(b))
+      if (was && o && o.x === b.x && o.y === b.y && o.w === b.w && o.h === b.h) { if (JSON.stringify(o) !== JSON.stringify(b)) was.change(b, start + k++ * gap, () => { was.box = b; this.paint(was.group, b) }); continue }
       if (was) this.drop(was)
       const from: Box = b.look === 'blank' || b.look === 'want' || b.fixed ? b : { ...b, look: 'blank', words: [] }, t = new Turning(from)
       this.one.set(key(b), t); this.paint(t.group, from); (b.fixed ? this.lift : this.each).add(t.group)
-      if (from !== b) t.change(start + k++ * gap, () => { t.box = b; this.paint(t.group, b) })
+      if (b.look === 'want') t.kick(-1.6) // it has just been hung up
+      if (from !== b) t.change(b, start + k++ * gap, () => { t.box = b; this.paint(t.group, b) })
     }
     for (const [name, t] of this.one) if (!seen.has(name)) { this.drop(t); this.one.delete(name) }
   }

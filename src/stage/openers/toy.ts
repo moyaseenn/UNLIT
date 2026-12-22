@@ -34,11 +34,12 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
     shown = mine
     // Git has one answer for each line, and the last one is what the dial changes.
     const moments = s.album ? toMoments(run.trace) : []
+    if (spec.openPicture) { const all = toMoments(run.trace); stage.picture.at(all, all.length - 1) }
     const repo = moments.at(-1)?.repo
     if (repo) s.album!.draw(repo, true)
     const out = run.error ? '' : s.album ? onWall(moments.at(-1)?.screen ?? '') : run.out.trimEnd()
     host.board.got(out ? shapeOf(out, true) : null)
-    if (run.error) s.glim('I cannot read that. Turn it on.', 'down')
+    if (run.error) s.glim('I cannot read that. Turn it on.')
     if (mine === asked && !run.error && out === o.goal.trimEnd()) done()
   }
   const turn = (d: number): void => {
@@ -46,7 +47,7 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
     if (next === at[on]) return
     at[on] = next
     host.sound('dial', next)
-    if (++turns === 1) s.glim(o.ask, 'down')
+    if (++turns === 1) s.glim(o.ask)
     void show()
   }
   const step = (d: number): void => {
@@ -87,7 +88,7 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
   ])
   // Git's answers have very different sizes, so there is no outline to lay them on.
   if (!s.album) host.board.want(shapeOf(o.goal, true))
-  s.glim([spec.tell[0], o.ask].filter(Boolean).join(' '), 'down')
+  s.glim([spec.tell[0], o.ask].filter(Boolean).join(' '))
   try {
     await show()
     await s.until(won)
@@ -96,14 +97,15 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
     e.mark([])
     stage.flame.mood = 'proud'
     stage.prompt([])
-    await s.rest(1000)
+    await s.rest(700)
   } finally {
     removeEventListener('keydown', key, true)
     stage.code.removeEventListener('pointerdown', press, true)
     stage.code.removeEventListener('wheel', wheel)
     host.board.solid(false)
     host.board.want(null)
-    host.board.got(null)
+    // What came out stays up while Glim says why. floor.ts takes it down.
+    if (s.signal.aborted) host.board.got(null)
     stage.flame.mood = 'calm'
   }
   // Fishing around is a fine way to find out. Fishing for very long earns the scrap.

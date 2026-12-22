@@ -222,6 +222,11 @@ void main() {
     // bone-white, warm in the light. A ledge whose light is out has none: nothing there would hold you
     c = mix(c, mix(vec3(.965, .905, .775), vec3(1., .93, .72), held), s * may); p.g *= 1. - s * may; cover = max(cover, s * may);
   }
+  if (vW.y < 1.5) { // what stands in the sea is wet as high as the waves reach on it, darker and bluer in two brushed steps, and what is always under water is green. A boat rides on them, so its wet edge is its own.
+    bool rides = vS.x < -900.; float high = rides ? vS.y + .46 : vW.y, way = rides ? vS.y * 3. + vW.x : atan(vW.z, vW.x) * 131., drip = noise(vec2(way * .55, vW.y * .10)), rag = noise(vec2(way * .09, .3)) * .34 + drip * .24 - .28;
+    float wet = smoothstep(.05, -.03, high - .62 - rag), under = smoothstep(.06, -.04, high - .24 - rag * .7);
+    c *= mix(vec3(1.), vec3(.56, .64, .78), wet); c = mix(c, c * vec3(.62, .86, .66) + vec3(0., .006, .004), under);
+  }
   if (uShow == 1) c = a;
   #ifdef MARK
     o0 = vec4(c * cover, cover); o1 = vec4(0.);

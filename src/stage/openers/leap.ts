@@ -4,7 +4,6 @@
  */
 import type { Opener } from '../../content/town'
 import { shapeOf } from '../../world/shape'
-import { readingTime } from '../say'
 import type { Scene } from '../scene'
 import { toMoments } from '../script'
 import { choices } from './tickets'
@@ -13,7 +12,7 @@ export async function leap(s: Scene, o: Extract<Opener, { kind: 'leap' }>): Prom
   const { stage, spec, host, perf } = s
   let ok: boolean
   if (host.leap) {
-    if (spec.tell[0]) s.glim(spec.tell[0], 'down')
+    if (spec.tell[0]) s.glim(spec.tell[0])
     ok = (await s.until(host.leap(o.planks.map(p => shapeOf(p, true)), s.signal))) === o.right
     host.sound(ok ? 'right' : 'wrong')
     stage.glim.hide()
@@ -26,8 +25,8 @@ export async function leap(s: Scene, o: Extract<Opener, { kind: 'leap' }>): Prom
   s.here()
   host.board.solid(true)
   stage.flame.mood = ok ? 'proud' : 'calm'
-  s.glim(o.why, 'down')
-  await s.rest(readingTime(o.why) + 500)
+  s.glim(o.why)
+  await s.stay()
   host.board.solid(false)
   host.board.want(null)
   stage.flame.mood = 'calm'

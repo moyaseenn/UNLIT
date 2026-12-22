@@ -13,7 +13,9 @@ import { mothOf } from '../engine/explain/moths'
 import { mothSvg } from '../moth/draw'
 import { Flame } from './flame'
 import { Nights } from './nights'
+import { Picture } from './picture'
 import { seedOf, sheet, words } from './paper'
+import { lay, type Spot } from './lay'
 import { FACE, LETTER, letters, LINE, plan, type Need, type Plan, type Rect } from './plan'
 import { Say } from './say'
 import { Wire } from './wire'
@@ -42,6 +44,7 @@ export interface Prompt {
 export class Stage {
   readonly el = document.createElement('div')
   readonly wire: Wire
+  readonly picture: Picture
   readonly nights: Nights
   readonly flame: Flame
   readonly editor: Editor
@@ -72,6 +75,7 @@ export class Stage {
     this.el.className = 'stage'
     parent.append(this.el)
     this.wire = new Wire(this.el)
+    this.picture = this.wire.picture = new Picture(this.el)
     this.nights = new Nights(this.el)
     this.slip.className = 'slip'
     this.slip.hidden = true
@@ -109,12 +113,12 @@ export class Stage {
       el.style.height = `${r.y1 - r.y0}px`
     }
     put(this.code, p.text)
+    this.picture.place(p.over)
     this.wire.el.style.left = `${p.wire.x0}px`
     this.wire.el.style.top = `${p.wire.y0}px`
     this.nights.el.style.left = `${p.nights.x0}px`
-    this.nights.el.style.width = `${p.nights.x1 - p.nights.x0}px`
-    this.nights.el.style.gap = `${p.u * 1.1}px`
     this.nights.el.style.top = `${p.nights.y0}px`
+    this.nights.size(p.nights.x1 - p.nights.x0, Math.max(14.5, p.u * 1.95))
     this.keys.style.right = `${p.w - p.keys.x1}px`
     this.keys.style.top = `${p.keys.y0}px`
     this.flame.resize()
@@ -146,6 +150,14 @@ export class Stage {
   }
   /** something about the board or the paper is different now */
   onBoard?: () => void
+  /** The board hangs there on the screen now (its four corners), so the letters and the order go along. */
+  layOn(corners: readonly Spot[]): void {
+    const b = this.board(), m = lay({ x: b.x, y: b.y, wide: b.wide, high: b.rows * b.row }, corners)
+    if (m === this.laid) return
+    this.laid = m
+    for (const el of [this.code, this.slip, this.nights.el]) { el.style.transformOrigin = m ? `${-el.offsetLeft}px ${-el.offsetTop}px` : ''; el.style.transform = m ?? '' }
+  }
+  private laid: string | null = null
 
   /** Whoever writes more than anybody expected gets smaller letters, so it all stays on the sign. */
   private codeSize(): number {
@@ -168,6 +180,7 @@ export class Stage {
     if (!this.slip.hidden) {
       // the sheet is as wide as its words
       const most = p.slip.x1 - p.slip.x0, words = document.createRange()
+      this.slip.style.transform = '' // (measured flat on the page)
       this.slip.style.width = `${most}px`
       words.selectNodeContents(this.slipWords)
       const lines = [...words.getClientRects()], pad = parseFloat(getComputedStyle(this.slipWords).fontSize) * 2.6
@@ -179,6 +192,7 @@ export class Stage {
       const h = this.slip.offsetHeight
       const pin = (x: number): string => `<path d="M${x - 5} ${-p.u}h10l-1.5 ${p.u * 3}h-7z" fill="#d98a4b" stroke="#120a2a" stroke-width="2.4" stroke-linejoin="round"/>`
       this.slip.firstElementChild!.innerHTML = sheet(w, h, seedOf(this.slipWords.textContent ?? ''), 'b', Math.max(2, p.u * 0.36)) + pin(w * 0.13) + pin(w * 0.87)
+      this.slip.style.transform = this.laid ?? ''
     }
     const busy = !this.big && !this.slip.hidden && !this.slip.classList.contains('away')
     this.wire.place(p.wire.x1 - p.wire.x0, p.wire.y1 - p.wire.y0, Math.max(13, p.u * 2.62), busy ? this.slip.offsetLeft + this.slip.offsetWidth - p.wire.x0 + p.u * 2 : 0)
@@ -192,19 +206,18 @@ export class Stage {
       this.slipWords.replaceChildren(words(text))
       this.slip.classList.remove('away')
       this.sheets()
-      this.slip.animate([{ transform: 'translateY(-110%) rotate(3deg)' }, { transform: 'translateY(6px) rotate(-1.4deg)', offset: 0.7 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' })
     }
     this.sheets()
   }
 
   /** How far down the order hangs over the building, so nobody's words cover it. */
   get under(): number {
-    return this.big && !this.slip.hidden ? this.plan.slip.y0 + this.slip.offsetHeight : 0
+    return Math.max(this.picture.bottom, this.big && !this.slip.hidden ? this.plan.slip.y0 + this.slip.offsetHeight : 0)
   }
 
-  /** While a program runs the slip is pulled up, so the lanterns have the rope. */
+  /** While a program with values runs the order is pulled up, so the values have the whole rope. */
   slipAway(on: boolean): void {
-    this.slip.classList.toggle('away', on)
+    this.slip.classList.toggle('away', on && (this.big || !!this.need.lamps))
     this.sheets()
   }
 
@@ -323,6 +336,19 @@ export class Stage {
     return this.plan.words * 1.08
   }
 
+  /** What hangs or lies on the page right now, apart from the sign: nobody's words may cover it. */
+  taken(): Rect[] {
+    const all: Rect[] = [], add = (x: number, y: number, w: number, h: number): void => void (w > 2 && h > 2 && all.push({ x0: x, y0: y, x1: x + w, y1: y + h }))
+    // where it ends up, not where it is while it's still swinging in
+    const lies = (el: HTMLElement | null): void => { if (el && !el.hidden) add(el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight) }
+    if (!this.slip.classList.contains('away')) lies(this.slip)
+    for (const el of [this.keys, this.machineEl, this.scrapEl]) lies(el)
+    if (this.nights.count > 1) lies(this.nights.el)
+    for (const el of this.el.querySelectorAll('.wire:not(.behind) .lantern .body, .wire:not(.behind) .room, .answer, .album')) { const r = el.getBoundingClientRect(); add(r.left, r.top, r.width, r.height) }
+    if (this.picture.up) add(this.plan.over.x0, this.plan.over.y0, this.plan.over.x1 - this.plan.over.x0, this.picture.bottom - this.plan.over.y0)
+    return all
+  }
+
   close(): void {
     this.owner.hide()
     this.glim.hide()
@@ -333,6 +359,7 @@ export class Stage {
     this.order(null)
     this.prompt([])
     this.wire.clear()
+    this.picture.set(null)
     this.nights.set(0)
     this.flame.show(false)
   }

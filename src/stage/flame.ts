@@ -34,7 +34,6 @@ interface Parcel {
   done: () => void
 }
 
-const ease = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t
 
 export class Flame {
@@ -266,24 +265,17 @@ export class Flame {
       c.fill()
       c.restore()
     }
+    // What it carries is thrown: just as fast sideways all the way, up and down under gravity. Bare letters, with the dark line everything here has.
     for (const p of this.parcels) {
-      const e = ease(p.t)
-      const x = mix(p.x0, p.x1, e)
-      const y = mix(p.y0, p.y1, e) - Math.sin(Math.PI * e) * p.lift
       c.save()
-      c.translate(x, y)
-      c.rotate(Math.sin(p.t * Math.PI * 2) * 0.09)
-      const k = 1 + Math.sin(Math.PI * e) * 0.22
-      c.scale(k, k)
+      c.translate(mix(p.x0, p.x1, p.t), mix(p.y0, p.y1, p.t) - 4 * p.lift * p.t * (1 - p.t))
+      c.rotate((p.t - 0.5) * 0.5 * Math.sign(p.x1 - p.x0))
       c.font = `800 ${p.size}px "Unlit Code", ui-monospace, monospace`
       c.textAlign = 'center'
       c.textBaseline = 'middle'
       c.lineJoin = 'round'
-      c.strokeStyle = 'rgba(240,89,59,.55)'
-      c.lineWidth = p.size * 0.62
-      c.strokeText(p.text, 0, 0)
       c.strokeStyle = '#120a2a'
-      c.lineWidth = p.size * 0.3
+      c.lineWidth = p.size * 0.2
       c.strokeText(p.text, 0, 0)
       c.fillStyle = p.colour
       c.fillText(p.text, 0, 0)

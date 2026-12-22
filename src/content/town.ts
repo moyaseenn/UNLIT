@@ -19,6 +19,40 @@ export interface OwnerLook {
 }
 
 /**
+ * What a program works on, as something you can look at. It hangs over the
+ * street instead of the lantern with that name, and it only ever moves because
+ * a line of the program has run. `of` is the name in the code, `self.items`
+ * looks inside an object. How they look: src/stage/views.ts.
+ */
+export type Picture =
+  /** every call as a small house that has its light on while it waits. `of`: only this function */
+  | { as: 'calls'; of?: string }
+  /** lists in lists: houses with houses in them */
+  | { as: 'nest'; of: string }
+  /** a list as stones on a plank, each as high as its number. marks: names that hold a place. hand: a name that holds one of them. flat: cards, not stones */
+  | { as: 'row'; of: string | string[]; marks?: string[]; hand?: string; flat?: boolean }
+  | { as: 'queue'; of: string | string[]; flat?: boolean }
+  | { as: 'pile'; of: string | string[] }
+  /** things that each hold the next one, tied with a rope */
+  | { as: 'chain'; of: string | string[] }
+  /** a list of lists, one hook for each */
+  | { as: 'hooks'; of: string }
+  /** `[jar, left, right]` or objects with two sides, hung up like a mobile. lit: a list of the ones that burn */
+  | { as: 'tree'; of: string; lit?: string }
+  /** a list read as a tree */
+  | { as: 'heap'; of: string; marks?: string[] }
+  /**
+   * places and the ways between them. lit: a value for each place (dark while it is None, -1 or False).
+   * seen: a list or set of places. next: the ones that wait. here: names of places, the first is where the program is.
+   * way: a list of places in a row. slips: the map is a list of [from, to] or [from, to, cost]
+   */
+  | { as: 'map'; of: string; lit?: string; seen?: string; next?: string; here?: string | string[]; way?: string; slips?: boolean; at?: [number, number][] }
+  /** a floor with walls. lit: places as (row, column), or a grid of numbers. here: the two names of the place you are at */
+  | { as: 'grid'; of: string; lit?: string; here?: [string, string] }
+  /** a list of lists of times, one row for each oven */
+  | { as: 'bars'; of: string }
+
+/**
  * The small game that opens a floor, before anything is written. It meets the
  * new idea with the hands first. Never the same kind twice running in a building.
  */
@@ -130,6 +164,8 @@ export interface Step {
   job: string
   /** what each given lantern is, ≤6 words each: { crates: 'weights on the hook' } */
   given?: Record<string, string>
+  /** what the program works on, as something to look at */
+  picture?: Picture
   queue?: Queue
   ride?: Ride
   drive?: Drive
@@ -139,6 +175,8 @@ export interface Step {
 
 export interface Floor extends Step {
   opener: Opener
+  /** the same for the program in the small game */
+  openPicture?: Picture
   /** the older idea that looks as if it would do. Third floors have one, and nobody mentions it */
   trap?: string
   /** Glim, the machine: first line with the opener, second when it is over. ≤14 words each */

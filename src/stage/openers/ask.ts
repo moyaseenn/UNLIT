@@ -14,11 +14,10 @@ const LONGEST = 34
 export async function ask(s: Scene, question: string, truth: string): Promise<boolean> {
   const { stage } = s
   const size = ticketSize(stage) * 1.12
-  s.glim(question, 'down')
-  const low = s.below()
+  const top = s.asks(question, size * 2.2), low = s.below()
   const el = document.createElement('div')
   el.className = 'answer'
-  el.style.cssText = `left:${low.x}px;top:${Math.max(low.y, stage.glim.bottom) + size * 0.5}px;font-size:${size}px`
+  el.style.cssText = `left:${low.x}px;top:${top + size * 0.5}px;font-size:${size}px`
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   const box = document.createElement('textarea')
   box.rows = 1
@@ -49,7 +48,10 @@ export async function ask(s: Scene, question: string, truth: string): Promise<bo
       el.append(real)
       svg.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(question), 'r', Math.max(2, size * 0.11))
     }
-    await s.rest(ok ? 520 : 1500)
+    box.blur()
+    // Right: a good look at it, or a key. Wrong: the real answer stays until you have seen why.
+    if (ok) await s.rest(1200)
+    else await s.stay()
     return ok
   } finally {
     el.remove()

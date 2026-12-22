@@ -37,6 +37,7 @@ export class Floor extends Desk {
   /** Git only: the folder every run starts with */
   private folder: RepoView | undefined
   private history: string[] = []
+  private won = false
 
   constructor(stage: Stage, host: Host, spec: Spec) {
     super()
@@ -63,7 +64,8 @@ export class Floor extends Desk {
       await this.write(well)
       return 'lit'
     } catch (e) {
-      if (e instanceof Left) return 'left'
+      // Somebody who walks off while the owner still talks has lit it all the same.
+      if (e instanceof Left) return this.won ? 'lit' : 'left'
       throw e
     } finally {
       clearInterval(this.flip)
@@ -91,23 +93,13 @@ export class Floor extends Desk {
     if (fresh) {
       stage.listening = true
       s.owner(spec.ask)
-      stage.prompt([{ key: 'Enter', label: 'Go on', run: () => s.hurry() }])
       try {
-        await s.rest(readingTime(spec.ask) + 700)
+        await s.stay()
       } finally {
         stage.listening = false
-        stage.prompt([])
         stage.owner.hide()
       }
     }
-  }
-
-  private hung = false
-  /** The sign comes down with its first program on it. After that it hangs there. */
-  private async hang(): Promise<void> {
-    if (this.hung) return
-    this.hung = true
-    await this.s.until(this.s.host.sign?.(true) ?? Promise.resolve())
   }
 
   private async open(): Promise<boolean> {
@@ -120,18 +112,17 @@ export class Floor extends Desk {
     host.board.want(null)
     host.board.got(null)
     e.setup({ fixed: true })
+    stage.picture.set(spec.openPicture)
     e.write(codeOf(o))
     stage.code.classList.add('fixed')
-    await this.hang()
+    await s.lower()
     await this.unfold(spec.folder)
     await s.arrive()
     const well = await playOpener(s, o)
-    if (spec.tell[1]) {
-      s.glim(spec.tell[1], 'down')
-      stage.prompt([{ key: 'Enter', label: 'Go on', run: () => s.hurry() }])
-      await s.rest(readingTime(spec.tell[1]) + 1200)
-    }
-    stage.prompt([])
+    // The other games have said why themselves, and waited for you there.
+    if (spec.tell[1]) s.glim(spec.tell[1])
+    if (spec.tell[1] || !('why' in o)) await s.stay()
+    host.board.got(null)
     stage.glim.hide()
     stage.glim.el.hidden = true // at once: the next program is longer and already on its way
     stage.code.classList.remove('fixed')
@@ -155,6 +146,7 @@ export class Floor extends Desk {
     const n = spec.task.checks.length
     host.board.got(null)
     host.board.moth(null)
+    stage.picture.set(spec.picture)
     const kept = host.draft(spec.id), gaps = kept !== null && spec.holes ? refill(spec.starter, spec.holes, kept) : null
     if (kept !== null && (gaps || !spec.holes)) e.write(kept, gaps)
     else e.write(spec.starter, spec.holes)
@@ -173,17 +165,25 @@ export class Floor extends Desk {
       if (!this.busy) this.look(i)
     }
     stage.onScrap = () => this.help()
-    stage.order(spec.job)
-    s.lanterns(0)
-    await this.hang()
+    // Without a small game before it, Glim says the one new thing first. Then the paper with the job comes down, and it's your turn.
+    const first = spec.opener ? undefined : spec.tell[0]
+    if (!first) { stage.order(spec.job); s.lanterns(0) }
+    await s.lower()
     await this.unfold(spec.task.exercise)
     await s.arrive()
+    if (first) {
+      s.glim(first)
+      await s.stay()
+      stage.glim.hide()
+      stage.order(spec.job)
+      s.lanterns(0)
+    }
     this.busy = false
     // The first two nights take turns until the first key, so it shows what moves and what stays.
     if (n > 1 && !s.album && !stage.wire.still) this.flip = window.setInterval(() => !this.busy && s.lanterns(s.night ? 0 : 1), 3200)
     if (!well && spec.scrap) this.help()
-    if (!spec.opener && spec.tell[0]) s.glim(spec.tell[0], 'down')
     e.focus(!spec.holes)
+    e.settle()
     this.prompts()
     for (;;) {
       await s.until(new Promise<void>(done => (this.go = done)))
@@ -203,6 +203,7 @@ export class Floor extends Desk {
     stage.regrow()
     // What Glim said about the last run stays up while you act on it.
     if (stage.glim.up) s.glimAgain()
+    if (spec.any) host.board.want(s.goal(0))
     if (!this.last) return
     this.last = null
     this.moments = []
@@ -272,11 +273,12 @@ export class Floor extends Desk {
     const n = spec.task.checks.length
     clearInterval(this.flip)
     if (!code.trim() || (spec.holes && e.gap)) {
-      s.glim(spec.holes && code !== spec.starter ? 'One gap is still empty. I need something to read there.' : 'Nothing there yet. I need something to read.', 'down')
+      s.glim(spec.holes && code !== spec.starter ? 'One gap is still empty. I need something to read there.' : 'Nothing there yet. I need something to read.')
       stage.flame.mood = 'flat'
       return false
     }
     this.busy = true
+    host.sound('run')
     this.hands = false
     this.tries++
     e.lock(true)
@@ -371,7 +373,7 @@ export class Floor extends Desk {
     stage.slipAway(false)
     if (bad instanceof Stopped) stage.machine(`${ran.error!.kind}: ${ran.error!.message}`)
     stage.flame.mood = 'wide'
-    s.glim(bad instanceof Stopped ? 'I stopped on this night. It never came up before.' : bad.says, 'down')
+    s.glim(bad instanceof Stopped ? 'I stopped on this night. It never came up before.' : bad.says)
     return false
   }
 
@@ -385,6 +387,8 @@ export class Floor extends Desk {
     host.sound('lit')
     stage.flame.mood = 'proud'
     stage.flame.burst(stage.flame.x, stage.flame.y - 20, 18, 220)
+    this.won = true
+    host.lit?.()
     if (host.home) {
       // First the small letters under the sign, lit. Then the sign is out of the way and the whole house says it.
       await this.s.rest(this.fast ? 250 : 900)
@@ -392,12 +396,11 @@ export class Floor extends Desk {
       stage.wire.clear()
       stage.nights.set(0)
       stage.flame.show(false)
-      await this.s.until(host.home())
+      await this.s.home()
     }
     stage.listening = true
-    stage.prompt([{ key: 'Enter', label: 'Climb it', run: () => this.s.hurry() }])
     this.s.owner(spec.done)
-    await this.s.rest(readingTime(spec.done) + 900)
+    await this.s.stay('Climb it')
   }
 
   /** Every window shut again but the first two, or everybody back in the queue. */

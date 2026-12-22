@@ -5,7 +5,6 @@
 import type { Opener } from '../../content/town'
 import { shapeOf } from '../../world/shape'
 import { literal } from '../given'
-import { readingTime } from '../say'
 import type { Scene } from '../scene'
 import { toMoments } from '../script'
 import { openFrame } from '../spec'
@@ -26,15 +25,17 @@ export async function argue(s: Scene, o: Argue): Promise<boolean> {
   const e = stage.editor
   const { code, holes } = openFrame(wall(o, spec.lang))
   stage.code.classList.remove('fixed')
+  // First what they believe, then what you can do about it.
   s.owner(o.claim)
-  if (spec.tell[0]) s.glim(spec.tell[0], 'down')
+  await s.stay()
+  s.glim([spec.tell[0], asks(o) ? 'Ask for something where that goes wrong.' : 'Find a night where that goes wrong.'].filter(Boolean).join(' '))
   let misses = 0
   for (;;) {
     e.write(code, holes)
     const said = await s.until(gap(s))
     const night = o.night.replace(/«[^»]*»/, said)
     if (!literal(`[${spec.lang === 'java' ? said.replace(/\btrue\b/g, 'True').replace(/\bfalse\b/g, 'False') : said}]`)) {
-      s.glim('I can read numbers there, and words in quotes, and lists of them.', 'down')
+      s.glim('I can read numbers there, and words in quotes, and lists of them.')
       continue
     }
     const wrong = await proves(s, o, night)
@@ -50,13 +51,13 @@ export async function argue(s: Scene, o: Argue): Promise<boolean> {
     host.sound(wrong ? 'right' : 'wrong')
     if (wrong) break
     s.owner(TOLD_YOU[misses % TOLD_YOU.length]!)
-    if (++misses === 3) s.glim(`Try \`${o.proofs[0]}\`.`, 'down')
-    await s.rest(1500)
+    await s.stay()
+    s.glim(++misses === 3 ? `Try \`${o.proofs[0]}\`.` : 'Another one, then.')
     e.lock(false)
   }
   stage.flame.mood = 'proud'
   s.owner(o.why)
-  await s.rest(readingTime(o.why) + 700)
+  await s.stay()
   e.lock(false)
   stage.owner.hide()
   host.board.got(null)
