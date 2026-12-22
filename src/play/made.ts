@@ -50,6 +50,6 @@ export function older(made = MADE, file = fileName(), disk: Pick<Storage, 'getIt
 export function apart(name: string, theirs: number, mine = MADE): string | null {
   if (!mine || !theirs || mine === theirs) return null
   return theirs > mine
-    ? `${name} has a newer UNLIT than you, from ${when(theirs, mine)}. Ask for that file, all your lights stay.`
-    : `${name} has an older UNLIT than you, from ${when(theirs, mine)}. Hand over your file, all lights stay.`
+    ? `${name} has a newer UNLIT than you, from ${when(theirs, mine)}. Ask them for it, nobody loses a light.`
+    : `${name} has an older UNLIT than you, from ${when(theirs, mine)}. Give them your file, nobody loses a light.`
 }
