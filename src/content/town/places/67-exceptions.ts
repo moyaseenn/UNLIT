@@ -94,7 +94,7 @@ export const place: Place = {
       uses: { '67.catch.own': 1, '67.catch.pass': 0.7, '67.fail.throw': 0.4 },
       task: {
         mode: 'body',
-        frame: wire(' «throws Blown»', '«throw new Blown("Gustav")»', '«Blown gone»'),
+        frame: wire(' «            »', '«                         »', '«          »'),
         checks: [
           { setup: 'int amps = 4;', want: '~~~~' },
           { setup: 'int amps = 12;', want: 'Farewell, Gustav' },
