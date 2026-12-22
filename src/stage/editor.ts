@@ -345,7 +345,7 @@ export class Editor {
 
   /** How wide a letter is on the page, in dots, and how many of them fit on the board. */
   get letter(): number { return parseFloat(getComputedStyle(this.view.contentDOM).fontSize) * LETTER }
-  get most(): number { return this.view.scrollDOM.clientWidth / this.letter - (FACE.left + (this.page.rows ? NUMBERS.wide : 0) + FACE.right * 0.5) / LETTER }
+  get most(): number { return this.view.scrollDOM.clientWidth / this.letter - (FACE.left + (this.page.rows ? NUMBERS.wide : 0) + FACE.right * 0.2) / LETTER }
 
   /** Is there a gap with nothing in it? */
   get gap(): boolean {

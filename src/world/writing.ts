@@ -16,8 +16,8 @@ import type { World } from './world'
 export interface Run { row: number; at: number; text: string; ink: number; on: boolean; dim: number; /** smaller than the code: the number of a line */ size?: number }
 /** A strip let into the plank of a line, from here to there, in letters. */
 export interface Strip { row: number; from: number; to: number }
-/** The line where one types, in front of this letter. now: here the next letter comes. In every other gap that is still empty one stands too, paler, and waits. */
-export interface Typing { row: number; at: number; ink: number; now: boolean }
+/** The line where one types, in front of this letter. There is only this one: with a second one in the next gap nobody would know where the letters go. */
+export interface Typing { row: number; at: number; ink: number }
 /** other: the game has put another program here, nobody has typed it. */
 export interface Written { runs: Run[]; strips: Strip[]; dials: Dial[]; typing: Typing[]; other: boolean }
 /** Where a letter is on the board, in its own metres: the left edge of column c, the middle of line n. letter: how wide one is, size: how big the font is */
@@ -37,8 +37,8 @@ const THERE = 0.62, GONE = 0.42
 export class Writing {
   readonly group = new Group()
   private letters: Mesh
-  /** the line where one types right now, the ones that wait in the other gaps, and for how long the first one has stood still */
-  private here: Mesh; private waits: Mesh; private lined = ''; private since = 0
+  /** the line where one types, and for how long it has stood still */
+  private here: Mesh; private lined = ''; private since = 0
   private was: string | null = null; private had = ''; private slots = ''
   private list: Letter[] = []; private strips: Inlay[] = []; private rollers: (Inlay & { roller: Roller })[] = []
   /** what stood here before, and how far the light has come and has to go */
@@ -46,7 +46,7 @@ export class Writing {
 
   constructor(private w: World, private lines: Lines) {
     const paint = (order: number): Mesh => { const m = new Mesh(new BufferGeometry(), writingPaint(w.ink)); m.frustumCulled = false; m.renderOrder = order; this.group.add(m); return m }
-    this.letters = paint(5); this.here = paint(6); this.waits = paint(6)
+    this.letters = paint(5); this.here = paint(6)
   }
 
   paint(o: Written): void {
@@ -64,8 +64,8 @@ export class Writing {
   /** Painted with the same brush as the letters, and it stands still while somebody types. */
   private line(list: readonly Typing[]): void {
     const now = JSON.stringify(list); if (now === this.lined) return; this.lined = now; this.since = 0
-    const { x, y, letter, size } = this.lines, strokes = (here: boolean): Letter[] => list.filter(t => t.now === here).map(t => ({ ch: '|', x: x(t.at - 0.5), wide: letter, y: y(t.row) - FOOT * size, z: OUT + 0.006, size, ink: t.ink, dim: here ? 1 : 0.5 }))
-    for (const [m, all] of [[this.here, strokes(true)], [this.waits, strokes(false)]] as const) { m.geometry.dispose(); m.geometry = spell(this.w.ink, all); m.visible = all.length > 0 }
+    const { x, y, letter, size } = this.lines, m = this.here
+    m.geometry.dispose(); m.geometry = spell(this.w.ink, list.map((t): Letter => ({ ch: '|', x: x(t.at - 0.5), wide: letter, y: y(t.row) - FOOT * size, z: OUT + 0.006, size, ink: t.ink, dim: 1 }))); m.visible = list.length > 0
   }
 
   // ---- another program
@@ -87,7 +87,7 @@ export class Writing {
   step(dt: number): void {
     if (this.edge < this.end) { this.edge += dt * RUNS; if (this.edge >= this.end) this.old = []; this.draw() }
     for (const r of this.rollers) r.roller.step(dt)
-    const comes = this.edge < this.end; this.since += dt; this.waits.visible = !comes; this.here.visible = !comes && this.since % (THERE + GONE) < THERE
+    const comes = this.edge < this.end; this.since += dt; this.here.visible = !comes && this.since % (THERE + GONE) < THERE
   }
 
   // ---- what is let into the planks

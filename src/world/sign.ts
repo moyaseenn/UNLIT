@@ -146,7 +146,7 @@ export class Sign {
   /** It's let down fast and slows down before it stops, a hand's work: about half a second. */
   private pull(dt: number): void {
     this.up = this.wants > this.up ? Math.min(1, this.up + dt / 0.42) : Math.max(0, this.up - dt / 0.6)
-    const u = this.up; this.paper.position.y = this.deep * u * u * (3 - 2 * u); this.paper.visible = u < 1
+    const u = this.up, far = u * u * (3 - 2 * u); this.paper.position.y = this.deep * far; this.paper.visible = this.deep * (1 - far) > 0.1 // (before that only its lower edge would stick out of the beam)
   }
   private clip(put: Put, q: V3, k: number, lean: number): void {
     const tall = 0.36, n: V3 = [Math.sin(lean), Math.cos(lean), 0], z = q[2]
