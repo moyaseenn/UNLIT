@@ -75,6 +75,8 @@ export const LINE = 1.62
 export const TIGHT = 1.5
 /** Bare wood left and right of the code, in sizes of a letter: Glim stands on the left. */
 export const FACE = { left: 1.9, right: 1.2 }
+/** A whole program has the number of every line painted left of Glim, because what goes wrong gets told with it. So much more wood is there then, and a number is so much smaller than the code. */
+export const NUMBERS = { wide: 1.9, size: 0.78, /** air between a number and the strip where Glim stands */ gap: 0.3 }
 /** Bare wood over the first line, and just as much under the last one. On top of the words of a single line there is room for Glim. */
 const air = (lines: number): number => (lines < 2 ? 1.2 : 0.8)
 /** the frame round the face, in sizes of a letter */
@@ -144,7 +146,8 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
 export const CHAIN = 36
 /** A building site, where whole programs are written: the thing itself stands on the left, as high as the picture. The sign has the rest of the height, and over it hang the wish and tonight's numbers. The wish hangs further out on the crane's arm, so that the numbers have room between the chains. */
 function site(w: number, h: number, u: number, edge: number): Plan {
-  const left = w * 0.485, right = w - edge, top = h * 0.25, code = Math.max(17.5, Math.min(42, u * 3.3)), text = { x0: left, y0: top, x1: right - Math.max(u, code * FRAME.side), y1: h * 0.88 }
+  const words = Math.max(14, u * 2.12) // on a small screen its letters stay as big as this, so five rows of a wish need more height there, and the sign hangs lower
+  const left = w * 0.485, right = w - edge, top = Math.max(h * 0.25, h * 0.022 + (5 * 1.36 + 2.3) * words + u), code = Math.max(17.5, Math.min(42, u * 3.3)), text = { x0: left, y0: top, x1: right - Math.max(u, code * FRAME.side), y1: h * 0.88 }
   const paper = w * 0.394, end = text.x1 - CHAIN, sheet = Math.min((end - paper) * 0.53, Math.max(u * 62, 400))
   return {
     w,
@@ -154,7 +157,7 @@ function site(w: number, h: number, u: number, edge: number): Plan {
     row: code * LINE,
     tell: 0,
     most: 0,
-    words: Math.max(14, u * 2.12),
+    words,
     front: { x0: edge, y0: h * 0.02, x1: w * 0.378, y1: h * 0.985 },
     floor: h * 0.865,
     nights: { x0: w * 0.394, y0: h * 0.3, x1: w * 0.394 + Math.min(u * 14, w * 0.078), y1: h * 0.86 },
@@ -171,7 +174,7 @@ function site(w: number, h: number, u: number, edge: number): Plan {
 
 /** Letters of a whole program: so big that its longest version fits, and never too small to read. If somebody needs more lines than that, it scrolls. */
 export function whole(p: Plan, lines: number, cols: number): number {
-  const wide = (p.text.x1 - p.text.x0) / (cols * LETTER + FACE.left + FACE.right), tall = (p.text.y1 - p.text.y0) / (lines * TIGHT + 0.8)
+  const wide = (p.text.x1 - p.text.x0) / (cols * LETTER + NUMBERS.wide + FACE.left + FACE.right), tall = (p.text.y1 - p.text.y0) / (lines * TIGHT + 0.8)
   return Math.max(12.5, Math.min(p.code, wide, Math.max(16.5, tall)))
 }
 

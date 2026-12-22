@@ -8,7 +8,7 @@
 
 **Rules right now:** no clock. **The cap is 97 percent of Mo's week** (at 95 nobody starts anything new, at 97 everybody stops, everything's saved, the game opens; past 90 it's checked every ten minutes). On Sunday, December 27, 11 AM the week starts over and KoaPact goes first. Usage: 80 % at 5:34 AM, 82 at 6:38, 83 at 7:08, 85 at 7:38.
 
-**The Mac:** never put our programs at a low priority. With everything at nice 15 (the lead's own mistake until 9:17 AM) macOS only gave us 6 of 12 cores and a landing took up to 831 seconds, now it's about 75. `.cache/polite.mjs` puts test browsers into the background class only while a piece lands. Low Power Mode is on while plugged in, only Mo can switch that off.
+**The Mac:** all our test programs run at the same low priority, and while a piece lands they go into the background class (`.cache/polite.py`, running since 9:42 AM, log `.cache/polite.log`). Mixed priorities made the old ones starve and even `ps` hang (9:20 to 9:43 AM). If that comes back: `kill -STOP` all test browsers for 15 seconds, then `-CONT`. Two or three helper browsers next to the players' are all it can take, because 12.7 GB of swap are in use. Low Power Mode is on while plugged in, only Mo can switch that off.
 
 ## In the real game (`dist/UNLIT.html`, one file, about 39 MB, opens at any minute)
 - **1:43 to 2:37 AM:** the painted board with Glim on every house, no letter flies over the code, a real body for everybody, gaps on all first floors of Saltwick, code painted on the planks.
