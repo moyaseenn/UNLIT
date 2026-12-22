@@ -240,6 +240,8 @@ export interface Ride {
   hooks: string[]
   /** where they hang when the program is done, one for every night of the job */
   ends: Record<string, number>[]
+  /** a cut through the harbor hangs under the sign and shows all of it (world/harbor.ts): what every name is worth when the program is done, one for every night */
+  cut?: { crates: number; pile: number; hook: number }[]
 }
 
 /** Chase: what every word your program says makes the thing do that you stand on. */

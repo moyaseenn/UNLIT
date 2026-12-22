@@ -8,6 +8,7 @@ import type { Scene } from '../scene'
 import { inLetters, ROW, shapeOf } from '../../world/shape'
 import { SIDE } from '../editor'
 import type { Need } from '../plan'
+import { SHAPE } from '../../world/harborwood'
 import { openFrame, type Spec } from '../spec'
 import { argue, wall } from './argue'
 import { carry } from './carry'
@@ -40,6 +41,7 @@ export function needOf(s: Spec): Need {
     order: s.job.length,
     ...(s.like && { like: { wide: Math.max(...s.task.checks.flatMap(c => tonight(s.like!, givenNames(c, s.lang)).split('\n').map(l => l.length))), high: s.like.split('\n').length } }),
     free: s.step !== 'floor0' && !s.picture && !s.openPicture,
+    ...(s.ride?.cut && { view: SHAPE }),
     nights: s.task.checks.length < 2 ? 0 : Math.max(7, ...(s.lang === 'git' ? s.task.checks.map(c => c.label?.length ?? 0) : (s.queue?.who ?? []).map(n => n.length))),
   }
 }
