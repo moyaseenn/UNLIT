@@ -20,6 +20,6 @@ export async function held(python: Awaited<ReturnType<typeof start>>, spec: Spec
       for (const [n, v] of givenNames({ setup }, 'python')) add(n, v)
       for (const e of r.trace) if (e.k === 'set' && e.d === 0) add(e.n, e.v)
       return { out: r.out, lines: linesOf(r.out), names }
-    }, code)
+    }, code, 0)
   } catch { return null }
 }
