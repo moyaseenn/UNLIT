@@ -123,6 +123,7 @@ export const place: Place = {
         planks: ['False\nTrue\nFalse', 'True\nTrue\nTrue', 'True\nTrue\nFalse'],
         right: 2,
         why: '4 equals 4.0, and still only one of them is an `int`.',
+        but: ['`==` asks how much it is. And 4.0 is as much as 4.', '4.0 has a point. So its kind is `float`, not `int`.'],
       },
       tell: ['You can ask about the kind: `type(left) == int`. `int` needs no quotes.', '`==` does not mind the point. `type` does.'],
       scrap: {

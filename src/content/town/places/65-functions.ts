@@ -96,6 +96,7 @@ export const place: Place = {
         planks: ['0\n8', '8', '0'],
         right: 2,
         why: 'I leave at the first `return` I reach. The 8 never happens.',
+        but: ['After a `return` I am out of the function. One call, one answer.', 'Three is less than five. So I never get down to the 8.'],
       },
       tell: ['Two ways out. I can only use one.', '`return` ends it at once. `pass` only keeps the place, so write over it.'],
       scrap: {

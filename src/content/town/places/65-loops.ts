@@ -86,7 +86,7 @@ export const place: Place = {
       ask: 'My ears gave up counting. How many was that? Speak up.',
       job: '`rings` says how many times each bell rang. Add them all up and show the total once, at the end. When no bell rang, show `0`.',
       given: { rings: 'how many times each bell rang' },
-      opener: { kind: 'leap', code: 'eggs = 5\nfor laid in [2, 4]:\n    eggs = eggs + laid\nprint(eggs)', planks: ['6', '9', '11'], right: 2, why: '5, then 7, then 11. The lantern keeps what it had.' },
+      opener: { kind: 'leap', code: 'eggs = 5\nfor laid in [2, 4]:\n    eggs = eggs + laid\nprint(eggs)', planks: ['6', '9', '11'], right: 2, why: '5, then 7, then 11. The lantern keeps what it had.', but: ['6 is what came on top. The 5 was in there already.', 'Then the 2 is missing. I add both of them, one after the other.'] },
       tell: ['It starts with 5. Every time round, something comes on top.', '`eggs += laid` is the short way to write `eggs = eggs + laid`.'],
       scrap: {
         code: 'weight = 10\nfor bag in [3, 8, 1]:\n    weight = weight + bag\nprint(weight)',

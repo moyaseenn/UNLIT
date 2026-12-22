@@ -131,6 +131,7 @@ export const place: Place = {
         planks: ["['Ana', 'Bo']", "['Ana', 'Bo', 'Cy']", "['Ana', 'Bo', 'Cy', 'Dee']"],
         right: 1,
         why: '`notes` is a second name for the same row. `spare` is a copy.',
+        but: ['`notes` is the very same row. What goes on there is on `guests` too.', '`Dee` went onto `spare`, and `spare` is a row of its own.'],
       },
       tell: ['Three names. That does not have to mean three rows.', '`guests.sort()` moves the real row. `sorted(guests)` makes a new one, in order.'],
       scrap: {

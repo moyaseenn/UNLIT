@@ -43,7 +43,7 @@ export const place: Place = {
           { line: 4, pick: 'value' },
         ],
       },
-      tell: ['`[]` is a list with nothing in it yet.', '`append` puts one more on the end. The others stay.'],
+      tell: ['`[]` is an empty list. `append` puts one more on the end.', 'The others stay where they are.'],
       scrap: {
         code: 'short = []\nfor word in ["hi", "hello", "yo"]:\n    if len(word) <= 2:\n        short.append(word)\nprint(short)',
         notes: ['Hang up an empty list first. Above the loop, not in it.', 'Add with `append`. Hand the list over once, when the loop is done.', 'good = []\nfor ___ in ___:\n    if ___:\n        good.append(___)\nreturn good'],
@@ -111,6 +111,7 @@ export const place: Place = {
         planks: ["['ab', 'bc']", "['ab', 'bc', 'ca']", "['ca', 'ab', 'bc']"],
         right: 0,
         why: 'Three in a row touch in two places. I start at the second.',
+        but: ['I do not go round in a circle. Behind the `c` it is over.', '`range` starts at 1 here. So nobody asks who stands before the `a`.'],
       },
       tell: ['Three letters. How many neighbours can I pair up?', '`i` is the place I am at. `i - 1` is the one before.'],
       scrap: {

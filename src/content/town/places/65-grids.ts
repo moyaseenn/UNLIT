@@ -79,6 +79,7 @@ export const place: Place = {
         planks: ['3\n8', '3\n5', '8'],
         right: 1,
         why: 'Each new tray starts again at 0. I print when a tray ends.',
+        but: ['`buns = 0` stands inside the loop. So every tray counts from 0 again.', '`print` stands inside the first loop. So every tray gets a number.'],
       },
       tell: ['A loop in a loop. I finish one tray before I touch the next.', 'Where a line stands decides how often I do it.'],
       scrap: {
