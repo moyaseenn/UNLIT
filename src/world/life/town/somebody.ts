@@ -27,6 +27,8 @@ export type Free = Hold & { palm?: V3 }
 /** the bones: the head, what swings on it, what each hand holds, the hands */
 const HANDS = 4, N = HANDS + HAND * 2
 
+/** The number of whoever lives in a house. It belongs to the house, because their face was painted with it: when a new house comes into the row, everybody behind it still looks like themselves */
+export const numberOf = (house: string, place: number): number => PAINTED.find(p => p[0] === house)?.[4] ?? 11 + place * 3
 /** Whose painted sheet somebody wears: their own, or, if nobody painted them yet, that of the one who looks most like them. So nobody ever stands there without a face */
 export function paintedAs(look: OwnerLook, seed: number): { name: string; look: OwnerLook; seed: number; skin: string } {
   let best: (typeof PAINTED)[number] = PAINTED[0]!, most = -1

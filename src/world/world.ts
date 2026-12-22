@@ -38,6 +38,7 @@ import { nameMesh, paintedNames } from './letters'
 import { BEACON, boardOf, CLIMBS, DOOR, H, HIGH, LOW, PERCH, ROOF, spanOf, type Climb } from './lot'
 import { Pen, Sink, SIZES, wedges, type V3 } from './pen'
 import { Folk, type Colours, type Holds } from './people'
+import { numberOf } from './life/town/somebody'
 import { Follow, Glide, view, type Spot, type View } from './follow'
 import { easel as easelOf, shotOf, spots, type Frame, type Lens, type ShotKind } from './shot'
 import { sites } from './sites'
@@ -117,7 +118,7 @@ class Place {
         v.group.scale.x = q.flip; this.movers.push(v); this.group.add(v.group)
       }
       if (q.id === '65-strings' && w.paint) { this.animals = new TowerAnimals(ink, [l.tx, 0, -l.tz, l.x + l.tz * FACADE, 0, 1, 0, l.y, l.tz, 0, l.tx, l.z - l.tx * FACADE], i); this.group.add(this.animals.mesh) }
-      this.owner = w.person(cast.get(q.id)?.owner.look ?? { build: 'small', head: 'cap' }, 11 + i * 3); this.owner.zone = i
+      this.owner = w.person(cast.get(q.id)?.owner.look ?? { build: 'small', head: 'cap' }, numberOf(q.id, i)); this.owner.zone = i
     }
     const site = q.kind === 'site' && w.paint ? sites[q.id] : undefined
     if (site) { this.thing = site.make(w, l, i); this.group.add(this.thing.mesh); this.owner = w.person(site.who, 11 + i * 3); this.owner.zone = i }
