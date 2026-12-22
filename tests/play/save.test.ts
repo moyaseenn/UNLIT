@@ -1,10 +1,14 @@
 /** The keeper where there is nothing to keep things in. What it does with real stores is tested in real browsers: node tests/play/browsers.ts */
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { beatGate, isLit, learned, pay, playFor, setGone, typeDraft, win } from '../../src/play/progress'
 import { openKeeper, WORDS, type Keeper, type Trouble } from '../../src/play/save'
 import { CITY } from '../../src/play/streets'
 
 const open = () => openKeeper({ now: () => 1.8e12, calm: 0 })
+
+// Windows of one browser tell each other everything over this, also in here. These keepers stand on different laptops, so they mustn't hear each other.
+beforeAll(() => { vi.stubGlobal('BroadcastChannel', undefined) })
+afterAll(() => { vi.unstubAllGlobals() })
 
 describe('a keeper with no storage at all', () => {
   it('plays on, and says so once', async () => {

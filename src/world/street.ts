@@ -260,7 +260,7 @@ export function near(k: Kit, l: Lot, kind: Near, d: Dress, next?: Lot, between =
     if (!next) return
     const n = r.int(1, 2)
     for (let i = 0; i < n; i++) {
-      const s = r.range(l.s1 + 0.3, next.s0 - 0.3), h = r.range(4.4, 7.2)
+      const s = r.range(l.s1 + 0.3, next.s0 - 0.3), h = r.range(3.2, 4.1) // seen from where the camera stands, its top ends under her boots: whoever walks past keeps her face and her flame
       p.at(s, -7.4 - r.range(0, 1.6), l.y - 2.4); p.flag = 2
       p.ink('wood'); p.lathe([[0.1, 0], [0.05, h]], 6); p.group(() => { p.move(0, h * 0.72, 0); p.rz(r.range(-0.12, 0.12)); p.tube([[-1.2, 0, 0], [1.2, 0.06, 0]], 0.035, 5) })
       p.ink('iron'); p.tube([[0, h, 0], [r.pick([-1, 1]) * 2.6, 0.4, 0]], 0.012, 3); p.tube([[-1.2, h * 0.72, 0], [0, h, 0], [1.2, h * 0.72, 0]], 0.012, 3)
