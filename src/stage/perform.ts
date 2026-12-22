@@ -53,7 +53,6 @@ export interface PlayOptions {
 }
 
 export class Performer {
-  private fold: Fold
   private stamp = 0
   /** 2 for the very first programs, 1 for the next ones, 0 when they know it */
   private slow = 0
@@ -73,10 +72,8 @@ export class Performer {
     private flame: Flame,
     private board: Board,
     private sound: Notes,
-    layer: HTMLElement,
-  ) {
-    this.fold = new Fold(layer)
-  }
+    private fold: Fold,
+  ) {}
 
   load(moments: readonly Moment[], given: ReadonlySet<string> = new Set()): void {
     this.stop()
@@ -309,7 +306,7 @@ export class Performer {
     const at = (c: number): number => editor.box(line, c, c + 1)?.x0 ?? 0
     const last = words.length ? editor.box(line, start, words[words.length - 1]![1]) : null
     if (this.long && last) {
-      const size = parseFloat(getComputedStyle(editor.view.contentDOM).fontSize), burnt = flame.burn(last.x0 - size * 0.1, last.x1, last.y1 + size * 0.04, each * n, size * 0.13)
+      const size = parseFloat(getComputedStyle(editor.view.contentDOM).fontSize), burnt = flame.burn(last.x0 - size * 0.1, last.x1, last.y1 + size * 0.13, each * n, size * 0.13)
       for (const [i, [c0, c1]] of words.entries()) {
         hot(c0, c1)
         const next = words[i + 1]
@@ -388,15 +385,8 @@ export class Performer {
     this.flame.mood = 'work'
     const each = fast ? (ms * 0.5) / Math.max(1, steps) : Math.max(120, Math.min(420, (ms * 1.15) / Math.max(1, steps)))
     const text = this.editor.lineText(m.line)
-    const box = this.editor.box(m.line)
-    const folds = !fast && !!box && m.effects.some(e => e.k === 'read' || e.k === 'calc')
-    if (folds) {
-      const size = parseFloat(getComputedStyle(this.editor.view.contentDOM).fontSize)
-      const indent = text.length - text.trimStart().length
-      const start = this.editor.box(m.line, indent, indent + 1) ?? box
-      this.fold.lift(text, start.x0, start.y0, size)
-      this.editor.mark([{ line: m.line, class: 'l-now l-lifted' }])
-    }
+    const folds = !fast && m.effects.some(e => e.k === 'read' || e.k === 'calc')
+    if (folds) this.fold.lift(m.line, text, this.editor.most, (c0, c1) => this.editor.span(m.line, c0, c1))
     for (const e of m.effects) {
       await this.effect(e, m, each, fast, folds)
       if (!live()) return
@@ -406,7 +396,6 @@ export class Performer {
       await this.wait(Math.min(260, ms * 0.25))
       if (!live()) return
       this.fold.drop()
-      this.editor.mark([{ line: m.line, class: 'l-now' }])
     }
     this.flame.mood = 'calm'
   }
@@ -435,18 +424,18 @@ export class Performer {
           flame.look(lantern.x, lantern.y)
           await this.wait(ms * 0.5)
         }
-        if (folding) this.fold.become(e.c0, e.c1, pictured ? { t: 'other', r: e.n } : e.v, 'read')
+        if (folding) this.fold.become(e.c0, e.c1, pictured ? { t: 'other', r: e.n } : e.v)
         await this.wait(ms * 0.2)
         return
       }
       case 'calc': {
         if (fast || !folding) return
         this.sound.make()
-        const r = this.fold.become(e.c0, e.c1, e.v, 'made')
-        if (r) {
-          const look = (): void => flame.look(r.left + r.width / 2, r.bottom)
+        const at = this.fold.become(e.c0, e.c1, e.v), first = this.editor.box(m.line, 0, 1)
+        if (at !== null && first) {
+          const x = first.x0 + at * this.editor.letter, look = (): void => flame.look(x, first.y1)
           if (this.long) look()
-          else void flame.go(r.left + r.width / 2, flame.y, ms * 0.35, flame.low).then(look)
+          else void flame.go(x, flame.y, ms * 0.35, flame.low).then(look)
           flame.puff(0.5)
         }
         await this.wait(ms * 0.9)
@@ -454,7 +443,7 @@ export class Performer {
       }
       case 'test':
         this.sound.test(e.yes)
-        this.editor.mark([{ line: m.line, class: `${e.yes ? 'l-yes' : 'l-no'}${folding ? ' l-lifted' : ''}` }])
+        this.editor.mark([{ line: m.line, class: e.yes ? 'l-yes' : 'l-no' }])
         flame.mood = e.yes ? 'calm' : 'flat'
         flame.puff(e.yes ? 0.8 : -0.7)
         await this.wait(fast ? ms : Math.max(160, ms * 0.8))

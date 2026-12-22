@@ -16,6 +16,9 @@ import { Nights } from './nights'
 import { Picture } from './picture'
 import { seedOf, sheet, words } from './paper'
 import { lay, type Spot } from './lay'
+import type { Written } from '../world/writing'
+import { written } from './written'
+import { Fold } from './fold'
 import { FACE, LETTER, letters, LINE, plan, type Need, type Plan, type Rect } from './plan'
 import { Say } from './say'
 import { Wire } from './wire'
@@ -51,6 +54,8 @@ export class Stage {
   readonly nights: Nights
   readonly flame: Flame
   readonly editor: Editor
+  /** the line that is being worked out right now */
+  readonly fold = new Fold()
   readonly owner: Say
   readonly glim: Say
   readonly aside: Say
@@ -157,6 +162,10 @@ export class Stage {
   }
   /** something about the board or the paper is different now */
   onBoard?: () => void
+  /** What stands on the board right now, for the world to paint. */
+  written(): Written { return written(this.editor, this.fold) }
+  /** The world paints the letters on the planks, so the page doesn't show its own. */
+  painted(on: boolean): void { this.el.classList.toggle('painted', on) }
   /** Will values hang beside the order? */
   get lit(): boolean { return !!this.need.lamps }
   /** The board hangs there on the screen now (its four corners), so the letters and the order go along. */
@@ -171,8 +180,7 @@ export class Stage {
   /** Whoever writes more than anybody expected gets smaller letters, so it all stays on the sign. */
   private codeSize(): number {
     if (this.big) return this.plan.code
-    const mine = this.editor?.code.split('\n') ?? ['']
-    return letters(this.plan, mine.length, Math.max(1, ...mine.map(l => l.length)))
+    return letters(this.plan, this.editor?.view.state.doc.lines ?? 1, this.editor?.cols ?? 1)
   }
 
   /** How big the letters are, and where the first line begins: as much wood over the program as under it. */

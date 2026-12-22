@@ -18,12 +18,13 @@ import type { Rule } from './pieces'
 import { rng, type Rng, type V2, type V3 } from './pen'
 import { clear, prop, type Put } from './prop'
 import { Values } from './values'
+import { Writing, type Written } from './writing'
 
 /** Where the sign hangs: the middle of its face in the world, how it is turned, how many metres one dot of the page is there, and how far it is hauled up (0 it hangs, 1 it's out of the picture). */
 export interface Easel { at: V3; yaw: number; m: number; up: number }
-/** What the page says about the letters, in its dots: how wide and high the face is, how much bare wood is over the first line, its lines and how high one is, how far in the first letter stands and how wide one is, how much of the picture is above the face and to the right of its middle.
+/** What the page says about the letters, in its dots: how wide and high the face is, how much bare wood is over the first line, its lines and how high one is, how far in the first letter stands, how wide one is and how big the font, how much of the picture is above the face and to the right of its middle.
  *  reach: how far things hang to the left of its middle, on the arm. values: some hang beside the order. says, tell: the room under the sign for what the program says, and how wide one of those letters may get. */
-export interface Face { wide: number; high: number; top: number; rows: number; row: number; left: number; letter: number; over: number; right: number; reach: number; values: boolean; says: number; tell: number }
+export interface Face { wide: number; high: number; top: number; rows: number; row: number; left: number; letter: number; size: number; over: number; right: number; reach: number; values: boolean; says: number; tell: number }
 /** A sheet of paper, in dots of the page, from the face's upper left corner: its own upper left corner (down is more), how wide and how high. */
 export interface Sheet { x: number; y: number; wide: number; high: number }
 
@@ -50,6 +51,7 @@ export class Sign {
   private paper = new Group()
   /** the values beside the order */
   readonly values: Values
+  private writing: Writing
   private bulbs: { at: V3; r: number }[] = []
   /** half the face, and how thick the frame is, in own metres */
   private readonly w2: number; private readonly h2: number; private readonly rim: number; private readonly arm: number
@@ -65,6 +67,7 @@ export class Sign {
       this.piece(g, 77, put => this.links(put, [0, -0.27, -0.09], [0, this.h2 + this.rim + 0.12 - this.arm, -0.09]))
     }
     this.values = new Values(w, DOTS, face.over - ARM); this.values.group.position.y = this.arm - 0.2
+    this.writing = new Writing(w, { x: c => this.edge(c), y: n => this.middle(n), letter: face.letter / DOTS, size: face.size / DOTS }); this.hung.add(this.writing.group)
     this.group.add(this.hung, this.paper, this.values.group); this.group.traverse(o => { o.frustumCulled = false }); w.scene.add(this.group)
   }
 
@@ -91,6 +94,8 @@ export class Sign {
     this.group.scale.setScalar(e.m * DOTS); this.group.rotation.set(0, e.yaw, 0); this.group.position.set(e.at[0], e.at[1] + away * e.m * DOTS, e.at[2]); this.group.updateMatrixWorld(true)
     this.values.step(dt); this.hung.position.x = swing; for (const c of this.chains) c.rotation.z = swing / (this.arm - this.h2)
   }
+  /** Paint this on the planks. */
+  write(o: Written): void { this.writing.paint(o) }
   /** How far something is moved on the screen, in dots, because it hangs in front of the letters' plane and not in it. x, y in dots from the middle of the face's upper edge. */
   before(x: number, y: number, z: number): { x: number; y: number } { const at = [x / DOTS, this.h2 - y / DOTS] as const, a = this.w.project(this.world(...at, 0)), b = this.w.project(this.world(...at, z)); return { x: b.x - a.x, y: b.y - a.y } }
   /** Where the corners of the face are on the screen right now: upper left, upper right, lower right, lower left. The letters of the page belong exactly there. */
@@ -171,7 +176,7 @@ export class Sign {
     put('spring' + k, 'strap', rod([[q[0] - 0.075, q[1] + 0.02, z + 0.11], [q[0], q[1] + 0.03, z + 0.145], [q[0] + 0.075, q[1] + 0.02, z + 0.11]], 0.016, 5))
   }
 
-  dispose(): void { this.values.dispose(); clear(this.group); this.group.removeFromParent() }
+  dispose(): void { this.values.dispose(); this.writing.dispose(); clear(this.group); this.group.removeFromParent() }
 }
 
 /** A rope from a to b that sags by so much in its middle. */
