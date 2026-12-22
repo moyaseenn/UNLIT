@@ -1,0 +1,10 @@
+[
+ {"name":"w-saltwick-pier","at":"pier-5","near":60,"look":[16,13,0],"from":[16,27,74],"fov":46},
+ {"name":"w-saltwick-far","at":"h20","near":60,"look":[0,-5,0],"from":[0,30,200],"fov":46},
+ {"name":"w-saltwick-h20","at":"h20","near":60,"look":[0,3,0],"from":[0,12,60],"fov":40},
+ {"name":"w-cogwick","island":"cogwick","at":"h10","near":60,"look":[0,0,0],"from":[0,20,110],"fov":46},
+ {"name":"w-deepwick","island":"deepwick","at":"h20","near":60,"look":[0,-5,0],"from":[0,15,70],"fov":60},
+ {"name":"w-foxwick","island":"foxwick","at":"h5","near":60,"look":[0,0,0],"from":[0,20,110],"fov":46},
+ {"name":"w-starwick","island":"starwick","at":"h12","near":60,"look":[0,0,0],"from":[0,20,110],"fov":46},
+ {"name":"w-dawnwick","island":"dawnwick","at":"h8","near":60,"look":[0,0,0],"from":[0,20,110],"fov":46}
+]

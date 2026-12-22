@@ -1,0 +1,8 @@
+[
+ {"name":"t-cogwick-h3","island":"cogwick","at":"h3","near":60,"look":[0,4.5,2.5],"from":[0,5.4,23.5],"fov":35},
+ {"name":"t-cogwick-h14","island":"cogwick","at":"h9","near":60,"look":[0,6,2.5],"from":[0,8,40],"fov":46},
+ {"name":"t-deepwick-h30","island":"deepwick","at":"h30","near":60,"look":[0,4.5,2.5],"from":[0,5.4,23.5],"fov":35},
+ {"name":"t-starwick-h3","island":"starwick","at":"h3","near":60,"look":[0,4.5,2.5],"from":[0,5.4,23.5],"fov":35},
+ {"name":"t-dawnwick-h3","island":"dawnwick","at":"h3","near":60,"look":[0,4.5,2.5],"from":[0,5.4,23.5],"fov":35},
+ {"name":"t-saltwick-h30","island":"saltwick","at":"h30","near":4,"look":[0,4.5,2.5],"from":[0,5.4,23.5],"fov":35}
+]

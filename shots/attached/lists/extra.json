@@ -1,0 +1,8 @@
+[
+ {"name":"20-mooring-foot","at":"pier-1","look":[-8.0,0.6,0],"from":[-7.6,3.0,17],"fov":36},
+ {"name":"21-slide-top","at":"pier-3","look":[7.4,9.0,0.5],"from":[7.0,8.6,12],"fov":30},
+ {"name":"22-slide-whole","at":"pier-4","look":[0,6.0,0],"from":[0,6.0,30],"fov":36},
+ {"name":"23-bracket-close","at":"pier-1","look":[-4.8,4.7,-0.1],"from":[-4.6,4.5,5.2],"fov":26},
+ {"name":"24-wall-lamp-close","at":"pier-3","look":[0.3,2.7,0.2],"from":[0.9,2.3,4.6],"fov":26},
+ {"name":"25-stall-under","at":"pier-1","look":[-1.2,1.9,1.1],"from":[-1.2,1.2,6],"fov":34}
+]

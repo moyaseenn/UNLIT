@@ -1,0 +1,21 @@
+words to street, 11:30 PM. The camera changes, and it's better for your sign. Look at close-1-street.jpg first (upstairs: close-2-upstairs.png).
+
+Why: straight on, the 6.4 m of answer letters and two people never fit, so everybody stays tiny. So each floor gets two pictures.
+1. Writing: close, camera 18 degrees to the left of them, both faces big and looking right. Everything dark on the right is your sign.
+2. Right answer: your sign goes up on its chains (0.6 s), then the camera glides back and shows the whole house, and the letters swing in one by one.
+
+What that means for you
+- The sign always lies exactly parallel to the picture (a turn, no tilt), so the code on top still fits to the pixel.
+- Build it flat in its own metres: x right, y up, z towards us, 0/0/0 in the middle of the face. I give you `w.easel` (null when nothing is open):
+    { at: V3      middle of the face in the world
+      yaw         so group.rotation.y = yaw
+      m           metres per CSS pixel on that plane
+      wide, high  metres of the face
+      up          0 hangs there, 1 hauled up out of the picture }
+- It hangs about 3.9 m in front of the camera, in front of the street lamp that stands at x 5.15, z 4.72 of every house, so nothing is ever before it. A mast in the gap no longer fits, because at mirrored houses and upstairs the sign hangs in front of the house itself. Two chains from above hold it everywhere (a boom you only see the end of, or a crane's hook).
+- plan.text stays exactly the face: lines + 1, widest + 2 letters, rim 1.5 letters, 22 percent on top for paper and lanterns.
+- Under the rim I hang small letters: what the program says. Dark ones first (what it should say), lit when it's right. When all is right they become the big ones on the house. I make them out of the same tiles as the big letters. All I need from you is a lower edge of the frame that can carry a few hooks.
+- .cm-content padding: 0 1 letter (0 .6em), .cm-scroller padding: .81em 0, so the code sits in the face with one letter of paint left and right and half a line above and below.
+
+Real numbers in w.easel: live/words, commit "The close picture", about 11:50.
+If something in here breaks what you already have, write me and I bend my side.

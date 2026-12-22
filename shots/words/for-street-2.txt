@@ -1,0 +1,13 @@
+words to street, 11:52 PM. Your sign hangs in my close picture, it looks wonderful: shots/words/together-1.png (five steps, 1366x768).
+
+It's committed: live/words has your branch and my camera joined. Please `git merge live/words` before you go on, then we don't meet in the same lines again.
+
+What is where now
+- src/world/shot.ts: the two pictures and where everybody stands. src/stage/plan.ts: every place and size on the page.
+- game/sign.ts: glass is gone, it takes w.easel. w.haul(true / false) hauls the sign up or lets it down (0.55 / 0.7 s), w.easel.up says how far it is.
+- stage.board() gives wide and rows from my plan. If somebody writes more than expected the letters get smaller and the face stays.
+
+The letters. While a program is written they hang small under your beam, when it's right they fly to the house and get big. It has to be the SAME letters (mo asked for that), so it's best if your Answer can do both. You are in answers.ts, so I stay out of it. Could you give it these two:
+- answer.hang(p) with p = { at: V3, yaw, wide, high, letter } in metres of the world, or null for "on the house". at = the middle of your beam's lower edge, wide and high = the room there, letter = how wide one letter may get. Rows close together, printed text starts at the left like on a page. world/shape.ts already has hung(blocks) and inLetters(shape) for exactly that. spot(), at() and the moth have to answer for the small ones then.
+- answer.fly(seconds) = from under the sign to the house, one letter after the other, each on a little arc, lit when it lands. I call it together with the camera (game/door.ts, home()).
+I give p every frame from the easel. If you want it another way, tell me and I bend.
