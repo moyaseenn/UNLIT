@@ -10,12 +10,12 @@ import type { Save } from '../../src/play/player'
 const NOW = Date.UTC(2026, 11, 23, 23)
 const here = new URL('./old/', import.meta.url), OLD = readdirSync(here).filter(f => f.endsWith('.json')).sort()
 /** a real save, as a version of the game has left it (old.test.ts) */
-const old = (name: string): Save => joinAll(Object.values((JSON.parse(readFileSync(new URL(name, here), 'utf8')) as { rows: Record<string, string> }).rows).map(row => { const got = unpack(row); if (got.kind !== 'save') throw new Error(name); return got.save }))!
+const old = (name: string): Save => joinAll(Object.values((JSON.parse(readFileSync(new URL(name, here), 'utf8')) as { rows: Record<string, string> }).rows).map(row => { const got = unpack(row); if (got.kind !== 'save') throw new Error(name); return got.save }))
 const card = async (save: Save): Promise<string> => writeCard({
   picture: 'data:image/webp;base64,AAAA', button: 'data:image/webp;base64,AAAA', press: 'Give my town its lights back', font: 'data:font/woff2;base64,AAAA',
   alt: 'Radio Tower at night', line: 'Mia’s <b>town</b> & “more”', save: toLetters(new Uint8Array(await (await writeFile(save, NOW)).blob.arrayBuffer())),
 })
-const read = async (page: string): Promise<Save> => { const got = await readFile(new Blob([page], { type: 'text/html' })); if (!('save' in got)) throw new Error(`read as ${got.kind}`); return got.save }
+const read = async (page: string): Promise<Save> => { const got = await readFile(new Blob([page], { type: 'text/html' })); if (!('save' in got) || !got.save) throw new Error(`read as ${got.kind}`); return got.save }
 
 describe('a postcard', () => {
   it('carries a whole town there and back', async () => {
