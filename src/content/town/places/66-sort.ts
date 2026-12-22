@@ -9,15 +9,19 @@ export const place: Place = {
   gift: 'bounce',
   owner: { name: 'Bram', look: { build: 'broad', head: 'cap', extra: 'toolbelt' }, habit: 'swaps whatever is standing next to each other in the wrong order' },
   idea: 'Put a row in order by swapping',
+  part: { code: 'row[i], row[i + 1] = row[i + 1], row[i]', says: 'Two neighbours change places, and nobody gets lost.' },
   pays: { code: 'glow, cloak = cloak, glow', says: 'Your light and your cloak change places. One line.' },
   arrive: 'Hold on. You and your shadow are the wrong way round.',
   lit: 'His lamp next to mine. For once I moved nothing.',
   floors: [
     {
+      uses: { '66.sort.bubble': 1, '65.list.index': 0.4, '65.loop.range': 0.4 },
+      picture: { as: 'row', of: 'row', marks: ['i'] },
+      openPicture: { as: 'row', of: 'cups', marks: ['i'] },
       task: {
         mode: 'function',
         list: true,
-        starter: 'def sweep(weights):\n    pass',
+        frame: 'def sweep(row):\n    for i in range(len(row) - «   »):\n        if row[i] > row[«     »]:\n            row[i], row[i + 1] = «                  »\n    return row',
         checks: [
           { call: 'sweep([5, 3, 2, 4])', want: [3, 2, 4, 5] },
           { call: 'sweep([4, 3, 2, 1])', want: [3, 2, 1, 4] },
@@ -27,18 +31,18 @@ export const place: Place = {
           { call: 'sweep([])', want: [] },
         ],
         answers: [
-          'def sweep(weights):\n    for i in range(len(weights) - 1):\n        if weights[i] > weights[i + 1]:\n            weights[i], weights[i + 1] = weights[i + 1], weights[i]\n    return weights',
-          'def sweep(weights):\n    for i in range(1, len(weights)):\n        left = weights[i - 1]\n        right = weights[i]\n        if left > right:\n            weights[i - 1] = right\n            weights[i] = left\n    return weights',
+          'def sweep(row):\n    for i in range(len(row) - 1):\n        if row[i] > row[i + 1]:\n            row[i], row[i + 1] = row[i + 1], row[i]\n    return row',
+          'def sweep(row):\n    for i in range(1, len(row)):\n        left = row[i - 1]\n        right = row[i]\n        if left > right:\n            row[i - 1] = right\n            row[i] = left\n    return row',
         ],
         wrong: [
-          { code: 'def sweep(weights):\n    for i in range(len(weights)):\n        if weights[i] > weights[i + 1]:\n            weights[i], weights[i + 1] = weights[i + 1], weights[i]\n    return weights', slip: 'asks the last stone about the one after it, and there is none' },
-          { code: 'def sweep(weights):\n    for i in range(len(weights) - 1):\n        if weights[i] > weights[i + 1]:\n            weights[i] = weights[i + 1]\n            weights[i + 1] = weights[i]\n    return weights', slip: 'puts one stone down on top of the other, so one is gone' },
-          { code: 'def sweep(weights):\n    for i in range(len(weights) - 1):\n        if weights[i] > weights[i + 1]:\n            weights[i], weights[i + 1] = weights[i + 1], weights[i]\n        return weights', slip: 'goes home after the first two stones' },
+          { code: 'def sweep(row):\n    for i in range(len(row)):\n        if row[i] > row[i + 1]:\n            row[i], row[i + 1] = row[i + 1], row[i]\n    return row', slip: 'asks the last stone about the one after it, and there is none' },
+          { code: 'def sweep(row):\n    for i in range(len(row) - 1):\n        if row[i] > row[i + 1]:\n            row[i] = row[i + 1]\n            row[i + 1] = row[i]\n    return row', slip: 'puts one stone down on top of the other, so one is gone' },
+          { code: 'def sweep(row):\n    for i in range(len(row) - 1):\n        if row[i] > row[i + 1]:\n            row[i], row[i + 1] = row[i + 1], row[i]\n        return row', slip: 'goes home after the first two stones' },
         ],
       },
       ask: 'That row. I cannot look at it. One walk, please.',
-      job: 'Write `sweep(weights)`. Walk along the row once, left to right. When a stone is heavier than the one after it, swap those two. Return the row as it is after that one walk.',
-      given: { weights: 'the stones, in the order they stand' },
+      job: '`sweep(row)` walks along the row once, left to right. When a stone is heavier than the one after it, those two swap. It returns the row as it is after that one walk.',
+      given: { row: 'how heavy each stone is' },
       opener: {
         kind: 'carry',
         code: 'cups = [2, 7, 5]\nfor i in range(2):\n    if cups[i] < cups[i + 1]:\n        cups[i], cups[i + 1] = cups[i + 1], cups[i]\nprint(cups)',
@@ -50,52 +54,60 @@ export const place: Place = {
       tell: ['Two neighbours change seats in one go. Watch the 2.', 'It moved one seat on. So I met the 2 again.'],
       scrap: {
         code: 'row = [9, 4, 4, 1]\nfor i in range(len(row) - 1):\n    if row[i] == row[i + 1]:\n        print("twins at", i)\n\nrow[0], row[3] = row[3], row[0]\nprint(row)',
-        notes: ['The last one has nobody after it. I walked off the end of a row once.', 'Each step is about two places, `i` and `i + 1`. Swap them on a single line.', 'for i in range(len(___) - ___):\n    if weights[___] > weights[___]:\n        ___, ___ = ___, ___\nreturn ___'],
+        notes: ['The last one has nobody after it. I walked off the end of a row once.', 'Each step is about two places, `i` and `i + 1`. Swap them on a single line.', 'for i in range(len(___) - ___):\n    if row[___] > row[___]:\n        ___, ___ = ___, ___\nreturn ___'],
       },
       deep: '`a, b = b, a` picks up both values before it hangs either of them, so nothing gets lost. After a swap the heavy stone stands one place further on, and the next question is about that same stone. So one walk carries the heaviest to the end. The rest can still be mixed up.',
       done: 'The five is home. The three still bothers me.',
     },
     {
+      uses: { '66.sort.insert': 1, '65.while.both': 0.7, '65.list.index': 0.4 },
+      picture: { as: 'row', of: 'row', marks: ['i'], hand: 'stone' },
+      openPicture: { as: 'row', of: 'queue', marks: ['i'], hand: 'new' },
       task: {
         mode: 'function',
         method: 'insert',
+        list: true,
         starter: 'def place(row, stone):\n    pass',
         checks: [
-          { call: 'place([[2, "Pip"], [5, "Ada"], [9, "Moss"]], [4, "Nub"])', want: [[2, 'Pip'], [4, 'Nub'], [5, 'Ada'], [9, 'Moss']] },
-          { call: 'place([[2, "Pip"], [5, "Zeb"], [9, "Moss"]], [5, "Bo"])', want: [[2, 'Pip'], [5, 'Zeb'], [5, 'Bo'], [9, 'Moss']] },
-          { call: 'place([[3, "Tor"], [6, "Una"]], [1, "Dot"])', want: [[1, 'Dot'], [3, 'Tor'], [6, 'Una']] },
-          { call: 'place([[3, "Tor"], [6, "Una"]], [8, "Gog"])', want: [[3, 'Tor'], [6, 'Una'], [8, 'Gog']] },
-          { call: 'place([], [7, "Solo"])', want: [[7, 'Solo']] },
-          { call: 'place([[4, "Yan"], [4, "Kit"]], [4, "Abe"])', want: [[4, 'Yan'], [4, 'Kit'], [4, 'Abe']] },
+          { call: 'place([2, 5, 9], 4)', want: [2, 4, 5, 9] },
+          { call: 'place([3, 6], 1)', want: [1, 3, 6] },
+          { call: 'place([3, 6], 8)', want: [3, 6, 8] },
+          { call: 'place([], 7)', want: [7] },
+          { call: 'place([2, 5, 5, 7], 5)', want: [2, 5, 5, 5, 7] },
+          { call: 'place([4, 6, 7, 8, 9], 3)', want: [3, 4, 6, 7, 8, 9] },
         ],
         answers: [
-          'def place(row, stone):\n    row.append(stone)\n    i = len(row) - 1\n    while i > 0 and row[i - 1][0] > row[i][0]:\n        row[i - 1], row[i] = row[i], row[i - 1]\n        i -= 1\n    return row',
-          'def place(row, stone):\n    i = 0\n    while i < len(row) and row[i][0] <= stone[0]:\n        i += 1\n    return row[:i] + [stone] + row[i:]',
+          'def place(row, stone):\n    row.append(stone)\n    i = len(row) - 1\n    while i > 0 and row[i - 1] > row[i]:\n        row[i - 1], row[i] = row[i], row[i - 1]\n        i -= 1\n    return row',
+          'def place(row, stone):\n    i = 0\n    while i < len(row) and row[i] <= stone:\n        i += 1\n    return row[:i] + [stone] + row[i:]',
         ],
         wrong: [
-          { code: 'def place(row, stone):\n    row.append(stone)\n    i = len(row) - 1\n    while i > 0 and row[i - 1][0] >= row[i][0]:\n        row[i - 1], row[i] = row[i], row[i - 1]\n        i -= 1\n    return row', slip: 'pushes in front of a stone of the same weight' },
-          { code: 'def place(row, stone):\n    row.append(stone)\n    i = len(row) - 1\n    while i > 0 and row[i - 1] > row[i]:\n        row[i - 1], row[i] = row[i], row[i - 1]\n        i -= 1\n    return row', slip: 'compares the names as well, so a tie goes by the alphabet' },
-          { code: 'def place(row, stone):\n    row.append(stone)\n    i = len(row) - 1\n    while row[i - 1][0] > row[i][0]:\n        row[i - 1], row[i] = row[i], row[i - 1]\n        i -= 1\n    return row', slip: 'walks off the front and meets the heaviest one round the back' },
+          { code: 'def place(row, stone):\n    row.append(stone)\n    i = len(row) - 1\n    while i > 0 and row[i - 1] > row[i]:\n        row[i - 1], row[i] = row[i], row[i - 1]\n    return row', slip: 'swaps once and then looks at the same place again' },
+          { code: 'def place(row, stone):\n    row.append(stone)\n    i = len(row) - 1\n    while i > 0 and row[i - 1] < row[i]:\n        row[i - 1], row[i] = row[i], row[i - 1]\n        i -= 1\n    return row', slip: 'lets it push past everybody who is lighter' },
+          { code: 'def place(row, stone):\n    row.append(stone)\n    i = len(row) - 1\n    while row[i - 1] > row[i]:\n        row[i - 1], row[i] = row[i], row[i - 1]\n        i -= 1\n    return row', slip: 'walks off the front and meets the heaviest one round the back' },
         ],
       },
       ask: 'A stone came from my brother. No letter. Only the stone.',
-      job: 'Write `place(row, stone)`. Each stone is `[weight, name]`. `row` is already in order, lightest first. Put `stone` where it belongs, behind any of the same weight. Return the row, without sorting it.',
-      given: { row: 'stones in order, lightest first', stone: 'the new one' },
+      job: 'Write `place(row, stone)`. The row is in order already, lightest first. `stone` goes to the end. As long as the one before it is heavier, those two swap. Return the row.',
+      given: { row: 'the row, lightest first', stone: 'how heavy the new one is' },
       opener: {
         kind: 'toy',
         code: 'queue = [3, 5, 5, 8]\nnew = {{5|1..9}}\ni = len(queue)\nwhile i > 0 and queue[i - 1] > new:\n    print("passes", queue[i - 1])\n    i -= 1\nprint("stands at", i)',
         goal: 'passes 8\npasses 5\npasses 5\npasses 3\nstands at 0',
         ask: 'Send the new one all the way to the front.',
       },
-      tell: ['A five comes last and passes the eight. Not the other fives.', 'At the front, `i > 0` says stop. Place -1 is the last one.'],
+      tell: ['A five comes last and passes the eight. Not the other fives.', 'At the front, `i > 0` says stop. Nobody stands before place 0.'],
       scrap: {
         code: 'row = ["ANT", "BEE", "COW"]\ni = len(row) - 1\nwhile i > 0:\n    print(row[i], "looks at", row[i - 1])\n    i -= 1\nprint(row[i], "is at the front")\nprint(row[i - 1], "is not before", row[i])',
-        notes: ['The new one starts at the back. It moves forward until somebody will not move.', 'Two questions before each step. Is anyone in front, and is that one heavier?', 'row.append(___)\ni = len(row) - 1\nwhile i > ___ and row[___][0] > row[___][0]:\n    ___, ___ = ___, ___\n    i -= 1\nreturn ___'],
+        notes: ['The new one starts at the end. It moves on until somebody will not move.', 'Two questions before each step. Is anybody before it, and is that one heavier?', 'row.append(___)\ni = len(row) - 1\nwhile i > ___ and row[___] > row[___]:\n    ___, ___ = ___, ___\n    i -= 1\nreturn ___'],
       },
-      deep: 'Everybody else is in order, so only the new stone has to move. It starts at the back and changes places with the one in front, as long as that one is heavier. The same weight is not heavier, so there it stops. `[0]` is the weight, `[1]` is the name.',
-      done: 'He painted the name himself, and he hates painting.',
+      deep: 'Everybody else is in order, so only the new stone has to move. It starts at the end and changes places with the one before it, as long as that one is heavier. `i` goes with the stone, so I always know where it is. The same weight is not heavier. There it stops.',
+      done: 'It fits between two of mine. He must have measured.',
     },
     {
+      uses: { '65.while.both': 1, '65.list.out': 0.7, '65.list.build': 0.4, '66.sort.pass': 0.3 },
+      trap: '66.sort.bubble',
+      picture: { as: 'row', of: ['his', 'mine'], marks: ['i', 'j'] },
+      openPicture: { as: 'queue', of: ['left', 'right'] },
       task: {
         mode: 'function',
         method: 'merge',
@@ -131,7 +143,7 @@ export const place: Place = {
           { line: 8, pick: 'value' },
         ],
       },
-      tell: ['Two queues, one gate. I only ever look at the two fronts.', 'One queue is empty. The others come through without a question.'],
+      tell: ['Two queues, one gate. I only ever look at the two fronts.', '`his[0]` is his first stone. `his[0][0]` is how heavy it is.'],
       scrap: {
         code: 'queue = ["ANA", "BEA", "CAL", "DAN"]\ninside = []\nwhile len(queue) > 2:\n    inside.append(queue.pop(0))\nprint(inside)\nprint(queue)\nprint(inside + queue)',
         notes: ['Look at the two in front and nobody else. Take one, and the next steps up.', 'Same weight? Read the order again and see who goes first. My two hands always argued.', 'out = []\nwhile ___ and ___:\n    if his[0][0] ___ mine[0][0]:\n        out.append(___.pop(0))\n    else:\n        ...\nreturn out + ___ + ___'],
@@ -141,6 +153,8 @@ export const place: Place = {
     },
   ],
   beacon: {
+    uses: { '66.sort.insert': 1, '66.sort.bubble': 0.5, '65.while.both': 0.5, '65.list.index': 0.4 },
+    picture: { as: 'row', of: 'carriers' },
     task: {
       mode: 'function',
       starter: 'def wall(carriers):\n    pass',
@@ -167,8 +181,15 @@ export const place: Place = {
     given: { carriers: 'who came, and how much they carried' },
     done: 'One name behind my brother. Leave it. It is true.',
   },
+  another: {
+    code: 'def wall(carriers):\n    names = []\n    while carriers:\n        best = carriers[0]\n        for one in carriers:\n            if one[1] > best[1]:\n                best = one\n        names.append(best[0])\n        carriers.remove(best)\n    return names',
+    line: 9,
+    says: 'I fetch the strongest who is left, again and again. Nobody has to swap.',
+  },
   returns: [
     {
+      uses: { '66.sort.select': 1, '65.list.where': 0.6, '65.loop.best': 0.5 },
+      picture: { as: 'row', of: 'row', marks: ['small', 'i'] },
       who: 'A puppet player',
       task: {
         mode: 'function',
@@ -197,6 +218,8 @@ export const place: Place = {
       done: 'They can all see him now. He has gone shy.',
     },
     {
+      uses: { '66.sort.bubble': 1, '65.loop.range': 0.7, '65.nest.trace': 0.3 },
+      picture: { as: 'row', of: 'row', marks: ['i'] },
       who: 'A swimming teacher',
       task: {
         mode: 'function',
@@ -226,6 +249,8 @@ export const place: Place = {
       done: 'Most of them can stand now. One is holding on.',
     },
     {
+      uses: { '65.while.both': 1, '65.list.out': 0.5, '65.if.chain': 0.4 },
+      picture: { as: 'queue', of: ['red', 'blue'] },
       who: 'A tram guard',
       task: '66-sort/b7',
       ask: 'Two queues, a few seats, and everybody was here first.',

@@ -6,6 +6,7 @@
 import { sound } from '../audio'
 import type { IslandId } from '../content/town'
 import { ChartTable, NAMES, type Hit } from '../world/chart'
+import { NUMBER } from '../world/chart-isles'
 import { ISLANDS } from '../world/islands'
 import './chart.css'
 import type { Game } from './game'
@@ -62,6 +63,6 @@ export function pickOnTable(g: Game, here: IslandId, streets: (id: IslandId) => 
   })
   addEventListener('keydown', key, true); addEventListener('pointermove', over)
   turn(at); sound.play('page'); void box.offsetWidth; box.classList.add('dark')
-  setTimeout(() => { if (gone) return; t.finish(); t.put(here); t.lit(floors); open = true; show(); w.every = Infinity; w.ink.sharpen(1); t.draw(0, innerWidth, innerHeight); box.classList.remove('dark') }, 130)
+  setTimeout(() => { if (gone) return; t.finish(); t.put(here); t.rang = (n, of) => sound.play('lamp', { n, of, gain: 0.8 }); const late = (h: string): boolean => g.book.level(h) >= 5 && !g.book.seen(`map:${h}`); t.lit(floors, late); for (const h of NUMBER.keys()) if (late(h)) g.book.see(`map:${h}`); open = true; show(); w.every = Infinity; w.ink.sharpen(1); t.draw(0, innerWidth, innerHeight); box.classList.remove('dark') }, 130)
   return new Promise(ok => { done = ok })
 }

@@ -19,10 +19,12 @@ import type { OwnerLook } from '../content/town'
 import { places as cast } from '../content/town/all'
 import { Bones } from './bones'
 import { Crumbs } from './crumbs'
-import { flamePiece, shade } from './figures'
+import { shade } from './figures'
 import { LampMoths } from './life/moth/lamps'
 import { Player } from './life/player/player'
+import type { Who } from './life/player/shape'
 import { BREEZE, gust } from '../physics/wind'
+import { Comets } from './life/flame-comets'
 import { Glim, wickOf, type Lamp } from './life/flame-glim'
 import { frontOf } from './fronts'
 import { TowerAnimals } from './life/tower'
@@ -159,7 +161,8 @@ export class World {
   readonly solid: RawShaderMaterial
   readonly sheet: RawShaderMaterial
   readonly body = new Body()
-  readonly kid: Player
+  /** us. Which of the two we are can change (wear) */
+  kid: Player
   island!: Island
   places: (Place | null)[] = []
   clock = 0
@@ -198,8 +201,9 @@ export class World {
   readonly crumbs: Crumbs
   /** two arms of moths: the first takes what lies ahead (+s), the second what lies behind */
   readonly swarms: Swarm[]
-  private sparks: Group[] = []
-  private cast: { at: number; from: Vector3; to: Vector3; done: boolean; then: () => void } | null = null
+  /** small fires without a face: what jumps from our lantern to a lamp and lights it. comets.throw(from, to) */
+  readonly comets: Comets
+  private cast: { at: number } | null = null
   moon = { az: -14, el: 8.5, size: 1 }
   /** the painted town: null as long as the old look is on */
   paint: { solid: RawShaderMaterial; marks: RawShaderMaterial; veil: RawShaderMaterial; own: OwnSheets } | null = null
@@ -229,7 +233,7 @@ export class World {
     this.moths = new LampMoths(ink); this.scene.add(this.moths.mesh)
     this.crumbs = new Crumbs(this.sheet); this.scene.add(this.crumbs.mesh)
     this.swarms = [77, 131].map(seed => new Swarm(this.sheet, 230, seed)); for (const q of this.swarms) this.scene.add(q.mesh)
-    this.sparks = [1, 0.62, 0.4].map(k => { const g = new Group(), m = flamePiece(this.kidMat); m.scale.setScalar(k * 1.25); m.position.y = -0.2 * k; g.add(m); g.visible = false; this.scene.add(g); return g })
+this.comets = new Comets(ink); this.scene.add(this.comets.group)
     ink.zones[ALWAYS]!.set(0, 0, 0, 1e6)
   }
 
@@ -363,8 +367,8 @@ export class World {
   /** Answers changed shape: the feet have to be told. */
   settle(): void { this.near.clear() }
 
-  /** The pole goes up, a spark hops to where the light belongs, and then it happens. */
-  kindle(to: V3, then: () => void): void { if (this.cast) return; this.cast = { at: this.clock, from: new Vector3(), to: new Vector3(...to), done: false, then } }
+  /** The lantern goes up, a small fire leaves it and jumps to where the light belongs, and then it happens. */
+  kindle(to: V3, then: () => void): void { if (this.cast) return; this.cast = { at: this.clock }; void this.comets.throw(() => this.kid.light, new Vector3(...to), { high: 0.24, lift: 0.26, wait: 0.26 }).then(then) }
 
   // ---------------------------------------------------------------- the ground under the feet
   readonly ropes: Rope[] = []
@@ -445,6 +449,12 @@ export class World {
     return { x: (v.x * 0.5 + 0.5) * this.ink.width, y: (0.5 - v.y * 0.5) * this.ink.height }
   }
 
+  /** The Match with the short cape or the Drop with the long cloak: two who play together are never the same one. */
+  wear(who: Who): void {
+    const was = this.kid; if (was.who === who) return
+    this.kid = new Player(this.ink, who); this.kid.group.position.copy(was.group.position); this.scene.add(this.kid.group); was.dispose()
+  }
+
   // ---------------------------------------------------------------- one frame
   private lane = 0.9
   /** gulls went up this frame */
@@ -466,7 +476,7 @@ export class World {
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
     this.kidMat.uniforms.uDynZone!.value = i
     k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0, this.glim.raise), yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4 }); body.stride = (k.phase * 2) % 1
-    this.spark(yaw)
+    if (this.cast && this.clock - this.cast.at > 1.1) this.cast = null
     // the spot of shade falls on whatever is under the feet
     let under = strip.ground(b.x)
     for (const l of this.ground.ledges(b.x, 1)) if ((l.lit || l.stone) && b.x > l.x0 && b.x < l.x1) { const y = topAt(l, b.x); if (y <= b.y + 0.05 && y > under) under = y }
@@ -475,6 +485,7 @@ export class World {
     this.aim(dt); this.rigging(dt)
     // the flame sits in the lantern or is out on the code: from here on `light` is where it is
     this.glim.update(dt, { camera: this.camera, lamp: wickOf(k.lamp, this.lamp), board: this.easel && BOARD.set(...this.easel.at), wide: ink.width, high: ink.height, goes: Math.sign(body.vx) * Math.min(1, Math.abs(body.vx) / 3) }); k.light.copy(this.glim.light); k.pane = this.glim.pane
+    this.comets.update(dt, this.camera)
     this.boats?.update(dt)
     this.lights()
     this.show(dt)
@@ -506,7 +517,7 @@ export class World {
     const flick = 1 + 0.018 * Math.sin(this.clock * 9) + 0.012 * Math.sin(this.clock * 14.3)
     if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1 * this.glim.bright); ink.shared.uBare!.value = this.glim.bare; ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1 * flick)
     k.lit({ zone: i, camera: cam, s: b.x, z: this.lane, ground: under })
-    const c = this.lampHalo.geometry.getAttribute('aC'), wide = this.lampHalo.geometry.getAttribute('aH'); P1.copy(k.light).sub(cam.position); P1.setLength(Math.max(0.75, P0.copy(k.group.position).sub(cam.position).length() - P1.length() + 0.6)).add(k.light); for (let q = 0; q < 4; q++) { c.setXYZW(q, P1.x, P1.y, P1.z, 99); wide.setXY(q, ...this.glim.halo) } c.needsUpdate = wide.needsUpdate = true // the glow hangs behind the lantern and behind us, so it never lies over a face
+    const c = this.lampHalo.geometry.getAttribute('aC'), wide = this.lampHalo.geometry.getAttribute('aH'); P1.copy(k.light).sub(cam.position); P1.setLength(Math.max(0.75, P0.copy(k.group.position).sub(cam.position).length() - P1.length() + 0.6)).add(k.light).lerp(this.glim.glow, this.glim.bare); for (let q = 0; q < 4; q++) { c.setXYZW(q, P1.x, P1.y, P1.z, 99); wide.setXY(q, ...this.glim.halo) } c.needsUpdate = wide.needsUpdate = true // the glow hangs behind the lantern and behind us, so it never lies over a face. When our flame is out on the board it lies on the wood right behind it
     ink.face(RIGHT.x, RIGHT.z); if (this.drawn++ % this.every === 0) ink.render(this.scene, cam, this.town, this.walk.s, this.clock)
     return this.motions
   }
@@ -520,19 +531,6 @@ export class World {
       else if (m.k === 'jump') this.crumbs.throw('dust', FEET, RIGHT, zone, 4, 0.55)
       else if (m.k === 'step' && Math.abs(this.body.vx) > 5 && m.ledge.stone) { FEET.addScaledVector(RIGHT, -this.body.face * 0.2); this.crumbs.throw('dust', FEET, RIGHT, zone, 1, 0.3) }
     }
-  }
-
-  private spark(yaw: number): void {
-    const c = this.cast; if (!c) return
-    const u = (this.clock - c.at - 0.26) / 0.46
-    if (u <= 0) c.from.copy(this.kid.light)
-    this.sparks.forEach((g, i) => {
-      const w = u - i * 0.13; g.visible = w > 0 && w < 1; if (!g.visible) return
-      g.position.lerpVectors(c.from, c.to, w); g.position.y += Math.sin(w * Math.PI) * 1.25
-      g.rotation.set(0, yaw, Math.sin(w * 9) * 0.25); g.scale.set(1 - 0.25 * Math.sin(w * Math.PI), 1 + 0.35 * Math.sin(w * Math.PI), 1)
-    })
-    if (u >= 1 && !c.done) { c.done = true; c.then() }
-    if (u > 1.9) this.cast = null
   }
 
   private lights(): void {
