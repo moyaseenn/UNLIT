@@ -33,6 +33,7 @@ void main() {
   vec3 c = air ? (uPlain.a > .5 ? uPlain.rgb : sky(uv)) * (1. - clamp(max(col.a, max(col.r, max(col.g, col.b))), 0., 1.)) + col.rgb : col.rgb; // glows and glass hang in front of the sky too
   float bits = floor(geo.a * 255. + .5), code = floor(bits / 16.), low = air ? 9. : mod(bits, 16.), L = air ? 0. : mod(code, 2.), cls = air ? 9. : floor(code * .5);
   bool lives = !air && low < 7.5 && geo.b > .782; // numbers from 200 on: a body (body.ts), eight numbers for each
+  bool water = cls == 2. && abs(geo.b * 255. - 3.) < .5; // the sea (sea.ts): it has no outline, but whatever stands before it does
   float z0 = air ? uClip.y : lin(d0), focal = uRes.y / (2. * uTan.y); vec3 n0 = dec(geo.rg), P0 = view(uv, z0);
 
   #ifndef LITE
@@ -71,13 +72,13 @@ void main() {
       if (abs(geoAt(on).b - geo.b) < .002 || abs(geoAt(uv - dir * thin).b - gb.b) < .002 || (abs(geoAt(in1 + side).b - geo.b) < .002 && abs(geoAt(in1 - side).b - geo.b) < .002)) continue;
     }
     #endif
-    float bg = floor(gb.a * 255. + .5), cg = floor(bg / 16.), kind = floor(cg * .5), lw = mod(bg, 16.); if (kind > 1.5 || (cls > 1.5 && cls < 8.5 && !(paper && zb < 2.9))) continue; // stars, clouds and glowing letters have no outline, and nothing has one on the water but a paper in front of the lens
+    float bg = floor(gb.a * 255. + .5), cg = floor(bg / 16.), kind = floor(cg * .5), lw = mod(bg, 16.); if (kind > 1.5 || (cls > 1.5 && cls < 8.5 && !water && !(paper && zb < 2.9))) continue; // stars, clouds and glowing letters have no outline, and nothing has one on them but a paper in front of the lens
     bool held = paper && zb < 2.9; vec3 W = held ? vec3((pb - uHeld.xy) * uRes * 13.7 / uRes.y, 3.) : uEye + uBasis * view(pb, zb); float hand = .74 + .52 * nz(W.xy * .43 + W.z * .29); // the brush leans harder in places, always in the same ones
     if (lw < .5) continue; // it asked for no line at all
     float wide = lw < 7.5 && gb.b > .782 ? min(uWide * uPen, .0125) : uWide * uPen; // a body has a finer pen than a house: about a hundredth of how tall somebody is, from near and from far, else a face from across the street is all outline
     float w = (held ? .0046 * uRes.y : wide * focal / zb) * WEIGHT[int(min(lw, 8.))] * hand * (dir.y > .1 ? 1.32 : dir.y < -.1 ? .80 : 1.);
     // heavy where a thing stands against something far behind it. Where it only lies on its neighbour the brush is thin, tapers and lifts off in places: a key, a hinge, a cat's leg is not fenced in
-    float gap = za - zb, near2 = 1. - smoothstep(.10, .50, gap); w *= mix(1., .62, near2) * (1. - smoothstep(.56, .70, nz(W.xy * .71 + W.z * .53 + 3.7)) * near2 * near2 * (grown ? 0. : .9)); if (w < .35 * uPx) continue;
+    float gap = za - zb, near2 = 1. - smoothstep(.10, .50, gap); w *= mix(1., .62, near2) * (1. - smoothstep(.56, .70, nz(W.xy * .71 + W.z * .53 + 3.7)) * near2 * near2 * (grown ? 0. : .9)); if (water) w *= smoothstep(.15, .7, gap); if (w < .35 * uPx) continue; // (where the water touches the quay or a hull there is foam and no line, so a line runs out into it)
     w = min(max(w, least * min(1., WEIGHT[int(min(lw, 8.))] * 2.)), most) * its;
     float x = clamp(w * uLine + .5 - b + (b - a) * .5, 0., 1.); if (x > ink) { ink = x; inkL = mod(cg, 2.); inner = near2; }
   }
