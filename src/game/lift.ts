@@ -64,7 +64,7 @@ export async function lastLamp(g: Game, end: number): Promise<void> {
   const here = (): boolean => b.on === lift.ledge && !us.holds, alone = (): boolean => b.on === lift.ledge && us.holds, left = (): boolean => (!!b.on && b.on !== lift.ledge) || b.y < lift.ledge.y - 1.2, mid = (lift.ledge.x0 + lift.ledge.x1) / 2
   w.led.add(man)
   // what he does with himself: he waves her over, talks, takes his lever in both hands and pulls it, and then he looks after her
-  let does: 'waves' | 'talks' | 'pulls' | 'looks' = 'waves', burns = false, lit = false
+  let does: 'waves' | 'talks' | 'pulls' | 'looks' = 'waves', burns = false, lit = false, calls = false
   // the other one of us may light the lamp at any moment, and then this scene ends too
   const till = async (when: () => boolean): Promise<void> => { const theirs = (): boolean => us.burns && !lit; await g.until(() => when() || theirs()); if (theirs()) throw THEIRS }
   const wait = async (seconds: number): Promise<void> => { const from = w.clock; await till(() => w.clock - from >= seconds) }
@@ -73,18 +73,15 @@ export async function lastLamp(g: Game, end: number): Promise<void> {
     w.stand(man, l, KEEPER.x, 0, KEEPER.z); man.pace = 0; man.yaw += Math.atan2(Math.sin(yaw - man.yaw), Math.cos(yaw - man.yaw)) * Math.min(1, dt * 7); man.handle.set(...w.out(l, ...KNOB()))
     man.pose = does === 'pulls' ? 'crank' : g.guide.talk.on === man ? 'talk' : does === 'looks' || near ? 'wave' : 'beckon'
     man.look = does === 'pulls' ? man.handle : near ? w.kid.light : null
+    // the other one of us stands on it already and we still look around, far away or right beside it: he calls us too, as soon as there's room for his words
+    if (us.waited && !g.guide.talk.on) { calls = true; g.guide.says(man, `Over here. ${us.friendName} is on the lift.`, 120) } else if (calls && !us.waited) { calls = false; g.guide.talk.hide() }
     // on the way up one sees how big the town is, and up there how big the lamp is. She looks at it and holds her lantern up to it
     const up = lift.high > 0.75 && !left()
     g.doorstep.near = up ? CLOSE : lift.high > 0.02 ? 0 : Math.abs(b.x - mid) < FROM ? BESIDE : 0
     w.shows = up || burns ? g.last.flame.toArray() : null; w.raise = up && !burns ? 0.5 : 0
   })
   try {
-    const near = (): boolean => Math.abs(b.x - man.along) < HELLO
-    while (!near()) { // the other one of us stands on it already and we still look around: he calls us as well
-      await till(() => near() || us.waited); if (near()) break
-      g.guide.says(man, `Over here. ${us.friendName} is on the lift.`, 120); await till(() => near() || !us.waited); g.guide.talk.hide()
-    }
-    g.guide.says(man, EVENING[two()], 2.5)
+    await till(() => Math.abs(b.x - man.along) < HELLO); g.guide.says(man, EVENING[two()], 2.5)
     let told = false
     for (;;) {
       const stay = g.each(() => { if (!us.holds) lift.order = b.on === lift.ledge || lift.high < 0.02 ? 'stay' : 'down' }) // it waits for his lever, and for both of us

@@ -1,5 +1,5 @@
 // node .cache/pair.mjs <out> <w> <h> <case>   two real games side by side in one browser, the way two laptops play the opening. What one says goes to the other through here, 50 ms later, and both clocks are in our hand.
-// cases: both (B comes 1.5 s later, A lights the lamp), wait (B looks around for ten seconds first), alone (B never comes), first (only the first look at each other)
+// cases: both (B comes 1.5 s later, A lights the lamp), wait (B looks around for ten seconds first), alone (B never comes), call (B dawdles, and the man calls him too), first (only the first look at each other)
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 const [out, W, H, name = 'both'] = process.argv.slice(2), port = process.env.PORT4 || 4180; mkdirSync(out, { recursive: true })
@@ -36,11 +36,18 @@ if (name !== 'first') {
   await down(A); if (name === 'both') { await T(60); await down(B) }
   let a, q, came = name === 'both', still = 0
   for (let i = 0; i < 400; i++) {
-    await T(12); a = await say(A); q = await say(B); if (a.x > -11 && i % 2 === 0) await shot('lift')
+    await T(12); a = await say(A); q = await say(B); if (a.x > -11 && i % 2 === 0 && name !== 'call') await shot('lift')
     if (a.x > 3.9) await up(A); if (q.x > 3.9) await up(B)
     if (name === 'wait' && !came && a.talk.includes('wait')) { still += 0.2; if (still > 3) { came = true; await down(B); await tell('B starts') } }
     if (a.high > 0.02) { await tell('it goes'); break }
     if (i % 25 === 24) await tell('...')
+    if (name === 'call' && a.talk.includes('wait')) { // B dawdles: he stands where he is, then on the way, then right beside the lift. Does the man call him?
+      for (const stop of [-99, -13, -1]) {
+        if (stop > -99) { await down(B); for (let j = 0; j < 60; j++) { await T(6); if ((await say(B)).x > stop) break } await up(B) }
+        for (let j = 0; j < 5; j++) { await T(48); await shot('dawdles') } await tell('B stands at ' + stop)
+      }
+      await b.close(); log('done'); process.exit(0)
+    }
   }
   for (let i = 0; i < 60; i++) { await T(15); await shot('ride'); a = await say(A); q = await say(B); if (a.keys.includes('last') && (name !== 'both' || q.keys.includes('last'))) break } await tell('up there'); await T(30); await shot('key')
   await A.keyboard.press('Enter'); for (let i = 0; i < 16; i++) { await T(10); await shot('lamp') } await tell('the lamp')
