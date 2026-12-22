@@ -123,6 +123,7 @@ export const place: Place = {
         planks: ['1\n1', '2\n2', '9\n1'],
         right: 2,
         why: 'Twenty-five take away sixteen. That is not one times one.',
+        but: ['In line 1 nothing says to take away first. So it is not 1.', '`** 2` is not times two. It is the number times itself.'],
       },
       tell: ['The same numbers twice. Only the parentheses moved.', 'A big square with a small square missing is not a square.'],
       scrap: {

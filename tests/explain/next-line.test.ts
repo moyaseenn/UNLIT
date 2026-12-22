@@ -44,7 +44,7 @@ async function stepOf(place: Place, step: StepName): Promise<{ id: string; lang:
     return { id: String(s.task), lang: 'git', starter: '', answers: [...skill.steps, ...skill.practice].find(x => x.id === s.task)!.answers, names: new Set() }
   }
   const s = await specOf(place, step)
-  return { ...s, names: given(s.task, s.starter, s.job, ...Object.keys(s.given)) }
+  return { ...s, names: given(s.task, s.starter, s.job, s.like ?? '', ...Object.keys(s.given)) }
 }
 
 /** Nobody stands in front of a house for ever: whoever writes down each line that N. shows, under the line that stands above it, has a program that works in the end. */
