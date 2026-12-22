@@ -283,6 +283,8 @@ export class Site extends Desk {
       return false
     }
     this.busy = true
+    this.fast = false // whoever hurried the talking before hasn't seen the run yet
+    stage.flame.speed = 1
     this.hands = false
     this.tries++
     stage.editor.lock(true)
