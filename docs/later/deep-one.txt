@@ -1,0 +1,20 @@
+deep-one's own list for when CS 66 wakes up. December 22, 2026, 3:35 AM. In this order.
+
+1. What tripped the second beginner in my first two houses (docs/research/real/beginner-66.md, pictures in unlit-try/shots/beginner66/)
+   66-indices, floor 2: the cards lay on Glim's sentence and nobody asked a question. Both fixed in leap.ts, in the game since 3:23 AM. Look once.
+   66-indices, floor 2: enumerate is brand new and gets one sentence. Show the word and what it hands out before the three cards.
+   66-indices, floor 2: after a wrong card nobody says why it wasn't that one (told play, the guessing rounds are theirs).
+   66-indices, floor 3: vane[:cut] has nothing in front of the colon, and Saltwick never did that. One sentence before the dials.
+   66-indices, floor 3: when W comes first in the dials the answer is gone at once, and nobody sees it.
+   66-indices, floor 1: tick tick was right in the head and got crossed out for its brackets and quotes (play is on that), and the sentence about the steps is gone by then.
+   66-indices, floor 2: return line.index(name). Why? talks about brackets and quotes. Say that index stops at the first Bo (a `wrong` with a slip).
+   66-indices: a list with one thing, [4], hangs there as a plain 4. Look where the answer boards are made.
+   66-cost, floor 3: "two numbers in a list: one knock for each door" reads like a list of ones. Say first how many knocks it takes to try every door, then how many the sister needs.
+   66-cost, floor 3: the first night has 9 doors, and 9 // 2 is 4 like the sister's way, so [doors, doors // 2] was right. Another number of doors.
+   66-cost, floor 3: doors is 0 at the end. Say what helps: keep it under a second name before the loop.
+   66-cost, floor 2: "Twenty-eight? I said twelve." and the house shows a 6. Say where 28 comes from, or change the line.
+   Keep: the bells shared among nobody, one Bo for both of them, the last door left, "It says sorry", and that pop and append were allowed.
+2. Merge live/deep-two (488cb47), then all 19 houses on the new board in the order of the road (docs/later/tools/walk.sh lip, vaults, chains). So far only 66-indices and 66-sets.
+3. Cards at 1366x768: node tools/watch/cards.mjs 66- <port>, once words' new placing is in.
+4. The visits from 66-adt to 66-hashing.
+5. The Echo Box (docs/later/echo-box.txt), then The Paint Mixer and The Hurdy-Gurdy.
