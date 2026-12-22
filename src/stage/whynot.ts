@@ -106,7 +106,12 @@ export function whyNot(typed: string, l: Line): string | undefined {
   if (row?.xs && row.xs.length > 1 && row.xs.some(v => read(typed, v.r))) return 'That one goes in. What was in there stays in there.'
   if (l.up && ` ${shown(l.truth)} `.toLowerCase().includes(` ${typed.trim().replace(/["']/g, '').toLowerCase()} `)) return 'That is one part of it. The rest of the line goes up as well.'
   // the value of one name in the line, before the line did anything with it
-  const name = (right ?? '').match(/"[^"]*"|'[^']*'|[A-Za-z_]\w*/g)?.find(n => /^\w/.test(n) && l.held.has(n) && is(value(l.held.get(n))))
+  const names = ((right ?? '').match(/"[^"]*"|'[^']*'|[A-Za-z_]\w*/g) ?? []).filter(n => /^\w/.test(n) && l.held.has(n))
+  const name = names.find(n => is(value(l.held.get(n))) || read(typed, l.held.get(n)!) !== null)
   if (name && right?.trim() !== name) return `That is what is in \`${name}\`. The line does something with it first.`
+  // a name instead of what comes out
+  const said = typed.trim()
+  if (!l.up && said === /^\s*([\w.]+)\s*(?:[-+*/%]|\/\/)?=(?!=)/.exec(l.code)?.[1]) return `\`${said}\` is the name. I am asking what is in it.`
+  if (names.includes(said)) return ASKS.test(right!) && /^(?:True|False)$/.test(l.truth) ? `\`${said}\` is only one part of the question. Its answer ${goes}, \`True\` or \`False\`.` : `\`${said}\` is only a name in this line. The line does something with it.`
   return undefined
 }

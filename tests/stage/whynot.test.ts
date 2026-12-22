@@ -25,6 +25,10 @@ const cases: [string, Line, RegExp][] = [
   ['nut', line('bag.append(thing)', "['key', 'nut']", { thing: "'nut'" }, "['key']"), /stays in there/],
   ['12', line('print(page + "1")', '121', { page: "'12'" }), /what is in `page`/],
   ['banana', line('print(cat)', 'Pickles', { cat: "'Pickles'" }), /^$/],
+  ['hook', line('hook = 1 - 3', '-2', { hook: '8' }, '8'), /is the name/],
+  ['pet', line('print(pet == "cat")', 'False', { pet: "'Cat'" }), /one part of the question/],
+  ['bugs', line('print(len(bugs))', '3', { bugs: "['ANT', 'BEE', 'FLY']" }), /only a name in this line/],
+  ["['ANT', 'BEE', 'FLY']", line('print(len(bugs))', '3', { bugs: "['ANT', 'BEE', 'FLY']" }), /what is in `bugs`/],
 ]
 test.each(cases)('%s, for %o', (typed, l, says) => { const said = whyNot(typed, l) ?? ''; expect(said).toMatch(says); expect(said.split(' ').length).toBeLessThanOrEqual(16) })
 test('sums, the right way and from left to right', () => {
