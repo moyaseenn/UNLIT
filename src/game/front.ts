@@ -4,6 +4,8 @@ import { seedOf, sheet } from '../stage/paper'
 import { Title } from '../world/title'
 import { across } from './cold-open'
 import type { Game } from './game'
+import { meet } from './meet'
+import { Together } from './together'
 
 /** Papers pegged to a rope across the picture. Arrow keys and Enter, or the mouse. */
 export class Rope {
@@ -48,7 +50,7 @@ export class Rope {
 
 export async function front(g: Game): Promise<void> {
   const w = g.world, fresh = !g.book.seen('opening'), s = fresh ? w.lot(3).s : w.body.x + 4
-  g.scene = true; g.input.free = false; g.push = {}
+  g.scene = true; g.titling = true; g.input.free = false; g.push = {}
   // before anything has happened every lamp in town is on
   if (fresh) w.island.lots.forEach((_, i) => w.light(i, 5, false))
   const at = w.island.strip.lotAt(s).i
@@ -57,12 +59,20 @@ export async function front(g: Game): Promise<void> {
   const moon = w.moon.az; w.moon.az = -26 // out of the way of the letters
   w.go({ k: 'pose', pose: across(w, s, 66, 13, 15, 40) }, 0.001)
   const lit = (async () => { await g.wait(0.35); for (let i = 0; i < 5; i++) { void g.glide(0.5, u => title.light(i, u)); await g.wait(0.13) } })()
+  // a reload while two were playing: the line to the other one is open again before anybody presses anything
+  if (Together.room) g.together.join(Together.room, Together.name || 'friend')
   await new Promise<void>(done => {
-    const rope = new Rope([{ text: 'Play', go: () => { sound.unlock(); rope.away(); done() } }])
+    const hang = (): void => {
+      const rope = new Rope([
+        { text: 'Play', go: () => { sound.unlock(); rope.away(); done() } },
+        { text: 'Play together', go: () => { sound.unlock(); rope.away(); void meet(g).then(into => (into ? done() : hang())) } },
+      ])
+    }
+    hang()
   })
   await lit
   sound.play('letter', { n: 2 })
   w.go({ k: 'walk' }, 1.6); void g.glide(1.4, u => { w.moon.az = -26 + (moon + 26) * u * u * (3 - 2 * u); for (let i = 0; i < 5; i++) title.light(i, 1 - Math.min(1, u * 1.6)) }).then(() => title.dispose())
-  g.input.let(); g.input.free = true; g.input.moved = false; g.push = null
+  g.input.let(); g.input.free = true; g.input.moved = false; g.push = null; g.titling = false
   if (!fresh) await g.wait(1.1)
 }
