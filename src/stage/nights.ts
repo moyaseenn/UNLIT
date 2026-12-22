@@ -37,6 +37,7 @@ export class Nights {
   /** `open` nights can be looked at before anything runs. */
   set(count: number, open = 2, who?: string[]): void {
     this.el.replaceChildren()
+    this.el.hidden = count < 2 // one night alone has nothing to choose from
     this.panes = []
     this.state = []
     for (let i = 0; i < count; i++) {

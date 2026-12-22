@@ -8,6 +8,7 @@
  * by cell, where an answer differs from the goal.
  */
 import type { Json } from '../engine/types'
+import { boardOf } from './lot'
 
 export type ShapeKind = 'text' | 'number' | 'bool' | 'posts' | 'steps' | 'grid' | 'pairs' | 'empty'
 
@@ -264,4 +265,29 @@ export function climbable(blocks: readonly Block[], board: Board): boolean {
     }
   }
   return false
+}
+
+/** How big a letter of the code font is written on a block, and how wide one is then. */
+export const sizeOn = (b: Block): number => Math.min((b.h * 0.94) / 0.95, ((b.w - 2 * Math.min(0.035, b.w * 0.04)) * 0.94) / (Math.max(1, [...b.cell.text].length) * 0.62))
+/** The same blocks hung up close together, the way words stand on a page. All in the metres of their house: x from the left edge, y down from the top, and how wide one letter is. */
+export interface Hung { at: Map<Block, { x: number; y: number }>; wide: number; high: number; letter: number }
+export function hung(blocks: readonly Block[]): Hung {
+  const at: Hung['at'] = new Map(), rows = [...new Set(blocks.map(b => b.row))].sort((a, b) => a - b), one = (b: Block): boolean => [...b.cell.text].length < 2 && b.cell.lift === undefined
+  const text = blocks.length > 1 && blocks.every(one), line = rows.map(r => blocks.filter(b => b.row === r).sort((a, b) => a.col - b.col))
+  let wide = 0, y = 0
+  const width = (row: readonly Block[]): number => row.reduce((w, b) => w + b.w, 0) + (text ? 0 : 0.16 * (row.length - 1))
+  for (const row of line) wide = Math.max(wide, width(row))
+  for (const row of line) {
+    const posts = row.some(b => b.cell.lift !== undefined), high = Math.max(...row.map(b => b.h)) + (posts ? 0.65 : 0)
+    let x = text ? 0 : (wide - width(row)) / 2
+    for (const b of row) { at.set(b, { x, y: y + (posts ? (1 - (b.cell.lift ?? 0)) * 0.65 : 0) }); x += b.w + (text ? 0 : 0.16) }
+    y += high + Math.min(0.22, high * 0.16)
+  }
+  return { at, wide, high: Math.max(0, y), letter: text ? Math.max(...blocks.map(b => b.w)) : Math.min(...blocks.map(b => sizeOn(b) * 0.62)) }
+}
+/** How wide and how high a shape is then, counted in its own letters. */
+export function inLetters(s: Shape): { wide: number; high: number } {
+  if (s.kind === 'empty') return { wide: 4, high: 1.4 }
+  const h = hung(layout(s, boardOf(0, 1)).filter(b => b.row >= 0))
+  return { wide: h.wide / h.letter, high: h.high / h.letter }
 }

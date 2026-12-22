@@ -32,6 +32,10 @@ export interface Host {
   /** where the owner's mouth and the player's lamp are on the screen right now */
   owner(): { x: number; y: number }
   lamp(): { x: number; y: number }
+  /** the sign with the code comes down on its chains, or is hauled up. Resolves when it hangs still */
+  sign?(down: boolean): Promise<void>
+  /** the answer is right: the sign goes up, the picture opens, and the letters fly over to the house and get big */
+  home?(): Promise<void>
   /** three real planks to jump on, when there is a world to stand them in */
   leap?(planks: Shape[], signal: AbortSignal): Promise<number>
   /** code kept from last time */
@@ -190,10 +194,11 @@ export class Scene {
     return { x: f.x, y: side === 'up' ? f.y - f.size * 1.05 : f.y + f.size * 0.18 }
   }
 
-  /** Under the last line of code: the one place that never covers any of it. */
+  /** Under the sign and the small letters: the one place that never covers any of it. */
   below(): { x: number; y: number } {
     const e = this.stage.editor
-    const { text, u } = this.stage.plan
+    const { text, u, under } = this.stage.plan
+    if (!this.stage.whole) return { x: text.x0, y: under.y0 }
     const doc = e.code.split('\n').length
     const last = e.box(doc)
     // A program that goes on below the edge leaves the very bottom of the screen, beside the keys.
@@ -205,10 +210,10 @@ export class Scene {
   glim(text: string, where: 'up' | 'down' = 'up'): void {
     this.saying = { text, where }
     const { stage } = this
-    const { u, w, h, nights } = stage.plan
+    const { u, w, h, under } = stage.plan
     const at = this.mouth(where)
     const low = this.below()
-    const within = { x0: nights.x1 + u, y0: where === 'up' ? u : low.y, x1: w - u, y1: h - u }
+    const within = { x0: under.x0, y0: where === 'up' ? u : low.y, x1: w - u, y1: h - u }
     const o = { voice: 'glim' as const, side: where, size: stage.talkSize(), width: u * 46, within }
     if (!stage.glim.up || this.said !== text) stage.flame.talk((this.said = text))
     stage.glim.show(text, where === 'up' ? at : { x: at.x, y: Math.max(at.y, low.y - u * 2.4) }, o)
@@ -240,8 +245,8 @@ export class Scene {
 
   owner(text: string): void {
     const { stage } = this
-    const { u, h, nights } = stage.plan
-    stage.owner.show(text, this.host.owner(), { voice: 'owner', side: 'up', size: stage.talkSize(), width: u * 46, within: { x0: u, y0: stage.under + u, x1: nights.x0 - u * 0.5, y1: h - u } })
+    const { u, over } = stage.plan
+    stage.owner.show(text, this.host.owner(), { voice: 'owner', side: 'up', size: stage.talkSize(), width: u * 50, within: { ...over, y0: Math.max(over.y0, stage.under + u) } })
   }
 
   /** Somebody in the queue says something. The tail points at their window. */

@@ -11,6 +11,7 @@ import { BELT, loadNight } from '../render/paint/night'
 import { seaWaves } from '../render/paint/sea'
 import { LAMPS, ZONES } from '../render/shaders'
 import { Answer } from './answers'
+import { Sign, type Easel, type Face } from './sign'
 import { haloMesh, Mover, smokeMesh } from './extras'
 import type { OwnerLook } from '../content/town'
 import { places as cast } from '../content/town/all'
@@ -27,6 +28,7 @@ import { nameMesh } from './letters'
 import { BEACON, CLIMBS, DOOR, H, HIGH, LOW, OWNER, PERCH, ROOF, spanOf, type Climb } from './lot'
 import { Pen, Sink, SIZES, wedges, type V3 } from './pen'
 import { Folk, type Colours, type Holds } from './people'
+import { easel as easelOf, shotOf, spots, type Frame, type ShotKind } from './shot'
 import { Sky } from './sky'
 import { FACADE, useStrip, yawAt, type Lot } from './strip'
 import { Swarm, Theft } from './swarm'
@@ -41,12 +43,12 @@ export interface Pose { eye: Vector3; look: Vector3; fov: number }
 const pose = (): Pose => ({ eye: new Vector3(), look: new Vector3(), fov: 35 })
 const copy = (a: Pose, b: Pose): void => { a.eye.copy(b.eye); a.look.copy(b.look); a.fov = b.fov }
 const ease = (t: number): number => t * t * (3 - 2 * t)
+const BOARD = new Vector3()
 /** How far a lamp reaches while it comes on. A real one glows first and then gets bright, all within a quarter of a second, and how bright it is goes with the square of how far it reaches */
 const comesOn = (t: number): number => Math.sqrt(ease(Math.min(1, t)))
 
-/** Where on the screen the building goes while code is being written, in CSS pixels. */
-export interface Frame { x0: number; x1: number; y0: number; y1: number; w: number; h: number }
-export type Shot = { k: 'walk' } | { k: 'stage'; lot: number; climb: Climb } | { k: 'pose'; pose: Pose }
+/** On the stage there are two pictures: close to the two people while a program is written, and the whole answer once it's right (shot.ts). */
+export type Shot = { k: 'walk' } | { k: 'stage'; lot: number; climb: Climb; view?: ShotKind } | { k: 'pose'; pose: Pose }
 
 interface Glow {
   /** 0 dark, 1 to 3 floors, 4 everything but the beacon, 5 all of it */
@@ -160,7 +162,8 @@ export class World {
   motions: Motion[] = []
   /** the pole goes up: something is about to be lit */
   raise = 0
-  frame: Frame = { x0: 0, x1: 1, y0: 0, y1: 1, w: 1, h: 1 }
+  /** the room the page leaves for the picture while code is written (stage/plan.ts) */
+  frame: Frame = { w: 1, h: 1, x0: 0, x1: 0.5, floor: 0.8, text: { x0: 0.5, y0: 0.3, x1: 1, y1: 0.6 } }
 
   private bones = new Bones()
   private folkMat: RawShaderMaterial
@@ -334,6 +337,10 @@ export class World {
     if (!all[n]) { all[n] = new Answer(this.lot(i), n, this.island.lots[i]!.flip, this.sheet, this.sheet, this.ink.glyphs, this); this.scene.add(all[n]!.group) }
     return all[n]!
   }
+  /** The sign with the code on it, while somebody works on a program (null otherwise), and where it hangs. */
+  sign: Sign | null = null
+  easel: Easel | null = null
+  hang(face: Face | null): Sign | null { this.sign?.dispose(); return (this.sign = face && this.paint ? new Sign(this, face) : null) }
   /** Answers changed shape: the feet have to be told. */
   settle(): void { this.near.clear() }
 
@@ -378,7 +385,7 @@ export class World {
     w.s = b.x + w.lead
     const p = this.goal
     if (this.shot.k === 'walk') this.street(w.s, w.lift, p)
-    else if (this.shot.k === 'stage') this.stage(this.shot.lot, this.shot.climb, p)
+    else if (this.shot.k === 'stage') this.stage(this.shot.lot, this.shot.climb, this.shot.view ?? 'close', p)
     else copy(p, this.shot.pose)
     this.since += dt
     const t = ease(Math.min(1, this.since / this.length))
@@ -392,17 +399,20 @@ export class World {
     const st = this.island.strip, a = st.angleAt(s), R = st.radiusAt(s), y = st.smoothY(s) + lift, k = st.side, r = this.rig, far = r.dist * Math.max(1, 1.45 / Math.max(0.6, this.camera.aspect))
     out.eye.set((R + k * far) * Math.cos(a), y + r.up, (R + k * far) * Math.sin(a)); out.look.set(R * Math.cos(a), y + r.aim, R * Math.sin(a)); out.fov = 35
   }
-  /** Square on to one floor of a building, with the building pushed over to its own side of the screen. */
-  private stage(i: number, n: Climb, out: Pose): void {
-    const l = this.lot(i), flip = this.island.lots[i]!.flip, f = this.frame, tan = Math.tan((35 * Math.PI) / 360)
-    // what has to be in the picture: the answer, the socket and whoever stands beside it
-    let x0 = -5.5, x1 = 3.5
-    if (n === 2) { x0 = -3.5; x1 = 5.5 } else if (n === 3) { x0 = -3.9; x1 = 3.9 } else if (n === 1) { x0 = -3.7; x1 = 4.2 }
-    if (flip < 0) [x0, x1] = [-x1, -x0]
-    const px = Math.min((f.x1 - f.x0) / (x1 - x0), (f.y1 - f.y0) / 6.6), high = f.h / px, dist = high / 2 / tan
-    const mid = (x0 + x1) / 2, off = (f.w / 2 - (f.x0 + f.x1) / 2) / px, up = n * H + 3.1 + ((f.y0 + f.y1) / 2 - f.h / 2) / px
-    const e = this.out(l, mid + off, up, SIGN + dist), t = this.out(l, mid + off, up, SIGN)
-    out.eye.set(...e); out.look.set(...t); out.fov = 35
+  /** One of the two pictures of a program, as the numbers of the page want it. */
+  private stage(i: number, n: Climb, kind: ShotKind, out: Pose): void {
+    const l = this.lot(i), v = shotOf(kind, n, this.island.lots[i]!.flip, this.frame).view
+    out.eye.set(...this.out(l, ...v.eye)); out.look.set(...this.out(l, ...v.look)); out.fov = v.fov
+  }
+  private hoist = { now: 1, to: 1 }
+  /** Bring the sign down in front of the camera, or haul it up again. */
+  haul(up: boolean): void { this.hoist.to = up ? 1 : 0 }
+  private rigging(dt: number): void {
+    const h = this.hoist, way = h.to - h.now, s = this.shot
+    h.now += Math.sign(way) * Math.min(Math.abs(way), dt / (h.to ? 0.55 : 0.7))
+    if (s.k === 'stage') { const l = this.lot(s.lot), e = easelOf(s.climb, this.island.lots[s.lot]!.flip, this.frame); this.easel = { at: this.out(l, ...e.at), yaw: yawAt(l.s) + e.turn, m: e.m, up: 1 } }
+    if (this.easel) this.easel.up = h.to ? h.now * h.now : 1 - ease(1 - h.now)
+    if (s.k !== 'stage' && h.now >= 1) this.easel = null
   }
   project(p: V3): { x: number; y: number } {
     const v = P0.set(...p).project(this.camera)
@@ -437,9 +447,9 @@ export class World {
     for (const l of this.ground.ledges(b.x, 1)) if ((l.lit || l.stone) && b.x > l.x0 && b.x < l.x1) { const y = topAt(l, b.x); if (y <= b.y + 0.05 && y > under) under = y }
     this.spot.position.set(k.group.position.x, under, k.group.position.z); this.spot.rotation.y = yaw; this.spot.scale.setScalar(Math.max(0.35, 1 - (b.y - under) * 0.16))
 
-    this.aim(dt)
+    this.aim(dt); this.rigging(dt)
     // the flame sits in the lantern or is out on the code: from here on `light` is where it is
-    k.lamp(this.lamp.wick, this.lamp.up); this.glim.update(dt, { camera: this.camera, lamp: this.lamp, wide: ink.width, high: ink.height, goes: Math.sign(body.vx) * Math.min(1, Math.abs(body.vx) / 3) }); k.light.copy(this.glim.light); k.glass(this.glim.glass, true)
+    k.lamp(this.lamp.wick, this.lamp.up); this.glim.update(dt, { camera: this.camera, lamp: this.lamp, board: this.easel && BOARD.set(...this.easel.at), wide: ink.width, high: ink.height, goes: Math.sign(body.vx) * Math.min(1, Math.abs(body.vx) / 3) }); k.light.copy(this.glim.light); k.glass(this.glim.glass, true)
     this.lights()
     this.show(i, dt)
     this.crowd(dt)
@@ -519,6 +529,7 @@ export class World {
       const p = this.places[i]; if (p) for (const l of p.notes.lamps) add(l.p, l.r * wide, this.past(l.zone, l.p), l.only)
       for (const a of this.answers.get(i) ?? []) if (a) for (const l of a.lamps) add(l.p, l.r * wide, a.since * 6)
     }
+    for (const l of this.sign?.lamps ?? []) add(l.p, l.r, 99)
     if (this.paint) for (const l of all) l.d -= l.r // a big lamp counts from further away
     all.sort((a, b) => a.d - b.d)
     const n = Math.min(all.length, LEVELS[ink.level]!.lamps, LAMPS), cut = all[n]?.d ?? 1e9 // the last ones that still fit fade out before they drop out, so none ever pops
@@ -542,8 +553,10 @@ export class World {
   /** What an owner does with themselves: shiver in the dark, call you over, watch you work, and get back to it once the light is on. */
   private keeper(p: Place, level: number, at: number): void {
     if ((this.alarms.get(p.i) ?? 0) > this.clock) { p.owner!.pose = 'startle'; return }
-    const o = p.owner!, l = this.lot(p.i), flip = this.island.lots[p.i]!.flip, q = OWNER[Math.min(3, level === 5 ? 0 : level) as Climb], near = Math.abs(l.s - this.body.x) < 9
-    this.stand(o, l, q.x * flip, q.y, q.y ? 0.72 : 0.95); o.yaw = yawAt(l.s) + 0.3 * flip
+    const o = p.owner!, l = this.lot(p.i), flip = this.island.lots[p.i]!.flip, near = Math.abs(l.s - this.body.x) < 9, s = this.shot
+    // while you write they stand where the picture wants them: on your left, turned a little towards the sign, or towards you when they speak
+    const q = OWNER[Math.min(3, level === 5 ? 0 : level) as Climb], here = s.k === 'stage' && s.lot === p.i, [x, y, z] = here ? spots(s.climb, flip).owner : [q.x * flip, q.y, q.y ? 0.72 : 0.95]
+    this.stand(o, l, x, y, z); o.yaw = yawAt(l.s) + (here ? (o.pose === 'talk' ? 0.62 : 0.4) : 0.3 * flip)
     if (o.pose !== 'talk') o.pose = level === 5 ? (near ? 'wave' : 'work') : near ? (this.shot.k === 'stage' ? 'point' : 'beckon') : 'cold'
     o.look = near ? this.kid.light : null
     void at
@@ -599,7 +612,6 @@ export class World {
     }
   }
 }
-const SIGN = 1
 /** The player runs 1.6 metres out from the houses. Everybody else stays behind that, this far out at most: nobody ever stands between the player and us. */
 const BEHIND = 1.25
 const P0 = new Vector3(), P1 = new Vector3(), RIGHT = new Vector3(), OUT = new Vector3(), UP = new Vector3(0, 1, 0), HEAD = new Vector3()
