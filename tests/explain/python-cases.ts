@@ -33,6 +33,7 @@ export const PYTHON: Try[] = [
   sign('made only inside a function', 'empty-jar', /`total`.*line 2/, 'def add(a, b):\n    total = a + b\nadd(1, 2)\nprint(total)', '3'),
   sign('added to before it was there', 'empty-jar', /Line 2 .*`total`/, 'for n in [1, 2]:\n    total = total + n\nprint(total)', '3'),
   sign('a list used before it was there', 'empty-jar', /Line 2 .*`row`/, 'for n in [1, 2]:\n    row.append(n)\nprint(row)', '[1, 2]'),
+  { ...asked('a `return` that comes before the question', 'crossed-sign', /Line 3 works out `7 \* 2` and gets `14`/, 'def voice(loud, fog, limit):\n    if fog:\n        return loud * 2\n    if loud > limit:\n        return limit\n    return loud', ['voice(7, True, 10)', 10], ['voice(3, True, 10)', 6], ['voice(8, False, 9)', 8], ['voice(12, False, 10)', 10]), more: /line 4, the one with `limit`, never got its turn/ },
   asked('an outside total changed inside', 'empty-jar', /`total`/, 'total = 0\ndef add(n):\n    total += n\n    return total', ['add(3)', 3]),
   nights(sign('set only when the question is true', 'empty-jar', /`word`.*[Ll]ine 2|[Ll]ine 2.*`word`/, 'if n > 3:\n    word = "big"\nprint(word)'), ['n = 5', 'big'], ['n = 1', 'small']),
   asked('a function under another name', 'nearly', /`greet`.*`great`/, 'def great(name):\n    return "Hi " + name', ['greet("Ana")', 'Hi Ana']),
@@ -385,7 +386,7 @@ export const PYTHON: Try[] = [
   { ...sign('by its name, with two of them', 'crossed-sign', /asks with `==` in there/, 'def tea(milk, cups):\n    return milk + cups\nprint(tea(milk==a, cups==b))', '3', 'a = 1\nb = 2'), answer: 'def tea(milk, cups):\n    return milk + cups\nprint(tea(milk=a, cups=b))' },
   { ...sign('by its name, with nothing between', 'lone-equals', /`milk a`/, 'def tea(milk, cups):\n    return milk + cups\nprint(tea(milk a, cups b))', '3', 'a = 1\nb = 2'), answer: 'def tea(milk, cups):\n    return milk + cups\nprint(tea(milk=a, cups=b))' },
   asked('a function that hands back nothing, and somebody needs it', 'empty-hand', /Line 5 saves what `drop\(\)` hands back in `jar`/, 'def drop(jar, coin):\n    jar + coin\n\ndef evening(jar, tips):\n    jar = drop(jar, 1)\n    for coin in tips:\n        jar = drop(jar, coin)\n    return jar', ['evening(4, [2])', 7]),
-  { ...sign('what is left over needs a box too', 'cut-coin', /`2\.75`.*left over counts as one more/, 'print((eggs - broken) / size)', '3', 'eggs = 13\nbroken = 2\nsize = 4'), answer: 'print((eggs - broken + size - 1) // size)' },
+  { ...nights(sign('what is left over needs a box too', 'cut-coin', /`2\.75`.*left over counts as one more/, 'print((eggs - broken) / size)'), ['eggs = 13\nbroken = 2\nsize = 4', '3'], ['eggs = 14\nbroken = 6\nsize = 4', '2'], ['eggs = 13\nbroken = 0\nsize = 6', '3']), answer: 'print((eggs - broken + size - 1) // size)' },
   sign('a tool on a line of its own', 'dropped-result', /Line 1 works out `float\(left\)`, and then it is gone\. `left` stays/, 'float(left)\nfloat(right)\nif left > right:\n    print("LEFT")\nelse:\n    print("RIGHT")', 'RIGHT', 'left = "9.5"\nright = "10"'),
   nights(sign('a count that nobody counts', 'round-rider', /`boxes` is `0` from line 2 on/, 'good = eggs - broken\nboxes = 0\nwhile good > 0:\n    good = good - size\nprint(boxes)'), ['eggs = 13\nbroken = 2\nsize = 4', '3'], ['eggs = 8\nbroken = 0\nsize = 4', '2']),
 
