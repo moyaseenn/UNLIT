@@ -35,9 +35,8 @@ export class Friend {
   private glide = new Glide()
   private boots: Boots
   private last: Spot | null = null
-  /** the platform of the lift under them, over there: how high it is, and 1 while they are on it. On the same clock as they are, or they would sink into it on the way up */
+  /** the platform of the lift under them, over there: its height and 1 while they are on it, two zeros while they aren't. In between, the first by the second is still its height. On the same clock as they are, or they would sink into it on the way up */
   private lift = new Glide()
-  private level = 0
   /** how high it is right now. null: they aren't on it */
   floor: number | null = null
   /** their lantern, which lights them, and the street as well where the painter knows about a second one */
@@ -77,7 +76,7 @@ export class Friend {
     this.kid = new Player(this.w.ink, who); this.kid.group.position.copy(was.group.position); this.kid.group.visible = was.group.visible; this.w.scene.add(this.kid.group); was.dispose()
   }
   /** at: when they were there, on our clock. lift: how high the platform is that they are on */
-  hear(at: number, spot: Spot, lift?: number): void { this.glide.add(at, spot); this.level = lift ?? this.level; this.lift.add(at, [this.level, lift === undefined ? 0 : 1]) }
+  hear(at: number, spot: Spot, lift?: number): void { this.glide.add(at, spot); this.lift.add(at, lift === undefined ? [0, 0] : [lift, 1]) }
   /** They left, or went to another island. */
   show(on: boolean): void {
     if (this.here && !on) { this.glide = new Glide(); this.lift = new Glide(); this.floor = null; this.last = null; this.s = null; this.at = this.w.guest = null }
@@ -95,7 +94,7 @@ export class Friend {
     const at = this.glide.at(now) as Spot | null
     if (!!at !== this.drawn) this.see(!!at)
     if (!at) return
-    const under = this.lift.at(now), floor = under && under[1]! > 0.5 ? under[0]! : null, before = this.floor, stepped = (floor === null) !== (before === null); this.floor = floor
+    const under = this.lift.at(now), floor = under && under[1]! > 0.5 ? under[0]! / under[1]! : null, before = this.floor, stepped = (floor === null) !== (before === null); this.floor = floor
     const [x, y, face, by] = at, was = this.last ?? at, far = Math.abs(x - was[0]) > 4, u = Math.min(1, dt * 14), held = by < 0.5
     if (dt > 0 && !far) { this.vx += ((x - was[0]) / dt - this.vx) * u; if (!stepped) this.vy += ((y - (floor ?? 0) - was[1] + (before ?? 0)) / dt - this.vy) * u } else { this.vx = 0; this.vy = 0 }
     if (Math.abs(this.vx) < 0.05) this.vx = 0
