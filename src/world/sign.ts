@@ -8,6 +8,7 @@
  * x to the right, y up, z towards us, 0,0,0 is the middle of the face with the letters. How such signs hang and swing: docs/research/real/sign.md.
  */
 import { Group, Mesh, Vector3, type Object3D } from 'three'
+import { noise } from '../audio/noise'
 import type { World } from './world'
 import type { Peg } from './answers'
 import { cloth, cord, wood } from './fronts/tower/forms'
@@ -88,14 +89,22 @@ export class Sign {
 
   /** Hang it there. */
   place(e: Easel, dt: number): void {
+    const was = this.went; this.went = e.up
     this.easel = e; this.age = e.up > 0.02 ? 0 : this.age + dt
     // it comes down on its chains, swings a little to the side, and air and iron take that away again
     const t = this.age, swing = t < 5 ? 0.05 * Math.exp(-t * 0.95) * Math.sin((t / SWING) * Math.PI * 2) : 0, away = e.up * (this.arm + this.h2 + this.rim + 0.8)
     this.group.scale.setScalar(e.m * DOTS); this.group.rotation.set(0, e.yaw, 0); this.group.position.set(e.at[0], e.at[1] + away * e.m * DOTS, e.at[2]); this.group.updateMatrixWorld(true)
-    this.values.step(dt); this.nights.step(dt); this.writing.step(dt); this.harbor?.step(dt, this.w.camera.position); this.pull(dt); this.hung.position.x = swing; for (const c of this.chains) c.rotation.z = swing / (this.arm - this.h2)
+    this.values.step(dt); this.nights.step(dt); this.writing.step(dt); this.harbor?.step(dt, this.w.camera.position); this.pull(dt); this.sounds(was, dt); this.hung.position.x = swing; for (const c of this.chains) c.rotation.z = swing / (this.arm - this.h2)
   }
   /** Paint this on the planks. */
   write(o: Written): void { this.writing.paint(o) }
+  /** What one hears of it, in the picture in which one sees it: iron links for every bit of the way, and wood on iron when it hangs. (NaN: it was only just built, and what hangs there just hangs there.) */
+  private went = NaN; private links = 0
+  private sounds(was: number, dt: number): void {
+    const up = this.went, far = Math.abs(up - was); if (!far || !dt || Math.min(up, was) > 1.1) return
+    const arm = this.world(0, this.arm, 0); this.links += far * 9; if (this.links >= 1) { this.links %= 1; noise('link', { at: arm, force: Math.min(1, (far / dt) * 0.35) }) }
+    if (was > 0.02 && up <= 0.02) { noise('set', { at: this.world(0, -this.h2, 0), force: 1, n: 0 }); noise('link', { at: arm, force: 1 }) }
+  }
   /** How far something is moved on the screen, in dots, because it hangs in front of the letters' plane and not in it. x, y in dots from the middle of the face's upper edge. */
   before(x: number, y: number, z: number): { x: number; y: number } { const at = [x / DOTS, this.h2 - y / DOTS] as const, a = this.w.project(this.world(...at, 0)), b = this.w.project(this.world(...at, z)); return { x: b.x - a.x, y: b.y - a.y } }
   /** Where the corners of the face are on the screen right now: upper left, upper right, lower right, lower left. The letters of the page belong exactly there. */
@@ -126,7 +135,7 @@ export class Sign {
 
   // ---- the order: a sheet of thick paper, two wooden pegs, and a rope between the chains. Its weight pulls the rope down where the pegs are.
   // It's let down on that rope from behind the arm, and pulled up there again
-  private up = 1; private wants = 1; private deep = 0
+  private up = 1; private wants = 1; private deep = 0; private mid: V3 = [0, 0, 0]
   /** How far the order is above its place, in dots of the page. */
   get lifted(): number { return this.paper.position.y * DOTS }
   /** Nothing of it can be seen. */
@@ -136,7 +145,7 @@ export class Sign {
     this.wants = o ? 0 : 1; if (!o) { this.values.hold(this.up < 1 ? 0.36 : 0); return }
     clear(this.paper); if (this.age < 0.05) this.up = 0; else this.values.hold(0.42) // (the sign itself is still coming down, and brings it along)
     const x = -this.w2 + o.x / DOTS, y = this.h2 - o.y / DOTS, wide = o.wide / DOTS, high = o.high / DOTS, r = rng(Math.round(o.wide + o.high * 7)), [a, b] = this.hooks as [number, number]
-    this.deep = this.arm - y + high
+    this.deep = this.arm - y + high; this.mid = [x + wide / 2, y, 0]
     this.piece(this.paper, 91, put => {
       const at = [0.13, 0.87].map((u): V3 => [x + wide * u, y + 0.015, 0.1])
       // each end is tied to the next chain on its side, or to a ring under the arm where none hangs there
@@ -152,8 +161,12 @@ export class Sign {
   }
   /** It's let down fast and slows down before it stops, a hand's work: about half a second. */
   private pull(dt: number): void {
+    const was = this.up
     this.up = this.wants > this.up ? Math.min(1, this.up + dt / 0.42) : Math.max(0, this.up - dt / 0.6)
     const u = this.up, far = u * u * (3 - 2 * u); this.paper.position.y = this.deep * far; this.paper.visible = this.deep * (1 - far) > 0.1 // (before that only its lower edge would stick out of the beam)
+    if (u === was || !dt || this.age < 0.05) return // (up there it never stands quite still)
+    // paper on its way, and then the two pegs and the rope that take its weight
+    const at = this.world(...this.mid); if (was >= 1 && !this.wants) noise('page', { at }); if (was <= 0 && this.wants) noise('page', { at, gain: 0.7 }); if (u <= 0) { noise('peg', { at }); noise('creak', { at, size: 0.1, force: 0.35 }) }
   }
   private clip(put: Put, q: V3, k: number, lean: number): void {
     const tall = 0.36, n: V3 = [Math.sin(lean), Math.cos(lean), 0], z = q[2]

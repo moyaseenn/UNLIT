@@ -25,7 +25,7 @@ void main() {
   c += vec3(.16, .22, .19) * beams; c += vec3(.10, .14, .13) * smoothstep(.60, .70, strokes) * exp(-d * 1.1);
   float line = 1. - smoothstep(.15 + .07 * hand, .19 + .07 * hand, d), under = exp(-max(d - .15, 0.) * 3.6);
   c = mix(c, vec3(.45, .74, .76), under * .6); A = mix(A, .78, under * .6); c = mix(c, vec3(.88, .97, .93), line); A = mix(A, .96, line);
-  Place a = Place(vW, vec3(-999., 9., 0.), vN, vN, normalize(cameraPosition - vW), vec3(0.), vec3(vAt, 0.), ${ZONES - 1}, 0., .12, 9., 0.);
+  Place a = Place(vW, vec3(-999., 9., 0.), vN, vN, normalize(cameraPosition - vW), vec3(0.), vec3(vAt, 0.), ${ZONES - 1}, 0., .12, 9., 9., 0.);
   Light o = lightOn(a); const vec3 EYE = vec3(.30, .59, .11); float own = max(dot(c, EYE), .02), k = clamp(dot(finish(c, o, a, 0., 0.), EYE) / own, .62, 1.05);
   c *= k; o0 = vec4(c * A, A); o1 = vec4(0.);
 }`

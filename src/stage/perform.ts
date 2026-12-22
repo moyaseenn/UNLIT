@@ -235,12 +235,20 @@ export class Performer {
     return b && { x: b.x0 - this.flame.size * BESIDE, y: b.y1 - 2 }
   }
 
-  /** From wherever it is to the front of a line, and never over a letter: from a beam it runs back to its strip first. */
-  private async front(line: number, ms: number): Promise<void> {
-    const f = this.feet(line)
+  /**
+   * From wherever it is to the front of a line, and never over a letter: from a beam it runs back to its strip first. It never gets faster than eyes can follow: down at the answers,
+   * and in the next picture up at the "for", would be gone and there again. chase: a long loop goes so fast that it can't stop at every line. Then the lines light up without
+   * waiting for it, and it runs along behind them as fast as it can be seen.
+   */
+  private async front(line: number, ms: number, chase = false): Promise<void> {
+    const f = this.feet(line), { flame, stamp } = this
+    if (chase) {
+      if (!flame.going) void this.front(line, ms)
+      return this.wait(ms)
+    }
     if (!f) return
-    await this.aside(Math.min(200, ms * 0.4))
-    await this.flame.go(f.x, f.y, ms)
+    await this.aside(Math.max(24, Math.min(200, ms * 0.4)))
+    if (stamp === this.stamp) await flame.go(f.x, f.y, Math.max(ms, (Math.abs(f.y - flame.y) / flame.size) * PACE))
   }
 
   /** The lower beam of the sign, where the small boards hang: how far down it is, and where it ends on the left and on the right (stage.ts) */
@@ -325,7 +333,7 @@ export class Performer {
       flame.talk('')
       if (to) await this.run(to.x, this.beam().y, step)
       this.say(said)
-      this.sound.letter(ch)
+      if (!this.board.over) this.sound.letter(ch) // (real boards are heard when they turn: world/lanterns.ts)
       if (!to && step) await this.wait(step)
     }
     this.say(said)
@@ -421,7 +429,7 @@ export class Performer {
       this.wire.enter(this.wire.picture?.call(m.fn ?? '', m.args ?? []) ?? m.call ?? `${m.fn}( )`)
       for (const [n, v] of m.args ?? []) this.wire.hang(n, v, { quick: fast })
       this.fold.drop()
-      await this.front(m.line, fast ? ms : Math.min(420, ms))
+      await this.front(m.line, fast ? ms : Math.min(420, ms), fast)
       if (!fast) await this.wait(ms * 0.35)
       return
     }
@@ -429,7 +437,7 @@ export class Performer {
       this.sound.back(m.depth)
       this.wire.leave()
       this.wire.picture?.at(this.moments, this.at)
-      await this.front(m.line, fast ? ms : Math.min(420, ms * 0.8))
+      await this.front(m.line, fast ? ms : Math.min(420, ms * 0.8), fast)
       if (!live()) return
       // The line that asked goes on from where it stopped.
       if (live() && m.effects.length) await this.work(m, ms, live)
@@ -455,7 +463,7 @@ export class Performer {
     this.flame.mood = 'work'
     if (!arrived) {
       if (!fast) this.editor.mark([])
-      await this.front(m.line, hop)
+      await this.front(m.line, hop, fast)
     }
     if (live()) this.editor.mark([{ line: m.line, class: 'l-now' }])
     // a slow line gets read out, a quick one only looked at
@@ -545,7 +553,7 @@ export class Performer {
           if (!this.wire.has(e.n)) this.wire.hang(e.n, e.v, { depth })
           await this.up(this.wire.spot(e.n), ms)
         }
-        this.sound.hang()
+        if (!this.wire.real || e.v.t === 'fn') this.sound.hang() // (a real lantern is heard when it hangs there: world/values.ts)
         this.wire.picture?.at(this.moments, this.at)
         this.wire.hang(e.n, e.v, { depth, quick: fast })
         const shows = this.names(m)
@@ -566,7 +574,7 @@ export class Performer {
             said += line
             this.say(said)
             if (!line.trim()) continue
-            this.sound.letter(line.trim()[0]!)
+            if (!this.board.over) this.sound.letter(line.trim()[0]!)
             await this.wait(fast ? 0 : Math.min(150, ms * 0.5))
           }
           await this.wait(fast ? ms * 0.5 : Math.max(700, ms * 1.4))

@@ -573,7 +573,7 @@ export class Floor extends Desk {
     if (spec.ride) host.hooks?.(spec.ride.ends[i]!, spec.ride.ends[i]!)
     const seen = this.s.seen(i, this.fast); if (seen && !this.fast) await this.s.until(seen)
     stage.nights.put(i, 'pass')
-    host.sound('pass', i)
+    if (!stage.nights.built) host.sound('pass', i) // (a real board is heard when its golden side is there: world/nights.ts)
     if (spec.queue) await this.serve(report, i, true)
     await this.s.rest(this.fast ? 40 : spec.queue || spec.ride ? 460 : 170)
   }

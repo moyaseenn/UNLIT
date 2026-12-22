@@ -116,11 +116,12 @@ function closest(climb: Climb, flip: number, f: Frame): Lens {
   const { owner, you } = spots(climb, flip), turn = TURN.close
   // from his back to the far side of her lantern, as wide as it looks from here
   const wide = (you[0] - owner[0]) * Math.cos(turn) - (you[2] - owner[2]) * Math.sin(turn) + BACK + LANTERN + 0.1
-  const s = Math.min(f.h * TALL.close, (f.x1 - f.x0) / wide), names = f.names ?? []
+  const s = Math.min(f.h * TALL.close, (f.x1 - f.x0) / wide)
   // what is left over stays mostly behind them, so she and the sign belong together. Where a name wouldn't be in the picture from its first letter to its last they move a little to the side, and only then a little further away.
   // A name that's too long for all of that keeps its end: people see from its beginning that it goes on
   const at = (size: number, part: number): Lens => eyeFor(you, f.x1 - (f.x1 - f.x0 - wide * size) * part - LANTERN * Math.cos(turn) * size, f.floor, size, turn, f.w, f.h)
-  for (const all of [true, false]) for (let size = s; size > s * 0.84; size *= 0.98) for (const part of [0.42, 0.5, 0.34, 0.6, 0.25, 0.7, 0.15, 0.82, 0.95]) {
+  const names = (f.names ?? []).filter(([, b]) => at(s, 0.42).see(b).x > f.x0) // (what hangs at the other end of the house isn't in this picture at all)
+  for (const all of [true, false]) for (let size = s; size > s * 0.7; size *= 0.98) for (const part of [0.42, 0.5, 0.34, 0.6, 0.25, 0.7, 0.15, 0.82, 0.06, 0.95, 0]) {
     const lens = at(size, part); if (names.every(([a, b]) => lens.see(b).x <= f.x1 && (!all || lens.see(a).x >= f.x0))) return lens
   }
   return at(s, 0.42)
@@ -129,8 +130,8 @@ function closest(climb: Climb, flip: number, f: Frame): Lens {
 /** The whole answer, and the two of them beside it, with the same air on both sides. */
 export function house(climb: Climb, flip: number, f: Frame): Lens {
   const { owner, you } = spots(climb, flip), b = boardOf(climb, flip), y = climb * H, air = f.w * 0.03
-  // what has to be in it: the letters with the posts they hang between, both of them, and on the ground floor the whole front
-  const all: V3[] = [[b.x0 - RACK, y, 1.2], [b.x1 + RACK, y, 1.2], [you[0] - 0.4, y, you[2]], [you[0] + LANTERN, y, you[2]]]
+  // what has to be in it: the letters with the posts they hang between, both of them, and on the ground floor the whole front with its name
+  const all: V3[] = [...(f.names ?? []).flat(), [b.x0 - RACK, y, 1.2], [b.x1 + RACK, y, 1.2], [you[0] - 0.4, y, you[2]], [you[0] + LANTERN, y, you[2]]]
   all.push([owner[0] - BACK, y, owner[2]])
   if (f.third !== undefined) all.push([f.third - 0.45, y, you[2]], [f.third + 0.45, y, you[2]])
   if (!climb) all.push([-5.3, y, 0.3], [5.3, y, 0.3])

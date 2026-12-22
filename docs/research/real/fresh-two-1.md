@@ -1,6 +1,6 @@
 # Fresh two, round 1: two people on two laptops, houses 1 to 3
 
-Played Dec 22, 2026, 6:55 AM to 12:14 PM, completely new, as Mo (laptop A, 1440x900, red hood) and as Mo's sister, here called Mia (laptop B, 1366x768, Edge on Windows, half as fast, blue hood). Real keys, real clock, connected over the internet. Nothing in the game was changed.
+Played Dec 22, 2026, 6:55 AM to 12:34 PM, completely new, as Mo (laptop A, 1440x900, red hood) and as Mo's sister, here called Mia (laptop B, 1366x768, Edge on Windows, half as fast, blue hood). Real keys, real clock, connected over the internet. Nothing in the game was changed.
 
 **Copies I played**
 
@@ -12,35 +12,38 @@ Played Dec 22, 2026, 6:55 AM to 12:14 PM, completely new, as Mo (laptop A, 1440x
 | 09:58:41 | both saves carried over, all of house 3 |
 | 11:20:09 | the new opening with two empty saves, five starts, up to both first lights |
 | 12:08:02 | both saves carried over, coming back with "Continue" |
+| 12:20:52 | the opening once more with two empty saves, title to both first lights, then the fall again with the clock standing still |
 
 Every picture is in `/Users/yaseenmo/Developer/unlit-try/shots/fresh-two/`. The time in brackets is the clock time of the picture. "A" at the end of a name is Mo's laptop, "B" is Mia's, no letter is both side by side. In every list the worst thing comes first. "Clock standing still" means I looked again with `?film`, picture by picture, so my slow Mac can't be the reason.
 
-## The opening (11:20 copy, two empty saves)
+## The opening (11:20 copy, then once more in the 12:20 copy, always two empty saves)
 
-Confusing
+The numbers are the ones from my message about the opening.
 
-1. After the fall the "Mia" sign hangs right over the old lift man, because "→ walk" pushes it aside. On Mia's laptop "Mo" hangs over him. `f1-signs-touch.jpg`, clock standing still. Expected: the name over the head it belongs to.
-2. Right before that, "Mia →" hangs at the right edge for about half a second though she stands next to Mo, and "Mo →" on her laptop. `f1-wrong-sign.jpg`, 2.3 s after the lights go out, clock standing still. Expected: no arrow for somebody I can see.
-3. If Mo dawdles below, "We'll wait for Mo." shows only on Mia's laptop, for about 5 s. Then nothing for 30 s on either one, then the lift goes without Mo, about 35 s after Mia stepped on. `n4-below-2-A.jpg` (11:44:40). Expected: the man calls Mo.
-4. "Light it" lights itself after about 7 s. Two people still saying "you do it" on the phone miss it.
+**Still there in the 12:20 copy**
 
-Ugly
+- **No. 2:** After the fall "Mia →" hangs at the right edge of Mo's laptop for about half a second though she stands right next to Mo, and "← Mo" hangs on her laptop. Their real name signs come down at the same time. `y-arrow-sheet.jpg`, clock standing still. In the 11:20 copy it was the same, `f1-wrong-sign.jpg`. Expected: no arrow for somebody I can see.
 
-5. When Mia comes to Nura's board, her lantern hangs right over Mo's face until Mo has lit theirs. `f1-mia-B-sheet.jpg` from 1.6 s to the end, clock standing still, and `n1-nura-6-close.jpg` (11:34:52).
-6. At the finish the friend is in the wrong spot. On Mo's laptop Mia covers half of the "n" of "moon" for more than 3 s, on Mia's laptop the picture's edge cuts Mo in half. `f1-moon-close.jpg`, clock standing still, and `n1-first-7-B.jpg` (11:36:24).
-7. While both write, Mo doesn't see Mia at all, she's outside the picture on the left. `f1-both-write.jpg` (12:00:11).
-8. On the lift both lanterns are inside each other, in front of the yellow wheel. `n2-dark-3-close.jpg` (11:39:41), `f1-signs-touch.jpg`. Expected: two lanterns bump.
+**Gone in the 12:20 copy, all of it was in the 11:20 one**
 
-Not smooth
+- **No. 1:** The "Mia" sign hung right over the old lift man, because "→ walk" pushed it aside. `f1-signs-touch.jpg`. Now nothing hangs over him, `z-fall-1.jpg` (12:24:47).
+- **No. 3:** If Mo dawdled below, "We'll wait for Mo." showed only on Mia's laptop, and the lift went without Mo after 35 s. `n4-below-2-A.jpg` (11:44:40). Now the man calls "Over here. Mia is on the lift." on Mo's laptop, `z-lift-2.jpg` (12:23:54).
+- **No. 4:** At Nura's board Mia's lantern hung right over Mo's face. `f1-mia-B-sheet.jpg`, `n1-nura-6-close.jpg` (11:34:52). Now the lanterns hang left and right, `z-nura-3.jpg` (12:26:03).
+- **No. 5:** While both wrote, Mo didn't see Mia at all. `f1-both-write.jpg` (12:00:11). Now they stand next to each other, `z-nura-3.jpg`.
+- **No. 6:** At the finish Mia covered half of the "n" of "moon", and on her laptop the picture's edge cut Mo in half. `f1-moon-close.jpg`. Now both words and both players are fully there, `z-hello-3.jpg` (12:26:37).
+- **No. 7:** On the lift both lanterns were inside each other. `n2-dark-3-close.jpg` (11:39:41). Now they hang on the outside, `z-fall-3.jpg`.
+- **No. 8:** Nura's sentence rolled up while you were reading it and unrolled on her other side. `f1-walk-A-sheet.jpg`, `f1-nura-1.jpg` (11:57:12). In the 12:20 run it stayed.
 
-9. Nura's sentence "The moths ate our words." rolls up while you're reading it and unrolls on her other side with the same words. `f1-walk-A-sheet.jpg` (last picture), then `f1-nura-1.jpg` (11:57:12), clock standing still.
+Small: "Light it" lights itself after about 7 s. Two people still saying "you do it" on the phone miss it. Seen in the 11:20 copy, not waited for in the 12:20 one.
 
-From the double click to both standing in the street it took 45 s when both knew what to do (11:43:40 to 11:44:25).
+**How long it takes.** From the double click to both standing in the street 45 s when both knew what to do (11:43:40 to 11:44:25). From the double click to both first lights 5 min 16 s (12:21:22 to 12:26:38), with nothing broken and no error in the console.
 
 ## House 1, the Radio Tower (06:44 copy)
 
+Except for the first light I haven't played this house again since, so some of this may be gone.
+
 1. Both stand inside each other on the HELLO keys, and one foot hangs in the air past the "O". `climb-9-A.jpg` (07:26:57), `h1b-4-A.jpg` (07:28:41). Expected: two people stand next to each other.
-2. The other one's lantern hangs in front of the face you're looking at. `nura-1-A.jpg` (07:16:03), `nura-5-B.jpg` (07:17:36), `nura-7-B.jpg` (07:18:03). Still there in the 11:20 copy, see the opening, number 5.
+2. The other one's lantern hangs in front of the face you're looking at. `nura-1-A.jpg` (07:16:03), `nura-5-B.jpg` (07:17:36), `nura-7-B.jpg` (07:18:03). At Nura's board it was still there in the 11:20 copy and is gone in the 12:20 one, see the opening, no. 4.
 3. Mia is cut in half by the shelf. `h1c-4-close.jpg` (07:37:29).
 4. The big lamp is already on on Mia's laptop before she's done, and the note hangs in front of the lamp. `h1d-7.jpg`, `h1d-7-note.jpg` (07:52:47).
 5. Glim talks about a ship that isn't in Mia's task, and "Who's N.?" sits on a flat card. `h1c-22-B.jpg` (07:49:01).
@@ -50,6 +53,8 @@ From the double click to both standing in the street it took 45 s when both knew
 9. The answers hang on flat cards. `h1b-5-A.jpg` (07:29:21), `h1b-7-B.jpg` (07:29:55).
 
 ## House 2, the Ferry Office (08:14 and 09:19 copies)
+
+I haven't played this house again since, so some of this may be gone.
 
 1. "Still going after 2 million lines" though the code was fine. `h2n-13-B.jpg` (09:18:13). The lead said this was being fixed. I didn't see it again after that.
 2. The other one runs on the spot, once for minutes. `spotA-sheet.jpg`, `spotB-sheet.jpg`, `spotA2-sheet.jpg` (09:50). In the street I didn't see it again from the 09:58 copy on, at edges I did, see house 3, number 11.
@@ -66,6 +71,8 @@ From the double click to both standing in the street it took 45 s when both knew
 13. The passenger list and the example lines are small, and the example lines are dark on dark. `h2-13-B.jpg` (08:03:39), `h2n-26-paper.jpg` (09:30:50).
 
 ## House 3, the Crane (09:58 copy)
+
+I haven't played this house again since, so some of this may be gone. Number 8 is the same mistake that's fixed at Nura's by now.
 
 Broken
 
@@ -98,6 +105,8 @@ Small and ugly: dead straight line across the red wall `h3-79-close.jpg`, `h3-94
 
 - **Same door, same light:** works. Both write at the same time. If one lights first, the other gets the light too, their board stays open, and they still write their own line. Seen in all three houses.
 - **One is a house ahead:** works. `h2-2-B.jpg` (08:00:04).
+- **Connecting:** 3 to 8 s, but once 28 s (12:22:10 to 12:22:38, 12:20 copy). At 12:22:37 both laptops dropped all their connections in the same second and found each other right after. That can be my Mac's internet, both laptops run on it. Mia's screen helps well: "Nobody answers yet. Does the other laptop show “iguana fiddle 78” right now? I keep calling." Mo's says only "I’m listening." the whole time.
+- **Mia presses Enter twice because it takes too long:** works. She walks in, Mo's screen says "Mia is here." and brings them along by itself. `y-impatient-1.jpg`, `y-impatient-2.jpg`, `y-in.jpg` (12:20 copy).
 - **A new version with the old save:** nothing was lost in four changes (08:14, 09:19, 09:58, 12:08), also when the file is called "UNLIT (1)". At 08:14 and 09:58 I compared every letter both had typed, the other two times only what the screen shows.
 - **Closing the window and coming back (12:08 copy):** the page keeps its promise. Mia presses "Continue" and stands next to Mo again about 7 s later, without the words. `w3-back-1.jpg` (12:11:20). In the 09:19 copy that still put Mo into town alone, `h2n-30.jpg` (09:33:19).
 - **Save from before 11:20:** the first "Continue" puts each of them into town alone, and Mia is the boy in the red hood, because the old save doesn't know about two people yet. `w1-both2-close.jpg` (12:05:53). Picking "Play together" once fixes it. This can't happen to two people who start fresh.
