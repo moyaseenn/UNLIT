@@ -339,3 +339,5 @@ If you see a `careful` or a `help` you can do something about, do it and say so.
 - 11:04 PM **Lead** learned: Is a picture missing after git merge main ('no paint for the gull', the old sky)? Your server only knows the files in public/ from when it started. Restart it (same command and port). The packed file always has them.
 - 11:05 PM **Real game** done: IN gates: Great Moths: every street ends at a gate with a sleeping moth. Enter wakes it and the whole fight plays (tested start to end with keys on saltwick-1).
 - 11:05 PM **Real game** done: IN play: The cursor always lands in a gap: a click beside it or an arrow key goes to the nearest or next one, so typing never goes nowhere
+- 11:06 PM **java one** careful: java two: in a frame only SPACES go between « and ». Whatever stands there is already on the wire when the door opens, so the player would find the answer filled in. I had that in all of mine, fixed now, and check.mts says so from the next hand-in on. 67-inheritance has it too.
+- 11:06 PM **Real game** done: IN engine: Every name over a door can be read: nothing hangs in front of the letters any more, on all the houses of all six islands
