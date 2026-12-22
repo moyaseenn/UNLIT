@@ -5,8 +5,8 @@
 //   what is drawn on paper is a sheet of its own (tInk) instead of the shared strips.
 // The town's shaders stay untouched: a few of their lines are exchanged here (tests/chart.test.ts sees that those lines still exist).
 import {
-  CanvasTexture, CustomBlending, DataTexture, DepthTexture, DoubleSide, FrontSide, GLSL3, LessEqualCompare, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, NoColorSpace, OneFactor,
-  OneMinusSrcAlphaFactor, PerspectiveCamera, RawShaderMaterial, RGBAFormat, Scene, UnsignedByteType, UnsignedShortType, Vector2, Vector3, Vector4, WebGLRenderTarget, ZeroFactor, type IUniform,
+  BufferAttribute, BufferGeometry, CanvasTexture, CustomBlending, DataTexture, DepthTexture, DoubleSide, FrontSide, GLSL3, LessEqualCompare, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, NoColorSpace, OneFactor,
+  OneMinusSrcAlphaFactor, PerspectiveCamera, RawShaderMaterial, RGBAFormat, Scene, UnsignedByteType, UnsignedShortType, Vector2, Vector3, Vector4, WebGLRenderTarget, ZeroFactor, type IUniform, type Material,
 } from 'three'
 import { LEVELS, type Ink } from '../render/ink'
 import { HEAD, LIGHT } from '../render/paint/light'
@@ -107,6 +107,8 @@ export class CabinLight {
     ;(this.own.uCast!.value as Matrix4).multiplyMatrices(e.projectionMatrix, e.matrixWorldInverse)
     gl.setRenderTarget(this.map); gl.clear(true, true, false); const was = scene.overrideMaterial; scene.overrideMaterial = this.black; gl.render(scene, e); scene.overrideMaterial = was; gl.setRenderTarget(null)
   }
+  /** Starts to translate all shaders these materials need, in the background: that takes the longest, so it comes first. */
+  warm(of: Material[]): void { const s = new Scene(), one = new BufferGeometry(); one.setAttribute('position', new BufferAttribute(new Float32Array(9), 3)); for (const m of [...of, this.black]) s.add(new Mesh(one, m)); this.ink.gl.compile(s, this.eye); one.dispose() }
   private keep(m: RawShaderMaterial): RawShaderMaterial { this.mine.push(this.ink.follow(m)); return m }
   /** painted things (the shared strips), and with mark the see-through marks on them */
   paint(mark = false): RawShaderMaterial {
@@ -115,7 +117,7 @@ export class CabinLight {
   }
   /** Something drawn on paper. num: its number for the outline (1 to 5 are never given to anything else). two: the sheet holds two of them, one above the other, and uPick goes from the first to the second. */
   sheet(c: HTMLCanvasElement, num: number, two = false): RawShaderMaterial {
-    const t = new CanvasTexture(c); t.colorSpace = NoColorSpace; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8; t.generateMipmaps = true
+    const t = new CanvasTexture(c); t.colorSpace = NoColorSpace; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8; t.generateMipmaps = true; this.ink.gl.initTexture(t)
     return this.keep(new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: SHEET_VERT, fragmentShader: SHEET_FRAG, side: DoubleSide, uniforms: { ...this.own, tInk: { value: t }, uNum: { value: num }, uTwo: { value: two ? 1 : 0 }, uPick: { value: 0 }, uGlow: { value: 0 } } }))
   }
   /** a material of one's own with the cabin's light in it. The two shaders may use everything in light.ts */

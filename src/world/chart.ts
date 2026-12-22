@@ -93,7 +93,7 @@ type Draw = (p: Pen, m: Make, w: Panes) => void
 export class ChartTable {
   readonly scene = new Scene(); readonly camera = new PerspectiveCamera(FOV, 16 / 9, 8, 60)
   isles!: Record<IslandId, Isle>
-  private town = new Group(); private light: CabinLight; private mats: { paint: RawShaderMaterial; marks: RawShaderMaterial; pane: RawShaderMaterial; glow: RawShaderMaterial; water: RawShaderMaterial; veils: RawShaderMaterial; look: RawShaderMaterial }
+  private town = new Group(); private light: CabinLight; private mats: { paint: RawShaderMaterial; marks: RawShaderMaterial; pane: RawShaderMaterial; glow: RawShaderMaterial; water: RawShaderMaterial; veils: RawShaderMaterial; look: RawShaderMaterial; flame: RawShaderMaterial; ink: RawShaderMaterial }
   private boards = new Map<IslandId, { mat: RawShaderMaterial; pick: number }>(); private flags = new Map<IslandId, Mesh>(); private gold!: Mesh; private dash!: Mesh
   private lamp = new Group(); private boat = new Group(); private ride = new Group(); private wheels: { m: Mesh; by: number }[] = []; private log!: RawShaderMaterial; private page!: HTMLCanvasElement
   private way: Vector3[] = []; private long = 0; private here: IslandId = 'saltwick'; private picked: IslandId | null = null; private street = -1; private shown = 0
@@ -102,7 +102,7 @@ export class ChartTable {
 
   constructor(private ink: Ink) {
     const L = (this.light = new CabinLight(ink, [-9.4, 9.4, -4.5, 4.7])); L.lamps[0]!.set(HOOK[0], HOOK[1] - CHAIN, HOOK[2], REACH)
-    this.mats = { paint: L.paint(), marks: L.paint(true), pane: L.special(PANE_VERT, PANE_FRAG), glow: L.special(GLOW_VERT, GLOW_FRAG, { laid: true }), water: L.special(WATER_VERT, WATER_FRAG), veils: veilMaterial(L.own), look: L.special(VIEW_VERT, VIEW_FRAG, { uniforms: { uRoll: { value: 0 }, uLitAll: { value: new Vector2() } } }) }
+    this.mats = { paint: L.paint(), marks: L.paint(true), pane: L.special(PANE_VERT, PANE_FRAG), glow: L.special(GLOW_VERT, GLOW_FRAG, { laid: true }), water: L.special(WATER_VERT, WATER_FRAG), veils: veilMaterial(L.own), look: L.special(VIEW_VERT, VIEW_FRAG, { uniforms: { uRoll: { value: 0 }, uLitAll: { value: new Vector2() } } }), flame: L.special(FLAME_VERT, FLAME_FRAG), ink: L.sheet(solidInk(), 1) }
     this.work = this.build()
   }
   /** Builds one more piece (a few hundredths of a second), true when nothing is left. So it can be made while somebody plays, without a stutter. */
@@ -119,24 +119,23 @@ export class ChartTable {
   private laid(g: BufferGeometry, m: RawShaderMaterial, at: V3, tilt = 0, throws = false): Mesh { const q = new Mesh(g, m); q.position.set(...at); q.rotation.x = tilt; q.frustumCulled = false; this.scene.add(q); return throws ? casts(q) : q }
 
   private *build(): Generator<void> {
-    const weak = this.ink.level < 3, L = this.light, dots = (n: number, h: number): [number, number] => { const w = weak ? Math.round(n * 0.62) : n; return [w, Math.round(w * h)] }; this.scene.add(this.town)
+    const weak = this.ink.level < 3, L = this.light, dots = (n: number, h: number): [number, number] => { const w = weak ? Math.round(n * 0.62) : n; return [w, Math.round(w * h)] }; this.scene.add(this.town); L.warm(Object.values(this.mats)); yield
     this.solid(room, 11, 20, this.scene, false); yield; this.solid(things, 5, 90); yield
     const isles = {} as Record<IslandId, Isle>; for (const id of Object.keys(PLACES) as IslandId[]) { this.solid((p, m, w) => { isles[id] = buildIsle(id, p, m, w) }, 3, 130 + isleNumber(id) * 17); yield } this.isles = isles
     // the chart itself: its middle lies flat, its two short sides want to roll up again
     const c = chartPaper(SHEET.w, SHEET.d, weak ? 104 : 170, Object.values(PLACES).map(s => ({ ...s, x: s.x - SHEET.x, z: s.z - SHEET.z })), { x: 3.08 - SHEET.x, z: 1.02 - SHEET.z, w: 1.4 }, { x: -7.12 - SHEET.x, z: -1.9 - SHEET.z, r: 0.64 }); yield
     this.laid(curled(SHEET.w, SHEET.d, 56, 26), L.sheet(c, 1), [SHEET.x, 0.014, SHEET.z], 0, true); yield
-    this.page = canvas(...dots(800, LOG.high / 100))[0]; this.log = L.sheet(this.page, 2); this.laid(flat(BOOK.w, (BOOK.w * LOG.high) / 100), this.log, [BOOK.x, BOOK.y + 0.04, BOOK.z], BOOK.tilt, true)
-    for (const [id, name, says] of NAMES) { const at = PLACES[id], mat = L.sheet(nameBoard(name, says, ...dots(420, (BOARD.h - 0.07) / (BOARD.w - 0.07))), 5, true), q = this.laid(flat(BOARD.w - 0.07, BOARD.h - 0.07), mat, [at.x, BOARD.y, at.z + BOARD.z], BOARD.tilt); q.translateY(0.05); mat.uniforms.uGlow!.value = 0.16; this.boards.set(id, { mat, pick: 0 }) } yield
-    this.laid(flat(KEYS.w, KEYS.h), L.sheet(railPlate(...dots(1500, KEYS.h / KEYS.w)), 3), [KEYS.x, KEYS.y, KEYS.z], KEYS.tilt); this.laid(flat(SIGN.w, SIGN.h), L.sheet(signBoard('Where to?', ...dots(820, SIGN.h / SIGN.w)), 4), [SIGN.x, SIGN.y, SIGN.z], PI / 2)
+    this.page = canvas(...dots(800, LOG.high / 100))[0]; this.log = L.sheet(this.page, 2); this.laid(flat(BOOK.w, (BOOK.w * LOG.high) / 100), this.log, [BOOK.x, BOOK.y + 0.04, BOOK.z], BOOK.tilt, true); yield
+    for (const [id, name, says] of NAMES) { const at = PLACES[id], mat = L.sheet(nameBoard(name, says, ...dots(420, (BOARD.h - 0.07) / (BOARD.w - 0.07))), 5, true), q = this.laid(flat(BOARD.w - 0.07, BOARD.h - 0.07), mat, [at.x, BOARD.y, at.z + BOARD.z], BOARD.tilt); q.translateY(0.05); mat.uniforms.uGlow!.value = 0.16; this.boards.set(id, { mat, pick: 0 }); yield }
+    this.laid(flat(KEYS.w, KEYS.h), L.sheet(railPlate(1400, Math.round((1400 * KEYS.h) / KEYS.w)), 3), [KEYS.x, KEYS.y, KEYS.z], KEYS.tilt); yield; this.laid(flat(SIGN.w, SIGN.h), L.sheet(signBoard('Where to?', ...dots(820, SIGN.h / SIGN.w)), 4), [SIGN.x, SIGN.y, SIGN.z], PI / 2)
     for (const x of PORTS) this.laid(disc(PORT.r, x), this.mats.look, [0, PORT.y, PORT.z - 0.06]); yield
     // the lamp, the boat, what turns, the flags
     this.lamp.position.set(...HOOK); this.boat.scale.setScalar(1.3); this.scene.add(this.lamp, this.boat, this.ride); this.solid(lampBody, 7, 60, this.lamp, false); this.solid(boat, 9, 40, this.boat)
-    const glass = new Mesh(turnedBody([[0.2, -0.42], [0.33, -0.3], [0.36, -0.05], [0.3, 0.2], [0.2, 0.38]], 20), L.special(FLAME_VERT, FLAME_FRAG)); glass.position.y = -CHAIN; glass.frustumCulled = false; this.lamp.add(glass)
+    const glass = new Mesh(turnedBody([[0.2, -0.42], [0.33, -0.3], [0.36, -0.05], [0.3, 0.2], [0.2, 0.38]], 20), this.mats.flame); glass.position.y = -CHAIN; glass.frustumCulled = false; this.lamp.add(glass)
     for (const q of WHEELS) { const at = PLACES[q.on], g = new Group(); g.position.set(at.x + q.at[0] * SIZE, q.at[1] * SIZE, at.z + q.at[2] * SIZE); g.rotation.y = q.yaw; g.scale.setScalar(SIZE); this.scene.add(g); this.wheels.push({ m: this.solid(p => { gear(p, q.mat, q.r, 0.055, q.teeth) }, 1, 200 + q.teeth, g), by: q.by }) } yield
     const fox = PLACES.foxwick; this.ride.position.set(fox.x, RIDE * SIZE, fox.z); this.ride.scale.setScalar(SIZE); this.solid((p, _, w) => carousel(p, w, WHOLE + isleNumber('foxwick')), 1, 180, this.ride)
     for (const id of Object.keys(PLACES) as IslandId[]) { const q = this.solid(p => isles[id].pins.forEach((at, i) => pennant(p, at, 0.3, 0.2, i % 2 ? 'coral' : 'cream')), 2, 150); q.visible = false; this.flags.set(id, q) }
-    this.gold = this.solid(p => { p.zone = SHOWN; pennant(p, [0, 0, 0], 0.62, 0.44, '#ffd23f') }, 2, 190); this.gold.visible = false; this.dash = this.laid(new BufferGeometry(), L.sheet(solidInk(), 1), [0, 0, 0]); yield
-    this.frame(16, 9); this.ink.gl.compile(this.scene, this.camera)
+    this.gold = this.solid(p => { p.zone = SHOWN; pennant(p, [0, 0, 0], 0.62, 0.44, '#ffd23f') }, 2, 190); this.gold.visible = false; this.dash = this.laid(new BufferGeometry(), this.mats.ink, [0, 0, 0]); this.frame(16, 9)
   }
 
   /** Which houses are lit: 0 dark to 1 bright, for every lesson of the game. */

@@ -18,7 +18,7 @@ let table: ChartTable | null = null, off: (() => void) | null = null
 /** Builds the table while somebody walks, one small piece every few pictures, once the town has settled. */
 export function prepare(g: Game): void {
   if (table || off || !g.world.paint) return; let t = 0
-  off = g.each(dt => { if ((t += dt) < 5 || g.busy || g.scene) return; t = 4.8; table ??= new ChartTable(g.world.ink); if (table.step()) { off?.(); off = null } })
+  off = g.each(dt => { if ((t += dt) < 2 || g.busy || g.scene) return; t = 1.8; table ??= new ChartTable(g.world.ink); if (table.step()) { off?.(); off = null } })
 }
 
 /** The table. Resolves with the island you sailed to, once the boat has got there, or null when you stay. */
