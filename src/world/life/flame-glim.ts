@@ -2,6 +2,7 @@
 // and the light in the street comes from where the flame is. The page (stage/flame.ts) only says where it should be; how it gets there is a throw like any other: a crouch, a push,
 // a curve under gravity, and it lands with its weight.
 import { Group, Vector3, type PerspectiveCamera } from 'three'
+import { noise } from '../../audio/noise'
 import type { Ink } from '../../render/ink'
 import { Fire } from './flame'
 import { errand } from './flame-errand'
@@ -33,6 +34,8 @@ export class Glim {
   bare = 0
   /** the glow in the air round it: how wide (metres) and how strong. On the board it is close to us and hardly any, or it would lie over the wood like fog */
   readonly halo: [number, number] = [2.3, 1.4]
+  /** and where that glow is once it burns on the board */
+  readonly glow = new Vector3()
   /** where the small moths want to be: at the lantern, and over the top of the board while it is out there, never in front of the letters */
   readonly moths = new Vector3()
   private fire: Fire; private ember: Fire
@@ -55,7 +58,7 @@ export class Glim {
     let put = false, look = e.look, mood = e.mood
 
     if (this.is === 'in' && e.out) { this.is = 'crouch'; this.t = 0 }
-    if (this.is === 'crouch' && this.t > CROUCH) { this.is = 'out'; this.throws(place(A)); this.fire.kick(1.1) }
+    if (this.is === 'crouch' && this.t > CROUCH) { this.is = 'out'; this.throws(place(A)); this.fire.kick(1.1); noise('flit', { at: this.at }) }
     if ((this.is === 'there' || this.is === 'out') && !e.out) { this.is = 'home'; this.throws(wick); this.fire.kick(0.8) }
     if (this.is === 'crouch' && !e.out) this.is = 'in'
     if (this.is === 'home' && e.out) { this.is = 'out'; this.throws(place(A)) }
@@ -65,7 +68,7 @@ export class Glim {
       this.at.lerpVectors(this.from, to, u); this.at.y += 4 * this.lift * u * (1 - u);
       // it never flies through the board: on its way out it is in front of it early, on its way home it stays there until it's past the edge
       if (o.board) { const own = this.is === 'out' ? 1 - (1 - u) ** 2.4 : u ** 2.4, a = deepOf(this.from), b = deepOf(to), now = deepOf(this.at), k = (a + (b - a) * own) / now; this.at.sub(cam.position).multiplyScalar(k).add(cam.position) } this.high = this.wasHigh + ((this.is === 'out' ? goal : IN) - this.wasHigh) * smooth(u)
-      if (u >= 1) { this.fire.kick(this.is === 'out' ? -0.9 : -0.6); if (this.is === 'home') { this.flare = 1; this.is = 'in' } else this.is = 'there' }
+      if (u >= 1) { this.fire.kick(this.is === 'out' ? -0.9 : -0.6); noise(this.is === 'home' ? 'home' : 'alight', { at: this.at }); if (this.is === 'home') { this.flare = 1; this.is = 'in' } else this.is = 'there' }
     } else if (this.is === 'there') { if (e.put) put = true; place(this.at); this.high += (goal - this.high) * Math.min(1, dt * 9) }
     if (this.is === 'in' || this.is === 'crouch') {
       this.at.copy(wick); this.high += (IN - this.high) * Math.min(1, dt * 12)
@@ -74,17 +77,17 @@ export class Glim {
       look = this.is === 'crouch' ? this.towards(place(A), cam) : [this.glance[0] * 0.7 + (o.goes ?? 0) * 0.6, this.glance[1]]
       if (this.is === 'in') mood = this.flare > 0 ? 'proud' : 'calm'
     }
-    e.put = false; e.there = this.is === 'there'; if (e.kick) { this.fire.kick(e.kick); e.kick = 0 }
+    e.put = false; e.there = this.is === 'there'; e.home = this.is === 'in'; if (e.kick) { this.fire.kick(e.kick); e.kick = 0 }
     if (this.is === 'crouch') { mood = 'calm'; if (this.t > CROUCH - 0.2 && this.t - dt <= CROUCH - 0.2) this.fire.kick(-1) } else if (this.is === 'out' || this.is === 'home') look = this.towards(this.is === 'out' ? place(A) : wick, cam)
 
     const inside = this.is === 'in' || this.is === 'crouch', wants = this.is === 'crouch' || this.is === 'out' || this.is === 'home' ? 1 : 0
-    const away = this.is === 'there' ? 1 : this.is === 'out' ? Math.min(1, this.t / this.long) : this.is === 'home' ? 1 - Math.min(1, this.t / this.long) : 0, near = away * (o.board ? 1 : 0.35); this.gone += (away - this.gone) * Math.min(1, dt * 14); this.bare = this.gone * (o.board ? 1 : 0.4); this.halo[0] = 2.3 - 1.55 * near; this.halo[1] = 1.4 - 0.95 * near
+    const away = this.is === 'there' ? 1 : this.is === 'out' ? Math.min(1, this.t / this.long) : this.is === 'home' ? 1 - Math.min(1, this.t / this.long) : 0, near = away * (o.board ? 1 : 0.35); this.gone += (away - this.gone) * Math.min(1, dt * 14); this.bare = this.gone * (o.board ? 1 : 0.4); this.halo[0] = 2.3 - 1.15 * near; this.halo[1] = 1.4 - 0.65 * near
     this.raise += (wants - this.raise) * Math.min(1, dt * (wants ? 30 : 5))
-    this.fire.update(dt * Math.min(3, Math.max(1, e.speed * 0.4)), { camera: cam, at: this.at, high: this.high, mood, look, wind: o.wind, up: inside ? o.lamp.up : undefined, behind: GLASS * smooth(Math.min(1, Math.max(0, 1.6 - this.at.distanceTo(wick) / 0.24))), talk: e.talk, put })
+    this.fire.update(dt * Math.min(3, Math.max(1, e.speed * 0.4)), { camera: cam, at: this.at, high: this.high, mood, look, wind: o.wind, up: inside ? o.lamp.up : undefined, behind: GLASS * smooth(Math.min(1, Math.max(0, 1.6 - this.at.distanceTo(wick) / 0.24))), talk: e.talk, put, room: this.is === 'there' ? (e.room / o.high) * 2 * tan * this.deep : undefined, flat: this.is === 'there' ? e.flat : 0 })
     this.ember.group.visible = !inside; if (!inside) this.ember.update(dt, { camera: cam, at: wick, high: 0.05 + 0.006 * Math.sin(this.clock * 5), mood: 'calm', up: o.lamp.up })
     this.glass += ((inside ? 1 + 0.3 * this.flare : 0) - this.glass) * Math.min(1, dt * 16); this.bright = this.fire.bright * (1 + 0.1 * this.flare) * (1 + 0.8 * this.gone)
     // on the board the light stands a bit further out than the flame, so it falls on the wood and doesn't only graze it
-    this.light.copy(this.fire.light); if (!inside && o.board) this.light.addScaledVector(C.set(m[8]!, m[9]!, m[10]!), 0.14)
+    this.glow.copy(this.fire.light); this.light.copy(this.fire.light); if (!inside && o.board) this.light.addScaledVector(C.set(m[8]!, m[9]!, m[10]!), 0.14)
     this.moths.copy(this.light); if (o.board && away) { this.moths.lerp(C.copy(o.board).addScaledVector(D.set(m[8]!, m[9]!, m[10]!), -0.7), away); this.moths.y += 0.95 * away }
   }
   private towards(p: Vector3, cam: PerspectiveCamera): [number, number] { const m = cam.matrixWorld.elements, d = C.copy(p).sub(this.at); const l = d.length() || 1; return [(d.x * m[0]! + d.y * m[1]! + d.z * m[2]!) / l, (d.x * m[4]! + d.y * m[5]! + d.z * m[6]!) / l] }

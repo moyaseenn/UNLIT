@@ -11,7 +11,7 @@
 import { Editor, type EditorOptions } from './editor'
 import { mothOf } from '../engine/explain/moths'
 import { mothSvg } from '../moth/draw'
-import { Flame } from './flame'
+import { BESIDE, Flame } from './flame'
 import { Nights } from './nights'
 import { Picture } from './picture'
 import { seedOf, sheet, words } from './paper'
@@ -329,7 +329,7 @@ export class Stage {
   home(line = 1): { x: number; y: number } {
     const text0 = this.editor.lineText(line), b = this.editor.box(line, text0.length - text0.trimStart().length)
     const { text } = this.plan
-    return b ? { x: b.x0 - this.flame.size * 0.72, y: b.y1 - 2 } : { x: text.x0 + 40, y: text.y0 + 60 }
+    return b ? { x: b.x0 - this.flame.size * BESIDE * 1.28, y: b.y1 - 2 } : { x: text.x0 + 40, y: text.y0 + 60 }
   }
 
   talkSize(): number {

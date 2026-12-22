@@ -395,7 +395,7 @@ export class Floor extends Desk {
       stage.order(null)
       stage.wire.clear()
       stage.nights.set(0)
-      stage.flame.show(false)
+      await this.s.until(stage.flame.home()) // first it's back in the lantern, then the sign goes up
       await this.s.home()
     }
     stage.listening = true

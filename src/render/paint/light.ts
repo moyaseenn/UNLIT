@@ -110,14 +110,14 @@ Light lightOn(Place a) {
   if (cl.w > .02 && a.more < 1.5) {
     vec3 d = cl.xyz - W; float r = length(d), f = 1. - r / cl.w; if (f > -.2) {
       float g = f + (noise(W.xz * .23 + W.y * .31 + uStep) - .5) * .12 + wob * .10 + wobf * .05 + bristle * .10; end = edge(.05, g); f = sat(f); f = f * f * (3. - 2. * f); lan = mix(end * (.34 + .80 * f), mix(.34 * f, 1.80 * f / (1. + r * r * .16), uDusk), lit);
-      if (!hers && uBare > 0.) { lan = mix(lan, lan * .5 + 1.7 / (1. + r * r * 4.5), uBare); o.fire = uBare * lan / max(lan + amt, .001); } // out of its glass it is a small orange fire: a warm pool on the wood right behind it, and much less a step further on
+      if (!hers && uBare > 0.) { lan = mix(lan, lan * .5 + 3. / (1. + r * r * 5.), uBare); o.fire = uBare * lan / max(lan + amt, .001); } // out of its glass it is a small orange fire: a warm pool on the wood right behind it, and much less a step further on
       full = lan; if (!hers) lan *= hand; dir = mix(normalize(dir + uKey * .001), d / max(r, .01), lan / max(lan + amt, .001));
     }
   }
   // left: how much of all light still gets here past them. Two lamps half fill each other's shadows, so a real one is often hardly there: ours are more than twice as dark on purpose, or nobody would see them
   float left = (amt + lan) / max(lit * (haze * sh + glow(before)) + full, .001); left *= sqrt(left);
   if (a.zone != ${ZONES - 1}) left *= 1. - .40 * uHush; // the last zone is what hangs in front
-  o.dir = normalize(dir); o.amt = (amt + lan) * left; o.lit = lit; o.held = max(lit, end); o.hue = mix(o.hue, vec3(1.14, .66, .27), o.fire); // (a candle is 1850 K: far more orange than a lamp)
+  o.dir = normalize(dir); o.amt = (amt + lan) * left; o.lit = lit; o.held = max(lit, end); o.hue = mix(o.hue, vec3(1.22, .60, .20), o.fire); // (a candle is 1850 K: far more orange than a lamp)
   o.L = LAMP * o.hue * mix(vec3(1.), vec3(1.02, .80, .52), uDusk * (1. - smoothstep(.10, .85, o.amt))) * o.amt * max(dot(a.Ns, o.dir), 0.); // nearly white in the middle, then warmer and darker
   if (uAfar > .5) o.L = max(o.L, lit * sat(.78 - max(a.S.y, 0.) * .125 - max(-a.S.y, 0.) * .30 + wob * .35 + .1) * vec3(1.5, 1.24, .90)); // seen from far away a lit town glows from its street up
   // the night: hardly anything, blue violet. The moon lays a few broad strokes on what faces it. They follow the grain, are never twice the same, and stop in the middle of things

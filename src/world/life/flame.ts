@@ -75,6 +75,9 @@ export interface Tell {
   /** so many metres of glass or iron are between it and us: it shines through them */ behind?: number
   /** it is talking: 0 to 1, how far its mouth is open right now */ talk?: number
   /** it was put somewhere else, it didn't move there */ put?: boolean
+  /** so many metres are free on its right, there a word begins: that arm stays on its own side */ room?: number
+  /** 1: it's between two lines and makes itself low and wide */ flat?: number
+  /** a fire without a face that flies and leaves sparks behind */ trail?: boolean
 }
 
 const RIGHT = new Vector3(), UP = new Vector3(), BACK = new Vector3(), V = new Vector3(), Q = new Vector3()
@@ -93,7 +96,7 @@ export class Fire {
   private beats: number; private clock = 0; private tore = 0
   private stretch = new Spring(0, 17, 0.3); private sway = new Spring(0, 15, 0.26); private tilt = new Spring(0, 16, 0.8)
   private eye: [Spring, Spring] = [new Spring(0, 24, 0.9), new Spring(0, 24, 0.9)]
-  private lid = 0; private blinks = 1.4; private torn: Torn[] = []
+  private low = new Spring(0, 20, 0.9); private lid = 0; private blinks = 1.4; private torn: Torn[] = []
   /** each arm: how far it is up, and how far it is bent. They get there a little late and a little too far, as anything on a string of gas would */
   private arms = [-1, 1].map(side => ({ side, up: new Spring(CALM.arms, 14, 0.4), bend: new Spring(CALM.elbow, 16, 0.5), points: new Spring(0, 18, 0.9) }))
 
@@ -129,7 +132,7 @@ export class Fire {
     // ---- its beat: three fifths of it rising, two fifths falling back, and never quite the same twice
     const rate = (1.68 / Math.sqrt(0.6 * S)) * 0.78 * f.rate * (1 + 0.16 * Math.sin(this.clock * 0.9 + this.seed * 9)), before = Math.floor(this.beats + 0.42); this.beats += dt * rate
     const phase = this.beats % 1, puff = phase < 0.6 ? -Math.cos((Math.PI * phase) / 0.6) : Math.cos((Math.PI * (phase - 0.6)) / 0.4), how = f.beat * (0.7 + 0.6 * chance(Math.floor(this.beats)))
-    const grow = f.tall * (1 + how * puff) * (1 + q) * longer, high = S * Math.max(0.3, grow), belly = (S * 0.3 * f.wide) / Math.max(0.5, (1 + how * puff) * (1 + q) * longer ** 0.3), shake = f.shiver * Math.sin(this.clock * 61) * 0.012 * S
+    const grow = f.tall * (1 + how * puff) * (1 + q) * longer, high = S * Math.max(0.3, grow), belly = (S * 0.3 * f.wide * (1 + 0.5 * this.low.to(o.flat ?? 0, dt))) / Math.max(0.5, (1 + how * puff) * (1 + q) * longer ** 0.3), shake = f.shiver * Math.sin(this.clock * 61) * 0.012 * S
 
     // ---- the spine: from the foot along the gas, a slow wave runs up it, and at rest its tip curls over like the point of a hood
     const thick = AT.map((s, i) => belly * mix(STANDS[i]!, FLIES[i]!, fly) * (1 + how * 1.5 * Math.sin(TAU * (phase - s * 0.9)) * soft(0.25, 0.6, s)))
@@ -157,7 +160,7 @@ export class Fire {
 
     // ---- what tears off at the tip: once a beat, when the neck under it has got thin. In flight it stays behind where it was
     const tip = on(0.93), beat = Math.floor(this.beats + 0.42) > before && chance(Math.floor(this.beats) * 2.3) < 0.35 + f.beat * 4
-    this.tore -= dt; if (this.face && (beat || (fly > 0.5 && this.tore <= 0)) && this.torn.length < FREE) {
+    this.tore -= dt; if ((this.face || o.trail) && (beat || (fly > 0.5 && this.tore <= 0)) && this.torn.length < FREE) {
       const from = on(0.93 - fly * 0.35 * chance(this.clock * 91)); this.tore = 0.035
       this.torn.push({ at: new Vector3().copy(o.at).addScaledVector(RIGHT, from.p[0]).addScaledVector(UP, from.p[1]), go: new Vector3().copy(UP).multiplyScalar(rises * 0.7).addScaledVector(RIGHT, blown[0]), way: tip.d, age: 0, life: fly > 0.5 ? 0.13 : 0.24, long: S * (0.16 + 0.14 * chance(this.clock * 37)) * (1 + fly * 0.6), wide: S * (0.034 + 0.03 * chance(this.clock * 53)), bend: (chance(this.clock * 71) - 0.5) * 1.6 })
     }
@@ -181,7 +184,7 @@ export class Fire {
       for (const [i, arm] of this.arms.entries()) {
         const { side } = arm, to = arm.points.to(side === right ? f.point : 0, dt), flick = Math.sin(TAU * (this.beats * 0.5 + i * 0.37)), k = clamp(fly)
         const lift = arm.up.to(mix(mix(f.arms, towards, to), 2.75, k), dt) + 0.08 * flick - clamp(q * 2.6, -0.5, 1.3), bend = arm.bend.to(mix(mix(f.elbow, 0.05, to), 0.25, k), dt) + 0.12 * flick
-        const dir = (g: number): P => { const c = -Math.cos(g), z = Math.sin(g) * side; return [at.d[0] * c + beside[0] * z, at.d[1] * c + beside[1] * z] }, go = (p: P, d: P, l: number): P => [p[0] + d[0] * l, p[1] + d[1] * l], L = S * f.reach, r = S * Math.sqrt(f.wide)
+        const dir = (g: number): P => { const c = -Math.cos(g), z = Math.sin(g) * side; return [at.d[0] * c + beside[0] * z, at.d[1] * c + beside[1] * z] }, go = (p: P, d: P, l: number): P => [p[0] + d[0] * l, p[1] + d[1] * l], L = S * f.reach * (side > 0 && o.room !== undefined ? clamp((o.room - at.p[0] - at.r * 0.8) / (S * f.reach * 0.4), 0.3, 1) : 1), r = S * Math.sqrt(f.wide)
         // shoulder, elbow, wrist, and a hand of three flames. They would rather burn upwards, all but the one that points
         const p0 = go(at.p, beside, side * at.r * 0.8), p1 = go(p0, dir(lift), L * 0.1), p2 = go(p1, dir(lift + bend), L * 0.1), h = lift + bend * 1.2, finger = (turn: number, up: number): P => { const d = dir(h + turn); return unit(mix(d[0], at.d[0], up), mix(d[1], at.d[1], up)) }
         n = ARMS_AT + i * ARM; put(p0, p1, r * 0.05, r * 0.037, 0, 0.4); put(p1, p2, r * 0.037, r * 0.04, 0.4, 0.7)
