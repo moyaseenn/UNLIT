@@ -30,9 +30,9 @@
 /* the letters and the paper's words go along with the sign in the street (game/sign.ts) */
 .code { position: absolute; pointer-events: auto; z-index: 2; font-size: var(--code); transition: opacity .25s; }
 .code .cm-editor { background: none; outline: none !important; height: 100%; }
-.code .cm-scroller { font-family: "Unlit Code", ui-monospace, monospace; line-height: 1.62; overflow: auto; scrollbar-width: none; padding: .5em 0; }
+.code .cm-scroller { font-family: "Unlit Code", ui-monospace, monospace; line-height: 1.62; overflow: auto; scrollbar-width: none; padding: var(--over, .5em) 0; }
 .code .cm-scroller::-webkit-scrollbar { display: none; }
-.stage.wide .code .cm-scroller { line-height: 1.5; }
+.stage.wide .code .cm-scroller { line-height: 1.5; padding: .5em 0; }
 .code .cm-content { padding: 0 1em 0 1.9em; color: var(--bone); caret-color: transparent; font-weight: 700; z-index: 1; }
 .code .cm-line { padding: 0; }
 .code .cm-cursor { border-left: .15em solid var(--mustard); margin-left: -.07em; border-radius: .1em; outline: .07em solid var(--ink); }

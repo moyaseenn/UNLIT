@@ -113,6 +113,7 @@ export class Scene {
     readonly spec: Spec,
   ) {
     this.perf = new Performer(stage.editor, stage.wire, stage.flame, host.board, host.notes, stage.el)
+    this.perf.beam = () => stage.beam
     if (spec.ride) this.perf.onNames = names => this.hooks(names)
     this.album = spec.lang === 'git' ? new Album(stage) : null
     if (this.album) this.perf.album = this.album

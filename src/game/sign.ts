@@ -20,7 +20,7 @@ export function hangSign(g: Game, answer: Answer): () => void {
     if (over) return
     const b = stage.board(), dots = Math.round, { says, tell } = stage.plan
     stage.onPlan?.()
-    const middle = b.x + b.wide / 2, f: Face = { wide: dots(b.wide), rows: b.rows, row: b.row, left: b.left, letter: b.letter, over: dots(b.y), right: dots(stage.plan.w - middle), reach: dots(middle - stage.plan.wire.x0), values: stage.lit, says: dots(says.y1 - says.y0), tell }
+    const middle = b.x + b.wide / 2, f: Face = { wide: dots(b.wide), high: dots(b.high), top: b.top, rows: b.rows, row: b.row, left: b.left, letter: b.letter, over: dots(b.y), right: dots(stage.plan.w - middle), reach: dots(middle - stage.plan.wire.x0), values: stage.lit, says: dots(says.y1 - says.y0), tell }
     if (!same(f, face)) { face = f; sheet = null; w.hang(f, answer); lanterns() }
     const p = b.paper, s = p && { x: dots(p.x - b.x), y: dots(p.y - b.y), wide: p.wide, high: p.high }
     if (!same(s, sheet)) { sheet = s; w.sign?.order(s) }

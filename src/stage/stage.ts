@@ -27,8 +27,11 @@ export interface Boarding {
   x: number
   y: number
   wide: number
+  high: number
   size: number
   row: number
+  /** from the upper edge of the face down to the first line */
+  top: number
   left: number
   letter: number
   rows: number
@@ -104,7 +107,7 @@ export class Stage {
     const p = (this.plan = plan(w, h, this.need, this.big))
     this.el.style.setProperty('--u', `${p.u}px`)
     this.el.style.setProperty('--words', `${p.words}px`)
-    this.el.style.setProperty('--code', `${this.codeSize()}px`)
+    this.paint()
     const put = (el: HTMLElement, r: Rect): void => {
       el.style.left = `${r.x0}px`
       el.style.top = `${r.y0}px`
@@ -141,11 +144,16 @@ export class Stage {
 
   /** The board the letters are painted on and the paper with the order, in dots of the page. The sign in the street is built to this (game/sign.ts). */
   board(): Boarding {
-    const size = this.codeSize(), { text } = this.plan, s = this.slip, row = size * LINE
+    const size = this.codeSize(), { text } = this.plan, s = this.slip, row = size * LINE, high = text.y1 - text.y0, rows = this.rows(size)
     return {
-      x: text.x0, y: text.y0, wide: text.x1 - text.x0, size, row, left: size * FACE.left, letter: size * LETTER, rows: Math.max(1, Math.floor((text.y1 - text.y0) / row + 0.02)),
+      x: text.x0, y: text.y0, wide: text.x1 - text.x0, high, size, row, left: size * FACE.left, letter: size * LETTER, rows, top: this.big ? 0 : (high - rows * row) / 2,
       paper: s.hidden || s.classList.contains('away') ? null : { x: s.offsetLeft, y: s.offsetTop, wide: s.offsetWidth, high: s.offsetHeight },
     }
+  }
+  /** So many lines have their plank. The longest program of this floor fits, so nothing moves while somebody writes. */
+  private rows(size: number): number {
+    if (this.big) return Math.max(1, Math.floor((this.plan.text.y1 - this.plan.text.y0) / (size * LINE) + 0.02))
+    return Math.max(this.need.lines, this.editor?.code.split('\n').length ?? 1)
   }
   /** something about the board or the paper is different now */
   onBoard?: () => void
@@ -153,7 +161,7 @@ export class Stage {
   get lit(): boolean { return !!this.need.lamps }
   /** The board hangs there on the screen now (its four corners), so the letters and the order go along. */
   layOn(corners: readonly Spot[]): void {
-    const b = this.board(), m = lay({ x: b.x, y: b.y, wide: b.wide, high: b.rows * b.row }, corners)
+    const b = this.board(), m = lay({ x: b.x, y: b.y, wide: b.wide, high: b.high }, corners)
     if (m === this.laid) return
     this.laid = m
     for (const el of [this.code, this.slip, this.nights.el, this.wire.el]) { el.style.transformOrigin = m ? `${-el.offsetLeft}px ${-el.offsetTop}px` : ''; el.style.transform = m ?? '' }
@@ -167,11 +175,17 @@ export class Stage {
     return letters(this.plan, mine.length, Math.max(1, ...mine.map(l => l.length)))
   }
 
-  /** The code has more or longer lines than before. */
-  regrow(): void {
+  /** How big the letters are, and where the first line begins: as much wood over the program as under it. */
+  private paint(): void {
     const size = this.codeSize()
     this.el.style.setProperty('--code', `${size}px`)
-    this.flame.size = Math.max(26, size * 1.36)
+    if (!this.big) this.el.style.setProperty('--over', `${(this.plan.text.y1 - this.plan.text.y0 - this.rows(size) * size * LINE) / 2}px`)
+  }
+
+  /** The code has more or longer lines than before. */
+  regrow(): void {
+    this.paint()
+    this.flame.size = Math.max(26, this.codeSize() * 1.36)
     this.editor.view.requestMeasure()
     this.onBoard?.()
   }
@@ -313,9 +327,15 @@ export class Stage {
 
   /** Where Glim waits while you write: just left of the first line. */
   home(line = 1): { x: number; y: number } {
-    const text0 = this.editor.lineText(line), b = this.editor.box(line, text0.length - text0.trimStart().length)
+    const b = this.editor.box(line, 0, 1) ?? this.editor.box(line)
     const { text } = this.plan
-    return b ? { x: b.x0 - this.flame.size * BESIDE * 1.28, y: b.y1 - 2 } : { x: text.x0 + 40, y: text.y0 + 60 }
+    return b ? { x: b.x0 - this.flame.size * BESIDE, y: b.y1 - 2 } : { x: text.x0 + 40, y: text.y0 + 60 }
+  }
+
+  /** The lower beam of the sign: how far down it is, and the middle of the post at its left end. */
+  get beam(): { y: number; left: number } {
+    const { sign, text } = this.plan
+    return { y: sign.y1, left: (sign.x0 + text.x0) / 2 }
   }
 
   talkSize(): number {
