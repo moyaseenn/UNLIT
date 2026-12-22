@@ -6,20 +6,18 @@
  * It hangs from a hand the way anything hangs: its weight pulls it under the hand, so it stays behind when the hand sets off, swings through
  * when it stops, and the wind has it a little. Nobody animates that.
  */
-import { Group, Mesh, Vector2, Vector3, Vector4 } from 'three'
+import { Group, Vector2, Vector3, Vector4 } from 'three'
 import { BREEZE, gust } from '../physics/wind'
 import { haloMesh, type HaloMesh } from './extras'
 import { cord } from './fronts/tower/forms'
 import { lathe } from './fronts/tower/build'
 import type { Lamp } from './kit'
 import { Ring } from './life/flame-ring'
-import type { Shape } from './fronts/tower/shape'
-import { Make } from './make'
-import { Pen, Sink, wedges, type V3 } from './pen'
-import type { Piece, Rule } from './pieces'
+import type { V3 } from './pen'
+import type { Rule } from './pieces'
+import { clear, LIT, prop } from './prop'
 import { yawAt } from './strip'
 import type { World } from './world'
-import { ZONES } from '../render/shaders'
 
 /** A ship's anchor lantern stands 28 to 56 cm high. This one is 46 with its handle up. */
 const TALL = 0.46
@@ -58,8 +56,8 @@ export class HandLamp {
   /** What we last told the painter about a second lantern in the dark. When two play it belongs to the other lamplighter, and this one only glows. */
   private told = new Vector4(0, -999, 0, 0.01); private together = false; private ring = new Ring()
 
-  /** i: the place it belongs to */
-  constructor(private w: World, readonly i: number) {
+  /** i: the place it belongs to. size: how many times bigger than one you carry */
+  constructor(private w: World, readonly i: number, private size = 1) {
     const up = (y: number): number => y - TALL
     prop(w, this.group, 41, RULES, put => {
       put('tank', 'tin', lathe([[0.08, up(0)], [0.1, up(0.012)], [0.104, up(0.04)], [0.093, up(0.062)], [0.05, up(0.072)], [0.032, up(0.076)]], 14, 0, 0, 0, { capBottom: true }))
@@ -75,7 +73,8 @@ export class HandLamp {
     this.handle.position.y = up(HINGE)
     prop(w, this.handle, 47, RULES, put => put('handle', 'wire', cord(([[-0.118, 0], [-0.121, 0.08], [-0.092, 0.18], [-0.034, 0.25], [0, 0.26], [0.034, 0.25], [0.092, 0.18], [0.121, 0.08], [0.118, 0]] as const).map(([x, y]): V3 => [x, y, 0]), 0.0065, { sides: 6 })))
     this.group.add(this.lit, this.cold, this.handle); this.lit.visible = false; this.group.visible = false; w.scene.add(this.group)
-    this.halo = haloMesh([{ p: [0, 0, 0], zone: 99, size: GLOW, power: 1.5, tint: 0 }], w.ink.halo); this.halo.renderOrder = 5; this.halo.visible = false; w.scene.add(this.halo)
+    this.group.scale.setScalar(size)
+    this.halo = haloMesh([{ p: [0, 0, 0], zone: 99, size: GLOW * size, power: 1.5, tint: 0 }], w.ink.halo); this.halo.renderOrder = 5; this.halo.visible = false; w.scene.add(this.halo)
     this.lamp = { p: [0, 0, 0], r: 0, zone: LIT, s: w.lot(i).s }
   }
   get on(): boolean { return this.since !== null }
@@ -98,8 +97,8 @@ export class HandLamp {
     const list = this.w.places[this.i]?.notes.lamps, on = k > 0.01
     if (list && on !== this.burning) { this.burning = on; if (on) list.push(this.lamp); else { const n = list.indexOf(this.lamp); if (n >= 0) list.splice(n, 1) } }
     this.lit.visible = k > 0.2; this.cold.visible = !this.lit.visible; this.halo.visible = on
-    this.lamp.r = REACH * Math.sqrt(k); this.carry(on ? this.lamp.r : 0)
-    const h = this.halo.geometry.getAttribute('aH'); for (let q = 0; q < 4; q++) h.setXY(q, GLOW * Math.sqrt(k), 1.5 * Math.min(1, k)); h.needsUpdate = true
+    this.lamp.r = REACH * Math.sqrt(k * this.size); if (this.size === 1) this.carry(on ? this.lamp.r : 0) // the big one hangs over a street that is lit anyway
+    const h = this.halo.geometry.getAttribute('aH'); for (let q = 0; q < 4; q++) h.setXY(q, GLOW * this.size * Math.sqrt(k), 1.5 * Math.min(1, k)); h.needsUpdate = true
   }
 
   /** A street that is dark shows only what a carried lantern falls on. There is room for two of them: ours, and one more. While two play and stand together, both of theirs light the same stones, so this one gets the place. */
@@ -114,7 +113,7 @@ export class HandLamp {
   update(dt: number, hand: Vector3, s: number, rests = false, tight = false): void {
     this.group.visible = true
     const f = this.w.island.strip.frame(s), g = this.group
-    if (rests) { this.last = null; this.side = this.out = this.vs = this.vo = 0; g.position.set(hand.x, hand.y + TALL, hand.z) } else {
+    if (rests) { this.last = null; this.side = this.out = this.vs = this.vo = 0; g.position.set(hand.x, hand.y + TALL * this.size, hand.z) } else {
       this.hang(dt, hand, f, s, tight); g.position.copy(hand)
     }
     this.handle.rotation.x += ((rests ? 1.95 : 0) - this.handle.rotation.x) * Math.min(1, dt * (rests ? 9 : 30)) // let go of, it tips over
@@ -136,8 +135,8 @@ export class HandLamp {
     const pull = tight ? 0.3 : 1, slows = tight ? 5 : 0.9, along = -(this.a.x * f.tx + this.a.z * f.tz) * pull + wind, outward = (this.a.x * f.tz - this.a.z * f.tx) * pull, down = 9.81 + this.a.y * pull
     const n = Math.max(1, Math.ceil(dt / 0.006)), h = dt / n
     for (let k = 0; k < n; k++) {
-      this.vs += ((along * Math.cos(this.side) - down * Math.sin(this.side)) / HEAVY - slows * this.vs) * h; this.side += this.vs * h
-      this.vo += ((outward * Math.cos(this.out) - down * Math.sin(this.out)) / HEAVY - slows * this.vo) * h; this.out += this.vo * h
+      this.vs += ((along * Math.cos(this.side) - down * Math.sin(this.side)) / (HEAVY * this.size) - slows * this.vs) * h; this.side += this.vs * h
+      this.vo += ((outward * Math.cos(this.out) - down * Math.sin(this.out)) / (HEAVY * this.size) - slows * this.vo) * h; this.out += this.vo * h
     }
     this.side = Math.max(-1.2, Math.min(1.2, this.side)); this.out = Math.max(-0.8, Math.min(0.8, this.out))
   }
@@ -150,17 +149,3 @@ const DIMS = 1.8
 const soft = (x: number): number => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u) }
 /** Moves a place half a metre straight away from the eye: what's flat hangs behind a body then, and still in the same spot of the picture. */
 export function behind(p: Vector3, eye: Vector3): Vector3 { const far = Math.max(0.1, p.distanceTo(eye)); return p.sub(eye).multiplyScalar((far + 0.5) / far).add(eye) }
-
-// Painted pieces in a group of their own, for which it is never dark. The coding screen brings the same few lines in world/prop.ts; as soon as that is here, these go
-const LIT = ZONES - 1
-function prop(w: World, into: Group, seed: number, rules: Record<string, Rule>, draw: (put: (name: string, of: string, S: Shape) => void) => void): void {
-  const list: Piece[] = []; if (!w.paint) return
-  draw((name, of, S) => { list.push({ name, of, S }) })
-  const p = new Pen(new Sink()).free(0, 0, 0); p.zone = LIT; p.paint = new Sink(true); p.marks = new Sink(true); p.repaint = true
-  new Make(p, seed).pieces(list, rules)
-  for (const [sink, mat, order] of [[p.paint, w.paint.solid, 0], [p.marks, w.paint.marks, 3]] as const) {
-    const g = sink.count ? wedges(sink, 1, !order)[0] : undefined; if (!g) continue
-    const m = new Mesh(g, mat); m.renderOrder = order; m.frustumCulled = false; into.add(m)
-  }
-}
-function clear(g: Group): void { g.traverse(o => { if (o instanceof Mesh) o.geometry.dispose() }); g.clear() }

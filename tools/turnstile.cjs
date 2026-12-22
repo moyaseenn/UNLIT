@@ -52,6 +52,7 @@ process.on('exit', () => { for (const l of [...mine.keys()]) leave(l) })
 /** Waits right here, for programs that haven't started anything yet. */
 exports.wait = line => {
   if (landing()) return
+  process.env.VITEST_MAX_WORKERS ??= '3' // a test run takes three cores, not all of them
   if (mine.has(line)) return
   const t = ticket(line); let n = before(line, t); if (n) tell(line, n)
   while (n) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 400); n = before(line, t) }

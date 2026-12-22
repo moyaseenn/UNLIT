@@ -81,6 +81,6 @@ export class Feel {
     this.mine.move(kid, me, Math.abs(w.body.vx), dt, other ? [...faces, { ...other.at, face: 1.07 }] : faces, answer)
     if (other) this.theirs.move(other.kid, other.at, Math.abs(other.vx), dt, [...faces, me])
     // she looks at whoever talks to her
-    const says = this.g.guide.talk.on ?? near.find(f => f.pose === 'talk') ?? null; kid.reacts.listen(says ? mouth(says) : null)
+    const says = this.g.guide.talk.on ?? near.find(f => f.pose === 'talk') ?? null; kid.reacts.listen(w.shows ?? (says ? mouth(says) : null))
   }
 }

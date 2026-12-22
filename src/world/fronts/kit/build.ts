@@ -55,11 +55,20 @@ function plates(h: House, x0: number, x1: number, y0: (x: number) => number, y1:
 }
 /** The wall of the well itself, cut straight by whoever dug the room behind it: big crooked stones without mortar, no two alike, every row shifted against the one below, and the joints between them black. */
 function rock(h: House, x0: number, x1: number, lo: (x: number) => number, hi: (x: number) => number, z: number, c: string[]): void {
-  const r = h.r, tall = Math.max(...Array.from({ length: 9 }, (_, i) => { const x = mix(x0, x1, i / 8); return hi(x) - lo(x) })), rows = Math.max(1, Math.round(tall / 0.88)), wave = dice(h.id + 'rock' + x0 + tall), w0 = wave() * 9, line = (j: number, x: number): number => mix(lo(x), hi(x), j / rows) + (j > 0 && j < rows ? 0.13 * Math.sin(x * 1.1 + j * 2.4 + w0) + 0.05 * Math.sin(x * 3.1 + j * 5 + w0) : 0)
-  h.put(['soot plain', { ink: 0 }], cut([...Array.from({ length: 13 }, (_, i): V2 => { const x = mix(x0, x1, i / 12); return [x, lo(x)] }), ...Array.from({ length: 13 }, (_, i): V2 => { const x = mix(x1, x0, i / 12); return [x, hi(x)] })], z - 0.12, z - 0.09, 0), { name: 'joint' })
-  for (let j = 0; j < rows; j++) { const n = Math.max(2, Math.round((x1 - x0) / r.f(1.15, 1.6))), at = Array.from({ length: n + 1 }, (_, i) => (i === 0 ? [x0, x0] : i === n ? [x1, x1] : (() => { const x = mix(x0, x1, (i + (j % 2 ? 0.22 : -0.22)) / n) + r.s(0.12); return [x + r.s(0.1), x + r.s(0.1)] })()) as V2)
-    for (let i = 0; i < n; i++) { const [a, d] = at[i]!, [b, e] = at[i + 1]!, g = 0.022, P: V2[] = [[a + g, line(j, a) + g], [(a + b) / 2, line(j, (a + b) / 2) + g], [b - g, line(j, b) + g], [e - g, line(j + 1, e) - g], [(d + e) / 2, line(j + 1, (d + e) / 2) - g], [d + g, line(j + 1, d) - g]]; if (Math.min(P[5]![1] - P[0]![1], P[3]![1] - P[2]![1]) < 0.14) continue
-      h.put([`${c[(i * 2 + j * 3 + Math.floor(r() * 2)) % c.length]} stone`, { ink: 1.5, wear: 0.7, lines: 0.6 }], cut(P, z - 0.11, z + r.f(-0.05, 0.015), 0.045), { name: 'rock', crease: 38 }) } }
+  const r = h.r, tall = Math.max(...Array.from({ length: 17 }, (_, i) => { const x = mix(x0, x1, i / 16); return hi(x) - lo(x) })), rows = Math.max(1, Math.round(tall / 0.88)), w0 = dice(h.id + 'rock' + x0 + tall)() * 9, g = 0.022
+  /** the joint under row j. The first is the floor, the last one the edge of the wall, and in between they're as crooked as the stones they had */
+  const line = (j: number, x: number): number => (j >= rows ? hi(x) : lo(x) + (tall * j) / rows + (j ? 0.13 * Math.sin(x * 1.1 + j * 2.4 + w0) + 0.05 * Math.sin(x * 3.1 + j * 5 + w0) : 0))
+  const rim = Array.from({ length: 33 }, (_, i) => mix(x0, x1, i / 32)); h.put(['soot plain', { ink: 0 }], cut([...rim.map((x): V2 => [x, lo(x)]), ...rim.reverse().map((x): V2 => [x, hi(x)])], z - 0.12, z - 0.09, 0), { name: 'joint' })
+  for (let j = 0; j < rows; j++) {
+    const n = Math.max(2, Math.round((x1 - x0) / r.f(1.15, 1.6))), at = Array.from({ length: n + 1 }, (_, i): V2 => { if (i === 0 || i === n) return i ? [x1, x1] : [x0, x0]; const x = mix(x0, x1, (i + (j % 2 ? 0.22 : -0.22)) / n) + r.s(0.12); return [x + r.s(0.1), x + r.s(0.1)] })
+    for (let i = 0; i < n; i++) {
+      const [a, d] = at[i]!, [b, e] = at[i + 1]!, mat = c[(i * 2 + j * 3 + Math.floor(r() * 2)) % c.length], out = r.f(-0.05, 0.015)
+      // where the edge of a gable runs through a stone, somebody cut it along there
+      const over = [0, 0.25, 0.5, 0.75, 1].some(t => { const x = mix(d, e, t); return hi(x) < line(j + 1, x) }), m = over ? 9 : 2, low: V2[] = [], top: V2[] = []
+      for (let q = 0; q <= m; q++) { const xb = mix(a + g, b - g, q / m), xt = mix(d + g, e - g, q / m), yb = line(j, xb) + g, yt = Math.min(line(j + 1, xt), hi(xt)) - g; if (yt - yb < 0.09) continue; low.push([xb, yb]); top.unshift([xt, yt]) }
+      if (low.length > 1 && low[low.length - 1]![0] - low[0]![0] > 0.12) h.put([`${mat} stone`, { ink: 1.5, wear: 0.7, lines: 0.6 }], cut([...low, ...top], z - 0.11, z + out, over ? 0.025 : 0.045), { name: 'rock', crease: 38 })
+    }
+  }
 }
 /** One floor of wall, from x0 to x1, y0 to y1, front at z. */
 export function wall(h: House, w: Wall, x0: number, x1: number, y0: number | ((x: number) => number), y1: number | ((x: number) => number), z: number): void {
@@ -195,7 +204,7 @@ export function* build(id: string, name: string, d: Design, mirrored = false): G
   jetty(-5.1, 1.62, 3.48, z0, z1)
   const shop = d.shop ?? 'big'
   if (shop === 'big') { const a = -4.1, b = 0.75, y = 0.98, hh = 1.66, z = 0.03, n = 3; h.window((a + b) / 2, y, b - a, hh, { z, fat: 0.25, bars: 'none', lamp: false }); for (let i = 1; i < n; i++) { const x = mix(a, b, i / n); h.timber([x, y], [x + r.s(0.03), y + hh], { z: z + 0.11, w: 0.16, d: 0.12, ink: 1.3, n: 2, mat: pal.wood2 }) } h.timber([a, y + hh * 0.74], [b, y + hh * 0.74 + r.s(0.03)], { z: z + 0.1, w: 0.12, d: 0.1, ink: 1.2, n: 2, mat: pal.wood2 })
-    for (let i = 0; i < 3; i++) { const x = mix(a, b, (i + 0.5) / n), q = next()[0]; if (q) thing(q, x, y, (b - a) / n - 0.1, q === 'lamp' ? hh : hh * 0.78).forEach(([m, l], j) => h.put([`${m} plain`, { ink: 0 }], cut(l, z + 0.032, z + 0.038 + j * 0.002, 0), { name: 'thing' })) } }
+    for (let i = 0; i < 3; i++) { const x = mix(a, b, (i + 0.5) / n), q = next()[0]; if (q) thing(q, x, y, (b - a) / n - 0.1, q === 'lamp' ? hh : hh * 0.78, mirrored).forEach(([m, l], j) => h.put([`${m} plain`, { ink: 0 }], cut(l, z + 0.032, z + 0.038 + j * 0.002, 0), { name: 'thing' })) } }
   else if (shop === 'arches') for (let i = 0; i < 3; i++) h.window(-3.55 + i * 1.85, 0.95, 1.12, 1.78, { z: 0.02, kind: 'arch', fat: 0.23, inside: next(), lamp: false })
   else if (shop === 'two') for (let i = 0; i < 2; i++) h.window(-3.35 + i * 2.75, 1.0, 1.35, 1.5, { z: 0.02, fat: 0.24, inside: next(), shut: pal.trim, bars: 'cross', lamp: false })
   else if (shop === 'round') { h.window(-2.9, 0.78, 1.95, 1.95, { z: 0.02, kind: 'round', fat: 0.27, inside: next(), lamp: false }); h.window(-0.05, 1.15, 0.95, 1.3, { z: 0.02, kind: 'arch', fat: 0.2, inside: next(), lamp: false }) }
