@@ -41,8 +41,8 @@ const closed = (line: string): boolean => {
   return !/["']/.test(row) && count(/[([{]/g) === count(/[)\]}]/g)
 }
 const oneLine = (code: string): boolean => !code.includes('\n')
-/** The owner may thank you for one night's words ("Cloud Bay. How pretty that sounds."). Then that's the night the house shows, and else it's the first one. */
-const about = (spec: Spec): number => (/\bthat last one\b/i.test(spec.done) ? spec.task.checks.length - 1 : Math.max(0, spec.task.checks.findIndex(c => typeof c.want === 'string' && c.want.split('\n').some(l => l.length > 3 && spec.done.includes(l)))))
+/** The owner may thank you for one night's words ("Cloud Bay. How pretty that sounds.", "That last one. Say it again."). Then that's the night the house shows, and else it's the first one. */
+const about = (spec: Spec): number => /\bthat last one\b/i.test(spec.done) ? spec.task.checks.length - 1 : Math.max(0, spec.task.checks.findIndex(c => typeof c.want === 'string' && c.want.split('\n').some(l => l.length > 3 && spec.done.includes(l))))
 /** So long one of n nights is there to be read, in ms. Few of them get most of a second each, and many together never take much longer than those. */
 const each = (n: number): number => (n > 1 ? Math.max(330, Math.min(800, 3600 / n)) : 80)
 
@@ -532,13 +532,16 @@ export class Floor extends Desk {
   /** A night that comes out right: its answer flashes by and its window lights. */
   private async pass(report: RunReport, i: number, ms: number): Promise<void> {
     const { stage, host, spec } = this.s
-    this.s.lanterns(i)
+    // First the lanterns turn and say what tonight is, then the sign answers. Without a lantern there is nothing to wait for.
+    const lead = this.fast || !stage.wire.names.length ? 0 : Math.min(260, ms * 0.35)
+    this.s.lanterns(i, !lead)
+    if (lead) { await this.s.rest(lead, false); host.board.want(this.s.goal(i)) }
     this.show(report, i)
     if (spec.ride) host.hooks?.(spec.ride.ends[i]!, spec.ride.ends[i]!)
     stage.nights.put(i, 'pass')
     host.sound('pass', i)
     if (spec.queue) await this.serve(report, i, true)
-    await this.s.rest(this.fast ? 40 : spec.queue || spec.ride ? ms * 1.5 : ms, false)
+    await this.s.rest(this.fast ? 40 : (spec.queue || spec.ride ? ms * 1.5 : ms) - lead, false)
   }
 
   /** The next one in the queue gets what the program said, and has something to say when it's wrong. */

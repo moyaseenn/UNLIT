@@ -152,7 +152,7 @@ export const place: Place = {
       job: 'Think of a name for the boat and hang it up under `boat`. Then three lines: the `passenger`, the words `SAILS ON`, and the `boat`.',
       given: { passenger: 'who is sailing tonight' },
       opener: { kind: 'toy', code: 'cat = {{"MILO"|"MILO","PEPPER","SOX"}}\nprint(cat)\nprint("SLEEPS ON")\nprint(cat)', goal: 'SOX\nSLEEPS ON\nSOX', ask: 'Let SOX sleep on SOX.' },
-      tell: ['One lantern. Every line that says `cat` looks into it.', 'The name stands left of the `=`. Its value, what hangs there, stands right.'],
+      tell: ['It hangs up once. Every line that says `cat` looks there.', 'The name stands left of the `=`. Its value, what hangs there, stands right.'],
       scrap: {
         code: 'dog = "BISCUIT"\nprint(dog)',
         notes: ['Hang it up before you need it. That is the top line.', 'Left of the `=` the name, right of it the word in its quotes. Never the other way round.', 'boat = "___"\nprint(___)\nprint("___")\nprint(___)'],

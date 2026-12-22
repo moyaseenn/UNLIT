@@ -441,10 +441,10 @@ export class Scene {
   }
 
   /** Hang a night's lanterns and its dark answer. */
-  lanterns(i: number): void {
+  lanterns(i: number, sign = true): void {
     this.night = i
     this.hang(this.spec.task.checks[i])
-    this.host.board.want(this.goal(i))
+    if (sign) this.host.board.want(this.goal(i))
     this.stage.nights.now(i)
     if (this.spec.like) this.stage.like(this.like(i))
   }
