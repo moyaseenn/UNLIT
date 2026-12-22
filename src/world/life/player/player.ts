@@ -19,7 +19,7 @@ import { faceAt, show, type Mood } from '../face'
 import { AGAIN, handPaper, playerPaper } from './paper'
 import { ANKLE, B, BALL, BEHIND, BEND, bonesFor, bow, CAPE, COLUMNS, ELBOW, ENDS, HANDS, HEAD, HIP, KNEE, LINKS, NECK, playerShape, POLE, SHOULDER, THICK, TIP, WRIST, type Who } from './shape'
 
-export interface Move { /** metres a second along the street, and up */ v: number; vy: number; air: boolean; /** 1 looks to the right */ dir: number; /** 0..1 holds the lamp up */ raise?: number; /** on a rope, riding a line */ rope?: boolean; line?: boolean; /** how the street is turned here */ yaw?: number; /** the wind along the street, metres a second */ wind?: number; /** metres of free street ahead: with a gate or a wall in the way the stick is pulled in */ room?: number }
+export interface Move { /** metres a second along the street, and up */ v: number; vy: number; air: boolean; /** 1 looks to the right */ dir: number; /** 0..1 holds the lamp up */ raise?: number; /** on a rope, riding a line */ rope?: boolean; line?: boolean; /** how the street is turned here */ yaw?: number; /** the wind along the street, metres a second */ wind?: number; /** metres of free street ahead: with a gate or a wall in the way the stick is pulled in */ room?: number; /** how high the street is so many metres further along, on stairs the step one would stand on. Left out: they stand on something level */ ground?: (ahead: number) => number }
 
 const UPPER = SHOULDER[0] - ELBOW, FORE = ELBOW - WRIST, FAST = 6.5
 /** they stand and run a little turned towards us, so we see their face */
@@ -60,7 +60,7 @@ export class Player {
   private going = 0; private running = 0; private flying = 0; private up = 0; private climb = 0; private ride = 0; private loose = 0; private tuck = 0; private scared = 0
   private way = 0; private gait = new Gait(CHILD); private boots = [new Boot(this.gait, ANKLE, BALL), new Boot(this.gait, ANKLE, BALL)]; private room = HIP[0]; private lead = 0; private airTime = 0; private dir = 1; private turning = 9; private corner: { x: number; dir: number; outer: number } | null = null; private look = 0; /** which way the body turns, which comes a moment after dir when the stick has to go up first */ private sees = 1; /** the stick goes up and over to the other side right now */ private under = false; /** it lies on the shoulder */ private over = false; /** which way it points in the street, and the fist that carries it */ private stick: { way: V3; fist: V3 } = { way: [1, 0, 0], fist: [0, 0, 0] }; /** which hand carries the stick: 1 the left one, -1 the right one */ private hand = 1; /** how far the stick points past the way the body looks */ private beside = 0.4; private stuck = 0.12
   private round = new Spring(420, 37); private swung = new Spring(72, 9.2); private ran = 9; private lean = new Spring(170, 18); private low = new Spring(210, 17); private nod = new Spring(120, 12); private load = new Spring(150, 6.5); /** 0..1: the stick is held straight up beside the head, so the lantern hangs over it */ private aloft = new Spring(300, 31)
-  private gaze = new Spring(95, 17); private pitch = new Spring(95, 17); private seeing = 0; private glad = 0; private behind = false
+  private gaze = new Spring(95, 17); private pitch = new Spring(95, 17); private seeing = 0; private glad = 0; /** how much higher than the slope of the stairs they are, on their own steps */ private stair = 0; /** how high the hips can be, so that no leg on a step below is torn off it */ private held = 1; /** how much higher the street is where the lantern hangs */ private uphill = 0; private behind = false
   private tip: Hanging; private ends: Hanging[]; private cape: Hanging; private rope: Hanging; private capeRest: V3[]; private capeLies: [V3, V3, V3][]; private first = true
 
   constructor(ink: Ink, readonly who: Who = 'match') {
@@ -86,6 +86,11 @@ export class Player {
   update(dt: number, t: number, o: Move): void {
     this.clock = t; dt = Math.min(dt, 0.05) || 1e-3; const l = this.last, gait = this.gait, v = Math.abs(o.v), sp = clamp(v / FAST), match = this.who === 'match', ease = (a: number, b: number, k: number): number => a + (b - a) * Math.min(1, dt * k), hangs = !!(o.rope || o.line), air = o.air && !hangs, gain = clamp((o.v - l.v) / dt, -90, 90)
     // ---- what the body does as a whole
+    // on stairs each boot stands on its own step. The body goes with the lower of the two: up, it rises once the leg on the upper step has the weight, down, it sinks while the other boot reaches for the next step. Everywhere else they are as high as the world says
+    const level = this.group.position.y, ground = o.ground && !air && !hangs ? (x: number): number => o.ground!(x - this.way) : null
+    for (const b of this.boots) { b.ground = ground; b.way = Math.sign(o.dir || 1); if (!ground) b.stone = b.bears = level }
+    const stones = this.boots.map(b => b.stone - level), uneven = stones.some(q => Math.abs(q) > 0.01); this.stair = ease(this.stair, Math.min(...this.boots.map(b => b.bears)) - level, 16); const base = this.group.position.y = level + this.stair
+    this.uphill = ease(this.uphill, ground ? clamp(Math.max(ground(this.way + 0.6 * this.dir), ground(this.way + this.dir)) - base, 0, 0.6) : 0, 7)
     this.way += o.v * dt; this.going = ease(this.going, air || hangs ? 0 : soft(0.1, 0.7, v), 18); this.running = ease(this.running, gait.runs(v), l.v ? 9 : 60); this.flying = ease(this.flying, air ? 1 : 0, air ? 14 : 24); this.climb = ease(this.climb, o.rope ? 1 : 0, 12); this.ride = ease(this.ride, o.line ? 1 : 0, 12); this.up = ease(this.up, o.raise ?? 0, 10)
     if (Math.sign(o.dir || 1) !== this.dir) { // turning round in a run: the outer boot gets planted out ahead, the body sinks over it and is pushed back the other way
       this.dir = Math.sign(o.dir || 1); this.turning = 0; const was = Math.sign(l.v); if (Math.abs(l.v) > 2 && !air && !hangs && was !== this.dir) this.corner = { x: this.way + (was * l.v * l.v) / (2 * BRAKE), dir: was, outer: was > 0 ? 1 : 0 }; else this.under = true
@@ -116,14 +121,15 @@ export class Player {
     const inStreetXZ = (p: V3): V3 => [this.way + p[0] * cos - p[2] * sin, p[1], p[0] * sin + p[2] * cos], inBody = (p: V3): V3 => { const x = p[0] - this.way; return [x * cos + p[2] * sin, p[1], -x * sin + p[2] * cos] }
     this.boots.forEach((b, s) => {
       const z = s ? -1 : 1, c = this.corner
-      if (moves) b.go((this.phase + (s ? 0.5 : 0)) % 1, v, [this.way, 0, 0], [Math.sign(o.v), 0, 0], z * mix(0.062, 0.045, run), dt)
+      if (moves) b.go((this.phase + (s ? 0.5 : 0)) % 1, v, [this.way, base, 0], [Math.sign(o.v), 0, 0], z * mix(0.062, 0.045, run), dt)
       else if (air || hangs) b.lift(inStreetXZ([s ? -0.075 : 0.065, ANKLE, z * 0.092]))
       else if (c) b.step(c.outer === s ? [c.x + c.dir * 0.2, ANKLE, z * 0.12 * side] : [c.x - c.dir * 0.17, ANKLE, z * 0.1 * side], dt, true, c.outer === s ? 2.6 : 1.3)
       else b.step(inStreetXZ([side * z < 0 ? 0.075 : -0.07, ANKLE, z * 0.092]), dt, this.boots[1 - s]!.k >= 0.75) // the far boot stands a little ahead, under the weight of the lantern
     })
     // ---- the hips: as high as the standing legs let them
-    const away = this.boots.map(b => { const [x, y, z] = inBody(b.at); return gait.under(Math.hypot(x, z * 0.6), y) }); this.room = ease(this.room, Math.min(HIP[0], softMin(away[0]!, away[1]!)), 26)
-    const stand = Math.min(HIP[0] - 0.014 + 0.003 * breath, this.room), walk = gait.vault(this.phase, Math.min(v, 1.7)), fast = HIP[0] - 0.012 + mix(-0.012, -0.04, sp) + wave * mix(-0.008, 0.026, sp), high = mix(stand, mix(walk, fast, run), go) - crouch * 0.23 + this.flying * 0.01 - this.ride * 0.16 - r.low * (1 - 0.5 * go) + hop
+    const stands = (b: Boot): V3 => { const p = inBody(b.at); return [p[0], p[1] + b.stone - base, p[2]] }, away = this.boots.map(b => { const [x, y, z] = stands(b); return gait.under(Math.hypot(x, z * 0.6), y) }); this.room = ease(this.room, Math.min(HIP[0], softMin(away[0]!, away[1]!)), 26)
+    const stand = Math.min(HIP[0] - 0.014 + 0.003 * breath, this.room), walk = gait.vault(this.phase, Math.min(v, 1.7)), fast = HIP[0] - 0.012 + mix(-0.012, -0.04, sp) + wave * mix(-0.008, 0.026, sp), wants = mix(stand, mix(walk, fast, run), go) - crouch * 0.23 + this.flying * 0.01 - this.ride * 0.16 - r.low * (1 - 0.5 * go) + hop
+    const legs = uneven ? Math.min(...this.boots.map((b, i) => (b.nailed ? away[i]! : 1))) : 1; this.held = Math.min(legs, this.held + dt * 1.1); const high = uneven ? softMin(wants, this.held) : wants
     // the hip goes ahead with its leg, the shoulders go the other way. In a walk the free hip sinks, and the body goes over to the leg that stands
     const astray = go * (this.dir > 0 ? yaw : yaw - Math.PI), deg = astray * 57.3 * soft(1.4, 0.7, Math.abs(astray)) // the body is turned towards us, but legs and boots go along the street
     const step = this.phase * Math.PI * 2, twist = Math.cos(step) * go * mix(1, 0.6, crouch), over = Math.cos(step - 0.3 * Math.PI * 2) * go * (1 - run), aside = still * 0.012 * Math.sin(t * 0.35) + 0.016 * over
@@ -141,7 +147,7 @@ export class Player {
     // ---- the legs: from where each boot is to the knee that fits
     const solids: Solid[] = [], lifted = [0, 0], fall = soft(3, -7, o.vy)
     for (const s of [0, 1] as const) {
-      const z = s ? -1 : 1, hip = put(hips, [0, HIP[0], HIP[1] * z]), first = this.lead === s, b = inBody(this.boots[s]!.at); let foot: V3 = [b[0], b[1] + hop, this.boots[s]!.tip - Math.min(24, hop * 420)], out = b[2]
+      const z = s ? -1 : 1, hip = put(hips, [0, HIP[0], HIP[1] * z]), first = this.lead === s, b = stands(this.boots[s]!); let foot: V3 = [b[0], b[1] + hop, this.boots[s]!.tip - Math.min(24, hop * 420)], out = b[2]
       if (match && still > 0.9 && s === 1 && this.boots[0]!.k >= 1 && this.boots[1]!.k >= 1) { const m = moment(t, 8.5, 65), x = t - m.from - 1, k = soft(0, 0.35, x) * soft(1.9, 1.5, x); if (k > 0) { foot = mix3(foot, [-0.1, 0.2 + 0.035 * Math.sin(x * 19), -38], k); out = mix(out, 0.05, k) } } // the Match scratches one calf with the other boot
       if (this.flying > 0.01) { const a: V3 = match ? (first ? mix3([0.25, high - 0.25, 6], [0.13, high - 0.42, 8], fall) : mix3([-0.31, high - 0.33, -62], [-0.07, high - 0.4, -14], fall)) : first ? mix3([0.1, high - 0.33, -8], [0.12, high - 0.43, 12], fall) : mix3([-0.12, high - 0.32, -40], [-0.02, high - 0.42, -4], fall); foot = mix3(foot, a, this.flying); out = mix(out, z * 0.075, this.flying) }
       if (this.climb > 0.01) { const k = Math.sin(this.last.y * 5 + (s ? Math.PI : 0)); foot = mix3(foot, [0.1, high - 0.27 + 0.07 * k, -25], this.climb); out = mix(out, z * 0.035, this.climb) }
@@ -162,7 +168,7 @@ export class Player {
     if (aloft > 0.005) { const change = 1 - staff * staff; angle = mix(angle, 88, aloft); grip = mix3(grip, put(chest, [-0.03 - 0.2 * change, 1.05 - 0.1 * change, -0.26 * staff]), aloft); plan = mix(plan, 0, soft(0.65, 0.95, aloft)) } // beside the head, on the side away from us. While the body turns under it the stick stays where it is, behind the head, and goes from one hand into the other
     if (r.fear > 0.005) { angle += 13 * r.fear; grip = add(grip, aim(chest, [-0.045, 0.02, 0]), r.fear) }
     if (this.climb > 0.01) angle = mix(angle, 56, this.climb); if (this.ride > 0.01) { grip = mix3(grip, [0.25, high + 0.46, -0.02], this.ride); angle = mix(angle, 80, this.ride); plan = mix(plan, staff * 5, this.ride) } // riding, the end of the pole is hooked over the line, 1.8 m above the boots (move/body.ts), and we hang from it
-    if (!air && !hangs) { const least = Math.asin(clamp((0.72 - grip[1]) / POLE[1], -0.4, 0.9)) * 57.3; angle = least + Math.log(1 + Math.exp((angle - least) * 0.35)) / 0.35 } // its end never comes so low that the lantern would touch the street
+    if (!air && !hangs) { const least = Math.asin(clamp((0.72 + this.uphill - grip[1]) / POLE[1], -0.4, 0.9)) * 57.3; angle = least + Math.log(1 + Math.exp((angle - least) * 0.35)) / 0.35 } // its end never comes so low that the lantern would touch the street
     { // nobody whips a heavy stick round. On its way over the head it goes in one line, never faster than an arm can turn it, whatever was wanted in between
       const s = this.stick, a = angle / 57.3, c = yaw - plan / 57.3, want: V3 = [Math.cos(a) * Math.cos(c), Math.sin(a), Math.cos(a) * Math.sin(c)], far = Math.acos(clamp(s.way[0] * want[0] + s.way[1] * want[1] + s.way[2] * want[2], -1, 1)), most = dt * (aloft > 0.005 ? 9 : 17), part = this.first || far < most ? 1 : most / far
       if (part < 1) { const now = unit(mix3(s.way, want, part)), flat = Math.hypot(now[0], now[2]); angle = Math.atan2(now[1], flat) * 57.3; if (flat > 0.12) plan = (yaw - Math.atan2(now[2], now[0])) * 57.3; s.way = now } else s.way = want
@@ -190,7 +196,7 @@ export class Player {
     const inStreet = (b: Bone, p: V3): V3 => put(face, put(b, p)), firm = solids.map(q => ({ a: put(face, q.a), b: put(face, q.b), r: q.r })), tipRest = TIP[this.who].map(([c]): V3 => [c[0], c[1], 0]), calm = this.first || far; this.first = false
     const home = { tip: tipRest.map(p => inStreet(head, p)), cape: this.capeRest.map(p => inStreet(chest, p)), ends: ENDS[this.who].map(e => Array.from({ length: LINKS }, (_, j) => (j ? add(inStreet(bones[B.neck]!, e.from), [0, -j * e.link, 0]) : inStreet(bones[B.neck]!, e.from)))), lamp: inStreet(rod, [bow(POLE[1] - 0.03), POLE[1] - 0.03, 0]) }
     if (calm) { this.tip.calm(home.tip); this.cape.calm(home.cape); this.ends.forEach((e, i) => e.calm(home.ends[i]!)); this.rope.calm([home.lamp, add(home.lamp, [0, -HANG, 0])]) }
-    this.tip.move(dt, home.tip, airs, []); this.cape.move(dt, home.cape, airs, firm); this.ends.forEach((e, i) => e.move(dt, home.ends[i]!, airs, firm.slice(-4))); this.rope.move(dt, [home.lamp, add(home.lamp, [0, -HANG, 0])], { ...airs, wind: [blow * 0.6, 0, 0], floor: air || hangs ? undefined : 0.235 }, [])
+    this.tip.move(dt, home.tip, airs, []); this.cape.move(dt, home.cape, airs, firm); this.ends.forEach((e, i) => e.move(dt, home.ends[i]!, airs, firm.slice(-4))); this.rope.move(dt, [home.lamp, add(home.lamp, [0, -HANG, 0])], { ...airs, wind: [blow * 0.6, 0, 0], floor: air || hangs ? undefined : 0.235 + this.uphill }, [])
 
     // ---- from here to the street: one matrix for each bone
     this.group.rotation.set(0, o.yaw ?? 0, 0); this.group.updateMatrixWorld(true); const e = this.group.matrixWorld.elements, place: Bone = [e[0]!, e[4]!, e[8]!, e[12]!, e[1]!, e[5]!, e[9]!, e[13]!, e[2]!, e[6]!, e[10]!, e[14]!], body = chain(place, face), all: Bone[] = bones.map((b, i) => (i < B.lamp || (i >= B.face && i < B.end) ? chain(body, b) : b))
