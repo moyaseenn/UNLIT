@@ -1,43 +1,56 @@
 # What's next (the one plan)
 
-Rewritten Monday, December 21, 2026, 11:18 PM, after Mo's message 17, the last prompt. `docs/ASKS.md` has it word for word, `docs/pictures/mo/what-mo-wants.md` answers for Mo, `docs/STATE.md` says where we are, `docs/LOOK.md` is the list of everything we see. The plan before this one lies in `docs/old/NEXT-until-message-13.md`, and everything still open in it stands in part 3 here.
+Rewritten Monday, December 21, 2026, 11:22 PM, after Mo's messages 17 and 18. `docs/ASKS.md` has it word for word, `docs/pictures/mo/what-mo-wants.md` answers for Mo, `docs/STATE.md` says where we are, `docs/LOOK.md` is the list of everything we see. The plan before this one lies in `docs/old/NEXT-until-message-13.md`, and everything still open in it stands in parts 1 and 2 here.
 
 - `[ ]` not there · `[~]` built, or in the real game without a yes · `[x]` in the real game, and the helper who plays Mo said yes (`docs/pictures/mo/verdicts.md`). Nobody overrules that helper, and a maker never gives an `[x]`.
 - Something goes in as soon as it's clearly better than the old one and nothing is broken. One piece at a time, the game always opens.
 - Before anything is fixed: does it get replaced anyway? Then the work goes into the new one.
 - Everything gets looked up first (`docs/research/real/`), moves like the real thing, and looks like the Radio Tower.
 
-## 1 · Until 1 AM: a file that works, no matter what
-At 12:30 nothing goes in anymore, then we only check. Whatever isn't better by then stays old, Mo hears which, and the new one goes in right after 1 AM.
-- [ ] **Our girl** (people-c, hands and face people-a). Body, walk made on that body, hands that hold a heavy stick, lantern that swings, cloak that follows, paint. Exit: next to films of real people, picture by picture: walk, run, jump, land, stop, turn, no foot slides. Film for Mo at midnight.
-- [ ] **The coding screen at the Radio Tower** (street the sign, words the sizes, spots and bubbles). Exit: painted 3D sign, paper, clips, rope, answers; nothing covers the code, a face, a sign or the answer, nothing cut off, at 1093x520, 1366x768 and 1920x1080.
-- [ ] **The flame** (flame). Exit: out of her lantern, onto the sign, along the line it reads, back; somebody new says after one minute that it's the one who reads the code.
-- [ ] **Music and sounds** (sound). Exit: the ten effects measured right, every step, jump, key, wave and light on its picture, one-minute film with sound.
-- [~] **Playing together** (play). In since 10:59 PM. Exit: two windows of the packed file over the internet, tried by somebody who didn't make it, with typos, a dropped connection and old saves.
-- [ ] **The water** next to a film of a real harbor (engine). Exit: flows the same way, hits the wall, rocks the boats.
-- [ ] **The map** as the captain's table (tower). Exit: every key and click of the old chart still works, looks like the Radio Tower.
-- [~] **Every house plays**: 40 Saltwick, 36 Deepwick (four Git houses are on the bench), 19 Cogwick, 12 Foxwick, 32 Starwick, 18 Dawnwick. Exit: `tools/watch/houses.mjs` over all of them on the packed file, 12:30 to 1.
-- [ ] **1 AM**: the file, how to open it, how the other laptop opens it, which old things stayed.
+## 1 · The order (message 18, 11:17 PM: no clock, CS 65 first, CS 66 right behind it, 80 percent of the week)
 
-## 2 · After 1 AM, with three helpers (two make, one plays Mo): everything in message 17
-In this order. Two makers, so two of these at a time.
-1. [ ] Whatever from part 1 wasn't ready or got a no.
-2. [ ] **The second player**: same body, own look, told apart in one second, also in the dark.
-3. [ ] **Everybody in town on the new body**, the ones Mo meets first come first: own age, weight, speed, face, hands and job. They blink, breathe, look at the player, move their mouths. Everybody has a reason why they need their light, and something changes for them when it's on.
-4. [ ] **The painted sign on every other house**, with bubbles that point at a mouth, and something real that moves when a number in the code changes, guessed first.
-5. [ ] **The answers** as painted letters that swing in on the house and light up one by one.
-6. [ ] **Every house one big idea** you can see from far away, like the headphones on the tower (the rest of the Quay first, then Saltwick, then the other islands).
-7. [ ] **The Great Moths and the small moths up close**, no gray paper.
-8. [ ] The last five Java houses (generics, events, encoding, repository, files: what's missing stands in the note at 11:10 and 11:14 PM), lines that run past the edge in Mint, Timetable Hall, Tram Works, `ai-audit` and long programs over 16 lines.
-9. [ ] **docs/LOOK.md from the top**, all 87 and whatever gets added.
+### 1a · Characters: the bar is `docs/pictures/mo/pictures/THE-ONE-red-hood.jpg`
+- [ ] **The one with the red hood, perfect** (people-c). Fingers close around the stick, the lantern never covers the face, no hand through the cloak, no hard shadow across the face. Walk, run, jump, land, stop, turn, climb, carry something heavy, each next to a film of a real person, picture by picture. The whole body reacts (moth, light, somebody talking). Exit: `docs/research/real/runner.md`, films side by side, a yes.
+- [ ] **The second player**: same body, own look, told apart in one second, also in the dark.
+- [ ] **Everybody in town the same way** (people-a, hands and faces first): the old lady with the bun, then in the order Mo meets them, Saltwick, Deepwick, then the other islands. Own age, size, weight, speed, face, hair, clothes, hands, walk, reactions, job. A reason why they need their light, and something that changes for them when it's on. Exit: up close next to the red hood, just as good.
+- [ ] **Moths** (moths): small ones, swarm, Great Moths, look and flight like real ones.
+- [ ] **One picture with all the new characters together** for Mo.
 
-## 3 · Then the big message from 4 PM, all of it (the main thing)
-- [ ] **The beginner.** One helper who only knows what the game has shown them plays from the start. Every spot where they're lost or bored gets fixed. At the end they write a small program on their own. If they can't, the teaching gets fixed and somebody new tries. Exit: a new beginner writes it without help.
-- [ ] **CS 65 all the way**, then CS 67, AI and machine learning (they start January 25), then CS 66 and linear algebra. All that Drake teaches in each (`docs/curriculum/`), builds that keep getting bigger, a final weeks later from an empty file, and Comma, who only gets it when it's taught right by typing. Today there are 12 houses for AI and 18 for machine learning, and Mo said that's not enough.
-- [ ] **What comes back, and when** (`src/memory/`, `docs/paused/memory.md`). Today: 2, 5 and 12 days after a house is lit. Exit: it knows what each player has down, what's slipping and what gets mixed up, tested with simulated learners, and it says why in one sentence.
+### 1a+ · The first five minutes and the streets (from `mo`'s ten things, 11:25 PM)
+- [ ] **The first five minutes** (first). Who she is and why she's here, nobody runs past the lift, within three seconds after the moths took the light a player knows what to do, one clear next thing after every lit house, small words with their key, the title's five lamps. Exit: `mo` plays from the title without once standing still and not knowing what to do.
+- [ ] **Every street and house on Saltwick, then Deepwick, as good as the Radio Tower** (houses). No plain box with one window, every outline different, then the one big idea of each house (`docs/OBJECTS.md`). Exit: a yes per street, dark and lit, at 160 pixels wide and up close.
+
+### 1b · The coding screen and everything around it, on Saltwick and Deepwick
+- [ ] **The painted sign** (street), Radio Tower first, then every house there; paper, clips, rope, answers as painted letters.
+- [ ] **Sizes, spots, camera, bubbles** (words). Nothing covers the code, a face, a sign or the answer, nothing cut off at 1093x520, 1366x768, 1920x1080. "I always know where to look and what to do next."
+- [ ] **The flame** (flame) · [ ] **Music and sounds** (sound), one-minute film · [ ] **The water** (engine) · [ ] **The map** (tower).
+- [~] **Playing together** (play). In since 10:59 PM. Exit: tried like two people on two laptops, by somebody who didn't make it.
+- [ ] When a number in the code changes, something real moves, guessed first, in every house where it fits.
+- [ ] Then `docs/LOOK.md` from the top.
+
+### 1c · CS 65, Saltwick, perfected
+- [~] Every house plays: 40 of 40 have a lesson, 35 of 36 played from door to beacon by a script with real keys at 10:21 PM, the 36th (csv) fixed since, the 4 Git houses not yet. Exit: `tools/watch/houses.mjs` on the packed file, all lit.
+- [ ] **The beginner understands every step** and says where they're lost or bored (beginner finds, play fixes). Exit: a second, new beginner gets through without a new finding.
+- [ ] **A build at the end of every street**, from an empty file, bigger every time (`docs/curriculum/cs65.md`, sizes 20 to 290 lines; The Parrot Who Judges You is in `src/content/builds/quay.ts`).
+- [ ] **At the end they write a program on their own**, weeks later, never seen, no hints. Exit: the beginner does it.
+- [ ] The 32 houses of the map that aren't built (`docs/curriculum/cs65.md`, the bold ones first).
+
+### 1d · CS 66, Deepwick, perfected
+- [~] Every house plays: 36 of 40 in, 4 Git houses on the bench. Exit: the same script.
+- [ ] **Understood by somebody who only did Saltwick** (deep-one, deep-two, each reads the other's half as a beginner), then a real new beginner.
+- [ ] **A build at the end of every street** (`docs/curriculum/cs66.md`, 75 to 250 lines) and a program on their own at the end.
+- [ ] The 23 new houses of the map (cost gets its own street, hashing, sorting, trees).
+
+### 1e · What's left after that
+- [ ] The other four classes: the last five Java houses (generics, events, encoding, repository, files: what's missing stands in the note at 11:10 and 11:14 PM), then CS 67, AI, machine learning, linear algebra, as in `docs/curriculum/`.
+- [ ] Lines that run past the edge (Mint, Timetable Hall, Tram Works, `ai-audit`, programs over 16 lines): the new sign has to solve it.
+
+## 2 · Then the rest of the big message from 4 PM
+- [ ] **What comes back, and when** (`src/memory/`, `docs/paused/memory.md`). Today: 2, 5 and 12 days after a house is lit. Exit: it knows what each player has down, what's slipping and what gets mixed up, tested with simulated learners, and says why in one sentence.
+- [ ] **Comma**, who only gets it when it's taught right by typing (`docs/paused/comma.md`).
 - [ ] **Git and GitHub for real**, and one project on the own laptop, outside the game.
 - [ ] **The true stories and what no class makes time for**, played, not read.
-- [ ] The builds (`docs/paused/java.md`, The Parrot Who Judges You first), the 6,122 puzzles in more places than the gates, real Git photographs at the gate.
+- [ ] The 6,122 puzzles in more places than the gates, real Git photographs at the gate.
 - [ ] One wind on every rope, sign, lamp and cloth; every animal; smoke, fire, paper.
 - [ ] One file in Chromium, Firefox and WebKit, 1093x520 to 2560x1440, a weak laptop, a README for the other laptop.
 
@@ -69,4 +82,4 @@ How it sounds in a room, how it feels over weeks, and whether two real people lo
 7. **Restarting the Mac** when this run is over: its file watcher holds many gigabytes after 45 days.
 
 ## When it stops
-Done means: everything in message 17 and all six classes are in the real game, and two new helpers in a row, who only read Mo's page, play all of it and find nothing. At **85 percent of the week** (54 percent at 11:09 PM, it comes back Sunday, December 27, 11 AM) everything stops, gets saved, and Mo hears what's still open.
+Done means: everything in messages 17 and 18 is in the real game, CS 65 and CS 66 are perfected and the other four classes are there too, and two new helpers in a row, who only read Mo's page, play all of it and find nothing. Then one more look at everything. At **78 percent of the week** nobody starts anything new, at **80 percent** everybody stops, everything is saved, the game opens, and Mo hears what isn't done. Usage gets checked every half hour (54 percent at 11:09 PM, 56 at 11:26 PM; the week starts again Sunday, December 27, 11 AM).
