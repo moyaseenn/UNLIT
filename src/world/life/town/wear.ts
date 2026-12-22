@@ -50,6 +50,8 @@ export function wearOf(look: OwnerLook, seed: number, q: Features, c: { top: str
 }
 /** The ones we meet first, and what makes them themselves */
 export const OWN_WEAR: Record<string, Partial<Wear>> = {
+  // the crane's driver: a red cloth round her hair, so nothing gets into the winch
+  '65-variables': { hat: '#b8432f', band: 'bone' },
   // the ferry master: as round as a barrel in a sea-green uniform coat, two rows of brass buttons, and a cap to match
   '65-names': { cut: 'coat', hem: 0.36, flare: 1.1, deep: 0.03, folds: 6, trousers: '#2c4154', sleeve: 'plain', neck: 'collar', weave: 'plain', weave2: 'plain', buttons: 2, patch: false, shoe: 'boot', top: '#25666a', low: '#25666a', trim: 'mustard', wrap: 'bone', leather: 'wood', knob: '#e8b44a', hat: '#1f5560', band: 'mustard' },
   // the inspector: a long thin question mark in plum, buttoned up to the chin twice, a gold band round his hat and a green book full of no
