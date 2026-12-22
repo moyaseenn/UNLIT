@@ -49,6 +49,8 @@ class Boot { at: number[] = [0, ANKLE, 0, 0]; k = 1; private from: number[] = th
     this.at = [mix(this.from[0]!, this.to[0], s), mix(this.from[1]!, ANKLE, s) + up, mix(this.from[2]!, this.to[2], s), mix(this.from[3]!, 0, s) + 14 * Math.sin(this.k * Math.PI * 2 - Math.PI) * (1 - this.k)]
   } }
 const half = (a: V3, b: V3): V3 => unit(add(unit(a), unit(b)))
+/** a way in the street, as a bone sees it */
+const aimBack = (b: Bone, d: V3): V3 => [b[0] * d[0] + b[4] * d[1] + b[8] * d[2], b[1] * d[0] + b[5] * d[1] + b[9] * d[2], b[2] * d[0] + b[6] * d[1] + b[10] * d[2]]
 /** only how it is turned, without a place */
 const turned = (b: Bone): Bone => [b[0], b[1], b[2], 0, b[4], b[5], b[6], 0, b[8], b[9], b[10], 0]
 /** Between two bones that are turned very differently: mixed, then made straight again, so nothing gets thin on the way */
@@ -73,7 +75,7 @@ export class Player {
 
   constructor(ink: Ink, readonly who: Who = 'match') {
     const { flesh, cape, hands } = playerShape(who, playerPaper, handPaper), n = bonesFor(who), joints: V3[] = Array.from({ length: n }, () => [0, 0.7, 0])
-    joints[B.head] = joints[B.face] = HEAD; joints[B.neck] = [0, NECK, 0]; for (let i = 0; i < 4; i++) joints[B.tip + i] = [TIP[who][i]![0][0], TIP[who][i]![0][1], 0]; for (const s of [0, 1] as const) { const z = s ? -1 : 1; joints[B.thigh[s]] = [0, 0.45, HIP[1] * z]; joints[B.knee[s]] = [0, KNEE, HIP[1] * z]; joints[B.shin[s]] = [0, 0.2, HIP[1] * z]; joints[B.foot[s]] = [0.04, 0.06, HIP[1] * z]; joints[B.upper[s]] = [0, 0.73, SHOULDER[1] * z]; joints[B.elbow[s]] = [0, ELBOW, SHOULDER[1] * z]; joints[B.fore[s]] = [0, 0.57, SHOULDER[1] * z]; hands[s]!.forEach((j, i) => { joints[B.hand[s] + i] = j }) }
+    joints[B.head] = joints[B.face] = HEAD; joints[B.neck] = [0, NECK, 0]; for (let i = 0; i < 4; i++) joints[B.skirt + i] = [0, 0.5, i < 2 ? 0.07 : -0.07]; for (let i = 0; i < 4; i++) joints[B.tip + i] = [TIP[who][i]![0][0], TIP[who][i]![0][1], 0]; for (const s of [0, 1] as const) { const z = s ? -1 : 1; joints[B.thigh[s]] = [0, 0.45, HIP[1] * z]; joints[B.knee[s]] = [0, KNEE, HIP[1] * z]; joints[B.shin[s]] = [0, 0.2, HIP[1] * z]; joints[B.foot[s]] = [0.04, 0.06, HIP[1] * z]; joints[B.upper[s]] = [0, 0.73, SHOULDER[1] * z]; joints[B.elbow[s]] = [0, ELBOW, SHOULDER[1] * z]; joints[B.fore[s]] = [0, 0.57, SHOULDER[1] * z]; hands[s]!.forEach((j, i) => { joints[B.hand[s] + i] = j }) }
     joints[B.pole] = [0, 0.1, 0]; joints[B.rod] = [0, 0.7, 0]; joints[B.lamp] = [0, -0.35, 0.3]; ENDS[who].forEach((e, i) => { for (let j = 0; j < LINKS; j++) joints[B.end + i * LINKS + j] = add(e.from, [0, -j * e.link, 0]) })
     this.capeRest = cape.flat(); this.capeRest.forEach((p, i) => { joints[B.cape + i] = [p[0] * 0.8, p[1], p[2] * 0.8] }); this.capeLies = this.net(this.capeRest); this.round.x = TOWARDS_US
     this.body = new Body(ink, flesh.geometry(), { bones: n, number: NUMBER[who], sheet: sheetOf(who, [148, 48, 38]), again: AGAIN, black: BLACK, joints, faces: [B.face], dial: 0.2 }); this.group.add(this.body.mesh)
@@ -132,16 +134,17 @@ export class Player {
     const bones: Bone[] = Array.from({ length: bonesFor(this.who) }, () => chest); bones[B.hips] = hips; bones[B.waist] = waist; bones[B.neck] = chain(shift(neck), tilt(0.55), shift([-0.004, -NECK, 0])); bones[B.head] = bones[B.face] = head
 
     // ---- the legs: from where each boot is to the knee that fits
-    const solids: Solid[] = [], fall = soft(3, -7, o.vy)
+    const solids: Solid[] = [], lifted = [0, 0], fall = soft(3, -7, o.vy)
     for (const s of [0, 1] as const) {
       const z = s ? -1 : 1, hip = put(hips, [0, HIP[0], HIP[1] * z]), first = this.lead === s, b = inBody(feet[s]!); let foot: V3 = [b[0], b[1], feet[s]![3]!], out = b[2]
       if (match && still > 0.9 && s === 1 && this.boots[0]!.k >= 1 && this.boots[1]!.k >= 1) { const m = moment(t, 8.5, 65), x = t - m.from - 1, k = soft(0, 0.35, x) * soft(1.9, 1.5, x); if (k > 0) { foot = mix3(foot, [-0.1, 0.2 + 0.035 * Math.sin(x * 19), -38], k); out = mix(out, 0.05, k) } } // the Match scratches one calf with the other boot
       if (this.flying > 0.01) { const a: V3 = match ? (first ? mix3([0.25, high - 0.25, 6], [0.13, high - 0.42, 8], fall) : mix3([-0.31, high - 0.33, -62], [-0.07, high - 0.4, -14], fall)) : first ? mix3([0.1, high - 0.33, -8], [0.12, high - 0.43, 12], fall) : mix3([-0.12, high - 0.32, -40], [-0.02, high - 0.42, -4], fall); foot = mix3(foot, a, this.flying); out = mix(out, z * 0.075, this.flying) }
       if (this.climb > 0.01) { const k = Math.sin(this.last.y * 5 + (s ? Math.PI : 0)); foot = mix3(foot, [0.1, high - 0.27 + 0.07 * k, -25], this.climb); out = mix(out, z * 0.035, this.climb) }
       if (this.ride > 0.01) { foot = mix3(foot, [-0.16 - 0.05 * s + 0.03 * Math.sin(t * 5 + s), high - 0.41, -28], this.ride); out = mix(out, z * 0.05, this.ride) }
-      const goal: V3 = [foot[0], foot[1], out], toe = turn('z', foot[2]), ahead: V3 = [Math.cos(deg / 57.3), 0.12, z * (match ? 0.1 : 0.22) - Math.sin(deg / 57.3)], k = knee(hip, goal, THIGH, SHIN, ahead), ankle = add(k, unit(sub(goal, k)), SHIN), front: V3 = [ahead[0], 0, -Math.sin(deg / 57.3)], a = stick(hip, k, front), c = stick(k, ankle, front), mid = half(sub(hip, k), sub(k, ankle)), j = stick(k, sub(k, mid), front)
-      bones[B.thigh[s]] = chain(a, shift([0, -HIP[0], -HIP[1] * z])); bones[B.knee[s]] = chain(j, shift([0, -KNEE, -HIP[1] * z])); bones[B.shin[s]] = chain(c, shift([0, -KNEE, -HIP[1] * z])); bones[B.foot[s]] = chain(shift(ankle), turn('y', deg * 0.85 - z * mix(16, 4, go)), toe, shift([0, -ANKLE, -HIP[1] * z])); solids.push({ a: hip, b: k, r: 0.088 }, { a: k, b: ankle, r: 0.078 })
+      const goal: V3 = [foot[0], foot[1], out], toe = turn('z', foot[2]), ahead: V3 = [Math.cos(deg / 57.3), 0.12, z * (match ? 0.1 : 0.22) - Math.sin(deg / 57.3)], k = knee(hip, goal, THIGH, SHIN, ahead), ankle = add(k, unit(sub(goal, k)), SHIN), front: V3 = [ahead[0], 0, -Math.sin(deg / 57.3)], d = aimBack(hips, sub(k, hip)), swung = Math.atan2(d[0], -d[1]) * 57.3, a = stick(add(hip, [0, -0.052 * soft(15, 85, swung), 0]), k, front), c = stick(k, ankle, front), mid = half(sub(hip, k), sub(k, ankle)), j = stick(k, sub(k, mid), front)
+      bones[B.thigh[s]] = chain(a, shift([0, -HIP[0], -HIP[1] * z])); bones[B.knee[s]] = chain(j, shift([0, -KNEE, -HIP[1] * z])); bones[B.shin[s]] = chain(c, shift([0, -KNEE, -HIP[1] * z])); bones[B.foot[s]] = chain(shift(ankle), turn('y', deg * 0.85 - z * mix(16, 4, go)), toe, shift([0, -ANKLE, -HIP[1] * z])); ; lifted[s] = swung; solids.push({ a: hip, b: k, r: 0.088 }, { a: k, b: ankle, r: 0.078 })
     }
+    for (const s of [0, 1]) { const own = lifted[s]!, other = lifted[1 - s]!; [Math.max(0, own * 0.55, other * 0.4), Math.min(0, own * 0.75, other * 0.4)].forEach((by, i) => { bones[B.skirt + s * 2 + i] = chain(hips, shift([0, HIP[0], 0]), turn('z', by), shift([0, -HIP[0], 0])) }) } // the skirt of the coat lies over the thighs
 
     // ---- the stick. It's heavy: it is carried low and close, its end sinks whenever the body goes up, and every few seconds it gets hoisted again. In a turn it swings round low, so the lantern never passes a face
     const rest = moment(t, 6.5, 69), tired = (t - rest.from) / 6.5, sag = still * heavy * (-3.5 * tired + 9 * soft(0, 0.03, tired) * soft(0.11, 0.04, tired)), dip = (this.sweep = this.turning < 0.34 ? Math.sin((this.turning / 0.34) * Math.PI) ** 0.7 : 0), bend = clamp(this.load.to(0, dt), -24, 16)
@@ -175,7 +178,7 @@ export class Player {
     this.tip.move(dt, home.tip, airs, []); this.cape.move(dt, home.cape, airs, firm); this.ends.forEach((e, i) => e.move(dt, home.ends[i]!, airs, firm.slice(-4))); this.rope.move(dt, [home.lamp, add(home.lamp, [0, -HANG, 0])], { ...airs, wind: [blow * 0.6, 0, 0], floor: undefined }, [])
 
     // ---- from here to the street: one matrix for each bone
-    this.group.rotation.set(0, o.yaw ?? 0, 0); this.group.updateMatrixWorld(true); const e = this.group.matrixWorld.elements, place: Bone = [e[0]!, e[4]!, e[8]!, e[12]!, e[1]!, e[5]!, e[9]!, e[13]!, e[2]!, e[6]!, e[10]!, e[14]!], body = chain(place, face), all: Bone[] = bones.map((b, i) => (i < B.lamp || i === B.face ? chain(body, b) : b))
+    this.group.rotation.set(0, o.yaw ?? 0, 0); this.group.updateMatrixWorld(true); const e = this.group.matrixWorld.elements, place: Bone = [e[0]!, e[4]!, e[8]!, e[12]!, e[1]!, e[5]!, e[9]!, e[13]!, e[2]!, e[6]!, e[10]!, e[14]!], body = chain(place, face), all: Bone[] = bones.map((b, i) => (i < B.lamp || (i >= B.face && i < B.end) ? chain(body, b) : b))
     const axes = (b: Bone): [V3, V3, V3] => [[b[0], b[4], b[8]], [b[1], b[5], b[9]], [b[2], b[6], b[10]]], turnedHead = axes(chain(face, head)), q = this.tip.p
     TIP[this.who].forEach(([c], i) => { const was = unit(sub(i < 3 ? tipRest[i + 1]! : tipRest[i]!, i < 3 ? tipRest[i]! : tipRest[i - 1]!)), is = unit(sub(i < 3 ? q[i + 1]! : q[i]!, i < 3 ? q[i]! : q[i - 1]!)), z: V3 = [0, 0, 1], zNow = turnedHead[2], r = lie(z, was), n = lie(zNow, is); all[B.tip + i] = chain(place, from(r, [c[0], c[1], 0], n, q[i]!)) })
     this.ends.forEach((h, n) => { const link = ENDS[this.who][n]!, r = lie([0, 0, 1], [0, -1, 0]), across = turnedHead[2]; h.p.forEach((p, j) => { const d = unit(sub(h.p[Math.min(LINKS - 1, j + 1)]!, h.p[Math.max(0, j - 1)]!)); all[B.end + n * LINKS + j] = chain(place, from(r, add(link.from, [0, -j * link.link, 0]), lie(add([across[0] * 0.5, 1.3 * Math.abs(d[0]), 0.35], across, 1 - Math.abs(d[0]) * 0.8), d), p)) }) })
