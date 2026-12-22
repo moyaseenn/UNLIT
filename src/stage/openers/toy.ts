@@ -30,10 +30,10 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
     // Answers can overtake each other while a dial spins.
     if (mine < shown || s.signal.aborted) return
     shown = mine
-    const out = run.error ? '' : run.out.replace(/\n$/, '')
+    const out = run.error ? '' : run.out.trimEnd()
     host.board.got(out ? shapeOf(out, true) : null)
     if (run.error) s.glim('I cannot read that. Turn it on.', 'down')
-    if (mine === asked && !run.error && out === o.goal) done()
+    if (mine === asked && !run.error && out === o.goal.trimEnd()) done()
   }
   const turn = (d: number): void => {
     const next = Math.max(0, Math.min(dials[on]!.options.length - 1, at[on]! + d))
