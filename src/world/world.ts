@@ -416,6 +416,8 @@ export class World {
   }
   /** 0: the sign hangs there. 1: it's just above the close picture. From there it goes on up until no picture shows it any more */
   private hoist = { now: GONE, to: 1 }
+  /** The sign or the camera is on its way. */
+  get moving(): boolean { return this.since < this.length || (this.hoist.to ? !!this.easel && this.hoist.now < GONE : this.hoist.now > 0) }
   /** Bring the sign down in front of the camera, or haul it up again. */
   haul(up: boolean): void { this.hoist.to = up ? 1 : 0 }
   private rigging(dt: number): void {
