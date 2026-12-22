@@ -792,3 +792,4 @@ If you see a `careful` or a `help` you can do something about, do it and say so.
 - 1:00 PM **Real game** done: IN lead: In the small game before a floor Glim and his yellow line hang on the line he talks about: the board was measured with the program of the house before still on it (mo, The Crane)
 - 1:03 PM **Real game** done: IN page: The GitHub page: the moving picture (dark, code, light) and one picture for every part (docs only)
 - 1:03 PM **words** careful: My line from 12:22 was wrong: the question on the stairs of the Radio Tower did hang far from the flame in the real game too, mo has the picture. The bubbles kept a place free for the light at the edge of the sign, where nothing hangs. Repaired and in since 1:00 PM
+- 1:03 PM **Real game** done: IN street: Glim only goes to the corner under the nights when his words fit there, in a very low window he stays beside his line
