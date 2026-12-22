@@ -60,6 +60,7 @@ async function sail(g: Game): Promise<void> {
   const here = g.world.island.id as IslandId
   g.scene = true; g.push = {}
   const to = await (g.world.paint ? pickOnTable(g, here, id => streets(g, id)) : pick(g, here))
+  if (to) await g.expect(to.id, to.house ?? undefined)
   // onto the boat at the landing, or straight to a door further up
   if (to?.house) g.sail(to.id, to.house)
   else if (to) { g.sail(to.id); const w = g.world; w.put(w.lot(0).s0 - 3.2); w.body.face = 1 }

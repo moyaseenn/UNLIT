@@ -158,7 +158,9 @@ export class House {
       if (rise) for (let i = 0; i < 3; i++) this.put([`${mat} planks`, { ...WOOD, ink: 1.6 }], ring(FACE, x, sp, w / 2 - 0.02, w / 2 + g * 0.95, z - 0.04, z + 0.13 + r.s(0.012), -90 + i * 60 + 0.7, -30 + i * 60 - 0.7, 3, { bevel: 0.04, end: 0.01 }), { crease: 40, still, name: 'ring' })
       else this.stick([a - g * 0.95 + s, top + g * 0.42 + r.s(0.02), z - 0.04], [b + g * 0.95 + s, top + g * 0.42 + r.s(0.02), z - 0.04], g * 1.1, 0.27, { mat, ink: 1.6, still })
       if (o.bars !== 'none') {
-        this.stick([x + r.s(0.02), y, z + 0.06], [x + s, top - 0.02, z + 0.06], bar, 0.06, { mat, still })
+        // letters in a window get a pane each: nothing stands in front of one
+        if (o.inside?.includes('letters')) for (const k of [-1, 1]) this.stick([x + k * w * 0.158, y, z + 0.06], [x + k * w * 0.158, (rise ? sp + rise * 0.93 : top) - 0.02, z + 0.06], bar * 0.8, 0.06, { mat, still })
+        else this.stick([x + r.s(0.02), y, z + 0.06], [x + s, top - 0.02, z + 0.06], bar, 0.06, { mat, still })
         const rows = o.bars === 'grid' ? 2 : o.bars === 'tall' ? 0 : 1; for (let i = 1; i <= rows; i++) { const q = y + (rise ? (sp - y) * (i / rows) : (h * i) / (rows + 1)); this.stick([a, q + r.s(0.015), z + 0.065], [b, q + r.s(0.015), z + 0.065], bar, 0.06, { mat, still }) }
       }
       if (o.sill !== false) this.put([`${mat} planks`, { ...WOOD, ink: 1.6 }], plank([a - g * 1.15, y - 0.09, z - 0.04], [b + g * 1.15, y - 0.09 + r.s(0.02), z - 0.04], 0.19, 0.27, Z, { n: 1, m: 1, seed: `${this.id}s${this.n}`, edge: 0.035, chip: 0.04 }), { crease: 38, still, name: 'sill' })
@@ -179,18 +181,23 @@ export class House {
   door(o: { x?: number; w?: number; h?: number; kind?: 'arch' | 'square' | 'round' | 'half'; mat?: string; wood?: string; z?: number; steps?: number } = {}): this {
     const x = o.x ?? DOOR, w = o.w ?? 1.24, kind = o.kind ?? 'arch', h = o.h ?? 2.12, z = o.z ?? 0, mat = o.mat ?? this.pal.trim, wd = o.wood ?? this.pal.wood2 ?? this.pal.wood, r = this.r, g = 0.27, base = 0.16
     const a = x - w / 2, b = x + w / 2, rise = kind === 'arch' ? w / 2 : 0, sp = base + h - rise
+    // the little window in a door has bars and a frame, or it looks like a plate where something is missing. n: how many bars stand in it
+    const peep = (px: number, py: number, rx: number, ry: number, n: number) => { const bar = (x0: number, y0: number, x1: number, y1: number) => this.put([`${wd} board`, { wear: 0.7, lines: 0.3, ink: 0.9 }], cut([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z + 0.12, z + 0.16, 0.008), { name: 'bars' }), e = 0.022, f = 0.04
+      for (let i = 1; i <= n; i++) { const q = px - rx + (2 * rx * i) / (n + 1); bar(q - e, py - ry, q + e, py + ry) }
+      if (kind === 'square' || kind === 'half') { bar(px - rx - f, py + ry - 0.01, px + rx + f, py + ry + f); bar(px - rx - f, py - ry - f, px + rx + f, py - ry + 0.01); bar(px - rx - f, py - ry, px - rx + 0.01, py + ry); bar(px + rx - 0.01, py - ry, px + rx + f, py + ry) }
+      else { bar(px - rx, py - e, px + rx, py + e); this.put([`${wd} board`, { wear: 0.7, lines: 0.3, ink: 0.9 }], ring(FACE, px, py, rx - 0.01, rx + f, z + 0.12, z + 0.165, 0, 360, 14), { crease: 40, name: 'bars' }) } }
     if (kind === 'round') { const R = h / 2 + 0.04, cy = base + R - 0.02
       this.put(['soot plain', { ink: 0 }], cut(oval(x, cy, R, R, 24), z - 0.02, z + 0.02, 0), { name: 'thing' })
       for (let i = 0; i < 4; i++) { const xa = x - R * 0.93 + (i * R * 1.86) / 4 + 0.01, xb = x - R * 0.93 + ((i + 1) * R * 1.86) / 4 - 0.01, q = (t: number) => Math.sqrt(Math.max(0, 1 - ((t - x) / (R * 0.99)) ** 2)) * R * 0.99, ys = [xa, mix(xa, xb, 0.5), xb]; this.put([`${mat} board`, { wear: 0.8, lines: 0.4, ink: 1.1 }], cut([...ys.map((t): V2 => [t, cy - q(t)]), ...ys.reverse().map((t): V2 => [t, cy + q(t)])], z, z + 0.08 + r.f(0, 0.02), 0.02, 90), { crease: 38, name: 'leaf' }) }
       const a0 = r.f(10, 60); for (let i = 0; i < 5; i++) this.put([`${wd} planks`, { ...WOOD, ink: 1.9 }], ring(FACE, x, cy, R - 0.06, R + g, z - 0.05, z + 0.3 + r.s(0.02), a0 + i * 72 + 0.6, a0 + (i + 1) * 72 - 0.6, 5, { bevel: 0.055, end: 0.01 }), { crease: 40, name: 'ring' })
-      this.put([`${this.pal.glass ?? 'glass'} skin`, { lines: 0, ink: 1.2 }], cut(oval(x, cy + R * 0.38, R * 0.3, R * 0.3, 14), z + 0.08, z + 0.13, 0.01), { name: 'pane' })
+      this.put([`${this.pal.glass ?? 'glass'} skin`, { lines: 0, ink: 1.2 }], cut(oval(x, cy + R * 0.38, R * 0.3, R * 0.3, 14), z + 0.08, z + 0.13, 0.01), { name: 'pane' }); peep(x, cy + R * 0.38, R * 0.3, R * 0.3, 1)
       this.put(['brass metal', { wear: 0.3, ink: 1.3 }], bolt([x + R * 0.42, cy - 0.1, z + 0.12], Z, 0.09, 0.09, 10), { name: 'knob' })
     } else {
       this.put(['soot plain', { ink: 0 }], cut([[a, base], [b, base], [b, base + h], [a, base + h]], z - 0.04, z + 0.01, 0), { name: 'thing' })
       const n = 4, U = (t: number) => (rise ? sp + Math.sqrt(Math.max(0, 1 - ((t - x) / (w / 2)) ** 2)) * rise : base + h)
       for (let i = 0; i < n; i++) { const xa = a + (w * i) / n + 0.008, xb = a + (w * (i + 1)) / n - 0.008, m = (xa + xb) / 2; this.put([`${mat} board`, { wear: 0.9, lines: 0.4, ink: 1.1 }], cut([[xa, base + 0.03], [xb, base + 0.03], [xb, U(xb)], [m, U(m)], [xa, U(xa)]], z, z + 0.08 + r.f(0, 0.02), 0.018, 90), { crease: 38, name: 'leaf' }) }
       for (const q of [0.24, 0.72]) this.put(['iron metal', { wear: 0.4, lines: 0.4, ink: 1.1 }], loaf(FACE, [[a + 0.02, base + h * q - 0.05], [a + w * 0.62, base + h * q - 0.028], [a + w * 0.7, base + h * q], [a + w * 0.62, base + h * q + 0.028], [a + 0.02, base + h * q + 0.05]], z + 0.08, z + 0.125, 0.015, { steps: 1 }), { name: 'hinge' })
-      this.put([`${this.pal.glass ?? 'glass'} skin`, { lines: 0, ink: 1.2 }], cut(rise ? oval(x, sp + rise * 0.25, w * 0.2, w * 0.2, 12) : [[x - w * 0.27, base + h * 0.8], [x + w * 0.27, base + h * 0.8], [x + w * 0.27, base + h * 0.93], [x - w * 0.27, base + h * 0.93]], z + 0.08, z + 0.13, 0.01), { name: 'pane' })
+      this.put([`${this.pal.glass ?? 'glass'} skin`, { lines: 0, ink: 1.2 }], cut(rise ? oval(x, sp + rise * 0.25, w * 0.2, w * 0.2, 12) : [[x - w * 0.27, base + h * 0.8], [x + w * 0.27, base + h * 0.8], [x + w * 0.27, base + h * 0.93], [x - w * 0.27, base + h * 0.93]], z + 0.08, z + 0.13, 0.01), { name: 'pane' }); if (rise) peep(x, sp + rise * 0.25, w * 0.2, w * 0.2, 1); else peep(x, base + h * 0.865, w * 0.27, h * 0.065, 2)
       this.put(['brass metal', { wear: 0.3, ink: 1.3 }], bolt([b - 0.17, base + h * 0.46, z + 0.1], Z, 0.075, 0.08, 8), { name: 'knob' })
       if (kind === 'half') this.timber([a - 0.02, base + h * 0.5], [b + 0.02, base + h * 0.5], { z: z + 0.2, w: 0.15, d: 0.18, mat: wd, ink: 1.2, n: 1 })
       for (const k of [-1, 1]) this.timber([x + k * (w / 2 + g * 0.45), 0.02], [x + k * (w / 2 + g * 0.45), sp + (rise ? 0.05 : 0.04)], { z: z + 0.26, w: g, d: 0.34, mat: wd, ink: 1.8, n: 2 })
@@ -316,6 +323,7 @@ export const fix = (S: Shape, flip: boolean): Shape => { if (!flip) return S; co
 /** What stands behind a lit window, flat and dark, known by its outline alone. Every list is one closed outline drawn for a window one metre wide and high: x from its middle, y from its sill; soft ones are rounded off. A second one lies on top of the first in a lighter brown (an apron, a page). */
 const D = '#4f2412', L = '#8a4824', S1 = (q: V2[]): [string, V2[]] => [D, bendy(q, 3, true)], S2 = (q: V2[]): [string, V2[]] => [L, bendy(q, 3, true)], H1 = (q: V2[]): [string, V2[]] => [D, q], H2 = (q: V2[]): [string, V2[]] => [L, q]
 const box = (a: number, b: number, w: number, h: number): V2[] => [[a, b], [a + w, b], [a + w, b + h], [a, b + h]]
+const arcs = (x: number, y: number, rx: number, ry: number, from: number, to: number): V2[] => Array.from({ length: 13 }, (_, i): V2 => { const a = ((from + ((to - from) * i) / 12) * Math.PI) / 180; return [x + rx * Math.cos(a), y + ry * Math.sin(a)] })
 export const OUTLINES: Record<string, [string, V2[]][]> = {
   cat: [S1([[-0.2, 0], [0.14, 0], [0.2, 0.1], [0.15, 0.3], [0.1, 0.38], [0.15, 0.46], [0.15, 0.55], [0.13, 0.66], [0.07, 0.6], [0, 0.6], [-0.06, 0.67], [-0.09, 0.55], [-0.08, 0.46], [-0.05, 0.38], [-0.16, 0.24], [-0.21, 0.1]]), S1([[0.13, 0], [0.3, 0.01], [0.38, 0.08], [0.36, 0.17], [0.31, 0.15], [0.31, 0.09], [0.14, 0.06]])],
   /** a man with a flat cap and an apron, bent over his work */
@@ -334,7 +342,8 @@ export const OUTLINES: Record<string, [string, V2[]][]> = {
   globe: [S1(oval(0, 0.42, 0.23, 0.23, 12)), H1([[-0.17, 0], [0.17, 0], [0.13, 0.05], [0.03, 0.09], [0.03, 0.2], [-0.03, 0.2], [-0.03, 0.09], [-0.13, 0.05]]), S1([[-0.02, 0.68], [0.24, 0.56], [0.31, 0.36], [0.2, 0.16], [0.16, 0.2], [0.25, 0.37], [0.19, 0.53], [-0.02, 0.63]])],
   curtain: [['#8f3a22', bendy([[-0.5, 1], [-0.5, 0], [-0.4, 0], [-0.39, 0.34], [-0.33, 0.5], [-0.15, 0.78], [-0.06, 1]], 3, true)], ['#8f3a22', bendy([[0.5, 1], [0.5, 0], [0.4, 0], [0.39, 0.34], [0.33, 0.5], [0.15, 0.78], [0.06, 1]], 3, true)]],
   clock: [S1(oval(0, 0.62, 0.2, 0.2, 12)), H1([[-0.13, 0], [0.13, 0], [0.11, 0.46], [-0.11, 0.46]]), ['#d8a85a', oval(0, 0.62, 0.14, 0.14, 10)], H1([[-0.012, 0.62], [0.012, 0.62], [0.01, 0.73], [-0.01, 0.73]]), H1([[0, 0.61], [0.08, 0.6], [0.08, 0.62], [0, 0.635]])],
-  letters: [H1([[-0.44, 0.02], [-0.36, 0.02], [-0.34, 0.12], [-0.22, 0.12], [-0.2, 0.02], [-0.12, 0.02], [-0.24, 0.42], [-0.32, 0.42]]), H2(box(0, 0, 0.09, 0.4)), H2(box(0.09, 0.32, 0.18, 0.08)), H2(box(0.09, 0.17, 0.13, 0.07)), H1(box(0.34, 0, 0.09, 0.44))],
+/** three wooden letters on the sill, A B C, whole ones: half a word makes one ask what it means */
+  letters: [H1([[-0.455, 0], [-0.385, 0], [-0.363, 0.1], [-0.287, 0.1], [-0.265, 0], [-0.195, 0], [-0.287, 0.44], [-0.363, 0.44]]), ['#d8a85a', [[-0.35, 0.17], [-0.3, 0.17], [-0.325, 0.29]]], H2([[-0.12, 0], [0.04, 0], [0.1, 0.03], [0.12, 0.11], [0.105, 0.19], [0.07, 0.225], [0.1, 0.26], [0.11, 0.33], [0.09, 0.41], [0.03, 0.44], [-0.12, 0.44]]), ['#d8a85a', box(-0.05, 0.065, 0.09, 0.11)], ['#d8a85a', box(-0.05, 0.275, 0.08, 0.1)], H1([...arcs(0.33, 0.22, 0.13, 0.22, 52, 308), ...arcs(0.33, 0.22, 0.06, 0.145, 308, 52)])],
   hat: [S1([[-0.34, 0.34], [-0.2, 0.32], [-0.16, 0.52], [0, 0.57], [0.16, 0.52], [0.2, 0.32], [0.34, 0.34], [0.3, 0.27], [0, 0.23], [-0.3, 0.27]]), H1([[-0.02, 0], [0.02, 0], [0.02, 0.24], [-0.02, 0.24]]), H1([[-0.14, 0], [0.14, 0], [0.12, 0.04], [-0.12, 0.04]])],
   cups: [S1([[-0.42, 0.02], [-0.18, 0.02], [-0.14, 0.22], [-0.46, 0.22]]), S1([[-0.02, 0.02], [0.22, 0.02], [0.26, 0.22], [-0.06, 0.22]]), H1(box(-0.5, 0.42, 1, 0.04)), S1([[-0.3, 0.46], [-0.1, 0.46], [-0.06, 0.63], [-0.34, 0.63]]), S1([[0.12, 0.46], [0.36, 0.46], [0.42, 0.58], [0.34, 0.7], [0.14, 0.7], [0.08, 0.58]])],
   gears: [S1(oval(-0.16, 0.36, 0.22, 0.22, 9)), S1(oval(0.2, 0.6, 0.15, 0.15, 7)), H1(box(-0.03, 0, 0.05, 0.3)), ['#d8a85a', oval(-0.16, 0.36, 0.08, 0.08, 8)], ['#d8a85a', oval(0.2, 0.6, 0.05, 0.05, 8)]],

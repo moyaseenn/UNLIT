@@ -11,8 +11,8 @@
 import type { Rect } from './plan'
 
 export interface Spot { x: number; y: number }
-/** Something nobody's words may cover. front: it hangs nearer to us than the paper, so a tail may pass behind it */
-export interface Keep extends Rect { front?: boolean }
+/** Something nobody's words may cover. front: it hangs nearer to us than the paper, so a tail may pass behind it. area: room that something will need, so no paper lies there, and a tail may go through */
+export interface Keep extends Rect { front?: boolean; area?: boolean }
 /**
  * Whose words they are: the middle of their mouth. looks: how much they look to the right on the page, -1 to 1, and 0 means at us.
  * head: the round of their face. The tongue ends on its edge, or `far` dots from the mouth where the edge is further away, and never nearer than `near`.
@@ -32,6 +32,8 @@ export interface Room {
   letter: number
   /** where it was for the last sentence: words that jump about are hard to read */
   was?: Spot | null
+  /** the side its tongue leaves it on right now. To hang it round the other way it has to roll up first, so that has to be worth it */
+  side?: Side | null
 }
 
 export type Side = 'left' | 'right' | 'up' | 'down'
@@ -86,6 +88,9 @@ export function along(t: Tongue, q: number): Spot {
   return { x: t.tip.x * (a + b) + t.way.x * far * b + (t.root.x + o.x * far) * c + t.root.x * d, y: t.tip.y * (a + b) + t.way.y * far * b + (t.root.y + o.y * far) * c + t.root.y * d }
 }
 
+/** Half as wide as the tongue is here, in letters: a point at the mouth, wider and wider towards the paper, and it flares out where it grows from it (painted like this in scrap.ts). */
+const thick = (q: number): number => 0.6 * (q ** 1.15 + 0.8 * Math.max(0, (q - 0.66) / 0.34) ** 2.2)
+
 /** What a place costs, less is better. hit: how much of something that is never covered it would cover, in dots. limit: it stops counting when it costs more than that. */
 export function price(b: Rect, r: Room, limit = Infinity): { cost: number; hit: number; bend: number } {
   const { mouth: m, letter } = r, w = b.x1 - b.x0, h = b.y1 - b.y0, size = w * h, looks = m.looks ?? 0
@@ -96,6 +101,7 @@ export function price(b: Rect, r: Room, limit = Infinity): { cost: number; hit: 
   if (b.y0 > m.y) cost += 24 // words come out of a mouth and go up
   cost += Math.abs(Math.log(w / h / 3.4)) * 7
   if (r.was) cost += (Math.hypot(b.x0 - r.was.x, b.y0 - r.was.y) / letter) * 0.6
+  if (r.side && sideOf(b, m, letter) !== r.side) cost += 60
   if (cost >= limit) return { cost, hit, bend: BENDS[0] }
   for (const k of r.keep) { const near = over(b, grown(k, letter * 0.75)); if (near) { hit += over(b, k); cost += (near / size) * 2200 } } // some air round everything
   if (hit) cost += 1e5 + (hit / size) * 1e5
@@ -106,8 +112,8 @@ export function price(b: Rect, r: Room, limit = Infinity): { cost: number; hit: 
   for (const k of BENDS) {
     const t = tongue(b, m, letter, undefined, k); let more = (k - BENDS[0]) * 6
     for (let i = 1; i < 12; i++) {
-      const p = along(t, i / 12), half = (letter * 0.55 * i) / 12 // it gets wider towards the paper
-      for (const q of r.keep) if (p.x > q.x0 - half && p.x < q.x1 + half && p.y > q.y0 - half && p.y < q.y1 + half && !inside(t.tip, q)) { more += q.front ? 4 : 60; break }
+      const p = along(t, i / 12), half = letter * thick(i / 12)
+      for (const q of r.keep) if (!q.area && p.x > q.x0 - half && p.x < q.x1 + half && p.y > q.y0 - half && p.y < q.y1 + half && !inside(t.tip, q)) { more += q.front ? 4 : 60; break }
       if (h2 && i > 1 && Math.hypot(p.x - h2.x, p.y - h2.y) < h2.r * 1.12) more += 40
     }
     if (more < least) { least = more; bend = k }
