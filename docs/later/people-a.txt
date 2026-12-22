@@ -1,0 +1,22 @@
+People A, what's left for the people in the street. Newest state: Tuesday, December 22, about 7 AM.
+
+In this order:
+- The one picture Mo asked for: all the new characters together, next to the girl with the red hood.
+- How they react with something in their hands (a tray, two cans, a basket, a net), picture by picture. It's built and in the game, but I've only looked at people with empty hands.
+- Going from one way of standing to the next, picture by picture. The hands come out beside the body first, so they shouldn't go through a belly. Not looked at yet.
+- Tomasz lifts his cap: thumb under the edge, fingers in front of it. Changed after mo's verdict, not looked at from close by yet.
+- Coats and skirts over a raised knee when people run or sit down. Fine while they climb, not looked at in the street.
+- The other four islands: walk down every street once and look at everybody the way mo does. So far only Saltwick had that.
+- Owners on the upper floors of those islands: the way up works everywhere (way and goUp), but I've only watched it at the first ten houses.
+- Who limps, and tools of their trade in their hands.
+- Something small that changes for each of them when their light is on.
+- The old paper birds on some shoulders are still flat.
+
+Small things that aren't mine:
+- When somebody bends down to put their lamp on the ground and starts to talk in that moment, the paper of the bubble opens over their forehead for two or three pictures (talk.ts).
+- The key over her head covers the name of the Radio Tower while she stands at its door (guide.ts, hint.ts).
+
+Films and tests for this, outside of git, in ~/Developer/unlit-try/shots/people-a:
+- allups.mjs: every owner of the ten goes up to every floor in one page. Two minutes. It says who doesn't arrive and who jumps.
+- ups.mjs: one way up as a sheet of pictures, from close by or with the game's own camera (house:floor:g).
+- two.mjs: two real players at the Radio Tower.

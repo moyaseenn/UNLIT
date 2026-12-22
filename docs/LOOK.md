@@ -36,23 +36,25 @@ Mo, 2:43 AM: "Then find everything else in the game that's still flat like that,
 - [ ] The old chart on the page, which only comes when the painted table can't be drawn. **tower**, `chart.css`, `ferry.css`
 - [ ] Smoke over every chimney: gray stones with a black line. **tower**, `src/world`
 
+The pictures named behind a line are in `docs/pictures/mo/verdicts`. `[x]` comes when the helper who plays Mo has done all four looks.
+
 ## Before the game starts
 - [ ] The tab's little picture and its title
 - [ ] The first picture while the file loads, and how long it stays
 - [ ] The box that says the laptop can't show the game (`index.html` #sorry)
-- [ ] The title: UNLIT in the sky, its five letters lit, unlit and flickering (`src/world/title.ts`)
+- [~] The title: UNLIT in the sky, its five letters lit, unlit and flickering (`src/world/title.ts`) · `0451-new-title-wow-yes.jpg`
 - [ ] Who's playing: picking a player, a new player, two players on one laptop
 - [ ] The tailor: name, cloak, hat, lantern colour (`src/play/wardrobe.ts`)
 
 ## Letters
-- [ ] Unlit Voice, what people say, at every size
-- [ ] Unlit Sign, signs and big words in the world
-- [ ] Unlit Hand, scraps, notes and slips
-- [ ] Unlit Code, the code itself, plain enough to read for hours
+- [~] Unlit Voice, what people say, at every size · `0624-the-baby-waved-wow-yes.jpg`
+- [~] Unlit Sign, signs and big words in the world · `0606-whole-tower-lit-wow-yes.jpg`
+- [~] Unlit Hand, scraps, notes and slips · `0718-forgot-order-with-the-lamplighters-note-yes.jpg`
+- [~] Unlit Code, the code itself, plain enough to read for hours · `0720-one-sock-program-reads-great-yes.jpg`
 - [ ] The number and maths signs, matrices and vectors on paper
 
 ## Buttons and small things
-- [ ] The keycaps that show what to press (`src/game/hint.ts`)
+- [~] The keycaps that show what to press (`src/game/hint.ts`) · `0609-ferry-office-door-yes.jpg`
 - [ ] A button at rest, pointed at, pressed, switched off, and picked with the keyboard
 - [ ] The mouse pointer, and the pointer over something you can use
 - [ ] Every icon: sound, music, full screen, settings, map, book, bag, friend, close, back, run, stop, step, undo, copy, help, warning, saved
@@ -63,7 +65,7 @@ Mo, 2:43 AM: "Then find everything else in the game that's still flat like that,
 ## Menus
 - [ ] Pause
 - [ ] Settings: text size, movement, sound, music, quality, keys
-- [ ] The map: one island, all six, what's lit, what's going dim
+- [~] The map: one island, all six, what's lit, what's going dim · `0126-map-two-streets-lit.jpg`
 - [ ] The Mothbook: every moth, caught and not yet
 - [ ] The word book: every word of code and maths you've met
 - [ ] The bag and the shop: coins, wares, what you wear
@@ -73,35 +75,35 @@ Mo, 2:43 AM: "Then find everything else in the game that's still flat like that,
 - [ ] Every question the game asks ("Leave without saving?")
 
 ## The code screen (`src/stage/`)
-- [ ] The writing: colours of every kind of word, the line you're on, the text mark, picked text, brackets that belong together
-- [ ] The gap you type into, empty and filled
-- [ ] A line that is wrong, and the moth that sits on it
-- [ ] The board with the answer, dim, lit, wrong, solid
-- [ ] The order slip on its rope, and its clips
-- [ ] The nights: the column of windows, waiting, right, wrong
-- [ ] The question board, and the lanterns that hold the values
-- [ ] The trace: how a program is played back, line by line
-- [ ] The dials and the pick-from-the-line openers, the toys
-- [ ] The scraps from N.
+- [~] The writing: colours of every kind of word, the line you're on, the text mark, picked text, brackets that belong together · `0720-one-sock-program-reads-great-yes.jpg`
+- [~] The gap you type into, empty and filled · `0615-now-boarding-order-wow-yes.jpg`
+- [~] A line that is wrong, and the moth that sits on it · `0536-moth-at-the-wrong-line-yes.jpg`
+- [~] The board with the answer, dim, lit, wrong, solid · `0553-small-sign-same-size-spaces-are-boards-yes.jpg`
+- [~] The order slip on its rope, and its clips · `0551-order-with-a-little-sign-yes.jpg`
+- [~] The nights: the column of windows, waiting, right, wrong · `0641-think-of-a-name-order-yes-nights-too-dim.jpg`
+- [~] The question board, and the lanterns that hold the values · `0640-sox-sleeps-on-sox-wow-yes.jpg`
+- [~] The trace: how a program is played back, line by line · `0532-carry-the-flame-to-the-next-line-yes.jpg`
+- [~] The dials and the pick-from-the-line openers, the toys · `0548-roller-makes-a-new-row-wow-yes.jpg`
+- [~] The scraps from N. · `0718-forgot-order-with-the-lamplighters-note-yes.jpg`
 - [ ] The word cloud when you ask about a word
 - [ ] What the program printed, and a long printout
 - [ ] An empty file, and a big program over several files
 - [ ] Git: the photographs, the branches, the two painters on one wall
 - [ ] Java's extra parts, tables, grids, trees, plots, matrices
 - [ ] Paper and pencil for maths by hand
-- [ ] Speech bubbles, the owner's and Glim's
+- [~] Speech bubbles, the owner's and Glim's · `0429-new-bubble-at-the-mouth-yes.jpg`
 - [ ] All of it on a small screen (1093 x 520) and a big one (2560 x 1440)
 
 ## The world
 - [ ] The sky: colours, bands, clouds, stars, at every hour, on all six islands (`src/world/sky.ts`)
-- [ ] The moon, and its road on the water
-- [ ] The water: calm, near the quay, with lamps in it, under a bridge
+- [~] The moon, and its road on the water · `0556-title-with-my-whole-tower-lit-wow-yes.jpg`
+- [~] The water: calm, near the quay, with lamps in it, under a bridge · `0010-water-boats.jpg`
 - [ ] Far hills, far towns, far ships
 - [ ] The street: paving, steps, kerb, gutter, puddles, the wall below it
 - [ ] Railings, gates, bridges, stairs, ropes, lines, nets
 - [ ] Houses in the row behind
 - [ ] Every building you can enter, one line each in `docs/TOWN.md` (166 today), lit and dark
-- [ ] The ledges and letters you climb: lit, dark, wrong, crumbling
+- [~] The ledges and letters you climb: lit, dark, wrong, crumbling · `0653-jump-on-the-letters-then-up-here-wow-yes.jpg`
 - [ ] Roofs, perches, beacons and their light
 - [ ] Doors and windows, open and closed, with somebody inside
 - [ ] Signs, name boards, arrows, posters, painted walls
@@ -113,28 +115,28 @@ Mo, 2:43 AM: "Then find everything else in the game that's still flat like that,
 - [ ] Each island as a whole: Saltwick, Deepwick, Cogwick, Foxwick, Starwick, Dawnwick
 
 ## Who lives there
-- [ ] The lamplighter, both players, from behind, running, falling, reading, asleep
-- [ ] Glim, the flame, all moods
+- [~] The lamplighter, both players, from behind, running, falling, reading, asleep · `0659-her-jump-has-weight-wow-yes.jpg`
+- [~] Glim, the flame, all moods · `0331-glim-goes-home-yes.jpg`
 - [ ] The owners, 166 today, close up and from afar
-- [ ] The people in the street, children and old people
+- [~] The people in the street, children and old people · `0240-lady-walks-heel-first.jpg`
 - [ ] Florin, the donkey called Main, the pupil, the tailor, N.
 - [ ] The people from the true stories
 - [ ] Cats, gulls, fish, foxes, bees and every other animal
-- [ ] Street moths, every species, small, on the code, and in the book
+- [~] Street moths, every species, small, on the code, and in the book · `0018-small-moths.jpg`
 - [ ] The Great Moths, 25 today, asleep, awake, beaten
 
 ## Things that move past
-- [ ] The swarm, and the letters it steals (`src/world/swarm.ts`)
+- [~] The swarm, and the letters it steals (`src/world/swarm.ts`) · `0105-swarm-gold-wings.jpg`
 - [ ] Dust, sparks, splashes, smoke, steam, rain, snow, leaves, confetti
-- [ ] Light spreading over a building, and light being taken away
+- [~] Light spreading over a building, and light being taken away · `0314-lights-go-out-yes.jpg`
 - [ ] How one screen turns into the next
-- [ ] The other player, near and as a light far away
+- [~] The other player, near and as a light far away · `0056-together-both-words.jpg`
 
 ## Moments
-- [ ] The night the moths come
-- [ ] The first word
-- [ ] A house finished, a street finished, a Great Moth beaten, an island lit
-- [ ] The ferry between islands
+- [~] The night the moths come · `0105-swarm-gold-wings.jpg`
+- [~] The first word · `0319-first-word-yes.jpg`
+- [~] A house finished, a street finished, a Great Moth beaten, an island lit · `0606-whole-tower-lit-wow-yes.jpg`
+- [~] The ferry between islands · `0134-ferry-deepwick.jpg`
 - [ ] A final weeks later, and the pupil who finally gets it
 - [ ] Every true story, as a scene
 - [ ] The last night, and what comes after it

@@ -22,13 +22,15 @@ import { shadeMat, shades, sheet, type Point, type Shade } from './sheet'
 import { spell, type Letter, type Stroke } from './spell'
 import type { World } from './world'
 
-const HIGH = 12.4, HELD = 2.3, CM = 0.127, G = 981 * CM
+export const CM = 0.127
+const HIGH = 12.4, HELD = 2.3, G = 981 * CM
 /** how high a paper is, how big its letters are, how much room they have on both sides, how far two papers hang apart, and how thick they are */
 const TALL = 1.78, TYPE = 0.7, SIDE = 0.62, APART = 0.8, THICK = 0.03
 /** where the rope hangs in the middle, how much lower that is than at the posts, and how much of that is its own weight: the papers pull down the rest */
 const ROPE = -3.72, SAG = 0.56, OWN = 0.2
 /** the rope is made of pieces of this length: four full turns of its three strands, so the pattern runs on from one to the next */
-const TURN = 0.34, PIECE = TURN * 4, R = 0.5 * CM
+export const TURN = 0.34
+const PIECE = TURN * 4, R = 0.5 * CM
 /** How a sheet of thick paper moves: as a pendulum it takes .73 s to and fro (its own weight and the air it has to push along), it twists a little faster, and it's stiff, so it bends fast and little. Each one: how fast (radians a second), and how soon it comes to rest */
 const SWING = [8.6, 0.13], TWIST = [11.5, 0.15], BEND = [21, 0.25], DIP = [15, 0.24], BOW = [6.4, 0.9]
 
@@ -42,6 +44,24 @@ const upright = (S: Shape): Shape => { S.uv = S.uv.map(([u, v]): V2 => [v, u]); 
 
 /** where the pegs of a sheet are that's so wide */
 const holds = (w: number): number[] => { const e = w / 2 - Math.min(0.5, w * 0.17); return w > 8 ? [-e, -e * 0.36, e * 0.36, e] : [-e, e] }
+
+/** One clothes peg: two halves of wood, a wire that's wound three times between them, and its ends lie across the outside. It holds rope and paper, so its mouth is just under the rope. In centimetres, z towards us. */
+export function clothesPeg(w: World, into: Group, x: number, z: number, yaw: number, lean: number, seed: number): void {
+  const front: V2[] = [[0.05, -1.15], [0.05, -0.64], [0.3, -0.38], [0.42, 0], [0.3, 0.38], [0.08, 0.64], [0.1, 1.8], [0.68, 6.2], [1.12, 6.05], [1.0, 3.3], [0.94, 2.36], [0.76, 2.24], [0.76, 1.74], [0.94, 1.62], [0.88, 0.2], [0.64, -0.8], [0.36, -1.15]]
+  const place = chain(q => [q[0] * CM, q[1] * CM, q[2] * CM], turnY(yaw), turnZ(lean), shift([x, 0, z])), half = (s: number): Shape => moved(loaf(RIGHT, front.map(([z, y]): V2 => [-z * s, y]), -0.52, 0.52, 0.1, { grain: 90 }), place)
+  prop(w, into, seed, RULES, put => {
+    put('pegA', 'peg', half(1)); put('pegB', 'peg', half(-1))
+    put('spring', 'wire', moved(coil([-0.46, 1.98, 0], [0.46, 1.98, 0], 0.4, 0.1, 3, { per: 10, sides: 5 }), place))
+    for (const s of [1, -1]) put('wire' + s, 'wire', moved(cord([[-0.6, 1.98, 0], [-0.62, 1.98, s * 0.5], [-0.5, 1.99, s * 0.84], [0, 2, s * 0.86], [0.5, 1.99, s * 0.84], [0.62, 1.98, s * 0.5], [0.6, 1.98, 0]], 0.1, { sides: 5 }), place))
+  })
+}
+
+/** One piece of rope, four full turns: three strands, each round the other two. */
+export function strands(): Shape {
+  const n = 40, S = new Shape(), r0 = R * 0.54, r1 = R * 0.5
+  for (let k = 0; k < 3; k++) S.add(cord(Array.from({ length: n + 1 }, (_, i): V3 => { const u = i / n, a = u * 4 * Math.PI * 2 + (k * Math.PI * 2) / 3; return [(u - 0.5) * PIECE, Math.cos(a) * r0, Math.sin(a) * r0] }), r1, { sides: 6, seed: 'strand' + k }), 0, k * 0.3)
+  return S
+}
 
 /** Something on a spring with a weight on it. */
 class Sway {
@@ -88,6 +108,11 @@ export class Hung {
    * and from there it runs straight to both sides: the bending line of a string with loads on it. The heaviest is our flame's landing.
    */
   private rope(x: number): number {
+    // between its pegs a sheet holds the rope straight: there's only as much of it there as the paper is wide. It sags where nothing is pegged to it
+    for (const l of this.leaves) { const d = holds(l.w).at(-1)!; if (Math.abs(x - l.x) < d) { const a = this.loose(l.x - d), b = this.loose(l.x + d); return a + ((b - a) * (x - l.x + d)) / (2 * d) } }
+    return this.loose(x)
+  }
+  private loose(x: number): number {
     const h = this.half, q = 1 - (x / h) ** 2, tent = (a: number): number => ((x < a ? (x + h) * (h - a) : (h - x) * (h + a)) / (h * h))
     let low = 0; for (const [a, w] of this.loads) low += w * tent(a)
     return this.at0 + SAG - (OWN + this.slack * this.far) * q - low - this.dip.x * tent(this.dips)
@@ -104,10 +129,7 @@ export class Hung {
     this.loads = this.leaves.flatMap(l => holds(l.w).map((p): [number, number] => [l.x + p, l.w])); const all4 = this.loads.reduce((a, [p, k]) => a + k * (1 - Math.abs(p) / this.half), 0); for (const l of this.loads) l[1] *= (SAG - OWN) / all4
     // let go, even the highest of them is under the lower edge of the picture
     this.far = (this.high / 2 + this.at0 + Math.max(this.lift, this.up.x) + 2.2) / Math.max(0.25, 1 - (all / 2 / this.half) ** 2)
-    // three strands, each round the other two
-    const n = 40, strand = new Shape(), r0 = R * 0.54, r1 = R * 0.5
-    for (let k = 0; k < 3; k++) strand.add(cord(Array.from({ length: n + 1 }, (_, i): V3 => { const u = i / n, a = u * 4 * Math.PI * 2 + (k * Math.PI * 2) / 3; return [(u - 0.5) * PIECE, Math.cos(a) * r0, Math.sin(a) * r0] }), r1, { sides: 6, seed: 'strand' + k }), 0, k * 0.3)
-    const one = new Group(); prop(w, one, 3, RULES, put => put('rope', 'rope', strand)); this.near(one)
+    const one = new Group(); prop(w, one, 3, RULES, put => put('rope', 'rope', strands())); this.near(one)
     const count = Math.ceil((this.half * 2) / PIECE) + 1
     for (let i = 0; i < count; i++) { const g = i ? one.clone() : one; this.group.add(g); this.pieces.push({ group: g, x: (i - (count - 1) / 2) * PIECE }) }
     for (const s of [-1, 1]) this.post(s)
@@ -130,17 +152,6 @@ export class Hung {
     g.position.set(side * this.half, y, 0); this.posts.add(g)
   }
 
-  /** One clothes peg: two halves of wood, a wire that's wound three times between them, and its ends lie across the outside. It holds rope and paper, so its mouth is just under the rope. In centimetres, z towards us. */
-  private peg(into: Group, x: number, z: number, yaw: number, lean: number, seed: number): void {
-    const front: V2[] = [[0.05, -1.15], [0.05, -0.64], [0.3, -0.38], [0.42, 0], [0.3, 0.38], [0.08, 0.64], [0.1, 1.8], [0.68, 6.2], [1.12, 6.05], [1.0, 3.3], [0.94, 2.36], [0.76, 2.24], [0.76, 1.74], [0.94, 1.62], [0.88, 0.2], [0.64, -0.8], [0.36, -1.15]]
-    const place = chain(q => [q[0] * CM, q[1] * CM, q[2] * CM], turnY(yaw), turnZ(lean), shift([x, 0, z])), half = (s: number): Shape => moved(loaf(RIGHT, front.map(([z, y]): V2 => [-z * s, y]), -0.52, 0.52, 0.1, { grain: 90 }), place)
-    prop(this.w, into, seed, RULES, put => {
-      put('pegA', 'peg', half(1)); put('pegB', 'peg', half(-1))
-      put('spring', 'wire', moved(coil([-0.46, 1.98, 0], [0.46, 1.98, 0], 0.4, 0.1, 3, { per: 10, sides: 5 }), place))
-      for (const s of [1, -1]) put('wire' + s, 'wire', moved(cord([[-0.6, 1.98, 0], [-0.62, 1.98, s * 0.5], [-0.5, 1.99, s * 0.84], [0, 2, s * 0.86], [0.5, 1.99, s * 0.84], [0.62, 1.98, s * 0.5], [0.6, 1.98, 0]], 0.1, { sides: 5 }), place))
-    })
-  }
-
   private leaf(text: string, w: number, h: number, x: number, i: number): Leaf {
     const g = new Group(), body = new Group(), pegs = new Group(), top = 1.5 * CM, ink = this.w.ink, turn = i % 2 ? -1 : 1 // it lies in front of the rope and reaches over it
     const list: Letter[] = []; let at = -(w - SIDE * 2) / 2, gap = 0; for (const ch of text) { const a = ink.glyphs.get(ch, 'voice').adv * TYPE; if (ch === ' ') gap = at + a / 2; list.push({ ch, x: at, wide: a, y: -h / 2 + top - TYPE * 0.235, z: 0, size: TYPE, ink: 0x20122e, dim: 1, face: 'voice' }); at += a }
@@ -151,7 +162,7 @@ export class Hung {
     const cx = (turn * w) / 2 - turn * long * 0.78, cy = top - h + long * 0.78
     const dark: Shade[] = [...held.map(p => ({ x: p + 0.05, y: -0.06, w: 0.15, h: 0.27, k: 0.42 })), { x: 0, y: -0.15, w: w * 0.5, h: 0.1, k: 0.2 }, { x: fold, y: top - h / 2, w: 0.035, h: h * 0.47, k: 0.3 }, { x: cx, y: cy, w: long * 0.95, h: 0.09, turn: (turn * Math.PI) / 4, k: 0.3 }]
     const on = new Map<string, Lying>(); this.lies(body, on, 'shade', shades(dark, c.height, THICK / 2 + 0.01), (this.dusk ??= shadeMat()), 4.5); if (list.length) this.lies(body, on, 'text', this.onto(spell(ink, list), c.height), writingPaint(ink, true), 5)
-    held.forEach((p, k) => this.peg(pegs, p, c.height(p, -0.05), k % 2 ? -24 : 27, k % 2 ? -4 + i * 3 : 3 - i * 5, 80 + i * 4 + k * 2))
+    held.forEach((p, k) => clothesPeg(this.w, pegs, p, c.height(p, -0.05), k % 2 ? -24 : 27, k % 2 ? -4 + i * 3 : 3 - i * 5, 80 + i * 4 + k * 2))
     body.add(mesh, pegs); g.add(body); this.group.add(g)
     // a taller sheet swings more slowly, as every longer pendulum, and the same wind moves the heavier one less
     const slow = Math.sqrt(TALL / h), calm = (TALL / h) ** 1.5

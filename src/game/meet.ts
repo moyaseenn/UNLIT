@@ -19,12 +19,14 @@ const TROUBLE: Record<Trouble, string> = {
   version: 'One of you has a much older UNLIT, so you two can’t play together yet. Put the newest file on both laptops.',
 }
 /** The words don't open a room: say which part to ask for again. */
-function askAgain(typed: string, like: string): string {
+function askAgain(typed: string): string {
   const { part, said } = misread(typed)
   if (part === 'word') return `I don’t know the word “${said}”. Ask how it’s spelled.`
-  if (part === 'number') return said ? `No paper has the number ${said} on it. Ask for the number again, one digit at a time.` : `The number is missing. It’s two words and a number, like ${like}.`
-  return `I need two words and a number, like ${like}.`
+  if (part === 'number') return said ? `No paper has the number ${said} on it. Ask for the number again, one digit at a time.` : `The number is missing. It’s two words and a number, like ${LIKE}.`
+  return `I need two words and a number, like ${LIKE}.`
 }
+/** What such words look like. Never their own ones, or they'd type those. */
+const LIKE = 'amber otter 47'
 /** Nobody waits longer than this without being told what to look at. */
 const SLOW = 9000
 
@@ -42,13 +44,15 @@ export function meet(g: Game, hung: Hung | null): Promise<boolean> {
     <div class="does board"><button type="button" class="go"><span class="cap">Enter</span> <span class="what"></span></button><button type="button" class="back"><span class="cap">Esc</span> Back</button></div>`
   const el = <T extends HTMLElement>(q: string): T => box.querySelector<T>(q)!
   const who = el<HTMLInputElement>('.who'), typed = el<HTMLInputElement>('.typed'), how = el('.how'), what = el('.what')
-  who.value = Together.name || (g.book instanceof Kept ? g.book.keeper.player().name.v : ''); el('.words').textContent = plain(mine)
+  // whoever never said a name is a friend, and is asked for it again
+  who.value = [Together.name, g.book instanceof Kept ? g.book.keeper.player().name.v : ''].find(n => n && n !== 'friend') ?? ''; el('.words').textContent = plain(mine)
   document.body.append(box); if (hung) { box.classList.add('hung'); hung.change([{ wide: WIDE, high: HIGH }]) }
 
   const name = (): string => who.value.trim() || 'friend'
   /** the words we call, once somebody typed them, and since when */
-  let calling = '', since = performance.now(), note = '', here = 0
+  let calling = '', since = performance.now(), note = '', here = 0, going = false
   const tell = (): void => {
+    if (going) return // it's falling already, nobody writes on it any more
     const met = t.state === 'together', trouble = t.trouble, long = performance.now() - since > SLOW
     const says = met ? (t.friendName ? `${t.friendName} is here.` : 'I hear somebody.')
       : note ? note
@@ -93,7 +97,7 @@ export function meet(g: Game, hung: Hung | null): Promise<boolean> {
   if (!hung) box.animate([{ opacity: 0, transform: 'translateY(6vh)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3,1.3,.5,1)' })
   ;(who.value ? typed : who).focus(); tell()
 
-  let done: (into: boolean) => void = () => undefined, going = false
+  let done: (into: boolean) => void = () => undefined
   const leave = (into: boolean): void => {
     if (going) return; going = true
     sound.play(into ? 'page' : 'uiBack'); clearInterval(watch); removeEventListener('resize', draw); removeEventListener('keydown', key, true); box.style.pointerEvents = 'none'
@@ -106,7 +110,7 @@ export function meet(g: Game, hung: Hung | null): Promise<boolean> {
     sound.play('enter')
     if (!typed.value.trim()) { if (document.activeElement === who) { t.call(name()); typed.focus() } else leave(true); return }
     const words = readCode(typed.value)
-    if (!words) { note = askAgain(typed.value, plain(mine)); tell(); return }
+    if (!words) { note = askAgain(typed.value); tell(); return }
     if (words === mine) { note = 'Those are your own words. Type the ones the other laptop shows, or let the other one type yours.'; tell(); return }
     note = ''; calling = words; since = performance.now(); typed.value = ''; t.join(words, name(), true); tell()
   }
@@ -114,6 +118,8 @@ export function meet(g: Game, hung: Hung | null): Promise<boolean> {
     if (t.asking) return // a question lies on top of this page (question.ts)
     e.stopPropagation(); sound.unlock()
     if (e.code === 'Escape') { e.preventDefault(); leave(false) } else if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); if (!e.repeat) enter() }
+    // up, down and Tab go from one line to the other, so nobody needs a mouse
+    else if (['ArrowUp', 'ArrowDown', 'Tab'].includes(e.code)) { e.preventDefault(); (document.activeElement === who ? typed : who).focus(); sound.play('key') }
   }
   addEventListener('keydown', key, true)
   who.addEventListener('change', () => t.call(name()))
