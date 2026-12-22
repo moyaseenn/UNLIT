@@ -1,6 +1,7 @@
 /**
- * The ferry: walk onto the boat at the left end of any street, pick one of the six islands on the
- * chart, and off it goes. Every island can be reached from the first night on. What you lit stays lit.
+ * The ferry: walk onto the boat at the left end of any street, or press M anywhere, pick one of the six
+ * islands on the chart and one of its streets, and off it goes. Every island can be reached from the
+ * first night on. What you lit stays lit.
  */
 import { sound } from '../audio'
 import { Ferry } from '../world/ferry'
@@ -29,8 +30,26 @@ export function harbor(g: Game): void {
   stop?.(); boat?.gone()
   const ferry = (boat = new Ferry(g.world)), off = g.each(dt => ferry.update(dt))
   const unspot = g.spot({ id: 'ferry', near: () => ferry.aboard(), at: () => ferry.sign(), label: 'Sail', go: () => void sail(g) })
-  stop = () => { off(); unspot(); stop = null }
+  // the way to the chart from anywhere, in the corner
+  corner ??= mapKey()
+  corner.onclick = () => { if (free(g)) void sail(g) }
+  const watch = g.each(() => corner!.classList.toggle('in', free(g)))
+  const press = (e: KeyboardEvent): void => { if (e.code === 'KeyM' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && free(g) && !(e.target as Element).closest?.('input, textarea, .cm-editor')) { e.preventDefault(); void sail(g) } }
+  addEventListener('keydown', press)
+  stop = () => { off(); unspot(); watch(); removeEventListener('keydown', press); stop = null }
 }
+let corner: HTMLButtonElement | null = null
+const free = (g: Game): boolean => !g.busy && !g.scene && g.book.seen('opening') && !g.titling
+const mapKey = (): HTMLButtonElement => {
+  const b = document.createElement('button'); b.className = 'map-key'; b.tabIndex = -1; b.innerHTML = '<span class="cap">M</span> Map'
+  b.addEventListener('mousedown', e => e.preventDefault()); document.body.append(b); return b
+}
+
+/** The streets of an island, how many of their houses are lit to the top, and the first house that isn't. */
+interface Row { name: string; lit: number; all: number; next: string }
+const streets = (g: Game, id: IslandId): Row[] => road.filter(r => r.island === id).map(r => ({
+  name: r.name, lit: r.lessons.filter(h => g.book.level(h) >= 5).length, all: r.lessons.length, next: r.lessons.find(h => g.book.level(h) < 5) ?? r.lessons[0]!,
+}))
 
 /** How many houses of an island are lit to the top, out of all that have a program. */
 const lit = (g: Game, id: IslandId): [number, number] => { const all = road.filter(r => r.island === id).flatMap(r => r.lessons); return [all.filter(h => g.book.level(h) >= 5).length, all.length] }
@@ -40,14 +59,16 @@ async function sail(g: Game): Promise<void> {
   const here = g.world.island.id as IslandId
   g.scene = true; g.push = {}
   const to = await pick(g, here)
-  if (to) g.sail(to.id)
-  if (to) { const w = g.world, s = w.lot(0).s0; w.put(s - 3.2); w.body.face = 1 }
+  // onto the boat at the landing, or straight to a door further up
+  if (to?.house) g.sail(to.id, to.house)
+  else if (to) { g.sail(to.id); const w = g.world; w.put(w.lot(0).s0 - 3.2); w.body.face = 1 }
   g.push = null; g.scene = false
   to?.away()
 }
 
+interface Trip { id: IslandId; /** null is the landing, with the boat */ house: string | null; away(): void }
 /** The chart. Resolves with the island you sailed to, once the boat has got there, or null when you stay. */
-function pick(g: Game, here: IslandId): Promise<{ id: IslandId; away(): void } | null> {
+function pick(g: Game, here: IslandId): Promise<Trip | null> {
   const box = document.createElement('div'); box.className = 'chart'
   const svg = el('svg', { viewBox: '70 48 1040 555', role: 'listbox', 'aria-label': 'Where to?' }) as SVGSVGElement
   const from = CHART[here], way = el('path', { class: 'way' }) as SVGPathElement, ship = el('g', { class: 'ship' }, el('path', { d: 'M-22-4H22L15 10H-14Z', class: 'hull' }), el('path', { d: 'M-8-4V-16H10V-4Z', class: 'cabin' }), el('path', { d: 'M4-16V-26H9V-16Z', class: 'pipe' }))
@@ -55,33 +76,43 @@ function pick(g: Game, here: IslandId): Promise<{ id: IslandId; away(): void } |
   const waves = el('path', { class: 'waves', d: Array.from({ length: 70 }, (_, i) => { const x = (i * 173) % 1150, y = 60 + ((i * 97) % 520); return `M${x} ${y}q9-7 18 0t18 0` }).join('') })
   svg.append(waves, way)
   const keys = ISLANDS as readonly IslandId[], marks = new Map<IslandId, SVGElement>()
-  let at = Math.max(0, keys.findIndex(k => k !== here)), sailing = false
+  let at = keys.indexOf(here), row = 0, sailing = false
   for (const id of keys) {
     const c = CHART[id], [n, all] = lit(g, id)
     const node = el('g', { class: 'isle', role: 'option', transform: `translate(${c.x} ${c.y})`, 'data-id': id },
       el('path', { d: c.hill, class: 'hill' }), el('path', { d: c.mark, class: 'mark' }), el('path', { d: 'M-90 3Q0 12 92 3', class: 'shore' }),
       el('text', { y: 34, class: 'name' }, c.name), el('text', { y: 56, class: 'says' }, id === here ? 'You are here' : c.says), el('text', { y: 76, class: 'count' }, n ? `${n} of ${all} houses lit` : `${all} houses, all dark`))
-    node.addEventListener('pointerenter', () => { if (!sailing && id !== here) { at = keys.indexOf(id); show() } })
-    node.addEventListener('click', () => { if (id !== here) { at = keys.indexOf(id); show(); void go() } })
+    node.addEventListener('click', () => { if (!sailing) { sound.play('uiMove'); turn(keys.indexOf(id)) } })
     svg.append(node); marks.set(id, node)
   }
   svg.append(ship)
   const hint = document.createElement('div'); hint.className = 'chart-keys'
-  hint.innerHTML = '<span class="cap">←</span><span class="cap">→</span> pick <span class="cap">Enter</span> sail <span class="cap">Esc</span> stay'
+  hint.innerHTML = '<span class="cap">←</span><span class="cap">→</span> island <span class="cap">↑</span><span class="cap">↓</span> street <span class="cap">Enter</span> go <span class="cap">Esc</span> stay'
   const title = document.createElement('h2'); title.textContent = 'Where to?'
-  box.append(title, svg, hint); document.body.append(box)
+  const list = document.createElement('div'); list.className = 'chart-streets'; list.addEventListener('mousedown', e => e.preventDefault())
+  box.append(title, svg, list, hint); document.body.append(box)
 
   const route = (id: IslandId): string => { const b = CHART[id], mx = (from.x + b.x) / 2, my = Math.max(from.y, b.y) + 46; return `M${from.x + 100} ${from.y + 14}Q${mx} ${my} ${b.x - 100} ${b.y + 14}` }
   const show = (): void => {
     const id = keys[at]!
     for (const [k, m] of marks) { m.classList.toggle('on', k === id); m.classList.toggle('here', k === here); m.setAttribute('aria-selected', String(k === id)) }
-    way.setAttribute('d', route(id)); const p = way.getPointAtLength(0); ship.setAttribute('transform', `translate(${p.x} ${p.y})`)
+    if (id === here) { way.setAttribute('d', 'M0 0'); ship.setAttribute('transform', `translate(${from.x + 104} ${from.y + 12})`) } else { way.setAttribute('d', route(id)); const p = way.getPointAtLength(0); ship.setAttribute('transform', `translate(${p.x} ${p.y})`) }
+    list.replaceChildren(...rows().map((r, i) => {
+      const b = document.createElement('button'); b.tabIndex = -1; b.className = i === row ? 'on' : ''; b.append(r.name); const n = document.createElement('small'); n.textContent = r.lit === r.all ? 'all lit' : `${r.lit} of ${r.all}`; b.append(n)
+      b.addEventListener('click', () => { if (!sailing) { row = i; show(); void go() } }); return b
+    }))
   }
-  let done: (v: { id: IslandId; away(): void } | null) => void = () => {}
+  const rows = (): Row[] => streets(g, keys[at]!)
+  /** another island, and there the first street with a dark house */
+  const turn = (to: number): void => { at = (to + keys.length) % keys.length; row = Math.max(0, rows().findIndex(r => r.lit < r.all)); show() }
+  let done: (v: Trip | null) => void = () => {}
   const away = (): void => { removeEventListener('keydown', key, true); box.classList.remove('in'); setTimeout(() => box.remove(), 600) }
   async function go(): Promise<void> {
     if (sailing) return
-    sailing = true; box.classList.add('sailing'); sound.play('ferry')
+    const id = keys[at]!, trip: Trip = { id, house: row > 0 || id === here ? rows()[row]!.next : null, away }
+    sailing = true; box.classList.add('sailing')
+    if (id === here) { sound.play('uiPick'); setTimeout(() => done(trip), 260); return }
+    sound.play('ferry')
     // casting off, full steam, and slowing down for the landing: a boat has no brakes
     const n = way.getTotalLength(), time = Math.min(3.4, 1.7 + n / 420), t0 = performance.now()
     await new Promise<void>(ok => { const step = (now: number): void => {
@@ -90,16 +121,17 @@ function pick(g: Game, here: IslandId): Promise<{ id: IslandId; away(): void } |
       ship.setAttribute('transform', `translate(${p.x} ${p.y + 1.6 * Math.sin(now / 260)}) scale(${back} 1) rotate(${2.4 * Math.sin(now / 420)})`)
       if (t < 1) requestAnimationFrame(step); else ok()
     }; requestAnimationFrame(step) })
-    done({ id: keys[at]!, away })
+    done(trip)
   }
   const key = (e: KeyboardEvent): void => {
     e.stopPropagation(); if (sailing || e.repeat) return
-    const by = ['ArrowRight', 'ArrowDown', 'KeyD', 'KeyS'].includes(e.code) ? 1 : ['ArrowLeft', 'ArrowUp', 'KeyA', 'KeyW'].includes(e.code) ? -1 : 0
-    if (by) { e.preventDefault(); do at = (at + by + keys.length) % keys.length; while (keys[at] === here); sound.play('uiMove'); show() }
+    const by = ({ ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1 } as Record<string, number>)[e.code] ?? 0, up = ({ ArrowDown: 1, KeyS: 1, ArrowUp: -1, KeyW: -1 } as Record<string, number>)[e.code] ?? 0
+    if (by) { e.preventDefault(); sound.play('uiMove'); turn(at + by) }
+    else if (up) { e.preventDefault(); const n = rows().length; row = (row + up + n) % n; sound.play('uiMove'); show() }
     else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); void go() }
-    else if (e.code === 'Escape') { sound.play('uiBack'); away(); done(null) }
+    else if (e.code === 'Escape' || e.code === 'KeyM') { sound.play('uiBack'); away(); done(null) }
   }
   addEventListener('keydown', key, true)
-  show(); requestAnimationFrame(() => box.classList.add('in')); sound.play('page')
+  turn(at); requestAnimationFrame(() => box.classList.add('in')); sound.play('page')
   return new Promise(ok => { done = ok })
 }

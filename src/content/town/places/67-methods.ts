@@ -20,7 +20,7 @@ export const place: Place = {
     {
       task: {
         mode: 'members',
-        frame: 'static int turns(int big, int small) {\n  «return big / small;»\n}',
+        frame: 'static int turns(int big, int small) {\n  «                   »\n}',
         checks: [
           { call: 'System.out.println(turns(60, 20));', want: '3' },
           { call: 'System.out.println(turns(48, 12));', want: '4' },
