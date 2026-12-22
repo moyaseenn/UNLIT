@@ -1,6 +1,7 @@
 // Does the way up work? Plays light after light with a fresh book and real keys: solves it, lets the owner go ahead,
 // climbs after them, rides what lifts, and presses Enter at the next light. OK, or STUCK with everything that was measured.
-//   node tools/watch/climb.mjs [--at 65-strings,65-names] [--floors 0,1,2] [--url http://127.0.0.1:4176] [--shots .cache/climb]
+//   node tools/watch/climb.mjs [--at 65-strings,65-names] [--floors 0,1,2] [--who match|drop] [--url http://127.0.0.1:4176] [--shots .cache/climb]
+// --who: which of the two girls does it. --trace: every jump, where from and where she comes down.
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -24,7 +25,8 @@ async function play(b, job) {
   })
   try {
     await p.goto(`${url}/?film&at=${id}`, { timeout: 180000 }); await p.waitForFunction(() => window.tick && window.game && !window.game.scene, null, { timeout: 180000 }); await p.waitForTimeout(1200)
-    const told = await p.evaluate(async ([id, floor]) => {
+    const told = await p.evaluate(async ([id, floor, who]) => {
+      if (who) game.world.wear(who)
       const g = game, i = g.world.island.lots.findIndex(l => l.id === id), l = g.world.lot(i), flip = g.world.island.lots[i].flip
       const { places } = await import('/src/content/town/all.ts'), { specOf } = await import('/src/stage/spec.ts'), { shapeOf } = await import('/src/world/shape.ts'), ahead = await import('/src/game/ahead.ts'), shot = await import('/src/world/shot.ts')
       for (let n = 0; n < floor; n++) { const s = await specOf(places.get(id), ['floor0', 'floor1', 'floor2'][n]); const want = s.task.checks[0]?.want; const a = g.world.answer(i, n); a.keep(shapeOf(typeof want === 'string' ? want : JSON.stringify(want ?? n + 1), true)); g.book.win(id, n, a.shown, s.answers[0]) }
@@ -35,7 +37,7 @@ async function play(b, job) {
     let parts = null
       if (s.holes) { if (s.any) parts = s.holes.map(() => null); else { const q = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), rows = s.starter.split('\n').map((t, n) => { let at = 0, re = ''; for (const h of s.holes.filter(h => h.line === n + 1)) { re += q(t.slice(at, h.c0)) + '([^\\n]*?)'; at = h.c1 } return re + q(t.slice(at)) }); parts = s.answers.map(a => new RegExp(`^${rows.join('\\n')}\\s*$`).exec(a.trimEnd())).find(Boolean)?.slice(1) ?? null } }
       return { answer: s.answers[0], parts, any: s.any ?? null }
-    }, [id, floor])
+    }, [id, floor, arg('who', '')])
     await p.evaluate(() => { game.world.every = 1e9; film.start() }); const tick = async (k = 1) => { for (let i = 0; i < 900 && (await p.evaluate(() => window.asked)); i++) await new Promise(r => setTimeout(r, 60)); return p.evaluate(k => { const w = game.world; w.every = k; w.drawn = 1; film.tick(k) }, k) }, shot = async n => { await tick(1); await p.screenshot({ path: `${D}${id}-${floor}-${n}.jpg`, type: 'jpeg', quality: 80 }) }
     await tick(30); await p.keyboard.press('Enter'); let done = false
     for (let k = 0; k < 900 && !done; k++) {
@@ -64,6 +66,7 @@ async function play(b, job) {
       if (s.hop === 'there') { const d = s.end[0] - s.x; await hold(Math.abs(d) < 0.2 ? [] : [d > 0 ? 'ArrowRight' : 'ArrowLeft']); await tick(3); continue }
       const h = s.hop; if (h.on && h.up > 0.12) { await hold([]); await tick(3); continue }
       if (Math.abs(h.left) > 0.22) { await hold([h.left > 0 ? 'ArrowRight' : 'ArrowLeft']); await tick(2); t--; continue }
+      if (process.argv.includes('--trace')) log.push(`jump ${hops + 1} at ${s.x} ${s.y} from ${s.on}: ${JSON.stringify(h)}`)
       await hold([]); await tick(4); await hold(h.dir ? ['Space', h.dir > 0 ? 'ArrowRight' : 'ArrowLeft'] : ['Space']); await tick(16); await hold(h.dir ? [h.dir > 0 ? 'ArrowRight' : 'ArrowLeft'] : []); await tick(14); await hold([]); hops++; await tick(6)
     }
     await hold([]); log.push(`she ${(t / 60).toFixed(1)} s, ${hops} hops, rode ${rode.toFixed(2)}, ${JSON.stringify(s)}`); await shot('2-she-up')
