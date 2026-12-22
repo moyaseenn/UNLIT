@@ -43,14 +43,19 @@
 .meet .does { display: flex; gap: 2em; }
 .meet button { all: unset; cursor: pointer; }
 .meet button .cap { margin-right: .35em; }
-/* a question on the same paper (game/question.ts) */
-.asks { z-index: 22; }
+/* a question (game/question.ts): a sheet of painted paper behind the board with its keys, and somebody holds both of them up on the board's stick */
+.asks { z-index: 22; gap: 0; }
 /* whatever lay there before goes away for the moment, or the keys of both stand on top of each other */
 .meet:not(.asks) { transition: opacity .2s; }
 body:has(> .asks) > .meet:not(.asks) { opacity: 0; pointer-events: none; }
-.asks.street { place-content: center; padding-bottom: 14vh; }
-.asks .paper { width: min(88vw, 96vh); }
-.asks .in { padding: 1.5em 2em 1.6em; font-size: 1.24em; line-height: 1.3; text-wrap: balance; }
+.asks.street { place-content: center; padding: 0 0 12vh; }
+.asks .paper { width: min(84vw, 92vh); background: none; filter: drop-shadow(0 .3em .35em #06031699); }
+/* two of them, a pixel apart: on a scaled screen a line would show where one is put together */
+.asks .paper::before, .asks .paper::after { content: ''; position: absolute; inset: -.5em -.9em -.8em; border: 0 solid transparent; border-image: url(./small/paper.webp) 30 62 62 34 fill / 1.1em 2.2em 2.2em 1.2em stretch; }
+.asks .paper::before { translate: 1px 1px; }
+.asks .in { position: relative; z-index: 1; padding: 1.35em 1.9em 2.3em; font-size: 1.24em; line-height: 1.3; text-align: center; text-wrap: balance; }
+.asks .does { position: relative; justify-self: center; margin-top: -1.15em; z-index: 2; }
+.asks .does::after { height: 80vh; }
 
 /* and when it hangs in the world (world/hung.ts), the page only lays it out and keeps the fields: every word, every line and the cursor is written on the paper itself (ui/inked.ts). --m: one of its metres */
 .meet.hung { display: block; padding: 0; font-size: calc(var(--m, 58px) * .345); }

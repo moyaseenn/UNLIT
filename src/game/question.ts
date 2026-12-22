@@ -1,6 +1,5 @@
-/** One paper with a question on it and two or three keys, for the rare moments when only a person knows the answer. It looks like the page two people meet on, and the town holds still behind it. */
+/** One paper with a question on it and two or three keys, for the rare moments when only a person knows the answer. Somebody holds it up on a stick, and the town holds still behind it. */
 import { sound } from '../audio'
-import { peg, sheet } from '../stage/paper'
 import type { Game } from './game'
 
 export interface Question { says: string; yes: string; no: string }
@@ -19,21 +18,16 @@ export async function ask(g: Game, says: string, ways: readonly Way[]): Promise<
   if (rope) await rope.away()
   if (still) { g.scene = true; g.push = {}; g.input.let(); g.input.free = false; g.hints.clear() }
   const box = document.createElement('div'); box.className = `meet asks${still ? ' street' : ''}`; box.setAttribute('role', 'dialog')
-  box.innerHTML = `<div class="paper"><svg></svg><div class="in"><b></b></div></div>
+  box.innerHTML = `<div class="paper"><div class="in"><b></b></div></div>
     <div class="does board">${ways.map(([cap]) => `<button type="button"><span class="cap">${cap}</span> <span></span></button>`).join('')}</div>`
   box.querySelector('b')!.textContent = says
   const buttons = [...box.querySelectorAll<HTMLElement>('button')]; buttons.forEach((b, i) => { b.lastElementChild!.textContent = ways[i]![1] })
   // whatever they're typing doesn't go into the page below
   const had = document.activeElement as HTMLElement | null; had?.blur()
   document.body.append(box)
-  const paper = box.firstElementChild as HTMLElement
-  const draw = (): void => {
-    const w = paper.offsetWidth, h = paper.offsetHeight, u = innerHeight / 100
-    paper.firstElementChild!.innerHTML = [w * 0.13, w * 0.87].map(x => `<path d="M${x} ${-u * 110}V0" stroke="#120a2a" stroke-width="${u * 0.7}"/>`).join('') + sheet(w, h, 59, 'b', Math.max(2, u * 0.45)) + peg(w * 0.13, u) + peg(w * 0.87, u)
-  }
-  draw(); addEventListener('resize', draw); void document.fonts.ready.then(draw)
   sound.play('page')
-  box.animate([{ opacity: 0, transform: 'translateY(-8vh)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3,1.3,.5,1)' })
+  // up from under the picture it comes, and there it goes again
+  const low = `translateY(${innerHeight - box.firstElementChild!.getBoundingClientRect().top + 20}px)`; box.animate([{ transform: low }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,1.25,.4,1)' })
   let key: (e: KeyboardEvent) => void = () => undefined
   const answer = await new Promise<Way[0]>(done => {
     key = e => {
@@ -44,9 +38,9 @@ export async function ask(g: Game, says: string, ways: readonly Way[]): Promise<
     addEventListener('keydown', key, true)
     buttons.forEach((b, i) => b.addEventListener('click', () => done(ways[i]![0])))
   })
-  removeEventListener('keydown', key, true); removeEventListener('resize', draw)
+  removeEventListener('keydown', key, true)
   sound.play(answer === 'Esc' ? 'uiBack' : 'enter'); box.style.pointerEvents = 'none'
-  box.animate([{ transform: 'none', opacity: 1 }, { opacity: 0, transform: 'translateY(-10vh)' }], { duration: 240, easing: 'ease-in', fill: 'forwards' }).finished.then(() => box.remove(), () => box.remove())
+  box.animate([{ transform: 'none' }, { transform: low }], { duration: 260, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' }).finished.then(() => box.remove(), () => box.remove())
   if (still) { g.push = null; g.input.let(); g.input.free = true; g.scene = false }
   if (had?.isConnected) had.focus()
   rope?.back()
