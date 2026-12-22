@@ -1,6 +1,6 @@
 # What Mo asked for, word for word
 
-The newest message replaces every one before it.
+**The newest order is number 13, at the very bottom (Monday, December 21, 2026, about 9:45 PM). It beats the older orders of work. Everything else in the master prompt still counts.**
 
 ## Monday, December 21, 2026, about 4 PM
 
@@ -167,3 +167,39 @@ You have full freedom on how you do all of it. Send me your teapot house next to
 > whats going o nwith the eyes and feet
 
 With a picture of the gull on the headphones and two arrows, one at its eye and one at its leg. What was wrong: the eye was three loose pieces with three black outlines, a blink turned it into boxes, and the legs were two pegs without feet. The gull and the cat get made new. What it means for everything: small things (eyes, nostrils, stitches) are painted on, never built from little pieces that each get their own outline. Feet hold on to what they stand on. Every film gets looked at full size, close up, frame by frame where something moves, before it goes to Mo.
+
+## 13. Mo, Monday December 21, 2026, about 9:45 PM (word for word): research first, real physics, the new look and the coding part into the real game
+
+This is a new order of work, and it beats the older orders, so change docs/NEXT.md to match. Everything else in my master prompt still counts.
+
+Rule number one is research. That's the biggest power you have. You can look up anything in the world, and you're still making things from memory. So from now on, nothing gets made or fixed until somebody has looked up the real thing. No research, no building. That goes for everything, a bird, a cat, a lamp, a shadow, a rope, a house, a person, a sound, a lesson.
+
+Here's how it works. First you find out how the real thing works, so what it looks like from every side, how it's built, how it moves, and the math and physics behind it. Open real photos and films and really look at them. Then look at how the best artists and the best games do it in a style like ours. Put that on one short page with the links and the numbers, and only then start. When it's done, somebody who didn't make it holds it next to that page. If it doesn't match the real world, it gets redone. One page per thing, so nobody looks it up twice, and for small stuff a quick look is enough.
+
+You looked things up more than 2,600 times today, but nobody looked up a gull or a cat, and that's why the first ones came out so lazy. The new gull is so much better, so I know you can do this. I want that on the first try, for everything.
+
+Rule number two is real physics. The game has to mirror the real world. Everything has weight, and nothing moves unless something makes it move. A bird flying is a good example. A real gull flaps about three times a second, folds its wings on the way up, leans into its turns, pushes off with its legs, and glides whenever it can. Ours has stiff boards for wings and never glides. And it's not just the birds. Our water moves more than ten times too slowly, our smoke always bends to the right, and when we run, we take more than five tiny steps a second when a real person takes about three and a half. So find the math, use it, and hold ours next to a film of the real thing.
+
+Light and shadows are the same. Right now nobody in our game throws a real shadow, not even me with a lantern in my hand. So look up how a lamp really gets bright when it turns on, how its light gets weaker the farther it goes, what it does to the walls and the wet ground, and how a shadow grows and swings around when somebody walks past. Then do it for everything else that moves, like our cloaks, ropes that sag when I step on them, signs and lamps that swing, laundry in the wind, boats, fire, paper and moths. There's one wind for the whole town. Solid things bump into each other, and nobody goes through a wall or a roof. If something's more fun when it isn't real, like how high we jump, start from the real number and change it on purpose. You pick how to build it, but it has to run on a weak laptop and stay the same on both of our screens.
+
+Use physics in the coding part too. When I change a number in my code, something real should move because of it, like a lamp that swings slower when I make its rope longer. Let me guess what'll happen first, and then show me.
+
+Put both rules at the top of docs/TEAM.md and into every message you send a helper, word for word, because they only know what you tell them.
+
+My other chat made you a start. It has the real math with the links, everything weird it found in our game, and the exact files for everything in this message:
+
+/private/tmp/claude-501/s/516681833179/scratchpad/alive/for-the-team
+
+Copy it to docs/pictures/alive, open read-me-first.md, and go further, because it's only a start.
+
+Now the order. First, put the new look in the real game tonight. It's already made, so just move it in. The real game still looks the way it did at 6 PM, because everything new sits in test copies. After that, finish the five things the judges named on the Radio Tower, take one fresh look, and then the style's done. The gull, the cat and our two players get redone with both rules, and they don't have to wait for the style. From now on, whatever's good goes into the real game right away.
+
+Second, bring the coding part back right now, at the same time as the art. It's been paused since 6:13 PM. That was my order, and I'm changing it, because this is a coding game. If the two fight over helpers or usage, the coding part goes first. The goal is the Quay, start to finish, good enough that me and my sister can sit down and really play it. You run, you meet people, you write real code, the building lights up, and it saves. Do the opening and the three floors of the Radio Tower first, and tell me how to open it the second they work.
+
+Third, nothing weird gets to me anymore, like that gull's jump or our runner going right through a walkway. Somebody who didn't make it watches everything in the real game, up close and at normal speed, before I see it.
+
+And fourth, once those three floors play, keep going by yourself while the rest of the Quay gets built. Take whatever looks, moves or plays the worst, research it, fix it in the real game, then take the next one. Finish the Quay first, then the rest of Saltwick, then the other islands.
+
+Keep the team small, with one maker and one checker for each job and no more big rounds of judges. We've already used about half of the week, and it doesn't reset until Sunday at 11 AM. Make things real 3D where that looks better, like the sky, the moon and the moths, but stay in our own engine and don't move the game to Blender. Put two honest percents at the top of the shared note, one for the Quay and one for the whole game, and only count what works in the real game. Send me a picture or a clip every time something new works. You have full freedom on how you do all of it, and don't wait for me.
+
+*(The folder Mo names is copied to `docs/pictures/alive`, start with `read-me-first.md`. It's ignored by git, like the other pictures.)*
