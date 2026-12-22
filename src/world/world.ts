@@ -37,6 +37,8 @@ export interface Pose { eye: Vector3; look: Vector3; fov: number }
 const pose = (): Pose => ({ eye: new Vector3(), look: new Vector3(), fov: 35 })
 const copy = (a: Pose, b: Pose): void => { a.eye.copy(b.eye); a.look.copy(b.look); a.fov = b.fov }
 const ease = (t: number): number => t * t * (3 - 2 * t)
+/** How far a lamp reaches while it comes on. A real one glows first and then gets bright, all within a quarter of a second, and how bright it is goes with the square of how far it reaches */
+const comesOn = (t: number): number => Math.sqrt(ease(Math.min(1, t)))
 
 /** Where on the screen the building goes while code is being written, in CSS pixels. */
 export interface Frame { x0: number; x1: number; y0: number; y1: number; w: number; h: number }
@@ -187,6 +189,7 @@ export class World {
   async usePaint(strips: Blob | string, half = false): Promise<void> {
     const ink = this.ink, own = new OwnSheets(ink.gl, 6, half ? 2 : 1); ink.setPaint(await loadPaint(ink.gl, strips, half ? 2 : 1)); ink.setOwn(own)
     this.paint = { solid: ink.paintMaterial(), marks: ink.paintMaterial({ mark: true }), veil: veilMaterial(ink.shared), own }; ink.painted = true; ink.shared.uDusk!.value = 1; ink.shared.uTown!.value = 0.07 // an evening: the lamps do the work
+    const glow = this.lampHalo.geometry.getAttribute('aH'); for (let q = 0; q < 4; q++) glow.setXY(q, 2.3, 1.4) // and ours is the brightest: its glow hangs in the air for two metres round it
     ink.ink.uSkyInk!.value = ['#57509a', '#393a82', '#262b66', '#191e50'].map(h => new Color(h).convertLinearToSRGB())
   }
 
@@ -420,6 +423,7 @@ export class World {
     this.lights()
     this.show(i)
     this.crowd(dt)
+    if (this.paint) this.passing(under)
 
     const cam = this.camera, look = this.now.look
     RIGHT.set(f.tx, 0, f.tz); OUT.set(-f.tz, 0, f.tx)
@@ -488,7 +492,7 @@ export class World {
       s.z = l.y + g.top; s.w = waiting ? 2 : g.heat
     })
     const all: { x: number; y: number; z: number; r: number; d: number; only?: [number, number] }[] = []
-    const add = (p: V3, r: number, past: number, only?: [number, number]): void => { if (past > 0) all.push({ only, x: p[0], y: p[1], z: p[2], r: r * Math.min(1, 0.4 + past * 0.12), d: Math.hypot(p[0] - focus.x, (p[1] - focus.y) * 1.2, p[2] - focus.z) }) }
+    const add = (p: V3, r: number, past: number, only?: [number, number]): void => { if (past > 0) all.push({ only, x: p[0], y: p[1], z: p[2], r: r * comesOn(past / 2.4), d: Math.hypot(p[0] - focus.x, (p[1] - focus.y) * 1.2, p[2] - focus.z) }) }
     const at = this.island.strip.lotAt(this.body.x).i, wide = this.paint ? 1 : REACH
     for (let i = Math.max(0, at - 3); i <= Math.min(this.places.length - 1, at + 3); i++) {
       const p = this.places[i]; if (p) for (const l of p.notes.lamps) add(l.p, l.r * wide, this.past(l.zone, l.p), l.only)
@@ -533,6 +537,12 @@ export class World {
     for (const p of this.places) if (p?.gulls && p.group.visible) { if (p.gulls.update(dt, this.kid.light)) this.scared = true }
     for (const f of this.folk) { const far = Math.hypot(f.at.x - c.x, f.at.z - c.z); f.mesh.visible = far < 34; if (f.mesh.visible) f.update(dt) }
     this.bones.send()
+  }
+  /** Everybody who is near throws shadows: us, the people. Animals and whoever else comes by say so themselves (ink.passers.here.push, once a picture). */
+  private passing(under: number): void {
+    const here = this.ink.passers.here, g = this.kid.group.position, up = (p: Vector3, y: number): Vector3 => new Vector3(p.x, p.y + y, p.z); this.spot.visible = false
+    here.push({ body: this.kid.group, s: this.body.x, at: up(g, 1), r: 1.2, feet: new Vector3(g.x, under, g.z), wide: 0.8 * Math.max(0.3, 1 - (g.y - under) * 0.2), own: { at: up(g, 0.62), r: 0.74 } })
+    for (const f of this.folk) if (f.mesh.visible && f.at.distanceToSquared(g) < 260) here.push({ body: f.mesh, s: this.body.x + (f.at.x - g.x) * RIGHT.x + (f.at.z - g.z) * RIGHT.z, at: up(f.at, f.tall / 2), r: f.tall * 0.62, feet: f.at, wide: Math.max(0.75, f.shape.hip * 3.2) })
   }
   private view = new Frustum(); private lens = new Matrix4()
   private show(at: number): void {
