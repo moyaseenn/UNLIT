@@ -41,7 +41,7 @@ for (const file of readdirSync(dir).filter(f => f.startsWith('git-'))) {
         expect(r.error, at).toBeUndefined()
         if (o.planks[o.right] !== 'nothing at all') expect(r.last.replace(/ +/g, ' '), at).toContain(o.planks[o.right].split('\n')[0]!.replace(/ +/g, ' ').trim())
         else expect(r.last.trim(), at).toBe('')
-        for (const [k, p] of o.planks.entries()) if (k !== o.right && p !== 'nothing at all') expect(r.last, at).not.toContain(p)
+        for (const [k, p] of o.planks.entries()) if (k !== o.right && p !== 'nothing at all' && !o.planks[o.right].includes(p)) expect(r.last, at).not.toContain(p)
       }
       if (o.kind === 'toy') {
         const dials = dialsOf(o.code)
