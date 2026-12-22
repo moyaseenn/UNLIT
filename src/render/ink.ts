@@ -15,6 +15,7 @@ import { FLOATS, PAINT_SEA_FRAG, PAINT_SEA_VERT } from './paint/sea'
 import { paintsTexture } from './paint/colours'
 import { Passers } from './paint/passers'
 import { table } from './paint/names'
+import { writingPaint } from './paint/writing'
 import { dress, Warm, type Way } from './warm'
 import type { Meter } from './pace'
 import type { OwnSheets } from './paint/load'
@@ -98,7 +99,7 @@ export class Ink {
   set painted(on: boolean) { if (on === this.paintedNow) return; this.paintedNow = on; this.halo.uniforms.uPainted!.value = on ? 1 : 0; this.castInto() }
   /** Asks for the shaders of the first picture. The earlier the better: they're built beside everything that still has to be fetched. */
   early(scene: Object3D, painted: boolean): void {
-    if (painted) { for (const o of [{}, { mark: true }, { mark: true, words: true }]) this.forget(this.paintMaterial(o)); this.warm.know(this.paintSea) }
+    if (painted) { for (const o of [{}, { mark: true }, { mark: true, words: true }]) this.forget(this.paintMaterial(o)); for (const paper of [false, true]) writingPaint(this, paper); this.warm.know(this.paintSea) } // (the words of the first sign are there when it comes down)
     this.warm.know(painted ? this.paintInk : this.inkMat, { follows: true, flat: true }); for (const m of [this.finalMat, this.shadowMat]) this.warm.know(m, { flat: true })
     this.look(scene, painted ? this.sea : null); this.warm.early()
   }
