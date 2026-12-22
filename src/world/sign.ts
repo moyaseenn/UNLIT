@@ -31,7 +31,7 @@ const DOTS = 62
 const SWING = 1.27
 const TIMBER = '#a8622f planks', ROUGH = { wear: 0.35, lines: 0.5, ink: 2 }
 const RULES: Record<string, Rule> = {
-  'line#': ['#1b222c board', { wear: 0.35, lines: 0.22, ink: 1 }], back: ['#0c0f16 plain', { ink: 0 }],
+  'line#': ['#2f3947 board', { wear: 0.35, lines: 0.22, ink: 1 }], back: ['#0c0f16 plain', { ink: 0 }],
   frame: [TIMBER, ROUGH], arm: [TIMBER, { ...ROUGH, lines: 0.6 }], shoe: ['iron metal', { ink: 1.6 }], strap: ['iron metal', { ink: 1.2 }], nail: ['iron metal', { ink: 0.8 }],
   chain: ['steel metal', { ink: 1 }], lamp: ['iron metal', { ink: 1.2 }], shade: ['bone skin', { wear: 0.5, ink: 1.4 }], bulb: ['glass skin', { lines: 0, ink: 0.5 }],
   rope: ['hemp rope', { ink: 1.2 }], sheet: ['#fff4dc cloth', { wear: 0, lines: 0.12, ink: 1.4 }], peg: ['cut planks', { ink: 1.2 }],
@@ -148,7 +148,7 @@ export class Sign {
     const out = 0.95, top = y + 0.72, s = 'g' + x
     put('lamp-foot' + s, 'lamp', loaf(FACE, [[x - 0.11, y - 0.03], [x + 0.11, y - 0.03], [x + 0.08, y + 0.08], [x - 0.08, y + 0.08]], -0.1, 0.12, 0.02))
     put('lamp-neck' + s, 'lamp', rod([[x, y, 0], [x, y + 0.4, -0.02], [x, top - 0.04, 0.1], [x, top + 0.06, 0.36], [x, top, 0.66], [x, top - 0.12, out - 0.08], [x, top - 0.24, out]], 0.032, 7))
-    this.bulbs.push(this.shade(put, [x, top - 0.24, out], s, 5))
+    this.bulbs.push(this.shade(put, [x, top - 0.24, out], s, 7.5))
   }
   /** An enamel shade with its bulb, held at p. Gives back where its light comes from. */
   private shade(put: Put, p: V3, name: string, r: number): { at: V3; r: number } {
