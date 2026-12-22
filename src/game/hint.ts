@@ -27,11 +27,19 @@ const TIED: readonly (readonly [number, number])[] = [[-0.74, 0.74], [-0.5, 0.5]
 const SWINGS = 5.2, STILL = 0.2, BACK = 2.6 / 420
 /** so many seconds she has to stand before the board over her head comes back, and so fast (metres a second) isn't standing any more */
 const STOOD = 3, STEPS = 0.3
+/** so many seconds until a board looks again whether its place is still free. And so many heights of its own it may hang away from whoever it names */
+const LOOKS = 0.08, CLOSE = 2.4
+/** how far down a board at the side of the picture hangs, in heights of the window: over the roofs of the houses next door */
+const SIDE = 0.15
 
 interface Hint {
   el: HTMLElement; at: () => V3 | null; on: boolean; w: number; h: number
   /** near: it goes along over her head. gone: how far it is from its own place there right now, because something else needs that one. to: where it's going */
   near: boolean; gone: { x: number; y: number }; to: { x: number; y: number }
+  /** near: -1 or 1 when it doesn't hang over anybody but at that side of the picture, because what it's about is further along there. stood: so many seconds somebody has to stand before it comes */
+  side: -1 | 0 | 1; stood: number
+  /** near: seconds until it looks again whether its place is still free. lost: somebody's name that has no room close to them any more */
+  look: number; lost: boolean
   /** how far it's gone: 0 it's held up, 1 it's under the picture (near: over it), and how fast that changes. x: where it stands on the lower edge, and y: how high over it, when another one stands under it */
   down: number; v: number; x: number; y: number
   /** near: where its ropes are tied, how far it has swung in degrees and how fast, where she was in the last picture, and how it was last drawn */
@@ -65,6 +73,9 @@ export function aside(b: Rect, taken: readonly Taken[], was: { x: number; y: num
   return best
 }
 
+/** Who chooses first: the next key, then the name at the side of the picture, then the one over somebody. */
+const rank = (h: Hint): number => (h.side ? 1 : h.stood < STOOD ? 2 : 0)
+
 export class Hints {
   readonly el = document.createElement('div')
   private list = new Map<string, Hint>()
@@ -81,15 +92,15 @@ export class Hints {
     addEventListener('keydown', e => press(e, true), true); addEventListener('keyup', e => press(e, false), true); addEventListener('blur', () => { for (const c of document.querySelectorAll(CAPS)) c.classList.remove('down') })
   }
 
-  /** at: null = not right now. big: for whoever has never played anything. near: it goes along over that place and doesn't stand on the lower edge */
-  show(id: string, at: () => V3 | null, keys: string[], label = '', big = false, near = false): void {
+  /** at: null = not right now. big: for whoever has never played anything. near: it goes along over that place and doesn't stand on the lower edge. side, stood: see Hint */
+  show(id: string, at: () => V3 | null, keys: string[], label = '', big = false, near = false, side: -1 | 0 | 1 = 0, stood = STOOD): void {
     let h = this.list.get(id)
     if (!h) {
       const el = document.createElement('div'); el.className = 'hint board'; el.style.visibility = 'hidden'
       el.addEventListener('pointerdown', e => { if (!h!.on || !el.dataset.is?.startsWith('Enter|')) return; e.preventDefault(); e.stopPropagation(); this.press('Enter') })
-      this.list.set(id, (h = { el, at, on: false, w: 0, h: 0, near, gone: { x: 0, y: 0 }, to: { x: 0, y: 0 }, down: 1, v: 0, x: 0, y: 0, tied: TIED[0]!, swing: 0, spin: 0, from: null, drawn: '', calm: STOOD, was: null, says: { keys, label, big } })); this.el.append(el); this.sizes.observe(el)
+      this.list.set(id, (h = { el, at, on: false, w: 0, h: 0, near, side, stood, gone: { x: 0, y: 0 }, to: { x: 0, y: 0 }, down: 1, v: 0, x: 0, y: 0, tied: TIED[0]!, swing: 0, spin: 0, from: null, drawn: '', calm: stood < STOOD ? 0 : STOOD, was: null, look: 0, lost: false, says: { keys, label, big } })); this.el.append(el); this.sizes.observe(el)
     }
-    h.at = at; h.near = near; h.says = { keys, label, big }; h.on = true
+    h.at = at; h.near = near; h.stood = stood; h.says = { keys, label, big }; h.on = true; if (h.down >= 1) h.side = side
   }
   /** Is what it's meant to say already on it? Other words are only painted on it while it's away. */
   private ready(h: Hint): boolean {
@@ -108,14 +119,18 @@ export class Hints {
   }
   private measure = (): void => { for (const h of this.list.values()) { h.w = h.el.offsetWidth; h.h = h.el.offsetHeight } }
   hide(id: string): void { const h = this.list.get(id); if (h) h.on = false }
+  /** Is it meant to be there right now? */
+  has(id: string): boolean { const h = this.list.get(id); return !!h && this.hangs(h) }
   /** where a key hangs in the picture right now, so that nobody talks over it */
-  box(id: string): DOMRect | null { const h = this.list.get(id); return h?.on && !(h.near && h.calm < STOOD) ? h.el.getBoundingClientRect() : null }
+  box(id: string): DOMRect | null { const h = this.list.get(id); return h && this.hangs(h) ? h.el.getBoundingClientRect() : null }
+  /** The ones over somebody only while they stand, and a name only as long as it finds room close to them */
+  private hangs(h: Hint): boolean { return h.on && !h.lost && (!h.near || h.side !== 0 || h.calm >= h.stood) }
   clear(): void { for (const h of this.list.values()) h.on = false }
 
   update(dt = 1 / 60): void {
-    let all: readonly Taken[] | null = null; const taken = (): readonly Taken[] => (all ??= this.taken()), air = innerHeight * 0.02, t = performance.now() / 1000, list = [...this.list.values()]
+    let all: readonly Taken[] | null = null; const taken = (): readonly Taken[] => (all ??= this.taken()), air = innerHeight * 0.02, t = performance.now() / 1000, list = [...this.list.values()].sort((a, b) => rank(a) - rank(b))
     for (const h of list) if (h.near) this.stands(h, dt)
-    const up = new Map(list.map(h => [h, h.on && !(h.near && h.calm < STOOD) && this.ready(h) ? h.at() : null]))
+    const up = new Map(list.map(h => [h, this.hangs(h) && this.ready(h) ? h.at() : null])), boards: Taken[] = []
     // the ones on the lower edge stand side by side, as many as fit, and the others over them
     const low = Math.max(EDGE + 4, air * 0.6), stand = new Map<Hint, { x: number; y: number }>(), wide = (r: Hint[]): number => r.reduce((a, h) => a + h.w, (r.length - 1) * air), rows: Hint[][] = []
     for (const h of list) if (!h.near && up.get(h)) { const r = rows[rows.length - 1]; if (r && wide([...r, h]) <= innerWidth - 2 * EDGE) r.push(h); else rows.push([h]) }
@@ -127,23 +142,26 @@ export class Hints {
     for (const h of list) {
       const p = up.get(h)!, on = !!p, s = h.el.style; h.el.classList.toggle('on', on)
       const fresh = h.down >= 1, fast = h.near ? SLOW : FAST; for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) { const d = Math.min(left, 1 / 120); h.v += (fast * fast * ((on ? 0 : 1) - h.down) - 2 * (h.near ? 0.8 : REST) * fast * h.v) * d; h.down += h.v * d }
-      if (!on && h.down > 0.995) { h.down = 1; h.v = h.swing = h.spin = 0; h.from = null; s.visibility = 'hidden'; continue }
+      if (!on && h.down > 0.995) { h.down = 1; h.v = h.swing = h.spin = 0; h.from = null; h.lost = false; s.visibility = 'hidden'; continue }
       s.visibility = '' // (not 'visible': that would show it over the map as well, where everything of the street is away)
       if (!h.near) {
         const to = stand.get(h); if (to) { const k = fresh ? 1 : 1 - Math.exp(-dt * 11); h.x += (to.x - h.x) * k; h.y += (to.y - h.y) * k }
         s.transform = `translate(${h.x.toFixed(1)}px, ${(innerHeight - low - h.y - h.h + h.down * (h.h + low + h.y + 8)).toFixed(1)}px) rotate(${(0.5 * gust(3, t) * Math.sin(t * 1.7) - h.v * 0.12).toFixed(2)}deg)`; continue
       }
       if (!p) { if (h.over) s.transform = h.over(h.down); continue }
-      const q = this.project(p), X = Math.max(EDGE, Math.min(innerWidth - h.w - EDGE, q.x - h.w / 2)), Y = Math.max(EDGE, q.y - h.h)
+      const q = this.project(p), X = h.side ? (h.side < 0 ? EDGE : innerWidth - h.w - EDGE) : Math.max(EDGE, Math.min(innerWidth - h.w - EDGE, q.x - h.w / 2)), Y = h.side ? Math.max(EDGE, innerHeight * SIDE) : Math.max(EDGE, q.y - h.h)
       // (where there's no room over her it hangs beside her, never in front of her)
       const feet = this.project([p[0], p[1] - OVER, p[2]]).y, half = (feet - q.y) * 0.2, room = Math.max(8, innerHeight * 0.016), her: Taken = { x0: q.x - half, y0: q.y + room, x1: q.x + half, y1: feet, dear: true }
-      h.to = aside({ x0: X, y0: Y, x1: X + h.w, y1: Y + h.h }, [...taken(), her], h.to, { w: innerWidth, h: innerHeight }, room)
+      if (fresh || (h.look -= dt) <= 0) { h.look = LOOKS; h.to = aside({ x0: X, y0: Y, x1: X + h.w, y1: Y + h.h }, [...taken(), ...boards, ...(h.side ? [] : [her])], h.to, { w: innerWidth, h: innerHeight }, room) }
+      // somebody's name only comes down where it's close to them, and goes up again when somebody talks there. Further away nobody would know whose it is
+      if (h.stood < STOOD && !h.side) { const far = Math.hypot(h.to.x, h.to.y) / h.h; if (fresh && far > CLOSE) { h.down = 1; h.v = 0; s.visibility = 'hidden'; continue } h.lost = far > CLOSE * 1.4 }
+      boards.push({ x0: X + h.to.x, y0: 0, x1: X + h.to.x + h.w, y1: innerHeight, dear: true }) // (its ropes are over it, and under it the next one's ropes would run right across its words)
       // it comes down where there's room, and later it slides
       const k = fresh ? 1 : 1 - Math.exp(-dt * 11); h.gone.x += (h.to.x - h.gone.x) * k; h.gone.y += (h.to.y - h.gone.y) * k
       const bx = X + h.gone.x, by = Y + h.gone.y, free = (a: number): boolean => { const x = bx + (h.w / 2) * (1 + a); return !taken().some(r => x > r.x0 - 9 && x < r.x1 + 9 && r.y0 < by) }
       if (fresh || !h.tied.every(free)) h.tied = TIED.find(q => q.every(free)) ?? h.tied
       // it hangs, so it stays a little behind when she runs, and swings on when she stops
-      const runs = h.from && dt > 0 ? (q.x - this.project(h.from).x) / dt : 0, pull = Math.max(-2.6, Math.min(2.6, runs * BACK)) + 0.3 * gust(3, t) * Math.sin(t * 1.7); h.from = [p[0], p[1], p[2]]
+      const runs = h.from && dt > 0 && !h.side ? (q.x - this.project(h.from).x) / dt : 0, pull = Math.max(-2.6, Math.min(2.6, runs * BACK)) + 0.3 * gust(3, t) * Math.sin(t * 1.7); h.from = [p[0], p[1], p[2]]
       for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) { const d = Math.min(left, 1 / 120); h.spin += (SWINGS * SWINGS * (pull - h.swing) - 2 * STILL * SWINGS * h.spin) * d; h.swing += h.spin * d }
       const drawn = `${h.tied} ${Math.ceil(by / 40) * 40 + 60}`; if (drawn !== h.drawn) { h.drawn = drawn; const [a, b] = h.tied; s.setProperty('--from', `${(50 + a * 50).toFixed(1)}%`); s.setProperty('--wide', `${((b - a) * 50).toFixed(1)}%`); s.setProperty('--long', `${drawn.split(' ')[1]}px`) }
       h.over = down => `translate(${bx.toFixed(1)}px, ${(by - down * (by + h.h + air)).toFixed(1)}px) rotate(${h.swing.toFixed(2)}deg)`; s.transform = h.over(h.down)
