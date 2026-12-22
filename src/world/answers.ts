@@ -51,7 +51,7 @@ export class Answer implements StageBoard {
   private readonly lot: Lot
   private readonly flip: number
   constructor(private w: World, private i: number, readonly climb: Climb, private mat: RawShaderMaterial, private g: Glyphs) {
-    this.lot = w.lot(i); this.flip = w.island.lots[i]!.flip; this.big = new Lanterns(w, g, mat)
+    this.lot = w.lot(i); this.flip = w.island.lots[i]!.flip; this.big = new Lanterns(w, g, mat, i)
     this.group.position.set(...w.out(this.lot, 0, 0, 0)); this.group.rotation.y = yawAt(this.lot.s); this.group.add(this.big.group)
   }
 

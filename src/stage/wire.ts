@@ -6,9 +6,12 @@
  *
  * Going into a function hangs a new line in front of the old one with only its
  * own lanterns. Coming back takes it down.
+ *
+ * In the street the lanterns are real ones of paper and wood (world/values.ts).
+ * Then this only writes on them, and `built` says what hangs where.
  */
 import type { Val } from '../engine/types'
-import { INK, lantern, toolName, type Drawn } from './lantern'
+import { INK, lantern, toolName, type Drawn, type Part } from './lantern'
 import type { Picture } from './picture'
 
 /** A function hangs only under a name that somebody else gave it: `sieve`, when `coarse` was handed over. */
@@ -17,6 +20,11 @@ const shown = (v: Val, name = ''): boolean => v.t !== 'other' && (v.t !== 'fn' |
 const shares = (v: Val): boolean => v.id !== undefined && (v.t === 'list' || v.t === 'dict' || v.t === 'set' || v.t === 'obj')
 /** how many of the lines behind the front one can still be seen */
 const BEHIND = 2
+
+/** One thing on the line: the middle of its upper edge and how big its letters are, in CSS pixels, how wide it is and what it's made of, in tenths of that size. back: how many calls it hangs behind the front one */
+export interface Hung { key: string; el: HTMLElement; x: number; y: number; em: number; w: number; back: number; parts: readonly Part[] }
+/** Whoever builds the lanterns: told what hangs there every time that changes, and which one is being looked at. */
+export interface Builder { show(list: Hung[]): void; touch(key: string): void }
 
 interface Lamp {
   names: string[]
@@ -51,6 +59,11 @@ export class Wire {
   /** size of a lantern, in CSS pixels */
   size = 20
   still = false
+  private builder: Builder | null = null
+  /** From now on somebody builds the lanterns, or nobody does and they are drawn here. */
+  set built(b: Builder | null) { this.builder = b; this.el.classList.toggle('built', !!b); this.layout() }
+  /** do the pieces of paper here move by themselves? */
+  private get calm(): boolean { return this.still || !!this.builder }
   /** some names hang in a picture of their own instead */
   picture: Picture | null = null
 
@@ -91,7 +104,7 @@ export class Wire {
       sign.className = 'room'
       sign.textContent = call
       el.append(sign)
-      if (!quick && !this.still) el.animate([{ transform: 'translateY(-40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,1.3,.4,1)' })
+      if (!quick && !this.calm) el.animate([{ transform: 'translateY(-40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,1.3,.4,1)' })
     }
     this.el.append(el)
     this.rooms.push({ call, el, lamps: [] })
@@ -101,7 +114,7 @@ export class Wire {
   leave(): void {
     if (this.rooms.length < 2) return
     const r = this.rooms.pop()!
-    if (this.still) r.el.remove()
+    if (this.calm) r.el.remove()
     else r.el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-60px)' }], { duration: 170, easing: 'ease-in' }).finished.finally(() => r.el.remove())
     this.layout()
   }
@@ -137,10 +150,11 @@ export class Wire {
       })
       .join('')
 
+    const hung: Hung[] = []
     this.rooms.forEach((room, i) => {
-      const back = front - i
+      const back = front - i, deep = Math.min(back, BEHIND + 1), k = 1 - 0.12 * Math.min(back, BEHIND)
       room.el.style.opacity = back > BEHIND ? '0' : back ? '.42' : '1'
-      room.el.style.transform = back ? `translateY(${-h * 0.16 * Math.min(back, BEHIND + 1)}px) scale(${1 - 0.12 * Math.min(back, BEHIND)})` : ''
+      room.el.style.transform = back ? `translateY(${-h * 0.16 * deep}px) scale(${k})` : ''
       room.el.classList.toggle('behind', back > 0)
       const start = room.call ? 0 : this.kept
       const board = room.call ? room.el.querySelector<HTMLElement>('.room') : i ? null : this.board
@@ -151,6 +165,8 @@ export class Wire {
         if (board.offsetWidth > room) board.style.fontSize = `${Math.max(0.55, room / board.offsetWidth)}em`
         board.style.left = `${start}px`
         board.style.top = `${this.sag(start + board.offsetWidth / 2)}px`
+        const em = parseFloat(getComputedStyle(board).fontSize), wide = (board.offsetWidth / em) * 10, x = start + board.offsetWidth / 2
+        if (this.builder && back <= BEHIND) hung.push({ key: `${i}`, el: board, x: w / 2 + (x - w / 2) * k, y: this.sag(x) * k - h * 0.16 * deep, em: em * k, w: wide, back, parts: [{ kind: 'cord', x: wide * 0.16, y: 0, w: 0, h: 10 }, { kind: 'cord', x: wide * 0.84, y: 0, w: 0, h: 10 }, { kind: 'board', x: 0, y: 10, w: wide, h: (board.offsetHeight / em) * 10 }] })
       }
       const widths = room.lamps.map(l => l.d.w / 10)
       const gap = 1.1
@@ -158,6 +174,7 @@ export class Wire {
       // The lanterns say it all when there is no room for the board that asks.
       const tight = !!board && !room.call && room.lamps.length > 0 && w - start - board.offsetWidth - this.size < need * this.size * 0.86
       if (board && !room.call) board.style.visibility = tight ? 'hidden' : ''
+      if (tight) hung.pop()
       const from = start + (board && !tight ? board.offsetWidth + this.size * 1.4 : 0)
       const free = w - from
       const tall = Math.max(1, ...room.lamps.map(l => l.d.h / 10 + (l.say ? 2.2 : 0)))
@@ -173,9 +190,11 @@ export class Wire {
         l.el.style.fontSize = `${size}px`
         l.el.style.left = `${mid}px`
         l.el.style.top = `${this.sag(mid)}px`
+        if (this.builder && !back) hung.push({ key: `${i} ${l.names[0]}`, el: l.el, x: mid, y: this.sag(mid), em: size, w: l.d.w, back, parts: l.d.parts ?? [] })
         x += lw + gap * size + loose
       })
     })
+    this.builder?.show(hung)
   }
 
   private draw(l: Lamp): void {
@@ -209,7 +228,8 @@ export class Wire {
       const changed = mine.v.r !== v.r
       mine.v = v
       this.draw(mine)
-      if (changed && !quick) mine.el.querySelector('.lit')?.animate([{ filter: 'brightness(.35)', transform: 'translateY(3px) scale(.92)' }, { filter: 'brightness(1.5)', transform: 'translateY(-1px) scale(1.05)', offset: 0.55 }, { filter: 'none', transform: 'none' }], { duration: 300, easing: 'ease-out' })
+      if (changed) this.look(room, mine)
+      if (changed && !quick && !this.calm) mine.el.querySelector('.lit')?.animate([{ filter: 'brightness(.35)', transform: 'translateY(3px) scale(.92)' }, { filter: 'brightness(1.5)', transform: 'translateY(-1px) scale(1.05)', offset: 0.55 }, { filter: 'none', transform: 'none' }], { duration: 300, easing: 'ease-out' })
       this.layout()
       return mine.el
     }
@@ -218,7 +238,8 @@ export class Wire {
       twin.names.push(name)
       twin.v = v
       this.draw(twin)
-      if (!quick) twin.el.querySelector('.body')?.animate([{ transform: 'rotate(5deg)' }, { transform: 'rotate(-4deg)' }, { transform: 'none' }], { duration: 520, easing: 'ease-out' })
+      this.look(room, twin)
+      if (!quick && !this.calm) twin.el.querySelector('.body')?.animate([{ transform: 'rotate(5deg)' }, { transform: 'rotate(-4deg)' }, { transform: 'none' }], { duration: 520, easing: 'ease-out' })
       this.layout()
       return twin.el
     }
@@ -238,9 +259,11 @@ export class Wire {
     room.el.append(el)
     room.lamps.push(l)
     this.layout()
-    if (!quick) el.querySelector('.body')!.animate([{ transform: 'translateY(-46px) rotate(-9deg)', opacity: 0 }, { transform: 'translateY(4px) rotate(5deg)', opacity: 1, offset: 0.55 }, { transform: 'rotate(-2deg)', offset: 0.8 }, { transform: 'none' }], { duration: 460, easing: 'ease-out' })
+    if (!quick && !this.calm) el.querySelector('.body')!.animate([{ transform: 'translateY(-46px) rotate(-9deg)', opacity: 0 }, { transform: 'translateY(4px) rotate(5deg)', opacity: 1, offset: 0.55 }, { transform: 'rotate(-2deg)', offset: 0.8 }, { transform: 'none' }], { duration: 460, easing: 'ease-out' })
     return el
   }
+
+  private look(room: Room, l: Lamp): void { this.builder?.touch(`${this.rooms.indexOf(room)} ${l.names[0]}`) }
 
   private untie(room: Room, l: Lamp, name: string, quick: boolean): void {
     l.names = l.names.filter(n => n !== name)
@@ -249,14 +272,14 @@ export class Wire {
       return
     }
     room.lamps = room.lamps.filter(x => x !== l)
-    if (quick) l.el.remove()
+    if (quick || this.calm) l.el.remove()
     else l.el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translate(-50%, 34px) rotate(8deg)', filter: 'brightness(.3)' }], { duration: 260, easing: 'ease-in' }).finished.finally(() => l.el.remove())
   }
 
   drop(name: string): void {
     const l = this.room.lamps.find(x => x.names.includes(name))
     if (!l) return
-    this.untie(this.room, l, name, this.still)
+    this.untie(this.room, l, name, this.calm)
     this.layout()
   }
 
@@ -289,7 +312,8 @@ export class Wire {
       l.el.classList.add('peek')
       setTimeout(() => l.el.classList.remove('peek'), 700)
     }
-    if (!this.still) l.el.querySelector('.body')!.animate([{ filter: 'brightness(1)', transform: 'none' }, { filter: 'brightness(1.28)', transform: 'scale(1.06)', offset: 0.3 }, { filter: 'brightness(1)', transform: 'none' }], { duration: 340 })
+    this.look(this.room, l)
+    if (!this.calm) l.el.querySelector('.body')!.animate([{ filter: 'brightness(1)', transform: 'none' }, { filter: 'brightness(1.28)', transform: 'scale(1.06)', offset: 0.3 }, { filter: 'brightness(1)', transform: 'none' }], { duration: 340 })
     return this.spot(name, cell)
   }
 
