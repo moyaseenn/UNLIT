@@ -53,7 +53,7 @@ export function kindWord(v: Value | undefined): string {
   return 'something else'
 }
 
-export const SIGNS = '`+` adds, `-` takes away, `*` multiplies, `/` shares out, `%` gives what is left over.'
+export const SIGNS: Ways = ['Say the sum in words first. More is `+`, less is `-`, so many times is `*`, shared out is `/`.', 'Say the sum in words first. The sign on the line has to say the same.']
 export const LIMITS: Record<string, string> = {
   '>': '`>` leaves the limit itself out. `>=` lets it in.', '>=': '`>=` lets the limit itself in. `>` leaves it out.',
   '<': '`<` leaves the limit itself out. `<=` lets it in.', '<=': '`<=` lets the limit itself in. `<` leaves it out.',

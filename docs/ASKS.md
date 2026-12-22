@@ -343,10 +343,40 @@ And the cap is 82 percent now, not 80.
 >
 > The visuals keep going like before, and nothing that's already good gets worse. Only keep as many helpers awake as the Mac can take.
 
-## 23 · Tuesday, December 22, 2026, about 2:28 AM (pasted by Mo, the newest, it beats the 82 percent and "the other projects wait until Sunday")
+## 23. Mo, Tuesday December 22, 2026, about 2:28 AM (word for word): the cap is 97 percent, the builder goes on after the third project
 
 > My cap is 97 percent of the week now, not 82. At 95 nobody starts anything new, and at 97 everybody stops, everything's saved and the game opens. Check it often once you're past 90, so nothing gets cut off halfway. If an older message that says 82 still comes in later, ignore it.
 >
 > On Sunday my usage resets and KoaPact goes first, so get this game as far as you can before that. The lessons still come first, CS 65 and then CS 66, and the builder keeps working on the projects next to that. When the first three are done, don't wait for Sunday, just go on with the next one.
 >
 > The visuals keep going the whole time, and nothing that's already good gets worse. Only keep as many helpers awake as the Mac can take.
+
+## 24. Mo, Tuesday December 22, 2026, about 2:39 AM (word for word): we start playing Wednesday, houses 1 to 10 perfect, so smooth, no lost progress
+
+> We start playing on Wednesday, December 23, me and my sister (maybe my brother too). Two or three houses a day, so we're done with CS 65 and CS 66 before class starts on January 25. So houses 1 to 10 have to be perfect before you stop at 97, and after that you always stay ahead of us.
+>
+> The game also has to feel so smooth to play. When I press a key she moves right away, and nothing ever lags, stutters or jumps. The camera has to be just as smooth the whole time, when she runs, jumps, falls, turns around, rides a lift, walks into a house, and when the coding screen opens and closes. It never jerks, it never loses her and it never makes you dizzy.
+>
+> Research is super important here, so do that first. You barely have anything yet on how a camera should follow somebody, and your own notes already say the jump is low and slow for her body, so check if that ever got fixed. One helper does only this. They find out how the best games do it, from the people who made them, with real numbers and real code, and write it in the notes. Nothing gets changed before that. Then they build it, play it and look at it frame by frame. Measure how smooth it is with nothing else running, because when everybody works at once the numbers are wrong.
+>
+> Before you stop, open the game like we would, completely new, and play the first three houses alone and then like two people on two laptops. Everything that's broken, confusing, ugly or not smooth there gets fixed first.
+>
+> Our progress can never get lost, also not when the game gets a new version. My sister plays on her own laptop, I think it's an HP and not a Mac, so it has to run smooth there too, even if it's slower. Write one short page on how she gets the game and how we play together.
+>
+> Everything else stays the same, and nothing that's already good gets worse.
+
+## 25. Mo, Tuesday December 22, 2026, about 2:43 AM (word for word, pasted, the same message again with the title screen in it, so this one counts and 24 is only here because it names the brother)
+
+> We start playing on Wednesday, December 23, me and my sister. Two or three houses a day, so we're done with CS 65 and CS 66 before class starts on January 25. So houses 1 to 10 have to be perfect before you stop at 97, and after that you always stay ahead of us.
+>
+> The title screen isn't in our art style yet, look at the picture. The word UNLIT, the papers with Play and Play together, the rope and the clips all look flat, like stickers on top of a painting. Make them look like they belong in that town, with real painted paper, a real rope, wooden clips, letters with paint and ink on them, and the same light and shadow as everything else. You already painted the code on the wood, so you know how. Then find everything else in the game that's still flat like that, every button, menu and note, and fix it the same way.
+>
+> The game also has to feel so smooth to play. When I press a key she moves right away, and nothing ever lags, stutters or jumps. The camera has to be just as smooth the whole time, when she runs, jumps, falls, turns around, rides a lift, walks into a house, and when the coding screen opens and closes. It never jerks, it never loses her and it never makes you dizzy.
+>
+> Research is super important here, so do that first. You barely have anything yet on how a camera should follow somebody, and your own notes already say the jump is low and slow for her body, so check if that ever got fixed. One helper does only this. They find out how the best games do it, from the people who made them, with real numbers and real code, and write it in the notes. Nothing gets changed before that. Then they build it, play it and look at it frame by frame. Measure how smooth it is with nothing else running, because when everybody works at once the numbers are wrong.
+>
+> Before you stop, open the game like we would, completely new, and play the first three houses alone and then like two people on two laptops. Everything that's broken, confusing, ugly or not smooth there gets fixed first.
+>
+> Our progress can never get lost, also not when the game gets a new version. My sister plays on her own laptop, I think it's an HP and not a Mac, so it has to run smooth there too, even if it's slower. Write one short page on how she gets the game and how we play together.
+>
+> Everything else stays the same, and nothing that's already good gets worse.

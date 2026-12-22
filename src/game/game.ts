@@ -12,17 +12,20 @@ import { openKeeper, type Keeper } from '../play/save'
 import { Stage } from '../stage/stage'
 import { loadFronts } from '../world/fronts'
 import { ISLANDS, islands } from '../world/islands'
-import { DOOR, H, PLUG, STAND, type Climb } from '../world/lot'
+import { DOOR, H, type Climb } from '../world/lot'
+import { spots } from '../world/shot'
 import type { V3 } from '../world/pen'
 import { World } from '../world/world'
 import { Scratch, type Book } from './book'
 import { coldOpen, firstName } from './cold-open'
 import { sig } from './both'
 import { enter, nextClimb, steps } from './door'
+import { Doorstep } from './doorstep'
 import { front } from './front'
 import { Guide } from './guide'
+import { Feel } from './feel'
 import { Hear } from './hear'
-import { Hints } from './hint'
+import { Hints, OVER } from './hint'
 import { Input } from './input'
 import { Kept } from './kept'
 import { Together } from './together'
@@ -60,6 +63,8 @@ export class Game {
   readonly together: Together
   /** whoever needs light next, and how they call */
   readonly guide: Guide
+  /** hello, thank you, and who is next */
+  readonly doorstep: Doorstep
   /** the wall somebody is writing on right now */
   private writing: { i: number; climb: Climb } | null = null
   /** somebody else moves the feet: a scene, or the last steps to a door */
@@ -67,8 +72,6 @@ export class Game {
   private jobs = new Set<(dt: number) => void>()
   private pace: Pace
   private frames = 0
-  /** the last door that was left, which doesn't open again until you step away */
-  private shut = -1
   private spots = new Map<string, Spot>()
   /** places that got their people and their old answers already */
   private woken = new Set<number>()
@@ -85,7 +88,7 @@ export class Game {
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
     this.hints = new Hints(document.body, p => this.world.project(p))
     this.dark.className = 'veil'; this.dark.style.opacity = '0'; document.body.append(this.dark)
-    this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this)
+    this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this); this.doorstep = new Doorstep(this); new Feel(this)
     const sharp = devicePixelRatio > 1.4 ? 3 : 5
     this.world.ink.setLevel(sharp); this.pace = new Pace(this.world.ink, sharp)
     const size = (): void => { this.world.ink.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); this.world.camera.aspect = innerWidth / innerHeight }
@@ -117,9 +120,11 @@ export class Game {
     void import('../engine/python').then(m => m.python.warm())
     if (at === null) {
       if (!params.has('go')) await front(this, was)
-      if (!this.book.seen('opening')) { await coldOpen(this); this.book.see('opening'); for (const l of this.world.island.lots) this.shine(l.id) }
+      const again = this.book.seen('opening')
+      if (!again) { await coldOpen(this); this.book.see('opening'); for (const l of this.world.island.lots) this.shine(l.id) }
       if (!this.book.seen('name')) void firstName(this).then(() => this.book.see('name'))
-    }
+      if (again) void this.doorstep.back()
+    } else void this.doorstep.back()
     this.scene = false; this.mood()
   }
   /** The painted look (docs/PAINT.md). It has to be there before a street is opened, because it decides how the houses are built. Without its picture the town still stands, only plain. ?plain leaves it off, to compare. */
@@ -144,7 +149,7 @@ export class Game {
   /** Go to an island, as it was left, and stand somewhere on it. x and y in the metres of that place. */
   sail(id: IslandId, lot?: string, x?: number, y = 0): void {
     const w = this.world
-    this.spots.clear(); this.woken.clear(); this.hints.clear(); this.here = -1; this.shut = -1
+    this.spots.clear(); this.woken.clear(); this.hints.clear(); this.here = -1
     // the words on the walls belong to the island we leave (world.open forgets them, but leaves them hanging)
     for (const all of (w as unknown as { answers: Map<number, ({ group: Object3D } | null)[]> }).answers.values()) for (const a of all) a?.group.removeFromParent()
     w.open(islands[id]())
@@ -266,18 +271,17 @@ export class Game {
     const w = this.world, b = w.body, l = w.island.strip.lotAt(b.x), plan = w.island.lots[l.i]!
     if (plan.kind !== 'house' || !w.places[l.i] || !places.has(plan.id)) return null
     const climb = nextClimb(this.book.mine(plan.id)); if (climb === null) return null
-    const x = l.s + STAND[climb].x * plan.flip, y = l.y + climb * H
-    return Math.abs(b.x - x) < 1.5 && Math.abs(b.y - y) < 0.7 && !!b.on ? { i: l.i, climb } : null
+    // anywhere near whoever lives there is near enough, and up on a floor all of it
+    const { owner, you } = spots(climb, plan.flip), y = l.y + climb * H, d = b.x - l.s, far = climb ? Math.abs(d - you[0]) : Math.min(Math.abs(d - you[0]), Math.abs(d - owner[0]))
+    return far < (climb === 3 ? 5 : 2.8) && Math.abs(b.y - y) < 0.7 && !!b.on ? { i: l.i, climb } : null
   }
   private doors(): void {
     const w = this.world, here = this.at()
     for (const s of this.spots.values()) if (!here && s.near()) this.hints.show(`spot ${s.id}`, () => s.at(), ['Enter'], s.label); else this.hints.hide(`spot ${s.id}`)
     this.closed()
-    if (!here) { this.hints.hide('door'); this.shut = -1; return }
-    const l = w.lot(here.i), { flip: f, id } = w.island.lots[here.i]!, p = PLUG[here.climb]
-    this.hints.show('door', () => w.out(l, p.x * f, p.y + 2.05, 1), ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : '')
-    // the very first door opens by itself: nobody knows about doors yet
-    if (this.shut !== here.i && !this.book.seen('door')) void this.open(here.i, here.climb)
+    if (!here) { this.hints.hide('door'); return }
+    const { id } = w.island.lots[here.i]!, me = w.kid.group.position // like every key, right over her head
+    this.hints.show('door', () => [me.x, me.y + OVER, me.z], ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'))
   }
   /** A door without a program behind it says so. */
   private closed(): void {
@@ -289,7 +293,7 @@ export class Game {
     this.book.see('door'); this.note()
     this.writing = { i, climb }
     const how = await enter(this, i, climb).finally(() => (this.writing = null))
-    if (how === 'left') { this.shut = i; this.hang(i); this.world.settle() }
+    if (how === 'left') { this.hang(i); this.world.settle(); void this.doorstep.back() } else if (climb === 3) await this.doorstep.thanks(i); else this.doorstep.up(i, climb + 1)
     this.note()
   }
   private key(code: string): void {

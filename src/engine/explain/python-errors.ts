@@ -84,6 +84,21 @@ function wholeRow(k: Look): Told | undefined {
   }
   return undefined
 }
+const DIGITS = /^(["'])-?\d+(?:\.\d+)?\1$/, PLAIN_NUMBER = /^-?\d+(?:\.\d+)?$/
+/** `left + 3`, and `left` is a text: which names of the piece got digits in quotes, or a number without them, and where. */
+function dressed(k: Look): string | undefined {
+  const from = [...new Set(names(k.piece || k.row))].flatMap(name => { const at = setOn(k, name), right = at.length === 1 ? /=(?!=)\s*(.+?)\s*$/.exec(k.rows[at[0]! - 1]!)?.[1] : undefined; return right ? [{ name, line: at[0]!, right }] : [] })
+  const quoted = from.filter(f => DIGITS.test(f.right)), plain = from.filter(f => PLAIN_NUMBER.test(f.right)), word = k.parts.some(p => /^['"]/.test(p) && !DIGITS.test(p))
+  const [a, b] = word ? plain : quoted
+  if (!a) return undefined
+  if (word) return `\`${a.name}\` is a number on line ${a.line}. Only text joins onto text, and text has quotes around it.`
+  return b ? `\`${a.name}\` and \`${b.name}\` have quotes on lines ${a.line} and ${b.line}, so they are text. Without the quotes they are numbers.` : `\`${a.name}\` has quotes on line ${a.line}, so it is text. Without the quotes it is a number.`
+}
+/** `return km * 2, 1` or `total = total, ring`: a comma outside of all brackets keeps the two side by side. The line, from 1, or 0. */
+export function sideBySide(rows: string[]): number {
+  return rows.findIndex(r => { let t = noText(r), was = ''; while (t !== was) { was = t; t = t.replace(/[([{][^()[\]{}]*[)\]}]/g, '_') } return /^\s*(?:return\b|[A-Za-z_]\w*\s*[-+*/]?=(?!=))[^,=]*,\s*\S/.test(t) }) + 1
+}
+export const SIDE_BY_SIDE = 'A comma does not add. To add the two up, put a `+` between them.'
 /** the line on which a function or a class with this name is made, from 1, or 0 */
 const madeOn = (k: Trouble, name: string): number => k.rows.findIndex(r => new RegExp(`^\\s*(?:def|class)\\s+${name}\\b`).test(r)) + 1
 
@@ -96,6 +111,8 @@ const BUILTIN = /^(abs|all|any|ascii|bin|bool|breakpoint|bytearray|bytes|callabl
 const meant = (k: Look, name: string, near: string | undefined): near is string =>
   !!near && (!BUILTIN.test(near) || (k.rest.trimStart().startsWith('(') && !madeOn(k, name) && slips(name, near) === 1 && (near.length > 3 || near[0] === name[0])))
 
+/** what beginners call, most used first */
+const TOOLS = ['print', 'range', 'input', 'len', 'int', 'str', 'float', 'sum', 'max', 'min', 'type', 'round', 'sorted', 'list', 'abs']
 /** tools that live in a box, and the box */
 const BOXED: Record<string, string> = {
   sqrt: 'math', pi: 'math', floor: 'math', ceil: 'math', sin: 'math', cos: 'math', log: 'math', exp: 'math', hypot: 'math', gcd: 'math', isclose: 'math', randint: 'random', choice: 'random', shuffle: 'random', sample: 'random', uniform: 'random',
@@ -157,11 +174,21 @@ const ROWS: Row[] = [
     const { near } = k.d, name = k.m[1]!
     return near && near !== name && near.toLowerCase() === name.toLowerCase() ? { say: `${k.L} says \`${name}\`. I only know \`${near}\`. A capital makes it another name.`, more: 'Small letters and capitals are different letters to me, in every name.' } : undefined
   }],
+  [/^NameError$/, /name '(\w+)'/, 'crossed-sign', k => (new RegExp(`^\\s*${k.m[1]}\\s*==`).test(k.row) ? { say: `${k.L} asks with \`==\`, and nobody hears the answer. So \`${k.m[1]}\` is still a name with nothing in it.`, more: 'To save something under a name, use one `=`.', fix: 'count = 5' } : undefined)],
   [/^NameError$/, /name '(\w+)'/, 'nearly', k => {
     const { near } = k.d, name = k.m[1]!
     if (!k.line) return near ? { say: `The night calls \`${name}\`, and nothing here has that name. There is a \`${near}\`.`, more: 'The name behind `def` has to be the one that is called, letter by letter.' } : { species: 'bare-word', say: `The night calls \`${name}\`, and nothing here has that name.`, more: `Somewhere a line has to begin with \`def ${name}\`, level with the left edge.` }
     if (near?.startsWith('self.')) return { say: `${k.L} says \`${name}\`. The object keeps it as \`${near}\`, and only that name works here.`, more: 'Inside a class, what belongs to the object is always asked for through `self`.' }
-    return meant(k, name, near) ? { say: `${k.L} says \`${name}\`. Nothing has that name. There is a \`${near}\`.`, more: 'Put the two side by side and compare them letter by letter.' } : undefined
+    // For `rint` Python offers `int`. Whoever writes a word with parentheses behind it as good as always means the tool that people use most.
+    const tool = k.rest.trimStart().startsWith('(') && !madeOn(k, name) ? TOOLS.find(t => slips(name, t) === 1) : undefined
+    if (tool) return { say: `${k.L} says \`${name}\`. I do not know \`${name}\`. I only know \`${tool}\`.`, more: 'Put the two side by side and compare them letter by letter.' }
+    return meant(k, name, near) ? { say: BUILTIN.test(near) ? `${k.L} says \`${name}\`. I do not know \`${name}\`. I only know \`${near}\`.` : `${k.L} says \`${name}\`. Nothing has that name. There is a \`${near}\`.`, more: 'Put the two side by side and compare them letter by letter.' } : undefined
+  }],
+  [/^NameError$/, /name '(\w+)'/, 'nearly', k => {
+    // Python offered one of its own names, `max` for `mas`. What hangs there tonight, or was saved above, is nearer to what was meant.
+    const name = k.m[1]!, all = [...new Set([...k.known, ...k.rows.flatMap(r => names(r))])].filter(n => n !== name && !BUILTIN.test(n) && !KIND.test(n) && (k.known.includes(n) || setOn(k, n).length))
+    const own = name.length > 2 && k.line ? all.find(n => slips(name, n) === 1) : undefined
+    return own ? { say: `${k.L} says \`${name}\`. Nothing has that name. There is a \`${own}\`.`, more: 'Put the two side by side and compare them letter by letter.' } : undefined
   }],
   [/^NameError$/, /name '(\w+)'/, 'closed-box', k => {
     const name = k.m[1]!, box = BOXED[name]
@@ -185,11 +212,12 @@ const ROWS: Row[] = [
   }],
   [/^NameError$/, /name '(\w+)'/, 'bare-word', k => {
     const name = k.m[1]!
-    if (k.rest.trimStart().startsWith('(')) return { say: `${k.L} calls \`${name}()\`, and no function has that name.`, more: 'A function needs a `def` with exactly this name above the line that calls it.' }
+    if (k.rest.trimStart().startsWith('(')) return { say: [`${k.L} calls \`${name}()\`, and no function has that name.`, `${k.L} says \`${name}\`, and I do not know that word.`], more: ['A function needs a `def` with exactly this name above the line that calls it.', 'I only know the words you have seen here. Look for the one that fits, letter by letter.'] }
     const before = noText(k.row).slice(0, Math.max(0, (k.error.col ?? 1) - 1))
     // `row.append(n)` and `price * 2` are no texts whose quotes were forgotten.
     if (/^\s*(?:[.[*/%<>-]|\+=)/.test(k.rest) || /(?:[*/%<>-]|\bin|\b(?:range|len|sum|max|min|sorted|reversed|enumerate|zip|int|float|round|abs)\()\s*$/.test(before)) return { species: 'empty-jar', say: `${k.L} uses \`${name}\`, and no line ever gave it a value.`, more: /^\s*\.(append|insert|extend)/.test(k.rest) ? 'A list that starts empty is `[]`. It has to be there before something goes in.' : 'Give it a value above this line, under exactly this name.', ...(/^\s*\.(append|insert|extend)/.test(k.rest) && { fix: 'bag = []' }) }
-    return { say: `${k.L} says \`${name}\` without quotes. So I looked for something with that name, and there is nothing.`, more: 'Text needs quotes around it. Without quotes it has to be a name that already has a value.', fix: 'print("tea")' }
+    const text = /[A-Z]/.test(name) || /^\s*print\(\s*\w+\s*\)\s*$/.test(noText(k.row))
+    return { say: `${k.L} says \`${name}\` without quotes, and nothing has that name yet.`, more: ['A word for the sign needs quotes around it. A name has to get its value on a line above this one.', 'A word for the sign needs quotes around it.'], ...(text && { fix: 'print("tea")' }) }
   }],
   [/^UnboundLocalError$/, /variable '(\w+)'/, 'empty-jar', k => {
     const name = k.m[1]!, home = homeOf(k, k.line), set = setOn(k, name).filter(l => homeOf(k, l) === home)
@@ -216,7 +244,7 @@ const ROWS: Row[] = [
   [/^SyntaxError$/, /closing parenthesis '(.)' does not match opening parenthesis '(.)'(?: on line (\d+))?/, 'open-gate', k => ({ say: k.m[3] ? `Line ${k.m[3]} opens with \`${k.m[2]}\`, and line ${k.line} closes with \`${k.m[1]}\`.` : `${k.L} opens with \`${k.m[2]}\` and closes with \`${k.m[1]}\`.`, more: 'The bracket that opened last closes first, with one of its own kind.' })],
   [/^SyntaxError$/, /f-string: (?:expecting '}'|.*'\{' was never closed|unterminated)|f-string: single '}'/, 'open-gate', k => ({ say: `In the text on line ${k.line} a \`${/single/.test(k.m[0]) ? '}' : '{'}\` stands without its partner.`, more: 'In a text with an `f` in front, `{` opens a place for a value and `}` closes it.', fix: 'f"Tea for {guest}"' })],
   [/^SyntaxError$/, /f-string: valid expression required before '}'/, 'bare-word', k => ({ say: `The \`{ }\` in the text on line ${k.line} is empty.`, more: 'Between the braces stands a name or a sum. Its value is put into the text.', fix: 'f"Tea for {guest}"' })],
-  [/^SyntaxError$/, /Missing parentheses in call to 'print'/, 'open-gate', k => ({ say: `${k.L} says \`print\` without round brackets.`, more: 'What goes on the sign stands between `(` and `)`.', fix: 'print("tea")' })],
+  [/^SyntaxError$/, /Missing parentheses in call to 'print'/, 'open-gate', k => ({ say: `${k.L} says \`print\` without its parentheses.`, more: 'What goes on the sign stands between `(` and `)`.', fix: 'print("tea")' })],
   [/^SyntaxError$/, /"is(?: not)?" with '(\w+)' literal/, 'lookalike', k => ({ say: `${k.L} compares with \`is\`. That asks if two things are one and the same, not if they are equal.`, more: '`==` asks if two values are equal.', fix: 'if n == 5:' })],
   [/^SyntaxError$/, /cannot assign to|Maybe you meant '=='|[Pp]erhaps you meant "=="/, 'lone-equals', k => {
     const [, left = '', right = ''] = /^\s*(.+?)\s*=(?!=)\s*(.+?)\s*$/.exec(noText(k.row)) ?? [], [, was = ''] = /^\s*(.+?)\s*=(?!=)/.exec(k.row) ?? []
@@ -229,7 +257,7 @@ const ROWS: Row[] = [
     if (/^\s*else\s+if\b/.test(k.row)) return { species: 'second-question', say: `${k.L} says \`else if\`. In Python those two are one word, \`elif\`.`, more: '`elif` asks a new question when the one above said no.', fix: 'elif n < 10:' }
     if (word === 'else' && /^\s*else\s+[^\s:#]/.test(k.row)) return { species: 'second-question', say: `${k.L} asks something after \`else\`. \`else\` takes everything that is left and asks nothing.`, more: 'A question of its own needs `elif`.', fix: 'elif n < 10:' }
     if (body.endsWith(':')) return { say: `${k.L} should come to its \`:\` earlier. At \`${short(k.piece || k.rest.trim(), 16)}\` I could not go on.`.replace('should come', 'has to come'), more: `Between \`${word}\` and \`:\` stands one whole question or name, and nothing else.` }
-    return { say: `${k.L} starts with \`${word}\` and has no \`:\` at its end.`, more: 'Lines with `if`, `else`, `for`, `while` and `def` end with `:`, and what belongs to them stands below, further in.', ...form(word) }
+    return { say: `${k.L} starts with \`${word}\` and has no \`:\` at its end.`, more: `A line that begins with \`${word}\` ends with \`:\`. What belongs to it stands below, further in.`, ...form(word) }
   }],
   [/^SyntaxError$/, /'(return|yield)' outside function/, 'wrong-room', k => ({ say: `${k.L} says \`${k.m[1]}\`, and it stands in no function.`, more: `\`${k.m[1]}\` belongs to a \`def\`, so it stands further in than the \`def\` above it.`, fix: 'def twice(n):\n    return n * 2' })],
   [/^SyntaxError$/, /'elif' block follows an 'else' block/, 'second-question', k => ({ say: `${k.L} says \`elif\` below an \`else\`. The \`else\` took everything that was left, so nothing gets to line ${k.line}.`, more: '`else` asks nothing and comes last. Every `elif` stands above it.', fix: FORMS.elif! })],
@@ -244,18 +272,18 @@ const ROWS: Row[] = [
   [/^SyntaxError$/, /invalid syntax/, 'folded-line', k => (/\)\s*(print|input|return|for|if|while)\b/.test(noText(k.row)) && !/\bif\b.*\belse\b/.test(k.row) ? { say: `${k.L} has two orders on one line. I expected the line to end after \`${short(k.row.slice(0, (k.error.col ?? 1) - 1).trim(), 24)}\`.`, more: 'Each order gets a line of its own.' } : undefined)],
   [/^SyntaxError$/, /invalid syntax|expected ':'/, 'open-gate', k => {
     const tool = /\b(range|len|int|str|float|input|sorted|sum|max|min)\s+(?!(?:and|or|not|in|is|if|else|for)\b)["'\w[]/.exec(noText(k.row))?.[1]
-    return tool && !setOn(k, tool).length ? { say: `${k.L} says \`${tool}\` without round brackets. What it works on has to stand between \`(\` and \`)\`.`, more: 'A tool runs only when round brackets come right after its name.', fix: tool === 'range' ? 'for n in range(5):' : 'len("lamp")   # 4' } : undefined
+    return tool && !setOn(k, tool).length ? { say: `${k.L} says \`${tool}\` without parentheses. What it works on has to stand between \`(\` and \`)\`.`, more: 'A tool runs only when parentheses come right after its name.', fix: tool === 'range' ? 'for n in range(5):' : 'len("lamp")   # 4' } : undefined
   }],
   [/^SyntaxError$/, /invalid syntax\. Did you mean '(\w+)'/, 'nearly', k => {
     const name = k.d.name || k.piece
     // Python tries its own words in that place and offers the first one that could be read.
     return BUILTIN.test(name) || setOn(k, name).length || slips(name, k.m[1]!) > 2 ? undefined : { say: `${k.L} says \`${name}\`. The word I know is \`${k.m[1]}\`.`, more: 'My own words have one spelling each. Compare them letter by letter.' }
   }],
-  [/^SyntaxError$/, /expected '\('/, 'open-gate', k => ({ say: `${k.L} makes the function ${tick(/^\s*def\s+(\w+)/.exec(k.row)?.[1] ?? k.piece)}, and there are no round brackets after its name.`, more: 'They stand there even when nothing comes in.', fix: 'def wave():' })],
+  [/^SyntaxError$/, /expected '\('/, 'open-gate', k => ({ say: `${k.L} makes the function ${tick(/^\s*def\s+(\w+)/.exec(k.row)?.[1] ?? k.piece)}, and there are no parentheses after its name.`, more: 'They stand there even when nothing comes in.', fix: 'def wave():' })],
   [/^SyntaxError$/, /invalid syntax|expected ':'/, 'loose-end', k => {
     const word = KIND.exec(k.row)?.[1], end = /(?:\s(then|do)\s*:?|([;{,.]))\s*$/.exec(noText(k.row)), last = end?.[1] ?? end?.[2]
     if (!word || !last) return undefined
-    return { say: `${k.L} starts with \`${word}\` and ends with \`${last}\`. That is not how such a line ends in Python.`, more: 'Lines with `if`, `else`, `for`, `while` and `def` end with `:` and nothing else.', ...form(word) }
+    return { say: `${k.L} starts with \`${word}\` and ends with \`${last}\`. That is not how such a line ends in Python.`, more: `A line that begins with \`${word}\` ends with \`:\` and nothing else.`, ...form(word) }
   }],
   [/^SyntaxError$/, /invalid syntax/, 'lost-comma', k => (/^\s*for\s+\w+(?:\s*,\s*\w+)*\s+(?!in\b)[A-Za-z_[(]/.test(noText(k.row)) ? { say: `${k.L} has a \`for\` and no \`in\` after the name.`, more: 'A `for` names one thing, then says `in`, then names the row it walks through.', fix: 'for name in names:' } : undefined)],
   [/^SyntaxError$/, /invalid syntax/, 'empty-jar', k => {
@@ -283,7 +311,7 @@ const ROWS: Row[] = [
   }],
   [/^SyntaxError$/, /invalid syntax/, 'half-quote', k => {
     const inner = /"[^"]*"\s?\w[^"]*"[^"]*"|'[^']*'\w[^']*'?/.exec(k.row)
-    return inner && !/,/.test(inner[0].replace(QUOTED, '')) && !/\+/.test(inner[0].replace(QUOTED, '')) && /\w["']\s*\)?\s*$|["']\w/.test(k.row) && (k.row.match(/"/g)?.length ?? 0) !== 2 ? { say: `On line ${k.line} the second quote closes the text. What comes after it stands outside.`, more: 'For quotes inside a text, use the other kind around it.', fix: 'print(\'She said "hi"\')' } : undefined
+    return inner && !/,/.test(inner[0].replace(QUOTED, '')) && !/\+/.test(inner[0].replace(QUOTED, '')) && /\w["']\s*\)?\s*$|["']\w/.test(k.row) && (k.row.match(/"/g)?.length ?? 0) !== 2 ? { say: `On line ${k.line} the second quote closes the text. What comes after it stands outside.`, more: 'Put a `\\` in front of each quote that belongs to the text.', fix: 'print("She said \\"hi\\"")' } : undefined
   }],
   [/^SyntaxError$/, /invalid syntax/, 'plain-moth', k => {
     const sign = /([-+*/%<>]|[=!<>]=|\b(?:and|or|not|in))\s*(?=[):\],]|$)/.exec(noText(k.row).slice(0, (k.error.endCol ?? 1) - 1 || undefined))?.[1]
@@ -323,26 +351,30 @@ const ROWS: Row[] = [
 
   // Nothing, used as something ----------------------------------------------------
   [/^AttributeError$/, /'NoneType' object has no attribute '(\w+)'/, 'empty-hand', k => nothing(k, `${k.L} wants \`.${k.m[1]}\` from nothing at all, from \`None\`.`)],
-  [/^TypeError$/, /'NoneType' object is not callable/, 'silent-bell', k => ({ say: `${k.L} has round brackets twice. The first pair gave nothing back, and nothing cannot be called.`, more: 'One pair of brackets runs a function. Look for a second pair that has no job.' })],
+  [/^TypeError$/, /'NoneType' object is not callable/, 'silent-bell', k => ({ say: `${k.L} has parentheses twice. The first pair gave nothing back, and nothing cannot be called.`, more: 'One pair of brackets runs a function. Look for a second pair that has no job.' })],
   [/^TypeError$/, /NoneType/, 'empty-hand', k => (!isNone(k) ? undefined : behindPrint(k.row) ? { say: `${k.L} goes on with \`${behindPrint(k.row)}\` after \`print( )\`. A print gives nothing back to work with.`, more: 'Everything that goes on the sign stands inside the brackets of `print`.', fix: 'print("Tea for " + guest)' } : nothing(k, [`${k.L} works with nothing at all, with \`None\`, in \`${short(k.piece || k.row.trim(), 30)}\`.`, `${k.L} works with nothing at all, with \`None\`.`]))],
 
   // Kinds that do not mix ---------------------------------------------------------
   [/^TypeError$/, /unsupported operand type\(s\) for (\S+?)(?: or pow\(\))?: '(\w+)' and '(\w+)'|can only concatenate (\w+) \(not "(\w+)"\)|must be str, not/, 'oil-and-water', k => {
     const { op = '+', left, right } = k.d, sides = [left, right], text = sides.includes('str'), what = `That is ${kind(left)} and ${kind(right)}`
-    if (sides.some(s => /function|method|^type$/.test(s ?? ''))) return { species: 'silent-bell', say: [`${k.L} works with a function itself, in ${tick(short(k.piece, 30))}. Nobody rang it, so there is no answer yet.`, `${k.L} works with a function itself. Nobody rang it, so there is no answer yet.`], more: 'Round brackets after the name run the function and give its answer.', fix: 'total() + 1' }
+    if (sides.some(s => /function|method|^type$/.test(s ?? ''))) return { species: 'silent-bell', say: [`${k.L} works with a function itself, in ${tick(short(k.piece, 30))}. Nobody rang it, so there is no answer yet.`, `${k.L} works with a function itself. Nobody rang it, so there is no answer yet.`], more: 'Parentheses after the name run the function and give its answer.', fix: 'total() + 1' }
     if (/^sum\s*\(/.test(k.piece)) return { say: `\`sum()\` on line ${k.line} starts at \`0\` and adds the things one by one. It met ${kind(right)}, and \`+\` cannot mix those.`, more: text ? 'Digits in quotes are text. `int()` makes a number of each.' : '`sum()` adds numbers, and nothing else.', ...(text && { fix: 'sum(int(n) for n in ["3", "4"])' }) }
     if (op === '^' || op === '^=') return { species: 'crossed-sign', say: `${k.L} has \`^\` in it. That is not the sign for a power.`, more: '`**` is, as in `3 ** 2`.', fix: '3 ** 2   # 9' }
-    if (/^\+=?$/.test(op) && text) return { say: [`${k.L} works out ${worked(k)}. ${what}, and \`+\` cannot mix them.`, `${k.L} adds a text and something else. \`+\` cannot mix them.`], more: '`str()` turns a number into text, and `int()` turns digits into a number.', fix: '"Coins: " + str(5)' }
+    if (/^\+=?$/.test(op) && text) return { say: [`${k.L} works out ${worked(k)}. ${what}, and \`+\` cannot mix them.`, `${k.L} adds a text and something else. \`+\` cannot mix them.`], more: [dressed(k), '`str()` turns a number into text, and `int()` turns digits into a number.', /^\s*print\s*\(/.test(k.row) && 'A comma between the two shows both, one after the other.', 'With quotes around it a number is text too, and `+` joins two texts.'], ...(!dressed(k) && { fix: '"Coins: " + str(5)' }) }
+    const comma = sides.includes('tuple') && sideBySide(k.rows)
+    if (comma) return { species: 'crossed-sign', line: comma, span: undefined, say: `On line ${comma} a comma stands between two things, so I keep both, side by side.`, more: SIDE_BY_SIDE, fix: 'total = total + 5' }
     if (sides.includes('list') && (wholeRow(k) ?? wholeCall(k))) return wholeRow(k) ?? wholeCall(k)
     if (/^\+=?$/.test(op) && sides.includes('list')) return { species: 'wrong-jar', say: [`${k.L} works out ${worked(k)}. ${what}, and \`+\` joins only two lists.`, `${k.L} adds a list and something else. \`+\` joins only two lists.`], more: '`.append()` puts one thing at the end of a list.', fix: 'bag = [1, 2]\nbag.append(3)' }
-    if (text) return { species: 'paper-number', say: [`${k.L} works out ${worked(k)}. ${what}, and \`${op}\` needs numbers.`, `${k.L} uses \`${op}\` on a text. It needs numbers.`], more: 'Digits in quotes are text. `int()` makes a number of them.', fix: 'int("7") - 2   # 5' }
+    if (text) return { species: 'paper-number', say: [`${k.L} works out ${worked(k)}. ${what}, and \`${op}\` needs numbers.`, `${k.L} uses \`${op}\` on a text. It needs numbers.`], more: [dressed(k), 'Digits in quotes are text. `int()` makes a number of them.', 'Digits in quotes are text. Without the quotes they are a number.'], ...(!dressed(k) && { fix: 'int("7") - 2   # 5' }) }
     return { species: 'wrong-jar', say: [`${k.L} works out ${worked(k)}. ${what}, and \`${op}\` does not work on those.`, `${k.L} uses \`${op}\` on two kinds of value that it does not work on.`], more: 'Say what kind each side is. Then take one thing out of the row, or change the sign.' }
   }],
   [/^TypeError$/, /can't multiply sequence by non-int of type '(\w+)'/, 'paper-number', k => (k.m[1] === 'float' ? { species: 'cut-coin', say: `${k.L} repeats something ${k.parts[1] ? tick(k.parts[1]) : 'half a'} times. I can only repeat a whole number of times.`, more: '`//` gives a whole number, and so does `int()`.' } : { say: [`${k.L} works out ${worked(k)}. With \`*\`, at least one side has to be a number.`, `${k.L} multiplies, and neither side is a number.`], more: 'Digits in quotes are text. `int()` makes a number of them.', fix: 'int("7") * 2   # 14' })],
   [/^TypeError$/, /'(\S+)' not supported between instances of '(\w+)' and '(\w+)'/, 'paper-number', k => {
     const text = k.m[2] === 'str' || k.m[3] === 'str', digits = k.parts.some(p => /^['"]\d+['"]$/.test(p))
     if ((k.m[2] === 'list' || k.m[3] === 'list') && (wholeRow(k) ?? wholeCall(k))) return wholeRow(k) ?? wholeCall(k)
-    return { species: text && (digits || !k.parts.length) ? 'paper-number' : 'wrong-jar', say: [`${k.L} asks ${worked(k)}. That is ${kind(k.m[2])} and ${kind(k.m[3])}, and neither can be the bigger one.`, `${k.L} compares ${kind(k.m[2])} with ${kind(k.m[3])}. Neither can be the bigger one.`], more: text ? '`int()` turns digits into a number. After that they can be compared.' : 'Two values can be put in order only when they are of one kind.' }
+    const comma = [k.m[2], k.m[3]].includes('tuple') && sideBySide(k.rows)
+    if (comma) return { species: 'crossed-sign', line: comma, span: undefined, say: `On line ${comma} a comma stands between two things, so I keep both, side by side.`, more: SIDE_BY_SIDE, fix: 'total = total + 5' }
+    return { species: text && (digits || !k.parts.length) ? 'paper-number' : 'wrong-jar', say: [`${k.L} asks ${worked(k)}. That is ${kind(k.m[2])} and ${kind(k.m[3])}, and neither can be the bigger one.`, `${k.L} compares ${kind(k.m[2])} with ${kind(k.m[3])}. Neither can be the bigger one.`], more: text ? [dressed(k), '`int()` turns digits into a number. After that they can be compared.', 'Digits in quotes are text. Without the quotes they are a number.'] : 'Two values can be put in order only when they are of one kind.' }
   }],
   [/^TypeError$/, /bad operand type for (?:unary )?(\S+?):? '(\w+)'/, 'paper-number', k => ({ species: k.m[2] === 'str' ? 'paper-number' : 'wrong-jar', say: `${k.L} puts \`${k.m[1]!.replace('()', '')}\` in front of ${kind(k.m[2])}. It needs a number.`, more: '`int()` turns digits in a text into a number.' })],
   [/^TypeError$/, /type (\w+) doesn't define __(round|floor|ceil|trunc)__/, 'paper-number', k => {
@@ -356,9 +388,9 @@ const ROWS: Row[] = [
   [/^TypeError$/, /'(\w+)' object is not callable/, 'silent-bell', k => {
     const name = /^[A-Za-z_]\w*/.exec(k.piece)?.[0], set = name ? setOn(k, name).find(l => l !== k.line) ?? setOn(k, name)[0] : undefined, type = k.m[1]!
     if (type === 'module') return { species: 'closed-box', say: `${k.L} calls \`${name ?? 'a box'}\` itself. That is the whole box of tools, and only a tool in it can be called.`, more: 'Name the box, then a dot, then the tool.', fix: 'random.randint(1, 6)' }
-    if (/^(list|tuple|dict|str)$/.test(type) && name && !/^(list|str|dict|tuple|sum|max|min|len|input|print|sorted)$/.test(name)) return { say: `${k.L} puts round brackets after \`${name}\`, and \`${name}\` is ${kind(type)}. Round brackets call a function.`, more: type === 'dict' ? 'Square brackets look something up, `ages["Ana"]`.' : 'Square brackets take one thing out, `row[0]`.' }
+    if (/^(list|tuple|dict|str)$/.test(type) && name && !/^(list|str|dict|tuple|sum|max|min|len|input|print|sorted)$/.test(name)) return { say: [`${k.L} puts parentheses after \`${name}\`, and \`${name}\` is ${kind(type)}. Parentheses call a function.`, `${k.L} puts \`( )\` after \`${name}\`. That is not how something is taken out of \`${name}\`.`], more: type === 'dict' ? 'Square brackets look something up, `ages["Ana"]`.' : 'Square brackets take one thing out, `row[0]`.' }
     if (name && set) return { say: `${k.L} calls \`${name}\`. Since line ${set} that name stands for ${kind(type)}, and that cannot be called.`, more: `Give the value on line ${set} another name, and \`${name}\` is a function again.` }
-    return { say: [`${k.L} has round brackets right after ${kind(type)}, in ${tick(short(k.piece, 24))}. Only a function can be called.`, `${k.L} has round brackets right after ${kind(type)}. Only a function can be called.`], more: 'To multiply, there has to be a `*` in front of the bracket.', fix: '3 * (4 + 5)' }
+    return { say: [`${k.L} has parentheses right after ${kind(type)}, in ${tick(short(k.piece, 24))}. Only a function can be called.`, `${k.L} has parentheses right after ${kind(type)}. Only a function can be called.`], more: 'To multiply, there has to be a `*` in front of the bracket.', fix: '3 * (4 + 5)' }
   }],
   [/^TypeError$/, /([\w.]+)\(\) missing \d+ required \S+ arguments?: (.+)/, 'extra-guest', k => {
     const [fn = '', owner] = k.m[1]!.split('.').reverse(), gone = (k.d.missing ?? '').split(', ').filter(Boolean), list = gone.map(tick).join(' and '), def = k.rows.findIndex(r => new RegExp(`^\\s*def\\s+${fn}\\b`).test(r)) + 1
@@ -386,7 +418,7 @@ const ROWS: Row[] = [
   [/^TypeError$/, /([\w.]+)\(\) got multiple values for argument '(\w+)'/, 'extra-guest', k => ({ say: `${k.L} hands \`${k.m[1]!.split('.').at(-1)}\` two values for \`${k.m[2]}\`.`, more: 'The first value already went to the first name. Count along the brackets.' })],
 
   // Things with places, and things without ------------------------------------------
-  [/^TypeError$/, /(?:'(\w+)' object|type '\w+') is not subscriptable/, 'wrong-jar', k => (/function|method|type/.test(k.m[1] ?? 'type') ? { species: 'silent-bell', say: `${k.L} puts square brackets after ${tick(short(/^[\w.]+/.exec(k.piece)?.[0] ?? 'a function'))}. A function is called with round ones.`, more: 'Square brackets take one thing out of a row. Round brackets run something.', fix: k.piece.startsWith('range') ? 'for n in range(5):' : 'print("tea")' }
+  [/^TypeError$/, /(?:'(\w+)' object|type '\w+') is not subscriptable/, 'wrong-jar', k => (/function|method|type/.test(k.m[1] ?? 'type') ? { species: 'silent-bell', say: `${k.L} puts square brackets after ${tick(short(/^[\w.]+/.exec(k.piece)?.[0] ?? 'a function'))}. A function is called with round ones.`, more: 'Square brackets take one thing out of a row. Parentheses run something.', fix: k.piece.startsWith('range') ? 'for n in range(5):' : 'print("tea")' }
     : { say: [`${k.L} looks for a place in ${k.parts[0] ? tick(short(k.parts[0])) : tick(short(/^[\w.]+/.exec(k.piece)?.[0] ?? k.piece))}. That is ${kind(k.m[1])}, and it has no places.`, `${k.L} looks for a place in ${kind(k.m[1])}, and that has no places.`], more: 'Texts, lists and tuples have places. Dictionaries have keys.' })],
   [/^TypeError$/, /'(\w+)' object is not iterable|argument of type '(\w+)' is not (?:iterable|a container)|cannot unpack non-iterable (\w+)/, 'wrong-jar', k => {
     const type = (k.m[1] ?? k.m[2] ?? k.m[3])!, loop = /^\s*for\s.*\bin\s+(.+?):/.exec(k.row)
