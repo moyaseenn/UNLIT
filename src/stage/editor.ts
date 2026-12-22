@@ -406,6 +406,9 @@ export class Editor {
     this.view.dispatch({ selection: { anchor: at } })
   }
 
+  /** The letters have another size or another place on the page now, so the chalk under them moves along. */
+  moved(): void { this.view.plugin(chalk)?.later() }
+
   private marked: Mark[] = []
   private unlit: ReadonlyMap<number, number> = new Map()
   /** The lines nobody has walked, and how dark each of them is, from 1 to 3 (untaken.ts). They stay like that whatever else gets marked, until another program hangs here. */

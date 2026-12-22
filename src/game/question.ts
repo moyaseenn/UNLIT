@@ -1,23 +1,32 @@
-/** One paper with a question on it and two keys, for the rare moments when only a person knows the answer. It looks like the page two people meet on, and the town holds still behind it. */
+/** One paper with a question on it and two or three keys, for the rare moments when only a person knows the answer. It hangs from two cords like the page two people meet on, and the town holds still behind it. */
 import { sound } from '../audio'
 import { hanging } from '../stage/paper'
 import type { Game } from './game'
 
 export interface Question { says: string; yes: string; no: string }
 
+/** a key and what it does */
+export type Way = readonly [key: 'Enter' | 'Esc' | 'B', does: string]
+
 /** True for Enter, false for Esc. */
-export async function question(g: Game, { says, yes, no }: Question): Promise<boolean> {
+export const question = async (g: Game, { says, yes, no }: Question): Promise<boolean> => (await ask(g, says, [['Enter', yes], ['Esc', no]])) === 'Enter'
+
+/** The key they pressed. */
+export async function ask(g: Game, says: string, ways: readonly Way[]): Promise<Way[0]> {
   // nobody is asked in the middle of a program or a scene. The first picture is no scene, there it's the best moment
   await g.until(() => g.titling || (!g.busy && !g.scene))
-  const still = !g.titling
+  const still = !g.titling, rope = g.rope?.up ? g.rope : null, hung = g.world.hung
+  // whatever they're typing doesn't go into the page below
+  const had = document.activeElement as HTMLElement | null; had?.blur()
+  // one paper at a time: what hangs on the rope is let go, and pulled up again when they've said it
+  const page = !rope && hung ? document.querySelector('.meet.hung:not(.gone)') : null
+  if (rope) await rope.away(); else if (page) await hung!.drop()
   if (still) { g.scene = true; g.push = {}; g.input.let(); g.input.free = false; g.hints.clear() }
   const box = document.createElement('div'); box.className = `meet asks${still ? ' street' : ''}`; box.setAttribute('role', 'dialog')
   box.innerHTML = `<div class="paper"><svg></svg><div class="in"><b></b></div></div>
-    <div class="does board"><button type="button"><span class="cap">Enter</span> <span></span></button><button type="button"><span class="cap">Esc</span> <span></span></button></div>`
+    <div class="does board">${ways.map(([cap]) => `<button type="button"><span class="cap">${cap}</span> <span></span></button>`).join('')}</div>`
   box.querySelector('b')!.textContent = says
-  const [go, back] = box.querySelectorAll('button') as unknown as [HTMLElement, HTMLElement]; go.lastElementChild!.textContent = yes; back.lastElementChild!.textContent = no
-  // whatever they're typing doesn't go into the page below
-  const had = document.activeElement as HTMLElement | null; had?.blur()
+  const buttons = [...box.querySelectorAll<HTMLElement>('button')]; buttons.forEach((b, i) => { b.lastElementChild!.textContent = ways[i]![1] })
   document.body.append(box)
   const paper = box.firstElementChild as HTMLElement
   const draw = (): void => {
@@ -27,19 +36,21 @@ export async function question(g: Game, { says, yes, no }: Question): Promise<bo
   sound.play('page')
   box.animate([{ opacity: 0, transform: 'translateY(-8vh)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3,1.3,.5,1)' })
   let key: (e: KeyboardEvent) => void = () => undefined
-  const answer = await new Promise<boolean>(done => {
+  const answer = await new Promise<Way[0]>(done => {
     key = e => {
       e.stopPropagation(); if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
-      if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Escape') { e.preventDefault(); done(e.code !== 'Escape') }
+      const cap = e.code === 'Escape' ? 'Esc' : e.code === 'NumpadEnter' ? 'Enter' : e.code.replace(/^Key/, ''), way = ways.find(w => w[0] === cap)
+      if (way) { e.preventDefault(); done(way[0]) }
     }
     addEventListener('keydown', key, true)
-    go.addEventListener('click', () => done(true)); back.addEventListener('click', () => done(false))
+    buttons.forEach((b, i) => b.addEventListener('click', () => done(ways[i]![0])))
   })
   removeEventListener('keydown', key, true); removeEventListener('resize', draw)
-  sound.play(answer ? 'enter' : 'uiBack'); box.style.pointerEvents = 'none'
+  sound.play(answer === 'Esc' ? 'uiBack' : 'enter'); box.style.pointerEvents = 'none'
   box.animate([{ transform: 'none', opacity: 1 }, { opacity: 0, transform: 'translateY(-10vh)' }], { duration: 240, easing: 'ease-in', fill: 'forwards' }).finished.then(() => box.remove(), () => box.remove())
   if (still) { g.push = null; g.input.let(); g.input.free = true; g.scene = false }
   if (had?.isConnected) had.focus()
+  rope?.back(); if (page?.isConnected && !page.classList.contains('gone')) hung!.raise(0.15)
   return answer
 }
 

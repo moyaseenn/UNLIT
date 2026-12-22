@@ -16,6 +16,8 @@ export interface Rect {
   x1: number
   y1: number
 }
+/** So many dots of air stay between the edge of the picture and every board and every paper in it, however small somebody makes the window (`--edge` in src/ui/small.css is the same). tools/watch/whole.mjs measures it. */
+export const EDGE = 16
 
 /** The longest program that will stand on the sign (lines, and the letters of its widest one), and the biggest answer that will hang under it, as wide and as high as so many of its own letters. */
 export interface Need {

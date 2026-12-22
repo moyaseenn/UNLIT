@@ -3,4 +3,4 @@
 .table.dark { opacity: 1; }
 .table p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; white-space: nowrap; }
 /* nothing of the street hangs in front of the table */
-body.at-table > :not(canvas, .table, .sorry) { visibility: hidden; }
+body.at-table > :not(canvas, .table, .sorry), body.at-table > :not(canvas, .table, .sorry) * { visibility: hidden !important; }
