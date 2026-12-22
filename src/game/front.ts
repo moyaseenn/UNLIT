@@ -16,6 +16,8 @@ export class Rope {
   private papers: HTMLButtonElement[] = []
   hung: Hung | null = null
   private on = 0
+  /** they hang there and wait for an answer */
+  up = true
   constructor(w: World, private list: { text: string; go: () => void }[]) {
     this.el.className = 'rope'
     this.papers = list.map((o, i) => {
@@ -43,11 +45,12 @@ export class Rope {
   }
   /** Somebody tugs at the paper and lets go of the rope. The promise ends when all of it is out of the picture, and only the two posts are still there. */
   async away(): Promise<void> {
+    this.up = false
     sound.play('uiPick'); sound.play('page'); removeEventListener('keydown', this.key, true); this.el.remove()
     if (this.hung) { this.hung.tug(); await this.hung.drop() }
   }
   /** Everybody has changed their mind: the same papers come up again. */
-  back(): void { document.body.append(this.el); addEventListener('keydown', this.key, true); const h = this.hung; if (h) { h.change(this.texts()); h.laid = this.lay; h.pick(this.on) } }
+  back(): void { this.up = true; document.body.append(this.el); addEventListener('keydown', this.key, true); const h = this.hung; if (h) { h.change(this.texts()); h.laid = this.lay; h.pick(this.on) } }
   /** The camera leaves, and the posts stay behind. */
   leave(): void { const h = this.hung; if (!h) return; this.hung = null; h.laid = () => undefined; h.leave(); setTimeout(() => h.dispose(), 1500) }
 }
@@ -93,7 +96,9 @@ export async function front(g: Game, was: Stand | null = null): Promise<void> {
       { text: was ? 'Continue' : 'Play', go: () => { street(); sound.unlock(); void rope.away().then(() => { rope.leave(); done() }) } },
       { text: 'Play together', go: () => { sound.unlock(); void rope.away().then(() => meet(g, rope.hung)).then(into => { if (into) { rope.leave(); street(); done() } else rope.back() }) } },
     ])
+    g.rope = rope
   })
+  g.rope = null
   await lit
   sound.play('letter', { n: 2 })
   // from the quay to where they stopped is a flight along the street or, when it's far or on another island, a blink
