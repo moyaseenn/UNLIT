@@ -70,6 +70,7 @@ export class Passers {
   private size(tile: number): void {
     if (tile === this.tile) return; this.tile = tile; this.rt?.dispose()
     this.rt = new WebGLRenderTarget(tile * 4, tile * 3, { minFilter: NearestFilter, magFilter: NearestFilter }); const d = new DepthTexture(tile * 4, tile * 3, UnsignedShortType); d.compareFunction = LessEqualCompare; d.minFilter = d.magFilter = LinearFilter; this.rt.depthTexture = d; this.uniforms.tPass!.value = d
+    this.gl.initRenderTarget(this.rt) // right away: as long as the card has no picture there, it refuses to draw anything that asks for it
   }
   /** The best pairs of a body and a lamp get a shadow. Weaker ones fade before they drop out, so none ever pops. */
   private pairs(lamps: Vector4[], only: Vector2[], n: number, lantern: Vector4, most: number): Pair[] {
