@@ -303,3 +303,28 @@ Check my usage every half hour. At 78 percent nobody starts anything new, and at
 Mo asked whether all the characters get bodies like the main character: not blocky, "they all need to look so good and move so good".
 
 What follows from it: the body of our girl becomes a kit with age, height, weight and posture as numbers (people C), and everybody in town gets it (people A), in groups, not only a few one by one.
+
+## 20. Mo, Tuesday December 22, 2026, about 1:42 AM (word for word): the board and the flame first, fewer helpers, and everything that would bother me
+
+First of all, the computer's so full that nothing gets into the game anymore. So pause everybody who isn't needed for it, close every browser and server nobody uses, and get two things into the real game before anything else, the new painted board and the new flame. That's what I look at the whole time I play. After that, only run as many helpers at once as the computer can take. Four fast ones are better than twelve stuck ones.
+
+I went through your film frame by frame, and the old coding screen looks horrible. The paper, the clips, the line, both speech bubbles and the flame are all flat, and little black squares with letters fly across the house on top of everything. The new board is so much better (/Users/yaseenmo/Developer/unlit-try/shots/street/sign/2-first-floor.png), but this is still wrong in it. The speech bubbles are flat ovals. Glim's bubble points at the little windows under the board and covers the lantern. The owner's bubble ends at the round window, far away from the owner. A chain hangs right in front of the O in HELLO. There are two flames at once. And the flame touches the p in print.
+
+The pictures that move with the program are flat too, like the chains, the stones and the lines in CS 66. They get the same paint as everything else. The two helpers on CS 66 stay, because CS 66 is part of my minimum.
+
+Now the most important part. The helper who plays me has to know all of this, so put it on my page and check every single thing against it, in the real game, before you say it's done.
+
+Everything that moves gets looked at frame by frame. Nothing pops in, jumps, flickers or goes through something else, and one thing happens after the other, so I can follow it.
+
+Nothing gets in the way of anything. No bubble, moth, lamp, chain or post ever covers a face, a word, the code or the flame.
+
+A speech bubble points right at the mouth of whoever's talking, sits close to them, and is painted like everything else.
+
+Words on wood look like somebody painted them on that wood. They've got the same light and the same angle, they sit nicely in their space with the same gap on every side, and they're never too small, too close or cut off. The font fits the world, and the same kind of text always looks the same.
+
+And every little thing has the same art style, also the keys in the corner, the box around a gap and the line where I type.
+
+These are only examples. The helper who plays me should look at every picture like I do, ask what would bother me, and get it fixed before I ever see it. I never want to point at something like this again.
+
+And the cap is 82 percent now, not 80.
+
