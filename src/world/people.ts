@@ -75,7 +75,7 @@ function body(sink: Sink, base: number, s: Shape, look: OwnerLook, c: Colours, s
   const cloth = of(PAINT.cloth), weave = of(PAINT.weave), leather = of(PAINT.leather), skin = of(PAINT.skin), smooth = of(PLAIN)
   const has = (e: OwnerLook['extra']): boolean => look.extra === e
   const wide = s.waist > 0.3, dress = look.build === 'round' ? r.chance(0.6) : look.build === 'broad' ? false : r.chance(0.62), coat = look.build === 'tall' || look.build === 'old' || (!dress && look.build === 'small'), long = dress || coat
-  const hem = s.leg * (coat ? 0.62 : 0.74)
+  const hem = s.leg * (coat || look.build === 'round' ? 0.62 : 0.74), flare = coat ? 1.4 : look.build === 'round' ? 1.5 : 1.75 // how far a skirt comes down, and how much wider it gets on the way
   const flat = (ink: string, draw: () => void): void => { if (pieces) smooth(ink); else p.ink(ink, ink === 'ink' ? PAT.ink : PAT.flat); draw() }
 
   if (!pieces) on(B.root, () => flat('shade', () => { p.move(0.05, 0.03, 0.02); p.rx(-Math.PI / 2); const w = Math.max(0.3, s.hip * 1.7); p.poly(arc(0, 0, w, 0, TAU, 18, w * 0.42)) }))
@@ -89,7 +89,7 @@ function body(sink: Sink, base: number, s: Shape, look: OwnerLook, c: Colours, s
   }
   if (long) on(B.skirt, () => {
     p.scale(1, 1, 0.94); cloth(c.top)
-    const flare = dress ? 1.75 : 1.4, fold = (a: number, y: number): number => 1 + 0.07 * Math.max(0, -y / hem) * Math.cos(a * 6 + seed)
+    const fold = (a: number, y: number): number => 1 + 0.07 * Math.max(0, -y / hem) * Math.cos(a * 6 + seed)
     p.lathe([[s.hip * flare, -hem], [s.hip * (1 + flare) / 2, -hem * 0.5], [Math.max(s.waist, s.hip) * 1.02, 0.02], [s.waist * 1.03, 0.12]], 16, { mod: fold, inside: true })
     cloth(c.trim); p.lathe([[s.hip * flare * 1.015, -hem], [s.hip * flare * 0.985, -hem + 0.055]], 16, { mod: (a, y) => fold(a, y) })
     if (coat) flat('ink', () => p.stroke([[0, -hem], [0.012, 0.1]], 0.012, s.hip * flare * 0.9))
@@ -108,8 +108,8 @@ function body(sink: Sink, base: number, s: Shape, look: OwnerLook, c: Colours, s
     if (coat) { smooth(c.trim); for (let i = 0; i < 3; i++) p.ball(0.03, T * (0.22 + i * 0.2), front(T * (0.22 + i * 0.2)) + 0.005, 0.019, { seg: 6, rings: 4 }) }
     if (look.build === 'broad' && !has('apron')) { cloth(c.low); p.box(-s.chest * 0.5, 0.02, front(0.1) - 0.02, s.chest * 0.5, T * 0.58, front(0.1) + 0.045, { tx: 0.03 }); for (const q of [-1, 1]) p.tube([[q * s.chest * 0.42, T * 0.55, front(T) + 0.01], [q * s.shoulder * 0.55, T * 0.9, 0.1], [q * s.shoulder * 0.5, T * 0.93, -0.05]], 0.026, 5) }
     if (has('apron')) { weave('cloth'); p.scale(1, 1, wide ? 0.97 : 0.88); p.lathe([[s.waist * 1.04, 0.0], [s.waist * 1.03, T * 0.2], [s.chest * 1.02, T * 0.62]], 8, { a0: -0.85, a1: 0.85 }) }
-    if (has('shawl') || (look.build === 'old' && r.chance(0.5))) { is(PART.thing, DARK.cloth, 3); weave(c.trim); p.lathe([[s.shoulder * 1.32, T * 0.62], [s.shoulder * 1.22, T * 0.8], [0.09, T * 1.01]], 14, { mod: a => 1 + 0.06 * Math.cos(a * 5) }) }
-    else if (r.chance(0.55) && look.build !== 'round') { is(PART.thing, DARK.small, 3); weave(c.trim); p.lathe([[0.075, T - 0.045], [0.12, T - 0.02], [0.115, T + 0.045], [0.07, T + 0.055]], 12); if (r.chance(0.5)) { p.move(0.05, T - 0.02, 0.09); p.rz(0.18); p.box(-0.035, -0.26, 0, 0.035, 0, 0.03) } }
+    if (has('shawl') || (look.build === 'old' && r.chance(0.5))) { is(PART.thing, DARK.cloth, 3); weave(c.trim); const w = s.shoulder + s.limb * 1.5; p.group(() => { p.scale(1, 1, Math.max(0.8, (Math.max(s.chest, s.waist) + 0.05) / w)); p.lathe([[w * 1.03, T * 0.64], [w * 1.01, T * 0.74], [w * 0.95, T * 0.82], [w * 0.74, T * 0.93], [0.1, T * 1.02]], 16, { mod: a => 1 + 0.05 * Math.cos(a * 5), inside: true }) }) }
+    else if (r.chance(0.55) && look.build !== 'round') { is(PART.thing, DARK.small, 3); weave(c.trim); p.lathe([[0.075, T - 0.045], [0.12, T - 0.02], [0.115, T + 0.045], [0.07, T + 0.055]], 12); if (r.chance(0.5)) p.group(() => { p.move(0.05, T - 0.02, 0.09); p.rz(0.18); p.box(-0.035, -0.26, 0, 0.035, 0, 0.03) }) }
     if (has('bag')) { is(PART.thing, DARK.small, 3); leather('wood'); p.tube([[-s.shoulder * 0.8, T * 0.92, 0.06], [0, T * 0.5, front(T * 0.5) + 0.02], [s.waist * 0.95, 0.04, 0.09]], 0.016, 5); p.box(s.waist * 0.75, -0.2, -0.05, s.waist * 0.75 + 0.2, 0.05, 0.13, { tx: 0.015, tz: 0.015 }) }
   })
   if (holds) on(B.chest, () => {
@@ -121,7 +121,7 @@ function body(sink: Sink, base: number, s: Shape, look: OwnerLook, c: Colours, s
     else if (holds === 'basket') { p.move(0, T * 0.2, z + 0.16); if (pieces) weave('mustard'); else p.ink('wood', PAT.lattice, 'mustard'); p.lathe([[0.13, -0.12], [0.19, 0.08]], 12); for (let i = 0; i < 5; i++) { smooth(i % 2 ? 'mint' : 'teal'); p.group(() => { p.move((i - 2) * 0.07, 0.12, (i % 2) * 0.06 - 0.03); p.rz(0.4 - i * 0.2); p.scale(0.5, 1.3, 0.35); p.ball(0, 0, 0, 0.085, { seg: 8, rings: 5 }) }) } }
     else { smooth('iron'); for (let i = 0; i < 6; i++) p.tube([[-0.25 + i * 0.1, T * 0.3, z + 0.08], [-0.28 + i * 0.11, -0.1, z + 0.12], [-0.3 + i * 0.12, -s.leg * 0.8, z + 0.05]], 0.009, 3); for (let i = 0; i < 5; i++) p.tube([[-0.27, T * 0.25 - i * 0.13, z + 0.1], [0.3, T * 0.22 - i * 0.13, z + 0.1]], 0.009, 3) }
   })
-  if (has('apron') && long) on(B.skirt, () => { weave('cloth'); p.scale(1, 1, 0.9); p.lathe([[s.hip * (dress ? 1.75 : 1.4) * 1.0, -hem * 0.82], [Math.max(s.waist, s.hip) * 1.06, 0.03]], 8, { a0: -0.8, a1: 0.8 }) })
+  if (has('apron') && long) on(B.skirt, () => { weave('cloth'); p.scale(1, 1, 0.9); p.lathe([[s.hip * flare, -hem * 0.82], [Math.max(s.waist, s.hip) * 1.06, 0.03]], 8, { a0: -0.8, a1: 0.8 }) })
   if (has('toolbelt')) on(B.hips, () => { leather('wood'); for (const [x, h] of [[-1, 0.13], [0.55, 0.1], [0.95, 0.15]] as V2[]) p.box(x * s.waist - 0.05, 0.05 - h, s.waist * 0.62, x * s.waist + 0.05, 0.1, s.waist * 0.62 + 0.07); smooth('silver'); p.tube([[-s.waist, 0.05, s.waist * 0.7], [-s.waist - 0.01, 0.22, s.waist * 0.72]], 0.018, 5) })
   // ---- arms
   for (const [up, fore, k] of [[B.armL, B.foreL, -1], [B.armR, B.foreR, 1]] as const) {
@@ -138,7 +138,7 @@ function body(sink: Sink, base: number, s: Shape, look: OwnerLook, c: Colours, s
     skin(c.skin); p.ball(0, R * 0.95, 0, R, { seg: 16, rings: 11 })
     flat('ink', () => p.lathe([[0.062, -0.04], [0.054, 0.04]], 8)) // the neck, in the shade of the chin
     skin(c.skin); p.ball(0, R * 0.86, R * 1.0, R * (look.build === 'old' || look.build === 'round' ? 0.24 : 0.16), { seg: 8, rings: 5 })
-    for (const q of [-1, 1]) p.ball(q * R * 0.98, R * 0.9, -0.01, R * 0.2, { seg: 6, rings: 4 })
+    if (look.head !== 'headscarf' && look.head !== 'hood') for (const q of [-1, 1]) p.ball(q * R * 0.98, R * 0.9, -0.01, R * 0.2, { seg: 6, rings: 4 })
     is(PART.head, DARK.never, 0); flat('blush', () => { for (const q of [-1, 1]) p.group(() => { p.move(0, R * 0.95, 0); p.ry(q * 0.68); p.rx(0.2); p.poly(arc(0, 0, R * 0.14, 0, TAU, 9, R * 0.1), R * 1.012) }) })
     is(PART.hair, DARK.calm); // hair and hats
     if (look.head === 'headscarf') { weave(c.trim); p.ball(0, R * 1.03, -R * 0.24, R * 1.13, { seg: 16, rings: 10 }); p.lathe([[R * 1.2, -R * 0.42], [R * 1.0, -R * 0.05], [R * 0.78, R * 0.34]], 14, { mod: a => 1 + 0.05 * Math.cos(a * 4) }) }
@@ -248,7 +248,7 @@ export class Folk {
       case 'cold': { // they hug themselves, and every few seconds they rub their arms, stamp their feet or blow into their hands
         const u = (t + this.seed * 2.7) % 13, rub = u > 2.5 && u < 4.6 ? 0.1 * Math.sin(t * 13) : 0, stamp = u > 6 && u < 8 ? Math.sin(t * 9) : 0, blow = u > 9.8 && u < 12 ? 1 : 0, sway = Math.sin(t * 0.8 + this.seed)
         P(K.R, -0.62, -0.3 + rub, 0.34); P(K.L, -0.62, -0.36 - rub, 0.34); if (blow) { P(K.R, -0.3, 0.02, 0.6); P(K.L, -0.3, 0.02, 0.6) }
-        o[K.lean] = this.shape.stoop + 0.13 + 0.03 * sway; o[K.hx] = 0.05 * sway; o[K.side] = -0.04 * sway; o[K.nx] = 0.12 + 0.12 * blow; o[K.frown] = 0.6; o[K.elbow] = 0.9
+        o[K.lean] = this.shape.stoop + 0.13 + 0.03 * sway; o[K.hx] = 0.05 * sway; o[K.side] = -0.04 * sway; o[K.nx] = 0.12 + 0.12 * blow; o[K.frown] = -0.6; o[K.elbow] = 0.9
         P(K.FL, 0.04, -1 + 0.16 * Math.max(0, stamp), 0); P(K.FR, 0.04, -1 + 0.16 * Math.max(0, -stamp), 0); break
       }
       case 'lean': P(K.R, 0.5, -0.32, 0.12); P(K.L, 0.1, -0.5, 0.16); o[K.side] = 0.16; o[K.hx] = 0.16; P(K.FR, -0.2, -0.98, 0.16); o[K.nz] = -0.1; o[K.elbow] = 0.9; break
@@ -303,7 +303,7 @@ export class Folk {
     const w = this.voice, say = w > 0.55 ? B.open : w > 0.16 ? B.oh : joy ? B.open : this.pose === 'startle' ? B.oh : this.pose === 'cold' || this.pose === 'asleep' || this.pose === 'think' ? B.flat : B.smile
     for (const b of [B.smile, B.open, B.oh, B.flat]) if (b === say && this.who.extra !== 'beard') M[b]!.copy(M[B.head]!).multiply(A.makeTranslation(0, R * 0.58, 0)).multiply(rot(C, 0.24, ex * 0.4, 0)).multiply(A.makeTranslation(0, 0, R * 0.995)).multiply(A.makeScale(1, b === B.open && w > 0 ? 0.55 + 0.6 * w : 1, 1)); else if (b === B.open && this.who.extra === 'beard' && w > 0.2) M[b]!.copy(M[B.head]!).multiply(A.makeTranslation(0, R * 0.5, R * 1.13)).multiply(A.makeScale(0.8, w, 1)); else M[b]!.copy(NONE)
     // arms reach, legs stand
-    const belly = Math.max(s.waist, s.chest) + 0.02, fat = belly > 0.3 ? 0.7 : 0; HINT_ELBOW.set(0.2 + v[K.elbow]! + fat, -0.55, -0.7 + fat * 0.5)
+    const belly = Math.max(s.waist, s.chest) + 0.02, fat = belly > 0.3 ? 0.7 : 0; HINT_ELBOW.set(0.2 + v[K.elbow]! + fat, -0.55, -0.7 + Math.max(fat * 0.5, (v[K.elbow]! - 0.35) * 1.4)) // elbows out, not into the back
     for (const [k, up_, fore, x] of [[K.L, B.armL, B.foreL, -1], [K.R, B.armR, B.foreR, 1]] as const) {
       S.set(x * s.shoulder * 0.95, s.torso * 0.86, 0); T.set(x * v[k]!, v[k + 1]!, v[k + 2]!); if (T.length() < 0.6) T.setLength(0.6); T.multiplyScalar(arm).add(S) // a bent arm never folds up into a stump
       const deep = Math.hypot(T.x / belly, T.z / (belly * 0.95)); if (deep < 1) { T.z += Math.sqrt(1 - (T.x / belly) ** 2) * belly * 0.95 - T.z } // and no hand goes into its own belly
