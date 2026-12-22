@@ -1,6 +1,6 @@
 # How things get painted
 
-For everybody who builds something for UNLIT in the painted style. Written by "engine", Monday, December 21, 2026. Everything here runs today on the bench page `http://127.0.0.1:4187/dev/paint.html` (copy `~/Developer/unlit-try/engine`). It isn't in the game yet.
+For everybody who builds something for UNLIT in the painted style. Written by "engine", Monday, December 21, 2026. Since 10:15 PM the whole game looks like this. The bench page is `/dev/paint.html`, the street is `/dev/world.html?paint` (add `&hold` to keep it still).
 
 ![the tower](../../shots/engine/33-tower-writing-0.png)
 
@@ -167,7 +167,20 @@ m.under(x, y, z, wide, deep) m.glow(x, y, z, r)      // a soft dark on the groun
 
 `what=tower&bare` leaves the marks away.
 
-## 9. Not there yet
+## 9. The evening, the sky and the sea
 
-- People, animals, water, sky: they still have the old way.
-- The game itself: the moving plan comes with the next report.
+- **The evening.** `uDusk` is 1 and `uTown` .07 in the game, so the lamps do the work. A lamp is half as bright at .38 of its reach and a fifth at twice that (`paint/light.ts`). Our lantern is the brightest thing in the street. Bodies (`paint/body.ts`) copy the same sum on the processor: whoever changes one has to change the other.
+- **Two lanterns.** `ink.shared.uLantern` is ours, `ink.shared.uOther` the second player's (place and reach, off is `0,-999,0,.01`). For every spot the one counts that is nearer for its reach. Hers throws no shadows.
+- **The night** (`paint/night.ts`) reads one gray sheet, `public/assets/paint/sky.webp`, painted by `tools/paint/sky.py` (about two minutes): clouds, brush strokes and the moon as a ball with balls bitten out of it. The colours are the four inks of each island. The clouds drift .03 degrees a second, the silver edge always looks at the moon.
+- **The sea** (`paint/sea.ts`): nine waves at their real speed. The moon and the twelve brightest lamps are mirrored in it, worked out for every dot, nothing is drawn.
+- **Old patterns** (stripes, zigzag, letters) keep the old shader. For stripes there's `k.striped`, for paper lanterns `k.paper`, both painted.
+- A missing sheet never stops the game: without `sky.webp` the old sky stays, without `strips.webp` the old look.
+- The server only knows the files in `public/` that were there when it started. A new sheet needs a new start, or it comes back as a web page ("could not be decoded").
+
+**What it costs**, Saltwick, all lit, 1280 by 720, everybody's pieces in, 11:03 PM: our code 2 to 4 ms a picture with the processor slowed six times (one in ten up to 9 ms), the chip of this Mac .8 ms at level 0, 1.4 at level 1, 2.3 at level 3. A weak laptop hasn't been measured, only this Mac slowed down, and a browser can't slow the chip.
+
+## 10. Not there yet
+
+- Boats don't rock, nothing splashes, no rings round the posts.
+- The second player's lantern throws no shadows.
+- `half` in `World.usePaint` (a quarter of the memory) is built but nobody switches it on.
