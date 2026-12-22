@@ -20,7 +20,7 @@ import { lay, type Spot } from './lay'
 import type { Written } from '../world/writing'
 import { written } from './written'
 import { Fold } from './fold'
-import { FACE, LETTER, letters, LINE, plan, type Need, type Plan, type Rect } from './plan'
+import { CHAIN, FACE, LETTER, letters, LINE, plan, TIGHT, whole, type Need, type Plan, type Rect } from './plan'
 import type { Keep } from './room'
 import { Say } from './say'
 import { Wire } from './wire'
@@ -98,7 +98,8 @@ export class Stage {
     this.editor = new Editor(this.code, opts)
     this.picture.code = () => this.editor.code
     this.flame = new Flame(this.el)
-    this.flame.follow(this.editor, n => this.home(n))
+    // under a whole program it stays down on the beam as long as its words hang there
+    this.flame.follow(this.editor, n => (this.big && this.glim.up ? { x: this.flame.x, y: this.flame.y } : this.home(n)))
     this.mothEl.className = 'on-line'
     this.el.append(this.mothEl)
     this.owner = new Say(this.el)
@@ -127,13 +128,14 @@ export class Stage {
     this.wire.el.style.top = `${p.wire.y0}px`
     this.nights.el.style.left = `${p.nights.x0}px`
     this.nights.el.style.top = `${p.nights.y0}px`
-    this.nights.size(p.nights.x1 - p.nights.x0, Math.max(14.5, p.u * 1.95))
+    this.nights.size(p.nights.x1 - p.nights.x0, Math.max(14.5, p.u * (this.big ? 2.35 : 1.95)))
     this.keys.style.right = `${p.w - p.keys.x1}px`
     this.keys.style.top = `${p.keys.y0}px`
     this.flame.resize()
     this.flame.size = Math.max(20, this.codeSize() * 1.36)
     this.flame.top = this.plan.text.y0
     this.sheets()
+    this.pin()
     this.onPlan?.()
   }
 
@@ -152,17 +154,19 @@ export class Stage {
 
   /** The board the letters are painted on and the paper with the order, in dots of the page. The sign in the street is built to this (game/sign.ts). */
   board(): Boarding {
-    const size = this.codeSize(), { text } = this.plan, s = this.slip, row = size * LINE, high = text.y1 - text.y0, rows = this.rows(size)
+    const size = this.codeSize(), { text } = this.plan, s = this.slip, row = size * this.line, high = text.y1 - text.y0, rows = this.rows(size)
     return {
-      x: text.x0, y: text.y0, wide: text.x1 - text.x0, high, size, row, left: size * FACE.left, letter: size * LETTER, rows, top: this.big ? 0 : (high - rows * row) / 2,
+      x: text.x0, y: text.y0, wide: text.x1 - text.x0, high, size, row, left: size * FACE.left, letter: size * LETTER, rows, top: (high - rows * row) / 2,
       paper: s.hidden || s.classList.contains('away') ? null : { x: s.offsetLeft, y: s.offsetTop, wide: s.offsetWidth, high: s.offsetHeight },
     }
   }
   /** So many lines have their plank. The longest program of this floor fits, so nothing moves while somebody writes. */
   private rows(size: number): number {
-    if (this.big) return Math.max(1, Math.floor((this.plan.text.y1 - this.plan.text.y0) / (size * LINE) + 0.02))
+    if (this.big) return Math.max(3, Math.floor((this.plan.text.y1 - this.plan.text.y0 - size * 0.7) / (size * TIGHT) + 0.02))
     return Math.max(this.need.lines, this.editor?.code.split('\n').length ?? 1)
   }
+  /** how high a line is, in letters */
+  private get line(): number { return this.big ? TIGHT : LINE }
   /** something about the board or the paper is different now */
   onBoard?: () => void
   /** What stands on the board right now, for the world to paint. */
@@ -170,7 +174,7 @@ export class Stage {
   /** The world paints the letters on the planks, so the page doesn't show its own. */
   painted(on: boolean): void { this.el.classList.toggle('painted', on) }
   /** Will values hang beside the order? */
-  get lit(): boolean { return !!this.need.lamps }
+  get lit(): boolean { return this.big || !!this.need.lamps }
   /** The board hangs there on the screen now (its four corners), so the letters and the order go along. */
   layOn(corners: readonly Spot[]): void {
     const b = this.board(), m = lay({ x: b.x, y: b.y, wide: b.wide, high: b.high }, corners)
@@ -182,7 +186,8 @@ export class Stage {
 
   /** Whoever writes more than anybody expected gets smaller letters, so it all stays on the sign. */
   private codeSize(): number {
-    if (this.big) return this.plan.code
+    // (a longer line than anybody expected makes the letters smaller in steps, not with every key)
+    if (this.big) return whole(this.plan, this.need.lines, Math.max(this.need.cols, Math.ceil((this.editor?.cols ?? 1) / 8) * 8))
     return letters(this.plan, this.editor?.view.state.doc.lines ?? 1, this.editor?.cols ?? 1)
   }
 
@@ -190,7 +195,10 @@ export class Stage {
   private paint(): void {
     const size = this.codeSize()
     this.el.style.setProperty('--code', `${size}px`)
-    if (!this.big) this.el.style.setProperty('--over', `${(this.plan.text.y1 - this.plan.text.y0 - this.rows(size) * size * LINE) / 2}px`)
+    const rows = this.rows(size), row = size * this.line
+    this.el.style.setProperty('--over', `${(this.plan.text.y1 - this.plan.text.y0 - rows * row) / 2}px`)
+    this.el.style.setProperty('--high', `${rows * row}px`)
+    if (this.editor) this.editor.page = { rows: this.big ? rows : 0, row }
   }
 
   /** The code has more or longer lines than before. */
@@ -208,9 +216,10 @@ export class Stage {
       const most = p.slip.x1 - p.slip.x0, words = document.createRange()
       this.slip.style.transform = '' // (measured flat on the page)
       this.slip.style.width = `${most}px`
-      words.selectNodeContents(this.slipWords)
-      const lines = [...words.getClientRects()], pad = parseFloat(getComputedStyle(this.slipWords).fontSize) * 2.6
-      const wide = this.big || !lines.length ? most : Math.min(most, Math.max(...lines.map(r => r.right)) - Math.min(...lines.map(r => r.left)) + pad)
+      const like = this.slipWords.querySelector<HTMLElement>('.like'), em = parseFloat(getComputedStyle(this.slipWords).fontSize)
+      words.selectNodeContents(this.slipWords.querySelector('.job') ?? this.slipWords)
+      const lines = [...words.getClientRects()], pad = em * 2.6 + (like ? like.offsetWidth + em * 1.3 + 2 : 0)
+      const wide = !lines.length ? most : Math.min(most, Math.max(...lines.map(r => r.right)) - Math.min(...lines.map(r => r.left)) + pad)
       this.slip.style.left = `${this.big || this.need.lamps ? p.slip.x0 : (p.slip.x0 + p.slip.x1 - wide) / 2}px`
       this.slip.style.top = `${p.slip.y0}px`
       this.slip.style.width = `${wide}px`
@@ -220,16 +229,26 @@ export class Stage {
       this.slip.firstElementChild!.innerHTML = sheet(w, h, seedOf(this.slipWords.textContent ?? ''), 'b', Math.max(2, p.u * 0.36)) + pin(w * 0.13) + pin(w * 0.87)
       this.slip.style.transform = this.laid ?? ''
     }
-    const busy = !this.big && !this.slip.hidden && !this.slip.classList.contains('away')
-    this.wire.place(p.wire.x1 - p.wire.x0 - (this.big ? 0 : p.u * 6.5), p.wire.y1 - p.wire.y0, Math.max(13, p.u * 2.62), busy ? this.slip.offsetLeft + this.slip.offsetWidth - p.wire.x0 + p.u * 2 : 0)
+    const busy = !this.slip.hidden && !this.slip.classList.contains('away')
+    this.wire.place(p.wire.x1 - p.wire.x0 - (this.big ? 0 : p.u * 6.5), p.wire.y1 - p.wire.y0, Math.max(13, p.u * (this.big ? 2.25 : 2.62)), busy ? this.slip.offsetLeft + this.slip.offsetWidth - p.wire.x0 + p.u * 2 : this.big ? p.text.x0 + CHAIN - p.wire.x0 : 0)
     this.onBoard?.()
   }
 
-  /** The order, pegged to the rope. */
-  order(text: string | null): void {
+  /** The little sign beside the job, as it looks tonight. */
+  like(text: string): void {
+    const rows = text.split('\n')
+    this.slipWords.querySelectorAll('.like b').forEach((b, i) => { if (b.textContent !== rows[i]) b.textContent = rows[i] ?? '' })
+  }
+  /** The paper with the job. `like`: how it could look, as a little sign beside the words. An empty line on it is an empty board. */
+  order(text: string | null, like: string | null = null): void {
     this.slip.hidden = !text
     if (text) {
-      this.slipWords.replaceChildren(words(text))
+      this.slipWords.classList.toggle('beside', !!like)
+      const job = document.createElement('div'), sign = document.createElement('div')
+      job.className = 'job'; sign.className = 'like'; job.append(words(text))
+      for (const row of like?.split('\n') ?? []) { const b = document.createElement('b'); b.textContent = row; if (!row.trim()) b.className = 'none'; sign.append(b) }
+      sign.style.minWidth = `${((this.need.like?.wide ?? 0) * 0.6 + 1.4).toFixed(2)}em` // (as wide as on any night, so the paper never changes its size)
+      this.slipWords.replaceChildren(...(like ? [job, sign] : [words(text)]))
       this.slip.classList.remove('away')
       this.sheets()
     }
@@ -270,18 +289,65 @@ export class Stage {
     el.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p)
     el.firstElementChild!.setAttribute('class', 'sheet')
     this.el.append(el)
-    const { u, text } = this.plan
-    el.style.width = `${Math.min(text.x1 - text.x0, u * 46)}px`
-    el.style.right = `${this.plan.w - text.x1 + u}px`
-    el.style.bottom = `${this.plan.h - text.y1 + u}px`
-    el.firstElementChild!.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(o.note), 'tlr', Math.max(2, u * 0.34))
-    el.style.transform = 'rotate(1.4deg)'
-    // Where it would lie over the code, or over what is still to be written, it goes to the other side, over the pavement.
-    const r = el.getBoundingClientRect(), rows = Math.max(this.need.lines, this.editor.code.split('\n').length), end = text.x0 + (FACE.left + this.need.cols * LETTER) * this.plan.code
-    if (r.top < text.y0 + rows * this.plan.row && r.left < end) { el.style.right = ''; el.style.left = `${this.plan.front.x0}px`; el.style.bottom = `${u * 1.5}px` }
+    this.scrapEl = el
+    this.pin()
     el.animate([{ transform: 'translateX(60px) rotate(9deg)', opacity: 0 }, { transform: 'rotate(.2deg)', opacity: 1, offset: 0.7 }, { transform: 'rotate(1.4deg)' }], { duration: 300, easing: 'ease-out' })
     el.addEventListener('pointerdown', () => this.onScrap?.())
-    this.scrapEl = el
+    // Who asked for a note reads the note. Words somebody said there before make room for it
+    const n = el.getBoundingClientRect()
+    for (const s of [this.glim, this.owner]) { const b = s.up ? s.el.getBoundingClientRect() : null; if (b && b.left < n.right && b.right > n.left && b.top < n.bottom && b.bottom > n.top) s.hide() }
+  }
+
+  /** What a note never covers: everybody's face and the lantern, and then what the town shows for this program. */
+  clear?: () => { faces: Rect[]; things: Rect[] }
+
+  /**
+   * Where a note hangs. On a floor it lies in the corner of the sign, or over the pavement where it would cover the code.
+   * A whole program grows while somebody reads it: right of what is written, or under that, and only where both are full
+   * it lies low over the pavement, or in a small window wherever nobody's face is.
+   */
+  pin(): void {
+    const el = this.scrapEl
+    if (!el) return
+    const { u, w, h, text, front } = this.plan, corner = { right: w - text.x1 + u, bottom: h - text.y1 + u }, pre = el.querySelector('pre'), note = el.querySelector<HTMLElement>('.words > div')!
+    const put = (wide: number, low: boolean, at: { left?: number; right?: number; bottom: number }, size = 1): void => {
+      el.classList.toggle('low', low)
+      el.style.setProperty('--s', String(size))
+      note.style.width = ''
+      el.style.width = `${wide}px`
+      if (low && pre) {
+        // the paper is as wide as what stands on it, and the words beside a program don't make it higher than the program
+        const em = parseFloat(getComputedStyle(note).fontSize), most = note.offsetWidth
+        el.style.width = 'max-content'
+        for (const n of [12, 15, 18, 22, 27, 99]) { note.style.width = `${Math.min(most, n * em)}px`; if (n * em >= most || note.offsetHeight <= pre.offsetHeight) break }
+      }
+      el.style.left = at.left === undefined ? '' : `${at.left}px`
+      el.style.right = at.right === undefined ? '' : `${at.right}px`
+      el.style.bottom = `${at.bottom}px`
+    }
+    if (this.big) {
+      const b = this.board(), lines = this.editor.code.split('\n'), code = Math.max(0, ...(pre?.textContent ?? '').split('\n').map(l => l.length))
+      const room = b.wide - b.left - Math.max(24, ...lines.map(l => l.length)) * b.letter - u * 2.5, under = b.high - b.top - (lines.length + 1) * b.row - u * 2
+      // a little smaller is better than somewhere else: here it is right beside what somebody is writing
+      const beside = [1, 0.9, 0.8].some(size => { put(Math.min(u * 46, room), false, corner, size); return room >= Math.max(u * 28, code * u * 1.45 * size + u * 5.5) && el.offsetHeight <= b.high - u * 2 })
+      if (!beside) {
+        put(Math.min(b.wide - u * 2, code ? code * u * 1.4 + u * 34 : u * 60), true, corner)
+        if (el.offsetHeight > under) {
+          const { faces, things } = this.clear?.() ?? { faces: [], things: [] }, sizes = [1, 0.93, 0.86, 0.8, 0.74]
+          const lies = (all: Rect[], bottom: number): boolean => { const y1 = h - bottom, y0 = y1 - el.offsetHeight, x1 = front.x0 + el.offsetWidth; return !all.some(f => f.x0 < x1 + u && f.x1 > front.x0 - u && f.y0 < y1 + u && f.y1 > y0 - u) }
+          const over = (size: number, bottom = u): void => put(front.x1 - front.x0, true, { left: front.x0, bottom }, size)
+          const low = sizes.some(size => { over(size); return lies(faces, u) })
+          if (!low) [[...faces, ...things], faces].some(all => sizes.some(size => { over(size); for (let y = u; y + el.offsetHeight < h - u; y += u) if (lies(all, y)) { over(size, y); return true } return false })) || over(0.74)
+        }
+      }
+    } else {
+      put(Math.min(text.x1 - text.x0, u * 46), false, corner)
+      // Where it would lie over the code, or over what is still to be written, it goes to the other side, over the pavement.
+      const r = el.getBoundingClientRect(), rows = Math.max(this.need.lines, this.editor.code.split('\n').length), end = text.x0 + (FACE.left + this.need.cols * LETTER) * this.plan.code
+      if (r.top < text.y0 + rows * this.plan.row && r.left < end) put(Math.min(text.x1 - text.x0, u * 46), false, { left: front.x0, bottom: u * 1.5 })
+    }
+    el.style.transform = 'rotate(1.4deg)'
+    el.firstElementChild!.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(el.textContent ?? ''), 'tlr', Math.max(2, u * 0.34))
   }
 
   get scrapUp(): boolean {

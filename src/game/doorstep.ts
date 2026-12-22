@@ -72,7 +72,7 @@ export class Doorstep {
 
   /** Whoever you come near looks up and says hello, once. */
   private step(): void {
-    const { g } = this, w = g.world; w.closer = g.busy || g.scene ? 0 : this.two ? 1 : g.guide.climbs ? 0.8 : g.hints.box('door') ? 1 : 0 // two who talk are worth a closer look
+    const { g } = this, w = g.world; if (!g.busy) w.closer = g.scene ? 0 : this.two ? 1 : g.guide.climbs ? 0.8 : g.hints.box('door') ? 1 : 0 // two who talk are worth a closer look. While somebody writes it stays as it was, so the way back out ends where it's needed
     if (g.busy || g.scene || !w.island) return
     const i = w.island.strip.lotAt(w.body.x).i, o = w.places[i]?.owner; if (!o || !this.dark(i)) return
     const id = w.island.lots[i]!.id, b = w.body

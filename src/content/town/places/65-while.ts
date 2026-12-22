@@ -79,6 +79,7 @@ export const place: Place = {
         planks: ['1 1', '2 -1', '2 0'],
         right: 1,
         why: 'I only ask at the top. One cake was enough to go in.',
+        but: ['One cake is still more than 0. So I go in once more.', 'I take away two, even from one cake. That leaves -1.'],
       },
       tell: ['Three cakes. Two go every day. Watch the last day.', 'One lantern lets me out. The other one counts the trips.'],
       scrap: {

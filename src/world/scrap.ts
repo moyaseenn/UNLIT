@@ -99,7 +99,7 @@ export class Scrap {
   private build(uv: number[], idx: number[], seed: number): void {
     const n = uv.length / 2, p = new Pen(new Sink()).ink('#fff4dc', PAINT.cloth), g = new BufferGeometry()
     const A = new Uint8Array(n * 4), B = new Uint8Array(n * 4), S = new Float32Array(n * 3), E = new Uint16Array(n * 4).fill(65535), N = new Int8Array(n * 4)
-    for (let i = 0; i < n; i++) { A.set([p.mat, LIT, OWN, p.pat], i * 4); B.set([0, 0, 14, 4], i * 4); S.set([PAPER + 0.5, 2.5, 0], i * 3); E[i * 4] = 0; N[i * 4 + 3] = (seed % 200) - 100 }
+    for (let i = 0; i < n; i++) { A.set([p.mat, LIT, OWN, p.pat], i * 4); B.set([0, 0, 14, 4], i * 4); S.set([PAPER, 2.5, 0], i * 3); E[i * 4] = 0; N[i * 4 + 3] = (seed % 200) - 100 }
     g.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new BufferAttribute(N, 4, true)); g.setAttribute('aA', new BufferAttribute(A, 4)); g.setAttribute('aB', new BufferAttribute(B, 4))
     g.setAttribute('aUV', new BufferAttribute(new Float32Array(uv), 2)); g.setAttribute('aS', new BufferAttribute(S, 3)); g.setAttribute('aE', new BufferAttribute(E, 4)); g.setIndex(new BufferAttribute(new Uint16Array(idx), 1))
     this.mesh.geometry.dispose(); this.mesh.geometry = g

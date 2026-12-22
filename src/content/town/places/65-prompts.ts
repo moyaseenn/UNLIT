@@ -61,6 +61,7 @@ export const place: Place = {
         planks: ['14 1', '9 3', '5 2'],
         right: 2,
         why: 'I stop at the first one that fits. Not before, not after.',
+        but: ['14 is too big for a month. So I ask again.', '5 fits already, so `break` ends it. The 9 is never asked for.'],
       },
       tell: ['All three are numbers. That does not settle it.', 'Fourteen was a number. The year stops at twelve.'],
       scrap: {

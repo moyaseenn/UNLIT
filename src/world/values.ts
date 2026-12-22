@@ -46,7 +46,7 @@ function shape(put: Put, kind: Part['kind'], w: number, h: number, look = ''): v
   } else if (kind === 'flag' || kind === 'slip') put(kind, 'pale', loaf(FACE, rect(w, h), 0.1, 0.13, 0.01))
   else if (kind === 'sheet') put('sheet', 'pale', cloth((u, v) => [w * (u - 0.5), h * (0.5 - v), 0.05 * Math.sin(v * Math.PI)], 8, 6, 0.02, [w, h]))
   else if (kind === 'rod') put('rod', 'cap', wood([[-w / 2, 0, 0], [w / 2, 0, 0]], h, 0.16, [0, 0, 1], { seed: 'rod', n: 2, edge: 0.03, chip: 0.02 }))
-  else if (kind === 'tag') { const c = h * 0.28; put('tag', look, loaf(FACE, [[-w / 2 + c * 0.2, h / 2], [w / 2 - c * 0.2, h / 2], [w / 2, 0], [w / 2 - c * 0.4, -h / 2], [-w / 2 + c * 0.5, -h / 2], [-w / 2, 0]], 0.12, 0.18, 0.02)) }
+  else if (kind === 'tag') { const c = Math.min(h, 0.53) * 0.28; put('tag', look, loaf(FACE, [[-w / 2 + c * 0.2, h / 2], [w / 2 - c * 0.2, h / 2], [w / 2, 0], [w / 2 - c * 0.4, -h / 2], [-w / 2 + c * 0.5, -h / 2], [-w / 2, 0]], 0.12, 0.18, 0.02)) }
   else if (kind === 'net') for (const [i, k] of [0, 0.5, 1].entries()) put('net' + i, 'cord', cord(Array.from({ length: 13 }, (_, j): V3 => { const t = j / 12, u = t * 2 - 1; return [u * (w / 2) * (1 - 0.1 * k), h / 2 - h * (1 - Math.abs(u) ** 3) * (1 - 0.12 * i), 0.36 - i * 0.36] }), 0.016, { lump: 0.05, seed: 'net' + i }))
   else if (kind === 'wall') put('wall', 'wall', wood([[-w / 2, 0, -0.1], [0, 0, -0.1], [w / 2, 0, -0.1]], h, 0.14, [0, 0, 1], { seed: 'wall', n: 2, m: 5, edge: 0.03, crooked: 0.006, chip: 0.02 }))
   else if (kind === 'roof') put('roof', 'roof', loaf(FACE, [[-w / 2, -h / 2], [w / 2, -h / 2], [w * 0.06, h / 2], [-w * 0.06, h / 2]], -0.18, 0.16, 0.03))
@@ -85,11 +85,11 @@ export class Values {
   constructor(private w: World, private dots: number, private over: number) {}
 
   /** This hangs there from now on. x and y in dots of the page, from the middle of the sign's face and down from its upper edge. */
-  show(list: readonly Hung[]): void {
+  show(list: readonly Hung[], still = false): void {
     const seen = new Set<string>(); this.lamps = []
     for (const h of list) {
       const key = h.key, unit = EM / 10 / this.dots, s = h.em / EM, drop = (this.over + h.y) / this.dots / s; seen.add(key)
-      let l = this.list.get(key); if (!l || l.going) { if (l) l.group.removeFromParent(); l = new Lantern(this.count++); l.x = h.x / this.dots; this.list.set(key, l); this.group.add(l.group) }
+      let l = this.list.get(key); if (!l || l.going) { if (l) l.group.removeFromParent(); l = new Lantern(this.count++); if (still) l.up = 0; l.x = h.x / this.dots; this.list.set(key, l); this.group.add(l.group) }
       l.at = h
       if (l.fresh(h, drop)) { l.group.clear(); for (const p of h.parts) l.group.add(this.piece(p, h.w, unit, drop)) }
       l.group.scale.setScalar(s); l.group.position.z = OUT - h.back * 0.5

@@ -3,13 +3,15 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, UnsignedByteType } from 'three'
 import { assetBytes, forgetAsset } from '../../platform/assets'
 import type { V2 } from './flesh'
+import { unfold, type Picture } from './unfold'
+import Beside from './unfold.worker?worker&inline'
+import type { Answer, Ask } from './unfold.worker'
 
 /** A part's place on a sheet: left and top in dots, the corner of the side view that lies there (left, upper), dots to the metre, how much of the view there is room for */
 export interface Place { at: V2; from: V2; k: number; size: V2 }
 export const onSheet = (p: Place, x: number, y: number): V2 => [p.at[0] + (x - p.from[0]) * p.k, p.at[1] + (p.from[1] - y) * p.k]
 
 type Calm = [number, number, number]
-interface Picture { data: Uint8Array<ArrayBuffer> | null; width: number; height: number }
 const blank = (c: Calm): Picture => ({ data: new Uint8Array([...c, 0]), width: 1, height: 1 })
 function texture(calm: Calm): DataTexture {
   const t = new DataTexture(null, 1, 1, RGBAFormat, UnsignedByteType); t.image = blank(calm); t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true
@@ -54,12 +56,18 @@ export class Sheet {
   }
 }
 
-/** the canvases they're opened on, used again and again */
-const spare: HTMLCanvasElement[] = []
+/** Whoever gets the sheets ready beside the game. null: this browser can't do that, then the game does it itself */
+let beside: Worker | null | undefined
+const waits = new Map<number, (a: Answer | null) => void>(); let asked = 0
+function helper(): Worker | null {
+  if (beside === undefined) try {
+    beside = new Beside(); beside.onmessage = (e: MessageEvent<Answer>) => { waits.get(e.data.id)?.(e.data); waits.delete(e.data.id) }
+    beside.onerror = () => { beside = null; for (const done of waits.values()) done(null); waits.clear() }
+  } catch { beside = null }
+  return beside
+}
 async function open(name: string, fine: number): Promise<Picture> {
-  const file = `paint/${name}.webp`, pic = await createImageBitmap(new Blob([await assetBytes(file)], { type: 'image/webp' }), { colorSpaceConversion: 'none' }); forgetAsset(file)
-  const half = pic.height / 2, width = Math.round(pic.width * fine), height = Math.round(half * fine), c = spare.pop() ?? document.createElement('canvas'); c.width = width; c.height = height * 2
-  const g = c.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingQuality = 'high'; for (const k of [0, 1]) g.drawImage(pic, 0, half * k, pic.width, half, 0, height * k, width, height); pic.close()
-  const all = g.getImageData(0, 0, width, height * 2).data, ink = width * height * 4; for (let i = 0; i < ink; i += 4) all[i + 3] = all[ink + i]!
-  if (spare.length < 2) { c.width = c.height = 1; spare.push(c) } return { data: new Uint8Array(all.buffer, 0, ink), width, height }
+  const file = `paint/${name}.webp`, bytes = await assetBytes(file), who = helper(); forgetAsset(file)
+  if (who) { const a = await new Promise<Answer | null>(done => { waits.set(++asked, done); who.postMessage({ id: asked, bytes, fine } satisfies Ask) }); if (a && 'data' in a) return a }
+  return unfold(bytes, fine, document.createElement('canvas'))
 }

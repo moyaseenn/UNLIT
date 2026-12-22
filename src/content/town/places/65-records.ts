@@ -84,6 +84,7 @@ export const place: Place = {
         planks: ['Mia\n8', 'Mia\n71', 'Mia\n7 1'],
         right: 1,
         why: 'Cut up writing and you get writing. The 7 is only ink.',
+        but: ['`age` is writing, not a number. So the 1 goes behind it.', '`+` leaves no space between them. Only the comma in `print` does that.'],
       },
       tell: ['I cut where the comma is. The comma itself is gone.', 'Two pieces, two names. Both pieces are text.'],
       scrap: {

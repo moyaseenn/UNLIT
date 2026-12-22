@@ -4,13 +4,13 @@ import type { Place } from '../../town'
 
 /** The crate stands 2 below the hook. Whoever goes straight up arrives at the right height with nothing on it. */
 const fetched: Test = run =>
-  each(run, [3, 1, 5, -1].map(hook => ({ hook })), ({ names }, v) => !names.hook?.includes(v.hook - 2) && `The hook was never at ${v.hook - 2}. The crate still stands there.`)
+  each(run, [3, 1, 5, -1].map(hook => ({ hook })), ({ names }, v) => !names.hook?.includes(v.hook - 2) && [`The hook was never at ${v.hook - 2}. The crate still stands there.`, 'First one line takes the hook down 2. The next line takes it up 7 from there.'])
 
 /** Down to the sea floor, and lunch dry the whole time. */
 const dived: Test = run =>
   each(run, [4, 9, 1, 12].map(hook => ({ hook })), ({ names }) => {
-    if (!names.hook?.includes(-3)) return 'The hook was never at -3. The crate is still down there.'
-    return names.lunch?.some(at => Number(at) < 0) && 'Lunch has been under water. It is soup now.'
+    if (!names.hook?.includes(-3)) return ['The hook was never at -3. The crate is still down there.', 'The sea floor is -3. One line hangs that number up under `hook`.']
+    return names.lunch?.some(at => Number(at) < 0) && ['Lunch has been under water. It is soup now.', '`lunch` gets its number while `hook` is still up there. After that no line changes `lunch` again.']
   })
 
 export const place: Place = {
@@ -64,7 +64,7 @@ export const place: Place = {
           { line: 2, pick: 'value' },
         ],
       },
-      tell: ['The hook hangs as high as its number. The water is 0.', 'The star means times. Below 0 is wet.'],
+      tell: ['The star `*` means times. The hook hangs as high as its number.', 'The water is 0. Below 0 is wet.'],
       scrap: {
         code: 'stairs = 6\ntop = stairs * 3\nprint(top - 1)',
         notes: ['Count from the bottom, not from the water. My hat is still down there.', 'Every crate lifts you by the same bit. That is what the star is for.', 'pile = crates * ___\nhook = pile - ___'],
@@ -84,6 +84,11 @@ export const place: Place = {
           { code: 'hook = hook + 5', slip: 'does the sum in your head, and the crate stays where it was' },
           { code: 'hook = hook + 7\nhook = hook - 2', slip: 'goes up first, with nothing on the hook' },
           { code: 'hook = hook - 2\nhook = 7', slip: 'forgets where it was, so it stops at 7 every night' },
+          { code: 'hook = hook + 7', slip: 'goes up at once, and the crate stands 2 below you' },
+          { code: 'hook = hook - 2', slip: 'goes down for the crate and never comes up again' },
+          { code: 'hook = -2\nhook = 7', slip: 'goes to 2 below the water, and the crate stands 2 below the hook' },
+          { code: 'hook = hook - 2\nhook + 7', slip: 'works out the way up and never hangs it up' },
+          { code: 'hook = hook - 2 + 7', slip: 'does both in one go, so the hook never stops at the crate' },
         ],
       },
       ask: "I've lost count again. No idea where it hangs.",
@@ -120,6 +125,10 @@ export const place: Place = {
           { code: 'lunch = hook\nhook = -3\nlunch = hook', slip: 'has the last line the wrong way round, so lunch goes swimming' },
           { code: 'lunch = hook\nhook = hook - 7\nhook = hook + 7', slip: 'counts the way down for tonight, and tomorrow it is another way' },
           { code: 'lunch = hook', slip: 'hangs lunch up and never dives' },
+          { code: 'lunch = hook\nhook = -3', slip: 'dives and never comes up again' },
+          { code: 'hook = -3', slip: 'dives and forgets both, lunch and the way back' },
+          { code: 'lunch = hook\nhook = -3\nhook = hook + 3', slip: 'comes up as far as the water, and that is not where it was' },
+          { code: 'lunch = hook\nhook = hook - 3\nhook = hook + 3', slip: 'goes down by 3, and the sea floor is at -3' },
         ],
       },
       ask: 'I go down for one crate and come up somewhere else.',
@@ -153,6 +162,8 @@ export const place: Place = {
         { code: 'you = her\nher = you', slip: 'writes over the first number, so both end up side by side' },
         { code: 'keep = you\nyou = her\nher = you', slip: 'keeps the old number and then forgets to use it' },
         { code: 'keep = you\nher = keep\nyou = her', slip: 'moves Marisol first, and her own number is gone' },
+        { code: 'you = her', slip: 'moves you, and Marisol stays where she was' },
+        { code: 'keep = you\nyou = her', slip: 'keeps your old number, and Marisol never gets it' },
       ],
     },
     ask: 'Thirty years down here. Swap with me. Just this once.',

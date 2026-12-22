@@ -38,6 +38,8 @@ export interface Case {
   check: Check
   /** does the night ask for a value, and not for a sign? */
   value: boolean
+  /** a program that does this job, when it is known. It proves what is wanted, and it is never told */
+  answer?: string
 }
 
 /** A value or a piece of code inside a sentence. */

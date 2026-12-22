@@ -62,6 +62,7 @@ export const place: Place = {
         planks: ["['PET', 'AGE']\n['Rex', '3']\n['Bo', '9']", "['Rex', '3']\n['Bo', '9']", "['Rex', '3']\n[]\n['Bo', '9']"],
         right: 2,
         why: '`readline` took the headings. A blank row is an empty list, `[]`.',
+        but: ['`readline` read the headings already. The loop gets what comes after them.', 'The empty line is a row as well. Nobody told me to skip it.'],
       },
       tell: ['I read one line by itself. Then comes the loop.', 'An empty list has no first piece. Ask me for one and I stop.'],
       scrap: {
