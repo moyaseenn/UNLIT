@@ -8,6 +8,7 @@ import { peg, sheet } from '../stage/paper'
 import { inked, typed as typedIn } from '../ui/inked'
 import type { Hung } from '../world/hung'
 import type { Game } from './game'
+import { Kept } from './kept'
 import { Together } from './together'
 
 /** What stands in the way, and what a person can do about it. */
@@ -15,7 +16,7 @@ const TROUBLE: Record<Trouble, string> = {
   offline: 'I can’t get out to the internet from here. Is the Wi-Fi on? School and hotel Wi-Fi often block this, a phone’s hotspot works. You can go in alone already, I keep trying.',
   blocked: 'I found the other laptop, but this Wi-Fi keeps you two apart. Put both laptops on the same phone hotspot. I keep trying.',
   full: 'That room is full. Let the other one type your words instead.',
-  version: 'The other laptop has an older UNLIT. Copy the same file to both laptops.',
+  version: 'One of you has a much older UNLIT, so you two can’t play together yet. Put the newest file on both laptops.',
 }
 /** The words don't open a room: say which part to ask for again. */
 function askAgain(typed: string, like: string): string {
@@ -41,12 +42,12 @@ export function meet(g: Game, hung: Hung | null): Promise<boolean> {
     <div class="does board"><button type="button" class="go"><span class="cap">Enter</span> <span class="what"></span></button><button type="button" class="back"><span class="cap">Esc</span> Back</button></div>`
   const el = <T extends HTMLElement>(q: string): T => box.querySelector<T>(q)!
   const who = el<HTMLInputElement>('.who'), typed = el<HTMLInputElement>('.typed'), how = el('.how'), what = el('.what')
-  who.value = Together.name; el('.words').textContent = plain(mine)
+  who.value = Together.name || (g.book instanceof Kept ? g.book.keeper.player().name.v : ''); el('.words').textContent = plain(mine)
   document.body.append(box); if (hung) { box.classList.add('hung'); hung.change([{ wide: WIDE, high: HIGH }]) }
 
   const name = (): string => who.value.trim() || 'friend'
   /** the words we call, once somebody typed them, and since when */
-  let calling = '', since = performance.now(), note = '', soon: ReturnType<typeof setTimeout> | undefined
+  let calling = '', since = performance.now(), note = '', here = 0
   const tell = (): void => {
     const met = t.state === 'together', trouble = t.trouble, long = performance.now() - since > SLOW
     const says = met ? (t.friendName ? `${t.friendName} is here.` : 'I hear somebody.')
@@ -59,8 +60,9 @@ export function meet(g: Game, hung: Hung | null): Promise<boolean> {
     box.classList.toggle('met', met)
     what.textContent = typed.value.trim() ? 'Call them' : document.activeElement === who ? 'Next' : 'Go in, they can come later'
     write()
-    // they're both here: a moment to read it, and in
-    if (met && t.friendName && soon === undefined) { sound.stage('right'); soon = setTimeout(() => leave(true), 1500) }
+    // they're both here: a moment to read it, and in. Whoever's town is only on the other laptop waits until it's here, but never for long
+    if (met && t.friendName) { if (!here) sound.stage('right'); if (!here || t.asking) here = performance.now() }
+    if (here && performance.now() - here > (t.coming ? 6000 : 1500)) leave(true)
   }
   /** What the page has laid out comes onto the paper. Only what's different is written anew, and news one letter after the other. */
   const said = new Map<string, string>(); let struck = performance.now()
@@ -94,7 +96,7 @@ export function meet(g: Game, hung: Hung | null): Promise<boolean> {
   let done: (into: boolean) => void = () => undefined, going = false
   const leave = (into: boolean): void => {
     if (going) return; going = true
-    sound.play(into ? 'page' : 'uiBack'); clearInterval(watch); clearTimeout(soon); removeEventListener('resize', draw); removeEventListener('keydown', key, true); box.style.pointerEvents = 'none'
+    sound.play(into ? 'page' : 'uiBack'); clearInterval(watch); removeEventListener('resize', draw); removeEventListener('keydown', key, true); box.style.pointerEvents = 'none'
     if (into) t.call(name()); else t.leave()
     if (hung) { hung.laid = () => undefined; hung.tug(); box.classList.add('gone'); void hung.drop().then(() => { box.remove(); done(into) }); return }
     box.animate([{ transform: 'none', opacity: 1 }, { opacity: 0, transform: 'translateY(-10vh)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished.then(() => box.remove(), () => box.remove())
@@ -109,6 +111,7 @@ export function meet(g: Game, hung: Hung | null): Promise<boolean> {
     note = ''; calling = words; since = performance.now(); typed.value = ''; t.join(words, name(), true); tell()
   }
   const key = (e: KeyboardEvent): void => {
+    if (t.asking) return // a question lies on top of this page (question.ts)
     e.stopPropagation(); sound.unlock()
     if (e.code === 'Escape') { e.preventDefault(); leave(false) } else if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); if (!e.repeat) enter() }
   }

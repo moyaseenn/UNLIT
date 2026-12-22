@@ -160,6 +160,15 @@ export class Strip {
     const [a, b] = this.flight(l, n)
     return l.y + (n.y - l.y) * Math.min(1, Math.max(0, (s - a) / (b - a)))
   }
+  /** How high the stone under a boot is: the street, or the step it stands on. (The feet of the game walk up a smooth slope, `ground`, so nothing jolts.) */
+  tread(s: number): number {
+    const l = this.lots[this.before(s)]!, n = this.lots[l.i + 1]; if (s <= l.s1 || !n) return l.y
+    const { a, b, run, up } = this.steps(l, n); return s <= a ? l.y : s >= b ? n.y : up ? l.y + up * (Math.floor((s - a) / run) + (up > 0 ? 1 : 0)) : this.ground(s)
+  }
+  /** The steps between two stretches: from a to b, how many, how deep and how high each one is. Nearly level ground has none (up: 0) */
+  steps(l: Lot, n: Lot): { a: number; b: number; many: number; run: number; up: number } {
+    const [a, b] = this.flight(l, n), h = n.y - l.y, many = Math.max(3, Math.round(Math.abs(h) / 0.17)); return { a, b, many, run: (b - a) / many, up: Math.abs(h) < 0.05 ? 0 : h / many }
+  }
   /** The steps between two stretches leave a hand's width of landing at both ends. */
   flight(l: Lot, n: Lot): [number, number] {
     const m = Math.min(0.3, (n.s0 - l.s1) * 0.15)

@@ -43,6 +43,14 @@
 .meet .does { display: flex; gap: 2em; }
 .meet button { all: unset; cursor: pointer; }
 .meet button .cap { margin-right: .35em; }
+/* a question on the same paper (game/question.ts) */
+.asks { z-index: 22; }
+/* whatever lay there before goes away for the moment, or the keys of both stand on top of each other */
+.meet:not(.asks), .rope { transition: opacity .2s; }
+body:has(> .asks) > :is(.meet:not(.asks), .rope) { opacity: 0; pointer-events: none; }
+.asks.street { place-content: center; padding-bottom: 14vh; }
+.asks .paper { width: min(88vw, 96vh); }
+.asks .in { padding: 1.5em 2em 1.6em; font-size: 1.24em; line-height: 1.3; text-wrap: balance; }
 
 /* and when it hangs in the world (world/hung.ts), the page only lays it out and keeps the fields: every word, every line and the cursor is written on the paper itself (ui/inked.ts). --m: one of its metres */
 .meet.hung { display: block; padding: 0; font-size: calc(var(--m, 58px) * .345); }
@@ -72,7 +80,7 @@
 /* one line of news on a paper that comes down on two cords: who came, what they lit */
 .news { position: absolute; left: 50%; top: 4.5vh; transform: translate(-50%, -14vh); opacity: 0; transition: opacity .3s, transform .45s cubic-bezier(.3, 1.25, .5, 1); font-size: 1.12em; font-weight: 720; white-space: nowrap; color: #1a1034; }
 .news svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
-.news b { position: relative; display: block; padding: .3em 1em .38em; line-height: 1.15; font-weight: inherit; }
+.news b { position: relative; display: block; padding: .3em 1em .38em; line-height: 1.15; font-weight: inherit; width: max-content; max-width: min(34em, 92vw); white-space: normal; text-wrap: balance; }
 .news.on { opacity: 1; transform: translate(-50%, 0); }
 /* the words for the other player, as long as they aren't here */
 .words-slip { position: absolute; right: 2.4vw; top: 0; padding: 1.1em .9em .6em; background: var(--paper); color: #1a1034; border: .16em solid var(--ink); border-top: 0; rotate: 1.2deg; transform: translateY(-115%); transition: transform .4s cubic-bezier(.3, 1.2, .5, 1); display: grid; justify-items: center; line-height: 1.2; }
