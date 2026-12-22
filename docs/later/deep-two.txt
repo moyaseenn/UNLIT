@@ -1,6 +1,49 @@
-deep-two, for when CS 66 wakes up again (written Tuesday, December 22, 2026, 3:35 AM)
+deep-two, for when CS 66 wakes up again (written Tuesday, December 22, 2026, 12:50 PM)
 
-Where it lies: branch live/deep-two. My tools: .cache/street.mjs, walk.mjs, both.mjs, read.mts and .cache/views/moves.test.ts in this copy.
+Where it lies: branch live/deep-two, with main merged at 12:22 PM. The painted moving pictures (src/world/shelf.ts, src/stage/picture.ts, views.ts, bits.ts) are NOT in the game. They only work as a whole, and they weren't sure yet when the last file was made. My tools: .cache/street.mjs, strip.sh and .cache/views/moves.test.ts in this copy.
+
+What has to happen before they go in, in this order
+1. Play houses 1 to 10 once with them. In perform.ts every line waits until the picture stands still, and that's the run of all houses. On December 22 at 12:35 PM exactly that held up The Pump Room for good, because it had nothing to show yet. It's put right (a line waits six seconds at the most), but nobody has played CS 65 with it.
+2. The whole test run. Last time: 66-network and 66-parallel red in tests/explain/asked.test.ts, and java.test.ts "a quiet loop without an end" red after 15 seconds on a full Mac, which I didn't look into.
+3. Look at nest, calls, bars and grid in the browser (66-json, 66-recursion, 66-parallel, 66-bfs). Row, queue, pile, heap, tree, map, chain and hooks were looked at and look right.
+4. See once that the board doesn't get dark any more when lanterns hang. Its lamps always count now (one line in world.ts), and that was changed after the films.
+5. Measure what the boards cost on a weak computer.
+
+House by house. "jumps" in the movement test are quick ways of more than 30 dots in a sixtieth of a second, not things that change their place at once.
+- 66-adt (pile, queue): not seen in the browser. movement test clean.
+- 66-bfs (grid, map, row): not seen in the browser. movement test clean.
+- 66-binary (row): not seen in the browser. movement test clean. Look at lo, hi, mid and best once when all of them stand at one place, they have more room now.
+- 66-bst (nest, tree): not seen in the browser. movement test: jumps in 3.
+- 66-chains (hooks, row): light 1 seen to the end. movement test clean.
+- 66-classes (row): not seen in the browser. movement test clean.
+- 66-containers (hooks, row): not seen in the browser. movement test clean.
+- 66-cost (grid, row): not seen in the browser. movement test clean. Light 1: nobody knocks at the doors. Lights 2 and 3 have no picture (second beginner).
+- 66-debug (hooks, row): not seen in the browser. movement test clean.
+- 66-dfs (grid, map): not seen in the browser. movement test clean.
+- 66-dijkstra (heap, map, row): not seen in the browser. movement test: covers a word in 1. Light 3, night 1: the 0 under a lantern lies on a price.
+- 66-functional (row): not seen in the browser. movement test clean.
+- 66-graphs (hooks, map, row): not seen in the browser. movement test clean.
+- 66-hashing (row): not seen in the browser. movement test clean.
+- 66-heap (heap): light 2 seen for 25 seconds, light 3 filmed and not looked at. movement test: jumps in 4. Look at the i and the down once, they hang beside or under their lantern now.
+- 66-indices (row): not seen in the browser. movement test clean. line[shift::2]: nothing shows which ones get taken (second beginner). Look at the tag under the number and at the night that stays while the others go by.
+- 66-json (nest): light 1 filmed and not looked at. movement test clean.
+- 66-linked (chain): light 1 seen to the end. movement test clean. The names in the lanterns are small, because the place is made for the three of them one under the other.
+- 66-links (chain): not seen in the browser. movement test clean.
+- 66-memo (calls, row): not seen in the browser. movement test: jumps in 1. Light 2 without the notebook: the tree of calls gets so wide that nobody can read it.
+- 66-network (map): light 2 seen to the end. movement test clean. An empty dict is written as {} and its first bracket looks broken. Red in tests/explain/asked.test.ts.
+- 66-nodes (chain): not seen in the browser. movement test clean.
+- 66-parallel (bars, row): not seen in the browser. movement test clean. Red in tests/explain/asked.test.ts.
+- 66-priority (heap, hooks, row): not seen in the browser. movement test clean.
+- 66-queues (queue): light 1 seen to the end. movement test: jumps in 4, pops in in 2.
+- 66-quick (calls, row): not seen in the browser. movement test: pops in in 2, jumps in 2.
+- 66-recursion (calls, nest): not seen in the browser. movement test: covers a word in 4, sticks out in 1. Look at long answers side by side once, the last one hangs lower now.
+- 66-search (row): not seen in the browser. movement test clean.
+- 66-sets (hooks, row): not seen in the browser. movement test: pops in in 2, jumps in 1.
+- 66-sort (queue, row): light 2 seen in the browser until the row was in order. movement test clean.
+- 66-sorts (calls, queue, row): not seen in the browser. movement test clean.
+- 66-stacks (pile): light 1 seen to the end and into the next night. movement test clean.
+- 66-trees (tree): light 1 seen to the end. movement test clean.
+- 66-workshop (pile, row): not seen in the browser. movement test: pops in in 3.
 
 First: the painted moving pictures (src/world/shelf.ts, src/stage/picture.ts, views.ts, bits.ts)
 - Flaws my own test found: .cache/views/found-by-the-test.txt (66-sort floor 3: a name tag on a card, 66-sort floor 2 small game: a stone pops in, 66-network: prices on each other). Its "NaN in a line" is the test's own mistake.
