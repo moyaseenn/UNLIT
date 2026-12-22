@@ -37,6 +37,15 @@ describe('light is solid', () => {
     expect(seen.filter(m => m.k === 'through')).toHaveLength(1)
   })
 
+  it('down and space lets go of the whole row she stands on, and once she has landed it holds again', () => {
+    const row: Ledge[] = [0, 1, 2, 3].map(k => ({ id: `r${k}`, x0: k * 0.43 - 0.86, x1: k * 0.43 - 0.45, y: 8.4, lit: true })), low: Ledge = { id: 'low', x0: -3, x1: 3, y: 7.2, lit: true }
+    for (const tap of [0.05, 0.35]) {
+      const b = standing(-0.2, 8.4), g = place([street, low, ...row]); run(b, g, 0.2, () => ({})); expect(b.on?.id).toMatch(/^r/)
+      run(b, g, 0.8, t => ({ down: t < tap, jump: t < tap })); expect(b.on?.id).toBe('low')
+      run(b, g, 1.2, t => ({ jump: t < 0.4 })); expect(b.on?.id).toMatch(/^r/)
+    }
+  })
+
   it('down and space on a letter lets her through, however short the press', () => {
     for (const long of [0.02, 0.1, 0.4, 1.2]) {
       const plank: Ledge = { id: 'p', x0: -2, x1: 2, y: 3, lit: true }, b = standing(0, 3), g = place([street, plank])

@@ -16,6 +16,7 @@ import { goUp } from './carried'
 import { AGAIN, CALLS } from './calls'
 import { across } from './cold-open'
 import type { Game } from './game'
+import type { Call } from './guide'
 
 /** What a house does once it's alight, where somebody has built it already (world/deeds) */
 interface Deed { start(): void }
@@ -31,7 +32,9 @@ export class Doorstep {
   /** whoever has just got their last light. Nobody sends them anywhere until you've gone */
   private happy: Folk | null = null
 
-  constructor(private g: Game) { g.each(dt => this.step(dt)); g.world.climbs = (i, climb) => this.goes(i, climb) }
+  constructor(private g: Game) { g.each(dt => this.step(dt)); g.world.climbs = (i, climb) => this.goes(i, climb); g.world.waits = i => this.wait(i) }
+  /** Each of us writes every program, so whoever lives there waits for us at the light we haven't written yet, however far the other one is. */
+  private wait(i: number): Climb { const n = this.g.book.mine(this.g.world.island.lots[i]!.id); return n < 4 ? (n as Climb) : 0 }
   /** The other player has lit something here: whoever lives there walks and climbs to the next floor for us too. */
   private goes(i: number, climb: Climb): boolean {
     const { g } = this, w = g.world, o = w.places[i]!.owner!, l = w.lot(i), [x, y] = spots(climb, w.island.lots[i]!.flip).owner, end = { x: l.s + x, y: l.y + y }
@@ -57,18 +60,22 @@ export class Doorstep {
   label(i: number, climb: number): string { return climb === 0 ? `Help ${this.g.world.places[i]?.owner ? places.get(this.g.world.island.lots[i]!.id)!.owner.name : 'them'}` : climb < 3 ? 'Next light' : 'The big light' }
   /** The next one strikes a lamp and calls. */
   call(i = this.next()): void {
-    if (i < 0 || this.g.guide.at === i) return
-    const shout = CALLS[this.g.world.island.lots[i]!.id] ?? { say: 'Over here, lamplighter.' }
+    const w = this.g.world; if (i < 0 || this.g.guide.at === i) return
+    // in front of their house already, with a light or two on: they wait up there, and nobody is called to where they are
+    const n = this.wait(i); if (n && w.island.strip.lotAt(w.body.x).i === i) { this.g.guide.start(i, this.above(i, n)); return }
+    const shout = CALLS[w.island.lots[i]!.id] ?? { say: 'Over here, lamplighter.' }
     this.g.guide.start(i, { say: shout.say, again: shout.again ?? AGAIN })
   }
   /** One more light is on. Whoever lives here goes up to where the next one belongs. */
-  up(i: number, level: number): void {
+  up(i: number, level: number): void { this.g.guide.lead(i, level, this.above(i, level)) }
+  /** what they call from up there */
+  private above(i: number, level: number): Call {
     const first = this.g.world.island.lots[i]!.id === '65-strings', over = first ? ' Over.' : ''
-    this.g.guide.lead(i, level, level === 1 && first ? { say: 'What is lit will hold you. Up here. Over.', again: 'Jump on the letters. Then up here. Over.' }
-      : level === 3 ? { say: `One more. Up here, on the roof.${over}`, again: `The roof. One more.${over}` } : { say: `Up here.${over}`, again: `Jump on the letters. Then up here.${over}` })
+    return level === 1 && first ? { say: 'What is lit will hold you. Up here. Over.', again: 'Jump on the letters. Then up here. Over.' }
+      : level === 3 ? { say: `One more. Up here, on the roof.${over}`, again: `The roof. One more.${over}` } : { say: `Up here.${over}`, again: `Jump on the letters. Then up here.${over}` }
   }
-  /** Somebody comes back to a game they know, or out of a program they haven't finished. Whoever has opened a door by then needs no call. */
-  async back(): Promise<void> { await this.g.wait(1.4); if (!this.g.scene && !this.g.busy && this.g.guide.at < 0) this.call() }
+  /** Somebody comes back to a game they know, or out of a program they haven't finished. after: seconds until the picture stands still. Whoever has opened a door by then needs no call. */
+  async back(after = 1.2): Promise<void> { await this.g.wait(after); if (!this.g.scene && !this.g.busy && this.g.guide.at < 0) this.call() }
 
   /** who is saying hello right now, and for how long you've been standing near somebody new */
   private hello: Folk | null = null; private beside = 0
@@ -82,7 +89,8 @@ export class Doorstep {
     const id = w.island.lots[i]!.id, gap = Math.abs(o.along - b.x), near = !!b.on && gap < NEAR && gap > 0.6 && Math.abs(o.at.y - b.y) < 2.5; this.beside = near ? this.beside + dt : 0
     if (this.greeted.has(id) || this.beside < 0.3 || (g.guide.talk.on && g.guide.talk.on !== o)) return
     this.greeted.add(id); if (g.book.mine(id) > 0) return // they know you by now
-    this.hello = o; g.guide.says(o, places.get(id)!.arrive)
+    // the other one of us was here already: nobody complains about the dark in front of a bright house
+    this.hello = o; g.guide.says(o, g.book.level(id) > 0 ? `${g.together.friendName || 'Your friend'} was here. Hang yours next to it.` : places.get(id)!.arrive)
   }
 
   /** The last light of a house is on. Nobody's hands are tied: whoever runs off takes the picture along. */

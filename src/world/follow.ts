@@ -39,6 +39,9 @@ export class Soft {
   }
 }
 
+/** seconds she has stood before a new wish counts (a sign needs a moment to come back after a jump), and seconds in the air after which it's no jump any more */
+const SURE = 0.25, LONG = 1.1
+
 /** Where the street's camera is: along the street, above its even climb, so many metres further back than usual, and 0 to 1 how much closer. */
 export interface Spot { s: number; lift: number; back: number; near: number }
 const spot = (): Spot => ({ s: 0, lift: 0, back: 0, near: 0 })
@@ -57,6 +60,8 @@ export class Follow {
   /** how high above the street's even climb the last floor under her was */
   private floor = 0
   private next = 0; private wait = 0
+  /** what counts of also and closer: a jump hides the sign at a door for a moment, and that's no reason to step back. So both stay as they were until she stands again */
+  private who: Follow['also'] = null; private close = 0; private stood = 1; private air = 0
   private was = spot(); private is = spot()
 
   /** how far away the camera stands, how high above her floor it looks, and how much wider than high the picture is */
@@ -69,6 +74,7 @@ export class Follow {
     this.way = b.face; this.far = b.x * this.way; this.floor = b.y - this.base(b.x)
     const ahead = this.calm ? 0 : this.way * AHEAD
     this.lead.put(ahead); this.along.put(b.x + ahead); this.up.put(this.high(this.floor)); this.down.put(0); this.back.put(0); this.near.put(0)
+    this.who = this.also; this.close = this.closer; this.stood = 1; this.air = 0
     this.note(b.x, this.floor); Object.assign(this.was, this.is)
   }
   /** how high the camera goes for a floor this high */
@@ -77,7 +83,9 @@ export class Follow {
   /** One of her steps. */
   tick(dt: number, b: Body, ground: Ground): void {
     Object.assign(this.was, this.is)
-    const base = this.base(b.x), o = this.also, near = this.near.to(o ? 0 : this.closer, NEAR, dt)
+    if (b.on || b.rope || b.line) { this.stood += dt; this.air = 0 } else { this.stood = 0; this.air += dt }
+    if (this.stood > SURE || this.air > LONG) { this.who = this.also; this.close = this.closer } else if (this.who && this.also) this.who = this.also
+    const base = this.base(b.x), o = this.who, near = this.near.to(o ? 0 : this.close, NEAR, dt)
 
     const gone = b.x * this.way
     if (gone > this.far) this.far = gone

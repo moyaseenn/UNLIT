@@ -49,6 +49,20 @@ export class Fold {
     return p.was + (p.text.length + 2 * SIDE - p.was) * t * t * (3 - 2 * t)
   }
 
+  /** Where the middle of columns c0..c1 is right now, in letters from the start of the line. What stands before it may be a short value by now. */
+  middle(c0: number, c1: number): number {
+    let x = 0, from = NaN, to = 0
+    for (const p of this.pieces) {
+      const w = this.wide(p)
+      if (p.c1 > c0 && p.c0 < c1) {
+        if (Number.isNaN(from)) from = x + (p.value ? 0 : this.span(p.c0, Math.max(p.c0, c0)))
+        to = x + (p.value ? w : this.span(p.c0, Math.min(p.c1, c1)))
+      }
+      x += w
+    }
+    return (from + to) / 2
+  }
+
   /** a strip is still growing */
   get moves(): boolean { return this.pieces.some(p => p.value && performance.now() - p.since < GROWS * 1000 + 40) }
 

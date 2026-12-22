@@ -13,26 +13,29 @@ export const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * 
 export const sub = (a: V3, b: V3): V3 => add(a, b, -1)
 export const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 export const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-export const long = (a: V3): number => Math.hypot(a[0], a[1], a[2])
+/** not with Math.hypot, that one is many times slower and this is asked thousands of times in every picture */
+export const long = (a: V3): number => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2])
 export const unit = (a: V3): V3 => { const l = long(a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }
 export const mix3 = (a: V3, b: V3, t: number): V3 => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
 
 // ---- bones: a place and three directions, written as three rows of four numbers
 export type Bone = [number, number, number, number, number, number, number, number, number, number, number, number]
 export const bone = (x: V3, y: V3, z: V3, at: V3): Bone => [x[0], y[0], z[0], at[0], x[1], y[1], z[1], at[1], x[2], y[2], z[2], at[2]]
-export const shift = (at: V3): Bone => bone([1, 0, 0], [0, 1, 0], [0, 0, 1], at)
-export const grow = (x: number, y = x, z = x): Bone => bone([x, 0, 0], [0, y, 0], [0, 0, z], [0, 0, 0])
+export const shift = (at: V3): Bone => [1, 0, 0, at[0], 0, 1, 0, at[1], 0, 0, 1, at[2]]
+export const grow = (x: number, y = x, z = x): Bone => [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0]
 /** turned round an axis, in degrees: 'x' it leans to its side, 'y' it looks to its left or right, 'z' it nods (more = nose up) */
 export const turn = (axis: 'x' | 'y' | 'z', deg: number): Bone => {
   const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a)
-  return axis === 'x' ? bone([1, 0, 0], [0, c, s], [0, -s, c], [0, 0, 0]) : axis === 'y' ? bone([c, 0, -s], [0, 1, 0], [s, 0, c], [0, 0, 0]) : bone([c, s, 0], [-s, c, 0], [0, 0, 1], [0, 0, 0])
+  return axis === 'x' ? [1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0] : axis === 'y' ? [c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0] : [c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0]
 }
 /** one after the other: the last one is done first, like (a (b (c point))) */
-export const chain = (...l: Bone[]): Bone => l.reduce((a, b) => {
-  const o = [] as unknown as Bone
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) o[r * 4 + c] = a[r * 4]! * b[c]! + a[r * 4 + 1]! * b[4 + c]! + a[r * 4 + 2]! * b[8 + c]! + (c === 3 ? a[r * 4 + 3]! : 0)
-  return o
-})
+export const chain = (...l: Bone[]): Bone => { let m = l[0]!; for (let i = 1; i < l.length; i++) m = times(m, l[i]!); return m }
+/** written out, because every bone of everybody goes through here several times in every picture */
+const times = (a: Bone, b: Bone): Bone => [
+  a[0] * b[0] + a[1] * b[4] + a[2] * b[8], a[0] * b[1] + a[1] * b[5] + a[2] * b[9], a[0] * b[2] + a[1] * b[6] + a[2] * b[10], a[0] * b[3] + a[1] * b[7] + a[2] * b[11] + a[3],
+  a[4] * b[0] + a[5] * b[4] + a[6] * b[8], a[4] * b[1] + a[5] * b[5] + a[6] * b[9], a[4] * b[2] + a[5] * b[6] + a[6] * b[10], a[4] * b[3] + a[5] * b[7] + a[6] * b[11] + a[7],
+  a[8] * b[0] + a[9] * b[4] + a[10] * b[8], a[8] * b[1] + a[9] * b[5] + a[10] * b[9], a[8] * b[2] + a[9] * b[6] + a[10] * b[10], a[8] * b[3] + a[9] * b[7] + a[10] * b[11] + a[11],
+]
 export const put = (m: Bone, p: V3): V3 => [m[0] * p[0] + m[1] * p[1] + m[2] * p[2] + m[3], m[4] * p[0] + m[5] * p[1] + m[6] * p[2] + m[7], m[8] * p[0] + m[9] * p[1] + m[10] * p[2] + m[11]]
 export const aim = (m: Bone, d: V3): V3 => [m[0] * d[0] + m[1] * d[1] + m[2] * d[2], m[4] * d[0] + m[5] * d[1] + m[6] * d[2], m[8] * d[0] + m[9] * d[1] + m[10] * d[2]]
 /** b as somebody sees it who moves along with a (a isn't stretched): chain(a, inside(a, b)) is b */
