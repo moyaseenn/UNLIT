@@ -167,6 +167,6 @@ export function shownBy(c: Case): string[] {
 
 /** What somebody typed in, in a night with input. */
 export function typed(check: Check): string[] {
-  const rows = rowsOf(check.setup ?? '')
-  return rows[0] === '# Scripted input' ? rows.slice(1).filter(r => r.startsWith('"')).map(r => JSON.parse(r) as string) : []
+  const rows = rowsOf(check.setup ?? ''), read = (all: string[], mark: string): string[] => all.filter(r => r.startsWith(`${mark}"`)).map(r => JSON.parse(r.slice(mark.length)) as string)
+  return rows[0] === '# Scripted input' ? read(rows.slice(1), '') : read(rows, '# Typed ')
 }
