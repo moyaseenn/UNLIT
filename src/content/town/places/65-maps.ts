@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
+        frame: 'def room(book, name):\n    return book.get(«    », «  »)',
         starter: 'def room(book, name):\n    pass',
         checks: [
           { call: 'room({"Ana": 4, "Ben": 2}, "Ben")', want: 2 },
