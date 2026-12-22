@@ -9,14 +9,18 @@ export const place: Place = {
   gift: 'rope',
   owner: { name: 'Wilhelmina', look: { build: 'old', head: 'headscarf', extra: 'apron' }, habit: 'turns left for less and right for more, in real life too' },
   idea: 'Go left for less, right for more',
+  part: { code: 'if target < jar:\n    tree = left\nelse:\n    tree = right', says: 'Less hangs left, more hangs right. One question forgets half of it.' },
   pays: { code: 'glow = "jade"\nif height > 5:\n    glow = "gold"', says: 'A fork, five metres up. Less is jade, more is gold.' },
   arrive: 'Hungry? Right. Only a little hungry? Left. Mind your head.',
   lit: 'All of them lit. I thought there were about nine.',
   floors: [
     {
+      uses: { '66.tree.lookup': 1, '66.tree.model': 0.6, '65.while.until': 0.4, '65.tuple.many': 0.3 },
+      picture: { as: 'tree', of: 'tree', lit: 'seen' },
+      openPicture: { as: 'tree', of: 'fork' },
       task: {
         mode: 'function',
-        starter: 'def path(tree, target):\n    pass',
+        frame: 'def path(tree, target):\n    seen = []\n    while tree:\n        jar, left, right = tree\n        seen.append(jar)\n        if jar == target:\n            «       »\n        if target < jar:\n            tree = «       »\n        else:\n            tree = «       »\n    return seen',
         checks: [
           { call: 'path([6, [3, [1, [], []], [4, [], []]], [9, [7, [], []], []]], 7)', want: [6, 9, 7] },
           { call: 'path([6, [3, [1, [], []], [4, [], []]], [9, [7, [], []], []]], 3)', want: [6, 3] },
@@ -37,7 +41,7 @@ export const place: Place = {
         ],
       },
       ask: 'One jar, one candle, and I am eighty. Which way?',
-      job: 'Write `path(tree, target)`. Smaller jars hang left, bigger ones right. Start at the top and return a list of every jar you pass. Stop after `target`, or when nothing hangs there.',
+      job: 'Smaller jars hang left, bigger ones right. `path(tree, target)` starts at the top and returns a list of every jar it passes. It stops after `target`, or when nothing hangs there.',
       given: { tree: 'a fork `[jar, left, right]`, or `[]` for nothing', target: 'the number on the jar she wants' },
       opener: {
         kind: 'carry',
@@ -57,6 +61,9 @@ export const place: Place = {
       done: 'There it is, and hardly any wax gone.',
     },
     {
+      uses: { '66.self.nested': 1, '66.self.trust': 0.8, '66.tree.words': 0.5, '65.list.build': 0.3 },
+      picture: { as: 'tree', of: 'tree' },
+      openPicture: { as: 'tree', of: 'tree' },
       task: '66-trees/1',
       ask: 'My grandson hung these back up. Read me what he did.',
       job: 'Write `inorder(tree)`. The jar goes in the middle: everything on its left, then the jar, then everything on its right. The same at every fork. Return one list. Do not sort it. `[]` gives `[]`.',
@@ -76,9 +83,13 @@ export const place: Place = {
       done: 'That boy hangs jars the way he combs his hair.',
     },
     {
+      uses: { '66.self.trust': 1, '66.tree.lookup': 0.7, '65.bool.range': 0.5, '65.bool.join': 0.4 },
+      trap: '65.bool.compare',
+      picture: { as: 'tree', of: 'tree' },
+      openPicture: { as: 'tree', of: 'tree' },
       task: {
         mode: 'function',
-        starter: 'def check(tree, low, high):\n    pass\n\n\ndef ordered(tree):\n    return check(tree, 0, 100)',
+        starter: 'def fits(tree, low, high):\n    pass\n\n\ndef ordered(tree):\n    return fits(tree, 0, 100)',
         checks: [
           { call: 'ordered([5, [2, [], [6, [], []]], [8, [], []]])', want: false },
           { call: 'ordered([5, [2, [], [4, [], []]], [8, [], []]])', want: true },
@@ -92,18 +103,17 @@ export const place: Place = {
           { call: 'ordered([50, [20, [], [40, [10, [], []], []]], [60, [], []]])', want: false },
         ],
         answers: [
-          'def check(tree, low, high):\n    if not tree:\n        return True\n    jar, left, right = tree\n    return low < jar < high and check(left, low, jar) and check(right, jar, high)\n\n\ndef ordered(tree):\n    return check(tree, 0, 100)',
-          'def check(tree, low, high):\n    if not tree:\n        return True\n    jar, left, right = tree\n    if jar <= low or jar >= high:\n        return False\n    if not check(left, low, jar):\n        return False\n    return check(right, jar, high)\n\n\ndef ordered(tree):\n    return check(tree, 0, 100)',
+          'def fits(tree, low, high):\n    if not tree:\n        return True\n    jar, left, right = tree\n    if jar <= low or jar >= high:\n        return False\n    return fits(left, low, jar) and fits(right, jar, high)\n\n\ndef ordered(tree):\n    return fits(tree, 0, 100)',
           'def jars(tree):\n    if not tree:\n        return []\n    return jars(tree[1]) + [tree[0]] + jars(tree[2])\n\n\ndef ordered(tree):\n    found = jars(tree)\n    return found == sorted(set(found))',
         ],
         wrong: [
           { code: 'def ordered(tree):\n    if not tree:\n        return True\n    jar, left, right = tree\n    if left and left[0] >= jar:\n        return False\n    if right and right[0] <= jar:\n        return False\n    return ordered(left) and ordered(right)', slip: 'compares each jar only with the one right above it' },
-          { code: 'def check(tree, low, high):\n    if not tree:\n        return True\n    jar, left, right = tree\n    return low < jar < high and check(left, 0, jar) and check(right, jar, 100)\n\n\ndef ordered(tree):\n    return check(tree, 0, 100)', slip: 'forgets one of the two limits at every fork' },
-          { code: 'def check(tree, low, high):\n    if not tree:\n        return True\n    jar, left, right = tree\n    return low <= jar <= high and check(left, low, jar) and check(right, jar, high)\n\n\ndef ordered(tree):\n    return check(tree, 0, 100)', slip: 'lets two equal jars through' },
+          { code: 'def fits(tree, low, high):\n    if not tree:\n        return True\n    jar, left, right = tree\n    return low < jar < high and fits(left, 0, jar) and fits(right, jar, 100)\n\n\ndef ordered(tree):\n    return fits(tree, 0, 100)', slip: 'forgets one of the two limits at every fork' },
+          { code: 'def fits(tree, low, high):\n    if not tree:\n        return True\n    jar, left, right = tree\n    return low <= jar <= high and fits(left, low, jar) and fits(right, jar, high)\n\n\ndef ordered(tree):\n    return fits(tree, 0, 100)', slip: 'lets two equal jars through' },
         ],
       },
       ask: 'One jar on the wrong side, and I never find it again.',
-      job: 'Jars are numbered 1 to 99. Finish `check`, so `ordered` returns `True` when, at every fork, everything left is smaller and everything right is bigger. Equal jars make it `False`. `[]` is `True`.',
+      job: 'Finish `fits`, so `ordered(tree)` returns `True` when, at every fork, everything left is smaller and everything right is bigger. Equal jars make it `False`. `[]` is `True`. Jars go from 1 to 99.',
       given: { tree: 'a fork `[jar, left, right]`, or `[]`', low: 'every jar in `tree` must be more', high: 'every jar in `tree` must be less' },
       opener: {
         kind: 'leap',
@@ -115,13 +125,15 @@ export const place: Place = {
       tell: ['Every number hangs between a low one and a high one.', 'Left brings the high end down. Right brings the low end up.'],
       scrap: {
         code: 'def short(tree, top):\n    if not tree:\n        return True\n    jar, left, right = tree\n    return jar < top and short(left, top) and short(right, top)\n\nprint(short([5, [2, [], []], [8, [], []]], 9))\nprint(short([5, [2, [], []], [8, [], []]], 7))',
-        notes: ['I looked at each jar and the one above it. All fine. One was still lost. Look further up.', 'This checks one limit, all the way down. You carry two. Left changes one, right the other.', 'if not tree:\n    return ___\njar, left, right = tree\nreturn low < jar < high and check(left, ___, ___) and check(right, ___, ___)'],
+        notes: ['I looked at each jar and the one above it. All fine. One was still lost. Look further up.', 'This checks one limit, all the way down. You carry two. Left changes one, right the other.', 'if not tree:\n    return ___\njar, left, right = tree\nif jar <= ___ or jar >= ___:\n    return ___\nreturn fits(left, ___, ___) and fits(right, ___, ___)'],
       },
       deep: 'Say 6 hangs to the right of 2, and 2 hangs to the left of 5. Six is more than two, so that pair looks fine. But whoever wants 6 turns right at 5 and never finds it. So I carry both limits down with me. At the top they are 0 and 100, because no jar goes past those.',
       done: 'I will wake him gently. He meant well.',
     },
   ],
   beacon: {
+    uses: { '66.tree.lookup': 1, '65.loop.best': 0.5, '65.while.until': 0.3 },
+    picture: { as: 'tree', of: 'tree' },
     task: {
       mode: 'function',
       checks: [
@@ -149,8 +161,15 @@ export const place: Place = {
     given: { tree: 'a fork `[jar, left, right]`, or `[]`', winter: 'the winter the light was mended' },
     done: 'Plums, then. It waits by the door with a spoon.',
   },
+  another: {
+    code: 'def owed(tree, winter):\n    if not tree:\n        return 0\n    jar, left, right = tree\n    if jar > winter:\n        return owed(left, winter)\n    return max(jar, owed(right, winter))',
+    line: 7,
+    says: 'Too late? Left. If not, it is this one or a closer one on the right.',
+  },
   returns: [
     {
+      uses: { '66.tree.words': 1, '66.self.trust': 0.8, '65.list.build': 0.3 },
+      picture: { as: 'tree', of: 'tree' },
       who: 'A chandelier cleaner',
       task: '66-trees/b6',
       ask: 'The ladder reaches one row at a time. Which bulbs are those?',
@@ -159,6 +178,8 @@ export const place: Place = {
       done: 'Now nobody breathe on it until I am down.',
     },
     {
+      uses: { '66.tree.lookup': 1, '65.if.chain': 0.5, '65.while.until': 0.4 },
+      picture: { as: 'tree', of: 'trail' },
       who: 'One of two sisters',
       task: '66-trees/b1',
       ask: 'Same stairs, different doors. How far do we walk together?',
@@ -167,6 +188,8 @@ export const place: Place = {
       done: 'This is where she turns round and waves. Every night.',
     },
     {
+      uses: { '66.self.nested': 1, '66.self.trust': 0.7, '66.tree.words': 0.4, '65.loop.count': 0.3 },
+      picture: { as: 'tree', of: 'hill' },
       who: 'A goatherd',
       task: {
         mode: 'function',
