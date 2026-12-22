@@ -122,7 +122,7 @@ export class Raid {
     T.set(m.vx, m.vy, m.vz); const speed = T.length() || 1e-3; S.crossVectors(T, UP).multiplyScalar(1 / speed); A.sub(T).multiplyScalar(4.5).addScaledVector(S, m.jy * (7 + speed * 0.35)); A.y += m.jz * (6 + speed * 0.25)
     // never too close to us, and never between us and her
     B.set(m.x - w.eye.x, m.y - w.eye.y, m.z - w.eye.z); const d = B.length() || 1; if (d < 11 && m.task !== 'scout') A.addScaledVector(B, (52 * (1 - d / 11)) / d)
-    if (w.close) { const hx = w.her.x - w.eye.x, hy = w.her.y - w.eye.y, hz = w.her.z - w.eye.z, L = Math.hypot(hx, hy, hz) || 1, on = Math.max(0, Math.min(1.12, (B.x * hx + B.y * hy + B.z * hz) / (L * L))), px = B.x - hx * on, py = B.y - hy * on, pz = B.z - hz * on, r = Math.hypot(px, py, pz) || 1e-3, free = 3.2; if (r < free) { const f = (70 * (1 - r / free)) / r; A.x += px * f; A.y += Math.abs(py) * f + 12; A.z += pz * f } }
+    if (w.close) { const hx = w.her.x - w.eye.x, hy = w.her.y - w.eye.y, hz = w.her.z - w.eye.z, L = Math.hypot(hx, hy, hz) || 1, on = Math.max(0, Math.min(1.12, (B.x * hx + B.y * hy + B.z * hz) / (L * L))), px = B.x - hx * on, py = B.y - hy * on, pz = B.z - hz * on, r = Math.hypot(px, py, pz) || 1e-3, free = 3.6; if (r < free) { push = 120; const f = (150 * (1 - r / free)) / r; A.x += px * f; A.y += Math.abs(py) * f + 12; A.z += pz * f } }
     if (A.length() > push) A.setLength(push)
     m.vx += A.x * h; m.vy += A.y * h; m.vz += A.z * h; m.x += m.vx * h; m.y += m.vy * h; m.z += m.vz * h
     const k = Math.min(1, h * 9); m.ax += (A.x - m.ax) * k; m.ay += (A.y - m.ay) * k; m.az += (A.z - m.az) * k
