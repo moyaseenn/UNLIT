@@ -131,7 +131,7 @@ class Safe implements Thing {
   readonly voice = 'moth' as const
   readonly plays = [{ name: 'secret', label: 'Hide a new number', x: 0.2 }]
   private place = new Group(); private door = new Group(); private leaf = new Group()
-  private eyes: { ball: Group; up: Group; low: Group }[] = []; private dial: Group; private figures: Group; private jaw: Group; private lit: ReturnType<typeof heap>; private bars: Group[] = []; private pins: Group; private puffs: Group[] = []; private cards: Card[] = []
+  private eyes: { ball: Group; up: Group; low: Group }[] = []; private dial!: Group; private figures!: Group; private jaw!: Group; private lit!: ReturnType<typeof heap>; private bars: Group[] = []; private pins!: Group; private puffs: Group[] = []; private cards: Card[] = []
   /** where it looks, sideways and up, 1 is as far as an eye goes. Eyes jump, they don't glide */
   private side = new Glide(0, 0, 42); private high = new Glide(0, 0, 42)
   /** 1 open, 0 shut: the upper lids are iron and fall, the lower ones come up by themselves */
@@ -143,8 +143,12 @@ class Safe implements Thing {
   constructor(private w: World, private l: Lot, private i: number) {
     this.place.position.set(...w.out(l, 0, 0, 0)); this.place.rotation.y = yawAt(l.s); this.mesh.add(this.place)
     this.door.position.set(...HINGE); this.leaf.position.set(-HINGE[0], -HINGE[1], -HINGE[2]); this.door.add(this.leaf); this.place.add(this.door)
+  }
+  /** Its parts are drawn one after the other, so no picture waits for all of them */
+  *rise(): Generator<void, this> {
+    const { w, i } = this
     const make = (seed: number, list: List, zone = i): Mesh => piece(w, zone, seed, m => m.pieces(list, RULES)), put = (mesh: Mesh, into = this.leaf): Group => { const g = new Group(); g.add(mesh); into.add(g); return g }, again = (m: Mesh): Mesh => { const c = new Mesh(m.geometry, m.material); c.frustumCulled = false; return c }
-    put(make(3, this.slab()))
+    put(make(3, this.slab())); yield
     // the eyes: a ball in a ring that can really look, two iron lids that turn round the same middle
     const ball = make(5, [{ name: 'white', S: lathe(Array.from({ length: 11 }, (_, q): [number, number] => { const a = (-90 + q * 18) * DEG; return [Math.cos(a) * BALL, Math.sin(a) * BALL] }), 18) }, { name: 'pupil', S: disc(0, 0, 0.115, BALL - 0.03, BALL + 0.004, 0.01, 18) }, { name: 'shine', S: disc(-0.04, 0.045, 0.03, BALL + 0.002, BALL + 0.012, 0.003, 10) }])
     const shell = (from: number, to: number): Shape => cloth((u, v) => { const b = (-84 + 168 * u) * DEG, a = (from + (to - from) * v) * DEG, r = BALL + 0.028; return [Math.sin(b) * r, Math.cos(b) * r * Math.sin(a), Math.cos(b) * r * Math.cos(a)] }, 12, 7, 0.022, [0.8, 0.5])
@@ -153,6 +157,7 @@ class Safe implements Thing {
       const g = new Group(); g.position.set(EYE[0] * s, EYE[1], EYE[2]); this.leaf.add(g)
       this.eyes.push({ ball: put(q ? again(ball) : ball, g), up: put(q ? again(upper) : upper, g), low: put(q ? again(lower) : lower, g) })
     }
+    yield
     // the nose: a black dial with a hundred lines and a brass knob
     const at = (n: number, r: number): [number, number] => [Math.sin(n * 3.6 * DEG) * r, Math.cos(n * 3.6 * DEG) * r]
     this.dial = put(make(8, [
@@ -160,20 +165,24 @@ class Safe implements Thing {
       ...Array.from({ length: 50 }, (_, q) => { const n = q * 2, long = n % 10 ? 0.032 : 0.055, a = at(n, DIAL - 0.022), b = at(n, DIAL - 0.022 - long); return { name: 'tick', S: beam([a[0], a[1], 0.05], [b[0], b[1], 0.05], n % 10 ? 0.008 : 0.014, 0.006, [0, 0, 1], { bevel: 0.001 }) } }),
       { name: 'brass-cone', S: disc(0, 0, 0.15, 0.04, 0.1, 0.03, 20) }, { name: 'brass-knob', S: disc(0, 0, 0.095, 0.09, 0.2, 0.03, 12) }, { name: 'iron-dot', S: bolt([0, 0, 0.2], [0, 0, 1], 0.03) },
     ])); this.dial.position.set(...NOSE)
+    yield
     for (let n = 0; n < 100; n += 10) { const g = new Group(), t = painted(w, [{ text: String(n), x: 0, y: -0.03, size: 0.082, ink: PALE }], 'code'), [x, y] = at(n, DIAL - 0.125); g.position.set(x, y, 0.053); g.rotation.z = -n * 3.6 * DEG; g.add(t); this.dial.add(g) }
     this.figures = new Group(); this.figures.position.set(NUMBER[0], NUMBER[1] - 0.085, NUMBER[2] + 0.03); this.leaf.add(this.figures)
+    yield
     // the mouth: ten lamps behind a lip that goes up and down when it talks
     const bulb = (m: Make, n: number, name: string, r: number): void => { const [x, y] = lampAt(n); m.pieces([{ name, S: bolt([x, y, FRONT + 0.03], [0, 0, 1], r, r * 0.9, 12) }], RULES) }
     const off = heap(w, i, LAMPS, (m, n) => bulb(m, n, 'off', 0.062)); off.show(LAMPS); this.leaf.add(off.mesh); this.lit = heap(w, LIT, LAMPS, (m, n) => bulb(m, n, 'glass', 0.066)); this.leaf.add(this.lit.mesh)
-    const lip = Array.from({ length: 9 }, (_, q): V3 => { const x = -0.84 + q * 0.21; return [x, MOUTH - 0.115 + sag(x), FRONT + 0.05] })
+    yield; const lip = Array.from({ length: 9 }, (_, q): V3 => { const x = -0.84 + q * 0.21; return [x, MOUTH - 0.115 + sag(x), FRONT + 0.05] })
     this.jaw = put(make(10, [{ name: 'green-chin', S: loaf(FACE, [...lip.map((p): [number, number] => [p[0], p[1]]), [0.84, 0.7], [-0.84, 0.7]].reverse() as [number, number][], FRONT - 0.02, FRONT + 0.055, 0.015) }, { name: 'brass-lip', S: rod(lip, 0.034, 7) }, ...[-0.62, -0.2, 0.2, 0.62].map(x => ({ name: 'iron-rivet', S: bolt([x, 0.78, FRONT + 0.055], [0, 0, 1], 0.024) }))]))
+    yield
     // three bars on each cheek, and the round bolts in its free edge
     const long = make(11, [{ name: 'steel-bar', S: rod([[0.5, 0, FRONT + 0.075], [1.22, 0, FRONT + 0.075]], 0.044, 9) }, { name: 'brass-knob', S: lathe([[0, -0.07], [0.055, -0.05], [0.065, 0], [0.055, 0.05], [0, 0.07]], 10, 0, 0.5, FRONT + 0.075) }])
     for (const y of BARS) for (const s of [-1, 1]) { const g = put(this.bars.length ? again(long) : long); g.position.y = y; g.rotation.z = s < 0 ? Math.PI : 0; this.bars.push(g) }
     this.pins = put(make(12, [0.86, 1.3, 1.74, 2.18, 2.62, 3.02].map(y => ({ name: 'steel-pin', S: rod([[-0.92, y, 0.02], [-1.1, y, 0.02]], 0.062, 11) }))))
+    yield
     // dust from its hinges when it's cross, and the cards on the string
     const cloud = make(13, [{ name: 'dust', S: lathe([[0, -0.8], [0.55, -0.6], [0.85, -0.1], [0.72, 0.42], [0.36, 0.78], [0, 0.86]], 9) }]); for (let q = 0; q < 8; q++) { const g = put(q ? again(cloud) : cloud, this.place); g.visible = false; this.puffs.push(g) }
-    this.night({ secret: 47, word: 'LEMON' }, true)
+    this.night({ secret: 47, word: 'LEMON' }, true); return this
   }
   /** everything on the door that doesn't move against it */
   private slab(): List {
@@ -307,5 +316,5 @@ class Safe implements Thing {
 export default {
   who: { build: 'small', head: 'bun', extra: 'glasses' },
   draw,
-  make: (w, l, i) => new Safe(w, l, i),
+  make: (w, l, i) => new Safe(w, l, i).rise(),
 } satisfies SiteDef
