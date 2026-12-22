@@ -249,16 +249,14 @@ async function playHouse(browser, id) {
 
       // ---- to the door
       if (climb === 0) {
-        // On a busy Mac she runs past the door between two looks. So close to it she takes short steps, and whoever has run past turns round.
-        const goal = s.s + X * s.flip; let dir = ''
-        const go = async to => { if (to === dir) return; if (dir) await page.keyboard.up(dir); dir = to; if (to) await page.keyboard.down(to) }
+        // On a busy Mac she runs past the door between two looks. So she never runs while nobody looks: every step ends before the next look, and close to the door they get short.
+        const goal = s.s + X * s.flip, from = (await look()).x
         await until(q => q.up, 15000, 'the street went away')
-        for (const t = Date.now(); ; await wait(90)) {
+        for (const t = Date.now(); ; await wait(30)) {
           const q = await look(), far = goal - q.x; if (q.open || q.busy || Math.abs(far) < 0.9) break
-          over(); if (Date.now() - t > 25000) { await go(''); throw new Trouble('could not walk to the door (after 25 s)') }
-          await go(far > 0 ? 'ArrowRight' : 'ArrowLeft'); if (Math.abs(far) < 3.5) { await wait(40); await go('') }
+          over(); if (Date.now() - t > 40000) throw new Trouble(`could not walk to the door (after 40 s): she started ${Math.abs(goal - from).toFixed(1)} m away from it and has ${Math.abs(far).toFixed(1)} m to go`)
+          const key = far > 0 ? 'ArrowRight' : 'ArrowLeft'; await page.keyboard.down(key); await wait(Math.min(900, Math.max(40, (Math.abs(far) - 1) * 100))); await page.keyboard.up(key)
         }
-        await go('')
       } else {
         const way = QUICK ? { ok: true, jumps: 'not tried' } : await page.evaluate(([h, c]) => window.reach(h, c), [id, climb]); climbs.push(way.ok ? `${way.jumps}${way.lift ? ' and a lift' : ''}` : 'no way')
         if (!way.ok) await wrong('no way up', `from ${way.from.map(v => v.toFixed(1)).join(', ')} the feet get ${way.high.toFixed(1)} m high, the next light is at ${way.need.toFixed(1)} m (${way.tried} jumps tried)`)

@@ -221,12 +221,12 @@ export class Performer {
     return b && { x: b.x0 - this.flame.size * BESIDE, y: b.y1 - 2 }
   }
 
-  /** From wherever it is to the front of a line, and never over a letter: from a beam it runs back to its strip first. */
+  /** From wherever it is to the front of a line, and never over a letter: from a beam it runs back to its strip first. However fast a loop goes, it never gets faster than eyes can follow: down at the answers, and in the next picture up at the "for", would be gone and there again. */
   private async front(line: number, ms: number): Promise<void> {
-    const f = this.feet(line)
+    const f = this.feet(line), { flame, stamp } = this
     if (!f) return
     await this.aside(Math.min(200, ms * 0.4))
-    await this.flame.go(f.x, f.y, ms)
+    if (stamp === this.stamp) await flame.go(f.x, f.y, ms < 24 ? ms : Math.max(ms, (Math.abs(f.y - flame.y) / flame.size) * PACE))
   }
 
   /** The lower beam of the sign, where the small boards hang: how far down it is, and where it ends on the left and on the right (stage.ts) */

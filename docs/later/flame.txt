@@ -1,0 +1,14 @@
+GLIM AND THE LIGHT, what's left. December 22, 2026, 7:00 AM, flame.
+Nothing in here covers a letter or flickers. That's done, and these things can wait.
+
+To look at
+- The houses of CS 66 (Java, Git, the openers of both) with Glim's new ways. I only filmed houses 1 to 10. How to: node .cache/ten.mjs is tools/watch/houses.mjs with my recorder on (tools/watch/clear.js does the same for bubbles).
+- The second player's lantern (Housed in src/world/life/flame-glim.ts, src/game/friend.ts) with two real computers. Its light already ends where the friend stands and no longer swings (flame-ring.ts).
+- Glim's sounds and the comets (src/world/life/flame-comets.ts) are built, but nobody has listened to them or filmed them close.
+- A loop that says more than about 20 lines: from the second line on he stays down at the answers, and Space makes him faster. A program that runs through more than ten lines in a second makes him hop so fast that one can't follow him. Idea: he only goes to the first and the last round, and a number at the loop counts the rounds in between.
+
+To make better
+- The Crane, top floor: she and the owner stand squeezed together next to the board (src/world/room.ts puts them there).
+- The Ferry Office at night: a small violet patch right below the keys in the lower right corner slowly gets bigger and smaller. It's water or sky between the steps, not his light.
+- front() in src/stage/flame.ts has no speed limit when he goes from one line to another that's far away. run() has one (PACE).
+- Flame.small in src/stage/flame.ts isn't used by anybody any more and can go.
