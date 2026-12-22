@@ -29,6 +29,9 @@ export interface Ran {
   names: Record<string, Json[]>
 }
 
+/** What happened between a program and whoever talks to it, in its order: a line it said, or what somebody typed into it. */
+export type Turn = string | { typed: string }
+
 /** Runs the program once. A program that stops with an error ends the test, nobody has to look for that. */
 export type Run = (night: Night) => Promise<Ran>
 

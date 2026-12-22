@@ -23,17 +23,17 @@ describe('the way over a hoist', () => {
   })
 })
 
-/** What holds in front of a house while its light number `floor` has just been lit, and where its owner waits then. In the house's own metres. */
+/** What holds in front of a house while its light number `floor` has just been lit, and where its owner waits then. In the house's own metres. top: so far the other one of us has lit it already */
 interface Climbs { ledges: Ledge[]; rides: Ride[]; end: { x: number; y: number }; says: string }
-function house(id: string, floor: number, flip: number): Climbs | null {
+function house(id: string, floor: number, flip: number, top = floor): Climbs | null {
   const p = places.get(id)!, ledges: Ledge[] = [{ id: 'street', x0: -6.5, x1: 6.5, y: 0, stone: true, lit: true }], rides: Ride[] = [], says: string[] = []
-  ;[LOW, HIGH, ROOF, PERCH].slice(0, floor + 1).forEach((s, n) => { const q = spanOf(s, flip); ledges.push({ id: `t${n}`, x0: q.x0, x1: q.x1, y: q.y, lit: true }) })
+  ;[LOW, HIGH, ROOF, PERCH].slice(0, top + 1).forEach((s, n) => { const q = spanOf(s, flip); ledges.push({ id: `t${n}`, x0: q.x0, x1: q.x1, y: q.y, lit: true }) })
   // the letters of the lights before still hang there, because somebody may fall all the way down
-  for (let n = 0; n <= floor; n++) {
+  for (let n = 0; n <= Math.min(top, p.floors.length - 1); n++) {
     const f = p.floors[n], t = f?.task, B = boardOf(n as Climb, flip), checks = typeof t === 'object' && 'checks' in t ? t.checks : undefined
     // any word will do: then there is a plank from one end to the other
     if (typeof t === 'object' && 'any' in t && t.any) { says.push('any word'); ledges.push({ id: `a${n}.top`, x0: B.x0, x1: B.x1, y: (B.from.y + B.to.y) / 2, lit: true }); continue }
-    const want = checks?.[0]?.want ?? (f && 'ride' in f && f.ride ? 3 : undefined); if (want === undefined) return null
+    const want = checks?.[0]?.want ?? (f && 'ride' in f && f.ride ? 3 : n > floor ? n + 1 : undefined); if (want === undefined) return null
     says.push(JSON.stringify(want))
     for (const q of layout(shapeOf(want, typeof want === 'string'), B)) {
       if (q.cell.off || q.cell.text === ' ') continue
@@ -62,10 +62,10 @@ describe('the key over her head', () => {
   }, 60e3)
 
   // Somebody new does what the key says and nothing else, a quarter of a second late. From everywhere they get up to the owner.
-  for (const [id, flip] of Object.entries(TEN)) it(`brings somebody new up to the owner of ${id}, whatever they stand on`, () => {
+  for (const [id, flip] of Object.entries(TEN)) for (const top of [undefined, 3]) it(`brings somebody new up to the owner of ${id}, whatever they stand on${top ? ', also when the other one of us has lit it all' : ''}`, () => {
     const bad: string[] = []; let n = 0
     for (let floor = 0; floor < 3; floor++) {
-      const q = house(id, floor, flip); if (!q) continue
+      const q = house(id, floor, flip, top); if (!q) continue
       for (const l of q.ledges.filter(l => l.id !== `t${floor}`)) for (let x = l.x0 + 0.05; x < l.x1; x += l.stone ? 1.3 : 0.5) { const tap = n++ % 2 ? 0.35 : 0.1, why = follow(q, x, l, tap); if (why) bad.push(`light ${floor}, ${tap} s, from ${l.id} at ${x.toFixed(2)}, ${l.y.toFixed(2)}: ${why}, ${q.says}`) }
     }
     expect(n).toBeGreaterThan(8); expect(bad.slice(0, 6)).toEqual([])

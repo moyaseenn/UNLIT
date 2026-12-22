@@ -249,9 +249,16 @@ async function playHouse(browser, id) {
 
       // ---- to the door
       if (climb === 0) {
-        const goal = s.s + X * s.flip, dir = goal > s.x ? 'ArrowRight' : 'ArrowLeft'
-        await page.keyboard.down(dir)
-        await until(q => q.open || q.busy || Math.abs(q.x - goal) < 0.9, 15000, 'could not walk to the door').finally(() => page.keyboard.up(dir))
+        // On a busy Mac she runs past the door between two looks. So close to it she takes short steps, and whoever has run past turns round.
+        const goal = s.s + X * s.flip; let dir = ''
+        const go = async to => { if (to === dir) return; if (dir) await page.keyboard.up(dir); dir = to; if (to) await page.keyboard.down(to) }
+        await until(q => q.up, 15000, 'the street went away')
+        for (const t = Date.now(); ; await wait(90)) {
+          const q = await look(), far = goal - q.x; if (q.open || q.busy || Math.abs(far) < 0.9) break
+          over(); if (Date.now() - t > 25000) { await go(''); throw new Trouble('could not walk to the door (after 25 s)') }
+          await go(far > 0 ? 'ArrowRight' : 'ArrowLeft'); if (Math.abs(far) < 3.5) { await wait(40); await go('') }
+        }
+        await go('')
       } else {
         const way = QUICK ? { ok: true, jumps: 'not tried' } : await page.evaluate(([h, c]) => window.reach(h, c), [id, climb]); climbs.push(way.ok ? `${way.jumps}${way.lift ? ' and a lift' : ''}` : 'no way')
         if (!way.ok) await wrong('no way up', `from ${way.from.map(v => v.toFixed(1)).join(', ')} the feet get ${way.high.toFixed(1)} m high, the next light is at ${way.need.toFixed(1)} m (${way.tried} jumps tried)`)
@@ -282,6 +289,7 @@ async function playHouse(browser, id) {
         }
         if (Date.now() - still > 45000) throw new Trouble(`nothing happens any more (on the screen: ${s.prompts.join(' / ') || 'no keys'})`)
         const can = label => s.prompts.some(p => p.includes(label))
+        if (process.env.TELL) console.log(((Date.now() - began) / 1000).toFixed(1), JSON.stringify([s.prompts, s.tickets, s.answer, s.guess, s.code, s.glim.slice(0, 40), s.owner.slice(0, 40)])) // TELL=1: every look, so one sees where it hangs
 
         if (s.tickets.length) {
           await wait(260); await sentence(); await cover('by the tickets')

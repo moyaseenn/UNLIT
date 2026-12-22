@@ -14,9 +14,11 @@ import { cord, wood } from './fronts/tower/forms'
 import { moved } from './fronts/tower/kit'
 import { Kit, Notes, type Halo } from './kit'
 import { Make } from './make'
+import type { Built } from './island'
 import type { Piece, Rule } from './pieces'
-import { Pen, Sink, wedges, type V2, type V3 } from './pen'
+import { Pen, Sink, type V2, type V3 } from './pen'
 import { LIT } from './prop'
+import { geometry, ready, type Ready } from './ready'
 import { at, yawAt } from './strip'
 import type { World } from './world'
 
@@ -69,6 +71,52 @@ function even(line: V2[], step: number): V2[] {
   return Array.from({ length: n + 1 }, (_, k) => { let s = (all * k) / n, i = 0; while (i < l.length - 1 && s > l[i]!) s -= l[i++]!; const t = s / l[i]!; return [line[i]![0] + (line[i + 1]![0] - line[i]![0]) * t, line[i]![1] + (line[i + 1]![1] - line[i]![1]) * t] })
 }
 
+/** Where the letters stand, in metres of the sign: P their outlines, c their middles, spots their lamps. A carpenter set them up: none stands quite straight. */
+const LETTERS = FONT.map((l, i) => {
+  const lean = [0.006, -0.004, 0.005, -0.006, 0.004][i]!, x0 = (l.from - WIDE / 2) * K, mid = (Math.min(...l.p.map(q => q[0])) + Math.max(...l.p.map(q => q[0]))) / 2, to = ([x, y]: V2): V2 => [x0 + (x - 26) * K - (y - 335) * K * lean, FOOT + (y + 15) * K + (x - mid) * K * lean * 0.5]
+  const area = l.p.reduce((a, q, k) => { const r = l.p[(k + 1) % l.p.length]!; return a + q[0] * r[1] - r[0] * q[1] }, 0)
+  return { P: (area < 0 ? [...l.p].reverse() : l.p).map(to), c: to([mid, 335]), spots: l.lamps.flatMap(line => even(line, 66)).map(to), zone: FIRST + i }
+})
+/** where the lantern hangs */
+const ARM = (FONT[1]!.from - 40 - WIDE / 2) * K
+
+/** Everything you see of it, painted: the letters with their lamps, the timber that holds them, and the lantern somebody left hanging there. It needs nothing of the game, so the helper beside it draws it while letters and paint are still on their way (raise.ts). */
+export function signOnRoofs(): Built {
+  const p = new Pen(new Sink()).free(0, 0, 0), notes = new Notes(); p.paint = new Sink(true); p.marks = new Sink(true); p.repaint = true
+  const paint = (zone: number, seed: number, draw: (put: (name: string, of: string, S: Shape) => void) => void): void => { const list: Piece[] = []; draw((name, of, S) => { list.push({ name, of, S }) }); p.zone = zone; new Make(p, seed).pieces(list, RULES) }
+  LETTERS.forEach(({ P, spots, zone }, i) => {
+    paint(LIT, 10 + i, put => { put('box', 'box', trough(P)); put('face', 'face', face(P)) })
+    paint(LIT, 20 + i, put => spots.forEach(([x, y], k) => put('socket' + k, 'socket', moved(lathe([[0.2, 0], [0.2, 0.1], [0.13, 0.14]], 7), ([a, b, d]): V3 => [x + a, y + d, b]))))
+    paint(zone, 30 + i, put => spots.forEach(([x, y], k) => put('bulb' + k, 'bulb', moved(lathe([[0.1, 0], [0.24, 0.13], [0.3, 0.3], [0.24, 0.47], [0.1, 0.57], [0, 0.6]], 8), ([a, b, d]): V3 => [x + a, y + d, b + 0.06]))))
+  })
+  p.flag = 2; paint(LIT, 40, frame); p.flag = 0 // like the houses behind: quieter and bluer than the street in front of them
+  paint(LIT, 41, put => put('arm', 'wire', cord([[ARM, FOOT - 0.5, -0.1], [ARM, FOOT - 0.3, 0.9], [ARM, FOOT - 0.42, 1.9]], 0.07)))
+  p.zone = HOOK; new Kit(p, notes, 5).lantern(ARM, FOOT - 0.5, 1.9, 2.1, 12)
+  return { sink: p.sink, paint: p.paint, marks: p.marks, notes }
+}
+/** What holds them: a long beam, three towers with arms that prop it up, and rails and struts behind the letters so that no storm tips them over. */
+function frame(put: (name: string, of: string, S: Shape) => void): void {
+  const half = (WIDE / 2) * K, towers = [-0.62, 0, 0.62].map(t => t * half), back = -3.6
+  const line = (a: V3, b: V3, n = 2): V3[] => Array.from({ length: n + 1 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n, a[2] + ((b[2] - a[2]) * i) / n])
+  const timber = (name: string, of: string, a: V3, b: V3, w: number, d = w, n = 2): void => put(name, of, wood(line(a, b, n), w, d, Z, { seed: name, edge: 0.06, crooked: 0.02, chip: 0.05 }))
+  for (const [i, z] of [-0.55, back].entries()) { timber('beamA' + i, 'beam', [-half - OVER, FOOT - 0.45, z], [0.4, FOOT - 0.45, z], 0.85, 0.8, 5); timber('beamB' + i, 'beam', [0.1, FOOT - 0.43, z], [half + OVER, FOOT - 0.45, z], 0.8, 0.8, 5) }
+  for (const [i, h] of [0.27, 0.74].entries()) timber('rail' + i, 'brace', [-half + 0.6, FOOT + HIGH * h, -DEEP - 0.2], [half - 0.6, FOOT + HIGH * h, -DEEP - 0.2], 0.3, 0.3, 6)
+  towers.forEach((x, t) => {
+    const wide = (y: number): number => 1.35 + (FOOT - y) * 0.045, rungs = [17.8, 13, 8.2, 3.4]
+    for (const [k, z] of [-0.55, back].entries()) {
+      for (const s of [-1, 1]) timber(`leg${t}${k}${s}`, 'leg', [x + s * wide(-3), -3, z], [x + s * wide(FOOT - 0.9), FOOT - 0.9, z], 0.42, 0.42, 3)
+      for (const s of [-1, 1]) if (Math.abs(x + s * 5.6) < half + 0.6) timber(`arm${t}${k}${s}`, 'brace', [x + s * wide(15.4), 15.4, z], [x + s * 5.6, FOOT - 0.85, z], 0.32, 0.3)
+      let y1 = FOOT - 1.2
+      for (const [j, y0] of rungs.entries()) {
+        timber(`rung${t}${k}${j}`, 'brace', [x - wide(y0) - 0.3, y0, z + 0.3], [x + wide(y0) + 0.3, y0, z + 0.3], 0.28, 0.18)
+        if (!k) { timber(`crossA${t}${j}`, 'brace', [x - wide(y0), y0, z + 0.34], [x + wide(y1), y1, z + 0.34], 0.2, 0.12); timber(`crossB${t}${j}`, 'brace', [x + wide(y0), y0, z + 0.2], [x - wide(y1), y1, z + 0.2], 0.2, 0.12) }
+        y1 = y0
+      }
+    }
+    for (const s of [-1, 1]) timber(`strut${t}${s}`, 'brace', [x + s * 1.2, FOOT, back], [x + s * 1.2, FOOT + HIGH * 0.74, -DEEP - 0.3], 0.26)
+  })
+}
+
 export class Title {
   readonly group = new Group()
   /** the metre of the street its middle stands behind, and those of its letters */
@@ -81,58 +129,24 @@ export class Title {
   private halos: Mesh
   private mids: Vector3[] = []; private far: number[] = []; private seen = [0, 0, 0, 0, 0, 0]
 
-  /** It stands left of the lift, so that nobody has it in the way who rides up there. */
-  constructor(private w: World) {
+  /** It stands left of the lift, so that nobody has it in the way who rides up there. drawn: what the helper has made of signOnRoofs, if it's there already. */
+  constructor(private w: World, drawn?: Ready) {
     const lift = w.island.lots.findIndex(l => l.id === 'pier-5'), s = (this.s = w.lot(Math.max(0, lift)).s - AIR - OVER - (WIDE / 2) * K)
     const o = at(s, BEHIND, 0), g = this.group; g.position.set(o.x, o.y, o.z); g.rotation.y = yawAt(s); g.updateMatrixWorld(true)
-    const p = new Pen(new Sink()).free(0, 0, 0); p.paint = new Sink(true); p.marks = new Sink(true); p.repaint = true
-    const paint = (zone: number, seed: number, draw: (put: (name: string, of: string, S: Shape) => void) => void): void => { const list: Piece[] = []; draw((name, of, S) => { list.push({ name, of, S }) }); p.zone = zone; new Make(p, seed).pieces(list, RULES) }
     const halos: Halo[] = [], out = (x: number, y: number, z: number): V3 => { const v = g.localToWorld(new Vector3(x, y, z)); return [v.x, v.y, v.z] }
-    FONT.forEach((l, i) => {
-      // a carpenter set them up: none stands quite straight
-      const lean = [0.006, -0.004, 0.005, -0.006, 0.004][i]!, x0 = (l.from - WIDE / 2) * K, mid = (Math.min(...l.p.map(q => q[0])) + Math.max(...l.p.map(q => q[0]))) / 2, to = ([x, y]: V2): V2 => [x0 + (x - 26) * K - (y - 335) * K * lean, FOOT + (y + 15) * K + (x - mid) * K * lean * 0.5]
-      const area = l.p.reduce((a, q, k) => { const r = l.p[(k + 1) % l.p.length]!; return a + q[0] * r[1] - r[0] * q[1] }, 0), P = (area < 0 ? [...l.p].reverse() : l.p).map(to), c = to([mid, 335]), zone = FIRST + i, z = w.ink.zones[zone]!
-      this.mids[i] = new Vector3(...out(c[0], c[1], 0)); z.set(this.mids[i]!.x, this.mids[i]!.y, this.mids[i]!.z, -1); w.ink.spans[zone]!.set(-1e5, -1e5, 1e4, 0)
-      paint(LIT, 10 + i, put => { put('box', 'box', trough(P)); put('face', 'face', face(P)) })
-      const spots = l.lamps.flatMap(line => even(line, 66)).map(to); this.at[i] = s + c[0]; this.far[i] = Math.max(...spots.map(q => Math.hypot(q[0] - c[0], q[1] - c[1]))) + 0.8
-      paint(LIT, 20 + i, put => spots.forEach(([x, y], k) => put('socket' + k, 'socket', moved(lathe([[0.2, 0], [0.2, 0.1], [0.13, 0.14]], 7), ([a, b, d]): V3 => [x + a, y + d, b]))))
-      paint(zone, 30 + i, put => spots.forEach(([x, y], k) => put('bulb' + k, 'bulb', moved(lathe([[0.1, 0], [0.24, 0.13], [0.3, 0.3], [0.24, 0.47], [0.1, 0.57], [0, 0.6]], 8), ([a, b, d]): V3 => [x + a, y + d, b + 0.06]))))
+    LETTERS.forEach(({ c, spots, zone }, i) => {
+      const m = (this.mids[i] = new Vector3(...out(c[0], c[1], 0))); w.ink.zones[zone]!.set(m.x, m.y, m.z, -1); w.ink.spans[zone]!.set(-1e5, -1e5, 1e4, 0)
+      this.at[i] = s + c[0]; this.far[i] = Math.max(...spots.map(q => Math.hypot(q[0] - c[0], q[1] - c[1]))) + 0.8
       // the air shines with them: a little round every lamp, and more of it behind the letter, where it lies over nothing you have to read
       for (const [x, y] of spots) halos.push({ p: out(x, y, 0.72), zone, size: 0.62, power: 1, tint: 0 }, { p: out(x, y, 0.7), zone, size: 2, power: 0.34, tint: 0 })
       halos.push({ p: out(c[0], c[1], -2), zone, size: HIGH * 1.15, power: 0.42, tint: 0 })
       this.lamps.push({ p: out(c[0], c[1], 6.5), r: 0 })
     })
-    p.flag = 2; paint(LIT, 40, put => this.frame(put)); p.flag = 0 // like the houses behind: quieter and bluer than the street in front of them
     // Whoever looks after the lamps has left a lantern hanging: it shines on the two letters that are out
-    const n = new Notes(), hook = (FONT[1]!.from - 40 - WIDE / 2) * K; w.ink.zones[HOOK]!.set(...out(hook, FOOT, 1.9), -1); w.ink.spans[HOOK]!.set(-1e5, -1e5, 1e4, 0)
-    paint(LIT, 41, put => put('arm', 'wire', cord([[hook, FOOT - 0.5, -0.1], [hook, FOOT - 0.3, 0.9], [hook, FOOT - 0.42, 1.9]], 0.07)))
-    p.zone = HOOK; new Kit(p, n, 5).lantern(hook, FOOT - 0.5, 1.9, 2.1, 12); p.zone = LIT
-    for (const l of n.lamps) this.lamps.push({ p: out(...l.p), r: 0 })
-    for (const [sink, mat, order] of [[p.paint, w.paint!.solid, 0], [p.marks, w.paint!.marks, 3]] as const) { const q = sink.count ? wedges(sink, 1, !order)[0] : undefined; if (!q) continue; const m = new Mesh(q, mat); m.renderOrder = order; g.add(m) }
+    w.ink.zones[HOOK]!.set(...out(ARM, FOOT, 1.9), -1); w.ink.spans[HOOK]!.set(-1e5, -1e5, 1e4, 0)
+    const r = drawn ?? ready(signOnRoofs()); for (const l of r.notes.lamps) this.lamps.push({ p: out(...l.p), r: 0 })
+    for (const [n, mat, order] of [[r.paint, w.paint!.solid, 0], [r.marks, w.paint!.marks, 3]] as const) { if (!n) continue; const m = new Mesh(geometry(n), mat); m.renderOrder = order; g.add(m) }
     this.halos = haloMesh(halos, w.ink.halo); this.halos.renderOrder = 4; w.scene.add(g, this.halos)
-  }
-
-  /** What holds them: a long beam, three towers with arms that prop it up, and rails and struts behind the letters so that no storm tips them over. */
-  private frame(put: (name: string, of: string, S: Shape) => void): void {
-    const half = (WIDE / 2) * K, towers = [-0.62, 0, 0.62].map(t => t * half), back = -3.6
-    const line = (a: V3, b: V3, n = 2): V3[] => Array.from({ length: n + 1 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n, a[2] + ((b[2] - a[2]) * i) / n])
-    const timber = (name: string, of: string, a: V3, b: V3, w: number, d = w, n = 2): void => put(name, of, wood(line(a, b, n), w, d, Z, { seed: name, edge: 0.06, crooked: 0.02, chip: 0.05 }))
-    for (const [i, z] of [-0.55, back].entries()) { timber('beamA' + i, 'beam', [-half - OVER, FOOT - 0.45, z], [0.4, FOOT - 0.45, z], 0.85, 0.8, 5); timber('beamB' + i, 'beam', [0.1, FOOT - 0.43, z], [half + OVER, FOOT - 0.45, z], 0.8, 0.8, 5) }
-    for (const [i, h] of [0.27, 0.74].entries()) timber('rail' + i, 'brace', [-half + 0.6, FOOT + HIGH * h, -DEEP - 0.2], [half - 0.6, FOOT + HIGH * h, -DEEP - 0.2], 0.3, 0.3, 6)
-    towers.forEach((x, t) => {
-      const wide = (y: number): number => 1.35 + (FOOT - y) * 0.045, rungs = [17.8, 13, 8.2, 3.4]
-      for (const [k, z] of [-0.55, back].entries()) {
-        for (const s of [-1, 1]) timber(`leg${t}${k}${s}`, 'leg', [x + s * wide(-3), -3, z], [x + s * wide(FOOT - 0.9), FOOT - 0.9, z], 0.42, 0.42, 3)
-        for (const s of [-1, 1]) if (Math.abs(x + s * 5.6) < half + 0.6) timber(`arm${t}${k}${s}`, 'brace', [x + s * wide(15.4), 15.4, z], [x + s * 5.6, FOOT - 0.85, z], 0.32, 0.3)
-        let y1 = FOOT - 1.2
-        for (const [j, y0] of rungs.entries()) {
-          timber(`rung${t}${k}${j}`, 'brace', [x - wide(y0) - 0.3, y0, z + 0.3], [x + wide(y0) + 0.3, y0, z + 0.3], 0.28, 0.18)
-          if (!k) { timber(`crossA${t}${j}`, 'brace', [x - wide(y0), y0, z + 0.34], [x + wide(y1), y1, z + 0.34], 0.2, 0.12); timber(`crossB${t}${j}`, 'brace', [x + wide(y0), y0, z + 0.2], [x - wide(y1), y1, z + 0.2], 0.2, 0.12) }
-          y1 = y0
-        }
-      }
-      for (const s of [-1, 1]) timber(`strut${t}${s}`, 'brace', [x + s * 1.2, FOOT, back], [x + s * 1.2, FOOT + HIGH * 0.74, -DEEP - 0.3], 0.26)
-    })
   }
 
   /** How much of a letter is alight: 0 it is out, 1 all of it. Between them the light runs from its middle to its ends, lamp by lamp. */
