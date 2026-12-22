@@ -20,7 +20,7 @@ const types = async cwd => (await start('npx', ['tsc', '--noEmit'], cwd)).out.sp
 
 let took = ''
 /** Opens the game and looks at it. A Mac that's too full for the check says nothing about the piece, so then it's looked at once more. */
-const opens = (cwd, ...args) => { const go = () => run('node', ['tools/opens.mjs', ...args], cwd, 330000), r = go(); return !r.ok && r.out.includes('ETIMEDOUT') ? go() : r }
+const opens = (cwd, ...args) => { const go = () => run('node', ['tools/opens.mjs', ...args], cwd, 330000), r = go(); return !r.ok && /ETIMEDOUT|Timeout \d+ms/.test(r.out) ? go() : r }
 /** The piece on top of main, in a copy of its own, looked at there first. Returns the new commit, or throws the reason. */
 async function trial(t) {
   git(check, 'checkout', '-q', '-f', '--detach', 'main'); git(check, 'clean', '-fdq', '-e', 'node_modules', '-e', '.cache')
