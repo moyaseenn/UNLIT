@@ -49,6 +49,8 @@ export function gates(g: Game): void {
     gate.update(dt)
     // a street without a moth: its gate lights up by itself as soon as the street has
     const id = lots[gate.i]!.id
+    // the other player has just won this one, so it flies off here as well
+    if (gate.moth && !gate.flying && g.book.beaten(id)) { gate.fold = 0; gate.leave(); gate.all(true); sound.play('wing') }
     if (!moths.has(id) && !g.book.beaten(id) && !g.scene && !g.busy && far < 9 && !dark(gate.i)) { g.book.beat(id); w.beacon(gate.i); gate.all(true); sound.play('beacon') }
   })]
   lots.forEach((l, i) => {

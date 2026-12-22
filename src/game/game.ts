@@ -1,4 +1,5 @@
 /** The whole game, held together: one loop, one street, one stage, and whatever scene is on. */
+import type { Object3D } from 'three'
 import { sound } from '../audio'
 import type { Keys } from '../move/body'
 import { assetBytes, forgetAsset } from '../platform/assets'
@@ -136,6 +137,8 @@ export class Game {
   sail(id: IslandId, lot?: string, x?: number, y = 0): void {
     const w = this.world
     this.spots.clear(); this.woken.clear(); this.hints.clear(); this.here = -1; this.shut = -1
+    // the words on the walls belong to the island we leave (world.open forgets them, but leaves them hanging)
+    for (const all of (w as unknown as { answers: Map<number, ({ group: Object3D } | null)[]> }).answers.values()) for (const a of all) a?.group.removeFromParent()
     w.open(islands[id]())
     const { lots } = w.island
     for (let i = 0; i < lots.length; i++) { const n = this.stands(i); if (n) w.light(i, n, false) }
