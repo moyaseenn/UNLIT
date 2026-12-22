@@ -41,7 +41,7 @@ export function meet(g: Game): Promise<boolean> {
   let calling = '', since = performance.now(), note = '', soon: ReturnType<typeof setTimeout> | undefined
   const tell = (): void => {
     const met = t.state === 'together', trouble = t.trouble, long = performance.now() - since > SLOW
-    const says = met ? (t.friendName ? `${t.friendName} is here.` : 'Somebody is here.')
+    const says = met ? (t.friendName ? `${t.friendName} is here.` : 'I hear somebody.')
       : note ? note
       : trouble ? TROUBLE[trouble]
       : t.state === 'joining' ? (long ? 'The way out to the internet is slow here. I keep trying.' : 'One moment.')
