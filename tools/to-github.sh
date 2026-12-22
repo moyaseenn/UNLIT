@@ -1,6 +1,6 @@
 #!/bin/bash
 # Puts all of UNLIT on GitHub, into its own PRIVATE repo: the game, the notes, the research, what every helper made
-# (branches live/...), every version that opened (tags opens-...), our pictures (branch pictures) and the file to play (branch play).
+# (branches live/...), every version that opened (tags opens-...), our pictures (branch pictures) and the file to play (a download under Releases).
 #
 #   bash ~/Developer/unlit/tools/to-github.sh
 #
@@ -29,6 +29,16 @@ send() { git -c credential.helper= -c credential.helper='!gh auth git-credential
 send main          # first, so it becomes the page one sees
 send --all         # every branch
 send --tags        # every version that opened
+
+# the file to play, as a download on https://github.com/<you>/UNLIT/releases/latest
+if [ -f play/UNLIT.html ]; then
+  tag="play-$(date -r play/UNLIT.html +%Y-%m-%d-%H%M)"
+  if ! gh release view "$tag" -R "$repo" >/dev/null 2>&1; then
+    gh release create "$tag" play/UNLIT.html "play/How we play.html" -R "$repo" --target main --title "UNLIT, $(date -r play/UNLIT.html '+%B %e, %l:%M %p' | tr -s ' ')" \
+      --notes "Download UNLIT.html and double-click it. It opens in Chrome or Edge, and nothing gets installed. Your progress stays when you open a newer file." \
+      || echo "The file to play didn't go up this time. Run this again, everything else is there."
+  fi
+fi
 
 echo
 echo "Everything is on https://github.com/$repo (private)."
