@@ -21,6 +21,12 @@ function held(said: string, want: string): Read {
   return a.length !== b.length || all.includes(null) ? null : all.find(r => r !== 'same') ?? 'same'
 }
 
+/** The numbers are there and the words around them aren't. That's no mistake in counting, so nobody has to count once more. */
+function wordless(said: string, want: string): string | undefined {
+  const numbers = (t: string): string[] => t.match(/-?\d+(?:\.\d+)?/g) ?? [], got = numbers(said)
+  return got.length && got.join() === numbers(want).join() ? `${got.length > 1 ? 'The numbers are' : 'The number is'} right. The whole line is \`${want}\`.` : undefined
+}
+
 export async function set(s: Scene, o: Extract<Opener, { kind: 'set' }>): Promise<boolean> {
   const { stage, spec, host } = s
   const night = Math.min(2, spec.task.checks.length - 1)
@@ -50,10 +56,14 @@ export async function set(s: Scene, o: Extract<Opener, { kind: 'set' }>): Promis
       host.sound(ok ? 'right' : 'wrong')
       stage.flame.mood = ok ? 'proud' : 'flat'
       if (ok || ++misses >= 2) break
-      const first = off(said)[0] ?? 0, there = first === 1 ? 'Line 1 is right.' : first ? `The first ${first} lines are right.` : ''
-      s.glim(o.hint?.[first] ?? (there ? `${there} Read the paper once more for line ${first + 1}.` : 'Read the paper once more. Then look at the lanterns.'), [note.room()])
+      const bad = off(said), all = said.split('\n'), first = bad[0] ?? 0, there = first === 1 ? 'Line 1 is right.' : first ? `The first ${first} lines are right.` : ''
+      s.glim(wordless(all[first] ?? '', lines[first] ?? '') ?? o.hint?.[first] ?? (there ? `${there} Read the paper once more for line ${first + 1}.` : 'Read the paper once more. Then look at the lanterns.'), [note.room()])
       box.readOnly = false
       box.focus()
+      // What was right stays, the other lines are empty again, and one types in the first of them. Otherwise the new words stand glued to the old ones.
+      if (printed) { const kept = lines.map((_, i) => (bad.includes(i) ? '' : all[i] ?? '')), at = kept.slice(0, first + 1).join('\n').length; box.value = kept.join('\n'); box.setSelectionRange(at, at) }
+      else box.select()
+      box.dispatchEvent(new Event('input'))
     }
     const wrong = near === null, other = near && near !== 'same' ? near : null
     const marked = note.mark(wrong ? 'wrong' : 'right', wrong || other ? real : undefined, wrong ? off(said) : [])

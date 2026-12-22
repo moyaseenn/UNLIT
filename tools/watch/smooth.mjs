@@ -50,6 +50,8 @@ const SCENES = {
   lift: { says: 'ride a lift up and jump off', at: 'lift', seconds: 7.5, do: [...hold(UP, 5.6, 5.9)] },
   climb: { says: 'up a lit house, one jump after the other', at: 'climb', seconds: 6, bot: 'climb', do: [] },
   door: { says: 'walk to a door, open the program, look, close it, walk off', at: 'door', seconds: 9, do: [...hold(RIGHT, 0.3, 0.9), [1.6, 'press', 'Enter'], [5.4, 'press', 'Escape'], ...hold(RIGHT, 7.2, 8.4)] },
+  // (only when it's named) five houses and the walls between them: --scenes way --at 65-conditions
+  way: { says: 'along five houses and back, a jump every second', at: 'way', long: true, seconds: 27, do: [...hold(RIGHT, 0.3, 13), ...hold(LEFT, 13.8, 26.5), ...Array.from({ length: 12 }, (_, i) => [...hold(UP, 0.9 + i, 1.3 + i), ...hold(UP, 14.4 + i, 14.8 + i)]).flat()] },
 }
 
 // ---------------------------------------------------------------- what runs inside the page
@@ -104,6 +106,7 @@ function eyes() {
     climb: () => { const i = w.island.lots.findIndex((l, j) => l.kind === 'house' && w.level(j) >= 5 && w.places[j]); const j = i < 0 ? S.home : i; const l = w.lot(j); w.put(l.s - 2.5); return `at ${w.island.lots[j].id}` },
     door: () => { w.raiseLot(S.home); const o = w.places[S.home]?.owner; w.put((o ? o.along : w.lot(S.home).s) - 5.5); return `at ${w.island.lots[S.home].id}` },
   }
+  S.places.way = () => { const i = w.island.lots.findIndex(l => l.kind === 'house'); w.put(w.lot(i).s0 + 1); return `from ${w.island.lots[i].id}` }
   S.home = Math.max(0, w.island.lots.findIndex((l, i) => l.kind === 'house' && w.level(i) < 5))
   // somebody who climbs: the next thing above that a jump reaches, under it, up
   const fire = (type, code) => dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true }))
@@ -212,7 +215,7 @@ async function open(flags) {
   await p.waitForFunction(() => window.ready && window.game?.world?.island && window.game.world.paint !== undefined, null, { timeout: 180000 })
   return p
 }
-const list = Object.entries(SCENES).filter(([k]) => !only.length || only.includes(k))
+const list = Object.entries(SCENES).filter(([k, s]) => (only.length ? only.includes(k) : !s.long))
 
 if (how === 'path') {
   const p = await open(`at=${flag('at', '65-names')}&film`)
