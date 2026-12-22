@@ -40,7 +40,7 @@
 
 Somebody in town needs help, and a few lines of code hang next to their door. You write what's missing and press <kbd>Enter</kbd>. **Glim**, the flame from your lantern, reads your program line by line, and whatever it says happens for real: boards turn, cranes lift, lamps go on. If something's wrong, you see where, and why.
 
-Every house has four floors. On the first one you fill in a single word, and on the last one you write all of it alone. Nobody has to know anything before.
+Every house has four floors. On the first one you fill in what's missing, and on the last one you write all of it alone. Nobody has to know anything before.
 
 <br>
 
