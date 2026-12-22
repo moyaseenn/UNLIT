@@ -94,6 +94,13 @@
 .room::before { left: 16%; }
 .room::after { right: 16%; }
 
+/* ---- Git: the folder as an album on the rope, and what has to be true, beside its window ---- */
+.album { position: absolute; z-index: 3; pointer-events: none; overflow: visible; }
+.album .snap { transform-box: fill-box; transform-origin: 50% 0; animation: snap .5s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes snap { 0% { transform: scale(1.5) rotate(9deg); filter: brightness(4); } 45% { filter: brightness(1.6); } 100% { transform: none; filter: none; } }
+.nights.goals .who { font-size: calc(var(--u) * 1.85); }
+.nights.goals .night.open .who { opacity: 1; }
+
 /* ---- paper ---- */
 .paper { position: absolute; color: #1a1034; background: var(--paper); filter: drop-shadow(0 0 0 var(--ink)); }
 .slip { position: absolute; z-index: 4; pointer-events: auto; color: #1a1034; font-weight: 520; transform-origin: 50% 0; transition: transform .32s cubic-bezier(.3, 1.2, .5, 1); }
@@ -169,7 +176,7 @@
 .machine { position: absolute; z-index: 4; max-width: 46em; font: 640 calc(var(--u) * 2.4)/1.4 "Unlit Code", monospace; color: #ffb59e; text-shadow: 0 0 .3em var(--ink), 0 0 .3em var(--ink); white-space: pre-wrap; }
 
 /* ---- dials, wrong letters, and saying what the board should show ---- */
-.c-dial { background: #2a1a4a; border-radius: .3em; padding: .08em .3em; margin: 0 .08em; box-shadow: 0 0 0 .1em var(--lilac); cursor: ns-resize; }
+.c-dial { background: #2a1a4a; border-radius: .3em; padding: .08em .2em; margin: 0 -.2em; box-shadow: 0 0 0 .1em var(--lilac); cursor: ns-resize; }
 .c-dial.c-turn { background: #ffd35c; box-shadow: 0 0 0 .12em var(--ink), 0 -.46em 0 -.16em #ffd35c, 0 .46em 0 -.16em #ffd35c; }
 .c-dial.c-turn, .c-dial.c-turn * { color: #1a0f30 !important; }
 .c-wrong { border-bottom: .14em wavy #ff9a7c; background: rgba(192, 53, 90, .4); border-radius: .2em; }

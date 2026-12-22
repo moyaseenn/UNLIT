@@ -1,8 +1,9 @@
 // Turns dist/index.html into one file that opens by double-click on any laptop.
 // Every file in public/assets goes in as a gzipped, base64 script tag that
 // src/platform/assets.ts knows how to read.
-import { readFileSync, writeFileSync, readdirSync, statSync, rmSync } from 'node:fs'
+import { readFileSync, writeFileSync, readdirSync, statSync, rmSync, existsSync, mkdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
+import { createHash } from 'node:crypto'
 import { join, relative } from 'node:path'
 
 const root = new URL('..', import.meta.url).pathname
@@ -11,10 +12,18 @@ const walk = dir => readdirSync(dir).flatMap(f => {
   const p = join(dir, f)
   return statSync(p).isDirectory() ? walk(p) : [p]
 })
+// squeezing takes long and the files hardly ever change, so what's squeezed is kept by its content
+const kept = join(root, 'node_modules/.cache/unlit-pack')
+mkdirSync(kept, { recursive: true })
+const squeeze = data => {
+  const at = join(kept, createHash('sha1').update(data).digest('hex'))
+  if (!existsSync(at)) writeFileSync(at, gzipSync(data, { level: 9 }).toString('base64'))
+  return readFileSync(at, 'latin1')
+}
 let html = readFileSync(join(root, 'dist/index.html'), 'utf8')
 const tags = walk(from).filter(p => !p.endsWith('.DS_Store')).map(p => {
   const name = relative(from, p)
-  const body = gzipSync(readFileSync(p), { level: 9 }).toString('base64')
+  const body = squeeze(readFileSync(p))
   console.log(name.padEnd(34), (statSync(p).size / 1e6).toFixed(2) + ' MB ->', (body.length / 1e6).toFixed(2) + ' MB')
   return `<script type="unlit/asset" data-name="${name}">${body}</script>`
 })

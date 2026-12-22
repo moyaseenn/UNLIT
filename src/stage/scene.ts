@@ -12,6 +12,7 @@ import { shapeOf, type Shape } from '../world/shape'
 import { Album } from './album'
 import { plain } from './alike'
 import type { Board } from './board'
+import type { SayOptions } from './say'
 import { askedOf, givenNames, namesOf } from './given'
 import { Performer, type Notes } from './perform'
 import { Left } from './pick'
@@ -208,7 +209,24 @@ export class Scene {
     const at = this.mouth(where)
     const low = this.below()
     const within = { x0: nights.x1 + u, y0: where === 'up' ? u : low.y, x1: w - u, y1: h - u }
-    stage.glim.show(text, where === 'up' ? at : { x: at.x, y: Math.max(at.y, low.y - u * 2.4) }, { voice: 'glim', side: where, size: stage.talkSize(), width: u * 46, within })
+    const o = { voice: 'glim' as const, side: where, size: stage.talkSize(), width: u * 46, within }
+    stage.glim.show(text, where === 'up' ? at : { x: at.x, y: Math.max(at.y, low.y - u * 2.4) }, o)
+    if (where === 'down') this.aside(text, o)
+  }
+
+  /** A long program leaves no room below it. Then the words go beside its last lines, or under the sign, and cover none of it. */
+  private aside(text: string, o: SayOptions): void {
+    const { stage } = this
+    const { u, w, h, nights, text: page } = stage.plan
+    const e = stage.editor
+    const lines = e.code.split('\n').length
+    const { offsetTop: top, offsetWidth: wide, offsetHeight: tall } = stage.glim.el
+    const boxes = Array.from({ length: lines }, (_, i) => e.box(i + 1)).filter(b => b && b.y0 < page.y1)
+    if (!boxes.some(b => b!.y1 > top + u * 0.5)) return
+    const y0 = page.y1 - tall
+    const edge = Math.max(page.x0, ...boxes.filter(b => b!.y1 > y0 - u).map(b => b!.x1)) + u * 4
+    if (edge + wide < w - u) stage.glim.show(text, { x: edge - u * 3, y: y0 + tall / 2 }, { ...o, side: 'right', within: { x0: edge, y0, x1: w - u, y1: page.y1 } })
+    else stage.glim.show(text, { x: nights.x0 + u, y: h - u - tall * 0.7 }, { ...o, side: 'left', within: { x0: u, y0: stage.under + u, x1: nights.x0 - u * 1.5, y1: h - u } })
   }
 
   /** The code grew or moved: the same words, in the right place again. */

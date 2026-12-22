@@ -2,11 +2,13 @@
  * The scene: one island, who is on it, the light, and the camera. It knows
  * where things stand and how they look, and nothing about lessons or saves.
  */
-import { Color, DoubleSide, FrontSide, Frustum, Group, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, Scene, Vector3, Vector4, type RawShaderMaterial } from 'three'
+import { DoubleSide, FrontSide, Frustum, Group, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, Scene, Vector3, Vector4, type RawShaderMaterial } from 'three'
 import { Body, topAt, type Ground, type Keys, type Ledge, type Line, type Motion, type Rope } from '../move/body'
 import { Ink, LEVELS } from '../render/ink'
 import { loadPaint, OwnSheets } from '../render/paint/load'
 import { veilMaterial, veilMesh } from '../render/paint/veil'
+import { BELT, loadNight } from '../render/paint/night'
+import { seaWaves } from '../render/paint/sea'
 import { LAMPS, ZONES } from '../render/shaders'
 import { Answer } from './answers'
 import { haloMesh, Mover, smokeMesh } from './extras'
@@ -16,6 +18,7 @@ import { Bones } from './bones'
 import { Crumbs } from './crumbs'
 import { flamePiece, Flock, Lamplighter, LIGHT, shade } from './figures'
 import { frontOf } from './fronts'
+import { TowerAnimals } from './life/tower'
 import { Gulls } from './birds'
 import { build, type Built, type Extra, type Island } from './island'
 import type { Halo, Notes } from './kit'
@@ -37,6 +40,8 @@ export interface Pose { eye: Vector3; look: Vector3; fov: number }
 const pose = (): Pose => ({ eye: new Vector3(), look: new Vector3(), fov: 35 })
 const copy = (a: Pose, b: Pose): void => { a.eye.copy(b.eye); a.look.copy(b.look); a.fov = b.fov }
 const ease = (t: number): number => t * t * (3 - 2 * t)
+/** How far a lamp reaches while it comes on. A real one glows first and then gets bright, all within a quarter of a second, and how bright it is goes with the square of how far it reaches */
+const comesOn = (t: number): number => Math.sqrt(ease(Math.min(1, t)))
 
 /** Where on the screen the building goes while code is being written, in CSS pixels. */
 export interface Frame { x0: number; x1: number; y0: number; y1: number; w: number; h: number }
@@ -67,6 +72,8 @@ class Place {
   owner: Folk | null = null
   extras: [Folk, Extra][] = []
   gulls: Gulls | null = null
+  /** the gull and the cat of the Radio Tower */
+  animals: TowerAnimals | null = null
   lift: Lift | null = null
   /** the letters of every sign on this place, which can be stolen */
   letters: Theft | null = null
@@ -90,6 +97,7 @@ class Place {
         const v = new Mover(this.mat(), i, { pos: p.world(...m.at), yaw: yawAt(l.s) }, m.draw, m.move)
         v.group.scale.x = q.flip; this.movers.push(v); this.group.add(v.group)
       }
+      if (q.id === '65-strings' && w.paint) { this.animals = new TowerAnimals(ink, [l.tx, 0, -l.tz, l.x + l.tz * FACADE, 0, 1, 0, l.y, l.tz, 0, l.tx, l.z - l.tx * FACADE], i); this.group.add(this.animals.mesh) }
       this.owner = w.person(cast.get(q.id)?.owner.look ?? { build: 'small', head: 'cap' }, 11 + i * 3); this.owner.zone = i
     }
     const set = q.kind === 'set' ? island.sets?.[q.id] : undefined
@@ -97,7 +105,7 @@ class Place {
       const pos = (x: number, y: number, z: number): V3 => w.out(l, x, y, z)
       for (const m of set.moves ?? []) { const v = new Mover(this.mat(), i, { pos: pos(...m.at), yaw: yawAt(l.s) }, m.draw, m.move); this.movers.push(v); this.group.add(v.group) }
       for (const one of set.people ?? []) { const e = { ...one, at: [one.at[0], one.at[1], Math.min(one.at[2], BEHIND)] as V3 }, f = w.person(e.look, e.seed, e.colours, e.holds); f.zone = i; f.at.set(...pos(...e.at)); f.yaw = yawAt(l.s + e.at[0]) + (e.face ?? 0); this.extras.push([f, e]) }
-      if (set.gulls?.length) { this.gulls = w.gulls(set.gulls.map(([x, y, z]) => ({ p: new Vector3(...pos(x, y, z)), yaw: yawAt(l.s + x) })), i, new Vector3(l.tz, 0, -l.tx)); this.group.add(this.gulls.mesh) }
+      if (set.gulls?.length) { this.gulls = w.gulls(l, set.gulls); this.group.add(this.gulls.mesh) }
       if (set.lift) this.lift = new Lift(w, l, set.lift, this)
     }
   }
@@ -184,10 +192,11 @@ export class World {
   paint: { solid: RawShaderMaterial; marks: RawShaderMaterial; veil: RawShaderMaterial; own: OwnSheets } | null = null
 
   /** Turns the painted look on. Before `open`, because it decides how the houses are built. half: a quarter of the memory, for weak computers. */
-  async usePaint(strips: Blob | string, half = false): Promise<void> {
+  async usePaint(strips: Blob | string, half = false, night?: Blob | string): Promise<void> {
     const ink = this.ink, own = new OwnSheets(ink.gl, 6, half ? 2 : 1); ink.setPaint(await loadPaint(ink.gl, strips, half ? 2 : 1)); ink.setOwn(own)
     this.paint = { solid: ink.paintMaterial(), marks: ink.paintMaterial({ mark: true }), veil: veilMaterial(ink.shared), own }; ink.painted = true; ink.shared.uDusk!.value = 1; ink.shared.uTown!.value = 0.07 // an evening: the lamps do the work
-    ink.ink.uSkyInk!.value = ['#57509a', '#393a82', '#262b66', '#191e50'].map(h => new Color(h).convertLinearToSRGB())
+    if (night) { ink.ink.tNight!.value = await loadNight(night); (ink.ink.uBelt!.value as Vector4).w = 1; this.sky.group.visible = false; this.sea.material = ink.paintSea }
+    const glow = this.lampHalo.geometry.getAttribute('aH'); for (let q = 0; q < 4; q++) glow.setXY(q, 2.3, 1.4) // and ours is the brightest: its glow hangs in the air for two metres round it
   }
 
   constructor(canvas: HTMLCanvasElement) {
@@ -216,6 +225,7 @@ export class World {
     this.island = island; useStrip(island.strip)
     for (const o of [...this.town.children]) o.removeFromParent()
     for (const f of this.folk) f.dispose(); this.folk.length = 0
+    for (const p of this.places) { p?.gulls?.dispose(); p?.animals?.dispose() }
     this.places = island.lots.map(() => null); this.answers.clear(); this.near.clear(); this.wave = null
     this.glows = island.lots.map(() => ({ level: 0, top: 0, at: 0, heat: 0 }))
     const lots = island.strip.lots
@@ -241,6 +251,7 @@ export class World {
       return q.kind !== 'house' ? [] : [LOW, HIGH, ROOF, PERCH].map((t, n) => { const s = spanOf(t, q.flip); return { id: `t${i}.${n}`, x0: l.s + s.x0, x1: l.s + s.x1, y: l.y + s.y, lit: false } })
     })
     this.ink.shared.uSide!.value = island.strip.side; this.ink.shared.uRound!.value = (island.strip.plan.from + island.strip.plan.to) / 2
+    const l0 = island.strip.lots[0]!; this.ink.paintSea.uniforms.uWaves!.value = seaWaves(l0.tx * 0.62 - l0.tz * 0.78, l0.tz * 0.62 + l0.tx * 0.78) // the one wind blows along the street, but near a shore every wave turns towards it
     ;(this.ink.sea.uniforms.uShore!.value as { set(x: number, y: number): void }).set(...island.shore)
     const inks = this.ink.ink.uSkyInk!.value as { set(h: string): { convertLinearToSRGB(): void } }[]
     island.sky.forEach((h, i) => inks[i]!.set(h).convertLinearToSRGB())
@@ -254,7 +265,8 @@ export class World {
   /** Somebody new in town. They stand where `at` says until told otherwise. */
   person(look: OwnerLook, seed: number, colours?: Partial<Colours>, holds?: Holds): Folk { const f = new Folk(this.bones, this.folkMat, look, seed, colours, holds); this.folk.push(f); this.scene.add(f.mesh); return f }
   goodbye(f: Folk): void { const i = this.folk.indexOf(f); if (i >= 0) this.folk.splice(i, 1); f.dispose() }
-  gulls(homes: { p: Vector3; yaw: number }[], zone: number, away: Vector3): Gulls { return new Gulls(this.bones, this.folkMat, homes, zone, away) }
+/** Gulls that live on this lot, at places given in its own metres. They fly along the street, so they get to know how it bends. */
+  gulls(l: Lot, homes: V3[]): Gulls { const strip = this.island.strip; return new Gulls(this.ink, homes.map(([x, y, z]) => ({ along: l.s + x, high: l.y + y, front: z })), (s, y, z) => { const f = strip.frame(s), r = FACADE - z; return new Vector3(f.x + f.tz * r, y, f.z - f.tx * r) }, l.i) }
   /** Something else to stand on, lit along with its place. */
   carry(i: number, l: Ledge): void { l.lit = !!l.stone || (this.glows[i]!.level > 0 && l.y < this.lot(i).y + TOPS[this.glows[i]!.level]!); this.ledgeSets[i]!.push(l); this.near.clear() }
   private doorOf(l: Lot, flip: number): V3 { return this.out(l, DOOR * flip, 1.4, 0.6) }
@@ -420,6 +432,7 @@ export class World {
     this.lights()
     this.show(i)
     this.crowd(dt)
+    if (this.paint) this.passing(under)
 
     const cam = this.camera, look = this.now.look
     RIGHT.set(f.tx, 0, f.tz); OUT.set(-f.tz, 0, f.tx)
@@ -437,6 +450,7 @@ export class World {
 
     // the moon is held in the frame and drifts a little as the street turns under it
     const turn = Math.atan2(cam.position.x - look.x, cam.position.z - look.z), m = this.moon
+    ;(ink.ink.uMoonAt!.value as Vector4).set(m.az, m.el, 5.3 * m.size, 0); const belt = ink.ink.uBelt!.value as Vector4; belt.x = (0.225 + this.clock / BELT) % 1; belt.y = this.clock
     this.sky.moonAz = m.az; this.sky.moonEl = m.el; this.sky.follow(cam.position, turn, this.now.eye.y * 0.02, m.size)
     ink.moon.set(m.az / 30, Math.max(0.15, (m.el - 4) / 17))
     ink.ink.uSky!.value.set((Math.atan2(-Math.cos(turn), -Math.sin(turn)) * 180) / Math.PI, 0)
@@ -488,7 +502,7 @@ export class World {
       s.z = l.y + g.top; s.w = waiting ? 2 : g.heat
     })
     const all: { x: number; y: number; z: number; r: number; d: number; only?: [number, number] }[] = []
-    const add = (p: V3, r: number, past: number, only?: [number, number]): void => { if (past > 0) all.push({ only, x: p[0], y: p[1], z: p[2], r: r * Math.min(1, 0.4 + past * 0.12), d: Math.hypot(p[0] - focus.x, (p[1] - focus.y) * 1.2, p[2] - focus.z) }) }
+    const add = (p: V3, r: number, past: number, only?: [number, number]): void => { if (past > 0) all.push({ only, x: p[0], y: p[1], z: p[2], r: r * comesOn(past / 2.4), d: Math.hypot(p[0] - focus.x, (p[1] - focus.y) * 1.2, p[2] - focus.z) }) }
     const at = this.island.strip.lotAt(this.body.x).i, wide = this.paint ? 1 : REACH
     for (let i = Math.max(0, at - 3); i <= Math.min(this.places.length - 1, at + 3); i++) {
       const p = this.places[i]; if (p) for (const l of p.notes.lamps) add(l.p, l.r * wide, this.past(l.zone, l.p), l.only)
@@ -530,9 +544,16 @@ export class World {
   }
   private crowd(dt: number): void {
     const c = this.now.look
-    for (const p of this.places) if (p?.gulls && p.group.visible) { if (p.gulls.update(dt, this.kid.light)) this.scared = true }
+    for (const p of this.places) if (p?.gulls && p.group.visible) { if (p.gulls.update(dt, this.kid.light, this.camera, this.level(p.i) > 0)) this.scared = true }
+    for (const p of this.places) if (p?.animals && p.group.visible) p.animals.update({ dt, top: this.glows[p.i]!.top, level: this.level(p.i), camera: this.camera, who: this.kid.light })
     for (const f of this.folk) { const far = Math.hypot(f.at.x - c.x, f.at.z - c.z); f.mesh.visible = far < 34; if (f.mesh.visible) f.update(dt) }
     this.bones.send()
+  }
+  /** Everybody who is near throws shadows: us, the people. Animals and whoever else comes by say so themselves (ink.passers.here.push, once a picture). */
+  private passing(under: number): void {
+    const here = this.ink.passers.here, g = this.kid.group.position, up = (p: Vector3, y: number): Vector3 => new Vector3(p.x, p.y + y, p.z); this.spot.visible = false
+    here.push({ body: this.kid.group, s: this.body.x, at: up(g, 1), r: 1.2, feet: new Vector3(g.x, under, g.z), wide: 0.8 * Math.max(0.3, 1 - (g.y - under) * 0.2), own: { at: up(g, 0.62), r: 0.74 } })
+    for (const f of this.folk) if (f.mesh.visible && f.at.distanceToSquared(g) < 260) here.push({ body: f.mesh, s: this.body.x + (f.at.x - g.x) * RIGHT.x + (f.at.z - g.z) * RIGHT.z, at: up(f.at, f.tall / 2), r: f.tall * 0.62, feet: f.at, wide: Math.max(0.75, f.shape.hip * 3.2) })
   }
   private view = new Frustum(); private lens = new Matrix4()
   private show(at: number): void {

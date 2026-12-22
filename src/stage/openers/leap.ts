@@ -19,7 +19,8 @@ export async function leap(s: Scene, o: Extract<Opener, { kind: 'leap' }>): Prom
     stage.glim.hide()
   } else ok = await choices(s, spec.tell[0] ?? 'What does the sign say?', [...o.planks], o.right, o.code.length)
   const demo = await s.until(s.demo(o.code))
-  host.board.want(shapeOf(o.planks[o.right]!, true))
+  // Git says more than fits on a plank, so its own answer comes without an outline.
+  if (!s.album) host.board.want(shapeOf(o.planks[o.right]!, true))
   perf.load(toMoments(demo.trace))
   await perf.play({ first: 520, budget: 4200 })
   s.here()
