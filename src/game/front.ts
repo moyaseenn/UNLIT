@@ -52,7 +52,7 @@ export class Rope {
   /** Everybody has changed their mind: the same papers come up again. */
   back(): void { this.up = true; document.body.append(this.el); addEventListener('keydown', this.key, true); const h = this.hung; if (h) { h.change(this.texts()); h.laid = this.lay; h.pick(this.on) } }
   /** The camera leaves, and the posts stay behind. */
-  leave(): void { const h = this.hung; if (!h) return; this.hung = null; h.laid = () => undefined; h.leave(); setTimeout(() => h.dispose(), 1500) }
+  leave(): void { const h = this.hung; if (!h) return; this.hung = null; h.laid = () => undefined; h.leave() }
 }
 
 /**
