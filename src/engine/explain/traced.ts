@@ -74,7 +74,7 @@ function unused(k: Look, h: Heard): string | undefined {
   const read = new Set<string>()
   walk(h.plan.tree, { expr: e => { if (e.k === 'name') read.add(e.id) } })
   const id = k.given.find(g => g.name && !read.has(g.name))?.name
-  return id && `\`${id}\` is handed in, and no line uses it.`
+  return id && `\`${id}\` ${k.c.value ? 'is handed in' : 'hangs up there tonight'}, and no line uses it. See what the order says about it.`
 }
 
 // One answer the other way round --------------------------------------------------
@@ -147,7 +147,7 @@ export const turned: Rule = k => {
   return finding(k, known ? 'wrong-hinge' : 'plain-moth', [
     ...asks(k, h, a, a.values).map(q => `${q}${when}. ${answer(a.yes)}. ${turn}`),
     `The question on line ${a.test.line} gets a ${a.yes ? 'yes' : 'no'}${when}. ${turn}`,
-  ], known ? 'Ask that question yourself, with tonight\'s values. What does it leave out?' : 'Either the question is off, or one of the values in it. Look at the line that made each of them.', sit(a.test))
+  ], known ? 'Ask that question yourself, out loud, with tonight\'s values in it.' : 'Either the question is off, or one of the values in it. Look at the line that made each of them.', sit(a.test))
 }
 
 // From the end of the story back to its start -------------------------------------
@@ -265,19 +265,19 @@ function spoken(k: Look, h: Heard, s: Spot): Finding | undefined {
   // A yes or no that a question gave.
   if (typeof v === 'boolean' && !['lit', 'name', 'attr', 'call', 'sub'].includes(x.k) && String(want).toLowerCase() === String(!v)) {
     const then = `${answer(v)}, and tonight needs a ${v ? 'no' : 'yes'}.`
-    return finding(k, known ? 'wrong-hinge' : 'plain-moth', [...asks(k, h, s, s.values).map(q => `${q}. ${then}`), `The question on line ${x.line} gets a ${v ? 'yes' : 'no'}, and tonight needs a ${v ? 'no' : 'yes'}.`], spare ?? (known ? 'Ask that question yourself, with tonight\'s values. What does it leave out?' : 'If one of those values looks wrong, go to the line that made it.'), sit(x))
+    return finding(k, known ? 'wrong-hinge' : 'plain-moth', [...asks(k, h, s, s.values).map(q => `${q}. ${then}`), `The question on line ${x.line} gets a ${v ? 'yes' : 'no'}, and tonight needs a ${v ? 'no' : 'yes'}.`], spare ?? (known ? 'Ask that question yourself, out loud, with tonight\'s values in it.' : 'If one of those values looks wrong, go to the line that made it.'), sit(x))
   }
   const said = fixed(k, h, s, gave, need) ?? history(k, h, s, need)
   if (said) return said
   if (x.k === 'bin' && (typeof v === 'number' || v instanceof Real)) {
     const wrongSum = known && (typeof want === 'number' || /^-?\d/.test(String(want ?? '')))
     return finding(k, wrongSum ? 'crossed-sign' : 'plain-moth', [did && `${L} works out ${did} and gets ${gave}. ${need}`, `${L} works out ${source(k, x)} and gets ${gave}. ${need}`, `${L} gets ${gave}. ${need}`],
-      spare ?? (wrongSum ? 'Work tonight out on paper, one step at a time. Which step does the line leave out, or do too often?' : 'If one of those numbers looks wrong, go to the line that made it.'), sit(x))
+      spare ?? (wrongSum ? 'Work tonight out on paper, one step at a time. The line leaves one of them out, or does one too often.' : 'If one of those numbers looks wrong, go to the line that made it.'), sit(x))
   }
   if (x.k === 'sub' && x.i.k !== 'slice') {
     const from = s.values.get(x.x), at = code(h.m, s.values.get(x.i))
     if (from instanceof Dict) return finding(k, 'plain-moth', [at && `${L} looks under the key ${tick(at)} and finds ${gave}. ${need}`, `${L} takes ${source(k, x)} and gets ${gave}. ${need}`], spare ?? tonight(k), sit(x))
-    return finding(k, known ? 'wrong-hook' : 'plain-moth', [at && `${L} takes the one in place ${tick(at)} and gets ${gave}. ${need}`, `${L} takes ${source(k, x)} and gets ${gave}. ${need}`], spare ?? `Places count from \`0\`${h.java ? '' : ', and `-1` is the last one'}. Say in words which one you mean, then count to it.`, sit(x))
+    return finding(k, known ? 'wrong-hook' : 'plain-moth', [at && `${L} takes the one in place ${tick(at)} and gets ${gave}. ${need}`, `${L} takes ${source(k, x)} and gets ${gave}. ${need}`], spare ?? (h.java ? 'Places count from `0`. Say in words which one you mean, then count to it.' : ['Places count from `0`, and `-1` is the last one. Say in words which one you mean, then count to it.', 'Places count from `0`. Say in words which one you mean, then count to it.']), sit(x))
   }
   if (x.k === 'call') return finding(k, 'plain-moth', [did && `${L} works out ${did} and gets ${gave}. ${need}`, `${L} works out ${source(k, x)} and gets ${gave}. ${need}`], spare ?? tonight(k), sit(x))
   if (x.k === 'name' || x.k === 'attr') return finding(k, 'plain-moth', [`${L} uses ${source(k, x)}, and tonight that is ${gave}. ${need}`], spare ?? tonight(k), sit(x))
@@ -331,7 +331,7 @@ function history(k: Look, h: Heard, s: Spot, need: string): Finding | undefined 
   if (steps.length < 2) return undefined
   const round = own.some(e => e.loop)
   return finding(k, 'plain-moth', [`${name} goes ${some.join(', ')} tonight. ${need}`, `${name} ends at ${steps.at(-1)} tonight. ${need}`],
-    round ? 'Do the same rounds by hand, and see in which one your value and mine part.' : 'Walk the same lines by hand, and see on which one your value and mine part.', { line: end!.stmt.line })
+    round ? `Go round by round on paper, and write down what ${name} should be after each one.` : `Go line by line on paper, and write down what ${name} should be after each one.`, { line: end!.stmt.line })
 }
 const setsName = (s: Stmt, id: string): boolean => (s.k === 'aug' ? [s.target] : s.k === 'set' ? s.targets : []).some(t => (t.k === 'name' && t.id === id) || (t.k === 'attr' && t.name === id))
 

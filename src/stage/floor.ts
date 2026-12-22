@@ -9,6 +9,7 @@
  */
 import type { Broken } from '../content/build'
 import { before } from '../content/python'
+import { metAt, strange } from '../content/taught'
 import type { Explanation } from '../engine/explain'
 import { explain } from '../engine/explain'
 import type { RepoView, RunReport } from '../engine/types'
@@ -127,7 +128,8 @@ export class Floor extends Desk {
     // The other games have said why themselves, and waited for you there.
     if (spec.tell[1]) s.glim(spec.tell[1])
     if (spec.tell[1] || !('why' in o)) await s.stay()
-    host.board.got(null)
+    host.board.solid(false)
+    host.board.want(null) // and with it goes what was said
     stage.glim.hide()
     stage.glim.el.hidden = true // at once: the next program is longer and already on its way
     stage.code.classList.remove('fixed')
@@ -163,6 +165,7 @@ export class Floor extends Desk {
       onRun: () => this.go?.(),
       onLeave: () => this.handsOff(),
       onChange: code => this.changed(code),
+      onMove: () => this.corner(),
     })
     stage.regrow()
     this.shutters()
@@ -173,7 +176,7 @@ export class Floor extends Desk {
     stage.onScrap = () => this.help()
     // Without a small game before it, Glim says the one new thing first. The first time there's more than one line to write, Enter does something
     // else than before, and that gets said too. Then the paper with the job comes down, and it's your turn.
-    const first = [spec.opener ? '' : spec.tell[0] ?? '', !single && host.once?.('enter') ? `Enter makes a new line here. When you're done, hold \`${runKey().split('+')[0]}\` and press \`Enter\`.` : ''].filter(Boolean)
+    const first = [spec.opener ? '' : spec.tell[0] ?? '', !single && !spec.holes && host.once?.('enter') ? `Enter makes a new line here. When you're done, hold \`${runKey().split('+')[0]}\` and press \`Enter\`.` : ''].filter(Boolean)
     if (!first.length) { stage.order(spec.job); s.lanterns(0) }
     await s.lower()
     await this.unfold(spec.task.exercise)
@@ -203,12 +206,16 @@ export class Floor extends Desk {
     }
   }
 
+  /** What the corner says Enter does: true while it goes to another gap. */
+  private onward = false
+  private corner(): void { if (!this.hands && !this.busy && !!this.s.spec.holes && this.s.stage.editor.more !== this.onward) this.prompts() }
   private changed(code: string): void {
     const { s } = this
     const { stage, spec, host } = s
     clearInterval(this.flip)
     host.keep(spec.id, code)
     this.clean()
+    this.corner()
     stage.regrow()
     // What Glim said about the last run stays up while you act on it.
     if (stage.glim.up) s.glimAgain()
@@ -238,9 +245,11 @@ export class Floor extends Desk {
 
   protected writing(): Prompt[] {
     const { stage, spec } = this.s
-    const run = oneLine(spec.starter) && spec.answers.every(oneLine) && oneLine(stage.editor.code) ? 'Enter' : runKey()
+    // In a program with gaps Enter goes from gap to gap, and lights it from the last one.
+    const e = stage.editor, on = this.onward = !!spec.holes && e.more
+    const run = spec.holes || (oneLine(spec.starter) && spec.answers.every(oneLine) && oneLine(e.code)) ? 'Enter' : runKey()
     return [
-      { key: run, label: 'Light it', run: () => this.go?.() },
+      on ? { key: run, label: 'Next gap', run: () => { e.nextEmpty(); e.focus() } } : { key: run, label: 'Light it', run: () => this.go?.() },
       ...this.whys(),
       ...(spec.scrap ? [{ key: '', label: "N.'s scrap", run: () => this.help() }] : []),
       { key: 'Esc', label: 'Let go', run: () => this.handsOff() },
@@ -307,7 +316,8 @@ export class Floor extends Desk {
       if (bad) return await this.odd(bad, report)
       const moments = toMoments(report.trace)
       const f = Math.min(report.traceIndex, n - 1)
-      const said = ok ? null : explain({ task: spec.task, code, report, lang: spec.lang, history: this.history, known: spec.known ?? [] })
+      const met = ok ? null : metAt(spec.place, spec.step), own = `${code}\n${spec.starter}`
+      const said = ok ? null : explain({ task: spec.task, code, report, lang: spec.lang, history: this.history, known: spec.known ?? [], ...(met && { clear: text => !strange(text, met, own).length }) })
       this.history.push(code)
       this.last = report
       this.moments = moments
@@ -380,7 +390,7 @@ export class Floor extends Desk {
     host.sound('fail')
     stage.slipAway(false)
     stage.flame.mood = 'wide'
-    this.tell(this.said.say, undefined, ran.error)
+    this.tell(this.said.say, s.spec.scrap?.notes[0], ran.error, undefined, true)
     return false
   }
 
@@ -398,7 +408,7 @@ export class Floor extends Desk {
     host.lit?.()
     if (host.home) {
       // First the small letters under the sign, lit. Then the sign is out of the way and the whole house says it.
-      await this.s.rest(this.fast ? 250 : 900)
+      await this.s.rest(this.fast ? 250 : 1700)
       stage.order(null)
       stage.wire.clear()
       stage.nights.set(0)
