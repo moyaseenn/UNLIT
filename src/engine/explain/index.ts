@@ -71,6 +71,9 @@ export interface Explanation {
   file?: string
 }
 
+/** What these say is the cause, and there is no second one. */
+const PROVED = new Set(['shouter', 'silent-bell', 'name-tag', 'dead-end', 'dropped-result', 'half-quote', 'paper-number', 'bare-word'])
+
 export function explain({ task, code, report, lang, history = [], files = {}, known: slips = [], answer, clear = () => true }: Question): Explanation {
   const bad = report.checks.find(c => !c.ok), all = { ...task.files, ...files }
   const finding = report.error ? stopped({ task, code, report, lang, files: all, answer }, report.error)
@@ -78,7 +81,9 @@ export function explain({ task, code, report, lang, history = [], files = {}, kn
     : report.rule ? ruleFinding(task, report.rule)
     : { species: PLAIN.id, say: 'Every night came out right. There is nothing here to fix.' }
   const shown = bad && !bad.error && !report.error && task.mode !== 'git'
-  const story = (bad || report.error) && known(lang, code, task, report, all, slips)
+  const own = (bad || report.error) && known(lang, code, task, report, all, slips)
+  // The house says what it looks like from outside only when nothing is proved from inside. With two causes for one mistake nobody knows which one to look at.
+  const story = own && own.startsWith('It comes out as if') && PROVED.has(finding.species) ? undefined : own
   return {
     ...written(finding, history.at(-1) === code ? again(finding.more) : finding.more, clear),
     ...(story && { story }),
