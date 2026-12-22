@@ -333,3 +333,4 @@ If you see a `careful` or a `help` you can do something about, do it and say so.
 - 11:00 PM **gates** doing: The first Great Moth fight plays from start to end in my copy (saltwick-1, real key presses, wrong and right answers). Every gate has its arch, seven lamps and a sleeping moth. Handing that in now, then I test the other 20 moths.
 - 11:00 PM **Real game** done: IN engine: A second carried lantern for the other player (uOther), and the lamps of the town are mirrored in the harbour
 - 11:01 PM **Real game** done: IN words: Deepwick's first two Git houses: git-push (Florin's Balloon) and git-branch (Florin's Forked Path), all seven steps of each play on the bench
+- 11:02 PM **Real game** done: IN lead: Somebody is back: 2, 5 and 12 days after a house is all lit, its owner waves and has the same idea in a new dress (?later=3 shows them today)
