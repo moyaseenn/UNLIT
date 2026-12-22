@@ -98,7 +98,7 @@ export class Guide {
   /** Nobody calls any more. */
   stop(): void {
     const w = this.g.world; if (!this.who) return
-    w.led.delete(this.who); this.who.puts = null; this.downs = 0; if (this.talk.on === this.who) this.talk.hide(); this.lamp?.gone(); if (this.going) { this.going.leave(); this.who.pace = 0; w.rider = null }
+    w.led.delete(this.who); this.who.puts = null; this.who.lamp = false; this.downs = 0; if (this.talk.on === this.who) this.talk.hide(); this.lamp?.gone(); if (this.going) { this.going.leave(); this.who.pace = 0; w.rider = null }
     this.who = this.lamp = this.call = this.going = null; this.i = -1; w.also = null; this.g.hints.hide('way')
   }
 
@@ -109,7 +109,7 @@ export class Guide {
     if (this.going) {
       if (this.going.update(dt)) { this.going = null; this.t = LIFT - 0.3; this.waved = 0; this.best = this.from = this.back = this.off(who) } else {
         // first watch them do it, then the key: never two things at once. Where they'll be is in the picture before they are
-        if (who.grab) { this.downs = 0; who.puts = null; this.hand.copy(who.grip) } else this.hold(who, false, dt)
+        if (who.grab) { this.downs = 0; who.puts = null; this.hand.copy(who.grip) } else who.lamp = !this.hold(who, false, dt)
         lamp.update(dt, this.hand, who.along, false, true); w.also = Math.abs(this.goal.x - w.body.x) > 3 ? { s: this.goal.x, y: this.goal.y } : null; if (this.going.done) this.keys(); return
       }
     }
@@ -123,7 +123,7 @@ export class Guide {
       who.pose = goes ? 'walk' : this.talk.on === who && inside ? 'talk' : inside ? 'idle' : waving ? 'signal' : 'idle'; who.look = w.kid.light
       const yaw = yawAt(who.along) + (goes ? Math.sign(who.pace) * 1.1 : inside ? Math.max(-0.7, Math.min(0.7, (b.x - who.along) * 0.4)) : turn * -0.35); who.yaw += Math.atan2(Math.sin(yaw - who.yaw), Math.cos(yaw - who.yaw)) * Math.min(1, dt * 8)
     }
-    const rests = this.hold(who, inside, dt); lamp.update(dt, this.hand, who.along, rests, this.downs > 0)
+    const rests = this.hold(who, inside, dt); who.lamp = !rests; lamp.update(dt, this.hand, who.along, rests, this.downs > 0)
     if (g.busy || g.scene) { w.also = null; g.hints.hide('way'); return }
 
     // somebody else is talking to us, or we stand at a door already: then nobody shouts from over there, and no second key hangs over us
