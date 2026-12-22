@@ -16,6 +16,7 @@
  */
 import type { IslandId } from '../content/town'
 import type { Json } from '../engine/types'
+import type { Cell, Shape } from '../world/shape'
 import {
   anything, bits, earliest, isKey, isObject, latest, mapOf, most, oneOf, ranked, readCount, readDate, readText, shape, stamped, tally,
   type Dict, type Keyed, type Kind, type Stamped, type Tally,
@@ -103,8 +104,19 @@ export interface Building {
   readonly lights: Keyed<LightId, Light>
   readonly desk: Keyed<LightId, Desk>
   readonly work: Dict<Work>
+  /** what each program said, as it stands on the wall in light. It can be the player's own words, so it cannot be worked out again */
+  readonly signs?: Keyed<LightId, Stamped<Shape>>
   /** when a visitor last left with an answer that had to be shown */
   readonly missed?: number
+}
+
+/** Where somebody stopped, which is where they start again. */
+export interface Stand {
+  readonly island: IslandId
+  /** a place in the street, by its name, and the spot in its own metres: along the street from its middle, and up from the pavement */
+  readonly lot: string
+  readonly x: number
+  readonly y: number
 }
 
 /** The line of code that let the first moth of a species out. */
@@ -156,6 +168,7 @@ export interface Player {
   readonly beats: Dict<number>
   /** the player's own programs, by names like 'lamp' and 'roof/2'. null was thrown away */
   readonly pieces: Dict<Stamped<Piece | null>>
+  readonly stand?: Stamped<Stand>
   readonly last: number
   /** seconds played */
   readonly time: Tally
@@ -230,15 +243,48 @@ const work = shape<Work>({ draft: stamped(readDraft), tries: tally, shown: lates
 
 const desk = shape<Desk>({ on: stamped(readWord), opener: stamped(readWord), help: mapOf<number, Keyed<Help, number>>(latest) }, { help: {} })
 
+/** Taller or wider than any answer the walls have room for. */
+const MOST_ROWS = 40
+const MOST_CELLS = 120
+const KINDS: readonly Shape['kind'][] = ['text', 'number', 'bool', 'posts', 'steps', 'grid', 'pairs', 'empty']
+
+/** An answer out of a save goes straight onto a wall, so it is taken apart and put together again here. */
+export function readSign(raw: unknown): Shape | undefined {
+  if (!isObject(raw) || !Array.isArray(raw.rows)) return undefined
+  const kind = KINDS.find(k => k === raw.kind)
+  return kind && { kind, rows: raw.rows.slice(0, MOST_ROWS).map(row => (Array.isArray(row) ? row.slice(0, MOST_CELLS).flatMap(readCell) : [])) }
+}
+
+function readCell(raw: unknown): Cell[] {
+  if (!isObject(raw) || typeof raw.text !== 'string') return []
+  const { text, lift, off, tag } = raw
+  return [{
+    text: text.slice(0, 200),
+    ...(typeof lift === 'number' && Number.isFinite(lift) && { lift }),
+    ...(typeof off === 'boolean' && { off }),
+    ...(typeof tag === 'string' && { tag: tag.slice(0, 200) }),
+  }]
+}
+
 const building = shape<Building>(
   {
     lights: mapOf<Light, Keyed<LightId, Light>>(lightKind),
     desk: mapOf<Desk, Keyed<LightId, Desk>>(desk),
     work: mapOf(work),
+    signs: mapOf<Stamped<Shape>, Keyed<LightId, Stamped<Shape>>>(stamped(readSign)),
     missed: latest,
   },
   { lights: {}, desk: {}, work: {} },
 )
+
+const metres = (raw: unknown): number => (typeof raw === 'number' && Math.abs(raw) < 1000 ? raw : 0)
+
+function readStand(raw: unknown): Stand | undefined {
+  if (!isObject(raw)) return undefined
+  const lot = readWord(raw.lot)
+  const island = readWord(raw.island)
+  return lot === undefined || island === undefined ? undefined : { island: island as IslandId, lot, x: metres(raw.x), y: metres(raw.y) }
+}
 
 const hatch = oneOf<Hatch>(
   raw => {
@@ -287,6 +333,7 @@ const player = shape<Player>(
     islands: mapOf<number, Keyed<IslandId, number>>(earliest),
     beats: mapOf(earliest),
     pieces: mapOf(piece),
+    stand: stamped(readStand),
     last: latest,
     time: tally,
   },

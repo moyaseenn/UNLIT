@@ -1,0 +1,323 @@
+How a real JDK behaves, one case per line: a Java expression, then ` -> ` and what printing
+it shows. Statements that have to run first stand before ` ;; `. A result that starts with
+`!` is an exception that nobody catches: its class and its message. all.mjs runs them all.
+
+=== text
+"[" + "a,b,,c,,".split(",").length + "]" -> [4]
+Arrays.toString("a,b,,c,,".split(",")) -> [a, b, , c]
+Arrays.toString("a b  c".split("\\s+")) -> [a, b, c]
+Arrays.toString("1.2.3".split("\\.")) -> [1, 2, 3]
+Arrays.toString("a1b22c".split("\\d+", 2)) -> [a, b22c]
+Arrays.toString("abc".split("")) -> [a, b, c]
+Arrays.toString("".split(",")) -> []
+Arrays.toString("a|b".split("|")) -> [a, |, b]
+"Hello".charAt(1) -> e
+"Hello".substring(1, 3) + "Hello".substring(3) -> ello
+"Hello".indexOf("l") + " " + "Hello".lastIndexOf('l') + " " + "Hello".indexOf("z") -> 2 3 -1
+"  hi  ".trim() + "|" + "  hi  ".strip() + "|" + " hi ".stripLeading() + "|" + " hi ".stripTrailing() + "|" -> hi|hi|hi | hi|
+"abc".toUpperCase() + "ÀÉ".toLowerCase() -> ABCàé
+"a-b-c".replace("-", "+") + "a-b-c".replace('-', '_') -> a+b+ca_b_c
+"x1y22".replaceAll("[0-9]+", "#") + "x1y22".replaceFirst("[0-9]", "<$0>") -> x#y#x<1>y22
+"ab".repeat(3) + "|" + "ab".repeat(0) + "|" -> ababab||
+"abc".contains("bc") + " " + "abc".startsWith("ab") + " " + "abc".endsWith("x") -> true true false
+"".isEmpty() + " " + " ".isBlank() + " " + "a".isBlank() -> true true false
+"b".compareTo("a") + " " + "apple".compareTo("apricot") + " " + "a".compareTo("abc") -> 1 -2 -2
+"abc".equals("ABC") + " " + "abc".equalsIgnoreCase("ABC") -> false true
+"hello".hashCode() + " " + "".hashCode() + " " + "Ω".hashCode() -> 99162322 0 937
+String.join("-", "a", "b", "c") + String.join("/", List.of("x", "y")) -> a-b-cx/y
+String.valueOf(new char[]{'o', 'k'}) + String.valueOf(3.0) + String.valueOf(true) + String.valueOf((Object) null) -> ok3.0truenull
+new String("ab") == "ab" -> false
+"a" + 1 + 2 + 'c' + 1.5f + null + true -> a12c1.5nulltrue
+1 + 2 + "a" + (char) ('a' + 1) -> 3ab
+'a' + 1 -> 98
+"line1\nline2\n".lines().count() -> 2
+"a\tb" -> a	b
+"""
+  two
+    lines
+  """ -> two
+  lines
+
+"cab".chars().sorted().mapToObj(c -> "" + (char) c).collect(Collectors.joining()) -> abc
+"a,b;c".split("[,;]").length -> 3
+new StringBuilder("abc").reverse().append(1).insert(0, "x").deleteCharAt(1).toString() -> xba1
+new StringBuilder("hello").replace(1, 3, "EY").indexOf("Y") -> 2
+new StringBuilder("abc").length() + " " + new StringBuilder("abc").charAt(2) -> 3 c
+new StringBuilder().append(1.0).append('c').append(2L).append(true).append((String) null) -> 1.0c2truenull
+Character.isDigit('5') + " " + Character.isLetter('x') + " " + Character.isUpperCase('x') + " " + Character.isWhitespace(' ') + " " + Character.isLetterOrDigit('_') -> true true false true false
+Character.getNumericValue('7') + Character.toUpperCase('q') -> 88
+"" + Character.toUpperCase('q') + Character.toLowerCase('Q') + (int) 'A' -> Qq65
+"%d%%".formatted(5) -> 5%
+"tacocat".contentEquals(new StringBuilder("tacocat").reverse()) -> true
+"a".compareToIgnoreCase("B") -> -1
+"mississippi".replace("ss", "SS").indexOf("SS", 4) -> 5
+new StringJoiner(", ", "[", "]").add("a").add("b") -> [a, b]
+new StringJoiner("-").add("a").add("b").toString().length() -> 3
+new StringJoiner(",", "{", "}").setEmptyValue("none") -> none
+"abc".toCharArray().length + "abc".codePointAt(0) -> 100
+"Zoë 🎉".length() -> 6
+
+=== numbers
+7 / 2 + " " + -7 / 2 + " " + 7 % 3 + " " + -7 % 3 -> 3 -3 1 -1
+Math.floorDiv(-7, 2) + " " + Math.floorMod(-7, 3) -> -4 2
+7.0 / 2 -> 3.5
+1.0 / 0 + " " + -1.0 / 0 + " " + 0.0 / 0 -> Infinity -Infinity NaN
+0.1 + 0.2 -> 0.30000000000000004
+100.0 + " " + 1e7 + " " + 12345678.9 + " " + 1e-4 + " " + 0.001 -> 100.0 1.0E7 1.23456789E7 1.0E-4 0.001
+(float) 0.1 + " " + 1.1f * 3 + " " + 3.0f -> 0.1 3.3000002 3.0
+2e-3 + " " + 1.0E10 + " " + 123456789012.0 -> 0.002 1.0E10 1.23456789012E11
+Integer.MAX_VALUE + 1 -> -2147483648
+Integer.MIN_VALUE + " " + Long.MAX_VALUE -> -2147483648 9223372036854775807
+var d = Double.MIN_VALUE ;; d + " " + d * 2 + " " + Double.MAX_VALUE -> 4.9E-324 9.9E-324 1.7976931348623157E308
+2.0E-5f + " " + Float.MAX_VALUE -> 2.0E-5 3.4028235E38
+(int) 3.99 + " " + (int) -3.99 + " " + (int) 1e20 + " " + (byte) 200 + " " + (char) 66 + " " + (long) 2.5 -> 3 -3 2147483647 -56 B 2
+Math.round(2.5) + " " + Math.round(-2.5) + " " + Math.round(3.49) + " " + Math.round(2.5f) -> 3 -2 3 3
+Math.max(3, 7) + " " + Math.min(-1, 2) + " " + Math.abs(-5) + " " + Math.abs(-2.5) -> 7 -1 5 2.5
+Math.pow(2, 10) + " " + Math.sqrt(2) + " " + Math.ceil(2.1) + " " + Math.floor(-2.1) + " " + Math.hypot(3, 4) -> 1024.0 1.4142135623730951 3.0 -3.0 5.0
+5 & 3 | 8 ^ 1 -> 9
+-16 >> 2 -> -4
+-16 >>> 28 -> 15
+1 << 33 -> 2
+1L << 33 -> 8589934592
+Integer.parseInt("-42") + Integer.valueOf("7") + Integer.parseInt("+5") -> -30
+Integer.toString(255, 16) + " " + Integer.toBinaryString(10) + " " + Integer.toHexString(-1) + " " + Integer.toOctalString(8) + " " + Integer.parseInt("ff", 16) -> ff 1010 ffffffff 10 255
+Double.parseDouble("3.50") + " " + Double.parseDouble("1e3") + " " + Double.valueOf(" 2 ") -> 3.5 1000.0 2.0
+Long.parseLong("123456789012") -> 123456789012
+Boolean.parseBoolean("TRUE") + " " + Boolean.parseBoolean("yes") -> true false
+Integer.compare(3, 5) + " " + Double.compare(2.0, 1.0) + " " + Character.compare('a', 'c') + " " + Boolean.compare(true, false) -> -1 1 -2 1
+Integer.valueOf(127) == Integer.valueOf(127) -> true
+Integer.valueOf(1000).equals(1000) + " " + Long.valueOf(5).equals(5) -> true false
+new int[]{1, 2}.equals(new int[]{1, 2}) -> false
+Double.hashCode(1.5) + " " + Boolean.hashCode(true) + " " + Long.hashCode(1L << 32) + " " + Character.hashCode('a') -> 1073217536 1231 1 97
+Integer.bitCount(255) + " " + Integer.reverse(1) + " " + Integer.highestOneBit(100) + " " + Integer.signum(-9) -> 8 -2147483648 64 -1
+Integer.sum(2, 3) + Integer.max(4, 9) -> 14
+0.1f + 0.2 -> 0.30000000149011613
+1.0 * 3 / 7 -> 0.42857142857142855
+(double) (1 / 2) + " " + (double) 1 / 2 -> 0.0 0.5
+0x1F + " " + 0b101 + " " + 1_000 + " " + 017 -> 31 5 1000 15
+var d = 0.0 ;; Double.isNaN(d / 0) + " " + -d + " " + (d == -d) + " " + Double.valueOf(d).equals(-d) -> true -0.0 true false
+Math.toIntExact(5L) + " " + Math.addExact(2, 3) + " " + Math.multiplyExact(4, 5) -> 5 5 20
+4.35 * 100 + " " + 1.1 + 2.2 -> 434.99999999999994 1.12.2
+100 * 1.1 + " " + 3.0e-10 + " " + 2e23 -> 110.00000000000001 3.0E-10 2.0E23
+2.0 / 3 + " " + 2.0f / 3 -> 0.6666666666666666 0.6666667
+9007199254740993L + " " + (double) 9007199254740993L -> 9007199254740993 9.007199254740992E15
+
+=== format
+String.format("%d|%5d|%-5d|%05d|%+d|%,d", 42, 42, 42, 42, 42, 1234567) -> 42|   42|42   |00042|+42|1,234,567
+String.format("%.2f|%8.3f|%-8.1f|%08.2f|%+.1f|%,.2f", 3.14159, 3.14159, 3.14159, 3.14159, 3.14159, 1234567.891) -> 3.14|   3.142|3.1     |00003.14|+3.1|1,234,567.89
+String.format("%f %f", 1.0, 0.1) -> 1.000000 0.100000
+String.format("%.0f %.0f %.0f %.0f", 0.5, 1.5, 2.5, 2.4) -> 1 2 3 2
+String.format("%.1f %.1f %.2f %.2f %.1f", 100.25, 0.25, 1.005, 2.675, 0.05) -> 100.3 0.3 1.01 2.68 0.1
+String.format("%s|%5s|%-5s|%.2s", "abc", "ab", "ab", "abc") -> abc|   ab|ab   |ab
+String.format("%s %s %s %s", 1, 2.5, true, null) -> 1 2.5 true null
+String.format("%c%c %b %n", 'a', 66, true).length() -> 9
+String.format("%x %X %o %08x %#x", 255, 255, 8, 48879, 255) -> ff FF 10 0000beef 0xff
+String.format("%e %.2e %E", 12345.678, 0.00012, 1.0) -> 1.234568e+04 1.20e-04 1.000000E+00
+String.format("%2$s %1$s %1$s", "a", "b") -> b a a
+String.format("%(d % d %d", -5, 5, -5) -> (5)  5 -5
+String.format("%10.3f|%-10s|%S", -2.0, "left", "up") ->     -2.000|left      |UP
+String.format("%s", List.of(1, 2)) + String.format("%s", new int[0].length) -> [1, 2]0
+String.format("%5b|%-7b|", true, false) ->  true|false  |
+String.format("%.3f %.3f", 1e10, 123456789.98765) -> 10000000000.000 123456789.988
+String.format("%.2f %.2f %.2f", -0.001, 0.0, -1.005) -> -0.00 0.00 -1.01
+String.format("%g %g", 0.0001, 123456.789) -> 0.000100000 123457
+String.format("%,d %,d", -1234, 999) -> -1,234 999
+String.format("%.2f", 1.0f / 3) + String.format("%5.1f%%", 45.25) -> 0.33 45.3%
+String.format("%d %d", 5L, (byte) 3) -> 5 3
+String.format("%03d:%02d", 7, 5) -> 007:05
+String.format("%s %s", 'x', 1.0f) -> x 1.0
+String.format("%.15f", 0.1) + " " + String.format("%.20f", 0.1) -> 0.100000000000000 0.10000000000000000000
+String.format("%h %h", "hi", 10) -> d01 a
+String.format("%-6sx%6s", null, null) -> null  x  null
+String.format("%b %b", null, "x") -> false true
+
+=== lists
+new ArrayList<>(List.of(3, 1, 2)) -> [3, 1, 2]
+Arrays.asList(1, 2, 3).indexOf(2) + " " + List.of("a").contains("b") -> 1 false
+List.of(1, 2).equals(Arrays.asList(1, 2)) + " " + List.of(1, 2).hashCode() -> true 994
+new ArrayList<>(List.of(1, 2, 3, 4)).subList(1, 3) -> [2, 3]
+IntStream.rangeClosed(1, 5).sum() + " " + IntStream.range(0, 3).boxed().toList() -> 15 [0, 1, 2]
+Stream.of("b", "a", "c").sorted().toList() + " " + Stream.of("b", "a", "c").sorted(Comparator.reverseOrder()).toList() -> [a, b, c] [c, b, a]
+Stream.of(1, 2, 3, 4).filter(x -> x % 2 == 0).map(x -> x * x).collect(Collectors.toList()) -> [4, 16]
+Stream.of(1, 2, 3).reduce(0, Integer::sum) + " " + Stream.of(1, 2, 3).mapToInt(Integer::intValue).max().getAsInt() -> 6 3
+Stream.of(1, 2, 3, 4).mapToInt(x -> x).average().orElse(0) -> 2.5
+Stream.of("x", "yy", "zz").collect(Collectors.groupingBy(String::length)) -> {1=[x], 2=[yy, zz]}
+Stream.of("x", "yy", "zz").collect(Collectors.toMap(s -> s, String::length)) -> {yy=2, zz=2, x=1}
+Stream.of(1, 2, 3, 4).collect(Collectors.partitioningBy(x -> x > 2)) -> {false=[1, 2], true=[3, 4]}
+Stream.of("a", "b").collect(Collectors.joining(", ", "<", ">")) -> <a, b>
+Map<Integer, Long> m = Stream.of("a", "bb", "cc").collect(Collectors.groupingBy(String::length, TreeMap::new, Collectors.counting())) ;; m -> {1=1, 2=2}
+Stream.iterate(1, x -> x * 2).limit(5).toList() -> [1, 2, 4, 8, 16]
+Stream.of(5, 3, 5, 1).distinct().skip(1).toList() -> [3, 1]
+Stream.of(1, 2, 3).anyMatch(x -> x > 2) + " " + Stream.of(1, 2, 3).allMatch(x -> x > 2) + " " + Stream.of(1).noneMatch(x -> x > 2) -> true false true
+Stream.of("a", "b").findFirst().get() + Stream.empty().findFirst().isPresent() -> afalse
+Stream.of(3, 1, 2).min(Comparator.naturalOrder()).get() + " " + Stream.of(1, 2).count() -> 1 2
+IntStream.of(3, 1, 2).sorted().mapToObj(Integer::toString).collect(Collectors.joining("|")) -> 1|2|3
+Arrays.stream(new int[]{1, 2, 3}).map(x -> x * 2).sum() + " " + Arrays.stream(new String[]{"a"}).count() -> 12 1
+Arrays.toString(Stream.of(1, 2).toArray()) + Arrays.toString(Stream.of("a").toArray(String[]::new)) -> [1, 2][a]
+Stream.of(List.of(1), List.of(2, 3)).flatMap(List::stream).toList() -> [1, 2, 3]
+DoubleStream.of(1.5, 2.5).sum() -> 4.0
+IntStream.rangeClosed(1, 3).summaryStatistics() -> IntSummaryStatistics{count=3, sum=6, min=1, average=2.000000, max=3}
+Collections.max(List.of(3, 9, 2)) + " " + Collections.min(List.of("b", "a")) + " " + Collections.frequency(List.of(1, 1, 2), 1) -> 9 a 2
+Collections.nCopies(3, "x") + " " + Collections.emptyList() + " " + Collections.unmodifiableList(List.of(1)) -> [x, x, x] [] [1]
+new LinkedList<>(List.of(1, 2, 3)).getLast() + " " + new ArrayDeque<>(List.of(1, 2)).peekFirst() -> 3 1
+new ArrayList<>(List.of(1, 2, 3)).removeIf(x -> x > 1) -> true
+Arrays.asList(3, 1, 2).stream().sorted(Comparator.comparing(x -> -x)).toList() -> [3, 2, 1]
+Arrays.toString(new int[3]) + Arrays.toString(new String[2]) + Arrays.toString(new boolean[1]) + Arrays.toString(new double[]{1, 2.5}) -> [0, 0, 0][null, null][false][1.0, 2.5]
+Arrays.deepToString(new int[][]{{1}, {2, 3}}) + " " + Arrays.equals(new int[]{1}, new int[]{1}) -> [[1], [2, 3]] true
+Arrays.toString(Arrays.copyOf(new int[]{1, 2}, 3)) + Arrays.toString(Arrays.copyOfRange(new int[]{1, 2, 3}, 1, 3)) -> [1, 2, 0][2, 3]
+Arrays.hashCode(new int[]{1, 2}) + " " + Arrays.asList(1, null) -> 994 [1, null]
+Arrays.binarySearch(new int[]{1, 3, 5}, 3) + " " + Arrays.binarySearch(new int[]{1, 3, 5}, 4) -> 1 -3
+Objects.hash(1, "a") + " " + Objects.equals(null, null) + " " + Objects.requireNonNullElse(null, 4) + " " + Objects.toString(null, "none") -> 1089 true 4 none
+Optional.of(3).map(x -> x + 1) + " " + Optional.empty() + " " + Optional.ofNullable(null).orElse("d") -> Optional[4] Optional.empty d
+List.of(1, 2, 3).reversed() + " " + List.of(4, 5).getFirst() -> [3, 2, 1] 4
+String.join(",", new TreeSet<>(List.of("b", "a"))) + new PriorityQueue<>(List.of(3, 1, 2)).poll() -> a,b1
+
+=== maps
+new HashMap<>(Map.of("one", 1)) + " " + new TreeMap<>(Map.of(2, "b", 1, "a")) -> {one=1} {1=a, 2=b}
+new HashSet<>(List.of("banana", "apple", "cherry")) -> [banana, apple, cherry]
+new HashSet<>(List.of("zebra", "yak", "xerus", "wolf", "vole", "urchin")) -> [zebra, yak, wolf, vole, xerus, urchin]
+new HashSet<>(List.of(17, 1, 33, 16, 5)) -> [16, 17, 1, 33, 5]
+new HashSet<>(List.of(100, 20, 3)) -> [3, 100, 20]
+new LinkedHashSet<>(List.of("b", "a", "c")) -> [b, a, c]
+new TreeSet<>(List.of(5, 1, 3)).first() + " " + new TreeSet<>(List.of(5, 1, 3)).ceiling(2) + " " + new TreeSet<>(List.of(5, 1, 3)).headSet(5) -> 1 3 [1, 3]
+new TreeMap<>(Map.of("a", 1, "b", 2)).firstKey() + new TreeMap<>(Map.of("a", 1, "b", 2)).lastEntry() + new TreeMap<>(Map.of("a", 1)).floorKey("z") -> ab=2a
+Map.entry("k", 1) + " " + Map.of("a", 1).get("z") + " " + Map.of("a", 1).getOrDefault("z", 9) + " " + Map.of("a", 1).containsKey("a") -> k=1 null 9 true
+new HashMap<>(Map.of("a", 1)).equals(Map.of("a", 1)) + " " + new HashMap<>(Map.of("a", 1)).hashCode() -> true 96
+new HashMap<String, Integer>().put("a", 1) -> null
+new HashMap<String, Integer>().merge("a", 1, Integer::sum) + new HashMap<String, Integer>().computeIfAbsent("b", k -> 7) -> 8
+new HashSet<>(List.of(1)).add(1) + " " + new HashSet<>(List.of(1)).remove(1) -> false true
+Collections.unmodifiableMap(new TreeMap<>(Map.of("z", 1, "y", 2))).keySet() -> [y, z]
+var m = new HashMap<String, Integer>(); for (var w : "the cat sat on the mat and the dog ran off with a hat to get a big red box".split(" ")) m.merge(w, 1, Integer::sum) ;; m -> {big=1, a=2, mat=1, sat=1, box=1, off=1, red=1, the=3, with=1, and=1, get=1, cat=1, hat=1, to=1, dog=1, ran=1, on=1}
+var m = new HashMap<String, Integer>(); for (var w : "the cat sat on the mat and the dog ran off with a hat to get a big red box".split(" ")) m.put(w, m.getOrDefault(w, 0) + 1) ;; m -> {mat=1, a=2, big=1, sat=1, box=1, off=1, the=3, red=1, with=1, and=1, cat=1, get=1, hat=1, to=1, dog=1, ran=1, on=1}
+var m = new HashMap<Integer, Integer>(); for (int i = 0; i < 14; i++) m.put(i * 16, i) ;; m.keySet() -> [0, 32, 64, 96, 128, 160, 192, 16, 48, 80, 112, 144, 176, 208]
+var m = new HashMap<Integer, Integer>(); for (int i = 0; i < 9; i++) m.put(i * 64, i) ;; m.keySet() -> [0, 64, 128, 192, 256, 320, 384, 448, 512]
+var m = new LinkedHashMap<String, Integer>(); m.put("b", 1); m.put("a", 2); m.put("b", 3); m.remove("a"); m.put("a", 4) ;; m -> {b=3, a=4}
+var m = new HashMap<String, Integer>(Map.of("k", 1)); m.put(null, 0); m.computeIfPresent("k", (k, v) -> null) ;; m + " " + m.size() + m.containsKey(null) -> {null=0} 1true
+var m = new TreeMap<String, Integer>(Comparator.reverseOrder()); m.put("a", 1); m.put("b", 2) ;; m + " " + m.headMap("a") + m.descendingMap() -> {b=2, a=1} {b=2}{a=1, b=2}
+var s = new HashSet<Character>(); for (char c : "hello world".toCharArray()) s.add(c) ;; s -> [ , r, d, e, w, h, l, o]
+var s = new HashSet<>(List.of(1, 2, 3)); s.retainAll(Set.of(2, 3, 4)); s.addAll(List.of(9, 3)); s.removeAll(List.of(2)) ;; s -> [3, 9]
+var s = new HashSet<Double>(List.of(1.5, 2.25, -3.0, 100.0)) ;; s -> [2.25, 1.5, -3.0, 100.0]
+var s = new HashSet<Boolean>(List.of(true, false)) ;; s -> [false, true]
+var m = new HashMap<String, List<Integer>>(); m.computeIfAbsent("x", k -> new ArrayList<>()).add(1); m.computeIfAbsent("x", k -> new ArrayList<>()).add(2) ;; m -> {x=[1, 2]}
+var m = new HashMap<String, Integer>(); m.put("one", 1); m.put("two", 2); m.put("three", 3); m.put("four", 4) ;; m.values() + " " + m.entrySet() -> [4, 1, 2, 3] [four=4, one=1, two=2, three=3]
+
+=== errors
+"abc".charAt(5) -> !java.lang.StringIndexOutOfBoundsException: Index 5 out of bounds for length 3
+"abc".charAt(-1) -> !java.lang.StringIndexOutOfBoundsException: Index -1 out of bounds for length 3
+"abc".substring(2, 1) -> !java.lang.StringIndexOutOfBoundsException: begin 2, end 1, length 3
+"abc".substring(5) -> !java.lang.StringIndexOutOfBoundsException: begin 5, end 3, length 3
+"abc".substring(0, 9) -> !java.lang.StringIndexOutOfBoundsException: begin 0, end 9, length 3
+new StringBuilder("abc").charAt(3) -> !java.lang.StringIndexOutOfBoundsException: Index 3 out of bounds for length 3
+new StringBuilder("abc").deleteCharAt(7) -> !java.lang.StringIndexOutOfBoundsException: Index 7 out of bounds for length 3
+"ab".repeat(-1) -> !java.lang.IllegalArgumentException: count is negative: -1
+new ArrayList<>(List.of(1, 2, 3)).get(5) -> !java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+new ArrayList<>(List.of(1, 2, 3)).get(-1) -> !java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length 3
+new ArrayList<Integer>().remove(0) -> !java.lang.IndexOutOfBoundsException: Index 0 out of bounds for length 0
+new ArrayList<>(List.of(1)).set(1, 4) -> !java.lang.IndexOutOfBoundsException: Index 1 out of bounds for length 1
+var l = new ArrayList<>(List.of(1)); l.add(3, 4) ;; l -> !java.lang.IndexOutOfBoundsException: Index: 3, Size: 1
+new LinkedList<>(List.of(1)).get(2) -> !java.lang.IndexOutOfBoundsException: Index: 2, Size: 1
+List.of(1, 2).get(2) -> !java.lang.IndexOutOfBoundsException: Index: 2 Size: 2
+List.of(1, 2, 3).get(3) -> !java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+Arrays.asList(1, 2).get(2) -> !java.lang.ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+Stream.of(1, 2).toList().get(2) -> !java.lang.IndexOutOfBoundsException: Index: 2 Size: 2
+List.of(1).add(2) -> !java.lang.UnsupportedOperationException
+Arrays.asList(1).add(2) -> !java.lang.UnsupportedOperationException
+Collections.unmodifiableList(new ArrayList<>(List.of(1))).add(2) -> !java.lang.UnsupportedOperationException
+Map.of("a", 1).put("b", 2) -> !java.lang.UnsupportedOperationException
+List.of(1, null) -> !java.lang.NullPointerException
+var l = new ArrayList<>(List.of(1, 2, 3)); for (var x : l) l.remove(x) ;; l -> !java.util.ConcurrentModificationException
+new ArrayList<Integer>().iterator().next() -> !java.util.NoSuchElementException
+new ArrayList<Integer>().getFirst() -> !java.util.NoSuchElementException
+new ArrayDeque<Integer>().pop() -> !java.util.NoSuchElementException
+new LinkedList<Integer>().removeFirst() -> !java.util.NoSuchElementException
+new Stack<Integer>().pop() -> !java.util.EmptyStackException
+new PriorityQueue<Integer>().remove() -> !java.util.NoSuchElementException
+new ArrayDeque<Integer>().add(null) -> !java.lang.NullPointerException
+new TreeMap<String, Integer>().firstKey() -> !java.util.NoSuchElementException
+Optional.empty().get() -> !java.util.NoSuchElementException: No value present
+Optional.empty().orElseThrow() -> !java.util.NoSuchElementException: No value present
+IntStream.empty().max().getAsInt() -> !java.util.NoSuchElementException: No value present
+Integer.parseInt("abc") -> !java.lang.NumberFormatException: For input string: "abc"
+Integer.parseInt("") -> !java.lang.NumberFormatException: For input string: ""
+Integer.parseInt(" 5") -> !java.lang.NumberFormatException: For input string: " 5"
+Integer.parseInt("99999999999") -> !java.lang.NumberFormatException: For input string: "99999999999"
+Integer.parseInt(null) -> !java.lang.NumberFormatException: Cannot parse null string: null
+Integer.valueOf("x1") -> !java.lang.NumberFormatException: For input string: "x1"
+Double.parseDouble("1.2.3") -> !java.lang.NumberFormatException: multiple points
+Double.parseDouble("abc") -> !java.lang.NumberFormatException: For input string: "abc"
+Double.parseDouble("") -> !java.lang.NumberFormatException: empty String
+Long.parseLong("12x") -> !java.lang.NumberFormatException: For input string: "12x"
+Math.addExact(Integer.MAX_VALUE, 1) -> !java.lang.ArithmeticException: integer overflow
+Math.toIntExact(1L << 40) -> !java.lang.ArithmeticException: integer overflow
+Math.multiplyExact(1L << 40, 1L << 40) -> !java.lang.ArithmeticException: long overflow
+Math.floorMod(1, 0) -> !java.lang.ArithmeticException: / by zero
+String.format("%d", 2.5) -> !java.util.IllegalFormatConversionException: d != java.lang.Double
+String.format("%.2f", 5) -> !java.util.IllegalFormatConversionException: f != java.lang.Integer
+String.format("%d", "x") -> !java.util.IllegalFormatConversionException: d != java.lang.String
+String.format("%s %s", "x") -> !java.util.MissingFormatArgumentException: Format specifier '%s'
+String.format("%d%", 5) -> !java.util.UnknownFormatConversionException: Conversion = '%'
+String.format("%q", 5) -> !java.util.UnknownFormatConversionException: Conversion = 'q'
+String.format("%-d", 5) -> !java.util.MissingFormatWidthException: %-d
+String.format("%.2d", 5) -> !java.util.IllegalFormatPrecisionException: 2
+(Object) Objects.requireNonNull(null) -> !java.lang.NullPointerException
+(Object) Objects.requireNonNull(null, "name is missing") -> !java.lang.NullPointerException: name is missing
+Objects.checkIndex(4, 3) -> !java.lang.IndexOutOfBoundsException: Index 4 out of bounds for length 3
+new ArrayList<Integer>(-1) -> !java.lang.IllegalArgumentException: Illegal Capacity: -1
+new HashMap<String, Integer>(-1) -> !java.lang.IllegalArgumentException: Illegal initial capacity: -1
+Collections.max(new ArrayList<Integer>()) -> !java.util.NoSuchElementException
+new Scanner("").nextLine() -> !java.util.NoSuchElementException: No line found
+new Scanner("").next() -> !java.util.NoSuchElementException
+new Scanner("abc").nextInt() -> !java.util.InputMismatchException
+new Scanner("99999999999").nextInt() -> !java.util.InputMismatchException: For input string: "99999999999"
+Object o = "x" ;; (Integer) o -> !java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Integer (java.lang.String and java.lang.Integer are in module java.base of loader 'bootstrap')
+Stream<Integer> s = Stream.of(1, 2); s.count() ;; s.count() -> !java.lang.IllegalStateException: stream has already been operated upon or closed
+Stream.of("a", "a").collect(Collectors.toMap(x -> x, x -> 1)) -> !java.lang.IllegalStateException: Duplicate key a (attempted merging values 1 and 1)
+Arrays.copyOfRange(new int[]{1}, 3, 2) -> !java.lang.IllegalArgumentException: 3 > 2
+new ArrayList<>(List.of(1, 2)).subList(1, 5) -> !java.lang.IndexOutOfBoundsException: toIndex = 5
+"a".compareTo(null) -> !java.lang.NullPointerException: Cannot read field "value" because "anotherString" is null
+new Random().nextInt(0) -> !java.lang.IllegalArgumentException: bound must be positive
+Iterator<Integer> it = new ArrayList<>(List.of(1)).iterator(); it.remove() ;; it -> !java.lang.IllegalStateException
+
+=== random
+var r = new Random(42) ;; r.nextInt(100) + " " + r.nextInt(100) + " " + r.nextInt(100) + " " + r.nextInt(6) -> 30 63 48 2
+var r = new Random(7) ;; r.nextInt() + " " + r.nextBoolean() + " " + r.nextDouble() -> -1156638823 true 0.7491696031336331
+var r = new Random(1) ;; r.nextInt(8) + " " + r.nextInt(1, 7) + " " + r.nextLong() -> 5 5 7564655870752979346
+var l = new ArrayList<>(List.of(1, 2, 3, 4, 5)); Collections.shuffle(l, new Random(42)) ;; l -> [2, 3, 4, 5, 1]
+new Random(3).ints(4, 0, 10).boxed().toList() -> [4, 0, 0, 1]
+new Random(3).nextGaussian() -> 0.1522797214496331
+
+=== input
+var s = new Scanner("5 2.5 yes\nnext line\n\n7") ;; s.nextInt() + "|" + s.nextDouble() + "|" + s.next() + "|" + s.nextLine() + "|" + s.nextLine() + "|" + s.nextLine() + "|" + s.hasNextInt() + "|" + s.nextLine() + "|" + s.hasNextLine() -> 5|2.5|yes||next line||true|7|false
+var s = new Scanner("a,b,c").useDelimiter(",") ;; s.next() + s.next() + s.next() + s.hasNext() -> abcfalse
+var s = new Scanner("true 12345678901 x") ;; s.nextBoolean() + " " + s.hasNextInt() + " " + s.nextLong() + " " + s.hasNextLong() + s.hasNext() -> true false 12345678901 falsetrue
+var s = new Scanner("one\r\ntwo\rthree") ;; s.nextLine() + "," + s.nextLine() + "," + s.nextLine() -> one,two,three
+var r = new java.io.BufferedReader(new java.io.StringReader("a\nb\r\nc")) ;; r.readLine() + r.readLine() + r.readLine() + r.readLine() -> abcnull
+var r = new java.io.BufferedReader(new java.io.StringReader("a\nb")) ;; r.lines().map(String::toUpperCase).toList() -> [A, B]
+var r = new java.io.StringReader("hi") ;; (char) r.read() + "" + r.read() + r.read() -> h105-1
+var w = new java.io.StringWriter(); w.write("ab"); w.write('c'); w.append("d").append('e'); w.write("xyz", 1, 1) ;; w + "" + w.toString().length() -> abcdey6
+var w = new java.io.StringWriter(); var p = new java.io.PrintWriter(w); p.println(1); p.printf("%03d", 5); p.print('x'); p.flush() ;; w.toString().replace("\n", "/") -> 1/005x
+var b = new java.io.ByteArrayOutputStream(); var p = new java.io.PrintStream(b); p.print("hé"); p.flush() ;; b.size() + b.toString() -> 3hé
+new String("é".getBytes(java.nio.charset.StandardCharsets.UTF_8), java.nio.charset.StandardCharsets.UTF_8) + "é".getBytes().length -> é2
+
+=== objects
+new Object() { public String toString() { return "me"; } } -> me
+String.valueOf(new int[0]).startsWith("[I@") -> true
+"x".getClass().getName() + " " + Integer.valueOf(1).getClass().getSimpleName() + " " + new int[0].getClass().getSimpleName() -> java.lang.String Integer int[]
+record P(int x, String n) {} ;; new P(1, "a") + " " + new P(1, "a").equals(new P(1, "a")) + " " + new P(1, "a").hashCode() -> P[x=1, n=a] true 128
+record P(double d, long l, boolean b, char c, float f, Object o) {} ;; new P(1.5, 2, true, 'c', 0.5f, null) -> P[d=1.5, l=2, b=true, c=c, f=0.5, o=null]
+record P(double d, long l, boolean b) {} ;; new P(1.5, 2, true).hashCode() + " " + new P(0.5, 1, false).equals(new P(0.5, 1, false)) -> 569902349 true
+enum E { RED, BLUE } ;; E.valueOf("RED") + " " + Arrays.toString(E.values()) + E.BLUE.ordinal() + E.RED.compareTo(E.BLUE) + E.RED.name() -> RED [RED, BLUE]1-1RED
+enum E { RED, BLUE } ;; new EnumMap<>(Map.of(E.BLUE, 1, E.RED, 2)) + " " + EnumSet.allOf(E.class) -> {RED=2, BLUE=1} [RED, BLUE]
+enum E { RED, BLUE } ;; E.valueOf("PINK") -> !java.lang.IllegalArgumentException: No enum constant null.PINK
+interface S {} record A(int r) implements S {} record B(int s) implements S {} S s = new B(3) ;; switch (s) { case A(int r) -> r; case B(int q) when q > 2 -> q * 10; default -> 0; } -> 30
+Object o = 5 ;; o instanceof Integer i && i > 3 ? "big" : "small" -> big
+int day = 3 ;; switch (day) { case 1, 7 -> "end"; case 3 -> { String t = "mid"; yield t; } default -> "week"; } -> mid
+var sb = new StringBuilder(); outer: for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) { if (j == 2) continue outer; if (i == 2) break outer; sb.append(i).append(j).append(' '); } ;; sb -> 00 01 10 11 
+int x = 5; x += 2.7; x <<= 2; x ^= 3; int y = x++ + ++x ;; x + " " + y -> 33 64
+char c = 'a'; c += 2; c++; byte b = 127; b++; short s = (short) 40000 ;; c + " " + b + " " + s -> d -128 -25536
+int[] a = {3, 1, 2}; Arrays.sort(a); int[] b = a.clone(); b[0] = 9 ;; a[0] + " " + b[0] + " " + a.length -> 1 9 3
+Integer a = 1000, b = 1000; int c = 1000 ;; (a == b) + " " + (a == c) + " " + a.equals(b) -> false true true
+String s = null ;; s + "x" + (s == null) -> nullxtrue
+UnaryOperator<String> f = String::trim; Function<String, Integer> g = f.andThen(String::length); BiFunction<Integer, Integer, Integer> h = Math::max; Supplier<List<String>> k = ArrayList::new ;; g.apply(" ab ") + h.apply(3, 9) + "" + k.get() -> 11[]
+int[][] g = new int[2][3]; g[1][2] = 7; int t = 0; for (int[] r : g) for (int v : r) t += v ;; t + " " + g[1].length -> 7 3
+try { Object o = "s"; Integer i = (Integer) o; } catch (ClassCastException | IllegalStateException e) { System.out.print("caught "); } finally { System.out.print("done "); } ;; 1 -> caught done 1

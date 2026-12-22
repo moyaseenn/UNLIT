@@ -1,0 +1,238 @@
+@@ 65-arithmetic
+: Pour the soup and the extra into one pot. Print each bowl's share.
+< soup = 9\nextra = 3\nbowls = 4 || soup = 5\nextra = 0\nbowls = 2 || soup = 1\nextra = 1\nbowls = 1
+pot = soup + extra
+share = pot / bowls
+print("EACH BOWL")
+print(share)
+= 12 shared by 4 is 3. `/` always answers with a point, so 3.0.
+? EACH BOWL\n3 :: `/` gives a number with a point, even when it comes out even.
+? EACH BOWL\n9.75 :: Line 1 adds first. The whole pot gets shared, not only the extra.
+_2 pot / bowls : bowls / pot ; pot * bowls ; soup / bowls
+~2 share = bowls / pot :: :: swap: The bowls are being shared between the soup.
+~2 share = soup / bowls :: :: pick: The extra soup is in `pot`, but line 2 shares only `soup`.
+& print("pot")
+
+: The floor is square and gets a border on one side. Print how many tiles it needs.
+< side = 4\nborder = 1 || side = 2\nborder = 3 || side = 5\nborder = 0
+long = side + border
+tiles = long ** 2
+print("TILES")
+print(tiles)
+= 4 and 1 make 5. `** 2` is 5 times 5.
+? TILES\n10 :: `** 2` is not times 2. It is the number times itself.
+? TILES\n17 :: Line 1 adds the border before anything is squared.
+_2 long ** 2 : long * 2 ; side ** 2 ; 2 ** long
+~2 tiles = long * 2 :: :: sign: `*` doubles the side. A square needs `**`.
+~2 tiles = side ** 2 :: :: pick: Line 2 squares the old `side` and forgets the border.
+
+: Take off the discount first. Then split the bill and print one part.
+< bill = 20\noff = 5\npeople = 2 || bill = 9\noff = 0\npeople = 3 || bill = 8\noff = 7\npeople = 4
+each = (bill - off) / people
+print("EACH PAYS")
+print(each)
+print("THANK YOU")
+= The parentheses go first: 15. Then 15 / 2 is 7.5.
+? EACH PAYS\n17.5\nTHANK YOU :: That divides the 5 first. The parentheses stop that.
+? EACH PAYS\n7\nTHANK YOU :: `/` keeps the half. Nothing is cut off.
+_1 (bill - off) : bill - off ; (bill + off) ; bill
+~1 each = bill - off / people :: :: sign: Without parentheses only the discount is split.
+~1 each = (bill + off) / people :: :: sign: The discount is added when it should come off.
+& print(people)
+
+: The tower doubles its lamps every night, starting from 1. Print the lamps after `nights`.
+< nights = 5 || nights = 1 || nights = 0
+lamps = 2 ** nights
+print("NIGHTS")
+print(nights)
+print("LAMPS")
+print(lamps)
+= `2 ** 5` is five 2s multiplied: 32.
+? NIGHTS\n5\nLAMPS\n10 :: That is 2 times 5. `**` multiplies 2 by itself.
+? NIGHTS\n5\nLAMPS\n25 :: That is `5 ** 2`. Here the 2 is multiplied, five times over.
+_1 2 ** nights : nights ** 2 ; 2 * nights ; 2 + nights
+~1 lamps = nights ** 2 :: :: swap: The two numbers around `**` have traded places.
+
+: Print the cost: two boats, each with a deposit and 3 for every hour.
+< deposit = 4\nhours = 2 || deposit = 1\nhours = 1 || deposit = 0\nhours = 6
+one = deposit + 3 * hours
+both = 2 * one
+print("ONE BOAT")
+print(one)
+print("BOTH BOATS")
+print(both)
+= Times goes before plus: 3 * 2 is 6, and 4 more makes 10.
+? ONE BOAT\n14\nBOTH BOATS\n28 :: That adds 4 and 3 first. I do `*` before `+`.
+? ONE BOAT\n10\nBOTH BOATS\n12 :: `2 * one` doubles all of it, not only the hours.
+_1 3 * hours : 3 + hours ; hours ; 3 ** hours
+~1 one = (deposit + 3) * hours :: :: sign: The parentheses charge the deposit again for every hour.
+& print("one")
+
+: Print how much bigger the new square is than the old one.
+< old = 3\nnew = 5 || old = 1\nnew = 2 || old = 4\nnew = 4
+grown = new ** 2 - old ** 2
+print(grown)
+= 25 take away 9. The powers are worked out before the minus.
+? 4 :: That is 2 squared. I square each one first and subtract after.
+? 256 :: That goes left to right. `**` goes before `-`.
+_1 new ** 2 - old ** 2 : (new - old) ** 2 ; new - old ; old ** 2 - new ** 2
+
+! no order
+print(8 / 4)
+print(8 - 4 / 4)
+= 8 / 4 is 2.0. On line 2, 4 / 4 is worked out before the minus.
+? 2.0\n1.0 :: That does 8 - 4 first. I do `/` before `-`.
+? 2\n7 :: `/` always gives a number with a point.
+
+@@ 65-packing
+: Six eggs fit in a box. Print the full boxes and the loose eggs.
+< eggs = 20 || eggs = 12 || eggs = 5
+boxes = eggs // 6
+loose = eggs % 6
+print("BOXES", boxes)
+print("LOOSE", loose)
+= 3 boxes hold 18. 2 eggs are left over.
+? BOXES 3.33\nLOOSE 2 :: `//` counts full boxes only. No parts of a box.
+? BOXES 3\nLOOSE 18 :: `%` gives what is left over, not what went in.
+_1 // : / ; % ; *
+_2 % : // ; / ; -
+~2 loose = eggs // 6 :: :: sign: `//` counts boxes again. Leftovers need `%`.
+~1 boxes = eggs / 6 :: :: sign: One `/` keeps the part box, with a point in the number.
+
+: Start at `hour` and wait. Print the hour the round clock shows, from 0 to 11.
+< hour = 10\nwait = 5 || hour = 3\nwait = 4 || hour = 11\nwait = 1
+later = hour + wait
+shown = later % 12
+print("THE CLOCK SAYS")
+print(shown)
+= 10 and 5 make 15. Going round once takes away 12.
+? THE CLOCK SAYS\n15 :: `% 12` wraps around. The clock has no 15.
+? THE CLOCK SAYS\n1 :: That is how many times it went round. `%` gives what is left.
+_2 later % 12 : later // 12 ; later - 12 ; hour % 12
+_1 hour + wait : wait ; hour - wait ; hour * wait
+~2 shown = later // 12 :: :: sign: `//` counts the full turns. The hour is what is left.
+~2 shown = later - 12 :: :: sign: Taking 12 away breaks when the clock never passed 12.
+& print("later")
+
+: Every boat takes `seats` people. Print how many boats carry everyone.
+< people = 9\nseats = 4 || people = 8\nseats = 4 || people = 1\nseats = 6
+full = people // seats
+left = people % seats
+boats = (people + seats - 1) // seats
+print(full, left)
+print("BOATS", boats)
+= 2 full boats and 1 person left on the dock, so a third boat goes.
+? 2 1\nBOATS 2 :: The last person needs a boat too. Adding `seats - 1` rounds up.
+? 2 1\nBOATS 12 :: The parentheses are worked out first, then shared by 4.
+_3 seats - 1 : seats ; 1 ; seats + 1
+~3 boats = (people + seats) // seats :: :: count: With no `- 1`, a full boat gets an empty one beside it.
+~3 boats = people // seats :: :: count: Full boats only. Whoever is left stays on the dock.
+
+: Turn the seconds into minutes and seconds. Print both on one line.
+< seconds = 130 || seconds = 60 || seconds = 45
+minutes = seconds // 60
+rest = seconds % 60
+print("SONG LENGTH")
+print(minutes, rest)
+= 130 holds two whole minutes. 10 seconds are left.
+? SONG LENGTH\n2 70 :: `%` never leaves a full minute behind.
+? SONG LENGTH\n2\n10 :: The comma keeps both values on one line.
+_2 seconds % 60 : seconds // 60 ; minutes % 60 ; seconds - 60
+~2 rest = seconds - 60 :: :: sign: That takes off one minute, however many there were.
+~4 print(rest, minutes) :: :: swap: The seconds are printed before the minutes.
+
+! no order
+print(17 // 5)
+print(17 % 5)
+print(3 % 5)
+= 3 full fives, 2 left over. No five fits in 3, so all 3 are left.
+? 3\n2\n0 :: Nothing was taken out of the 3, so all of it is left over.
+? 3.4\n2\n3 :: `//` drops the part after the point.
+
+: Bead colors go 0, 1, 2, then 0 again. Print this bead's color and turn.
+< bead = 7 || bead = 3 || bead = 2
+color = bead % 3
+turn = bead // 3
+print("COLOR", color)
+print("TURN", turn)
+= 7 is two full turns of 3, with 1 left. That is color 1.
+? COLOR 2\nTURN 1 :: The two answers are swapped. `%` is the left over part.
+? COLOR 7\nTURN 2 :: `% 3` only ever gives 0, 1 or 2.
+_1 bead % 3 : bead // 3 ; bead - 3 ; bead % 2
+~1 color = bead - 3 :: :: sign: That is right for one turn only. `%` works for any number.
+
+@@ 65-conversion
+: The two bags are weighed as text. Add them as numbers and print the total.
+< left = "4"\nright = "7" || left = "10"\nright = "05" || left = "0"\nright = "3"
+one = int(left)
+two = int(right)
+print("KILOS")
+print(one + two)
+= `int` turns the text into numbers, so `+` adds.
+? KILOS\n47 :: That joins the text. Lines 1 and 2 made real numbers first.
+? KILOS\nint(left) + int(right) :: No quotes on line 4, so I work it out.
+_4 one + two : left + right ; one ; "one + two"
+_2 int(right) : right ; int(left) ; str(right)
+~4 print(left + right) :: :: type: Line 4 adds the old text, so the digits stick together.
+~1 one = int("left") :: :: quote: The quotes ask for the number in the word `left`. There is none.
+
+: Ring the shop bell. Print `ROOM` and the number as one piece of text.
+< room = 7 || room = 12 || room = 0
+sign = "ROOM " + str(room)
+print("DING")
+print(sign)
+print("NEXT PLEASE")
+= `str` turns 7 into text, and text can be joined.
+? DING\nROOM room\nNEXT PLEASE :: `str(room)` looks up the number first.
+? DING\nROOM\n7\nNEXT PLEASE :: `+` joins on one line. Nothing starts a new one.
+_1 str(room) : room ; "room" ; int(room)
+~1 sign = "ROOM " + room :: :: type: Text and a number cannot be joined until `str` turns the number into text.
+~1 sign = "ROOM" + str(room) :: :: space: The space after `ROOM` is gone, so the number sticks to it.
+
+: Every bag weighs 2.5 kilos, written as text. Print the weight of `bags` bags.
+< weight = "2.5"\nbags = 4 || weight = "1.0"\nbags = 3 || weight = "0.5"\nbags = 0
+kilos = float(weight)
+total = kilos * bags
+print("TOTAL")
+print(total)
+= `float` reads the 2.5. Times 4 is 10.0, still with its point.
+? TOTAL\n10 :: Once a number has a point, the answer keeps one.
+? TOTAL\n2.52.52.52.5 :: `kilos` is a number by now, so `*` multiplies.
+_1 float : int ; str ; type
+~1 kilos = int(weight) :: :: type: `int` cannot read a point. `2.5` needs `float`.
+~2 total = kilos + bags :: :: sign: `+` adds the number of bags to the weight of one.
+& print(kilos + "kg")
+
+: A ticket number is text. Print the next number.
+< ticket = "041" || ticket = "9" || ticket = "120"
+number = int(ticket)
+after = number + 1
+print("LAST", ticket)
+print("NEXT", after)
+= `ticket` is still text and keeps its 0. The number 41 has none.
+? LAST 041\nNEXT 042 :: A number has no zeros in front.
+? LAST 41\nNEXT 42 :: `int` gives back a new value. `ticket` stays as it was.
+_1 int(ticket) : ticket ; str(ticket) ; float(ticket)
+~2 after = ticket + 1 :: :: type: `ticket` is still text. The number is in `number`.
+& print("NEXT", ticket)
+
+! no order
+age = "9"
+print(age + "1")
+print(int(age) + 1)
+= Two texts join. A number and a number add.
+? 10\n10 :: On line 2 both sides have quotes, so they are joined.
+? 91\n91 :: `int(age)` is the number 9, so `+` adds.
+
+: Print the price as text with ` coins` behind it.
+< bread = "3"\nmilk = "2" || bread = "10"\nmilk = "0" || bread = "1"\nmilk = "1"
+price = int(bread) + int(milk)
+label = str(price) + " coins"
+print("TO PAY")
+print(label)
+= The numbers are added first. Then 5 becomes text and joins ` coins`.
+? TO PAY\n32 coins :: `int` made numbers of both, so 3 and 2 are added.
+? TO PAY\n5coins :: The space is inside the quotes, so it is kept.
+_2 str(price) : price ; int(price) ; "price"
+_1 int(bread) + int(milk) : bread + milk ; int(bread) ; int(bread + milk)
+~2 label = price + " coins" :: :: type: `price` is a number, and a number cannot join text.

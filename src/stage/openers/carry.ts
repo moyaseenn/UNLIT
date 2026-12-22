@@ -4,6 +4,7 @@
  * program goes its own way, because it is the program that is right.
  */
 import type { Opener } from '../../content/town'
+import type { Lang } from '../../engine/types'
 import { pick, type Ticket } from '../pick'
 import { roadsFrom } from '../roads'
 import { readingTime } from '../say'
@@ -17,10 +18,10 @@ type Carry = Extract<Opener, { kind: 'carry' }>
 type Stop = Carry['stops'][number]
 
 export async function carry(s: Scene, o: Carry): Promise<boolean> {
-  const { stage, spec, host, perf } = s
+  const { stage, spec, perf } = s
   if (spec.tell[0]) s.glim(spec.tell[0])
   // The first words stay up while the flame sets off, so nobody has to wait for them.
-  const [demo] = await Promise.all([s.until(host.engine.demo('stdout', o.code)), s.rest(Math.min(1700, readingTime(spec.tell[0] ?? '')))])
+  const [demo] = await Promise.all([s.until(s.demo(o.code)), s.rest(Math.min(1700, readingTime(spec.tell[0] ?? '')))])
   const moments = toMoments(demo.trace)
   const lines = o.code.split('\n')
   perf.load(moments)
@@ -94,7 +95,7 @@ async function askRoad(s: Scene, stop: Stop, moments: Moment[], at: number, line
   s.host.sound(ok ? 'right' : 'wrong')
   if (!ok) stage.flame.mood = 'flat'
   await Promise.all([said.settle(roads.indexOf(truth)), home ? stage.flame.go(home.x, home.y, 160) : null])
-  if (!ok) await because(s, whyRoad(e.lineText(m.line), m, moments[at + 1], truth))
+  if (!ok) await because(s, whyRoad(e.lineText(m.line), m, moments[at + 1], truth, s.spec.lang))
   stage.flame.mood = 'calm'
   return ok
 }
@@ -132,9 +133,11 @@ async function because(s: Scene, text: string): Promise<void> {
 }
 
 /** Why the flame goes another way than you did. Only what the machine saw. */
-function whyRoad(line: string, m: Moment, after: Moment | undefined, truth: number): string {
+function whyRoad(line: string, m: Moment, after: Moment | undefined, truth: number, lang: Lang): string {
   const test = m.effects.find(x => x.k === 'test')
-  if (test?.k === 'test') return test.yes ? 'It is True. So I go in.' : 'It is False. So I skip what is inside.'
+  const java = lang === 'java'
+  if (test?.k === 'test') return test.yes ? `It is ${java ? 'true' : 'True'}. So I go in.` : `It is ${java ? 'false' : 'False'}. So I skip what is inside.`
+  if (java && after?.kind === 'call') return after.fn?.endsWith('.<init>') ? '`new` makes one. I go to its first lines.' : 'That line asks for a method. I go there first.'
   if (/^\s*(async\s+)?for\b/.test(line)) return m.effects.some(x => x.k === 'set') ? 'There is one more to pick up. Round I go.' : 'Nothing left to pick up. I go on.'
   if (/^\s*def\b/.test(line)) return 'I only learn the name here. Nobody has called it yet.'
   if (after?.kind === 'call') return 'That line calls a name with a def. I go there first.'

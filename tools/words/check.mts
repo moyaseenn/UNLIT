@@ -87,13 +87,16 @@ interface Ask {
 }
 const queue: Ask[] = []
 const later: ((r: Record<string, Ran>) => void)[] = []
+/** A house whose programs are not Python. Its words are read here, its programs run in .cache/java-houses.mjs, with the game's own engine. */
+let foreign = false
 function ask(q: Omit<Ask, 'id'>): string {
   const id = `q${queue.length}`
-  queue.push({ id, ...q })
+  if (!foreign) queue.push({ id, ...q })
   return id
 }
 /** Check something once everything has run. Remembers which building it belongs to. */
 function then(f: (r: Record<string, Ran>) => void): void {
+  if (foreign) return
   const here = where
   later.push(r => {
     where = here
@@ -433,6 +436,7 @@ function newer(p: Place): void {
 
 function building(p: Place, file: string): void {
   where = file
+  foreign = /^67-/.test(file)
   if (p.id !== file) no(`the file is called ${file} but the building says ${p.id}`)
   if (!road.some(d => d.lessons.includes(p.id)) && !houses.has(p.id)) no('not on the road')
   newer(p)
@@ -474,6 +478,7 @@ function building(p: Place, file: string): void {
     step(v, p.id)
   })
   where = file
+  foreign = false
   const used = [...p.floors, p.beacon, ...p.returns].map(s => s.task).filter((t): t is string => typeof t === 'string')
   for (const t of new Set(used)) if (used.filter(x => x === t).length > 1) no(`${t} is used twice`)
   const dones = [...p.floors, p.beacon, ...p.returns].map(s => s.done)

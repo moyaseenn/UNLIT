@@ -1,0 +1,895 @@
+@@ ml-features
+: The last number of each row is the answer. Split it off from the rest.
+< rows = [[5, 8, 3], [2, 6, 1]] || rows = [[1, 9]] || rows = [[4, 4, 4, 0]]
+X = []
+y = []
+for row in rows:
+    X.append(row[:-1])
+    y.append(row[-1])
+print("X", X)
+print("Y", y)
+= `row[:-1]` is all but the last number, and `row[-1]` is the last one.
+? X [[5, 8, 3], [2, 6, 1]]\nY [3, 1] :: The answer must not stay with the rest. `row[:-1]` leaves it out.
+? X [5, 8, 2, 6]\nY [3, 1] :: Each row stays together as a small list.
+_4 row[:-1] : row ; row[0] ; row[1:]
+_5 row[-1] : row[0] ; row[:-1] ; row[1]
+~4 X.append(row) :: :: pick: The answer is still in there, so the model only has to look it up.
+~5 y.append(row[0]) :: :: edge: The answer stands at the end of the row, not at the start.
+& print(row)
+
+: What did we know at `now`? Keep the newest reading of each kind up to then.
+< now = 9\nlog = [(7, "temp", 12), (8, "temp", 15)]\nlog.append((10, "temp", 21)) || now = 5\nlog = [(1, "wind", 3), (5, "rain", 2)] || now = 0\nlog = [(4, "temp", 8)]
+known = {}
+for time, kind, value in log:
+    if time <= now:
+        known[kind] = value
+print("KNOWN", known)
+print("KINDS", len(known))
+= The reading from 10 lies in the future, so 15 is the newest one.
+? KNOWN {'temp': 21}\nKINDS 1 :: 21 was measured at 10. At 9 nobody could know that.
+? KNOWN {'temp': 12}\nKINDS 1 :: The reading from 8 replaces the one from 7.
+_3 time <= now : time < now ; time >= now ; value <= now
+_4 known[kind] = value : known[value] = kind ; known = value ; known[kind] = time
+~3 if time < now: :: :: edge: A reading from exactly `now` is known already.
+~4 known[kind] = time :: :: pick: That saves when it was measured, not what.
+& print(time)
+
+: Leave out every row without an answer, from both lists.
+< rows = [[3, 5], [4, None], [6, 2]] || rows = [] || rows = [[0, None]] || rows = [[1, 0]]
+X, y = [], []
+for size, price in rows:
+    if price is None:
+        print("NO ANSWER FOR", size)
+        continue
+    X.append(size)
+    y.append(price)
+print(X, y)
+= The 4 has no price, so it is skipped and both lists stay equally long.
+? NO ANSWER FOR 4\n[3, 4, 6] [5, 2] :: `continue` skips the rest, so the 4 is never added.
+? NO ANSWER FOR 4\n[3, 6] [5, None, 2] :: The whole row is skipped, so `None` is not added either.
+_3 price is None : not price ; size is None ; price == 0
+_5 continue : break ; pass ; price = 0
+~3 if not price: :: :: logic: 0 is a real answer, but `not` treats it like nothing.
+~5 pass :: :: early: It reports the row and then adds it anyway.
+& print(size)
+
+! no order
+X, y = [], []
+for size, price in [(2, 9), (5, 20)]:
+    X.append(size)
+y.append(price)
+print(X, y)
+print(len(X) == len(y))
+= Line 4 stands outside the loop, so only the last price is saved.
+? [2, 5] [9, 20]\nTrue :: Line 4 is not part of the loop, so it runs only once.
+? [2, 5] [9]\nFalse :: After the loop `price` holds the last one, 20.
+
+: The model says 1 when the light is 5 or more. Count how often it is right.
+< rows = [(7, 1), (3, 0), (6, 0)] || rows = [(5, 1)] || rows = [(0, 1), (9, 0)]
+right = 0
+for light, label in rows:
+    guess = 0
+    if light >= 5:
+        guess = 1
+    if guess == label:
+        right += 1
+print("RIGHT", right, "OF", len(rows))
+= It gets the 7 and the 3 right. For the 6 it says 1, but the label is 0.
+? RIGHT 1 OF 3 :: Saying 0 for the 3 is right as well.
+? RIGHT 3 OF 3 :: For the 6 it says 1, but the label is 0.
+_4 light >= 5 : light > 5 ; light < 5 ; label == 1
+_6 guess == label : guess == 1 ; label == 1 ; guess != label
+~4 if label == 1: :: :: pick: It peeks at the answer, so it is always right and has learned nothing.
+~6 if guess == 1: :: :: pick: That counts how often it says 1, not how often it is right.
+& print(guess)
+
+: `pick` takes the columns you name out of every row, in that order.
+> pick([[7, 3, 9], [5, 1, 8]], [1, 0]) || pick([[4, 6]], [1]) || pick([], [0])
+def pick(rows, columns):
+    X = []
+    for row in rows:
+        line = []
+        for c in columns:
+            line.append(row[c])
+        X.append(line)
+    return X
+= Column 1 comes first here, then column 0.
+? [[7, 3], [5, 1]] :: The columns come in the order you name them, 1 before 0.
+? [[5, 1, 8], [7, 3, 9]] :: That picks whole rows, not columns.
+_6 row[c] : rows[c] ; c ; row
+_7 X.append(line) : X = line ; line.append(X) ; X.append(row)
+~6 line.append(rows[c]) :: :: pick: That takes a whole row instead of one number.
+~7 > :: :: nest: The line is saved after every number, so it turns up too often.
+& print(line)
+
+@@ ml-split
+: Learn from the first rows and keep the last `n` for the test.
+< rows = [5, 8, 3, 4, 6]\nn = 2 || rows = [1, 2]\nn = 0 || rows = [7, 9]\nn = 1
+cut = len(rows) - n
+train = rows[:cut]
+test = rows[cut:]
+print("TRAIN", train)
+print("TEST", test)
+= 5 minus 2 is 3, so the first three are for learning.
+? TRAIN [5, 8]\nTEST [3, 4, 6] :: `n` is the size of the test, not of the training part.
+? TRAIN [5, 8, 3, 4, 6]\nTEST [4, 6] :: Rows for the test must stay out of the training part.
+_1 len(rows) - n : n ; len(rows) ; -n
+_3 rows[cut:] : rows[:cut] ; rows[n:] ; rows[cut]
+~1 cut = -n :: :: edge: With `n` at 0 this puts every row into the test.
+~2 train = rows :: :: pick: The model would see the test rows while it learns.
+& print(cut)
+
+: Nobody may be on both sides of the split. Print everyone who is.
+< train = ["Rex", "Tom"]\ntest = ["Rex", "Max"] || train = ["A"]\ntest = ["B"] || train = ["A", "B"]\ntest = ["B", "A"]
+both = []
+for name in test:
+    if name in train:
+        both.append(name)
+print("ON BOTH SIDES", both)
+print("CLEAN", both == [])
+= The model has met Rex before, so he makes the test too kind.
+? ON BOTH SIDES ['Max']\nCLEAN False :: Max is only in the test, and that is fine.
+? ON BOTH SIDES ['Rex']\nCLEAN True :: The list is not empty, so the split is not clean.
+_3 name in train : name in test ; name not in train ; train in name
+_6 both == [] : both != [] ; both ; len(both)
+~3 if name in test: :: :: pick: Everyone in the test is in the test.
+~3 if name not in train: :: :: logic: That lists the ones who are fine.
+& print(name)
+
+: Put the places of each team together, so that no team is split up.
+< teams = ["B", "A", "B", "C"] || teams = [] || teams = ["X", "X"]
+folds = {}
+for i, team in enumerate(teams):
+    if team not in folds:
+        folds[team] = []
+    folds[team].append(i)
+print(list(folds.values()))
+= Team `B` stands at places 0 and 2, and it was seen first.
+? [[1], [0, 2], [3]] :: `B` comes first in the list, so its places come first.
+? [[0], [1], [2], [3]] :: Both places of team `B` belong in one list.
+_5 folds[team].append(i) : folds[team] = i ; folds[i].append(team) ; folds[team].append(team)
+_3 team not in folds : team in folds ; folds[team] == [] ; i not in folds
+~5 folds[team] = [i] :: :: start: Each new place throws out the ones before.
+~3 if i not in folds: :: :: pick: It asks for the number, so every team starts from nothing again.
+& print(i)
+
+! no order
+days = [4, 9, 2]
+n = 0
+print(days[-n:])
+print(days[len(days) - n:])
+print(days[:len(days) - n])
+= -0 is 0, so the first line takes everything instead of nothing.
+? []\n[]\n[4, 9, 2] :: -0 is the same as 0, and from 0 on is the whole list.
+? [4, 9, 2]\n[4, 9, 2]\n[] :: The second one starts at 3, and nothing is left there.
+
+: Choose the model by its validation score. Then read its test score once.
+< models = {"A": (7, 6), "B": (9, 5)} || models = {"X": (1, 1)} || models = {"P": (5, 2), "Q": (5, 9)}
+best = None
+for name in models:
+    valid, test = models[name]
+    if best is None or valid > top:
+        best = name
+        top = valid
+print("CHOOSE", best)
+print("TEST SCORE", models[best][1])
+= `B` has 9 for validation. Its test score is 5, and that is the honest one.
+? CHOOSE A\nTEST SCORE 6 :: The test must not choose. For validation `B` has 9.
+? CHOOSE B\nTEST SCORE 9 :: The 9 was used for choosing. The test score comes second.
+_4 valid > top : test > top ; valid >= top ; valid < top
+_8 models[best][1] : models[best][0] ; top ; models[best]
+~4 if best is None or test > top: :: :: pick: It peeks at the test to choose, and then the test proves nothing.
+~8 print("TEST SCORE", top) :: :: pick: That is the score it was chosen by.
+& print(valid)
+
+: `split` sends every third row to the test and all others to training.
+> split([10, 20, 30, 40, 50]) || split([1, 2, 3, 4, 5, 6]) || split([]) || split([7])
+def split(rows):
+    train, test = [], []
+    for i, row in enumerate(rows):
+        if i % 3 == 2:
+            test.append(row)
+        else:
+            train.append(row)
+    return [train, test]
+= The third one stands at place 2. The next would be at place 5.
+? [[20, 30, 50], [10, 40]] :: Places 0 and 3 leave a rest of 0, not 2.
+? [[10, 20], [30, 40, 50]] :: After the 30 it starts to count again.
+_4 i % 3 == 2 : i % 3 == 0 ; i == 2 ; row % 3 == 2
+_5 test.append(row) : test.append(i) ; train.append(row) ; test = row
+~4 if i % 3: :: :: logic: A rest of 1 counts as yes too, so too much goes to the test.
+~4 if i == 2: :: :: logic: Only one row ever gets to the test.
+& print(i)
+
+@@ ml-scale
+: Print the mean of the readings that are there. `None` means that one is missing.
+< temps = [4, None, 0, 8] || temps = [5] || temps = [None, 3]
+known = []
+for t in temps:
+    if t is not None:
+        known.append(t)
+mean = sum(known) / len(known)
+print("KNOWN", known)
+print("MEAN", mean)
+= 0 is a real reading. 12 is shared by the three that are there.
+? KNOWN [4, 8]\nMEAN 6.0 :: Only `None` is missing. 0 is a real reading.
+? KNOWN [4, 0, 8]\nMEAN 3.0 :: 12 is shared by the three that are there, not by four.
+_3 t is not None : t ; t is None ; t != 0
+_5 len(known) : len(temps) ; sum(temps) ; 2
+~3 if t: :: :: logic: 0 counts as no here, so a real reading is thrown away.
+~5 mean = sum(known) / len(temps) :: :: pick: The missing ones must not count.
+& print(t)
+
+: Fill the gaps in `new` with the mean of `train`, never with anything from `new`.
+< train = [2, 6, 4]\nnew = [None, 30] || train = [5]\nnew = [0, None] || train = [1, 3]\nnew = [7]
+mean = sum(train) / len(train)
+filled = []
+for x in new:
+    if x is None:
+        x = mean
+    filled.append(x)
+print("FILLED", filled)
+= The mean of 2, 6 and 4 is 4. The 30 stays as it is.
+? FILLED [30.0, 30] :: The 30 belongs to `new`. The mean comes from `train` only.
+? FILLED [0, 30] :: A gap gets the mean of the training rows.
+_5 x = mean : x = 0 ; mean = x ; x = new[-1]
+_1 sum(train) / len(train) : sum(train) / len(new) ; max(train) ; sum(train)
+~4 if not x: :: :: logic: 0 is a real reading, but `not` treats it like a gap.
+~5 x = 0 :: :: pick: 0 looks like a real reading, and a very cold one.
+& print(x)
+
+: `scale` says how many spreads each test number is away from the training mean.
+> scale([3, 7], [9, 4]) || scale([1, 3], [2]) || scale([0, 10], [5, 20])
+def scale(train, test):
+    mean = sum(train) / len(train)
+    parts = [(x - mean) ** 2 for x in train]
+    spread = (sum(parts) / len(train)) ** 0.5
+    return [(x - mean) / spread for x in test]
+= The mean is 5 and the spread is 2. 9 is 4 above it, and that is 2 spreads.
+? [4.0, -1.0] :: The 9 is 4 away, and 4 is 2 spreads of 2.
+? [-2.0, 0.5] :: 9 lies above the mean, so it comes out above 0.
+_5 (x - mean) / spread : x - mean / spread ; x - mean ; (mean - x) / spread
+_2 sum(train) / len(train) : sum(test) / len(test) ; sum(train) ; max(train)
+~2 mean = sum(test) / len(test) :: :: pick: The test must stay unseen. Only `train` may set the mean.
+~4 spread = sum(parts) / len(train) :: :: sign: The root is missing, so it divides by too much.
+& print(mean)
+
+! no order
+sizes = [5, 5, 5]
+mean = sum(sizes) / len(sizes)
+spread = sum([(s - mean) ** 2 for s in sizes])
+if spread == 0:
+    spread = 1
+print(spread)
+print((7 - mean) / spread)
+= Without any spread it would divide by 0, so it uses 1 instead.
+? 0.0\n2.0 :: Line 5 replaces the 0, because nothing can be divided by it.
+? 1\n7.0 :: The mean is taken off first, and 7 minus 5 is 2.
+
+: Print which readings are more than 2 spreads away from the mean.
+< readings = [10, 15, 4]\nmean = 10\nspread = 2 || readings = [14]\nmean = 10\nspread = 2 || readings = [0]\nmean = 0\nspread = 1
+for r in readings:
+    score = (r - mean) / spread
+    if abs(score) > 2:
+        print(r, "IS ODD", score)
+    else:
+        print(r, "IS FINE")
+= 5 above is 2.5 spreads, and 6 below is 3 spreads.
+? 10 IS FINE\n15 IS ODD 2.5\n4 IS FINE :: 4 is 3 spreads away as well, only below the mean.
+? 10 IS FINE\n15 IS ODD 5.0\n4 IS ODD -6.0 :: The gap is divided by the spread first.
+_2 (r - mean) / spread : r - mean / spread ; r - mean ; (r - mean) * spread
+_3 abs(score) > 2 : score > 2 ; abs(score) >= 2 ; score < 2
+~3 if score > 2: :: :: sign: It never notices a reading that is far too low.
+~2 score = r - mean / spread :: :: sign: Without the parentheses only the mean gets divided.
+& print(readings)
+
+: Print the honest mean, from `train` only, and the one a cheat would use.
+< train = [2, 6, 4]\ntest = [30, None] || train = [4]\ntest = [0] || train = [1]\ntest = [3]
+real = [t for t in test if t is not None]
+seen = train + real
+honest = sum(train) / len(train)
+cheat = sum(seen) / len(seen)
+print("HONEST", honest)
+print("CHEAT", cheat)
+= The 30 from the test pulls the second mean far up.
+? HONEST 4.0\nCHEAT 8.4 :: The `None` is left out, so four numbers share it and not five.
+? HONEST 10.5\nCHEAT 4.0 :: The honest one has never seen the 30.
+_1 t is not None : t is None ; t ; None
+_3 sum(train) / len(train) : sum(seen) / len(seen) ; sum(train) ; sum(train) / len(seen)
+~3 honest = sum(seen) / len(seen) :: :: pick: That one has seen the test as well.
+~2 seen = train + test :: :: type: `None` is no number, so `sum` stops there.
+& print(cheat - honest)
+
+@@ ml-nearest
+: Print how far each lamp is from home, squared.
+< home = [2, 8]\nlamps = [[5, 4], [2, 9]] || home = [0, 0]\nlamps = [[0, 0]] || home = [1, 1, 1]\nlamps = [[2, 2, 2]]
+for lamp in lamps:
+    total = 0
+    for a, b in zip(home, lamp):
+        total += (a - b) ** 2
+    print(lamp, total)
+= 3 squared is 9 and 4 squared is 16. The second lamp is only 1 away.
+? [5, 4] 1\n[2, 9] -1 :: Without the squares, left and right would cancel out.
+? [5, 4] 7\n[2, 9] 1 :: The gaps are 3 and 4, but each of them is squared.
+_4 (a - b) ** 2 : a - b ; abs(a - b) ; a - b ** 2
+_3 zip(home, lamp) : zip(home, lamps) ; home ; zip(lamp, lamp)
+~4 total = (a - b) ** 2 :: :: start: Only the last gap counts.
+~5 > :: :: nest: It prints after every number, before the distance is complete.
+& print(total)
+
+: The new one gets the label of the closest one we know. Print it.
+< known = [(4, "fox"), (1, "owl"), (1, "elk")]\nx = 0 || known = [(3, "A"), (9, "B")]\nx = 8 || known = [(5, "C")]\nx = -5
+best = None
+for place, label in known:
+    gap = abs(place - x)
+    if best is None or gap < best:
+        best = gap
+        winner = label
+print("LIKE THE", winner)
+print("GAP", best)
+= The owl and the elk are both 1 away, and the owl comes first.
+? LIKE THE elk\nGAP 1 :: The elk is as close as the owl, and `<` keeps the first one.
+? LIKE THE fox\nGAP 4 :: 1 is closer to 0 than 4 is.
+_3 abs(place - x) : place - x ; abs(place) ; x - place
+_4 gap < best : gap > best ; gap <= best ; place < best
+~4 if best is None or gap <= best: :: :: edge: On a tie the later one takes over.
+~3 gap = place - x :: :: sign: Something far to the left looks closest, because its gap is below 0.
+& print(gap)
+
+: The `k` closest ones vote. 1 needs more than half of them.
+> vote([[5, 0], [9, 1], [4, 1]], 5, 3) || vote([[5, 0], [9, 1], [4, 1]], 5, 1) || vote([[1, 1], [2, 0]], 1, 2) || vote([[1, 0], [8, 1], [9, 1]], 9, 2)
+def vote(known, x, k):
+    gap = lambda row: abs(row[0] - x)
+    near = sorted(known, key=gap)[:k]
+    ones = sum([row[1] for row in near])
+    if ones > k - ones:
+        return 1
+    return 0
+= All three vote. Two of them say 1, and that is more than half.
+? 0 :: The closest one says 0, but three of them vote.
+? 2 :: Two of them say 1. The function gives back the winner, not the count.
+_2 abs(row[0] - x) : row[0] - x ; abs(row[1] - x) ; row[0]
+_5 ones > k - ones : ones >= k - ones ; ones < k - ones ; ones > 0
+~3 near = known[:k] :: :: pick: It takes the first ones in the list, not the closest.
+~5 if ones >= k - ones: :: :: edge: Exactly half is not more than half.
+& print(near)
+
+! no order
+near = [1, 1000]
+far = [9, 900]
+for p in [near, far]:
+    print(p[0] ** 2 + p[1] ** 2)
+    print(p[0] + p[1] / 1000)
+= The big numbers decide alone until they are made smaller.
+? 1000001\n1.001\n810081\n0.909 :: Only the second number is divided by 1000.
+? 1001\n2.0\n909\n9.9 :: Both numbers are squared before they are added.
+
+: Sort the snacks by how close their size is to `x`. Print the two closest.
+< snacks = [[8, "nut"], [4, "fig"], [6, "gum"]]\nx = 5 || snacks = [[1, "a"]]\nx = 1 || snacks = [[9, "p"], [2, "q"], [5, "r"]]\nx = 9
+gap = lambda s: abs(s[0] - x)
+order = sorted(snacks, key=gap)
+for size, name in order[:2]:
+    print(name, abs(size - x))
+print("OUT OF", len(order))
+= Fig and gum are both 1 away, so they keep the order of the list.
+? gum 1\nfig 1\nOUT OF 3 :: On a tie the order of the list stays, and there fig comes first.
+? fig 1\ngum 1\nOUT OF 2 :: `order` still holds all three. Only the loop stops after two.
+_1 abs(s[0] - x) : s[0] - x ; s[0] ; abs(s[1] - x)
+_2 key=gap : key=x ; gap ; key=gap(snacks)
+~2 order = sorted(snacks) :: :: pick: Without the key it sorts by size.
+~1 gap = lambda s: s[0] - x :: :: sign: Sizes below `x` look closest, however far away they are.
+& print(name)
+
+: The closest ones vote with their labels. Print the winner and its votes.
+< votes = ["late", "fine", "late"] || votes = ["a"] || votes = ["x", "y", "y", "x"]
+got = {}
+for v in votes:
+    got[v] = got.get(v, 0) + 1
+best = None
+for v in got:
+    if best is None or got[v] > got[best]:
+        best = v
+print(best, got[best], "OF", len(votes))
+= Two of the three say `late`.
+? fine 1 OF 3 :: `late` has two votes and `fine` has one.
+? late 3 OF 3 :: The second vote is for `fine`.
+_3 got.get(v, 0) + 1 : got.get(v, 0) ; 1 ; got[v] + 1
+_6 got[v] > got[best] : got[v] >= got[best] ; v > best ; got[v] < got[best]
+~6 if best is None or got[v] >= got[best]: :: :: edge: On a tie the later label takes over.
+~3 got[v] = 1 :: :: start: Every label is stuck at one vote.
+& print(v)
+
+@@ ml-estimate
+: The two closest cakes tell us the time. Print them and the mean of their times.
+< cakes = [(10, 30), (5, 15), (4, 12)]\nx = 6 || cakes = [(3, 9)]\nx = 0 || cakes = [(1, 5), (2, 7), (9, 1)]\nx = 9
+gap = lambda c: abs(c[0] - x)
+near = sorted(cakes, key=gap)[:2]
+times = [c[1] for c in near]
+print("NEAR", near)
+print("GUESS", sum(times) / len(times))
+= 5 is 1 away from 6, and 4 is 2 away. 15 and 12 make 27.
+? NEAR [(10, 30), (5, 15)]\nGUESS 22.5 :: 10 is 4 away from 6, but 4 is only 2 away.
+? NEAR [(5, 15), (4, 12)]\nGUESS 27.0 :: That is the sum. The mean shares it by two.
+_3 c[1] : c[0] ; c ; near[1]
+_5 sum(times) / len(times) : sum(times) / 3 ; max(times) ; sum(times)
+~2 near = cakes[:2] :: :: pick: It takes the first two in the list, not the closest two.
+~3 times = [c[0] for c in near] :: :: pick: That is the size of the cake, not the time.
+& print(times[0])
+
+: Some witnesses count more than others. Print the weighted mean of their times.
+< times = [10, 20]\nweights = [3, 1] || times = [80, 90]\nweights = [1, 1] || times = [5]\nweights = [4]
+top = 0
+for t, w in zip(times, weights):
+    top += t * w
+print("TOP", top)
+print("MEAN", top / sum(weights))
+= The 10 counts three times, so the mean stays close to it.
+? TOP 50\nMEAN 25.0 :: It is divided by all the weights, 3 plus 1.
+? TOP 30\nMEAN 15.0 :: The 10 counts three times and the 20 once.
+_5 sum(weights) : len(times) ; sum(times) ; top
+_3 t * w : t ; t + w ; w
+~5 print("MEAN", top / len(times)) :: :: sign: It has to be divided by the weights, not by how many there are.
+~3 top += t :: :: sign: The weights are never used.
+& print(t)
+
+: The closer a neighbor is, the more it counts: 1 divided by its gap.
+> guess([[5, 20], [2, 14]], 3) || guess([[1, 8]], 3) || guess([[0, 0], [4, 12]], 1)
+def guess(rows, x):
+    top = 0
+    bottom = 0
+    for place, minutes in rows:
+        w = 1 / abs(place - x)
+        top += w * minutes
+        bottom += w
+    return top / bottom
+= The 14 is twice as close, so it counts double.
+? 17.0 :: That is the plain mean, but one of the two is closer.
+? 18.0 :: The closer one has to count more, not the farther one.
+_5 1 / abs(place - x) : abs(place - x) ; 1 / (place - x) ; 1 / minutes
+_8 top / bottom : top / len(rows) ; top ; bottom / top
+~5 w = abs(place - x) :: :: swap: Now the farther one counts more.
+~8 return top / len(rows) :: :: sign: It has to be divided by the weights, not by how many there are.
+& print(w)
+
+! no order
+ranked = [[3, 40], [6, 50]]
+near = ranked[:5]
+print(len(near))
+print(sum([r[1] for r in near]) / len(near))
+print(1 / 4, 1 / 2)
+= There are only two rows, so `[:5]` takes both. A smaller gap weighs more.
+? 5\n18.0\n0.25 0.5 :: A slice stops at the end of the list, so `near` has two rows.
+? 2\n45.0\n0.5 0.25 :: 1 / 4 is smaller than 1 / 2.
+
+: Whoever is exactly there decides alone. A gap of 0 has no weight.
+< near = [(0, 4), (1, 8), (0, 6)] || near = [(2, 10), (1, 5)] || near = [(0, 3)]
+exact = []
+for gap, minutes in near:
+    if gap == 0:
+        exact.append(minutes)
+if len(exact) > 0:
+    print("EXACT", sum(exact) / len(exact))
+else:
+    print("USE WEIGHTS")
+= Two of them have a gap of 0, and the mean of 4 and 6 is 5.
+? EXACT 6.0 :: The 8 is 1 away, so it does not count here.
+? USE WEIGHTS :: 1 / 0 does not work, so exact ones are used alone.
+_3 gap == 0 : gap ; minutes == 0 ; gap >= 0
+_5 len(exact) > 0 : len(exact) > 1 ; len(near) > 0 ; exact == []
+~3 if gap >= 0: :: :: sign: Every gap is 0 or more, so all of them count as exact.
+~5 if len(exact) > 1: :: :: edge: One exact match is enough.
+& print(minutes)
+
+: The neighbors come closest first. Print the guess after asking one more each time.
+< times = [10, 20, 60] || times = [] || times = [4, 4]
+total = 0
+for k, t in enumerate(times):
+    total += t
+    print(k + 1, "ASKED", total / (k + 1))
+print("DONE")
+= 10, then 30 shared by two, then 90 shared by three.
+? 1 ASKED 10.0\n2 ASKED 20.0\n3 ASKED 60.0\nDONE :: Every guess is the mean of all who were asked so far.
+? 1 ASKED 10.0\n2 ASKED 30.0\n3 ASKED 90.0\nDONE :: Those are the sums. They are shared by all who were asked.
+_4 total / (k + 1) : total / k + 1 ; t ; total / len(times)
+_3 total += t : total = t ; total += k ; t += total
+~4 print(k + 1, "ASKED", total / len(times)) :: :: sign: It shares by all three when only one was asked.
+~3 total = t :: :: start: Only the last one counts each time.
+& print(t)
+
+@@ ml-error
+: Compare each guess with what really happened. Print the gaps and the mean miss.
+< real = [10, 10]\nguess = [7, 13] || real = [5]\nguess = [5] || real = [1, 2]\nguess = [2, 5]
+gaps = []
+for r, g in zip(real, guess):
+    gaps.append(r - g)
+sizes = [abs(x) for x in gaps]
+print("GAPS", gaps)
+print("MEAN MISS", sum(sizes) / len(sizes))
+= One guess is 3 too low and the other 3 too high. Both miss by 3.
+? GAPS [3, -3]\nMEAN MISS 0.0 :: `abs` drops the minus, so the two do not cancel out.
+? GAPS [-3, 3]\nMEAN MISS 3.0 :: It is the real number minus the guess, 10 minus 7.
+_3 r - g : g - r ; r + g ; r
+_4 abs(x) : x ; -x ; x * x
+~4 sizes = gaps :: :: sign: Too much and too little cancel out.
+~3 gaps.append(g - r) :: :: swap: The real number comes first, then the guess is taken off.
+& print(r)
+
+: `mse` squares every miss and takes the mean.
+> mse([4, -2, -2]) || mse([0]) || mse([3, -3])
+def mse(misses):
+    total = 0
+    for m in misses:
+        total += m ** 2
+    return total / len(misses)
+= 16 plus 4 plus 4 is 24, and that is shared by three.
+? 0.0 :: The squares are taken first, so nothing cancels out.
+? 24.0 :: That is the sum. It is shared by the three misses.
+_4 m ** 2 : m ; m * 2 ; abs(m)
+_5 total / len(misses) : total ; total / sum(misses) ; total ** 0.5
+~4 total += m * 2 :: :: sign: `* 2` doubles. `** 2` squares.
+~5 > :: :: early: The `return` is inside the loop, so only the first miss counts.
+& print(total)
+
+: Each round has a training loss and a validation loss. Print the round to keep.
+< rounds = [(7, 6), (5, 4), (2, 8)] || rounds = [(3, 3)] || rounds = [(9, 5), (4, 5), (1, 7)]
+valid = []
+for t, v in rounds:
+    valid.append(v)
+best = min(valid)
+print("KEEP ROUND", valid.index(best))
+print("LOSS", best)
+= The validation losses are 6, 4 and 8. The lowest one is at place 1.
+? KEEP ROUND 2\nLOSS 2 :: The 2 is a training loss. That round learned its rows by heart.
+? KEEP ROUND 4\nLOSS 1 :: 4 is the loss, and it stands at place 1.
+_3 valid.append(v) : valid.append(t) ; valid = v ; v.append(valid)
+_4 min(valid) : max(valid) ; valid[0] ; valid[-1]
+~3 valid.append(t) :: :: pick: The training loss keeps falling, so this always keeps the last round.
+~5 print("KEEP ROUND", best) :: :: pick: That is the loss, not the round.
+& print(v)
+
+! no order
+misses = [3, -3]
+mean = sum(misses) / len(misses)
+print(mean, mean ** 2)
+print(sum([abs(m) for m in misses]) / 2)
+print(sum([m ** 2 for m in misses]) / 2)
+= The plain mean says 0, as if nothing was off. The other two see both misses.
+? 0.0 9.0\n3.0\n9.0 :: The mean is squared after adding, and 0 squared is 0.
+? 0.0 0.0\n3.0\n0.0 :: The last line squares first, so it adds 9 and 9.
+
+: Which model has the worse surprises? Print the mean miss and the mean square.
+< models = {"A": [2, 2], "B": [0, 4]} || models = {"C": [-1, 1]} || models = {"D": [-3, 0], "E": [0, 0]}
+for name in models:
+    misses = models[name]
+    n = len(misses)
+    plain = sum([abs(m) for m in misses])
+    square = sum([m * m for m in misses])
+    print(name, plain / n, square / n)
+= Both miss by 2 on average, but one big miss costs `B` more.
+? A 2.0 4.0\nB 2.0 4.0 :: 4 squared is 16, and half of that is 8.
+? A 2.0 4.0\nB 4.0 16.0 :: The miss of 0 counts as well, so it is shared by two.
+_5 m * m : m ; abs(m) ; m * 2
+_4 abs(m) : m ; m * m ; -m
+~4 plain = sum(misses) :: :: sign: Too much and too little cancel out.
+~5 square = sum([m * 2 for m in misses]) :: :: sign: `* 2` doubles. A square is the number times itself.
+& print(misses)
+
+: Stop as soon as the validation loss rises. Print the last good round.
+< valid = [6, 4, 5, 3] || valid = [2] || valid = [5, 4, 4]
+last = 0
+for i in range(1, len(valid)):
+    if valid[i] > valid[i - 1]:
+        break
+    last = i
+print("KEEP ROUND", last)
+print("LOSS", valid[last])
+= It falls to 4 and then rises to 5, so it stops there.
+? KEEP ROUND 3\nLOSS 3 :: It stops at the first rise and never sees the 3.
+? KEEP ROUND 2\nLOSS 5 :: At round 2 it breaks off before `last` changes.
+_3 valid[i] > valid[i - 1] : valid[i] < valid[i - 1] ; valid[i] >= valid[i - 1] ; valid[i] > valid[0]
+_4 break : pass ; continue ; last = i
+~4 continue :: :: early: It skips the bad round and goes on, so it never stops.
+~3 if valid[i] >= valid[i - 1]: :: :: edge: Staying the same is not a rise.
+& print(i)
+
+@@ ml-alert
+: Ring in every room where the smoke is at the limit or above.
+< smoke = [0.7, 0.2, 0.5]\nlimit = 0.5 || smoke = [0.1]\nlimit = 0.9 || smoke = [1, 0]\nlimit = 0
+rooms = []
+for room, level in enumerate(smoke):
+    if level >= limit:
+        rooms.append(room)
+print("RING IN", rooms)
+print("QUIET", len(smoke) - len(rooms))
+= Room 2 is exactly at the limit, so it rings as well.
+? RING IN [0]\nQUIET 2 :: 0.5 is exactly the limit, and `>=` takes that too.
+? RING IN [0.7, 0.5]\nQUIET 1 :: The list holds the rooms, not the smoke.
+_3 level >= limit : level > limit ; level <= limit ; room >= limit
+_4 rooms.append(room) : rooms.append(level) ; rooms = room ; rooms.append(limit)
+~3 if level > limit: :: :: edge: A room exactly at the limit stays quiet.
+~4 rooms.append(level) :: :: pick: That saves how much smoke there is, not where.
+& print(level)
+
+: Count the hits, the false alarms and the missed fires. Print them in that order.
+< nights = [(1, 1), (0, 1), (0, 1), (1, 0)] || nights = [(0, 0)] || nights = [(1, 0), (1, 1)]
+hits, false, missed = 0, 0, 0
+for fire, bell in nights:
+    if fire == 1 and bell == 1:
+        hits += 1
+    elif bell == 1:
+        false += 1
+    elif fire == 1:
+        missed += 1
+print(hits, false, missed)
+= Twice the bell rang for nothing, and once nobody heard a thing.
+? 1 1 2 :: A bell without a fire is a false alarm, and there are two of those.
+? 3 0 1 :: A bell is only a hit if there is a fire.
+_3 fire == 1 and bell == 1 : bell == 1 ; fire == 1 or bell == 1 ; fire == bell
+_5 bell == 1 : fire == 1 ; bell == 0 ; fire == 0
+~3 if fire == bell: :: :: logic: A quiet night without a fire counts as a hit too.
+~5 elif fire == 1: :: :: pick: That counts the missed fires as false alarms.
+& print(fire)
+
+: What part of the alarms was right? It is `None` without any alarm.
+> right(3, 1) || right(0, 0) || right(0, 5) || right(4, 0)
+def right(hits, false):
+    alarms = hits + false
+    if alarms == 0:
+        return None
+    return hits / alarms
+= There were 4 alarms, and 3 of them were right.
+? 3.0 :: The hits are divided by all alarms, not by the false ones.
+? 0.25 :: That is the part that was wrong.
+_3 alarms == 0 : hits == 0 ; false == 0 ; alarms > 0
+_5 hits / alarms : false / alarms ; hits / false ; alarms / hits
+~3 if hits == 0: :: :: pick: No hits is a part of 0. Only no alarms at all has no answer.
+~2 alarms = hits :: :: sign: The false alarms are left out, so it looks flawless every time.
+& print(alarms)
+
+! no order
+nights = 100
+fires = 2
+caught = 0
+print((nights - fires) / nights)
+print(caught / fires)
+= A bell that never rings is right on 98 nights, and it catches no fire at all.
+? 0.98\n1.0 :: It caught none of the two fires.
+? 0.02\n0.0 :: The fires are taken off first, and that leaves 98 of 100 nights.
+
+: Try some limits. Print how often it rings and how many fires that finds.
+< limits = [0.2, 0.6] || limits = [0.9] || limits = [0]
+log = [(1, 0.6), (1, 0.3), (0, 0.5), (0, 0.1)]
+for limit in limits:
+    rang = []
+    for fire, smoke in log:
+        if smoke >= limit:
+            rang.append(fire)
+    print(limit, "RINGS", len(rang))
+    print("FIRES FOUND", sum(rang))
+= A low limit finds both fires, but it rings once for nothing.
+? 0.2 RINGS 3\nFIRES FOUND 3\n0.6 RINGS 1\nFIRES FOUND 1 :: One of the three alarms was false, so it adds 0.
+? 0.2 RINGS 1\nFIRES FOUND 1\n0.6 RINGS 3\nFIRES FOUND 2 :: A lower limit rings more often, not less.
+_5 smoke >= limit : smoke > limit ; smoke <= limit ; fire >= limit
+_6 rang.append(fire) : rang.append(smoke) ; rang.append(1) ; rang = fire
+~5 if smoke <= limit: :: :: sign: It rings when there is little smoke.
+~5 if smoke > limit: :: :: edge: Smoke exactly at the limit has to ring too.
+& print(smoke)
+
+: A false alarm costs 1. A missed fire costs 10. Print the cheapest limit.
+< tries = [(0.2, 5, 0), (0.8, 0, 1)] || tries = [(0.5, 3, 3)] || tries = [(0.1, 10, 0), (0.9, 0, 1)]
+best = None
+for limit, false, missed in tries:
+    cost = false + 10 * missed
+    print(limit, "COSTS", cost)
+    if best is None or cost < low:
+        best = limit
+        low = cost
+print("TAKE", best)
+= Five false alarms are cheaper than one missed fire.
+? 0.2 COSTS 5\n0.8 COSTS 1\nTAKE 0.8 :: One missed fire costs 10, not 1.
+? 0.2 COSTS 5\n0.8 COSTS 10\nTAKE 5 :: It prints the limit, not its cost.
+_3 false + 10 * missed : false + missed ; 10 * false + missed ; (false + 10) * missed
+_5 cost < low : cost > low ; cost <= low ; limit < low
+~3 cost = 10 * false + missed :: :: swap: Now a false alarm costs 10 and a missed fire only 1.
+~6 best = cost :: :: pick: That saves the cost, not the limit.
+& print(low)
+
+@@ ml-tree
+: Ask one question: is the size at most `cut`? Print the labels on both sides.
+< rows = [(4, 1), (9, 0), (6, 1)]\ncut = 6 || rows = [(5, 0)]\ncut = 2 || rows = []\ncut = 1
+left, right = [], []
+for size, label in rows:
+    if size <= cut:
+        left.append(label)
+    else:
+        right.append(label)
+print("LEFT", left)
+print("RIGHT", right)
+= 4 and 6 go left, 9 goes right. Now each side has only one kind of label.
+? LEFT [1]\nRIGHT [0, 1] :: 6 is at most 6, so it goes to the left.
+? LEFT [4, 6]\nRIGHT [9] :: It collects the labels, not the sizes.
+_3 size <= cut : size < cut ; size >= cut ; label <= cut
+_4 left.append(label) : left.append(size) ; right.append(label) ; left = label
+~3 if size < cut: :: :: edge: A size exactly at the cut goes to the wrong side.
+~4 left.append(size) :: :: pick: The leaf needs the labels, not the sizes.
+& print(size)
+
+: `leaf` gives the part of its labels that are 1. An empty leaf gives `None`.
+> leaf([1, 0, 0, 0]) || leaf([]) || leaf([1, 1])
+def leaf(labels):
+    if len(labels) == 0:
+        return None
+    ones = labels.count(1)
+    return ones / len(labels)
+= One of the four labels is a 1.
+? 1 :: That is how many there are. The leaf gives the part, 1 out of 4.
+? 0.3333333333333333 :: The 1 is divided by all four labels, not by the zeros.
+_4 labels.count(1) : labels.count(0) ; len(labels) ; labels[1]
+_5 ones / len(labels) : ones ; len(labels) / ones ; ones / labels.count(0)
+~4 ones = labels.count(0) :: :: pick: That counts the zeros.
+~5 return ones / labels.count(0) :: :: pick: It divides by the zeros, and a leaf can be without any.
+& print(ones)
+
+: `mess` is 0 when all labels are the same and 1 when it is half and half.
+> mess([1, 0, 0, 1]) || mess([1, 1]) || mess([0, 0, 0]) || mess([1, 0, 0, 0])
+def mess(labels):
+    ones = labels.count(1)
+    p = ones / len(labels)
+    q = 1 - p
+    return 4 * p * q
+= Half of them are 1, so `p` and `q` are both a half. 4 times a quarter is 1.
+? 0.5 :: That is `p`. It still has to be multiplied by `q` and by 4.
+? 0.0 :: 0 is for a pile where all labels are the same.
+_3 ones / len(labels) : ones ; len(labels) / ones ; ones / 2
+_4 1 - p : p ; p - 1 ; 1
+~4 q = p - 1 :: :: swap: The others are 1 minus `p`, so now the mess comes out below 0.
+~3 p = ones / 4 :: :: pick: That is right for four labels only. It has to share by how many there are.
+& print(p)
+
+! no order
+left, right = [1, 1, 0], [0, 0, 0, 1]
+for side in [left, right]:
+    print(min(side.count(0), side.count(1)))
+print(len(left) + len(right))
+= On each side one label is not like the rest. 3 and 4 make 7.
+? 2\n3\n7 :: `min` takes the smaller count, the ones that do not fit.
+? 1\n1\n2 :: Line 4 counts the labels, not the sides.
+
+: Which split leaves less mess? Each side counts by how many rows it has.
+< splits = [(1, 0.0, 3, 1.0), (2, 0.0, 2, 1.0)] || splits = [(1, 0.5, 1, 0.5)] || splits = [(2, 1.0, 0, 0.0), (1, 1.0, 1, 1.0)]
+best = None
+for i, split in enumerate(splits):
+    n1, m1, n2, m2 = split
+    score = n1 * m1 + n2 * m2
+    print(i, "SCORE", score)
+    if best is None or score < low:
+        best = i
+        low = score
+print("BEST SPLIT", best)
+= The first one leaves three messy rows, the second one only two.
+? 0 SCORE 1.0\n1 SCORE 1.0\nBEST SPLIT 0 :: The messy side counts once for each of its rows.
+? 0 SCORE 3.0\n1 SCORE 2.0\nBEST SPLIT 0 :: Less mess is better, and 2.0 is less than 3.0.
+_4 n1 * m1 + n2 * m2 : m1 + m2 ; n1 * m2 + n2 * m1 ; n1 * m1
+_6 score < low : score > low ; score <= low ; m1 < low
+~4 score = m1 + m2 :: :: sign: A big messy side has to count more than a small one.
+~7 best = score :: :: pick: That saves the score, not which split it was.
+& print(low)
+
+: Walk down the tree. Each branch is a list: a cut, a left side and a right side.
+> ask([5, 0, [8, 1, 2]], 7) || ask([5, 0, [8, 1, 2]], 5) || ask(3, 9) || ask([5, 0, [8, 1, 2]], 9)
+def ask(tree, x):
+    while isinstance(tree, list):
+        cut, left, right = tree
+        if x <= cut:
+            tree = left
+        else:
+            tree = right
+    return tree
+= 7 is over 5, so it goes right. There 7 is at most 8, so it goes left.
+? 0 :: The 0 is only for 5 and less.
+? [8, 1, 2] :: That is another branch, so it goes on asking.
+_2 isinstance(tree, list) : tree ; len(tree) > 0 ; x > 0
+_4 x <= cut : x < cut ; x >= cut ; x == cut
+~2 if isinstance(tree, list): :: :: early: It asks one question and stops, even at another branch.
+~4 if x < cut: :: :: edge: A number exactly at the cut goes to the wrong side.
+& print(cut)
+
+@@ ml-forest
+: Every tree votes 0 or 1. On a tie the answer is 0.
+> forest([0, 1, 1, 0]) || forest([1, 0, 1, 1, 0]) || forest([0]) || forest([1])
+def forest(votes):
+    yes = votes.count(1)
+    no = votes.count(0)
+    if yes > no:
+        return 1
+    return 0
+= Two against two is not more, so it stays at 0.
+? 1 :: `>` wants more ones than zeros.
+? None :: When the `if` says no, the last line answers.
+_4 yes > no : yes >= no ; yes < no ; yes > 0
+_2 votes.count(1) : votes.count(0) ; votes[0] ; no
+~4 if yes >= no: :: :: edge: On a tie it should be 0.
+~3 no = votes.count(1) :: :: pick: Both lines count the ones, so it is always a tie.
+& print(yes)
+
+: Each tree gives a chance. Take the mean and warn from 0.5 on.
+< chances = [0.9, 0.3, 0.4] || chances = [0.5] || chances = [0.6, 0.6, 0.0]
+mean = sum(chances) / len(chances)
+print("MEAN", round(mean, 2))
+if mean >= 0.5:
+    print("WARN")
+else:
+    print("STAY CALM")
+= One sure tree is enough to pull the mean over 0.5.
+? MEAN 0.53\nSTAY CALM :: 0.53 is over 0.5, even though two of the trees said less.
+? MEAN 1.6\nWARN :: 1.6 is the sum. It is shared by the three trees.
+_3 mean >= 0.5 : mean > 0.5 ; mean <= 0.5 ; chances[0] >= 0.5
+_1 sum(chances) / len(chances) : sum(chances) ; max(chances) ; len(chances) / sum(chances)
+~3 if mean > 0.5: :: :: edge: Exactly 0.5 should warn too.
+~1 mean = max(chances) :: :: pick: One loud tree would decide alone.
+& print(chances)
+
+: A stump asks one question. Print what each one says about `x`, and the mean.
+< x = 5\nstumps = [(5, 0.25, 0.75), (3, 0.5, 1.0)] || x = 0\nstumps = [(1, 1.0, 0.0)] || x = 9\nstumps = [(1, 0.5, 0.0), (2, 0.0, 0.5)]
+total = 0
+for cut, left, right in stumps:
+    says = left if x <= cut else right
+    print(cut, "SAYS", says)
+    total += says
+print("MEAN", total / len(stumps))
+= 5 is at most 5, so it goes left. It is over 3, so there it goes right.
+? 5 SAYS 0.75\n3 SAYS 1.0\nMEAN 0.875 :: 5 is at most 5, so the first stump goes left.
+? 5 SAYS 0.25\n3 SAYS 1.0\nMEAN 1.25 :: That is the sum. It is shared by both stumps.
+_3 x <= cut : x < cut ; x > cut ; left <= cut
+_5 total += says : total = says ; total += cut ; total += 1
+~3 says = right if x <= cut else left :: :: swap: Left and right have changed places.
+~5 total = says :: :: start: Only the last stump counts.
+& print(says)
+
+! no order
+votes = [1, 1, 0]
+print(sum(votes) > len(votes) / 2)
+chances = [0.6, 0.6, 0.0]
+print(round(sum(chances) / 3, 2))
+print(sum(chances) / 3 >= 0.5)
+= By votes it is a yes. But one tree is very sure and pulls the mean down.
+? True\n0.6\nTrue :: The 0.0 counts too, so 1.2 is shared by three.
+? False\n0.4\nFalse :: Two of three votes are more than half.
+
+: Ask both stumps about every wind and print the mean.
+< winds = [2, 4, 6] || winds = [5] || winds = []
+stumps = [(2, 0.0, 1.0), (5, 0.5, 1.0)]
+for w in winds:
+    total = 0
+    for cut, left, right in stumps:
+        total += left if w <= cut else right
+    print(w, total / len(stumps))
+print("DONE")
+= At 4 the first stump says 1.0 and the second one still says 0.5.
+? 2 0.25\n4 0.5\n6 1.0\nDONE :: 4 is over 2, so the first stump says 1.0.
+? 2 0.25\n4 1.0\n6 2.0\nDONE :: `total` starts at 0 again for every wind.
+_5 w <= cut : w < cut ; w >= cut ; w <= left
+_6 total / len(stumps) : total ; total / len(winds) ; total / cut
+~5 total = left if w <= cut else right :: :: start: Only the last stump counts.
+~6 > :: :: nest: It prints after every stump, before the mean is complete.
+& print(total)
+
+: How sure is the forest? Print the winner and what part of the trees is behind it.
+< votes = ["sun", "rain", "sun", "sun"] || votes = ["a", "b", "b"] || votes = ["x"] || votes = ["p", "q"]
+names = []
+for v in votes:
+    if v not in names:
+        names.append(v)
+best = names[0]
+for name in names:
+    if votes.count(name) > votes.count(best):
+        best = name
+print(best, votes.count(best) / len(votes))
+= Three of the four trees say `sun`.
+? sun 3 :: Three votes are shared by all four trees.
+? rain 0.25 :: `rain` has one vote, and `sun` has three.
+_7 votes.count(name) > votes.count(best) : votes.count(name) >= votes.count(best) ; name > best ; votes.count(name) < votes.count(best)
+_9 votes.count(best) / len(votes) : votes.count(best) ; len(votes) / votes.count(best) ; 1 / len(names)
+~7 if votes.count(name) >= votes.count(best): :: :: edge: On a tie the later one takes over.
+~9 print(best, votes.count(best)) :: :: sign: How sure it is depends on how many trees there are.
+& print(name)

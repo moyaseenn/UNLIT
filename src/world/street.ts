@@ -64,10 +64,10 @@ export function flight(k: Kit, l: Lot, n: Lot, d: Dress): void {
   const p = k.p, h = n.y - l.y
   p.shared = 1
   if (Math.abs(h) < 0.05) { // level ground: just go on paving
-    const N = 3, w = (n.s0 - l.s1) / N
+    const N = 3, w = (n.s0 - l.s1) / N, u = p.repaint ? l.s1 : 0 // the paper of the paving runs on from house to house
     for (let i = 0; i < N; i++) {
       p.along(l.s1 + i * w, 0); p.ink(d.floor, PAT.cobble); p.id = 2
-      p.quad([0, 0, HALF - 0.08], [w, 0, HALF - 0.08], [w, 0, -2.0], [0, 0, -2.0], [[i * w, -2.42], [i * w + w, -2.42], [i * w + w, 2], [i * w, 2]])
+      p.quad([0, 0, HALF - 0.08], [w, 0, HALF - 0.08], [w, 0, -2.0], [0, 0, -2.0], [[u + i * w, -2.42], [u + i * w + w, -2.42], [u + i * w + w, 2], [u + i * w, 2]])
       p.ink('stone'); p.id = 4; p.quad([0, 0, -2.0], [w, 0, -2.0], [w, 0, -5.6], [0, 0, -5.6])
     }
   } else {
@@ -81,7 +81,7 @@ export function flight(k: Kit, l: Lot, n: Lot, d: Dress): void {
       p.ink(d.floor); p.quad([0, 0, 2.5], [run, 0, 2.5], [run, 0, -5.4], [0, 0, -5.4])
       p.ink('stone')
       if (up > 0) p.quad([0, -up, -5.4], [0, -up, 2.5], [0, 0, 2.5], [0, 0, -5.4]); else p.quad([run, up, 2.5], [run, up, -5.4], [run, 0, -5.4], [run, 0, 2.5])
-      p.ink('bone'); const e = up > 0 ? 0 : run; p.box(e - 0.05, -0.05, -2.5, e + 0.06, 0.012, 2.5, { skip: 'bu' })
+      p.ink(p.repaint ? 'sand' : 'bone'); const e = up > 0 ? 0 : run; p.box(e - 0.05, -0.05, -2.5, e + 0.06, 0.012, 2.5, { skip: 'bu' })
     }
   }
   under(k, l.s1, n.s0, d)

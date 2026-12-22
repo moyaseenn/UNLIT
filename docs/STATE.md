@@ -1,17 +1,19 @@
 # Where UNLIT stands (read this first)
 
-Last written: Monday Dec 21, 2026, 9:05 PM CST. The bar is docs/ASKS.md, newest message first. If this file and the code disagree, the code is right.
+Last written: Monday Dec 21, 2026, 9:55 PM CST. The bar is docs/ASKS.md, newest message first. If this file and the code disagree, the code is right.
 
 
 
-## Right now (Mon Dec 21, 9:05 PM): the art style first, everything else waits
-Mo's message 11 in `docs/ASKS.md` set the order: get the painting style down, then the two players, then everybody else, then back to all the rest.
+## Right now (Mon Dec 21, 9:55 PM): the new look and the coding part, side by side, in the real game
+Mo's message 13 (`docs/ASKS.md`) set a new order at 9:45 PM. Two rules come before everything: research first (one page per thing in `docs/research/real/`), and real physics. `docs/NEXT.md` is the plan, with the two percents.
 
-- **The practice house passed at 8:49 PM.** Eight fresh judges saw Krahn's four official pictures and ours, sides and order balanced. Two found hers, six took ours for the original. The same test had found our 7:30 PM house four times out of four. They were AI judges and four angles, so Mo's eyes are still the real test. Everything about it is in `~/Developer/unlit-try/table/` (`blind/r1-result.md` has the numbers, `HOW-*.md` say how it's done, `sync.mjs` keeps the copies together). Practice only: never in the game, never in git.
-- **Now: our Radio Tower, lit and dark, until fresh judges say the same artist made both.** It's a giant old radio wearing grandmother's headphones, painted in the game's own renderer. Copy: `~/Developer/unlit-try/tower` (its parts, dirt and light in `tower/PAINT-PLAN.md`), renderer: `~/Developer/unlit-try/engine` (`docs/PAINT.md`, bench on port 4187). The test puts two buildings by other artists next to ours, so a yes means something: `table/blind/same.py`, `QUESTION-same.md`, `strangers.py`.
-- **How to paint** stands in `docs/ART.md`, sections 2 to 11.
-- **After the tower:** our two players on way C (modelled, then inked), recipe in `docs/research/characters.md` and `characters-ink.md`. The first living things in the style are the gull and the cat on the tower, being built now because Mo found the old gull's eye and feet broken.
-- **What's paused** and where each job stopped: `docs/paused/*.md`. Four workflows (engines, core, Comma and memory, the Quay) were stopped on purpose and get resumed or replaced by fresh agents that read those notes first.
+- **The painted look is switched on in the real game** since 9:51 PM (`World.usePaint()` before `w.open`, `?plain` leaves it off, new strips come in with `node tools/paint/bring.mjs`). People, animals, water, sky, moon, awnings and a few patterns still have the old look. Not committed yet, engine is still fixing the light.
+- **The coding part runs again**: "play" makes the opening, the saving and the one file, "words" writes the Radio Tower's floors 2 and 3, the beacon and its returns, then the other houses. Brief: `~/Developer/unlit-try/BRIEF-coding.md`.
+- **The Radio Tower's five faults** from the first small round (0 of 4 fresh judges said "same artist", all four put it closest to her): light and wood are solved, metal, worn paint, stone and cloth are being finished. One fresh look, then the style is done.
+- **Living things**: gull, then cat, then our two players (people C and people A), each with a research page and a checker.
+- **Physics**: "attached" builds one wind and a small solver in `src/physics/`, "street" gets lamps and real shadows after the stone.
+- **What's paused** and where each job stopped: `docs/paused/*.md`. The four old workflows stay stopped, fresh agents read those notes.
+- **The practice house passed at 8:49 PM** (two of eight fresh AI judges found Krahn's, six took ours for the original). Everything about it: `~/Developer/unlit-try/table/`, how to paint: `docs/ART.md`.
 
 ## Before that (Mon Dec 21, 5:05 PM)
 - **The opening runs**: `src/game/` (`cold-open.ts`, `door.ts`, `game.ts`), film it with `node tools/film.mjs`. Played by the machine only.

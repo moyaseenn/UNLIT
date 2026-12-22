@@ -1,0 +1,827 @@
+@@ 66-indices
+: `spots` gives back every place where the wanted lamp hangs.
+> spots(["red", "tan", "red"], "red") || spots([], "red") || spots(["tan"], "red")
+def spots(lamps, wanted):
+    out = []
+    for i, lamp in enumerate(lamps):
+        if lamp == wanted:
+            out.append(i)
+    return out
+= `red` hangs at place 0 and at place 2.
+? [1, 3] :: Places are counted from 0, so the first lamp is 0.
+? ['red', 'red'] :: Line 5 collects the places, not the lamps.
+_3 enumerate(lamps) : lamps ; range(lamps) ; enumerate(wanted)
+_5 out.append(i) : out.append(lamp) ; out = [i] ; i.append(out)
+~5 out.append(lamp) :: :: pick: The list fills with lamps. The job asks for their places.
+~6 > :: :: early: The `return` is inside the loop, so only the first lamp is looked at.
+& print(lamps[i])
+
+: Print the lifts with odd numbers, then the even ones. The first lift is number 1.
+< lifts = ["A", "B", "C", "D", "E"] || lifts = ["X"] || lifts = ["P", "Q"]
+odd = lifts[::2]
+even = lifts[1::2]
+print("ODD", odd)
+print("EVEN", even)
+= Number 1 sits at place 0. Every second one from there is odd.
+? ODD ['B', 'D']\nEVEN ['A', 'C', 'E'] :: Lift 1 is at place 0, so the odd ones start there.
+? ODD ['A', 'B']\nEVEN ['B', 'C'] :: Two colons mean steps of 2, not the first two.
+_1 lifts[::2] : lifts[1::2] ; lifts[:2] ; lifts[2]
+_2 lifts[1::2] : lifts[::2] ; lifts[2::2] ; lifts[1:2]
+~2 even = lifts[2::2] :: :: count: Lift 2 is at place 1. Starting at 2 begins with lift 3.
+~1 odd = lifts[:2] :: :: sign: One colon takes the first two. Steps need two colons.
+& print(lifts)
+
+: `turn` moves the first names to the back, as many as `steps` says.
+> turn(["A", "B", "C", "D"], 1) || turn([], 2) || turn(["A", "B", "C"], 4)
+def turn(names, steps):
+    if len(names) == 0:
+        return []
+    cut = steps % len(names)
+    return names[cut:] + names[:cut]
+= It cuts after `A` and puts that piece at the end.
+? ['D', 'A', 'B', 'C'] :: That moves the last name to the front.
+? ['B', 'C', 'D'] :: The piece that was cut off comes back at the end.
+_4 steps % len(names) : steps ; len(names) % steps ; steps // len(names)
+_5 names[:cut] : names[cut:] ; names[cut] ; [cut]
+~5 return names[:cut] + names[cut:] :: :: swap: The pieces go back the way they were, so nothing moves.
+~4 cut = steps :: :: sign: 4 steps in a ring of 3 are the same as 1. Without `%` nothing moves.
+& print(cut)
+
+: `drops` gives back the places that are deeper than the place before them.
+> drops([3, 5, 4, 9]) || drops([2, 2]) || drops([7, 2, 3])
+def drops(depths):
+    out = []
+    for i in range(1, len(depths)):
+        if depths[i] > depths[i - 1]:
+            out.append(i)
+    return out
+= 5 is more than 3, and 9 is more than 4.
+? [0, 2] :: `i` is the place of the deeper one, not of the one before.
+? [1, 2, 3] :: 4 is less than 5, so place 2 is left out.
+_3 range(1, len(depths)) : range(len(depths)) ; range(1) ; len(depths)
+_4 depths[i - 1] : depths[i + 1] ; depths[i] ; i - 1
+~3 for i in range(len(depths)): :: :: count: For place 0 the one before is place -1, and that is the last one.
+~4 if depths[i] >= depths[i - 1]: :: :: edge: Two equal depths are no drop, but `>=` counts them.
+& print(depths)
+
+! no order
+code = "DEEPWICK"
+print(code[::3])
+print(code[2:5])
+print(code[-2:])
+= Every third letter, then places 2, 3 and 4, then the last two.
+? DPC\nEPWI\nCK :: The slice stops before place 5.
+? EI\nEPW\nCK :: With no start written, the slice begins at place 0.
+
+: Four guards take turns. Print who is on watch each night.
+< nights = 5 || nights = 1 || nights = 4
+guards = ["Ona", "Pip", "Sol", "Wim"]
+for night in range(nights):
+    place = night % len(guards)
+    print(night, guards[place])
+print("DAWN")
+= After Wim it starts over, because `4 % 4` is 0.
+? 0 Ona\n1 Pip\n2 Sol\n3 Wim\nDAWN :: The loop runs once for every night, not once for each guard.
+? 0 Ona\n1 Pip\n2 Sol\n3 Wim\n4 Wim\nDAWN :: `%` goes back to the start. It does not stay at the end.
+_3 night % len(guards) : night ; len(guards) % night ; night // len(guards)
+_4 guards[place] : guards[night] ; place ; guards
+~3 place = night :: :: sign: On night 4 there is no guard at place 4. `%` starts over.
+~2 for night in range(len(guards)): :: :: pick: The loop follows the number of guards, not the number of nights.
+& print(place)
+
+@@ 66-cost
+: Count how many boxes you open until you find the key.
+< boxes = ["nut", "key", "cup"] || boxes = ["key"] || boxes = ["nut", "cup"]
+opened = 0
+for box in boxes:
+    opened += 1
+    if box == "key":
+        break
+print("OPENED", opened)
+= The key is in the second box, so the third stays shut.
+? OPENED 3 :: `break` leaves the loop as soon as the key turns up.
+? OPENED 1 :: The box with the key was opened too.
+_3 opened += 1 : opened = 1 ; break ; box += 1
+_5 break : continue ; pass ; opened = 0
+~3 opened = 1 :: :: start: The count is set to 1 for every box, so it never grows.
+~5 continue :: :: early: `continue` goes on to the next box, key or no key.
+& print(box)
+
+: Every team shakes hands with every other team once. Count the handshakes.
+< teams = 4 || teams = 1 || teams = 6
+shakes = 0
+for i in range(teams):
+    for j in range(i + 1, teams):
+        shakes += 1
+print("SHAKES", shakes)
+= 3 for the first team, then 2, then 1, then 0.
+? SHAKES 16 :: `j` starts after `i`, so nobody meets twice or alone.
+? SHAKES 12 :: That counts each pair from both sides.
+_3 i + 1, teams : teams ; i, teams ; i + 2, teams
+_4 shakes += 1 : shakes += j ; shakes = 1 ; shakes = i
+~3 for j in range(teams): :: :: count: That counts every pair twice, and each team with itself.
+~3 for j in range(i, teams): :: :: edge: `j` starts at `i`, so each team shakes its own hand.
+& print(i)
+
+: `cuts` counts how often the tunnel can be cut in half until nothing is left.
+> cuts(20) || cuts(1) || cuts(0)
+def cuts(meters):
+    count = 0
+    while meters > 0:
+        count += 1
+        meters //= 2
+    return count
+= 20, 10, 5, 2, 1 and then 0. That is five cuts.
+? 10 :: Halving goes down much faster than taking 2 away.
+? 4 :: The last cut, from 1 to 0, counts too.
+_5 meters //= 2 : meters -= 2 ; meters -= 1 ; meters = 0
+_3 meters > 0 : meters > 1 ; meters > 2 ; count > 0
+~3 while meters > 1: :: :: edge: It stops at 1 and misses the last cut.
+~5 meters -= 2 :: :: sign: That takes 2 away. Half is `//= 2`.
+& print(meters)
+
+: Taking the front box makes all the others slide. Count the slides until the shelf is empty.
+< boxes = ["a", "b", "c", "d"] || boxes = ["a"] || boxes = []
+slides = 0
+while boxes:
+    boxes.pop(0)
+    slides += len(boxes)
+print("SLIDES", slides)
+= 3 slide, then 2, then 1, then none.
+? SLIDES 10 :: The box is gone before the rest are counted, so it starts at 3.
+? SLIDES 4 :: Every box that is left slides, each time.
+_4 len(boxes) : 1 ; len(boxes) + 1 ; boxes
+_3 boxes.pop(0) : boxes.pop(1) ; boxes.pop(4) ; slides.pop(0)
+~4 slides += 1 :: :: pick: That adds one for each box taken, not for each box that slides.
+~4 slides = len(boxes) :: :: start: The old count is dropped every time, so it ends at 0.
+& print(boxes)
+
+: `work` counts the steps of one loop, and of a loop inside it.
+> work(5) || work(0) || work(10)
+def work(n):
+    one = 0
+    two = 0
+    for i in range(n):
+        one += 1
+        for j in range(n):
+            two += 1
+    return [one, two]
+= Five trips outside, and five more inside each of them.
+? [5, 10] :: The inner loop starts over on every trip, so it is 5 times 5.
+? [1, 25] :: Line 5 is in the outer loop, so it runs 5 times.
+_6 range(n) : range(i) ; n ; range(1)
+_7 two += 1 : two += n ; two = 1 ; one += 1
+~6 for j in range(i): :: :: count: That is 0 trips, then 1, then 2. The full loop has `n` each time.
+~8 > :: :: early: The `return` is inside the loop, so it leaves after one trip.
+
+: For sizes 4 and 8, print how many steps a loop inside a loop takes.
+for n in [4, 8]:
+    steps = 0
+    for i in range(n):
+        for j in range(n):
+            steps += 1
+    print(n, steps)
+= Twice the size makes four times the work.
+? 4 16\n8 32 :: Both loops get longer, so the work grows by 4, not by 2.
+? 4 8\n8 16 :: One loop sits inside the other, so the trips multiply.
+_4 range(n) : range(i) ; n ; range(4)
+_2 steps = 0 : steps += 0 ; n = 0 ; i = 0
+~5 steps += n :: :: pick: One trip is one step, not `n` steps.
+~6 > :: :: nest: The `print` is inside the loop, so it shows counts that are not finished.
+
+@@ 66-sets
+: `shared` gives back the stops that both lines serve, sorted.
+> shared(["D", "A", "C"], ["C", "D"]) || shared(["A"], ["B"]) || shared(["X", "X"], ["X"])
+def shared(blue, red):
+    first = set(blue)
+    second = set(red)
+    both = first & second
+    return sorted(both)
+= Only `C` and `D` are on both lines.
+? ['D', 'C'] :: `sorted` goes by the alphabet, so `C` comes first.
+? ['A', 'C', 'D'] :: `&` keeps only what is in both.
+_4 first & second : first + second ; first ; first and second
+_5 sorted(both) : sorted(first) ; both.sort() ; sorted(blue)
+~4 both = first + second :: :: sign: Sets cannot be added. `&` finds what they share.
+~5 return sorted(first) :: :: pick: That gives back all the blue stops, shared or not.
+& print(both)
+
+: Print `NEW` for a first visit and `AGAIN` for every other one. Then count the guests.
+< guests = ["Ada", "Kit", "Ada"] || guests = ["Kit"] || guests = []
+seen = set()
+for name in guests:
+    if name in seen:
+        print("AGAIN", name)
+    else:
+        seen.add(name)
+        print("NEW", name)
+print("GUESTS", len(seen))
+= Ada comes twice, but a set keeps her only once.
+? NEW Ada\nNEW Kit\nAGAIN Ada\nGUESTS 3 :: A set keeps one copy of each name.
+? NEW Ada\nNEW Kit\nNEW Ada\nGUESTS 2 :: Ada is in `seen` from her first visit on.
+_6 seen.add(name) : seen.append(name) ; seen = name ; name.add(seen)
+_3 name in seen : name not in seen ; seen in name ; name in guests
+~6 seen.append(name) :: :: pick: Sets have no `append`. A set takes new items with `add`.
+~3 if name in guests: :: :: pick: Everybody is on the guest list, so even a first visit says `AGAIN`.
+& print(name)
+
+: `copies` gives back how many tickets are copies of an earlier one.
+> copies([7, 7, 3, 7]) || copies([1, 2]) || copies([])
+def copies(tickets):
+    kinds = set(tickets)
+    extra = len(tickets) - len(kinds)
+    return extra
+= Four tickets, two kinds. The other two are copies.
+? 3 :: There are three 7s, but the first one is no copy.
+? 1 :: Only one number repeats, but it has two copies.
+_2 set(tickets) : tickets ; len(tickets) ; sorted(tickets)
+_3 len(tickets) - len(kinds) : len(kinds) - len(tickets) ; tickets - kinds ; len(kinds)
+~3 extra = len(kinds) - len(tickets) :: :: swap: The wrong way round gives a number below 0.
+~2 kinds = sorted(tickets) :: :: pick: Sorting keeps every ticket. `set` drops the copies.
+& print(kinds)
+
+: Print the tools that are missing from the bag, in the order of the list.
+< needed = ["rope", "lamp", "axe"]\nbag = {"lamp"} || needed = ["map"]\nbag = {"map"} || needed = ["b", "a"]\nbag = set()
+missing = []
+for tool in needed:
+    if tool not in bag:
+        missing.append(tool)
+print("MISSING", missing)
+print("READY", len(missing) == 0)
+= Only the lamp is in the bag.
+? MISSING ['lamp']\nREADY False :: `not in` picks what is not there.
+? MISSING ['axe', 'rope']\nREADY False :: A list keeps the order in which things were added.
+_3 tool not in bag : tool in bag ; bag not in tool ; tool not in needed
+_4 missing.append(tool) : missing.add(tool) ; bag.add(tool) ; missing = tool
+~4 missing.add(tool) :: :: pick: `missing` is a list, and lists take new items with `append`.
+~3 if tool in bag: :: :: logic: That lists what is packed already.
+& print(tool)
+
+! no order
+doors = {4, 9, 2, 9}
+doors.add(2)
+doors.add(7)
+print(len(doors))
+print(sorted(doors))
+= 9 is written twice and 2 is there already, so only 7 is new.
+? 6\n[2, 2, 4, 7, 9, 9] :: A set keeps one copy of each number.
+? 4\n[4, 9, 2, 7] :: `sorted` puts the smallest first.
+
+: `loyal` gives back the names that came on all three days, sorted.
+> loyal(["A", "B"], ["B"], ["B", "C"]) || loyal(["C", "A"], ["A", "C"], ["C", "A"]) || loyal(["A"], ["B"], ["B"]) || loyal(["A"], ["B"], ["A"]) || loyal(["A"], ["A"], ["B"])
+def loyal(mon, tue, wed):
+    names = set(mon)
+    names = names & set(tue)
+    names = names & set(wed)
+    return sorted(names)
+= Only `B` is there every day. `&` drops the others.
+? ['A', 'B', 'C'] :: `&` drops every name that misses a day.
+? [] :: `B` came on all three days.
+_3 names & set(tue) : set(tue) ; names + set(tue) ; names
+_4 set(wed) : wed ; set(tue) ; set(mon)
+~3 names = set(tue) :: :: start: That forgets who came on Monday.
+~4 names = names & wed :: :: type: `wed` is still a list. `&` needs a set on both sides.
+& print(names)
+
+@@ 66-functional
+: Print the depths under 50, each one doubled. Then count them.
+< depths = [10, 80, 45] || depths = [50] || depths = [0]
+kept = [d * 2 for d in depths if d < 50]
+print("KEPT", kept)
+print("COUNT", len(kept))
+= 80 is left out. The other two are doubled.
+? KEPT [20]\nCOUNT 1 :: The `if` looks at 45 before it is doubled.
+? KEPT [20, 160, 90]\nCOUNT 3 :: 80 is not under 50, so it never gets in.
+_1 d < 50 : d * 2 < 50 ; d > 50 ; depths < 50
+_1 d * 2 : d ; depths * 2 ; kept * 2
+~1 kept = [d * 2 for d in depths if d * 2 < 50] :: :: pick: The `if` should look at the depth, not at the doubled one.
+~1 kept = [d for d in depths if d < 50] :: :: sign: The depths are picked, but nobody doubles them.
+
+: `use` runs the rule it is given on every number. Print both results.
+def double(n):
+    return n * 2
+def drop(n):
+    return n - 1
+def use(rule, numbers):
+    return [rule(n) for n in numbers]
+print(use(double, [3, 5]))
+print(use(drop, [3, 5]))
+= The same `use` runs twice, each time with another rule.
+? [6, 10]\n[5, 9] :: The second call starts from 3 and 5 again.
+? [3, 5]\n[3, 5] :: `rule(n)` runs the function, so the numbers change.
+_6 rule(n) : rule ; double(n) ; rule(numbers)
+_7 double : double() ; use ; "double"
+~6 return [double(n) for n in numbers] :: :: pick: It always doubles, whatever rule is handed in.
+~7 print(use(double(3), [3, 5])) :: :: form: `double(3)` hands over the number 6. The rule itself goes in without parentheses.
+
+: Print the price with the tax first and then halved. Then print it the other way round.
+< price = 40 || price = 7 || price = 0
+def tax(p):
+    return p + 10
+def half(p):
+    return p // 2
+print(half(tax(price)))
+print(tax(half(price)))
+= The inner call runs first. Half of 50 is 25, and 20 plus 10 is 30.
+? 30\n25 :: The inner call always runs first, not the outer one.
+? 25\n25 :: The order matters. Only the first one halves the tax too.
+_5 half(tax(price)) : tax(half(price)) ; half(price) ; half(tax)
+_6 half(price) : half ; tax(price) ; price
+~5 print(half(price)) :: :: sign: The tax is never added on the first line.
+~5 print(half(tax)) :: :: form: `tax` is named but never run, and a function cannot be halved.
+& print(p)
+
+: `pick` keeps the items the rule says yes to. Big means more than 9.
+< sizes = [4, 12, 30] || sizes = [9] || sizes = [10, 1]
+def big(n):
+    return n > 9
+def pick(rule, items):
+    return [i for i in items if rule(i)]
+print(pick(big, sizes))
+= 12 and 30 are over 9.
+? [False, True, True] :: The rule only decides. The items themselves are kept.
+? [4] :: The rule says yes to the big ones, and those stay.
+_4 rule(i) : rule ; i ; big(items)
+_5 big : big() ; pick ; sizes
+~4 return [rule(i) for i in items] :: :: pick: That gives back the answers of the rule, not the items.
+~2 return n >= 9 :: :: edge: 9 is not more than 9.
+& print(rule(sizes))
+
+: Print the first letter of every name with more than 3 letters. Then check the short way.
+< names = ["Onda", "Pip", "Wilma"] || names = ["Bo"] || names = ["Runa"]
+letters = []
+for name in names:
+    if len(name) > 3:
+        letters.append(name[0])
+same = [n[0] for n in names if len(n) > 3]
+print(letters)
+print(letters == same)
+= The loop and the one-liner do the same work.
+? ['O', 'P', 'W']\nFalse :: `Pip` has 3 letters, and that is not more than 3.
+? ['O', 'W']\nFalse :: Both ways pick the same names in the same order.
+_5 n[0] : n ; names[0] ; n[1]
+_3 len(name) > 3 : len(name) >= 3 ; name > 3 ; len(names) > 3
+~3 if len(name) >= 3: :: :: edge: A name with exactly 3 letters should stay out.
+~5 same = [n for n in names if len(n) > 3] :: :: pick: That keeps whole names, not their first letters.
+& print(name)
+
+: Run the number through every rule in the list, one after the other.
+< n = 5 || n = 2 || n = 0
+def dig(n):
+    return n * 3
+def rest(n):
+    return n - 4
+for rule in [dig, rest, dig]:
+    n = rule(n)
+    print(n)
+= 15, then 11, then 33. Each rule starts from the last answer.
+? 15\n1\n15 :: Line 6 saves the answer, so the next rule goes on from there.
+? 15\n11 :: `dig` is in the list twice, so it runs twice.
+_6 n = rule(n) : rule(n) ; n = dig(n) ; n = rule
+_5 [dig, rest, dig] : [dig(n), rest(n)] ; [dig, dig, rest] ; [rest, dig, dig]
+~6 rule(n) :: :: lost: The rule works out an answer and nobody keeps it.
+~6 n = dig(n) :: :: pick: The same rule runs every time, whatever the list says.
+& print(rule)
+
+@@ 66-json
+: Read the note from the lift. Print its letter and how many people are in it.
+< text = '{"lift": "B", "load": ["Ona", "Pip"]}' || text = '{"lift": "K", "load": []}'
+import json
+data = json.loads(text)
+load = data["load"]
+print("LIFT", data["lift"])
+print("PEOPLE", len(load))
+= The text becomes a dictionary, and `load` holds a list of two.
+? LIFT "B"\nPEOPLE 2 :: The quotes belong to the JSON text, not to the value.
+? LIFT B\nPEOPLE 1 :: The list is one value, but it holds two names.
+_2 json.loads(text) : text ; loads(text) ; json(text)
+_3 data["load"] : text["load"] ; data[load] ; data.load
+~2 data = text :: :: type: It is still plain text, so there is no key to look up.
+~5 print("PEOPLE", len(data)) :: :: pick: That counts the keys, not the people.
+& print(text["lift"])
+
+: Print the numbers of the lamps that are off.
+< text = '[{"id": 1, "on": true},'\ntext += '{"id": 2, "on": false}]' || text = '[{"id": 5, "on": true}]' || text = '[]'
+import json
+off = []
+for lamp in json.loads(text):
+    if not lamp["on"]:
+        off.append(lamp["id"])
+print("OFF", off)
+= `false` turns into `False`, so only lamp 2 is picked.
+? OFF [1] :: `not` picks the lamps that are off.
+? OFF [1, 2] :: Lamp 1 says `true`, so `not` leaves it out.
+_4 not lamp["on"] : lamp["on"] ; lamp["on"] == "false" ; not lamp
+_5 lamp["id"] : lamp ; lamp.id ; id
+~4 if lamp["on"] == "false": :: :: type: Decoding made it the value `False`, not a word in quotes.
+~3 for lamp in text: :: :: type: Without `json.loads` the loop goes through single letters.
+& print(lamp)
+
+: `depth` gives back the saved depth, or -1 when it is missing or `null`.
+> depth('{"depth": 0}') || depth('{"depth": null}') || depth('{}') || depth('{"depth": 40}')
+import json
+def depth(text):
+    data = json.loads(text)
+    value = data.get("depth", None)
+    if value is None:
+        return -1
+    return value
+= 0 is a real depth. `is None` is only true for nothing at all.
+? -1 :: Only `null` or a missing key gives -1.
+? None :: `null` would turn into `None`, but here the value is 0.
+_5 value is None : not value ; value == 0 ; value == "null"
+_4 data.get("depth", None) : data["depth"] ; data.get(depth) ; json.get("depth")
+~5 if not value: :: :: pick: 0 counts as no, so a real depth of 0 is thrown away.
+~5 if value == "null": :: :: type: Decoding turns `null` into `None`, not into a word.
+& print(value)
+
+: Add up the parcels for each tunnel. Print the dictionary.
+< text = '[["N", 2], ["S", 1], ["N", 3]]' || text = '[["E", 4]]' || text = '[]'
+import json
+totals = {}
+for way, n in json.loads(text):
+    totals[way] = totals.get(way, 0) + n
+print(totals)
+= `N` gets 2 and later 3 more.
+? {'N': 3, 'S': 1} :: `get` finds the 2 that is there and adds to it.
+? {'N': 2, 'S': 1} :: That counts the pairs. Line 4 adds their numbers.
+_4 totals.get(way, 0) : totals[way] ; 0 ; totals.get(n, 0)
+_3 json.loads(text) : text ; json(text) ; json.dumps(text)
+~4 totals[way] = n :: :: start: The new number replaces the old one.
+~4 totals[way] = totals[way] + n :: :: pick: The first time the key is not there yet. `get` starts it at 0.
+& print(way)
+
+! no order
+import json
+row = json.loads('[1, "1", null, true]')
+print(row[0] == row[1])
+print(row[2] is None, row[3])
+= The number 1 and the text `1` are different. `null` turns into `None`.
+? True\nTrue True :: One is a number and the other is text, so `==` says no.
+? False\nFalse true :: JSON `null` and `true` turn into `None` and `True`.
+
+: A `null` takes the lamp off the board. Any other number is saved.
+< text = '[["A", 3], ["B", 2], ["A", null]]' || text = '[["C", 1]]' || text = '[["Z", null]]'
+import json
+board = {}
+for lamp, oil in json.loads(text):
+    if oil is None:
+        board.pop(lamp, None)
+    else:
+        board[lamp] = oil
+print(board)
+= `A` is saved and later taken off again. Only `B` is left.
+? {'A': None, 'B': 2} :: Line 5 takes the key out. It does not save `None`.
+? {'A': 3, 'B': 2} :: The `null` comes last and removes `A`.
+_4 oil is None : oil == 0 ; oil is null ; lamp is None
+_5 board.pop(lamp, None) : board.pop(oil, None) ; board = None ; board[lamp] = None
+~5 board.pop(lamp) :: :: edge: `Z` was never on the board, so `pop` needs a spare answer.
+~7 board[oil] = lamp :: :: swap: The key and the value are the wrong way round.
+& print(oil)
+
+@@ 66-classes
+: Two keys are equal when their numbers match, whatever their color.
+< number = 7 || number = 8
+class Key:
+    def __init__(self, number, color):
+        self.number = number
+        self.color = color
+    def __eq__(self, other):
+        return self.number == other.number
+a = Key(7, "red")
+b = Key(number, "blue")
+print(a == b, a is b)
+= `==` asks `__eq__`, and that looks at the numbers only.
+? False False :: `__eq__` does not look at the color.
+? True True :: `is` asks for the very same object. These are two.
+_5 __eq__ : __init__ ; equal ; __repr__
+_6 self.number == other.number : self == other ; self is other ; self.color == other.color
+~6 return self.color == other.color :: :: pick: Now the colors decide, but the numbers should.
+~5 def equal(self, other): :: :: name: `==` only looks for `__eq__`. Without it two objects are never equal.
+
+: A lamp alone shows its name. Lamps in a list show their oil in `<` and `>`.
+class Lamp:
+    def __init__(self, name, oil):
+        self.name = name
+        self.oil = oil
+    def __str__(self):
+        return self.name
+    def __repr__(self):
+        return f"<{self.oil}>"
+lamps = [Lamp("Ann", 3), Lamp("Bo", 5)]
+print(lamps[0])
+print(lamps)
+= `print` asks a lamp for `__str__`. A list asks its lamps for `__repr__`.
+? <3>\n[<3>, <5>] :: On its own, a lamp is asked for `__str__` first.
+? Ann\n[Ann, Bo] :: Inside a list each lamp shows its `__repr__`.
+_6 self.name : self ; name ; self.oil
+_7 __repr__ : __str__ ; __eq__ ; repr
+~8 return f"<{self.name}>" :: :: pick: The list should show the oil, not the names.
+~7 def repr(self): :: :: name: A list only looks for `__repr__`, with two lines on each side.
+
+: Sort the miners by depth, the smallest depth first.
+class Miner:
+    def __init__(self, name, depth):
+        self.name = name
+        self.depth = depth
+    def __lt__(self, other):
+        return self.depth < other.depth
+crew = [Miner("Ona", 90), Miner("Pip", 20)]
+for m in sorted(crew):
+    print(m.name, m.depth)
+= `sorted` asks `__lt__`, and 20 is less than 90.
+? Ona 90\nPip 20 :: `__lt__` decides who goes first, not the place in the list.
+? Pip 90\nOna 20 :: Each miner keeps their own depth when they move.
+_6 self.depth < other.depth : self.depth > other.depth ; self < other ; self.name < other.name
+_8 sorted(crew) : crew ; crew.sort() ; sorted(m)
+~6 return self.name < other.name :: :: pick: That sorts by name. The job asks for the depth.
+~6 return self.depth > other.depth :: :: sign: `>` puts the deepest miner first.
+
+: The lower rank goes first. On the same rank, the younger captain does.
+< rank = 4 || rank = 3 || rank = 2
+class Captain:
+    def __init__(self, rank, age):
+        self.rank = rank
+        self.age = age
+    def __lt__(self, other):
+        if self.rank == other.rank:
+            return self.age < other.age
+        return self.rank < other.rank
+crew = [Captain(rank, 40), Captain(3, 30)]
+for c in sorted(crew):
+    print(c.rank, c.age)
+= The ranks differ, so only the ranks count, and 3 is less than 4.
+? 4 40\n3 30 :: `sorted` puts the smaller one first, and here the rank decides.
+? 3 40\n4 30 :: Each captain keeps their own age when they move.
+_6 self.rank == other.rank : self.rank < other.rank ; self == other ; self.age == other.age
+_7 self.age < other.age : self.age > other.age ; self.rank < other.rank ; self.age == other.age
+~8 return self.age < other.age :: :: pick: Now the ages decide, even when the ranks differ.
+~7 return self.age > other.age :: :: sign: On the same rank the older one goes first now.
+
+: Capitals do not count here. Is the guest on the list? Is it the first name?
+< guest = "PIP" || guest = "ona" || guest = "Wim"
+class Name:
+    def __init__(self, text):
+        self.low = text.lower()
+    def __eq__(self, other):
+        return self.low == other.low
+names = [Name("Ona"), Name("Pip")]
+print(Name(guest) in names)
+print(Name(guest) == names[0])
+= `in` and `==` both ask `__eq__`, and that looks at small letters only.
+? False\nFalse :: `PIP` and `Pip` are the same name once the letters are small.
+? True\nTrue :: `names[0]` is Ona. Pip comes second.
+_3 text.lower() : text ; lower(text) ; self.lower()
+_5 self.low == other.low : self == other ; self == other.low ; self.low != other.low
+~3 self.low = text :: :: case: The capitals stay, so `PIP` and `Pip` are two names.
+~4 def __lt__(self, other): :: :: name: `in` and `==` look for `__eq__`. Nobody asks this one.
+& print(guest)
+
+! no order
+class Coin:
+    def __init__(self, worth):
+        self.worth = worth
+    def __repr__(self):
+        return f"<{self.worth}>"
+bag = [Coin(5), Coin(2)]
+bag.append(Coin(9))
+print(bag)
+print(len(bag))
+= A list asks each item for its `__repr__`.
+? [5, 2, 9]\n3 :: `__repr__` puts `<` and `>` around the number.
+? ['<5>', '<2>', '<9>']\n3 :: Text in a list has quotes. These are coins.
+
+: Cups are equal when they hold the same tea. `ours` is another name for `mine`.
+< left = 1 || left = 3
+class Cup:
+    def __init__(self, tea):
+        self.tea = tea
+    def __eq__(self, other):
+        return self.tea == other.tea
+mine, yours = Cup(3), Cup(3)
+ours = mine
+mine.tea = left
+print(mine == ours, mine == yours)
+= `ours` and `mine` are one cup, so both changed. `yours` still has 3.
+? False True :: `ours = mine` makes no copy. Both names mean one cup.
+? True True :: `yours` is a cup of its own, and nobody drank from it.
+_5 self.tea == other.tea : self == other ; self is other ; self.tea
+_7 mine : Cup(3) ; yours ; "mine"
+~5 return self is other :: :: logic: That asks for the very same cup. The same tea should be enough.
+~7 ours = Cup(3) :: :: pick: That makes a new cup, so it never hears that mine is emptier.
+
+@@ 66-containers
+: The window shows the newest names, `limit` of them. Older ones fall out at the front.
+< limit = 2 || limit = 1 || limit = 5
+window = []
+for name in ["Ona", "Pip", "Wim", "Sol"]:
+    window.append(name)
+    if len(window) > limit:
+        window.pop(0)
+print(window)
+= There is room for 2, so every new name pushes out the oldest.
+? ['Ona', 'Pip'] :: `pop(0)` takes the oldest one out, not the newest.
+? ['Pip', 'Wim', 'Sol'] :: As soon as there are 3, one falls out.
+_5 window.pop(0) : window.pop() ; window.append(0) ; window[0]
+_4 len(window) > limit : len(window) >= limit ; window > limit ; limit > len(window)
+~5 window.pop() :: :: pick: Without the 0 the newest one is thrown out.
+~4 if len(window) >= limit: :: :: edge: A full window is fine. `>=` throws one out too early.
+& print(name)
+
+: `winner` gives back the option with the most votes. The first one wins a tie.
+> winner(["up", "down", "down"]) || winner(["a", "b"]) || winner(["x"])
+def winner(votes):
+    top = votes[0]
+    for v in votes:
+        if votes.count(v) > votes.count(top):
+            top = v
+    return top
+= `down` is counted twice and `up` once.
+? up :: `up` starts as the winner, but `down` has more votes.
+? 2 :: The function gives back the option, not its number of votes.
+_4 > : >= ; < ; ==
+_5 top = v : v = top ; top += v ; top = votes
+~4 if votes.count(v) >= votes.count(top): :: :: edge: On a tie `>=` lets a later one take over.
+~5 top = votes.count(v) :: :: pick: That saves a number where a name should be.
+& print(top)
+
+: Put two nails in the box. Print how many things it holds and how many are nails.
+class Box:
+    def __init__(self):
+        self.items = []
+    def add(self, item):
+        self.items.append(item)
+    def __len__(self):
+        return len(self.items)
+box = Box()
+box.add("nail")
+box.add("nail")
+print(len(box), box.items.count("nail"))
+= Both nails go in. A list does not mind twins.
+? 1 1 :: Only a set drops twins. A list keeps both.
+? 0 0 :: `add` really changes the list inside the box.
+_7 len(self.items) : self.items ; len(self) ; len(items)
+_5 self.items.append(item) : self.items = item ; items.append(item) ; self.append(item)
+~5 self.items = [item] :: :: start: Every new thing throws out the ones before.
+~7 return len(items) :: :: name: `items` alone means nothing here. It is `self.items`.
+
+: The cellar has room for two barrels. `store` says whether there was room.
+< names = ["A", "B", "C"] || names = ["A"]
+class Cellar:
+    def __init__(self):
+        self.barrels = []
+    def store(self, name):
+        if len(self.barrels) == 2:
+            return False
+        self.barrels.append(name)
+        return True
+cellar = Cellar()
+for name in names:
+    print(name, cellar.store(name))
+= The first two go in. Then the cellar is full.
+? A True\nB True\nC True :: Line 5 sees two barrels and says no.
+? A True\nB False\nC False :: One barrel is not two, so `B` still fits.
+_5 len(self.barrels) == 2 : self.barrels == 2 ; len(self.barrels) == 1 ; len(self.barrels) > 2
+_7 self.barrels.append(name) : self.barrels = name ; barrels.append(name) ; self.append(name)
+~5 if len(self.barrels) > 2: :: :: edge: It says no at three, and that is one barrel too late.
+~7 self.barrels = [name] :: :: start: The new barrel pushes out the old one, so it is never full.
+
+: `tally` gives back each kind once, with how often it is there.
+> tally(["a", "b", "a"]) || tally([]) || tally(["z", "z"])
+def tally(ores):
+    out = []
+    for ore in ores:
+        pair = [ore, ores.count(ore)]
+        if pair not in out:
+            out.append(pair)
+    return out
+= `a` is there twice. When it comes again, its pair is in the list already.
+? [['a', 1], ['b', 1]] :: `count` looks through the whole list every time.
+? [['a', 2], ['b', 1], ['a', 2]] :: Line 5 skips a pair that is there already.
+_4 ores.count(ore) : out.count(ore) ; len(ores) ; ore.count(ores)
+_5 pair not in out : pair in out ; ore not in out ; out not in pair
+~5 if ore not in out: :: :: pick: `out` holds pairs, so a bare name is never found in it.
+~4 pair = [ore, out.count(ore)] :: :: pick: That counts in the new list, where no name stands alone.
+& print(pair)
+
+: After every word, print how many words there are and how many are `lamp`.
+< words = ["lamp", "rope", "lamp"] || words = [] || words = ["axe"]
+log = []
+for word in words:
+    log.append(word)
+    print(len(log), log.count("lamp"))
+print("END")
+= One line for each trip. The third word is `lamp` again.
+~4 < :: The `print` is inside the loop, so it runs on every trip. :: nest: Outside the loop it prints only once, at the very end.
+? 1 1\n2 1\n3 1\nEND :: The third word is `lamp` again, so now there are two.
+_4 log.count("lamp") : words.count("lamp") ; log("lamp") ; count(log)
+_3 log.append(word) : log = [word] ; word.append(log) ; log.count(word)
+~3 log = [word] :: :: start: The list starts over with every word.
+& print(words)
+
+@@ 66-adt
+: The last plate put down comes off first. Print both plates in that order.
+class Stack:
+    def __init__(self):
+        self.items = []
+    def push(self, item):
+        self.items.append(item)
+    def pop(self):
+        return self.items.pop()
+plates = Stack()
+plates.push("blue")
+plates.push("gold")
+print(plates.pop(), plates.pop())
+= `gold` went on last, so it comes off first.
+? blue gold :: That is how a queue works. A stack gives back the last one first.
+? gold gold :: `pop` takes the plate away, so the next one is `blue`.
+_7 self.items.pop() : self.items.pop(0) ; self.items[-1] ; self.pop()
+_5 self.items.append(item) : self.items = item ; self.push(item) ; items.append(item)
+~7 return self.items.pop(0) :: :: pick: That pulls out the bottom plate.
+~7 return self.items[-1] :: :: pick: That only looks at the top plate and leaves it there.
+
+: New people join at place 0 of the list. Whoever came first is served first.
+class Queue:
+    def __init__(self):
+        self.items = []
+    def enqueue(self, item):
+        self.items.insert(0, item)
+    def dequeue(self):
+        return self.items.pop()
+line = Queue()
+line.enqueue("Ona")
+line.enqueue("Pip")
+print(line.dequeue(), line.dequeue())
+= Ona came first. Pip goes in at place 0, so Ona is at the end.
+? Pip Ona :: That is a stack. A queue serves whoever came first.
+? Ona Ona :: `pop` takes Ona out of the line.
+_5 self.items.insert(0, item) : self.items.append(item) ; self.items.insert(item, 0) ; self.items = [item]
+_7 self.items.pop() : self.items.pop(0) ; self.items[0] ; self.dequeue()
+~5 self.items.append(item) :: :: pick: New people land at the end that is served next, so they jump the line.
+~7 return self.items[-1] :: :: pick: Ona is served but never leaves, so she is served again.
+
+: Ona joins at the back. Pip pushes in at the front. Print the line.
+< names = ["Wim"] || names = [] || names = ["Bo", "Cy"]
+line = list(names)
+line.append("Ona")
+line.insert(0, "Pip")
+print(line)
+= Place 0 is the front, and `append` goes to the back.
+? ['Wim', 'Ona', 'Pip'] :: `insert(0, ...)` puts Pip in front of everybody.
+? ['Pip', 'Ona'] :: Nobody has to leave. Wim only moves back one place.
+_3 0, "Pip" : 1, "Pip" ; "Pip", 0 ; "Pip"
+_2 append("Ona") : add("Ona") ; insert("Ona") ; pop("Ona")
+~3 line.append("Pip") :: :: pick: That sends Pip to the back like everybody else.
+~2 line.insert(0, "Ona") :: :: pick: Ona lands in front of Wim, and he was there first.
+& print(names)
+
+: `top` gives back the last item without taking it, or `EMPTY` when there is none.
+> top(["map", "key"]) || top([]) || top([0])
+def top(stack):
+    size = len(stack)
+    if size == 0:
+        return "EMPTY"
+    return stack[-1]
+= Place -1 is the last one, and nothing is taken away.
+? map :: The top of a stack is the end of the list.
+? ['map', 'key'] :: `[-1]` picks one item, not the whole stack.
+_5 stack[-1] : stack[0] ; stack.pop(0) ; stack[size]
+_3 size == 0 : size > 0 ; stack == 0 ; size == 1
+~5 return stack[size] :: :: count: Places start at 0, so the last one is at `size - 1`.
+~5 return stack[0] :: :: pick: That is the bottom of the stack.
+& print(size)
+
+: `UNDO` takes back the last word. Print what is left.
+< typed = ["dig", "here", "UNDO", "now"] || typed = ["UNDO", "go"] || typed = ["a", "b", "UNDO", "UNDO"]
+stack = []
+for word in typed:
+    if word != "UNDO":
+        stack.append(word)
+    elif len(stack) > 0:
+        stack.pop()
+print(stack)
+= `here` goes on and comes off again. Then `now` goes on.
+? ['dig', 'here', 'now'] :: `UNDO` pops the last word off the stack.
+? ['here', 'now'] :: `pop` takes the newest word, not the oldest.
+_6 stack.pop() : stack.pop(0) ; stack.append("UNDO") ; word.pop()
+_5 len(stack) > 0 : len(stack) == 0 ; stack > 0 ; len(typed) > 0
+~5 else: :: :: edge: An `UNDO` with an empty stack stops the program.
+~6 stack.pop(0) :: :: pick: That takes back the oldest word.
+& print(word)
+
+: Everybody joins at place 0. Count how many people have to slide along.
+< line = ["Ona", "Pip"] || line = []
+slides = 0
+for name in ["Wim", "Sol"]:
+    slides += len(line)
+    line.insert(0, name)
+print("SLIDES", slides)
+print(line)
+= Two slide for Wim, and then three for Sol.
+? SLIDES 4\n['Sol', 'Wim', 'Ona', 'Pip'] :: The line is longer by the time Sol comes.
+? SLIDES 5\n['Ona', 'Pip', 'Wim', 'Sol'] :: `insert(0, name)` puts each one at the front.
+_3 len(line) : 1 ; len(name) ; line
+_4 line.insert(0, name) : line.append(name) ; line.insert(name, 0) ; line = [name]
+~4 line.append(name) :: :: pick: That puts them at the back, where nobody has to slide.
+~3 slides = len(line) :: :: start: Only the last count is kept.
+& print(name)

@@ -12,7 +12,7 @@ import { toMoments } from '../script'
 export async function point(s: Scene, o: Extract<Opener, { kind: 'point' }>): Promise<boolean> {
   const { stage, host, perf, spec } = s
   if (spec.tell[0]) s.glim(spec.tell[0], 'down')
-  const run = await s.until(host.engine.demo('stdout', o.code))
+  const run = await s.until(s.demo(o.code))
   host.board.want(shapeOf(o.want, true))
   perf.load(toMoments(run.trace))
   await perf.play({ first: 620, budget: 5600 })

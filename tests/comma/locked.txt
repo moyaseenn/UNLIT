@@ -1,0 +1,252 @@
+== at-least
++ rule: they have to pay too
++ rule: if your exactly 10 you pay, only the ones under 10 ride free
++ rule: 10 pays 9 doesnt
++ why: bc it only works for 11 and up
++ why: your sign says over ten. somebody who is ten isnt over ten
++ why: > dosent count the number itself just everything above it
++ why: cause u said more than 10 and he is exactly 10 not more
++ both: So someone who is 10 should pay 3, but your > only says yes from 11 on, so the 10 year old gets through for free.
++ both: take a kid whos 10. 10 > 10 is not true so you let him ride free but he has to pay
++ both: exactly 10 has to pay also, with > the 10 isnt in it
+- rule reversed: ten rides free, you only pay when your older than ten
+- why reversed: because > also counts the 10 itself
+- why not: the > sign doesnt leave out the 10
+- both not: the one whos ten shouldnt pay but > misses him because he isnt more than 10
+- why half: because he should pay 3
+- rule beside: kids under ten dont pay anything
+- why beside: because the ferry costs 3 coins
+- why fix: you need an equals sign after the >
+- both heap: ten equal pay count include more than
+- both copied: Under ten ride free. From ten on it is 3 coins.
+- why empty: because otherwise its wrong
++ rule@ferry: has to pay too
+- rule@ferry reversed: rides free
++ why@ferry: equal to 10
++ why@ferry: not over 10
+- why@ferry empty: a number
++ rule@rolls: only pays 2 for each one
+- rule@rolls reversed: pays 3 each
++ why@rolls: not more than six
+- why@rolls reversed: bigger than six
++ rule@lift: can carry them
++ rule@lift: works, 5 is ok
+- rule@lift empty: is a lift
++ why@lift: not less than five
+- why@lift reversed: under 5
+== first-time
++ rule: put it in the dictionary first
++ rule: first you give it a number, like 0, then you can add one
++ rule: put it on the list with zero and then count it
++ why: because there is nothing there yet
++ why: bc you cant add 1 to something that doesnt exist
++ why: one more than what? theres no old number
++ why: becuase nobody wrote it down before
++ both: you have to put it in with 0 first because theres nothing there to add to
++ both: if its new write it down with 0, otherwise it looks for a number that isnt there and crashes
++ both: when it rings the first time the dictionary doesnt know it, so you have to add it before you can count up
+- rule reversed: just add one to it, it starts at 0 by itself
+- both reversed: add one right away because every bell starts at 0 on its own
+- why not: because there is a number there already
+- both not: put it in first because its already there
+- why half: because then it crashes
+- rule beside: A rang two times in ABBA
+- why beside: because a dictionary has keys and values
+- why fix: use get with a 0
+- both heap: new bell zero dictionary first nothing there add one
+- both copied: `{}` is an empty wall. A new word gets a new hook.
+- why empty: because its not allowed
++ rule@bells: make a place for it
+- rule@bells reversed: do nothing
++ why@bells: its not in there yet
++ why@bells: there is nothing to add to
+- why@bells empty: its a bell
++ rule@votes: has to be put in with 0
+- rule@votes reversed: is there already
++ why@votes: isnt in there yet
+- why@votes reversed: has a number
++ rule@coins: put her in with 0
++ rule@coins: write down Kim with a zero
+- rule@coins empty: ask her
++ why@coins: doesnt have an entry
+- why@coins reversed: is already in there
+== hand-back
++ rule: hand him the number so he can use it
++ rule: give it back not show it
++ rule: Pass the number back to whoever asked for it.
++ why: bc he never gets it you only said it
++ why: printing it puts it on the wall but it doesnt give it to anyone
++ why: you said it out loud but you didnt hand it over so he has nothing to add to
++ why: cause when you print the number its gone after, nobody has it
++ both: with print he can see 18 but he doesnt have it. give it back and then he can add 2
++ both: print shows it and return gives it back, he needs it back to add his 2
++ both: return is for giving the answer back to the one who called it, print is only for looking at
+- rule reversed: you have to say it out loud so he hears it
+- both reversed: print hands the number over and return only shows it
+- why not: because you handed it over
+- both not: you need to hand it back, print doesnt show it on the screen
+- why half: because he gets an error
+- rule beside: multiply the rows with the tiles in each row
+- why beside: because he wants two spare ones
+- both fix: replace print with return and it works
+- both heap: return give back print screen show number None
+- both copied: One word shows a number. The other hands it over.
+- why empty: because it doesnt work like that
++ rule@tiles: pass it back
+- rule@tiles reversed: say it loud
++ why@tiles: can only look at it
++ why@tiles: cant do anything with it
+- why@tiles empty: is sad
++ rule@label: return the label to him
+- rule@label reversed: print it
++ why@label: never gets it in his hands
+- why@label reversed: can change it
++ rule@bigger: give it back
++ rule@bigger: send it back
+- rule@bigger empty: look for it
++ why@bigger: nothing
+- why@bigger reversed: the bigger one
+== must-change
++ rule: you have to take 2 off
++ rule: The distance has to shrink with each stroke.
++ rule: subtract 2 from how far it still is
++ why: because far always stays the same so its always bigger than 0
++ why: the question is always yes
++ why: ur still 6 away after every stroke
++ why: becuase far is never 0
++ both: you have to make far smaller each time, otherwise its always more than 0 and it never stops
++ both: take 2 off far in the loop. if far stays 6 then 6 > 0 is true forever
++ both: if nothing changes the answer is always yes so it goes on forever, so take away 2 from far
+- rule reversed: far has to get bigger every time
+- both reversed: far has to stay 6, otherwise it never stops
+- why not: because far gets to 0
+- both not: you dont have to make far smaller, its always more than 0
+- why half: because its a while loop
+- why beside: because strokes goes up by one every time
+- rule beside: you row one stroke
+- why fix: far = far - 2 is missing
+- both heap: far smaller every round zero stop loop true
+- both copied: Something inside has to move the lantern, or Glim goes round for ever.
+- why empty: because it doesnt know when to stop
++ rule@boat: be 2 less than before
+- rule@boat reversed: stay the same
++ why@boat: always true
++ why@boat: always a yes
+- why@boat empty: a question
++ rule@tub: increase
+- rule@tub reversed: stay at 0
++ why@tub: never going to be false
+- why@tub reversed: never true
++ rule@countdown: go down by one
++ rule@countdown: get smaller
+- rule@countdown empty: be said again
++ why@countdown: never stops
+- why@countdown reversed: stops
+== start-once
++ rule: you put it above the for so it happens one time
++ rule: do it before the first crate and then never again
++ rule: before u pick up the first crate
++ why: bc it starts over every time u go around
++ why: you keep putting the total to zero again so everything you added before is gone
++ why: lets say 3 7 2. you do 0 + 3, then its 0 again, then 0 + 7, then 0 again so only the 2 is left
++ why: you forget the old ones becuase you make it 0 again on every round
++ both: put total = 0 before the loop, otherwise it goes back to 0 for every crate
++ both: at 3 and 7 you should have 10 but you set it to 0 in between so you loose the 3. do it once at the start
++ both: only at the start. when you do it for every crate you lose the ones from before
+- rule reversed: every time before you add a crate
+- both reversed: you have to set it to 0 for every crate, otherwise the old ones stay in there
+- rule not: dont put it before the loop
+- both not: put total = 0 before the loop, then it goes back to 0 for every crate
+- why half: because you forget the other ones
+- why beside: because print is at the end
+- rule beside: 0 is a number
+- why fix: take it out of the loop
+- both heap: total zero loop before once reset crate
+- rule copied: Add up every crate on the hook. An empty hook weighs 0.
+- why empty: because thats how loops are
++ rule@crane: above the for
+- rule@crane reversed: inside the loop
++ why@crane: sets it back to 0
++ why@crane: starts from zero again
+- why@crane empty: is a crate
++ rule@flags: above the loop
+- rule@flags reversed: in the loop
++ why@flags: get deleted
+- why@flags reversed: are kept
++ rule@gulls: before the loop
++ rule@gulls: first, before any bird comes
+- rule@gulls empty: because i count gulls
++ why@gulls: is zero again for the next bird
+- why@gulls reversed: goes up and up
+== stops-before
++ rule: the last one, lamp 5
++ rule: number 5 stays dark
++ rule: you light 1 2 3 4 but not 5
++ why: range ends one before the number you write
++ why: it stops as soon as it gets to 5 so 5 isnt done
++ why: cuz the second number is the stop and the stop is not part of it
++ why: it counts until its at 5 and then its over, before it does the 5
++ both: lamp 5 stays dark because range stops one before the end
++ both: the last one, because range doesnt include the number you stop at
++ both: the last one wont be on since range leaves the end out
+- rule reversed: the first one, because range starts after the 1
+- both reversed: lamp 6 stays dark because range goes up to and including 5
+- why not: because range doesnt stop before the last number
+- both not: lamp 5 stays dark because range doesnt leave out the end
+- why half: because it starts at 1
+- rule beside: lamp 1 is lit first
+- why beside: because there are five lamps on the pier
+- why fix: put a 6 there
+- both heap: lamp five five dark range range stop
+- why copied: It takes the start and leaves out the stop. Without a step I go up by one.
+- why empty: because python counts weird
++ rule@lamps: is not lit
+- rule@lamps reversed: is lit
++ why@lamps: before the last number
++ why@lamps: one before the end
+- why@lamps empty: at some point
++ rule@hours: gets left out
+- rule@hours reversed: is in there
++ why@hours: left out
+- why@hours reversed: included
++ rule@steps: is not in the sum
++ rule@steps: doesnt get counted
+- rule@steps empty: is four
++ why@steps: at 3
+- why@steps reversed: after 4
+== two-names
++ rule: it lost the 7 as well
++ rule: same thing, no 7 in it
++ rule: u changed morning too
++ why: no you dont have two, you have one list and two names for it
++ why: bc evening = morning doesnt copy it
++ why: theres only one list
++ why: cuz they are both the same thing just called different
++ both: the 7 is gone from both since evening and morning are the same list
++ both: if you take something from evening its also gone from morning, because = doesnt make a copy
++ both: they share the list so taking the 7 off one takes it off the other one
+- rule reversed: nothing, morning still has the 7
+- both reversed: morning keeps its 7 because evening is its own list
+- why not: because its not the same list
+- both not: morning loses the 7 too because there are two lists
+- why half: because they are connected
+- rule beside: evening doesnt have a 7 anymore
+- why beside: because lists have square brackets
+- why fix: you have to make a copy
+- both heap: same list two names copy morning evening
+- why copied: `notes` is a second name for the same row. `spare` is a copy.
+- why empty: because thats what the code says
++ rule@seats: is missing it as well
+- rule@seats reversed: still has it
++ why@seats: just a second name
++ why@seats: only one list
+- why@seats empty: a problem
++ rule@shopping: also has it
+- rule@shopping reversed: stays how it is
++ why@shopping: one and the same
+- why@shopping reversed: two lists
++ rule@scores: is 0 too
++ rule@scores: also turns to 0
+- rule@scores empty: is the first
++ why@scores: copy the list
+- why@scores reversed: use the same list

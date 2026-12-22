@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>UNLIT, listening room</title>
+<style>
+  :root { color-scheme: dark; font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  body { margin: 0; padding: 28px 32px 60px; background: #10111d; color: #e8dcc4; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 26px 0 8px; color: #ffb454; }
+  p { margin: 0; color: #a7a3b3; max-width: 70ch; }
+  button { font: inherit; color: inherit; background: #1d1f33; border: 1px solid #34375a; border-radius: 3px; padding: 5px 10px; margin: 0 6px 6px 0; cursor: pointer; }
+  button:hover { background: #2a2d4a; }
+  button:focus-visible { outline: 2px solid #ffb454; outline-offset: 1px; }
+  button[aria-pressed='true'] { background: #ffb454; color: #16131f; border-color: #ffb454; }
+  label { display: inline-flex; align-items: center; gap: 10px; margin: 6px 26px 6px 0; }
+  input[type='range'] { width: 220px; accent-color: #ffb454; }
+  output { min-width: 4ch; }
+  textarea { font: inherit; width: 60ch; height: 3em; background: #0b0c15; color: inherit; border: 1px solid #34375a; padding: 8px; }
+  #now { margin-top: 18px; color: #ffb454; }
+</style>
+<h1>UNLIT, listening room</h1>
+<p>Press anything to open the sound. Then turn the lights up slowly and listen to who comes in.</p>
+<div id="room"></div>
+<script type="module" src="./listen.ts"></script>
+</html>

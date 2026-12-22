@@ -45,7 +45,7 @@ export function ledge(k: Kit, s: Span, o: LedgeLook = {}): void {
     else if (under === 'strut') for (const x of [x0 + 0.2, x1 - 0.2]) { p.ink('iron'); p.tube([[x, y - t - 0.95, 0.02], [x, y - t, z1 * 0.5]], 0.045, 5) }
     else if (under === 'chain') for (const x of [x0 + 0.15, x1 - 0.15]) { p.ink('iron'); p.tube([[x, y, z1 - 0.16], [x, y + 1.9, 0.02]], 0.02, 4) }
     else if (under === 'arch') { p.ink(m); p.group(() => { p.move(0, y - t, 0); p.slab(join([[x0 + 0.1, 0], [x0 + 0.1, -0.5]], bez([x0 + 0.1, -0.5], [x0 + 0.4, -0.08], [x1 - 0.4, -0.08], [x1 - 0.1, -0.5], 10), [[x1 - 0.1, 0]]), 0.9, 1.05, { back: true, smooth: 0.7 }) }) }
-    dashed(k, x0, x1, y, z1)
+    if (p.repaint) dashed(k, x0 + (o.round ? 0.42 : 0.05), x1 - (o.round ? 0.42 : 0.05), y, z1); else dashed(k, x0, x1, y, z1)
   })
 }
 /** The dotted line that stands in for a ledge while it is dark. */

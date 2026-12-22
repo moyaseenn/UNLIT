@@ -52,7 +52,8 @@ export class Floor extends Desk {
     addEventListener('resize', refit)
     try {
       stage.editor.setup({ lang: spec.lang, closing: false })
-      const well = spec.opener ? await this.open() : true
+      // Somebody who wrote here before comes back to their own lines, not to the small game before them.
+      const well = spec.opener && s.host.draft(spec.id) === null ? await this.open() : true
       await this.write(well)
       return 'lit'
     } catch (e) {

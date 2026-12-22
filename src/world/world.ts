@@ -2,9 +2,11 @@
  * The scene: one island, who is on it, the light, and the camera. It knows
  * where things stand and how they look, and nothing about lessons or saves.
  */
-import { DoubleSide, FrontSide, Frustum, Group, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, Scene, Vector3, Vector4, type RawShaderMaterial } from 'three'
+import { Color, DoubleSide, FrontSide, Frustum, Group, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, Scene, Vector3, Vector4, type RawShaderMaterial } from 'three'
 import { Body, topAt, type Ground, type Keys, type Ledge, type Line, type Motion, type Rope } from '../move/body'
 import { Ink, LEVELS } from '../render/ink'
+import { loadPaint, OwnSheets } from '../render/paint/load'
+import { veilMaterial, veilMesh } from '../render/paint/veil'
 import { LAMPS, ZONES } from '../render/shaders'
 import { Answer } from './answers'
 import { haloMesh, Mover, smokeMesh } from './extras'
@@ -58,6 +60,8 @@ const TOPS = [0, H + 0.15, 2 * H + 0.15, 3 * H + 0.15, 4 * H + 0.2, 1e4] as cons
 class Place {
   group = new Group()
   body: Mesh | null = null
+  /** everything of the building that is drawn as one piece: the old part, the painted part, the marks on it */
+  parts: Mesh[] = []
   notes: Notes
   movers: Mover[] = []
   owner: Folk | null = null
@@ -71,7 +75,12 @@ class Place {
     const island = w.island, l = island.strip.lots[i]!, q = island.lots[i]!, ink = w.ink
     this.notes = b.notes
     const g = wedges(b.sink, 1)[0]
-    if (g) { this.body = new Mesh(g, w.solid); this.body.userData.s = l.s; this.group.add(this.body) }
+    if (g) { this.body = new Mesh(g, w.solid); this.body.userData.s = l.s; this.group.add(this.body); this.parts.push(this.body) }
+    if (w.paint) for (const [sink, mat, order] of [[b.paint, w.paint.solid, 0], [b.marks, w.paint.marks, 3]] as const) {
+      const h = sink?.count ? wedges(sink, 1, !order)[0] : undefined; if (!h) continue
+      const m = new Mesh(h, mat); m.renderOrder = order; if (!order) m.userData.s = l.s; this.group.add(m); this.parts.push(m)
+    }
+    if (w.paint && b.notes.veils.length) { const v = veilMesh(b.notes.veils, w.paint.veil); v.renderOrder = 4; this.group.add(v) }
     const names = nameMesh(b.notes.words, ink.glyphs, w.sheet); if (names) { this.group.add(names); this.letters = new Theft(names, i + 3) }
     if (b.notes.halos.length) { const h = haloMesh(b.notes.halos, ink.halo); h.renderOrder = 5; this.group.add(h) }
     if (b.notes.smoke.length) this.group.add(smokeMesh(b.notes.smoke, w.sheet))
@@ -171,6 +180,15 @@ export class World {
   private sparks: Group[] = []
   private cast: { at: number; from: Vector3; to: Vector3; done: boolean; then: () => void } | null = null
   moon = { az: -14, el: 8.5, size: 1 }
+  /** the painted town: null as long as the old look is on */
+  paint: { solid: RawShaderMaterial; marks: RawShaderMaterial; veil: RawShaderMaterial; own: OwnSheets } | null = null
+
+  /** Turns the painted look on. Before `open`, because it decides how the houses are built. half: a quarter of the memory, for weak computers. */
+  async usePaint(strips: Blob | string, half = false): Promise<void> {
+    const ink = this.ink, own = new OwnSheets(ink.gl, 6, half ? 2 : 1); ink.setPaint(await loadPaint(ink.gl, strips, half ? 2 : 1)); ink.setOwn(own)
+    this.paint = { solid: ink.paintMaterial(), marks: ink.paintMaterial({ mark: true }), veil: veilMaterial(ink.shared), own }; ink.painted = true; ink.shared.uDusk!.value = 1; ink.shared.uTown!.value = 0.07 // an evening: the lamps do the work
+    ink.ink.uSkyInk!.value = ['#57509a', '#393a82', '#262b66', '#191e50'].map(h => new Color(h).convertLinearToSRGB())
+  }
 
   constructor(canvas: HTMLCanvasElement) {
     const ink = (this.ink = new Ink(canvas))
@@ -178,7 +196,7 @@ export class World {
     this.sheet = ink.worldMaterial(); this.sheet.side = DoubleSide
     this.scene.add(this.town)
     this.sky = new Sky(this.sheet); this.scene.add(this.sky.group)
-    this.sea = new Mesh(new PlaneGeometry(2400, 2400, 1, 1).rotateX(-Math.PI / 2), ink.sea); this.sea.frustumCulled = false; this.scene.add(this.sea)
+    this.sea = new Mesh(new PlaneGeometry(2400, 2400, 1, 1).rotateX(-Math.PI / 2), ink.sea); this.sea.frustumCulled = false; this.sea.renderOrder = 70; this.scene.add(this.sea)
     this.kidMat = ink.worldMaterial(true)
     this.folkMat = ink.worldMaterial(true, this.bones.tex)
     this.kid = new Lamplighter(this.kidMat); this.scene.add(this.kid.group)
@@ -222,7 +240,7 @@ export class World {
       const q = island.lots[i]!
       return q.kind !== 'house' ? [] : [LOW, HIGH, ROOF, PERCH].map((t, n) => { const s = spanOf(t, q.flip); return { id: `t${i}.${n}`, x0: l.s + s.x0, x1: l.s + s.x1, y: l.y + s.y, lit: false } })
     })
-    this.ink.shared.uSide!.value = island.strip.side
+    this.ink.shared.uSide!.value = island.strip.side; this.ink.shared.uRound!.value = (island.strip.plan.from + island.strip.plan.to) / 2
     ;(this.ink.sea.uniforms.uShore!.value as { set(x: number, y: number): void }).set(...island.shore)
     const inks = this.ink.ink.uSkyInk!.value as { set(h: string): { convertLinearToSRGB(): void } }[]
     island.sky.forEach((h, i) => inks[i]!.set(h).convertLinearToSRGB())
@@ -248,7 +266,7 @@ export class World {
   raiseLot(i: number): boolean {
     if (i < 0 || i >= this.places.length || this.places[i]) return false
     useStrip(this.island.strip)
-    const p = new Place(this, i, build(this.island, i))
+    const p = new Place(this, i, build(this.island, i, !!this.paint))
     this.places[i] = p; this.town.add(p.group); this.ink.freshShadows()
     for (const q of p.notes.platforms) this.carry(i, { id: `x${i}.${this.ledgeSets[i]!.length}`, x0: q.s0, x1: q.s1, y: q.y, lit: false, bounce: q.kind === 'awning' ? 15.5 : undefined })
     this.near.clear()
@@ -425,9 +443,9 @@ export class World {
     const md = turn - (m.az * Math.PI) / 180
     ink.sea.uniforms.uMoonDir!.value.set(-Math.sin(md), -Math.cos(md)); ink.sea.uniforms.uFwd!.value.set(-Math.sin(turn), -Math.cos(turn))
     const flick = 1 + 0.018 * Math.sin(this.clock * 9) + 0.012 * Math.sin(this.clock * 14.3)
-    ;(ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1 * flick)
+    if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1); ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1 * flick)
     const c = this.lampHalo.geometry.getAttribute('aC'); for (let q = 0; q < 4; q++) c.setXYZW(q, k.light.x, k.light.y, k.light.z, 99); c.needsUpdate = true
-    ink.render(this.scene, cam, this.town, this.walk.s, this.clock)
+    ink.face(RIGHT.x, RIGHT.z); ink.render(this.scene, cam, this.town, this.walk.s, this.clock)
     return this.motions
   }
 
@@ -469,16 +487,17 @@ export class World {
       if (g.out !== undefined) { const u = (now - g.out) / (g.slow ?? 0.6); z.w = Math.min(z.w, 19 * (1 - u) * (1 - u) - 1); if (u >= 1) { g.out = undefined; this.douse(i) } }
       s.z = l.y + g.top; s.w = waiting ? 2 : g.heat
     })
-    const all: { x: number; y: number; z: number; r: number; d: number }[] = []
-    const add = (p: V3, r: number, past: number): void => { if (past > 0) all.push({ x: p[0], y: p[1], z: p[2], r: r * Math.min(1, 0.4 + past * 0.12), d: Math.hypot(p[0] - focus.x, (p[1] - focus.y) * 1.2, p[2] - focus.z) }) }
-    const at = this.island.strip.lotAt(this.body.x).i
+    const all: { x: number; y: number; z: number; r: number; d: number; only?: [number, number] }[] = []
+    const add = (p: V3, r: number, past: number, only?: [number, number]): void => { if (past > 0) all.push({ only, x: p[0], y: p[1], z: p[2], r: r * Math.min(1, 0.4 + past * 0.12), d: Math.hypot(p[0] - focus.x, (p[1] - focus.y) * 1.2, p[2] - focus.z) }) }
+    const at = this.island.strip.lotAt(this.body.x).i, wide = this.paint ? 1 : REACH
     for (let i = Math.max(0, at - 3); i <= Math.min(this.places.length - 1, at + 3); i++) {
-      const p = this.places[i]; if (p) for (const l of p.notes.lamps) add(l.p, l.r * REACH, this.past(l.zone, l.p))
-      for (const a of this.answers.get(i) ?? []) if (a) for (const l of a.lamps) add(l.p, l.r * REACH, a.since * 6)
+      const p = this.places[i]; if (p) for (const l of p.notes.lamps) add(l.p, l.r * wide, this.past(l.zone, l.p), l.only)
+      for (const a of this.answers.get(i) ?? []) if (a) for (const l of a.lamps) add(l.p, l.r * wide, a.since * 6)
     }
+    if (this.paint) for (const l of all) l.d -= l.r // a big lamp counts from further away
     all.sort((a, b) => a.d - b.d)
-    const n = Math.min(all.length, LEVELS[ink.level]!.lamps, LAMPS)
-    for (let k = 0; k < n; k++) { const l = all[k]!; ink.lamps[k]!.set(l.x, l.y, l.z, l.r) }
+    const n = Math.min(all.length, LEVELS[ink.level]!.lamps, LAMPS), cut = all[n]?.d ?? 1e9 // the last ones that still fit fade out before they drop out, so none ever pops
+    for (let k = 0; k < n; k++) { const l = all[k]!; ink.lamps[k]!.set(l.x, l.y, l.z, this.paint ? l.r * Ink.breath(l.x * 3.1 + l.y * 1.7, now) * Math.min(1, 0.05 + (cut - l.d) * 0.4) : l.r); ink.only[k]!.set(l.only?.[0] ?? -1e5, l.only?.[1] ?? 1e5) }
     ink.shared.uLampN!.value = n
   }
   /** The same sum the shader does: metres since the light went by. */
@@ -521,12 +540,12 @@ export class World {
     this.view.setFromProjectionMatrix(this.lens.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
     for (const p of this.places) {
       if (!p) continue
-      const l = this.lot(p.i), far = Math.hypot(l.x - cam.position.x, l.y - cam.position.y, l.z - cam.position.z), box = p.body?.geometry.boundingBox
-      p.group.visible = !!box && this.view.intersectsBox(box); if (!p.group.visible) continue
+      const l = this.lot(p.i), far = Math.hypot(l.x - cam.position.x, l.y - cam.position.y, l.z - cam.position.z), seen = p.parts.some(m => this.view.intersectsBox(m.geometry.boundingBox!))
+      p.group.visible = seen; if (!seen) continue
       // faces smaller than a pixel or so are left out
-      const ppm = tall / (2 * tan * Math.max(1, far - 6)), cuts = p.body!.geometry.userData.cuts as number[]
+      const ppm = tall / (2 * tan * Math.max(1, far - 6))
       let k = SIZES.length; while (k > 0 && SIZES[k - 1]! * ppm * ppm < 2) k--
-      p.body!.geometry.setDrawRange(0, cuts[k]!)
+      for (const m of p.parts) m.geometry.setDrawRange(0, (m.geometry.userData.cuts as number[])[k]!)
       const lit = this.glows[p.i]!, t = lit.level ? this.clock - Math.max(lit.at, 0) : 0
       for (const m of p.movers) { const on = this.past(p.i, [m.group.position.x, m.group.position.y, m.group.position.z]) > 0; m.update(on ? Math.max(0.001, lit.at < 0 ? this.clock + 10 : t) : 0) }
       if (p.owner) this.keeper(p, lit.level, at)

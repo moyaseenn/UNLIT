@@ -1,6 +1,6 @@
 # What Mo asked for, word for word
 
-**The newest order is number 13, at the very bottom (Monday, December 21, 2026, about 9:45 PM). It beats the older orders of work. Everything else in the master prompt still counts.**
+**The newest order is number 14, at the very bottom (Monday, December 21, 2026, about 9:55 PM): the whole game finished tonight, by 1 AM. It beats everything before it.**
 
 ## Monday, December 21, 2026, about 4 PM
 
@@ -203,3 +203,37 @@ And fourth, once those three floors play, keep going by yourself while the rest 
 Keep the team small, with one maker and one checker for each job and no more big rounds of judges. We've already used about half of the week, and it doesn't reset until Sunday at 11 AM. Make things real 3D where that looks better, like the sky, the moon and the moths, but stay in our own engine and don't move the game to Blender. Put two honest percents at the top of the shared note, one for the Quay and one for the whole game, and only count what works in the real game. Send me a picture or a clip every time something new works. You have full freedom on how you do all of it, and don't wait for me.
 
 *(The folder Mo names is copied to `docs/pictures/alive`, start with `read-me-first.md`. It's ignored by git, like the other pictures.)*
+
+## 14. Mo, Monday December 21, 2026, about 9:55 PM (word for word): finished tonight, by 1 AM. This beats everything else
+
+Stop the big plan. We've done enough, and I want this game finished tonight. It's about 10 PM now, so you have until 1 AM. This beats everything else I've sent you.
+
+Finished means me and my sister can open it and play all of it, from the title to the last house. It doesn't have to be perfect. It has to work, look good and be fun.
+
+So use what you already have. 132 houses already have their lessons, the doors on Saltwick already open in the real game, and the new paint is in. Don't rewrite them, don't start anything new, and don't do any more rounds with judges. The houses keep their shapes and get the new paint. The Radio Tower goes in the way it is right now.
+
+Work on all of this at the same time, not one after another.
+
+First, by 10:45, Saltwick plays from the first door to the last one, and it saves when I close it. Tell me how to open it right then.
+
+Second, by 11:30, a ferry takes me to the other islands, and all 132 houses play. Put the Great Moths in too. You already wrote 21 of them, and you have more than 6,000 puzzles sitting there, so just use those.
+
+Third, by midnight, everything has the same look, so the people, the animals, the water, the sky and the moon too. Put a real shadow under everybody, let one wind move the smoke and the cloth, and put in the best gull, cat and two players you have by then. Still look things up first, but take five minutes for it, not an hour.
+
+Fourth, by 12:30, my sister can join from her laptop with the code words you already built, and we can see each other and light up the town together.
+
+And fifth, 34 houses don't have a lesson yet. That's all 24 on Cogwick, 6 on Deepwick and 4 on Saltwick. Write those the same quick way you wrote the others today. Whatever doesn't work by 12:30 gets a closed door and a sign.
+
+Use up to ten helpers, each one with their own files. We have half of the week's usage left, and this only has to last three hours. If something takes longer than 20 minutes, do it the simple way or leave it out. No dead buttons, so if something doesn't work, it comes out.
+
+Keep the last half hour just for checking. A script plays every single house to the end, and somebody who didn't make it plays from the title on. Nobody gets stuck, nothing covers the code, nothing crashes, and it saves.
+
+At 1 AM, give me one file I can double-click, tell me how my sister opens it, and give me a short list of what you left out. Don't ask me anything, just decide. And send me a picture every half hour.
+
+## 15. Mo, Monday December 21, 2026, about 10:02 PM (word for word): a check every 15 minutes until 1 AM
+
+Quick rule until 1 AM. Every 15 minutes, go through every helper one by one. Are they doing exactly the job I asked for, is it in the real game and not in a test copy, and will it be done on time? Open the real game yourself and look, don't just believe what they tell you.
+
+If somebody's late, stuck or doing something I didn't ask for, stop them right there and take the simple way or leave it out. Nobody starts anything new, and nobody waits on anybody else. When somebody finishes early, they help with whatever's the furthest behind.
+
+1 AM still counts. After every check, send me one line with what's done, what's late and what you cut.

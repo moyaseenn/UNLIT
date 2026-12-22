@@ -1,0 +1,822 @@
+@@ 66-heap
+: Add a number at the end. It climbs as long as it is smaller than its parent.
+< heap = [2, 7, 5, 8]\nnew = 3 || heap = []\nnew = 4 || heap = [1, 2, 3]\nnew = 9 || heap = [5, 6, 7, 8]\nnew = 1
+heap.append(new)
+i = len(heap) - 1
+while i > 0 and heap[i] < heap[(i - 1) // 2]:
+    p = (i - 1) // 2
+    heap[i], heap[p] = heap[p], heap[i]
+    i = p
+print(heap)
+= 3 changes places with its parent 7. The next parent is 2, and 2 is smaller.
+? [2, 3, 7, 5, 8] :: Only the 3 and the 7 change places. The others stay.
+? [3, 2, 5, 8, 7] :: 3 is not smaller than 2, so it stops below the top.
+_4 (i - 1) // 2 : i // 2 ; i - 1 ; (i - 2) // 2
+_6 i = p : i = 0 ; i -= 1 ; p = i
+~6 i = 0 :: :: early: After one swap it stops climbing.
+~3 while i > 0: :: :: logic: It climbs to the top, whatever its parents are.
+& print(p)
+
+: Print the place of the parent and the places of the two children.
+< i = 4 || i = 1 || i = 9
+parent = (i - 1) // 2
+left = 2 * i + 1
+right = left + 1
+print("PARENT", parent)
+print("CHILDREN", left, right)
+= 3 // 2 is 1, and 2 times 4 plus 1 is 9.
+? PARENT 2\nCHILDREN 8 9 :: Places start at 0, so everything is shifted by one.
+? PARENT 1\nCHILDREN 9 11 :: The two children sit right next to each other.
+_1 (i - 1) // 2 : i // 2 ; i - 1 ; (i - 2) // 2
+_2 2 * i + 1 : 2 * i ; i + 1 ; 2 * (i + 1)
+~1 parent = i // 2 :: :: edge: For place 4 that gives 2, but place 4 hangs under place 1.
+~2 left = 2 * i :: :: count: From the top, place 0, that leads right back to 0.
+& print(i)
+
+: `ok` checks that no number is smaller than its parent.
+> ok([1, 4, 2, 5]) || ok([3, 1]) || ok([]) || ok([1, 5, 2, 4])
+def ok(heap):
+    for i in range(1, len(heap)):
+        parent = (i - 1) // 2
+        if heap[i] < heap[parent]:
+            return False
+    return True
+= 4 and 2 hang under the 1, and 5 hangs under the 4.
+? False :: The 2 comes after the 4, but it hangs under the 1.
+? None :: When nothing is wrong, line 6 still gives an answer.
+_3 (i - 1) // 2 : i - 1 ; i // 2 ; (i + 1) // 2
+_4 heap[i] < heap[parent] : heap[i] > heap[parent] ; heap[i] < parent ; i < parent
+~3 parent = i - 1 :: :: pick: That is the one before in the row, not the parent.
+~4 if heap[i] > heap[parent]: :: :: sign: A child is allowed to be bigger. Only a smaller one is wrong.
+& print(parent)
+
+: Print the place of the smaller child of `i`, or `NONE` when there is no child.
+< h = [7, 3, 2, 8]\ni = 0 || h = [7, 3, 2, 8]\ni = 1 || h = [1, 5, 2]\ni = 1 || h = [9, 3, 5]\ni = 0
+left = 2 * i + 1
+right = left + 1
+if left >= len(h):
+    print("NONE")
+elif right < len(h) and h[right] < h[left]:
+    print(right)
+else:
+    print(left)
+= The children are 3 and 2. The 2 is at place 2.
+? 1 :: Place 1 holds the 3, and the other child is smaller.
+? NONE :: Place 0 has two children, at places 1 and 2.
+_3 left >= len(h) : left > len(h) ; right >= len(h) ; h[left] == 0
+_5 h[right] < h[left] : h[right] > h[left] ; right < left ; h[right] < h[i]
+~5 elif h[right] < h[left]: :: :: edge: It looks for a right child that may not be there.
+~3 if left > len(h): :: :: edge: Place `len(h)` is already outside, so `>` is one too late.
+& print(i)
+
+: Take the smallest off the top. The last number moves up into its place.
+< heap = [1, 4, 2, 9, 6] || heap = [3] || heap = [2, 5]
+first = heap[0]
+last = heap.pop()
+if heap:
+    heap[0] = last
+print("OUT", first)
+print("HEAP", heap)
+= 1 goes out and 6 takes its place. Letting it sink down is the next job.
+? OUT 1\nHEAP [4, 2, 9, 6] :: Nothing slides along. Only the last one moves.
+? OUT 6\nHEAP [1, 4, 2, 9] :: `first` is the top, and that is the 1.
+_4 heap[0] = last : last = heap[0] ; heap[0] = first ; heap.append(last)
+_2 heap.pop() : heap.pop(0) ; heap[-1] ; heap[0]
+~2 last = heap.pop(0) :: :: pick: That takes the top off and then puts it back over the next one.
+~4 heap[0] = first :: :: pick: The smallest goes right back to the top.
+& print(last)
+
+! no order
+i = 10
+while i > 0:
+    i = (i - 1) // 2
+    print("PARENT", i)
+print(2 * 1 + 1, 2 * 1 + 2)
+= 9 // 2 is 4, then 3 // 2 is 1, and then it is at the top.
+? PARENT 5\nPARENT 2\nPARENT 0\n3 4 :: One is taken away before the halving.
+? PARENT 4\nPARENT 1\n3 4 :: At 1 the loop runs once more and gets to the top.
+
+@@ 66-priority
+: Print the jobs in order of their number, the smallest first.
+< jobs = [(3, "mop"), (1, "fire"), (2, "leak")] || jobs = [(5, "a")] || jobs = [(2, "x"), (1, "y"), (3, "z")]
+import heapq
+heapq.heapify(jobs)
+while jobs:
+    rank, name = heapq.heappop(jobs)
+    print(rank, name)
+print("CALM")
+= `heappop` always hands out the smallest, whatever the order was.
+? 3 mop\n1 fire\n2 leak\nCALM :: That is the order of the list. The heap goes by the number.
+? 3 mop\n2 leak\n1 fire\nCALM :: The smallest number is the most urgent one here.
+_4 heapq.heappop(jobs) : jobs.pop() ; jobs.pop(0) ; heapq.heappush(jobs)
+_2 heapq.heapify(jobs) : heapq.heappop(jobs) ; heapify(jobs) ; jobs.heapify()
+~4 rank, name = jobs.pop() :: :: pick: That takes the last one of the list, not the smallest.
+~2 jobs = heapq.heapify(jobs) :: :: pick: `heapify` changes the list itself and gives back nothing.
+& print(jobs)
+
+: Smaller ranks go first. On a tie, whoever came first goes first.
+< line = [(2, "Zoe"), (1, "Al"), (2, "Bo")] || line = [(1, "B"), (1, "A")] || line = [(3, "X")]
+import heapq
+heap = []
+for i, who in enumerate(line):
+    rank, name = who
+    heapq.heappush(heap, (rank, i, name))
+while heap:
+    print(heapq.heappop(heap)[2])
+= Al has rank 1. Zoe and Bo tie, and Zoe has the smaller `i`.
+? Al\nBo\nZoe :: The names never get to decide, because `i` comes before them.
+? Zoe\nAl\nBo :: The heap goes by rank first, and 1 is less than 2.
+_5 (rank, i, name) : (rank, name, i) ; (i, rank, name) ; (name, rank, i)
+_7 [2] : [0] ; [1] ; [3]
+~5 heapq.heappush(heap, (i, rank, name)) :: :: swap: Now the arrival counts first, so the ranks never matter.
+~3 for i, who in enumerate(line[::-1]): :: :: swap: It counts from the back, so the last to come wins a tie.
+& print(line)
+
+: `cheapest` gives back the `k` lowest prices, the lowest first.
+> cheapest([8, 3, 5, 1], 2) || cheapest([], 2) || cheapest([4], 3)
+import heapq
+def cheapest(prices, k):
+    heap = list(prices)
+    heapq.heapify(heap)
+    out = []
+    while heap and len(out) < k:
+        out.append(heapq.heappop(heap))
+    return out
+= 1 comes out first, then 3. After two the loop stops.
+? [8, 3] :: `heappop` hands out the smallest, not the first in the list.
+? [1, 3, 5, 8] :: `len(out) < k` stops the loop after two.
+_6 len(out) < k : len(out) <= k ; len(heap) < k ; k > 0
+_7 heapq.heappop(heap) : heap.pop() ; heap[0] ; prices.pop()
+~6 while len(out) < k: :: :: edge: With fewer prices than `k` it takes from an empty heap.
+~7 out.append(heap.pop()) :: :: pick: That takes the last one of the list, not the smallest.
+& print(k)
+
+! no order
+import heapq
+heap = [4, 9, 6]
+heapq.heappush(heap, 5)
+print(heap[0], len(heap))
+heapq.heappush(heap, 1)
+print(heap[0], len(heap))
+= The smallest always sits at place 0. The 5 does not get there, the 1 does.
+? 5 4\n1 5 :: 5 is not less than 4, so the 4 stays on top.
+? 4 4\n4 5 :: 1 is smaller than all the others, so it climbs to the top.
+
+: Keep the two best jumps. When there are three, the smallest falls out.
+< jumps = [5, 9, 2, 7] || jumps = [4] || jumps = []
+import heapq
+best = []
+for jump in jumps:
+    heapq.heappush(best, jump)
+    if len(best) > 2:
+        heapq.heappop(best)
+print(sorted(best))
+= 2 falls out at once, and 5 falls out when 7 comes.
+? [2, 5] :: `heappop` throws out the smallest, so the big ones stay.
+? [5, 9] :: 7 is more than 5, so the 5 has to go.
+_6 heapq.heappop(best) : best.pop() ; best.pop(0) ; heapq.heappop(jump)
+_5 len(best) > 2 : len(best) >= 2 ; best > 2 ; len(jumps) > 2
+~5 if len(best) >= 2: :: :: edge: Two may stay. `>=` throws one out too early.
+~6 best.pop() :: :: pick: That throws out the last one in the list, whatever its size.
+& print(score)
+
+! no order
+import heapq
+q = []
+for p in [(2, "Wim"), (1, "Zoe"), (2, "Ada")]:
+    heapq.heappush(q, p)
+print(heapq.heappop(q)[1])
+print(heapq.heappop(q)[1])
+= 1 is the smallest number. When both numbers are 2, the names decide.
+? Zoe\nWim :: Nothing says who came first, so the names decide, and `Ada` is less.
+? Wim\nZoe :: The heap goes by the number first.
+
+@@ 66-graphs
+: Every tunnel works both ways. Print the neighbors of every cave.
+< links = [[0, 1], [1, 2]] || links = [] || links = [[2, 0]]
+rows = [[] for i in range(3)]
+for a, b in links:
+    rows[a].append(b)
+    rows[b].append(a)
+for i, row in enumerate(rows):
+    print(i, row)
+= Cave 1 is part of both tunnels, so it has two neighbors.
+? 0 [1]\n1 [2]\n2 [] :: Line 4 adds the way back as well.
+? 0 [0, 1]\n1 [1, 2]\n2 [] :: Each tunnel puts one cave into the row of the other.
+_4 rows[b].append(a) : rows[a].append(a) ; rows[b].append(b) ; rows.append(a)
+_1 [[] for i in range(3)] : [[]] * 3 ; [] ; [0 for i in range(3)]
+~1 rows = [[]] * 3 :: :: pick: That is one row under three numbers, so all caves share it.
+~4 rows[a].append(b) :: :: pick: The way there is added twice and the way back never.
+& print(links)
+
+: `into` counts how many one-way tunnels lead to the cave.
+> into([[1, 2], [2], []], 2) || into([[], []], 0) || into([[0], [0]], 0)
+def into(rows, cave):
+    count = 0
+    for row in rows:
+        if cave in row:
+            count += 1
+    return count
+= Cave 0 and cave 1 both have a 2 in their row.
+? 0 :: Row 2 says where cave 2 leads. This counts who leads to it.
+? 1 :: Two rows hold a 2, the first and the second.
+_4 cave in row : row in cave ; cave == row ; cave in rows
+_5 count += 1 : count = 1 ; count += cave ; count += len(row)
+~4 if cave in rows[cave]: :: :: pick: It looks into the cave's own row every time.
+~6 > :: :: early: The `return` is inside the loop, so only the first row is looked at.
+& print(row)
+
+: A 1 in the grid means a tunnel. Print where every cave leads.
+< grid = [[0, 1, 1], [0, 0, 1], [0, 0, 0]] || grid = [[0]] || grid = [[0, 1], [1, 0]]
+for a, row in enumerate(grid):
+    out = []
+    for b, flag in enumerate(row):
+        if flag == 1:
+            out.append(b)
+    print(a, out)
+= Row 0 has a 1 at places 1 and 2, so cave 0 leads to those.
+? 0 [1, 1]\n1 [1]\n2 [] :: Line 5 saves the place of the 1, not the 1 itself.
+? 0 []\n1 [0]\n2 [0, 1] :: A row says where a cave leads, not who leads to it.
+_5 out.append(b) : out.append(flag) ; out.append(a) ; out = b
+_3 enumerate(row) : enumerate(grid) ; row ; enumerate(a)
+~5 out.append(flag) :: :: pick: The list fills with ones instead of cave numbers.
+~6 > :: :: nest: The `print` is inside the inner loop, so it shows rows that are not finished.
+& print(b, flag)
+
+: On a two-way map every tunnel is in both rows. `two_way` checks that.
+> two_way([[1], [0]]) || two_way([[1], []]) || two_way([[], []]) || two_way([[], [0]])
+def two_way(rows):
+    for a, row in enumerate(rows):
+        for b in row:
+            if a not in rows[b]:
+                return False
+    return True
+= 0 leads to 1, and 1 leads back to 0.
+? False :: Both caves have the other one in their row.
+? None :: When nothing is missing, line 6 gives an answer.
+_4 a not in rows[b] : a in rows[b] ; b not in rows[a] ; a not in row
+_6 True : False ; None ; rows
+~4 if b not in rows[a]: :: :: swap: That asks what the loop knows already, so nothing is ever missing.
+~6 > :: :: early: One step in, it says yes after the first row.
+& print(row)
+
+! no order
+rows = [[1, 2], [0], [0], []]
+print(rows[0][1])
+print(len(rows[3]))
+print(sum([len(row) for row in rows]) // 2)
+= Cave 0 leads to 1 and 2. Every two-way tunnel is in two rows.
+? 1\n0\n2 :: `rows[0]` is `[1, 2]`, and place 1 of that is the 2.
+? 2\n0\n4 :: `// 2` makes up for each tunnel being in two rows.
+
+: Print the cave with the most tunnels. On a tie the lower number wins.
+< rows = [[1], [0, 2, 3], [1], [1]] || rows = [[1], [0]] || rows = [[]]
+top = 0
+for i in range(len(rows)):
+    if len(rows[i]) > len(rows[top]):
+        top = i
+print("HUB", top, "WITH", len(rows[top]))
+= Cave 1 has three tunnels. The others have one each.
+? HUB 3 WITH 1 :: It prints the cave first and then how many tunnels it has.
+? HUB 0 WITH 1 :: Cave 1 has more tunnels than cave 0.
+_3 len(rows[i]) > len(rows[top]) : len(rows[i]) >= len(rows[top]) ; rows[i] > rows[top] ; i > top
+_4 top = i : i = top ; top = rows[i] ; top = 0
+~3 if len(rows[i]) >= len(rows[top]): :: :: edge: On a tie `>=` lets a later cave take over.
+~4 top = len(rows[i]) :: :: pick: That saves how many tunnels there are, not which cave it is.
+& print(i)
+
+@@ 66-network
+: Every ride is a one-way road with a cost. Print where each stop leads.
+< rides = [("A", "B", 4), ("A", "C", 2)] || rides = [] || rides = [("C", "A", 1), ("B", "A", 9)]
+roads = {"A": {}, "B": {}, "C": {}}
+for start, end, cost in rides:
+    roads[start][end] = cost
+for stop in roads:
+    print(stop, roads[stop])
+= Both roads start at `A`. A road there is no road back.
+? A {'B': 4, 'C': 2}\nB {'A': 4}\nC {'A': 2} :: Nothing here adds the way back.
+? A {'C': 2}\nB {}\nC {} :: `B` and `C` are two keys, so both roads are kept.
+_3 roads[start][end] = cost : roads[start] = end ; roads[end][start] = cost ; roads[start] = {end: cost}
+_5 roads[stop] : stop ; roads ; rides[stop]
+~3 roads[end][start] = cost :: :: swap: All roads point the wrong way.
+~3 roads[start] = {end: cost} :: :: start: The second road from `A` throws out the first one.
+& print(roads)
+
+: Make every stop only once, the first time somebody names it.
+< links = [("A", "B"), ("B", "C")] || links = [("A", "A")] || links = []
+stops = {}
+for start, end in links:
+    for name in [start, end]:
+        if name not in stops:
+            stops[name] = []
+    stops[start].append(end)
+print(stops)
+= `B` is there already when the second link comes. Now it gets a road too.
+? {'A': ['B'], 'B': ['C']} :: Line 5 makes a stop for `C` too, even with no road from it.
+? {'A': ['B'], 'B': [], 'C': ['B']} :: The second link leads from `B` to `C`, not back.
+_4 name not in stops : name in stops ; stops not in name ; start not in stops
+_6 stops[start].append(end) : stops[end].append(start) ; stops[start] = end ; stops.append(end)
+~5 stops = {name: []} :: :: start: All the other stops are thrown away.
+~4 if name in stops: :: :: logic: At first no stop is there, so none is ever made.
+& print(name)
+
+: `cheapest` gives back the neighbor with the lowest fee.
+> cheapest({"B": 4, "C": 2, "D": 7}) || cheapest({"X": 1}) || cheapest({})
+def cheapest(fees):
+    best = None
+    for name in fees:
+        if best is None:
+            best = name
+        elif fees[name] < fees[best]:
+            best = name
+    return best
+= `C` costs 2, less than the 4 for `B`.
+? 2 :: The function gives back the name, not the fee.
+? B :: `B` is taken first, but `C` is cheaper.
+_6 fees[name] < fees[best] : fees[name] > fees[best] ; name < best ; fees[name] < best
+_4 best is None : best is not None ; name is None ; best == 0
+~6 elif fees[name] > fees[best]: :: :: sign: `>` finds the most expensive neighbor.
+~7 best = fees[name] :: :: pick: Now `best` holds a fee, and no neighbor has that name.
+& print(best)
+
+! no order
+class Pier:
+    pass
+a = Pier()
+b = Pier()
+fee = {a: 3}
+c = a
+fee[c] = 8
+print(fee[a], b in fee, len(fee))
+= `c` and `a` are the same pier, so the 3 is replaced.
+? 3 False 2 :: `c` is a second name for `a`, not a second pier.
+? 8 True 1 :: `b` is another pier, and nobody gave it a fee.
+
+: Add up what the whole route costs, from stop to stop.
+< route = ["A", "B", "C"] || route = ["A"] || route = ["B", "C"]
+cost = {"A": {"B": 4}, "B": {"C": 3}}
+total = 0
+for i in range(len(route) - 1):
+    here = route[i]
+    there = route[i + 1]
+    total += cost[here][there]
+print("TOTAL", total)
+= 4 from `A` to `B` and 3 from `B` to `C`.
+? TOTAL 4 :: There are two steps, one for each pair of stops.
+? TOTAL 3 :: `+=` keeps the 4 from the first step.
+_3 len(route) - 1 : len(route) ; 1 ; len(cost) - 1
+_5 route[i + 1] : route[i] ; route[i - 1] ; route[-1]
+~3 for i in range(len(route)): :: :: edge: The last stop has no next one, so the program stops there.
+~6 total = cost[here][there] :: :: start: Only the last road counts.
+& print(there)
+
+: `came` says which stop comes before each stop. Print the route from the start on.
+< came = {"C": "B", "B": "A"}\ngoal = "C" || came = {}\ngoal = "A" || came = {"Z": "Y"}\ngoal = "Z"
+route = [goal]
+while route[-1] in came:
+    route.append(came[route[-1]])
+print("BACK", route)
+print("THERE", route[::-1])
+= It walks back from `C` to `A`. Line 5 turns that around.
+? BACK ['A', 'B', 'C']\nTHERE ['C', 'B', 'A'] :: It starts at the goal, so the way back begins with `C`.
+? BACK ['C', 'B']\nTHERE ['B', 'C'] :: `B` has a stop before it too, so it goes on to `A`.
+_2 route[-1] in came : goal in came ; route[0] in came ; came in route
+_3 came[route[-1]] : came ; came[route[-2]] ; came[came]
+~5 print("THERE", route) :: :: swap: Nobody turns it around, so it still runs from the goal to the start.
+~2 while goal in came: :: :: pick: `goal` never changes, so it does not notice when the start is reached.
+& print(came)
+
+@@ 66-bfs
+: Print the caves in the order the news reaches them, starting in cave 0.
+< caves = [[2, 1], [3], [3], []] || caves = [[]] || caves = [[1], [0], [0]]
+from collections import deque
+q = deque([0])
+seen = {0}
+while q:
+    u = q.popleft()
+    print(u)
+    for v in caves[u]:
+        if v not in seen:
+            seen.add(v)
+            q.append(v)
+= Cave 0 tells 2 and 1. Their own neighbors come only after both.
+? 0\n2\n3\n1 :: 3 goes to the back of the line, behind the 1.
+? 0\n1\n2\n3 :: The row of cave 0 has the 2 first.
+_5 q.popleft() : q.pop() ; q ; q.append()
+_8 v not in seen : v in seen ; u not in seen ; seen not in v
+~5 u = q.pop() :: :: pick: That takes the newest cave, so it runs down one way before the others.
+~10 q.appendleft(v) :: :: pick: New caves jump the line, so a far one can come before a near one.
+
+: Count the hops from cave 0 to every cave. -1 means that there is no way.
+< caves = [[1, 2], [3], [], [], []] || caves = [[2], [], [1]] || caves = [[]]
+from collections import deque
+hops = [-1] * len(caves)
+hops[0] = 0
+q = deque([0])
+while q:
+    u = q.popleft()
+    for v in caves[u]:
+        if hops[v] == -1:
+            hops[v] = hops[u] + 1
+            q.append(v)
+print(hops)
+= 1 and 2 are one hop away, 3 is two, and no tunnel leads to 4.
+? [0, 1, 1, 1, -1] :: 3 is reached through 1, so it is one hop further.
+? [0, 1, 2, 3, -1] :: It counts the hops, not the order of arrival.
+_8 hops[v] == -1 : hops[u] == -1 ; hops[v] != -1 ; v == -1
+_9 hops[u] + 1 : hops[v] + 1 ; u + 1 ; 1
+~9 hops[v] = 1 :: :: sign: Every cave says 1, however far away it is.
+~3 hops[0] = 1 :: :: count: The start is no hop away from itself.
+
+: Every cave gets in line once, however often it is found.
+< found = [4, 2, 4, 0] || found = [] || found = [1]
+from collections import deque
+line = deque([0])
+seen = {0}
+for cave in found:
+    if cave not in seen:
+        seen.add(cave)
+        line.append(cave)
+print(list(line))
+= 4 is found twice, and 0 is in line from the start.
+? [0, 4, 2, 4, 0] :: `seen` keeps a cave from getting in line twice.
+? [4, 2, 0] :: 0 is in the line before the loop starts.
+_5 cave not in seen : cave in seen ; cave not in found ; seen not in cave
+_6 seen.add(cave) : seen.append(cave) ; seen = cave ; line.add(cave)
+~7 line.appendleft(cave) :: :: pick: New caves go in at the front and jump the line.
+~5 if cave not in found: :: :: pick: Every cave is in `found`, so none gets in line.
+& print(cave)
+
+: The news jumps from this wave to all new neighbors. Print the next wave.
+< caves = [[1, 2], [3], [3], []]\nwave = [1, 2]\nseen = {0, 1, 2} || caves = [[1], [0]]\nwave = [1]\nseen = {0, 1} || caves = [[1, 2], [], []]\nwave = [0]\nseen = {0}
+fresh = []
+for u in wave:
+    for v in caves[u]:
+        if v not in seen:
+            seen.add(v)
+            fresh.append(v)
+print("NEXT", fresh)
+= Both 1 and 2 lead to 3, but it is new only once.
+? NEXT [3, 3] :: Line 5 marks it the first time, so the second time it is skipped.
+? NEXT [1, 2, 3] :: 1 and 2 have the news already.
+_3 caves[u] : caves ; wave ; caves[0]
+_4 v not in seen : v in seen ; u not in seen ; v not in wave
+~4 if u not in seen: :: :: pick: `u` is where the news comes from, and that one is always in `seen`.
+~5 seen.add(u) :: :: pick: The wrong cave is marked, so 3 is found twice.
+& print(u)
+
+: Several caves start at once. Give every start 0 hops and name it only once.
+< starts = [2, 0, 2] || starts = [1] || starts = []
+hops = [-1] * 4
+for start in starts:
+    if hops[start] == -1:
+        hops[start] = 0
+        print("START", start)
+print(hops)
+= 2 is marked in its first turn, so its second turn does nothing.
+? START 2\nSTART 0\nSTART 2\n[0, -1, 0, -1] :: The second time `hops[2]` is 0, not -1.
+? START 2\nSTART 0\n[0, 0, 0, 0] :: Only the two starts are set. The others are not reached yet.
+_3 hops[start] == -1 : hops[start] == 0 ; start == -1 ; hops == -1
+_4 hops[start] = 0 : hops[start] = 1 ; hops = 0 ; start = 0
+~4 hops[start] = start :: :: pick: That writes the number of the cave, not how far away it is.
+~3 if hops[start] == 0: :: :: pick: At first nothing is 0, so no start is ever marked.
+& print(starts)
+
+: `hops` says how far each cave is, or -1. Print how many are reached, and the farthest.
+< hops = [0, 2, -1, 1] || hops = [0] || hops = [-1, 0, 1]
+reached = 0
+far = 0
+for h in hops:
+    if h != -1:
+        reached += 1
+        far = max(far, h)
+print("REACHED", reached)
+print("FARTHEST", far)
+= Three caves have a real number, and the largest is 2.
+? REACHED 4\nFARTHEST 2 :: -1 means that nobody got there.
+? REACHED 3\nFARTHEST 1 :: `max` keeps the 2 when the 1 comes later.
+_4 h != -1 : h == -1 ; h > 0 ; hops != -1
+_6 max(far, h) : h ; far + h ; min(far, h)
+~4 if h > 0: :: :: edge: The start is 0 hops away, and it counts as reached too.
+~6 far = h :: :: start: The last cave decides, even when an earlier one is farther.
+& print(h)
+
+@@ 66-dfs
+: Follow one way to its end before trying the next. Print every cave once.
+< caves = [[1, 2], [3], [3], []] || caves = [[]] || caves = [[1], [0]]
+seen = set()
+def go(u):
+    if u in seen:
+        return
+    seen.add(u)
+    print(u)
+    for v in caves[u]:
+        go(v)
+go(0)
+= From 1 it goes on to 3 before it comes back for 2.
+? 0\n1\n2\n3 :: That is how waves spread. This walk goes deep first.
+? 0\n1\n3\n2\n3 :: 3 is in `seen` when it is reached for the second time.
+_3 u in seen : u not in seen ; u == 0 ; seen == u
+_8 go(v) : go(u) ; print(v) ; go(caves)
+~3 if u not in seen: :: :: logic: It turns back at every new cave, so it never gets started.
+~8 go(u) :: :: pick: It calls itself with the same cave again and turns back at once.
+
+: Count the groups of caves that hang together.
+< links = [[1], [0], []] || links = [[], []] || links = [[1], [0, 2], [1]]
+seen = set()
+def mark(u):
+    if u not in seen:
+        seen.add(u)
+        for v in links[u]:
+            mark(v)
+groups = 0
+for u in range(len(links)):
+    if u not in seen:
+        mark(u)
+        groups += 1
+print("GROUPS", groups)
+= 0 and 1 belong together. 2 stands alone.
+? GROUPS 3 :: 1 is marked together with 0, so it starts no new group.
+? GROUPS 1 :: Nothing leads to 2, so it is a group of its own.
+_9 u not in seen : u in seen ; True ; links[u]
+_6 mark(v) : mark(u) ; seen.add(v) ; print(v)
+~6 seen.add(v) :: :: pick: It marks the neighbors, but not the neighbors of those.
+~11 groups = 1 :: :: start: The count never gets past 1.
+
+! no order
+: The newest cave on the stack is visited next. Print the order.
+< caves = [[1, 2], [3], [3], []] || caves = [[]] || caves = [[1], [0]]
+stack = [0]
+seen = set()
+while stack:
+    u = stack.pop()
+    if u not in seen:
+        seen.add(u)
+        print("VISIT", u)
+        for v in caves[u]:
+            stack.append(v)
+= 1 and 2 go on the stack, and `pop` takes the 2 because it is on top.
+? VISIT 0\nVISIT 1\nVISIT 2\nVISIT 3 :: `pop` takes from the end, and the 2 is there.
+? VISIT 0\nVISIT 1\nVISIT 3\nVISIT 2 :: 1 goes on the stack first, so it waits below the 2.
+_4 stack.pop() : stack.pop(0) ; seen.pop() ; caves.pop()
+_5 u not in seen : u in seen ; seen not in u ; u > 0
+~4 u = stack.pop(0) :: :: pick: That takes the oldest cave, so it goes in waves.
+~9 stack.append(u) :: :: pick: The cave puts itself on the stack again, not its neighbors.
+
+: `way` says whether a cave leads to the goal in the end. No tunnel leads back.
+> way([[1, 2], [], [3], []], 0, 3) || way([[1], []], 1, 0) || way([[]], 0, 0)
+def way(caves, u, goal):
+    if u == goal:
+        return True
+    for v in caves[u]:
+        if way(caves, v, goal):
+            return True
+    return False
+= The way through 1 is a dead end. The way through 2 gets there.
+? False :: 1 is a dead end, but the loop goes on with 2.
+? 3 :: The function answers yes or no, not with the cave.
+_5 way(caves, v, goal) : v == goal ; way(caves, goal, v) ; way(caves, u, v)
+_2 u == goal : u != goal ; u in caves ; goal == 0
+~7 > :: :: early: One step in, it gives up after the first dead end.
+~5 if v == goal: :: :: pick: That only looks one step ahead.
+& print(u)
+
+! no order
+caves = [[1], [2], []]
+def go(u):
+    print("IN", u)
+    for v in caves[u]:
+        go(v)
+    print("OUT", u)
+go(0)
+= Each cave is left only after everything behind it is done.
+? IN 0\nOUT 0\nIN 1\nOUT 1\nIN 2\nOUT 2 :: The call in the loop has to finish before `OUT` is printed.
+? IN 0\nIN 1\nIN 2\nOUT 0\nOUT 1\nOUT 2 :: The last one in is the first one out.
+
+: `size` counts a room and all the rooms that hang below it.
+> size([[1, 2], [3], [], []], 0) || size([[]], 0) || size([[1, 2], [3], [], []], 1)
+def size(rooms, u):
+    count = 1
+    for v in rooms[u]:
+        count += size(rooms, v)
+    return count
+= Room 0, then 1 with the 3 below it, and 2.
+? 3 :: Room 3 hangs below room 1, so it counts too.
+? 6 :: It counts the rooms. It does not add their numbers.
+_4 size(rooms, v) : 1 ; v ; size(rooms, 3)
+_2 count = 1 : count = 0 ; count = u ; count = len(rooms)
+~2 count = 0 :: :: count: No room ever counts itself, so the answer is always 0.
+~4 count += 1 :: :: pick: That counts the rooms right below, but nothing further down.
+& print(v)
+
+: `deep` counts the steps on the longest way down from a room.
+> deep([[1, 2], [3], [], []], 0) || deep([[]], 0) || deep([[1], [2], [3], []], 0)
+def deep(rooms, u):
+    best = 0
+    for v in rooms[u]:
+        best = max(best, 1 + deep(rooms, v))
+    return best
+= From 0 to 1 to 3 is two steps. From 0 to 2 is only one.
+? 3 :: Three rooms on the way make two steps.
+? 1 :: Below room 1 there is still room 3.
+_4 1 + deep(rooms, v) : deep(rooms, v) ; 1 ; 1 + v * 2
+_2 best = 0 : best = 1 ; best = u ; best = len(rooms)
+~2 best = 1 :: :: count: A room with nothing below it already says 1.
+~4 best = 1 + deep(rooms, v) :: :: start: The last way decides, even when an earlier one is longer.
+& print(v)
+
+@@ 66-dijkstra
+: The way to `B` through `A` may be cheaper. Save it only if it is.
+< cost = {"A": 4, "B": 10}\nroad = 2 || cost = {"A": 4, "B": 5}\nroad = 2 || cost = {"A": 1, "B": 3}\nroad = 2
+via = cost["A"] + road
+came = "C"
+if via < cost["B"]:
+    cost["B"] = via
+    came = "A"
+print("B COSTS", cost["B"])
+print("COMING FROM", came)
+= 4 plus 2 is 6, and that beats 10.
+? B COSTS 10\nCOMING FROM C :: The detour is cheaper than the old way.
+? B COSTS 2\nCOMING FROM A :: Getting to `A` costs 4 already, and that is added.
+_3 via < cost["B"] : via > cost["B"] ; road < cost["B"] ; via <= cost["B"]
+_1 cost["A"] + road : road ; cost["B"] + road ; cost["A"]
+~1 via = road :: :: sign: The way to `A` costs something too, and that is forgotten.
+~4 via = cost["B"] :: :: swap: The new cost should go into the table, on the left.
+& print(via)
+
+: Offers wait in a heap. An offer that was beaten by a better one is skipped.
+< offers = [(7, "B"), (3, "B"), (1, "A")]\nbest = {"A": 1, "B": 3} || offers = [(2, "C")]\nbest = {"C": 2}
+import heapq
+heapq.heapify(offers)
+while offers:
+    cost, stop = heapq.heappop(offers)
+    if cost > best[stop]:
+        print("SKIP", stop, cost)
+    else:
+        print("TAKE", stop, cost)
+= The cheapest offer comes first. 7 for `B` is beaten by 3.
+? SKIP B 7\nTAKE B 3\nTAKE A 1 :: The heap hands out the smallest cost first.
+? TAKE A 1\nTAKE B 3\nTAKE B 7 :: 7 is more than the best cost for `B`, so it is skipped.
+_5 cost > best[stop] : cost < best[stop] ; stop in best ; cost > stop
+_4 heapq.heappop(offers) : offers.pop() ; heapq.heappop(best) ; heapq.heappop()
+~5 if cost >= best[stop]: :: :: edge: The best offer has exactly that cost, so `>=` skips it too.
+~4 cost, stop = offers.pop() :: :: pick: That takes the last offer of the list, not the cheapest.
+& print(best)
+
+: Print the lowest cost from stop 0 to every stop it can reach.
+< roads = [[(1, 8), (2, 3)], [], [(1, 1)]] || roads = [[]] || roads = [[(1, 2)], [(2, 2)], []]
+from heapq import heappop, heappush
+best = {}
+heap = [(0, 0)]
+while heap:
+    cost, u = heappop(heap)
+    if u not in best:
+        best[u] = cost
+        for v, road in roads[u]:
+            heappush(heap, (cost + road, v))
+print(best)
+= Straight to 1 costs 8. Through 2 it is 3 plus 1.
+? {0: 0, 2: 3, 1: 8} :: The way through 2 is cheaper, so it leaves the heap first.
+? {0: 0, 2: 3, 1: 1} :: The 3 for getting to stop 2 is added.
+_9 cost + road : road ; cost ; best[u]
+_6 u not in best : u in best ; cost not in best ; u not in heap
+~9 heappush(heap, (road, v)) :: :: sign: What it cost to get here is forgotten. Only the last road counts.
+~5 cost, u = heap.pop() :: :: pick: That takes the last offer, so an expensive way can be saved first.
+
+: `cheaper` gives back the lower of two costs. `None` means that there is no way.
+> cheaper(None, 5) || cheaper(7, 3) || cheaper(2, 9) || cheaper(4, None)
+def cheaper(old, new):
+    if new is None:
+        return old
+    if old is None or new < old:
+        return new
+    return old
+= There was no way before, so any cost is better.
+? None :: `None` is no cost. It says that there was no way yet.
+? 0 :: Nothing is worked out here. It picks one of the two.
+_4 old is None or new < old : new < old ; old is None ; old is None and new < old
+_2 new is None : new == 0 ; not old ; old is None
+~4 if new < old: :: :: edge: When `old` is `None` there is nothing to compare with, and it stops.
+~6 return new :: :: pick: The new cost comes back even when it is worse.
+& print(new)
+
+! no order
+came = {"D": "B", "B": "A", "C": "A"}
+stop = "D"
+path = [stop]
+while stop in came:
+    stop = came[stop]
+    path.append(stop)
+print(path[::-1])
+= `D` comes after `B`, and `B` comes after `A`. The last line turns it around.
+? ['D', 'B', 'A'] :: `[::-1]` turns the path around, so the start comes first.
+? ['A', 'C', 'B', 'D'] :: The way back from `D` never passes `C`.
+
+: Print the stop with the lowest cost that is not done yet.
+< cost = {"A": 0, "B": 7, "C": 3}\ndone = {"A"} || cost = {"A": 5}\ndone = set() || cost = {"A": 1}\ndone = {"A"}
+low = None
+for s in cost:
+    if s not in done:
+        if low is None or cost[s] < cost[low]:
+            low = s
+print("NEXT", low)
+= `A` is done. Of the other two, `C` is cheaper.
+? NEXT A :: `A` costs 0, but it is done already.
+? NEXT B :: `B` is looked at first, but `C` costs less.
+_3 s not in done : s in done ; done not in s ; s not in cost
+_4 cost[s] < cost[low] : cost[s] > cost[low] ; s < low ; cost[s] < low
+~3 if s not in cost: :: :: pick: Every stop has a cost, so none is ever picked.
+~5 low = cost[s] :: :: pick: Now `low` holds a cost instead of a stop.
+& print(s)
+
+@@ 66-parallel
+: The workers start together. Print when each one is done, then when all are done.
+< teams = [[3, 2], [4], [1, 7]] || teams = [[6], [1]] || teams = []
+done = 0
+for jobs in teams:
+    print("DONE AT", sum(jobs))
+    done = max(done, sum(jobs))
+print("ALL DONE", done)
+= They work side by side, so the slowest one decides.
+? DONE AT 5\nDONE AT 4\nDONE AT 8\nALL DONE 17 :: They work at the same time, not one after the other.
+? DONE AT 3\nDONE AT 4\nDONE AT 7\nALL DONE 7 :: `sum` adds all jobs of one worker.
+_4 max(done, sum(jobs)) : done + sum(jobs) ; sum(jobs) ; max(jobs)
+_3 sum(jobs) : jobs ; len(jobs) ; sum(teams)
+~4 done = done + sum(jobs) :: :: logic: That lines the workers up, but they work at the same time.
+~4 done = sum(jobs) :: :: start: The last worker decides, even when an earlier one is slower.
+& print(jobs)
+
+: Every job goes to the worker with the least to do. Print the loads at the end.
+< jobs = [4, 2, 3] || jobs = [] || jobs = [5, 1, 1]
+loads = [0, 0]
+for job in jobs:
+    spot = loads.index(min(loads))
+    loads[spot] += job
+print(loads)
+print("READY AT", max(loads))
+= The first gets 4 and the second gets 2. The second has less, so it gets the 3.
+? [7, 2]\nREADY AT 7 :: The 3 goes to the one with 2, not to the one with 4.
+? [4, 5]\nREADY AT 9 :: Both work at the same time, so the bigger load decides.
+_3 min(loads) : max(loads) ; loads[0] ; job
+_4 loads[spot] += job : loads[spot] = job ; loads += job ; spot += job
+~3 spot = loads.index(max(loads)) :: :: sign: The busiest worker gets even more to do.
+~4 loads[spot] = job :: :: start: The new job replaces the old ones instead of being added.
+& print(spot)
+
+: In a wave all work at once, and then they wait for the slowest. Print the whole time.
+< waves = [[1, 4], [3, 1]] || waves = [[], [2]] || waves = []
+total = 0
+for wave in waves:
+    slow = max(wave, default=0)
+    total += slow
+print("TIME", total)
+= The first wave takes 4 and the second takes 3.
+? TIME 9 :: Inside a wave they work at the same time.
+? TIME 5 :: After each wave they wait, so nobody can run ahead.
+_3 max(wave, default=0) : max(wave) ; sum(wave) ; min(wave, default=0)
+_4 total += slow : total = slow ; slow += total ; total += 1
+~3 slow = max(wave) :: :: edge: An empty wave has no slowest, so the program stops.
+~3 slow = sum(wave) :: :: logic: That adds the jobs of a wave, but they run at the same time.
+& print(wave)
+
+: `idle` adds up how long the quick ones wait for the slowest.
+> idle([2, 5, 3]) || idle([4, 4]) || idle([])
+def idle(times):
+    last = max(times, default=0)
+    waits = [last - t for t in times]
+    return sum(waits)
+= The slowest needs 5. The others wait 3 and 2.
+? 10 :: That is all the work. This adds up the waiting.
+? 3 :: Two of them wait, one for 3 and one for 2.
+_3 last - t : t - last ; t ; last
+_2 max(times, default=0) : min(times, default=0) ; sum(times) ; max(times)
+~3 waits = [t - last for t in times] :: :: swap: The wrong way round gives waits below 0.
+~2 last = max(times) :: :: edge: With nobody working there is no slowest, and it stops.
+& print(last)
+
+: Print how many times faster the team is than one worker alone.
+< loads = [6, 2, 4] || loads = [5] || loads = [3, 3, 3]
+alone = sum(loads)
+team = max(loads)
+print("ALONE", alone)
+print("TEAM", team)
+print("FASTER BY", alone / team)
+= One alone needs 12. The team is done when its slowest is, after 6.
+? ALONE 12\nTEAM 4\nFASTER BY 3.0 :: 4 would be a fair share, but one of them has 6.
+? ALONE 12\nTEAM 6\nFASTER BY 0.5 :: The long time is divided by the short one.
+_2 max(loads) : sum(loads) ; min(loads) ; len(loads)
+_5 alone / team : team / alone ; alone - team ; alone // team
+~2 team = len(loads) :: :: pick: That counts the workers. The slowest load decides the time.
+~5 print("FASTER BY", team / alone) :: :: swap: The short time is divided by the long one, so it comes out below 1.
+& print(loads)
+
+! no order
+for jobs in [[1, 1, 2], [2, 1, 1]]:
+    loads = [0, 0]
+    for job in jobs:
+        spot = loads.index(min(loads))
+        loads[spot] += job
+    print(loads, max(loads))
+= Giving out the long job first makes the loads even.
+? [2, 2] 2\n[2, 2] 2 :: In the first list both have 1 already when the 2 comes.
+? [3, 1] 3\n[3, 1] 3 :: With the long job first, both short ones go to the other worker.

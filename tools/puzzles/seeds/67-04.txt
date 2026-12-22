@@ -1,0 +1,531 @@
+@@ 67-strategy
+: The night rule doubles a price. The day rule leaves it as it is.
+< Rule r = new Night(); || Rule r = new Day();
+> System.out.println(r.price(6));
+interface Rule { int price(int p); }
+static class Night implements Rule {
+    public int price(int p) { return p * 2; }
+}
+static class Day implements Rule {
+    public int price(int p) { return p; }
+}
+= `r` holds a `Night`, and that one doubles the 6.
+? 6 :: `r` holds a `Night`, not a `Day`, so its rule doubles.
+? 8 :: `p * 2` doubles the price. It does not add 2.
+_2 implements Rule : extends Rule ; Rule ; implements Night
+_3 public int price(int p) : int price(int p) ; public int cost(int p) ; public int price()
+~3 int price(int p) { return p * 2; } :: :: form: A method that an interface asks for has to be `public`.
+~2 static class Night { :: :: form: It never says that it is a `Rule`.
+& return p * 3;
+
+: Print every number that the rule lets through.
+<+ interface Rule { boolean ok(int n); }
+< int[] row = {3, 8, 5};\nRule rule = n -> n > 4; || int[] row = {3, 8, 5};\nRule rule = n -> n % 2 == 0;
+for (int x : row) {
+    if (rule.ok(x)) {
+        System.out.println(x);
+    }
+}
+= The rule asks whether a number is more than 4. The 8 and the 5 are.
+? false\ntrue\ntrue :: `ok` answers with true or false, but the number is printed.
+? 8 :: 5 is more than 4 as well.
+_2 rule.ok(x) : rule(x) ; ok(x) ; rule.ok(row)
+_3 x : rule.ok(x) ; row ; n
+~3 System.out.println(rule.ok(x)); :: :: pick: It prints the answer of the rule, not the number.
+~2 if (Rule.ok(x)) { :: :: case: `Rule` is the name of the job. The object that does it is `rule`.
+& rule = x;
+
+: Count how many numbers the rule lets through.
+< int[] row = {2, 9, 6};
+> System.out.println(count(row, x -> x > 5)); || System.out.println(count(row, x -> x == 1));
+! no order
+interface Rule { boolean ok(int n); }
+static int count(int[] row, Rule rule) {
+    int n = 0;
+    for (int x : row) {
+        if (rule.ok(x)) {
+            n++;
+        }
+    }
+    return n;
+}
+= The caller hands in the rule, and 9 and 6 are more than 5.
+? 15 :: It counts the numbers. It does not add them up.
+? 1 :: `return` stands after the loop, so every number gets its turn.
+_5 rule.ok(x) : rule.ok(row) ; x > 5 ; rule(x)
+_2 Rule rule : rule ; boolean rule ; int rule
+~5 if (x > 5) { :: :: logic: It never asks the rule that was handed in.
+~6 return n; :: :: early: It goes back before anything is counted.
+
+: Give back a rule that says whether a number is at least `min`.
+< Rule big = atLeast(10);
+> System.out.println(big.ok(10));\nSystem.out.println(big.ok(9)); || System.out.println(atLeast(2).ok(3));
+interface Rule { boolean ok(int n); }
+static Rule atLeast(int min) {
+    return n -> n >= min;
+}
+= The rule keeps the 10. `>=` takes 10 itself, and 9 is too small.
+? false\nfalse :: `>=` takes the 10 itself too.
+? 10\n9 :: The rule answers with true or false, not with the number.
+_3 n >= min : n > min ; min >= n ; n
+_3 n -> n >= min : n >= min ; n -> n ; min -> n >= min
+~3 return n -> n > min; :: :: edge: Exactly `min` is enough.
+~2 static boolean atLeast(int min) { :: :: type: It gives back a rule, not an answer.
+& return min;
+
+: Use the first rule on the start, then the second rule on what came out. Print both numbers.
+<+ interface Step { int go(int n); }
+<+ Step twice = n -> n * 2;
+<+ Step plus = n -> n + 1;
+< int start = 5; || int start = 0;
+int first = twice.go(start);
+int last = plus.go(first);
+System.out.println(first);
+System.out.println(last);
+= 5 doubled is 10. The second rule gets the 10 and adds 1.
+? 10\n6 :: The second rule gets what came out of the first one.
+? 5\n6 :: `twice` doubles the 5 before it is kept.
+_2 plus.go(first) : plus.go(start) ; plus(first) ; first.go(plus)
+_1 twice.go(start) : twice.go() ; plus.go(start) ; twice(start)
+~2 int last = plus.go(start); :: :: pick: It goes back to the start and forgets the doubling.
+~1 int first = plus.go(start); :: :: pick: The wrong rule comes first.
+& start = twice;
+
+! no order
+> System.out.println(use(add(3)));\nSystem.out.println(use(n -> n * 5));
+interface Op { int of(int n); }
+static Op add(int k) {
+    return n -> n + k;
+}
+static int use(Op op) {
+    return op.of(op.of(1));
+}
+= `use` runs the rule twice: 1, 4, 7 with the first one, and 1, 5, 25 with the second.
+? 4\n5 :: `use` runs the rule on its own answer once more.
+? 7\n10 :: 5 times 5 is 25. The rule gets the 5, not another 1.
+
+@@ 67-validation
+: Give back the speed. Below 0 it throws an `IllegalArgumentException`.
+> try {\n    System.out.println(speed(-1));\n} catch (IllegalArgumentException e) {\n    System.out.println("NO");\n} || System.out.println(speed(0));
+static int speed(int n) {
+    if (n < 0) {
+        throw new IllegalArgumentException();
+    }
+    return n;
+}
+= -1 is below 0, so `speed` throws. The next stop is `catch`.
+? -1 :: `throw` stops `speed`, so nothing is given back and nothing printed.
+? -1\nNO :: The jump comes before `println` can print anything.
+_2 n < 0 : n > 0 ; n <= 0 ; n == 0
+_3 throw new : return new ; throw ; new
+~2 if (n <= 0) { :: :: edge: Standing still is allowed, and that is 0.
+~3 return 0; :: :: pick: A wrong speed slips through as 0 instead of being refused.
+& return 0;
+
+: Read the number in the text. If it is no number, give back 0.
+> System.out.println(read(" 42 "));\nSystem.out.println(read("4 2")); || System.out.println(read("cog"));
+static int read(String text) {
+    try {
+        return Integer.parseInt(text.trim());
+    } catch (NumberFormatException e) {
+        return 0;
+    }
+}
+= `trim` takes the spaces off the ends. The one in the middle stays, so that is no number.
+? 0\n0 :: `trim` takes the spaces off both ends, so the first one is fine.
+? 42\n42 :: `trim` leaves the space in the middle, so `parseInt` throws.
+_3 text.trim() : text ; "text" ; trim(text)
+_4 NumberFormatException e : e ; String e ; IllegalStateException e
+~3 return Integer.parseInt(text); :: :: space: `parseInt` cannot take spaces.
+~5 return text; :: :: type: The fallback has to be a number.
+& return text.trim();
+
+: Take the parts only if there are enough. Print what is left.
+< int stock = 3;\nint want = 5; || int stock = 3;\nint want = 2; || int stock = 3;\nint want = 3;
+try {
+    if (want > stock) {
+        throw new IllegalStateException();
+    }
+    stock -= want;
+} catch (IllegalStateException e) {
+    System.out.println("NOT ENOUGH");
+}
+System.out.println(stock);
+= The check comes first and jumps out, so nothing was taken.
+? NOT ENOUGH\n-2 :: `throw` jumps out before line 5 takes anything.
+? NOT ENOUGH :: After `catch` the program goes on, so line 9 prints too.
+! no order
+_2 want > stock : want >= stock ; stock > want ; want > 0
+_6 IllegalStateException e : e ; NumberFormatException e ; String e
+~2 if (want >= stock) { :: :: edge: When exactly enough is there, it may be taken.
+~5 stock = want; :: :: start: It forgets what was there.
+
+! no order
+try {
+    System.out.println("A");
+    int n = Integer.parseInt("six");
+    System.out.println("B");
+} catch (NumberFormatException e) {
+    System.out.println("C");
+}
+System.out.println("D");
+= `six` is no number, so line 3 jumps to `catch`. After that the program goes on.
+? A\nB\nC\nD :: The jump happens in line 3, so B is skipped.
+? A\nC :: After `catch` the program goes on as usual, so D is printed.
+
+: Give back the name without the spaces around it. If nothing is left, throw.
+> System.out.println(clean(" Ida ").length()); || try {\n    clean("  ");\n    System.out.println("OK");\n} catch (IllegalArgumentException e) {\n    System.out.println("NO");\n}
+static String clean(String name) {
+    String text = name.trim();
+    if (text.length() == 0) {
+        throw new IllegalArgumentException();
+    }
+    return text;
+}
+= Without its two spaces, `Ida` has three letters.
+? 5 :: `trim` takes the two spaces off first.
+? 0 :: Something is left, so nothing is thrown, and three letters are counted.
+_2 name.trim() : name ; trim(name) ; name.length()
+_3 text.length() == 0 : text == null ; name.length() == 0 ; text.length() > 0
+~3 if (name.length() == 0) { :: :: pick: Two spaces are not empty yet. It has to ask the trimmed text.
+~6 return name; :: :: pick: That is the text with its spaces.
+& return name.trim();
+
+: Add up the numbers in the row. For everything else print SKIP and what it was.
+< String[] row = {"4", "x", "6"}; || String[] row = {"x"};
+int sum = 0;
+for (String s : row) {
+    try {
+        sum += Integer.parseInt(s);
+    } catch (NumberFormatException e) {
+        System.out.println("SKIP " + s);
+    }
+}
+System.out.println(sum);
+= `catch` is inside the loop, so after the `x` the loop goes on to the 6.
+? SKIP x\n4 :: `catch` is inside the loop, so the 6 still gets its turn.
+? 10 :: `x` is no number, so `catch` prints a line first.
+_4 Integer.parseInt(s) : s ; s.length() ; parseInt(s)
+_5 NumberFormatException e : IllegalStateException e ; e ; String e
+~4 sum = Integer.parseInt(s); :: :: start: Only the last number is kept.
+~1 int sum = 1; :: :: count: The sum begins 1 too high.
+& sum += e;
+
+@@ 67-exceptions
+: The lift holds 4 people. For more it throws `Full`, otherwise it prints IN.
+> try {\n    board(4);\n    board(5);\n} catch (Full e) {\n    System.out.println("FULL");\n}
+static class Full extends Exception {}
+static void board(int people) throws Full {
+    if (people > 4) {
+        throw new Full();
+    }
+    System.out.println("IN");
+}
+= 4 people fit. With 5 the method throws before it can print.
+? FULL :: 4 is not more than 4, so the first call prints IN.
+? IN\nIN\nFULL :: `throw` leaves the method before it can print.
+_2 throws Full : throw Full ; Full ; throws full
+_3 people > 4 : people >= 4 ; people < 4 ; people == 4
+~2 static void board(int people) { :: :: form: A checked exception has to be announced with `throws`.
+~3 if (people >= 4) { :: :: edge: Exactly 4 people still fit.
+& return Full;
+
+: Share 12 between the people. At the end print DONE, whatever happens.
+> System.out.println(share(3)); || System.out.println(share(4));
+static int share(int people) {
+    try {
+        return 12 / people;
+    } finally {
+        System.out.println("DONE");
+    }
+}
+= `finally` runs on the way out. Only then does the 4 reach `println`.
+? 4\nDONE :: `finally` runs before the answer reaches `println`.
+? 4 :: `finally` runs even after a `return`.
+_4 finally : catch ; else ; end
+_3 return 12 / people : 12 / people ; return people / 12 ; return 12 % people
+~5 return 0; :: :: early: What `finally` gives back wins over the real answer.
+~3 return people / 12; :: :: swap: It shares the people instead of the 12.
+& return people;
+
+: The gate says OPEN when it is made and CLOSED when its block ends.
+> try (Gate g = new Gate()) {\n    System.out.println("CART");\n}\nSystem.out.println("END");
+static class Gate implements AutoCloseable {
+    Gate() { System.out.println("OPEN"); }
+    public void close() {
+        System.out.println("CLOSED");
+    }
+}
+= `close` is called the moment the block ends, and END comes after it.
+? OPEN\nCART\nEND\nCLOSED :: `close` runs as soon as the block ends, so CLOSED comes before END.
+? OPEN\nCART\nEND :: The end of the block calls `close`, and nobody has to write that.
+_1 implements AutoCloseable : extends AutoCloseable ; AutoCloseable ; implements Gate
+_3 close() : shut() ; Close() ; close(Gate g)
+~3 public void shut() { :: :: name: The end of the block calls `close`, and there is no method of that name.
+~1 static class Gate { :: :: form: Only something `AutoCloseable` may stand in the parentheses of `try`.
+& g.close();
+
+! no order
+> try {\n    high();\n} catch (NumberFormatException e) {\n    System.out.println("CAUGHT");\n}
+static void low() {
+    System.out.println("LOW");
+    int n = Integer.parseInt("x");
+}
+static void high() {
+    low();
+    System.out.println("HIGH");
+}
+= The exception leaves `low` and `high` one after the other, until somebody catches it.
+? LOW\nHIGH\nCAUGHT :: The exception leaves `high` as well, so nothing after `low()` runs.
+? CAUGHT :: LOW is printed before the bad line comes.
+
+: Codes above 99 open the vault. For all others throw `Wrong` and print NO.
+<+ class Wrong extends Exception {}
+< int code = 42; || int code = 99; || int code = 100;
+try {
+    if (code <= 99) {
+        throw new Wrong();
+    }
+    System.out.println("OPEN");
+} catch (Wrong e) {
+    System.out.println("NO");
+}
+System.out.println("BYE");
+= 42 is too small, so it jumps to `catch`. After that the program goes on.
+? NO :: After `catch` the program goes on with line 9.
+? OPEN\nBYE :: 42 is not above 99, so `throw` jumps to `catch`.
+! no order
+_2 code <= 99 : code < 99 ; code > 99 ; code == 99
+_3 throw new : throw ; new ; throws new
+~2 if (code < 99) { :: :: edge: 99 is not above 99, so it has to be refused as well.
+~6 } catch (NumberFormatException e) { :: :: pick: That catches another kind of exception.
+
+: The lamp goes OUT by itself when its block ends.
+> try (Lamp l = new Lamp()) {\n    Integer.parseInt("x");\n    System.out.println("READ");\n} catch (NumberFormatException e) {\n    System.out.println("BAD");\n}
+static class Lamp implements AutoCloseable {
+    public void close() {
+        System.out.println("OUT");
+    }
+}
+= `x` is no number, so the block ends early. The lamp closes first, then `catch` runs.
+? BAD\nOUT :: The lamp closes first, and only then `catch` runs.
+? BAD :: The lamp is closed even when something goes wrong.
+_2 close() : out() ; close(int n) ; Close()
+_1 implements AutoCloseable : AutoCloseable ; extends Exception ; extends AutoCloseable
+~2 void close() { :: :: form: `close` comes from an interface, so it has to be `public`.
+~3 return "OUT"; :: :: type: `close` is `void`, so it cannot give anything back.
+& Lamp.close();
+
+@@ 67-trace
+: Add up the boxes, but skip every number below 1.
+< int[] row = {4, -2, 6, 0}; || int[] row = {-5, -1, 3};
+int sum = 0;
+for (int n : row) {
+    if (n < 1) {
+        continue;
+    }
+    sum += n;
+}
+System.out.println(sum);
+= `continue` skips the rest of one turn, so only 4 and 6 are added.
+? 4 :: `continue` skips one turn. Only `break` ends the loop.
+? 8 :: The -2 is skipped before it can be added.
+_4 continue : break ; return ; skip
+_3 n < 1 : n > 1 ; n == 0 ; n >= 1
+~4 break; :: :: early: `break` ends the whole loop at the first bad box.
+~3 if (n >= 1) { :: :: sign: It skips the good ones.
+& sum = n;
+
+: Give back the gear at place `at`, or -1 if there is no such place.
+< int[] row = {9, 5};
+> gear(row, 2) || gear(row, 1) || gear(row, -1)
+static int gear(int[] row, int at) {
+    if (at < 0 || at >= row.length) {
+        return -1;
+    }
+    return row[at];
+}
+= The places are 0 and 1. Place 2 is caught before anyone looks there.
+? 5 :: The 5 lies at place 1. There is no place 2.
+? 0 :: Line 3 gives back a -1 when there is no such place.
+_2 at >= row.length : at > row.length ; at == row.length - 1 ; at < row.length
+_5 row[at] : at ; row[0] ; row.at
+~2 if (at < 0 || at > row.length) { :: :: edge: Place 2 slips through, and the program stops there.
+~5 return row[at - 1]; :: :: edge: Places start at 0 already, so nothing has to be taken away.
+& return at;
+
+! no order
+int[] row = {3, 1};
+int i = 0;
+while (i < row.length) {
+    System.out.println(row[i]);
+    i += row[i];
+}
+System.out.println("END " + i);
+= `i` jumps by the 3 that lies at place 0, and then the loop is over.
+? 3\n1\nEND 2 :: `i` jumps by what lies there, and that is 3.
+? 3\nEND 2 :: `i` keeps the 3, even if that is past the end.
+
+: One person carries a crate. Above 20 kilos it takes two. Count the people.
+< int[] kilos = {20, 25, 8}; || int[] kilos = {21};
+int people = 0;
+for (int k : kilos) {
+    people++;
+    if (k > 20) {
+        people++;
+    }
+}
+System.out.println(people);
+= Three crates need three people, and the 25 needs one more.
+? 5 :: 20 is not above 20, so one person is enough there.
+? 3 :: The 25 needs a second person.
+_4 k > 20 : k >= 20 ; k < 20 ; people > 20
+_3 people++ : people = 1 ; k++ ; people--
+~4 if (k >= 20) { :: :: edge: With exactly 20 one person is enough.
+~5 people = 2; :: :: start: It forgets everyone who came before.
+& people = k;
+
+: Give back the word in brackets, `times` times in a row.
+> System.out.println(box("cog", 2)); || System.out.println(box("ox", 0) + ".");
+static String box(String text, int times) {
+    String out = "";
+    for (int i = 0; i < times; i++) {
+        out += "[" + text + "]";
+    }
+    return out;
+}
+= Every turn adds one more word with its brackets.
+? [cog] :: `+=` keeps what is there, and there are two turns.
+? [cogcog] :: Every turn adds the brackets as well.
+_3 i < times : i <= times ; i < text ; times < i
+_4 out += : out = ; text += ; out +
+~3 for (int i = 0; i <= times; i++) { :: :: count: It starts at 0, so that is one turn too many.
+~6 return text; :: :: pick: That gives back the word as it came in.
+& return times;
+
+: Print the day on which the sum passes 10. The first day is day 1.
+< int[] day = {4, 6, 3}; || int[] day = {11}; || int[] day = {2, 9};
+int sum = 0;
+int at = 0;
+while (sum <= 10) {
+    sum += day[at];
+    at++;
+}
+System.out.println(at);
+= After two days it is exactly 10. The third day takes it past 10.
+? 2 :: After two days it is exactly 10, and that is not past 10.
+? 13 :: 13 is the sum. The day is printed.
+_3 sum <= 10 : sum < 10 ; sum > 10 ; at <= 10
+_4 day[at] : at ; day ; day[0]
+~3 while (sum < 10) { :: :: edge: At exactly 10 it stops one day too early.
+~7 System.out.println(at + 1); :: :: count: `at` has moved on already, so nothing has to be added.
+& sum = day;
+
+@@ 67-tests
+: The gate opens from 12 on. Give back whether a gate keeps that rule on both sides.
+> System.out.println(test(n -> n >= 12));\nSystem.out.println(test(n -> n > 12)); || System.out.println(test(n -> n >= 11));
+interface Gate { boolean opens(int age); }
+static boolean test(Gate g) {
+    return !g.opens(11) && g.opens(12);
+}
+= The first gate shuts at 11 and opens at 12. The second one stays shut at 12.
+? true\ntrue :: The second gate keeps a 12 out, and the test sees that.
+? false\nfalse :: The first gate is right on both sides of the limit.
+_3 !g.opens(11) : g.opens(11) ; !g.opens(12) ; !g.opens(5)
+_3 g.opens(12) : g.opens(13) ; g.opens(11) ; g
+~3 return g.opens(11) && g.opens(12); :: :: logic: At 11 the gate has to stay shut, so that one needs a `!`.
+~3 return !g.opens(11) || g.opens(12); :: :: logic: One right answer is not enough. Both have to be right.
+& return g.opens(11);
+
+: Test a machine that should turn `cog` into `COG`.
+< Loud m = s -> s.toUpperCase(); || Loud m = s -> s; || Loud m = s -> s + "S";
+> System.out.println(m.make("cog") == "COG");\nSystem.out.println(test(m));
+interface Loud { String make(String s); }
+static boolean test(Loud m) {
+    String got = m.make("cog");
+    return "COG".equals(got);
+}
+= The machine makes a new text. The letters are the same, but it is another object.
+? true\ntrue :: `==` asks for the very same object, and this text is a new one.
+? false\nfalse :: `equals` compares the letters, and they are the same.
+_4 "COG".equals(got) : "COG" == got ; "cog".equals(got) ; got
+_3 m.make("cog") : m("cog") ; make("cog") ; m.make()
+~4 return "COG" == got; :: :: sign: `==` asks for the same object, and two equal texts can be two objects.
+~3 String got = "COG"; :: :: pick: It never asks the machine, so every machine passes.
+& got = "COG";
+
+: Test a machine that should double every number.
+< Row m = a -> new int[]{a[0] * 2, a[1] * 2}; || Row m = a -> a; || Row m = a -> new int[]{6, 1};
+> test(m)
+interface Row { int[] run(int[] in); }
+static boolean test(Row m) {
+    int[] in = {3, 0};
+    int[] want = {6, 0};
+    return Arrays.equals(want, m.run(in));
+}
+_5 Arrays.equals(want, m.run(in)) : want == m.run(in) ; want.equals(m.run(in)) ; Arrays.equals(want, in)
+_4 6, 0 : 3, 0 ; 6 ; 9, 0
+~5 return want.equals(m.run(in)); :: :: sign: On an array even `equals` only asks for the same object.
+~4 int[] want = {3, 0}; :: :: pick: That is what goes in, not what should come out.
+& return want;
+
+: Test a meter. First 3 goes in, then 4, so it has to say 3 and then 7.
+> Meter m = new Meter();\nSystem.out.println(test(m));\nSystem.out.println(test(m));
+static class Meter {
+    int sum = 0;
+    int add(int n) { sum += n; return sum; }
+}
+static boolean test(Meter m) {
+    int one = m.add(3);
+    int two = m.add(4);
+    return one == 3 && two == 7;
+}
+= The second test gets a meter with 7 in it already, so it says 10 and then 14.
+? true\ntrue :: The meter still holds the 7 from the first test.
+? false\nfalse :: A new meter says 3 and then 7, so the first test passes.
+_6 m.add(3) : m.add(4) ; add(3) ; m.sum
+_8 two == 7 : two == 4 ; two == 3 ; one == 7
+~3 int add(int n) { sum = n; return sum; } :: :: start: The meter forgets what it had before.
+~7 int two = new Meter().add(4); :: :: pick: That is a fresh meter, and the 3 is not in it.
+& return two;
+
+: The rule should say yes from 10 on. Count how many of its three answers are right.
+<+ interface Rule { boolean ok(int n); }
+< Rule rule = n -> n > 10; || Rule rule = n -> n >= 10;
+int[] in = {9, 10, 11};
+boolean[] want = {false, true, true};
+int good = 0;
+for (int i = 0; i < in.length; i++) {
+    if (rule.ok(in[i]) == want[i]) {
+        good++;
+    }
+}
+System.out.println("RIGHT " + good);
+= This rule says no to 10 itself, and that is wrong. The other two are right.
+? RIGHT 3 :: `n > 10` says no to 10 itself, and it should say yes.
+? RIGHT 1 :: The no for 9 is a right answer too.
+_5 want[i] : want ; true ; in[i]
+_5 in[i] : i ; in ; want[i]
+~5 if (rule.ok(in[i])) { :: :: logic: It counts every yes, and a right no is forgotten.
+~4 for (int i = 1; i < in.length; i++) { :: :: edge: The first number is never tried.
+& good = want;
+
+! no order
+int[] a = {6, 0};
+int[] b = {6, 0};
+System.out.println(a == b);
+System.out.println(a.equals(b));
+System.out.println(Arrays.equals(a, b));
+= Only `Arrays.equals` looks inside. The other two ask for the very same array.
+? false\ntrue\ntrue :: On an array even `equals` only asks for the same object.
+? true\ntrue\ntrue :: These are two arrays, even if the same numbers are in them.
+
+! no order
+> System.out.println(test((a, b) -> a + b));\nSystem.out.println(test((a, b) -> a * b));\nSystem.out.println(test((a, b) -> a - b));
+interface Calc { int of(int a, int b); }
+static boolean test(Calc c) {
+    return c.of(2, 2) == 4;
+}
+= 2 and 2 make 4 with `+` and with `*`, so this test cannot tell them apart.
+? true\nfalse\nfalse :: 2 times 2 is 4 as well, so the second one passes too.
+? 4\n4\n0 :: `test` compares with 4 and answers true or false.

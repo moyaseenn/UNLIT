@@ -1,0 +1,435 @@
+@@ 65-lists
+: `light_ones` gives back a new list with only the bags up to `limit`.
+> light_ones([4, 9, 2], 4) || light_ones([10], 9) || light_ones([], 3)
+def light_ones(bags, limit):
+    out = []
+    for bag in bags:
+        if bag <= limit:
+            out.append(bag)
+    return out
+= 4 is not over the limit, 9 is, 2 is not. Two stay.
+? [2] :: `<=` lets a bag of exactly 4 through.
+? [9] :: The question keeps the light ones, not the heavy one.
+_5 out.append(bag) : out = bag ; bag.append(out) ; out.append(limit)
+_4 bag <= limit : bag < limit ; bag >= limit ; bags <= limit
+~2 out = [0] :: :: start: The new list starts with a 0 in it. It has to start empty.
+~6 > :: :: early: The `return` is inside the loop, so only the first bag is ever checked.
+
+: Write down the water level after every wave. Print the whole list once.
+< waves = [2, 1, 4] || waves = [5] || waves = []
+level = 10
+log = []
+for wave in waves:
+    level += wave
+    log.append(level)
+print("LOG", log)
+= The level goes 12, 13, 17, and each one is added to the end.
+? LOG [2, 1, 4] :: Line 5 adds the level, not the wave.
+? LOG [17] :: `append` keeps what is there and adds one more at the end.
+_5 log.append(level) : log.append(wave) ; log = [level] ; level.append(log)
+~5 log = [level] :: :: start: Line 5 makes a new list every time, so only the last level is left.
+~5 log.append(wave) :: :: pick: The list collects the waves, not the level.
+& print(wave)
+
+: Print how much the price changed from each day to the next.
+< prices = [5, 8, 6] || prices = [3, 3] || prices = [1, 2, 4, 8]
+steps = []
+for i in range(1, len(prices)):
+    change = prices[i] - prices[i - 1]
+    steps.append(change)
+print(steps)
+= From 5 to 8 is 3 up. From 8 to 6 is 2 down.
+? [-3, 2] :: The new price comes first: 8 - 5, not 5 - 8.
+? [5, 3, -2] :: `range` starts at 1, because the first day has no day before it.
+_3 prices[i - 1] : prices[i + 1] ; prices[0] ; i - 1
+_2 1, len(prices) : 0, len(prices) ; len(prices) ; 1, len(prices) - 1
+~3 change = prices[i - 1] - prices[i] :: :: swap: Old minus new turns every rise into a fall.
+~2 for i in range(len(prices)): :: :: count: At place 0 there is no day before, so `i - 1` wraps to the end.
+
+: Make a list of name tags with `!` after every name of 3 letters or more.
+< names = ["Lin", "Bo", "Zaid"] || names = ["Al"] || names = ["Ana", "Ana"]
+tags = []
+for name in names:
+    if len(name) >= 3:
+        tags.append(name + "!")
+print(tags)
+print(len(tags), "TAGS")
+= `Lin` has exactly 3 letters, and `>=` lets her in.
+? ['Zaid!']\n1 TAGS :: 3 letters are enough. `>=` means 3 or more.
+? ['Lin!', 'Bo', 'Zaid!']\n3 TAGS :: `Bo` is too short, so nothing is added for him.
+_4 name + "!" : name ; "name!" ; names + "!"
+_3 len(name) >= 3 : name >= 3 ; len(names) >= 3 ; len(name) > 3
+~4 tags.append(name) :: :: form: The `!` is never added.
+~3 if len(names) >= 3: :: :: pick: Line 3 counts the whole list. It should count the letters of one name.
+
+: Collect every other bell, starting with the first one.
+> every_other([1, 2, 3, 4]) || every_other([7]) || every_other([])
+def every_other(bells):
+    out = []
+    for i in range(0, len(bells), 2):
+        out.append(bells[i])
+    return out
+= Places 0 and 2 hold 1 and 3.
+? [2, 4] :: The loop starts at place 0, the first bell.
+? [0, 2] :: `bells[i]` takes what is at the place, not the place number.
+_4 bells[i] : i ; bells ; bells[0]
+_3 0, len(bells), 2 : 1, len(bells), 2 ; 0, len(bells) ; 0, 2
+~4 out.append(i) :: :: pick: Line 4 collects place numbers, not bells.
+& return bells
+
+! no order
+box = []
+box.append(3)
+box.append(1)
+box.append(2)
+print(box, len(box))
+= `append` puts each new one at the end. Nothing gets sorted.
+? [1, 2, 3] 3 :: A list keeps the order in which things went in.
+? [2] 1 :: `append` adds to the list. It does not replace it.
+
+@@ 65-listmethods
+: Print the heaviest fish and its place in the list.
+< fish = [4, 9, 2, 9] || fish = [3] || fish = [1, 2, 30]
+best = max(fish)
+place = fish.index(best)
+print("HEAVIEST", best)
+print("PLACE", place)
+= The biggest is 9. `index` finds the first 9, at place 1.
+? HEAVIEST 9\nPLACE 3 :: There are two 9s. `index` stops at the first one.
+? HEAVIEST 9\nPLACE 2 :: Places start at 0, so the second fish is at place 1.
+_2 fish.index(best) : best.index(fish) ; fish[best] ; max(best)
+_1 max : min ; sum ; len
+~1 best = min(fish) :: :: pick: `min` finds the lightest fish.
+~2 place = fish[best] :: :: pick: Square brackets take a place and give a fish. `index` does the opposite.
+& print("PLACE", fish)
+
+: The first in the queue is served. A guest cuts in at the front. Print the queue.
+< queue = ["Ana", "Bo"]\nguest = "Oma" || queue = ["Lin"]\nguest = "Lin" || queue = ["A", "B", "C"]\nguest = "D"
+served = queue.pop(0)
+queue.insert(0, guest)
+print("SERVED", served)
+print("QUEUE", queue)
+= `pop(0)` takes out the first. `insert(0, ...)` puts someone in its place.
+? SERVED Bo\nQUEUE ['Oma', 'Ana'] :: `pop()` with nothing inside takes the last. Here it says 0.
+? SERVED Ana\nQUEUE ['Bo', 'Oma'] :: `insert(0, ...)` goes to the front, not the end.
+_1 queue.pop(0) : queue.pop() ; queue[0] ; queue.remove(0)
+_2 insert(0, guest) : append(guest) ; insert(guest, 0) ; insert(1, guest)
+~1 served = queue[0] :: :: pick: Looking at the first does not take them out of the queue.
+~2 queue.append(guest) :: :: pick: `append` sends the guest to the back.
+
+: Print the times from fast to slow, then the old list, unchanged.
+< times = [62, 58, 60] || times = [3, 2, 1] || times = [9, 9, 1]
+ranked = sorted(times)
+fastest = ranked[0]
+print("FASTEST", fastest)
+print(ranked)
+print(times)
+= `sorted` makes a new list. The old one keeps its order.
+? FASTEST 58\n[58, 60, 62]\n[58, 60, 62] :: `times.sort()` would change it. `sorted(times)` does not.
+? FASTEST 62\n[62, 60, 58]\n[62, 58, 60] :: `sorted` goes from small to big.
+_1 sorted(times) : times.sort() ; times ; max(times)
+~1 ranked = times.sort() :: :: pick: `sort()` changes the list and gives back `None`, so `ranked` is empty handed.
+~2 fastest = ranked[-1] :: :: pick: The last one is the slowest.
+& print(ranked[1])
+
+: `tidy` gives back a sorted copy without one `item`. The list you give it stays the same.
+> tidy([3, 1, 2], 1) || tidy([5, 5], 5) || tidy([9], 9)
+def tidy(shelf, item):
+    copy = shelf.copy()
+    copy.remove(item)
+    copy.sort()
+    return copy
+= One 1 is taken out, and the rest is put in order.
+? [3, 2] :: Line 4 sorts what is left, small to big.
+? [1, 2, 3] :: `remove` takes the 1 out before the sorting.
+_3 copy.remove(item) : copy.pop(item) ; copy.remove(copy) ; copy.insert(0, item)
+_5 return copy : return copy.sort() ; return shelf ; print(copy)
+~5 return copy.sort() :: :: pick: `sort()` gives back `None`. Sort first, then return the list.
+~5 return shelf :: :: pick: That is the old list, with everything still in it.
+
+: Take off the highest and the lowest jump. Print the others and how many there are.
+< jumps = [7, 2, 9, 5] || jumps = [1, 1, 1] || jumps = [10, 0, 4]
+rest = sorted(jumps)
+rest.pop()
+rest.pop(0)
+print("KEPT", rest)
+print("HOW MANY", len(rest))
+= 2, 5, 7, 9 in order. The last and the first go. 5 and 7 stay.
+? KEPT [2, 9]\nHOW MANY 2 :: The list is in order first, so the ends are the lowest and the highest.
+? KEPT [2, 5]\nHOW MANY 2 :: One `pop` takes the last and the other takes the first.
+_3 pop(0) : pop() ; pop(1) ; remove(0)
+_5 len(rest) : len(jumps) ; rest[0] ; max(rest)
+~3 rest.pop() :: :: pick: Two times the last one, so the lowest jump stays in.
+~5 print("HOW MANY", len(jumps)) :: :: pick: Line 5 counts the old list, with both ends still in it.
+
+! no order
+a = [1, 2]
+b = a
+b.append(3)
+print(a)
+print(len(b))
+= Two names, one list. What `b` adds, `a` has too.
+? [1, 2]\n3 :: `b = a` does not copy the list. It gives it a second name.
+? [1, 2]\n1 :: `b` is the same list as `a`, with all its items.
+
+@@ 65-tuples
+: A stop is a pair: its name and its minutes. Print the two on their own lines.
+< stop = ("Quay", 7) || stop = ("Mill", 0) || stop = ("Top", 15)
+name, minutes = stop
+print("NEXT STOP")
+print(name)
+print("IN", minutes)
+= Line 1 unpacks the pair: first the name, then the minutes.
+? NEXT STOP\n('Quay', 7)\nIN 7 :: `name` got only the first part of the pair.
+? NEXT STOP\n7\nIN Quay :: The order counts. The first name gets the first value.
+_1 name, minutes : minutes, name ; name ; stop
+~1 minutes, name = stop :: :: swap: The two names catch the wrong values.
+~1 name = stop :: :: form: One name takes the whole pair, and `minutes` never exists.
+& print(stop)
+
+: `flip` gives back the pair the other way round.
+> flip((3, 8)) || flip(("up", "down")) || flip((1, 1))
+def flip(pair):
+    a, b = pair
+    turned = (b, a)
+    return turned
+= `a` is 3 and `b` is 8. The new pair puts `b` first.
+? (3, 8) :: Line 3 writes `b` before `a`.
+? 8 :: The parentheses keep both values together in one pair.
+_3 (b, a) : (a, b) ; b ; pair
+_2 a, b : b, a ; a ; pair
+~3 turned = (a, b) :: :: swap: That puts them back the way they were.
+~4 return b :: :: pick: Only half of the pair comes back.
+
+: Each crate is a name and a weight. Print the names of all crates over 10.
+< crates = [("fish", 12), ("ice", 9)] || crates = [("tea", 10)] || crates = [("a", 11), ("b", 11)]
+heavy = 0
+for name, kilos in crates:
+    if kilos > 10:
+        print(name)
+        heavy += 1
+print("HEAVY", heavy)
+= The loop unpacks each pair. Only 12 is over 10.
+? 12\nHEAVY 1 :: Line 4 prints the name, not the weight.
+? fish\nice\nHEAVY 2 :: 9 is under 10, so line 3 says no to the ice.
+_2 name, kilos : kilos, name ; name ; crates
+_3 kilos > 10 : name > 10 ; kilos >= 10 ; heavy > 10
+~2 for kilos, name in crates: :: :: swap: The names are the wrong way round, so the text lands in `kilos`.
+~3 if kilos >= 10: :: :: edge: A crate of exactly 10 is not over 10.
+
+: Follow the moves from (0, 0). Print where the boat ends up, as a pair.
+< moves = [(2, 1), (0, -3)] || moves = [] || moves = [(5, 5)]
+x, y = (0, 0)
+for dx, dy in moves:
+    x += dx
+    y += dy
+spot = (x, y)
+print("BOAT AT", spot)
+= 2 across and none more. 1 up, then 3 down.
+? BOAT AT (0, -3) :: `+=` adds each move. The last one does not replace the others.
+? BOAT AT (3, -3) :: The first number goes with `x`, the second with `y`.
+_4 y += dy : y += dx ; y = dy ; x += dy
+_5 (x, y) : (y, x) ; x + y ; (dx, dy)
+~4 y = dy :: :: start: Line 4 forgets how far up the boat was.
+~3 x += dy :: :: pick: `x` is moved by the up and down number.
+& print(moves)
+
+: `podium` gets three winners in order. Give back second and third as a pair.
+> podium(("Ana", "Bo", "Cy")) || podium((1, 2, 3)) || podium(("x", "y", "x"))
+def podium(winners):
+    first, second, third = winners
+    pair = (second, third)
+    return pair
+= Three names catch three values. The first is left out.
+? ('Ana', 'Bo') :: `first` is not in the new pair.
+? ('Bo', 'Cy', 'Ana') :: Only two names are inside the parentheses on line 3.
+_2 first, second, third : second, third ; third, second, first ; first
+_3 (second, third) : (first, second) ; second, first ; winners
+~3 pair = (first, second) :: :: pick: That pair is the gold and the silver.
+~2 second, third = winners :: :: form: Three values do not fit into two names.
+
+! no order
+spot = (4, 9)
+x, y = spot
+x += 1
+print(x, y)
+print(spot)
+= `x` is a number of its own now. The pair cannot change.
+? 5 9\n(5, 9) :: Changing `x` does not reach back into the pair.
+? 4 10\n(4, 9) :: `x` is the first value, so the 4 grows.
+
+@@ 65-maps
+: Look up the price of the order. Anything not on the menu costs 9.
+< menu = {"tea": 2, "soup": 5}\norder = "cake" || menu = {"tea": 2, "soup": 5}\norder = "soup" || menu = {"egg": 0}\norder = "egg"
+price = menu.get(order, 9)
+print("ORDER", order)
+print("PRICE", price)
+if price > 6:
+    print("SPECIAL")
+= `cake` is not on the menu, so `get` answers with the spare 9.
+? ORDER cake\nPRICE 0 :: The spare answer is the second value in `get`: 9.
+? ORDER cake\nPRICE cake\nSPECIAL :: `get` gives back the price, not the key you asked for.
+_1 menu.get(order, 9) : menu[order] ; menu.get(9, order) ; menu.get("order", 9)
+~1 price = menu[order] :: :: pick: Square brackets stop with an error when the key is missing.
+~1 price = menu.get("order", 9) :: :: quote: The quotes look for a dish called `order`.
+
+: Count how often each color was picked. Print the finished counts.
+< picks = ["red", "blue", "red"] || picks = ["red"] || picks = ["a", "a", "a"]
+votes = {}
+for color in picks:
+    old = votes.get(color, 0)
+    votes[color] = old + 1
+print(votes)
+= `red` goes from 0 to 1 to 2. `blue` gets 1.
+? {'red': 1, 'blue': 1} :: The second `red` finds the old 1 and adds to it.
+? {'red': 1, 'blue': 1, 'red': 1} :: A key can be in there only once.
+_4 votes[color] : votes ; color ; votes["color"]
+_3 votes.get(color, 0) : votes[color] ; 0 ; votes.get(color, 1)
+~4 votes[color] = 1 :: :: start: Line 4 always saves 1 and forgets the old count.
+~3 old = votes.get(color, 1) :: :: count: A color nobody has seen yet starts at 0.
+& print(color)
+
+: Print every key on the ring with the door it opens.
+< ring = {"brass": "SHED", "iron": "GATE"} || ring = {"gold": "TOWER"}
+doors = 0
+for key in ring:
+    print(key, ring[key])
+    doors += 1
+print("DOORS", doors)
+= The loop hands out the keys. `ring[key]` looks up the door.
+? SHED\nGATE\nDOORS 2 :: The loop gives the keys, and line 3 prints both.
+? brass key\niron key\nDOORS 2 :: `ring[key]` has no quotes, so I look the door up.
+_3 ring[key] : key ; ring ; ring["key"]
+_2 key in ring : ring in key ; doors in ring ; key in ring[key]
+~3 print(key, ring["key"]) :: :: quote: The quotes look for a key named `key`. There is none.
+~3 print(ring[key], key) :: :: swap: The door comes before the key.
+
+: Bring the new stock in. Items already there grow, new ones are added. Give back the store.
+> restock({"ax": 5}, {"ax": 2, "oar": 1}) || restock({}, {"tea": 3}) || restock({"a": 1}, {})
+def restock(store, truck):
+    for item in truck:
+        had = store.get(item, 0)
+        store[item] = had + truck[item]
+    return store
+= 5 axes and 2 more make 7. The oar is new, so it starts from 0.
+? {'ax': 2, 'oar': 1} :: Line 4 adds the new ones to what was there.
+? {'ax': 7} :: A new key is made the first time it is saved.
+_4 had + truck[item] : truck[item] ; had + 1 ; had + truck
+_3 store.get(item, 0) : store[item] ; truck.get(item, 0) ; 0
+~4 store[item] = truck[item] :: :: start: What was in the store before is thrown away.
+~2 for item in store: :: :: pick: The loop walks through the store, so new items never come in.
+
+: `room` gives back who sleeps where. Say `NOBODY` when the room is not in the book.
+> room({4: "Lin", 7: "Oma"}, 7) || room({4: "Lin"}, 5) || room({}, 1)
+def room(book, number):
+    if number in book:
+        guest = book[number]
+        return guest + " IN " + str(number)
+    return "NOBODY"
+= 7 is a key in the book, and its value is `Oma`.
+? 7 IN Oma :: The key is the number. The value is the guest.
+? NOBODY :: `in` looks at the keys, and 7 is one of them.
+_2 number in book : book in number ; number == book ; "number" in book
+_3 book[number] : book ; number ; book["number"]
+~3 guest = book[0] :: :: pick: A dictionary has keys, not places. There is no key 0.
+~5 > :: :: early: The `return` belongs to the `if` now, so a missing room gives back nothing.
+& return number
+
+! no order
+lamps = {"quay": 3, "mill": 1}
+lamps["mill"] = 5
+lamps["well"] = 2
+print(len(lamps))
+print(lamps["mill"] + lamps["quay"])
+= `mill` had a value and gets a new one. `well` is new. That makes 3 keys.
+? 4\n8 :: Saving under `mill` again does not make a second `mill`.
+? 3\n4 :: Line 2 replaces the 1 with 5.
+
+@@ 65-grids
+: `seat` gives back what is in a row and a column. Both are counted from 0.
+> seat([["A", "B"], ["C", "D"]], 1, 0) || seat([[5, 6, 7]], 0, 2) || seat([["x"], ["y"]], 1, 0)
+def seat(rows, r, c):
+    row = rows[r]
+    cell = row[c]
+    return cell
+= Row 1 is the second row, `C` and `D`. Column 0 is `C`.
+? A :: Rows are counted from 0 too, so row 1 is the second one.
+? B :: That is row 0, column 1. The row comes first.
+_2 rows[r] : rows[c] ; rows ; r
+_3 row[c] : rows[c] ; row[r] ; c
+~3 cell = rows[c] :: :: pick: Line 3 goes back to the whole grid and takes a row.
+~2 row = rows[c] :: :: swap: The column number picks the row.
+& return row
+
+: Count the dark windows (0) in every row. Print one count for each row.
+< house = [[0, 1, 0], [1, 1], [0]] || house = [[0, 0]] || house = [[1], [0]]
+for row in house:
+    dark = 0
+    for window in row:
+        if window == 0:
+            dark += 1
+    print("DARK", dark)
+= `dark` starts at 0 again for every row.
+? DARK 2\nDARK 2\nDARK 3 :: Line 2 is inside the loop, so each row starts fresh.
+? DARK 3 :: The `print` is inside the outer loop, one line for each row.
+_3 row : house ; window ; dark
+_4 window == 0 : row == 0 ; window == 1 ; dark == 0
+~6 > :: :: nest: Line 6 is one step too far in, so it prints after every window.
+~3 for window in house: :: :: pick: The inner loop walks over the rows again, not over the windows.
+
+: Print the row and column of every star in the sky.
+< sky = [[0, 1], [1, 0]] || sky = [[1, 0, 1]] || sky = [[0], [1]]
+stars = 0
+for r in range(len(sky)):
+    for c in range(len(sky[r])):
+        if sky[r][c] == 1:
+            print(r, c)
+            stars += 1
+print("STARS", stars)
+= The first is in row 0, column 1. The second is in row 1, column 0.
+? 1 0\n0 1\nSTARS 2 :: Row 0 is searched first, and the row is printed first.
+? 1 2\n2 1\nSTARS 2 :: Rows and columns are counted from 0.
+_4 sky[r][c] : sky[c][r] ; sky[r] ; c
+_3 len(sky[r]) : len(sky) ; sky[r] ; r
+~5 print(c, r) :: :: swap: The column is printed before the row.
+~3 for c in range(len(sky)): :: :: count: That counts the rows again. Every row has its own length.
+
+: Add up one column of the market table. Short rows have no such column.
+> column([[1, 5], [2], [3, 7]], 1) || column([[4]], 0) || column([[1, 2], [3, 4]], 0)
+def column(table, c):
+    total = 0
+    for row in table:
+        if len(row) > c:
+            total += row[c]
+    return total
+= 5 and 7. The middle row is too short to have a column 1.
+? 4 :: That is column 0 without the last row. Column 1 is the second one.
+? 15 :: Lines 4 and 5 take one cell from each row, not all of them.
+_5 row[c] : row[0] ; c ; table[c]
+_4 len(row) > c : len(row) >= c ; len(table) > c ; row > c
+~4 if len(row) >= c: :: :: edge: A row with 1 cell has no place 1, so `>=` runs off the end.
+~5 total += c :: :: pick: Line 5 adds the column number, not what is in the cell.
+& total = row
+
+: Print the board, one row on each line, with a space between the cells.
+< board = [["o", "x"], ["x", "o"]] || board = [["a", "b", "c"]]
+for row in board:
+    line = ""
+    for cell in row:
+        line += cell + " "
+    print(line + "|")
+= Each row builds its own line, then prints it once.
+? o | x |\nx | o | :: Line 5 is outside the inner loop, so the `|` comes once.
+? o x x o | :: The print is inside the outer loop. Every row gets its own.
+_4 cell + " " : cell ; row + " " ; " "
+~2 line = " " :: :: start: The line starts with a space instead of nothing.
+~4 line = cell + " " :: :: start: Line 4 starts over, so only the last cell is printed.
+
+! no order
+grid = [[1, 2], [3, 4], [5, 6]]
+print(len(grid))
+print(len(grid[0]))
+print(grid[2][0] + grid[0][1])
+= 3 rows, 2 cells in the first one. Then 5 and 2.
+? 6\n2\n7 :: `len(grid)` counts the rows, not all the cells.
+? 3\n2\n8 :: `grid[2][0]` is the first cell of the last row: 5.

@@ -10,11 +10,13 @@ import { places as cast } from '../src/content/town/all'
 import type { Pose } from '../src/world/people'
 import { useStrip, yawAt } from '../src/world/strip'
 
-// The world on its own: /dev/world.html?s=80&lit=5:2&want=5:0:HELLO&stage=5:0
+// The world on its own: /dev/world.html?s=80&lit=5:2&want=5:0:HELLO&stage=5:0   painted: &paint (or &paint=half, a quarter of the memory)
+let paintMs = 0
 const q = new URLSearchParams(location.search), num = (k: string, d: number) => (q.has(k) ? Number(q.get(k)) : d)
 const canvas = document.getElementById('view') as HTMLCanvasElement
 await Glyphs.ready(); await loadFronts()
 const t0 = performance.now(), world = new World(canvas), island = islands[(q.get('island') ?? 'saltwick') as keyof typeof islands]()
+if (q.has('paint')) { const t = performance.now(); await world.usePaint((await import('./paint-sheet')).strips, q.get('paint') === 'half'); world.ink.gl.getContext().finish(); paintMs = performance.now() - t }
 world.open(island)
 const first = island.lots.findIndex(l => l.kind === 'house')
 const at = (w: string) => (/^h/.test(w) ? island.lots.map((l, i) => [l, i] as const).filter(([l]) => l.kind === 'house')[Number(w.slice(1))]![1] : isNaN(Number(w)) ? island.lots.findIndex(l => l.id === w) : Number(w))
@@ -43,8 +45,19 @@ const keys = { left: false, right: false, up: false, down: false, jump: false }
 const map: Record<string, keyof typeof keys> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Space: 'jump', KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down' }
 addEventListener('keydown', e => { const k = map[e.code]; if (k) { keys[k] = true; e.preventDefault() } })
 addEventListener('keyup', e => { const k = map[e.code]; if (k) keys[k] = false })
-const stats = () => ({ calls: world.ink.calls, tris: world.ink.tris, built: Math.round(built), level: world.ink.level })
-Object.assign(window, { world, island, keys, stats })
+const mem = () => { const k = world.places.reduce((n, p) => n + (p?.parts ?? []).reduce((m, q) => m + Object.values(q.geometry.attributes).reduce((a, b) => a + (b.array as Uint8Array).byteLength, 0) + q.geometry.index!.array.byteLength, 0), 0); return Math.round(k / 1e4) / 100 }
+const stats = () => ({ calls: world.ink.calls, tris: world.ink.tris, built: Math.round(built), paintMs: Math.round(paintMs), level: world.ink.level, lots: world.places.filter(Boolean).length, all: world.places.reduce((n, p) => n + (p?.parts ?? []).reduce((m, q) => m + q.geometry.index!.count / 3, 0), 0), meshMB: mem() })
+/** One walk of n pictures, how long the graphics chip needs for each by its own clock, and how long the program (our code) needs. */
+const clock = async (n = 20) => {
+  const gl = world.ink.gl.getContext() as WebGL2RenderingContext, ext = gl.getExtension('EXT_disjoint_timer_query_webgl2') as { TIME_ELAPSED_EXT: number } | null, chip: number[] = [], code: number[] = [], px = new Uint8Array(4); keys.right = true
+  for (let i = 0; i < n; i++) {
+    const query = ext ? gl.createQuery() : null; if (ext) gl.beginQuery(ext.TIME_ELAPSED_EXT, query!); const t = performance.now(); world.update(1 / 60, keys); code.push(performance.now() - t)
+    if (ext) gl.endQuery(ext.TIME_ELAPSED_EXT); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (!query) { chip.push(performance.now() - t); continue }
+    while (!gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) await new Promise(r => setTimeout(r, 0)); chip.push(gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(query)
+  }
+  keys.right = false; return { chip, code }
+}
+Object.assign(window, { world, island, keys, stats, clock })
 for (let i = 0; i < 40; i++) world.update(1 / 60, keys)
 Object.assign(window, { ready: true })
 if (!q.has('hold')) {

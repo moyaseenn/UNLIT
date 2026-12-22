@@ -1,0 +1,624 @@
+@@ 67-index
+: Print every word only once, in the order in which the words first came.
+< String[] words = {"cog", "nut", "cog"}; || String[] words = {"b", "a", "b", "a"};
+Set<String> seen = new LinkedHashSet<>();
+for (String w : words) {
+    seen.add(w);
+}
+System.out.println(seen);
+= The second `cog` is in there already, so adding it changes nothing.
+? [cog, nut, cog] :: A set holds every value at most once.
+? [nut, cog] :: The second `cog` changes nothing, so the first place stays.
+_1 new LinkedHashSet<>() : new ArrayList<>() ; LinkedHashSet<>() ; new Set<>()
+_3 seen.add(w) : seen.put(w) ; w.add(seen) ; seen = w
+~1 List<String> seen = new ArrayList<>(); :: :: pick: A list keeps every double.
+~3 seen.add("w"); :: :: quote: In quotes it is only the letter w, three times.
+& seen.add(words);
+
+: Count how often every word comes. Print the counts, sorted by word.
+< String[] in = {"tin", "oil", "tin"}; || String[] in = {"a"};
+Map<String, Integer> n = new TreeMap<>();
+for (String w : in) {
+    int old = n.getOrDefault(w, 0);
+    n.put(w, old + 1);
+}
+System.out.println(n);
+= The second `tin` finds a 1 and saves a 2. A `TreeMap` sorts its keys.
+? {tin=2, oil=1} :: A `TreeMap` sorts its keys from A to Z.
+? {oil=1, tin=1} :: The second `tin` finds the 1 and makes it a 2.
+_3 n.getOrDefault(w, 0) : n.get(w) ; 0 ; n.getOrDefault(w, 1)
+_4 old + 1 : old ; 1 ; w + 1
+~3 int old = n.getOrDefault(w, 1); :: :: count: A new word begins with a count of 2 now.
+~4 n.put(w, 1); :: :: start: The old count is thrown away every time.
+& n.put(old, w);
+
+: One part is sold. When none is left, its key goes out of the map.
+<+ Map<String, Integer> box = new TreeMap<>();
+< box.put("cog", 1);\nbox.put("pin", 3);\nString part = "cog"; || box.put("cog", 1);\nbox.put("pin", 3);\nString part = "pin";
+int left = box.get(part) - 1;
+if (left == 0) {
+    box.remove(part);
+} else {
+    box.put(part, left);
+}
+System.out.println(box);
+= There was one cog. Now none is left, so its key is taken out.
+? {cog=0, pin=3} :: At 0 the key is taken out altogether.
+? {cog=1, pin=3} :: `remove` really changes the map.
+_3 box.remove(part) : box.remove(left) ; box.remove("part") ; box.put(part, 0)
+_2 left == 0 : left > 0 ; left == 1 ; box == 0
+~1 int left = box.get(part); :: :: count: It never takes one away.
+~3 box.remove("part"); :: :: quote: There is no key called `part` in this map.
+& box = left;
+
+: Print how many different words there are. Then print whether no word comes twice.
+< List<String> w = List.of("cog", "nut", "cog"); || List<String> w = List.of("a", "b");
+Set<String> once = new LinkedHashSet<>(w);
+int all = w.size();
+int different = once.size();
+System.out.println(different);
+System.out.println(all == different);
+= The set drops the second `cog`. The list has 3 words and the set has 2.
+? 3\ntrue :: The set drops the second `cog`, so only 2 are left in it.
+? 2\ntrue :: The list has 3 words and the set has 2, and that is not the same.
+_1 new LinkedHashSet<>(w) : new LinkedHashSet<>() ; w ; new ArrayList<>(w)
+_5 all == different : all > different ; different > all ; w == once
+~3 int different = w.size(); :: :: pick: It counts the list again, doubles and all.
+~1 Set<String> once = new LinkedHashSet<>(); :: :: pick: The set is empty, because the words never got in.
+& all = once;
+
+: Save the place of every word. If a word comes twice, its later place counts.
+< String[] row = {"key", "ash", "key", "ash"}; || String[] row = {"x"};
+Map<String, Integer> at = new TreeMap<>();
+for (int i = 0; i < row.length; i++) {
+    at.put(row[i], i);
+}
+System.out.println(at);
+= The second `put` for a key replaces the old place, and the keys are sorted.
+? {ash=1, key=0} :: A second `put` replaces the old place.
+? {key=2, ash=3} :: A `TreeMap` sorts its keys from A to Z.
+_3 row[i], i : i, row[i] ; row[i] ; row, i
+_1 String, Integer : Integer, String ; String ; String, int
+~3 at.put("row[i]", i); :: :: quote: In quotes the key is the same text every time.
+~2 for (int i = 1; i < row.length; i++) { :: :: edge: The first word stands at place 0, and it is skipped.
+& at.add(row[i]);
+
+! no order
+Map<String, Integer> box = new TreeMap<>();
+box.put("nut", 4);
+int pins = box.getOrDefault("pin", 9);
+box.put("nut", 6);
+System.out.println(pins);
+System.out.println(box);
+= `getOrDefault` answers with the 9 but saves nothing. The second `put` replaces the 4.
+? 9\n{nut=6, pin=9} :: `getOrDefault` gives the 9 back, but it saves nothing.
+? 9\n{nut=4, nut=6} :: A key is there only once, so the 6 replaces the 4.
+
+@@ 67-generics
+: A drawer holds one thing. `swap` puts a new thing in and gives back the old one.
+< Drawer<String> d = new Drawer<>("key"); || Drawer<Integer> d = new Drawer<>(4);
+> System.out.println(d.swap("coin"));\nSystem.out.println(d.swap("ring")); || System.out.println(d.swap(9));\nSystem.out.println(d.swap(2));
+static class Drawer<T> {
+    private T thing;
+    Drawer(T thing) { this.thing = thing; }
+    T swap(T next) {
+        T old = thing;
+        thing = next;
+        return old;
+    }
+}
+= Each `swap` gives back what was there before, first the key and then the coin.
+? coin\nring :: `swap` gives back what was there before, not the new thing.
+? key\nkey :: The first `swap` left the coin in the drawer.
+_1 Drawer<T> : Drawer ; Drawer<String> ; <T> Drawer
+_5 T old : String old ; old ; T thing
+~7 return thing; :: :: pick: That is the new one. The old one is asked for.
+~5 String old = thing; :: :: type: It works for any type, so nobody knows that this is text.
+& return next;
+
+: Give back the last thing in a list, whatever type it has.
+< List<String> a = List.of("cog", "nut");\nList<Integer> b = List.of(4, 8, 6);
+> System.out.println(last(a));\nSystem.out.println(last(b));
+static <T> T last(List<T> list) {
+    int end = list.size() - 1;
+    return list.get(end);
+}
+= The last place is one less than the size, for words and for numbers.
+? cog\n4 :: `size() - 1` is the last place, not the first.
+? nut\n8 :: It takes the last number, not the biggest.
+_1 <T> T : T ; <T> ; T <T>
+_2 list.size() - 1 : list.size() ; 0 ; list.length - 1
+~2 int end = list.size(); :: :: edge: Places start at 0, so the last one is one less.
+~1 static T last(List<T> list) { :: :: form: Without `<T>` in front, nothing says what `T` is.
+& return list;
+
+: Add up a list of numbers, whole ones or not.
+< List<Integer> a = List.of(3, 4);\nList<Double> b = List.of(0.5, 1.0);
+> System.out.println(sum(a));\nSystem.out.println(sum(b));
+static double sum(List<? extends Number> in) {
+    double sum = 0;
+    for (Number n : in) {
+        sum += n.doubleValue();
+    }
+    return sum;
+}
+= The sum is a `double`, so even a whole number shows its point.
+? 7\n1.5 :: `sum` is a `double`, so the 7 shows its point too.
+? 7.0\n1.0 :: `doubleValue` keeps the half.
+_1 ? extends Number : Number ; ? super Number ; ?
+_4 n.doubleValue() : n ; n.intValue() ; in.size()
+~1 static double sum(List<Number> in) { :: :: type: A `List<Integer>` is not a `List<Number>`.
+~4 sum = n.doubleValue(); :: :: start: Only the last number is kept.
+& return n;
+
+! no order
+> Pair<String> p = new Pair<>("in", "out");\nPair<String> q = p.turn();\nSystem.out.println(p.a);\nSystem.out.println(q.a);
+static class Pair<T> {
+    T a;
+    T b;
+    Pair(T a, T b) { this.a = a; this.b = b; }
+    Pair<T> turn() {
+        return new Pair<>(b, a);
+    }
+}
+= `turn` makes a new pair the other way round. The first pair stays as it was.
+? out\nout :: `turn` makes a new pair, so the first one stays as it was.
+? in\nin :: The new pair is made with `b` first.
+
+: Give back everything from list `a` that is not in set `b`.
+< List<Integer> a = List.of(4, 7, 4, 9);\nSet<Integer> b = Set.of(4); || List<Integer> a = List.of(4, 7, 4, 9);\nSet<Integer> b = Set.of();
+> System.out.println(rest(a, b));
+static <T> List<T> rest(List<T> a, Set<T> b) {
+    List<T> out = new ArrayList<>();
+    for (T x : a) {
+        if (!b.contains(x)) {
+            out.add(x);
+        }
+    }
+    return out;
+}
+= The set is asked for every number, so both 4s stay out.
+? [4, 4] :: The `!` keeps the ones that are not in the set.
+? [7, 4, 9] :: The set is asked for every number, so the second 4 stays out too.
+_4 !b.contains(x) : b.contains(x) ; !a.contains(x) ; !x.contains(b)
+_5 out.add(x) : out.add(b) ; a.add(x) ; out = x
+~4 if (b.contains(x)) { :: :: logic: It keeps the ones that should go.
+~8 return a; :: :: pick: That is the list as it came in.
+& return x;
+
+: Add up every second number, starting with the first one.
+< List<Integer> n = List.of(5, 1, 8, 2, 3); || List<Integer> n = List.of();
+int sum = 0;
+for (int i = 0; i < n.size(); i += 2) {
+    sum += n.get(i);
+}
+System.out.println(sum);
+= Places 0, 2 and 4 hold 5, 8 and 3.
+? 3 :: It starts at place 0. The 1 and the 2 are the ones it skips.
+? 19 :: `i += 2` jumps over every second number.
+_2 i += 2 : i++ ; i += 3 ; i + 2
+_3 n.get(i) : n[i] ; i ; n.get(0)
+~2 for (int i = 1; i < n.size(); i += 2) { :: :: edge: The first number stands at place 0, and it is skipped.
+~3 sum += i; :: :: pick: That adds the places, not the numbers.
+& sum += n;
+
+@@ 67-events
+: Every TAP switches the lamp from on to off, or from off to on. Other keys do nothing.
+< Lamp l = new Lamp();
+> l.press("TAP");\nl.press("HUM");\nSystem.out.println(l.on);\nl.press("TAP");\nSystem.out.println(l.on); || System.out.println(l.on);
+static class Lamp {
+    boolean on = false;
+    void press(String key) {
+        if ("TAP".equals(key)) {
+            on = !on;
+        }
+    }
+}
+= The first TAP turns it on, HUM does nothing, and the second TAP turns it off.
+? true\ntrue :: The second TAP turns it off again.
+? false\ntrue :: HUM does nothing, so the first TAP still counts.
+_5 on = !on : on = true ; !on ; on == !on
+_4 "TAP".equals(key) : "key".equals("TAP") ; key.equals("HUM") ; on
+~5 on = true; :: :: logic: It can never go off again.
+~2 boolean on = true; :: :: pick: The lamp is on before anybody touched it.
+
+: Run an action as many times as `n` says.
+> times(2, () -> System.out.println("TICK"));\nSystem.out.println("DONE"); || times(0, () -> System.out.println("TICK"));\nSystem.out.println("DONE");
+static void times(int n, Runnable action) {
+    for (int i = 0; i < n; i++) {
+        action.run();
+    }
+}
+= `times` runs the action twice, and only then comes the next line.
+? TICK\nDONE :: `run` is called on every turn, and there are two.
+? DONE\nTICK\nTICK :: The action runs inside `times`, before the next line.
+_3 action.run() : action ; run(action) ; action()
+_1 Runnable action : run action ; void action ; action
+~2 for (int i = 0; i <= n; i++) { :: :: count: It starts at 0, so that is one turn too many.
+~3 Runnable again = action; :: :: lost: The action gets another name, but nobody runs it.
+& return action;
+
+: Keep two actions, print READY, and then run both of them.
+List<Runnable> todo = new ArrayList<>();
+todo.add(() -> System.out.println("OIL"));
+todo.add(() -> System.out.println("TURN"));
+System.out.println("READY");
+for (Runnable r : todo) {
+    r.run();
+}
+= `add` only keeps an action. It runs when `run` is called, after READY.
+? OIL\nTURN\nREADY :: `add` only keeps the action. Nothing happens before `run`.
+? READY :: The loop runs every action that was kept.
+_6 r.run() : r ; todo.run() ; run(r)
+_2 () -> : -> ; r -> ; ()
+~6 todo.run(); :: :: pick: The list cannot run. Each action in it can.
+~2 todo.add(System.out.println("OIL")); :: :: form: Without the arrow it prints at once, and there is nothing to keep.
+& todo.add("READY");
+
+: Print a number only when it differs from the one before. At first the last number is 0.
+< int[] in = {4, 4, 0, 4}; || int[] in = {0, 5};
+int last = 0;
+for (int n : in) {
+    if (n != last) {
+        System.out.println("NOW " + n);
+        last = n;
+    }
+}
+= The second 4 is no change. The 0 is one, and so is the 4 after it.
+? NOW 4\nNOW 0 :: After the 0, the last 4 is a change again.
+? NOW 4\nNOW 4\nNOW 0\nNOW 4 :: The second 4 is the same as the one before it.
+_3 n != last : n == last ; n > last ; n != 0
+_5 last = n : n = last ; last = 0 ; last++
+~5 n = last; :: :: swap: The new number is thrown away, so every 4 looks new.
+~1 int last = -1; :: :: pick: A 0 at the start would count as a change.
+& in = last;
+
+: Tell the listener only when the door really opens or shuts.
+<
+> Door d = new Door();\nRunnable b = () -> System.out.println("DING");\nd.move(true, b);\nd.move(true, b);\nSystem.out.println("END"); || Door d = new Door();\nRunnable b = () -> System.out.println("DING");\nd.move(false, b);\nSystem.out.println("END"); || Door d = new Door();\nRunnable b = () -> System.out.println("DING");\nd.move(true, b);\nd.move(false, b);\nSystem.out.println("END");
+static class Door {
+    private boolean open = false;
+    void move(boolean now, Runnable ear) {
+        if (now != open) {
+            open = now;
+            ear.run();
+        }
+    }
+}
+= The first call opens the door. The second one changes nothing, so nobody is told.
+? DING\nDING\nEND :: The second time the door is open already, so nothing changes.
+? END :: The door was shut, so the first call is a change.
+_4 now != open : now == open ; now ; open
+_5 open = now : now = open ; open = false ; boolean open = now
+~5 now = open; :: :: swap: The field never learns about the change.
+~4 if (now) { :: :: logic: It rings for every `true`, even without a change.
+
+! no order
+> Jar jar = new Jar();\nRunnable twice = () -> jar.n = jar.n * 2;\ntwice.run();\njar.n += 1;\ntwice.run();\nSystem.out.println(jar.n);
+static class Jar { int n = 1; }
+= 1 becomes 2, then 3, then 6. The action uses the number of the moment it runs.
+? 3 :: The action runs a second time, and it doubles the 3.
+? 4 :: The 1 that was added in between is doubled as well.
+
+@@ 67-encoding
+: Turn a part into text, like `cog:12`.
+< Part p = new Part("cog", 12); || Part p = new Part("nut", 0);
+> System.out.println(pack(p));
+record Part(String name, int size) {}
+static String pack(Part p) {
+    return p.name() + ":" + p.size();
+}
+= `name()` and `size()` give back what the record holds, and the colon stands between them.
+? cog12 :: The colon is joined in between.
+? cog:size :: `size()` gives back the number, not the word.
+_3 p.name() : name ; Part.name() ; p
+_3 ":" : ";" ; "-" ; ""
+~3 return p.size() + ":" + p.name(); :: :: swap: The name has to come first.
+~2 static void pack(Part p) { :: :: type: `void` gives nothing back, but the text is needed.
+& return p;
+
+: Read a line like `cog:12` and give back the number doubled.
+> System.out.println(twice("cog:12")); || System.out.println(twice("a:05"));
+static int twice(String line) {
+    String[] bits = line.split(":");
+    int n = Integer.parseInt(bits[1]);
+    return n * 2;
+}
+= The piece behind the colon becomes the number 12, and that is doubled.
+? 1212 :: `parseInt` makes a number of it, so it is multiplied.
+? 12 :: The last line doubles the number.
+_2 line.split(":") : line.split("-") ; split(line) ; line
+_3 bits[1] : bits[0] ; bits ; bits[2]
+~3 int n = Integer.parseInt(bits[0]); :: :: pick: That is the name, and it is no number.
+~2 String[] bits = line.split(","); :: :: pick: There is no comma in the line, so it stays in one piece.
+& return bits;
+
+: Read the count behind the comma. An old line has no comma, and it stands for 1.
+> System.out.println(count("oil"));\nSystem.out.println(count("oil,7")); || System.out.println(count("x,0"));
+static int count(String line) {
+    String[] bits = line.split(",");
+    if (bits.length == 1) {
+        return 1;
+    }
+    return Integer.parseInt(bits[1]);
+}
+= Without a comma there is one piece, so the first line stands for 1.
+? 0\n7 :: Without a comma there is still one piece, and that stands for 1.
+? 1\n1 :: The second line has two pieces, so its 7 is read.
+_3 bits.length == 1 : bits.length == 0 ; bits.length > 1 ; bits == 1
+_6 bits[1] : bits[0] ; bits ; line
+~3 if (bits.length == 0) { :: :: edge: Without a comma there is still one piece.
+~4 return 0; :: :: count: A line without a count stands for 1.
+& return bits[0];
+
+: Join the words with dashes, but leave out words of a single letter.
+< String[] row = {"red", "a", "hot"}; || String[] row = {"x", "yo"};
+StringJoiner out = new StringJoiner("-");
+for (String w : row) {
+    if (w.length() > 1) {
+        out.add(w);
+    }
+}
+System.out.println(out.toString());
+= The `a` is never added. The dash stands only between two pieces.
+? red--hot :: The `a` is never added, so it brings no dash either.
+? red-hot- :: A joiner puts its dash only between two pieces.
+_1 "-" : "" ; "+" ; out
+_4 out.add(w) : out += w ; out.add("w") ; out.join(w)
+~3 if (w.length() >= 1) { :: :: edge: Words with exactly one letter have to stay out.
+~4 out.add("w"); :: :: quote: In quotes it is only the letter w.
+& out = w;
+
+: Add 1 to the number in the save, and write the save again.
+< String save = "MOTHS=9"; || String save = "X=0";
+String[] bits = save.split("=");
+int n = Integer.parseInt(bits[1]) + 1;
+String next = bits[0] + "=" + n;
+System.out.println(next);
+= The 9 becomes a number first. Then 1 is added, and the text is put together again.
+? MOTHS=91 :: `parseInt` makes a number first, so the 1 is really added.
+? MOTHS=9 :: The new text is made with `n`, and that is one more.
+_3 bits[0] + "=" + n : bits + "=" + n ; bits[0] + n ; bits[0] + "=n"
+_2 Integer.parseInt(bits[1]) + 1 : bits[1] + 1 ; Integer.parseInt(bits[1] + 1) ; Integer.parseInt(bits) + 1
+~2 int n = Integer.parseInt(bits[1] + 1); :: :: type: The 1 is joined to the text first, so 9 becomes 91.
+~3 String next = bits[0] + n; :: :: space: The `=` is missing, so nobody can read the save again.
+& save = bits;
+
+! no order
+String line = "7,,3";
+String[] p = line.split(",");
+System.out.println(p.length);
+System.out.println(p[0] + p[2]);
+System.out.println("[" + p[1] + "]");
+= Between two commas in a row lies an empty piece. The pieces are text, so `+` joins them.
+? 3\n10\n[] :: The pieces are text, so `+` joins them.
+? 2\n73\n[,] :: The empty piece counts too, and the commas are gone.
+
+@@ 67-repository
+: Give back who has the key, or NOBODY when the store finds nothing.
+< Keys k = n -> n == 3 ? "Ida" : null;
+> System.out.println(who(k, 3));\nSystem.out.println(who(k, 8));
+interface Keys { String owner(int n); }
+static String who(Keys keys, int n) {
+    String name = keys.owner(n);
+    if (name == null) {
+        return "NOBODY";
+    }
+    return name;
+}
+= Key 3 belongs to Ida. For key 8 the store finds nothing, and that becomes NOBODY.
+? Ida\nnull :: `null` is caught in line 4 and becomes NOBODY.
+? Ida\nIda :: Key 8 belongs to nobody, so the store gives back `null`.
+_4 name == null : name.equals(null) ; name == "" ; keys == null
+_3 keys.owner(n) : owner(n) ; Keys.owner(n) ; keys(n)
+~4 if (name.equals("null")) { :: :: type: `null` is no text. Nothing can be asked of it.
+~7 return "name"; :: :: quote: In quotes it is only the word.
+& return keys;
+
+: Keep the stock in a map. A part that was never saved has 0.
+< Shelf s = new Shelf();
+> s.save("cog", 5);\ns.save("cog", 2);\nSystem.out.println(s.get("cog"));\nSystem.out.println(s.get("nut"));
+static class Shelf {
+    Map<String, Integer> m = new HashMap<>();
+    int get(String id) {
+        return m.getOrDefault(id, 0);
+    }
+    void save(String id, int n) {
+        m.put(id, n);
+    }
+}
+= The second save replaces the 5. Nuts were never saved, so they have 0.
+? 7\n0 :: `put` replaces the old number. It does not add to it.
+? 2\nnull :: A part that is missing gives the 0 from line 4.
+_4 m.getOrDefault(id, 0) : m.get(id) ; m.getOrDefault(id) ; 0
+_7 m.put(id, n) : m.put(n, id) ; m.add(id, n) ; m = n
+~4 return m.get(id); :: :: pick: A part that was never saved gives `null`, and that is no number.
+~7 m.put("id", n); :: :: quote: All parts share one key called `id` now.
+
+: Save a score only when it is higher than the best one. Every save is counted.
+< Store s = new Store();
+> score(s, 9);\nscore(s, 9);\nSystem.out.println(s.saves); || score(s, 4);\nSystem.out.println(s.best);
+! no order
+static class Store {
+    int best = 5;
+    int saves = 0;
+    void save(int n) { best = n; saves++; }
+}
+static void score(Store s, int n) {
+    if (n > s.best) {
+        s.save(n);
+    }
+}
+= The first 9 beats the 5. The second 9 is no better, so it is not saved.
+? 2 :: 9 is not higher than 9, so the second one is not saved.
+? 0 :: 9 is higher than 5, so the first one is saved.
+_7 n > s.best : n >= s.best ; n < s.best ; s.best > 0
+_8 s.save(n) : save(n) ; s.best = n ; Store.save(n)
+~7 if (n >= s.best) { :: :: edge: The same score again is no new record.
+~8 s.best = n; :: :: lost: The number changes, but nobody counts the save.
+
+: Move `n` parts from A to B, but only if A has enough. Print both.
+<+ Map<String, Integer> m = new HashMap<>();
+<+ m.put("A", 5);
+<+ m.put("B", 1);
+< int n = 3; || int n = 6; || int n = 5;
+int a = m.get("A");
+int b = m.get("B");
+if (a >= n) {
+    m.put("A", a - n);
+    m.put("B", b + n);
+}
+System.out.println(m.get("A"));
+System.out.println(m.get("B"));
+= 5 is enough for 3. A keeps 2, and B has 4 now.
+? 2\n1 :: What leaves A arrives at B.
+? 5\n1 :: 5 is enough for 3, so the parts are moved.
+_3 a >= n : a > n ; a < n ; b >= n
+_5 b + n : n ; b - n ; a + n
+~3 if (a > n) { :: :: edge: Moving all of them is fine too.
+~5 m.put("B", n); :: :: start: What was in B before is forgotten.
+& m.put(n, "A");
+
+: Ask the store whether it has the part. Give back HERE or GONE.
+< Store a = id -> true;\nStore b = id -> "oil".equals(id);
+> System.out.println(ask(a, "cog"));\nSystem.out.println(ask(b, "cog")); || System.out.println(ask(b, "oil"));
+interface Store { boolean has(String id); }
+static String ask(Store s, String id) {
+    if (s.has(id)) {
+        return "HERE";
+    }
+    return "GONE";
+}
+= Store `a` says yes to everything. Store `b` only has oil.
+? HERE\nHERE :: Store `b` only has oil, so there is no cog.
+? true\nfalse :: `ask` turns the answer into a word.
+_3 s.has(id) : has(id) ; s.has("id") ; Store.has(id)
+_4 "HERE" : HERE ; id ; s
+~3 if (s.has("id")) { :: :: quote: It asks for a part called `id`, whatever is needed.
+~6 return "HERE"; :: :: pick: Both ways end with the same word now.
+& return s;
+
+! no order
+Map<String, Integer> a = new HashMap<>();
+Map<String, Integer> b = a;
+a.put("oil", 3);
+b.put("oil", 8);
+b = new HashMap<>();
+System.out.println(a.get("oil"));
+System.out.println(b.get("oil"));
+= Both names led to one map, so the 8 replaced the 3. Then `b` got an empty one.
+? 3\n8 :: At first both names lead to the same map, so the 8 replaces the 3.
+? 8\n8 :: Line 5 gives `b` a new map, and that one is empty.
+
+@@ 67-files
+: Count the lines, and count the empty ones too.
+< java.io.BufferedReader in =\n    new java.io.BufferedReader(\n    new java.io.StringReader("oak\\n\\nelm")); || java.io.BufferedReader in =\n    new java.io.BufferedReader(\n    new java.io.StringReader("oak"));
+int n = 0;
+String line = in.readLine();
+while (line != null) {
+    n++;
+    line = in.readLine();
+}
+System.out.println(n);
+= An empty line is a line too. The loop ends when `readLine` gives `null`.
+? 2 :: An empty line is a line too.
+? 4 :: After the last line comes `null`, and that is not counted.
+_3 line != null : line == null ; n < 2 ; in == null
+_5 line = in.readLine() : line = null ; line = in ; n = in.readLine()
+~2 String line = null; :: :: start: Nothing is read before the loop, so it never begins.
+~4 n += line.length(); :: :: pick: It adds the letters of the line, not the line.
+& n = line;
+
+: Print the longest line. When two are equally long, the first one wins.
+< java.io.BufferedReader in =\n    new java.io.BufferedReader(\n    new java.io.StringReader("ox\\ncat\\ndog"));
+String best = in.readLine();
+String line = in.readLine();
+while (line != null) {
+    if (line.length() > best.length()) {
+        best = line;
+    }
+    line = in.readLine();
+}
+System.out.println(best);
+= `cat` is longer than `ox`. `dog` has three letters too, and a tie changes nothing.
+? dog :: It has three letters like `cat`, and a tie changes nothing.
+? ox :: `cat` is longer, so it takes over.
+_4 line.length() > best.length() : line.length() >= best.length() ; line > best ; line.length() < best.length()
+_5 best = line : line = best ; best = in ; best += line
+~4 if (line.length() >= best.length()) { :: :: edge: When two are equally long, the first one should win.
+~9 System.out.println(line); :: :: pick: After the loop there is only `null` in `line`.
+& in = best;
+
+: Write every line in capitals, each on a line of its own.
+<+ java.io.StringWriter out =
+<+     new java.io.StringWriter();
+<+ java.io.BufferedReader in =
+<+     new java.io.BufferedReader(
+< new java.io.StringReader("oil\\ntar")); || new java.io.StringReader("fog"));
+String line = in.readLine();
+while (line != null) {
+    out.write(line.toUpperCase() + "\n");
+    line = in.readLine();
+}
+System.out.print(out.toString());
+= Every line is written in capitals with a line break behind it.
+? OILTAR :: The line break behind each line is written too.
+? oil\ntar :: `toUpperCase` makes capitals before anything is written.
+_3 line.toUpperCase() + "\n" : line.toUpperCase() ; line + "\n" ; "line" + "\n"
+_6 out.toString() : out.write() ; line ; in.toString()
+~3 out.write(line.toUpperCase()); :: :: space: `write` adds no line break of its own.
+~1 String line = ""; :: :: start: It begins with an empty line that is not in the text.
+& out = line;
+
+: Join the names with dashes and leave out empty lines.
+< java.io.BufferedReader in =\n    new java.io.BufferedReader(\n    new java.io.StringReader("Al\\n  \\n Bo")); || java.io.BufferedReader in =\n    new java.io.BufferedReader(\n    new java.io.StringReader(" Mia "));
+StringJoiner out = new StringJoiner("-");
+String s = in.readLine();
+while (s != null) {
+    if (!s.trim().isEmpty()) {
+        out.add(s.trim());
+    }
+    s = in.readLine();
+}
+System.out.println(out.toString());
+= The line with two spaces is empty after `trim`, so only the two names are joined.
+? Al--Bo :: The line in the middle is empty after `trim`, so it is never added.
+? Al- Bo :: `trim` takes away the space in front of `Bo`.
+_4 !s.trim().isEmpty() : s.trim().isEmpty() ; !s.isEmpty() ; s != null
+_5 s.trim() : s ; trim(s) ; "s"
+~4 if (!s.isEmpty()) { :: :: space: Two spaces are not empty yet. They have to be trimmed first.
+~5 out.add(s); :: :: space: The space in front of the name comes along.
+& out = s;
+
+! no order
+< java.io.BufferedReader in =\n    new java.io.BufferedReader(\n    new java.io.StringReader("oak"));
+String a = in.readLine();
+String b = in.readLine();
+System.out.println(a.length());
+System.out.println(b == null);
+System.out.println(b + ".");
+= There is only one line. After it `readLine` gives `null`, and joined to a text you can see it.
+? 3\nfalse\n. :: With no line left, `readLine` gives `null`, not an empty text.
+? 3\ntrue\n. :: Joined to a text, `null` is written out.
+
+: Read a name and an age from two lines. Print the name and the age next year.
+< Ida\n14 || Tom\n9
+! no order
+import java.io.*;
+public class Main {
+  public static void main(String[] args)
+      throws IOException {
+    BufferedReader in = new BufferedReader(
+        new InputStreamReader(System.in));
+    String who = in.readLine();
+    int age = Integer.parseInt(in.readLine());
+    System.out.println(who + " " + (age + 1));
+  }
+}
+= `parseInt` makes a number of the second line, and the parentheses add first.
+? Ida 141 :: The parentheses add before the text gets the number.
+? Ida 14 :: The parentheses add one year.
+_8 Integer.parseInt(in.readLine()) : in.readLine() ; Integer.parseInt(in) ; in.nextInt()
+_7 in.readLine() : in.next() ; in ; readLine()
+~8 int age = in.readLine(); :: :: type: A line is text until `parseInt` reads the number in it.
+~9 System.out.println(who + " " + age + 1); :: :: type: After a text, `+` joins, so 14 becomes 141.

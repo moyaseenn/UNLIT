@@ -1,0 +1,231 @@
+@@ git-sync
+
+: Fetch, read what is new, bring it into `main` by fast-forward only, and show the short list.
+< Your `main` follows `origin/main`. A teammate has sent a newer `route.py`. You have no edits.
+! exercise=git-sync-4
+git fetch origin
+git diff main..origin/main
+git pull --ff-only origin main
+git status --short
+= Nothing at all. :: The new route came in a commit, so no edit is waiting.
+? " M route.py" :: A pull brings saved work. Nothing in your folder differs from it.
+? ?? route.py :: Git has known `route.py` since the first commit.
+_2 main..origin/main : main ; --staged ; -- route.py
+_3 pull --ff-only : push ; fetch ; pull --only
+~2 git diff :: :: pick: Compares your own edits, and there are none. The news is on `origin/main`.
+~3 git fetch origin main :: :: pick: Fetches once more, and `main` stays where it was.
+& git pull origin/main
+
+: Unstage `rates.md`. Fetch and read what is new. Then show the waiting change in `rates.md`.
+< `rates.md` is staged. Your `main` follows `origin/main`, where a teammate has a newer `dock.py`.
+! exercise=bank-sync-2
+git restore --staged rates.md
+git fetch origin
+git diff main..origin/main
+git diff -- rates.md
+= +An hour costs 8 coins. :: Unstaging takes the edit back out and keeps it. It waits in the folder.
+? +pier = "South" :: That is the teammate's line. Line 3 has shown it.
+? Nothing at all. :: That would be so if line 1 had thrown the edit away. It has not.
+_1 restore --staged : restore ; diff --staged ; add
+_3 main..origin/main : main ; origin ; -- dock.py
+~1 git restore rates.md :: :: form: Without `--staged` the file stays in the staging area.
+~4 git diff --staged :: :: pick: Nothing is staged after line 1, so this has nothing to show.
+& git fetch origin/main
+
+: Unstage both files. Fetch, read what is new, and show the short list with its branch line.
+< `menu.md` and `test_bread.py` are staged. Your `main` follows `origin/main`, where a teammate has a newer `oven.py`.
+! exercise=bank-sync-7
+git restore --staged menu.md test_bread.py
+git fetch origin
+git diff main..origin/main
+git status --short --branch
+= ## main...origin/main [behind 1] :: The fetch moved `origin/main` by one commit. Your own `main` stands where it stood.
+? ## main...origin/main [ahead 1] :: The new commit is not yours. You are the one who lacks it.
+? " M oven.py" :: The news is on `origin/main`. A fetch puts none of it into your folder.
+_4 --short --branch : --short ; --branch ; --short --staged
+~1 git restore --staged menu.md :: :: count: Leaves the test in the staging area.
+~2 git pull --ff-only origin main :: :: pick: Moves `main` before anybody has read the news.
+& git fetch main
+
+: Copy `bakery.git`. Show its short history, then the name and the email saved for this copy.
+< `bakery.git` is a repository on this computer. After the copy you stand inside the new folder.
+! exercise=bank-sync-4
+git clone bakery.git
+git log --oneline
+git config --local user.name
+git config --local user.email
+_1 clone bakery.git : clone bakery ; init bakery.git ; fetch bakery.git
+_4 user.email : email ; user.name ; mail
+~1 git init bakery.git :: :: pick: Makes an empty repository with that name. Nothing is copied.
+~2 git status --short :: :: pick: Lists edits, and a fresh copy has none. The commits are in the history.
+& git clone bakery
+
+: Unstage `rates.md`, pull by fast-forward only, then show the short list with its branch line.
+< `rates.md` is staged. Your `main` follows `origin/main`, where a teammate has a newer `dock.py`.
+! exercise=bank-sync-5
+git restore --staged rates.md
+git pull --ff-only origin main
+git status --short --branch
+= ## main...origin/main\n M rates.md :: `main` has caught up, and your own edit is still waiting.
+? ## main...origin/main [behind 1]\n M rates.md :: After a fetch you would be behind. A pull moves `main` as well.
+? ## main...origin/main\nM  rates.md :: An M in the first column is staged. Line 1 took it out of there.
+_2 pull --ff-only : fetch --ff-only ; push ; pull
+~2 git fetch origin :: :: pick: Gets the news, and `main` never takes it in.
+& git pull rates.md
+
+: Pull by fast-forward only. Show the short history and the staged test alone.
+< `test_rent.py` is staged. Your `main` follows `origin/main`, where a teammate has a newer `dock.py`.
+! exercise=bank-sync-6
+git pull --ff-only origin main
+git log --oneline
+git diff --staged -- test_rent.py
+_1 --ff-only : --staged ; --only ; --short
+_3 --staged -- test_rent.py : -- test_rent.py ; --staged -- dock.py ; -- dock.py
+~3 git diff -- test_rent.py :: :: form: Shows edits that are not staged, and the test is staged.
+& git pull main
+
+< The history has one commit, `Open station`. A teammate has sent `Update destination` to `origin`.
+! exercise=git-sync-4
+git fetch origin
+git log --oneline
+= Open station :: A fetch moves only `origin/main`. Your own history is as long as before.
+? Update destination\nOpen station :: That is how it looks after a pull. A fetch only gets the news.
+? Update destination :: A new commit goes on top of the old ones. And it is not on `main` yet.
+
+< The history has one commit, `Open station`. A teammate has sent `Update destination` to `origin`.
+! exercise=git-sync-3
+git pull --ff-only origin main
+git log --oneline
+= Update destination\nOpen station :: The pull moved `main` to the teammate's commit, and that stands on yours.
+? Open station\nUpdate destination :: The newest commit is on top.
+? Merge branch 'main'\nOpen station :: Your side had nothing new, so `main` moved ahead and nothing had to be joined.
+
+< `guide.md` is staged. Nothing else is edited.
+! exercise=git-sync-5
+git restore --staged guide.md
+git status --short
+= " M guide.md" :: The edit is still there. It has only left the staging area, so the M moves over.
+? M  guide.md :: An M in the first column is staged. Line 1 has undone that.
+? Nothing at all. :: `--staged` leaves the words in the file alone.
+
+@@ git-conflict
+
+: Merge `platform`. Write one line with both changes, stage it, and save the merge.
+< `guide.md` said `Fare 3. Stop Hill.` Your `main` made that `Fare 4`, and `platform` made it `Stop Bay`.
+! exercise=git-conflict-1
+git merge platform
+edit file "Fare 4. Stop Bay."
+git add guide.md
+git commit -m "Merge platform"
+_2 "Fare 4. Stop Bay." : "Fare 3. Stop Bay." ; "Fare 4. Stop Hill." ; "Fare 3. Stop Hill."
+_3 add guide.md : diff ; merge guide.md ; add platform
+~2 edit file "Fare 4. Stop Hill." :: :: pick: Keeps your own line, and the stop from `platform` is gone.
+~3 git diff guide.md :: :: pick: Looks at the file. Nobody has told Git that the conflict is settled.
+& git commit -m Merge platform
+
+: Merge `transfer`. Write one line with both changes, stage it, look at it, save the merge.
+< `guide.md` said `Fare 3. Stop Hill.` Your `main` made that `Stop Pier`, and `transfer` made it `Fare 6`.
+! exercise=git-conflict-2
+git merge transfer
+edit file "Fare 6. Stop Pier."
+git add guide.md
+git diff --staged
+git commit -m "Merge transfer"
+_2 6. Stop Pier : 3. Stop Pier ; 6. Stop Hill ; 3. Stop Hill
+_4 --staged : --short ; -- guide.md ; transfer
+~2 edit file "Fare 6. Stop Hill." :: :: pick: Takes the fare from `transfer` and drops the pier from `main`.
+~4 git status :: :: pick: Names the file. The staged line itself was to be seen before the commit.
+& git add transfer
+
+: On `main`, merge `loop`. Write one line with both changes, stage it, save it, show the report.
+< On `loop`. `guide.md` said `Fare 3. Stop Hill.` On `main` it is `Fare 2` now, and on `loop` it is `Stop Lake`.
+! exercise=git-conflict-5
+git switch main
+git merge loop
+edit file "Fare 2. Stop Lake."
+git add guide.md
+git commit -m "Merge loop"
+git status
+= nothing to commit, working tree clean :: The commit in line 5 closed the merge, and nothing is left over.
+? both modified:   guide.md :: That stands in the report until line 4 stages the file.
+? On branch loop :: Line 1 left `loop`. The merge went into `main`.
+_1 switch main : merge main ; switch loop ; switch guide.md
+_5 commit -m "Merge loop" : commit ; merge loop ; push origin main
+~1 git switch loop :: :: pick: Stays where you are, and a merge goes into the branch you stand on.
+~5 git merge loop :: :: pick: The merge is still open, and Git starts no second one on top.
+& git add loop
+
+: Merge `pickup`. Write one line with both changes, stage it, save it, show the short list.
+< `menu.md` said `Loaf 2. Counter East.` Your `main` made that `Loaf 3`, and `pickup` made it `Counter South`.
+! exercise=bank-conflict-0
+git merge pickup
+edit file "Loaf 3. Counter South."
+git add menu.md
+git commit -m "Merge pickup"
+git status --short
+= Nothing at all. :: The commit holds the settled line, so no file is waiting.
+? UU menu.md :: That marks an open conflict. Line 3 closed it.
+? M  menu.md :: It was staged until line 4 saved it.
+_2 Loaf 3. Counter South : Loaf 2. Counter South ; Loaf 3. Counter East ; Loaf 2. Counter East
+~3 git add pickup :: :: pick: Names the branch. What has to be staged is the file.
+& git commit pickup
+
+: Read `weekend`, then merge it. Write one line with both changes, stage it, look, save.
+< `menu.md` said `Day Friday. Count 8.` Your `main` made that `Day Sunday`, and `weekend` made it `Count 12`.
+! exercise=bank-conflict-2
+git diff main...weekend
+git merge weekend
+edit file "Day Sunday. Count 12."
+git add menu.md
+git diff --staged
+git commit -m "Merge weekend"
+_1 main...weekend : weekend...main ; --staged ; weekend
+_3 Day Sunday. Count 12 : Day Friday. Count 12 ; Day Sunday. Count 8 ; Sunday 12
+~3 edit file "Day Sunday. Count 8." :: :: pick: Keeps the line from `main` as it was, and the new count is gone.
+~5 git diff :: :: form: Shows what is not staged, and that is nothing now. It needs `--staged`.
+
+: Merge `labels`. Write one line with all three changes, stage it, save it, show history and short list.
+< `menu.md` said `Tray Blue. Rolls 6. Shelf Low.` Your `main` made it `Tray Red` and `Shelf Top`, and `labels` made it `Rolls 9`.
+! exercise=bank-conflict-4
+git merge labels
+edit file "Tray Red. Rolls 9. Shelf Top."
+git add menu.md
+git commit -m "Merge labels"
+git log --oneline
+git status --short
+_2 Red. Rolls 9. Shelf Top : Red. Rolls 6. Shelf Top ; Blue. Rolls 9. Shelf Low ; Red. Rolls 9. Shelf Low
+~2 edit file "Tray Red. Rolls 9. Shelf Low." :: :: count: Two of the three changes are in. The top shelf is missing.
+
+< On `main`. Both branches changed the same line of `guide.md`.
+! exercise=git-conflict-1
+git merge platform
+git commit -m "Merge platform"
+= error: Committing is not possible :: The conflict is still open. Somebody has to choose the line and stage it first.
+? nothing to commit, working tree clean :: The folder has a file with two versions of one line in it.
+? Merge made by the 'ort' strategy. :: Git could not finish the merge on its own.
+
+< On `main`. Both branches changed the same line of `guide.md`.
+! exercise=git-conflict-1
+git merge platform
+edit file "Fare 4. Stop Bay."
+git add guide.md
+git status --short
+= M  guide.md :: Staging the file settles the conflict. The commit is what is still missing.
+? UU guide.md :: Those two letters go away when the file is staged.
+? Nothing at all. :: The line is staged and in no commit yet.
+
+< `guide.md` says `Fare 4. Stop Hill.` on `main` and `Fare 3. Stop Bay.` on `platform`.
+! exercise=git-conflict-1
+git merge platform
+git diff
+= ++=======\n+ Fare 3. Stop Bay. :: Your side is above the row of equals signs. What comes in is below it.
+? ++=======\n+ Fare 4. Stop Hill. :: That is your side, and it stands above the row, under `HEAD`.
+? ++=======\n+ Fare 4. Stop Bay. :: Git does not put the two together. That is left to you.
+
+< On `main`. Both branches changed the same line of `poster.md`.
+! exercise=git-conflict-6
+git merge flyers
+git merge flyers
+= error: Merging is not possible :: The first merge is still open. It has to be settled before the next one starts.
+? Already up to date. :: That comes when everything is in. This merge has stopped halfway.
+? Fast-forward :: Both branches have work of their own.

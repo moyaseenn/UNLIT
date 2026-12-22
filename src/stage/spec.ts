@@ -38,6 +38,8 @@ export interface Spec {
   queue: Queue | null
   ride: Ride | null
   drive: Drive | null
+  /** Git only: the exercise whose folder the small game before the writing plays in */
+  folder: string | null
 }
 
 /** The parts of a frame between « and » are where the player types. A gap that holds only spaces starts out empty. */
@@ -71,7 +73,9 @@ export async function specOf(place: Place, step: StepName, bare = false): Promis
     job = found
   } else job = s.task
   const frame = job.frame && !bare ? openFrame(job.frame) : null
-  const { mode, checks, files, list, recursive, method, form, memberRule, exercise } = job
+  const { mode, files, list, recursive, method, form, memberRule, exercise } = job
+  // Git has no nights. Its windows are the things that have to be true at the end.
+  const checks = exercise ? (await (await import('../engine/git')).lampsOf(exercise)).map(l => ({ label: l.label })) : job.checks
   const hung = s.ride ? hooks(checks, s.ride) : null
   return {
     id: `${place.id}/${step}`,
@@ -96,5 +100,6 @@ export async function specOf(place: Place, step: StepName, bare = false): Promis
     queue: s.queue ?? null,
     ride: s.ride ?? null,
     drive: s.drive ?? null,
+    folder: floor?.folder ?? exercise ?? null,
   }
 }

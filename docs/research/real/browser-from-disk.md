@@ -1,0 +1,10 @@
+# One file, opened from the disk
+
+Looked up and measured December 21, 2026. Measured with the browsers that come with Playwright 1.66 (Chromium 161, Firefox 162, WebKit 27.2), on a Mac.
+
+- **Sound needs a hand first.** A page starts with its sound asleep, and it wakes at the first real key or click ([Chrome](https://developer.chrome.com/blog/autoplay)). [What counts](https://developer.mozilla.org/en-US/docs/Web/Security/User_activation): pressing a key or the mouse button. **Escape doesn't count, and letting go of a key doesn't either.** The same goes for full screen.
+- **Who owns the save.** Chrome puts all files of the disk in one drawer, so the save survives moving the file. **Firefox gives each file its own drawer by its path, so moving UNLIT.html to another folder there looks like a new game** ([Firefox since 92](https://bugzilla.mozilla.org/show_bug.cgi?id=1730419)). There's no standard for it. Tested in `tests/play/browsers.ts`, "moving the file to another folder".
+- **How long it stays.** Chrome and Firefox throw a page's drawer away only when the disk is nearly full, the longest unused first, unless the page was given the right to stay. **Safari throws away what a page wrote when nobody touched the page for 7 days of using Safari** ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)). Whether that hits a file from the disk is written down nowhere. So we say Chrome or Edge first, and the save can go into a file.
+- **Private windows** forget everything at the end, by design.
+- **Keys the browser wants for itself.** Firefox opens its search bar at `'` and `/` when no text field has the hands ([its own bug list](https://bugzilla.mozilla.org/show_bug.cgi?id=852104)), space and the arrows scroll, Tab walks out of the page, Backspace went back a page in old ones. A game takes them all, but never the ones with Ctrl, Cmd or Alt, because closing the window has to work.
+- **Closing gives no time.** What isn't written when the window closes is lost, except in localStorage, which is written at once.

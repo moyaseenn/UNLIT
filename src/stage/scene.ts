@@ -7,8 +7,9 @@
 import type { Broken, Night, Ran, Test } from '../content/build'
 import { before } from '../content/python'
 import type { Explanation } from '../engine/explain'
-import type { Check, DemoReport, Engine, Json, RunReport, TraceEvent, Val } from '../engine/types'
+import type { Check, DemoReport, Engine, Json, Lang, RunReport, TraceEvent, Val } from '../engine/types'
 import { shapeOf, type Shape } from '../world/shape'
+import { Album } from './album'
 import { plain } from './alike'
 import type { Board } from './board'
 import { askedOf, givenNames, namesOf } from './given'
@@ -17,6 +18,7 @@ import { Left } from './pick'
 import { short } from './shown'
 import type { Spec } from './spec'
 import type { Stage } from './stage'
+import { loose } from './tongue'
 
 export type StageSound = 'pass' | 'fail' | 'lit' | 'dial' | 'open' | 'moth' | 'right' | 'wrong' | 'paper' | 'ticket'
 
@@ -55,13 +57,13 @@ export class Stopped extends Error {
 }
 
 /** Every value each name of the main program had, the one that hung there first included. */
-function held(setup: string, trace: readonly TraceEvent[]): Record<string, Json[]> {
+function held(setup: string, trace: readonly TraceEvent[], lang: Lang): Record<string, Json[]> {
   const all: Record<string, Json[]> = {}
   const add = (n: string, v: Val): void => {
     const [seen, now] = [(all[n] ??= []), plain(v.r)]
     if (!seen.length || JSON.stringify(seen.at(-1)) !== JSON.stringify(now)) seen.push(now)
   }
-  for (const [n, v] of givenNames({ setup })) add(n, v)
+  for (const [n, v] of givenNames({ setup }, lang)) add(n, v)
   for (const e of trace) if (e.k === 'set' && e.d === 0) add(e.n, e.v)
   return all
 }
@@ -74,6 +76,8 @@ export const linesOf = (out: string): string[] => {
 
 export class Scene {
   readonly perf: Performer
+  /** Git only: the folder, drawn as an album on the rope */
+  readonly album: Album | null
   private leaving = new AbortController()
   private nudge: (() => void) | null = null
   /** the night whose lanterns hang on the rope */
@@ -90,6 +94,8 @@ export class Scene {
   ) {
     this.perf = new Performer(stage.editor, stage.wire, stage.flame, host.board, host.notes, stage.el)
     if (spec.ride) this.perf.onNames = names => this.hooks(names)
+    this.album = spec.lang === 'git' ? new Album(stage) : null
+    if (this.album) this.perf.album = this.album
   }
 
   get signal(): AbortSignal {
@@ -151,7 +157,14 @@ export class Scene {
 
   /** Your program on one night, exactly as it does it. `always` hangs there unless the night says otherwise. */
   run(night: Night, always: Night['values'] = {}): Promise<DemoReport> {
-    return this.until(this.host.engine.demo('stdout', this.stage.editor.code, { setup: before(night, always) }))
+    return this.until(this.demo(this.stage.editor.code, { setup: before(night, always) }))
+  }
+
+  /** Any finished program, in the language of this house. */
+  demo(code: string, check?: Check): Promise<DemoReport> {
+    const it = loose(this.spec.lang, code)
+    // Git's lines run in a folder, and this floor says in which one.
+    return this.host.engine.demo(it.mode, it.code, check ?? (this.spec.folder ? { call: this.spec.folder } : undefined))
   }
 
   /** Does it hold? If not, the night that shows it: a wrong answer, or an error. */
@@ -160,7 +173,7 @@ export class Scene {
       return await test(async (night): Promise<Ran> => {
         const r = await this.run(night, always)
         if (r.error) throw new Stopped(night, r)
-        return { out: r.out, lines: linesOf(r.out), names: held(before(night, always), r.trace) }
+        return { out: r.out, lines: linesOf(r.out), names: held(before(night, always), r.trace, this.spec.lang) }
       }, this.stage.editor.code)
     } catch (e) {
       if (e instanceof Stopped) return e
@@ -240,6 +253,7 @@ export class Scene {
       stage.flame.at(at.x, at.y)
     }
     stage.owner.move(this.host.owner())
+    this.album?.place()
     this.glimAgain()
     stage.moth(stage.sitting)
   }
@@ -247,7 +261,7 @@ export class Scene {
   // ---- nights ----
 
   get printed(): boolean {
-    return this.spec.task.mode === 'stdout' || this.spec.task.mode === 'java-file'
+    return this.spec.task.mode === 'stdout' || this.spec.lang !== 'python'
   }
 
   /** What the building should show on a night. */
@@ -280,13 +294,19 @@ export class Scene {
     const { stage, spec } = this
     stage.wire.clear()
     const hang = (n: string, v: Val): unknown => stage.wire.hang(n, v, { quick: true, given: spec.given[n] ?? true })
-    this.hung = givenNames(check)
+    // A whole program in Java hears its values from the keyboard. They stand on the plate.
+    if (spec.task.mode === 'java-file') {
+      this.hung = new Map()
+      const said = check?.setup?.trim()
+      return stage.wire.plate(said ? `typed in: ${short(said.replace(/\s*\n\s*/g, ' ↵ '), 34)}` : null)
+    }
+    this.hung = givenNames(check, spec.lang)
     for (const [n, v] of this.hung) hang(n, v)
     this.hooks(this.hung)
     // A function gets its values with the question. They hang beside it under the names it will use.
-    const asked = askedOf(check?.call)
+    const asked = askedOf(check?.call, spec.lang)
     const names = asked ? namesOf(spec.answers[0] ?? spec.starter, asked.fn) : []
     if (asked?.args && names.length >= asked.args.length) asked.args.forEach((v, k) => hang(names[k]!, v))
-    stage.wire.plate(check?.call ? short(check.call, 30) : null)
+    stage.wire.plate(check?.call ? short(asked?.text ?? check.call, 30) : null)
   }
 }

@@ -13,12 +13,13 @@
  */
 import type { IslandId } from '../content/town'
 import type { Json } from '../engine/types'
+import type { Shape } from '../world/shape'
 import { countBits, hasBit, raise, stamp, total, withBit, type Dict, type Stamped } from './join'
 import { dayOf, pastDay } from './days'
 import {
   bestKind, blankPlayer, cleanName, EMPTY_SAVE, findPlayer, FLOORS, HELPS, LIGHTS, lightKind, LONGEST_CODE, merge, VANES,
   type Best, type Building, type BuildingId, type Desk, type Draft, type Help, type How, type LightId, type MothPage, type Piece, type Player,
-  type PlayerId, type Save, type StreetId, type VaneId, type Work,
+  type PlayerId, type Save, type Stand, type StreetId, type VaneId, type Work,
 } from './player'
 import { allBuildings, buildingsIn, spotOf, streetsOf, type City } from './streets'
 
@@ -357,6 +358,19 @@ export function typeDraft(p: Player, step: Step, draft: Draft, at: At): Player {
 }
 
 export const countTry = (p: Player, step: Step, at: At): Player => editWork(p, step, { tries: raise(workOf(p, step).tries, at.who) })
+
+/** What a program said goes up on the wall, and stays there. */
+export function hangSign(p: Player, step: Step, sign: Shape, at: At): Player {
+  const signs = buildingOf(p, step.building).signs ?? {}
+  const was = signs[step.light]
+  return was && JSON.stringify(was.v) === JSON.stringify(sign) ? p : edit(p, step.building, { signs: { ...signs, [step.light]: stamp(was, sign, at.now) } })
+}
+
+export const signOf = (p: Player, step: Step): Shape | null => buildingOf(p, step.building).signs?.[step.light]?.v ?? null
+
+/** Remember where somebody stands. */
+export const standAt = (p: Player, stand: Stand, at: At): Player =>
+  p.stand && JSON.stringify(p.stand.v) === JSON.stringify(stand) ? p : { ...p, stand: stamp(p.stand, stand, at.now) }
 
 /** How often the version on the desk was run. */
 export const triesOf = (p: Player, step: Step): number => total(workOf(p, step).tries)

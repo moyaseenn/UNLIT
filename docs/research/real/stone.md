@@ -1,0 +1,14 @@
+# Real hewn steps, blocks and cobbles
+
+Looked up December 21, 2026, 9:55 PM, by street, before finishing `tools/paint/stone.ts`. Photos opened: [mounting steps, Wavertree](https://commons.wikimedia.org/wiki/File:Mounting_Stone,_Wavertree_-_geograph.org.uk_-_477829.jpg), [wet setts by the river at night, Marburg](https://commons.wikimedia.org/wiki/File:Cobblestone_bicycle_trail_at_river_Lahn_and_bridge_Weidenh%C3%A4user_Br%C3%BCcke_in_Marburg_2016-12-22.jpg), [quay steps](https://commons.wikimedia.org/w/index.php?search=quay+steps&title=Special:MediaSearch&type=image).
+
+1. A step is one long block that rests on the back of the one below. Its upper front edge was rounded or cut slanted from the start, so that it doesn't break ([Historic Environment Scotland, stone steps](https://app-hes-pubs-prod-neu-01.azurewebsites.net/api/file/eb4ca13b-ad62-428b-939a-a6c0010a42b3)). For us: a slanted rim of 2 to 3 cm, never a sharp edge.
+2. Feet wear only the middle hollow, the ends stay high (same guide, and the photo: the hollow is about a fifth of the block's height). For us: a doorstep is 2 to 4 cm lower in its middle, and that's what makes it old, not more cracks.
+3. The rubbed edge is the palest place, right under it runs a dark crust where nobody rubs and the rain never washes. A corner that broke off is paler still. That's the painter's pale strip with the brown line below it.
+4. Moss sits where water stays: at the foot, in the joints, in the shade. Never as dots on an open face. ([same guide](https://app-hes-pubs-prod-neu-01.azurewebsites.net/api/file/eb4ca13b-ad62-428b-939a-a6c0010a42b3): in the gaps between tread and side.)
+5. Every block of a wall has its own tone, one in three or four clearly darker or warmer. Joints are thin (about 1 cm) and dark, because they lie deeper, not because somebody drew them.
+6. Real setts: 12 to 14 cm wide (6 to 16), up to 3.5 times as long, joints 1 to 2 cm, filled with grit. They lie in straight rows with the long side across the way you walk, and the joints of neighbour rows never meet ([British Geological Survey on Edinburgh's setts](https://nora.nerc.ac.uk/id/eprint/535695/1/BGS_report_Edinburgh_setts_CR18008.pdf), 4.2 to 4.4).
+7. Kerbs: 25 cm high, 12 to 15 cm wide, only 10 to 12 cm stand out of the road (same report, 4.5).
+8. Wet at night: every lamp draws one upright streak towards you, about four times as wide as the lamp, cut into short bars by the dark joints, warm at its middle and red-brown at its end. Between the streaks the stones are nearly black.
+
+**Where we leave the real numbers on purpose:** our paving stones are about three times too big (35 to 45 cm wide), because from our camera real ones turn into noise and her style wants calm. Rows, staggered joints and stones that lie across the way stay true. Steps are 25 to 30 cm high instead of 17, so the worn edge can be read.

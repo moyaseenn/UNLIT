@@ -82,9 +82,12 @@ export function toMoments(events: readonly TraceEvent[]): Moment[] {
     now.repo = repo
   }
 
+  // Git shows its folder before anything runs. There every command starts with an empty wall.
+  const git = events[0]?.k === 'repo'
   for (const e of events) {
     switch (e.k) {
       case 'line':
+        if (git) screen = ''
         open({ kind: 'line', line: e.l, file: e.file, depth: e.d })
         break
       case 'read':

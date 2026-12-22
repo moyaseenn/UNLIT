@@ -3,8 +3,9 @@
 import { arc, bez, blobby, join, opening, qbez, rect, rng, type ArchKind, type Pen, type Rng, type V2, type V3 } from './pen'
 import { PAT } from './palette'
 import { TAU } from './strip'
+import type { Veil } from '../render/paint/veil'
 
-export interface Lamp { p: V3; r: number; zone: number; s: number }
+export interface Lamp { p: V3; r: number; zone: number; s: number; /** lights only its own house: from here to there along the street */ only?: [number, number] }
 export interface Halo { p: V3; zone: number; size: number; power: number; tint: number }
 export interface Platform { s0: number; s1: number; y: number; r: number; kind: 'awning' | 'roof' | 'crate' }
 /** A name on a building. Its letters are cut by the world afterwards, because fonts only exist on the page. */
@@ -14,6 +15,8 @@ export interface Words { text: string; size: number; at: V3; tx: number; tz: num
 export class Notes {
   lamps: Lamp[] = []; halos: Halo[] = []; platforms: Platform[] = []; words: Words[] = []
   smoke: { p: V3; zone: number; size: number }[] = []
+  /** soft light and soft dark that lie over the painted things (render/paint/veil.ts) */
+  veils: Veil[] = []
 }
 
 /** Pushes a ball in and out a little, so its edge is a row of petals. */
@@ -23,9 +26,10 @@ export class Kit {
   p: Pen; n: Notes; r: Rng
   constructor(p: Pen, n: Notes, seed: number) { this.p = p; this.n = n; this.r = rng(seed) }
 
-  lamp(x: number, y: number, z: number, r: number, halo = 1, tint = 0) {
+  /** only: metres from its house's left to its right, for a big soft light far in front that must not reach the neighbours */
+  lamp(x: number, y: number, z: number, r: number, halo = 1, tint = 0, only?: [number, number]) {
     const p = this.p.world(x, y, z)
-    this.n.lamps.push({ p, r, zone: this.p.zone, s: this.p.s0 + x })
+    this.n.lamps.push({ p, r, zone: this.p.zone, s: this.p.s0 + x, ...(only ? { only: [this.p.s0 + only[0], this.p.s0 + only[1]] as [number, number] } : {}) })
     if (halo) this.n.halos.push({ p, zone: this.p.zone, size: 0.95 * halo, power: 1, tint })
   }
   haloAt(x: number, y: number, z: number, size: number, power = 1, tint = 0) {
@@ -58,7 +62,7 @@ export class Kit {
         for (let k = 1; k < 5; k++) { const a = (k / 5) * Math.PI, R = h * 0.98; p.push(); p.rz(a - Math.PI / 2); p.box(-bw * 0.8, h * 0.18, 0.02, bw * 0.8, R * (0.9 + 0.1 * Math.abs(Math.sin(a))), 0.05, { skip: 'btu' }); p.pop() }
         p.poly(arc(0, 0, h * 0.24, 0, Math.PI, 8), 0.05)
       } else if (bars === 'lattice') { p.ink(o.pane === 'paneDark' ? 'wood' : 'wood', PAT.lattice); p.poly(opening(w * 0.98, h * 0.5, 'flat'), 0.04) }
-      if (o.sill !== null) { p.ink(o.sill ?? 'bone'); p.box(-w / 2 - t * 1.5, -0.1, 0, w / 2 + t * 1.5, 0.0, 0.2) }
+      if (o.sill !== null) { p.ink(o.sill ?? 'bone'); p.box(-w / 2 - t * 1.5, -0.1, 0, w / 2 + t * 1.5, 0.0, 0.2); if (p.repaint) p.patch('sill', 0, -0.1, 0, (w + 0.2) / 1.25, p.id % 2 > 0) }
       if (o.shutters) {
         const a = o.open ?? 0.25, hh = kind === 'flat' ? h : h * 0.82
         for (const side of [-1, 1]) {
@@ -116,18 +120,19 @@ export class Kit {
       const prof = (t: number): [number, number] => [out * t, -drop * (t * 0.62 + 0.38 * t * t)]
       for (let k = 0; k < rows; k++) {
         const [z0, y0] = prof(k / rows), [z1, y1] = prof((k + 1) / rows)
-        const c = 6
+        const c = p.repaint ? n : 6, id = p.id // painted: every stripe is a strip of cloth of its own
         for (let j = 0; j < c; j++) {
+          if (p.repaint) { p.ink(j % 2 ? o.b ?? 'bone' : o.a ?? 'mustard').like('cloth'); p.id = id }
           const a = (w * j) / c, b = (w * (j + 1)) / c
           const s0 = 0.18 * (k / rows), s1 = 0.18 * ((k + 1) / rows)
-          p.quad([a, y1, z1], [b, y1, z1], [b, y0, z0], [a, y0, z0], [[a / cw, 1], [b / cw, 1], [b / cw, 0], [a / cw, 0]], [s1, s1, s0, s0])
+          p.quad([a, y1, z1], [b, y1, z1], [b, y0, z0], [a, y0, z0], p.repaint ? undefined : [[a / cw, 1], [b / cw, 1], [b / cw, 0], [a / cw, 0]], [s1, s1, s0, s0])
         }
       }
       // scalloped hem
       const [ze, ye] = prof(1), sc = o.scallop ?? 0.24
       const id = p.id
       for (let k = 0; k < n; k++) {
-        p.ink(k % 2 ? o.a ?? 'mustard' : o.b ?? 'bone'); p.id = id + (k % 2 ? 0 : 1)
+        p.ink(k % 2 ? o.a ?? 'mustard' : o.b ?? 'bone').like('cloth'); p.id = id + (k % 2 ? 0 : 1)
         const hem = join([[k * cw, 0]], arc((k + 0.5) * cw, -sc * 0.45, cw / 2, Math.PI, TAU, 7, sc * 0.62), [[(k + 1) * cw, 0]])
         p.push(); p.move(0, ye, ze); p.poly(hem, 0.012, [], undefined, (_, b) => 0.2 - b * 0.8); p.pop()
       }
@@ -149,7 +154,7 @@ export class Kit {
 
   /** One dash of the dotted line around a thing that is not there yet. */
   dash(path: V3[], w = 0.062) {
-    const p = this.p, L: V3[] = [], R: V3[] = []
+    const p = this.p, L: V3[] = [], R: V3[] = []; if (p.repaint) return p.rim(path)
     path.forEach((c, i) => {
       const a = path[Math.max(0, i - 1)]!, b = path[Math.min(path.length - 1, i + 1)]!, d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
       // width lies across the stroke, in the plane that faces the reader
@@ -161,6 +166,7 @@ export class Kit {
   }
   /** The same along a whole path. */
   dashes(path: V3[], on = 0.3, off = 0.2, w = 0.062) {
+    if (this.p.repaint) return this.p.rim(path.map(([x, y, z]) => [x, y - 0.03, z] as V3))
     const at: number[] = [0]; for (let i = 1; i < path.length; i++) at.push(at[i - 1]! + Math.hypot(path[i]![0] - path[i - 1]![0], path[i]![1] - path[i - 1]![1], path[i]![2] - path[i - 1]![2]))
     const T = at[at.length - 1]!, f = (d: number): V3 => { let i = 1; while (i < path.length - 1 && at[i]! < d) i++; const t = (d - at[i - 1]!) / Math.max(1e-6, at[i]! - at[i - 1]!), a = path[i - 1]!, b = path[i]!; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t] }
     const n = Math.max(1, Math.round(T / (on + off))), st = T / n
@@ -334,7 +340,7 @@ export class Kit {
       p.push(); p.move(x, y, z); p.rz(Math.atan2(y2 - y, x2 - x) * 0.7)
       const w = kind === 0 ? 0.95 : kind === 1 ? 0.7 : kind === 2 ? 0.45 : kind === 3 ? 0.5 : 0.3
       const sway = (_: number, yy: number) => Math.min(1, -yy * 0.9)
-      p.ink(r.pick(cols), kind === 0 && r.chance(0.5) ? PAT.band : 0, 'bone')
+      p.ink(r.pick(cols), kind === 0 && r.chance(0.5) ? PAT.band : 0, 'bone').like('cloth')
       if (kind === 0) p.poly(join([[0, 0], [0, -1.02]], qbez([0, -1.02], [w / 2, -0.94], [w, -1.04], 5), [[w, 0]]), 0, [], undefined, sway)
       else if (kind === 1) p.poly([[0.16, 0.0], [0.0, -0.12], [-0.05, -0.36], [0.12, -0.38], [0.15, -0.3], [0.13, -0.78], [0.6, -0.8], [0.57, -0.3], [0.62, -0.37], [0.78, -0.33], [0.72, -0.1], [0.55, 0.0], [0.44, -0.07], [0.28, -0.07]], 0, [], undefined, sway)
       else if (kind === 2) p.poly([[0, 0], [-0.02, -0.82], [0.15, -0.83], [0.21, -0.25], [0.27, -0.82], [0.45, -0.8], [0.42, 0]], 0, [], undefined, sway)
@@ -471,6 +477,7 @@ export class Kit {
       p.move(x, y, z)
       p.ink(o.mat ?? 'mint', o.mat2 ? PAT.ribs : 0, o.mat2 ?? o.mat ?? 'mint')
       const seg = o.seg ?? 24
+      if (p.repaint) { p.like('metal'); p.lathe(prof as V2[], seg, { soft: 0.2 }); return }
       // drawn by hand so the ribs count exactly
       let prev: number[] = []
       for (let i = 0; i < prof.length; i++) {
@@ -490,6 +497,7 @@ export class Kit {
   /** Light from a window or door, laid flat on the street. Only there once the lamp behind it is. */
   spill(x: number, w: number, far: number, o: { skew?: number; y?: number; z?: number } = {}) {
     const p = this.p, sk = o.skew ?? 0.3, y = o.y ?? 0.03, z = o.z ?? 0.1
+    if (p.repaint) return // painted light comes from lamps, not from a yellow sheet of paper
     p.ink('pool', PAT.flat)
     p.quad([x - w * 0.72 + sk, y, far], [x + w * 0.72 + sk, y, far], [x + w / 2, y, z], [x - w / 2, y, z])
   }

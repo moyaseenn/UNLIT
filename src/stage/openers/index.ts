@@ -1,5 +1,6 @@
 /** The small games that come before writing. Each one meets the new idea with the hands. */
 import type { Opener } from '../../content/town'
+import type { Lang } from '../../engine/types'
 import { fill, dialsOf } from '../dials'
 import type { Scene } from '../scene'
 import { openFrame } from '../spec'
@@ -11,9 +12,9 @@ import { set } from './set'
 import { toy } from './toy'
 
 /** The program on the wall while the game is played. */
-export function codeOf(o: Opener): string {
+export function codeOf(o: Opener, lang: Lang = 'python'): string {
   if (o.kind === 'toy') return fill(o.code, dialsOf(o.code).map(d => d.start))
-  if (o.kind === 'argue') return openFrame(wall(o)).code
+  if (o.kind === 'argue') return openFrame(wall(o, lang)).code
   return 'code' in o ? o.code : ''
 }
 

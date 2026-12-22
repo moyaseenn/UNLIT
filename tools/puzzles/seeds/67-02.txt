@@ -1,0 +1,444 @@
+@@ 67-methods
+: Give back all the wheels. A wagon has 4 of them, and a cart has 2.
+> wheels(3, 1) || wheels(0, 2) || wheels(1, 0)
+static int wheels(int wagons, int carts) {
+    int big = wagons * 4;
+    int small = carts * 2;
+    return big + small;
+}
+= Three wagons have 12 wheels, and one cart adds 2.
+? 10 :: The first number is `wagons`, so the 3 is multiplied by 4.
+? 24 :: The two parts are added at the end, not multiplied.
+_2 wagons * 4 : wagons * 2 ; carts * 4 ; wagons + 4
+_4 big + small : big ; wagons + carts ; big * small
+~4 return big; :: :: sign: The wheels of the carts are counted and then thrown away.
+~2 int big = carts * 4; :: :: pick: It counts the carts as if they were wagons.
+& return wheels;
+
+: Put 1 more into every tank. Whoever calls this has to see the change.
+< int[] tanks = {3, 8}; || int[] tanks = {0, 0, 5};
+> fill(tanks);\nSystem.out.println(tanks[0]);\nSystem.out.println(tanks[1]); || fill(tanks);\nSystem.out.println(tanks[2]);
+static void fill(int[] row) {
+    for (int i = 0; i < row.length; i++) {
+        row[i] += 1;
+    }
+}
+= The method gets the very same array, so the change is seen outside.
+? 3\n8 :: It is the very same array and not a copy, so the change stays.
+? 4\n8 :: The loop visits every tank, not only the first one.
+_2 i < row.length : i <= row.length ; i < 1 ; i > row.length
+_3 row[i] += 1 : i += 1 ; row[i] = 1 ; row[0] += 1
+~3 int now = row[i] + 1; :: :: lost: The sum goes into a new name, and the tank stays as it was.
+~2 for (int i = 1; i < row.length; i++) { :: :: edge: The first tank stands at place 0, and it gets nothing.
+& return row;
+
+! no order
+> System.out.println(area(3));\nSystem.out.println(area(3, 2));
+static int area(int side) {
+    return area(side, side);
+}
+static int area(int wide, int high) {
+    return wide * high;
+}
+= One number fits the first method, and that one hands the 3 over twice.
+? 3\n6 :: `area(3)` hands the 3 over twice, and 3 times 3 is 9.
+? 9\n9 :: Two numbers fit the second method, and 3 times 2 is 6.
+
+: Give back the toll: 0 under the age of 6, otherwise 5 at night and 3 by day.
+> toll(5, true) || toll(6, true) || toll(40, false)
+static int toll(int age, boolean night) {
+    if (age < 6) {
+        return 0;
+    }
+    if (night) {
+        return 5;
+    }
+    return 3;
+}
+= 5 is under 6, so the method gives back 0 and is over.
+? 5 :: `return` ends the method, so the night is never asked for.
+? 0\n5 :: A method gives back one answer, and then it is over.
+_2 age < 6 : age <= 6 ; age > 6 ; night
+_6 return 5 : return 3 ; return 0 ; night = 5
+~2 if (age <= 6) { :: :: edge: A child of exactly 6 has to pay already.
+~6 return 3; :: :: pick: The night costs the same as the day now.
+& return age;
+
+: Move the first letter of the word to its end, so that `iron` becomes `roni`.
+> turn("gear") || turn("ox") || turn("a")
+static String turn(String word) {
+    String first = word.substring(0, 1);
+    int size = word.length();
+    String rest = word.substring(1, size);
+    return rest + first;
+}
+= `rest` is `ear`, and the `g` is put behind it.
+? gear :: The rest comes first, and the first letter follows it.
+? earge :: `substring(0, 1)` stops before place 1, so it takes one letter.
+_2 0, 1 : 1, 0 ; 0, 0 ; 1, 1
+_5 rest + first : first + rest ; rest ; word + first
+~4 String rest = word.substring(0, size); :: :: edge: That takes the whole word, so the first letter comes twice.
+~5 return first + rest; :: :: swap: That puts the word back together as it was.
+& return word;
+
+: Give back how many gears are bigger than `size`.
+< int[] gears = {4, 9, 7}; || int[] gears = {6}; || int[] gears = {};
+> count(gears, 6) || count(gears, 6) || count(gears, 1)
+static int count(int[] row, int size) {
+    int big = 0;
+    for (int gear : row) {
+        if (gear > size) {
+            big += 1;
+        }
+    }
+    return big;
+}
+= 9 and 7 are bigger than 6, so it counts two.
+? 1 :: `return` stands after the loop, so every gear gets its turn.
+? 16 :: It adds 1 for each big gear, not its size.
+_4 gear > size : gear >= size ; size > gear ; gear > big
+_3 row : size ; gears ; big
+~5 return 1; :: :: early: It goes back at the first big gear and never sees the others.
+~4 if (gear >= size) { :: :: edge: A gear of exactly that size is not bigger.
+& return gear;
+
+@@ 67-program
+: Read two numbers. Print how much bigger the second one is.
+< 4 9 || 10 3 || 5 5
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    int a = in.nextInt();
+    System.out.println(in.nextInt() - a);
+  }
+}
+= `a` is 4. The next number is 9, and 4 is taken away from it.
+? -5 :: `a` is the first number, and it is taken away from the second.
+? 0 :: Every `nextInt` reads the next number, not the same one again.
+_6 in.nextInt() - a : a - in.nextInt() ; in.nextInt() - in.nextInt() ; in - a
+_3 main : Main ; start ; run
+~6 System.out.println(a - in.nextInt()); :: :: swap: It takes the second number away from the first.
+~2 public class main { :: :: case: Capitals count, and the file is called `Main.java`.
+& int b = scan.nextInt();
+
+: The first line says how many bells hang there, the second line is their name. Print the name.
+< 3\nBig Tom || 1\nOld Kate
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    int bells = in.nextInt();
+    in.nextLine();
+    System.out.println(in.nextLine());
+  }
+}
+= Line 6 reads the empty rest behind the 3. Then the next line is the name.
+? Big :: `nextLine` reads the whole line, spaces and all.
+? 3\nBig Tom :: The 3 was read by `nextInt`, and nobody prints it.
+_6 in.nextLine() : in.nextInt() ; in.next() ; bells
+_7 in.nextLine() : in.next() ; in.nextInt() ; bells
+~6 in.next(); :: :: pick: That eats the first word of the name.
+~7 System.out.println(in.next()); :: :: pick: `next` reads one word, and the name has two.
+& String name = bells.nextLine();
+
+! no order
+< 12\nfog
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    int n = in.nextInt();
+    String rest = in.nextLine();
+    String next = in.nextLine();
+    System.out.println("[" + rest + "]");
+    System.out.println("[" + next + "]");
+  }
+}
+= `nextInt` stops right behind the 12. The rest of that line is empty, and `fog` comes after it.
+? [12]\n[fog] :: The 12 is gone already. Only the rest of its line is left.
+? [fog]\n[] :: `nextLine` first reads what is left behind the 12, and that is nothing.
+
+: The lift starts at floor 0. Add up all its moves and print where it stops.
+< 3 -1 4 ||  || 5 -5 -2
+! no order
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    int floor = 0;
+    while (in.hasNextInt()) {
+      floor += in.nextInt();
+    }
+    System.out.println(floor);
+  }
+}
+= 3 up, 1 down and 4 up lead to floor 6.
+? 4 :: `+=` adds to what is there. It does not replace it.
+? 8 :: The -1 takes one floor away again.
+_6 in.hasNextInt() : in.nextInt() > 0 ; floor > 0 ; in
+_7 floor += in.nextInt() : floor = in.nextInt() ; in.nextInt() ; floor -= in.nextInt()
+~7 floor = in.nextInt(); :: :: start: Each move replaces the floor instead of adding to it.
+~6 while (in.nextInt() > 0) { :: :: pick: The question itself eats a number, and a move down ends the loop.
+
+: Greet the visitor by the first name only.
+< Ida Berg || Tom
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    String name = in.next();
+    System.out.println("HELLO " + name);
+  }
+}
+= `next` reads one word and stops at the space.
+? HELLO Ida Berg :: `next` stops at the space, so the last name is not read.
+? HELLO name :: Without quotes, `name` means what is in it.
+_5 in.next() : in.nextLine() ; in.nextInt() ; "in"
+_6 "HELLO " + name : "HELLO" + name ; "HELLO name" ; name + "HELLO "
+~5 String name = in.nextLine(); :: :: pick: That reads the whole line, last name and all.
+~6 System.out.println("HELLO " + "name"); :: :: quote: In quotes it is only the word, not what is in it.
+& String last = name.next();
+
+: Read the price and then the money. Print how much is missing, or 0.
+< 9 4 || 5 8 || 3 3
+import java.util.Scanner;
+public class Main {
+  public static void main(String[] args) {
+    Scanner in = new Scanner(System.in);
+    int price = in.nextInt();
+    int gap = price - in.nextInt();
+    System.out.println(Math.max(gap, 0));
+  }
+}
+= 9 minus 4 is 5, and 5 is bigger than 0.
+? -5 :: The price is read first, and the money is taken from it.
+? 0 :: `Math.max` gives the bigger one of 5 and 0.
+_7 Math.max(gap, 0) : Math.max(price, 0) ; gap ; Math.max(0, price - gap)
+_6 price - in.nextInt() : in.nextInt() - price ; in.nextInt() ; price - price
+~6 int gap = in.nextInt() - price; :: :: swap: It takes the price away from the money.
+~5 int price = in.nextInt() + in.nextInt(); :: :: pick: That reads both numbers at once, and nothing is left for the money.
+& int gap = money - price;
+
+@@ 67-state
+: Every lamp keeps its own oil. A night burns 2 of it.
+< Lamp a = new Lamp(9);\nLamp b = new Lamp(4); || Lamp a = new Lamp(2);\nLamp b = new Lamp(5);
+> a.night();\nSystem.out.println(a.left());\nSystem.out.println(b.left()); || b.night();\nb.night();\nSystem.out.println(a.left());\nSystem.out.println(b.left());
+static class Lamp {
+    private int oil;
+    Lamp(int oil) { this.oil = oil; }
+    void night() { oil -= 2; }
+    int left() { return oil; }
+}
+= Only lamp `a` had a night, so 9 becomes 7 and `b` keeps its 4.
+? 7\n2 :: Each lamp keeps its own oil, and only `a` burned.
+? 9\n4 :: `night` changes the field of `a`, and it stays changed.
+_3 this.oil = oil : oil = oil ; oil = this.oil ; this.oil = 0
+_4 oil -= 2 : oil - 2 ; oil = 2 ; this.oil = oil
+~3 Lamp(int oil) { oil = oil; } :: :: pick: The input is saved into itself, and the field stays 0.
+~4 void night() { int oil = 2; } :: :: lost: That is a new name inside the method, and the field stays as it was.
+& void night() { return oil; }
+
+: Take coins out. If there are too few, give back false and change nothing.
+< Box box = new Box();
+> System.out.println(box.take(3));\nSystem.out.println(box.take(3));\nSystem.out.println(box.take(2));
+! no order
+static class Box {
+    private int coins = 5;
+    boolean take(int n) {
+        if (n > coins) {
+            return false;
+        }
+        coins -= n;
+        return true;
+    }
+}
+= 2 coins are left after the first call. That is too few for 3 and enough for 2.
+? true\nfalse\nfalse :: The refused call took nothing, so 2 coins are still there.
+? true\ntrue\ntrue :: After the first call only 2 coins are left.
+_4 n > coins : n >= coins ; n < coins ; coins == 0
+_7 coins -= n : coins = n ; n -= coins ; int left = coins - n
+~4 if (n >= coins) { :: :: edge: Taking exactly the last coins is fine.
+~7 int left = coins - n; :: :: lost: The rest goes into a new name, and the box stays full.
+
+: Keep the lowest pressure seen so far. -1 means that nothing was seen yet.
+< Gauge g = new Gauge();
+> g.see(7);\ng.see(4);\ng.see(9);\nSystem.out.println(g.low); || System.out.println(g.low); || g.see(3);\nSystem.out.println(g.low);
+static class Gauge {
+    int low = -1;
+    void see(int bar) {
+        if (low == -1 || bar < low) {
+            low = bar;
+        }
+    }
+}
+= The 7 replaces the -1, the 4 is lower, and the 9 is not.
+? -1 :: -1 only means empty, and the first number replaces it.
+? 9 :: 9 is not below 4, so the 4 stays.
+_4 low == -1 || bar < low : bar < low ; low == -1 ; low == -1 && bar < low
+_5 low = bar : bar = low ; low == bar ; low -= bar
+~4 if (bar < low) { :: :: logic: No pressure is below -1, so nothing is ever kept.
+~5 bar = low; :: :: swap: The new number is overwritten, and the field never changes.
+& return low;
+
+! no order
+> Cup a = new Cup();\nCup b = a;\nb.tea -= 1;\nSystem.out.println(a.tea);\nb = null;\nSystem.out.println(a.tea);
+static class Cup {
+    int tea = 3;
+}
+= Both names lead to one cup. `b` lets go of it later, and `a` still holds it.
+? 3\n3 :: `b = a` makes no copy, so the 1 was taken from the same cup.
+? 2\n0 :: `b` lets go of the cup, and the cup itself stays as it is.
+
+: Two jars start empty. Put 3 into the red one and 1 into the blue one. Print both.
+<+ class Jar { int n = 0; }
+Jar red = new Jar();
+Jar blue = new Jar();
+red.n += 3;
+blue.n += 1;
+System.out.println(red.n);
+System.out.println(blue.n);
+= Every `new` makes a jar of its own.
+? 3\n4 :: Every `new` makes a fresh jar, so the blue one has only its own 1.
+? 4\n4 :: These are two jars, not one jar with two names.
+_2 new Jar() : red ; Jar() ; new red()
+_4 blue.n += 1 : red.n += 1 ; blue = 1 ; n += 1
+~2 Jar blue = red; :: :: pick: That is a second name for the red jar, not a second jar.
+~4 red.n += 1; :: :: pick: The 1 lands in the red jar.
+& blue = new Jar(3);
+
+: The dial goes up to 3, and then it starts again at 0. Give back the new number.
+< Dial d = new Dial();
+> d.turn();\nd.turn();\nSystem.out.println(d.turn());\nSystem.out.println(d.turn()); || System.out.println(d.turn());
+static class Dial {
+    private int at = 0;
+    int turn() {
+        at = (at + 1) % 4;
+        return at;
+    }
+}
+= The field keeps its number between the calls, and `% 4` turns the 4 into 0.
+? 3\n4 :: `% 4` never gives a 4. It starts again at 0.
+? 1\n1 :: The field keeps its number from one call to the next.
+_4 (at + 1) % 4 : at + 1 % 4 ; (at + 1) % 3 ; at % 4
+_5 return at : return 0 ; at ; return d
+~4 int at = (this.at + 1) % 4; :: :: lost: That is a new name inside the method, and the field stays 0.
+~2 private int at = 1; :: :: count: The first turn already gives 2.
+& at = 0;
+
+@@ 67-driver
+: Count everything that comes in with one single tally. Print the total.
+<+ class Tally {
+<+     int sum = 0;
+<+     void add(int n) { sum += n; }
+<+ }
+< Scanner in = new Scanner("4 5 1"); || Scanner in = new Scanner("7"); || Scanner in = new Scanner("");
+Tally all = new Tally();
+while (in.hasNextInt()) {
+    all.add(in.nextInt());
+}
+System.out.println(all.sum);
+= The same tally lives through the whole loop, and 4, 5 and 1 make 10.
+? 1 :: The tally is made once, before the loop, so it keeps everything.
+? 0 :: `add` changes the field of this very object.
+_1 new Tally() : Tally() ; null ; in
+_3 all.add(in.nextInt()) : all.add(in) ; add(in.nextInt()) ; all = in.nextInt()
+~2 if (in.hasNextInt()) { :: :: count: `if` asks once, so only the first number is added.
+~3 new Tally().add(in.nextInt()); :: :: lost: Every number goes into a new tally, and that one is thrown away.
+& all.add(sum);
+
+! no order
+<+ class Bin { int apples = 2; }
+Bin a = new Bin();
+Bin b = new Bin();
+Bin c = a;
+c.apples += 5;
+System.out.println(a.apples);
+System.out.println(b.apples);
+= `c` is another name for the first bin. The second bin has its own `new`.
+? 2\n2 :: `c = a` makes no copy, so the 5 land in the first bin.
+? 7\n7 :: The second bin was made with its own `new`, so nothing lands in it.
+
+: Give every cog its own number: 1 for the first one, 2 for the second.
+> Cog a = new Cog();\nCog b = new Cog();\nSystem.out.println(a.number);\nSystem.out.println(b.number);
+static class Cog {
+    static int made = 0;
+    int number;
+    Cog() {
+        made += 1;
+        number = made;
+    }
+}
+= All cogs share `made`, and each one keeps its own `number`.
+? 1\n1 :: `made` is `static`, so all cogs share it and it goes on.
+? 2\n2 :: Every cog keeps the `number` it got when it was made.
+_2 static int made : int made ; private int made ; final int made
+_6 number = made : made = number ; number = 1 ; int number = made
+~2 int made = 0; :: :: form: Without `static` every cog counts for itself, and all are number 1.
+~6 made = number; :: :: swap: The count is thrown away, and the number stays 0.
+& made = 0;
+
+: Every `tap` moves the meter up by 1. All other words do nothing. Print the meter.
+<+ class Meter {
+<+     private int n = 0;
+<+     void hit() { n++; }
+<+     int read() { return n; }
+<+ }
+< Scanner in = new Scanner("tap hiss tap"); || Scanner in = new Scanner("hiss"); || Scanner in = new Scanner("tap");
+Meter meter = new Meter();
+while (in.hasNext()) {
+    if ("tap".equals(in.next())) {
+        meter.hit();
+    }
+}
+System.out.println(meter.read());
+= Two of the three words are `tap`, and it is the same meter each time.
+? 1 :: The meter is made once, so it goes on counting.
+? 3 :: `hiss` is another word, so the meter is not hit.
+_3 in.next() : in.nextLine() ; in.nextInt() ; next() && 4 meter.hit() : hit() ; meter.read() ; Meter.hit()
+_7 meter.read() : meter ; meter.hit() ; read()
+~4 new Meter().hit(); :: :: lost: A new meter is hit and thrown away, and the old one never moves.
+~3 if ("TAP".equals(in.next())) { :: :: case: Small and capital letters are different.
+& meter = n;
+
+: Pour all the oil from one can into the other. The first one is empty then.
+< Can a = new Can(4);\nCan b = new Can(3); || Can a = new Can(0);\nCan b = new Can(6);
+> pour(a, b);\nSystem.out.println(a.oil);\nSystem.out.println(b.oil); || pour(b, a);\nSystem.out.println(a.oil);\nSystem.out.println(b.oil);
+static class Can {
+    int oil;
+    Can(int oil) { this.oil = oil; }
+}
+static void pour(Can from, Can to) {
+    to.oil += from.oil;
+    from.oil = 0;
+}
+= The method gets the very same cans. 3 and 4 make 7, and then the first is emptied.
+? 4\n3 :: The method gets the very same cans, not copies of them.
+? 0\n3 :: The 4 are added first, and only then the can is emptied.
+_6 to.oil += from.oil : to.oil = from.oil ; from.oil += to.oil ; to += from
+_7 from.oil = 0 : from = null ; from.oil -= 1 ; to.oil = 0
+~6 to.oil = from.oil; :: :: start: What was in the second can already is gone.
+~7 from = null; :: :: pick: Only the name `from` lets go. The can itself stays full.
+& oil = 0;
+
+: Ring the bell twice. Then print how often it rang.
+! no order
+public class Main {
+  public static void main(String[] args) {
+    Bell bell = new Bell();
+    bell.ring();
+    bell.ring();
+    System.out.println(bell.rings);
+  }
+}
+class Bell {
+  int rings = 0;
+  void ring() { rings++; }
+}
+= It is one bell, and its field keeps the count between the calls.
+? 0 :: `ring` changes the field, and the bell keeps it.
+? 1 :: It is the same bell both times, so it goes on counting.
+_3 new Bell() : Bell() ; bell ; new Main()
+_11 rings++ : ring++ ; rings = 1 ; int rings = 1
+~5 bell = new Bell(); :: :: start: A new bell starts at 0 again, so the first ring is gone.
+~11 void ring() { int rings = 1; } :: :: lost: That is a new name inside the method. The field stays 0.

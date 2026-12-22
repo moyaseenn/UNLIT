@@ -1,0 +1,994 @@
+@@ 66-stacks
+: Each press of undo removes the newest stroke, as long as there is one.
+< strokes = ["sky", "hill", "moon"]\npresses = 2 || strokes = ["sun"]\npresses = 3 || strokes = []\npresses = 1
+for press in range(presses):
+    if strokes:
+        gone = strokes.pop()
+        print("UNDO", gone)
+print("LEFT", strokes)
+= The newest goes first, so it is `moon` and then `hill`.
+? UNDO sky\nUNDO hill\nLEFT ['moon'] :: Undo starts with the newest stroke, at the end of the list.
+? UNDO moon\nUNDO moon\nLEFT ['sky', 'hill'] :: After the first `pop`, `moon` is gone.
+_3 strokes.pop() : strokes.pop(0) ; strokes[-1] ; presses.pop()
+_2 strokes : not strokes ; presses ; press
+~3 gone = strokes.pop(0) :: :: pick: That takes the oldest stroke, from the bottom of the stack.
+~2 if presses: :: :: pick: It checks the presses, not the strokes, and then takes from an empty stack.
+& print(press)
+
+: `closed` checks that every `(` has its own `)`.
+> closed("(())") || closed("())") || closed("((") || closed("")
+def closed(text):
+    stack = []
+    for sign in text:
+        if sign == "(":
+            stack.append(sign)
+        elif not stack:
+            return False
+        else:
+            stack.pop()
+    return stack == []
+= Two go on the stack and two come off, so it ends empty.
+? False :: Both openers found their closer.
+? [] :: `==` answers `True` or `False`. It does not give back the list.
+_10 stack == [] : True ; stack != [] ; len(stack)
+_6 not stack : stack ; len(stack) > 0 ; sign == ")"
+~10 return True :: :: logic: Openers that never close are still on the stack, and nobody looks.
+~4 if sign == ")": :: :: pick: The closers go on the stack now, but the openers should.
+
+: Push every letter on a stack, then pop them all. Print the word you get.
+< word = "LAMP" || word = "A" || word = "GO"
+stack = []
+for letter in word:
+    stack.append(letter)
+out = ""
+while stack:
+    out += stack.pop()
+print("OUT", out)
+= The last letter on is the first one off, so the word turns around.
+? OUT LAMP :: `pop` takes from the end, so the `P` comes out first.
+? OUT P :: The `while` goes on until the stack is empty.
+_6 stack.pop() : stack.pop(0) ; letter + stack.pop() ; out.pop()
+_3 stack.append(letter) : stack = [letter] ; stack.append(word) ; letter.append(stack)
+~6 out += stack.pop(0) :: :: pick: That takes from the bottom, so the word comes out unchanged.
+~3 stack = [letter] :: :: start: Every letter throws out the ones before it.
+& print(letter)
+
+! no order
+stack = []
+for sign in "([)]":
+    if sign in "([":
+        stack.append(sign)
+    else:
+        print(sign, "MEETS", stack.pop())
+print("LEFT", len(stack))
+= `[` is on top when `)` comes, so the two do not fit.
+? ) MEETS (\n] MEETS [\nLEFT 0 :: `pop` takes the newest opener, not the one that fits.
+? ) MEETS [\n] MEETS [\nLEFT 1 :: Each `pop` takes one sign away.
+
+: Every room goes on the stack. `BACK` returns to the room before.
+< moves = ["hall", "vault", "BACK", "well"] || moves = ["pit", "BACK"] || moves = ["pit"]
+path = ["door"]
+for move in moves:
+    if move == "BACK":
+        path.pop()
+    else:
+        path.append(move)
+    print("IN", path[-1])
+= `BACK` takes `vault` off, so `hall` is on top again.
+? IN hall\nIN vault\nIN door\nIN well :: `BACK` goes one room back, not all the way.
+? IN hall\nIN vault\nIN BACK\nIN well :: `BACK` is an order. It never goes on the stack.
+_4 path.pop() : path.pop(0) ; path.append("BACK") ; move.pop()
+_7 path[-1] : path[0] ; move ; path
+~7 print("IN", path[0]) :: :: pick: Place 0 is always the door. The top of the stack is the last place.
+~4 path.pop(0) :: :: pick: That takes the door away and leaves you where you are.
+& print(moves)
+
+: Print how many brackets are open at the same time, at the deepest point.
+< signs = "(())()" || signs = "()" || signs = ""
+stack = []
+deepest = 0
+for sign in signs:
+    if sign == "(":
+        stack.append(sign)
+        deepest = max(deepest, len(stack))
+    else:
+        stack.pop()
+print("DEEPEST", deepest)
+= At most two are open at once. The third one comes later.
+? DEEPEST 3 :: Two of them are closed again before the third opens.
+? DEEPEST 0 :: The stack ends empty, but `deepest` keeps the highest number.
+_6 max(deepest, len(stack)) : len(stack) ; deepest + 1 ; min(deepest, len(stack))
+_8 stack.pop() : stack.append(sign) ; pass ; deepest -= 1
+~6 deepest = len(stack) :: :: start: The record is replaced even when the new number is lower.
+~8 pass :: :: lost: The closers take nothing off, so it only counts the openers.
+
+@@ 66-queues
+: Serve one person, let Wim join, and serve one more. Print the names and the line.
+< names = ["Ona", "Pip"] || names = ["Sol"] || names = ["A", "B", "C"]
+from collections import deque
+line = deque(names)
+print(line.popleft())
+line.append("Wim")
+print(line.popleft())
+print(list(line))
+= Ona was first, then Pip. Wim came last and still waits.
+? Pip\nWim\n['Ona'] :: `popleft` takes from the front, where Ona stands.
+? Ona\nWim\n['Pip'] :: Pip was there before Wim, so Pip is next.
+_3 line.popleft() : line.pop() ; line[0] ; line.popright()
+_4 line.append("Wim") : line.appendleft("Wim") ; line.pop("Wim") ; names.append("Wim")
+~3 print(line.pop()) :: :: pick: That serves whoever came last.
+~4 line.appendleft("Wim") :: :: pick: Wim lands at the front and jumps the line.
+& print(line)
+
+: Every job needs some turns. A job that is not done goes to the back.
+< jobs = [("A", 2), ("B", 1)] || jobs = [] || jobs = [("X", 3)]
+from collections import deque
+line = deque(jobs)
+while line:
+    name, left = line.popleft()
+    print("WORK", name)
+    if left > 1:
+        line.append((name, left - 1))
+print("ALL DONE")
+= `A` has one turn left, so it waits behind `B`.
+? WORK A\nWORK A\nWORK B\nALL DONE :: After one turn `A` goes to the back, behind `B`.
+? WORK A\nWORK B\nALL DONE :: `A` needs two turns, so it comes around again.
+_7 left - 1 : 0 ; name ; left - 2
+_7 line.append : line.appendleft ; line.pop ; jobs.append
+~7 line.appendleft((name, left - 1)) :: :: pick: The job goes back to the front, so nobody else gets a turn.
+~6 if left > 0: :: :: edge: A job that had its last turn is sent back once more.
+& print(left)
+
+: The lift holds two people. Everybody after that hears `WAIT`.
+< people = ["A", "B", "C"] || people = ["X"] || people = ["P", "Q"]
+from collections import deque
+lift = deque()
+for name in people:
+    if len(lift) < 2:
+        lift.append(name)
+    else:
+        print("WAIT", name)
+print("FIRST OUT", lift.popleft())
+= Two fit in. `C` has to wait, and `A` got in first.
+? WAIT C\nFIRST OUT B :: `popleft` takes the one who got in first.
+? FIRST OUT A :: With 2 people in the lift, `len(lift) < 2` is false for `C`.
+_4 len(lift) < 2 : len(lift) <= 2 ; lift < 2 ; len(people) < 2
+_5 lift.append(name) : lift.popleft() ; lift = deque(name) ; lift.appendleft(name)
+~4 if len(lift) <= 2: :: :: edge: `<=` lets a third one in.
+~8 print("FIRST OUT", lift.pop()) :: :: pick: That is the one who got in last.
+& print(name)
+
+: One person passes to the back, the next one is out. Go on until one is left.
+< names = ["A", "B", "C"] || names = ["X"] || names = ["A", "B", "C", "D"]
+from collections import deque
+ring = deque(names)
+while len(ring) > 1:
+    ring.append(ring.popleft())
+    print("OUT", ring.popleft())
+print("LAST", ring[0])
+= `A` passes and `B` is out. Then `C` passes and `A` is out.
+? OUT B\nOUT C\nLAST A :: After `B` is out, `C` stands at the front and passes.
+? OUT A\nOUT B\nLAST C :: Line 4 sends one person to the back before anybody is out.
+_4 ring.append(ring.popleft()) : ring.popleft() ; ring.append(ring.pop()) ; names.append(ring.popleft())
+_3 len(ring) > 1 : len(ring) > 0 ; len(ring) > 2 ; ring > 1
+~4 ring.append(ring.pop()) :: :: pick: Taking from the back and adding to the back moves nobody.
+~3 while len(ring) > 2: :: :: edge: It stops while two people are still in.
+& print(names)
+
+! no order
+from collections import deque
+line = deque(["x", "y"])
+pile = ["x", "y"]
+line.append("z")
+pile.append("z")
+print(line.popleft(), pile.pop())
+print(len(line), len(pile))
+= A queue gives back the oldest, and a stack gives back the newest.
+? z x\n2 2 :: It is the other way round. `popleft` takes the oldest.
+? x z\n3 3 :: Taking something out leaves one less.
+
+: `served` gives back who gets bread when there are only so many loaves.
+> served(["Ona", "Pip", "Wim"], 2) || served(["A"], 5) || served([], 1)
+from collections import deque
+def served(names, loaves):
+    line = deque(names)
+    out = []
+    while line and loaves > 0:
+        out.append(line.popleft())
+        loaves -= 1
+    return out
+= Two loaves, so the first two in the line are served.
+? ['Wim', 'Pip'] :: `popleft` starts with whoever came first.
+? ['Ona', 'Pip', 'Wim'] :: The `while` stops when no loaves are left.
+_6 line.popleft() : line.pop() ; line[0] ; names.popleft()
+_5 line and loaves > 0 : line ; loaves > 0 ; line or loaves > 0
+~5 while loaves > 0: :: :: edge: With more loaves than people it takes from an empty line.
+~7 loaves = 1 :: :: start: The count is set back to 1 every time, so the loaves never run out.
+& print(loaves)
+
+@@ 66-debug
+: `has_cat` says whether there is a cat anywhere in the list.
+> has_cat(["dog", "cat"]) || has_cat(["dog"]) || has_cat(["cat", "owl"])
+def has_cat(pets):
+    for pet in pets:
+        if pet == "cat":
+            return True
+    return False
+= The first one is a dog, so the loop goes on and finds the cat.
+? False :: `False` only comes when the whole loop found nothing.
+? cat :: The function answers yes or no, not with the animal.
+_5 False : True ; None ; pet
+_3 pet == "cat" : pet == cat ; pet != "cat" ; pets == "cat"
+~5 > :: :: early: One step in, it gives up after the first animal.
+~3 if pets == "cat": :: :: pick: The whole list is never equal to one word.
+& print(pet)
+
+: The backup must stay as it was when the list changes.
+< tools = ["axe", "rope"] || tools = []
+backup = list(tools)
+tools.append("lamp")
+print("TOOLS", len(tools))
+print("BACKUP", len(backup))
+= `list(tools)` makes a second list. Only the first one grows.
+? TOOLS 3\nBACKUP 3 :: That happens with `backup = tools`, where both names mean one list.
+? TOOLS 2\nBACKUP 2 :: `append` really changes `tools`.
+_1 list(tools) : tools ; [tools] ; "tools"
+_4 len(backup) : len(tools) ; backup ; backup.len()
+~1 backup = tools :: :: pick: That is one list with two names, so the backup changes too.
+~4 print("BACKUP", len(tools)) :: :: pick: That counts the tools again, not the backup.
+& print(backup)
+
+! no order
+rows = [[]] * 2
+safe = [[] for i in range(2)]
+rows[0].append("x")
+safe[0].append("x")
+print(rows)
+print(safe)
+= `* 2` puts the same small list in twice. The loop makes two different ones.
+? [['x'], []]\n[['x'], []] :: `rows` holds one list two times, so both places change.
+? [['x'], ['x']]\n[['x'], ['x']] :: Line 2 makes a new list on every trip.
+
+: Print every number where the quick rule and the right rule do not agree.
+< numbers = [4, 10, 12] || numbers = [9, 11] || numbers = []
+for n in numbers:
+    quick = n > 10
+    right = n >= 10
+    if quick != right:
+        print("FAILS AT", n)
+print("TRIED", len(numbers))
+= Only 10 splits them. It is not more than 10, but it is at least 10.
+? TRIED 3 :: The two rules differ at the border, and that is 10.
+? FAILS AT 4\nFAILS AT 10\nTRIED 3 :: For 4 both rules say no, so they agree.
+_4 quick != right : quick == right ; quick and right ; quick
+_5 n#2 : numbers ; quick ; n - 1
+~4 if quick == right: :: :: sign: That prints the numbers where both rules agree.
+~4 if quick: :: :: logic: That asks only the quick rule. The question is whether the two differ.
+& print(quick)
+
+: `mean` adds the numbers and shares them by how many there are. Nothing gives 0.
+> mean([4, 8]) || mean([]) || mean([3, 3, 3])
+def mean(values):
+    if len(values) == 0:
+        return 0
+    total = sum(values)
+    return total / len(values)
+= 12 shared by 2 is 6. `/` writes it with a point.
+? 6 :: `/` always gives a number with a point.
+? 12.0 :: That is the sum. Line 5 still shares it.
+_5 len(values) : 2 ; values ; total
+_2 len(values) == 0 : len(values) > 0 ; values == 0 ; total == 0
+~5 return total / 2 :: :: pick: It always shares by 2, however many numbers there are.
+~4 total = values[0] :: :: pick: Only the first number is used.
+& print(total)
+
+: `lowest` gives back the smallest number, also when all of them are above 0.
+> lowest([-3, -8, -1]) || lowest([5, 2]) || lowest([7])
+def lowest(depths):
+    low = depths[0]
+    for d in depths:
+        if d < low:
+            low = d
+    return low
+= -8 is below -3, and -1 is not below -8.
+? -1 :: -1 is the highest of the three. -8 lies deeper.
+? -3 :: `low` starts at -3, but -8 beats it.
+_2 depths[0] : 0 ; d ; len(depths)
+_4 d < low : d > low ; low < d ; d == low
+~2 low = 0 :: :: pick: When all numbers are above 0, none of them ever gets below the start.
+~4 if d > low: :: :: sign: `>` finds the biggest number.
+& print(low)
+
+@@ 66-workshop
+: `last_two` gives back the two newest items, the newest one first.
+> last_two([5, 9, 7]) || last_two([4]) || last_two([])
+def last_two(items):
+    turned = items[::-1]
+    picked = turned[:2]
+    return picked
+= Turned around it is 7, 9, 5. The first two are 7 and 9.
+? [9, 7] :: The newest is 7, so 7 comes first.
+? [9, 5] :: The list is turned around, not sorted.
+_2 items[::-1] : items ; items[-1] ; items[::2]
+_3 turned[:2] : turned[2:] ; turned[2] ; items[:2]
+~3 picked = items[:2] :: :: pick: That takes two from the old list, not from the turned one.
+~2 turned = items[-1] :: :: pick: That is only the last item, not the list turned around.
+& print(turned)
+
+: `fits` keeps every parcel up to the limit. Exactly at the limit still fits.
+> fits([3, 6, 8], 6) || fits([], 5) || fits([9], 5)
+def small(size, limit):
+    return size <= limit
+def fits(sizes, limit):
+    out = []
+    for size in sizes:
+        if small(size, limit):
+            out.append(size)
+    return out
+= 3 and 6 are not over the limit. 8 is.
+? [3] :: `<=` lets in a parcel of exactly 6.
+? [True, True, False] :: `small` only decides. The sizes are what gets collected.
+_2 size <= limit : size < limit ; size == limit ; limit <= size
+_7 out.append(size) : out.append(limit) ; out = size ; out.append(small)
+~2 return size < limit :: :: edge: `<` throws out a parcel that is exactly at the limit.
+~6 if small(limit, size): :: :: swap: The limit goes in as the size, so it keeps the big ones.
+
+: Keep each stop once. A new stop goes to the front.
+< stops = ["Elm", "Bay", "Elm", "Oak"] || stops = ["A"] || stops = []
+seen = []
+for stop in stops:
+    if stop not in seen:
+        seen.insert(0, stop)
+print(seen)
+print("KINDS", len(seen))
+= `Elm` comes twice and goes in once. Every new one lands in front.
+? ['Elm', 'Bay', 'Oak']\nKINDS 3 :: `insert(0, stop)` puts it at the front, not at the end.
+? ['Oak', 'Elm', 'Bay', 'Elm']\nKINDS 4 :: Line 3 skips the second `Elm`.
+_3 stop not in seen : stop in seen ; seen not in stop ; stop not in stops
+_4 seen.insert(0, stop) : seen.append(stop) ; seen.insert(stop, 0) ; seen = [stop]
+~4 seen.append(stop) :: :: pick: New stops land at the end, not at the front.
+~3 if stop not in stops: :: :: pick: Every stop is in `stops`, so nothing ever gets in.
+& print(stop)
+
+: `desk` drops everything under the limit, then keeps the last two.
+> desk([1, 6, 8, 3, 9], 6) || desk([6, 1], 6) || desk([], 1)
+def over(rows, limit):
+    return [r for r in rows if r >= limit]
+def desk(rows, limit):
+    kept = over(rows, limit)
+    return kept[-2:]
+= 6, 8 and 9 are left. The last two are 8 and 9.
+? [3, 9] :: First everything under 6 goes, and only then the last two are taken.
+? [6, 8] :: `[-2:]` takes two from the end, not from the start.
+_4 over(rows, limit) : rows ; over(limit, rows) ; desk(rows)
+_5 kept[-2:] : kept[:2] ; rows[-2:] ; kept[-2]
+~5 return rows[-2:] :: :: pick: That takes the last two before the small ones are gone.
+~2 return [r for r in rows if r > limit] :: :: edge: A number exactly at the limit should stay.
+& print(kept)
+
+! no order
+names = ["oak", "ash", "elm", "fir"]
+a = names[:2][::-1]
+b = names[::-1][:2]
+print(a)
+print(b)
+= `a` cuts first and then turns. `b` turns first and then cuts.
+? ['ash', 'oak']\n['ash', 'oak'] :: Line 3 turns the whole list first, so it starts with `fir`.
+? ['oak', 'ash']\n['elm', 'fir'] :: `[::-1]` turns the names around in both lines.
+
+: Tidy each name first, then check it. Print how many are fine.
+< names = ["ona", "  ", "pip"] || names = [""] || names = ["wim"]
+def tidy(name):
+    return name.strip().upper()
+def fine(name):
+    return len(name) > 0
+count = 0
+for name in names:
+    if fine(tidy(name)):
+        count += 1
+print("FINE", count)
+= Two names are left after tidying. The blank one has length 0.
+? FINE 3 :: `strip` leaves nothing of the blank name, so `fine` says no.
+? FINE 1 :: `ona` and `pip` both have letters.
+_7 fine(tidy(name)) : fine(name) ; tidy(fine(name)) ; fine(tidy)
+_4 len(name) > 0 : len(name) >= 0 ; name > 0 ; len(name) == 0
+~7 if fine(name): :: :: pick: A name made of spaces is never tidied, so it counts as fine.
+~4 return len(name) >= 0 :: :: edge: Every length is at least 0, so this always says yes.
+
+@@ 66-links
+: Follow the signs from tunnel to tunnel. Each number says where to go next.
+< signs = [2, None, 1] || signs = [None] || signs = [1, 2, None]
+spot = 0
+while spot is not None:
+    print("TUNNEL", spot)
+    spot = signs[spot]
+print("DAYLIGHT")
+= From 0 the sign says 2, from 2 it says 1, and there it ends.
+? TUNNEL 0\nTUNNEL 1\nTUNNEL 2\nDAYLIGHT :: The signs decide, not the order in the list.
+? TUNNEL 2\nTUNNEL 1\nDAYLIGHT :: Line 3 prints before the jump, so 0 comes first.
+_2 spot is not None : spot ; spot is None ; spot > 0
+_4 signs[spot] : signs[spot + 1] ; signs.index(spot) ; signs.pop()
+~2 while spot: :: :: pick: 0 counts as no, so the walk never starts.
+~4 spot = signs[spot - 1] :: :: count: That reads the sign of the tunnel before.
+& print(signs)
+
+: Take car 1 out of the train by changing one link. Print the cars that are left.
+< links = [1, 2, None] || links = [1, None] || links = [1, 3, None, 2]
+links[0] = links[1]
+i = 0
+while i is not None:
+    print("CAR", i)
+    i = links[i]
+= Car 0 takes over the link of car 1, so it points at car 2.
+? CAR 0\nCAR 1\nCAR 2 :: Nothing points at car 1 any more.
+? CAR 0 :: Car 0 points at car 2 now, not at the end.
+_1 links[0] = links[1] : links[1] = None ; links[0] = None ; links.pop(1)
+_3 i is not None : i ; i is None ; i > 0
+~1 links[1] = None :: :: pick: That cuts the train behind car 1 instead of skipping it.
+~1 links[0] = 1 :: :: pick: Car 0 pointed at car 1 before, so nothing changes.
+& print(links)
+
+: `ring` says whether the walk ever comes back to a place it has seen.
+> ring([1, 2, 0]) || ring([1, None]) || ring([None])
+def ring(links):
+    seen = set()
+    i = 0
+    while i is not None:
+        if i in seen:
+            return True
+        seen.add(i)
+        i = links[i]
+    return False
+= 0, 1, 2 and then 0 again. That one is in `seen`.
+? False :: `False` only comes when the walk reaches an end.
+? 0 :: The function answers yes or no, not with the place.
+_5 i in seen : i not in seen ; links in seen ; i in links
+_7 seen.add(i) : seen.append(i) ; seen = i ; i.add(seen)
+~5 if i in links: :: :: pick: Every place that some link points at is in `links`, seen or not.
+~6 break :: :: early: After `break` it runs on to line 9 and says `False`.
+
+: `cars` counts the cars of the train that starts at `head`.
+> cars([3, None, 0, 1], 2) || cars([None], 0) || cars([None], None)
+def cars(links, head):
+    count = 0
+    while head is not None:
+        count += 1
+        head = links[head]
+    return count
+= 2, then 0, then 3, then 1. That is four cars.
+? 3 :: The first car counts too.
+? 2 :: `head` is where the train starts, not how long it is.
+_5 links[head] : links[count] ; links.pop() ; links.index(head)
+_3 head is not None : head ; head is None ; head > 0
+~3 while head: :: :: pick: Car 0 counts as no, so the counting stops there.
+~6 > :: :: early: The `return` is inside the loop, so only the first car counts.
+& print(head)
+
+! no order
+links = [2, None, 1]
+links.append(links[0])
+links[0] = 3
+i = 0
+while i is not None:
+    print(i)
+    i = links[i]
+= The new car 3 takes the old link of car 0, and car 0 points at it.
+? 0\n2\n1\n3 :: Car 3 is last in the list, but it comes right after car 0.
+? 0\n3\n1 :: Car 3 points at car 2, so car 2 is still in the train.
+
+: Print the last stop of the route, the one with no next stop.
+< route = [2, 3, 1, None] || route = [None] || route = [1, None]
+here = 0
+while route[here] is not None:
+    here = route[here]
+print("LAST STOP", here)
+= 0, 2, 1, 3. Stop 3 has no next, so the walk ends there.
+? LAST STOP None :: The loop looks ahead, so it stops before `here` is `None`.
+? LAST STOP 1 :: Stop 1 still points on to stop 3.
+_2 route[here] is not None : here is not None ; route[here] is None ; route is not None
+_3 route[here] : route[here + 1] ; route ; route.pop()
+~2 while here is not None: :: :: edge: It goes one step too far and looks up place `None`.
+~4 print("LAST STOP", route[here]) :: :: pick: That prints what comes after the last stop, and it is `None`.
+& print(route)
+
+@@ 66-linked
+: One sign, two names. Change it through the second name and read it through the first.
+< word = "OPEN" || word = "WET PAINT"
+class Sign:
+    def __init__(self, text):
+        self.text = text
+    def write(self, text):
+        self.text = text
+    def read(self):
+        return self.text
+door = Sign("SHUT")
+same = door
+same.write(word)
+print(door.read())
+= `same` is no copy. Both names mean the one sign.
+? SHUT :: `same = door` gives the sign a second name. It makes no new sign.
+? None :: `read` gives the text back with `return`.
+_5 self.text = text : text = self.text ; self = text ; return text
+_7 self.text : text ; self.write ; self.read
+~9 same = Sign("SHUT") :: :: pick: That makes a second sign, so the first one never changes.
+~5 text = self.text :: :: swap: It is the wrong way round, so the sign keeps its old text.
+
+: Hook the second cart to the first. Then walk along and print every load.
+< load = "iron" || load = "salt"
+class Cart:
+    def __init__(self, load):
+        self.load = load
+        self.next = None
+a = Cart("coal")
+b = Cart(load)
+a.next = b
+here = a
+while here is not None:
+    print(here.load)
+    here = here.next
+= The walk starts at `a` and follows `next` until there is none.
+? coal :: Line 7 hooks `b` on, so the walk goes on.
+? iron\ncoal :: `here` starts at `a`, the front cart.
+_7 a.next = b : b.next = a ; a = b ; a.next = None
+_11 here = here.next : here = here.load ; here = b.next ; here = None
+~7 b.next = a :: :: swap: Now `b` pulls `a`, so the walk from `a` ends at once.
+~8 here = b :: :: pick: The walk starts at the last cart and misses the first.
+
+: The plan hands out its steps one by one with `yield`.
+class Plan:
+    def __iter__(self):
+        yield "dig"
+        yield "sift"
+        yield "wash"
+ore = Plan()
+for step in ore:
+    print(step)
+print("wash" in ore, len(list(ore)))
+= `yield` hands out one step and goes on. Each new loop starts over.
+? dig\nTrue 1 :: `yield` does not end the method like `return` does.
+? dig\nsift\nwash\nFalse 0 :: The steps are not used up. A new loop starts at the first `yield`.
+_3 yield : return ; print ; self
+_2 __iter__ : iter ; __init__ ; __len__
+~3 return "dig" :: :: early: `return` ends the method, so no step is ever handed out.
+~2 def steps(self): :: :: name: A `for` loop only asks for `__iter__`.
+
+: Every new cart goes in at the front. Print the two front loads.
+< loads = ["coal", "iron", "salt"] || loads = ["a", "b"]
+class Node:
+    def __init__(self, data, next):
+        self.data = data
+        self.next = next
+head = None
+for load in loads:
+    head = Node(load, head)
+print(head.data, head.next.data)
+= Each new cart gets the old front as its `next`.
+? coal iron :: Every cart goes in at the front, so the last one leads.
+? salt coal :: `iron` came right before `salt`, so it is next.
+_7 Node(load, head) : Node(head, load) ; Node(load, None) ; head.next
+_4 self.next = next : next = self.next ; self.next = None ; self = next
+~7 head = Node(load, None) :: :: start: The old front is dropped, so every cart stands alone.
+~7 head = Node(head, load) :: :: swap: The load and the link are the wrong way round.
+& print(load)
+
+! no order
+class Link:
+    pass
+a = Link()
+b = Link()
+c = Link()
+a.next = b
+b.next = c
+c.next = None
+a.next = a.next.next
+print(a.next is c, b.next is c)
+= `a` skips `b` now. Nobody changed `b`, so it still points at `c`.
+? False True :: Line 9 makes `a` point where `b` points, and that is `c`.
+? True False :: Only `a.next` changed. `b` keeps its own link.
+
+: One lamp, two names. Set its glow to 5 through the second name.
+class Lamp:
+    pass
+a = Lamp()
+b = a
+a.glow = 1
+b.glow = 5
+print(a.glow, a is b)
+= `a` and `b` are one lamp, so the 5 replaces the 1.
+? 1 False :: `b = a` does not make a new lamp.
+? 1 True :: The last change wins, whichever name was used.
+_4 b = a : b = Lamp() ; a = b ; b = "a"
+_6 b.glow = 5 : b = 5 ; glow = 5 ; b.glow == 5
+~4 b = Lamp() :: :: pick: That is a second lamp, so `a` keeps its 1.
+~6 b = 5 :: :: pick: That gives the name `b` to a number and leaves the lamp alone.
+& print(glow)
+
+: The counter hands out its start number, then one less each time, down to 1.
+< start = 3 || start = 0 || start = 1
+class Down:
+    def __init__(self, start):
+        self.start = start
+    def __iter__(self):
+        n = self.start
+        while n > 0:
+            yield n
+            n -= 1
+print(list(Down(start)))
+= `yield` hands out one number and then the loop goes on.
+? [3] :: `yield` does not end the method. The loop goes on.
+? [3, 2, 1, 0] :: At 0 the `while` stops, so 0 is not handed out.
+_7 yield n : return n ; print(n) ; yield self
+_5 n = self.start : n = 0 ; n = self ; self.start = n
+~7 return n :: :: early: `return` ends the method, so there is nothing to walk through.
+~6 while n >= 0: :: :: edge: `>=` hands out the 0 as well.
+
+@@ 66-nodes
+: Add up the coal in every cart of the train.
+< last = 2 || last = 9
+class Node:
+    def __init__(self, data, next):
+        self.data = data
+        self.next = next
+cart = Node(3, Node(5, Node(last, None)))
+total = 0
+while cart is not None:
+    total += cart.data
+    cart = cart.next
+print("COAL", total)
+= The walk visits all three carts. 3 plus 5 plus 2.
+? COAL 8 :: The loop stops after the last cart, not before it.
+? COAL 3 :: Line 9 moves on, so more carts are counted.
+_7 cart is not None : cart.next is not None ; cart is None ; cart.data > 4
+_9 cart.next : cart.data ; cart.next.next ; None
+~7 while cart.next is not None: :: :: edge: It stops at the last cart and never counts it.
+~9 cart = cart.next.next :: :: count: It jumps over every second cart.
+
+: Hook one more cart to the end of the train. Print the third load.
+< load = "salt" || load = "tin"
+class Node:
+    def __init__(self, data, next):
+        self.data = data
+        self.next = next
+head = Node("coal", Node("iron", None))
+tail = head
+while tail.next is not None:
+    tail = tail.next
+tail.next = Node(load, None)
+print(head.next.next.data)
+= The walk stops at the last cart, and the new one is hooked on there.
+? iron :: `head.next` is `iron`. One more `next` is the new cart.
+? coal :: Two steps from the head is the third cart.
+_7 tail.next is not None : tail is not None ; tail.next is None ; head.next is None
+_9 Node(load, None) : load ; Node(None, load) ; tail
+~7 while tail is not None: :: :: edge: It goes one step too far. Then `tail` is `None` and has no `next`.
+~9 tail = Node(load, None) :: :: lost: That gives the new cart a name, but hooks it to nothing.
+
+! no order
+class Node:
+    def __init__(self, data, next):
+        self.data = data
+        self.next = next
+a = Node("A", Node("B", Node("C", None)))
+a.next = a.next.next
+a.next.next = Node("D", None)
+while a is not None:
+    print(a.data)
+    a = a.next
+= `B` is skipped. Then `D` goes in behind `C`.
+? A\nB\nC\nD :: Line 6 makes `A` point past `B`.
+? A\nD :: After line 6, `a.next` is `C`, and `D` goes behind that.
+
+: Put a new cart in front. Its link comes first, and then `head` moves over.
+< load = "gold" || load = "mud"
+class Node:
+    def __init__(self, data, next):
+        self.data = data
+        self.next = next
+head = Node("old", None)
+new = Node(load, None)
+new.next = head
+head = new
+print(head.data, head.next.data)
+= `new` points at the old front before `head` moves over to it.
+? old gold :: `head` moves to the new cart in line 8.
+? gold gold :: `new.next` is the old front, not the new cart itself.
+_7 new.next = head : head.next = new ; new.next = new ; new = head
+_8 head = new : new = head ; head = new.next ; head = None
+~7 head.next = new :: :: swap: The new cart lands behind the old one, not in front.
+~8 new = head :: :: swap: `head` stays where it was, and the new cart is lost.
+
+! no order
+class Car:
+    def __init__(self, name):
+        self.name = name
+        self.prev = None
+        self.next = None
+a, b = Car("A"), Car("B")
+a.next = b
+b.prev = a
+print(a.next.name, b.prev.name)
+print(a.prev, b.next)
+= Each one points at the other. At both outer ends there is nothing.
+? A B\nNone None :: `a.next` is the car after `a`, so it is `B`.
+? B A\nB A :: `a.prev` was never set, so it is still `None`.
+
+: `last` gives back the load of the final cart.
+> last(Node(4, Node(7, None))) || last(Node(1, None))
+class Node:
+    def __init__(self, data, next):
+        self.data = data
+        self.next = next
+def last(cart):
+    while cart.next is not None:
+        cart = cart.next
+    return cart.data
+= It walks on until no cart follows. That one holds 7.
+? 4 :: `cart` moves on in line 7.
+? None :: The loop looks at `cart.next`, so it stops on the last cart.
+_6 cart.next is not None : cart is not None ; cart.next is None ; cart.data is not None
+_7 cart.next : cart.data ; cart.next.next ; None
+~6 while cart is not None: :: :: edge: It walks off the end, and `None` has no `data`.
+~8 return cart :: :: pick: That gives back the whole cart, not what is in it.
+& print(cart.data)
+
+: Link three carts so that the train reads A, B, C.
+class Node:
+    def __init__(self, data, next):
+        self.data = data
+        self.next = next
+c = Node("C", None)
+b = Node("B", c)
+a = Node("A", b)
+print(a.data, a.next.data, a.next.next.data)
+= `a` points at `b`, and `b` points at `c`.
+? A B B :: `a.next.next` is two steps from `a`, so it is `C`.
+? C B A :: `a` was made last, but it is the front.
+_6 "B", c : "B", None ; c, "B" ; "B", "c"
+_7 "A", b : "A", c ; b, "A" ; "A", None
+~7 a = Node("A", c) :: :: pick: `A` points past `B`, so `B` is not in the train.
+~6 b = Node("B", None) :: :: pick: The train ends at `B`, and `C` hangs on nothing.
+& print(b.next)
+
+: Take the second cart out. Print what is gone and what follows the first cart now.
+class Node:
+    def __init__(self, data, next):
+        self.data = data
+        self.next = next
+train = Node("A", Node("B", Node("C", None)))
+gone = train.next
+train.next = gone.next
+print(gone.data, train.next.data)
+= `B` is taken out, and `A` points at `C` now.
+? B B :: Line 7 makes `A` skip `B`.
+? A C :: `gone` is the second cart, the one after `A`.
+_7 gone.next : gone ; train ; None
+_6 train.next : train ; train.data ; train.next.next
+~7 gone.next = train.next :: :: swap: Now `B` points at itself, and `A` still points at `B`.
+~6 gone = train :: :: pick: That names the first cart, so nothing is skipped.
+& print(gone)
+
+@@ 66-binary
+: `find` gives back the place of the goal in a sorted row, or -1.
+> find([2, 5, 8, 11], 11) || find([2, 5, 8, 11], 8) || find([], 3) || find([4], 4)
+def find(row, goal):
+    first, last = 0, len(row) - 1
+    while first <= last:
+        mid = (first + last) // 2
+        if row[mid] == goal:
+            return mid
+        if row[mid] < goal:
+            first = mid + 1
+        else:
+            last = mid - 1
+    return -1
+= It looks at 5, then at 8, then at 11, and that is place 3.
+? 11 :: The function gives back the place, not the number.
+? -1 :: -1 only comes when no places are left.
+_3 first <= last : first < last ; first == last ; mid <= last
+_8 mid + 1 : last + 1 ; mid + 2 ; mid * 2
+~3 while first < last: :: :: edge: With one number left it gives up without looking at it.
+~7 if row[mid] > goal: :: :: sign: It throws away the wrong half.
+
+: One look at the middle throws half the row away. Print what is left.
+< row = [3, 6, 9, 12, 15]\ngoal = 12 || row = [3, 6, 9, 12, 15]\ngoal = 3 || row = [9]\ngoal = 9
+mid = len(row) // 2
+if row[mid] < goal:
+    row = row[mid + 1:]
+elif row[mid] > goal:
+    row = row[:mid]
+print("LEFT", row)
+= 9 is too small, so 9 and everything before it goes.
+? LEFT [9, 12, 15] :: 9 was looked at already, so it goes too.
+? LEFT [3, 6] :: The goal is bigger than 9, so the right half stays.
+_3 row[mid + 1:] : row[mid:] ; row[:mid] ; row[mid + 1]
+_2 row[mid] < goal : row[mid] > goal ; mid < goal ; row < goal
+~3 row = row[mid:] :: :: edge: The middle one was looked at already. It should go as well.
+~2 if mid < goal: :: :: pick: That compares the place, not the number at that place.
+& print(mid)
+
+: The tides rise. Print the first place where the water is over the line.
+< tides = [1, 4, 6, 9]\nline = 5 || tides = [6, 7, 8]\nline = 5 || tides = [5, 8]\nline = 5 || tides = [1]\nline = 5
+first, last = 0, len(tides) - 1
+best = None
+while first <= last:
+    mid = (first + last) // 2
+    if tides[mid] > line:
+        best = mid
+        last = mid - 1
+    else:
+        first = mid + 1
+print("FROM", best)
+= Place 2 holds 6, the first number over 5.
+? FROM 3 :: 9 is over the line too, but it is not the first.
+? FROM 6 :: `best` keeps the place, not the height.
+_6 best = mid : mid = best ; best = tides[mid] ; best = last
+_7 last = mid - 1 : first = mid + 1 ; last = -1 ; break
+~7 break :: :: early: It stops at the first hit, but a lower place may be over the line too.
+~5 if tides[mid] >= line: :: :: edge: Exactly at the line is not over it.
+
+! no order
+heights = [90, 70, 40, 10]
+first, last = 0, 3
+mid = (first + last) // 2
+if heights[mid] > 40:
+    first = mid + 1
+else:
+    last = mid - 1
+print(mid, first, last)
+= Place 1 holds 70. The row goes down, so the search for 40 goes right.
+? 1 0 0 :: 70 is bigger than 40, so `first` moves, not `last`.
+? 2 3 3 :: `//` rounds 1.5 down to 1.
+
+: Halving only works on a sorted row. `ready` checks that nothing goes down.
+> ready([1, 4, 4, 9]) || ready([3, 1]) || ready([]) || ready([1, 5, 2])
+def ready(row):
+    for i in range(1, len(row)):
+        if row[i] < row[i - 1]:
+            return False
+    return True
+= No number is smaller than the one before it.
+? False :: Two equal numbers are still in order.
+? None :: Line 5 gives an answer when the loop finds nothing.
+_3 row[i] < row[i - 1] : row[i] > row[i - 1] ; row[i] <= row[i - 1] ; row[i] < i
+_5 True : False ; row ; None
+~5 > :: :: early: One step in, it says yes after the first pair.
+~3 if row[i] <= row[i - 1]: :: :: edge: Equal numbers are fine, but `<=` complains about them.
+& print(row[i])
+
+: The ages go up. `younger` gives back how many are under the limit.
+> younger([3, 7, 9, 12], 9) || younger([], 5) || younger([1, 2], 5) || younger([6], 6)
+def younger(ages, limit):
+    first, last = 0, len(ages)
+    while first < last:
+        mid = (first + last) // 2
+        if ages[mid] < limit:
+            first = mid + 1
+        else:
+            last = mid
+    return first
+= 3 and 7 are under 9. The 9 itself is not.
+? 3 :: 9 is not less than 9, so it does not count.
+? 7 :: It gives back how many there are, not the last one that fits.
+_5 ages[mid] < limit : ages[mid] <= limit ; ages[mid] > limit ; mid < limit
+_9 first : mid ; ages[first] ; last - 1
+~5 if ages[mid] <= limit: :: :: edge: Somebody who is exactly 9 is not under 9.
+~8 last = mid - 1 :: :: count: It skips one place too many, so nobody ever looks at the 7.
+& print(mid)
+
+: The goal lies past the end. Print every place that is looked at on the way there.
+< size = 8 || size = 1 || size = 3
+first, last = 0, size - 1
+while first <= last:
+    mid = (first + last) // 2
+    print("LOOK AT", mid)
+    first = mid + 1
+print("USED UP")
+= Each look throws away the left half. 3, then 5, 6 and 7.
+? LOOK AT 4\nLOOK AT 6\nLOOK AT 7\nUSED UP :: `//` rounds 3.5 down to 3.
+? LOOK AT 3\nLOOK AT 5\nLOOK AT 6\nUSED UP :: `<=` still looks when one place is left.
+_3 (first + last) // 2 : first + last // 2 ; first ; (first + last) / 2
+_2 first <= last : first < last ; first == last ; mid <= last
+~2 while first < last: :: :: edge: It stops while one place has not been looked at.
+~3 mid = first + last // 2 :: :: sign: `//` runs before `+`, so only `last` is halved.
+& print(last)
+
+@@ 66-search
+: `start` gives back the first place where the number is at least the goal.
+> start([2, 7, 7, 9], 7) || start([2, 7], 8) || start([1, 5], 5)
+def start(row, goal):
+    lo, hi = 0, len(row)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if row[mid] >= goal:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+= Places 1 and 2 both hold 7. The first of them is 1.
+? 2 :: `hi = mid` keeps looking to the left.
+? 7 :: It gives back the place, not the number.
+_5 row[mid] >= goal : row[mid] > goal ; row[mid] <= goal ; mid >= goal
+_6 hi = mid : hi = mid - 1 ; hi = lo ; return mid
+~6 hi = mid - 1 :: :: edge: `mid` could be the answer, and this throws it away.
+~5 if row[mid] > goal: :: :: edge: Numbers equal to the goal count too, but `>` skips them.
+
+! no order
+heights = [1, 3, 3, 8]
+print([h >= 3 for h in heights])
+print([h > 3 for h in heights])
+= `>=` says yes to both 3s, and `>` says no.
+? [False, False, False, True]\n[False, False, False, True] :: `>=` says yes to a 3 as well.
+? [3, 3, 8]\n[8] :: The lists hold the answers, not the heights.
+
+: Print the smallest side of a square floor that uses all the tiles.
+< tiles = 30 || tiles = 16 || tiles = 5
+lo, hi = 1, tiles
+while lo < hi:
+    mid = (lo + hi) // 2
+    if mid * mid >= tiles:
+        hi = mid
+    else:
+        lo = mid + 1
+print("SIDE", lo)
+= 5 times 5 is 25, too small for 30. 6 times 6 is 36.
+? SIDE 5 :: 25 is less than 30, so 5 is not enough.
+? SIDE 15 :: 15 is enough, but the search goes on for a smaller one.
+_4 mid * mid >= tiles : mid * mid > tiles ; mid >= tiles ; mid * mid <= tiles
+_5 hi = mid : hi = mid - 1 ; hi = lo ; lo = hi
+~4 if mid * mid > tiles: :: :: edge: A square with exactly as many tiles is enough.
+~8 print("SIDE", mid) :: :: pick: `mid` is the last try, not the answer.
+& print(mid)
+
+: `load` gives back the smallest cart that moves all parcels in the given trips.
+> load(9, 3) || load(1, 5) || load(10, 4)
+def load(parcels, trips):
+    size = 1
+    while size * trips < parcels:
+        size += 1
+    return size
+= 3 per trip makes 9. With 2 per trip only 6 would move.
+? 4 :: 3 times 3 is 9, and that is enough.
+? 2 :: 2 times 3 is 6, so 3 parcels stay behind.
+_3 size * trips < parcels : size * trips <= parcels ; size < parcels ; size + trips < parcels
+_4 size += 1 : size += trips ; parcels -= 1 ; size *= 2
+~3 while size * trips <= parcels: :: :: edge: It goes on although everything fits already.
+~4 size *= 2 :: :: sign: Doubling jumps over sizes that would be enough.
+& print(size)
+
+: Print every number that is tried on the way to the goal, then the answer.
+< goal = 6 || goal = 1 || goal = 8
+lo, hi = 1, 8
+while lo < hi:
+    mid = (lo + hi) // 2
+    print("TRY", mid)
+    if mid >= goal:
+        hi = mid
+    else:
+        lo = mid + 1
+print("FOUND", lo)
+= 4 is too low. 6 might be it, so 5 has to be tried as well.
+? TRY 4\nTRY 6\nFOUND 6 :: It only knows that 6 is the first one after trying 5.
+? TRY 4\nTRY 5\nTRY 6\nFOUND 6 :: After 4 the middle of 5 and 8 is 6.
+_6 hi = mid : hi = mid - 1 ; hi = lo ; break
+_5 mid >= goal : mid > goal ; mid <= goal ; mid == goal
+~5 if mid > goal: :: :: edge: The goal itself is thrown away as too low.
+~9 print("FOUND", mid) :: :: pick: `mid` is the last try. The answer is where `lo` and `hi` meet.
+
+: The lamps are off at first and on from some place. Print the first one that is on.
+< lamps = [False, False, True, True] || lamps = [True] || lamps = [False] || lamps = [False, False, False, True]
+lo, hi = 0, len(lamps)
+while lo < hi:
+    mid = (lo + hi) // 2
+    if lamps[mid]:
+        hi = mid
+    else:
+        lo = mid + 1
+print("FIRST ON", lo)
+= Lamp 2 is on, and lamp 1 is still off.
+? FIRST ON 3 :: Places start at 0, so the third lamp is number 2.
+? FIRST ON 1 :: Lamp 1 is the last one that is off.
+_4 lamps[mid] : not lamps[mid] ; mid ; lamps[lo]
+_7 mid + 1 : mid + 2 ; hi ; len(lamps)
+~4 if not lamps[mid]: :: :: logic: It goes left when the lamp is off, and that is the wrong way.
+~1 lo, hi = 0, len(lamps) - 1 :: :: count: When every lamp is off, the answer lies one past the end.
+& print(mid)

@@ -1,0 +1,328 @@
+@@ 65-input
+: Ask for a name, then print the name twice, joined with a dash.
+<i Ana || Bo || Mimi
+name = input()
+echo = name + "-" + name
+print("HELLO?")
+print(echo)
+= The reply `Ana` goes into `name`. Line 2 joins it up.
+? HELLO?\nname-name :: `name` has no quotes, so I use the reply.
+? Ana\nHELLO?\nAna-Ana :: `input()` takes the reply in quietly. Only `print` shows things.
+_1 input() : input ; "input()" ; print()
+~2 echo = "name" + "-" + "name" :: :: quote: The quotes repeat the word `name`, not the reply.
+~1 name = input :: :: form: Without `()` nobody is asked anything.
+
+: Read how many loaves were baked and sold. Print how many are left.
+<i 30 | 12 || 8 | 8 || 100 | 1
+baked = int(input())
+sold = int(input())
+print("LEFT")
+print(baked - sold)
+= The first reply is baked, the second is sold. 30 take away 12.
+? LEFT\n-18 :: The replies come in order. The first one goes to `baked`.
+? LEFT\n3012 :: `int` made numbers of both replies.
+_1 int(input()) : input() ; int(input) ; str(input())
+~2 sold = input() :: :: type: Line 2 keeps the reply as text. Text cannot be taken away.
+~4 print(sold - baked) :: :: swap: The two names around the minus have traded places.
+& print("SOLD OUT")
+
+: Ask `Dock? ` first, then read the boat. Print the boat and its dock.
+<i 4 | Gull || 12 | Pearl || 7 | Moth
+dock = input("Dock? ")
+boat = input()
+place = boat + " at dock " + dock
+print(place)
+= The question prints `Dock? ` and the next print carries on after it.
+? Dock? 4 at dock Gull :: The first reply is the dock. The second is the boat.
+? Gull at dock 4 :: The question itself goes on the screen too.
+_1 input("Dock? ") : input() ; "Dock? " ; print("Dock? ")
+_3 boat + " at dock " + dock : dock + " at dock " + boat ; boat + dock ; "boat at dock dock"
+~1 dock = input() :: :: form: Nobody sees the question, so the screen starts without it.
+~3 place = dock + " at dock " + boat :: :: swap: The dock and the boat have swapped places.
+
+: The reply is a number of steps. Print the number after it.
+<i 9 || 0 || 41
+reply = input()
+steps = int(reply)
+steps = steps + 1
+print("NEXT STEP")
+print(steps)
+= The reply is text. Line 2 makes a number of it, so 9 + 1 is 10.
+? NEXT STEP\n91 :: That needs text on both sides. Line 2 made a number.
+? NEXT STEP\n9 :: Line 3 adds one before the print.
+_2 int(reply) : reply ; int("reply") ; input()
+~3 steps = reply + 1 :: :: type: `reply` is still text. The number is in `steps`.
+~2 steps = int(input()) :: :: pick: That asks a second time, and there is no second reply.
+& print(reply)
+
+: Two people reply. Print the second reply first.
+<i salt | pepper || up | down || 1 | 2
+first = input()
+second = input()
+print(second)
+print(first)
+= The replies keep their names. The prints are the other way round.
+? salt\npepper :: Line 3 prints `second`, and that is the later reply.
+? pepper\npepper :: Each `input()` takes a new line. The first reply is kept.
+_3 second : first ; "second" ; input()
+~2 second = first :: :: pick: Line 2 copies the first reply. The second one is never read.
+
+: Read the fare and the number of tickets. Print the total cost.
+<i 2.5 | 4 || 1.0 | 1 || 3.5 | 0
+fare = float(input())
+tickets = int(input())
+total = fare * tickets
+print("PAY")
+print(total)
+= 2.5 four times is 10.0. A number with a point keeps the point.
+? PAY\n10 :: `fare` has a point, so the total has one too.
+? PAY\n6.5 :: `*` means times, not plus.
+_1 float : int ; str ; print
+_2 int(input()) : input() ; fare ; int(fare)
+~1 fare = int(input()) :: :: type: `int` stops at a reply like `2.5`. It needs `float`.
+
+@@ 65-output
+: Print the day, the tide and the hour on one line with dashes between them.
+< day = "MON"\ntide = "HIGH"\nhour = 6 || day = "SUN"\ntide = "LOW"\nhour = 11
+print("TIDES")
+print(day, tide, hour, sep="-")
+print("END")
+print("OF", "TABLE")
+= The dash goes between the values, two gaps, two dashes.
+? TIDES\nMON-HIGH-6-\nEND\nOF TABLE :: `sep` fills the gaps. After the last value there is no gap.
+? TIDES\nMON - HIGH - 6\nEND\nOF TABLE :: `sep="-"` replaces the space. It does not add to it.
+_2 sep="-" : end="-" ; sep=" - " ; sep="+"
+~2 print(day, tide, hour, end="-") :: :: space: `end` goes after the last value. Between them it has to be `sep`.
+& print("-")
+
+: Print the countdown on one line, then `GO` right after the last dot.
+print("3", end=".")
+print("2", end=".")
+print("1", end=".")
+print("GO")
+= `end="."` puts a dot where the new line would go.
+? 3.\n2.\n1.\nGO :: The dot replaces the new line, so they stay together.
+? 3 2 1 GO :: The dots are the ends. They are printed.
+_2 end="." : sep="." ; end="" ; end=" "
+~3 print("1") :: :: space: Line 3 ends normally, so `GO` drops to a new line and a dot is missing.
+~2 print("2", sep=".") :: :: space: One value has no gaps, so `sep` does nothing here.
+
+: Print the two teams with `vs` between them, then the goals on the next line.
+< home = "Gulls"\naway = "Crabs" || home = "Bakers"\naway = "Bells"
+print("TONIGHT")
+print(home, away, sep=" vs ")
+print(2, 1, sep=":")
+print("FULL TIME")
+= `sep=" vs "` goes in the gap, spaces and all.
+? TONIGHT\nGulls Crabs vs\n2:1\nFULL TIME :: The text goes between the names, not after them.
+? TONIGHT\nGulls vs Crabs\n2 : 1\nFULL TIME :: `":"` has no spaces in it, so none are printed.
+_2 " vs " : "vs" ; "-" ; vs
+~2 print(home, away, sep="vs") :: :: space: The spaces inside the quotes are gone, so the words stick together.
+& print("vs")
+
+: Print the price tag on one line, like `# 5 coins`.
+< price = 5 || price = 12 || price = 0
+print("#", end=" ")
+print(price, end=" ")
+print("coins")
+print("NO REFUNDS")
+= Two prints end with a space, so three pieces share one line.
+? #\n5\ncoins\nNO REFUNDS :: `end=" "` swaps the new line for a space.
+? 5 coins\nNO REFUNDS :: The `#` is in quotes, so it is text. I print it.
+_1 end=" " : sep=" " ; end="" ; " "
+~1 # print("#", end=" ") :: :: quote: Outside quotes `#` makes the whole line a note, so it never runs.
+~2 print(price, end="") :: :: space: Nothing is left between the price and `coins`.
+
+! no order
+print("tick", end="")
+print("tock")
+print("tick", "tock")
+= `end=""` leaves no gap at all. A comma leaves one space.
+? tick tock\ntick tock :: `end=""` ends with nothing, not even a space.
+? tick\ntock\ntick tock :: Line 1 ends with nothing, so `tock` follows on the same line.
+
+: Print the door number and the street with nothing between, then `HOME` below.
+< door = 4\nstreet = "B" || door = 19\nstreet = "Hill"
+print("GO TO")
+print(door, street, sep="")
+print("HOME", end="")
+print("!")
+= An empty `sep` means no gap. An empty `end` keeps `!` on the line.
+? GO TO\n4 B\nHOME! :: `sep=""` takes the space away.
+? GO TO\n4B\nHOME\n! :: `end=""` stops line 3 from starting a new line.
+_2 sep="" : sep=" " ; end="" ; sep
+_3 end="" : sep="" ; end=" " ; end="!"
+~2 print(door, street) :: :: space: A plain comma puts a space in. Here it needs an empty `sep`.
+
+@@ 65-booleans
+: Riders must be 10 or older and under 90 kilos. Print `MAY RIDE` and the answer.
+< age = 10\nweight = 95 || age = 10\nweight = 40 || age = 9\nweight = 40 || age = 30\nweight = 90 || age = 30\nweight = 89
+old_enough = age >= 10
+light_enough = weight < 90
+print("MAY RIDE")
+print(old_enough and light_enough)
+= 10 counts as 10 or older. But 95 is too heavy, and `and` needs both.
+? MAY RIDE\nTrue :: `and` needs both to be true. One is not.
+? MAY RIDE\nTrue\nFalse :: `and` makes one answer out of two.
+_1 >= : > ; <= ; ==
+_4 and : or ; + ; not
+~1 old_enough = age > 10 :: :: edge: Somebody who is exactly 10 is turned away.
+~2 light_enough = weight <= 90 :: :: edge: 90 is not under 90, but line 2 lets it through.
+
+: Print `MATCH` and whether the two words are the same. Then `WRONG` and whether they differ.
+< typed = "Moth"\nsaved = "moth" || typed = "moth"\nsaved = "moth" || typed = "a"\nsaved = "b"
+print("MATCH")
+print(typed == saved)
+print("WRONG")
+print(typed != saved)
+= A capital `M` and a small `m` are different letters to me.
+? MATCH\nTrue\nWRONG\nFalse :: One capital letter is enough to make them differ.
+? MATCH\nMoth\nWRONG\nmoth :: A question like `==` answers with `True` or `False`.
+_2 typed == saved : typed != saved ; "typed" == "saved" ; typed
+_4 != : == ; > ; =
+~2 print("typed" == "saved") :: :: quote: The quotes compare two words that are never the same.
+~4 print(typed == saved) :: :: sign: Line 4 asks the same question as line 2. It needs `!=`.
+& print("match")
+
+: The gate opens for a ticket or a pass, unless it is late. Print `allowed`, then `opens`.
+< ticket = False\nhas_pass = True\nlate = True || ticket = True\nhas_pass = False\nlate = False || ticket = False\nhas_pass = False\nlate = False
+allowed = ticket or has_pass
+opens = allowed and not late
+print(allowed)
+print(opens)
+= One pass is enough for `or`. But it is late, so the gate stays shut.
+? False\nFalse :: `or` needs only one of the two.
+? True\nTrue :: `not late` turns `True` into `False`.
+_1 or : and ; not ; ==
+_2 not late : late ; not allowed ; has_pass
+~1 allowed = ticket and has_pass :: :: logic: `and` wants both. A ticket or a pass should do.
+~2 opens = allowed and late :: :: logic: Without `not`, the gate opens only when it is late.
+
+: Print `REAL`, then whether the number can be on a dice: 1 to 6, both allowed.
+< dice = 6 || dice = 0 || dice = 7 || dice = 1
+big_enough = dice >= 1
+small_enough = dice < 7
+print("REAL")
+print(big_enough and small_enough)
+= 6 is 1 or more, and it is less than 7. Both answers are yes.
+? REAL\nFalse :: 6 is less than 7, so it still counts.
+? REAL\n6 :: Each question answers with `True` or `False`, not with the number.
+_2 dice < 7 : dice < 6 ; dice > 7 ; dice == 7
+_4 and : or ; not ; +
+~4 print(big_enough or small_enough) :: :: logic: With `or` one yes is enough, and every number gets at least one.
+~2 small_enough = dice < 6 :: :: edge: 6 is not less than 6, so the 6 is shut out.
+
+! no order
+print(3 > 3)
+print(3 >= 3)
+print(not 3 > 3)
+= 3 is not more than 3. It is 3 or more. `not` flips the first answer.
+? True\nTrue\nFalse :: `>` says no when both are the same.
+? False\nFalse\nTrue :: `>=` also says yes when both are the same.
+
+: Wind or oars move the boat. A good day is dry too. Print `can_move`, then `good`.
+< dry = False\nwindy = True\noars = True || dry = True\nwindy = False\noars = True || dry = True\nwindy = False\noars = False
+can_move = windy or oars
+good = dry and can_move
+print(can_move)
+print(good)
+= The boat can move, but it is raining, and `and` needs both.
+? True\nTrue :: `dry` is `False`. One `False` is enough to spoil an `and`.
+? False\nFalse :: `or` is happy with one `True`, and here there are two.
+_2 dry and can_move : dry or can_move ; not dry ; can_move
+~2 good = dry or can_move :: :: logic: With `or`, a rainy day counts as good as long as the boat moves.
+& print("DRY")
+
+@@ 65-conditions
+: Up to 90 kilos the lift goes up. Over that it stays. Always print `DOORS CLOSE`.
+< kilos = 90 || kilos = 91 || kilos = 10
+if kilos <= 90:
+    print("GOING UP")
+else:
+    print("TOO HEAVY")
+print("DOORS CLOSE")
+= `<=` lets 90 itself in. Line 5 is not indented, so it always runs.
+? TOO HEAVY\nDOORS CLOSE :: 90 is allowed. `<=` means 90 or less.
+? GOING UP\nTOO HEAVY\nDOORS CLOSE :: I take one road, never both.
+_1 kilos <= 90 : kilos < 90 ; kilos >= 90 ; kilos == 90
+~1 if kilos < 90: :: :: edge: Exactly 90 kilos should ride, but `<` keeps it down.
+~5 > :: :: nest: Line 5 is indented, so it belongs to `else` and is skipped on the way up.
+
+: Print the size of the fish: under 10 is SMALL, under 50 is GOOD, the rest is HUGE.
+< fish = 8 || fish = 10 || fish = 50 || fish = 49
+if fish < 10:
+    print("SMALL")
+elif fish < 50:
+    print("GOOD")
+else:
+    print("HUGE")
+= The first true question wins. The rest are not asked.
+? SMALL\nGOOD :: 8 is also under 50, but `elif` is only tried after a no.
+? GOOD :: 8 is under 10, so the first road is taken.
+_3 elif : else ; if ; and
+~3 if fish < 50: :: :: logic: A new `if` asks again, so a small fish gets two answers.
+~1 if fish < 50: :: :: edge: Line 1 catches everything under 50, so `GOOD` is never reached.
+& print("TINY")
+
+: Umbrella if it rains. Then a coat, but only if it is also cold. Then print `OUT`.
+< rain = True\ncold = False || rain = True\ncold = True || rain = False\ncold = True
+if rain:
+    print("UMBRELLA")
+if rain and cold:
+    print("COAT")
+print("OUT")
+= It rains, so umbrella. It is not cold, so no coat.
+? UMBRELLA\nCOAT\nOUT :: `and` needs both, and `cold` is `False`.
+? OUT :: `rain` is `True`, so line 2 runs.
+_3 rain and cold : rain or cold ; cold ; rain
+~3 if rain or cold: :: :: logic: `or` hands out a coat when only one of the two is true.
+~3 if cold: :: :: logic: A cold dry day should not need a coat here.
+
+: Walkers pay 0, a cart pays 2, and anything else pays 5. Print the toll.
+< who = "cart" || who = "walker" || who = "wagon"
+if who == "walker":
+    toll = 0
+elif who == "cart":
+    toll = 2
+else:
+    toll = 5
+print(toll)
+= Not a walker, so I ask the next question. A cart pays 2.
+? 5 :: `else` is only for what no question above matched.
+? 0\n2 :: Only one road is taken, and line 7 prints once.
+_3 who == "cart" : who = "cart" ; who == cart ; who == "Cart"
+_1 "walker" : "cart" ; walker ; "Walker"
+~6 toll = 2 :: :: pick: Everything else should pay 5.
+~3 elif who == "Cart": :: :: case: `Cart` with a capital never matches `cart`.
+
+: With a ticket you go in. Without one, 3 coins buy one. Else you go home.
+< ticket = False\nmoney = 3 || ticket = True\nmoney = 0 || ticket = False\nmoney = 2 || ticket = False\nmoney = 8
+if ticket:
+    print("GO IN")
+elif money >= 3:
+    print("BUY ONE")
+else:
+    print("GO HOME")
+= No ticket, so I ask about the money. 3 is enough.
+? GO HOME :: `>=` lets 3 itself in.
+? BUY ONE\nGO HOME :: Only one road is taken. After a yes the rest is skipped.
+_3 money >= 3 : money > 3 ; money == 3 ; money <= 3
+_1 ticket : not ticket ; money ; "ticket"
+~3 elif money > 3: :: :: edge: 3 coins are exactly enough, but `>` sends them home.
+~3 if money >= 3: :: :: logic: A new `if` asks everybody, so a guest with a ticket gets two answers.
+& print("NEXT")
+
+: Take 1 off for every rule broken. Print what is left of the 10 points.
+< late = True\nloud = True || late = False\nloud = True || late = False\nloud = False
+points = 10
+if late:
+    points = points - 1
+if loud:
+    points = points - 1
+print(points)
+= Two separate questions, both yes, so two points go.
+? 9 :: The second `if` is asked even after the first said yes.
+? 10 :: Both rules were broken. Each one saves a new number.
+_4 if : elif ; else ; and
+~4 elif loud: :: :: logic: With `elif`, being late means nobody asks about the noise.
+~5     points = 9 :: :: start: A plain 9 forgets the point that was already taken.

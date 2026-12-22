@@ -24,7 +24,7 @@ export const plain = (id: string): Front => ({
     ledge(k, LOW, look); ledge(k, HIGH, { ...look, back: -2.4 })
     deck(k, { mat: 'bone', edge: trim, posts: 'iron' })
     mast(k, { pole: of(['lattice', 'timber', 'column', 'twin'], 20), mat: 'mint', mat2: trim, hood: of(['cone', 'dome', 'crown'], 22) })
-    k.lamp(2.2, 2.3, 0.7, 4.8, 0); k.lamp(4.7, 2.3, 0.7, 4.4, 0); k.lamp(-2.2, 3.4, 1.4, 4.6, 0); k.lamp(4.2, H + 1.5, 1.6, 4.2, 0); k.lamp(-3.4, 2 * H - 0.6, 1.8, 4.4, 0); k.lamp(0.4, 3 * H - 0.9, 1.7, 4.8, 0)
+    k.wallLamp(2.42, 2.35, 0, 0.8, 5)
     k.spill(3.45, 1.1, 3.4, { z: 0.5 })
   },
 })

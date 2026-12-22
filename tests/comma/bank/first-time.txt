@@ -1,0 +1,81 @@
+# His job: "How often did each bell ring? Write it down for me."  He wrote rang[bell] = rang[bell] + 1 and nothing else
+# rule: A bell rings that I never heard before. What do I do first?
+# why:  Why can't I just add one to it?
++ rule: write it in with a 0
++ rule: you have to start it at 0
++ rule: make a new entry for that bell with 0
++ rule: u need to add the bell to rang and say its 0
++ rule: It gets its own place in the dictionary, starting at zero.
++ rule: set it to 1 cause thats the first time
++ rule: you create it
++ why: it isnt in the dictionary so theres no number to add to
++ why: the bell doesnt have a number yet
++ why: cause python looks for C and there is no C and then it crashes
++ why: You would be looking up a key that isn't in there, and that gives a KeyError.
++ why: it has no count the first time so what should 1 be added to
++ why: its not in rang so u get an error
++ both: take C. the first time theres no C in rang so you cant do + 1. so set it to 0 first
++ both: a new bell doesnt have a number yet, so give it 0 and then add
++ both: You can only add one to a count that already exists, so for a new bell you create it first and set it to zero.
++ both: start it at 0 cause before that it isnt in there and you cant add to nothing
++ both: first check if its in there. if not put it in with 0, bc adding to something that isnt there gives an error
++ both: there is no number for that bell so make one. start with 0
++ both: write the new bell down first, u cant count up something that isnt there
+- rule reversed: nothing, python puts it in for you
+- why reversed: because its already in there
+- why reversed: you can, a missing bell counts as 0
+- both reversed: you only put it in when you have heard it before
+- rule not: you dont have to put it in
+- why not: because its not missing
+- both not: you dont have to put it in with 0 first because theres nothing there to add to
+- why half: because you get an error
+- why half: because it is new
+- both half: put it in with a 0
+- rule half: look if its in there
+- rule beside: you listen to it
+- why beside: because one is added for every ring
+- both fix: write if bell not in rang
+- both fix: rang[bell] = 0
+- why fix: you need an if
+- why heap: nothing number there dictionary add key
+- both heap: bell bell zero first add add rang
+- rule copied: A bell rings that I never heard before. What do I do first?
+- why copied: `book["Ana"]` takes what hangs under Ana. If there is no Ana, the program stops.
+- rule empty: the thing you always do with new ones
+- why empty: because you cant just do that
+- both empty: you have to treat it like a new bell
+# ends
+# bells rule: When a bell rings for the first time, I first …
++ rule@bells: write it down with a 0
++ rule@bells: put it in the dictionary
++ rule@bells: give it a 0
+- rule@bells reversed: add one to it
+- rule@bells empty: hear it
+# bells why: I can't add one to a new bell, because …
++ why@bells: it has no number yet
++ why@bells: it doesnt exist yet
+- why@bells reversed: it already has a number
+- why@bells reversed: its in there
+# votes rule: The first time somebody wants soup, soup …
++ rule@votes: gets a 0 first
++ rule@votes: needs its own entry
++ rule@votes: has to start at 0
+- rule@votes reversed: just gets one more
+- rule@votes empty: is hot
+# votes why: `votes["soup"] + 1` falls over the first time, because soup …
++ why@votes: has no number
++ why@votes: doesnt exist in votes
++ why@votes: is not in the dictionary
+- why@votes reversed: is already in there
+- why@votes empty: is a word
+# coins rule: Before I can add Kim's first 2 coins, I have to …
++ rule@coins: start her at 0
++ rule@coins: make an entry for her
+- rule@coins reversed: do nothing
+- rule@coins reversed: add them straight away
+# coins why: Without that it breaks, because Kim …
++ why@coins: isnt in there yet
++ why@coins: has no number so far
++ why@coins: is not in the dictionary
+- why@coins reversed: has a number already
+- why@coins empty: has coins

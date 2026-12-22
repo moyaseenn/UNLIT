@@ -56,14 +56,14 @@ export interface Island {
   far?: (k: Kit) => void
 }
 
-export interface Built { sink: Sink; notes: Notes }
+export interface Built { sink: Sink; notes: Notes; /** what is painted, and the marks on it (only with `painted`) */ paint?: Sink; marks?: Sink }
 
 /** Everything that stands on one stretch of street and in the gap after it. No page needed, so it can run anywhere. */
-export function build(island: Island, i: number): Built {
+export function build(island: Island, i: number, painted = false): Built {
   useStrip(island.strip)
   const l = island.strip.lots[i]!, n = island.strip.lots[i + 1], q = island.lots[i]!, d = island.dress[q.part]!
   const sink = new Sink(), notes = new Notes(), p = new Pen(sink), k = new Kit(p, notes, 1009 * (i + 1) + q.part)
-  p.zone = i
+  p.zone = i; const paint = painted ? (p.paint = new Sink(true)) : undefined, marks = painted ? (p.marks = new Sink(true)) : undefined; p.repaint = painted
   pave(k, l, d); footings(k, l, d)
   edge(k, l.s0, l.s1, q.edge, d)
   if (n) { flight(k, l, n, d); if (q.edge !== 'open') edge(k, l.s1, n.s0, 'rail', d) }
@@ -77,5 +77,5 @@ export function build(island: Island, i: number): Built {
   if (q.kind !== 'rest') behind(k, l.s0, n ? n.s0 : l.s1, d, l.y)
   near(k, l, q.near, d)
   if (q.kind !== 'gate' && q.kind !== 'set') { p.at(l.s, FACADE, l.y); k.streetLamp(5.15, 0, 4.72, { h: 2.9, side: 1, r: 5 }) }
-  return { sink, notes }
+  return { sink, notes, paint, marks }
 }

@@ -1,0 +1,203 @@
+@@ git-start
+
+: Open a repository on `proofs`. List the files in short. Rename the branch `catalog`. Show the long report.
+< Four files in a folder. No repository yet.
+! exercise=bank-start-8
+git init -b proofs
+git status --short
+git branch -m catalog
+git status
+= On branch catalog :: Line 3 changed the name, and the long report starts with the name of now.
+? On branch proofs :: That was the name until line 3.
+? ?? fare.py :: Question marks belong to the short list. This is the long report.
+_3 -m : -b ; --rename ; name
+_1 -b proofs : proofs ; -b catalog ; --short
+~1 git init -b catalog :: :: pick: Starts with the last name, so `proofs` never exists.
+~2 git status :: :: form: Prints the long report where the short list was asked for.
+& git branch catalog
+
+: Show the branch name and the long report. Rename the branch `market`. Show the new name.
+< A repository on the branch `draft`. No commit in it yet.
+! exercise=bank-start-5
+git branch --show-current
+git status
+git branch -m market
+git branch --show-current
+= market :: The rename in line 3 is done, and this line gives only the name of now.
+? draft :: Line 1 answered that. Since line 3 the name is another one.
+? On branch market :: Those words open the long report. This command gives only the name.
+_3 -m market : market ; -m draft ; -b market
+_4 --show-current : --show-name ; --short ; -m
+~3 git branch market :: :: form: Without `-m` it asks for a second branch, and there is no commit to put one on.
+~3 git branch -m Market :: :: case: Branch names keep their capitals. `Market` is not `market`.
+& git branch -b market
+
+: Open a repository. Show the name its first branch gets, then rename that branch `flags`.
+< A folder with four files. No repository yet.
+! exercise=bank-start-4
+git init
+git branch --show-current
+git branch -m flags
+_2 --show-current : --short ; --current-name ; -m
+_3 -m : -b ; to ; --show-current
+~1 git init -b flags :: :: pick: Starts on `flags` right away, so the first name is never seen.
+~3 git branch flags :: :: form: Without `-m` nothing is renamed.
+& git branch flags
+
+: Rename the branch `lettering`. Show the short list of files and the name of the branch.
+< A repository on the branch `trial`. No commit in it yet.
+! exercise=bank-start-7
+git branch -m lettering
+git status --short
+git branch --show-current
+= lettering :: Only the name comes back, and the name is the one from line 1.
+? trial :: Line 1 has renamed it, so nothing is called that any more.
+? * lettering :: A star would come from a list of branches. This command gives the name alone.
+_1 git branch -m : git init -b ; git branch ; git status
+_2 --short : --name ; -m ; short
+~1 git init -b lettering :: :: pick: The folder is a repository already, so `git init` leaves its branch alone.
+~3 git branch :: :: form: Lists branches that have commits, and there are none, so nothing is shown.
+& git branch lettering
+
+: Open a repository on the branch `spring`. Show the short list of files, then the branch name.
+< A folder with four files. No repository yet.
+! exercise=git-start-9
+git init -b spring
+git status --short
+git branch --show-current
+_1 git init -b spring : git init spring ; git init ; git branch -m spring
+_2 status : init ; list ; branch
+~1 git init spring :: :: form: Without `-b` this makes a folder called `spring` and opens the repository in there.
+~2 git status short :: :: form: Without the two dashes `short` is taken for the name of a file.
+& git init --short
+
+: The branch `rough` gets the name `ship`. Show the name afterwards.
+< A repository on the branch `rough`. No commit in it yet.
+! exercise=bank-start-3
+git branch -m ship
+git branch --show-current
+_1 -m ship : ship ; -m rough ; -m ship rough
+~1 git branch -m ship rough :: :: swap: With two names the old one comes first, and no branch is called `ship` yet.
+
+: Open a repository on the branch `stock` and show the short list of files.
+< A folder with four files. No repository yet.
+! exercise=bank-start-2
+git init -b stock
+git status --short
+= ?? fare.py :: Git sees the file and has never saved it. Two question marks say that.
+? Untracked files: :: Those words are in the long report. The short list uses signs.
+? On branch stock :: The long report says that. The short list has only files.
+_1 -b stock : stock ; -b ; --short
+
+< A folder with four files. No repository yet.
+! exercise=git-start-1
+git init -b first
+git init -b second
+git branch --show-current
+= first :: The first line opened the repository. The second one found it open and changed nothing.
+? second :: An open repository keeps its branch. Only `git branch -m` changes the name.
+? main :: `-b` in line 1 chose another name.
+
+< A folder with four files. No repository yet.
+! exercise=git-start-1
+git init harbor
+git status
+= fatal: not a git repository :: The repository is in a new folder called `harbor`. This folder still has none.
+? On branch harbor :: Without `-b` the word `harbor` is the name of a folder.
+? Untracked files: :: There is no repository here that could list them.
+
+< A folder with four files. No repository yet.
+! exercise=git-start-1
+git init
+git branch -m harbor
+git status
+= On branch harbor :: The long report opens with the branch, and line 2 has renamed it.
+? On branch main :: That name went away in line 2.
+? nothing to commit, working tree clean :: Four files have never been saved, so the report lists them.
+
+@@ git-inspect
+
+: Show the long report, then the staged lines, then the waiting change in `route.py` alone.
+< `fare.py` is staged. `route.py` and `guide.md` have edits that are not. `notes.txt` is new.
+! exercise=git-inspect-4
+git status
+git diff --staged
+git diff -- route.py
+= +destination = "Bay" :: Line 3 names `route.py`, so the change waiting in that file is all that comes.
+? +    return rides * 4 :: That line is staged in `fare.py`. Line 2 has shown it.
+? +A ride costs 4 coins. :: That one waits in `guide.md`, and line 3 does not name it.
+_2 --staged : -- staged ; --stage ; --short
+_3 -- route.py : -- fare.py ; -- guide.md ; --staged
+~2 git diff :: :: pick: Shows the edits that wait. The staged ones need `--staged`.
+~3 git diff :: :: pick: Shows both files that wait, and one of them was not asked for.
+& git diff bread.py
+
+: Show the short list, then the staged change in `rates.md` alone, then the waiting one in `rent.py`.
+< `rates.md` and `dock.py` are staged. `rent.py` and `test_rent.py` have edits that are not.
+! exercise=bank-inspect-7
+git status --short
+git diff --staged -- rates.md
+git diff -- rent.py
+_2 --staged -- rates.md : -- rates.md ; --staged ; --staged -- rent.py
+_3 rent.py : dock.py ; test_rent.py ; rates.md
+~2 git diff -- rates.md :: :: pick: Looks for a waiting edit in `rates.md`, and there is none. Its change is staged.
+~3 git diff --staged -- rent.py :: :: pick: Looks in the staging area, but `rent.py` was never staged.
+& git diff copies.py
+
+: Show the long report, then the staged change in `menu.md` alone, then everything that is not staged.
+< `menu.md` and `test_bread.py` are staged. `oven.py` and `bread.py` have edits that are not.
+! exercise=bank-inspect-6
+git status
+git diff --staged -- menu.md
+git diff
+_2 -- menu.md : -- oven.py ; menu ; -- bread.py
+~1 git diff :: :: pick: Shows changed lines where the report with the file names was asked for.
+~3 git diff -- oven.py :: :: count: Shows one of the two files that wait and leaves `bread.py` out.
+& git status bread.py --staged
+
+: Show the staged change in `menu.md` alone, then what waits in `oven.py`, then what waits in `bread.py`.
+< `menu.md` is staged. In `bread.py` the price 3 is staged and a newer 4 is waiting. `oven.py` waits too.
+! exercise=bank-inspect-8
+git diff --staged -- menu.md
+git diff -- oven.py
+git diff -- bread.py
+= +    return loaves * 4 :: Without `--staged` only the newer edit comes, and that is the price 4.
+? +    return loaves * 3 :: The 3 is staged. Here it is the line with the minus.
+? +One loaf costs 3 coins. :: That is the menu. Line 1 showed it, and line 3 asks for `bread.py`.
+_1 --staged : -- staged ; --short ; -a
+~1 git diff -- menu.md :: :: pick: Finds nothing, because the edit of `menu.md` is staged already.
+~3 git diff --staged -- bread.py :: :: pick: Shows the older edit, the staged one. The newer one is still waiting.
+& git diff main.py
+
+: Show the staged lines first, then the newer lines that are not staged.
+< `copies.py` was changed from `count * 5` to `count * 6` and staged. Then it was changed to `count * 9`.
+! exercise=git-inspect-8
+git diff --staged
+git diff
+= -    return count * 6\n+    return count * 9 :: Plain `git diff` starts from the staged text, and that already says 6.
+? -    return count * 5\n+    return count * 9 :: The 5 is in the last commit. This comparison starts from what is staged.
+? -    return count * 5\n+    return count * 6 :: That is the staged change, and line 1 showed it.
+_1 --staged : -- staged ; -m ; --stage
+~1 git status :: :: pick: Names the file and shows none of its lines.
+
+< `paper.py` is staged. `copies.py` and `poster.md` have edits that are not. `draft.txt` is new.
+! exercise=git-inspect-9
+git status --short
+= M  paper.py :: An M in the first column is staged.
+? " M paper.py" :: An M in the second column would be an edit that still waits.
+? ?? paper.py :: Question marks are for files Git has never saved, like `draft.txt`.
+
+< `test_rent.py` and `rates.md` are staged. Nothing else was edited. `crew.txt` is new.
+! exercise=bank-inspect-3
+git diff
+= Nothing at all. :: Plain `git diff` shows edits that wait. Both edits are staged, and new files are never in it.
+? +An hour costs 8 coins. :: That edit is staged, so it takes `--staged` to see it.
+? new file: crew.txt :: A file Git has never saved is not compared with anything.
+
+< `fare.py` has an edit that is not staged. Nothing else changed.
+! exercise=git-inspect-1
+git diff
+git diff -- guide.md
+= Nothing at all. :: `guide.md` has no edit, so there is no line to show.
+? +    return rides * 4 :: That line is in `fare.py`. Line 1 showed it, and line 2 asks for another file.
+? fatal: ambiguous argument 'guide.md' :: The file is there, so the name is fine. It has nothing new in it.

@@ -4,14 +4,17 @@
  * here. Anything that isn't a plain value (a helper function, an import) is
  * left for the engine and simply isn't shown.
  */
-import type { Check, Val } from '../engine/types'
+import type { Check, Lang, Val } from '../engine/types'
 
 const WORD = /[A-Za-z_]\w*/y
 const NUMBER = /-?(?:\d[\d_]*\.?\d*(?:[eE][-+]?\d+)?|\.\d+)/y
 
 class Reader {
   at = 0
-  constructor(readonly s: string) {}
+  readonly s: string
+  constructor(s: string) {
+    this.s = s
+  }
 
   space(): void {
     while (/\s/.test(this.s[this.at] ?? '')) this.at++
@@ -125,9 +128,39 @@ export function literal(code: string): Val | null {
   return v && r.at === code.length ? v : null
 }
 
+/** `int[] loads = {3, 7};` and its like: the kind, the name and the value. */
+const DECLARED = /^\s*(?:final\s+)?([A-Za-z_][\w.]*(?:<[\w<>, ]*>)?(?:\[\])*)\s+([A-Za-z_]\w*)\s*=\s*(.+?);\s*$/
+
+/** One plain value the way Java writes it. A row stands in braces there, and what a Scanner is given is a line of text. */
+function javaValue(kind: string, text: string): Val | null {
+  const inside = /^new (?:String|Scanner)\(("(?:[^"\\]|\\.)*")\)$/.exec(text)?.[1] ?? text
+  if (inside === 'true' || inside === 'false') return { t: 'bool', r: inside }
+  if (inside === 'null') return { t: 'none', r: 'null' }
+  if (/^'(?:[^'\\]|\\.)'$/.test(inside)) return { t: 'str', r: inside }
+  if (kind.endsWith('[]')) return literal(inside.replace(/^new \w+(?:\[\])+\s*/, '').replace(/"(?:[^"\\]|\\.)*"|[{}]/g, m => (m === '{' ? '[' : m === '}' ? ']' : m)))
+  const v = literal(inside.replace(/^(-?[\d_]+)L$/, '$1'))
+  if (v?.t === 'str') return { ...v, r: JSON.stringify(plainText(inside)) }
+  return v && kind === 'double' && v.t === 'int' ? { t: 'float', r: `${v.r}.0` } : v
+}
+const plainText = (quoted: string): string => {
+  try {
+    return JSON.parse(quoted) as string
+  } catch {
+    return quoted.slice(1, -1)
+  }
+}
+
 /** Names given before the program runs, in order. Values that share one line (`a = b = 3`) are rare enough to skip. */
-export function givenNames(check: Check | undefined): Map<string, Val> {
+export function givenNames(check: Check | undefined, lang: Lang = 'python'): Map<string, Val> {
   const out = new Map<string, Val>()
+  if (lang === 'java') {
+    for (const line of (check?.setup ?? '').split('\n')) {
+      const m = DECLARED.exec(line)
+      const v = m && javaValue(m[1]!, m[3]!)
+      if (v) out.set(m![2]!, v)
+    }
+    return out
+  }
   const lines = (check?.setup ?? '').split('\n')
   for (let i = 0; i < lines.length; i++) {
     const m = /^([A-Za-z_]\w*)\s*=\s*(?!=)(.*)$/.exec(lines[i]!)
@@ -145,16 +178,19 @@ export function givenNames(check: Check | undefined): Map<string, Val> {
   return out
 }
 
-/** `fare(6, 3)` as a question: who is asked, and with which plain values. */
-export function askedOf(call: string | undefined): { fn: string; args: Val[] | null } | null {
-  const m = /^([A-Za-z_]\w*)\(([\s\S]*)\)$/.exec(call?.trim() ?? '')
+/** `fare(6, 3)` as a question: who is asked, and with which plain values. In Java the town prints what comes back. */
+export function askedOf(call: string | undefined, lang: Lang = 'python'): { fn: string; args: Val[] | null; text: string } | null {
+  const text = (lang === 'java' ? call?.trim().replace(/^System\.out\.println\((.*)\);$/, '$1') : call?.trim()) ?? ''
+  const m = /^([A-Za-z_]\w*)\(([\s\S]*)\)$/.exec(text)
   if (!m) return null
   const inside = literal(`[${m[2]}]`)
-  return { fn: m[1]!, args: inside?.xs && inside.n === inside.xs.length ? inside.xs : null }
+  return { fn: m[1]!, args: inside?.xs && inside.n === inside.xs.length ? inside.xs : null, text }
 }
 
-/** The names a function gives to what it is asked with, from its first line. */
+/** The names a function gives to what it is asked with, from its first line. In Java each one has its kind in front. */
 export function namesOf(code: string, fn: string): string[] {
   const m = new RegExp(`^def\\s+${fn}\\s*\\(([^)]*)\\)`, 'm').exec(code)
-  return m ? m[1]!.split(',').map(p => p.split(/[:=]/)[0]!.trim()).filter(p => /^[A-Za-z_]\w*$/.test(p)) : []
+  const java = m ? null : new RegExp(`^\\s*(?:\\w+\\s+)*[\\w<>\\[\\]]+\\s+${fn}\\s*\\(([^)]*)\\)\\s*\\{`, 'm').exec(code)
+  const each = java ? java[1]!.split(',').map(p => p.trim().split(/\s+/).pop()!) : m ? m[1]!.split(',').map(p => p.split(/[:=]/)[0]!.trim()) : []
+  return each.filter(p => /^[A-Za-z_]\w*$/.test(p))
 }

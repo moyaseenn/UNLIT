@@ -18,7 +18,7 @@ export async function leap(s: Scene, o: Extract<Opener, { kind: 'leap' }>): Prom
     host.sound(ok ? 'right' : 'wrong')
     stage.glim.hide()
   } else ok = await choices(s, spec.tell[0] ?? 'What does the sign say?', [...o.planks], o.right, o.code.length)
-  const demo = await s.until(host.engine.demo('stdout', o.code))
+  const demo = await s.until(s.demo(o.code))
   host.board.want(shapeOf(o.planks[o.right]!, true))
   perf.load(toMoments(demo.trace))
   await perf.play({ first: 520, budget: 4200 })

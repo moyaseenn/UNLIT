@@ -151,6 +151,8 @@ export interface Floor extends Step {
   scrap: { code: string; notes: [string, string, string] }
   /** ≤60 words, only shown when the player asks for more */
   deep: string
+  /** Git only: the small game plays in the folder of this exercise instead of the floor's own */
+  folder?: string
 }
 
 /** A visitor days later, at another door, with a job that needs this idea and doesn't say so. */

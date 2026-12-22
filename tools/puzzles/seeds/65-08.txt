@@ -1,0 +1,313 @@
+@@ 65-csv
+: Read all rows at once. Print how many there are and the second field of the first.
+<f tides.csv low,3\nhigh,9 || tides.csv "slow, very",12
+import csv
+with open("tides.csv", newline="") as f:
+    rows = list(csv.reader(f))
+first = rows[0]
+print("ROWS", len(rows))
+print("FIRST", first[1])
+= Two rows. The first is `low` and `3`, and field 1 is the second one.
+? ROWS 4\nFIRST 3 :: There are four fields, but only two rows.
+? ROWS 2\nFIRST low :: Fields are counted from 0, so `low` is field 0.
+_3 list(csv.reader(f)) : csv.reader(f) ; f.read() ; list(f)
+_6 first[1] : first[0] ; rows[1] ; first
+~6 print("FIRST", first[0]) :: :: count: Field 0 is the first one, not the second.
+~3 rows = csv.reader(f) :: :: pick: The reader hands rows out one at a time. `list` collects them.
+
+: Print the item and the shelf of every row, with ` ON ` between them.
+<f shop.csv "Tea, green",B2\nSalt,A1 || shop.csv Soap,C3
+import csv
+with open("shop.csv", newline="") as f:
+    for row in csv.reader(f):
+        item = row[0]
+        shelf = row[1]
+        print(item + " ON " + shelf)
+= The quotes in the file keep `Tea, green` together as one field.
+? Tea ON green\nSalt ON A1 :: That comma is inside quotes, so it does not cut the field.
+? "Tea, green" ON B2\nSalt ON A1 :: The reader takes the quotes off. They only guard the comma.
+_4 row[0] : row[1] ; row ; csv[0]
+_3 csv.reader(f) : f ; csv.writer(f) ; f.read()
+~3 for row in f: :: :: pick: Without the reader each row is plain text, so `row[0]` is one letter.
+~4 item = row[1] :: :: pick: Both names take the shelf. The item is field 0.
+& print(row)
+
+: Skip the header row. Then add up the coins in the second field.
+<f tills.csv till,coins\nEast,5\nWest,7 || tills.csv till,coins\nQuay,30
+import csv
+total = 0
+with open("tills.csv", newline="") as f:
+    f.readline()
+    for row in csv.reader(f):
+        total += int(row[1])
+print("COINS", total)
+= The header is read and thrown away. Then 5 and 7 are added.
+? COINS 57 :: `int` makes numbers of the fields first.
+? COINS 5 :: The loop goes on to the last row.
+_4 f.readline() : f.read() ; csv.reader(f) ; total = 1
+_6 int(row[1]) : row[1] ; int(row[0]) ; 1
+~4 f.read() :: :: pick: `read` takes the whole file, so no rows are left for the loop.
+~6 total += row[1] :: :: type: The field is text. It needs `int` before it can be added.
+& print(row[1])
+
+: Write every row to the new file with its two fields swapped. Then print the file.
+<f in.csv>out.csv Lin,4\nBo,9 || in.csv>out.csv "Oma, old",1
+import csv
+with open("in.csv", newline="") as f:
+    rows = list(csv.reader(f))
+with open("out.csv", "w", newline="") as g:
+    out = csv.writer(g)
+    for row in rows:
+        out.writerow([row[1], row[0]])
+with open("out.csv") as g:
+    print(g.read(), end="")
+= `writerow` puts the second field first and ends each line itself.
+? Lin,4\nBo,9 :: The list on line 7 starts with `row[1]`.
+? 4Lin\n9Bo :: `writerow` puts the commas between the fields.
+_7 [row[1], row[0]] : [row[0], row[1]] ; row ; row[1], row[0]
+_5 csv.writer(g) : csv.reader(g) ; g ; csv.writer(rows)
+~7 out.writerow(row) :: :: swap: The row is copied as it is, not swapped.
+~7 g.write(row) :: :: type: `write` takes text. A row is a list, and `writerow` knows what to do with it.
+
+: Print the name of the cheapest boat. The price is the second field.
+<f boats.csv Gull,40\nArk,25\nPearl,60 || boats.csv Moth,9
+import csv
+best = None
+name = "NOBODY"
+with open("boats.csv", newline="") as f:
+    for row in csv.reader(f):
+        price = int(row[1])
+        if best == None or price < best:
+            best = price
+            name = row[0]
+print("CHEAPEST", name)
+= 40 is taken first, then 25 beats it. 60 does not.
+? CHEAPEST Gull :: A lower price later on takes its place.
+? CHEAPEST Pearl :: `price < best` looks for the lowest, not the highest.
+_7 price < best : price > best ; best < price ; price == best
+_9 row[0] : row[1] ; row ; best
+~7 if best == None or price > best: :: :: sign: `>` finds the most expensive boat.
+~8 price = best :: :: swap: The new price has to go into `best`, on the left.
+
+! no order, no step
+<f pets.csv name,age\nFig,3\n"Mo, Jr",5
+import csv
+with open("pets.csv", newline="") as f:
+    rows = list(csv.reader(f))
+print(len(rows))
+print(len(rows[2]), rows[2][0])
+= Three rows with the header. The last has two fields, and the first holds a comma.
+? 2\n2 Mo, Jr :: The header is a row like any other.
+? 3\n3 Mo :: The quotes keep `Mo, Jr` in one field.
+
+! no order, no step
+<f in.csv>out.csv x
+import csv
+with open("out.csv", "w", newline="") as g:
+    out = csv.writer(g)
+    out.writerow(["rope", 3])
+    out.writerow(["big, red", 1])
+with open("out.csv") as g:
+    print(g.read(), end="")
+= The writer puts quotes only around the field that holds a comma.
+? rope,3\nbig, red,1 :: Without quotes that row would have three fields.
+? "rope","3"\n"big, red","1" :: A field without a comma needs no quotes.
+
+@@ 65-history
+: `changed` gives back `True` when the page is different from the saved copy.
+> changed("BREAD 3", "BREAD 4") || changed("a", "a") || changed("A", "a")
+def changed(saved, page):
+    same = saved == page
+    if same:
+        return False
+    return True
+= One number is different, so the page has changed.
+? False :: `False` would mean both texts are the same, letter for letter.
+? BREAD 4 :: The function answers yes or no. It does not give the page.
+_2 saved == page : saved != page ; saved = page ; page
+_4 return False : return True ; print(False) ; return saved
+~2 same = saved != page :: :: sign: `!=` turns the answer around.
+~3 if saved: :: :: pick: Line 3 only asks whether there is any saved text.
+& print(saved)
+
+: Stage the page, then change it once more. Print what is staged and what is on the desk.
+< page = "v1" || page = "SHOP SHUT" || page = ""
+staged = page
+page = page + " NEW"
+print(staged)
+print(page)
+= Staging took a copy. Later changes do not reach it.
+? v1 NEW\nv1 NEW :: Line 1 ran before the change. It keeps the old text.
+? v1\nv1 :: Line 2 saves a new text in `page`.
+_1 page : "page" ; staged ; page + " NEW"
+_3 staged : page ; "staged" ; "v1"
+~1 staged = "page" :: :: quote: The quotes stage the word `page`, not what it holds.
+~2 staged = page + " NEW" :: :: pick: The new text lands in `staged`. The page itself should change.
+& print("STAGED")
+
+: Each `COMMIT` adds one version here. A `PUSH` sends them all. Print both counts.
+< log = ["COMMIT", "COMMIT", "PUSH", "COMMIT"] || log = ["PUSH"] || log = ["COMMIT"]
+here = 0
+online = 0
+for event in log:
+    if event == "COMMIT":
+        here += 1
+    else:
+        online = here
+print(here)
+print(online)
+= Two are pushed. The third is committed later, so it is only here.
+? 3\n3 :: The last `COMMIT` comes after the `PUSH`.
+? 3\n1 :: One `PUSH` sends every version there is, not only one.
+_7 online = here : online += 1 ; here = online ; online = 1
+_4 event == "COMMIT" : event == "PUSH" ; event != "COMMIT" ; log == "COMMIT"
+~7 online += 1 :: :: pick: A push sends everything that is waiting, not one version.
+~7 here = online :: :: swap: That throws away the versions here instead of sending them.
+
+: `waiting` gives back how many versions have not been pushed yet.
+> waiting(["COMMIT", "PUSH", "COMMIT"]) || waiting([]) || waiting(["COMMIT", "COMMIT", "PUSH"]) || waiting(["PUSH", "COMMIT", "COMMIT"])
+def waiting(events):
+    count = 0
+    for event in events:
+        if event == "COMMIT":
+            count += 1
+        else:
+            count = 0
+    return count
+= The push sends the first one. One more comes after it.
+? 2 :: The push sets the count back to 0.
+? 0 :: One commit comes after the push, and nobody has sent it.
+_7 count = 0 : count -= 1 ; count = 1 ; events = 0
+_5 count += 1 : count = 1 ; count += count ; event += 1
+~7 count -= 1 :: :: count: One push empties the whole line, not one place.
+~8 > :: :: early: The `return` is inside the loop, so only the first event counts.
+& print(event)
+
+: Print every line of the page that is not the same as in the saved copy.
+< saved = ["BREAD 3", "TEA 2"]\npage = ["BREAD 4", "TEA 2"] || saved = ["A", "B"]\npage = ["A", "C"] || saved = ["A"]\npage = ["A"]
+for i in range(len(page)):
+    if page[i] != saved[i]:
+        print("CHANGED")
+        print(page[i])
+print("DONE")
+= The bread got a new price. The tea is the same in both.
+? CHANGED\nTEA 2\nDONE :: `!=` looks for lines that differ, and the tea does not.
+? CHANGED\nBREAD 3\nDONE :: Line 4 prints the new page, not the saved copy.
+_2 saved[i] : saved ; page ; page[i]
+_4 page[i] : page ; saved[i] ; i
+~2 if page[i] == saved[i]: :: :: sign: `==` lists the lines that did not change.
+~4 print(saved[i]) :: :: pick: Line 4 prints the old line. The new one is on the page.
+& print(saved)
+
+! no order
+online = 3
+here = online
+here += 1
+here += 1
+print(here - online)
+online = here
+print(here - online)
+= Two new versions here, then line 6 sends them.
+? 2\n2 :: Line 6 sets both to the same number.
+? 5\n0 :: Both started at 3. Only two were added.
+
+@@ 65-errors
+: `steps` turns the text into a number. If it is not a number, give back 0.
+> steps("12") || steps("twelve") || steps("")
+def steps(text):
+    try:
+        number = int(text)
+        return number
+    except ValueError:
+        return 0
+= `int` can read it, so nothing goes wrong and line 4 answers.
+? 0 :: Line 6 only runs when `int` fails.
+? 12\n0 :: The first `return` ends the function.
+_5 except ValueError : else ; except NameError ; if ValueError
+_6 return 0 : return text ; print(0) ; number = 0
+~3 number = text :: :: type: Nothing is turned into a number, so nothing can go wrong and text comes back.
+~6 print(0) :: :: lost: `print` shows a 0, but the function gives back nothing.
+
+: Add up the numbers. Print `SKIP` and the word for everything else.
+< words = ["4", "cat", "6"] || words = ["x"] || words = ["1", "2"]
+total = 0
+for word in words:
+    try:
+        total += int(word)
+    except ValueError:
+        print("SKIP", word)
+print("TOTAL", total)
+= `cat` lands in `except`. The loop carries on with 6.
+? SKIP cat\nTOTAL 4 :: The `try` is inside the loop, so only that one trip is spoiled.
+? TOTAL 10 :: Line 6 prints the word that could not be read.
+_4 int(word) : word ; int(words) ; 1
+_5 except ValueError: : except: total = 0 ; else: ; except TypeError:
+~4 total = int(word) :: :: start: The old total is dropped every time a number comes.
+~6 break :: :: early: One bad word ends the whole loop.
+& print(int(total) + word)
+
+: `age` gives back the number, or `None` when it is not a number or below 0.
+> age("8") || age("-3") || age("old") || age("0")
+def age(text):
+    try:
+        n = int(text)
+    except ValueError:
+        return None
+    if n < 0:
+        return None
+    return n
+= 8 is a number and not below 0, so it comes back.
+? None :: Neither of the two traps catches 8.
+? True :: The last line gives back the number itself.
+_6 n < 0 : n > 0 ; text < 0 ; n == 0
+_4 except ValueError : else ; except TypeError ; if ValueError
+~6 if n <= 0: :: :: edge: A baby of 0 is a real age, but `<=` turns it away.
+~5 return 0 :: :: pick: 0 is a real age. A word should give `None`.
+! no order
+
+: Find the first item that is not a number. Print its place, or -1 if all are fine.
+< items = ["3", "x", "y"] || items = ["1", "2"] || items = ["?"]
+bad = -1
+for i in range(len(items)):
+    try:
+        int(items[i])
+    except ValueError:
+        bad = i
+        break
+print("BAD AT", bad)
+= Place 1 holds `x`. `break` stops before `y`.
+? BAD AT 2 :: `break` ends the search at the first one.
+? BAD AT x :: Line 6 saves the place, not the item.
+_6 bad = i : bad = items[i] ; i = bad ; bad = 1
+_7 break : continue ; pass ; return
+~7 pass :: :: early: Nothing stops the search, so the last bad one wins.
+~4 int(i) :: :: pick: Line 4 tries the place number, and that is always fine.
+
+! no order
+print("ONE")
+try:
+    n = int("two")
+    print("TWO")
+except ValueError:
+    print("NOT A NUMBER")
+print("THREE")
+= Line 3 fails, so line 4 is skipped. After the `except` the program goes on.
+? ONE\nTWO\nNOT A NUMBER\nTHREE :: Line 3 fails first. The rest of the `try` is skipped.
+? ONE\nNOT A NUMBER :: The error was caught, so line 7 still runs.
+
+: Divide the coins between the friends. If the number of friends is no number, use 1.
+< coins = 12\nreply = "3" || coins = 12\nreply = "many" || coins = 7\nreply = "2"
+friends = 1
+try:
+    friends = int(reply)
+except ValueError:
+    print("USING 1")
+print("EACH", coins // friends)
+print("LEFT", coins % friends)
+= The reply is fine, so 12 is shared by 3.
+? USING 1\nEACH 12\nLEFT 0 :: `except` only runs when `int` fails.
+? EACH 4.0\nLEFT 0 :: `//` gives a whole number, with no point.
+_3 friends = int(reply) : friends = reply ; int(reply) ; reply = int(friends)
+~3 int(reply) :: :: lost: The number is worked out and saved nowhere, so `friends` stays 1.
+~1 friends = 0 :: :: pick: Sharing with 0 friends stops the program.
+& print("EACH", reply // friends)

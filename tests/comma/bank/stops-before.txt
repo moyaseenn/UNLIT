@@ -1,0 +1,81 @@
+# His job: "Light the lamps from 1 up to `last`. The last one too."  He wrote range(1, last)
+# rule: Which lamp stays dark when I write `range(1, 5)`?
+# why:  Why? I wrote the 5.
++ rule: the 5th lamp
++ rule: the last lamp is missing
++ rule: lamp 5, it only goes to 4
++ rule: five doesnt get lit
++ rule: The final one. You get 1 to 4.
++ rule: u never get to 5
++ rule: the one at the end
++ why: because range stops before the second number
++ why: the last number isnt included
++ why: it goes up to 5 but without the 5
++ why: bc the end number doesnt count
++ why: range(1, 5) means 1, 2, 3, 4. The 5 is where it stops and it does not do that one anymore.
++ why: range always leaves out the last number
++ both: with range(1, 5) you get 1 2 3 4, so 5 is dark. the end number is never in it
++ both: range never does the last number so lamp 5 is not lit, you have to write one more
++ both: 5 is missing. range goes up to the number but not with it
++ both: The 5 tells it where to stop, and it stops before it does that one, so the last lamp stays dark.
++ both: if you want 5 lamps you have to say 6 bc it always stops one early, now you only got 4
++ both: it ends at 4. the number at the end is not included
++ both: bc range doesnt count the last one the fifth lamp is off
+- rule reversed: none, they are all lit
+- why reversed: because range also does the last number
+- why reversed: because the end number is included
+- both reversed: the first lamp stays dark because range leaves out the first number
+- rule not: the last one doesnt stay dark
+- why not: because the last number is included
+- both not: lamp 5 isnt dark because range stops one before the end
+- why half: because of how range counts
+- both half: the fifth lamp stays dark
+- rule half: one of them
+- why half: because you wrote 5 as the second number
+- why beside: because the loop does one lamp after the other
+- rule beside: the lamps are lit in order
+- both fix: write range(1, 6)
+- why fix: you have to add one
+- both fix: use last + 1
+- both heap: range last number stop before five dark not included
+- why heap: end stop number five before range
+- rule copied: Which lamp stays dark when I write `range(1, 5)`?
+- both copied: My first night up here I stopped one hour short. The stop is never included.
+- rule empty: the one that isnt lit
+- why empty: because its always like that
+- both empty: you have to count them and then you see it
+# ends
+# lamps rule: With `range(1, 5)`, lamp 5 …
++ rule@lamps: stays dark
++ rule@lamps: doesnt go on
++ rule@lamps: is left out
+- rule@lamps reversed: goes on too
+- rule@lamps empty: is the fifth one
+# lamps why: That is because `range` stops …
++ why@lamps: before it gets to 5
++ why@lamps: one too early
+- why@lamps reversed: after the 5
+- why@lamps reversed: with the last number
+# hours rule: `range(8, 11)` rings 8, 9 and 10, but the 11 …
++ rule@hours: doesnt ring
++ rule@hours: is missing
++ rule@hours: never comes
+- rule@hours reversed: rings too
+- rule@hours empty: is late
+# hours why: The second number in `range` is …
++ why@hours: not included
++ why@hours: not part of it
++ why@hours: where it stops before
+- why@hours reversed: the last one it does
+- why@hours empty: 11
+# steps rule: If I add up `range(1, 4)`, the 4 …
++ rule@steps: isnt added
++ rule@steps: is missing
+- rule@steps reversed: is added too
+- rule@steps reversed: counts as well
+# steps why: `range(1, 4)` ends …
++ why@steps: before the 4
++ why@steps: one before the last number
++ why@steps: one early
+- why@steps reversed: with the 4
+- why@steps empty: soon

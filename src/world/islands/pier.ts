@@ -69,13 +69,10 @@ const gallows = (k: Kit, x: number, y0: number, y: number, a: string, b: string)
   return [x, y, SLIDE.z]
 }
 
-/** The pier is the brightest place in town: light on the ground from end to end. */
-const bright = (k: Kit, xs: number[], y = 3.6, r = 7.6): void => { for (const x of xs) k.lamp(x, y, 2.4, r, 0) }
 
 const landing: SetPiece = {
   draw(k) {
     const p = k.p
-    bright(k, [-3, 3.4])
     backWall(k, -6.4, 6.4)
     // the town says its name
     striped(k, -5.2, 0, 6.9, -0.2, 'coral', 'bone'); striped(k, 1.5, 0, 6.9, -0.2, 'coral', 'bone')
@@ -102,7 +99,6 @@ const landing: SetPiece = {
 const market: SetPiece = {
   draw(k) {
     const p = k.p
-    bright(k, [-3.2, 2.6])
     backWall(k, -6.4, 6.4, 1.7)
     stall(k, -4.1, 3.3, 2.6, 'coral', 'bone', 'fruit'); stall(k, -0.35, 3.3, 3.0, 'mustard', 'bone', 'flowers'); stall(k, 3.5, 3.4, 3.45, 'plum', 'rose', 'lamps')
     // paper lanterns over all of it
@@ -120,7 +116,6 @@ const market: SetPiece = {
 const nets: SetPiece = {
   draw(k) {
     const p = k.p, W = 6.9
-    bright(k, [-3.4, 3.2]); bright(k, [-2.5], 6.4, 6)
     p.ink('teal', PAT.plankV, 'mint'); p.box(-W, 0, -3.4, W, 4.35, 0); p.ink('stone', PAT.ashlar, 'rose'); p.box(-W - 0.06, 0, -3.4, W + 0.06, 0.5, 0.08)
     // two great doors, one open on a boat that is being built
     k.window(-5.5, 1.35, 0.95, 1.5, { kind: 'round', frame: 'bone', bars: 'cross' })
@@ -155,7 +150,6 @@ const nets: SetPiece = {
 const band: SetPiece = {
   draw(k) {
     const p = k.p
-    bright(k, [-3, 3])
     backWall(k, -6.4, 6.4, 1.3)
     p.group(() => {
       p.move(0, 0, -0.35)
@@ -184,7 +178,6 @@ const lift: SetPiece = {
   wall: 4.75,
   draw(k) {
     const p = k.p
-    bright(k, [-3.6, 1.6])
     backWall(k, -5.9, 5.9)
     // the tower: four posts, crosses between them, a wheel on top
     for (const [x, z] of [[-1.75, -0.1], [1.75, -0.1], [-1.75, 1.9], [1.75, 1.9]] as V2[]) { p.ink(z < 1 ? 'wood' : 'copper'); if (z > 1) { p.box(x - 0.09, 0, z - 0.09, x + 0.09, 0.9, z + 0.09); continue } p.box(x - 0.11, 0, z - 0.11, x + 0.11, HI + 4.2, z + 0.11) }

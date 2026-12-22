@@ -1,0 +1,419 @@
+@@ 65-params
+: `wrap` gives back the item in `count` layers of paper. Without a count, use 1.
+> wrap("vase") || wrap("vase", 3) || wrap("egg", 2)
+def wrap(item, count=1):
+    layers = str(count)
+    note = item + " in " + layers
+    return note
+= The call leaves `count` out, so the default 1 is used.
+? vase in :: Leaving it out does not make it empty. The default steps in.
+? vase in count :: `str(count)` looks up what `count` holds.
+_1 count=1 : count ; count=0 ; count=item
+~1 def wrap(item, count): :: :: form: With no default, a call with only the item stops.
+~1 def wrap(item, count=0): :: :: count: The default should be one layer, not none.
+& print(note)
+
+: `ticket` gives back the price: `base` for the seat plus 2 for every bag.
+> ticket(5, bags=3) || ticket(5) || ticket(9, 1)
+def ticket(base, bags=0):
+    extra = bags * 2
+    price = base + extra
+    return price
+= `bags=3` goes straight to `bags`. 5 and 6 make 11.
+? 5 :: The default 0 is only for calls that say nothing about bags.
+? 13 :: The 5 goes to `base` and the 3 to `bags`. They do not swap.
+_1 bags=0 : bags ; bags=1 ; base=0
+_2 bags * 2 : bags ; base * 2 ; bags + 2
+~2 extra = base * 2 :: :: pick: Line 2 doubles the seat price, not the bags.
+
+: `after_storm` gives back the lamps that are left. The town's own count stays as it was.
+> after_storm(9, 4) || after_storm(3, 3) || after_storm(5, 0)
+def after_storm(lamps, broken):
+    lamps = lamps - broken
+    if lamps == 0:
+        return "DARK"
+    return lamps
+= 9 take away 4 is 5, and that is not 0.
+? 9 :: Line 2 saves the new number in `lamps`, inside the function.
+? DARK :: Only a count of exactly 0 is `DARK`.
+_2 lamps - broken : broken ; broken - lamps ; lamps
+_3 lamps == 0 : broken == 0 ; lamps > 0 ; lamps = 0
+~2 lamps = broken - lamps :: :: swap: Taking the lamps from the broken ones goes below zero.
+~3 if broken == 0: :: :: pick: Line 3 looks at the broken ones, not at what is left.
+
+: `greet` puts the word before the name. The call gives them by name, in any order.
+> greet(name="Lin", word="HEY") || greet("HI", "Zaid")
+def greet(word, name):
+    line = word + ", " + name
+    return line
+= The names in the call beat the order, so `word` is `HEY`.
+? Lin, HEY :: The call says which is which. The order no longer matters.
+? word, name :: Inside the function both names hold what the call sent.
+_1 word, name : name, word ; word ; name
+_2 word + ", " + name : name + ", " + word ; word + name ; "word, name"
+~2 line = name + ", " + word :: :: swap: Line 2 joins them the wrong way round.
+
+! no order, no step
+coins = 5
+def spend(coins):
+    coins = coins - 3
+    return coins
+left = spend(coins)
+print(left)
+print(coins)
+= The function works on its own `coins`. The one outside stays 5.
+? 2\n2 :: Line 3 changes the function's own name, not the one outside.
+? 5\n5 :: `left` keeps what the function gave back: 2.
+
+: `share` gives every friend the same coins. Count yourself too, unless told not to.
+> share(12, 2) || share(12, 3, me=False) || share(10, 4)
+def share(coins, friends, me=True):
+    people = friends
+    if me:
+        people = people + 1
+    return coins // people
+= `me` is `True` by default, so 3 people share 12.
+? 6 :: That forgets you. `me` starts as `True`.
+? 4.0 :: `//` gives a whole number, with no point.
+_1 me=True : me=False ; me ; True
+_4 people + 1 : 1 ; people ; friends + 2
+~1 def share(coins, friends, me=False): :: :: pick: The default should count you in.
+~4 people = 1 :: :: start: A plain 1 forgets the friends.
+
+@@ 65-while
+: Pump until the water is at `mark` or lower. Every pump takes 3 out. Give back the level.
+> pump(10, 4) || pump(4, 4) || pump(9, 1)
+def pump(water, mark):
+    while water > mark:
+        water = water - 3
+    return water
+= 10, 7, 4. At 4 the question `4 > 4` says no.
+? 1 :: At 4 the loop stops. 4 is not more than 4.
+? 7 :: I ask again after every pump, and 7 is still more than 4.
+_2 water > mark : water >= mark ; water < mark ; water == mark
+_3 water - 3 : water - 1 ; water - mark ; mark - 3
+~2 while water >= mark: :: :: edge: At exactly `mark` it should stop. `>=` pumps once more.
+~4 > :: :: early: The `return` is inside the loop, so it leaves after one pump.
+
+: Count the days until the lamps, doubling every day, reach the goal.
+> days_to(3, 20) || days_to(1, 1) || days_to(1, 100)
+def days_to(lamps, goal):
+    days = 0
+    while lamps < goal:
+        lamps = lamps * 2
+        days += 1
+    return days
+= 6, 12, 24. After three days it is past 20.
+? 24 :: That is the lamps. The function gives back the days.
+? 2 :: After two days there are 12, still under 20.
+_4 lamps * 2 : lamps + 2 ; lamps * 3 ; goal
+_5 days += 1 : days = 1 ; days += 2 ; lamps += 1
+~5 days = 1 :: :: start: Line 5 saves 1 every time, so the days never count up.
+~2 days = 1 :: :: count: No day has passed yet, so it has to start at 0.
+~6 return lamps :: :: pick: The answer should be the days, not the lamps.
+& return goal
+
+: The candle burns 2 every hour. Print it at the start of each hour, then `OUT`.
+< candle = 5 || candle = 2 || candle = 0
+while candle > 0:
+    print("CANDLE", candle)
+    candle = candle - 2
+print("OUT")
+= 5, 3, 1. Then it is -1, the answer is no, and the loop ends.
+? CANDLE 5\nCANDLE 3\nOUT :: 1 is still more than 0, so it gets one more hour.
+? CANDLE 3\nCANDLE 1\nCANDLE -1\nOUT :: The print comes before the burning.
+_1 candle > 0 : candle >= 0 ; candle < 0 ; candle > 2
+_3 candle - 2 : candle - 1 ; candle - 3 ; 2 - candle
+~3 candle = candle - 1 :: :: count: It burns down by 1 here, and an hour takes 2.
+~1 while candle >= 0: :: :: edge: `>=` lights it again at 0.
+
+: Halve the rope until it is 5 or shorter. Print the length after every cut.
+< rope = 40 || rope = 5 || rope = 11
+cuts = 0
+while rope > 5:
+    rope = rope // 2
+    cuts += 1
+    print("ROPE", rope)
+print("CUTS", cuts)
+= 20, 10, 5. The cut comes before the print.
+? ROPE 40\nROPE 20\nROPE 10\nCUTS 3 :: Line 3 cuts first, then line 5 prints.
+? ROPE 20\nROPE 10\nCUTS 2 :: 10 is still longer than 5, so there is one more cut.
+_3 // : / ; - ; %
+_2 rope > 5 : rope >= 5 ; cuts > 5 ; rope < 5
+~3 rope = rope - 2 :: :: sign: That takes off 2. Half of it needs `// 2`.
+~6 > :: :: nest: The count is printed after every cut, not once at the end.
+
+: Count down from `n` and print `LIFT OFF` at the end.
+< n = 3 || n = 1 || n = 0
+while n > 0:
+    print(n)
+    n = n - 1
+print("LIFT OFF")
+= 3, 2, 1. At 0 the loop does not run again.
+? 3\n2\n1\n0\nLIFT OFF :: 0 is not more than 0, so it is never printed.
+? 2\n1\n0\nLIFT OFF :: Line 2 prints before line 3 takes one away.
+_1 n > 0 : n >= 0 ; n < 0 ; n == 0
+~3 n = n - 2 :: :: count: That leaves out every second number.
+& print("n")
+
+! no order
+n = 20
+while n < 10:
+    n += 5
+print("N", n)
+= 20 is not under 10, so the loop never starts.
+? N 25 :: I ask first. The answer is no before the first trip.
+? N 10 :: The loop never ran, so nothing changed `n`.
+
+@@ 65-loopctl
+: Print each door you try. Stop at the first one that is open.
+< doors = ["shut", "open", "shut"] || doors = ["open"] || doors = ["shut", "shut"]
+for door in doors:
+    print("TRY", door)
+    if door == "open":
+        print("COME IN")
+        break
+print("DONE")
+= The second door is open, so `break` ends the loop there.
+? TRY shut\nTRY open\nCOME IN\nTRY shut\nDONE :: `break` leaves the loop. The third door is never tried.
+? COME IN\nDONE :: Every door is printed before I look whether it is open.
+_5 break : continue ; pass ; print("break")
+~5 continue :: :: early: `continue` only skips to the next door. `break` ends the search.
+~5 < break :: :: nest: The `break` is out of the `if`, so it stops after one door every time.
+
+: Add up the bags, but skip every bag marked 0. Print each real one.
+< bags = [4, 0, 6] || bags = [0, 0] || bags = [1]
+total = 0
+for bag in bags:
+    if bag == 0:
+        continue
+    print("BAG", bag)
+    total += bag
+print("TOTAL", total)
+= At 0, `continue` jumps to the next bag. The loop goes on.
+? BAG 4\nTOTAL 4 :: `continue` skips one trip. It does not end the loop.
+? BAG 4\nBAG 0\nBAG 6\nTOTAL 10 :: At 0, lines 5 and 6 are skipped.
+_4 continue : break ; pass ; total = 0
+_3 bag == 0 : bag > 0 ; bag != 0 ; total == 0
+~4 break :: :: early: `break` stops at the first empty bag and forgets the rest.
+~4 pass :: :: early: `pass` does nothing, so the empty bag is printed too.
+
+: Find the first empty seat. Print its place, or -1 when all are taken.
+< seats = ["Ana", "", "Bo", ""] || seats = ["Lin"] || seats = [""]
+free = -1
+for i in range(len(seats)):
+    if seats[i] == "":
+        free = i
+        break
+print("FREE SEAT", free)
+= Place 1 is empty, and `break` keeps it from looking further.
+? FREE SEAT 3 :: Without `break` the last empty seat would win. Here the first does.
+? FREE SEAT 2 :: Places are counted from 0, so the second seat is place 1.
+_4 free = i : free = 1 ; free = seats[i] ; i = free
+_1 -1 : 0 ; "" ; 1
+~5 pass :: :: early: Nothing stops the search, so a later empty seat takes over.
+~1 free = 0 :: :: pick: 0 is a real seat. When all are taken the answer has to be -1.
+
+: Ask again and again until somebody says `yes`. Print how many tries it took.
+< replies = ["no", "", "yes", "no"] || replies = ["yes"] || replies = ["maybe", "yes"]
+tries = 0
+while True:
+    answer = replies[tries]
+    tries += 1
+    if answer == "yes":
+        break
+print("TRIES", tries)
+= The third reply is `yes`. By then `tries` is 3.
+? TRIES 2 :: The count goes up before the question, so it is 3 by then.
+? TRIES 4 :: `break` ends it at the first `yes`. The last reply is not read.
+_4 tries += 1 : tries -= 1 ; tries += 2 ; answer += 1
+_5 answer == "yes" : answer == "no" ; answer != "yes" ; answer == yes
+~5 if answer != "yes": :: :: sign: `!=` stops at the first reply that is not `yes`.
+~1 tries = 1 :: :: count: Starting at 1 skips the first reply.
+& print(replies)
+
+! no order
+total = 0
+for n in [2, 3, 4]:
+    if n == 3:
+        pass
+    total += n
+print(total)
+= `pass` does nothing at all, so 3 is added like the others.
+? 6 :: `pass` does not skip. That would be `continue`.
+? 2 :: `pass` does not stop the loop. That would be `break`.
+
+: Take steps until the rope runs out or the top at 5 is reached. Print the height.
+< rope = 3 || rope = 9 || rope = 0
+height = 0
+while height < 5:
+    if rope == 0:
+        print("NO ROPE")
+        break
+    height += 1
+    rope = rope - 1
+print("HEIGHT", height)
+= After three steps the rope is 0, so it stops at 3.
+? HEIGHT 5 :: The rope runs out first, and `break` ends the climb.
+? NO ROPE\nHEIGHT 4 :: The rope is checked before the next step is taken.
+_3 rope == 0 : height == 0 ; rope > 0 ; rope == 5
+~7 rope = rope + 1 :: :: sign: The rope gets longer with every step, so it never runs out.
+~5 pass :: :: early: `pass` does nothing, so the climb goes on without any rope.
+
+@@ 65-text
+: `short` gives back the first two letters and the last one.
+> short("HARBOR") || short("cat") || short("ok")
+def short(word):
+    front = word[:2]
+    end = word[-1]
+    return front + end
+= `[:2]` keeps places 0 and 1. `[-1]` is the last letter.
+? HARR :: The slice stops before place 2, so the first R stays out.
+? AAR :: Place 0 is the first letter, `H`.
+_2 word[:2] : word[2] ; word[1:2] ; word[:3]
+_3 word[-1] : word[1] ; word[0] ; word[-2]
+~2 front = word[:3] :: :: count: Three letters come along. The slice should stop before place 2.
+~4 return end + front :: :: swap: The last letter is put in front.
+
+: `same` gives back `True` when two names match, whatever the spaces and capitals.
+> same(" Lin", "LIN ") || same("Lin", "Ana") || same("bo", "bo")
+def same(a, b):
+    a = a.strip().lower()
+    b = b.strip().lower()
+    return a == b
+= Both turn into `lin`, with no spaces around.
+? False :: The spaces and capitals are gone before line 4 compares.
+? lin :: `==` answers `True` or `False`, not the text.
+_3 b.strip().lower() : b.strip() ; b.lower() ; a.strip().lower()
+~2 a.strip().lower() :: :: lost: A method gives back new text. Without `a =` nobody keeps it.
+~2 a = a.strip() :: :: case: The capitals of the first name are left in.
+& a = b
+
+: `initials` gives back the first letter of both names, as capitals.
+> initials("oma", "reed") || initials("Bo", "ash") || initials("a", "b")
+def initials(first, last):
+    a = first[0].upper()
+    b = last[0].upper()
+    return a + b
+= One letter from each name, and both are made large.
+? or :: `upper` makes the letters large, whatever they were before.
+? OMA REED :: `[0]` takes one letter, not the whole name.
+_2 first[0] : first ; first[1] ; last[0]
+_4 a + b : b + a ; a ; "a" + "b"
+~3 b = last[0] :: :: case: The second letter stays as small as it was.
+~4 return b + a :: :: swap: The letters come back the wrong way round.
+
+: `inside` cuts the stars off both ends and gives back the text between them.
+> inside("*OPEN*") || inside("*A*") || inside("*TEA TIME*")
+def inside(sign):
+    text = sign[1:-1]
+    text = text + "."
+    return text
+= From place 1 up to the last one, without it.
+? OPE. :: `-1` leaves out one letter at the end, only the star.
+? *OPEN. :: Place 0 is the first star. The slice starts at 1.
+_2 sign[1:-1] : sign[1:] ; sign[:-1] ; sign[2:-2]
+~2 text = sign[1:] :: :: count: Nothing after the `:` means the last star comes along.
+& text = sign
+
+: Count how many letters are vowels, big or small. Print the count.
+< word = "Olive" || word = "SEA" || word = "myth"
+count = 0
+for letter in word.lower():
+    if letter in "aeiou":
+        count += 1
+print("VOWELS", count)
+= In `olive` the o, the i and the e are vowels.
+? VOWELS 2 :: The capital O was made small first, so it counts.
+? VOWELS 5 :: That counts every letter. Line 3 lets only vowels through.
+_2 word.lower() : word ; word.upper() ; word.split()
+_3 letter in "aeiou" : letter == "aeiou" ; "aeiou" in letter ; letter in "AEIOU"
+~2 for letter in word: :: :: case: A capital vowel is not in `aeiou`.
+~3 if letter == "aeiou": :: :: sign: One letter is never the same as five. `in` looks inside.
+
+! no order
+name = " Bo "
+name.upper()
+print("[" + name + "]")
+print("[" + name.strip() + "]")
+= Line 2 made new text, but nobody saved it. `name` is the same as before.
+? [ BO ]\n[BO] :: A method never changes the text itself.
+? [Bo]\n[Bo] :: `strip` only works on line 4. On line 3 the spaces are there.
+
+@@ 65-format
+: `label` gives back the boat and its number in three digits, like `Gull-007`.
+> label("Gull", 7) || label("Moth", 120) || label("Ark", 45)
+def label(boat, number):
+    digits = f"{number:03d}"
+    return f"{boat}-{digits}"
+= `03d` fills up with zeros until there are three digits.
+? Gull-0007 :: 3 is the whole width, not the number of zeros.
+? Gull-7 :: `:03d` asks for three digits, so zeros are added.
+_2 03d : 3d ; 02d ; 3
+_3 {boat} : boat ; {"boat"} ; {digits}
+~2 digits = f"{number:04d}" :: :: count: That is four digits wide. It should be three.
+~3 return "{boat}-{digits}" :: :: form: Without the `f` the curly braces are plain text.
+
+: `price` gives back the cost of all the cups, with two digits after the point.
+> price(3, 1.5) || price(1, 2) || price(3, 0.333)
+def price(cups, each):
+    total = cups * each
+    text = f"{total:.2f}"
+    return text + " coins"
+= 3 times 1.5 is 4.5. `.2f` always shows two digits.
+? 4.5 coins :: `.2f` adds a zero to fill the second place.
+? 5.00 coins :: `.2f` keeps two digits. It does not round to a whole number.
+_3 .2f : .1f ; 2f ; 02d
+~3 text = f"{total}" :: :: space: Without `:.2f` the number shows as many digits as it likes.
+~2 total = cups + each :: :: sign: `+` adds the price once. Every cup has to be paid.
+& text = f"{total:.2d}"
+
+: `clock` turns minutes since midnight into a time like `02:05`.
+> clock(125) || clock(0) || clock(1439)
+def clock(minutes):
+    h = minutes // 60
+    m = minutes % 60
+    return f"{h:02d}:{m:02d}"
+= 125 is 2 hours and 5 minutes. Both get two digits.
+? 2:5 :: `02d` puts a zero in front of a single digit.
+? 02:125 :: `% 60` leaves only what does not fill an hour.
+_3 minutes % 60 : minutes // 60 ; minutes - 60 ; h % 60
+_4 {m:02d} : {m} ; {m:2d} ; {h:02d}
+~3 m = minutes - 60 :: :: sign: That takes away one hour only.
+~4 return f"{h}:{m}" :: :: space: Both numbers lose their leading zero.
+
+: Print a tag for each cat: its place from 1 and its name.
+< cats = ["Fig", "Olive"] || cats = ["Moon"]
+n = 1
+for cat in cats:
+    print(f"Cat {n}: {cat}")
+    n += 1
+print(f"{n - 1} cats")
+= Whatever is in the curly braces is worked out first.
+? Cat n: Fig\nCat n: Olive\n2 cats :: `n` is in curly braces, so I print what it holds.
+? Cat 1: Fig\nCat 2: Olive\n3 cats :: `n - 1` is worked out inside the braces.
+_3 {n}: {cat} : n: cat ; {cat}: {n} ; {n}: cat
+_5 n - 1 : n ; "n - 1" ; n + 1
+~3 print("Cat {n}: {cat}") :: :: form: No `f` before the quote, so the braces are printed as they are.
+~5 print(f"{n} cats") :: :: count: `n` already moved on to the next cat.
+
+: The night bell rings `wait` hours after `now`. Print the hour, 0 to 23, in two digits.
+< now = 22\nwait = 5 || now = 3\nwait = 4 || now = 0\nwait = 24
+hour = (now + wait) % 24
+if hour < 6:
+    print("STILL DARK")
+print(f"BELL AT {hour:02d}")
+= 27 goes round once and leaves 3.
+? BELL AT 27 :: `% 24` wraps around. There is no hour 27.
+? STILL DARK\nBELL AT 3 :: `02d` puts a zero in front.
+_1 (now + wait) % 24 : now + wait ; now + wait % 24 ; (now + wait) // 24
+~1 hour = now + wait % 24 :: :: sign: Without the parentheses, `%` is worked out before the plus.
+& print(wait)
+
+! no order
+part = 2 / 3
+print(f"{part:.2f}")
+print(f"{part * 3:.0f} whole")
+= The third digit is a 6, so the last one rounds up to 7.
+? 0.66\n2 whole :: `.2f` rounds. It does not cut.
+? 0.67\n2.00 whole :: `.0f` leaves nothing after the point.

@@ -1,0 +1,240 @@
+@@ 65-sequences
+: Print the first boat, the last boat and how many there are.
+< boats = ["Gull", "Pearl", "Moth"] || boats = ["Salt"] || boats = ["A", "B", "C", "D"]
+first = boats[0]
+last = boats[-1]
+print(first)
+print(last)
+print(len(boats))
+= Counting starts at 0. `-1` is the last one. There are 3.
+? Gull\nMoth\n2 :: The last place is 2, but there are 3 boats.
+? Pearl\nMoth\n3 :: Place 0 is the first one, not place 1.
+_1 0 : 1 ; -1 ; first
+_2 -1 : 0 ; 2 ; len(boats)
+~2 last = boats[len(boats)] :: :: count: Counting starts at 0, so that place is one past the end.
+~1 first = boats[1] :: :: count: Place 1 holds the second boat.
+
+: Leave out the first and the last stop. Print the stops between them.
+< stops = ["Quay", "Mill", "Well", "Top"] || stops = ["A", "B", "C"] || stops = ["Up", "Down"]
+middle = stops[1:-1]
+print("ON THE WAY")
+print(middle)
+print(len(middle))
+= Start at place 1, stop before the last one.
+? ON THE WAY\n['Quay', 'Mill', 'Well']\n3 :: Place 1 is `Mill`. `Quay` is place 0.
+? ON THE WAY\n['Mill', 'Well', 'Top']\n3 :: The end of a slice is not included.
+_1 1:-1 : 0:-1 ; 1: ; 1:1
+~1 middle = stops[1:] :: :: count: With nothing after the `:` it runs to the very end.
+~1 middle = stops[0:-1] :: :: count: Starting at 0 keeps the first stop.
+& print(stops)
+
+: Print `CAT INVITED` and whether the cat is on the list. Then `SEAT 1` and the first guest.
+< guests = ["Oma", "Bilal", "cat"] || guests = ["Lin"] || guests = ["cat"]
+found = "cat" in guests
+print("CAT INVITED")
+print(found)
+print("SEAT 1")
+print(guests[0])
+= `in` looks through the list and answers `True` or `False`.
+? CAT INVITED\n2\nSEAT 1\nOma :: `in` does not tell you the place. It says yes or no.
+? CAT INVITED\nTrue\nSEAT 1\nBilal :: Place 0 is the first guest.
+_1 "cat" in guests : guests in "cat" ; cat in guests ; "cat" == guests
+~1 found = guests == "cat" :: :: sign: A whole list is never the same as one word. `in` looks inside.
+~5 print(guests[1]) :: :: count: Seat 1 is place 0 in the list.
+
+: Print the third bell of the week and the two after it.
+< bells = [3, 5, 1, 8, 2] || bells = [1, 2, 3, 4, 5]
+third = bells[2]
+rest = bells[3:5]
+print(third)
+print(rest)
+= Places go 0, 1, 2, so the third is 1. Then places 3 and 4.
+? 8\n[2] :: `bells[3]` would be the fourth. Counting starts at 0.
+? 1\n[1, 8, 2] :: The slice starts at place 3, after the third bell.
+_1 2 : 3 ; 1 ; third
+_2 3:5 : 3:4 ; 2:4 ; 3,5
+~2 rest = bells[3:4] :: :: count: The stop is left out, so only one bell comes along.
+& print(bells[5])
+
+: Print the empty hook message, or how many coats hang there.
+< coats = [] || coats = ["red"] || coats = ["red", "blue", "red"]
+if len(coats) == 0:
+    print("NO COATS")
+else:
+    print(len(coats))
+print("HOOKS CHECKED")
+= The list is empty, so its length is 0.
+? 0\nHOOKS CHECKED :: The question comes first, and the answer is yes.
+? NO COATS\n0\nHOOKS CHECKED :: `else` is skipped after a yes.
+_1 len(coats) == 0 : coats == 0 ; len(coats) == 1 ; coats[0] == 0
+~1 if coats == 0: :: :: type: A list is never the number 0. Its length can be.
+
+! no order
+tiles = ["A", "B", "C", "D"]
+print(tiles[1] + tiles[-2])
+print(tiles[:2])
+= Place 1 is B, two from the end is C. The slice stops before 2.
+? AC\n['A', 'B'] :: Place 1 is the second tile, because counting starts at 0.
+? BC\n['A', 'B', 'C'] :: `[:2]` stops before place 2.
+
+@@ 65-loops
+: Add up the crates. Print the total once, at the end.
+< crates = [3, 5, 2] || crates = [7, 1] || crates = []
+total = 0
+for w in crates:
+    total = total + w
+print(total)
+= The loop adds 3, 5 and 2. Then the last line prints once.
+~4 > :: Line 4 is outside the loop. I print once, not after every crate. :: nest: The `print` sits inside the loop, so it prints after every crate.
+~3 total = w :: Line 3 adds to the old total. It does not start over with each crate. :: start: Line 3 throws away the old total and keeps only the last crate.
+_3 total + w : w ; total ; w + w
+_1 0 : 1 ; crates ; ""
+
+: Count the fish longer than 10. Print the count.
+< fish = [12, 7, 10, 30] || fish = [10] || fish = [11, 11, 11]
+big = 0
+for size in fish:
+    if size > 10:
+        big += 1
+print(big)
+= 12 and 30 are over 10. The 10 itself is not.
+? 42 :: `big += 1` counts the fish. It does not add their sizes.
+? 3 :: `>` means more than 10, so 10 does not count.
+_4 big += 1 : big += size ; big = 1 ; size += 1
+_3 size > 10 : size >= 10 ; fish > 10 ; size < 10
+~3 if size >= 10: :: :: edge: `>=` counts the fish of exactly 10.
+~4 big = 1 :: :: start: Line 4 saves 1 every time and never counts up.
+~5 > :: :: nest: The `print` is inside the loop, so it prints after every fish.
+
+: Count the bell: one number for every hour, then `GOOD NIGHT`.
+< hours = 3 || hours = 1 || hours = 5
+for n in range(1, hours + 1):
+    print(n)
+print("GOOD NIGHT")
+= `range` starts at 1 and stops before 4.
+? 1\n2\nGOOD NIGHT :: The stop is `hours + 1`, so 3 is still in.
+? 0\n1\n2\nGOOD NIGHT :: The first number in `range` is where it starts: 1.
+_1 hours + 1 : hours ; hours - 1 ; hours + 2
+~1 for n in range(1, hours): :: :: count: `range` stops before its last number, so one ring is missing.
+~1 for n in range(hours + 1): :: :: count: Without the 1, `range` starts at 0 and rings once too often.
+
+: Light every second lamp from 0 up to the last one. Print each number, then how many.
+< lamps = 7 || lamps = 2 || lamps = 10
+lit = 0
+for n in range(0, lamps, 2):
+    print(n)
+    lit += 1
+print("LIT")
+print(lit)
+= From 0 in steps of 2, and it stops before 7.
+? 0\n2\n4\nLIT\n3 :: 6 is less than 7, so it gets its turn.
+? 2\n4\n6\nLIT\n3 :: The first number is where it starts, and that is 0.
+_2 0, lamps, 2 : 0, 2, lamps ; lamps, 2 ; 2, lamps, 2
+_4 lit += 1 : lit += n ; lit = 1 ; lit += 2
+~4 lit += 2 :: :: count: The lamps are two apart, but each one still counts as one.
+& print("DARK")
+
+: Add up only the coins that are real. Fakes are written as numbers below 0.
+< coins = [5, -1, 2] || coins = [-3] || coins = [1, 1, 8]
+purse = 0
+for coin in coins:
+    if coin > 0:
+        purse += coin
+    else:
+        print("FAKE")
+print(purse)
+= 5 goes in, -1 is a fake, 2 goes in.
+? FAKE\n6 :: The -1 never reaches line 4.
+? FAKE\n2 :: `+=` adds to what is in the purse already.
+_4 += : = ; -= ; ==
+~4 purse = coin :: :: start: Line 4 puts in the new coin and drops the old ones.
+~7 >     :: :: nest: Line 7 is inside the loop, so the purse is printed after every coin.
+
+! no order
+for cat in ["Ink", "Soot"]:
+    print(cat)
+print(cat)
+= The loop is over, and `cat` still holds the last one.
+? Ink\nSoot :: Line 3 prints once more when the loop is done.
+? Ink\nInk\nSoot\nSoot :: Line 3 is not indented, so it does not run for every cat.
+
+@@ 65-functions
+: `cost` gives back the price of all the loaves, plus 1 for the bag.
+> cost(3, 4) || cost(1, 7) || cost(0, 5)
+def cost(loaves, price):
+    bread = loaves * price
+    total = bread + 1
+    return total
+= 3 loaves of 4 make 12, the bag makes 13, and `return` hands it back.
+? None :: `return` gives the answer back. Without it there would be `None`.
+? 12 :: That is `bread`. The function gives back `total`.
+_4 return total : print(total) ; total ; return price
+_2 loaves * price : loaves + price ; price ; cost * price
+~4 print(total) :: :: lost: `print` shows the number, but nothing is given back.
+~2 bread = loaves + price :: :: sign: Three loaves of 4 are 3 times 4, not 3 plus 4.
+
+: `fare` gives back 0 for children under 6 and 3 for everyone else.
+> fare(5) || fare(6) || fare(40)
+def fare(age):
+    if age < 6:
+        return 0
+    return 3
+= 5 is under 6, so it returns 0 and stops right there.
+? 0\n3 :: `return` ends the function. Line 4 is never reached.
+? 3 :: 5 is less than 6, so line 3 answers first.
+_2 age < 6 : age <= 6 ; age > 6 ; age == 6
+_3 return 0 : print(0) ; return 6 ; age = 0
+~2 if age <= 6: :: :: edge: `<=` lets a child of exactly 6 ride free.
+~4 > :: :: nest: Line 4 is inside the `if`, after a `return`, so it never runs.
+& print(age)
+
+: `louder` gets a word. Give it back with `HEY ` in front.
+> louder("Ana") || louder("cat") || louder("")
+def louder(word):
+    shout = "HEY " + word
+    return shout
+= The word goes in, two texts are joined, and the result comes back.
+? HEY word :: `word` holds what the call sent in: `Ana`.
+? Ana :: The call gets back `shout`, not the word it sent.
+_2 "HEY " + word : "HEY " + "word" ; word + "HEY " ; "HEY word"
+_3 shout : word ; "shout" ; louder
+~3 return word :: :: pick: Line 3 gives back the word it was given and drops the shout.
+
+: `fits` gives back `True` when the crate is no wider and no taller than the door.
+> fits(3, 5, 4) || fits(4, 4, 4) || fits(2, 2, 9)
+def fits(crate, tall, door):
+    wide_ok = crate <= door
+    tall_ok = tall <= door
+    return wide_ok and tall_ok
+= 3 fits through 4, but 5 does not, and both have to.
+? True :: 5 is more than 4, so `tall_ok` is `False`.
+? 3 :: `<=` answers with `True` or `False`, never with a number.
+_4 and : or ; + ; not
+_3 tall <= door : tall < door ; door <= tall ; crate <= tall
+~4 return wide_ok or tall_ok :: :: logic: With `or`, a crate gets through if only one side fits.
+~4 return wide_ok :: :: logic: Only the width is given back. Nobody asks about the height.
+
+: `biggest` gets two numbers. Give back the larger one.
+> biggest(4, 9) || biggest(7, 2) || biggest(5, 5)
+def biggest(a, b):
+    if a > b:
+        return a
+    else:
+        return b
+= 4 is not more than 9, so `else` gives back `b`.
+? 4 :: The question is `a > b`, and here the answer is no.
+? True :: The question picks a road. The road gives back the number.
+_2 a > b : a < b ; a == b ; b > a
+_5 return b : return a ; print(b) ; b
+~2 if a < b: :: :: sign: `<` picks the smaller one.
+~3 return b :: :: pick: Both roads give back `b`.
+
+! no order
+def greet():
+    print("HI")
+    return "BYE"
+print("START")
+print(greet())
+= The `def` only stores it. Line 5 calls it: it prints `HI`, then hands back `BYE`.
+? HI\nSTART\nBYE :: Lines 2 and 3 wait until line 5 calls the function.
+? START\nBYE :: The call runs line 2 too, and that prints.

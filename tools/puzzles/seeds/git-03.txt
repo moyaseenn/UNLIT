@@ -1,0 +1,205 @@
+@@ git-push
+
+: Stage the price and its test. Save them with a message, then send `main` to `origin`.
+< `fare.py`, `test_fare.py` and `guide.md` have edits. Nothing is staged. `origin` has the same `main` as you.
+! exercise=git-push-3
+git add fare.py
+git add test_fare.py
+git commit -m "Update fares"
+git push origin main
+= main -> main :: Your `main` went to the `main` on `origin`, with the new commit on it.
+? guide.md -> main :: A push sends commits. The guide is in none, so it stays here.
+? Everything up-to-date :: Git says that when `origin` has every commit already. Line 3 made a new one.
+_3 commit : push ; add ; log
+_4 push origin main : push main origin ; push origin fare.py ; commit origin main
+~2 git add guide.md :: :: pick: Saves the guide. The test stays behind.
+~4 git push origin test_fare.py :: :: pick: Sends a file, and a push only sends a branch.
+& git push fare.py
+
+: Stage the rent code and save it with the test. Send `main` and link it to `origin`.
+< `test_rent.py` is staged. `rent.py` and `rates.md` have edits that are not. `origin` has an older `main`.
+! exercise=bank-push-3
+git add rent.py
+git commit -m "Eight per hour"
+git push -u origin main
+= branch 'main' set up to track 'origin/main'. :: That is what `-u` adds. From now on Git knows where `main` belongs.
+? * [new branch]      main -> main :: `origin` has a `main` already, so that branch is not new there.
+? Everything up-to-date :: Line 2 made a commit that `origin` did not have.
+_1 add rent.py : add rates.md ; status ; push rent.py
+_3 -u origin main : origin main ; -u main ; -u origin rent.py
+~2 git commit "Eight per hour" :: :: form: The message is missing its `-m`.
+~3 git push origin main :: :: form: Sends the commit and leaves out the link. That takes `-u`.
+& git push -u main
+
+: Stage the pier and the crew list, look, save, send and link `main`, show the report.
+< `dock.py` and `rent.py` have edits. `crew.txt` is new. Nothing is staged. `origin` is empty.
+! exercise=bank-push-5
+git add dock.py crew.txt
+git diff --staged
+git commit -m "Pier and crew"
+git push -u origin main
+git status
+= Your branch is up to date with 'origin/main'. :: The push sent every commit, and `-u` told Git what to compare with.
+? Your branch is ahead of 'origin/main' :: That is so while a commit waits to be sent. Line 4 has sent it.
+? nothing to commit, working tree clean :: `rent.py` was never added, so its edit is still waiting.
+_1 dock.py crew.txt : dock.py ; crew.txt ; dock.py rent.py
+_4 -u : -m ; --staged ; -b
+~2 git diff :: :: form: Shows the edit that will not be saved. The staged ones need `--staged`.
+~4 git push origin main :: :: form: Sends the commit, and nobody is told where `main` belongs.
+& git push crew.txt
+
+: Stage the test only. Look at all staged lines, save them, send `main`, show the short list.
+< In `bread.py` the price 3 is staged and a newer 4 is waiting. `test_bread.py` waits too. `origin` has `main`.
+! exercise=bank-push-6
+git add test_bread.py
+git diff --staged
+git commit -m "Tested price"
+git push origin main
+git status --short
+= " M bread.py" :: The price 3 is saved and sent. The newer 4 is still waiting in the folder.
+? MM bread.py :: One M was for the staged price. The commit has taken that one.
+? M  bread.py :: Nothing is staged any more. What is left has not been added.
+_3 commit -m : commit ; push -m ; log -m
+_5 --short : --staged ; short ; -m
+~1 git add bread.py test_bread.py :: :: pick: Takes the price 4 along, and that one was to wait.
+~4 git push origin bread :: :: pick: There is no branch called `bread`. The commit is on `main`.
+& git push main
+
+: Show the short list and all staged lines. Then send the branch `weekend` to `origin`.
+< On the branch `weekend`, with one commit to send. `rent.py` and `test_rent.py` are staged. `origin` has only `main`.
+! exercise=bank-push-7
+git status --short
+git diff --staged
+git push origin weekend
+= * [new branch]      weekend -> weekend :: `origin` had only `main`, so `weekend` is new there.
+? * [new branch]      weekend -> main :: The name you type is the name it gets. `main` is left alone.
+? Everything up-to-date :: The commit on `weekend` had not been sent before.
+_2 --staged : --short ; -- staged ; -- rates.md
+_3 weekend : main ; rent.py ; week
+~1 git status :: :: form: Gives the long report where the short list was asked for.
+~3 git push origin main :: :: pick: Sends `main`, and `origin` has all of that already.
+& git push weekend
+
+< `route.py` was saved in a commit. `origin` does not have that commit yet.
+! exercise=git-push-1
+git push origin main
+git push origin main
+= Everything up-to-date :: Line 1 sent the commit. The second time there is nothing left to send.
+? main -> main :: Git says that when it moves a branch. Line 1 has moved it already.
+? error: failed to push some refs :: Asking twice does no harm.
+
+< `fare.py` has an edit. `origin` has the same `main` as you.
+! exercise=git-push-3
+git add fare.py
+git push origin main
+= Everything up-to-date :: The edit is staged and in no commit. A push sends commits and nothing else.
+? main -> main :: `main` has nothing new on it. `git commit` never ran.
+? fare.py -> main :: Files do not travel by themselves. They go inside a commit.
+
+@@ git-branch
+
+: Save the route on a new branch `track-fix`, then go back to `main` and show the branch name.
+< On `main`. `route.py` has an edit. `notes.txt` is new.
+! exercise=git-branch-4
+git switch -c track-fix
+git add route.py
+git commit -m "Change route"
+git switch main
+git branch --show-current
+= main :: Line 4 went back, and this prints the branch you stand on now.
+? track-fix :: The commit is on that branch. You left it in line 4.
+? route.py :: This command prints the name of a branch. Files are the business of `git status`.
+_1 switch -c : switch ; init -b ; branch -m
+_4 switch main : switch -c main ; push main ; switch origin
+~1 git switch track-fix :: :: form: Without `-c` Git looks for a branch that is there already.
+~4 git switch -c main :: :: form: Asks for a new branch called `main`, and there is one.
+& git switch route.py
+
+: On a new branch `fare-update`, save the price and its test, then send that branch to `origin`.
+< On `main`. `fare.py` and `test_fare.py` have edits. `origin` has only `main`.
+! exercise=git-branch-3
+git switch -c fare-update
+git add fare.py test_fare.py
+git commit -m "Update fare"
+git push origin fare-update
+= * [new branch]      fare-update -> fare-update :: `origin` had never heard of that branch until now.
+? * [new branch]      main -> main :: You named `fare-update`, so `main` stays as it is, here and there.
+? * [new branch]      fare-update -> main :: Sending a branch does not join it to another one.
+_1 -c fare-update : fare-update ; -c main ; -m fare-update
+_4 fare-update : main ; fare.py ; test_fare.py
+~2 git add fare.py :: :: count: Leaves the test out of the commit.
+~4 git push origin main :: :: pick: Sends `main`, and the new commit is not on it.
+& git switch -c main
+
+: On a new branch `signs`, stage the route and the guide, look at them, save them.
+< On `main`. `route.py`, `guide.md` and `fare.py` have edits. Nothing is staged.
+! exercise=bank-branch-3
+git switch -c signs
+git add route.py guide.md
+git diff --staged
+git commit -m "Mark Bay"
+= 2 files changed, 2 insertions(+), 2 deletions(-) :: Two files were staged. The edit in `fare.py` was not, so it is not in here.
+? 3 files changed, 3 insertions(+), 3 deletions(-) :: A new branch does not stage anything by itself.
+? no changes added to commit :: Line 2 added two files.
+_1 -c signs : signs ; -c main ; --staged signs
+_2 route.py guide.md : route.py ; guide.md ; route.py fare.py
+~1 git switch signs :: :: form: Nobody has made `signs` yet. That takes `-c`.
+~3 git diff :: :: form: Shows the fare, which is not staged. The two staged files need `--staged`.
+& git switch sign
+
+: Save the staged test on a new branch `sample`, send that branch, and end on `main`.
+< On `main`. `test_copies.py` is staged. `draft.txt` is new. `origin` has only `main`.
+! exercise=bank-branch-6
+git switch -c sample
+git commit -m "Sample test"
+git push origin sample
+git switch main
+= Switched to branch 'main' :: The branch was there before, so it is not called new.
+? Switched to a new branch 'main' :: Git says new only after `-c`.
+? Switched to branch 'sample' :: You were on `sample` until this line.
+_3 origin sample : origin main ; sample ; origin test_copies.py
+_4 switch main : switch -c main ; push main ; switch master
+~1 git switch -c main :: :: pick: There is a `main` already, and the new branch was to be `sample`.
+~3 git push origin main :: :: pick: Sends `main`. The commit is on `sample`.
+& git switch draft.txt
+
+: Save the guide on a new branch `guide-fix`. Leave the route edit out.
+< On `main`. `guide.md` and `route.py` have edits. Nothing is staged.
+! exercise=git-branch-2
+git switch -c guide-fix
+git add guide.md
+git commit -m "Fix guide"
+_2 guide.md : route.py ; guide-fix ; guide.md route.py
+~3 git commit "Fix guide" :: :: form: The message is missing its `-m`.
+& git switch guide
+
+: Make a branch `ink`, go back to `main` and show the long report.
+< On `main`. `paper.py` has an edit. `draft.txt` is new.
+! exercise=bank-branch-2
+git switch -c ink
+git switch main
+git status
+= modified:   paper.py :: The edit is in no commit, so it belongs to no branch and comes along with you.
+? nothing to commit, working tree clean :: Switching does not save or drop an edit.
+? On branch ink :: Line 2 has left it.
+~2 git switch -c main :: :: form: Asks for a second `main`, and Git refuses.
+
+< On `main`. Nothing has been edited.
+! exercise=git-branch-1
+git switch -c reroute
+git switch main
+git switch reroute
+= Switched to branch 'reroute' :: The branch is there since line 1, so this only walks back to it.
+? Switched to a new branch 'reroute' :: It was new in line 1.
+? fatal: a branch named 'reroute' already exists :: That would be the answer to a second `-c`.
+
+< On `main`. The history has one commit, `Open station`. `route.py` has an edit.
+! exercise=git-branch-4
+git switch -c track-fix
+git add route.py
+git commit -m "Bay"
+git switch main
+git log --oneline
+= Open station :: `Bay` is on `track-fix`. `main` still ends where it did.
+? Bay\nOpen station :: That is the history of `track-fix`. You are on `main`.
+? Bay :: A branch keeps the commits it grew from, and `main` never got this one.

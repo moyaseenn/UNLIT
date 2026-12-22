@@ -22,6 +22,7 @@ const specFor = (b: BuildPlan): Spec => ({
   place: b.id,
   step: 'beacon',
   lang: 'python',
+  folder: null,
   task: { id: b.id, mode: 'stdout', checks: [{}] },
   who: b.owner.name,
   ask: '',

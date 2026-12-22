@@ -3,7 +3,8 @@
  * the flame hops to the line that ran, touches the lantern it read, the line
  * folds as it is worked out, and what it prints flies to the sign.
  */
-import type { Val } from '../engine/types'
+import type { RepoView, Val } from '../engine/types'
+import { onWall } from './album'
 import { shapeOf } from '../world/shape'
 import type { Board } from './board'
 import type { Editor } from './editor'
@@ -52,6 +53,8 @@ export class Performer {
   moments: readonly Moment[] = []
   given: ReadonlySet<string> = new Set()
   onMoment?: (i: number) => void
+  /** Git only: the folder, drawn after every command */
+  album?: { draw(repo: RepoView, quick?: boolean): void }
   /** the main program's names, every time one of them has changed */
   onNames?: (names: ReadonlyMap<string, Val>) => void
 
@@ -93,7 +96,7 @@ export class Performer {
 
   /** Everything printed so far, standing on the building. */
   private say(screen: string): void {
-    this.board.got(screen ? shapeOf(screen, true) : null)
+    this.board.got(screen ? shapeOf(this.album ? onWall(screen) : screen, true) : null)
   }
 
   /** Where the next printed letter lands. */
@@ -111,6 +114,7 @@ export class Performer {
     this.wire.show(m.frames, this.given)
     this.names(m)
     this.say(m.screen)
+    if (m.repo) this.album?.draw(m.repo, true)
     const spot = this.feet(m.line)
     this.flame.show(m.line > 0)
     if (spot) this.flame.at(spot.x, spot.y)
@@ -130,6 +134,7 @@ export class Performer {
         this.wire.show(this.moments[0]?.frames ?? [], this.given)
         this.names(this.moments[0])
         this.say('')
+        if (this.moments[0]?.repo) this.album?.draw(this.moments[0].repo, true)
       } else {
         // show() stops whatever plays, this run included, so the run takes its number again
         this.show(from - 1)
@@ -352,6 +357,9 @@ export class Performer {
         return
       }
       case 'repo':
+        if (!this.album) return
+        this.album.draw(e.repo, fast)
+        await this.wait(fast ? ms : Math.max(560, ms))
         return
     }
   }

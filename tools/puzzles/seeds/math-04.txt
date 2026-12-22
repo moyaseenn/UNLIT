@@ -1,0 +1,772 @@
+@@ math-orthogonal
+: `unit` makes a direction exactly 1 long. The zero vector has no direction.
+> unit([8, 6]) || unit([0, 0]) || unit([0, -5])
+def unit(v):
+    size = sum([x * x for x in v]) ** 0.5
+    if size == 0:
+        return None
+    return [x / size for x in v]
+= 64 plus 36 is 100, so it is 10 long. Both numbers are divided by 10.
+? [0.08, 0.06] :: The root of 100 is 10, so it divides by 10 and not by 100.
+? [1.0, 0.75] :: The whole arrow has to be 1 long, not its first number.
+_3 size == 0 : size > 0 ; v == 0 ; size == 1
+_5 x / size : x - size ; size / x ; x
+~2 size = sum([x * x for x in v]) :: :: sign: The root is missing, so it divides by far too much.
+~2 size = sum(v) :: :: pick: Adding the numbers is not how long the arrow is.
+& print(size)
+
+: Take away from `v` what points along `u`. The rest stands at a right angle to it.
+< u = [0, 1, 0]\nv = [6, 2, 8] || u = [1, 0, 0]\nv = [0, 4, 4] || u = [0, 0, 1]\nv = [1, 2, 3]
+k = sum([a * b for a, b in zip(u, v)])
+rest = [b - k * a for a, b in zip(u, v)]
+test = sum([a * b for a, b in zip(u, rest)])
+print("ALONG", k)
+print("REST", rest)
+print("TEST", test)
+= Along `u` there is only the 2, and that is taken away.
+? ALONG 2\nREST [6, 2, 8]\nTEST 2 :: The 2 points along `u`, so that is what gets taken away.
+? ALONG 2\nREST [4, 0, 6]\nTEST 0 :: Only the part along `u` goes, so the 6 and the 8 stay.
+_2 b - k * a : b - a ; k * a ; a - k * b
+_1 zip(u, v) : zip(u, u) ; zip(v, v) ; u
+~2 rest = [k * a for a, b in zip(u, v)] :: :: pick: That is the part along `u`, not the rest.
+~2 rest = [b - a for a, b in zip(u, v)] :: :: sign: `u` is taken away once, but it takes `k` times.
+& print(a)
+
+: `flat` is the shadow of `v` on the floor. `u` and `w` lie on it, each 1 long.
+<+ def dot(p, q):
+<+     return sum([a * b for a, b in zip(p, q)])
+> flat([2, 3, 4], [1, 0, 0], [0, 1, 0]) || flat([5, 5, 5], [0, 0, 1], [1, 0, 0]) || flat([1, 2, 3], [0, -1, 0], [0, 0, 1])
+def flat(v, u, w):
+    a = dot(v, u)
+    b = dot(v, w)
+    out = []
+    for x, y in zip(u, w):
+        out.append(a * x + b * y)
+    return out
+= 2 along the first direction, 3 along the second, and no height.
+? [0, 0, 4] :: That is what stands up from the floor, not the shadow on it.
+? [2, 3, 4] :: The floor has no height, so the 4 gets lost.
+_6 a * x + b * y : a * x ; x + y ; a * y + b * x
+_3 dot(v, w) : dot(v, u) ; dot(u, w) ; dot(w, w)
+~6 out.append(a * x) :: :: sign: The second direction of the floor is never used.
+~3 b = dot(u, w) :: :: pick: `u` and `w` stand at a right angle, so that is always 0.
+& print(a)
+
+! no order
+u = [0.6, 0.8]
+w = [-0.8, 0.6]
+print(u[0] * w[0] + u[1] * w[1])
+print(sum([x * x for x in u]))
+print(sum([x * x for x in [1, 1]]))
+= `u` and `w` stand at a right angle, and `u` is 1 long. The last one is longer.
+? 0.96\n1.0\n2 :: The minus in `w` makes the two parts cancel out.
+? 0.0\n1.0\n1 :: 1 plus 1 is 2, so the last arrow is longer than 1.
+
+: Keep `u`. Bend `v` until it stands at a right angle to `u`.
+< u = [2, 0]\nv = [3, 5] || u = [1, 1]\nv = [4, 0] || u = [0, 3]\nv = [1, 0]
+top = sum([a * b for a, b in zip(u, v)])
+k = top / sum([a * a for a in u])
+fixed = [b - k * a for a, b in zip(u, v)]
+print("K", k)
+print("FIXED", fixed)
+= 6 divided by 4 is 1.5, and 1.5 times `u` takes the 3 away.
+? K 6.0\nFIXED [-9.0, 5.0] :: `u` is 2 long, so the 6 is divided by 4 first.
+? K 1.5\nFIXED [3.0, 0.0] :: That is the part along `u`, and it gets taken away.
+_2 top / sum([a * a for a in u]) : top / sum(u) ; top / sum([a * a for a in v]) ; top / len(u)
+_3 b - k * a : a - k * b ; k * a ; b - a
+~2 k = top :: :: sign: That is only right when `u` is exactly 1 long.
+~3 fixed = [k * a for a, b in zip(u, v)] :: :: pick: That is the part along `u`, not what is left.
+& print(a)
+
+: `square` says if every pair of directions stands at a right angle.
+<+ def dot(p, q):
+<+     return sum([a * b for a, b in zip(p, q)])
+> square([[1, 0], [0, 2]]) || square([[1, 1], [1, 0]]) || square([[1, 1], [1, -1]]) || square([[0, 0, 1], [1, 1, 0], [1, 0, 0]])
+def square(rows):
+    for i in range(len(rows)):
+        for j in range(i + 1, len(rows)):
+            if dot(rows[i], rows[j]) != 0:
+                return False
+    return True
+= 1 times 0 and 0 times 2 are both 0, so the two stand at a right angle.
+? False :: The dot product is 0, so line 4 lets the pair pass.
+? None :: When every pair is fine, the last line answers.
+_3 i + 1 : 0 ; i ; 1
+_4 dot(rows[i], rows[j]) != 0 : dot(rows[i], rows[j]) == 0 ; dot(rows[i], rows[i]) != 0 ; rows[i] != rows[j]
+~3 for j in range(len(rows)): :: :: count: Every direction is tested against itself too, and that is never 0.
+~6 > :: :: early: One step in, it says yes after the first direction.
+& print(j)
+
+@@ math-fit
+: The line is `m * x + b`. Print how far above it each star is, and the loss.
+< xs = [1, 2, 3]\nys = [5, 8, 8]\nm = 2\nb = 3 || xs = [0]\nys = [5]\nm = 1\nb = 2 || xs = [1, 1]\nys = [0, 2]\nm = 1\nb = 0
+errors = []
+for x, y in zip(xs, ys):
+    errors.append(y - (m * x + b))
+print("ERRORS", errors)
+print("LOSS", sum([e * e for e in errors]))
+= The line gives 5, 7 and 9. The stars are at 5, 8 and 8.
+? ERRORS [0, 1, -1]\nLOSS 0 :: 1 and -1 would cancel out, but their squares do not.
+? ERRORS [0, -1, 1]\nLOSS 2 :: The second star is at 8, above the 7 of the line.
+_3 y - (m * x + b) : y - m * x + b ; m * x + b - y ; y - b
+_5 e * e : e ; abs(e) ; e * 2
+~3 errors.append(y - m * x + b) :: :: sign: Without the parentheses `b` is added instead of taken off.
+~5 print("LOSS", sum(errors)) :: :: sign: Without the squares, above and below cancel out.
+& print(x)
+
+! no order
+: Print the slope of the best line through the stars, and where it starts.
+< xs = [1, 2, 3]\nys = [5, 8, 8] || xs = [0, 2]\nys = [1, 5] || xs = [-1, 0, 1]\nys = [0, 0, 0]
+mx = sum(xs) / len(xs)
+my = sum(ys) / len(ys)
+top, bottom = 0, 0
+for x, y in zip(xs, ys):
+    top += (x - mx) * (y - my)
+    bottom += (x - mx) ** 2
+m = top / bottom
+print("SLOPE", m)
+print("START", my - m * mx)
+= The best line goes through the means, 2 and 7, and climbs 1.5 a step.
+? SLOPE 3.0\nSTART 1.0 :: The first step climbs 3, but the second one does not climb at all.
+? SLOPE 1.5\nSTART 5.0 :: The 5 belongs to x = 1. The line starts at x = 0.
+_5 (x - mx) * (y - my) : (x - mx) + (y - my) ; x * y ; (x - mx) ** 2
+_9 my - m * mx : my ; m * mx - my ; ys[0]
+~5 top += x * y :: :: sign: The means are never taken off here.
+~9 print("START", ys[0]) :: :: pick: That is the first star. The line starts at x = 0.
+
+: The line is known. Predict each new place, but only from 0 to 10.
+< m = 1.5\nb = 4\nplaces = [2, 12] || m = 0\nb = 1\nplaces = [0, 10] || m = -1\nb = 3\nplaces = [-1]
+for x in places:
+    if 0 <= x <= 10:
+        print(x, "GIVES", m * x + b)
+    else:
+        print(x, "IS TOO FAR OUT")
+= 1.5 times 2 plus 4 is 7. Nobody measured anything as far out as 12.
+? 2 GIVES 7.0\n12 GIVES 22.0 :: 12 is more than 10, so line 2 says no.
+? 2 GIVES 5.5\n12 IS TOO FAR OUT :: It climbs 1.5 for every step, and that makes 3 for two steps.
+_2 0 <= x <= 10 : 0 < x < 10 ; x <= 10 ; 0 <= x
+_3 m * x + b : m + x * b ; m * (x + b) ; m * x
+~2 if 0 < x < 10: :: :: edge: Both ends belong to it, 0 and 10.
+~3 print(x, "GIVES", m * (x + b)) :: :: sign: The start is added after the slope is multiplied.
+& print(places)
+
+! no order
+ys = [1, 3, 2]
+mean = sum(ys) / len(ys)
+errors = [y - mean for y in ys]
+print(errors)
+print(sum(errors))
+print(sum([e * e for e in errors]))
+= A flat line at the mean leaves as much above it as below it.
+? [-1.0, 1.0, 0.0]\n2.0\n2.0 :: Without squares -1 and 1 cancel out.
+? [1.0, -1.0, 0.0]\n0.0\n2.0 :: 1 lies below the mean, so it comes out negative.
+
+: At the best line the errors add up to 0, and so do the errors times x.
+> best([0, 1, 2], [1, 3, 5], 2, 1) || best([0, 1, 2], [1, 3, 2], 0, 2) || best([1, 2], [1, 1], 0, 2) || best([0], [5], 0, 0)
+def best(xs, ys, m, b):
+    total = 0
+    tilt = 0
+    for x, y in zip(xs, ys):
+        error = y - (m * x + b)
+        total += error
+        tilt += x * error
+    return total == 0 and tilt == 0
+= The line gives 1, 3 and 5, so every star lies right on it.
+? False :: The line gives 1, 3 and 5, and those are the stars.
+? 0 :: The last line asks two questions, so the answer is yes or no.
+_7 x * error : error ; x + error ; x
+_8 total == 0 and tilt == 0 : total == 0 ; total == 0 or tilt == 0 ; tilt == 0
+~8 return total == 0 :: :: logic: A line with the wrong slope can still have errors that add up to 0.
+~7 tilt += error :: :: pick: That is the same sum again. The place of the star is missing.
+& print(tilt)
+
+: A line through 0 has only a slope. Print the best one and its errors.
+< xs = [1, 2]\nys = [6, 7] || xs = [1, 1]\nys = [2, 4] || xs = [2]\nys = [3]
+top = 0
+bottom = 0
+for x, y in zip(xs, ys):
+    top += x * y
+    bottom += x * x
+m = top / bottom
+errors = [y - m * x for x, y in zip(xs, ys)]
+print("SLOPE", m)
+print("ERRORS", errors)
+= 6 plus 14 is 20, and 1 plus 4 is 5. The line gives 4 and 8.
+? SLOPE 4.75\nERRORS [1.25, -2.5] :: The star farther out pulls harder. It is no plain average.
+? SLOPE 4.0\nERRORS [2.0, 1.0] :: The line gives 8 at the second star, so 7 lies below it.
+_5 x * x : y * y ; x ; x * y
+_4 x * y : x + y ; y / x ; y
+~5 bottom += x :: :: pick: It has to be the squares of the places, not the places.
+~6 m = bottom / top :: :: swap: It is `top` divided by `bottom`.
+& print(x)
+
+@@ math-curves
+: Make a row of powers for each `x`: a 1, then `x`, then `x` squared.
+< xs = [2, -3] || xs = [0] || xs = [1, 4]
+rows = []
+for x in xs:
+    rows.append([1, x, x * x])
+for row in rows:
+    print(row)
+= 2 squared is 4, and -3 squared is 9.
+? [1, 2, 4]\n[1, -3, -9] :: -3 times -3 is 9.
+? [0, 2, 4]\n[0, -3, 9] :: The first place is always 1, whatever `x` is.
+_3 x * x : x + x ; x ; abs(x)
+_3 [1, x, x * x] : [x, x * x, 1] ; [0, x, x * x] ; x * x
+~3 rows.append([1, x, 2 * x]) :: :: sign: Twice `x` is not `x` times `x`.
+~3 rows.append([x, x * x, 1]) :: :: swap: The 1 comes first.
+& print(x)
+
+: `height` is `c` plus `b` times `x` plus `a` times `x` squared.
+> height(3, -1, 2, -1) || height(1, 4, -1, 3) || height(5, 0, 0, 9)
+def height(c, b, a, x):
+    row = [1, x, x * x]
+    total = 0
+    for k, r in zip([c, b, a], row):
+        total += k * r
+    return total
+= 3, then -1 times -1, then 2 times 1. That is 3 plus 1 plus 2.
+? 4 :: `b` and `x` are both below 0, so together they add 1.
+? 2 :: -1 squared is 1, so the last part adds 2 as well.
+_2 [1, x, x * x] : [x, x * x, 1] ; [1, x, x] ; [0, x, x * x]
+_5 k * r : k + r ; r ; k
+~5 total = k * r :: :: start: Only the last part is kept.
+~2 row = [1, x, 2 * x] :: :: sign: Twice `x` is not `x` times `x`.
+& print(total)
+
+: The curve is 1 + x * x. Print which stars it hits.
+< stars = [(0, 1), (2, 5), (1, 3)] || stars = [(-1, 2)] || stars = [(3, 10), (0, 0)]
+hits = 0
+for x, y in stars:
+    curve = 1 + x * x
+    print(x, curve == y)
+    if curve == y:
+        hits += 1
+print("HITS", hits, "OF", len(stars))
+= At 1 the curve is only 2 high, but the star is at 3.
+? 0 True\n2 True\n1 True\nHITS 3 OF 3 :: 1 + 1 * 1 is 2, and the last star is at 3.
+? 0 False\n2 True\n1 False\nHITS 1 OF 3 :: At 0 the curve is 1 high, and so is the star.
+_3 1 + x * x : 1 + x ; x * x ; (1 + x) * x
+_5 curve == y : curve != y ; curve ; x == y
+~3 curve = 1 + x :: :: sign: That is a straight line, not a curve.
+~7 > :: :: nest: The count is printed after every star.
+& print(y)
+
+! no order
+c, b, a = 1, -2, 3
+left = c - b + a
+right = c + b + a
+print(left, right)
+print((right - left) / 2)
+print((left + right) / 2 - c)
+= The heights on both sides are enough to find `b` and `a` again.
+? 2 6\n2.0\n3.0 :: 1 minus -2 is 3, so the left side is 6.
+? 6 2\n-2.0\n4.0 :: The height in the middle, 1, is still taken off.
+
+: `find` gets the curve back from its heights at -1, 0 and 1.
+> find(2, 1, 4) || find(0, 0, 0) || find(3, 5, 3)
+def find(left, center, right):
+    b = (right - left) / 2
+    a = (left + right) / 2 - center
+    return [center, b, a]
+= At 0 only the first number counts. The other two come from both sides.
+? [1, -1.0, 2.0] :: It climbs from 2 to 4, so the second number is plus 1.
+? [3.0, 1.0, 2.0] :: The first number is the height at 0, and that is 1.
+_2 (right - left) / 2 : right - left / 2 ; (left - right) / 2 ; right - left
+_3 (left + right) / 2 - center : (left + right) / 2 ; (left + right - center) / 2 ; left + right - center
+~2 b = right - left :: :: sign: From -1 to 1 it is two steps, so that gets cut in half.
+~3 a = (left + right) / 2 :: :: sign: The height in the middle still has to be taken off.
+& print(a)
+
+: Print the row of powers from `x ** 0` up to `x ** n`.
+< x = 2\nn = 3 || x = 5\nn = 0 || x = -1\nn = 4
+row = []
+power = 1
+for i in range(n + 1):
+    row.append(power)
+    power *= x
+print("ROW", row)
+print("LENGTH", len(row))
+= It starts at 1 and doubles each time. From 0 to 3 there are four powers.
+? ROW [2, 4, 8]\nLENGTH 3 :: The first power is `x ** 0`, and that is 1.
+? ROW [1, 2, 4, 6]\nLENGTH 4 :: Each one is the last one times 2, not plus 2.
+_3 n + 1 : n ; n - 1 ; x + 1
+_5 power *= x : power += x ; power = x ; x *= power
+~3 for i in range(n): :: :: edge: The row ends one power too early.
+~5 power += x :: :: sign: Powers grow by multiplying, not by adding.
+& print(power)
+
+@@ math-fourier
+: How strong is the pattern `wave` in the signal? Print its weight.
+< y = [4, 1, 0, 1]\nwave = [1, 0, -1, 0] || y = [6, 2, 4, 0]\nwave = [1, 1, 1, 1] || y = [3, -3, 3, -3]\nwave = [1, -1, 1, -1]
+top = 0
+bottom = 0
+for a, b in zip(y, wave):
+    top += a * b
+    bottom += b * b
+print("TOP", top, "BOTTOM", bottom)
+print("WEIGHT", top / bottom)
+= Only two places of the pattern are not 0, so 4 is divided by 2.
+? TOP 4 BOTTOM 4\nWEIGHT 1.0 :: Two places of the pattern are 0, and they add nothing below.
+? TOP 6 BOTTOM 2\nWEIGHT 3.0 :: The two ones in the signal meet a 0 in the pattern.
+_5 b * b : 1 ; a * a ; b
+_4 a * b : a + b ; a ; abs(a)
+~5 bottom += 1 :: :: sign: Places where the pattern is 0 must not count.
+~4 top += a :: :: pick: The pattern is never used here.
+& print(a)
+
+: Add the patterns together, each times its weight, to get the signal back.
+< mean = 2\ncos = 3 || mean = 0\ncos = 1 || mean = 5\ncos = 0
+flat = [1, 1, 1, 1]
+wave = [1, 0, -1, 0]
+signal = []
+for f, w in zip(flat, wave):
+    signal.append(mean * f + cos * w)
+print("SIGNAL", signal)
+= It swings 3 up and 3 down around the 2.
+? SIGNAL [5, 5, 5, 5] :: The pattern changes from place to place, so the signal does too.
+? SIGNAL [5, 2, 5, 2] :: At the third place the pattern is -1, so 3 is taken off.
+_5 mean * f + cos * w : mean * w + cos * f ; mean + cos ; mean * f
+_4 zip(flat, wave) : zip(wave, flat) ; flat ; zip(flat, flat)
+~5 signal.append(mean * w + cos * f) :: :: swap: The mean belongs to the flat pattern, not to the wave.
+~2 wave = [1, 0, 1, 0] :: :: sign: The wave has to go below 0 as well.
+& print(f)
+
+: A hum goes up and down on every beat. Take it out of the signal.
+< y = [5, 1, 5, 1] || y = [2, 2, 2, 2] || y = [0, 4, 2, 6]
+hum = [1, -1, 1, -1]
+k = sum([a * b for a, b in zip(y, hum)]) / 4
+clean = [a - k * b for a, b in zip(y, hum)]
+print("HUM", k)
+print("CLEAN", clean)
+= It swings 2 up and 2 down around the 3. Without that only the 3 is left.
+? HUM 3.0\nCLEAN [2.0, 4.0, 2.0, 4.0] :: 3 is the mean. The hum is what goes up and down around it.
+? HUM 2.0\nCLEAN [3.0, -1.0, 3.0, -1.0] :: Where the hum is -1, taking it off adds 2.
+_3 a - k * b : a + k * b ; a - k ; k * b
+_2 a * b : a + b ; a ; b
+~3 clean = [a - k for a, b in zip(y, hum)] :: :: sign: On every second beat the hum points down, so there it must be added.
+~3 clean = [a + k * b for a, b in zip(y, hum)] :: :: sign: That makes the hum twice as loud.
+& print(b)
+
+! no order
+wave = [1, 0, -1, 0]
+hum = [1, -1, 1, -1]
+print(sum(wave), sum(hum))
+print(sum([a * b for a, b in zip(wave, hum)]))
+print(sum([w * w for w in wave]))
+= The two patterns are at right angles, so neither can be heard in the other.
+? 0 0\n2\n2 :: 1 times 1 and -1 times 1 cancel out.
+? 2 4\n0\n2 :: For every 1 there is a -1, so both sums are 0.
+
+: `split` finds how much is steady and how much flips on every beat.
+> split(8, 2, 8, 2) || split(3, -3, 3, -3) || split(5, 5, 5, 5)
+def split(a, b, c, d):
+    steady = (a + b + c + d) / 4
+    flips = (a - b + c - d) / 4
+    return [steady, flips]
+= 5 is the middle, and it swings 3 up and 3 down.
+? [5.0, 6.0] :: 8 is 3 above the middle, not 6.
+? [20.0, 12.0] :: Both sums are shared by the four beats.
+_3 (a - b + c - d) / 4 : a - b + c - d / 4 ; (a - b - c - d) / 4 ; (a - b) / 4
+_2 (a + b + c + d) / 4 : a + b + c + d / 4 ; (a + b + c + d) / 2 ; (a + d) / 4
+~3 flips = (a + b - c - d) / 4 :: :: sign: That compares the first half with the second, not every other beat.
+~2 steady = a + b + c + d / 4 :: :: sign: Without the parentheses only the last beat gets divided.
+& print(steady)
+
+: Print how strong each wave is in the signal, and which one swings the most.
+< y = [1, 2, 9, 4] || y = [0, 6, 0, 0] || y = [5, 5, 5, 5]
+waves = [[1, 0, -1, 0], [0, 1, 0, -1]]
+sizes = []
+for w in waves:
+    top = sum([a * b for a, b in zip(y, w)])
+    sizes.append(top / 2)
+loud = [abs(s) for s in sizes]
+print("WEIGHTS", sizes)
+print("LOUDEST", loud.index(max(loud)))
+= 1 minus 9 is -8, and 2 minus 4 is -2. The bigger swing is at place 0.
+? WEIGHTS [-4.0, -1.0]\nLOUDEST 1 :: -1 is the larger number, but -4 is the bigger swing.
+? WEIGHTS [5.0, 3.0]\nLOUDEST 0 :: Both waves go below 0, so the later beat is taken off.
+_6 abs(s) : s ; -s ; s * 2
+_4 zip(y, w) : zip(y, y) ; w ; zip(w, w)
+~6 loud = sizes :: :: sign: -4 is a smaller number than -1, but a bigger swing.
+~8 print("LOUDEST", max(loud)) :: :: pick: That is how loud it is, not which wave it is.
+& print(w)
+
+@@ math-compress
+: Fill a table: every row number times every column number.
+< rows = [1, 2]\ncolumns = [3, 5, 4] || rows = [0, 1]\ncolumns = [7] || rows = [-1]\ncolumns = [2, 3]
+table = []
+for r in rows:
+    line = []
+    for c in columns:
+        line.append(r * c)
+    table.append(line)
+print(table)
+= Five numbers are enough to fill all six places of the table.
+? [[3, 6], [5, 10], [4, 8]] :: Each number in `rows` makes one row, so there are two of them.
+? [[4, 6, 5], [5, 7, 6]] :: The numbers are multiplied, not added.
+_5 r * c : r + c ; c ; r
+_6 table.append(line) : table = line ; line.append(table) ; table.append(r)
+~6 > :: :: nest: The row is saved after every number, so it turns up too often.
+~5 line.append(r + c) :: :: sign: The table is made by multiplying.
+& print(line)
+
+: `saving` says how many numbers fewer you store with `k` pieces instead of the table.
+> saving(10, 8, 2) || saving(3, 2, 2) || saving(5, 5, 0)
+def saving(rows, columns, k):
+    full = rows * columns
+    piece = rows + columns + 1
+    return full - k * piece
+= The table has 80 numbers, and two pieces have 19 each.
+? 61 :: That is with one piece. Here there are two.
+? 44 :: Each piece also has one number for its weight.
+_3 rows + columns + 1 : rows * columns + 1 ; rows + columns ; rows
+_4 full - k * piece : k * piece - full ; full - piece ; full / piece
+~3 piece = rows + columns :: :: sign: The weight of the piece has to be stored too.
+~4 return full - piece :: :: sign: It takes off one piece, however many there are.
+& print(piece)
+
+: A piece has a weight, a row list and a column list. Print the table after each piece.
+< parts = [(2, [1, 3], [1, 1])]\nparts.append((10, [0, 1], [1, 0])) || parts = [(1, [1, 1], [0, 5])] || parts = [(3, [0, 0], [1, 1])]
+grid = [[0, 0], [0, 0]]
+for s, u, v in parts:
+    for i in range(2):
+        for j in range(2):
+            grid[i][j] += s * u[i] * v[j]
+    print(grid)
+= The second piece only adds 10 at the start of the second row.
+? [[2, 2], [6, 6]]\n[[0, 0], [10, 0]] :: `+=` puts the second piece on top of the first.
+? [[2, 2], [6, 6]]\n[[12, 2], [6, 6]] :: The second piece has its 1 in the second row.
+_5 s * u[i] * v[j] : s * u[j] * v[i] ; u[i] * v[j] ; s + u[i] + v[j]
+_2 parts : parts[0] ; grid ; parts[1:]
+~5 grid[i][j] = s * u[i] * v[j] :: :: start: Each piece overwrites the one before.
+~5 grid[i][j] += u[i] * v[j] :: :: sign: The weight is never used.
+& print(u)
+
+! no order
+rows, columns = 100, 80
+piece = rows + columns + 1
+print(rows * columns)
+print(3 * piece)
+print(3 * piece < rows * columns)
+print(50 * piece < rows * columns)
+= A few pieces save a lot of room. 50 of them need more than the whole table.
+? 8000\n543\nTrue\nTrue :: 50 times 181 is more than 9000.
+? 8000\n24000\nFalse\nFalse :: A piece has 100 plus 80 plus 1 numbers, not the whole table.
+
+: Keep only the `k` heaviest pieces. Print them, and how much weight is lost.
+< weights = [3, 9, 1]\nk = 2 || weights = [5]\nk = 1 || weights = [2, 2, 4]\nk = 0
+order = sorted(weights)[::-1]
+kept = order[:k]
+lost = order[k:]
+print("KEPT", kept)
+print("LOST", sum(lost), "OF", sum(weights))
+= Sorted from heavy to light it is 9, 3, 1, and two of them stay.
+? KEPT [3, 9]\nLOST 1 OF 13 :: Line 1 puts the heaviest first.
+? KEPT [9]\nLOST 4 OF 13 :: `k` is 2, so two pieces stay.
+_2 order[:k] : order[k:] ; order[k] ; weights[:k]
+_3 order[k:] : order[:k] ; order[k + 1:] ; order[-k:]
+~1 order = sorted(weights) :: :: sign: The lightest pieces come first, so those are kept.
+~3 lost = order[k + 1:] :: :: edge: One piece is neither kept nor lost.
+& print(k)
+
+: Compare the table with its short version, `u` times `v`. Print the squared error.
+< table = [[1, 0], [0, 1]]\nu = [1, 1]\nv = [1, 0] || table = [[3, 1], [6, 2]]\nu = [1, 2]\nv = [3, 1] || table = [[5]]\nu = [2]\nv = [2]
+error = 0
+for i, row in enumerate(table):
+    for j, entry in enumerate(row):
+        gap = entry - u[i] * v[j]
+        error += gap * gap
+print("ERROR", error)
+= The short version has 1 and 0 in both rows, so the second row is off twice.
+? ERROR 0 :: -1 and 1 would cancel out, but their squares do not.
+? ERROR 4 :: Only two of the four numbers are off, each of them by 1.
+_4 u[i] * v[j] : u[j] * v[i] ; u[i] + v[j] ; u[i]
+_5 gap * gap : gap ; gap * 2 ; entry * gap
+~5 error += gap :: :: sign: Without the squares, too much and too little cancel out.
+~4 gap = entry - u[j] * v[i] :: :: swap: `u` belongs to the rows and `v` to the columns.
+& print(gap)
+
+@@ math-pca
+: Take the mean off the point. Then measure how far it goes along the axis.
+< point = [9, 4]\nmean = [5, 1]\naxis = [0.8, 0.6] || point = [5, 1]\nmean = [5, 1]\naxis = [1, 0] || point = [2, 3]\nmean = [4, 3]\naxis = [1, 0]
+c = []
+for p, m in zip(point, mean):
+    c.append(p - m)
+score = sum([a * b for a, b in zip(c, axis)])
+print("CENTERED", c)
+print("SCORE", score)
+= 4 times 0.8 plus 3 times 0.6. One number stands in for two.
+? CENTERED [4, 3]\nSCORE 7 :: The 4 counts only 0.8 and the 3 only 0.6.
+? CENTERED [-4, -3]\nSCORE -5.0 :: The mean is taken off the point, not the other way round.
+_3 p - m : m - p ; p + m ; p
+_4 zip(c, axis) : zip(point, axis) ; zip(axis, axis) ; c
+~3 c.append(p) :: :: sign: The mean is never taken off.
+~3 c.append(m - p) :: :: swap: The point comes first, then the mean is taken off.
+& print(p)
+
+: `decode` turns a score back into a point, from the mean along the axis.
+> decode(5, [60, 20], [0.6, 0.8]) || decode(0, [1, 2], [1, 0]) || decode(-2, [3, 3], [0, 1])
+def decode(score, mean, axis):
+    out = []
+    for m, a in zip(mean, axis):
+        out.append(m + score * a)
+    return out
+= 5 steps along the axis are 3 one way and 4 the other.
+? [65, 25] :: The axis splits the 5 steps into 3 and 4.
+? [3.0, 4.0] :: The way starts at the mean, not at zero.
+_4 m + score * a : m * score + a ; score * a ; m + score
+_3 zip(mean, axis) : zip(axis, mean) ; mean ; zip(mean, mean)
+~4 out.append(score * a) :: :: sign: The mean is never added back.
+~5 > :: :: early: The `return` is inside the loop, so only one number comes back.
+& print(m)
+
+: Along which axis do the points spread more? Print both spreads.
+< points = [[-1, 2], [1, -2]] || points = [[3, 0], [-3, 0]] || points = [[0, 0]]
+a, b = 0, 0
+for x, y in points:
+    a += x * x
+    b += y * y
+print("SPREAD", a, b)
+if a >= b:
+    print("TAKE THE FIRST")
+else:
+    print("TAKE THE SECOND")
+= 1 plus 1 is 2, and 4 plus 4 is 8. The second axis tells you more.
+? SPREAD 0 0\nTAKE THE FIRST :: Squares never cancel out, because none of them is below 0.
+? SPREAD 2 8\nTAKE THE FIRST :: 8 is more than 2, so the second axis tells more.
+_4 y * y : y ; x * y ; abs(y)
+_6 a >= b : a < b ; a > b ; a
+~4 b += y :: :: sign: Without the square, 2 and -2 cancel out.
+~6 if a < b: :: :: sign: That picks the axis where the points spread less.
+& print(x)
+
+! no order
+scores = [3, -1, -2]
+flipped = [-s for s in scores]
+print(flipped)
+print(sum(scores), sum(flipped))
+print(sum([s * s for s in flipped]))
+= Turning the axis around flips every score, but the spread stays the same.
+? [-3, 1, 2]\n0 0\n-14 :: A square never goes below 0.
+? [3, 1, 2]\n0 6\n14 :: Every sign flips, so the 3 becomes -3.
+
+: The star was stored as one number and brought back. Print what got lost.
+< star = [5, 2]\nback = [5, 0] || star = [1, 1]\nback = [2, 3] || star = [4, 4]\nback = [4, 4]
+lost = []
+for s, b in zip(star, back):
+    lost.append(s - b)
+error = sum([d ** 2 for d in lost])
+print("LOST", lost)
+print("ERROR", error)
+= The first number came back whole. The second one is 2 off, and 2 squared is 4.
+? LOST [0, 2]\nERROR 2 :: The 2 is squared before it is added.
+? LOST [0, -2]\nERROR 4 :: It is the star minus what came back, 2 minus 0.
+_3 s - b : b - s ; s + b ; s
+_4 d ** 2 : d ; d * 2 ; abs(d)
+~4 error = sum(lost) :: :: sign: Without the squares, plus and minus can cancel out.
+~4 error = sum([d * 2 for d in lost]) :: :: sign: `* 2` doubles. `** 2` squares.
+& print(s)
+
+: Each star is stored as one number, its score. Print the score and what comes back.
+< stars = [[7, 1], [3, 4]]\nmean = [5, 1] || stars = [[5, 5]]\nmean = [5, 1] || stars = [[0, 0]]\nmean = [1, 2]
+for x, y in stars:
+    score = x - mean[0]
+    back = [mean[0] + score, mean[1]]
+    print([x, y], "AS", score, "BACK", back)
+= Only the first number is stored. For the second one the mean has to do.
+? [7, 1] AS 2 BACK [7, 1]\n[3, 4] AS -2 BACK [3, 4] :: The 4 is never stored, so it cannot come back.
+? [7, 1] AS 7 BACK [7, 1]\n[3, 4] AS 3 BACK [3, 1] :: The score is counted from the mean, and that is 5.
+_2 x - mean[0] : x ; mean[0] - x ; x - mean[1]
+_3 mean[0] + score : score ; mean[1] + score ; mean[0]
+~3 back = [score, mean[1]] :: :: sign: The mean is never added back.
+~2 score = x - mean[1] :: :: pick: That is the mean of the second number.
+& print(score)
+
+@@ math-rates-of-change
+: `rate` is how much y changes for one step of x. It is `None` when x stands still.
+> rate(1, 10, 3, 4) || rate(2, 5, 2, 9) || rate(0, 0, 4, 2)
+def rate(x1, y1, x2, y2):
+    if x1 == x2:
+        return None
+    rise = y2 - y1
+    run = x2 - x1
+    return rise / run
+= It falls by 6 on the way, and the way is 2 long.
+? 3.0 :: It goes down from 10 to 4, so the rate is below 0.
+? -6 :: That is the whole change. It is shared by 2 steps.
+_6 rise / run : run / rise ; rise * run ; rise - run
+_4 y2 - y1 : y1 - y2 ; y2 + y1 ; y2
+~6 return run / rise :: :: swap: The change of y is divided by the change of x.
+~2 if y1 == y2: :: :: pick: It is x that must not stand still, because that one divides.
+& print(run)
+
+: How steep is the curve x * x at `x`? Look one step `h` to each side.
+< x = 3\nh = 1 || x = 0\nh = 2 || x = -2\nh = 0.5
+left = (x - h) ** 2
+right = (x + h) ** 2
+slope = (right - left) / (2 * h)
+print("LEFT", left, "RIGHT", right)
+print("SLOPE", slope)
+= It climbs 12 in 2 steps.
+? LEFT 4 RIGHT 16\nSLOPE 12.0 :: From the left side to the right side it is 2 steps.
+? LEFT 4 RIGHT 16\nSLOPE 9.0 :: 9 is how high it is at 3, not how steep.
+_3 2 * h : h ; 2 ; 2 + h
+_3 right - left : left - right ; right + left ; right
+~3 slope = (right - left) / h :: :: sign: From left to right it is two steps, not one.
+~1 left = x - h ** 2 :: :: sign: Without the parentheses only `h` gets squared.
+& print(x * x)
+
+: For x * x the slope should always be twice x. Check it at each place.
+< places = [0, 1, -2] || places = [5] || places = [10, 3]
+for x in places:
+    left = (x - 1) ** 2
+    right = (x + 1) ** 2
+    slope = (right - left) / 2
+    print(x, slope, slope == 2 * x)
+= Left of 0 the curve goes down, so the slope at -2 is below 0.
+? 0 0.0 True\n1 1.0 False\n-2 4.0 False :: Those are the heights, 0, 1 and 4. The slope is how steep it is.
+? 0 0.0 True\n1 2.0 True\n-2 4.0 False :: At -2 the curve goes down, so the slope is below 0.
+_4 (right - left) / 2 : right - left / 2 ; (right + left) / 2 ; right - left
+_5 2 * x : x * x ; x + 2 ; x
+~4 slope = right - left :: :: sign: From left to right it is two steps, so it has to be cut in half.
+~2 left = (x + 1) ** 2 :: :: pick: Both sides are the same place, so the slope is always 0.
+& print(left)
+
+! no order
+for x in [0, 10]:
+    left = 5 * (x - 1) + 7
+    right = 5 * (x + 1) + 7
+    print((right - left) / 2)
+print(5 * 0 + 7)
+= On a straight line the slope is the same everywhere, and the 7 does not matter.
+? 5.0\n57.0\n7 :: 57 is the height at 10, not the slope.
+? 12.0\n12.0\n7 :: The 7 is on both sides, so it cancels out.
+
+: `slope` says how steep `a * x * x + b * x + c` is at `x`.
+> slope(2, 3, 1, 2) || slope(0, 4, 9, 7) || slope(1, -2, 0, 1)
+def slope(a, b, c, x):
+    curve = 2 * a * x
+    line = b
+    return curve + line
+= 2 times 2 times 2 is 8, and the straight part adds 3.
+? 15 :: That is the height at 2, not the slope.
+? 12 :: The 1 lifts the whole curve, but it does not make it steeper.
+_2 2 * a * x : a * x * x ; 2 * a ; a * x
+_3 b : c ; b * x ; 0
+~3 line = b * x :: :: pick: That is how high the straight part is, not how steep.
+~2 curve = a * x :: :: sign: The slope of x * x is 2 times x, so a 2 is missing.
+& print(line)
+
+: Walk along the heights. Print where it goes up, goes down or stays flat.
+< h = [3, 5, 5, 2] || h = [1, 1] || h = [9, 4]
+for i in range(len(h) - 1):
+    change = h[i + 1] - h[i]
+    if change > 0:
+        print(i, "UP", change)
+    elif change < 0:
+        print(i, "DOWN", change)
+    else:
+        print(i, "FLAT")
+= 5 minus 3 is 2, then nothing changes, and 2 minus 5 is -3.
+? 0 DOWN -2\n1 FLAT\n2 UP 3 :: The change is the new height minus the old one.
+? 0 UP 2\n1 UP 0\n2 DOWN -3 :: 0 is not more than 0, so that one is flat.
+_2 h[i + 1] - h[i] : h[i] - h[i + 1] ; h[i + 1] - i ; h[i + 1]
+_5 change < 0 : change > 0 ; change <= 0 ; change == 0
+~2 change = h[i] - h[i + 1] :: :: swap: The old one is taken off the new one, not the other way round.
+~1 for i in range(len(h)): :: :: edge: After the last height there is no next one.
+& print(change)
+
+@@ math-descent
+: Walk downhill. Each step goes against the slope. Print where `w` stands.
+< w = 0\ntarget = 8 || w = 8\ntarget = 8 || w = 10\ntarget = 2
+for step in range(3):
+    slope = 2 * (w - target)
+    w -= 0.25 * slope
+    print("W", w)
+print("LOSS", (w - target) ** 2)
+= Each step goes half of what is left: 4, then 2, then 1.
+? W 4.0\nW 8.0\nW 12.0\nLOSS 16.0 :: Near the goal the slope gets smaller, and so do the steps.
+? W -4.0\nW -10.0\nW -19.0\nLOSS 729.0 :: The slope is below 0, and taking that off goes up.
+_2 w - target : target - w ; w + target ; target
+_3 0.25 * slope : slope ; 0.25 ; 0.25 + slope
+~3 w += 0.25 * slope :: :: sign: That walks uphill, away from the goal.
+~3 w = 0.25 * slope :: :: start: The old place is thrown away instead of being moved.
+& print(slope)
+
+: The goal is 0. Try some step sizes and print where each one ends.
+< rates = [0.25, 0.5, 1.5] || rates = [0] || rates = [1]
+for rate in rates:
+    w = 4
+    for step in range(3):
+        w -= rate * 2 * w
+    print(rate, "ENDS AT", w)
+= Too big a step jumps over the goal and lands farther away each time.
+? 0.25 ENDS AT 0.5\n0.5 ENDS AT 0.0\n1.5 ENDS AT 0.0 :: 1.5 jumps from 4 to -8, then to 16, then to -32.
+? 0.25 ENDS AT 2.0\n0.5 ENDS AT 0.0\n1.5 ENDS AT -8.0 :: That is after one step. The inner loop takes three.
+_4 rate * 2 * w : rate * 2 ; 2 * w ; rate
+_3 range(3) : range(2) ; range(rate) ; range(4)
+~4 w = rate * 2 * w :: :: start: Nothing is taken off. `w` is replaced.
+~4 w += rate * 2 * w :: :: sign: That walks away from the goal.
+& print(step)
+
+: `adjust` moves both numbers of the line one step downhill.
+> adjust(1, 0, 2, 4, 0.25) || adjust(2, 1, 3, 7, 0.5) || adjust(0, 0, 0, 1, 0.5)
+def adjust(w, b, x, y, rate):
+    error = w * x + b - y
+    w -= rate * 2 * error * x
+    b -= rate * 2 * error
+    return [w, b]
+= The line gives 2 instead of 4. That is too low, so both numbers go up.
+? [-1.0, -1.0] :: The error is below 0, and taking that off makes both larger.
+? [3.0, 2.0] :: Only `w` is multiplied by `x`, so `b` moves half as far.
+_2 w * x + b - y : y - w * x + b ; w * x + b ; w * x - y
+_3 error * x : error ; x ; error + x
+~3 w -= rate * 2 * error :: :: sign: How much `w` matters depends on `x`, and that is missing.
+~2 error = y - (w * x + b) :: :: swap: The wrong way round, so every step goes uphill.
+& print(error)
+
+! no order
+for w in [0, 2, 3]:
+    gap = w - 2
+    print(w, gap * gap, 2 * gap)
+= Left of the goal the slope is below 0, and right of it above. At the goal it is 0.
+? 0 4 4\n2 0 0\n3 1 2 :: 0 is 2 too low, so the slope is 2 times -2.
+? 0 -4 -4\n2 0 0\n3 1 2 :: -2 times -2 is 4. This loss never goes below 0.
+
+: Keep walking until the slope is almost 0. Print the number of steps.
+< w = 8 || w = 0 || w = -2
+steps = 0
+slope = 2 * w
+while abs(slope) > 1:
+    w -= 0.25 * slope
+    slope = 2 * w
+    steps += 1
+print("STEPS", steps)
+print("W", w)
+= 8, 4, 2, 1, 0.5. At 0.5 the slope is exactly 1, and that is enough.
+? STEPS 3\nW 1.0 :: At 1 the slope is 2, and that is still more than 1.
+? STEPS 5\nW 0.25 :: At 0.5 the slope is exactly 1, so it stops there.
+_3 abs(slope) > 1 : slope > 1 ; abs(slope) >= 1 ; abs(slope) > 2
+_5 2 * w : w ; 0 ; w * w
+~3 while slope > 1: :: :: sign: On the other side the slope is below 0, and it never starts.
+~6 steps = 1 :: :: start: The count never gets past 1.
+& print(slope * w)
+
+: The loss should fall at every step. Print the first step where it rises.
+< losses = [9, 5, 4, 6, 7] || losses = [3, 2] || losses = [1, 2] || losses = [4, 4, 1]
+rose = None
+for i in range(1, len(losses)):
+    if losses[i] > losses[i - 1]:
+        rose = i
+        break
+print("ROSE AT", rose)
+print("LOWEST", min(losses))
+= From 4 to 6 it rises for the first time, and the 6 is at place 3.
+? ROSE AT 4\nLOWEST 4 :: `break` stops at the first rise, so the second one does not count.
+? ROSE AT 6\nLOWEST 4 :: It prints the place. 6 is the loss itself.
+_3 losses[i] > losses[i - 1] : losses[i] < losses[i - 1] ; losses[i] > losses[0] ; losses[i] >= losses[i - 1]
+_5 break : pass ; continue ; rose = None
+~5 pass :: :: early: It never stops, so the last rise wins instead of the first.
+~2 for i in range(len(losses)): :: :: edge: At place 0 it compares with place -1, and that is the last one.
+& print(i)

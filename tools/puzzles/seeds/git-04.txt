@@ -1,0 +1,249 @@
+@@ git-review
+
+: Show the staged lines, then the waiting `rent.py`. Read `harbor-move` and send back the file that is wrong.
+< On `main`. `test_rent.py` is staged, `rent.py` waits. `harbor-move` sets `dock.py` to East and `rates.md` to 8. The pier was to be South.
+! exercise=bank-review-7, no order
+git diff --staged
+git diff -- rent.py
+git diff main...harbor-move
+review changes dock.py
+_3 main...harbor-move : harbor-move...main ; harbor-move ; --staged
+_4 changes dock.py : approve ; changes rates.md ; changes rent.py
+~3 git diff harbor-move...main :: :: swap: Asks what `main` did since the split, and that is nothing.
+~4 review approve :: :: logic: Says yes to a pier that is in the wrong place.
+
+: Show the staged `rates.md` alone. Read `rent-code` and ask for changes in the file that is wrong.
+< `rates.md` and `dock.py` are staged. An hour is to cost 8. `rent-code` returns `hours + 8` in `rent.py` and tests that 3 hours cost 24.
+! exercise=bank-review-1, no order
+git diff --staged -- rates.md
+git diff main...rent-code
+review changes rent.py
+_2 main...rent-code : rent-code ; rent-code...main ; -- rent.py
+_3 rent.py : test_rent.py ; rates.md ; dock.py
+~2 git diff main...rent-code -- rent.py :: :: count: Shows one file of the proposal. The test belongs to it too.
+~3 review approve :: :: logic: 3 plus 8 is 11, and the test wants 24.
+
+: Show the waiting `oven.py` alone. Read `morning` and ask for changes in the file that is wrong.
+< On `main`. `oven.py` and `menu.md` wait. A loaf is to cost 3. `morning` says so in `bread.py` and wants 11 for 4 loaves in `test_bread.py`.
+! exercise=bank-review-2, no order
+git diff -- oven.py
+git diff main...morning
+review changes test_bread.py
+_1 -- oven.py : -- menu.md ; --staged ; oven
+_3 test_bread.py : bread.py ; oven.py ; menu.md
+~1 git diff :: :: count: Shows the menu as well, and only the oven was asked for.
+~3 review changes bread.py :: :: pick: The price 3 is right. The test counts 4 loaves wrong.
+
+: Show the branch name. Read `bakery-price` and approve it if the code and its test agree.
+< On `main`. A loaf is to cost 3. `bakery-price` says so in `bread.py` and wants 12 for 4 loaves in `test_bread.py`.
+! exercise=bank-review-0
+git branch --show-current
+git diff main...bakery-price
+review approve
+_2 main...bakery-price : bakery-price...main ; main ; bakery-price
+~3 review changes test_bread.py :: :: logic: 4 loaves at 3 are 12. The test is right.
+& review changes bread.py
+
+: Show the short history. Read `loaf-board` and ask for changes in the file that is wrong.
+< On `main`. A loaf is to cost 3. `loaf-board` says 3 in `bread.py`, 12 for 4 loaves in the test, and 4 in `menu.md`.
+! exercise=bank-review-4
+git log --oneline
+git diff main...loaf-board
+review changes menu.md
+_2 main...loaf-board : main..loaf-board ; loaf-board ; loaf-board...main
+_3 menu.md : bread.py ; test_bread.py ; loaf-board
+~2 git diff main..loaf-board :: :: sign: Two dots mix in a baking time that only `main` has changed.
+~3 review approve :: :: logic: Lets a menu through that asks for 4 coins.
+& review changes bread.py
+
+: Show the long report. Read `timer` and ask for changes in the file that is wrong.
+< On `main`. A loaf bakes 20 minutes and costs 3. `timer` says 22 in `oven.py` and 3 in `menu.md`. `orders.txt` is new.
+! exercise=bank-review-6
+git status
+git diff main...timer
+review changes oven.py
+_1 status : status --short ; diff ; log
+_3 changes oven.py : approve ; changes menu.md ; changes orders.txt
+~3 review changes menu.md :: :: pick: The menu is right. The oven stays on for 2 minutes too long.
+& review approve
+
+: Show all staged lines. Read `hire-rate` and approve it if its three files agree.
+< `dock.py` is staged. `hire-rate` charges 8 an hour in `rent.py`, tests that 3 hours cost 24, and writes 8 in `rates.md`.
+! exercise=bank-review-5
+git diff --staged
+git diff main...hire-rate
+review approve
+_2 main...hire-rate : hire-rate ; --staged ; main
+_3 approve : changes rent.py ; changes rates.md ; hire-rate
+~2 git diff hire-rate :: :: form: Compares with your own folder, so every change reads backwards.
+~3 review changes test_rent.py :: :: logic: 3 hours at 8 are 24. The test is right.
+& review changes rent.py
+
+: Show the short list and the branch name. Read `south-pier` and send back the file nobody asked for.
+< On `main`. `crew.txt` is new. `south-pier` moves the pier in `dock.py` and raises the rate in `rates.md`. Only the move was asked for.
+! exercise=bank-review-3, no order
+git status --short
+git branch --show-current
+git diff main...south-pier
+review changes rates.md
+_4 rates.md : dock.py ; crew.txt ; rent.py
+~4 review approve :: :: logic: Lets a price through that nobody asked for.
+
+: Read the proposal `bulk-price` and approve it if the code and its test agree.
+< On `main`. On `bulk-price` a copy costs 6 in `copies.py`, and `test_copies.py` wants 18 for 3 copies.
+! exercise=git-review-7
+git diff main...bulk-price
+review approve
+_1 main...bulk-price : bulk-price...main ; bulk-price ; --staged
+_2 approve : changes copies.py ; changes test_copies.py ; bulk-price
+
+< On `main`. On `print-order` a copy costs 6 and not 5 any more. Its `test_copies.py` wants 16 for 3 copies, where it wanted 15.
+! exercise=git-review-8
+git diff main...print-order -- test_copies.py
+= -assert price(3) == 15\n+assert price(3) == 16 :: Only the file after the two dashes comes. The plus line is what the proposal wants there.
+? -    return count * 5\n+    return count * 6 :: That change is in `copies.py`, and this line asks for the test.
+? -assert price(3) == 16\n+assert price(3) == 15 :: Minus marks the line on `main`, plus the line in the proposal.
+
+< On `main`. The branch `bay-stop` changes `route.py` and `guide.md`.
+! exercise=git-review-4
+git diff main...bay-stop
+git status --short
+= Nothing at all. :: Reading a proposal brings none of it into your folder.
+? " M route.py" :: The change is on `bay-stop`. You have only looked at it.
+? M  route.py :: Nothing was added, and there is nothing here to add.
+
+< On `main`. The history has one commit, `Open station`. `new-fare` proposes one more, `Propose change`.
+! exercise=git-review-1
+git diff main...new-fare
+review approve
+git log --oneline
+= Open station :: An approval is a yes. It moves no commit, so `main` still has the one it had.
+? Propose change\nOpen station :: That will be the history once somebody merges the proposal.
+? Propose change :: That commit is not on `main` yet, and it would never push the older one out.
+
+< On `main`. `timer` changes the baking time from 18 to 22 minutes in `oven.py`, and the price in `menu.md`.
+! exercise=bank-review-6
+git diff main...timer -- oven.py
+= -minutes = 18\n+minutes = 22 :: Minus is the line on `main`, plus is the line on `timer`.
+? -minutes = 22\n+minutes = 18 :: This is the comparison read backwards.
+? Nothing at all. :: You have no edits, but this line compares two branches.
+
+< `main` got a longer baking time after `loaf-board` split off. On `loaf-board` a loaf costs 3 and not 2.
+! exercise=bank-review-4
+git diff main...loaf-board
+= +    return loaves * 3 :: Three dots show what `loaf-board` did since the two split.
+? +minutes = 18 :: The time was changed on `main`, so it is no part of the proposal.
+? Nothing at all. :: `loaf-board` has a commit that `main` lacks.
+
+< On `main`. On the branch `linen`, `paper.py` says `Card` and `poster.md` says `Linen`.
+! exercise=git-review-9
+git diff main...linen -- paper.py
+= +stock = "Card" :: The proposal is called `linen`, but this is what its file says.
+? +stock = "Linen" :: That is what it was meant to say. A review reads what is there.
+? +Paper is Linen. :: That line is in `poster.md`, and only `paper.py` was named.
+
+@@ git-merge
+
+: Read the proposal `release`, approve it, join it to `main`, and send `main` to `origin`.
+< On `main`. On `release` a ride costs 4, and the test wants 8 for 2 rides. `origin` has your `main`.
+! exercise=git-merge-4
+git diff main...release
+review approve
+git merge release
+git push origin main
+= main -> main :: Line 3 brought the work into your `main`, and `main` is what you send.
+? release -> main :: The names in a push are the branch here and the branch there. You named `main`.
+? Everything up-to-date :: `main` moved in line 3, so `origin` was behind.
+_1 main...release : release...main ; --staged ; release
+_3 merge release : switch release ; push origin release ; merge main
+~3 git merge main :: :: swap: Brings `main` into `main`, and that changes nothing.
+~2 review changes test_fare.py :: :: logic: 2 rides at 4 are 8. The test is right.
+& git merge hire-rate
+
+: Read `crust-rate` and approve it. Go to `main` and join it there by fast-forward only.
+< On `crust-rate`, one commit ahead of `main`. Its price is 3 and its baking time is 20, as asked.
+! exercise=bank-merge-1
+git diff main...crust-rate
+review approve
+git switch main
+git merge --ff-only crust-rate
+= Fast-forward :: `main` has no commit of its own, so it moves ahead to where `crust-rate` is.
+? Already up to date. :: That is the reply when a branch has nothing new for the one you stand on.
+? Merge made by the 'ort' strategy. :: That needs two lines of work. Only one side has moved here.
+_3 switch main : switch crust-rate ; merge main ; switch -c main
+_4 --ff-only crust-rate : crust-rate ; --ff-only main ; --staged crust-rate
+~3 git switch crust-rate :: :: pick: Stays on the proposal, and a merge goes into the branch you stand on.
+~4 git merge --ff-only main :: :: swap: Names the branch you are on. The one to bring in is `crust-rate`.
+& git merge crust
+
+: Go to `main`, read `dock-fees`, join it there, and show the short history.
+< On `dock-fees`, which has a new price and sign. `main` has a commit of its own about the pier.
+! exercise=bank-merge-5
+git switch main
+git diff main...dock-fees
+git merge dock-fees
+git log --oneline
+= Merge branch 'dock-fees' :: Both sides had a commit of their own, so Git made one more that joins them.
+? Merge branch 'main' :: You stand on `main` and bring the other branch in.
+? Fast-forward :: That needs a `main` with nothing new on it. And a history lists commits.
+_2 main...dock-fees : dock-fees ; --staged ; dock-fees...main
+_3 merge dock-fees : merge --ff-only dock-fees ; switch dock-fees ; merge main
+~2 git diff main..dock-fees :: :: sign: Two dots mix in the newer pier from `main`. Three show the proposal alone.
+~3 git merge --ff-only dock-fees :: :: logic: Allows only a fast-forward, and `main` has a commit of its own.
+& git merge dock.py
+
+: Go to `main`, move it straight to `bakers`, send and link it, then show the long report.
+< On `bakers`, one commit ahead of `main`. `origin` has the old `main`.
+! exercise=bank-merge-4
+git switch main
+git merge --ff-only bakers
+git push -u origin main
+git status
+= Your branch is up to date with 'origin/main'. :: Line 3 sent the commit, and `-u` told Git what to compare with.
+? Your branch is ahead of 'origin/main' :: That was so between line 2 and line 3.
+? Changes not staged for commit: :: A merge brings commits, and what is in a commit is saved.
+_2 --ff-only bakers : bakers ; --ff-only main ; bakers...main
+_3 -u origin main : origin main ; -u origin bakers ; -u main
+~1 git switch -c main :: :: form: Asks for a new `main`, and there is one.
+~3 git push -u origin bakers :: :: pick: Sends the proposal. The branch to send is `main`.
+& git push -u bakers
+
+: Join `menu-rate` to `main`, send `main`, then show the short list of files.
+< On `menu-rate`. `main` has a commit of its own. `origin` has the old `main`.
+! exercise=bank-merge-6
+git switch main
+git merge menu-rate
+git push origin main
+git status --short
+= Nothing at all. :: The menu came inside a commit, so no edit is waiting.
+? " M menu.md" :: That would be an edit nobody has saved. A merge brings saved work.
+? M  menu.md :: When a merge works, Git makes the commit itself. Nothing stays staged.
+_1 switch main : merge main ; push origin main ; switch menu-rate
+~2 git merge main :: :: swap: You stand on `main` already. The branch to bring in is `menu-rate`.
+~4 git status :: :: form: Gives the long report where the short list was asked for.
+& git switch origin
+
+: Join `detour` to `main` and show the long report.
+< On `main`. `detour` is one commit ahead, with a new `route.py`.
+! exercise=git-merge-1
+git merge detour
+git status
+= nothing to commit, working tree clean :: The new route is in the history of `main` now. No edit is waiting.
+? modified:   route.py :: That would be an edit nobody has saved. This one came in a commit.
+? On branch detour :: A merge does not move you. You are still on `main`.
+_1 merge detour : switch detour ; merge main ; merge route.py
+
+< On `main`, which has a commit about the route. `fare-sync` has a commit about the fare. Neither has the other's.
+! exercise=git-merge-3
+git merge fare-sync
+= Merge made by the 'ort' strategy. :: Two lines of work cannot be one straight line, so Git joins them with a new commit.
+? Fast-forward :: `main` has a commit that `fare-sync` lacks. Moving ahead would lose it.
+? Already up to date. :: `fare-sync` has a commit that `main` lacks.
+
+< On `main`. `detour` is one commit ahead.
+! exercise=git-merge-1
+git merge detour
+git merge detour
+= Already up to date. :: Line 1 brought everything. The second time there is nothing left to bring.
+? Fast-forward :: That was the reply to line 1.
+? fatal: Not possible to fast-forward :: Nobody asked for more than that, and nothing is in the way.

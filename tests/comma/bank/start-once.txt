@@ -1,0 +1,81 @@
+# His job: "Add up every crate on the hook. An empty hook weighs 0."  He wrote total = 0 inside the loop
+# rule: When do I set `total` to 0?
+# why:  Why do I only know the last crate at the end?
++ rule: only once, before you start with the crates
++ rule: before the loop
++ rule: at the very beginning, not in the loop
++ rule: outside the loop, on top of it
++ rule: just one time at the start
++ rule: It belongs in front of the loop, because it should only happen once.
++ rule: not every time only the first time
++ why: because you set it back to 0 for every crate
++ why: the total = 0 is in the loop so it gets reset for each crate
++ why: every new crate wipes out what you had
++ why: Each round you throw away what you counted and start from nothing again.
++ why: cuz ur total goes back to 0 each time
++ why: it resets
++ both: you have to set it to 0 one time before the loop starts. if its inside the loop it resets every round and you only get the last crate
++ both: because its in the loop it gets set to 0 again and again. it should only be done once at the begining
++ both: Zero goes first, then the loop. If you zero it inside, every crate erases the one before it.
++ both: do it once not every time or else you always start from 0 again
++ both: The start value has to be outside the loop so that it keeps what you already added up.
++ both: before the loop!! in the loop it gets deleted every time
++ both: its like a piggy bank, you empty it every time before you put the next coin in. empty it only once at the beginning
+- rule reversed: in the loop, so it happens for every crate
+- why reversed: because you only set it to 0 once
+- both reversed: put it inside the loop so it doesnt forget the crates
+- why reversed: because total keeps everything from before
+- rule not: not at the start
+- why not: because you dont set it back to 0 every time
+- both not: only once at the start, because in the loop it doesnt reset
+- why half: because its in the loop
+- both half: before the loop
+- why half: because only the last one is left
+- rule half: at some point before you print it
+- rule beside: the total is 12 when the crates are 3 7 and 2
+- why beside: because the loop goes through all the crates one by one
+- both fix: move the line up
+- why fix: you have to put total = 0 on the first line
+- both fix: delete the second line and write it at the top
+- why heap: reset again every zero loop total crate forget
+- both heap: loop loop before total zero zero once
+- both copied: The count has to hang there before I start, or it begins again at every bell.
+- rule copied: What is pushed in happens for every bell. What is not, happens once.
+- rule empty: when its the right moment
+- why empty: because you did it wrong
+- both empty: you have to think about where it makes sense
+# ends
+# crane rule: I write `total = 0` …
++ rule@crane: before the loop
++ rule@crane: once at the start
++ rule@crane: outside of the loop
+- rule@crane reversed: for every crate
+- rule@crane empty: with an equals sign
+# crane why: With `total = 0` inside the loop, every new crate …
++ why@crane: deletes the ones before
++ why@crane: makes it lose what it had
+- why@crane reversed: gets added to the others
+- why@crane reversed: keeps the ones before
+# flags rule: `word = ""` has to stand …
++ rule@flags: before the for, only once
++ rule@flags: outside the loop
++ rule@flags: at the very top before it starts
+- rule@flags reversed: under the for so its done every time
+- rule@flags empty: somewhere
+# flags why: If I empty `word` for every flag, the letters I had …
++ why@flags: are gone
++ why@flags: disappear
++ why@flags: are lost again
+- why@flags reversed: stay there
+- why@flags empty: are letters
+# gulls rule: I put `gulls = 0` …
++ rule@gulls: at the beginning, one time
++ rule@gulls: over the loop not in it
+- rule@gulls reversed: in the loop
+- rule@gulls reversed: every time a bird comes
+# gulls why: When `gulls = 0` is in the loop, my count …
++ why@gulls: goes back to 0 with every bird
++ why@gulls: starts over each time
++ why@gulls: gets reset all the time
+- why@gulls reversed: remembers all of them
+- why@gulls empty: is a number

@@ -9,6 +9,8 @@ import { readingTime } from '../say'
 import type { Scene } from '../scene'
 import { toMoments } from '../script'
 import { openFrame } from '../spec'
+import { names, say } from '../tongue'
+import type { Lang } from '../../engine/types'
 
 type Argue = Extract<Opener, { kind: 'argue' }>
 
@@ -16,13 +18,13 @@ type Argue = Extract<Opener, { kind: 'argue' }>
 const TOLD_YOU = ['See? Like always.', 'And there it is. Told you.', 'Another good night. Go on, find a bad one.']
 
 /** `tide = « »` stands above the program. `last(« »)` is asked below it. */
-const asks = (o: Argue): boolean => !/^\s*\w+\s*=[^=]/.test(o.night)
-export const wall = (o: Argue): string => (asks(o) ? `${o.code}\nprint(${o.night})` : `${o.night}\n${o.code}`)
+const asks = (o: Argue): boolean => !names(o.night)
+export const wall = (o: Argue, lang: Lang = 'python'): string => (asks(o) ? `${o.code}\n${say(lang, o.night)}` : `${o.night}\n${o.code}`)
 
 export async function argue(s: Scene, o: Argue): Promise<boolean> {
   const { stage, host, perf, spec } = s
   const e = stage.editor
-  const { code, holes } = openFrame(wall(o))
+  const { code, holes } = openFrame(wall(o, spec.lang))
   stage.code.classList.remove('fixed')
   s.owner(o.claim)
   if (spec.tell[0]) s.glim(spec.tell[0], 'down')
@@ -31,13 +33,13 @@ export async function argue(s: Scene, o: Argue): Promise<boolean> {
     e.write(code, holes)
     const said = await s.until(gap(s))
     const night = o.night.replace(/«[^»]*»/, said)
-    if (!literal(`[${said}]`)) {
+    if (!literal(`[${spec.lang === 'java' ? said.replace(/\btrue\b/g, 'True').replace(/\bfalse\b/g, 'False') : said}]`)) {
       s.glim('I can read numbers there, and words in quotes, and lists of them.', 'down')
       continue
     }
     const wrong = await proves(s, o, night)
-    const program = asks(o) ? `${o.code}\nprint(${night})` : `${night}\n${o.code}`
-    const run = await s.until(host.engine.demo('stdout', program))
+    const program = asks(o) ? `${o.code}\n${say(spec.lang, night)}` : `${night}\n${o.code}`
+    const run = await s.until(s.demo(program))
     e.lock(true)
     stage.owner.hide()
     stage.glim.hide()
@@ -81,10 +83,12 @@ function gap(s: Scene): Promise<string> {
 
 /** Does the claim break on this night? Stopping with an error breaks every promise. */
 async function proves(s: Scene, o: Argue, night: string): Promise<boolean> {
-  const { engine } = s.host
-  const test = `print(bool(${o.holds}))`
-  if (asks(o)) return (await s.until(engine.demo('stdout', `${o.code}\ngot = ${night}\n${test}`))).out.trim() !== 'True'
-  const run = await s.until(engine.demo('stdout', `${night}\n${o.code}`))
+  const java = s.spec.lang === 'java'
+  const test = java ? `System.out.println(${o.holds});` : `print(bool(${o.holds}))`
+  const got = (what: string): string => (java ? `var got = ${what};` : `got = ${what}`)
+  const says = async (code: string): Promise<boolean> => (await s.until(s.demo(code))).out.trim().split('\n').pop()!.toLowerCase() === 'true'
+  if (asks(o)) return !(await says(`${o.code}\n${got(night)}\n${test}`))
+  const run = await s.until(s.demo(`${night}\n${o.code}`))
   if (run.error) return true
-  return (await s.until(engine.demo('stdout', `${night}\ngot = ${JSON.stringify(run.out.trimEnd())}\n${test}`))).out.trim() !== 'True'
+  return !(await says(`${night}\n${got(JSON.stringify(run.out.trimEnd()))}\n${test}`))
 }

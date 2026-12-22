@@ -1,0 +1,81 @@
+# His job: "How many tiles for a floor? I add two spare ones to it."  He wrote print(rows * wide)
+# rule: What does the tiler need me to do with the number?
+# why:  I said 18. Why can't he add his two to it?
++ rule: you have to give it back to him
++ rule: he needs to get the number itself, not just hear it
++ rule: dont just say it, give it to him
++ rule: the tiler has to get the 18 in his hand so he can work with it
++ rule: return it to the guy who called you
++ rule: u gotta give him the answer back so he can do math with it
++ rule: it should come back to him
++ why: because print only shows it on the screen
++ why: Print just displays the number for people to read. The program itself gets nothing back, so there is nothing to add two to.
++ why: he gets None because you only showed it
++ why: it just goes to the screen, the function doesnt give anything back
++ why: the 18 is only on the screen, he cant use it
++ why: showing somthing is not the same as giving it to someone
++ both: you need to hand it back, print only shows it on the screen
++ both: its like if you ask me what time it is and i write it on the wall behind you. you need to give it to him directly
++ both: give him the number back. if you only print it he gets None and None + 2 doesnt work
++ both: because you only printed it he got nothing. you have to send the number back to him
++ both: He can only add to something he was given. You showed it, so give it back instead.
++ both: if it prints then the number is on the screen but not in the program, so hand it back to the one who asked
++ both: dont show it, hand it over. if u only show it theres nothing he can add to
+- rule reversed: just show it to him, he doesnt need it back
+- why reversed: because print gives it to him but doesnt show it
+- why reversed: because return only shows it on the screen
+- both reversed: show it on the screen, then he has it and can add to it
+- rule not: you dont have to give it back
+- why not: because print doesnt only show it, it gives it back too
+- both not: dont give it back to him, print only shows it on the screen
+- why half: the function gives None
+- both half: you have to give it back to him
+- why half: because None plus 2 is not possible
+- rule half: he needs the number
+- why beside: because 3 times 6 is 18
+- rule beside: 18 is the right number
+- rule fix: use return
+- both fix: write return instead of print
+- why fix: because you wrote print and not return
+- why heap: print screen only nothing back gives
+- both heap: hand number number back tiler tiler return
+- rule copied: How many tiles for a floor? I add two spare ones to it.
+- why copied: A price on the sign is for eyes. A price that is returned can be added, compared and sent on.
+- rule empty: do it properly
+- why empty: because python cant do that
+- both empty: you just have to do it the way functions do it
+# ends
+# tiles rule: When the tiler asks me for a number, I have to …
++ rule@tiles: give it back to him
++ rule@tiles: hand it over
++ rule@tiles: return it so he can use it
+- rule@tiles reversed: show it on the wall
+- rule@tiles empty: be fast
+# tiles why: If I only print the number, the tiler …
++ why@tiles: doesnt have it
++ why@tiles: gets nothing
+- why@tiles reversed: has it and can use it
+- why@tiles reversed: gets the number
+# label rule: The porter wants to work with my label, so I must …
++ rule@label: hand it to him
++ rule@label: give it back
++ rule@label: let him have it
+- rule@label reversed: just show it
+- rule@label empty: write nicely
+# label why: A printed label is on the wall, but the porter …
++ why@label: doesnt have it
++ why@label: got nothing
++ why@label: cant use it
+- why@label reversed: has it now
+- why@label empty: likes labels
+# bigger rule: The crane asked me for the bigger one, so I …
++ rule@bigger: hand it to the crane
++ rule@bigger: return it to the crane
+- rule@bigger reversed: write it on the screen
+- rule@bigger reversed: only say it
+# bigger why: When I print the bigger one, the crane gets …
++ why@bigger: None
++ why@bigger: nothing back
++ why@bigger: nothing it could use
+- why@bigger reversed: the number
+- why@bigger empty: heavy

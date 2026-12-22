@@ -1,0 +1,81 @@
+# His job: "How many strokes until I am home? Each one brings me 2 closer."  He forgot far = far - 2 in the loop
+# rule: What has to happen in every round?
+# why:  Why do I row for ever?
++ rule: far has to get smaller
++ rule: it has to go down by 2 every time
++ rule: you need to change far
++ rule: every stroke you have to get closer, so far goes down
++ rule: take 2 away from far each time you row
++ rule: u have to make far less
++ rule: far needs to go down or it never ends
++ why: bc far never gets to 0
++ why: you never change far, so far > 0 is always true
++ why: cause the number in the while never changes
++ why: The condition never becomes false because nothing inside the loop changes far.
++ why: it checks if far is more than 0 and its always 6 so it keeps going
++ why: you row but the distance doesnt go down
++ both: far is 6 and stays 6 so the loop thinks your not home yet. you have to count it down
++ both: every round far has to go down by 2 or else the while is always true
++ both: its infinite because far never changes. subtract 2 every stroke
++ both: You need to lower far in every round, because the loop only ends when far > 0 is false.
++ both: the loop asks is far more than 0. u never change it so its always yes. far needs to get less each time
++ both: make far go down, it only stops when far hits 0
++ both: you gotta update far. without that it stays over 0 and you row till you die lol
+- rule reversed: far has to stay the same
+- why reversed: because far gets smaller every time
+- both reversed: you have to add 2 to far, then it gets to 0
+- why reversed: because far > 0 is false
+- rule not: far doesnt have to change
+- why not: because far doesnt always stay the same
+- both not: take 2 off far, then its always true
+- why half: because it never stops
+- both half: far has to go down
+- rule half: something has to change
+- why half: because you are not home yet
+- rule beside: you count the strokes
+- why beside: because you print the strokes at the end
+- both fix: add far = far - 2
+- why fix: you forgot a line
+- both fix: write far -= 2 in the loop
+- why heap: while true far zero never change always
+- both heap: far far down loop loop zero round
+- rule copied: How many strokes until I am home? Each one brings me 2 closer.
+- why copied: If it is True I do the lines pushed to the right, then climb back up and read the question again.
+- rule empty: what it says in the loop
+- why empty: because you did something wrong
+- both empty: the loop has to work right
+# ends
+# boat rule: After every stroke, `far` has to …
++ rule@boat: get smaller
++ rule@boat: go down by 2
++ rule@boat: shrink
+- rule@boat reversed: get bigger
+- rule@boat empty: be a number
+# boat why: If `far` never changes, then `far > 0` is …
++ why@boat: true forever
++ why@boat: never false
+- why@boat reversed: false
+- why@boat reversed: not true anymore
+# tub rule: Every time I pour in a bucket, `water` has to …
++ rule@tub: go up
++ rule@tub: get more
++ rule@tub: go up by 3
+- rule@tub reversed: go down
+- rule@tub empty: be wet
+# tub why: If `water` stays 0, then `water < size` is …
++ why@tub: always true
++ why@tub: true every time
++ why@tub: yes forever
+- why@tub reversed: false
+- why@tub empty: water
+# countdown rule: After I say the number, `n` has to …
++ rule@countdown: be one less
++ rule@countdown: lose 1
+- rule@countdown reversed: go up
+- rule@countdown reversed: stay like it is
+# countdown why: If `n` stays 3, the loop …
++ why@countdown: goes on forever
++ why@countdown: never ends
++ why@countdown: keeps saying 3 for ever
+- why@countdown reversed: ends after 3 times
+- why@countdown empty: is a loop

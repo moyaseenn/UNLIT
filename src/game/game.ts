@@ -1,21 +1,42 @@
 /** The whole game, held together: one loop, one street, one stage, and whatever scene is on. */
 import { sound } from '../audio'
 import type { Keys } from '../move/body'
+import { assetBytes, forgetAsset } from '../platform/assets'
 import { Glyphs } from '../render/glyphs'
 import { Pace } from '../render/pace'
+import { road } from '../content/path'
+import type { IslandId } from '../content/town'
+import { places } from '../content/town/all'
+import { openKeeper, type Keeper } from '../play/save'
 import { Stage } from '../stage/stage'
 import { loadFronts } from '../world/fronts'
-import { islands } from '../world/islands'
-import { H, PLUG, STAND } from '../world/lot'
+import { ISLANDS, islands } from '../world/islands'
+import { DOOR, H, PLUG, STAND, type Climb } from '../world/lot'
+import type { V3 } from '../world/pen'
 import { World } from '../world/world'
 import { Scratch, type Book } from './book'
-import { coldOpen } from './cold-open'
+import { coldOpen, firstName } from './cold-open'
 import { enter, nextClimb } from './door'
+import { front } from './front'
 import { hear } from './hear'
 import { Hints } from './hint'
 import { Input } from './input'
+import { Kept } from './kept'
 
 const params = new URLSearchParams(location.search)
+
+/** Something in the street that Enter works on, besides the doors: a ferry, a gate. */
+export interface Spot {
+  id: string
+  /** is the player close enough? */
+  near(): boolean
+  /** where the key hangs */
+  at(): V3 | null
+  label: string
+  go(): void
+}
+/** What other files put into a street once it is there: the ferry, the gates. They may be missing. */
+const extras = import.meta.glob<Record<string, unknown>>(['./ferry.ts', './gate.ts'], { eager: true })
 
 export class Game {
   readonly world: World
@@ -23,6 +44,7 @@ export class Game {
   readonly input: Input
   readonly hints: Hints
   book: Book = new Scratch()
+  keeper: Keeper | null = null
   clock = 0
   /** a program is open */
   busy = false
@@ -35,11 +57,17 @@ export class Game {
   private frames = 0
   /** the last door that was left, which doesn't open again until you step away */
   private shut = -1
+  private spots = new Map<string, Spot>()
+  /** places that got their people and their old answers already */
+  private woken = new Set<number>()
+  private here = -1
+  private dark = document.createElement('div')
 
   constructor(view: HTMLCanvasElement) {
     this.world = new World(view)
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
     this.hints = new Hints(document.body, p => this.world.project(p))
+    this.dark.className = 'veil'; this.dark.style.opacity = '0'; document.body.append(this.dark)
     this.input = new Input(view)
     const sharp = devicePixelRatio > 1.4 ? 3 : 5
     this.world.ink.setLevel(sharp); this.pace = new Pace(this.world.ink, sharp)
@@ -48,26 +76,92 @@ export class Game {
     this.input.me = () => { const b = this.world.kid.group.position; return this.world.project([b.x, b.y + 0.9, b.z]) }
     this.input.onTouch = () => sound.unlock()
     this.input.onKey = code => this.key(code)
+    // Before the keeper listens to the same two, so that the last steps are in what it writes down.
+    addEventListener('pagehide', () => this.note()); document.addEventListener('visibilitychange', () => document.hidden && this.note())
   }
 
   async start(): Promise<void> {
-    const w = this.world
-    await Promise.all([Glyphs.ready(), loadFronts(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')])
-    w.open(islands.saltwick())
-    w.put(w.lot(0).s - 4.4)
-    for (let i = 0; i < 4; i++) w.raiseLot(i)
+    const at = params.get('at')
+    const [keeper] = await Promise.all([openKeeper(), Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')])
+    this.keeper = keeper
+    if (at === null || params.has('save')) this.book = new Kept(keeper)
+    const last = this.book.stand()
+    if (at !== null) this.skipTo(at)
+    else if (last && this.book.seen('opening') && ISLANDS.includes(last.island)) this.sail(last.island, last.lot, last.x, last.y)
+    else { this.sail('saltwick'); this.world.put(this.world.lot(0).s - 4.4) }
     if (params.has('film')) Object.assign(window, { tick: (dt: number) => this.step(dt) }); else this.run()
     void import('../engine/python').then(m => m.python.warm())
-    if (params.has('at')) this.skipTo(params.get('at')!)
-    else await coldOpen(this)
+    if (at === null) {
+      if (!params.has('go')) await front(this)
+      if (!this.book.seen('opening')) { await coldOpen(this); this.book.see('opening') }
+      if (!this.book.seen('name')) void firstName(this).then(() => this.book.see('name'))
+    }
     this.scene = false; this.mood()
+  }
+  /** The painted look (docs/PAINT.md). It has to be there before a street is opened, because it decides how the houses are built. Without its picture the town still stands, only plain. ?plain leaves it off, to compare. */
+  private async paint(): Promise<void> {
+    if (params.has('plain')) return
+    try { await this.world.usePaint(new Blob([await assetBytes('paint/strips.webp')])); forgetAsset('paint/strips.webp') } catch (e) { console.warn('no paint today:', e) }
   }
   /** For testing: start at a building, with the ones before it alight. */
   private skipTo(id: string): void {
-    const w = this.world, to = w.island.lots.findIndex(l => l.id === id)
+    const w = this.world
+    this.sail(road.find(r => r.lessons.includes(id))?.island ?? 'saltwick')
+    const to = Math.max(0, w.island.lots.findIndex(l => l.id === id))
     w.island.lots.forEach((l, i) => { if (i < to || l.kind === 'set') w.light(i, 5, false) })
     w.put(w.lot(to).s - 6.5); for (let i = to - 2; i < to + 3; i++) w.raiseLot(i)
   }
+
+  // ---------------------------------------------------------------- where everybody is
+  /** Go to an island, as it was left, and stand somewhere on it. x and y in the metres of that place. */
+  sail(id: IslandId, lot?: string, x?: number, y = 0): void {
+    const w = this.world
+    this.spots.clear(); this.woken.clear(); this.hints.clear(); this.here = -1; this.shut = -1
+    w.open(islands[id]())
+    const { lots } = w.island
+    for (let i = 0; i < lots.length; i++) { const n = this.stands(i); if (n) w.light(i, n, false) }
+    const to = lots.findIndex(l => l.id === lot), l = w.lot(Math.max(0, to))
+    for (let i = to - 1; i < Math.max(0, to) + 3; i++) w.raiseLot(i)
+    this.wake()
+    const s = l.s + (x ?? -4.4), ground = w.island.strip.ground(s)
+    w.put(s, Math.max(ground, l.y + y))
+    for (const m of Object.values(extras)) for (const make of ['harbor', 'gates']) if (typeof m[make] === 'function') (m[make] as (g: Game) => void)(this)
+    if (this.book.seen('opening')) this.note()
+    this.mood()
+  }
+  /** How far a place is alight: a house as far as its programs run, a gate once its moth is gone, and a resting place along with its neighbour's beacon. */
+  private stands(i: number): number {
+    const { lots } = this.world.island, l = lots[i]!, full = (j: number): boolean => lots[j]?.kind === 'house' && this.book.level(lots[j]!.id) >= 5
+    if (l.kind === 'house') return this.book.level(l.id)
+    if (l.kind === 'gate') return this.book.beaten(l.id) ? 5 : 0
+    if (l.kind === 'rest') return full(i - 1) || full(i + 1) ? 5 : 0
+    return l.id !== 'pier-5' && full(lots.findIndex(q => q.kind === 'house')) ? 5 : 0
+  }
+  /** Resting places and such that a beacon at this house brings along. */
+  along(i: number): number[] { return this.world.island.lots.flatMap((l, j) => (l.kind !== 'house' && l.kind !== 'gate' && !this.world.level(j) && this.stands(j) && j !== i ? [j] : [])) }
+  /** Places that were just built get their answers back on the wall. Nobody waits at a door that has no program behind it yet. */
+  private wake(): void {
+    const w = this.world
+    w.places.forEach((p, i) => {
+      if (!p || this.woken.has(i)) return
+      this.woken.add(i)
+      const q = w.island.lots[i]!
+      if (q.kind !== 'house') return
+      if (!places.has(q.id) && p.owner) { w.goodbye(p.owner); p.owner = null }
+      this.book.answers(q.id).forEach((a, n) => { if (a && this.book.level(q.id) > n) w.answer(i, n as Climb).keep(a) })
+    })
+    w.settle()
+  }
+  /** Remember where the player stands. */
+  private note(): void {
+    const w = this.world; if (!w.island || !this.book.seen('opening')) return
+    const b = w.body, l = w.island.strip.lotAt(b.x)
+    this.book.rest({ island: w.island.id, lot: w.island.lots[l.i]!.id, x: Math.round((b.x - l.s) * 100) / 100, y: Math.max(0, Math.round((b.y - l.y) * 100) / 100) })
+  }
+  /** Something else in the street to press Enter at. */
+  spot(s: Spot): () => void { this.spots.set(s.id, s); return () => { this.spots.delete(s.id); this.hints.hide(`spot ${s.id}`) } }
+  /** 1 is dark, 0 is the street. */
+  async veil(to: number, seconds = 0.5): Promise<void> { this.dark.style.transitionDuration = `${seconds}s`; this.dark.style.opacity = String(to); await this.wait(seconds) }
 
   // ---------------------------------------------------------------- the loop
   private run(): void {
@@ -83,7 +177,9 @@ export class Game {
     this.clock += dt; this.frames++
     const w = this.world
     hear(w.update(dt, this.input.read(this.push ?? (this.busy ? {} : undefined))))
-    if (this.frames % 3 === 0) w.buildSome(w.body.x)
+    if (this.frames % 3 === 0 && w.buildSome(w.body.x)) this.wake()
+    const at = w.island.strip.lotAt(w.body.x).i
+    if (at !== this.here && w.body.on) { this.here = at; this.note() }
     for (const job of [...this.jobs]) job(dt)
     if (!this.scene && !this.busy) this.doors()
     this.hints.update()
@@ -110,30 +206,38 @@ export class Game {
   mood(): void { sound.music('street', { island: this.world.island.id, lit: this.lit(), voices: this.voices() }) }
 
   /** The socket the player stands at, if there is one. */
-  private at(): { i: number; climb: 0 | 1 | 2 | 3 } | null {
+  private at(): { i: number; climb: Climb } | null {
     const w = this.world, b = w.body, l = w.island.strip.lotAt(b.x), plan = w.island.lots[l.i]!
-    if (plan.kind !== 'house' || !w.places[l.i]) return null
+    if (plan.kind !== 'house' || !w.places[l.i] || !places.has(plan.id)) return null
     const climb = nextClimb(this.book.level(plan.id)); if (climb === null) return null
     const x = l.s + STAND[climb].x * plan.flip, y = l.y + climb * H
     return Math.abs(b.x - x) < 1.5 && Math.abs(b.y - y) < 0.7 && !!b.on ? { i: l.i, climb } : null
   }
   private doors(): void {
     const w = this.world, here = this.at()
+    for (const s of this.spots.values()) if (!here && s.near()) this.hints.show(`spot ${s.id}`, () => s.at(), ['Enter'], s.label); else this.hints.hide(`spot ${s.id}`)
+    this.closed()
     if (!here) { this.hints.hide('door'); this.shut = -1; return }
     const l = w.lot(here.i), f = w.island.lots[here.i]!.flip, p = PLUG[here.climb]
     this.hints.show('door', () => w.out(l, p.x * f, p.y + 2.05, 1), ['Enter'])
     // the very first door opens by itself: nobody knows about doors yet
     if (this.shut !== here.i && !this.book.seen('door')) void this.open(here.i, here.climb)
   }
-  async open(i: number, climb: 0 | 1 | 2 | 3): Promise<void> {
+  /** A door without a program behind it says so. */
+  private closed(): void {
+    const w = this.world, l = w.island.strip.lotAt(w.body.x), q = w.island.lots[l.i]!
+    if (q.kind === 'house' && !places.has(q.id) && Math.abs(w.body.x - l.s) < 6) this.hints.show('closed', () => w.out(l, DOOR * q.flip, 1.7, 1), [], 'Back soon.'); else this.hints.hide('closed')
+  }
+  async open(i: number, climb: Climb): Promise<void> {
     if (this.busy) return
-    this.book.see('door')
+    this.book.see('door'); this.note()
     const how = await enter(this, i, climb)
     if (how === 'left') this.shut = i
+    this.note()
   }
   private key(code: string): void {
     if (this.scene || this.busy) return
-    if (code === 'Enter' || code === 'KeyE') { const here = this.at(); if (here) void this.open(here.i, here.climb) }
+    if (code === 'Enter' || code === 'KeyE') { const here = this.at(); if (here) void this.open(here.i, here.climb); else [...this.spots.values()].find(s => s.near())?.go() }
     if (code === 'KeyF') { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => undefined) }
   }
 }

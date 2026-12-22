@@ -1,0 +1,187 @@
+@@ git-stage
+
+: Stage `route.py` and `guide.md`. Show the long report, then every staged line.
+< `route.py`, `guide.md` and `fare.py` are edited. `notes.txt` is new. Nothing is staged.
+! exercise=git-stage-4
+git add route.py
+git add guide.md
+git status
+git diff --staged
+_1 add route.py : route.py ; diff route.py ; add fare.py
+_4 --staged : --short ; -- staged ; -- fare.py
+~2 git add fare.py :: :: pick: Stages the price. The guide is what was asked for.
+~4 git diff :: :: form: Shows the edits that are left over. The staged ones need `--staged`.
+& git add notes.txt
+
+: Stage the rent code and its test. Show the short list, then what is still waiting.
+< `rates.md` is staged. `rent.py`, `test_rent.py` and `dock.py` have edits that are not.
+! exercise=bank-stage-7
+git add rent.py
+git add test_rent.py
+git status --short
+git diff
+= +pier = "South" :: Only `dock.py` was never added, so its line is the one still waiting.
+? +    return hours * 8 :: That edit went into the staging area in line 1.
+? +An hour costs 8 coins. :: `rates.md` was staged before you came.
+_2 test_rent.py : dock.py ; rates.md ; test
+_3 --short : --staged ; short ; -m
+~1 git diff rent.py :: :: pick: Looks at the edit and stages nothing.
+~2 git add dock.py :: :: pick: Stages the pier and leaves the test behind.
+
+: Stage the menu and the test only. Show the long report and the staged lines.
+< In `bread.py` the price 3 is staged and a newer 4 is waiting. `menu.md` and `test_bread.py` wait too.
+! exercise=bank-stage-8
+git add menu.md
+git add test_bread.py
+git status
+git diff --staged
+_2 add test_bread.py : add bread.py ; status test_bread.py ; add oven.py
+~1 git add bread.py :: :: pick: Stages the price 4 over the price 3, and that one was to be left alone.
+~3 git status --short :: :: form: Gives the short list where the long report was asked for.
+& git add orders.txt
+
+: Open a repository on `loaves`. Stage the bread code and its test. Show the short list.
+< `bread.py`, `test_bread.py`, `oven.py` and `menu.md` in a folder. No repository yet.
+! exercise=bank-stage-6
+git init -b loaves
+git add bread.py
+git add test_bread.py
+git status --short
+= A  test_bread.py :: The file is staged, and no commit has it yet. That is an A, for added.
+? M  test_bread.py :: M is for a file that an older commit has. There is no commit here.
+? ?? test_bread.py :: It had question marks until line 3 staged it.
+_1 -b loaves : loaves ; -m loaves ; -b main
+~1 git init :: :: form: Leaves the name out, so the branch is called `main`.
+~2 git add oven.py :: :: pick: Stages the oven. The bread code stays behind.
+& git add bread
+
+: Stage the test only. Show the staged lines, then the ones that still wait.
+< In `rent.py` the rate 8 is staged and a newer 9 is waiting. `test_rent.py` has a waiting edit.
+! exercise=bank-stage-3
+git add test_rent.py
+git diff --staged
+git diff
+= -    return hours * 8\n+    return hours * 9 :: The staged text says 8, so only the step from 8 to 9 is waiting.
+? -    return hours * 7\n+    return hours * 9 :: The 7 is in the last commit. Plain `git diff` starts from the staged text.
+? Nothing at all. :: `rent.py` was edited again after it was staged. That edit waits.
+_1 add : diff ; status ; commit
+_2 --staged : -- test_rent.py ; -- staged ; --short
+~1 git add rent.py test_rent.py :: :: pick: Takes the rate 9 along, and that edit was to stay out.
+& git add rent.py
+
+: Stage `rent.py` and `rates.md` with one line. Then show the short list.
+< `rent.py`, `rates.md` and `dock.py` are edited. `crew.txt` is new. Nothing is staged.
+! exercise=bank-stage-1
+git add rent.py rates.md
+git status --short
+= " M dock.py" :: Its edit is still waiting, so the M stands in the second column.
+? M  dock.py :: Nobody added `dock.py`. A staged file has its M in the first column.
+? A  dock.py :: A is for files Git has never saved. It knows `dock.py`.
+_1 rent.py rates.md : rent.py ; rates.md ; rent.py dock.py ; rent.py,rates.md
+~1 git add rent.py dock.py :: :: pick: Takes the pier instead of the rates.
+
+< `poster.md` and `copies.py` have edits. Nothing is staged.
+! exercise=git-stage-6
+git add poster.md
+= Nothing at all. :: Git says something when it has something to say. A quiet `git add` has worked.
+? 1 file staged. :: Git keeps no such count. Ask `git status` to see what is staged.
+? modified: poster.md :: Those words come from `git status`. This line only stages the file.
+
+< `test_copies.py` and `poster.md` have edits. `draft.txt` is new. Nothing is staged.
+! exercise=git-stage-10
+git add draft.txt
+git status --short
+= A  draft.txt :: Now the new file will be in the next commit. A is for added.
+? ?? draft.txt :: Question marks are for files nobody has added.
+? M  draft.txt :: M is a change to a file Git already has. This one is new to it.
+
+@@ git-commit
+
+: Stage the test. Look at all staged lines, save them with a message, show the long report.
+< `fare.py` is staged. `test_fare.py` and `guide.md` have edits that are not. `notes.txt` is new.
+! exercise=git-commit-4
+git add test_fare.py
+git diff --staged
+git commit -m "Fare is 4"
+git status
+= modified:   guide.md :: The guide was never staged, so the commit left it and it still waits.
+? modified:   fare.py :: It is in the commit now, so there is no change left to report.
+? nothing to commit, working tree clean :: `guide.md` still has an edit, and `notes.txt` is still new.
+_1 test_fare.py : guide.md ; fare.py ; notes.txt
+_3 commit -m : commit ; save -m ; add -m
+~1 git add guide.md :: :: pick: Saves the guide with the price, and the test is left behind.
+~2 git diff :: :: form: Shows what will not be saved. The staged lines need `--staged`.
+& git commit "Fare is 4"
+
+: Open a repository on `starter`. Save the oven and the menu with a message. Show the short history.
+< `oven.py`, `menu.md`, `bread.py` and `test_bread.py` in a folder. No repository yet.
+! exercise=bank-commit-2
+git init -b starter
+git add oven.py menu.md
+git commit -m "Opening day"
+git log --oneline
+_2 add oven.py menu.md : add oven.py ; status ; add bread.py
+_4 log --oneline : log --short ; oneline ; status
+~3 git commit "Opening day" :: :: form: Without `-m` the words are taken for the name of a file.
+~4 git log --online :: :: pick: The flag is `--oneline`, one line for each commit.
+& git commit -m Opening day
+
+: Stage the test only. Look at all staged lines, save them, then show the short history.
+< In `bread.py` the price 3 is staged and a newer 4 is waiting. `test_bread.py` has a waiting edit.
+! exercise=bank-commit-4
+git add test_bread.py
+git diff --staged
+git commit -m "Bread costs 3"
+git log --oneline
+= Bread costs 3 :: The newest commit is on top, and it carries your message.
+? Bread costs 4 :: The message is what you typed. Git does not make one up from the edits.
+? bread.py :: The short history has messages. Names of files are not in it.
+_1 git add test_bread.py : git add bread.py ; git status ; git diff test_bread.py
+~1 git add bread.py test_bread.py :: :: pick: Takes the price 4 along, and that one was to wait.
+~3 git commit -m "Bread costs 3 :: :: quote: The message starts with a quote mark and never ends.
+& git add -m "Bread costs 3"
+
+: Open a repository on `wharf`. Stage `rates.md`, look at it, save it. Show the short list of files.
+< `dock.py`, `rates.md`, `rent.py` and `test_rent.py` in a folder. No repository yet.
+! exercise=bank-commit-8
+git init -b wharf
+git add rates.md
+git diff --staged
+git commit -m "Post rates"
+git status --short
+= ?? rent.py :: Only `rates.md` is in the commit. Git has still never saved this one.
+? A  rates.md :: It was staged, and then the commit took it. A saved file is not in the list.
+? " M rent.py" :: M is for a file Git has saved before. This one is new to it.
+_2 add rates.md : add ; commit rates.md ; add rent.py
+_4 -m "Post rates" : "Post rates" ; -m ; --staged
+~3 git diff :: :: form: Has nothing to show for a file that is staged. It needs `--staged`.
+~5 git status :: :: form: Gives the long report where the short list was asked for.
+& git add wharf
+
+: Save the staged price and test with a message.
+< `fare.py` and `test_fare.py` are staged. `guide.md` has an edit that is not.
+! exercise=git-commit-1
+git commit -m "Save fare"
+= 2 files changed, 2 insertions(+), 2 deletions(-) :: Two files were staged, and each has one new line in place of an old one.
+? 3 files changed, 3 insertions(+), 3 deletions(-) :: The guide was not staged, so the commit does not take it.
+? 1 file changed, 1 insertion(+), 1 deletion(-) :: Both the price and its test were staged.
+_1 commit -m : commit ; add ; -m
+~1 git commit -m Save fare :: :: quote: Without quote marks only `Save` is the message, and `fare` is taken for a file.
+
+< `guide.md` and `route.py` have edits. Nothing is staged.
+! exercise=git-commit-2
+git commit -m "Guide and route"
+= no changes added to commit :: A commit saves what is staged, whatever the message says. Nothing is staged.
+? 2 files changed, 2 insertions(+), 2 deletions(-) :: Both files are edited, but neither was added first.
+? nothing to commit, working tree clean :: The folder is not clean. Two edits are waiting to be added.
+
+< `copies.py` and `paper.py` have edits. Nothing is staged. The history has one commit, `Open print shop`.
+! exercise=git-commit-7
+git add copies.py
+git commit -m "New price"
+git add paper.py
+git commit -m "New paper"
+git log --oneline
+= New paper\nNew price\nOpen print shop :: The newest commit stands on top, and every older one is below it.
+? Open print shop\nNew price\nNew paper :: The history reads from now back to the start, not the other way.
+? New paper\nOpen print shop :: Each commit added one to the history. The second did not replace the first.

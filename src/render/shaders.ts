@@ -2,6 +2,8 @@
 // pen needs to know (which way a surface faces, which object it is, how far away). The second
 // inks the picture: contours, creases, a bone-white moon edge in the dark, dark ink in the light.
 
+import { WIND } from '../physics/wind'
+
 export const ZONES = 64
 export const LAMPS = 16
 
@@ -38,7 +40,9 @@ uniform vec3 uDynPos;
 #endif
 out vec3 vW; out vec3 vN; out vec2 vUV; out vec3 vS; out float vDepth;
 flat out vec4 vA; flat out vec4 vB; flat out vec4 vZone; flat out vec4 vPar; flat out int vZi;
+uniform float uSide;
 ${PAST}
+${WIND}
 void main() {
   vA = aA; vB = aB; vUV = aUV; vS = aS;
   int zi = int(aA.y + .5);
@@ -66,21 +70,16 @@ void main() {
     p.y += on * min(1., span.w) * max(aS.y, 0.) * (1. - k) * (1. - k) * sin(k * 11.) * .075;
     // cloth and leaves: almost still in the dark, alive in the light
     float sw = aB.y / 255.;
-    if (sw > 0.) {
-      float ph = dot(p.xz, vec2(.7, .9));
-      vec2 o = normalize(p.xz + 1e-4);
-      float w = sin(uTime * 1.7 + ph) * .6 + sin(uTime * 2.9 + ph * 1.7) * .4;
-      p.xz += (o * w * .16 + vec2(-o.y, o.x) * sin(uTime * 1.3 + ph) * .07) * sw * mix(.22, 1., on);
-    }
-    if (aB.z > .5 && aB.z < 1.5) { // smoke: flat discs that face the reader, close enough to read as one plume
-      float life = fract(uTime * .085 + aUV.y);
+    if (sw > 0.) p += windPush(p, sw, mix(.4, 1., smoothstep(0., 14., past)));
+    if (aB.z > .5 && aB.z < 1.5) { // smoke: puffs that face the reader. They go with the wind at an even pace, climb fast at first and slower later, grow, and tear up (src/physics/wind.ts)
+      float life = fract(uTime * .11 + aUV.y), age = life * 9., odd = fract(aUV.y * 5.71 + position.z * .37), odd2 = fract(odd * 7.3);
       vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), bk = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
-      float odd = fract(aUV.y * 5.71 + position.z * .37);
-      float r = aUV.x * (.17 + (.50 + .74 * odd) * pow(life, .8)) * smoothstep(0., .04, life) * (1. - smoothstep(.55, 1., life));
-      if (life > .5 && r < .24 * aUV.x) r = 0.; // no soap bubbles at the end
-      float bend = life * life * 4.6 + sin(life * 7. + position.x) * .24 * life + (fract(odd * 7.3) - .5) * 1.3 * life * (1. - .4 * life);
-      p = position + vec3(0., 1., 0.) * (life * 4.4 * aUV.x + normal.y * r) + rt * (bend * aUV.x + normal.x * r) + bk * (1. - life) * .1;
-      vUV = normal.xy; vS = vec3(-999., fract(odd * 3.7), 0.); n = bk;
+      float up = 1.15 * (pow(age + .4, .667) - .543), sp = windPlace(position.xz), side = .66 * age * (.5 + .5 * windGust(sp, uTime - .5 * age));
+      float r = (.17 + (.15 + .1 * odd) * up) * smoothstep(0., .05, life) * (1. - .35 * smoothstep(.6, 1., life));
+      vec2 ww = windWay(position.xz); vec2 wo = vec2(-ww.y, ww.x);
+      side += .13 * sqrt(age) * sin(age * 1.5 - uTime * 1.1 + position.x) + (odd2 - .5) * .24 * up;
+      p = position + (vec3(ww.x, 0., ww.y) * side + vec3(wo.x, 0., wo.y) * (odd - .5) * .2 * up + vec3(0., up + (odd - .5) * .16 * up, 0.) + (rt * normal.x + vec3(0., 1., 0.) * normal.y) * r) * aUV.x + bk * (1. - life) * .1;
+      vUV = normal.xy; vS = vec3(-999., fract(odd * 3.7), life); n = bk;
       past = pastOf(vZone, span, position);
     }
     if (aB.z > 3.5) past = 1.; // it carries its own light
@@ -103,12 +102,13 @@ uniform vec4 uShWin;   // s0, 1/width, v0, 1/height
 uniform vec3 uShDir;   // slide along the street and down the wall per metre of depth, on or off
 uniform vec4 uLamp[${LAMPS}]; uniform int uLampN;
 uniform vec4 uLantern; // the lamplighter's own light: place and reach
-uniform float uTime, uBoil, uFar, uNear, uAfar, uSide; uniform vec4 uHaze;
+uniform float uTime, uBoil, uFar, uNear, uAfar, uSide, uDusk, uTown; uniform vec4 uHaze;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 
 float edge(float e, float x) { float w = fwidth(x) * .75 + 1e-5; return smoothstep(e - w, e + w, x); }
 vec3 pal(float m, int row) { return texelFetch(tPal, ivec2(int(m + .5), row), 0).rgb; }
 float noise(vec2 p) { return texture(tNoise, p).r; }
+float sat1(float x) { return clamp(x, 0., 1.); }
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 // a pen line of width w around f == 0, thinning out instead of turning to mush far away
 float pen(float f, float w) {
@@ -203,6 +203,7 @@ void main() {
   else if (pat == 14) ink = 1.;
   else if (pat == 17) { // a drawn cloud: a sliver of shade, and here and there a curl
     float r = length(vUV), a = atan(vUV.y, vUV.x);
+    float thin = smoothstep(.3, 1., vS.z); if (thin > 0. && r + (noise(vUV * .17 + vS.yy * 5.3) - .5) * 1.5 * thin > 1.04 - .72 * thin) discard; // old smoke tears from its edge
     alt = step(.93, length(vUV - vec2(-.17, .20)));
     ink = pen(r - .84, .035) * step(vS.y, .62) * step(abs(a + .75 + vS.y * 2.2), .85 + .5 * vS.y) * step(.12, r);
   }
@@ -321,6 +322,14 @@ void main() {
   c = mix(c, vec3(1., .97, .86), fresh * (1. - edge(.62, past)));
   c = mix(c, a5, fresh * edge(1.5, past) * (1. - edge(4.2, past)) * .75);
   float L = max(lit, lan);
+  // in the painted town (paint/light.ts) it is evening: whatever still has the old flat colours stands in the same light as the painted things round it, the lamps nearby and the blue in between
+  if (uDusk > .5 && vDepth < 300. && !self && uAfar < .5 && vB.z < 2.5 && emit < .5 && L > 0. && !(own && vB.z > .5 && vB.z < 1.5 && lit < .5)) {
+    float sum = 0.; vec3 to = vec3(0., .01, 0.); if (lit > 0.) for (int i = 0; i < uLampN; i++) { vec3 d = uLamp[i].xyz - vW; float r = dot(d, d), w = uLamp[i].w * uLamp[i].w, e = 1. - r / (w * 3.6); if (e < 0.) continue; float f = e * e / (1. + r / (w * .145)); sum += f; to += d * f / sqrt(r + .01); }
+    float h = 1. - dl / max(.01, uLantern.w), hand = lit * step(0., h) * 1.45 * h * h * (3. - 2. * h) / (1. + dl * dl * .16) + lan * (1. - lit) * 1.1, amt = lit * (uTown + 1.25 * (1. - exp2(-1.5 * sum))) + hand; to += tl * hand / max(dl, .1);
+    float side = own ? edge(-.12, dot(N, normalize(to))) : max(.35, sat1(dot(N, normalize(to)) * .8 + .3));
+    vec3 lamp = mix(vec3(1.02, .78, .52), vec3(1.), smoothstep(.10, .85, amt)) * min(amt, 1.) * mix(own ? .42 : .3, 1., side) + vec3(.075, .080, .140) * (.7 + .3 * N.y);
+    c = pow(pow(mix(own ? a4 : c, a4, own ? 0. : .5), vec3(2.2)) * lamp * 1.02, vec3(.4545));
+  }
 
   // distance, in steps, like layers of cut paper
   float cls = floor(vPar.x * 255. + .5);
@@ -345,28 +354,13 @@ void main() {
   if (par.z > .25 || aS.x < -900.) gl_Position = vec4(5., 5., 5., 1.);
 }`
 export const SHADOW_FRAG = /* glsl */ `${HEAD}
-layout(location = 0) out vec4 o0; void main() { o0 = vec4(1.); }`
+layout(location = 0) out vec4 o0; void main() { float z = gl_FragCoord.z * 255.; o0 = vec4(floor(z) / 255., fract(z), 0., 1.); }` // its depth once more as a plain picture, so that a shader can read how far away the thing is that throws the shadow
 
 export const QUAD_VERT = /* glsl */ `${HEAD}
 in vec3 position; out vec2 uv; void main() { uv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }`
 
-/** The inking pass. */
-export const INK_FRAG = /* glsl */ `${HEAD}
-in vec2 uv;
-uniform sampler2D tCol, tGeo, tNoise; uniform highp sampler2D tDepth;
-uniform vec2 uRes, uTan, uClip, uMoon, uSky; uniform vec4 uCode;
-uniform float uPx, uSeed, uTime, uLine, uSeaMode; uniform vec3 uSkyInk[4];
-uniform mat3 uBasis;
-layout(location = 0) out vec4 o0;
-
-float lin(float d) { return uClip.x * uClip.y / (uClip.y - d * (uClip.y - uClip.x)); }
-vec3 view(vec2 p, float z) { return vec3((p * 2. - 1.) * uTan * z, -z); }
-vec3 dec(vec2 e) { vec2 f = e * 2. - 1.; return vec3(f, sqrt(max(0., 1. - dot(f, f)))); }
-float nz(vec2 p) { return texture(tNoise, p).r; }
-
-const vec3 BONE = vec3(.965, .905, .775);
-
-// the night sky is four flat inks with hand-cut borders, and engraved lines that follow them
+/** The night sky, drawn by both inking passes. */
+export const SKY = /* glsl */ `// the night sky is four flat inks with hand-cut borders, and engraved lines that follow them
 vec3 sky(vec2 p) {
   vec3 d = normalize(uBasis * vec3((p * 2. - 1.) * uTan, -1.));
   float el = asin(clamp(d.y, -1., 1.)) * 57.2958;
@@ -395,7 +389,24 @@ vec3 sky(vec2 p) {
   vec3 up = c * .72 + vec3(.0, .0, .03);
   return mix(c, mix(c, c0 * 1.05, .55), s);
 }
+`
+/** The inking pass. */
+export const INK_FRAG = /* glsl */ `${HEAD}
+in vec2 uv;
+uniform sampler2D tCol, tGeo, tNoise; uniform highp sampler2D tDepth;
+uniform vec2 uRes, uTan, uClip, uMoon, uSky; uniform vec4 uCode;
+uniform float uPx, uSeed, uTime, uLine, uSeaMode; uniform vec3 uSkyInk[4];
+uniform mat3 uBasis;
+layout(location = 0) out vec4 o0;
 
+float lin(float d) { return uClip.x * uClip.y / (uClip.y - d * (uClip.y - uClip.x)); }
+vec3 view(vec2 p, float z) { return vec3((p * 2. - 1.) * uTan * z, -z); }
+vec3 dec(vec2 e) { vec2 f = e * 2. - 1.; return vec3(f, sqrt(max(0., 1. - dot(f, f)))); }
+float nz(vec2 p) { return texture(tNoise, p).r; }
+
+const vec3 BONE = vec3(.965, .905, .775);
+
+${SKY}
 const vec2 RING[8] = vec2[8](vec2(1., 0.), vec2(.707, .707), vec2(0., 1.), vec2(-.707, .707), vec2(-1., 0.), vec2(-.707, -.707), vec2(0., -1.), vec2(.707, -.707));
 
 void main() {
@@ -545,9 +556,13 @@ void main() {
   gl_Position = vOn > .01 ? projectionMatrix * v : vec4(5., 5., 5., 1.);
 }`
 export const HALO_FRAG = /* glsl */ `${HEAD}
-in vec2 vP; flat in vec4 vH; flat in float vOn; uniform sampler2D tNoise; uniform float uBoil;
+in vec2 vP; flat in vec4 vH; flat in float vOn; uniform sampler2D tNoise; uniform float uBoil, uPainted;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 void main() {
+  if (uPainted > .5) { // the painted world: a soft glow, no disc and no rays
+    float q = clamp(1. - length(vP) / .92, 0., 1.), A = q * q * (.34 + .30 * q) * min(vH.y, 1.4); if (A < .004) discard;
+    vec3 c = vH.z < .5 ? vec3(1., .74, .36) : vH.z < 1.5 ? vec3(1., .56, .38) : vec3(.56, .88, .72); o0 = vec4(c * A, A); o1 = vec4(0.); return;
+  }
   float r = length(vP), a = atan(vP.y, vP.x) / 6.28318 + vH.w;
   r += (texture(tNoise, vec2(a * 1.0 + vH.w, uBoil)).r - .5) * .05;
   float w = fwidth(r) * .8 + 1e-5;

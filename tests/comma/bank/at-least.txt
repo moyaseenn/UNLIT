@@ -1,0 +1,81 @@
+# His job: "Under ten ride free. From ten on it is 3 coins."  He wrote: age > 10
+# rule: What happens to the one who is exactly ten?
+# why:  I wrote `age > 10`. Why does that go wrong?
++ rule: he pays 3 like everyone older
++ rule: ten counts already so its 3 coins
++ rule: the 10 year old has to pay the 3 coins, because from ten means ten is included
++ rule: not free anymore!! 10 is the first age that pays
++ rule: she isnt free, shes 10
++ rule: same price as an 11 year old
++ rule: at ten you start paying
++ why: because > means more than and 10 is not more than 10
++ why: 10 isnt bigger than 10 its the same
++ why: the > sign leaves out the 10 itself
++ why: it asks is 10 bigger than 10 and thats false so they get in free
++ why: becuase ten is equal to ten not greater then ten
++ why: It skips ten. Strictly greater than means 11, 12, 13 and so on, but never 10 itself.
++ both: ten pays too, > only takes the ones that are older than ten
++ both: the one whos ten should pay but > misses him because he isnt more than 10
++ both: bc > is only for bigger numbers the 10 gets left out and 10 has to pay too
++ both: 10 needs to be included. right now its only 11 and higher
++ both: He has to pay. You are asking if he is older than ten, but he is ten, so the answer is no and he gets in free.
++ both: from ten on means 10 pays aswell. ten isnt more than ten so ur sign says no
++ both: ur check is false for 10 cuz 10 isnt over 10, but a 10 yr old is supposed to pay 3
+- rule reversed: the one who is ten doesnt have to pay
+- why reversed: because 10 is bigger than 10
+- both reversed: ten is still free because from ten on starts at eleven
+- why reversed: your sign lets the ten in and it shouldnt
+- rule not: ten doesnt pay either
+- why not: because > means more than and 10 is more than 10
+- both not: ten doesnt pay, > only takes the ones that are older than ten
+- why half: because you used more than
+- why half: because of the 10
+- both half: the 10 year old pays 3
+- rule half: it depends on if he is older than ten
+- rule beside: 12 year olds pay 3 coins
+- why beside: because fare is a function and age is what goes in
+- rule fix: use >=
+- both fix: just write age >= 10
+- why fix: change the > 10 to > 9
+- why heap: > ten same number not bigger equal
+- both heap: exactly ten pays ten exactly counts equal ten
+- rule copied: What happens to the one who is exactly ten?
+- why copied: `>` means more than, so 12 is not `> 12`. `>=` means that much or more.
+- why empty: because thats just how it works
+- rule empty: you have to look at it really carefully
+- both empty: think about what the sign means and then you will see it
+# ends
+# ferry rule: So the one who is exactly ten …
++ rule@ferry: pays 3 coins
++ rule@ferry: isnt free
++ rule@ferry: pays like the older ones
+- rule@ferry reversed: doesnt pay
+- rule@ferry empty: is ten years old
+# ferry why: My `age > 10` says no to ten, because ten is …
++ why@ferry: not more than ten
++ why@ferry: the same as ten, not bigger
+- why@ferry reversed: more than ten
+- why@ferry reversed: bigger than 10
+# rolls rule: Somebody who buys exactly six rolls …
++ rule@rolls: gets them for 2 each
++ rule@rolls: pays the cheaper price
++ rule@rolls: gets the lower price too
+- rule@rolls reversed: doesnt get the cheap price
+- rule@rolls empty: has six rolls
+# rolls why: `rolls > 6` says no to six, because six is …
++ why@rolls: just the same as 6
++ why@rolls: not greater than itself
++ why@rolls: exactly 6 and not over it
+- why@rolls reversed: more than 6
+- why@rolls empty: a lot of rolls
+# lift rule: When exactly five people get in, the lift …
++ rule@lift: still goes
++ rule@lift: goes up
+- rule@lift reversed: stays down
+- rule@lift reversed: doesnt go
+# lift why: `people < 5` says no to five, because five is …
++ why@lift: not smaller than 5
++ why@lift: the same as 5
++ why@lift: equal to 5 and not under it
+- why@lift reversed: less than five
+- why@lift empty: too many people maybe

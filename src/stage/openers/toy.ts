@@ -26,7 +26,7 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
     if (e.code !== code) e.write(code)
     mark()
     const mine = ++asked
-    const run = await host.engine.demo('stdout', code)
+    const run = await s.demo(code)
     // Answers can overtake each other while a dial spins.
     if (mine < shown || s.signal.aborted) return
     shown = mine

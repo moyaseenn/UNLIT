@@ -321,7 +321,7 @@ export function trackOf(lesson: string): Track {
   return track
 }
 
-/** All puzzles of one track, in deck order. Loaded once. */
+/** All puzzles of one track, in walking order. Loaded once. */
 export function loadTrack(track: Track): Promise<readonly Puzzle[]> {
   let wait = loaded.get(track)
   if (!wait) {

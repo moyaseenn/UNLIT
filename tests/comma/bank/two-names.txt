@@ -1,0 +1,81 @@
+# His job: "Write the evening list. It is the morning one without `gone`. Morning stays as it is."  He wrote evening = morning
+# rule: I only took 7 off `evening`. What happened to `morning`?
+# why:  Why? I wrote `evening = morning`, so now I have two.
++ rule: the 7 is gone there too
++ rule: morning changed too
++ rule: its the same now, both dont have a 7 anymore
++ rule: you took it off both
++ rule: morning is missing the 7 now even though you didnt want that
++ rule: The 7 disappeared from morning as well.
++ rule: it also got deleted from morning
++ why: because its the same list with two names
++ why: both names point to the same list
++ why: you only gave the list a second name
++ why: The equals sign doesnt make a new list, it only makes evening point at the list that morning already points at.
++ why: its like one person with two nicknames, if he cuts his hair they both have short hair
++ why: evening isnt its own list its just another name for morning
++ both: morning loses the 7 too because its only one list
++ both: you didnt make a second list you just gave it another name so if you change one you change the other
++ both: say morning is 4 7 9. you write evening = morning and remove 7. now morning is 4 9 too bc they are the same list
++ both: both of them changed. there was never a second list, only a second name
++ both: It's one list with two labels on it, so whatever you do to one you see in the other.
++ both: morning has no 7 anymore either, its one and the same list
++ both: because you didnt copy it. so the 7 is missing in morning too
+- rule reversed: morning stays how it was
+- why reversed: because = makes a copy of the list
+- why reversed: yes you have two lists now
+- both reversed: only evening changed since they are two different lists
+- rule not: morning didnt lose the 7
+- why not: because evening = morning copies it
+- both not: morning doesnt change because its only one list
+- why half: because you wrote evening = morning
+- both half: morning is missing the 7 too
+- rule half: something happened to it
+- why half: because you removed it
+- rule beside: 7 is the seat that got free
+- why beside: because remove takes the first 7 it finds
+- both fix: write evening = morning[:]
+- both fix: use morning.copy()
+- rule fix: make a new list for evening
+- why heap: list list one name second copy not
+- both heap: morning evening both same gone seven too names
+- rule copied: I only took 7 off `evening`. What happened to `morning`?
+- both copied: `new = row` ties a second tag to the same list. Move something through one name and the other name sees it.
+- rule empty: it got messed up
+- why empty: because computers are weird
+- both empty: you have to be careful with lists
+# ends
+# seats rule: When I take 7 off `evening`, the list `morning` …
++ rule@seats: loses it too
++ rule@seats: changes too
++ rule@seats: has no 7 anymore
+- rule@seats reversed: stays the same
+- rule@seats empty: is a list
+# seats why: `evening = morning` gives me …
++ why@seats: the same list with another name
++ why@seats: two names for one list
+- why@seats reversed: a copy
+- why@seats reversed: two lists
+# shopping rule: When I put salt on `hers`, then `mine` …
++ rule@shopping: has salt too
++ rule@shopping: gets it too
++ rule@shopping: changes as well
+- rule@shopping reversed: doesnt have salt
+- rule@shopping empty: is mine
+# shopping why: That is because `hers` and `mine` are …
++ why@shopping: the same list
++ why@shopping: one list
++ why@shopping: two names for the same thing
+- why@shopping reversed: different lists
+- why@shopping empty: both words
+# scores rule: I set the first score to 0. In `old` the first one …
++ rule@scores: changed as well
++ rule@scores: is zero now too
+- rule@scores reversed: is still 5
+- rule@scores reversed: stays what it was
+# scores why: `old = scores` did not …
++ why@scores: make a copy
++ why@scores: make a new list
++ why@scores: give me a second list
+- why@scores reversed: give it a second name
+- why@scores empty: work

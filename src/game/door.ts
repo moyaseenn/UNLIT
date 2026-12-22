@@ -56,7 +56,8 @@ export async function enter(g: Game, i: number, climb: Climb): Promise<Outcome> 
     g.book.win(plan.id, climb, board.shown, last)
     if (climb < 3) { w.light(i, climb + 1); sound.play('floor') } else {
       const from = w.out(l, BEACON.x, BEACON.y, -0.4)
-      w.kindle(from, () => { w.beacon(i); sound.play('beacon') })
+      const along = g.along(i)
+      w.kindle(from, () => { w.beacon(i, along); sound.play('beacon') })
     }
   } else board.want(null)
   w.settle(); w.go({ k: 'walk' }, 1.15); g.mood()

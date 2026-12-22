@@ -1,6 +1,6 @@
 # What's next (the one plan)
 
-Rewritten Monday, December 21, 2026, 10 PM, after Mo's message 13, which beats every older order of work. `docs/ASKS.md` says what Mo wants, word for word. This file says in which order it happens and how we know a thing is done. `docs/STATE.md` says where we are today. When they disagree, ASKS wins.
+Rewritten Monday, December 21, 2026, 9:50 PM, after Mo's message 13, which beats every older order of work. `docs/ASKS.md` says what Mo wants, word for word. This file says in which order it happens and how we know a thing is done. `docs/STATE.md` says where we are today. When they disagree, ASKS wins.
 
 - `[ ]` not there · `[~]` built, or tests are green, but nobody who didn't make it has seen it work · `[x]` seen working **in the real game** by somebody who didn't make it, with the picture or film named here. Work that sits in a test copy counts for nothing.
 - Every line ends with **Exit**, which is what done looks like. Nothing gets an `[x]` from its own maker.
