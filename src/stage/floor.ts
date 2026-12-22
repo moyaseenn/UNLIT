@@ -366,7 +366,7 @@ export class Floor extends Desk {
     const { stage, host } = this.s, { notes } = this
     if ((!notes.length && !this.stuck) || this.busy) return
     host.sound('paper')
-    const who = host.once?.('n') ? 'N., the old lamplighter' : undefined
+    const who = host.once?.('n') ? 'N., the lamplighter before you' : undefined
     stage.scrap({ ...(this.stuck ? this.line() : notes[this.hints % notes.length]!), who })
     this.hints++
     this.prompts()
