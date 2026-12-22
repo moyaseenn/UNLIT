@@ -22,7 +22,7 @@ import { rollers, starts } from './dials'
 import { codeOf, needOf, play as playOpener } from './openers'
 import { Left } from './pick'
 import { readingTime } from './say'
-import { linesOf, Scene, Stopped, type Host } from './scene'
+import { linesOf, Scene, Stopped, TURNS, type Host } from './scene'
 import { toMoments } from './script'
 import { refill, type Spec } from './spec'
 import type { Prompt, Stage } from './stage'
@@ -44,8 +44,8 @@ const closed = (line: string): boolean => {
 const oneLine = (code: string): boolean => !code.includes('\n')
 /** The owner may thank you for one night's words ("Cloud Bay. How pretty that sounds.", "That last one. Say it again."). Then that's the night the house shows, and else it's the first one. */
 const about = (spec: Spec): number => /\bthat last one\b/i.test(spec.done) ? spec.task.checks.length - 1 : Math.max(0, spec.task.checks.findIndex(c => typeof c.want === 'string' && c.want.split('\n').some(l => l.length > 3 && spec.done.includes(l))))
-/** So long one of n nights is there to be read, in ms. Few of them get most of a second each, and many together never take much longer than those. */
-const each = (n: number): number => (n > 1 ? Math.max(330, Math.min(800, 3600 / n)) : 80)
+/** So long one of n nights is there to be read, in ms. Few of them get more than a second each, and many together never take much longer than those. */
+const each = (n: number): number => Math.max(450, Math.min(1300, 8000 / n))
 
 export class Floor extends Desk {
   protected s: Scene
@@ -318,8 +318,8 @@ export class Floor extends Desk {
 
   /** Look at one night: its lanterns, its goal, and what your program last said there. */
   protected look(i: number): void {
-    this.s.lanterns(i)
-    if (this.last) this.show(this.last, i)
+    const { s } = this, turns = s.lanterns(i, !this.last).length ? TURNS : 0
+    if (this.last) s.host.board.got(this.shapeAt(this.last, i), s.goal(i) ?? undefined, turns)
   }
   protected count(): number {
     return this.s.spec.task.checks.length
@@ -438,7 +438,7 @@ export class Floor extends Desk {
         return false
       }
       // The nights before the one worth watching go by quickly.
-      if (!ok && !s.album) for (let i = 0; i < f; i++) await this.pass(report, i, Math.min(420, each(n)))
+      if (!ok && !s.album) for (let i = 0; i < f; i++) await this.pass(report, i, Math.min(900, each(f)))
       s.lanterns(f)
       perf.load(moments, new Set(stage.wire.names))
       const first = this.tries === 1
@@ -456,7 +456,11 @@ export class Floor extends Desk {
         stage.slipAway(false)
         return false
       }
-      for (let i = 0; i < n; i++) await this.pass(report, i, each(n))
+      // The one that has just been played first, it hangs there already. The house is going to say the last one.
+      const last = about(spec)
+      await this.pass(report, f, 0)
+      for (let i = 0; i < n; i++) if (i !== f && i !== last) await this.pass(report, i, each(n))
+      if (last !== f) await this.pass(report, last, each(n))
       await this.light(report)
       return true
     } finally {
@@ -508,8 +512,7 @@ export class Floor extends Desk {
   /** Every night came out right: the answer turns solid. */
   private async light(report: RunReport): Promise<void> {
     const { stage, spec, host } = this.s, night = about(spec)
-    this.s.lanterns(night)
-    this.show(report, night)
+    if (this.s.night !== night) await this.bring(report, night, 1300)
     if (spec.ride) host.hooks?.(spec.ride.ends[0]!, {})
     host.board.solid(true)
     host.sound('lit')
@@ -543,19 +546,26 @@ export class Floor extends Desk {
     stage.nights.el.classList.toggle('goals', git)
   }
 
-  /** A night that comes out right: its answer flashes by and its window lights. */
+  /** A night that comes out right, in about so many milliseconds: everything it changes, then its board lights up. 0: it hangs there already. */
   private async pass(report: RunReport, i: number, ms: number): Promise<void> {
     const { stage, host, spec } = this.s
-    // First the lanterns turn and say what tonight is, then the sign answers. Without a lantern there is nothing to wait for.
-    const lead = this.fast || !stage.wire.names.length ? 0 : Math.min(260, ms * 0.35)
-    this.s.lanterns(i, !lead)
-    if (lead) { await this.s.rest(lead, false); host.board.want(this.s.goal(i)) }
-    this.show(report, i)
+    if (ms) await this.bring(report, i, ms)
     if (spec.ride) host.hooks?.(spec.ride.ends[i]!, spec.ride.ends[i]!)
     stage.nights.put(i, 'pass')
     host.sound('pass', i)
     if (spec.queue) await this.serve(report, i, true)
-    await this.s.rest(this.fast ? 40 : (spec.queue || spec.ride ? ms * 1.5 : ms) - lead, false)
+    await this.s.rest(this.fast ? 40 : spec.queue || spec.ride ? 460 : 170)
+  }
+
+  /** One thing after the other, as in the program: the lanterns with the values turn round, Glim reads what's new, and the sign says what comes of it. When there's no time for all of that he stays where he is, and the sign still comes last. */
+  private async bring(report: RunReport, i: number, ms: number): Promise<void> {
+    const { s } = this, { board } = s.host, fresh = s.lanterns(i, false), shape = this.shapeAt(report, i), goal = s.goal(i)
+    const show = (after = 0): void => { if (!goal) board.want(null); board.got(shape, goal ?? undefined, after) }
+    if (this.fast || !fresh.length || ms < 800) { show(this.fast || !fresh.length ? 0 : TURNS * 0.7); return this.s.rest(this.fast ? 30 : fresh.length ? ms - 170 : 90) }
+    s.stage.flame.speed = Math.max(1.25, 1600 / ms)
+    await s.rest(60)
+    await s.until(s.perf.again(fresh, shape?.rows.flatMap((r, row) => r.map((_, col) => ({ row, col }))) ?? [], show))
+    if (!this.fast) s.stage.flame.speed = 1
   }
 
   /** The next one in the queue gets what the program said, and has something to say when it's wrong. */

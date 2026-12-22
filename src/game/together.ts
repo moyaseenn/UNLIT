@@ -15,8 +15,7 @@ import { CITY, streetId } from '../play/streets'
 import { ISLANDS } from '../world/islands'
 import type { Shape } from '../world/shape'
 import type { Ledge } from '../move/body'
-import { hanging, peg, rope, sheet } from '../stage/paper'
-import { EDGE } from '../stage/plan'
+import { hanging } from '../stage/paper'
 import { both, sig, type Coat } from './both'
 import { Friend, whoIn, type Room, type Spot } from './friend'
 import type { Game } from './game'
@@ -47,12 +46,10 @@ const island = (i: number): string => { const id = ISLANDS[i] ?? ''; return id[0
 
 /** A house's name in the middle of a sentence. */
 const inside = (name: string): string => (name.startsWith('The ') ? `the ${name.slice(4)}` : /^(\w+['’]s |Lost |Hotel )/.test(name) ? name : `the ${name}`)
+/** from here on somebody is small in the picture (metres) */
+const FAR = 9
 /** Somebody without a name is still somebody. */
 const called = (p: Peer): string => (p.name === 'friend' ? 'Your friend' : p.name)
-
-/** A piece of paper on the glass: the svg is the sheet, the b holds the words. */
-interface Paper { el: HTMLElement; says: string; /** the size it was last drawn in */ drawn?: string }
-const paper = (): Paper => { const el = document.createElement('div'); el.className = 'flag'; el.innerHTML = '<svg></svg><b></b>'; return { el, says: '' } }
 
 export class Together {
   /** the room we're in. Before anybody has come it's the one whose words were typed last */
@@ -79,8 +76,10 @@ export class Together {
   /** what is still to be said. holds: it's told as long as it's true. Without that it is news, and news of more than three seconds ago is nobody's */
   private lines: { line: string; kind: string; age: number; holds: (() => boolean) | undefined }[] = []
   private reading: { left: number; holds: (() => boolean) | undefined } | null = null
-  /** a paper with their name, on a wire above their hood */
-  private flag = paper()
+  /** how long they've been out of the picture (it counts back when they're in it again), and for how many more seconds their name hangs over them */
+  private out = 1
+  private greets = 0
+  private wrote = false
   private missed = false
   /** have we stood next to each other since they came? Then nobody has to be told that they are here */
   private near = false
@@ -93,7 +92,7 @@ export class Together {
   private shared = 0
 
   constructor(private g: Game) {
-    this.news.className = 'news'; this.news.innerHTML = '<svg></svg><b></b>'; this.slip.className = 'words-slip'; this.slip.innerHTML = '<svg></svg><b></b><span></span>'; g.hints.el.append(this.flag.el, this.news, this.slip)
+    this.news.className = 'news'; this.news.innerHTML = '<svg></svg><b></b>'; this.slip.className = 'words-slip'; this.slip.innerHTML = '<svg></svg><b></b><span></span>'; g.hints.el.append(this.news, this.slip)
     g.each(dt => this.step(dt))
   }
   /** what this window called itself and its room the last time */
@@ -235,7 +234,20 @@ export class Together {
     const here = !peer.away && this.theirs?.i === i && this.theirs.w !== 3 && !g.titling
     f.show(here); f.update(dt, link.clock(), this.theirs?.w === 1, this.room(), this.lift(real, opening && here && this.theirs?.w === 2))
     if (f.at && f.drawn && !g.busy && !g.scene && Math.abs(f.at.x - b.x) < 9) this.near = true
-    this.hang(this.flag, f.crown, 0.3, here && f.drawn && !g.busy ? called(peer) + (this.theirs?.w === 1 ? ', writing' : '') : '')
+    if (!g.busy) this.names(dt, here && f.drawn && !(opening && (this.two > 0 || this.up === 'gone'))) // (with both on the lift the sky over it belongs to the last lamp and to what the old man says)
+  }
+  /**
+   * Their name, on a small board on two ropes. One knows them by their hood and their lantern, so it's only there when it helps: at the side of the picture they are on, over them for a moment when they come in or begin to
+   * write, and as long as they stand so far off that they're small. While they run nothing hangs over them.
+   */
+  private names(dt: number, here: boolean): void {
+    const { hints, world: w } = this.g, f = this.friend, at = f?.at; if (!here || !f || !at) { hints.hide('friend'); hints.hide('friend far'); this.out = 1; return }
+    const far = at.x - w.body.x, x = w.project(f.crown).x, away = Math.abs(far) > 30 || x < 0 || x > innerWidth, name = this.friendName, writes = this.theirs?.w === 1
+    this.out = Math.max(0, Math.min(1, this.out + (away ? dt : -dt) * 2)); const gone = this.out > 0.5
+    if (gone) this.greets = 5; else if (writes && !this.wrote) this.greets = Math.max(this.greets, 5)
+    this.wrote = writes
+    if (gone) hints.show('friend far', () => f.crown, [], far < 0 ? `← ${name}` : `${name} →`, false, true, far < 0 ? -1 : 1); else hints.hide('friend far')
+    if (!gone && !hints.box('friend far') && (this.greets > 0 || Math.abs(far) > FAR)) { hints.show('friend', () => { const [a, b, c] = f.crown; return [a, b + 0.08, c] }, [], writes ? `${name} is writing` : name, false, true, 0, 0.6); if (hints.box('friend')) this.greets -= dt } else hints.hide('friend')
   }
   /** While we talk to somebody the place next to them is ours, and nobody stands in between. */
   private room(): Room | null {
@@ -276,21 +288,6 @@ export class Together {
     this.two = me && on ? this.two + dt : 0; if (me && !on) this.patience += dt * (friend!.pace > 0.5 ? 0.5 : 1)
     if (this.two > 0.35 || this.patience > 30 || (on && !me && lift.high > 0.1)) { lift.order = null; this.up = 'gone' }
     return on
-  }
-
-  /** A paper on a thin stick, `tall` meters above a place in the street: the name over their hood. When the place is further along the street the paper hangs on a rope at the edge of the picture and says which way. */
-  private hang(note: Paper, at: [number, number, number] | null | undefined, tall: number, says: string): void {
-    const { el } = note, w = this.g.world, from = at && w.project(at), over = at && w.project([at[0], at[1] + tall, at[2]])
-    // far away, when the camera has gone out over the water, nobody can read a paper
-    const on = !!says && !!from && !!over && from.y - over.y > innerHeight * 0.028 * tall; el.classList.toggle('on', on); if (!on) return
-    const text = el.lastElementChild as HTMLElement, svg = el.firstElementChild!, out = from.x < 0 ? -1 : from.x > innerWidth ? 1 : 0, now = out < 0 ? `← ${says}` : out > 0 ? `${says} →` : says
-    if (note.says !== now) { note.says = now; text.textContent = now }
-    const wide = text.offsetWidth, high = text.offsetHeight, edge = Math.max(EDGE, innerHeight * 0.02), x = Math.max(edge, Math.min(innerWidth - wide - edge, over.x - wide / 2)), y = Math.max(edge, Math.min(over.y - high, out ? innerHeight * 0.4 : Infinity)), line = Math.max(2, high * 0.07)
-    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
-    // the paper stays the same as long as its words do, and only the stick is drawn anew when somebody walks
-    const drawn = `${wide} ${high} ${out && 1}`
-    if (note.drawn !== drawn) { note.drawn = drawn; svg.innerHTML = (out ? rope(wide / 2, -innerHeight, high * 0.2, line * 2.2) : [['#120a2a', 2.4], ['#a8764a', 1.1]].map(([ink, fat]) => `<path stroke="${ink}" stroke-width="${(line * Number(fat)).toFixed(1)}" stroke-linecap="round" fill="none"/>`).join('')) + sheet(wide, high, 23, '', line) + (out ? peg(wide / 2, high * 0.12) : '') }
-    if (!out) for (const p of [...svg.children].slice(0, 2)) p.setAttribute('d', `M${(from.x - x).toFixed(1)} ${(from.y - y).toFixed(1)}L${(over.x - x).toFixed(1)} ${(high * 0.5).toFixed(1)}`)
   }
 
   /** Until somebody is there our words hang in the corner of the sky, to be read out again. */
