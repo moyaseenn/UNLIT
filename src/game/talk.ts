@@ -12,6 +12,8 @@ import type { Game } from './game'
 import { OVER } from './hint'
 import { around, besideUs, faceOf, faces, lamps, mouthOf, names } from './mouth'
 
+/** so much less is in the picture when the camera has come as near as it does (world/follow.ts) */
+const CLOSER = 0.34
 /** seconds before anybody may say the same again */
 const AGAIN = 240
 /** a paper that has been open for so many seconds was seen, and doesn't open a second time */
@@ -53,8 +55,17 @@ export class Talk {
     const w = this.g.world, i = w.island.strip.lotAt(who.along).i
     this.say.show(text, () => this.mouth(who, off), {
       along: true, drift: () => this.drift(who), ready: () => who.there && !this.leaves && this.calm(who), within: { x0: 14, y0: 14, x1: innerWidth - 14, y1: innerHeight * 0.82 },
-      clear: () => { const k = w.kid.group.position; return { keep: [...this.taken(who, i), ...[i - 1, i, i + 1].flatMap(n => names(w, n)).map(b => aired(b, innerHeight * 0.018))], spare: [{ box: this.ahead(around(w, [k.x, k.y + 0.6, k.z], 0.5, 0.8, 0.7)), price: 160 + 240 * Math.min(3, Math.abs(this.run)) }, { box: this.between(who), price: 400 }, { box: around(w, [k.x, k.y + OVER, k.z], 0.7, 0.9, 0), price: 40 }] } },
+      clear: () => { const k = w.kid.group.position; return { keep: [...this.taken(who, i), ...[i - 1, i, i + 1].flatMap(n => names(w, n)).map(b => aired(b, innerHeight * 0.018)).map(this.coming(who))], spare: [{ box: this.ahead(around(w, [k.x, k.y + 0.6, k.z], 0.5, 0.8, 0.7)), price: 160 + 240 * Math.min(3, Math.abs(this.run)) }, { box: this.between(who), price: 400 }, { box: around(w, [k.x, k.y + OVER, k.z], 0.7, 0.9, 0), price: 40 }] } },
     })
+  }
+  /**
+   * When two of them meet, the camera comes closer, and a name or a lamp gets bigger and moves away from their mouth. The paper doesn't: it hangs so many dots from
+   * the mouth. So it keeps clear of where such a thing is now, of where it will be, and of the way there.
+   */
+  private coming(who: Folk): (b: Rect) => Rect {
+    const w = this.g.world; if (Math.abs(who.along - w.body.x) > 7) return b => b // (nobody comes closer to somebody who only calls)
+    const z = (1 - CLOSER * w.follow.spot.near) / (1 - CLOSER), { x, y } = this.mouth(who), far = (v: number, o: number): number => o + (v - o) * z
+    return b => ({ x0: Math.min(b.x0, far(b.x0, x)), y0: Math.min(b.y0, far(b.y0, y)), x1: Math.max(b.x1, far(b.x1, x)), y1: Math.max(b.y1, far(b.y1, y)) })
   }
   /** A box as wide as one metre round us, and as far as we get in the next second: nobody's paper opens right where we're about to run. */
   private ahead(b: Rect): Rect { const to = this.run * (b.x1 - b.x0); return { ...b, x0: b.x0 + Math.min(0, to), x1: b.x1 + Math.max(0, to) } }
@@ -78,7 +89,7 @@ export class Talk {
   }
   /** What nobody may talk over: every face, every lamp, and what the house beside them says. (The key over our head gives way to the paper, see hint.ts.) */
   private taken(who: Folk, i: number): Rect[] {
-    const w = this.g.world, all = [...faces(w, who), ...lamps(w, i)]; if (!this.away(who)) all.push(faceOf(w, who))
+    const w = this.g.world, all = [...faces(w, who), ...lamps(w, i).map(this.coming(who))]; if (!this.away(who)) all.push(faceOf(w, who))
     for (let j = Math.max(0, i - 1); j <= Math.min(w.places.length - 1, i + 1); j++) for (let n = 0; n < Math.min(4, w.level(j)); n++) { const f = w.answer(j, n as 0 | 1 | 2 | 3).front; if (f) all.push(f) }
     return all
   }
