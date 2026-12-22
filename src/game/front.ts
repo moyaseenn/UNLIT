@@ -4,7 +4,7 @@ import { road } from '../content/path'
 import { Hung } from '../world/hung'
 import type { World } from '../world/world'
 import type { Stand } from '../play/progress'
-import { quay } from './cold-open'
+import { ASIDE, quay } from './cold-open'
 import type { Game } from './game'
 import { meet } from './meet'
 import { Together } from './together'
@@ -23,7 +23,7 @@ export class Rope {
       this.el.append(b); return b
     })
     document.body.append(this.el)
-    if (w.paint) { this.hung = new Hung(w, list.map(o => o.text)); this.hung.laid = this.lay } else this.el.classList.add('plain')
+    if (w.paint) { this.hung = new Hung(w, list.map(({ text }) => ({ text }))); this.hung.laid = this.lay } else this.el.classList.add('plain')
     this.pick(0); addEventListener('keydown', this.key, true)
   }
   /** every button lies where its paper hangs right now */
@@ -58,7 +58,7 @@ export const letters = (book: Game['book']): number[] => {
 }
 /** Set the sign as it has to be by now. Lamps that are new come on one after the other. */
 export function sign(g: Game): void {
-  const t = g.world.title; if (!t || t.first) return
+  const t = g.world.title; if (!t || g.titling) return
   const to = letters(g.book); t.lantern(to.some(k => k > 0)); for (const [i, k] of to.entries()) { const was = t.on[i]!; if (k > was) void g.glide(1.4, u => t.light(i, was + (k - was) * u)); else if (k < was) t.light(i, k) }
 }
 
@@ -72,13 +72,13 @@ export async function front(g: Game, was: Stand | null = null): Promise<void> {
   if (fresh) w.island.lots.forEach((_, i) => w.light(i, 5, false))
   for (let i = 0; i <= 6; i++) w.raiseLot(i)
   // here its last three letters always burn, or nobody could read what the game is called
-  const then = letters(g.book), now = then.map((k, i) => Math.max(k, i > 1 ? 1 : 0)); if (title) { title.first = true; title.lantern(true); for (let i = 0; i < 5; i++) title.light(i, 0) }
+  const then = letters(g.book), now = then.map((k, i) => Math.max(k, i > 1 ? 1 : 0)); if (title) { title.lantern(true); for (let i = 0; i < 5; i++) title.light(i, 0) }
   // the tune of the game, with as many players as there is light. Whoever goes straight into the town hears the street at once
   const all = road.flatMap(r => r.lessons); sound.music('title', { island: w.island.id, lit: fresh ? 1 : all.filter(h => g.book.level(h) >= 5).length / all.length })
   const street = (): void => { if (fresh) sound.music('street', { island: w.island.id, lit: 1, voices: 40 }); else g.mood() }
-  const moon = w.moon.az; w.moon.az = -26 // out of the way of the letters
+  const moon = w.moon.az; w.moon.az = ASIDE
   w.go({ k: 'pose', pose: quay(w) }, 0.001)
-  const lit = (async () => { await g.wait(0.35); for (const [i, k] of now.entries()) if (k) { void g.glide(0.7, u => title?.light(i, k * u)); await g.wait(0.16) } })()
+  const lit = (async () => { await g.wait(0.25); for (const [i, k] of now.entries()) if (k) { void g.glide(0.6, u => title?.light(i, k * u)); await g.wait(0.13) } })()
   // a reload while two were playing: the line to the other one is open again before anybody presses anything
   if (Together.room) g.together.join(Together.room, Together.name || 'friend')
   await new Promise<void>(done => {
@@ -96,9 +96,9 @@ export async function front(g: Game, was: Stand | null = null): Promise<void> {
     if (was.island !== w.island.id) g.sail(was.island, was.lot, was.x, was.y)
     w.go({ k: 'walk' }, 0.001); await g.wait(0.1); void g.veil(0, 0.6)
   } else {
-    w.go({ k: 'walk' }, 1.6); void g.glide(1.4, u => { w.moon.az = -26 + (moon + 26) * u * u * (3 - 2 * u); home(u) })
+    w.go({ k: 'walk' }, 1.6); void g.glide(1.4, u => { w.moon.az = ASIDE + (moon - ASIDE) * u * u * (3 - 2 * u); home(u) })
   }
-  if (title) { title.first = false; title.lantern(then.some(k => k > 0)) }
+  title?.lantern(then.some(k => k > 0))
   g.input.let(); g.input.free = true; g.input.moved = false; g.push = null; g.titling = false
   if (!fresh) await g.wait(far ? 0.4 : 1.1)
 }

@@ -18,6 +18,8 @@ export function across(w: World, s: number, back: number, up: number, look: numb
 }
 /** The whole quay, with the sign over its roofs in the middle: the first picture of the game. */
 export const quay = (w: World): Pose => across(w, w.title?.s ?? w.lot(2).s, 82, 14.5, 16.5, 40)
+/** and where the moon stands in it, in degrees from its middle: beside the letters, never behind them */
+export const ASIDE = -26
 const spot = (s: number, r: number, y: number): Vector3 => { const p = at(s, r, y); return new Vector3(p.x, p.y, p.z) }
 
 export async function coldOpen(g: Game): Promise<void> {
@@ -108,10 +110,12 @@ async function moths(g: Game, end: number, tower: number): Promise<void> {
 }
 
 /** UNLIT, over the roofs: all five letters come back, as in the first picture. Then the first two go out. */
-async function name(g: Game): Promise<void> {
+export async function name(g: Game): Promise<void> {
   const w = g.world, sign = w.title; if (!sign) return
-  g.push = {}; g.input.let(); sign.first = true
-  w.go({ k: 'pose', pose: quay(w) }, 2.2)
+  g.push = {}; g.input.let()
+  // the same picture as the first one of the game, and the moon stands beside the letters there too
+  const moon = w.moon.az, aside = (to: number, long: number): void => { const from = w.moon.az; void g.glide(long, u => (w.moon.az = from + (to - from) * u * u * (3 - 2 * u))) }
+  w.go({ k: 'pose', pose: quay(w) }, 2.2); aside(ASIDE, 2)
   await g.wait(1.7); sign.lantern(true)
   for (let i = 0; i < 5; i++) { void g.glide(0.6, u => sign.light(i, u)); sound.play('letter', { n: i }); await g.wait(0.2) }
   await g.wait(1.7)
@@ -120,7 +124,7 @@ async function name(g: Game): Promise<void> {
     sound.play('fade', { gain: 0.6 })
   }
   await g.wait(2.1)
-  w.go({ k: 'walk' }, 1.7)
+  w.go({ k: 'walk' }, 1.7); aside(moon, 1.5)
   await g.wait(1.1)
-  g.push = null; sign.first = false
+  g.push = null
 }

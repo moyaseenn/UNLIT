@@ -20,16 +20,16 @@ export interface How { wide: number; high: number; top: number; fold: number; pe
 const noise = (seed: number) => { const h = (n: number): number => { const v = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1 }; return (x: number): number => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return h(i) + (h(i + 1) - h(i)) * u } }
 
 export function sheet(o: How): Sheet {
-  const r = rng(o.seed), { wide: W, high: H, top, thick: T } = o, R = 0.145, rag = noise(o.seed), rag2 = noise(o.seed + 5), side = [noise(o.seed + 9), noise(o.seed + 11), noise(o.seed + 13)] as const, bow = r.range(0, 6), low = top - H
+  const r = rng(o.seed), { wide: W, high: H, top, thick: T } = o, R = 0.2, rag = noise(o.seed), rag2 = noise(o.seed + 5), side = [noise(o.seed + 9), noise(o.seed + 11), noise(o.seed + 13)] as const, bow = r.range(0, 6), low = top - H
   const [turn, long] = o.roll, tilt = r.range(0.72, 0.88), d = [turn * Math.cos(tilt), -Math.sin(tilt)] as const, from = (turn * W) / 2 * d[0] + low * d[1] - long
   const height = (x: number, y: number): number => {
-    let z = 0.085 * Math.abs(x - o.fold) * Math.exp(-Math.abs(x - o.fold) * 0.5) + 0.03 * Math.abs(y - (top - H * 0.53)) // laid open again it stays a little hollow along its folds
-    z += 0.05 * Math.exp(-((y / 0.1) ** 2)) + 0.016 * Math.sin(x * 1.7 + y * 1.1 + bow) * Math.min(1, Math.max(0, -y) * 1.6) // over the rope, and never quite flat
+    let z = 0.17 * Math.abs(x - o.fold) * Math.exp(-Math.abs(x - o.fold) * 0.62) + 0.05 * Math.abs(y - (top - H * 0.53)) // laid open again it stays a little hollow along its folds
+    z += 0.06 * Math.exp(-((y / 0.1) ** 2)) + 0.016 * Math.sin(x * 1.7 + y * 1.1 + bow) * Math.min(1, Math.max(0, -y) * 1.6) // over the rope, and never quite flat
     for (const p of o.pegs) { const a = x - p, b = Math.min(0, y), far = Math.hypot(a, b); z -= 0.05 * Math.exp(-(far * far) / 0.05); z += 0.02 * Math.exp(-far / 0.5) * Math.cos(5 * Math.atan2(a, -b + 0.02)) * Math.min(1, far * 5) } // held tight, and creases run away from there
     return z
   }
   // the torn edge: long waves, and small teeth where the fibres gave way. The front layer tore a little higher than the back one
-  const back = (x: number): number => low + 0.035 * rag(x * 1.3) + 0.028 * rag2(x * 5.5) + 0.014 * rag(x * 17), front = (x: number): number => back(x) + 0.035 + 0.022 * rag2(x * 7 + 3) + 0.012 * rag(x * 23 + 9)
+  const back = (x: number): number => low + 0.035 * rag(x * 1.3) + 0.028 * rag2(x * 5.5) + 0.014 * rag(x * 17), front = (x: number): number => back(x) + 0.075 + 0.036 * rag2(x * 6 + 3) + 0.016 * rag(x * 21 + 9)
   const line = (a: number, b: number, fine: number, coarse: number, at: number, reach: number): number[] => { const out = [a]; for (let x = a; ;) { const near = Math.abs(x - at) < reach ? fine : coarse; x += near; if (x > b - near * 0.5) break; out.push(x) } out.push(b); return out }
   const xs = [...line(-W / 2, W / 2, 0.05, 0.12, (turn * W) / 2, long * 1.6), o.fold - 0.02, o.fold, o.fold + 0.02].sort((a, b) => a - b), ys = line(0, H, 0.05, 0.1, H, long * 1.5)
   const flat: Point[] = [], idx: number[] = [], uv: number[] = []
@@ -48,14 +48,14 @@ export function sheet(o: How): Sheet {
   }
   const rim = (a: [number, number], b: [number, number], a2: [number, number], b2: [number, number], out: readonly [number, number, number], on: 2 | 3): void => { const k = [laid(...a, T / 2, out, on), laid(...b, T / 2, out, on), laid(...b2, -T / 2, out, on), laid(...a2, -T / 2, out, on)] as const; idx.push(k[0], k[2], k[1], k[0], k[3], k[2]) }
   const last = ys.length - 1
-  for (let i = 0; i + 1 < n; i++) { rim(at(i, last, 0), at(i + 1, last, 0), at(i, last, 1), at(i + 1, last, 1), [0, -0.35, 0.94], 2); rim(at(i + 1, 0, 0), at(i, 0, 0), at(i + 1, 0, 1), at(i, 0, 1), [0, 1, 0], 3) }
+  for (let i = 0; i + 1 < n; i++) { rim(at(i, last, 0), at(i + 1, last, 0), at(i, last, 1), at(i + 1, last, 1), [0, 0.12, 0.99], 2); rim(at(i + 1, 0, 0), at(i, 0, 0), at(i + 1, 0, 1), at(i, 0, 1), [0, 1, 0], 3) }
   for (let j = 0; j < last; j++) { rim(at(0, j, 0), at(0, j + 1, 0), at(0, j, 1), at(0, j + 1, 1), [-1, 0, 0], 3); rim(at(n - 1, j + 1, 0), at(n - 1, j, 0), at(n - 1, j + 1, 1), at(n - 1, j, 1), [1, 0, 0], 3) }
   return { flat, idx, uv, height }
 }
 
 /** Something dark and soft that lies on a sheet: where a peg or a rolled corner keeps the light away. Its middle, half as wide and half as high, how strong. */
 export interface Shade { x: number; y: number; w: number; h: number; turn?: number; k: number }
-const INK = rgbOf('#2a1a3c').map(v => v.toFixed(3)).join()
+const INK = rgbOf('#2c1a2c').map(v => v.toFixed(3)).join()
 /** The brush for them: they only darken, and they have no outline. */
 export const shadeMat = (): RawShaderMaterial => new RawShaderMaterial({
   glslVersion: GLSL3, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor,

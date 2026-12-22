@@ -1,18 +1,24 @@
 import '../src/ui/fonts.css'
-import { Group, PerspectiveCamera, Scene, type Vector4 } from 'three'
+import { Group, Mesh, PerspectiveCamera, Scene, type BufferGeometry, type Vector4 } from 'three'
 import { Ink } from '../src/render/ink'
 import { Glyphs } from '../src/render/glyphs'
+import { paint } from '../src/render/paint/colours'
 import { loadPaint } from '../src/render/paint/load'
-import { Shape } from '../src/world/fronts/tower/kit'
+import { cord, wood } from '../src/world/fronts/tower/forms'
+import { lathe, moved, shift, Shape } from '../src/world/fronts/tower/kit'
 import type { V2, V3 } from '../src/world/pen'
 import { prop } from '../src/world/prop'
+import { dressed } from '../src/world/scrap'
+import { shadeMat, shades, sheet } from '../src/world/sheet'
 import type { World } from '../src/world/world'
 import type { Rule } from '../src/world/pieces'
 import { strips } from './paint-sheet'
 
-// Small things of the page, painted by the same hand as the town: one key of a keyboard in four widths. The light is always the same lamp, up on the left. What comes out is one picture with
-// nothing behind the things (src/ui/small.webp), and small.css says where each of them lies. node tools/paint/small.mjs makes both.
-const q = new URLSearchParams(location.search)
+// Small things of the page, painted by the same hand as the town: a key of a keyboard, a board on a stick, a sheet of paper. The light is always the same lamp, up on the left. Each comes out as one
+// picture with nothing behind it, and its middle is so plain that the page can make it as wide and as high as its words are (src/ui/small.css). node tools/paint/small.mjs makes them all.
+const q = new URLSearchParams(location.search), Z: V3 = [0, 0, 1]
+/** They hang so high over the sea: down there everything is wet and has moss on it. */
+const UP = 8
 await Glyphs.ready()
 const canvas = document.getElementById('view') as HTMLCanvasElement, ink = new Ink(canvas); ink.painted = true; ink.setLevel(5); ink.setPaint(await loadPaint(ink.gl, strips, 1))
 const w = { paint: { solid: ink.paintMaterial(), marks: ink.paintMaterial({ mark: true }) }, ink } as unknown as World
@@ -20,33 +26,50 @@ const w = { paint: { solid: ink.paintMaterial(), marks: ink.paintMaterial({ mark
 /** a square with round corners, w wide and h high, in steps round it */
 function round(wide: number, high: number, r: number, n = 6): V2[] { const o: V2[] = []; for (const [x, y, a] of [[1, -1, -90], [1, 1, 0], [-1, 1, 90], [-1, -1, 180]] as const) for (let i = 0; i <= n; i++) { const t = ((a + (90 * i) / n) * Math.PI) / 180; o.push([x * (wide / 2 - r) + Math.cos(t) * r, y * (high / 2 - r) + Math.sin(t) * r]) } return o }
 /**
- * One key, as on every keyboard: 18 millimetres wide at its foot and 13 at the top, 8 high, the top a little hollow so that a finger finds the middle. In key widths, foot at z = 0. More: how much wider than high.
+ * One key, as on every keyboard: 18 millimetres wide at its foot and 13 at the top, 8 high, the top a little hollow so that a finger finds the middle. In key widths, foot at z = 0. wide: how many of them.
  */
-function key(more: number): Shape {
-  const S = new Shape(), W = 1 + more, rings: [number, number, number][] = [[0.02, 0, 0], [0, 0.04, 0], [0.012, 0.12, 0.004], [0.095, 0.37, 0.03], [0.118, 0.412, 0.036], [0.15, 0.425, 0.04], [0.2, 0.413, 0.04], [0.3, 0.4, 0.04], [0.42, 0.395, 0.04]]
-  const at = rings.map(([inn, z, up], k) => round(W - inn * 2, 1 - inn * 2, Math.max(0.04, 0.16 - inn * 0.18)).map(([x, y], i): V3 => [x, y + up + (k < 3 ? 0.012 * Math.sin(i * 1.3 + k) : 0), z])), n = at[0]!.length
+function key(wide: number): Shape {
+  const S = new Shape(), rings: [number, number, number][] = [[0.02, 0, 0], [0, 0.04, 0], [0.012, 0.12, 0.004], [0.095, 0.37, 0.03], [0.118, 0.412, 0.036], [0.15, 0.425, 0.04], [0.2, 0.413, 0.04], [0.3, 0.4, 0.04], [0.42, 0.395, 0.04]]
+  const at = rings.map(([inn, z, up], k) => round(wide - inn * 2, 1 - inn * 2, Math.max(0.04, 0.16 - inn * 0.18)).map(([x, y], i): V3 => [x, y + up + (k < 3 ? 0.012 * Math.sin(i * 1.3 + k) : 0), z])), n = at[0]!.length
   let v = 0
   for (let k = 0; k + 1 < at.length; k++) { const A = at[k]!, B = at[k + 1]!, dv = Math.hypot(rings[k + 1]![0] - rings[k]![0], rings[k + 1]![1] - rings[k]![1]); let u = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n, du = Math.hypot(A[j]![0] - A[i]![0], A[j]![1] - A[i]![1]), top = k > 3; const uv = (p: V3): V2 => [p[0] + 3, p[1] + 3]
     S.quad(A[i]!, A[j]!, B[j]!, B[i]!, top ? uv(A[i]!) : [u, v], top ? uv(A[j]!) : [u + du, v], top ? uv(B[j]!) : [u + du, v + dv], top ? uv(B[i]!) : [u, v + dv], 0, [A[i]![0], A[i]![1], top ? 3 : 0.4]); u += du } v += dv }
   const F = at[at.length - 1]!; for (let i = 1; i + 1 < n; i++) S.tri(F[0]!, F[i]!, F[i + 1]!, [F[0]![0] + 3, F[0]![1] + 3], [F[i]![0] + 3, F[i]![1] + 3], [F[i + 1]![0] + 3, F[i + 1]![1] + 3], 0, [0, 0, 1])
   return S
 }
-const RULES: Record<string, Rule> = { key: [(q.get('key') ?? 'bone plaster'), { wear: 0.55, lines: 0.35, ink: 1.5 }] }
+const RULES: Record<string, Rule> = {
+  key: [q.get('key') ?? 'bone plaster', { wear: 0.55, lines: 0.35, ink: 1.6 }], board: ['#33264a board', { wear: 0.6, lines: 0.5, ink: 1.6 }], stick: ['dark planks', { wear: 0.6, lines: 0.6, ink: 1.25 }],
+  nail: ['iron metal', { wear: 0.6, lines: 0, ink: 0.72 }], rope: ['hemp rope', { wear: 0.3, lines: 0.5, ink: 0.72 }],
+}
 
-interface Thing { name: string; wide: number; high: number; draw(g: Group): void }
-const things: Thing[] = [0, 0.55, 1.15, 2.3].map((more, i) => ({ name: 'key' + i, wide: 1.3 + more, high: 1.42, draw: g => { prop(w, g, 11 + i, RULES, put => put('key', 'key', key(more))); g.rotation.x = -0.5 } }))
+/** wide, high: how much of it the picture shows, in its own measure. dots: of the picture in one of that. */
+interface Thing { name: string; wide: number; high: number; dots: number; draw(g: Group): void }
+const things: Thing[] = [
+  { name: 'key', wide: 3.3, high: 1.42, dots: 96, draw: g => { prop(w, g, 11, RULES, put => put('key', 'key', key(3))); g.rotation.x = -0.5 } },
+  { name: 'board', wide: 7.3, high: 1.3, dots: 110, draw: g => prop(w, g, 21, RULES, put => {
+    put('board', 'board', wood([-3.5, -2.2, -0.9, 0.4, 1.7, 2.7, 3.5].map((x): V3 => [x, 0, 0]), 1.06, 0.16, Z, { seed: 'hint', m: 5, edge: 0.05, chip: 0.07, crooked: 0.018, nicks: [[0.03, 1, 0.03, 0.02], [0.96, -1, 0.04, 0.03]] }))
+    for (const [i, [x, y]] of ([[-3.28, 0.3], [-3.3, -0.31], [3.29, 0.28], [3.27, -0.3]] as V2[]).entries()) put('nail' + i, 'nail', moved(lathe([[0.075, 0], [0.07, 0.035], [0.035, 0.06], [0, 0.065]], 9), ([a, b, c]): V3 => [x + a, y + c, b + 0.08]))
+  }) },
+  { name: 'stick', wide: 0.6, high: 2.6, dots: 110, draw: g => prop(w, g, 31, RULES, put => put('stick', 'stick', wood([[0.02, 1.6, 0], [0, 0.6, 0], [0.02, -0.4, 0], [0, -1.6, 0]], 0.3, 0.2, Z, { seed: 'stick', edge: 0.05, crooked: 0.02 }))) },
+  { name: 'paper', wide: 5.5, high: 2.15, dots: 100, draw: g => {
+    const c = sheet({ wide: 5, high: 1.7, top: 0.85, fold: 0.35, pegs: [], roll: [1, 0.55], thick: 0.03, seed: 77 }), geo = dressed(c.uv, c.idx, 91, 26, 2) as BufferGeometry, P = geo.attributes.position!.array as Float32Array, N = geo.attributes.normal!.array as Int8Array, A = geo.getAttribute('aA'), pale = paint('#fffaf0')
+    c.flat.forEach((p, i) => { P.set([p.x, p.y, p.z], i * 3); N.set([p.nx * 127, p.ny * 127, p.nz * 127], i * 4); if (p.on === 1) A.setZ(i, 27); else if (p.on === 2) A.setX(i, pale) })
+    const dark = new Mesh(shades([{ x: 2.5 - 0.47, y: -0.85 + 0.47, w: 0.5, h: 0.11, turn: Math.PI / 4, k: 0.36 }], c.height, 0.03), shadeMat()); dark.renderOrder = 4; const m = new Mesh(geo, w.paint!.solid); m.frustumCulled = dark.frustumCulled = false; g.add(m, dark)
+  } },
+]
+void cord; void shift
 
-const DOT = Number(q.get('dot') ?? 110), all = document.getElementById('all') as HTMLCanvasElement, places: Record<string, [number, number, number, number]> = {}
-let X = 0, H = 0; for (const t of things) { places[t.name] = [X, 0, Math.round(t.wide * DOT), Math.round(t.high * DOT)]; X += places[t.name]![2]; H = Math.max(H, places[t.name]![3]) }
-all.width = X; all.height = H; const pen = all.getContext('2d')!
 for (const z of ink.zones) z.set(0, 0, 0, 1e4); for (const s of ink.spans) s.set(-1e6, 1e6, 1e4, 0)
+const all = document.getElementById('all')!, made: Record<string, HTMLCanvasElement> = {}
 for (const t of things) {
-  const [x, y, pw, ph] = places[t.name]!, scene = new Scene(), g = new Group(), cam = new PerspectiveCamera(12, pw / ph, 1, 60); t.draw(g); scene.add(g); g.updateMatrixWorld(true)
-  const far = t.high / 2 / Math.tan((6 * Math.PI) / 180); cam.position.set(0, 0, far); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true)
-  ink.resize(pw, ph, 1); const lamp = ink.lamps[0]!; lamp.set(-2.6, 3.4, 4.2, 13); ink.only[0]!.set(-1e9, 1e9); ink.shared.uLampN!.value = 1; ink.shared.uTown!.value = 0; ink.shared.uDusk!.value = 1; ink.brush.uFocus!.value = Number(q.get('focus') ?? 9)
+  const pw = Math.round(t.wide * t.dots), ph = Math.round(t.high * t.dots), scene = new Scene(), g = new Group(), cam = new PerspectiveCamera(12, pw / ph, 1, 80); t.draw(g); scene.add(g); g.position.y = UP; g.updateMatrixWorld(true)
+  g.traverse(o => { const a = o instanceof Mesh ? (o.geometry as BufferGeometry).getAttribute('aS') : null; if (a) for (let i = 0; i < a.count; i++) a.setXYZ(i, 0, UP, 0) })
+  const far = t.high / 2 / Math.tan((6 * Math.PI) / 180); cam.position.set(0, UP, far); cam.lookAt(0, UP, 0); cam.updateMatrixWorld(true)
+  ink.resize(pw, ph, 1); const lamp = ink.lamps[0]!; lamp.set(-t.wide * 0.4, UP + 4.2, 5 + t.wide * 0.6, 15 + t.wide * 1.6); ink.only[0]!.set(-1e9, 1e9); ink.shared.uLampN!.value = 1; ink.shared.uTown!.value = 0; ink.shared.uDusk!.value = 1; ink.brush.uFocus!.value = far * Number(q.get('pen') ?? 2)
   const plain = ink.brush.uPlain!.value as Vector4, shot = (c: number): ImageData => { plain.set(c, c, c, 1); ink.render(scene, cam, new Group(), 0, 1); const o = new OffscreenCanvas(pw, ph).getContext('2d')!; o.drawImage(canvas, 0, 0, pw, ph); return o.getImageData(0, 0, pw, ph) }
+  // what is the same on black and on white is really there. What gets lighter by as much as the ground does is a hole
   const black = shot(0), white = shot(1), out = new ImageData(pw, ph)
   for (let i = 0; i < out.data.length; i += 4) { const a = 255 - Math.max(0, ...[0, 1, 2].map(c => white.data[i + c]! - black.data[i + c]!)); out.data[i + 3] = a; for (let c = 0; c < 3; c++) out.data[i + c] = a ? Math.min(255, (black.data[i + c]! * 255) / a) : 0 }
-  pen.putImageData(out, x, y)
+  const o = document.createElement('canvas'); o.width = pw; o.height = ph; o.getContext('2d')!.putImageData(out, 0, 0); o.title = t.name; all.append(o); made[t.name] = o
 }
-Object.assign(window, { places, sheet: () => all.toDataURL('image/png'), ready: true })
+Object.assign(window, { made: (name: string) => made[name]!.toDataURL('image/webp', 0.92), names: things.map(t => t.name), ready: true })

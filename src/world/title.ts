@@ -6,7 +6,7 @@
  *
  * In metres: x along the street from the middle of the sign, y up from the sea, z towards us (0 is the painted face of the letters).
  */
-import { Group, Mesh, Vector3 } from 'three'
+import { Group, Mesh, Vector3, type PerspectiveCamera } from 'three'
 import { ZONES } from '../render/shaders'
 import { haloMesh } from './extras'
 import { lathe, Shape, tris } from './fronts/tower/build'
@@ -39,7 +39,7 @@ const HOOK = FIRST - 1
 const OVER = 1.1, AIR = 4.4
 /** how far their rim stands out to the side and to the front, and how deep the boxes are */
 const RIM = 0.27, PROUD = 0.36, DEEP = 1.05
-const Z: V3 = [0, 0, 1], N2 = (x: number, y: number): V2 => { const l = Math.hypot(x, y) || 1; return [x / l, y / l] }
+const V = new Vector3(), Z: V3 = [0, 0, 1], N2 = (x: number, y: number): V2 => { const l = Math.hypot(x, y) || 1; return [x / l, y / l] }
 
 const RULES: Record<string, Rule> = {
   box: ['bone board', { wear: 1.1, lines: 0.5, ink: 1.6 }], face: ['#d2861f board', { wear: 0.9, lines: 0.7, ink: 0.5 }], bulb: ['bulb skin', { lines: 0, ink: 0 }], socket: ['iron metal', { lines: 0, ink: 0 }],
@@ -76,12 +76,10 @@ export class Title {
   readonly at: number[] = []
   /** what the letters shine on: themselves, their neighbours, the roofs below and the water (world.ts, lights) */
   readonly lamps: { p: V3; r: number }[] = []
-  /** all we look at right now: then its lamps come before all the others of the street */
-  first = false
   /** how much of each letter is alight, 0 to 1 */
   readonly on = [0, 0, 0, 0, 0]
   private halos: Mesh
-  private mids: Vector3[] = []; private far: number[] = []
+  private mids: Vector3[] = []; private far: number[] = []; private seen = [0, 0, 0, 0, 0, 0]
 
   /** It stands left of the lift, so that nobody has it in the way who rides up there. */
   constructor(private w: World) {
@@ -104,7 +102,7 @@ export class Title {
       halos.push({ p: out(c[0], c[1], -2), zone, size: HIGH * 1.15, power: 0.42, tint: 0 })
       this.lamps.push({ p: out(c[0], c[1], 6.5), r: 0 })
     })
-    paint(LIT, 40, put => this.frame(put))
+    p.flag = 2; paint(LIT, 40, put => this.frame(put)); p.flag = 0 // like the houses behind: quieter and bluer than the street in front of them
     // Whoever looks after the lamps has left a lantern hanging: it shines on the two letters that are out
     const n = new Notes(), hook = (FONT[1]!.from - 40 - WIDE / 2) * K; w.ink.zones[HOOK]!.set(...out(hook, FOOT, 1.9), -1); w.ink.spans[HOOK]!.set(-1e5, -1e5, 1e4, 0)
     paint(LIT, 41, put => put('arm', 'wire', cord([[hook, FOOT - 0.5, -0.1], [hook, FOOT - 0.3, 0.9], [hook, FOOT - 0.42, 1.9]], 0.07)))
@@ -116,7 +114,7 @@ export class Title {
 
   /** What holds them: a long beam, three towers with arms that prop it up, and rails and struts behind the letters so that no storm tips them over. */
   private frame(put: (name: string, of: string, S: Shape) => void): void {
-    const half = (WIDE / 2) * K, towers = [-0.8, 0, 0.8].map(t => t * half), back = -3.6
+    const half = (WIDE / 2) * K, towers = [-0.62, 0, 0.62].map(t => t * half), back = -3.6
     const line = (a: V3, b: V3, n = 2): V3[] => Array.from({ length: n + 1 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n, a[2] + ((b[2] - a[2]) * i) / n])
     const timber = (name: string, of: string, a: V3, b: V3, w: number, d = w, n = 2): void => put(name, of, wood(line(a, b, n), w, d, Z, { seed: name, edge: 0.06, crooked: 0.02, chip: 0.05 }))
     for (const [i, z] of [-0.55, back].entries()) { timber('beamA' + i, 'beam', [-half - OVER, FOOT - 0.45, z], [0.4, FOOT - 0.45, z], 0.85, 0.8, 5); timber('beamB' + i, 'beam', [0.1, FOOT - 0.43, z], [half + OVER, FOOT - 0.45, z], 0.8, 0.8, 5) }
@@ -124,12 +122,12 @@ export class Title {
     towers.forEach((x, t) => {
       const wide = (y: number): number => 1.35 + (FOOT - y) * 0.045, rungs = [17.8, 13, 8.2, 3.4]
       for (const [k, z] of [-0.55, back].entries()) {
-        for (const s of [-1, 1]) timber(`leg${t}${k}${s}`, 'leg', [x + s * wide(-3), -3, z], [x + s * wide(FOOT - 0.9), FOOT - 0.9, z], 0.52, 0.5, 3)
-        for (const s of [-1, 1]) if (Math.abs(x + s * 5.6) < half + 0.6) timber(`arm${t}${k}${s}`, 'brace', [x + s * wide(15.4), 15.4, z], [x + s * 5.6, FOOT - 0.85, z], 0.4, 0.36)
+        for (const s of [-1, 1]) timber(`leg${t}${k}${s}`, 'leg', [x + s * wide(-3), -3, z], [x + s * wide(FOOT - 0.9), FOOT - 0.9, z], 0.42, 0.42, 3)
+        for (const s of [-1, 1]) if (Math.abs(x + s * 5.6) < half + 0.6) timber(`arm${t}${k}${s}`, 'brace', [x + s * wide(15.4), 15.4, z], [x + s * 5.6, FOOT - 0.85, z], 0.32, 0.3)
         let y1 = FOOT - 1.2
         for (const [j, y0] of rungs.entries()) {
-          timber(`rung${t}${k}${j}`, 'brace', [x - wide(y0) - 0.3, y0, z + 0.3], [x + wide(y0) + 0.3, y0, z + 0.3], 0.36, 0.2)
-          if (!k) { timber(`crossA${t}${j}`, 'brace', [x - wide(y0), y0, z + 0.34], [x + wide(y1), y1, z + 0.34], 0.26, 0.14); timber(`crossB${t}${j}`, 'brace', [x + wide(y0), y0, z + 0.2], [x - wide(y1), y1, z + 0.2], 0.26, 0.14) }
+          timber(`rung${t}${k}${j}`, 'brace', [x - wide(y0) - 0.3, y0, z + 0.3], [x + wide(y0) + 0.3, y0, z + 0.3], 0.28, 0.18)
+          if (!k) { timber(`crossA${t}${j}`, 'brace', [x - wide(y0), y0, z + 0.34], [x + wide(y1), y1, z + 0.34], 0.2, 0.12); timber(`crossB${t}${j}`, 'brace', [x + wide(y0), y0, z + 0.2], [x - wide(y1), y1, z + 0.2], 0.2, 0.12) }
           y1 = y0
         }
       }
@@ -139,6 +137,15 @@ export class Title {
 
   /** How much of a letter is alight: 0 it is out, 1 all of it. Between them the light runs from its middle to its ends, lamp by lamp. */
   light(i: number, k: number): void { this.on[i] = k; this.w.ink.zones[FIRST + i]!.w = k <= 0 ? -1 : this.far[i]! * k + 10 * Math.max(0, (k - 0.6) / 0.4) ** 2; this.lamps[i]!.r = k <= 0 ? 0 : 13 * Math.min(1, k * k * 1.1) }
+  /**
+   * What shines right now for the picture we see: the lamps of the letters that are in it. They come before all the others of the street, so nobody ever sees a letter whose bulbs burn over dark wood, and
+   * out of the picture they cost nothing. A weak computer has room for a few lamps only and gets two big ones for all five letters.
+   */
+  shining(dt: number, cam: PerspectiveCamera, room: number): { p: V3; r: number }[] {
+    const l = this.lamps.flatMap((q, i) => { const v = V.set(...q.p).project(cam), sees = v.z < 1 && Math.abs(v.x) < 1.25 && Math.abs(v.y) < 1.3; this.seen[i] = Math.max(0, Math.min(1, this.seen[i]! + (sees ? 3 : -3) * dt)); const k = this.seen[i]!, r = q.r * k * (2 - k); return r > 0.02 ? [{ p: q.p, r, i }] : [] }) // (they come within a third of a second, well before they are in the picture)
+    if (room > 9 || l.length < 3) return l
+    return [[0, 1], [2, 3, 4]].flatMap(of => { const a = l.filter(q => of.includes(q.i)); if (!a.length) return []; const all = a.reduce((n, q) => n + q.r, 0), at = (c: 0 | 1 | 2): number => a.reduce((n, q) => n + q.p[c] * q.r, 0) / all; return [{ p: [at(0), at(1), at(2)], r: Math.hypot(...a.map(q => q.r)) }] })
+  }
   /** the lantern under them */
   lantern(on: boolean): void { this.w.ink.zones[HOOK]!.w = on ? 40 : -1; this.lamps[5]!.r = on ? 12 : 0 }
   dispose(): void {

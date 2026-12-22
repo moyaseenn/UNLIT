@@ -16,7 +16,7 @@ Looked up December 21, 2026, 10:10 to 10:20 PM. Photos opened: a full moon throu
 | | Real | Ours | Why |
 |---|---|---|---|
 | Moon's width | 0.5 degrees | 10.6 degrees | on purpose, it's the thing the whole story is about |
-| Shade on the moon | none | a soft one, low on the right | on purpose, so it reads as a ball. Its craters are cut out of a real ball, that's why their walls are lit right. The bites at its edge are gone since December 22: from afar they only looked like a mistake |
+| Shade on the moon | none | a soft one, low on the right | on purpose, so it reads as a ball. The moths' bites are cut out of a real ball, that's why their walls are lit right |
 | Silver edge | towards the moon, gone after 15 to 20 degrees | the same, worked out for every dot | |
 | Clouds move | 0.03 degrees a second | 0.03 | the one wind, always to the right along the street |
 | Low sky | at most 20 of 100 bright | 18 to 20 (Saltwick) | so the lamps do the work |

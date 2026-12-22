@@ -1,4 +1,4 @@
-// The painted night: a sky of broad strokes, a belt of cloud that the wind pushes along, a few stars and the moon, a round ball.
+// The painted night: a sky of broad strokes, a belt of cloud that the wind pushes along, a few stars and the moon, a ball that moths have bitten into.
 // All of it is one gray sheet (public/assets/paint/sky.webp, painted by tools/paint/sky.py) and gets its colours here, from the four inks of the island. What is real about it is on docs/research/real/night-sky.md.
 import { LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RedFormat, RepeatWrapping, Texture, UnsignedByteType } from 'three'
 
