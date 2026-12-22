@@ -148,8 +148,10 @@ export interface Job {
   test?: Test
   /** at least one, and every one passes every check */
   answers: string[]
-  /** programs people really write by mistake, and what slipped, ≤14 words each */
+  /** programs people really write by mistake, and what slipped, ≤14 words each. Glim tells it to whoever makes the same mistake: "Your program …" */
   wrong?: { code: string; slip: string }[]
+  /** the same for the gaps of the frame: what stands in each one ('' where it's right), and what slipped */
+  fills?: [gaps: string[], slip: string][]
   files?: Record<string, string>
   list?: boolean
   recursive?: boolean

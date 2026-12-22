@@ -19,6 +19,7 @@ import { dialsOf, fill, settings } from '../../src/stage/dials.ts'
 import { roadsFrom } from '../../src/stage/roads.ts'
 import type { Test } from '../../src/content/build.ts'
 import { both, hooks } from '../../src/content/judge.ts'
+import { inTheGaps, mistakes } from '../../src/content/mistakes.ts'
 import { broken, runs, sleep } from './live.mts'
 import { allowedAt, houses } from './maps.mts'
 
@@ -248,7 +249,8 @@ function step(s: Step, place: string): void {
           if (!v.ok) no(`answer ${i + 1} fails, ${v.note}`)
         })
       })
-      for (const w of job.wrong ?? []) {
+      for (const [gaps, slip] of job.fills ?? []) if (gaps.length !== inTheGaps(job)?.length) no(`"${slip}" fills ${gaps.length} gaps, and the frame has ${inTheGaps(job)?.length ?? 0}`)
+      for (const w of mistakes(job)) {
         text(w.slip, 'slip', 14)
         const run = passes(job, w.code)
         if (!job.any) then(r => {
