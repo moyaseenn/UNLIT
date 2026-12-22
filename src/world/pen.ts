@@ -1,6 +1,6 @@
 // The pen draws solid shapes in a building's own flat coordinates (x along the street, y up,
 // z out towards the sea) and writes them into one big merged mesh, already placed on the hill.
-import { Box3, BufferAttribute, BufferGeometry, ShapeUtils, Sphere, Vector2, Vector3 } from 'three'
+import { Box3, BufferAttribute, BufferGeometry, Matrix4, ShapeUtils, Sphere, Vector2, Vector3 } from 'three'
 import { ground, smoothY, strip, TAU, type Frame } from './strip'
 import { MAT } from './palette'
 
@@ -167,6 +167,13 @@ export class Pen {
       return [f.x + f.tz * r, this.bentOn(s) + b, f.z - f.tx * r]
     }
     return [this.ox + this.tx * a - this.tz * c, this.oy + b, this.oz + this.tz * a + this.tx * c]
+  }
+  /** The other way round: a point in the world, in the metres the pen draws in right now. For tying a rope to something the neighbour owns. */
+  here(q: V3): V3 {
+    const dx = q[0] - this.ox, dz = q[2] - this.oz, l = this.l as Parameters<Matrix4['set']>
+    const v = new Vector3(this.tx * dx + this.tz * dz, q[1] - this.oy, this.tx * dz - this.tz * dx)
+    v.applyMatrix4(new Matrix4().set(l[0], l[1], l[2], l[3], l[4], l[5], l[6], l[7], l[8], l[9], l[10], l[11], 0, 0, 0, 1).invert())
+    return [v.x, v.y, v.z]
   }
   local(x: number, y: number, z: number): V3 {
     if (this.warp) [x, y, z] = this.warp([x, y, z])

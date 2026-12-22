@@ -8,8 +8,8 @@ import type { OwnerLook } from '../../content/town'
 import type { Extra, SetPiece } from '../island'
 import type { Kit } from '../kit'
 import { PAT } from '../palette'
-import { arc, join, qbez, type V2, type V3 } from '../pen'
-import { TAU } from '../strip'
+import { arc, join, Pen, qbez, type V2, type V3 } from '../pen'
+import { FACADE, strip, TAU } from '../strip'
 
 const who = (build: OwnerLook['build'], head: OwnerLook['head'], extra?: OwnerLook['extra']): OwnerLook => (extra ? { build, head, extra } : { build, head })
 let seed = 200
@@ -21,7 +21,7 @@ function goods(k: Kit, x: number, w: number, y: number, z: number, what: 'fish' 
   for (let i = 0; i < n; i++) {
     const cx = x - w / 2 + (i + 0.5) * (w / n), hw = (w / n) * 0.45
     if (what === 'flowers') { p.ink('iron'); p.group(() => { p.move(cx, y, z); p.lathe([[0.13, 0], [0.18, 0.34]], 10) }); k.leaves(cx, y + 0.5, z, 0.3, 0.3, i % 2 ? 'bloom' : 'mustard', 5); continue }
-    if (what === 'lamps') { k.paper(cx, y + 0.22, z, 0.17, ['mustard', 'coral', 'mint'][i % 3]!, 0); continue }
+    if (what === 'lamps') { k.paper(cx, y + 0.39, z, 0.17, ['mustard', 'coral', 'mint'][i % 3]!, 0); continue } // they stand on the counter
     p.ink('wood', PAT.plankH, 'mustard'); p.group(() => { p.move(cx, y, z); p.rx(0.42); p.box(-hw, 0, -0.32, hw, 0.13, 0.32) })
     for (let j = 0; j < 8; j++) {
       const a = (j % 4 - 1.5) * hw * 0.48, b = j < 4 ? -0.12 : 0.14
@@ -30,14 +30,16 @@ function goods(k: Kit, x: number, w: number, y: number, z: number, what: 'fish' 
     }
   }
 }
-/** A stall with its counter, and the awning everybody bounces on. */
+/** A stall with its counter, and the awning everybody bounces on. Four posts, a rail along each side under the cloth, and a pole across from rail to rail: the lamp hangs from that one. */
 function stall(k: Kit, x: number, w: number, y: number, a: string, b: string, what: Parameters<typeof goods>[5]): void {
-  const p = k.p
-  p.ink('wood'); for (const q of [-1, 1]) { p.box(x + q * (w / 2 - 0.12) - 0.05, 0, 0.02, x + q * (w / 2 - 0.12) + 0.05, y, 0.12); p.box(x + q * (w / 2 - 0.12) - 0.045, 0, 1.72, x + q * (w / 2 - 0.12) + 0.045, y - 0.5, 1.81) }
+  const p = k.p, side = w / 2 - 0.12
+  p.ink('wood'); for (const q of [-1, 1]) { p.box(x + q * side - 0.05, 0, 0.02, x + q * side + 0.05, y, 0.12); p.box(x + q * side - 0.045, 0, 1.72, x + q * side + 0.045, y - 0.47, 1.81) }
+  p.ink('wood'); for (const q of [-1, 1]) p.tube([[x + q * side, y - 0.06, 0.02], [x + q * side, y - 0.32, 1.15], [x + q * side, y - 0.59, 2.03]], 0.034, 5)
+  p.ink('wood'); p.tube([[x - side - 0.16, y - 0.34, 1.15], [x + side + 0.16, y - 0.34, 1.15]], 0.036, 6)
   p.ink(b, PAT.plankV, a); p.box(x - w / 2 + 0.18, 0, 0.32, x + w / 2 - 0.18, 0.74, 0.95); p.ink('bone'); p.box(x - w / 2 + 0.1, 0.74, 0.26, x + w / 2 - 0.1, 0.82, 1.02)
   goods(k, x, w - 0.5, 0.82, 0.66, what)
-  k.awning(x, y, w, { out: 2.05, drop: 0.55, a, b, z: 0, bounce: true })
-  k.lantern(x + w * 0.31, y - 0.62, 1.15, 0.52, 3.4)
+  k.awning(x, y, w, { out: 2.05, drop: 0.55, a, b, z: 0, bounce: true, stays: false })
+  k.lantern(x + w * 0.31, y - 0.68, 1.15, 0.52, 3.4, { from: y - 0.35 })
 }
 /** Low wall, high enough to hide the feet of the town behind. */
 function backWall(k: Kit, x0: number, x1: number, h = 1.5): void {
@@ -46,6 +48,25 @@ function backWall(k: Kit, x0: number, x1: number, h = 1.5): void {
 const striped = (k: Kit, x: number, y0: number, y1: number, z: number, a: string, b: string): void => {
   const p = k.p, n = Math.round((y1 - y0) / 0.42); for (let i = 0; i < n; i++) { p.ink(i % 2 ? a : b); p.group(() => { p.move(x, 0, z); p.lathe([[0.1, y0 + ((y1 - y0) * i) / n], [0.1, y0 + ((y1 - y0) * (i + 1)) / n]], 9) }) }
   k.finial(x, y1, z, 0.7)
+}
+
+/** A spot of the next place along the street, in this one's metres. Its poles are there to be tied to. */
+const next = (k: Kit, x: number, y: number, z: number): V3 => { const l = strip().lots[k.p.zone + 1]!; return k.p.here(new Pen(k.p.sink).at(l.s, FACADE, l.y).world(x, y, z)) }
+/** A mooring post: one long pole driven into the harbour, two short piles leaning on it, and iron bands round all three. y is its flat top. */
+function mooring(k: Kit, x: number, y: number, z: number): void {
+  const p = k.p, foot = -strip().lots[p.zone]!.y - 1.6
+  p.ink('wood', PAT.plankV, 'brick'); p.group(() => { p.move(x, 0, z); p.lathe([[0.19, foot], [0.15, -0.4], [0.115, y]], 10) })
+  for (const [q, top] of [[-1, -0.35], [1, -0.75]] as const) { p.ink('wood', PAT.plankV, 'brick'); p.tube([[x + q * 0.62, foot, z + 0.1], [x + q * 0.24, top, z + 0.02]], t => 0.16 - 0.03 * t, 8); p.ink('bone'); p.group(() => { p.move(x + q * 0.24, top, z + 0.02); p.lathe([[0.14, -0.02], [0.14, 0.05], [0, 0.09]], 8) }) }
+  p.ink('iron'); for (const h of [-1.0, -1.7]) p.group(() => { p.move(x, h, z + 0.02); p.scale(1, 1, 0.66); p.lathe([[0.45 + (-1 - h) * 0.1, -0.05], [0.47 + (-1 - h) * 0.1, 0.05]], 12) })
+  p.ink('bone'); p.group(() => { p.move(x, y, z); p.lathe([[0.15, -0.1], [0.16, 0.02], [0.1, 0.05], [0, 0.06]], 10) })
+}
+/** The line from the lookout to the lift. Whoever rides it hangs from it in the lane z, and it sags as much as they do. */
+const SLIDE = { from: [6.3, 9.5] as V2, to: [22.0, 6.9] as V2, z: 0.9, sag: 0.7 }
+/** A post with an arm that carries the line over that lane. */
+const gallows = (k: Kit, x: number, y0: number, y: number, a: string, b: string): V3 => {
+  const p = k.p, z = 0.34; striped(k, x, y0, y + 0.3, z, a, b)
+  p.ink('iron'); p.tube([[x, y, z], [x, y, SLIDE.z + 0.06]], 0.035, 6); p.tube([[x, y - 0.5, z + 0.09], [x, y - 0.03, SLIDE.z - 0.08]], 0.026, 5); p.ball(x, y, SLIDE.z + 0.06, 0.055, { seg: 8, rings: 5 })
+  return [x, y, SLIDE.z]
 }
 
 /** The pier is the brightest place in town: light on the ground from end to end. */
@@ -58,10 +79,11 @@ const landing: SetPiece = {
     backWall(k, -6.4, 6.4)
     // the town says its name
     striped(k, -5.2, 0, 6.9, -0.2, 'coral', 'bone'); striped(k, 1.5, 0, 6.9, -0.2, 'coral', 'bone')
-    k.board(-1.85, 5.35, -0.16, 'Saltwick', 1.32, { w: 6.1, frame: 'mustard', back: 'board', mat: 'cream', crest: 'round' })
-    for (const x of [-4.4, 0.7]) k.lantern(x, 4.3, 0.05, 0.75, 4.6)
-    k.pennants([1.5, 6.8, -0.2], [7.6, 5.4, -0.1], 0.7, 11, ['coral', 'mustard', 'mint', 'bone'])
-    k.garland([-5.2, 6.9, -0.2], [-8.4, 6.2, -0.2], 0.5, 5)
+    k.board(-1.85, 5.35, -0.16, 'Saltwick', 1.32, { w: 6.1, frame: 'mustard', back: 'board', mat: 'cream', crest: 'round', poles: [-5.2, 1.5, 0.1] })
+    for (const [pole, x] of [[-5.2, -4.4], [1.5, 0.7]] as const) { const [hx, hy, hz] = k.bracket([pole, 4.95, -0.2], [x, 4.95, -0.2], { pole: 0.1 }); k.lantern(hx, 4.5, hz, 0.75, 4.6, { from: hy }) }
+    k.pennants(k.tie([1.5, 6.72, -0.2]), k.tie(next(k, -6.2, 5.4, -0.3)), 0.7, 11, ['coral', 'mustard', 'mint', 'bone'])
+    mooring(k, -8.6, 6.55, -0.2)
+    k.garland(k.tie([-5.2, 6.72, -0.2]), k.tie([-8.6, 6.2, -0.2], 0.118), 0.5, 5)
     stall(k, -1.9, 3.5, 2.45, 'teal', 'bone', 'fish')
     // up you go
     k.crate(2.75, 0.95, 1.05); k.crate(3.95, 0.95, 1.05); k.crate(3.98, 0.93, 1.02, 0.86, 0.06, 'copper'); k.crate(4.0, 0.1, 1.0, 0, 0.2); k.barrel(5.3, 0.6, 1.25); k.barrel(5.75, 1.15, 0.95)
@@ -85,8 +107,8 @@ const market: SetPiece = {
     stall(k, -4.1, 3.3, 2.6, 'coral', 'bone', 'fruit'); stall(k, -0.35, 3.3, 3.0, 'mustard', 'bone', 'flowers'); stall(k, 3.5, 3.4, 3.45, 'plum', 'rose', 'lamps')
     // paper lanterns over all of it
     for (const x of [-6.2, 6.0]) striped(k, x, 0, 7.6, -0.3, 'teal', 'bone')
-    const rope = k.rope([-6.2, 7.5, -0.3], [6.0, 7.5, -0.3], 0.9)
-    for (let i = 1; i < 9; i++) { const [x, y, z] = rope(i / 9); k.paper(x, y - 0.42, z, 0.24 + (i % 3) * 0.05, ['coral', 'mustard', 'mint', 'rose'][i % 4]!, i % 2 ? 4.2 : 0) }
+    const rope = k.rope(k.tie([-6.2, 7.4, -0.3]), k.tie([6.0, 7.4, -0.3]), 0.9)
+    for (let i = 1; i < 9; i++) { const [x, y, z] = rope(i / 9); k.paper(x, y, z, 0.24 + (i % 3) * 0.05, ['coral', 'mustard', 'mint', 'rose'][i % 4]!, i % 2 ? 4.2 : 0, 0.3 + ((i * 5) % 4) * 0.06) }
     k.pot(-6.0, 1.0, 1.1, 'bloom'); k.barrel(1.55, 0.7, 1); p.ink('wood', PAT.lattice, 'mustard'); p.group(() => { p.move(5.75, 0, 1.2); p.lathe([[0.26, 0], [0.36, 0.42]], 12) }); for (let i = 0; i < 6; i++) { p.ink('coral'); p.ball(5.75 + Math.sin(i) * 0.17, 0.46 + (i % 2) * 0.08, 1.2 + Math.cos(i * 1.7) * 0.16, 0.11, { seg: 8, rings: 6 }) }
   },
   people: [
@@ -106,19 +128,26 @@ const nets: SetPiece = {
     p.group(() => { p.move(-2.4, 0.5, 0.05); p.ink('coral', PAT.plankH, 'bone'); p.slab(join([[-1.5, 0.95]], qbez([-1.5, 0.95], [-1.1, 0.05], [0, 0], 8), qbez([0, 0], [1.1, 0.05], [1.5, 0.95], 8)), 0, 0.16); p.ink('wood'); for (const x of [-1, -0.3, 0.4, 1.05]) p.box(x - 0.04, -0.5, 0, x + 0.04, 1.25, 0.1) })
     p.ink('bone'); for (const x of [-4.55, -0.4]) p.box(x, 0, 0, x + 0.16, 3.2, 0.2); p.box(-4.75, 3.06, 0, 0.0, 3.26, 0.24)
     for (const x of [1.0, 2.5]) { p.ink('coral', PAT.plankV, 'mustard'); p.box(x - 0.7, 0, 0, x + 0.7, 2.7, 0.1); p.ink('ink', PAT.ink); p.stroke([[x - 0.62, 0.1], [x + 0.62, 2.6]], 0.07, 0.11); p.stroke([[x - 0.62, 2.6], [x + 0.62, 0.1]], 0.07, 0.11) }
-    k.window(4.6, 1.3, 1.1, 1.4, { kind: 'round', frame: 'bone', bars: 'grid' }); k.lantern(0.25, 2.75, 0.55, 0.8, 5); k.lantern(6.0, 2.75, 0.5, 0.8, 5)
+    k.window(4.6, 1.3, 1.1, 1.4, { kind: 'round', frame: 'bone', bars: 'grid' }); k.wallLamp(0.45, 2.7, 0, 0.8, 5); k.wallLamp(6.05, 2.7, 0, 0.8, 5, { side: 1 })
     k.board(1.75, 3.32, 0.12, 'Nets mended', 0.5, { w: 3.3, frame: 'mustard', back: 'board', mat: 'cream' })
     // the long roof: tiles, and a gutter plank wide enough to run on
     k.roof(-W, W, 4.35, 0.35, 1.7, 3.2, { mat: 'brick', over: 0.3, ridge: 'bone' })
-    p.ink('wood'); p.box(-W - 0.4, 4.3, 0.18, W + 0.4, 4.46, 1.5); for (let x = -W + 0.4; x < W; x += 1.7) p.box(x - 0.06, 3.7, 0.0, x + 0.06, 4.3, 0.75, { tz: 0.35 })
+    p.ink('wood'); p.box(-W - 0.4, 4.3, 0.18, W + 0.4, 4.46, 1.5); for (const x of [-6.5, -4.85, -3.2, -1.55, -0.2, 3.72, 5.1, 6.5]) p.box(x - 0.06, 3.7, 0.0, x + 0.06, 4.3, 0.75, { tz: 0.35 }) // none of them in front of the name
     // the lookout at the end of it
     p.ink('cream', PAT.brick, 'coral'); p.box(2.7, 4.5, -2.3, 6.3, 7.2, -0.12); k.window(4.5, 5.35, 1.0, 1.25, { z: -0.11, kind: 'round', bars: 'cross' }); p.ink('wood'); p.box(2.4, 7.2, -2.5, 6.6, 7.38, 1.4); for (const x of [2.7, 6.3]) p.box(x - 0.07, 6.4, -0.1, x + 0.07, 7.2, 0.9, { tz: 0.4 })
     for (const x of [2.55, 6.45]) { p.ink('wood'); p.box(x - 0.07, 7.38, -2.3, x + 0.07, 10.3, -2.16) } p.ink('coral', PAT.stripe, 'bone'); p.box(2.3, 10.2, -2.6, 6.7, 10.36, -0.6)
-    k.lantern(4.5, 10.1, -1.4, 0.9, 6); k.pennants([-6.8, 6.2, -1.6], [2.5, 9.6, -1.6], 0.9, 14, ['coral', 'mustard', 'mint', 'bone'])
-    k.laundry([-6.4, 6.8, -1.3], [2.2, 6.9, -1.3], 0.5, 0.9); k.chimney(-4.6, 5.4, -1.7, 1.5, 0.5, { smoke: 1 })
+    k.lantern(4.5, 9.78, -1.4, 0.9, 6, { from: 10.22 })
+    p.ink('wood'); p.box(-6.66, 5.4, -2.06, -6.54, 6.8, -1.94); k.finial(-6.6, 6.8, -2, 0.5)
+    k.pennants(k.tie([-6.6, 6.55, -2], 0.06, { square: true }), k.tie([2.55, 9.6, -2.23], 0.07, { square: true }), 0.9, 14, ['coral', 'mustard', 'mint', 'bone'])
+    // the washing: once round the chimney, and on a hook in the lookout's wall
+    k.chimney(-5.2, 5.4, -1.7, 1.6, 0.5, { smoke: 1, lean: 0 })
+    k.tie([-5.2, 6.78, -1.7], 0.225, { square: true }); k.laundry([-4.97, 6.78, -1.5], k.eye([2.7, 6.93, -1.45], [-1, 0, 0]), 0.26, 0.9)
+    // the way down to the lift: hook your lamp over it and go. It follows the street the way the rider does
+    const slide = gallows(k, SLIDE.from[0], 7.38, SLIDE.from[1], 'mustard', 'plum'), l = strip().lots[p.zone]!
+    p.along(l.s, FACADE); k.rope(slide, [SLIDE.to[0], SLIDE.to[1], SLIDE.z], SLIDE.sag, 0.022); p.at(l.s, FACADE, l.y)
   },
   ledges: [{ x0: -7.3, x1: 7.3, y: 4.46 }, { x0: 2.4, x1: 6.6, y: 7.38 }],
-  lines: [{ from: [6.3, 9.5], to: [22.0, 6.9] }],
+  lines: [{ from: SLIDE.from, to: SLIDE.to }],
   people: [some(who('old', 'cap', 'beard'), [3.6, 0, 1.0], 'work', { holds: 'net', face: 0.3 }), some(who('small', 'short', 'toolbelt'), [-1.2, 0, 0.75], 'work', { face: -0.9 }), some(who('tall', 'braid'), [0.2, 0, 3.4], 'walk', { stroll: 6, holds: 'basket' }), some(who('child', 'cap'), [5.9, 7.38, 0.5], 'wave', { face: 0.2 })],
   gulls: [[-5.9, 4.46, 0.9], [-4.7, 4.46, 0.7], [-2.6, 4.46, 1.0], [-1.2, 4.46, 0.8], [0.8, 4.46, 0.9], [1.7, 4.46, 0.7]],
 }
@@ -136,9 +165,9 @@ const band: SetPiece = {
       p.ink('coral', PAT.zigzag, 'bone'); p.lathe([[2.85, 3.44], [2.85, 4.5]], 34); p.ink('mustard'); p.lathe([[2.95, 3.36], [2.97, 3.52], [2.88, 3.56]], 34); p.lathe([[2.88, 4.44], [2.98, 4.48], [2.96, 4.62], [2.8, 4.66]], 34); p.ink('cloth'); p.lathe([[2.82, 4.64], [0, 4.6]], 30)
       p.ink('plum'); p.lathe([[0, 3.4], [2.9, 3.4]], 24)
     })
-    for (let i = 0; i < 5; i++) k.paper(-2 + i, 3.05, 1.35 - Math.abs(i - 2) * 0.32, 0.2, ['mustard', 'mint', 'coral', 'mint', 'mustard'][i]!, i % 2 ? 0 : 4.4)
+    for (let i = 0; i < 5; i++) k.paper(-2 + i, 3.41, 1.35 - Math.abs(i - 2) * 0.32, 0.2, ['mustard', 'mint', 'coral', 'mint', 'mustard'][i]!, i % 2 ? 0 : 4.4, 0.34)
     for (const x of [-5.6, 5.6]) striped(k, x, 0, 6.4, -0.3, 'mustard', 'plum')
-    k.garland([-5.6, 6.3, -0.3], [-2.6, 5.0, 0.6], 0.3, 6); k.garland([2.6, 5.0, 0.6], [5.6, 6.3, -0.3], 0.3, 6)
+    for (const q of [-1, 1]) k.garland(k.tie([q * 5.6, 6.2, -0.3]), k.eye([q * 2.6, 4.55, 1.065], [q * 0.88, 0, 0.48]), 0.3, 6)
     k.pot(-4.3, 0.3, 1.2, 'bloom'); k.pot(4.3, 0.3, 1.2, 'mustard')
   },
   ledges: [{ x0: -2.75, x1: 2.75, y: 4.64, bounce: 17.6 }, { x0: -3.05, x1: 3.05, y: 0.55 }],
@@ -149,6 +178,8 @@ const band: SetPiece = {
 }
 
 const HI = 11.4
+/** the lift's hauling rope: how far from the middle each half hangs, and how deep */
+const ROPE = { x: 0.5, z: -0.03 }
 const lift: SetPiece = {
   wall: 4.75,
   draw(k) {
@@ -157,18 +188,27 @@ const lift: SetPiece = {
     backWall(k, -5.9, 5.9)
     // the tower: four posts, crosses between them, a wheel on top
     for (const [x, z] of [[-1.75, -0.1], [1.75, -0.1], [-1.75, 1.9], [1.75, 1.9]] as V2[]) { p.ink(z < 1 ? 'wood' : 'copper'); if (z > 1) { p.box(x - 0.09, 0, z - 0.09, x + 0.09, 0.9, z + 0.09); continue } p.box(x - 0.11, 0, z - 0.11, x + 0.11, HI + 4.2, z + 0.11) }
-    p.ink('wood'); for (let y = 0.5; y < HI + 3; y += 2.9) { p.box(-1.75, y, -0.2, 1.75, y + 0.14, -0.06); p.tube([[-1.7, y + 0.1, -0.16], [1.7, y + 2.9, -0.16]], 0.045, 5); p.tube([[1.7, y + 0.1, -0.2], [-1.7, y + 2.9, -0.2]], 0.045, 5) }
-    for (let y = 2.2; y < HI + 2; y += 2.9) for (const q of [-1, 1]) k.lantern(q * 1.75, y + 0.2, 0.24, 0.6, 4.4)
-    p.ink('coral', PAT.stripe, 'bone'); p.box(-2.3, HI + 4.2, -0.9, 2.3, HI + 4.42, 1.1); p.ink('mustard'); p.group(() => { p.move(0, HI + 3.6, 0.1); p.ring(0.5, 0.07, 22, 6); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; p.tube([[0, 0, 0], [Math.cos(a) * 0.48, Math.sin(a) * 0.48, 0]], 0.03, 4) } })
+    // every beam but the lowest goes through both posts and carries a lamp at each end
+    for (let y = 0.5; y < HI + 3; y += 2.9) { const out = y < 1 || y > HI + 2 ? 1.75 : 2.22; p.ink('wood'); p.box(-out, y, -0.2, out, y + 0.14, -0.06); p.tube([[-1.7, y + 0.1, -0.16], [1.7, y + 2.9, -0.16]], 0.045, 5); p.tube([[1.7, y + 0.1, -0.2], [-1.7, y + 2.9, -0.2]], 0.045, 5); if (out > 2) for (const q of [-1, 1]) k.lantern(q * 2.12, y - 0.22, -0.13, 0.6, 4.4, { from: y + 0.03 }) }
+    p.ink('coral', PAT.stripe, 'bone'); p.box(-2.3, HI + 4.2, -0.9, 2.3, HI + 4.42, 1.1)
+    // the hauling rope runs round two wheels, behind the platform, which holds on to its right half
+    for (const y of [HI + 3.55, 0.75]) p.group(() => {
+      p.move(0, y, ROPE.z); p.ink('mustard'); p.group(() => { p.rx(Math.PI / 2); p.ring(ROPE.x, 0.07, 22, 6) }); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI; p.tube([[-Math.cos(a) * 0.48, -Math.sin(a) * 0.48, 0], [Math.cos(a) * 0.48, Math.sin(a) * 0.48, 0]], 0.03, 4) }
+      p.ink('iron'); p.box(-0.07, y > 2 ? 0 : -0.75, -0.16, 0.07, y > 2 ? 0.68 : 0, -0.05, { skip: '' }); p.tube([[0, 0, -0.14], [0, 0, 0.08]], 0.06, 7)
+    })
+    p.ink('iron'); for (const q of [-1, 1]) p.tube([[q * ROPE.x, 0.75, ROPE.z], [q * ROPE.x, HI + 3.55, ROPE.z]], 0.022, 4)
     k.finial(0, HI + 4.42, 0.1, 1.2)
     // the keeper's hut
-    p.ink('mint', PAT.plankV, 'bone'); p.box(2.5, 0, -0.4, 4.7, 2.5, 0.5); k.window(3.6, 1.0, 1.0, 0.95, { z: 0.51, kind: 'flat', bars: 'cross' }); p.ink('coral'); p.box(2.3, 2.5, -0.6, 4.9, 2.66, 0.9, { tx: 0.1 }); k.board(3.6, 3.05, 0.1, 'Up', 0.62, { w: 1.5, frame: 'mustard', back: 'board', mat: 'cream' })
+    p.ink('mint', PAT.plankV, 'bone'); p.box(2.5, 0, -0.4, 4.7, 2.5, 0.5); k.window(3.6, 1.0, 1.0, 0.95, { z: 0.51, kind: 'flat', bars: 'cross' }); p.ink('coral'); p.box(2.3, 2.5, -0.6, 4.9, 2.66, 0.9, { tx: 0.1 }); k.board(3.6, 3.2, 0.1, 'Up', 0.62, { w: 1.5, frame: 'mustard', back: 'board', mat: 'cream', legs: 0.44 })
     k.streetLamp(-4.6, 0, 0.4, { h: 3.2, side: 1, r: 5 }); k.crate(-3.4, 0.4, 0.7); k.barrel(-2.75, 0.3, 0.9)
     // the town gate, shut for the feast: today everybody goes up by lift
     for (const z of [-0.5, 3.35]) { p.ink('copper'); p.box(5.05, 0, z - 0.2, 5.5, 5.1, z + 0.2); k.finial(5.27, 5.1, z, 0.7) }
     for (let n = 0; n < 6; n++) { const z = -0.3 + n * 0.575; p.ink(n % 2 ? 'coral' : 'mustard', PAT.plankV, 'bone'); p.box(5.18, 0, z, 5.38, 4.35 + 0.35 * Math.sin((n + 0.5) / 6 * Math.PI), z + 0.56) }
     p.ink('iron'); for (const y of [0.9, 3.2]) p.box(5.12, y, -0.35, 5.18, y + 0.2, 3.2)
-    k.lantern(5.1, 4.9, 1.45, 0.7, 4.2)
+    // the lamp over the gate hangs in an iron arch from post to post
+    p.ink('iron'); for (const [lift, r] of [[1.0, 0.045], [0.72, 0.026]] as const) p.tube(Array.from({ length: 15 }, (_, i) => { const t = i / 14; return [5.27, 4.95 + lift * Math.sin(Math.PI * t) ** 0.7, -0.5 + 3.85 * t] as V3 }), r, 5)
+    k.lantern(5.27, 5.42, 1.425, 0.7, 4.2, { from: 5.69 })
+    gallows(k, -4.3, 0, SLIDE.to[1], 'mustard', 'plum')
   },
   moves: [{ at: [2.25, 0.62, 0.9], draw(p) { p.ink('copper'); p.tube([[0, 0, 0], [0, 0.85, 0]], 0.045, 6); p.ink('redDark'); p.ball(0, 0.92, 0, 0.1, { seg: 9, rings: 7 }) }, move(g, t) { g.rotation.z = -0.4 + 0.25 * Math.sin(t * 0.9) } }],
   lift: {
@@ -176,7 +216,9 @@ const lift: SetPiece = {
     draw(p) {
       p.ink('wood', PAT.plankH, 'mustard'); p.box(-1.6, -0.16, -0.85, 1.6, 0, 0.95); p.ink('copper'); p.box(-1.66, -0.24, -0.9, 1.66, -0.13, 1.0)
       for (const q of [-1, 1]) { p.tube([[q * 1.52, 0, -0.8], [q * 1.52, 2.5, -0.8], [0, 3.6, -0.8]], 0.045, 6); p.tube([[q * 1.52, 0, 0.9], [q * 1.52, 0.55, 0.9]], 0.04, 5) }
-      p.ink('iron'); p.tube([[0, 3.6, -0.8], [0, 40, -0.8]], 0.025, 4)
+      // the grip that holds on to the hauling rope
+      const x = ROPE.x, z = ROPE.z - 0.9
+      p.ink('iron'); p.tube([[0, 3.56, -0.8], [x, 3.56, -0.82], [x, 3.56, z]], 0.035, 5); p.group(() => { p.move(x, 3.56, z); p.lathe([[0.045, -0.16], [0.06, -0.14], [0.06, 0.14], [0.045, 0.16]], 8) })
     },
   },
   people: [some(who('old', 'cap', 'glasses'), [2.7, 0, 1.5], 'beckon', { face: -0.5 }), some(who('tall', 'headscarf', 'bag'), [-4.2, 0, 3.2], 'wave', { face: 0.4 }), some(who('child', 'bun'), [-3.5, 0, 3.4], 'point', { face: 0.3 })],

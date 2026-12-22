@@ -106,7 +106,7 @@ export class Kit {
   }
 
   /** Striped cloth over a shop front. It bounces. */
-  awning(x: number, y: number, w: number, o: { out?: number; drop?: number; a?: string; b?: string; z?: number; scallop?: number; bounce?: boolean; stripe?: number } = {}) {
+  awning(x: number, y: number, w: number, o: { out?: number; drop?: number; a?: string; b?: string; z?: number; scallop?: number; bounce?: boolean; stripe?: number; /** the iron rods from its front back to the wall; a stall has posts and rails instead */ stays?: boolean } = {}) {
     const p = this.p, out = o.out ?? 1.25, drop = o.drop ?? 0.7, z = o.z ?? 0, st = o.stripe ?? 0.42
     const n = Math.max(3, Math.round(w / st)), cw = w / n
     p.group(() => {
@@ -133,7 +133,7 @@ export class Kit {
       }
       // side cheeks and rods
       p.ink('iron')
-      for (const xx of [0.02, w - 0.02]) p.tube([[xx, ye - 0.05, ze - 0.02], [xx, -drop * 1.25, 0.02]], 0.022, 5)
+      if (o.stays !== false) for (const xx of [0.02, w - 0.02]) p.tube([[xx, ye - 0.05, ze - 0.02], [xx, -drop * 1.25, 0.02]], 0.022, 5)
       p.tube([[0, ye + 0.0, ze], [w, ye + 0.0, ze]], 0.024, 5)
     })
     // in the dark it holds nobody, and it is drawn that way: dashes, one to each scallop
@@ -227,12 +227,14 @@ export class Kit {
       this.lantern(d * 0.66, h - 0.06, 0, 1, o.r ?? 5.2)
     })
   }
-  /** The glass lantern itself, hanging from (x, y). */
-  lantern(x: number, y: number, z: number, k = 1, reach = 5.2, o: { mat?: string; halo?: number } = {}) {
+  /** The glass lantern itself, its top at (x, y). Something has to be there to hold it, or say how high up it is hung and it gets a chain. */
+  lantern(x: number, y: number, z: number, k = 1, reach = 5.2, o: { mat?: string; halo?: number; from?: number } = {}) {
     const p = this.p
+    if (o.from) this.chain([x, o.from, z], [x, y + 0.1 * k, z])
     p.group(() => {
       p.move(x, y, z); p.scale(k); const was = p.both; p.both = true
       p.ink('iron'); p.lathe([[0.02, 0.06], [0.05, 0], [0.24, -0.12], [0.24, -0.16], [0.17, -0.16]], 6)
+      p.group(() => { p.move(0, 0.09, 0); p.rx(Math.PI / 2); p.ring(0.045, 0.016, 8, 4) })
       p.ink(o.mat ?? 'glass', PAT.flat); p.lathe([[0.17, -0.16], [0.13, -0.5]], 10)
       p.ink('iron'); p.lathe([[0.17, -0.5], [0.17, -0.54], [0.04, -0.62], [0, -0.68]], 6)
       for (let i = 0; i < 4; i++) { const a = ((i + 0.5) / 4) * TAU; p.tube([[Math.sin(a) * 0.176, -0.16, Math.cos(a) * 0.176], [Math.sin(a) * 0.136, -0.5, Math.cos(a) * 0.136]], 0.012, 4) }
@@ -240,9 +242,13 @@ export class Kit {
       if (reach) this.lamp(0, -0.34, 0, reach, o.halo ?? 1)
     })
   }
-  /** A round paper lantern on a string. */
-  paper(x: number, y: number, z: number, r: number, mat: string, reach = 0) {
+  /** A round paper lantern. (x, y) is what it hangs from; with a cord there is a hook up there, over the line, and the lantern hangs that much lower. */
+  paper(x: number, y: number, z: number, r: number, mat: string, reach = 0, cord = 0) {
     const p = this.p
+    if (cord) {
+      p.ink('iron'); p.group(() => { p.move(x, y, z); p.rx(Math.PI / 2); p.ring(0.042, 0.013, 9, 4) })
+      p.tube([[x, y - 0.04, z], [x, y - cord / 2, z], [x, y - cord, z]], 0.012, 4, { sway: t => 0.3 * t }); y -= cord
+    }
     p.ink(mat, PAT.flat); p.sway = 0.3
     p.ball(x, y - r * 1.15, z, r, { seg: 10, rings: 7, sy: 1.08 })
     p.ink('iron'); p.group(() => { p.move(x, y, z); p.lathe([[0.0, 0.02], [r * 0.4, -0.02], [r * 0.4, -r * 0.18]], 8); p.move(0, -r * 2.3, 0); p.lathe([[r * 0.36, r * 0.14], [r * 0.3, 0], [0, 0]], 8) })
@@ -251,7 +257,66 @@ export class Kit {
     else this.haloAt(x, y - r, z, r * 2.6, 0.9, mat === 'coral' ? 1 : mat === 'mint' ? 2 : 0)
   }
 
-  /** A hanging line between two points, with whatever hangs on it. */
+  // ---- what holds things up. Every line ends in one of these, and every lamp and sign hangs from one.
+  // They give back the place where the next thing belongs: k.garland(k.tie(pole), k.eye(wall), 0.4, 6)
+  /** The end of a line on a pole of radius r (or a square stack w wide): three turns round it, a knot in front and a loose tail. */
+  tie(at: V3, r = 0.1, o: { square?: boolean; mat?: string } = {}): V3 {
+    const p = this.p, [x, y, z] = at, a = r + 0.014
+    p.ink(o.mat ?? 'iron')
+    p.group(() => {
+      p.move(x, y, z)
+      for (const h of [-0.05, 0, 0.05]) {
+        if (o.square) p.tube([[-a, h, -a], [-a, h, a], [a, h + 0.012, a], [a, h, -a], [-a, h, -a]], 0.024, 4)
+        else p.group(() => { p.move(0, h, 0); p.rz(h * 0.8); p.ring(a, 0.024, 12, 4) })
+      }
+      p.ball(0.015, -0.005, a + 0.02, 0.055, { seg: 7, rings: 5 })
+      p.tube([[0.02, -0.03, a + 0.03], [0.07, -0.16, a + 0.035], [0.03, -0.27, a + 0.02], [0.06, -0.36, a + 0.015]], t => 0.021 - 0.006 * t, 4)
+    })
+    return at
+  }
+  /** An eye bolt in a wall, sticking out along `out`. A line or a chain sits in its ring. */
+  eye(at: V3, out: V3 = [0, 0, 1]): V3 {
+    const p = this.p, m = Math.hypot(...out) || 1, d = out.map(q => q / m) as V3, on = (t: number): V3 => [at[0] + d[0] * t, at[1] + d[1] * t, at[2] + d[2] * t], c = on(0.15)
+    p.ink('iron'); p.tube([on(-0.02), on(0.03)], 0.06, 8); p.tube([on(0.02), on(0.1)], 0.02, 5)
+    p.group(() => { p.move(...c); p.rx(Math.PI / 2); p.ring(0.055, 0.02, 10, 5) })
+    return c
+  }
+  /** Links of iron between two points. */
+  chain(a: V3, b: V3): V3 {
+    const p = this.p, d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as V3, len = Math.hypot(...d), n = Math.max(1, Math.round(len / 0.085)), h = len / n / 2 + 0.014, w = 0.034
+    p.ink('iron')
+    for (let k = 0; k < n; k++) p.group(() => {
+      const t = (k + 0.5) / n
+      p.move(a[0] + d[0] * t, a[1] + d[1] * t, a[2] + d[2] * t); p.rz(Math.atan2(d[0], -d[1])); if (d[2]) p.rx(-Math.atan2(d[2], Math.hypot(d[0], d[1]))); if (k % 2) p.ry(1.1)
+      p.tube(Array.from({ length: 9 }, (_, i) => { const q = (i / 8) * TAU; return [Math.cos(q) * w, Math.sin(q) * h, 0] as V3 }), 0.0125, 4)
+    })
+    return b
+  }
+  /** A straight iron arm from a pole (give its radius) or a wall out to b, with a curved brace under it and a curl at the end. */
+  bracket(a: V3, b: V3, o: { pole?: number; drop?: number } = {}): V3 {
+    const p = this.p, drop = o.drop ?? 0.46, on = (t: number, y: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + y, a[2] + (b[2] - a[2]) * t], len = Math.hypot(b[0] - a[0], b[2] - a[2])
+    p.ink('iron')
+    for (const y of [0, -drop]) {
+      if (o.pole) p.group(() => { p.move(a[0], a[1] + y, a[2]); p.lathe([[o.pole! + 0.012, -0.05], [o.pole! + 0.03, -0.045], [o.pole! + 0.03, 0.045], [o.pole! + 0.012, 0.05]], 10) })
+      else p.group(() => { p.move(...on(0, y)); p.ry(Math.atan2(b[0] - a[0], b[2] - a[2])); p.box(-0.06, -0.075, -0.01, 0.06, 0.075, 0.035, { skip: '' }) })
+    }
+    p.tube([a, b], 0.027, 5)
+    p.tube(Array.from({ length: 11 }, (_, i) => { const t = i / 10; return on(0.78 * t, -drop * (1 - Math.sin(t * Math.PI / 2))) }), 0.021, 5)
+    p.tube(Array.from({ length: 12 }, (_, i) => { const q = (i / 11) * TAU * 0.85, R = 0.075 * (1 - i / 22); return on(1 + (Math.sin(q) * R) / len, 0.075 - Math.cos(q) * R) }), t => 0.024 - 0.01 * t, 4)
+    return [b[0], b[1] - 0.02, b[2]]
+  }
+  /** A lantern on a wall: an iron swan neck comes out beside it, goes up and over, and holds it by its ring. */
+  wallLamp(x: number, y: number, z: number, k = 0.8, reach = 5, o: { out?: number; side?: 1 | -1; mat?: string; halo?: number } = {}): void {
+    const p = this.p, out = o.out ?? 0.5, d = o.side ?? -1, top = y + 0.13 * k
+    p.ink('iron'); p.box(x + d * 0.42 - 0.055, y - 0.42, z - 0.01, x + d * 0.42 + 0.055, y - 0.08, z + 0.035, { skip: '' })
+    for (const h of [-0.37, -0.13]) p.ball(x + d * 0.42, y + h, z + 0.04, 0.026, { seg: 6, rings: 4 })
+    const f = (t: number, a: number, b: number, c: number, e: number): number => { const u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * e }
+    p.tube(Array.from({ length: 13 }, (_, i) => { const t = i / 12; return [f(t, x + d * 0.42, x + d * 0.46, x + d * 0.02, x), f(t, y - 0.25, y + 0.42, y + 0.5, top), f(t, z + 0.02, z + out * 0.7, z + out, z + out)] as V3 }), t => 0.034 - 0.01 * t, 6)
+    p.tube(Array.from({ length: 10 }, (_, i) => { const q = (i / 9) * TAU * 0.8, R = 0.1 * (1 - i / 16); return [x + d * 0.42 - d * (0.1 - Math.cos(q) * R), y - 0.2 + Math.sin(q) * R, z + 0.06 + 0.012 * i] as V3 }), t => 0.02 - 0.008 * t, 4)
+    this.lantern(x, y, z + out, k, reach, o)
+  }
+
+  /** A line between two points, with whatever hangs on it. Give it real ends: tie() round a pole, eye() in a wall. */
   rope(a: V3, b: V3, sag: number, r = 0.014, mat = 'iron'): (t: number) => V3 {
     const f = (t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]
     this.p.ink(mat)
@@ -288,7 +353,7 @@ export class Kit {
       p.quad([x, y, z], [mx, my, mz], [x2, y2, z2], [x, y, z], undefined, [0, 0.8, 0, 0])
     }
   }
-  /** A string of paper lanterns, some of them bright enough to light the wall behind. */
+  /** A string of paper lanterns, some of them bright enough to light the wall behind. Ends as in rope(). */
   garland(a: V3, b: V3, sag: number, n: number, mats = ['mustard', 'coral', 'mint'], reach = 0) {
     const f = this.rope(a, b, sag)
     for (let k = 0; k < n; k++) { const [x, y, z] = f((k + 0.5) / n); this.paper(x, y, z, 0.15 + 0.05 * ((k * 7) % 3) / 2, mats[k % mats.length]!, k % 2 === 0 ? reach : 0) }
@@ -299,15 +364,33 @@ export class Kit {
     const p = this.p, at = p.world(x, y, z), e = p.world(x + 1, y, z), m = Math.hypot(e[0] - at[0], e[2] - at[2]) || 1, k = p.mirrored ? -1 : 1
     this.n.words.push({ text, size, at, tx: (k * (e[0] - at[0])) / m, tz: (k * (e[2] - at[2])) / m, tilt: o.tilt ?? 0, zone: p.zone, s: p.s0 + p.local(x, y, z)[0], r: p.r0 - p.local(x, y, z)[2], mat: o.mat ?? 'cloth', dark: o.dark ?? 'cloth', face: o.face ?? 'sign', up: o.up, fit: o.fit })
   }
-  /** A painted board with a name on it. */
-  board(x: number, y: number, z: number, text: string, size: number, o: { w: number; frame?: string; back?: string; mat?: string; crest?: 'round' | 'none'; legs?: number; fit?: number } = { w: 3 }) {
+  /**
+   * A painted board with a name on it, its lower edge at y and its front at z. What holds it:
+   * legs    metres down to the roof it stands on: two posts up its back, feet, and a brace behind each
+   * poles   the x of the two poles it is strapped to, and their radius
+   * hang    metres up to what it hangs from: two chains
+   * nothing it is bolted to the wall right behind it
+   */
+  board(x: number, y: number, z: number, text: string, size: number, o: { w: number; frame?: string; back?: string; mat?: string; crest?: 'round' | 'none'; legs?: number; poles?: [number, number, number]; hang?: number; fit?: number } = { w: 3 }) {
     const p = this.p, w = o.w, h = size * 1.55, pad = 0.1
     p.group(() => {
       p.move(x, y, z)
       const f = join(arc(w / 2 + pad - 0.16, h + pad - 0.16, 0.16, 0, Math.PI / 2, 4), o.crest === 'round' ? qbez([w * 0.3, h + pad], [0, h + pad + h * 0.55], [-w * 0.3, h + pad], 12) : [], arc(-w / 2 - pad + 0.16, h + pad - 0.16, 0.16, Math.PI / 2, Math.PI, 4), arc(-w / 2 - pad + 0.16, -pad + 0.16, 0.16, Math.PI, Math.PI * 1.5, 4), arc(w / 2 + pad - 0.16, -pad + 0.16, 0.16, -Math.PI / 2, 0, 4))
       p.ink(o.frame ?? 'coral'); p.slab(f, -0.12, 0, { back: true })
       p.ink(o.back ?? 'board', PAT.flat); p.poly(rect(-w / 2, 0, w / 2, h), 0.015)
-      if (o.legs) for (const s of [-1, 1]) { p.ink('iron'); p.tube([[s * w * 0.36, -pad, -0.06], [s * w * 0.36, -o.legs, -0.06]], 0.045, 6) }
+      for (const s of [-1, 1]) {
+        const e = s * (w / 2 + pad)
+        if (o.legs) {
+          const q = s * w * 0.34, foot = -pad - o.legs
+          p.ink('wood'); p.box(q - 0.05, foot, -0.22, q + 0.05, h * 0.8, -0.115, { skip: '' }); p.box(q - 0.12, foot - 0.01, -0.3, q + 0.12, foot + 0.05, -0.04, { skip: '' })
+          p.ink('iron'); p.tube([[q, h * 0.5, -0.2], [q, foot + 0.02, -0.66]], 0.028, 5); p.box(q - 0.08, foot - 0.01, -0.74, q + 0.08, foot + 0.04, -0.58, { skip: '' })
+        } else if (o.poles) for (const v of [h * 0.16, h * 0.62]) { // two iron collars on each pole, bolted to the frame
+          const c = o.poles[s < 0 ? 0 : 1] - x, r = o.poles[2]
+          p.ink('iron'); p.group(() => { p.move(c, v, -0.04); p.lathe([[r + 0.004, -0.065], [r + 0.028, -0.06], [r + 0.028, 0.06], [r + 0.004, 0.065]], 11) })
+          p.box(Math.min(c, e - s * 0.09), v - 0.05, -0.005, Math.max(c, e - s * 0.09), v + 0.05, 0.03, { skip: '' }); p.ball(e - s * 0.05, v, 0.032, 0.026, { seg: 6, rings: 4 })
+        } else if (o.hang) { const q = s * w * 0.38; this.eye([q, h + pad - 0.02, -0.06], [0, 1, 0]); this.chain([q, h + pad + o.hang, -0.06], [q, h + pad + 0.15, -0.06]) }
+        else { p.ink('iron'); for (const v of [-pad * 0.4, h + pad * 0.4]) p.ball(e - s * pad * 0.6, v, 0.004, 0.032, { seg: 7, rings: 4 }) }
+      }
       this.words(0, h * 0.24, 0.03, text, size, { mat: o.mat ?? 'pane', dark: 'cloth', fit: o.fit ?? w - 0.2 })
     })
   }
