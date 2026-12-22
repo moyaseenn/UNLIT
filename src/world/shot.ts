@@ -48,7 +48,7 @@ const RACK = 0.45
 /** Along the front, already mirrored where the house is. */
 const SPOTS: Record<'1' | '-1', readonly { owner: number; you: number }[]> = {
   '1': [{ owner: 1.8, you: 3.3 }, { owner: 3.6, you: 4.95 }, { owner: -3.85, you: -2.35 }, { owner: 3.6, you: 2.3 }],
-  '-1': [{ owner: -3.85, you: -2.35 }, { owner: -4.95, you: -3.95 }, { owner: 1.95, you: 3.45 }, { owner: -3.6, you: -2.6 }],
+  '-1': [{ owner: -3.95, you: -2.35 }, { owner: -4.95, you: -3.95 }, { owner: 1.95, you: 3.45 }, { owner: -3.6, you: -2.6 }],
 }
 export interface Spots {
   /** along the front, up, and out from the wall */
