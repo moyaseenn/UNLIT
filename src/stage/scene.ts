@@ -257,12 +257,9 @@ export class Scene {
     if (at) stage.owner.show(text, { x: nights.x0 - u * 2, y: at.y }, { voice: 'owner', side: 'up', size: stage.talkSize(), width: u * 34, within: { x0: u, y0: stage.under + u, x1: nights.x0 - u * 0.5, y1: h - u } })
   }
 
-  /** the sign with the code is on its way down until this is done */
-  hangs?: Promise<void>
   /** The flame jumps out of the lantern and on to the code. */
   async arrive(line = 1): Promise<void> {
     const { flame } = this.stage
-    if (this.hangs) await this.until(this.hangs)
     flame.small = false
     flame.mood = 'calm'
     flame.speed = 1 // a key that sent the owner's words away isn't meant for this

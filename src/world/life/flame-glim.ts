@@ -9,7 +9,12 @@ import { errand } from './flame-errand'
 /** The lantern as it hangs right now: where the wick is, and which way is up along its rod. */
 export interface Lamp { wick: Vector3; up: Vector3 }
 
-const G = 9.81, IN = 0.35, CROUCH = 0.46, A = new Vector3(), B = new Vector3(), C = new Vector3(), D = new Vector3()
+/** how high it stands in the glass, and how far under the lantern's ring its wick is (the glass goes from .2 to .535 under it, player/shape.ts) */
+const IN = 0.3, WICK = -0.527, GLASS = 0.175
+/** A lantern hangs as a bone (flesh.ts): its ring is at 0, y goes up from the glass to the ring. */
+export function wickOf(b: readonly number[], out: Lamp): Lamp { out.up.set(b[1]!, b[5]!, b[9]!); out.wick.set(b[3]!, b[7]!, b[11]!).addScaledVector(out.up, WICK); return out }
+
+const G = 9.81, CROUCH = 0.46, A = new Vector3(), B = new Vector3(), C = new Vector3(), D = new Vector3()
 const smooth = (t: number): number => t * t * (3 - 2 * t)
 
 export class Glim {
@@ -20,6 +25,8 @@ export class Glim {
   raise = 0
   /** how bright the glass of the lantern is: 1 with the flame in it, 0 without. A little over 1 in the moment it comes home */
   glass = 1
+  /** which of the lantern's four painted glasses that is: 0 lit, 3 dark */
+  get pane(): number { return this.glass > 0.8 ? 0 : this.glass > 0.45 ? 1 : this.glass > 0.12 ? 2 : 3 }
   /** how far its light reaches, 1 = as far as in the lantern. Out in the air nothing is in its way any more, no cap and no bars, and it lights whoever stands round it */
   bright = 1
   /** the glow in the air round it: how wide (metres) and how strong. On the board it is close to us and hardly any, or it would lie over the wood like fog */
@@ -53,7 +60,9 @@ export class Glim {
 
     if (this.is === 'out' || this.is === 'home') {
       const u = Math.min(1, this.t / this.long), to = this.is === 'out' ? place(B) : B.copy(wick)
-      this.at.lerpVectors(this.from, to, u); this.at.y += 4 * this.lift * u * (1 - u); this.high = this.wasHigh + ((this.is === 'out' ? goal : IN) - this.wasHigh) * smooth(u)
+      this.at.lerpVectors(this.from, to, u); this.at.y += 4 * this.lift * u * (1 - u);
+      // it never flies through the board: on its way out it is in front of it early, on its way home it stays there until it's past the edge
+      if (o.board) { const own = this.is === 'out' ? 1 - (1 - u) ** 2.4 : u ** 2.4, a = deepOf(this.from), b = deepOf(to), now = deepOf(this.at), k = (a + (b - a) * own) / now; this.at.sub(cam.position).multiplyScalar(k).add(cam.position) } this.high = this.wasHigh + ((this.is === 'out' ? goal : IN) - this.wasHigh) * smooth(u)
       if (u >= 1) { this.fire.kick(this.is === 'out' ? -0.9 : -0.6); if (this.is === 'home') { this.flare = 1; this.is = 'in' } else this.is = 'there' }
     } else if (this.is === 'there') { if (e.put) put = true; place(this.at); this.high += (goal - this.high) * Math.min(1, dt * 9) }
     if (this.is === 'in' || this.is === 'crouch') {
@@ -69,7 +78,7 @@ export class Glim {
     const inside = this.is === 'in' || this.is === 'crouch', wants = this.is === 'crouch' || this.is === 'out' || this.is === 'home' ? 1 : 0
     const away = this.is === 'there' ? 1 : this.is === 'out' ? Math.min(1, this.t / this.long) : this.is === 'home' ? 1 - Math.min(1, this.t / this.long) : 0, near = away * (o.board ? 1 : 0.35); this.gone += (away - this.gone) * Math.min(1, dt * 14); this.halo[0] = 2.3 - 1.55 * near; this.halo[1] = 1.4 - 0.95 * near
     this.raise += (wants - this.raise) * Math.min(1, dt * (wants ? 30 : 5))
-    this.fire.update(dt * Math.min(3, Math.max(1, e.speed * 0.4)), { camera: cam, at: this.at, high: this.high, mood, look, wind: o.wind, up: inside ? o.lamp.up : undefined, talk: e.talk, put })
+    this.fire.update(dt * Math.min(3, Math.max(1, e.speed * 0.4)), { camera: cam, at: this.at, high: this.high, mood, look, wind: o.wind, up: inside ? o.lamp.up : undefined, behind: GLASS * smooth(Math.min(1, Math.max(0, 1.6 - this.at.distanceTo(wick) / 0.24))), talk: e.talk, put })
     this.ember.group.visible = !inside; if (!inside) this.ember.update(dt, { camera: cam, at: wick, high: 0.05 + 0.006 * Math.sin(this.clock * 5), mood: 'calm', up: o.lamp.up })
     this.glass += ((inside ? 1 + 0.3 * this.flare : 0) - this.glass) * Math.min(1, dt * 16); this.bright = this.fire.bright * (1 + 0.1 * this.flare) * (1 + 0.8 * this.gone)
     // on the board the light stands a bit further out than the flame, so it falls on the wood and doesn't only graze it

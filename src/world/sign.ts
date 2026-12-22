@@ -6,16 +6,15 @@
  * each, and scaled to where it hangs (Easel): so its wood looks the same from near and from far.
  * x to the right, y up, z towards us, 0,0,0 is the middle of the face with the letters. How such signs hang and swing: docs/research/real/sign.md.
  */
-import { Group, Mesh, Vector3 } from 'three'
+import { Group, Vector3 } from 'three'
 import type { World } from './world'
 import { cloth, cord, loaf, wood } from './fronts/tower/forms'
 import { bolt, lathe, rod } from './fronts/tower/build'
 import { FACE, moved, shift } from './fronts/tower/kit'
 import type { Shape } from './fronts/tower/shape'
-import { Make } from './make'
-import type { Piece, Rule } from './pieces'
-import { Pen, rng, Sink, wedges, type Rng, type V2, type V3 } from './pen'
-import { ZONES } from '../render/shaders'
+import type { Rule } from './pieces'
+import { rng, type Rng, type V2, type V3 } from './pen'
+import { clear, prop, type Put } from './prop'
 
 /** Where the sign hangs: the middle of its face in the world, how it is turned, how many metres one dot of the page is there, and how far it is hauled up (0 it hangs, 1 it's out of the picture). */
 export interface Easel { at: V3; yaw: number; m: number; up: number }
@@ -24,21 +23,17 @@ export interface Face { wide: number; rows: number; row: number; left: number; l
 /** A sheet of paper, in dots of the page, from the face's upper left corner: its own upper left corner (down is more), how wide and how high. */
 export interface Sheet { x: number; y: number; wide: number; high: number }
 
-/** the zone that is never dark: here only lamps decide how bright something is */
-const LIT = ZONES - 1
 const DOTS = 62
 /** seconds for one swing on chains this long, in the world about 40 cm: 2 pi times the root of length over gravity */
 const SWING = 1.27
 const TIMBER = '#a8622f planks', ROUGH = { wear: 0.35, lines: 0.5, ink: 2 }
 const RULES: Record<string, Rule> = {
-  'line#': ['#1b222c board', { wear: 0.35, lines: 0.22, ink: 1 }], back: ['#0c0f16 plain', { ink: 0 }],
+  'line#': ['#2f3947 board', { wear: 0.35, lines: 0.22, ink: 1 }], back: ['#0c0f16 plain', { ink: 0 }],
   frame: [TIMBER, ROUGH], arm: [TIMBER, { ...ROUGH, lines: 0.6 }], shoe: ['iron metal', { ink: 1.6 }], strap: ['iron metal', { ink: 1.2 }], nail: ['iron metal', { ink: 0.8 }],
   chain: ['steel metal', { ink: 1 }], lamp: ['iron metal', { ink: 1.2 }], shade: ['bone skin', { wear: 0.5, ink: 1.4 }], bulb: ['glass skin', { lines: 0, ink: 0.5 }],
   rope: ['hemp rope', { ink: 1.2 }], sheet: ['#fff4dc cloth', { wear: 0, lines: 0.12, ink: 1.4 }], peg: ['cut planks', { ink: 1.2 }],
 }
-type Put = (name: string, of: string, S: Shape) => void
 const plate = (x0: number, y0: number, x1: number, y1: number, z0: number, z1: number, round = 0.03): Shape => loaf(FACE, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z0, z1, round)
-const clear = (g: Group): void => { g.traverse(o => { if (o instanceof Mesh) o.geometry.dispose() }); g.clear() }
 const P = new Vector3()
 
 export class Sign {
@@ -90,17 +85,7 @@ export class Sign {
     return { x: Math.abs(swing * DOTS) < 0.2 ? 0 : swing * DOTS, y: -away * DOTS }
   }
 
-  /** Paint something and hang it in a group. */
-  private piece(into: Group, seed: number, draw: (put: Put) => void): void {
-    const w = this.w, list: Piece[] = []; if (!w.paint) return
-    draw((name, of, S) => { list.push({ name, of, S }) })
-    const p = new Pen(new Sink()).free(0, 0, 0); p.zone = LIT; p.paint = new Sink(true); p.marks = new Sink(true); p.repaint = true
-    new Make(p, seed).pieces(list, RULES)
-    for (const [sink, mat, order] of [[p.paint, w.paint.solid, 0], [p.marks, w.paint.marks, 3]] as const) {
-      const g = sink.count ? wedges(sink, 1, !order)[0] : undefined; if (!g) continue
-      const q = new Mesh(g, mat); q.renderOrder = order; q.frustumCulled = false; into.add(q)
-    }
-  }
+  private piece(into: Group, seed: number, draw: (put: Put) => void): void { prop(this.w, into, seed, RULES, draw) }
 
   // ---- the crane's arm. We see its iron tip, the rest goes out of the picture to where the crane stands
   private crane(put: Put): void {
@@ -148,7 +133,7 @@ export class Sign {
     const out = 0.95, top = y + 0.72, s = 'g' + x
     put('lamp-foot' + s, 'lamp', loaf(FACE, [[x - 0.11, y - 0.03], [x + 0.11, y - 0.03], [x + 0.08, y + 0.08], [x - 0.08, y + 0.08]], -0.1, 0.12, 0.02))
     put('lamp-neck' + s, 'lamp', rod([[x, y, 0], [x, y + 0.4, -0.02], [x, top - 0.04, 0.1], [x, top + 0.06, 0.36], [x, top, 0.66], [x, top - 0.12, out - 0.08], [x, top - 0.24, out]], 0.032, 7))
-    this.bulbs.push(this.shade(put, [x, top - 0.24, out], s, 5))
+    this.bulbs.push(this.shade(put, [x, top - 0.24, out], s, 7.5))
   }
   /** An enamel shade with its bulb, held at p. Gives back where its light comes from. */
   private shade(put: Put, p: V3, name: string, r: number): { at: V3; r: number } {

@@ -1,10 +1,10 @@
 // The flame that lives in our lantern and reads the code: its body, and what it feels. How real fire moves, with films and numbers: docs/research/real/flame.md. How it is painted: flame-paint.ts.
 // Nobody animates it. Its body hangs on where its foot was: hot gas leaves the foot, rises, and the wind and the foot's own way decide where it is by the time it gets to the tip.
 // So it leans when it moves, trails like a comet when it flies, comes up again when it stands, and swings a little past. The rest is one slow beat, three times a second for a flame as wide as this one,
-// in which it grows taller and thinner and falls back, always with the same amount of fire in it.
-import { Group, Vector2, Vector3, type PerspectiveCamera, type Vector4 } from 'three'
+// in which it grows taller and thinner and falls back, always with the same amount of fire in it. Two of its flames it has learned to use: they are its arms. They point at the word it reads and go over its head when a line is wrong.
+import { Group, Vector3, type PerspectiveCamera, type Vector4 } from 'three'
 import type { Ink } from '../../render/ink'
-import { card, LICKS, SPINE } from './flame-paint'
+import { ARM, ARMS_AT, card, FRONT_AT, LICKS, SPINE } from './flame-paint'
 
 /** calm: nothing to do. work: it reads, or works something out. wide: a surprise. shut: it doesn't look. proud: it worked. flat: that can't be all. sad: it didn't work. wrong: this line is broken, it ducks */
 export type Mood = 'calm' | 'work' | 'wide' | 'shut' | 'proud' | 'flat' | 'sad' | 'wrong'
@@ -16,24 +16,27 @@ interface Feel {
   /** how far the flames lick out of it, and how much its tip curls over */ licks: number; curl: number
   /** blue, from the foot up */ cold: number; shine: number
   /** eyes: how far open, how big; or a closed line (1) that bends up (1, glad) or down (-1, asleep) */ eyes: number; big: number; arc: number; bend: number
-  /** brows: more than 0 is down in the middle (it thinks), less than 0 up (it worries). lifted. how much one sees of them */ brow: number; lift: number; brows: number
+  /** how big the dark middle of the eye is: small when it's frightened, big when it likes something */ pupil: number
+  /** brows: more than 0 is down in the middle (it thinks), less than 0 up (it worries). lifted */ brow: number; lift: number
   open: number; smile: number; mouth: number; cheeks: number
+  /** its arms, in radians: how far they are up (0 they hang, 1.57 straight out, 3.14 over its head) and how far they are bent at the elbow, more than 0 upwards. How long they are */ arms: number; elbow: number; reach: number
+  /** 1: the arm on that side points at what it looks at, and the other hand goes to its chin */ point: number
   /** how far it leans towards what it looks at */ lean: number; shiver: number
 }
-const CALM: Feel = { tall: 1, wide: 1, beat: 0.07, rate: 1, licks: 0.8, curl: 0.85, cold: 0, shine: 1, eyes: 1, big: 1, arc: 0, bend: 0, brow: 0, lift: 0, brows: 0, open: 0, smile: 0.85, mouth: 1, cheeks: 0.55, lean: 0.25, shiver: 0 }
+const CALM: Feel = { tall: 1, wide: 1, beat: 0.075, rate: 1, licks: 0.95, curl: 0.8, cold: 0, shine: 1, eyes: 0.88, big: 1, arc: 0, bend: 0, pupil: 1, brow: -0.1, lift: 0, open: 0, smile: 0.9, mouth: 1, cheeks: 0.25, arms: 0.42, elbow: 0.5, reach: 1, point: 0, lean: 0.25, shiver: 0 }
 export const FEEL: Record<Mood, Feel> = {
   calm: CALM,
-  work: { ...CALM, tall: 1.09, wide: 0.94, beat: 0.09, rate: 1.15, licks: 0.95, curl: 0.15, eyes: 0.86, brow: 0.38, lift: -0.25, brows: 0.95, smile: 0.2, mouth: 0.72, cheeks: 0.3, lean: 0.85 },
-  wide: { ...CALM, tall: 1.34, wide: 0.9, beat: 0.15, rate: 1.4, licks: 1.5, curl: 0, eyes: 1.1, big: 1.16, lift: 0.75, brows: 0.7, open: 0.8, smile: 0, mouth: 0.6, cheeks: 0.2, lean: -0.2 },
-  shut: { ...CALM, tall: 0.93, wide: 1.03, beat: 0.045, rate: 0.7, licks: 0.5, curl: 1, eyes: 0, arc: 1, bend: -1, smile: 0.6, mouth: 0.75, lean: 0 },
-  proud: { ...CALM, tall: 1.24, wide: 1.07, beat: 0.13, rate: 1.2, licks: 1.35, curl: 0.5, shine: 1.02, eyes: 0, arc: 1, bend: 1, open: 0.6, smile: 1.3, mouth: 1.3, cheeks: 1, lean: 0.1 },
-  flat: { ...CALM, tall: 0.75, wide: 1.2, beat: 0.03, rate: 0.7, licks: 0.3, curl: 0.35, eyes: 0.42, brow: 0.05, lift: -0.5, brows: 0.8, smile: -0.12, mouth: 0.95, cheeks: 0.15, lean: 0.1 },
-  sad: { ...CALM, tall: 0.68, wide: 1, beat: 0.03, rate: 0.6, licks: 0.25, curl: 1.7, cold: 0.16, shine: 0.9, eyes: 0.82, brow: -0.42, lift: 0.1, brows: 0.95, smile: -1, mouth: 0.8, cheeks: 0, lean: 0.1 },
-  wrong: { ...CALM, tall: 0.55, wide: 1.06, beat: 0.05, rate: 1.6, licks: 0.35, curl: 0.2, cold: 0.95, eyes: 1.08, big: 1.12, brow: -0.38, lift: 0.5, brows: 0.8, open: 0.28, smile: -0.7, mouth: 0.62, cheeks: 0, lean: 0.7, shiver: 1 },
+  work: { ...CALM, tall: 1.08, wide: 0.95, beat: 0.09, rate: 1.15, licks: 1.05, curl: 0.2, eyes: 0.84, brow: 0.42, lift: -0.3, smile: 0.25, mouth: 0.75, cheeks: 0, arms: 0.75, elbow: 2.55, point: 1, lean: 0.85 },
+  wide: { ...CALM, tall: 1.32, wide: 0.9, beat: 0.15, rate: 1.4, licks: 1.6, curl: 0, eyes: 1, big: 1.2, pupil: 0.62, lift: 0.9, brow: -0.15, open: 0.85, smile: 0, mouth: 0.6, cheeks: 0, arms: 2.0, elbow: 0.55, reach: 1.05, lean: -0.25 },
+  shut: { ...CALM, tall: 0.93, wide: 1.03, beat: 0.045, rate: 0.7, licks: 0.55, curl: 1, eyes: 0, arc: 1, bend: -1, smile: 0.6, mouth: 0.75, arms: 0.3, elbow: 0.35, lean: 0 },
+  proud: { ...CALM, tall: 1.22, wide: 1.07, beat: 0.13, rate: 1.2, licks: 1.45, curl: 0.45, shine: 1.02, eyes: 0, arc: 1, bend: 1, lift: 0.45, open: 0.65, smile: 1.3, mouth: 1.3, cheeks: 1, arms: 2.45, elbow: 0.35, reach: 1.12, lean: 0.1 },
+  flat: { ...CALM, tall: 0.78, wide: 1.16, beat: 0.03, rate: 0.7, licks: 0.35, curl: 0.35, eyes: 0.5, brow: 0.16, lift: -0.55, smile: -0.15, mouth: 0.95, cheeks: 0, arms: 1.15, elbow: -2.1, reach: 0.95, lean: 0.1 },
+  sad: { ...CALM, tall: 0.7, wide: 1, beat: 0.03, rate: 0.6, licks: 0.28, curl: 1.7, cold: 0.16, shine: 0.92, eyes: 0.72, pupil: 1.12, brow: -0.55, lift: 0.05, smile: -1, mouth: 0.8, cheeks: 0, arms: 0.2, elbow: 0.12, reach: 0.85, lean: 0.1 },
+  wrong: { ...CALM, tall: 0.6, wide: 1.06, beat: 0.05, rate: 1.6, licks: 0.4, curl: 0.2, cold: 0.95, eyes: 1, big: 1.14, pupil: 0.66, brow: -0.5, lift: 0.5, open: 0.28, smile: -0.7, mouth: 0.62, cheeks: 0, arms: 2.15, elbow: 1.35, reach: 0.95, lean: 0.6, shiver: 1 },
 }
 const PARTS = Object.keys(CALM) as (keyof Feel)[]
 /** what springs a little past where it wants to go, like anything soft. Everything else gets there and stops */
-const SOFT: ReadonlySet<keyof Feel> = new Set(['tall', 'wide', 'licks', 'curl', 'big', 'lift'])
+const SOFT: ReadonlySet<keyof Feel> = new Set(['tall', 'wide', 'licks', 'curl', 'big', 'lift', 'arms', 'elbow'])
 
 const clamp = (x: number, a = 0, b = 1): number => Math.min(b, Math.max(a, x)), mix = (a: number, b: number, t: number): number => a + (b - a) * t, TAU = Math.PI * 2
 const soft = (a: number, b: number, x: number): number => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
@@ -50,9 +53,11 @@ class Spring {
 }
 
 /** along its body, from the foot to the tip: where the points of its spine are, how thick it is there standing and flying */
-const AT = [0, 0.1, 0.2, 0.32, 0.44, 0.56, 0.68, 0.79, 0.9, 1], STANDS = [0.44, 0.8, 0.99, 0.96, 0.76, 0.54, 0.36, 0.225, 0.11, 0], FLIES = [0.9, 1.08, 1, 0.78, 0.57, 0.42, 0.3, 0.195, 0.1, 0]
-/** the flames that lick out of it: which side, where they start, how long and wide they get, and how many beats one of them lives. No two are alike, or it would look like a crown */
-const LICK = [{ side: -1, from: 0.24, long: 0.5, wide: 0.115, every: 0.41, seed: 0.13 }, { side: 1, from: 0.3, long: 0.42, wide: 0.1, every: 0.53, seed: 0.62 }, { side: 1, from: 0.1, long: 0.36, wide: 0.085, every: 0.37, seed: 0.35 }, { side: -1, from: 0.44, long: 0.3, wide: 0.066, every: 0.67, seed: 0.88 }, { side: 1, from: 0.5, long: 0.24, wide: 0.055, every: 0.79, seed: 0.5 }]
+const AT = [0, 0.1, 0.2, 0.32, 0.44, 0.56, 0.68, 0.79, 0.9, 1], STANDS = [0.30, 0.64, 0.91, 1, 0.82, 0.53, 0.33, 0.2, 0.1, 0], FLIES = [0.9, 1.08, 1, 0.78, 0.57, 0.42, 0.3, 0.195, 0.1, 0]
+/** the flames that lick out of it: which side, where they start, how far out they go first, how long and wide they get, and how many beats one of them lives. No two are alike, or it would look like a crown. The last two spread over the ground from its foot */
+const LICK = [{ side: -1, from: 0.27, out: 0.72, long: 0.58, wide: 0.094, every: 0.41, seed: 0.13 }, { side: 1, from: 0.36, out: 0.62, long: 0.46, wide: 0.08, every: 0.53, seed: 0.62 }, { side: 1, from: 0.13, out: 0.95, long: 0.36, wide: 0.066, every: 0.37, seed: 0.35 }, { side: -1, from: 0.52, out: 0.55, long: 0.32, wide: 0.055, every: 0.67, seed: 0.88 }, { side: 1, from: 0.56, out: 0.5, long: 0.26, wide: 0.047, every: 0.79, seed: 0.5 }, { side: -1, from: 0.02, out: 1.25, long: 0.4, wide: 0.07, every: 0.33, seed: 0.27 }, { side: 1, from: 0.03, out: 1.2, long: 0.35, wide: 0.064, every: 0.39, seed: 0.71 }]
+/** the small ones in front of its belly: how far beside the middle, how long and wide, how many beats they live. The one in the middle stays under its mouth */
+const FRONT = [{ x: -0.62, long: 0.36, wide: 0.075, every: 0.35, seed: 0.4 }, { x: 0.66, long: 0.31, wide: 0.068, every: 0.41, seed: 0.05 }, { x: 0.12, long: 0.17, wide: 0.06, every: 0.52, seed: 0.77 }]
 const FREE = LICKS - LICK.length
 
 /** a piece that tore off: it goes on rising on its own and is gone after two tenths of a second */
@@ -67,6 +72,7 @@ export interface Tell {
   /** what it looks at, from its own eyes: right and up, -1 to 1 */ look?: P
   /** the wind that gets to it, metres a second */ wind?: Vector3
   /** in the glass of a lantern no wind gets to it and its air comes along with it. up: which way the lantern hangs */ up?: Vector3
+  /** so many metres of glass or iron are between it and us: it shines through them */ behind?: number
   /** it is talking: 0 to 1, how far its mouth is open right now */ talk?: number
   /** it was put somewhere else, it didn't move there */ put?: boolean
 }
@@ -88,6 +94,8 @@ export class Fire {
   private stretch = new Spring(0, 17, 0.3); private sway = new Spring(0, 15, 0.26); private tilt = new Spring(0, 16, 0.8)
   private eye: [Spring, Spring] = [new Spring(0, 24, 0.9), new Spring(0, 24, 0.9)]
   private lid = 0; private blinks = 1.4; private torn: Torn[] = []
+  /** each arm: how far it is up, and how far it is bent. They get there a little late and a little too far, as anything on a string of gas would */
+  private arms = [-1, 1].map(side => ({ side, up: new Spring(CALM.arms, 14, 0.4), bend: new Spring(CALM.elbow, 16, 0.5), points: new Spring(0, 18, 0.9) }))
 
   constructor(ink: Ink, private seed = 0.37, private face = true) {
     this.card = card(ink); this.group.add(this.card.solid, this.card.edge); this.beats = seed * 7
@@ -141,9 +149,9 @@ export class Fire {
     // ---- the licks: each one starts at its side, climbs along it, bends in again, and at the end lets go
     for (const [j, l] of LICK.entries()) {
       const all = this.beats * l.every + l.seed, no = Math.floor(all), t = all - no, dice = chance(no * 3.1 + j * 17), luck = dice < 0.22 ? 0.25 : 0.45 + 0.8 * dice, side = chance(no * 1.7 + j * 5) < 0.2 ? -l.side : l.side
-      const a = on(l.from + 0.3 * t), out = soft(0, 0.38, t), gone = soft(0.72, 1, t), long = S * l.long * luck * f.licks * out * (1 + 0.5 * fly), w = S * l.wide * (0.75 + 0.35 * luck) * Math.min(1, 0.55 + f.licks * 0.5) * (1 - gone * 0.75) * soft(0, 0.2, t) / longer ** 0.4, open = 1 - 0.65 * fly
+      const low = l.from < 0.1, a = on(l.from + (low ? 0.05 : 0.3) * t), out = soft(0, 0.38, t), gone = soft(0.72, 1, t), long = S * l.long * luck * f.licks * out * (1 + 0.5 * fly) * (low ? 1 + 2.4 * Math.max(0, -q) : 1), w = S * l.wide * (0.75 + 0.35 * luck) * Math.min(1, 0.55 + f.licks * 0.5) * (1 - gone * 0.75) * soft(0, 0.2, t) / longer ** 0.4, open = 1 - 0.65 * fly
       const p0: P = [a.p[0] - a.d[1] * -side * a.r * (0.42 + 0.3 * t) + a.d[0] * gone * S * 0.14, a.p[1] + a.d[0] * -side * a.r * (0.42 + 0.3 * t) + a.d[1] * gone * S * 0.14]
-      const d0 = turned(a.d, -side * (0.7 - 0.42 * t) * open), d1 = turned(a.d, -side * 0.16 * open), d2 = turned(a.d, side * (0.42 + 0.3 * t) * open), p1: P = [p0[0] + d0[0] * long * 0.36, p0[1] + d0[1] * long * 0.36], p2: P = [p1[0] + d1[0] * long * 0.36, p1[1] + d1[1] * long * 0.36], p3: P = [p2[0] + d2[0] * long * 0.32, p2[1] + d2[1] * long * 0.32]
+      const d0 = turned(a.d, -side * l.out * (low ? 1 : 1 - 0.55 * t) * open), d1 = turned(a.d, -side * (low ? 0.8 : 0.16) * open), d2 = turned(a.d, side * (0.42 + 0.3 * t) * open), p1: P = [p0[0] + d0[0] * long * 0.36, p0[1] + d0[1] * long * 0.36], p2: P = [p1[0] + d1[0] * long * 0.36, p1[1] + d1[1] * long * 0.36], p3: P = [p2[0] + d2[0] * long * 0.32, p2[1] + d2[1] * long * 0.32]
       put(p0, p1, w * (1 - gone), w * 0.86, 0.4, 0.6); put(p1, p2, w * 0.86, w * 0.5, 0.6, 0.85); put(p2, p3, w * 0.5, 0, 0.85, 1.1)
     }
 
@@ -160,16 +168,37 @@ export class Fire {
     }
     u.uLicks!.value = LICK.length + this.torn.length
 
+    // ---- the small ones in front of its belly: they come out at its foot, climb up its side and go out
+    if (this.face) {
+      const root = on(0.06), across: P = [root.d[1], -root.d[0]]
+      for (const [j, l] of FRONT.entries()) {
+        const all = this.beats * l.every + l.seed, no = Math.floor(all), t = all - no, luck = 0.7 + 0.5 * chance(no * 2.7 + j * 11), life = Math.sin(Math.PI * Math.min(1, t * 1.02)) ** 0.7, long = S * l.long * luck * life * (0.6 + 0.4 * f.licks), w = S * l.wide * life, s = 0.04 + 0.1 * t, a = on(s), side = Math.sign(l.x)
+        const p0: P = [a.p[0] + across[0] * l.x * a.r, a.p[1] + across[1] * l.x * a.r], d0 = turned(a.d, -side * 0.34), d1 = turned(a.d, side * 0.06), d2 = turned(a.d, side * (0.2 + 0.35 * t)), p1: P = [p0[0] + d0[0] * long * 0.38, p0[1] + d0[1] * long * 0.38], p2: P = [p1[0] + d1[0] * long * 0.34, p1[1] + d1[1] * long * 0.34], p3: P = [p2[0] + d2[0] * long * 0.32, p2[1] + d2[1] * long * 0.32]
+        n = FRONT_AT + j * 3; put(p0, p1, w * 0.8, w, 0, 0.4); put(p1, p2, w, w * 0.58, 0.4, 0.75); put(p2, p3, w * 0.58, 0, 0.75, 1.1)
+      }
+      // ---- its arms: they hang on its sides at the height of its mouth. When it squashes they fly up, in the air they trail behind, and their tips always lick up, because they are fire
+      const at = on(0.235), beside: P = [at.d[1], -at.d[0]], towards = Math.atan2(Math.abs(lx), -ly), right = lx < -0.12 ? -1 : 1
+      for (const [i, arm] of this.arms.entries()) {
+        const { side } = arm, to = arm.points.to(side === right ? f.point : 0, dt), flick = Math.sin(TAU * (this.beats * 0.5 + i * 0.37)), k = clamp(fly)
+        const lift = arm.up.to(mix(mix(f.arms, towards, to), 2.75, k), dt) + 0.08 * flick - clamp(q * 2.6, -0.5, 1.3), bend = arm.bend.to(mix(mix(f.elbow, 0.05, to), 0.25, k), dt) + 0.12 * flick
+        const dir = (g: number): P => { const c = -Math.cos(g), z = Math.sin(g) * side; return [at.d[0] * c + beside[0] * z, at.d[1] * c + beside[1] * z] }, go = (p: P, d: P, l: number): P => [p[0] + d[0] * l, p[1] + d[1] * l], L = S * f.reach, r = S * Math.sqrt(f.wide)
+        // shoulder, elbow, wrist, and a hand of three flames. They would rather burn upwards, all but the one that points
+        const p0 = go(at.p, beside, side * at.r * 0.8), p1 = go(p0, dir(lift), L * 0.1), p2 = go(p1, dir(lift + bend), L * 0.1), h = lift + bend * 1.2, finger = (turn: number, up: number): P => { const d = dir(h + turn); return unit(mix(d[0], at.d[0], up), mix(d[1], at.d[1], up)) }
+        n = ARMS_AT + i * ARM; put(p0, p1, r * 0.05, r * 0.037, 0, 0.4); put(p1, p2, r * 0.037, r * 0.04, 0.4, 0.7)
+        put(p2, go(p2, finger(0, mix(0.4, 0.04, to)), L * mix(0.15, 0.185, to) * (1 + 0.12 * flick)), r * 0.042, 0, 0.7, 1.1); put(p2, go(p2, finger(-0.75, mix(0.3, 0.1, to)), L * mix(0.1, 0.055, to)), r * 0.032, 0, 0.7, 1.05); put(p2, go(p2, finger(0.85, 0.35), L * mix(0.105, 0.05, to) * (1 - 0.15 * flick)), r * 0.032, 0, 0.7, 1.05)
+      }
+    }
+
     // ---- the face sits where its belly is widest and hardly tilts with the rest: the part of a fire that stays calm
-    const seat = on(mix(0.255, 0.14, fly)), slant = this.tilt.to(clamp(-Math.atan2(seat.d[0], Math.max(0.2, seat.d[1])) * 0.4, -0.42, 0.42), dt), m = S * 0.1
+    const seat = on(mix(0.29, 0.14, fly)), slant = this.tilt.to(clamp(-Math.atan2(seat.d[0], Math.max(0.2, seat.d[1])) * 0.4, -0.42, 0.42), dt), m = S * 0.1
     this.blinks -= dt; if (this.blinks < 0) { this.lid = 1; this.blinks = chance(this.clock * 17) < 0.2 ? 0.16 : 1.8 + chance(this.clock * 13) * 3.4 } this.lid = Math.max(0, this.lid - dt * 6.5)
     const shut = Math.sin(Math.min(1, this.lid) * Math.PI), eyes = f.eyes * (1 - shut)
-    ;(u.uFoot!.value as Vector3).copy(o.at); (u.uRight!.value as Vector3).copy(RIGHT); (u.uUp!.value as Vector3).copy(UP); (u.uBox!.value as Vector4).set(box[0]! - m, box[1]! - m, box[2]! + m, box[3]! + m)
+    ;(u.uFoot!.value as Vector3).copy(o.at); u.uNear!.value = o.behind ?? 0; (u.uRight!.value as Vector3).copy(RIGHT); (u.uUp!.value as Vector3).copy(UP); (u.uBox!.value as Vector4).set(box[0]! - m, box[1]! - m, box[2]! + m, box[3]! + m)
     const flow = on(0.5), way = unit(flow.p[0] - seat.p[0] + seat.d[0] * S * 0.2, flow.p[1] - seat.p[1] + seat.d[1] * S * 0.2)
     ;(u.uBody!.value as Vector4).set(S, belly, this.seed, Math.floor(this.clock * 12) / 12); (u.uFlow!.value as Vector4).set(way[0], way[1], clamp(f.cold), f.shine)
     ;(u.uHead!.value as Vector4).set(seat.p[0], seat.p[1], Math.cos(slant), Math.sin(slant)); (u.uEyes!.value as Vector4).set(eyes, eyes, lx + fly * clamp(nx, -1, 1) * 0.5, ly)
     ;(u.uLids!.value as Vector4).set(soft(0.35, 0.65, f.arc), clamp(f.bend, -1, 1), f.brow, f.lift); (u.uMouth!.value as Vector4).set(Math.max(f.open, (o.talk ?? 0) * 0.85), f.smile, Math.max(0.3, f.mouth * (1 - 0.2 * (o.talk ?? 0))), f.big)
-    ;(u.uMore!.value as Vector4).set(1, 1, clamp(f.cheeks), clamp(f.brows)); (u.uBits!.value as Vector2).set(1 - fly, this.face ? 1 : 0)
+    ;(u.uMore!.value as Vector4).set(1, grow, clamp(f.cheeks), clamp(1 + q * 0.7, 0.76, 1.28)); (u.uBits!.value as Vector4).set(1 - fly, this.face ? 1 : 0, f.pupil * (1 + 0.12 * clamp(fly)), 0)
     this.bright = 1 + 0.045 * puff * Math.min(1, how / 0.07) * 0.7
     this.light.copy(o.at).addScaledVector(RIGHT, seat.p[0]).addScaledVector(UP, seat.p[1] + S * 0.12)
   }

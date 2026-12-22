@@ -100,7 +100,14 @@ export class Floor extends Desk {
         stage.owner.hide()
       }
     }
-    s.hangs = host.sign?.(true)
+  }
+
+  private hung = false
+  /** The sign comes down with its first program on it. After that it hangs there. */
+  private async hang(): Promise<void> {
+    if (this.hung) return
+    this.hung = true
+    await this.s.until(this.s.host.sign?.(true) ?? Promise.resolve())
   }
 
   private async open(): Promise<boolean> {
@@ -115,6 +122,7 @@ export class Floor extends Desk {
     e.setup({ fixed: true })
     e.write(codeOf(o))
     stage.code.classList.add('fixed')
+    await this.hang()
     await this.unfold(spec.folder)
     await s.arrive()
     const well = await playOpener(s, o)
@@ -167,6 +175,7 @@ export class Floor extends Desk {
     stage.onScrap = () => this.help()
     stage.order(spec.job)
     s.lanterns(0)
+    await this.hang()
     await this.unfold(spec.task.exercise)
     await s.arrive()
     this.busy = false
