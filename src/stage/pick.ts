@@ -32,6 +32,8 @@ export interface Picked {
   i: number
   /** The truth is out: the right ticket shines, a wrong choice falls off. keep: a wrong one stays where it is, crossed out, and nobody says yet which one was right. */
   settle(right: number, keep?: boolean): Promise<void>
+  /** the guess stays there alone, and nobody says yet if it's right */
+  waits(): Promise<void>
   /** the one that stayed makes room for what hangs there now, and slides down so far */
   down(y: number): Promise<void>
   /** what is still there goes too */
@@ -110,6 +112,7 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     }))
     if (!stays) layer.remove()
   }
+  const waits = async (i: number): Promise<void> => { layer.classList.add('done'); await Promise.all(els.filter((_, k) => k !== i).map(e => go(e, 180, t => [`scale(${1 - 0.3 * t})`, 1 - t * t]).then(() => { e.hidden = true }))) }
   /** A card that stayed slides down, to make room for what hangs there now. */
   const down = (i: number, y: number): Promise<void> => slide(els[i]!, 0, y - parseFloat(els[i]!.style.top))
   const away = (): void => { void leave(layer) }
@@ -124,7 +127,7 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     const end = (i: number): void => {
       look(i)
       stop()
-      done({ i, settle: (right, keep) => settle(i, right, keep), down: y => down(i, y), away })
+      done({ i, settle: (right, keep) => settle(i, right, keep), waits: () => waits(i), down: y => down(i, y), away })
     }
     const since = performance.now()
     const key = (e: KeyboardEvent): void => {
