@@ -25,8 +25,8 @@ const READ = 13
 
 /** One thing on the line: the middle of its upper edge and how big its letters are, in CSS pixels, how wide it is and what it's made of, in tenths of that size. back: how many calls it hangs behind the front one */
 export interface Hung { key: string; el: HTMLElement; x: number; y: number; em: number; w: number; back: number; parts: readonly Part[] }
-/** Whoever builds the lanterns: told what hangs there every time that changes, and which one is being looked at. */
-export interface Builder { show(list: Hung[]): void; touch(key: string): void }
+/** Whoever builds the lanterns: told what hangs there every time that changes, and which one is being looked at. uses: are these words still on one of them? */
+export interface Builder { show(list: Hung[]): void; touch(key: string): void; uses(words: Element): boolean }
 
 interface Lamp {
   names: string[]
@@ -67,20 +67,26 @@ export class Wire {
   private notes = new Map<string, string>()
   still = false
   private builder: Builder | null = null
+  /** Words that have been replaced or that go up with their lantern. In the street a lantern turns round to show something new, and until then the old words are on its front. */
+  private past = document.createElement('div')
   /** they hang in the street and aren't only drawn */
   get real(): boolean { return !!this.builder }
   /** From now on somebody builds the lanterns, or nobody does and they are drawn here. */
-  set built(b: Builder | null) { this.builder = b; this.el.classList.toggle('built', !!b); this.layout() }
+  set built(b: Builder | null) { this.builder = b; this.el.classList.toggle('built', !!b); this.layout(); this.tidy() }
   /** do the pieces of paper here move by themselves? */
   private get calm(): boolean { return this.still || !!this.builder }
   /** some names hang in a picture of their own instead */
   picture: Picture | null = null
 
+  /** One more hangs here, so it may need more room. */
+  onNew?: () => void
+
   constructor(parent: HTMLElement) {
     this.el.className = 'wires'
     this.rope.setAttribute('class', 'rope')
     this.rope.setAttribute('aria-hidden', 'true')
-    this.el.append(this.rope)
+    this.past.className = 'wire'
+    this.el.append(this.rope, this.past)
     parent.append(this.el)
     this.clear()
   }
@@ -97,10 +103,21 @@ export class Wire {
   clear(anew = false): void {
     if (anew) this.notes.clear()
     this.board = null
-    for (const r of this.rooms) r.el.remove()
-    this.rooms = []
+    this.empty()
     this.enter(null)
   }
+  /** Nothing hangs here any more. */
+  private empty(): void {
+    for (const r of this.rooms) this.takeDown(r)
+    this.rooms = []
+  }
+  /** The words of the front rope stay with their lanterns until those are out of the picture. */
+  private takeDown(r: Room): void {
+    if (this.builder && !r.el.classList.contains('behind')) this.past.append(...r.el.children)
+    r.el.remove()
+  }
+  /** Whatever isn't on a lantern any more goes. */
+  tidy(): void { for (const e of [...this.past.children]) if (!this.builder?.uses(e)) e.remove() }
 
   private get room(): Room {
     return this.rooms[this.rooms.length - 1]!
@@ -125,7 +142,7 @@ export class Wire {
   leave(): void {
     if (this.rooms.length < 2) return
     const r = this.rooms.pop()!
-    if (this.calm) r.el.remove()
+    if (this.calm) this.takeDown(r)
     else r.el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-60px)' }], { duration: 170, easing: 'ease-in' }).finished.finally(() => r.el.remove())
     this.layout()
   }
@@ -207,7 +224,7 @@ export class Wire {
         x += lw + gap * size + loose
       })
     })
-    if (!this.hushed) this.builder?.show(hung)
+    if (!this.hushed && this.builder) { this.builder.show(hung); this.tidy() }
   }
   /** Many changes that are one: whoever builds the lanterns only hears of the last state, so nothing goes up and comes down again in between. */
   all(change: () => void): void {
@@ -223,8 +240,10 @@ export class Wire {
     const body = document.createElement('div')
     body.className = 'body'
     body.innerHTML = l.d.svg
-    if (old) old.replaceWith(body)
-    else l.el.prepend(body)
+    // real lanterns turn round to show something new: it's written on the other side, and the old words go with the old one
+    if (old && this.builder && old.textContent !== body.textContent) { const next = l.el.cloneNode(false) as HTMLElement; l.el.after(next); this.past.append(l.el); l.el = next }
+    else old?.remove()
+    l.el.prepend(body)
     l.el.dataset.names = l.names.join(' ')
   }
 
@@ -248,7 +267,7 @@ export class Wire {
       const changed = mine.v.r !== v.r
       mine.v = v
       this.draw(mine)
-      if (changed) this.look(room, mine)
+      if (changed && !this.builder) this.look(room, mine)
       if (changed && !quick && !this.calm) mine.el.querySelector('.lit')?.animate([{ filter: 'brightness(.35)', transform: 'translateY(3px) scale(.92)' }, { filter: 'brightness(1.5)', transform: 'translateY(-1px) scale(1.05)', offset: 0.55 }, { filter: 'none', transform: 'none' }], { duration: 300, easing: 'ease-out' })
       this.layout()
       return mine.el
@@ -273,6 +292,7 @@ export class Wire {
     this.draw(l)
     room.el.append(el)
     room.lamps.push(l)
+    this.onNew?.()
     this.layout()
     if (!quick && !this.calm) el.querySelector('.body')!.animate([{ transform: 'translateY(-46px) rotate(-9deg)', opacity: 0 }, { transform: 'translateY(4px) rotate(5deg)', opacity: 1, offset: 0.55 }, { transform: 'rotate(-2deg)', offset: 0.8 }, { transform: 'none' }], { duration: 460, easing: 'ease-out' })
     return el
@@ -287,7 +307,8 @@ export class Wire {
       return
     }
     room.lamps = room.lamps.filter(x => x !== l)
-    if (quick || this.calm) l.el.remove()
+    if (this.builder) this.past.append(l.el)
+    else if (quick || this.calm) l.el.remove()
     else l.el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translate(-50%, 34px) rotate(8deg)', filter: 'brightness(.3)' }], { duration: 260, easing: 'ease-in' }).finished.finally(() => l.el.remove())
   }
 
@@ -334,7 +355,8 @@ export class Wire {
 
   /** What the town asks of the program: `fare(6, 3)`, on a board at the start of the main rope. */
   plate(text: string | null): void {
-    this.board?.remove()
+    if (this.board && this.builder) this.past.append(this.board)
+    else this.board?.remove()
     this.board = null
     if (text) {
       this.board = document.createElement('div')
@@ -373,8 +395,7 @@ export class Wire {
   private set(frames: readonly { call: string | null; names: ReadonlyMap<string, Val> }[], given: ReadonlySet<string>): void {
     const asked = this.board?.textContent ?? null
     this.board = null
-    for (const r of this.rooms) r.el.remove()
-    this.rooms = []
+    this.empty()
     for (const [i, f] of frames.entries()) {
       this.enter(f.call, true)
       for (const [n, v] of f.names) this.hang(n, v, { quick: true, depth: i, given: i === 0 && given.has(n) ? true : undefined })
