@@ -3,7 +3,7 @@
 import { Vector4 } from 'three'
 
 /** How long each wave is (metres) and how far it leans away from the wind (degrees). No two are a simple multiple, so the pattern never comes back. The long ones are the swell from outside, they carry the strokes far away. */
-const WAVES: [number, number][] = [[0.83, 24], [1.31, -31], [1.97, 9], [3.1, -14], [4.7, 27], [7.6, -8], [13, 17], [24, -21], [47, 6]]
+const WAVES: [number, number][] = [[0.83, 21], [1.31, -34], [1.97, 7], [3.1, -17], [4.7, 29], [7.6, -6], [13, 13], [24, -23], [47, 4]]
 export const SEA_WAVES = WAVES.length
 /** For the shader: which way and how tight (x, z), how fast it turns, how steep. `x`,`z`: the way the wind blows. */
 export function seaWaves(x: number, z: number, depth = 6): Vector4[] {
@@ -22,9 +22,10 @@ void main() {
   vec3 eye = cameraPosition - vW; float far = length(eye); vec3 V = eye / far;
   // the water: how high, how steep, and how much of its unrest is too small to see from here
   float h = 0., sum = 0., lost = .0006; vec2 g = vec2(0.);
+  vec2 going = vW.xz - normalize(uWaves[5].xy) * uTime * 1.3; vec3 herd = .30 + 1.4 * vec3(nz(going * .0065), nz(going * .0093 + .31), nz(going * .0137 + .67)); // waves come in groups, and a group is half as fast as its waves
   for (int i = 0; i < ${WAVES.length}; i++) {
-    vec4 w = uWaves[i]; float p = dot(w.xy, vW.xz), f = smoothstep(2.2, .7, fwidth(p)); p += float(i) * 2.4 - w.z * uTime;
-    float s = sin(p), seen = f * smoothstep(0., .25, f); h += seen * s; sum += seen * seen; g += seen * w.w * normalize(w.xy) * cos(p); lost += (1. - f * f) * w.w * w.w * .5;
+    vec4 w = uWaves[i]; float p = dot(w.xy, vW.xz), f = smoothstep(1.7, .45, fwidth(p)) * herd[i % 3]; p += float(i) * 2.4 - w.z * uTime;
+    float s = sin(p), seen = f * smoothstep(0., .25, f); f = min(f, 1.); h += seen * s; sum += seen * seen; g += seen * w.w * normalize(w.xy) * cos(p); lost += (1. - f * f) * w.w * w.w * .5;
   }
   h /= sqrt(sum * .5 + .06); // how high for its size: 1 is an ordinary crest, whatever waves one still sees here
   float hand = nz(vW.xz * .031 + 3.) + .5 * nz(vW.xz * vec2(.11, .13)) - .75; // the brush

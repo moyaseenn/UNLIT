@@ -243,7 +243,7 @@ export class World {
       return q.kind !== 'house' ? [] : [LOW, HIGH, ROOF, PERCH].map((t, n) => { const s = spanOf(t, q.flip); return { id: `t${i}.${n}`, x0: l.s + s.x0, x1: l.s + s.x1, y: l.y + s.y, lit: false } })
     })
     this.ink.shared.uSide!.value = island.strip.side; this.ink.shared.uRound!.value = (island.strip.plan.from + island.strip.plan.to) / 2
-    const l0 = island.strip.lots[0]!; this.ink.paintSea.uniforms.uWaves!.value = seaWaves(l0.tx, l0.tz) // the one wind blows along the street
+    const l0 = island.strip.lots[0]!; this.ink.paintSea.uniforms.uWaves!.value = seaWaves(l0.tx * 0.62 - l0.tz * 0.78, l0.tz * 0.62 + l0.tx * 0.78) // the one wind blows along the street, but near a shore every wave turns towards it
     ;(this.ink.sea.uniforms.uShore!.value as { set(x: number, y: number): void }).set(...island.shore)
     const inks = this.ink.ink.uSkyInk!.value as { set(h: string): { convertLinearToSRGB(): void } }[]
     island.sky.forEach((h, i) => inks[i]!.set(h).convertLinearToSRGB())
