@@ -97,7 +97,7 @@ export class Friend {
     const lane = this.lane + 0.3 // half a step nearer to us, so that two on one spot are still two
     g.position.set(f.x + f.tz * lane, up, f.z - f.tx * lane)
     const zone = strip.lotAt(s).i, cam = this.w.camera
-    k.update(dt, this.w.clock, { v: this.vx + (dt > 0 ? step / dt : 0), vy: rides ? 0 : this.vy, air: by > 0.5 && by < 1.5, rope: by > 1.5 && by < 2.5, line: by > 2.5, dir: face > 0 ? 1 : -1, raise: raise ? 1 : 0, yaw, wind: BREEZE * gust(s, this.w.clock) })
+    k.update(dt, this.w.clock, { v: this.vx + (dt > 0 ? step / dt : 0), vy: rides ? 0 : this.vy, air: by > 0.5 && by < 1.5, rope: by > 1.5 && by < 2.5, line: by > 2.5, dir: face > 0 ? 1 : -1, raise: raise ? 1 : 0, yaw, wind: BREEZE * gust(s, this.w.clock), ground: held && !rides && Math.abs(up - ground) < 0.4 ? d => strip.tread(s + d) : undefined })
     this.boots.tick(k.stands, g.position, s, up, Math.abs(this.vx), held)
     this.fire.update(dt, cam, k.lamp, Math.max(-1, Math.min(1, this.vx / 3))); const p = k.light.copy(this.fire.light); k.lit({ zone, camera: cam, s, z: lane, ground })
     this.under.position.set(g.position.x, held ? up : ground, g.position.z); this.under.rotation.y = yaw

@@ -11,6 +11,7 @@
 import { Editor, type EditorOptions } from './editor'
 import { mothOf } from '../engine/explain/moths'
 import { mothSvg } from '../moth/draw'
+import { flyIn, flyOff } from '../moth/lands'
 import { BESIDE, Flame } from './flame'
 import { Nights } from './nights'
 import { Picture } from './picture'
@@ -359,14 +360,13 @@ export class Stage {
     const same = at && this.sitting && at.line === this.sitting.line && at.species === this.sitting.species
     this.sitting = at
     const box = at && this.editor.box(at.line)
-    if (!at || !box) {
-      this.mothEl.replaceChildren()
-      return
-    }
-    const size = this.codeSize() * 2.3
+    const size = this.codeSize() * 2.3, sits = this.mothEl.querySelector(':scope > .moth:not(.off)'), far = (x: number): number => this.plan.w + size * 0.3 - x
+    if (sits && !same) { sits.classList.add('off'); flyOff(sits, far(sits.getBoundingClientRect().left), size) }
+    if (!at || !box) return
+    const x = Math.min(box.x1 + size * 0.12, this.plan.w - size)
     if (!same) this.mothEl.innerHTML = mothSvg(mothOf(at.species).wings, size)
-    this.mothEl.style.transform = `translate(${Math.min(box.x1 + size * 0.12, this.plan.w - size)}px, ${(box.y0 + box.y1) / 2 - size * 0.5}px)`
-    if (!same) this.mothEl.firstElementChild?.animate([{ transform: 'translate(160px,-190px) rotate(50deg) scale(.6)' }, { transform: 'translate(40px,-26px) rotate(-24deg) scale(1.1)', offset: 0.6 }, { transform: 'rotate(12deg)' }], { duration: 620, easing: 'ease-out' })
+    this.mothEl.style.transform = `translate(${x}px, ${(box.y0 + box.y1) / 2 - size * 0.5}px)`
+    if (!same) flyIn(this.mothEl.firstElementChild, far(x), size)
   }
   private mothEl = document.createElement('div')
 
