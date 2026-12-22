@@ -15,7 +15,7 @@ const open = async (who, coat) => {
     const peer = { id: me === 'aa' ? 'zz' : 'aa', name: other, since: 0, away: false, look: { coat: coat === 'red' ? 'blue' : 'red' } }
     const link = { code: 'x', me, peers: () => [peer], state: () => 'together', trouble: () => null, clock: () => window.__t * 1000, offset: () => 0, send: (k, d) => window.__out.push([k, JSON.stringify(d)]), leave() {}, hello() {}, on: (k, f) => { ears[k] = f }, onPeer() {} }
     sessionStorage.setItem('unlit/coat', coat); t.link = link; t.chosen = true; t.rooms.set('x', link)
-    link.on('~at', m => { t.theirs = t.moved(m); t.friend?.hear(m.t, m.v, m.l) }); link.on('won', m => t.share(m)); link.on('lamp', () => (t.burns = true)); link.on('gate', () => {})
+    link.on('~at', m => { t.theirs = t.moved(m); t.friend?.hear(m.t, m.v, m.z, m.l) }); link.on('won', m => t.share(m)); link.on('lamp', () => (t.burns = true)); link.on('gate', () => {})
     window.__hear = all => { for (const [k, d] of all) ears[k]?.(JSON.parse(d)) }
     t.coats = () => [coat, coat === 'red' ? 'blue' : 'red']; t.met(peer)
   }, who === 'A' ? ['aa', coat, 'Mia'] : ['zz', coat, 'Mo'])
