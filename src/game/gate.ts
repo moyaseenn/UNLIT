@@ -19,9 +19,10 @@ import { moths, places } from '../content/town/all'
 import type { Eye, GreatMoth } from '../content/town'
 import { python } from '../engine/python'
 import type { DemoReport } from '../engine/types'
-import { Say } from '../stage/say'
+import { Say, type Mouth } from '../stage/say'
 import { Gate, LAMPS, lampX } from '../world/gate'
 import type { Game } from './game'
+import { faces, lamps } from './mouth'
 import { TRIES, type Try } from './tries'
 import { Wings, type Press } from './wings'
 
@@ -76,7 +77,7 @@ interface Said { out: string; error: string }
 
 class Fight {
   private board = new Wings()
-  private bubble = new Say(this.board.air)
+  private bubble = new Say()
   private left = false
   private no: (why: unknown) => void = () => undefined
   private gone = new Promise<never>((_, no) => { this.no = no })
@@ -104,7 +105,7 @@ class Fight {
     const { g, gate, board, m } = this, w = g.world, l = w.lot(this.i)
     g.scene = true; g.push = {}; g.hints.hide(`spot gate ${this.id}`); g.input.let()
     addEventListener('keydown', this.key, true); addEventListener('resize', this.frame); addEventListener('pointerdown', this.point, true)
-    const off = g.each(dt => { gate.update(dt); this.steer(); this.bubble.move(w.project(gate.head())) })
+    const off = g.each(dt => { gate.update(dt); this.steer() })
     try {
       this.frame(); w.quiet(this.i)
       board.eyes(this.all, 0, m.name)
@@ -255,9 +256,10 @@ class Fight {
   private says(code: string, setup: string): Promise<Said> { return python.demo('stdout', code, setup ? { setup } : {}).then(read, why => ({ out: '', error: String(why) })) }
   /** The four big spots on the wings come first, the face is the fifth. */
   private spot(e: number): number { return Math.min(4, e) }
+  /** The moth talks. Its paper stays on its side of the picture, under the wings, and off the lamps one stands on. */
   private talk(text: string): void {
-    const at = this.g.world.project(this.gate.head()), size = Math.max(15, Math.min(24, innerHeight * 0.027))
-    this.bubble.show(text, at, { voice: 'moth', side: 'down', size, width: innerWidth * 0.27, within: { x0: 8, y0: this.g.world.project(this.g.world.out(this.g.world.lot(this.i), 0, 4.0, 1)).y, x1: innerWidth * 0.485, y1: innerHeight - 8 } })
+    const w = this.g.world, mouth = (): Mouth => { const [x, y, z] = this.gate.head(), m = w.project([x, y, z]), k = Math.abs(m.y - w.project([x, y + 1, z]).y); return { ...m, near: k * 0.35 } }
+    this.bubble.show(text, mouth, { voice: 'moth', clear: () => ({ keep: [...faces(w), ...lamps(w, this.i)] }), within: { x0: 14, y0: w.project(w.out(w.lot(this.i), 0, 4.0, 1)).y, x1: innerWidth * 0.485, y1: innerHeight - 14 } })
   }
   private burst(at: [number, number, number], what: 'sparks' | 'powder', n: number, force: number): void { const l = this.g.world.lot(this.i); this.g.world.crumbs[what](new Vector3(...at), new Vector3(l.tx, 0, l.tz), n, force) }
   private esc: Press = { key: 'Esc', label: 'Leave', run: () => this.leave() }

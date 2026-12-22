@@ -20,7 +20,7 @@ const only = process.env.HOUSES?.split(','), steps: readonly StepName[] = ['floo
 it.each([...places.values()].filter(p => !p.id.startsWith('git-') && (!only || only.includes(p.id))).map(p => [p.id, p] as const))('%s', async (_id, place) => {
   for (const step of steps) {
     const spec = await specOf(place, step), { floor, shown, offers } = desk(spec, spec.starter), notes = spec.scrap ? 3 + (spec.deep ? 1 : 0) : 0
-    expect(offers().filter(l => l === "N.'s scrap").length, `${spec.id}, from the start`).toBe(notes ? 2 : 0)
+    expect(offers().filter(l => l === 'Give me a hint').length, `${spec.id}, from the start`).toBe(notes ? 2 : 0)
     for (let k = 0; k < notes; k++) floor.help()
     expect(offers(), `${spec.id}: nobody gets a line for nothing`).not.toContain('Show me one line')
     floor.tries = 3
