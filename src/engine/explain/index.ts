@@ -42,6 +42,8 @@ export interface Question {
   history?: string[]
   /** the player's other files */
   files?: Record<string, string>
+  /** everything the game has shown by now (content/taught.ts). Nothing else is brought up then */
+  met?: ReadonlySet<string> | null
   /** the mistakes this house knows by heart, each with a sentence of its own */
   known?: readonly Known[]
 }

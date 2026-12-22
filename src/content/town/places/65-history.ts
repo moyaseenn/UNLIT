@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
+        frame: 'def changed(photo, wall):\n    «      » photo «  » wall',
         starter: 'def changed(photo, wall):\n    pass',
         checks: [
           { call: 'changed("OPEN AT TEN", "OPEN AT SIX")', want: true },

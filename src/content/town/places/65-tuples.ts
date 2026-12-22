@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
+        frame: 'def sold(box, foot, purse):\n    «    », coins = box\n    return size == «    » and «         » <= purse',
         starter: 'def sold(box, foot, purse):\n    pass',
         checks: [
           { call: 'sold((38, 12), 38, 24)', want: true },

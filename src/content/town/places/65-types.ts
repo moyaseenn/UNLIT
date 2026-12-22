@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'stdout',
+        frame: 'print(«     »)\nprint(«           »)',
         checks: [
           { setup: 'found = 7', want: "7\n<class 'int'>" },
           { setup: 'found = "7"', want: "7\n<class 'str'>" },

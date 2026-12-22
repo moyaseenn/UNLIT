@@ -147,7 +147,7 @@ export const turned: Rule = k => {
   return finding(k, known ? 'wrong-hinge' : 'plain-moth', [
     ...asks(k, h, a, a.values).map(q => `${q}${when}. ${answer(a.yes)}. ${turn}`),
     `The question on line ${a.test.line} gets a ${a.yes ? 'yes' : 'no'}${when}. ${turn}`,
-  ], known ? 'Take those values through the question by hand, and see what it leaves out.' : 'Either the question is off, or one of the values in it. Look at the line that made each of them.', sit(a.test))
+  ], known ? 'Ask that question yourself, with tonight\'s values. What does it leave out?' : 'Either the question is off, or one of the values in it. Look at the line that made each of them.', sit(a.test))
 }
 
 // From the end of the story back to its start -------------------------------------
@@ -265,14 +265,14 @@ function spoken(k: Look, h: Heard, s: Spot): Finding | undefined {
   // A yes or no that a question gave.
   if (typeof v === 'boolean' && !['lit', 'name', 'attr', 'call', 'sub'].includes(x.k) && String(want).toLowerCase() === String(!v)) {
     const then = `${answer(v)}, and tonight needs a ${v ? 'no' : 'yes'}.`
-    return finding(k, known ? 'wrong-hinge' : 'plain-moth', [...asks(k, h, s, s.values).map(q => `${q}. ${then}`), `The question on line ${x.line} gets a ${v ? 'yes' : 'no'}, and tonight needs a ${v ? 'no' : 'yes'}.`], spare ?? (known ? 'Take those values through the question by hand, and see what it leaves out.' : 'If one of those values looks wrong, go to the line that made it.'), sit(x))
+    return finding(k, known ? 'wrong-hinge' : 'plain-moth', [...asks(k, h, s, s.values).map(q => `${q}. ${then}`), `The question on line ${x.line} gets a ${v ? 'yes' : 'no'}, and tonight needs a ${v ? 'no' : 'yes'}.`], spare ?? (known ? 'Ask that question yourself, with tonight\'s values. What does it leave out?' : 'If one of those values looks wrong, go to the line that made it.'), sit(x))
   }
   const said = fixed(k, h, s, gave, need) ?? history(k, h, s, need)
   if (said) return said
   if (x.k === 'bin' && (typeof v === 'number' || v instanceof Real)) {
     const wrongSum = known && (typeof want === 'number' || /^-?\d/.test(String(want ?? '')))
     return finding(k, wrongSum ? 'crossed-sign' : 'plain-moth', [did && `${L} works out ${did} and gets ${gave}. ${need}`, `${L} works out ${source(k, x)} and gets ${gave}. ${need}`, `${L} gets ${gave}. ${need}`],
-      spare ?? (wrongSum ? 'Do this night by hand, one step at a time, and lay your steps beside the line.' : 'If one of those numbers looks wrong, go to the line that made it.'), sit(x))
+      spare ?? (wrongSum ? 'Work tonight out on paper, one step at a time. Which step does the line leave out, or do too often?' : 'If one of those numbers looks wrong, go to the line that made it.'), sit(x))
   }
   if (x.k === 'sub' && x.i.k !== 'slice') {
     const from = s.values.get(x.x), at = code(h.m, s.values.get(x.i))

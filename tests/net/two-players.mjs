@@ -108,7 +108,7 @@ const scenes = {
     const start = Date.now(); say(`they see each other in the market, ${Date.now() - start} ms after it opens`, !(await Promise.all([sees(sam), sees(mia)])).includes(false)); await wait(2700); await Promise.all([sam.shot('meet-3'), mia.shot('meet-3')])
     // Sam is at the lift first. It waits for her
     const lift = () => { const g = game.world, e = g.places[g.island.lots.findIndex(l => l.id === 'pier-5')]; return !!e?.lift && g.body.x > e.lift.ledge.x0 + 0.7 }, high = p => p.ask(() => { const g = game.world; return g.places[g.island.lots.findIndex(l => l.id === 'pier-5')]?.lift?.high ?? -1 })
-    const hint = p => p.ask(() => [...document.querySelectorAll('.hint.on')].map(h => h.textContent).join(' | '))
+    const hint = p => p.ask(() => [...document.querySelectorAll('.hint.on, .flag.on')].map(h => h.textContent).join(' | '))
     // to the middle of the platform. Whoever runs past it goes back a few steps, as people do
     const aboard = async p => { await p.page.keyboard.down('ArrowRight'); const ok = await p.until(lift, 40_000); await p.page.keyboard.up('ArrowRight')
       for (let i = 0; i < 12; i++) { await wait(500); const off = await p.ask(() => { const g = game.world, l = g.places[g.island.lots.findIndex(k => k.id === 'pier-5')].lift.ledge; return g.body.on === l ? 0 : Math.sign((l.x0 + l.x1) / 2 - g.body.x) }); if (!off) return ok; await p.page.keyboard.press(off > 0 ? 'ArrowRight' : 'ArrowLeft', { delay: 160 }) }
