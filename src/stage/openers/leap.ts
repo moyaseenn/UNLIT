@@ -33,7 +33,7 @@ export async function leap(s: Scene, o: Extract<Opener, { kind: 'leap' }>): Prom
     perf.load(toMoments(demo.trace))
     await perf.play({ first: 520, budget: 4200 })
     s.here()
-    if (demo.error && !s.album) host.board.got(shapeOf(o.planks[o.right]!, true)) // a program that stops says no word of its own
+    if (demo.error && !s.album) { host.board.got(shapeOf(o.planks[o.right]!, true)); await s.rest(900, false) } // a program that stops says no word of its own, so the sign does, and only when it's all there somebody talks about it
     await s.back()
     host.board.solid(true)
     await card?.verdict()

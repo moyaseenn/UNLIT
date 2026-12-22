@@ -1,5 +1,8 @@
 play, what's left for the lessons and the first streets. Newest state: Tuesday, December 22, about noon. My copy is live/play, the pages are docs/research/real/{busy-laptop,first-time-player}.md, the rules for a lesson are docs/WRITING.md and docs/LEARNING.md.
 
+Not in the game yet, only committed in my copy (a38432e): in house 4, light 2, the little paper goes along with what Glim says after a wrong answer. In the game it stays where it was and its two pegs hold on to nothing. Two lines in src/stage/openers/set.ts and one word in say.ts. The pictures are taken and nobody has looked at them (unlit-try/shots/play/house4-paper). If they're fine: cd ~/Developer/unlit-try/live/play and node tools/ready.mjs play "...".
+Not looked at: house 10 out of the packed file with its new sentences. The programs and Glim's answers ran, the pictures weren't taken.
+
 In the real game: the opening, the coding with all three ways of asking (carry, cards, dials), all 37 houses of Saltwick with their wrong tries and reasons, Why?, N.'s notes (only when somebody asks) and "Show me one line", saving while somebody writes, and a busy laptop that's never blamed on her program. A beginner played houses 1 to 10 alone in one go and was stuck nine times in all ten together (2, 0, 1, 1.5, 1, 0, 2, 1, 0, 0.5), in files that were older than the repairs.
 
 In this order:

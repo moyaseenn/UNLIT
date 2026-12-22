@@ -38,6 +38,7 @@ export async function set(s: Scene, o: Extract<Opener, { kind: 'set' }>): Promis
   const real = printed ? lines.join('\n') : written(want), note = paper(s, spec.tell[0] ?? o.ask, Math.max(1, lines.length), real), { box } = note
   box.maxLength = 34 * box.rows + (printed ? String(want) : written(want)).length // room for a wrong guess that is longer than the right one
   box.classList.add('guess') // the scripts that play every house know this round by it
+  const slip = box.closest('.answer')
   /** What stands on the paper goes up on the building at once, as far as it can be read. */
   const up = (): void => {
     const v = printed ? null : literal(box.value.trim())
@@ -57,6 +58,7 @@ export async function set(s: Scene, o: Extract<Opener, { kind: 'set' }>): Promis
       stage.flame.mood = ok ? 'proud' : 'flat'
       if (ok || ++misses >= 2) break
       const bad = off(said), all = said.split('\n'), first = bad[0] ?? 0, there = first === 1 ? 'Line 1 is right.' : first ? `The first ${first} lines are right.` : ''
+      slip?.classList.add('again') // the paper goes along and hangs under what he says now, or its pegs would hold on to nothing
       s.glim(wordless(all[first] ?? '', lines[first] ?? '') ?? o.hint?.[first] ?? (there ? `${there} Read the paper once more for line ${first + 1}.` : 'Read the paper once more. Then look at the lanterns.'), [note.room()])
       box.readOnly = false
       box.focus()
