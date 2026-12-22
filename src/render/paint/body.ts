@@ -55,7 +55,7 @@ float blackAt(Skin k) {
 `
 const FRAG = (black: string) => /* glsl */ `${HEAD}
 in vec3 vW, vN, vPlain, vRest, vLamp, vKey; in vec4 vOpen; in vec2 vPaper; in float vDeep, vLine, vRound; flat in float vThing, vWay, vShade; flat in vec2 vPaint;
-uniform mat4 viewMatrix; uniform vec3 cameraPosition, uStand, uToUs, uWarm, uInks[2]; uniform vec4 uFrom[2], uTo[2]; uniform float uPick[2]; uniform sampler2D tSheet, tPaints, tStrips; uniform sampler2DArray tPaint;
+uniform mat4 viewMatrix; uniform vec3 cameraPosition, uStand, uToUs, uWarm, uInks[2]; uniform vec4 uFrom[4], uTo[4]; uniform sampler2D tSheet, tPaints, tStrips; uniform sampler2DArray tPaint;
 uniform int uShow; uniform float uLit, uFill, uNumber, uDial, uGround, uTanY, uResY, uGlow, uDusk;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 ${HELP}float shadow(vec3 S) { return vShade; } // a body has asked at its corners already
@@ -70,7 +70,7 @@ void main() {
   float ink, tone = .5; vec3 a;
   #ifdef SHEET // its own sheet: plain paint without light in it, the last channel is black that is painted on. The face has a picture for each way the eye can be, and jumps from one to the next
     vec2 at = vPaper, dx = dFdx(vPaper), dy = dFdy(vPaper);
-    for (int i = 0; i < 2; i++) { vec4 f = uFrom[i]; if (uPick[i] < 0. || vPaper.x < f.x || vPaper.x > f.z || vPaper.y < f.y || vPaper.y > f.w) continue; vec2 k = uTo[i].zw / (f.zw - f.xy); at = uTo[i].xy + vec2((uTo[i].z + 4. / float(textureSize(tSheet, 0).x)) * uPick[i], 0.) + (vPaper - f.xy) * k; dx *= k; dy *= k; } // four dots lie between two drawings
+    for (int i = 0; i < 4; i++) { vec4 f = uFrom[i]; if (vPaper.x < f.x || vPaper.x > f.z || vPaper.y < f.y || vPaper.y > f.w) continue; vec2 k = uTo[i].zw / (f.zw - f.xy); at = uTo[i].xy + (vPaper - f.xy) * k; dx *= k; dy *= k; }
     vec4 p = textureGrad(tSheet, at, dx, dy); vec2 size = vec2(textureSize(tSheet, 0)); float k = max(length(dx * size), length(dy * size)); // k: painted dots in one dot of the screen
     ink = k < 1. ? sat((p.a - .5) / max(k, .25) + .5) : p.a; a = p.rgb;
   #else // the shared strips, the same brush as on every house
@@ -119,8 +119,8 @@ export interface BodyLook {
   faces?: number[]
   /** how much less black it gets: 0 as drawn, .2 our two, .4 the people of the town */
   dial?: number
-  /** Up to two places of the sheet that were drawn more than once (the face for every way the eye can be, a side with and without its wing): where such a place lies (left, top, right, bottom) and where its first drawing lies, the others beside it with four dots between them (left, top, wide, high). All 0..1 */
-  again?: [Vector4, Vector4][]
+  /** Up to four places of the sheet that were drawn more than once (eyes, brows and mouth for everything a face can feel, a side with and without its wing): where such a place lies (left, top, right, bottom), where its first drawing lies, the others beside it with four dots between them (left, top, wide, high), or a list of all its drawings. All 0..1 */
+  again?: [Vector4, Vector4 | Vector4[]][]
   /** its own way of drawing the black: GLSL with float blackAt(Skin k), and what that code needs besides */
   black?: string; more?: Record<string, IUniform>
   /** the light of the black comes a little more from the front: for round bodies that are seen from close by, they'd get too dark (a gull) */
@@ -137,24 +137,28 @@ export class Body {
   /** the soft dark under it, if it stands on something (footOf). It gets to know the light too */
   foot?: Mesh
   readonly material: RawShaderMaterial
-  private data: Float32Array; private tex: DataTexture; private u: Record<string, IUniform>; private n: number; private joints?: V3[]
+  private data: Float32Array; private tex: DataTexture; private u: Record<string, IUniform>; private n: number; private joints?: V3[]; private again: [Vector4, Vector4 | Vector4[]][]
   private last = -9; private faces: number[]; private held = false; private hand = 1; private frontal: boolean; private lamps: Vector3[]; private keys: Vector3[]
   constructor(private ink: Ink, geometry: BufferGeometry, o: BodyLook) {
-    this.n = o.bones; this.joints = o.joints; this.faces = o.faces ?? []; this.frontal = !!o.frontal; this.data = new Float32Array(o.bones * 20); this.tex = new DataTexture(this.data, o.bones * 5, 1, RGBAFormat, FloatType); this.tex.minFilter = this.tex.magFilter = NearestFilter
+    this.n = o.bones; this.joints = o.joints; this.faces = o.faces ?? []; this.again = o.again ?? []; this.frontal = !!o.frontal; this.data = new Float32Array(o.bones * 20); this.tex = new DataTexture(this.data, o.bones * 5, 1, RGBAFormat, FloatType); this.tex.minFilter = this.tex.magFilter = NearestFilter
     this.lamps = Array.from({ length: o.bones }, () => new Vector3(0, 1, 0)); this.keys = Array.from({ length: o.bones }, () => new Vector3(0.6, 0.6, 0.5).normalize())
     this.u = {
       ...ink.shared, ...o.more, tBody: { value: this.tex }, tSheet: { value: o.sheet ?? null }, uStand: { value: new Vector3(-999, 0, 0) }, uGround: { value: -99 }, uToUs: { value: new Vector3(0, 0, 1) }, uWarm: { value: new Vector3() }, uLit: { value: 0 }, uFill: { value: 0 },
-      uFrom: { value: [0, 1].map(i => o.again?.[i]?.[0] ?? new Vector4(9, 9, 9, 9)) }, uTo: { value: [0, 1].map(i => o.again?.[i]?.[1] ?? new Vector4()) }, uPick: { value: [0, -1] }, uNumber: { value: o.number }, uDial: { value: o.dial ?? 0 }, uGlow: { value: 0 }, uInks: { value: [new Vector3(0.030, 0.038, 0.115), new Vector3(0.052, 0.040, 0.070)] },
+      uFrom: { value: [0, 1, 2, 3].map(() => new Vector4(9, 9, 9, 9)) }, uTo: { value: [0, 1, 2, 3].map(() => new Vector4()) }, uNumber: { value: o.number }, uDial: { value: o.dial ?? 0 }, uGlow: { value: 0 }, uInks: { value: [new Vector3(0.030, 0.038, 0.115), new Vector3(0.052, 0.040, 0.070)] },
     }
     this.material = ink.follow(new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG(o.black ?? BLACK), side: DoubleSide, defines: { ...(o.sheet ? { SHEET: 1 } : {}), ...(o.soft ? { SOFT: 1 } : {}) }, uniforms: this.u }))
-    this.mesh = new Mesh(geometry, this.material); this.mesh.frustumCulled = false
+    this.mesh = new Mesh(geometry, this.material); this.mesh.frustumCulled = false; this.pick(0, 0)
   }
   /** One matrix for each bone, from the resting body into the world: three's own, or twelve numbers in three rows. */
   pose(m: readonly (Matrix4 | ArrayLike<number>)[]): void {
     const d = this.data; m.forEach((b, i) => { const o = i * 20, e = (b as Matrix4).elements; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) d[o + r * 4 + c] = e ? e[c * 4 + r]! : (b as ArrayLike<number>)[r * 4 + c]! })
   }
   /** which drawing of a place it shows (look.again), -1 = the one on the body itself */
-  pick(place: 0 | 1, drawing: number): void { (this.u.uPick!.value as number[])[place] = drawing }
+  pick(place: 0 | 1 | 2 | 3, drawing: number): void {
+    const a = this.again[place], from = (this.u.uFrom!.value as Vector4[])[place]!, to = (this.u.uTo!.value as Vector4[])[place]!; if (!a || drawing < 0) { from.setScalar(9); return }
+    from.copy(a[0]); if (Array.isArray(a[1])) { to.copy(a[1][drawing] ?? a[1][0]!); return }
+    to.copy(a[1]); to.x += (to.z + 4 / ((this.u.tSheet!.value as { image?: { width: number } } | null)?.image?.width || 1)) * drawing
+  }
   set dial(n: number) { this.u.uDial!.value = n }
   /** Works out its light and sends everything off. Once per picture, after the pose. */
   light(w: Stand): void {
