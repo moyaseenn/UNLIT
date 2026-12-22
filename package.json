@@ -26,6 +26,10 @@
     "trystero": "^0.27.0"
   },
   "devDependencies": {
+    "@fontsource-variable/playpen-sans": "^5.3.1",
+    "@fontsource-variable/recursive": "^5.3.1",
+    "@fontsource/el-messiri": "^5.3.1",
+    "@fontsource/mirza": "^5.3.1",
     "@types/diff": "^7.0.2",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
