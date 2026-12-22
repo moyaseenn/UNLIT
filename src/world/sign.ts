@@ -8,6 +8,7 @@
  */
 import { Group, Vector3 } from 'three'
 import type { World } from './world'
+import type { Peg } from './answers'
 import { cloth, cord, loaf, wood } from './fronts/tower/forms'
 import { bolt, lathe, rod } from './fronts/tower/build'
 import { FACE, moved, shift } from './fronts/tower/kit'
@@ -18,8 +19,9 @@ import { clear, prop, type Put } from './prop'
 
 /** Where the sign hangs: the middle of its face in the world, how it is turned, how many metres one dot of the page is there, and how far it is hauled up (0 it hangs, 1 it's out of the picture). */
 export interface Easel { at: V3; yaw: number; m: number; up: number }
-/** What the page says about the letters, in its dots: how wide the face is, its lines and how high one is, how far in the first letter stands and how wide one is, how much of the picture is above the face and to the right of its middle. */
-export interface Face { wide: number; rows: number; row: number; left: number; letter: number; over: number; right: number }
+/** What the page says about the letters, in its dots: how wide the face is, its lines and how high one is, how far in the first letter stands and how wide one is, how much of the picture is above the face and to the right of its middle.
+ *  says, tell: the room under the sign for what the program says, and how wide one of those letters may get. */
+export interface Face { wide: number; rows: number; row: number; left: number; letter: number; over: number; right: number; says: number; tell: number }
 /** A sheet of paper, in dots of the page, from the face's upper left corner: its own upper left corner (down is more), how wide and how high. */
 export interface Sheet { x: number; y: number; wide: number; high: number }
 
@@ -70,20 +72,21 @@ export class Sign {
   at(n: number, c: number): V3 { return this.world(this.edge(c), this.middle(n) + (this.face.row / DOTS) * 0.225, 0) }
   /** the iron on the frame's upper left corner */
   get post(): V3 { return this.world(-this.w2 - this.rim / 2, this.h2 + this.rim + 0.05, 0.05) }
-  /** Hook k (from 0) of n on the lower edge of the frame. */
-  hook(k: number, n: number): V3 { return this.world(-this.w2 + (2 * this.w2 * (k + 0.5)) / n, -this.h2 - this.rim, 0) }
+  /** What the program says hangs small from the lower edge of the frame. */
+  get peg(): Peg { const m = this.easel.m, f = this.face; return { at: this.world(0, -this.h2 - this.rim, 0), yaw: this.easel.yaw, wide: f.wide * m, high: f.says * m, letter: f.tell * m } }
   /** what lights the sign */
   get lamps(): { p: V3; r: number }[] { const s = this.easel.m * DOTS; return [...this.bulbs, ...(this.paperBulb ? [this.paperBulb] : [])].map(b => ({ p: this.world(...b.at), r: b.r * s })) }
 
-  /** Hang it there. It gives back how many dots of the page the letters have to go along with it, across and down. */
-  place(e: Easel, dt: number): { x: number; y: number } {
+  /** Hang it there. */
+  place(e: Easel, dt: number): void {
     this.easel = e; this.age = e.up > 0.02 ? 0 : this.age + dt
     // it comes down on its chains, swings a little to the side, and air and iron take that away again
     const t = this.age, swing = t < 5 ? 0.05 * Math.exp(-t * 0.95) * Math.sin((t / SWING) * Math.PI * 2) : 0, away = e.up * (this.arm + this.h2 + this.rim + 0.8)
     this.group.scale.setScalar(e.m * DOTS); this.group.rotation.set(0, e.yaw, 0); this.group.position.set(e.at[0], e.at[1] + away * e.m * DOTS, e.at[2]); this.group.updateMatrixWorld(true)
     this.hung.position.x = swing; for (const c of this.chains) c.rotation.z = swing / (this.arm - this.h2)
-    return { x: Math.abs(swing * DOTS) < 0.2 ? 0 : swing * DOTS, y: -away * DOTS }
   }
+  /** Where the corners of the face are on the screen right now: upper left, upper right, lower right, lower left. The letters of the page belong exactly there. */
+  get corners(): { x: number; y: number }[] { return [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => this.w.project(this.world(x! * this.w2, y! * this.h2, 0))) }
 
   private piece(into: Group, seed: number, draw: (put: Put) => void): void { prop(this.w, into, seed, RULES, draw) }
 
@@ -150,14 +153,14 @@ export class Sign {
       const at = [0.13, 0.87].map((u): V3 => [x + wide * u, y + 0.015, 0.1]), from: V3 = [Math.min(a, x - 0.3), y + 0.34, 0.02], to: V3 = [Math.max(b, x + wide + 0.3), y + 0.3, 0.02]
       put('rope', 'rope', cord([...hangs(from, at[0]!, 0.05, 6), ...hangs(at[0]!, at[1]!, 0.045, 7).slice(1), ...hangs(at[1]!, to, 0.05, 6).slice(1)], 0.034, { lump: 0.08, seed: 'line' }))
       put('sheet', 'sheet', paper(x, y, wide, high, r))
-      at.forEach((q, k) => this.peg(put, q, k, r.range(-0.1, 0.1)))
+      at.forEach((q, k) => this.clip(put, q, k, r.range(-0.1, 0.1)))
       // a lamp on the arm shines on it
       const lx = x + wide / 2, ly = this.arm - 0.2
       put('lamp-neck-p', 'lamp', rod([[lx, ly + 0.2, 0.2], [lx, ly + 0.24, 0.6], [lx, ly + 0.16, 1.02], [lx, ly, 1.1]], 0.032, 7)); this.paperBulb = this.shade(put, [lx, ly, 1.1], 'p', 8)
     })
     this.paper.traverse(o => { o.frustumCulled = false })
   }
-  private peg(put: Put, q: V3, k: number, lean: number): void {
+  private clip(put: Put, q: V3, k: number, lean: number): void {
     const tall = 0.36, n: V3 = [Math.sin(lean), Math.cos(lean), 0], z = q[2]
     put('peg' + k, 'peg', wood([[q[0] - n[0] * tall * 0.55, q[1] - n[1] * tall * 0.55, z + 0.08], [q[0], q[1], z + 0.095], [q[0] + n[0] * tall * 0.45, q[1] + n[1] * tall * 0.45, z + 0.13]], 0.12, 0.05, [0, 0, 1], { seed: 'peg' + k, n: 2, m: 1, edge: 0.015, chip: 0.01, wide: t => 0.86 + 0.3 * t }))
     put('spring' + k, 'strap', rod([[q[0] - 0.075, q[1] + 0.02, z + 0.11], [q[0], q[1] + 0.03, z + 0.145], [q[0] + 0.075, q[1] + 0.02, z + 0.11]], 0.016, 5))

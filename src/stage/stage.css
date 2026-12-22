@@ -28,7 +28,6 @@
 
 /* ---- code ---- */
 /* the letters and the paper's words go along with the sign in the street (game/sign.ts) */
-.code, .slip { translate: var(--sign, 0 0); }
 .code { position: absolute; pointer-events: auto; z-index: 2; font-size: var(--code); transition: opacity .25s; }
 .code .cm-editor { background: none; outline: none !important; height: 100%; }
 .code .cm-scroller { font-family: "Unlit Code", ui-monospace, monospace; line-height: 1.62; overflow: auto; scrollbar-width: none; padding: .5em 0; }
@@ -98,8 +97,8 @@
 
 /* ---- paper ---- */
 .paper { position: absolute; color: #1a1034; background: var(--paper); filter: drop-shadow(0 0 0 var(--ink)); }
-.slip { position: absolute; z-index: 4; pointer-events: auto; color: #140a08; font-weight: 640; transform-origin: 50% 0; transition: transform .32s cubic-bezier(.3, 1.2, .5, 1); }
-.slip.away { transform: translateY(-112%) rotate(-2deg); }
+.slip { position: absolute; z-index: 4; pointer-events: auto; color: #140a08; font-weight: 640; }
+.slip.away { visibility: hidden; }
 .slip svg.sheet { display: none; } /* the sheet itself, its pegs and its rope hang in the street (world/sign.ts) */
 .slip .words { position: relative; padding: 1.35em 1.1em .95em 1.25em; font-size: var(--words); line-height: 1.36; text-wrap: balance; }
 .slip code, .scrap code, .say code { font: 700 .93em "Unlit Code", monospace; background: #ffd98a; border-radius: .25em; padding: .02em .22em; white-space: pre-wrap; box-decoration-break: clone; -webkit-box-decoration-break: clone; }

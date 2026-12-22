@@ -35,14 +35,14 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   // the page says how much room the sign needs, and the camera takes the rest (stage/plan.ts, world/shot.ts)
   const frame = (): void => { const p = stage.plan, b = stage.board(); w.frame = { w: p.w, h: p.h, x0: p.front.x0, x1: p.front.x1, floor: p.floor, text: { x0: b.x, y0: b.y, x1: b.x + b.wide, y1: b.y + b.rows * b.row } } }
   stage.onPlan = frame; stage.expect(needOf(spec))
-  const down = hangSign(g)
+  const board = w.answer(i, climb), down = hangSign(g, board)
   w.quiet(i); w.go({ k: 'stage', lot: i, climb }, 1.05)
   sound.music('code', { lit: g.lit(), voices: g.voices() })
   const spot = l.s + spots(climb, plan.flip).you[0]
   // nobody speaks before the picture stands still, or the bubbles hang in the wrong place
   await Promise.all([g.walkTo(spot), g.wait(1.08)])
   stage.el.classList.remove('away')
-  const owner = w.places[i]!.owner!, board = w.answer(i, climb), before = back ? board.shown : null; w.settle()
+  const owner = w.places[i]!.owner!, before = back ? board.shown : null; w.settle()
   let last = ''
   const host: Host = {
     board, engine, notes: sound.notes,
@@ -52,7 +52,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     draft: id => g.book.draft(id),
     keep: (id, code) => { last = code; g.book.keep(id, code) },
     sign: down => { w.haul(!down); return g.wait(0.72) },
-    home: () => { w.haul(true); w.go({ k: 'stage', lot: i, climb, view: 'house' }, 1.25); return g.wait(1.3) },
+    home: () => { w.haul(true); w.go({ k: 'stage', lot: i, climb, view: 'house' }, 1.25); board.fly(); return g.wait(1.3) },
   }
   // whoever is speaking moves their mouth and looks at you
   const talk = g.each(() => {
