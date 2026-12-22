@@ -42,9 +42,9 @@ export const place: Place = {
       given: { free: 'empty stretches ahead' },
       opener: {
         kind: 'toy',
-        code: 'int wind = {{2|0..9}};\nSystem.out.println("~".repeat(wind));\nif (wind > 6) {\n  System.out.println("FLAG DOWN");\n} else if (wind > 3) {\n  System.out.println("HOLD ON");\n} else {\n  System.out.println("WAVE");\n}',
-        goal: '~~~~\nHOLD ON',
-        ask: 'Give me the smallest wind that needs two hands.',
+        code: 'int wind = {{2|0..9}};\nif (wind > 6) {\n  System.out.println("FLAG DOWN");\n} else if (wind > 3) {\n  System.out.println("HOLD ON");\n} else {\n  System.out.println("WAVE");\n}',
+        goal: 'HOLD ON',
+        ask: 'Turn up the wind until I need both hands.',
       },
       tell: ['I go from the top and take the first road that is open.', 'One road, and I am past them all. The braces say where each ends.'],
       scrap: {

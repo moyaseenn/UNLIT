@@ -274,7 +274,8 @@ export class Stage {
   /** The machine's own words when it stops, exactly as any computer in the world would say them. */
   machine(text: string | null): void {
     this.machineEl.hidden = !text
-    this.machineEl.textContent = text
+    // Java often stops without saying more than the name of what happened.
+    this.machineEl.textContent = text && text.replace(/: ?(?=$| {3}line)/, '')
     const low = this.editor.box(this.editor.code.split('\n').length)
     this.machineEl.style.left = `${low?.x0 ?? this.plan.text.x0}px`
     this.machineEl.style.top = `${(low?.y1 ?? this.plan.text.y0) + this.plan.u}px`

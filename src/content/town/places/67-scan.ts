@@ -7,7 +7,7 @@ export const place: Place = {
   features: ['a rubber belt that comes out of the wall and goes back in', 'a scale with a red needle in the middle of the way', 'a bell rope for stopping everything'],
   alive: 'the belt runs and crates, boots and once a sleeping cat ride past the door',
   gift: 'tram',
-  owner: { name: 'Lindiwe', look: { build: 'broad', head: 'scarf', extra: 'goggles' }, habit: 'never looks up from the belt' },
+  owner: { name: 'Lindiwe', look: { build: 'broad', head: 'headscarf', extra: 'apron' }, habit: 'never looks up from the belt' },
   idea: 'Take what comes until nothing comes',
   arrive: 'Hello. I am not looking up. Something might come.',
   lit: 'I looked up. Lights. Since when are there lights?',
@@ -157,7 +157,7 @@ export const place: Place = {
         { setup: 'Scanner belt = new Scanner("1 2 2 1 0 99 0");', want: '4\n2\n1.5' },
       ],
       answers: [
-        'int count = 0;\nint most = 0;\nint total = 0;\nint box = belt.nextInt();\nwhile (box != 0) {\n  count++;\n  total += box;\n  most = Math.max(most, box);\n  box = belt.nextInt();\n}\nif (count == 0) {\n  System.out.println("IDLE");\n} else {\n  System.out.println(count);\n  System.out.println(most);\n  System.out.println((double) total / count);\n}',
+        'int count = 0, most = 0, total = 0;\nint box = belt.nextInt();\nwhile (box != 0) {\n  count++;\n  total += box;\n  most = Math.max(most, box);\n  box = belt.nextInt();\n}\nif (count == 0) {\n  System.out.println("IDLE");\n} else {\n  System.out.println(count);\n  System.out.println(most);\n  System.out.println((double) total / count);\n}',
         'int count = 0;\nint most = 0;\ndouble total = 0;\nwhile (belt.hasNextInt()) {\n  int box = belt.nextInt();\n  if (box == 0) {\n    break;\n  }\n  count++;\n  total += box;\n  if (box > most) {\n    most = box;\n  }\n}\nif (count == 0) {\n  System.out.println("IDLE");\n} else {\n  System.out.println(count);\n  System.out.println(most);\n  System.out.println(total / count);\n}',
       ],
       wrong: [
