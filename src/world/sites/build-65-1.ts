@@ -169,7 +169,7 @@ class Admiral implements Thing {
   mouth(): V3 { return this.bird.mouth() }
   face(): { at: V3; r: number } { return this.bird.face() }
   /** his head and his chest, the dial under him, and the whole board with his name: a paper that starts right behind the last letter still looks as if it lay on it */
-  keep(): Kept[] { const h = this.bird.face().at; return [[h, 0.27, 0.3, 0.7], [this.dial(), 1.0, 0.5, 0.42], [this.out([0, 5.77, Z + R + 0.185]), 1.4, 0.24, 0.24]] }
+  keep(): Kept[] { const h = this.bird.face().at; return [[h, 0.27, 0.3, 0.7], [this.dial(), 1.0, 0.5, 0.42], [this.out([0, 5.77, Z + R + 0.185]), 1.85, 0.24, 0.24]] }
   private get moving(): boolean { return this.air.length > 0 || this.there.some((n, s) => n !== this.want[s]) || Math.abs(this.scales.speed) > 0.05 }
   private out(p: V3): V3 { return this.w.out(this.l, ...p) }
   private dial(): V3 { return this.out([0, PIVOT[1] - 1.3, PIVOT[2] + 0.3]) }
