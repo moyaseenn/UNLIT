@@ -103,7 +103,7 @@ export class Friend {
     const me = this.w.body, touch = up - ground < 0.4 || this.lane > 1.3 ? part((1.2 - Math.abs(s - me.x)) / 0.5) * part((1.6 - Math.abs(up - me.y)) / 0.4) : 0
     this.behind += (touch - this.behind) * Math.min(1, dt * 9)
     const lane = this.lane + 0.3 * this.behind
-    g.position.set(f.x + f.tz * lane, up, f.z - f.tx * lane); this.w.guest = { x, y: up, feet: [g.position.x, up, g.position.z], lamp: [k.light.x, k.light.y, k.light.z], runs: Math.abs(this.vx) > 1.5 } // so nobody's words lie on their face (mouth.ts)
+    g.position.set(f.x + f.tz * lane, up, f.z - f.tx * lane); this.w.guest = { x, y: up, vx: this.vx, feet: [g.position.x, up, g.position.z], lamp: [k.light.x, k.light.y, k.light.z], runs: Math.abs(this.vx) > 1.5 } // so nobody's words lie on their face (mouth.ts)
     // on the way down their legs reach for the next thing under them that carries, like ours
     const falls = by > 0.5 && by < 1.5 && this.vy < 0, next = falls ? Math.max(...this.w.ground.ledges(s, 1).filter(l => (l.lit || l.stone) && s > l.x0 && s < l.x1 && topAt(l, s) < up + 0.05).map(l => topAt(l, s))) : -Infinity
     const zone = strip.lotAt(s).i, cam = this.w.camera
