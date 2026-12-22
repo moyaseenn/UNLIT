@@ -164,6 +164,8 @@ export class Answer implements StageBoard {
 
   // ---- drawing
   private draw(spread = SPREAD): void {
+    // Whoever stands on a board stands on this very one, also when it's drawn anew: so a board keeps its ledge and only gets new numbers.
+    const had = new Map(this.ledges.map(l => [l.id, l])), stand = (l: Ledge): Ledge => { const o = Object.assign(had.get(l.id) ?? l, l); this.ledges.push(o); return o }
     this.ledges.length = 0; this.rides = []; this.lamps = []; this.big.lift.position.y = 0; this.ride = 0
     if (!this.lit) this.flown = false
     const all = this.blocks(), here = !this.small || this.flown // does the house say it already?
@@ -175,10 +177,10 @@ export class Answer implements StageBoard {
     if (this.quiet) this.big.rest(boxes); else this.big.show(boxes, this.lit && here ? START : 0, this.lit ? spread : 0.3)
     if (!this.lit) return
     const said = all.filter(b => !b.cell.off && b.cell.text !== ' '), B = boardOf(this.climb, this.flip)
-    if (this.any) this.ledges.push({ id: `a${this.lot.i}.${this.climb}.top`, x0: this.lot.s + B.x0, x1: this.lot.s + B.x1, y: this.lot.y + this.top, lit: true })
+    if (this.any) stand({ id: `a${this.lot.i}.${this.climb}.top`, x0: this.lot.s + B.x0, x1: this.lot.s + B.x1, y: this.lot.y + this.top, lit: true })
     else for (const s of said) {
-      const l: Ledge = { id: `a${this.lot.i}.${this.climb}.${s.row}.${s.col}`, x0: this.lot.s + s.x, x1: this.lot.s + s.x + s.w, y: this.lot.y + s.y, lit: true }
-      this.ledges.push(l); if (s.ride) this.rides.push({ ledge: l, y0: this.lot.y + s.y, y1: this.lot.y + s.ride.y })
+      const l = stand({ id: `a${this.lot.i}.${this.climb}.${s.row}.${s.col}`, x0: this.lot.s + s.x, x1: this.lot.s + s.x + s.w, y: this.lot.y + s.y, lit: true })
+      if (s.ride) this.rides.push({ ledge: l, y0: this.lot.y + s.y, y1: this.lot.y + s.ride.y })
     }
     if (!said.length || !here) return
     const x0 = Math.min(...said.map(s => s.x)), x1 = Math.max(...said.map(s => s.x + s.w)), ys = said.map(s => s.y), y = (Math.min(...ys) + Math.max(...ys)) / 2, n = Math.max(1, Math.round((x1 - x0) / 3.4))
@@ -239,13 +241,13 @@ export class Answer implements StageBoard {
     })
   }
 
-  /** Lifts go up when somebody stands on them and come back for the next one. */
+  /** Lifts go up when somebody stands on them and come back for the next one. feet: every board that somebody stands on right now */
   private ride = 0
-  update(dt: number, on: Ledge | null): void {
+  update(dt: number, feet: readonly (Ledge | null)[]): void {
     this.since += dt; this.small?.step(dt)
     if (this.big.loose && this.big.step(dt) && this.lit && !this.quiet && this.since > 1 && (!this.small || this.flown)) { this.quiet = true; this.big.rest(this.boxes(this.blocks(), 'lit')) }
     if (!this.rides.length) return
-    const mine = this.rides.some(r => r.ledge === on)
+    const mine = this.rides.some(r => feet.includes(r.ledge))
     this.ride = Math.min(1.25, Math.max(-0.4, this.ride + dt * (mine ? 0.62 : -0.5)))
     const t = Math.min(1, Math.max(0, this.ride)), k = t * t * (3 - 2 * t), r0 = this.rides[0]!
     for (const r of this.rides) r.ledge.y = r.y0 + (r.y1 - r.y0) * k

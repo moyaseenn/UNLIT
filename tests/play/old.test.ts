@@ -57,7 +57,8 @@ const bookOf = (save: Save, id: string) => new Kept({ player: () => findPlayer(s
 /** What was in there and isn't any more, or is different now. What carries a date may only have been replaced by something later. */
 function lost(was: unknown, now: unknown, path = ''): string[] {
   if (Array.isArray(was)) return Array.isArray(now) && now.length >= was.length ? was.flatMap((x, i) => lost(x, now[i], `${path}[${i}]`)) : [path]
-  if (!isObject(was)) return was === now || (path.endsWith('/last') && Number(now) >= Number(was)) ? [] : [`${path}: ${JSON.stringify(was)} is ${JSON.stringify(now)} now`]
+  // a house's name can also be the value: where somebody stands, or where a moth came from
+  if (!isObject(was)) return was === now || (typeof was === 'string' && today(was) === now) || (path.endsWith('/last') && Number(now) >= Number(was)) ? [] : [`${path}: ${JSON.stringify(was)} is ${JSON.stringify(now)} now`]
   if (!isObject(now)) return [path]
   return 'v' in was && Number(now.t) > Number(was.t) ? [] : Object.entries(was).flatMap(([key, x]) => lost(x, now[today(key)], `${path}/${key}`))
 }
