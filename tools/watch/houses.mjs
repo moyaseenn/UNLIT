@@ -124,7 +124,7 @@ const inPage = calm => {
       code: st.editor.code, holes: st.editor.filled.length, fixed: st.editor.view.state.readOnly, focus: st.editor.view.hasFocus,
       glim: st.glim.up ? st.glim.el.textContent : '', owner: st.owner.up ? st.owner.el.textContent : '',
       machine: st.el.querySelector('.machine')?.hidden ? '' : st.el.querySelector('.machine')?.textContent ?? '',
-      covered: !cover || st.el.classList.contains('away') ? [] : covered(st),
+      covered: !cover || st.el.classList.contains('away') || g.world.easel?.up > 0.02 ? [] : covered(st), // (a sign that is hauled up takes its code along)
     }
   }
 }
