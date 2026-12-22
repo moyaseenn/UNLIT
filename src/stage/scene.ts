@@ -4,7 +4,7 @@
  * hang a night's lanterns). The small games in openers/ and the writing in
  * floor.ts all work through this.
  */
-import type { Broken, BuildPlan, Night, Ran, Test, Turn } from '../content/build'
+import type { Broken, BuildPlan, Night, Run, Test, Turn } from '../content/build'
 import { before } from '../content/python'
 import type { Explanation } from '../engine/explain'
 import type { Check, DemoReport, Engine, Json, Lang, RunReport, TraceEvent, Val } from '../engine/types'
@@ -17,7 +17,7 @@ import type { Keep, Spot } from './room'
 import { speaking, type Mouth } from './say'
 import { askedOf, givenNames, tonight } from './given'
 import { Performer, type Notes } from './perform'
-import { Left, slide } from './pick'
+import { Left } from './pick'
 import { board, short } from './shown'
 import type { Spec } from './spec'
 import type { Stage } from './stage'
@@ -58,11 +58,11 @@ export interface Host {
   /** true the first time in this player's life, for what only has to be said once */
   once?(what: string): boolean
   /** a building site: the program is about to run, so what stands there comes to rest first. What it prints goes there line by line (`board.heard`) */
-  begin?(fast: boolean, lines: string[]): Promise<void>
+  begin?(fast: boolean, lines: string[], pace?: number): Promise<void>
   /** and it has printed all of it */
   over?(): Promise<void>
   /** an evening that is only shown: the thing does all these lines, one after the other */
-  perform?(turns: Turn[], fast: boolean): Promise<void>
+  perform?(turns: Turn[], fast: boolean, pace?: number): Promise<void>
   /** every night has been tried: the street is back at tonight, and what the program makes tonight stands there, before anybody says a word about it */
   back?(turns: Turn[]): Promise<void>
   /** what it is working with tonight has changed: biscuits, hours, a tune */
@@ -119,10 +119,10 @@ export function turnsOf(ran: DemoReport): Turn[] {
   return all
 }
 /** Somebody comes and talks to a program. What they say depends on what they've heard so far, so it runs again with one more answer each time, until it asks no more or they've had enough. */
-export async function meet(talks: BuildPlan['talks'], night: Night, run: (night: Night) => Promise<DemoReport>): Promise<Night> {
+export async function meet(talks: BuildPlan['talks'], night: Night, run: (night: Night) => Promise<DemoReport>, piece: number): Promise<Night> {
   if (!talks || night.typed) return night
   for (const typed: string[] = []; ;) {
-    const ran = await run({ ...night, typed }), next = ran.error?.kind === 'EOFError' ? talks.next(linesOf(ran.out), typed) : null
+    const ran = await run({ ...night, typed }), next = ran.error?.kind === 'EOFError' ? talks.next(linesOf(ran.out), typed, piece) : null
     if (next === null) return { ...night, typed }
     typed.push(next)
   }
@@ -259,8 +259,8 @@ export class Scene {
   }
 
   /** Your program on one night, exactly as it does it. `always` hangs there unless the night says otherwise. */
-  run(night: Night, always: Night['values'] = {}): Promise<DemoReport> {
-    return this.until(this.demo(this.stage.editor.code, { setup: before(night, always) }))
+  run(night: Night, always: Night['values'] = {}, code = this.stage.editor.code): Promise<DemoReport> {
+    return this.until(this.demo(code, { setup: before(night, always) }))
   }
 
   /** Any finished program, in the language of this house. */
@@ -272,15 +272,21 @@ export class Scene {
 
   /** Does it hold? If not, the night that shows it: a wrong answer, or an error. `at` is the piece of a whole program being written. */
   async holds(test: Test, always: Night['values'] = {}, at = 0): Promise<Broken | Stopped | null> {
+    const { code } = this.stage.editor
     try {
-      return await test(async (night): Promise<Ran> => {
-        const r = await this.run(night, always)
-        if (r.error) throw new Stopped(night, r)
-        return { out: r.out, lines: linesOf(r.out), names: held(before(night, always), r.trace, this.spec.lang) }
-      }, this.stage.editor.code, at)
+      return await test(this.nights(code, always), code, at)
     } catch (e) {
       if (e instanceof Stopped) return e
       throw e
+    }
+  }
+
+  /** Any program on whatever nights somebody asks for. One that stops with an error ends the asking. */
+  nights(code: string, always: Night['values'] = {}): Run {
+    return async night => {
+      const r = await this.run(night, always, code)
+      if (r.error) throw new Stopped(night, r)
+      return { out: r.out, lines: linesOf(r.out), names: held(before(night, always), r.trace, this.spec.lang) }
     }
   }
 
@@ -311,6 +317,7 @@ export class Scene {
       const e = stage.editor, rows = e.code.split('\n').map((t, i) => (t.trim() ? e.box(i + 1) : null))
       for (const b of rows) if (b && b.y0 < p.text.y1) keep.push(b)
     }
+    if (stage.numbers) keep.push(stage.numbers)
     if (!stage.whole && this.hangs) keep.push(p.sign, { ...p.says, area: true }, ...this.small(), ...(stage.rope ? [stage.rope] : []))
     const answer = this.hangs ? null : host.answer?.() // (while the sign hangs here, the house says nothing yet)
     if (answer) keep.push(answer)
@@ -323,8 +330,9 @@ export class Scene {
   }
   /** The small boards under the sign, a box on the page for each line of them. Glim often talks about what they say, so not even its tail goes over a letter. */
   private small(): Rect[] {
-    const { board } = this.host, h = this.stage.plan.tell, rows = board.low == null || !h ? [] : (board.shown ?? this.goal(this.night))?.rows ?? []
-    return rows.flatMap((row, r) => {
+    const { board } = this.host, h = this.stage.plan.tell; if (board.low == null || !h) return []
+    // what it should say, and what it says right now
+    return [this.goal(this.night), board.shown].flatMap(s => s?.rows.map((row, r) => ({ row, r })) ?? []).flatMap(({ row, r }) => {
       const from = row.findIndex(c => c.text.trim()), to = row.findLastIndex(c => c.text.trim()); if (from < 0) return []
       const a = board.spot(r, from), b = board.spot(r, to), half = (i: number): number => row[i]!.text.length * h * 0.42 + h * 0.1
       return [{ x0: a.x - half(from), y0: a.y - h * 0.75, x1: b.x + half(to), y1: a.y + h * 0.75 }]
@@ -341,11 +349,11 @@ export class Scene {
 
   /** Glim talks. It jumps out of the lantern, lands and looks at you first. `clear`: what else has to stay free, for instance the answers to its question. */
   glim(text: string, clear: readonly Rect[] = []): void {
-    const { stage } = this, { flame } = stage; let stands = 0, waits = 0
+    const { stage } = this, { flame } = stage; let stands = stage.glim.up ? 9 : 0, waits = 0 // (while it's talking it stands there already)
     this.saying = { text, clear }
     stage.owner.hide()
     stage.glim.show(text, this.mouth, {
-      voice: 'glim', clear: () => { const { keep, spare } = this.free(); return { keep: [...keep, ...clear], spare } }, within: this.all, begins: () => flame.talk(text),
+      voice: 'glim', behind: () => stage.nights.box, clear: () => { const { keep, spare } = this.free(); return { keep: [...keep, ...clear], spare } }, within: this.all, begins: () => flame.talk(text),
       ready: () => { stands = flame.shown ? stands + 1 : 0; return stands > 9 || ++waits > 300 }, // (whatever happens to the flame, nobody waits for a sentence forever)
     })
   }
@@ -355,17 +363,6 @@ export class Scene {
     const low = this.below(), air = this.stage.plan.u * 1.5
     this.glim(text, [{ x0: low.x - air, y0: low.y - air, x1: low.x + wide + air, y1: low.y + high + air }])
     return low
-  }
-
-  /** A paper on the page has grown, because more was written on it. Does it lie on anything now, it slides over to where it doesn't. */
-  async aside(el: HTMLElement): Promise<void> {
-    const home = this.stage.el.getBoundingClientRect(), r = el.getBoundingClientRect(), b: Rect = { x0: r.left - home.left, y0: r.top - home.top, x1: r.right - home.left, y1: r.bottom - home.top }, { all } = this, air = this.stage.plan.u
-    const keep = this.free().keep.filter(k => k.y0 < b.y1 && k.y1 > b.y0 && Math.abs(k.x0 - b.x0) + Math.abs(k.y0 - b.y0) > 2) // (all but itself)
-    const free = (by: number): boolean => b.x0 + by >= all.x0 && b.x1 + by <= all.x1 && !keep.some(k => k.x0 < b.x1 + by && k.x1 > b.x0 + by)
-    const by = [0, ...keep.flatMap(k => [k.x0 - air - b.x1, k.x1 + air - b.x0])].filter(free).sort((p, q) => Math.abs(p) - Math.abs(q))[0]
-    if (!by) return
-    this.stage.glim.holds(null)
-    await slide(el, by, 0)
   }
 
   /** The code grew or moved: the same words, in the right place again. */
@@ -454,10 +451,10 @@ export class Scene {
   }
 
   /** Hang a night's lanterns and its dark answer. */
-  lanterns(i: number): void {
+  lanterns(i: number, sign = true): void {
     this.night = i
     this.hang(this.spec.task.checks[i])
-    this.host.board.want(this.goal(i))
+    if (sign) this.host.board.want(this.goal(i))
     this.stage.nights.now(i)
     if (this.spec.like) this.stage.like(this.like(i))
   }

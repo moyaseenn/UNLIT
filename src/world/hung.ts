@@ -260,7 +260,8 @@ export class Hung {
       const p = this.group.worldToLocal(this.lamp.copy(this.w.glim.pool)), eye = HELD / k, on = eye / Math.max(1, eye - p.z); const big = this.leaves[this.on]!.h > TALL; p.set(p.x * on, p.y * on - (big ? 0.6 : 0), Math.min(big ? 4.2 : 1.7, p.z)); ink.lampMore(p.applyMatrix4(this.group.matrixWorld), (big ? 19 : 8.6) * k, 'fire')
     }
     // and the pen is as fine for it as for everything one holds in one's hand
-    const pen = ink.brush.uHeld!.value as Vector4; if (this.follows) pen.set(0.5, 0.18 + this.up.x / this.high / 2, 0.52, 0.2 + this.up.x / this.high / 2); else pen.set(-9, 0, 0, 0)
+    const pen = ink.brush.uHeld!.value as Vector4; if (this.follows) pen.set(0.5, 0.18 + this.up.x / this.high / 2, 0.52, 0.2 + this.up.x / this.high / 2); else pen.set(0.5, 0.32, 0.52, 0.34)
+    if (!this.follows && !this.seen(cam) && this.clock > this.left + 0.05) this.dispose()
   }
 
   /** Where our flame stands. It comes over once the rope is up, and jumps from one paper to the next as anything that jumps: pushed off, pulled down, and it lands with its weight. */
@@ -276,7 +277,14 @@ export class Hung {
     Object.assign(errand, { x: innerWidth / 2 + this.at[0] * U, y: innerHeight / 2 - (this.at[1] + this.up.x) * U, high: (goes ? 0.8 : 0.98) * U, mood: 'calm', speed: 1, room: 1e3 }); errand.look = [0.15, -0.55]
   }
 
-  /** From now on it stays where it is and the camera flies on past it. */
-  leave(): void { this.follows = false }
+  /** From now on it stays where it is and the camera flies on past it. It's gone when its posts have left the picture at the sides, and not a moment sooner. */
+  leave(): void { this.follows = false; this.left = this.clock }
+  private left = 0
+  /** Is anything of the two posts still in the picture? */
+  private seen(cam: PerspectiveCamera): boolean {
+    if (this.clock > this.left + 12) return false
+    const tan = Math.tan((cam.fov * Math.PI) / 360) * cam.aspect, thick = 0.6 * this.group.scale.x
+    return this.posts.children.some(p => { p.getWorldPosition(this.lamp).applyMatrix4(cam.matrixWorldInverse); return this.lamp.z < 0 && Math.abs(this.lamp.x) - thick < -this.lamp.z * tan })
+  }
   dispose(): void { errand.out = false; this.w.ink.before.delete(this.update); (this.w.ink.brush.uHeld!.value as Vector4).set(-9, 0, 0, 0); clear(this.group); this.group.removeFromParent(); if (this.w.hung === this) this.w.hung = null }
 }

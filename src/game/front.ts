@@ -22,7 +22,7 @@ export class Rope {
     this.el.className = 'rope'
     this.papers = list.map((o, i) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'note'; b.tabIndex = -1; b.textContent = o.text
-      b.addEventListener('pointerenter', () => this.pick(i)); b.addEventListener('click', () => o.go())
+      b.addEventListener('pointerenter', () => { this.touched = true; this.pick(i) }); b.addEventListener('click', () => { this.touched = true; o.go() })
       this.el.append(b); return b
     })
     document.body.append(this.el)
@@ -34,8 +34,11 @@ export class Rope {
   private lay = (): void => { this.papers.forEach((b, i) => { const q = this.hung!.boxes[i]; if (q) b.style.cssText = `left:${Math.round(q.x0)}px;top:${Math.round(q.y0)}px;width:${Math.round(q.x1 - q.x0)}px;height:${Math.round(q.y1 - q.y0)}px` }) }
   private pick(i: number): void { const was = this.on; this.on = Math.max(0, Math.min(this.papers.length - 1, i)); // the last one on each side is the end of the rope
     if (was !== this.on) sound.play('uiMove'); this.papers.forEach((b, k) => b.classList.toggle('on', k === this.on)); this.hung?.pick(this.on) }
+  private touched = false
+  /** The first paper, unless somebody has chosen something themselves by now. */
+  take(): void { if (this.up && !this.touched) this.list[this.on]!.go() }
   private key = (e: KeyboardEvent): void => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return
+    this.touched = true; if (e.metaKey || e.ctrlKey || e.altKey) return
     if (['ArrowRight', 'ArrowDown', 'KeyD', 'KeyS'].includes(e.code)) this.pick(this.on + 1)
     else if (e.code === 'Tab') this.pick((this.on + (e.shiftKey ? this.papers.length - 1 : 1)) % this.papers.length)
     else if (['ArrowLeft', 'ArrowUp', 'KeyA', 'KeyW'].includes(e.code)) this.pick(this.on - 1)
@@ -52,7 +55,7 @@ export class Rope {
   /** Everybody has changed their mind: the same papers come up again. */
   back(): void { this.up = true; document.body.append(this.el); addEventListener('keydown', this.key, true); const h = this.hung; if (h) { h.change(this.texts()); h.laid = this.lay; h.pick(this.on) } }
   /** The camera leaves, and the posts stay behind. */
-  leave(): void { const h = this.hung; if (!h) return; this.hung = null; h.laid = () => undefined; h.leave(); setTimeout(() => h.dispose(), 1500) }
+  leave(): void { const h = this.hung; if (!h) return; this.hung = null; h.laid = () => undefined; h.leave() }
 }
 
 /**
@@ -97,6 +100,9 @@ export async function front(g: Game, was: Stand | null = null): Promise<void> {
       { text: 'Play together', go: () => { sound.unlock(); void rope.away().then(() => meet(g, rope.hung)).then(into => { if (into) { rope.leave(); street(); done() } else rope.back() }) } },
     ])
     g.rope = rope
+    // somebody pressed Enter a moment before there was anything to press it on: that was meant for the first paper, and it's taken as soon as one has seen it hang there. An older one isn't, because by now they may want to play together
+    const heard = (window as { heard?: ((e: Event) => void) & { at?: number } }).heard; if (heard) for (const k of ['keydown', 'pointerdown']) removeEventListener(k, heard)
+    if (heard?.at && performance.now() - heard.at < 2500 && !g.lost) void g.wait(1.5).then(() => rope.take())
   })
   g.rope = null
   await lit
