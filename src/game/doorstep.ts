@@ -80,6 +80,9 @@ export class Doorstep {
   /** Somebody comes back to a game they know, or out of a program they haven't finished. after: seconds until the picture stands still. Whoever has opened a door by then needs no call. */
   async back(after = 1.2): Promise<void> { await this.g.wait(after); if (!this.g.scene && !this.g.busy && this.g.guide.at < 0) this.call() }
 
+  /** Somebody has closed the map, here or where the boat has brought them: they looked away, so whoever needs light next calls once more. */
+  again(): void { if (this.g.guide.at < 0) void this.back(); else this.g.guide.again() }
+
   /** who is saying hello right now, and for how long you've been standing near somebody new */
   private hello: Folk | null = null; private hi = { id: '', text: '' }; private beside = 0
   /** Whoever you come near looks up and says hello, once. Not to somebody who only falls or runs past, or still stands in front of their face, and nobody talks on behind your back. */
