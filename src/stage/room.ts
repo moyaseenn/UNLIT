@@ -126,9 +126,9 @@ export function price(b: Rect, r: Room, limit = Infinity): { cost: number; hit: 
   // what the tongue would cross, coming one way or the other
   const h2 = m.head; let least = Infinity, bend: number = BENDS[0], lean = 1
   for (const q of LEANS) {
-    if (least < 60) break
+    if (least < 24) break // (nothing in the way, and most of it is there to see)
     for (const k of BENDS) {
-      const t = tongue(b, m, letter, undefined, k, q), on = crosses(t, r.keep, letter); let more = (k - BENDS[0]) * 6 + (1 - q) * 4 + on.over * 60 + on.behind * 4
+      const t = tongue(b, m, letter, undefined, k, q), on = crosses(t, r.keep, letter); let more = (k - BENDS[0]) * 6 + (1 - q) * 4 + on.over * 60 + on.behind * 6
       if (h2) for (let i = 2; i < 12; i++) { const p = along(t, i / 12); if (Math.hypot(p.x - h2.x, p.y - h2.y) < h2.r * 1.12) more += 40 }
       if (more < least) { least = more; bend = k; lean = q }
     }
