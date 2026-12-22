@@ -30,6 +30,10 @@ export const PAINTS: Record<string, Six> = {
   brass: ['#2c1a08', '#9a6416', '#f0be58', '#4a3416', '#120804', '#a85518'],
   // things that shine by themselves when their lamp is on (class and emit come from the palette's own glass)
   glass: ['#b4531c', '#ffbe52', '#fff0bc', '#d98a34', '#3a1a0c', '#ffe9b0'],
+  // paper lanterns: deep at the rim, where one looks through the paper at a slant, pale in the middle
+  lampGold: ['#a4501a', '#f09a34', '#ffe6a0', '#d98a34', '#3a1a0c', '#ffe9b0'],
+  lampCoral: ['#8a2418', '#e4502f', '#ffbc74', '#d98a34', '#3a100c', '#ffd0a0'],
+  lampMint: ['#155c4c', '#3cb48c', '#dcf4ac', '#7aa04a', '#0c2a24', '#d8ffd8'],
   // cloth, rope, green
   cloth: ['#80686a', '#dcc6a0', '#fff0cc', '#c99a6a', '#2a1b20', '#aaa4c4'],
   hemp: ['#584a30', '#a49169', '#dccf9c', '#a49169', '#22130a', '#654526'],
@@ -60,7 +64,7 @@ let texture: DataTexture | undefined, next = Object.keys(MAT).length
 /** The lamp is strong: paint much over 200 of 255 comes out white and flat. So no paint is paler than this: dark, main, light, wear, line, cool */
 const MOST = [255, 204, 228, 214, 255, 224], tamed = (h: string, r: number): number[] => { const c = hex(h), top = Math.max(...c); return top > MOST[r]! ? times(c, MOST[r]! / top) : c }
 const write = (i: number, six: Six, cls = 0, emit = 0) => { six.forEach((h, r) => data.set([...(cls || emit ? hex(h) : tamed(h, r)), 255], (r * WIDE + i) * 4)); data.set([cls, emit, 0, 255], (6 * WIDE + i) * 4); if (texture) texture.needsUpdate = true }
-for (const [name, i] of Object.entries(MAT)) { const d = matDef(name), day = hex(d.c[4]); write(i, PAINTS[name] ?? sixOf(day, mix(times(day, 0.42), hex(d.c[3]), 0.35), mix(day, hex(d.c[5]), 0.8)), d.cls ?? 0, d.emit ? 255 : 0); made.set(name, i) }
+for (const [name, i] of Object.entries(MAT)) { const d = matDef(name), day = hex(d.c[4]); write(i, PAINTS[name] ?? sixOf(day, mix(times(day, 0.42), hex(d.c[3]), 0.35), mix(day, hex(d.c[5]), 0.8)), d.cls ?? 0, d.emit ? (/^lamp[A-Z]/.test(name) ? 150 : 255) : 0); made.set(name, i) } // 150: paper, it has ribs
 /** Does it shine by itself when its lamp is on? */
 export const shines = (name: string): boolean => name in MAT && !!matDef(name).emit
 /** The number of a paint. A new one is mixed when it is asked for the first time. */
