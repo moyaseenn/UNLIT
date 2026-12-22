@@ -13,6 +13,7 @@ import { press, step as speak } from '../stage/say'
 import { Stage } from '../stage/stage'
 import { loadFronts } from '../world/fronts'
 import { ISLANDS, islands } from '../world/islands'
+import { errand } from '../world/life/flame-errand'
 import { DOOR, H, type Climb } from '../world/lot'
 import { spots } from '../world/shot'
 import type { V3 } from '../world/pen'
@@ -281,7 +282,7 @@ export class Game {
     const w = this.world, here = this.at()
     for (const s of this.spots.values()) if (!here && s.near()) this.hints.show(`spot ${s.id}`, () => s.at(), ['Enter'], s.label); else this.hints.hide(`spot ${s.id}`)
     this.closed()
-    if (!here) { this.hints.hide('door'); return }
+    if (!here || !errand.home) { this.hints.hide('door'); return } // (not before the flame is back in the lantern either: the key would lie right over it)
     const { id } = w.island.lots[here.i]!, me = w.kid.group.position // like every key, right over her head
     this.hints.show('door', () => [me.x, me.y + OVER, me.z], ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'))
   }
