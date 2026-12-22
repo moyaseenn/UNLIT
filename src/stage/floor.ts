@@ -307,7 +307,7 @@ export class Floor extends Desk {
       if (bad) return await this.odd(bad, report)
       const moments = toMoments(report.trace)
       const f = Math.min(report.traceIndex, n - 1)
-      const said = ok ? null : explain({ task: spec.task, code, report, lang: spec.lang, history: this.history, known: spec.known })
+      const said = ok ? null : explain({ task: spec.task, code, report, lang: spec.lang, history: this.history, known: spec.known ?? [] })
       this.history.push(code)
       this.last = report
       this.moments = moments

@@ -41,7 +41,7 @@ export interface Spec {
   test: Test | null
   answers: string[]
   /** programs people write by mistake, and what slipped, in this house's own words */
-  known: Known[]
+  known?: Known[]
   queue: Queue | null
   ride: Ride | null
   drive: Drive | null

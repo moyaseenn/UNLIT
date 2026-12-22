@@ -75,8 +75,9 @@ export abstract class Desk {
   private rung = 0
   /** Glim says the first of them. "Why?" brings the next one, and after the last it begins again. */
   protected tell(say: string, more?: string, error?: RunError, story?: string): void {
-    // A mistake this house knows by heart is told in its own story first, and only then in general.
-    this.ladder = [{ label: 'Say it again', text: say }, ...(story ? [{ label: 'Why?', text: story }] : []), ...(more ? [{ label: story ? 'What helps?' : 'Why?', text: more }] : []), ...(error ? [{ label: `In ${this.tongue}'s words`, text: `${this.tongue} calls it this:\n\`${ownWords(error)}\`` }] : [])]
+    // A mistake this house knows by heart is told in its own story first, and only then in general. A question is only on the key when the next sentence answers it.
+    const then = more && /^The sign needs |was needed\.$/.test(more) ? 'What was needed?' : story ? 'What helps?' : 'Why?'
+    this.ladder = [{ label: 'Say it again', text: say }, ...(story ? [{ label: 'Why?', text: story }] : []), ...(more ? [{ label: then, text: more }] : []), ...(error ? [{ label: `In ${this.tongue}'s words`, text: `${this.tongue} calls it this:\n\`${ownWords(error)}\`` }] : [])]
     this.rung = 0
     this.s.glim(say)
   }
