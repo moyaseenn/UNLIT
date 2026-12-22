@@ -21,7 +21,7 @@ import { lay, type Spot } from './lay'
 import type { Written } from '../world/writing'
 import { written } from './written'
 import { Fold } from './fold'
-import { CHAIN, EDGE, FACE, LETTER, letters, LINE, plan, TIGHT, whole, type Need, type Plan, type Rect } from './plan'
+import { CHAIN, EDGE, FACE, LETTER, letters, LINE, NUMBERS, plan, TIGHT, whole, type Need, type Plan, type Rect } from './plan'
 import type { Keep } from './room'
 import { Say } from './say'
 import { Wire } from './wire'
@@ -107,6 +107,7 @@ export class Stage {
     this.glim = new Say(this.el)
     this.aside = new Say(this.el)
     this.el.append(this.keys.el)
+    this.keys.onBoard = () => { if (this.big && this.scrapEl) this.pin() } // with the hands off the code there are more keys, and a note makes room for them
     this.fit()
   }
 
@@ -157,9 +158,15 @@ export class Stage {
   board(): Boarding {
     const size = this.codeSize(), { text } = this.plan, s = this.slip, row = size * this.line, high = text.y1 - text.y0, rows = this.rows(size)
     return {
-      x: text.x0, y: text.y0, wide: text.x1 - text.x0, high, size, row, left: size * FACE.left, letter: size * LETTER, rows, top: (high - rows * row) / 2,
+      x: text.x0, y: text.y0, wide: text.x1 - text.x0, high, size, row, left: size * (FACE.left + (this.big ? NUMBERS.wide : 0)), letter: size * LETTER, rows, top: (high - rows * row) / 2,
       paper: s.hidden || !this.job || s.classList.contains('away') ? null : { x: s.offsetLeft, y: s.offsetTop, wide: s.offsetWidth, high: s.offsetHeight },
     }
+  }
+  /** Where the numbers of the lines stand on the page of a whole program. What went wrong is told with them, so no paper lies on one. */
+  get numbers(): Rect | null {
+    if (!this.big) return null
+    const b = this.board(), y = b.y + b.top
+    return { x0: b.x, y0: y, x1: b.x + b.left - b.size * (FACE.left + NUMBERS.gap), y1: y + b.row * Math.min(b.rows, this.editor.code.split('\n').length) }
   }
   /** So many lines have their plank. The longest program of this floor fits, so nothing moves while somebody writes. */
   private rows(size: number): number {
@@ -226,8 +233,10 @@ export class Stage {
       this.slip.style.width = `${wide}px`
       this.slip.style.transform = this.laid ?? ''
     }
-    const busy = !this.slip.hidden && !this.slip.classList.contains('away')
-    this.wire.place(p.wire.x1 - p.wire.x0 - (this.big ? 0 : p.u * 6.5), p.wire.y1 - p.wire.y0, Math.max(13, p.u * (this.big ? 2.25 : 2.62)), busy ? this.slip.offsetLeft + this.slip.offsetWidth - p.wire.x0 + p.u * 2 : this.big ? p.text.x0 + CHAIN - p.wire.x0 : 0)
+    const busy = !this.slip.hidden && !(this.slip.classList.contains('away') && (this.gone || !this.onBoard)) // (as long as it's on its way up the values stay beside it)
+    const { wire, sign, u } = p, paper = this.slip.hidden ? 0 : this.slip.offsetLeft + this.slip.offsetWidth - wire.x0 + u * 2
+    if (this.big) this.wire.place(wire.x1 - wire.x0, wire.y1 - wire.y0, p.lamp, busy ? paper : p.text.x0 + CHAIN - wire.x0, false)
+    else this.wire.place(wire.x1 - wire.x0 - u * 6.5, wire.y1 - wire.y0, p.lamp, paper, !busy, [sign.x0 + CHAIN - wire.x0, sign.x1 - CHAIN - wire.x0], this.need.lamps)
     this.onBoard?.()
   }
 
@@ -266,9 +275,12 @@ export class Stage {
     }
     this.sheets()
   }
+  /** the paper is all the way up, behind the arm */
+  private gone = false
   /** The paper is this far above its place right now, and its words go along. Behind the arm (from there up) nobody sees them. */
   hoist(up: number, arm: number, gone: boolean): void {
     const { style, hidden, offsetTop } = this.slip
+    if (gone !== this.gone) { this.gone = gone; if (gone && !hidden && this.slip.classList.contains('away')) this.sheets() }
     if (hidden) return
     if (gone && !this.job) return this.paper()
     style.translate = up ? `0 ${-up.toFixed(1)}px` : ''
@@ -322,6 +334,8 @@ export class Stage {
     for (const s of [this.glim, this.owner]) { const b = s.up ? s.el.getBoundingClientRect() : null; if (b && b.left < n.right && b.right > n.left && b.top < n.bottom && b.bottom > n.top) s.hide() }
   }
 
+  private keysAt(): Rect { const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = this.keys.el; return { x0: x, y0: y, x1: x + w, y1: y + h } }
+
   /** What a note never covers: everybody's face and the lantern, and then what the town shows for this program. */
   clear?: () => { faces: Rect[]; things: Rect[] }
 
@@ -357,7 +371,7 @@ export class Stage {
       if (!beside) {
         put(Math.min(b.wide - u * 2, code ? code * u * 1.4 + u * 34 : u * 60), true, corner)
         if (el.offsetHeight > under) {
-          const { faces, things } = this.clear?.() ?? { faces: [], things: [] }, sizes = [1, 0.93, 0.86, 0.8, 0.74]
+          const free = this.clear?.() ?? { faces: [], things: [] }, { things } = free, faces = [...free.faces, this.keysAt()], sizes = [1, 0.93, 0.86, 0.8, 0.74]
           const lies = (all: Rect[], bottom: number): boolean => { const y1 = h - bottom, y0 = y1 - el.offsetHeight, x1 = front.x0 + el.offsetWidth; return !all.some(f => f.x0 < x1 + u && f.x1 > front.x0 - u && f.y0 < y1 + u && f.y1 > y0 - u) }
           const over = (size: number, bottom = u): void => put(front.x1 - front.x0, true, { left: front.x0, bottom }, size)
           const low = sizes.some(size => { over(size); return lies(faces, u) })
@@ -422,6 +436,8 @@ export class Stage {
   }
 
   /** What hangs or lies on the page right now, apart from the sign: nobody's words may cover it. */
+  /** The board with the keys, when it's there. */
+  get plate(): Rect | null { const { el } = this.keys; return el.hidden || el.offsetWidth < 3 ? null : { x0: el.offsetLeft, y0: el.offsetTop, x1: el.offsetLeft + el.offsetWidth, y1: el.offsetTop + el.offsetHeight } }
   taken(): Keep[] {
     const all: Keep[] = [], add = (x: number, y: number, w: number, h: number, front = false): void => void (w > 2 && h > 2 && all.push({ x0: x, y0: y, x1: x + w, y1: y + h, front }))
     // where it ends up, not where it is while it's still swinging in

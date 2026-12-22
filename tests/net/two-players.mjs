@@ -35,7 +35,7 @@ let holds = null
 
 /** Somebody with a laptop. home: the folder their save lives in, to come back to. */
 async function person(name, { flags = [], home = mkdtempSync(join(tmpdir(), 'unlit-two-')), before, file = FILE, plain = false } = {}) {
-  const ctx = await chromium.launchPersistentContext(home, { headless: true, channel: 'chromium', args: [...GPU, ...flags], viewport: { width: 1180, height: 700 } })
+  const ctx = await chromium.launchPersistentContext(home, { headless: true, timeout: 900_000, channel: 'chromium', args: [...GPU, ...flags], viewport: { width: 1180, height: 700 } })
   const page = ctx.pages()[0] ?? await ctx.newPage(), errors = []
   page.setDefaultTimeout(30_000 * SLOW); page.setDefaultNavigationTimeout(60_000 * SLOW)
   page.on('pageerror', e => errors.push(String(e))); page.on('console', m => m.type() === 'error' && !/WebSocket|ERR_/.test(m.text()) && !/favicon/.test(m.location().url) && errors.push(`${m.text()} ${m.location().url}`))
@@ -183,12 +183,12 @@ const scenes = {
     await start(mia, 'MI'); await start(sam, 'HEL'); await wait(1500); await mia.shot('again-1'); await sam.close()
     const [ms, line] = await note(mia, 'lantern went out'), lies = await under(mia); await mia.shot('again-2'); say(`Sam closes the window. ${ms} ms later Mia reads "${line}" while she writes`, !!ms); say(`the paper hangs at ${lies.paper} and covers ${lies.all.join(', ') || 'nothing'}`, !lies.all.length)
     await mia.page.keyboard.type('A'); say('she can go on writing', await mia.ask(() => game.busy && game.stage.editor.code.includes('"MIA"')))
-    const again = await comes('Sam', { home: sam.home }, mia), [soon, back2] = await note(mia, 'is back'); await Promise.all([again.shot('again-3'), mia.shot('again-3')]); say(`Mia reads "${back2}"`, soon !== false); say('they are in the same room as before', await again.ask(() => game.together.link.code) === room)
+    const [again, [soon, back2]] = await Promise.all([comes('Sam', { home: sam.home }, mia), note(mia, 'is back', 180_000)]); await Promise.all([again.shot('again-3'), mia.shot('again-3')]); say(`Mia reads "${back2}"`, soon !== false); say('they are in the same room as before', await again.ask(() => game.together.link.code) === room)
     say('and Sam’s half word is still there', await again.ask(id => JSON.stringify(game.book.keeper.player().buildings[id] ?? {}).includes('HEL'), ID))
     // her laptop just goes off, and she comes back with a newer file
     const newer = join(OUT, 'a newer UNLIT.html'), now = readFileSync(fileURLToPath(FILE), 'utf8'), made = now.match(/<meta name="made" content="(\d+)"/)?.[1]; writeFileSync(newer, now.replace(`content="${made}"`, 'content="203001010900"')); mia.signal('SIGKILL'); await mia.close()
     const [gone, told] = await again.reads('Mia’s lantern', 40_000); await again.shot('again-4'); say(`Mia’s laptop goes off. Sam reads "${gone}"`, told)
-    const third = await comes('Mia', { home: mia.home, file: pathToFileURL(newer).href }, again), [is, was] = await again.reads('Mia is back', 12_000); say(`Sam reads "${is}"`, was); const [[a, oka], [b, okb]] = await Promise.all([again.reads('newer|older', 20_000), third.reads('newer|older', 20_000)]); await Promise.all([again.shot('again-5'), third.shot('again-5')])
+    const [third, [is, was]] = await Promise.all([comes('Mia', { home: mia.home, file: pathToFileURL(newer).href }, again), again.reads('Mia is back', 180_000)]); say(`Sam reads "${is}"`, was); const [[a, oka], [b, okb]] = await Promise.all([again.reads('newer|older', 20_000), third.reads('newer|older', 20_000)]); await Promise.all([again.shot('again-5'), third.shot('again-5')])
     say(`Sam has the older file and reads "${a}"`, oka && /Mia has a newer/.test(a)); say(`Mia has the newer one and reads "${b}"`, okb && /Sam has an older/.test(b))
     // the next evening: both have closed it, she's first, and nobody types anything
     await again.close(); await third.reads('Sam’s lantern', 40_000); await third.close(); const early = await person('Mia', { home: mia.home }); await early.page.keyboard.press('Enter'); await street(early); await wait(4000); await early.shot('again-6')

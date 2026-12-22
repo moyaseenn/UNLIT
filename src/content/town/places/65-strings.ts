@@ -25,7 +25,9 @@ const heard: Test = async run => {
   if (lines.length < 2) return no('One line so far. Who said it, and what did they say?', 'Two lines need two times `print`. The first one says who. The second one says what, with its quote marks.')
   if (!lines[0]!.trim()) return no('The top line is empty. So who is calling?', 'The first `print` says a name, and the second one says the words.')
   const said = lines.slice(1).join('\n').trim(), marks = said.split('"').length - 1
-  if (!marks) return no('No quote marks on the sign. So who says that, the ship or you?', 'The quotes around the words stay down here. For the sign, `\\"` goes in front of the words and behind them.')
+  // Whoever calls is somebody they made up, so it's asked by that name.
+  const who = lines[0]!.trim(), name = who.length < 18 && !/[`"\\]/.test(who) ? `\`${who}\`` : 'the one who calls'
+  if (!marks) return no(`No quote marks on the sign. So who says that, ${name} or you?`, 'The quotes around the words stay down here. For the sign, `\\"` goes in front of the words and behind them.')
   if (marks === 1) return no('Only one quote mark on the sign. When do they stop talking?', 'One `\\"` goes in front of the words, and one more behind them.')
   if (!said.startsWith('"') || !said.endsWith('"')) return no('On line 2 of the sign, something stands outside the quote marks.', 'The first thing on that line is `\\"`, and the last thing is `\\"`. The words go in between.')
   return /\w/.test(said) ? null : no('Two quote marks, and nothing between them. What did they say?', 'The words go between the two `\\"`.')
@@ -64,7 +66,7 @@ export const place: Place = {
   owner: { name: 'Nura', look: { build: 'old', head: 'headscarf', extra: 'glasses' }, habit: 'ends everything she says with Over, like a radio' },
   idea: 'Make a sign say your words',
   part: { code: 'print("\\"SQUAWK!\\"")', says: 'Quote marks on the sign, because somebody else is talking.' },
-  arrive: 'Five dead bulbs and nobody to talk to. Over.',
+  arrive: 'The moths ate our words. No words, no light. Over.',
   lit: "Go to bed, she says. That's her. That's really her.",
   floors: [
     {

@@ -16,14 +16,14 @@ import { ISLANDS } from '../world/islands'
 import { BEACON } from '../world/lot'
 import type { Shape } from '../world/shape'
 import type { Ledge } from '../move/body'
-import { hanging, peg, rope, sheet } from '../stage/paper'
-import { EDGE, type Rect } from '../stage/plan'
+import { hanging, sheet } from '../stage/paper'
+import type { Rect } from '../stage/plan'
 import { paperAt } from '../stage/say'
 import { both, sig, type Coat } from './both'
 import { Friend, whoIn, type Room, type Spot } from './friend'
 import type { Game } from './game'
 import { Kept } from './kept'
-import { around, faces, lamps, names } from './mouth'
+import { around, bodies, faces, lamps, names } from './mouth'
 import { question } from './question'
 
 /** The words of this window, and the coat we wear. A reload comes back into the same room by itself. */
@@ -61,6 +61,8 @@ const island = (i: number): string => { const id = ISLANDS[i] ?? ''; return id[0
 
 /** A house's name in the middle of a sentence. */
 const inside = (name: string): string => (name.startsWith('The ') ? `the ${name.slice(4)}` : /^(\w+['’]s |Lost |Hotel )/.test(name) ? name : `the ${name}`)
+/** from here on somebody is small in the picture (metres) */
+const FAR = 9
 /** Somebody without a name is still somebody. */
 const called = (p: Peer): string => (p.name === 'friend' ? 'Your friend' : p.name)
 
@@ -68,9 +70,6 @@ const called = (p: Peer): string => (p.name === 'friend' ? 'Your friend' : p.nam
 const personOf = (p: Peer): string => p.player || p.id
 /** short: the few words of it for somebody who writes right now. read: it hangs there, so they know */
 interface News { short?: string | undefined; read?: (() => void) | undefined; /** it hangs there until a key is pressed, and whoever saw the few words of it while they wrote still gets all of it */ stays?: boolean | undefined }
-/** A piece of paper on the glass: the svg is the sheet, the b holds the words. */
-interface Paper { el: HTMLElement; says: string; /** the size it was last drawn in */ drawn?: string }
-const paper = (): Paper => { const el = document.createElement('div'); el.className = 'flag'; el.innerHTML = '<svg></svg><b></b>'; return { el, says: '' } }
 
 export class Together {
   /** the room we're in. Before anybody has come it's the one whose words were typed last */
@@ -98,23 +97,24 @@ export class Together {
   private slip = document.createElement('div')
   /** what is still to be said. holds: it's told as long as it's true. Without that it is news, and news of more than three seconds ago is nobody's */
   private lines: ({ line: string; kind: string; age: number; holds: (() => boolean) | undefined } & News)[] = []
-  private reading: { left: number; small: boolean; holds: (() => boolean) | undefined; /** what hangs there until a key is pressed */ stays: Together['lines'][number] | null } | null = null
+  private reading: { left: number; small: boolean; holds: (() => boolean) | undefined; /** what hangs there until a key is pressed */ stays: Together['lines'][number] | null; /** where it stands behind the board with the keys */ at: Rect | null } | null = null
   /** seconds until a paper without a place looks for one again */
   private search = 0
-  /** a paper with their name, on a wire above their hood, and the one on the lift that says who it waits for */
-  private flag = paper()
-  private tag = paper()
   /** Who we've been with in the street, how long their lantern has been out, and whether we have read that. */
   private with = { id: '', name: '' }
   private dark = 0
   /** they're really gone, and we have been told */
-  private out = false
+  private gone = false
   private knew = false
   /** we look for somebody we know, and they need no words for it */
   private quiet = false
   private desk = thisDesk()
   /** the file of theirs we have read about */
   private file = 0
+  /** how long they've been out of the picture (it counts back when they're in it again), and for how many more seconds their name hangs over them */
+  private out = 1
+  private greets = 0
+  private wrote = false
   /** have we stood next to each other since they came? Then nobody has to be told that they are here */
   private near = false
   private clock = performance.now()
@@ -126,7 +126,7 @@ export class Together {
   private shared = 0
 
   constructor(private g: Game) {
-    this.news.className = 'news'; this.news.innerHTML = '<svg></svg><b></b>'; this.slip.className = 'words-slip'; this.slip.innerHTML = '<svg></svg><b></b><span></span>'; g.hints.el.append(this.flag.el, this.tag.el, this.news, this.slip)
+    this.news.className = 'news'; this.news.innerHTML = '<svg></svg><b></b>'; this.slip.className = 'words-slip'; this.slip.innerHTML = '<svg></svg><b></b><span></span>'; g.hints.el.append(this.news, this.slip)
     g.each(dt => this.step(dt))
     for (const e of ['keydown', 'pointerdown']) addEventListener(e, () => { if (this.reading?.stays && this.reading.left <= 0.5) this.reading.stays = null }, true)
   }
@@ -215,11 +215,11 @@ export class Together {
     if (now) {
       const id = personOf(now), name = called(now)
       if (this.knew && id === this.with.id) { const far = theirs!.i !== this.on ? `, over on ${island(theirs!.i)}` : ''; this.say(`${name} is back${far}.`, 'who', () => !this.dark, { short: `${name} is back` }) }
-      this.with = { id, name }; this.dark = 0; this.out = this.knew = false; return
+      this.with = { id, name }; this.dark = 0; this.gone = this.knew = false; return
     }
     if (!this.with.id) return
-    this.dark += dt; if (this.out || (peer && this.dark < GONE)) return
-    this.out = true; const { name } = this.with
+    this.dark += dt; if (this.gone || (peer && this.dark < GONE)) return
+    this.gone = true; const { name } = this.with
     const read = (): void => { this.knew = true }, holds = (): boolean => this.dark > 0
     if (navigator.onLine) this.say(`${name}’s lantern went out. It burns again as soon as ${name} is back.`, 'who', holds, { short: `${name}’s lantern went out`, read })
     else this.say(`The Wi-Fi is gone here. Keep playing, you and ${name} find each other again by yourselves.`, 'who', holds, { short: 'The Wi-Fi is gone', read })
@@ -302,12 +302,23 @@ export class Together {
     // (somebody who has just left an island may have lit something there in the last moment, so then all of them are gone through)
     if (this.look > 0.4) { this.look = 0; if (this.from === i) { for (const l of w.island.lots) if (l.kind === 'house') this.tell(l.id) } else { this.from = i; for (const id of HOUSES) this.tell(id) } this.tellGates() }
     const f = this.friend; if (!f) return
-    const here = !this.out && this.theirs?.i === i && this.theirs.w !== 3 && !g.titling
+    const here = !this.gone && this.theirs?.i === i && this.theirs.w !== 3 && !g.titling
     f.low = peer.away; f.show(here); f.update(dt, link.clock(), this.theirs?.w === 1, this.room(), this.lift(real, opening && here && this.theirs?.w === 2))
     if (f.at && f.drawn && !g.busy && !g.scene && Math.abs(f.at.x - b.x) < 9) this.near = true
-    // when the lift's paper hangs at the edge of the picture and names them already, a second paper there would only lie on top of it
-    const spot = w.project(f.crown), twice = this.tag.el.classList.contains('on') && this.tag.says.endsWith('→') && spot.x > innerWidth || this.tag.says.startsWith('←') && this.tag.el.classList.contains('on') && spot.x < 0
-    this.hang(this.flag, f.crown, 0.3, here && f.drawn && !g.busy && !twice ? called(peer) + (this.theirs?.w === 1 ? ', writing' : '') : '')
+    if (!g.busy) this.names(dt, here && f.drawn && !(opening && (this.two > 0 || this.up === 'gone'))) // (with both on the lift the sky over it belongs to the last lamp and to what the old man says)
+  }
+  /**
+   * Their name, on a small board on two ropes. One knows them by their hood and their lantern, so it's only there when it helps: at the side of the picture they are on, over them for a moment when they come in or begin to
+   * write, and as long as they stand so far off that they're small. While they run nothing hangs over them.
+   */
+  private names(dt: number, here: boolean): void {
+    const { hints, world: w } = this.g, f = this.friend, at = f?.at; if (!here || !f || !at) { hints.hide('friend'); hints.hide('friend far'); this.out = 1; return }
+    const far = at.x - w.body.x, x = w.project(f.crown).x, away = Math.abs(far) > 30 || x < 0 || x > innerWidth, name = this.friendName, writes = this.theirs?.w === 1
+    this.out = Math.max(0, Math.min(1, this.out + (away ? dt : -dt) * 2)); const gone = this.out > 0.5
+    if (gone) this.greets = 5; else if (writes && !this.wrote) this.greets = Math.max(this.greets, 5)
+    this.wrote = writes
+    if (gone) hints.show('friend far', () => f.crown, [], far < 0 ? `← ${name}` : `${name} →`, false, true, far < 0 ? -1 : 1); else hints.hide('friend far')
+    if (!gone && !hints.box('friend far') && (this.greets > 0 || Math.abs(far) > FAR)) { hints.show('friend', () => { const [a, b, c] = f.crown; return [a, b + 0.08, c] }, [], writes ? `${name} is writing` : name, false, true, 0, 0.6); if (hints.box('friend')) this.greets -= dt } else hints.hide('friend')
   }
   /** While we talk to somebody the place next to them is ours, and nobody stands in between. */
   private room(): Room | null {
@@ -318,37 +329,21 @@ export class Together {
 
   /** how far the lift of the opening is: it stands and waits, or it has gone up */
   private up: 'free' | 'held' | 'gone' = 'free'
+  /** it waits for one of us right now, so nobody pulls the lever yet */
+  get holds(): boolean { return this.up === 'held' }
   private patience = 0
   private two = 0
   /** In the opening the lift takes the two of us or nobody, so the moths come for both. Whoever doesn't come for half a minute is left behind, because nobody may get stuck. */
   private lift(dt: number, together: boolean): Ledge | null {
     const g = this.g, w = g.world, i = w.island.lots.findIndex(l => l.id === 'pier-5'), lift = w.places[i]?.lift, at = this.friend?.at
-    if (!lift || this.up === 'gone') { this.hang(this.tag, null, 0, ''); return lift?.ledge ?? null }
-    if (!together) { if (this.up === 'held') { lift.order = null; this.up = 'free' } this.hang(this.tag, null, 0, ''); return lift.ledge }
+    if (!lift || this.up === 'gone') return lift?.ledge ?? null
+    if (!together) { if (this.up === 'held') { lift.order = null; this.up = 'free' } return lift.ledge }
     const { ledge } = lift, me = w.body.on === ledge, over = !!at && at.x > ledge.x0 - 0.5 && at.x < ledge.x1 + 0.5, them = over && Math.abs(at.y - ledge.y) < 0.6
     lift.order = 'stay'; this.up = 'held'
     this.two = me && them ? this.two + dt : 0; this.patience = me && !them ? this.patience + dt : 0
     // they lost their patience and are up there already: then ours goes too
     if (this.two > 0.35 || this.patience > 30 || (over && at.y > ledge.y + 1)) { lift.order = null; this.up = 'gone' }
-    // a paper on the lift itself says it, above the heads of the two
-    const p = w.lot(i), s = (ledge.x0 + ledge.x1) / 2 - p.s, name = this.friendName
-    this.hang(this.tag, [p.x + s * p.tx, ledge.y + 2.5, p.z + s * p.tz], 0.4, me && !them ? `This lift waits for ${name}` : them && !me && g.input.moved ? `${name} waits at the lift` : '')
     return ledge
-  }
-
-  /** A paper on a thin stick, `tall` meters above a place in the street: the name over their hood, the word on the lift. When the place is further along the street the paper hangs on a rope at the edge of the picture and says which way. */
-  private hang(note: Paper, at: [number, number, number] | null | undefined, tall: number, says: string): void {
-    const { el } = note, w = this.g.world, from = at && w.project(at), over = at && w.project([at[0], at[1] + tall, at[2]])
-    // far away, when the camera has gone out over the water, nobody can read a paper
-    const on = !!says && !!from && !!over && from.y - over.y > innerHeight * 0.028 * tall; el.classList.toggle('on', on); if (!on) return
-    const text = el.lastElementChild as HTMLElement, svg = el.firstElementChild!, out = from.x < 0 ? -1 : from.x > innerWidth ? 1 : 0, now = out < 0 ? `← ${says}` : out > 0 ? `${says} →` : says
-    if (note.says !== now) { note.says = now; text.textContent = now }
-    const wide = text.offsetWidth, high = text.offsetHeight, edge = Math.max(EDGE, innerHeight * 0.02), x = Math.max(edge, Math.min(innerWidth - wide - edge, over.x - wide / 2)), y = Math.max(edge, Math.min(over.y - high, out ? innerHeight * 0.4 : Infinity)), line = Math.max(2, high * 0.07)
-    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
-    // the paper stays the same as long as its words do, and only the stick is drawn anew when somebody walks
-    const drawn = `${wide} ${high} ${out && 1}`
-    if (note.drawn !== drawn) { note.drawn = drawn; svg.innerHTML = (out ? rope(wide / 2, -innerHeight, high * 0.2, line * 2.2) : [['#120a2a', 2.4], ['#a8764a', 1.1]].map(([ink, fat]) => `<path stroke="${ink}" stroke-width="${(line * Number(fat)).toFixed(1)}" stroke-linecap="round" fill="none"/>`).join('')) + sheet(wide, high, 23, '', line) + (out ? peg(wide / 2, high * 0.12) : '') }
-    if (!out) for (const p of [...svg.children].slice(0, 2)) p.setAttribute('d', `M${(from.x - x).toFixed(1)} ${(from.y - y).toFixed(1)}L${(over.x - x).toFixed(1)} ${(high * 0.5).toFixed(1)}`)
   }
 
   /** Until somebody is there our words hang in the corner of the sky, to be read out again. */
@@ -389,19 +384,30 @@ export class Together {
     const x = [to, air, innerWidth - air - wide, ...all.flatMap(r => [r.x0 - air - wide - 1, r.x1 + air + 1])].filter(free).sort((a, b) => Math.abs(a - to) - Math.abs(b - to))[0]
     return x === undefined ? null : x + wide / 2
   }
+  /** Where no wall is bare (the Radio Tower has its name right across it) the paper stands behind the board with the keys. Null when somebody or something is there too. */
+  private tucked(wide: number, high: number): Rect | null {
+    const { world: w, stage } = this.g, k = stage.plate; if (!k) return null
+    const air = innerHeight * 0.02, i = w.island.strip.lotAt(w.body.x).i, says = paperAt(), y0 = k.y0 - high
+    const all: Rect[] = [...stage.taken().filter(r => r.y0 < k.y0 - 1), stage.plan.sign, ...(says ? [says] : []), ...faces(w), ...bodies(w), ...lamps(w, i), ...names(w, i)].filter(r => r.y0 < k.y0 && r.y1 > y0 - air)
+    const x = [k.x1 - air * 1.5 - wide, k.x0 + air * 1.5, ...all.flatMap(r => [r.x0 - wide - air, r.x1 + air])].find(x => x >= k.x0 + air && x + wide <= k.x1 - air && all.every(r => x + wide <= r.x0 || x >= r.x1))
+    return x === undefined ? null : { x0: x, y0, x1: x + wide, y1: k.y0 }
+  }
+  /** The next paper hangs on its cords again. */
+  private untuck(): void { const { news } = this; if (news.classList.contains('tucked')) { news.style.transition = 'none'; news.classList.remove('tucked'); news.style.top = ''; void news.offsetWidth; news.style.transition = '' } }
   private read(dt: number): void {
     for (const l of this.lines) l.age += dt
     this.lines = this.lines.filter(l => (l.holds ? l.holds() : l.age < 3))
     // nothing lies over the code, and not over the opening either. Beside the code there's a small paper for the very few things that can't wait
     const { g, reading: now } = this, street = !g.busy && !g.scene, wall = g.busy && !g.scene && g.world.shot.k === 'stage'
     if (now) {
-      const open = (now.small ? wall : street) && (!now.holds || now.holds()); now.left -= dt
+      // (when the board with the keys goes away or gets shorter, the note behind it goes too)
+      const k = now.at && g.stage.plate, open = (now.small ? wall : street) && (!now.holds || now.holds()) && (!now.at || (!!k && Math.abs(k.y0 - now.at.y1) < 2 && k.x0 < now.at.x0 && k.x1 > now.at.x1)); now.left -= dt
       if (now.stays && open) now.left = Math.max(now.left, 0.5)
       // (somebody opened a door before they could read it: it comes once more)
       if (now.stays && !open && now.left > 1.5) { this.lines.push(now.stays); now.stays = null }
       if (!open) now.left = Math.min(now.left, 0.4)
       if (now.left <= 0.4) this.news.classList.remove('on')
-      if (now.left <= 0) { this.reading = null; g.world.slip = null }
+      if (now.left <= 0) { this.reading = null; g.world.slip = null; this.untuck() }
       return
     }
     this.search -= dt
@@ -410,11 +416,12 @@ export class Together {
     // two lines are shorter than the paper could be, so it's cut to the longer one
     const words = document.createRange(); words.selectNodeContents(text); const rows = [...words.getClientRects()]
     if (rows.length > 1) text.style.width = `${Math.ceil(Math.max(...rows.map(r => r.width))) + 1}px`
-    const wide = text.offsetWidth, high = text.offsetHeight, at = small ? this.bare(wide, high) : this.beside(wide, high); if (at === null) { this.search = 0.6; return }
+    const wide = text.offsetWidth, high = text.offsetHeight, top = small ? this.bare(wide, high) : this.beside(wide, high), note = top === null ? this.tucked(wide, high) : null, at = top ?? (note && note.x0 + wide / 2); if (at === null) { this.search = 0.6; return }
     if (small && q.stays) q.short = undefined; else this.lines.splice(next, 1)
     q.read?.()
     // it comes down from above the picture on two cords, like the washing
-    this.news.firstElementChild!.innerHTML = hanging(wide, high, 31 + line.length, innerHeight * (small ? 0.0046 : 0.0056)); this.news.style.left = `${at.toFixed(1)}px`; this.news.classList.add('on'); this.reading = { left: Math.max(4.4, 1.6 + line.length / 15), small, holds, stays: !small && q.stays ? q : null }
-    if (small) g.world.slip = { x0: at - wide / 2, y0: 0, x1: at + wide / 2, y1: this.news.offsetTop + high }
+    if (note) { this.news.classList.add('tucked'); this.news.style.top = `${note.y0.toFixed(1)}px`; void this.news.offsetWidth }
+    const u = innerHeight * (small ? 0.0046 : 0.0056); this.news.firstElementChild!.innerHTML = note ? sheet(wide, high + 4, 31 + line.length, '', Math.max(2, u * 0.45)) : hanging(wide, high, 31 + line.length, u); this.news.style.left = `${at.toFixed(1)}px`; this.news.classList.add('on'); this.reading = { left: Math.max(4.4, 1.6 + line.length / 15), small, holds, stays: !small && q.stays ? q : null, at: note }
+    if (small) g.world.slip = note ?? { x0: at - wide / 2, y0: 0, x1: at + wide / 2, y1: this.news.offsetTop + high }
   }
 }

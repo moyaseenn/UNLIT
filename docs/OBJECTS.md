@@ -21,9 +21,9 @@ Decided by the lead, Dec 21, 2026, from what Mo loves about the teapot house: "T
 - *Lit:* first the dial, it flickers twice, then it's warm yellow from inside and its small pictures (fog, more fog, grandma, a fish) can be made out from far away. The name of the house is on the board over the door, like at every house, because the third floor's answer hangs right in front of the dial. The needle looks for a voice, passes MORE FOG and finds GRANDMA. Then the loudspeaker, a small sunrise: the rays stand dark in front of a sky that gets brighter and brighter. Then the hall behind the door and the little lamp over the step, and in the same moment light falls out over the stones, then the round window. Then one valve per floor, small, middle, tall, the wire inside goes from red to white. Last the bulb: it has the idea.
 - *Moves:* the needle jumps to each letter while it is spoken, the cone beats with the voice and the sun bobs on its waves, the valves blink in turn, the plug swings, the wind sock never keeps still, the cat's tail beats time. With every loud word the bulb wobbles on its spring and the gull hops. When the programme is over it shuts its eyes, slowly. With the beacon the headphones nod.
 
-**The Ferry Office** (Tomasz, a name for a thing). A tall chest of drawers. Every drawer has a brass frame with a name on a paper slip, and whatever is inside belongs to that name. The bottom drawer is pulled out and is the counter, another one is a balcony with washing on it, the top one is stuck and full of gulls. Put something new in a drawer and the old thing pops out at the back. Colours: plum wood, cream slips, brass.
+**The Ferry Office** (Tomasz, a name for a thing). One drawer as big as a cupboard is pulled out of the front, in honey wood with a brass frame and a paper slip in it. The slip says bear, and in the drawer sits a bear, with its paws over the edge and somebody's striped sock beside it. The slip is the name, and what's inside belongs to it. Later, when a program puts something new under the name, the slip stays and somebody else looks out. Colours: plum boards, honey wood, a pale slip, brass.
 
-**The Crane** (Marisol, a number that changes). A giant fishing rod with its reel, bolted to a hut on the quay. The rod bends out over the water, the reel is as big as a cartwheel and has numbers all round its rim. Its line carries the hook: turn it and the number changes, and the hook is exactly there. A second, shorter rod with its own reel leans beside it, because the lesson later needs two hooks at once. Colours: varnished cane, red thread windings, blue steel reel.
+**The Crane** (Marisol, a number that changes). A giant fishing rod with its reel, bolted to a house on the quay. The rod bends out over the water, the reel is as big as a cartwheel and has numbers all round its rim. Its line carries the hook: turn it and the number changes, and the hook is exactly there. (There was a second rod on paper, for the lesson with two hooks. mo said leave it out, one is what one remembers.) Colours: varnished cane, red thread windings, dark iron and brass.
 
 **The Ferry Kitchen** (steps in order). A dented stew pot on four stone feet with a crooked stove pipe. The lid is the roof, it lifts and rattles when something is cooking. Windows are the portholes of the oven. Laundry dries over the steam, onions hang from the handle. Colours: enamel green with white chips, copper, soot.
 
@@ -48,3 +48,25 @@ What stands or hangs beside these houses fills the gap to the next one, 2.5 m wi
 **The Fare Machine** (functions). The whole house is one brass machine that has been awake since four: riveted plates up to the second floor, two round windows with heavy lids for eyes and a gear in each one, a slot for coins as a nose, a wide window with a zigzag edge as a mouth, and a ticket that hangs out of it like a tongue. You put something in, it thinks, something comes out. Colours: worn brass and copper, amber frames, rust.
 
 **Lost Property** (types: what kind of thing is this?). The biggest umbrella anybody ever forgot hangs folded in the gap by its crook, and on its point hangs a tag with a question mark. Another one stands open on the turret as its roof, wine red and cream, and throws you up in the air when you land on it. Colours: sage boards, cream, wine red, brass tips.
+
+**The Tile Works** (Ines, plus, minus, times, divided). Its two fat chimneys are chess pieces, a rook and a queen, built of brick and as tall as a floor, and the kilns under them glow. Somebody who sees them against the moon knows this house from the harbor. Beside the door for people is a low round one for the donkey. Colours: brick red, glazed blue, copper roof.
+
+**Florin's Cart** (git: every picture stays). The gable is a camera: a lens as big as a cartwheel with three brass rings, one inside the other, and dark glass that shows the moon. Beside the house his photographs hang on a line, oldest first, each one the street a little more lit than on the one before. Colours: plum, brass, cream paper.
+
+## The Market, street 3 of Saltwick
+
+**The Egg House** (Dunya, putting things into one and taking them out again). A wheel with twelve nests turns beside the house like at a fair, a hen in every third one, and what comes round in order gets taken out in order. Colours: mustard, straw, brown eggs.
+
+**The Weights Shop** (Casimir, words that look like numbers). One brass weight as tall as two people stands beside the house. On its belly is a 5, on the paper tag at its ring is written "five", and only one of the two weighs anything. Colours: green boards, old brass, cream paper.
+
+**The Telephone Exchange** (Odile, asking somebody). A telephone receiver as long as a boat hangs on its hook beside the house, with a cord in curls down to the ground. Whoever stands under it hears the harbor. Colours: black and brass, orange wood.
+
+**The Print Shop** (Bartek, what comes out). The house pulls a poster out of itself: a strip of paper as wide as a door comes out of a brass slot and hangs down beside the windows, still wet, and in the gap lean three metal letters as tall as people. Colours: brick, cream paper, black ink.
+
+**The Juice Bar** (Sami, the same recipe with other fruit). A glass as tall as two floors, half full, with a bent straw, a slice of orange on its rim and drops running down outside. What's in it depends on what somebody throws in. Colours: orange, sage, striped awning.
+
+**The Water Tower** (Halla, until it's full). A fat round tank with iron hoops sits on the roof on four legs, a glass pipe on its side shows how full it is, and beside the house stands a pump with a handle as long as a rowing boat. Colours: blue boards, grey wood, rust.
+
+**The Fish Auction** (Big Anselm, stop now or skip this one). A flat fish as big as a door hangs by its tail in the gap, painted with a price, and beside it the hammer that ends it all. Colours: rose, grey, silver scales.
+
+**Florin's Empty Album** (git: the first page). A photo album stands open beside the house like a screen, taller than Florin, its pages black, with four paper corners on each and nothing in them yet. Colours: plum, black paper, cream corners.

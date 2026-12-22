@@ -6,7 +6,7 @@
  *   number, True, False   a round lantern
  *   text                  a long one, as long as the word. Long writing is a
  *                         sheet of paper with all of its lines
- *   list, tuple           small lamps on a rail, counted from 0
+ *   list, tuple           small lamps on a rail, their numbers on the slat under them, counted from 0
  *   dictionary            small lamps on a rail, each with its key on a flag
  *   set                   small lamps in a net, no numbers
  *   an object             a paper house with its class on the roof
@@ -47,11 +47,11 @@ export const say = (v: Val, n: number): string =>
   v.t === 'fn' ? clip(toolName(v), n) : v.t === 'obj' && v.kv?.length && v.r.startsWith('<') ? clip(v.kv.slice(0, 2).map(([, x]) => shown(x.r)).join(' '), n) : clip(shown(v.r), n)
 const f = (n: number): string => String(+n.toFixed(2))
 
-/** One piece of a lantern: its box, and what colour of paper it has (a name from TINT, or a colour). */
-export interface Part { kind: 'cord' | 'paper' | 'cap' | 'bar' | 'flag' | 'tag' | 'net' | 'sheet' | 'rod' | 'wall' | 'roof' | 'handle' | 'ring' | 'slip' | 'board'; x: number; y: number; w: number; h: number; look?: string }
-let parts: Part[] | null = null
+/** One piece of a lantern: its box, and what colour of paper it has (a name from TINT, or a colour). cell: it belongs to this lamp of a row */
+export interface Part { kind: 'cord' | 'paper' | 'cap' | 'bar' | 'flag' | 'tag' | 'net' | 'sheet' | 'rod' | 'wall' | 'roof' | 'handle' | 'ring' | 'slip' | 'board' | 'foot'; x: number; y: number; w: number; h: number; look?: string; cell?: number }
+let parts: Part[] | null = null, cell: number | undefined
 /** Notes a piece down while a lantern is being drawn. */
-function part(kind: Part['kind'], x: number, y: number, w: number, h: number, look?: string): void { parts?.push({ kind, x, y, w, h, look }) }
+function part(kind: Part['kind'], x: number, y: number, w: number, h: number, look?: string): void { parts?.push({ kind, x, y, w, h, look, cell }) }
 
 export interface Drawn {
   svg: string
@@ -62,6 +62,8 @@ export interface Drawn {
   /** the middle of what it holds, and of each thing in it when it holds several */
   at: { x: number; y: number }
   cells: { x: number; y: number }[]
+  /** what is written on each lamp of a row. A row that has the same ones and more behind them has got longer */
+  row?: string[]
 }
 
 export const text = (s: string, x: number, y: number, size: number, fill: string, weight = 780, extra = ''): string =>
@@ -89,7 +91,7 @@ const string = (x: number, y0: number, y1: number): string => (part('cord', x, y
 /** What a value is, in a few words, written small on the tag under its name: "eaten this evening". */
 interface Note { rows: string[]; size: number; wide: number }
 /** how wide a word is in the voice's letters, in sizes of a letter */
-const spoken = (s: string): number => [...s].reduce((n, c) => n + (/[ilj.,'!|]/.test(c) ? 0.3 : /[ftr ]/.test(c) ? 0.38 : /[mwMW]/.test(c) ? 0.84 : 0.56), 0)
+const spoken = (s: string): number => [...s].reduce((n, c) => n + (/[ilj.,:'!|]/.test(c) ? 0.3 : /[f ]/.test(c) ? 0.37 : /[trcsx?-]/.test(c) ? 0.51 : /[mwMW]/.test(c) ? 0.92 : /[A-Z\d]/.test(c) ? 0.68 : 0.62), 0)
 /** The fewest lines that are no wider than this, and all of them about as long. */
 function noteOf(s: string, size: number, most: number): Note {
   const lay = (wide: number): string[] => s.split(' ').reduce<string[]>((rows, word) => { const last = rows[rows.length - 1]; if (last !== undefined && spoken(`${last} ${word}`) <= wide) rows[rows.length - 1] = `${last} ${word}`; else rows.push(word); return rows }, [])
@@ -103,7 +105,7 @@ function noteOf(s: string, size: number, most: number): Note {
 const named = (note = 0): number => Math.max(11.5, note * 1.14)
 function tagShape(name: string, cx: number, y: number, fill: string, tilt: number, note?: Note): { svg: string; w: number; h: number } {
   const size = named(note?.size)
-  const w = Math.max(name.length * size * ADV + 13, (note?.wide ?? 0) + 13)
+  const w = Math.max(name.length * size * ADV + 13, (note?.wide ?? 0) + 15)
   const line = (note?.size ?? 0) * 1.12
   const h = 5 + size + (note ? note.rows.length * line + 3.4 : 0)
   const x = cx - w / 2
@@ -191,7 +193,15 @@ function single(v: Val): Drawn {
 }
 
 const small = (v: Val): string => say(v, 13)
-const cellWide = (s: string): number => Math.max(23, s.length * 11 * ADV + 13)
+/** the letters on one lamp of a row */
+const lettersOf = (s: string): number => (s.length <= 2 ? 15 : 12.5)
+const cellWide = (s: string): number => Math.max(25, s.length * lettersOf(s) * ADV + 13)
+
+/** The slat under a row of lamps, tied to the rail at both ends: their numbers stand on it, and the tag with the name hangs on it. */
+function foot(w: number, from: number, y: number, h: number): string {
+  const cords = [6, w - 6].map(x => string(x, from, y + 1)).join(''); part('foot', 3, y, w - 6, h)
+  return `${cords}<path d="M3 ${f(y)}h${f(w - 6)}v${f(h)}h${f(6 - w)}z" fill="#f0cf96" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`
+}
 
 /** Lamps side by side on a rail. `flags` puts a key over each one. */
 function rail(items: { v: Val; key?: string }[], more: number, o: { count: boolean; ends: [string, string]; bar: string; net?: boolean }): Drawn {
@@ -209,22 +219,23 @@ function rail(items: { v: Val; key?: string }[], more: number, o: { count: boole
   part('bar', 4, y - 3.8, w - 8, 7.6, o.bar); if (o.net) part('net', 6, y + 3, w - 12, top + h + 6 - y)
   if (o.net) svg += `<path d="M6 ${f(y + 3)}Q${f(w * 0.04)} ${f(top + h + 9)} ${f(w / 2)} ${f(top + h + 9)}T${f(w - 6)} ${f(y + 3)}" fill="#1d2258" fill-opacity=".75" stroke="#f6e7c6" stroke-width="1.3" stroke-dasharray="3 2.4"/>`
   let x = side
-  const cells: Drawn['cells'] = []
+  const cells: Drawn['cells'] = [], low = top + h + 2, slat = o.net && lamps.length ? 0 : o.count || !lamps.length ? 17 : 4.4
+  if (slat) svg += foot(w, y, low, slat)
   lamps.forEach((it, i) => {
     const cw = wide[i]!
     const cx = x + cw / 2
-    svg += string(cx, y + 2, top + 1)
+    cell = i; svg += `<g data-cell="${i}">${string(cx, y + 2, top + 1)}`
     if (it.k !== undefined) part('flag', cx - cw / 2 + 1, y + 4.5, cw - 2, 10.5)
     if (it.k !== undefined) svg += `<path d="M${f(cx - cw / 2 + 1)} ${f(y + 4.5)}h${f(cw - 2)}v10.5h${f(-(cw - 2))}z" fill="${PAPER}" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>${text(it.k, cx, y + 9.8, 8.6, '#1a0f30', 700)}`
-    svg += body(x, top, cw, h, tintOf(it.v), 0, 2) + text(it.s, cx, top + h / 2, it.s.length <= 2 ? 14 : 11, darkText(it.v))
-    if (o.count) svg += text(String(i), cx, top + h + 6.4, 7.4, '#c9c0f2', 640)
+    svg += `${body(x, top, cw, h, tintOf(it.v), 0, 2)}${text(it.s, cx, top + h / 2, lettersOf(it.s), darkText(it.v))}</g>`; cell = undefined
+    if (o.count) svg += `<g data-no="${i}">${text(String(i), cx, low + slat / 2, 14.6, '#1a0f30', 760)}</g>`
     cells.push({ x: cx, y: top + h / 2 })
     x += cw + gap
   })
   if (more) svg += text(`+${more}`, x + 7, top + h / 2, 10, '#fdf0d2', 700)
-  if (!lamps.length) svg += text(o.ends.join(' '), w / 2, top + h / 2 - 2, 15, '#c9c0f2', 700)
+  if (!lamps.length) svg += text(o.ends.join(''), w / 2, low + slat / 2, 13, '#1a0f30', 720)
   svg += `<path d="M4 ${f(y)}h${f(w - 8)}" stroke="${INK}" stroke-width="7.6" stroke-linecap="round"/><path d="M4 ${f(y)}h${f(w - 8)}" stroke="${o.bar}" stroke-width="4" stroke-linecap="round"/>`
-  return { svg, w, h: top + h + (o.count ? 11 : 3) + (o.net ? 6 : 0), at: { x: w / 2, y: top + h / 2 }, cells }
+  return { svg, w, h: slat ? low + slat + 1 : top + h + 9, at: { x: w / 2, y: top + h / 2 }, cells, row: lamps.map(i => `${i.k ?? ''} ${i.s}`) }
 }
 
 /** A list of lists, or anything deeper: rows of small lamps. */
@@ -235,24 +246,24 @@ function rows(v: Val): Drawn {
   const cols = Math.max(1, ...lines.map(l => l.length))
   const h = 18
   const y = DROP + 5
-  const w = Math.max(44, cols * (cw + 2) + 22)
-  let svg = string(w * 0.2, 0, y) + string(w * 0.8, 0, y)
+  const w = Math.max(44, cols * (cw + 2) + 26), bottom = y + 6 + lines.length * (h + 4)
+  let svg = string(w * 0.2, 0, y) + string(w * 0.8, 0, y) + foot(w, y, bottom + (rest > 0 ? 9 : 0), 4.4)
   const cells: Drawn['cells'] = []
-  part('bar', 4, y - 3.8, w - 8, 7.6, '#d98a4b')
+  part('bar', 4, y - 3.8, w - 8, 7.6, '#d98a4b'); part('foot', 9, y + 6, 9, bottom - y - 9)
+  svg += `<path d="M9 ${f(y + 6)}h9v${f(bottom - y - 9)}h-9z" fill="#f0cf96" stroke="${INK}" stroke-width="1.4"/>`
   lines.forEach((line, r) => {
     part('bar', 6, y + 6 + r * (h + 4) + h / 2 - 0.6, w - 12, 1.2)
     const top = y + 6 + r * (h + 4)
-    svg += `<path d="M6 ${f(top + h / 2)}h${f(w - 12)}" stroke="#f6e7c6" stroke-width="1.2"/>${text(String(r), 8, top + h / 2, 7.4, '#c9c0f2', 640)}`
+    svg += `<path d="M6 ${f(top + h / 2)}h${f(w - 12)}" stroke="#f6e7c6" stroke-width="1.2"/>${text(String(r), 13.5, top + h / 2, 7.8, '#1a0f30', 720)}`
     line.forEach((x, c) => {
-      const left = 15 + c * (cw + 2)
+      const left = 20 + c * (cw + 2)
       svg += body(left, top, cw, h, tintOf(x), 0, 1.7) + text(say(x, 7), left + cw / 2, top + h / 2, 9, darkText(x))
     })
     cells.push({ x: w / 2, y: top + h / 2 })
   })
-  const bottom = y + 6 + lines.length * (h + 4)
   if (rest > 0) svg += text(`+${rest}`, w / 2, bottom + 4, 8, '#fdf0d2', 700)
   svg += `<path d="M4 ${f(y)}h${f(w - 8)}" stroke="${INK}" stroke-width="7.6" stroke-linecap="round"/><path d="M4 ${f(y)}h${f(w - 8)}" stroke="#d98a4b" stroke-width="4" stroke-linecap="round"/>`
-  return { svg, w, h: bottom + (rest > 0 ? 9 : 1), at: { x: w / 2, y: y + 6 + h / 2 }, cells }
+  return { svg, w, h: bottom + (rest > 0 ? 9 : 0) + 5, at: { x: w / 2, y: y + 6 + h / 2 }, cells }
 }
 
 /** An object: a small paper house with its class on the roof and a window for each thing it knows. */
@@ -306,7 +317,7 @@ export function lantern(names: readonly string[], v: Val, o: { given?: boolean; 
   const d = draw(v), mine = parts; parts = []
   const tags = names.map((n, i) => ({ n, tilt: (n.length + i) % 2 ? 1.6 : -1.8 }))
   const small = o.small ?? 9, name = (n: string, size = 11.5): number => n.length * size * ADV + 13, note = o.note ? noteOf(o.note.replaceAll('`', ''), small, Math.max(name(names[0]!, named(small)) - 13, names.length > 1 ? 0 : d.w * 0.9, 56)) : undefined
-  const wide = tags.map((t, i) => (i || !note ? name(t.n) : Math.max(name(t.n, named(small)), note.wide + 13)))
+  const wide = tags.map((t, i) => (i || !note ? name(t.n) : Math.max(name(t.n, named(small)), note.wide + 15)))
   const total = wide.reduce((a, b) => a + b, 0) + 4 * Math.max(0, tags.length - 1)
   const w = Math.max(d.w, total)
   const dx = (w - d.w) / 2
@@ -315,7 +326,7 @@ export function lantern(names: readonly string[], v: Val, o: { given?: boolean; 
   let h = d.h
   tags.forEach((t, i) => {
     const drawn = tagShape(t.n, x + wide[i]! / 2, d.h + 3, o.given ? '#a9d8ef' : PAPER, t.tilt, i ? undefined : note)
-    svg += drawn.svg
+    svg += `<g data-tag="${i}">${drawn.svg}</g>`
     x += wide[i]! + 4
     h = Math.max(h, d.h + 3 + drawn.h + 2)
   })
@@ -327,5 +338,6 @@ export function lantern(names: readonly string[], v: Val, o: { given?: boolean; 
     h,
     at: { x: d.at.x + dx, y: d.at.y },
     cells: d.cells.map(c => ({ x: c.x + dx, y: c.y })),
+    row: d.row,
   }
 }

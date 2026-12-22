@@ -73,12 +73,6 @@ body:has(> .asks) > :is(.meet:not(.asks), .rope) { opacity: 0; pointer-events: n
 .meet.hung.gone { pointer-events: none; }
 @keyframes held { from { transform: translate(-50%, 340%); } }
 
-/* a paper on a wire: the other one's name above their hood, and who the lift waits for */
-.flag { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .25s; color: #1a1034; font-weight: 760; transform-origin: 50% 100%; }
-.flag.on { opacity: 1; }
-.flag svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
-.flag b { position: relative; display: block; padding: .14em .6em .2em; white-space: nowrap; line-height: 1.15; font-weight: inherit; }
-
 /* one line of news on a paper that comes down on two cords: who came, what they lit */
 .news { position: absolute; left: 50%; top: max(var(--edge), 5.4vh); transform: translate(-50%, -15vh); opacity: 0; transition: opacity .3s, transform .45s cubic-bezier(.3, 1.25, .5, 1); font-size: 1.12em; font-weight: 720; white-space: nowrap; color: #1a1034; }
 .news svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
@@ -87,6 +81,10 @@ body:has(> .asks) > :is(.meet:not(.asks), .rope) { opacity: 0; pointer-events: n
 /* a few words of it for somebody who's writing, on a small paper over the bare wall */
 .news.small { top: max(var(--edge), 3vh); font-size: 1em; }
 .news.small b { padding: .62em .9em .4em; }
+/* where no wall is bare it stands behind the board with the keys, like a note that somebody stuck there, and it comes up from there */
+.news.tucked { top: auto; opacity: 1; transform: translate(-50%, 0); transition: none; clip-path: inset(-3em -3em 0); }
+.news.tucked > * { transform: translateY(112%); transition: transform .45s cubic-bezier(.3, 1.2, .5, 1); }
+.news.tucked.on > * { transform: none; }
 /* the words for the other player, as long as they aren't here */
 .words-slip { position: absolute; right: max(var(--edge) + 6px, 2.4vw); top: max(var(--edge) + 6px, 3.6vh); padding: .98em 1.5em .8em; color: #1a1034; rotate: 1.2deg; transform: translateY(calc(-115% - 3.6vh)); transition: transform .4s cubic-bezier(.3, 1.2, .5, 1); display: grid; justify-items: center; line-height: 1.2; }
 .words-slip.on { transform: none; }
