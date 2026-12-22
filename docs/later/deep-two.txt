@@ -1,0 +1,20 @@
+deep-two, for when CS 66 wakes up again (written Tuesday, December 22, 2026, 3:35 AM)
+
+Where it lies: branch live/deep-two. My tools: .cache/street.mjs, walk.mjs, both.mjs, read.mts and .cache/views/moves.test.ts in this copy.
+
+First: the painted moving pictures (src/world/shelf.ts, src/stage/picture.ts, views.ts, bits.ts)
+- Flaws my own test found: .cache/views/found-by-the-test.txt (66-sort floor 3: a name tag on a card, 66-sort floor 2 small game: a stone pops in, 66-network: prices on each other). Its "NaN in a line" is the test's own mistake.
+- Watch a run to its very end in paint, measure what the boards cost, then hand in.
+
+What the second beginner tripped over (all of it with pictures in docs/research/real/beginner-66.md)
+66-indices, The Bucket Chain
+- The arrow of a name tag covers the number it points at, so the 0 looks like an A. On my branch the tag hangs under the number: look at it once.
+- line[shift::2]: nothing shows which ones get taken. Something has to hop from 0 to 2 to 4, that's the whole idea of the step.
+- The picture changes to the next night a moment before the answer boards do. On my branch it keeps the night that was played while the others flash by: look at it once.
+- An empty line is only a board with a stick: understood, fine.
+- The coats and hooks of light 2 are great: keep that idea.
+66-cost, The Toll Stairs
+- Light 1: the doors are there, the knocking isn't. Somebody goes from door to door, a coin falls for each one, and it stops at the right door.
+- Lights 2 and 3 have no picture at all: the queue that gets shorter (3, 2, 1, 0), and the doors that get halved (1000, 500, 250). Both had to be done on the fingers.
+
+Then: The Tunnels, played to the end and handed in. Then 65-functions floor 3 with the houses that ask each other, if play agrees.
