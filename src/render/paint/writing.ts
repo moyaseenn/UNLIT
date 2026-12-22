@@ -41,7 +41,7 @@ const made = [new WeakMap<Ink, RawShaderMaterial>(), new WeakMap<Ink, RawShaderM
 export function writingPaint(ink: Ink, sheet = false): RawShaderMaterial {
   const all = made[sheet ? 1 : 0], old = all.get(ink); if (old) return old
   const m = ink.follow(new RawShaderMaterial({
-    glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: sheet ? { SHEET: 1 } : {}, side: DoubleSide, uniforms: ink.shared, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6,
+    glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: sheet ? { SHEET: 1 } : {}, side: DoubleSide, forceSinglePass: true, uniforms: ink.shared, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6,
     blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
   }))
   all.set(ink, m); return m
