@@ -1,8 +1,8 @@
-# Where UNLIT is (the lead, Tuesday, December 22, 2026, 12:02 AM)
+# Where UNLIT is (the lead, Tuesday, December 22, 2026, 12:31 AM)
 
 `docs/ASKS.md` has Mo's 18 messages word for word (18 is the newest and wins), `docs/pictures/mo/what-mo-wants.md` answers for Mo, `docs/NEXT.md` is the one plan, `docs/TEAM.md` the shared note with the table of who does what.
 
-**Rules right now:** no clock. Build until it's done or 80 percent of Mo's week is used (at 78 nobody starts anything new). Usage: 54 % at 11:09 PM, 56 at 11:26, 57 at 11:41, 59 at midnight, about 6 an hour with 17 helpers. CS 65 first, CS 66 right behind it, both perfected. The bar for characters is `docs/pictures/mo/pictures/THE-ONE-red-hood.jpg`.
+**Rules right now:** no clock. Build until it's done or 80 percent of Mo's week is used (at 78 nobody starts anything new). Usage: 54 % at 11:09 PM, 57 at 11:41, 59 at midnight, 61 at 12:15 AM, 62 at 12:29, about 6 an hour with 17 helpers, so 78 comes around 3 AM. Every helper knows it (they were told 2:15). CS 65 first, CS 66 right behind it, both perfected. The bar for characters is `docs/pictures/mo/pictures/THE-ONE-red-hood.jpg`.
 
 ## In the real game (`dist/UNLIT.html`, one file, opens at any minute)
 - Every house on Saltwick and Deepwick (80) has its lesson, the last four Git houses since 11:42 PM. Cogwick 19 of 24, Foxwick 12, Starwick 32, Dawnwick 18.
@@ -11,8 +11,15 @@
 - Our girl with the red hood, since 11:56 PM: real fingers, blinks, brakes, turns, jumps, lands.
 - Moving pictures for programs (trees, chains, piles), since 11:58 PM, no house uses them yet.
 
-## Being built, not in yet
-The painted board with the close camera (street, words; picture `unlit-try/shots/words/tower-with-her-1201AM.png`), the flame, the map as a table, sounds on their moment, the water, the first five minutes, the streets' houses, moths, the townspeople, the second player, the builds (the Parrot first), the lessons of CS 66 made easier.
+- Since midnight: the water (first full yes from `mo`), the title on every save, the map as the captain's table (lit windows still too weak), real small moths, every sound on its picture, a face and hands of their own for everybody in town, what looks like a ledge holds, nothing goes on by itself any more (Enter), The Lip on Deepwick with first floors in pieces.
+
+## Being built, not in yet (12:31 AM)
+- **The new coding screen**, one piece: street (board, paper, plates that flip) + words (close camera, bubbles) + flame (one Glim that jumps out of the lantern and reads). street plays every house by script first and hands in at about 1:00 AM at the latest, and tells which houses only look unfinished. Pictures: `unlit-try/shots/street/sign/2-first-floor.png`, film `unlit-try/shots/flame/1-first-program.mp4`.
+- **Bodies**: people-c makes our girl's body a kit with numbers (rough one to people-a about 12:45 AM), people-a puts it on Auntie Bo and the tower's operator, then on everybody in groups. mo's five points on our girl: four done in the copy.
+- **Houses**: a rule draws real fronts (first one: the Print Shop, I said yes, `unlit-try/shots/houses/send/`), then all of Saltwick at once, then Deepwick, then the big thing on each house that says what happens in there.
+- **first**: Nura swings a lamp after the moths, the same lamp calls from the next house after every lit house, the climb, the jump.
+- **engine**: water at the lower edge of the street picture, then a ship that turns at the Radio Tower, then for every house on Saltwick what the number in the program moves (`docs/research/real/deeds.md`).
+- **moths**: the opening swarm, then the Great Moths. **tower**: brighter windows on the map, the ferry at Deepwick (a tower grows through it), then the smoke (stones with a black line). **sound**: the one-minute film with sound. **builder**: the Parrot. **play**: playing together (two towns, alone in the opening), then CS 65 behind the beginner. **deep-one** The Vaults, **deep-two** The Echo and The Roots.
 
 ## What a beginner said (`docs/research/real/beginner-65.md`)
 First three houses: understood 5 of 5, wrote the last program alone in all three. Lost at: Enter for "Go on" also presses Enter in the next screen (every house), ledges that are painted but don't hold, nothing tells you what's next after a house, bubbles over faces.
