@@ -2,7 +2,12 @@
   <a href="../../releases/latest"><img src="docs/github/title.webp" width="100%" alt="UNLIT. A big wooden sign with light bulbs stands over a small harbor town at night. The moon hangs over the sea, a ferry comes in, and two papers on a rope say Play and Play together."></a>
 </p>
 
-<h2 align="center">A dark town gets its light back, one small program at a time.</h2>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/github/line-dark.webp">
+    <img src="docs/github/line-light.webp" width="600" alt="A dark town gets its light back, one small program at a time.">
+  </picture>
+</p>
 
 <p align="center">
   You run through the night with a lantern. Every house has a few lines of code on its wall,<br>
@@ -15,6 +20,8 @@
   <a href="docs/STATE.md"><img src="docs/github/whats-done.webp" width="250" alt="What's done"></a>
 </p>
 
+<br>
+
 <p align="center">
   <img src="docs/github/light.webp" width="100%" alt="A film of the game. She runs along a dark quay with her lantern, to an old lady who calls her over. A board with one line of Python comes down. Glim, the flame out of her lantern, jumps onto it. She types HELLO between the quotes, Glim reads the line, five wooden boards turn over and show HELLO, and then the whole Radio Tower lights up from the door to the roof.">
 </p>
@@ -25,7 +32,7 @@
 
 <br>
 
-<h3 align="center"><img src="docs/github/how-you-play.webp" width="332" alt="How you play"></h3>
+<h3 align="center"><img src="docs/github/how-you-play.webp" width="293" alt="How you play"></h3>
 
 <p align="center">
   <img src="docs/github/coding.webp" width="100%" alt="The coding screen. A wooden board hangs next to the door of the Radio Tower, on it stands print, and between the quotes the word HELLO was typed. Glim, a small flame with a face, stands in front of the line. A paper says: Type a word between the quotes, then press Enter.">
@@ -37,7 +44,7 @@ Every house has four floors. On the first one you fill in a single word, and on 
 
 <br>
 
-<h3 align="center"><img src="docs/github/two-of-you.webp" width="290" alt="Two of you"></h3>
+<h3 align="center"><img src="docs/github/two-of-you.webp" width="256" alt="Two of you"></h3>
 
 <p align="center">
   <img src="docs/github/together.webp" width="100%" alt="Two lamplighters, one with a red hood and one with a blue one, ride a wooden lift high above the sea. Behind them is the moon, and a gull sits on the roof of the Radio Tower.">
@@ -47,7 +54,7 @@ Two laptops, one town. You ride the same lift, you both write, and a house that 
 
 <br>
 
-<h3 align="center"><img src="docs/github/big-programs.webp" width="402" alt="The big programs"></h3>
+<h3 align="center"><img src="docs/github/big-programs.webp" width="355" alt="The big programs"></h3>
 
 <p align="center">
   <img src="docs/github/parrot.webp" width="100%" alt="A big coding board with seventeen lines of Python. Next to it a yellow and blue parrot spreads its wings on a crooked scale, and its keeper says: She sleeps eight hours, always. Nobody who does that should hear the two bad ones.">
@@ -57,7 +64,7 @@ At the end of a street there's an empty page. The first one brings a parrot back
 
 <br>
 
-<h3 align="center"><img src="docs/github/the-people.webp" width="487" alt="The people of the town"></h3>
+<h3 align="center"><img src="docs/github/the-people.webp" width="430" alt="The people of the town"></h3>
 
 <p align="center">
   <img src="docs/github/everybody.webp" width="100%" alt="Everybody in one picture in front of the Radio Tower: the two lamplighters with their lanterns in the middle, and around them the people of the town, old and young, waving, laughing, one with a violin. A cat sleeps on a shelf and another one at their feet.">
@@ -65,7 +72,7 @@ At the end of a street there's an empty page. The first one brings a parrot back
 
 <br>
 
-<h3 align="center"><img src="docs/github/six-islands.webp" width="281" alt="Six islands"></h3>
+<h3 align="center"><img src="docs/github/six-islands.webp" width="248" alt="Six islands"></h3>
 
 <p align="center">
   <img src="docs/github/islands.webp" width="100%" alt="The map, a sea chart on a wooden table in a ship. Six small islands stand on it: Saltwick, Deepwick, Cogwick, Foxwick, Starwick and Dawnwick. The first ten houses of Saltwick are lit, everything else is still dark.">
@@ -75,7 +82,7 @@ Every island is one college class, from the very first line of Python to a progr
 
 <br>
 
-<h3 align="center"><img src="docs/github/start-the-game.webp" width="349" alt="Start the game"></h3>
+<h3 align="center"><img src="docs/github/start-the-game.webp" width="308" alt="Start the game"></h3>
 
 1. **Download [`UNLIT.html`](../../releases/latest).** It's one file, and nothing gets installed.
 2. **Double-click it.** It opens in Chrome or Edge, and it works without internet.
@@ -85,16 +92,20 @@ Every island is one college class, from the very first line of Python to a progr
 
 <br>
 
-<h3 align="center"><img src="docs/github/what-is-lit.webp" width="474" alt="What's lit, what's dark"></h3>
+<h3 align="center"><img src="docs/github/what-is-lit.webp" width="419" alt="What's lit, what's dark"></h3>
 
-| Island | What you learn there | Houses with a lesson that runs | Painted houses | Big programs |
-|:--|:--|:-:|:-:|:-:|
-| **Saltwick** | Python, from the very first word (CS 65) | 40 of 40 | 39 | 4 of 6 |
-| **Deepwick** | how programs store things (CS 66) | 40 of 40 | not yet | not yet |
-| **Cogwick** | Java (CS 67) | 19 of 24 | not yet | not yet |
-| **Foxwick** | how a computer plans ahead (CS 143) | 12 | not yet | not yet |
-| **Starwick** | linear algebra (MATH 80) | 32 | not yet | not yet |
-| **Dawnwick** | how a computer learns from examples (CS 167) | 18 | not yet | not yet |
+<div align="center">
+
+| Island | Lessons that run | Painted houses | Big programs |
+|:--|:-:|:-:|:-:|
+| **Saltwick**<br><sub>Python, from the very first word (CS 65)</sub> | 40 of 40 | 39 | 4 of 6 |
+| **Deepwick**<br><sub>How programs store things (CS 66)</sub> | 40 of 40 | not yet | not yet |
+| **Cogwick**<br><sub>Java (CS 67)</sub> | 19 of 24 | not yet | not yet |
+| **Foxwick**<br><sub>How a computer plans ahead (CS 143)</sub> | 12 | not yet | not yet |
+| **Starwick**<br><sub>Linear algebra (MATH 80)</sub> | 32 | not yet | not yet |
+| **Dawnwick**<br><sub>How a computer learns from examples (CS 167)</sub> | 18 | not yet | not yet |
+
+</div>
 
 The first ten houses of Saltwick are the most finished ones, so that's where everybody starts. Nobody outside has played it yet, nobody has tried it on a real Windows laptop, and houses 11 to 40 still need somebody who has never coded to go through them. The whole list, the most important first, is in [docs/STATE.md](docs/STATE.md).
 
