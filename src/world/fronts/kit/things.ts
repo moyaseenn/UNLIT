@@ -260,8 +260,6 @@ export function drawer(h: House): void {
   // the front with a raised border, the corners cut on the slant
   put(WOOD, cut([[a, y0], [b, y0], [b, y1], [a, y1]], F, F + 0.1, 0.03), 'front'); const w = 0.17, q = 0.012, B = (P: V2[]): void => put(EDGE, cut(P, F + 0.09, F + 0.18, 0.035), 'border')
   B([[a, y0], [b, y0], [b - w, y0 + w - q], [a + w, y0 + w - q]]); B([[a + w, y1 - w + q], [b - w, y1 - w + q], [b, y1], [a, y1]]); B([[a, y0 + q], [a + w - q, y0 + w], [a + w - q, y1 - w], [a, y1 - q]]); B([[b - w + q, y0 + w], [b, y0 + q], [b, y1 - q], [b - w + q, y1 - w]])
-  // (she lands on its edge when she jumps down from the ledge above, next to the bear)
-  h.holds.push([a + 0.04, b - 0.04, y1])
   // the slip in its frame, with a screw at each end
   const L = y0 + 1.0, z = F + 0.1, W = 0.7, H = 0.33; put(PLATE, all([cut([[m - W, L - H], [m + W, L - H], [m + W - 0.08, L - H + 0.08], [m - W + 0.08, L - H + 0.08]], z, z + 0.07, 0.015), cut([[m - W + 0.08, L + H - 0.08], [m + W - 0.08, L + H - 0.08], [m + W, L + H], [m - W, L + H]], z, z + 0.07, 0.015), cut([[m - W - 0.2, L - H], [m - W + 0.08, L - H], [m - W + 0.08, L + H], [m - W - 0.2, L + H]], z, z + 0.07, 0.015), cut([[m + W - 0.08, L - H], [m + W + 0.2, L - H], [m + W + 0.2, L + H], [m + W - 0.08, L + H]], z, z + 0.07, 0.015)]), 'frame'); put(IRON, all([-1, 1].map(k => bolt([m + k * (W + 0.07), L, z + 0.07], Z, 0.05, 0.035, 8))), 'screw', 60)
   put(['bone plain', { ink: 0.6 }], cut([[m - W + 0.06, L - H + 0.06], [m + W - 0.06, L - H + 0.06], [m + W - 0.06, L + H - 0.06], [m - W + 0.06, L + H - 0.06]], z, z + 0.02, 0), 'slip'); h.then((_, k) => { const p = h.lean([m, L, 0]); k.words(p[0], p[1] - 0.165, z + 0.035, 'bear', 0.33, { mat: '#33264a', paper: true }) })
