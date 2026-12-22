@@ -4,7 +4,8 @@
  */
 .hud { position: fixed; inset: 0; pointer-events: none; overflow: hidden; font-family: "Unlit Voice", sans-serif; color: #fdf0d2; user-select: none; -webkit-user-select: none; font-size: clamp(15px, 2.35vh, 30px); --ink: #120a2a; --paper: #fdf0d2; }
 /* a key to press and what it does, on a painted board (ui/small.css, game/hint.ts). near: it goes along over her head and hangs on two ropes from over the picture */
-.hint { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; font-size: 1.05em; will-change: transform; }
+.hint { left: 0; top: 0; transform-origin: 50% 100%; font-size: 1.05em; will-change: transform; }
+.hint.board { position: absolute; } /* (a board lies in the text otherwise, and stands behind the one before it) */
 .hint.on.can { pointer-events: auto; cursor: pointer; }
 .hint.big { font-size: 1.42em; }
 .hint.near { transform-origin: 50% calc(-1 * var(--long, 30em)); }

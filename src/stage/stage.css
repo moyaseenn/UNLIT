@@ -152,7 +152,7 @@
 .nights.goals { font-size: .92em; }
 
 /* ---- keys ---- */
-.keys { position: absolute; z-index: 5; pointer-events: auto; font-size: calc(var(--u) * 1.95); }
+.keys { position: absolute; z-index: 5; pointer-events: auto; font-size: calc(var(--u) * 2.25); } /* (as big as M Map in the street) */
 .keys button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: .5em; }
 .keys button:focus-visible { outline: .18em solid var(--mustard); outline-offset: .3em; border-radius: .3em; }
 
