@@ -41,7 +41,7 @@ void main() {
     reach: how far the lamp of the black can still sink before no light gets here (less than 0: none does). shut: 1 in a closed crease. rest: its place in the resting body. R: how round it is here, in metres. dots: how many of the screen a metre has. less: how much less black it wants. seed: the number of its thing */
 const SKIN = 'struct Skin { vec3 N, key, toUs, rest; vec2 paper; float reach, shut, R, dots, less, seed; int way; };\n'
 /** How the black is drawn if a body doesn't bring its own code. Any measure will do, only the place where it turns 0 counts: more than 0 is black. The angles are people C's (characters-ink.md, step 5).
-    aInk 0: one calm sweep, and in one place the brush lifts off in seven strokes of which no two are alike (round bodies). 1: calm (heads, hats). 2: calm and a little less (wings, small things). 3: a limb, its border swings in one long S. 4: cloth, a longer S and its real folds. 8: it shines by itself (the glass of a lantern). 9: never black (hands) */
+    aInk 0: one calm sweep, and in one place the brush lifts off in seven strokes of which no two are alike (round bodies). 1: calm (heads, hats). 2: calm and a little less (wings, small things). 3: a limb, its border swings in one long S. 4: cloth, a longer S and its real folds. 8: it shines by itself (the glass of a lantern). 9: never black (hands). 10: a face: never black, and no hard border of light runs across it */
 export const BLACK = /* glsl */ `
 float stroke(float along, float s, float at, float wide, float far) { float k = 1. - s / far; return k <= 0. ? k * .1 : wide * pow(k, .75) - abs(along - at - .10 * s * s / far); }
 float blackAt(Skin k) {
@@ -82,9 +82,9 @@ void main() {
 
   // ---- the light in three flat steps, their borders cut by hand: a dark brown shade, a thin burnt band where the light ends, a warm half light, light
   vec3 lamp = normalize(vLamp), key = normalize(vKey), open = normalize(vOpen.xyz + bent * .8); float dots = uResY / (2. * uTanY * vDeep);
-  float wob = (noise(vRest.xy * .55 + vRest.z * .3) - .5) * .06 + (tone - .5) * .22, d1 = dot(open, lamp) - vOpen.w + wob, s1 = cut(d1 - .10), s2 = cut(d1 - .64 + vOpen.w * .5), sky = .5 + .5 * N.y;
+  float wob = (noise(vRest.xy * .55 + vRest.z * .3) - .5) * .06 + (tone - .5) * .22, d1 = dot(open, lamp) - vOpen.w + wob, face = step(9.5, vWay), s1 = max(cut(d1 - .10), face), s2 = mix(cut(d1 - .64 + vOpen.w * .5), smoothstep(.22, .78, d1), face), sky = .5 + .5 * N.y;
   float moon = cut(dot(M, uMoonDir) + wob - .30) * .78 + .10; Light o; o.lit = uLit; o.dir = lamp; o.amt = min(uWarm.x * .5, 1.) * vShade;
-  o.L = uWarm * mix(mix(vec3(.10, .07, .07), vec3(.56, .52, .50), s1), vec3(.98), s2 * s1) * mix(vec3(.40, .34, .34), vec3(1.), max(vShade, uFill)); // a body in the shadow of a roof gets darker as a whole, but we never lose sight of it
+  o.L = uWarm * mix(mix(vec3(.10, .07, .07), mix(vec3(.56, .52, .50), vec3(.60, .53, .50), face), s1), mix(vec3(.98), vec3(.82, .76, .70), face), s2 * s1) * mix(vec3(.40, .34, .34), vec3(1.), max(vShade, uFill)); // a body in the shadow of a roof gets darker as a whole, but we never lose sight of it
   o.held = max(uLit, sat(uWarm.x * 1.6)); o.base = mix(vec3(.026, .036, .172) * (.55 + .45 * sky) + vec3(.082, .124, .400) * moon, uDusk > .5 ? soft(N) * 1.25 * min(1., .10 + 1.1 * o.amt) + vec3(.056, .068, .140) * (.55 + .45 * sky) + vec3(.030, .044, .110) * max(dot(N, V), 0.) : soft(N) * 1.25, o.held);
   if (abs(vWay - 8.) < .5) { o.L = vec3(2.03, 1.83, 1.4); o.lit = o.amt = o.held = 1.; ink *= .92; } // it shines by itself
   vec3 c = finish(a, o, Place(vW, vec3(uStand.x, vW.y - uGround, uStand.z), N, N, V, vec3(wob, wob, 0.), vec3(0.), 0, 0., .5, 30., .3), ink, 0.); float held = o.held;
@@ -115,6 +115,8 @@ export interface BodyLook {
   soft?: boolean
   /** where each bone sits in the resting body. With it every bone has its own way to the lamp (people, who carry one in their hand). Without it the whole body has one (a gull) */
   joints?: V3[]
+  /** the bones that carry a face, x is where it looks: the lamp comes a little from the front there, as on a film set, so nobody's face is ever half dark */
+  faces?: number[]
   /** how much less black it gets: 0 as drawn, .2 our two, .4 the people of the town */
   dial?: number
   /** Up to two places of the sheet that were drawn more than once (the face for every way the eye can be, a side with and without its wing): where such a place lies (left, top, right, bottom) and where its first drawing lies, the others beside it with four dots between them (left, top, wide, high). All 0..1 */
@@ -136,9 +138,9 @@ export class Body {
   foot?: Mesh
   readonly material: RawShaderMaterial
   private data: Float32Array; private tex: DataTexture; private u: Record<string, IUniform>; private n: number; private joints?: V3[]
-  private last = -9; private held = false; private hand = 1; private frontal: boolean; private lamps: Vector3[]; private keys: Vector3[]
+  private last = -9; private faces: number[]; private held = false; private hand = 1; private frontal: boolean; private lamps: Vector3[]; private keys: Vector3[]
   constructor(private ink: Ink, geometry: BufferGeometry, o: BodyLook) {
-    this.n = o.bones; this.joints = o.joints; this.frontal = !!o.frontal; this.data = new Float32Array(o.bones * 20); this.tex = new DataTexture(this.data, o.bones * 5, 1, RGBAFormat, FloatType); this.tex.minFilter = this.tex.magFilter = NearestFilter
+    this.n = o.bones; this.joints = o.joints; this.faces = o.faces ?? []; this.frontal = !!o.frontal; this.data = new Float32Array(o.bones * 20); this.tex = new DataTexture(this.data, o.bones * 5, 1, RGBAFormat, FloatType); this.tex.minFilter = this.tex.magFilter = NearestFilter
     this.lamps = Array.from({ length: o.bones }, () => new Vector3(0, 1, 0)); this.keys = Array.from({ length: o.bones }, () => new Vector3(0.6, 0.6, 0.5).normalize())
     this.u = {
       ...ink.shared, ...o.more, tBody: { value: this.tex }, tSheet: { value: o.sheet ?? null }, uStand: { value: new Vector3(-999, 0, 0) }, uGround: { value: -99 }, uToUs: { value: new Vector3(0, 0, 1) }, uWarm: { value: new Vector3() }, uLit: { value: 0 }, uFill: { value: 0 },
@@ -183,6 +185,7 @@ export class Body {
       // the black has a light of its own: on the lamp's side, but always from the side and from above, never straight from the front or from behind. So there is always some black and nobody is all black. Without a lamp it is the moon
       const x = D.dot(R) * this.hand, z = D.dot(U); K.set(0, this.frontal ? clamp(D.y, 0.42, 0.75) : D.y * 0.4 + 0.35, 0).addScaledVector(R, this.hand * Math.max(x, this.frontal ? 0.55 : 0.45)).addScaledVector(U, this.frontal ? clamp(z, 0.25, 0.55) : clamp(z, 0, 0.12)).multiplyScalar(on).addScaledVector(moon, 0.2 + 0.8 * (1 - on)).normalize()
       if (some) D.set(0, Math.max(D.y, 0.5), 0).addScaledVector(R, this.hand * Math.max(x, 0.5)).addScaledVector(U, clamp(z, -0.2, 0.55)).normalize() // a lamp straight in front would make a round body flat
+      if (this.faces.includes(i)) D.addScaledVector(P.set(d[o]!, d[o + 4]!, d[o + 8]!).normalize(), 1.05).normalize()
       // both hang on the lamp like on a slack rope, in the bone's own frame: so they stick to the skin while an arm swings, and a trembling hand moves nothing
       for (const [now, held, row] of [[D, this.lamps[i]!, 12], [K, this.keys[i]!, 16]] as const) {
         if (j) Q.set(d[o]! * now.x + d[o + 4]! * now.y + d[o + 8]! * now.z, d[o + 1]! * now.x + d[o + 5]! * now.y + d[o + 9]! * now.z, d[o + 2]! * now.x + d[o + 6]! * now.y + d[o + 10]! * now.z).normalize(); else Q.copy(now)

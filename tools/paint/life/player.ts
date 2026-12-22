@@ -72,9 +72,14 @@ function sleeve(e: Easel, c: Paint): void {
   e.area(l([-1, 0.82], [1, 0.82], [0.8, 0.6], [-0.8, 0.6]), c.navyPale, { alpha: 0.5, blur: 0.3 }); for (const [a, y, b, z] of [[-2.6, 0.665, -1.3, 0.65], [1.2, 0.675, 2.6, 0.655], [1.4, 0.64, 2.5, 0.63], [-1.5, 0.7, -2.6, 0.72]] as const) e.stroke(l([a, y], [b, z]), c.navyDeep, { wide: [0, 0.22, 0] })
   e.area(l([-pi, 0.566], [pi, 0.566], [pi, 0.49], [-pi, 0.49]), c.own, { round: false }); e.area(l([-pi, 0.525], [pi, 0.525], [pi, 0.49], [-pi, 0.49]), c.pale, { round: false }); e.stroke(l([-pi, 0.568], [pi, 0.568]), c.navyDeep, { wide: [0.13, 0.13] })
 }
+/** Both hands wear the same skin: the palm in the upper half, the three fingers and the thumb below it, all unrolled with the back in the middle. Measured in dots of the sheet from the corner of its place */
 function hand(e: Easel, c: Paint): void {
-  const at = unrolled('hand'), l = (...p: V2[]): V2[] => p.map(([a, y]) => at(a, y)), pi = Math.PI
-  e.area(l([-pi, 0.44], [pi, 0.44], [pi, 0.38], [-pi, 0.38]), c.skinRed, { alpha: 0.55, blur: 0.15, round: false }); for (const a of [-2.35, -1.55, -0.8, 0.85, 1.55, 2.3]) e.stroke(l([a, 0.45], [a + 0.05, 0.42], [a, 0.388]), c.skinDeep, { wide: [0.02, 0.16, 0.1] })
+  const k = PLACE.hand.k, at = (x: number, y: number): V2 => [PLACE.hand.from[0] + x / k, PLACE.hand.from[1] - y / k], l = (...p: V2[]): V2[] => p.map(([x, y]) => at(x, y))
+  e.area(l([0, 0], [152, 0], [152, 9], [0, 9]), c.skinDeep, { alpha: 0.55, blur: 0.12, round: false }); for (const x of [58, 75, 92]) e.spot(at(x, 33), [0.26, 0.2], c.skinRed, { alpha: 0.6, blur: 0.12 }) // warm knuckles
+  for (const x of [66, 84]) e.stroke(l([x, 34], [x, 41], [x, 47]), c.skinDeep, { wide: [0, 0.07, 0.1] }); e.stroke(l([10, 22], [22, 18], [30, 26]), c.skinDeep, { wide: [0, 0.07, 0] }); e.stroke(l([124, 30], [136, 24], [146, 28]), c.skinDeep, { wide: [0, 0.07, 0] }) // two lines in the palm
+  for (let i = 0; i < 4; i++) { const x = 2 + i * 37, m = x + 17
+    e.area(l([x, 76], [x + 34, 76], [x + 34, 90], [x, 90]), c.skinRed, { alpha: 0.5, blur: 0.14, round: false }); for (const y of i < 3 ? [66, 77] : [64, 76]) e.stroke(l([m - 6, y], [m, y + 1], [m + 6, y]), c.skinDeep, { wide: [0, 0.07, 0] }) // the joints
+    e.spot(at(m, 82.5), [0.15, 0.17], c.skinDeep, { alpha: 0.7 }); e.spot(at(m, 82.8), [0.115, 0.14], c.skinPale); for (const q of [x + 6.5, x + 27.5]) e.stroke(l([q, 47], [q, 64], [q, 82]), c.skinDeep, { wide: [0.05, 0.075, 0] }) } // a nail, and the shade between two fingers
 }
 function scarf(e: Easel, c: Paint): void { // thick knitting: it lies in slanting rolls
   for (let i = 0; i < 13; i++) { const x = -Math.PI + i * 0.49; e.stroke([[x, 3.5], [x + 0.18, 5], [x + 0.3, 6.4]], c.deep, { wide: [0.1, 0.13, 0.1], seed: i + 3 }); e.stroke([[x + 0.22, 3.5], [x + 0.4, 5], [x + 0.52, 6.4]], c.pale, { wide: [0.1, 0.16, 0.1], seed: i + 40 }) }

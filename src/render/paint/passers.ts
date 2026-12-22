@@ -51,9 +51,9 @@ export interface Passer {
   /** the ground under it, and how wide it stands (0: no dark spot) */
   feet: Vector3; wide: number
   /** the lantern hangs on this one: seen from there it's only this much, without the pole and the hand that hold it */
-  own?: { at: Vector3; r: number }
+  own?: { at: Vector3; r: number; /** 0..1 how strong that shadow is: when somebody turns round with the lantern right in front of them, a giant would jump over the wall */ strong?: number }
 }
-interface Pair { who: Passer; lamp: number; at: Vector3; r: number; weight: number; strong: number }
+interface Pair { who: Passer; lamp: number; at: Vector3; r: number; weight: number; strong: number; most: number }
 
 const D = new Vector3(), UP = new Vector3(0, 1, 0), SIDE = new Vector3(1, 0, 0)
 
@@ -79,13 +79,13 @@ export class Passers {
       const light = (l: Vector4, i: number): void => {
         const d = Math.hypot(l.x - who.feet.x, l.y - y, l.z - who.feet.z), w = l.w * l.w, e = 1 - (d * d) / (w * 3.6); if (e <= 0 || l.y < y + 0.4) return
         const hand = i === LAMPS, g = Math.max(0, 1 - d / l.w), f = hand ? (1.16 * g * g * (3 - 2 * g)) / (1 + d * d * 0.16) : (e * e) / (1 + (d * d) / (w * 0.145)) * (0.82 * (l.y - y) / d + 0.18)
-        sum += f; const own = hand && who.own; mine.push({ who, lamp: i, at: own ? own.at : who.at, r: own ? own.r : who.r, weight: f, strong: 1 })
+        sum += f; const own = hand && who.own; mine.push({ who, lamp: i, at: own ? own.at : who.at, r: own ? own.r : who.r, weight: f, strong: 1, most: own ? own.strong ?? 1 : 1 })
       }
       for (let i = 0; i < n; i++) if (s >= only[i]!.x && s <= only[i]!.y) light(lamps[i]!, i)
       if (lantern.w > 0.02) light(lantern, LAMPS)
       mine.sort((a, b) => b.weight - a.weight); const third = mine[who.own ? 3 : 2]?.weight ?? 0
       mine.length = Math.min(mine.length, who.own ? 3 : 2)
-      for (const q of mine) { const part = q.weight / sum; if (part < LEAST) continue; q.strong = Math.min(1, (part - LEAST) / 0.12) * Math.min(1, (q.weight - third) / (q.weight * 0.3)); q.weight = part * Math.min(1, sum); if (q.strong > 0.02) all.push(q) }
+      for (const q of mine) { const part = q.weight / sum; if (part < LEAST) continue; q.strong = Math.min(1, (part - LEAST) / 0.12) * Math.min(1, (q.weight - third) / (q.weight * 0.3)) * q.most; q.weight = part * Math.min(1, sum); if (q.strong > 0.02) all.push(q) }
     }
     all.sort((a, b) => b.weight - a.weight); const cut = all[most]?.weight ?? 0; all.length = Math.min(all.length, most)
     for (const q of all) q.strong *= Math.min(1, (q.weight - cut) / (q.weight * 0.25))

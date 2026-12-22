@@ -426,7 +426,7 @@ export class World {
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
     this.kidMat.uniforms.uDynZone!.value = i
-    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0), yaw, wind: BREEZE * gust(b.x, this.clock) })
+    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0), yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4 }); body.stride = (k.phase * 2) % 1
     this.spark(yaw)
     // the spot of shade falls on whatever is under the feet
     let under = strip.ground(b.x)
@@ -464,7 +464,7 @@ export class World {
     const flick = 1 + 0.018 * Math.sin(this.clock * 9) + 0.012 * Math.sin(this.clock * 14.3)
     if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1); ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1 * flick)
     k.lit({ zone: i, camera: cam, s: b.x, z: this.lane, ground: under })
-    const c = this.lampHalo.geometry.getAttribute('aC'); P1.copy(k.light).sub(cam.position).setLength(0.75).add(k.light); for (let q = 0; q < 4; q++) c.setXYZW(q, P1.x, P1.y, P1.z, 99); c.needsUpdate = true // the glow hangs behind us, so it never lies over a face
+    const c = this.lampHalo.geometry.getAttribute('aC'); P1.copy(k.light).sub(cam.position); P1.setLength(Math.max(0.75, P0.copy(k.group.position).sub(cam.position).length() - P1.length() + 0.6)).add(k.light); for (let q = 0; q < 4; q++) c.setXYZW(q, P1.x, P1.y, P1.z, 99); c.needsUpdate = true // the glow hangs behind the lantern and behind us, so it never lies over a face
     ink.face(RIGHT.x, RIGHT.z); if (this.drawn++ % this.every === 0) ink.render(this.scene, cam, this.town, this.walk.s, this.clock)
     return this.motions
   }
@@ -570,7 +570,7 @@ export class World {
   /** Everybody who is near throws shadows: us, the people. Animals and whoever else comes by say so themselves (ink.passers.here.push, once a picture). */
   private passing(under: number): void {
     const here = this.ink.passers.here, g = this.kid.group.position, up = (p: Vector3, y: number): Vector3 => new Vector3(p.x, p.y + y, p.z); this.spot.visible = false
-    here.push({ body: this.kid.group, s: this.body.x, at: up(g, 1), r: 1.2, feet: new Vector3(g.x, under, g.z), wide: 0.8 * Math.max(0.3, 1 - (g.y - under) * 0.2), own: { at: up(g, 0.62), r: 0.74 } })
+    here.push({ body: this.kid.group, s: this.body.x, at: up(g, 1), r: 1.2, feet: new Vector3(g.x, under, g.z), wide: 0.8 * Math.max(0.3, 1 - (g.y - under) * 0.2), own: { at: up(g, 0.62), r: 0.74, strong: Math.max(0, 1 - 2.2 * this.kid.sweep) } })
     for (const f of this.folk) if (f.mesh.visible && f.at.distanceToSquared(g) < 260) here.push({ body: f.mesh, s: this.body.x + (f.at.x - g.x) * RIGHT.x + (f.at.z - g.z) * RIGHT.z, at: up(f.at, f.tall / 2), r: f.tall * 0.62, feet: f.at, wide: Math.max(0.75, f.shape.hip * 3.2) })
   }
   private view = new Frustum(); private lens = new Matrix4()

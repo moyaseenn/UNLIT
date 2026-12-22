@@ -1,6 +1,7 @@
 // The skin of our two players. Same size, same bones, same red, two shapes (docs/research/characters.md, part 7): the Match with a cape down to the elbows, long legs and a hood like a flame,
 // the Drop with a cloak down to the boots and a hood that hangs back like a tail. Drawn standing straight, arms down: x to where they look, y up from the ground, z to their right, metres.
-import { add, cross, Flesh, mix, unit, type Mark, type V2, type V3 } from '../flesh'
+import { add, cross, Flesh, mix, mix3, sub, unit, type Mark, type V2, type V3 } from '../flesh'
+import { hand, HAND, type Hand, type HandPaper } from '../hand'
 import { INK, LINE } from '../ink'
 
 export type Who = 'match' | 'drop'
@@ -26,27 +27,34 @@ const HOOD: [V2, number, number][] = [[[0.092, 1.07], 0.192, 0.17], [[0.088, 1.0
 /** the ends of the scarf: where they hang from, and how long one link is. The Match has one long end, the Drop two short ones */
 export const ENDS: Record<Who, { from: V3; link: number }[]> = { match: [{ from: [-0.1, 0.885, 0.05], link: 0.082 }], drop: [{ from: [-0.095, 0.885, 0.07], link: 0.046 }, { from: [-0.095, 0.885, -0.05], link: 0.04 }] }
 export const LINKS = 8
-/** the pole, from the fist: how far back and how far ahead */
-export const POLE: V2 = [-0.55, 0.98]
+/** both hands, a little bigger than a real child's, so they read from far away */
+export const HANDS: [Hand, Hand] = [{ side: 1, wrist: [0, WRIST, SHOULDER[1]], size: 1.16 }, { side: -1, wrist: [0, WRIST, -SHOULDER[1]], size: 1.16 }]
+/** the pole, from the front fist: how far back and how far ahead. It ends right behind the second fist, so it never gets near cape or boots */
+export const POLE: V2 = [-0.25, 0.96]
+/** half as thick as the pole, and how far behind the first fist the second one sits */
+export const THICK = 0.0215, BEHIND = 0.17
+/** the lantern is heavy: the pole hangs through a little, more and more towards its end, and from BEND on it can bend */
+export const bow = (y: number): number => 0.05 * Math.max(0, y / POLE[1]) ** 2, BEND = 0.42
 
 const pair = (n: number): [number, number] => [n, n + 1]
-export const B = { hips: 0, waist: 1, chest: 2, neck: 3, head: 4, tip: 5, thigh: pair(9), knee: pair(11), shin: pair(13), foot: pair(15), upper: pair(17), elbow: pair(19), fore: pair(21), hand: pair(23), pole: 25, lamp: 26, end: 27, cape: 27 + LINKS * 2 } as const
+export const B = { hips: 0, waist: 1, chest: 2, neck: 3, head: 4, tip: 5, thigh: pair(9), knee: pair(11), shin: pair(13), foot: pair(15), upper: pair(17), elbow: pair(19), fore: pair(21), hand: [23, 23 + HAND] as [number, number], pole: 23 + HAND * 2, rod: 24 + HAND * 2, lamp: 25 + HAND * 2, face: 26 + HAND * 2, end: 27 + HAND * 2, cape: 27 + HAND * 2 + LINKS * 2 } as const
 export const bonesFor = (who: Who): number => B.cape + CAPE[who].rows.length * COLUMNS
 /** what belongs together, for the pen. Two different things meet in a line */
 const T = { face: 1, hood: 2, body: 3, cape: 4, scarf: 5, legs: [6, 7], arms: [8, 9], pole: 10, lamp: 11 }
 
 /** one round piece: rows of [middle, half its depth (x), half its width (z)], level rings */
 type Ring = { at: V3; x: number; z: number; bone: number }
-export function playerShape(who: Who, paper: PlayerPaper): { flesh: Flesh; cape: V3[][] } {
+export function playerShape(who: Who, paper: PlayerPaper, handPaper: HandPaper): { flesh: Flesh; cape: V3[][]; hands: V3[][] } {
   const f = new Flesh(), tau = Math.PI * 2
   const rings = (part: Part, list: Ring[], n: number, mark: Omit<Mark, 'bone'>, out = 0): void => { f.sheet(list.map(r => Array.from({ length: n + 1 }, (_, k) => { const a = (k / n) * tau - Math.PI, s = Math.sin(a + out), c = Math.cos(a + out); return { at: [r.at[0] + c * r.x, r.at[1], r.at[2] + s * r.z] as V3, paper: paper(part, part === 'boot' ? r.at[0] + c * r.x : a, r.at[1]), mark: { ...mark, bone: r.bone } } })), { back: list[0]!.at[1] > list[list.length - 1]!.at[1] }) }
 
   // ---- the face, only its front: the hood hides the rest. Seen from in front it lies flat on the sheet
   const skin = (a: number, b: number): V3 => { const y = Math.sin(a) * Math.cos(b), z = Math.sin(a) * Math.sin(b), chin = y < 0 ? 1 - 0.16 * y * y : 1; return add(HEAD, [Math.cos(a) * 0.158 * chin + (y < -0.4 ? 0.006 : 0), y * 0.176, z * (0.166 + (y < 0 ? 0.012 * Math.sin(-y * Math.PI) : 0))]) }
-  f.sheet([0, 0.18, 0.38, 0.6, 0.84, 1.1, 1.38, 1.7].map(a => Array.from({ length: 21 }, (_, k) => { const p = skin(a, (k / 20) * tau); return { at: p, paper: paper('face', p[2], p[1]), mark: { bone: B.head, thing: T.face, line: LINE.soft, round: 0.16, ink: INK.never } } })))
+  const calm = (p: V3, k: number): V3 => unit(mix3(unit(sub(p, HEAD)), [1, 0, 0], k)) // a face is lit as if it were nearly flat, so no shadow ever cuts it in two
+  f.sheet([0, 0.18, 0.38, 0.6, 0.84, 1.1, 1.38, 1.7].map(a => Array.from({ length: 21 }, (_, k) => { const p = skin(a, (k / 20) * tau); return { at: p, looks: calm(p, 0.6), paper: paper('face', p[2], p[1]), mark: { bone: B.face, thing: T.face, line: LINE.soft, round: 0.16, ink: INK.face } } })))
   // the nose is a shape, it's in the outline: a small wedge that turns up, or a round ball
   const nose: [number, number, number][] = who === 'match' ? [[0.145, 1.052, 0.03], [0.178, 1.056, 0.026], [0.202, 1.066, 0.018], [0.211, 1.07, 0.004]] : [[0.14, 1.03, 0.022], [0.163, 1.032, 0.034], [0.187, 1.034, 0.034], [0.206, 1.035, 0.022], [0.211, 1.035, 0.004]]
-  f.sheet(nose.map(([x, y, r]) => Array.from({ length: 9 }, (_, k) => { const a = (k / 8) * tau; return { at: [x + 0.015, y + Math.cos(a) * r * 0.9, Math.sin(a) * r] as V3, paper: paper('face', Math.sin(a) * r, y + Math.cos(a) * r * 0.9), mark: { bone: B.head, thing: T.face, line: LINE.thin, round: 0.03, ink: INK.never } } })), { back: true })
+  f.sheet(nose.map(([x, y, r]) => Array.from({ length: 9 }, (_, k) => { const a = (k / 8) * tau; return { at: [x + 0.015, y + Math.cos(a) * r * 0.9, Math.sin(a) * r] as V3, paper: paper('face', Math.sin(a) * r, y + Math.cos(a) * r * 0.9), looks: unit([0.75, Math.cos(a), Math.sin(a)]) as V3, mark: { bone: B.face, thing: T.face, line: LINE.thin, round: 0.03, ink: INK.face } } })), { back: true })
 
   // ---- the hood: rings from the opening back over the head and into its point
   const all: [V2, number, number, number][] = [...HOOD.map(([c, v, h]) => [c, v, h, B.head] as [V2, number, number, number]), ...TIP[who].map(([c, r], i) => [c, r, r * 0.96, B.tip + i] as [V2, number, number, number])]
@@ -68,14 +76,13 @@ export function playerShape(who: Who, paper: PlayerPaper): { flesh: Flesh; cape:
     rings('leg', ([[0.57, 0.074, 0.07, B.thigh[s]], [0.5, 0.076, 0.07, B.thigh[s]], [0.42, 0.068, 0.064, B.thigh[s]], [0.355, 0.06, 0.058, B.thigh[s]], [KNEE, 0.06, 0.057, B.knee[s]], [0.265, 0.056, 0.054, B.shin[s]], [0.2, 0.058, 0.056, B.shin[s]], [0.165, 0.05, 0.05, B.shin[s]]] as [number, number, number, number][]).map(([y, x, w, bone]) => ({ at: [0, y, z], x, z: w, bone })), 10, { thing: T.legs[s]! + 0.5, line: LINE.full, round: 0.06, ink: INK.wing })
     rings('boot', ([[0.205, 0.05, 0.05, B.shin[s]], [0.215, 0.068, 0.066, B.shin[s]], [0.17, 0.07, 0.067, B.shin[s]], [0.13, 0.062, 0.06, B.shin[s]], [0.085, 0.06, 0.058, B.foot[s]]] as [number, number, number, number][]).map(([y, x, w, bone]) => ({ at: [-0.004, y, z], x, z: w, bone })), 10, { thing: T.legs[s]! + 0.5, line: LINE.full, round: 0.06, ink: INK.small })
     f.sheet(([[-0.088, 0.03, 0.05, 0.02], [-0.08, 0.052, 0.09, 0.004], [-0.03, 0.06, 0.128, 0], [0.03, 0.061, 0.13, 0], [0.085, 0.067, 0.108, 0], [0.13, 0.068, 0.094, 0.003], [0.165, 0.056, 0.078, 0.01], [0.18, 0.025, 0.055, 0.022]] as [number, number, number, number][]).map(([x, w, h, low]) => Array.from({ length: 11 }, (_, k) => { const a = (k / 10) * tau, c = Math.cos(a), sn = Math.sin(a), y = (h + low) / 2 + ((h - low) / 2) * (c < 0 ? -(Math.abs(c) ** 0.5) : c); return { at: [x, y, z + sn * w * (c < 0 ? 1.04 : 1) + side * 0.006] as V3, paper: paper('boot', x, y), mark: { bone: B.foot[s], thing: T.legs[s]! + 0.5, line: LINE.full, round: 0.06, ink: INK.small } } })), { back: true })
-    // ---- an arm: a sleeve with a wide cuff, and a hand with a thumb
+    // ---- an arm: a sleeve with a wide cuff
     const zs = SHOULDER[1] * side
     rings('sleeve', ([[0.835, 0.03, 0.03, B.upper[s]], [0.805, 0.055, 0.052, B.upper[s]], [0.745, 0.054, 0.052, B.upper[s]], [0.69, 0.05, 0.048, B.upper[s]], [ELBOW, 0.05, 0.048, B.elbow[s]], [0.61, 0.05, 0.049, B.fore[s]], [0.555, 0.06, 0.058, B.fore[s]], [0.515, 0.064, 0.062, B.fore[s]], [0.518, 0.04, 0.04, B.fore[s]]] as [number, number, number, number][]).map(([y, x, w, bone]) => ({ at: [0, y, zs], x, z: w, bone })), 10, { thing: T.arms[s]!, line: LINE.full, round: 0.05, ink: INK.small })
-    rings('hand', ([[0.535, 0.028, 0.026], [0.5, 0.038, 0.032], [0.465, 0.05, 0.04], [0.43, 0.05, 0.041], [0.4, 0.04, 0.034], [0.385, 0.015, 0.013]] as [number, number, number][]).map(([y, x, w]) => ({ at: [0, y, zs], x, z: w, bone: B.hand[s] })), 9, { thing: T.arms[s]! + 0.5, line: LINE.soft, round: 0.045, ink: INK.never })
-    f.sheet([[0.03, 0.478, 0.018], [0.062, 0.452, 0.02], [0.074, 0.42, 0.017], [0.072, 0.402, 0.005]].map(([x, y, r]) => Array.from({ length: 7 }, (_, k) => { const a = (k / 6) * tau; return { at: [x! + Math.cos(a) * r! * 0.8, y! + Math.cos(a) * r! * 0.3, zs + Math.sin(a) * r! - side * 0.012] as V3, paper: paper('hand', 0.5 + a * 0.05, 0.47), mark: { bone: B.hand[s], thing: T.arms[s]! + 0.5, line: LINE.thin, round: 0.03, ink: INK.never } } })), { back: true })
   }
+  const hands = HANDS.map((h, i) => hand(f, h, B.hand[i]!, T.arms[i]! + 0.5, handPaper))
   // ---- the pole stands upright here, the fist is at 0
-  rings('pole', [POLE[0], POLE[0] + 0.03, -0.2, 0.2, 0.6, 0.86, 0.862, 0.95, POLE[1]].map((y, i, l) => ({ at: [0, y, 0], x: i === 0 ? 0.01 : i < 6 ? 0.0205 : i === l.length - 1 ? 0.008 : 0.027, z: i === 0 ? 0.01 : i < 6 ? 0.0205 : i === l.length - 1 ? 0.008 : 0.027, bone: B.pole })), 7, { thing: T.pole, line: LINE.full, round: 0.02, ink: INK.small })
+  rings('pole', ([[POLE[0], 0.012], [POLE[0] + 0.012, 0.0265], [POLE[0] + 0.045, 0.027], [POLE[0] + 0.05, THICK], [0, THICK], [0.2, THICK], [BEND, THICK], [0.56, 0.021], [0.7, 0.0205], [0.84, 0.02], [0.842, 0.027], [0.93, 0.027], [POLE[1], 0.008]] as V2[]).map(([y, r]) => ({ at: [bow(y), y, 0], x: r, z: r, bone: y < BEND ? B.pole : B.rod })), 7, { thing: T.pole, line: LINE.full, round: 0.02, ink: INK.small })
 
   // ---- the lantern, hung up at 0 and looking at us (z): a ring, a roof like a small house's, a belly of glass in which Glim lives, a foot. Hammered iron, nothing quite straight
   const iron = { thing: T.lamp, line: LINE.full, round: 0.1, ink: INK.small }, lamp = (list: V3[], n: number, part: 'iron' | 'glass', mark: Omit<Mark, 'bone'>): void => { f.sheet(list.map(([y, r, lean]) => Array.from({ length: n + 1 }, (_, k) => { const a = (k / n) * tau - Math.PI, c = Math.cos(a), sn = Math.sin(a); return { at: [sn * r + lean * 0.4, y + lean * sn, c * r] as V3, paper: paper(part, a, y), mark: { ...mark, bone: B.lamp } } })), { back: true }) }
@@ -90,5 +97,5 @@ export function playerShape(who: Who, paper: PlayerPaper): { flesh: Flesh; cape:
   const lengths = rows.map((_, j) => (j ? Math.hypot(rows[j]![0] - rows[j - 1]![0], rows[j]![1] - rows[j - 1]![1]) : 0)), down = lengths.map((_, j) => lengths.slice(0, j + 1).reduce((a, b) => a + b, 0))
   const net = (part: 'cape' | 'lining', inwards: number) => cape.map((row, j) => row.map((p, k) => { const l = cape[j]![Math.max(0, k - 1)]!, r = cape[j]![Math.min(COLUMNS - 1, k + 1)]!, u = cape[Math.max(0, j - 1)]![k]!, d = cape[Math.min(last, j + 1)]![k]!, n = unit(cross([r[0] - l[0], r[1] - l[1], r[2] - l[2]], [d[0] - u[0], d[1] - u[1], d[2] - u[2]])), out = n[0] * p[0] + n[2] * p[2] < 0 ? -1 : 1; return { at: add(p, n, -inwards * out), paper: paper(part, ((k / (COLUMNS - 1)) * 2 - 1), down[j]!), mark: { bone: B.cape + j * COLUMNS + k, thing: T.cape + (inwards ? 0.25 : 0), line: LINE.full, round: 0.14, ink: INK.wing } } }))
   f.sheet(net('cape', 0), { back: true }); f.sheet(net('lining', 0.012))
-  return { flesh: f, cape }
+  return { flesh: f, cape, hands }
 }

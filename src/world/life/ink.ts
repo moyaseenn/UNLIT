@@ -3,7 +3,7 @@
 import { type Mark } from './flesh'
 
 /** the ways a part of an animal can be black */
-export const INK = { body: 0, head: 1, wing: 2, small: 3, /** it shines by itself */ shines: 8, never: 9 }
+export const INK = { body: 0, head: 1, wing: 2, small: 3, /** it shines by itself */ shines: 8, never: 9, /** never black, and the light ends softly on it */ face: 10 }
 /** how fat the line round a thing is, as the pen counts it (WEIGHT in render/paint/ink.ts): full against the sky, thin where a thing lies on the body it belongs to */
 export const LINE: Record<'none' | 'hair' | 'thin' | 'soft' | 'full' | 'fat', Mark['line']> = { none: 0, hair: 1, thin: 2, soft: 3, full: 4, fat: 5 }
 

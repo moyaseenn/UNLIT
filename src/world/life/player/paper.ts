@@ -3,6 +3,7 @@
 import { Vector4 } from 'three'
 import type { V2 } from '../flesh'
 import { onSheet, type Place } from '../paper'
+import type { HandPaper } from '../hand'
 import type { Part, PlayerPaper } from './shape'
 
 export const WIDE = 1280, HIGH = 880
@@ -32,3 +33,5 @@ export const unrolled = (part: Part) => (a: number, up: number): V2 => { const t
 const again = (p: Place): [Vector4, Vector4] => { const w = p.size[0] * p.k, h = p.size[1] * p.k; return [new Vector4((p.at[0] + 2) / WIDE, (p.at[1] + 2) / HIGH, (p.at[0] + w - 2) / WIDE, (p.at[1] + h - 2) / HIGH), new Vector4((p.at[0] + 2) / WIDE, (p.at[1] + 2) / HIGH, (w - 4) / WIDE, (h - 4) / HIGH)] }
 /** place 0 of the body: the face, one drawing for each of LOOKS. place 1: the glass of the lantern, Glim four times. The ones on the body are the first */
 export const AGAIN: [Vector4, Vector4][] = [again(PLACE.face), again(PLACE.glass)]
+/** the hands: the palm in the upper half of their place, below it the three fingers and the thumb, each unrolled with the back of the hand in the middle */
+export const handPaper: HandPaper = (part, a, along) => { const [x, y] = PLACE.hand.at, half = (a + 1) / 2; return part === 'palm' ? [(x + 2 + half * 146) / WIDE, (y + 2 + along * 42) / HIGH] : [(x + 2 + part * 37 + half * 34) / WIDE, (y + 48 + along * 40) / HIGH] }
