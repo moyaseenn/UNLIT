@@ -15,6 +15,7 @@ import { FLOATS, PAINT_SEA_FRAG, PAINT_SEA_VERT } from './paint/sea'
 import { paintsTexture } from './paint/colours'
 import { Passers } from './paint/passers'
 import { table } from './paint/names'
+import { writingPaint } from './paint/writing'
 import { dress, Warm, type Way } from './warm'
 import type { Meter } from './pace'
 import type { OwnSheets } from './paint/load'
@@ -98,7 +99,7 @@ export class Ink {
   set painted(on: boolean) { if (on === this.paintedNow) return; this.paintedNow = on; this.halo.uniforms.uPainted!.value = on ? 1 : 0; this.castInto() }
   /** Asks for the shaders of the first picture. The earlier the better: they're built beside everything that still has to be fetched. */
   early(scene: Object3D, painted: boolean): void {
-    if (painted) { for (const o of [{}, { mark: true }, { mark: true, words: true }]) this.forget(this.paintMaterial(o)); this.warm.know(this.paintSea) }
+    if (painted) { for (const o of [{}, { mark: true }, { mark: true, words: true }]) this.forget(this.paintMaterial(o)); for (const paper of [false, true]) writingPaint(this, paper); this.warm.know(this.paintSea) } // (the words of the first sign are there when it comes down)
     this.warm.know(painted ? this.paintInk : this.inkMat, { follows: true, flat: true }); for (const m of [this.finalMat, this.shadowMat]) this.warm.know(m, { flat: true })
     this.look(scene, painted ? this.sea : null); this.warm.early()
   }
@@ -131,7 +132,7 @@ export class Ink {
 
     this.shared = {
       ...this.passers.uniforms,
-      uZone: { value: this.zones }, uSpan: { value: this.spans }, uLamp: { value: this.lamps }, uLampS: { value: this.only }, uLampN: { value: 0 }, uLantern: { value: new Vector4(0, -999, 0, 0.01) }, /* the second player's: place and reach, filled in by whoever knows where she is */ uOther: { value: new Vector4(0, -999, 0, 0.01) },
+      uZone: { value: this.zones }, uSpan: { value: this.spans }, uLamp: { value: this.lamps }, uLampS: { value: this.only }, uLampN: { value: 0 }, uLantern: { value: new Vector4(0, -999, 0, 0.01) }, /* the second player's: place and reach, filled in by whoever knows where she is */ uOther: { value: new Vector4(0, -999, 0, 0.01) }, /* where the borders of those two have their middle (life/flame-ring.ts) */ uRing: { value: [new Vector3(0, -999, 0), new Vector3(0, -999, 0)] },
       tPal: { value: this.pal }, tNoise: { value: this.noise }, tGlyph: { value: this.glyphs.tex }, tShadow: { value: this.rtShadow.depthTexture }, tShFar: { value: this.rtShadow.texture },
       uShWin: { value: new Vector4(0, 1 / 80, -14, 1 / 30) }, uShDir: { value: new Vector3(0.8, 1.15, 1) },
       uTime: { value: 0 }, uBoil: { value: 0 }, uFar: { value: 44 }, uHaze: { value: new Vector4(0.365, 0.335, 0.64, 1.7) }, uNear: { value: 1 }, uAfar: { value: 0 }, uSide: { value: 1 }, uRound: { value: 135 }, /* metres from the island's middle to its street, for the wind (src/physics/wind.ts) */
@@ -208,8 +209,8 @@ export class Ink {
     const own = (key * 0.6180339) % 1, t = time / (2.6 + 1.2 * own) + own * 7, n = Math.floor(t), f = Math.min(1, (t - n) * 3.2), h = (k: number) => { const x = Math.sin(k * 127.1 + own * 311.7) * 43758.5453; return x - Math.floor(x) - 0.5 }
     return 1 + 0.055 * (h(n - 1) + (h(n) - h(n - 1)) * f * f * (3 - 2 * f))
   }
-  /** The light we carry. Its border is brushed after a noise that stands still in the world, so it moves along with us and never jumps from one picture to the next. */
-  carry(x: number, y: number, z: number, reach: number) { (this.shared.uLantern!.value as Vector4).set(x, y, z, reach) }
+  /** The light we carry (0), or the other lamplighter's (1): where it burns, how far it reaches, and the middle of its border. That border is brushed after a noise that stands still in the world, so it moves along with us and never jumps from one picture to the next. */
+  carry(at: Vector3, reach: number, middle: Vector3, who: 0 | 1 = 0) { (this.shared[who ? 'uOther' : 'uLantern']!.value as Vector4).set(at.x, at.y, at.z, reach); (this.shared.uRing!.value as Vector3[])[who]!.copy(middle) }
 
   /** Which way the street runs where we are (level, a unit long). The town's one light comes from the upper left of it, a little flatter for the painted world: its shadows are short and calm. */
   face(tx: number, tz: number) {

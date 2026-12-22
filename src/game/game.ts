@@ -137,14 +137,14 @@ export class Game {
   async start(): Promise<void> {
     const at = params.get('at'); this.world.ink.early(this.world.scene, !params.has('plain')) // asks for the shaders of the first picture right away, they get built while everything else is on its way
     this.titling = at === null && !params.has('go') // the first picture is always the quay, wherever somebody stopped (front.ts)
-    const read = openKeeper().then(keeper => { this.keeper = keeper; if (at === null || params.has('save')) this.book = new Kept(keeper); return this.first(at) }) // as soon as the book is open we know which houses are needed, and they get built while paint and letters are on their way
+    const read = openKeeper().then(keeper => { this.keeper = keeper; if (at === null || params.has('save')) this.book = new Kept(keeper); const houses = this.first(at); setTimeout(() => sound.prepare()); return houses }) // as soon as the book is open we know which houses are needed, and they get built while paint and letters are on their way
     await Promise.all([read, Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')])
     if (at === null || params.has('save')) { this.listen(this.keeper!); await this.postcards.open() }
-    const was = this.stopped()
+    performance.mark('unlit: houses, paint and letters are there'); const was = this.stopped()
     if (at !== null) this.skipTo(at)
     else if (was && (!this.titling || was.island === 'saltwick')) this.sail(was.island, was.lot, was.x, was.y)
     else { this.sail('saltwick'); this.world.put(this.world.lot(0).s - 4.4) }
-    if (params.has('film')) Object.assign(window, { tick: (dt: number) => this.step(dt) }); else void this.run()
+    performance.mark('unlit: the street stands'); if (params.has('film')) Object.assign(window, { tick: (dt: number) => this.step(dt) }); else void this.run()
     void import('../engine/python').then(m => m.python.warm())
     if (at === null) {
       const known = this.book.seen('opening')
@@ -287,7 +287,6 @@ export class Game {
     await null // whoever is called right after this still hangs up what the first picture shows
     const w = this.world, { ink } = w, page = document.body.style; page.visibility = 'hidden'
     ink.look(w.scene); await ink.warm.first() // every shader it needs, without stopping the page (render/warm.ts)
-    sound.prepare()
     let last = performance.now(), turn = 0, work = 0, fine = this.pace.rung, since = 0
     const loop = (now: number): void => {
       requestAnimationFrame(loop)
@@ -297,7 +296,7 @@ export class Game {
       if (!this.looks) this.pace.tick({ dt: gap, work, card: ink.meter?.read() ?? null, ground, still, early: this.titling, odd: this.odd })
       this.odd = false; const from = performance.now(); this.step(dt); work = performance.now() - from
       since = fine === this.pace.rung ? since + dt : 0; fine = this.pace.rung; if (since > 20 && since < 21) { since = 21; this.keepFine() }
-      if (page.visibility) page.visibility = ''
+      if (page.visibility) { page.visibility = ''; performance.mark('unlit: the first picture') }
     }
     requestAnimationFrame(loop)
   }
