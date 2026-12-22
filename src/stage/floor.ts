@@ -394,8 +394,7 @@ export class Floor extends Desk {
       stage.order(null)
       stage.wire.clear()
       stage.nights.set(0)
-      const lamp = host.lamp()
-      void stage.flame.go(lamp.x, lamp.y, 420).then(() => stage.flame.show(false))
+      stage.flame.show(false)
       await this.s.home()
     }
     stage.listening = true

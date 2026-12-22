@@ -224,10 +224,7 @@ export class Scene {
   // One voice at a time: whoever starts to talk, everybody else stops.
 
   /** Where Glim's words come from. */
-  private mouth = (): Spot => {
-    const f = this.stage.flame
-    return { x: f.x, y: f.y - f.size * 0.5 }
-  }
+  private mouth = (): Spot => this.stage.flame.mouth()
 
   /** Under the sign and the small letters: the one place that never covers any of it. */
   below(): Spot {
@@ -255,6 +252,7 @@ export class Scene {
   /** Glim talks: under the sign, or where there's room. `leave`: so many pixels stay free under its words. */
   glim(text: string, leave = 0): void {
     const { stage } = this, { u, w, front, under, keys } = stage.plan, size = stage.flame.size, low = this.below(), edge = u * 1.2, end = keys.y0 - u * 0.8
+    if (!stage.glim.up || this.saying?.text !== text) stage.flame.talk(text)
     this.saying = { text, leave }
     stage.owner.hide()
     stage.glim.show(text, this.mouth, {
@@ -310,15 +308,14 @@ export class Scene {
     await this.until(this.host.home!())
   }
 
-  /** The flame leaves the lamp and comes to the code. */
+  /** The flame jumps out of the lantern and on to the code. */
   async arrive(line = 1): Promise<void> {
     const { flame } = this.stage
-    const lamp = this.host.lamp()
-    if (flame.shown < 0.05) flame.at(lamp.x, lamp.y)
-    flame.show(true)
     flame.small = false
+    flame.mood = 'calm'
+    flame.speed = 1 // a key that sent the owner's words away isn't meant for this
     const h = this.stage.home(line)
-    await flame.go(h.x, h.y, 520)
+    await flame.out(h.x, h.y)
     this.here()
   }
 

@@ -62,6 +62,8 @@ export class Player {
   readonly light = new Vector3()
   /** the lantern in the world, as a bone (flesh.ts): its ring is at 0, y goes up from the glass to the ring */
   lamp: Bone = shift([0, 1, 0])
+  /** which of its four glasses the lantern shows: 0 the flame is in, 1 and 2 on its way, 3 dark. The flame itself is alive (../flame-glim.ts) and stands in it by itself */
+  pane = 0
   /** 0..1: the lantern swings past in front of the body right now */
   sweep = 0
   /** where in a whole cycle of two steps the legs are: at 0 the right heel comes down, at .5 the left one */
@@ -188,7 +190,7 @@ export class Player {
     // ---- the face
     const mood: Mood = this.scared > 0.5 ? 'scared' : this.up > 0.6 ? 'busy' : air && o.vy > 1 && this.airTime > 0.05 ? 'glad' : 'calm'
     show(this.body, faceAt(t, { mood, aside: (glance - this.look) / -14, seed: match ? 1 : 2 })) // the eyes are there first, the head comes after them
-    const g = t - moment(t, 4.7, 67).from; this.body.pick(3, g > 0 && g < 0.12 ? 3 : Math.floor(t * 8.5 + Math.sin(t * 3.1)) % 3)
+    this.body.pick(3, this.pane)
     l.v = o.v; l.vy = o.vy; l.air = air; l.x = this.group.position.x; l.y = this.group.position.y
   }
   /** Works out its light. After the lamps of this picture are known. */

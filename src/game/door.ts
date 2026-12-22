@@ -73,10 +73,9 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   }
   // whoever is speaking moves their mouth and looks at you
   const talk = g.each(() => {
-    const up = stage.owner.up, f = stage.flame
+    const up = stage.owner.up
     // you look at whoever speaks to you (the owner always stands on your left), at the sign when it's your turn, and at the answer when it's there
     w.body.face = home ? side : up && stage.listening ? -1 : 1
-    w.flame = f.out ? w.before(f.x, f.y, 3.45) : null
     owner.voice = up ? 0.5 + 0.5 * Math.sin(g.clock * 19) * Math.sin(g.clock * 7.3) : 0
     if (up) owner.pose = 'talk'; else if (owner.pose === 'talk') owner.pose = 'idle'
   })
@@ -88,7 +87,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   addEventListener('mousedown', hold, true)
   let how: Outcome = 'left'
   try { how = await new Floor(stage, host, spec).play() } finally {
-    talk(); owner.voice = 0; w.flame = null; w.raise = 0; stage.el.classList.add('away'); stage.onPlan = undefined; w.haul(true); down(); removeEventListener('mousedown', hold, true)
+    talk(); owner.voice = 0; w.raise = 0; stage.el.classList.add('away'); stage.onPlan = undefined; w.haul(true); down(); removeEventListener('mousedown', hold, true)
     w.quiet(-1); g.input.let(); g.input.free = true; g.busy = false
   }
   if (back) {

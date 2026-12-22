@@ -20,6 +20,7 @@ import { Crumbs } from './crumbs'
 import { flamePiece, Flock, shade } from './figures'
 import { Player } from './life/player/player'
 import { BREEZE, gust } from '../physics/wind'
+import { Glim, wickOf, type Lamp } from './life/flame-glim'
 import { frontOf } from './fronts'
 import { TowerAnimals } from './life/tower'
 import { Gulls } from './birds'
@@ -44,6 +45,7 @@ export interface Pose { eye: Vector3; look: Vector3; fov: number }
 const pose = (): Pose => ({ eye: new Vector3(), look: new Vector3(), fov: 35 })
 const copy = (a: Pose, b: Pose): void => { a.eye.copy(b.eye); a.look.copy(b.look); a.fov = b.fov }
 const ease = (t: number): number => t * t * (3 - 2 * t)
+const BOARD = new Vector3()
 /** How far a lamp reaches while it comes on. A real one glows first and then gets bright, all within a quarter of a second, and how bright it is goes with the square of how far it reaches */
 const comesOn = (t: number): number => Math.sqrt(ease(Math.min(1, t)))
 
@@ -175,6 +177,9 @@ export class World {
   private spot: Mesh
   private kidMat: RawShaderMaterial
   private lampHalo: ReturnType<typeof haloMesh>
+  /** the flame in our lantern, or out on the code */
+  readonly glim: Glim
+  private lamp: Lamp = { wick: new Vector3(), up: new Vector3(0, 1, 0) }
   private flock: Flock
   private lampMoths = [0, 1, 2].map(i => ({ home: new Vector3(), R: 0.55 + i * 0.22, seed: 0.2 + i * 0.31, size: 0.24, speed: 1.5 - i * 0.2 }))
   private glows: Glow[] = []
@@ -213,6 +218,7 @@ export class World {
     this.kidMat = ink.worldMaterial(true)
     this.folkMat = ink.worldMaterial(true, this.bones.tex)
     this.kid = new Player(ink, 'match'); this.scene.add(this.kid.group)
+    this.glim = new Glim(ink); this.scene.add(this.glim.group)
     this.spot = shade(this.kidMat, 0.34); this.scene.add(this.spot)
     const h: Halo = { p: [0, 0, 0], zone: 99, size: 1.12, power: 1.15, tint: 0 }
     this.lampHalo = haloMesh([h], ink.halo); this.lampHalo.renderOrder = 5; this.scene.add(this.lampHalo)
@@ -429,11 +435,6 @@ export class World {
     this.sign.group.visible = !!this.easel && h.now < GONE
     if (this.easel) { this.sign.place(this.easel, dt); this.says?.hang(this.sign.peg) }
   }
-  /** The point so many metres in front of the camera that lies under this spot of the page. */
-  before(x: number, y: number, metres: number): V3 {
-    const c = this.camera, way = P1.set((x / this.ink.width) * 2 - 1, 1 - (y / this.ink.height) * 2, 0.5).unproject(c).sub(c.position), far = metres / way.dot(c.getWorldDirection(P0))
-    return [c.position.x + way.x * far, c.position.y + way.y * far, c.position.z + way.z * far]
-  }
   project(p: V3): { x: number; y: number } {
     const v = P0.set(...p).project(this.camera)
     return { x: (v.x * 0.5 + 0.5) * this.ink.width, y: (0.5 - v.y * 0.5) * this.ink.height }
@@ -459,7 +460,7 @@ export class World {
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
     this.kidMat.uniforms.uDynZone!.value = i
-    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0), yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4 }); body.stride = (k.phase * 2) % 1
+    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0, this.glim.raise), yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4 }); body.stride = (k.phase * 2) % 1
     this.spark(yaw)
     // the spot of shade falls on whatever is under the feet
     let under = strip.ground(b.x)
@@ -467,6 +468,8 @@ export class World {
     this.spot.position.set(k.group.position.x, under, k.group.position.z); this.spot.rotation.y = yaw; this.spot.scale.setScalar(Math.max(0.35, 1 - (b.y - under) * 0.16))
 
     this.aim(dt); this.rigging(dt)
+    // the flame sits in the lantern or is out on the code: from here on `light` is where it is
+    this.glim.update(dt, { camera: this.camera, lamp: wickOf(k.lamp, this.lamp), board: this.easel && BOARD.set(...this.easel.at), wide: ink.width, high: ink.height, goes: Math.sign(body.vx) * Math.min(1, Math.abs(body.vx) / 3) }); k.light.copy(this.glim.light); k.pane = this.glim.pane
     this.lights()
     this.show(dt)
     this.crowd(dt)
@@ -495,9 +498,9 @@ export class World {
     const md = turn - (m.az * Math.PI) / 180
     ink.sea.uniforms.uMoonDir!.value.set(-Math.sin(md), -Math.cos(md)); ink.sea.uniforms.uFwd!.value.set(-Math.sin(turn), -Math.cos(turn))
     const flick = 1 + 0.018 * Math.sin(this.clock * 9) + 0.012 * Math.sin(this.clock * 14.3)
-    if (this.paint) { this.glimmer(dt); ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1 * flick)
+    if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1 * this.glim.bright); ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1 * flick)
     k.lit({ zone: i, camera: cam, s: b.x, z: this.lane, ground: under })
-    const c = this.lampHalo.geometry.getAttribute('aC'); P1.copy(k.light).sub(cam.position); P1.setLength(Math.max(0.75, P0.copy(k.group.position).sub(cam.position).length() - P1.length() + 0.6)).add(k.light); for (let q = 0; q < 4; q++) c.setXYZW(q, P1.x, P1.y, P1.z, 99); c.needsUpdate = true // the glow hangs behind the lantern and behind us, so it never lies over a face
+    const c = this.lampHalo.geometry.getAttribute('aC'), wide = this.lampHalo.geometry.getAttribute('aH'); P1.copy(k.light).sub(cam.position); P1.setLength(Math.max(0.75, P0.copy(k.group.position).sub(cam.position).length() - P1.length() + 0.6)).add(k.light); for (let q = 0; q < 4; q++) { c.setXYZW(q, P1.x, P1.y, P1.z, 99); wide.setXY(q, ...this.glim.halo) } c.needsUpdate = wide.needsUpdate = true // the glow hangs behind the lantern and behind us, so it never lies over a face
     ink.face(RIGHT.x, RIGHT.z); if (this.drawn++ % this.every === 0) ink.render(this.scene, cam, this.town, this.walk.s, this.clock)
     return this.motions
   }
@@ -578,21 +581,12 @@ export class World {
     const left = (b.x0 + b.x1) / 2 < x, turn = shown ? (left ? -0.95 : 0.95) : here ? (o.pose === 'talk' ? 0.62 : 0.4) : 0.3 * flip, yaw = yawAt(l.s) + turn
     this.stand(o, l, x, y, z); o.yaw += Math.atan2(Math.sin(yaw - o.yaw), Math.cos(yaw - o.yaw)) * Math.min(1, dt * 7)
     if (o.pose !== 'talk') o.pose = level === 5 ? (near ? 'wave' : 'work') : near ? (this.shot.k === 'stage' ? 'point' : 'beckon') : 'cold'
-    o.look = shown ? SHOWN.set(...this.out(l, (b.x0 + b.x1) / 2, (b.from.y + b.to.y) / 2, 1)) : near ? (this.flame ? FLAME.set(...this.flame) : this.kid.light) : null
-  }
-  /** Where Glim is while the lantern is empty: on the sign with the code, in the world. Its light is there then. */
-  flame: V3 | null = null
-  private outside = 0
-  private glimmer(dt: number): void {
-    if (this.flame) { FLAME.set(...this.flame); if (this.outside === 0) GLOW.copy(FLAME); GLOW.lerp(FLAME, Math.min(1, dt * 12)) }
-    this.outside = Math.max(0, Math.min(1, this.outside + (this.flame ? dt : -dt) / 0.3))
-    const k = this.kid.light, t = ease(this.outside), reach = 4.1 + 3 * t
-    this.ink.carry(k.x + (GLOW.x - k.x) * t, k.y + (GLOW.y - k.y) * t, k.z + (GLOW.z - k.z) * t, reach)
+    o.look = shown ? SHOWN.set(...this.out(l, (b.x0 + b.x1) / 2, (b.from.y + b.to.y) / 2, 1)) : near ? this.kid.light : null
   }
   /** Moths circle the lantern. While somebody reads they stay behind her, close to the wall, or they'd fly right through the code. */
   private around(dt: number): void {
-    const s = this.shot, k = this.kid.light
-    if (s.k === 'stage' && !s.lens) { const [x, y] = spots(s.climb, this.island.lots[s.lot]!.flip).you; P1.set(...this.out(this.lot(s.lot), x - 0.95, y + 2.05, 0.3)) } else P1.copy(k)
+    const s = this.shot
+    if (s.k === 'stage' && !s.lens) { const [x, y] = spots(s.climb, this.island.lots[s.lot]!.flip).you; P1.set(...this.out(this.lot(s.lot), x - 0.95, y + 2.05, 0.3)) } else P1.copy(this.glim.moths)
     for (const m of this.lampMoths) if (m.home.distanceToSquared(P1) > 400) m.home.copy(P1); else m.home.lerp(P1, s.k === 'stage' ? Math.min(1, dt * 2.5) : 1)
   }
   /** People on the pier: they do what they do, look up when you come by, and huddle when it goes dark. */
@@ -650,4 +644,4 @@ export class World {
 const BEHIND = 1.25
 const RAY = new Raycaster(), GONE = 2.4
 const P0 = new Vector3(), P1 = new Vector3(), RIGHT = new Vector3(), OUT = new Vector3(), UP = new Vector3(0, 1, 0), HEAD = new Vector3()
-const LEFT = new Vector3(), TOP = new Vector3(), BACK = new Vector3(), FEET = new Vector3(), SHOWN = new Vector3(), FLAME = new Vector3(), GLOW = new Vector3()
+const LEFT = new Vector3(), TOP = new Vector3(), BACK = new Vector3(), FEET = new Vector3(), SHOWN = new Vector3()
