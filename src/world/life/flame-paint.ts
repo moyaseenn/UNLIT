@@ -6,7 +6,7 @@ import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Mes
 import type { Ink } from '../../render/ink'
 
 /** The body is a chain of this many strokes. This many licks of three strokes each come out of it or have torn off, a few more burn in front of its belly, and an arm has five */
-export const SPINE = 9, LICKS = 11, FRONTS = 3, ARM = 5, FRONT_AT = SPINE + LICKS * 3, ARMS_AT = FRONT_AT + FRONTS * 3, STROKES = ARMS_AT + ARM * 2
+export const SPINE = 9, LICKS = 13, FRONTS = 3, ARM = 5, FRONT_AT = SPINE + LICKS * 3, ARMS_AT = FRONT_AT + FRONTS * 3, STROKES = ARMS_AT + ARM * 2
 
 const VERT = /* glsl */ `precision highp float;
 in vec3 position; uniform mat4 viewMatrix, projectionMatrix; uniform vec3 uFoot, uRight, uUp; uniform vec4 uBox; uniform float uNear; out vec2 vP; out float vDeep;
@@ -38,14 +38,21 @@ float tips(float x, float wide, float t, float n) { float u = x / wide + n * 7.3
 void main() {
   float S = uBody.x, R = uBody.y, tall = uMore.y; px = max(vDeep * 2. * uTanY / uResY, 1e-5); vec2 p = vP; float close = clamp(S / px / 80., .2, 1.);
   // ---- the shape, and three more inside it, each of them thinner than the one round it. Less than 0 is inside. A tongue only melts into the body where it comes out of it, so there is night between the tongues
-  float dO = 1e3, dM = 1e3, dY = 1e3, dC = 1e3, way = 0., near = 1e3, no = .03 * S;
-  for (int i = 0; i < ${SPINE}; i++) { vec3 l = stroke(i, p); float r = l.z, s = l.y, d = l.x + r; if (l.x < near) { near = l.x; way = s; } dO = min(dO, l.x); dM = min(dM, d - r * (.90 - .42 * s) + no * s * s * .6); dY = min(dY, d - r * (.80 - .50 * s) + no * s * s); dC = min(dC, d - r * (.60 - .55 * s) + no * s); }
+  float dO = 1e3, dM = 1e3, dY = 1e3, dC = 1e3, way = 0., near = 1e3, no = .03 * S, hand = 0.;
+  for (int i = 0; i < ${SPINE}; i++) { vec3 l = stroke(i, p); float r = l.z, s = l.y, d = l.x + r; if (l.x < near) { near = l.x; way = s; vec2 a = uAB[i].zw - uAB[i].xy, b = p - uAB[i].xy; hand = a.x * b.y - a.y * b.x; } dO = min(dO, l.x); dM = min(dM, d - r * (.90 - .42 * s) + no * s * s * .6); dY = min(dY, d - r * (.80 - .50 * s) + no * s * s); dC = min(dC, d - r * (.60 - .55 * s) + no * s); }
+  // its flanks are never smooth: small barbs climb up along them, each one comes out slowly and is gone at once, as on every flame
+  if (uBits.y > .5) { float u = way * 5.6 - uBody.w * 1.5 + step(0., hand) * .5 + uBody.z * 3., n = floor(u), f = u - n, one = noise(vec2(n * .173 + uBody.z, step(0., hand) * .4 + .3)); float barb = f * smoothstep(1., .74, f) * smoothstep(.30, .62, one) * smoothstep(.04, .16, way) * smoothstep(.92, .55, way); dO -= S * .060 * barb; dM -= S * .032 * barb; }
   for (int j = 0; j < uLicks; j++) {
     float o = 1e3, m = 1e3, y = 1e3, s0 = 0.; for (int q = 0; q < 3; q++) { vec3 l = stroke(${SPINE} + j * 3 + q, p); float d = l.x + l.z; if (l.x < near) { near = l.x; way = l.y; } if (l.x < o) s0 = l.y; o = min(o, l.x); m = min(m, d - l.z * (.74 - .42 * l.y)); y = min(y, d - l.z * (.44 - .40 * l.y)); }
     float k = S * mix(.085, .012, smoothstep(.40, .72, s0)); dO = smin(dO, o, k); dM = smin(dM, m, k * .8); dY = smin(dY, y, k * .6);
   }
-  float dBody = dO, dArm = 1e3, sArm = 0., rArm = 1.; if (uBits.y > .5) for (int i = ${ARMS_AT}; i < ${ARMS_AT + ARM * 2}; i++) { vec3 l = stroke(i, p); if (l.x < dArm) { sArm = l.y; rArm = l.z; } dArm = i == ${ARMS_AT + ARM} ? min(dArm, l.x) : smin(dArm, l.x, S * .022); }
-  float ink = uMore.x * S * .017; dO = min(dO, dArm); if (dO > ink + S * .09) discard;
+  // its arms are two of its flames that it has learned to use: they grow out of it like any other. Only the lower half of one is painted once more over the body, where a hand lies in front of it
+  float dFree = dO, dArm = 1e3, rArm = 1.; if (uBits.y > .5) for (int k = 0; k < 2; k++) {
+    float o = 1e3, m = 1e3, y = 1e3; for (int q = 0; q < ${ARM}; q++) { vec3 l = stroke(${ARMS_AT} + k * ${ARM} + q, p); float d = l.x + l.z; if (l.x < near) { near = l.x; way = .30 + .55 * l.y; } o = min(o, l.x); m = min(m, d - l.z * .62); y = min(y, d - l.z * .20); if (q > 0 && l.x < dArm) { dArm = l.x; rArm = l.z; } }
+    dO = smin(dO, o, S * .05); dM = smin(dM, m, S * .05); dY = smin(dY, y, S * .035);
+  }
+  float dBody = dO;
+  float ink = uMore.x * S * .017; if (dO > ink + S * .09) discard;
 
   // ---- the brush: long strokes that run with the gas, and the hairs in them. They wander up with it, twelve drawings a second
   vec2 q = vec2(p.x * uFlow.y - p.y * uFlow.x, p.x * uFlow.x + p.y * uFlow.y) / S; float t = uBody.w, seed = uBody.z; // q: across it, along it
@@ -63,7 +70,7 @@ void main() {
   float yel = cov(max(dY + S * .008 + fray * .7, (q.y - tall * (.44 + .34 * tips(q.x, .115, t, seed))) * S * .55)) * gld; c = mix(c, mix(LIGHT, GOLD, smoothstep(.12, .20, hair - broad * .3) * .55 * close), yel);
   float pal = cov(max(dC + fray * .5, (q.y - tall * (.17 + .26 * tips(q.x + .3, .098, t * 1.2, seed + .4))) * S * .5)) * yel; c = mix(c, PALE, pal * .92);
   // the foot: a thin cup of blue at its edge, where the gas has only just caught fire
-  float cup = smoothstep(.055, .035, q.y + broad * .24 + hair * .10) * uBits.x; c = mix(c, mix(vec3(.520, .420, .860), vec3(.310, .235, .690), cov(-(dBody + S * .020) + fray * .4)), cup * cov(-(dBody + S * .046) + fray * .6) * .92);
+  float cup = smoothstep(.045, .025, q.y + broad * .30 + hair * .16) * uBits.x; c = mix(c, mix(vec3(.520, .420, .860), vec3(.310, .235, .690), cov(-(dBody + S * .020) + fray * .4)), cup * cov(-(dBody + S * .046) + fray * .6) * .92);
 
   if (uBits.y > .5) {
   // ---- small flames that lick up in front of its belly: they grow out of it, so at their root they have no border
@@ -96,13 +103,13 @@ void main() {
     float top = mix(arc, uMouth.y * .045 * (u * u - .45), min(open * 1.6, 1.)), low = arc - open * .290 * sqrt(max(1. - u * u, 0.)), d = max(max(e.y - top - thick, low - thick - e.y), (abs(e.x) - w) * .9);
     float m = cov((d + wob * .06) * K); c = mix(c, DARK, m); float tongue = (length((e - vec2(0., low + open * .02)) / vec2(w * .62, max(open * .150, .001))) - 1.) * open * .150; c = mix(c, mix(RED, ORANGE, .55), cov(tongue * K) * m * step(.12, open)); }
 
-  // ---- its arms: two of its flames that it has learned to use. Where they come out of it they have no border
-  { float grown = smoothstep(.10, .30, sArm), a = cov(dArm), over = mix(1., grown, step(dBody, 0.)); vec3 f = mix(RED, ORANGE, cov(dArm + S * .008)); f = mix(f, GOLD, cov(dArm + S * .017 + fray * .3)); f = mix(f, LIGHT, cov(dArm + rArm * .58 + fray * .25)); c = mix(c, DEEP, cov(dArm - S * .009) * grown * step(dBody, 0.) * .9); c = mix(c, f, a * over); }
+  // ---- a hand in front of it: with a border of its own, but only well inside the body, so nobody sees where the arm begins
+  { float a = cov(dArm) * smoothstep(-.035, -.060, dFree / S); vec3 f = mix(RED, ORANGE, cov(dArm + S * .008)); f = mix(f, GOLD, cov(dArm + S * .016 + fray * .3)); f = mix(f, LIGHT, cov(dArm + rArm * .55 + fray * .25)); c = mix(c, DEEP, cov(dArm - S * .009) * smoothstep(-.035, -.060, dFree / S) * .85); c = mix(c, f, a); }
   }
   c *= uFlow.w;
 
   // ---- the dark line: a brush that starts sure under its belly, on the side away from where the gas runs, and lifts off long before the tips
-  dO = min(dBody, dArm); vec2 g = vec2(dFdx(dO), dFdy(dO)); g /= max(length(g), 1e-6); float lean = smoothstep(-.45, .75, dot(g, normalize(vec2(-.55, -.83)))), wide = ink * (.35 + .95 * lean) * (1. - smoothstep(.45, .95, way)) * (.72 + .9 * (broad + .5) * .6), A = cov(dO - wide);
+  dO = dBody; vec2 g = vec2(dFdx(dO), dFdy(dO)); g /= max(length(g), 1e-6); float lean = smoothstep(-.45, .75, dot(g, normalize(vec2(-.55, -.83)))), wide = ink * (.35 + .95 * lean) * (1. - smoothstep(.45, .95, way)) * (.72 + .9 * (broad + .5) * .6), A = cov(dO - wide);
   vec3 dark = mix(vec3(.250, .050, .045), vec3(.060, .060, .190), cold); c = mix(dark, c, cov(dO));
 ${edge ? '  if (A >= .5 || A < .01) discard; o0 = vec4(c * A, A); o1 = vec4(0.);' : '  if (A < .5) discard; o0 = vec4(c, 0.); o1 = vec4(.5, .5, 199. / 255., 112. / 255.);'} // (it is its own light: the pen draws no line round it, and none of the lines behind it shine through)
 }`

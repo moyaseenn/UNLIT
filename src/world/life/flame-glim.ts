@@ -2,8 +2,9 @@
 // and the light in the street comes from where the flame is. The page (stage/flame.ts) only says where it should be; how it gets there is a throw like any other: a crouch, a push,
 // a curve under gravity, and it lands with its weight.
 import { Group, Vector3, type PerspectiveCamera } from 'three'
+import { noise } from '../../audio/noise'
 import type { Ink } from '../../render/ink'
-import { Fire } from './flame'
+import { Fire, type Mood } from './flame'
 import { errand } from './flame-errand'
 
 /** The lantern as it hangs right now: where the wick is, and which way is up along its rod. */
@@ -16,6 +17,26 @@ export function wickOf(b: readonly number[], out: Lamp): Lamp { out.up.set(b[1]!
 
 const G = 9.81, CROUCH = 0.46, A = new Vector3(), B = new Vector3(), C = new Vector3(), D = new Vector3()
 const smooth = (t: number): number => t * t * (3 - 2 * t)
+
+/** In its glass a flame looks about: ahead when somebody carries it, and now and then at something. */
+class Glances {
+  private at: [number, number] = [0, 0]; private next = 1
+  now(dt: number, goes = 0): [number, number] { this.next -= dt; if (this.next < 0) { this.next = 1.1 + Math.random() * 2.6; this.at = Math.random() < 0.45 ? [0, 0] : [Math.random() * 1.6 - 0.8, Math.random() * 0.9 - 0.35] } return [this.at[0] * 0.7 + goes * 0.6, this.at[1]] }
+}
+
+/** The flame in somebody else's lantern, the second player's: it lives in there and never comes out. The glass on her sheet is painted empty, so without one of these it is. */
+export class Housed {
+  readonly group: Group
+  /** where her light comes from */
+  readonly light = new Vector3()
+  private fire: Fire; private eyes = new Glances(); private lamp: Lamp = { wick: new Vector3(), up: new Vector3() }
+  constructor(ink: Ink, seed = 0.62) { this.fire = new Fire(ink, seed); this.group = this.fire.group }
+  /** lamp: her lantern as it hangs (Player.lamp). goes: which way she walks, -1 to 1. mood: what it feels, 'proud' when she has lit something */
+  update(dt: number, camera: PerspectiveCamera, lamp: readonly number[], goes = 0, mood: Mood = 'calm'): void {
+    wickOf(lamp, this.lamp); this.fire.update(dt, { camera, at: this.lamp.wick, high: IN, mood, look: this.eyes.now(dt, goes), up: this.lamp.up, behind: GLASS }); this.light.copy(this.fire.light)
+  }
+  dispose(): void { this.fire.dispose() }
+}
 
 export class Glim {
   readonly group = new Group()
@@ -33,12 +54,14 @@ export class Glim {
   bare = 0
   /** the glow in the air round it: how wide (metres) and how strong. On the board it is close to us and hardly any, or it would lie over the wood like fog */
   readonly halo: [number, number] = [2.3, 1.4]
+  /** and where that glow is once it burns on the board */
+  readonly glow = new Vector3()
   /** where the small moths want to be: at the lantern, and over the top of the board while it is out there, never in front of the letters */
   readonly moths = new Vector3()
   private fire: Fire; private ember: Fire
   private is: 'in' | 'crouch' | 'out' | 'there' | 'home' = 'in'
   private t = 0; private long = 1; private lift = 0.5; private from = new Vector3(); private at = new Vector3(); private deep = 0; private high = IN; private wasHigh = IN
-  private glance: [number, number] = [0, 0]; private next = 1; private clock = 0; private flare = 0; private gone = 0
+  private eyes = new Glances(); private clock = 0; private flare = 0; private gone = 0
 
   constructor(ink: Ink) { this.fire = new Fire(ink, 0.37); this.ember = new Fire(ink, 0.71, false); this.group.add(this.fire.group, this.ember.group); this.ember.group.visible = false }
 
@@ -55,7 +78,7 @@ export class Glim {
     let put = false, look = e.look, mood = e.mood
 
     if (this.is === 'in' && e.out) { this.is = 'crouch'; this.t = 0 }
-    if (this.is === 'crouch' && this.t > CROUCH) { this.is = 'out'; this.throws(place(A)); this.fire.kick(1.1) }
+    if (this.is === 'crouch' && this.t > CROUCH) { this.is = 'out'; this.throws(place(A)); this.fire.kick(1.1); noise('flit', { at: this.at }) }
     if ((this.is === 'there' || this.is === 'out') && !e.out) { this.is = 'home'; this.throws(wick); this.fire.kick(0.8) }
     if (this.is === 'crouch' && !e.out) this.is = 'in'
     if (this.is === 'home' && e.out) { this.is = 'out'; this.throws(place(A)) }
@@ -65,26 +88,24 @@ export class Glim {
       this.at.lerpVectors(this.from, to, u); this.at.y += 4 * this.lift * u * (1 - u);
       // it never flies through the board: on its way out it is in front of it early, on its way home it stays there until it's past the edge
       if (o.board) { const own = this.is === 'out' ? 1 - (1 - u) ** 2.4 : u ** 2.4, a = deepOf(this.from), b = deepOf(to), now = deepOf(this.at), k = (a + (b - a) * own) / now; this.at.sub(cam.position).multiplyScalar(k).add(cam.position) } this.high = this.wasHigh + ((this.is === 'out' ? goal : IN) - this.wasHigh) * smooth(u)
-      if (u >= 1) { this.fire.kick(this.is === 'out' ? -0.9 : -0.6); if (this.is === 'home') { this.flare = 1; this.is = 'in' } else this.is = 'there' }
+      if (u >= 1) { this.fire.kick(this.is === 'out' ? -0.9 : -0.6); noise(this.is === 'home' ? 'home' : 'alight', { at: this.at }); if (this.is === 'home') { this.flare = 1; this.is = 'in' } else this.is = 'there' }
     } else if (this.is === 'there') { if (e.put) put = true; place(this.at); this.high += (goal - this.high) * Math.min(1, dt * 9) }
     if (this.is === 'in' || this.is === 'crouch') {
       this.at.copy(wick); this.high += (IN - this.high) * Math.min(1, dt * 12)
-      // in its glass it looks about: ahead when she walks, and now and then at something
-      this.next -= dt; if (this.next < 0) { this.next = 1.1 + Math.random() * 2.6; this.glance = Math.random() < 0.45 ? [0, 0] : [Math.random() * 1.6 - 0.8, Math.random() * 0.9 - 0.35] }
-      look = this.is === 'crouch' ? this.towards(place(A), cam) : [this.glance[0] * 0.7 + (o.goes ?? 0) * 0.6, this.glance[1]]
+      look = this.is === 'crouch' ? this.towards(place(A), cam) : this.eyes.now(dt, o.goes)
       if (this.is === 'in') mood = this.flare > 0 ? 'proud' : 'calm'
     }
-    e.put = false; e.there = this.is === 'there'; if (e.kick) { this.fire.kick(e.kick); e.kick = 0 }
+    e.put = false; e.there = this.is === 'there'; e.home = this.is === 'in'; if (e.kick) { this.fire.kick(e.kick); e.kick = 0 }
     if (this.is === 'crouch') { mood = 'calm'; if (this.t > CROUCH - 0.2 && this.t - dt <= CROUCH - 0.2) this.fire.kick(-1) } else if (this.is === 'out' || this.is === 'home') look = this.towards(this.is === 'out' ? place(A) : wick, cam)
 
     const inside = this.is === 'in' || this.is === 'crouch', wants = this.is === 'crouch' || this.is === 'out' || this.is === 'home' ? 1 : 0
-    const away = this.is === 'there' ? 1 : this.is === 'out' ? Math.min(1, this.t / this.long) : this.is === 'home' ? 1 - Math.min(1, this.t / this.long) : 0, near = away * (o.board ? 1 : 0.35); this.gone += (away - this.gone) * Math.min(1, dt * 14); this.bare = this.gone * (o.board ? 1 : 0.4); this.halo[0] = 2.3 - 1.55 * near; this.halo[1] = 1.4 - 0.95 * near
+    const away = this.is === 'there' ? 1 : this.is === 'out' ? Math.min(1, this.t / this.long) : this.is === 'home' ? 1 - Math.min(1, this.t / this.long) : 0, near = away * (o.board ? 1 : 0.35); this.gone += (away - this.gone) * Math.min(1, dt * 14); this.bare = this.gone * (o.board ? 1 : 0.4); this.halo[0] = 2.3 - 1.15 * near; this.halo[1] = 1.4 - 0.65 * near
     this.raise += (wants - this.raise) * Math.min(1, dt * (wants ? 30 : 5))
-    this.fire.update(dt * Math.min(3, Math.max(1, e.speed * 0.4)), { camera: cam, at: this.at, high: this.high, mood, look, wind: o.wind, up: inside ? o.lamp.up : undefined, behind: GLASS * smooth(Math.min(1, Math.max(0, 1.6 - this.at.distanceTo(wick) / 0.24))), talk: e.talk, put })
+    this.fire.update(dt * Math.min(3, Math.max(1, e.speed * 0.4)), { camera: cam, at: this.at, high: this.high, mood, look, wind: o.wind, up: inside ? o.lamp.up : undefined, behind: GLASS * smooth(Math.min(1, Math.max(0, 1.6 - this.at.distanceTo(wick) / 0.24))), talk: e.talk, put, room: this.is === 'there' ? (e.room / o.high) * 2 * tan * this.deep : undefined, flat: this.is === 'there' ? e.flat : 0 })
     this.ember.group.visible = !inside; if (!inside) this.ember.update(dt, { camera: cam, at: wick, high: 0.05 + 0.006 * Math.sin(this.clock * 5), mood: 'calm', up: o.lamp.up })
     this.glass += ((inside ? 1 + 0.3 * this.flare : 0) - this.glass) * Math.min(1, dt * 16); this.bright = this.fire.bright * (1 + 0.1 * this.flare) * (1 + 0.8 * this.gone)
     // on the board the light stands a bit further out than the flame, so it falls on the wood and doesn't only graze it
-    this.light.copy(this.fire.light); if (!inside && o.board) this.light.addScaledVector(C.set(m[8]!, m[9]!, m[10]!), 0.14)
+    this.glow.copy(this.fire.light); this.light.copy(this.fire.light); if (!inside && o.board) this.light.addScaledVector(C.set(m[8]!, m[9]!, m[10]!), 0.14)
     this.moths.copy(this.light); if (o.board && away) { this.moths.lerp(C.copy(o.board).addScaledVector(D.set(m[8]!, m[9]!, m[10]!), -0.7), away); this.moths.y += 0.95 * away }
   }
   private towards(p: Vector3, cam: PerspectiveCamera): [number, number] { const m = cam.matrixWorld.elements, d = C.copy(p).sub(this.at); const l = d.length() || 1; return [(d.x * m[0]! + d.y * m[1]! + d.z * m[2]!) / l, (d.x * m[4]! + d.y * m[5]! + d.z * m[6]!) / l] }
