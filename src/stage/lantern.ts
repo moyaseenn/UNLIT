@@ -99,17 +99,19 @@ function noteOf(s: string, size: number, most: number): Note {
   return { rows, size, wide: Math.max(...rows.map(spoken)) * size }
 }
 
+/** How big a name is on its tag: always bigger than the words under it that say what it is. */
+const named = (note = 0): number => Math.max(11.5, note * 1.14)
 function tagShape(name: string, cx: number, y: number, fill: string, tilt: number, note?: Note): { svg: string; w: number; h: number } {
-  const size = 11.5
+  const size = named(note?.size)
   const w = Math.max(name.length * size * ADV + 13, (note?.wide ?? 0) + 10)
   const line = (note?.size ?? 0) * 1.12
-  const h = 16.5 + (note ? note.rows.length * line + 2.4 : 0)
+  const h = 5 + size + (note ? note.rows.length * line + 2.4 : 0)
   const x = cx - w / 2
   part('tag', x, y, w, h, fill)
   if (note) {
     // a tag of more than one line hangs straight, so all of it can be read
-    const small = note.rows.map((row, i) => `<text x="${f(cx)}" y="${f(y + 15.4 + line * (i + 0.8))}" font-size="${f(note.size)}" text-anchor="middle" fill="#1a0f30" style="font-family:'Unlit Voice',sans-serif;font-weight:560">${esc(row)}</text>`).join('')
-    return { w, h, svg: `<g>${string(cx, y - 5, y + 2)}<path d="M${f(x + 1.5)} ${f(y)}h${f(w - 3)}l1.5 ${f(h * 0.5)}l-2.4 ${f(h * 0.5)}h${f(-(w - 5))}l-1.6 ${f(-h * 0.46)}z" fill="${fill}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>${text(name, cx, y + 8.6, size, '#1a0f30', 720)}${small}</g>` }
+    const small = note.rows.map((row, i) => `<text x="${f(cx)}" y="${f(y + 3.9 + size + line * (i + 0.8))}" font-size="${f(note.size)}" text-anchor="middle" fill="#1a0f30" style="font-family:'Unlit Voice',sans-serif;font-weight:560">${esc(row)}</text>`).join('')
+    return { w, h, svg: `<g>${string(cx, y - 5, y + 2)}<path d="M${f(x + 1.5)} ${f(y)}h${f(w - 3)}l1.5 ${f(h * 0.5)}l-2.4 ${f(h * 0.5)}h${f(-(w - 5))}l-1.6 ${f(-h * 0.46)}z" fill="${fill}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>${text(name, cx, y + 2.6 + size * 0.52, size, '#1a0f30', 720)}${small}</g>` }
   }
   return {
     w,
@@ -303,8 +305,8 @@ export function lantern(names: readonly string[], v: Val, o: { given?: boolean; 
   parts = []
   const d = draw(v), mine = parts; parts = []
   const tags = names.map((n, i) => ({ n, tilt: (n.length + i) % 2 ? 1.6 : -1.8 }))
-  const name = (n: string): number => n.length * 11.5 * ADV + 13, note = o.note ? noteOf(o.note.replaceAll('`', ''), o.small ?? 9, Math.max(name(names[0]!) - 10, names.length > 1 ? 0 : d.w * 0.9, 56)) : undefined
-  const wide = tags.map((t, i) => Math.max(name(t.n), i ? 0 : (note?.wide ?? 0) + 10))
+  const small = o.small ?? 9, name = (n: string, size = 11.5): number => n.length * size * ADV + 13, note = o.note ? noteOf(o.note.replaceAll('`', ''), small, Math.max(name(names[0]!, named(small)) - 10, names.length > 1 ? 0 : d.w * 0.9, 56)) : undefined
+  const wide = tags.map((t, i) => (i || !note ? name(t.n) : Math.max(name(t.n, named(small)), note.wide + 10)))
   const total = wide.reduce((a, b) => a + b, 0) + 4 * Math.max(0, tags.length - 1)
   const w = Math.max(d.w, total)
   const dx = (w - d.w) / 2

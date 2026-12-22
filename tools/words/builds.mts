@@ -58,7 +58,7 @@ for (const b of builds) {
     for (const n of Object.keys(s.guess.night)) if (!(n in b.given)) no(`the guess hangs up ${n}, which isn't one of the given things`)
     for (const [k, a] of s.answers.entries()) {
       let came: unknown
-      const r = await broken(async run => { came = s.guess.came(await run({ values: { ...Object.fromEntries(Object.entries(b.given).map(([n, g]) => [n, g.tonight])), ...s.guess.night } })); return null }, a, i)
+      const r = await broken(async run => { came = s.guess.came(await run({ values: { ...Object.fromEntries(Object.entries(b.given).map(([n, g]) => [n, g.tonight])), ...s.guess.night }, typed: s.guess.typed })); return null }, a, i)
       const flat = (x: unknown): string => String(x).toLowerCase().replace(/\s+/g, '')
       if (r || !s.guess.want.map(flat).includes(flat(came))) no(`answer ${k + 1} gives ${JSON.stringify(came)} on the night of the guess, wanted ${s.guess.want.join(' or ')}${r ? `: ${r.says}` : ''}`)
     }
@@ -89,7 +89,7 @@ for (const b of builds) {
       if (!r) no(`wish ${w.wish} doesn't notice a program that ${w.slip}`)
       else {
         text(r.says, `what wish ${w.wish} says`, 22)
-        if (loud) console.log(`  ${where}, wish ${w.wish}, ${w.slip}\n      on ${JSON.stringify(r.night.values ?? {})}: ${r.says}`)
+        if (loud) console.log(`  ${where}, wish ${w.wish}, ${w.slip}\n      on ${JSON.stringify(r.night.values ?? {})}${r.night.typed ? `, typed ${r.night.typed.join(' ')}` : ''}: ${r.says}`)
       }
     }
     before = s.answers

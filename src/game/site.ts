@@ -63,7 +63,7 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
     owner: () => { const R = owner.shape.head, a = owner.yaw + turnTo(owner); return w.project([owner.at.x + Math.sin(a) * R * 0.95, owner.at.y + owner.tall - R * 1.42, owner.at.z + Math.cos(a) * R * 0.95]) },
     people: () => {
       const o = owner.at, R = owner.shape.head, y = o.y + owner.tall - R, k = w.kid.group.position, q = w.kid.lamp
-      return { owner: { face: around(w, [o.x, y, o.z], R * 1.2, R * 1.35, R * 1.05) }, you: around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2), lamp: around(w, [q[3], q[7], q[11]], 0.2, 0.06, 0.64), bodies: [around(w, [o.x, y, o.z], 0.36, 0, y - o.y), ...thing.keep().map(([p, side, up, low]) => around(w, p, side, up, low))] }
+      return { owner: { face: around(w, [o.x, y, o.z], R * 1.2, R * 1.35, R * 1.05) }, you: around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2), lamp: around(w, [q[3], q[7], q[11]], 0.2, 0.06, 0.64), bodies: [around(w, [o.x, y, o.z], 0.36, 0, y - o.y), around(w, [k.x, k.y + 1.1, k.z], 0.36, 0, 1.1), ...thing.keep().map(([p, side, up, low]) => around(w, p, side, up, low))] }
     },
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
     draft: id => g.book.draft(id), keep: (id, code) => g.book.keep(id, code),

@@ -295,10 +295,10 @@ const market: Street = {
     },
   ],
   build: {
-    id: 'build-65-3', title: 'The Safe With a Temper', lines: 60,
-    job: 'A talking safe. The owner types a secret number from 1 to 99 and a word that lies behind the door. The thief at the keyboard sees one dash for every letter of the word and has 7 tries. After each try the safe says higher or lower and how hot that was: how far away counts as burning, hot, warm, cool or ice cold stands in two lists side by side. It also shows a bar of ten signs that loses one for every ten steps you are away, also when the ten are not full. The same number twice in a row makes it sulk: that costs two tries. Typing 0 gives up. When it opens, the word comes out letter by letter on one line, with the number of tries. When it stays shut, it counts down from 3 and then tells the number, like: 4 tens and 7. Six functions or so, with usual values for the tries and for the sign of the bar, and no name shared outside them.',
-    toy: 'A safe as big as a door, with a face, on the market. Your sister sets the number on her laptop and hides one word in it. You have to talk it open to read the word. Then you swap.',
-    uses: ['65.num.left', '65.num.fill', '65.num.apart', '65.conv.text', '65.in.number', '65.out.end', '65.range.list', '65.range.letters', '65.range.build', '65.range.pair', '65.func.default', '65.func.keyword', '65.scope.pass', '65.scope.local', '65.while.both', '65.while.count', '65.ctl.continue', '65.ctl.middle', '65.ctl.choose', '65.split.main', '65.func.early'],
+    id: 'build-65-3', title: 'The Safe With a Temper', lines: 55,
+    job: 'A talking safe. A number from 1 to 99 is the right one, and a word lies behind the door. Somebody says a number, then the next, and the program answers each one: HIGHER, LOWER or OPEN. There are seven tries. Behind the answer comes a row of ten lights that loses one for every ten steps you are away, also when the ten are not full. The same number twice in a row makes it sulk, and that costs two tries. A 0 gives up. When it opens, it says how many numbers it took and spells the word letter by letter on one line. When it stays shut, it counts down from 3 and then tells the number, like: 4 tens and 7. When all of it runs, every third answer has to be a lie, but the lights stay true.',
+    toy: 'A safe as big as a door, with a face, on the market. Whoever says a number to it gets the answers your program gives, temper and lies included. Your sister sets the number on her laptop and hides one word in it. You have to talk it open to read the word. Then you swap.',
+    uses: ['65.num.left', '65.num.fill', '65.num.apart', '65.in.number', '65.out.end', '65.range.list', '65.range.letters', '65.range.build', '65.scope.pass', '65.while.both', '65.while.count', '65.ctl.middle', '65.ctl.choose', '65.split.main', '65.func.early'],
   },
 }
 

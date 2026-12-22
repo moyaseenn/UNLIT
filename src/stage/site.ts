@@ -84,6 +84,7 @@ export class Site extends Desk {
     const key = (e: KeyboardEvent): void => this.key(e)
     const refit = (): void => {
       stage.fit()
+      stage.editor.see()
       this.s.settle(!this.busy)
     }
     addEventListener('keydown', key, true)
@@ -327,7 +328,7 @@ export class Site extends Desk {
     const { host, stage } = this.s
     host.keep(this.b.id, code)
     this.clean()
-    if (stage.scrapUp) stage.scrap(null)
+    stage.pin() // a note stays while somebody writes with it, and makes room for every new line
     if (this.blank && code.trim()) { this.blank = false; stage.glim.hide() } else if (stage.glim.up) this.s.glimAgain()
     if (!this.moments.length && !this.said) return
     this.moments = []

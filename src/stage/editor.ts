@@ -241,6 +241,8 @@ export class Editor {
     const { rows, row } = this.page, to = Math.max(1, line - rows + 1, Math.min(this.top, line))
     if (to !== this.top) this.view.scrollDOM.scrollTop = (to - 1) * row
   }
+  /** The line somebody writes in can be seen, also after the window has got another size. */
+  see(): void { if (this.page.rows) this.turn(this.view.state.doc.lineAt(this.view.state.selection.main.head).number) }
   private pages(): void {
     const el = this.view.scrollDOM; let rest = 0
     el.addEventListener('wheel', e => {

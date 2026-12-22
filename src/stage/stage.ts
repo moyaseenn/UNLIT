@@ -133,6 +133,7 @@ export class Stage {
     this.flame.size = Math.max(20, this.codeSize() * 1.36)
     this.flame.top = this.plan.text.y0
     this.sheets()
+    this.pin()
     this.onPlan?.()
   }
 
@@ -275,24 +276,49 @@ export class Stage {
     el.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p)
     el.firstElementChild!.setAttribute('class', 'sheet')
     this.el.append(el)
-    const { u, text, front } = this.plan, most = (t: string): number => Math.max(0, ...t.split('\n').map(l => l.length))
-    // Beside a whole program it hangs right of what is written there. Too little room, and it lies wide and low over the pavement, under everybody's face
-    const room = text.x1 - text.x0 - (FACE.left + Math.max(24, most(this.editor.code)) * LETTER) * this.plan.code - u * 2, needs = Math.max(u * 30, most(o.code ?? '') * u * 1.45 + u * 6), low = this.big && room < needs
-    el.classList.toggle('low', low)
-    el.style.width = `${low ? front.x1 - front.x0 : Math.min(text.x1 - text.x0, u * 46, this.big ? room : Infinity)}px`
-    el.style.right = `${this.plan.w - text.x1 + u}px`
-    el.style.bottom = `${this.plan.h - text.y1 + u}px`
-    el.firstElementChild!.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(o.note), 'tlr', Math.max(2, u * 0.34))
-    el.style.transform = 'rotate(1.4deg)'
-    // Where it would lie over the code, or over what is still to be written, it goes to the other side, over the pavement.
-    const r = el.getBoundingClientRect(), rows = Math.max(this.need.lines, this.editor.code.split('\n').length), end = text.x0 + (FACE.left + this.need.cols * LETTER) * this.plan.code
-    if (low || (!this.big && r.top < text.y0 + rows * this.plan.row && r.left < end)) { el.style.right = ''; el.style.left = `${this.plan.front.x0}px`; el.style.bottom = `${u * 1.5}px` }
+    this.scrapEl = el
+    this.pin()
     el.animate([{ transform: 'translateX(60px) rotate(9deg)', opacity: 0 }, { transform: 'rotate(.2deg)', opacity: 1, offset: 0.7 }, { transform: 'rotate(1.4deg)' }], { duration: 300, easing: 'ease-out' })
     el.addEventListener('pointerdown', () => this.onScrap?.())
-    this.scrapEl = el
     // Who asked for a note reads the note. Words somebody said there before make room for it
     const n = el.getBoundingClientRect()
     for (const s of [this.glim, this.owner]) { const b = s.up ? s.el.getBoundingClientRect() : null; if (b && b.left < n.right && b.right > n.left && b.top < n.bottom && b.bottom > n.top) s.hide() }
+  }
+
+  /**
+   * Where a note hangs. On a floor it lies in the corner of the sign, or over the pavement where it would cover the code.
+   * A whole program grows while somebody reads it: right of what is written, or under that, and only where both are full
+   * it lies low over the pavement, under everybody's face.
+   */
+  pin(): void {
+    const el = this.scrapEl
+    if (!el) return
+    const { u, w, h, text, front } = this.plan, corner = { right: w - text.x1 + u, bottom: h - text.y1 + u }
+    const put = (wide: number, low: boolean, at: { left?: number; right?: number; bottom: number }, size = 1): void => {
+      el.classList.toggle('low', low)
+      el.style.setProperty('--s', String(size))
+      el.style.width = `${wide}px`
+      el.style.left = at.left === undefined ? '' : `${at.left}px`
+      el.style.right = at.right === undefined ? '' : `${at.right}px`
+      el.style.bottom = `${at.bottom}px`
+    }
+    if (this.big) {
+      const b = this.board(), lines = this.editor.code.split('\n'), code = Math.max(0, ...(el.querySelector('pre')?.textContent ?? '').split('\n').map(l => l.length))
+      const room = b.wide - b.left - Math.max(24, ...lines.map(l => l.length)) * b.letter - u * 2.5, under = b.high - b.top - (lines.length + 1) * b.row - u * 2
+      // a little smaller is better than somewhere else: here it is right beside what somebody is writing
+      const beside = [1, 0.9, 0.8].some(size => { put(Math.min(u * 46, room), false, corner, size); return room >= Math.max(u * 28, code * u * 1.45 * size + u * 5.5) && el.offsetHeight <= b.high - u * 2 })
+      if (!beside) {
+        put(Math.min(b.wide - u * 2, code ? code * u * 1.4 + u * 34 : u * 60), true, corner)
+        if (el.offsetHeight > under) [1, 0.93, 0.86, 0.8, 0.74].some(size => { put(front.x1 - front.x0, true, { left: front.x0, bottom: u }, size); return el.offsetHeight < h * 0.225 })
+      }
+    } else {
+      put(Math.min(text.x1 - text.x0, u * 46), false, corner)
+      // Where it would lie over the code, or over what is still to be written, it goes to the other side, over the pavement.
+      const r = el.getBoundingClientRect(), rows = Math.max(this.need.lines, this.editor.code.split('\n').length), end = text.x0 + (FACE.left + this.need.cols * LETTER) * this.plan.code
+      if (r.top < text.y0 + rows * this.plan.row && r.left < end) put(Math.min(text.x1 - text.x0, u * 46), false, { left: front.x0, bottom: u * 1.5 })
+    }
+    el.style.transform = 'rotate(1.4deg)'
+    el.firstElementChild!.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(el.textContent ?? ''), 'tlr', Math.max(2, u * 0.34))
   }
 
   get scrapUp(): boolean {

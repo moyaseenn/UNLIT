@@ -56,6 +56,8 @@ export interface Wish {
 export interface Guess {
   /** the values that hang there while they think */
   night: Record<string, Json>
+  /** and what somebody types into it on that night */
+  typed?: string[]
   /** the owner asks, at most 18 words */
   asks: string
   /** what counts as right, letter for letter apart from capitals and spaces */
@@ -105,6 +107,11 @@ export interface BuildPlan {
   slices: Slice[]
   /** once it works, the owner wants something different */
   change: Slice
+  /**
+   * Somebody talks to this program while it runs. They listen: what they type next depends on what it has said so far.
+   * `lines` is everything it has printed, `said` what they've typed before. null when they've had enough and go.
+   */
+  talks?: { is: string; next(lines: string[], said: string[]): string | null }
   /** what the other player can do with it on their own laptop */
   toy: string
   /** a smaller program of the same kind, the very last help */

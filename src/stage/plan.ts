@@ -100,9 +100,9 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
   const text = { x0: sign.x0 + FRAME.side * size, y0: sign.y0 + FRAME.top * size, x1: sign.x1 - FRAME.side * size, y1: sign.y1 - FRAME.low * size }
   const tell = small(size, text.x1 - text.x0, u, says), letters = { x0: text.x0, y0: sign.y1, x1: text.x1, y1: sign.y1 + (says ? tell * says.high + size * HOOK : 0) }
 
-  // The boards of the nights hang on an arm of the sign's frame, on its left.
+  // The boards of the nights hang on an arm of the sign's frame, on its left, and the lantern and the house's name end before them.
   const arm = Math.max(14.5, u * 1.95), boards = need.nights ? Math.min(w * 0.13, Math.min(need.nights, 14) * arm * 0.5 + arm * 1.1) : 0
-  const front = { x0: edge, y0: h * 0.04, x1: Math.max(w * 0.33, sign.x0 - Math.max(u * 1.5, w * 0.01) - (boards ? boards + u : 0)), y1: h * 0.985 }
+  const front = { x0: edge, y0: h * 0.04, x1: Math.max(w * 0.33, sign.x0 - Math.max(u * 1.5, w * 0.01) - (boards ? boards + u * 4.5 : 0)), y1: h * 0.985 }
   // The paper hangs over the middle of the sign, on a rope. Where values hang there too it moves to the left, and they get the rest.
   const words = Math.max(14, u * 2.12), rope0 = Math.max(w * 0.42, right - u * 112), rope = right - rope0, sheet = Math.min(rope * (lamps ? 0.6 : 0.92), Math.max(u * 60, 400))
   const paper = lamps ? rope0 + u * 2 : Math.max(rope0 + u * 2, Math.min(right - u * 2 - sheet, (sign.x0 + sign.x1 - sheet) / 2))
@@ -132,7 +132,7 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
 export const CHAIN = 36
 /** A building site, where whole programs are written: the thing itself stands on the left, as high as the picture. The sign has the rest of the height, and over it hang the wish and tonight's numbers. The wish hangs further out on the crane's arm, so that the numbers have room between the chains. */
 function site(w: number, h: number, u: number, edge: number): Plan {
-  const left = w * 0.485, right = w - edge, top = h * 0.25, code = Math.max(17.5, Math.min(42, u * 3.3)), text = { x0: left, y0: top, x1: right - u, y1: h * 0.88 }
+  const left = w * 0.485, right = w - edge, top = h * 0.25, code = Math.max(17.5, Math.min(42, u * 3.3)), text = { x0: left, y0: top, x1: right - Math.max(u, code * FRAME.side), y1: h * 0.88 }
   const paper = w * 0.394, end = text.x1 - CHAIN, sheet = Math.min((end - paper) * 0.53, Math.max(u * 62, 400))
   return {
     w,
