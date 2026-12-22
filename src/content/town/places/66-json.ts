@@ -57,6 +57,8 @@ export const place: Place = {
         ],
       },
       deep: 'JSON is a way to write a dictionary or a list down as plain letters, so that it can travel. When it lands here it is still only letters. `json.loads` reads them and builds the real thing again. After that line you can use square brackets and `get`, as you do with any dictionary.',
+      picture: { as: 'nest', of: 'label' },
+      openPicture: { as: 'nest', of: 'box' },
       done: 'It is for Hob. I only opened it a little.',
     },
     {
@@ -100,6 +102,8 @@ export const place: Place = {
         ],
       },
       deep: 'Square brackets in the writing become a list. Curly ones become a dictionary. `true` and `false` become `True` and `False`, ready to go into an `if`. To reach something deep inside, open one lid at a time from the left. `cat["bed"]` gives me the bed, and `["soft"]` after it asks the bed.',
+      picture: { as: 'nest', of: 'p' },
+      openPicture: { as: 'nest', of: 'pet' },
       done: "Hob's. Still warm. I was only asking.",
     },
     {
@@ -144,6 +148,8 @@ export const place: Place = {
         ],
       },
       deep: 'A parcel in a parcel is a dictionary in a dictionary. Open one, and what you hold can be opened the same way. `null` comes out as `None`, which is not 0, not empty text and not the word null. `x is not None` is True as long as there is still something in there.',
+      picture: { as: 'nest', of: 'parcel' },
+      openPicture: { as: 'nest', of: 'doll' },
       done: 'A crate, a box, a tin, and one olive. Respect.',
     },
   ],
@@ -171,6 +177,7 @@ export const place: Place = {
     ask: 'This one says Edda. I have never opened it.',
     job: '`text` is a bill in JSON. Under `lines` is a list, each line with its `coins`. Write `to_pay(text)`. It returns the total. When `coins` is `null` or missing, add 2 coins. A 0 stays 0.',
     given: { text: 'the whole bill, as text' },
+    picture: { as: 'nest', of: 'line' },
     done: 'Oil. Matches. And for my company, nothing. Oh.',
   },
   returns: [
@@ -199,6 +206,7 @@ export const place: Place = {
       ask: 'Should the bridge be blue? Some of them only looked at me.',
       job: '`text` is a dictionary in JSON, with a vote under each name. `true` is yes, `false` is no, `null` is no answer. Write `tally(text)`. It returns a list of three counts: yes, no, no answer.',
       given: { text: 'all the votes, as text' },
+      picture: { as: 'nest', of: 'votes' },
       done: 'Blue it is. The shy one can hold the ladder.',
     },
     {
@@ -224,6 +232,7 @@ export const place: Place = {
       ask: 'Thirty children, one bus. I hope somebody is driving it.',
       job: '`text` is a trip in JSON. It has a `bus`, the bus has a `driver`, and the driver has a `name`. Write `at_the_wheel(text)`. It returns that name. When `driver` is `null`, it returns `NOBODY`.',
       given: { text: 'the plan for the trip, as text' },
+      picture: { as: 'nest', of: 'trip' },
       done: 'If Rosa drives, they will sing all the way there.',
     },
     {
@@ -252,6 +261,7 @@ export const place: Place = {
       ask: 'My nephew fixed it. Now I need to know what he touched.',
       job: '`before` and `after` are settings in JSON. Both have the same names, maybe in another order. Write `changed(before, after)`. It returns a list of the names whose value is different now, in the order of `after`.',
       given: { before: 'the settings as they were', after: 'the settings as they are now' },
+      picture: { as: 'nest', of: 'old' },
       done: 'He turned up the sound. He thinks I am deaf.',
     },
   ],

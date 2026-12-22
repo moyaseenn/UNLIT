@@ -41,6 +41,7 @@ const effects: Record<EffectName, readonly [goal: number, ...ways: EffectOptions
   talk: [-37, { size: 0.1, n: 0 }, { size: 0.5, n: 1 }, { size: 1, n: 2 }, { size: 0.5, n: 4, of: 5 }], lantern: [-41, { force: 0.2 }, { force: 0.9 }],
   stick: [-35, { ground: 'stone' }, { ground: 'plank' }, {}], grab: [-37, {}], peg: [-34, {}], set: [-33, {}], link: [-35, {}], tooth: [-35, {}], dock: [-29, {}],
   flit: [-28, {}], alight: [-30, {}], home: [-30, {}], kindle: [-25, {}], flap: [-37, {}], cry: [-33, {}], moth: [-38, {}], slap: [-33, { force: 0.2 }, { force: 0.9 }],
+  creak: [-38, { size: 0.5, force: 0.2 }, { size: 0.5, force: 0.9 }, { size: 1, force: 0.2 }, { size: 1, force: 0.9 }],
 }
 /**
  * Seconds until the next one, for those that ring longer than the rest. Deepwick lies in a valley

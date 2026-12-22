@@ -43,7 +43,7 @@ export const clip = (s: string, n: number): string => (s.length > n ? `${s.slice
 /** What a function is called, without the words the machine puts round it. */
 export const toolName = (v: Val): string => /^<(?:[\w-]+ )+(.+)>$/.exec(v.r)?.[1]?.split('.').pop() ?? v.r
 /** A value in a few letters. A thing that has no words of its own says what it holds. */
-const say = (v: Val, n: number): string =>
+export const say = (v: Val, n: number): string =>
   v.t === 'fn' ? clip(toolName(v), n) : v.t === 'obj' && v.kv?.length && v.r.startsWith('<') ? clip(v.kv.slice(0, 2).map(([, x]) => shown(x.r)).join(' '), n) : clip(shown(v.r), n)
 const f = (n: number): string => String(+n.toFixed(2))
 

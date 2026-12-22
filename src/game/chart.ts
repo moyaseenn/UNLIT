@@ -40,7 +40,7 @@ export function pickOnTable(g: Game, here: IslandId, streets: (id: IslandId) => 
   /** back to the street: a blink of dark, and behind it the picture changes */
   const away = (): void => {
     if (gone) return; gone = true; removeEventListener('keydown', key, true); removeEventListener('pointermove', over); box.classList.add('dark'); box.style.cursor = ''
-    setTimeout(() => { open = false; stop(); w.every = every; w.ink.sharpen(0); w.ink.freshShadows(); document.body.classList.remove('at-table'); box.classList.remove('dark'); setTimeout(() => box.remove(), 260) }, 150)
+    if (!sailing) g.mood(); setTimeout(() => { open = false; stop(); w.every = every; w.ink.sharpen(0); w.ink.freshShadows(); document.body.classList.remove('at-table'); box.classList.remove('dark'); setTimeout(() => box.remove(), 260) }, 150)
   }
   const stay = (): void => { if (sailing) return; sound.play('uiBack'); away(); done(null) }
   const go = async (): Promise<void> => {
@@ -63,6 +63,6 @@ export function pickOnTable(g: Game, here: IslandId, streets: (id: IslandId) => 
   })
   addEventListener('keydown', key, true); addEventListener('pointermove', over)
   turn(at); sound.play('page'); void box.offsetWidth; box.classList.add('dark')
-  setTimeout(() => { if (gone) return; t.finish(); t.put(here); t.rang = (n, of) => sound.play('lamp', { n, of, gain: 0.8 }); const late = (h: string): boolean => g.book.level(h) >= 5 && !g.book.seen(`map:${h}`); t.lit(floors, late); for (const h of NUMBER.keys()) if (late(h)) g.book.see(`map:${h}`); open = true; show(); w.every = Infinity; w.ink.sharpen(1); t.draw(0, innerWidth, innerHeight); box.classList.remove('dark') }, 130)
+  setTimeout(() => { if (gone) return; t.finish(); t.put(here); t.rang = (n, of) => sound.play('lamp', { n, of, gain: 0.8 }); const late = (h: string): boolean => g.book.level(h) >= 5 && !g.book.seen(`map:${h}`); t.lit(floors, late); for (const h of NUMBER.keys()) if (late(h)) g.book.see(`map:${h}`); open = true; show(); sound.music('map'); w.every = Infinity; w.ink.sharpen(1); t.draw(0, innerWidth, innerHeight); box.classList.remove('dark') }, 130)
   return new Promise(ok => { done = ok })
 }
