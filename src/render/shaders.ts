@@ -102,7 +102,7 @@ uniform sampler2DShadow tShadow;
 uniform vec4 uShWin;   // s0, 1/width, v0, 1/height
 uniform vec3 uShDir;   // slide along the street and down the wall per metre of depth, on or off
 uniform vec4 uLamp[${LAMPS}]; uniform int uLampN;
-uniform vec4 uLantern; // the lamplighter's own light: place and reach
+uniform vec4 uLantern, uOther; // the lamplighter's own light: place and reach. uOther: the second player's
 uniform float uTime, uBoil, uFar, uNear, uAfar, uSide, uDusk, uTown; uniform vec4 uHaze;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 
@@ -148,11 +148,12 @@ void main() {
   }
   bool self = vB.z > 3.5; // an answer made of light doesn't wait for the street
   float lit = self ? 1. : edge(0., past);
-  vec3 tl = uLantern.xyz - vW;
+  vec4 carried = distance(vW, uOther.xyz) * uLantern.w < distance(vW, uLantern.xyz) * uOther.w ? uOther : uLantern; // two players, two lanterns: here counts the one that is nearer for its reach
+  vec3 tl = carried.xyz - vW;
   float dl = length(tl);
-  float reach = 1. - dl / max(.01, uLantern.w) + wob * .07 + wobf * .03;
+  float reach = 1. - dl / max(.01, carried.w) + wob * .07 + wobf * .03;
   if (vB.z > 1.5) reach = -1.; // the parapet keeps the light on the street
-  float lan = edge(0., reach) * step(.02, uLantern.w);
+  float lan = edge(0., reach) * step(.02, carried.w);
   float face = dot(N, tl) / max(dl, .01);
   float glowF = lan * edge(.40, reach) * edge(-.05, face);
   float litF = lan * edge(-.12, face);
@@ -326,7 +327,7 @@ void main() {
   // in the painted town (paint/light.ts) it is evening: whatever still has the old flat colours stands in the same light as the painted things round it, the lamps nearby and the blue in between
   if (uDusk > .5 && vDepth < 300. && !self && uAfar < .5 && vB.z < 2.5 && emit < .5 && L > 0. && !(own && vB.z > .5 && vB.z < 1.5 && lit < .5)) {
     float sum = 0.; vec3 to = vec3(0., .01, 0.); if (lit > 0.) for (int i = 0; i < uLampN; i++) { vec3 d = uLamp[i].xyz - vW; float r = dot(d, d), w = uLamp[i].w * uLamp[i].w, e = 1. - r / (w * 3.6); if (e < 0.) continue; float f = e * e / (1. + r / (w * .145)); sum += f; to += d * f / sqrt(r + .01); }
-    float h = 1. - dl / max(.01, uLantern.w), hand = lit * step(0., h) * 1.45 * h * h * (3. - 2. * h) / (1. + dl * dl * .16) + lan * (1. - lit) * 1.1, amt = lit * (uTown + 1.25 * (1. - exp2(-1.5 * sum))) + hand; to += tl * hand / max(dl, .1);
+    float h = 1. - dl / max(.01, carried.w), hand = lit * step(0., h) * 1.45 * h * h * (3. - 2. * h) / (1. + dl * dl * .16) + lan * (1. - lit) * 1.1, amt = lit * (uTown + 1.25 * (1. - exp2(-1.5 * sum))) + hand; to += tl * hand / max(dl, .1);
     float side = own ? edge(-.12, dot(N, normalize(to))) : max(.35, sat1(dot(N, normalize(to)) * .8 + .3));
     vec3 lamp = mix(vec3(1.02, .78, .52), vec3(1.), smoothstep(.10, .85, amt)) * min(amt, 1.) * mix(own ? .42 : .3, 1., side) + vec3(.075, .080, .140) * (.7 + .3 * N.y);
     c = pow(pow(mix(own ? a4 : c, a4, own ? 0. : .5), vec3(2.2)) * lamp * 1.02, vec3(.4545));
