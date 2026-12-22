@@ -1,11 +1,11 @@
 // Owns the drawing: the flat-colour pass, the shadow strip, the inking pass, and how fine the
 // picture is drawn on this particular computer.
 import {
-  BufferAttribute, BufferGeometry, Color, CustomBlending, DataTexture, DepthTexture, DoubleSide, FloatType, FrontSide, GLSL3, LessEqualCompare, LinearFilter, Mesh, NearestFilter,
+  BufferAttribute, BufferGeometry, Color, CustomBlending, DataTexture, DepthTexture, DoubleSide, FloatType, FrontSide, GLSL3, LessEqualCompare, LinearFilter, LinearMipmapLinearFilter, Mesh, NearestFilter,
   OneFactor, OneMinusSrcAlphaFactor, ZeroFactor, OrthographicCamera, PerspectiveCamera, RawShaderMaterial, RedFormat, RepeatWrapping, RGBAFormat, Scene,
-  UnsignedByteType, UnsignedIntType, UnsignedShortType, Vector2, Vector3, Vector4, Matrix3, WebGLRenderer, WebGLRenderTarget, NoBlending, type Texture, type Object3D, type IUniform,
+  UnsignedByteType, UnsignedIntType, UnsignedShortType, Vector2, Vector3, Vector4, Matrix3, Matrix4, WebGLRenderer, WebGLRenderTarget, NoBlending, type Texture, type Object3D, type IUniform,
 } from 'three'
-import { FINAL_FRAG, HALO_FRAG, HALO_VERT, INK_FRAG, LAMPS, QUAD_VERT, SEA_FRAG, SEA_VERT, SHADOW_FRAG, SHADOW_VERT, WORLD_FRAG, WORLD_VERT, ZONES } from './shaders'
+import { FINAL_FRAG, GLASS_FRAG, HALO_FRAG, HALO_VERT, INK_FRAG, LAMPS, QUAD_VERT, SEA_FRAG, SEA_VERT, SHADOW_FRAG, SHADOW_VERT, WORLD_FRAG, WORLD_VERT, ZONES } from './shaders'
 import { paletteTexture } from '../world/palette'
 import { Glyphs } from './glyphs'
 import { PAINT_FRAG, PAINT_VERT } from './paint/shaders'
@@ -81,6 +81,9 @@ export class Ink {
   shared: U
   private rt!: WebGLRenderTarget
   private rtInk!: WebGLRenderTarget
+  /** the last picture, four times smaller: the water mirrors it (paint/sea.ts, `seen`) */
+  private rtGlass!: WebGLRenderTarget
+  private glassMat: RawShaderMaterial
   private rtShadow!: WebGLRenderTarget
   private quadCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
   private quadGeo = new BufferGeometry()
@@ -127,7 +130,7 @@ export class Ink {
       uniforms: { tNoise: this.shared.tNoise!, uTime: this.shared.uTime!, uBoil: this.shared.uBoil!, uMoonDir: { value: new Vector2(0, -1) }, uShore: { value: sea.shore }, uFwd: { value: new Vector2(0, -1) },
         uGlint: { value: Array.from({ length: 12 }, () => new Vector4()) }, uGlintC: { value: Array.from({ length: 12 }, () => new Vector4(1, 0.7, 0.4, 30)) } },
     })
-    this.paintSea = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: PAINT_SEA_VERT, fragmentShader: PAINT_SEA_FRAG, side: DoubleSide, uniforms: { ...this.sea.uniforms, uWaves: { value: sea.waves }, uRun: { value: sea.run }, uArc: { value: sea.arc }, uFrom: { value: 0 }, ...Object.fromEntries(['uAfloat', 'uAfloatB'].map(n => [n, { value: Array.from({ length: FLOATS }, () => new Vector4()) }])), uAfloatC: { value: Array.from({ length: FLOATS }, () => new Vector3()) } } }) // the moon and the sky's inks come with the inking pass, further down
+    this.paintSea = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: PAINT_SEA_VERT, fragmentShader: PAINT_SEA_FRAG, side: DoubleSide, uniforms: { ...this.sea.uniforms, uWaves: { value: sea.waves }, uRun: { value: sea.run }, uArc: { value: sea.arc }, uFrom: { value: 0 }, ...Object.fromEntries(['uAfloat', 'uAfloatB'].map(n => [n, { value: Array.from({ length: FLOATS }, () => new Vector4()) }])), uAfloatC: { value: Array.from({ length: FLOATS }, () => new Vector3()) }, /* the last picture and the camera it was taken with, and how high the street stands over the water here */ tGlass: { value: null }, uWas: { value: new Matrix4() }, uGlass: { value: 0 }, uQuay: { value: 0.75 } } }) // the moon and the sky's inks come with the inking pass, further down
     this.halo = new RawShaderMaterial({
       glslVersion: GLSL3, vertexShader: HALO_VERT, fragmentShader: HALO_FRAG, side: DoubleSide, transparent: true, depthWrite: false,
       blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
@@ -149,6 +152,7 @@ export class Ink {
     })
     this.paintSea.uniforms.uMoonAt = this.inkMat.uniforms.uMoonAt!; this.paintSea.uniforms.uSkyInk = this.inkMat.uniforms.uSkyInk!
     this.finalMat = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: QUAD_VERT, fragmentShader: FINAL_FRAG, depthTest: false, depthWrite: false, blending: NoBlending, uniforms: { tMap: { value: null }, uPix: { value: new Vector2() }, uSoft: { value: 0 } } })
+    this.glassMat = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: QUAD_VERT, fragmentShader: GLASS_FRAG, depthTest: false, depthWrite: false, blending: NoBlending, uniforms: { tMap: { value: null }, uPix: { value: new Vector2() } } })
     this.quad = new Mesh(this.quadGeo, this.inkMat)
     this.quad.frustumCulled = false
     this.quadScene.add(this.quad)
@@ -219,7 +223,7 @@ export class Ink {
     this.castInto(); this.build()
   }
   private build() {
-    this.rt?.dispose(); this.rtInk?.dispose()
+    this.rt?.dispose(); this.rtInk?.dispose(); this.rtGlass?.dispose()
     const q = LEVELS[this.level]!, d = this.dpr, scale = Math.max(q.scale, this.least)
     // below full size the canvas itself gets smaller and the browser stretches it, which costs nothing
     this.gl.setPixelRatio(d * Math.min(1, scale))
@@ -231,6 +235,8 @@ export class Ink {
     dt.minFilter = dt.magFilter = NearestFilter
     this.rt.depthTexture = dt
     this.rtInk = new WebGLRenderTarget(w, h, { minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false })
+    this.rtGlass = new WebGLRenderTarget(Math.max(2, w >> 2), Math.max(2, h >> 2), { generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, depthBuffer: false })
+    this.glassMat.uniforms.tMap!.value = this.rtInk.texture; this.glassMat.uniforms.uPix!.value.set(1 / w, 1 / h); this.paintSea.uniforms.tGlass!.value = this.rtGlass.texture; this.paintSea.uniforms.uGlass!.value = 0
     const u = this.inkMat.uniforms
     u.tCol!.value = this.rt.textures[0]; u.tGeo!.value = this.rt.textures[1]; u.tDepth!.value = dt
     u.uRes!.value.set(w, h); u.uPx!.value = h / 847; this.shared.uResY!.value = h
@@ -306,6 +312,10 @@ export class Ink {
     this.quad.material = this.painted ? this.paintInk : this.inkMat
     this.gl.setRenderTarget(this.rtInk)
     this.gl.render(this.quadScene, this.quadCam)
+    if (this.painted && (sea.shore.x || sea.shore.y)) { // what the water shows in the next picture
+      this.quad.material = this.glassMat; this.gl.setRenderTarget(this.rtGlass); this.gl.render(this.quadScene, this.quadCam)
+      ;(this.paintSea.uniforms.uWas!.value as Matrix4).multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); this.paintSea.uniforms.uGlass!.value = 1
+    }
     this.quad.material = this.finalMat
     this.gl.setRenderTarget(null)
     this.gl.render(this.quadScene, this.quadCam)

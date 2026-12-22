@@ -31,15 +31,26 @@ interface Post { kind: 'post'; s: number; out: number; high: number; lean: numbe
 
 /** What lies in front of the quay of an island. */
 const HARBOUR: Record<string, (Boat | Buoy | Post)[]> = {
+  // From the street you see the first four metres in front of the wall, so most of them lie there. Further out is for the title and the ferry.
   saltwick: [
-    { kind: 'boat', s: 15.6, out: 5.2, long: 5.4, wide: 1.9, high: 0.56, beat: 2.9, hull: 'teal', band: 'brick', lip: 'mustard', post: 'mint', inside: 'wood', color: [0.13, 0.36, 0.42], tent: 'bone', nets: true },
+    { kind: 'boat', s: 13.4, out: 3.0, long: 5.4, wide: 1.9, high: 0.56, beat: 2.9, hull: 'teal', band: 'brick', lip: 'mustard', post: 'mint', inside: 'wood', color: [0.13, 0.36, 0.42], tent: 'brick', nets: true },
     { kind: 'boat', s: 24.2, out: 8.2, long: 3.7, wide: 1.45, high: 0.42, beat: 2.1, hull: 'bone', band: 'bone', lip: 'brick', post: 'wood', inside: 'teal', color: [0.52, 0.47, 0.48], plain: true, oars: true },
-    { kind: 'boat', s: 69, out: 6, long: 6.1, wide: 2.1, high: 0.62, beat: 3.4, hull: 'coral', band: 'teal', lip: 'mustard', post: 'mint', inside: 'wood', color: [0.46, 0.20, 0.18], lamp: true, nets: true },
-    { kind: 'boat', s: 77.5, out: 4.4, long: 4.0, wide: 1.5, high: 0.44, beat: 2.4, hull: 'mint', band: 'bone', lip: 'coral', post: 'wood', inside: 'brick', color: [0.36, 0.50, 0.44], plain: true, oars: true },
+    { kind: 'boat', s: 37.6, out: 2.7, long: 4.9, wide: 1.75, high: 0.54, beat: 2.7, hull: 'coral', band: 'teal', lip: 'mustard', post: 'bone', inside: 'wood', color: [0.46, 0.20, 0.18], nets: true },
+    { kind: 'boat', s: 52.6, out: 2.4, long: 3.6, wide: 1.4, high: 0.42, beat: 2.0, hull: 'mint', band: 'bone', lip: 'coral', post: 'wood', inside: 'brick', color: [0.36, 0.50, 0.44], plain: true, oars: true },
+    { kind: 'boat', s: 69, out: 4.2, long: 6.1, wide: 2.1, high: 0.62, beat: 3.4, hull: 'coral', band: 'teal', lip: 'mustard', post: 'mint', inside: 'wood', color: [0.46, 0.20, 0.18], lamp: true, nets: true },
+    { kind: 'boat', s: 77.8, out: 3.1, long: 4.0, wide: 1.5, high: 0.44, beat: 2.4, hull: 'mint', band: 'bone', lip: 'coral', post: 'wood', inside: 'brick', color: [0.36, 0.50, 0.44], plain: true, oars: true },
+    { kind: 'boat', s: 90.8, out: 2.8, long: 5.2, wide: 1.85, high: 0.56, beat: 2.9, hull: 'mustard', band: 'teal', lip: 'coral', post: 'mint', inside: 'teal', color: [0.50, 0.36, 0.14], nets: true },
+    { kind: 'boat', s: 117.6, out: 2.5, long: 3.8, wide: 1.45, high: 0.43, beat: 2.2, hull: 'teal', band: 'bone', lip: 'mustard', post: 'wood', inside: 'wood', color: [0.13, 0.36, 0.42], plain: true, oars: true },
+    { kind: 'boat', s: 130.2, out: 2.9, long: 5.6, wide: 1.95, high: 0.58, beat: 3.0, hull: 'bone', band: 'brick', lip: 'teal', post: 'mint', inside: 'wood', color: [0.52, 0.47, 0.48], tent: 'mustard' },
+    { kind: 'boat', s: 154.4, out: 2.7, long: 5.0, wide: 1.8, high: 0.55, beat: 2.8, hull: 'teal', band: 'coral', lip: 'mustard', post: 'bone', inside: 'wood', color: [0.13, 0.36, 0.42], lamp: true, nets: true },
+    { kind: 'boat', s: 170.8, out: 2.3, long: 3.5, wide: 1.35, high: 0.41, beat: 2.0, hull: 'coral', band: 'bone', lip: 'teal', post: 'wood', inside: 'teal', color: [0.46, 0.20, 0.18], plain: true, oars: true },
     { kind: 'buoy', s: 20.2, out: 11.5, r: 0.3, mat: 'coral', color: [0.55, 0.24, 0.16] },
     { kind: 'buoy', s: 74, out: 10.5, r: 0.26, mat: 'mustard', color: [0.60, 0.42, 0.16] },
+    { kind: 'buoy', s: 44.6, out: 2.9, r: 0.27, mat: 'mustard', color: [0.60, 0.42, 0.16] }, { kind: 'buoy', s: 124.0, out: 3.2, r: 0.26, mat: 'coral', color: [0.55, 0.24, 0.16] }, { kind: 'buoy', s: 162.2, out: 2.6, r: 0.27, mat: 'coral', color: [0.55, 0.24, 0.16] },
     { kind: 'post', s: 27.6, out: 3.6, high: 1.5, lean: 0.05 }, { kind: 'post', s: 28.5, out: 4.1, high: 1.15, lean: -0.07 },
-    { kind: 'post', s: 63.4, out: 8.4, high: 1.35, lean: 0.06 },
+    { kind: 'post', s: 63.4, out: 8.4, high: 1.35, lean: 0.06 }, { kind: 'post', s: 60.9, out: 2.7, high: 1.3, lean: -0.05 },
+    { kind: 'post', s: 84.6, out: 3.2, high: 1.4, lean: 0.06 }, { kind: 'post', s: 107.6, out: 2.6, high: 1.2, lean: -0.05 }, { kind: 'post', s: 108.4, out: 3.3, high: 1.45, lean: 0.07 },
+    { kind: 'post', s: 140.6, out: 3.0, high: 1.35, lean: -0.06 }, { kind: 'post', s: 146.8, out: 2.4, high: 1.2, lean: 0.05 },
   ],
 }
 
@@ -104,8 +115,8 @@ function draw(k: Kit, o: Boat): void {
 class Rope {
   readonly mesh: Mesh
   private base: Float32Array
-  constructor(w: World, readonly long: number, r: number) {
-    const s = new Sink(!!w.paint), p = new Pen(s); if (w.paint) { p.paint = s; p.repaint = true } p.free(0, 0, 0); p.zone = LIT; p.ink('mustard'); p.tube(steps(0, 1, 12).map((t): V3 => [t, 0, 0]), r, 6)
+  constructor(w: World, readonly long: number, r: number, zone = LIT) {
+    const s = new Sink(!!w.paint), p = new Pen(s); if (w.paint) { p.paint = s; p.repaint = true } p.free(0, 0, 0); p.zone = zone; p.ink('mustard'); p.tube(steps(0, 1, 12).map((t): V3 => [t, 0, 0]), r, 6)
     this.mesh = new Mesh(wedges(s, 1)[0]!, w.paint?.solid ?? w.solid); this.mesh.frustumCulled = false; this.base = (this.mesh.geometry.getAttribute('position') as BufferAttribute).array.slice() as Float32Array
   }
   set(a: V3, b: V3): void {
@@ -134,15 +145,15 @@ export class Boats {
     for (const o of list) {
       const at = spot(o.s, o.out)
       if (o.kind === 'post') { // an old oak trunk in the mud, everybody ties up at it
-        const p = new Pen(wood.solid); if (wood.paint) { p.paint = wood.paint; p.marks = wood.marks!; p.repaint = true } p.free(at.x, 0, at.z, Math.atan2(at.tz, at.tx)); p.zone = LIT; p.casts = true; p.group(() => { p.rz(o.lean); p.ink('wood', PAT.ribs, 'wood'); p.lathe([[0.15, -2.2], [0.145, 0], [0.13, o.high], [0.09, o.high + 0.05], [0.001, o.high + 0.06]], 10); p.ink('mustard'); for (const y of [0.24, 0.3, 0.36]) p.group(() => { p.move(0, o.high - y, 0); p.rx(0.1); p.ring(0.155, 0.026, 12, 5) }) })
+        const p = new Pen(wood.solid); if (wood.paint) { p.paint = wood.paint; p.marks = wood.marks!; p.repaint = true } p.free(at.x, 0, at.z, Math.atan2(at.tz, at.tx)); p.zone = strip.lotAt(o.s).i; p.casts = true; p.group(() => { p.rz(o.lean); p.ink('wood', PAT.ribs, 'wood'); p.lathe([[0.15, -2.2], [0.145, 0], [0.13, o.high], [0.09, o.high + 0.05], [0.001, o.high + 0.06]], 10); p.ink('mustard'); for (const y of [0.24, 0.3, 0.36]) p.group(() => { p.move(0, o.high - y, 0); p.rx(0.1); p.ring(0.155, 0.026, 12, 5) }) })
         const f: Floating = { x: at.x, z: at.z, yaw: 0, long: 0.15, wide: 0.15, high: o.high, stir: 0.4, color: [0.16, 0.10, 0.11] }; this.posts.push(f); sea.floats.add(f); continue
       }
       const yaw = Math.atan2(at.tz, -at.tx), fx = -at.tx, fz = -at.tz, long = o.kind === 'boat' ? o.long : o.r * 2, wide = o.kind === 'boat' ? o.wide : o.r * 2
       const notes = new Notes(), group = new Group(), sink = new Sink(), p = new Pen(sink), k = new Kit(p, notes, seed++), paint = w.paint ? (p.paint = new Sink(true)) : null, marks = w.paint ? (p.marks = new Sink(true)) : null; p.repaint = !!w.paint
-      p.free(0, 0, 0); p.zone = LIT
+      p.free(0, 0, 0); p.zone = strip.lotAt(o.s).i // it lies in the dark as long as the house in front of it does
       // made fast at the bottom, a little ahead of the bow: that is where the rope goes into the water
       let ties: Tie[], rope: Rope | undefined
-      if (o.kind === 'boat') { draw(k, o); const h = shape(o), on: V3 = [h.at(1, h.rim(1), 1)[0] + 0.06, 0, h.rim(1) + 0.02], far = long / 2 + 1.7, hang = Math.hypot(far - on[0], 3.2 + on[2]) + 0.25; ties = [{ on, to: [at.x + fx * far, -3.2, at.z + fz * far], long: hang }]; rope = new Rope(w, hang, 0.034); this.group.add(rope.mesh) }
+      if (o.kind === 'boat') { draw(k, o); const h = shape(o), on: V3 = [h.at(1, h.rim(1), 1)[0] + 0.06, 0, h.rim(1) + 0.02], far = long / 2 + 1.7, hang = Math.hypot(far - on[0], 3.2 + on[2]) + 0.25; ties = [{ on, to: [at.x + fx * far, -3.2, at.z + fz * far], long: hang }]; rope = new Rope(w, hang, 0.034, p.zone); this.group.add(rope.mesh) }
       else { p.ink(o.mat); p.ball(0, 0.06, 0, o.r, { seg: 16, rings: 9, sy: 0.92 }); p.ink('bone'); p.lathe([[o.r * 1.0, 0.0], [o.r * 1.015, 0.05], [o.r * 0.985, 0.1]], 16); p.ink('iron'); p.tube([[0, o.r * 0.9, 0], [0, o.r + 0.1, 0]], 0.035, 6); p.group(() => { p.move(0, o.r + 0.16, 0); p.rx(Math.PI / 2); p.ring(0.075, 0.02, 12, 5) }); ties = [{ on: [0, 0, -0.1], to: [at.x + fx * 0.5, -3.2, at.z + fz * 0.5], long: 3.22 }] }
       for (const [s, mat, order] of [[sink, w.solid, 0], [paint, w.paint?.solid, 0], [marks, w.paint?.marks, 3]] as const) { const g = s?.count && mat ? wedges(s, 1, !order)[0] : undefined; if (!g || !mat) continue; const m = new Mesh(g, mat); m.renderOrder = order; group.add(m) }
       this.group.add(group)
@@ -156,12 +167,12 @@ export class Boats {
   }
 
   update(dt: number): void { if (!this.all.length) return; const c = this.w.camera; VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); this.move(dt) }
-  /** Is it in the picture, with its rope and its mast? In the street you never see the harbour, so there nothing here costs anything. */
+  /** Is it in the picture, with its rope and its mast? Nobody moves or draws the others. */
   sees(q: Swimmer): boolean { BALL.center.set(q.body.x, 1, q.body.z); BALL.radius = q.body.long / 2 + 3; return VIEW.intersectsSphere(BALL) }
   private move(dt: number, all = false): void {
     const strip = this.w.island.strip
     for (const q of this.all) {
-      if (!all && !this.sees(q)) { q.rests = true; continue }
+      const seen = all || this.sees(q); q.group.visible = seen; if (q.rope) q.rope.mesh.visible = seen; if (!seen) { q.rests = true; continue }
       if (q.rests) { q.body.settle(); q.rests = false }
       const b = q.body, f = strip.frame(q.o.s), g = gust(q.o.s, sea.time), push = 0.05 * g * g; b.step(dt, f.tx * push, f.tz * push)
       q.group.position.set(b.x, b.y, b.z); q.group.rotation.set(0, b.yaw, 0); q.group.rotateZ(b.pitch); q.group.rotateX(b.roll); q.group.updateMatrixWorld(true)
@@ -171,7 +182,7 @@ export class Boats {
       for (const l of q.lamps) { world(l.from, l.to); const n = this.w.places[q.lot]?.notes.lamps; if (l.lamp && n && !n.includes(l.lamp)) n.push(l.lamp) }
       for (const h of this.halos) if (h.of === q) world(h.from, h.to)
     }
-    if (this.halo) { const c = this.halo.geometry.getAttribute('aC') as BufferAttribute; this.halos.forEach((h, i) => { for (let q = 0; q < 4; q++) c.setXYZW(i * 4 + q, h.to[0], h.to[1], h.to[2], LIT) }); c.needsUpdate = true }
+    if (this.halo) { const c = this.halo.geometry.getAttribute('aC') as BufferAttribute; this.halos.forEach((h, i) => { for (let q = 0; q < 4; q++) c.setXYZW(i * 4 + q, h.to[0], h.to[1], h.to[2], h.of.lot) }); c.needsUpdate = true }
   }
   gone(): void { this.group.removeFromParent(); for (const q of this.all) sea.floats.delete(q.float); for (const f of this.posts) sea.floats.delete(f); this.group.traverse(o => { if (o instanceof Mesh) o.geometry.dispose() }) }
 }

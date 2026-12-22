@@ -65,6 +65,8 @@ interface Glow {
   out?: number
   slow?: number
 }
+/** what a light looks like on the water: warm, coral, mint, like its halo (HALO_FRAG) */
+const SHINE: [number, number, number][] = [[1, 0.7, 0.4], [1, 0.4, 0.3], [0.42, 0.95, 0.74]]
 const TOPS = [0, H + 0.15, 2 * H + 0.15, 3 * H + 0.15, 4 * H + 0.2, 1e4] as const
 
 class Place {
@@ -388,10 +390,16 @@ export class World {
     c.fov = this.now.fov; c.position.copy(this.now.eye); c.up.set(0, 1, 0); c.lookAt(this.now.look); c.updateProjectionMatrix(); c.updateMatrixWorld()
   }
   rig = { dist: 21, up: 5.4, aim: 4.5 }
+  /** The same down at the harbour. A quay there is not even a metre high, so from a little lower you see the water in front of it, and the roofs stay in the picture. */
+  low = { up: 3.2, aim: 3.75 }
   private street(s: number, lift: number, out: Pose): void {
-    const st = this.island.strip, a = st.angleAt(s), R = st.radiusAt(s), y = st.smoothY(s) + lift, k = st.side, r = this.rig, far = r.dist * Math.max(1, 1.45 / Math.max(0.6, this.camera.aspect))
-    out.eye.set((R + k * far) * Math.cos(a), y + r.up, (R + k * far) * Math.sin(a)); out.look.set(R * Math.cos(a), y + r.aim, R * Math.sin(a)); out.fov = 35
+    const st = this.island.strip, a = st.angleAt(s), R = st.radiusAt(s), ground = st.smoothY(s), y = ground + lift, k = st.side, r = this.rig, far = r.dist * Math.max(1, 1.45 / Math.max(0.6, this.camera.aspect))
+    const q = this.island.shore[0] > 0 ? Math.min(1, Math.max(0, (3.6 - ground) / 1.8)) : 0, sea = q * q * (3 - 2 * q) // 1 where the water lies right in front of the street
+    const up = r.up + (this.low.up - r.up) * sea, aim = r.aim + (this.low.aim - r.aim) * sea
+    out.eye.set((R + k * far) * Math.cos(a), y + up, (R + k * far) * Math.sin(a)); out.look.set(R * Math.cos(a), y + aim, R * Math.sin(a)); out.fov = 35
   }
+  /** How far along the street the camera stands right now, in metres. */
+  private nearest(): number { const st = this.island.strip, c = this.camera.position, T = Math.PI * 2, q = (st.plan.turn - Math.atan2(c.z, c.x)) * st.side, R = st.radiusAt(st.max / 2); return Math.min(st.max, (((q % T) + T) % T) * R) }
   /** Square on to one floor of a building, with the building pushed over to its own side of the screen. */
   private stage(i: number, n: Climb, out: Pose): void {
     const l = this.lot(i), flip = this.island.lots[i]!.flip, f = this.frame, tan = Math.tan((35 * Math.PI) / 360)
@@ -436,7 +444,7 @@ export class World {
     for (const l of this.ground.ledges(b.x, 1)) if ((l.lit || l.stone) && b.x > l.x0 && b.x < l.x1) { const y = topAt(l, b.x); if (y <= b.y + 0.05 && y > under) under = y }
     this.spot.position.set(k.group.position.x, under, k.group.position.z); this.spot.rotation.y = yaw; this.spot.scale.setScalar(Math.max(0.35, 1 - (b.y - under) * 0.16))
 
-    this.aim(dt)
+    this.aim(dt); if (this.paint) ink.paintSea.uniforms.uQuay!.value = strip.smoothY(this.nearest())
     this.boats?.update(dt)
     this.lights()
     this.show(i, dt)
@@ -524,12 +532,17 @@ export class World {
     for (let k = 0; k < n; k++) { const l = all[k]!; ink.lamps[k]!.set(l.x, l.y, l.z, this.paint ? l.r * Ink.breath(l.x * 3.1 + l.y * 1.7, now) * Math.min(1, 0.05 + (cut - l.d) * 0.4) : l.r); ink.only[k]!.set(l.only?.[0] ?? -1e5, l.only?.[1] ?? 1e5) }
     ink.shared.uLampN!.value = n; if (this.paint) this.mirror()
   }
-  /** The lamps the sea in front of the quay throws back to us: those twelve that reach our eye the brightest. Each is one road of light on the water, like on every harbour at night. */
+  /** Lights that walk about: the lantern on our stick, and whoever else carries one. The sea shows them too. */
+  readonly carried = new Set<Vector3>()
+  /** What the sea in front of the quay throws back to us: those twelve lights that reach our eye the brightest, every one in its own colour. Each is one road of light on the water, like in every harbour at night. */
   private mirror(): void {
-    const eye = this.camera.position, to = this.ink.sea.uniforms.uGlint!.value as Vector4[], all: { p: V3; w: number }[] = []
-    for (const q of this.places) if (q) for (const l of q.notes.lamps) if (this.past(l.zone, l.p) > 0) all.push({ p: l.p, w: (l.r * l.r) / Math.max(1, (l.p[0] - eye.x) ** 2 + (l.p[1] - eye.y) ** 2 + (l.p[2] - eye.z) ** 2) })
+    const eye = this.camera.position, u = this.ink.sea.uniforms, to = u.uGlint!.value as Vector4[], colour = u.uGlintC!.value as Vector4[], all: { x: number; y: number; z: number; w: number; tint: number; far: number }[] = []
+    const add = (x: number, y: number, z: number, size: number, tint: number, far: number, more = 0): void => { all.push({ x, y, z, tint, far, w: more + (size * size) / Math.max(1, (x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2) }) }
+    if (this.kid.group.visible) { const l = this.kid.light; add(l.x, l.y, l.z, 1, 0, 30, 10) }
+    for (const l of this.carried) add(l.x, l.y, l.z, 1, 0, 30, 9)
+    for (const q of this.places) if (q) for (const h of q.notes.halos) if (this.past(h.zone, h.p) > 0) add(h.p[0], h.p[1], h.p[2], h.size * h.power, h.tint, h.size > 0.8 ? 30 : 12)
     all.sort((a, b) => b.w - a.w); const cut = all[to.length]?.w ?? 0 // whoever is about to drop out has faded before
-    to.forEach((g, i) => { const l = all[i]; if (l) g.set(l.p[0], l.p[1], l.p[2], 0.3 * Math.min(1, (l.w / Math.max(cut, 1e-6) - 1) * 4)); else g.w = 0 })
+    to.forEach((g, i) => { const l = all[i]; if (l) { g.set(l.x, l.y, l.z, 0.3 * Math.min(1, (l.w / Math.max(cut, 1e-6) - 1) * 4)); colour[i]!.set(...SHINE[l.tint]!, l.far) } else g.w = 0 })
   }
   /** The same sum the shader does: metres since the light went by. */
   past(i: number, p: V3): number {

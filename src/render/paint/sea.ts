@@ -7,6 +7,8 @@ import { SEA, SEA_WAVES } from '../../physics/sea'
 export const FLOATS = 10
 /** The water in front of the quay is a real skin that goes up and down on the stone: so many metres out, one row every step along the wall. Further away it is flat, nobody sees ten centimetres from there. */
 const SKIN = 30, STEP = 0.42, COLS = 240, ROWS = 34
+/** metres from the quay's edge to the fronts of the houses */
+const FRONTS = 5.7
 export function seaGeometry(): BufferGeometry {
   // y tells the shader what a point is. 0: the flat sea, in metres. 1: the skin at the wall, x counts the steps along it, z is the way out from it
   const at: number[] = [-1200, 0, -1200, -1200, 0, 1200, 1200, 0, 1200, 1200, 0, -1200], tri = [0, 1, 2, 0, 2, 3]
@@ -36,10 +38,23 @@ void main() {
 }`
 
 export const PAINT_SEA_FRAG = /* glsl */ `precision highp float; precision highp int; precision highp sampler2D;
-in vec3 vW; in float vFlat; uniform sampler2D tNoise; uniform vec3 cameraPosition, uSkyInk[4]; uniform vec4 uGlint[12], uGlintC[12], uMoonAt, uAfloat[${FLOATS}], uAfloatB[${FLOATS}]; uniform vec3 uAfloatC[${FLOATS}]; uniform vec2 uMoonDir; uniform int uFrom; uniform mat4 viewMatrix;
+in vec3 vW; in float vFlat; uniform sampler2D tNoise; uniform vec3 cameraPosition, uSkyInk[4]; uniform vec4 uGlint[12], uGlintC[12], uMoonAt, uAfloat[${FLOATS}], uAfloatB[${FLOATS}]; uniform vec3 uAfloatC[${FLOATS}]; uniform vec2 uMoonDir; uniform int uFrom; uniform mat4 viewMatrix, uWas; uniform sampler2D tGlass; uniform float uGlass, uQuay;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 ${SEA}${RING}
 float nz(vec2 p) { return texture(tNoise, p).r; }
+// The houses in the water, as they stood in the last picture: where does the mirrored look meet the wall, and over the kerb the fronts of the houses, and what did we see there. A stroke of the brush has one slope and so one look.
+// (Every ripple with a look of its own would tear them into threads, like oil on water. And the picture is taken soft, so no ink line and no window bar gets into the sea.) a: 0 where the last picture didn't reach.
+#define DAB 3
+vec4 town(vec2 slope, vec3 V, vec4 wall) {
+  vec3 r = reflect(-V, normalize(vec3(-slope.x, 1., -slope.y))); float flatly = length(r.xz), up = (abs(r.y) + .004) / flatly; vec2 P = vW.xz, go = r.xz / flatly; float into = dot(go, wall.xy); if (into < .05) return vec4(0.);
+  float R = uShore.x + ${FRONTS.toFixed(1)}, b = dot(P, go), t = wall.z / into; if (vW.y + up * t > uQuay) t = -b + sqrt(max(0., b * b - dot(P, P) + R * R));
+  vec4 c = uWas * vec4(P.x + go.x * t, vW.y + up * t, P.y + go.y * t, 1.); vec2 at = c.xy / max(c.w, .01) * .5 + .5, e = smoothstep(vec2(0.), vec2(.05), at) * smoothstep(vec2(1.), vec2(.95), at);
+  // one dab of paint after the other: every dab has the colour of its middle, and only its rim is soft
+  // (the dabs lie along the wall, like everything on this water, and their rims are torn the way a flat brush tears them)
+  float an = atan(P.y, P.x) * uShore.x; vec2 grid = vec2(textureSize(tGlass, DAB)), q = at * grid + (vec2(nz(vec2(an * .031, wall.z * .13)), nz(vec2(an * .037 + .5, wall.z * .15 + .3))) - .5) * 2.4 - .5, f = fract(q); at = (floor(q) + .5 + smoothstep(.36, .64, f)) / grid;
+  vec3 dab = textureLod(tGlass, at, float(DAB)).rgb; float l = dot(dab, vec3(.3, .59, .11)); dab = max(vec3(0.), mix(vec3(l), dab, 1.25)) * (1. + .5 * smoothstep(.50, .80, l)); // what shines there shines here, what lies in the shade is nearly gone
+  return vec4(dab, c.w > 0. ? e.x * e.y * uGlass * smoothstep(60., 40., wall.z) : 0.);
+}
 void main() {
   vec2 P = vW.xz; vec4 wall = seaWall(P);
   if (vFlat > .5) { // here lies the skin
@@ -50,14 +65,19 @@ void main() {
   float hand = nz(P * .031 + 3.) + .5 * nz(P * vec2(.11, .13)) - .75; // the brush
 
   // the water: how high it stands here, how steep, and how much of its unrest is too small to see from here
-  float h = 0., high = 0., sum = 0., lost = .0004; vec2 g = vec2(0.);
+  float h = 0., high = 0., sum = 0., lost = .0004; vec2 g = vec2(0.), calm = g; // calm: without the ripples
   for (int i = uFrom; i < ${SEA_WAVES}; i++) { // (a weak computer leaves out the three finest)
     vec4 w = uWaves[i]; float f = smoothstep(1.9, .5, dot(abs(w.xy), px)); lost += (1. - f * f) * w.w * w.w * .5; if (f <= 0.) continue;
     float k = length(w.xy); vec2 u = w.xy / k, a = seaOne(w, float(i), P); vec2 gg = u * a.y; float s = a.x;
     if (wall.w > .02) { vec2 b = seaOne(w, float(i), P + 2. * wall.z * wall.xy) * wall.w; s += b.x; gg += (u - 2. * dot(u, wall.xy) * wall.xy) * b.y; }
-    h += f * s; sum += f * f; high += f * s * w.w / k; g += f * w.w * gg;
+    h += f * s; sum += f * f; high += f * s * w.w / k; gg *= f * w.w; g += gg; if (i > 4) calm += gg;
   }
   h /= sqrt(sum * .5 + .06);
+  // every time the water leans against the stone, small waves run back out from the whole wall: that's why the light in front of a quay lies in short strokes along it
+  float here = uShore.x > 0. ? uShore.x : uShore.y, fine = 1. - smoothstep(.9, 2.2, dot(px, vec2(9.5))); if (here > 0. && wall.z < 9. && fine > 0. && uFrom < 3) {
+    float an = atan(P.y, P.x) * here, on = seaOn(P, here, .6) * fine * exp(-wall.z / 4.2) * smoothstep(.22, .62, nz(vec2(an * .043, .3 + wall.z * .03 - uTime * .013)));
+    g -= wall.xy * (.15 * cos(9.5 * wall.z - uTime * 9.65 + 9. * nz(vec2(an * .061, .8 - uTime * .011))) + .09 * cos(14.6 * wall.z - uTime * 11.97 + 11. * nz(vec2(an * .11, .1 + uTime * .015)))) * on;
+  }
 
   // what lies in the water: it sends rings away, and it stands in the mirror
   float ring = 0., edge = 0.; int near = -1; float nearest = 1e4;
@@ -74,9 +94,9 @@ void main() {
   // the sky in it: bright over the horizon, dark further up
   vec3 m = mix(mix(c0, c1, .45) * .82, c3 * .55, smoothstep(.03, .62, up));
   // the town in it: where does this look meet the wall, and how high up
-  float into = dot(normalize(Rf.xz), wall.xy); if (into > .05 && wall.z < 60. && seaOn(P + normalize(Rf.xz) * wall.z / into, uShore.x > 0. ? uShore.x : uShore.y, .6) > .5) {
-    float y = vW.y + up * wall.z / into; float roofs = 8. + 3.4 * nz(vec2(atan(P.y, P.x) * 5., .37));
-    m = mix(m, mix(c3 * .55, vec3(.33, .19, .20), .42 + .4 * smoothstep(9., 2.6, y)), smoothstep(roofs + .8, roofs - .4, y) * .85); vec3 stone = mix(vec3(.055, .060, .080), vec3(.150, .130, .165), smoothstep(.2, 2.5, y)); m = mix(m, stone, smoothstep(2.75, 2.45, y));
+  float into = dot(normalize(Rf.xz), wall.xy); vec2 go = normalize(Rf.xz); if (into > .05 && wall.z < 60. && seaOn(P + go * wall.z / into, uShore.x > 0. ? uShore.x : uShore.y, .6) > .5) {
+    float y = vW.y + up * wall.z / into, over = y - uQuay; float roofs = 5.4 + 3.4 * nz(vec2(atan(P.y, P.x) * 5., .37));
+    m = mix(m, mix(c3 * .55, vec3(.33, .19, .20), .42 + .4 * smoothstep(6.4, 0., over)), smoothstep(roofs + .8, roofs - .4, over) * .85); vec3 stone = mix(vec3(.055, .060, .080), vec3(.150, .130, .165), smoothstep(-2.4, 0., over)); m = mix(m, stone, smoothstep(.15, -.15, over));
   }
   vec3 pale = max(m, c1 * .40); // even in front of the dark stone a little of the sky is in every light stroke
   if (near >= 0) { // the hull in it
@@ -87,13 +107,19 @@ void main() {
   // (far out only the long waves are left, and those would lie there like window blinds. So the brush tears them into short dashes and lifts off more and more.)
   float out2 = smoothstep(64., 92., far), dash = out2 > 0. ? nz(vec2(atan(P.y, P.x) * 2.3, log(far) * 1.5 - uTime * .010)) + .6 * nz(vec2(atan(P.y, P.x) * 5.9 + .4, log(far) * 3.7 + uTime * .017)) - .80 : 0.;
   float tilt = dot(g, normalize(V.xz)) / sqrt(max(.0009, .0106 - lost)) * (1. - .74 * out2) + hand * .9 * (1. - out2) + dash * 3.4 * out2;
-  vec3 c = mix(deep, m, clamp(F * 1.15 + .10, 0., 1.));
-  c = mix(c, mix(deep * 1.1, pale, clamp(.52 + F, 0., 1.)) * 1.28, smoothstep(.62, .86, tilt) * .88); // it leans away from us: one clear light stroke
-  c = mix(c, mix(deep, m, F * .5) * .74, smoothstep(-.62, -.94, tilt) * .80);                       // it leans towards us: we look down into it
+  float light = smoothstep(.62, .86, tilt), dark = smoothstep(-.62, -.94, tilt);
+  vec3 c = mix(deep, m, clamp(F * 1.15 + .10, 0., 1.)), cl = mix(deep * 1.1, pale, clamp(.52 + F, 0., 1.)) * 1.28, cd = mix(deep, m, F * .5) * .74;
+  if (uShore.x > 0. && wall.z < 60. && uGlass > .5) { // the town is near enough to be seen in it
+    vec2 to = normalize(V.xz), side = vec2(-to.y, to.x), s = side * dot(calm, side) + to * dot(calm, to) * .4; to *= .103; vec4 a = town(s, V, wall); c = mix(c, mix(deep, a.rgb, .62), a.a);
+    if (light > 0.) { a = town(s + to * 1.15, V, wall); cl = mix(cl, mix(deep, a.rgb, .80) + c1 * .06, a.a); } if (dark > 0.) { a = town(s - to * 1.2, V, wall); cd = mix(cd, mix(deep, a.rgb, .40), a.a); }
+  }
+  c = mix(c, cl, light * .88); // it leans away from us: one clear light stroke
+  c = mix(c, cd, dark * .80);  // it leans towards us: we look down into it
 
   // everything that shines, mirrored: how steep would the water have to be here to throw it into our eye, and how near is it to that
   float el = uMoonAt.y * .0174533; vec3 M = vec3(normalize(uMoonDir) * cos(el), sin(el)).xzy, H = V + M; vec2 need = -H.xz / H.y - g;
   float size = uMoonAt.z * .0087, road = exp(-dot(need, need) / (2. * (size * size * .55 + lost))) * step(0., -dot(V.xz, M.xz)); // half the angle, because a mirror doubles it
+  if (uShore.x > 0. && length(P) < uShore.x) { vec2 u = normalize(M.xz); float R = uShore.x + ${FRONTS.toFixed(1)}, b = dot(P, u), t = -b + sqrt(max(0., b * b - dot(P, P) + R * R)); vec2 q = P + u * t; float a = atan(q.y, q.x), roof = uQuay + 3.4 + 5.4 * nz(vec2(a * 3.1, .61)); road *= mix(1., smoothstep(roof - .5, roof + .5, t * M.y / length(M.xz)), seaOn(q, uShore.x, 3.)); } // from down here the houses stand in front of it
   float lit = smoothstep(.30, .46, road * (.80 + .34 * clamp(h, -1., 1.4)) + hand * .20);
   c = mix(c, vec3(.52, .50, .60), smoothstep(.10, .42, road + hand * .2) * .42); c = mix(c, vec3(.98, .91, .74), lit * .94);
   for (int i = 0; i < 12; i++) {

@@ -520,6 +520,10 @@ void main() {
 }`
 
 /** Last step: shrink to the screen, smoothing whatever steps are left. */
+/** The picture four times smaller, every dot the middle of sixteen: that's what the water mirrors. */
+export const GLASS_FRAG = /* glsl */ `${HEAD}
+in vec2 uv; uniform sampler2D tMap; uniform vec2 uPix; layout(location = 0) out vec4 o0;
+void main() { o0 = vec4(.25 * (texture(tMap, uv + uPix).rgb + texture(tMap, uv - uPix).rgb + texture(tMap, uv + uPix * vec2(1., -1.)).rgb + texture(tMap, uv + uPix * vec2(-1., 1.)).rgb), 1.); }`
 export const FINAL_FRAG = /* glsl */ `${HEAD}
 in vec2 uv; uniform sampler2D tMap; uniform vec2 uPix; uniform float uSoft;
 layout(location = 0) out vec4 o0;
