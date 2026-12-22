@@ -87,7 +87,7 @@ export class Together {
     if (m.c < n) return
     g.book.share(m.b, m.c, m.a); g.shine(m.b, true)
     const q = g.world.island.lots.find(l => l.id === m.b)
-    if (this.peer && this.fresh) this.say(q ? (m.c === 3 ? `${this.peer.name} lit the lamp on ${q.name}.` : `${this.peer.name} lit ${q.name}.`) : `${this.peer.name} lit a house on ${island(this.theirs?.i ?? -1)}.`)
+    if (this.peer && this.fresh) this.say(`${this.peer.name} lit ${m.c === 3 ? 'the lamp on top of' : 'a light at'} ${q ? q.name : `a house on ${island(this.theirs?.i ?? -1)}`}.`)
   }
   /** right after somebody comes a whole night's lights may arrive at once, and nobody wants to read all that */
   private get fresh(): boolean { return !!this.link && !!this.peer && this.link.clock() - this.peer.since > 6000 }
