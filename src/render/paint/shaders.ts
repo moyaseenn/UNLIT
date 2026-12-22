@@ -56,6 +56,9 @@ uniform sampler2D tPaints; uniform sampler2DArray tPaint;
 #ifdef MARK
   uniform sampler2DArray tOwn; uniform float uOwn[32];
 #endif
+#ifdef WORDS
+  uniform sampler2D tGlyph;
+#endif
 uniform int uShow; uniform float uTanY, uResY;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 ${LIGHT}
@@ -72,6 +75,15 @@ float high(vec4 p) { return (1. - sat(p.g * 1.15 - .1)) * min(1., .42 + p.r * 1.
 /** tone, line, wear, cool at this dot. k: how many painted dots fall into one dot of the screen */
 vec4 paintAt(out float k, out vec3 full, out float cover) {
   bool coat = vQ.w > .5 && vQ.w < 1.5; float next = 0., torn = 0., rows = vP.y, x = vUV.x, y, row, s = vSeed, far = vR.x, way = 1., fold = 1., tallM; vec2 g = vec2(vUV.x / far, 0.), mUV = vec2(dFdx(vUV.x), dFdy(vUV.x)); vec4 mE = vP.z < .5 || vP.z > 1.5 ? vec4(dFdx(vEdge), dFdy(vEdge)) : vec4(-dFdx(vUV.y), dFdx(vUV.y), -dFdy(vUV.y), dFdy(vUV.y)); cover = 1.; // slopes are taken here, where every dot comes by
+  #ifdef WORDS // the town's lettering, painted on a board by hand: its shape comes from the sheet of letters, its paint lies on the wood. The grain runs through all letters of a name, and where the brush ran dry the board shows
+    { vec2 at = vEdge, dA = dFdx(at), dB = dFdy(at), gA = dFdx(vUV), gB = dFdy(vUV); float um = length(gA) / max(length(dA), 1e-6), tl = 1.25 / vP.y, r0 = floor(vH.y * vP.y);
+      vec2 ex = vec2(dA.x / vR.x, dA.y / 1.25), ey = vec2(dB.x / vR.x, dB.y / 1.25); k = max(length(ex * vec2(1024., 256.)), length(ey * vec2(1024., 256.)));
+      vec4 w = textureGrad(tPaint, vec3((at.x + vH.z * vR.x) / vR.x, (r0 + abs(mod(at.y / tl, 2.) - 1.) * .996 + .002) / vP.y, vP.x), ex, ey);
+      float near = sat(1.5 - k * .5), rag = ((w.r - .5) * .20 + (noise(at * 2.3) - .5) * .07) * near, g = texture(tGlyph, vUV).r, e = fwidth(g) * .75 + 1e-4, body = smoothstep(.5 - e, .5 + e, g + rag);
+      float g2 = texture(tGlyph, vUV - vec2(.016, .020) * um).r, shade = smoothstep(.5 - e, .5 + e, g2 + .02) * (1. - body); // under every letter, down to the right, the painter's thin dark shade
+      float bare = rubbed(w.b, vLook.x, k) * near; body *= 1. - .9 * bare; cover = max(body, shade * .80); full = vec3(.5);
+      return vec4(mix(.5, w.r, .9), max(shade * (1. - body), lines(w.g, vDrawn, k) * .30), 0., 0.); }
+  #endif
   #ifdef MARK // a mark: its place on the sheet is given, x and y in parts of the layer. It has a cover instead of the cool strokes
     vec2 mx = dFdx(vUV), my = dFdy(vUV), big = vec2(1024., 256.);
     if (vP.z > 4.5) { // the building's own sheet, in full colour. It is only there while the building is near
@@ -212,6 +224,9 @@ void main() {
   #endif
   float asleepNow = 1. - held;
   c = mix(c, vec3(.165, .180, .400), p.g * .55 * asleepNow * vT.z); // asleep, a line is lighter than what it lies on: that is all we see of things
+  #ifdef WORDS
+    c = mix(c, mix(vec3(.43, .48, .74) * (.80 + .40 * p.r), vec3(.020, .022, .070), p.g), .82 * asleepNow); // asleep, the pale letters take what light the moon has: a shop's name is the first thing one can read, by night too
+  #endif
   // ---- an edge that holds you right now is one clean pale line
   float carries = vHold;
   #ifdef MARK

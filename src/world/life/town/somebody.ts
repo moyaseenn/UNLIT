@@ -106,6 +106,9 @@ export class Somebody {
     const all = this.sheets.every(s => s.fine > 0); if (all || this.since < 0) this.since = o.time; this.there = all || o.time - this.since > 4; this.coat.material.visible = this.body.material.visible = this.there; if (!this.there) return
     const fr = this.person.frame; this.coat.light({ at: AT.set(feet.x, feet.y + fr.waist, feet.z), ...o, ground: feet.y }); this.body.light({ at: AT.set(feet.x, feet.y + fr.neck + this.up, feet.z), ...o, ground: feet.y })
   }
+  /** the middle of their face in the world, and how far it is from there to its edge */
+  get middle(): V3 { return put(this.skull, [0.01, -0.01, 0]) }
+  get round(): number { return 0.165 * this.features.size }
   dispose(): void { this.near(0); for (const b of [this.body, this.coat]) { b.mesh.geometry.dispose(); b.mesh.removeFromParent(); b.dispose() } }
 }
 const AT = new Vector3()
