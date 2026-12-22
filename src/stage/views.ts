@@ -504,6 +504,9 @@ function calls(s: Seen, d: Extract<Picture, { as: 'calls' }>): View {
     const up = known.get(c.up)
     const own = c.args.filter(([n, v]) => n !== 'self' && !(v.id !== undefined && up?.args.some(([m, w]) => m === n && w.id === v.id)))
     const plain = own.filter(([, v]) => !(v.xs ?? v.kv))
+    // One short row of plain things reads best without its brackets and commas: 5 2 4 1.
+    const only = !plain.length && own.length === 1 ? own[0]![1] : null
+    if (only?.xs && only.xs.length === only.n && only.xs.every(x => !(x.xs ?? x.kv))) return only.xs.length ? only.xs.map(x => shown(x.r)).join(' ').replace(/^(.{15}).{2,}$/, '$1…') : '[]'
     return (plain.length ? plain : own).map(([, v]) => shown(v.r)).join(', ').replace(/^(.{11}).{2,}$/, '$1…')
   }
   const all = mine.map(c => ({ c, s: says(c), kids: [] as number[], x: 0, y: 0 }))
