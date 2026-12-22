@@ -415,7 +415,7 @@ export class World {
   easel: Easel | null = null
   private says: Answer | null = null
   hang(face: Face | null, answer: Answer | null = null): Sign | null {
-    this.sign?.dispose(); this.sign = face && this.paint ? new Sign(this, face) : null
+    const was = this.sign; this.sign = face && this.paint ? new Sign(this, face, was && this.easel && this.easel.up < 1 ? was : null) : null; was?.dispose()
     if (!this.sign) answer = null
     if (this.says !== answer) this.says?.hang(null)
     this.says = answer; return this.sign
@@ -523,7 +523,8 @@ export class World {
   haul(up: boolean): void { this.hoist.to = up ? 1 : 0 }
   private rigging(dt: number): void {
     const h = this.hoist, s = this.shot
-    h.now = h.to ? Math.min(GONE, h.now + dt / 0.55) : Math.max(0, Math.min(1, h.now) - dt / 0.7)
+    h.now = h.to ? Math.min(GONE, h.now + dt / 0.55) : Math.min(1, h.now) // (it comes down once its wood is there: that's drawn beside the game, so nothing stops for it)
+    if (!h.to && this.sign?.built !== false) h.now = Math.max(0, h.now - dt / 0.7)
     if (s.k === 'stage') { const l = this.lot(s.lot), e = easelOf(this.lensOf({ ...s, view: undefined }), this.frame); this.easel = { at: this.out(l, ...e.at), yaw: yawAt(l.s) + e.turn, m: e.m, up: 1 } }
     if (this.easel) this.easel.up = h.to ? h.now * h.now : 1 - ease(1 - h.now)
     if (s.k !== 'stage' && h.now >= GONE) this.easel = null
@@ -557,6 +558,8 @@ export class World {
     for (const l of this.ground.ledges(x, 1)) { if (l.stone || x < l.x0 - 0.42 || x > l.x1 + 0.42) continue; const top = topAt(l, x); if (top > y + 0.12 && top - (l.thick ?? 0.36) < y + 1.42) return true }
     return false
   }
+  /** A door that stands open across the pavement (world/sites): one walks round it, so nobody goes through it. How far from the line of the road that leaves. */
+  private round(x: number): number { const q = this.island.strip.lotAt(x), z = this.places[q.i]?.thing?.aside?.(x - q.s) ?? 0; return z ? FACADE - z : Infinity }
   /** What she comes down on, if that's less than so many seconds away: how high it is, and whether it's the street */
   private lands(soon: number): { y: number; stone: boolean } | null { const q = this.body.soon(soon, this.ground); return q.on ? { y: q.y, stone: !!q.on.stone } : null }
   /** gulls went up this frame */
@@ -576,7 +579,7 @@ export class World {
     // on the pavement you walk out in the street, on anything else close to the wall
     // a moment before she's there she knows what she comes down on. In depth she goes back to the ledges of the houses only for one of those, and forward again for the street. Straight up and down she stays in front of whatever stands there
     const hangs = !!(body.rope || body.line), next = body.on || hangs ? null : this.lands(0.4)
-    const lane = this.between(b.x, b.y) ? 0.9 : body.on ? (body.on.stone ? 0.9 : 1.6) : hangs ? (b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane) : next ? (next.stone ? 0.9 : 1.6) : this.lane
+    const lane = Math.min(this.between(b.x, b.y) ? 0.9 : body.on ? (body.on.stone ? 0.9 : 1.6) : hangs ? (b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane) : next ? (next.stone ? 0.9 : 1.6) : this.lane, this.round(b.x))
     this.lane += (lane - this.lane) * (1 - Math.exp(-9 * dt))
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
