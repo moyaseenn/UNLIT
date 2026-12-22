@@ -16,7 +16,7 @@ import { given, nextLine } from '../engine/explain/next-line'
 import type { RepoView, RunReport } from '../engine/types'
 import { compare, shapeOf, type Shape } from '../world/shape'
 import { lastSaid } from './album'
-import { Desk, readOut, runKey } from './desk'
+import { Desk, readOut, runKey, tripOf } from './desk'
 import type { Hole } from './editor'
 import { rollers, starts } from './dials'
 import { codeOf, needOf, play as playOpener } from './openers'
@@ -457,7 +457,7 @@ export class Floor extends Desk {
       // The nights before the one worth watching go by quickly.
       if (!ok && !s.album) for (let i = 0; i < f; i++) await this.pass(report, i, Math.min(900, each(f)))
       s.lanterns(f)
-      perf.load(moments, new Set(stage.wire.names))
+      perf.load(moments, new Set(stage.wire.names), tripOf(said))
       const first = this.tries === 1
       await perf.play({ fast: this.fast, first: first ? 620 : ok ? 420 : 560, budget: first ? 5200 : ok ? 2600 : 5200 })
       s.here()
