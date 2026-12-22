@@ -87,7 +87,7 @@ export const place: Place = {
           { code: 'def shortage(need, have):\n    return need - have\n    if have >= need:\n        return 0', slip: 'leaves on the first line, so I never reach the question' },
         ],
       },
-      ask: 'She hates it when coins are missing. Tell them how many.',
+      ask: 'She hates it when coins are missing. Tell people how many.',
       job: 'Write `shortage(need, have)`. It returns how many coins are still missing. When `have` is the same as `need` or more, it returns `0`.',
       given: { need: 'coins the trip costs', have: 'coins in the slot' },
       opener: {
