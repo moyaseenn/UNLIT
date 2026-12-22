@@ -28,6 +28,8 @@ export type { Host, StageSound } from './scene'
 export type Outcome = 'lit' | 'left'
 
 const oneLine = (code: string): boolean => !code.includes('\n')
+/** The owner may thank you for one night's words ("Cloud Bay. How pretty that sounds."). Then that's the night the house shows, and else it's the first one. */
+const about = (spec: Spec): number => Math.max(0, spec.task.checks.findIndex(c => typeof c.want === 'string' && c.want.split('\n').some(l => l.length > 3 && spec.done.includes(l))))
 
 export class Floor extends Desk {
   protected s: Scene
@@ -48,9 +50,12 @@ export class Floor extends Desk {
     const { s } = this
     const { stage, spec } = s
     const key = (e: KeyboardEvent): void => this.key(e)
+    let later = 0
     const refit = (): void => {
       stage.fit()
       s.settle(!this.busy)
+      clearTimeout(later)
+      later = window.setTimeout(() => s.settle(!this.busy), 300) // once more when the camera has moved too, because words look where faces are
     }
     addEventListener('keydown', key, true)
     addEventListener('resize', refit)
@@ -69,6 +74,7 @@ export class Floor extends Desk {
       throw e
     } finally {
       clearInterval(this.flip)
+      clearTimeout(later)
       removeEventListener('keydown', key, true)
       removeEventListener('resize', refit)
       s.leave()
@@ -175,7 +181,7 @@ export class Floor extends Desk {
     await s.arrive()
     for (const text of first) {
       s.glim(text)
-      await s.stay()
+      await s.stay('Go on', text === first.at(-1))
     }
     if (first.length) {
       stage.glim.hide()
@@ -236,7 +242,7 @@ export class Floor extends Desk {
     const run = oneLine(spec.starter) && spec.answers.every(oneLine) && oneLine(stage.editor.code) ? 'Enter' : runKey()
     return [
       { key: run, label: 'Light it', run: () => this.go?.() },
-      ...(this.said?.more ? [{ key: '', label: 'Why?', run: () => this.more() }] : []),
+      ...this.whys(),
       ...(spec.scrap ? [{ key: '', label: "N.'s scrap", run: () => this.help() }] : []),
       { key: 'Esc', label: 'Let go', run: () => this.handsOff() },
     ]
@@ -247,7 +253,7 @@ export class Floor extends Desk {
       { key: 'Enter', label: 'Write', run: () => this.handsOn() },
       ...this.steps(),
       ...(this.s.spec.scrap ? [{ key: 'H', label: "N.'s scrap", run: () => this.help() }] : []),
-      ...(this.said?.more ? [{ key: 'W', label: 'Why?', run: () => this.more() }] : []),
+      ...this.whys('W'),
       { key: 'Esc', label: 'Step back', run: () => this.leave() },
     ]
   }
@@ -292,7 +298,6 @@ export class Floor extends Desk {
     stage.owner.hide()
     stage.scrap(null)
     stage.moth(null)
-    stage.machine(null)
     host.board.moth(null)
     host.board.got(null)
     try {
@@ -358,7 +363,7 @@ export class Floor extends Desk {
     const ran = bad instanceof Stopped ? bad.ran : await s.run(bad.night)
     this.moments = toMoments(ran.trace)
     this.at = this.moments.length - 1
-    this.said = bad instanceof Stopped ? null : { say: bad.says, species: 'quiet' }
+    this.said = { say: bad instanceof Stopped ? 'I stopped on this night. It never came up before.' : bad.says, species: 'quiet' }
     host.ran?.(s.spec, false, this.tries, this.said, report)
     stage.slipAway(true)
     // One of the job's own nights has a window, and a place where the load is. Any other night just hangs its lanterns.
@@ -375,17 +380,16 @@ export class Floor extends Desk {
     if (i >= 0) stage.nights.put(i, 'fail')
     host.sound('fail')
     stage.slipAway(false)
-    if (bad instanceof Stopped) stage.machine(`${ran.error!.kind}: ${ran.error!.message}`)
     stage.flame.mood = 'wide'
-    s.glim(bad instanceof Stopped ? 'I stopped on this night. It never came up before.' : bad.says)
+    this.tell(this.said.say, undefined, ran.error)
     return false
   }
 
   /** Every night came out right: the answer turns solid. */
   private async light(report: RunReport): Promise<void> {
-    const { stage, spec, host } = this.s
-    this.s.lanterns(0)
-    this.show(report, 0)
+    const { stage, spec, host } = this.s, night = about(spec)
+    this.s.lanterns(night)
+    this.show(report, night)
     if (spec.ride) host.hooks?.(spec.ride.ends[0]!, {})
     host.board.solid(true)
     host.sound('lit')

@@ -68,12 +68,13 @@ export function meet(g: Game): Promise<boolean> {
   let done: (into: boolean) => void = () => undefined, going = false
   const leave = (into: boolean): void => {
     if (going) return; going = true
-    clearInterval(watch); clearTimeout(soon); removeEventListener('resize', draw); removeEventListener('keydown', key, true); box.style.pointerEvents = 'none'
+    sound.play(into ? 'page' : 'uiBack'); clearInterval(watch); clearTimeout(soon); removeEventListener('resize', draw); removeEventListener('keydown', key, true); box.style.pointerEvents = 'none'
     if (into) t.call(name()); else t.leave()
     box.animate([{ transform: 'none', opacity: 1 }, { opacity: 0, transform: 'translateY(-10vh)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished.then(() => box.remove(), () => box.remove())
     done(into)
   }
   const enter = (): void => {
+    sound.play('enter')
     if (!typed.value.trim()) { if (document.activeElement === who) { t.call(name()); typed.focus() } else leave(true); return }
     const words = readCode(typed.value)
     if (!words) { note = askAgain(typed.value, plain(mine)); tell(); return }
@@ -87,6 +88,8 @@ export function meet(g: Game): Promise<boolean> {
   addEventListener('keydown', key, true)
   who.addEventListener('change', () => t.call(name()))
   typed.addEventListener('input', () => { note = ''; tell() })
+  // every letter written on this paper is heard, as on the sign
+  box.addEventListener('input', e => { const { data, inputType } = e as InputEvent; if (inputType?.startsWith('delete')) sound.play('erase'); else if (data) sound.play(data.endsWith(' ') ? 'space' : 'key', { key: data.slice(-1) }) })
   el('.go').addEventListener('click', () => { sound.unlock(); if (typed.value.trim()) enter(); else leave(true) })
   el('.back').addEventListener('click', () => leave(false))
   return new Promise(ok => { done = ok })

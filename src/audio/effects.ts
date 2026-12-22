@@ -36,6 +36,8 @@ export type EffectName =
   | 'flit' | 'alight' | 'home' | 'kindle'
   // animals and water
   | 'flap' | 'cry' | 'moth' | 'slap'
+  // wood and rope that hold a weight
+  | 'creak'
 
 export interface EffectOptions {
   /** where it is, -1 left to 1 right */
@@ -58,11 +60,11 @@ export interface EffectOptions {
   yes?: boolean
   /** step, land, stick: what it comes down on */
   ground?: Ground
-  /** land: 0 a hop to 1 a long fall. lantern, stick, flap, slap, set, link: how hard */
+  /** land: 0 a hop to 1 a long fall. lantern, stick, flap, slap, set, link, creak: how hard */
   force?: number
   /** step: metres a second. Under 3 it is a walk, heel and then toe */
   speed?: number
-  /** talk, flap, moth: how big whoever it is is, 0 small to 1 big */
+  /** talk, flap, moth: how big whoever it is is, 0 small to 1 big. creak: 0 a thin cord, 0.5 the rope of a boat, 1 the ribs of a ship */
   size?: number
   /** lift, tram: how long the ride is */
   seconds?: number
@@ -85,7 +87,7 @@ const trims: Record<EffectName, number> = {
   win: -5, lose: -3, bell: -7, purr: -16.5, note: -2.5,
   talk: -11.5, lantern: -7, stick: -8, grab: -10.5, peg: -7, set: -10.5, link: -10.5, tooth: -11, dock: -10.5,
   flit: -11.5, alight: -9.5, home: -11, kindle: -6,
-  flap: -12.5, cry: -17.5, moth: -11, slap: -14.5,
+  flap: -12.5, cry: -17.5, moth: -11, slap: -14.5, creak: -14,
 }
 
 export const effectNames = Object.keys(trims) as readonly EffectName[]
@@ -98,7 +100,7 @@ const gaps: Partial<Record<EffectName, number>> = {
   talk: 0.06, lantern: 0.09, stick: 0.08, grab: 0.05, peg: 0.04, set: 0.04, link: 0.025, tooth: 0.04, flap: 0.05, moth: 0.12,
 }
 /** These too, but a second one so soon is left out, not played softer: nobody falls twice at once. */
-const once: Partial<Record<EffectName, number>> = { fall: 0.3, cry: 0.35, slap: 0.4, jump: 0.05, swing: 0.1, floor: 0.4, beacon: 1, flit: 0.1, alight: 0.1, home: 0.1, kindle: 0.4, wing: 0.3, page: 0.06 }
+const once: Partial<Record<EffectName, number>> = { fall: 0.3, cry: 0.35, slap: 0.4, creak: 0.35, jump: 0.05, swing: 0.1, floor: 0.4, beacon: 1, flit: 0.1, alight: 0.1, home: 0.1, kindle: 0.4, wing: 0.3, page: 0.06 }
 
 /** The five lamps, U N L I T, as steps of the scale; the moths sing them backwards. */
 const LAMPS = [0, 1, 2, 4, 7] as const
@@ -600,6 +602,11 @@ export class Effects {
       const force = clamp(o.force ?? 0.5)
       this.thing('slap', { db: -8 + force * 9, rate: 1.12 - force * 0.24 + this.dice.near(0.05), dull: 2200 + force * 5200, send: 0.25 })
     },
+    // What rubs under a weight sticks and slips. The harder it is pressed, the longer it sticks, so a tight rope creaks lower than a loose one.
+    creak: o => {
+      const size = clamp(o.size ?? 0.5), force = clamp(o.force ?? 0.5)
+      this.thing(size > 0.7 ? 'beam' : 'rope', { db: -5 + force * 7, rate: (size > 0.7 ? 1.15 : 1.5 - size * 0.5) - force * 0.2 + this.dice.near(0.07), dull: 1600 + force * 2600, send: 0.25 })
+    },
     // What a player's own program sings: every step of the scale, not only the calm ones, so that a tune can be written with it.
     note: o => {
       const step = Math.max(0, Math.min(14, (o.n ?? 1) - 1))
@@ -778,14 +785,14 @@ const big = (spec: Spec): boolean => spec.make === 'loop' || (spec.make === 'thi
 /** Different recordings, so to speak, of the noises heard most often. */
 const many: Partial<Record<ThingName, number>> = {
   stone: 6, plank: 5, tile: 5, metal: 5, pane: 4, cloth: 4, thud: 3, latch: 2, leap: 3, spark: 3, page: 3, swing: 2, flutter: 2,
-  block: 8, ferrule: 3, bail: 5, glassy: 4, peg: 2, link: 6, tooth: 4, hand: 4, flare: 3, feather: 4, gull: 3, slap: 5, sung: 18,
+  block: 8, ferrule: 3, bail: 5, glassy: 4, peg: 2, link: 6, tooth: 4, hand: 4, flare: 3, feather: 4, gull: 3, slap: 5, sung: 18, beam: 4, rope: 4,
 }
 
 /** What matters most when too much happens at once. */
 const weights: Partial<Record<EffectName, number>> = {
   beacon: 5, roar: 5, win: 4, lose: 4, gold: 4, floor: 4, beam: 4, wing: 4, eye: 3, ferry: 2, bell: 2, lamp: 3, shutter: 3, run: 3, stop: 3, miss: 3, catch: 3, mend: 3, burst: 3,
   step: 0, key: 0, space: 0, erase: 0, ladder: 0, purr: 0, read: 0, letter: 0, note: 0,
-  talk: 0, lantern: 0, stick: 0, grab: 0, link: 0, tooth: 0, flap: 0, cry: 0, moth: 0, slap: 0, flit: 2, kindle: 3,
+  talk: 0, lantern: 0, stick: 0, grab: 0, link: 0, tooth: 0, flap: 0, cry: 0, moth: 0, slap: 0, creak: 0, flit: 2, kindle: 3,
 }
 
 /** How many of a row to have ready. */

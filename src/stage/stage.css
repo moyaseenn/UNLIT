@@ -129,6 +129,8 @@
 .say { position: absolute; z-index: 7; color: #1a1034; pointer-events: none; }
 .say svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .say p { position: relative; margin: 0; font-weight: 600; line-height: 1.28; text-align: center; text-wrap: balance; }
+.say code.short { white-space: pre; } /* never cut in two */
+.say code.own { display: block; width: fit-content; margin: .4em auto .1em; padding: .34em .7em; text-align: left; line-height: 1.4; }
 
 /* ---- nights: boards on an arm of the sign's frame ---- */
 .nights[hidden] { display: none; }
@@ -179,9 +181,6 @@
 .answer textarea { box-sizing: content-box; height: 1.3em; padding: 0; border: 0; outline: 0; background: none; resize: none; overflow: hidden; white-space: pre; caret-color: #c4452f; box-shadow: 0 .16em 0 -.05em #b9a37a; }
 .answer.right svg path:last-child { fill: #ffd35c; }
 .answer.wrong textarea { text-decoration: line-through .12em #c4452f; box-shadow: none; opacity: .62; }
-
-/* ---- the machine's own words ---- */
-.machine { position: absolute; z-index: 4; max-width: 46em; font: 640 calc(var(--u) * 2.4)/1.4 "Unlit Code", monospace; color: #ffb59e; text-shadow: 0 0 .3em var(--ink), 0 0 .3em var(--ink); white-space: pre-wrap; }
 
 /* ---- dials, wrong letters, and saying what the board should show ---- */
 .c-dial { background: #2a1a4a; border-radius: .3em; padding: .08em .2em; margin: 0 -.2em; box-shadow: 0 0 0 .1em var(--lilac); cursor: ns-resize; }
