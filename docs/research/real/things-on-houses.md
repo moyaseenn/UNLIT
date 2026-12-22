@@ -12,7 +12,62 @@ Looked up December 22, 2026, 1:30 AM. Photo opened: [a centrepin reel from the N
 4. **The rod is six strips of cane glued together**, so it has corners and not a round side, and it gets thinner all the way, from the grip to the tip about 5 to 1. The knots of the cane are pale rings.
 5. **Rings carry the line**, about one a foot, closer together towards the tip, and every ring sits on two feet that are wound tight with red silk. The windings are what gives a cane rod its stripes.
 6. **It bends most where it's thinnest.** The lower half stays nearly straight and the last third does most of the bending, because a bar that's half as thick bends 16 times as easily.
-7. A real quay crane is a post that turns, an arm, a rope that runs from the drum over the tip and down. The rope is always straight up and down below the tip, whatever the arm does.
+7. **The crank is one arm with a grip at one end and a weight at the other**, so the reel doesn't turn by itself ([parts of a reel](https://orcaonline.org/glossary)). For us it reaches over the rim, because a wheel with numbers and no crank is a clock.
+8. A real quay crane is a post that turns, an arm, a rope that runs from the drum over the tip and down. The rope is always straight up and down below the tip, whatever the arm does.
+
+## The Customs House: a pair of scales
+
+Looked up December 22, 2026, 5:50 AM. Photo opened: [an apothecary's balance with a steel beam and brass pans](https://commons.wikimedia.org/wiki/File:Apothecary%27s_balance_with_steel_beam_and_brass_pans_in_woode_Wellcome_L0058880.jpg). Read: [a balance of 11 1/4 inches with pans of 6](https://collection.sciencemuseumgroup.org.uk/objects/co58198), [a balance with swan-neck ends](https://collection.sciencemuseumgroup.org.uk/objects/co8635794/equal-arm-balance-with-swan-neck-ends).
+
+1. **The beam is slim**, thickest over the pin in its middle and thin at both ends, and the ends curl up like the neck of a swan.
+2. **Each pan hangs on three cords that meet in one point** right under the end of the beam. The cords are nearly as long as the beam, the pan is about half as wide as the beam is long.
+3. **The pans stay level** however far the beam tips, because they hang. The heavy side is the low side. The one in the photo tips about 20 degrees. For us: 4.5, so both pans stay in the gaps where one sees them.
+4. The pans are flat dishes with a rim turned over, the beam is dark steel, everything that hangs is brass.
+
+## The Bell Tower: seven bells and one rope
+
+Looked up December 22, 2026, 5:40 and 7:05 AM. Photos opened: [the Liberty Bell on its beam](https://commons.wikimedia.org/wiki/File:Liberty_bell_mount.JPG), [the same from below](https://commons.wikimedia.org/wiki/File:Philadelphia_Liberty_Bell_(7138220839).jpg), [the parts of a bell](https://commons.wikimedia.org/wiki/File:Parts_of_a_Bell.jpg). Read: [how the shape is chosen](https://www.russianbells.com/choosing/look.html), [height to width](https://lists.ringingworld.co.uk/pipermail/bell-historians/2004-May/005521.html), [headstocks](https://belfryupkeep.cccbr.org.uk/docs/060-headstocks/), [ringing rope](https://www.Wikipedia.org/wiki/Tenor_bell).
+
+1. **A bell is 1.24 times as wide as it is high**, half as wide at the shoulder as at the mouth. It's nearly straight in the middle and flares out in the lowest fifth, and right above the lip lies the thick ring the clapper hits.
+2. **Bands** run round the shoulder and above the flare, two or three thin ones close together.
+3. **It holds on with loops of its own**, four of them in a ring on its crown, and long iron bolts go from them up through the beam and end in square nuts on top.
+4. **The beam is massive**: about as wide as the shoulder and half as high as that, of old cracked oak, with a round iron axle at both lower corners. Only the axle turns.
+5. **The clapper's ball hangs just under the lip**, on an iron rod about as long as the bell.
+6. **The rope has a grip of striped wool** about 1.2 m long that begins about 1.5 m over the floor, red, white and blue, and the rope's end is folded up below it.
+
+## The Laundry: a shirt on a line
+
+Looked up December 22, 2026, 5:55 and 7:05 AM. Photos opened: [a line with pegs](https://commons.wikimedia.org/wiki/File:Clothes_line_with_pegs_nearby.jpg), [old wooden pegs](https://commons.wikimedia.org/wiki/File:Wooden_clothes_pegs._(14168854499).jpg). Read: [how to hang a shirt](https://www.farmersalmanac.com/?p=112958), [the peg with a spring](https://patents.google.com/patent/US2540722).
+
+1. **A peg is two flat legs and one wire spring.** 83 mm long, 10 mm wide, 13 mm high. The spring is a coil in the middle that one sees from the side, and its two arms lie in a groove across the legs. Above the spring the legs stand apart, below it they touch, with a round hole for the line.
+2. **The line sags where something hangs** and runs straight to both sides from there. It never runs straight through under a wet shirt.
+3. **People hang a shirt by the hem** with the pegs at the seams, so no marks show. For us it hangs by the shoulders, because upside down one doesn't recognize it from the street.
+4. The sleeves hang straight down beside it and reach about three quarters of its length.
+
+## Lost Property: a folded umbrella
+
+Looked up December 22, 2026, 6:00 AM. Photo opened: [the tips of a folded one](https://commons.wikimedia.org/wiki/Category:Umbrellas). Read: [how an umbrella is built](https://patents.google.com/patent/US928169A/en).
+
+1. **Eight ribs**, and at the end of each one a small metal tip that sticks out over the edge of the cloth.
+2. **Folded, the cloth lies in eight folds round the stick**, widest at the free edge and thinnest at the point, and a strap with a button holds it together a little above the middle.
+3. **Hung by its crook, the point is down**, and because the crook stands to one side, the stick hangs a few degrees askew.
+4. The stick goes on beyond the cloth and ends in a metal point as long as a hand.
+
+## The Drawbridge
+
+Looked up December 22, 2026, 6:05 AM. Read: [the double-beam drawbridge](https://en.wikipedia.org/wiki/Double-beam_drawbridge), [the one in the open-air museum](https://www.openluchtmuseum.nl/en/locaties/ophaalbrug).
+
+1. **Two hinges and a gate of posts.** The leaf turns on the edge of the quay, the beam on top turns on the posts, and chains join the ends of both. The beam always lies parallel to the leaf.
+2. **The other end of the beam carries a weight**, so one person can lift it with a chain.
+3. The leaf is planks across, on two or three long beams that one sees from below when it's up.
+
+## The Sweet Boat: folded out of paper
+
+Looked up December 22, 2026, 6:00 AM. Photo opened: [five paper boats](https://commons.wikimedia.org/wiki/File:Five_Paper_Boats_-_Schiemond_-_Delfshaven_-_Rotterdam_-_From_orange_to_pink.jpg).
+
+1. **Bow and stern stand higher than the middle**, and out of the middle rises a triangle, the sail.
+2. **All its lines are folds**: dead straight, with a light side and a shadow side, never a curve.
+3. From the side it's a wide low shape with two points, from the front a kite with one crease down its middle.
 
 ## Small things on old doors
 
