@@ -364,20 +364,24 @@ export class Performer {
     }
     if (m.kind === 'error') {
       this.fold.drop()
+      await this.front(m.line, Math.min(420, ms))
+      if (!live()) return
       this.sound.stop()
       this.editor.mark([{ line: m.line, class: 'l-err' }])
-      await this.front(m.line, Math.min(420, ms))
       this.flame.mood = 'wrong'
       return
     }
 
-    // An ordinary line: go there, work it out piece by piece, do what it says.
+    // An ordinary line: go there, work it out piece by piece, do what it says. The line gets its mark when the flame is there, and not while it's still on its way.
     this.sound.line(m.depth, m.line)
-    this.editor.mark([{ line: m.line, class: 'l-now' }])
     const hop = fast ? ms * 0.5 : Math.min(320, ms * 0.42)
     this.fold.drop()
     this.flame.mood = 'work'
-    if (!arrived) await this.front(m.line, hop)
+    if (!arrived) {
+      if (!fast) this.editor.mark([])
+      await this.front(m.line, hop)
+    }
+    if (live()) this.editor.mark([{ line: m.line, class: 'l-now' }])
     // a slow line gets read out, a quick one only looked at
     if (live() && ms > 200) await this.read(m.line, ms * (this.moments.length < 4 ? 0.9 : 0.5), live)
     if (live()) await this.work(m, ms, live)
