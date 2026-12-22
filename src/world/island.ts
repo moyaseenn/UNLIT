@@ -8,9 +8,10 @@ import { FACADE, useStrip, type Strip } from './strip'
 import { behind, edge, flight, footings, gap, near, pave, rest, type Dress, type Edge, type Gap, type Near, type Rest } from './street'
 import type { Colours, Holds, Pose } from './people'
 import { Pen, Sink, type V3 } from './pen'
+import { sites } from './sites'
 
 export interface LotPlan {
-  kind: 'house' | 'rest' | 'gate' | 'set'
+  kind: 'house' | 'rest' | 'gate' | 'set' | 'site'
   /** the building's lesson id, the Great Moth's id, or the name of a set piece */
   id: string
   /** what is written over the door */
@@ -72,12 +73,13 @@ export function build(island: Island, i: number, painted = false): Built {
   if (q.kind === 'house') p.group(() => { if (q.flip < 0) p.scale(-1, 1, 1); frontOf(q.id).draw(k, q.name) })
   else if (q.kind === 'rest') rest(k, l, q.rest ?? 'trees', d)
   else if (q.kind === 'set' && island.sets?.[q.id]) island.sets[q.id]!.draw(k)
+  else if (q.kind === 'site') sites[q.id]?.draw(k)
   else if (q.kind === 'gate') drawGate(k, d)
-  else island.extra?.(k, i, q.kind)
+  else island.extra?.(k, i, 'set')
   p.flag = 0; p.shared = 0; p.sway = 0; p.both = false
   if (n) gap(k, l, n, q.fill, d, [q.kind === 'rest', island.lots[i + 1]!.kind === 'rest'])
   if (q.kind !== 'rest') behind(k, l.s0, n ? n.s0 : l.s1, d, l.y)
   near(k, l, q.near, d, n)
-  if (q.kind !== 'gate' && q.kind !== 'set') { p.at(l.s, FACADE, l.y); k.streetLamp(-5.15, 0, 4.72, { h: 2.9, side: -1, r: 5 }) /* at the left end: on the right the sign with the code comes down */ }
+  if (q.kind !== 'gate' && q.kind !== 'set' && q.kind !== 'site') { p.at(l.s, FACADE, l.y); k.streetLamp(-5.15, 0, 4.72, { h: 2.9, side: -1, r: 5 }) /* at the left end: on the right the sign with the code comes down */ }
   return { sink, notes, paint, marks }
 }
