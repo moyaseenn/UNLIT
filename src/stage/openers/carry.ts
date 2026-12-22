@@ -65,18 +65,15 @@ async function askRoad(s: Scene, stop: Stop, moments: Moment[], at: number, line
     roads = [...new Set([inside, past, truth])].sort((a, b) => (a || 1e9) - (b || 1e9)).slice(0, 3)
   }
   const size = ticketSize(stage)
-  const low = s.below()
   stage.flame.small = true
+  s.glim(stop.pick === 'out' ? 'Round again, or out?' : 'Where do I go next?', 'down')
+  // The way out of the program stands beside the question, or under it where the screen is narrow. Nothing lies over the code.
+  const says = stage.glim.el, beside = says.offsetLeft + says.offsetWidth + size * 2.4
+  const low = beside + size * 6 < stage.plan.w ? { x: beside, y: says.offsetTop + says.offsetHeight / 2 } : { x: s.below().x, y: stage.glim.bottom + size * 1.4 }
   const tickets: Ticket[] = roads.map(r => {
     const b = r ? e.box(r) : null
-    return b ? { text: '', x: b.x1 + size * 0.9, y: (b.y0 + b.y1) / 2 } : { text: 'the end', x: low.x, y: low.y + size, hold: undefined }
+    return b ? { text: '', x: b.x1 + size * 0.9, y: (b.y0 + b.y1) / 2 } : { text: 'the end', x: low.x, y: low.y, hold: undefined }
   })
-  s.glim(stop.pick === 'out' ? 'Round again, or out?' : 'Where do I go next?', 'down')
-  if (roads.includes(0)) {
-    // The question makes room for the ticket that stands under the last line.
-    stage.glim.hide()
-    s.glim(stop.pick === 'out' ? 'Round again, or out?' : 'Where do I go next?')
-  }
   const home = perf.feet(m.line)
   const said = await pick(stage.el, tickets, {
     size,
@@ -84,7 +81,7 @@ async function askRoad(s: Scene, stop: Stop, moments: Moment[], at: number, line
     right: stage.plan.text.x1,
     onLook: i => {
       const r = roads[i]!
-      const to = r ? perf.feet(r) : { x: low.x - stage.flame.size * 0.6, y: low.y + size * 1.7 }
+      const to = r ? perf.feet(r) : { x: low.x - stage.flame.size * 0.6, y: low.y + size * 0.7 }
       if (to) void stage.flame.go(to.x, to.y, 150)
       e.mark([{ line: m.line, class: 'l-now' }, ...(r && r !== m.line ? [{ line: r, class: 'l-from' }] : [])])
     },
