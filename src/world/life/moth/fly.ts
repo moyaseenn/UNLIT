@@ -7,14 +7,16 @@ import { beats } from './kinds'
 import type { Moth } from './flock'
 
 export interface P3 { x: number; y: number; z: number }
+/** Nobody flies between this and us: a face, a word (half: so far to both sides of its middle), or a flame in its glass */
+export interface Clear extends P3 { r: number; half?: number; glass?: boolean }
 /** what a moth knows about the place it's in */
 export interface Air {
   /** the middle of the lamp, how thick its glass is, and how fast it is carried along */
   lamp: P3; glass: number; carried: P3
   /** the street: a place on the front of the houses, and level out of it towards us. Moths stay in front of it, and over the ground */
   wall?: P3; out: P3; ground: number
-  /** a face: nobody flies through it or between it and us */
-  face?: P3
+  /** our own face, for the rule about reading */
+  face?: P3; clear?: Clear[]
   /** 0..1: somebody is reading or writing here. Then they keep closer to the lamp and are slower */
   calm?: number
 }
@@ -76,9 +78,15 @@ export class Flyer implements Moth {
       if (deep > 0) { const f = calm * (38 * Math.min(deep, 0.8) + 3 * Math.max(0, this.vx * o.x + this.vz * o.z)); ax -= o.x * f; az -= o.z * f }
       if (past > 0) { const f = (calm * (34 * Math.min(past, 0.8) + 3 * Math.max(0, (this.vx * ex + this.vz * ez) / e))) / e; ax -= ex * f; az -= ez * f }
     }
-    // the front of the houses, and her face: it turns away early
+    // the front of the houses: it turns away early
     if (air.wall) { const q = (this.x - air.wall.x) * air.out.x + (this.z - air.wall.z) * air.out.z, f = 26 * soft(0.42, 0.12, q); ax += air.out.x * f; az += air.out.z * f }
-    if (air.face) { const fx = this.x - air.face.x, fy = this.y - air.face.y, fz = this.z - air.face.z, before = Math.max(0, fx * air.out.x + fz * air.out.z), px = fx - air.out.x * before, pz = fz - air.out.z * before, r = Math.hypot(px, fy, pz) || 1e-3, f = 34 * soft(0.62, 0.3, r) / r; ax += px * f; ay += fy * f; az += pz * f }
+    // and whatever we want to see. In front of it the air pushes it to the side: softly from far away, firmly when a wing would touch it. Behind a glass it may fly, so it still circles the lamp
+    for (const q of air.clear ?? []) {
+      const o = air.out, fx = this.x - q.x, fz = this.z - q.z, before = fx * o.x + fz * o.z, soon = q.glass ? 0.3 : 0.42; if (before < (q.glass ? -0.05 : -0.35)) continue
+      const along = fx * o.z - fz * o.x, side = along - clamp(along, -(q.half ?? 0), q.half ?? 0), over = this.y - q.y + 0.01, r = Math.hypot(side, over), size = q.r + this.size * 0.4; if (r > size + soon) continue
+      const near = soft(size + soon, size, r), f = (22 * near + 46 * soft(size + 0.12, size - 0.04, r)) / r, comes = (this.vx * o.z - this.vz * o.x) * side + this.vy * over < 0 ? 1.35 : 1, back = q.glass ? 14 * near : 0
+      ax += o.z * side * f * comes - o.x * back; az -= o.x * side * f * comes + o.z * back; ay += over * f * comes
+    }
     if (high < 0.12) { this.y = air.ground + 0.12; this.vy = Math.abs(this.vy) * 0.3 }
     this.vx += ax * h; this.vy += ay * h; this.vz += az * h; this.x += this.vx * h; this.y += this.vy * h; this.z += this.vz * h
 
