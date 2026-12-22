@@ -14,5 +14,6 @@ it.each(PYTHON.map(t => [t.name, t] as const))('%s', (_, t) => {
   expect(report.ok).toBe(false)
   expect(`${e.species}: ${e.say}`).toMatch(new RegExp(`^${t.species}: `))
   expect(e.say).toMatch(t.says)
+  if (t.more) expect(e.more).toMatch(t.more)
   expect(faults(e, t.code)).toEqual([])
 })

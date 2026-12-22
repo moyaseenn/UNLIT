@@ -14,6 +14,8 @@ export interface Try {
   way?: Pick<Task, 'recursive' | 'method' | 'list' | 'form' | 'memberRule'>
   /** a program that does the job, when what's missing can only be seen next to it */
   answer?: string
+  /** what `more` has to name */
+  more?: RegExp
 }
 
 /** The same program on several nights: what is set before it, and what the sign needs. */
