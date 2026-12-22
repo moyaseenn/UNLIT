@@ -77,7 +77,7 @@ async function moths(g: Game, end: number, tower: number): Promise<void> {
   lift.order = 'stay'
   g.push = {}
   // the whole harbour, for the last time
-  const wide = across(w, s + 16, 74, 27, 13, 46)
+  const wide = across(w, s + 3, 80, 27, 14, 46) // so far to the left that the whole name of the game goes dark with the town
   w.go({ k: 'pose', pose: wide }, 3)
   void g.glide(2.6, u => (w.moon.size = 1 + 0.55 * u * u * (3 - 2 * u)))
   g.hints.clear()
@@ -104,7 +104,7 @@ async function moths(g: Game, end: number, tower: number): Promise<void> {
   w.snuff(end, 0.32); gone(0); sign?.lantern(false); sound.play('fade')
   await g.until(() => w.level(end) === 0)
   lift.order = 'down'
-  w.go({ k: 'walk' }, 0.55); w.moon.size = 1
+  w.go({ k: 'walk' }, 1.15); void g.glide(0.9, u => (w.moon.size = 1.55 - 0.55 * u * u * (3 - 2 * u))) // she falls for a second, and the picture comes down with her
   g.push = null
   void tower
 }
