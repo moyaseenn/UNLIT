@@ -37,7 +37,7 @@ export class Fold {
     const before = !a.value && a.c0 < c0 ? [code(a.c0, c0, a)] : [], after = !b.value && b.c1 > c1 ? [code(c1, b.c1, b)] : []
     const old = this.pieces.slice(first, last + 1).reduce((w, p) => w + this.wide(p), 0) - [...before, ...after].reduce((w, p) => w + this.wide(p), 0)
     const others = [...this.pieces.slice(0, first), ...before, ...after, ...this.pieces.slice(last + 1)].reduce((w, p) => w + this.wide(p), 0)
-    const made: Piece = { c0, c1, text: short(v.r, Math.max(5, Math.min(26, Math.floor(this.most - others - 2 * SIDE)))), value: true, was: old, since: performance.now() }
+    const made: Piece = { c0, c1, text: short(v.r, Math.max(5, Math.min(36, Math.floor(this.most - others - 2 * SIDE)))), value: true, was: old, since: performance.now() }
     this.pieces.splice(first, last - first + 1, ...before, made, ...after)
     return this.pieces.slice(0, this.pieces.indexOf(made)).reduce((w, p) => w + this.wide(p), 0) + made.text.length / 2 + SIDE
   }

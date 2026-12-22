@@ -244,6 +244,8 @@ export class Editor {
             shift: view => performance.now() < this.deaf || !view.state.doc.length || newLine(view, this.opts.lang),
           },
           { key: 'Tab', run: view => (view.state.field(holesField) ? this.nextHole(1) || true : indentMore(view)), shift: view => (view.state.field(holesField) ? this.nextHole(-1) || true : indentLess(view)) },
+          { key: 'ArrowDown', run: () => this.lineHole(1) },
+          { key: 'ArrowUp', run: () => this.lineHole(-1) },
           {
             key: 'Escape',
             run: () => {
@@ -374,6 +376,16 @@ export class Editor {
     const next = holes[now + way]
     if (!next) return false
     this.view.dispatch({ selection: EditorSelection.range(next.from, next.to) })
+    return true
+  }
+
+  /** An arrow down goes to the gap under this one, up to the one over it. Where no other line has one it's the next one in the same line, so an arrow always goes somewhere as long as there's another gap. */
+  private lineHole(way: 1 | -1): boolean {
+    const { doc, selection } = this.view.state, holes = this.view.state.field(holesField), at = selection.main.head, here = doc.lineAt(at)
+    if (!holes) return false
+    const far = (h: Open): number => { const l = doc.lineAt(h.from); return Math.abs(l.number - here.number) * 1000 + Math.abs(h.from - l.from - (at - here.from)) }
+    const next = holes.filter(h => (doc.lineAt(h.from).number - here.number) * way > 0).sort((a, b) => far(a) - far(b))[0] ?? holes[holes.findIndex(h => at >= h.from && at <= h.to) + way]
+    if (next) this.view.dispatch({ selection: EditorSelection.cursor(next.to) })
     return true
   }
 
