@@ -34,7 +34,15 @@ export async function coldOpen(g: Game): Promise<void> {
   g.hints.hide('run')
 
   const end = w.island.lots.findIndex(l => l.id === 'pier-5'), tower = w.island.lots.findIndex(l => l.kind === 'house'), top = w.lot(end)
+  // the gate behind the lift is shut: whoever stands there for a moment is shown the way back
+  let stuck = 0
+  const lost = g.each(dt => {
+    const lift = w.places[end]?.lift?.ledge; if (!lift) return
+    stuck = body.x > lift.x1 + 0.4 ? stuck + dt : 0
+    if (stuck > 1.2) g.hints.show('back', () => { const p = w.kid.group.position; return [p.x, p.y + 2.5, p.z] }, ['←'], 'the lift'); else g.hints.hide('back')
+  })
   await g.until(() => (w.places[end]?.lift?.high ?? 0) > 0.72 && body.on === w.places[end]!.lift!.ledge)
+  lost(); g.hints.hide('back')
   await moths(g, end, tower)
 
   // dark. Wind, and one lamp
