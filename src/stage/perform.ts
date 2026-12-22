@@ -280,13 +280,17 @@ export class Performer {
     if (line) await this.walk(line, 320)
   }
 
-  /** Home into the lantern. It leaves the sign at the lower left corner of the frame, because no letter is on that way. */
+  /** The lower left corner of the frame. No letter is on the way there, and nothing hangs between it and the free room under the sign. */
+  async corner(ms = 200): Promise<void> {
+    await this.down()
+    const { y, left } = this.beam()
+    await this.run(left, y, ms)
+  }
+  get cornered(): boolean { const { flame } = this, { y, left } = this.beam(); return Math.hypot(flame.x - left, flame.y - y) < 3 }
+
+  /** Home into the lantern. It leaves the sign at that corner. */
   async home(): Promise<void> {
-    if (this.flame.shown) {
-      const { y, left } = this.beam()
-      await this.down()
-      await this.run(left, y, 200)
-    }
+    if (this.flame.shown) await this.corner()
     await this.flame.home()
   }
 
