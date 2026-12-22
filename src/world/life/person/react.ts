@@ -54,13 +54,13 @@ export class Reacts {
 
   /** Away from it, all at once but not all together: lids .03 s, head .05, shoulders .09, arms .12, knees .15 */
   private ducking(o: Extra, q: { t: number; from: V3; much: number; side: number }, at: V3): void {
-    const x = q.t / (1 + 0.35 * this.old), k = Math.min(1.2, q.much), far = Math.hypot(at[0], at[2]) || 1, ahead = at[0] / far, right = at[2] / far, away = Math.abs(right) > 0.45 || !q.side ? (right >= 0 ? -1 : 1) : q.side // it comes from their right: they turn to their left
+    const x = q.t / (1 + 0.35 * this.old), k = Math.min(1.2, q.much), far = Math.hypot(at[0], at[2]) || 1, ahead = at[0] / far, right = at[2] / far, away = q.side ? (right * q.side > 0.45 ? 0 : q.side) : right >= 0 ? -1 : 1 // it comes from their right: they turn to their left. Whoever we look at closely never turns the face away from us, and when it comes from our side they only pull back
     const head = k * wave(x, 0.05, 0.17, 0.42, 1), neck = k * wave(x, 0.09, 0.22, 0.45, 0.95), arms = Math.min(1, k * 1.1) * wave(x, 0.12, 0.31, 0.6, 1.2), back = k * wave(x, 0.1, 0.3, 0.5, 1.15), knees = k * wave(x, 0.15, 0.38, 0.55, 1.2)
     o.flinch = x > 0.03 && x < 0.34 ? 1 : 0; o.mood = x < 0.34 ? null : x < 1.05 ? 'scared' : 'glad' // and then nearly everybody laughs about it
     if (x > 0.62) o.look = q.from // now they want to know what it was
     const less = 1 - Math.min(1, head); o.nod = o.nod * less - 17 * head; o.turn = o.turn * less + away * 24 * head; o.tilt = o.tilt * less + away * 9 * head; o.shrug += 0.024 * neck
     o.lean += -13 * ahead * back; o.aside += -9 * right * back + 3 * away * back; o.twist += away * 12 * back; o.low += 0.06 * knees; o.hop = 0
-    const near = right >= 0 ? 0 : 1; for (const s of [0, 1] as const) { const z = s ? -1 : 1, first = Math.abs(right) < 0.45 || s === near; o.hands[s] = over(o.hands[s], { at: first ? [0.2, 0.945, 0.1 * z] : [0.16, 0.79, 0.045 * z], elbow: [0.1, -0.75, z * 0.75], much: arms, up: 0 }) }
+    const near = right >= 0 ? 0 : 1; for (const s of [0, 1] as const) { const z = s ? -1 : 1, first = Math.abs(right) < 0.45 || s === near; o.hands[s] = over(o.hands[s], { at: first ? [0.21, 0.885, 0.15 * z] : [0.16, 0.77, 0.05 * z], elbow: [0.1, -0.75, z * 0.75], much: arms, up: 0 }) }
     o.fear = back; o.joy *= 1 - back
   }
 
