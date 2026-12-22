@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
+        frame: 'def fits(holes, thread):\n    good = «  »\n    for hole in holes:\n        if hole >= «      »:\n            good.«            »\n    «           »',
         checks: [
           { call: 'fits([4, 1, 3, 3, 2], 3)', want: [4, 3, 3] },
           { call: 'fits([1, 5], 2)', want: [5] },

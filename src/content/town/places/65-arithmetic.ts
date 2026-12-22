@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'stdout',
+        frame: 'print(«              » « » « »)',
         checks: [
           { setup: 'left = 8\nright = 5', want: '6.5' },
           { setup: 'left = 8\nright = 4', want: '6.0' },

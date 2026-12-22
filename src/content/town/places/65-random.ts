@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
+        frame: 'import random\n\ndef straw(key):\n    wheel = random.Random(«   »)\n    if wheel.«             » >= « »:\n        return "COME IN"\n    return "STAY OUT"',
         starter: 'def straw(key):\n    pass',
         checks: [
           { call: 'straw(5)', want: 'COME IN' },
