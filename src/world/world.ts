@@ -16,6 +16,7 @@ import { Bones } from './bones'
 import { Crumbs } from './crumbs'
 import { flamePiece, Flock, Lamplighter, LIGHT, shade } from './figures'
 import { frontOf } from './fronts'
+import { TowerAnimals } from './life/tower'
 import { Gulls } from './birds'
 import { build, type Built, type Extra, type Island } from './island'
 import type { Halo, Notes } from './kit'
@@ -67,6 +68,8 @@ class Place {
   owner: Folk | null = null
   extras: [Folk, Extra][] = []
   gulls: Gulls | null = null
+  /** the gull and the cat of the Radio Tower */
+  animals: TowerAnimals | null = null
   lift: Lift | null = null
   /** the letters of every sign on this place, which can be stolen */
   letters: Theft | null = null
@@ -90,6 +93,7 @@ class Place {
         const v = new Mover(this.mat(), i, { pos: p.world(...m.at), yaw: yawAt(l.s) }, m.draw, m.move)
         v.group.scale.x = q.flip; this.movers.push(v); this.group.add(v.group)
       }
+      if (q.id === '65-strings' && w.paint) { this.animals = new TowerAnimals(ink, [l.tx, 0, -l.tz, l.x + l.tz * FACADE, 0, 1, 0, l.y, l.tz, 0, l.tx, l.z - l.tx * FACADE], i); this.group.add(this.animals.mesh) }
       this.owner = w.person(cast.get(q.id)?.owner.look ?? { build: 'small', head: 'cap' }, 11 + i * 3); this.owner.zone = i
     }
     const set = q.kind === 'set' ? island.sets?.[q.id] : undefined
@@ -97,7 +101,7 @@ class Place {
       const pos = (x: number, y: number, z: number): V3 => w.out(l, x, y, z)
       for (const m of set.moves ?? []) { const v = new Mover(this.mat(), i, { pos: pos(...m.at), yaw: yawAt(l.s) }, m.draw, m.move); this.movers.push(v); this.group.add(v.group) }
       for (const e of set.people ?? []) { const f = w.person(e.look, e.seed, e.colours, e.holds); f.zone = i; f.at.set(...pos(...e.at)); f.yaw = yawAt(l.s + e.at[0]) + (e.face ?? 0); this.extras.push([f, e]) }
-      if (set.gulls?.length) { this.gulls = w.gulls(set.gulls.map(([x, y, z]) => ({ p: new Vector3(...pos(x, y, z)), yaw: yawAt(l.s + x) })), i, new Vector3(l.tz, 0, -l.tx)); this.group.add(this.gulls.mesh) }
+      if (set.gulls?.length) { this.gulls = w.gulls(l, set.gulls); this.group.add(this.gulls.mesh) }
       if (set.lift) this.lift = new Lift(w, l, set.lift, this)
     }
   }
@@ -216,6 +220,7 @@ export class World {
     this.island = island; useStrip(island.strip)
     for (const o of [...this.town.children]) o.removeFromParent()
     for (const f of this.folk) f.dispose(); this.folk.length = 0
+    for (const p of this.places) { p?.gulls?.dispose(); p?.animals?.dispose() }
     this.places = island.lots.map(() => null); this.answers.clear(); this.near.clear(); this.wave = null
     this.glows = island.lots.map(() => ({ level: 0, top: 0, at: 0, heat: 0 }))
     const lots = island.strip.lots
@@ -254,7 +259,8 @@ export class World {
   /** Somebody new in town. They stand where `at` says until told otherwise. */
   person(look: OwnerLook, seed: number, colours?: Partial<Colours>, holds?: Holds): Folk { const f = new Folk(this.bones, this.folkMat, look, seed, colours, holds); this.folk.push(f); this.scene.add(f.mesh); return f }
   goodbye(f: Folk): void { const i = this.folk.indexOf(f); if (i >= 0) this.folk.splice(i, 1); f.dispose() }
-  gulls(homes: { p: Vector3; yaw: number }[], zone: number, away: Vector3): Gulls { return new Gulls(this.bones, this.folkMat, homes, zone, away) }
+/** Gulls that live on this lot, at places given in its own metres. They fly along the street, so they get to know how it bends. */
+  gulls(l: Lot, homes: V3[]): Gulls { const strip = this.island.strip; return new Gulls(this.ink, homes.map(([x, y, z]) => ({ along: l.s + x, high: l.y + y, front: z })), (s, y, z) => { const f = strip.frame(s), r = FACADE - z; return new Vector3(f.x + f.tz * r, y, f.z - f.tx * r) }, l.i) }
   /** Something else to stand on, lit along with its place. */
   carry(i: number, l: Ledge): void { l.lit = !!l.stone || (this.glows[i]!.level > 0 && l.y < this.lot(i).y + TOPS[this.glows[i]!.level]!); this.ledgeSets[i]!.push(l); this.near.clear() }
   private doorOf(l: Lot, flip: number): V3 { return this.out(l, DOOR * flip, 1.4, 0.6) }
@@ -530,7 +536,8 @@ export class World {
   }
   private crowd(dt: number): void {
     const c = this.now.look
-    for (const p of this.places) if (p?.gulls && p.group.visible) { if (p.gulls.update(dt, this.kid.light)) this.scared = true }
+    for (const p of this.places) if (p?.gulls && p.group.visible) { if (p.gulls.update(dt, this.kid.light, this.camera, this.level(p.i) > 0)) this.scared = true }
+    for (const p of this.places) if (p?.animals && p.group.visible) p.animals.update({ dt, top: this.glows[p.i]!.top, level: this.level(p.i), camera: this.camera, who: this.kid.light })
     for (const f of this.folk) { const far = Math.hypot(f.at.x - c.x, f.at.z - c.z); f.mesh.visible = far < 34; if (f.mesh.visible) f.update(dt) }
     this.bones.send()
   }
