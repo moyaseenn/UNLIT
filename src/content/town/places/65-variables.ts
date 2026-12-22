@@ -40,7 +40,7 @@ export const place: Place = {
       task: {
         mode: 'stdout',
         frame: 'pile = crates «   »\nhook = pile «   »',
-        checks: [{ setup: 'crates = 5' }, { setup: 'crates = 1' }, { setup: 'crates = 7' }, { setup: 'crates = 0' }, { setup: 'crates = 3' }],
+        checks: [{ setup: 'crates = 5' }, { setup: 'crates = 1' }, { setup: 'crates = 4' }, { setup: 'crates = 0' }, { setup: 'crates = 3' }],
         answers: ['pile = crates * 2\nhook = pile - 3', 'pile = crates + crates\nhook = pile - 3'],
         wrong: [
           { code: 'pile = crates + 2\nhook = pile - 3', slip: 'adds 2 once, however many crates there are' },
@@ -63,10 +63,10 @@ export const place: Place = {
       ask: 'I counted that pile twice. Two different answers. You do it.',
       job: '`crates` stand in one pile, each 2 high. The pile starts on the sea floor, 3 below the water. Hang `hook` on top. The water is 0.',
       given: { crates: 'crates in the pile' },
-      ride: { hooks: ['hook'], ends: [{ hook: 7 }, { hook: -1 }, { hook: 11 }, { hook: -3 }, { hook: 3 }] },
+      ride: { hooks: ['hook'], ends: [{ hook: 7 }, { hook: -1 }, { hook: 5 }, { hook: -3 }, { hook: 3 }], cut: [5, 1, 4, 0, 3].map(crates => ({ crates, pile: crates * 2, hook: crates * 2 - 3 })) },
       opener: {
         kind: 'carry',
-        code: 'hook = 4 * 2\nhook = 1 - 3',
+        code: 'hook = 3 * 2\nhook = 1 - 3',
         stops: [
           { line: 1, pick: 'value' },
           { line: 2, pick: 'value' },

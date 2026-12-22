@@ -53,8 +53,12 @@ export class Player {
   hoist = 0
   /** somebody stands in front of them. The stick swings round behind them and lies on the shoulder, so the lantern covers nobody's face */
   aside = false
-  /** people on both sides: they hold it straight up beside the shoulder */
+  /** people on both sides: they hold it straight up with a long arm, and the lantern hangs over all the heads */
   upright = false
+  /** how far it may be lifted right now (0..1), so that it doesn't rise in front of somebody's face */
+  most = 1
+  /** may they throw it up when they're happy? Not with somebody's face right there */
+  cheers = true
   /** .startle(place), .cheer(place), .listen(place): they flinch, jump for joy, look at whoever talks */
   readonly reacts: Reacts
   /** which way along the street they look: 1 or -1 */
@@ -65,9 +69,12 @@ export class Player {
   // how much of everything they are doing right now, 0..1
   private going = 0; private running = 0; private flying = 0; private up = 0; private climb = 0; private ride = 0; private loose = 0; private tuck = 0; private scared = 0
   private way = 0; private gait = new Gait(CHILD); private boots = [new Boot(this.gait, ANKLE, BALL), new Boot(this.gait, ANKLE, BALL)]; private room = HIP[0]; private lead = 0; private airTime = 0; /** how much the legs are in the air (0..1), where each boot was under them when they jumped off, how high the ground was there, and how far along the street that is by now */ private aired = 0; private off: [V3, V3] = [[0, 0, 0], [0, 0, 0]]; private offAt = 0; private gone = 0; /** 0..1: the legs already reach for the place where they'll come down */ private reaches = 0; private dir = 1; private turning = 9; private corner: { x: number; dir: number; outer: number } | null = null; private look = 0; /** which way the body turns, which comes a moment after dir when the stick has to go up first */ private sees = 1; /** the stick goes up and over to the other side right now */ private under = false; /** it lies on the shoulder */ private over = false; /** which way it points in the street, and the fist that carries it */ private stick: { way: V3; fist: V3 } = { way: [1, 0, 0], fist: [0, 0, 0] }; /** which hand carries the stick: 1 the left one, -1 the right one */ private hand = 1; /** how far the stick points past the way the body looks */ private beside = 0.4; private stuck = 0.12
-  private round = new Spring(420, 37); private swung = new Spring(72, 9.2); private ran = 9; private lean = new Spring(170, 18); private low = new Spring(210, 17); private nod = new Spring(120, 12); private load = new Spring(150, 6.5); /** 0..1: the stick is held straight up beside the head, so the lantern hangs over it */ private aloft = new Spring(300, 31)
+  private round = new Spring(420, 37); private swung = new Spring(72, 9.2); private ran = 9; private lean = new Spring(170, 18); private low = new Spring(210, 17); private nod = new Spring(120, 12); private load = new Spring(150, 6.5); /** 0..1: the stick is held straight up beside the head, so the lantern hangs over it */ private aloft = new Spring(300, 31); /** 0..1: the arm with the stick is stretched up, and the lantern hangs over everybody's heads. It's heavy, so it takes them half a second */ private risen = new Spring(90, 19)
   private gaze = new Spring(95, 17); private pitch = new Spring(95, 17); private seeing = 0; private glad = 0; private proud = 0; /** how much higher than the slope of the stairs they are, on their own steps */ private stair = 0; /** how high the hips can be, so that no leg on a step below is torn off it */ private held = 1; /** which way each boot points in the street */ private toes: [number, number] = [0, 0]; /** the body sinks over the boot that stops it */ private sunk = 0; /** how much higher the street is where the lantern hangs */ private uphill = 0; private behind = false
   private tip: Hanging; private ends: Hanging[]; private cape: Hanging; private rope: Hanging; private capeRest: V3[]; private capeLies: [V3, V3, V3][]; private first = true
+
+  /** Their paint is there. Until then all of them is one red */
+  get there(): boolean { return (sheetOf(this.who).image as { width: number }).width > 1 }
 
   constructor(ink: Ink, readonly who: Who = 'match') {
     this.reacts = new Reacts(CHILD, who === 'match' ? 1 : 2)
@@ -99,7 +106,7 @@ export class Player {
     for (const [s, b] of this.boots.entries()) { b.ground = ground; b.way = Math.sign(o.dir || 1); if (!ground || l.air || placed) b.lands(rises ? (s === this.lead ? Math.min(under, level + STEPS) : level) : ground ? ground(b.at[0] + BALL * b.way) : under) }
     const stones = this.boots.map(b => b.stone - level), uneven = stones.some(q => Math.abs(q) > 0.01); const glides = ground ? (ground(this.way - 0.3) + ground(this.way) + ground(this.way + 0.3)) / 3 : under; this.stair = ease(this.stair, ground ? mix(Math.min(...this.boots.map(b => b.bears)), glides, this.running) - under : 0, 16); const base = this.group.position.y = level + this.stair
     this.uphill = ease(this.uphill, ground ? clamp(Math.max(ground(this.way + 0.6 * this.dir), ground(this.way + this.dir)) - base, 0, 0.6) : 0, 7)
-    this.way += o.v * dt; this.going = ease(this.going, air || hangs ? 0 : soft(0.1, 0.7, v), 18); this.running = ease(this.running, gait.runs(v), l.v ? 9 : 60); this.flying = ease(this.flying, air ? 1 : 0, air ? 14 : 24); this.climb = ease(this.climb, o.rope ? 1 : 0, 12); this.ride = ease(this.ride, o.line ? 1 : 0, 12); this.up = ease(this.up, o.raise ?? 0, 10)
+    this.way += o.v * dt; this.going = ease(this.going, air || hangs ? 0 : soft(0.1, 0.7, v), 18); this.running = ease(this.running, gait.runs(v), l.v ? 9 : 60); this.flying = ease(this.flying, air ? 1 : 0, air ? 14 : 24); this.climb = ease(this.climb, o.rope ? 1 : 0, 12); this.ride = ease(this.ride, o.line ? 1 : 0, 12); const raised = Math.min(o.raise ?? 0, this.most); this.up = ease(this.up, raised, 10)
     if (Math.sign(o.dir || 1) !== this.dir) { // turning round in a run: the outer boot gets planted out ahead, the body sinks over it and is pushed back the other way
       this.dir = Math.sign(o.dir || 1); this.turning = 0; const was = Math.sign(l.v); if (Math.abs(l.v) > 2 && !air && !hangs && was !== this.dir) { this.corner = { x: this.way + (was * l.v * l.v) / (2 * BRAKE), dir: was, outer: was > 0 ? 1 : 0 }; for (const b of this.boots) b.frees(); this.ran = 0.3 } else this.under = true
     }
@@ -117,17 +124,17 @@ export class Player {
     const go = this.going, run = this.running, low = clamp(this.low.to(o.brace ?? 0, dt), -0.25, 1), crouch = Math.max(0, low), nod = this.nod.to(0, dt), breath = Math.sin(t * 1.75), still = (1 - go) * (1 - this.flying), wave = gait.bounce(this.phase, Math.max(v, 1))
     // along the street: forward in a run, far forward for a moment at the start, back when they brake
     const lean = this.lean.to(Math.sign(o.v) * mix(1.5, 7.5, run) * go + (air || hangs ? 0 : clamp(gain * 0.34, -25, 25) + 15 * start * this.dir) + this.flying * sp * Math.sign(o.v) * (o.vy > 0 ? 9 : 3), dt)
-    const shoulder = this.aside && !air && !hangs && (o.raise ?? 0) < 0.5
+    const shoulder = this.aside && !air && !hangs && raised < 0.6 // (lifted a little towards an answer it still stays there, only the flame needs it in front)
     // the stick has to get to the other side (they turn round where they stand, or take it over the shoulder because somebody is in front of them): right across the face is no way for a lantern. So first it goes up, then the body turns under it, and it comes down on the other side
     if (shoulder !== this.over) { this.over = shoulder; this.under = true } if (air || hangs) this.under = false
     const atTop = this.aloft.x > 0.7; if (!this.under || v > 3 || atTop) this.sees = this.dir
     const goal = this.sees > 0 ? TOWARDS_US : Math.PI - TOWARDS_US, yaw = this.round.to(goal, dt), cos = Math.cos(yaw), sin = Math.sin(yaw), side = clamp(cos * 1.6, -1, 1); if (this.under && atTop && Math.abs(yaw - goal) < 0.4) this.under = false
-    const aims = yaw + side * (shoulder ? 2.82 : -this.beside), points = this.under ? this.stuck : aims, up1 = this.aloft.x > 0.5, swung = this.follow(points, yaw, up1 ? dt * 3 : dt, shoulder || this.under || up1), aloft = clamp(this.aloft.to(this.under || (up1 && Math.abs(points - swung) > 0.7) ? 1 : this.glad * (shoulder ? 0 : 1), dt)), staff = (this.hand = ease(this.hand, aloft > 0.05 ? (this.under && !atTop ? this.hand : clamp(Math.cos(aims) * 1.6, -1, 1)) : clamp(Math.cos(swung) * 1.6, -1, 1), aloft > 0.05 ? 20 : 999)), tilt = (k: number): Bone => chain(turn('z', -lean * k * cos), turn('x', -lean * k * sin))
+    const aims = yaw + side * (shoulder ? 2.82 : -this.beside), points = this.under ? this.stuck : aims, up1 = this.aloft.x > 0.5, swung = this.follow(points, yaw, up1 ? dt * 3 : dt, shoulder || this.under || up1), aloft = clamp(this.aloft.to(this.under || (up1 && Math.abs(points - swung) > 0.7) ? 1 : this.glad * (shoulder || !this.cheers ? 0 : 1), dt)), staff = (this.hand = ease(this.hand, aloft > 0.05 ? (this.under && !atTop ? this.hand : clamp(Math.cos(aims) * 1.6, -1, 1)) : clamp(Math.cos(swung) * 1.6, -1, 1), aloft > 0.05 ? 20 : 999)), tilt = (k: number): Bone => chain(turn('z', -lean * k * cos), turn('x', -lean * k * sin))
     // what goes through them because something happens (person/react.ts). The street under them, seen from their own body
     const turned = o.yaw ?? 0, here = this.group.position, own = (p: V3): V3 => { const dx = p[0] - here.x, dz = p[2] - here.z, x = dx * Math.cos(turned) - dz * Math.sin(turned), z = dx * Math.sin(turned) + dz * Math.cos(turned); return [x * cos + z * sin, p[1] - here.y, -x * sin + z * cos] }
-    const r = this.reacts.now(dt, own), hop = air || hangs ? 0 : r.hop * (1 - go), back = soft(1.5, 2.6, Math.abs(swung - yaw)) * (1 - aloft), slide = 0.17 * back
+    const r = this.reacts.now(dt, own), hop = air || hangs ? 0 : r.hop * (1 - go), back = soft(1.5, 2.6, Math.abs(swung - yaw)) * (1 - aloft), tall = clamp(this.risen.to(this.upright && !air && !hangs ? 1 : 0, dt)), slide = 0.17 * back + 0.18 * tall * (1 - back)
     // two hands for the heavy stick. In a run and in the air the near one lets go and swings
-    this.loose = ease(this.loose, air ? 1 : hangs ? 0 : soft(2.2, 3.6, v), 11); const lets = Math.max(r.hands[0].much, r.hands[1].much), loose = Math.max(this.loose * (1 - this.up), this.tuck, lets, back, aloft) * soft(0.35, 1, Math.abs(staff)), heavy = 1 - loose
+    this.loose = ease(this.loose, air ? 1 : hangs ? 0 : soft(2.2, 3.6, v), 11); const lets = Math.max(r.hands[0].much, r.hands[1].much), loose = Math.max(this.loose * (1 - this.up), this.tuck, tall, lets, back, aloft) * soft(0.35, 1, Math.abs(staff)), heavy = 1 - loose
 
     // ---- the boots, first those on the ground: in the street, so nothing slides
     const inStreetXZ = (p: V3): V3 => [this.way + p[0] * cos - p[2] * sin, p[1], p[0] * sin + p[2] * cos], inBody = (p: V3): V3 => { const x = p[0] - this.way; return [x * cos + p[2] * sin, p[1], -x * sin + p[2] * cos] }
@@ -185,9 +192,9 @@ export class Player {
     const rest = moment(t, 6.5, 69), tired = (t - rest.from) / 6.5, sag = still * heavy * (-3.5 * tired + 9 * soft(0, 0.03, tired) * soft(0.11, 0.04, tired)), dip = (this.sweep = soft(0.3, 0.9, Math.sin(swung)) * (1 - aloft)), bend = clamp(this.load.to(0, dt), -24, 16)
     this.hoist = still * heavy * soft(0, 0.03, tired) * soft(0.11, 0.04, tired)
     // something in the way: the stick goes up beside the far shoulder in time, before the lantern can touch it
-    this.tuck = ease(this.tuck, this.upright && !air && !hangs ? 1 : clamp((Math.acos(clamp(((o.room ?? 9) - v * 0.13 - 0.44) / POLE[1], 0.05, 1)) * 57.3 - 30) / 42), 15)
+    this.tuck = ease(this.tuck, clamp((Math.acos(clamp(((o.room ?? 9) - v * 0.13 - 0.44) / POLE[1], 0.05, 1)) * 57.3 - 30) / 42), 15)
     let angle = mix(mix(mix(42, 34, run * go) + this.flying * 5 + 1.2 * breath * still + sag - crouch * 10, 70, this.up), 17, dip * (1 - this.up)) + bend, grip = put(chest, mix3(mix3([0.225 - 0.05 * dip, 0.672, -0.085 * staff], [0.22 - 0.05 * dip, 0.655, -0.115 * staff], run * go), [0.24, 0.86, -0.075 * staff], this.up)), plan = (yaw - swung) * 57.3; this.beside = mix(0.4, 0.14, Math.max(this.up, run * go * 0.7))
-    if (this.tuck > 0.005) { angle = mix(angle, 88, this.tuck); grip = mix3(grip, put(chest, [0.1, 0.75, -0.265 * staff]), this.tuck); plan = mix(plan, 0, this.tuck) }
+    const straight = Math.max(this.tuck, tall); if (straight > 0.005) { angle = mix(angle, 88, straight); grip = mix3(grip, put(chest, [0.1 - 0.02 * tall, 0.75 + 0.36 * tall, -0.265 * staff]), straight); plan = mix(plan, 0, straight) }
     if (back > 0.005) { angle = mix(angle, 33 + bend, back); grip = mix3(grip, put(chest, [0.15, 0.77, -0.2 * staff]), back) } // on the shoulder, held further down, so that the lantern hangs free behind their back
     if (aloft > 0.005) { // beside the head, on the side away from us. While the body turns under it the stick stays where it is, behind the head, and goes from one hand into the other. Happy, they hold it out in front of the hood, so one sees the whole hand and the lantern hangs beside them
       const change = 1 - staff * staff, shown = this.proud = ease(this.proud, this.under ? 0 : clamp(this.glad), 9), fist = mix3([-0.03 - 0.2 * change, 1.05 - 0.1 * change, -0.26 * staff], [0.165, 0.95, -0.25 * staff], shown)

@@ -8,6 +8,8 @@ import type { Answer } from '../world/answers'
 import type { Face, Sheet } from '../world/sign'
 import type { Hung } from '../stage/wire'
 import { ARM, DOTS } from '../world/sign'
+import { sizeOf } from '../world/signwood'
+import { SHAPE } from '../world/harborwood'
 import type { Game } from './game'
 import { names } from './mouth'
 
@@ -23,6 +25,7 @@ export function hangSign(g: Game, answer: Answer | null, lot = -1): () => void {
     const b = stage.board(), dots = Math.round, { says, tell, most } = stage.plan
     stage.onPlan?.()
     const middle = b.x + b.wide / 2, f: Face = { wide: dots(b.wide), high: dots(b.high), top: b.top, rows: b.rows, row: b.row, left: b.left, letter: b.letter, size: b.size, over: dots(b.y), right: dots(stage.plan.w - middle), reach: dots(middle - stage.plan.wire.x0), values: stage.lit, says: dots(says.y1 - says.y0), deep: dots(Math.max(says.y1 - says.y0, stage.plan.keys.y0 - b.y - b.high - (stage.plan.sign.y1 - stage.plan.text.y1))), tell, most }
+    const v = stage.plan.view, low = b.y + b.high + sizeOf(f).rim * DOTS; if (v) { const high = dots(v.y1 - low), wide = dots(high * SHAPE); f.view = { x: dots(v.x1 - middle) - wide, wide, high } } // it hangs on the lower beam of the frame
     if (!same(f, face)) { still = !!face; face = f; sheet = null; w.hang(f, answer); lanterns(); stage.wire.tidy(); stage.nights.again(); fresh = true; still = false } // another sign in the same place: what hangs there just hangs there
     const p = b.paper, s = p && { x: dots(p.x - b.x), y: dots(p.y - b.y), wide: p.wide, high: p.high }
     if (!same(s, sheet)) { sheet = s; w.sign?.order(s) }
@@ -38,13 +41,15 @@ export function hangSign(g: Game, answer: Answer | null, lot = -1): () => void {
     if (fresh) { fresh = false; w.sign?.write(stage.written()) }
   }
   stage.painted(true); w.ink.sharpen(1) // (small letters have to be drawn finely, on a slow computer too)
-  if (w.sign) stage.wire.built = { show: list => { hung = list; lanterns() }, touch: key => w.sign?.values.touch(key), uses: e => w.sign?.values.uses(e) ?? false }
+  if (w.sign) stage.wire.built = { show: list => { hung = list; lanterns(); seat() }, touch: key => w.sign?.values.touch(key), uses: e => w.sign?.values.uses(e) ?? false }
   // the nights and the wishes hang from the sign's left post
   stage.nights.built = list => { const b = stage.board(), { x0, y0 } = stage.plan.nights; w.sign?.nights.show(list.map(n => ({ ...n, x: n.x + x0 - b.x - b.wide / 2, y: n.y + y0 - b.y })), w.sign.left, w.sign.low, still || !w.easel || w.easel.up > 0.5) }
   stage.nights.again()
   // the writing on a lantern swings and turns with it, round the place where its cord is tied to the arm. While it turns one half of it is nearer to us than the other, so it's wider or narrower and slants, exactly like the paper it's on
-  const swing = (): void => {
-    const { y } = stage.board(); stage.wire.tidy()
+  const swing = (): void => { stage.wire.tidy(); seat() }
+  // (also right when something new is hung up, or its words stand by themselves for one picture where the lantern only comes to later)
+  function seat(): void {
+    const { y } = stage.board()
     w.sign?.values.each(({ el, x: at, y: top, em }, o) => {
       const s = el.style, board = el.classList.contains('room'), low = top + em * 4, a = em * 4, c = Math.cos(o.yaw), deep = (a / DOTS) * Math.sin(o.yaw), see = (x: number, down: number, z: number): { x: number; y: number } => w.sign!.before(at + x, low + down, z)
       const d = see(0, 0, o.z), r = see(a * c, 0, o.z - deep), l = see(-a * c, 0, o.z + deep), tall = 1 + (see(0, a, o.z).y - see(0, -a, o.z).y) / (2 * a), k = (n: number): string => (n * o.size).toFixed(4)

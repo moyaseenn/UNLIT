@@ -74,6 +74,13 @@ describe('the camera in the street', () => {
     const near = p.slice(110).map(q => q.near), back = p.slice(110).map(q => q.back)
     expect(Math.max(...from)).toBeGreaterThan(2); expect(Math.min(...near)).toBeGreaterThan(0.97); expect(Math.max(...back)).toBeLessThan(0.05)
   })
+  it('comes back to her without a jerk when she runs away from somebody who waves', () => {
+    for (const [far, jump] of [[40, false], [30, true], [20, false], [12, false]] as const) {
+      let gone = false; const p = play(land([street]), 12, t => ({ left: true, jump: jump && t % 1 < 0.4 }), { each: (_, b, f) => { const d = Math.abs(b.x); if (d >= far) gone = true; f.also = d > 4 && !gone ? { s: 0, y: 0 } : null } }), h = hard(p, 's')
+      expect(h.change, `${far} m`).toBeLessThan(60); expect(h.kink, `${far} m`).toBeLessThan(3000) // it was 567 and 35,000
+      for (const q of p) expect(Math.abs(q.x - q.s)).toBeLessThan(8.51 * (1 + q.back / 21))
+    }
+  })
 })
 
 describe('from one view to the next', () => {
