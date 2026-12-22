@@ -95,6 +95,7 @@ export class Floor extends Desk {
     }
     stage.prompt([])
     stage.glim.hide()
+    stage.glim.el.hidden = true // at once: the next program is longer and already on its way
     stage.code.classList.remove('fixed')
     return well
   }
