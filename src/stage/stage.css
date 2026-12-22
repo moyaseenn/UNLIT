@@ -53,6 +53,7 @@
 .c-note { color: #a8b0bf; }
 /* the world paints the letters on the planks (world/writing.ts), the page only keeps their places */
 .painted .cm-content { -webkit-text-fill-color: transparent; }
+.painted .cm-cursorLayer { visibility: hidden; } /* the world paints the line where one types */
 .painted .turns .cm-selectionLayer { display: none; } /* a dial that is on has its own marks on the wood */
 .painted .l-hot, .painted .l-hot span { animation: none !important; }
 

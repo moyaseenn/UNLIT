@@ -284,8 +284,9 @@ export class Scene {
       const e = stage.editor, rows = e.code.split('\n').map((t, i) => (t.trim() ? e.box(i + 1) : null))
       for (const b of rows) if (b && b.y0 < p.text.y1) keep.push(b)
     } else if (this.hangs) keep.push(p.sign, p.says, ...(stage.rope ? [stage.rope] : []))
-    const answer = host.answer?.()
+    const answer = host.answer?.(), nights = stage.nights.el
     if (answer) keep.push(answer)
+    if (nights.offsetWidth && !stage.whole) { const b = nights.getBoundingClientRect(); keep.push({ x0: b.left, y0: b.top, x1: b.right, y1: b.bottom }) }
     if (who) keep.push(who.owner.face, who.you, who.lamp)
     return { keep, spare: [...(who?.bodies ?? []).map(box => ({ box, price: 420 })), ...(host.names?.() ?? []).map(box => ({ box, price: 260 }))] }
   }

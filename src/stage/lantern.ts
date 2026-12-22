@@ -6,7 +6,7 @@
  *   number, True, False   a round lantern
  *   text                  a long one, as long as the word. Long writing is a
  *                         sheet of paper with all of its lines
- *   list, tuple           small lamps on a rail, counted from 0
+ *   list, tuple           small lamps on a rail, their numbers on the slat under them, counted from 0
  *   dictionary            small lamps on a rail, each with its key on a flag
  *   set                   small lamps in a net, no numbers
  *   an object             a paper house with its class on the roof
@@ -48,7 +48,7 @@ export const say = (v: Val, n: number): string =>
 const f = (n: number): string => String(+n.toFixed(2))
 
 /** One piece of a lantern: its box, and what colour of paper it has (a name from TINT, or a colour). */
-export interface Part { kind: 'cord' | 'paper' | 'cap' | 'bar' | 'flag' | 'tag' | 'net' | 'sheet' | 'rod' | 'wall' | 'roof' | 'handle' | 'ring' | 'slip' | 'board'; x: number; y: number; w: number; h: number; look?: string }
+export interface Part { kind: 'cord' | 'paper' | 'cap' | 'bar' | 'flag' | 'tag' | 'net' | 'sheet' | 'rod' | 'wall' | 'roof' | 'handle' | 'ring' | 'slip' | 'board' | 'foot'; x: number; y: number; w: number; h: number; look?: string }
 let parts: Part[] | null = null
 /** Notes a piece down while a lantern is being drawn. */
 function part(kind: Part['kind'], x: number, y: number, w: number, h: number, look?: string): void { parts?.push({ kind, x, y, w, h, look }) }
@@ -193,6 +193,12 @@ function single(v: Val): Drawn {
 const small = (v: Val): string => say(v, 13)
 const cellWide = (s: string): number => Math.max(23, s.length * 11 * ADV + 13)
 
+/** The slat under a row of lamps, tied to the rail at both ends: their numbers stand on it, and the tag with the name hangs on it. */
+function foot(w: number, from: number, y: number, h: number): string {
+  const cords = [6, w - 6].map(x => string(x, from, y + 1)).join(''); part('foot', 3, y, w - 6, h)
+  return `${cords}<path d="M3 ${f(y)}h${f(w - 6)}v${f(h)}h${f(6 - w)}z" fill="#f0cf96" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`
+}
+
 /** Lamps side by side on a rail. `flags` puts a key over each one. */
 function rail(items: { v: Val; key?: string }[], more: number, o: { count: boolean; ends: [string, string]; bar: string; net?: boolean }): Drawn {
   const lamps = items.map(i => ({ ...i, s: small(i.v), k: i.key === undefined ? undefined : clip(shown(i.key), 10) }))
@@ -209,7 +215,8 @@ function rail(items: { v: Val; key?: string }[], more: number, o: { count: boole
   part('bar', 4, y - 3.8, w - 8, 7.6, o.bar); if (o.net) part('net', 6, y + 3, w - 12, top + h + 6 - y)
   if (o.net) svg += `<path d="M6 ${f(y + 3)}Q${f(w * 0.04)} ${f(top + h + 9)} ${f(w / 2)} ${f(top + h + 9)}T${f(w - 6)} ${f(y + 3)}" fill="#1d2258" fill-opacity=".75" stroke="#f6e7c6" stroke-width="1.3" stroke-dasharray="3 2.4"/>`
   let x = side
-  const cells: Drawn['cells'] = []
+  const cells: Drawn['cells'] = [], low = top + h + 2, slat = o.net && lamps.length ? 0 : o.count || !lamps.length ? 10.4 : 4.4
+  if (slat) svg += foot(w, y, low, slat)
   lamps.forEach((it, i) => {
     const cw = wide[i]!
     const cx = x + cw / 2
@@ -217,14 +224,14 @@ function rail(items: { v: Val; key?: string }[], more: number, o: { count: boole
     if (it.k !== undefined) part('flag', cx - cw / 2 + 1, y + 4.5, cw - 2, 10.5)
     if (it.k !== undefined) svg += `<path d="M${f(cx - cw / 2 + 1)} ${f(y + 4.5)}h${f(cw - 2)}v10.5h${f(-(cw - 2))}z" fill="${PAPER}" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>${text(it.k, cx, y + 9.8, 8.6, '#1a0f30', 700)}`
     svg += body(x, top, cw, h, tintOf(it.v), 0, 2) + text(it.s, cx, top + h / 2, it.s.length <= 2 ? 14 : 11, darkText(it.v))
-    if (o.count) svg += text(String(i), cx, top + h + 6.4, 7.4, '#c9c0f2', 640)
+    if (o.count) svg += text(String(i), cx, low + slat / 2, 8.2, '#1a0f30', 720)
     cells.push({ x: cx, y: top + h / 2 })
     x += cw + gap
   })
   if (more) svg += text(`+${more}`, x + 7, top + h / 2, 10, '#fdf0d2', 700)
-  if (!lamps.length) svg += text(o.ends.join(' '), w / 2, top + h / 2 - 2, 15, '#c9c0f2', 700)
+  if (!lamps.length) svg += text(o.ends.join(''), w / 2, low + slat / 2, 9.6, '#1a0f30', 720)
   svg += `<path d="M4 ${f(y)}h${f(w - 8)}" stroke="${INK}" stroke-width="7.6" stroke-linecap="round"/><path d="M4 ${f(y)}h${f(w - 8)}" stroke="${o.bar}" stroke-width="4" stroke-linecap="round"/>`
-  return { svg, w, h: top + h + (o.count ? 11 : 3) + (o.net ? 6 : 0), at: { x: w / 2, y: top + h / 2 }, cells }
+  return { svg, w, h: slat ? low + slat + 1 : top + h + 9, at: { x: w / 2, y: top + h / 2 }, cells }
 }
 
 /** A list of lists, or anything deeper: rows of small lamps. */
@@ -235,24 +242,24 @@ function rows(v: Val): Drawn {
   const cols = Math.max(1, ...lines.map(l => l.length))
   const h = 18
   const y = DROP + 5
-  const w = Math.max(44, cols * (cw + 2) + 22)
-  let svg = string(w * 0.2, 0, y) + string(w * 0.8, 0, y)
+  const w = Math.max(44, cols * (cw + 2) + 26), bottom = y + 6 + lines.length * (h + 4)
+  let svg = string(w * 0.2, 0, y) + string(w * 0.8, 0, y) + foot(w, y, bottom + (rest > 0 ? 9 : 0), 4.4)
   const cells: Drawn['cells'] = []
-  part('bar', 4, y - 3.8, w - 8, 7.6, '#d98a4b')
+  part('bar', 4, y - 3.8, w - 8, 7.6, '#d98a4b'); part('foot', 9, y + 6, 9, bottom - y - 9)
+  svg += `<path d="M9 ${f(y + 6)}h9v${f(bottom - y - 9)}h-9z" fill="#f0cf96" stroke="${INK}" stroke-width="1.4"/>`
   lines.forEach((line, r) => {
     part('bar', 6, y + 6 + r * (h + 4) + h / 2 - 0.6, w - 12, 1.2)
     const top = y + 6 + r * (h + 4)
-    svg += `<path d="M6 ${f(top + h / 2)}h${f(w - 12)}" stroke="#f6e7c6" stroke-width="1.2"/>${text(String(r), 8, top + h / 2, 7.4, '#c9c0f2', 640)}`
+    svg += `<path d="M6 ${f(top + h / 2)}h${f(w - 12)}" stroke="#f6e7c6" stroke-width="1.2"/>${text(String(r), 13.5, top + h / 2, 7.8, '#1a0f30', 720)}`
     line.forEach((x, c) => {
-      const left = 15 + c * (cw + 2)
+      const left = 20 + c * (cw + 2)
       svg += body(left, top, cw, h, tintOf(x), 0, 1.7) + text(say(x, 7), left + cw / 2, top + h / 2, 9, darkText(x))
     })
     cells.push({ x: w / 2, y: top + h / 2 })
   })
-  const bottom = y + 6 + lines.length * (h + 4)
   if (rest > 0) svg += text(`+${rest}`, w / 2, bottom + 4, 8, '#fdf0d2', 700)
   svg += `<path d="M4 ${f(y)}h${f(w - 8)}" stroke="${INK}" stroke-width="7.6" stroke-linecap="round"/><path d="M4 ${f(y)}h${f(w - 8)}" stroke="#d98a4b" stroke-width="4" stroke-linecap="round"/>`
-  return { svg, w, h: bottom + (rest > 0 ? 9 : 1), at: { x: w / 2, y: y + 6 + h / 2 }, cells }
+  return { svg, w, h: bottom + (rest > 0 ? 9 : 0) + 5, at: { x: w / 2, y: y + 6 + h / 2 }, cells }
 }
 
 /** An object: a small paper house with its class on the roof and a window for each thing it knows. */

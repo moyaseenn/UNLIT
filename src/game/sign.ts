@@ -28,10 +28,11 @@ export function hangSign(g: Game, answer: Answer | null): () => void {
   fit(); stage.onBoard = fit
   // the letters of the page are painted on the planks, anew whenever one of them is different
   const look = new MutationObserver(() => { fresh = true }), what = { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] }
-  look.observe(stage.code, what); let folded: unknown = null, top = 1
+  look.observe(stage.code, what); let folded: unknown = null, top = 1, typing = -1
   const letters = (): void => {
     if (stage.fold.pieces !== folded || stage.fold.moves) { folded = stage.fold.pieces; fresh = true }
     if (stage.editor.top !== top) { top = stage.editor.top; fresh = true } // a whole program was scrolled
+    const { state, hasFocus } = stage.editor.view, here = hasFocus && !state.readOnly ? state.selection.main.head : -1; if (here !== typing) { typing = here; fresh = true }
     if (fresh) { fresh = false; w.sign?.write(stage.written()) }
   }
   stage.painted(true); w.ink.sharpen(1) // (small letters have to be drawn finely, on a slow computer too)

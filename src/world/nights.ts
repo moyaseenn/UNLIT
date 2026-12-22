@@ -67,7 +67,7 @@ class Slat {
     const now = JSON.stringify([n.lines, size.toFixed(4), n.state === 'shut']); if (now === this.was) return; this.was = now
     clear(this.words)
     for (const side of [1, -1]) {
-      const m = painted(this.w, n.lines.map((text, k): Line => ({ text, x: 0, y: ((n.lines.length - 1) / 2 - k) * size * 1.1 - size * 0.23, size, ink: side > 0 ? PALE : DARK, dim: n.state === 'shut' ? 0.5 : 1 })))
+      const m = painted(this.w, n.lines.map((text, k): Line => ({ text, x: 0, y: ((n.lines.length - 1) / 2 - k) * size * 1.1 - size * 0.23, size, ink: side > 0 ? PALE : DARK, dim: n.state === 'shut' ? 0.74 : 1 })))
       if (side > 0) m.position.z = 0.068; else { m.rotation.x = Math.PI; m.position.z = -0.068 }
       this.words.add(m)
     }
@@ -96,7 +96,7 @@ export class NightBoards {
     if (!list.length) { this.going = true; return } // it's hauled up, and only then forgotten
     const fresh = this.going || !this.list.length, d = this.dots, a = list[0]!, wide = a.w / d; this.going = false; this.list = list
     // the same letters on all of them, so big that the longest words have some wood left beside them
-    const most = Math.max(...list.flatMap(n => n.lines.map(l => this.w.ink.glyphs.width(l, 'sign')))), size = Math.min(a.em, (a.w * 0.9) / most) / d
+    const most = Math.max(...list.flatMap(n => n.lines.map(l => this.w.ink.glyphs.width(l, 'sign')))), size = Math.min(a.em, (a.w * 0.84) / most) / d
     while (this.slats.length > list.length) { const s = this.slats.pop()!; clear(s.pin); s.pin.removeFromParent() }
     list.forEach((n, i) => {
       let s = this.slats[i]; if (!s) { s = new Slat(this.w, i); this.slats.push(s); this.group.add(s.pin); s.y = i && !fresh ? this.y(i - 1) : this.y(i); if (fresh) s.turn = n.state === 'pass' ? 1 : 0 }

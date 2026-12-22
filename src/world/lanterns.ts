@@ -30,8 +30,15 @@ class Turning {
   /** In so many seconds it changes, and gets a push then. */
   change(goal: Box, wait: number, then: () => void): void { this.next?.(); this.goal = goal; this.wait = wait; this.next = then }
   kick(speed: number): void { if (!this.box.fixed) this.speed += speed }
+  /** It comes from its thin edge and falls round to where it can be read. */
+  come(): void { this.angle = 1.5; this.speed = 0.01 }
+  /** It turns away until only its thin edge is left, and is gone then. @returns whether it's still there */
+  private going = false
+  leave(): void { this.next = null; this.going = true }
+  get left(): boolean { return this.going && Math.abs(this.angle) > 1.45 && Math.abs(this.angle) < 1.7 }
   get still(): boolean { return !this.next && this.speed === 0 }
   step(dt: number): void {
+    if (this.going) { const to = this.angle > 1.6 ? 1.57 : this.angle < -0.4 ? -1.57 : 1.57; this.angle += (to - this.angle) * Math.min(1, dt * 14); this.set(); return }
     if (this.next && (this.wait -= dt) <= 0) {
       const f = this.next, was = this.box.look; this.next = null; f()
       if (this.box.fixed) this.angle = 0
@@ -58,6 +65,8 @@ export class Lanterns {
   /** the ones that ride up when somebody stands on them */
   readonly lift = new Group()
   private frame = new Group(); private frameFor = ''
+  /** they turn away, and then they are gone */
+  private leaving: Turning[] = []
   private one = new Map<string, Turning>(); private each = new Group(); private whole = new Group()
   /** zone: whose light they stand in, a house's or their own (LIT). roll: the small ones hang on a rope ladder */
   constructor(private w: World, private g: Glyphs, private mat: RawShaderMaterial, private zone = LIT, readonly roll: Roll | null = null) { this.group.add(this.frame, this.each, this.whole, this.lift); if (roll) this.group.add(roll.group) }
@@ -76,7 +85,7 @@ export class Lanterns {
   /** Show these. The first one that changes does so after `start` seconds, the last one `spread` later. */
   show(boxes: Box[], start = 0, spread = 0): void {
     clear(this.whole); if (!this.one.size) clear(this.lift) // what hung there as one piece
-    const seen = new Set<string>(), key = (b: Box): string => `${b.row},${b.col}`, order = boxes; let k = 0
+    const hung = this.one.size > 0, seen = new Set<string>(), key = (b: Box): string => `${b.row},${b.col}`, order = boxes; let k = 0
     const gap = Math.min(0.13, spread / Math.max(1, order.length))
     for (const b of order) {
       const home = b.fixed ? this.lift : this.roll?.rung(b.row) ?? this.each, old = this.one.get(key(b)), was = old?.group.parent === home ? old : undefined, o = was?.goal; seen.add(key(b)) // (what hung on a rung that is being rolled up goes away with it)
@@ -84,10 +93,10 @@ export class Lanterns {
       if (was ?? (old && old.group.parent === this.lift)) this.drop(old!)
       const from: Box = b.look === 'blank' || b.look === 'want' || b.fixed ? b : { ...b, look: 'blank', words: [] }, t = new Turning(from)
       this.one.set(key(b), t); this.paint(t.group, from); home.add(t.group)
-      if (b.look === 'want') t.kick(-1.6) // it has just been hung up
+      if (b.look === 'want') { if (hung) t.come(); else t.kick(-1.6) } // on a rod that is there already it comes from its edge, with a new rope it swings
       if (from !== b) t.change(b, start + k++ * gap, () => { t.box = b; this.paint(t.group, b) })
     }
-    for (const [name, t] of this.one) if (!seen.has(name)) { if (!this.roll || t.group.parent === this.roll.rung(t.box.row)) this.drop(t); this.one.delete(name) }
+    for (const [name, t] of this.one) if (!seen.has(name)) { if (this.roll && t.group.parent === this.roll.rung(t.box.row)) { t.leave(); this.leaving.push(t) } else if (!this.roll) this.drop(t); this.one.delete(name) }
   }
   /** All of them as one piece, hanging still. */
   rest(boxes: Box[]): void {
@@ -106,11 +115,12 @@ export class Lanterns {
       if (this.way < 0 && this.open === 0) { const f = this.then; this.then = null; this.way = 1; f?.() }
     }
     for (const t of this.one.values()) { t.step(dt); still &&= t.still }
+    this.leaving = this.leaving.filter(t => { t.step(dt); if (!t.left) return true; this.drop(t); return false })
     return still
   }
   get loose(): boolean { return this.one.size > 0 }
   /** One of them still turns. */
-  get moves(): boolean { return this.open < 1 || !!this.then || [...this.one.values()].some(t => !t.still) }
+  get moves(): boolean { return this.open < 1 || this.leaving.length > 0 || !!this.then || [...this.one.values()].some(t => !t.still) }
   /** Do they hang in these places already? */
   hangs(boxes: Box[]): boolean { return this.one.size === boxes.length && boxes.every(b => { const o = this.one.get(`${b.row},${b.col}`)?.goal; return !!o && Math.abs(o.x - b.x) + Math.abs(o.y - b.y) + Math.abs(o.w - b.w) + Math.abs(o.h - b.h) < 1e-3 }) }
   dispose(): void { clear(this.group); this.group.removeFromParent() }

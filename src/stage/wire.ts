@@ -43,6 +43,8 @@ interface Room {
   call: string | null
   el: HTMLElement
   lamps: Lamp[]
+  /** where the first one begins, in CSS pixels */
+  left?: number
 }
 
 export interface HangOptions {
@@ -213,7 +215,10 @@ export class Wire {
       }
       const widths = room.lamps.map(l => l.d.w / 10), spare = Math.max(0, free - across() * size)
       const loose = room.lamps.length > 1 ? Math.min(size * 1.6, spare / (room.lamps.length + 1)) : 0
-      let x = from + Math.max(0, (spare - loose * (room.lamps.length - 1)) * (board ? 0.1 : this.kept ? 0.28 : 0.36))
+      // what hangs there stays where it is as long as all of them fit: a list gets longer to the right, and a new one comes after it
+      const most = Math.max(0, spare - loose * (room.lamps.length - 1)), was = room.left
+      let x = from + (was === undefined ? most * (board ? 0.1 : this.kept ? 0.28 : 0.36) : Math.min(most, Math.max(0, was - from)))
+      room.left = room.lamps.length ? x : undefined
       room.lamps.forEach((l, k) => {
         const lw = widths[k]! * size
         const mid = x + lw / 2

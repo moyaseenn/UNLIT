@@ -58,6 +58,10 @@ export class Answer implements StageBoard {
     this.group.position.set(...w.out(this.lot, 0, 0, 0)); this.group.rotation.y = yawAt(this.lot.s); this.group.add(this.big.group)
   }
 
+  /** the longest line of everything the program is going to say: the small letters are made for it, and never change size while it runs */
+  private longest = 0
+  room(letters: number): void { this.longest = letters }
+
   // ---- what the stage asks for
   want(s: Shape | null): void {
     if (this.small && s && JSON.stringify(s) === JSON.stringify(this.goal)) return // the same as before: what has been said about it stays, or every board would turn twice
@@ -239,9 +243,10 @@ export class Answer implements StageBoard {
     if (said || (goal && !this.told)) {
       // Straight from what is said, line by line and letter by letter: a space is a board of its own, and an empty line is a rod with nothing on it.
       // (The house breaks long lines and leaves the space out there. Nobody may copy that.) All letters are the same size and start on the left, like on a page.
-      const lines = Array.from({ length: Math.max(said?.rows.length ?? 0, goal?.rows.length ?? 0) }, (_, n): Cell[] => { const s = said?.rows[n] ?? [], g = goal?.rows[n] ?? []; return Array.from({ length: Math.max(s.length, g.length) }, (_, c) => s[c] ?? g[c]!) })
+      const wrong = !!said && !!goal && !this.any && !this.lit && said.rows.some((r, n) => r.some((c, k) => goal.rows[n]?.[k]?.text !== c.text))
+      const lines = Array.from({ length: Math.max(said?.rows.length ?? 0, goal?.rows.length ?? 0) }, (_, n): Cell[] => { const s = said?.rows[n] ?? [], g = wrong ? [] : goal?.rows[n] ?? []; return Array.from({ length: Math.max(s.length, g.length) }, (_, c) => s[c] ?? g[c]!) })
       // The ropes stay where they are, whatever is said on this floor. Only something longer than anybody thought of moves them.
-      const cols = Math.max(1, ...lines.map(l => l.length)), room = cols <= p.most ? p.most : [13, 19, 28, 40, 60].find(n => n >= cols) ?? cols
+      const cols = Math.max(1, this.longest, ...lines.map(l => l.length)), room = cols <= p.most ? p.most : [13, 19, 28, 40, 60].find(n => n >= cols) ?? cols
       const s = (this.scale = Math.min(p.letter, p.wide / (room + 0.7), p.high / (HOOK + lines.length * ROW))), x0 = -p.wide / 2 / s + 0.35, rod = (n: number): number => (n < 0 ? 0 : -HOOK - n * ROW - TALL / 2)
       const x1 = x0 + room
       lines.forEach((cells, row) => {

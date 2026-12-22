@@ -29,7 +29,7 @@ const RULES: Record<string, Rule> = {
   int: [GOLD, PAPER], float: [GOLD, PAPER], str: ['lampRose skin', PAPER], other: ['lampRose skin', PAPER], bool: ['lampMint skin', PAPER], off: ['#4a50a0 cloth', PAPER], none: ['#343a80 cloth', PAPER], fn: [GOLD, PAPER],
   cord: ['hemp rope', { ink: 1 }], cap: ['dark planks', { ink: 1 }], iron: ['iron metal', { ink: 1 }], pale: ['#fff4dc cloth', { wear: 0, lines: 0.12, ink: 1.2 }],
   '#d98a4b': ['#b06a34 planks', { wear: 0.4, lines: 0.5, ink: 1.4 }], '#c9c0f2': ['#ded2ff planks', { wear: 0.3, lines: 0.5, ink: 1.4 }], '#93e0b8': ['#4fa184 planks', { wear: 0.4, lines: 0.5, ink: 1.4 }], '#f2674e': ['#b8452f planks', { wear: 0.4, lines: 0.5, ink: 1.4 }],
-  '#a9d8ef': ['#a9d8ef skin', { wear: 0.3, lines: 0.1, ink: 1.4 }], '#fdf0d2': ['#f6e6c0 skin', { wear: 0.3, lines: 0.1, ink: 1.4 }], board: ['#d9975a planks', { wear: 0.35, lines: 0.45, ink: 1.6 }], wall: ['#f0c98c planks', { wear: 0.3, lines: 0.4, ink: 1.4 }], roof: ['#b8452f planks', { wear: 0.4, lines: 0.5, ink: 1.6 }],
+  '#a9d8ef': ['#e4f1f6 skin', { wear: 0.2, lines: 0.1, ink: 1.4 }], '#fdf0d2': ['#f6e6c0 skin', { wear: 0.3, lines: 0.1, ink: 1.4 }], board: ['#d9975a planks', { wear: 0.35, lines: 0.45, ink: 1.6 }], wall: ['#f0c98c planks', { wear: 0.3, lines: 0.4, ink: 1.4 }], foot: ['#e6c088 planks', { wear: 0.25, lines: 0.4, ink: 1.3 }], roof: ['#b8452f planks', { wear: 0.4, lines: 0.5, ink: 1.6 }],
 }
 const rect = (w: number, h: number): V2[] => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]
 
@@ -50,6 +50,7 @@ function shape(put: Put, kind: Part['kind'], w: number, h: number, look = ''): v
   else if (kind === 'sheet') put('sheet', 'pale', cloth((u, v) => [w * (u - 0.5), h * (0.5 - v), 0.05 * Math.sin(v * Math.PI)], 8, 6, 0.02, [w, h]))
   else if (kind === 'rod') put('rod', 'cap', wood([[-w / 2, 0, 0], [w / 2, 0, 0]], h, 0.16, [0, 0, 1], { seed: 'rod', n: 2, edge: 0.03, chip: 0.02 }))
   else if (kind === 'tag') { const c = Math.min(h, 0.53) * 0.28; put('tag', look, loaf(FACE, [[-w / 2 + c * 0.2, h / 2], [w / 2 - c * 0.2, h / 2], [w / 2, 0], [w / 2 - c * 0.4, -h / 2], [-w / 2 + c * 0.5, -h / 2], [-w / 2, 0]], 0.12, 0.18, 0.02)) }
+  else if (kind === 'foot') put('foot', 'foot', loaf(FACE, rect(w, h), 0.02, 0.11, 0.014))
   else if (kind === 'net') for (const [i, k] of [0, 0.5, 1].entries()) put('net' + i, 'cord', cord(Array.from({ length: 13 }, (_, j): V3 => { const t = j / 12, u = t * 2 - 1; return [u * (w / 2) * (1 - 0.1 * k), h / 2 - h * (1 - Math.abs(u) ** 3) * (1 - 0.12 * i), 0.36 - i * 0.36] }), 0.016, { lump: 0.05, seed: 'net' + i }))
   else if (kind === 'wall') put('wall', 'wall', wood([[-w / 2, 0, -0.1], [0, 0, -0.1], [w / 2, 0, -0.1]], h, 0.14, [0, 0, 1], { seed: 'wall', n: 2, m: 5, edge: 0.03, crooked: 0.006, chip: 0.02 }))
   else if (kind === 'roof') put('roof', 'roof', loaf(FACE, [[-w / 2, -h / 2], [w / 2, -h / 2], [w * 0.06, h / 2], [-w * 0.06, h / 2]], -0.18, 0.16, 0.03))
