@@ -22,6 +22,8 @@ const GPU = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
 /** SLOW=3 waits three times as long, for a computer that has other things to do */
 const SLOW = Number(process.env.SLOW) || 1
 const wait = ms => new Promise(done => setTimeout(done, ms))
+/** The rope is up: both papers hang inside the picture, so the mouse can reach them. */
+const HANGS = () => { const n = document.querySelectorAll('.note'); return n.length > 1 && [...n].every(b => b.getBoundingClientRect().bottom < innerHeight && b.getBoundingClientRect().width > 0) }
 const bad = []
 const say = (what, ok = true) => { if (!ok) bad.push(what); console.log(`${ok ? '  ' : 'NO'} ${what}`) }
 
@@ -63,11 +65,11 @@ async function person(name, { flags = [], home = mkdtempSync(join(tmpdir(), 'unl
     /** What hangs on a floor: every line, and whose it is. */
     wall: (id, n = 0) => page.evaluate(([i, c]) => { const w = game.world, k = w.island.lots.findIndex(l => l.id === i), s = w.answer(k, c).shown; return (s?.rows ?? []).map(r => `${r[0]?.coat ?? ''}:${r.map(x => x.text).join('')}`).join(' / ') }, [id, n]),
   }
-  open.add(me); if (holds) { const h = holds; holds = null; await h.close() } await page.goto(file); await me.until(() => !!document.querySelector('.note'), 60_000); await wait(500)
+  open.add(me); if (holds) { const h = holds; holds = null; await h.close() } await page.goto(file); await me.until(HANGS, 60_000); await wait(300)
   return me
 }
 /** Past the opening already, as on any later evening. */
-const old = async p => { await p.ask(() => { for (const b of ['opening', 'name', 'door']) game.book.see(b) }); await wait(500); await p.page.reload(); await p.until(() => !!document.querySelector('.note'), 60_000); await wait(500) }
+const old = async p => { await p.ask(() => { for (const b of ['opening', 'name', 'door']) game.book.see(b) }); await wait(500); await p.page.reload(); await p.until(HANGS, 60_000); await wait(300) }
 /** From the first picture to the paper, by mouse or by keys. */
 const paper = async (p, mouse) => { if (mouse) { const b = await p.page.locator('.note').nth(1).boundingBox(); await p.page.mouse.click(b.x + b.width / 2, b.y + b.height / 2) } else { await p.page.keyboard.press('ArrowRight'); await p.page.keyboard.press('Enter') } await p.until(() => !!document.querySelector('.meet')); await wait(350) }
 const call = async (p, name) => { await p.page.fill('.meet .who', ''); await p.page.click('.meet .who'); await p.page.keyboard.type(name); await p.page.keyboard.press('Enter') }

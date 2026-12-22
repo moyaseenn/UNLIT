@@ -121,6 +121,7 @@ export const place: Place = {
         planks: ['040\n041B', '40\n401B', '40\n41B'],
         right: 2,
         why: 'Zeros in front are writing. A number does not have them.',
+        but: ['`number` is a real number. I write it without the zero in front.', 'The 1 is added before it becomes writing. So 40 and 1 make 41.'],
       },
       tell: ['`str` goes the other way. A number becomes writing again.', 'Writing and numbers will not join. Turn one of them first.'],
       scrap: {

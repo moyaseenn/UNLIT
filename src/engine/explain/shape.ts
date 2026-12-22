@@ -195,6 +195,16 @@ const tooFew: Rule = k => {
 }
 
 /** The name was printed where its value belongs. */
+/** `print("now, jars * 6 - eaten")`: the sum stands between the quotes, so it goes up letter by letter. */
+const sumInQuotes: Rule = k => {
+  const i = k.c.lang === 'python' && !k.c.value ? firstRow(k) : -1, line = i < 0 ? undefined : k.line(i), row = line ? rowsOf(k.c.code)[line - 1] ?? '' : ''
+  for (const [, text = ''] of row.matchAll(/(?<![\w}])"((?:[^"\\]|\\.)*)"/g)) for (const { name } of k.given) {
+    const sum = new RegExp(`(?<![\\w.])(?:[\\w.]+\\s*(?:[-+*/%]|//)\\s*)*${name}(?:\\s*(?:[-+*/%]|//)\\s*[\\w.]+)*`).exec(text)?.[0]
+    if (sum && sum !== name && !k.want.includes(sum)) return finding(k, 'frozen-answer', `Line ${line} has ${tick(short(sum))} between the quotes, so it goes up letter by letter.`, ['Close the quotes in front of it. What stands outside them gets worked out.'], { line: line!, fix: 'print("tea", cups * 2)' })
+  }
+  return undefined
+}
+
 const label: Rule = k => {
   if (!texts(k)) return undefined
   const braces = /(?<!\{)\{([A-Za-z_][\w.[\]]*)[^{}]*\}/.exec(k.got)
@@ -254,19 +264,23 @@ const inBrackets: Rule = k => {
   if (!texts(k) || k.c.value) return undefined
   const i = firstRow(k), g = k.g[i]
   if (!g || !/^[[({].*[\])}]$/s.test(g) || /^[[({]/.test(k.w[i] ?? '')) return undefined
-  return finding(k, 'wrong-jar', [`${k.came(i)} a whole row at once, ${tick(short(g))}. The sign needs ${printed(k.w[i] ?? k.w[0]!)}.`], `Printed whole, a list shows its brackets${k.c.lang === 'java' ? ' and commas' : ', commas and quotes'}. A loop prints the things one by one.`, { row: i })
+  return finding(k, 'wrong-jar', [`${k.came(i)} a whole row at once, ${tick(short(g))}. The sign needs ${printed(k.w[i] ?? k.w[0]!)}.`], [`Printed whole, a list shows its brackets${k.c.lang === 'java' ? ' and commas' : ', commas and quotes'}. A loop prints the things one by one.`, isNumber(k.w[i] ?? '') && '`len` counts how many are in there.', 'A number in `[ ]` behind the name takes one of them out.'], { row: i })
 }
 
 /** One row, and only its marks are different. */
 const marks: Rule = k => {
   const i = firstRow(k), flat = (s: string) => s.replace(/[^\p{L}\d\n]+/gu, '')
   if (!texts(k) || k.g.length !== k.w.length || i < 0 || flat(k.got) !== flat(k.want) || !flat(k.got)) return undefined
-  const p = part(k.g[i]!, k.w[i]!)
+  const p = part(k.g[i]!, k.w[i]!), said = (s: string) => s.replace(/"/g, '')
+  // The quotes that everybody can see are the ones people forget: "LAST CALL" and LAST CALL look the same when somebody says it.
+  if (k.g[i] === said(k.w[i]!)) {
+    const all = k.w[i] === `"${k.g[i]}"`, some = /"[^"]*"/.exec(k.w[i]!)?.[0] ?? '"'
+    return finding(k, 'half-quote', [all ? `${k.came(i)} ${printed(k.g[i]!)} without quote marks. The sign needs one before it and one after it.` : `${k.came(i)} ${printed(k.g[i]!)}. On the sign it is \`${short(some, 24)}\`, with its quote marks.`], ['The outer quotes stay down here. For the sign, `\\"` goes in front of the words and behind them.', 'Marks count like letters. Copy the line of the sign from its first mark to its last.'], { row: i, col: p.col, ...(k.c.lang === 'python' && { fix: 'print("\\"HI\\"")' }) })
+  }
+  if (k.w[i] === said(k.g[i]!)) return finding(k, 'half-quote', [`${k.came(i)} ${printed(k.g[i]!)}. The sign has no quote marks on it.`], ['One pair of quotes round the words is enough. Those stay down here.'], { row: i, col: p.col })
   // A minus or a point inside a number is more than a mark.
   if (/\d$/.test(p.before) && /^\d/.test(p.after) && /[.]/.test(p.got + p.want)) return undefined
   const g = k.g[i]!, w = k.w[i]!, from = g.indexOf(w), ends = [g.slice(0, from), g.slice(from + w.length)].map(t => t.trim())
-  // Everything is right but for the quote marks around it. That's one thing to say, not two.
-  if (w === `"${g}"`) return finding(k, 'lost-comma', `${k.came(i)} ${printed(g)} without quote marks. The sign needs one before it and one after it.`, ['Inside the quotes, `\\"` puts a quote mark on the sign.', 'Marks count like letters. Copy the line of the sign from its first mark to its last.'], { row: i, fix: 'print("\\"AHOY\\"")' })
   const say = from > 0 && ends[0] && ends[1] ? `The ${mark(ends[0])} in front and the ${mark(ends[1])} at the end are too much.` : !p.got ? `There is a ${mark(p.want)} missing ${spot(p)}.` : !p.want ? `There is a ${mark(p.got)} too many ${spot(p)}.` : `I printed ${mark(p.got)} where ${mark(p.want)} belongs, ${spot(p)}.`
   return finding(k, 'lost-comma', [`${k.came(i, p.col)} ${printed(k.g[i]!)}. ${say}`, say], 'Marks count like letters. Copy the line of the sign from its first mark to its last.', { row: i, col: p.col })
 }
@@ -482,8 +496,42 @@ const plain: Rule = k => {
 /** From the most certain to the least. The last one always has something to say. */
 /** tools that only work something out: whoever calls one and does nothing with the answer has lost it */
 const ONLY_GIVES = /^(type|len|sum|max|min|int|str|float|bool|round|abs|sorted|list|tuple|range|\.(upper|lower|title|capitalize|strip|lstrip|rstrip|replace|split|join|find|count|index|startswith|endswith|keys|values|items|get|format))$/
+/**
+ * A line Python can read and that never does anything: words without `print`, `print` without its parentheses, a sum about `hook` that nobody puts back
+ * into it. Nobody writes those on purpose, so they are the first thing to tell, whatever came out. `answer` is a program that does the job: it tells
+ * which names are meant to change.
+ */
+export function idleLine(code: string, answer = ''): Finding | undefined {
+  const rows = rowsOf(code), moves = (n: string): boolean => new RegExp(`(?:^|\\n)\\s*${n}\\s*(?:[-+*/%]|//)?=(?!=)`).test(`${answer}\n${code}`)
+  for (const [i, r] of rows.entries()) {
+    const row = r.trim(), at = { line: i + 1 }
+    if (/^(["']{3})/.test(row)) return undefined // a long note, or a long text over several lines
+    if (/^\(?\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*\)?\s*;?$/.test(row)) return { species: 'dropped-result', ...at, say: `Line ${i + 1} has no \`print\`, so I do not say it.`, more: 'Only `print` puts something on the sign.', fix: 'print("hi")' }
+    if (/^print\s*;?$/.test(row)) return { species: 'silent-bell', ...at, say: `Line ${i + 1} says \`print\` and nothing behind it, so I do nothing.`, more: 'Even an empty line needs its `( )`.', fix: 'print()' }
+    const sign = /^print\s*([:=](?!=)|\[|<|-|\+|,|\.)/.exec(row)?.[1]
+    if (sign) return { species: 'silent-bell', ...at, say: `Line ${i + 1} has \`${sign}\` behind \`print\`. I need \`( )\` there.`, more: 'What goes on the sign stands between `(` and `)`.', fix: 'print("hi")' }
+    const label = /^([A-Za-z_]\w*)\s*:\s*[^=\s][^=]*$/.exec(row)?.[1]
+    if (label && !/^(?:else|try|finally|lambda|if|for|while|def|class|with|elif|except)$/.test(label)) return { species: 'crossed-sign', ...at, say: `Line ${i + 1} has \`:\` behind \`${label}\`, so nothing goes in there.`, more: 'A `=` puts what is on its right under the name on its left.', fix: label === 'pet' ? 'cat = "Milo"' : 'pet = "Milo"' }
+    const sum = /^([A-Za-z_]\w*)\s*(?:[-+*/%]|\/\/)\s*[-+]?[\w.]+(?:\s*[-+*/%]\s*[\w.]+)*$/.exec(row)?.[1]
+    if (sum && moves(sum)) return { species: 'dropped-result', ...at, say: `Line ${i + 1} works out ${tick(short(row))}, and then it is gone. Nothing new goes into \`${sum}\`.`, more: `Begin the line with \`${sum} =\`. Then the new value goes in there.`, fix: sum === 'coins' ? 'cups = cups + 5' : 'coins = coins + 5' }
+  }
+  return undefined
+}
+
+/** `hook = -2`, where the hook has to go down by 2 from where it is: the old value was forgotten. `answer` proves that it is needed. */
+export function forgotten(code: string, answer: string): Finding | undefined {
+  for (const [i, r] of rowsOf(code).entries()) {
+    const [, name, sign = '', n] = /^\s*([A-Za-z_]\w*)\s*=\s*([-+]?)\s*(\d+(?:\.\d+)?)\s*$/.exec(noText(r)) ?? []
+    if (!name || !new RegExp(`(?:^|\\n)\\s*${name}\\s*=\\s*${name}\\s*[-+]\\s*${n}\\s*(?:\\n|$)`).test(answer)) continue
+    return { species: 'crossed-sign', line: i + 1, say: `Line ${i + 1} puts \`${sign}${n}\` into \`${name}\`. What was in there is gone.`, more: 'To go on from the old value, it has to be on the right too.', fix: name === 'coins' ? 'cups = cups + 5' : 'coins = coins + 5' }
+  }
+  return undefined
+}
+
 /** A line that works something out or asks something, and then does nothing with it. */
 const dropped: Rule = k => {
+  const idle = k.c.lang === 'python' && !k.c.value ? idleLine(k.c.code, k.c.answer) : undefined
+  if (idle) return idle
   const tree = k.c.lang === 'python' ? k.r?.room.trees.get('') : undefined
   let lost: (Stmt & { k: 'expr' }) | undefined
   if (tree) walk(tree, { stmt: (s, _b, i, around) => {
@@ -507,7 +555,7 @@ const sideways: Rule = k => {
   return line && k.walk.ran.has(line) ? finding(k, 'crossed-sign', `On line ${line} a comma stands between two things, so I keep both, side by side.`, SIDE_BY_SIDE, { line, fix: 'total = total + 5' }) : undefined
 }
 
-const RULES: Rule[] = [dropped, sideways, blank, empty, otherKind, roundBrackets, capitals, spaces, lineBreaks, address, itself, label, order, words, frozen, opposite, corner, otherSign, bigDecimal, numbers, marks, inBrackets, loose, turned, thrown, byOne, lists, tooMany, tooFew, told, always, inPlace, dictionaries, piece, plain]
+const RULES: Rule[] = [dropped, sideways, blank, empty, otherKind, roundBrackets, capitals, spaces, lineBreaks, address, itself, sumInQuotes, label, order, words, frozen, opposite, corner, otherSign, bigDecimal, numbers, marks, inBrackets, loose, turned, thrown, byOne, lists, tooMany, tooFew, told, always, inPlace, dictionaries, piece, plain]
 
 export function shapeFinding(c: Case, r?: Rehearsal): Finding {
   const walk = follow(c), got = c.value ? bare(c.bad.gotText) : seenText(c.bad.gotText), want = c.value ? bare(c.bad.wantText) : seenText(c.bad.wantText), call = calledIn(c)

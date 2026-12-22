@@ -118,7 +118,7 @@ export const place: Place = {
       ask: 'Rain. My roof only covers the ones in the middle.',
       job: 'The first and the last of the `shirts` get wet. Line 1 shows whose shirt is last. Line 2 shows all the dry ones in between, as a list.',
       given: { shirts: 'whose shirt is on each peg' },
-      opener: { kind: 'leap', code: 'keys = ["A", "B", "C", "D"]\nprint(keys[1:3])', planks: ["['B', 'C', 'D']", "['A', 'B', 'C']", "['B', 'C']"], right: 2, why: 'From 1 on, and I stop before the 3. Lists keep their quotes.' },
+      opener: { kind: 'leap', code: 'keys = ["A", "B", "C", "D"]\nprint(keys[1:3])', planks: ["['B', 'C', 'D']", "['A', 'B', 'C']", "['B', 'C']"], right: 2, why: 'From 1 on, and I stop before the 3. Lists keep their quotes.', but: ['I stop before place 3. And place 3 is the `D`.', 'I count from 0. So place 1 is the `B`.'] },
       tell: ['A colon cuts out a piece. I stop right before the second number.', 'From the back I count -1, -2, -3. So -1 is the last one.'],
       scrap: {
         code: 'days = ["Mon", "Tue", "Wed", "Thu"]\nprint(days[-1])\nprint(days[0:2])\nprint(days[2:-1])',
