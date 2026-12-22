@@ -238,8 +238,10 @@ void main() {
     carries = vP.z > 4.5 ? vEdge.y : vHold;
   #endif
   if (carries < .2) {
-    float px = vDepth * uTanY * 2. / uResY, brush = noise(vec2(vS.x * .31, vS.y * .37)), fine = noise(vec2(vS.x * 1.7, vS.y * .37 + .5)), ws = max(.034, px * 1.7) * clamp(.25 + 1.1 * brush + .5 * (fine - .5), .35, 1.05);
-    float s = (1. - smoothstep(ws * .6, ws * 1.15, carries)) * mix(.55, .92, smoothstep(.30, .52, fine)), may = vLook.w > 1.5 ? lit : 1.; // (our lantern shows a sleeping ledge, but it doesn't make it hold)
+    // about every 2.3 metres one long bare spot where people step, most in its middle, then nothing for a while, then a short one. Between them the edge is only a little lighter
+    float px = vDepth * uTanY * 2. / uResY, q = (vS.x + 1.6 * noise(vec2(vS.x * .05, vS.y * .1))) / 2.3, n = floor(q), f = q - n, a = sat(noise(vec2(n * .371 + .1, vS.y * .19)) * 1.8 - .4), b = sat(noise(vec2(n * .613 + .45, vS.y * .19 + .3)) * 1.8 - .4), rag = noise(vec2(vS.x * .9, vS.y * .37 + .5)) - .5;
+    float far = abs(f - .34 - .14 * a), e = .11 + .2 * b, bald = smoothstep(.02, -.02, far - e + rag * .11), more = .85 * step(.3, a) * smoothstep(.012, -.012, abs(f - .9 - .03 * b) - .018 - .045 * a + rag * .04), ws = max(.034, px * 1.7) * (.3 + .74 * bald * sqrt(sat(1. - far / (e + .02))) + .3 * more) * (1. + .5 * rag);
+    float s = (1. - smoothstep(ws * .6, ws * 1.15, carries)) * mix(.2, .9, max(bald, more)), may = vLook.w > 1.5 ? lit : 1.; // (our lantern shows a sleeping ledge, but it doesn't make it hold)
     // the colour of bare wood. A ledge whose light is out has none: nothing there would hold you
     c = mix(c, mix(vec3(.80, .74, .62), vec3(.94, .79, .53), held), s * may); p.g *= 1. - s * may; cover = max(cover, s * may);
   }

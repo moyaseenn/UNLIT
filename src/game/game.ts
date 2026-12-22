@@ -11,7 +11,6 @@ import type { Stand } from '../play/progress'
 import { places } from '../content/town/all'
 import { older } from '../play/made'
 import { openKeeper, WORDS, type Keeper } from '../play/save'
-import type { Rect } from '../stage/plan'
 import { paperAt, press, step as speak } from '../stage/say'
 import { Stage } from '../stage/stage'
 import { loadFronts } from '../world/fronts'
@@ -32,7 +31,7 @@ import { front, sign, type Rope } from './front'
 import { Guide } from './guide'
 import { Feel } from './feel'
 import { Hear } from './hear'
-import { Hints } from './hint'
+import { Hints, type Taken } from './hint'
 import { Input } from './input'
 import { Kept } from './kept'
 import { faceOf, lamps, names } from './mouth'
@@ -357,10 +356,10 @@ export class Game {
     const { id } = w.island.lots[here.i]!, me = w.kid.group.position
     this.hints.show('door', () => [me.x, me.y, me.z], ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'Write yours too' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'))
   }
-  /** What a key in the air gives way to: somebody's words, lamps, the names over the doors, and every face but ours (it hangs over that one). */
-  private overhead(): Rect[] {
+  /** What a key in the air gives way to: somebody's words (and all the way up over them, or it would be hauled through them), lamps, the names over the doors, and every face but ours (it hangs over that one). */
+  private overhead(): Taken[] {
     const w = this.world, i = w.island.strip.lotAt(w.body.x).i, paper = paperAt(), map = document.querySelector('.map-key.in')?.getBoundingClientRect()
-    return [...(paper ? [paper] : []), ...(map ? [{ x0: map.left, y0: map.top, x1: map.right, y1: map.bottom }] : []), ...lamps(w, i), ...[i - 1, i, i + 1].flatMap(n => names(w, n)), ...([0, 1, 2, 3] as const).flatMap(n => (n < w.level(i) ? w.answer(i, n).front ?? [] : [])), ...w.folk.filter(f => f.mesh.visible && Math.abs(f.along - w.body.x) < 9).map(f => faceOf(w, f))]
+    return [...(paper ? [{ ...paper, y0: Math.min(0, paper.y0), dear: true }] : []), ...(map ? [{ x0: map.left, y0: map.top, x1: map.right, y1: map.bottom, dear: true }] : []), ...lamps(w, i), ...[i - 1, i, i + 1].flatMap(n => names(w, n)), ...([0, 1, 2, 3] as const).flatMap(n => (n < w.level(i) ? w.answer(i, n).front ?? [] : [])), ...w.folk.filter(f => f.mesh.visible && Math.abs(f.along - w.body.x) < 9).map(f => ({ ...faceOf(w, f), dear: true }))]
   }
   /** A door without a program behind it says so. */
   private closed(): void {

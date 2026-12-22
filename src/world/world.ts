@@ -216,7 +216,7 @@ export class World {
   private terraces: Ledge[][] = []
   private near = new Map<number, Ledge[]>()
   private wave: { from: Vector3; at: number; lots: number[]; /** how far up it was lit before */ top: number } | null = null
-  /** the building that is being worked on, or the last one that was. hushed: how low the others have turned their light by now, 0 to 1 */
+  /** the building that is being worked on, or the last one that was. hushed: how far the others have turned their lamps down by now, 0 to 1. They never go out: whoever lit them would think something broke */
   private hush = -1; private hushed = 0; private busy = false
   /** places where everybody is frightened, and until when */
   private alarms = new Map<number, number>()
@@ -616,8 +616,8 @@ export class World {
   }
 
   private lights(dt: number): void {
-    // the light of the others goes back into their doors within half a second, and comes out again the same way
-    this.hushed = Math.max(0, Math.min(1, this.hushed + (this.busy ? dt : -dt) / 0.6)); const low = 19 * (1 - this.hushed) * (1 - this.hushed) - 1
+    // the others turn their lamps down a little while somebody writes, slowly, and up again the same way
+    this.hushed = Math.max(0, Math.min(1, this.hushed + (this.busy ? dt : -dt) / 1.6)); const low = 1 - 0.22 * this.hushed * this.hushed * (3 - 2 * this.hushed)
     const ink = this.ink, now = this.clock, focus = P1.copy(this.shot.k === 'stage' ? this.now.look : this.kid.group.position)
     const wave = this.wave, w = ink.shared.uWave!.value as Vector4, age = wave ? now - wave.at : 0, reach = wave ? 1.5 + 5 * age + 9 * age * age : 0
     if (wave) { w.set(wave.from.x, wave.from.y, wave.from.z, reach); if (reach > 130) { this.wave = null; w.w = -1 } } else w.w = -1
@@ -629,7 +629,6 @@ export class World {
       z.w = !g.level ? -1 : t < WAVE ? 1.2 * Math.min(1, t * 8) + 16.5 * (1 - Math.pow(1 - t / WAVE, 1.55)) : 17.7 + (t - WAVE) * 24
       const first = waiting && this.wave!.lots[0] === i && g.level === 5 // what was lit already stays lit while the wave goes by
       if (first && !this.wave!.top) z.w = -1
-      if (this.hushed > 0 && this.hush !== i) z.w = Math.min(z.w, low)
       if (g.out !== undefined) { const u = (now - g.out) / (g.slow ?? 0.6); z.w = Math.min(z.w, 19 * (1 - u) * (1 - u) - 1); if (u >= 1) { g.out = undefined; this.douse(i) } }
       s.z = l.y + (first ? this.wave!.top : g.top); s.w = waiting ? 2 : g.heat
     })
@@ -637,8 +636,8 @@ export class World {
     const add = (p: V3, r: number, past: number, only?: [number, number]): void => { if (past > 0) all.push({ only, x: p[0], y: p[1], z: p[2], r: r * comesOn(past / 2.4), d: Math.hypot(p[0] - focus.x, (p[1] - focus.y) * 1.2, p[2] - focus.z) }) }
     const at = this.island.strip.lotAt(this.body.x).i, wide = this.paint ? 1 : REACH
     for (let i = Math.max(0, at - 3); i <= Math.min(this.places.length - 1, at + 3); i++) {
-      const p = this.places[i]; if (p) for (const l of p.notes.lamps) add(l.p, l.r * wide, this.past(l.zone, l.p), l.only)
-      for (const a of this.answers.get(i) ?? []) if (a) for (const l of a.lamps) add(l.p, l.r * wide, (a.since - l.after) * 6)
+      const p = this.places[i], far = wide * (i === this.hush ? 1 : low); if (p) for (const l of p.notes.lamps) add(l.p, l.r * far, this.past(l.zone, l.p), l.only)
+      for (const a of this.answers.get(i) ?? []) if (a) for (const l of a.lamps) add(l.p, l.r * far, (a.since - l.after) * 6)
     }
     for (const l of this.sign?.lamps ?? []) add(l.p, l.r, 99)
     for (const l of this.title?.shining(dt, this.camera, LEVELS[ink.level]!.lamps) ?? []) { add(l.p, l.r, 99); all[all.length - 1]!.d = -99 }

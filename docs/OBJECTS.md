@@ -27,12 +27,24 @@ Decided by the lead, Dec 21, 2026, from what Mo loves about the teapot house: "T
 
 **The Ferry Kitchen** (steps in order). A dented stew pot on four stone feet with a crooked stove pipe. The lid is the roof, it lifts and rattles when something is cooking. Windows are the portholes of the oven. Laundry dries over the steam, onions hang from the handle. Colours: enamel green with white chips, copper, soot.
 
-**The Sweet Boat** (Auntie Bo, your first empty page). A boat folded out of one enormous sheet of paper, pulled up on the quay and patched with stamps. The folds are the ledges. Its sail is an empty page, and what you write appears on it. In the dark it's only a white fold in the blue. Colours: warm paper white, pink and mint stripes on the awning.
+**The Sweet Boat** (Auntie Bo, your first empty page). Beside the round shop with the striped front lies a boat folded out of one enormous sheet of ruled paper, pulled up on the quay, with a pink hem and a stamp. It's full of sweets as big as pumpkins, a lollipop is its flag and a spoon its anchor. Its sail is an empty page, and what you write could appear on it. In the dark it's only a white fold in the blue. Colours: warm paper white, pink hem, blue lines, and the sweets.
 
 **The Net Mender** (finding the mistake). A sewing box standing on its end: spools of thread as thick as barrels, a pincushion roof with needles you can climb, a net pulled across the front with one hole in it. The thread shows you the way to the hole. Colours: tomato red, straw, dark green net.
 
 **The Customs House** (Inspector Dov, true or false). A pair of scales with two pans, and the office is the box they stand on. Put two things in and the beam tips: this one is more, they are the same, that's not true. One pan is the balcony, the other the landing stage for boats. Colours: black iron with gold lines, green cloth, a white stamp mark on everything.
 
-**The Drawbridge** (Wen, if and else). A huge clothes peg lying on its side across the canal. Its jaws are the bridge and its spring is a coil you can stand in. Something comes, the peg looks, and it opens or it doesn't. Washing hangs along its back. Colours: bleached wood, rusty spring, wet black stone.
+**The Drawbridge** (Wen, if and else). The bridge itself stands in the gap beside the house, pulled up: planks across two long beams, red and white along its edges, chains from its corners up to a roller between two posts, and an iron weight that helps whoever has to turn it. Something comes, somebody looks, and it goes down or it stays up. (It was going to be a giant clothes peg. Nobody would have known why, and the house already says what it is by name.) Colours: bleached gray wood, red and white, black iron, wet stone.
 
 **The build at the end, The Parrot Who Judges You.** A birdcage as tall as a house with the door open. The parrot could leave. It stays because it has opinions.
+
+## Lamp Street, street 2 of Saltwick
+
+What stands or hangs beside these houses fills the gap to the next one, 2.5 m wide, always behind the plane one walks in. That's where one looks while one walks from door to door.
+
+**The Laundry** (Pilar, steps in order). The oldest shirt in town hangs on the line beside the house, as big as a sail, blue and white stripes, held by two pegs as big as cats. It's a real one: collar, a row of buttons, two cuffs, the sleeves straight down. Later the line travels when the program runs, first this, then that. Colours: washed-out blue, bone, brick red on the roof.
+
+**The Bell Tower** (loops). Seven bells. Six small ones in a row on a beam over the roof, three to each side, and the big one in the gap on an arm of old oak, as tall as a grown-up, with a rope so long that a child can reach it. The rope has a grip of striped wool. Each bell rings as often as its number says. Colours: old bronze, dark oak, moss green, red and white and blue on the rope.
+
+**The Fare Machine** (functions). The whole house is one brass machine that has been awake since four: riveted plates up to the second floor, two round windows with heavy lids for eyes and a gear in each one, a slot for coins as a nose, a wide window with a zigzag edge as a mouth, and a ticket that hangs out of it like a tongue. You put something in, it thinks, something comes out. Colours: worn brass and copper, amber frames, rust.
+
+**Lost Property** (types: what kind of thing is this?). The biggest umbrella anybody ever forgot hangs folded in the gap by its crook, and on its point hangs a tag with a question mark. Another one stands open on the turret as its roof, wine red and cream, and throws you up in the air when you land on it. Colours: sage boards, cream, wine red, brass tips.
