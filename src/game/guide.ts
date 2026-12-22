@@ -77,6 +77,8 @@ export class Guide {
   /** the place somebody is calling from, or -1 */
   get at(): number { return this.who ? this.i : -1 }
 
+  /** where we come down with the key that's shown right now, so its own board never hangs in front of that (hint.ts) */
+  get lands(): { x: number; y: number } | null { return this.asked.hops?.[0]?.to ?? null }
   /** somebody is on the way up in front of us */
   get climbs(): boolean { return !!this.going }
 

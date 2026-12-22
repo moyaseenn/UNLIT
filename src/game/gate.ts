@@ -114,7 +114,7 @@ class Fight {
       board.eyes(this.all, 0, m.name)
       sound.music('boss', { round: 1 }); sound.play('roar')
       // it wakes: the wings come apart, and one eye after another looks at you
-      gate.awake = 1; gate.all(true); this.aside = l.s - 4.4
+      gate.awake = 1; gate.all(true); this.aside = l.s - 3.6 // (she needs four tenths of a metre to stop, and then she and her lantern are still inside the picture)
       void g.glide(1.3, u => { gate.fold = 1 - u * u * (3 - 2 * u) })
       for (let e = 0; e < 5; e++) { gate.moth?.lid(e, 0); await this.wait(0.22) }
       this.talk(m.hello)

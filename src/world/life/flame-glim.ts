@@ -51,11 +51,13 @@ export class Housed {
   readonly group: Group
   /** where her light comes from */
   readonly light = new Vector3()
+  /** 1: it burns as low as it can, because nobody has heard of the one who carries it for a while */
+  low = 0
   private fire: Fire; private rider = new Rider(); private lamp: Lamp = { wick: new Vector3(), up: new Vector3() }
   constructor(ink: Ink, seed = 0.62) { this.fire = new Fire(ink, seed); this.group = this.fire.group }
   /** lamp: her lantern as it hangs (Player.lamp). goes: which way she walks, -1 to 1. mood: what it feels, 'proud' when she has lit something. Without one it does what a flame in a lantern does */
   update(dt: number, camera: PerspectiveCamera, lamp: readonly number[], goes = 0, mood?: Mood): void {
-    wickOf(lamp, this.lamp); this.rider.update(dt, this.lamp.wick, goes, null, 9, this.fire); this.fire.update(dt, { camera, at: this.lamp.wick, high: IN, mood: mood ?? this.rider.mood, look: this.rider.look, up: this.lamp.up, behind: GLASS, glass: INSIDE }); this.light.copy(this.lamp.wick).addScaledVector(this.lamp.up, MIDDLE)
+    wickOf(lamp, this.lamp); this.rider.update(dt, this.lamp.wick, goes, null, 9, this.fire); this.fire.update(dt, { camera, at: this.lamp.wick, high: IN * (1 - 0.52 * this.low), mood: mood ?? this.rider.mood, look: this.rider.look, up: this.lamp.up, behind: GLASS, glass: INSIDE }); this.light.copy(this.lamp.wick).addScaledVector(this.lamp.up, MIDDLE)
   }
   dispose(): void { this.fire.dispose() }
 }

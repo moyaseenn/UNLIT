@@ -1,43 +1,93 @@
-/* What a Great Moth has on its wings, right of the gate, in the dark. Same colours and letters as the stage. */
-.wings { --ink: #120a2a; --paper: #fdf0d2; --mustard: #ffce52; --coral: #ff9a7c; --mint: #a8f0cb; --lilac: #c9c0f2; --code: 24px; position: fixed; z-index: 8; left: 50.5%; right: 1.6%; top: 2.5vh; bottom: 2.2vh; display: flex; flex-direction: column; gap: 1.5vh; overflow: hidden; pointer-events: none; color: var(--paper); font-family: "Unlit Voice", sans-serif; font-size: clamp(15px, 2.75vh, 32px); opacity: 0; transition: opacity .3s; user-select: none; -webkit-user-select: none; }
-.wings.in { opacity: 1; }
+/*
+ * What a Great Moth has on its wings (game/wings.ts), right of the gate. It hangs there like the sign of every house: two ropes from over the picture, a sheet with the eyes and the question,
+ * the program on dark planks in a rough frame, pebbles on a ledge, a slip with what happened. Every piece is painted by the same hand as the town (dev/small.ts).
+ */
+.wings { --ink: #1a1034; --mustard: #ffc72e; --coral: #ff8468; --mint: #7ee8c0; --lilac: #a9d3ff; --code: 24px; --rim: 2.35vh; position: fixed; z-index: 8; inset: 0; pointer-events: none; color: var(--ink); font: 660 clamp(14px, 2.5vh, 30px)/1.3 "Unlit Voice", sans-serif; user-select: none; -webkit-user-select: none; }
 .wings p { margin: 0; }
-.wings::before { content: ""; position: fixed; z-index: -1; inset: 0 0 0 42%; background: linear-gradient(90deg, rgba(8, 11, 38, 0), rgba(8, 11, 38, .84) 20%, rgba(8, 11, 38, .93)); }
-.w-eyes { display: flex; align-items: center; gap: .5em; font-weight: 640; color: var(--lilac); font-size: .86em; }
-.w-eyes i { width: 1.15em; height: 1.15em; border-radius: 50%; box-sizing: border-box; border: .17em solid var(--ink); background: radial-gradient(circle, #1a1034 0 26%, var(--mustard) 28% 56%, #f0725a 58%); outline: .1em solid #6d5fb0; }
-.w-eyes i.now { outline: .14em solid var(--mustard); }
-.w-eyes i.shut { background: linear-gradient(#5d2f6e 0 52%, #120a2a 52% 62%, #5d2f6e 62%); }
-.w-eyes span { margin-left: .4em; }
-.w-ask { font-weight: 660; line-height: 1.3; text-wrap: balance; }
-.w-ask code, .w-told code, .w-given code { font: 700 .95em "Unlit Code", monospace; color: var(--mustard); white-space: pre-wrap; }
-.w-given { font-weight: 560; color: #bfe6f7; font-size: .92em; }
+/* it's darker over there, so that the street behind it doesn't talk while somebody reads */
+.wings::before { content: ""; position: absolute; inset: 0 0 0 43%; background: linear-gradient(90deg, rgba(8, 11, 38, 0), rgba(8, 11, 38, .56) 26%, rgba(8, 11, 38, .66)); opacity: 0; transition: opacity .35s; }
+.wings.in::before { opacity: 1; }
+.w-rack { position: absolute; left: 51%; right: 2%; top: 7.2vh; bottom: 9.4vh; display: flex; flex-direction: column; align-items: stretch; gap: 3.2vh; transform-origin: 50% -30vh; }
+.w-rack:not(.on) { visibility: hidden; }
+.w-rack.old, .w-rack.old * { pointer-events: none !important; }
+.w-rack svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+
+/* ---- the sheet with the question ---- */
+.w-paper { position: relative; z-index: 3; flex: none; display: grid; gap: .3em; padding: 1.05em 1.7em 1.15em; }
+.w-paper > :not(svg) { position: relative; }
+.w-eyes { display: flex; align-items: center; gap: .22em; font-weight: 780; font-size: 1.04em; }
+.w-eyes:empty { display: none; }
+.w-eyes i { position: relative; width: 1.72em; height: 1.66em; background: url(../ui/small/eye.webp) center / 100% 100%; transform: scale(.84); transition: transform .3s cubic-bezier(.3, 1.5, .5, 1); }
+.w-eyes i.now { transform: scale(1.1); }
+/* the lid comes down over it */
+.w-eyes i::after { content: ""; position: absolute; inset: 0; background: url(../ui/small/lid.webp) center / 100% 100%; clip-path: inset(0 0 100%); transition: clip-path .3s cubic-bezier(.5, 0, .8, .5); }
+.w-eyes i.shut::after { clip-path: inset(0); }
+.w-eyes span { margin-left: .45em; }
+.w-ask { line-height: 1.28; text-wrap: pretty; }
+.w-ask code, .w-told code, .w-given code { font: 700 .94em "Unlit Code", monospace; border: 0 solid transparent; border-image: var(--wash) 8 14 8 14 fill / .28em .46em / .04em .12em stretch; padding: .02em .22em; white-space: pre-wrap; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.w-given { font-weight: 600; font-size: .92em; color: #5b3a63; }
 .w-given:empty, .w-picks:empty { display: none; }
-.w-prog { font-family: "Unlit Code", ui-monospace, monospace; font-weight: 700; font-size: var(--code); line-height: 1.5; overflow: hidden; padding: .1em 0 .15em; flex: none; }
-.w-row { display: flex; align-items: baseline; padding: 0 .5em; border-radius: .3em; min-height: 1.5em; width: max-content; min-width: 100%; box-sizing: border-box; }
-.w-row code { font: inherit; white-space: pre; color: var(--paper); }
-.w-row.now { background: #5a3a86; }
+
+/* ---- the program: one dark plank for every line, in a rough frame with iron on its corners ---- */
+.w-sign { position: relative; z-index: 2; flex: none; margin: 0 1.2vh; padding: var(--rim); }
+.w-sign.bare { visibility: hidden; padding: 0; }
+.w-sign::before { content: ""; position: absolute; z-index: 1; inset: 0 calc(var(--rim) * -.7); border: 0 solid transparent; border-image: url(../ui/small/frame.webp) 50 70 50 70 / calc(var(--rim) * 1.52) calc(var(--rim) * 2.12) / 0 stretch; filter: drop-shadow(0 .4vh .5vh #03021688); }
+.w-sign > svg { z-index: 2; }
+.w-prog { position: relative; font: 700 var(--code)/1.56 "Unlit Code", ui-monospace, monospace; overflow: hidden; background: #0c0f16; }
+.w-row { position: relative; display: flex; align-items: baseline; padding: 0 .9em; min-height: 1.56em; width: max-content; min-width: 100%; box-sizing: border-box; }
+.w-row::before { content: ""; position: absolute; inset: .02em -.1em; border: 0 solid transparent; border-image: url(../ui/small/slate.webp) 14 60 14 60 fill / .3em 1.4em stretch; }
+.w-row:nth-child(even)::before { rotate: 180deg; }
+/* the frame lies a bit over the first and the last plank, so those are wider, and the words have the same air on every side */
+.w-row:first-child { padding-top: .34em; }
+.w-row:last-child { padding-bottom: .34em; }
+/* the line that runs: light falls on its plank */
+.w-row::after { content: ""; position: absolute; inset: .06em 0; background: radial-gradient(60% 190% at 12% 50%, #ffc15acc, #ff9a3a66 45%, #ff8a2a1c 80%, transparent); mix-blend-mode: soft-light; opacity: 0; transition: opacity .12s; }
+.w-row.now::after { opacity: 1; mix-blend-mode: hard-light; }
+.w-row > * { position: relative; z-index: 1; }
+.w-row code { font: inherit; white-space: pre; color: #f6e9cd; text-shadow: 0 .05em 0 #0a0c12; }
 .w-key, .w-fn { color: var(--mustard); }
 .w-str { color: var(--coral); }
 .w-num { color: var(--mint); }
 .w-op { color: var(--lilac); }
-.w-note { display: flex; gap: .5em; margin-left: 1.1em; font-size: .82em; line-height: 1.3; white-space: pre; }
-.w-note.later { visibility: hidden; }
 .w-prog.folded .w-row { width: 100%; flex-wrap: wrap; }
 .w-prog.folded .w-row > code { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; box-sizing: border-box; padding-left: 4ch; text-indent: -4ch; line-height: 1.32; }
-.w-note b { font-weight: 700; padding: 0 .4em; border-radius: .34em; color: #1a0f30; background: #a8d8ef; }
-.w-note b.out { background: #ffb489; }
-.w-row.crossed code { text-decoration: line-through; text-decoration-thickness: .13em; text-decoration-color: #ff6d6d; opacity: .62; }
-.w-field { all: unset; flex: 1; min-width: 9em; font: inherit; color: #fff7e2; caret-color: var(--mustard); border-bottom: .12em solid var(--mustard); pointer-events: auto; white-space: pre; user-select: text; -webkit-user-select: text; }
-.w-field::placeholder { color: #8c90d6; opacity: 1; }
-.w-picks { display: flex; flex-wrap: wrap; align-items: center; gap: .6em .7em; pointer-events: auto; }
-.w-name { font: 700 1em "Unlit Code", monospace; }
-.w-stone { all: unset; cursor: pointer; display: flex; align-items: center; gap: .5em; padding: .36em .8em .4em .5em; border-radius: 1.1em .9em 1.2em .8em; background: #e8963a; color: #2b1238; box-shadow: 0 0 0 .13em var(--ink), inset 0 .22em 0 #ffd06a; transition: transform .12s; }
-.w-stone code { font: 700 .98em "Unlit Code", monospace; white-space: pre-wrap; }
-.w-stone:hover, .w-stone.now { transform: translateY(-.12em) rotate(-1deg); }
-.w-stone.dull { background: #2c3478; color: #a9b8ff; box-shadow: 0 0 0 .13em var(--ink); }
-.w-told { min-height: 2.6em; line-height: 1.3; font-weight: 620; text-wrap: pretty; }
-.w-told.yes { color: #ffe9a8; } .w-told.no { color: #ffc2ae; }
-.w-keys { margin-top: auto; display: flex; flex-wrap: wrap; gap: .4em 1.3em; pointer-events: auto; font-weight: 600; font-size: .92em; }
-.w-keys button { all: unset; cursor: pointer; }
-.w-keys .w-key-row { display: flex; align-items: center; gap: .4em; color: var(--paper); }
-@media (prefers-reduced-motion: reduce) { .wings, .w-stone { transition: none; } }
+/* what a line did stands behind it on a scrap of paper */
+.w-note { display: flex; gap: .4em; margin-left: 1em; font-size: .8em; line-height: 1.3; white-space: pre; }
+.w-note.later { visibility: hidden; }
+.w-note b { font-weight: 700; padding: .02em .7em .06em; color: var(--ink); border: 0 solid transparent; border-image: url(../ui/small/paper.webp) 30 60 44 40 fill / .3em .6em .44em .4em / .08em .1em .16em stretch; rotate: -.8deg; }
+.w-note b.out { color: #8e1d14; }
+/* the wrong line, crossed out with a crayon, and the strip to write it right on */
+.w-row.crossed code { opacity: .62; }
+.w-row.crossed > code::after { content: ""; position: absolute; inset: .1em -.3em; background: var(--crayon) center / 100% 100% no-repeat; filter: brightness(1.45); }
+.w-row.mine { padding: .1em .5em .16em; }
+.w-row.mine::before { inset: .04em .1em .08em; border-image: url(../ui/small/paper.webp) 30 60 44 40 fill / .34em .7em .5em .46em stretch; }
+.w-field { all: unset; position: relative; z-index: 1; flex: 1; min-width: 9em; margin: 0 .5em 0 .1em; font: inherit; line-height: 1.34; color: var(--ink); caret-color: #c4452f; background: var(--line) 0 96% / 100% .17em no-repeat; pointer-events: auto; white-space: pre; user-select: text; -webkit-user-select: text; }
+.w-field::placeholder { color: #8a7285; opacity: 1; }
+
+/* ---- pebbles from the beach, on a ledge ---- */
+.w-picks { position: relative; z-index: 2; flex: none; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; row-gap: .6em; pointer-events: auto; margin: 0 1.2vh; }
+.w-picks > * { position: relative; padding: 0 .55em .5em; }
+.w-picks > *::after { content: ""; position: absolute; z-index: -1; left: -1px; right: -1px; bottom: 0; height: .66em; border: 0 solid transparent; border-image: url(../ui/small/ledge.webp) 10 40 10 40 fill / .22em .8em stretch; filter: drop-shadow(0 .16em .16em #03021688); }
+/* the name they get, on a little board like the ones beside every order */
+.w-name { font: 780 1.02em/1.1 "Unlit Code", monospace; color: var(--ink); }
+.w-name b { position: relative; display: inline-block; font-weight: inherit; padding: .4em .8em .44em; }
+.w-name b::before { content: ""; position: absolute; inset: 0; z-index: -1; border: 0 solid transparent; border-image: url(../ui/small/plank.webp) 30 44 30 44 fill / .5em .73em stretch; filter: brightness(1.6); }
+.w-stone { all: unset; cursor: pointer; display: flex; align-items: center; gap: .3em; }
+.w-stone .cap { position: relative; z-index: 1; font-size: .86em; }
+.w-stone code { position: relative; font: 700 1.02em/1.24 "Unlit Code", monospace; white-space: pre-wrap; min-width: 1.4em; text-align: center; color: var(--ink); padding: .42em .95em .5em; border: 0 solid transparent; border-image: url(../ui/small/pebble.webp) 42 66 42 66 fill / .84em 1.3em stretch; transition: transform .16s cubic-bezier(.3, 1.6, .5, 1), filter .16s; filter: drop-shadow(0 .12em .08em #03021699) brightness(1.24); }
+.w-stone:hover code { transform: translateY(-.1em); filter: drop-shadow(0 .2em .12em #03021688) brightness(1.36) sepia(.18); }
+.w-stone.now code { transform: translateY(-.42em) rotate(-3deg); filter: drop-shadow(0 .5em .22em #03021666) brightness(1.42) sepia(.3) saturate(1.3); }
+.w-stone.dull { cursor: default; }
+.w-stone.dull code { filter: brightness(.62) saturate(.7); }
+.w-stone.dull code::after { content: ""; position: absolute; inset: 18% 12%; background: var(--crayon) center / 100% 100% no-repeat; filter: brightness(1.7); }
+.w-stone.dull .cap { opacity: .55; }
+
+/* ---- what happened, on a slip ---- */
+.w-slip { position: relative; z-index: 1; flex: none; align-self: center; max-width: 94%; box-sizing: border-box; min-height: 3.7em; padding: 1.02em 1.6em 1.06em; display: grid; align-content: center; visibility: hidden; }
+.w-slip.on { visibility: visible; }
+.w-told { position: relative; line-height: 1.28; font-weight: 660; text-wrap: balance; }
+.w-slip.yes .lamp { opacity: 1; }
+.w-told.no { color: #7d1f14; }
+
+.wings .keys { position: fixed; right: max(var(--edge), 2.4vh); bottom: max(var(--edge), 1.3vh); font-size: 1.95vh; }
+@media (prefers-reduced-motion: reduce) { .wings *, .wings::before { transition: none !important; } }

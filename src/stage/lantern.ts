@@ -183,13 +183,13 @@ function single(v: Val): Drawn {
     const w = 51
     const h = 46
     const y = DROP + 3
-    return { svg: string(w / 2, 0, DROP + 1) + body(2, y, w - 4, h, t, 5) + cap(w / 2, DROP - 1, 17) + cap(w / 2, y + h - 2.4, 15) + text(s, w / 2 - 0.4, y + h / 2, size, darkText(v)), w, h: y + h + 3, at: { x: w / 2, y: y + h / 2 }, cells: [] }
+    return { svg: string(w / 2, 0, DROP + 1) + body(2, y, w - 4, h, t, 5) + cap(w / 2, DROP - 1, 17) + cap(w / 2, y + h - 2.4, 15) + text(s, w / 2 - 0.4, y + h / 2 + LOW, size, darkText(v)), w, h: y + h + 3, at: { x: w / 2, y: y + h / 2 }, cells: [] }
   }
   const size = n <= 14 ? 13.5 : 12
   const w = n * size * ADV + 26
   const h = 34
   const y = DROP + 5
-  return { svg: string(w * 0.25, 0, DROP + 3) + string(w * 0.75, 0, DROP + 3) + body(2, y, w - 4, h, t, 3) + cap(w * 0.25, DROP + 1, 12) + cap(w * 0.75, DROP + 1, 12) + text(s, w / 2, y + h / 2, size, darkText(v)), w, h: y + h + 1, at: { x: w / 2, y: y + h / 2 }, cells: [] }
+  return { svg: string(w * 0.25, 0, DROP + 3) + string(w * 0.75, 0, DROP + 3) + body(2, y, w - 4, h, t, 3) + cap(w * 0.25, DROP + 1, 12) + cap(w * 0.75, DROP + 1, 12) + text(s, w / 2, y + h / 2 + LOW, size, darkText(v)), w, h: y + h + 1, at: { x: w / 2, y: y + h / 2 }, cells: [] }
 }
 
 const small = (v: Val): string => say(v, 13)
@@ -197,6 +197,8 @@ const small = (v: Val): string => say(v, 13)
 const lettersOf = (s: string): number => (s.length <= 2 ? 15 : 12.5)
 const cellWide = (s: string): number => Math.max(25, s.length * lettersOf(s) * ADV + 13)
 
+/** The upper cap hides a bit of a lamp, so the middle of what we see is a little lower. */
+const LOW = 1.4
 /** The slat under a row of lamps, tied to the rail at both ends: their numbers stand on it, and the tag with the name hangs on it. */
 function foot(w: number, from: number, y: number, h: number): string {
   const cords = [6, w - 6].map(x => string(x, from, y + 1)).join(''); part('foot', 3, y, w - 6, h)
@@ -227,13 +229,13 @@ function rail(items: { v: Val; key?: string }[], more: number, o: { count: boole
     cell = i; svg += `<g data-cell="${i}">${string(cx, y + 2, top + 1)}`
     if (it.k !== undefined) part('flag', cx - cw / 2 + 1, y + 4.5, cw - 2, 10.5)
     if (it.k !== undefined) svg += `<path d="M${f(cx - cw / 2 + 1)} ${f(y + 4.5)}h${f(cw - 2)}v10.5h${f(-(cw - 2))}z" fill="${PAPER}" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>${text(it.k, cx, y + 9.8, 8.6, '#1a0f30', 700)}`
-    svg += `${body(x, top, cw, h, tintOf(it.v), 0, 2)}${text(it.s, cx, top + h / 2, lettersOf(it.s), darkText(it.v))}</g>`; cell = undefined
-    if (o.count) svg += `<g data-no="${i}">${text(String(i), cx, low + slat / 2, 14.6, '#1a0f30', 760)}</g>`
+    svg += `${body(x, top, cw, h, tintOf(it.v), 0, 2)}${text(it.s, cx, top + h / 2 + LOW * 1.4, lettersOf(it.s), darkText(it.v))}</g>`; cell = undefined
+    if (o.count) svg += `<g data-no="${i}">${text(String(i), cx, low + slat / 2 + LOW, 14.6, '#1a0f30', 760)}</g>`
     cells.push({ x: cx, y: top + h / 2 })
     x += cw + gap
   })
   if (more) svg += text(`+${more}`, x + 7, top + h / 2, 10, '#fdf0d2', 700)
-  if (!lamps.length) svg += text(o.ends.join(''), w / 2, low + slat / 2, 13, '#1a0f30', 720)
+  if (!lamps.length) svg += text(o.ends.join(''), w / 2, low + slat / 2 + LOW, 13, '#1a0f30', 720)
   svg += `<path d="M4 ${f(y)}h${f(w - 8)}" stroke="${INK}" stroke-width="7.6" stroke-linecap="round"/><path d="M4 ${f(y)}h${f(w - 8)}" stroke="${o.bar}" stroke-width="4" stroke-linecap="round"/>`
   return { svg, w, h: slat ? low + slat + 1 : top + h + 9, at: { x: w / 2, y: top + h / 2 }, cells, row: lamps.map(i => `${i.k ?? ''} ${i.s}`) }
 }
