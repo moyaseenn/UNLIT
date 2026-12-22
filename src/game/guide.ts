@@ -74,6 +74,7 @@ export class Guide {
   /** Whoever lives at this place strikes a match and calls. */
   start(i: number, call: Call): void {
     const w = this.g.world; w.raiseLot(i); const who = w.places[i]?.owner; if (!who) return
+    if (who.along < -900) { const [x, y, z] = spots(Math.min(3, w.level(i)) as Climb, w.island.lots[i]!.flip).owner; w.stand(who, w.lot(i), x, y, z) } // their house was only just put there, far away, and nobody has stood in front of it yet
     if (this.who !== who) { this.stop(); this.who = who; this.i = i; this.lamp = new HandLamp(w, i) }
     w.led.add(who); this.call = call; this.t = 0; this.waved = 0; this.said = false; this.twice = false; this.idle = 0; this.knows = false; this.stood = { x: w.body.x, y: w.body.y }
     this.best = this.from = this.back = this.off(who); this.goal = { x: who.along, y: who.at.y }

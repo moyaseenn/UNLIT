@@ -18,6 +18,7 @@ import { haloMesh, Mover, smokeMesh } from './extras'
 import type { OwnerLook } from '../content/town'
 import { places as cast } from '../content/town/all'
 import { Bones } from './bones'
+import { both, Soft } from './both'
 import { Crumbs } from './crumbs'
 import { shade } from './figures'
 import { LampMoths } from './life/moth/lamps'
@@ -394,7 +395,9 @@ export class World {
   private since = 99; private length = 1
   /** draws every so many frames; a test that only presses keys asks for fewer, a player always gets all of them */
   every = 1; private drawn = 0
-  private walk = { s: 0, lead: 0, lift: 0, liftV: 0, anchor: 0, side: 0, down: 0, back: 0, near: 0 }
+  private walk = { s: 0, lead: 0, lift: 0, liftV: 0, anchor: 0, near: 0 }
+  /** how far the camera leans over to somebody else, metres to the side, up and back */
+  private lean = { side: new Soft(3.4), up: new Soft(3.4), back: new Soft(3.4) }
   /** Somebody else who belongs in the picture while we walk: metres along the street and metres above the sea. The camera leans over, and steps back if it has to, until both are in it. */
   also: { s: number; y: number } | null = null
   /** Somebody is wanted on another floor of their house. true: they are on their way (game/doorstep.ts) */
@@ -411,7 +414,7 @@ export class World {
   rides(i: number): { ledge: Ledge; y0: number; y1: number }[] { return (this.answers.get(i) ?? []).flatMap(a => (a as unknown as { rides: { ledge: Ledge; y0: number; y1: number }[] } | null)?.rides ?? []) }
   go(shot: Shot, seconds = 0.95): void { copy(this.from, this.now); this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds) }
   /** Stand somewhere at once. */
-  put(s: number, y = this.island.strip.ground(s)): void { this.body.put(s, y); this.walk.s = s; this.walk.lead = this.walk.side = this.walk.down = this.walk.back = this.walk.near = 0; this.walk.lift = this.walk.anchor = y - this.island.strip.ground(s); this.walk.liftV = 0; this.since = 99 }
+  put(s: number, y = this.island.strip.ground(s)): void { this.body.put(s, y); this.walk.s = s; this.walk.lead = this.walk.near = 0; for (const s of Object.values(this.lean)) s.at(0); this.walk.lift = this.walk.anchor = y - this.island.strip.ground(s); this.walk.liftV = 0; this.since = 99 }
 
   private aim(dt: number): void {
     const b = this.body.drawn(), w = this.walk, strip = this.island.strip, g = strip.ground(b.x), h = b.y - g
@@ -420,16 +423,13 @@ export class World {
     if (this.body.on || this.body.rope || this.body.line) w.anchor = h; else if (h < w.anchor || h > w.anchor + 3.4) w.anchor += (h - w.anchor) * Math.min(1, dt * 6)
     const to = Math.max(0, w.anchor - 0.6) * 0.96 + (h - w.anchor) * 0.22, k = 6.5
     w.liftV += ((to - w.lift) * k * k - 2 * k * w.liftV) * dt; w.lift += w.liftV * dt
-    const o = this.also, far = o ? o.s - b.x : 0, high = o ? o.y - g - w.anchor : 0, soft = Math.min(1, dt * 2.4)
-    // both of them in one picture: from under the lower one's feet to over the key that hangs above the upper one's head
-    const lo = Math.min(w.anchor, w.anchor + high) - 1.4, hi = Math.max(w.anchor, w.anchor + high) + 3.3, apart = Math.max(0, Math.min(1, (Math.abs(high) - 2.5) / 3))
-    w.side += ((o ? Math.max(-7.5, Math.min(7.5, far / 2)) - w.lead : 0) - w.side) * soft
-    w.down += (apart * ((lo + hi) / 2 - this.rig.aim - w.lift) - w.down) * soft
-    w.back += (apart * Math.max(0, (hi - lo) / 0.62 - this.rig.dist) - w.back) * soft
+    // somebody calls: both of them in one picture (both.ts). It sets off softly and arrives softly, like everything the camera does
+    const o = this.also, slim = Math.max(1, 1.45 / Math.max(0.6, this.camera.aspect)), q = o ? both(o.s - b.x, o.y - g - w.anchor, w.anchor, w.lift, this.rig.dist * slim, this.rig.aim, this.camera.aspect) : null
+    this.lean.side.to(q ? q.side - w.lead : 0, dt); this.lean.up.to(q ? q.up : 0, dt); this.lean.back.to(q ? q.back / slim : 0, dt)
     w.near += ((o ? 0 : this.closer) - w.near) * Math.min(1, dt * 1.9)
-    w.s = b.x + w.lead * (1 - 0.5 * w.near) + w.side
+    w.s = b.x + w.lead * (1 - 0.5 * w.near) + this.lean.side.v
     const p = this.goal
-    if (this.shot.k === 'walk') this.street(w.s, w.lift + w.down, p, w.back, 1 - 0.34 * w.near)
+    if (this.shot.k === 'walk') this.street(w.s, w.lift + this.lean.up.v, p, this.lean.back.v, 1 - 0.34 * w.near)
     else if (this.shot.k === 'stage') this.stage(this.shot.lot, this.lensOf(this.shot), p)
     else copy(p, this.shot.pose)
     this.since += dt
@@ -486,6 +486,8 @@ export class World {
 
   // ---------------------------------------------------------------- one frame
   private lane = 0.9
+  /** Is there a terrace at the height of her body? */
+  private below(b: { x: number; y: number }): boolean { return this.ground.ledges(b.x, 0.5).some(l => l.id[0] === 't' && b.x > l.x0 - 0.3 && b.x < l.x1 + 0.3 && l.y > b.y + 0.1 && l.y < b.y + 1.5) }
   /** gulls went up this frame */
   scared = false
   update(dt: number, keys: Keys): Motion[] {
@@ -499,8 +501,8 @@ export class World {
     const feet = [body.on, this.rider, this.guest && this.board(this.guest)]
     for (const all of this.answers.values()) for (const a of all) a?.update(dt, feet)
     const b = body.drawn(), i = strip.lotAt(b.x).i
-    // on the pavement you walk out in the street, on anything else close to the wall
-    const lane = body.on ? (body.on.stone ? 0.9 : 1.6) : b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane
+    // on the pavement you walk out in the street, on anything else close to the wall, and in front of the edge of a terrace that is right over your feet: no beam ever goes through her
+    const lane = this.below(b) ? 0.68 : body.on ? (body.on.stone ? 0.9 : 1.6) : b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane
     this.lane += (lane - this.lane) * Math.min(1, dt * 9)
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
