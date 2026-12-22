@@ -90,7 +90,7 @@ void main() {
   o0 = vec4(q, 0.); o1 = vec4(.5, .5, 1. / 255., 20. / 255.);
 }`
 
-export interface Hit { isle?: IslandId; row?: number; key?: 'go' | 'stay' | 'left' | 'right' | 'up' | 'down' }
+export interface Hit { isle?: IslandId; row?: number; key?: 'go' | 'card' | 'stay' | 'left' | 'right' | 'up' | 'down' }
 type Draw = (p: Pen, m: Make, w: Panes) => void
 
 export class ChartTable {
@@ -230,7 +230,7 @@ const REACH = 15
 /** the name boards lean on the front of the feet, so they look at us */
 const BOARD = { w: 2.46, h: 0.97, y: 0.345, z: 1.585, tilt: PI / 2 - 0.66 }
 /** the plate with the keys lies on the slanted rail in front. Where on it each key is, from the left: up to there, this one */
-const KEYS = { x: 0.15, y: 0.2, z: 4.215, w: 10.4, h: 0.56, tilt: 0.62 }, CAP = (0.66 * KEYS.h) / KEYS.w, PLATE: [number, NonNullable<Hit['key']>][] = [[PLATE_AT[0] + CAP, 'left'], [0.28, 'right'], [PLATE_AT[1] + CAP, 'up'], [0.56, 'down'], [0.78, 'go'], [2, 'stay']]
+const KEYS = { x: 0.15, y: 0.2, z: 4.215, w: 10.4, h: 0.56, tilt: 0.62 }, CAP = (0.66 * KEYS.h) / KEYS.w, PLATE: [number, NonNullable<Hit['key']>][] = [[PLATE_AT[0] + CAP, 'left'], [0.235, 'right'], [PLATE_AT[1] + CAP, 'up'], [0.44, 'down'], [0.615, 'go'], [0.815, 'card'], [2, 'stay']]
 const SIGN = { x: -2.38, y: 1.95, z: -4.11, w: 3.5, h: 0.98 }
 const PORTS = [-6.15, 6.25], PORT = { r: 0.96, y: 1.95, z: -4.27 }
 

@@ -2,7 +2,8 @@
 // Whatever lies behind the body, seen from that lamp, gets none of that lamp's light: the street, the steps, the walls. So a shadow starts at the feet, points away from the lamp,
 // gets longer and softer the further it falls, and swings round when somebody runs past, all by itself. How dark it is depends on how much light the other lamps still send there.
 // (The numbers and where they come from: docs/pictures/alive/real-world/shadows.md)
-import { DepthTexture, LessEqualCompare, LinearFilter, Matrix4, NearestFilter, PerspectiveCamera, UnsignedShortType, Vector2, Vector3, Vector4, WebGLRenderTarget, type IUniform, type Object3D, type WebGLRenderer } from 'three'
+import { Matrix4, PerspectiveCamera, Vector2, Vector3, Vector4, type IUniform, type Object3D, type WebGLRenderer, type WebGLRenderTarget } from 'three'
+import { castPicture } from '../cast'
 import { LAMPS } from '../shaders'
 
 /** the most shadows and the most pairs of feet at a time */
@@ -69,8 +70,7 @@ export class Passers {
   }
   private size(tile: number): void {
     if (tile === this.tile) return; this.tile = tile; this.rt?.dispose()
-    this.rt = new WebGLRenderTarget(tile * 4, tile * 3, { minFilter: NearestFilter, magFilter: NearestFilter }); const d = new DepthTexture(tile * 4, tile * 3, UnsignedShortType); d.compareFunction = LessEqualCompare; d.minFilter = d.magFilter = LinearFilter; this.rt.depthTexture = d; this.uniforms.tPass!.value = d
-    this.gl.initRenderTarget(this.rt) // right away: as long as the card has no picture there, it refuses to draw anything that asks for it
+    this.rt = castPicture(this.gl, tile * 4, tile * 3); this.uniforms.tPass!.value = this.rt.depthTexture
   }
   /** The best pairs of a body and a lamp get a shadow. Weaker ones fade before they drop out, so none ever pops. */
   private pairs(lamps: Vector4[], only: Vector2[], n: number, lantern: Vector4, most: number): Pair[] {

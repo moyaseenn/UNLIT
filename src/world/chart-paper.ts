@@ -138,7 +138,7 @@ export function nameBoard(name: string, says: string, w: number, h: number): HTM
   return c
 }
 /** where on the plate each pair of keys begins, from the left */
-export const PLATE_AT = [0.04, 0.31, 0.6, 0.815] as const
+export const PLATE_AT = [0.035, 0.253, 0.458, 0.631, 0.831] as const
 /** The plate on the rail of the table that says which key does what: keys of bone let into brass. */
 export function railPlate(w: number, h: number): HTMLCanvasElement {
   const [c, g] = canvas(w, h), r = rng(31), u = h / 100; g.fillStyle = '#d9a441'; g.fillRect(0, 0, w, h); g.lineCap = 'round'
@@ -146,7 +146,7 @@ export function railPlate(w: number, h: number): HTMLCanvasElement {
   g.globalAlpha = 1; g.strokeStyle = '#6b4312'; g.lineWidth = 4 * u; g.strokeRect(6 * u, 6 * u, w - 12 * u, h - 12 * u); for (const x of [20 * u, w - 20 * u]) { g.fillStyle = '#8a5a1c'; g.beginPath(); g.arc(x, h / 2, 7 * u, 0, TAU); g.fill(); g.strokeStyle = '#3f260a'; g.lineWidth = 3 * u; g.beginPath(); g.moveTo(x - 5 * u, h / 2 - 3 * u); g.lineTo(x + 5 * u, h / 2 + 3 * u); g.stroke() }
   const cap = (x: number, s: string): number => { g.font = `760 ${46 * u}px "Unlit Voice", sans-serif`; const l = Math.max(62 * u, g.measureText(s).width + 30 * u); g.fillStyle = '#4a2f1c'; g.beginPath(); g.roundRect(x, 17 * u, l, 70 * u, 13 * u); g.fill(); g.fillStyle = '#f3e2bd'; g.beginPath(); g.roundRect(x + 3 * u, 17 * u, l - 6 * u, 61 * u, 11 * u); g.fill(); g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x + l / 2, 50 * u); return x + l }
   const word = (x: number, s: string): number => { g.font = `760 ${46 * u}px "Unlit Voice", sans-serif`; g.fillStyle = '#3a2008'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(s, x, 52 * u); return x + g.measureText(s).width }
-  const part = [[['\u2190', '\u2192'], 'island'], [['\u2191', '\u2193'], 'street'], [['Enter'], 'go'], [['Esc'], 'stay']] as const, start = PLATE_AT
+  const part = [[['\u2190', '\u2192'], 'island'], [['\u2191', '\u2193'], 'street'], [['Enter'], 'go'], [['P'], 'postcard'], [['Esc'], 'stay']] as const, start = PLATE_AT
   part.forEach(([keys, s], i) => { let x = start[i]! * w; for (const k of keys) x = cap(x, k) + 8 * u; word(x + 6 * u, s) }); return c
 }
 /** A painted board with a few big words, like the ones over the doors in town. */

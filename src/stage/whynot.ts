@@ -71,16 +71,19 @@ export function whyNot(typed: string, l: Line): string | undefined {
   const goes = l.up ? 'goes up' : /^\s*return\b/.test(l.code) ? 'comes back' : 'goes in'
   if (right) {
     const list = inside === undefined ? [right] : parts(inside), raw = list.map(p => text(p) ?? p), quoted = list.length === 1 ? text(list[0]!) : undefined
-    if (quoted !== undefined && l.held.has(quoted) && is(value(l.held.get(quoted)))) return `It says \`"${quoted}"\`, with quotes. So I say the word and look into no lantern.`
+    if (quoted !== undefined && l.held.has(quoted) && is(value(l.held.get(quoted)))) return `It says \`"${quoted}"\`, with quotes. So I say the word, not what hangs there.`
     for (const r of new Set([raw.join(' '), ...raw.filter((_, i) => text(list[i]!) === undefined)])) {
       if (!is(r) || read(r, l.truth, { up: true })) continue
       const name = raw.find((p, i) => text(list[i]!) === undefined && /^[A-Za-z_][\w.]*$/.test(p) && (r === p || r.includes(' ')))
       if (list.some(p => text(p) === undefined && ASKS.test(p))) return `That is the question. Its answer ${goes}, \`True\` or \`False\`.`
-      return list.some(p => text(p) === undefined && /[-+*/%([]/.test(p)) ? `I work that out first. What comes out ${goes}.` : name ? `\`${name}\` is only the name. What is in it ${goes}.` : undefined
+      return list.some(p => text(p) === undefined && /[-+*/%([]/.test(p)) ? `I work that out first. What comes out ${goes}.` : name ? `\`${name}\` is only the name. What hangs there ${goes}.` : undefined
     }
     // a text with names between braces
-    for (const [n, r] of l.held) if (l.truth.includes(String(value(r) ?? '\n')) && is(l.truth.replace(String(value(r)), n))) return `\`${n}\` is only the name. What is in it ${goes}.`
+    for (const [n, r] of l.held) if (l.truth.includes(String(value(r) ?? '\n')) && is(l.truth.replace(String(value(r)), n))) return `\`${n}\` is only the name. What hangs there ${goes}.`
     for (const p of list) {
+      // `len(bugs)`: under the last of three things there is a 2
+      const many = /^len\(/.test(p) && list.length === 1 ? Number(l.truth) : 0
+      if (many > 0 && is(many - 1)) return many === 1 ? 'There is 1. It hangs at number 0, because the places start at 0.' : `There are ${many}. The last one is number ${many - 1}, because the places start at 0.`
       const [, a = '', sign = '', b = ''] = /^([\w."']+)\s*(\/\/|[-+*/%]|==)\s*([\w."']+)$/.exec(p) ?? [], x = work(a, l.held), y = work(b, l.held)
       const alone = (v: V | undefined): boolean => is(v) || (list.length > 1 && v !== undefined && is([...raw.slice(0, list.indexOf(p)), v].join(' ')))
       if (sign === '+' && typeof x === 'string' && typeof y === 'string' && /^-?\d+$/.test(x) && /^-?\d+$/.test(y) && alone(Number(x) + Number(y))) return 'Both are writing, with quotes. So I put one behind the other.'
@@ -95,6 +98,11 @@ export function whyNot(typed: string, l: Line): string | undefined {
       if (/\band\b/.test(p) && l.truth === 'False' && is('True')) return 'One of them is a no. `and` wants two times yes.'
       if (/ in /.test(p) && !/\bnot\b/.test(p) && /^(?:True|False)$/.test(l.truth) && is(l.truth === 'True' ? 'False' : 'True')) return l.truth === 'True' ? 'I look at every one of them, and it is there.' : 'I look at every one of them, and it is not there.'
       if (/!=/.test(p) && /^(?:True|False)$/.test(l.truth) && is(l.truth === 'True' ? 'False' : 'True')) return `\`!=\` asks if they are different, and they are${l.truth === 'True' ? '' : ' not'}.`
+      // only one half of it: the whole thing with the numbers in it
+      if (sign && sign !== '==' && x !== undefined && y !== undefined && [a, b].some(t => /^["'\d]/.test(t) && alone(work(t, l.held)))) {
+        const own = (t: string): string => shown(l.held.get(t) ?? t), name = [a, b].find(t => l.held.has(t))
+        return typeof x === 'string' ? `I put both together, \`${own(a)}\` and \`${own(b)}\`.` : `The whole sum is \`${own(a)} ${sign} ${own(b)}\`${name ? `, because \`${name}\` is \`${own(name)}\`` : ''}.`
+      }
       const flat = work(p, l.held, true)
       if (flat !== undefined && flat !== work(p, l.held) && alone(flat)) return '`*` and `/` go first, and then `+` and `-`.'
       const [, row = '', place = ''] = /^(\w+)\[(\d+)\]$/.exec(p) ?? [], all = literal(l.held.get(row) ?? ''), letters = value(l.held.get(row))
@@ -112,6 +120,7 @@ export function whyNot(typed: string, l: Line): string | undefined {
   // a name instead of what comes out
   const said = typed.trim()
   if (!l.up && said === /^\s*([\w.]+)\s*(?:[-+*/%]|\/\/)?=(?!=)/.exec(l.code)?.[1]) return `\`${said}\` is the name. I am asking what is in it.`
+  if (/^len\(/.test(right ?? '') && !names.includes(said) && !/^-?\d/.test(said)) return `\`len\` only says how many there are. So a number ${goes}.`
   if (names.includes(said)) return ASKS.test(right!) && /^(?:True|False)$/.test(l.truth) ? `\`${said}\` is only one part of the question. Its answer ${goes}, \`True\` or \`False\`.` : `\`${said}\` is only a name in this line. The line does something with it.`
   return undefined
 }

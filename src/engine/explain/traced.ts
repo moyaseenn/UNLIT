@@ -11,13 +11,13 @@ import type { Json } from '../types'
 import { align } from './compare'
 import { calledIn } from './evidence'
 import { code, type Asked, type Back, type Event, type Heard, type Save, type Values } from './heard'
-import { finding, firstRow, isList, needs, tonight, written, type Look, type Rule } from './look'
+import { finding, firstRow, isList, needs, noText, tonight, written, type Look, type Rule } from './look'
 import { called } from './mini/graft'
 import { Bag, Dict, lettersOf, Obj, Real, Seq, type Machine, type Value } from './mini/machine'
 import { meets, passes } from './mini/rehearse'
 import { STEPS } from './mini/slips'
 import { Beyond, walk, type Expr, type Stmt } from './mini/tree'
-import { plural, printed, short, tall, tick, type Finding } from './say'
+import { plural, printed, rowsOf, short, tall, tick, type Finding } from './say'
 
 /** One place in the program, what it gave there, and what was needed from it. */
 interface Spot extends Back { got: Json | undefined; want: Json | undefined; asText: boolean }
@@ -75,6 +75,16 @@ function unused(k: Look, h: Heard): string | undefined {
   walk(h.plan.tree, { expr: e => { if (e.k === 'name') read.add(e.id) } })
   const id = k.given.find(g => g.name && !read.has(g.name))?.name
   return id && `\`${id}\` ${k.c.value ? 'is handed in' : 'hangs up there tonight'}, and no line uses it. See what the order says about it.`
+}
+
+/** A `return` that came before the only line with one of the given names. Then nobody asked about that one tonight. */
+function early(k: Look, h: Heard, s: Spot): string | undefined {
+  if (s.stmt.k !== 'return') return undefined
+  const before = new Set<string>(), after = new Map<string, number>()
+  walk(h.plan.tree, { expr: e => { if (e.k === 'name' && (e.line <= s.stmt.line || !after.has(e.id))) { if (e.line <= s.stmt.line) before.add(e.id); else after.set(e.id, e.line) } } })
+  const id = k.given.find(g => g.name && !before.has(g.name) && after.has(g.name))?.name, line = after.get(id ?? ''), home = (t: Stmt) => h.plan.around.get(t)?.home
+  const there = [...h.plan.mine].filter(t => t.line === line && home(t) === home(s.stmt))
+  return there.length && !there.some(t => h.m.ran.get(t)) ? `A \`return\` leaves at once. So line ${line}, the one with \`${id}\`, never got its turn tonight.` : undefined
 }
 
 // One answer the other way round --------------------------------------------------
@@ -259,7 +269,7 @@ function spoken(k: Look, h: Heard, s: Spot): Finding | undefined {
   const { x, v, want } = s, L = `Line ${x.line}`, plain = code(h.m, v)
   // The night brings lines of its own, and nobody can see those.
   if (plain === undefined || !h.plan.mine.has(s.stmt) || bag(v)) return undefined
-  const gave = s.asText ? printed(h.m.text(v)) : tick(plain), known = fromOutside(h, x, s.stmt), spare = unused(k, h), did = sum(h, x, s.values)
+  const gave = s.asText ? printed(h.m.text(v)) : tick(plain), known = fromOutside(h, x, s.stmt), spare = unused(k, h) ?? early(k, h, s), did = sum(h, x, s.values)
   const row = Math.max(0, firstRow(k)), part = s.asText && String(s.got) !== k.g[row]
   const need = want === undefined ? needs(k, printed(k.w[row]!)) : part ? (k.c.value ? `${tall(printed(String(want)))} was needed in that place.` : `The sign has ${printed(String(want))} in that place.`) : needs(k, s.asText ? printed(String(want)) : tick(short(written(k, want))))
   // A yes or no that a question gave.
@@ -269,10 +279,16 @@ function spoken(k: Look, h: Heard, s: Spot): Finding | undefined {
   }
   const said = fixed(k, h, s, gave, need) ?? history(k, h, s, need)
   if (said) return said
+  // Two boxes and three quarters are three boxes, and nobody rounded anything.
+  const whole = Number(String(want ?? 'none'))
+  if (x.k === 'bin' && !Number.isInteger(Number(plain)) && Number.isInteger(whole) && Math.ceil(Number(plain)) === whole && !/\bround\(|:\.0f/i.test(k.c.answer ?? '')) {
+    return finding(k, 'cut-coin', [did && `${L} works out ${did} and gets ${gave}. What is left over counts as one more.`, `${L} gets ${gave}. What is left over counts as one more.`],
+      h.java ? 'A division of whole numbers drops the rest. `%` says how much that is.' : ['`//` drops what is left over, and `%` says how much that is.', '`//` drops what is left over.', 'A piece of one still counts as a whole one.'], sit(x))
+  }
   if (x.k === 'bin' && (typeof v === 'number' || v instanceof Real)) {
     const wrongSum = known && (typeof want === 'number' || /^-?\d/.test(String(want ?? '')))
     return finding(k, wrongSum ? 'crossed-sign' : 'plain-moth', [did && `${L} works out ${did} and gets ${gave}. ${need}`, `${L} works out ${source(k, x)} and gets ${gave}. ${need}`, `${L} gets ${gave}. ${need}`],
-      spare ?? (wrongSum ? 'Work tonight out on paper, one step at a time. The line leaves one of them out, or does one too often.' : 'If one of those numbers looks wrong, go to the line that made it.'), sit(x))
+      spare ?? (wrongSum ? 'Work tonight out in your head, one step at a time. The line leaves one of them out, or does one too often.' : 'If one of those numbers looks wrong, go to the line that made it.'), sit(x))
   }
   if (x.k === 'sub' && x.i.k !== 'slice') {
     const from = s.values.get(x.x), at = code(h.m, s.values.get(x.i))
@@ -280,8 +296,17 @@ function spoken(k: Look, h: Heard, s: Spot): Finding | undefined {
     return finding(k, known ? 'wrong-hook' : 'plain-moth', [at && `${L} takes the one in place ${tick(at)} and gets ${gave}. ${need}`, `${L} takes ${source(k, x)} and gets ${gave}. ${need}`], spare ?? (h.java ? 'Places count from `0`. Say in words which one you mean, then count to it.' : ['Places count from `0`, and `-1` is the last one. Say in words which one you mean, then count to it.', 'Places count from `0`. Say in words which one you mean, then count to it.']), sit(x))
   }
   if (x.k === 'call') return finding(k, 'plain-moth', [did && `${L} works out ${did} and gets ${gave}. ${need}`, `${L} works out ${source(k, x)} and gets ${gave}. ${need}`], spare ?? tonight(k), sit(x))
+  // It is right, and something else on that line is not.
+  if (need === needs(k, gave)) return undefined
   if (x.k === 'name' || x.k === 'attr') return finding(k, 'plain-moth', [`${L} uses ${source(k, x)}, and tonight that is ${gave}. ${need}`], spare ?? tonight(k), sit(x))
   return undefined
+}
+
+/** The questions of a program that does the job, with the first two the other way round: the line of the one that has to come first, or 0. `!=` is `==` seen from the other side. */
+function sooner(k: Look): number {
+  const asked = (text: string): { q: string; line: number }[] => rowsOf(text).flatMap((r, i) => { const q = /^\s*(?:el)?if\s+(.+?)\s*:\s*$/.exec(noText(r))?.[1]; return q ? [{ q: q.replace(/\s+/g, '').replace('!=', '=='), line: i + 1 }] : [] })
+  const [mine, ...rest] = asked(k.c.code), [first, second] = asked(k.c.answer ?? '')
+  return mine && first && second && mine.q !== first.q && mine.q === second.q ? rest.find(r => r.q === first.q)?.line ?? 0 : 0
 }
 
 /** The answer is a value somebody typed in, and a question sent me to it. */
@@ -291,9 +316,9 @@ function fixed(k: Look, h: Heard, s: Spot, gave: string, need: string): Finding 
   const asked = h.asks.filter(a => a.at < s.at && a.call === s.call), last = asked.at(-1), line = typeof want === 'string' ? lineSaying(h, want) : undefined
   // The needed word is in the program, and no road led to it.
   if (last && line && line !== x.line) {
-    const then = `${answer(last.yes)}, and out came ${gave}.`
+    const then = `${answer(last.yes)}, and out came ${gave}.`, first = sooner(k)
     return finding(k, fromOutside(h, last.test, last.stmt) ? 'wrong-hinge' : 'plain-moth', [...asks(k, h, last, last.values).map(q => `${q}. ${then} ${need}`), `The answer on line ${last.test.line} was a ${last.yes ? 'yes' : 'no'}, and out came ${gave}. ${need}`],
-      `${tall(printed(want as string))} stands on line ${line}, and tonight no road led there.`, sit(last.test))
+      [first > 0 && `The first yes wins, and the rest is never asked. The question from line ${first} has to come first.`, `${tall(printed(want as string))} stands on line ${line}, and tonight no road led there.`], sit(last.test))
   }
   if (line || typeof want !== 'string' || !/\p{L}{2}/u.test(want) || /^(true|false|null|none)$/i.test(want) || k.given.some(g => g.text.includes(want)) || !k.c.report.checks.some(n => n.ok)) return undefined
   return finding(k, 'forgotten-corner', [`Tonight ${gave} came out, from line ${x.line}. ${tall(printed(want))} was needed, and no line of the program says that.`, `${tall(printed(want))} was needed tonight, and no line of the program says that.`], unused(k, h) ?? tonight(k), { line: x.line })
@@ -331,7 +356,7 @@ function history(k: Look, h: Heard, s: Spot, need: string): Finding | undefined 
   if (steps.length < 2) return undefined
   const round = own.some(e => e.loop)
   return finding(k, 'plain-moth', [`${name} goes ${some.join(', ')} tonight. ${need}`, `${name} ends at ${steps.at(-1)} tonight. ${need}`],
-    round ? `Go round by round on paper, and write down what ${name} should be after each one.` : `Go line by line on paper, and write down what ${name} should be after each one.`, { line: end!.stmt.line })
+    round ? `Press Esc, then walk through it with the arrow keys. Look at ${name} after every round, and stop where it goes wrong.` : `Press Esc, then walk through it with the arrow keys. Look at ${name} after every line, and stop where it goes wrong.`, { line: end!.stmt.line })
 }
 const setsName = (s: Stmt, id: string): boolean => (s.k === 'aug' ? [s.target] : s.k === 'set' ? s.targets : []).some(t => (t.k === 'name' && t.id === id) || (t.k === 'attr' && t.name === id))
 

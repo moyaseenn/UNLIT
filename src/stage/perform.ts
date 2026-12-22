@@ -13,6 +13,7 @@ import { BESIDE, type Flame } from './flame'
 import { Fold } from './fold'
 import type { Effect, Moment } from './script'
 import { tempo } from './script'
+import { short } from './shown'
 import type { Wire } from './wire'
 
 export interface Notes {
@@ -33,6 +34,9 @@ export const quiet: Notes = { line() {}, read() {}, make() {}, hang() {}, letter
 export function wordsOf(text: string): [number, number][] {
   return [...text.matchAll(/[\p{L}\p{N}_]+(?:['.][\p{L}\p{N}_]+)*|[-+*/%=<>!&|^~]+/gu)].map(m => [m.index, m.index + m[0].length])
 }
+
+/** Is this place inside of quotes? */
+const quoted = (text: string, at: number): boolean => { let q = ''; for (const ch of text.slice(0, at)) if (q ? ch === q : ch === '"' || ch === "'") q = q ? '' : ch; return !!q }
 
 /** The flame runs along a beam no faster than this: so many ms for every step as long as itself is big. Faster than that and it's here, and then it's there, and nobody has seen it run. */
 const PACE = 32
@@ -55,6 +59,9 @@ export interface PlayOptions {
   budget?: number
 }
 
+/** A word on a line, as columns. */
+export interface Place { line: number; c0: number; c1: number }
+
 export class Performer {
   private stamp = 0
   /** 2 for the very first programs, 1 for the next ones, 0 when they know it */
@@ -63,13 +70,15 @@ export class Performer {
   at = 0
   moments: readonly Moment[] = []
   given: ReadonlySet<string> = new Set()
+  /** the word this run is going to trip over, when it is known */
+  private trips: Place | null = null
   onMoment?: (i: number) => void
   /** Git only: the folder, drawn after every command */
   album?: { draw(repo: RepoView, quick?: boolean): void }
   /** Glim's words end before he leaves his line: they hang on his mouth, and he would draw them over the code */
   hush: () => Promise<void> = () => Promise.resolve()
   /** the main program's names, every time one of them has changed */
-  onNames?: (names: ReadonlyMap<string, Val>) => void
+  onNames?: (names: ReadonlyMap<string, Val>) => void | Promise<void>
 
   constructor(
     private editor: Editor,
@@ -80,10 +89,13 @@ export class Performer {
     private fold: Fold,
   ) {}
 
-  load(moments: readonly Moment[], given: ReadonlySet<string> = new Set()): void {
+  /** trips: the place that stops it. Nobody reads on after a word they have tripped over */
+  load(moments: readonly Moment[], given: ReadonlySet<string> = new Set(), trips: Place | null = null): void {
+    const all = (moments[moments.length - 1]?.screen ?? '').replace(/\n$/, ''), lines = all.split('\n'); if (!this.album) this.board.room?.(Math.max(0, ...lines.map(l => l.length)), lines.length, all.replace(/\s/g, '').length)
     this.stop()
     this.moments = moments
     this.given = given
+    this.trips = trips
     this.at = 0
   }
 
@@ -100,8 +112,8 @@ export class Performer {
     this.flame.speed = 40
   }
 
-  private names(m: Moment | undefined): void {
-    if (m?.frames[0]) this.onNames?.(m.frames[0].names)
+  private names(m: Moment | undefined): void | Promise<void> {
+    if (m?.frames[0]) return this.onNames?.(m.frames[0].names)
   }
 
   /** Everything printed so far, standing on the building. */
@@ -175,6 +187,8 @@ export class Performer {
     if (mine !== this.stamp) return false
     this.fold.drop()
     this.editor.mark([])
+    if (!o.fast && end === this.moments.length) { await this.turned(mine); await this.wait(220) } // the last word can be read before anything else changes
+    if (mine !== this.stamp) return false
     this.flame.speed = 1
     return true
   }
@@ -260,6 +274,12 @@ export class Performer {
     await this.down(); const x = this.feet(1)?.x; if (x !== undefined) await this.run(x, this.beam().y, 260) // at its left end, or the words would hang over the small boards
   }
 
+  /** The program has ended, and it still stands on the beam where the last word went up. Back to the front of the line it did last. */
+  async back(): Promise<void> {
+    const line = this.moments.slice(0, this.at + 1).findLast(m => m.line > 0)?.line
+    if (line) await this.walk(line, 320)
+  }
+
   /** Home into the lantern. It leaves the sign at the lower left corner of the frame, because no letter is on that way. */
   async home(): Promise<void> {
     if (this.flame.shown) {
@@ -332,6 +352,19 @@ export class Performer {
     if (first && last) await this.run(last.x, this.beam().y, Math.min(520, 110 * at.length))
   }
 
+  /** Another night goes by: back along the beam and up to the line that works with one of these names, a look at the word, and what it makes of it goes down to the small boards. */
+  async again(names: readonly string[], cells: readonly { row: number; col: number }[], show: () => void): Promise<void> {
+    const { stamp, editor } = this, rows = editor.code.split('\n')
+    const found = rows.flatMap((text, i) => wordsOf(text).filter(([a, b]) => names.includes(text.slice(a, b)) && !quoted(text, a)).map(([c0, c1]) => ({ line: i + 1, c0, c1 })))[0]
+    await this.walk(found?.line ?? Math.max(1, rows.findIndex(l => l.trim()) + 1), 240)
+    if (stamp !== this.stamp) return
+    if (found) editor.mark([{ ...found, class: 'l-hot' }])
+    await this.wait(220)
+    if (stamp !== this.stamp) return
+    editor.mark([])
+    await this.give(cells, show)
+  }
+
   /** On top of a piece of a line: it stands on the letters and never in front of them. */
   over(line: number, c0: number, c1: number): { x: number; y: number } | null {
     const b = this.editor.box(line, c0, c1)
@@ -345,9 +378,9 @@ export class Performer {
   }
 
   /** It reads a line, and every word gets hot while it's on it. A program of one line it walks along on top of the words. In a longer one it stays at the front of the line and sends a spark along under them. */
-  private async read(line: number, ms: number, live: () => boolean): Promise<void> {
+  private async read(line: number, ms: number, live: () => boolean, trips?: Place): Promise<void> {
     const { flame, editor } = this
-    const words = wordsOf(editor.lineText(line))
+    const all = wordsOf(editor.lineText(line)), end = trips ? all.findLastIndex(([c0, c1]) => c0 < trips.c1 && c1 > trips.c0) : -1, words = end < 0 ? all : all.slice(0, end + 1)
     const start = words[0]?.[0] ?? 0
     const n = Math.max(1, words.length)
     const each = this.slow > 1 ? Math.max(320, Math.min(700, 1500 / n)) : this.slow ? Math.max(230, Math.min(420, 900 / n)) : Math.min(230, ms / n)
@@ -378,6 +411,8 @@ export class Performer {
 
   /** when something in the line last turned into its value */
   private became = 0
+  /** So long a value stands in the line before the next thing happens: a list takes longer to read than a number. (A long run has no time for that.) */
+  private seen(v: Val, ms: number): number { return this.moments.length > 12 ? ms : Math.max(ms, (this.slow ? 420 : 320) + Math.min(560, short(v.r).length * 20)) }
   private wait(ms: number): Promise<void> {
     return new Promise(done => setTimeout(done, ms / this.flame.speed))
   }
@@ -410,11 +445,14 @@ export class Performer {
     }
     if (m.kind === 'error') {
       this.fold.drop()
-      await this.front(m.line, Math.min(420, ms))
+      const { trips } = this, there = trips?.line === m.line ? trips : null
+      if (!there) await this.front(m.line, Math.min(420, ms))
       if (!live()) return
+      // it trips right there, on that word, and everybody sees which one it was. Then it goes back to the front of the line
       this.sound.stop()
-      this.editor.mark([{ line: m.line, class: 'l-err' }])
+      this.editor.mark([{ line: m.line, class: 'l-err' }, ...(there ? [{ ...there, class: 'c-wrong' }] : [])])
       this.flame.mood = 'wrong'
+      if (there) { this.flame.puff(-0.7); await this.wait(420); if (live()) await this.front(m.line, 300) }
       return
     }
 
@@ -429,7 +467,8 @@ export class Performer {
     }
     if (live()) this.editor.mark([{ line: m.line, class: 'l-now' }])
     // a slow line gets read out, a quick one only looked at
-    if (live() && ms > 200) await this.read(m.line, ms * (this.moments.length < 4 ? 0.9 : 0.5), live)
+    const { trips } = this, last = trips?.line === m.line && this.moments[this.at + 1]?.kind === 'error' ? trips : undefined
+    if (live() && ms > 200) await this.read(m.line, ms * (this.moments.length < 4 ? 0.9 : 0.5), live, last)
     if (live()) await this.work(m, ms, live)
   }
 
@@ -481,7 +520,7 @@ export class Performer {
           await this.wait(ms * 0.5)
         }
         if (folding) { this.fold.become(e.c0, e.c1, pictured ? { t: 'other', r: e.n } : e.v); this.became = performance.now() }
-        await this.wait(ms * 0.2)
+        await this.wait(folding && !pictured ? this.seen(e.v, ms * 0.2) : ms * 0.2)
         return
       }
       case 'calc': {
@@ -497,7 +536,7 @@ export class Performer {
           else flame.look(x, first.y1)
           flame.puff(0.5)
         }
-        await this.wait(ms * 0.9)
+        await this.wait(this.seen(e.v, ms * 0.9))
         return
       }
       case 'test':
@@ -517,7 +556,8 @@ export class Performer {
         this.sound.hang()
         this.wire.picture?.at(this.moments, this.at)
         this.wire.hang(e.n, e.v, { depth, quick: fast })
-        this.names(m)
+        const shows = this.names(m)
+        if (shows && !fast) { let still = false; void shows.then(() => (still = true)); while (!still && stamp === this.stamp && flame.speed < 20) await this.wait(40) } // something real moves because of it, and nothing goes on before that hangs still
         if (!fast) await this.wait(ms * 0.35)
         return
       }

@@ -32,6 +32,10 @@ export interface Picked {
   i: number
   /** The truth is out: the right ticket shines, a wrong choice falls off. keep: a wrong one stays where it is, crossed out, and nobody says yet which one was right. */
   settle(right: number, keep?: boolean): Promise<void>
+  /** the guess stays there alone, and nobody says yet if it's right */
+  waits(): Promise<void>
+  /** the one that stayed makes room for what hangs there now, and slides down so far */
+  down(y: number): Promise<void>
   /** what is still there goes too */
   away(): void
 }
@@ -52,6 +56,13 @@ const go = (e: HTMLElement, ms: number, look: (t: number) => [string, number]): 
   step()
 })
 
+/** A paper slides over there: slowly at first, and slowly again before it lies still. */
+export const slide = (e: HTMLElement, x: number, y: number, ms = 260): Promise<void> => {
+  e.style.left = `${parseFloat(e.style.left) + x}px`
+  e.style.top = `${parseFloat(e.style.top) + y}px`
+  return go(e, ms, t => { const left = 1 - t * t * (3 - 2 * t); return [`translate(${-x * left}px, ${-y * left}px)`, 1] })
+}
+
 /** A paper that isn't needed any more sinks a little and is gone. */
 export const leave = (e: HTMLElement): Promise<void> => go(e, 170, t => [`translateY(${10 * t * t}px) scale(${1 - 0.08 * t})`, 1 - t]).then(() => e.remove())
 
@@ -68,6 +79,7 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     b.style.fontSize = `${o.size}px`
     b.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
     const no = document.createElement('i')
+    no.className = 'cap'
     no.textContent = String(i + 1)
     b.append(no)
     if (t.text) {
@@ -100,18 +112,22 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     }))
     if (!stays) layer.remove()
   }
+  const waits = async (i: number): Promise<void> => { layer.classList.add('done'); await Promise.all(els.filter((_, k) => k !== i).map(e => go(e, 180, t => [`scale(${1 - 0.3 * t})`, 1 - t * t]).then(() => { e.hidden = true }))) }
+  /** A card that stayed slides down, to make room for what hangs there now. */
+  const down = (i: number, y: number): Promise<void> => slide(els[i]!, 0, y - parseFloat(els[i]!.style.top))
   const away = (): void => { void leave(layer) }
 
   return new Promise<Picked>((done, left) => {
     const look = (i: number): void => {
       on = (i + els.length) % els.length
+      layer.classList.add('looks')
       els.forEach((e, k) => e.classList.toggle('on', k === on))
       o.onLook?.(on)
     }
     const end = (i: number): void => {
       look(i)
       stop()
-      done({ i, settle: (right, keep) => settle(i, right, keep), away })
+      done({ i, settle: (right, keep) => settle(i, right, keep), waits: () => waits(i), down: y => down(i, y), away })
     }
     const since = performance.now()
     const key = (e: KeyboardEvent): void => {

@@ -4,6 +4,7 @@
  *   node tools/watch/smooth.mjs path <UNLIT.html or address> [--fps 60,120,30] [--scenes run,turn] [--out file.json]
  *   node tools/watch/smooth.mjs time <UNLIT.html or address> [--slow 4] [--size 1366x768] [--scenes run,turn] [--out file.json]
  *   node tools/watch/smooth.mjs why  <UNLIT.html or address> [--slow 4] [--scenes start,run] [--over 25]
+ *   node tools/watch/smooth.mjs table <UNLIT.html or address> [--slow 4] [--rung 0] [--at 65-names] [--part up,move,code] [--why]
  *   node tools/watch/smooth.mjs whole <UNLIT.html or address> [--slow 4] [--houses 10] [--title 10]
  *   node tools/watch/smooth.mjs film <UNLIT.html or address> --scenes jump --out folder/name [--from 0] [--to 9] [--each 4] [--cols 5] [--box 0.3,0.2,0.7,1]
  *
@@ -19,6 +20,9 @@
  * whole: a completely new game from the first line of the page: the title, Enter, the opening with the ride on the lift, then the whole street along ten houses with the
  *       arrow key held down. With --why every long picture says what it was busy with. The order is at least 50 pictures a second and none over 50 ms, on a processor four times slower. Every part says what it was.
  *
+ * table: one line for each thing somebody does: standing, running, a house going up, falling, a lift, the coding screen, a light that goes on. The way it's written into
+ *       docs/research/real/smooth-to-play.md. --rung 0 draws as coarsely as it gets, like on a laptop with an old Intel card.
+ *
  * film: the same scene as one sheet of pictures, 15 a second, with the numbers written in each. box is the part of the picture to keep (left, top, right, bottom).
  *
  * What the numbers should be is in docs/research/real/camera.md and docs/research/real/smooth-to-play.md.
@@ -31,7 +35,7 @@ const [how = 'path', where = 'dist/UNLIT.html', ...rest] = process.argv.slice(2)
 const flag = (n, or) => { const i = rest.indexOf(`--${n}`); return i < 0 ? or : rest[i + 1] }
 const page0 = /^https?:|^file:/.test(where) ? where : `file://${resolve(where)}`
 const [width, height] = flag('size', '1366x768').split('x').map(Number), slow = Number(flag('slow', 1)), only = flag('scenes', '').split(',').filter(Boolean)
-const wait = ms => new Promise(r => setTimeout(r, ms))
+const wait = ms => new Promise(r => setTimeout(r, ms)), until = t => wait(Math.max(0, t - Date.now()))
 /** --built: every house of the island stands before anything is measured, so it's about playing and not about building */
 const allBuilt = p => p.waitForFunction(() => window.game.world.places.every(Boolean) && !(window.game.world.ink.warm?.left > 0), null, { timeout: 400_000, polling: 500 })
 
@@ -46,6 +50,8 @@ const SCENES = {
   lift: { says: 'ride a lift up and jump off', at: 'lift', seconds: 7.5, do: [...hold(UP, 5.6, 5.9)] },
   climb: { says: 'up a lit house, one jump after the other', at: 'climb', seconds: 6, bot: 'climb', do: [] },
   door: { says: 'walk to a door, open the program, look, close it, walk off', at: 'door', seconds: 9, do: [...hold(RIGHT, 0.3, 0.9), [1.6, 'press', 'Enter'], [5.4, 'press', 'Escape'], ...hold(RIGHT, 7.2, 8.4)] },
+  // (only when it's named) five houses and the walls between them: --scenes way --at 65-conditions
+  way: { says: 'along five houses and back, a jump every second', at: 'way', long: true, seconds: 27, do: [...hold(RIGHT, 0.3, 13), ...hold(LEFT, 13.8, 26.5), ...Array.from({ length: 12 }, (_, i) => [...hold(UP, 0.9 + i, 1.3 + i), ...hold(UP, 14.4 + i, 14.8 + i)]).flat()] },
 }
 
 // ---------------------------------------------------------------- what runs inside the page
@@ -100,6 +106,7 @@ function eyes() {
     climb: () => { const i = w.island.lots.findIndex((l, j) => l.kind === 'house' && w.level(j) >= 5 && w.places[j]); const j = i < 0 ? S.home : i; const l = w.lot(j); w.put(l.s - 2.5); return `at ${w.island.lots[j].id}` },
     door: () => { w.raiseLot(S.home); const o = w.places[S.home]?.owner; w.put((o ? o.along : w.lot(S.home).s) - 5.5); return `at ${w.island.lots[S.home].id}` },
   }
+  S.places.way = () => { const i = w.island.lots.findIndex(l => l.kind === 'house'); w.put(w.lot(i).s0 + 1); return `from ${w.island.lots[i].id}` }
   S.home = Math.max(0, w.island.lots.findIndex((l, i) => l.kind === 'house' && w.level(i) < 5))
   // somebody who climbs: the next thing above that a jump reaches, under it, up
   const fire = (type, code) => dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true }))
@@ -170,13 +177,12 @@ function pictures(frames) {
 /** plays something and says what every long picture was busy with. waste: also who makes how much rubbish (that costs a little itself) */
 const watcher = (p, c, over, waste = true) => async (name, play) => {
   await p.evaluate(() => { const S = window.smooth; S.frames = []; S.busy = {}; S.on = true }); await c.send('Profiler.start'); if (waste) await c.send('HeapProfiler.startSampling', { samplingInterval: 16384, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true })
-  const mark = await p.evaluate(() => { function marker() { const t = performance.now(); while (performance.now() < t + 12); return t } return marker() })
+  await c.send('Performance.enable', { timeDomain: 'timeTicks' }); const begun = (await c.send('Performance.getMetrics')).metrics.find(q => q.name === 'NavigationStart').value * 1e6 // (the profiler counts in the same clock as the page, only from another moment)
   await play(); const frames = await p.evaluate(() => { const S = window.smooth; S.on = false; return S.frames })
   const { profile } = await c.send('Profiler.stop'), heap = waste ? (await c.send('HeapProfiler.stopSampling')).profile : null
   const by = new Map(profile.nodes.map(n => [n.id, n])), up = new Map(); for (const n of profile.nodes) for (const k of n.children ?? []) up.set(k, n.id)
   let t = profile.startTime; const seen = profile.samples.map((id, i) => ({ id, at: (t += profile.timeDeltas[i]), ms: (profile.timeDeltas[i + 1] ?? 0) / 1000 }))
-  const zero = seen.find(s => by.get(s.id).callFrame.functionName === 'marker'); if (!zero) { console.log('  the marker got lost'); return }
-  const says = n => `${n.callFrame.functionName || '(no name)'}${n.callFrame.url ? `:${n.callFrame.lineNumber + 1}` : ''}`, clock = s => mark + (s.at - zero.at) / 1000
+  const says = n => `${n.callFrame.functionName || '(no name)'}${n.callFrame.url ? `:${n.callFrame.lineNumber + 1}` : ''}`, clock = s => (s.at - begun) / 1000
   const list = seen.map(s => ({ ...s, t: clock(s) }))
   const inside = (a, b) => { const all = new Map(); for (const s of list) if (s.t >= a && s.t < b) for (let id = s.id; id; id = up.get(id)) all.set(id, (all.get(id) ?? 0) + s.ms); return all }
   const path = (a, b) => { const all = inside(a, b); let n = profile.nodes[0]; const out = []; for (;;) { const next = (n.children ?? []).map(k => [k, all.get(k) ?? 0]).sort((x, y) => y[1] - x[1])[0]; if (!next || next[1] < Math.max(2, (b - a) * 0.22)) break; n = by.get(next[0]); out.push(`${says(n)} ${f(next[1], 0)}`) } return out.slice(-7).join(' > ') }
@@ -194,17 +200,22 @@ const watcher = (p, c, over, waste = true) => async (name, play) => {
 }
 
 const errors = []
+/** Draw calls the card threw away. Something is missing in the picture then, and only the console says so. */
+const lost = new Map()
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] })
 const out = { how, where, size: [width, height], slow, when: new Date().toISOString(), scenes: {} }
+async function page() {
+  const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 }); p.on('pageerror', e => errors.push(e.message.slice(0, 200)))
+  p.on('console', m => { const t = m.text().replace(/^\[\.WebGL-0x\w+\] ?/, '').slice(0, 170); if (/GL_(INVALID|OUT_OF)_|WebGL: (INVALID|OUT_OF|CONTEXT_LOST|too many)/.test(t)) lost.set(t, (lost.get(t) ?? 0) + 1) }); return p
+}
 async function open(flags) {
-  const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 })
-  p.on('pageerror', e => errors.push(e.message.slice(0, 200)))
+  const p = await page()
   await p.addInitScript(ears)
   await p.goto(`${page0}?${flags}`, { waitUntil: 'load', timeout: 180000 })
   await p.waitForFunction(() => window.ready && window.game?.world?.island && window.game.world.paint !== undefined, null, { timeout: 180000 })
   return p
 }
-const list = Object.entries(SCENES).filter(([k]) => !only.length || only.includes(k))
+const list = Object.entries(SCENES).filter(([k, s]) => (only.length ? only.includes(k) : !s.long))
 
 if (how === 'path') {
   const p = await open(`at=${flag('at', '65-names')}&film`)
@@ -259,8 +270,8 @@ if (how === 'path') {
     const file = `${resolve(flag('out', '.cache/smooth/film'))}-${name}.jpg`; mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, Buffer.from(sheet.jpg.split(',')[1], 'base64')); console.log(`${file}  (${s.says}, ${sheet.spot})`)
   }
 } else if (how === 'why') {
-  const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 }), c = await p.context().newCDPSession(p), over = Number(flag('over', 25))
-  p.on('pageerror', e => errors.push(e.message.slice(0, 200))); await p.addInitScript(ears)
+  const p = await page(), c = await p.context().newCDPSession(p), over = Number(flag('over', 25))
+  await p.addInitScript(ears)
   if (slow > 1) await c.send('Emulation.setCPUThrottlingRate', { rate: slow })
   await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 250 })
   const watch = watcher(p, c, over)
@@ -273,11 +284,55 @@ if (how === 'path') {
     await p.evaluate(eyes)
     for (const [name, s] of list) {
       if (await p.evaluate(at => window.smooth.places[at](), s.at) === null) continue; await wait(900)
-      await watch(`${name} (${s.says})`, async () => { if (s.bot) await p.evaluate(bot => { const S = window.smooth; S.off = window.game.each(dt => S.bots[bot](dt)) }, s.bot); const from = Date.now(); for (const [t, what, code] of [...s.do].sort((a, b) => a[0] - b[0])) { await wait(from + t * 1000 - Date.now()); await p.keyboard[what](code) } await wait(from + s.seconds * 1000 - Date.now()); await p.evaluate(() => { const S = window.smooth; S.off?.(); S.off = null; S.bots.none() }) })
+      await watch(`${name} (${s.says})`, async () => { if (s.bot) await p.evaluate(bot => { const S = window.smooth; S.off = window.game.each(dt => S.bots[bot](dt)) }, s.bot); const from = Date.now(); for (const [t, what, code] of [...s.do].sort((a, b) => a[0] - b[0])) { await until(from + t * 1000); await p.keyboard[what](code) } await until(from + s.seconds * 1000); await p.evaluate(() => { const S = window.smooth; S.off?.(); S.off = null; S.bots.none() }) })
     }
   }
+} else if (how === 'table') {
+  const rung = flag('rung', ''), rows = [], over = (m, ms) => m.late.filter(l => l.gap > ms).length
+  const fresh = async flags => {
+    const p = await page(), c = await p.context().newCDPSession(p); await p.addInitScript(ears)
+    await p.goto(`${page0}?${flags}&full`, { waitUntil: 'commit', timeout: 180000 }); await p.waitForFunction(() => window.ready && window.game?.world?.island && document.body.style.visibility === '', null, { timeout: 180000, polling: 50 })
+    if (rung) await p.evaluate(n => { const g = window.game; g.pace.tick = () => {}; g.world.ink.setLevel(...[[0, 1], [1, 0.86], [1, 1], [2, 0.85], [2, 1], [3, 1], [4, 1], [5, 1]][n]) }, Number(rung))
+    return { p, slower: () => slow > 1 ? c.send('Emulation.setCPUThrottlingRate', { rate: slow }) : null }
+  }
+  // plays, and says how it went, or with --why what every long picture was busy with
+  const whys = rest.includes('--why'), line = async (p, name, play) => {
+    if (whys) { const c = await p.context().newCDPSession(p); await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 250 }); await watcher(p, c, Number(flag('over', 30)), false)(name, play); await c.detach(); return }
+    await p.evaluate(() => { const S = window.smooth; S.frames = []; S.busy = {}; S.on = true }); await play()
+    const got = await p.evaluate(() => { const S = window.smooth, w = window.game.world; S.on = false; return { frames: S.frames, level: `${w.ink.level}${w.ink.part && w.ink.part !== 1 ? ` x ${w.ink.part}` : ''}` } }), took = (got.frames.at(-1).t - got.frames[0].t) / 1000, m = pictures(got.frames), worst = [...m.late].sort((a, b) => b.gap - a.gap)[0]
+    const up = got.frames.slice(1).map((q, i) => (got.frames[i].busy.raiseLot ? q.t - got.frames[i].t : 0)).filter(Boolean); if (up.length > 4) { const text = `| … the pictures in which a house goes up (${up.length}) | ${f(1000 / pick(up, 0.5), 0)} | ${f(pick(up, 0.9), 0)} | ${f(Math.max(...up), 0)} | ${up.filter(q => q > 50).length} | | | |`; rows.push(text); console.log(text) }
+    rows.push(`| ${name} | ${f(m.n / took, 0)} | ${f(m.worst, 0)} | ${f(m.longest, 0)} | ${over(m, 50)} | ${f(m.work)} | ${got.level} | ${worst && worst.gap > 34 ? `${f(worst.gap, 0)} ms at ${f(worst.at / 1000, 1)} s, we worked ${f(worst.work, 0)}: ${worst.why.slice(0, 150)}` : ''} |`); console.log(rows.at(-1)); out.scenes[name] = { ...m, seconds: took }
+    return got
+  }
+  const at = flag('at', '65-names'), part = flag('part', ''), does = k => !part || part.split(',').includes(k)
+  console.log('| what she does | pictures a second | worst 1 % (ms) | longest (ms) | over 50 ms | our own work (ms) | drawn at | the longest one |\n|---|---|---|---|---|---|---|---|')
+  if (does('up')) { // a street that isn't there yet: she runs into it right after the first picture
+    const { p, slower } = await fresh('at=65-strings'); await slower(); await wait(700); await p.evaluate(eyes); await p.keyboard.down(RIGHT)
+    await line(p, 'running while the street goes up', () => wait(11_000)); await p.keyboard.up(RIGHT); await p.close()
+  }
+  if (does('move')) {
+    const { p, slower } = await fresh(`at=${at}`); await allBuilt(p); await slower(); await p.evaluate(eyes); await wait(2500)
+    await line(p, 'standing', () => wait(5000))
+    for (const [name, says] of [['run', 'running and turning'], ['jump', 'jumping'], ['fall', 'falling from a roof'], ['lift', 'on a lift'], ['climb', 'climbing up a house']]) {
+      const s = SCENES[name], spot = await p.evaluate(at => window.smooth.places[at](), s.at); if (spot === null) { console.log(`${name}: nowhere to do that here`); continue } await wait(900)
+      await line(p, says, async () => { await p.evaluate(bot => { const S = window.smooth; S.off = bot ? window.game.each(dt => S.bots[bot](dt)) : null }, s.bot); const from = Date.now(); for (const [t, what, code] of [...s.do].sort((a, b) => a[0] - b[0])) { await until(from + t * 1000); await p.keyboard[what](code) } await until(from + s.seconds * 1000); await p.evaluate(() => { const S = window.smooth; S.off?.(); S.off = null; S.bots.none() }) })
+    }
+    await p.close()
+  }
+  if (does('code')) { // the first program of the game, with the keys somebody would press: open it, close it, open it again, write the right answer, and the light comes on
+    const { p, slower } = await fresh('at=65-strings'); await allBuilt(p); await slower(); await p.evaluate(eyes)
+    await p.evaluate(() => { const w = window.game.world, i = w.island.lots.findIndex(l => l.id === '65-strings'), o = w.places[i].owner; w.put(o ? o.along - 0.8 : w.lot(i).s) }); await wait(2500)
+    await line(p, 'the coding screen opens', async () => { await p.keyboard.press('Enter'); await wait(3000) }); await line(p, 'and closes', async () => { await p.keyboard.press('Escape'); await wait(2500) })
+    await p.keyboard.press('Enter'); await wait(2500); const keys = () => p.evaluate(() => window.game.stage.el.querySelector('.keys')?.textContent ?? ''), upTo = async (says, key) => { for (let k = 0; k < 14 && !says.test(await keys()); k++) { if (key) await p.keyboard.press(key); await wait(1300) } return says.test(await keys()) }
+    if (!(await upTo(/Light it/, 'Enter'))) console.log('it never got to the writing:', await keys())
+    else {
+      await line(p, 'writing', () => p.keyboard.type('HELLO', { delay: 160 })); await line(p, 'the right answer runs, a light goes on', async () => { await p.keyboard.press('Enter'); await upTo(/Climb it/); await wait(800) })
+      await line(p, 'back to the street, the owner climbs', async () => { await p.keyboard.press('Enter'); await wait(6000) })
+    }
+    if (rest.includes('--see')) await p.screenshot({ path: '.cache/smooth/table-end.png' }); await p.close()
+  }
 } else if (how === 'whole') {
-  const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 }), c = await p.context().newCDPSession(p), houses = Number(flag('houses', 10)); p.on('pageerror', e => errors.push(e.message.slice(0, 200))); await p.addInitScript(ears)
+  const p = await page(), c = await p.context().newCDPSession(p), houses = Number(flag('houses', 10)); await p.addInitScript(ears)
   if (slow > 1) await c.send('Emulation.setCPUThrottlingRate', { rate: slow }); const whys = rest.includes('--why') ? watcher(p, c, Number(flag('over', 34)), false) : null; if (whys) { await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 250 }) }
   const from = Date.now(); await p.goto(`${page0}?full`, { waitUntil: 'commit', timeout: 180000 }); await p.waitForFunction(() => window.ready && window.game?.world?.island && document.body.style.visibility === '', null, { timeout: 180000, polling: 50 })
   console.log(`${where}, ${width} x ${height}, processor ${slow > 1 ? `${slow} times slower` : 'as it is'}. The first picture after ${f((Date.now() - from) / 1000)} s\n`)
@@ -298,6 +353,7 @@ if (how === 'path') {
   const lots = await p.evaluate(n => { const w = window.game.world; return w.island.lots.map((l, i) => ({ id: l.id, kind: l.kind, s: w.lot(i).s })).filter(l => l.kind === 'house').slice(0, n) }, houses)
   for (const l of lots) { const got = await part(l.id.replace(/^\d+-/, ''), () => p.waitForFunction(s => window.game.world.body.x > s, l.s, { timeout: 25_000, polling: 100 }).catch(() => {})); if (got.x < l.s) { console.log(`            she never got past ${l.id}`); await p.screenshot({ path: '.cache/smooth/whole-stuck.png' }); break } }
   await p.keyboard.up(RIGHT)
+  if (rest.includes('--map')) { await p.evaluate(() => window.game.book.see('name')); await wait(1500); await part('map', async () => { await p.keyboard.press('KeyM'); await wait(6000); for (let k = 0; k < 3; k++) { await p.keyboard.press(RIGHT); await wait(1200) } await p.screenshot({ path: '.cache/smooth/whole-map.png' }); await p.keyboard.press('Escape'); await wait(2500) }) }
 } else {
   const p = await open(`at=${flag('at', '65-names')}&full`)
   if (rest.includes('--built')) await allBuilt(p)
@@ -308,8 +364,8 @@ if (how === 'path') {
     const spot = await p.evaluate(at => window.smooth.places[at](), s.at); if (spot === null) { console.log(`  ${name.padEnd(6)} nowhere to play it here`); continue }
     await wait(900)
     await p.evaluate(bot => { const S = window.smooth; S.frames = []; S.pics = []; S.keys = []; S.busy = {}; S.on = true; S.off = bot ? window.game.each(dt => S.bots[bot](dt)) : null }, s.bot)
-    const from = Date.now(); for (const [t, what, code] of [...s.do].sort((a, b) => a[0] - b[0])) { await wait(from + t * 1000 - Date.now()); await p.keyboard[what](code) }
-    await wait(from + s.seconds * 1000 - Date.now())
+    const from = Date.now(); for (const [t, what, code] of [...s.do].sort((a, b) => a[0] - b[0])) { await until(from + t * 1000); await p.keyboard[what](code) }
+    await until(from + s.seconds * 1000)
     const got = await p.evaluate(() => { const S = window.smooth; S.on = false; S.off?.(); S.bots.none(); return { frames: S.frames, pics: S.pics, keys: S.keys } })
     const m = pictures(got.frames), c = camera(got.pics.filter(q => q.dt > 0)), lv = [...new Set(got.pics.map(q => q.level))]
     out.scenes[name] = { ...m, camera: c, keys: got.keys, levels: lv, frames: rest.includes('--all') ? got.frames : undefined }
@@ -318,5 +374,6 @@ if (how === 'path') {
   }
 }
 if (errors.length) console.log(`\nerrors: ${[...new Set(errors)].join(' | ')}`)
+console.log(`\nthrown away by the card: ${[...lost].map(([t, n]) => `${n} times ${t}`).join(' | ') || 'nothing'}`)
 const file = flag('out', ''); if (file && how !== 'film') { mkdirSync(dirname(resolve(file)), { recursive: true }); writeFileSync(file, JSON.stringify(out)) }
 await browser.close()

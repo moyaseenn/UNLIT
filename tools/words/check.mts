@@ -246,7 +246,7 @@ function step(s: Step, place: string): void {
   const own = typeof s.task !== 'string'
   if (!job.checks.length && job.mode !== 'git') no('no nights to run')
   shapes(s, job)
-  const test = s.ride ? (job.test ? both(hooks(job.checks, s.ride), job.test) : hooks(job.checks, s.ride)) : job.test
+  const test = s.ride ? (job.test ? both(job.test, hooks(job.checks, s.ride)) : hooks(job.checks, s.ride)) : job.test
   if (own && !job.answers.length) no('a job of its own needs an answer')
   if (own) frame(job)
   if (test) open(job, test)
@@ -432,7 +432,7 @@ function newer(p: Place): void {
     text(says, 'another.says', 16)
     if (line < 1 || line > code.split('\n').length) no('another: there is no such line')
     const job = jobOf(p.beacon)
-    const test = job && (p.beacon.ride ? (job.test ? both(hooks(job.checks, p.beacon.ride), job.test) : hooks(job.checks, p.beacon.ride)) : job.test)
+    const test = job && (p.beacon.ride ? (job.test ? both(job.test, hooks(job.checks, p.beacon.ride)) : hooks(job.checks, p.beacon.ride)) : job.test)
     if (test) {
       const at = where
       slow.push(async () => {

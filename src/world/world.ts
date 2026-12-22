@@ -3,14 +3,14 @@
  * where things stand and how they look, and nothing about lessons or saves.
  */
 import { DoubleSide, FrontSide, Frustum, Group, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector2, Vector3, Vector4, type RawShaderMaterial } from 'three'
-import { Body, topAt, type Ground, type Keys, type Ledge, type Line, type Motion, type Rope } from '../move/body'
+import { Body, depthOf, KERB, TOES, topAt, type Ground, type Keys, type Ledge, type Line, type Motion, type Rope } from '../move/body'
 import { Ink, LEVELS } from '../render/ink'
 import { loadPaint, OwnSheets } from '../render/paint/load'
 import { veilMaterial, veilMesh } from '../render/paint/veil'
 import { BELT, loadNight } from '../render/paint/night'
 import { sea } from '../physics/sea'
 import { Boats } from './boats'
-import { seaGeometry } from '../render/paint/sea'
+import { ROADS, seaGeometry } from '../render/paint/sea'
 import { LAMPS, ZONES } from '../render/shaders'
 import { Answer } from './answers'
 import { Sign, type Easel, type Face } from './sign'
@@ -20,6 +20,8 @@ import type { OwnerLook } from '../content/town'
 import { places as cast } from '../content/town/all'
 import { Bones } from './bones'
 import { Crumbs } from './crumbs'
+import { Fleet } from './fleet'
+import { footOf, Nod } from './nod'
 import { shade } from './figures'
 import { LampMoths } from './life/moth/lamps'
 import { Player } from './life/player/player'
@@ -34,11 +36,13 @@ import { Gulls } from './birds'
 import type { Extra, Island } from './island'
 import { brought, Raiser } from './raise'
 import { geometry, solids, type Ready } from './ready'
+import type { Wall } from './life/moth/seats'
 import { under } from './roost'
-import type { Halo, Notes } from './kit'
+import type { Halo, Lamp as Burning, Notes } from './kit'
 import { nameMesh, paintedNames } from './letters'
 import { BEACON, boardOf, CLIMBS, DOOR, H, HIGH, LOW, PERCH, ROOF, spanOf, type Climb } from './lot'
 import { Pen, Sink, SIZES, type V3 } from './pen'
+import { drawn } from './prop'
 import { Folk, type Colours, type Holds } from './people'
 import { numberOf } from './life/town/somebody'
 import { Follow, Glide, view, type Spot, type View } from './follow'
@@ -64,6 +68,16 @@ interface Seen { now: View; spot: Spot; dt: number }
 const BOARD = new Vector3(), POST = new Vector3()
 /** How far a lamp reaches while it comes on. A real one glows first and then gets bright, all within a quarter of a second, and how bright it is goes with the square of how far it reaches */
 const comesOn = (t: number): number => Math.sqrt(ease(Math.min(1, t)))
+/** How bright a lamp's road on the water is: the biggest ones (25 metres of light) throw all of it, every one half as big a little less, a window lamp thinner strokes. A lamp that is just going out gets small first, and its road with it */
+const shine = (r: number): number => (r <= 0 ? 0 : Math.min(1, r / 2.5) * Math.min(1, Math.max(0.7, 1 + 0.085 * Math.log2(r / 24))))
+/** Which road is this lamp's? A house that was built again has new lamps in the old places, those go on with the old roads. -1: it has none */
+const roadOf = (of: (Burning | null)[], kept: Uint8Array, l: Burning): number => {
+  for (let i = 0; i < of.length; i++) if (of[i] === l) return i
+  for (let i = 0; i < of.length; i++) { const o = of[i]; if (o && !kept[i] && o.p[0] === l.p[0] && o.p[1] === l.p[1] && o.p[2] === l.p[2]) return i }
+  return -1
+}
+/** Does a road already lie so close to this lamp that both would be one (whatever hangs over it)? */
+const roadBy = (to: Vector4[], on: Float32Array, p: V3): boolean => { for (let i = 0; i < on.length; i++) if (on[i]! > 0 && Math.abs(to[i]!.x - p[0]) < 1.2 && Math.abs(to[i]!.z - p[2]) < 1.2) return true; return false }
 
 /** On the stage there are two pictures: close to the two people while a program is written, and the whole answer once it's right (shot.ts). Something bigger than a floor (a building site) brings a camera of its own. */
 export type Shot = { k: 'walk' } | { k: 'stage'; lot: number; climb: Climb; view?: ShotKind; lens?: (f: Frame) => Lens } | { k: 'pose'; pose: Pose }
@@ -130,7 +144,7 @@ class Place {
     const set = q.kind === 'set' ? island.sets?.[q.id] : undefined
     if (set) {
       const pos = (x: number, y: number, z: number): V3 => w.out(l, x, y, z)
-      for (const m of set.moves ?? []) { const v = new Mover(this.mat(), i, { pos: pos(...m.at), yaw: yawAt(l.s) }, m.draw, m.move); this.movers.push(v); this.group.add(v.group) }
+      for (const m of set.moves ?? []) { const v = new Mover(this.mat(), i, { pos: pos(...m.at), yaw: yawAt(l.s) }, m.draw, m.move, (into, draw) => drawn(w, into, i, this.mat(), draw)); this.movers.push(v); this.group.add(v.group) }
       if (set.lift) this.lift = new Lift(w, l, set.lift, this)
       for (const one of set.people ?? []) { yield; const e = { ...one, at: [one.at[0], one.at[1], Math.min(one.at[2], BEHIND)] as V3 }, f = w.person(e.look, e.seed, e.colours, e.holds); f.zone = i; f.yaw = yawAt(l.s + e.at[0]) + (e.face ?? 0); this.extras.push([f, e]) }
       if (set.gulls?.length) { yield; const drawn = solids(b); this.gulls = w.gulls(l, set.gulls.map(([x, y, z]): V3 => { const h = under(drawn, pos(x, y, z)); return [x, h === null ? y : h - l.y, z] })); this.group.add(this.gulls.mesh) }
@@ -144,32 +158,59 @@ class Place {
   }
 }
 
-/** A platform that takes you up while you stand on it, waits, and comes down for the next one. */
+/** When nothing holds the platform any more, it comes down slower than a stone, because its rope still has to turn two wheels, and then its jaws bite: 1 g at the most, as in a real lift (docs/research/real/first-minutes.md). First it only slips a little and catches once more, so one sees what's coming. Metres per second, every second, and metres and seconds of the slip */
+const DROP = 7, BITE = 9.8, SLIP = { deep: 0.14, holds: 0.5 }
+/** A platform that takes you up while you stand on it, waits, and comes down for the next one. It's light that holds it: when that goes out up there, it falls, and whoever stands on it falls with it. */
 export class Lift {
   readonly ledge: Ledge
   readonly group = new Group()
   y: number
   v = 0
+  /** it has let go: how long it has been hanging in its last catch, and where that was */
+  private slips: { from: number; still: number } | null = null
+  /** 0 to 1: how much whoever stands on it bends their knees. A little while it falls, deep when it brakes */
+  brace = 0
   /** somebody else decides: 'up', 'down', or nobody */
   order: 'up' | 'down' | 'stay' | null = null
+  /** The other one of us rides it alone, over there: so high above the ground are their boots, and so high is the platform here (game/together.ts) */
+  theirs: number | null = null
   private wait = 0
+  private i: number
   constructor(private w: World, l: Lot, readonly way: { x0: number; x1: number; lo: number; hi: number; z: number; draw(p: Pen): void }, home: Place) {
-    this.y = way.lo; this.ledge = { id: `lift${home.i}`, x0: l.s + way.x0, x1: l.s + way.x1, y: l.y + way.lo, lit: false }
-    const s = new Sink(), p = new Pen(s); p.free(0, 0, 0); way.draw(p)
-    const m = new Mesh(s.build(), home.mat()); m.frustumCulled = false; this.group.add(m)
+    this.i = home.i
+    this.y = way.lo; this.ledge = { id: `lift${home.i}`, x0: l.s + way.x0 + 0.1, x1: l.s + way.x1 - 0.1, y: l.y + way.lo, lit: false }
+    drawn(w, this.group, home.i, home.mat(), p => way.draw(p))
     this.group.position.set(...w.out(l, (way.x0 + way.x1) / 2, way.lo, way.z)); this.group.rotation.y = yawAt(l.s); home.group.add(this.group)
     w.carry(home.i, this.ledge)
   }
   /** 0 at the bottom, 1 at the top */
   get high(): number { return (this.y - this.way.lo) / (this.way.hi - this.way.lo) }
+  private shone = false
+  /** it's on its way down with nobody holding it */
+  get falls(): boolean { return !!this.slips }
+  private fall(dt: number, s: { from: number; still: number }): void {
+    const { lo } = this.way, left = this.y - lo, v = -this.v
+    if (this.y > s.from - SLIP.deep) { this.v -= DROP * dt; this.y = Math.max(s.from - SLIP.deep, this.y + this.v * dt); if (this.y > s.from - SLIP.deep) return; this.v = 0 }
+    if ((s.still += dt) < SLIP.holds) { this.brace = 0.4; return }
+    const bites = left < (v * v) / (2 * BITE); this.brace = bites ? 0.9 : 0.45
+    this.v = -(bites ? Math.sqrt(2 * BITE * left) : v + DROP * dt); this.y = Math.max(lo, this.y + this.v * dt)
+    if (this.y < lo + 0.004) { this.y = lo; this.v = this.brace = 0; this.slips = null }
+  }
   update(dt: number, on: Ledge | null, base: number): void {
-    const { lo, hi } = this.way, here = on === this.ledge
+    const { lo, hi } = this.way, here = on === this.ledge, light = this.w.level(this.i) > 0
+    if (this.shone && !light && this.y > lo + 0.5) { this.slips = { from: this.y, still: 0 }; this.v = 0 }
+    this.shone = light
+    // down on the ground it carries everybody, like the street, and while it falls it takes along whoever stands on it
+    this.ledge.lit = light || !!this.slips || this.y < lo + 0.01
+    if (this.slips || this.theirs !== null) {
+      if (this.slips) this.fall(dt, this.slips); else { const to = Math.max(lo, Math.min(hi, this.theirs!)); this.y += (to - this.y) * (1 - Math.exp(-14 * dt)); this.v = 0 }
+      this.wait = 0; this.ledge.y = base + this.y; this.group.position.y = base + this.y; return
+    }
     this.wait = here ? this.wait + dt : Math.max(0, this.wait - dt * 0.4)
-    const go = !this.ledge.lit ? 0 : this.order === 'stay' ? 0 : this.order === 'up' || (this.order !== 'down' && here && this.wait > 0.3) ? 1 : this.y > lo && (this.order === 'down' || this.wait <= 0) ? -1 : 0
+    const go = !light ? 0 : this.order === 'stay' ? 0 : this.order === 'up' || (this.order !== 'down' && here && this.wait > 0.3) ? 1 : this.y > lo && (this.order === 'down' || this.wait <= 0) ? -1 : 0
     const left = go > 0 ? hi - this.y : this.y - lo, top = go > 0 ? 3.7 : 2.8, want = go * Math.min(top, Math.sqrt(Math.max(0, 2 * 3.2 * left)))
     this.v += Math.max(-5 * dt, Math.min(5 * dt, want - this.v)); this.y = Math.max(lo, Math.min(hi, this.y + this.v * dt))
     this.ledge.y = base + this.y; this.group.position.y = base + this.y
-    void this.w
   }
 }
 
@@ -189,6 +230,8 @@ export class World {
   motions: Motion[] = []
   /** the pole goes up: something is about to be lit */
   raise = 0
+  /** the story shows her something: her head turns there (game/feel.ts) */
+  shows: V3 | null = null
   /** the room the page leaves for the picture while code is written (stage/plan.ts) */
   frame: Frame = { w: 1, h: 1, x0: 0, x1: 0.5, floor: 0.8, text: { x0: 0.5, y0: 0.3, x1: 1, y1: 0.6 } }
 
@@ -203,6 +246,9 @@ export class World {
   private spot: Mesh
   private kidMat: RawShaderMaterial
   private lampHalo: ReturnType<typeof haloMesh>
+  /** what the great lamp of a house does when the flame lands in it, and the boats far out that see it */
+  private nod: Nod
+  fleet: Fleet | null = null
   /** the flame in our lantern, or out on the code */
   readonly glim: Glim
   /** the middle of the border of the light we carry, it doesn't swing with the lantern */
@@ -216,7 +262,7 @@ export class World {
   private terraces: Ledge[][] = []
   private near = new Map<number, Ledge[]>()
   private wave: { from: Vector3; at: number; lots: number[]; /** how far up it was lit before */ top: number } | null = null
-  /** the building that is being worked on, or the last one that was. hushed: how low the others have turned their light by now, 0 to 1 */
+  /** the building that is being worked on, or the last one that was. hushed: how far the others have turned their lamps down by now, 0 to 1. They never go out: whoever lit them would think something broke */
   private hush = -1; private hushed = 0; private busy = false
   /** places where everybody is frightened, and until when */
   private alarms = new Map<number, number>()
@@ -254,7 +300,7 @@ export class World {
     const h: Halo = { p: [0, 0, 0], zone: 99, size: 1.12, power: 1.15, tint: 0 }
     this.lampHalo = haloMesh([h], ink.halo); this.lampHalo.renderOrder = 5; this.scene.add(this.lampHalo)
     this.moths = new LampMoths(ink); this.scene.add(this.moths.mesh)
-    this.crumbs = new Crumbs(); this.scene.add(this.crumbs.mesh)
+    this.crumbs = new Crumbs(); this.scene.add(this.crumbs.mesh); this.nod = new Nod(ink)
     this.raid = new Raid(ink); this.swarms = this.raid.arms; this.scene.add(this.raid.mesh)
     this.comets = new Comets(ink); this.scene.add(this.comets.group)
     ink.zones[ALWAYS]!.set(0, 0, 0, 1e6)
@@ -282,17 +328,17 @@ export class World {
       }
       const set = island.lots[i]!.kind === 'set' ? island.sets?.[island.lots[i]!.id] : undefined
       set?.ledges?.forEach((q, n) => out.push({ id: `k${i}.${n}`, x0: l.s + q.x0, x1: l.s + q.x1, y: l.y + q.y, y1: q.y1 === undefined ? undefined : l.y + q.y1, lit: false, bounce: q.bounce }))
-      if (set?.wall !== undefined) this.walls.push({ s: l.s + set.wall, lot: i })
+      if (set?.wall !== undefined) this.walls.push({ s: l.s + set.wall, lot: i, ...(set.shut && { shut: set.shut }) })
       set?.lines?.forEach((q, n) => this.lines.push({ id: `l${i}.${n}`, x0: l.s + q.from[0], y0: l.y + q.from[1], x1: l.s + q.to[0], y1: l.y + q.to[1], lit: false }))
       return out
     })
     this.terraces = lots.map((l, i) => {
       const q = island.lots[i]!
-      return q.kind !== 'house' ? [] : [LOW, HIGH, ROOF, PERCH].map((t, n) => { const s = spanOf(t, q.flip); return { id: `t${i}.${n}`, x0: l.s + s.x0, x1: l.s + s.x1, y: l.y + s.y, lit: false } })
+      return q.kind !== 'house' ? [] : [LOW, HIGH, ROOF, PERCH].map((t, n) => { const s = spanOf(t, q.flip), round = t === ROOF ? 0.2 : 0 /* the ledge up there is worn round at its ends */; return { id: `t${i}.${n}`, x0: l.s + s.x0 + round, x1: l.s + s.x1 - round, y: l.y + s.y, lit: false } })
     })
     this.ink.shared.uSide!.value = island.strip.side; this.ink.shared.uRound!.value = (island.strip.plan.from + island.strip.plan.to) / 2
     const q = island.strip.frame(34); sea.open(q.tz * 0.9 + q.tx * 0.44, q.tz * 0.44 - q.tx * 0.9, island.shore, [island.strip.angleAt(0), island.strip.side, island.strip.angleAt(0) * island.strip.side - island.strip.angleAt(island.strip.max) * island.strip.side]) // near a shore every wave turns towards it: they run into the quay wall, a little along it
-    this.boats?.gone(); this.boats = new Boats(this)
+    this.boats?.gone(); this.boats = new Boats(this); this.fleet?.dispose(); this.fleet = new Fleet(this); this.scene.add(this.fleet.mesh)
     const inks = this.ink.ink.uSkyInk!.value as { set(h: string): { convertLinearToSRGB(): void } }[]
     island.sky.forEach((h, i) => inks[i]!.set(h).convertLinearToSRGB())
     this.title?.dispose(); if (island.id === 'saltwick' && this.paint) this.title = new Title(this, brought('title'))
@@ -330,8 +376,8 @@ export class World {
   }
   private arrive(p: Place): void {
     const i = p.i, s = this.lot(i).s; this.places[i] = p; this.town.add(p.group); if (Math.abs(s - this.body.x) < 60) this.ink.freshShadows() // (the shadows round her don't reach further)
-    for (const q of p.notes.platforms) this.carry(i, { id: `x${i}.${this.ledgeSets[i]!.length}`, x0: q.s0, x1: q.s1, y: q.y, lit: false, bounce: q.kind === 'awning' ? 4 : undefined })
-    this.near.clear()
+    for (const q of p.notes.platforms) this.carry(i, { id: `x${i}.${this.ledgeSets[i]!.length}`, x0: q.s0, x1: q.s1, y: q.y, lit: false, r: q.r, beside: q.beside, bounce: q.kind === 'awning' ? 4 : undefined })
+    this.near.clear(); for (const j of [i - 1, i, i + 1]) if (this.places[j]) this.ledgeSets[j] = this.ledgeSets[j]!.filter(l => l.stone || l.bounce || l.id.startsWith('lift') || this.trim(l)); this.near.clear()
   }
   /**
    * The next place that is missing goes up, long before anybody can see it: the street bends away, so from the pavement one sees the neighbour and no
@@ -369,6 +415,9 @@ export class World {
   beacon(i: number, also: number[] = []): void {
     const l = this.lot(i), from = new Vector3(...this.out(l, BEACON.x, BEACON.y, -0.4))
     this.wave = { from, at: this.clock, lots: [i, ...also], top: this.glows[i]!.top }
+    // the flame hits it: it nods away from there, and the dust of all the dark years comes down
+    const f = footOf(this.island.lots[i]!.id), at = this.out(l, 0, f.y, f.z), way = this.body.x > l.s ? -1 : 1
+    this.nod.hit(at, way, l.tx, l.tz, f.sprung); if (this.paint) this.crumbs.dust(P0.set(at[0], at[1] + (f.sprung ? 0.95 : 0.7), at[2]), P1.set(l.tx, 0, l.tz), 0.45, f.sprung ? 34 : 20)
     this.light(i, 5, false); this.busy = false
     for (const j of also) this.light(j, 5, false)
   }
@@ -386,11 +435,11 @@ export class World {
   /** The name of the game on its towers behind the first houses of the quay (title.ts). It hangs so high that its roads of light on the water lie under every picture. */
   title: Title | null = null
   /** Papers on a rope in front of us, while there are any (hung.ts): our flame stands in front of them then. */
-  hung: { readonly board: Vector3; readonly open: boolean } | null = null
+  hung: { readonly board: Vector3; readonly open: boolean; drop(): Promise<void>; raise(after?: number): void } | null = null
   easel: Easel | null = null
   private says: Answer | null = null
   hang(face: Face | null, answer: Answer | null = null): Sign | null {
-    this.sign?.dispose(); this.sign = face && this.paint ? new Sign(this, face) : null
+    const was = this.sign; this.sign = face && this.paint ? new Sign(this, face, was && this.easel && this.easel.up < 1 ? was : null) : null; was?.dispose()
     if (!this.sign) answer = null
     if (this.says !== answer) this.says?.hang(null)
     this.says = answer; return this.sign
@@ -413,7 +462,7 @@ export class World {
   readonly ropes: Rope[] = []
   readonly lines: Line[] = []
   /** what stands in the way while it is lit, and is only an outline when it isn't */
-  private walls: { s: number; lot: number }[] = []
+  private walls: { s: number; lot: number; shut?(): boolean }[] = []
   readonly ground: Ground = {
     min: 0.4, max: 1e6,
     ledges: x => {
@@ -451,7 +500,9 @@ export class World {
   /** a hoist one of them stands on, so that it carries them */
   rider: Ledge | null = null
   /** where the second player's feet are: a hoist goes up for them as well */
-  guest: { x: number; y: number; feet: V3; lamp: V3; runs: boolean } | null = null
+  guest: { x: number; y: number; vx: number; feet: V3; lamp: V3; runs: boolean } | null = null
+  /** a small paper that hangs in the picture for a few seconds while somebody writes (together.ts), on the page: nobody's words go there */
+  slip: { x0: number; y0: number; x1: number; y1: number } | null = null
   /** the hoists of one house */
   rides(i: number): { ledge: Ledge; y0: number; y1: number }[] { return (this.answers.get(i) ?? []).flatMap(a => (a as unknown as { rides: { ledge: Ledge; y0: number; y1: number }[] } | null)?.rides ?? []) }
   go(shot: Shot, seconds = 0.95): void { this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds); if (this.follow.calm && seconds > 0.3) { fade(this.ink.gl.domElement); seconds = 0 } this.onward(seconds) }
@@ -498,7 +549,8 @@ export class World {
   haul(up: boolean): void { this.hoist.to = up ? 1 : 0 }
   private rigging(dt: number): void {
     const h = this.hoist, s = this.shot
-    h.now = h.to ? Math.min(GONE, h.now + dt / 0.55) : Math.max(0, Math.min(1, h.now) - dt / 0.7)
+    h.now = h.to ? Math.min(GONE, h.now + dt / 0.55) : Math.min(1, h.now) // (it comes down once its wood is there: that's drawn beside the game, so nothing stops for it)
+    if (!h.to && this.sign?.built !== false) h.now = Math.max(0, h.now - dt / 0.7)
     if (s.k === 'stage') { const l = this.lot(s.lot), e = easelOf(this.lensOf({ ...s, view: undefined }), this.frame); this.easel = { at: this.out(l, ...e.at), yaw: yawAt(l.s) + e.turn, m: e.m, up: 1 } }
     if (this.easel) this.easel.up = h.to ? h.now * h.now : 1 - ease(1 - h.now)
     if (s.k !== 'stage' && h.now >= GONE) this.easel = null
@@ -518,7 +570,7 @@ export class World {
   }
 
   /** The board under somebody whose own game only tells us where their feet are. Their hoist is a little ahead of ours. null: they stand on the street */
-  private board(p: { x: number; y: number }): Ledge | null {
+  board(p: { x: number; y: number }): Ledge | null {
     let best: Ledge | null = null, far = p.y - this.island.strip.ground(p.x) < 0.3 ? 0 : 0.9
     for (const l of this.ground.ledges(p.x, 1)) { const off = Math.abs(topAt(l, p.x) - p.y); if ((l.lit || l.stone) && p.x > l.x0 && p.x < l.x1 && off < far) { best = l; far = off } }
     return best
@@ -526,35 +578,51 @@ export class World {
 
   // ---------------------------------------------------------------- one frame
   private lane = 0.9
+  /** How deep in the street she is right now: 0.9 out on the pavement and in front of wood, 1.6 close to the wall. The other laptop draws her there (game/friend.ts) */
+  get deep(): number { return this.lane }
   /** Is there a ledge, a board of an answer, a turret or the name of a shop between her knees and the tip of her hood? Then she goes by in front of it: nobody walks through wood, and no beam ever hides her face. */
   private between(x: number, y: number): boolean {
     const i = this.island.strip.lotAt(x).i; for (let j = i - 1; j <= i + 1; j++) for (const b of this.places[j]?.notes.bars ?? []) if (x > b.x0 - 0.42 && x < b.x1 + 0.42 && b.y1 > y + 0.12 && b.y0 < y + 1.42) return true
-    for (const l of this.ground.ledges(x, 1)) { if (l.stone || x < l.x0 - 0.42 || x > l.x1 + 0.42) continue; const top = topAt(l, x); if (top > y + 0.12 && top - (l.thick ?? 0.36) < y + 1.42) return true }
+    for (const l of this.ground.ledges(x, 1)) { if (l.stone || x < l.x0 - 0.42 || x > l.x1 + 0.42) continue; const top = topAt(l, x); if (top > y + (l.lit ? KERB + 0.01 : 0.12) && top - (l.thick ?? 0.36) < y + 1.42) return true } // (what's no higher than a kerb she just steps on to)
     return false
   }
+  /** A door that stands open across the pavement (world/sites): one walks round it, so nobody goes through it. How far from the line of the road that leaves. */
+  private round(x: number): number { const q = this.island.strip.lotAt(x), z = this.places[q.i]?.thing?.aside?.(x - q.s) ?? 0; return z ? FACADE - z : Infinity }
+  /** Where a higher ledge stands over one she'd go by in front of it, and there the lower one isn't: it holds as far as there's room for her on it. False: nowhere */
+  private trim(l: Ledge): boolean {
+    let a = 0, b = -1, from = -1; const n = Math.max(1, Math.round((l.x1 - l.x0) / 0.05)), at = (i: number): number => l.x0 + ((l.x1 - l.x0) * i) / n
+    for (let i = 0; i <= n + 1; i++) { const free = i <= n && ![-TOES, 0, TOES].some(d => this.between(at(i) + d, topAt(l, at(i)))); if (free && from < 0) from = i; if (!free && from >= 0) { if (i - 1 - from > b - a) { a = from; b = i - 1 } from = -1 } }
+    if (b < a) return false
+    const [x0, x1, y, y1] = [at(a), at(b), topAt(l, at(a)), topAt(l, at(b))]; l.x0 = x0; l.x1 = x1; if (l.y1 !== undefined) { l.y = y; l.y1 = y1 } return true
+  }
+  /** What she comes down on, if that's less than so many seconds away: how high it is, and whether it's the street */
+  private lands(soon: number): { y: number; on: Ledge } | null { const q = this.body.soon(soon, this.ground); return q.on ? { y: q.y, on: q.on } : null }
   /** gulls went up this frame */
   scared = false
   update(dt: number, keys: Keys): Motion[] {
     this.clock += dt
     const strip = useStrip(this.island.strip), body = this.body, ink = this.ink
     this.ground.max = strip.max - 0.4
-    for (const q of this.walls) if (this.level(q.lot) > 0 && body.x < q.s + 0.1) this.ground.max = Math.min(this.ground.max, q.s)
+    for (const q of this.walls) if ((q.shut ? q.shut() : this.level(q.lot) > 0) && body.x < q.s + 0.1) this.ground.max = Math.min(this.ground.max, q.s)
     this.scared = false
-    for (const p of this.places) p?.lift?.update(dt, body.on, this.lot(p.i).y)
+    let ride: Lift | null = null
+    for (const p of this.places) if (p?.lift) { p.lift.update(dt, body.on, this.lot(p.i).y); if (body.on === p.lift.ledge) ride = p.lift }
     this.motions = body.move(dt, keys, this.ground, this.step)
     const feet = [body.on, this.rider, this.guest && this.board(this.guest)]
     for (const all of this.answers.values()) for (const a of all) a?.update(dt, feet)
     const b = body.drawn(), i = strip.lotAt(b.x).i
     // on the pavement you walk out in the street, on anything else close to the wall
-    const lane = this.between(b.x, b.y) ? 0.9 : body.on ? (body.on.stone ? 0.9 : 1.6) : b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane
+    // a moment before she's there she knows what she comes down on. In depth she goes back to the ledges of the houses only for one of those, and forward again for the street. Straight up and down she stays in front of whatever stands there
+    const hangs = !!(body.rope || body.line), next = body.on || hangs ? null : this.lands(0.4)
+    const lane = Math.min(this.between(b.x, b.y) ? 0.9 : body.on ? depthOf(body.on) : hangs ? (b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane) : next ? depthOf(next.on) : this.lane, this.round(b.x))
     this.lane += (lane - this.lane) * (1 - Math.exp(-9 * dt))
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
     this.kidMat.uniforms.uDynZone!.value = i
-    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0, this.glim.raise), yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4, ground: body.on?.stone ? d => strip.tread(b.x + d) : undefined }); body.stride = (k.phase * 2) % 1
+    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0, this.glim.raise), brace: ride?.brace, yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4, ground: body.on?.stone ? d => strip.tread(b.x + d) : undefined, floor: body.on ? body.y : next ? this.lands(0.2)?.y : undefined }); body.stride = (k.phase * 2) % 1
     if (this.cast && this.clock - this.cast.at > 1.1) this.cast = null
     // the spot of shade falls on whatever is under the feet
-    let under = strip.ground(b.x)
+    let under = body.on ? Math.max(strip.ground(b.x), topAt(body.on, b.x)) : strip.ground(b.x)
     for (const l of this.ground.ledges(b.x, 1)) if ((l.lit || l.stone) && b.x > l.x0 && b.x < l.x1) { const y = topAt(l, b.x); if (y <= b.y + 0.05 && y > under) under = y }
     const deep = under > strip.ground(b.x) + 0.3 ? Math.max(this.lane, 1.42) : this.lane; this.spot.position.set(f.x + f.tz * deep, under, f.z - f.tx * deep); this.spot.rotation.y = yaw; this.spot.scale.setScalar(Math.max(0.35, 1 - (b.y - under) * 0.16))
 
@@ -562,7 +630,7 @@ export class World {
     // the flame sits in the lantern or is out on the code: from here on `light` is where it is
     this.glim.update(dt, { camera: this.camera, lamp: wickOf(k.lamp, this.lamp), board: this.easel ? BOARD.set(...this.easel.at) : this.hung?.open ? this.hung.board : null, post: this.easel && this.sign ? POST.set(...this.sign.post) : null, wide: ink.width, high: ink.height, goes: Math.sign(body.vx) * Math.min(1, Math.abs(body.vx) / 3), see: this.heed() }); k.light.copy(this.glim.light); k.pane = this.glim.pane
     this.comets.update(dt, this.camera)
-    this.boats?.update(dt)
+    this.boats?.update(dt); this.nod.update(dt); this.fleet?.update(dt)
     this.lights(dt)
     this.show(dt)
     this.crowd(dt)
@@ -571,7 +639,7 @@ export class World {
     const cam = this.camera, look = this.now.look
     RIGHT.set(f.tx, 0, f.tz); OUT.set(-f.tz, 0, f.tx)
     HEAD.set(k.group.position.x, b.y + 1.12, k.group.position.z)
-    this.moths.update(dt, { lantern: k.group.visible ? this.gather(dt) : null, face: HEAD, wall: P0.set(f.x + f.tz * FACADE, 0, f.z - f.tx * FACADE), out: OUT, ground: under, eye: cam.position, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), calm: this.shot.k === 'stage' ? 1 : 0, lamps: this.places.flatMap(p => p ? p.notes.halos.flatMap((h, n) => h.power > 0.85 && h.size > 0.6 && h.size < 1.6 && this.past(h.zone, h.p) > 0.5 ? [{ id: `${p.i}.${n}`, p: { x: h.p[0], y: h.p[1], z: h.p[2] } }] : []) : []) })
+    this.moths.update(dt, { lantern: k.group.visible ? this.gather(dt) : null, face: HEAD, wall: P0.set(f.x + f.tz * FACADE, 0, f.z - f.tx * FACADE), out: OUT, ground: under, eye: cam.position, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), calm: this.shot.k === 'stage' ? 1 : 0, nook: this.nook(), lamps: this.places.flatMap(p => p ? p.notes.halos.flatMap((h, n) => h.power > 0.85 && h.size > 0.6 && h.size < 1.6 && this.past(h.zone, h.p) > 0.5 ? [{ id: `${p.i}.${n}`, p: { x: h.p[0], y: h.p[1], z: h.p[2] } }] : []) : []) })
     this.dust(under)
     this.crumbs.update(dt, RIGHT, UP)
     LEFT.set(1, 0, 0).applyQuaternion(cam.quaternion); TOP.set(0, 1, 0).applyQuaternion(cam.quaternion); BACK.set(0, 0, 1).applyQuaternion(cam.quaternion)
@@ -610,8 +678,8 @@ export class World {
   }
 
   private lights(dt: number): void {
-    // the light of the others goes back into their doors within half a second, and comes out again the same way
-    this.hushed = Math.max(0, Math.min(1, this.hushed + (this.busy ? dt : -dt) / 0.6)); const low = 19 * (1 - this.hushed) * (1 - this.hushed) - 1
+    // the others turn their lamps down a little while somebody writes, slowly, and up again the same way
+    this.hushed = Math.max(0, Math.min(1, this.hushed + (this.busy ? dt : -dt) / 1.6)); const low = 1 - 0.22 * this.hushed * this.hushed * (3 - 2 * this.hushed)
     const ink = this.ink, now = this.clock, focus = P1.copy(this.shot.k === 'stage' ? this.now.look : this.kid.group.position)
     const wave = this.wave, w = ink.shared.uWave!.value as Vector4, age = wave ? now - wave.at : 0, reach = wave ? 1.5 + 5 * age + 9 * age * age : 0
     if (wave) { w.set(wave.from.x, wave.from.y, wave.from.z, reach); if (reach > 130) { this.wave = null; w.w = -1 } } else w.w = -1
@@ -623,7 +691,6 @@ export class World {
       z.w = !g.level ? -1 : t < WAVE ? 1.2 * Math.min(1, t * 8) + 16.5 * (1 - Math.pow(1 - t / WAVE, 1.55)) : 17.7 + (t - WAVE) * 24
       const first = waiting && this.wave!.lots[0] === i && g.level === 5 // what was lit already stays lit while the wave goes by
       if (first && !this.wave!.top) z.w = -1
-      if (this.hushed > 0 && this.hush !== i) z.w = Math.min(z.w, low)
       if (g.out !== undefined) { const u = (now - g.out) / (g.slow ?? 0.6); z.w = Math.min(z.w, 19 * (1 - u) * (1 - u) - 1); if (u >= 1) { g.out = undefined; this.douse(i) } }
       s.z = l.y + (first ? this.wave!.top : g.top); s.w = waiting ? 2 : g.heat
     })
@@ -631,8 +698,8 @@ export class World {
     const add = (p: V3, r: number, past: number, only?: [number, number]): void => { if (past > 0) all.push({ only, x: p[0], y: p[1], z: p[2], r: r * comesOn(past / 2.4), d: Math.hypot(p[0] - focus.x, (p[1] - focus.y) * 1.2, p[2] - focus.z) }) }
     const at = this.island.strip.lotAt(this.body.x).i, wide = this.paint ? 1 : REACH
     for (let i = Math.max(0, at - 3); i <= Math.min(this.places.length - 1, at + 3); i++) {
-      const p = this.places[i]; if (p) for (const l of p.notes.lamps) add(l.p, l.r * wide, this.past(l.zone, l.p), l.only)
-      for (const a of this.answers.get(i) ?? []) if (a) for (const l of a.lamps) add(l.p, l.r * wide, (a.since - l.after) * 6)
+      const p = this.places[i], far = wide * (i === this.hush ? 1 : low); if (p) for (const l of p.notes.lamps) add(l.p, l.r * far, this.past(l.zone, l.p), l.only)
+      for (const a of this.answers.get(i) ?? []) if (a) for (const l of a.lamps) add(l.p, l.r * far, (a.since - l.after) * 6)
     }
     for (const l of this.sign?.lamps ?? []) add(l.p, l.r, 99)
     for (const l of this.title?.shining(dt, this.camera, LEVELS[ink.level]!.lamps) ?? []) { add(l.p, l.r, 99); all[all.length - 1]!.d = -99 }
@@ -640,15 +707,37 @@ export class World {
     all.sort((a, b) => a.d - b.d)
     const n = Math.min(all.length, LEVELS[ink.level]!.lamps, LAMPS), cut = all[n]?.d ?? 1e9 // the last ones that still fit fade out before they drop out, so none ever pops
     for (let k = 0; k < n; k++) { const l = all[k]!; ink.lamps[k]!.set(l.x, l.y, l.z, this.paint ? l.r * Ink.breath(l.x * 3.1 + l.y * 1.7, now) * Math.min(1, 0.05 + (cut - l.d) * 0.4) : l.r); ink.only[k]!.set(l.only?.[0] ?? -1e5, l.only?.[1] ?? 1e5) }
-    ink.shared.uLampN!.value = n; if (this.paint) this.mirror()
+    ink.shared.uLampN!.value = n; if (this.paint) this.mirror(dt)
   }
-  /** The lamps the sea in front of the quay throws back to us: those twelve that reach our eye the brightest. Each is one road of light on the water, like on every harbour at night. */
-  private mirror(): void {
-    const eye = this.camera.position, to = this.ink.sea.uniforms.uGlint!.value as Vector4[], all: { p: V3; w: number }[] = []
-    const see = (p: V3, r: number): void => { all.push({ p, w: (r * r) / Math.max(1, (p[0] - eye.x) ** 2 + (p[1] - eye.y) ** 2 + (p[2] - eye.z) ** 2) }) }
-    for (const q of this.places) if (q) for (const l of q.notes.lamps) if (this.past(l.zone, l.p) > 0) see(l.p, l.r)
-    all.sort((a, b) => b.w - a.w); const cut = all[to.length]?.w ?? 0 // whoever is about to drop out has faded before
-    to.forEach((g, i) => { const l = all[i]; if (l) g.set(l.p[0], l.p[1], l.p[2], 0.3 * Math.min(1, (l.w / Math.max(cut, 1e-6) - 1) * 4)); else g.w = 0 })
+  /** The roads of light on the water: whose each one is, how much of it is there, 0 to 1, whether its lamp is still in the picture, and where the camera was one picture ago */
+  private roads = { of: new Array<Burning | null>(ROADS).fill(null), on: new Float32Array(ROADS), kept: new Uint8Array(ROADS), from: new Vector3() }
+  /**
+   * The lamps the sea in front of the quay throws back to us. Each is one road of light on the water, like in every harbour at night. A lamp and its road stand in the same upright strip of the picture,
+   * so a road stays as long as its lamp burns and that strip is in it, whatever the camera does, and it goes along with a lamp that moves (the ferry rocks, the balloon flies). Whoever comes new gets a place that is free, the strongest first, and lamps that hang over each other share one.
+   */
+  private mirror(dt: number): void {
+    const eye = this.camera.position, look = this.now.look, to = this.ink.sea.uniforms.uGlint!.value as Vector4[], { of, on, kept, from } = this.roads
+    const long = Math.hypot(look.x - eye.x, look.z - eye.z) || 1, fx = (look.x - eye.x) / long, fz = (look.z - eye.z) / long, half = Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect
+    const cut = from.distanceToSquared(eye) > 150; from.copy(eye); kept.fill(0) // another picture altogether: there everything is in place at once
+    const far = this.fleet?.talks ? this.fleet : null, last = ROADS - 1, reach = this.ink.sea.uniforms.uGlintC!.value as Vector4[]; if (far) { of[last] = null; on[last] = 0 } // the lamp that answers from far out keeps one road for itself as long as it talks
+    /** how far beside the middle of the picture a lamp stands. 1 is the edge */
+    const aside = (p: V3): number => { const x = p[0] - eye.x, z = p[2] - eye.z, d = x * fx + z * fz; return d < 1 ? 9 : Math.abs(x * fz - z * fx) / (d * half) }
+    for (const q of this.places) if (q) for (const l of q.notes.lamps) {
+      const i = roadOf(of, kept, l), past = i < 0 ? 0 : this.past(l.zone, l.p), k = shine(l.r); if (past <= 0 || k <= 0 || aside(l.p) > 1.25) continue
+      of[i] = l; kept[i] = 1; on[i] = Math.min(1, on[i]! + dt / 1.2); to[i]!.set(l.p[0], l.p[1], l.p[2], on[i]! * comesOn(past / 2.4) * k)
+    }
+    for (let i = 0; i < ROADS; i++) if (!kept[i]) { of[i] = null; on[i] = to[i]!.w = 0 }
+    for (let i = 0, most = this.ink.level < 2 ? ROADS / 2 : ROADS; i < most; i++) { // (a weak computer has fewer)
+      if (on[i]! > 0 || (far && i === last)) continue
+      let best: Burning | null = null, w = 0
+      for (const q of this.places) if (q) for (const l of q.notes.lamps) {
+        const k = (l.r * l.r) / Math.max(1, (l.p[0] - eye.x) ** 2 + (l.p[1] - eye.y) ** 2 + (l.p[2] - eye.z) ** 2)
+        if (k > w && aside(l.p) < 1.2 && this.past(l.zone, l.p) > 0 && !roadBy(to, on, l.p)) { best = l; w = k }
+      }
+      if (!best) break
+      of[i] = best; on[i] = cut || aside(best.p) > 1.05 ? 1 : 0.01; to[i]!.set(...best.p, on[i]! * comesOn(this.past(best.zone, best.p) / 2.4) * shine(best.r)) // whoever comes in at the edge of the picture has their road already
+    }
+    reach[last]!.set(1, far ? 0.86 : 0.7, far ? 0.62 : 0.4, far ? 1300 : 30); if (far) to[last]!.set(far.lamp.x, far.lamp.y, far.lamp.z, far.open)
   }
   /** The same sum the shader does: metres since the light went by. */
   past(i: number, p: V3): number {
@@ -658,12 +747,16 @@ export class World {
   }
 
   /** What an owner does with themselves: shiver in the dark, call you over, watch you work, and get back to it once the light is on. */
-  /** Where whoever waits at this spot stands right now. Nobody stands in front of a face: if she stops that close they make a step of room, back or past her, as long as there's floor. Whoever only runs by leaves them where they are. */
+  /**
+   * Where whoever waits at this spot stands right now. Nobody stands in front of a face: if one of us stops that close they make a step of room, back or past her, as long as
+   * there's floor and the other one of us isn't there. Whoever only runs by leaves them where they are. The one from the other laptop counts like ours, or whoever makes room for
+   * her over there would stand in front of her here.
+   */
   room(s: number, y: number): number {
-    const b = this.body, d = b.x - s; if (Math.abs(d) >= ROOM || Math.abs(b.y - y) > 1 || Math.abs(b.vx) > 3) return s
-    const on = this.ground.ledges(s, 2).find(q => (q.lit || q.stone) && Math.abs(topAt(q, s) - y) < 0.4 && q.x0 < s && q.x1 > s), free = (x: number): boolean => !on || (x > on.x0 + 0.3 && x < on.x1 - 0.3)
-    const away = d > 0 ? -1 : 1, back = b.x + away * ROOM, past = b.x - away * ROOM
-    return free(back) ? back : free(past) ? past : s
+    const b = this.body, g = this.guest, at = (q: { x: number; y: number; vx: number }, x: number): boolean => Math.abs(q.x - x) < ROOM - 1e-6 && Math.abs(q.y - y) <= 1 && Math.abs(q.vx) <= 3
+    const taken = (x: number): boolean => at(b, x) || (!!g && at(g, x)); if (!taken(s)) return s
+    const on = this.ground.ledges(s, 2).find(q => (q.lit || q.stone) && Math.abs(topAt(q, s) - y) < 0.4 && q.x0 < s && q.x1 > s), free = (x: number): boolean => (!on || (x > on.x0 + 0.3 && x < on.x1 - 0.3)) && !taken(x)
+    return (g ? [b, g] : [b]).flatMap(q => [q.x + ROOM, q.x - ROOM]).filter(free).sort((p, q) => Math.abs(p - s) - Math.abs(q - s) || q - p)[0] ?? s
   }
   private keeper(p: Place, level: number, dt: number): void {
     if ((this.alarms.get(p.i) ?? 0) > this.clock) { p.owner!.pose = 'startle'; return }
@@ -689,15 +782,24 @@ export class World {
     const p = this.kid.light, m = this.moths.nearest(p), s = this.shot; if (m && m.far < 0.5) return SEEN.set(m.moth.x, m.moth.y, m.moth.z)
     const o = s.k === 'stage' && !s.lens ? this.places[s.lot]?.owner : null; return o ? SEEN.copy(o.at).setY(o.at.y + o.tall * 0.9) : null
   }
+  /** The wall behind her while she writes: left of the board and over everybody's heads. There the small moths sit down (life/moth/seats.ts) */
+  private nook(): { id: string; wall: () => Wall } | null {
+    const s = this.shot, p = s.k === 'stage' && !s.lens ? this.places[s.lot] : null; if (s.k !== 'stage' || !p?.parts.length || p.thing) return null
+    return { id: `${this.island.id}/${s.lot}/${s.climb}`, wall: () => {
+      const l = this.lot(s.lot), { owner, you } = spots(s.climb, this.island.lots[s.lot]!.flip), [x, y, z] = this.out(l, 0, you[1], 0)
+      return { solid: p.parts.map(m => ({ p: m.geometry.getAttribute('position').array, i: m.geometry.index!.array })), at: { x, y, z }, right: { x: l.tx, y: 0, z: l.tz }, out: { x: -l.tz, y: 0, z: l.tx }, x0: owner[0] - 0.45, x1: you[0] + 0.5, y0: 1.5, y1: 3.1, z0: -0.7, z1: 0.75, best: 2.15, free: (at, up) => up > 2.15 || (up > 1.65 && at > owner[0] + 1.1) } // (what the owner says hangs beside or right over their head)
+    } }
+  }
   /** Where the small moths gather: at the flame. In the first picture they stay in the street, or they'd fly right in front of the name of the game. While somebody reads they stay behind her, close to the wall, or they'd fly right through the code. */
   private gather(dt: number): Vector3 {
     const s = this.shot, m = this.swarm
-    if (s.k === 'stage' && !s.lens) { const [x, y] = spots(s.climb, this.island.lots[s.lot]!.flip).you; P1.set(...this.out(this.lot(s.lot), x - 0.95, y + 2.05, 0.3)) } else if (this.hung) P1.copy(this.kid.group.position).setY(this.kid.group.position.y + 1); else P1.copy(this.glim.moths)
+    if (s.k === 'stage' && !s.lens) { const [x, y] = spots(s.climb, this.island.lots[s.lot]!.flip).you; P1.set(...this.out(this.lot(s.lot), x - 0.95, y + 2.35, 0.3)) } else if (this.hung) P1.copy(this.kid.group.position).setY(this.kid.group.position.y + 1); else P1.copy(this.glim.moths)
     return m.distanceToSquared(P1) > 400 ? m.copy(P1) : m.lerp(P1, s.k === 'stage' ? Math.min(1, dt * 2.5) : 1)
   }
   private readonly swarm = new Vector3()
   /** People on the pier: they do what they do, look up when you come by, and huddle when it goes dark. */
   private passer(f: Folk, e: Extra, l: Lot, lit: boolean, dt: number): void {
+    if (this.led.has(f)) return // somebody else tells them what to do right now
     const b = this.body, close = Math.abs(l.s + e.at[0] - b.x) < 3.4 && Math.abs(b.y - l.y - e.at[1]) < 5
     f.look = close && e.pose !== 'work' ? this.kid.light : null
     for (const [i, until] of this.alarms) if (this.lot(i) === l && until > this.clock) { f.pose = 'startle'; f.pace = 0; return }

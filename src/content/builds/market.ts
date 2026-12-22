@@ -330,7 +330,7 @@ export const build: BuildPlan = {
         walk: '50 is more than 47. So I have to go down, and it says LOWER.',
         came: r => first(r.lines[0]),
       },
-      from: { step: '65-input/floor2', idea: 'an answer somebody gives, turned into a number' },
+      from: { step: '65-input/floor2', idea: 'What somebody types is always writing. `int()` turns it into a number.', has: /int\(\s*\w+(?:\(\))?\s*\)/, code: 'before = int(input())\nnow = int(input())\nprint(now - before)' },
       wishes: [
         {
           name: 'It answers',
@@ -368,7 +368,7 @@ export const build: BuildPlan = {
         walk: '50 is too high, 25 is too low, 47 opens it. Three answers, and then it stops asking.',
         came: r => r.lines.length,
       },
-      from: { step: '65-loopctl/floor2', idea: 'going round until something happens, and then getting out' },
+      from: { step: '65-loopctl/floor2', idea: 'It goes round until something happens, and `break` leads out.', has: /\bwhile\b[\s\S]*\bbreak\b/, code: 'while True:\n    print(price)\n    if price <= most:\n        print("SOLD")\n        break\n    price = price - drop' },
       wishes: [
         {
           name: 'Seven tries',
@@ -391,6 +391,8 @@ export const build: BuildPlan = {
         { code: seven1.replace('        break\n', ''), wish: 2, slip: 'opens and goes on asking' },
         { code: seven1.replace('left > 0', 'left >= 0'), wish: 2, slip: 'gives her eight tries, because it goes round once more with 0 left' },
         { code: seven1.replace('\nif guess != secret:\n    print("SHUT")', '\nprint("SHUT")'), wish: 2, slip: 'says SHUT at the end every time, also when it is open' },
+        { code: seven1.replace('    left = left - 1\n', '').replace('        print("LOWER")', '        print("LOWER")\n        left = left - 1'), wish: 2, turn: 11, slip: 'counts a try only after LOWER, so every HIGHER is free' },
+        { code: seven1.replace('\nif guess != secret:\n    print("SHUT")', '    if guess != secret:\n        print("SHUT")'), wish: 2, turn: 12, slip: 'asks about SHUT inside the loop, so it comes after every wrong number' },
         { code: seven1.replace('    left = left - 1\n', ''), wish: 2, slip: 'never counts the tries, so she can go on for ever' },
       ],
       done: 'SHUT. That is the safe I know. Good evening to you too.',
@@ -406,7 +408,7 @@ export const build: BuildPlan = {
         walk: 'From 20 to 47 it is 27. That is two full tens and one started. 3 lights go out, 7 shine.',
         came: r => lights(r.lines[0]),
       },
-      from: { step: '65-packing/floor2', idea: 'a box that is only part full still counts' },
+      from: { step: '65-packing/floor2', idea: 'A box that is only part full is still a box.', has: /\/\//, code: 'good = eggs - broken\nboxes = good // size\nif good % size > 0:\n    boxes = boxes + 1\nprint(boxes)' },
       wishes: [
         {
           name: 'Ten lights',
@@ -450,7 +452,7 @@ export const build: BuildPlan = {
         walk: 'The first 50 costs one try, the second two. That leaves 4 of the 7. So 2 numbers and 4 more, 6.',
         came: r => r.lines.findIndex(l => first(l) === 'SHUT'),
       },
-      from: { step: '65-while/floor2', idea: 'going on only as long as there is enough left' },
+      from: { step: '65-while/floor2', idea: 'It goes on only as long as both questions get a yes.', has: /\bwhile\b.*\band\b/, code: 'while level < full and well >= 3:\n    level = level + 3\n    well = well - 3\nprint(level)\nprint(well)' },
       wishes: [
         {
           name: 'It sulks',
@@ -491,7 +493,7 @@ export const build: BuildPlan = {
         walk: '82 has 8 full tens, and 2 are left over. So it says 8 tens and 2.',
         came: r => r.lines.at(-1),
       },
-      from: { step: '65-output/floor1', idea: 'staying on one line until you are done' },
+      from: { step: '65-output/floor1', idea: 'With `end` the next word stays on the same line.', has: /\bend\s*=/, code: 'for word in words:\n    print(word, end="*")' },
       wishes: [
         {
           name: 'The word',
@@ -545,7 +547,7 @@ export const build: BuildPlan = {
       walk: '30 is less than 47, so the truth is HIGHER. But 30 is my third number. It lies and says LOWER.',
       came: r => first(r.lines[2]),
     },
-    from: { step: '65-packing/floor1', idea: 'what is left over tells you where you are in the round' },
+    from: { step: '65-packing/floor1', idea: 'What is left over says where in the round you are.', has: /%/, code: 'now = start + steps\nprint(now % 12)' },
     wishes: [
       {
         name: 'It lies',

@@ -9,12 +9,13 @@
  * edge looks up, and beams lie flush in the wall and are broken up by posts.
  */
 import { FACE, FLOOR, House, OUTLINES, UP, WALLS, WOODS, ROOFS, Z, add, beam, bolt, clamp, cord, curve, cut, dice, fix, lathe, len, loaf, mad, mix, moved, norm, oval, ring, rod, shift, slab, sub, thing, turnY, turnZ, chain, wood, TAU, DEG, cloth, type Pal } from './house'
+import { openUmbrella, rivets } from './things'
 import type { Front } from '../../front'
 import type { Kit } from '../../kit'
 import type { V2, V3 } from '../../pen'
 import { DOOR } from '../../lot'
 
-export type WallKind = 'boards' | 'plaster' | 'timber' | 'brick' | 'stone' | 'planks'
+export type WallKind = 'boards' | 'plaster' | 'timber' | 'brick' | 'stone' | 'planks' | 'plates' | 'rock'
 export type Wall = [WallKind, ...string[]]
 export type Outline = 'gable' | 'barrel' | 'bell' | 'steps' | 'witch' | 'twins' | 'slope' | 'gambrel' | 'long'
 export interface Design {
@@ -28,12 +29,12 @@ export interface Design {
   shop?: 'big' | 'arches' | 'two' | 'round' | 'gate' | 'none'
   door?: 'arch' | 'square' | 'round' | 'half'
   /** over the door */
-  over?: 'arch' | 'double' | 'round'
+  over?: 'arch' | 'double' | 'round' | 'none'
   /** under the high ledge, on the left */
-  bay?: 'box' | 'window' | 'round'
+  bay?: 'box' | 'window' | 'round' | 'none'
   mid?: 'two' | 'one' | 'round' | 'none' | 'three'
   high?: 'double' | 'round' | 'arch'
-  turret?: 'left' | 'right'; hat?: 'witch' | 'onion' | 'cap'
+  turret?: 'left' | 'right'; hat?: 'witch' | 'onion' | 'cap' | 'umbrella'
   behind?: number
   chimney?: number[]
   inside?: string[]
@@ -41,10 +42,40 @@ export interface Design {
   special?: (h: House, d: Design) => void
 }
 
+/** Plates of metal like on a boiler: every second one lies over its neighbours, and rivets hold it along its edges. */
+function plates(h: House, x0: number, x1: number, y0: (x: number) => number, y1: (x: number) => number, z: number, c: string[]): void {
+  const n = Math.round((x1 - x0) / 2.1), w = (x1 - x0) / n
+  for (let i = 0; i < n; i++) { const a = x0 + i * w - (i % 2 ? 0.06 : 0), b = x0 + (i + 1) * w + (i % 2 ? 0.06 : 0), lo = y0((a + b) / 2), hi = y1((a + b) / 2), f = z + (i % 2 ? 0.035 : 0), nails: V2[] = []
+    h.put([`${c[i % c.length]} skin`, { wear: 0.8, lines: 0.4, ink: 1.4 }], cut([[a, lo], [b, lo], [b, hi], [a, hi]], z - 0.12, f, 0.02), { name: 'plate', crease: 40 })
+    const m = Math.round((hi - lo) / 0.45); if (i % 2) for (let j = 0; j <= m; j++) for (const x of [a + 0.12, b - 0.12]) nails.push([x, mix(lo + 0.14, hi - 0.14, j / m)]); const q = Math.round((b - a) / 0.45); for (let j = 1; j < q; j++) for (const y of [lo + 0.14, hi - 0.14]) nails.push([mix(a + 0.12, b - 0.12, j / q), y])
+    // the nails come when the windows are there. Rust runs down from two or three of them, as on a boiler that has stood in the salt wind
+    h.after.push(() => { const free = nails.filter(([x, y]) => !h.holes.some(([a, b, c, d]) => x > a - 0.1 && x < b + 0.1 && y > c - 0.1 && y < d + 0.1)); if (!free.length) return
+      h.put([`${c[i % c.length]} skin`, { wear: 0.4, lines: 0.3, ink: 1 }], rivets(free, f, 0.05), { name: 'rivets', crease: 60 })
+      const rust = free.filter(([, y]) => y > hi - 0.3 || h.r() < 0.12).filter(() => h.r() < 0.4).slice(0, 3).map(([x, y]) => ({ at: h.lean([x, y - 0.03, f + 0.004]), size: h.r.f(0.7, 1.3), flip: h.r() < 0.5, name: h.r() < 0.5 ? 'rust' as const : 'rust2' as const })); h.then(m => { for (const q of rust) m.mark(q.name, q.at, q) }) }) }
+}
+/** The wall of the well itself, cut straight by whoever dug the room behind it: big crooked stones without mortar, no two alike, every row shifted against the one below, and the joints between them black. */
+function rock(h: House, x0: number, x1: number, lo: (x: number) => number, hi: (x: number) => number, z: number, c: string[]): void {
+  const r = h.r, tall = Math.max(...Array.from({ length: 17 }, (_, i) => { const x = mix(x0, x1, i / 16); return hi(x) - lo(x) })), rows = Math.max(1, Math.round(tall / 0.88)), w0 = dice(h.id + 'rock' + x0 + tall)() * 9, g = 0.022
+  /** the joint under row j. The first is the floor, the last one the edge of the wall, and in between they're as crooked as the stones they had */
+  const line = (j: number, x: number): number => (j >= rows ? hi(x) : lo(x) + (tall * j) / rows + (j ? 0.13 * Math.sin(x * 1.1 + j * 2.4 + w0) + 0.05 * Math.sin(x * 3.1 + j * 5 + w0) : 0))
+  const rim = Array.from({ length: 33 }, (_, i) => mix(x0, x1, i / 32)); h.put(['soot plain', { ink: 0 }], cut([...rim.map((x): V2 => [x, lo(x)]), ...rim.reverse().map((x): V2 => [x, hi(x)])], z - 0.12, z - 0.09, 0), { name: 'joint' })
+  for (let j = 0; j < rows; j++) {
+    const n = Math.max(2, Math.round((x1 - x0) / r.f(1.15, 1.6))), at = Array.from({ length: n + 1 }, (_, i): V2 => { if (i === 0 || i === n) return i ? [x1, x1] : [x0, x0]; const x = mix(x0, x1, (i + (j % 2 ? 0.22 : -0.22)) / n) + r.s(0.12); return [x + r.s(0.1), x + r.s(0.1)] })
+    for (let i = 0; i < n; i++) {
+      const [a, d] = at[i]!, [b, e] = at[i + 1]!, mat = c[(i * 2 + j * 3 + Math.floor(r() * 2)) % c.length], out = r.f(-0.05, 0.015)
+      // where the edge of a gable runs through a stone, somebody cut it along there
+      const over = [0, 0.25, 0.5, 0.75, 1].some(t => { const x = mix(d, e, t); return hi(x) < line(j + 1, x) }), m = over ? 9 : 2, low: V2[] = [], top: V2[] = []
+      for (let q = 0; q <= m; q++) { const xb = mix(a + g, b - g, q / m), xt = mix(d + g, e - g, q / m), yb = line(j, xb) + g, yt = Math.min(line(j + 1, xt), hi(xt)) - g; if (yt - yb < 0.09) continue; low.push([xb, yb]); top.unshift([xt, yt]) }
+      if (low.length > 1 && low[low.length - 1]![0] - low[0]![0] > 0.12) h.put([`${mat} stone`, { ink: 1.5, wear: 0.7, lines: 0.6 }], cut([...low, ...top], z - 0.11, z + out, over ? 0.025 : 0.045), { name: 'rock', crease: 38 })
+    }
+  }
+}
 /** One floor of wall, from x0 to x1, y0 to y1, front at z. */
 export function wall(h: House, w: Wall, x0: number, x1: number, y0: number | ((x: number) => number), y1: number | ((x: number) => number), z: number): void {
   const [kind, ...c] = w, lo = typeof y0 === 'number' ? () => y0 : y0, hi = typeof y1 === 'number' ? () => y1 : y1
   if (kind === 'boards') { h.boards(x0, x1, y0, y1, z, c); return }
+  if (kind === 'plates') { plates(h, x0, x1, lo, hi, z, c); return }
+  if (kind === 'rock') { rock(h, x0, x1, lo, hi, z, c); return }
   const n = typeof y1 === 'number' && typeof y0 === 'number' ? 1 : 16, xs = Array.from({ length: n + 1 }, (_, i) => mix(x0, x1, i / n)), pts: V2[] = [...xs.map((x): V2 => [x, lo(x)]), ...xs.reverse().map((x): V2 => [x, hi(x)])]
   if (kind === 'planks') h.put([`${c[0]} boards`, { wear: 0.6, lines: 0.5, ink: 1.4 }], cut(pts, z - 0.12, z, 0.02), { name: 'wall' })
   else if (kind === 'brick') h.put([`${c[0]} brick`, { wear: 0.6, lines: 0.6, ink: 1.4 }], cut(pts, z - 0.12, z, 0.02), { name: 'wall' })
@@ -120,7 +151,7 @@ export function dormer(h: House, x: number, y: number, z: number, w: number, hi:
   const n = 3; for (const side of [0, 1]) for (let j = 0; j < n; j++) { const t0 = (j / n) * 0.5, t1 = Math.min(0.5, ((j + 1) / n) * 0.5 + 0.03), p = T(side ? 1 - t0 : t0), q = T(side ? 1 - t1 : t1), d = norm([q[0] - p[0], q[1] - p[1], 0]), N: V3 = side ? [d[1], -d[0], 0] : [-d[1], d[0], 0]; h.put([`${r.pick(h.pal.roof)} board`, { wear: 0.8, lines: 0.5, ink: 1.5 }], wood([[p[0] + N[0] * 0.13, p[1] + N[1] * 0.13, z - 0.55], [q[0] + N[0] * 0.05, q[1] + N[1] * 0.05, z - 0.55]], 1.85, 0.12, N, { seed: `${h.id}dm${x}${side}${j}`, m: 1, edge: 0.035, n: 1 }), { crease: 38, name: 'roof' }) }
 }
 /** A round tower room on a corner, with a hat. */
-export function turret(h: House, x: number, z: number, R: number, y0: number, y1: number, o: { hat?: number; kind?: 'witch' | 'onion' | 'cap'; wall?: string; windows?: number[]; bend?: number } = {}): void {
+export function turret(h: House, x: number, z: number, R: number, y0: number, y1: number, o: { hat?: number; kind?: 'witch' | 'onion' | 'cap' | 'umbrella'; wall?: string; windows?: number[]; bend?: number } = {}): void {
   h.bars.push([x - R - 0.15, x + R + 0.15, y0 - 0.6, y1 + 0.5]) // the eaves run past in front of it, and so does she
   const r = h.r, wallMat = o.wall ?? h.pal.trim, n = 9
   for (let i = 0; i < n; i++) { const a0 = -100 + (i * 200) / n, a1 = -100 + ((i + 1) * 200) / n, am = ((a0 + a1) / 2) * DEG, half = R * Math.sin(((a1 - a0) / 2) * DEG) + 0.01; h.put([`${wallMat} board`, { wear: r.f(0.6, 1.3), lines: 0.4, ink: 1.1 }], moved(cut([[-half, y0 - r.f(0, 0.08)], [half, y0 - r.f(0, 0.08)], [half * 1.04, y1], [-half * 1.04, y1]], -0.08, r.f(0, 0.025), 0.02, 90), chain((p): V3 => [p[0], p[1], p[2] + R * Math.cos(((a1 - a0) / 2) * DEG)], turnY(am / DEG), shift([x, 0, z]))), { crease: 38, name: 'board' }) }
@@ -133,6 +164,7 @@ export function turret(h: House, x: number, z: number, R: number, y0: number, y1
     h.put([`${h.pal.wood2 ?? h.pal.wood} planks`, { ink: 1 }], at(beam([0, y, f + 0.05], [0, y + hh, f + 0.05], 0.07, 0.07, Z, { bevel: 0.015 })), { crease: 38, name: 'bar' }) }
   const a = (o.windows ?? [0])[0]! * DEG; h.lamp(x + Math.sin(a) * (R + 0.9), mix(y0, y1, 0.5), z + Math.cos(a) * (R + 0.9), 2.6)
   h.put([`${h.pal.wood} planks`, { ink: 1.7 }], lathe([[R - 0.02, y1 - 0.16], [R + 0.16, y1 - 0.12], [R + 0.2, y1 + 0.04], [R - 0.02, y1 + 0.06]], 16, 0, x, z), { crease: 40, name: 'corbel' })
+  if (o.kind === 'umbrella') { openUmbrella(h, x, y1 + 0.16, z, 1.95, 1.5, x > 0 ? -7 : 7); return }
   const kind = o.kind ?? 'witch', H = o.hat ?? R * (kind === 'witch' ? 2.6 : kind === 'onion' ? 2.3 : 1.5), b = kind === 'witch' ? (o.bend ?? 0.35) : 0; h.hat(x, z, kind === 'onion' ? [[R + 0.3, y1], [R * 1.16, y1 + H * 0.16], [R * 1.1, y1 + H * 0.36], [R * 0.76, y1 + H * 0.56], [R * 0.3, y1 + H * 0.74], [0.04, y1 + H * 1.05]] : kind === 'cap' ? [[R + 0.45, y1], [R * 0.95, y1 + H * 0.34], [R * 0.6, y1 + H * 0.68], [0.05, y1 + H * 1.05]] : [[R + 0.42, y1], [R * 0.98, y1 + H * 0.2], [R * 0.68, y1 + H * 0.42], [R * 0.42, y1 + H * 0.66], [R * 0.18, y1 + H * 0.88], [0.03, y1 + H * 1.05]], { bend: [b, -0.05], teeth: 0.05, flare: kind === 'onion' ? 0.02 : 0.08 })
   const brim = h.lean([x, y1, z]); h.holds.push([brim[0] - R - 0.3, brim[0] + R + 0.3, y1 + 0.03])
   if (kind === 'onion') h.holds.push([brim[0] - R * 1.1, brim[0] + R * 1.1, y1 + H * 0.16 + 0.03])
@@ -155,9 +187,9 @@ export function steps(h: House, w: Wall, x0: number, x1: number, y: number, top:
 
 const HOME = ['cat', 'plant', 'books', 'lamp', 'clock', 'curtain', 'sleeper', 'hat', 'cups', 'ship', 'globe', 'shelf', 'woman', 'jars']
 /** A house, a floor at a time. */
-export function* build(id: string, name: string, d: Design): Generator<void, House> {
+export function* build(id: string, name: string, d: Design, mirrored = false): Generator<void, House> {
   const pal: Pal = { wood: WOODS[d.wood], wood2: d.wood2 ? WOODS[d.wood2] : undefined, trim: WALLS[d.trim] ?? d.trim, roof: ROOFS[d.roof] }, r0 = dice(id + 'bend')
-  const h = new House(id, pal, { lean: d.lean ?? r0.pick([-1, 1]) * r0.f(1.7, 2.9), belly: d.belly ?? r0.pick([1, 1, -1]) * r0.f(0.1, 0.24), sag: d.sag ?? r0.f(0.12, 0.3) }), r = h.r
+  const h = new House(id, pal, { lean: d.lean ?? r0.pick([-1, 1]) * r0.f(1.7, 2.9), belly: d.belly ?? r0.pick([1, 1, -1]) * r0.f(0.1, 0.24), sag: d.sag ?? r0.f(0.12, 0.3) }), r = h.r; h.mirrored = mirrored
   const paints = (w: Wall): Wall => [w[0], ...w.slice(1).map(c => WALLS[c] ?? WOODS[c] ?? c)] as Wall, W = d.walls.map(paints)
   // nothing stands in two windows of one house: first what belongs to the trade, then what people have at home
   const trade = [...(d.inside ?? [])], home = HOME.filter(q => !trade.includes(q)).sort(() => r() - 0.5), next = (): string[] => { const q = trade.shift() ?? home.shift(); return q && OUTLINES[q] ? [q] : [] }, athome = (): string[] => { const q = home.shift() ?? trade.shift(); return q ? [q] : [] }
@@ -172,7 +204,7 @@ export function* build(id: string, name: string, d: Design): Generator<void, Hou
   jetty(-5.1, 1.62, 3.48, z0, z1)
   const shop = d.shop ?? 'big'
   if (shop === 'big') { const a = -4.1, b = 0.75, y = 0.98, hh = 1.66, z = 0.03, n = 3; h.window((a + b) / 2, y, b - a, hh, { z, fat: 0.25, bars: 'none', lamp: false }); for (let i = 1; i < n; i++) { const x = mix(a, b, i / n); h.timber([x, y], [x + r.s(0.03), y + hh], { z: z + 0.11, w: 0.16, d: 0.12, ink: 1.3, n: 2, mat: pal.wood2 }) } h.timber([a, y + hh * 0.74], [b, y + hh * 0.74 + r.s(0.03)], { z: z + 0.1, w: 0.12, d: 0.1, ink: 1.2, n: 2, mat: pal.wood2 })
-    for (let i = 0; i < 3; i++) { const x = mix(a, b, (i + 0.5) / n), q = next()[0]; if (q) thing(q, x, y, (b - a) / n - 0.1, q === 'lamp' ? hh : hh * 0.78).forEach(([m, l], j) => h.put([`${m} plain`, { ink: 0 }], cut(l, z + 0.032, z + 0.038 + j * 0.002, 0), { name: 'thing' })) } }
+    for (let i = 0; i < 3; i++) { const x = mix(a, b, (i + 0.5) / n), q = next()[0]; if (q) thing(q, x, y, (b - a) / n - 0.1, q === 'lamp' ? hh : hh * 0.78, mirrored).forEach(([m, l], j) => h.put([`${m} plain`, { ink: 0 }], cut(l, z + 0.032, z + 0.038 + j * 0.002, 0), { name: 'thing' })) } }
   else if (shop === 'arches') for (let i = 0; i < 3; i++) h.window(-3.55 + i * 1.85, 0.95, 1.12, 1.78, { z: 0.02, kind: 'arch', fat: 0.23, inside: next(), lamp: false })
   else if (shop === 'two') for (let i = 0; i < 2; i++) h.window(-3.35 + i * 2.75, 1.0, 1.35, 1.5, { z: 0.02, fat: 0.24, inside: next(), shut: pal.trim, bars: 'cross', lamp: false })
   else if (shop === 'round') { h.window(-2.9, 0.78, 1.95, 1.95, { z: 0.02, kind: 'round', fat: 0.27, inside: next(), lamp: false }); h.window(-0.05, 1.15, 0.95, 1.3, { z: 0.02, kind: 'arch', fat: 0.2, inside: next(), lamp: false }) }
@@ -188,7 +220,7 @@ export function* build(id: string, name: string, d: Design): Generator<void, Hou
   wall(h, W[1]!, -5.1, 5.1, 3.46, 7.08, z1)
   if (W[1]![0] === 'timber' || W[1]![0] === 'plaster') frame(h, W[1]![0] === 'timber' ? [-4.9, -3.12, 0.05, 3.15, 4.92] : [-4.9, 4.92], 3.5, 6.78, z1, { brace: W[1]![0] === 'timber' ? [r() < 0.5 ? [-2.85, -0.25] : [-0.2, -2.85], r() < 0.5 ? [0.4, 2.85] : [2.85, 0.4]] : [] })
   else for (const s of [-1, 1]) h.timber([s * 4.93, 3.5], [s * 4.92, 6.78], { z: z1 + 0.14, w: 0.44, d: 0.28 })
-  const over = d.over ?? 'arch'; if (over === 'arch') h.window(4.12, 3.82, 1.0, 2.15, { z: z1, kind: 'arch', bars: 'cross', sill: false, inside: next(), fat: 0.22 }); else if (over === 'round') h.window(4.1, 4.5, 1.25, 1.25, { z: z1, kind: 'round', inside: next(), fat: 0.22 }); else h.window(4.05, 4.3, 1.15, 1.5, { z: z1, bars: 'cross', box: true, inside: next(), fat: 0.22 })
+  const over = d.over ?? 'arch'; if (over === 'arch') h.window(4.12, 3.82, 1.0, 2.15, { z: z1, kind: 'arch', bars: 'cross', sill: false, inside: next(), fat: 0.22 }); else if (over === 'round') h.window(4.1, 4.5, 1.25, 1.25, { z: z1, kind: 'round', inside: next(), fat: 0.22 }); else if (over !== 'none') h.window(4.05, 4.3, 1.15, 1.5, { z: z1, bars: 'cross', box: true, inside: next(), fat: 0.22 })
   const mid = d.mid ?? 'two', shut = W[1]![0] === 'timber' ? undefined : pal.trim; if (mid === 'two') for (const x of [-1.55, 1.6]) h.window(x, 4.75, 0.86, 1.2, { z: z1, inside: athome(), lamp: false, fat: 0.18, shut }); else if (mid === 'one') h.window(0, 4.55, 1.5, 1.4, { z: z1, bars: 'cross', inside: athome(), lamp: false, shut }); else if (mid === 'round') h.window(0.05, 4.45, 1.55, 1.55, { z: z1, kind: 'round', inside: athome(), lamp: false, fat: 0.24 }); else if (mid === 'three') for (const x of [-2.0, 0, 2.0]) h.window(x, 4.6, 0.76, 1.45, { z: z1, kind: 'arch', inside: athome(), lamp: false, fat: 0.17 })
   yield
   h.lamp(-0.2, 5.2, 3.0, 4.0)
@@ -198,7 +230,7 @@ export function* build(id: string, name: string, d: Design): Generator<void, Hou
     for (const s of [-1, 1]) h.put([`${pal.trim} boards`, { ink: 1.2, wear: 0.5 }], fix(moved(cut([[0, y], [z - z1, y], [z - z1, y + hh], [0, y + hh]], -0.05, 0, 0.01), (p): V3 => [(s < 0 ? a : b) + s * p[2], p[1], z - p[0]]), s < 0), { name: 'side', twoSided: true })
     h.put([`${pal.wood} planks`, { ink: 1.6 }], wood([[a - 0.06, y - 0.06, (z + z1) / 2 - 0.02], [b + 0.06, y - 0.06, (z + z1) / 2 - 0.02]], z - z1 + 0.1, 0.2, UP, { m: 1, n: 1, edge: 0.05, seed: id + 'bay' }), { crease: 38, name: 'sill' })
     for (const x of [a + 0.24, b - 0.24]) h.strut(x, y - 0.02, { z0: z1 + 0.02, out: 0.62, down: 0.7, w: 0.2 }); h.shade(a, b, y - 0.1, z1 + 0.03, 0.8) }
-  else if (bay === 'round') h.window(-4.24, 4.75, 1.12, 1.12, { z: z1, kind: 'round', inside: next(), fat: 0.21 }); else h.window(-4.16, 4.35, 0.95, 1.6, { z: z1, bars: 'cross', box: true, inside: next(), fat: 0.2 })
+  else if (bay === 'round') h.window(-4.24, 4.75, 1.12, 1.12, { z: z1, kind: 'round', inside: next(), fat: 0.21 }); else if (bay !== 'none') h.window(-4.16, 4.35, 0.95, 1.6, { z: z1, bars: 'cross', box: true, inside: next(), fat: 0.2 })
   h.shade(-5.2, -1.7, 6.9, z1 + 0.12, 1.0)
   yield
   // ---- the ledge on the left, and the second floor
@@ -216,7 +248,11 @@ export function* build(id: string, name: string, d: Design): Generator<void, Hou
   // ---- the roof
   if (!line) { h.shade(-5.1, 5.1, y2 - 0.12, z2 + 0.12, 0.5, 0.7); h.timber([-5.2, y2 + 0.02], [5.2, y2 + 0.02 + r.s(0.05)], { z: z2 + 0.1, w: 0.38, d: 0.28, n: 4 }) }
   const eye = (y: number, w: number, hh: number, z = z3) => h.window(0, y, w, hh, { z, kind: r() < 0.45 ? 'round' : 'arch', inside: athome(), fat: 0.23, bars: 'cross', lamp: 3.2 })
-  if (d.outline === 'long') { const P = longRoof(h, -5.12, 5.12, y2 + 0.2, 13.75, z2, { rows: 6, cols: 12, back: -3.0, free: d.turret ? (d.turret === 'left' ? [-3.95, 99] : [-99, 3.95]) : undefined, skip: (u, v) => Math.abs(u - 0.5) < 0.12 + 0.03 * (1 - v) && v < 0.75 }); void P; for (const x of [-3.75 + r.s(0.15), 3.75 + r.s(0.15)]) dormer(h, x, 11.05, -0.15, r.f(1.15, 1.4), r.f(1.0, 1.25), { inside: athome(), round: r() < 0.5 }); wall(h, T, -1.7, 1.7, y2, 11.9, z3); crown(h, 'gable', T, -1.72, 1.72, 11.9, 14.1, z3, { deep: 3 }); eye(11.35, 1.15, 1.5) }
+  if (d.outline === 'long') { const P = longRoof(h, -5.12, 5.12, y2 + 0.2, 13.75, z2, { rows: 6, cols: 12, back: -3.0, free: d.turret ? (d.turret === 'left' ? [-3.95, 99] : [-99, 3.95]) : undefined, skip: (u, v) => Math.abs(u - 0.5) < 0.12 + 0.03 * (1 - v) && v < 0.75 }); void P
+    // from below nobody looks out under the roof at the sky: the wall goes on behind the eaves until it meets the boards, and one long board covers their ends
+    h.put([`${pal.wood} planks`, { wear: 0.2, lines: 0.4, ink: 1.2 }], cut([[-5.08, y2 - 0.1], [5.08, y2 - 0.1], [5.08, y2 + 0.68], [-5.08, y2 + 0.68]], z2 - 0.14, z2 - 0.06, 0), { name: 'loft' })
+    h.timber([d.turret === 'left' ? -4.2 : -5.46, y2 + 0.19], [d.turret === 'right' ? 4.2 : 5.46, y2 + 0.19], { z: z2 + 0.47, w: 0.2, d: 0.11, n: 4, bow: [0, 0.01] })
+    for (const x of [-3.75 + r.s(0.15), 3.75 + r.s(0.15)]) dormer(h, x, 11.05, -0.15, r.f(1.15, 1.4), r.f(1.0, 1.25), { inside: athome(), round: r() < 0.5 }); wall(h, T, -1.7, 1.7, y2, 11.9, z3); crown(h, 'gable', T, -1.72, 1.72, 11.9, 14.1, z3, { deep: 3 }); eye(11.35, 1.15, 1.5) }
   else if (d.outline === 'twins') { crown(h, 'gable', T, -5.12, 0, y2, 13.1 + r.f(0, 0.4), z3, { inner: 1 }); crown(h, 'gable', T, 0, 5.12, y2, 13.1 + r.f(0, 0.4), z3, { inner: -1 });
     // where the two roofs meet hangs a carved post, and the last beam of each one ends in it
     h.put([`${pal.wood} planks`, { wear: 0.3, lines: 0.42, ink: 2 }], wood([[0, y2 - 1.02, z3 + 0.22], [0.01, y2 - 0.4, z3 + 0.25], [0, y2 + 0.36, z3 + 0.24]], 0.44, 0.34, Z, { seed: `${id}valley`, m: 2, edge: 0.07, chip: 0.05, belly: 0.03 }), { crease: 38, name: 'timber' }); h.put([`${pal.wood} planks`, { wear: 0.3, lines: 0.3, ink: 1.8 }], moved(lathe([[0.03, -0.34], [0.15, -0.24], [0.19, -0.12], [0.12, -0.02], [0.22, 0.04]], 8, 0, 0, 0, { capBottom: true }), shift([0, y2 - 1.04, z3 + 0.22])), { crease: 45, name: 'timber' });
@@ -229,12 +265,12 @@ export function* build(id: string, name: string, d: Design): Generator<void, Hou
   for (const x of d.chimney ?? []) h.chimney(x, d.outline === 'long' ? 11.0 : 9.3, 14.7 + r.s(0.5), -1.5, { w: r.f(0.72, 0.95), lean: r.s(0.22), bend: r.s(0.12), smoke: 0.5 })
   h.beacon({ z: -0.72 }); if (d.outline !== 'twins') h.put([`${pal.wood} planks`, { ink: 1.8, wear: 0.3 }], wood([[0, 13.98, -1.4], [0, 13.99, 0.2], [0, 14.0, 1.2]], 0.36, 0.3, UP, { m: 2, edge: 0.07, seed: id + 'hoist' }), { crease: 38, still: true, name: 'timber' })
   h.lamp(0, 9.0, 10, 21, 0, [-7.6, 7.6]) // it thins out over the last two metres, in the gap
-  d.special?.(h, d)
+  d.special?.(h, d); for (const f of h.after) f()
   return h
 }
 /** A front for the game out of a description. */
 export const front = (id: string, d: Design, bare: Front): Front => ({ draw(k, name) { if (!k.p.paint) return bare.draw(k, name); return drawing(k, id, name, d) } })
-function* drawing(k: Kit, id: string, name: string, d: Design): Generator<void> { const h = yield* build(id, name, d); yield* h.draw(k) }
+function* drawing(k: Kit, id: string, name: string, d: Design): Generator<void> { const h = yield* build(id, name, d, k.p.mirrored); yield* h.draw(k) }
 /** The whole house at once, for tools. */
 export const whole = (id: string, name: string, d: Design): House => { const g = build(id, name, d); for (;;) { const r = g.next(); if (r.done) return r.value } }
 void FLOOR; void add; void bolt; void cord; void curve; void dice; void len; void loaf; void mad; void oval; void ring; void rod; void slab; void sub; void turnZ; void TAU; void DOOR; void FACE

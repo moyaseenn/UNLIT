@@ -22,7 +22,7 @@ export class Parrot {
   /** 0 thin, 1 twenty biscuits */
   fat = 0; feels: Feels = 'calm'
   private clock = 0; private look: [number, number, number] = [0, 0, 0]; private from: [number, number, number] = [0, 0, 0]; private to: [number, number, number] = [0, 0, 0]; private since = 9; private holds = 0; private eye: 1 | -1 = 1
-  private open = 0; private shaken = 9; private spread = 0; private wide = 0; private aim: V3 | null = null; private aimed = 0; private words: { at: number; beats: number[] } | null = null; private lean = 0; private low = 0; private blink = 2; private place: Bone = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]; private head = new Vector3(); private belly = 0; private dice = 7
+  private open = 0; private shaken = 9; private spread = 0; private wide = 0; private aim: V3 | null = null; private aimed = 0; private words: { at: number; beats: number[] } | null = null; private lean = 0; private low = 0; private blink = 2; private place: Bone = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]; private head = new Vector3(); private round = new Vector3(); private belly = 0; private dice = 7
   constructor(ink: Ink, private zone: number) {
     this.body = new Body(ink, parrotShape(parrotPaper, wingPaper).geometry(), { bones: BONES, number: 184, sheet: sheetOf('parrot', [196, 142, 60]), again: AGAIN, black: BLACK, dial: 0.34, frontal: true }); this.mesh = this.body.mesh
   }
@@ -39,6 +39,8 @@ export class Parrot {
   listenTo(at: V3 | null): void { this.aim = at; this.aimed = at ? 1e9 : 0; this.holds = 0 }
   /** His words hang in the air on his left, where the picture has room for them. As long as they do, he turns his beak that way and looks at everything with the other eye, so they never lie across his face */
   aside = false
+  /** the middle of his head, in the world, and how far it is from there to his feathers */
+  face(): { at: V3; r: number } { return { at: [this.round.x, this.round.y, this.round.z], r: 0.21 * TALL } }
   /** the end of his beak, in the world */
   mouth(): V3 { return [this.head.x, this.head.y, this.head.z] }
   /** which way his head has to turn so that one of his eyes looks at this point */
@@ -46,7 +48,7 @@ export class Parrot {
     const m = this.place, d: V3 = [p[0] - m[3], p[1] - m[7], p[2] - m[11]], x = d[0] * m[0] + d[1] * m[4] + d[2] * m[8], y = d[0] * m[1] + d[1] * m[5] + d[2] * m[9] - HEAD[1] * TALL, z = d[0] * m[2] + d[1] * m[6] + d[2] * m[10]
     if (this.aside && this.words) return [44, 0, 0]
     const side = Math.atan2(z, x) * (180 / Math.PI), down = Math.atan2(y, Math.hypot(x, z)) * (180 / Math.PI), way = side - this.eye * EYE_SIDE // with his right eye he looks at what lies to his right, so his beak points left of it
-    return [clamp(way, this.aside ? 16 : -128, 128), clamp(down * 0.45, -34, 20), clamp(-this.eye * down * 0.5, -26, 26)]
+    return [clamp(way, this.aside ? 40 : -128, 128), clamp(down * 0.45, -34, 20), clamp(-this.eye * down * 0.5, -26, 26)]
   }
   update(o: ParrotNow & { camera: PerspectiveCamera; clock: number }): void {
     const { dt } = o, t = (this.clock += Math.min(dt, 0.1)), seat = chain(o.place, turn('y', -90)); this.place = seat // he looks out of the cage, the street's z
@@ -66,7 +68,7 @@ export class Parrot {
     // the eye: it blinks with a pale skin every few seconds, and the pupil jumps small and big when something happens
     this.blink -= dt; if (this.blink < -0.11) this.blink = 3 + this.roll() * 4; const pulse = t - this.wide < 1.3 && !cross ? (Math.sin((t - this.wide) * 9) > 0 ? EYE.wide : EYE.pin) : -1
     this.body.pick(0, this.blink < 0 ? EYE.film : this.low > 0.4 ? EYE.wide : pulse >= 0 && this.feels !== 'bored' ? pulse : EYE[this.feels])
-    const all = bonesOf(pose, o.tip).map(b => chain(seat, b)); this.body.pose(all); this.head.set(...put(all[B.jaw]!, [0.36 * TALL, 0.7 * TALL, 0]))
+    const all = bonesOf(pose, o.tip).map(b => chain(seat, b)); this.body.pose(all); this.head.set(...put(all[B.jaw]!, [0.36 * TALL, 0.7 * TALL, 0])); this.round.set(...put(all[B.upper]!, [HEAD[0] * TALL, HEAD[1] * TALL, 0]))
     this.body.light({ at: MID.set(...put(seat, [0, 0.55, 0])), time: o.clock, zone: this.zone, camera: o.camera })
   }
   dispose(): void { this.body.dispose() }

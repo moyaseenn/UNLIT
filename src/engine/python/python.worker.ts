@@ -32,7 +32,7 @@ async function answer(ask: Ask): Promise<Tell> {
   const done =
     'run' in ask ? runTask(driver, ...ask.run, progress => tell({ progress }))
     : 'demo' in ask ? runDemo(driver, ...ask.demo, () => tell({ progress: undefined }))
-    : runStory(driver, ...ask.story, event => tell({ event }))
+    : runStory(driver, ...ask.story, event => tell({ event }), () => tell({ progress: undefined }))
   return { done, heap: heap() }
 }
 

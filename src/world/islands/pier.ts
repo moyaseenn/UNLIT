@@ -8,7 +8,7 @@ import type { OwnerLook } from '../../content/town'
 import type { Extra, SetPiece } from '../island'
 import type { Kit } from '../kit'
 import { PAT } from '../palette'
-import { arc, join, Pen, qbez, type V2, type V3 } from '../pen'
+import { arc, join, Pen, qbez, rng, type V2, type V3 } from '../pen'
 import { FACADE, strip, TAU } from '../strip'
 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t
@@ -36,7 +36,7 @@ function goods(k: Kit, x: number, w: number, y: number, z: number, what: 'fish' 
 /** A stall with its counter, and the awning everybody bounces on. Four posts, a rail along each side under the cloth, and a pole across from rail to rail: the lamp hangs from that one. */
 function stall(k: Kit, x: number, w: number, y: number, a: string, b: string, what: Parameters<typeof goods>[5], seller?: number): void {
   const p = k.p, side = w / 2 - 0.12
-  p.ink('wood'); for (const q of [-1, 1]) { p.box(x + q * side - 0.05, 0, 0.02, x + q * side + 0.05, y, 0.12); p.box(x + q * side - 0.045, 0, 1.72, x + q * side + 0.045, y - 0.47, 1.81) }
+  p.ink('wood'); for (const q of [-1, 1]) { p.box(x + q * side - 0.05, 0, 0.02, x + q * side + 0.05, y, 0.12); p.box(x + q * side - 0.045, 0, 1.1, x + q * side + 0.045, y - 0.33, 1.19) } // the front ones stand at the counter and hold the rail, the awning reaches out over them, so whoever walks by has no post in front of their face
   p.ink('wood'); for (const q of [-1, 1]) p.tube([[x + q * side, y - 0.06, 0.02], [x + q * side, y - 0.32, 1.15], [x + q * side, y - 0.59, 2.03]], 0.034, 5)
   p.ink('wood'); p.tube([[x - side - 0.16, y - 0.34, 1.15], [x + side + 0.16, y - 0.34, 1.15]], 0.036, 6)
   p.ink(b, PAT.plankV, a); p.box(x - w / 2 + 0.18, 0, 0.32, x + w / 2 - 0.18, 0.74, 0.95); p.ink('bone'); p.box(x - w / 2 + 0.1, 0.74, 0.26, x + w / 2 - 0.1, 0.82, 1.02)
@@ -156,6 +156,13 @@ const nets: SetPiece = {
     p.ink('bone'); for (const x of [-4.55, -0.4]) p.box(x, 0, 0, x + 0.16, 3.2, 0.2); p.box(-4.75, 3.06, 0, 0.0, 3.26, 0.24)
     if (p.repaint) { greatDoor(k, 1.0, 1.42, 2.7, -1); greatDoor(k, 2.5, 1.42, 2.7, 1); p.ink('bone'); for (const x of [0.12, 3.24]) p.box(x, 0, 0, x + 0.16, 2.76, 0.2); p.box(-0.02, 2.74, 0, 3.54, 2.95, 0.24) }
     else for (const x of [1.0, 2.5]) { p.ink('coral', PAT.plankV, 'mustard'); p.box(x - 0.7, 0, 0, x + 0.7, 2.7, 0.1); p.ink('ink', PAT.ink); p.stroke([[x - 0.62, 0.1], [x + 0.62, 2.6]], 0.07, 0.11); p.stroke([[x - 0.62, 2.6], [x + 0.62, 0.1]], 0.07, 0.11) }
+    // and in front of them what they mend here: a net, thrown over a pole in deep folds to dry, with corks along its lower edge. It hangs right across both doors, so nobody takes them for a way in
+    { const Z = 0.2, x0 = 0.35, x1 = 3.2, N = 40, TOP = 2.78, low = (u: number): number => 0.6 + 0.09 * Math.sin(u * 9 + 1) + 0.05 * Math.cos(u * 23), on = (u: number, v: number): V3 => [x0 + (x1 - x0) * u + 0.035 * Math.sin(u * 47), TOP - v * (TOP - low(u)), (0.17 + 0.085 * Math.cos(u * 47)) * (0.5 + 0.6 * v) + 0.04 + Z]
+      p.ink('iron'); for (const x of [x0 - 0.02, x1 + 0.02]) { p.tube([[x, TOP + 0.02, 0], [x, TOP + 0.02, 0.24 + Z]], 0.03, 6); p.tube([[x, TOP - 0.26, 0], [x, TOP, 0.2 + Z]], 0.02, 5) } p.ink('wood'); p.tube([[x0 - 0.2, TOP + 0.04, 0.17 + Z], [x1 + 0.2, TOP + 0.04, 0.17 + Z]], 0.055, 8)
+      p.ink('redDark').like('cloth'); const id = p.id; for (let i = 0; i < N; i++) { p.id = id; p.quad(on(i / N, 1), on((i + 1) / N, 1), on((i + 1) / N, 0), on(i / N, 0)) }
+      p.ink('mustard'); const line = (u0: number, u1: number): void => { const pts: V3[] = []; for (let k = 0; k <= 9; k++) { const v = k / 9, u = u0 + (u1 - u0) * v; if (u < 0 || u > 1) continue; const q = on(u, v); pts.push([q[0], q[1], q[2] + 0.012]) } if (pts.length > 1) p.tube(pts, 0.009, 4) }
+      for (let k = -7; k < 15; k++) { line(k / 14, (k + 7) / 14); line((k + 7) / 14, k / 14) }
+      p.ink('mustard'); p.tube(Array.from({ length: 25 }, (_, i) => { const q = on(i / 24, 1); return [q[0], q[1], q[2] + 0.02] as V3 }), 0.022, 5); p.ink('bone'); for (let i = 0; i < 9; i++) { const q = on((i + 0.5) / 9, 1); p.group(() => { p.move(q[0], q[1], q[2] + 0.05); p.rz(1.5); p.lathe([[0.03, -0.09], [0.06, -0.06], [0.06, 0.06], [0.03, 0.09]], 9) }) } }
     k.window(4.6, 1.3, 1.1, 1.4, { kind: 'round', frame: 'bone', bars: 'grid' }); k.wallLamp(0.45, 2.7, 0, 0.8, 5); k.wallLamp(6.05, 2.7, 0, 0.8, 5, { side: 1 })
     k.board(1.75, 3.32, 0.12, 'Nets mended', 0.5, { w: 3.3, frame: 'mustard', back: 'board', mat: 'cream' })
     // the long roof: tiles, and a gutter plank wide enough to run on
@@ -180,15 +187,19 @@ const nets: SetPiece = {
   gulls: [[-5.9, 4.46, 0.9], [-4.7, 4.46, 0.7], [-2.6, 4.46, 1.0], [-1.2, 4.46, 0.8], [0.8, 4.46, 0.9], [1.7, 4.46, 0.7]],
 }
 
+/** how far back the middle of the bandstand is: its front edge ends behind the lane she runs in */
+const BAND = -2.75
 const band: SetPiece = {
   draw(k) {
     const p = k.p
-    backWall(k, -6.4, 6.4, 1.3)
+    // it stands out over the water on a round bastion of its own, behind the lane: whoever runs past runs in front of it, and no post is ever between her and us
+    backWall(k, -6.4, -2.7, 1.3); backWall(k, 2.7, 6.4, 1.3)
     p.group(() => {
-      p.move(0, 0, -0.35)
-      p.ink('stone', PAT.ashlar, 'rose'); p.lathe([[3.05, 0], [3.0, 0.42]], 30); p.ink('bone'); p.lathe([[3.1, 0.42], [3.1, 0.54], [2.9, 0.56], [p.repaint ? 2.62 : 0, 0.56]], 30)
+      p.move(0, 0, BAND)
+      p.ink('stone', PAT.ashlar, 'rose'); p.lathe([[3.05, -2.4], [3.05, 0], [3.0, 0.42]], 30); p.ink('bone'); p.lathe([[3.1, 0.42], [3.1, 0.54], [2.9, 0.56], [p.repaint ? 2.62 : 0, 0.56]], 30)
       if (p.repaint) for (let z = -2.66; z < 2.6; z += 0.38) { const half = Math.sqrt(Math.max(0, 2.72 ** 2 - Math.max(z ** 2, (z + 0.38) ** 2))); if (half > 0.3) { p.ink('wood'); p.box(-half, 0.5, z, half, 0.565, z + 0.37) } } // a floor of boards, trodden by dancers
-      for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.39; p.ink('bone'); p.group(() => { p.move(Math.sin(a) * 2.6, 0.54, Math.cos(a) * 2.6); p.lathe([[0.15, 0], [0.09, 0.14], [0.075, 2.7], [0.15, 2.9]], 9) }) }
+      // like a music shell: the posts stand at the sides and behind, so everybody sees the players
+      for (const deg of [-68, 68, -112, 112, -156, 156]) { const a = (deg / 360) * TAU; p.ink('bone'); p.group(() => { p.move(Math.sin(a) * 2.6, 0.54, Math.cos(a) * 2.6); p.lathe([[0.15, 0], [0.09, 0.14], [0.075, 2.7], [0.15, 2.9]], 9) }) }
       // the roof is a drum
       p.ink('coral', p.repaint ? PAT.flat : PAT.zigzag, 'bone'); p.lathe([[2.85, 3.44], [2.85, 4.5]], 34)
       if (p.repaint) { // the zigzag lies on it, one bent stripe
@@ -198,14 +209,14 @@ const band: SetPiece = {
        p.ink('mustard'); p.lathe([[2.95, 3.36], [2.97, 3.52], [2.88, 3.56]], 34); p.lathe([[2.88, 4.44], [2.98, 4.48], [2.96, 4.62], [2.8, 4.66]], 34); p.ink('cloth'); p.lathe([[2.82, 4.64], [0, 4.6]], 30)
       p.ink('plum'); p.lathe([[0, 3.4], [2.9, 3.4]], 24)
     })
-    for (let i = 0; i < 5; i++) k.paper(-2 + i, 3.41, 1.35 - Math.abs(i - 2) * 0.32, 0.2, ['mustard', 'mint', 'coral', 'mint', 'mustard'][i]!, i % 2 ? 0 : 4.4, 0.34)
+    for (let i = 0; i < 5; i++) k.paper(-2 + i, 3.41, BAND + 1.7 - Math.abs(i - 2) * 0.32, 0.2, ['mustard', 'mint', 'coral', 'mint', 'mustard'][i]!, i % 2 ? 0 : 4.4, 0.34)
     for (const x of [-5.6, 5.6]) striped(k, x, 0, 6.4, -0.3, 'mustard', 'plum')
-    for (const q of [-1, 1]) k.garland(k.tie([q * 5.6, 6.2, -0.3]), k.eye([q * 2.6, 4.55, 1.065], [q * 0.88, 0, 0.48]), 0.3, 6)
-    k.pot(-3.4, -0.05, 1.2, 'bloom'); k.pot(3.4, -0.05, 1.2, 'mustard') // well behind the dancers: they throw their arms about
+    for (const q of [-1, 1]) k.garland(k.tie([q * 5.6, 6.2, -0.3]), k.eye([q * 2.6, 4.55, BAND + 1.415], [q * 0.88, 0, 0.48]), 0.3, 6)
+    k.pot(-3.3, 0, 0.95, 'bloom'); k.pot(3.3, 0, 0.95, 'mustard') // well behind the dancers: they throw their arms about
   },
-  ledges: [{ x0: -2.75, x1: 2.75, y: 4.64, bounce: 5.2 }, { x0: -3.05, x1: 3.05, y: 0.55 }],
-  people: [ // the band sits between the posts, so that no post stands in front of a face when we stop in the middle
-    some(who('broad', 'cap', 'moustache'), [-1.9, 0.56, -0.4], 'work', { holds: 'drum', face: 0.2, dark: 'idle' }), some(who('tall', 'curls'), [0, 0.56, -0.1], 'work', { holds: 'squeezebox', dark: 'idle' }), some(who('small', 'headscarf'), [1.9, 0.56, -0.4], 'work', { holds: 'fiddle', face: -0.2, dark: 'idle' }),
+  ledges: [{ x0: -2.75, x1: 2.75, y: 4.64, bounce: 5.2 }],
+  people: [
+    some(who('broad', 'cap', 'moustache'), [-1.4, 0.56, BAND + 1.35], 'work', { holds: 'drum', face: 0.2, dark: 'idle' }), some(who('tall', 'curls'), [0, 0.56, BAND + 1.75], 'work', { holds: 'squeezebox', dark: 'idle' }), some(who('small', 'headscarf'), [1.4, 0.56, BAND + 1.35], 'work', { holds: 'fiddle', face: -0.2, dark: 'idle' }),
     some(who('round', 'bun'), [-4.95, 0, 1.05], 'dance', { face: 0.7 }), some(who('tall', 'hat'), [-3.75, 0, 1.05], 'dance', { face: -0.7 }), some(who('child', 'curls'), [3.6, 0, 1.0], 'dance', { face: 0.2 }), some(who('small', 'braid', 'shawl'), [4.55, 0, 1.05], 'dance', { face: -0.4 }), some(who('old', 'bald', 'cane'), [5.75, 0, 0.8], 'cheer', { face: -0.6 }),
   ],
 }
@@ -213,49 +224,69 @@ const band: SetPiece = {
 const HI = 11.4
 /** the lift's hauling rope: how far from the middle each half hangs, and how deep */
 const ROPE = { x: 0.5, z: -0.03 }
+/** where along its street everything is: the keeper's hut, his lever, the middle of the lift, the town gate */
+const HUT = -0.95, LEVER = 1.3, MID = 3.3, GATE = 5.22
+/** how wide the gate's leaf is */
+const LEAF = 2.4
+/** The last lamp of the town that isn't alight: it hangs under the roof of the lift, right over where she stands (game/lift.ts lights it), on a chain, so it hangs close to her. The end of the chain, and how long it is. */
+export const LAST = { x: MID + 1.12, y: HI + 3.44, z: 0.9 }, CHAIN = 0.54
+/** The keeper stands behind his lever, so one sees his hands on it. Where he stands, and the knob: as high as his chest */
+export const KEEPER = { x: LEVER - 0.18, z: 0.3 }, KNOB = (): V3 => { const a = LEAN(); return [LEVER - Math.sin(a) * ROD, PIVOT + Math.cos(a) * ROD, LEVERS] }
+/** the lever's joint above the ground, how long it is, and how far in front of the wall it stands: next to the lane, not in it */
+const PIVOT = 0.16, ROD = 0.62, LEVERS = 0.52
+/** how far his lever leans, to the left when he has pulled it */
+const LEAN = (): number => -0.36 + 0.52 * works.lever
+/** What people move here: the lever, 0 to 1 pulled, and the gate, 0 shut to 1 open. It is only shut on the night the game begins. Nothing moves unless somebody or something moves it. */
+export const works = { lever: 0, gate: 1 }
 const lift: SetPiece = {
-  wall: 4.75,
+  wall: 4.4, shut: () => works.gate < 0.9, // until the leaf is out of the way
   draw(k) {
     const p = k.p
     backWall(k, -5.9, 5.9)
-    // the tower: four posts, crosses between them, a wheel on top
-    for (const [x, z] of [[-1.75, -0.1], [1.75, -0.1], [-1.75, 1.9], [1.75, 1.9]] as V2[]) { p.ink(z < 1 ? 'wood' : 'copper'); if (z > 1) { p.box(x - 0.09, 0, z - 0.09, x + 0.09, 0.9, z + 0.09); continue } p.box(x - 0.11, 0, z - 0.11, x + 0.11, HI + 4.2, z + 0.11) }
-    // every beam but the lowest goes through both posts and carries a lamp at each end
-    for (let y = 0.5; y < HI + 3; y += 2.9) { const out = y < 1 || y > HI + 2 ? 1.75 : 2.22; p.ink('wood'); p.box(-out, y, -0.2, out, y + 0.14, -0.06); p.tube([[-1.7, y + 0.1, -0.16], [1.7, y + 2.9, -0.16]], 0.045, 5); p.tube([[1.7, y + 0.1, -0.2], [-1.7, y + 2.9, -0.2]], 0.045, 5); if (out > 2) for (const q of [-1, 1]) k.lantern(q * 2.12, y - 0.22, -0.13, 0.6, 4.4, { from: y + 0.03 }) }
-    k.striped(-2.3, HI + 4.2, -0.9, 2.3, HI + 4.42, 1.1)
-    // the hauling rope runs round two wheels, behind the platform, which holds on to its right half
-    for (const y of [HI + 3.55, 0.75]) p.group(() => {
-      p.move(0, y, ROPE.z); p.ink('mustard'); p.group(() => { p.rx(Math.PI / 2); p.ring(ROPE.x, 0.07, 22, 6) }); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI; p.tube([[-Math.cos(a) * 0.48, -Math.sin(a) * 0.48, 0], [Math.cos(a) * 0.48, Math.sin(a) * 0.48, 0]], 0.03, 4) }
-      p.ink('iron'); p.box(-0.07, y > 2 ? 0 : -0.75, -0.16, 0.07, y > 2 ? 0.68 : 0, -0.05, { skip: '' }); p.tube([[0, 0, -0.14], [0, 0, 0.08]], 0.06, 7)
+    p.group(() => {
+      p.move(MID, 0, 0)
+      // the tower: two posts, crosses between them, a wheel on top. Nothing stands in front of the platform
+      p.ink('wood'); for (const x of [-1.75, 1.75]) p.box(x - 0.11, 0, -0.21, x + 0.11, HI + 4.2, 0.01)
+      // every beam but the lowest goes through both posts and carries a lamp at each end. Down where the keeper talks to her there's none on her side: the gate has one, and his words need the room
+      for (let y = 0.5; y < HI + 3; y += 2.9) { const out = y < 1 || y > HI + 2 ? 1.75 : 2.22, ends = out < 2 ? [] : y < 4 ? [-1] : [-1, 1]; p.ink('wood'); p.box(-out, y, -0.2, ends.length > 1 ? out : 1.75, y + 0.14, -0.06); p.tube([[-1.7, y + 0.1, -0.16], [1.7, y + 2.9, -0.16]], 0.045, 5); p.tube([[1.7, y + 0.1, -0.2], [-1.7, y + 2.9, -0.2]], 0.045, 5); for (const q of ends) k.lantern(q * 2.12, y - 0.22, -0.13, 0.6, 4.4, { from: y + 0.03 }) }
+      k.striped(-2.3, HI + 4.2, -0.9, 2.3, HI + 4.42, 1.3)
+      // the beam the last lamp hangs from
+      p.ink('iron'); for (let i = 0; i < 7; i++) p.group(() => { p.move(LAST.x - MID, LAST.y + (CHAIN * (i + 0.5)) / 7, LAST.z); if (i % 2) p.ry(Math.PI / 2); p.scale(0.66, 1, 1); p.ring(0.05, 0.011, 12, 5) })
+      p.ink('wood'); p.box(-1.86, LAST.y + CHAIN, LAST.z - 0.07, 1.86, HI + 4.14, LAST.z + 0.07); for (const x of [-1.75, 1.75]) p.box(x - 0.07, HI + 3.98, -0.1, x + 0.07, HI + 4.14, LAST.z + 0.05)
+      // the hauling rope runs round two wheels, behind the platform, which holds on to its right half
+      for (const y of [HI + 3.4, 0.75]) p.group(() => {
+        p.move(0, y, ROPE.z); p.ink('mustard'); p.group(() => { p.rx(Math.PI / 2); p.ring(ROPE.x, 0.07, 22, 6) }); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI; p.tube([[-Math.cos(a) * 0.48, -Math.sin(a) * 0.48, 0], [Math.cos(a) * 0.48, Math.sin(a) * 0.48, 0]], 0.03, 4) }
+        p.ink('iron'); p.box(-0.07, y > 2 ? 0 : -0.75, -0.16, 0.07, y > 2 ? 0.83 : 0, -0.05, { skip: '' }); p.tube([[0, 0, -0.14], [0, 0, 0.08]], 0.06, 7)
+      })
+      p.ink('iron'); for (const q of [-1, 1]) p.tube([[q * ROPE.x, 0.75, ROPE.z], [q * ROPE.x, HI + 3.4, ROPE.z]], 0.022, 4)
+      k.finial(0, HI + 4.42, 0.1, 1.2)
     })
-    p.ink('iron'); for (const q of [-1, 1]) p.tube([[q * ROPE.x, 0.75, ROPE.z], [q * ROPE.x, HI + 3.55, ROPE.z]], 0.022, 4)
-    k.finial(0, HI + 4.42, 0.1, 1.2)
     // the keeper's hut
-    p.ink('mint', PAT.plankV, 'bone'); p.box(2.5, 0, -0.4, 4.7, 2.5, 0.5); k.window(3.6, 1.0, 1.0, 0.95, { z: 0.51, kind: 'flat', bars: 'cross' }); p.ink('coral'); p.box(2.3, 2.5, -0.6, 4.9, 2.66, 0.9, { tx: 0.1 }); k.board(3.6, 3.2, 0.1, 'Up', 0.62, { w: 1.5, frame: 'mustard', back: 'board', mat: 'cream', legs: 0.44 })
-    // the foot of the lever
-    p.ink('iron'); p.box(2.08, 0, 0.78, 2.52, 0.07, 1.02); p.tube([[2.14, 0.05, 0.9], [2.3, 0.33, 0.9], [2.46, 0.05, 0.9]], 0.035, 5); p.group(() => { p.move(2.3, 0.33, 0.9); p.rx(Math.PI / 2); p.lathe([[0, -0.08], [0.07, -0.07], [0.07, 0.07], [0, 0.08]], 9) })
-    k.streetLamp(-4.6, 0, 0.4, { h: 3.2, side: 1, r: 5 }); k.crate(-3.4, 0.4, 0.7); k.barrel(-2.75, 0.3, 0.9)
-    // the town gate, shut for the feast: today everybody goes up by lift
-    for (const z of [-0.5, 3.35]) { p.ink('copper'); p.box(5.05, 0, z - 0.2, 5.5, 5.1, z + 0.2); k.finial(5.27, 5.1, z, 0.7) }
-    for (let n = 0; n < 6; n++) { const z = -0.3 + n * 0.575; p.ink(n % 2 ? 'coral' : 'mustard', PAT.plankV, 'bone'); p.box(5.18, 0, z, 5.38, 4.35 + 0.35 * Math.sin((n + 0.5) / 6 * Math.PI), z + 0.56) }
-    p.ink('iron'); for (const y of [0.9, 3.2]) p.box(5.12, y, -0.35, 5.18, y + 0.2, 3.2)
-    // the lamp over the gate hangs in an iron arch from post to post
-    p.ink('iron'); for (const [lift, r] of [[1.0, 0.045], [0.72, 0.026]] as const) p.tube(Array.from({ length: 15 }, (_, i) => { const t = i / 14; return [5.27, 4.95 + lift * Math.sin(Math.PI * t) ** 0.7, -0.5 + 3.85 * t] as V3 }), r, 5)
-    k.lantern(5.27, 5.42, 1.425, 0.7, 4.2, { from: 5.69 })
+    p.group(() => { p.move(HUT, 0, 0); p.ink('mint', PAT.plankV, 'bone'); p.box(-1.1, 0, -0.4, 1.1, 2.5, 0.5); k.window(0, 1.0, 1.0, 0.95, { z: 0.51, kind: 'flat', bars: 'cross' }); p.ink('coral'); p.box(-1.3, 2.5, -0.6, 1.3, 2.66, 0.9, { tx: 0.1 }); k.board(0, 3.2, 0.1, 'Up', 0.62, { w: 1.5, frame: 'mustard', back: 'board', mat: 'cream', legs: 0.44 }) })
+    // the iron stand of his lever, with the toothed arc it clicks into
+    p.ink('iron'); p.box(LEVER - 0.26, 0, LEVERS - 0.12, LEVER + 0.26, 0.07, LEVERS + 0.12); p.box(LEVER - 0.06, 0.07, LEVERS - 0.1, LEVER + 0.06, PIVOT + 0.06, LEVERS - 0.045); p.tube(arc(LEVER, PIVOT, 0.3, 0.75, Math.PI - 0.75, 12).map(([x, y]) => [x, y, LEVERS - 0.06] as V3), 0.024, 5)
+    k.streetLamp(-4.9, 0, 0.4, { h: 3.2, side: 1, r: 5 }); k.crate(-3.5, 0.4, 0.7); k.barrel(-2.85, 0.3, 0.9)
+    // the town gate, shut for the feast: today everybody goes up by lift. Its post stands at the wall, with a lamp on it, and its one leaf reaches as far as the edge of the quay
+    p.ink('copper'); p.box(GATE - 0.24, 0, -0.76, GATE + 0.24, 4.3, -0.34); p.box(GATE - 0.3, 4.3, -0.82, GATE + 0.3, 4.44, -0.28); k.lantern(GATE, 5.16, -0.55, 1.05, 4.6)
     gallows(k, -4.3, 0, SLIDE.to[1], 'mustard', 'plum')
   },
-  moves: [{ at: [2.3, 0.33, 0.9], draw(p) { p.ink('copper'); p.tube([[0, 0, 0], [0, 0.62, 0]], 0.04, 6); p.ink('redDark'); p.ball(0, 0.68, 0, 0.09, { seg: 9, rings: 7 }) }, move(g, t) { g.rotation.z = 0.4 + 0.25 * Math.sin(t * 0.9) } }],
+  moves: [
+    { at: [LEVER, PIVOT, LEVERS], draw(p) { p.ink('copper'); p.tube([[0, 0, 0], [0, ROD - 0.05, 0]], 0.032, 7); p.ink('redDark'); p.ball(0, ROD, 0, 0.075, { seg: 10, rings: 7 }) }, move(g) { g.rotation.z = LEAN() } },
+    // one great leaf with its hinges at the wall. Shut it stands a little aslant, so one sees boards, straps and the ring, and not an edge that looks like a post
+    { at: [GATE, 0, -0.32], draw(p) { p.group(() => { p.ry(-Math.PI / 2); greatDoor({ p, r: rng(7) } as unknown as Kit, LEAF / 2, LEAF, 3.3, -1) }) }, move(g) { g.rotation.y = 0.3 + 1.24 * works.gate } },
+  ],
   lift: {
-    x0: -1.6, x1: 1.6, lo: 0.16, hi: HI, z: 0.9,
+    x0: MID - 1.6, x1: MID + 1.6, lo: 0.16, hi: HI, z: 0.9,
     draw(p) {
       p.ink('wood', PAT.plankH, 'mustard'); p.box(-1.6, -0.16, -0.85, 1.6, 0, 0.95); p.ink('copper'); p.box(-1.66, -0.24, -0.9, 1.66, -0.13, 1.0)
-      for (const q of [-1, 1]) { p.tube([[q * 1.52, 0, -0.8], [q * 1.52, 2.5, -0.8], [0, 3.6, -0.8]], 0.045, 6); p.tube([[q * 1.52, 0, 0.9], [q * 1.52, 0.55, 0.9]], 0.04, 5) }
-      // the grip that holds on to the hauling rope
+      for (const q of [-1, 1]) p.tube([[q * 1.52, 0, -0.8], [q * 1.52, 2.2, -0.8], [0, 3.1, -0.8]], 0.045, 6)
+      // a hand rail along the back, and the grip that holds on to the hauling rope
+      p.ink('copper'); p.tube([[-1.52, 0.95, -0.8], [1.52, 0.95, -0.8]], 0.034, 6); for (const x of [-0.76, 0, 0.76]) p.tube([[x, 0, -0.8], [x, 0.95, -0.8]], 0.026, 5)
       const x = ROPE.x, z = ROPE.z - 0.9
-      p.ink('iron'); p.tube([[0, 3.56, -0.8], [x, 3.56, -0.82], [x, 3.56, z]], 0.035, 5); p.group(() => { p.move(x, 3.56, z); p.lathe([[0.045, -0.16], [0.06, -0.14], [0.06, 0.14], [0.045, 0.16]], 8) })
+      p.ink('iron'); p.tube([[0, 3.06, -0.8], [x, 3.06, -0.82], [x, 3.06, z]], 0.035, 5); p.group(() => { p.move(x, 3.06, z); p.lathe([[0.045, -0.16], [0.06, -0.14], [0.06, 0.14], [0.045, 0.16]], 8) })
     },
   },
-  people: [some(who('old', 'cap', 'glasses'), [2.85, 0, 0.95], 'beckon', { face: -0.4 }), some(who('tall', 'headscarf', 'bag'), [-5.25, 0, 0.9], 'wave', { face: 0.4 }), some(who('child', 'bun'), [-2.2, 0, 0.95], 'point', { face: 0.3 })],
+  people: [some(who('old', 'cap', 'glasses'), [KEEPER.x, 0, KEEPER.z], 'beckon', { face: -0.4 }), some(who('tall', 'headscarf', 'bag'), [-5.45, 0, 0.9], 'wave', { face: 0.4 }), some(who('child', 'bun'), [-2.35, 0, 0.95], 'point', { face: 0.3 })],
 }
 
 export const pier: Record<string, SetPiece> = { 'pier-1': landing, 'pier-2': market, 'pier-3': nets, 'pier-4': band, 'pier-5': lift }

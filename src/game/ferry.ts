@@ -30,7 +30,7 @@ let boat: Ferry | null = null, stop: (() => void) | null = null
 export function harbor(g: Game): void {
   stop?.(); boat?.gone()
   const ferry = (boat = new Ferry(g.world)), off = g.each(dt => ferry.update(dt))
-  const unspot = g.spot({ id: 'ferry', near: () => ferry.aboard(), at: () => ferry.sign(), label: 'Sail', go: () => void sail(g) })
+  const unspot = g.spot({ id: 'ferry', near: () => ferry.aboard(), at: () => ferry.sign(), label: 'Take the ferry', go: () => void sail(g) })
   // the way to the chart from anywhere, in the corner
   corner ??= mapKey()
   corner.onclick = () => { if (free(g)) void sail(g) }
@@ -60,12 +60,12 @@ async function sail(g: Game): Promise<void> {
   const here = g.world.island.id as IslandId
   g.scene = true; g.push = {}
   const to = await (g.world.paint ? pickOnTable(g, here, id => streets(g, id)) : pick(g, here))
-  if (to) await g.expect(to.id, to.house ?? undefined)
+  if (to) { await g.expect(to.id, to.house ?? undefined); g.guide.stop() } // (whoever called us stays where they are)
   // onto the boat at the landing, or straight to a door further up
   if (to?.house) g.sail(to.id, to.house)
   else if (to) { g.sail(to.id); const w = g.world; w.put(w.lot(0).s0 - 3.2); w.body.face = 1 }
   g.push = null; g.scene = false
-  to?.away()
+  to?.away(); g.doorstep.again()
 }
 
 /** The chart as it was before there was a table, for computers that can't draw painted things. Resolves with the island you sailed to, once the boat has got there, or null when you stay. */
@@ -88,7 +88,7 @@ function pick(g: Game, here: IslandId): Promise<Trip | null> {
   }
   svg.append(ship)
   const hint = document.createElement('div'); hint.className = 'chart-keys'
-  hint.innerHTML = '<span class="cap">←</span><span class="cap">→</span> island <span class="cap">↑</span><span class="cap">↓</span> street <span class="cap">Enter</span> go <span class="cap">Esc</span> stay'
+  hint.innerHTML = '<span class="cap">←</span><span class="cap">→</span> island <span class="cap">↑</span><span class="cap">↓</span> street <span class="cap">Enter</span> go <span class="cap">P</span> postcard <span class="cap">Esc</span> stay'
   const title = document.createElement('h2'); title.textContent = 'Where to?'
   const list = document.createElement('div'); list.className = 'chart-streets'; list.addEventListener('mousedown', e => e.preventDefault())
   box.append(title, svg, list, hint); document.body.append(box)
@@ -130,6 +130,7 @@ function pick(g: Game, here: IslandId): Promise<Trip | null> {
     if (by) { e.preventDefault(); sound.play('uiMove'); turn(at + by) }
     else if (up) { e.preventDefault(); const n = rows().length; row = (row + up + n) % n; sound.play('uiMove'); show() }
     else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); void go() }
+    else if (e.code === 'KeyP') { e.preventDefault(); away(); done(null); void g.postcards.ask() }
     else if (e.code === 'Escape' || e.code === 'KeyM') { sound.play('uiBack'); away(); done(null) }
   }
   addEventListener('keydown', key, true)

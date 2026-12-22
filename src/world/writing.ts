@@ -13,11 +13,13 @@ import { type Letter, spell } from './spell'
 import type { World } from './world'
 
 /** A piece of the program. row: its line from 1. at: how many letters it stands from the left edge of the program. ink: its colour, 0xrrggbb. on: it stands on a pale strip. dim: 1 = as always, less = paler, 2 = it glows */
-export interface Run { row: number; at: number; text: string; ink: number; on: boolean; dim: number }
+export interface Run { row: number; at: number; text: string; ink: number; on: boolean; dim: number; /** smaller than the code: the number of a line */ size?: number }
 /** A strip let into the plank of a line, from here to there, in letters. */
 export interface Strip { row: number; from: number; to: number }
+/** The line where one types, in front of this letter. There is only this one: with a second one in the next gap nobody would know where the letters go. */
+export interface Typing { row: number; at: number; ink: number }
 /** other: the game has put another program here, nobody has typed it. */
-export interface Written { runs: Run[]; strips: Strip[]; dials: Dial[]; other: boolean }
+export interface Written { runs: Run[]; strips: Strip[]; dials: Dial[]; typing: Typing[]; other: boolean }
 /** Where a letter is on the board, in its own metres: the left edge of column c, the middle of line n. letter: how wide one is, size: how big the font is */
 export interface Lines { x(c: number): number; y(n: number): number; letter: number; size: number }
 /** Something let into the board: where it begins, and how to take it out for good. */
@@ -29,29 +31,41 @@ const OUT = 0.035, APART = 0.16
 const FOOT = 0.34
 /** the light that brings another program: how many metres it runs in a second, how much later it is a metre further down, and how wide it is */
 const RUNS = 13, LATER = 0.45, LIGHT = 1.4
+/** the line where one types: so many seconds it's there, and so many it's gone */
+const THERE = 0.62, GONE = 0.42
 
 export class Writing {
   readonly group = new Group()
   private letters: Mesh
+  /** the line where one types, and for how long it has stood still */
+  private here: Mesh; private lined = ''; private since = 0
   private was: string | null = null; private had = ''; private slots = ''
   private list: Letter[] = []; private strips: Inlay[] = []; private rollers: (Inlay & { roller: Roller })[] = []
   /** what stood here before, and how far the light has come and has to go */
   private old: Letter[] = []; private gone: Inlay[] = []; private edge = 0; private end = 0
 
   constructor(private w: World, private lines: Lines) {
-    this.letters = new Mesh(new BufferGeometry(), writingPaint(w.ink)); this.letters.frustumCulled = false; this.letters.renderOrder = 5; this.group.add(this.letters)
+    const paint = (order: number): Mesh => { const m = new Mesh(new BufferGeometry(), writingPaint(w.ink)); m.frustumCulled = false; m.renderOrder = order; this.group.add(m); return m }
+    this.letters = paint(5); this.here = paint(6)
   }
 
   paint(o: Written): void {
     const now = JSON.stringify(o.runs), list = now === this.was ? this.list : this.spelled(o.runs)
     if (o.other && this.was !== null && differs(this.list, list)) this.turnTo(list)
-    this.inlay(o.strips); this.turn(o.dials)
+    this.inlay(o.strips); this.turn(o.dials); this.line(o.typing)
     if (now !== this.was) { this.was = now; this.list = list }
     this.draw()
   }
   private spelled(runs: readonly Run[]): Letter[] {
     const { x, y, letter, size } = this.lines
-    return runs.flatMap(r => [...r.text].map((ch, i): Letter => ({ ch, x: x(r.at + i), wide: letter, y: y(r.row) - FOOT * size, z: r.on ? OUT + 0.004 : 0.004, size, ink: r.ink, dim: r.dim })))
+    return runs.flatMap(r => { const k = r.size ?? 1; return [...r.text].map((ch, i): Letter => ({ ch, x: x(r.at) + i * letter * k, wide: letter * k, y: y(r.row) - FOOT * size, z: r.on ? OUT + 0.004 : 0.004, size: size * k, ink: r.ink, dim: r.dim })) })
+  }
+
+  /** Painted with the same brush as the letters, and it stands still while somebody types. */
+  private line(list: readonly Typing[]): void {
+    const now = JSON.stringify(list); if (now === this.lined) return; this.lined = now; this.since = 0
+    const { x, y, letter, size } = this.lines, m = this.here
+    m.geometry.dispose(); m.geometry = spell(this.w.ink, list.map((t): Letter => ({ ch: '|', x: x(t.at - 0.5), wide: letter, y: y(t.row) - FOOT * size, z: OUT + 0.006, size, ink: t.ink, dim: 1 }))); m.visible = list.length > 0
   }
 
   // ---- another program
@@ -73,6 +87,7 @@ export class Writing {
   step(dt: number): void {
     if (this.edge < this.end) { this.edge += dt * RUNS; if (this.edge >= this.end) this.old = []; this.draw() }
     for (const r of this.rollers) r.roller.step(dt)
+    const comes = this.edge < this.end; this.since += dt; this.here.visible = !comes && this.since % (THERE + GONE) < THERE
   }
 
   // ---- what is let into the planks

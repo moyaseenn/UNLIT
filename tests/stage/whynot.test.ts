@@ -26,8 +26,14 @@ const cases: [string, Line, RegExp][] = [
   ['12', line('print(page + "1")', '121', { page: "'12'" }), /what is in `page`/],
   ['banana', line('print(cat)', 'Pickles', { cat: "'Pickles'" }), /^$/],
   ['hook', line('hook = 1 - 3', '-2', { hook: '8' }, '8'), /is the name/],
+  ['9', line('lunch = lunch + 9', '7', { lunch: '-2' }, '-2'), /^The whole sum is `-2 \+ 9`, because `lunch` is `-2`\.$/],
+  ['4', line('hook = 4 * 2', '8'), /^The whole sum is `4 \* 2`\.$/],
+  ['1', line('print(page + "1")', '121', { page: "'12'" }), /both together, `"12"` and `"1"`/],
   ['pet', line('print(pet == "cat")', 'False', { pet: "'Cat'" }), /one part of the question/],
   ['bugs', line('print(len(bugs))', '3', { bugs: "['ANT', 'BEE', 'FLY']" }), /only a name in this line/],
+  ['2', line('print(len(bugs))', '3', { bugs: "['ANT', 'BEE', 'FLY']" }), /^There are 3\. The last one is number 2/],
+  ['0', line('print(len(bugs))', '1', { bugs: "['ANT']" }), /^There is 1\./],
+  ['FLY', line('print(len(bugs))', '3', { bugs: "['ANT', 'BEE', 'FLY']" }), /only says how many/],
   ["['ANT', 'BEE', 'FLY']", line('print(len(bugs))', '3', { bugs: "['ANT', 'BEE', 'FLY']" }), /what is in `bugs`/],
 ]
 test.each(cases)('%s, for %o', (typed, l, says) => { const said = whyNot(typed, l) ?? ''; expect(said).toMatch(says); expect(said.split(' ').length).toBeLessThanOrEqual(16) })

@@ -121,8 +121,11 @@ export type Opener =
       /** ≤16 words, why it is that line */
       why: string
     }
-  /** Night 3 hangs its lanterns over empty bulbs. You say what the board should show. */
-  | { kind: 'set'; /** ≤10 words */ ask: string; /** how one gets there on the third night, with its numbers. Said to whoever was wrong twice */ how?: string }
+  /**
+   * Night 3 hangs its lanterns over empty bulbs. You say what the board should show, before anybody writes a program for it.
+   * `hint` says for each line where it comes from, the first time it isn't right, and never the answer. `why` says it with tonight's numbers when it came out wrong twice. ≤14 words each.
+   */
+  | { kind: 'set'; /** ≤10 words */ ask: string; hint?: string[]; why?: string[] }
   /** Straight to the wire. Only for the very first floor of the game. */
   | { kind: 'none' }
 
@@ -237,6 +240,8 @@ export interface Ride {
   hooks: string[]
   /** where they hang when the program is done, one for every night of the job */
   ends: Record<string, number>[]
+  /** a cut through the harbor hangs under the sign and shows all of it (world/harbor.ts): what every name is worth when the program is done, one for every night */
+  cut?: { crates: number; pile: number; hook: number }[]
 }
 
 /** Chase: what every word your program says makes the thing do that you stand on. */
@@ -276,6 +281,8 @@ export interface Place {
   pays?: { code: string; says: string }
   /** the piece this house gives to the machine of its street: a few lines the player has understood here */
   part?: { code: string; /** ≤14 words */ says: string }
+  /** one short word that a boat far out on the water blinks back in Morse once the last program is right (world/fleet.ts). The owner reads it out in `lit` */
+  far?: string
   /** N.'s own way of lighting the beacon, shown next to yours once it's lit. `line` is where it differs */
   another?: { code: string; line: number; /** ≤16 words */ says: string }
   moment?: Moment

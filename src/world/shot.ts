@@ -27,6 +27,10 @@ export interface Frame {
   x1: number
   /** their feet stand this high on the screen */
   floor: number
+  /** both ends of the words over the door, in the building's own metres: neither the sign nor the edge of the picture may cut one of them */
+  names?: readonly (readonly [V3, V3])[]
+  /** where the other one of us stands beside them, along the front in the building's own metres */
+  third?: number
   /** the face of the sign */
   text: Box
 }
@@ -61,6 +65,18 @@ export function spots(climb: Climb, flip: number): Spots {
   return { owner: [s.owner, y, up ? 0.72 : 0.95], you: [s.you, y, up ? 0.9 : 1.6] }
 }
 
+/** from the middle of her body to where her lantern hangs */
+const HANGS = 0.97
+/**
+ * Where her lantern belongs while the whole answer is looked at, so it covers no face and no letter. In front of her, lifted up to the letters.
+ * Over her shoulder when the owner stands between her and them. And straight up when the letters begin right in front of her and the owner stands behind her.
+ */
+export function held(climb: Climb, flip: number): 'front' | 'back' | 'up' {
+  const { owner, you } = spots(climb, flip), b = boardOf(climb, flip), way = (b.x0 + b.x1) / 2 < you[0] ? -1 : 1, him = (owner[0] - you[0]) * way
+  if (him > 0) return him < 2.3 ? 'back' : 'front'
+  return (way < 0 ? you[0] - b.x1 : b.x0 - you[0]) > HANGS + 0.2 ? 'front' : 'up'
+}
+
 /** An eye that looks level: where things land on the screen, and the other way round. */
 export class Lens {
   readonly f: number
@@ -92,12 +108,22 @@ function eyeFor(p: V3, x: number, y: number, s: number, turn: number, w: number,
 
 /** The two of them and the lantern fill the part of the picture that the sign leaves. */
 export function close(climb: Climb, flip: number, f: Frame): Lens {
+  if (last?.f !== f || last.climb !== climb || last.flip !== flip) last = { f, climb, flip, lens: closest(climb, flip, f) } // (the same picture is asked for sixty times a second)
+  return last.lens
+}
+let last: { f: Frame; climb: Climb; flip: number; lens: Lens } | null = null
+function closest(climb: Climb, flip: number, f: Frame): Lens {
   const { owner, you } = spots(climb, flip), turn = TURN.close
   // from his back to the far side of her lantern, as wide as it looks from here
   const wide = (you[0] - owner[0]) * Math.cos(turn) - (you[2] - owner[2]) * Math.sin(turn) + BACK + LANTERN + 0.1
-  const s = Math.min(f.h * TALL.close, (f.x1 - f.x0) / wide), spare = f.x1 - f.x0 - wide * s
-  // what is left over stays mostly behind them, so she and the sign belong together
-  return eyeFor(you, f.x1 - spare * 0.42 - LANTERN * Math.cos(turn) * s, f.floor, s, turn, f.w, f.h)
+  const s = Math.min(f.h * TALL.close, (f.x1 - f.x0) / wide), names = f.names ?? []
+  // what is left over stays mostly behind them, so she and the sign belong together. Where a name wouldn't be in the picture from its first letter to its last they move a little to the side, and only then a little further away.
+  // A name that's too long for all of that keeps its end: people see from its beginning that it goes on
+  const at = (size: number, part: number): Lens => eyeFor(you, f.x1 - (f.x1 - f.x0 - wide * size) * part - LANTERN * Math.cos(turn) * size, f.floor, size, turn, f.w, f.h)
+  for (const all of [true, false]) for (let size = s; size > s * 0.84; size *= 0.98) for (const part of [0.42, 0.5, 0.34, 0.6, 0.25, 0.7, 0.15, 0.82, 0.95]) {
+    const lens = at(size, part); if (names.every(([a, b]) => lens.see(b).x <= f.x1 && (!all || lens.see(a).x >= f.x0))) return lens
+  }
+  return at(s, 0.42)
 }
 
 /** The whole answer, and the two of them beside it, with the same air on both sides. */
@@ -106,6 +132,7 @@ export function house(climb: Climb, flip: number, f: Frame): Lens {
   // what has to be in it: the letters with the posts they hang between, both of them, and on the ground floor the whole front
   const all: V3[] = [[b.x0 - RACK, y, 1.2], [b.x1 + RACK, y, 1.2], [you[0] - 0.4, y, you[2]], [you[0] + LANTERN, y, you[2]]]
   all.push([owner[0] - BACK, y, owner[2]])
+  if (f.third !== undefined) all.push([f.third - 0.45, y, you[2]], [f.third + 0.45, y, you[2]])
   if (!climb) all.push([-5.3, y, 0.3], [5.3, y, 0.3])
   let s = f.h * TALL.house, x = f.w / 2, lens = eyeFor([0, y, 1], x, f.h * 0.8, s, TURN.house, f.w, f.h)
   for (let i = 0; i < 5; i++) { // what stands closer looks wider, so it's tried and put right a few times

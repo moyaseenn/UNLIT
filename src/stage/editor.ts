@@ -14,7 +14,8 @@ import { Decoration, type DecorationSet, drawSelection, EditorView, keymap, tool
 import { tags as t } from '@lezer/highlight'
 import type { Lang } from '../engine/types'
 import { chalk, setLight } from './chalk'
-import { FACE, LETTER } from './plan'
+import { edgeOf } from './edge'
+import { FACE, LETTER, NUMBERS } from './plan'
 import { typed } from './typed'
 
 export interface Span {
@@ -46,6 +47,17 @@ function newLine(view: EditorView, lang: Lang | undefined): boolean {
   // The rest of the line goes along, without the spaces that stood between the two.
   const gap = before.trim() ? /^ */.exec(after)![0].length : 0
   view.dispatch({ changes: { from, to: to + gap, insert: closes ? `${under}\n${edge}` : under }, selection: { anchor: from + under.length }, scrollIntoView: true, userEvent: 'input' })
+  return true
+}
+
+/** `:` ends an `else` or an `elif`: it goes back to where its `if` starts (edge.ts). */
+function joins(view: EditorView, from: number, to: number, text: string, lang: Lang | undefined): boolean {
+  if (text !== ':' || (lang ?? 'python') !== 'python' || view.state.field(holesField)) return false
+  const { doc } = view.state, line = doc.lineAt(from), before = line.text.slice(0, from - line.from)
+  if (to > line.to || line.text.slice(to - line.from).trim()) return false
+  const at = edgeOf(Array.from({ length: line.number - 1 }, (_, i) => doc.line(i + 1).text), before), was = before.search(/\S/)
+  if (at === null) return false
+  view.dispatch({ changes: [{ from: line.from, to: line.from + was, insert: ' '.repeat(at) }, { from, to, insert: ':' }], selection: { anchor: from - was + at + 1 }, scrollIntoView: true, userEvent: 'input.type' })
   return true
 }
 
@@ -146,6 +158,10 @@ class Room extends WidgetType {
   override eq(other: Room): boolean {
     return other.wide === this.wide && other.end === this.end
   }
+  /** a click on the bare wood of a gap is a click into that gap (left alone, the editor doesn't hear it) */
+  override ignoreEvent(): boolean {
+    return false
+  }
   toDOM(): HTMLElement {
     const el = document.createElement('span')
     el.className = 'c-room'
@@ -158,11 +174,13 @@ class Room extends WidgetType {
 const room = (h: Open): number => Math.max(0, h.wide - (h.to - h.from))
 /** how much of the strip is before the word and behind it. A word on a dial lies in the middle, one that is typed begins on the left */
 const before = (h: Open): number => SIDE + (h.dial ? room(h) / 2 : 0), after = (h: Open): number => SIDE + room(h) / (h.dial ? 2 : 1)
+/** a letter that stands right beside a strip keeps a little away from its edge. (A bracket or a quote is thin and has that air already.) */
+const air = (s: EditorState, at: number): number => (/\w/.test(s.sliceDoc(Math.max(0, at), at + 1)) ? 0.4 : 0)
 const holeMarks = EditorView.decorations.compute([holesField, 'doc'], state =>
   Decoration.set(
     (state.field(holesField) ?? []).flatMap(h => [
-      Decoration.widget({ widget: new Room(before(h), false), side: -1 }).range(h.from),
-      Decoration.widget({ widget: new Room(after(h), true), side: 1 }).range(h.to),
+      Decoration.widget({ widget: new Room(air(state, h.from - 1) + before(h), false), side: -1 }).range(h.from),
+      Decoration.widget({ widget: new Room(after(h) + air(state, h.to), true), side: 1 }).range(h.to),
     ]),
     true,
   ),
@@ -228,6 +246,8 @@ export class Editor {
             shift: view => performance.now() < this.deaf || !view.state.doc.length || newLine(view, this.opts.lang),
           },
           { key: 'Tab', run: view => (view.state.field(holesField) ? this.nextHole(1) || true : indentMore(view)), shift: view => (view.state.field(holesField) ? this.nextHole(-1) || true : indentLess(view)) },
+          { key: 'ArrowDown', run: () => this.lineHole(1) },
+          { key: 'ArrowUp', run: () => this.lineHole(-1) },
           {
             key: 'Escape',
             run: () => {
@@ -238,6 +258,7 @@ export class Editor {
         ]),
       ),
       keymap.of([...(opts.closing ? closeBracketsKeymap : []), ...defaultKeymap, ...historyKeymap]),
+      EditorView.inputHandler.of((view, from, to, text) => joins(view, from, to, text, this.opts.lang)),
       EditorView.scrollHandler.of((view, range) => { if (this.page.rows) this.turn(view.state.doc.lineAt(range.head).number); return !!this.page.rows }),
       EditorView.updateListener.of(u => {
         if (u.selectionSet && !u.docChanged) this.opts.onMove?.()
@@ -281,6 +302,7 @@ export class Editor {
     this.swapped = true
     this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: code }, annotations: fromGame.of(true), effects: setHoles.of(null) })
     this.holes(holes)
+    this.unlit = new Map()
     this.mark([])
   }
 
@@ -306,24 +328,24 @@ export class Editor {
     let most = 1
     for (let n = 1; n <= doc.lines; n++) {
       const l = doc.line(n)
-      most = Math.max(most, holes.filter(h => h.from >= l.from && h.to <= l.to).reduce((all, h) => all + 2 * SIDE + room(h), l.length))
+      most = Math.max(most, holes.filter(h => h.from >= l.from && h.to <= l.to).reduce((all, h) => all + 2 * SIDE + room(h) + air(this.view.state, h.from - 1) + air(this.view.state, h.to), l.length))
     }
     return most
   }
 
-  /** The gaps in a line: from which to which column, and how many letters of empty strip are before and behind the word. */
-  gaps(line: number): { c0: number; c1: number; before: number; after: number; dial?: Hole['dial'] }[] {
-    const l = this.view.state.doc.line(line)
-    return (this.view.state.field(holesField) ?? []).filter(h => h.from >= l.from && h.to <= l.to).map(h => ({ c0: h.from - l.from, c1: h.to - l.from, before: before(h), after: after(h), dial: h.dial }))
+  /** The gaps in a line: from which to which column, how many letters of empty strip are before and behind the word, and how much bare wood to its left and right belongs to it. */
+  gaps(line: number): { c0: number; c1: number; before: number; after: number; left: number; right: number; dial?: Hole['dial'] }[] {
+    const { state } = this.view, l = state.doc.line(line)
+    return (this.view.state.field(holesField) ?? []).filter(h => h.from >= l.from && h.to <= l.to).map(h => ({ c0: h.from - l.from, c1: h.to - l.from, before: before(h), after: after(h), left: h.from > l.from ? air(state, h.from - 1) : 0, right: air(state, h.to), dial: h.dial }))
   }
   /** How wide a piece of a line is, in letters, with the room on the strips. */
   span(line: number, c0: number, c1: number): number {
-    return this.gaps(line).reduce((all, g) => all + (g.c0 >= c0 && g.c0 < c1 ? g.before : 0) + (g.c1 > c0 && g.c1 <= c1 ? g.after : 0), c1 - c0)
+    return this.gaps(line).reduce((all, g) => all + (g.c0 >= c0 && g.c0 < c1 ? g.left + g.before : 0) + (g.c1 > c0 && g.c1 <= c1 ? g.after + g.right : 0), c1 - c0)
   }
 
   /** How wide a letter is on the page, in dots, and how many of them fit on the board. */
   get letter(): number { return parseFloat(getComputedStyle(this.view.contentDOM).fontSize) * LETTER }
-  get most(): number { return this.view.scrollDOM.clientWidth / this.letter - (FACE.left + FACE.right * 0.5) / LETTER }
+  get most(): number { return this.view.scrollDOM.clientWidth / this.letter - (FACE.left + (this.page.rows ? NUMBERS.wide : 0) + FACE.right * 0.2) / LETTER }
 
   /** Is there a gap with nothing in it? */
   get gap(): boolean {
@@ -359,6 +381,16 @@ export class Editor {
     return true
   }
 
+  /** An arrow down goes to the gap under this one, up to the one over it. Where no other line has one it's the next one in the same line, so an arrow always goes somewhere as long as there's another gap. */
+  private lineHole(way: 1 | -1): boolean {
+    const { doc, selection } = this.view.state, holes = this.view.state.field(holesField), at = selection.main.head, here = doc.lineAt(at)
+    if (!holes) return false
+    const far = (h: Open): number => { const l = doc.lineAt(h.from); return Math.abs(l.number - here.number) * 1000 + Math.abs(h.from - l.from - (at - here.from)) }
+    const next = holes.filter(h => (doc.lineAt(h.from).number - here.number) * way > 0).sort((a, b) => far(a) - far(b))[0] ?? holes[holes.findIndex(h => at >= h.from && at <= h.to) + way]
+    if (next) this.view.dispatch({ selection: EditorSelection.cursor(next.to) })
+    return true
+  }
+
   setup(opts: Partial<EditorOptions>): void {
     this.opts = { ...this.opts, ...opts }
     const effects = []
@@ -388,12 +420,34 @@ export class Editor {
     this.view.dispatch({ selection: { anchor: at } })
   }
 
+  /** The line where one types goes to this word: behind the last letter of its gap, or right behind the word. In a program with gaps and none in that line it stays where it is. */
+  goTo(line: number, span?: readonly [number, number]): void {
+    const { state } = this.view, l = state.doc.line(Math.min(line, state.doc.lines)), from = span ? Math.min(l.to, l.from + span[0] - 1) : l.from, to = span ? Math.min(l.to, l.from + span[1] - 1) : l.to, all = state.field(holesField)
+    const far = (h: { from: number; to: number }): number => Math.max(h.from - to, from - h.to, 0), gap = all?.filter(h => h.from >= l.from && h.to <= l.to).sort((a, b) => far(a) - far(b))[0]
+    if (gap || !all) this.view.dispatch({ selection: EditorSelection.cursor(gap ? gap.to : to) })
+  }
+  /** The letters have another size or another place on the page now, so the chalk under them moves along. */
+  moved(): void { this.view.plugin(chalk)?.later() }
+  /** On the sign the letters from here on stand so many letters further to the right, because the line where one types is in front of them. The chalk under them goes along. */
+  makesRoom(at: { line: number; col: number } | null, letters: number): void {
+    const c = this.view.plugin(chalk), now = at && { ...at, letters }; if (!c || (c.open?.line === now?.line && c.open?.col === now?.col)) return
+    c.open = now; c.later()
+  }
+
+  private marked: Mark[] = []
+  private unlit: ReadonlyMap<number, number> = new Map()
+  /** The lines nobody has walked, and how dark each of them is, from 1 to 3 (untaken.ts). They stay like that whatever else gets marked, until another program hangs here. */
+  get dim(): ReadonlyMap<number, number> { return this.unlit }
+  set dim(lines: ReadonlyMap<number, number>) { this.unlit = lines; this.mark(this.marked) }
+
   /** Underline parts of the text: where a moth sits, which line is running. */
   mark(list: Mark[]): void {
+    const own = new Set(list.flatMap(m => (m.c0 === undefined ? [m.line] : []))), all: Mark[] = [...[...this.unlit].flatMap(([line, how]) => (own.has(line) ? [] : [{ line, class: how < 3 ? `l-dim d${how}` : 'l-dim' }])), ...list]
+    this.marked = list
     const doc = this.view.state.doc
     const ranges: Range<Decoration>[] = []
     const light = new Map<number, string>()
-    for (const m of list) {
+    for (const m of all) {
       if (m.line < 1 || m.line > doc.lines) continue
       const line = doc.line(m.line)
       if (m.c0 === undefined) {

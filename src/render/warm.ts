@@ -121,7 +121,7 @@ export class Warm {
   /** One bite of the rest, with every picture. busy: somebody is running about, so it takes its time. */
   tick(busy: boolean): void {
     this.open = true; if (!this.left) return
-    this.turn++; const now = this.asked.find(t => this.built(t)); // (whether one is ready is only looked up, that doesn't wait for anything)
+    this.turn++; const one = this.asked[this.turn % Math.max(1, this.asked.length)], now = one && this.built(one) ? one : null // (it's asked about one in every picture: looking up whether it's ready waits for nothing, but it isn't free either)
     if (now && (!busy || this.turn % 3 === 0)) { this.draw(now); return }
     if (this.asked.length < 4) this.ask(this.held.size ? 3 : 1)
   }

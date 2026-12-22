@@ -156,7 +156,7 @@ export const place: Place = {
         { code: 'def on_dial(hour):\n    return hour % 13\n\ndef strikes(hours):\n    rings = []\n    for hour in hours:\n        rings.append(on_dial(hour))\n    return rings', slip: 'gets noon right by bending the number, and spoils the afternoon' },
       ],
     },
-    ask: 'The harbour clock. The whole town eats supper when it rings.',
+    ask: 'The harbor clock. The whole town eats supper when it rings.',
     job: '`strikes(hours)` should return a list: how often the bell rings at each `hour`. At 9, nine times. At 15, three times. At 0 and at 12, twelve times. Two things are wrong. Mend both.',
     given: { hours: 'hours of the day, 0 to 23' },
     done: 'All twelve at midnight. I was small, the last time.',

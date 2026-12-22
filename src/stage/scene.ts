@@ -4,11 +4,11 @@
  * hang a night's lanterns). The small games in openers/ and the writing in
  * floor.ts all work through this.
  */
-import type { Broken, BuildPlan, Night, Ran, Test, Turn } from '../content/build'
+import type { Broken, BuildPlan, Night, Run, Test, Turn } from '../content/build'
 import { before } from '../content/python'
 import type { Explanation } from '../engine/explain'
 import type { Check, DemoReport, Engine, Json, Lang, RunReport, TraceEvent, Val } from '../engine/types'
-import { places, shapeOf, type Shape } from '../world/shape'
+import { places, ROW, shapeOf, type Shape } from '../world/shape'
 import { Album } from './album'
 import { plain } from './alike'
 import type { Board } from './board'
@@ -58,11 +58,11 @@ export interface Host {
   /** true the first time in this player's life, for what only has to be said once */
   once?(what: string): boolean
   /** a building site: the program is about to run, so what stands there comes to rest first. What it prints goes there line by line (`board.heard`) */
-  begin?(fast: boolean, lines: string[]): Promise<void>
+  begin?(fast: boolean, lines: string[], pace?: number): Promise<void>
   /** and it has printed all of it */
   over?(): Promise<void>
   /** an evening that is only shown: the thing does all these lines, one after the other */
-  perform?(turns: Turn[], fast: boolean): Promise<void>
+  perform?(turns: Turn[], fast: boolean, pace?: number): Promise<void>
   /** every night has been tried: the street is back at tonight, and what the program makes tonight stands there, before anybody says a word about it */
   back?(turns: Turn[]): Promise<void>
   /** what it is working with tonight has changed: biscuits, hours, a tune */
@@ -73,6 +73,8 @@ export interface Host {
   grown?(): void
   /** ride: hooks hang at these heights, null when nobody has hung them up yet. `goal` is where the loads are */
   hooks?(now: Record<string, number | null>, goal: Record<string, number>): void
+  /** The picture under the sign: that's what its names are worth now. Comes back when everything in it hangs still. */
+  see?(now: { crates: number | null; pile?: number | null; hook?: number | null; together?: boolean }, /** so many times faster than usual */ pace: number): Promise<void>
   /** market and chase: number `i` in the queue gets this, and it's right or it isn't */
   serve?(i: number, lines: string[], ok: boolean): Promise<void>
   /** The program is right on every night, this very moment. Whatever the player does now, the light is theirs. */
@@ -93,6 +95,9 @@ export class Stopped extends Error {
   }
 }
 
+/** how much faster the picture under the sign gets for somebody who doesn't want to wait */
+const HURRY = 3.2
+
 /** Every value each name of the main program had, the one that hung there first included. */
 function held(setup: string, trace: readonly TraceEvent[], lang: Lang): Record<string, Json[]> {
   const all: Record<string, Json[]> = {}
@@ -105,6 +110,10 @@ function held(setup: string, trace: readonly TraceEvent[], lang: Lang): Record<s
   return all
 }
 
+/** seconds until a lantern with another value has turned round (world/values.ts) */
+export const TURNS = 0.5
+/** milliseconds Glim looks at you, once it has landed, before it begins to talk */
+const LOOKS_UP = 150
 /** What was said, line by line, without the empty ones at the end. */
 export const linesOf = (out: string): string[] => {
   const all = out.replace(/\s+$/, '').split('\n')
@@ -119,10 +128,10 @@ export function turnsOf(ran: DemoReport): Turn[] {
   return all
 }
 /** Somebody comes and talks to a program. What they say depends on what they've heard so far, so it runs again with one more answer each time, until it asks no more or they've had enough. */
-export async function meet(talks: BuildPlan['talks'], night: Night, run: (night: Night) => Promise<DemoReport>): Promise<Night> {
+export async function meet(talks: BuildPlan['talks'], night: Night, run: (night: Night) => Promise<DemoReport>, piece: number): Promise<Night> {
   if (!talks || night.typed) return night
   for (const typed: string[] = []; ;) {
-    const ran = await run({ ...night, typed }), next = ran.error?.kind === 'EOFError' ? talks.next(linesOf(ran.out), typed) : null
+    const ran = await run({ ...night, typed }), next = ran.error?.kind === 'EOFError' ? talks.next(linesOf(ran.out), typed, piece) : null
     if (next === null) return { ...night, typed }
     typed.push(next)
   }
@@ -150,8 +159,8 @@ export class Scene {
     this.perf = new Performer(stage.editor, stage.wire, stage.flame, host.board, host.notes, stage.fold)
     this.perf.hush = () => this.hush()
     this.perf.beam = () => stage.beam
-    stage.clear = () => { const who = host.people?.(); return { faces: who ? [who.owner.face, who.you, who.lamp] : [], things: who?.things ?? [] } }
-    if (spec.ride) this.perf.onNames = names => this.hooks(names)
+    stage.clear = () => { const who = host.people?.(); return { faces: who ? [who.owner.face, who.you, who.lamp] : [], things: who?.things ?? [], words: [...(host.names?.() ?? []), ...(this.hangs ? [] : [host.answer?.()].filter(r => !!r))] } }
+    if (spec.ride) this.perf.onNames = names => { this.hooks(names); return this.see(names) }
     this.album = spec.lang === 'git' ? new Album(stage) : null
     if (this.album) this.perf.album = this.album
   }
@@ -259,8 +268,8 @@ export class Scene {
   }
 
   /** Your program on one night, exactly as it does it. `always` hangs there unless the night says otherwise. */
-  run(night: Night, always: Night['values'] = {}): Promise<DemoReport> {
-    return this.until(this.demo(this.stage.editor.code, { setup: before(night, always) }))
+  run(night: Night, always: Night['values'] = {}, code = this.stage.editor.code): Promise<DemoReport> {
+    return this.until(this.demo(code, { setup: before(night, always) }))
   }
 
   /** Any finished program, in the language of this house. */
@@ -272,15 +281,21 @@ export class Scene {
 
   /** Does it hold? If not, the night that shows it: a wrong answer, or an error. `at` is the piece of a whole program being written. */
   async holds(test: Test, always: Night['values'] = {}, at = 0): Promise<Broken | Stopped | null> {
+    const { code } = this.stage.editor
     try {
-      return await test(async (night): Promise<Ran> => {
-        const r = await this.run(night, always)
-        if (r.error) throw new Stopped(night, r)
-        return { out: r.out, lines: linesOf(r.out), names: held(before(night, always), r.trace, this.spec.lang) }
-      }, this.stage.editor.code, at)
+      return await test(this.nights(code, always), code, at)
     } catch (e) {
       if (e instanceof Stopped) return e
       throw e
+    }
+  }
+
+  /** Any program on whatever nights somebody asks for. One that stops with an error ends the asking. */
+  nights(code: string, always: Night['values'] = {}): Run {
+    return async night => {
+      const r = await this.run(night, always, code)
+      if (r.error) throw new Stopped(night, r)
+      return { out: r.out, lines: linesOf(r.out), names: held(before(night, always), r.trace, this.spec.lang) }
     }
   }
 
@@ -290,10 +305,10 @@ export class Scene {
   /** Where Glim's words come from. */
   private mouth = (): Mouth => this.host.glim?.() ?? this.stage.flame.mouth()
 
-  /** Under the sign and the small letters: the one place that never covers any of it. */
-  below(): Spot {
+  /** Under the sign and the small letters: the one place that never covers any of it. lines: so many of them are about to come down there, and hang there as good as already. */
+  below(lines = 0): Spot {
     const e = this.stage.editor
-    const { text, u, under, sign } = this.stage.plan, { low } = this.host.board
+    const { text, u, under, sign, tell } = this.stage.plan, { low: now } = this.host.board, low = now === null && lines ? sign.y1 + tell * (0.34 + lines * ROW) : now
     // right under the lower beam, or under the small boards that hang there already, so the question and the answer are one look
     if (!this.stage.whole) return { x: text.x0, y: low === undefined ? under.y0 : Math.min(under.y0, (low ?? sign.y1) + u * 1.7) }
     const doc = e.code.split('\n').length
@@ -311,9 +326,11 @@ export class Scene {
       const e = stage.editor, rows = e.code.split('\n').map((t, i) => (t.trim() ? e.box(i + 1) : null))
       for (const b of rows) if (b && b.y0 < p.text.y1) keep.push(b)
     }
-    if (!stage.whole && this.hangs) keep.push(p.sign, { ...p.says, area: true }, ...this.small(), ...(stage.rope ? [stage.rope] : []))
-    const answer = this.hangs ? null : host.answer?.() // (while the sign hangs here, the house says nothing yet)
+    if (stage.numbers) keep.push(stage.numbers)
+    if (!stage.whole && this.hangs) keep.push(p.sign, ...(p.view ? [p.view] : []), { ...p.says, area: true }, ...this.small(), ...(stage.rope ? [stage.rope] : []))
+    const nights = stage.nights.el, answer = this.hangs ? null : host.answer?.() // (while the sign hangs here, the house says nothing yet)
     if (answer) keep.push(answer)
+    if (nights.offsetWidth && !stage.whole) { const b = nights.getBoundingClientRect(); keep.push({ x0: b.left, y0: b.top, x1: b.right, y1: b.bottom }) }
     if (who) keep.push(who.owner.face, who.you, who.lamp)
     keep.push(...(host.names?.() ?? []))
     // her lantern swings over her head when she turns, and as long as no sign hangs there she turns to whoever talks
@@ -323,8 +340,9 @@ export class Scene {
   }
   /** The small boards under the sign, a box on the page for each line of them. Glim often talks about what they say, so not even its tail goes over a letter. */
   private small(): Rect[] {
-    const { board } = this.host, h = this.stage.plan.tell, rows = board.low == null || !h ? [] : this.goal(this.night)?.rows ?? []
-    return rows.flatMap((row, r) => {
+    const { board } = this.host, h = this.stage.plan.tell; if (board.low == null || !h) return []
+    // what it should say, and what it says right now
+    return [this.goal(this.night), board.shown].flatMap(s => s?.rows.map((row, r) => ({ row, r })) ?? []).flatMap(({ row, r }) => {
       const from = row.findIndex(c => c.text.trim()), to = row.findLastIndex(c => c.text.trim()); if (from < 0) return []
       const a = board.spot(r, from), b = board.spot(r, to), half = (i: number): number => row[i]!.text.length * h * 0.42 + h * 0.1
       return [{ x0: a.x - half(from), y0: a.y - h * 0.75, x1: b.x + half(to), y1: a.y + h * 0.75 }]
@@ -336,21 +354,36 @@ export class Scene {
   /** A whole program fills the sign. So before Glim talks about it, it goes down to the lower beam and stays there. */
   async stoop(): Promise<void> { if (this.stage.whole) { this.stage.flame.speed = 1; await this.until(this.perf.stoop()) } }
 
-  /** Glim talks. It jumps out of the lantern, lands and looks at you first. `clear`: what else has to stay free, for instance the answers to its question. */
-  glim(text: string, clear: readonly Rect[] = []): void {
-    const { stage } = this, { flame } = stage; let stands = 0, waits = 0
+  /** The program has ended, and Glim is going to talk about it. First it goes back beside the code: there its words hang next to the sign, and their tail runs over no letter. */
+  async back(): Promise<void> { if (this.stage.whole) await this.stoop(); else { this.stage.flame.speed = 1; await this.until(this.perf.back()) } }
+
+  /**
+   * Glim talks. It jumps out of the lantern, lands and looks at you first. `clear`: what else has to stay free, for instance the answers to its question.
+   * `walks`: it's carried up and down the program while these words hang there, so they hang where their tail gets to every line.
+   * The very first time it says its name, wherever that is: the second one of two players may start on another floor. `begins`: these words are there now.
+   */
+  glim(text: string, clear: readonly Rect[] = [], walks = false, begins: () => void = () => undefined): void {
+    if (this.host.once?.('glim') && !text.includes('I am Glim')) text = `I am Glim. ${text}`
+    const { stage } = this, { flame } = stage, asked = performance.now(), same = stage.glim.up && stage.glim.text === text; let since = stage.glim.up ? -LOOKS_UP : 0 // (while it's talking it stands there already)
     this.saying = { text, clear }
     stage.owner.hide()
     stage.glim.show(text, this.mouth, {
-      voice: 'glim', clear: () => { const { keep, spare } = this.free(); return { keep: [...keep, ...clear], spare } }, within: this.all, begins: () => flame.talk(text),
-      ready: () => { stands = flame.shown ? stands + 1 : 0; return stands > 9 || ++waits > 300 }, // (whatever happens to the flame, nobody waits for a sentence forever)
+      voice: 'glim', behind: () => stage.nights.box, clear: () => { const { keep, spare } = this.free(); return { keep: [...keep, ...clear], spare } }, within: this.all, begins: () => { flame.talk(text); begins() }, ...(walks && { also: () => this.ends() }),
+      ready: () => { const t = performance.now(); if (flame.shown) since ||= t; else since = 0; return (!!since && t - since >= LOOKS_UP) || t - asked > 5000 }, // (whatever happens to the flame, nobody waits for a sentence forever)
     })
+    if (same) begins()
   }
 
-  /** Glim asks something. The answers, so high and so wide, lie under the sign, and nothing covers them. Gives back where they begin. */
+  /** Glim's mouth where it would be on the first line and on the last one. */
+  private ends(): Mouth[] {
+    const { flame, editor } = this.stage, m = this.mouth(), last = editor.code.trimEnd().split('\n').length
+    return [1, last].flatMap(n => { const f = this.perf.feet(n); if (!f) return []; const dx = f.x - flame.x, dy = f.y - flame.y; return [{ ...m, x: m.x + dx, y: m.y + dy, ...(m.head && { head: { ...m.head, x: m.head.x + dx, y: m.head.y + dy } }) }] })
+  }
+
+  /** Glim asks which line, and is carried there. The answers, so high and so wide, lie under the sign, and nothing covers them. Gives back where they begin. */
   asks(text: string, high: number, wide: number): Spot {
     const low = this.below(), air = this.stage.plan.u * 1.5
-    this.glim(text, [{ x0: low.x - air, y0: low.y - air, x1: low.x + wide + air, y1: low.y + high + air }])
+    this.glim(text, [{ x0: low.x - air, y0: low.y - air, x1: low.x + wide + air, y1: low.y + high + air }], true)
     return low
   }
 
@@ -408,6 +441,7 @@ export class Scene {
     flame.speed = 1 // a key that sent the owner's words away isn't meant for this
     const h = this.stage.home(line)
     await flame.out(h.x, h.y)
+    const now = this.stage.home(line); if (Math.hypot(now.x - h.x, now.y - h.y) > 3) await flame.go(now.x, now.y, 240) // (whatever moved meanwhile: it stands beside the words, and never up in the air)
     this.here()
   }
 
@@ -439,14 +473,19 @@ export class Scene {
     return !c || c.want === undefined ? null : shapeOf(c.want, this.printed)
   }
 
-  /** Hang a night's lanterns and its dark answer. */
-  lanterns(i: number): void {
+  /** Hang a night's lanterns, and its dark answer as soon as they have turned: the sign never knows a word before they do. sign: false leaves that to whoever called. @returns the names that have another value now */
+  lanterns(i: number, sign = true): string[] {
+    const before = this.told
     this.night = i
     this.hang(this.spec.task.checks[i])
-    this.host.board.want(this.goal(i))
+    const fresh = [...this.told].filter(([n, v]) => before.get(n) !== v).map(([n]) => n)
+    if (sign) this.host.board.want(this.goal(i), fresh.length ? TURNS : 0)
     this.stage.nights.now(i)
     if (this.spec.like) this.stage.like(this.like(i))
+    return fresh
   }
+  /** what the lanterns said last, before a program changed anything: every name with its value, and under '' what was asked */
+  private told = new Map<string, string>()
   /** How the sign could look on that night, where many answers are right. */
   private like(i: number): string { return tonight(this.spec.like ?? '', givenNames(this.spec.task.checks[i], this.spec.lang)) }
   /** The paper with the job comes down, and beside the words how it could look. */
@@ -463,6 +502,18 @@ export class Scene {
     this.host.hooks?.(Object.fromEntries(ride.hooks.map(n => [n, at(n)])), ride.ends[this.night] ?? {})
   }
 
+  /** The picture under the sign shows what the names are worth right now: what hangs there tonight, and what the program has made of it so far. */
+  see(names: ReadonlyMap<string, Val> = this.hung, pace = this.stage.flame.speed > 4 ? HURRY : 1): Promise<void> | undefined {
+    if (!this.spec.ride?.cut) return undefined
+    const at = (n: string): number | null => { const v = names.get(n) ?? this.hung.get(n); return v && (v.t === 'int' || v.t === 'float') ? Number(v.r) : null }
+    // nights that go by quickly: only the crates change now, and what the program makes of them comes right after (seen)
+    return this.host.see?.(this.passing ? { crates: at('crates') } : { crates: at('crates'), pile: at('pile'), hook: at('hook') }, this.passing ? Math.max(pace, 2.2) : pace)
+  }
+  /** and what it shows when the program is right */
+  seen(night: number, fast: boolean): Promise<void> | undefined { const o = this.spec.ride?.cut?.[night]; return o && this.host.see?.({ ...o, together: true }, fast ? HURRY : 2) }
+  /** the nights go by, one after the other, because the program is right on all of them */
+  passing = false
+
   /** The lanterns of any night there could be. */
   hang(check: Check | undefined): void { this.stage.wire.all(() => this.rehang(check)) }
   private rehang(check: Check | undefined): void {
@@ -474,6 +525,7 @@ export class Scene {
       this.hung = new Map()
       stage.picture.before(this.hung, null)
       const said = check?.setup?.trim()
+      this.told = new Map([['', said ?? '']])
       return stage.wire.plate(said ? `typed in: ${short(said.replace(/\s*\n\s*/g, ' ↵ '), 34)}` : null)
     }
     this.hung = givenNames(check, spec.lang)
@@ -483,8 +535,9 @@ export class Scene {
     const args = asked?.args && asked.names.length >= asked.args.length ? asked.args.map((v, k): [string, Val] => [asked.names[k]!, v]) : []
     stage.picture.before(this.hung, asked ? { fn: asked.fn, args } : null)
     for (const [n, v] of this.hung) if (!args.length || !asked!.used.includes(n)) hang(n, v)
-    this.hooks(this.hung)
+    this.hooks(this.hung); void this.see()
     for (const [n, v] of args) hang(n, v)
+    this.told = new Map([...this.hung, ...args].map(([n, v]): [string, string] => [n, v.r])).set('', check?.call ?? '')
     const said = (): string => (args.length && !asked!.fn.startsWith('__') ? board(asked!.fn, args) : short(asked?.text ?? check!.call!, 30))
     stage.wire.plate(check?.call ? ((asked && stage.picture.call(asked.fn, args)) ?? said()) : null)
   }

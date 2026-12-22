@@ -1,8 +1,8 @@
 /**
  * Leap: three planks hang in the dark and only one says what the program says.
- * In the world you jump. Without one, you choose from tickets. A wrong one stays
- * there, crossed out, while the program shows what is right. Then Glim says why
- * it wasn't yours, and why it is this one.
+ * In the world you jump. Without one, you choose from tickets. The one you take
+ * waits there while the program shows what happens. Then it shines, or it is
+ * crossed out and stays, and Glim says why it wasn't yours, and why it is this one.
  */
 import type { Opener } from '../../content/town'
 import { shapeOf } from '../../world/shape'
@@ -28,19 +28,22 @@ export async function leap(s: Scene, o: Extract<Opener, { kind: 'leap' }>): Prom
   }
   try {
     const demo = await s.until(s.demo(o.code))
-    // Git says more than fits on a plank, so its own answer comes without an outline.
-    if (!s.album) host.board.want(shapeOf(o.planks[o.right]!, true))
+    // One thing after the other: the guess makes room and waits, he reads, and only when everybody has seen it happen it's right or crossed out. Nothing hangs under the sign before that, or it would know the end from the start.
+    if (!s.album) await card?.room(o.planks[o.right]!.split('\n').length)
     perf.load(toMoments(demo.trace))
     await perf.play({ first: 520, budget: 4200 })
     s.here()
+    if (demo.error && !s.album) { host.board.got(shapeOf(o.planks[o.right]!, true)); await s.rest(900, false) } // a program that stops says no word of its own, so the sign does, and only when it's all there somebody talks about it
+    await s.back()
     host.board.solid(true)
+    await card?.verdict()
     const but = ok || !card ? undefined : o.but?.[card.i > o.right ? card.i - 1 : card.i]
     if (but) { s.glim(but, [card!.paper]); await s.stay() }
     stage.flame.mood = ok ? 'proud' : 'calm'
     s.glim(o.why, ok || !card ? [] : [card.paper])
     await s.stay()
   } finally {
-    if (!ok) card?.away()
+    card?.away()
   }
   host.board.solid(false)
   host.board.want(null)
