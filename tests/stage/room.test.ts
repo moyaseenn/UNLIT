@@ -25,5 +25,14 @@ test('a tongue never runs over somebody\'s eyes, wherever their paper hangs', ()
 test('no tongue over a line of code while there is another way', () => {
   const sign = { x0: 768, y0: 207, x1: 1352, y1: 465 }, rows = [0, 1, 2].map(i => ({ x0: 858, y0: 262 + i * 54, x1: 1160, y1: 304 + i * 54 })), glim: Mouth = { x: 818, y: 333, near: 13, far: 21, head: { x: 818, y: 328, r: 18 } }
   const name = { x0: 220, y0: 100, x1: 615, y1: 185 }, at = room(all({ mouth: glim, sizes: [{ w: 310, h: 105 }, { w: 245, h: 135 }], keep: [...rows, sign, name] }))
-  expect(at.free).toBe(true); expect(crosses(tongue(at, glim, LETTER, undefined, at.bend), rows, LETTER)).toEqual({ over: 0, behind: 0 })
+  expect(at.free).toBe(true); expect(crosses(tongue(at, glim, LETTER, undefined, at.bend, at.lean), rows, LETTER)).toEqual({ over: 0, behind: 0 })
+})
+
+test('from under the sign the tongue goes up beside the letters that hang there, and not over the last one', () => {
+  // the Ferry Office after its first question: `cat` and `Pickles` hang under the sign, Glim stands on the beam right over the end of them, and the keys lie on the right
+  const sign = { x0: 672, y0: 207, x1: 1352, y1: 488 }, words = [{ x0: 718, y0: 503, x1: 846, y1: 558 }, { x0: 718, y0: 567, x1: 1018, y1: 622 }], keys = { x0: 1178, y0: 716, x1: 1352, y1: 757 }, street = { x0: 20, y0: 20, x1: 670, y1: 748 }
+  for (const x of [1034, 1060, 1100, 1150]) {
+    const glim: Mouth = { x, y: 474, near: 13, far: 21, head: { x, y: 469, r: 18 } }, at = room(all({ mouth: glim, within: { x0: 20, y0: 20, x1: 1346, y1: 748 }, sizes: [{ w: 425, h: 86 }, { w: 300, h: 113 }, { w: 236, h: 140 }], keep: [sign, ...words, keys, street] }))
+    expect(at.free, `Glim at ${x}`).toBe(true); expect(crosses(tongue(at, glim, LETTER, undefined, at.bend, at.lean), words, LETTER), `Glim at ${x}`).toEqual({ over: 0, behind: 0 })
+  }
 })

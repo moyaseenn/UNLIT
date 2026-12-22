@@ -101,7 +101,7 @@ function sheet(text: string, em: number, most: number, rows: number): Block[] {
 }
 
 /** what lies on the paper right now. at: whose mouth its tongue ends at, from the first moment to the last, because one paper belongs to one person. mx, my: that mouth, without the nodding */
-interface Sheet { by: Say; turn: number; at: () => Mouth; along: boolean; block: Block; side: Side; x: number; y: number; vx: number; vy: number; mx: number; my: number; /** how steeply the tongue comes, it follows its place softly */ bend: number; /** 0 rolled up in the mouth, 1 open */ t: number; shut: boolean }
+interface Sheet { by: Say; turn: number; at: () => Mouth; along: boolean; block: Block; side: Side; x: number; y: number; vx: number; vy: number; mx: number; my: number; /** how steeply the tongue comes and how far in it leaves the paper, both follow their place softly */ bend: number; lean: number; /** 0 rolled up in the mouth, 1 open */ t: number; shut: boolean }
 let now: Sheet | null = null
 /** everybody who has something to say, whoever spoke up last at the end */
 const wants: Say[] = []
@@ -224,7 +224,7 @@ export class Say {
     let { found: best, on } = this.best(sizes, mouth, this.place && { x: this.place.x0, y: this.place.y0 }, !fresh && this.o.along && now?.by === this && !now.shut && now.turn === this.turn ? now.side : null)
     // words that jump about are hard to read, so it stays where it is as long as that's nearly as good
     const old = this.place, size = old && this.blocks[old.size]
-    if (!fresh && old && size && Math.abs(old.x1 - old.x0 - size.w) < 1 && old.x1 <= innerWidth - EDGE && old.y1 <= innerHeight - EDGE) { const p = price(old, on); if (!p.hit && p.cost < best.cost + 45) best = { ...old, free: true, bend: p.bend, cost: p.cost } }
+    if (!fresh && old && size && Math.abs(old.x1 - old.x0 - size.w) < 1 && old.x1 <= innerWidth - EDGE && old.y1 <= innerHeight - EDGE) { const p = price(old, on); if (!p.hit && p.cost < best.cost + 45) best = { ...old, free: true, bend: p.bend, lean: p.lean, cost: p.cost } }
     this.place = best; this.from = { x: mouth.x, y: mouth.y }; this.looked = this.bad = 0
   }
 
@@ -254,7 +254,7 @@ export class Say {
     this.p.classList.toggle('printed', !!this.o.rows); if (this.o.rows) this.write(); else this.p.replaceChildren(words(this.text)); s.fontSize = `${this.em}px`; s.lineHeight = String(LINE); s.width = `${block.wide}px`; s.left = `${block.left}px`; s.top = `${block.top}px`
     this.el.style.width = `${block.w}px`; this.el.style.height = `${block.h}px`; this.el.hidden = false; layer!.classList.toggle('plain', !press.paper)
     press.paper?.cut(block.w, block.h, side, seedOf(this.text)); speech.say(this.voice, this.o.rows ? (this.text.split('\n')[this.lines - 1] ?? '') : this.text, (at.x / innerWidth) * 2 - 1); this.o.begins?.()
-    return { by: this, turn: this.turn, at: this.at, along: !!this.o.along, block, side, x: p.x0, y: p.y0, vx: 0, vy: 0, mx: at.x, my: at.y, bend: p.bend, t: 0, shut: false }
+    return { by: this, turn: this.turn, at: this.at, along: !!this.o.along, block, side, x: p.x0, y: p.y0, vx: 0, vy: 0, mx: at.x, my: at.y, bend: p.bend, lean: p.lean, t: 0, shut: false }
   }
 
   draw(s: Sheet, dt: number): void {
@@ -267,10 +267,10 @@ export class Say {
       // it glides to its new place like something light on a string: fast at first, and it doesn't swing past
       const to = this.goal(s), W = 13; s.vx += (W * W * (to.x - s.x) - 2 * W * s.vx) * dt; s.vy += (W * W * (to.y - s.y) - 2 * W * s.vy) * dt; s.x += s.vx * dt; s.y += s.vy * dt
       s.x = inside(s.x, innerWidth - w); s.y = inside(s.y, innerHeight - h) // whoever talks may leave the picture, their words stay in it
-      s.bend += (this.place!.bend - s.bend) * Math.min(1, dt * 8)
+      const soft = Math.min(1, dt * 8); s.bend += (this.place!.bend - s.bend) * soft; s.lean += (this.place!.lean - s.lean) * soft
       this.calm -= dt; this.looked += dt; if (this.looked > (this.stuck ? 1 : LOOKS)) this.look(s, m)
     }
-    const x = Math.abs(s.vx) < 3 ? Math.round(s.x) : s.x, y = Math.abs(s.vy) < 3 ? Math.round(s.y) : s.y, t = tongue({ x0: x, y0: y, x1: x + w, y1: y + h }, m, em, side, s.bend)
+    const x = Math.abs(s.vx) < 3 ? Math.round(s.x) : s.x, y = Math.abs(s.vy) < 3 ? Math.round(s.y) : s.y, t = tongue({ x0: x, y0: y, x1: x + w, y1: y + h }, m, em, side, s.bend, s.lean)
     const ease = (q: number, n: number): number => 1 - (1 - Math.max(0, Math.min(1, q))) ** n, grow = ease(s.t / 0.42, 2.6), open = ease((s.t - 0.3) / 0.7, 2)
     press.paper?.lay({ x, y, t, grow, open, foot: em * 0.6, behind: this.o.behind?.() ?? null })
     // the letters are written on it: they grow with it, and where it's still rolled up there are none
