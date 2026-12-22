@@ -11,6 +11,7 @@ import { BELT, loadNight } from '../render/paint/night'
 import { seaWaves } from '../render/paint/sea'
 import { LAMPS, ZONES } from '../render/shaders'
 import { Answer } from './answers'
+import { Sign, type Easel, type Face } from './sign'
 import { haloMesh, Mover, smokeMesh } from './extras'
 import type { OwnerLook } from '../content/town'
 import { places as cast } from '../content/town/all'
@@ -46,8 +47,6 @@ const comesOn = (t: number): number => Math.sqrt(ease(Math.min(1, t)))
 
 /** On the stage there are two pictures: close to the two people while a program is written, and the whole answer once it's right (shot.ts). */
 export type Shot = { k: 'walk' } | { k: 'stage'; lot: number; climb: Climb; view?: ShotKind } | { k: 'pose'; pose: Pose }
-/** Where the sign with the code hangs: the middle of its face in the world, how it is turned, metres under one dot of the page there, metres of the face, and how far it is hauled up (0 it hangs there, 1 it's out of the picture). */
-export interface Easel { at: V3; yaw: number; m: number; wide: number; high: number; up: number }
 
 interface Glow {
   /** 0 dark, 1 to 3 floors, 4 everything but the beacon, 5 all of it */
@@ -332,6 +331,10 @@ export class World {
     if (!all[n]) { all[n] = new Answer(this.lot(i), n, this.island.lots[i]!.flip, this.sheet, this.sheet, this.ink.glyphs, this); this.scene.add(all[n]!.group) }
     return all[n]!
   }
+  /** The sign with the code on it, while somebody works on a program (null otherwise), and where it hangs. */
+  sign: Sign | null = null
+  easel: Easel | null = null
+  hang(face: Face | null): Sign | null { this.sign?.dispose(); return (this.sign = face && this.paint ? new Sign(this, face) : null) }
   /** Answers changed shape: the feet have to be told. */
   settle(): void { this.near.clear() }
 
@@ -398,14 +401,12 @@ export class World {
   private hoist = { now: 1, to: 1 }
   /** Bring the sign down in front of the camera, or haul it up again. */
   haul(up: boolean): void { this.hoist.to = up ? 1 : 0 }
-  /** Null while no program is open. The page's letters lie on it to the dot. */
-  easel: Easel | null = null
   private rigging(dt: number): void {
     const h = this.hoist, way = h.to - h.now, s = this.shot
     h.now += Math.sign(way) * Math.min(Math.abs(way), dt / (h.to ? 0.55 : 0.7))
-    if (s.k !== 'stage') { if (h.now >= 1) this.easel = null; return }
-    const l = this.lot(s.lot), e = easelOf(s.climb, this.island.lots[s.lot]!.flip, this.frame)
-    this.easel = { at: this.out(l, ...e.at), yaw: yawAt(l.s) + e.turn, m: e.m, wide: e.wide, high: e.high, up: h.to ? h.now * h.now : 1 - ease(1 - h.now) }
+    if (s.k === 'stage') { const l = this.lot(s.lot), e = easelOf(s.climb, this.island.lots[s.lot]!.flip, this.frame); this.easel = { at: this.out(l, ...e.at), yaw: yawAt(l.s) + e.turn, m: e.m, up: 1 } }
+    if (this.easel) this.easel.up = h.to ? h.now * h.now : 1 - ease(1 - h.now)
+    if (s.k !== 'stage' && h.now >= 1) this.easel = null
   }
   project(p: V3): { x: number; y: number } {
     const v = P0.set(...p).project(this.camera)
@@ -520,6 +521,7 @@ export class World {
       const p = this.places[i]; if (p) for (const l of p.notes.lamps) add(l.p, l.r * wide, this.past(l.zone, l.p), l.only)
       for (const a of this.answers.get(i) ?? []) if (a) for (const l of a.lamps) add(l.p, l.r * wide, a.since * 6)
     }
+    for (const l of this.sign?.lamps ?? []) add(l.p, l.r, 99)
     if (this.paint) for (const l of all) l.d -= l.r // a big lamp counts from further away
     all.sort((a, b) => a.d - b.d)
     const n = Math.min(all.length, LEVELS[ink.level]!.lamps, LAMPS), cut = all[n]?.d ?? 1e9 // the last ones that still fit fade out before they drop out, so none ever pops

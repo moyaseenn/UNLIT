@@ -122,8 +122,8 @@ export class Wire {
       for (let i = 0; i <= 16; i++) d += `L${((w * 1.2 * i) / 16).toFixed(1)} ${(dy + this.sag((w * 1.2 * i) / 16) * sag).toFixed(1)}`
       return d
     }
-    const front = this.rooms.length - 1
-    this.rope.innerHTML = this.rooms
+    const front = this.rooms.length - 1, empty = !this.board && this.rooms.every(r => !r.call && !r.lamps.length)
+    this.rope.innerHTML = empty ? '' : this.rooms
       .map((_, i) => ({ i, back: front - i }))
       .filter(r => r.back <= BEHIND)
       .map(r => {

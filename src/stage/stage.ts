@@ -14,11 +14,24 @@ import { mothSvg } from '../moth/draw'
 import { Flame } from './flame'
 import { Nights } from './nights'
 import { seedOf, sheet, words } from './paper'
-import { letters, plan, type Need, type Plan, type Rect } from './plan'
+import { FACE, LETTER, letters, LINE, plan, type Need, type Plan, type Rect } from './plan'
 import { Say } from './say'
 import { Wire } from './wire'
 
 export { plan, type Plan, type Rect } from './plan'
+
+/** A board with letters on it, in dots of the page: its left upper corner, how big the letters are, how wide it is, how high a line is, how far in the first letter is, how wide one is, and how many lines have room. */
+export interface Boarding {
+  x: number
+  y: number
+  wide: number
+  size: number
+  row: number
+  left: number
+  letter: number
+  rows: number
+  paper: { x: number; y: number; wide: number; high: number } | null
+}
 
 export interface Prompt {
   key: string
@@ -122,6 +135,17 @@ export class Stage {
     this.fit()
   }
 
+  /** The board the letters are painted on and the paper with the order, in dots of the page. The sign in the street is built to this (game/sign.ts). */
+  board(): Boarding {
+    const size = this.codeSize(), { text } = this.plan, s = this.slip, row = size * LINE
+    return {
+      x: text.x0, y: text.y0, wide: text.x1 - text.x0, size, row, left: size * FACE.left, letter: size * LETTER, rows: Math.max(1, Math.floor((text.y1 - text.y0) / row + 0.02)),
+      paper: s.hidden || s.classList.contains('away') ? null : { x: s.offsetLeft, y: s.offsetTop, wide: s.offsetWidth, high: s.offsetHeight },
+    }
+  }
+  /** something about the board or the paper is different now */
+  onBoard?: () => void
+
   /** Whoever writes more than anybody expected gets smaller letters, so it all stays on the sign. */
   private codeSize(): number {
     if (this.big) return this.plan.code
@@ -135,6 +159,7 @@ export class Stage {
     this.el.style.setProperty('--code', `${size}px`)
     this.flame.size = Math.max(26, size * 1.36)
     this.editor.view.requestMeasure()
+    this.onBoard?.()
   }
 
   private sheets(): void {
@@ -150,6 +175,7 @@ export class Stage {
     }
     const busy = !this.big && !this.slip.hidden && !this.slip.classList.contains('away')
     this.wire.place(p.wire.x1 - p.wire.x0, p.wire.y1 - p.wire.y0, Math.max(13, p.u * 2.62), busy ? p.slip.x1 - p.slip.x0 + p.u * 2 : 0)
+    this.onBoard?.()
   }
 
   /** The order, pegged to the rope. */

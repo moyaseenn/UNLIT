@@ -10,6 +10,7 @@ import { BEACON, type Climb } from '../world/lot'
 import { shapeOf } from '../world/shape'
 import { spots } from '../world/shot'
 import type { Game } from './game'
+import { hangSign } from './sign'
 
 const STEPS: readonly StepName[] = ['floor0', 'floor1', 'floor2', 'beacon']
 
@@ -32,8 +33,9 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   const [spec, engine] = await Promise.all([specOf(place, step), engineFor(plan.id)])
   stage.fit()
   // the page says how much room the sign needs, and the camera takes the rest (stage/plan.ts, world/shot.ts)
-  const frame = (): void => { const p = stage.plan; w.frame = { w: p.w, h: p.h, x0: p.front.x0, x1: p.front.x1, floor: p.floor, text: p.text } }
+  const frame = (): void => { const p = stage.plan, b = stage.board(); w.frame = { w: p.w, h: p.h, x0: p.front.x0, x1: p.front.x1, floor: p.floor, text: { x0: b.x, y0: b.y, x1: b.x + b.wide, y1: b.y + b.rows * b.row } } }
   stage.onPlan = frame; stage.expect(needOf(spec))
+  const down = hangSign(g)
   w.quiet(i); w.go({ k: 'stage', lot: i, climb }, 1.05)
   sound.music('code', { lit: g.lit(), voices: g.voices() })
   const spot = l.s + spots(climb, plan.flip).you[0]
@@ -49,6 +51,8 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
     draft: id => g.book.draft(id),
     keep: (id, code) => { last = code; g.book.keep(id, code) },
+    sign: down => { w.haul(!down); return g.wait(0.72) },
+    home: () => { w.haul(true); w.go({ k: 'stage', lot: i, climb, view: 'house' }, 1.25); return g.wait(1.3) },
   }
   // whoever is speaking moves their mouth and looks at you
   const talk = g.each(() => {
@@ -65,7 +69,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   addEventListener('mousedown', hold, true)
   let how: Outcome = 'left'
   try { how = await new Floor(stage, host, spec).play() } finally {
-    talk(); owner.voice = 0; stage.el.classList.add('away'); stage.onPlan = undefined; w.haul(true); removeEventListener('mousedown', hold, true)
+    talk(); owner.voice = 0; stage.el.classList.add('away'); stage.onPlan = undefined; w.haul(true); down(); removeEventListener('mousedown', hold, true)
     w.quiet(-1); g.input.let(); g.input.free = true; g.busy = false
   }
   if (back) {

@@ -13,7 +13,7 @@ import { Annotation, Compartment, EditorSelection, EditorState, Prec, StateEffec
 import { Decoration, type DecorationSet, drawSelection, EditorView, keymap, tooltips, WidgetType } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
 import type { Lang } from '../engine/types'
-import { glow, setLight } from './glow'
+import { chalk, setLight } from './chalk'
 
 export interface Span {
   /** 1-based line, 0-based columns, end not included */
@@ -163,7 +163,7 @@ export class Editor {
       bracketMatching(),
       syntaxHighlighting(ink),
       marks,
-      glow,
+      chalk,
       holesField,
       onlyHoles,
       holeMarks,

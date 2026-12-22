@@ -32,6 +32,10 @@ export interface Host {
   /** where the owner's mouth and the player's lamp are on the screen right now */
   owner(): { x: number; y: number }
   lamp(): { x: number; y: number }
+  /** the sign with the code comes down on its chains, or is hauled up. Resolves when it hangs still */
+  sign?(down: boolean): Promise<void>
+  /** the answer is right: the sign goes up, the picture opens, and the letters fly over to the house and get big */
+  home?(): Promise<void>
   /** three real planks to jump on, when there is a world to stand them in */
   leap?(planks: Shape[], signal: AbortSignal): Promise<number>
   /** code kept from last time */
