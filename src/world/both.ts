@@ -9,14 +9,6 @@ const OVER = 3.3, UNDER = 1.4, BESIDE = 3
 /** further back it never goes, or nobody would find them. From there on she stays in the picture, and the other one stands at its edge */
 const FAR = 42
 
-/** A number that goes where it's wanted without a jerk: it sets off softly, arrives softly and never swings past. fast: how quickly, 90 percent of the way take 3.9 / fast seconds */
-export class Soft {
-  v = 0; private d = 0
-  constructor(private fast: number) {}
-  at(v: number): void { this.v = v; this.d = 0 }
-  to(goal: number, dt: number): void { const k = this.fast, f = Math.exp(-k * dt), x = this.v - goal, q = (this.d + k * x) * dt; this.v = goal + (x + q) * f; this.d = (this.d - k * q) * f }
-}
-
 export interface Both { /** metres to the side, from her */ side: number; /** metres up, from where it looks now */ up: number; /** metres further back */ back: number }
 
 /**

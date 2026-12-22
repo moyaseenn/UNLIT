@@ -1,6 +1,6 @@
 /** Two people in one picture, however far apart (src/world/both.ts), looked at the way the street's camera looks. */
 import { describe, expect, it } from 'vitest'
-import { both, Soft } from '../src/world/both'
+import { both } from '../src/world/both'
 
 const DIST = 21, AIM = 4.5, SEE = Math.tan((17.5 * Math.PI) / 180)
 /** where somebody is in the picture, from -1 to 1 across and from -1 to 1 up. x: metres from her. y: metres above the street */
@@ -21,9 +21,4 @@ describe('both of them in one picture', () => {
       for (const far of [8, 15, 24]) { const her = see(0, 0, far, 0, 0, aspect), them = see(far, 0, far, 0, 0, aspect); expect(Math.abs(her.x)).toBeLessThan(0.97); if (aspect > 1.2) expect(Math.abs(them.x)).toBeLessThan(0.97); expect(her.y).toBeLessThan(aspect > 1.2 ? -0.4 : -0.3); expect(her.y).toBeGreaterThan(-0.85) }
     })
   }
-  it('sets off softly, arrives softly and never swings past', () => {
-    const s = new Soft(3.4); let last = 0, fast = 0, before = 0
-    for (let i = 0; i < 240; i++) { s.to(12, 1 / 60); const v = (s.v - last) * 60; fast = Math.max(fast, Math.abs(v - before)); before = v; last = s.v; expect(s.v).toBeLessThan(12.001) }
-    expect(s.v).toBeGreaterThan(11.9); expect(fast).toBeLessThan(2.4) // no picture is more than that much faster than the one before it, in metres a second
-  })
 })

@@ -14,7 +14,8 @@ import type { Folk } from '../world/people'
 import { yawAt } from '../world/strip'
 import type { Climb } from '../world/lot'
 import { spots } from '../world/shot'
-import { away, Climber, way } from './ahead'
+import type { Ledge } from '../move/body'
+import { Climber, press, way, type Hop } from './ahead'
 import type { Game } from './game'
 import { OVER } from './hint'
 import { Talk } from './talk'
@@ -77,7 +78,7 @@ export class Guide {
     if (who.along < -900) { const [x, y, z] = spots(Math.min(3, w.level(i)) as Climb, w.island.lots[i]!.flip).owner; w.stand(who, w.lot(i), x, y, z) } // their house was only just put there, far away, and nobody has stood in front of it yet
     if (this.who !== who) { this.stop(); this.who = who; this.i = i; this.lamp = new HandLamp(w, i) }
     w.led.add(who); this.call = call; this.t = 0; this.waved = 0; this.said = false; this.twice = false; this.idle = 0; this.knows = false; this.stood = { x: w.body.x, y: w.body.y }
-    this.best = this.from = this.back = this.off(who); this.goal = { x: who.along, y: who.at.y }
+    this.best = this.from = this.back = this.off(who); this.goal = { x: who.along, y: who.at.y }; this.asked.at = -9
   }
   /** After a light: they go up to the next floor in front of us, and call from there. to: how many lights are on now */
   lead(i: number, to: number, call: Call): void {
@@ -134,17 +135,18 @@ export class Guide {
   }
   /** One key, big, right over us. */
   private key(keys: string[]): void { const p = this.g.world.kid.group.position; this.g.hints.show('way', () => [p.x, p.y + OVER, p.z], keys, '', true) }
+  private asked: { on: Ledge | null; at: number; hops: Hop[] | null } = { on: null, at: -1, hops: null }
   /** The first time anybody climbs: always the one key that comes next, up to where they wait. After that they know. */
   private keys(): void {
     const { g } = this, w = g.world, b = w.body; if (g.book.seen('climb') || g.busy || g.scene) { g.hints.hide('way'); return }
     if (!b.on) return
-    const hops = way(w.ground.ledges(b.x, 9), { x: b.x, y: b.y }, this.goal, w.rides(this.i)), h = hops?.[0]
-    if (hops && !h) { g.book.see('climb'); g.hints.hide('way'); return }
-    if (!h || (h.on && b.y < h.from.y - 0.3)) { g.hints.hide('way'); return } // on a hoist there is nothing to press, it goes up by itself
-    const left = h.from.x - b.x, dir = Math.sign(h.to.x - h.from.x)
-    if (away(h) && Math.abs(left) < 1.6) { g.hints.hide('way'); return } // and it comes down by itself
-    // near enough to the edge, and not under the plank: now jump
-    if (Math.abs(left) < 0.55 || (Math.sign(left) === dir && Math.abs(left) < 1.6)) this.key(dir ? [dir > 0 ? '→' : '←', 'space'] : ['space']); else this.key([left > 0 ? '→' : '←'])
+    // looking for the way takes a moment, so it's asked again when she stands on something else, and else five times a second
+    if (this.asked.on !== b.on || g.world.clock - this.asked.at > 0.2) this.asked = { on: b.on, at: g.world.clock, hops: way(w.ground.ledges(b.x, 9), { x: b.x, y: b.y, on: b.on }, this.goal, w.rides(this.i)) }
+    const { hops } = this.asked
+    if (hops && !hops.length) { g.book.see('climb'); g.hints.hide('way'); return }
+    // from anywhere she can stand there is a way. If there ever isn't, she goes towards them, and wherever she comes down there is one again
+    const keys = hops ? press(hops[0], b) : [this.goal.x > b.x ? '→' : '←']
+    if (keys.length) this.key(keys); else g.hints.hide('way')
   }
   /** Somebody who lands on your feet gets a step of room. true while they walk */
   private aside(who: Folk, dt: number): boolean {
