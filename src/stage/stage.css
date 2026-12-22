@@ -186,7 +186,8 @@
 .guess { position: absolute; z-index: 9; pointer-events: auto; resize: none; opacity: 0; border: 0; }
 
 /* ---- a moth on a line, and tickets with only a number ---- */
-.on-line { position: absolute; left: 0; top: 0; z-index: 6; pointer-events: none; }
+/* over the code, under every paper and every balloon */
+.on-line { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; }
 .on-line .moth { display: block; transform: rotate(12deg); overflow: visible; filter: drop-shadow(0 .2em 0 rgba(18, 10, 42, .5)); }
 .moth .wing { animation: flutter 2.6s ease-in-out infinite; }
 .moth .wing.l { animation-name: flutter-l; }
