@@ -10,6 +10,24 @@
 
 **The Mac:** all our test programs run at the same low priority, and while a piece lands they go into the background class (`.cache/polite.py`, running since 9:42 AM, log `.cache/polite.log`). Mixed priorities made the old ones starve and even `ps` hang (9:20 to 9:43 AM). If that comes back: `kill -STOP` all test browsers for 15 seconds, then `-CONT`. Two or three helper browsers next to the players' are all it can take, because 12.7 GB of swap are in use. Low Power Mode is on while plugged in, only Mo can switch that off.
 
+## The morning since 8:25 (written 10:22 AM, Dec 22)
+
+**In the real game:** 9:13 houses (Customs House is a pair of scales, a lit house stays lit next door) · 9:17 tower (board with the next key only while she stands still, nothing of the street over the map) · 9:18 play (crayon stroke under its line) · 9:19 smooth (graphics error gone, `opens.mjs` says NO on a GL error) · 9:38 first (new gate, old man at the lift, lift falls with her, moths fly home one by one) · 9:54 builder (Safe With a Temper, `?at=build-65-3`, and "which line never got its turn" in every big program) · 9:57 smooth (outline below the horizon, coding screen opens without a stop) · 9:58 houses (seven bells) · 10:06 tower (painted lantern while it loads, `Lighting the lamps`) · 10:12 words (reason hangs with the answer slip, tails from behind, lantern first and then the sign).
+
+**First run of the new players, open points and who has them** (pictures in `~/Developer/unlit-try/shots/fresh-alone` and `fresh-two`):
+- keeper: "Continue" brings somebody back alone while the other one still plays (the biggest one), shared roof sign tears a sentence, a stuck laptop makes the other one vanish, the sentence about the newer version comes 6 minutes late, the place that's written down can be high up on an arch, room for the owner with two.
+- first: the lift for two, free places for two on every floor (nobody runs on the spot), Glim and N. say who they are, moths sit in one clump.
+- people-a: pitch-black shade on Greta and Pilar, her lantern never over a face (Nura on the roof, Mo, Mia, Tomasz).
+- play: a busy laptop isn't an endless loop ("2 million lines"), the flame turns orange again after the fix, pink box away, better reasons for houses 11 to 20.
+- words: a bubble picks its place once and stays, the same sentence never opens twice, the flame stands at the word it talks about, nights 2 to 4 readable.
+- street: lantern turns, sign says it, about a second a night, typing line between two letters, little example sign readable, paper first and then the lanterns.
+- houses: the light that blinks back at the end of house 1, letters stay on their boards, iron and glass don't squeeze, glass tubes show the same sea, then paper boat, Drawbridge, Laundry, Fare Machine, Lost Property.
+- tower: names of the two on boards, walk and jump board on the free side, hint paper off the keys, keys off the town's words, fold between two lines.
+- smooth: nobody stands in the air or in front of the wall (a check for every step), memory walk, ten quiet minutes at about 11:30.
+- deep-two (awake since 10:17 only for this): a picture of the hook, the pile and the water at The Crane. engine: the title's water. builder: Jukebox With an Undo. mo: Parrot, then houses 4 to 10.
+
+**Saves across versions, seen by three players:** 8:14, 9:19 and 9:58 files, every light and every word still there, also with two laptops.
+
 ## In the real game (`dist/UNLIT.html`, one file, about 39 MB, opens at any minute)
 - **1:43 to 2:37 AM:** the painted board with Glim on every house, no letter flies over the code, a real body for everybody, gaps on all first floors of Saltwick, code painted on the planks.
 - **3:38 to 4:29:** the jump, she moves in the first picture after a key, lifts, old saves over new versions (`src/play/moved.ts`), second girl in blue, painted speech bubbles, 39 house fronts, ten owners with uniforms, the Parrot.
