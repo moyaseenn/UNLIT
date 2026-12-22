@@ -202,7 +202,7 @@ export class Say {
     const fresh = !this.up || text !== this.text
     this.o = o; this.at = typeof at === 'function' ? at : () => at; this.up = true
     if (!fresh) { if (now?.by === this) now.at = this.at; return } // the same words: they hang where they hang
-    if (this.slip?.el.isConnected && this.slip.el.matches('.right, .wrong')) this.carries(this.slip.el); else this.holds(null)
+    if (this.slip?.el.isConnected && this.slip.el.matches('.right, .wrong, .again')) this.carries(this.slip.el); else this.holds(null)
     this.text = text; this.turn++; this.em = 0; this.stale = false; this.place = null; const i = wants.indexOf(this); if (i >= 0) wants.splice(i, 1); wants.push(this)
     this.find()
   }
