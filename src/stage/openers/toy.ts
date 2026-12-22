@@ -34,6 +34,7 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
     shown = mine
     // Git has one answer for each line, and the last one is what the dial changes.
     const moments = s.album ? toMoments(run.trace) : []
+    if (spec.openPicture) { const all = toMoments(run.trace); stage.picture.at(all, all.length - 1) }
     const repo = moments.at(-1)?.repo
     if (repo) s.album!.draw(repo, true)
     const out = run.error ? '' : s.album ? onWall(moments.at(-1)?.screen ?? '') : run.out.trimEnd()

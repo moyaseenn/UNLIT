@@ -87,6 +87,7 @@ export class Floor extends Desk {
     host.board.want(null)
     host.board.got(null)
     e.setup({ fixed: true })
+    stage.picture.set(spec.openPicture)
     stage.expect(codeOf(o))
     e.write(codeOf(o))
     stage.code.classList.add('fixed')
@@ -122,6 +123,7 @@ export class Floor extends Desk {
     const n = spec.task.checks.length
     host.board.got(null)
     host.board.moth(null)
+    stage.picture.set(spec.picture)
     stage.expect(spec.starter, spec.answers[0] ?? '')
     const kept = host.draft(spec.id), gaps = kept !== null && spec.holes ? refill(spec.starter, spec.holes, kept) : null
     if (kept !== null && (gaps || !spec.holes)) e.write(kept, gaps)
