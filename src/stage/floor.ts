@@ -11,7 +11,7 @@ import type { Broken } from '../content/build'
 import { before } from '../content/python'
 import { metAt, strange } from '../content/taught'
 import type { Explanation } from '../engine/explain'
-import { explain, idle, known } from '../engine/explain'
+import { explain, idle, known, ours } from '../engine/explain'
 import { given, nextLine } from '../engine/explain/next-line'
 import type { RepoView, RunReport } from '../engine/types'
 import { compare, shapeOf, type Shape } from '../world/shape'
@@ -27,6 +27,9 @@ import { toMoments } from './script'
 import { refill, type Spec } from './spec'
 import type { Prompt, Stage } from './stage'
 import { forks, Roads, unwalked } from './untaken'
+
+/** After so many milliseconds without an answer Glim says that it's still at it: a laptop can be busy with something else */
+const SLOW = 3500
 
 export type { Host, StageSound } from './scene'
 export type Outcome = 'lit' | 'left'
@@ -413,7 +416,19 @@ export class Floor extends Desk {
     host.board.moth(null)
     host.board.got(null)
     try {
-      const report = await s.until(host.engine.run(spec.task, { code, files: spec.task.files }))
+      let slow = false
+      const wait = setTimeout(() => { slow = true; s.glim('Still reading. Give me a moment.') }, SLOW)
+      const report = await s.until(host.engine.run(spec.task, { code, files: spec.task.files })).finally(() => clearTimeout(wait))
+      if (slow) stage.glim.hide()
+      const trouble = report.error ?? report.checks.find(c => c.error)?.error
+      if (ours(trouble)) {
+        // The laptop had no time, or something of ours broke. That's no try, and no moth sits down for it.
+        this.tries--
+        this.said = null
+        s.glim(explain({ task: spec.task, code, report, lang: spec.lang }).say)
+        stage.flame.mood = 'flat'
+        return false
+      }
       const stopped = !!report.error || report.checks.some(c => c.error)
       const bad = spec.test && !stopped ? await s.holds(spec.test) : null
       const ok = spec.test ? !stopped && !bad : spec.any ? !stopped && !!report.checks[0]?.gotText.trim() : report.ok

@@ -152,7 +152,7 @@ export class Scene {
     this.perf = new Performer(stage.editor, stage.wire, stage.flame, host.board, host.notes, stage.fold)
     this.perf.hush = () => this.hush()
     this.perf.beam = () => stage.beam
-    stage.clear = () => { const who = host.people?.(); return { faces: who ? [who.owner.face, who.you, who.lamp] : [], things: who?.things ?? [] } }
+    stage.clear = () => { const who = host.people?.(); return { faces: who ? [who.owner.face, who.you, who.lamp] : [], things: who?.things ?? [], words: [...(host.names?.() ?? []), ...(this.hangs ? [] : [host.answer?.()].filter(r => !!r))] } }
     if (spec.ride) this.perf.onNames = names => this.hooks(names)
     this.album = spec.lang === 'git' ? new Album(stage) : null
     if (this.album) this.perf.album = this.album

@@ -16,7 +16,7 @@ import { BESIDE, Flame } from './flame'
 import { Nights } from './nights'
 import { Picture } from './picture'
 import { Keys } from './keys'
-import { seedOf, sheet, words } from './paper'
+import { between, seedOf, sheet, words } from './paper'
 import { lay, type Spot } from './lay'
 import type { Written } from '../world/writing'
 import { written } from './written'
@@ -107,7 +107,7 @@ export class Stage {
     this.glim = new Say(this.el)
     this.aside = new Say(this.el)
     this.el.append(this.keys.el)
-    this.keys.onBoard = () => { if (this.big && this.scrapEl) this.pin() } // with the hands off the code there are more keys, and a note makes room for them
+    this.keys.onBoard = () => { this.corner(); if (this.scrapEl) this.pin() } // with the hands off the code there are more keys, and a note makes room for them
     this.fit()
   }
 
@@ -131,8 +131,8 @@ export class Stage {
     this.nights.el.style.top = `${p.nights.y0}px`
     this.nights.size(p.nights.x1 - p.nights.x0, Math.max(14.5, p.u * (this.big ? 2.35 : 1.95)))
     // as far from the edges as [M] Map in the street, whose place it takes (game/ferry.css)
-    this.keys.el.style.right = `${Math.max(EDGE, p.h * 0.024)}px`
     this.keys.el.style.bottom = `${Math.max(EDGE, p.h * 0.013)}px`
+    this.corner()
     this.flame.resize()
     this.flame.size = Math.max(20, this.codeSize() * 1.36)
     this.flame.top = this.plan.text.y0
@@ -336,17 +336,26 @@ export class Stage {
 
   private keysAt(): Rect { const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = this.keys.el; return { x0: x, y0: y, x1: x + w, y1: y + h } }
 
-  /** What a note never covers: everybody's face and the lantern, and then what the town shows for this program. */
-  clear?: () => { faces: Rect[]; things: Rect[] }
+  /** What a note never covers: everybody's face and the lantern, and then what the town shows for this program. words: what's written on the houses behind all of this */
+  clear?: () => { faces: Rect[]; things: Rect[]; words?: Rect[] }
+
+  /** Where the keys stand: in the lower right corner, or beside the words of the town that are right behind it. Nobody can read a sign on a sign. It's only asked when another board comes up. */
+  private corner(): void {
+    const el = this.keys.el, { w, h } = this.plan, edge = Math.max(EDGE, h * 0.024), wide = el.offsetWidth, y0 = h - Math.max(EDGE, h * 0.013) - el.offsetHeight
+    const words = (this.clear?.().words ?? []).filter(r => r.y1 > y0 - edge * 0.5 && r.y0 < h && r.x1 > 0 && r.x0 < w), air = h * 0.066 /* (the wood they're painted on goes on beside them) */, free = (right: number): boolean => right >= edge && right + wide <= w - edge && !words.some(r => w - right > r.x0 - air + 1 && w - right - wide < r.x1 + air - 1)
+    el.style.right = `${[edge, ...words.flatMap(r => [w - r.x0 + air, w - r.x1 - air - wide])].filter(free).sort((a, b) => a - b)[0] ?? edge}px`
+  }
 
   /**
    * Where a note hangs. On a floor it lies in the corner of the sign, or over the pavement where it would cover the code.
    * A whole program grows while somebody reads it: right of what is written, or under that, and only where both are full
-   * it lies low over the pavement, or in a small window wherever nobody's face is.
+   * it lies low over the pavement, or in a small window wherever nobody's face is. It never lies on the board with the keys, because the next one to press is on there.
    */
   pin(): void {
     const el = this.scrapEl
     if (!el) return
+    const was = el.isConnected && el.style.bottom ? { x: el.offsetLeft, y: el.offsetTop } : null
+    el.style.transform = 'none'
     const { u, w, h, text, front } = this.plan, corner = { right: w - text.x1 + u, bottom: h - text.y1 + u }, pre = el.querySelector('pre'), note = el.querySelector<HTMLElement>('.words > div')!
     const put = (wide: number, low: boolean, at: { left?: number; right?: number; bottom: number }, size = 1): void => {
       el.classList.toggle('low', low)
@@ -382,10 +391,16 @@ export class Stage {
       put(Math.min(text.x1 - text.x0, u * 46), false, corner)
       // Where it would lie over the code, or over what is still to be written, it goes to the other side, over the pavement.
       const r = el.getBoundingClientRect(), rows = Math.max(this.need.lines, this.editor.code.split('\n').length), end = text.x0 + (FACE.left + this.need.cols * LETTER) * this.plan.code
-      if (r.top < text.y0 + rows * this.plan.row && r.left < end) put(Math.min(text.x1 - text.x0, u * 46), false, { left: front.x0, bottom: u * 1.5 })
+      if (r.top < text.y0 + rows * this.plan.row && r.left < end) {
+        const all = [...(this.clear?.().faces ?? []), this.keysAt()], wide = Math.min(text.x1 - text.x0, u * 46)
+        const free = (size: number, bottom: number): boolean => { put(wide, false, { left: front.x0, bottom }, size); const x0 = el.offsetLeft, y0 = el.offsetTop, x1 = x0 + el.offsetWidth, y1 = y0 + el.offsetHeight; return !all.some(f => f.x0 < x1 + u * 0.6 && f.x1 > x0 - u * 0.6 && f.y0 < y1 + u * 0.6 && f.y1 > y0 - u * 0.6) }
+        if (![1, 0.92, 0.85, 0.78].some(size => { for (let y = u * 1.5; y < h * 0.4; y += u * 0.5) if (free(size, y)) return true; return false })) free(1, h - this.keysAt().y0 + u)
+      }
     }
+    el.firstElementChild!.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(el.textContent ?? ''), 'tlr', Math.max(2, u * 0.34), between(el.querySelector<HTMLElement>('.words')!))
     el.style.transform = 'rotate(1.4deg)'
-    el.firstElementChild!.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(el.textContent ?? ''), 'tlr', Math.max(2, u * 0.34))
+    // it was there already: then somebody moves it over, and it doesn't jump
+    if (was && Math.hypot(was.x - el.offsetLeft, was.y - el.offsetTop) > 2) el.animate([{ translate: `${was.x - el.offsetLeft}px ${was.y - el.offsetTop}px` }, { translate: '0 0' }], { duration: 280, easing: 'cubic-bezier(.35, 0, .2, 1)' })
   }
 
   get scrapUp(): boolean {

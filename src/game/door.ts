@@ -67,7 +67,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
         bodies: [around(w, [o.x, y, o.z], 0.36, 0, y - o.y), around(w, [k.x, k.y + 1.1, k.z], 0.36, 0, 1.1)],
       }
     },
-    names: () => names(w, i),
+    names: () => [i - 1, i, i + 1].flatMap(n => names(w, n)),
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
     draft: id => g.book.draft(id),
     once: what => { const first = !g.book.seen(what); g.book.see(what); return first },
