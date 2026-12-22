@@ -41,7 +41,7 @@ const TALL = { close: 0.232, house: 0.2 }
 /** the sign hangs this far in front of the camera, before anything that stands on the street */
 const NEAR = 3.7
 /** from the middle of her body to the far side of her lantern, and from the middle of an owner to his back */
-const LANTERN = 0.88, BACK = 0.36
+const LANTERN = 1.16, BACK = 0.36
 
 /** Along the front, already mirrored where the house is. */
 const SPOTS: Record<'1' | '-1', readonly { owner: number; you: number }[]> = {

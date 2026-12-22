@@ -51,20 +51,25 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   let last = '', home = false, bright = false
   // (the other player may be further up already)
   const shine = (): void => { if (!bright) { bright = true; w.light(i, Math.max(w.level(i), climb + 1)); sound.play('floor') } }
-  const mine = spots(climb, plan.flip).you[0], sign = boardOf(climb, plan.flip), side = (sign.x0 + sign.x1) / 2 < mine ? -1 : 1
+  // which way you turn: to whoever speaks to you, to the answer when it's there, and else to the sign on your right
+  const where = spots(climb, plan.flip), mine = where.you[0], sign = boardOf(climb, plan.flip), side = (sign.x0 + sign.x1) / 2 < mine ? -1 : 1, theirs = where.owner[0] < mine ? -1 : 1
+  const facing = (): 1 | -1 => (home ? side : stage.owner.up && stage.listening ? theirs : 1)
   const host: Host = {
     board, engine, notes: sound.notes,
     sound: (name, n) => sound.stage(name, n),
     owner: () => { const R = owner.shape.head, a = owner.yaw + turnTo(owner); return w.project([owner.at.x + Math.sin(a) * R * 0.95, owner.at.y + owner.tall - R * 1.42, owner.at.z + Math.cos(a) * R * 0.95]) },
+    answer: () => board.front,
     people: () => {
-      const o = owner.at, R = owner.shape.head, y = o.y + owner.tall - R, k = w.kid.group.position, b = w.kid.lamp
+      const o = owner.at, R = owner.shape.head, y = o.y + owner.tall - R, k = w.kid.group.position, [, up, out] = where.you
+      const lamp = w.out(l, mine + 0.97 * facing(), up + 1.25 + w.raise, out) // where it hangs when she has turned, not where it swings right now
       return {
-        owner: { face: around(w, [o.x, y, o.z], R * 1.2, R * 1.35, R * 1.05) }, you: around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2), lamp: around(w, [b[3], b[7], b[11]], 0.2, 0.06, 0.64),
+        owner: { face: around(w, [o.x, y, o.z], R * 1.2, R * 1.35, R * 1.05) }, you: around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2), lamp: around(w, lamp, 0.2, 0.08, 0.68),
         bodies: [around(w, [o.x, y, o.z], 0.36, 0, y - o.y), around(w, [k.x, k.y + 1.1, k.z], 0.36, 0, 1.1)],
       }
     },
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
     draft: id => g.book.draft(id),
+    once: what => { const first = !g.book.seen(what); g.book.see(what); return first },
     keep: (id, code) => { last = code; g.book.keep(id, code) },
     sign: down => { w.haul(!down); return g.wait(0.72) },
     home: () => {
@@ -81,8 +86,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   // whoever is speaking moves their mouth and looks at you
   const talk = g.each(() => {
     const up = stage.owner.up
-    // you look at whoever speaks to you (the owner always stands on your left), at the sign when it's your turn, and at the answer when it's there
-    w.body.face = home ? side : up && stage.listening ? -1 : 1
+    w.body.face = facing()
     owner.voice = speech.open('owner')
     if (up) owner.pose = 'talk'; else if (owner.pose === 'talk') owner.pose = 'idle'
   })

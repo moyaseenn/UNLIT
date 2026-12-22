@@ -66,6 +66,11 @@ export class Answer implements StageBoard {
   moth(at: At | null): void { this.mothAt = at ? this.point(at.row, at.col, 0.32) : null }
   touch(at: At | null): void { if (at?.row === this.bright?.row && at?.col === this.bright?.col) return; this.bright = at; if (at) (this.small ?? this.big).touch(at.row, at.col) }
   spot(row: number, col: number): { x: number; y: number } { return this.w.project(this.point(row, col, 0.16)) }
+  /** Where the house says it, as a box on the page: what somebody says about it lies beside it and never on it. */
+  get front(): { x0: number; y0: number; x1: number; y1: number } | null {
+    const all = this.blocks().filter(b => b.cell.text !== ' ').flatMap(b => [[b.x, b.y], [b.x + b.w, b.y - b.h]].map(([x, y]) => this.w.project(this.w.out(this.lot, x!, y!, FRONT)))), xs = all.map(p => p.x), ys = all.map(p => p.y)
+    return all.length ? { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) } : null
+  }
   at(x: number, y: number): At | null {
     let best: At | null = null, far = 1e9
     for (const b of this.blocks()) {

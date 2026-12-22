@@ -150,9 +150,10 @@ export class Floor extends Desk {
     const kept = host.draft(spec.id), gaps = kept !== null && spec.holes ? refill(spec.starter, spec.holes, kept) : null
     if (kept !== null && (gaps || !spec.holes)) e.write(kept, gaps)
     else e.write(spec.starter, spec.holes)
+    const single = oneLine(spec.starter) && spec.answers.every(oneLine)
     e.setup({
       fixed: false,
-      enterRuns: oneLine(spec.starter) && spec.answers.every(oneLine),
+      enterRuns: single,
       closing: false,
       onRun: () => this.go?.(),
       onLeave: () => this.handsOff(),
@@ -165,15 +166,18 @@ export class Floor extends Desk {
       if (!this.busy) this.look(i)
     }
     stage.onScrap = () => this.help()
-    // Without a small game before it, Glim says the one new thing first. Then the paper with the job comes down, and it's your turn.
-    const first = spec.opener ? undefined : spec.tell[0]
-    if (!first) { stage.order(spec.job); s.lanterns(0) }
+    // Without a small game before it, Glim says the one new thing first. The first time there's more than one line to write, Enter does something
+    // else than before, and that gets said too. Then the paper with the job comes down, and it's your turn.
+    const first = [spec.opener ? '' : spec.tell[0] ?? '', !single && host.once?.('enter') ? `Enter makes a new line here. When you're done, hold \`${runKey().split('+')[0]}\` and press \`Enter\`.` : ''].filter(Boolean)
+    if (!first.length) { stage.order(spec.job); s.lanterns(0) }
     await s.lower()
     await this.unfold(spec.task.exercise)
     await s.arrive()
-    if (first) {
-      s.glim(first)
+    for (const text of first) {
+      s.glim(text)
       await s.stay()
+    }
+    if (first.length) {
       stage.glim.hide()
       stage.order(spec.job)
       s.lanterns(0)

@@ -14,10 +14,10 @@ const LONGEST = 34
 export async function ask(s: Scene, question: string, truth: string): Promise<boolean> {
   const { stage } = s
   const size = ticketSize(stage) * 1.12
-  const top = s.asks(question, size * 2.2), low = s.below()
+  const at = s.asks(question, size * 2.2, size * 7)
   const el = document.createElement('div')
   el.className = 'answer'
-  el.style.cssText = `left:${low.x}px;top:${top + size * 0.5}px;font-size:${size}px`
+  el.style.cssText = `left:${at.x}px;top:${at.y}px;font-size:${size}px`
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   const box = document.createElement('textarea')
   box.rows = 1
