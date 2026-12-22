@@ -53,4 +53,6 @@ export const OWN: Record<string, Partial<Features>> = {
   '65-functions': { wide: 0.91, high: 1.07, jaw: 0.3, cheek: 0.25, chin: 0.15, nose: 'snub', noseSize: 1, ear: 1, eye: 0.0238, tall: 1.2, apart: 0.059, lid: 0.2, slant: 0.7, lashes: true, brow: 0.0125, bend: 0.45, above: 0.052, mouth: 'smirk', wide2: 1, tilt: 0.16, old: 0.15, blush: 0.8, freckles: true, mole: undefined, stubble: false, top: 'goggles', hair: 'redDark' },
   // everything has a label, so everything has a place: round glasses that make his eyes big, a small grey beard, a proper round hat
   '65-types': { wide: 1.08, high: 0.97, jaw: 0.6, cheek: 0.9, nose: 'potato', noseSize: 0.92, ear: 1, eye: 0.0242, tall: 1.12, apart: 0.064, lid: 0.1, slant: 0, lashes: false, brow: 0.0155, bend: 0.9, above: 0.064, mouth: 'smile', wide2: 1, tilt: 0.06, old: 0.55, blush: 0.8, freckles: false, mole: undefined, stubble: false, top: 'bowler', glasses: 'thick', beard: 'goat', moustache: undefined, hair: 'iron' },
+  // his scarf goes up to his mouth: a beard would only come through it
+  '67-tests': { beard: undefined },
 }

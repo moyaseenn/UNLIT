@@ -170,14 +170,14 @@ export function head(f: Flesh, q: Features, first: number): { swing: V3 } {
   // ---- beard, moustache, glasses
   // A beard grows in locks: first the shape of the jaw, then a few soft ones that all fall towards the middle, thin at the end, none as long as the next. The long ones hang from the chin, so they swing
   if (q.beard) {
-    const goat = q.beard === 'goat', long = q.beard === 'long' ? 0.215 : q.beard === 'full' ? 0.1 : 0.09, side = goat ? 42 : 96, n = 24, top = goat ? round([[0, -0.66], [30, -0.6], [42, -0.6]]) : round([[0, -0.64], [22, -0.58], [48, -0.3], [80, 0.02], [96, 0.12]])
+    const goat = q.beard === 'goat', long = q.beard === 'long' ? 0.215 : q.beard === 'full' ? 0.074 : 0.08, side = goat ? 42 : 96, n = 24, top = goat ? round([[0, -0.66], [30, -0.6], [42, -0.6]]) : round([[0, -0.64], [22, -0.58], [48, -0.3], [80, 0.02], [96, 0.12]])
     f.sheet(Array.from({ length: 10 }, (_, j) => Array.from({ length: n + 1 }, (_, k) => {
       const d = (k / n) * 2 - 1, phi = d * side * rad, s = j / 9, t0 = top(phi), rim = 1 - Math.abs(d) ** 6, tip = long * 0.42 * (1 - d * d), a = skull(phi, t0, 0.001), b = skull(phi, mix(t0, -0.8, 0.45), 0.026 * rim), c = skull(phi, -0.8, 0.028 * rim), low: V3 = [c[0] * 0.92 + 0.01, c[1] - tip - 0.01, c[2] * 0.72], in1: V3 = [c[0] * 0.5, c[1] - tip * 0.25, c[2] * 0.6]
       return { at: through([a, b, c, low, in1], s * 4) as V3, paper: patch('beard', k / n, Math.min(1, s * 1.25)), mark: { ...HAIR, thing: THING.hair } } })), { back: true })
     const locks = goat ? 5 : 9, chin = skull(0, -0.8, 0.02), soft1: Mark = { ...HAIR, line: LINE.soft, round: 0.03 }; if (q.beard === 'long') swing = [chin[0] * 0.8, chin[1] + 0.03, 0]
     for (const d of Array.from({ length: locks }, (_, i) => (i / (locks - 1)) * 2 - 1).sort((a, b) => Math.abs(b) - Math.abs(a))) {
       const i = Math.round((d + 1) * 4), far = Math.abs(d), phi = d * side * 0.84 * rad, jaw = skull(phi * 0.92, -0.8, 0.03), l = long * (1 - 0.62 * far * far) * (0.84 + 0.3 * w(60 + i)), bend = 0.02 * (w(70 + i) - 0.5)
-      lock([skull(phi, mix(top(phi), -0.8, 0.3), 0.012), jaw, [jaw[0] * mix(0.98, 0.8, far) + 0.01, jaw[1] - l * 0.5, jaw[2] * 0.7 + bend], [jaw[0] * mix(0.9, 0.74, far) + 0.022, jaw[1] - l, jaw[2] * 0.36 - bend * 1.6]], goat ? [0.01, 0.022, 0.017, 0.001] : [0.014, 0.036, 0.028, 0.0012], { patch: 'beard', u: 0.12 + 0.76 * w(80 + i), v: [0.1, 0.98], flat: 0.55, n: 7, steps: 9, mark: q.beard === 'long' && far < 0.6 ? SWING(soft1) : soft1 })
+      lock([skull(phi, mix(top(phi), -0.8, 0.3), 0.012), jaw, [jaw[0] * mix(0.98, 0.8, far) + (goat ? 0.034 : 0.01), jaw[1] - l * 0.5, jaw[2] * 0.7 + bend], [jaw[0] * mix(0.9, 0.74, far) + (goat ? 0.068 : 0.022), jaw[1] - l, jaw[2] * 0.36 - bend * 1.6]], goat ? [0.01, 0.022, 0.017, 0.001] : [0.014, 0.036, 0.028, 0.0012], { patch: 'beard', u: 0.12 + 0.76 * w(80 + i), v: [0.1, 0.98], flat: 0.55, n: 7, steps: 9, mark: q.beard === 'long' && far < 0.6 ? SWING(soft1) : soft1 })
     }
   }
   if (q.moustache) for (const s of [-1, 1]) {
