@@ -14,7 +14,8 @@ import type { Folk } from '../world/people'
 import { yawAt } from '../world/strip'
 import type { Climb } from '../world/lot'
 import { spots } from '../world/shot'
-import { away, Climber, way } from './ahead'
+import { away, type Climber, way } from './ahead'
+import { goUp, type Carried } from './carried'
 import type { Game } from './game'
 import { OVER } from './hint'
 import { Talk } from './talk'
@@ -54,7 +55,7 @@ export class Guide {
   private stood = { x: 0, y: 0 }
   private hand = new Vector3()
   /** on the way up, before they call */
-  private going: Climber | null = null
+  private going: Climber | Carried | null = null
   /** where they will stand and call from */
   private goal = { x: 0, y: 0 }
 
@@ -83,14 +84,14 @@ export class Guide {
     const w = this.g.world, who = w.places[i]?.owner, plan = w.island.lots[i]!, l = w.lot(i); if (!who) return
     const [x, y, z] = spots(Math.min(3, to) as Climb, plan.flip).owner, end = { x: l.s + x, y: l.y + y }, here = { x: who.along, y: who.at.y }
     this.talk.hide(); this.start(i, call); this.lamp!.strike(9); this.goal = end; if (Math.hypot(end.x - here.x, end.y - here.y) < 0.3) return
-    const hops = way(w.ground.ledges(l.s, 9), here, end, w.rides(i)); if (hops) this.going = new Climber(w, who, l, hops, end, 1.25); else w.stand(who, l, x, y, z)
+    this.going = goUp(this.g, who, i, end, 0.4); if (!this.going) w.stand(who, l, x, y, z)
   }
   /** How far away somebody is, on foot or above our heads. */
   private off(who: Folk): number { const b = this.g.world.body; return Math.hypot(who.along - b.x, who.at.y - b.y) }
   /** Nobody calls any more. */
   stop(): void {
     const w = this.g.world; if (!this.who) return
-    w.led.delete(this.who); if (this.talk.on === this.who) this.talk.hide(); this.lamp?.gone(); if (this.going) { this.who.pace = 0; w.rider = null }
+    w.led.delete(this.who); if (this.talk.on === this.who) this.talk.hide(); this.lamp?.gone(); if (this.going) { this.going.leave(); this.who.pace = 0; w.rider = null }
     this.who = this.lamp = this.call = this.going = null; this.i = -1; w.also = null; this.g.hints.hide('way')
   }
 
@@ -101,7 +102,7 @@ export class Guide {
     if (this.going) {
       if (this.going.update(dt)) { this.going = null; this.t = LIFT - 0.3; this.waved = 0; this.best = this.from = this.back = this.off(who) } else {
         // first watch them do it, then the key: never two things at once
-        this.hand.copy(who.grip); lamp.update(dt, this.hand, who.along); if (this.going.done) this.keys(); return
+        this.hand.copy(who.grip); lamp.update(dt, this.hand, who.along, false, true); if (this.going.done) this.keys(); return
       }
     }
     this.t += dt

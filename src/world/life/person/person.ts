@@ -26,6 +26,8 @@ export interface Reach {
   on?: 'chest' | 'street'
   /** which way the elbow points, as the resting body sees it */
   elbow?: V3
+  /** it has hold of something: once it got there it stays exactly there, whatever the body does */
+  firm?: boolean
 }
 export interface Doing {
   /** the street between their boots, in the world. The walk comes from it by itself: when it moves, they take steps */
@@ -36,6 +38,8 @@ export interface Doing {
   hands?: readonly [Reach | null, Reach | null]
   /** where the boots stand if not right under them: points of the resting body, for sitting, jumping, climbing */
   feet?: readonly [V3, V3] | null
+  /** the boots stand on something that's told: once they got there they stay exactly there, whatever the body does */
+  firm?: boolean
   /** somebody or something to look at, in the world */
   look?: V3 | null
   /** the upper body: bent forward, leaning to their right, turned to their right, in degrees */
@@ -75,6 +79,8 @@ export class Person {
   /** both wrists as the chest carries them, how fast they move, and how far each has settled where it belongs */
   private wrists: [V3, V3]; private fast: [V3, V3] = [[0, 0, 0], [0, 0, 0]]
   private fits: (p: V3) => V3
+  /** how exactly each hand and both boots are where they hold on, 0..1 */
+  private held: [number, number] = [0, 0]; private stands = 0
   private panels = Array.from({ length: SKIRT.round * SKIRT.down }, () => new Spring(190, 13))
 
   constructor(build: Build | Frame, readonly seed = 0) {
@@ -100,9 +106,10 @@ export class Person {
     // ---- standing: the weight is on one leg. Every few seconds it goes over to the other one, the free knee bends and its boot stands a little ahead
     const idea = moment(t, 6.5, 71 + this.seed), onto = o.feet ? 0 : (dice(idea.n, 72 + this.seed) < 0.5 ? -1 : 1) * (0.55 + 0.45 * dice(idea.n, 73)); this.rests = ease(this.rests, onto * (1 - still * 0.7), 2.6)
     const wide = side * 0.86 + 0.012 + 0.02 * f.old
+    this.stands = o.feet && o.firm ? Math.min(1, this.stands + dt * 5) : 0
     for (const s of [0, 1] as const) {
       const z = s ? -1 : 1, b = this.boots[s], free = clamp(-this.rests * z) * calm, out = z * (9 + 13 * free + 5 * f.weight), want = yaw * 57.3 + (moves ? z * 6 : out); let twisted = want - this.toes[s]; twisted -= Math.round(twisted / 360) * 360
-      if (o.feet) { const p = street(o.feet[s]); b.lift(mix3(b.at, p, jumped ? 1 : Math.min(1, dt * 11))) }
+      if (o.feet) { const p = street(o.feet[s]); b.lift(mix3(b.at, p, jumped ? 1 : Math.min(1, Math.max(dt * 11, this.stands ** 2)))) }
       else if (moves) b.go((this.phase + (s ? 0.5 : 0)) % 1, v, body, this.way, (s ? -1 : 1) * mix(0.8 * side + 0.012 * f.weight, 0.6 * side, run), dt)
       else b.step(street([(-0.012 + 0.085 * free) * k, f.ankle, z * (wide + 0.035 * k * free)]), dt, this.boots[1 - s]!.k >= 0.8, 1 / (1 + 0.5 * f.old), Math.abs(twisted) > 24)
       if (jumped) b.lift(street([0, f.ankle, z * wide])); if (o.feet || b.k < 1 || b.at[1] > f.ankle * 1.25 || jumped) this.toes[s] += twisted * (jumped ? 1 : Math.min(1, dt * 14)) // a boot turns only while it's in the air
@@ -141,6 +148,7 @@ export class Person {
       want = this.clear(want, chest, z)
       const w = this.wrists[s], q = this.fast[s], firm = reach?.on === 'street' ? 300 : mix(150, 520, much), damp = 2 * Math.sqrt(firm) * 0.86, h = dt / 2 // a hand has weight: quick at first, soft at the end
       if (jumped) { w.splice(0, 3, ...want); q.fill(0) } else for (let n = 0; n < 2; n++) for (let i = 0; i < 3; i++) { q[i]! += ((want[i]! - w[i]!) * firm - q[i]! * damp) * h; w[i]! += q[i]! * h }
+      const k2 = (this.held[s] = reach?.firm ? Math.min(1, this.held[s] + dt * 5) : 0) ** 2; if (k2 > 0) for (let i = 0; i < 3; i++) { w[i]! += (want[i]! - w[i]!) * k2; q[i]! *= 1 - k2 }
       const out = aim(chest, mix3(reach?.elbow ?? [-0.75, -0.55, z * (0.34 + 0.5 * Math.max(0, f.weight - 0.3))], more.elbow, much)), a = armOf(f, z, sh, w, out)
       set(BONE.upper[s], a.upper); set(BONE.elbow[s], a.elbow); set(BONE.fore[s], a.fore); set(BONE.hand[s], a.hanging)
     }
@@ -156,9 +164,9 @@ export class Person {
     const f = this.frame, n = SKIRT.round, H = f.hip[0], long1 = H - f.knee, long2 = f.knee - f.ankle, ground = LEVEL(hips), back = (p: V3): V3 => aimBack(ground, sub(p, put(hips, [0, H, 0]))), kn = knees.map(back), an = ankles.map(back)
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2, d: V3 = [Math.cos(a), 0, Math.sin(a)], r = 0.11 * f.size.thick + 0.02, at = (p: V3): number => dot([p[0], 0, p[2]], d) * (Math.abs(dot([p[0], 0, p[2]], [-d[2], 0, d[0]])) < 0.13 * f.size.thick + 0.05 ? 1 : 0.35), ring = f.hip[1] + 0.07 * f.size.thick
-      const one = Math.max(0, ...kn.map(at)) + r - ring, two = Math.max(0, ...an.map(at)) + r - ring, up = this.panels[k]!.to(clamp((Math.atan2(Math.max(0, one), long1) * 57.3) || 0, 0, 80), dt), low = this.panels[n + k]!.to(clamp((Math.atan2(Math.max(0, two - Math.max(0, one)), long2) * 57.3) || 0, -20, 80), dt)
+      const one = Math.max(0, ...kn.map(at)) + r - ring, two = Math.max(0, ...an.map(at)) + r - ring, knee = at(kn[0]!) > at(kn[1]!) ? kn[0]! : kn[1]!, up = this.panels[k]!.to(clamp((Math.atan2(Math.max(0, one), mix(long1, clamp(-knee[1], 0.02 * long1, long1), soft(0.35, 0.75, one / long1))) * 57.3) || 0, 0, 92), dt), low = this.panels[n + k]!.to(clamp((Math.atan2(Math.max(0, two - Math.max(0, one)), long2) * 57.3) || 0, -20, 80), dt)
       const hinge = (h: number, deg: number): Bone => chain(shift([d[0] * ring, h, d[2] * ring]), turn('y', -a * 57.3), turn('z', deg), turn('y', a * 57.3), shift([-d[0] * ring, -h, -d[2] * ring]))
-      const upper = chain(hips, hinge(H, up)); this.bones[BONE.skirt + k] = chain(place, upper); this.bones[BONE.skirt + n + k] = chain(place, upper, hinge(f.knee, low - up * 0.5))
+      const upper = chain(hips, hinge(H, up)); this.bones[BONE.skirt + k] = chain(place, upper); this.bones[BONE.skirt + n + k] = chain(place, upper, hinge(f.knee, low - up * 0.5 - 0.45 * Math.max(0, up - 42)))
     }
   }
 }

@@ -51,6 +51,8 @@ const REST = new Float32Array(K.n)
 REST.set([0.2, -0.93, 0.1], K.L); REST.set([0.2, -0.93, 0.1], K.R); REST.set([0.12, -1, 0], K.FL); REST.set([0.12, -1, 0], K.FR); REST[K.elbow] = 0.35
 
 /** What free hands do, first their right one (at -x), then their left one, which points, waves and talks. palm: where it looks, seen from the chest */
+/** a hand on an edge, flat with the fingers over it */
+const EDGE: Free = { closed: 0.42, palm: [0, -1, 0] }
 const LOOSE: Free = { closed: 0.32 }, OPEN: Free = { closed: 0.05, flat: 0.75, palm: [0, 0.1, 1] }, FIST: Free = { closed: 0.95, r: 0.004, palm: [0, 0, -1] }, SOFT: Free = { closed: 0.4, palm: [0, -0.4, -1] }, HANDLE: Free = { closed: 1, r: 0.011, palm: [0.3, -1, 0] }
 const HANDS: Record<Pose, [Free, Free]> = {
   idle: [LOOSE, LOOSE], walk: [LOOSE, LOOSE], work: [LOOSE, LOOSE], carry: [LOOSE, LOOSE], sit: [SOFT, SOFT], asleep: [SOFT, SOFT], cold: [FIST, FIST], lean: [LOOSE, { closed: 0.25, palm: [0, -1, 0] }],
@@ -237,6 +239,10 @@ export class Folk {
   pace = 0
   /** how high the edge is that they hold on to while they climb, above the sea */
   edge = 0
+  /** While they climb or get carried: what each hand holds in the world (an edge, a rope) and where each foot stands (right, left), and how far they bend over and look up, in degrees. The body goes past, hands and feet stay where they are. A hand that holds nothing does what it always does. */
+  grab: { hands: readonly [V3 | Grip | null, V3 | Grip | null]; feet: readonly [V3, V3]; lean: number; nod?: number; aside?: number } | null = null
+  /** Where a lamp of theirs hangs while they need their hands: a place in the world. null: from their right fist */
+  hook: V3 | null = null; private hung = new Vector3(); private hooks = 0
   /** somebody who strolls: how far they are from their place, which way they go next, and how long they still stand and look */
   gone = 0; way: 1 | -1 = 1; wait = 0
   /** somebody or something worth looking at, in the world */
@@ -287,6 +293,8 @@ export class Folk {
   }
   /** flinch, jump for joy, listen: game/feel.ts says when */
   get reacts() { return this.self?.person.reacts }
+  /** old or stout: they climb in their own time */
+  get slow(): boolean { return this.who.build === 'old' || this.who.build === 'round' || (this.self?.person.frame.old ?? 0) > 0.5 }
   get tall(): number { const s = this.shape; return s.leg + s.torso + s.head * 2 }
   /** where their lips are, in the world: a bubble points there */
   mouth(to = new Vector3()): Vector3 { return this.self ? to.set(...this.self.mouth) : to.copy(this.at).setY(this.at.y + this.tall - this.shape.head * 1.4) }
@@ -334,6 +342,7 @@ export class Folk {
       case 'signal': { const up = Math.sin(t * 2.5); P(K.L, 0.62, 0.02 + 0.62 * up, 0.42); P(K.R, 0.2, -0.86, 0.12 - 0.1 * up); o[K.lean]! += 0.07; o[K.side] = 0.07 * up; o[K.twist] = -0.12; o[K.brow] = 0.6; break }
       case 'crouch': o[K.hy] = -0.25; o[K.hz] = -0.08; o[K.lean] = 0.42; o[K.nx] = -0.34; P(K.L, 0.34, -0.72, -0.38); P(K.R, 0.34, -0.72, -0.38); P(K.FL, 0.14, -1, 0.06); P(K.FR, 0.14, -1, 0.06); break
       case 'climb': { // the hands stay on the edge while the body goes up past them, and the feet walk up the wall
+        if (this.grab) { o[K.brow] = 0.5; break } // (somebody tells us where they are: life/person puts them there)
         const { leg, torso, arm } = this.shape, y = Math.max(-0.9, Math.min(0.96, (this.edge - this.at.y - leg - torso * 0.88) / arm)), out = Math.sqrt(1 - y * y), step = Math.sin((this.at.y - this.edge) * 9)
         P(K.L, 0.26, y, 0.2 + 0.4 * out); P(K.R, 0.26, y, 0.2 + 0.4 * out); P(K.FL, 0.12, -0.78 - 0.16 * step, 0.34 + 0.12 * step); P(K.FR, 0.12, -0.78 + 0.16 * step, 0.34 - 0.12 * step)
         o[K.hy] = -0.04; o[K.lean] = 0.1 + 0.34 * Math.max(0, -y); o[K.nx] = -0.4 * Math.max(0, y) - 0.1; o[K.elbow] = 0.7; o[K.brow] = 0.5; break
@@ -451,13 +460,16 @@ export class Folk {
     const c = self.person.bones[BONE.chest]!, y0 = f.hip[0] + 0.05; M[B.chest]!.set(-c[2]!, c[1]!, c[0]!, c[1]! * y0 + c[3]!, -c[6]!, c[5]!, c[4]!, c[5]! * y0 + c[7]!, -c[10]!, c[9]!, c[8]!, c[9]! * y0 + c[11]!, 0, 0, 0, 1)
     const see = (g: Grip | Free): Grip | Free => { if (!('hold' in g)) { if (!g.palm) return g; Q.set(...g.palm).transformDirection(M[B.chest]!); return { ...g, palm: [Q.x, Q.y, Q.z] } } S.set(...g.at).applyMatrix4(M[B.chest]!); const at: V3 = [S.x, S.y, S.z]; Q.set(...g.along).transformDirection(M[B.chest]!); if (!g.up) return { ...g, at, along: [Q.x, Q.y, Q.z] }; Q.y = 0; return { ...g, at, along: [Q.x, Q.y, Q.z], long: g.long ?? Math.max(0.2, S.y - this.at.y) } } // a cane stands on the ground, whatever the chest does
     const grips = this.grips(), vx = (this.at.x + this.at.z - this.lastX) / Math.max(dt, 1e-3); this.lastX = this.at.x + this.at.z; this.bobV += ((-Math.max(-0.5, Math.min(0.5, Math.abs(vx) * 0.12)) + 0.05 * Math.sin(this.t * 1.3) - this.bobbing) * 70 - this.bobV * 6) * h; this.bobbing += this.bobV * h
+    const up2 = this.pose === 'climb' ? this.grab : null, onto = (h: V3 | Grip | null): Reach | null => (Array.isArray(h) ? { at: h, on: 'street', elbow: [-0.7, -0.3, h === up2!.hands[0] ? 0.7 : -0.7], firm: true } : null), closed = (s: 0 | 1): Grip | Free => { const h = up2!.hands[s]; return !h ? see(free(s, grips[s])) : Array.isArray(h) ? EDGE : h }, ground = (q: V3): V3 => { const x = q[0] - this.at.x, z = q[2] - this.at.z, a = Math.sin(this.yaw), b = Math.cos(this.yaw); return [x * a + z * b, q[1] - this.at.y + f.ankle, z * a - x * b] }
     const twist = -o[K.twist]! * D + (own?.twist ?? 0), us = Math.atan2(this.us.x - this.at.x, this.us.z - this.at.z) - this.yaw - o[K.turn]!, side = -Math.atan2(Math.sin(us), Math.cos(us)) * D - 0.7 * twist
     self.move(dt, {
       ...(Math.abs(side) < 115 && this.pose !== 'asleep' && { seen: { from: side - 43, to: side + 43, down: -this.lowest() * D } }),
-      at: [this.at.x, this.at.y + up * 0.26, this.at.z], yaw: Math.PI / 2 - this.yaw - o[K.turn]!, reach: [hand(0), hand(1)], grips: [see(free(0, grips[0])), see(free(1, grips[1]))], feet: same(K.FL) && same(K.FR) ? null : [foot(K.FL, 1), foot(K.FR, -1)], low: -o[K.hy]! * L,
-      lean: o[K.lean]! * D + (own?.lean ?? 0), aside: o[K.side]! * D + (own?.aside ?? 0), twist, nod: -o[K.nx]! * D + (own?.nod ?? 0), turn: -o[K.ny]! * D, tilt: o[K.nz]! * D + (own?.tilt ?? 0), still: this.pose === 'asleep' ? 1 : 0, sway: -this.bobbing * D,
+      at: [this.at.x, this.at.y + up * 0.26, this.at.z], yaw: Math.PI / 2 - this.yaw - o[K.turn]!, ...(up2 ? { reach: [onto(up2.hands[0]), onto(up2.hands[1])], grips: [closed(0), closed(1)], feet: [ground(up2.feet[0]), ground(up2.feet[1])], firm: true, low: 0 }
+        : { reach: [hand(0), hand(1)], grips: [see(free(0, grips[0])), see(free(1, grips[1]))], feet: same(K.FL) && same(K.FR) ? null : [foot(K.FL, 1), foot(K.FR, -1)], low: -o[K.hy]! * L }),
+      lean: up2 ? up2.lean : o[K.lean]! * D + (own?.lean ?? 0), aside: up2 ? (up2.aside ?? 0) : o[K.side]! * D + (own?.aside ?? 0), twist, nod: up2 && up2.nod !== undefined ? up2.nod : -o[K.nx]! * D + (own?.nod ?? 0), turn: -o[K.ny]! * D, tilt: o[K.nz]! * D + (own?.tilt ?? 0), still: this.pose === 'asleep' ? 1 : 0, sway: -this.bobbing * D,
     })
-    this.grip.set(...self.fist)
+    if (this.hook) this.hung.set(...this.hook).sub(this.at)
+    this.hooks += ((this.hook ? 1 : 0) - this.hooks) * Math.min(1, dt * 14); this.grip.set(...self.fist).lerp(S.copy(this.hung).add(this.at), this.hooks < 0.01 ? 0 : this.hooks)
     if (this.along > -900) this.pet?.update(dt, this.at, yawAt(this.along), this.shape.hip, this.look)
     if (this.things) { const s = this.shape; M[0]!.makeRotationY(this.yaw).setPosition(this.at); M[B.friend]!.copy(M[B.chest]!).multiply(A.makeTranslation(-s.shoulder * 0.95, s.torso * 0.9, 0)).multiply(rot(C, 0, 0.6 * Math.sign(Math.sin(this.t * 0.9 + this.seed)), 0)).multiply(A.makeTranslation(0, Math.max(0, Math.sin(this.t * 6)) * 0.02, 0)); this.things.pose(M) }
     // mood says how they feel, the voice how far the mouth opens

@@ -12,7 +12,7 @@ import { yawAt } from '../world/strip'
 import type { Climb } from '../world/lot'
 import { spots } from '../world/shot'
 import type { Pose, World } from '../world/world'
-import { Climber, way } from './ahead'
+import { goUp } from './carried'
 import { AGAIN, CALLS } from './calls'
 import { across } from './cold-open'
 import type { Game } from './game'
@@ -35,12 +35,12 @@ export class Doorstep {
   /** The other player has lit something here: whoever lives there walks and climbs to the next floor for us too. */
   private goes(i: number, climb: Climb): boolean {
     const { g } = this, w = g.world, o = w.places[i]!.owner!, l = w.lot(i), [x, y] = spots(climb, w.island.lots[i]!.flip).owner, end = { x: l.s + x, y: l.y + y }
-    const hops = way(w.ground.ledges(l.s, 9), { x: o.along, y: o.at.y }, end, w.rides(i)); if (!hops) return false
-    const c = new Climber(w, o, l, hops, end, 0.5); w.led.add(o)
+    const c = goUp(g, o, i, end, 0.4); if (!c) return false
+    w.led.add(o)
     const off = g.each(dt => {
       const mine = g.guide.at !== i && w.folk.includes(o) && this.happy !== o, opens = w.shot.k === 'stage' && w.shot.lot === i
       if (mine && !opens && !c.update(dt)) return
-      off(); if (mine) { o.pace = 0; w.led.delete(o) }
+      off(); if (opens || (!mine && !g.guide.climbs)) c.leave(); if (mine) { o.pace = 0; w.led.delete(o) } // (nobody stays up in the air when something else comes in between)
     })
     return true
   }
