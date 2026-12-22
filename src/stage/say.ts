@@ -46,6 +46,9 @@ export const press: { paper: Press | null } = { paper: null }
 
 /** Seconds it takes to open and to roll up again, and how often it looks whether something came under it. */
 const OPEN = 0.42, SHUT = 0.22, LOOKS = 0.1
+/** A paper is always whole: 16 dots of air to every side of the picture, and a little more for the ink round it. Nobody's own part of the screen goes nearer. */
+const EDGE = 20
+const whole = (a?: Rect): Rect => ({ x0: Math.max(EDGE, a?.x0 ?? 0), y0: Math.max(EDGE, a?.y0 ?? 0), x1: Math.min(innerWidth - EDGE, a?.x1 ?? innerWidth), y1: Math.min(innerHeight - EDGE, a?.y1 ?? innerHeight) })
 /** the same letters for everybody, everywhere */
 export const letterSize = (): number => Math.max(16, Math.min(innerHeight, innerWidth * 0.5625) * 0.0262)
 /** from the letters to the edge of the paper, the same on every side, in letters */
@@ -207,7 +210,7 @@ export class Say {
     const { within, clear } = this.o, { keep: all, spare } = clear?.() ?? { keep: [], spare: undefined }, own = this.slip?.moves?.box
     const keep = own ? all.filter(k => Math.abs(k.x0 - own.x0) + Math.abs(k.y0 - own.y0) + Math.abs(k.x1 - own.x1) > 12) : all // (the slip that comes along isn't in its way)
     let best: { found: Found; on: Room } | null = null
-    for (const area of within ? (Array.isArray(within) ? within : [within]) : [{ x0: 10, y0: 10, x1: innerWidth - 10, y1: innerHeight - 10 }]) {
+    for (const area of (within ? [within].flat() : [undefined]).map(whole)) {
       const on: Room = { sizes, mouth, within: area, keep, spare, letter: letterSize(), was, side }, found = room(on)
       if (!best || found.free) best = { found, on }
       if (found.free) break
@@ -221,7 +224,7 @@ export class Say {
     let { found: best, on } = this.best(sizes, mouth, this.place && { x: this.place.x0, y: this.place.y0 }, !fresh && this.o.along && now?.by === this && !now.shut && now.turn === this.turn ? now.side : null)
     // words that jump about are hard to read, so it stays where it is as long as that's nearly as good
     const old = this.place, size = old && this.blocks[old.size]
-    if (!fresh && old && size && Math.abs(old.x1 - old.x0 - size.w) < 1 && old.x1 <= innerWidth && old.y1 <= innerHeight) { const p = price(old, on); if (!p.hit && p.cost < best.cost + 45) best = { ...old, free: true, bend: p.bend, cost: p.cost } }
+    if (!fresh && old && size && Math.abs(old.x1 - old.x0 - size.w) < 1 && old.x1 <= innerWidth - EDGE && old.y1 <= innerHeight - EDGE) { const p = price(old, on); if (!p.hit && p.cost < best.cost + 45) best = { ...old, free: true, bend: p.bend, cost: p.cost } }
     this.place = best; this.from = { x: mouth.x, y: mouth.y }; this.looked = this.bad = 0
   }
 
@@ -237,7 +240,7 @@ export class Say {
   /** Where it wants to lie now: its place, moved along with whoever talks, but never out of the picture. */
   private goal(s: Sheet): Spot {
     const p = this.place!, { w, h } = s.block; if (!this.o.along) return { x: p.x0, y: p.y0 }
-    return { x: Math.max(10, Math.min(innerWidth - 10 - w, p.x0 + s.mx - this.from.x)), y: Math.max(10, Math.min(innerHeight - 10 - h, p.y0 + s.my - this.from.y)) }
+    return { x: Math.max(EDGE, Math.min(innerWidth - EDGE - w, p.x0 + s.mx - this.from.x)), y: Math.max(EDGE, Math.min(innerHeight - EDGE - h, p.y0 + s.my - this.from.y)) }
   }
   /** In the street everything moves past. Whoever has gone too far for a short tongue isn't heard any more, because nobody follows one across half the picture. */
   lost(s: Sheet): boolean { return !!this.o.along && farFrom({ x0: s.x, y0: s.y, x1: s.x + s.block.w, y1: s.y + s.block.h }, s.at(), this.em) > REACH * 1.3 }
