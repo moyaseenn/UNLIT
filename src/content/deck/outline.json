@@ -1,0 +1,1157 @@
+[
+ {
+  "id": "65-strings",
+  "track": "py1",
+  "title": "Send a message",
+  "steps": 15,
+  "practice": 9
+ },
+ {
+  "id": "65-variables",
+  "track": "py1",
+  "title": "Use changing values",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-first",
+  "track": "py1",
+  "title": "Write, test and fix",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-types",
+  "track": "py1",
+  "title": "Tell values apart",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-arithmetic",
+  "track": "py1",
+  "title": "Calculate a route",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-packing",
+  "track": "py1",
+  "title": "Groups and leftovers",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-conversion",
+  "track": "py1",
+  "title": "Read numbers from text",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-input",
+  "track": "py1",
+  "title": "Read one reply at a time",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-output",
+  "track": "py1",
+  "title": "Control spaces and line endings",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-booleans",
+  "track": "py1",
+  "title": "Make a true or false test",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-conditions",
+  "track": "py1",
+  "title": "Choose a route",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-sequences",
+  "track": "py1",
+  "title": "Read a list",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-loops",
+  "track": "py1",
+  "title": "Count and accumulate",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-functions",
+  "track": "py1",
+  "title": "Return a value",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-params",
+  "track": "py1",
+  "title": "Arguments, defaults and scope",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-while",
+  "track": "py1",
+  "title": "Repeat until ready",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-loopctl",
+  "track": "py1",
+  "title": "Stop, skip and ask again",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-text",
+  "track": "py1",
+  "title": "Read a call sign",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-format",
+  "track": "py1",
+  "title": "Format a line",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-lists",
+  "track": "py1",
+  "title": "Build a list",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-listmethods",
+  "track": "py1",
+  "title": "Change a list in place",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-tuples",
+  "track": "py1",
+  "title": "Unpack a tuple",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-maps",
+  "track": "py1",
+  "title": "Look up a value",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-grids",
+  "track": "py1",
+  "title": "Read a grid",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-library",
+  "track": "py1",
+  "title": "Use Python modules",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-random",
+  "track": "py1",
+  "title": "Replay a random draw",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-records",
+  "track": "py1",
+  "title": "Read a manifest",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-files",
+  "track": "py1",
+  "title": "Read and write text files",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-csv",
+  "track": "py1",
+  "title": "Keep quoted fields together",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-history",
+  "track": "py1",
+  "title": "Save a project version",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "git-start",
+  "track": "git",
+  "title": "Start a repository",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "git-inspect",
+  "track": "git",
+  "title": "Read file changes",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "git-stage",
+  "track": "git",
+  "title": "Choose files to stage",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "git-commit",
+  "track": "git",
+  "title": "Record a snapshot",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "git-push",
+  "track": "git",
+  "title": "Send a saved version",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "git-branch",
+  "track": "git",
+  "title": "Try work on a branch",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "git-review",
+  "track": "git",
+  "title": "Review a pull request",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "git-merge",
+  "track": "git",
+  "title": "Bring branches together",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "git-sync",
+  "track": "git",
+  "title": "Bring in a teammate’s work",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "git-conflict",
+  "track": "git",
+  "title": "Resolve a merge conflict",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-errors",
+  "track": "py1",
+  "title": "Recover from bad data",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-prompts",
+  "track": "py1",
+  "title": "Ask again after bad input",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-workshop",
+  "track": "py1",
+  "title": "Trace a program across files",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-objects",
+  "track": "py1",
+  "title": "Keep state in objects",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "65-objects2",
+  "track": "py1",
+  "title": "Objects that show themselves",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-indices",
+  "track": "py2",
+  "title": "Track positions and values",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-cost",
+  "track": "py2",
+  "title": "Count the work",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-sets",
+  "track": "py2",
+  "title": "Find distinct stops",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-functional",
+  "track": "py2",
+  "title": "Pass a rule",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-json",
+  "track": "py2",
+  "title": "Decode a dispatch",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-classes",
+  "track": "py2",
+  "title": "Describe, compare and hold objects",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-containers",
+  "track": "py2",
+  "title": "Design a container",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-adt",
+  "track": "py2",
+  "title": "Build the stack and the queue yourself",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-stacks",
+  "track": "py2",
+  "title": "Undo the latest move",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-queues",
+  "track": "py2",
+  "title": "Serve in arrival order",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-debug",
+  "track": "py2",
+  "title": "Find the failing case",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-workshop",
+  "track": "py2",
+  "title": "Debug order and selection",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-links",
+  "track": "py2",
+  "title": "Follow links",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-linked",
+  "track": "py2",
+  "title": "Build a linked collection",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-nodes",
+  "track": "py2",
+  "title": "Link real nodes",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-binary",
+  "track": "py2",
+  "title": "Search between two ends",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-search",
+  "track": "py2",
+  "title": "Narrow a search",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-chains",
+  "track": "py2",
+  "title": "Build a map with buckets",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-hashing",
+  "track": "py2",
+  "title": "Resolve collisions",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-recursion",
+  "track": "py2",
+  "title": "Break a problem down",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-memo",
+  "track": "py2",
+  "title": "Save work between calls",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-sort",
+  "track": "py2",
+  "title": "Sort in stages",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-sorts",
+  "track": "py2",
+  "title": "Finish the sort",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-quick",
+  "track": "py2",
+  "title": "Sort around a pivot",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-trees",
+  "track": "py2",
+  "title": "Walk a search tree",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-bst",
+  "track": "py2",
+  "title": "Grow and prune a search tree",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-heap",
+  "track": "py2",
+  "title": "Build a minimum heap",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-priority",
+  "track": "py2",
+  "title": "Choose the next job",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-graphs",
+  "track": "py2",
+  "title": "Map direct connections",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-network",
+  "track": "py2",
+  "title": "Wire a weighted graph",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-bfs",
+  "track": "py2",
+  "title": "Explore in waves",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-dfs",
+  "track": "py2",
+  "title": "Follow a branch",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-dijkstra",
+  "track": "py2",
+  "title": "Find the fastest route",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "66-parallel",
+  "track": "py2",
+  "title": "Balance parallel work",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-division",
+  "track": "java",
+  "title": "Java numbers",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-decisions",
+  "track": "java",
+  "title": "Text and decisions",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-text",
+  "track": "java",
+  "title": "Characters and text",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-scan",
+  "track": "java",
+  "title": "Read an input stream",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-arrays",
+  "track": "java",
+  "title": "Array boundaries",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-types",
+  "track": "java",
+  "title": "Python habits in Java",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-methods",
+  "track": "java",
+  "title": "Methods and arguments",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-program",
+  "track": "java",
+  "title": "Your first Java file",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-state",
+  "track": "java",
+  "title": "Objects and private state",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-driver",
+  "track": "java",
+  "title": "A class and its driver",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-equality",
+  "track": "java",
+  "title": "Objects that print, match and sort",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-order",
+  "track": "java",
+  "title": "Lists and sorting",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-inheritance",
+  "track": "java",
+  "title": "Inheritance and composition",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-strategy",
+  "track": "java",
+  "title": "Interfaces and strategies",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-validation",
+  "track": "java",
+  "title": "Exceptions and recovery",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-exceptions",
+  "track": "java",
+  "title": "Checked exceptions and stack traces",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-trace",
+  "track": "java",
+  "title": "Find the first fault",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-tests",
+  "track": "java",
+  "title": "Write tests that catch bugs",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-index",
+  "track": "java",
+  "title": "Sets and maps",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-generics",
+  "track": "java",
+  "title": "Generic code",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-events",
+  "track": "java",
+  "title": "Events and callbacks",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-encoding",
+  "track": "java",
+  "title": "Save and restore data",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-repository",
+  "track": "java",
+  "title": "A replaceable store",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "67-files",
+  "track": "java",
+  "title": "Read and write text",
+  "steps": 10,
+  "practice": 9
+ },
+ {
+  "id": "ai-agent",
+  "track": "ai",
+  "title": "Robot reflexes",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ai-plan",
+  "track": "ai",
+  "title": "Shortest moves",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ai-frontier",
+  "track": "ai",
+  "title": "Search priorities",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ai-climb",
+  "track": "ai",
+  "title": "Signal peaks",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ai-minimax",
+  "track": "ai",
+  "title": "Thinking ahead",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ai-slots",
+  "track": "ai",
+  "title": "Dock assignments",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ai-odds",
+  "track": "ai",
+  "title": "Conditional chance",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ai-bayes",
+  "track": "ai",
+  "title": "Updating a forecast",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ai-payoff",
+  "track": "ai",
+  "title": "Choosing under risk",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ai-future",
+  "track": "ai",
+  "title": "Future rewards",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ai-q",
+  "track": "ai",
+  "title": "Learning from trips",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ai-audit",
+  "track": "ai",
+  "title": "Who gets missed?",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-rates",
+  "track": "math",
+  "title": "Rates and units",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-spread",
+  "track": "math",
+  "title": "Center and spread",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-chance",
+  "track": "math",
+  "title": "Probability and weights",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-vectors",
+  "track": "math",
+  "title": "Vectors and movement",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-shape",
+  "track": "math",
+  "title": "Read a matrix",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-dot",
+  "track": "math",
+  "title": "Dot products and length",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-matvec",
+  "track": "math",
+  "title": "One answer per row",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-multiply",
+  "track": "math",
+  "title": "Multiply two matrices",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-octave",
+  "track": "math",
+  "title": "Read matrix notation from Octave",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-rows",
+  "track": "math",
+  "title": "Equations and elimination",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-systems",
+  "track": "math",
+  "title": "Solve or classify a system",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-spaces",
+  "track": "math",
+  "title": "Spans and subspaces",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-rank",
+  "track": "math",
+  "title": "Basis, dimension and rank",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-nullspace",
+  "track": "math",
+  "title": "Find the null space",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-reduction",
+  "track": "math",
+  "title": "Reduce a matrix",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-eliminate",
+  "track": "math",
+  "title": "Reduce rectangular systems",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-maps",
+  "track": "math",
+  "title": "Build a linear map",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-determinant",
+  "track": "math",
+  "title": "Determinant and area",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-inverse",
+  "track": "math",
+  "title": "Undo a transformation",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-eigen",
+  "track": "math",
+  "title": "Eigenvectors and eigenvalues",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-eigenspace",
+  "track": "math",
+  "title": "Find the directions for an eigenvalue",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-diagonal",
+  "track": "math",
+  "title": "Use an eigenbasis",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-markov",
+  "track": "math",
+  "title": "Probability over time",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-projection",
+  "track": "math",
+  "title": "Project onto a line",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-orthogonal",
+  "track": "math",
+  "title": "Build perpendicular directions",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-fit",
+  "track": "math",
+  "title": "Fit a line to data",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-curves",
+  "track": "math",
+  "title": "Turn a curve into a matrix",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-fourier",
+  "track": "math",
+  "title": "Separate repeating signals",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-compress",
+  "track": "math",
+  "title": "Compress a table with factors",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-pca",
+  "track": "math",
+  "title": "Represent a point with fewer numbers",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-rates-of-change",
+  "track": "math",
+  "title": "Measure local change",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "math-descent",
+  "track": "math",
+  "title": "Use slopes to reduce error",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ml-features",
+  "track": "ml",
+  "title": "Inputs and labels",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ml-split",
+  "track": "ml",
+  "title": "Unseen trips",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ml-scale",
+  "track": "ml",
+  "title": "Training statistics",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ml-nearest",
+  "track": "ml",
+  "title": "Nearest neighbors",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ml-estimate",
+  "track": "ml",
+  "title": "Predicting minutes",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ml-error",
+  "track": "ml",
+  "title": "Measuring mistakes",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ml-alert",
+  "track": "ml",
+  "title": "Warning quality",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ml-tree",
+  "track": "ml",
+  "title": "Tree splits",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ml-forest",
+  "track": "ml",
+  "title": "Trees voting",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ml-cluster",
+  "track": "ml",
+  "title": "Discovering groups",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ml-linear",
+  "track": "ml",
+  "title": "Vector scores",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ml-perceptron",
+  "track": "ml",
+  "title": "Train a classifier",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ml-fit",
+  "track": "ml",
+  "title": "Fit a line",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ml-hidden",
+  "track": "ml",
+  "title": "Inside a neuron",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ml-filter",
+  "track": "ml",
+  "title": "Sliding filters",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ml-sequence",
+  "track": "ml",
+  "title": "Remembering a route",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ml-attention",
+  "track": "ml",
+  "title": "Attention in context",
+  "steps": 10,
+  "practice": 0
+ },
+ {
+  "id": "ml-final",
+  "track": "ml",
+  "title": "Flight trial",
+  "steps": 10,
+  "practice": 0
+ }
+]
