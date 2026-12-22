@@ -81,10 +81,12 @@ void main() {
   vec3 pale = max(m, c1 * .40); // even in front of the dark stone a little of the sky is in every light stroke
   if (near >= 0) { // the hull in it
     vec4 a = uAfloat[near], b = uAfloatB[near]; float big = length(a.zw); vec2 u = a.zw / big, v = vec2(-u.y, u.x), q = P - a.xy, o = vec2(dot(q, u) / big, dot(q, v) / b.x), dd = vec2(dot(Rf.xz, u) / big, dot(Rf.xz, v) / b.x);
-    float A = dot(dd, dd), B = dot(o, dd), C = dot(o, o) - 1., D = B * B - A * C; if (C <= 0.) m = pale = uAfloatC[near] * .22; else if (D > 0. && B < 0.) { float t = (-B - sqrt(D)) / A, x = o.x + t * dd.x, y = t * Rf.y, top = b.y * (1. + .55 * x * x), in1 = smoothstep(top + .05, top - .03, y) * .92; vec3 hull = uAfloatC[near] * (y > top * .74 ? .74 : .40); m = mix(m, hull, in1); pale = mix(pale, hull * 1.1, in1); }
+    float A = dot(dd, dd), B = dot(o, dd), C = dot(o, o) - 1., D = B * B - A * C; if (C <= 0.) m = pale = uAfloatC[near] * .22; else if (D > 0. && B < 0.) { float t = (-B - sqrt(D)) / A, x = o.x + t * dd.x, y = t * Rf.y, top = b.y * (1. + .55 * x * x), in1 = smoothstep(top + .05, top - .03, y) * smoothstep(2.6, 1.1, nearest / b.y) * .92; vec3 hull = uAfloatC[near] * (y > top * .74 ? .74 : .40); m = mix(m, hull, in1); pale = mix(pale, hull * 1.1, in1); }
   }
   // painted: a few clear tones, and where one ends the next begins with the edge of a brush
-  float tilt = dot(g, normalize(V.xz)) / sqrt(max(.0009, .0106 - lost)) + hand * .9;
+  // (far out only the long waves are left, and those would lie there like window blinds. So the brush tears them into short dashes and lifts off more and more.)
+  float out2 = smoothstep(64., 92., far), dash = out2 > 0. ? nz(vec2(atan(P.y, P.x) * 2.3, log(far) * 1.5 - uTime * .010)) + .6 * nz(vec2(atan(P.y, P.x) * 5.9 + .4, log(far) * 3.7 + uTime * .017)) - .80 : 0.;
+  float tilt = dot(g, normalize(V.xz)) / sqrt(max(.0009, .0106 - lost)) * (1. - .74 * out2) + hand * .9 * (1. - out2) + dash * 3.4 * out2;
   vec3 c = mix(deep, m, clamp(F * 1.15 + .10, 0., 1.));
   c = mix(c, mix(deep * 1.1, pale, clamp(.52 + F, 0., 1.)) * 1.28, smoothstep(.62, .86, tilt) * .88); // it leans away from us: one clear light stroke
   c = mix(c, mix(deep, m, F * .5) * .74, smoothstep(-.62, -.94, tilt) * .80);                       // it leans towards us: we look down into it
