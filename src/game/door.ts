@@ -8,6 +8,7 @@ import { specOf, type StepName } from '../stage/spec'
 import type { Answer } from '../world/answers'
 import { BEACON, STAND, type Climb } from '../world/lot'
 import { shapeOf } from '../world/shape'
+import { both, sig } from './both'
 import type { Game } from './game'
 
 const STEPS: readonly StepName[] = ['floor0', 'floor1', 'floor2', 'beacon']
@@ -51,7 +52,8 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     // written down in the moment it is right, so nobody loses a light by shutting the laptop while the owner is still talking
     lit: () => {
       if (back) return g.book.helped(plan.id, step, last)
-      steps(board, String(Object.values(spec.ride?.ends[0] ?? {})[0] ?? climb + 1)); g.book.win(plan.id, climb, board.shown, last)
+      // when the other one of us has written something else on this floor, both hang there afterwards
+      steps(board, String(Object.values(spec.ride?.ends[0] ?? {})[0] ?? climb + 1)); g.book.win(plan.id, climb, both(board.shown, g.book.answers(plan.id)[climb] ?? null, g.together.coat), last)
     },
   }
   // whoever is speaking moves their mouth and looks at you
@@ -75,6 +77,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     if (how === 'lit') { sound.play('gold'); w.kindle(w.out(l, BEACON.x, BEACON.y, -0.4), () => {}) }
     if (before) board.keep(before); else board.want(null)
   } else if (how === 'lit') {
+    const sign = g.book.answers(plan.id)[climb]; if (sign && sig(sign) !== sig(board.shown)) board.keep(sign)
     // the other player may be further up already
     if (climb < 3) { w.light(i, Math.max(w.level(i), climb + 1)); sound.play('floor') } else {
       const from = w.out(l, BEACON.x, BEACON.y, -0.4)
