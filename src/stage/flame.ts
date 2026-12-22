@@ -222,6 +222,10 @@ export class Flame {
   show(on: boolean): void {
     this.want = on ? 1 : 0
   }
+  /** out of the lantern: there is only one Glim, so the lantern is empty then */
+  get out(): boolean {
+    return this.want > 0
+  }
 
   at(x: number, y: number): void {
     this.x = x

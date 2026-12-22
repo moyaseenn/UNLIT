@@ -26,10 +26,10 @@ import { Gulls } from './birds'
 import { build, type Built, type Extra, type Island } from './island'
 import type { Halo, Notes } from './kit'
 import { nameMesh } from './letters'
-import { BEACON, CLIMBS, DOOR, H, HIGH, LOW, OWNER, PERCH, ROOF, spanOf, type Climb } from './lot'
+import { BEACON, boardOf, CLIMBS, DOOR, H, HIGH, LOW, PERCH, ROOF, spanOf, type Climb } from './lot'
 import { Pen, Sink, SIZES, wedges, type V3 } from './pen'
 import { Folk, type Colours, type Holds } from './people'
-import { easel as easelOf, shotOf, spots, type Frame, type ShotKind } from './shot'
+import { easel as easelOf, shotOf, spots, type Frame, type Lens, type ShotKind } from './shot'
 import { Sky } from './sky'
 import { FACADE, useStrip, yawAt, type Lot } from './strip'
 import { Swarm, Theft } from './swarm'
@@ -47,8 +47,8 @@ const ease = (t: number): number => t * t * (3 - 2 * t)
 /** How far a lamp reaches while it comes on. A real one glows first and then gets bright, all within a quarter of a second, and how bright it is goes with the square of how far it reaches */
 const comesOn = (t: number): number => Math.sqrt(ease(Math.min(1, t)))
 
-/** On the stage there are two pictures: close to the two people while a program is written, and the whole answer once it's right (shot.ts). */
-export type Shot = { k: 'walk' } | { k: 'stage'; lot: number; climb: Climb; view?: ShotKind } | { k: 'pose'; pose: Pose }
+/** On the stage there are two pictures: close to the two people while a program is written, and the whole answer once it's right (shot.ts). Something bigger than a floor (a building site) brings a camera of its own. */
+export type Shot = { k: 'walk' } | { k: 'stage'; lot: number; climb: Climb; view?: ShotKind; lens?: (f: Frame) => Lens } | { k: 'pose'; pose: Pose }
 
 interface Glow {
   /** 0 dark, 1 to 3 floors, 4 everything but the beacon, 5 all of it */
@@ -381,7 +381,7 @@ export class World {
     w.s = b.x + w.lead
     const p = this.goal
     if (this.shot.k === 'walk') this.street(w.s, w.lift, p)
-    else if (this.shot.k === 'stage') this.stage(this.shot.lot, this.shot.climb, this.shot.view ?? 'close', p)
+    else if (this.shot.k === 'stage') this.stage(this.shot.lot, this.lensOf(this.shot), p)
     else copy(p, this.shot.pose)
     this.since += dt
     const t = ease(Math.min(1, this.since / this.length))
@@ -396,8 +396,9 @@ export class World {
     out.eye.set((R + k * far) * Math.cos(a), y + r.up, (R + k * far) * Math.sin(a)); out.look.set(R * Math.cos(a), y + r.aim, R * Math.sin(a)); out.fov = 35
   }
   /** One of the two pictures of a program, as the numbers of the page want it. */
-  private stage(i: number, n: Climb, kind: ShotKind, out: Pose): void {
-    const l = this.lot(i), v = shotOf(kind, n, this.island.lots[i]!.flip, this.frame).view
+  private lensOf(s: Shot & { k: 'stage' }): Lens { return s.lens ? s.lens(this.frame) : shotOf(s.view ?? 'close', s.climb, this.island.lots[s.lot]!.flip, this.frame) }
+  private stage(i: number, lens: Lens, out: Pose): void {
+    const l = this.lot(i), v = lens.view
     out.eye.set(...this.out(l, ...v.eye)); out.look.set(...this.out(l, ...v.look)); out.fov = v.fov
   }
   private hoist = { now: 1, to: 1 }
@@ -406,9 +407,14 @@ export class World {
   private rigging(dt: number): void {
     const h = this.hoist, way = h.to - h.now, s = this.shot
     h.now += Math.sign(way) * Math.min(Math.abs(way), dt / (h.to ? 0.55 : 0.7))
-    if (s.k === 'stage') { const l = this.lot(s.lot), e = easelOf(s.climb, this.island.lots[s.lot]!.flip, this.frame); this.easel = { at: this.out(l, ...e.at), yaw: yawAt(l.s) + e.turn, m: e.m, up: 1 } }
+    if (s.k === 'stage' && s.view !== 'house') { const l = this.lot(s.lot), e = easelOf(this.lensOf(s), this.frame); this.easel = { at: this.out(l, ...e.at), yaw: yawAt(l.s) + e.turn, m: e.m, up: 1 } }
     if (this.easel) this.easel.up = h.to ? h.now * h.now : 1 - ease(1 - h.now)
     if (s.k !== 'stage' && h.now >= 1) this.easel = null
+  }
+  /** The point so many metres in front of the camera that lies under this spot of the page. */
+  before(x: number, y: number, metres: number): V3 {
+    const c = this.camera, way = P1.set((x / this.ink.width) * 2 - 1, 1 - (y / this.ink.height) * 2, 0.5).unproject(c).sub(c.position), far = metres / way.dot(c.getWorldDirection(P0))
+    return [c.position.x + way.x * far, c.position.y + way.y * far, c.position.z + way.z * far]
   }
   project(p: V3): { x: number; y: number } {
     const v = P0.set(...p).project(this.camera)
@@ -444,13 +450,13 @@ export class World {
 
     this.aim(dt); this.rigging(dt)
     this.lights()
-    this.show(i, dt)
+    this.show(dt)
     this.crowd(dt)
     if (this.paint) this.passing(under)
 
     const cam = this.camera, look = this.now.look
     RIGHT.set(f.tx, 0, f.tz); OUT.set(-f.tz, 0, f.tx)
-    for (const m of this.lampMoths) m.home.copy(k.light)
+    this.around(dt)
     HEAD.set(k.group.position.x, b.y + 1.12, k.group.position.z); this.flock.update(this.clock, RIGHT, UP, OUT, HEAD)
     this.dust(i, under)
     this.crumbs.update(dt, RIGHT, UP, OUT)
@@ -471,7 +477,7 @@ export class World {
     const md = turn - (m.az * Math.PI) / 180
     ink.sea.uniforms.uMoonDir!.value.set(-Math.sin(md), -Math.cos(md)); ink.sea.uniforms.uFwd!.value.set(-Math.sin(turn), -Math.cos(turn))
     const flick = 1 + 0.018 * Math.sin(this.clock * 9) + 0.012 * Math.sin(this.clock * 14.3)
-    if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1); ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1 * flick)
+    if (this.paint) { this.glimmer(dt); ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1 * flick)
     k.lit({ zone: i, camera: cam, s: b.x, z: this.lane, ground: under })
     const c = this.lampHalo.geometry.getAttribute('aC'); P1.copy(k.light).sub(cam.position); P1.setLength(Math.max(0.75, P0.copy(k.group.position).sub(cam.position).length() - P1.length() + 0.6)).add(k.light); for (let q = 0; q < 4; q++) c.setXYZW(q, P1.x, P1.y, P1.z, 99); c.needsUpdate = true // the glow hangs behind the lantern and behind us, so it never lies over a face
     ink.face(RIGHT.x, RIGHT.z); if (this.drawn++ % this.every === 0) ink.render(this.scene, cam, this.town, this.walk.s, this.clock)
@@ -545,15 +551,31 @@ export class World {
   }
 
   /** What an owner does with themselves: shiver in the dark, call you over, watch you work, and get back to it once the light is on. */
-  private keeper(p: Place, level: number, at: number): void {
+  private keeper(p: Place, level: number, dt: number): void {
     if ((this.alarms.get(p.i) ?? 0) > this.clock) { p.owner!.pose = 'startle'; return }
-    const o = p.owner!, l = this.lot(p.i), flip = this.island.lots[p.i]!.flip, near = Math.abs(l.s - this.body.x) < 9, s = this.shot
-    // while you write they stand where the picture wants them: on your left, turned a little towards the sign, or towards you when they speak
-    const q = OWNER[Math.min(3, level === 5 ? 0 : level) as Climb], here = s.k === 'stage' && s.lot === p.i, [x, y, z] = here ? spots(s.climb, flip).owner : [q.x * flip, q.y, q.y ? 0.72 : 0.95]
-    this.stand(o, l, x, y, z); o.yaw = yawAt(l.s) + (here ? (o.pose === 'talk' ? 0.62 : 0.4) : 0.3 * flip)
+    const o = p.owner!, l = this.lot(p.i), flip = this.island.lots[p.i]!.flip, near = Math.abs(l.s - this.body.x) < 9, s = this.shot, here = s.k === 'stage' && s.lot === p.i && !s.lens
+    // they wait where the picture of the next program wants them (shot.ts), so nobody has to jump when it opens
+    const climb = here ? s.climb : (Math.min(3, level === 5 ? 0 : level) as Climb), [x, y, z] = spots(climb, flip).owner, b = boardOf(climb, flip), shown = here && s.view === 'house'
+    // turned a little towards you and the sign. Once it's right, everybody looks at the answer, and so do you
+    const left = (b.x0 + b.x1) / 2 < x, turn = shown ? (left ? -0.95 : 0.95) : here ? (o.pose === 'talk' ? 0.62 : 0.4) : 0.3 * flip, yaw = yawAt(l.s) + turn
+    this.stand(o, l, x, y, z); o.yaw += Math.atan2(Math.sin(yaw - o.yaw), Math.cos(yaw - o.yaw)) * Math.min(1, dt * 7)
     if (o.pose !== 'talk') o.pose = level === 5 ? (near ? 'wave' : 'work') : near ? (this.shot.k === 'stage' ? 'point' : 'beckon') : 'cold'
-    o.look = near ? this.kid.light : null
-    void at
+    o.look = shown ? SHOWN.set(...this.out(l, (b.x0 + b.x1) / 2, (b.from.y + b.to.y) / 2, 1)) : near ? (this.flame ? FLAME.set(...this.flame) : this.kid.light) : null
+  }
+  /** Where Glim is while the lantern is empty: on the sign with the code, in the world. Its light is there then. */
+  flame: V3 | null = null
+  private outside = 0
+  private glimmer(dt: number): void {
+    if (this.flame) { FLAME.set(...this.flame); if (this.outside === 0) GLOW.copy(FLAME); GLOW.lerp(FLAME, Math.min(1, dt * 12)) }
+    this.outside = Math.max(0, Math.min(1, this.outside + (this.flame ? dt : -dt) / 0.3))
+    const k = this.kid.light, t = ease(this.outside), reach = 4.1 + 3 * t
+    this.ink.carry(k.x + (GLOW.x - k.x) * t, k.y + (GLOW.y - k.y) * t, k.z + (GLOW.z - k.z) * t, reach)
+  }
+  /** Moths circle the lantern. While somebody reads they stay behind her, close to the wall, or they'd fly right through the code. */
+  private around(dt: number): void {
+    const s = this.shot, k = this.kid.light
+    if (s.k === 'stage' && !s.lens) { const [x, y] = spots(s.climb, this.island.lots[s.lot]!.flip).you; P1.set(...this.out(this.lot(s.lot), x - 0.95, y + 2.05, 0.3)) } else P1.copy(k)
+    for (const m of this.lampMoths) if (m.home.distanceToSquared(P1) > 400) m.home.copy(P1); else m.home.lerp(P1, s.k === 'stage' ? Math.min(1, dt * 2.5) : 1)
   }
   /** People on the pier: they do what they do, look up when you come by, and huddle when it goes dark. */
   private passer(f: Folk, e: Extra, l: Lot, lit: boolean, dt: number): void {
@@ -588,7 +610,7 @@ export class World {
     for (const p of this.places) if (p?.gulls && p.group.visible) for (const b of p.gulls.near(g)) here.push({ ...b, s: along(b.at) })
   }
   private view = new Frustum(); private lens = new Matrix4()
-  private show(at: number, dt: number): void {
+  private show(dt: number): void {
     const cam = this.camera, tan = Math.tan((cam.fov * Math.PI) / 360), tall = this.ink.height * this.ink.gl.getPixelRatio()
     this.view.setFromProjectionMatrix(this.lens.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
     for (const p of this.places) {
@@ -601,7 +623,7 @@ export class World {
       for (const m of p.parts) m.geometry.setDrawRange(0, (m.geometry.userData.cuts as number[])[k]!)
       const lit = this.glows[p.i]!, t = lit.level ? this.clock - Math.max(lit.at, 0) : 0
       for (const m of p.movers) { const on = this.past(p.i, [m.group.position.x, m.group.position.y, m.group.position.z]) > 0; m.update(on ? Math.max(0.001, lit.at < 0 ? this.clock + 10 : t) : 0) }
-      if (p.owner) this.keeper(p, lit.level, at)
+      if (p.owner) this.keeper(p, lit.level, dt)
       for (const [f, e] of p.extras) this.passer(f, e, l, lit.level > 0, dt)
     }
   }
@@ -609,4 +631,4 @@ export class World {
 /** The player runs 1.6 metres out from the houses. Everybody else stays behind that, this far out at most: nobody ever stands between the player and us. */
 const BEHIND = 1.25
 const P0 = new Vector3(), P1 = new Vector3(), RIGHT = new Vector3(), OUT = new Vector3(), UP = new Vector3(0, 1, 0), HEAD = new Vector3()
-const LEFT = new Vector3(), TOP = new Vector3(), BACK = new Vector3(), FEET = new Vector3()
+const LEFT = new Vector3(), TOP = new Vector3(), BACK = new Vector3(), FEET = new Vector3(), SHOWN = new Vector3(), FLAME = new Vector3(), GLOW = new Vector3()

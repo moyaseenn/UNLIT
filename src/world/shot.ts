@@ -109,7 +109,7 @@ export function house(climb: Climb, flip: number, f: Frame): Lens {
 export const shotOf = (kind: ShotKind, climb: Climb, flip: number, f: Frame): Lens => (kind === 'house' ? house : close)(climb, flip, f)
 
 /** Where the sign hangs: a plane exactly parallel to the picture, so a painted letter and a typed one lie on each other. The middle of its face in the building's own metres, its turn against the house's, and the metres under one CSS pixel there. */
-export function easel(climb: Climb, flip: number, f: Frame): { at: V3; turn: number; m: number } {
-  const lens = close(climb, flip, f), t = f.text
-  return { at: lens.at((t.x0 + t.x1) / 2, (t.y0 + t.y1) / 2, NEAR), turn: TURN.close, m: NEAR / lens.f }
+export function easel(lens: Lens, f: Frame): { at: V3; turn: number; m: number } {
+  const t = f.text
+  return { at: lens.at((t.x0 + t.x1) / 2, (t.y0 + t.y1) / 2, NEAR), turn: lens.turn, m: NEAR / lens.f }
 }
