@@ -96,6 +96,19 @@ const onlyHoles = EditorState.transactionFilter.of(tr => {
       if (text.lines > 1 || !holes.some(h => a >= h.from && b <= h.to)) ok = false
     })
     if (!ok) return []
+  } else if (tr.selection && holes.length) {
+    // The cursor lives in the gaps: a click beside them goes to the nearest one, an arrow key to the next, so typing always lands somewhere.
+    const { anchor, head } = tr.selection.main, was = tr.startState.selection.main.head
+    const at = (p: number) => holes.find(h => p >= h.from && p <= h.to), clip = (p: number, h: Open) => Math.max(h.from, Math.min(h.to, p)), own = at(anchor)
+    if (own && own === at(head)) return tr
+    if (own && anchor !== head) return [tr, { selection: EditorSelection.range(anchor, clip(head, own)) }]
+    const here = at(was)
+    if (here && !tr.isUserEvent('select.pointer')) {
+      const next = head > was ? holes.find(h => h.from > here.to) : holes.findLast(h => h.to < here.from)
+      return [tr, { selection: { anchor: next ? (head > was ? next.from : next.to) : clip(head, here) } }]
+    }
+    const near = holes.reduce((a, b) => (Math.abs(clip(head, b) - head) < Math.abs(clip(head, a) - head) ? b : a))
+    return [tr, { selection: { anchor: clip(head, near) } }]
   }
   return tr
 })

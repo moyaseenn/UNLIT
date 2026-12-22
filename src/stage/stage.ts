@@ -164,7 +164,8 @@ export class Stage {
     const mine = this.editor?.code.split('\n') ?? ['']
     const lines = Math.max(this.roomFor?.lines ?? 1, mine.length)
     const widest = Math.max(this.roomFor?.cols ?? 18, ...mine.map(l => l.length))
-    const tall = (p.text.y1 - p.text.y0) / ((lines + 1.2) * 1.62)
+    // Under the last line there stays room for Glim's words and the tickets, so they never lie over the code.
+    const tall = (p.text.y1 - p.text.y0 - p.u * 12) / ((lines + 0.7) * 1.62)
     const wide = (p.text.x1 - p.text.x0) / ((widest + 5) * 0.6)
     const best = p.code * (lines <= 3 ? 1.46 : lines <= 6 ? 1.28 : lines <= 9 ? 1.12 : 1)
     return Math.max(17.5, Math.min(best, Math.max(p.code * 0.66, Math.min(tall, wide))))
@@ -245,6 +246,9 @@ export class Stage {
     el.style.bottom = `${this.plan.h - text.y1 + u}px`
     el.firstElementChild!.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(o.note), 'tlr', Math.max(2, u * 0.34))
     el.style.transform = 'rotate(1.4deg)'
+    // Where it would lie over the code it goes to the other side, over the pavement.
+    const r = el.getBoundingClientRect(), rows = this.editor.code.split('\n').map((t, i) => (t.trim() ? this.editor.box(i + 1) : null))
+    if (rows.some(b => b && b.y1 > r.top && b.y0 < r.bottom && b.x1 > r.left && b.x0 < r.right)) { el.style.right = ''; el.style.left = `${this.plan.front.x0}px`; el.style.bottom = `${u * 1.5}px` }
     el.animate([{ transform: 'translateX(60px) rotate(9deg)', opacity: 0 }, { transform: 'rotate(.2deg)', opacity: 1, offset: 0.7 }, { transform: 'rotate(1.4deg)' }], { duration: 300, easing: 'ease-out' })
     el.addEventListener('pointerdown', () => this.onScrap?.())
     this.scrapEl = el
@@ -274,7 +278,8 @@ export class Stage {
   /** The machine's own words when it stops, exactly as any computer in the world would say them. */
   machine(text: string | null): void {
     this.machineEl.hidden = !text
-    this.machineEl.textContent = text
+    // Java often stops without saying more than the name of what happened.
+    this.machineEl.textContent = text && text.replace(/: ?(?=$| {3}line)/, '')
     const low = this.editor.box(this.editor.code.split('\n').length)
     this.machineEl.style.left = `${low?.x0 ?? this.plan.text.x0}px`
     this.machineEl.style.top = `${(low?.y1 ?? this.plan.text.y0) + this.plan.u}px`

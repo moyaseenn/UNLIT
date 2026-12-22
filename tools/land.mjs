@@ -3,7 +3,7 @@
 // packed into dist/UNLIT.html, the one file to double-click.
 //   node tools/land.mjs            works through the line forever (.cache/queue, see tools/ready.mjs)
 // Who goes first is decided by .cache/order.txt: one name per line, everybody else by time.
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, copyFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -11,31 +11,35 @@ import { join } from 'node:path'
 const real = join(homedir(), 'Developer/unlit'), check = join(homedir(), 'Developer/unlit-try/live/check'), line = join(real, '.cache/queue')
 const me = ['-c', 'user.name=moyaseenn', '-c', 'user.email=233395818+moyaseenn@users.noreply.github.com']
 const run = (cmd, args, cwd = real, ms = 240000) => { try { return { ok: true, out: execFileSync(cmd, args, { cwd, encoding: 'utf8', timeout: ms, stdio: ['ignore', 'pipe', 'pipe'] }) } } catch (e) { return { ok: false, out: `${e.stdout ?? ''}${e.stderr ?? ''}` || String(e.message) } } }
+const start = (cmd, args, cwd, ms = 400000) => new Promise(r => execFile(cmd, args, { cwd, encoding: 'utf8', timeout: ms, maxBuffer: 1 << 26 }, (e, out, err) => r({ ok: !e, out: `${out ?? ''}${err ?? ''}` })))
 const git = (cwd, ...a) => { const r = run('git', [...me, ...a], cwd); if (!r.ok) throw new Error(`git ${a[0]}: ${r.out.slice(0, 600)}`); return r.out.trim() }
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const clock = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 /** type errors, without the 32 old ones in the memory folder that nobody ships */
-const types = cwd => run('npx', ['tsc', '--noEmit'], cwd).out.split('\n').filter(l => l.includes('error TS') && !/^(src\/memory\/doors|tools\/memory\/)/.test(l))
+const types = async cwd => (await start('npx', ['tsc', '--noEmit'], cwd)).out.split('\n').filter(l => l.includes('error TS') && !/^(src\/memory\/doors|tools\/memory\/)/.test(l))
 
+let took = ''
 /** The piece on top of main, in a copy of its own, looked at there first. Returns the new commit, or throws the reason. */
 async function trial(t) {
   git(check, 'checkout', '-q', '-f', '--detach', 'main'); git(check, 'clean', '-fdq', '-e', 'node_modules', '-e', '.cache')
   const m = run('git', [...me, 'merge', '--no-ff', '-q', '-m', `${t.what}\n\nFrom ${t.who}'s copy, on its own, and the game opened with it.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`, t.commit], check)
   if (!m.ok) { const files = run('git', ['diff', '--name-only', '--diff-filter=U'], check).out.trim(); run('git', ['merge', '--abort'], check); throw new Error(`doesn't fit on what's in the game now. In your copy: git merge main, sort these out, try again:\n${files || m.out.slice(0, 500)}`) }
-  const wrong = types(check); if (wrong.length) throw new Error('new type errors:\n' + wrong.slice(0, 8).join('\n'))
-  // the one file, the way a player opens it: that's what has to work, and it needs no server
-  const b = run('npm', ['run', '-s', 'build'], check); if (!b.ok) throw new Error('it can\'t be packed into one file:\n' + b.out.slice(-900))
-  const r = run('node', ['tools/opens.mjs', `file://${check}/dist/UNLIT.html`, join(real, '.cache/opens')], check)
+  // types and the one file at the same time. The one file, the way a player opens it: that's what has to work, and it needs no server
+  const t1 = Date.now(), typing = types(check), b = await start('npm', ['run', '-s', 'build'], check), t2 = Date.now(), wrong = await typing
+  if (wrong.length) throw new Error('new type errors:\n' + wrong.slice(0, 8).join('\n'))
+  if (!b.ok) throw new Error('it can\'t be packed into one file:\n' + b.out.slice(-900))
+  const t3 = Date.now(), r = run('node', ['tools/opens.mjs', `file://${check}/dist/UNLIT.html`, join(real, '.cache/opens')], check)
+  took = `pack ${Math.round((t2 - t1) / 1000)}, types ${Math.round((t3 - t1) / 1000)}, open ${Math.round((Date.now() - t3) / 1000)}`
   if (!r.ok) throw new Error('the game doesn\'t open with it:\n' + r.out.slice(0, 1200))
   return git(check, 'rev-parse', 'HEAD')
 }
 
 async function land(t) {
-  if (git(real, 'status', '--porcelain', '--untracked-files=no', '--', 'docs')) { git(real, 'add', 'docs'); git(real, 'commit', '-q', '-m', 'The notes', '--', 'docs') }
+  if (git(real, 'status', '--porcelain', '--', 'docs', 'tools')) { git(real, 'add', 'docs', 'tools'); git(real, 'commit', '-q', '-m', 'The notes', '--', 'docs', 'tools') }
   const stray = git(real, 'status', '--porcelain', '--untracked-files=no')
   if (stray) { const f = join(real, `.cache/stray-${Date.now()}.patch`); writeFileSync(f, run('git', ['diff', 'HEAD'], real).out); git(real, 'checkout', '-q', 'HEAD', '--', '.'); console.log(`careful: somebody edited in the real folder, put aside in ${f}: ${stray.replace(/\n/g, ' ')}`) }
   const before = git(real, 'rev-parse', 'HEAD'), next = await trial(t)
-  git(real, 'merge', '--ff-only', '-q', next)
+  git(real, 'merge', '-q', '--no-edit', next) // straight on, unless somebody wrote in the notes meanwhile
   if (git(real, 'diff', '--name-only', before, next).includes('public/')) run('sh', ['.cache/serve.sh'])
   await sleep(2500)
   const r = run('node', ['tools/opens.mjs', 'http://127.0.0.1:4176', '.cache/opens/real', '--short'], real)
@@ -54,5 +58,5 @@ for (;;) {
   try { await land(t); said = `IN  ${t.who}: ${t.what}` } catch (e) { said = `OUT ${t.who}: ${t.what}\n${e.message}` }
   renameSync(join(line, t.id + '.json'), join(line, t.id + '.past')); writeFileSync(join(line, t.id + '.done'), said)
   appendFileSync(join(real, 'docs/TEAM.md'), `- ${clock()} **Real game** ${said.startsWith('IN') ? 'done' : 'careful'}: ${said.replace(/\s+/g, ' ').slice(0, 400)}\n`)
-  console.log(`${clock()} ${said.replace(/\n/g, ' ').slice(0, 500)} (${Math.round((Date.now() - t0) / 1000)} s)`)
+  console.log(`${clock()} ${said.replace(/\n/g, ' ').slice(0, 500)} (${Math.round((Date.now() - t0) / 1000)} s: ${took})`)
 }

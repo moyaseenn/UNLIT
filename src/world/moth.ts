@@ -1,6 +1,6 @@
 // The Great Moth: fourteen metres of patterned paper sitting on the gate, with an eye on each
 // wing for every round of the fight. Its wings are painted here, on a canvas, stroke by stroke.
-import { CanvasTexture, BufferAttribute, BufferGeometry, DoubleSide, GLSL3, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, RawShaderMaterial, type IUniform } from 'three'
+import { CanvasTexture, BufferAttribute, BufferGeometry, DoubleSide, GLSL3, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, RawShaderMaterial, Vector3, Vector4, type IUniform } from 'three'
 import { bez, Pen, rng, Sink, type V2, type V3 } from './pen'
 import { TAU } from './strip'
 
@@ -94,10 +94,10 @@ function paint(w: Wing, hind: boolean): { color: HTMLCanvasElement } {
 }
 
 const VERT = `precision highp float; precision highp int;
-in vec3 position; in vec2 uv; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec2 vUv; out vec3 vW;
-void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`
+in vec3 position; in vec2 uv; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec2 vUv; out vec2 vP; out vec3 vW;
+void main() { vUv = uv; vP = position.xy; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`
 const FRAG = `precision highp float; precision highp int;
-in vec2 vUv; in vec3 vW; uniform sampler2D tWing; uniform float uWake, uId, uGlow; uniform vec4 uLantern; uniform mat4 viewMatrix; uniform vec3 cameraPosition;
+in vec2 vUv; in vec2 vP; in vec3 vW; uniform sampler2D tWing; uniform vec4 uEye[2]; /* an eye on this wing: where, how big, and how far its lid has come down */ uniform float uWake, uId, uGlow; uniform vec4 uLantern; uniform mat4 viewMatrix; uniform vec3 cameraPosition;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 void main() {
   vec4 t = texture(tWing, vUv); if (t.a < .5) discard;
@@ -107,6 +107,15 @@ void main() {
   vec3 night = l < .16 ? vec3(.028, .036, .125) : l < .30 ? vec3(.090, .110, .300) : l < .52 ? vec3(.215, .225, .515) : l < .74 ? vec3(.430, .400, .700) : vec3(.93, .87, .75);
   vec3 awake = mix(c, c * vec3(.80, .72, .98), .35);
   vec3 o = mix(night, awake, uWake);
+  for (int i = 0; i < 2; i++) {
+    vec4 e = uEye[i]; if (e.z <= 0.) continue;
+    vec2 q = (vP - e.xy) / e.z; float r = length(q); if (r > 1.12) continue;
+    o += vec3(.34, .17, .02) * uWake * (1. - e.w) * (1. - smoothstep(.2, 1.1, r)); // it burns as long as it's open
+    float shut = -.42 + .5 * q.x * q.x, up = mix(1.25, shut, e.w), low = mix(-1.3, shut, e.w), lid = max(step(up, q.y), step(q.y, low));
+    o = mix(o, mix(vec3(.10, .11, .30), vec3(.40, .20, .46), uWake) * (r > 1. ? .55 : 1.), lid);
+    float line = 1. - smoothstep(.07, .10, abs(q.y - up)), lash = step(.0, up - q.y) * step(up - q.y, .34) * (1. - smoothstep(.10, .15, abs(fract(q.x * 2.6 + .5) - .5)));
+    o = mix(o, vec3(.05, .03, .12), max(line, lash) * step(.02, e.w) * step(r, 1.06));
+  }
   vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); if (dot(N, cameraPosition - vW) < 0.) N = -N;
   vec3 nv = (viewMatrix * vec4(N, 0.)).xyz;
   o0 = vec4(o, 0.); o1 = vec4(nv.xy * .5 + .5, uId / 255., (2. + step(.5, uWake) + .5) / 16.);
@@ -119,6 +128,10 @@ export class GreatMoth {
   wake: IUniform = { value: 1 }
   private body: Group = new Group()
   private feelers: Group[] = []
+  /** the eyes of a fight, weakest first: both hind wings, both fore wings, and last its own face */
+  private lids: { wing: number; u: { value: Vector4[] } | null; at: [number, number, number]; now: number; to: number }[] = []
+  private face: Group = new Group()
+  private last = 0
 
   constructor(solid: RawShaderMaterial, shared: Record<string, IUniform>) {
     let id = 60
@@ -135,9 +148,10 @@ export class GreatMoth {
       }
       const geo = new BufferGeometry(); geo.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); geo.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)); geo.setIndex(idx)
       for (const side of [-1, 1]) {
-        const mat = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, side: DoubleSide, uniforms: { tWing: { value: tex }, uWake: this.wake, uId: { value: id++ }, uGlow: { value: 1 }, uLantern: shared.uLantern! } })
+        const mat = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, side: DoubleSide, uniforms: { tWing: { value: tex }, uWake: this.wake, uId: { value: id++ }, uGlow: { value: 1 }, uLantern: shared.uLantern!, uEye: { value: [0, 1].map(k => { const e = w.eyes[k]; return new Vector4(e?.[0] ?? 0, e?.[1] ?? 0, e ? e[2] * 1.12 : 0, 1) }) } } })
         const g = new Group(); const m = new Mesh(geo, mat); m.scale.x = side; m.frustumCulled = false
         g.add(m); this.group.add(g); this.wings.push({ g, side, hind })
+        const [ex, ey] = w.eyes[0]!; this.lids.push({ wing: this.wings.length - 1, u: mat.uniforms.uEye as { value: Vector4[] }, at: [side * ex, ey, hind ? -0.35 : -0.55], now: 1, to: 1 })
       }
     }
     // the body: ruffs of fur over a striped tail
@@ -151,6 +165,10 @@ export class GreatMoth {
     for (const s of [-1, 1]) { p.ink('fire', 15); p.ball(s * 0.47, 1.16, 0.04, 0.335, { seg: 20, rings: 12 }); p.ink('ink', 14); p.ball(s * 0.55, 1.13, -0.215, 0.125, { seg: 10, rings: 7 }); p.ball(s * 0.55, 1.13, 0.3, 0.125, { seg: 10, rings: 7 }) }
     p.ink('bone'); for (const s of [-1, 1]) p.ball(s * 0.13, 0.82, 0.55, 0.13, { seg: 8, rings: 6, sy: 1.7 })
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { p.ink('brick'); p.tube([[s * 0.5, -0.1 - i * 0.35, 0.3], [s * (1.1 + i * 0.2), -0.35 - i * 0.5, 0.62], [s * (1.0 + i * 0.35), -1.7 - i * 0.55, 0.5]] as V3[], 0.055, 5) }
+    // two lids of fur for the face
+    const ls = new Sink(), lp = new Pen(ls); lp.free(0, 0, 0.18); for (const s of [-1, 1]) { lp.ink('plum'); lp.ball(s * 0.47, 1.16, 0.09, 0.385, { seg: 20, rings: 12 }); lp.ink('bone', 14); lp.stroke(bez([s * 0.47 - 0.26, 1.10], [s * 0.47 - 0.12, 0.98], [s * 0.47 + 0.12, 0.98], [s * 0.47 + 0.26, 1.10], 10), 0.055, 0.49) }
+    const lm = new Mesh(ls.build(), solid); lm.frustumCulled = false; this.face.add(lm); this.body.add(this.face)
+    this.lids.push({ wing: -1, u: null, at: [0, 1.16, 0.4], now: 1, to: 1 })
     const bm = new Mesh(sink.build(), solid); bm.frustumCulled = false; this.body.add(bm); this.group.add(this.body)
     for (const s of [-1, 1]) {
       const k = new Sink(), q = new Pen(k); q.free(0, 0, 0)
@@ -160,14 +178,23 @@ export class GreatMoth {
       const g = new Group(); g.position.set(s * 0.2, 1.42, 0.35); const m = new Mesh(k.build(), solid); m.frustumCulled = false; g.add(m); this.group.add(g); this.feelers.push(g)
     }
   }
-  /** Asleep it breathes. When it is angry the wings beat harder. */
-  update(t: number, stir = 0) {
-    const b = Math.sin(t * 1.15), q = stir * Math.sin(t * 7)
+  /** An eye opens (0) or shuts (1). */
+  lid(n: number, to: number, now = false): void { const e = this.lids[n]; if (!e) return; e.to = to; if (now) e.now = to }
+  /** Where an eye is in the world. */
+  eyeAt(n: number, out: Vector3): Vector3 { const e = this.lids[n]!; return (e.wing < 0 ? this.body : this.wings[e.wing]!.g).localToWorld(out.set(...e.at)) }
+  /**
+   * Asleep its fore wings lie over the hind ones, and it breathes. Before a big moth can fly it shivers for a while to
+   * warm its muscles: small, quick, and it goes nowhere. Then come real beats, about one a second for wings this long.
+   */
+  update(t: number, stir = 0, fold = 0, beat = 0) {
+    const b = Math.sin(t * 1.15), q = stir * 0.075 * Math.sin(t * 57), B = beat * (0.62 * Math.sin(t * 1.15 * TAU) - 0.05)
     for (const w of this.wings) {
-      const lift = 0.10 + b * (w.hind ? 0.05 : 0.075) + q * 0.3
-      w.g.rotation.set(0, w.side * (lift + (w.hind ? 0.05 : 0.0)), w.side * (0.02 * b + (w.hind ? 0 : 0.03)))
+      const lift = 0.10 + b * (w.hind ? 0.05 : 0.075) + q + B * (w.hind ? 0.85 : 1)
+      w.g.rotation.set(0, w.side * (lift + (w.hind ? 0.05 : 0.0)) * (1 - 0.55 * fold), w.side * (0.02 * b + (w.hind ? 0.3 * fold : 0.03 - 0.92 * fold)))
     }
+    const d = Math.max(0, Math.min(0.05, t - this.last)); this.last = t
+    for (const e of this.lids) { e.now += Math.max(-2.7 * d, Math.min(3.8 * d, e.to - e.now)); if (e.u) for (const q of e.u.value) q.w = e.now; else this.face.visible = e.now > 0.5 }
     this.body.scale.set(1 + b * 0.012, 1 + b * 0.008, 1 + b * 0.02)
-    this.feelers.forEach((f, i) => { f.rotation.z = (i ? 1 : -1) * (0.05 + 0.05 * Math.sin(t * 0.9 + i)); f.rotation.x = 0.06 * Math.sin(t * 1.3 + i * 2) })
+    this.feelers.forEach((f, i) => { f.rotation.z = (i ? 1 : -1) * (0.05 + 0.05 * Math.sin(t * 0.9 + i) - 0.35 * fold); f.rotation.x = 0.06 * Math.sin(t * 1.3 + i * 2) + q })
   }
 }

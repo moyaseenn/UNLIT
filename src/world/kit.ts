@@ -109,6 +109,12 @@ export class Kit {
     })
   }
 
+  /** A roof or a board in stripes. Painted: every stripe is cloth of its own, next to the other one without a line. */
+  striped(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, a = 'coral', b = 'bone', wide = 0.48): void {
+    const p = this.p; if (!p.repaint) { p.ink(a, PAT.stripe, b); p.box(x0, y0, z0, x1, y1, z1); return }
+    const n = Math.max(3, Math.round((x1 - x0) / wide)) | 1, w = (x1 - x0) / n; p.ink(a).like('cloth'); const id = p.id // an odd number, so both ends have the same colour
+    for (let i = 0; i < n; i++) { p.ink(i % 2 ? b : a).like('cloth'); p.id = id; p.box(x0 + i * w, y0, z0, x0 + (i + 1) * w, y1, z1, { skip: (i ? 'l' : '') + (i < n - 1 ? 'r' : '') }) }
+  }
   /** Striped cloth over a shop front. It bounces. */
   awning(x: number, y: number, w: number, o: { out?: number; drop?: number; a?: string; b?: string; z?: number; scallop?: number; bounce?: boolean; stripe?: number; /** the iron rods from its front back to the wall; a stall has posts and rails instead */ stays?: boolean } = {}) {
     const p = this.p, out = o.out ?? 1.25, drop = o.drop ?? 0.7, z = o.z ?? 0, st = o.stripe ?? 0.42
@@ -255,7 +261,7 @@ export class Kit {
       p.ink('iron'); p.group(() => { p.move(x, y, z); p.rx(Math.PI / 2); p.ring(0.042, 0.013, 9, 4) })
       p.tube([[x, y - 0.04, z], [x, y - cord / 2, z], [x, y - cord, z]], 0.012, 4, { sway: t => 0.3 * t }); y -= cord
     }
-    p.ink(mat, PAT.flat); p.sway = 0.3
+    p.ink(p.repaint ? ({ coral: 'lampCoral', rose: 'lampCoral', red: 'lampCoral', mint: 'lampMint', teal: 'lampMint', lime: 'lampMint' } as Record<string, string>)[mat] ?? 'lampGold' : mat, PAT.flat); p.sway = 0.3
     p.ball(x, y - r * 1.15, z, r, { seg: 10, rings: 7, sy: 1.08 })
     p.ink('iron'); p.group(() => { p.move(x, y, z); p.lathe([[0.0, 0.02], [r * 0.4, -0.02], [r * 0.4, -r * 0.18]], 8); p.move(0, -r * 2.3, 0); p.lathe([[r * 0.36, r * 0.14], [r * 0.3, 0], [0, 0]], 8) })
     p.sway = 0

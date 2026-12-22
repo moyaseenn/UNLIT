@@ -23,8 +23,9 @@ export async function engineFor(id: string): Promise<Engine> {
   return (await import('../engine/python')).python
 }
 
-export async function enter(g: Game, i: number, climb: Climb): Promise<Outcome> {
-  const w = g.world, stage = g.stage, plan = w.island.lots[i]!, l = w.lot(i), place = places.get(plan.id)!, step = STEPS[climb]!
+/** step is the light the first time, or an old problem in a new dress a few days later, which plays on the ground floor's wall and leaves that as it was. */
+export async function enter(g: Game, i: number, climb: Climb, step: StepName = STEPS[climb]!): Promise<Outcome> {
+  const w = g.world, stage = g.stage, plan = w.island.lots[i]!, l = w.lot(i), place = places.get(plan.id)!, back = step.startsWith('return')
   g.busy = true; g.input.free = false; g.input.let(); g.hints.clear()
   const [spec, engine] = await Promise.all([specOf(place, step), engineFor(plan.id)])
   stage.fit()
@@ -37,7 +38,7 @@ export async function enter(g: Game, i: number, climb: Climb): Promise<Outcome> 
   await Promise.all([g.walkTo(spot), g.wait(1.08)])
   stage.el.classList.remove('away')
   w.body.face = -plan.flip as 1 | -1
-  const owner = w.places[i]!.owner!, board = w.answer(i, climb); w.settle()
+  const owner = w.places[i]!.owner!, board = w.answer(i, climb), before = back ? board.shown : null; w.settle()
   let last = ''
   const host: Host = {
     board, engine, notes: sound.notes,
@@ -53,15 +54,25 @@ export async function enter(g: Game, i: number, climb: Climb): Promise<Outcome> 
     owner.voice = up ? 0.5 + 0.5 * Math.sin(g.clock * 19) * Math.sin(g.clock * 7.3) : 0
     if (up) owner.pose = 'talk'; else if (owner.pose === 'talk') owner.pose = 'idle'
   })
+  // a click beside the code must not take the keyboard away from it
+  const hold = (e: MouseEvent): void => {
+    if ((e.target as Element).closest?.('.cm-editor, input')) return
+    e.preventDefault(); if (!stage.code.classList.contains('fixed') && !stage.editor.view.hasFocus) stage.editor.focus()
+  }
+  addEventListener('mousedown', hold, true)
   let how: Outcome = 'left'
   try { how = await new Floor(stage, host, spec).play() } finally {
-    talk(); owner.voice = 0; stage.el.classList.add('away'); removeEventListener('resize', frame)
+    talk(); owner.voice = 0; stage.el.classList.add('away'); removeEventListener('resize', frame); removeEventListener('mousedown', hold, true)
     w.quiet(-1); g.input.let(); g.input.free = true; g.busy = false
   }
-  if (how === 'lit') {
+  if (back) {
+    if (how === 'lit') { g.book.helped(plan.id, step, last); sound.play('gold'); w.kindle(w.out(l, BEACON.x, BEACON.y, -0.4), () => {}) }
+    if (before) board.keep(before); else board.want(null)
+  } else if (how === 'lit') {
     steps(board, String(Object.values(spec.ride?.ends[0] ?? {})[0] ?? climb + 1))
     g.book.win(plan.id, climb, board.shown, last)
-    if (climb < 3) { w.light(i, climb + 1); sound.play('floor') } else {
+    // the other player may be further up already
+    if (climb < 3) { w.light(i, Math.max(w.level(i), climb + 1)); sound.play('floor') } else {
       const from = w.out(l, BEACON.x, BEACON.y, -0.4)
       const along = g.along(i)
       w.kindle(from, () => { w.beacon(i, along); sound.play('beacon') })
