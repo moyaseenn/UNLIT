@@ -91,7 +91,7 @@ export const place: Place = {
       uses: { '67.face.write': 1, '67.rule.swap': 0.5 },
       task: {
         mode: 'body',
-        frame: cones(' «implements Cutter»', '«public int width(int row)»', '«2 * row + 1»'),
+        frame: cones(' «                 »', '«                         »', '«           »'),
         checks: [
           { setup: 'int rows = 3;', want: '#\n###\n#####' },
           { setup: 'int rows = 5;', want: '#\n###\n#####\n#######\n#########' },
