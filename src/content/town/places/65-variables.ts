@@ -2,15 +2,23 @@ import type { Test } from '../../build'
 import { each } from '../../judge.ts'
 import type { Place } from '../../town'
 
-/** The crate stands 2 below the hook. Whoever goes straight up arrives at the right height with nothing on it. */
+/** The crate stands 2 below the hook. Whoever goes straight up arrives at the right height with nothing on it. Any other height is said by the ride. */
 const fetched: Test = run =>
-  each(run, [3, 1, 5, -1].map(hook => ({ hook })), ({ names }, v) => !names.hook?.includes(v.hook - 2) && [`The hook was never at ${v.hook - 2}. The crate still stands there.`, 'First one line takes the hook down 2. The next line takes it up 7 from there.'])
+  each(run, [3, 1, 5, -1].map(hook => ({ hook })), ({ names }, v) => names.hook?.at(-1) === v.hook + 5 && !names.hook.includes(v.hook - 2) && [`The hook was never at ${v.hook - 2}. The crate still stands there.`, 'First one line takes the hook down 2. The next line takes it up 7 from there.'])
 
 /** Down to the sea floor, and lunch dry the whole time. */
 const dived: Test = run =>
   each(run, [4, 9, 1, 12].map(hook => ({ hook })), ({ names }) => {
     if (!names.hook?.includes(-3)) return ['The hook was never at -3. The crate is still down there.', 'The sea floor is -3. One line hangs that number up under `hook`.']
+    if (!names.lunch) return ['I looked for `lunch`, and nobody hung it up.', 'Before the dive, one line hangs the number of `hook` up under `lunch`. After the dive, that is your way back.']
     return names.lunch?.some(at => Number(at) < 0) && ['Lunch has been under water. It is soup now.', '`lunch` gets its number while `hook` is still up there. After that no line changes `lunch` again.']
+  })
+
+/** Two numbers change places. Whoever writes over the first one has the second one twice. */
+const swapped: Test = run =>
+  each(run, [[9, 1], [12, 0], [3, 8], [-2, 5]].map(([you, her]) => ({ you: you!, her: her! })), ({ names }, v) => {
+    const you = names.you?.at(-1) ?? v.you, her = names.her?.at(-1) ?? v.her
+    return you === her && [v.you, v.her].includes(Number(you)) && [`Now you both hang at ${you}. The ${you === v.you ? v.her : v.you} is gone.`, 'A name has room for one number. Before you write over it, put the old one somewhere else.']
   })
 
 export const place: Place = {
@@ -132,7 +140,7 @@ export const place: Place = {
         ],
       },
       ask: 'I go down for one crate and come up somewhere else.',
-      job: '`hook` dives to `-3`, the sea floor, and comes back to exactly where it was. `lunch` hangs there the whole time and stays dry.',
+      job: '`hook` dives to `-3`, the sea floor, and comes back to exactly where it was. `lunch` hangs up here the whole time and stays dry.',
       given: { hook: 'where you are before the dive' },
       ride: { hooks: ['hook', 'lunch'], ends: [{ hook: 4, lunch: 4 }, { hook: 9, lunch: 9 }, { hook: 1, lunch: 1 }, { hook: 12, lunch: 12 }] },
       opener: {
@@ -157,6 +165,7 @@ export const place: Place = {
     task: {
       mode: 'stdout',
       checks: [{ setup: 'you = 9\nher = 1' }, { setup: 'you = 12\nher = 0' }, { setup: 'you = 3\nher = 8' }, { setup: 'you = -2\nher = 5' }],
+      test: swapped,
       answers: ['keep = you\nyou = her\nher = keep', 'you = you + her\nher = you - her\nyou = you - her'],
       wrong: [
         { code: 'you = her\nher = you', slip: 'writes over the first number, so both end up side by side' },

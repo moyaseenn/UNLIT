@@ -154,9 +154,9 @@ export const place: Place = {
       checks: [
         { call: 'add_film(["Moon", "Otters", "Rain"], "Cake", "Rain")', want: ['Moon', 'Otters', 'Cake', 'Rain'] },
         { setup: 'films = ["Moon", "Rain"]', call: '[add_film(films, "Cake", "Dawn"), films]', want: [['Moon', 'Rain', 'Cake'], ['Moon', 'Rain']] },
-        { call: 'add_film(["Rain", "Moon", "Rain"], "Cake", "Rain")', want: ['Cake', 'Rain', 'Moon', 'Rain'] },
+        { call: 'add_film(["Rain", "Moon", "Rain"], "Kites", "Rain")', want: ['Kites', 'Rain', 'Moon', 'Rain'] },
         { setup: 'films = ["Moon", "Dawn"]', call: '[add_film(films, "Cake", "Dawn"), films]', want: [['Moon', 'Cake', 'Dawn'], ['Moon', 'Dawn']] },
-        { call: 'add_film([], "Cake", "Rain")', want: ['Cake'] },
+        { call: 'add_film([], "Boats", "Rain")', want: ['Boats'] },
       ],
       answers: [
         'def add_film(tonight, film, sad):\n    new = tonight.copy()\n    if sad in new:\n        new.insert(new.index(sad), film)\n    else:\n        new.append(film)\n    return new',
