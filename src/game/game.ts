@@ -165,7 +165,8 @@ export class Game {
     const w = this.world
     this.sail(road.find(r => r.lessons.includes(id))?.island ?? 'saltwick')
     const to = Math.max(0, w.island.lots.findIndex(l => l.id === id))
-    w.island.lots.forEach((l, i) => { if (i < to || l.kind === 'set') w.light(i, 5, false) })
+    // as if we had written every house before it ourselves, so the one we look at is the next one that calls
+    w.island.lots.forEach((l, i) => { if (i < to || l.kind === 'set') w.light(i, 5, false); if (i < to && l.kind === 'house' && !params.has('save')) this.book.win(l.id, 3, null, '') })
     w.put(w.lot(to).s - 6.5); for (let i = to - 2; i < to + 3; i++) w.raiseLot(i)
   }
 
