@@ -59,7 +59,7 @@ export async function front(g: Game, was: Stand | null = null): Promise<void> {
   // before anything has happened every lamp in town is on
   if (fresh) w.island.lots.forEach((_, i) => w.light(i, 5, false))
   for (let i = 0; i <= 6; i++) w.raiseLot(i)
-  const title = new Title(w.ink, w.sheet, s); w.scene.add(title.mesh)
+  const title = new Title(w, s)
   // the tune of the game, with as many players as there is light. Whoever goes straight into the town hears the street at once
   const all = road.flatMap(r => r.lessons); sound.music('title', { island: w.island.id, lit: fresh ? 1 : all.filter(h => g.book.level(h) >= 5).length / all.length })
   const street = (): void => { if (fresh) sound.music('street', { island: w.island.id, lit: 1, voices: 40 }); else g.mood() }

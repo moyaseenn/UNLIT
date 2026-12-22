@@ -349,6 +349,8 @@ export class World {
   }
   /** The sign with the code on it, while somebody works on a program (null otherwise), where it hangs, and the answer that hangs small under it. */
   sign: Sign | null = null
+  /** The name of the game on its towers behind the roofs, while it's there (title.ts). Its lamps come first, and the water throws them back like all the others. */
+  title: { readonly lamps: readonly { p: V3; r: number }[] } | null = null
   easel: Easel | null = null
   private says: Answer | null = null
   hang(face: Face | null, answer: Answer | null = null): Sign | null {
@@ -565,6 +567,7 @@ export class World {
       for (const a of this.answers.get(i) ?? []) if (a) for (const l of a.lamps) add(l.p, l.r * wide, (a.since - l.after) * 6)
     }
     for (const l of this.sign?.lamps ?? []) add(l.p, l.r, 99)
+    for (const l of this.title?.lamps ?? []) if (l.r > 0) all.push({ x: l.p[0], y: l.p[1], z: l.p[2], r: l.r, d: 0 })
     if (this.paint) for (const l of all) l.d -= l.r // a big lamp counts from further away
     all.sort((a, b) => a.d - b.d)
     const n = Math.min(all.length, LEVELS[ink.level]!.lamps, LAMPS), cut = all[n]?.d ?? 1e9 // the last ones that still fit fade out before they drop out, so none ever pops
@@ -574,7 +577,9 @@ export class World {
   /** The lamps the sea in front of the quay throws back to us: those twelve that reach our eye the brightest. Each is one road of light on the water, like on every harbour at night. */
   private mirror(): void {
     const eye = this.camera.position, to = this.ink.sea.uniforms.uGlint!.value as Vector4[], all: { p: V3; w: number }[] = []
-    for (const q of this.places) if (q) for (const l of q.notes.lamps) if (this.past(l.zone, l.p) > 0) all.push({ p: l.p, w: (l.r * l.r) / Math.max(1, (l.p[0] - eye.x) ** 2 + (l.p[1] - eye.y) ** 2 + (l.p[2] - eye.z) ** 2) })
+    const see = (p: V3, r: number): void => { all.push({ p, w: (r * r) / Math.max(1, (p[0] - eye.x) ** 2 + (p[1] - eye.y) ** 2 + (p[2] - eye.z) ** 2) }) }
+    for (const q of this.places) if (q) for (const l of q.notes.lamps) if (this.past(l.zone, l.p) > 0) see(l.p, l.r)
+    for (const l of this.title?.lamps ?? []) if (l.r > 0) see(l.p, l.r)
     all.sort((a, b) => b.w - a.w); const cut = all[to.length]?.w ?? 0 // whoever is about to drop out has faded before
     to.forEach((g, i) => { const l = all[i]; if (l) g.set(l.p[0], l.p[1], l.p[2], 0.3 * Math.min(1, (l.w / Math.max(cut, 1e-6) - 1) * 4)); else g.w = 0 })
   }

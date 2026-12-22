@@ -108,8 +108,7 @@ async function moths(g: Game, end: number, tower: number): Promise<void> {
 
 /** UNLIT, as tall as the houses. Then the first two letters go out. */
 async function name(g: Game, tower: number): Promise<void> {
-  const w = g.world, l = w.lot(tower), s = l.s + 7, title = new Title(w.ink, w.sheet, s)
-  w.scene.add(title.mesh)
+  const w = g.world, l = w.lot(tower), s = l.s + 7, title = new Title(w, s)
   g.push = {}; g.input.let()
   w.go({ k: 'pose', pose: across(w, s, 66, 13, 15, 40) }, 2.2)
   await g.wait(1.5)
