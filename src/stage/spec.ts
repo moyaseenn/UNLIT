@@ -56,6 +56,24 @@ export function openFrame(frame: string): { code: string; holes: Hole[] } {
   return { code: code.join('\n'), holes }
 }
 
+/** The gaps of a frame once something has been typed into them. null when this text can't have come from this frame. */
+export function refill(starter: string, holes: readonly Hole[], code: string): Hole[] | null {
+  const was = starter.split('\n'), now = code.split('\n'), out: Hole[] = []
+  if (was.length !== now.length) return null
+  for (const [i, line] of was.entries()) {
+    const text = now[i]!, here = holes.filter(h => h.line === i + 1).sort((a, b) => a.c0 - b.c0)
+    if (!here.length) { if (text !== line) return null; continue }
+    let at = here[0]!.c0
+    if (!text.startsWith(line.slice(0, at))) return null
+    for (const [k, h] of here.entries()) {
+      const next = here[k + 1], fixed = line.slice(h.c1, next?.c0), end = next ? text.indexOf(fixed, at) : text.length - fixed.length
+      if (end < at || !text.startsWith(fixed, end)) return null
+      out.push({ ...h, c0: at, c1: end }); at = end + fixed.length
+    }
+  }
+  return out
+}
+
 const langOf = (id: string): Lang => (id.startsWith('67-') ? 'java' : id.startsWith('git-') ? 'git' : 'python')
 
 /** `bare`: they have written this idea alone before, so nothing is filled in for them. */
