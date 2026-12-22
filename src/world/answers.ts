@@ -74,6 +74,10 @@ export class Answer implements StageBoard {
     const all = this.blocks().filter(b => b.cell.text !== ' ').flatMap(b => [[b.x, b.y], [b.x + b.w, b.y - b.h]].map(([x, y]) => this.w.project(this.w.out(this.lot, x!, y!, FRONT)))), xs = all.map(p => p.x), ys = all.map(p => p.y)
     return all.length ? { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) } : null
   }
+  get low(): number | null {
+    if (!this.small || !this.peg || !this.places.size) return null
+    return Math.max(...[...this.places.values()].map(b => this.w.project(this.world(b.x, b.y - b.h, FRONT)).y))
+  }
   at(x: number, y: number): At | null {
     let best: At | null = null, far = 1e9
     for (const b of this.blocks()) {
@@ -175,7 +179,7 @@ export class Answer implements StageBoard {
     const said = all.filter(b => !b.cell.off && b.cell.text !== ' '), B = boardOf(this.climb, this.flip)
     if (this.any) stand({ id: `a${this.lot.i}.${this.climb}.top`, x0: this.lot.s + B.x0, x1: this.lot.s + B.x1, y: this.lot.y + this.top, lit: true })
     else for (const s of said) {
-      const l = stand({ id: `a${this.lot.i}.${this.climb}.${s.row}.${s.col}`, x0: this.lot.s + s.x, x1: this.lot.s + s.x + s.w, y: this.lot.y + s.y, lit: true })
+      const l = stand({ id: `a${this.lot.i}.${this.climb}.${s.row}.${s.col}`, x0: this.lot.s + s.x, x1: this.lot.s + s.x + s.w, y: this.lot.y + s.y, lit: true, thick: s.h })
       if (s.ride) this.rides.push({ ledge: l, y0: this.lot.y + s.y, y1: this.lot.y + s.ride.y })
     }
     if (!said.length || !here) return

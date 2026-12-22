@@ -23,6 +23,8 @@ export interface Ledge {
   lit: boolean
   /** how high this ledge throws you, in metres, with the jump key down */
   bounce?: number
+  /** how far down it goes from its top, in metres (.36 if nobody says): whoever comes past there steps out in front of it */
+  thick?: number
 }
 
 export interface Rope {

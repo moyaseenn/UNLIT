@@ -16,6 +16,7 @@ import { PAINT, PLAIN } from '../render/paint/names'
 import { paint } from '../render/paint/colours'
 import { rng, type Pen, type V2, type V3 } from './pen'
 import type { Make } from './make'
+import { TAU } from './strip'
 
 const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 const norm = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, mix = (a: number, b: number, t: number) => a + (b - a) * t, mix3 = (a: V3, b: V3, t: number): V3 => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
@@ -90,7 +91,7 @@ export function crack(m: Make, at: V3, o: Crack = {}): void {
 }
 
 /** What a stone thrown at the house from the front would hit: how far out that is, and which way it looks there. Only what lies in this box (x0, x1, y0, y1). */
-function front(m: Make, box: [number, number, number, number]): (x: number, y: number) => { z: number; n: V3 } | undefined {
+export function front(m: Make, box: [number, number, number, number]): (x: number, y: number) => { z: number; n: V3 } | undefined {
   const p = m.p, k = p.paint ?? p.sink, O = p.world(0, 0, 0), axis = (v: V3): V3 => { const q = add(p.world(...v), O, -1), l = dot(q, q); return [q[0] / l, q[1] / l, q[2] / l] }, X = axis([1, 0, 0]), Y = axis([0, 1, 0]), Z = axis([0, 0, 1]), T: number[] = [], who: number[] = []
   for (let f = 0; f < k.i.length; f += 3) { const t: number[] = []; for (let j = 0; j < 3; j++) { const v = k.i[f + j]! * 3, d: V3 = [k.p[v]! - O[0], k.p[v + 1]! - O[1], k.p[v + 2]! - O[2]]; t.push(dot(d, X), dot(d, Y), dot(d, Z)) } if (Math.min(t[0]!, t[3]!, t[6]!) > box[1] || Math.max(t[0]!, t[3]!, t[6]!) < box[0] || Math.min(t[1]!, t[4]!, t[7]!) > box[3] || Math.max(t[1]!, t[4]!, t[7]!) < box[2]) continue; T.push(...t); who.push(f) }
   return (x, y) => { let z = -1e9, at = -1; for (let t = 0; t < who.length; t++) { const i = t * 9, ax = T[i]!, ay = T[i + 1]!, bx = T[i + 3]! - ax, by = T[i + 4]! - ay, cx = T[i + 6]! - ax, cy = T[i + 7]! - ay, det = bx * cy - cx * by; if (Math.abs(det) < 1e-9) continue; const px = x - ax, py = y - ay, s = (px * cy - cx * py) / det, q = (bx * py - px * by) / det; if (s < 0 || q < 0 || s + q > 1) continue; const h = T[i + 2]! + (T[i + 5]! - T[i + 2]!) * s + (T[i + 8]! - T[i + 2]!) * q; if (h > z) { z = h; at = i } } if (at < 0) return; const e = (j: number): V3 => [T[at + j]! - T[at]!, T[at + j + 1]! - T[at + 1]!, T[at + j + 2]! - T[at + 2]!], n = norm(cross(e(3), e(6))); return { z, n: n[2] < 0 ? [-n[0], -n[1], -n[2]] : n } }
@@ -123,6 +124,8 @@ export interface Vine {
   twin?: number
   /** lines no leaf goes beyond: [x, from which height on], or several of them from bottom to top. For what swings beside it, or for a wall that shall stay empty */
   left?: V2 | V2[]; right?: V2 | V2[]
+  /** flowers in this colour: a fist at the end of everything that hangs, and a few on the way up */
+  flower?: string
   mat?: string; seed?: number; both?: boolean
 }
 /** Climbs from place to place. Two numbers: it lies down on whatever is there, seen from the front. Three: that point in the air. Its leaves come in groups, with bare stem between them. */
@@ -152,10 +155,11 @@ export function vine(m: Make, path: (V2 | V3)[], o: Vine = {}): void {
     s += per * (n / 3) * r.range(0.8, 1.2)
   }
   runs.forEach((R, i) => { const L = hang[i]!.long, n = Math.max(3, Math.round(L * (o.leaves ?? 4) * 1.5)); for (let j = 0; j <= n; j++) { const f = 0.14 + 0.86 * (j / n), a = f * (R.length - 1), h = Math.min(R.length - 2, Math.floor(a)), c = mix3(R[h]!, R[h + 1]!, a - h), T = norm(add(R[h + 1]!, R[h]!, -1)); put(c, T, [0, 0, 1], j % 2 ? 1 : -1, 0.75, size * mix(0.74, 0.42, f), [0.4 * f ** 1.3 * L, 0.4 * f ** 1.3 * L + 0.1], j === n ? 1 : 0.35) } })
+  if (o.flower) { runs.forEach((R, i) => { const L = hang[i]!.long; for (const f of L > 0.6 ? [1, 0.62] : [1]) { const h = Math.min(R.length - 1, Math.round(f * (R.length - 1))); blossom(p, r, add(R[h]!, [r.range(-0.05, 0.05), 0, 0.09]), size * mix(0.3, 0.2, f), o.flower!, 0.4 * f ** 1.3 * L) } }); for (const f of [0.55, 0.8, 0.97]) { const g = on(f * all); blossom(p, r, add(g.c, [r.range(-0.16, 0.16), 0.03, 0.16]), size * r.range(0.2, 0.28), o.flower, 0.05) } }
   p.both = was
 }
 
-export interface Bush { /** from the floor to its tip */ high?: number; /** half as wide as the pot is at its rim */ pot?: number; leaves?: number; /** what the pot is painted with */ mat?: string; lean?: number; seed?: number; both?: boolean }
+export interface Bush { /** from the floor to its tip */ high?: number; /** blooms in this colour */ flower?: string; /** half as wide as the pot is at its rim */ pot?: number; leaves?: number; /** what the pot is painted with */ mat?: string; lean?: number; seed?: number; both?: boolean }
 /** A bush in a pot. Under .8 m it's a small thick-leaved plant instead: of many little leaves nothing but their black borders would be left from the street. */
 export function bush(m: Make, at: V3, o: Bush = {}): void {
   const p = m.p, r = rng((o.seed ?? 1) * 3571), high = o.high ?? 1.4, R = o.pot ?? high * 0.3, small = high < 0.8, h = R * (small ? 1.1 : 1.45), was = p.both, seg = R > 0.25 ? 12 : 9, lean = o.lean ?? 0; p.both = !!o.both
@@ -167,6 +171,7 @@ export function bush(m: Make, at: V3, o: Bush = {}): void {
   if (small) { // two tall ones behind, one in the middle, two at the sides that hang over the rim. Few and wide, or nothing green is left of them from the street
     const L = top * 1.1, set: [number, number, number, LeafName, string][] = [[-0.36, 0.96, -0.5, 'spoon1', 'bushDark'], [0.42, 0.9, -0.5, 'spoon1', 'bushDark'], [-0.95, 0.78, 0.2, 'spoon2', 'bush'], [0.98, 0.7, 0.2, 'spoon2', 'bush'], [0.04, 0.84, 0.5, 'spoon2', 'bush'], [-0.45, 0.6, 0.9, 'spoon2', 'bush']]
     for (const [a, l, z, name, mat] of set.slice(0, o.leaves ?? 5)) { const w = a + lean * 0.4 + r.range(-0.08, 0.08); tint(p, mat); leaf(p, name, { foot: [foot[0] + w * R * 0.32, foot[1] - 0.02, foot[2] + z * R * 0.4], way: [Math.sin(w), Math.cos(w), z * 0.4], face: [-w * 0.35, 0.35, 1], size: (L * l * r.range(0.95, 1.05)) / LEAVES[name].long, wide: (L * 0.46) / (name === 'spoon1' ? 0.39 : 0.32), droop: 0.05 + 0.2 * Math.abs(w), fold: 0.28, sway: [0, 0.09 * top] }) }
+    if (o.flower) for (const [a, l, z] of [[-0.5, 0.78, 0.6], [0.45, 0.92, 0.3], [0.05, 1.08, 0.1]] as const) blossom(p, r, [foot[0] + a * R * 1.3, foot[1] + l * top * 0.92, foot[2] + z * R * 0.8 + 0.06], Math.max(0.17, top * 0.42), o.flower, 0.08 * top)
     p.both = was; return
   }
   // Three clumps that overlap, each with its own stem, its own light top and its own dark belly. The high one stands behind. A leaf grows away from the foot of its clump, and here and there one shoots out
@@ -176,5 +181,58 @@ export function bush(m: Make, at: V3, o: Bush = {}): void {
     const f = Math.sqrt((c - i - 0.4) / c), a = i * 2.399963 + cx * 5, x = Math.cos(a) * f, y = Math.sin(a) * f, shoot = f > 0.8 && y > -0.2 && r.chance(0.3), q: V3 = [foot[0] + (cx + lean * (0.2 + 0.4 * cy) + x * rw) * W, foot[1] + (cy + y * rh) * top, foot[2] + (z + 0.5 * Math.sqrt(1 - f * f)) * W + i * 0.003], way = norm([x * 1.1 + r.range(-0.25, 0.25), 0.55 + y * 0.75, 0.12]), name = (['small0', 'small1', 'small2'] as const)[r.int(0, 2)]!, L = k * (shoot ? 1.3 : r.range(0.8, 1.12)), u = L / LEAVES[name].long
     tint(p, y < -0.35 || (f > 0.6 && x > 0.45) || r.chance(0.12) ? 'bushDark' : 'bush'); leaf(p, name, { foot: add(q, way, -0.45 * L), way, face: norm([x * 0.5 + r.range(-0.2, 0.2), 0.3 + 0.25 * y, 0.9]), size: u, wide: u * (shoot ? 0.85 : 1), droop: 0.08 + 0.3 * Math.max(0, -y), sway: [0.03 * top, 0.12 * top] })
   }
+  if (o.flower) for (const [cx, cy, rh, rw, z] of clumps) for (const [x, y] of [[-0.35, 0.45], [0.45, 0.1]] as const) blossom(p, r, [foot[0] + (cx + x * rw) * W, foot[1] + (cy + y * rh) * top, foot[2] + (z + 0.52) * W], Math.max(0.17, top * 0.2), o.flower, 0.08 * top)
   p.both = was
+}
+
+export interface Crown {
+  /** metres from the lowest leaf to the tip, and how far it goes to the side (metres) at every height, 0 at the foot to 1 at the tip */
+  high: number; wide: (t: number) => number
+  /** how far it reaches to the front, measured by how far it reaches to the side: 1 is round, 0.4 stands in a narrow box */ deep?: number
+  leaves?: number; /** how long one leaf is, metres */ leaf?: number; /** how wide, 1 = as painted */ broad?: number
+  /** 1: every leaf stands up like a flame (a cypress), 0: they go out to all sides */
+  up?: number
+  /** what the bright leaves and the ones in the shade are painted with */
+  light?: string; dark?: string
+  /** how many of the leaves that lie in the light are dark all the same, 0 to 1 */ dim?: number
+  /** flowers: they sit together like fists, never one by one. How many fists, and how wide one is (metres) */
+  flower?: string; fists?: number; fist?: number
+  /** how much the wind moves its foot and its tip */ sway?: [number, number]
+  /** far away: flat leaves, half as many triangles */ far?: boolean
+  seed?: number
+}
+/**
+ * The head of a tree, a hedge, a shrub, a clump of flowers: leaves that lie over each other like tiles, light where the moon and the lamps come from, dark below.
+ * Behind them stands a dark body without a line and without shine, so nobody looks through and seventy leaves are enough for a tree of five metres (docs/research/real/plants.md).
+ */
+export function crown(m: Make, at: V3, o: Crown): void {
+  const p = m.p, r = rng((o.seed ?? 1) * 7841 + 13), up = o.up ?? 0.35, [s0, s1] = o.sway ?? [0.05, 0.3], light = o.light ?? 'bush', dark = o.dark ?? 'bushDark', broad = o.broad ?? 1, deep = o.deep ?? 1, N = 20, M = 14
+  // The body as a net of small patches, and how much the camera sees of each one: it stands in the street and looks a little down, so a low shrub shows its top and a tree only its front.
+  // The last row is the lid, from the uppermost edge to the middle
+  const eye = norm([0, 0.32, 1]), dh = o.high / N, rad = (t: number): number => Math.max(0.01, o.wide(t)), rows: number[] = [], net: number[][] = [], tip = rad(1)
+  for (let i = 0; i <= N; i++) { const lid = i === N, t = lid ? 1 : (i + 0.5) / N, R = lid ? tip * 0.66 : rad(t), dR = lid ? 0 : rad(Math.min(1, t + 0.5 / N)) - rad(Math.max(0, t - 0.5 / N)), slope = Math.hypot(dh, dR), row: number[] = []; let all = 0
+    for (let j = 0; j < M; j++) { const a = ((j + 0.5) / M) * TAU - Math.PI, face = lid ? eye[1] : (Math.cos(a) * dh * eye[2] / Math.max(0.2, deep) - dR * eye[1]) / slope, w = Math.max(0, face) * (lid ? (Math.PI * tip * tip * deep) / M : (TAU * R * slope * (0.35 + 0.65 * deep)) / M); row.push(w); all += w }
+    net.push(row); rows.push(all) }
+  const sum = rows.reduce((a, b) => a + b, 0), L0 = o.leaf ?? Math.max(0.2, Math.max(...Array.from({ length: 9 }, (_, i) => rad(i / 8))) * 0.62), pick = (list: number[], q: number): number => { let a = q, i = 0; while (i < list.length - 1 && a > list[i]!) a -= list[i++]!; return i + Math.min(1, a / Math.max(1e-9, list[i]!)) }
+  // as many leaves as it takes to hide the body: what one sees of it, divided by what one leaf hides, nearly twice
+  const n = o.leaves ?? Math.max(9, Math.min(150, Math.round((1.8 * sum) / (0.5 * L0 * L0 * broad))))
+  p.group(() => { p.move(...at); p.ink('soot', PLAIN); p.weight = 0; p.sway = (s0 + s1) / 2; const prof = Array.from({ length: 7 }, (_, i): V2 => { const t = i / 6; return [Math.max(0.004, o.wide(t) * 0.76), t * o.high * 0.93] }); const wide = Math.max(...prof.map(q => q[0])); if (deep === 1) p.lathe([...prof, [0.004, o.high * 0.935]], 9); else p.ball(0, o.high * 0.46, 0, wide, { seg: 10, rings: 5, sy: (o.high * 0.46) / wide, sz: deep }); p.sway = 0 })
+  take(p, light); const was = p.both, fist = o.fist ?? 0.2, fists: V3[] = o.flower ? Array.from({ length: o.fists ?? 3 }, (_, i): V3 => { const t = r.range(0.35, 0.92), a = ((i * 0.618 + 0.3) % 1) * 2 - 1, R = rad(t); return [a * 0.85 * R, t * o.high, Math.sqrt(1 - 0.72 * a * a) * R * deep] }) : []
+  for (let i = 0; i < n; i++) {
+    // from the foot to the tip and evenly over all one sees of it
+    const row = pick(rows, Math.min(0.999, Math.max(0, i + 0.5 + r.range(-0.3, 0.3)) / n) * sum), k = Math.min(N, Math.floor(row)), lid = k === N, t = lid ? 1 : row / N, col = pick(net[k]!, ((i * 0.618034 + r.range(-0.03, 0.03) + 1) % 1) * rows[k]!)
+    const a = (col / M) * TAU - Math.PI, R = lid ? tip * Math.sqrt(r.range(0.05, 1)) : rad(t), S = Math.sin(a), C = Math.cos(a), out = 1 - up * 0.75
+    const way = norm([S * out + r.range(-0.18, 0.18), 0.25 + up * 0.9 + (t - 0.5) * 0.9 * out, 0.1 + 0.18 * C * out]), L = L0 * r.range(0.86, 1.15) * mix(1, 0.78, t), name = (['small0', 'small1', 'small2'] as const)[r.int(0, 2)]!, u = L / LEAVES[name].long
+    const q: V3 = [S * R * 0.97, t * o.high, C * R * 0.94 * deep + 0.02 + (up > 0.8 ? n - i : i) * 0.0015], shade = S > 0.4 - 0.3 * t || t < 0.22 || r.chance(o.dim ?? 0.2)
+    tint(p, shade ? dark : light); leaf(p, name, { foot: add(add(at, q), way, -0.5 * L), way, face: norm([S * 0.55 + r.range(-0.15, 0.15), 0.35, 0.85]), size: u, wide: u * r.range(0.95, 1.2) * broad, droop: 0.12 * (1 - up), fold: o.far ? 0 : 0.3, sway: [mix(s0, s1, t), mix(s0, s1, t) + 0.1] })
+  }
+  for (const f of fists) blossom(p, r, add(at, add(f, [0, 0, 0.06])), fist, o.flower!, (s0 + s1) / 2)
+  p.both = was
+}
+/** A fist of flowers: bright leaves in threes round one point, the outer ones lie flat, the inner ones look at us. */
+function blossom(p: Pen, r: ReturnType<typeof rng>, c: V3, wide: number, mat: string, sway: number): void {
+  const n = 9; for (let i = 0; i < n; i++) {
+    const inner = i >= 6, a = (i / (inner ? 3 : 6)) * Math.PI * 2 + r.range(-0.25, 0.25), d = inner ? wide * 0.06 : wide * 0.3, L = wide * (inner ? 0.62 : 0.72) * r.range(0.88, 1.12), name = i % 2 ? 'small1' : 'small0', way = norm([Math.cos(a), Math.sin(a) + 0.12, inner ? 0.75 : 0.25])
+    tint(p, mat); leaf(p, name, { foot: add(add(c, [Math.cos(a) * d * 0.4, Math.sin(a) * d * 0.4, 0]), [0, 0, inner ? wide * 0.16 : 0]), way, face: norm([-Math.cos(a) * 0.3, 0.3 - Math.sin(a) * 0.3, 1]), size: L / LEAVES[name].long, wide: (L / LEAVES[name].long) * 1.35, droop: 0.1, sway: [sway, sway + 0.05] })
+  }
 }

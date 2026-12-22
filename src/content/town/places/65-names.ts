@@ -29,7 +29,7 @@ const labelled: Test = async (run, code) => {
   if (lines[2] !== 'WHOSE IS') return no('Line 3 does not say `WHOSE IS`.')
   if (lines[3] !== thing) return no('The two things are not the same. Did you find two?')
   const name = Object.keys(names).find(n => names[n]!.includes(thing))
-  if (!name) return no('It hangs nowhere. Tomorrow you write both lines again.')
+  if (!name) return no('It is typed twice and hangs nowhere. Tomorrow you have to change both lines.')
   if (typed(code, thing) > 1) return no('It stands there twice. Tomorrow one of them is wrong.')
   if (name.length < 3) return no(`The label says \`${name}\`. Tomorrow nobody knows what that is.`)
   const same = (a: string, b: string): boolean => a.length > 2 && b.length > 2 && (a.startsWith(b) || b.startsWith(a))

@@ -6,12 +6,15 @@
  * All of it is told apart by a Dress, one per district, so Lamp Street and the
  * Tile Steps never look like the same place with other shops in it.
  */
+import { drawBoat, type Boat } from './boats'
+import { bandstand } from './fronts/kit/rests'
 import type { Kit } from './kit'
 import { PAT } from './palette'
+import { PLAIN } from '../render/paint/names'
 import { arc, join, opening, qbez, rect, type V2, type V3 } from './pen'
 import { holds } from './holds'
 import { house, type Scheme, type Style } from './houses'
-import { ground, HALF, smoothY, strip, TAU, type Lot } from './strip'
+import { FACADE, ground, HALF, smoothY, strip, TAU, type Lot } from './strip'
 
 export type Edge = 'wall' | 'rail' | 'chain' | 'urns' | 'planter' | 'bollards' | 'open'
 export type Gap = 'garden' | 'moon' | 'alley' | 'view' | 'tree' | 'arch' | 'nets'
@@ -111,7 +114,7 @@ export function edge(k: Kit, a: number, b: number, kind: Edge, d: Dress): void {
     else { p.ink('wood'); p.box(0.1, -0.12, 2.5, w - 0.1, 0.06, 2.84, { n }); for (let x = 1.8; x < w - 1; x += 5.2) { p.ink('cloth'); p.group(() => { p.move(x, 0.03, 2.1); p.ring(0.2, 0.05, 14, 5); p.move(0, 0.07, 0); p.ring(0.17, 0.05, 14, 5) }) } }
   } else if (kind === 'planter') {
     p.ink(d.wall, PAT.ashlar); p.box(0.4, 0, 2.2, w - 0.4, 0.4, 2.75, { n: 2 }); p.ink('bone'); p.box(0.34, 0.4, 2.14, w - 0.34, 0.48, 2.81, { n: 2 })
-    for (let x = 1.2; x < w - 0.6; x += 2.0) k.leaves(x, 0.58, 2.46, 0.72, 0.22, k.r.chance(0.6) ? 'bloom' : null, 4)
+    for (let x = 1.2; x < w - 0.6; x += 2.0) k.leaves(x, 0.62, 2.46, 0.72, 0.24, k.r.chance(0.6) ? 'bloom' : null, 4, 0.36)
   }
 }
 
@@ -128,10 +131,10 @@ export function gap(k: Kit, l: Lot, n: Lot, kind: Gap, d: Dress, open: [boolean,
       const ring = arc(0, 1.6, 1.42, -Math.PI * 0.36, Math.PI * 1.36, 26)
       p.ink('cream', PAT.brick, 'coral'); p.slab([...arc(0, 1.6, 1.78, -Math.PI * 0.3, Math.PI * 1.3, 26), ...ring.slice().reverse()], -0.62, 0.05, { smooth: 0.7 })
       p.ink('mustard'); p.slab([...arc(0, 1.6, 1.52, -Math.PI * 0.34, Math.PI * 1.34, 26), ...arc(0, 1.6, 1.4, -Math.PI * 0.36, Math.PI * 1.36, 26).reverse()], -0.66, 0.1, { smooth: 0.7 })
-      p.ink('leaf', PAT.flat); p.poly(arc(0, 1.6, 1.36, 0, TAU, 24), -0.7)
+      if (p.paint) { p.ink('soot', PLAIN); p.poly(arc(0, 1.6, 1.38, 0, TAU, 24), -0.9); k.green([0, 0.35, -1.1], { high: 2.5, wide: t => 1.5 - 0.25 * t, leaf: 0.46, far: true, flower: 'bloom', fists: 4, fist: 0.36 }) } else { p.ink('leaf', PAT.flat); p.poly(arc(0, 1.6, 1.36, 0, TAU, 24), -0.7) }
       k.lantern(0, 3.02, -0.28, 0.8, 4.2)
     }); holds(k, -0.75, 0.75, lift + 3.34) // the top of the ring
-    k.vine(-1.3, lift + 2.6, 0.9, 1.3, 'bloom', 8)
+    k.vine(p.paint ? -1.05 : -1.7, lift + 2.55, p.paint ? 0.55 : 0.8, p.paint ? 2.0 : 1.3, 'bloom', 8) // on the gate itself: further out it hangs over the name of the house next door
     trees(k, d, [-1.2, 1.3], -2.2, 3.2, 5)
   } else if (kind === 'alley') {
     p.ink(d.wall, PAT.ashlar, d.wall2)
@@ -148,13 +151,19 @@ export function gap(k: Kit, l: Lot, n: Lot, kind: Gap, d: Dress, open: [boolean,
   } else if (kind === 'tree') {
     p.ink(d.wall, PAT.ashlar, d.wall2); p.box(-A - 0.5, -1, -1.4, A + 0.5, lift + 1.15, -0.7); p.ink('bone'); p.box(-A - 0.5, lift + 1.15, -1.46, A + 0.5, lift + 1.28, -0.62); walk(lift + 1.28)
     p.ink('wood'); p.tube([[0.1, 0, -2.2], [0, 1.8, -2.1], [0.3, 3.2, -2.0], [0.1, 4.4, -2.0]], t => 0.26 - 0.13 * t, 7); p.tube([[0.15, 2.7, -2.1], [-0.7, 3.8, -2.0]], t => 0.12 - 0.05 * t, 6)
-    for (const [x, y, z, s] of [[-0.9, 4.2, -2.0, 1.05], [0.9, 4.4, -2.2, 1.2], [0, 5.3, -2.0, 1.25], [-0.2, 4.1, -1.5, 0.9], [1.5, 3.7, -1.9, 0.75], [-1.6, 3.8, -2.2, 0.7]] as const) { p.ink('leaf', PAT.tuft); p.sway = 0.3; p.ball(x, y, z, s, { seg: 14, rings: 9, mod: (a, h) => 1 + 0.07 * Math.sin(a * 5 + h * 3) }); p.sway = 0 }
+    if (p.paint) for (const [x, y, z, s] of [[0, 5.3, -2.3, 1.2], [0.95, 4.35, -2.2, 1.1], [-0.95, 4.2, -2.1, 1.05], [-0.1, 4.15, -1.7, 0.95]] as const) k.green([x, y - s * 0.9, z], { high: s * 1.9, wide: t => s * 1.08 * Math.sqrt(Math.max(0.02, 1 - (2 * t - 0.95) ** 2)), leaf: 0.46, far: true })
+    else for (const [x, y, z, s] of [[-0.9, 4.2, -2.0, 1.05], [0.9, 4.4, -2.2, 1.2], [0, 5.3, -2.0, 1.25], [-0.2, 4.1, -1.5, 0.9], [1.5, 3.7, -1.9, 0.75], [-1.6, 3.8, -2.2, 0.7]] as const) { p.ink('leaf', PAT.tuft); p.sway = 0.3; p.ball(x, y, z, s, { seg: 14, rings: 9, mod: (a, h) => 1 + 0.07 * Math.sin(a * 5 + h * 3) }); p.sway = 0 }
     k.paper(-0.8, 3.3, -0.9, 0.16, 'coral', 0); k.paper(0.9, 3.4, -1.0, 0.18, 'mustard', 3.4)
   } else if (kind === 'arch') { // the two houses hold each other up
     const y = 5.0
-    p.ink('cream', PAT.brick, 'rose'); p.slab(join([[-2.4, y + 0.9], [-2.4, y - 0.6]], arc(0, y - 1.1, 1.9, Math.PI * 0.86, Math.PI * 0.14, 16, 1.5), [[2.4, y - 0.6], [2.4, y + 0.9]]), -1.9, -0.7, { back: true, smooth: 0.7 })
+    p.ink('cream', PAT.brick, 'rose'); p.slab(join([[-2.4, y + 0.9], [-2.4, y - 0.6]], arc(0, y - 1.1, 1.9, Math.PI * 0.86, Math.PI * 0.14, 16, 0.92), [[2.4, y - 0.6], [2.4, y + 0.9]]), -1.9, -0.7, { back: true, smooth: 0.7 })
     p.ink('bone'); p.box(-2.4, y + 0.9, -2.0, 2.4, y + 1.05, -0.6); walk(y + 1.05)
-    k.window(0, y + 0.02, 0.7, 0.72, { z: -0.69, kind: 'round', bars: 'cross', sill: null })
+    for (const [i, q] of [[0, -1], [1, 1]] as const) if (open[i]) { // no house to lean on at this end: it stands on a pillar of its own
+      const box = (from: number, to: number, y0: number, z0: number, y1: number, z1: number): void => p.box(Math.min(q * from, q * to), y0, z0, Math.max(q * from, q * to), y1, z1)
+      p.ink('cream', PAT.brick, 'rose'); box(1.74, 2.36, -1, -1.86, y - 0.66, -0.74)
+      p.ink('bone'); box(1.6, 2.5, y - 0.68, -2.0, y - 0.34, -0.6); box(1.64, 2.46, lift + 1.7, -1.96, lift + 2.0, -0.64)
+    }
+    k.window(0, y - 0.01, 0.66, 0.66, { z: -0.69, kind: 'round', bars: 'cross', sill: null }) // with wall all round it
     wallAcross(k, lift, d, A); walk(lift + 1.7)
   } else if (kind === 'nets') {
     wallAcross(k, lift - 0.2, d, A); walk(lift + 1.5)
@@ -164,7 +173,7 @@ export function gap(k: Kit, l: Lot, n: Lot, kind: Gap, d: Dress, open: [boolean,
     p.ink('coral'); for (let i = 0; i < 5; i++) p.ball(-1.2 + i * 0.6, 2.1 + 0.35 * Math.sin(i * 2), -0.5, 0.09, { seg: 7, rings: 5 })
   } else {
     wallAcross(k, lift, d, A); walk(lift + 1.7)
-    k.vine(r.range(-1, 0.4), lift + 1.75, 1.1, 1.4, r.chance(0.7) ? 'bloom' : 'leaf', 10)
+    k.vine(r.range(-0.7, 0.2), lift + 1.75, p.paint ? 1.7 : 1.1, 1.4, r.chance(0.7) ? 'bloom' : 'leaf', 10)
     trees(k, d, [-1.1, 0.2, 1.3], -1.7, 3.0, 5.6)
   }
 }
@@ -176,12 +185,12 @@ function trees(k: Kit, d: Dress, xs: number[], z: number, lo: number, hi: number
   for (const x of xs) {
     const h = k.r.range(lo, hi)
     if (d.trees === 'cypress') k.cypress(x, z + k.r.range(-0.5, 0.3), h, 0.5)
-    else { k.p.ink('wood'); k.p.tube([[x, 0, z], [x + 0.1, h * 0.7, z]], 0.09, 6); for (let i = 0; i < 3; i++) { k.p.ink('leaf', PAT.tuft); k.p.sway = 0.25; k.p.ball(x + (i - 1) * 0.55, h * 0.8 + (i % 2) * 0.4, z, h * 0.17, { seg: 12, rings: 8 }); k.p.sway = 0 } }
+    else { k.p.ink('wood'); k.p.tube([[x, 0, z], [x + 0.1, h * 0.7, z]], 0.09, 6); if (k.p.paint) { k.p.tube([[x + 0.05, h * 0.42, z], [x - h * 0.11, h * 0.68, z + 0.06]], 0.06, 6); for (const [dx, dy, R] of [[0.02, 0.15, 0.19], [-0.52, 0, 0.165], [0.55, 0.03, 0.16]] as const) k.green([x + dx * h * 0.2 + 0.08, h * (0.58 + dy), z + (dy > 0.1 ? -0.2 : 0.1)], { high: h * R * 2, wide: t => h * R * 1.1 * Math.sqrt(Math.max(0.02, 1 - (2 * t - 0.95) ** 2)), leaf: 0.44, far: true }); continue } for (let i = 0; i < 3; i++) { k.p.ink('leaf', PAT.tuft); k.p.sway = 0.25; k.p.ball(x + (i - 1) * 0.55, h * 0.8 + (i % 2) * 0.4, z, h * 0.17, { seg: 12, rings: 8 }); k.p.sway = 0 } }
   }
 }
 
 // ---------------------------------------------------------------- places without a building, to breathe
-export function rest(k: Kit, l: Lot, what: Rest, d: Dress): void {
+export function* rest(k: Kit, l: Lot, what: Rest, d: Dress): Generator<void> {
   const p = k.p, w = (l.s1 - l.s0) / 2
   p.at(l.s, 2.5, l.y)
   // whatever stands here, the sea is behind it
@@ -195,6 +204,8 @@ export function rest(k: Kit, l: Lot, what: Rest, d: Dress): void {
     p.ink('wood'); for (const s of [-1, 1]) p.box(s * 0.9 - 0.07, 0.8, -0.07, s * 0.9 + 0.07, 2.5, 0.07); p.ink('iron'); p.group(() => { p.move(0, 2.0, 0); p.rz(Math.PI / 2); p.lathe([[0.09, -0.95], [0.09, 0.95]], 8) })
     p.ink('teal', PAT.tile, 'mint'); p.group(() => { p.move(0, 2.45, 0); p.ry(Math.PI / 4); p.lathe([[1.5, 0], [0.7, 0.62], [0.12, 1.15], [0, 1.2]], 4, { soft: 2 }) }); k.finial(0, 3.6, 0, 0.5)
     k.lantern(0, 2.3, 0.3, 0.7, 4.6)
+  } else if (what === 'belvedere' && p.paint) {
+    yield* bandstand(k, `band${l.s | 0}`, l.s0 < 260 ? { roof: 'copper', posts: '#b09d86', board: '#c24f36' } : { roof: 'navy', posts: '#b09d86', board: '#b87a22' }); for (const x of [-2.75, 2.75]) k.pot(x, -0.35, 0.8, x < 0 ? 'bloom' : 'leaf')
   } else if (what === 'belvedere') {
     for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.26; p.ink('bone'); p.group(() => { p.move(Math.sin(a) * 1.9, 0, Math.cos(a) * 1.4 - 0.5); p.lathe([[0.2, 0], [0.2, 0.16], [0.12, 0.24], [0.1, 2.7], [0.18, 2.86], [0.18, 3.0]], 10) }) }
     p.group(() => { p.move(0, 3.0, -0.5); p.scale(1, 1, 0.76); p.ink('coral'); p.lathe([[2.2, 0], [2.24, 0.22], [2.0, 0.28]], 26); k.dome(0, 0.28, 0, 1.95, 1.9, { mat: 'mint', mat2: 'teal', ribs: 12, seg: 28 }); k.finial(0, 2.1, 0, 0.8) })
@@ -204,6 +215,13 @@ export function rest(k: Kit, l: Lot, what: Rest, d: Dress): void {
     for (const [x, h] of [[-w + 1.2, 5.4], [-w + 2.4, 4.2], [w - 1.3, 5.8], [w - 2.5, 4.4]] as const) k.cypress(x, -1.2, h, 0.6)
     p.ink('stone', PAT.ashlar, 'rose'); p.box(-1.3, 0, -1.1, 1.3, 0.46, -0.6); p.ink('bone'); p.box(-1.38, 0.46, -1.16, 1.38, 0.56, -0.54)
     k.streetLamp(1.9, 0, -0.7, { h: 3, side: -1, r: 5 }); k.cat(-0.7, 0.56, -0.85, 0.9)
+  } else if (what === 'boats' && p.paint) {
+    // Dinghies from the harbour, taken out of the water: two lie upside down, one over the other like bowls, on a beam that keeps their rims dry. The third leans on its side the way a boat with a keel does on hard ground, so one looks into it
+    const dinghy = (hull: string, band: string, lip: string, inside: string, long: number, wide: number, oars = false): Boat => ({ kind: 'boat', s: 0, out: 0, long, wide, high: 0.42, beat: 2, hull, band, lip, post: 'wood', inside, color: [0, 0, 0], plain: true, oars })
+    for (const [o, x, y, turn] of [[dinghy('teal', 'bone', 'brick', 'wood', 3.3, 1.24), -2.15, 0.78, 0.1], [dinghy('mint', 'mustard', 'coral', 'wood', 3.3, 1.38), -2.2, 0.985, 0.13]] as const) p.group(() => { p.move(x, y, -0.95); p.ry(turn); p.rz(0.061); p.rx(Math.PI); drawBoat(k, o) })
+    p.group(() => { p.move(-2.15, 0, -0.95); p.ry(0.1); p.ink('wood'); p.box(-1.44, 0, -0.74, -1.24, 0.19, 0.74) })
+    p.group(() => { p.move(1.45, 0.35, -0.8); p.ry(-0.1); p.rx(0.34); drawBoat(k, dinghy('coral', 'bone', 'mustard', 'teal', 3.1, 1.4, true)) })
+    k.streetLamp(3.78, 0, -0.6, { h: 3, side: -1, r: 5 }); k.barrel(-3.95, 0.02); k.barrel(-3.4, 0.12, 0.8); k.crate(2.95, 0.12, 0.5, 0, 0.3)
   } else if (what === 'boats') {
     for (const [x, c, y] of [[-2.4, 'teal', 0], [1.2, 'coral', 0], [-0.8, 'mint', 0.52]] as const) p.group(() => { // rowing boats, bottom up
       p.move(x, y, -0.7 + y * 0.4); p.ry(0.12); p.ink(c, PAT.plankH, 'bone')
@@ -233,7 +251,8 @@ export function behind(k: Kit, a: number, b: number, d: Dress, y0: number): void
 }
 
 /** Dark things that slide past close to the reader: they make the street deep. */
-export function near(k: Kit, l: Lot, kind: Near, d: Dress, next?: Lot): void {
+/** between: a house stands on both sides of the gap behind this lot, so something can be tied to them */
+export function near(k: Kit, l: Lot, kind: Near, d: Dress, next?: Lot, between = false): void {
   const p = k.p, r = k.r
   if (kind === 'none') return
   if (kind === 'masts') {
@@ -260,9 +279,10 @@ export function near(k: Kit, l: Lot, kind: Near, d: Dress, next?: Lot): void {
   } else if (kind === 'cypress') {
     const s = r.range(l.s0 + 1, l.s1 - 1)
     p.at(s, -4.4, l.y - 5); p.flag = 2; k.cypress(0, 0, 5.2 + r.range(0, 1.2), 0.62); if (r.chance(0.5)) k.cypress(1.1, -0.3, 4.6, 0.5); p.flag = 0
-  } else {
-    p.at(l.s, -6.2, l.y); p.flag = 2
-    const a: V3 = [-6.5, 9.4, 0], b: V3 = [6.5, 9.0, 0]; k.garland(a, b, 0.9, 9, ['mustard', 'coral', 'mint'], 0); p.flag = 0
+  } else if (between && next) {
+    // paper lanterns on a string from this house to the next, high over the gap. (They used to hang on two poles in the harbor: whoever walked past saw a pole go through every name and every answer)
+    const g = (next.s0 - l.s1) / 2, up = next.y - l.y; p.at((l.s1 + next.s0) / 2, FACADE - 0.05, l.y)
+    k.garland([-g - 0.45, 6.75, 0], [g + 0.45, 6.6 + up, 0], 0.55, 4, ['mustard', 'coral', 'mint'], 0)
   }
 }
 

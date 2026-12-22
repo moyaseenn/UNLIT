@@ -5,17 +5,14 @@ import { places } from '../content/town/all'
 import type { Engine } from '../engine/types'
 import { Floor, type Host, type Outcome } from '../stage/floor'
 import { needOf } from '../stage/openers'
-import type { Rect } from '../stage/plan'
 import { specOf, type StepName } from '../stage/spec'
 import type { Answer } from '../world/answers'
 import { BEACON, boardOf, type Climb } from '../world/lot'
-import type { V3 } from '../world/pen'
-import type { Folk } from '../world/people'
 import { shapeOf } from '../world/shape'
 import { spots } from '../world/shot'
-import type { World } from '../world/world'
 import { both, sig } from './both'
 import type { Game } from './game'
+import { around, faceOf, faces, lamps, mouthOf, mouthOfGlim, names } from './mouth'
 import { hangSign } from './sign'
 
 const STEPS: readonly StepName[] = ['floor0', 'floor1', 'floor2', 'beacon']
@@ -58,20 +55,18 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   const host: Host = {
     board, engine, notes: sound.notes,
     sound: (name, n) => sound.stage(name, n),
-    owner: () => { const R = owner.shape.head, a = owner.yaw + turnTo(owner); return w.project([owner.at.x + Math.sin(a) * R * 0.95, owner.at.y + owner.tall - R * 1.42, owner.at.z + Math.cos(a) * R * 0.95]) },
+    owner: () => mouthOf(w, owner), there: () => owner.there, glim: () => mouthOfGlim(w, stage.flame.size), lamps: () => lamps(w, i), others: () => faces(w, owner),
     answer: () => board.front,
     people: () => {
       const o = owner.at, R = owner.shape.head, y = o.y + owner.tall - R, k = w.kid.group.position, [, up, out] = where.you
-      const lamp = w.out(l, mine + 0.97 * facing(), up + 1.25 + w.raise, out) // where it hangs when she has turned, not where it swings right now
+      // where her lantern hangs once she has turned, not where it swings right now: in front of her, or over the shoulder when somebody's face is there (feel.ts)
+      const back = !home && facing() === theirs && Math.abs(where.owner[0] - mine) < 2.3, lamp = w.out(l, mine + (back ? -0.9 : 0.97) * facing(), up + (back ? 1.1 : 1.25) + w.raise, out)
       return {
-        owner: { face: around(w, [o.x, y, o.z], R * 1.2, R * 1.35, R * 1.05) }, you: around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2), lamp: around(w, lamp, 0.2, 0.08, 0.68),
+        owner: { face: faceOf(w, owner) }, you: around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2), lamp: around(w, lamp, 0.2, 0.08, 0.68),
         bodies: [around(w, [o.x, y, o.z], 0.36, 0, y - o.y), around(w, [k.x, k.y + 1.1, k.z], 0.36, 0, 1.1)],
       }
     },
-    names: () => (w.places[i]?.notes.words ?? []).filter(q => !q.up).map(q => {
-      const [x, y, z] = q.at, wide = Math.min(q.fit ?? 99, (w.ink.glyphs.width(q.text, q.face) * q.size) / 0.65), a = w.project(q.at), b = w.project([x + (q.tx * wide) / 2, y, z + (q.tz * wide) / 2]), half = Math.abs(b.x - a.x)
-      return { x0: a.x - half, y0: w.project([x, y + q.size, z]).y, x1: a.x + half, y1: a.y }
-    }),
+    names: () => names(w, i),
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
     draft: id => g.book.draft(id),
     once: what => { const first = !g.book.seen(what); g.book.see(what); return first },
@@ -79,10 +74,11 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     sign: down => { w.haul(!down); return g.wait(0.72) },
     home: () => {
       w.haul(true); w.go({ k: 'stage', lot: i, climb, view: 'house' }, 1.25); board.fly(); home = true; w.raise = 0.55
-      if (!back && climb < 3) void g.wait(0.5).then(shine) // it's the letters that light the house
+      if (!back) void g.wait(0.5).then(shine) // it's the letters that light the house
       return g.wait(1.3)
     },
     // written down in the moment it is right, so nobody loses a light by shutting the laptop while the owner is still talking
+    then: back ? 'Go on' : climb < 3 ? 'Climb it' : 'Light the big lamp',
     lit: () => {
       if (back) return g.book.helped(plan.id, step, last)
       // when the other one of us has written something else on this floor, both hang there afterwards
@@ -112,7 +108,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     if (before) board.keep(before); else board.want(null)
   } else if (how === 'lit') {
     const sign = g.book.answers(plan.id)[climb]; if (sign && sig(sign) !== sig(board.shown)) board.keep(sign)
-    if (climb < 3) shine(); else {
+    shine(); if (climb === 3) {
       const from = w.out(l, BEACON.x, BEACON.y, -0.4)
       const along = g.along(i)
       w.kindle(from, () => { w.beacon(i, along); sound.play('beacon') })
@@ -120,16 +116,4 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   } else board.want(null)
   w.settle(); w.go({ k: 'walk' }, 1.15); g.mood()
   return how
-}
-
-/** A box on the page round a place in the world: so far to both sides, up and down, in metres. */
-function around(w: World, [x, y, z]: V3, side: number, up: number, down: number): Rect {
-  const at = w.project([x, y, z]), m = at.y - w.project([x, y + 1, z]).y
-  return { x0: at.x - side * m, y0: at.y - up * m, x1: at.x + side * m, y1: at.y + down * m }
-}
-/** How far they have turned their head towards what they look at (people.ts turns it the same way). */
-function turnTo(o: Folk): number {
-  if (!o.look) return 0
-  const a = Math.atan2(o.look.x - o.at.x, o.look.z - o.at.z) - o.yaw
-  return Math.max(-1, Math.min(1, Math.atan2(Math.sin(a), Math.cos(a)))) * 0.72
 }

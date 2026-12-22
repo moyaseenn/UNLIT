@@ -3,7 +3,6 @@
 .wings.in { opacity: 1; }
 .wings p { margin: 0; }
 .wings::before { content: ""; position: fixed; z-index: -1; inset: 0 0 0 42%; background: linear-gradient(90deg, rgba(8, 11, 38, 0), rgba(8, 11, 38, .84) 20%, rgba(8, 11, 38, .93)); }
-.wings-air { position: fixed; inset: 0; z-index: 9; pointer-events: none; font-family: "Unlit Voice", sans-serif; --ink: #120a2a; --paper: #fdf0d2; }
 .w-eyes { display: flex; align-items: center; gap: .5em; font-weight: 640; color: var(--lilac); font-size: .86em; }
 .w-eyes i { width: 1.15em; height: 1.15em; border-radius: 50%; box-sizing: border-box; border: .17em solid var(--ink); background: radial-gradient(circle, #1a1034 0 26%, var(--mustard) 28% 56%, #f0725a 58%); outline: .1em solid #6d5fb0; }
 .w-eyes i.now { outline: .14em solid var(--mustard); }
