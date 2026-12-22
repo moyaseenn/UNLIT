@@ -7,6 +7,7 @@
  */
 import { read } from '../alike'
 import { seedOf, sheet } from '../paper'
+import { leave } from '../pick'
 import type { Scene } from '../scene'
 import { shown } from '../shown'
 import { ticketSize } from './tickets'
@@ -92,7 +93,7 @@ export function paper(s: Scene, question: string, rows = 1): Paper {
       const b = el.getBoundingClientRect(), home = stage.el.getBoundingClientRect()
       return { x0: b.left - home.left, y0: b.top - home.top, x1: b.right - home.left, y1: b.bottom - home.top }
     },
-    gone() { el.remove(); stage.glim.hide(); stage.prompt([]); stage.flame.mood = 'calm' },
+    gone() { void leave(el); stage.glim.hide(); stage.prompt([]); stage.flame.mood = 'calm' },
   }
 }
 
@@ -114,6 +115,7 @@ async function slip(s: Scene, question: string, truth: string | null, o: Asked =
     if (says) s.glim(says, [note.room()])
     if (says || !ok) await s.stay()
     else await s.rest(near ? 2400 : 1200)
+    await s.hush()
     return { ok, said }
   } finally {
     note.gone()

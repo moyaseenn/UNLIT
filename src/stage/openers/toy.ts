@@ -4,7 +4,7 @@
  */
 import type { Opener } from '../../content/town'
 import { shapeOf } from '../../world/shape'
-import { dialsOf, fill, spotsOf } from '../dials'
+import { dialsOf, fill, rollers, spotsOf, starts } from '../dials'
 import { onWall } from '../album'
 import type { Scene } from '../scene'
 import { toMoments } from '../script'
@@ -13,16 +13,23 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
   const { stage, spec, host } = s
   const e = stage.editor
   const dials = dialsOf(o.code)
-  const at = dials.map(d => Math.max(0, d.options.indexOf(d.start)))
+  const at = starts(o.code)
   const values = (): string[] => dials.map((d, i) => d.options[at[i]!]!)
   let on = 0
+  let over = false
   let turns = 0
   let asked = 0
   let shown = 0
+  let told = false
   let done: () => void = () => undefined
   const won = new Promise<void>(r => (done = r))
 
-  const mark = (): void => e.mark(spotsOf(o.code, values()).map((d, i) => ({ ...d, class: i === on ? 'c-dial c-turn' : 'c-dial' })))
+  const mark = (): void => {
+    const all = rollers(o.code, at, over ? -1 : on), d = all[on]
+    e.holes(all)
+    const b = d && e.box(d.line, d.c0, d.c1)
+    if (b) stage.flame.look((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2)
+  }
   const show = async (): Promise<void> => {
     const code = fill(o.code, values())
     if (e.code !== code) e.write(code)
@@ -38,7 +45,8 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
     const repo = moments.at(-1)?.repo
     if (repo) s.album!.draw(repo, true)
     const out = run.error ? '' : s.album ? onWall(moments.at(-1)?.screen ?? '') : run.out.trimEnd()
-    host.board.got(out ? shapeOf(out, true) : null)
+    // (Git's answers have very different sizes, so there is no goal to lay them on)
+    host.board.got(out ? shapeOf(out, true) : null, s.album || told ? undefined : shapeOf(o.goal, true)); told = true
     if (run.error) s.glim('I cannot read that. Turn it on.')
     if (mine === asked && !run.error && out === o.goal.trimEnd()) done()
   }
@@ -92,15 +100,14 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
   stage.code.addEventListener('pointerdown', press, true)
   stage.code.addEventListener('wheel', wheel, { passive: false })
   caps()
-  // Git's answers have very different sizes, so there is no outline to lay them on.
-  if (!s.album) host.board.want(shapeOf(o.goal, true))
   s.glim([spec.tell[0], o.ask].filter(Boolean).join(' '))
   try {
     await show()
     await s.until(won)
     host.sound('right')
     host.board.solid(true)
-    e.mark([])
+    over = true
+    mark()
     stage.flame.mood = 'proud'
     stage.prompt([])
     await s.rest(700)

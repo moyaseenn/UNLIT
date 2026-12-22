@@ -377,7 +377,7 @@ async function playHouse(browser, id) {
   }
   for (const e of new Set(errors)) list.push({ house: id, light: '', what: 'console', more: e, picture: '' })
   const level = await page.evaluate(h => window.game?.book.level(h) ?? 0, id).catch(() => 0)
-  if (opt('with', '')) writeFileSync(`${out}/${id}-heard.json`, JSON.stringify(await page.evaluate(() => window.heard).catch(() => null)))
+  if (opt('with', '')) writeFileSync(`${out}/${id}-heard.json`, JSON.stringify((await page.evaluate(() => window.heard).catch(() => null)) ?? null))
   await context.close().catch(() => undefined)
   return { house: id, name: book?.name ?? '', level, done: level >= 5, seconds: Math.round((Date.now() - began) / 1000), times, climbs, wrong: list }
 }

@@ -1,7 +1,8 @@
 /**
  * The values a program works with. They hang on cords from the arm of the crane, beside the order: paper lanterns for numbers and words, rows of small
  * ones on a rail for lists, a little house for an object. The page says what hangs where and what it's made of (stage/wire.ts, stage/lantern.ts) and
- * writes on it. Here it's built, let down, hauled up again, and it swings. The page asks how far, so its letters go along.
+ * writes on it. Here it's built, let down, hauled up again, it swings, and it turns round when there's something new to read on it. The page asks how
+ * far, so its letters go along.
  *
  * In the sign's own metres, DOTS of the page long each: x to the right from the middle of the sign, y up, 0 at the lower edge of the arm.
  */
@@ -19,6 +20,8 @@ import type { World } from './world'
 
 /** how far in front of the sign's face the lanterns hang, and the paper one reads from */
 const OUT = 0.25, FRONT = 0.36
+/** seconds a lantern takes to turn round its cord */
+const TURN = 0.46
 /** the size of the page's letters the pieces are built for. Lanterns with other letters are the same pieces, smaller or bigger */
 const EM = 20
 const GOLD = 'lampGold skin', PAPER = { lines: 0.15, ink: 1.2 }
@@ -57,12 +60,18 @@ function shape(put: Put, kind: Part['kind'], w: number, h: number, look = ''): v
 /** One lantern on its cords. It hangs from 0,0,0 of its group. */
 class Lantern {
   readonly group = new Group()
-  at: Hung | null = null
+  at!: Hung
+  /** what is on its back: it's turning round to show that */
+  next: Hung | null = null
+  /** how far it has turned, 0..1. In the middle one only sees its edge, and there the old words are taken for the new ones */
+  turn = 0
   /** where it is along the arm, how far it's still hauled up, how far it swings, and how fast */
   x = 0; up = 1; angle = 0; spin = 0
   going = false
   private look = ''
   constructor(private hang: number) {}
+  /** the angle it's turned by, from the front to its edge and from the other edge to the front again */
+  get yaw(): number { const t = this.turn; return t ? Math.PI * (t * t * (3 - 2 * t) - (t < 0.5 ? 0 : 1)) : 0 }
   /** what it's made of has changed */
   fresh(h: Hung, drop: number): boolean { const now = JSON.stringify([h.parts, Math.round(drop * 50)]), new_ = now !== this.look; this.look = now; return new_ }
   step(dt: number, to: number, air: number, still: boolean): void {
@@ -88,16 +97,26 @@ export class Values {
   show(list: readonly Hung[], still = false): void {
     const seen = new Set<string>(); this.lamps = []
     for (const h of list) {
-      const key = h.key, unit = EM / 10 / this.dots, s = h.em / EM, drop = (this.over + h.y) / this.dots / s; seen.add(key)
-      let l = this.list.get(key); if (!l || l.going) { if (l) l.group.removeFromParent(); l = new Lantern(this.count++); if (still) l.up = 0; l.x = h.x / this.dots; this.list.set(key, l); this.group.add(l.group) }
-      l.at = h
-      if (l.fresh(h, drop)) { l.group.clear(); for (const p of h.parts) l.group.add(this.piece(p, h.w, unit, drop)) }
-      l.group.scale.setScalar(s); l.group.position.z = OUT - h.back * 0.5
+      const key = h.key; seen.add(key); h.el.style.visibility = ''
+      let l = this.list.get(key)
+      // the last one is still on its way up: this one comes down after it
+      const after = !!l?.going; if (l && after) { this.list.delete(key); this.list.set(`${key} ${this.count++}`, l); l = undefined }
+      if (!l) { l = new Lantern(this.count++); l.up = still ? 0 : after ? 2.4 : 1; l.x = h.x / this.dots; this.list.set(key, l); this.group.add(l.group); this.put(l, h) }
+      else if (still || h.el === l.at.el || h.el.textContent === l.at.el.textContent) this.put(l, h)
+      else { if (!l.next) l.turn = l.turn ? 1 - l.turn : 1e-4; l.next = h; h.el.style.visibility = 'hidden' }
       const big = h.parts.find(p => p.kind === 'paper' && p.h > 30 && p.look !== 'off' && p.look !== 'none'); if (big) this.lamps.push({ at: [h.x / this.dots, -(this.over + h.y + (big.y + big.h / 2) * h.em * 0.1) / this.dots, 1.1], r: 3.4 })
     }
     for (const [k, l] of this.list) if (!seen.has(k)) l.going = true
     this.step(0)
   }
+  /** That's what this one shows from now on. */
+  private put(l: Lantern, h: Hung): void {
+    const unit = EM / 10 / this.dots, s = h.em / EM, drop = (this.over + h.y) / this.dots / s; l.at = h; l.next = null; h.el.style.visibility = ''
+    if (l.fresh(h, drop)) { l.group.clear(); for (const p of h.parts) l.group.add(this.piece(p, h.w, unit, drop)) }
+    l.group.scale.setScalar(s); l.group.position.z = OUT - h.back * 0.5
+  }
+  /** Are these words on a lantern, or on the back of one? */
+  uses(words: Element): boolean { return [...this.list.values()].some(l => l.at.el === words || l.next?.el === words) }
   /** The same piece is only built once, however many hang there. */
   private piece(p: Part, wide: number, unit: number, drop: number): Group {
     const top = p.kind === 'cord' && p.y === 0, h = p.h * unit + (top ? drop : 0), w = p.w * unit, key = [p.kind, w.toFixed(3), h.toFixed(2), p.look].join()
@@ -109,12 +128,19 @@ export class Values {
   step(dt: number, still = false): void {
     this.clock += dt
     for (const [k, l] of this.list) {
-      const h = l.at!; l.step(dt, h.x / this.dots, 0.05 * (gust(l.x * 3, this.clock) - 1), still)
+      l.step(dt, (l.next ?? l.at).x / this.dots, 0.05 * (gust(l.x * 3, this.clock) - 1), still)
       if (l.up > 6) { l.group.removeFromParent(); this.list.delete(k); continue }
-      l.group.position.x = l.x; l.group.position.y = l.up * 3.2; l.group.rotation.z = l.angle
+      if (l.turn) {
+        const was = l.turn; l.turn = still ? 1 : Math.min(1, was + dt / TURN)
+        if (l.next && l.turn >= 0.5) this.put(l, l.next)
+        if (l.turn >= 1) l.turn = 0
+      }
+      l.group.position.x = l.x; l.group.position.y = l.up * 3.2; l.group.rotation.set(0, l.yaw, l.angle, 'ZYX')
     }
   }
-  /** How far this one is from where the page has its letters, in dots, how far in front of the face it's written on, and how it is turned (clockwise). Null when it's gone. */
-  off(key: string): { x: number; y: number; z: number; turn: number } | null { const l = this.list.get(key); return l && !l.going ? { x: l.x * this.dots - l.at!.x, y: -l.up * 3.2 * this.dots, z: FRONT - l.at!.back * 0.5, turn: -l.angle } : null }
+  /** What is written on every lantern that hangs there, also on one that goes up: how far it is from where the page has these words, in dots, how far in front of the face, how it's turned (clockwise), and how much of its width one sees. */
+  each(f: (h: Hung, o: { x: number; y: number; z: number; turn: number; wide: number }) => void): void {
+    for (const l of this.list.values()) f(l.at, { x: l.x * this.dots - l.at.x, y: -l.up * 3.2 * this.dots, z: FRONT - l.at.back * 0.5, turn: -l.angle, wide: Math.cos(l.yaw) })
+  }
   dispose(): void { for (const g of this.made.values()) clear(g); this.group.clear(); this.group.removeFromParent() }
 }

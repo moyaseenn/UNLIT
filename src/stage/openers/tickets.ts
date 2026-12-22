@@ -28,10 +28,10 @@ export async function choices(s: Scene, question: string, options: string[], rig
   const wide = (text: string): number => (Math.max(...text.split('\n').map(l => l.length)) * 0.6 + 2.9) * size
   const tall = (text: string): number => (text.split('\n').length * 1.24 + 0.7) * size
   const end = stage.plan.text.x1
-  // In a row when it fits, else one under the other.
-  const long = order.reduce((w, i) => w + wide(options[i]!) + gap, -gap), row = long <= end - low.x, heights = options.map(tall)
+  // In a row when it fits under the sign, else one under the other, and in a longer row when that would reach down to the keys.
+  const long = order.reduce((w, i) => w + wide(options[i]!) + gap, -gap), heights = options.map(tall), row = long <= end - low.x || low.y + heights.reduce((h, t) => h + t + size * 0.45, 0) > stage.plan.keys.y0
   let { x, y } = row ? s.asks(question, Math.max(...heights), long) : s.asks(question, heights.reduce((h, t) => h + t + size * 0.45, -size * 0.45), Math.max(...options.map(wide)))
-  if (row && x + long > end) x = Math.max(low.x, end - long)
+  if (row && x + long > end) x = Math.max(stage.plan.u * 2, end - long)
   const tickets: Ticket[] = order.map(i => {
     const text = options[i]!
     const t: Ticket = { text, x, y, hold: 'corner' }
@@ -39,7 +39,7 @@ export async function choices(s: Scene, question: string, options: string[], rig
     else y += tall(text) + size * 0.45
     return t
   })
-  const said = await pick(stage.el, tickets, { size, signal: s.signal, right: end })
+  const said = await pick(stage.el, tickets, { size, signal: s.signal, keys: stage.prompt.bind(stage), right: end })
   const i = order[said.i]!, ok = i === right, at = tickets[said.i]!
   s.host.sound(ok ? 'right' : 'wrong')
   stage.flame.mood = ok ? 'proud' : 'flat'

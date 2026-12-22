@@ -18,6 +18,7 @@ import { compare, shapeOf, type Shape } from '../world/shape'
 import { lastSaid } from './album'
 import { Desk, readOut, runKey } from './desk'
 import type { Hole } from './editor'
+import { rollers, starts } from './dials'
 import { codeOf, needOf, play as playOpener } from './openers'
 import { Left } from './pick'
 import { readingTime } from './say'
@@ -138,6 +139,7 @@ export class Floor extends Desk {
     e.setup({ fixed: true })
     stage.picture.set(spec.openPicture)
     e.write(codeOf(o))
+    if (o.kind === 'toy') e.holes(rollers(o.code, starts(o.code))) // its dials come down with the sign
     stage.code.classList.add('fixed')
     await s.lower()
     await this.unfold(spec.folder)
@@ -194,7 +196,6 @@ export class Floor extends Desk {
     // Without a small game before it, Glim says the one new thing first. Then the paper with the job comes down, and it's your turn.
     this.many = !single && !spec.holes
     const first = spec.opener ? '' : spec.tell[0] ?? ''
-    let later: Promise<void> | undefined
     if (!first) { s.order(); s.lanterns(0) }
     await s.lower()
     await this.unfold(spec.task.exercise)
@@ -202,13 +203,16 @@ export class Floor extends Desk {
     if (first) {
       s.glim(first)
       await s.stay('Go on', true)
-      // Two papers never lie on top of each other: Glim's rolls up, and then the one with the job comes down. Whoever writes already doesn't wait for that.
-      later = s.quiet().then(() => { if (s.signal.aborted) return; s.order(); s.lanterns(0) }).catch(() => undefined)
+      // one thing after the other: the small boards swing down, then the order is let down, and then the keys are there
+      stage.glim.hide()
+      s.lanterns(0)
+      await s.rest(450)
+      s.order()
+      await s.rest(650)
     }
     this.busy = false
     // The first two nights take turns until the first key, so it shows what moves and what stays.
-    const turns = (): void => { if (n > 1 && !s.album && !stage.wire.still && !s.signal.aborted) this.flip = window.setInterval(() => !this.busy && s.lanterns(s.night ? 0 : 1), 3200) }
-    if (later) void later.then(turns); else turns()
+    if (n > 1 && !s.album && !stage.wire.still) this.flip = window.setInterval(() => !this.busy && s.lanterns(s.night ? 0 : 1), 3200)
     if (!well && spec.scrap) this.help()
     e.focus(!spec.holes)
     e.settle()
@@ -473,6 +477,9 @@ export class Floor extends Desk {
       stage.nights.set(0)
       await this.s.until(this.s.perf.home()) // first it's back in the lantern, then the sign goes up
       await this.s.home()
+      // the owner sees it too: only when the last board on the house has stopped turning, and a breath later
+      for (let k = 0; k < 60 && host.board.still?.() === false; k++) await this.s.rest(80, false)
+      await this.s.rest(this.fast ? 200 : 500)
     }
     stage.listening = true
     this.s.owner(spec.done)

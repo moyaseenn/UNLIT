@@ -88,6 +88,9 @@ export function along(t: Tongue, q: number): Spot {
   return { x: t.tip.x * (a + b) + t.way.x * far * b + (t.root.x + o.x * far) * c + t.root.x * d, y: t.tip.y * (a + b) + t.way.y * far * b + (t.root.y + o.y * far) * c + t.root.y * d }
 }
 
+/** Half as wide as the tongue is here, in letters: a point at the mouth, wider and wider towards the paper, and it flares out where it grows from it (painted like this in scrap.ts). */
+const thick = (q: number): number => 0.6 * (q ** 1.15 + 0.8 * Math.max(0, (q - 0.66) / 0.34) ** 2.2)
+
 /** What a place costs, less is better. hit: how much of something that is never covered it would cover, in dots. limit: it stops counting when it costs more than that. */
 export function price(b: Rect, r: Room, limit = Infinity): { cost: number; hit: number; bend: number } {
   const { mouth: m, letter } = r, w = b.x1 - b.x0, h = b.y1 - b.y0, size = w * h, looks = m.looks ?? 0
@@ -109,7 +112,7 @@ export function price(b: Rect, r: Room, limit = Infinity): { cost: number; hit: 
   for (const k of BENDS) {
     const t = tongue(b, m, letter, undefined, k); let more = (k - BENDS[0]) * 6
     for (let i = 1; i < 12; i++) {
-      const p = along(t, i / 12), half = (letter * 0.55 * i) / 12 // it gets wider towards the paper
+      const p = along(t, i / 12), half = letter * thick(i / 12)
       for (const q of r.keep) if (!q.area && p.x > q.x0 - half && p.x < q.x1 + half && p.y > q.y0 - half && p.y < q.y1 + half && !inside(t.tip, q)) { more += q.front ? 4 : 60; break }
       if (h2 && i > 1 && Math.hypot(p.x - h2.x, p.y - h2.y) < h2.r * 1.12) more += 40
     }

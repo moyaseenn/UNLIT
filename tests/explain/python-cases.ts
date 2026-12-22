@@ -195,7 +195,7 @@ export const PYTHON: Try[] = [
   sign('a number used like a list', 'wrong-jar', /a number.*no places/, 'n = 345\nprint(n[0])', '3'),
   sign('a square root of less than nothing', 'forgotten-corner', /line 2/, 'import math\nprint(math.sqrt(-4))', '2.0'),
   sign('^ for a power of a decimal', 'crossed-sign', /`\^`/, 'print(2.5 ^ 2)', '6.25'),
-  sign('one = inside a call', 'lone-equals', /Line 1 wants to save `n`/, 'print(n=5)', '5'),
+  sign('one = inside a call', 'lone-equals', /A `print` can only show\. Put `n=5` on a line of its own/, 'print(n=5)', '5'),
   asked('two values for one name', 'extra-guest', /Line 3 .*`a`/, 'def add(a, b):\n    return a + b\ntotal = add(1, a=2)', ['add(1, 2)', 3]),
   asked('exit in the middle', 'early-bird', /ended itself/, 'def twice(n):\n    return n * 2\nexit()', ['twice(4)', 8]),
   asked('a part that was left for later', 'dead-end', /Line 2 .*not written yet/, 'def twice(n):\n    raise NotImplementedError', ['twice(4)', 8]),

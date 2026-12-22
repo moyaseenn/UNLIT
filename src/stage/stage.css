@@ -51,15 +51,17 @@
 .c-def { color: #fff7e2; }
 .c-op { color: var(--lilac); }
 .c-note { color: #a8b0bf; }
-.c-room { display: inline-block; height: 1px; }
 /* the world paints the letters on the planks (world/writing.ts), the page only keeps their places */
 .painted .cm-content { -webkit-text-fill-color: transparent; }
-.painted .c-dial, .painted .c-dial * { -webkit-text-fill-color: currentColor; }
+.painted .turns .cm-selectionLayer { display: none; } /* a dial that is on has its own marks on the wood */
 .painted .l-hot, .painted .l-hot span { animation: none !important; }
 
 /* One stroke of chalk under a line says what happens there. */
 .chalk { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.chalk path { fill: none; }
+.chalk path { fill: none; transform-box: fill-box; transform-origin: 0 50%; animation: chalk-on .22s ease-out; transition: fill .15s; }
+.chalk path.wiped { transform-origin: 100% 50%; animation: chalk-off .3s ease-in forwards; }
+@keyframes chalk-on { from { transform: scaleX(0); } }
+@keyframes chalk-off { to { transform: scaleX(0); } }
 .chalk .l-now { fill: var(--mustard); } .chalk .l-yes { fill: #8fe3b4; } .chalk .l-no { fill: #8b93a8; } .chalk .l-err { fill: #ff6a5a; } .chalk .l-from { fill: #7fd6e8; }
 .cm-line.l-no { opacity: .55; }
 .cm-line.l-dim { opacity: .42; }
@@ -111,7 +113,6 @@
 /* ---- paper ---- */
 .paper { position: absolute; color: #1a1034; background: var(--paper); filter: drop-shadow(0 0 0 var(--ink)); }
 .slip { position: absolute; z-index: 4; pointer-events: auto; color: #140a08; font-weight: 640; }
-.slip.away { visibility: hidden; }
 .slip svg.sheet { display: none; } /* the sheet itself, its pegs and its rope hang in the street (world/sign.ts) */
 .slip .words { position: relative; padding: 1.35em 1.1em .95em 1.25em; font-size: var(--words); line-height: 1.36; text-wrap: balance; }
 .slip .beside { display: flex; align-items: center; gap: 1.3em; }
@@ -150,8 +151,6 @@
 .keys { position: absolute; z-index: 5; display: flex; gap: 1.5em; align-items: center; font: 600 calc(var(--u) * 1.95)/1 "Unlit Voice"; color: var(--bone); pointer-events: auto; }
 .keys button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: .5em; -webkit-text-stroke: .2em var(--ink); paint-order: stroke fill; }
 .keys button:focus-visible { outline: .18em solid var(--mustard); outline-offset: .3em; border-radius: .3em; }
-.cap { display: inline-block; font: 720 .92em/1 "Unlit Code", monospace; color: #1a1034; background: var(--paper); border: .15em solid var(--ink); border-bottom-width: .34em; border-radius: .34em; padding: .32em .5em .3em; -webkit-text-stroke: 0; }
-.keys button:active .cap, .cap.down { transform: translateY(.14em); border-bottom-width: .2em; margin-bottom: .14em; }
 
 .cord { all: unset; position: absolute; z-index: 4; cursor: pointer; pointer-events: auto; }
 .cord svg { display: block; height: 100%; width: auto; overflow: visible; }
@@ -196,9 +195,6 @@
 .answer.wrong:not(.rows) span::after, .ticket.no span::after, .answer u { position: absolute; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23c4452f' stroke-linecap='round'%3E%3Cpath vector-effect='non-scaling-stroke' stroke-width='3.4' d='M1.5 25C24 21.5 61 12.6 98.5 4.4'/%3E%3Cpath vector-effect='non-scaling-stroke' stroke-width='1.5' opacity='.7' d='M7 26.6C34 22 66 14.8 93 8.2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 
 /* ---- dials, wrong letters, and saying what the board should show ---- */
-.c-dial { background: #2a1a4a; border-radius: .3em; padding: .08em .2em; margin: 0 -.2em; box-shadow: 0 0 0 .1em var(--lilac); cursor: ns-resize; }
-.c-dial.c-turn { background: #ffd35c; box-shadow: 0 0 0 .12em var(--ink), 0 -.46em 0 -.16em #ffd35c, 0 .46em 0 -.16em #ffd35c; }
-.c-dial.c-turn, .c-dial.c-turn * { color: #1a0f30 !important; }
 .c-wrong { border-bottom: .14em wavy #ff9a7c; background: rgba(192, 53, 90, .4); border-radius: .2em; }
 
 /* ---- a moth on a line, and tickets with only a number ---- */

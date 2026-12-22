@@ -8,7 +8,8 @@ import { Pace } from '../render/pace'
 import { road } from '../content/path'
 import type { IslandId } from '../content/town'
 import { places } from '../content/town/all'
-import { openKeeper, type Keeper } from '../play/save'
+import { older } from '../play/made'
+import { openKeeper, WORDS, type Keeper } from '../play/save'
 import type { Rect } from '../stage/plan'
 import { paperAt, press, step as speak } from '../stage/say'
 import { Stage } from '../stage/stage'
@@ -28,7 +29,7 @@ import { front, sign } from './front'
 import { Guide } from './guide'
 import { Feel } from './feel'
 import { Hear } from './hear'
-import { Hints, OVER } from './hint'
+import { Hints } from './hint'
 import { Input } from './input'
 import { Kept } from './kept'
 import { faceOf, lamps, names } from './mouth'
@@ -63,6 +64,8 @@ export class Game {
   scene = false
   /** the first picture is up, with the town only as its background */
   titling = false
+  /** nothing is in the save, and the place where it should be didn't open. The first picture asks about that before anybody begins (question.ts) */
+  lost = false
   /** the other player, when there is one */
   readonly together: Together
   /** whoever needs light next, and how they call */
@@ -114,7 +117,7 @@ export class Game {
     const at = params.get('at')
     const [keeper] = await Promise.all([openKeeper(), Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')])
     this.keeper = keeper
-    if (at === null || params.has('save')) this.book = new Kept(keeper)
+    if (at === null || params.has('save')) { this.book = new Kept(keeper); this.listen(keeper) }
     const last = this.book.stand(), was = last && this.book.seen('opening') && ISLANDS.includes(last.island) ? last : null
     this.titling = at === null && !params.has('go') // the first picture is always the quay, wherever somebody stopped (front.ts)
     if (at !== null) this.skipTo(at)
@@ -123,14 +126,31 @@ export class Game {
     if (params.has('film')) Object.assign(window, { tick: (dt: number) => this.step(dt) }); else this.run()
     void import('../engine/python').then(m => m.python.warm())
     if (at === null) {
+      const known = this.book.seen('opening')
       if (!params.has('go')) await front(this, was)
       const again = this.book.seen('opening')
+      // The other laptop had kept our town, and it came back while we met (play/keepsake.ts). So it opens where we stopped.
+      if (again && !known) { const s = this.book.stand(); await this.veil(1, 0.3); this.sail(s?.island ?? 'saltwick', s?.lot, s?.x, s?.y); void this.veil(0, 0.6) }
       if (!again) { await coldOpen(this); this.book.see('opening'); for (const l of this.world.island.lots) this.shine(l.id) }
       if (!this.book.seen('name')) void firstName(this).then(() => this.book.see('name'))
       if (again) void this.doorstep.back()
     } else void this.doorstep.back()
     this.scene = false; this.mood()
   }
+  /** The save can have something to say, and lights can come into it from outside: from another window of the game, or from a store that woke up late. */
+  private listen(keeper: Keeper): void {
+    const file = older(), known = this.book.seen('opening')
+    if (file) this.together.say(file, 'file', () => true)
+    keeper.onTrouble(t => { if (t === 'lost') this.lost = true; else this.together.say(WORDS[t], `save ${t}`, () => true) })
+    keeper.onChange(why => {
+      if (why === 'here') return
+      if (known || !this.book.seen('opening')) { this.catchUp(); return }
+      // We greeted somebody as new, and now their town is here. It opens once more, the way they left it.
+      if (!sessionStorage.getItem('unlit/late')) { sessionStorage.setItem('unlit/late', 'yes'); location.reload() }
+    })
+  }
+  /** Whatever is alight in the save goes on in the street as well. */
+  catchUp(): void { for (const l of this.world.island?.lots ?? []) this.shine(l.id) }
   /** The painted look (docs/PAINT.md). It has to be there before a street is opened, because it decides how the houses are built. Without its picture the town still stands, only plain. ?plain leaves it off, to compare. */
   private async paint(): Promise<void> {
     if (params.has('plain')) return
@@ -179,7 +199,7 @@ export class Game {
   /** Resting places and such that a beacon at this house brings along. */
   along(i: number): number[] { return this.world.island.lots.flatMap((l, j) => (l.kind !== 'house' && l.kind !== 'gate' && l.kind !== 'site' && !this.world.level(j) && this.stands(j) && j !== i ? [j] : [])) }
   /** Places that were just built get their answers back on the wall. Nobody waits at a door that has no program behind it yet. */
-  private wake(): void {
+  wake(): void {
     const w = this.world
     w.places.forEach((p, i) => {
       if (!p || this.woken.has(i)) return
@@ -284,9 +304,8 @@ export class Game {
     for (const s of this.spots.values()) if (!here && s.near()) this.hints.show(`spot ${s.id}`, () => s.at(), ['Enter'], s.label); else this.hints.hide(`spot ${s.id}`)
     this.closed()
     if (!here) { this.hints.hide('door'); return }
-    // On the street it lies on the ground right before her feet: over her head hang the name of the house, its lamp and what its owner says. Up on a floor it hangs over her head like every key.
-    const { id } = w.island.lots[here.i]!, me = w.kid.group.position, low = here.climb === 0
-    this.hints.show('door', () => (low ? [me.x, w.body.y - 0.12, me.z] : [me.x, me.y + OVER, me.z]), ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'), low)
+    const { id } = w.island.lots[here.i]!, me = w.kid.group.position
+    this.hints.show('door', () => [me.x, me.y, me.z], ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'))
   }
   /** What a key in the air gives way to: somebody's words, lamps, the names over the doors, and every face but ours (it hangs over that one). */
   private overhead(): Rect[] {
