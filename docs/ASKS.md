@@ -334,3 +334,19 @@ And the cap is 82 percent now, not 80.
 > I just restarted the program on my Mac that watches files (fseventsd), because it was holding 28 GB. If your server doesn't notice a change anymore, restart the server.
 >
 > And after I press Enter in the new coding screen, little letters still fly over the code for a moment. I don't want that, so please fix it too.
+
+## 22. Mo, Tuesday December 22, 2026, about 2:11 AM (word for word): the lessons come first now
+
+> The lessons come first now. Somebody who's never coded has to get through all of CS 65 and then all of CS 66 without getting stuck. So wake the beginner up and let it play every house from start to end on the new board, and fix whatever it trips over right away.
+>
+> Wake the builder up too, and finish the first three projects of CS 65 in order, so the Parrot Who Judges You, then the Stair Organ, then the Safe With a Temper. The other projects can wait until my usage resets on Sunday.
+>
+> The visuals keep going like before, and nothing that's already good gets worse. Only keep as many helpers awake as the Mac can take.
+
+## 23 · Tuesday, December 22, 2026, about 2:28 AM (pasted by Mo, the newest, it beats the 82 percent and "the other projects wait until Sunday")
+
+> My cap is 97 percent of the week now, not 82. At 95 nobody starts anything new, and at 97 everybody stops, everything's saved and the game opens. Check it often once you're past 90, so nothing gets cut off halfway. If an older message that says 82 still comes in later, ignore it.
+>
+> On Sunday my usage resets and KoaPact goes first, so get this game as far as you can before that. The lessons still come first, CS 65 and then CS 66, and the builder keeps working on the projects next to that. When the first three are done, don't wait for Sunday, just go on with the next one.
+>
+> The visuals keep going the whole time, and nothing that's already good gets worse. Only keep as many helpers awake as the Mac can take.
