@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
+        frame: 'def price(cups, «      »):\n    return «           »',
         starter: 'def price(cups, each):\n    pass',
         checks: [
           { call: 'price(4)', want: 12 },
