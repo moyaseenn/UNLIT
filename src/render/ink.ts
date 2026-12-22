@@ -270,7 +270,7 @@ export class Ink {
   }
   /** The ten things nearest to us that lie in the water, for the shader. */
   private swim(camera: PerspectiveCamera) {
-    const eye = camera.position, u = this.paintSea.uniforms; u.uFrom!.value = this.level < 2 ? 2 : 0; const A = u.uAfloat!.value as Vector4[], B = u.uAfloatB!.value as Vector4[], C = u.uAfloatC!.value as Vector3[]
+    const eye = camera.position, u = this.paintSea.uniforms; u.uFrom!.value = this.level < 2 ? 3 : 0; const A = u.uAfloat!.value as Vector4[], B = u.uAfloatB!.value as Vector4[], C = u.uAfloatC!.value as Vector3[]
     const near = [...sea.floats].map(f => ({ f, d: (f.x - eye.x) ** 2 + (f.z - eye.z) ** 2 })).sort((a, b) => a.d - b.d)
     for (let i = 0; i < FLOATS; i++) { const f = near[i]?.f; if (!f) { B[i]!.x = 0; continue } A[i]!.set(f.x, f.z, Math.cos(f.yaw) * f.long, -Math.sin(f.yaw) * f.long); B[i]!.set(f.wide, f.high, f.stir, f.open ? 1 : 0); C[i]!.set(...f.color) }
   }

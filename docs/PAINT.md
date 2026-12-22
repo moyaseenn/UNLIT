@@ -151,6 +151,8 @@ m.ground(-13, 13, -3, 3, { near: [[2, 1, 1.6]] })    // few stones drawn, more o
 m.under(x, y, z, wide, deep) m.glow(x, y, z, r)      // a soft dark on the ground, a lamp's glow
 ```
 
+The pen has one more, `p.plank(low, high)`: one long board bent round something, like the side of a boat, between a lower and an upper line with as many points. The grain runs along it without a seam.
+
 ## 8. How to look at it
 
 `/dev/paint.html?what=tower|row|plank|names` and these, in any mix:
@@ -172,7 +174,8 @@ m.under(x, y, z, wide, deep) m.glow(x, y, z, r)      // a soft dark on the groun
 - **The evening.** `uDusk` is 1 and `uTown` .07 in the game, so the lamps do the work. A lamp is half as bright at .38 of its reach and a fifth at twice that (`paint/light.ts`). Our lantern is the brightest thing in the street. Bodies (`paint/body.ts`) copy the same sum on the processor: whoever changes one has to change the other.
 - **Two lanterns.** `ink.shared.uLantern` is ours, `ink.shared.uOther` the second player's (place and reach, off is `0,-999,0,.01`). For every spot the one counts that is nearer for its reach. Hers throws no shadows.
 - **The night** (`paint/night.ts`) reads one gray sheet, `public/assets/paint/sky.webp`, painted by `tools/paint/sky.py` (about two minutes): clouds, brush strokes and the moon as a ball with balls bitten out of it. The colours are the four inks of each island. The clouds drift .03 degrees a second, the silver edge always looks at the moon.
-- **The sea** (`paint/sea.ts`): nine waves at their real speed. The moon and the twelve brightest lamps are mirrored in it, worked out for every dot, nothing is drawn.
+- **The sea** is one sum of twelve real waves (`src/physics/sea.ts`), and everybody asks the same one: the picture (`paint/sea.ts`) and whatever swims. `sea.height(x, z)` says how high the water stands there now, `sea.slope(x, z)` how steep it is. The quay wall throws the waves back, so at the stone they're twice as high. The first 30 m in front of a wall are a real skin that goes up and down, further out it's flat and only painted. Sky, town, hulls, moon and lamps are mirrored, worked out for every dot, nothing is drawn. Up to y 1.5 stone and wood are painted wet (`paint/shaders.ts`).
+- **Something that swims.** Put a `Floating` into `sea.floats` (place, half its length and width, how high, its color) and it gets rings, stands in the mirror, and with `open: true` the water stays out of it. Take it out again when you leave. How it moves is `src/physics/boat.ts`: weight, its own beat, ropes that only pull when they're tight. The boats themselves are in `src/world/boats.ts`, one line each in `HARBOUR`. A boat nobody sees rests and costs nothing.
 - **Old patterns** (stripes, zigzag, letters) keep the old shader. For stripes there's `k.striped`, for paper lanterns `k.paper`, both painted.
 - A missing sheet never stops the game: without `sky.webp` the old sky stays, without `strips.webp` the old look.
 - The server only knows the files in `public/` that were there when it started. A new sheet needs a new start, or it comes back as a web page ("could not be decoded").
@@ -181,6 +184,7 @@ m.under(x, y, z, wide, deep) m.glow(x, y, z, r)      // a soft dark on the groun
 
 ## 10. Not there yet
 
-- Boats don't rock, nothing splashes, no rings round the posts.
+- Nothing splashes when a wave slaps into a corner, and no water runs back down the wall.
+- Only Saltwick has a harbour. On the other islands the sea lies behind the houses.
 - The second player's lantern throws no shadows.
 - `half` in `World.usePaint` (a quarter of the memory) is built but nobody switches it on.

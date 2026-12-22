@@ -51,7 +51,7 @@ void main() {
 
   // the water: how high it stands here, how steep, and how much of its unrest is too small to see from here
   float h = 0., high = 0., sum = 0., lost = .0004; vec2 g = vec2(0.);
-  for (int i = uFrom; i < ${SEA_WAVES}; i++) { // (a weak computer leaves out the two finest)
+  for (int i = uFrom; i < ${SEA_WAVES}; i++) { // (a weak computer leaves out the three finest)
     vec4 w = uWaves[i]; float f = smoothstep(1.9, .5, dot(abs(w.xy), px)); lost += (1. - f * f) * w.w * w.w * .5; if (f <= 0.) continue;
     float k = length(w.xy); vec2 u = w.xy / k, a = seaOne(w, float(i), P); vec2 gg = u * a.y; float s = a.x;
     if (wall.w > .02) { vec2 b = seaOne(w, float(i), P + 2. * wall.z * wall.xy) * wall.w; s += b.x; gg += (u - 2. * dot(u, wall.xy) * wall.xy) * b.y; }
@@ -65,7 +65,7 @@ void main() {
     vec4 a = uAfloat[i], b = uAfloatB[i]; if (b.x <= 0.) continue; vec2 q = P - a.xy; float big = length(a.zw), l = length(q); if (l > big + 9.) continue;
     vec2 u = a.zw / big, on = vec2(dot(q, u) / big, dot(q, vec2(-u.y, u.x)) / b.x); if (b.w > .5 && abs(on.x) < .9 && abs(on.y) < pow(1. - on.x * on.x * 1.23, .8) * .72) discard; // no water in the boat
     float e = length(on), off = (e - 1.) * l / max(e, .05);
-    if (off < 5.) { float ripple = b.z * exp(-max(off, 0.) / 1.1) * smoothstep(3.1, .9, dot(px, vec2(9.))); g += q / max(l, .01) * ripple * cos(off * 10.5 - uTime * 7.4); edge = max(edge, smoothstep(.055 + max(px.x, px.y) * .7, .015, abs(off - .02))); }
+    if (off < 5.) { float ripple = b.z * exp(-max(off, 0.) / .95) * (.35 + 1.1 * nz(q * .23 + vec2(uTime * .021, .4 * float(i)))) * smoothstep(3.1, .9, dot(px, vec2(9.))); g += q / max(l, .01) * ripple * cos(off * (11.5 - 1.1 * off) - uTime * 7.4); edge = max(edge, smoothstep(.055 + max(px.x, px.y) * .7, .015, abs(off - .02))); }
     if (off < nearest) { nearest = off; near = i; }
   }
 
@@ -78,14 +78,15 @@ void main() {
     float y = vW.y + up * wall.z / into; float roofs = 8. + 3.4 * nz(vec2(atan(P.y, P.x) * 5., .37));
     m = mix(m, mix(c3 * .55, vec3(.33, .19, .20), .42 + .4 * smoothstep(9., 2.6, y)), smoothstep(roofs + .8, roofs - .4, y) * .85); vec3 stone = mix(vec3(.055, .060, .080), vec3(.150, .130, .165), smoothstep(.2, 2.5, y)); m = mix(m, stone, smoothstep(2.75, 2.45, y));
   }
+  vec3 pale = max(m, c1 * .40); // even in front of the dark stone a little of the sky is in every light stroke
   if (near >= 0) { // the hull in it
     vec4 a = uAfloat[near], b = uAfloatB[near]; float big = length(a.zw); vec2 u = a.zw / big, v = vec2(-u.y, u.x), q = P - a.xy, o = vec2(dot(q, u) / big, dot(q, v) / b.x), dd = vec2(dot(Rf.xz, u) / big, dot(Rf.xz, v) / b.x);
-    float A = dot(dd, dd), B = dot(o, dd), C = dot(o, o) - 1., D = B * B - A * C; if (C <= 0.) m = uAfloatC[near] * .22; else if (D > 0. && B < 0.) { float t = (-B - sqrt(D)) / A, x = o.x + t * dd.x, y = t * Rf.y, top = b.y * (1. + .55 * x * x); m = mix(m, uAfloatC[near] * (y > top * .74 ? .74 : .40), smoothstep(top + .05, top - .03, y) * .92); }
+    float A = dot(dd, dd), B = dot(o, dd), C = dot(o, o) - 1., D = B * B - A * C; if (C <= 0.) m = pale = uAfloatC[near] * .22; else if (D > 0. && B < 0.) { float t = (-B - sqrt(D)) / A, x = o.x + t * dd.x, y = t * Rf.y, top = b.y * (1. + .55 * x * x), in1 = smoothstep(top + .05, top - .03, y) * .92; vec3 hull = uAfloatC[near] * (y > top * .74 ? .74 : .40); m = mix(m, hull, in1); pale = mix(pale, hull * 1.1, in1); }
   }
   // painted: a few clear tones, and where one ends the next begins with the edge of a brush
   float tilt = dot(g, normalize(V.xz)) / sqrt(max(.0009, .0106 - lost)) + hand * .9;
   vec3 c = mix(deep, m, clamp(F * 1.15 + .10, 0., 1.));
-  c = mix(c, mix(deep * 1.1, m, clamp(.46 + F, 0., 1.)) * 1.28, smoothstep(.62, .86, tilt) * .88);  // it leans away from us: one clear light stroke
+  c = mix(c, mix(deep * 1.1, pale, clamp(.52 + F, 0., 1.)) * 1.28, smoothstep(.62, .86, tilt) * .88); // it leans away from us: one clear light stroke
   c = mix(c, mix(deep, m, F * .5) * .74, smoothstep(-.62, -.94, tilt) * .80);                       // it leans towards us: we look down into it
 
   // everything that shines, mirrored: how steep would the water have to be here to throw it into our eye, and how near is it to that

@@ -14,11 +14,11 @@ import { Vector2, Vector3, Vector4 } from 'three'
 const G = 9.81
 /** how deep it is at the quay, metres. In shallow water every wave gets slower. */
 export const DEPTH = 6
-/** How long each wave is (metres), how far it leans away from the wind (degrees), and how steep it is. The first four are ripples one only sees close by, the next five make the picture, the two long ones are the swell from outside: they lift everything slowly. */
-const WAVES: [number, number, number][] = [[0.34, -14, 0.034], [0.55, 38, 0.037], [0.83, 24, 0.040], [1.31, -37, 0.043], [1.97, 9, 0.045], [3.1, -19, 0.050], [4.7, 31, 0.052], [7.6, -8, 0.046], [12.4, 15, 0.022], [23, -23, 0.0085], [46, 5, 0.0042]]
+/** How long each wave is (metres), how far it leans away from the wind (degrees), and how steep it is. The first five are ripples one only sees close by. In a harbour they come back from every wall and every boat, so they run in all directions and flicker in place. The next five make the picture, the two long ones are the swell from outside: they lift everything slowly. */
+const WAVES: [number, number, number][] = [[0.21, 104, 0.018], [0.34, -128, 0.024], [0.55, 63, 0.032], [0.83, -156, 0.034], [1.31, -37, 0.041], [1.97, 9, 0.045], [3.1, -19, 0.050], [4.7, 31, 0.052], [7.6, -8, 0.046], [12.4, 15, 0.022], [23, -23, 0.0085], [46, 5, 0.0042]]
 export const SEA_WAVES = WAVES.length
-/** The four smallest are only drawn, nothing is moved by them: a wave shorter than half a boat goes under it and is gone. */
-const FELT = 4
+/** The five smallest are only drawn, nothing is moved by them: a wave shorter than half a boat goes under it and is gone. */
+const FELT = 5
 /** how much of a wave the wall throws back, and how many metres out it has lost itself among the others */
 const BACK = 0.9, FADE = 24
 
@@ -97,7 +97,7 @@ uniform vec4 uWaves[${WAVES.length}]; uniform vec2 uShore, uRun; uniform vec3 uA
 // one wave at a place: x how high (1 is its crest), y how it climbs there
 vec2 seaOne(vec4 w, float i, vec2 p) {
   vec2 q = vec2(-w.y, w.x); float e = dot(w.xy * .099 + q * .119, p) - .0496 * w.z * uTime + i * 1.7, b = dot(w.xy * .042 - q * .206, p) - .021 * w.z * uTime + i * 4.1;
-  float u = dot(w.xy, p) - w.z * uTime + i * 2.4 + (i < 3.5 ? 1.9 : .9) * sin(b); return vec2(sin(u), cos(u)) * (1. + .6 * sin(e));
+  float u = dot(w.xy, p) - w.z * uTime + i * 2.4 + (i < 4.5 ? 1.9 : .9) * sin(b); return vec2(sin(u), cos(u)) * (1. + .6 * sin(e));
 }
 // how far round a place is from where the wall begins, in radians: below 0 in front of it, over uArc.z past its end
 float seaPast(vec2 p) { float gap = max(0., 6.2831853 - uArc.z) * .5; return mod(uArc.y * (uArc.x - atan(p.y, p.x)) + gap, 6.2831853) - gap; }

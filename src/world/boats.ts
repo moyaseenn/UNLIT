@@ -7,7 +7,7 @@
  *
  * A boat's own metres: x towards the bow, y up from the water, z to its right side.
  */
-import { Group, Mesh, type BufferAttribute } from 'three'
+import { Group, Mesh, type BufferAttribute, Frustum, Matrix4, Sphere } from 'three'
 import { Afloat, type Tie } from '../physics/boat'
 import { sea, type Floating } from '../physics/sea'
 import { gust } from '../physics/wind'
@@ -116,7 +116,7 @@ class Rope {
   }
 }
 
-interface Swimmer { o: Boat | Buoy; body: Afloat; group: Group; float: Floating; rope?: Rope; lamps: { from: V3; to: V3; lamp?: Lamp }[]; lot: number }
+interface Swimmer { o: Boat | Buoy; body: Afloat; rests: boolean; group: Group; float: Floating; rope?: Rope; lamps: { from: V3; to: V3; lamp?: Lamp }[]; lot: number }
 
 export class Boats {
   readonly group = new Group()
@@ -147,18 +147,22 @@ export class Boats {
       for (const [s, mat, order] of [[sink, w.solid, 0], [paint, w.paint?.solid, 0], [marks, w.paint?.marks, 3]] as const) { const g = s?.count && mat ? wedges(s, 1, !order)[0] : undefined; if (!g || !mat) continue; const m = new Mesh(g, mat); m.renderOrder = order; group.add(m) }
       this.group.add(group)
       const float: Floating = { x: at.x, z: at.z, yaw, long: o.kind === 'boat' ? long * 0.46 : o.r * 0.95, wide: wide * (o.kind === 'boat' ? 0.40 : 0.475), high: o.kind === 'boat' ? o.high : o.r + 0.05, stir: 0, color: o.color, open: o.kind === 'boat' }; sea.floats.add(float)
-      const q: Swimmer = { o, body: new Afloat(at.x, at.z, yaw, Math.max(1, long), Math.max(0.6, wide), o.kind === 'boat' ? o.beat : 1.15, ties), group, float, rope, lamps: notes.lamps.map(l => ({ from: [...l.p] as V3, to: l.p, lamp: l })), lot: strip.lotAt(o.s).i }; this.all.push(q)
+      const q: Swimmer = { o, rests: false, body: new Afloat(at.x, at.z, yaw, Math.max(1, long), Math.max(0.6, wide), o.kind === 'boat' ? o.beat : 1.15, ties), group, float, rope, lamps: notes.lamps.map(l => ({ from: [...l.p] as V3, to: l.p, lamp: l })), lot: strip.lotAt(o.s).i }; this.all.push(q)
       for (const l of notes.halos) this.halos.push({ from: [...l.p] as V3, to: l.p, of: q })
       if (notes.halos.length) { this.halo = haloMesh(notes.halos, w.ink.halo); this.halo.renderOrder = 5; this.group.add(this.halo) }
     }
     for (const [s, mat, order] of [[wood.solid, w.solid, 0], [wood.paint, w.paint?.solid, 0], [wood.marks, w.paint?.marks, 3]] as const) { const g = s?.count && mat ? wedges(s, 1, !order)[0] : undefined; if (g && mat) { const m = new Mesh(g, mat); m.renderOrder = order; this.group.add(m) } }
-    w.scene.add(this.group); for (let i = 0; i < 240; i++) this.move(1 / 30) // eight seconds of sea before anybody looks, so nothing jerks
+    w.scene.add(this.group); for (let i = 0; i < 240; i++) this.move(1 / 30, true) // eight seconds of sea before anybody looks, so nothing jerks
   }
 
-  update(dt: number): void { if (this.all.length) this.move(dt) }
-  private move(dt: number): void {
+  update(dt: number): void { if (!this.all.length) return; const c = this.w.camera; VIEW.setFromProjectionMatrix(MAT.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); this.move(dt) }
+  /** Is it in the picture, with its rope and its mast? In the street you never see the harbour, so there nothing here costs anything. */
+  sees(q: Swimmer): boolean { BALL.center.set(q.body.x, 1, q.body.z); BALL.radius = q.body.long / 2 + 3; return VIEW.intersectsSphere(BALL) }
+  private move(dt: number, all = false): void {
     const strip = this.w.island.strip
     for (const q of this.all) {
+      if (!all && !this.sees(q)) { q.rests = true; continue }
+      if (q.rests) { q.body.settle(); q.rests = false }
       const b = q.body, f = strip.frame(q.o.s), g = gust(q.o.s, sea.time), push = 0.05 * g * g; b.step(dt, f.tx * push, f.tz * push)
       q.group.position.set(b.x, b.y, b.z); q.group.rotation.set(0, b.yaw, 0); q.group.rotateZ(b.pitch); q.group.rotateX(b.roll); q.group.updateMatrixWorld(true)
       q.float.x = b.x; q.float.z = b.z; q.float.yaw = b.yaw; q.float.stir = 0.12 + 0.88 * b.stir
@@ -171,4 +175,4 @@ export class Boats {
   }
   gone(): void { this.group.removeFromParent(); for (const q of this.all) sea.floats.delete(q.float); for (const f of this.posts) sea.floats.delete(f); this.group.traverse(o => { if (o instanceof Mesh) o.geometry.dispose() }) }
 }
-const P: V3 = [0, 0, 0]
+const P: V3 = [0, 0, 0], VIEW = new Frustum(), MAT = new Matrix4(), BALL = new Sphere()

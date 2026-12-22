@@ -30,14 +30,19 @@ export class Afloat {
   step(dt: number, wx = 0, wz = 0): void {
     for (let left = Math.min(dt, 0.1); left > 1e-6; left -= 1 / 60) this.one(Math.min(left, 1 / 60), wx, wz)
   }
-  private one(dt: number, wx: number, wz: number): void {
+  /** Nobody looked for a while: lie down on the water as it is now, without a jerk. */
+  settle(): void { this.under(); this.y = this.last = water.mean; this.roll = water.across; this.pitch = water.along; this.vRoll = this.vPitch = this.vx = this.vz = this.turn = 0 }
+  /** The water under the hull at six places. What is shorter than the boat cancels itself out here, so the boat never feels it. */
+  private under(): void {
     const fx = Math.cos(this.yaw), fz = -Math.sin(this.yaw), sx = fz, sz = -fx, L = this.long * 0.36, W = this.wide * 0.42 // forward, and to the left side
-    // the water under the hull at six places. What is shorter than the boat cancels itself out here, so the boat never feels it.
-    let mean = 0, across = 0, along = 0
-    for (const f of [-1, 0, 1]) for (const s of [-1, 1]) { const h = sea.height(this.x + fx * L * f + sx * W * s, this.z + fz * L * f + sz * W * s); mean += h / 6; across += (h * s) / (6 * W); along += (h * f) / (4 * L) }
+    water.mean = water.across = water.along = 0
+    for (const f of [-1, 0, 1]) for (const s of [-1, 1]) { const h = sea.height(this.x + fx * L * f + sx * W * s, this.z + fz * L * f + sz * W * s); water.mean += h / 6; water.across += (h * s) / (6 * W); water.along += (h * f) / (4 * L) }
+  }
+  private one(dt: number, wx: number, wz: number): void {
+    this.under(); const fx = Math.cos(this.yaw), fz = -Math.sin(this.yaw), sx = fz, sz = -fx, { mean, across, along } = water
     const was = this.y; this.y += (mean - this.y) * (1 - Math.exp(-dt * 7))
     const w0 = (Math.PI * 2) / this.beat, w1 = w0 * 1.5
-    this.vRoll += dt * (-w0 * w0 * (this.roll - across) - 2 * 0.15 * w0 * this.vRoll); this.roll += dt * this.vRoll
+    this.vRoll += dt * (-w0 * w0 * (this.roll - across) - 2 * 0.21 * w0 * this.vRoll); this.roll += dt * this.vRoll
     this.vPitch += dt * (-w1 * w1 * (this.pitch - along) - 2 * 0.4 * w1 * this.vPitch); this.pitch += dt * this.vPitch
     // sideways it slides down every wave, the wind leans on it, and the water holds it back
     let ax = -9.81 * 0.55 * (along * fx + across * sx) + wx, az = -9.81 * 0.55 * (along * fz + across * sz) + wz, spin = 0
@@ -56,3 +61,4 @@ export class Afloat {
     this.stir += (Math.min(1, rush * 2.2) - this.stir) * (1 - Math.exp(-dt * 2.5))
   }
 }
+const water = { mean: 0, across: 0, along: 0 }
