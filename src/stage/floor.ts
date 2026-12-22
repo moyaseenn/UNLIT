@@ -11,7 +11,7 @@ import type { Broken } from '../content/build'
 import { before } from '../content/python'
 import { metAt, strange } from '../content/taught'
 import type { Explanation } from '../engine/explain'
-import { explain } from '../engine/explain'
+import { explain, idle, known } from '../engine/explain'
 import type { RepoView, RunReport } from '../engine/types'
 import { compare, shapeOf, type Shape } from '../world/shape'
 import { lastSaid } from './album'
@@ -319,7 +319,7 @@ export class Floor extends Desk {
       const moments = toMoments(report.trace)
       const f = Math.min(report.traceIndex, n - 1)
       const met = ok ? null : metAt(spec.place, spec.step), own = `${code}\n${spec.starter}`
-      const said = ok ? null : explain({ task: spec.task, code, report, lang: spec.lang, history: this.history, known: spec.known ?? [], ...(met && { clear: text => !strange(text, met, own).length }) })
+      const said = ok ? null : explain({ task: spec.task, code, report, lang: spec.lang, history: this.history, known: spec.known ?? [], answer: spec.answers[0]!, ...(met && { clear: text => !strange(text, met, own).length }) })
       this.history.push(code)
       this.last = report
       this.moments = moments
@@ -374,7 +374,11 @@ export class Floor extends Desk {
     const ran = bad instanceof Stopped ? bad.ran : await s.run(bad.night)
     this.moments = toMoments(ran.trace)
     this.at = this.moments.length - 1
-    this.said = { say: bad instanceof Stopped ? 'I stopped on this night. It never came up before.' : bad.says, species: 'quiet' }
+    // Such a job only sees what came out. A line that says nothing at all is told first: it's nearly always the reason, and it can be pointed at.
+    const met = metAt(s.spec.place, s.spec.step), code = stage.editor.code, own = `${code}\n${s.spec.starter}`
+    const lazy = bad instanceof Stopped ? null : idle({ code, lang: s.spec.lang, answer: s.spec.answers[0]!, clear: text => !met || !strange(text, met, own).length })
+    const story = bad instanceof Stopped ? undefined : known(s.spec.lang, code, s.spec.task, report, s.spec.task.files ?? {}, s.spec.known ?? [])
+    this.said = lazy ? { ...lazy, ...(story && { story }) } : bad instanceof Stopped ? { say: 'I stopped on this night. It never came up before.', species: 'quiet' } : { say: bad.says, species: 'quiet', ...(bad.why && { more: bad.why }), ...(story && { story }) }
     host.ran?.(s.spec, false, this.tries, this.said, report)
     stage.slipAway(true)
     // One of the job's own nights has a window, and a place where the load is. Any other night just hangs its lanterns.
@@ -392,7 +396,8 @@ export class Floor extends Desk {
     host.sound('fail')
     stage.slipAway(false)
     stage.flame.mood = 'wide'
-    this.tell(this.said.say, s.spec.scrap?.notes[0], ran.error, undefined, true)
+    if (lazy) await this.sit(this.said)
+    else this.tell(this.said.say, this.said.more ?? s.spec.scrap?.notes[0], ran.error, this.said.story, !this.said.more)
     return false
   }
 

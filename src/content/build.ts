@@ -37,6 +37,8 @@ export interface Broken {
   night: Night
   /** at most 18 words */
   says: string
+  /** what to do about it, for those who ask why: what the sign or the lanterns need, never the finished line. At most 30 words */
+  why?: string
 }
 
 /** Null when it holds. */

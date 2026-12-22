@@ -24,6 +24,8 @@ export interface Trouble {
   typed: string[]
   /** names that have a value before the program begins */
   known: string[]
+  /** a program that does this job, as far as it's known: it tells whether anything goes on the sign here, and whether any words in quotes are needed */
+  answer: string
 }
 
 interface Look extends Trouble {
@@ -133,6 +135,14 @@ const OWNER: Record<string, string> = {
 const SIGN: Record<string, string> = { '=>': '>=', '=<': '<=', '=!': '!=', '<>': '!=', '===': '==', '!==': '!=' }
 
 const KIND = /^\s*(if|elif|else|while|for|def|class|try|except|finally|with)\b/
+const WORD = /^(?:False|None|True|and|as|assert|break|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|nonlocal|not|or|pass|raise|return|try|while|with|yield)$/
+/** What people say where Python writes a sign. */
+const SPOKEN: Record<string, string> = { more: '>', greater: '>', bigger: '>', higher: '>', above: '>', less: '<', smaller: '<', lower: '<', below: '<', equals: '==', equal: '==', plus: '+', minus: '-', times: '*', x: '*' }
+const prints = (k: Trouble): boolean => /\bprint\s*\(/.test(k.answer)
+/** Nothing has a name yet, not tonight and not in this program. Then nobody can have meant one. */
+const nameless = (k: Trouble): boolean => !k.known.length && !k.rows.some(r => /^\s*[A-Za-z_]\w*\s*=(?!=)/.test(r))
+/** The words of a line that mean nothing here: none of my own, and nothing hangs under them. */
+const strangers = (k: Look): string[] => [...noText(k.row).matchAll(/(?<![.\w])[A-Za-z_]\w*(?!\w|\s*=(?!=))/g)].map(m => m[0]).filter(w => /[A-Za-z]/.test(w) && !WORD.test(w) && !BUILTIN.test(w) && !k.known.includes(w) && !setOn(k, w).length && !madeOn(k, w))
 const QUOTED = /(["'])(?:\\.|(?!\1).)*\1/g
 /** what a whole line of each kind looks like */
 const FORMS: Record<string, string> = {
@@ -210,13 +220,16 @@ const ROWS: Row[] = [
     if (within) return { say: `${k.L} uses \`${name}\`. It was only made inside a function, on line ${within}, and it stayed in there.`, more: 'Names made in a function end with it. `return` hands the value out.' }
     return all.some(l => l < k.line) ? { say: `${k.L} uses \`${name}\`. Line ${all.filter(l => l < k.line).at(-1)} would have given it a value, and I never came past there.`, more: 'A line under an `if` or in a loop may never run. Give the name a value above it.' } : undefined
   }],
+  [/^NameError$/, /name '(\w+)'/, 'crossed-sign', k => saidIs(k)],
+  [/^NameError$/, /name '(\w+)'/, 'bare-word', k => plainWords(k)],
   [/^NameError$/, /name '(\w+)'/, 'bare-word', k => {
     const name = k.m[1]!
-    if (k.rest.trimStart().startsWith('(')) return { say: [`${k.L} calls \`${name}()\`, and no function has that name.`, `${k.L} says \`${name}\`, and I do not know that word.`], more: ['A function needs a `def` with exactly this name above the line that calls it.', 'I only know the words you have seen here. Look for the one that fits, letter by letter.'] }
+    if (k.rest.trimStart().startsWith('(')) return { say: [`${k.L} calls \`${name}()\`, and no function has that name.`, `${k.L} says \`${name}\`, and I do not know that word.`], more: ['A function needs a `def` with exactly this name above the line that calls it.', prints(k) && !k.rows.some(r => /\bprint\b/.test(r)) && 'Only `print` puts something on the sign.', 'I only know the words you have seen here. Look for the one that fits, letter by letter.'] }
     const before = noText(k.row).slice(0, Math.max(0, (k.error.col ?? 1) - 1))
     // `row.append(n)` and `price * 2` are no texts whose quotes were forgotten.
     if (/^\s*(?:[.[*/%<>-]|\+=)/.test(k.rest) || /(?:[*/%<>-]|\bin|\b(?:range|len|sum|max|min|sorted|reversed|enumerate|zip|int|float|round|abs)\()\s*$/.test(before)) return { species: 'empty-jar', say: `${k.L} uses \`${name}\`, and no line ever gave it a value.`, more: /^\s*\.(append|insert|extend)/.test(k.rest) ? 'A list that starts empty is `[]`. It has to be there before something goes in.' : 'Give it a value above this line, under exactly this name.', ...(/^\s*\.(append|insert|extend)/.test(k.rest) && { fix: 'bag = []' }) }
     const text = /[A-Z]/.test(name) || /^\s*print\(\s*\w+\s*\)\s*$/.test(noText(k.row))
+    if (nameless(k) && text) return { say: `The word \`${name}\` on line ${k.line} has no quotes around it. So I do not see where it starts and stops.`, more: 'Put a quote mark in front of it and the same one behind.', fix: 'print("tea")' }
     return { say: `${k.L} says \`${name}\` without quotes, and nothing has that name yet.`, more: ['A word for the sign needs quotes around it. A name has to get its value on a line above this one.', 'A word for the sign needs quotes around it.'], ...(text && { fix: 'print("tea")' }) }
   }],
   [/^UnboundLocalError$/, /variable '(\w+)'/, 'empty-jar', k => {
@@ -227,6 +240,20 @@ const ROWS: Row[] = [
   }],
 
   // What cannot be read -----------------------------------------------------------
+  // People talk to the sign before they know that it wants orders, and the end of a bracket gets lost with them more than anything else.
+  [/^SyntaxError$/, /invalid syntax/, 'crossed-sign', k => saidIs(k)],
+  [/^SyntaxError$/, /./, 'bare-word', k => plainWords(k)],
+  [/^SyntaxError$/, /invalid syntax|unterminated/, 'bare-word', k => bareWords(k)],
+  [/^SyntaxError$/, /invalid syntax|never closed|you meant|cannot assign/, 'open-gate', k => leftOpen(k)],
+  [/^SyntaxError$/, /after line continuation/, 'half-quote', k => {
+    const at = /\\(["'])/.exec(k.row)
+    if (at && /[(=,]\s*\\["']/.test(k.row)) return { say: 'The two outer quotes still have to be there. `\\"` is only the one that people see.', more: 'So there are two marks at the front and two at the end.', fix: 'print("\\"HI\\"")' }
+    const what = /\\\w?/.exec(noText(k.row))?.[0] ?? '\\'
+    return { say: `On line ${k.line} the \`${what}\` stands outside the quotes. It only works between them.`, more: 'Put it between the quotes, together with the words around it.', fix: 'print("TEA\\nTIME")' }
+  }],
+  [/^SyntaxError$/, /invalid syntax/, 'mirror-wing', k => (/^\s*(["']).*\1\s*print\b/.test(k.row) ? { say: `${k.L} has \`print\` behind the words. I read from left to right, so it comes first.`, more: 'First `print`, then the words in their quotes, between `(` and `)`.', fix: 'print("tea")' } : undefined)],
+  [/^SyntaxError$/, /invalid syntax/, 'crossed-sign', k => sideways(k)],
+  [/^SyntaxError$/, /invalid syntax/, 'extra-guest', k => (/\bis\s+(?:not\s+)?in\b/.test(noText(k.row)) ? { say: `${k.L} says \`is in\`. One of the two is enough for me, \`in\`.`, more: '`in` asks if something is there.', fix: 'print("tea" in cups)' } : undefined)],
   [/^SyntaxError$/, /invalid character '([“”„«»‘’‚])'/, 'curled-quote', k => ({ say: `${k.L} has a curled quote in it, \`${k.m[1]}\`. I only know the straight ones, \`"\` and \`'\`.`, more: 'Curled quotes come along when text is copied out of a document. Delete each one and type it again.', fix: 'print("tea")' })],
   [/^SyntaxError$/, /invalid character '([×÷−–—✕∗])'/, 'crossed-sign', k => ({ say: `${k.L} has the sign \`${k.m[1]}\` in it. It is not on the list of signs I can work with.`, more: '`*` multiplies, `/` divides, and the minus is the plain `-` on the keyboard.', fix: '3 * 4' })],
   [/^SyntaxError$/, /invalid (?:non-printable )?character(?: '(.+?)')?/, 'curled-quote', k => ({ say: [k.m[1] && `${k.L} has a character I cannot read, \`${k.m[1]}\`.`, `${k.L} has a character in it that cannot be seen, and I cannot read it.`], more: 'It often comes along when code is copied from a page. Delete that spot and type it again.' })],
@@ -240,11 +267,12 @@ const ROWS: Row[] = [
     return { say: `The text on line ${k.line} opens with \`${mark}\` and never closes.`, more: 'The same mark has to stand at both ends of a text, on the same line.', fix: 'print("tea")' }
   }],
   [/^SyntaxError$/, /'([([{])' was never closed/, 'open-gate', k => ({ say: `${k.L} opens a \`${k.m[1]}\`, and it is never closed.`, more: `Each \`${k.m[1]}\` needs a \`${{ '(': ')', '[': ']', '{': '}' }[k.m[1]!]}\`. Count both kinds from left to right.` })],
+  [/^SyntaxError$/, /unmatched '\)'/, 'open-gate', k => (/^\s*print\s*[^\s(]/.test(k.row) && !noText(k.row).includes('(') ? { say: `${k.L} says \`print\` without its \`(\`.`, more: 'What goes on the sign stands between `(` and `)`.', fix: 'print("tea")' } : undefined)],
   [/^SyntaxError$/, /unmatched '([)\]}])'/, 'open-gate', k => ({ say: `${k.L} closes with \`${k.m[1]}\`, and no \`${{ ')': '(', ']': '[', '}': '{' }[k.m[1]!]}\` was open.`, more: 'Count the brackets from left to right. Each one that closes needs one that opened before it.' })],
   [/^SyntaxError$/, /closing parenthesis '(.)' does not match opening parenthesis '(.)'(?: on line (\d+))?/, 'open-gate', k => ({ say: k.m[3] ? `Line ${k.m[3]} opens with \`${k.m[2]}\`, and line ${k.line} closes with \`${k.m[1]}\`.` : `${k.L} opens with \`${k.m[2]}\` and closes with \`${k.m[1]}\`.`, more: 'The bracket that opened last closes first, with one of its own kind.' })],
   [/^SyntaxError$/, /f-string: (?:expecting '}'|.*'\{' was never closed|unterminated)|f-string: single '}'/, 'open-gate', k => ({ say: `In the text on line ${k.line} a \`${/single/.test(k.m[0]) ? '}' : '{'}\` stands without its partner.`, more: 'In a text with an `f` in front, `{` opens a place for a value and `}` closes it.', fix: 'f"Tea for {guest}"' })],
   [/^SyntaxError$/, /f-string: valid expression required before '}'/, 'bare-word', k => ({ say: `The \`{ }\` in the text on line ${k.line} is empty.`, more: 'Between the braces stands a name or a sum. Its value is put into the text.', fix: 'f"Tea for {guest}"' })],
-  [/^SyntaxError$/, /Missing parentheses in call to 'print'/, 'open-gate', k => ({ say: `${k.L} says \`print\` without its parentheses.`, more: 'What goes on the sign stands between `(` and `)`.', fix: 'print("tea")' })],
+  [/^SyntaxError$/, /Missing parentheses in call to 'print'/, 'open-gate', k => ({ say: `${k.L} says \`print\` without its \`( )\`.`, more: 'What goes on the sign stands between `(` and `)`.', fix: 'print("tea")' })],
   [/^SyntaxError$/, /"is(?: not)?" with '(\w+)' literal/, 'lookalike', k => ({ say: `${k.L} compares with \`is\`. That asks if two things are one and the same, not if they are equal.`, more: '`==` asks if two values are equal.', fix: 'if n == 5:' })],
   [/^SyntaxError$/, /cannot assign to|Maybe you meant '=='|[Pp]erhaps you meant "=="/, 'lone-equals', k => {
     const [, left = '', right = ''] = /^\s*(.+?)\s*=(?!=)\s*(.+?)\s*$/.exec(noText(k.row)) ?? [], [, was = ''] = /^\s*(.+?)\s*=(?!=)/.exec(k.row) ?? []
@@ -254,7 +282,7 @@ const ROWS: Row[] = [
   }],
   [/^SyntaxError$/, /expected ':'/, 'loose-end', k => {
     const word = KIND.exec(k.row)?.[1] ?? 'if', body = noText(k.row).trimEnd()
-    if (/^\s*else\s+if\b/.test(k.row)) return { species: 'second-question', say: `${k.L} says \`else if\`. In Python those two are one word, \`elif\`.`, more: '`elif` asks a new question when the one above said no.', fix: 'elif n < 10:' }
+    if (/^\s*else\s+if\b/.test(k.row)) return { species: 'second-question', say: `${k.L} says \`else if\`. I know those two as one word, \`elif\`.`, more: '`elif` asks a new question when the one above said no.', fix: 'elif n < 10:' }
     if (word === 'else' && /^\s*else\s+[^\s:#]/.test(k.row)) return { species: 'second-question', say: `${k.L} asks something after \`else\`. \`else\` takes everything that is left and asks nothing.`, more: 'A question of its own needs `elif`.', fix: 'elif n < 10:' }
     if (body.endsWith(':')) return { say: `${k.L} should come to its \`:\` earlier. At \`${short(k.piece || k.rest.trim(), 16)}\` I could not go on.`.replace('should come', 'has to come'), more: `Between \`${word}\` and \`:\` stands one whole question or name, and nothing else.` }
     return { say: `${k.L} starts with \`${word}\` and has no \`:\` at its end.`, more: `A line that begins with \`${word}\` ends with \`:\`. What belongs to it stands below, further in.`, ...form(word) }
@@ -272,18 +300,24 @@ const ROWS: Row[] = [
   [/^SyntaxError$/, /invalid syntax/, 'folded-line', k => (/\)\s*(print|input|return|for|if|while)\b/.test(noText(k.row)) && !/\bif\b.*\belse\b/.test(k.row) ? { say: `${k.L} has two orders on one line. I expected the line to end after \`${short(k.row.slice(0, (k.error.col ?? 1) - 1).trim(), 24)}\`.`, more: 'Each order gets a line of its own.' } : undefined)],
   [/^SyntaxError$/, /invalid syntax|expected ':'/, 'open-gate', k => {
     const tool = /\b(range|len|int|str|float|input|sorted|sum|max|min)\s+(?!(?:and|or|not|in|is|if|else|for)\b)["'\w[]/.exec(noText(k.row))?.[1]
-    return tool && !setOn(k, tool).length ? { say: `${k.L} says \`${tool}\` without parentheses. What it works on has to stand between \`(\` and \`)\`.`, more: 'A tool runs only when parentheses come right after its name.', fix: tool === 'range' ? 'for n in range(5):' : 'len("lamp")   # 4' } : undefined
+    return tool && !setOn(k, tool).length ? { say: `${k.L} says \`${tool}\` without parentheses. What it works on has to stand between \`(\` and \`)\`.`, more: 'Right behind its name comes a `(`, then what it works on, then a `)`.', fix: tool === 'range' ? 'for n in range(5):' : tool === 'sum' ? 'sum(prices)' : 'len("lamp")   # 4' } : undefined
   }],
   [/^SyntaxError$/, /invalid syntax\. Did you mean '(\w+)'/, 'nearly', k => {
     const name = k.d.name || k.piece
     // Python tries its own words in that place and offers the first one that could be read.
-    return BUILTIN.test(name) || setOn(k, name).length || slips(name, k.m[1]!) > 2 ? undefined : { say: `${k.L} says \`${name}\`. The word I know is \`${k.m[1]}\`.`, more: 'My own words have one spelling each. Compare them letter by letter.' }
+    // `now 13` is no `not` and `9 to 12` no `or`: a short word is only meant when a single letter slipped, and nobody begins a line with `or`.
+    const word = k.m[1]!, first = new RegExp(`^\\s*${name}\\b`).test(k.row)
+    return BUILTIN.test(name) || setOn(k, name).length || k.known.includes(name) || slips(name, word) > (word.length > 4 ? 2 : 1) || (first && /^(?:not|and|or|in|is)$/.test(word)) ? undefined : { say: `${k.L} says \`${name}\`. The word I know is \`${k.m[1]}\`.`, more: 'My own words have one spelling each. Compare them letter by letter.' }
   }],
   [/^SyntaxError$/, /expected '\('/, 'open-gate', k => ({ say: `${k.L} makes the function ${tick(/^\s*def\s+(\w+)/.exec(k.row)?.[1] ?? k.piece)}, and there are no parentheses after its name.`, more: 'They stand there even when nothing comes in.', fix: 'def wave():' })],
   [/^SyntaxError$/, /invalid syntax|expected ':'/, 'loose-end', k => {
     const word = KIND.exec(k.row)?.[1], end = /(?:\s(then|do)\s*:?|([;{,.]))\s*$/.exec(noText(k.row)), last = end?.[1] ?? end?.[2]
     if (!word || !last) return undefined
-    return { say: `${k.L} starts with \`${word}\` and ends with \`${last}\`. That is not how such a line ends in Python.`, more: `A line that begins with \`${word}\` ends with \`:\` and nothing else.`, ...form(word) }
+    return { say: `${k.L} starts with \`${word}\` and ends with \`${last}\`. Such a line ends with \`:\`.`, more: `Behind the \`:\` comes nothing else on that line. What belongs to the \`${word}\` stands below, further in.`, ...form(word) }
+  }],
+  [/^SyntaxError$/, /invalid syntax|expected ':'/, 'loose-end', k => {
+    const row = noText(k.row), word = /^\s*(if|elif|while|for)\b.*?\s(?:print\s*\(|[A-Za-z_]\w*\s*=(?!=))/.exec(row)?.[1]
+    return word && !row.includes(':') ? { say: `${k.L} needs a \`:\` after ${word === 'for' ? 'its row' : 'its question'}, and then a new line.`, more: `What belongs to the \`${word}\` stands below it, 4 spaces further in.`, ...form(word) } : undefined
   }],
   [/^SyntaxError$/, /invalid syntax/, 'lost-comma', k => (/^\s*for\s+\w+(?:\s*,\s*\w+)*\s+(?!in\b)[A-Za-z_[(]/.test(noText(k.row)) ? { say: `${k.L} has a \`for\` and no \`in\` after the name.`, more: 'A `for` names one thing, then says `in`, then names the row it walks through.', fix: 'for name in names:' } : undefined)],
   [/^SyntaxError$/, /invalid syntax/, 'empty-jar', k => {
@@ -293,9 +327,9 @@ const ROWS: Row[] = [
   [/^SyntaxError$/, /invalid syntax/, 'bare-word', k => bareWords(k)],
   [/^SyntaxError$/, /invalid syntax/, 'crossed-sign', k => {
     const row = noText(k.row), sign = /=>|=<|=!|<>|!==|===/.exec(row)?.[0]
-    if (sign) return { say: `${k.L} has \`${sign}\` in it. The sign I know is \`${SIGN[sign]}\`.`, more: 'In signs like `>=`, `<=` and `!=` the `=` stands last.' }
-    if (/\+\+|--/.test(row) && /\w\s*(\+\+|--)/.test(row)) return { say: `${k.L} has \`${/\+\+|--/.exec(row)![0]}\` in it. That is not a sign in Python.`, more: '`+= 1` adds one, and `-= 1` takes one away.', fix: 'n += 1' }
-    if (/&&|\|\||(?:^|\s)!(?!=)/.test(row)) return { species: 'wrong-hinge', say: `${k.L} has \`${/&&|\|\||!/.exec(row)![0]}\` in it. In Python that is a word.`, more: 'The words are `and`, `or` and `not`.', fix: 'if a and not b:' }
+    if (sign) return { say: `${k.L} has \`${sign}\` in it. The sign I know is \`${SIGN[sign]}\`.`, more: ['In signs like `>=`, `<=` and `!=` the `=` stands last.', 'The `=` stands last.'] }
+    if (/\+\+|--/.test(row) && /\w\s*(\+\+|--)/.test(row)) return { say: `${k.L} has \`${/\+\+|--/.exec(row)![0]}\` in it. I do not know that sign.`, more: '`+= 1` adds one, and `-= 1` takes one away.', fix: 'n += 1' }
+    if (/&&|\|\||(?:^|\s)!(?!=)/.test(row)) return { species: 'wrong-hinge', say: `${k.L} has \`${/&&|\|\||!/.exec(row)![0]}\` in it. I know a word for that.`, more: 'The words are `and`, `or` and `not`.', fix: 'if a and not b:' }
     return undefined
   }],
   [/^SyntaxError$/, /invalid syntax/, 'lone-equals', k => {
@@ -311,16 +345,18 @@ const ROWS: Row[] = [
   }],
   [/^SyntaxError$/, /invalid syntax/, 'half-quote', k => {
     const inner = /"[^"]*"\s?\w[^"]*"[^"]*"|'[^']*'\w[^']*'?/.exec(k.row)
-    return inner && !/,/.test(inner[0].replace(QUOTED, '')) && !/\+/.test(inner[0].replace(QUOTED, '')) && /\w["']\s*\)?\s*$|["']\w/.test(k.row) && (k.row.match(/"/g)?.length ?? 0) !== 2 ? { say: `On line ${k.line} the second quote closes the text. What comes after it stands outside.`, more: 'Put a `\\` in front of each quote that belongs to the text.', fix: 'print("She said \\"hi\\"")' } : undefined
+    return inner && !/,/.test(inner[0].replace(QUOTED, '')) && !/\+/.test(inner[0].replace(QUOTED, '')) && /\w["']\s*\)?\s*$|["']\w/.test(k.row) && (k.row.match(/"/g)?.length ?? 0) !== 2 ? { say: `On line ${k.line} the second quote closes the text. What comes after it stands outside.`, more: ['Put a `\\` in front of each quote that belongs to the text.', 'I take a quote for the end of the words. Leave the ones in the middle out.'], fix: 'print("She said \\"hi\\"")' } : undefined
   }],
   [/^SyntaxError$/, /invalid syntax/, 'plain-moth', k => {
     const sign = /([-+*/%<>]|[=!<>]=|\b(?:and|or|not|in))\s*(?=[):\],]|$)/.exec(noText(k.row).slice(0, (k.error.endCol ?? 1) - 1 || undefined))?.[1]
     // `and < 9`: people say it like that, and each half needs its own name here
     const hinge = sign && /^(?:[<>]=?|[=!]=)$/.test(sign) ? /\b(and|or|not)\s*$/.exec(noText(k.row).slice(0, (k.error.endCol ?? 1) - 1 || undefined).trimEnd().slice(0, -sign.length))?.[1] : undefined
     if (hinge) return { species: 'wrong-hinge', say: `The \`${sign}\` on line ${k.line} has nothing on its left. After \`${hinge}\` a whole new question starts.`, more: `Say the name again on both sides of \`${hinge}\`.`, fix: hinge === 'not' ? 'not n > 2' : `n > 2 ${hinge} n < 9` }
-    return sign ? { say: `The \`${sign}\` on line ${k.line} has nothing on its right. It works with what stands on both sides.`, more: 'Put the missing value there, or take the sign out.' } : undefined
+    const open = sign && new RegExp(`(?:[(\\[{,=]|^)\\s*${sign.replace(/[-+*/%<>=!]/g, '\\$&')}\\s*$`).test(noText(k.row).slice(0, (k.error.endCol ?? 1) - 1 || undefined).trimEnd()) && !/[-+]/.test(sign)
+    return sign ? { say: `The \`${sign}\` on line ${k.line} has nothing on its ${open ? 'left' : 'right'}. It works with what stands on both sides.`, more: 'Put the missing value there, or take the sign out.' } : undefined
   }],
   [/^SyntaxError$/, /Perhaps you forgot a comma/, 'bare-word', k => bareWords(k)],
+  [/^SyntaxError$/, /Perhaps you forgot a comma/, 'bare-word', k => stranger(k)],
   [/^SyntaxError$/, /Perhaps you forgot a comma/, 'lost-comma', k => touching(k, k.piece)],
   [/^SyntaxError$/, /invalid syntax/, 'leaning-line', k => {
     const word = /^\s*(else|elif|except|finally)\b/.exec(k.row)?.[1]
@@ -338,6 +374,7 @@ const ROWS: Row[] = [
     const own = /^\s*(for|if|while|return|def|class|import|from|not|and|or|in|is|pass|break|else|elif|try|with|as|lambda|global|del)\s*=(?!=)/.exec(k.row)
     return own ? { species: 'locked-drawer', say: `${k.L} uses \`${own[1]}\` as a name. That is one of my own words, and it stays mine.`, more: 'Pick another name, or put `_` behind it.' } : undefined
   }],
+  [/^SyntaxError$/, /invalid syntax|expected/, 'bare-word', k => stranger(k)],
   [/^SyntaxError$/, /unexpected EOF|unexpected end/, 'open-gate', () => ({ say: 'The program ends in the middle of something. I was still waiting for the rest.', more: 'Look for a bracket, a quote or a `:` with nothing after it.' })],
 
   // The left edge -----------------------------------------------------------------
@@ -345,7 +382,11 @@ const ROWS: Row[] = [
     const word = k.m[1] ?? (k.m[2] === 'function' ? 'def' : 'class'), rest = k.rows.slice(Number(k.m[3])).some(r => r.trim() && !r.trimStart().startsWith('#'))
     return rest ? { say: `Line ${k.m[3]} ends with \`:\`, and line ${k.line} does not stand further in.`, more: `What belongs to the \`${word}\` starts 4 spaces further in than the \`${word}\` does.`, ...form(word) } : { say: `Line ${k.m[3]} ends with \`:\`, and nothing comes after it.`, more: `Below \`${word}\` stands at least one line. ${FURTHER}`, ...form(word) }
   }],
-  [/^IndentationError$/, /unexpected indent/, 'leaning-line', k => ({ say: `${k.L} starts ${k.indent(k.line)} spaces in, and nothing above it opened a block.`, more: 'Only a line that ends with `:` lets the next one start further in.' })],
+  [/^IndentationError$/, /unexpected indent/, 'leaning-line', k => {
+    const above = k.rows.slice(0, k.line - 1).findLastIndex(r => r.trim() && !r.trimStart().startsWith('#')) + 1, under = above ? `right under the first letter of line ${above}` : 'at the left edge'
+    const back = `Go in front of \`${/^\W*\w*/.exec(k.row.trim())![0]}\` and press Backspace until it stands ${under}.`
+    return { say: `${k.L} stands too far to the right.`, more: [`Only a line that ends with \`:\` lets the next one start further in. ${back}`, back] }
+  }],
   [/^IndentationError$/, /unindent does not match/, 'leaning-line', k => ({ say: `${k.L} starts ${k.indent(k.line)} spaces in. The lines above it start at ${(k.d.expected ?? '0').replaceAll(' or ', ', ').replace(/, (\d+)$/, ' or $1')}.`, more: 'Lines that belong together start in exactly the same column.' })],
   [/^TabError$/, /./, 'leaning-line', k => ({ say: `${k.L} starts with a tab where other lines start with spaces. To me those are not the same.`, more: 'Use spaces everywhere, 4 for each step in.' })],
 
@@ -418,7 +459,7 @@ const ROWS: Row[] = [
   [/^TypeError$/, /([\w.]+)\(\) got multiple values for argument '(\w+)'/, 'extra-guest', k => ({ say: `${k.L} hands \`${k.m[1]!.split('.').at(-1)}\` two values for \`${k.m[2]}\`.`, more: 'The first value already went to the first name. Count along the brackets.' })],
 
   // Things with places, and things without ------------------------------------------
-  [/^TypeError$/, /(?:'(\w+)' object|type '\w+') is not subscriptable/, 'wrong-jar', k => (/function|method|type/.test(k.m[1] ?? 'type') ? { species: 'silent-bell', say: `${k.L} puts square brackets after ${tick(short(/^[\w.]+/.exec(k.piece)?.[0] ?? 'a function'))}. A function is called with round ones.`, more: 'Square brackets take one thing out of a row. Parentheses run something.', fix: k.piece.startsWith('range') ? 'for n in range(5):' : 'print("tea")' }
+  [/^TypeError$/, /(?:'(\w+)' object|type '\w+') is not subscriptable/, 'wrong-jar', k => (/function|method|type/.test(k.m[1] ?? 'type') ? { species: 'silent-bell', say: `${k.L} puts \`[ ]\` behind ${tick(short(/^[\w.]+/.exec(k.piece)?.[0] ?? 'a function'))}. It needs \`( )\`.`, more: ['Square brackets take one thing out of a row. Parentheses run something.', 'What goes on the sign stands between `(` and `)`.'], fix: k.piece.startsWith('range') ? 'for n in range(5):' : 'print("tea")' }
     : { say: [`${k.L} looks for a place in ${k.parts[0] ? tick(short(k.parts[0])) : tick(short(/^[\w.]+/.exec(k.piece)?.[0] ?? k.piece))}. That is ${kind(k.m[1])}, and it has no places.`, `${k.L} looks for a place in ${kind(k.m[1])}, and that has no places.`], more: 'Texts, lists and tuples have places. Dictionaries have keys.' })],
   [/^TypeError$/, /'(\w+)' object is not iterable|argument of type '(\w+)' is not (?:iterable|a container)|cannot unpack non-iterable (\w+)/, 'wrong-jar', k => {
     const type = (k.m[1] ?? k.m[2] ?? k.m[3])!, loop = /^\s*for\s.*\bin\s+(.+?):/.exec(k.row)
@@ -499,7 +540,7 @@ const ROWS: Row[] = [
   [/^(ModuleNotFoundError|ImportError)$/, /No module named '([\w.]+)'|cannot import name '(\w+)' from '([\w.]+)'/, 'closed-box', k => {
     const { near } = k.d
     if (k.m[2]) return { say: `${k.L} takes \`${k.m[2]}\` out of the box \`${k.m[3]}\`, and it is not in there.${near ? ` There is a \`${near}\`.` : ''}`, more: 'Compare the name letter by letter, and see that it lives in this box and not in another.' }
-    return { say: `${k.L} wants to open a box called \`${k.m[1]}\`. There is no such box here.${near ? ` There is one called \`${near}\`.` : ''}`, more: near ? 'Compare the two names letter by letter.' : 'Only the boxes that come with Python are here, like `math` and `random`, and your own files.' }
+    return { say: `${k.L} wants to open a box called \`${k.m[1]}\`. There is no such box here.${near ? ` There is one called \`${near}\`.` : ''}`, more: near ? 'Compare the two names letter by letter.' : 'Only the boxes that everybody has are here, like `math` and `random`, and your own files.' }
   }],
   [/^FileNotFoundError$/, /'(.+)'$/, 'wrong-key', k => ({ species: k.d.near ? 'nearly' : 'wrong-key', say: `${k.L} opens \`${short(k.m[1]!)}\`, and there is no file with that name.${k.d.near ? ` There is \`${short(k.d.near)}\`.` : ''}`, more: 'The name has to fit letter by letter, with the part after the point.' })],
   [/^UnsupportedOperation$/, /not (readable|writable)/, 'wrong-handle', k => ({ say: `${k.L} wants to ${k.m[1] === 'readable' ? 'read from' : 'write into'} a file that was opened ${k.m[1] === 'readable' ? 'for writing' : 'for reading'}.`, more: '`open(name, "r")` reads, `"w"` writes from the start, and `"a"` writes at the end.' })],
@@ -520,11 +561,74 @@ const ROWS: Row[] = [
 /** Two values in one pair of brackets, and no mark between them. */
 const touching = (k: Look, code: string): Told => ({ say: [`On line ${k.line} two things stand side by side with nothing between them, \`${short(code, 30)}\`.`, `On line ${k.line} two things stand side by side with nothing between them.`], more: 'Things in brackets need a `,` between them. To join two texts, use `+`.', fix: 'print("Tea for", guest)' })
 
-/** `print(Good evening)`: a whole sentence without quotes. */
+/** `print(Good evening)`, `boat = SOUP BOAT`: a whole sentence without quotes. */
 function bareWords(k: Look): Told | undefined {
-  const inside = /\bprint\s*\(([^"'()=+*/%[\]{}<>]*)\)?/.exec(k.row)?.[1]?.trim() ?? '', found = inside.match(/[A-Za-z_]\w*/g) ?? []
-  if (found.length < 2 || found.some(w => setOn(k, w).length || madeOn(k, w) || BUILTIN.test(w)) || !/[A-Za-z] [A-Za-z]|[!?.]$/.test(inside)) return undefined
-  return { say: [`The words ${tick(short(inside, 30))} on line ${k.line} have no quotes around them. I read them as names, and nothing has such a name.`, `The words on line ${k.line} have no quotes around them, so I read them as names.`], more: 'Text needs a quote mark in front and the same one behind.', fix: 'print("tea at five")' }
+  const [, name, put] = /^\s*([A-Za-z_]\w*)\s*=\s*([^"()=+*/%[\]{}<>]+)$/.exec(k.row) ?? [], inside = (put ?? /\bprint\s*\(([^"()=+*/%[\]{}<>]*)\)?/.exec(k.row)?.[1] ?? '').trim(), found = inside.match(/[A-Za-z_]\w*/g) ?? []
+  // `9 to 12`, `hour between 9 and 12`, `more than 4`: those are questions said out loud, and no words for the sign
+  if (found.length < 2 || found.some(w => setOn(k, w).length || madeOn(k, w) || k.known.includes(w) || SPOKEN[w] || (BUILTIN.test(w) && w !== 'id')) || !/[A-Za-z]['’]?[A-Za-z]* +[A-Za-z]|[!?.]$/.test(inside)) return undefined
+  // Somebody who asks for `first shirt` in a job without any words doesn't want to say them.
+  if (!/["']/.test(k.answer)) return undefined
+  return { say: [`The words ${tick(short(inside, 30))} on line ${k.line} have no quotes around them. So I do not see where they start and stop.`, `The words on line ${k.line} have no quotes around them. So I do not see where they start and stop.`], more: 'Put a quote mark in front of them and the same one behind.', fix: put ? `${name === 'pet' ? 'cat' : 'pet'} = "Old Milo"` : 'print("tea at five")' }
+}
+
+/** `i am bo`, or `I'm bo.`: somebody talks to the sign, and no order puts it up there. */
+function plainWords(k: Look): Told | undefined {
+  const row = k.row.trim(), words = row.match(/[A-Za-z_]\w*/g) ?? []
+  if (!prints(k) || !/^[A-Za-z][\w\s.,!?'’-]*$/.test(row) || WORD.test(words[0]!) || BUILTIN.test(words[0]!) || words.some(w => k.known.includes(w) || setOn(k, w).length || madeOn(k, w))) return undefined
+  // `foo.bar` and `a - b` are meant for me, `see you. bye` is not
+  if (/\w\.\w|\s-\s|\w-\w/.test(row)) return undefined
+  return { species: 'bare-word', span: undefined, say: words.length > 1 ? `${k.L} has words on it and no \`print\`, so I do not say them.` : `${k.L} has a word on it and no \`print\`, so I do not say it.`, more: `Tell me to say ${words.length > 1 ? 'them' : 'it'}. The words stand between two quotes.`, fix: 'print("hi")' }
+}
+
+/** The lines that open a bracket and never close it, while the line below already begins something new. */
+function leftOpen(k: Look): Told | undefined {
+  const all = k.rows.flatMap((r, i) => {
+    const row = noText(r), open: string[] = [], next = k.rows.slice(i + 1).find(x => x.trim())
+    if ((row.match(/["']/g)?.length ?? 0) % 2) return []
+    for (const c of row) if ('([{'.includes(c)) open.push(c); else if (')]}'.includes(c)) open.pop()
+    return open.length && !(KIND.test(r) && /\{\s*$/.test(row)) && (!next || /^\s*(?:print\b|[A-Za-z_]\w*\s*[-+*/]?=(?!=)[^,]*$|(?:for|if|while|def|return|else|elif|import|from)\b)/.test(next)) ? [{ line: i + 1, sign: open.at(-1)!, words: /["']\s*$/.test(row) }] : []
+  })
+  const [first] = all, on = all.map(a => a.line)
+  if (!first || first.line > k.line) return undefined
+  const close = { '(': ')', '[': ']', '{': '}' }[first.sign]!
+  return {
+    species: 'open-gate', line: first.line, span: undefined,
+    say: on.length > 1 ? `Lines ${on.slice(0, -1).join(', ')} and ${on.at(-1)} open a \`${first.sign}\`, and none of them closes it.` : `Line ${first.line} opens a \`${first.sign}\`, and it is never closed.`,
+    more: first.words ? `Each \`${first.sign}\` needs a \`${close}\`. Here it belongs behind the last quote.` : `Each \`${first.sign}\` needs a \`${close}\`. Count both kinds from left to right.`,
+  }
+}
+
+/** `boat is SOUP`: people say `is` where a value goes under a name. */
+function saidIs(k: Look): Told | undefined {
+  const name = /^\s*([A-Za-z_]\w*)\s+is\s+[^=]+$/.exec(k.row)?.[1]
+  if (!name || WORD.test(name) || BUILTIN.test(name) || k.known.includes(name) || setOn(k, name).length) return undefined
+  // Who has never seen a `=` only talked to the sign.
+  const talk = plainWords(k)
+  return { species: 'crossed-sign', span: undefined, say: [`${k.L} says \`is\` where a \`=\` has to stand.`, ...[talk?.say ?? []].flat()], more: ['`=` puts the value on its right under the name on its left.', ...[talk?.more ?? []].flat()], fix: name === 'pet' ? 'cat = "Milo"' : 'pet = "Milo"' }
+}
+
+/** Nothing else fits. Then the word that nobody knows is at least the place where it went wrong. */
+function stranger(k: Look): Told | undefined {
+  const [word] = strangers(k), tool = word && TOOLS.find(t => slips(word, t) === 1), first = /^\s*([A-Za-z_]\w*)/.exec(k.row)?.[1]
+  if (!word) return undefined
+  const at = noText(k.row).search(new RegExp(`(?<![.\\w])${word}\\b`)) + 1, here = { species: 'bare-word', span: [at, at + word.length] as [number, number] }
+  if (tool) return { ...here, species: 'nearly', say: `${k.L} says \`${word}\`. I do not know \`${word}\`. I only know \`${tool}\`.`, more: 'Put the two side by side and compare them letter by letter.' }
+  const put = !!first && (k.known.includes(first) || setOn(k, first).length > 0) && !/=/.test(k.row)
+  return { ...here, say: `${k.L} says \`${word}\`, and I do not know that word.`, more: [
+    SPOKEN[word] && `I know a sign for that, \`${SPOKEN[word]}\`.`,
+    word === 'between' && 'Ask two questions, one for each end, and put `and` in the middle.',
+    word === 'to' && /^\s*for\b/.test(k.row) && '`range(1, 4)` counts for me, 1, 2, 3. The last number is where it stops.',
+    put && `To put something new into \`${first}\`, write \`=\` behind it and then the value.`,
+    /["']/.test(k.row) && prints(k) && !k.rows.some(r => /\bprint\b/.test(r)) && 'Only `print` puts something on the sign.',
+    'I only know the words you have seen here. Look for the one that fits.',
+  ] }
+}
+
+/** `boat "SOUP"`, `= boat "SOUP"`: a name and its value, and no `=` between them. */
+function sideways(k: Look): Told | undefined {
+  const [, name, value] = /^\s*=?\s*([A-Za-z_]\w*)\s+(["'].*["']|-?\d+(?:\.\d+)?)\s*$/.exec(k.row) ?? []
+  if (!name || WORD.test(name) || BUILTIN.test(name) || !/(?<![=!<>])=(?!=)/.test(k.answer)) return undefined
+  return { span: undefined, say: `On line ${k.line} \`${name}\` and ${tick(short(value!, 20))} have no \`=\` between them.`, more: 'The `=` puts what is on its right under the name on its left.', fix: name === 'pet' ? 'cat = "Milo"' : 'pet = "Milo"' }
 }
 
 /** The loop around a line that was at work when the program was stopped: the closest one that can go on for ever. */
@@ -576,7 +680,7 @@ export function pythonError(t: Trouble): Finding {
   const message = tick(short(error.message, 60))
   return {
     species: 'plain-moth', ...place,
-    say: error.kind === 'SyntaxError' ? [piece.trim() ? `I can follow line ${line} up to \`${short(piece, 20)}\`. From there on it makes no sense to me.` : '', line ? `I could not read line ${line}.` : 'I could not read the program.'] : [`I stopped${line ? ` at line ${line}` : ''}. Python calls it \`${error.kind}\` and says ${message}.`, `I stopped${line ? ` at line ${line}` : ''}. Python calls it \`${error.kind}\`.`],
+    say: error.kind === 'SyntaxError' ? [piece.trim() ? `I can follow line ${line} up to \`${short(piece, 20)}\`. From there on it makes no sense to me.` : '', line ? `I could not read line ${line}.` : 'I could not read the program.'] : [`I stopped${line ? ` at line ${line}` : ''}. That is called \`${error.kind}\`, and it says ${message}.`, `I stopped${line ? ` at line ${line}` : ''}. That is called \`${error.kind}\`.`],
     more: error.kind === 'SyntaxError' ? 'Look at that spot first, then at the end of the line above it. The trouble often begins a little earlier.' : 'Look at the values on that line, one by one.',
   }
 }
