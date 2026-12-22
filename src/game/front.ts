@@ -8,7 +8,6 @@ import { ASIDE, quay } from './cold-open'
 import type { Game } from './game'
 import { meet } from './meet'
 import { lost } from './question'
-import { Together } from './together'
 
 /** Papers pegged to a rope across the picture (world/hung.ts paints them). Arrow keys and Enter, or the mouse: every paper has a button that nobody sees. */
 export class Rope {
@@ -16,11 +15,13 @@ export class Rope {
   private papers: HTMLButtonElement[] = []
   hung: Hung | null = null
   private on = 0
+  /** they hang there and wait for an answer */
+  up = true
   constructor(w: World, private list: { text: string; go: () => void }[]) {
     this.el.className = 'rope'
     this.papers = list.map((o, i) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'note'; b.tabIndex = -1; b.textContent = o.text
-      b.addEventListener('pointerenter', () => this.pick(i)); b.addEventListener('click', () => o.go())
+      b.addEventListener('pointerenter', () => { this.touched = true; this.pick(i) }); b.addEventListener('click', () => { this.touched = true; o.go() })
       this.el.append(b); return b
     })
     document.body.append(this.el)
@@ -32,8 +33,11 @@ export class Rope {
   private lay = (): void => { this.papers.forEach((b, i) => { const q = this.hung!.boxes[i]; if (q) b.style.cssText = `left:${Math.round(q.x0)}px;top:${Math.round(q.y0)}px;width:${Math.round(q.x1 - q.x0)}px;height:${Math.round(q.y1 - q.y0)}px` }) }
   private pick(i: number): void { const was = this.on; this.on = Math.max(0, Math.min(this.papers.length - 1, i)); // the last one on each side is the end of the rope
     if (was !== this.on) sound.play('uiMove'); this.papers.forEach((b, k) => b.classList.toggle('on', k === this.on)); this.hung?.pick(this.on) }
+  private touched = false
+  /** The first paper, unless somebody has chosen something themselves by now. */
+  take(): void { if (this.up && !this.touched) this.list[this.on]!.go() }
   private key = (e: KeyboardEvent): void => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return
+    this.touched = true; if (e.metaKey || e.ctrlKey || e.altKey) return
     if (['ArrowRight', 'ArrowDown', 'KeyD', 'KeyS'].includes(e.code)) this.pick(this.on + 1)
     else if (e.code === 'Tab') this.pick((this.on + (e.shiftKey ? this.papers.length - 1 : 1)) % this.papers.length)
     else if (['ArrowLeft', 'ArrowUp', 'KeyA', 'KeyW'].includes(e.code)) this.pick(this.on - 1)
@@ -43,13 +47,14 @@ export class Rope {
   }
   /** Somebody tugs at the paper and lets go of the rope. The promise ends when all of it is out of the picture, and only the two posts are still there. */
   async away(): Promise<void> {
+    this.up = false
     sound.play('uiPick'); sound.play('page'); removeEventListener('keydown', this.key, true); this.el.remove()
     if (this.hung) { this.hung.tug(); await this.hung.drop() }
   }
   /** Everybody has changed their mind: the same papers come up again. */
-  back(): void { document.body.append(this.el); addEventListener('keydown', this.key, true); const h = this.hung; if (h) { h.change(this.texts()); h.laid = this.lay; h.pick(this.on) } }
+  back(): void { this.up = true; document.body.append(this.el); addEventListener('keydown', this.key, true); const h = this.hung; if (h) { h.change(this.texts()); h.laid = this.lay; h.pick(this.on) } }
   /** The camera leaves, and the posts stay behind. */
-  leave(): void { const h = this.hung; if (!h) return; this.hung = null; h.laid = () => undefined; h.leave(); setTimeout(() => h.dispose(), 1500) }
+  leave(): void { const h = this.hung; if (!h) return; this.hung = null; h.laid = () => undefined; h.leave() }
 }
 
 /**
@@ -85,15 +90,20 @@ export async function front(g: Game, was: Stand | null = null): Promise<void> {
   const moon = w.moon.az; w.moon.az = ASIDE
   w.go({ k: 'pose', pose: quay(w) }, 0.001)
   const lit = (async () => { await g.wait(0.25); for (const [i, k] of now.entries()) if (k) { void g.glide(0.6, u => title?.light(i, k * u)); await g.wait(0.13) } })()
-  // a reload while two were playing: the line to the other one is open again before anybody presses anything
-  if (Together.room) g.together.join(Together.room, Together.name || 'friend')
+  // whoever played with somebody the last time: the line to them is open again before anybody presses anything
+  g.together.again()
   if (g.lost) await lost(g)
   await new Promise<void>(done => {
     const rope = new Rope(w, [
       { text: was ? 'Continue' : 'Play', go: () => { street(); sound.unlock(); void rope.away().then(() => { rope.leave(); done() }) } },
       { text: 'Play together', go: () => { sound.unlock(); void rope.away().then(() => meet(g, rope.hung)).then(into => { if (into) { rope.leave(); street(); done() } else rope.back() }) } },
     ])
+    g.rope = rope
+    // somebody pressed Enter a moment before there was anything to press it on: that was meant for the first paper, and it's taken as soon as one has seen it hang there. An older one isn't, because by now they may want to play together
+    const heard = (window as { heard?: ((e: Event) => void) & { at?: number } }).heard; if (heard) for (const k of ['keydown', 'pointerdown']) removeEventListener(k, heard)
+    if (heard?.at && performance.now() - heard.at < 2500 && !g.lost) void g.wait(1.5).then(() => rope.take())
   })
+  g.rope = null
   await lit
   sound.play('letter', { n: 2 })
   // from the quay to where they stopped is a flight along the street or, when it's far or on another island, a blink
@@ -103,9 +113,11 @@ export async function front(g: Game, was: Stand | null = null): Promise<void> {
     if (was.island !== w.island.id) g.sail(was.island, was.lot, was.x, was.y)
     w.go({ k: 'walk' }, 0.001); await g.wait(0.1); void g.veil(0, 0.6)
   } else {
+    if (fresh && g.together.second) w.put(w.body.x + 3) // two of us come in one behind the other, not one inside the other
     w.go({ k: 'walk' }, 1.6); void g.glide(1.4, u => { w.moon.az = ASIDE + (moon - ASIDE) * u * u * (3 - 2 * u); home(u) })
   }
   title?.lantern(then.some(k => k > 0))
   g.input.let(); g.input.free = true; g.input.moved = false; g.push = null; g.titling = false
+  g.catchUp() // the other one of us tells everything that's alight over there in the moment we meet, and that's while the title is still up
   if (!fresh) await g.wait(far ? 0.4 : 1.1)
 }

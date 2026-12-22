@@ -146,7 +146,7 @@ export const place: Place = {
     ask: 'New labels for all of them. This time I do the writing.',
     job: 'Write `neat(name)`. It returns `name` without spaces at the ends, with the first letter big and all the others small. It is always one word, sometimes one letter.',
     given: { name: 'one word, written anyhow' },
-    done: 'The grey coat says N. One shoulder is worn thin.',
+    done: 'The gray coat says N. One shoulder is worn thin.',
   },
   returns: [
     {

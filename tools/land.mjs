@@ -11,7 +11,7 @@ import { join } from 'node:path'
 const real = join(homedir(), 'Developer/unlit'), check = join(homedir(), 'Developer/unlit-try/live/check'), line = join(real, '.cache/queue')
 const me = ['-c', 'user.name=moyaseenn', '-c', 'user.email=233395818+moyaseenn@users.noreply.github.com']
 const run = (cmd, args, cwd = real, ms = 240000) => { try { return { ok: true, out: execFileSync(cmd, args, { cwd, encoding: 'utf8', timeout: ms, stdio: ['ignore', 'pipe', 'pipe'] }) } } catch (e) { return { ok: false, out: `${e.stdout ?? ''}${e.stderr ?? ''}` || String(e.message) } } }
-const start = (cmd, args, cwd, ms = 400000) => new Promise(r => execFile(cmd, args, { cwd, encoding: 'utf8', timeout: ms, maxBuffer: 1 << 26 }, (e, out, err) => r({ ok: !e, out: `${out ?? ''}${err ?? ''}` })))
+const start = (cmd, args, cwd, ms = 900000) => new Promise(r => execFile(cmd, args, { cwd, encoding: 'utf8', timeout: ms, maxBuffer: 1 << 26 }, (e, out, err) => r({ ok: !e, out: `${out ?? ''}${err ?? ''}` })))
 const git = (cwd, ...a) => { const r = run('git', [...me, ...a], cwd); if (!r.ok) throw new Error(`git ${a[0]}: ${r.out.slice(0, 600)}`); return r.out.trim() }
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const clock = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
@@ -20,7 +20,7 @@ const types = async cwd => (await start('npx', ['tsc', '--noEmit'], cwd)).out.sp
 
 let took = ''
 /** Opens the game and looks at it. A Mac that's too full for the check says nothing about the piece, so then it's looked at once more. */
-const opens = (cwd, ...args) => { const go = () => run('node', ['tools/opens.mjs', ...args], cwd, 330000), r = go(); return !r.ok && r.out.includes('ETIMEDOUT') ? go() : r }
+const opens = (cwd, ...args) => { const go = () => run('node', ['tools/opens.mjs', ...args], cwd, 330000), r = go(); return !r.ok && /ETIMEDOUT|Timeout \d+ms/.test(r.out) ? go() : r }
 /** The piece on top of main, in a copy of its own, looked at there first. Returns the new commit, or throws the reason. */
 async function trial(t) {
   git(check, 'checkout', '-q', '-f', '--detach', 'main'); git(check, 'clean', '-fdq', '-e', 'node_modules', '-e', '.cache')

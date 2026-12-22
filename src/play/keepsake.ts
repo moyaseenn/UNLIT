@@ -83,6 +83,8 @@ export class Keepsake {
   private told: Save = EMPTY_SAVE
   /** What they said to "is that you?". When the line breaks while they think about it, the other laptop offers the same town once more, and nobody is asked twice. */
   private readonly said = new Map<PlayerId, Promise<boolean>>()
+  /** they've said yes to one of them */
+  private found = false
   /** what I asked for, and what of it is here already */
   private readonly coming = new Map<PlayerId, { town: Offer; rows: Map<RowKey, string> }>()
 
@@ -147,12 +149,15 @@ export class Keepsake {
     this.say<Offer[]>('offer', await this.offers(m))
   }
 
-  /** The towns I keep that could be theirs: all of them for somebody who has next to nothing, otherwise only those with their name. */
+  /** The towns I keep that could be theirs: all of them for somebody who has next to nothing, otherwise only those with their name. The one with the most work in it comes first. Three houses can also be lit because they were lit over here, and then there's nothing to bring back. */
   private async offers(m: Mine): Promise<Offer[]> {
-    const me = this.host.me(), mine = me ? idsOf(me) : []
-    return (await this.friends.towns())
-      .filter(t => t.lit > 0 && !m.ids.includes(t.id) && !mine.includes(t.id) && (m.own <= FEW || sameName(t.name, m.name)))
-      .slice(0, 5).map(({ id, name, lit }) => ({ id, name, lit }))
+    const me = this.host.me(), mine = me ? idsOf(me) : [], could: (Offer & { own: number })[] = []
+    for (const { id, name, lit } of await this.friends.towns()) {
+      if (lit === 0 || m.ids.includes(id) || mine.includes(id) || (m.own > FEW && !sameName(name, m.name))) continue
+      const { players } = await joined(await this.friends.whole(id))
+      could.push({ id, name, lit, own: Math.max(0, ...Object.values(players).map(ownLights)) })
+    }
+    return could.sort((a, b) => b.own - a.own).slice(0, 5).map(({ id, name, lit }) => ({ id, name, lit }))
   }
 
   private async answers({ of, keys }: Ask): Promise<void> {
@@ -193,12 +198,15 @@ export class Keepsake {
       if (!me) return
       if (idsOf(me).includes(town.id) || notMe().includes(town.id)) continue
       if (ownLights(me) > 0 || !sameName(town.name, me.name.v)) {
+        // whoever has found their town isn't asked about the ones of other people as well
+        if (this.found && !this.said.has(town.id)) continue
         let said = this.said.get(town.id)
         if (!said) this.said.set(town.id, said = this.host.isItYou(town))
         if (!(await said)) {
           try { sessionStorage.setItem(NOT_ME, JSON.stringify([...new Set([...notMe(), town.id])].slice(-20))) } catch { /* then they're asked again the next time they meet */ }
           continue
         }
+        this.found = true
       }
       // While they were thinking, the same offer a moment earlier has asked for it already, or even brought it
       if (this.coming.has(town.id)) return

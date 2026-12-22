@@ -9,13 +9,15 @@
 import type { CheckResult, Json } from '../types'
 import { align, seenText } from './compare'
 import { calledIn, follow, given, printedAt, shownBy, split, type Given } from './evidence'
-import { bare, finding, firstRow, isList, isNumber, needs, noText, quoted, texts, tonight, written, type Look, type Rule } from './look'
+import { ask, bare, finding, firstRow, isList, isNumber, needs, noText, quoted, texts, tonight, written, type Look, type Rule } from './look'
 import { listen, type Heard } from './heard'
 import { loose } from './loose'
+import { andAdds, asksFirst, each, neverMoved, noBraces, noQuestion, noRoad, nothingUsed, noWord, separate, typedPlace, unrung, within } from './first-steps'
+import { plainly, printInside } from './next-steps'
 import { called } from './mini/graft'
 import type { Rehearsal } from './mini/slips'
 import { walk, type Stmt } from './mini/tree'
-import { SIDE_BY_SIDE, sideBySide } from './python-errors'
+import { insteadOfComma, sideBySide } from './python-errors'
 import { plural, printed, rowsOf, short, source, tall, tick, type Case, type Finding, type Ways } from './say'
 import { told, turned } from './traced'
 
@@ -39,6 +41,9 @@ const blank: Rule = k => {
   if (!line) return finding(k, 'blank-sign', `I ran every line, and none of them has a \`${word}\`. So the sign stays dark.`, `Only \`${word}\` puts something on the sign.`)
   const home = c.lang === 'python' ? uncalled(rowsOf(c.code), line) : undefined
   if (walk.whole && home) return finding(k, 'blank-sign', `Line ${home.line} makes \`${home.name}\`, and no line calls it. So the \`print\` inside it never ran.`, 'A `def` only teaches me what to do. A line with the name and `()` makes me do it.', { line: home.line, fix: 'def wave():\n    print("bye")\nwave()' })
+  // Every question got a no, and nothing stands there for that.
+  const all = rowsOf(c.code), asks = c.lang === 'python' && /^\s*else\s*:/m.test(c.answer ?? '') && !/^\s*(?:else\s*:|for\b|while\b)/m.test(c.code) ? all.flatMap((r, i) => (/^\s*(?:if|elif)\b/.test(r) ? [i + 1] : [])) : []
+  if (walk.whole && asks.length && asks.every(l => walk.ran.has(l)) && all.every((r, i) => !PRINT.python.test(noText(r)) || !walk.ran.has(i + 1))) return finding(k, 'forgotten-corner', `${asks.length === 1 ? 'The question got a no tonight' : asks.length === 2 ? 'Both questions got a no tonight' : 'Every question got a no tonight'}, and no line is there for that. ${needs(k, printed(k.w[0]!))}`, ['`else` takes everything that is left.', 'Something has to stand there for a no.'], { line: asks.at(-1)!, fix: 'else:' })
   if (walk.whole && !walk.ran.has(line)) return finding(k, 'blank-sign', `The \`${word}\` is on line ${line}, and tonight I never got to line ${line}.`, home ? 'A line in a function waits for a call.' : 'A line under an `if` waits for a yes.', { line })
   return finding(k, 'blank-sign', `Nothing was printed tonight. ${needs(k, printed(k.w[0]!))}`, 'Follow tonight\'s values down the lines and see where they pass the print.', { line })
 }
@@ -61,10 +66,11 @@ const empty: Rule = k => {
   if (!c.value || !/^(None|null)$/.test(bad.gotText) || /^(None|null)$/.test(bad.wantText)) return undefined
   const call = calledIn(c), rows = call ? body(c, call.line) : [], gives = rows.findIndex(r => /(?<![\w.])return\s+[^\s;#]/.test(noText(r))), prints = rows.findIndex(r => PRINT[c.lang].test(noText(r)))
   const at = call && prints >= 0 ? call.line + prints : undefined, name = call ? tick(call.name) : 'the function'
-  if (at && gives < 0) return finding(k, 'shouter', [bad.printed?.trim() ? `Line ${at} prints ${tick(short(bad.printed.trim()))}. Nothing is given back, so the call got \`None\`.` : undefined, `${tall(name)} prints and gives nothing back. So the call got \`None\`.`], '`print` lights the sign. `return` puts the value in the hand of whoever called.', { line: at, fix: 'def twice(n):\n    return n * 2' })
+  if (at && gives < 0) return finding(k, 'shouter', [bad.printed?.trim() ? `Line ${at} prints ${tick(short(bad.printed.trim()))}. Nothing is given back, so the call got \`None\`.` : undefined, `${tall(name)} prints and gives nothing back. So the call got \`None\`.`], 'Here the sign shows what comes back. `print` hands nothing back, and `return` does.', { line: at, fix: 'def twice(n):\n    return n * 2' })
   if (call && gives < 0) return finding(k, 'dead-end', `There is no \`return\` with a value in ${name}. So the call got \`None\`.`, 'Whatever a function works out is gone at its end, unless `return` hands it over.', { line: walk.left?.line ?? call.line, fix: 'def twice(n):\n    return n * 2' })
   if (walk.left && walk.left.gave === 'None') {
     const l = walk.left.line, row = noText(rowsOf(c.code)[l - 1] ?? '')
+    if (/^\s*return\s+print\s*\(/.test(row)) return finding(k, 'shouter', `Line ${l} gives back what \`print\` gives back, and that is nothing, \`None\`.`, 'Take the `print` away. What stands behind `return` is handed over by itself.', { line: l, fix: 'return n * 2' })
     if (/^\s*return\b/.test(row)) return finding(k, 'dead-end', `Line ${l} gave back \`None\`. ${needs(k, tick(short(bad.wantText)))}`, 'A `return` hands over what stands behind it, and with nothing there it hands over `None`.', { line: l })
     return finding(k, 'dead-end', `Tonight line ${l} was the last one I ran in ${name}. No \`return\` came, so the call got \`None\`.`, 'Walk every road through the function, and see that each one ends in a `return`.', { line: l })
   }
@@ -96,7 +102,7 @@ const otherKind: Rule = k => {
   if (b === 'list' && want === `[${got}]`) return finding(k, 'wrong-jar', [`${k.came()} ${G}, the thing itself. It was needed in a list, ${W}.`, 'The call gave the thing itself. It was needed in a list.'], 'Square brackets around one thing make a list with one thing in it.', { fix: 'return [word]' })
   if (a === 'list' && got === `[${want}]`) return finding(k, 'wrong-jar', [`${k.came()} ${G}, a list with one thing in it. The thing itself was needed.`, 'The call gave a list with one thing in it. The thing itself was needed.'], '`[0]` takes the first thing out of a list.', { fix: 'row = ["Ana"]\nrow[0]   # "Ana"' })
   if (b === 'nothing') return finding(k, 'forgotten-corner', [`${k.came()} ${G}. Tonight there is nothing to give, and \`None\` was needed.`, 'Tonight there is nothing to give, and `None` was needed.'], '`None` is the value for nothing here. Give it back on the nights that have no answer.')
-  return finding(k, 'wrong-jar', say, ['A list has square brackets, a tuple has parentheses, and a text has quotes. Each is a kind of its own.', 'A list has square brackets, and a text has quotes. Each is a kind of its own.'])
+  return finding(k, 'wrong-jar', say, ['A list has square brackets, a tuple has parentheses, and a text has quotes. Each is a kind of its own.', 'A list has square brackets, and a text has quotes. Each is a kind of its own.', a === 'text' && 'Quotes make a text. Without them I work it out.'])
 }
 
 /** A list was wanted, and there is a tuple somewhere in it. */
@@ -234,11 +240,12 @@ const address: Rule = k => {
 /** The same in Python: a function that was never called, an object without a look of its own, a row that nobody has walked through. */
 const itself: Rule = k => {
   const i = k.c.value ? 0 : firstRow(k), text = (k.c.value ? k.got : k.g[i] ?? '').replace(/ at 0x\w+/g, ''), want = k.c.value ? k.want : k.w[i] ?? ''
-  if (k.c.lang === 'python' && /^<class 'type'>$/.test(text) && /(?<![\w.])type\s*[,)]/.test(noText(rowsOf(k.c.code)[(k.line(i) ?? 0) - 1] ?? ''))) return finding(k, 'silent-bell', [`${k.came(i)} ${tick(short(text, 30))}. \`type\` stands there alone, so it tells about itself.`, `\`type\` stands there alone, so it tells about itself.`], 'What it should tell about goes into round brackets behind it.', { row: i, fix: 'print(type(5))' })
+  const kind = k.c.lang === 'python' && /<class 'type'>/.test(text) ? k.line(i) : undefined
+  if (kind && /\btype\b(?!\s*\()/.test(noText(rowsOf(k.c.code)[kind - 1] ?? ''))) return finding(k, 'silent-bell', `Line ${kind} has \`type\` and nothing behind it. So \`type\` tells about itself.`, ['What it looks at stands right behind it, between `(` and `)`.'], { line: kind, fix: 'print(type(7))' })
   if (k.c.lang !== 'python' || /^<|[[(, ]<\w/.test(want)) return undefined
   const tool = /<(?:built-in |bound )?(?:function|method) (?:[\w.]*(?:<locals>)?\.)?(\w+|<lambda>)/.exec(text), made = /<class '__main__\.(\w+)'>/.exec(text), thing = /<__main__\.(\w+) object>/.exec(text), row = /^(?:<(?:generator|map|filter|zip|enumerate|reversed|\w*iterator) object|range\(|dict_(?:keys|values|items)\()/.exec(text)
   const at = (m: RegExpExecArray) => ({ row: i, col: m.index }), came = `${k.came(i)} ${tick(short(text, 30))}.`
-  if (tool) return finding(k, 'silent-bell', [`${came} That is ${tool[1]!.startsWith('<') ? 'the function' : tick(tool[1]!)} itself, and not what it gives back.`, `${came} That is a function itself, and not what it gives back.`], 'Parentheses after the name run a function and give its answer.', { ...at(tool), fix: 'print("tea".upper())' })
+  if (tool) return finding(k, 'silent-bell', [`${came} That is ${tool[1]!.startsWith('<') ? 'the function' : tick(tool[1]!)} itself, and not what it gives back.`, `${came} That is a function itself, and not what it gives back.`], ['Parentheses after the name run a function and give its answer.', 'What it works on stands right behind it, between `(` and `)`.'], { ...at(tool), fix: tool[1] === 'len' ? 'print(len("lamp"))' : 'print("tea".upper())' })
   if (made) return finding(k, 'silent-bell', [`${came} That is the class \`${made[1]}\` itself, and not an object made from it.`, `${came} That is a class itself, and not an object made from it.`], 'Parentheses after the name of a class make an object.', { ...at(made), fix: 'lamp = Lamp()' })
   if (thing) return finding(k, 'name-tag', [`${came} That names the class, and no line says how a \`${thing[1]}\` is written.`, `${came} That names the class, and not what is in it.`], 'A method `def __str__(self):` in the class gives back the text that is printed.', { ...at(thing), fix: 'def __str__(self):\n    return self.name' })
   return row ? finding(k, 'wrong-jar', [`${came} That is a row that nobody has walked through yet, and not the things in it.`, `${came} That is not yet the things in it.`], '`list()` walks through it once and makes a list of what it finds.', { ...at(row), fix: 'list(range(3))   # [0, 1, 2]' }) : undefined
@@ -311,11 +318,13 @@ const numbers: Rule = k => {
   const [g, w] = k.c.value ? [k.c.bad.gotText, k.c.bad.wantText] : [k.g[row]!, k.w[row]!], says = `${k.came(row, col)} ${off(a, g)}. ${needs(k, off(b, w))}`
   if (x === y) {
     const same = k.c.lang === 'java' ? (places(a) > places(b) ? 'A `double` always shows a point. An `int` never does.' : places(a) < places(b) ? '`String.format("%.2f", x)` writes two places after the point.' : 'A number has no zeros in front. `String.format("%03d", 7)` writes `007`.')
-      : places(a) > places(b) ? 'A decimal always shows a point. `int()` makes a whole number of it, and `//` gives one straight away.' : places(a) < places(b) ? '`:.2f` in an f-string writes two places after the point.' : 'A number has no zeros in front. A text keeps every one, and `f"{7:03}"` writes `007`.'
+      : places(a) > places(b) ? ['A decimal always shows a point. `int()` makes a whole number of it, and `//` gives one straight away.', '`//` gives a whole number, without a point.', 'A sum with `/` always gives a number with a point.'] : places(a) < places(b) ? [/\.0$/.test(b) && /[^/]\/[^/]/.test(k.c.answer ?? '') && '`/` gives a number with a point, also when nothing is left over.', '`:.2f` in an f-string writes two places after the point.', 'A number with a point and one without are written in two ways.'] : ['A number has no zeros in front. A text keeps every one, and `f"{7:03}"` writes `007`.', 'A number has no zeros in front. A text keeps every one.']
     return finding(k, 'cut-coin', [`${says} It is the same number, written another way.`], same, at)
   }
   if (!Number.isInteger(y) && Math.trunc(y) === x) return finding(k, 'cut-coin', [`${says} The part after the point is gone.`], k.c.lang === 'java' ? 'Two whole numbers divide to a whole number. One of them has to be a decimal first.' : '`/` keeps the part after the point. `//` and `int()` drop it.', at)
   if (Number.isInteger(y) && Math.trunc(x) === y && x !== y) return finding(k, 'cut-coin', [`${says} Only the whole part was needed.`], k.c.lang === 'java' ? 'Two whole numbers divide to a whole number. A decimal in the sum keeps the rest.' : '`//` drops the part after the point. `/` keeps it.', at)
+  // two boxes and three quarters are three boxes, and nobody rounded anything
+  if (Number.isInteger(y) && Math.ceil(x) === y && !/\bround\(|:\.0f/i.test(k.c.answer ?? '')) return finding(k, 'cut-coin', [`${says} What is left over counts as one more.`], k.c.lang === 'java' ? 'A division of whole numbers drops the rest. `%` says how much that is.' : ['`//` drops what is left over, and `%` says how much that is.', '`//` drops what is left over.', 'A piece of one still counts as a whole one.'], at)
   if (places(a) > places(b) && Math.abs(x - y) <= 0.5 * 10 ** -places(b) + 1e-9) return finding(k, 'cut-coin', [`${says} ${places(b) ? `That is ${plural(places(b), 'place')} after the point.` : 'That is the nearest whole number.'}`], k.c.lang === 'java' ? '`Math.round(x)` goes to the nearest whole number. `%.2f` in a format writes exactly two places.' : '`round(x)` goes to the nearest whole number, and `round(x, 2)` keeps two places. `:.2f` in an f-string writes exactly two.', at)
   if (x === -y) return finding(k, 'mirror-wing', [`${says} It is the same number on the other side of zero.`], '`3 - 10` and `10 - 3` differ only in their sign. The first number is the one you start from.', at)
   const glue = k.given.flatMap(p => k.given.map(q => [bare(p.text), bare(q.text)] as const)).find(([p, q]) => isNumber(p) && isNumber(q) && p + q === a && Number(p) + Number(q) === y)
@@ -342,7 +351,7 @@ const otherSign: Rule = k => {
   const fits = (key: 'got' | 'want') => OPS.filter(([, f]) => each.every(n => Math.abs(f(n.a, n.b) - n[key]) < 1e-9)), did = fits('got'), asked = fits('want')
   if (did.length !== 1 || asked.length !== 1 || did[0] === asked[0]) return undefined
   const [x, y] = k.given.map(g => g.text), op = did[0]![0]
-  return finding(k, 'crossed-sign', `${tick(`${x} ${op} ${y}`)} is ${tick(k.c.bad.gotText)}, and that is what came out. ${needs(k, tick(k.c.bad.wantText))}`, 'Work it out on paper, and see which mark you use there.')
+  return finding(k, 'crossed-sign', `${tick(`${x} ${op} ${y}`)} is ${tick(k.c.bad.gotText)}, and that is what came out. ${needs(k, tick(k.c.bad.wantText))}`, 'Work it out in your head, and see which mark you use there.')
 }
 
 // Rows of things ------------------------------------------------------------------
@@ -434,6 +443,8 @@ function alike(k: Look): { row: number; text: string | undefined; say: Ways } | 
 const begun: Rule = k => {
   const i = firstRow(k), g = (k.g[i] ?? '').trim(), w = (k.w[i] ?? '').trim(); if (!texts(k) || k.c.value || i < 0 || !g || !w) return undefined
   const front = w.startsWith(`${g} `), rest = front ? w.slice(g.length).trim() : w.endsWith(` ${g}`) ? w.slice(0, -g.length).trim() : ''; if (!rest) return undefined
+  // `print("YOURS")` where it should be `NOT YOURS`: that is another answer, and no word is missing
+  if (!front && /["']/.test(rowsOf(k.c.code)[(k.line(i) ?? 0) - 1] ?? '')) return undefined
   if ((k.g[i + 1] ?? '').trim() === rest && front) return finding(k, 'folded-line', [`${k.came(i)} ${printed(g)}, and ${printed(rest)} stands on a line of its own. The sign has both on one line.`], k.c.lang === 'java' ? '`println` ends its line. `print` stays on it.' : 'Every `print` makes a new line. A comma between two things in one `print` keeps them together.', { row: i })
   return finding(k, 'plain-moth', [`${k.came(i)} ${printed(g)}. That is right, and ${printed(rest)} is missing ${front ? 'behind' : 'in front of'} it.`], k.c.lang === 'java' ? '`+` puts a second thing on the same line.' : 'A comma in `print` puts a second thing on the same line, with a space between them.', { row: i, ...(k.c.lang === 'python' && { fix: 'print("cups", cups)' }) })
 }
@@ -445,13 +456,18 @@ const toolInQuotes: Rule = k => {
 /** `lamp and n <= 9`, where `lamp` is a number: half a question that is always a yes. */
 const halfQuestion: Rule = k => {
   const tree = k.c.lang === 'python' ? k.r?.room.trees.get('') : undefined; if (!tree) return undefined
-  let lone: { line: number; op: string; text: string } | undefined
+  let lone: { line: number; op: string; text: string; no?: boolean } | undefined
   walk(tree, { expr: x => {
     if (lone || x.k !== 'bool' || !x.xs.some(e => e.k === 'cmp') || !k.walk.ran.has(x.line)) return
     const e = x.xs.find(e => e.k === 'name' && k.given.some(g => g.name === e.id && isNumber(g.text)))
     if (e?.k === 'name') lone = { line: x.line, op: x.op, text: e.id }
+    // `call == "SOLD" or ""`: words alone count as a yes, and nothing between the quotes as a no
+    const word = x.xs.find(q => q.k === 'str')
+    if (!lone && word?.k === 'str') lone = { line: x.line, op: x.op, text: short(source(k.c.code, word), 14), no: !word.v }
   } })
-  return lone && finding(k, 'wrong-hinge', `Line ${lone.line} has \`${lone.text}\` on its own beside \`${lone.op}\`. That is half a question, and it counts as yes.`, `Write a whole question on each side of \`${lone.op}\`. Two numbers that belong together are added up first, with \`+\`.`, { line: lone.line })
+  if (!lone) return undefined
+  const word = /^\s*(if|elif|while)\b/.exec(rowsOf(k.c.code)[lone.line - 1] ?? '')?.[1]
+  return finding(k, 'wrong-hinge', `Line ${lone.line} has \`${lone.text}\` on its own beside \`${lone.op}\`. That is half a question, and it counts as ${lone.no ? 'no' : 'yes'}.`, [!/^["']/.test(lone.text) && `Write a whole question on each side of \`${lone.op}\`. Two numbers that belong together are added up first, with \`+\`.`, `Say the name again, so there is a whole question on each side of \`${lone.op}\`.`].filter(w => typeof w === 'string'), { line: lone.line, fix: word ? `${word} n > 2 and n < 9:` : 'print(n > 2 and n < 9)' })
 }
 /** The same because it was typed in, and no question stands on the way to it. */
 const frozen: Rule = k => {
@@ -488,8 +504,10 @@ const corner: Rule = k => {
   for (const [test, say, more] of EDGES) for (const [i, at] of k.given.entries()) {
     const odd = (n: CheckResult) => { const g = given(k.c, k.c.task.checks[n.index]!)[i]; return g !== undefined && test([g.text]) }
     if (!checks.every(n => odd(n) !== n.ok)) continue
-    const out = `${k.came()} ${k.c.value ? tick(short(k.c.bad.gotText)) : printed(k.g[0] ?? '')}. ${needs(k, k.c.value ? tick(short(k.c.bad.wantText)) : printed(k.w[0]!))}`
-    return finding(k, 'forgotten-corner', [`${say(at)} ${out} Every other night is right.`, `${say(at)} ${out}`, `${say(at)} Every other night is right.`], more)
+    // (the first line that came out wrong, and not the first line of all: that one may be right)
+    const row = k.c.value ? undefined : firstRow(k), out = `${k.came(row)} ${k.c.value ? tick(short(k.c.bad.gotText)) : printed(k.g[row!] ?? '')}. ${needs(k, k.c.value ? tick(short(k.c.bad.wantText)) : printed(k.w[row!] ?? ''))}`
+    if (row === -1) return finding(k, 'forgotten-corner', `${say(at)} Every other night is right.`, more) // (a line is missing, and none is wrong)
+    return finding(k, 'forgotten-corner', [`${say(at)} ${out} Every other night is right.`, `${say(at)} ${out}`, `${say(at)} Every other night is right.`], more, row === undefined ? undefined : { row })
   }
   // Two things alike: a tie.
   const tie = (n: CheckResult) => { const g = given(k.c, k.c.task.checks[n.index]!); return g.length > 1 && g.slice(0, 2).every(x => x.text === g[0]!.text) }
@@ -536,8 +554,10 @@ const ONLY_GIVES = /^(type|len|sum|max|min|int|str|float|bool|round|abs|sorted|l
  */
 export function idleLine(code: string, answer = ''): Finding | undefined {
   const rows = rowsOf(code), moves = (n: string): boolean => new RegExp(`(?:^|\\n)\\s*${n}\\s*(?:[-+*/%]|//)?=(?!=)`).test(`${answer}\n${code}`)
+  const note = /^\s*#/m.test(answer) && !code.includes('#') // a note for people is missing, and the house itself says so
   for (const [i, r] of rows.entries()) {
     const row = r.trim(), at = { line: i + 1 }
+    if (note && row && !/[=(]|^print\b/.test(row)) continue
     if (/^(["']{3})/.test(row)) return undefined // a long note, or a long text over several lines
     if (/^\(?\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*\)?\s*;?$/.test(row)) return { species: 'dropped-result', ...at, say: `Line ${i + 1} has no \`print\`, so I do not say it.`, more: 'Only `print` puts something on the sign.', fix: 'print("hi")' }
     if (/^print\s*;?$/.test(row)) return { species: 'silent-bell', ...at, say: `Line ${i + 1} says \`print\` and nothing behind it, so I do nothing.`, more: 'Even an empty line needs its `( )`.', fix: 'print()' }
@@ -545,7 +565,11 @@ export function idleLine(code: string, answer = ''): Finding | undefined {
     if (sign) return { species: 'silent-bell', ...at, say: `Line ${i + 1} has \`${sign}\` behind \`print\`. I need \`( )\` there.`, more: 'What goes on the sign stands between `(` and `)`.', fix: 'print("hi")' }
     const label = /^([A-Za-z_]\w*)\s*:\s*[^=\s][^=]*$/.exec(row)?.[1]
     if (label && !/^(?:else|try|finally|lambda|if|for|while|def|class|with|elif|except)$/.test(label)) return { species: 'crossed-sign', ...at, say: `Line ${i + 1} has \`:\` behind \`${label}\`, so nothing goes in there.`, more: 'A `=` puts what is on its right under the name on its left.', fix: label === 'pet' ? 'cat = "Milo"' : 'pet = "Milo"' }
+    const asks = /^([A-Za-z_]\w*)\s*==\s*[^=]+$/.exec(row)?.[1]
+    if (asks && moves(asks)) return { species: 'crossed-sign', ...at, say: `Line ${i + 1} asks with \`==\`, and nobody hears the answer. Nothing new goes into \`${asks}\`.`, more: 'To put something new in there, use one `=`.', fix: 'count = 5' }
     const sum = /^([A-Za-z_]\w*)\s*(?:[-+*/%]|\/\/)\s*[-+]?[\w.]+(?:\s*[-+*/%]\s*[\w.]+)*$/.exec(row)?.[1]
+    // the job shows exactly this, and nothing here shows anything
+    if (sum && !rows.some(q => /\bprint\b/.test(q)) && answer.split('\n').some(q => q.replace(/\s/g, '') === `print(${row.replace(/\s/g, '')})`)) return { species: 'dropped-result', ...at, say: `Line ${i + 1} works out ${tick(short(row))}, and then it is gone. No \`print\` takes it.`, more: 'Only `print` puts something on the sign.', fix: 'print(9 - 2)' }
     if (sum && moves(sum)) return { species: 'dropped-result', ...at, say: `Line ${i + 1} works out ${tick(short(row))}, and then it is gone. Nothing new goes into \`${sum}\`.`, more: `Begin the line with \`${sum} =\`. Then the new value goes in there.`, fix: sum === 'coins' ? 'cups = cups + 5' : 'coins = coins + 5' }
   }
   return undefined
@@ -561,6 +585,17 @@ export function forgotten(code: string, answer: string): Finding | undefined {
   return undefined
 }
 
+/** A function of the player's own that only works something out: it has a `return`, and it shows and changes nothing. */
+function onlyGives(code: string, name: string): boolean {
+  const all = rowsOf(code), at = all.findIndex(r => new RegExp(`^\\s*def\\s+${name}\\s*\\(`).test(r)); if (at < 0) return false
+  const edge = all[at]!.search(/\S/), end = all.findIndex((r, i) => i > at && !!r.trim() && r.search(/\S/) <= edge), inside = all.slice(at + 1, end < 0 ? undefined : end).map(noText)
+  return inside.some(r => /^\s*return\s+\S/.test(r)) && !inside.some(r => /\bprint\s*\(|\b(?:global|nonlocal|del)\b|\.\w+\s*\(|\w\.\w+\s*[-+*/]?=(?!=)|\]\s*[-+*/]?=(?!=)/.test(r))
+}
+/** A line with only a value on it, or with a call that only gives something back: told before anything else, whatever small change would light the night. */
+const lone: Rule = k => {
+  const found = dropped(k), row = found?.line ? noText(rowsOf(k.c.code)[found.line - 1] ?? '').trim() : ''
+  return found?.species === 'dropped-result' && (/^(?:-?\d+(?:\.\d+)?|[A-Za-z_]\w*|"")$/.test(row) || onlyGives(k.c.code, /^([A-Za-z_]\w*)\(.*\)$/.exec(row)?.[1] ?? '-')) ? found : undefined
+}
 /** A line that works something out or asks something, and then does nothing with it. */
 const dropped: Rule = k => {
   const idle = k.c.lang === 'python' && !k.c.value ? idleLine(k.c.code, k.c.answer) : undefined
@@ -570,13 +605,19 @@ const dropped: Rule = k => {
   if (tree) walk(tree, { stmt: (s, _b, i, around) => {
     if (lost || s.k !== 'expr' || !k.walk.ran.has(s.line)) return
     const { x } = s
-    if (x.k === 'str' ? around.at(-1)?.k !== 'def' && !(i === 0 && around.length) : x.k === 'call' ? ONLY_GIVES.test(called(x)) : ['num', 'name', 'bin', 'cmp', 'bool', 'sub', 'items', 'format', 'attr', 'un'].includes(x.k)) lost = s
+    if (x.k === 'str' ? around.at(-1)?.k !== 'def' && !(i === 0 && around.length) : x.k === 'call' ? ONLY_GIVES.test(called(x)) || onlyGives(k.c.code, called(x)) : ['num', 'name', 'bin', 'cmp', 'bool', 'sub', 'items', 'format', 'attr', 'un'].includes(x.k)) lost = s
   } })
   // An empty list that nothing goes into says more about the same mistake.
   if (!lost || loose(k)?.species === 'stale-loaf') return undefined
   const { x } = lost, home = calledIn(k.c), at = { line: lost.line }
   const told = tick(short(source(k.c.code, x), 26))
   if (x.k === 'cmp' && x.ops.length === 1 && x.ops[0] === '==' && x.l.k !== 'str' && x.l.k !== 'num') return finding(k, 'crossed-sign', `Line ${lost.line} asks with \`==\`, and nobody hears the answer.`, 'To save something under a name, use one `=`.', { ...at, fix: 'count = 5' })
+  // `float(left)` on a line of its own, and later somebody works with `left`: what comes out has to go somewhere
+  const [, tool, inside, before] = /^(?:(int|float|str|round|abs|sorted)\(\s*([A-Za-z_]\w*)\s*\)|([A-Za-z_]\w*)(?:\.(?:upper|lower|title|capitalize|strip|lstrip|rstrip|replace|split)\([^()]*\))+)$/.exec(source(k.c.code, x)) ?? [], name = inside ?? before, from = lost.line
+  if (name && k.c.lang === 'python' && rowsOf(k.c.code).some((r, i) => i >= from && new RegExp(`(?<![\\w.])${name}(?!\\w)`).test(noText(r)))) return finding(k, 'dropped-result', [`Line ${from} works out ${told}, and then it is gone. \`${name}\` stays as it was.`, `Line ${from} works something out, and then it is gone. \`${name}\` stays as it was.`], `Begin the line with \`${name} =\`. Then the new value goes in there.`, { ...at, fix: tool ? `cups = ${tool}(cups)` : 'word = word.upper()' })
+  // `fare(km)` alone in a loop, where a sum was meant to grow
+  const grows = x.k === 'call' ? /^\s+([A-Za-z_]\w*)\s*(?:\+=|=\s*\1\s*\+)/m.exec(k.c.answer ?? '')?.[1] : undefined
+  if (grows && new RegExp(`^\\s*${grows}\\s*=(?!=)`, 'm').test(k.c.code) && /^\s*(?:for|while)\b/m.test(k.c.code)) return finding(k, 'dropped-result', `Line ${lost.line} works out ${told}, and then it is gone. Nothing goes into \`${grows}\`.`, [`Begin the line with \`${grows} +=\`. Then it is added to what is in there.`, `Add it to \`${grows}\` in every round.`], { ...at, fix: grows === 'coins' ? 'cups += 5' : 'coins += 5' })
   const plain = x.k === 'name' || x.k === 'str' || x.k === 'num' || x.k === 'attr', word = home && k.c.value ? 'return' : 'print'
   return finding(k, 'dropped-result', [`Line ${lost.line} ${plain ? 'says' : 'works out'} ${told}, and then it is gone. No \`${word}\` takes it.`, `Line ${lost.line} works something out, and then it is gone. No \`${word}\` takes it.`],
     word === 'print' ? 'Only `print` puts something on the sign.' : '`return` hands the answer to whoever called.', at)
@@ -585,12 +626,25 @@ const dropped: Rule = k => {
 /** `total = total, ring`: a comma where a sign was meant, and out comes `(3, 4)`. */
 const sideways: Rule = k => {
   const line = k.c.lang === 'python' && /\(.*, /.test(k.got) && !/\(/.test(k.want) ? sideBySide(rowsOf(k.c.code)) : 0
-  return line && k.walk.ran.has(line) ? finding(k, 'crossed-sign', `On line ${line} a comma stands between two things, so I keep both, side by side.`, SIDE_BY_SIDE, { line, fix: 'total = total + 5' }) : undefined
+  const instead = line ? insteadOfComma(rowsOf(k.c.code)[line - 1]!, k.c.answer ?? '') : undefined
+  return instead && k.walk.ran.has(line) ? finding(k, 'crossed-sign', `On line ${line} a comma stands between two things, so I keep both, side by side.`, instead.more, { line, fix: instead.fix }) : undefined
 }
 
-const RULES: Rule[] = [dropped, sideways, blank, empty, otherKind, roundBrackets, capitals, spaces, lineBreaks, address, itself, sumInQuotes, label, toolInQuotes, order, words, halfQuestion, begun, frozen, opposite, corner, otherSign, bigDecimal, numbers, marks, inBrackets, loose, turned, thrown, byOne, lists, tooMany, tooFew, told, always, inPlace, dictionaries, piece, plain]
+const RULES: Rule[] = [printInside, dropped, plainly, sideways, andAdds, unrung, asksFirst, neverMoved, noBraces, noRoad, blank, empty, otherKind, roundBrackets, capitals, spaces, separate, lineBreaks, address, itself, sumInQuotes, within, label, toolInQuotes, order, words, halfQuestion, begun, nothingUsed, each, noQuestion, typedPlace, noWord, frozen, opposite, corner, otherSign, bigDecimal, numbers, marks, inBrackets, loose, turned, thrown, byOne, lists, tooMany, tooFew, told, always, inPlace, dictionaries, piece, plain]
+
+/** `and` never adds, whatever else would light tonight. And with half a question beside `and`, turning a mark round may light this one night, but that isn't what went wrong. */
+export function halfAsked(c: Case, r: Rehearsal): Finding | undefined {
+  const k = look(c, r)
+  // (`float(left)` on a line of its own does nothing, and then two texts are compared: that line is the reason, whichever way the mark stands)
+  return ask([andAdds, printInside, lone, plainly], k) ?? (r.slip && /^(?:flip|edge|logic|test)$/.test(r.slip.slip) ? dropped(k) ?? halfQuestion(k) : undefined)
+}
 
 export function shapeFinding(c: Case, r?: Rehearsal): Finding {
+  const k = look(c, r)
+  return ask(RULES, k) ?? plain(k)!
+}
+
+function look(c: Case, r?: Rehearsal): Look {
   const walk = follow(c), got = c.value ? bare(c.bad.gotText) : seenText(c.bad.gotText), want = c.value ? bare(c.bad.wantText) : seenText(c.bad.wantText), call = calledIn(c)
   // The call as it stands, unless the player's function is only a part of it.
   const alone = call && new RegExp(`^${call.name}\\(`).test(c.check.call ?? '') && split((c.check.call ?? '').slice(call.name.length + 1, -1)).length === call.args.length
@@ -610,6 +664,5 @@ export function shapeFinding(c: Case, r?: Rehearsal): Finding {
     came: (row = 0, col) => { const l = printedAt(walk, row, col ?? 0); return c.value ? `${asked} gave` : l ? `Line ${l} printed` : shown(row) ?? 'I printed' },
     line,
   }
-  for (const rule of RULES) { const found = rule(k); if (found) return found }
-  return plain(k)!
+  return k
 }

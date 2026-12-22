@@ -12,8 +12,12 @@ export const other = (c: Coat): Coat => (c === 'red' ? 'blue' : 'red')
 
 interface Part { coat: Coat | undefined; rows: Cell[][] }
 
-/** One under the other as long as the letters stay big, side by side when that would be too many lines. */
-const MOST_ROWS = 6, MOST_WIDE = 34, GAP = 2
+/** Up to so many rows it's one under the other, and everybody has rows of their own. With more of them it's whatever makes the bigger letters. */
+const FEW = 6, GAP = 2
+/** The narrowest wall there is, the one of a roof, in metres. On any other one the letters get bigger, so this one decides, and it decides the same on both screens. */
+const WALL = { wide: 4.2, high: 3.6 }
+/** how wide a letter gets there, and how narrow it may be */
+const letter = (rows: number, cols: number): number => Math.min(WALL.wide / Math.max(1, cols), (WALL.high / (rows + 1)) * 0.74), LEAST = 0.13
 
 const bare = (c: Cell): Cell => { const { coat: _, ...rest } = c; return rest }
 const words = (rows: Cell[][]): string => rows.map(r => r.map(c => c.text).join('').trimEnd()).join('\n')
@@ -33,10 +37,11 @@ const trim = (r: Cell[]): Cell[] => { let n = r.length; while (n && r[n - 1]!.te
 
 function hung(red: Cell[][], blue: Cell[][]): Shape {
   const wear = (r: Cell[], coat: Coat): Cell[] => (r.length ? r : [{ text: ' ' }]).map(c => ({ ...c, coat }))
-  if (red.length + blue.length <= MOST_ROWS) return { kind: 'text', rows: [...red.map(r => wear(r, 'red')), ...blue.map(r => wear(r, 'blue'))] }
-  const room = wide(red) + GAP
+  const room = wide(red) + GAP, rows = red.length + blue.length, under = letter(rows, Math.max(wide(red), wide(blue))), beside = letter(Math.max(red.length, blue.length), room + wide(blue))
+  // Side by side two secrets of a whole line each run into one another, and on a roof they had to be broken in the middle. So that's only for short words with many lines
+  if (rows <= FEW || (under >= beside && under >= LEAST)) return { kind: 'text', rows: [...red.map(r => wear(r, 'red')), ...blue.map(r => wear(r, 'blue'))] }
   // no room for both: the one in red stays up, on both screens
-  if (room + wide(blue) > MOST_WIDE) return { kind: 'text', rows: red }
+  if (beside < LEAST) return { kind: 'text', rows: red }
   return {
     kind: 'text',
     rows: Array.from({ length: Math.max(red.length, blue.length) }, (_, i) => {

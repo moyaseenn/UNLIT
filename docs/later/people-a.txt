@@ -1,0 +1,36 @@
+People A, what's left for the people in the street. Newest state: Tuesday, December 22, about noon.
+
+In this order:
+- The one picture Mo asked for: all the new characters together, next to the girl with the red hood.
+- How they react with something in their hands (a tray, two cans, a basket, a net), picture by picture. It's built and in the game, but I've only looked at people with empty hands.
+- Going from one way of standing to the next, picture by picture. The hands come out beside the body first, so they shouldn't go through a belly. Not looked at yet.
+- Tomasz lifts his cap: thumb under the edge, fingers in front of it. Changed after mo's verdict, not looked at from close by yet.
+- Coats and skirts over a raised knee when people run or sit down. Fine while they climb, not looked at in the street.
+- The lantern rule at the houses 3 to 10, watched while somebody plays: node tools/watch/houses.mjs <out> --at <house> --with tools/watch/lantern.js. The test knows every floor and both ways a house stands, in the game I've only looked at the Ferry Office and the Radio Tower.
+- Somebody starts to call, and you look in at another house first: their lamp should be put down, burn down there, and be taken up again when you come back. Built, never filmed.
+- When the other girl walks past right behind her, the lantern and the stick are over part of that face until the next look around, 0.6 seconds at most. If that bothers anybody: ask where the friend is going (friend.ts, place) and not where they are.
+- Two players and the ride up: it should come only once. Seen, never counted.
+- The other four islands: walk down every street once and look at everybody the way mo does. So far only Saltwick had that.
+- Owners on the upper floors of those islands: the way up works everywhere (way and goUp), but I've only watched it at the first ten houses.
+- Who limps, and tools of their trade in their hands.
+- Something small that changes for each of them when their light is on.
+- The old paper birds on some shoulders are still flat.
+
+Small things that aren't mine:
+- When somebody bends down to put their lamp on the ground and starts to talk in that moment, the paper of the bubble opens over their forehead for two or three pictures (talk.ts).
+
+Films and tests for this, outside of git, in ~/Developer/unlit-try/shots/people-a:
+- allups.mjs: every owner of the ten goes up to every floor in one page. Two minutes. It says who doesn't arrive and who jumps.
+- ups.mjs: one way up as a sheet of pictures, from close by or with the game's own camera (house:floor:g).
+- two.mjs: two real players at the Radio Tower.
+- pairs.mjs: both girls and the owner on every floor, talking, writing, answering, watching, cheering, nine pictures each (FLOORS=0,3). The friend is put there by hand, so it needs only one page.
+- ends.mjs: the end of a program picture by picture, with where both lamps are and how bright his is (house:floor, 3 is the roof).
+- hair.mjs: the heads of everybody in the street who isn't an owner, as one sheet.
+- In the repo: tools/watch/lantern.js. It measures in every picture whether any lantern lies on a face or on the answer: node tools/watch/houses.mjs <out> --at 65-names --with tools/watch/lantern.js
+- doors.mjs: everybody up close with her lantern on their left and on their right, the ten owners dark and lit, the people in the street (STREET=a house) and the old man at the lift (LIFT=1).
+- shade.mjs: where the light and the black of an owner come from, in numbers, and four pictures of it (paint, light, only the black).
+- In the repo: docs/later/tools/people-a/draw. Draws anybody of the town without a browser, with the game's own body, clothes and lamps, in half a minute. draw.mjs says how. shader.mjs with check.c compiles the paint of the bodies without a browser, and quick.mjs runs a simple test file without waiting in the line.
+
+What makes somebody black (it took me an hour, so nobody has to look for it again): it isn't the shadow of an arm, bodies don't throw any on themselves. It's the drawn black in render/paint/body.ts (blackAt), which goes where the skin turns away from the lamp. On a flat front, a bib or an apron, all of it turns away at once, so half a person went black as soon as a lamp stood low beside or behind them. The town has a floor now (BodyLook.floor), the two girls and the animals still have the drawn black.
+
+Where a lantern hangs (src/game/lantern.ts): on each laptop, for both girls, it asks how much of a face it would cover from where the camera will stand, and takes the best of four ways: in front of her, over her shoulder, lifted, or straight up over all the heads. Never two changes within 0.6 seconds. The owners' lamps are in guide.ts (Holds, old, burnDown): they get put down and burn down there, and none of them is gone while somebody sees it.

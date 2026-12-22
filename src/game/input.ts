@@ -25,6 +25,8 @@ export class Input {
   onKey: (code: string) => void = () => undefined
   /** anything at all was pressed, for sound and full screen, which browsers only allow then */
   onTouch: (how: 'key' | 'mouse') => void = () => undefined
+  /** false until the street stands: before that there's nobody to steer and no door to open, and every key is harmless */
+  awake = true
   /** has anybody really steered yet? */
   moved = false
 
@@ -39,7 +41,7 @@ export class Input {
 
   constructor(view: HTMLElement) {
     addEventListener('keydown', e => {
-      this.onTouch('key')
+      this.onTouch('key'); if (!this.awake) return
       if (e.metaKey || e.ctrlKey || e.altKey) return
       const wants = MAP[e.code]
       // An arrow that's pressed while a program is still closing counts too: she runs in the moment she's free.
@@ -54,7 +56,7 @@ export class Input {
     addEventListener('blur', () => { this.down.clear(); this.fresh.clear(); this.mouse = null })
     view.addEventListener('pointerdown', e => {
       this.onTouch('mouse')
-      if (!this.free || e.button) return
+      if (!this.awake || !this.free || e.button) return
       view.setPointerCapture(e.pointerId); this.mouse = { x: e.clientX, y: e.clientY }; this.moved = true
     })
     view.addEventListener('pointermove', e => { if (this.mouse) this.mouse = { x: e.clientX, y: e.clientY } })

@@ -6,19 +6,21 @@
  * tried on many nights at once. The first one that breaks shows its night, and
  * that night stays there until you have it. Help only comes when it's asked for.
  */
-import { slicesOf, wishesAt, type BuildPlan, type Night, type Slice, type Wish } from '../content/build'
+import { slicesOf, wishesAt, type Broken, type BuildPlan, type Night, type Slice, type Wish } from '../content/build'
 import { hangUp } from '../content/python'
 import { places } from '../content/town/all'
-import { explain } from '../engine/explain'
-import type { DemoReport, Json, RunReport, Val } from '../engine/types'
+import { explain, idle, type Explanation } from '../engine/explain'
+import type { DemoReport, Json, RunError, Val } from '../engine/types'
 import { alike, plain } from './alike'
-import { Desk, runKey } from './desk'
+import { closed, Desk, runKey, tripOf } from './desk'
 import { typeIn } from './openers/ask'
 import { Left } from './pick'
 import { linesOf, meet, Scene, Stopped, turnsOf, type Host } from './scene'
 import { toMoments } from './script'
 import type { Spec } from './spec'
 import type { Prompt, Stage } from './stage'
+import { misplaced, together } from './turn'
+import { Roads, unwalked } from './untaken'
 
 const specFor = (b: BuildPlan): Spec => ({
   id: b.id,
@@ -63,8 +65,13 @@ export class Site extends Desk {
   private wish = 0
   private hints = 0
   private history: string[] = []
+  /** the lines nobody came to on the night that broke it: they're dark until somebody writes again */
+  private roads: Roads
   /** the night the last run was about, when that wasn't tonight */
   private shown: Night | null = null
+  /** the line Glim talked about last, as it was then */
+  private fault: { line: number; text: string } | null = null
+  private eased = 0
 
   constructor(
     stage: Stage,
@@ -73,6 +80,7 @@ export class Site extends Desk {
   ) {
     super()
     this.s = new Scene(stage, host, specFor(b))
+    this.roads = new Roads(stage.editor)
     this.now = Object.fromEntries(Object.entries(b.given).map(([n, g]) => [n, g.tonight]))
     const at = host.draft(`${b.id}/at`) ?? '0'
     this.over = at === 'all'
@@ -86,8 +94,10 @@ export class Site extends Desk {
       stage.fit()
       stage.editor.see()
       this.s.settle(!this.busy)
+      if (!this.busy && stage.glim.up) void this.s.stoop().then(() => this.s.glimAgain(), () => {}) // it goes on talking from the lower beam
     }
     addEventListener('keydown', key, true)
+    stage.editor.view.contentDOM.addEventListener('focus', this.clicked)
     addEventListener('resize', refit)
     stage.wire.el.addEventListener('pointerdown', this.press)
     try {
@@ -113,7 +123,9 @@ export class Site extends Desk {
       if (e instanceof Left) return 'left'
       throw e
     } finally {
+      this.roads.stop()
       removeEventListener('keydown', key, true)
+      stage.editor.view.contentDOM.removeEventListener('focus', this.clicked)
       removeEventListener('resize', refit)
       stage.wire.el.removeEventListener('pointerdown', this.press)
       stage.listening = false
@@ -149,7 +161,8 @@ export class Site extends Desk {
       stage.owner.hide()
     }
     // The sign isn't down yet, so now is the time to build it as big as this piece needs it: short programs are written large
-    { const all = [...piece.answers, stage.editor.code].map(a => a.split('\n')); stage.expect({ lines: Math.max(8, ...all.map(a => a.length + 2)), cols: Math.max(30, ...all.flat().map(a => a.length + 2)), lamps: true }) }
+    { const all = [...piece.answers, stage.editor.code].map(a => a.split('\n')); stage.expect({ lines: Math.max(8, ...all.map(a => a.length + 2)), cols: Math.max(30, ...all.flat().map(a => a.length + 2)), lamps: 1 }) }
+    this.wish = Math.max(0, list.findIndex(w => w.fresh)) // the brass hand points at what's new, also while he asks
     this.hang({})
     stage.nights.set(list.length, list.length, list.map(w => w.wish.name))
     list.forEach((w, i) => stage.nights.put(i, w.fresh && !this.over ? 'open' : 'pass'))
@@ -278,8 +291,8 @@ export class Site extends Desk {
   protected writing(): Prompt[] {
     return [
       { key: runKey(), label: 'Run it', run: () => this.go?.() },
-      ...this.whys(),
-      { key: '', label: 'Give me a hint', run: () => this.help() },
+      ...this.whys('Esc+W'), // (without a mouse: Esc lets go of the page, and then it's one letter)
+      { key: 'Esc+H', label: 'Give me a hint', run: () => this.help() },
       { key: 'Esc', label: 'Stop writing', run: () => this.handsOff() },
     ]
   }
@@ -303,6 +316,14 @@ export class Site extends Desk {
     this.pick(0)
   }
 
+  /** Going through it by hand, what has been said up to this line is what they want to see. Glim has had its turn, and "Say it again" brings it back. */
+  protected override step(d: number): void {
+    if (!this.moments.length || this.busy) return
+    this.s.stage.glim.hide()
+    this.s.stage.owner.hide()
+    super.step(d)
+  }
+
   protected override own(e: KeyboardEvent): boolean {
     const name = Object.keys(this.b.given)[this.picked]
     if (e.key === 'ArrowUp') this.turn(name, 1)
@@ -319,7 +340,7 @@ export class Site extends Desk {
     host.sound('paper')
     const ladder: { note: string; code?: string }[] = [
       { note: help[0] },
-      mine ? { code: mine.split('\n').slice(0, 9).join('\n'), note: `You wrote this at ${houseOf(from.step)}. In it is ${from.idea}.` } : { note: `Think of ${houseOf(from.step)}: ${from.idea}.` },
+      mine && from.has.test(mine) && mine.split('\n').length < 10 ? { code: mine, note: `You wrote this at ${houseOf(from.step)}. ${from.idea}` } : { code: from.code, note: `This hangs at ${houseOf(from.step)}. ${from.idea}` },
       { note: help[1], code: bit }, { note: help[2] }, { note: this.b.sister.says, code: this.b.sister.code },
     ]
     stage.scrap(ladder[this.hints % ladder.length]!)
@@ -330,8 +351,16 @@ export class Site extends Desk {
     const { host, stage } = this.s
     host.keep(this.b.id, code)
     this.clean()
+    this.roads.to([])
     stage.pin() // a note stays while somebody writes with it, and makes room for every new line
     if (this.blank && code.trim()) { this.blank = false; stage.glim.hide() } else if (stage.glim.up) this.s.glimAgain()
+    // What Glim said about a line stays up while you act on it. As soon as that line stands nowhere any more, and the one in its place is finished, it's no longer true: then it goes.
+    clearTimeout(this.eased)
+    const { fault } = this
+    if (fault && stage.glim.up && !code.split('\n').includes(fault.text) && closed(stage.editor.lineText(fault.line))) this.eased = window.setTimeout(() => {
+      if (this.s.signal.aborted || this.busy || this.fault !== fault || stage.editor.code !== code) return
+      this.fault = null; stage.glim.hide(); stage.flame.mood = 'calm'; this.prompts()
+    }, 900)
     if (!this.moments.length && !this.said) return
     this.moments = []
     this.said = null
@@ -342,7 +371,7 @@ export class Site extends Desk {
   // ---- running ----
 
   /** This night with whatever somebody says on it, when it's a program that listens. */
-  private meet(night: Night): Promise<Night> { return meet(this.b.talks, night, n => this.s.run(n, this.now)) }
+  private meet(night: Night): Promise<Night> { return meet(this.b.talks, night, n => this.s.run(n, this.now), this.n) }
 
   private async judge(): Promise<boolean> {
     const { s } = this
@@ -354,6 +383,7 @@ export class Site extends Desk {
       return false
     }
     this.busy = true
+    this.fault = null
     this.fast = false // whoever hurried the talking before hasn't seen the run yet
     stage.flame.speed = 1
     this.hands = false
@@ -366,6 +396,7 @@ export class Site extends Desk {
     stage.owner.hide()
     stage.scrap(null)
     this.clean()
+    this.roads.to([])
     host.said?.([])
     this.pick(0)
     try {
@@ -373,7 +404,7 @@ export class Site extends Desk {
       const again = await this.meet(this.shown ?? {}), first = await s.run(again, this.now)
       // the order only makes room when the values need it. As long as they fit beside it, nothing moves
       if (!this.roomy(first)) stage.slipAway(true)
-      if (!(await this.watch(again, first, this.tries === 1 ? 6000 : 3000))) return false
+      if (!(await this.watch(again, first, this.tries === 1 ? 5000 : 2000, this.tries === 1 ? 1 : 0.62))) return false
       const list = this.list
       for (const [i, w] of list.entries()) {
         const bad = await s.holds(w.wish.test, this.now, this.n)
@@ -389,22 +420,29 @@ export class Site extends Desk {
         stage.nights.now(i)
         stage.order(w.wish.job)
         if (bad instanceof Stopped) {
-          await this.watch(bad.night, bad.ran, 3400)
+          // nobody had anything left to say, and it asked once more: then it went round too often, and one line in the wrong place can be why
+          const cause = bad.ran.error?.kind === 'EOFError' ? this.cause(w.wish, { night: bad.night, says: '' }, bad.ran) : undefined
+          await this.watch(bad.night, bad.ran, 2600, 0.75, cause)
           return false
         }
-        if (bad.night.values && !this.same(bad.night, again)) await this.watch(bad.night, await s.run(bad.night, this.now), 3400)
-        host.sound('moth')
-        stage.flame.mood = 'wide'
-        await s.stoop()
-        s.glim(bad.says)
+        const ran = await s.run(bad.night, this.now), cause = this.cause(w.wish, bad, ran) // (looked for while the night plays, so nobody waits for it)
+        if (bad.night.values && !this.same(bad.night, again)) await this.watch(bad.night, ran, 2600, 0.75)
+        this.said = await s.until(cause)
+        if (this.said.line) { this.roads.to(unwalked(stage.editor.code, ran.trace)); await this.sit(this.said) }
+        else {
+          host.sound('moth')
+          stage.flame.mood = 'wide'
+          await s.stoop()
+          this.tell(this.said.say, this.said.more)
+        }
         return false
       }
       // what it does on other evenings, one after the other
       for (const values of this.piece.show ?? []) {
         const ran = await s.run(await this.meet({ values }), this.now)
         this.hang({ values })
-        await s.until(host.perform?.(turnsOf(ran), this.fast) ?? Promise.resolve())
-        await s.rest(this.fast ? 60 : 700)
+        await s.until(host.perform?.(turnsOf(ran), this.fast, 0.6) ?? Promise.resolve())
+        await s.rest(this.fast ? 60 : 450)
       }
       this.shown = null
       host.said?.([]) // the last evening is over, its words go with it
@@ -421,6 +459,22 @@ export class Site extends Desk {
     }
   }
 
+  protected override async sit(said: Explanation, error?: RunError): Promise<void> {
+    this.fault = said.line && !said.file ? { line: said.line, text: this.s.stage.editor.lineText(said.line) } : null
+    await super.sit(said, error)
+  }
+
+  /** What is wrong on that night, and which line of theirs it was, when that can be proved: one that does nothing at all, or one that stood in the wrong place and never got its turn. */
+  private async cause(wish: Wish, bad: Broken, ran: DemoReport): Promise<Explanation> {
+    const { s, n } = this, { code } = s.stage.editor, from = performance.now()
+    const lazy = idle({ code, lang: 'python', answer: this.piece.answers[0]! })
+    if (lazy) return { ...lazy, say: together(bad.says, lazy.say) }
+    const turns = new Map<number, number>()
+    for (const e of ran.trace) if (e.k === 'line') turns.set(e.l, (turns.get(e.l) ?? 0) + 1)
+    const it = await misplaced({ code, test: wish.test, at: n, bad, turns, run: other => s.nights(other, this.now), late: () => performance.now() - from > 5000, kept: this.list.map(w => w.wish).slice(0, this.list.findIndex(w => w.wish === wish)).map(w => w.test) })
+    return it ? { species: it.species, line: it.line, say: together(bad.says, it.say), story: it.why, more: it.help } : { species: 'quiet', say: bad.says, ...(bad.why && { more: bad.why }) }
+  }
+
   /** Is there room for everything this run gives a name to, beside the order? A function of their own hangs its values on a line of its own, that needs all of it. */
   private roomy(ran: DemoReport): boolean {
     const names = new Map<string, Val>()
@@ -433,8 +487,8 @@ export class Site extends Desk {
     return all(a) === all(b)
   }
 
-  /** Play one night on the code and in the town. False when it stops with an error, and then the moth is already sitting there. */
-  private async watch(night: Night, ran: DemoReport, budget: number): Promise<boolean> {
+  /** Play one night on the code and in the town, at this pace: whoever has seen an evening a few times wants to know how it ends. False when it stops with an error, and then the moth is already sitting there. */
+  private async watch(night: Night, ran: DemoReport, budget: number, pace = 1, cause?: Promise<Explanation>): Promise<boolean> {
     const { s } = this
     const { stage, host, perf } = s
     const code = stage.editor.code
@@ -444,15 +498,18 @@ export class Site extends Desk {
     this.at = this.moments.length - 1
     this.said = null
     const never = !ran.trace.some(e => e.k === 'line')
-    perf.load(this.moments, new Set(stage.wire.names))
+    // why it stops is known before it's read, so Glim trips at the very word
+    const told = ran.error && explain({ task: s.spec.task, code, report: { ok: false, checks: never ? [] : [{ index: 0, ok: false, gotText: ran.out, wantText: '', error: ran.error }], error: never ? ran.error : undefined, trace: ran.trace, traceIndex: 0, work: 0, ms: 0 }, lang: 'python', history: this.history, answer: this.piece.answers[0], given: Object.keys({ ...this.now, ...night.values }) })
+    perf.load(this.moments, new Set(stage.wire.names), tripOf(told ?? null))
     if (!never) {
-      await s.until(host.begin?.(this.fast, linesOf(ran.out)) ?? Promise.resolve())
+      await s.until(host.begin?.(this.fast, linesOf(ran.out), pace) ?? Promise.resolve())
       await s.until(perf.play({ fast: this.fast, first: 420, budget }))
       await s.until(host.over?.() ?? Promise.resolve())
     }
-    if (!ran.error) return true
-    const report: RunReport = { ok: false, checks: never ? [] : [{ index: 0, ok: false, gotText: ran.out, wantText: '', error: ran.error }], error: never ? ran.error : undefined, trace: ran.trace, traceIndex: 0, work: 0, ms: 0 }
-    this.said = explain({ task: s.spec.task, code, report, lang: 'python', history: this.history })
+    if (!told) return true
+    this.said = told
+    const it = cause && (await s.until(cause))
+    if (it?.line) { this.said = { ...it, say: together(this.said.say, it.say) }; this.roads.to(unwalked(code, ran.trace)) }
     this.history.push(code)
     host.sound('fail')
     await this.sit(this.said, ran.error)

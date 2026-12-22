@@ -25,7 +25,13 @@ export interface Ledge {
   bounce?: number
   /** how far down it goes from its top, in metres (.36 if nobody says): whoever comes past there steps out in front of it */
   thick?: number
+  /** how deep in the picture its top lies, in metres from the middle of the street (world/footing.ts). The way up along the houses if nobody says */
+  r?: number
+  /** and how much deeper the second player stands there. World/footing.ts BESIDE if nobody says */
+  beside?: number
 }
+/** How deep in the picture somebody walks who stands on it: out in the street, or close to the houses. */
+export const depthOf = (l: Ledge): number => (l.stone ? 0.9 : l.r ?? 1.6)
 
 export interface Rope {
   id: string
@@ -106,7 +112,7 @@ const LEAST = 0.08
 /** nobody falls faster than this, or there's no time to see where they'll land */
 const TERMINAL = 16.5
 const RUN_UP = 62
-const RUN_DOWN = 74
+export const RUN_DOWN = 74
 const AIR = 40
 /** the first push off the street: she's this fast in the very first picture after the key, not a few pictures later */
 const KICK = 2.2
@@ -117,10 +123,13 @@ const EARLY = 0.13
 /** toes this far below an edge still make it */
 const MANTLE = 0.62
 const HALF = 0.32
+/** She stands with her middle this far beyond an edge at most: then one boot is still on it. From further out (up to HALF) it catches her and she's pulled on to it, so nobody ever rests in the air */
+export const TOES = 0.12
+const outside = (l: Ledge, x: number): number => (x > l.x1 + TOES ? x - l.x1 - TOES : x < l.x0 - TOES ? x - l.x0 + TOES : 0)
 /** So often a second she's worked out, whatever the screen does. What we see is one of these behind, 4 thousandths of a second. */
 const STEP = 1 / 240
 /** the highest thing you walk up without noticing */
-const KERB = 0.32
+export const KERB = 0.32
 
 export const topAt = (l: Ledge, x: number): number => {
   if (l.y1 === undefined || l.y1 === l.y) return l.y
@@ -319,10 +328,14 @@ export class Body {
       return
     }
     this.x += this.vx * dt
-    if (this.x < on.x0 - HALF || this.x > on.x1 + HALF) {
-      // Straight on to whatever meets it at the same height: stairs into street, letter into letter.
-      const next = ground.ledges(this.x, 1).find(l => l !== on && (l.lit || l.stone) && this.x >= l.x0 - HALF && this.x <= l.x1 + HALF && Math.abs(topAt(l, this.x) - topAt(on, this.x)) < 0.36)
-      if (!next) {
+    const out = outside(on, this.x), side = Math.sign(out)
+    if (out) {
+      // Straight on to whatever meets it at the same height: stairs into street, letter into letter, also over a gap she can step across.
+      const x = this.x + side * (HALF - TOES), next = this.wish === side || this.vx * side > 0.5 ? ground.ledges(this.x, 1).find(l => l !== on && (l.lit || l.stone) && x >= l.x0 - HALF && x <= l.x1 + HALF && Math.abs(topAt(l, this.x) - topAt(on, this.x)) < 0.36) : undefined
+      if (next) this.on = next
+      else if (this.wish !== side) { this.ease(-out, 0, this.vx, 0, 30); this.x -= out; this.vx = 0 } // nobody pushes her over it: she stops with her toes at the edge, and in the gap between two letters she steps back on to this one
+      else if (Math.abs(out) > HALF - TOES) {
+        this.x -= this.vx * dt // (she goes on in the air from here, in this same moment)
         this.on = null
         this.vy = 0
         this.coyote = COYOTE
@@ -330,7 +343,6 @@ export class Body {
         this.passed.clear()
         return
       }
-      this.on = next
     }
     // Up a kerb, a sill, the floor of a lift: anything this low is simply stepped on to.
     const floor = topAt(this.on!, this.x)
@@ -363,7 +375,7 @@ export class Body {
     if (this.skip && this.y < topAt(this.skip, this.x) - (MANTLE + 0.05)) this.skip = null // out of reach of her hands, or they'd catch the edge she just let go
 
     let best: Ledge | null = null
-    let bestTop = -Infinity
+    let bestTop = -Infinity, beside = 0
     for (const l of near) {
       if (this.skips(l, this.x) || this.x < l.x0 - HALF || this.x > l.x1 + HALF) continue
       const top = topAt(l, this.x)
@@ -377,9 +389,11 @@ export class Body {
       const landed = this.vy <= 0 && from >= top - 0.02 && this.y <= top
       // Toes just under the edge, still travelling: haul yourself up.
       const nearly = this.vy <= 1.5 && this.y < top && this.y >= top - MANTLE && from <= top && (l.stone ? this.vy <= 0 : true)
-      if ((landed || nearly) && top > bestTop) {
+      const out = outside(l, this.x)
+      if ((landed || nearly) && (top > bestTop + 1e-6 || (top > bestTop - 1e-6 && Math.abs(out) < Math.abs(beside)))) {
         best = l
         bestTop = top
+        beside = out
       }
     }
     if (best) {
@@ -387,6 +401,7 @@ export class Body {
       const hauled = this.y < bestTop - 0.12 && from < bestTop - 0.05
       if (from < bestTop - 0.02) this.ease(0, bestTop - this.y, 0, this.vy, 40) // from below: the hands pull her up
       this.y = bestTop
+      if (beside && this.wish !== Math.sign(beside) && !best.bounce) { this.ease(-beside, 0, 0, 0, 40); this.x -= beside } // caught by its edge: on to it
       this.airTime = 0
       this.skip = null
       this.passed.clear()

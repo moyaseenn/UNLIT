@@ -1,12 +1,14 @@
 /** The small games that come before writing. Each one meets the new idea with the hands. */
 import type { Opener } from '../../content/town'
 import type { Lang } from '../../engine/types'
+import { across } from '../across'
 import { fill, dialsOf } from '../dials'
 import { givenNames, tonight } from '../given'
 import type { Scene } from '../scene'
 import { inLetters, ROW, shapeOf } from '../../world/shape'
 import { SIDE } from '../editor'
 import type { Need } from '../plan'
+import { SHAPE } from '../../world/harborwood'
 import { openFrame, type Spec } from '../spec'
 import { argue, wall } from './argue'
 import { carry } from './carry'
@@ -35,9 +37,11 @@ export function needOf(s: Spec): Need {
   return {
     lines: Math.max(1, ...rows.map(r => r.length), gaps.length), cols: Math.max(18, ...rows.flat().map(l => l.length), ...gaps),
     says: { wide: Math.max(s.any ? 9 : 4, ...all.map(q => q.wide)), high: Math.max(ROW, ...all.map(q => q.high)) },
-    lamps: s.lang === 'git' || s.task.checks.some(c => !!c.call || givenNames(c, s.lang).size > 0) || [...first, s.starter, s.answers[0] ?? ''].some(c => TIES.test(c)),
+    lamps: s.lang === 'git' ? 1 : across(s, first) || +[...first, s.starter, s.answers[0] ?? ''].some(c => TIES.test(c)),
     order: s.job.length,
     ...(s.like && { like: { wide: Math.max(...s.task.checks.flatMap(c => tonight(s.like!, givenNames(c, s.lang)).split('\n').map(l => l.length))), high: s.like.split('\n').length } }),
+    free: s.step !== 'floor0' && !s.picture && !s.openPicture,
+    ...(s.ride?.cut && { view: SHAPE }),
     nights: s.task.checks.length < 2 ? 0 : Math.max(7, ...(s.lang === 'git' ? s.task.checks.map(c => c.label?.length ?? 0) : (s.queue?.who ?? []).map(n => n.length))),
   }
 }
@@ -50,7 +54,7 @@ function said(code: string): { wide: number; high: number } {
   return { wide: Math.max(1, ...prints), high: Math.max(1, prints.length) * ROW }
 }
 
-/** False when it went badly enough that a hint should come without being asked for. */
+/** False when somebody guessed wrong. No note comes for that: N. only helps when somebody asks, and nobody has tried anything yet. */
 export async function play(s: Scene, o: Opener): Promise<boolean> {
   switch (o.kind) {
     case 'carry':

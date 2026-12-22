@@ -24,6 +24,8 @@ const LOW = 0.6
 const EDGE = 8.5, SINK = 1.9
 
 const between = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v)
+/** v, but never further from 0 than most. It gets there softly, from FREE of the way on, so whatever is held back like this never lets go with a jerk */
+const FREE = 0.7, within = (v: number, most: number): number => { const a = Math.abs(v), k = most * FREE, w = most - k; return a <= k ? v : Math.sign(v) * (k + w * (1 - Math.exp((k - a) / w))) }
 
 /** Two springs in a row, worked out exactly for every step. It gets to its goal and never past it, and starts and stops without a kink. */
 export class Soft {
@@ -77,6 +79,16 @@ export class Follow {
     this.who = this.also; this.close = this.closer; this.stood = 1; this.air = 0
     this.note(b.x, this.floor); Object.assign(this.was, this.is)
   }
+  /** where it is right now */
+  get spot(): Readonly<Spot> { return this.is }
+  /** Where it will come to rest when she goes on like this for half a second and then stands still: for whatever is hung up now and should be in the picture then as well. */
+  later(b: Body, ground: Ground, seconds = 1.6): Spot {
+    const f = Object.assign(Object.create(Follow.prototype) as Follow, this), copy = (q: Soft): Soft => Object.assign(new Soft(), q), dt = 1 / 30
+    f.along = copy(this.along); f.lead = copy(this.lead); f.up = copy(this.up); f.down = copy(this.down); f.back = copy(this.back); f.near = copy(this.near); f.was = { ...this.was }; f.is = { ...this.is }
+    const her = Object.assign(Object.create(Object.getPrototypeOf(b) as object) as Body, b, { vy: 0 }), stands = b.on ?? b.rope ?? b.line
+    for (let t = 0; t < seconds; t += dt) { her.vx = t < 0.5 ? b.vx * (1 - t) : 0; her.x += her.vx * dt; if (!stands) break; f.tick(dt, her, ground) }
+    return f.is
+  }
   /** how high the camera goes for a floor this high */
   private high(h: number): number { return Math.max(0, h - LOW) * 0.96 }
 
@@ -98,7 +110,7 @@ export class Follow {
     this.up.to(this.high(this.soon(b, ground, base)), UP, dt)
 
     this.down.to(two ? two.up : 0, WIDE, dt)
-    this.back.to(two ? two.back : 0, WIDE, dt)
+    this.back.to(two ? two.back : 0, two ? WIDE : LEAD, dt) // as quick as it comes back to her side, so she stays where she is in the picture
     this.note(b.x, b.y - base)
   }
 
@@ -116,7 +128,7 @@ export class Follow {
     const n = this.is, small = 1 - 0.34 * this.near.x // so much closer, so much less is in the picture
     n.back = this.back.x; n.near = this.near.x
     const edge = EDGE * small * (1 + n.back / this.dist) // and so much further back, so much more
-    n.s = between(this.along.x, x - edge, x + edge)
+    n.s = x + within(this.along.x - x, edge)
     n.lift = Math.min(this.up.x + this.down.x, this.high(h) + SINK * small + n.back * 0.3)
   }
 

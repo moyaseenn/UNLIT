@@ -4,8 +4,9 @@ import type { Move } from './front'
 import { frontOf } from './fronts'
 import { drawGate } from './gate'
 import { Kit, Notes } from './kit'
+import { footing } from './footing'
 import { FACADE, useStrip, type Strip } from './strip'
-import { behind, edge, flight, footings, gap, near, pave, rest, type Dress, type Edge, type Gap, type Near, type Rest } from './street'
+import { FILLED, SEA, behind, edge, flight, footings, gap, near, pave, rest, type Dress, type Edge, type Gap, type Near, type Rest } from './street'
 import type { Colours, Holds, Pose } from './people'
 import { Pen, Sink, type V3 } from './pen'
 import { sites } from './sites'
@@ -34,8 +35,9 @@ export interface SetPiece {
   draw(k: Kit): void
   ledges?: { x0: number; x1: number; y: number; y1?: number; bounce?: number }[]
   lines?: { from: [number, number]; to: [number, number] }[]
-  /** x of something too high to jump, solid like everything else only while it is lit */
+  /** x of something too high to jump, solid like everything else only while it is lit. shut: a gate says for itself whether it's in the way */
   wall?: number
+  shut?(): boolean
   people?: Extra[]
   gulls?: V3[]
   moves?: Move[]
@@ -79,9 +81,10 @@ export function* building(island: Island, i: number, painted = false): Generator
   else if (q.kind === 'gate') drawGate(k, d)
   else island.extra?.(k, i, q.kind)
   yield; p.flag = 0; p.shared = 0; p.sway = 0; p.both = false
-  if (n) gap(k, l, n, q.fill, d, [q.kind === 'rest', island.lots[i + 1]!.kind === 'rest'])
-  yield; if (q.kind !== 'rest') behind(k, l.s0, n ? n.s0 : l.s1, d, l.y)
-  yield; near(k, l, q.near, d, n, q.kind === 'house' && island.lots[i + 1]?.kind === 'house')
-  if (q.kind !== 'gate' && q.kind !== 'set' && q.kind !== 'site') { p.at(l.s, FACADE, l.y); k.streetLamp(-5.15, 0, 0.62, { h: 2.9, side: -1, r: 5 }) } // at the left end, because on the right the sign with the code comes down, and behind the lane we walk on, so nothing ever stands between us and her
+  const open = painted ? SEA[q.id] : undefined; if (n && q.id !== (painted ? '65-conditions' : '')) gap(k, l, n, q.fill, d, [q.kind === 'rest', island.lots[i + 1]!.kind === 'rest']) // (in the gap of The Drawbridge stands its bridge)
+  yield; if (q.kind !== 'rest') behind(k, l.s0, (n ? n.s0 : l.s1) - (painted && island.lots[i + 1]?.rest === 'boats' ? 4.6 : 0), d, l.y, open && [l.s + open[0], l.s + open[1]]) // behind the paper boat is the sea and nothing else
+  yield; near(k, l, q.near, d, n, q.kind === 'house' && island.lots[i + 1]?.kind === 'house' && !(painted && FILLED.has(island.lots[i + 1]!.id)))
+  if (q.kind !== 'gate' && q.kind !== 'set' && q.kind !== 'site') { p.at(l.s, FACADE, l.y); k.streetLamp(l.s0 - l.s + 0.1, 0, 0.62, { h: 2.9, side: -1, r: 5 }) } // at the left end, because on the right the sign with the code comes down, and behind the lane we walk on, so nothing ever stands between us and her
+  yield; const seen = paint ?? sink; notes.platforms = footing(island.strip, seen.p, seen.i, notes.platforms)
   return { sink, notes, paint, marks }
 }

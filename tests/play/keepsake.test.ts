@@ -7,7 +7,7 @@ import { Friends, type Drawer, type Town } from '../../src/play/friends'
 import { Keepsake, type Offer } from '../../src/play/keepsake'
 import { allRows, joinAll, pack, unpackLines, type RowKey } from '../../src/play/pack'
 import { EMPTY_SAVE, merge, type Player, type Save } from '../../src/play/player'
-import { draftOf, hangSign, learned, ownLights, rename, seeBeat, typeDraft, win, type Step } from '../../src/play/progress'
+import { carryOver, draftOf, hangSign, learned, ownLights, rename, seeBeat, typeDraft, win, type Step } from '../../src/play/progress'
 import { openKeeper, type Keeper } from '../../src/play/save'
 import { canon } from './random'
 
@@ -186,6 +186,24 @@ describe('somebody comes with an empty town', () => {
     expect(again.asked).toMatchObject([{ id: mia.id, name: 'Mia', lit: 3 }])
     expect(again.back).toHaveLength(1)
     expect(again.keepsake.settled).toBe(true)
+  })
+
+  it('and hears about the town with the most work in it first, and after a yes about no other one', async () => {
+    const { kept, mia } = await evening()
+    // Leo played along for a while: three houses are lit for him, but he hasn't done a single one of them
+    const mo = await sit('Mo', undefined, kept), leo = await sit('Leo', keeper => { keeper.change((p, at) => carryOver(p, { lights: ['65-first', '65-booleans', '65-types'].map(building => ({ building, light: 'beacon' as const })), gates: [] }, at)) }, drawer(), false)
+    await until(() => kept.all.size === 2 && leo.keepsake.settled === true)
+    for (const l of open.splice(0)) { l.link.leave(); await l.keeper.close() }
+    expect([...kept.all.values()].map(t => t.town.lit)).toEqual([3, 3])
+    sessionStorage.setItem('unlit/not-me', '[]') // another window
+    await sit('Mo', undefined, kept)
+    const again = await sit('Mimi')
+    await until(() => learned(again.keeper.player()).length >= 3 && again.keepsake.settled === true)
+    await again.keepsake.hello()
+    await wait(120)
+    expect(again.asked).toMatchObject([{ id: mia.id, name: 'Mia' }])
+    expect(again.asked).toHaveLength(1)
+    expect(mo.asked).toEqual([])
   })
 
   it('and is asked as well when they have begun again under another name', async () => {

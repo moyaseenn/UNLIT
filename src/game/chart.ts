@@ -1,6 +1,6 @@
 /**
  * The captain's table in the game (what stands on it: src/world/chart.ts). M or the ferry brings you there:
- * left and right pick an island, up and down one of its streets, Enter goes, Esc or M stays, and all of it works with the mouse too.
+ * left and right pick an island, up and down one of its streets, Enter goes, P makes a postcard (postcard.ts), Esc or M stays, and all of it works with the mouse too.
  * It's built bit by bit while you walk, so it opens at once, and while it's closed it costs nothing at all.
  */
 import { sound } from '../audio'
@@ -25,7 +25,7 @@ export function prepare(g: Game): void {
 /** The table. Resolves with the island you sailed to, once the boat has got there, or null when you stay. */
 export function pickOnTable(g: Game, here: IslandId, streets: (id: IslandId) => Row[]): Promise<Trip | null> {
   off?.(); off = null; const w = g.world, t = (table ??= new ChartTable(w.ink)), keys = ISLANDS as readonly IslandId[], every = w.every, floors = (h: string): number => { const n = g.book.level(h); return n >= 5 ? 1 : n * 0.12 }
-  const box = document.createElement('div'), say = document.createElement('p'); box.className = 'table'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Where to?'); say.setAttribute('aria-live', 'polite'); box.append(say); document.body.append(box); document.body.classList.add('at-table')
+  const box = document.createElement('div'), say = document.createElement('p'); box.className = 'table'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Where to?'); say.setAttribute('aria-live', 'polite'); box.append(say); document.body.append(box)
   let at = keys.indexOf(here), row = 0, sailing = false, open = false, gone = false, done: (v: Trip | null) => void = () => {}
   const rows = (): Row[] => streets(keys[at]!)
   const show = (): void => {
@@ -43,6 +43,8 @@ export function pickOnTable(g: Game, here: IslandId, streets: (id: IslandId) => 
     if (!sailing) g.mood(); setTimeout(() => { open = false; stop(); w.every = every; w.ink.sharpen(0); w.ink.freshShadows(); document.body.classList.remove('at-table'); box.classList.remove('dark'); setTimeout(() => box.remove(), 260) }, 150)
   }
   const stay = (): void => { if (sailing) return; sound.play('uiBack'); away(); done(null) }
+  /** the postcard is asked for in the street, where there's something to see */
+  const card = (): void => { if (sailing) return; stay(); void g.postcards.ask() }
   const go = async (): Promise<void> => {
     if (sailing) return; const id = keys[at]!, trip: Trip = { id, house: row > 0 || id === here ? rows()[row]!.next : null, away }; sailing = true; box.classList.add('sailing')
     if (id === here) { sound.play('uiPick'); setTimeout(() => done(trip), 260); return }
@@ -52,17 +54,17 @@ export function pickOnTable(g: Game, here: IslandId, streets: (id: IslandId) => 
   const key = (e: KeyboardEvent): void => {
     e.stopPropagation(); if (sailing || e.repeat) return
     const by = ({ ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1 } as Record<string, number>)[e.code] ?? 0, up = ({ ArrowDown: 1, KeyS: 1, ArrowUp: -1, KeyW: -1 } as Record<string, number>)[e.code] ?? 0
-    if (by) { e.preventDefault(); sound.play('uiMove'); turn(at + by) } else if (up) { e.preventDefault(); step(up) } else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); void go() } else if (e.code === 'Escape' || e.code === 'KeyM') { e.preventDefault(); stay() }
+    if (by) { e.preventDefault(); sound.play('uiMove'); turn(at + by) } else if (up) { e.preventDefault(); step(up) } else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); void go() } else if (e.code === 'KeyP') { e.preventDefault(); card() } else if (e.code === 'Escape' || e.code === 'KeyM') { e.preventDefault(); stay() }
   }
   const under = (e: MouseEvent): Hit | null => (open && !sailing ? t.hit(e.clientX / innerWidth, e.clientY / innerHeight) : null), real = (h: Hit | null): boolean => !!h && (h.row === undefined || h.row < rows().length)
   const over = (e: PointerEvent): void => { box.style.cursor = real(under(e)) ? 'pointer' : '' }
   box.addEventListener('mousedown', e => e.preventDefault())
   box.addEventListener('click', e => {
     const h = under(e); if (!h || !real(h)) return
-    if (h.isle) { sound.play('uiMove'); turn(keys.indexOf(h.isle)) } else if (h.row !== undefined) { row = h.row; show(); void go() } else if (h.key === 'go') void go(); else if (h.key === 'stay') stay(); else if (h.key === 'left' || h.key === 'right') { sound.play('uiMove'); turn(at + (h.key === 'left' ? -1 : 1)) } else step(h.key === 'up' ? -1 : 1)
+    if (h.isle) { sound.play('uiMove'); turn(keys.indexOf(h.isle)) } else if (h.row !== undefined) { row = h.row; show(); void go() } else if (h.key === 'go') void go(); else if (h.key === 'card') card(); else if (h.key === 'stay') stay(); else if (h.key === 'left' || h.key === 'right') { sound.play('uiMove'); turn(at + (h.key === 'left' ? -1 : 1)) } else step(h.key === 'up' ? -1 : 1)
   })
   addEventListener('keydown', key, true); addEventListener('pointermove', over)
   turn(at); sound.play('page'); void box.offsetWidth; box.classList.add('dark')
-  setTimeout(() => { if (gone) return; t.finish(); t.put(here); t.rang = (n, of) => sound.play('lamp', { n, of, gain: 0.8 }); const late = (h: string): boolean => g.book.level(h) >= 5 && !g.book.seen(`map:${h}`); t.lit(floors, late); for (const h of NUMBER.keys()) if (late(h)) g.book.see(`map:${h}`); open = true; show(); sound.music('map'); w.every = Infinity; w.ink.sharpen(1); t.draw(0, innerWidth, innerHeight); box.classList.remove('dark') }, 130)
+  setTimeout(() => { if (gone) return; document.body.classList.add('at-table'); t.finish(); t.put(here); t.rang = (n, of) => sound.play('lamp', { n, of, gain: 0.8 }); const late = (h: string): boolean => g.book.level(h) >= 5 && !g.book.seen(`map:${h}`); t.lit(floors, late); for (const h of NUMBER.keys()) if (late(h)) g.book.see(`map:${h}`); open = true; show(); sound.music('map'); w.every = Infinity; w.ink.sharpen(1); t.draw(0, innerWidth, innerHeight); box.classList.remove('dark') }, 130)
   return new Promise(ok => { done = ok })
 }

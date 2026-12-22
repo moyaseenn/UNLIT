@@ -1,9 +1,9 @@
 // Owns the drawing: the flat-colour pass, the shadow strip, the inking pass, and how fine the
 // picture is drawn on this particular computer.
 import {
-  BufferAttribute, BufferGeometry, Color, CustomBlending, DataTexture, DepthTexture, DoubleSide, FloatType, FrontSide, GLSL3, LessEqualCompare, LinearFilter, Mesh, NearestFilter,
+  BufferAttribute, BufferGeometry, Color, CustomBlending, DataTexture, DepthTexture, DoubleSide, FloatType, FrontSide, GLSL3, LinearFilter, Mesh, NearestFilter,
   OneFactor, OneMinusSrcAlphaFactor, ZeroFactor, OrthographicCamera, PerspectiveCamera, RawShaderMaterial, RedFormat, RepeatWrapping, RGBAFormat, Scene,
-  UnsignedByteType, UnsignedIntType, UnsignedShortType, Vector2, Vector3, Vector4, Matrix3, WebGLRenderer, WebGLRenderTarget, NoBlending, type Texture, type Object3D, type IUniform,
+  UnsignedByteType, UnsignedIntType, Vector2, Vector3, Vector4, Matrix3, WebGLRenderer, WebGLRenderTarget, NoBlending, type Texture, type Object3D, type IUniform,
 } from 'three'
 import { FINAL_FRAG, HALO_FRAG, HALO_VERT, INK_FRAG, LAMPS, QUAD_VERT, SEA_FRAG, SEA_VERT, SHADOW_FRAG, SHADOW_VERT, WORLD_FRAG, WORLD_VERT, ZONES } from './shaders'
 import { paletteTexture } from '../world/palette'
@@ -11,11 +11,15 @@ import { Glyphs } from './glyphs'
 import { PAINT_FRAG, PAINT_VERT } from './paint/shaders'
 import { PAINT_INK_FRAG } from './paint/ink'
 import { sea } from '../physics/sea'
-import { FLOATS, PAINT_SEA_FRAG, PAINT_SEA_VERT } from './paint/sea'
+import { FLOATS, PAINT_SEA_FRAG, PAINT_SEA_VERT, ROADS } from './paint/sea'
 import { paintsTexture } from './paint/colours'
 import { Passers } from './paint/passers'
+import { CARRIED } from './paint/light'
 import { table } from './paint/names'
+import { writingPaint } from './paint/writing'
+import { harborWater } from './paint/harbor-water'
 import { dress, Warm, type Way } from './warm'
+import { castPicture } from './cast'
 import type { Meter } from './pace'
 import type { OwnSheets } from './paint/load'
 
@@ -98,7 +102,7 @@ export class Ink {
   set painted(on: boolean) { if (on === this.paintedNow) return; this.paintedNow = on; this.halo.uniforms.uPainted!.value = on ? 1 : 0; this.castInto() }
   /** Asks for the shaders of the first picture. The earlier the better: they're built beside everything that still has to be fetched. */
   early(scene: Object3D, painted: boolean): void {
-    if (painted) { for (const o of [{}, { mark: true }, { mark: true, words: true }]) this.forget(this.paintMaterial(o)); this.warm.know(this.paintSea) }
+    if (painted) { for (const o of [{}, { mark: true }, { mark: true, words: true }]) this.forget(this.paintMaterial(o)); for (const paper of [false, true]) writingPaint(this, paper); harborWater(this); this.warm.know(this.paintSea) } // (the words of the first sign are there when it comes down)
     this.warm.know(painted ? this.paintInk : this.inkMat, { follows: true, flat: true }); for (const m of [this.finalMat, this.shadowMat]) this.warm.know(m, { flat: true })
     this.look(scene, painted ? this.sea : null); this.warm.early()
   }
@@ -131,26 +135,27 @@ export class Ink {
 
     this.shared = {
       ...this.passers.uniforms,
-      uZone: { value: this.zones }, uSpan: { value: this.spans }, uLamp: { value: this.lamps }, uLampS: { value: this.only }, uLampN: { value: 0 }, uLantern: { value: new Vector4(0, -999, 0, 0.01) }, /* the second player's: place and reach, filled in by whoever knows where she is */ uOther: { value: new Vector4(0, -999, 0, 0.01) },
+      uZone: { value: this.zones }, uSpan: { value: this.spans }, uLamp: { value: this.lamps }, uLampS: { value: this.only }, uLampN: { value: 0 }, uLantern: { value: new Vector4(0, -999, 0, 0.01) }, /* the second player's: place and reach, filled in by whoever knows where she is */ uOther: { value: new Vector4(0, -999, 0, 0.01) }, /* and that of whoever lives here and calls us (world/handlamp.ts) */ uHost: { value: new Vector4(0, -999, 0, 0.01) }, /* where the borders of those three have their middle (life/flame-ring.ts) */ uRing: { value: CARRIED.map(() => new Vector3(0, -999, 0)) },
       tPal: { value: this.pal }, tNoise: { value: this.noise }, tGlyph: { value: this.glyphs.tex }, tShadow: { value: this.rtShadow.depthTexture }, tShFar: { value: this.rtShadow.texture },
       uShWin: { value: new Vector4(0, 1 / 80, -14, 1 / 30) }, uShDir: { value: new Vector3(0.8, 1.15, 1) },
       uTime: { value: 0 }, uBoil: { value: 0 }, uFar: { value: 44 }, uHaze: { value: new Vector4(0.365, 0.335, 0.64, 1.7) }, uNear: { value: 1 }, uAfar: { value: 0 }, uSide: { value: 1 }, uRound: { value: 135 }, /* metres from the island's middle to its street, for the wind (src/physics/wind.ts) */
       uWave: { value: new Vector4(0, -999, 0, -1) },
+      uNod: { value: new Vector4(0, -999, 0, 0) }, uLean: { value: new Vector3() }, // the great lamp that has just been lit (world/nod.ts)
       // painted things
       tPaint: { value: null }, tFull: { value: null }, tOwn: { value: null }, uOwn: { value: new Float32Array(32).fill(-1) }, tPaints: { value: paintsTexture() }, tStrips: { value: stripsTexture() },
-      uMoonDir: { value: new Vector3(-0.45, 0.48, 0.65).normalize() }, uKey: { value: new Vector3() }, uAway: { value: new Vector3(1, 0, 0) }, uFront: { value: new Vector3(0, 0, 1) }, uTown: { value: 0.62 }, uHush: { value: 0 }, uBare: { value: 0 }, /* 1 = the border of our own light is soft, because it travels */ uSoft: { value: 0 }, uBurns: { value: new Vector2(1, 1) }, uFlame: { value: new Vector3(0, -999, 0) }, uBoard: { value: new Vector4(0, 0, 0, -999) }, uBlind: { value: new Vector4(0, 0, 0, -999) }, uPost: { value: new Vector3(0, -999, 0) }, uDusk: { value: 0 }, uShow: { value: 0 }, uDay: { value: 0 }, uTanY: { value: 0.315 }, uResY: { value: 720 },
+      uMoonDir: { value: new Vector3(-0.45, 0.48, 0.65).normalize() }, uKey: { value: new Vector3() }, uAway: { value: new Vector3(1, 0, 0) }, uFront: { value: new Vector3(0, 0, 1) }, uTown: { value: 0.62 }, uHush: { value: 0 }, uMine: { value: -1 }, uGone: { value: new Vector4(-9, -9, -9, -9) }, uGoneBy: { value: new Vector4() }, uBare: { value: 0 }, /* 1 = the border of our own light is soft, because it travels */ uSoft: { value: 0 }, uBurns: { value: new Vector3(1, 1, 1) }, uFlame: { value: new Vector3(0, -999, 0) }, uBoard: { value: new Vector4(0, 0, 0, -999) }, uBlind: { value: new Vector4(0, 0, 0, -999) }, uPost: { value: new Vector3(0, -999, 0) }, uDusk: { value: 0 }, uShow: { value: 0 }, uDay: { value: 0 }, uTanY: { value: 0.315 }, uResY: { value: 720 },
     }
     this.shadowMat = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: SHADOW_VERT, fragmentShader: SHADOW_FRAG, side: DoubleSide, uniforms: { uShWin: this.shared.uShWin!, uShDir: this.shared.uShDir!, tPal: this.shared.tPal! } })
     this.sea = new RawShaderMaterial({
       glslVersion: GLSL3, vertexShader: SEA_VERT, fragmentShader: SEA_FRAG, side: DoubleSide,
       uniforms: { tNoise: this.shared.tNoise!, uTime: this.shared.uTime!, uBoil: this.shared.uBoil!, uMoonDir: { value: new Vector2(0, -1) }, uShore: { value: sea.shore }, uFwd: { value: new Vector2(0, -1) },
-        uGlint: { value: Array.from({ length: 12 }, () => new Vector4()) }, uGlintC: { value: Array.from({ length: 12 }, () => new Vector4(1, 0.7, 0.4, 30)) } },
+        uGlint: { value: Array.from({ length: ROADS }, () => new Vector4()) }, uGlintC: { value: Array.from({ length: ROADS }, () => new Vector4(1, 0.7, 0.4, 30)) } },
     })
     this.paintSea = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: PAINT_SEA_VERT, fragmentShader: PAINT_SEA_FRAG, side: DoubleSide, uniforms: { ...this.sea.uniforms, uWaves: { value: sea.waves }, uRun: { value: sea.run }, uArc: { value: sea.arc }, uFrom: { value: 0 }, ...Object.fromEntries(['uAfloat', 'uAfloatB'].map(n => [n, { value: Array.from({ length: FLOATS }, () => new Vector4()) }])), uAfloatC: { value: Array.from({ length: FLOATS }, () => new Vector3()) } } }) // the moon and the sky's inks come with the inking pass, further down
     this.halo = new RawShaderMaterial({
       glslVersion: GLSL3, vertexShader: HALO_VERT, fragmentShader: HALO_FRAG, side: DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false,
       blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
-      uniforms: { uZone: this.shared.uZone!, uSpan: this.shared.uSpan!, uWave: this.shared.uWave!, uSide: this.shared.uSide!, uTime: this.shared.uTime!, tNoise: this.shared.tNoise!, uBoil: this.shared.uBoil!, uPainted: { value: 0 } },
+      uniforms: { uZone: this.shared.uZone!, uSpan: this.shared.uSpan!, uWave: this.shared.uWave!, uSide: this.shared.uSide!, uTime: this.shared.uTime!, tNoise: this.shared.tNoise!, uBoil: this.shared.uBoil!, uFront: this.shared.uFront!, uPainted: { value: 0 } },
     })
 
     this.quadGeo.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))
@@ -176,9 +181,8 @@ export class Ink {
   /** The picture the shadows are cast into. Strong computers get one twice as fine (2 centimetres a dot), because up close their shadows are sharp behind a thing. */
   private castInto() {
     const k = this.warm.way === 'fine' && this.painted ? 2 : 1, w = 2048 * k, h = 768 * k; if (this.rtShadow?.width === w) return
-    this.rtShadow?.dispose(); this.rtShadow = new WebGLRenderTarget(w, h, { minFilter: NearestFilter, magFilter: NearestFilter })
-    const sd = new DepthTexture(w, h, UnsignedShortType); sd.compareFunction = LessEqualCompare; sd.minFilter = sd.magFilter = LinearFilter; this.rtShadow.depthTexture = sd
-    if (this.shared) { this.shared.tShadow!.value = sd; this.shared.tShFar!.value = this.rtShadow.texture; this.freshShadows() }
+    this.rtShadow?.dispose(); this.rtShadow = castPicture(this.gl, w, h)
+    if (this.shared) { this.shared.tShadow!.value = this.rtShadow.depthTexture; this.shared.tShFar!.value = this.rtShadow.texture; this.freshShadows() }
   }
   /** One material for the town, one like it for each thing that moves on its own. */
   worldMaterial(dyn = false, bones?: DataTexture): RawShaderMaterial {
@@ -208,8 +212,8 @@ export class Ink {
     const own = (key * 0.6180339) % 1, t = time / (2.6 + 1.2 * own) + own * 7, n = Math.floor(t), f = Math.min(1, (t - n) * 3.2), h = (k: number) => { const x = Math.sin(k * 127.1 + own * 311.7) * 43758.5453; return x - Math.floor(x) - 0.5 }
     return 1 + 0.055 * (h(n - 1) + (h(n) - h(n - 1)) * f * f * (3 - 2 * f))
   }
-  /** The light we carry. Its border is brushed after a noise that stands still in the world, so it moves along with us and never jumps from one picture to the next. */
-  carry(x: number, y: number, z: number, reach: number) { (this.shared.uLantern!.value as Vector4).set(x, y, z, reach) }
+  /** The light we carry (0), the other lamplighter's (1), or that of whoever lives here (2): where it burns, how far it reaches, and the middle of its border. That border is brushed after a noise that stands still in the world, so it moves along with us and never jumps from one picture to the next. */
+  carry(at: Vector3, reach: number, middle: Vector3, who: 0 | 1 | 2 = 0) { (this.shared[CARRIED[who]]!.value as Vector4).set(at.x, at.y, at.z, reach); (this.shared.uRing!.value as Vector3[])[who]!.copy(middle) }
 
   /** Which way the street runs where we are (level, a unit long). The town's one light comes from the upper left of it, a little flatter for the painted world: its shadows are short and calm. */
   face(tx: number, tz: number) {

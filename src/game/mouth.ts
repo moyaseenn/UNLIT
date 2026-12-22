@@ -4,6 +4,7 @@ import type { Mouth } from '../stage/say'
 import type { Rect } from '../stage/plan'
 import type { V3 } from '../world/pen'
 import type { Folk } from '../world/people'
+import { at as along, FACADE } from '../world/strip'
 import type { World } from '../world/world'
 
 const A = new Vector3()
@@ -42,13 +43,25 @@ export function around(w: World, [x, y, z]: V3, side: number, up: number, down: 
 const seen = (r: Rect): boolean => r.x1 > 0 && r.y1 > 0 && r.x0 < innerWidth && r.y0 < innerHeight
 /** Somebody's whole face, with what they wear on their head. */
 export const faceOf = (w: World, who: Folk): Rect => { const p = who.middle(A); return around(w, [p.x, p.y, p.z], who.round * 1.15, who.round * 1.4, who.round * 1.15) }
-/** Every face in the picture but one: ours, the other player's, and everybody's in the street. */
+/** Every face in the picture but one: ours, the other player's, and everybody's in the street. And the small paper that says when the other one comes or goes. */
 export function faces(w: World, but?: Folk): Rect[] {
   const k = w.kid.group.position, all = w.folk.filter(f => f !== but && f.mesh.visible).map(f => faceOf(w, f))
   if (w.kid.group.visible) all.push(around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2))
-  // the other one of us, with the paper over their hood that has their name on it (friend.ts). For somebody who only runs by nobody's paper is hung somewhere else
-  if (w.guest && !w.guest.runs) { const [x, y, z] = w.guest.feet; all.push(around(w, [x, y + 1.1, z], 0.36, 1, 0.3), around(w, w.guest.lamp, 0.2, 0.28, 0.24)) }
+  // the other one of us. For somebody who only runs by nobody's paper is hung somewhere else
+  if (w.guest && !w.guest.runs) { const [x, y, z] = w.guest.feet; all.push(around(w, [x, y + 1.1, z], 0.36, 0.44, 0.3), around(w, w.guest.lamp, 0.2, 0.28, 0.24)) }
+  if (w.slip) all.push(w.slip)
   return all.filter(seen)
+}
+/** Everybody who stands somewhere, from their shoes to their shoulders. A key doesn't hang in front of them either, because whoever waits up there has to be seen. Whoever walks by only walks by. */
+export function bodies(w: World): Rect[] {
+  const all = w.folk.filter(f => f.mesh.visible && !f.pace).map(f => around(w, [f.at.x, f.at.y, f.at.z], f.lamp || w.led.has(f) ? 0.64 : 0.36, f.tall * 0.8, 0.04)) // (whoever waits for us has a lantern in their hand, or beside them)
+  if (w.guest && !w.guest.runs) all.push(around(w, w.guest.feet, 0.36, 1, 0.04))
+  return all.filter(seen)
+}
+/** Where we come down with the next jump, with the edge we land on: as big as we are when we stand there. */
+export function landing(w: World, to: { x: number; y: number }): Rect {
+  const k = w.kid.group.position, here = along(w.body.x, 0, 0), p = along(to.x, 0, to.y)
+  return around(w, [p.x + k.x - here.x, p.y, p.z + k.z - here.z], 0.45, 1.35, 0.3)
 }
 /** Every lamp in the picture that is alight or could be: over doors, on posts, the ones of the sign, and the lantern in our hand. And what a house itself wants to keep free. */
 export function lamps(w: World, at: number): Rect[] {
@@ -60,7 +73,16 @@ export function lamps(w: World, at: number): Rect[] {
   }
   for (const q of w.sign?.lamps ?? []) out.push(around(w, q.p, 0.1, 0.12, 0.05))
   if (w.kid.group.visible) out.push(around(w, [l.x, l.y, l.z], 0.2, 0.28, 0.24))
+  if (w.fleet?.talks) { const f = w.fleet.lamp, q = w.project([f.x, f.y, f.z]), r = innerHeight * 0.045; out.push({ x0: q.x - r, y0: q.y - r, x1: q.x + r, y1: q.y + r * 2.4 }) } // the light that answers from far out, and the road under it
   return out.filter(seen)
+}
+/** Both ends of what is written over the door where we stand, in the building's own metres (Frame.names in world/shot.ts). mine: where I stand along the front */
+export function ends(w: World, i: number, mine: number): [V3, V3][] {
+  const l = w.lot(i), n = w.places[i]?.notes; if (!n) return []
+  const into = ([x, y, z]: V3): V3 => { const a = x - l.x, b = z - l.z; return [a * l.tx + b * l.tz, y - l.y, FACADE - a * l.tz + b * l.tx] }
+  const words = n.words.filter(q => !q.up).map(q => { const [x, y, z] = into(q.at), wide = Math.min(q.fit ?? 99, (w.ink.glyphs.width(q.text, q.face) * q.size) / 0.62); return { x, y, ends: [[x - wide / 2, y, z], [x + wide / 2, y, z]] as [V3, V3] } })
+  const built = n.clear.map(c => { const p = c.map(into), x = p.map(q => q[0]), first = p[x.indexOf(Math.min(...x))]!, last = p[x.indexOf(Math.max(...x))]!; return { x: (first[0] + last[0]) / 2, y: last[1], ends: [first, last] as [V3, V3] } })
+  return [...words, ...built].filter(q => q.y > 1.6 && q.y < 5 && q.x < mine + 0.9).map(q => q.ends)
 }
 /** The names painted on a house. */
 export function names(w: World, i: number): Rect[] {

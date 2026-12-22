@@ -51,11 +51,13 @@ export class Housed {
   readonly group: Group
   /** where her light comes from */
   readonly light = new Vector3()
+  /** 1: it burns as low as it can, because nobody has heard of the one who carries it for a while */
+  low = 0
   private fire: Fire; private rider = new Rider(); private lamp: Lamp = { wick: new Vector3(), up: new Vector3() }
   constructor(ink: Ink, seed = 0.62) { this.fire = new Fire(ink, seed); this.group = this.fire.group }
   /** lamp: her lantern as it hangs (Player.lamp). goes: which way she walks, -1 to 1. mood: what it feels, 'proud' when she has lit something. Without one it does what a flame in a lantern does */
   update(dt: number, camera: PerspectiveCamera, lamp: readonly number[], goes = 0, mood?: Mood): void {
-    wickOf(lamp, this.lamp); this.rider.update(dt, this.lamp.wick, goes, null, 9, this.fire); this.fire.update(dt, { camera, at: this.lamp.wick, high: IN, mood: mood ?? this.rider.mood, look: this.rider.look, up: this.lamp.up, behind: GLASS, glass: INSIDE }); this.light.copy(this.lamp.wick).addScaledVector(this.lamp.up, MIDDLE)
+    wickOf(lamp, this.lamp); this.rider.update(dt, this.lamp.wick, goes, null, 9, this.fire); this.fire.update(dt, { camera, at: this.lamp.wick, high: IN * (1 - 0.52 * this.low), mood: mood ?? this.rider.mood, look: this.rider.look, up: this.lamp.up, behind: GLASS, glass: INSIDE }); this.light.copy(this.lamp.wick).addScaledVector(this.lamp.up, MIDDLE)
   }
   dispose(): void { this.fire.dispose() }
 }
@@ -72,6 +74,8 @@ export class Glim {
   get pane(): number { return this.glass > 0.8 ? 0 : this.glass > 0.45 ? 1 : this.glass > 0.12 ? 2 : 3 }
   /** how far its light reaches, 1 = as far as in the lantern. Out in the air nothing is in its way any more, no cap and no bars, and it lights whoever stands round it. This never flickers */
   bright = 1
+  /** how far its light goes while it burns in front of the board, in lengths of the lantern's light: as far as whoever talks with us there */
+  reach = 1.8
   /** how bright it burns right now, around 1. Only this breathes, and slowly */
   burns = 1
   /** where it burns when it's out: the warm pool on the wood is round here. `light` is what the street and the people get of it, and that stands still beside the board while the flame walks about */
@@ -162,7 +166,7 @@ export class Glim {
     const wide = inside && this.is !== 'crouch' ? 0 : 1; this.wide += (wide - this.wide) * Math.min(1, dt * 7)
     // On its way to the papers of the first picture it leaves the town (there is no board, and it's further than its light reaches). What it lit gets dark slowly where the lantern stands, and bright again when it comes home
     const leaves = !o.board && !inside && (this.is === 'home' ? this.left > 0 && this.t / this.long < 0.6 : (this.is === 'out' ? place(B) : this.at).distanceTo(wick) > 6) ? 1 : 0; this.left += (leaves - this.left) * Math.min(1, dt * 4.5); if (this.left < 0.004) this.left = 0
-    this.bright = (1 + 0.8 * this.wide) * Math.sqrt(Math.max(0, 1 - this.left)) + 0.003
+    this.bright = (1 + (this.reach - 1) * this.wide) * Math.sqrt(Math.max(0, 1 - this.left)) + 0.003
     const moves = this.is === 'crouch' || flies || Math.abs(wide - this.wide) > 0.04; this.soft += ((moves ? 1 : 0) - this.soft) * Math.min(1, dt * (moves ? 18 : 3.5))
     this.burns = 1 + 0.03 * Math.sin(this.clock * 3.1 + 0.8 * Math.sin(this.clock * 1.27)) + 0.12 * this.flare
     // Where its light is. The flame's own middle wobbles, so the light stands over its foot (in the glass: in the middle of the glass) and a hand further out, or it would only graze the wood
