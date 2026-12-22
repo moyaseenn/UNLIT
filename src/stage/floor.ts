@@ -15,7 +15,7 @@ import type { RepoView, RunReport } from '../engine/types'
 import { compare, shapeOf, type Shape } from '../world/shape'
 import { lastSaid } from './album'
 import { Desk, runKey } from './desk'
-import { codeOf, play as playOpener } from './openers'
+import { codeOf, needOf, play as playOpener } from './openers'
 import { Left } from './pick'
 import { readingTime } from './say'
 import { linesOf, Scene, Stopped, type Host } from './scene'
@@ -56,8 +56,11 @@ export class Floor extends Desk {
     addEventListener('resize', refit)
     try {
       stage.editor.setup({ lang: spec.lang, closing: false })
-      // Somebody who wrote here before comes back to their own lines, not to the small game before them.
-      const well = spec.opener && s.host.draft(spec.id) === null ? await this.open() : true
+      stage.expect(needOf(spec))
+      // Somebody who wrote here before comes back to their own lines, not to the wish and the small game before them.
+      const fresh = s.host.draft(spec.id) === null
+      await this.greet(fresh)
+      const well = spec.opener && fresh ? await this.open() : true
       await this.write(well)
       return 'lit'
     } catch (e) {
@@ -69,6 +72,7 @@ export class Floor extends Desk {
       removeEventListener('keydown', key, true)
       removeEventListener('resize', refit)
       s.leave()
+      stage.listening = false
       s.perf.stop()
       stage.nights.onPick = undefined
       stage.onScrap = undefined
@@ -78,6 +82,25 @@ export class Floor extends Desk {
   }
 
   // ---- before writing ----
+
+  /** Whoever wants something says so first, and you look at each other. Then the sign with the code comes down. A key is enough to go on. */
+  private async greet(fresh: boolean): Promise<void> {
+    const { s } = this
+    const { stage, spec, host } = s
+    stage.editor.write('')
+    host.board.want(null)
+    host.board.got(null)
+    if (fresh) {
+      stage.listening = true
+      s.owner(spec.ask)
+      try {
+        await s.stay()
+      } finally {
+        stage.listening = false
+        stage.owner.hide()
+      }
+    }
+  }
 
   private async open(): Promise<boolean> {
     const { s } = this
@@ -90,14 +113,14 @@ export class Floor extends Desk {
     host.board.got(null)
     e.setup({ fixed: true })
     stage.picture.set(spec.openPicture)
-    stage.expect(codeOf(o))
     e.write(codeOf(o))
     stage.code.classList.add('fixed')
+    await s.lower()
     await this.unfold(spec.folder)
     await s.arrive()
     const well = await playOpener(s, o)
     // The other games have said why themselves, and waited for you there.
-    if (spec.tell[1]) s.glim(spec.tell[1], 'down')
+    if (spec.tell[1]) s.glim(spec.tell[1])
     if (spec.tell[1] || !('why' in o)) await s.stay()
     host.board.got(null)
     stage.glim.hide()
@@ -124,13 +147,13 @@ export class Floor extends Desk {
     host.board.got(null)
     host.board.moth(null)
     stage.picture.set(spec.picture)
-    stage.expect(spec.starter, spec.answers[0] ?? '')
     const kept = host.draft(spec.id), gaps = kept !== null && spec.holes ? refill(spec.starter, spec.holes, kept) : null
     if (kept !== null && (gaps || !spec.holes)) e.write(kept, gaps)
     else e.write(spec.starter, spec.holes)
+    const single = oneLine(spec.starter) && spec.answers.every(oneLine)
     e.setup({
       fixed: false,
-      enterRuns: oneLine(spec.starter) && spec.answers.every(oneLine),
+      enterRuns: single,
       closing: false,
       onRun: () => this.go?.(),
       onLeave: () => this.handsOff(),
@@ -143,16 +166,26 @@ export class Floor extends Desk {
       if (!this.busy) this.look(i)
     }
     stage.onScrap = () => this.help()
-    stage.order(spec.job)
-    s.lanterns(0)
+    // Without a small game before it, Glim says the one new thing first. The first time there's more than one line to write, Enter does something
+    // else than before, and that gets said too. Then the paper with the job comes down, and it's your turn.
+    const first = [spec.opener ? '' : spec.tell[0] ?? '', !single && host.once?.('enter') ? `Enter makes a new line here. When you're done, hold \`${runKey().split('+')[0]}\` and press \`Enter\`.` : ''].filter(Boolean)
+    if (!first.length) { stage.order(spec.job); s.lanterns(0) }
+    await s.lower()
     await this.unfold(spec.task.exercise)
-    s.owner(spec.ask)
     await s.arrive()
+    for (const text of first) {
+      s.glim(text)
+      await s.stay()
+    }
+    if (first.length) {
+      stage.glim.hide()
+      stage.order(spec.job)
+      s.lanterns(0)
+    }
     this.busy = false
     // The first two nights take turns until the first key, so it shows what moves and what stays.
     if (n > 1 && !s.album && !stage.wire.still) this.flip = window.setInterval(() => !this.busy && s.lanterns(s.night ? 0 : 1), 3200)
     if (!well && spec.scrap) this.help()
-    if (!spec.opener && spec.tell[0]) s.glim(spec.tell[0], 'down')
     e.focus(!spec.holes)
     e.settle()
     this.prompts()
@@ -174,6 +207,7 @@ export class Floor extends Desk {
     stage.regrow()
     // What Glim said about the last run stays up while you act on it.
     if (stage.glim.up) s.glimAgain()
+    if (spec.any) host.board.want(s.goal(0))
     if (!this.last) return
     this.last = null
     this.moments = []
@@ -243,7 +277,7 @@ export class Floor extends Desk {
     const n = spec.task.checks.length
     clearInterval(this.flip)
     if (!code.trim() || (spec.holes && e.gap)) {
-      s.glim(spec.holes && code !== spec.starter ? 'One gap is still empty. I need something to read there.' : 'Nothing there yet. I need something to read.', 'down')
+      s.glim(spec.holes && code !== spec.starter ? 'One gap is still empty. I need something to read there.' : 'Nothing there yet. I need something to read.')
       stage.flame.mood = 'flat'
       return false
     }
@@ -343,7 +377,7 @@ export class Floor extends Desk {
     stage.slipAway(false)
     if (bad instanceof Stopped) stage.machine(`${ran.error!.kind}: ${ran.error!.message}`)
     stage.flame.mood = 'wide'
-    s.glim(bad instanceof Stopped ? 'I stopped on this night. It never came up before.' : bad.says, 'down')
+    s.glim(bad instanceof Stopped ? 'I stopped on this night. It never came up before.' : bad.says)
     return false
   }
 
@@ -359,6 +393,16 @@ export class Floor extends Desk {
     stage.flame.burst(stage.flame.x, stage.flame.y - 20, 18, 220)
     this.won = true
     host.lit?.()
+    if (host.home) {
+      // First the small letters under the sign, lit. Then the sign is out of the way and the whole house says it.
+      await this.s.rest(this.fast ? 250 : 900)
+      stage.order(null)
+      stage.wire.clear()
+      stage.nights.set(0)
+      await this.s.until(stage.flame.home()) // first it's back in the lantern, then the sign goes up
+      await this.s.home()
+    }
+    stage.listening = true
     this.s.owner(spec.done)
     await this.s.stay('Climb it')
   }

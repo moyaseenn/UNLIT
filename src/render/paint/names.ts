@@ -38,8 +38,9 @@ const again = [
   { name: 'clear', of: 'skin', kind: 'glass', rows: 1 },
   { name: 'own', of: 'marks', kind: 'own', rows: 1 },
   { name: 'moss', of: 'leaf', kind: 'mark', rows: 1 },
+  { name: 'slate', of: 'board', kind: 'strip', rows: 2, ends: 'endPaint', edge: 1, cut: 0.01, behind: 0.1 }, // boards painted with blackboard paint: nothing shines back, or nobody could read what stands on them
 ] as const satisfies (StripDef & { of: string })[]
-export type PaintName = 'plank' | 'post' | 'board' | 'stone' | 'blocks' | 'cobble' | 'tile' | 'plaster' | 'brick' | 'metal' | 'skin' | 'leather' | 'rope' | 'cloth' | 'weave' | 'planks' | 'boards' | 'clear' | 'leaf'
+export type PaintName = 'plank' | 'post' | 'board' | 'stone' | 'blocks' | 'cobble' | 'tile' | 'plaster' | 'brick' | 'metal' | 'skin' | 'leather' | 'rope' | 'cloth' | 'weave' | 'planks' | 'boards' | 'clear' | 'leaf' | 'slate'
 /** Pattern numbers from here on are painted strips: p.ink('wood', PAINT.plank). */
 export const FIRST = 64
 export const PAINT = Object.fromEntries([...defs, ...again].map((d, i) => [d.name, FIRST + i])) as Record<PaintName | 'marks' | 'foot' | 'own' | 'moss', number>

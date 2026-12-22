@@ -12,7 +12,7 @@ export async function leap(s: Scene, o: Extract<Opener, { kind: 'leap' }>): Prom
   const { stage, spec, host, perf } = s
   let ok: boolean
   if (host.leap) {
-    if (spec.tell[0]) s.glim(spec.tell[0], 'down')
+    if (spec.tell[0]) s.glim(spec.tell[0])
     ok = (await s.until(host.leap(o.planks.map(p => shapeOf(p, true)), s.signal))) === o.right
     host.sound(ok ? 'right' : 'wrong')
     stage.glim.hide()
@@ -25,7 +25,7 @@ export async function leap(s: Scene, o: Extract<Opener, { kind: 'leap' }>): Prom
   s.here()
   host.board.solid(true)
   stage.flame.mood = ok ? 'proud' : 'calm'
-  s.glim(o.why, 'down')
+  s.glim(o.why)
   await s.stay()
   host.board.solid(false)
   host.board.want(null)

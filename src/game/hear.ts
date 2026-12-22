@@ -28,6 +28,22 @@ const P = new Vector3(), S = new Vector3()
 
 interface Ride { y: number; way: number; goes: boolean }
 
+/** The steps of the other player, heard the same way: a boot that touches, a jump, a landing. */
+export class Boots {
+  private stood: readonly boolean[] = [true, true]
+  private flies = false
+  private top = 0
+  constructor(private w: World) {}
+  /** @param x metres along the street @param up how high they stand @param held they stand on something, or hang on it */
+  tick(stands: readonly boolean[], at: Vector3, x: number, up: number, speed: number, held: boolean): void {
+    const on = held ? this.w.ground.ledges(x, 1).find(l => (l.lit || l.stone) && x > l.x0 - 0.3 && x < l.x1 + 0.3 && Math.abs(topAt(l, x) - up) < 0.45) : undefined
+    if (!held && !this.flies && up >= this.top) noise('jump', { at, gain: 0.8 })
+    if (held && this.flies && on) noise('land', { at, ground: ground(on), force: hard(this.top - up), gain: 0.8 })
+    else if (on) stands.forEach((q, i) => { if (q && !this.stood[i]) noise('step', { at, ground: ground(on), speed, gain: speed <= 0.12 ? 0.45 : 0.8 }) })
+    this.top = held ? up : Math.max(this.top, up); this.flies = !held; this.stood = stands
+  }
+}
+
 export class Hear {
   /** the highest she has been since she last stood on something, and seconds since she came down */
   private top = 0
@@ -47,9 +63,10 @@ export class Hear {
 
   constructor(private w: World) {
     sound.listen((x, y, z) => {
+      if (w.every === Infinity) return { side: 0, metres: Infinity } // the map lies on the table, and the street is far away
       const c = w.camera, me = w.kid.group.position, look = w.now.look, p = P.set(x, y, z).applyMatrix4(c.matrixWorldInverse)
       const half = Math.atan(Math.tan((c.fov * Math.PI) / 360) * c.aspect)
-      return { side: Math.atan2(p.x, Math.max(0.1, Math.abs(p.z))) / half, metres: Math.min(S.set(x, y, z).distanceTo(me), S.distanceTo(look)) }
+      return { side: Math.atan2(p.x, Math.max(0.1, Math.abs(p.z))) / half, metres: Math.min(w.shot.k === 'pose' ? Infinity : S.set(x, y, z).distanceTo(me), S.set(x, y, z).distanceTo(look)) } // seen from far out over the water, she is far away too
     })
   }
 
@@ -143,14 +160,22 @@ export class Hear {
   private told = 0
   /** The wind that lifts the washing, and the water at the quay wall under her: how high it stands is how loud it hisses, and where a wave is at its highest it slaps on the stones. */
   private air(dt: number): void {
-    const w = this.w, strip = w.island.strip, [inner, outer] = w.island.shore, R = strip.side < 0 ? inner : outer, writes = w.shot.k === 'stage'; let high: number | undefined
-    if (R) for (let n = Math.round(w.body.x / 8), k = -1; k <= 1; k++) {
+    const w = this.w, strip = w.island.strip, [inner, outer] = w.island.shore, R = strip.side < 0 ? inner : outer, writes = w.shot.k === 'stage', here = this.where(); let high: number | undefined
+    if (w.every === Infinity) return
+    if (R) for (let n = Math.round(here / 8), k = -1; k <= 1; k++) {
       const f = strip.frame((n + k) * 8), r = Math.hypot(f.x, f.z) || 1, x = (f.x / r) * R, z = (f.z / r) * R, h = sea.height(x, z), q = this.water.get(n + k) ?? { h, climbs: false }, top = q.h; this.water.set(n + k, q)
       if (h < top && q.climbs && top > (writes ? 0.3 : 0.13)) noise('slap', { at: [x, top, z], force: (top - 0.08) / 0.34, gain: this.calm })
       if (h !== top) q.climbs = h > top
       q.h = h; if (!k) high = Math.max(0, Math.min(1, (h + 0.32) / 0.75))
     }
     if ((this.told += dt) < 0.1) return
-    this.told = 0; sound.weather(gust(w.body.x, w.clock), high)
+    this.told = 0; sound.weather(gust(here, w.clock), high)
+  }
+  /** Where along the street we listen: at her, or, when the camera is far out over the water, at what it looks at. */
+  private where(): number {
+    const w = this.w; if (w.shot.k !== 'pose') return w.body.x
+    const p = w.now.look; let best = w.body.x, near = Infinity
+    for (let i = 0; i < w.island.lots.length; i++) { const l = w.lot(i), dx = p.x - l.x, dz = p.z - l.z, d = dx * dx + dz * dz; if (d < near) { near = d; best = l.s + dx * l.tx + dz * l.tz } }
+    return best
   }
 }
