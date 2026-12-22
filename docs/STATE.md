@@ -3,6 +3,17 @@
 Last written: Monday Dec 21, 2026, 4:10 PM CST. The bar is docs/ASKS.md, newest message first. If this file and the code disagree, the code is right.
 
 
+
+## Right now (Mon Dec 21, 6:35 PM): the art style first, everything else waits
+Mo's message 11 in `docs/ASKS.md` set a new order: get the painting style down, then the two players, then everybody else, then back to all the rest.
+
+- **One practice house for everybody**, on a shared table: `~/Developer/unlit-try/table/` (`README.md` is the plan and says who has what, `sync.mjs pull | push "…" | log` keeps the copies together, `house/` is the newest agreed state, `before/` keeps older copies). Practice only: never in the game, never in git.
+- **Her 3D house** is photographed from three angles and up close, lit, paint only and bare shape: `docs/pictures/teapot-live/` with a README (measured paint colours, how to drive the viewer). Git-ignored.
+- **Parts:** art A base, turquoise, red, stone. Art B door, roof, bristle brush. People A wood and sign. Attached shapes, cameras, side-by-side tool. Street light, shine, metal, last push of contrast. Garden plants, pots, ground. People B and C do the homework for the characters (`docs/research/characters.md`, `characters-ink.md`).
+- **Finish line:** fresh agents who have never seen either one can't tell ours from hers, from front, left, right and in close-ups. Then our Radio Tower, lit and dark, until fresh agents say the same artist made both. Then the how-to goes into `docs/ART.md`.
+- **What's paused** and where each job stopped: `docs/paused/*.md`.
+- Four workflows (engines, core, Comma and memory, the Quay) were stopped on purpose. Their scripts can be resumed or replaced by fresh agents that read `docs/paused/` first.
+
 ## Where we are (Mon Dec 21, 2026, 5:05 PM)
 
 - **The look is being mastered first** (Mo, 4:55 PM). Art A and art B each rebuild picture 10 of the teapot house for practice in `~/Developer/unlit-try/art-a` and `art-b`, folder `practice/`, never in git. Brief `BRIEF-practice.md`, ruler `ruler/beside.py`, both in `~/Developer/unlit-try/`. When a stranger can't tell: write the way of working into `docs/ART.md`, our Radio Tower lit and dark, one whole street with people and a code screen, then everything in `docs/LOOK.md`.

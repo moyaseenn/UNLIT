@@ -135,3 +135,29 @@ Everything's in this folder with the pictures, so read what-they-said.md first: 
 Keep our colors, the moon and the sea, because all four loved those. Before any place counts as done, have somebody who didn't make it walk through all of it and look for anything floating, cut off or covered up. Then have fresh agents look at it next to pictures of the best looking games out there. Looking is fine, but nothing of theirs goes in our game. If ours doesn't hold up, keep going.
 
 How you do it is still your call. Send me a before and after of that street, and don't wait for me.
+
+---
+
+## Mo, Mon Dec 21, 2026, about 6:10 PM (word for word) — everybody on the art first, then the characters
+
+Sent with a folder of notes and pictures, now in docs/pictures/people (open read-me-first.md there before anything else). This one changes the order: until the style is down, it goes before everything above that says "keep going meanwhile".
+
+Change of plans. First, get the art style down. I want all your agents on the art right now, and once it's perfected, it goes on the characters. I know I said everything else keeps going, but that's changed. Have everybody else write down where they stopped and come help. Nothing gets thrown out, they just go back to it once the style's down.
+
+I had a lot of this looked up for you already, and it's in this folder with my pictures. Open read-me-first.md before anything else, then copy the folder in next to the teapot pictures so every agent can see it, and keep it out of git like those:
+
+/private/tmp/claude-501/s/516681833179/scratchpad/people
+
+The artist who built the teapot house put out exactly how she did it, step by step. You read it once, so now follow it in her order from start to finish: https://80.lv/articles/001agt-002mrs-004adk-embellishing-a-teapot-house-with-cel-shading
+
+Her real 3D house is online too, and you haven't opened that one yet: https://www.artstation.com/embed/18312275. Open it in your browser and spin it around, then look at just the paint with the light off. The notes say how. It already looks almost finished like that, so if ours looks flat, fix the paint first. Only look at it though, don't take anything out of it.
+
+The finish line's the same as before. Put yours next to hers from a few angles, and keep going until agents who've never seen either one can't tell which one's hers. Then do our Radio Tower, lit and dark, until they say the same artist made both. That's when the style's down.
+
+Now the characters. The ones that are drawn like animation look like SVGs to me and kind of off, so let those go. The third row, modelled and then inked, looks a lot better and has a ton of potential, so build on that one. Just don't make more of them until the style's down.
+
+What a couple of agents can do until then is the homework, same as we did with the building. Find out how real artists and studios make characters that look drawn by hand, because there's really good stuff out there. The painter behind the teapot house does people in that same style, and one of them is an old warrior eating by a fire at night, which is pretty much our light. And look at Ultimate Spider-Man. Those are real 3D bodies, but they look inked by hand, because there are big black shapes inside the body and not just a line around it. Ours barely have any. Learn from all of them, but nobody else's character ever goes in our game.
+
+Then put the style on our own people. Start with our two players, because we look at them the whole time and they're still the old ones. After that, do everybody else. Make them funny, full of life and easy to tell apart, and they should look just as good running down the real street in the dark as they do on a plain background. They're done when fresh agents see them next to the teapot house and say the same artist made both.
+
+You have full freedom on how you do all of it. Send me your teapot house next to hers when it's there, then our two players, and don't wait for me in between.
