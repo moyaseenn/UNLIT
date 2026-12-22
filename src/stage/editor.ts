@@ -146,6 +146,10 @@ class Room extends WidgetType {
   override eq(other: Room): boolean {
     return other.wide === this.wide && other.end === this.end
   }
+  /** a click on the bare wood of a gap is a click into that gap (left alone, the editor doesn't hear it) */
+  override ignoreEvent(): boolean {
+    return false
+  }
   toDOM(): HTMLElement {
     const el = document.createElement('span')
     el.className = 'c-room'

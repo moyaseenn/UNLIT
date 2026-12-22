@@ -20,6 +20,8 @@ import type { World } from './world'
 
 /** how far in front of the sign's face the lanterns hang, and the paper one reads from */
 const OUT = 0.25, FRONT = 0.36
+/** seconds until the ones that go up are behind the arm. Only then others come down */
+const OUT_OF_THE_WAY = 0.24
 /** seconds a lantern takes to turn round its cord */
 const TURN = 0.46
 /** the size of the page's letters the pieces are built for. Lanterns with other letters are the same pieces, smaller or bigger */
@@ -127,13 +129,13 @@ export class Values {
 
   /** This hangs there from now on. x and y in dots of the page, from the middle of the sign's face and down from its upper edge. */
   show(list: readonly Hung[], still = false): void {
-    const seen = new Set<string>(); let more = 0; this.lamps = []
+    const seen = new Set<string>(), keys = new Set(list.map(h => h.key)), old = [...this.list].some(([k, l]) => l.going || !keys.has(k)); let more = 0; this.lamps = []
     for (const h of list) {
       const key = h.key; seen.add(key); h.el.style.visibility = ''
       let l = this.list.get(key)
       // the last one is still on its way up: this one comes down after it
       const after = !!l?.going; if (l && after) { this.list.delete(key); this.list.set(`${key} ${this.count++}`, l); l = undefined }
-      if (!l) { l = new Lantern(this.count++); l.up = still ? 0 : after ? 2.4 : 1; l.wait = this.later + 0.12 * more++; l.x = h.x / this.dots; this.list.set(key, l); this.group.add(l.group); this.put(l, h) }
+      if (!l) { l = new Lantern(this.count++); l.up = still ? 0 : after ? 2.4 : 1; l.wait = Math.max(this.later, old ? OUT_OF_THE_WAY : 0) + 0.12 * more++; l.x = h.x / this.dots; this.list.set(key, l); this.group.add(l.group); this.put(l, h) }
       else if (still || h.el === l.at.el || h.el.textContent === l.at.el.textContent) this.put(l, h)
       else if (!l.next && !l.turn && longer(l.at, h)) { const before = middles(l.at); l.x += (h.x - l.at.x) / this.dots; this.put(l, h); l.longer(before, h, EM / 10 / this.dots); l.grows(0, EM / 10 / this.dots) }
       else { if (!l.next) l.turn = l.turn ? 1 - l.turn : 1e-4; l.next = h; h.el.style.visibility = 'hidden' }

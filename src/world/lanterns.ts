@@ -14,6 +14,11 @@ import type { World } from './world'
 /** One lantern: a letter, or a whole word when there are many. x and y: its middle. words: what stands on it, seen from its middle. fixed: it doesn't hang on a rod, so it can't turn. */
 export interface Box { row: number; col: number; x: number; y: number; w: number; h: number; look: Look; words: { text: string; x: number; y: number; size: number }[]; fixed: boolean; /** whose word it is when both of us wrote one: blue burns behind mint paper */ coat?: 'red' | 'blue' }
 
+/** what can be read on it */
+const read = (b: Box): string => b.words.map(w => w.text).join(' ')
+/** how fast one turns when there's something else to read, in radians a second */
+const ROUND = 13
+
 const INK: Record<Look, string> = { blank: 'paperInk', want: 'ghost', said: 'paperInk', lit: 'paperInk', wrong: 'paperInk' }
 
 /** One lantern on its rod. Its heavy side wants to be down, so it falls round, swings and comes to rest like anything that hangs. */
@@ -40,8 +45,11 @@ class Turning {
   step(dt: number): void {
     if (this.going) { const to = this.angle > 1.6 ? 1.57 : this.angle < -0.4 ? -1.57 : 1.57; this.angle += (to - this.angle) * Math.min(1, dt * 14); this.set(); return }
     if (this.next && (this.wait -= dt) <= 0) {
+      const other = !this.box.fixed && this.box.look !== 'blank' && this.goal.look !== 'blank' && read(this.box) !== read(this.goal)
+      if (other && this.angle > -Math.PI / 2) { this.angle -= dt * ROUND; this.speed = 0; if (this.angle > -Math.PI / 2) { this.set(); return } } // the old letter goes round to the edge
       const f = this.next, was = this.box.look; this.next = null; f()
       if (this.box.fixed) this.angle = 0
+      else if (other) { this.angle = Math.PI / 2; this.speed = -ROUND * 0.55 }
       else if (was === 'blank' && this.box.look !== 'blank') { this.angle = Math.PI - 0.1; this.speed = -2.4 }
       else if (this.box.look === 'blank') { this.angle = Math.PI; this.speed = 0 }
       else this.kick(2.6)
@@ -86,10 +94,10 @@ export class Lanterns {
   show(boxes: Box[], start = 0, spread = 0): void {
     clear(this.whole); if (!this.one.size) clear(this.lift) // what hung there as one piece
     const hung = this.one.size > 0, seen = new Set<string>(), key = (b: Box): string => `${b.row},${b.col}`, order = boxes; let k = 0
-    const gap = Math.min(0.13, spread / Math.max(1, order.length))
+    const gap = Math.min(0.13, spread / Math.max(1, order.length)), quick = Math.min(0.02, gap); let j = 0
     for (const b of order) {
       const home = b.fixed ? this.lift : this.roll?.rung(b.row) ?? this.each, old = this.one.get(key(b)), was = old?.group.parent === home ? old : undefined, o = was?.goal; seen.add(key(b)) // (what hung on a rung that is being rolled up goes away with it)
-      if (was && o && o.x === b.x && o.y === b.y && o.w === b.w && o.h === b.h) { if (JSON.stringify(o) !== JSON.stringify(b)) was.change(b, start + k++ * gap, () => { was.box = b; this.paint(was.group, b) }); continue }
+      if (was && o && o.x === b.x && o.y === b.y && o.w === b.w && o.h === b.h) { if (JSON.stringify(o) !== JSON.stringify(b)) was.change(b, start + (o.look !== 'blank' && read(o) !== read(b) ? j++ * quick : k++ * gap), () => { was.box = b; this.paint(was.group, b) }); continue }
       if (was ?? (old && old.group.parent === this.lift)) this.drop(old!)
       const from: Box = b.look === 'blank' || b.look === 'want' || b.fixed ? b : { ...b, look: 'blank', words: [] }, t = new Turning(from)
       this.one.set(key(b), t); this.paint(t.group, from); home.add(t.group)

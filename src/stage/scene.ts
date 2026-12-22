@@ -106,6 +106,8 @@ function held(setup: string, trace: readonly TraceEvent[], lang: Lang): Record<s
 }
 
 /** What was said, line by line, without the empty ones at the end. */
+/** seconds until a lantern with another value has turned round (world/values.ts) */
+export const TURNS = 0.5
 export const linesOf = (out: string): string[] => {
   const all = out.replace(/\s+$/, '').split('\n')
   return all.length === 1 && !all[0] ? [] : all
@@ -440,14 +442,19 @@ export class Scene {
     return !c || c.want === undefined ? null : shapeOf(c.want, this.printed)
   }
 
-  /** Hang a night's lanterns and its dark answer. */
-  lanterns(i: number): void {
+  /** Hang a night's lanterns, and its dark answer as soon as they have turned: the sign never knows a word before they do. sign: false leaves that to whoever called. @returns the names that have another value now */
+  lanterns(i: number, sign = true): string[] {
+    const before = this.told
     this.night = i
     this.hang(this.spec.task.checks[i])
-    this.host.board.want(this.goal(i))
+    const fresh = [...this.told].filter(([n, v]) => before.get(n) !== v).map(([n]) => n)
+    if (sign) this.host.board.want(this.goal(i), fresh.length ? TURNS : 0)
     this.stage.nights.now(i)
     if (this.spec.like) this.stage.like(this.like(i))
+    return fresh
   }
+  /** what the lanterns said last, before a program changed anything: every name with its value, and under '' what was asked */
+  private told = new Map<string, string>()
   /** How the sign could look on that night, where many answers are right. */
   private like(i: number): string { return tonight(this.spec.like ?? '', givenNames(this.spec.task.checks[i], this.spec.lang)) }
   /** The paper with the job comes down, and beside the words how it could look. */
@@ -475,6 +482,7 @@ export class Scene {
       this.hung = new Map()
       stage.picture.before(this.hung, null)
       const said = check?.setup?.trim()
+      this.told = new Map([['', said ?? '']])
       return stage.wire.plate(said ? `typed in: ${short(said.replace(/\s*\n\s*/g, ' ↵ '), 34)}` : null)
     }
     this.hung = givenNames(check, spec.lang)
@@ -486,6 +494,7 @@ export class Scene {
     for (const [n, v] of this.hung) if (!args.length || !asked!.used.includes(n)) hang(n, v)
     this.hooks(this.hung)
     for (const [n, v] of args) hang(n, v)
+    this.told = new Map([...this.hung, ...args].map(([n, v]): [string, string] => [n, v.r])).set('', check?.call ?? '')
     const said = (): string => (args.length && !asked!.fn.startsWith('__') ? board(asked!.fn, args) : short(asked?.text ?? check!.call!, 30))
     stage.wire.plate(check?.call ? ((asked && stage.picture.call(asked.fn, args)) ?? said()) : null)
   }

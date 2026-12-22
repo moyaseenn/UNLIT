@@ -230,7 +230,7 @@ export class Stage {
       this.slip.firstElementChild!.innerHTML = sheet(w, h, seedOf(this.slipWords.textContent ?? ''), 'b', Math.max(2, p.u * 0.36)) + pin(w * 0.13) + pin(w * 0.87)
       this.slip.style.transform = this.laid ?? ''
     }
-    const busy = !this.slip.hidden && !this.slip.classList.contains('away')
+    const busy = !this.slip.hidden && !(this.slip.classList.contains('away') && (this.gone || !this.onBoard)) // (as long as it's on its way up the values stay beside it)
     this.wire.place(p.wire.x1 - p.wire.x0 - (this.big ? 0 : p.u * 6.5), p.wire.y1 - p.wire.y0, Math.max(13, p.u * (this.big ? 2.25 : 2.62)), busy ? this.slip.offsetLeft + this.slip.offsetWidth - p.wire.x0 + p.u * 2 : this.big ? p.text.x0 + CHAIN - p.wire.x0 : 0, p.sign.x0 + CHAIN + p.u * 2 - p.wire.x0)
     this.onBoard?.()
   }
@@ -270,9 +270,12 @@ export class Stage {
     }
     this.sheets()
   }
+  /** the paper is all the way up, behind the arm */
+  private gone = false
   /** The paper is this far above its place right now, and its words go along. Behind the arm (from there up) nobody sees them. */
   hoist(up: number, arm: number, gone: boolean): void {
     const { style, hidden, offsetTop } = this.slip
+    if (gone !== this.gone) { this.gone = gone; if (gone && !hidden && this.slip.classList.contains('away')) this.sheets() }
     if (hidden) return
     if (gone && !this.job) return this.paper()
     style.translate = up ? `0 ${-up.toFixed(1)}px` : ''

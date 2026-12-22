@@ -63,22 +63,27 @@ export class Answer implements StageBoard {
   room(letters: number): void { this.longest = letters }
 
   // ---- what the stage asks for
-  want(s: Shape | null): void {
+  want(s: Shape | null, after = 0): void {
+    this.later = after > 0 ? { goal: s, in: after } : null; if (this.later) return
     if (this.small && s && JSON.stringify(s) === JSON.stringify(this.goal)) return // the same as before: what has been said about it stays, or every board would turn twice
     this.goal = s; this.lit = false; this.quiet = false; if (s) this.told = null // (null: there's nothing to compare it with any more, but what came out stays up until somebody takes it down)
     this.draw()
   }
+  /** what it's going to say in so many seconds */
+  private later: { goal?: Shape | null; told?: Shape | null; in: number } | null = null
+  private now(): void { const l = this.later; if (!l) return; if (l.goal !== undefined) this.want(l.goal); this.later = null; if (l.told !== undefined) this.got(l.told) }
   /** This is what came out. goal: and this is what should come out, if nobody has said that before */
-  got(s: Shape | null, goal?: Shape): void {
-    if (goal) { this.goal = goal; this.lit = this.quiet = false }
+  got(s: Shape | null, goal?: Shape, after = 0): void {
+    if (after > 0) { this.later = { goal, told: s, in: after }; return }
+    if (goal) { this.goal = goal; this.later = null; this.lit = this.quiet = false } else if (s) this.now(); else if (this.later) delete this.later.told
     const empty = s?.kind === 'text' ? s.rows.findIndex((r, n) => !r.length && n >= (this.told?.rows.length ?? 0)) : -1
     this.told = s; this.draw(); if (empty >= 0) this.small?.roll?.nudge(empty) // an empty line was said: nothing hangs on it, but it moves
   }
-  solid(on: boolean): void { if (on && !this.told) this.told = this.goal; if (on && !this.lit) this.since = 0; this.lit = on; if (!on) this.quiet = false; this.draw() }
+  solid(on: boolean): void { this.now(); if (on && !this.told) this.told = this.goal; if (on && !this.lit) this.since = 0; this.lit = on; if (!on) this.quiet = false; this.draw() }
   /** what stands there now */
   get shown(): Shape | null { return this.told ?? this.goal }
   /** Lit for good, as it was the last time you were here. */
-  keep(s: Shape): void { this.goal = this.told = s; this.lit = true; this.since = 99; this.quiet = true; this.draw() }
+  keep(s: Shape): void { this.later = null; this.goal = this.told = s; this.lit = true; this.since = 99; this.quiet = true; this.draw() }
   moth(at: At | null): void { this.mothAt = at ? this.point(at.row, at.col, 0.32) : null }
   touch(at: At | null): void { if (at?.row === this.bright?.row && at?.col === this.bright?.col) return; this.bright = at; if (at) (this.small ?? this.big).touch(at.row, at.col) }
   spot(row: number, col: number): { x: number; y: number } { return this.w.project(this.point(row, col, 0.16)) }
@@ -116,7 +121,7 @@ export class Answer implements StageBoard {
   /** the sign hangs still */
   private steady = false
   /** nothing turns any more, not under the sign and not on the house */
-  still(): boolean { return !this.small?.moves && (!this.lit || this.quiet || !this.big.moves) }
+  still(): boolean { return !this.later && !this.small?.moves && (!this.lit || this.quiet || !this.big.moves) }
   private free = false
   /** Any word will do here, so its places are there before anybody has opened the program. */
   invite(): void { if (!this.free) { this.free = true; this.draw() } }
@@ -283,7 +288,7 @@ export class Answer implements StageBoard {
   /** Lifts go up when somebody stands on them and come back for the next one. feet: every board that somebody stands on right now */
   private ride = 0
   update(dt: number, feet: readonly (Ledge | null)[]): void {
-    this.since += dt; this.small?.step(dt)
+    this.since += dt; this.small?.step(dt); if (this.later && (this.later.in -= dt) <= 0) this.now()
     if (this.big.loose && this.big.step(dt) && this.lit && !this.quiet && this.since > 1 && (!this.small || this.flown)) { this.quiet = true; this.big.rest(this.boxes(this.blocks(), 'lit')) }
     if (!this.rides.length) return
     const mine = this.rides.some(r => feet.includes(r.ledge))

@@ -43,8 +43,8 @@ interface Room {
   call: string | null
   el: HTMLElement
   lamps: Lamp[]
-  /** where the first one begins, in CSS pixels */
-  left?: number
+  /** where the first one begins, in CSS pixels: with nothing before it, and beside the paper */
+  left: [number?, number?]
 }
 
 export interface HangOptions {
@@ -68,6 +68,8 @@ export class Wire {
   /** what the values of tonight are, by their names. They stay on the tags while the program runs */
   private notes = new Map<string, string>()
   still = false
+  /** The values of the program itself always hang in the same place, whatever night it is: nothing moves to the side only because a word is shorter. */
+  private left: [number?, number?] = []
   private builder: Builder | null = null
   /** Words that have been replaced or that go up with their lantern. In the street a lantern turns round to show something new, and until then the old words are on its front. */
   private past = document.createElement('div')
@@ -103,12 +105,10 @@ export class Wire {
 
   /** new: other values hang there from now on, not the same ones once more */
   clear(anew = false): void {
-    const left = anew ? undefined : this.rooms[0]?.left // the same ones once more hang where they hung
     if (anew) this.notes.clear()
     this.board = null
     this.empty()
     this.enter(null)
-    this.rooms[0]!.left = left
   }
   /** Nothing hangs here any more. */
   private empty(): void {
@@ -139,7 +139,7 @@ export class Wire {
       if (!quick && !this.calm) el.animate([{ transform: 'translateY(-40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,1.3,.4,1)' })
     }
     this.el.append(el)
-    this.rooms.push({ call, el, lamps: [] })
+    this.rooms.push({ call, el, lamps: [], left: this.rooms.length ? [] : this.left })
     this.layout()
   }
 
@@ -219,9 +219,9 @@ export class Wire {
       const widths = room.lamps.map(l => l.d.w / 10), spare = Math.max(0, free - across() * size)
       const loose = room.lamps.length > 1 ? Math.min(size * 1.6, spare / (room.lamps.length + 1)) : 0
       // what hangs there stays where it is as long as all of them fit: a list gets longer to the right, and a new one comes after it
-      const most = Math.max(0, spare - loose * (room.lamps.length - 1)), was = room.left
+      const most = Math.max(0, spare - loose * (room.lamps.length - 1)), beside = +(start > 0), was = room.left[beside]
       let x = from + (was === undefined ? most * (board ? 0.1 : 0.2) : Math.min(most, Math.max(0, was - from)))
-      if (room.lamps.length) room.left = x
+      if (room.lamps.length) room.left[beside] = x
       room.lamps.forEach((l, k) => {
         const lw = widths[k]! * size
         const mid = x + lw / 2

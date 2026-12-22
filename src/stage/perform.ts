@@ -34,6 +34,9 @@ export function wordsOf(text: string): [number, number][] {
   return [...text.matchAll(/[\p{L}\p{N}_]+(?:['.][\p{L}\p{N}_]+)*|[-+*/%=<>!&|^~]+/gu)].map(m => [m.index, m.index + m[0].length])
 }
 
+/** Is this place inside of quotes? */
+const quoted = (text: string, at: number): boolean => { let q = ''; for (const ch of text.slice(0, at)) if (q ? ch === q : ch === '"' || ch === "'") q = q ? '' : ch; return !!q }
+
 /** The flame runs along a beam no faster than this: so many ms for every step as long as itself is big. Faster than that and it's here, and then it's there, and nobody has seen it run. */
 const PACE = 32
 
@@ -176,6 +179,8 @@ export class Performer {
     if (mine !== this.stamp) return false
     this.fold.drop()
     this.editor.mark([])
+    if (!o.fast && end === this.moments.length) { await this.turned(mine); await this.wait(220) } // the last word can be read before anything else changes
+    if (mine !== this.stamp) return false
     this.flame.speed = 1
     return true
   }
@@ -323,6 +328,19 @@ export class Performer {
     if (first && last) await this.down()
     show()
     if (first && last) await this.run(last.x, this.beam().y, Math.min(520, 110 * at.length))
+  }
+
+  /** Another night goes by: back along the beam and up to the line that works with one of these names, a look at the word, and what it makes of it goes down to the small boards. */
+  async again(names: readonly string[], cells: readonly { row: number; col: number }[], show: () => void): Promise<void> {
+    const { stamp, editor } = this, rows = editor.code.split('\n')
+    const found = rows.flatMap((text, i) => wordsOf(text).filter(([a, b]) => names.includes(text.slice(a, b)) && !quoted(text, a)).map(([c0, c1]) => ({ line: i + 1, c0, c1 })))[0]
+    await this.walk(found?.line ?? Math.max(1, rows.findIndex(l => l.trim()) + 1), 240)
+    if (stamp !== this.stamp) return
+    if (found) editor.mark([{ ...found, class: 'l-hot' }])
+    await this.wait(220)
+    if (stamp !== this.stamp) return
+    editor.mark([])
+    await this.give(cells, show)
   }
 
   /** On top of a piece of a line: it stands on the letters and never in front of them. */
