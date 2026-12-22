@@ -85,8 +85,8 @@ float lampOn(int i, Place a, out vec3 d) {
   if (a.S.x > -900.) { vec2 only = uLampS[i]; if (a.S.x < only.x || a.S.x > only.y) return 0.; } // a lamp that belongs to one house stays there, from here to there along the street
   d *= inversesqrt(max(r, 1e-4)); return e * e / (1. + r / (w * .145)) * sat(dot(a.N, d) * .82 + .18); // a little goes round the corner
 }
-/** many lamps together: they add up, but nothing gets brighter than bright. Far from every lamp it falls off a little faster than real, so there is dark between two pools */
-float glow(float sum) { return 1.25 * (1. - exp2(-2.2 * sum * sqrt(sqrt(sum)))); }
+/** Many lamps together: they add up, but nothing gets brighter than bright. And weak light counts for less, the way a photo of a night market shows it: pools of light, and real dark between them */
+float glow(float sum) { return 1.25 * (1. - exp2(-2.9 * pow(sum, 1.7))); }
 Light lightOn(Place a) {
   Light o; float wob = a.brush.x, wobf = a.brush.y, bristle = a.brush.z; vec3 W = a.W, N = a.N;
   // the border of the town's light is brushed: it follows slow noise that stands still in the world, and the strokes of the paint it falls on
@@ -95,23 +95,23 @@ Light lightOn(Place a) {
     float run = 1.7 + wob * 3.4 + wobf * .9 + sin(a.S.y * .9 + a.S.z * 1.3) * .5; vec4 span = uSpan[a.zone]; int ia = max(a.zone - 1, 0), ib = min(a.zone + 1, ${ZONES - 1});
     past = max(past, max(min(pastOf(uZone[ia], uSpan[ia], W) + wob * 1.1, run - (a.S.x - span.x)), min(pastOf(uZone[ib], uSpan[ib], W) + wob * 1.1, run - (span.y - a.S.x))));
   }
-  float lit = edge(0., past), sh = shadow(a.S), sky = .5 + .5 * N.y;
-  // Every lamp comes from where it hangs. What the whole town throws up into the haze (uTown) comes softly from one side and is all that throws the houses' shadow
+  float lit = edge(0., past), sh = shadow(a.S), sky = .5 + .5 * N.y, haze = uTown * mix(1., mix(.25, 1., exp2(-max(a.S.y - 3., 0.) * .32)), uDusk); // the lamps hang low, so the upper floors get less and less of the town's light
+  // Every lamp comes from where it hangs. What the whole town throws up into the haze comes softly from one side and is all that throws the houses' shadow
   float sum = 0., hand = 1.; vec3 dir = vec3(0.), d; if (lit > 0.) for (int i = 0; i < uLampN; i++) { float f = lampOn(i, a, d); sum += f; dir += d * f; }
   // whoever stands between a lamp and this place takes that lamp away from it. Two people in front of one lamp take it only once
   float before = sum; if (a.more < 1.5) { int was = -1; float open = 1.; for (int j = 0; j <= uPassN; j++) {
     int i = j < uPassN ? int(uPass[j].x + .5) : -2; if (i != was) { if (open < .999) { if (was == ${LAMPS}) hand = open; else if (lit > 0.) { float f = lampOn(was, a, d) * (1. - open); sum = max(sum - f, 0.); dir -= d * f; } } was = i; open = 1.; }
     if (j < uPassN) open = min(open, past1(j, W));
   } }
-  float amt = lit * (uTown * sh + glow(sum)); dir = dir * 2. + uKey * uTown * (.3 + .7 * sh);
+  float amt = lit * (haze * sh + glow(sum)); dir = dir * 2. + uKey * haze * (.3 + .7 * sh);
   // the lantern we carry. In the dark its light ends in a hard border, a step at a time: up to there things hold you. In a lit street it only adds a little, without a border
   float lan = 0., full = 0., end = 0.; if (uLantern.w > .02 && a.more < 1.5) {
     vec3 d = uLantern.xyz - W; float r = length(d), f = 1. - r / uLantern.w; if (f > -.2) {
-      float g = f + (noise(W.xz * .23 + W.y * .31 + uStep) - .5) * .12 + wob * .10 + wobf * .05 + bristle * .10; end = edge(.05, g); f = sat(f); f = f * f * (3. - 2. * f); lan = mix(end * (.34 + .80 * f), mix(.34 * f, 1.45 * f / (1. + r * r * .16), uDusk), lit); full = lan; lan *= hand; dir = mix(normalize(dir + uKey * .001), d / max(r, .01), lan / max(lan + amt, .001));
+      float g = f + (noise(W.xz * .23 + W.y * .31 + uStep) - .5) * .12 + wob * .10 + wobf * .05 + bristle * .10; end = edge(.05, g); f = sat(f); f = f * f * (3. - 2. * f); lan = mix(end * (.34 + .80 * f), mix(.34 * f, 1.80 * f / (1. + r * r * .16), uDusk), lit); full = lan; lan *= hand; dir = mix(normalize(dir + uKey * .001), d / max(r, .01), lan / max(lan + amt, .001));
     }
   }
-  // left: how much of all light still gets here past them. Two lamps half fill each other's shadows, so a real one is often hardly there: ours are twice as dark on purpose, or nobody would see them
-  float left = (amt + lan) / max(lit * (uTown * sh + glow(before)) + full, .001);
+  // left: how much of all light still gets here past them. Two lamps half fill each other's shadows, so a real one is often hardly there: ours are more than twice as dark on purpose, or nobody would see them
+  float left = (amt + lan) / max(lit * (haze * sh + glow(before)) + full, .001); left *= sqrt(left);
   o.dir = normalize(dir); o.amt = (amt + lan) * left; o.lit = lit; o.held = max(lit, end);
   o.L = LAMP * mix(vec3(1.), vec3(1.02, .80, .52), uDusk * (1. - smoothstep(.10, .85, o.amt))) * o.amt * max(dot(a.Ns, o.dir), 0.); // nearly white in the middle, then warmer and darker
   if (uAfar > .5) o.L = max(o.L, lit * sat(.78 - max(a.S.y, 0.) * .125 - max(-a.S.y, 0.) * .30 + wob * .35 + .1) * vec3(1.5, 1.24, .90)); // seen from far away a lit town glows from its street up
@@ -121,10 +121,10 @@ Light lightOn(Place a) {
     m = smoothstep(.585, .635, noise(vec2(a.grain.x * .092 + a.grain.z * .173, a.grain.y * .47 + a.grain.z * .317)) - .10 * (1. - where) + bristle * .16 + wobf * .10) * smoothstep(.42, .70, face);
   }
   vec3 asleep = vec3(.026, .036, .172) * (.55 + .45 * sky) * (1. - .55 * sat(N.y)) + vec3(.082, .124, .400) * (face * .42 + m * 1.25);
-  vec3 awake = soft(N); if (uDusk > .5) awake = awake * min(1., .10 + 1.1 * o.amt) + vec3(.062, .072, .135) * (.55 + .45 * sky) + vec3(.030, .044, .110) * face; // the blue of the evening lies over everything, close to a lamp the shade is warm
+  vec3 awake = soft(N); if (uDusk > .5) awake = awake * min(1., .06 + 1.1 * o.amt) + vec3(.050, .062, .135) * (.55 + .45 * sky) + vec3(.030, .044, .110) * face; // the blue of the evening lies over everything, close to a lamp the shade is warm
   o.base = mix(asleep, awake, o.held);
   float u = underfoot(W, N); o.L *= u; o.base *= mix(1., u, .8) * mix(.45, 1., left);
-  if (a.more > 1.5) { o.L *= .40; o.base = mix(o.base, vec3(.070, .068, .165) * mix(1., .72, uDusk), .6 * lit); }
+  if (a.more > 1.5) { o.L *= .30; o.base = mix(o.base, vec3(.070, .068, .165) * mix(1., .72, uDusk), .72 * lit); } // the houses behind stand in the night air: quieter and bluer than the street
   return o;
 }
 `
