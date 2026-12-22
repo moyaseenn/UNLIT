@@ -1,11 +1,11 @@
-// The skin of our two players. Same size, same bones, same red, two shapes (docs/research/characters.md, part 7): the Match with a cape down to the elbows, long legs and a hood like a flame,
-// the Drop with a cloak down to the boots and a hood that hangs back like a tail. Drawn standing straight, arms down: x to where they look, y up from the ground, z to their right, metres.
-import { add, cross, Flesh, mix, mix3, sub, unit, type Mark, type V2, type V3 } from '../flesh'
+// The skin of our two players. Same size, same bones, two shapes (docs/research/characters.md, part 7): the Match with a cape down to the elbows, long legs and a hood like a flame,
+// the Drop with a cloak down to the boots, a hood that hangs back like a tail and black curls that push out of it. Drawn standing straight, arms down: x to where they look, y up from the ground, z to their right, metres.
+import { add, clamp, cross, Flesh, mix, mix3, sub, unit, type Mark, type V2, type V3 } from '../flesh'
 import { hand, HAND, type Hand, type HandPaper } from '../hand'
 import { INK, LINE } from '../ink'
 
 export type Who = 'match' | 'drop'
-export type Part = 'face' | 'hood' | 'cape' | 'lining' | 'torso' | 'leg' | 'boot' | 'sleeve' | 'hand' | 'scarf' | 'end' | 'pole' | 'iron' | 'glass'
+export type Part = 'face' | 'hood' | 'cape' | 'lining' | 'torso' | 'leg' | 'boot' | 'sleeve' | 'hand' | 'scarf' | 'end' | 'hair' | 'pole' | 'iron' | 'glass'
 /** Where a place lies on the painted sheet. face: seen from in front. boot: seen from the side. All others unrolled: round (0 = in front, or the outer side of an arm), along */
 export type PlayerPaper = (part: Part, x: number, y: number) => V2
 
@@ -15,7 +15,7 @@ export const HEAD: V3 = [0.015, 1.072, 0]
 /** the net of the cape: how many columns round, how far the two front edges stand apart (degrees from the nose), and row by row how wide it is and how high */
 export const CAPE: Record<Who, { open: number; rows: V2[] }> = {
   match: { open: 58, rows: [[0.105, 0.888], [0.165, 0.862], [0.205, 0.795], [0.225, 0.715], [0.245, 0.63], [0.262, 0.545], [0.275, 0.465]] },
-  drop: { open: 20, rows: [[0.105, 0.888], [0.17, 0.858], [0.215, 0.765], [0.25, 0.645], [0.285, 0.51], [0.315, 0.37], [0.34, 0.23], [0.35, 0.125]] },
+  drop: { open: 66, rows: [[0.105, 0.888], [0.17, 0.858], [0.215, 0.765], [0.25, 0.645], [0.285, 0.51], [0.315, 0.37], [0.34, 0.23], [0.35, 0.125]] },
 }
 export const COLUMNS = 17
 /** the point of the hood: the middle of its last rings, and how wide they are. The ring before them still belongs to the head */
@@ -27,6 +27,12 @@ const HOOD: [V2, number, number][] = [[[0.092, 1.07], 0.192, 0.17], [[0.088, 1.0
 /** the ends of the scarf: where they hang from, and how long one link is. The Match has one long end, the Drop two short ones */
 export const ENDS: Record<Who, { from: V3; link: number }[]> = { match: [{ from: [-0.1, 0.885, 0.05], link: 0.082 }], drop: [{ from: [-0.095, 0.885, 0.07], link: 0.046 }, { from: [-0.095, 0.885, -0.05], link: 0.04 }] }
 export const LINKS = 8
+/** The Drop's curls: every lock from where it comes out of the hood, over its belly, to its end, how thick it is and how often it winds. Six round the forehead, and beside each cheek a few of different lengths, down to the scarf */
+const LOCKS: [V3, V3, V3, number, number][] = [
+  [[0.09, 1.2, -0.14], [0.142, 1.206, -0.128], [0.142, 1.176, -0.142], 0.027, 1.4], [[0.09, 1.236, -0.085], [0.16, 1.24, -0.08], [0.158, 1.2, -0.1], 0.029, 1.5], [[0.09, 1.25, -0.03], [0.172, 1.25, -0.03], [0.17, 1.206, -0.04], 0.03, 1.5], [[0.09, 1.25, 0.03], [0.17, 1.256, 0.022], [0.176, 1.196, 0.012], 0.028, 1.7], [[0.09, 1.236, 0.075], [0.162, 1.24, 0.07], [0.158, 1.206, 0.08], 0.03, 1.5], [[0.09, 1.21, 0.12], [0.148, 1.214, 0.112], [0.146, 1.178, 0.132], 0.028, 1.5],
+  [[0.08, 1.17, 0.155], [0.15, 1.08, 0.202], [0.135, 0.925, 0.192], 0.031, 3.4], [[0.09, 1.12, 0.155], [0.168, 1.03, 0.178], [0.158, 0.9, 0.158], 0.028, 3], [[0.07, 1.1, 0.165], [0.115, 1.01, 0.222], [0.095, 0.945, 0.216], 0.03, 2.4],
+  [[0.08, 1.17, -0.155], [0.15, 1.08, -0.2], [0.14, 0.945, -0.186], 0.031, 3.2], [[0.09, 1.12, -0.155], [0.168, 1.02, -0.18], [0.152, 0.885, -0.166], 0.028, 3.2], [[0.07, 1.1, -0.165], [0.115, 1.01, -0.22], [0.1, 0.915, -0.212], 0.03, 2.7],
+]
 /** both hands, a little bigger than a real child's, so they read from far away */
 export const HANDS: [Hand, Hand] = [{ side: 1, wrist: [0, WRIST, SHOULDER[1]], size: 1.16 }, { side: -1, wrist: [0, WRIST, -SHOULDER[1]], size: 1.16 }]
 /** the pole, from the front fist: how far back and how far ahead. It ends right behind the second fist, so it never gets near cape or boots */
@@ -40,7 +46,7 @@ const pair = (n: number): [number, number] => [n, n + 1]
 export const B = { hips: 0, waist: 1, chest: 2, neck: 3, head: 4, tip: 5, thigh: pair(9), knee: pair(11), shin: pair(13), foot: pair(15), upper: pair(17), elbow: pair(19), fore: pair(21), hand: [23, 23 + HAND] as [number, number], pole: 23 + HAND * 2, rod: 24 + HAND * 2, lamp: 25 + HAND * 2, face: 26 + HAND * 2, /** the skirt of the coat: right in front, right behind, left in front, left behind */ skirt: 27 + HAND * 2, end: 31 + HAND * 2, cape: 31 + HAND * 2 + LINKS * 2 } as const
 export const bonesFor = (who: Who): number => B.cape + CAPE[who].rows.length * COLUMNS
 /** what belongs together, for the pen. Two different things meet in a line */
-const T = { face: 1, hood: 2, body: 3, cape: 4, scarf: 5, legs: [6, 7], arms: [8, 9], pole: 10, lamp: 11 }
+const T = { face: 1, hood: 2, body: 3, cape: 4, scarf: 5, legs: [6, 7], arms: [8, 9], pole: 10, lamp: 11, hair: 12 }
 
 /** one round piece: rows of [middle, half its depth (x), half its width (z)], level rings */
 type Ring = { at: V3; x: number; z: number; /** on which bone, or for each angle another one */ bone: number | ((a: number) => number) }
@@ -62,6 +68,15 @@ export function playerShape(who: Who, paper: PlayerPaper, handPaper: HandPaper):
   let way = 0; const far = all.map((r, i) => (way += i ? Math.hypot(r[0][0] - all[i - 1]![0][0], r[0][1] - all[i - 1]![0][1]) + 0.35 * Math.abs(r[1] - all[i - 1]![1]) : 0))
   f.sheet(all.map((r, i) => ring(i).map((at, k) => ({ at, paper: paper('hood', (k / 18) * tau - Math.PI, far[i]!), mark: { bone: r[3], thing: T.hood, line: LINE.fat, round: r[1], ink: INK.head } }))))
   f.sheet([ring(0), ring(0, 0.9, 0.02), ring(0, 0.8, 0.1)].map((r, i) => r.map((at, k) => ({ at, paper: paper('hood', (k / 18) * tau - Math.PI, -0.03 - i * 0.03), mark: { bone: B.head, thing: T.hood, line: LINE.none, round: 0.1, ink: INK.never } }))), { back: true })
+
+  // ---- her curls. A lock winds round its own middle like a corkscrew, but the way it hangs is never straight, or it would look like a spring
+  if (who === 'drop') LOCKS.forEach(([from, belly, to, thick, winds], i) => {
+    const n = 6 + Math.round(winds * 3), side = from[2] < 0 ? -1 : 1, mid = (t: number): V3 => mix3(mix3(from, belly, t), mix3(belly, to, t), t)
+    f.sheet(Array.from({ length: n + 1 }, (_, j) => {
+      const t = j / n, down = unit(sub(mid(Math.min(1, t + 0.05)), mid(Math.max(0, t - 0.05)))), out = unit(cross(down, [0, 0.2, 1])), over = cross(out, down), q = side * (t * winds * tau + i), fat = thick * (0.62 + 0.38 * Math.sin(Math.min(1, t * 1.7 + 0.15) * Math.PI * 0.5)) * (t > 0.8 ? Math.sqrt(Math.max(0, 1 - ((t - 0.8) / 0.2) ** 2)) : 1), at = add(add(mid(t), out, Math.cos(q) * thick * 0.42), over, Math.sin(q) * thick * 0.42)
+      return Array.from({ length: 8 }, (_, k) => { const a = (k / 7) * tau - Math.PI; return { at: add(add(at, out, Math.cos(a) * fat), over, Math.sin(a) * fat), paper: paper('hair', a * side, clamp(t * winds * 0.215)), mark: { bone: B.head, thing: T.hair + (i % 3) * 0.25, line: LINE.full, round: 0.04, ink: INK.small } } })
+    }))
+  })
 
   // ---- the body: a short jacket with a belt
   const belly = who === 'drop' ? 1.14 : 1
