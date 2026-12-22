@@ -24,7 +24,7 @@ describe('the sound of the game, on a machine that has none', () => {
     sound.unlock()
     for (const scene of scenes) sound.music(scene, { island: 'cogwick', lit: 0.4, voices: 3, round: 2 })
     for (const name of effectNames) sound.play(name)
-    for (const stage of ['pass', 'fail', 'lit', 'dial', 'open', 'moth', 'right', 'wrong', 'paper', 'ticket'] satisfies StageSound[]) sound.stage(stage, 2)
+    for (const stage of ['run', 'pass', 'fail', 'lit', 'dial', 'open', 'moth', 'right', 'wrong', 'paper', 'ticket'] satisfies StageSound[]) sound.stage(stage, 2)
     sound.setVolume('music', 0.2)
     sound.suspend()
     sound.resume()
