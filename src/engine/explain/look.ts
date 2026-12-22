@@ -28,6 +28,11 @@ export interface Look {
   given: Given[]
 }
 export type Rule = (k: Look) => Finding | undefined
+export const stumbled: string[] = []
+/** A rule that stumbles over a program nobody has thought of finds nothing: nobody's game stands still because of it. tests/explain/ten.test.ts hears about it. */
+export function quietly<T>(name: string, rule: () => T | undefined): T | undefined { try { return rule() } catch (e) { stumbled.push(`${name}: ${String(e)}`); return undefined } }
+/** What the first of these rules finds that finds anything. */
+export function ask(rules: readonly Rule[], k: Look): Finding | undefined { for (const rule of rules) { const found = quietly(rule.name, () => rule(k)); if (found) return found } return undefined }
 
 export const isNumber = (text: string): boolean => /^-?\d+(\.\d+)?(e[-+]?\d+)?$/.test(text)
 export const isList = (v: Json | undefined): v is Json[] => Array.isArray(v)
