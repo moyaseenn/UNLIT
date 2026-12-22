@@ -1,5 +1,5 @@
 /** The paper two players meet on: what you're called, the words you read out loud, and the place where you type the other one's. */
-import { makeCode, readCode, type Trouble } from '../net/room'
+import { makeCode, misread, readCode, type Trouble } from '../net/room'
 import { sound } from '../audio'
 import { sheet } from '../stage/paper'
 import type { Game } from './game'
@@ -11,6 +11,13 @@ const TROUBLE: Record<Trouble, string> = {
   blocked: 'I found the other laptop, but this Wi-Fi keeps you two apart. Put both laptops on the same phone hotspot. I keep trying.',
   full: 'That room is full. Let the other one type your words instead.',
   version: 'The other laptop has an older UNLIT. Copy the same file to both laptops.',
+}
+/** The words don't open a room: say which part to ask for again. */
+function askAgain(typed: string, like: string): string {
+  const { part, said } = misread(typed)
+  if (part === 'word') return `I don’t know the word “${said}”. Ask how it’s spelled.`
+  if (part === 'number') return said ? `No paper has the number ${said} on it. Ask for the number again, one digit at a time.` : `The number is missing. It’s two words and a number, like ${like}.`
+  return `I need two words and a number, like ${like}.`
 }
 /** Nobody waits longer than this without being told what to look at. */
 const SLOW = 9000
@@ -64,7 +71,7 @@ export function meet(g: Game): Promise<boolean> {
   const enter = (): void => {
     if (!typed.value.trim()) { if (document.activeElement === who) { t.call(name()); typed.focus() } else leave(true); return }
     const words = readCode(typed.value)
-    if (!words) { note = `That’s not it yet. It’s two words and a number, like ${plain(mine)}.`; tell(); return }
+    if (!words) { note = askAgain(typed.value, plain(mine)); tell(); return }
     if (words === mine) { note = 'Those are your own words. Type the ones the other laptop shows, or let the other one type yours.'; tell(); return }
     note = ''; calling = words; since = performance.now(); typed.value = ''; t.join(words, name(), true); tell()
   }

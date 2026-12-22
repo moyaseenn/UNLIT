@@ -80,9 +80,11 @@ const scenes = {
     const [sam, mia] = await Promise.all([person('Sam'), person('Mia')])
     await Promise.all([paper(sam), paper(mia, true)]); await Promise.all([call(sam, 'Sam'), call(mia, 'Mia')])
     const w = await words(sam), [a, b, n] = w.split(' '); console.log(`     the words: ${w}`)
-    await sam.shot('meet-1'); await type(mia, `${a} ${b}`); await wait(300); say(`the number forgotten: "${await mia.how()}"`, /two words and a number/.test(await mia.how()))
+    await sam.shot('meet-1'); await type(mia, `${a} ${b}`); await wait(300); say(`the number forgotten: "${await mia.how()}"`, /number is missing/.test(await mia.how()))
+    await mia.page.fill('.meet .typed', ''); await type(mia, `${a} ${b} 13`); await wait(300); say(`a number no paper has: "${await mia.how()}"`, /13/.test(await mia.how()))
+    await mia.page.fill('.meet .typed', ''); await type(mia, `${a} qwrtz ${n}`); await wait(300); say(`a word that isn’t one: "${await mia.how()}"`, /qwrtz/.test(await mia.how()))
     await mia.page.fill('.meet .typed', ''); await type(mia, await words(mia)); await wait(300); say(`her own words: "${await mia.how()}"`, /your own words/.test(await mia.how()))
-    await mia.page.fill('.meet .typed', ''); const slip = `  ${a.toUpperCase()}   ${b.slice(0, 2)}${b.slice(3)} ${n} `, from = Date.now()
+    await mia.page.fill('.meet .typed', ''); const slip = `  ${a.toUpperCase()}   ${b}${b.at(-1)} ${n} `, from = Date.now()
     await type(mia, slip); const met = await Promise.all([sam.until(() => game.together.state === 'together'), mia.until(() => game.together.state === 'together')])
     say(`typed "${slip}": together after ${Date.now() - from} ms`, !met.includes(false)); await wait(900); await Promise.all([sam.shot('meet-2'), mia.shot('meet-2')]); say(`Sam reads "${await sam.how()}", Mia reads "${await mia.how()}"`, /Mia is here/.test(await sam.how()) && /Sam is here/.test(await mia.how()))
     for (const p of [sam, mia]) { say(`${p.name}: the paper goes away and the opening starts`, await p.until(() => !document.querySelector('.meet') && !game.titling, 15_000)); }
