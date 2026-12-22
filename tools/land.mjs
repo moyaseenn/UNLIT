@@ -36,14 +36,14 @@ async function trial(t) {
 
 async function land(t) {
   if (git(real, 'status', '--porcelain', '--', 'docs', 'tools')) { git(real, 'add', 'docs', 'tools'); git(real, 'commit', '-q', '-m', 'The notes', '--', 'docs', 'tools') }
-  const stray = git(real, 'status', '--porcelain', '--untracked-files=no')
-  if (stray) { const f = join(real, `.cache/stray-${Date.now()}.patch`); writeFileSync(f, run('git', ['diff', 'HEAD'], real).out); git(real, 'checkout', '-q', 'HEAD', '--', '.'); console.log(`careful: somebody edited in the real folder, put aside in ${f}: ${stray.replace(/\n/g, ' ')}`) }
+  const code = ['--', '.', ':!docs', ':!tools'], stray = git(real, 'status', '--porcelain', '--untracked-files=no', ...code) // notes may be written at any second, they're never put aside
+  if (stray) { const f = join(real, `.cache/stray-${Date.now()}.patch`); writeFileSync(f, run('git', ['diff', 'HEAD', ...code], real).out); git(real, 'checkout', '-q', 'HEAD', ...code); console.log(`careful: somebody edited in the real folder, put aside in ${f}: ${stray.replace(/\n/g, ' ')}`) }
   const before = git(real, 'rev-parse', 'HEAD'), next = await trial(t)
   git(real, 'merge', '-q', '--no-edit', next) // straight on, unless somebody wrote in the notes meanwhile
-  if (git(real, 'diff', '--name-only', before, next).includes('public/')) run('sh', ['.cache/serve.sh'])
+  if (/public\/|src\/content\//.test(git(real, 'diff', '--name-only', before, next))) run('sh', ['.cache/serve.sh']) // new pictures and lessons are only seen by a fresh server
   await sleep(2500)
   const r = run('node', ['tools/opens.mjs', 'http://127.0.0.1:4176', '.cache/opens/real', '--short'], real)
-  if (!r.ok) { git(real, 'reset', '-q', '--hard', before); run('sh', ['.cache/serve.sh']); throw new Error('the real game didn\'t open with it, so it came right back out:\n' + r.out.slice(0, 1200)) }
+  if (!r.ok) { const team = join(real, 'docs/TEAM.md'), notes = readFileSync(team, 'utf8'); git(real, 'reset', '-q', '--hard', before); writeFileSync(team, notes); run('sh', ['.cache/serve.sh']); throw new Error('the real game didn\'t open with it, so it came right back out:\n' + r.out.slice(0, 1200)) }
   mkdirSync(join(real, 'dist'), { recursive: true }); copyFileSync(join(check, 'dist/UNLIT.html'), join(real, 'dist/new.html')); renameSync(join(real, 'dist/new.html'), join(real, 'dist/UNLIT.html'))
   run('git', ['tag', '-f', `opens-${new Date().toTimeString().slice(0, 5).replace(':', '')}`], real)
 }

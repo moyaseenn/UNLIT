@@ -75,12 +75,17 @@
 .wire.behind { filter: brightness(.62) saturate(.7); }
 .lantern { position: absolute; transform: translateX(-50%); transition: left .24s, font-size .24s; }
 .lantern .body { transform-origin: 50% 0; }
-.lantern svg { display: block; overflow: visible; }
+.lantern svg { display: block; overflow: visible; margin: 0 auto; }
 .lantern text { font-family: "Unlit Code", monospace; }
 .lantern .lit { transform-box: fill-box; transform-origin: 50% 40%; animation: sway 5.4s ease-in-out infinite; animation-delay: calc(var(--k, 0) * -.7s); }
 @keyframes sway { 0%, 100% { transform: rotate(-1.1deg); } 50% { transform: rotate(1.3deg); } }
 .lantern.picked svg { filter: drop-shadow(0 0 0 #fff) brightness(1.12); }
 .lantern .what { font: 500 .78em/1.12 "Unlit Voice"; color: #bfe6f7; text-align: center; margin: .35em auto 0; max-width: calc(var(--wide, 11em) / .78); text-wrap: balance; -webkit-text-stroke: .22em var(--ink); paint-order: stroke fill; }
+/* built in the street: only the writing is left here */
+.built .rope, .built .lantern :is(path, circle, ellipse), .built .room::before, .built .room::after { display: none; }
+.built .lantern, .built .lantern .lit, .built .room { transition: none; animation: none; }
+.built .room { background: none; border-color: transparent; }
+.built .behind { filter: none; }
 .room { position: absolute; left: 0; font: 780 1.02em/1 "Unlit Code", monospace; color: var(--ink); background: #d98a4b; margin-top: 1em; padding: .5em .7em .56em; border: .15em solid var(--ink); border-radius: .2em .5em .4em .3em; white-space: nowrap; animation: sway 6s ease-in-out infinite; transform-origin: 50% -1em; }
 .wire.behind .lantern { opacity: 0; transition: opacity .15s; }
 .wire.behind .lantern.peek { opacity: 1; }
@@ -126,6 +131,8 @@
 /* what a program printed stands there line by line, as it came */
 .say.printed p { white-space: pre-wrap; text-align: left; text-wrap: wrap; font-family: "Unlit Code", monospace; font-weight: 700; line-height: 1.36; }
 .say p { position: relative; margin: 0; font-weight: 600; line-height: 1.28; text-align: center; text-wrap: balance; }
+.say code.short { white-space: pre; } /* never cut in two */
+.say code.own { display: block; width: fit-content; margin: .4em auto .1em; padding: .34em .7em; text-align: left; line-height: 1.4; }
 
 /* ---- nights: boards on an arm of the sign's frame ---- */
 .nights[hidden] { display: none; }
@@ -176,9 +183,6 @@
 .answer textarea { box-sizing: content-box; height: 1.3em; padding: 0; border: 0; outline: 0; background: none; resize: none; overflow: hidden; white-space: pre; caret-color: #c4452f; box-shadow: 0 .16em 0 -.05em #b9a37a; }
 .answer.right svg path:last-child { fill: #ffd35c; }
 .answer.wrong textarea { text-decoration: line-through .12em #c4452f; box-shadow: none; opacity: .62; }
-
-/* ---- the machine's own words ---- */
-.machine { position: absolute; z-index: 4; max-width: 46em; font: 640 calc(var(--u) * 2.4)/1.4 "Unlit Code", monospace; color: #ffb59e; text-shadow: 0 0 .3em var(--ink), 0 0 .3em var(--ink); white-space: pre-wrap; }
 
 /* ---- dials, wrong letters, and saying what the board should show ---- */
 .c-dial { background: #2a1a4a; border-radius: .3em; padding: .08em .2em; margin: 0 -.2em; box-shadow: 0 0 0 .1em var(--lilac); cursor: ns-resize; }

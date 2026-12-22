@@ -56,13 +56,14 @@ function roundOf(sink: Sink, from: number, to: number): number {
 
 /** The town shares three sets of numbers, so that two neighbours who overlap still get a line between them (what lives has 200 to 255, eight each: ours 200 and 208, cat 240, gull 248). */
 let next = 0
+export const nextNumbers = (): number => 216 + (next++ % 3) * 8
 const MIDDLE = new Vector3()
 
 export class Dressed {
   private body: Body
-  constructor(ink: Ink, sink: Sink, pieces: Piece[], bones: number) {
+  constructor(ink: Ink, sink: Sink, pieces: Piece[], bones: number, number: number) {
     const joints: V3[] = Array.from({ length: bones }, () => [0, 0, 0]) // every piece is drawn round its own joint
-    this.body = new Body(ink, geometry(sink, pieces), { bones, joints, number: 216 + (next++ % 3) * 8, dial: 0.12 })
+    this.body = new Body(ink, geometry(sink, pieces), { bones, joints, number, dial: 0.12 })
   }
   get mesh(): Mesh { return this.body.mesh }
   pose(bones: readonly Matrix4[]): void { this.body.pose(bones) }

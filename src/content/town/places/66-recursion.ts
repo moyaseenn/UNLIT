@@ -9,16 +9,20 @@ export const place: Place = {
   gift: 'lift',
   owner: { name: 'Vesna', look: { build: 'round', head: 'headscarf', extra: 'shawl' }, habit: 'tells stories with other people telling stories in them' },
   idea: 'Let a function call itself',
+  part: { code: 'if n == 0:\n    return []\nreturn [n] + houses(n // 2)', says: 'The same question again, a little smaller. And a place to stop.' },
   pays: { code: 'def landed(n=3):\n    if n > 0:\n        spark(n)\n        landed(n - 1)', says: 'You land, and inside that you land again, a little smaller.' },
   arrive: 'Come in. My aunt says her aunt always said, come in again.',
   lit: 'Hers came on first. Then ours, one around the other.',
   floors: [
     {
+      uses: { '66.self.stop': 1, '66.self.smaller': 0.8, '66.self.trust': 0.5, '65.num.groups': 0.3, '65.list.build': 0.2 },
+      picture: { as: 'calls' },
+      openPicture: { as: 'calls' },
       task: {
         mode: 'function',
         recursive: true,
         list: true,
-        starter: 'def houses(n):\n    pass',
+        frame: 'def houses(n):\n    if n == «   »:\n        return «    »\n    return [n] + «        »(«        »)',
         checks: [
           { call: 'houses(13)', want: [13, 6, 3, 1] },
           { call: 'houses(8)', want: [8, 4, 2, 1] },
@@ -37,7 +41,7 @@ export const place: Place = {
         ],
       },
       ask: 'We need new curtains. For which house? For all of them.',
-      job: 'Write `houses(n)`, and let it call itself. Inside a house of height `n` stands one half as tall, rounded down. Return every height, `n` first. Height 0 is no house: return `[]`.',
+      job: 'Inside a house of height `n` stands one half as tall, rounded down. `houses(n)` returns every height, `n` first. For the smaller house it asks itself. Height 0 is no house: `[]`.',
       given: { n: 'how tall the outside house is' },
       opener: {
         kind: 'carry',
@@ -57,6 +61,9 @@ export const place: Place = {
       done: 'Thirteen, six, three, one. The last curtain is a handkerchief.',
     },
     {
+      uses: { '66.self.trust': 1, '66.self.smaller': 0.6, '66.self.stop': 0.6, '65.list.build': 0.2 },
+      picture: { as: 'calls' },
+      openPicture: { as: 'calls' },
       task: {
         mode: 'function',
         recursive: true,
@@ -82,13 +89,12 @@ export const place: Place = {
       job: 'Write `doors(n)`, and let it call itself. Return the doors in the order you touch them: in from `n` down to 1, then `0` for Mother, then out from 1 up to `n`.',
       given: { n: 'the number on the outside door' },
       opener: {
-        kind: 'leap',
-        code: 'def box(n):\n    if n > 0:\n        print("open", n)\n        box(n - 1)\n        print("shut", n)\n\nbox(2)',
-        planks: ['open 2\nshut 2\nopen 1\nshut 1', 'open 2\nopen 1\nshut 1\nshut 2', 'open 2\nopen 1\nshut 1'],
-        right: 1,
-        why: 'The line under the call waits until the smaller one is done.',
+        kind: 'toy',
+        code: 'def count(n):\n    if n > 0:\n        {{print(n)|print(n),pass}}\n        count(n - 1)\n        {{pass|print(n),pass}}\n\ncount({{3|2..5}})',
+        goal: '1\n2\n3\n4',
+        ask: 'Make it count up: 1, 2, 3, 4.',
       },
-      tell: ['There is a line under the call. When do I get to it?', 'Last one open, first one shut. I did not plan that.'],
+      tell: ['`pass` does nothing. When do I get to the line under the call?', 'Last one open, first one shut. I did not plan that.'],
       scrap: {
         code: 'def wrap(n):\n    if n == 0:\n        return "bean"\n    return "(" + wrap(n - 1) + ")"\n\nprint(wrap(3))',
         notes: ['Mine went in and never came out. Mind the second half.', 'What stands before the call happens going in. What stands after it happens coming out.', 'def doors(n):\n    if n == 0:\n        return [___]\n    return [___] + doors(___) + [___]'],
@@ -97,6 +103,10 @@ export const place: Place = {
       done: 'She says thank you, and why is the soup cold.',
     },
     {
+      uses: { '66.self.nested': 1, '66.self.trust': 0.8, '65.loop.total': 0.5, '65.type.tell': 0.2 },
+      trap: '65.list.builtin',
+      picture: { as: 'nest', of: 'house' },
+      openPicture: { as: 'nest', of: 'bag' },
       task: {
         mode: 'function',
         recursive: true,
@@ -141,6 +151,8 @@ export const place: Place = {
     },
   ],
   beacon: {
+    uses: { '66.self.nested': 1, '66.self.trust': 0.8, '65.loop.best': 0.6 },
+    picture: { as: 'nest', of: 'house' },
     task: {
       mode: 'function',
       recursive: true,
@@ -169,8 +181,15 @@ export const place: Place = {
     given: { house: 'numbers are rooms, lists are smaller houses' },
     done: 'She is waving. Three houses in, and she is waving.',
   },
+  another: {
+    code: 'def deep(house):\n    pile = [[house, 1]]\n    best = 1\n    while pile:\n        here, level = pile.pop()\n        best = max(best, level)\n        for item in here:\n            if isinstance(item, list):\n                pile.append([item, level + 1])\n    return best',
+    line: 5,
+    says: 'I keep my own pile of houses to look into. Yours lets the calls remember.',
+  },
   returns: [
     {
+      uses: { '66.self.trust': 1, '66.self.stop': 0.7, '66.self.smaller': 0.7, '65.num.groups': 0.4 },
+      picture: { as: 'calls' },
       who: 'A night baker',
       task: '66-recursion/3',
       ask: 'Too big, I cut it. Still too big, I cut that.',
@@ -179,6 +198,8 @@ export const place: Place = {
       done: 'Then I need a fourth plate.',
     },
     {
+      uses: { '66.self.trust': 1, '66.self.stop': 0.7, '65.list.build': 0.3 },
+      picture: { as: 'calls' },
       who: 'A music box maker',
       task: {
         mode: 'function',
@@ -206,6 +227,8 @@ export const place: Place = {
       done: 'Seven notes. The neighbours know four of them by now.',
     },
     {
+      uses: { '66.self.nested': 1, '66.self.trust': 0.7, '65.type.join': 0.4, '65.list.build': 0.3 },
+      picture: { as: 'nest', of: 'items' },
       who: 'A traveller with bags',
       task: {
         mode: 'function',

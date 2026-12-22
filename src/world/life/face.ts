@@ -15,7 +15,7 @@ export type Brow = (typeof BROWS)[number] | 'rest'
 export type Eye = (typeof EYES)[number] | 'rest' | 'none'
 export type Mouth = (typeof MOUTHS)[number] | 'rest'
 export interface Look { brows: Brow; eyes: Eye; mouth: Mouth }
-export type Mood = 'calm' | 'glad' | 'worried' | 'scared' | 'surprised' | 'busy' | 'cross' | 'sad'
+export type Mood = 'calm' | 'glad' | 'merry' | 'pleased' | 'worried' | 'scared' | 'surprised' | 'busy' | 'cross' | 'sad'
 
 // ---- where everything lies on the painted sheet: one room, the whole face on the left, the pieces in rows beside it
 /** dots to the metre for our girl's head, and the corner of the picture seen from the middle of the head, in metres */
@@ -60,13 +60,13 @@ export function lips(text: string, sec: number, slow = 1): Mouth | null {
   return sec < 0 ? null : l.find(x => x.to * slow > sec)?.mouth ?? null
 }
 const MOODS: Record<Mood, Look> = {
-  calm: { brows: 'rest', eyes: 'rest', mouth: 'rest' }, glad: { brows: 'glad', eyes: 'glad', mouth: 'laugh' }, worried: { brows: 'worried', eyes: 'rest', mouth: 'worried' }, scared: { brows: 'worried', eyes: 'wide', mouth: 'gasp' },
+  calm: { brows: 'rest', eyes: 'rest', mouth: 'rest' }, glad: { brows: 'glad', eyes: 'glad', mouth: 'laugh' }, merry: { brows: 'glad', eyes: 'rest', mouth: 'laugh' }, pleased: { brows: 'glad', eyes: 'rest', mouth: 'rest' }, worried: { brows: 'worried', eyes: 'rest', mouth: 'worried' }, scared: { brows: 'worried', eyes: 'wide', mouth: 'gasp' },
   surprised: { brows: 'up', eyes: 'wide', mouth: 'gasp' }, busy: { brows: 'down', eyes: 'work', mouth: 'work' }, cross: { brows: 'down', eyes: 'rest', mouth: 'sad' }, sad: { brows: 'worried', eyes: 'work', mouth: 'sad' },
 }
-export interface Feels { mood?: Mood; /** the lips right now (lips()), null: nobody speaks */ says?: Mouth | null; /** where the eyes go: -1 to its own left, 1 to its own right */ aside?: number; /** 0..1 it flinches */ flinch?: number; /** so that no two blink together */ seed?: number }
+export interface Feels { mood?: Mood; /** the lips right now (lips()), null: nobody speaks */ says?: Mouth | null; /** where the eyes go: -1 to its own left, 1 to its own right */ aside?: number; /** 0..1 it flinches */ flinch?: number; asleep?: boolean; /** so that no two blink together */ seed?: number }
 /** The face at this moment. The eyes go first, the mouth speaks whatever the brows feel */
 export function faceAt(t: number, o: Feels): Look {
-  const mood = o.mood ?? 'calm', m = MOODS[mood], says = o.says ?? null, l: Look = { ...m }; if ((o.flinch ?? 0) > 0.4) return { brows: 'down', eyes: 'tight', mouth: 'grit' }
+  const mood = o.mood ?? 'calm', m = MOODS[mood], says = o.says ?? null, l: Look = { ...m }; if (o.asleep) return { brows: 'rest', eyes: 'shut', mouth: Math.sin(t * 1.1) > 0.2 ? 'o' : 'm' }; if ((o.flinch ?? 0) > 0.4) return { brows: 'down', eyes: 'tight', mouth: 'grit' }
   if (says) l.mouth = says === 'rest' ? (mood === 'glad' ? 'e' : m.mouth) : says
   const aside = o.aside ?? 0; if (l.eyes === 'rest' && Math.abs(aside) > 0.35) l.eyes = aside < 0 ? 'left' : 'right'
   if (l.eyes !== 'glad') l.eyes = blink(t, o.seed ?? 1, says ? 1 : mood === 'busy' ? 0.2 : 0.65) ?? l.eyes; return l

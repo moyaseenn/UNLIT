@@ -28,7 +28,7 @@ export type Wall = (x: number, y: number) => number | null
 const WOOD = '#8d5a34 planks', BOLD = { wear: 0.6, lines: 0.6, ink: 1.6 }
 export const RULES: Record<string, Rule> = {
   post: [WOOD, BOLD], foot: [WOOD, BOLD], lip: ['#e8b06a planks', { wear: 0.3, lines: 0.4, ink: 1.2 }], slat: ['#a8622f planks', { wear: 0.5, lines: 0.5, ink: 1.5 }], batten: ['dark planks', { ink: 1.2 }], case: ['#4a2c1e board', { wear: 0.4, lines: 0.5, ink: 1.4 }],
-  dim: ['#9a9db0 plain', { ink: 0.6 }], dark: ['#2b3150 plain', { ink: 0.6 }], glow: ['glass skin', { lines: 0, ink: 0.6 }],
+  dim: ['#9a9db0 plain', { ink: 0.6 }], dark: ['#2b3150 plain', { ink: 0.6 }], glow: ['glass skin', { lines: 0, ink: 0.6 }], glowMint: ['lampMint skin', { lines: 0, ink: 0.6 }],
   iron: ['iron metal', { ink: 1.2 }], nail: ['iron metal', { ink: 0.8 }], chain: ['steel metal', { ink: 1 }], rope: ['hemp rope', { ink: 1.1 }],
 }
 const rect = (x0: number, y0: number, x1: number, y1: number): V2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
@@ -36,13 +36,13 @@ const rect = (x0: number, y0: number, x1: number, y1: number): V2[] => [[x0, y0]
 export const rimOf = (w: number, h: number): number => Math.min(0.085, h * 0.11, w * 0.13)
 
 /** One lantern, its middle at 0,0,0. */
-export function lantern(put: Put, w: number, h: number, look: Look, key = '', at: V3 = [0, 0, 0]): void {
+export function lantern(put: Put, w: number, h: number, look: Look, key = '', at: V3 = [0, 0, 0], mint = false): void {
   const b = rimOf(w, h), D = DEEP / 2, to = shift(at), x = w / 2, y = h / 2, e = Math.min(0.02, b * 0.3)
   put('case' + key, 'case', moved(loaf(FACE, rect(-x + 0.012, -y + 0.012, x - 0.012, y - 0.012), -D, D - 0.055, 0.02), to))
   if (look === 'blank') { // two battens on its back, turned to us (the box itself is not turned here: whoever hangs it does that)
     for (const s of [-1, 1]) put('batten' + key + s, 'batten', moved(wood([[s * x * 0.52, -y * 0.86, -D - 0.02], [s * x * 0.52, y * 0.86, -D - 0.02]], Math.min(0.12, w * 0.16), 0.045, [0, 0, -1], { seed: key + s, n: 1, m: 1, edge: 0.012, chip: 0.01 }), to))
   }
-  const a = x - b * 0.7, c = y - b * 0.7; put('pane' + key, look === 'lit' ? 'glow' : look === 'want' ? 'dark' : 'dim', moved(loaf(FACE, rect(-a, -c, a, c), D - 0.07, D - 0.035, 0.008), to))
+  const a = x - b * 0.7, c = y - b * 0.7; put('pane' + key, look === 'lit' ? (mint ? 'glowMint' : 'glow') : look === 'want' ? 'dark' : 'dim', moved(loaf(FACE, rect(-a, -c, a, c), D - 0.07, D - 0.035, 0.008), to))
   for (const s of [-1, 1]) {
     put('slat' + key + 'v' + s, 'slat', moved(wood([[s * (x - b / 2), -y + b, D - 0.045], [s * (x - b / 2), y - b, D - 0.045]], b, 0.09, [0, 0, 1], { seed: key + 'v' + s, n: 1, m: 1, edge: e, crooked: 0.003, open: true }), to))
     put('slat' + key + 'h' + s, 'slat', moved(wood([[-x, s * (y - b / 2), D - 0.045], [x, s * (y - b / 2), D - 0.045]], b, 0.1, [0, 0, 1], { seed: key + 'h' + s, n: 1, m: 1, edge: e, crooked: 0.003, chip: 0.006 }), to))
@@ -50,14 +50,14 @@ export function lantern(put: Put, w: number, h: number, look: Look, key = '', at
 }
 
 export interface Row { x0: number; x1: number; y: number; h: number }
-/** A plank on two posts, always the same, and the rod under it for whatever word it's going to be. You can stand on the plank: its top is y, and its front edge is worn bright like the edge of a terrace. */
-export function bridge(put: Put, x0: number, x1: number, y: number, rod_: number, foot: number): void {
+/** A plank on two posts, always the same, and under it rods for whatever word it's going to be. You can stand on the plank: its top is y, and its front edge is worn bright like the edge of a terrace. */
+export function bridge(put: Put, x0: number, x1: number, y: number, rods: number[], foot: number): void {
   const t = 0.2, a = x0 + 0.16, b = x1 - 0.16, mid = (x0 + x1) / 2
   posts(put, [a, b], foot, y - 0.18, t, foot, false)
   put('plank', 'foot', wood([[x0, y - 0.1, OUT - 0.02], [mid, y - 0.112, OUT - 0.02], [x1, y - 0.1, OUT - 0.02]], 0.2, 0.52, [0, 0, 1], { seed: 'plank', n: 5, edge: 0.03, crooked: 0.006, chip: 0.03 }))
   put('lip', 'lip', wood([[x0 + 0.03, y - 0.026, OUT + 0.25], [mid, y - 0.03, OUT + 0.25], [x1 - 0.03, y - 0.026, OUT + 0.25]], 0.05, 0.05, [0, 0, 1], { seed: 'lip', n: 5, edge: 0.012, crooked: 0.004, chip: 0.02 }))
   for (const x of [a, b]) { put('band' + x, 'iron', loaf(FACE, rect(x - 0.07, y - 0.215, x + 0.07, y + 0.012), OUT - 0.29, OUT + 0.285, 0.012)); put('nail' + x, 'nail', bolt([x, y - 0.11, OUT + 0.285], [0, 0, 1], 0.03)) }
-  put('rod', 'iron', rod([[a, rod_, OUT], [b, rod_, OUT]], 0.036, 7))
+  rods.forEach((r, i) => put('rod' + i, 'iron', rod([[a, r, OUT], [b, r, OUT]], 0.036 - 0.006 * (rods.length - 1), 7)))
 }
 /** Two posts and a rod for every row. foot: how high the ground is they stand on, or null where only the wall can hold them. */
 export function rack(put: Put, rows: Row[], foot: number | null, wall: Wall): void {

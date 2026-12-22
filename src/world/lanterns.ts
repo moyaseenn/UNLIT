@@ -11,9 +11,9 @@ import { DEEP, lantern, OUT, RULES, type Look } from './rack'
 import type { World } from './world'
 
 /** One lantern: a letter, or a whole word when there are many. x and y: its middle. words: what stands on it, seen from its middle. fixed: it doesn't hang on a rod, so it can't turn. */
-export interface Box { row: number; col: number; x: number; y: number; w: number; h: number; look: Look; words: { text: string; x: number; y: number; size: number }[]; fixed: boolean }
+export interface Box { row: number; col: number; x: number; y: number; w: number; h: number; look: Look; words: { text: string; x: number; y: number; size: number }[]; fixed: boolean; /** whose word it is when both of us wrote one: blue burns behind mint paper */ coat?: 'red' | 'blue' }
 
-const INK: Record<Look, string> = { blank: 'paperInk', want: 'ghost', said: 'paperInk', lit: 'paperInk', wrong: 'wrongInk' }
+const INK: Record<Look, string> = { blank: 'paperInk', want: 'ghost', said: 'paperInk', lit: 'paperInk', wrong: 'paperInk' }
 
 /** One lantern on its rod. Its heavy side wants to be down, so it falls round, swings and comes to rest like anything that hangs. */
 class Turning {
@@ -54,14 +54,15 @@ export class Lanterns {
   readonly lift = new Group()
   private frame = new Group(); private frameFor = ''
   private one = new Map<string, Turning>(); private each = new Group(); private whole = new Group()
-  constructor(private w: World, private g: Glyphs, private mat: RawShaderMaterial) { this.group.add(this.frame, this.each, this.whole, this.lift) }
+  /** @param zone whose light they stand in: a house's, or their own (LIT) */
+  constructor(private w: World, private g: Glyphs, private mat: RawShaderMaterial, private zone = LIT) { this.group.add(this.frame, this.each, this.whole, this.lift) }
 
   /** What holds them. key: for what it was built, it is only built again when that changes. */
-  hold(key: string, draw: (put: Put) => void): void { if (key === this.frameFor) return; this.frameFor = key; clear(this.frame); prop(this.w, this.frame, key.length, RULES, draw) }
+  hold(key: string, draw: (put: Put) => void): void { if (key === this.frameFor) return; this.frameFor = key; clear(this.frame); prop(this.w, this.frame, key.length, RULES, draw, this.zone) }
 
   /** Show these. The first one that changes does so after `start` seconds, the last one `spread` later. */
   show(boxes: Box[], start = 0, spread = 0): void {
-    clear(this.whole); const seen = new Set<string>(), key = (b: Box): string => `${b.row},${b.col}`, order = [...boxes].sort((a, b) => a.row - b.row || a.x - b.x); let k = 0
+    clear(this.whole); const seen = new Set<string>(), key = (b: Box): string => `${b.row},${b.col}`, order = boxes; let k = 0
     const gap = Math.min(0.13, spread / Math.max(1, order.length))
     for (const b of order) {
       const was = this.one.get(key(b)), o = was?.goal; seen.add(key(b))
@@ -78,7 +79,7 @@ export class Lanterns {
   rest(boxes: Box[]): void {
     for (const t of this.one.values()) this.drop(t); this.one.clear(); clear(this.whole); clear(this.lift)
     for (const [into, list] of [[this.whole, boxes.filter(b => !b.fixed)], [this.lift, boxes.filter(b => b.fixed)]] as const) {
-      prop(this.w, into, 5, RULES, put => list.forEach((b, i) => lantern((n, of, S) => put(n, of, b.look === 'blank' && !b.fixed ? turned(S, b) : S), b.w, b.h, b.look, 'b' + i, [b.x, b.y, OUT])))
+      prop(this.w, into, 5, RULES, put => list.forEach((b, i) => lantern((n, of, S) => put(n, of, b.look === 'blank' && !b.fixed ? turned(S, b) : S), b.w, b.h, b.look, 'b' + i, [b.x, b.y, OUT], b.coat === 'blue')), this.zone)
       this.write(into, list, true)
     }
   }
@@ -89,9 +90,9 @@ export class Lanterns {
   dispose(): void { clear(this.group); this.group.removeFromParent() }
 
   private drop(t: Turning): void { clear(t.group); t.group.removeFromParent() }
-  private paint(into: Group, b: Box): void { clear(into); prop(this.w, into, b.row * 31 + b.col + 3, RULES, put => lantern(put, b.w, b.h, b.look)); this.write(into, [b], false) }
+  private paint(into: Group, b: Box): void { clear(into); prop(this.w, into, b.row * 31 + b.col + 3, RULES, put => lantern(put, b.w, b.h, b.look, '', [0, 0, 0], b.coat === 'blue'), this.zone); this.write(into, [b], false) }
   private write(into: Group, list: Box[], placed: boolean): void {
-    const s = new Sink(), p = new Pen(s).free(0, 0, 0); p.zone = LIT; p.flag = 4
+    const s = new Sink(), p = new Pen(s).free(0, 0, 0); p.zone = this.zone; p.flag = 4
     for (const b of list) { p.ink(INK[b.look]); p.id = 250; for (const q of b.words) write(p, this.g, q.text, (placed ? b.x : 0) + q.x, (placed ? b.y : 0) + q.y, (placed ? OUT : 0) + DEEP / 2 - 0.022, q.size) }
     if (!s.count) return
     const m = new Mesh(s.build(), this.mat); m.frustumCulled = false; into.add(m)

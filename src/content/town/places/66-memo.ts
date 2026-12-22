@@ -9,14 +9,16 @@ export const place: Place = {
   gift: 'music',
   owner: { name: 'Mr Ito', look: { build: 'old', head: 'short', extra: 'cane' }, habit: 'taps his cane once when he has answered, and never answers again' },
   idea: 'Work it out once, then remember it',
+  part: { code: 'if n not in book:\n    book[n] = ways(n - 1, book) + ways(n - 2, book)\nreturn book[n]', says: 'Look, work, write it down. Everything only once.' },
   pays: { code: 'hum = [1, 2]\nfor n in range(4):\n    hum.append(hum[-1] + hum[-2])', says: 'Each note is made from the two I still remember.' },
   arrive: 'Ask me anything. Ask me once.',
   lit: 'Ask how I am. That one I work out fresh.',
   floors: [
     {
+      uses: { '66.save.cache': 1, '65.dict.missing': 0.5, '65.dict.change': 0.5, '65.func.return': 0.2 },
       task: {
         mode: 'stdout',
-        starter: 'def drop(floor):\n    print("PLOP")\n    return floor * 3\n\n',
+        frame: 'def drop(floor):\n    print("PLOP")\n    return floor * 3\n\nfor floor in asked:\n    if «                 »:\n        «           » = drop(floor)\n    print(«           »)',
         checks: [
           { setup: 'asked = [3, 1, 3]\nbook = {}', want: 'PLOP\n9\nPLOP\n3\n9' },
           { setup: 'asked = [4, 4]\nbook = {4: 13}', want: '13\n13' },
@@ -54,31 +56,34 @@ export const place: Place = {
       done: 'One stone saved. Vesna from next door sends cake.',
     },
     {
+      uses: { '66.save.cache': 1, '66.save.calls': 0.8, '66.self.trust': 0.7, '66.self.stop': 0.5 },
+      picture: { as: 'calls', of: 'ways' },
+      openPicture: { as: 'calls' },
       task: {
         mode: 'function',
         recursive: true,
-        starter: 'def nights(stairs, book):\n    pass',
+        starter: 'def ways(n, book):\n    pass',
         checks: [
-          { call: 'nights(4, {})', want: 5 },
-          { call: 'nights(40, {})', want: 165580141 },
-          { call: 'nights(0, {})', want: 1 },
-          { call: 'nights(1, {})', want: 1 },
-          { call: 'nights(2, {})', want: 2 },
-          { call: 'nights(6, {4: 5, 5: 8})', want: 13 },
+          { call: 'ways(4, {})', want: 5 },
+          { call: 'ways(40, {})', want: 165580141 },
+          { call: 'ways(0, {})', want: 1 },
+          { call: 'ways(1, {})', want: 1 },
+          { call: 'ways(2, {})', want: 2 },
+          { call: 'ways(6, {4: 5, 5: 8})', want: 13 },
         ],
         answers: [
-          'def nights(stairs, book):\n    if stairs in book:\n        return book[stairs]\n    if stairs < 2:\n        return 1\n    book[stairs] = nights(stairs - 1, book) + nights(stairs - 2, book)\n    return book[stairs]',
-          'def nights(stairs, book):\n    if stairs not in book:\n        if stairs <= 1:\n            book[stairs] = 1\n        else:\n            one = nights(stairs - 1, book)\n            two = nights(stairs - 2, book)\n            book[stairs] = one + two\n    return book[stairs]',
+          'def ways(n, book):\n    if n in book:\n        return book[n]\n    if n < 2:\n        return 1\n    book[n] = ways(n - 1, book) + ways(n - 2, book)\n    return book[n]',
+          'def ways(n, book):\n    if n not in book:\n        if n <= 1:\n            book[n] = 1\n        else:\n            one = ways(n - 1, book)\n            two = ways(n - 2, book)\n            book[n] = one + two\n    return book[n]',
         ],
         wrong: [
-          { code: 'def nights(stairs, book):\n    if stairs in book:\n        return book[stairs]\n    if stairs < 2:\n        return 1\n    return nights(stairs - 1, book) + nights(stairs - 2, book)', slip: 'looks in the book and never writes in it, so forty takes till morning' },
-          { code: 'def nights(stairs, book):\n    if stairs in book:\n        return book[stairs]\n    if stairs == 0:\n        return 1\n    book[stairs] = nights(stairs - 1, book) + nights(stairs - 2, book)\n    return book[stairs]', slip: 'takes two from the last stair and falls below the floor' },
-          { code: 'def nights(stairs, book):\n    if stairs in book:\n        return book[stairs]\n    if stairs < 2:\n        return stairs\n    book[stairs] = nights(stairs - 1, book) + nights(stairs - 2, book)\n    return book[stairs]', slip: 'says no stairs is no way, when it is one: stay in bed' },
+          { code: 'def ways(n, book):\n    if n in book:\n        return book[n]\n    if n < 2:\n        return 1\n    return ways(n - 1, book) + ways(n - 2, book)', slip: 'looks in the book and never writes in it, so forty takes till morning' },
+          { code: 'def ways(n, book):\n    if n in book:\n        return book[n]\n    if n == 0:\n        return 1\n    book[n] = ways(n - 1, book) + ways(n - 2, book)\n    return book[n]', slip: 'takes two from the last stair and falls below the floor' },
+          { code: 'def ways(n, book):\n    if n in book:\n        return book[n]\n    if n < 2:\n        return n\n    book[n] = ways(n - 1, book) + ways(n - 2, book)\n    return book[n]', slip: 'says no stairs is no way, when it is one: stay in bed' },
         ],
       },
       ask: 'Forty stairs to bed. I never go the same way twice.',
-      job: 'Write `nights(stairs, book)`, and let it call itself. It counts the ways up: the ways for one stair less plus the ways for two less. With 0 or 1 stairs, 1 way. Keep answers in `book`.',
-      given: { stairs: 'stairs, climbed one or two at once', book: 'answers written down so far' },
+      job: 'Write `ways(n, book)`: how many ways up `n` stairs. That is the ways for one stair less plus the ways for two less. With 0 or 1 stairs, 1 way. Keep answers in `book`.',
+      given: { n: 'stairs, climbed one or two at once', book: 'answers written down so far' },
       opener: {
         kind: 'toy',
         code: 'written = {{0|0..5}}\ndef questions(n):\n    if n == written or n < 2:\n        return 1\n    return 1 + questions(n - 1) + questions(n - 2)\n\nprint(questions(6))',
@@ -88,12 +93,15 @@ export const place: Place = {
       tell: ['Each question asks two more. One answer can be written down already.', 'One page saved me sixteen questions. Nobody has written the others yet.'],
       scrap: {
         code: 'def folds(n, book):\n    if n in book:\n        return book[n]\n    if n == 0:\n        return 1\n    book[n] = 2 * folds(n - 1, book)\n    return book[n]\n\npages = {}\nprint(folds(3, pages))\nprint(pages)',
-        notes: ['Look, work, write it down. I skipped the third one and was up all night.', 'Write it in before you hand it back. After `return` it is too late.', 'if stairs in book:\n    return ___\nif stairs < ___:\n    return ___\nbook[___] = nights(___, book) + nights(___, book)\nreturn ___'],
+        notes: ['My first step is one stair or two. After that it is the same question, only shorter.', 'Look, work, write it down, then hand it back. After `return` it is too late to write.', 'if n in book:\n    return ___\nif n < ___:\n    return ___\nbook[___] = ways(___, book) + ways(___, book)\nreturn ___'],
       },
       deep: 'For 40 I need 39 and 38. For 39 I need 38 again. So the same stairs come back, more and more often the further down I go. The book cuts that off. The first time I reach 38 I work it out and write it in. After that I read it. Forty stairs, about forty sums.',
       done: 'A hundred and sixty-five million nights. I had better start.',
     },
     {
+      uses: { '66.save.key': 1, '66.save.cache': 0.7, '65.tuple.pair': 0.4 },
+      trap: '66.save.cache',
+      picture: { as: 'calls', of: 'walks' },
       task: {
         mode: 'function',
         starter: 'def walks(ahead, right, book):\n    if ahead == 0 or right == 0:\n        return 1\n    if ahead not in book:\n        one = walks(ahead - 1, right, book)\n        two = walks(ahead, right - 1, book)\n        book[ahead] = one + two\n    return book[ahead]',
@@ -135,6 +143,8 @@ export const place: Place = {
     },
   ],
   beacon: {
+    uses: { '66.save.cache': 1, '66.self.trust': 0.7, '65.list.builtin': 0.4, '65.list.index': 0.3 },
+    picture: { as: 'row', of: 'creaks', marks: ['stair'] },
     task: {
       mode: 'function',
       starter: 'def hush(stair, creaks, book):\n    pass',
@@ -163,8 +173,14 @@ export const place: Place = {
     given: { stair: 'the stair he wants to reach', creaks: 'noise of each stair, from the floor', book: 'answers written down so far' },
     done: 'She turned over. She did not wake. Good stairs.',
   },
+  another: {
+    code: 'def hush(stair, creaks, book):\n    one, two = 0, 0\n    for n in range(1, stair + 1):\n        one, two = creaks[n] + min(one, two), one\n    return one',
+    line: 4,
+    says: 'I climb from below and keep only the last two answers. No book at all.',
+  },
   returns: [
     {
+      uses: { '66.save.old': 1, '65.list.in': 0.5, '65.list.out': 0.5 },
       who: 'A forgetful messenger',
       task: {
         mode: 'function',
@@ -194,6 +210,7 @@ export const place: Place = {
       done: 'Fish and tea. Was there something before the fish?',
     },
     {
+      uses: { '66.save.key': 1, '65.dict.missing': 0.7, '65.tuple.many': 0.4, '65.loop.total': 0.4 },
       who: 'A toll keeper',
       task: {
         mode: 'function',
@@ -222,6 +239,7 @@ export const place: Place = {
       done: 'You tell them. They like you.',
     },
     {
+      uses: { '66.save.cache': 1, '66.self.trust': 0.7, '65.loop.best': 0.5, '65.list.index': 0.3 },
       who: 'A ribbon seller',
       task: {
         mode: 'function',

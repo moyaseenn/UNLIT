@@ -16,10 +16,9 @@ export async function choices(s: Scene, question: string, options: string[], rig
   const tall = (text: string): number => (text.split('\n').length * 1.24 + 0.7) * size
   const end = stage.plan.text.x1
   // In a row when it fits, else one under the other.
-  const row = order.reduce((w, i) => w + wide(options[i]!) + gap, 0) - gap <= end - low.x, heights = options.map(tall)
-  const top = s.asks(question, row ? Math.max(...heights) : heights.reduce((h, t) => h + t + size * 0.45, -size * 0.45)) + size * 0.55
-  let x = low.x
-  let y = top
+  const long = order.reduce((w, i) => w + wide(options[i]!) + gap, -gap), row = long <= end - low.x, heights = options.map(tall)
+  let { x, y } = row ? s.asks(question, Math.max(...heights), long) : s.asks(question, heights.reduce((h, t) => h + t + size * 0.45, -size * 0.45), Math.max(...options.map(wide)))
+  if (row && x + long > end) x = Math.max(low.x, end - long)
   const tickets: Ticket[] = order.map(i => {
     const text = options[i]!
     const t: Ticket = { text, x, y, hold: 'corner' }

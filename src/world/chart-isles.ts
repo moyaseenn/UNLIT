@@ -27,6 +27,8 @@ export const NUMBER = new Map<string, number>(road.flatMap(r => r.lessons).map((
 export const WHOLE = 250
 /** the number of what always stands in our own light */
 export const SHOWN = 249
+/** From here on up, one number for every island's ground, rocks, trees and works. They sleep, too, and wake up where the light of a lit house falls on them. */
+export const LAND = 240
 /** the foot they stand on: how wide it is and how high */
 export const FOOT = 1.2, TOP = 0.2
 
@@ -36,8 +38,10 @@ export class Panes {
   /** a pane in the pen's own measure, looking along its z. how: 0 a window, 1 a door that stands open a little, 2 paper or canvas with a light inside, 3 a lamp */
   add(pen: Pen, n: number, x0: number, y0: number, x1: number, y1: number, z: number, how = 0): void { this.face(pen, n, [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], how) }
   face(pen: Pen, n: number, q: V3[], how = 0): void { const a = this.p.length / 3; q.forEach((v, i) => { this.p.push(...pen.world(...v)); this.c.push(i === 1 || i === 2 ? 1 : 0, i > 1 ? 1 : 0); this.k.push(n, how) }); for (let i = 2; i < q.length; i++) this.i.push(a, a + i - 1, a + i) }
+  /** every light that stands on the table: its number, where it is, how far it reaches */
+  readonly lights: [n: number, x: number, z: number, reach: number][] = []
   /** light that hangs in the air round a lit thing: its middle, how far it goes, how strong. tint: 0 warm, 1 jade, 2 pale */
-  glow(pen: Pen, n: number, at: V3, r: number, k = 1, tint = 0): void { const a = this.gp.length / 3, w = pen.world(...at); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { this.gp.push(...w); this.gc.push(x!, y!); this.gk.push(n, r * SIZE, k, tint) } this.gi.push(a, a + 1, a + 2, a, a + 2, a + 3) }
+  glow(pen: Pen, n: number, at: V3, r: number, k = 1, tint = 0): void { const a = this.gp.length / 3, w = pen.world(...at); if (n) this.lights.push([n, w[0], w[2], 0.3 + r * 1.35]); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { this.gp.push(...w); this.gc.push(x!, y!); this.gk.push(n, r * SIZE, k, tint) } this.gi.push(a, a + 1, a + 2, a, a + 2, a + 3) }
   /** a round pool, r wide, its water at height y. n: whose light lies on it, jade: the water of a well that glows by itself */
   pool(pen: Pen, n: number, r: number, y: number, jade = false): void { const a = this.wp.length / 3, k = 32; this.wp.push(...pen.world(0, y, 0)); this.wc.push(0, 0); this.wk.push(n, jade ? 1 : 0); for (let i = 0; i <= k; i++) { const q = (i / k) * TAU; this.wp.push(...pen.world(cos(q) * r, y, sin(q) * r)); this.wc.push(cos(q), sin(q)); this.wk.push(n, jade ? 1 : 0); if (i) this.wi.push(a, a + i + 1, a + i) } }
   meshes(pane: RawShaderMaterial, glow: RawShaderMaterial, water: RawShaderMaterial): Mesh[] {
@@ -59,7 +63,7 @@ export const dock = (id: IslandId): V3 => [PLACES[id].x + 1.36 * SIZE, 0, PLACES
 export function buildIsle(id: IslandId, p: Pen, m: Make, w: Panes): Isle {
   const at = PLACES[id], r = rng(at.seed * 101 + 7), isle = islands[id](), parts = road.filter(q => q.island === id), all = parts.reduce((s, q) => s + q.lessons.length, 0), list: House[] = []; let pins: V3[] = []
   parts.forEach((q, part) => q.lessons.forEach(l => { const s = isle.dress[part]!.back, pick = (x: readonly string[]) => x[(NUMBER.get(l)! * 7 + part) % x.length]!; list.push({ n: NUMBER.get(l)!, part, j: list.length, t: (list.length + 0.5) / all, wall: pick(s.walls), roof: r.pick(s.roof), trim: r.pick(s.trim) }) }))
-  p.group(() => { p.move(at.x, 0, at.z); p.scale(SIZE, SIZE, SIZE); foot(m); pins = MODELS[id](p, m, w, list, r).map(q => p.world(...q)) }); p.zone = 0
+  p.group(() => { p.move(at.x, 0, at.z); p.scale(SIZE, SIZE, SIZE); foot(m); p.zone = LAND + Object.keys(PLACES).indexOf(id); pins = MODELS[id](p, m, w, list, r).map(q => p.world(...q)) }); p.zone = 0
   return { id, at, pins, dock: dock(id) }
 }
 /** the turned wooden foot, dark and polished, with a thin brass ring let into it */
@@ -74,7 +78,7 @@ const box = (p: Pen, mat: string, paint: number, x0: number, y0: number, z0: num
 interface Look { w: number; h: number; d: number; /** gable: its point looks at the street, side: the ridge runs along it, tent, flat, dome */ roof?: 'gable' | 'side' | 'tent' | 'flat' | 'dome'; rise?: number; /** how many windows side by side and floors */ wide?: number; floors?: number; glow?: number; tint?: number }
 /** A little house: its front is at z 0 and looks along z, it stands on y 0. */
 function house(p: Pen, w: Panes, h: House, r: Rng, o: Look): void {
-  const W = o.w / 2, H = o.h, D = o.d, rise = o.rise ?? o.w * 0.62, over = 0.018, kind = o.roof ?? 'gable'; p.zone = h.n
+  const W = o.w / 2, H = o.h, D = o.d, rise = o.rise ?? o.w * 0.62, over = 0.018, kind = o.roof ?? 'gable', land = p.zone; p.zone = h.n
   p.ink(h.wall, PAINT.plaster); p.wear = 0.5; p.lines = 0.35; p.box(-W, 0, -D, W, H, 0)
   if (kind === 'gable') { p.poly([[-W, H], [W, H], [0, H + rise]], 0); p.group(() => { p.move(0, 0, -D); p.ry(PI); p.poly([[-W, H], [W, H], [0, H + rise]], 0) }) }
   if (kind === 'side') for (const s of [-1, 1]) p.group(() => { p.move(s * W, 0, -D / 2); p.ry((s * PI) / 2); p.poly([[-D / 2, H], [D / 2, H], [0, H + rise]], 0) })
@@ -83,12 +87,18 @@ function house(p: Pen, w: Panes, h: House, r: Rng, o: Look): void {
   if (kind === 'side') { const m = -D / 2, dz = D / 2 + over, y = H - (over * rise) / (D / 2), g = H + rise + 0.004, X = W + 0.008; p.quad([-X, y + T, m + dz], [X, y + T, m + dz], [X, g + T, m], [-X, g + T, m]); p.quad([X, y + T, m - dz], [-X, y + T, m - dz], [-X, g + T, m], [X, g + T, m]); p.quad([-X, y, m + dz], [X, y, m + dz], [X, y + T, m + dz], [-X, y + T, m + dz]); for (const s of [-1, 1]) { const a: V3 = [s * X, y, m + dz], b: V3 = [s * X, g, m], c: V3 = [s * X, y, m - dz], u = (v: V3): V3 => [v[0], v[1] + T, v[2]]; if (s > 0) { p.quad(a, b, u(b), u(a)); p.quad(b, c, u(c), u(b)) } else { p.quad(b, a, u(a), u(b)); p.quad(c, b, u(b), u(c)) } } }
   if (kind === 'flat') p.box(-W - 0.012, H, -D - 0.012, W + 0.012, H + 0.03, 0.014)
   if (kind === 'dome') p.group(() => { p.move(0, H, -D / 2); p.lathe([[W + 0.012, 0], [W + 0.006, 0.02], [W * 0.92, rise * 0.45], [W * 0.62, rise * 0.8], [W * 0.2, rise * 0.97], [0.004, rise]], 12, { soft: 0.4 }) })
-  if ((kind === 'gable' || kind === 'side') && r.chance(0.55)) { const x = r.range(-0.4, 0.4) * W, z = -D * r.range(0.3, 0.7); box(p, r.pick(['brick', 'stone']), PAINT.stone, x - 0.014, H + rise * 0.3, z - 0.014, x + 0.014, H + rise + 0.045, z + 0.014) }
+  if ((kind === 'gable' || kind === 'side') && r.chance(0.55)) { const x = (kind === 'side' ? r.pick([-0.78, 0.78]) : r.range(-0.4, 0.4)) * W, z = -D * (kind === 'side' ? r.range(0.35, 0.65) : r.pick([0.12, 0.9])); box(p, r.pick(['brick', 'stone']), PAINT.stone, x - 0.014, H + rise * 0.3, z - 0.014, x + 0.014, H + rise + 0.045, z + 0.014) }
   // its door, and windows in rows. They hold the light
-  const cols = o.wide ?? 2, floors = o.floors ?? 1, pw = min(0.05, (o.w * 0.58) / cols), lift = H / (floors + 0.35), ph = min(0.066, lift * 0.62)
+  const cols = o.wide ?? 2, floors = o.floors ?? 1, pw = min(0.066, (o.w * 0.72) / cols), lift = H / (floors + 0.3), ph = min(0.085, lift * 0.7)
   for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) { const x = ((c + 0.5) / cols - 0.5) * o.w * 0.86, y = H - lift * (f + 0.5) - ph / 2 + lift * 0.12; if (f === floors - 1 && floors > 1 && c === (h.j % cols)) { p.ink(h.trim, PAINT.board); p.box(x - pw * 0.62, 0, 0, x + pw * 0.62, min(lift * 0.85, 0.085), 0.008); continue } p.ink(h.trim, PAINT.board); p.box(x - pw / 2 - 0.007, y - 0.007, 0, x + pw / 2 + 0.007, y + ph + 0.007, 0.006, { skip: 'bu' }); w.add(p, h.n, x - pw / 2, y, x + pw / 2, y + ph, 0.0085) }
   if (kind === 'gable' && rise > 0.09) w.add(p, h.n, -0.014, H + rise * 0.22, 0.014, H + rise * 0.22 + 0.03, 0.004)
-  w.glow(p, h.n, [0, H * 0.55, 0.05], (o.glow ?? 1) * 0.2, 0.75, o.tint); p.zone = 0
+  // We look down on the table, so what one sees of a house is its roof. A window in every slope shows its light from any side
+  const eye = (a: number, b: number): void => { p.ink('dark', PAINT.board); p.wear = 0.2; p.box(-a - 0.008, T - 0.004, -b - 0.008, a + 0.008, T + 0.009, b + 0.008, { skip: 'b' }); w.face(p, h.n, [[-a, T + 0.0105, b], [a, T + 0.0105, b], [a, T + 0.0105, -b], [-a, T + 0.0105, -b]]) }
+  if (kind === 'gable') for (const s of [-1, 1]) p.group(() => { const l = Math.hypot(W, rise); p.move(s * W * 0.52, H + rise * 0.48, -D * 0.5); p.rz(-s * Math.atan2(rise, W)); eye(min(0.034, l * 0.27), min(0.032, D * 0.21)) })
+  if (kind === 'side') for (const s of [-1, 1]) for (const x of o.w > 0.22 ? [-0.36, 0.36] : [0]) p.group(() => { const l = Math.hypot(D / 2, rise); p.move(x * W, H + rise * 0.48, -D / 2 + s * D * 0.26); p.rx(s * Math.atan2(rise, D / 2)); eye(min(0.034, W * 0.36), min(0.032, l * 0.27)) })
+  if (kind === 'flat') p.group(() => { p.move(0, H + 0.014, -D / 2); eye(min(0.05, W * 0.52), min(0.036, D * 0.26)) })
+  if (kind === 'dome') p.group(() => { p.move(0, H + rise - 0.006, -D / 2); p.ink(h.trim, PAINT.board); p.lathe([[0.027, 0], [0.027, 0.007], [0.02, 0.009]], 8); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU, b = ((i + 1) / 6) * TAU; w.face(p, h.n, [[sin(a) * 0.021, 0.008, cos(a) * 0.021], [sin(b) * 0.021, 0.008, cos(b) * 0.021], [sin(b) * 0.021, 0.042, cos(b) * 0.021], [sin(a) * 0.021, 0.042, cos(a) * 0.021]], 3) } p.ink(h.roof, PAINT.boards); p.lathe([[0.03, 0.04], [0.03, 0.045], [0.002, 0.066]], 8) })
+  w.glow(p, h.n, [0, H + rise * 0.35, -D * 0.3], (o.glow ?? 1) * 0.36, 1.05, o.tint); p.zone = land
 }
 /** cypress, round tree or bush */
 function tree(p: Pen, x: number, y: number, z: number, s: number, kind: 'cypress' | 'round', r: Rng): void {
@@ -119,13 +129,15 @@ const pinned = (list: House[], at: (h: House) => V3): V3[] => { const n = max(..
 
 /** A harbour town once round a lagoon, from the quay on the left up to the lighthouse on the right. It is open to the front, so one looks in. */
 const saltwick: Model = (p, _m, w, list, r) => {
-  const a0 = PI / 2 + 0.74, a1 = a0 + TAU - 1.48, t = (a: number): number => max(0, min(1, (a - a0) / (a1 - a0))), low = (a: number): number => TOP + 0.075 + 0.2 * soft(t(a)) ** 1.4 + 0.02 * sin(a * 7), high = (a: number): number => low(a) + 0.13 + 0.05 * t(a), rim = (a: number): number => 1.09 + 0.035 * sin(a * 5 + 1) + 0.02 * sin(a * 11), angle = (h: House): number => mixed(a0 + 0.1, a1 - 0.1, h.t)
+  const a0 = PI / 2 + 0.74, a1 = a0 + TAU - 1.48, t = (a: number): number => max(0, min(1, (a - a0) / (a1 - a0))), low = (a: number): number => TOP + 0.075 + 0.2 * soft(t(a)) ** 1.4 + 0.02 * sin(a * 7), high = (a: number): number => low(a) + 0.13 + 0.05 * t(a), rim = (a: number): number => 1.09 + 0.035 * sin(a * 5 + 1) + 0.02 * sin(a * 11), angle = (h: House): number => mixed(a0 + 0.36, a1 - 0.1, h.t)
   // the lagoon
   w.pool(p, WHOLE, 1.12, TOP + 0.014)
   wall(p, 'stone', PAINT.blocks, a0, a1, 0.6, TOP, 0.6, low, false, 54); ledge(p, 'sand', PAINT.cobble, a0, a1, 0.6, 0.875, low, 54); wall(p, 'stone', PAINT.blocks, a0, a1, 0.875, low, 0.875, high, false, 54); ledge(p, 'sand', PAINT.cobble, a0, a1, 0.875, rim, high, 54)
   wall(p, 'stone', PAINT.plaster, a0, a1, (a: number) => rim(a) + 0.05, TOP, rim, high, true, 54, 1); for (const a of [a0, a1]) round(p, a, 0.84, TOP, false, () => { p.ink('stone', PAINT.blocks); p.box(-0.012, 0, -0.27, 0.012, (a === a0 ? low(a0) : high(a1)) - TOP - 0.002, 0.24) })
   rocks(p, r, a0 + 0.1, a1 - 0.05, 1.09, 26); rocks(p, r, a1 - 0.4, a1 + 0.1, 0.98, 9, 'stone', 1.35)
-  for (const h of list) { const a = angle(h), back = h.j % 2 === 1, tall = r.range(0.15, 0.2) + (h.j === 0 ? 0 : r.chance(0.25) ? 0.05 : 0); round(p, a, back ? 0.905 : 0.73, back ? high(a) : low(a), false, () => { p.rz(r.range(-0.02, 0.02)); house(p, w, h, r, { w: back ? r.range(0.165, 0.19) : r.range(0.135, 0.155), h: tall, d: back ? 0.14 : 0.13, roof: r.chance(0.66) ? 'gable' : 'side', rise: r.range(0.085, 0.12), wide: 2, floors: tall > 0.18 ? 2 : 1 }) }) }
+  // the first house of the town is the Radio Tower. It stands on a round pier head at the left end and looks out to sea, like the lighthouse at the other end
+  const RA = a0 + 0.17, RY = high(RA) + 0.03; p.group(() => { p.move(cos(RA) * 0.86, TOP, sin(RA) * 0.86); p.ry(-0.16); p.ink('stone', PAINT.blocks); p.wear = 0.6; p.lines = 0.7; const y = RY - TOP; p.lathe([[0.325, 0], [0.312, y - 0.02], [0.325, y - 0.018], [0.325, y], [0.002, y + 0.002]], 26); p.move(0, y, 0.09); radioTower(p, w, list[0]!.n) })
+  for (const h of list) { if (!h.j) continue; const a = angle(h), back = h.j % 2 === 1, tall = r.range(0.15, 0.2) + (r.chance(0.25) ? 0.05 : 0); round(p, a, back ? 0.905 : 0.73, back ? high(a) : low(a), false, () => { p.rz(r.range(-0.02, 0.02)); house(p, w, h, r, { w: back ? r.range(0.165, 0.19) : r.range(0.135, 0.155), h: tall, d: back ? 0.14 : 0.13, roof: r.chance(0.66) ? 'gable' : 'side', rise: r.range(0.085, 0.12), wide: 2, floors: tall > 0.18 ? 2 : 1 }) }) }
   for (let i = 0; i < 13; i++) { const a = r.range(a0 + 0.2, a1 - 0.5); tree(p, cos(a) * 1.07, high(a), sin(a) * 1.07, r.range(0.8, 1.25), r.chance(0.7) ? 'cypress' : 'round', r) }
   // the quay: posts and planks out into the lagoon, and two small boats
   p.group(() => { p.ry(-a0 - 0.32); p.move(0.42, TOP + 0.05, 0); for (let i = 0; i < 6; i++) { p.ink('wood', PAINT.plank); p.box(-0.17 + i * 0.06, 0, -0.05, -0.115 + i * 0.06, 0.016, 0.05) } for (const x of [-0.15, 0.02, 0.17]) for (const z of [-0.045, 0.045]) { p.ink('dark', PAINT.post); p.group(() => { p.move(x, -0.05, z); p.lathe([[0.01, 0], [0.01, 0.085]], 6) }) } })
@@ -133,6 +145,25 @@ const saltwick: Model = (p, _m, w, list, r) => {
   // the lighthouse on its rock at the end of the road
   round(p, a1 - 0.05, 0.93, high(a1) - 0.03, false, () => { lighthouse(p, w, list[list.length - 1]!.n, 0.86) })
   return pinned(list, h => { const a = angle(h), q = h.j % 2 ? 0.98 : 0.8; return [cos(a) * q, (h.j % 2 ? high(a) : low(a)) + 0.26, sin(a) * q] })
+}
+/** The Radio Tower, small: turquoise boards between timbers that lean, the dial, the sun in its round loudspeaker, the round door, three glowing valves on the roof, and grandmother's headphones over all of it with the big bulb on top. */
+function radioTower(p: Pen, w: Panes, n: number): void {
+  const land = p.zone, D = 0.17, H = 0.4, X = (y: number): number => mixed(0.185, 0.14, y / H), wood = (a: V3, b: V3, r: number): void => { p.ink('wood', PAINT.post); p.tube([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], b], r, 6) }, arc = (x: number, y: number, R: number, a: number, b: number, z: number, k = 12): V3[] => Array.from({ length: k + 1 }, (_, i): V3 => { const q = mixed(a, b, i / k); return [x + cos(q) * R, y + sin(q) * R, z] }); p.zone = n
+  p.ink('#27b9ad', PAINT.boards); p.wear = 0.4; p.lines = 0.7; p.poly([[-X(0), 0], [X(0), 0], [X(H), H], [-X(H), H]], 0); p.quad([X(0), 0, 0], [X(0), 0, -D], [X(H), H, -D], [X(H), H, 0]); p.quad([-X(0), 0, -D], [-X(0), 0, 0], [-X(H), H, 0], [-X(H), H, -D]); p.group(() => { p.move(0, 0, -D); p.ry(PI); p.poly([[-X(0), 0], [X(0), 0], [X(H), H], [-X(H), H]], 0) })
+  for (const s of [-1, 1]) for (const z of [0.004, -D]) wood([s * X(0), 0, z], [s * X(H), H, z], 0.019); box(p, 'wood', PAINT.plank, -0.2, -0.005, -D - 0.02, 0.2, 0.028, 0.026); box(p, 'wood', PAINT.plank, -0.178, H - 0.012, -D - 0.025, 0.178, H + 0.026, 0.034); box(p, 'wood', PAINT.plank, -0.215, 0.232, 0, 0.172, 0.25, 0.05)
+  // the dial, and the sun going down in the loudspeaker
+  w.face(p, n, [[0, 0.252, 0.012], ...arc(0, 0.252, 0.098, 0, PI, 0.012)], 0); p.ink('wood', PAINT.post); p.tube(arc(0, 0.252, 0.103, 0, PI, 0.014), 0.015, 6); p.ink('brick', PAINT.metal); p.group(() => { p.move(0, 0.256, 0.014); p.ball(0, 0, 0, 0.017, { seg: 8, rings: 5 }); p.rz(-0.35); p.box(-0.003, 0.01, 0.002, 0.003, 0.075, 0.007) })
+  w.face(p, n, arc(-0.07, 0.127, 0.074, 0, TAU, 0.012, 18).slice(0, -1), 2); p.ink('wood', PAINT.post); p.tube(arc(-0.07, 0.127, 0.077, 0, TAU, 0.014, 18), 0.014, 6); for (const q of [0.3, 0.93, 1.57, 2.21, 2.84]) wood([-0.07, 0.108, 0.016], [-0.07 + cos(q) * 0.07, 0.108 + sin(q) * 0.07, 0.016], 0.006); p.ink('sea', PAINT.board); p.poly([...arc(-0.07, 0.127, 0.068, PI + 0.3, TAU - 0.3, 0.02, 8)].map((v): V2 => [v[0], v[1]]), 0.02)
+  // the round window over the round door
+  for (const [x, y, R] of [[0.085, 0.183, 0.029], [0.098, 0.066, 0.05]] as const) { w.face(p, n, arc(x, y, R, 0, TAU, 0.012, 14).slice(0, -1), 0); p.ink(R > 0.04 ? 'brass' : 'wood', R > 0.04 ? PAINT.metal : PAINT.post); p.tube(arc(x, y, R + 0.003, 0, TAU, 0.014, 14), 0.009, 5) }
+  // valves on the lace
+  for (const [x, z, h] of [[-0.03, -0.09, 0.105], [0.045, -0.06, 0.08], [0.1, -0.09, 0.066]] as const) p.group(() => { p.move(x, H + 0.026, z); p.ink('copper', PAINT.metal); p.lathe([[0.03, 0], [0.03, 0.018], [0.022, 0.022]], 10); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, b = ((i + 1) / 8) * TAU, q = (t: number, r: number, y: number): V3 => [sin(t) * r, y, cos(t) * r]; w.face(p, n, [q(a, 0.022, 0.02), q(b, 0.022, 0.02), q(b, 0.021, h), q(a, 0.021, h)], 3); w.face(p, n, [q(a, 0.021, h), q(b, 0.021, h), [0, h + 0.016, 0]], 3) } })
+  box(p, 'teal', PAINT.cloth, -0.14, H + 0.026, -0.13, -0.075, H + 0.062, -0.06) // the armchair
+  // the headphones, and the bulb that is the light of the house
+  const z = -D * 0.5, band: V3[] = [[-0.225, 0.2, z], [-0.262, 0.32, z], [-0.245, 0.47, z], [-0.15, 0.6, z], [0, 0.645, z], [0.15, 0.6, z], [0.245, 0.47, z], [0.262, 0.32, z], [0.225, 0.2, z]]; p.ink('dark', PAINT.metal); p.tube(band, 0.017, 7)
+  for (const s of [-1, 1]) p.group(() => { p.move(s * 0.205, 0.265, z); p.rz(-s * PI / 2); p.ink('dark', PAINT.metal); p.lathe([[0.072, 0.012], [0.066, 0.04], [0.02, 0.05], [0.002, 0.05]], 14); p.ink('brick', PAINT.leather); p.lathe([[0.03, -0.016], [0.06, -0.022], [0.08, 0], [0.074, 0.02], [0.05, 0.024]], 14); p.ink('wood', PAINT.post); p.lathe([[0.026, -0.05], [0.026, -0.01]], 8) })
+  p.group(() => { p.move(0, 0.655, z); p.ink('brass', PAINT.metal); p.lathe([[0.03, 0], [0.03, 0.026], [0.02, 0.03]], 10); const prof: V2[] = [[0.018, 0.028], [0.044, 0.062], [0.046, 0.09], [0.028, 0.118], [0.002, 0.128]]; for (let i = 0; i < 10; i++) for (let k = 1; k < prof.length; k++) { const a = (i / 10) * TAU, b = ((i + 1) / 10) * TAU, [r0, y0] = prof[k - 1]!, [r1, y1] = prof[k]!, q = (t: number, r: number, y: number): V3 => [sin(t) * r, y, cos(t) * r]; w.face(p, n, [q(a, r0, y0), q(b, r0, y0), q(b, r1, y1), q(a, r1, y1)], 3) } })
+  w.glow(p, n, [0, 0.72, z], 0.3, 1.1); w.glow(p, n, [0, 0.2, 0.08], 0.36, 1); p.zone = land
 }
 function dinghy(p: Pen, mat: string, l: number): void { p.ink(mat, PAINT.board); p.wear = 0.4; const n = 7, st = Array.from({ length: n + 1 }, (_, i) => { const t = i / n * 2 - 1, b = l * 0.24 * (1 - abs(t) ** 2.4), y = l * (0.2 + 0.09 * t * t); return [t * l * 0.5, b, y] as const }); for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const [x0, b0, y0] = st[i]!, [x1, b1, y1] = st[i + 1]!, q: V3[] = [[x0, 0, s * b0 * 0.6], [x1, 0, s * b1 * 0.6], [x1, y1, s * b1], [x0, y0, s * b0]]; p.quad(...(s > 0 ? q : [q[1]!, q[0]!, q[3]!, q[2]!]) as [V3, V3, V3, V3]) } p.ink('wood', PAINT.plank); for (let i = 0; i < n; i++) { const [x0, b0, y0] = st[i]!, [x1, b1, y1] = st[i + 1]!; p.quad([x0, y0 * 0.6, b0 * 0.9], [x1, y1 * 0.6, b1 * 0.9], [x1, y1 * 0.6, -b1 * 0.9], [x0, y0 * 0.6, -b0 * 0.9]) } }
 /** white and red, thinner to the top, a gallery with a rail, and the lamp under its copper cap */
@@ -199,19 +230,19 @@ const cogwick: Model = (p, m, w, list, r) => {
 
 /** A night fair on one flat ring, with the great carousel in the middle. Its canvas glows from inside. */
 const foxwick: Model = (p, m, w, list, r) => {
-  const y = TOP + 0.07; p.ink('#5d3b72', PAINT.cobble); p.lathe([[1.12, TOP], [1.09, y], [0.002, y]], 44); ledge(p, 'sand', PAINT.cobble, 0, TAU, 0.5, 0.66, y + 0.004, 40); rocks(p, r, 0, TAU, 1.08, 16, 'rock', 0.8)
+  const y = TOP + 0.07, land = p.zone; p.ink('#5d3b72', PAINT.cobble); p.lathe([[1.12, TOP], [1.09, y], [0.002, y]], 44); ledge(p, 'sand', PAINT.cobble, 0, TAU, 0.5, 0.66, y + 0.004, 40); rocks(p, r, 0, TAU, 1.08, 16, 'rock', 0.8)
   const angle = (h: House): number => PI * 0.5 + 0.35 + (h.j / list.length) * TAU
   for (const h of list) round(p, angle(h), 0.86, y, sin(angle(h)) > -0.2, () => { tent(p, w, h, r, 0.15 + 0.012 * (h.j % 3), 0.32 + 0.035 * (h.j % 2)) })
   // strings of lamps from the carousel's top to every tent
-  const hub: V3 = [0, y + 0.98, 0]; for (const h of list) { const a = angle(h), end: V3 = [cos(a) * 0.86, y + 0.33 + 0.035 * (h.j % 2), sin(a) * 0.86], path = Array.from({ length: 9 }, (_, i): V3 => { const t = i / 8; return [mixed(hub[0], end[0], t), mixed(hub[1], end[1], t) - 0.13 * sin(PI * t), mixed(hub[2], end[2], t)] }); m.rope(path, 0.0045, { mat: 'dark', ink: 0 }); for (const i of [2, 4, 6]) { const q = path[i]!; p.zone = h.n; p.ink(['lampGold', 'lampCoral', 'lampMint'][(i / 2 + h.j) % 3]!, PAINT.plaster); p.zone = 0; w.glow(p, h.n, [q[0], q[1] - 0.012, q[2]], 0.07, 1.2); for (const s of [0, 1]) p.group(() => { p.move(q[0], q[1] - 0.014, q[2]); p.ry((s * PI) / 2); w.add(p, h.n, -0.013, -0.015, 0.013, 0.013, 0, 3) }) } }
+  const hub: V3 = [0, y + 0.98, 0]; for (const h of list) { const a = angle(h), end: V3 = [cos(a) * 0.86, y + 0.33 + 0.035 * (h.j % 2), sin(a) * 0.86], path = Array.from({ length: 9 }, (_, i): V3 => { const t = i / 8; return [mixed(hub[0], end[0], t), mixed(hub[1], end[1], t) - 0.13 * sin(PI * t), mixed(hub[2], end[2], t)] }); m.rope(path, 0.0045, { mat: 'dark', ink: 0 }); for (const i of [2, 4, 6]) { const q = path[i]!; p.zone = h.n; p.ink(['lampGold', 'lampCoral', 'lampMint'][(i / 2 + h.j) % 3]!, PAINT.plaster); p.zone = land; w.glow(p, h.n, [q[0], q[1] - 0.012, q[2]], 0.07, 1.2); for (const s of [0, 1]) p.group(() => { p.move(q[0], q[1] - 0.014, q[2]); p.ry((s * PI) / 2); w.add(p, h.n, -0.013, -0.015, 0.013, 0.013, 0, 3) }) } }
   for (let i = 0; i < 7; i++) { const a = r() * TAU; tree(p, cos(a) * 1.02, y, sin(a) * 1.02, 0.8, 'round', r) }
   return pinned(list, h => { const a = angle(h); return [cos(a) * 0.86, y + 0.4, sin(a) * 0.86] })
 }
 /** a striped tent with a scalloped rim and a ball on top. All of its canvas is a pane: lit, it glows */
 function tent(p: Pen, w: Panes, h: House, r: Rng, R: number, H: number): void {
-  const n = 12, wallY = H * 0.46, pt = (i: number, q: number, y: number): V3 => { const a = (i / n) * TAU; return [sin(a) * q, y, cos(a) * q - R * 0.4] }; p.zone = h.n
+  const n = 12, wallY = H * 0.46, pt = (i: number, q: number, y: number): V3 => { const a = (i / n) * TAU; return [sin(a) * q, y, cos(a) * q - R * 0.4] }, land = p.zone; p.zone = h.n
   for (let i = 0; i < n; i++) { p.ink(i % 2 ? h.wall : h.trim, PAINT.cloth); p.wear = 0.2; const a = pt(i, R * 0.92, 0), b = pt(i + 1, R * 0.92, 0), c = pt(i + 1, R, wallY), d = pt(i, R, wallY); if (i === 0 || i === n - 1) w.face(p, h.n, [a, b, c, d], 2); else p.quad(a, b, c, d); p.quad(pt(i, R * 1.14, wallY - 0.012), pt(i + 1, R * 1.14, wallY - 0.012), pt(i + 1, 0.004, H), pt(i, 0.004, H)); p.tri(pt(i, R * 1.14, wallY - 0.012), pt(i + 0.5, R * 1.13, wallY - 0.045), pt(i + 1, R * 1.14, wallY - 0.012)) }
-  p.zone = 0; p.ink('gold', PAINT.metal); p.group(() => { p.move(0, H, -R * 0.4); p.lathe([[0.004, -0.01], [0.004, 0.02], [0.013, 0.03], [0.004, 0.045]], 7) }); w.glow(p, h.n, [0, H * 0.35, R * 0.4], 0.26, 0.9); void r
+  p.zone = land; p.ink('gold', PAINT.metal); p.group(() => { p.move(0, H, -R * 0.4); p.lathe([[0.004, -0.01], [0.004, 0.02], [0.013, 0.03], [0.004, 0.045]], 7) }); w.glow(p, h.n, [0, H * 0.35, R * 0.4], 0.26, 0.9); void r
 }
 /** The carousel turns, so it is drawn by itself: everything of it round x 0, z 0, standing on y 0. */
 export function carousel(p: Pen, w: Panes, n: number): void {
@@ -237,7 +268,7 @@ const starwick: Model = (p, _m, w, list, r) => {
   // the great dome, open by a slit, the telescope looks out of it at the sky on the left
   const last = list[list.length - 1]!; p.ink('silver', PAINT.board); p.lathe([[0.345, top - 0.02], [0.345, top + 0.02], [0.32, top + 0.03]], 30)
   const D = 0.31, slit = PI * 0.62, half = 0.24, prof = Array.from({ length: 8 }, (_, i): V2 => { const q = (i / 7) * (PI / 2); return [max(0.003, cos(q) * D), top + 0.03 + sin(q) * D * 0.96] }); p.ink('#7f9cc4', PAINT.boards); p.wear = 0.3; p.lathe(prof, 26, { soft: 0.3, a0: slit + half, a1: slit + TAU - half }); p.ink('dark', PAINT.metal); p.lathe(prof.map(([q, h]): V2 => [q * 0.93, h - 0.006]), 8, { soft: 0.3, a0: slit - half * 1.2, a1: slit + half * 1.2 })
-  p.group(() => { p.move(0, top + 0.12, 0); p.ry(slit); p.rx(PI / 2 - 0.62); p.ink('gold', PAINT.metal); p.lathe([[0.034, 0], [0.034, 0.24], [0.046, 0.245], [0.046, 0.36], [0.054, 0.365], [0.054, 0.46], [0.047, 0.46], [0.045, 0.44]], 12); p.zone = 0; p.move(0, 0.445, 0); p.rx(-PI / 2); w.face(p, last.n, Array.from({ length: 10 }, (_, i): V3 => { const q = (i / 10) * TAU; return [cos(q) * 0.044, sin(q) * 0.044, 0] }), 3); w.glow(p, last.n, [0, 0, 0.03], 0.3, 1, 2) })
+  p.group(() => { p.move(0, top + 0.12, 0); p.ry(slit); p.rx(PI / 2 - 0.62); p.ink('gold', PAINT.metal); p.lathe([[0.034, 0], [0.034, 0.24], [0.046, 0.245], [0.046, 0.36], [0.054, 0.365], [0.054, 0.46], [0.047, 0.46], [0.045, 0.44]], 12); p.move(0, 0.445, 0); p.rx(-PI / 2); w.face(p, last.n, Array.from({ length: 10 }, (_, i): V3 => { const q = (i / 10) * TAU; return [cos(q) * 0.044, sin(q) * 0.044, 0] }), 3); w.glow(p, last.n, [0, 0, 0.03], 0.3, 1, 2) })
   // golden rings of the planets round the dome
   for (const [R, tilt, t] of [[0.47, 0.34, 0.2], [0.56, -0.26, 1.5]] as const) p.group(() => { p.move(0, top + 0.16, 0); p.ry(t); p.rx(tilt); p.ink('gold', PAINT.metal); p.lathe([[R, -0.007], [R + 0.012, 0], [R, 0.007], [R - 0.012, 0], [R, -0.007]], 44); p.group(() => { p.move(R, 0, 0); p.ink(t > 1 ? 'violet' : 'coral', PAINT.board); p.ball(0, 0, 0, 0.034, { seg: 9, rings: 6 }) }) })
   for (const s of [-1, 1]) { p.ink('gold', PAINT.metal); p.box(s * 0.335 - 0.008, top + 0.0, -0.012, s * 0.335 + 0.008, top + 0.17, 0.012) }

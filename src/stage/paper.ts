@@ -45,16 +45,21 @@ export function sheet(w: number, h: number, seed: number, torn = '', line = 3): 
   return `<path d="${d}" transform="translate(${line} ${line * 1.6})" fill="${INK}" opacity=".5"/><path d="${d}" fill="#fdf0d2" stroke="${INK}" stroke-width="${line}" stroke-linejoin="round"/>`
 }
 
-/** `like this` becomes code, everything else stays words. */
+/** A wooden peg that holds a paper on a rope, x from the paper's left corner. u: a hundredth of the window's height. */
+export const peg = (x: number, u: number): string => `<path d="M${x - u * 0.8} ${-u * 1.9}h${u * 1.6}l-${u * 0.25} ${u * 3.6}h-${u * 1.1}z" fill="#d98a4b" stroke="${INK}" stroke-width="${u * 0.35}" stroke-linejoin="round"/>`
+
+/** `like this` becomes code, everything else stays words. Code that begins on a new line gets that line for itself. */
 export function words(text: string): DocumentFragment {
   const f = document.createDocumentFragment()
-  text.split('`').forEach((part, i) => {
+  text.split('`').forEach((part, i, all) => {
     if (!part) return
     if (i % 2) {
       const c = document.createElement('code')
       c.textContent = part
+      if (all[i - 1]!.endsWith('\n')) c.className = 'own'
+      else if (part.length < 22) c.className = 'short'
       f.append(c)
-    } else f.append(part)
+    } else f.append(part.replace(/\n$/, ''))
   })
   return f
 }

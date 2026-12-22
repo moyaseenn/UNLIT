@@ -19,10 +19,12 @@ import type { OwnerLook } from '../content/town'
 import { places as cast } from '../content/town/all'
 import { Bones } from './bones'
 import { Crumbs } from './crumbs'
-import { flamePiece, shade } from './figures'
+import { shade } from './figures'
 import { LampMoths } from './life/moth/lamps'
 import { Player } from './life/player/player'
+import type { Who } from './life/player/shape'
 import { BREEZE, gust } from '../physics/wind'
+import { Comets } from './life/flame-comets'
 import { Glim, wickOf, type Lamp } from './life/flame-glim'
 import { frontOf } from './fronts'
 import { TowerAnimals } from './life/tower'
@@ -38,7 +40,7 @@ import { sites } from './sites'
 import type { Thing } from './sites/site'
 import { Sky } from './sky'
 import { FACADE, useStrip, yawAt, type Lot } from './strip'
-import { Swarm, Theft } from './swarm'
+import { Raid, Theft, type Swarm } from './swarm'
 
 /** the zone of things that are always in their own light */
 const ALWAYS = ZONES - 1
@@ -165,7 +167,8 @@ export class World {
   readonly solid: RawShaderMaterial
   readonly sheet: RawShaderMaterial
   readonly body = new Body()
-  readonly kid: Player
+  /** us. Which of the two we are can change (wear) */
+  kid: Player
   island!: Island
   places: (Place | null)[] = []
   clock = 0
@@ -203,9 +206,11 @@ export class World {
   private alarms = new Map<number, number>()
   readonly crumbs: Crumbs
   /** two arms of moths: the first takes what lies ahead (+s), the second what lies behind */
-  readonly swarms: Swarm[]
-  private sparks: Group[] = []
-  private cast: { at: number; from: Vector3; to: Vector3; done: boolean; then: () => void } | null = null
+  /** the moths of the opening, and its two arms */
+  readonly raid: Raid; readonly swarms: Swarm[]
+  /** small fires without a face: what jumps from our lantern to a lamp and lights it. comets.throw(from, to) */
+  readonly comets: Comets
+  private cast: { at: number } | null = null
   moon = { az: -14, el: 8.5, size: 1 }
   /** the painted town: null as long as the old look is on */
   paint: { solid: RawShaderMaterial; marks: RawShaderMaterial; veil: RawShaderMaterial; own: OwnSheets } | null = null
@@ -233,9 +238,9 @@ export class World {
     const h: Halo = { p: [0, 0, 0], zone: 99, size: 1.12, power: 1.15, tint: 0 }
     this.lampHalo = haloMesh([h], ink.halo); this.lampHalo.renderOrder = 5; this.scene.add(this.lampHalo)
     this.moths = new LampMoths(ink); this.scene.add(this.moths.mesh)
-    this.crumbs = new Crumbs(this.sheet); this.scene.add(this.crumbs.mesh)
-    this.swarms = [77, 131].map(seed => new Swarm(this.sheet, 230, seed)); for (const q of this.swarms) this.scene.add(q.mesh)
-    this.sparks = [1, 0.62, 0.4].map(k => { const g = new Group(), m = flamePiece(this.kidMat); m.scale.setScalar(k * 1.25); m.position.y = -0.2 * k; g.add(m); g.visible = false; this.scene.add(g); return g })
+    this.crumbs = new Crumbs(); this.scene.add(this.crumbs.mesh)
+    this.raid = new Raid(ink); this.swarms = this.raid.arms; this.scene.add(this.raid.mesh)
+    this.comets = new Comets(ink); this.scene.add(this.comets.group)
     ink.zones[ALWAYS]!.set(0, 0, 0, 1e6)
   }
 
@@ -369,8 +374,8 @@ export class World {
   /** Answers changed shape: the feet have to be told. */
   settle(): void { this.near.clear() }
 
-  /** The pole goes up, a spark hops to where the light belongs, and then it happens. */
-  kindle(to: V3, then: () => void): void { if (this.cast) return; this.cast = { at: this.clock, from: new Vector3(), to: new Vector3(...to), done: false, then } }
+  /** The lantern goes up, a small fire leaves it and jumps to where the light belongs, and then it happens. */
+  kindle(to: V3, then: () => void): void { if (this.cast) return; this.cast = { at: this.clock }; void this.comets.throw(() => this.kid.light, new Vector3(...to), { high: 0.24, lift: 0.26, wait: 0.26 }).then(then) }
 
   // ---------------------------------------------------------------- the ground under the feet
   readonly ropes: Rope[] = []
@@ -395,10 +400,14 @@ export class World {
   private since = 99; private length = 1
   /** draws every so many frames; a test that only presses keys asks for fewer, a player always gets all of them */
   every = 1; private drawn = 0
-  private walk = { s: 0, lead: 0, lift: 0, liftV: 0, anchor: 0 }
+  private walk = { s: 0, lead: 0, lift: 0, liftV: 0, anchor: 0, side: 0, down: 0, back: 0 }
+  /** Somebody else who belongs in the picture while we walk: metres along the street and metres above the sea. The camera leans over, and steps back if it has to, until both are in it. */
+  also: { s: number; y: number } | null = null
+  /** owners who are doing something else right now. Whoever leads them moves them as well (game/guide.ts) */
+  readonly led = new Set<Folk>()
   go(shot: Shot, seconds = 0.95): void { copy(this.from, this.now); this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds) }
   /** Stand somewhere at once. */
-  put(s: number, y = this.island.strip.ground(s)): void { this.body.put(s, y); this.walk.s = s; this.walk.lead = 0; this.walk.lift = this.walk.anchor = y - this.island.strip.ground(s); this.walk.liftV = 0; this.since = 99 }
+  put(s: number, y = this.island.strip.ground(s)): void { this.body.put(s, y); this.walk.s = s; this.walk.lead = this.walk.side = this.walk.down = this.walk.back = 0; this.walk.lift = this.walk.anchor = y - this.island.strip.ground(s); this.walk.liftV = 0; this.since = 99 }
 
   private aim(dt: number): void {
     const b = this.body.drawn(), w = this.walk, strip = this.island.strip, g = strip.ground(b.x), h = b.y - g
@@ -407,9 +416,13 @@ export class World {
     if (this.body.on || this.body.rope || this.body.line) w.anchor = h; else if (h < w.anchor || h > w.anchor + 3.4) w.anchor += (h - w.anchor) * Math.min(1, dt * 6)
     const to = Math.max(0, w.anchor - 0.6) * 0.96 + (h - w.anchor) * 0.22, k = 6.5
     w.liftV += ((to - w.lift) * k * k - 2 * k * w.liftV) * dt; w.lift += w.liftV * dt
-    w.s = b.x + w.lead
+    const o = this.also, far = o ? o.s - b.x : 0, high = o ? o.y - g - w.anchor : 0, soft = Math.min(1, dt * 2.4)
+    w.side += ((o ? Math.max(-7.5, Math.min(7.5, far / 2)) - w.lead : 0) - w.side) * soft
+    w.down += ((o ? high / 2 - Math.min(4.2, Math.abs(high) * 0.6) : 0) - w.down) * soft
+    w.back += ((o ? Math.max(0, (Math.abs(high) + 4) / 0.63 - this.rig.dist) : 0) - w.back) * soft
+    w.s = b.x + w.lead + w.side
     const p = this.goal
-    if (this.shot.k === 'walk') this.street(w.s, w.lift, p)
+    if (this.shot.k === 'walk') this.street(w.s, w.lift + w.down, p, w.back)
     else if (this.shot.k === 'stage') this.stage(this.shot.lot, this.lensOf(this.shot), p)
     else copy(p, this.shot.pose)
     this.since += dt
@@ -420,8 +433,8 @@ export class World {
     c.fov = this.now.fov; c.position.copy(this.now.eye); c.up.set(0, 1, 0); c.lookAt(this.now.look); c.updateProjectionMatrix(); c.updateMatrixWorld()
   }
   rig = { dist: 21, up: 5.4, aim: 4.5 }
-  private street(s: number, lift: number, out: Pose): void {
-    const st = this.island.strip, a = st.angleAt(s), R = st.radiusAt(s), y = st.smoothY(s) + lift, k = st.side, r = this.rig, far = r.dist * Math.max(1, 1.45 / Math.max(0.6, this.camera.aspect))
+  private street(s: number, lift: number, out: Pose, back = 0): void {
+    const st = this.island.strip, a = st.angleAt(s), R = st.radiusAt(s), y = st.smoothY(s) + lift, k = st.side, r = this.rig, far = (r.dist + back) * Math.max(1, 1.45 / Math.max(0.6, this.camera.aspect))
     out.eye.set((R + k * far) * Math.cos(a), y + r.up, (R + k * far) * Math.sin(a)); out.look.set(R * Math.cos(a), y + r.aim, R * Math.sin(a)); out.fov = 35
   }
   /** One of the two pictures of a program, as the numbers of the page want it. */
@@ -451,6 +464,12 @@ export class World {
     return { x: (v.x * 0.5 + 0.5) * this.ink.width, y: (0.5 - v.y * 0.5) * this.ink.height }
   }
 
+  /** The Match with the short cape or the Drop with the long cloak: two who play together are never the same one. */
+  wear(who: Who): void {
+    const was = this.kid; if (was.who === who) return
+    this.kid = new Player(this.ink, who); this.kid.group.position.copy(was.group.position); this.scene.add(this.kid.group); was.dispose()
+  }
+
   // ---------------------------------------------------------------- one frame
   private lane = 0.9
   /** gulls went up this frame */
@@ -472,7 +491,7 @@ export class World {
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
     this.kidMat.uniforms.uDynZone!.value = i
     k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0, this.glim.raise), yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4 }); body.stride = (k.phase * 2) % 1
-    this.spark(yaw)
+    if (this.cast && this.clock - this.cast.at > 1.1) this.cast = null
     // the spot of shade falls on whatever is under the feet
     let under = strip.ground(b.x)
     for (const l of this.ground.ledges(b.x, 1)) if ((l.lit || l.stone) && b.x > l.x0 && b.x < l.x1) { const y = topAt(l, b.x); if (y <= b.y + 0.05 && y > under) under = y }
@@ -480,7 +499,8 @@ export class World {
 
     this.aim(dt); this.rigging(dt)
     // the flame sits in the lantern or is out on the code: from here on `light` is where it is
-    this.glim.update(dt, { camera: this.camera, lamp: wickOf(k.lamp, this.lamp), board: this.easel && BOARD.set(...this.easel.at), wide: ink.width, high: ink.height, goes: Math.sign(body.vx) * Math.min(1, Math.abs(body.vx) / 3) }); k.light.copy(this.glim.light); k.pane = this.glim.pane
+    this.glim.update(dt, { camera: this.camera, lamp: wickOf(k.lamp, this.lamp), board: this.easel && BOARD.set(...this.easel.at), wide: ink.width, high: ink.height, goes: Math.sign(body.vx) * Math.min(1, Math.abs(body.vx) / 3), see: this.heed() }); k.light.copy(this.glim.light); k.pane = this.glim.pane
+    this.comets.update(dt, this.camera)
     this.boats?.update(dt)
     this.lights()
     this.show(dt)
@@ -491,10 +511,10 @@ export class World {
     RIGHT.set(f.tx, 0, f.tz); OUT.set(-f.tz, 0, f.tx)
     HEAD.set(k.group.position.x, b.y + 1.12, k.group.position.z)
     this.moths.update(dt, { lantern: k.group.visible ? this.gather(dt) : null, face: HEAD, wall: P0.set(f.x + f.tz * FACADE, 0, f.z - f.tx * FACADE), out: OUT, ground: under, eye: cam.position, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), calm: this.shot.k === 'stage' ? 1 : 0, lamps: this.places.flatMap(p => p ? p.notes.halos.flatMap((h, n) => h.power > 0.85 && h.size > 0.6 && h.size < 1.6 && this.past(h.zone, h.p) > 0.5 ? [{ id: `${p.i}.${n}`, p: { x: h.p[0], y: h.p[1], z: h.p[2] } }] : []) : []) })
-    this.dust(i, under)
-    this.crumbs.update(dt, RIGHT, UP, OUT)
+    this.dust(under)
+    this.crumbs.update(dt, RIGHT, UP)
     LEFT.set(1, 0, 0).applyQuaternion(cam.quaternion); TOP.set(0, 1, 0).applyQuaternion(cam.quaternion); BACK.set(0, 0, 1).applyQuaternion(cam.quaternion)
-    for (const q of this.swarms) q.update(dt, LEFT, TOP, BACK)
+    this.raid.update(dt, { eye: cam.position, right: LEFT, up: TOP, back: BACK, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), her: HEAD, out: OUT, moon: this.moonFrom(this.now, 240), close: this.shot.k !== 'pose', lamps: () => this.places.flatMap(p => p ? p.notes.halos.filter(h => h.power > 0.6).map(h => ({ p: h.p, lit: () => this.past(h.zone, h.p) })) : []) })
     for (const p of this.places) {
       if (!p?.letters) continue
       const q = this.swarms[p.i >= i ? 0 : 1]!
@@ -510,35 +530,23 @@ export class World {
     const md = turn - (m.az * Math.PI) / 180
     ink.sea.uniforms.uMoonDir!.value.set(-Math.sin(md), -Math.cos(md)); ink.sea.uniforms.uFwd!.value.set(-Math.sin(turn), -Math.cos(turn))
     const flick = 1 + 0.018 * Math.sin(this.clock * 9) + 0.012 * Math.sin(this.clock * 14.3)
-    if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1 * this.glim.bright); ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1 * flick)
+    if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1 * this.glim.bright); ink.shared.uBare!.value = this.glim.bare; ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1 * flick)
     k.lit({ zone: i, camera: cam, s: b.x, z: this.lane, ground: under })
-    const c = this.lampHalo.geometry.getAttribute('aC'), wide = this.lampHalo.geometry.getAttribute('aH'); P1.copy(k.light).sub(cam.position); P1.setLength(Math.max(0.75, P0.copy(k.group.position).sub(cam.position).length() - P1.length() + 0.6)).add(k.light); for (let q = 0; q < 4; q++) { c.setXYZW(q, P1.x, P1.y, P1.z, 99); wide.setXY(q, ...this.glim.halo) } c.needsUpdate = wide.needsUpdate = true // the glow hangs behind the lantern and behind us, so it never lies over a face
+    const c = this.lampHalo.geometry.getAttribute('aC'), wide = this.lampHalo.geometry.getAttribute('aH'); P1.copy(k.light).sub(cam.position); P1.setLength(Math.max(0.75, P0.copy(k.group.position).sub(cam.position).length() - P1.length() + 0.6)).add(k.light).lerp(this.glim.glow, this.glim.bare); for (let q = 0; q < 4; q++) { c.setXYZW(q, P1.x, P1.y, P1.z, 99); wide.setXY(q, ...this.glim.halo) } c.needsUpdate = wide.needsUpdate = true // the glow hangs behind the lantern and behind us, so it never lies over a face. When our flame is out on the board it lies on the wood right behind it
     ink.face(RIGHT.x, RIGHT.z); if (this.drawn++ % this.every === 0) ink.render(this.scene, cam, this.town, this.walk.s, this.clock)
     return this.motions
   }
 
-  /** Feet meet something: dust from stone, sparks from light. */
-  private dust(zone: number, under: number): void {
+  /** Boots meet something: drops from wet stones, sparks from a ledge of light. A walk throws up nothing. */
+  private dust(under: number): void {
+    const { vx, face } = this.body, fast = Math.abs(vx) / 6.5
     for (const m of this.motions) {
-      FEET.set(this.kid.group.position.x, under + 0.06, this.kid.group.position.z)
-      if (m.k === 'land') { const hard = Math.min(1, m.speed / 16); this.crumbs.throw(m.ledge.stone ? 'dust' : 'spark', FEET, RIGHT, zone, m.ledge.stone ? 4 + Math.round(hard * 7) : 3 + Math.round(hard * 5), 0.5 + hard) }
-      else if (m.k === 'bounce') this.crumbs.throw('spark', FEET, RIGHT, zone, 9, 1.2)
-      else if (m.k === 'jump') this.crumbs.throw('dust', FEET, RIGHT, zone, 4, 0.55)
-      else if (m.k === 'step' && Math.abs(this.body.vx) > 5 && m.ledge.stone) { FEET.addScaledVector(RIGHT, -this.body.face * 0.2); this.crumbs.throw('dust', FEET, RIGHT, zone, 1, 0.3) }
+      FEET.set(this.kid.group.position.x, under + 0.02, this.kid.group.position.z)
+      if (m.k === 'land') { const hard = Math.min(1, m.speed / 14); if (m.ledge.stone) this.crumbs.drops(FEET, RIGHT, 4 + Math.round(hard * 12), 0, 0.04 + 0.14 * hard); else this.crumbs.sparks(FEET, RIGHT, 3 + Math.round(hard * 5), 0.5 + hard) }
+      else if (m.k === 'bounce') this.crumbs.sparks(FEET, RIGHT, 9, 1.2)
+      else if (m.k === 'jump') this.crumbs.drops(FEET, RIGHT, 5, 0, 0.1)
+      else if (m.k === 'step' && fast > 0.6 && m.ledge.stone) this.crumbs.drops(FEET.addScaledVector(RIGHT, -face * 0.25), RIGHT, 2 + Math.round(Math.random()), -face * 0.8, 0.22) // the sole lifts a little water and lets it go behind the heel
     }
-  }
-
-  private spark(yaw: number): void {
-    const c = this.cast; if (!c) return
-    const u = (this.clock - c.at - 0.26) / 0.46
-    if (u <= 0) c.from.copy(this.kid.light)
-    this.sparks.forEach((g, i) => {
-      const w = u - i * 0.13; g.visible = w > 0 && w < 1; if (!g.visible) return
-      g.position.lerpVectors(c.from, c.to, w); g.position.y += Math.sin(w * Math.PI) * 1.25
-      g.rotation.set(0, yaw, Math.sin(w * 9) * 0.25); g.scale.set(1 - 0.25 * Math.sin(w * Math.PI), 1 + 0.35 * Math.sin(w * Math.PI), 1)
-    })
-    if (u >= 1 && !c.done) { c.done = true; c.then() }
-    if (u > 1.9) this.cast = null
   }
 
   private lights(): void {
@@ -596,6 +604,11 @@ export class World {
     if (o.pose !== 'talk') o.pose = level === 5 ? (near ? 'wave' : 'work') : near ? (this.shot.k === 'stage' ? 'point' : 'beckon') : 'cold'
     o.look = shown ? SHOWN.set(...this.out(l, (b.x0 + b.x1) / 2, (b.from.y + b.to.y) / 2, 1)) : near ? this.kid.light : null
   }
+  /** What our flame looks at while it rides in the lantern: a moth right at its glass, or whoever talks to her. */
+  private heed(): Vector3 | null {
+    const p = this.kid.light, m = this.moths.nearest(p), s = this.shot; if (m && m.far < 0.5) return SEEN.set(m.moth.x, m.moth.y, m.moth.z)
+    const o = s.k === 'stage' && !s.lens ? this.places[s.lot]?.owner : null; return o ? SEEN.copy(o.at).setY(o.at.y + o.tall * 0.9) : null
+  }
   /** Where the small moths gather: at the flame. While somebody reads they stay behind her, close to the wall, or they'd fly right through the code. */
   private gather(dt: number): Vector3 {
     const s = this.shot, m = this.swarm
@@ -650,7 +663,7 @@ export class World {
       for (const m of p.parts) m.geometry.setDrawRange(0, (m.geometry.userData.cuts as number[])[k]!)
       const lit = this.glows[p.i]!, t = lit.level ? this.clock - Math.max(lit.at, 0) : 0
       for (const m of p.movers) { const on = this.past(p.i, [m.group.position.x, m.group.position.y, m.group.position.z]) > 0; m.update(on ? Math.max(0.001, lit.at < 0 ? this.clock + 10 : t) : 0) }
-      if (p.owner) this.keeper(p, lit.level, dt)
+      if (p.owner && !this.led.has(p.owner)) this.keeper(p, lit.level, dt)
       for (const [f, e] of p.extras) this.passer(f, e, l, lit.level > 0, dt)
     }
   }
@@ -659,4 +672,4 @@ export class World {
 const BEHIND = 1.25
 const RAY = new Raycaster(), GONE = 2.4
 const P0 = new Vector3(), P1 = new Vector3(), RIGHT = new Vector3(), OUT = new Vector3(), UP = new Vector3(0, 1, 0), HEAD = new Vector3()
-const LEFT = new Vector3(), TOP = new Vector3(), BACK = new Vector3(), FEET = new Vector3(), SHOWN = new Vector3()
+const LEFT = new Vector3(), TOP = new Vector3(), BACK = new Vector3(), FEET = new Vector3(), SHOWN = new Vector3(), SEEN = new Vector3()
