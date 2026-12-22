@@ -14,7 +14,7 @@ void main() { vP = mix(uBox.xy, uBox.zw, position.xy * .5 + .5); vec4 v = viewMa
   vec4 n = projectionMatrix * vec4(v.xy, min(v.z + uNear + dot(vP, uAxis.xy) * uAxis.z, -.2), 1.); gl_Position.z = n.z / n.w * gl_Position.w; } // uNear: so many metres nearer to us than it is, only for what covers what: in the lantern it shines through the glass in front of it, also when that is tilted (uAxis: which way its rod points on this card, and how much nearer it gets with every metre up)`
 
 const FRAG = (edge: boolean): string => /* glsl */ `precision highp float; precision highp int; precision highp sampler2D;
-in vec2 vP; in float vDeep; uniform vec3 uAxis; uniform vec4 uRoom; // in the glass of a lantern: where the iron foot ends and the iron roof begins, how wide the glass is there and in the middle (half of it). 0 = no glass
+in vec2 vP; in float vDeep; uniform vec3 uAxis; uniform vec4 uRoom, uHole; // in the glass of a lantern: where the iron foot ends and the iron roof begins, how wide the glass is there and in the middle (half of it). 0 = no glass. uHole: where the wick is on this card. z: 0 = the lantern is closed. Else it is on its way through the chimney: over the height w it is out, and what is further beside the lantern than z isn't behind it
 uniform sampler2D tNoise; uniform float uTanY, uResY; uniform vec4 uAB[${STROKES}], uRS[${STROKES}]; uniform int uLicks;
 uniform vec4 uBody;  // how high it is at rest (metres), how wide its belly is (half of it), a number of its own, its own clock in steps of a twelfth of a second
 uniform vec4 uFlow;  // which way its gas runs (cos, sin), how much of it is blue, how bright
@@ -39,7 +39,7 @@ float tips(float x, float wide, float t, float n) { float u = x / wide + n * 7.3
 void main() {
   float S = uBody.x, R = uBody.y, tall = uMore.y; px = max(vDeep * 2. * uTanY / uResY, 1e-5); vec2 p = vP; float close = clamp(S / px / 80., .2, 1.);
   // nothing of it goes through iron or glass
-  if (uRoom.w > 0.) { float h = dot(p, uAxis.xy), s = abs(p.x * uAxis.y - p.y * uAxis.x); if (h < uRoom.x || h > uRoom.y || s > mix(uRoom.z, uRoom.w, sin(3.14159 * clamp(h / uRoom.y, 0., 1.)))) discard; }
+  if (uRoom.w > 0.) { vec2 q = p - uHole.xy; float h = dot(q, uAxis.xy), s = abs(q.x * uAxis.y - q.y * uAxis.x); bool glass = h > uRoom.x && h < uRoom.y && s < mix(uRoom.z, uRoom.w, sin(3.14159 * clamp(h / uRoom.y, 0., 1.))); if (!glass && (uHole.z == 0. || (h < uHole.w && s < uHole.z))) discard; }
   // ---- the shape, and three more inside it, each of them thinner than the one round it. Less than 0 is inside. A tongue only melts into the body where it comes out of it, so there is night between the tongues
   float dO = 1e3, dM = 1e3, dY = 1e3, dC = 1e3, way = 0., near = 1e3, no = .03 * S, hand = 0.;
   for (int i = 0; i < ${SPINE}; i++) { vec3 l = stroke(i, p); float r = l.z, s = l.y, d = l.x + r; if (l.x < near) { near = l.x; way = s; vec2 a = uAB[i].zw - uAB[i].xy, b = p - uAB[i].xy; hand = a.x * b.y - a.y * b.x; } dO = min(dO, l.x); dM = min(dM, d - r * (.90 - .42 * s) + no * s * s * .6); dY = min(dY, d - r * (.80 - .50 * s) + no * s * s); dC = min(dC, d - r * (.60 - .55 * s) + no * s); }
@@ -114,7 +114,7 @@ void main() {
   // ---- the dark line: a brush that starts sure under its belly, on the side away from where the gas runs, and lifts off long before the tips
   dO = dBody; vec2 g = vec2(dFdx(dO), dFdy(dO)); g /= max(length(g), 1e-6); float lean = smoothstep(-.45, .75, dot(g, normalize(vec2(-.55, -.83)))), wide = ink * (.35 + .95 * lean) * (1. - smoothstep(.45, .95, way)) * (.72 + .9 * (broad + .5) * .6), A = cov(dO - wide);
   vec3 dark = mix(vec3(.250, .050, .045), vec3(.060, .060, .190), cold); c = mix(dark, c, cov(dO));
-${edge ? '  if (A >= .5 || A < .01) discard; o0 = vec4(c * A, A); o1 = vec4(0.);' : '  if (A < .5) discard; o0 = vec4(c, 0.); o1 = vec4(.5, .5, 199. / 255., 112. / 255.);'} // (it is its own light: the pen draws no line round it, and none of the lines behind it shine through)
+${edge ? '  if (!(A < .5 && A >= .01)) discard; o0 = vec4(c * A, A); o1 = vec4(0.);' : '  if (!(A >= .5)) discard; o0 = vec4(c, 0.); o1 = vec4(.5, .5, 199. / 255., 112. / 255.);'} // (it is its own light: the pen draws no line round it, and none of the lines behind it shine through)
 }`
 
 export type Uniforms = Record<string, IUniform>
@@ -123,7 +123,7 @@ export type Uniforms = Record<string, IUniform>
 export function card(ink: Ink): { solid: Mesh; edge: Mesh; u: Uniforms; dispose(): void } {
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3])
   const four = (n: number): Vector4[] => Array.from({ length: n }, () => new Vector4()), own: Uniforms = {
-    uNear: { value: 0 }, uAxis: { value: new Vector3(0, 1, 0) }, uRoom: { value: new Vector4() }, uFoot: { value: new Vector3() }, uRight: { value: new Vector3(1, 0, 0) }, uUp: { value: new Vector3(0, 1, 0) }, uBox: { value: new Vector4(-1, -1, 1, 1) }, uAB: { value: four(STROKES) }, uRS: { value: four(STROKES) }, uLicks: { value: 0 },
+    uNear: { value: 0 }, uAxis: { value: new Vector3(0, 1, 0) }, uRoom: { value: new Vector4() }, uHole: { value: new Vector4() }, uFoot: { value: new Vector3() }, uRight: { value: new Vector3(1, 0, 0) }, uUp: { value: new Vector3(0, 1, 0) }, uBox: { value: new Vector4(-1, -1, 1, 1) }, uAB: { value: four(STROKES) }, uRS: { value: four(STROKES) }, uLicks: { value: 0 },
     uBody: { value: new Vector4(1, 0.3, 0, 0) }, uFlow: { value: new Vector4(0, 1, 0, 1) }, uHead: { value: new Vector4(0, 0, 1, 0) }, uEyes: { value: new Vector4(1, 1, 0, 0) }, uLids: { value: new Vector4() }, uMouth: { value: new Vector4(0, 1, 1, 1) }, uMore: { value: new Vector4(1, 1, 0, 1) }, uBits: { value: new Vector4(1, 1, 1, 0) },
   }, u: Uniforms = { tNoise: ink.shared.tNoise!, uTanY: ink.shared.uTanY!, uResY: ink.shared.uResY!, ...own }
   const make = (edge: boolean): Mesh => {

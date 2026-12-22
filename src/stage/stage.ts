@@ -130,7 +130,8 @@ export class Stage {
     this.keys.style.right = `${p.w - p.keys.x1}px`
     this.keys.style.top = `${p.keys.y0}px`
     this.flame.resize()
-    this.flame.size = Math.max(26, this.codeSize() * 1.36)
+    this.flame.size = Math.max(20, this.codeSize() * 1.36)
+    this.flame.top = this.plan.text.y0
     this.sheets()
     this.onPlan?.()
   }
@@ -194,7 +195,7 @@ export class Stage {
   /** The code has more or longer lines than before. */
   regrow(): void {
     this.paint()
-    this.flame.size = Math.max(26, this.codeSize() * 1.36)
+    this.flame.size = Math.max(20, this.codeSize() * 1.36)
     this.editor.view.requestMeasure()
     this.onBoard?.()
   }
@@ -334,7 +335,7 @@ export class Stage {
     return !!p
   }
 
-  /** Where Glim waits while you write: just left of the first line. */
+  /** Where Glim waits while you write: in the free strip left of all letters. */
   home(line = 1): { x: number; y: number } {
     const b = this.editor.box(line, 0, 1) ?? this.editor.box(line)
     const { text } = this.plan
