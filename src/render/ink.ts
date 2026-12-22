@@ -10,6 +10,7 @@ import { paletteTexture } from '../world/palette'
 import { Glyphs } from './glyphs'
 import { PAINT_FRAG, PAINT_VERT } from './paint/shaders'
 import { PAINT_INK_FRAG } from './paint/ink'
+import { PAINT_SEA_FRAG, PAINT_SEA_VERT, seaWaves } from './paint/sea'
 import { paintsTexture } from './paint/colours'
 import { table } from './paint/names'
 import type { OwnSheets } from './paint/load'
@@ -93,6 +94,7 @@ export class Ink {
   private shadowAt = 1e9
   shadowOn = true
   sea: RawShaderMaterial
+  paintSea: RawShaderMaterial
   halo: RawShaderMaterial
   moon = new Vector2(-0.5, 0.8)
   calls = 0; tris = 0
@@ -119,6 +121,7 @@ export class Ink {
       uniforms: { tNoise: this.shared.tNoise!, uTime: this.shared.uTime!, uBoil: this.shared.uBoil!, uMoonDir: { value: new Vector2(0, -1) }, uShore: { value: new Vector2(0, 0) }, uFwd: { value: new Vector2(0, -1) },
         uGlint: { value: Array.from({ length: 12 }, () => new Vector4()) }, uGlintC: { value: Array.from({ length: 12 }, () => new Vector4(1, 0.7, 0.4, 30)) } },
     })
+    this.paintSea = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: PAINT_SEA_VERT, fragmentShader: PAINT_SEA_FRAG, side: DoubleSide, uniforms: { ...this.sea.uniforms, uWaves: { value: seaWaves(1, 0) } } }) // the moon and the sky's inks come with the inking pass, further down
     this.halo = new RawShaderMaterial({
       glslVersion: GLSL3, vertexShader: HALO_VERT, fragmentShader: HALO_FRAG, side: DoubleSide, transparent: true, depthWrite: false,
       blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
@@ -131,13 +134,14 @@ export class Ink {
       uniforms: {
         tCol: { value: null }, tGeo: { value: null }, tDepth: { value: null }, tNoise: this.shared.tNoise!, uRes: { value: new Vector2() }, uTan: { value: new Vector2() },
         uClip: { value: new Vector2() }, uMoon: { value: this.moon }, uSky: { value: new Vector2() }, uCode: { value: new Vector4(0, 0.28, 0.52, 0) }, uPx: { value: 1 }, uSeed: { value: 0 }, uTime: this.shared.uTime!,
-        uLine: { value: 1 }, uSeaMode: { value: 0 }, uBasis: { value: new Matrix3() }, uSkyInk: { value: ['#7a6baa', '#4a4790', '#2d3173', '#1a1f56'].map(h => new Color(h).convertLinearToSRGB()) },
+        tNight: { value: null }, uMoonAt: { value: new Vector4(0, 12, 5.3, 0) }, uBelt: { value: new Vector4() }, uLine: { value: 1 }, uSeaMode: { value: 0 }, uBasis: { value: new Matrix3() }, uSkyInk: { value: ['#7a6baa', '#4a4790', '#2d3173', '#1a1f56'].map(h => new Color(h).convertLinearToSRGB()) },
       },
     })
     this.paintInk = new RawShaderMaterial({
       glslVersion: GLSL3, vertexShader: QUAD_VERT, fragmentShader: PAINT_INK_FRAG, depthTest: false, depthWrite: false, blending: NoBlending, defines: { FINE: 1 },
       uniforms: { ...this.inkMat.uniforms, uWide: { value: 0.045 }, uPen: { value: 1 }, uFocus: { value: 21 }, uEye: { value: new Vector3() }, uInks: { value: [new Vector3(), new Vector3(), new Vector3(0.26, 0.27, 0.56)] }, /* one even colour instead of the sky (its last number: on) */ uPlain: { value: new Vector4(0, 0, 0, 0) } },
     })
+    this.paintSea.uniforms.uMoonAt = this.inkMat.uniforms.uMoonAt!; this.paintSea.uniforms.uSkyInk = this.inkMat.uniforms.uSkyInk!
     this.finalMat = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: QUAD_VERT, fragmentShader: FINAL_FRAG, depthTest: false, depthWrite: false, blending: NoBlending, uniforms: { tMap: { value: null }, uPix: { value: new Vector2() }, uSoft: { value: 0 } } })
     this.quad = new Mesh(this.quadGeo, this.inkMat)
     this.quad.frustumCulled = false

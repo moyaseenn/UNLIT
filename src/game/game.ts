@@ -101,7 +101,7 @@ export class Game {
   /** The painted look (docs/PAINT.md). It has to be there before a street is opened, because it decides how the houses are built. Without its picture the town still stands, only plain. ?plain leaves it off, to compare. */
   private async paint(): Promise<void> {
     if (params.has('plain')) return
-    try { await this.world.usePaint(new Blob([await assetBytes('paint/strips.webp')])); forgetAsset('paint/strips.webp') } catch (e) { console.warn('no paint today:', e) }
+    try { const [strips, sky] = await Promise.all([assetBytes('paint/strips.webp'), assetBytes('paint/sky.webp')]); await this.world.usePaint(new Blob([strips]), false, new Blob([sky])); forgetAsset('paint/strips.webp'); forgetAsset('paint/sky.webp') } catch (e) { console.warn('no paint today:', e) }
   }
   /** For testing: start at a building, with the ones before it alight. */
   private skipTo(id: string): void {
