@@ -61,6 +61,16 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
   const step = (d: number): void => {
     on = (on + d + dials.length) % dials.length
     mark()
+    caps()
+  }
+  /** A dial with numbers goes up and down. One with words only turns, so there is no more and no less on it. */
+  const caps = (): void => {
+    const counts = dials[on]!.options.every(v => /^-?\d+(?:\.\d+)?$/.test(v))
+    stage.prompt([
+      { key: '↑', label: counts ? 'more' : 'turn', run: () => turn(1) },
+      { key: '↓', label: counts ? 'less' : 'turn back', run: () => turn(-1) },
+      ...(dials.length > 1 ? [{ key: '→', label: 'the next dial', run: () => step(1) }] : []),
+    ])
   }
   const key = (ev: KeyboardEvent): void => {
     const k = ev.key
@@ -89,11 +99,7 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
   addEventListener('keydown', key, true)
   stage.code.addEventListener('pointerdown', press, true)
   stage.code.addEventListener('wheel', wheel, { passive: false })
-  stage.prompt([
-    { key: '↑', label: 'more', run: () => turn(1) },
-    { key: '↓', label: 'less', run: () => turn(-1) },
-    ...(dials.length > 1 ? [{ key: '→', label: 'the next dial', run: () => step(1) }] : []),
-  ])
+  caps()
   s.glim([spec.tell[0], o.ask].filter(Boolean).join(' '))
   try {
     await show()

@@ -23,7 +23,7 @@ it.each(houses)('%s', id => {
     if (!s || typeof s.task === 'string') continue
     const met = metAt(id, step), bare = metAt(id, step, false); if (!met || !bare) continue
     // several right answers: the one that needs the least counts. Names of one's own (`self.rows`) and those the job gives ("its `data`") stand for themselves, and whoever knows `*` and `+=` knows `*=`
-    const task = s.task, named = `${s.job} ${Object.values(s.given ?? {}).join(' ')}`, own = (b: string, a: string): boolean => /^\.\w+$/.test(b) && named.includes(`\`${b.slice(1)}\``) || /^\.\w+$/.test(b) && new RegExp(`(self\\${b}\\b|def ${b.slice(1)}\\b)`).test(a) || /^\w+=$/.test(b) && new RegExp(`def [^\\n]*\\b${b.slice(0, -1)}\\b`).test(a) || /^[-*/%]=$/.test(b) && met.has(b[0]!)
+    const task = s.task, named = `${s.job} ${s.like ?? ''} ${Object.values(s.given ?? {}).join(' ')}`, own = (b: string, a: string): boolean => /^\.\w+$/.test(b) && named.includes(`\`${b.slice(1)}\``) || /^\w+=$/.test(b) && named.includes(`\`${b.slice(0, -1)}\``) && [...met].some(x => /^\w+=$/.test(x)) || /^\.\w+$/.test(b) && new RegExp(`(self\\${b}\\b|def ${b.slice(1)}\\b)`).test(a) || /^\w+=$/.test(b) && new RegExp(`def [^\\n]*\\b${b.slice(0, -1)}\\b`).test(a) || /^[-*/%]=$/.test(b) && met.has(b[0]!)
     const missing = (seen: ReadonlySet<string>): string[] => task.answers.map(a => [...bits(a)].filter(b => !seen.has(b) && !own(b, a))).sort((a, b) => a.length - b.length)[0] ?? []
     const least = missing(met), scrap = missing(bare)
     if (least.length) faults.push(`${step} needs ${least.join('  ')}`)

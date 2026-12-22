@@ -9,8 +9,6 @@ import type { Prompt } from './stage'
 export interface Ticket {
   /** what is on it; empty means only its number */
   text: string
-  /** the number on it, when that isn't its place in the row: a line of the program has its own */
-  no?: string
   x: number
   y: number
   /** which point of the ticket x and y are. Its left middle if not said. */
@@ -32,8 +30,10 @@ export interface PickOptions {
 
 export interface Picked {
   i: number
-  /** The truth is out: the right ticket shines, a wrong choice falls off. */
-  settle(right: number): Promise<void>
+  /** The truth is out: the right ticket shines, a wrong choice falls off. keep: a wrong one stays where it is, crossed out, and nobody says yet which one was right. */
+  settle(right: number, keep?: boolean): Promise<void>
+  /** what is still there goes too */
+  away(): void
 }
 
 /** Thrown through a floor when the player walks away from it. */
@@ -57,7 +57,6 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
   layer.className = 'tickets'
   parent.append(layer)
   let on = o.start ?? 0
-  const numbers = tickets.map((t, i) => t.no ?? String(i + 1))
   const els = tickets.map((t, i) => {
     const b = document.createElement('button')
     b.type = 'button'
@@ -66,8 +65,8 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     b.style.fontSize = `${o.size}px`
     b.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
     const no = document.createElement('i')
-    no.textContent = numbers[i]!
-    if (numbers[i]) b.append(no)
+    no.textContent = String(i + 1)
+    b.append(no)
     if (t.text) {
       const s = document.createElement('span')
       s.textContent = t.text
@@ -85,17 +84,20 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     return b
   })
 
-  /** The right one steps forward, a wrong one that was picked falls down, and the others shrink away. */
-  const settle = async (i: number, right: number): Promise<void> => {
+  /** The right one steps forward, a wrong one that was picked falls down or, with keep, shakes and stays, and the others shrink away. */
+  const settle = async (i: number, right: number, keep = false): Promise<void> => {
     layer.classList.add('done')
+    const stays = keep && i !== right
     await Promise.all(els.map((e, k) => {
-      e.classList.toggle('on', k === right)
-      if (k === right) return go(e, i === right ? 460 : 900, t => [`scale(${between(t, [0, 1.07], [0.35, 1.24], [0.8, 1.07], [1, 0.9])})`, between(t, [0.8, 1], [1, 0])])
+      if (stays && k === i) { e.classList.replace('on', 'no'); return go(e, 300, t => [`rotate(${between(t, [0, 0], [0.3, -2.6], [0.66, 1.4], [1, 0])}deg)`, 1]) }
+      e.classList.toggle('on', k === right && !stays)
+      if (k === right && !stays) return go(e, i === right ? 460 : 900, t => [`scale(${between(t, [0, 1.07], [0.35, 1.24], [0.8, 1.07], [1, 0.9])})`, between(t, [0.8, 1], [1, 0])])
       if (k === i) return go(e, 480, t => [`translateY(${90 * t * t}px) rotate(${between(t, [0, 0], [0.2, 9], [1, 38])}deg)`, between(t, [0.4, 1], [1, 0])])
       return go(e, 180, t => [`scale(${1 - 0.3 * t})`, 1 - t * t])
     }))
-    layer.remove()
+    if (!stays) layer.remove()
   }
+  const away = (): void => { void go(layer, 160, t => ['none', 1 - t]).then(() => layer.remove()) }
 
   return new Promise<Picked>((done, left) => {
     const look = (i: number): void => {
@@ -106,15 +108,15 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     const end = (i: number): void => {
       look(i)
       stop()
-      done({ i, settle: right => settle(i, right) })
+      done({ i, settle: (right, keep) => settle(i, right, keep), away })
     }
     const since = performance.now()
     const key = (e: KeyboardEvent): void => {
       if (e.ctrlKey || e.metaKey || e.altKey) return
-      const n = numbers.indexOf(e.key)
+      const n = Number(e.key)
       // Enter in the first moment was meant for the screen before. A number never is.
       if ((e.key === 'Enter' || e.key === ' ') && (e.repeat || performance.now() - since < 350)) void 0
-      else if (n >= 0) end(n)
+      else if (n >= 1 && n <= els.length) end(n - 1)
       else if (['ArrowDown', 'ArrowRight', 's', 'd'].includes(e.key)) look(on + 1)
       else if (['ArrowUp', 'ArrowLeft', 'w', 'a'].includes(e.key)) look(Math.max(on, 0) - 1)
       else if (e.key === 'Enter' || e.key === ' ') { if (on < 0) look(0); else end(on) }
@@ -122,7 +124,7 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
       e.preventDefault()
       e.stopPropagation()
     }
-    const away = (): void => {
+    const leave = (): void => {
       stop()
       layer.remove()
       left(new Left())
@@ -130,10 +132,10 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     const stop = (): void => {
       o.keys([])
       removeEventListener('keydown', key, true)
-      o.signal.removeEventListener('abort', away)
+      o.signal.removeEventListener('abort', leave)
     }
     addEventListener('keydown', key, true)
-    o.signal.addEventListener('abort', away)
+    o.signal.addEventListener('abort', leave)
     els.forEach((e, i) => {
       e.addEventListener('pointerenter', () => !layer.classList.contains('done') && look(i))
       e.addEventListener('pointerdown', ev => {

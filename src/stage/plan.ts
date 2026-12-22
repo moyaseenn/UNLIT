@@ -28,6 +28,8 @@ export interface Need {
   nights?: number
   /** how many letters the order has */
   order?: number
+  /** a little sign beside the words on the paper, that wide and that high in letters */
+  like?: { wide: number; high: number } | undefined
 }
 
 export interface Plan {
@@ -93,10 +95,11 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
   const right = w - edge
   if (wide) return site(w, h, u, edge)
 
-  const { cols, says, lamps } = need
+  const { cols, says, lamps, like } = need
   // The paper hangs over the middle of the sign, on a rope. Where values hang there too it moves to the left, and they get the rest. A long order needs more height, and the sign hangs lower then.
-  const words = Math.max(14, u * 2.12), rope0 = Math.max(w * 0.42, right - u * 112), rope = right - rope0, sheet = Math.min(rope * (lamps ? 0.6 : 0.92), Math.max(u * 60, 400))
-  const rows = Math.ceil(((need.order ?? 0) * 0.58 * words) / (sheet - 2.35 * words)), top = Math.max(h * (need.lines > 9 ? 0.235 : 0.27), h * SLIP + (rows * 1.36 + 2.3) * words + u * 1.2), low = h * 0.905
+  const words = Math.max(14, u * 2.12), rope0 = Math.max(w * 0.42, right - u * 112), rope = right - rope0, beside = like ? u * (like.wide * 1.3 + 6) : 0, sheet = Math.min(rope * (lamps ? 0.6 : 0.92), Math.max(u * 60, 400) + beside)
+  const rows = Math.ceil(((need.order ?? 0) * 0.58 * words) / (sheet - 2.35 * words - beside)), tall = Math.max(rows * 1.36, (like?.high ?? 0) * 1.9)
+  const top = Math.max(h * (need.lines > 9 ? 0.235 : 0.27), h * SLIP + (tall + 2.3) * words + u * 1.2), low = h * 0.905
   const across = cols * LETTER + FACE.left + FACE.right + FRAME.side * 2, down = need.lines * LINE + 2 * air(need.lines) + FRAME.top + FRAME.low
   const broad = w * (cols > 60 ? 0.6 : cols > 44 ? 0.57 : 0.54) - edge
   // Under the sign hang the small letters. (What Glim says doesn't need a place of its own there: it looks for one, and there's always one left of the sign, beside him.)

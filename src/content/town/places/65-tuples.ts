@@ -81,6 +81,7 @@ export const place: Place = {
         planks: ['blue blue', 'red blue', 'blue red'],
         right: 2,
         why: 'First I tie up both values. Then I hand out both names.',
+        but: ['I read both before I hang up one. So the red is not lost.', 'They did change places. `left` got what was in `right`.'],
       },
       tell: ['Two values change places. That is the plan, anyway.', 'I cannot change half a pair. I make a new one.'],
       scrap: {

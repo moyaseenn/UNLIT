@@ -5,7 +5,7 @@
  * the screen, so the flame can walk on it.
  */
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
-import { defaultKeymap, history, historyKeymap, indentLess, indentMore, insertNewlineAndIndent } from '@codemirror/commands'
+import { defaultKeymap, history, historyKeymap, indentLess, indentMore } from '@codemirror/commands'
 import { java } from '@codemirror/lang-java'
 import { python } from '@codemirror/lang-python'
 import { bracketMatching, HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language'
@@ -32,6 +32,22 @@ export interface Hole extends Span {
 
 /** Something shown on the code: a whole line, or columns c0..c1 of it. */
 export type Mark = Partial<Span> & { line: number; class: string }
+
+/**
+ * A new line begins right under the one above it, and one step further in after a `:` or a `{`. Nothing else moves it: an editor that lines the next
+ * line up with a bracket somebody forgot to close pushes it to the right, and a beginner then hunts for a mistake they never made.
+ */
+function newLine(view: EditorView, lang: Lang | undefined): boolean {
+  const { state } = view, { from, to } = state.selection.main, line = state.doc.lineAt(from), last = state.doc.lineAt(to)
+  const before = line.text.slice(0, from - line.from), after = last.text.slice(to - last.from), edge = /^\s*/.exec(before)![0]
+  // What stands in quotes or in a note opens nothing.
+  const code = before.replace(/(["'])(?:\\.|(?!\1).)*\1/g, '_').replace(lang === 'java' ? /\/\/.*/ : /#.*/, '').trimEnd()
+  const opens = /[:{]$/.test(code) && !/["']/.test(code), under = `\n${edge}${opens ? state.facet(indentUnit) : ''}`, closes = opens && /^\s*\}/.test(after)
+  // The rest of the line goes along, without the spaces that stood between the two.
+  const gap = before.trim() ? /^ */.exec(after)![0].length : 0
+  view.dispatch({ changes: { from, to: to + gap, insert: closes ? `${under}\n${edge}` : under }, selection: { anchor: from + under.length }, scrollIntoView: true, userEvent: 'input' })
+  return true
+}
 
 export interface EditorOptions {
   code?: string
@@ -205,9 +221,9 @@ export class Editor {
               if (view.state.field(holesField)) return this.nextEmpty() || run()
               if (this.opts.enterRuns && view.state.doc.lines === 1) return run()
               // Nobody begins with an empty line on purpose, and everybody's first line is line 1.
-              return !view.state.doc.length || insertNewlineAndIndent(view)
+              return !view.state.doc.length || newLine(view, this.opts.lang)
             },
-            shift: view => performance.now() < this.deaf || !view.state.doc.length || insertNewlineAndIndent(view),
+            shift: view => performance.now() < this.deaf || !view.state.doc.length || newLine(view, this.opts.lang),
           },
           { key: 'Tab', run: view => (view.state.field(holesField) ? this.nextHole(1) || true : indentMore(view)), shift: view => (view.state.field(holesField) ? this.nextHole(-1) || true : indentLess(view)) },
           {

@@ -1,12 +1,23 @@
 /** A question of Glim's with a few answers on paper, always under the code and never over it. */
 import { pick, type Ticket } from '../pick'
+import type { Rect } from '../plan'
 import type { Scene } from '../scene'
 import type { Stage } from '../stage'
 
 export const ticketSize = (stage: Stage): number => Math.max(15, stage.plan.u * 2.6)
 
-/** True when `options[right]` was chosen. The order on the screen is mixed, the same way every time. */
-export async function choices(s: Scene, question: string, options: string[], right: number, seed: number): Promise<boolean> {
+export interface Chosen {
+  ok: boolean
+  /** which of the options */
+  i: number
+  /** A wrong one stays there, crossed out, until everybody has seen what is right. Here it hangs. */
+  paper: Rect
+  /** and now it goes */
+  away(): void
+}
+
+/** Is `options[right]` chosen? The order on the screen is mixed, the same way every time. */
+export async function choices(s: Scene, question: string, options: string[], right: number, seed: number): Promise<Chosen> {
   const { stage } = s
   const order = shuffled(options.map((_, i) => i), seed)
   const size = ticketSize(stage)
@@ -27,13 +38,13 @@ export async function choices(s: Scene, question: string, options: string[], rig
     return t
   })
   const said = await pick(stage.el, tickets, { size, signal: s.signal, keys: stage.prompt.bind(stage), right: end })
-  const ok = order[said.i] === right
+  const i = order[said.i]!, ok = i === right, at = tickets[said.i]!
   s.host.sound(ok ? 'right' : 'wrong')
   stage.flame.mood = ok ? 'proud' : 'flat'
-  await said.settle(order.indexOf(right))
+  await said.settle(order.indexOf(right), true)
   stage.glim.hide()
   stage.flame.mood = 'calm'
-  return ok
+  return { ok, i, paper: { x0: at.x, y0: at.y, x1: at.x + wide(options[i]!), y1: at.y + tall(options[i]!) }, away: said.away }
 }
 
 export function shuffled<T>(xs: readonly T[], seed: number): T[] {
