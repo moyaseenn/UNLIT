@@ -6,7 +6,6 @@
 import { speech } from '../audio/speech'
 import type { Rect } from '../stage/plan'
 import { readingTime, Say, type Mouth } from '../stage/say'
-import type { V3 } from '../world/pen'
 import type { Folk } from '../world/people'
 import type { Game } from './game'
 import { around, faceOf, faces, lamps, mouthOf, names } from './mouth'
@@ -54,15 +53,9 @@ export class Talk {
   /** how many dots their mouth is outside the picture */
   private away(who: Folk): number { const { x } = mouthOf(this.g.world, who); return Math.max(-x, x - innerWidth, 0) }
 
-  /** While two of them talk her lantern stays out of the way, or it would hang in front of a face, and she looks at whoever is talking. */
-  private listens(): void {
-    const w = this.g.world, k = w.kid as { aside?: number; reacts?: { listen?(place: V3 | null): void } }, who = this.who, by = who && Math.abs(who.along - w.body.x) < 3.2 && Math.abs(who.at.y - w.body.y) < 2.5
-    k.aside = by || w.shot.k === 'stage' ? 1 : 0
-    k.reacts?.listen?.(who ? [who.at.x, who.at.y + who.tall - 0.12, who.at.z] : null)
-  }
   private step(dt: number): void {
     const x = this.g.world.body.x; if (dt > 0) this.run += (Math.max(-7, Math.min(7, (x - this.last) / dt)) - this.run) * Math.min(1, dt * 9); this.last = x
-    this.listens(); if (!this.who) return
+    if (!this.who) return
     this.left -= dt
     if (this.left <= 0 || this.g.busy || !this.g.world.folk.includes(this.who)) { this.hide(); return }
     this.who.voice = speech.open('owner')

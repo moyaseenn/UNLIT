@@ -258,7 +258,7 @@ export class Folk {
   private us = new Vector3(0, 0, 99)
   /** the time that went by since they moved the last time. Half of them begin a picture later, so they take turns */
   private owed = 9
-  constructor(ink: Ink, private bones: Bones, mat: RawShaderMaterial, readonly who: OwnerLook, private seed: number, colours: Partial<Colours> = {}, private holds?: Holds) {
+  constructor(private ink: Ink, private bones: Bones, mat: RawShaderMaterial, readonly who: OwnerLook, private seed: number, colours: Partial<Colours> = {}, private holds?: Holds) {
     this.t = seed * 3.7; this.v.set(REST)
     if (ink.painted) { // a living body in clothes (life/town). From the old pen comes only what they carry, and their bird or cat
       const as = paintedAs(who, seed), number = nextNumbers(), self = (this.self = new Somebody(ink, as, seed, number, toolsOf(who, holds))), f = self.person.frame, front = self.front / 0.95
@@ -349,8 +349,8 @@ export class Folk {
   }
 
   update(dt: number): void {
-    // whoever is further off moves thirty times a second, however fast the pictures come. Nobody sees it, and a slow laptop has time to breathe
-    this.owed += dt; if (this.self && this.owed < 0.026 && this.at.distanceToSquared(this.us) > 64) return
+    // on a slow laptop whoever is further off moves thirty times a second, however fast the pictures come
+    this.owed += dt; if (this.self && this.ink.level < 5 && this.owed < 0.026 && this.at.distanceToSquared(this.us) > 64) return
     dt = Math.min(this.owed, 0.1); this.owed = this.owed > 8 && this.seed % 2 ? 0.013 : 0; this.t += dt; this.aim(dt)
     const s = this.shape, v = this.v, q = this.s, o = this.to, h = Math.min(dt, 1 / 30)
     for (let i = 0; i < K.n; i++) { const k = i >= K.brow ? 18 : i >= K.FL ? 26 : i >= K.L ? 13 : i >= K.nx ? 11 : 9; q[i]! += ((o[i]! - v[i]!) * k * k - 2 * 0.82 * k * q[i]!) * h; v[i]! += q[i]! * h }
@@ -419,6 +419,11 @@ export class Folk {
   /** the middle of their face in the world, and how far it is from there to its edge */
   middle(to = new Vector3()): Vector3 { return this.self ? to.set(...this.self.middle) : to.copy(this.at).setY(this.at.y + this.tall - this.shape.head) }
   get round(): number { return this.self?.round ?? this.shape.head }
+  /** far: how many metres they are away. Can we see them from there? Their paint is fetched a little before that, and let go of when they're far behind us */
+  seen(far: number, camera: PerspectiveCamera): boolean {
+    if (this.self) { if (far > 50) this.self.near(0); else if (far < 44) this.self.near((this.ink.height * this.ink.gl.getPixelRatio()) / 2 / Math.tan((camera.fov * Math.PI) / 360) / Math.max(1, camera.position.distanceTo(this.at) - 0.5)) }
+    return far < 34
+  }
   /** Which lamps shine on them now. Once per picture, after update(). */
   light(time: number, camera: PerspectiveCamera): void {
     this.us.copy(camera.position); if (!this.self || this.owed > 0.0131) return

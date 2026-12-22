@@ -16,7 +16,9 @@ function queue(line) {
   const at = path.join(home, line); fs.mkdirSync(at, { recursive: true })
   return fs.readdirSync(at).sort().filter(t => { if (alive(Number(t.split('-')[1]))) return true; fs.rmSync(path.join(at, t), { force: true }); return false })
 }
-function ticket(line) { queue(line); const t = `${Date.now()}-${process.pid}`; fs.writeFileSync(path.join(home, line, t), ''); mine.set(line, t); return t }
+/** The beginners who play the lessons go to the front of the line: the lessons come first (Mo, December 22). */
+const lessons = () => /\/scratchpad\/drive\d*(\/|$)/.test(process.cwd())
+function ticket(line) { queue(line); const t = `${lessons() ? 0 : Date.now()}-${process.pid}`; fs.writeFileSync(path.join(home, line, t), ''); mine.set(line, t); return t }
 function leave(line) { const t = mine.get(line); if (t) { fs.rmSync(path.join(home, line, t), { force: true }); mine.delete(line) } }
 /** how many are still in front of me before there's room */
 const before = (line, t) => { const i = queue(line).indexOf(t); return i < 0 ? 0 : Math.max(0, i - ROOM[line] + 1) }

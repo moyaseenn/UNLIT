@@ -207,6 +207,8 @@ export class Ink {
   private dpr = 1
   private least = 0
   /** Never coarser than this, however weak the computer is: for a picture that has something to read in it. 0 again when it's gone. */
+  /** how many of its dots it draws for one dot of the page */
+  get fine(): number { return this.dpr * Math.max(LEVELS[this.level]!.scale, this.least) }
   sharpen(least: number) { const s = LEVELS[this.level]!.scale, now = Math.max(s, this.least) !== Math.max(s, least); this.least = least; if (now) this.build() }
   resize(w: number, h: number, dpr = 1) {
     this.width = w; this.height = h; this.dpr = dpr

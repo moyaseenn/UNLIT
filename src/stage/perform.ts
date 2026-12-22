@@ -53,7 +53,6 @@ export interface PlayOptions {
 }
 
 export class Performer {
-  private fold: Fold
   private stamp = 0
   /** 2 for the very first programs, 1 for the next ones, 0 when they know it */
   private slow = 0
@@ -73,10 +72,8 @@ export class Performer {
     private flame: Flame,
     private board: Board,
     private sound: Notes,
-    layer: HTMLElement,
-  ) {
-    this.fold = new Fold(layer)
-  }
+    private fold: Fold,
+  ) {}
 
   load(moments: readonly Moment[], given: ReadonlySet<string> = new Set()): void {
     this.stop()
@@ -209,8 +206,10 @@ export class Performer {
     await this.flame.go(f.x, f.y, ms)
   }
 
-  /** It is on the lower beam of the sign, at this height. 0: it isn't */
-  private low = 0
+  /** The lower beam of the sign, where the small boards hang: how far down it is, and where it ends on the left (stage.ts) */
+  beam: () => { y: number; left: number } = () => ({ y: 0, left: 0 })
+  /** it is on that beam */
+  private low = false
 
   /** Along the beam in small hops, as far as x. */
   private async run(x: number, y: number, ms: number): Promise<void> {
@@ -219,18 +218,29 @@ export class Performer {
   }
 
   /** Down its strip to the lower beam of the sign, where the small boards hang. */
-  private async down(y: number): Promise<void> {
+  private async down(): Promise<void> {
     const { flame } = this, x = this.feet(1)?.x ?? flame.x
     if (!this.low && Math.abs(flame.x - x) > 2) await flame.go(x, flame.y, 180, flame.low)
-    if (!this.low) await flame.go(x, y, 220, 0.68)
-    this.low = y
+    if (!this.low) await flame.go(x, this.beam().y, 220, 0.68)
+    this.low = true
   }
 
-  /** Back to its strip, wherever it is: from there no way out of the picture crosses a letter. */
-  async aside(ms = 220): Promise<void> {
+  /** Home into the lantern. It leaves the sign at the lower left corner of the frame, because no letter is on that way. */
+  async home(): Promise<void> {
+    if (this.flame.shown) {
+      const { y, left } = this.beam()
+      await this.down()
+      await this.run(left, y, 200)
+    }
+    this.low = false
+    await this.flame.home()
+  }
+
+  /** From the lower beam back to its strip. */
+  private async aside(ms = 220): Promise<void> {
     const x = this.feet(1)?.x
-    if (this.low && x !== undefined) await this.run(x, this.low, ms)
-    this.low = 0
+    if (this.low && x !== undefined) await this.run(x, this.beam().y, ms)
+    this.low = false
   }
 
   /** Up its strip and along the upper beam, until it stands under a lantern that is about to change. In a hurry it only looks up. */
@@ -252,9 +262,9 @@ export class Performer {
       const lines = said.split('\n')
       return board.over?.(lines.length - 1, lines[lines.length - 1]!.length) ?? null
     }
-    let along = ms > 0 && !before.trim()
     const from = ms ? next() : null
-    if (from && (along || ms > 260)) await this.down(from.y)
+    let along = !!from && !before.trim() // no boards yet: it says the first line from where it stands
+    if (from && (along || ms > 260)) await this.down()
     flame.mood = 'calm'
     for (const ch of letters) {
       if (stamp !== this.stamp) return
@@ -263,7 +273,7 @@ export class Performer {
       if (ch === '\n') along = false
       if (!ch.trim()) continue
       flame.talk('')
-      if (to) await flame.go(to.x, to.y, step, 0.68)
+      if (to) await flame.go(to.x, this.beam().y, step, 0.68)
       this.say(said)
       this.sound.letter(ch)
       if (!to && step) await this.wait(step)
@@ -274,9 +284,9 @@ export class Performer {
   /** What a function gives back: the flame takes it down to the small boards, and they turn while it runs along over them. */
   async give(cells: readonly { row: number; col: number }[], show: () => void): Promise<void> {
     const at = cells.map(c => this.board.over?.(c.row, c.col)).filter(p => !!p), first = at[0], last = at[at.length - 1]
-    if (first && last) await this.down(first.y)
+    if (first && last) await this.down()
     show()
-    if (first && last) await this.run(last.x, last.y, Math.min(520, 110 * at.length))
+    if (first && last) await this.run(last.x, this.beam().y, Math.min(520, 110 * at.length))
   }
 
   /** On top of a piece of a line: it stands on the letters and never in front of them. */
@@ -296,7 +306,7 @@ export class Performer {
     const at = (c: number): number => editor.box(line, c, c + 1)?.x0 ?? 0
     const last = words.length ? editor.box(line, start, words[words.length - 1]![1]) : null
     if (this.long && last) {
-      const size = parseFloat(getComputedStyle(editor.view.contentDOM).fontSize), burnt = flame.burn(last.x0 - size * 0.1, last.x1, last.y1 + size * 0.04, each * n, size * 0.13)
+      const size = parseFloat(getComputedStyle(editor.view.contentDOM).fontSize), burnt = flame.burn(last.x0 - size * 0.1, last.x1, last.y1 + size * 0.13, each * n, size * 0.13)
       for (const [i, [c0, c1]] of words.entries()) {
         hot(c0, c1)
         const next = words[i + 1]
@@ -375,15 +385,8 @@ export class Performer {
     this.flame.mood = 'work'
     const each = fast ? (ms * 0.5) / Math.max(1, steps) : Math.max(120, Math.min(420, (ms * 1.15) / Math.max(1, steps)))
     const text = this.editor.lineText(m.line)
-    const box = this.editor.box(m.line)
-    const folds = !fast && !!box && m.effects.some(e => e.k === 'read' || e.k === 'calc')
-    if (folds) {
-      const size = parseFloat(getComputedStyle(this.editor.view.contentDOM).fontSize)
-      const indent = text.length - text.trimStart().length
-      const start = this.editor.box(m.line, indent, indent + 1) ?? box
-      this.fold.lift(text, start.x0, start.y0, size)
-      this.editor.mark([{ line: m.line, class: 'l-now l-lifted' }])
-    }
+    const folds = !fast && m.effects.some(e => e.k === 'read' || e.k === 'calc')
+    if (folds) this.fold.lift(m.line, text, this.editor.most, (c0, c1) => this.editor.span(m.line, c0, c1))
     for (const e of m.effects) {
       await this.effect(e, m, each, fast, folds)
       if (!live()) return
@@ -393,7 +396,6 @@ export class Performer {
       await this.wait(Math.min(260, ms * 0.25))
       if (!live()) return
       this.fold.drop()
-      this.editor.mark([{ line: m.line, class: 'l-now' }])
     }
     this.flame.mood = 'calm'
   }
@@ -422,18 +424,18 @@ export class Performer {
           flame.look(lantern.x, lantern.y)
           await this.wait(ms * 0.5)
         }
-        if (folding) this.fold.become(e.c0, e.c1, pictured ? { t: 'other', r: e.n } : e.v, 'read')
+        if (folding) this.fold.become(e.c0, e.c1, pictured ? { t: 'other', r: e.n } : e.v)
         await this.wait(ms * 0.2)
         return
       }
       case 'calc': {
         if (fast || !folding) return
         this.sound.make()
-        const r = this.fold.become(e.c0, e.c1, e.v, 'made')
-        if (r) {
-          const look = (): void => flame.look(r.left + r.width / 2, r.bottom)
+        const at = this.fold.become(e.c0, e.c1, e.v), first = this.editor.box(m.line, 0, 1)
+        if (at !== null && first) {
+          const x = first.x0 + at * this.editor.letter, look = (): void => flame.look(x, first.y1)
           if (this.long) look()
-          else void flame.go(r.left + r.width / 2, flame.y, ms * 0.35, flame.low).then(look)
+          else void flame.go(x, flame.y, ms * 0.35, flame.low).then(look)
           flame.puff(0.5)
         }
         await this.wait(ms * 0.9)
@@ -441,7 +443,7 @@ export class Performer {
       }
       case 'test':
         this.sound.test(e.yes)
-        this.editor.mark([{ line: m.line, class: `${e.yes ? 'l-yes' : 'l-no'}${folding ? ' l-lifted' : ''}` }])
+        this.editor.mark([{ line: m.line, class: e.yes ? 'l-yes' : 'l-no' }])
         flame.mood = e.yes ? 'calm' : 'flat'
         flame.puff(e.yes ? 0.8 : -0.7)
         await this.wait(fast ? ms : Math.max(160, ms * 0.8))
