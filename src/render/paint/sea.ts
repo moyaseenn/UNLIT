@@ -82,7 +82,8 @@ void main() {
   // The waves we see push with the lean they have, the ones too small to see are thin rows of the brush that run towards the wall as fast as a ripple does.
   float R0 = uShore.x > 0. ? uShore.x : uShore.y; vec2 way = normalize(Rf.xz), back = V.xz / length(V.xz);
   float askew = (nz(P * .021 + vec2(uTime * .004, 9.)) + .6 * nz(P.yx * .067 + vec2(5., -uTime * .006)) - .8) * 8., row = nz(vec2(seaPast(P) * R0 * .018 + uTime * .02, wall.z * .156 + uTime * .14)) - .5;
-  float into = dot(way, wall.xy), go = wall.z / max(into, .05), town = into > .05 && wall.z < 60. ? seaOn(P + way * go + vec2(back.y, -back.x) * 2. * V.y * (dot(g, back) * askew + row * .75) * go, R0, .25 + .012 * go) : 0.;
+  vec2 push = vec2(back.y, -back.x) * 2. * V.y * (dot(g, back) * askew + row * .75); // metres to the side for every metre between here and what we see mirrored
+  float into = dot(way, wall.xy), go = wall.z / max(into, .05), town = into > .05 && wall.z < 60. ? seaOn(P + way * go + push * go, R0, .25 + .012 * go) : 0.;
   float behind = 0.; // the town, or a hull, stands between the water here and the moon
   if (town > .01) {
     float y = vW.y + up * go, roofs = 8. + 3.4 * nz(vec2(atan(P.y, P.x) * 5., .37));
@@ -90,9 +91,9 @@ void main() {
     m = mix(m, mix(there, stone, smoothstep(2.75, 2.45, y)), town); behind = town * smoothstep(roofs + .8, roofs - .4, y);
   }
   float hidden = 0.; vec3 pale = max(m, c1 * .40); // even in front of the dark stone a little of the sky is in every light stroke
-  if (near >= 0) { // the hull in it
-    vec4 a = uAfloat[near], b = uAfloatB[near]; float big = length(a.zw); vec2 u = a.zw / big, v = vec2(-u.y, u.x), q = P - a.xy, o = vec2(dot(q, u) / big, dot(q, v) / b.x), dd = vec2(dot(Rf.xz, u) / big, dot(Rf.xz, v) / b.x);
-    float A = dot(dd, dd), B = dot(o, dd), C = dot(o, o) - 1., D = B * B - A * C; if (C <= 0.) { m = pale = uAfloatC[near] * .22; hidden = 1.; } else if (D > 0. && B < 0.) { float t = (-B - sqrt(D)) / A, x = o.x + t * dd.x, y = t * Rf.y, top = b.y * (1. + .55 * x * x), in1 = smoothstep(top + .05, top - .03, y) * .92; vec3 hull = uAfloatC[near] * (y > top * .74 ? .74 : .40); m = mix(m, hull, in1); pale = mix(pale, hull * 1.1, in1); hidden = in1; }
+  if (near >= 0) { // The hull in it. A bow leans out, so a boat is longer at the top than in the water, and its mirror picture too (flare: how much longer for every metre up)
+    vec4 a = uAfloat[near], b = uAfloatB[near]; float big = length(a.zw); vec2 u = a.zw / big, v = vec2(-u.y, u.x), q = P - a.xy + push * max(nearest, 0.), o = vec2(dot(q, u) / big, dot(q, v) / b.x), dd = vec2(dot(Rf.xz, u) / big, dot(Rf.xz, v) / b.x);
+    float flare = big > 1. ? .10 / b.y * Rf.y : 0., A = max(dot(dd, dd) - flare * flare, 1e-5), B = dot(o, dd) - flare, C = dot(o, o) - 1., D = B * B - A * C; if (C <= 0.) { m = pale = uAfloatC[near] * .22; hidden = 1.; } else if (D > 0. && B < 0.) { float t = (-B - sqrt(D)) / A, x = o.x + t * dd.x, y = t * Rf.y, top = b.y * (1. + .55 * x * x), in1 = smoothstep(top + .05, top - .03, y) * .92; vec3 hull = uAfloatC[near] * (y > top * .74 ? .74 : .40); m = mix(m, hull, in1); pale = mix(pale, hull * 1.1, in1); hidden = in1; }
   }
   // painted: a few clear tones, and where one ends the next begins with the edge of a brush
   float tilt = dot(g, normalize(V.xz)) / sqrt(max(.0009, .0106 - lost)) + hand * .9;
