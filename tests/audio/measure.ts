@@ -2,7 +2,7 @@
  * Measures the sound of the game: three hundred recordings are too many to
  * check by ear, and a machine never gets used to a fault.
  *
- *   node tests/audio/measure.ts effects [island ...]        every effect against how loud it is meant to be
+ *   node tests/audio/measure.ts effects [island ...]        every effect against how loud it is meant to be. ONLY=key,step: just those
  *   node tests/audio/measure.ts scenes [seconds] [filter]   every scene on every island at three lights
  *   node tests/audio/measure.ts stay [minutes]              what it costs, and what a long night leaves in memory
  *
@@ -31,18 +31,21 @@ const effects: Record<EffectName, readonly [goal: number, ...ways: EffectOptions
   lamp: [-25, { n: 0, of: 5 }, { n: 2, of: 5 }, { n: 4, of: 5 }, { n: 9 }], solid: [-25, { n: 1 }, { n: 5 }], fade: [-28, {}],
   floor: [-19.5, { n: 0 }, { n: 2 }], beacon: [-13.5, {}], gold: [-19, {}], miss: [-27, {}], flash: [-26, {}], thread: [-28, {}],
   hatch: [-25, {}], catch: [-22, {}], mend: [-23, {}], throw: [-26, {}], drink: [-28, {}], burst: [-20, {}], wing: [-17.5, {}], roar: [-15, {}], beam: [-17, {}], eye: [-20, { n: 0 }, { n: 3 }],
-  step: [-37, { ground: 'stone' }, { ground: 'plank' }, { ground: 'tile' }, { ground: 'metal' }, { ground: 'pane' }, { ground: 'cloth' }],
+  step: [-37, { ground: 'stone' }, { ground: 'plank' }, { ground: 'tile' }, { ground: 'metal' }, { ground: 'pane' }, { ground: 'cloth' }, { ground: 'stone', speed: 1.4 }],
   jump: [-32, {}], land: [-28, { force: 0.5 }], fall: [-25, {}], bounce: [-25, {}], swing: [-28, {}], ember: [-27, { n: 0 }, { n: 5 }], ladder: [-35, { n: 2 }],
   door: [-27, {}], lift: [-29, {}], tram: [-26, {}], ferry: [-22, {}],
   uiMove: [-36, { n: 2 }], uiPick: [-31, {}], uiBack: [-33, {}], dial: [-32, { n: 4 }], page: [-31, {}], tick: [-34, {}], wave: [-27, {}],
   win: [-17, {}], lose: [-21, {}], bell: [-25, { hour: 1 }, { hour: 3 }], purr: [-34, {}], note: [-28, { n: 1 }, { n: 8 }, { n: 15 }],
+  talk: [-37, { size: 0.1, n: 0 }, { size: 0.5, n: 1 }, { size: 1, n: 2 }, { size: 0.5, n: 4, of: 5 }], lantern: [-41, { force: 0.2 }, { force: 0.9 }],
+  stick: [-35, { ground: 'stone' }, { ground: 'plank' }, {}], grab: [-37, {}], peg: [-34, {}], set: [-33, {}], link: [-35, {}], tooth: [-35, {}], dock: [-29, {}],
+  flit: [-28, {}], alight: [-30, {}], home: [-30, {}], kindle: [-25, {}], flap: [-37, {}], cry: [-33, {}], moth: [-38, {}], slap: [-33, { force: 0.2 }, { force: 0.9 }],
 }
 /**
  * Seconds until the next one, for those that ring longer than the rest. Deepwick lies in a valley
  * and Starwick on a mountain: a wing beat takes six seconds to die away there, 12 dB a second and
  * without a step. Cut off sooner, the room of one sound looks like a hard edge on the next.
  */
-const long: Partial<Record<EffectName, number>> = { thread: 5, wing: 7, lamp: 4.5, note: 4.5, beacon: 9, roar: 8, bell: 10, tram: 9, lift: 7, ferry: 9, win: 7, lose: 8, gold: 6, floor: 6, eye: 5, beam: 6, purr: 6 }
+const long: Partial<Record<EffectName, number>> = { thread: 5, wing: 7, lamp: 4.5, note: 4.5, beacon: 9, roar: 8, bell: 10, tram: 9, lift: 7, ferry: 9, win: 7, lose: 8, gold: 6, floor: 6, eye: 5, beam: 6, purr: 6, cry: 5, kindle: 4.5, home: 4.5, flit: 4.5, alight: 4.5 }
 
 /** An outline and a spectrogram in one picture. */
 async function draw(file: string, seconds: number): Promise<void> {
@@ -58,7 +61,7 @@ async function measureEffects(places: readonly (typeof islands)[number][]): Prom
   const rig = await open()
   for (const island of places) {
     let at = 1.5
-    const list = (Object.keys(effects) as EffectName[]).flatMap(play => {
+    const list = (Object.keys(effects) as EffectName[]).filter(play => !process.env.ONLY || process.env.ONLY.split(',').includes(play)).flatMap(play => {
       const [, ...ways] = effects[play]
       return ways.map(options => {
         const from = at

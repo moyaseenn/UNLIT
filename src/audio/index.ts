@@ -5,6 +5,9 @@
  *   sound.unlock()                                   from any key or click, as often as you like
  *   sound.music('street', { island, lit, voices })   again whenever a light goes on or out
  *   sound.play('hop', { step: 3 })                   whenever something happens
+ *   noise('flap', { at: gull.at })                   the same from a place in the world (noise.ts): this is the one to use for things one sees
+ *   sound.flow('rush', { speed: 0.6 })               in every picture for as long as something goes on
+ *   sound.weather(gust, sea)                         the wind and the water one sees
  *
  * Nothing here ever throws and nothing has to be waited for. Before the first
  * key, and on a machine with no way to make a sound, every call does nothing.
@@ -12,11 +15,14 @@
 import { USUAL } from './desk'
 import type { EffectName, EffectOptions } from './effects'
 import { Engine, scenes, type MusicOptions, type Scene } from './engine'
+import type { FlowName, FlowOptions } from './flows'
+import { connect, listen, placed, type Ear, type Noise } from './noise'
 import ForgeHelper from './forge.worker?worker&inline'
 
 export type { EffectName, EffectOptions, Ground } from './effects'
 export { effectNames } from './effects'
 export type { MusicOptions, Scene } from './engine'
+export { noise, type Noise, type Spot } from './noise'
 
 /** A studio sound card at 192 kHz would cost four times the work for nothing anyone can hear. */
 const FASTEST = 50_000
@@ -105,6 +111,9 @@ function sleep(why: keyof typeof asleep, on: boolean): void {
   }
 }
 
+/** Is there anything to play on, and would it be heard in time? */
+const awake = (): boolean => !!ctx && !asleep.paused && !asleep.hidden && (ctx.state === 'running' || performance.now() - called <= PATIENCE)
+
 /** What the code stage calls things, and what they sound like. */
 const onStage = {
   pass: n => ['shutter', { n }],
@@ -169,12 +178,29 @@ export const sound = {
     })
   },
 
-  /** Something happened. See `EffectOptions` for what each one listens to. */
-  play(name: EffectName, options: EffectOptions = {}): void {
+  /** Something happened. See `EffectOptions` for what each one listens to. `at`: where, for whoever has a place in the world. */
+  play(name: EffectName, options: Noise = {}): void {
     safely(() => {
-      if (!ctx || asleep.paused || asleep.hidden || (ctx.state !== 'running' && performance.now() - called > PATIENCE)) return
-      engine?.play(name, options, ctx.currentTime)
+      if (!awake()) return
+      const { at, ...o } = options, here = at && placed(at)
+      if (here === null) return
+      engine?.play(name, here ? { ...here, ...o, gain: (here.gain ?? 1) * (o.gain ?? 1) } : o, ctx!.currentTime)
     })
+  },
+
+  /** Something goes on. Say in every picture how fast; it ends by itself when you stop. */
+  flow(name: FlowName, options: FlowOptions): void {
+    safely(() => { if (awake()) engine?.flow(name, options, ctx!.currentTime) })
+  },
+
+  /** The wind and the water as they look right now, as often as you like. See `Air.feel`. */
+  weather(wind: number, sea?: number): void {
+    safely(() => { if (awake()) engine?.feel(wind, sea, ctx!.currentTime) })
+  },
+
+  /** From where we listen to things that have a place. */
+  listen(ear: Ear | null): void {
+    listen(ear)
   },
 
   /** The same for the code stage, which has its own names for what happens on it. */
@@ -197,3 +223,6 @@ export const sound = {
     stop: (): void => sound.play('stop'),
   },
 }
+
+// Whoever is out in the world calls noise(), and it ends up here.
+connect((name, options) => sound.play(name, options))
