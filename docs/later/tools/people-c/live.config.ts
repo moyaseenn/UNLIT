@@ -1,0 +1,2 @@
+import { defineConfig } from '/Users/yaseenmo/Developer/unlit/node_modules/vite/dist/node/index.js'
+export default defineConfig({ root: '/private/tmp/claude-501/s/257038339302/scratchpad/frozen', cacheDir: '/private/tmp/claude-501/s/257038339302/scratchpad/vite-live', worker: { format: 'iife' }, server: { hmr: false, fs: { strict: false }, watch: { usePolling: true, interval: 350, ignored: ['**/node_modules/**', '**/.cache/**', '**/proof/**', '**/public/**', '**/dist/**', '**/docs/**'] } } })

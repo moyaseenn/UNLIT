@@ -11,8 +11,8 @@ export const place: Place = {
   owner: { name: 'Mr Abara', look: { build: 'round', head: 'hat', extra: 'glasses' }, habit: 'puts a label on everything, himself included' },
   idea: 'Tell a number from writing that looks alike',
   pays: { code: 'trail = near + " " + glow', says: 'Plus joins words too. Your trail says where you are.' },
-  arrive: 'It says Mr Abara on me. You are not labelled. Yet.',
-  lit: 'An empty hook. I have labelled it Good.',
+  arrive: 'It says Mr Abara on me. You are not labeled. Yet.',
+  lit: 'An empty hook. I have labeled it Good.',
   floors: [
     {
       uses: { '65.type.tell': 1, '65.func.print': 0.4, '65.name.show': 0.4 },
@@ -46,7 +46,7 @@ export const place: Place = {
       given: { found: 'handed in tonight' },
       queue: { who: ['a boy, wet shoes', 'his sister, a note', 'a baker, some flour', 'the baker, his list', 'a lady, one glove', 'a man, two pounds'], grumble: 'That is not the label for mine.' },
       opener: { kind: 'toy', code: 'box = {{"9"|"9",9.5,9}}\nprint(box)\nprint(type(box))', goal: "9\n<class 'int'>", ask: 'The same 9, but one you can count with.' },
-      tell: ['`type` says what kind of thing it is. Turn the wheel and look.', '`str` is writing. `int` is a whole number, `float` is one with a point.'],
+      tell: ['`type` says what kind of thing it is. On the sign, `class` means kind.', '`str` is writing. `int` is a whole number, `float` is one with a point.'],
       scrap: {
         code: 'key = "12"\nprint(key)\nprint(type(key))',
         notes: ['Look at what hangs in the lantern. Does it wear quotes tonight?', '`type` needs something to look at, so the name goes into its parentheses.', 'print(___)\nprint(___(___))'],
@@ -83,7 +83,7 @@ export const place: Place = {
           { line: 4, pick: 'value' },
         ],
       },
-      tell: ['The same plus sign twice. Look at what stands beside it.', 'Numbers add up. Writing joins end to end. One of each, and I stop.'],
+      tell: ['The same `+` twice. Look at what stands beside it.', 'Numbers add up. Writing joins end to end. One of each, and I stop.'],
       scrap: {
         code: 'cups = 5\nprint(cups + 2)\nroom = "5"\nprint("ROOM " + room + "B")',
         notes: ['Somebody dressed these numbers in the dark. Look who wears quotes and who does not.', 'Quotes off if it has to add up. Quotes on if it has to join a word.', 'hook = ___\nmonday = ___\ntuesday = ___'],
@@ -109,6 +109,7 @@ export const place: Place = {
           'coins = 0\nfor thing in pockets:\n    if type(thing) != str:\n        coins += thing\nprint(coins)',
         ],
         wrong: [
+          { code: 'coins = 0\nfor thing in pockets:\n    if thing == int:\n        coins = coins + thing\nprint(coins)', slip: 'compares the thing itself with `int`. Only `type(thing)` is its kind' },
           { code: 'coins = 0\nfor thing in pockets:\n    if type(thing) == "int":\n        coins = coins + thing\nprint(coins)', slip: 'puts quotes on `int`, so nothing is ever a coin' },
           { code: 'coins = 0\nfor thing in pockets:\n    coins = coins + thing\nprint(coins)', slip: 'adds everything, and I stop at the first piece of writing' },
           { code: 'coins = 0\nfor thing in pockets:\n    if type(thing) == int:\n        coins = coins + 1\nprint(coins)', slip: 'counts the coin pockets, not the coins' },
@@ -119,15 +120,16 @@ export const place: Place = {
       given: { pockets: 'everything found in the coat' },
       opener: {
         kind: 'leap',
-        code: 'left = 4\nright = 4.0\nprint(left == right)\nprint(type(left) == int)\nprint(type(right) == int)',
+        code: 'left = 4\nright = 4.0\nprint(left == right)\nprint(type(left) == int)\nprint(type(left) == type(right))',
         planks: ['False\nTrue\nFalse', 'True\nTrue\nTrue', 'True\nTrue\nFalse'],
         right: 2,
         why: '4 equals 4.0, and still only one of them is an `int`.',
+        but: ['`==` asks how much it is. And 4.0 is as much as 4.', '4.0 has a point. So its kind is `float`, not `int`.'],
       },
       tell: ['You can ask about the kind: `type(left) == int`. `int` needs no quotes.', '`==` does not mind the point. `type` does.'],
       scrap: {
         code: 'count = 0\nfor word in ["sun", 4, "7"]:\n    if type(word) == str:\n        count = count + 1\nprint(count)',
-        notes: ['Go through the pockets one by one. Ask each thing what it is.', 'Compare with `int`, no quotes. It is the name of a kind, not a word.', 'for thing in ___:\n    if type(___) == ___:\n        ___ = ___ + ___'],
+        notes: ['Go through the pockets one by one. Ask each thing for its `type`.', 'Compare with `int`, no quotes. It is the name of a kind, not a word.', 'for thing in ___:\n    if type(___) == ___:\n        ___ = ___ + ___'],
       },
       deep: '`type(thing) == int` is a question like any other, so it can stand after `if`. `int`, `str` and `float` are names I already know, so they wear no quotes. `True` and `False` are a kind too, called `bool`. Every lantern holds some kind of thing, and I never mix them up.',
       done: 'Eight coins, and a note that says back soon.',

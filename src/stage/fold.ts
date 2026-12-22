@@ -37,7 +37,7 @@ export class Fold {
     const before = !a.value && a.c0 < c0 ? [code(a.c0, c0, a)] : [], after = !b.value && b.c1 > c1 ? [code(c1, b.c1, b)] : []
     const old = this.pieces.slice(first, last + 1).reduce((w, p) => w + this.wide(p), 0) - [...before, ...after].reduce((w, p) => w + this.wide(p), 0)
     const others = [...this.pieces.slice(0, first), ...before, ...after, ...this.pieces.slice(last + 1)].reduce((w, p) => w + this.wide(p), 0)
-    const made: Piece = { c0, c1, text: short(v.r, Math.max(5, Math.min(26, Math.floor(this.most - others - 2 * SIDE)))), value: true, was: old, since: performance.now() }
+    const made: Piece = { c0, c1, text: short(v.r, Math.max(5, Math.min(36, Math.floor(this.most - others - 2 * SIDE)))), value: true, was: old, since: performance.now() }
     this.pieces.splice(first, last - first + 1, ...before, made, ...after)
     return this.pieces.slice(0, this.pieces.indexOf(made)).reduce((w, p) => w + this.wide(p), 0) + made.text.length / 2 + SIDE
   }
@@ -47,6 +47,20 @@ export class Fold {
     if (!p.value) return this.span(p.c0, p.c1)
     const t = Math.min(1, (performance.now() - p.since) / 1000 / GROWS)
     return p.was + (p.text.length + 2 * SIDE - p.was) * t * t * (3 - 2 * t)
+  }
+
+  /** Where the middle of columns c0..c1 is right now, in letters from the start of the line. What stands before it may be a short value by now. */
+  middle(c0: number, c1: number): number {
+    let x = 0, from = NaN, to = 0
+    for (const p of this.pieces) {
+      const w = this.wide(p)
+      if (p.c1 > c0 && p.c0 < c1) {
+        if (Number.isNaN(from)) from = x + (p.value ? 0 : this.span(p.c0, Math.max(p.c0, c0)))
+        to = x + (p.value ? w : this.span(p.c0, Math.min(p.c1, c1)))
+      }
+      x += w
+    }
+    return (from + to) / 2
   }
 
   /** a strip is still growing */

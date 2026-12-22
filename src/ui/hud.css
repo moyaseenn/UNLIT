@@ -1,37 +1,31 @@
 /*
- * What hangs in the air over the street: a key to press, a name, a few words.
- * Drawn like the town, never like a web page: no boxes, no bars, no menus on top.
+ * What stands in front of the street: a key to press, a name, a few words.
+ * Painted like the town, never like a web page: no boxes, no bars, no menus on top.
  */
 .hud { position: fixed; inset: 0; pointer-events: none; overflow: hidden; font-family: "Unlit Voice", sans-serif; color: #fdf0d2; user-select: none; -webkit-user-select: none; font-size: clamp(15px, 2.35vh, 30px); --ink: #120a2a; --paper: #fdf0d2; }
-.hint { position: absolute; left: 0; top: 0; white-space: nowrap; display: flex; flex-direction: column; align-items: center; gap: .24em; transform-origin: 50% 100%; opacity: 0; transition: opacity .18s; font-weight: 640; line-height: 1.1; text-shadow: 0 0 .1em var(--ink); -webkit-text-stroke: .28em var(--ink); paint-order: stroke fill; }
-.hint.on { opacity: 1; }
+/* a key to press and what it does, on a painted board (ui/small.css, game/hint.ts). near: it goes along over her head and hangs on two ropes from over the picture */
+.hint { left: 0; top: 0; transform-origin: 50% 100%; font-size: 1.05em; will-change: transform; }
+.hint.board { position: absolute; box-sizing: border-box; max-width: calc(100vw - 2 * var(--edge)); flex-wrap: wrap; justify-content: center; row-gap: .3em; text-align: center; } /* (without absolute a board lies in the text, and stands behind the one before it) */
 .hint.on.can { pointer-events: auto; cursor: pointer; }
-.hint .row { display: flex; gap: .35em; }
-.hint .cap { font-size: 1em; }
-.hint.big { font-size: 1.9em; }
-.hint.big b { font-size: .72em; }
-.hint.on .cap { animation: tap 1.5s ease-in-out infinite; }
-@keyframes tap { 0%, 62%, 100% { transform: none; } 74% { transform: translateY(.16em); } }
-@media (prefers-reduced-motion: reduce) { .hint.on .cap { animation: none; } }
+.hint.big { font-size: 1.42em; }
+.hint.near { transform-origin: 50% calc(-1 * var(--long, 30em)); }
+.hint.near::after { left: var(--from, 13%); width: var(--wide, 74%); top: auto; bottom: 78%; height: var(--long, 30em); margin: 0; background: url(./small/rope.webp) 0 100% / .3em auto repeat-y, url(./small/rope.webp) 100% 100% / .3em auto repeat-y; }
+.hint span { display: inline-flex; align-items: center; gap: .3em; }
+.hint b { font-weight: inherit; margin-left: .12em; white-space: normal; text-wrap: balance; }
+.hint.on.big .cap:not(.down) { animation: tap 1.5s ease-in-out infinite; }
+@keyframes tap { 0%, 60%, 88%, 100% { transform: none; clip-path: inset(-1em -1em 0); } 70%, 76% { transform: translateY(.2em); clip-path: inset(-1em -1em .2em); } }
+@media (prefers-reduced-motion: reduce) { .hint.on.big .cap { animation: none; } }
 .veil { position: fixed; inset: 0; background: #0a0e2e; pointer-events: none; transition: opacity .5s; }
 /* the stage steps back when a program is left: its code goes out like a lamp */
 .stage { transition: opacity .3s; }
 .stage.away { opacity: 0; }
 .stage.away, .stage.away * { pointer-events: none !important; }
 
-/* papers on a rope: what you can do right now */
-.rope { position: fixed; left: 0; right: 0; top: 73vh; height: 26vh; z-index: 20; font-family: "Unlit Voice", sans-serif; --ink: #120a2a; --paper: #fdf0d2; user-select: none; -webkit-user-select: none; }
-.rope .line { position: absolute; left: 0; top: 0; width: 100%; height: 10vh; overflow: visible; fill: none; stroke: var(--paper); stroke-width: .55vh; stroke-linecap: round; filter: drop-shadow(0 .3vh 0 var(--ink)) drop-shadow(0 -.2vh 0 var(--ink)); }
-.rope .line path { vector-effect: non-scaling-stroke; }
-.rope .row { position: absolute; left: 0; right: 0; top: 3.9vh; display: flex; gap: 5vh; justify-content: center; align-items: flex-start; }
-.note { all: unset; position: relative; box-sizing: border-box; cursor: pointer; color: #1a1034; padding: 3.2vh 4.6vh 3.4vh; font-weight: 720; font-size: 5.2vh; line-height: 1; white-space: nowrap; transform-origin: 50% 0; transition: transform .16s cubic-bezier(.3, 1.4, .5, 1); animation: hang 5s ease-in-out infinite; }
-.note:nth-child(2) { animation-delay: -1.7s; } .note:nth-child(3) { animation-delay: -3.1s; }
-.note svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.note span { position: relative; }
-.note.on { transform: scale(1.1); }
-.note.on svg path:nth-child(2) { fill: #ffd35c; }
-@keyframes hang { 0%, 100% { rotate: -.8deg; } 50% { rotate: .9deg; } }
-@media (prefers-reduced-motion: reduce) { .note { animation: none; } }
+/* papers on a rope: what you can do right now. They hang in the world (world/hung.ts), and this is only what the mouse feels of them. Without the painted world they are plain words */
+.rope { position: fixed; inset: 0; z-index: 20; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.note { all: unset; position: absolute; cursor: pointer; pointer-events: auto; color: transparent; overflow: hidden; white-space: nowrap; }
+.rope.plain { top: auto; bottom: 8vh; height: 9vh; display: flex; gap: 6vh; justify-content: center; font: 720 5.2vh "Unlit Voice", sans-serif; }
+.rope.plain .note { position: static; color: #fdf0d2; } .rope.plain .note.on { color: #ffd35c; }
 
 /* the paper two players meet on */
 .meet { position: fixed; inset: 0; z-index: 21; display: grid; place-content: end center; justify-items: center; gap: 1.6vh; padding-bottom: 3.2vh; font-family: "Unlit Voice", sans-serif; font-size: clamp(14px, 2.5vh, 30px); color: #1a1034; user-select: none; -webkit-user-select: none; --ink: #120a2a; --paper: #fdf0d2; }
@@ -48,22 +42,56 @@
 .meet .how { margin: 0; min-height: 2.5em; opacity: .86; }
 .meet.met .how { font-size: 1.3em; min-height: 1.92em; font-weight: 780; opacity: 1; }
 .meet .does { display: flex; gap: 2em; }
-.meet button { all: unset; cursor: pointer; color: #fdf0d2; font-weight: 640; -webkit-text-stroke: .28em var(--ink); paint-order: stroke fill; }
-.meet button .cap { margin-right: .35em; -webkit-text-stroke: 0; }
+.meet button { all: unset; cursor: pointer; }
+.meet button .cap { margin-right: .35em; }
+/* a question on the same paper (game/question.ts) */
+.asks { z-index: 22; }
+/* whatever lay there before goes away for the moment, or the keys of both stand on top of each other */
+.meet:not(.asks), .rope { transition: opacity .2s; }
+body:has(> .asks) > :is(.meet:not(.asks), .rope) { opacity: 0; pointer-events: none; }
+.asks.street { place-content: center; padding-bottom: 14vh; }
+.asks.sorry { place-content: center; padding-bottom: 14vh; }
+.asks .paper { width: min(88vw, 96vh); }
+/* in a wide window it hangs beside the lantern and under the name of the game, and leaves both free */
+@media (min-aspect-ratio: 3/2) { .asks.sorry { place-content: start end; padding: 47vh 3vw 0 0; } .asks.sorry .paper { width: min(47vw - 23.5vh, 66vh); } } /* (so its left rope hangs beside the last letter, not in front of it) */
+.asks .in { padding: 1.5em 2em 1.6em; font-size: 1.24em; line-height: 1.3; text-wrap: balance; }
 
-/* a paper on a wire: the other one's name above their hood, and who the lift waits for */
-.flag { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .25s; color: #1a1034; font-weight: 760; transform-origin: 50% 100%; }
-.flag.on { opacity: 1; }
-.flag svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
-.flag b { position: relative; display: block; padding: .14em .6em .2em; white-space: nowrap; line-height: 1.15; font-weight: inherit; }
+/* and when it hangs in the world (world/hung.ts), the page only lays it out and keeps the fields: every word, every line and the cursor is written on the paper itself (ui/inked.ts). --m: one of its metres */
+.meet.hung { display: block; padding: 0; font-size: calc(var(--m, 58px) * .345); }
+.meet.hung .paper { position: absolute; background: none; filter: none; }
+.meet.hung .paper > svg { display: none; }
+.meet.hung .in { height: 100%; box-sizing: border-box; padding: calc(var(--m) * .52) calc(var(--m) * .72) 0; gap: calc(var(--m) * .15); align-content: start; font-weight: 700; color: transparent; }
+.meet.hung .in > label { gap: calc(var(--m) * 1.25); }
+.meet.hung .two { gap: calc(var(--m) * .9); }
+.meet.hung .two span { white-space: nowrap; }
+.meet.hung .words { font-size: 1.42em; font-weight: 700; line-height: 1.62; }
+.meet.hung input { font-weight: 700; padding: .3em .2em .26em; border: 0; background: none; border-radius: 0; color: transparent; caret-color: transparent; }
+.meet.hung input::placeholder { color: transparent; opacity: 1; }
+.meet.hung .how { opacity: 1; min-height: 0; font-size: .92em; line-height: 1.24; text-wrap: balance; }
+.meet.hung.met .how { font-size: 1.3em; }
+.meet.hung ::selection { color: transparent; background: #ff9a2e55; }
+.meet.hung .does { position: absolute; left: 50%; bottom: calc(var(--m) * .34); transform: translateX(-50%); animation: held .55s .25s cubic-bezier(.2, 1.35, .4, 1) backwards; transition: transform .32s cubic-bezier(.5, 0, .9, .5); }
+.meet.hung.gone .does { transform: translate(-50%, 340%); }
+.meet.hung.gone { pointer-events: none; }
+@keyframes held { from { transform: translate(-50%, 340%); } }
 
 /* one line of news on a paper that comes down on two cords: who came, what they lit */
-.news { position: absolute; left: 50%; top: 4.5vh; transform: translate(-50%, -14vh); opacity: 0; transition: opacity .3s, transform .45s cubic-bezier(.3, 1.25, .5, 1); font-size: 1.12em; font-weight: 720; white-space: nowrap; color: #1a1034; }
+.news { position: absolute; left: 50%; top: max(var(--edge), 5.4vh); transform: translate(-50%, -15vh); opacity: 0; transition: opacity .3s, transform .45s cubic-bezier(.3, 1.25, .5, 1); font-size: 1.12em; font-weight: 720; white-space: nowrap; color: #1a1034; }
 .news svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
-.news b { position: relative; display: block; padding: .3em 1em .38em; line-height: 1.15; font-weight: inherit; }
+.news b { position: relative; display: block; padding: .72em 1.1em .5em; line-height: 1.15; font-weight: inherit; width: max-content; max-width: min(34em, 100vw - 2 * var(--edge) - 2.2em); white-space: normal; text-wrap: balance; }
 .news.on { opacity: 1; transform: translate(-50%, 0); }
+/* a few words of it for somebody who's writing, on a small paper over the bare wall */
+.news.small { top: max(var(--edge), 3vh); font-size: 1em; }
+.news.small b { padding: .62em .9em .4em; }
+/* where no wall is bare it stands behind the board with the keys, like a note that somebody stuck there, and it comes up from there */
+.news.tucked { top: auto; opacity: 1; transform: translate(-50%, 0); transition: none; clip-path: inset(-3em -3em 0); }
+.news.tucked > * { transform: translateY(112%); transition: transform .45s cubic-bezier(.3, 1.2, .5, 1); }
+.news.tucked.on > * { transform: none; }
 /* the words for the other player, as long as they aren't here */
-.words-slip { position: absolute; right: 2.4vw; top: 0; padding: 1.1em .9em .6em; background: var(--paper); color: #1a1034; border: .16em solid var(--ink); border-top: 0; rotate: 1.2deg; transform: translateY(-115%); transition: transform .4s cubic-bezier(.3, 1.2, .5, 1); display: grid; justify-items: center; line-height: 1.2; }
+.words-slip { position: absolute; right: max(var(--edge) + 6px, 2.4vw); top: max(var(--edge) + 6px, 3.6vh); padding: .98em 1.5em .8em; color: #1a1034; rotate: 1.2deg; transform: translateY(calc(-115% - 3.6vh)); transition: transform .4s cubic-bezier(.3, 1.2, .5, 1); display: grid; justify-items: center; line-height: 1.2; }
 .words-slip.on { transform: none; }
+/* its svg is the sheet and its two ropes (stage/paper.ts) */
+.words-slip svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.words-slip b, .words-slip span { position: relative; }
 .words-slip b { font-size: 1.16em; font-weight: 780; }
 .words-slip span { font-size: .78em; font-weight: 600; opacity: .8; }

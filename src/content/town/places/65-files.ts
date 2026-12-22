@@ -41,7 +41,7 @@ export const place: Place = {
           { line: 5, pick: 'value' },
         ],
       },
-      tell: ['A file is paper with a name. First I write on one.', 'I read the whole page in one go. Then I close it.'],
+      tell: ['A file is paper with a name. `read` takes in the whole page.', 'Where the lines under `with` end, I close the file again.'],
       scrap: {
         code: 'with open("shop.txt", "w") as f:\n    f.write("milk\\nsalt")\nwith open("shop.txt") as f:\n    text = f.read()\nprint("BUY " + text)',
         notes: ['Your page is already written. Open it and read. No `"w"`.', 'The lines pushed right under `with` can use the file. After them it is shut.', 'with open("___") as f:\n    text = f.___()\nprint("___" + text + "___")'],
@@ -77,6 +77,7 @@ export const place: Place = {
         planks: ['teabun', 'tea\nbun', 'bun'],
         right: 2,
         why: 'Opening with `"w"` empties the page before I write a word.',
+        but: ['`"w"` does not go on behind the old words. It starts an empty page.', 'The tea was gone before I wrote the bun.'],
       },
       tell: ['With `"w"` I open a page to write on it.', 'Whatever was on that page is gone. I do not ask first.'],
       scrap: {

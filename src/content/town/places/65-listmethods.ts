@@ -131,6 +131,7 @@ export const place: Place = {
         planks: ["['Ana', 'Bo']", "['Ana', 'Bo', 'Cy']", "['Ana', 'Bo', 'Cy', 'Dee']"],
         right: 1,
         why: '`notes` is a second name for the same row. `spare` is a copy.',
+        but: ['`notes` is the very same row. What goes on there is on `guests` too.', '`Dee` went onto `spare`, and `spare` is a row of its own.'],
       },
       tell: ['Three names. That does not have to mean three rows.', '`guests.sort()` moves the real row. `sorted(guests)` makes a new one, in order.'],
       scrap: {
@@ -153,9 +154,9 @@ export const place: Place = {
       checks: [
         { call: 'add_film(["Moon", "Otters", "Rain"], "Cake", "Rain")', want: ['Moon', 'Otters', 'Cake', 'Rain'] },
         { setup: 'films = ["Moon", "Rain"]', call: '[add_film(films, "Cake", "Dawn"), films]', want: [['Moon', 'Rain', 'Cake'], ['Moon', 'Rain']] },
-        { call: 'add_film(["Rain", "Moon", "Rain"], "Cake", "Rain")', want: ['Cake', 'Rain', 'Moon', 'Rain'] },
+        { call: 'add_film(["Rain", "Moon", "Rain"], "Kites", "Rain")', want: ['Kites', 'Rain', 'Moon', 'Rain'] },
         { setup: 'films = ["Moon", "Dawn"]', call: '[add_film(films, "Cake", "Dawn"), films]', want: [['Moon', 'Cake', 'Dawn'], ['Moon', 'Dawn']] },
-        { call: 'add_film([], "Cake", "Rain")', want: ['Cake'] },
+        { call: 'add_film([], "Boats", "Rain")', want: ['Boats'] },
       ],
       answers: [
         'def add_film(tonight, film, sad):\n    new = tonight.copy()\n    if sad in new:\n        new.insert(new.index(sad), film)\n    else:\n        new.append(film)\n    return new',

@@ -7,7 +7,7 @@
  */
 import type { RunError } from '../types'
 import { noText } from './look'
-import { short, tick, type Finding, type Ways } from './say'
+import { endedIn, hung, short, tick, type Finding, type Ways } from './say'
 
 export interface Trouble {
   error: RunError
@@ -72,11 +72,11 @@ const WORDS: [RegExp, string, Told][] = [
   [/(?<![\w.])or\b/, 'wrong-hinge', { say: 'says `or`. In Java that is `||`.', more: '`||` needs only one yes. `&&` needs a yes on both sides.', fix: 'if (n < 3 || n > 9) {' }],
   [/(?<![\w.])not\b/, 'wrong-hinge', { say: 'says `not`. In Java that is `!`, in front of the question.', more: '`!` turns a yes into a no, and a no into a yes.', fix: 'if (!open) {' }],
   [/(?<![\w.])def\b/, 'wrong-handle', { say: 'says `def`. In Java a method begins with the kind of value it gives back.', more: '`static int` in front means it gives back a whole number.', fix: 'static int twice(int n) {' }],
-  [/=>(?!=)/, 'crossed-sign', { say: 'has `=>` in it. The sign I know is `>=`.', more: 'In signs like `>=`, `<=` and `!=` the `=` stands last.' }],
-  [/=</, 'crossed-sign', { say: 'has `=<` in it. The sign I know is `<=`.', more: 'In signs like `>=`, `<=` and `!=` the `=` stands last.' }],
-  [/=!/, 'crossed-sign', { say: 'has `=!` in it. The sign I know is `!=`.', more: 'In signs like `>=`, `<=` and `!=` the `=` stands last.' }],
+  [/=>(?!=)/, 'crossed-sign', { say: 'has `=>` in it. The mark I know is `>=`.', more: 'In marks like `>=`, `<=` and `!=` the `=` stands last.' }],
+  [/=</, 'crossed-sign', { say: 'has `=<` in it. The mark I know is `<=`.', more: 'In marks like `>=`, `<=` and `!=` the `=` stands last.' }],
+  [/=!/, 'crossed-sign', { say: 'has `=!` in it. The mark I know is `!=`.', more: 'In marks like `>=`, `<=` and `!=` the `=` stands last.' }],
   [/\*\*/, 'crossed-sign', { say: 'has `**` in it. Java has no such sign.', more: '`Math.pow(a, b)` multiplies `a` with itself, `b` times.', fix: 'Math.pow(2, 3)   // 8.0' }],
-  [/<>/, 'crossed-sign', { say: 'has `<>` in it. The sign for not the same is `!=`.', more: 'In signs like `>=`, `<=` and `!=` the `=` stands last.' }],
+  [/<>/, 'crossed-sign', { say: 'has `<>` in it. The mark for not the same is `!=`.', more: 'In marks like `>=`, `<=` and `!=` the `=` stands last.' }],
 ]
 /** A word or a sign from somewhere else that explains why javac was lost here. */
 function foreign(k: Look): Told | undefined {
@@ -108,7 +108,7 @@ const ROWS: Row[] = [
   [/^Compile$/, /illegal character: '(.+)'$/, 'curled-quote', k => {
     const sign = k.m[1]!.replace(/\\u([0-9a-f]{4})/i, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
     return /[“”„«»‘’‚]/.test(sign) ? { say: `${k.L} has a curled quote in it, \`${sign}\`. I only know the straight ones, \`"\` and \`'\`.`, more: 'Curled quotes come along when text is copied out of a document. Delete each one and type it again.', fix: 'System.out.println("tea");' }
-      : { species: 'crossed-sign', say: `${k.L} has the sign \`${sign}\` in it. It is not on the list of signs I can work with.`, more: '`*` multiplies, `/` divides, and the minus is the plain `-` on the keyboard.', fix: '3 * 4' }
+      : { species: 'crossed-sign', say: `${k.L} has the mark \`${sign}\` in it. It is not on the list of marks I can work with.`, more: '`*` multiplies, `/` divides, and the minus is the plain `-` on the keyboard.', fix: '3 * 4' }
   }],
   [/^Compile$/, /^unclosed string literal/, 'half-quote', k => ({ say: `The text on line ${k.line} opens with \`"\` and never closes.`, more: 'A text needs a `"` at both ends, on the same line.', fix: 'System.out.println("tea");' })],
   [/^Compile$/, /^(unclosed|empty) character literal/, 'wrong-jar', k => {
@@ -328,7 +328,9 @@ function missing(k: Look): Told | undefined {
 
 /** A loop that was stopped from outside: does anything in it change what it asks? */
 function endless(k: Look): Told {
-  const what = k.error.kind === 'OutputLimit' ? 'printed more than 20,000 letters' : k.error.kind === 'MemoryLimit' ? 'used up all the memory' : 'was still going after 10 million lines'
+  const step = hung(k.error, k.line)
+  if (step) return step
+  const what = endedIn(k.error)
   let at = k.line - 1
   while (at >= 0 && !/^\s*(\}?\s*while|for|do)\b/.test(noText(k.rows[at] ?? ''))) at--
   const test = at < 0 ? '' : /\bwhile\s*\((.*)\)\s*\{?/.exec(noText(k.rows[at]!))?.[1] ?? /\bfor\s*\([^;]*;([^;]*);/.exec(noText(k.rows[at]!))?.[1] ?? '', word = /\b(while|for|do)\b/.exec(k.rows[at] ?? '')?.[1]

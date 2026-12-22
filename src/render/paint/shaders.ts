@@ -1,6 +1,6 @@
 // Painted things: finished = paint x light. The paint comes from the shared strips (names.ts), the light from our own lamps.
 import { WIND } from '../../physics/wind'
-import { ZONES } from '../shaders'
+import { NOD, ZONES } from '../shaders'
 import { HEAD, LIGHT, PAST } from './light'
 import { EDGE } from './names'
 
@@ -17,7 +17,7 @@ flat out vec4 vA; flat out vec4 vP; flat out vec4 vQ; flat out vec4 vR; flat out
 float h1(float n) { return fract(sin(n * 12.9898 + 4.1) * 143.7585); }
 ${PAST}
 uniform float uSide;
-${WIND}
+${WIND}${NOD}
 void main() {
   // aA: colours, zone, number of the thing, strip. aB: how worn (100 = as painted), how much it sways, how many of its lines are drawn (100 = all), weight of the outline + 8 x how it holds you
   // vA: colour, kind of thing (0 a thing, 2 and up: no outline), number of the thing, 1 = glass with a lamp behind it
@@ -28,8 +28,8 @@ void main() {
   if (vP.z > 5.5) { vP.z = 2.; vH = vec4(1., 0., 0., 0.); vEdge = vec2(9.); } // a leaf: every corner says itself where it lies on the sheet, chance has no say
   int zi = int(aA.y + .5); vZi = zi; vec4 zone = uZone[zi];
   vec3 p = (modelMatrix * vec4(position, 1.)).xyz;
-  // the town takes a breath as the light reaches it; cloth and leaves: almost still in the dark, alive in the light (the same as in the old shader, so that what hangs on a house stays on it)
-  float past = pastOf(zone, uSpan[zi], p), on = step(0., past), br = clamp(past / 7.5, 0., 1.); if (aS.x > -900.) p.y += on * min(1., uSpan[zi].w) * max(aS.y, 0.) * (1. - br) * (1. - br) * sin(br * 11.) * .075;
+  // cloth and leaves: almost still in the dark, alive in the light. The great lamp on a roof nods when the flame lands in it
+  float past = pastOf(zone, uSpan[zi], p); p = nod(p);
   float sw = aB.y / 255.; if (sw > 0.) p += windPush(p, sw, mix(.4, 1., smoothstep(0., 14., past)));
   #ifdef HULL
     // the black copy: pushed out by the same width in the world, but never thinner than about a dot and a half on the screen
@@ -56,6 +56,9 @@ uniform sampler2D tPaints; uniform sampler2DArray tPaint;
 #ifdef MARK
   uniform sampler2DArray tOwn; uniform float uOwn[32];
 #endif
+#ifdef WORDS
+  uniform sampler2D tGlyph;
+#endif
 uniform int uShow; uniform float uTanY, uResY;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 ${LIGHT}
@@ -72,6 +75,20 @@ float high(vec4 p) { return (1. - sat(p.g * 1.15 - .1)) * min(1., .42 + p.r * 1.
 /** tone, line, wear, cool at this dot. k: how many painted dots fall into one dot of the screen */
 vec4 paintAt(out float k, out vec3 full, out float cover) {
   bool coat = vQ.w > .5 && vQ.w < 1.5; float next = 0., torn = 0., rows = vP.y, x = vUV.x, y, row, s = vSeed, far = vR.x, way = 1., fold = 1., tallM; vec2 g = vec2(vUV.x / far, 0.), mUV = vec2(dFdx(vUV.x), dFdy(vUV.x)); vec4 mE = vP.z < .5 || vP.z > 1.5 ? vec4(dFdx(vEdge), dFdy(vEdge)) : vec4(-dFdx(vUV.y), dFdx(vUV.y), -dFdy(vUV.y), dFdy(vUV.y)); cover = 1.; // slopes are taken here, where every dot comes by
+  #ifdef WORDS // the town's lettering, painted on a board by hand: its shape comes from the sheet of letters, its paint lies on the wood. The grain runs through all letters of a name, and where the brush ran dry the board shows
+    { vec2 at = vEdge, dA = dFdx(at), dB = dFdy(at), gA = dFdx(vUV), gB = dFdy(vUV); float um = length(gA) / max(length(dA), 1e-6), tl = 1.25 / vP.y, r0 = floor(vH.y * vP.y);
+      vec2 ex = vec2(dA.x / vR.x, dA.y / 1.25), ey = vec2(dB.x / vR.x, dB.y / 1.25); k = max(length(ex * vec2(1024., 256.)), length(ey * vec2(1024., 256.)));
+      vec4 w = textureGrad(tPaint, vec3((at.x + vH.z * vR.x) / vR.x, (r0 + abs(mod(at.y / tl, 2.) - 1.) * .996 + .002) / vP.y, vP.x), ex, ey);
+      float near = sat(1.5 - k * .5), g = texture(tGlyph, vUV).r, e = fwidth(g) * .75 + 1e-4, rag = 0.;
+      if (near > 0. && abs(g - .5) < .2) { // the edge frays where the brush had room on both sides of it. A thin bar and a small eye stay whole, or The Crane reads as The Cranc. d: a dot of the sheet of letters, which goes up by .055 in each
+        const float d = 1. / 2048.; vec2 n = normalize(vec2(textureLod(tGlyph, vUV + vec2(2. * d, 0.), 0.).r - textureLod(tGlyph, vUV - vec2(2. * d, 0.), 0.).r, textureLod(tGlyph, vUV + vec2(0., 2. * d), 0.).r - textureLod(tGlyph, vUV - vec2(0., 2. * d), 0.).r) + 1e-5) * 3.5 * d;
+        rag = ((w.r - .5) * .20 + (noise(at * 2.3) - .5) * .07) * near * smoothstep(.09, .17, min(textureLod(tGlyph, vUV + n, 0.).r - g, g - textureLod(tGlyph, vUV - n, 0.).r));
+      }
+      float body = smoothstep(.5 - e, .5 + e, g + rag);
+      float g2 = texture(tGlyph, vUV - vec2(.016, .020) * um).r, paper = step(vLook.x, .01), shade = smoothstep(.5 - e, .5 + e, g2 + .02) * (1. - body) * (1. - paper); // under every letter, down to the right, the painter's thin dark shade. Ink on paper (not worn at all) has none, and no grain
+      float bare = rubbed(w.b, vLook.x, k) * near; body *= 1. - .9 * bare; cover = max(body, shade * .80); full = vec3(.5);
+      return vec4(mix(.5, w.r, .9 - .75 * paper), max(shade * (1. - body), lines(w.g, vDrawn, k) * .30 * (1. - paper)), 0., 0.); }
+  #endif
   #ifdef MARK // a mark: its place on the sheet is given, x and y in parts of the layer. It has a cover instead of the cool strokes
     vec2 mx = dFdx(vUV), my = dFdy(vUV), big = vec2(1024., 256.);
     if (vP.z > 4.5) { // the building's own sheet, in full colour. It is only there while the building is near
@@ -191,7 +208,7 @@ void main() {
   #ifdef FINE
     if (pipe && vEdge.x < 35.) { // which way the pipe runs, unpacked again (round.ts, wayOf)
       float K = floor((vUV.y + 8.) / 16.), w = vUV.y - 16. * K, up = clamp(vEdge.x * .1 - 2., -1., 1.), lv = sqrt(1. - up * up); vec3 A = vec3(cos(w) * lv, up, sin(w) * lv), H = normalize(V + o.dir);
-      at.Ns = normalize(N + A * (dot(H, A) - dot(N, A)) * K / 15.);
+      at.Ns = normalize(N + A * (dot(H, A) - dot(N, A)) * K / 15.); o.seen = spot(at.Ns, V, o.own.xyz, mix(at.tight, min(at.tight, 7.), o.calm));
     }
   #endif
   vec3 c = finish(a, o, at, p.g, worn); float lit = o.lit, held = o.held;
@@ -200,7 +217,7 @@ void main() {
     float near = 1. - far / max(vP.z > 4.5 ? vFar : vFar + vUV.x, .05) + wob * .16 + wobf * .10 + (vP.z > 4.5 ? 0. : (p.r - .5) * .22), mid = smoothstep(.0, .42, near), core = smoothstep(.30, .92, near);
     vec3 warm = vP.z > 4.5 ? a * mix(mix(vec3(.80, .56, .36), vec3(1., .92, .78), mid), vec3(1.06, 1.04, .98), core) : mix(mix(mix(pc(0), pc(1), .35), pc(1), mid), pc(2), core);
     if (vA.w < .75) { float px = vDepth * uTanY * 2. / uResY, q = abs(fract(vUV.y / .064 + .5) - .5) * .064; warm = mix(warm, pc(0), (1. - smoothstep(.0035, .0035 + px * 1.4, q)) * .42 * smoothstep(.030, .010, px)) * (.90 + .22 * mid); } // a paper lantern: hoops of split bamboo shine through as thin dark lines
-    c = mix(vec3(dot(a, vec3(.3, .5, .2))) * vec3(.17, .19, .36), mix(warm, pc(4), p.g), lit); } // glass with a light behind it
+    c = mix(mix(vec3(dot(a, vec3(.3, .5, .2))) * vec3(.17, .19, .36), c, held * .8), mix(warm, pc(4), p.g), lit); } // glass with a light behind it. While that is out, the lantern somebody holds in front of it shows what is painted on it
   #ifdef MARK
     if (vP.z > 3.5 && vP.z < 4.5) { // clear glass: a black border just inside its outline, a pale line beside that, a bent window in it. What stands inside shows through
       float hand = noise(vW.xy * .43 + vW.z * .29), w = max(.030 * dots, 1.3) * (.72 + .56 * hand), ink = 1. - smoothstep(w - .7, w + .7, away), pale = smoothstep(w, w * 1.25, away) * (1. - smoothstep(w * 1.8, w * 2.3, away)) * smoothstep(.40, .50, noise(vW.xy * .37 + 7.) + .22 * nv.y), body = smoothstep(.10, .85, facing + wobf * .25);
@@ -212,15 +229,23 @@ void main() {
   #endif
   float asleepNow = 1. - held;
   c = mix(c, vec3(.165, .180, .400), p.g * .55 * asleepNow * vT.z); // asleep, a line is lighter than what it lies on: that is all we see of things
-  // ---- an edge that holds you right now is one clean pale line
+  #ifdef WORDS
+    float quiet_ = abs(float(vZi) - uMine) < .5 ? 0. : uHush; // while somebody works on a sign the other houses' names are quiet: half a name behind the lanterns would only get in the way
+    c = mix(c, mix(vec3(.43, .48, .74) * (.80 + .40 * p.r), vec3(.020, .022, .070), p.g), .82 * asleepNow * (1. - quiet_)); // asleep, the pale letters take what light the moon has: a shop's name is the first thing one can read, by night too
+    c *= 1. - .62 * quiet_ * asleepNow; cover *= (1. - .55 * quiet_ * asleepNow) * (1. - dot(uGoneBy, step(abs(uGone - vec4(float(vZi))), vec4(.5)))); // (and half a name beside the sign isn't one: the whole of it goes)
+  #endif
+  // ---- an edge that holds you right now is worn pale by boots and hands: one line, but painted, wider here and thinner there, and no brighter than wood in the light of a lamp
   float carries = vHold;
   #ifdef MARK
     carries = vP.z > 4.5 ? vEdge.y : vHold;
   #endif
   if (carries < .2) {
-    float px = vDepth * uTanY * 2. / uResY, ws = max(.026, px * 1.7), s = 1. - smoothstep(ws * .8, ws * 1.1, carries), may = vLook.w > 1.5 ? lit : 1.; // (our lantern shows a sleeping ledge, but it doesn't make it hold)
-    // bone-white, warm in the light. A ledge whose light is out has none: nothing there would hold you
-    c = mix(c, mix(vec3(.965, .905, .775), vec3(1., .93, .72), held), s * may); p.g *= 1. - s * may; cover = max(cover, s * may);
+    // about every 2.3 metres one long bare spot where people step, most in its middle, then nothing for a while, then a short one. Between them the edge is only a little lighter
+    float px = vDepth * uTanY * 2. / uResY, q = (vS.x + 1.6 * noise(vec2(vS.x * .05, vS.y * .1))) / 2.3, n = floor(q), f = q - n, a = sat(noise(vec2(n * .371 + .1, vS.y * .19)) * 1.8 - .4), b = sat(noise(vec2(n * .613 + .45, vS.y * .19 + .3)) * 1.8 - .4), rag = noise(vec2(vS.x * .9, vS.y * .37 + .5)) - .5;
+    float far = abs(f - .34 - .14 * a), e = .11 + .2 * b, bald = smoothstep(.02, -.02, far - e + rag * .11), more = .85 * step(.3, a) * smoothstep(.012, -.012, abs(f - .9 - .03 * b) - .018 - .045 * a + rag * .04), ws = max(.034, px * 1.7) * (.3 + .74 * bald * sqrt(sat(1. - far / (e + .02))) + .3 * more) * (1. + .5 * rag);
+    float s = (1. - smoothstep(ws * .6, ws * 1.15, carries)) * mix(.2, .9, max(bald, more)), may = vLook.w > 1.5 ? lit : 1.; // (our lantern shows a sleeping ledge, but it doesn't make it hold)
+    // the colour of bare wood. A ledge whose light is out has none: nothing there would hold you
+    c = mix(c, mix(vec3(.80, .74, .62), vec3(.94, .79, .53), held), s * may); p.g *= 1. - s * may; cover = max(cover, s * may);
   }
   if (vW.y < 1.5) { // what stands in the sea is wet as high as the waves reach on it, darker and bluer in two brushed steps, and what is always under water is green. A boat rides on them, so its wet edge is its own.
     bool rides = vS.x < -900.; float high = rides ? vS.y + .46 : vW.y, way = rides ? vS.y * 3. + vW.x : atan(vW.z, vW.x) * 131., drip = noise(vec2(way * .55, vW.y * .10)), rag = noise(vec2(way * .09, .3)) * .34 + drip * .24 - .28;

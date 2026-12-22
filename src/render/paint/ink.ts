@@ -7,7 +7,7 @@ const HEAD = 'precision highp float; precision highp int; precision highp sample
 export const PAINT_INK_FRAG = /* glsl */ `${HEAD}
 in vec2 uv;
 uniform sampler2D tCol, tGeo, tNoise; uniform highp sampler2D tDepth;
-uniform vec2 uRes, uTan, uClip, uMoon, uSky; uniform vec4 uCode; uniform float uPx, uLine, uWide, uPen, uFocus, uSeaMode; uniform vec3 uSkyInk[4], uInks[3], uEye; uniform vec4 uPlain; uniform mat3 uBasis;
+uniform vec2 uRes, uTan, uClip, uMoon, uSky; uniform vec4 uCode; uniform float uPx, uLine, uWide, uPen, uFocus, uSeaMode; uniform vec3 uSkyInk[4], uInks[3], uEye; uniform vec4 uPlain, uHeld; uniform mat3 uBasis;
 layout(location = 0) out vec4 o0;
 
 float lin(float d) { return uClip.x * uClip.y / (uClip.y - d * (uClip.y - uClip.x)); }
@@ -33,6 +33,7 @@ void main() {
   vec3 c = air ? (uPlain.a > .5 ? uPlain.rgb : sky(uv)) * (1. - clamp(max(col.a, max(col.r, max(col.g, col.b))), 0., 1.)) + col.rgb : col.rgb; // glows and glass hang in front of the sky too
   float bits = floor(geo.a * 255. + .5), code = floor(bits / 16.), low = air ? 9. : mod(bits, 16.), L = air ? 0. : mod(code, 2.), cls = air ? 9. : floor(code * .5);
   bool lives = !air && low < 7.5 && geo.b > .782; // numbers from 200 on: a body (body.ts), eight numbers for each
+  bool water = cls == 2. && abs(geo.b * 255. - 3.) < .5; // the sea (sea.ts): it has no outline, but whatever stands before it does
   float z0 = air ? uClip.y : lin(d0), focal = uRes.y / (2. * uTan.y); vec3 n0 = dec(geo.rg), P0 = view(uv, z0);
 
   #ifndef LITE
@@ -45,6 +46,8 @@ void main() {
 
   // how far we look around: the widest line there can be at the distance of the street
   float least = max(.62 * uPx, .75) * uLine, r = clamp(uWide * uPen * focal / uFocus * 1.75 * uLine, 1.35 * least + .5, 11. * uPx);
+  // a paper held in front of the picture (world/scrap.ts) has the same pen in the street as at the sign, and its line belongs to the paper, not to the place in the world it's passing
+  vec2 by = uv - uHeld.xy; bool paper = abs(by.x) < uHeld.z && abs(by.y) < uHeld.w; if (paper) r = max(r, .0088 * uRes.y);
   float ink = 0., inkL = 0., inner = 0., most = 9. * uRes.x / 1600.; vec2 thin = 3.4 * uPx / uRes; bool near = false; // most: no line is ever wider than nine dots of 1600
   for (int i = 0; i < DIRS; i++) {
     #ifdef LITE
@@ -69,13 +72,13 @@ void main() {
       if (abs(geoAt(on).b - geo.b) < .002 || abs(geoAt(uv - dir * thin).b - gb.b) < .002 || (abs(geoAt(in1 + side).b - geo.b) < .002 && abs(geoAt(in1 - side).b - geo.b) < .002)) continue;
     }
     #endif
-    float bg = floor(gb.a * 255. + .5), cg = floor(bg / 16.), kind = floor(cg * .5), lw = mod(bg, 16.); if (kind > 1.5 || (cls > 1.5 && cls < 8.5)) continue; // stars, clouds and glowing letters have no outline
-    vec3 W = uEye + uBasis * view(pb, zb); float hand = .74 + .52 * nz(W.xy * .43 + W.z * .29); // the brush leans harder in places, always in the same ones
+    float bg = floor(gb.a * 255. + .5), cg = floor(bg / 16.), kind = floor(cg * .5), lw = mod(bg, 16.); if (kind > 1.5 || (cls > 1.5 && cls < 8.5 && !water && !(paper && zb < 2.9))) continue; // stars, clouds and glowing letters have no outline, and nothing has one on them but a paper in front of the lens
+    bool held = paper && zb < 2.9; vec3 W = held ? vec3((pb - uHeld.xy) * uRes * 13.7 / uRes.y, 3.) : uEye + uBasis * view(pb, zb); float hand = .74 + .52 * nz(W.xy * .43 + W.z * .29); // the brush leans harder in places, always in the same ones
     if (lw < .5) continue; // it asked for no line at all
     float wide = lw < 7.5 && gb.b > .782 ? min(uWide * uPen, .0125) : uWide * uPen; // a body has a finer pen than a house: about a hundredth of how tall somebody is, from near and from far, else a face from across the street is all outline
-    float w = wide * focal / zb * WEIGHT[int(min(lw, 8.))] * hand * (dir.y > .1 ? 1.32 : dir.y < -.1 ? .80 : 1.);
+    float w = (held ? .0046 * uRes.y : wide * focal / zb) * WEIGHT[int(min(lw, 8.))] * hand * (dir.y > .1 ? 1.32 : dir.y < -.1 ? .80 : 1.);
     // heavy where a thing stands against something far behind it. Where it only lies on its neighbour the brush is thin, tapers and lifts off in places: a key, a hinge, a cat's leg is not fenced in
-    float gap = za - zb, near2 = 1. - smoothstep(.10, .50, gap); w *= mix(1., .62, near2) * (1. - smoothstep(.56, .70, nz(W.xy * .71 + W.z * .53 + 3.7)) * near2 * near2 * (grown ? 0. : .9)); if (w < .35 * uPx) continue;
+    float gap = za - zb, near2 = 1. - smoothstep(.10, .50, gap); w *= mix(1., .62, near2) * (1. - smoothstep(.56, .70, nz(W.xy * .71 + W.z * .53 + 3.7)) * near2 * near2 * (grown ? 0. : .9)); if (water) w *= smoothstep(.15, .7, gap); if (w < .35 * uPx) continue; // (where the water touches the quay or a hull there is foam and no line, so a line runs out into it)
     w = min(max(w, least * min(1., WEIGHT[int(min(lw, 8.))] * 2.)), most) * its;
     float x = clamp(w * uLine + .5 - b + (b - a) * .5, 0., 1.); if (x > ink) { ink = x; inkL = mod(cg, 2.); inner = near2; }
   }
@@ -84,7 +87,7 @@ void main() {
     c = mix(c, L > .5 ? uInks[0] : uInks[2], smoothstep(0., 1.6, e) * mix(.45, .92, L));
     if (L < .5) { float w = clamp(2.6 * uPx * clamp(pow(17. / z0, .62), .3, 1.6), .9 * uPx, 5. * uPx); vec2 to = normalize(uMoon + vec2(0., .35)); float dm = depthAt(uv + to * w / uRes), zm = dm >= .99999 ? uClip.y : lin(dm); c = mix(c, mix(vec3(.47, .47, .78), vec3(.36, .36, .66), clamp((z0 - 24.) / 14., 0., .86) * (1. - uSeaMode)), step(.32 + z0 * .014, zm - z0 - w * z0 * uTan.y * 3. / uRes.y / max(.12, n0.z))); }
   }
-  c = mix(c, mix(c, mix(uInks[2], uInks[0], L), .7), low == 8. && !air ? col.a : 0.);
+  c = mix(c, mix(c, mix(uInks[2], uInks[0], L), .7), low == 8. && !air && !water ? col.a : 0.); // (not on the sea: whatever glass stood in front of it got a blue box there, from the horizon down)
   // outside the line is black. A thin one inside a house is what the paint beside it would be without any light: brown on wood, dark green on a painted board, charcoal on steel
   vec3 pen = inkL > .5 ? uInks[0] : uInks[1]; pen = mix(pen, pen + c * vec3(.19, .15, .15) + vec3(.030, .016, .010) * inkL, inner * inkL);
   c = mix(c, pen, ink);

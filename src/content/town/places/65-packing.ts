@@ -10,7 +10,7 @@ export const place: Place = {
   gift: 'bounce',
   owner: { name: 'Dunya', look: { build: 'round', head: 'headscarf', extra: 'apron' }, habit: 'will not discuss the broken ones' },
   idea: 'Make full groups and count what is left',
-  pays: { code: 'if steps % 2 == 0:\n    glow = "rose"', says: 'Every second step, another colour.' },
+  pays: { code: 'if steps % 2 == 0:\n    glow = "rose"', says: 'Every second step, another color.' },
   arrive: 'Broken? Who said broken? Nobody said broken. Good evening.',
   lit: 'There was one broken one. There. I said it.',
   floors: [
@@ -54,7 +54,7 @@ export const place: Place = {
         code: 'stickers = 14\nprint("PAGES", stickers // 4)\nprint("LEFT", stickers % 4)',
         notes: ['Two questions about the same eggs. Both answers go on one line.', '`//` for the full boxes, `%` for the rest. A comma puts both in one `print`.', 'print(___ // ___, ___ % ___)'],
       },
-      deep: 'One slash shares things out to the last crumb, so 17 / 7 is 2.4 and a bit. Two slashes count whole groups only: 2. The `%` sign gives what did not fit: 3. Together they lose nothing. Two weeks of 7, and 3 days, is 17 again.',
+      deep: 'One slash shares things out to the last crumb, so 17 / 7 is 2.4 and a bit. Two slashes count whole groups only: 2. `%` gives what did not fit: 3. Together they lose nothing. Two weeks of 7, and 3 days, is 17 again.',
       done: 'Three full, four in the basket. Nothing on the floor.',
     },
     {
@@ -86,6 +86,7 @@ export const place: Place = {
         planks: ['0\n7\n1', '6\n0\n1', '6\n7\n1'],
         right: 1,
         why: 'Six fills no group, so 6 is left. Seven fits, so nothing is.',
+        but: ['No group of seven fits into 6. So all six are left.', 'One group of seven fits into 7. Then nothing is left.'],
       },
       tell: ['Groups of seven. Tell me what is left each time.', 'So `%` counts up, falls back to 0, and starts again.'],
       scrap: {

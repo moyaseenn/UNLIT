@@ -85,7 +85,7 @@ export type Opener =
       }[]
     }
   /** A gap and three planks. The program's output is on one of them. */
-  | { kind: 'leap'; code: string; planks: [string, string, string]; right: 0 | 1 | 2; /** ≤14 words, why the right one is right */ why: string }
+  | { kind: 'leap'; code: string; planks: [string, string, string]; right: 0 | 1 | 2; /** ≤14 words, why the right one is right */ why: string; /** ≤14 words each, why the other two aren't it, in their order */ but?: [string, string] }
   /**
    * The program is already running and its values are dials: {{6|1..9}},
    * {{0.5|0..1|0.1}} or {{"tea"|"tea","salt","rope"}}. Every turn runs it again.
@@ -121,8 +121,11 @@ export type Opener =
       /** ≤16 words, why it is that line */
       why: string
     }
-  /** Night 3 hangs its lanterns over empty bulbs. You say what the board should show. */
-  | { kind: 'set'; /** ≤10 words */ ask: string }
+  /**
+   * Night 3 hangs its lanterns over empty bulbs. You say what the board should show, before anybody writes a program for it.
+   * `hint` says for each line where it comes from, the first time it isn't right, and never the answer. `why` says it with tonight's numbers when it came out wrong twice. ≤14 words each.
+   */
+  | { kind: 'set'; /** ≤10 words */ ask: string; hint?: string[]; why?: string[] }
   /** Straight to the wire. Only for the very first floor of the game. */
   | { kind: 'none' }
 
@@ -173,6 +176,8 @@ export interface Step {
   ask: string
   /** the exact order on the slip, as plain as a recipe. ≤35 words, backticks for names and exact text */
   job: string
+  /** For a job with many right answers, where nothing dark hangs under the board to fill in: how the sign could look, as a little sign beside the words. `{name}` is what hangs there tonight. One of the answers has to make exactly this. */
+  like?: string
   /** what each given lantern is, ≤6 words each: { crates: 'weights on the hook' } */
   given?: Record<string, string>
   /** what the program works on, as something to look at */
@@ -235,6 +240,8 @@ export interface Ride {
   hooks: string[]
   /** where they hang when the program is done, one for every night of the job */
   ends: Record<string, number>[]
+  /** a cut through the harbor hangs under the sign and shows all of it (world/harbor.ts): what every name is worth when the program is done, one for every night */
+  cut?: { crates: number; pile: number; hook: number }[]
 }
 
 /** Chase: what every word your program says makes the thing do that you stand on. */
@@ -274,6 +281,8 @@ export interface Place {
   pays?: { code: string; says: string }
   /** the piece this house gives to the machine of its street: a few lines the player has understood here */
   part?: { code: string; /** ≤14 words */ says: string }
+  /** one short word that a boat far out on the water blinks back in Morse once the last program is right (world/fleet.ts). The owner reads it out in `lit` */
+  far?: string
   /** N.'s own way of lighting the beacon, shown next to yours once it's lit. `line` is where it differs */
   another?: { code: string; line: number; /** ≤16 words */ says: string }
   moment?: Moment

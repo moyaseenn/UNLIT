@@ -1,0 +1,20 @@
+{
+"from": "2217",
+"when": "2026-12-21T22:17:00",
+"what": "new",
+"road": [{"island":"saltwick","name":"The Quay","lessons":["65-strings","65-names","65-variables","65-first","65-booleans","65-conditions"]},{"island":"saltwick","name":"Lamp Street","lessons":["65-sequences","65-loops","65-functions","65-types","65-arithmetic","65-history"]},{"island":"saltwick","name":"The Market","lessons":["65-packing","65-conversion","65-input","65-output","65-params","65-while","65-loopctl","git-start"]},{"island":"saltwick","name":"Ribbon Row","lessons":["65-text","65-format","65-lists","65-listmethods","65-tuples","65-maps","git-inspect"]},{"island":"saltwick","name":"Tile Steps","lessons":["65-grids","65-library","65-random","65-records","65-files","65-csv","git-stage"]},{"island":"saltwick","name":"The Lighthouse","lessons":["65-errors","65-prompts","65-workshop","65-objects","65-objects2","git-commit"]},{"island":"deepwick","name":"The Lip","lessons":["66-indices","66-cost","66-sets","66-functional","66-json","git-push"]},{"island":"deepwick","name":"The Vaults","lessons":["66-classes","66-containers","66-adt","66-stacks","66-queues","66-debug","66-workshop","git-branch"]},{"island":"deepwick","name":"The Chains","lessons":["66-links","66-linked","66-nodes","66-binary","66-search","66-chains","66-hashing","git-review"]},{"island":"deepwick","name":"The Echo","lessons":["66-recursion","66-memo","66-sort","66-sorts","66-quick","git-merge"]},{"island":"deepwick","name":"The Roots","lessons":["66-trees","66-bst","66-heap","66-priority","git-sync"]},{"island":"deepwick","name":"The Tunnels","lessons":["66-graphs","66-network","66-bfs","66-dfs","66-dijkstra","66-parallel","git-conflict"]},{"island":"cogwick","name":"The Yard","lessons":["67-division","67-decisions","67-text","67-scan","67-arrays","67-types","67-methods","67-program"]},{"island":"cogwick","name":"The Mould Room","lessons":["67-state","67-driver","67-equality","67-order","67-inheritance","67-strategy"]},{"island":"cogwick","name":"The Test Bench","lessons":["67-validation","67-exceptions","67-trace","67-tests"]},{"island":"cogwick","name":"The Mainspring","lessons":["67-index","67-generics","67-events","67-encoding","67-repository","67-files"]},{"island":"foxwick","name":"The Midway","lessons":["ai-agent","ai-plan","ai-frontier","ai-climb","ai-minimax","ai-slots"]},{"island":"foxwick","name":"The Fortune Tents","lessons":["ai-odds","ai-bayes","ai-payoff","ai-future","ai-q","ai-audit"]},{"island":"starwick","name":"The Compass","lessons":["math-rates","math-spread","math-chance","math-vectors","math-shape","math-dot","math-matvec","math-multiply","math-octave"]},{"island":"starwick","name":"The Lattice","lessons":["math-rows","math-systems","math-spaces","math-rank","math-nullspace","math-reduction","math-eliminate"]},{"island":"starwick","name":"The Mirrors","lessons":["math-maps","math-determinant","math-inverse","math-eigen","math-eigenspace","math-diagonal","math-markov"]},{"island":"starwick","name":"The Orrery","lessons":["math-projection","math-orthogonal","math-fit","math-curves","math-fourier","math-compress","math-pca","math-rates-of-change","math-descent"]},{"island":"dawnwick","name":"The Kindling","lessons":["ml-features","ml-split","ml-scale","ml-nearest","ml-estimate","ml-error","ml-alert"]},{"island":"dawnwick","name":"The Thicket","lessons":["ml-tree","ml-forest","ml-cluster","ml-linear","ml-perceptron"]},{"island":"dawnwick","name":"The Great Lamp","lessons":["ml-fit","ml-hidden","ml-filter","ml-sequence","ml-attention","ml-final"]}],
+"must": {
+ "id": "9yhbn7vt",
+ "name": "",
+ "houses": {},
+ "mine": {},
+ "answers": {},
+ "drafts": {},
+ "gates": [],
+ "seen": ["opening"],
+ "stand": null
+},
+"rows": {
+ "9yhbn7vt": "UNLIT 21bhp0gkgjt {\"v\":1,\"players\":{\"9yhbn7vt\":{\"name\":{\"v\":\"\",\"t\":0},\"beats\":{\"opening\":1797913022000},\"last\":1797913021000,\"id\":\"9yhbn7vt\",\"made\":1797913021000}}}"
+}
+}

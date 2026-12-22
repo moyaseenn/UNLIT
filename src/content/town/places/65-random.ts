@@ -9,7 +9,7 @@ export const place: Place = {
   gift: 'bounce',
   owner: { name: 'Juno', look: { build: 'small', head: 'curls', extra: 'bag' }, habit: 'decides everything by drawing straws' },
   idea: 'Draw by chance, and draw it again',
-  pays: { code: 'import random\nwheel = random.Random(steps)\nglow = wheel.choice(["gold", "rose", "jade"])', says: 'Every step draws a colour. The same step draws the same one.' },
+  pays: { code: 'import random\nwheel = random.Random(steps)\nglow = wheel.choice(["gold", "rose", "jade"])', says: 'Every step draws a color. The same step draws the same one.' },
   arrive: 'Wait. Short straw, you stay outside. Long straw... long! Come in.',
   lit: 'The straws say go. The dancer says come back.',
   floors: [
@@ -115,6 +115,7 @@ export const place: Place = {
         planks: ['5\n1\n4', '5\n5\n5', '5'],
         right: 1,
         why: 'A new wheel with the same key starts over, every single time.',
+        but: ['Every turn makes the wheel new. So it always begins with the same number.', '`print` stands inside the loop. Three turns, three numbers.'],
       },
       tell: ['Look where the wheel is made. Three turns.', 'Make the wheel once, and each spin goes on from the last.'],
       scrap: {
@@ -172,7 +173,7 @@ export const place: Place = {
       },
       ask: 'My brother has the same shirts. Did we do it again?',
       job: 'Write `matching(key, shirts)`. Make one wheel with `random.Random(key)`. Draw a shirt with `choice` for one twin, then one for the other. Both draw from all of `shirts`. Return `True` if they match, `False` if not.',
-      given: { key: 'the number on the wheel\'s key', shirts: 'the colours they both have' },
+      given: { key: 'the number on the wheel\'s key', shirts: 'the colors they both have' },
       done: 'Different. For one day our dog knows who is who.',
     },
     {

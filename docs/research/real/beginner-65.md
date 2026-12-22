@@ -277,3 +277,131 @@ Tried wrong, and what it said: `type(found)` without print: "The sign has 2 line
 Smiled: "A label with its own little fence. I approve."
 
 Not played yet: the other lights and the last one. I start this house fresh with the new coding screen.
+
+# Third round: from the title on, for Wednesday (Dec 22, from 4:00 AM)
+
+New game, one save, houses in order. Houses 1 to 3 in the 4:01 file without one reload, house 4 and 5 in the 4:37 file, house 6 in the 5:27 file with the same save. Pictures: `~/Developer/unlit-try/shots/beginner/go`. On every light I made at least one mistake on purpose, the one I'd really make. "Stuck" = nothing on the screen told me what to change. "Guessed" = I got it, but nobody had shown it to me, so it counts as not taught.
+
+**The save:** closed in the middle of house 6, opened a newer file. Same spot, all my lights on, my own sentences on the signs, map says "5 of 40 lit". I haven't found a place where I can read my old programs again.
+
+## Opening
+Not stuck. The arrows are on the screen, "← the lift", then up. I'd say: "ooh". Nothing to guess.
+
+## House 1, Radio Tower. Stuck 2 of 4, bored 0
+- **Light 1:** fine. I typed "is anybody there" and it hung on the house. "That's MY sentence."
+- **Light 2: stuck.** I wrote `i am bo` without print. Glim: "I can follow line 1 up to `am`. From there on it makes no sense to me." and "The trouble often begins a little earlier." I looked at Glim, at the paper, at the hint. Nothing says "print is missing" (`19a`, `19b`). `print(i am bo)` got a very good answer with an example. The word `the` was yellow like print, so I thought it was a command (`20b`).
+- **Light 3: stuck.** `print(\"where are you\")` got the same sentence as above (`26a`, `26b`).
+- **Light 4:** alone, second try. "Under NURA CALLING the sign has no empty line. An empty print makes one." Perfect. The end ("one of them blinks like my sister") gave me goosebumps.
+
+## House 2, Ferry Office. Stuck 0, bored 0
+- **Light 1:** fine, only the yellow line went right through the code, like crossed out (`33-3`).
+- **Light 2:** fine. `thing = "one sock"`: "It was mine. I would like it back."
+- **Light 3:** "Big S and small s are two names. Nobody hung up a stop." Got it at once.
+- **Light 4:** alone, first try. "That last one. Say it again. Slowly." I didn't get, because the night with the man in uniform was gone in a second (`46a`).
+
+## House 3, The Crane. Stuck 1, bored 0
+- **Light 1: stuck.** I wrote `crates 2` with nothing between, and Glim talked about something else.
+- **Light 2:** "Your program works it out and never hangs it up, so nothing moves." Great.
+- **Light 3:** "Nobody hung up a `lunch`, so there is no hook." But there is a hook on my board. Helped by the hint (page, mark, page), that one shows the trick with something else.
+- **Light 4:** alone, second try. `you = her` / `her = you`, then Why? "Your program writes over the first number, so both end up side by side." I thought of `old = you` myself and was proud. Riding up on my own number is the best thing in the first three houses.
+
+## House 4, Sweet Boat. Stuck 1 and a half, bored 0
+- **Light 1:** `"cups", cups` puts a word and a number on one line. I forgot the comma, Glim told me exactly. The answers have a reason now ("I work that out first. What comes out goes up.").
+- **Light 2: half stuck.** "You first. Count it in your head and type both lines." I didn't see where to type. After two wrong tries the 7 just appears without a reason. `print("soon", now = now - 4)`: "One = saves a value, it asks nothing." Nobody has asked anything yet in this house (`95c`).
+- **Light 3: stuck** when I left out the #. "Line 1 says `sweets`, and I do not know that word." (`101c`). A wrong number in the note got the best answer of the whole game: "The note says 20. The sign says 24. One of the two is wrong."
+- **Light 4:** alone, third try. She gives me a sweet at the end and I may keep it.
+
+## House 5, Customs House. Stuck 1, bored 0
+- **Light 1:** "Type a number that proves Inspector Dov wrong." This is the most fun kind of question. 25, then 20. "Twenty is not less than twenty. So that was my sign."
+- **Light 2:** `flag == "red" or "blue"`: "That is half a question, and it counts as yes." Got it.
+- **Light 3:** `and < 12`: a small example (`n > 2 and n < 9`) under the sentence. Please everywhere.
+- **Light 4: stuck.** The paper says "bag and box together", so I wrote `bag and box <= 20`. "Ask that question yourself, out loud." Out loud twelve and nine is 21. Nothing says that `and` doesn't add (`131a`, `131b`). Then `bag + box`. Alone: yes, third try.
+
+## House 6, The Drawbridge. Stuck 0, guessed 1, bored 0
+- **Light 1:** `if` / `else` with the snow, sled or bike. `mast >= 4`: "Your program lifts it for the singing boat too, and exactly 4 fits under."
+- **Light 2: guessed.** Lines push themselves in, but nobody says how to get back to the edge. The hint says "go back to the edge", not with which key. I clicked in front of the line and pressed delete, and it jumped out. "Your program pushes the CLUNK in, so small boats hear nothing and Grandpa wakes up." is wonderful.
+- **Light 3:** `elif`. Twelve proves Wen wrong: "It said yes at 3 already. So it never got to the ten." Then I made three mistakes in a row on purpose and all three answers told me what to do.
+- **Light 4:** alone, third try (`fog = True`, then the mast before the fog: "a tall ship sails straight into the fog"). "He opened one eye. He said, good bridge." Best ending of the street.
+
+| House | understood | fun | where to look | what next |
+|---|---|---|---|---|
+| 1 | 5 | 5 | 4 | 4 |
+| 2 | 5 | 5 | 4 | 5 |
+| 3 | 5 | 5 | 4 | 4 |
+| 4 | 5 | 5 | 4 | 4 |
+| 5 | 5 | 5 | 4 | 5 |
+| 6 | 5 | 5 | 4 | 5 |
+
+## The Parrot (the big cage at the end of The Quay, an empty page). Stuck 1, bored a little
+What I wrote, all of it from The Quay (5:55 file, `184a` to `218z`):
+`print("ahoy, sleepyheads")` (house 1) / `print(biscuits)` (house 2, no quotes: what hangs there) / `mood = hours * 2 - biscuits` (house 3 and 4) / `if mood >= 12:` ... `elif mood >= 6 or hours >= 8:` ... `elif mood >= 0:` ... `else:` (house 5 and 6) / `if rain and hours < 6:` ... `elif rain:` ... `else:` (house 5 and 6)
+- **Stuck at the advice:** Enter keeps me pushed in, so my new `if` stood inside the `else`. "He looked at the sky and left it at that." doesn't tell me why. N.'s third hint ("a new `if` begins at the left edge") got me out.
+- `elif` and `else` stay pushed in when I type by hand. It gets a staircase. Glim says how many spaces, nobody says which key.
+- I thought a second `if` is always wrong, because the Drawbridge told me so.
+- `mood = hours twice - biscuits`: "have no quotes around them". I put quotes around it and was further away than before.
+- "6 hours and 0 biscuits make 12, like 8 hours and 3 biscuits." That's 13.
+- 10 to 24 seconds of evenings after every run. That's the only thing that got boring.
+- Out loud: "He says MY hello!" And when I walk past, he shouts it into the street. "He told the harbour master to go to bed. He went."
+Understood 4, fun 5, where to look 4, what next 4. Alone: yes with three hints.
+
+
+## House 7, The Laundry (6:48 file). Stuck 2 of 4, guessed 1, bored 0
+- **Light 1:** "Wen swears it is hers on peg two." I didn't know what "it" is until the shirts hung there. "One lantern, four things in a row. The first one is number 0." The dial stops on the right number and I got it by turning, not by reading. In the two gaps my `peg` went into the wrong one (`pepeg - 1`), because a click on the empty part of a gap does nothing (`245`). "`peg` hangs up there tonight, and no line uses it." is the best Why? of the house. "Wen counts from one. Everybody does." made me smile.
+- **Light 2: guessed.** The number on the sign for `len(bugs)`: I said 2, because the last one has a 2 under it. The card only turns into 3, and the reason comes at the very end ("Three bugs, so the last one is number 2. It starts at 0."). Then the empty board has no paper with the job on it (`258a`). I guessed it from the sign. `"Bo" in shirts`: "It says Bo every night, whatever I am given." Good.
+- **Light 3:** `keys[1:3]`, I took the card with B, C and D. "I stop before place 3. And place 3 is the D." Clear at once. "From the back I count -1" comes in one sentence and I can't try it before I have to write it. The names in the row change every night, so `shirts[2]` was wrong on the second night: "gets Wen. The sign needs Nura." Then `['Dov'] . , 'Wen' is missing after ['Dov' .` and I read that three times.
+- **Light 4: stuck.** No paper again until I had lit something. My second program was wrong only on the night without wind: `print("N" in shirts[0:-lost])`. Glim sat at line 1, which was right, and said "Line 1 printed 4. The sign needs 4." (`276b`). Why? saved me: "cuts at 0 on a calm night, and then nothing is left." Then I had the idea with a name of my own, `left`, all by myself. "Even Dov. Especially Dov."
+- **Alone:** yes, third try. My program: `left = len(shirts) - lost` (house 7 light 2, house 3) / `print(left)` (house 2) / `print("N" in shirts[0:left])` (house 7 lights 2 and 3).
+- **In the way:** the post of the sign "walk" goes through every word on the front once the house is lit (`279c`). The lanterns of the row are so small while the paper hangs that I can't read the numbers under them (`275a`), and here I need exactly those.
+- Understood 4, fun 5, where to look 3, what next 3.
+
+## House 8, The Bell Tower (8:09 file). Stuck 1 of 4, guessed 1, bored 0
+- **Light 1:** not stuck. "What goes on the sign?", I typed `eat snack`. "snack is only the name. What is in it goes up." The reason comes right then, that's how I want all of them. "Round again, or out?" is a new kind of question and it's great, I went round once too often: "Nothing left to pick up. I go on." In the gaps I wrote `print(bells)`: "Your program shows the whole row every time, not the one in my hand." Clear at once. "For me it has been quiet since 1961."
+- **Light 2:** not stuck. 5 eggs, then 2, then 4, I took the card with 9: "Then the 2 is missing. I add both of them, one after the other." In my own program I forgot `total = 0`: "Line 2 works with the old value of total, and there is no old value yet." The best answer of the whole house. Then the print pushed in: "I printed 3 times, once in every round." On the sign below the board the three numbers are so small that I only saw it after the sentence (`301a-c`). "Eleven. I felt ten. One is still in my elbow."
+- **Light 3: stuck.** The paper wants ZZZ, and in this font it reads 222. On the night when nap is 2 the sign says 1, 222, 3, 4. I wrote `print(222)`. "Line 3 printed 222. The sign needs 222." That's what I see (`308b-c`). It becomes SNORE. The rest was easy: "range(1, last) on line 1 gives 1, 2, 3. 4 never gets a turn."
+- At the dials: with 3 and 5 the sign under the board already says 3, 4, 5, because the missing 5 hangs there in white. I thought I was done and nothing happened (`305a-c`).
+- **Light 4: guessed.** Nobody has shown me how to count. I added up how far he saw: "Your program adds up how far he saw, not how many nights." `fog = fog + 1` was my own idea. And one word says two things here: the boards beside me say Night 1 to Night 5, and the paper says "one number for each night". So how many nights is Night 1? "So few? The other times I was ringing for dinner." made me laugh out loud.
+- **Alone:** yes, third try. `fog = 0` (house 8 light 2) / `for view in views:` (house 8 light 1) / `if view < clear:` (house 5 and 6) / `fog = fog + 1` (house 3, my idea) / `print(fog)` (house 2).
+- **In the way:** the neighbour's sign "The Fare Machine" stands right behind the lanterns, the cards and the small sign, words on words (`290a`, `297a`). When the nights change, the 5 flies next to its lantern and the words hang half off their paper (`313a`).
+- `else:` goes back under its `if` by itself. I didn't have to think about it once. A click on the empty wood in a gap works.
+- Understood 5, fun 5, where to look 3, what next 5.
+
+## House 9, The Fare Machine (9:19 file). Stuck 0 of 4, guessed 2, bored 0
+- **At the door:** "She is in a mood." "She should hand you a price." I thought somebody else would come. She is the machine, but nobody says that before the end of light 1.
+- **Light 1:** not stuck. "Where do I go next?", I took the line right below `def`: "I only learn the name here. Nobody has called it yet." Then I took `print` because it's the next line: "That line calls `twice`. I go there first." Two wrong clicks and I've got the whole idea, that's the best start of any house. In the gaps I wrote `print` and `(km * rate)`: "Line 2 prints 18. A print is not handed back, so the call got None." Clear. But the sign below my board is empty in that moment, and the next sentence says "print lights the sign", so where's my 18 (`328b`)? The hint says "drops out of the hatch", and there's no hatch anywhere before that. "Eighteen, straight out of the hatch. She likes you."
+- **Light 2:** not stuck. Two ways out, I took the wrong card (8): "I leave at the first `return` I reach. The 8 never happens." I forgot the case with too much money: "This night does not go below 0." "Your program has one way out, so paying too much gives a number below zero." I knew right away what to do. "She sighed at him, but she waited for the three."
+- **Light 3:** not stuck, guessed one thing. At the dials I made the 5 first, and the sign said 15 and None. Then I read "15 and nothing else" again and got it. Alone I added up the kilometers: "`total` goes 0, 4, 6 tonight. 12 was needed." Then `return` stood pushed in, because that's where the cursor is after the line in the loop: "Line 10 is inside the loop, so `return` ended it in the very first round." That's what a good answer looks like. Guessed: that `fare(ride)` may stand in the middle of a plus.
+- **Light 4:** not stuck, but it was close. First I left early in the fog: "Your program leaves early in fog, before anybody asks about the limit." So I moved the limit up, everybody would. Then it says: "Line 2 uses `loud` once. For tonight that is one time too few." I read it four times. Do I have to write `loud` twice in line 2? The sentence I needed was hidden behind W: "Your program asks about the limit first and doubles it afterwards." Both "What helps?" here don't help ("The line leaves one of them out, or does one too often", "Say the sum in words", there's no sum). Guessed: that I can give `loud` a new number even though it came from outside.
+- **Alone:** yes, third try. `if fog:` (house 6, without `==`) / `loud = loud * 2` (house 3, Marisol, my guess that it works here) / `if loud > limit:` (house 5 and 6) / `return limit`, `return loud` (house 9 light 2).
+- **What made me smile:** "One price, all in. She called it robbery. Quietly." "That is her indoor voice. So she does have one." "She wished me good evening. I looked behind me."
+- **In the way:** half of Greta's front is a black hole (`319a-c`). The words `limit`, "the most", "neighbors" run over the left edge of their little paper (`351-2c`). While the nights change, `day([4, 2])` floats across the lanterns without its board (`345-2c`). At the dials the sign with 6 and None is as small as a fingernail (`342-2c`).
+- After the house a paper asks: "Your first street is lit. Shall I put a postcard of it into your Downloads?" I'm on the second street by then, and it isn't said how the postcard brings my lights back.
+- Understood 5, fun 5, where to look 4, what next 5.
+
+## House 10, Lost Property (10:37 file). Stuck half of 1 of 4, guessed 2, bored 0
+- My save came through the new file again: 9 of 40 lit on the map, same roof, same place.
+- **At the door:** "Lamplighter, it says." Where does it say that? Then: "You are not labelled. Yet." One of the two can't be true. I like him anyway.
+- **Light 1:** not stuck. "Is it a seven, or a drawing of one?" and then turning the wheel through "9", 9.5 and 9, and right after it "`str` is writing. `int` is a whole number, `float` is one with a point." That's the best explanation I've had so far. What `class` means nobody says. In the gap I wrote `int`, because the sign says int: "Your program names a kind itself, and `type` is the one that finds out." Clear. "What helps?" then says "Tonight `found` is 7." I know, it hangs there. "A label with its own little fence. I approve."
+- **Light 2:** not stuck. For `"4" + "4"` I said 8: "Both are writing, with quotes. So I put one behind the other." I forgot one of the three lines: "That is a text and a number, and `+` cannot mix them." All three sentences behind W are good here, and I could even read Python's own words, because I know str and int since the floor below. My second try was the comma from house 4 (`print("HOOK", hook)`), and it counts. When a program stops in the middle, the sign still says HOOK 1 in white, so for a second I thought it had worked (`376b`).
+- **Light 3: half stuck, only the second hint got me out.** I said 4 and 4.0 aren't the same: "`==` asks how much it is. And 4.0 is as much as 4." Great. Then alone I wrote `if thing == int:`, because N. says "Ask each thing what it is." Answer: "The question on line 3 got a no all 3 times." Good, but why? 3 is a whole number. I pressed Why? and got "Tonight `pockets` is [3, "back soon", 5]." That's no why. The second hint with `if type(word) == str:` showed me the way.
+- **Light 4:** not stuck. I asked first if they're equal: "Line 1 asks `found == claim`, tonight `12 == 12.0`. That is a yes, and out came YOURS." and "your program asks if they are equal first, and 12 equals 12.0." I knew it at once. Guessed: that I can hold two types against each other, and nobody has ever told me how to ask "not the same", so I turned it around.
+- **Alone:** yes, second try. `if type(found) == type(claim) and found == claim:` (house 10 light 3, `and` from house 5) / `print("YOURS")` / `elif type(found) == type(claim):` (house 6) / `print("NOT YOURS")` / `else:` / `print("WRONG KIND")`.
+- **What made me smile:** the boards with people instead of nights ("a boy, wet shoes", "somebody, still counting"). "So I can cancel the order for more hooks." "Yours. I have waited so long to say that." "An empty hook. I have labelled it Good." And I want to know whose coat that is, with lamp oil on both cuffs.
+- **In the way:** Glim's bubble goes behind the boards with the people, so it looks like the baker is talking (`363b`). N.'s paper lies on the Enter key in the corner (`364a`). Python's words cover the second line of the sign (`377a`).
+- Understood 5, fun 5, where to look 4, what next 5.
+
+## Houses 1 to 10 in one go, never a reload inside a house, the save went through seven new files
+Stuck: 2, 0, 1, 1.5, 1, 0, 2, 1, 0, 0.5. That's 9 of 40 floors. Bored: 0. All last lights alone, most of them on the second or third try. Everything that got me stuck was one of three things: a word on the paper I had never seen, an answer that sent me to the wrong line, or a thing nobody had shown me before it was needed.
+
+## Second look at the floors where I was stuck (Dec 22, noon, empty save, pictures in `shots/beginner/look`)
+| floor | file | what I typed again | now |
+|---|---|---|---|
+| 1, light 2 | 11:33 | `i am bo` | fixed: "Line 1 has words on it and no print, so I do not say them." |
+| 1, light 3 | 11:33 | `print(\"where are you\")` | fixed: "The two outer quotes still have to be there." |
+| 3, light 1 | 11:33 | `crates 2` | fixed: "stand side by side, and nothing says what to do with them" |
+| 4, light 2, writing | 11:52 | `print("soon", now = now - 4)` | fixed: "A print can only show. Put it on a line of its own above it." |
+| 4, light 2, "You first" | 11:52 | 11 and 7, without the words | **still stuck.** Both numbers are right, but he says "There are 2 jars with 6 in each, and 1 sweet is gone." The old lines stay, new letters are glued on ("7now 11"), and the little paper with the typing line stays empty (`025a`, `026b`). |
+| 4, light 3 | 11:52 | `sweets 24` without # | fixed: "Line 1 looks like a note for people, and it has no # in front." |
+
+**Not looked at again yet:** house 5 light 4 (`bag and box <= 20`), house 7 lights 2 and 4, house 8 lights 3 and 4 (SNORE, counting), house 2 lights 1 to 3 (play's wish), house 9 light 4 with my two programs, house 10 light 3 (`thing == int`).
+
+**Where I go on:** my own save stands on the roof of Lost Property, 10 of 40 lit (`profile-go2`). Next is The Tile Works, then house 12, then the Stair Organ from an empty page.

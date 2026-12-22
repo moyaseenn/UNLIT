@@ -26,12 +26,12 @@ import { PLAIN } from './moths'
 import { pythonError } from './python-errors'
 import { ruleFinding } from './rules'
 import { fit, MORE, rowsOf, SAY, source, spoken, tick, type Case, type Finding, type Ways } from './say'
-import { shapeFinding } from './shape'
-import { slipFinding } from './slip-words'
+import { forgotten, halfAsked, idleLine, shapeFinding } from './shape'
+import { onceMore, slipFinding } from './slip-words'
 
 export { MOTHS, mothOf, streetMoth, type Moth } from './moths'
 export type { Compare, Mark } from './compare'
-export type { Known } from './known'
+export { known, type Known } from './known'
 
 export interface Question {
   task: Task
@@ -42,6 +42,10 @@ export interface Question {
   history?: string[]
   /** the player's other files */
   files?: Record<string, string>
+  /** names that hang there tonight and stand in none of the job's own nights */
+  given?: readonly string[]
+  /** a program that does this job. It is never told, it only shows what kind of thing is wanted here */
+  answer?: string
   /** does a sentence only use what the game has shown by now? (content/taught.ts) Of several ways to say it the first of those is taken */
   clear?: (sentence: string) => boolean
   /** the mistakes this house knows by heart, each with a sentence of its own */
@@ -69,19 +73,33 @@ export interface Explanation {
   file?: string
 }
 
-export function explain({ task, code, report, lang, history = [], files = {}, known: slips = [], clear = () => true }: Question): Explanation {
+/** What these say is the cause, and there is no second one. */
+const PROVED = new Set(['shouter', 'silent-bell', 'name-tag', 'dead-end', 'dropped-result', 'half-quote', 'paper-number', 'bare-word'])
+
+export function explain({ task, code, report, lang, history = [], files = {}, given = [], known: slips = [], answer, clear = () => true }: Question): Explanation {
   const bad = report.checks.find(c => !c.ok), all = { ...task.files, ...files }
-  const finding = report.error ? stopped({ task, code, report, lang, files: all }, report.error)
-    : bad ? wrong({ lang, task, code, files: all, report, bad, check: task.checks[bad.index] ?? {}, value: task.mode === 'function' })
+  const finding = report.error ? stopped({ task, code, report, lang, files: all, given, answer }, report.error)
+    : bad ? wrong({ lang, task, code, files: all, given, report, bad, check: task.checks[bad.index] ?? {}, value: task.mode === 'function', ...(answer !== undefined && { answer }) })
     : report.rule ? ruleFinding(task, report.rule)
     : { species: PLAIN.id, say: 'Every night came out right. There is nothing here to fix.' }
   const shown = bad && !bad.error && !report.error && task.mode !== 'git'
-  const story = bad && known(lang, code, task, report, all, slips)
+  const own = (bad || report.error) && known(lang, code, task, report, all, slips)
+  // The house says what it looks like from outside only when nothing is proved from inside. With two causes for one mistake nobody knows which one to look at.
+  const story = own && own.startsWith('It comes out as if') && PROVED.has(finding.species) ? undefined : own
   return {
-    ...written(finding, history.at(-1) === code ? again(finding.more) : finding.more, clear),
+    ...written(finding, history.at(-1) === code ? again(finding.more) : finding.more, clear, lang === 'python' ? asTyped(code, shown && task.mode !== 'function' ? [bad.gotText, bad.wantText] : []) : undefined),
     ...(story && { story }),
     ...(shown && { compare: task.mode === 'function' ? compareValue(bad.gotText, bad.wantText) : compareText(bad.gotText, bad.wantText) }),
   }
+}
+
+/**
+ * For a job with many right answers, where only the house can tell what is wrong with what came out: a line that can be read and does nothing, or one that
+ * forgets the old value. With such a line in it a program never does all that was meant, so it is told before anything else.
+ */
+export function idle({ code, lang, answer, clear = () => true }: Pick<Question, 'code' | 'lang' | 'clear'> & { answer: string }): Explanation | null {
+  const f = lang === 'python' ? idleLine(code, answer) ?? forgotten(code, answer) : undefined
+  return f ? written(f, f.more, clear) : null
 }
 
 /** Whoever runs the same program twice still gets the advice, with the reason in front of it when both fit. */
@@ -90,26 +108,37 @@ function again(advice: Ways = []): Ways {
   return [...more.map(m => `${same}. ${m}`), ...more, `${same}, so nothing else could come out.`]
 }
 
+/** Python writes a text with `'` around it, and everybody here types `"`. What stands on the sign or in the program itself stays as it is. */
+function asTyped(code: string, signs: string[]): (sentence: string) => string {
+  const rows = signs.flatMap(rowsOf)
+  return text => text.replace(/`[^`]*`/g, part => {
+    const inside = part.slice(1, -1)
+    return !inside.includes("'") || inside.includes('"') || rows.some(r => r.startsWith(inside.replace(/…$/, ''))) ? part : part.replace(/'([^'\\]*)('|(?=…))/g, (all, x: string, end: string) => (code.includes(`'${x}'`) ? all : `"${x}${end && '"'}`))
+  })
+}
+
 /** Picks the words that fit, and leaves out whatever is not known. */
-function written(f: Finding, extra: Ways | undefined, clear: (sentence: string) => boolean): Explanation {
+function written(f: Finding, extra: Ways | undefined, clear: (sentence: string) => boolean, look: (sentence: string) => string = t => t): Explanation {
   // What went wrong has to be said in any case. Advice that needs something nobody has shown yet helps nobody, so then there is none.
   const say = fit(f.say, SAY, clear) ?? fit(f.say, SAY), more = fit(extra, MORE, clear), fix = f.fix && more && clear(tick(f.fix)) ? f.fix : undefined
   return {
-    species: f.species, say: spoken(say ?? 'I did what the lines say, and what came out is not what was needed.'),
-    ...(more && { more: spoken(more) }), ...(f.line && { line: f.line }), ...(f.line && f.span && { span: f.span }), ...(fix && { fix }), ...(f.file && { file: f.file }),
+    species: f.species, say: look(spoken(say ?? 'I did what the lines say, and what came out is not what was needed.')),
+    ...(more && { more: look(spoken(more)) }), ...(f.line && { line: f.line }), ...(f.line && f.span && { span: f.span }), ...(fix && { fix }), ...(f.file && { file: f.file }),
   }
 }
 
-/** Trouble that is not the player's. */
+/** Trouble that is not the player's. It never counts as a try, and nothing they wrote is called wrong. */
+export const ours = (error: RunError | undefined): boolean => !!error && error.kind in OURS
 const OURS: Record<string, Finding> = {
+  Busy: { species: PLAIN.id, say: 'This laptop is very busy right now, so I never got to the end. It was not your code. Light it once more.', more: 'Close what you do not need. Nothing you wrote is lost.' },
   Stopped: { species: PLAIN.id, say: 'You stopped me in the middle, so nothing is settled yet.', more: 'Run it again when you are ready.' },
   Engine: { species: PLAIN.id, say: 'Something broke on my side. It was not your code.', more: 'Run it once more. If it breaks again, load the page again. Nothing you wrote is lost.' },
 }
 
 /** The program could not be read, or an error ended it. `at` is what is known about the piece that failed. */
-function stopped({ task, lang, code, report, files = {} }: Question, error: RunError, at: Culprit = { parts: [] }, replies: string[] = []): Finding {
+function stopped({ task, lang, code, report, files = {}, given = [], answer = 'print("tea")' }: Question, error: RunError, at: Culprit = { parts: [] }, replies: string[] = []): Finding {
   const text = error.file ? files[error.file] ?? '' : code, rows = rowsOf(text), line = error.line ?? 0
-  return OURS[error.kind] ?? (lang === 'git' ? gitError(error, code, report.trace) : lang === 'java' ? javaError({ error, rows, line, piece: at.at ? source(text, at.at) : '', parts: at.parts, file: task.mode === 'java-file' }) : pythonError({ error, code, rows, line, parts: at.parts, typed: replies, known: task.checks.flatMap(n => settings(n.setup ?? '').map(g => g.name)) }))
+  return OURS[error.kind] ?? (lang === 'git' ? gitError(error, code, report.trace) : lang === 'java' ? javaError({ error, rows, line, piece: at.at ? source(text, at.at) : '', parts: at.parts, file: task.mode === 'java-file' }) : pythonError({ error, code, rows, line, parts: at.parts, typed: replies, known: [...task.checks.flatMap(n => [...settings(n.setup ?? '').map(g => g.name), ...[...(n.setup ?? '').matchAll(/^def (\w+)/gm)].map(m => m[1]!)]), ...given], answer }))
 }
 
 function wrong(c: Case): Finding {
@@ -117,7 +146,7 @@ function wrong(c: Case): Finding {
   if (c.lang === 'git') return bad.error ? stopped(c, bad.error) : goalFinding(bad.gotText, bad.wantText, c.code, c.report.trace)
   const rehearsal = rehearse(c.lang, c.code, c.task, c.report, c.files)
   if (bad.error) return withCause(stopped(c, bad.error, rehearsal && bad.error.line ? culprit(rehearsal, c.lang, bad.error, bad.index) : undefined, typed(c.check)), c, rehearsal)
-  return rehearsal?.slip ? slipFinding(c, rehearsal, rehearsal.slip) : shapeFinding(c, rehearsal)
+  return rehearsal?.slip ? halfAsked(c, rehearsal) ?? (onceMore(c, rehearsal.slip) ? shapeFinding(c, rehearsal) : slipFinding(c, rehearsal, rehearsal.slip)) : shapeFinding(c, rehearsal)
 }
 
 /** The error says where it stopped. When the line that led there is proved as well, it is the second thing to say. */

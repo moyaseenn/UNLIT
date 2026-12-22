@@ -2,7 +2,7 @@
 // All in dots of the sheet: across is round the body with the front in the middle, down is down.
 import type { V2 } from '../../../src/world/life/flesh'
 import { CLOTHES, foldAt, ROOM, type Cloth } from '../../../src/world/life/town/clothes'
-import { skirted, type Weave, type Wear } from '../../../src/world/life/town/wear'
+import { skirted, type Pocket, type Weave, type Wear } from '../../../src/world/life/town/wear'
 import { DYES } from '../../../src/world/people'
 import { Easel, hand } from './easel'
 
@@ -15,8 +15,10 @@ export function paintClothes(w: Wear, skin: Skin, seed: number): Easel {
   const e = new Easel(...CLOTHES), rnd = hand(seed * 13 + 7), dye = (n: string): string => DYES[n] ?? n, top = dye(w.top), low = dye(w.low), trim = dye(w.trim), wrap = dye(w.wrap), leather = dye(w.leather), knob = dye(w.knob), long = skirted(w), PALE = '#e6d3ac', light = (c: string): boolean => parseInt(c.slice(1, 3), 16) > 170
   /** the shade in a fold of this cloth: darker, and a little towards plum, never just grey */
   const deep = (c: string, k = 0.66): string => stir(shade(c, k), '#5a2f4a', 0.16), pale = (c: string, k = 1.2): string => stir(shade(c, k), '#ffd890', 0.12)
+  /** what they don't wear stays one plain colour, so the file stays small */
+  const wears = (name: Cloth): boolean => (name === 'apron' ? !!w.apron : name === 'bag' ? !!(w.bag || w.tools) : name === 'skirt' ? long : name === 'end' ? w.neck !== 'collar' && w.neck !== 'roll' : true)
   /** everything lands on one part. at: its place, 0..1 across and down */
-  const part = (name: Cloth, base: string, work: (at: (u: number, v: number) => V2, l: (...p: V2[]) => V2[], W: number, H: number) => void): void => { const [x, y, W, H] = ROOM[name], at = (u: number, v: number): V2 => [u * W, -v * H]; e.on({ at: [x - 2, y - 2], from: [-2, 2], k: 1, size: [W + 4, H + 4] }, base, () => work(at, (...p) => p.map(([u, v]) => at(u, v)), W, H)) }
+  const part = (name: Cloth, base: string, work: (at: (u: number, v: number) => V2, l: (...p: V2[]) => V2[], W: number, H: number) => void): void => { const [x, y, W, H] = ROOM[name], at = (u: number, v: number): V2 => [u * W, -v * H]; e.on({ at: [x - 2, y - 2], from: [-2, 2], k: 1, size: [W + 4, H + 4] }, base, () => { if (wears(name)) work(at, (...p) => p.map(([u, v]) => at(u, v)), W, H) }) }
   const box = (at: (u: number, v: number) => V2, a: number, b: number, c: number, d: number): V2[] => [at(a, b), at(c, b), at(c, d), at(a, d)]
 
   /** what the cloth is woven or printed like, between two heights */
@@ -92,11 +94,12 @@ export function paintClothes(w: Wear, skin: Skin, seed: number): Easel {
   })
 
   // ---- legs: trousers with a worn front, or striped stockings under a skirt
-  part('leg', long ? stir(wrap, PALE, 0.55) : low, (at, l, W, H) => {
-    if (long) { for (let y = 0.6; y < 1; y += 0.085) e.area(box(at, 0, y, 1, y + 0.042), w.cut === 'coat' ? deep(low, 0.8) : wrap, { round: false }); for (const [a, b] of [[-0.05, 0.16], [0.84, 1.05]] as const) e.area(box(at, a, 0, b, 1), '#3a2430', { alpha: 0.4, blur: 6, round: false }); e.area(box(at, 0, 0.55, 1, 0.76), '#2a1a26', { alpha: 0.6, blur: 8, round: false }); return }
-    weave(w.weave2, low, w.weave2 === 'checks' ? trim : pale(low, 1.32), W, H, 0, 0.98); e.area(l([0.33, 0.1], [0.67, 0.1], [0.63, 0.72], [0.37, 0.72]), pale(low, 1.2), { alpha: 0.5, blur: 7 }); for (const [a, b] of [[-0.05, 0.16], [0.84, 1.05]] as const) e.area(box(at, a, 0, b, 1), deep(low), { alpha: 0.8, blur: 6, round: false }); e.area(box(at, 0, 0.9, 1, 1.02), deep(low), { alpha: 0.7, blur: 5, round: false })
-    if (w.patch) patch(W * 0.52, -H * 0.6, 12.5, wrap === low ? PALE : wrap, low); for (const [a, b, c, d] of [[0.72, 0.62, 0.95, 0.6], [0.74, 0.68, 0.97, 0.71], [0.28, 0.63, 0.06, 0.6], [0.3, 0.1, 0.45, 0.2], [0.7, 0.1, 0.56, 0.18], [0.3, 0.86, 0.6, 0.9], [0.75, 0.83, 0.5, 0.86]] as const) { e.stroke(l([a, b], [(a + c) / 2, (b + d) / 2 + 0.015], [c, d]), deep(low, 0.58), { wide: [0, 6, 0] }); e.stroke(l([a, b + 0.012], [(a + c) / 2, (b + d) / 2 + 0.028], [c, d + 0.01]), 'ink', { wide: [0, 1.9, 0] }) }
-    e.stroke(l([0.02, 0.05], [0.02, 0.98]), deep(low, 0.6), { wide: [2, 2] })
+  const under = long && !w.trousers, cloths = w.trousers ? dye(w.trousers) : low
+  part('leg', under ? stir(wrap, PALE, 0.55) : cloths, (at, l, W, H) => {
+    if (under) { for (let y = 0.6; y < 1; y += 0.085) e.area(box(at, 0, y, 1, y + 0.042), w.cut === 'coat' ? deep(low, 0.8) : wrap, { round: false }); for (const [a, b] of [[-0.05, 0.16], [0.84, 1.05]] as const) e.area(box(at, a, 0, b, 1), '#3a2430', { alpha: 0.4, blur: 6, round: false }); e.area(box(at, 0, 0.55, 1, 0.76), '#2a1a26', { alpha: 0.6, blur: 8, round: false }); return }
+    weave(w.weave2, cloths, w.weave2 === 'checks' ? trim : pale(cloths, 1.32), W, H, 0, 0.98); e.area(l([0.33, 0.1], [0.67, 0.1], [0.63, 0.72], [0.37, 0.72]), pale(cloths, 1.2), { alpha: 0.5, blur: 7 }); for (const [a, b] of [[-0.05, 0.16], [0.84, 1.05]] as const) e.area(box(at, a, 0, b, 1), deep(cloths), { alpha: 0.8, blur: 6, round: false }); e.area(box(at, 0, 0.9, 1, 1.02), deep(cloths), { alpha: 0.7, blur: 5, round: false })
+    if (w.patch) patch(W * 0.52, -H * 0.6, 12.5, wrap === cloths ? PALE : wrap, cloths); for (const [a, b, c, d] of [[0.72, 0.62, 0.95, 0.6], [0.74, 0.68, 0.97, 0.71], [0.28, 0.63, 0.06, 0.6], [0.3, 0.1, 0.45, 0.2], [0.7, 0.1, 0.56, 0.18], [0.3, 0.86, 0.6, 0.9], [0.75, 0.83, 0.5, 0.86]] as const) { e.stroke(l([a, b], [(a + c) / 2, (b + d) / 2 + 0.015], [c, d]), deep(cloths, 0.58), { wide: [0, 6, 0] }); e.stroke(l([a, b + 0.012], [(a + c) / 2, (b + d) / 2 + 0.028], [c, d + 0.01]), 'ink', { wide: [0, 1.9, 0] }) }
+    e.stroke(l([0.02, 0.05], [0.02, 0.98]), deep(cloths, 0.6), { wide: [2, 2] })
   })
 
   // ---- boots, shoes, clogs, seen from the side. In metres: x ahead of the ankle, y up
@@ -109,6 +112,22 @@ export function paintClothes(w: Wear, skin: Skin, seed: number): Easel {
     e.area(l([-0.12, 0.02], [0.13, 0.02], [0.21, 0.012], [0.21, -0.02], [-0.12, -0.02]), '#2b1d1e', { round: false }); e.stroke(l([-0.11, 0.023], [0.05, 0.021], [0.16, 0.018]), 'ink', { wide: [2.6, 2.4, 0] })
   })
 
+  /** What sticks out of an apron's pocket. top: how far down its upper edge is */
+  const inPocket = (what: Pocket, W: number, top: number): void => {
+    /** something long that stands in it: where its foot is, where its head is, how wide */
+    const X = (x: number): number => x * W, up = (y: number): number => -top + y, stick = (x0: number, x1: number, h: number, colour: string, wide: number): V2 => { const a: V2 = [X(x0), up(-6)], b: V2 = [X(x1), up(h)]; e.stroke([a, b], deep(colour, 0.45), { wide: [wide + 2.6, wide + 2.6] }); e.stroke([a, b], colour, { wide: [wide, wide] }); e.stroke([[a[0] - wide * 0.22, a[1]], [b[0] - wide * 0.22, b[1]]], pale(colour, 1.35), { wide: [wide * 0.25, wide * 0.25], alpha: 0.8 }); return b }
+    const blob = (at: V2, r: V2, colour: string): void => { e.spot(at, [r[0] + 1.6, r[1] + 1.6], deep(colour, 0.45)); e.spot(at, r, colour); e.spot([at[0] - r[0] * 0.3, at[1] + r[1] * 0.3], [r[0] * 0.35, r[1] * 0.35], pale(colour, 1.4), { alpha: 0.7 }) }
+    const wood = '#b07a45', steel = '#9aa3b4', leaf = '#5d8f4e'
+    if (what === 'sweets') for (const [x, c, k] of [[0.35, '#c9563c', 1], [0.47, '#5fae93', 1.45], [0.63, '#b5607a', 1.2], [0.56, '#e2a33a', 0.7]] as const) { const X = x * W, Y = -top + 0.034 * k * 200; for (const s of [-1, 1]) e.area([[X + s * 7, Y + 3], [X + s * 15, Y + 13], [X + s * 18, Y + 3]], deep(c, 0.8), { round: false }); e.spot([X, Y], [10.5, 11.5], deep(c, 0.45)); e.spot([X, Y], [9, 10], c); e.stroke([[X - 5, Y + 7], [X + 1, Y], [X - 3, Y - 8]], '#f7ead0', { wide: [2, 3.6, 2] }); e.stroke([[X + 4, Y + 7], [X + 7, Y]], '#f7ead0', { wide: [1, 2.6] }) }
+    if (what === 'spoons') { blob(stick(0.38, 0.34, 17, wood, 4.6), [8.5, 11], wood); blob(stick(0.52, 0.54, 12, '#8a5a34', 4.6), [7.5, 9.5], '#8a5a34'); const q = stick(0.63, 0.67, 10, steel, 3.4); for (const k of [-6, -2, 2, 6]) e.stroke([q, [q[0] + k * 1.2, q[1] + 8], [q[0] + k * 0.3, q[1] + 15]], steel, { wide: [1.6, 2, 1.4] }) }
+    if (what === 'scissors') { for (const [x, k] of [[0.4, -1], [0.47, 1]] as const) { const q: V2 = [X(x) + k * 3, up(9)]; e.spot(q, [8.5, 10], deep('#c9563c', 0.5)); e.spot(q, [6.8, 8.3], '#c9563c'); e.spot(q, [3.4, 4.6], deep(cloth, 0.62)) } e.area([[X(0.57), up(-4)], [X(0.57), up(15)], [X(0.67), up(14)], [X(0.67), up(-4)]], '#e2a33a', { round: false }); for (let i = 0; i < 6; i++) e.stroke([[X(0.575) + i * 2.9, up(14.5)], [X(0.575) + i * 2.9, up(i % 2 ? 10 : 7)]], 'ink', { wide: [1.2, 1.2] }) }
+    if (what === 'brushes') for (const [x0, x1, h, c, tip] of [[0.36, 0.33, 14, wood, '#c9563c'], [0.45, 0.45, 19, '#5fae93', '#e2a33a'], [0.55, 0.57, 12, '#8a5a34', '#3d7c90'], [0.64, 0.68, 16, wood, PALE]] as const) { const q = stick(x0, x1, h, c, 4); e.stroke([[q[0], q[1] - 1], [q[0], q[1] + 4]], steel, { wide: [6, 6] }); e.area([[q[0] - 4, q[1] + 3], [q[0] - 3, q[1] + 11], [q[0], q[1] + 16], [q[0] + 3, q[1] + 11], [q[0] + 4, q[1] + 3]], tip) }
+    if (what === 'carrots') for (const [x, h, k] of [[0.37, 9, -1], [0.5, 13, 0.4], [0.62, 8, 1]] as const) { const q: V2 = [X(x), up(h)]; for (const [a, b] of [[-7, 13], [0, 17], [7, 12]] as const) e.stroke([q, [q[0] + a * 0.5 + k, q[1] + b * 0.6], [q[0] + a + k * 3, q[1] + b]], a ? leaf : pale(leaf, 1.2), { wide: [2.6, 4.6, 0] }); e.area([[q[0] - 7, q[1] + 1], [q[0] + 7, q[1] + 1], [q[0] + 5, q[1] - 22], [q[0] - 5, q[1] - 22]], '#dd7a35'); e.stroke([[q[0] - 5, q[1] - 5], [q[0] + 1, q[1] - 6]], deep('#dd7a35', 0.6), { wide: [1.8, 0] }) }
+    if (what === 'cloth') { const c = trim === cloth ? '#5fae93' : trim; e.area([[X(0.32), up(-4)], [X(0.35), up(13)], [X(0.46), up(8)], [X(0.55), up(16)], [X(0.68), up(7)], [X(0.66), up(-4)]], deep(c, 0.5), { round: false }); e.area([[X(0.335), up(-4)], [X(0.362), up(10.5)], [X(0.46), up(5.5)], [X(0.55), up(13.5)], [X(0.665), up(5)], [X(0.65), up(-4)]], c, { round: false }); for (const x of [0.4, 0.5, 0.59]) e.stroke([[X(x), up(-4)], [X(x) + 3, up(11)]], PALE, { wide: [3, 3.6], alpha: 0.85 }) }
+    if (what === 'spanner') { const q = stick(0.4, 0.37, 13, steel, 5); e.spot([q[0], q[1] + 4], [9, 8.6], deep(steel, 0.45)); e.spot([q[0], q[1] + 4], [7.4, 7], steel); e.area([[q[0] - 3, q[1] + 3], [q[0] - 4, q[1] + 14], [q[0] + 4, q[1] + 14], [q[0] + 3, q[1] + 3]], deep(cloth, 0.7), { round: false }); stick(0.53, 0.54, 16, '#c9563c', 9); stick(0.65, 0.67, 11, '#e2a33a', 8) }
+    if (what === 'letters') for (const [x, h, k, c] of [[0.38, 12, -2, PALE], [0.52, 17, 1, '#f7ead0'], [0.61, 9, 4, '#d8b98a']] as const) { const a = X(x); e.area([[a - 16, up(-6)], [a - 15 + k, up(h)], [a + 15 + k, up(h - 1)], [a + 15, up(-6)]], deep(c, 0.5), { round: false }); e.area([[a - 14.4, up(-6)], [a - 13.4 + k, up(h - 1.6)], [a + 13.4 + k, up(h - 2.6)], [a + 13.4, up(-6)]], c, { round: false }); e.stroke([[a - 13 + k, up(h - 2)], [a + k, up(h - 11)], [a + 13 + k, up(h - 3)]], deep(c, 0.5), { wide: [1.6, 1.8, 1.6], cut: true }); if (h > 12) e.spot([a + k, up(h - 10)], [3.4, 3.4], '#c9563c') }
+  }
+
   // ---- an apron: washed a hundred times, with a pocket, a sewn hem and a few things that happened to it
   const cloth = light(top) && bodice ? '#efe2c2' : '#e9d8b4'
   part('apron', cloth, (at, l, W, H) => {
@@ -116,7 +135,7 @@ export function paintClothes(w: Wear, skin: Skin, seed: number): Easel {
     for (const [x, q, wd] of [[0.13, 0.5, 9], [0.28, 0.72, 7], [0.5, 0.78, 8], [0.7, 0.74, 7], [0.86, 0.48, 9]] as const) e.stroke(l([x, waist + 0.02], [x + 0.005, (waist + 1) / 2], [x - 0.004, 1.02]), deep(cloth, 0.76), { wide: [wd * 0.5, wd, wd * 1.5], alpha: q + 0.1 }); for (const [x, a, b] of [[0.17, 0.44, 0.76], [0.815, 0.5, 0.84], [0.6, 0.8, 0.93]] as const) e.stroke(l([x, a], [x + 0.008, (a + b) / 2], [x, b]), 'ink', { wide: [0, 2.6, 0] })
     e.area(box(at, 0, waist - 0.035, 1, waist + 0.022), trim, { round: false }); e.stroke(l([0, waist + 0.024], [0.5, waist + 0.028], [1, waist + 0.024]), 'ink', { wide: [1.8, 2.2, 1.8] }); for (let i = 0; i < 12; i++) { const x = (i + rnd() * 0.6) / 12; e.stroke(l([x, waist + 0.026], [x + 0.003, waist + 0.07], [x, waist + 0.09 + rnd() * 0.05]), deep(cloth, 0.7), { wide: [4, 3, 0] }) }
     // the pocket, with something in it
-    const y0 = 0.52, y1 = 0.745; for (const [x, c, k] of [[0.35, '#c9563c', 1], [0.47, '#5fae93', 1.45], [0.63, '#b5607a', 1.2], [0.56, '#e2a33a', 0.7]] as const) { const X = x * W, Y = -(y0 - 0.034 * k) * H; for (const s of [-1, 1]) e.area([[X + s * 7, Y + 3], [X + s * 15, Y + 13], [X + s * 18, Y + 3]], deep(c, 0.8), { round: false }); e.spot([X, Y], [10.5, 11.5], deep(c, 0.45)); e.spot([X, Y], [9, 10], c); e.stroke([[X - 5, Y + 7], [X + 1, Y], [X - 3, Y - 8]], '#f7ead0', { wide: [2, 3.6, 2] }); e.stroke([[X + 4, Y + 7], [X + 7, Y]], '#f7ead0', { wide: [1, 2.6] }) }
+    const y0 = 0.52, y1 = 0.745; inPocket(w.pocket, W, y0 * H)
     e.area(l([0.27, y0], [0.72, y0 - 0.005], [0.7, y1], [0.5, y1 + 0.02], [0.29, y1]), shade(cloth, 0.93), { round: false }); e.stroke(l([0.27, y0], [0.29, y1], [0.5, y1 + 0.02], [0.7, y1], [0.72, y0 - 0.005]), 'ink', { wide: [2, 2.6, 2], cut: true }); e.area(l([0.265, y0 - 0.008], [0.725, y0 - 0.012], [0.725, y0 + 0.028], [0.268, y0 + 0.03]), trim, { round: false }); e.stroke(l([0.265, y0 + 0.032], [0.725, y0 + 0.03]), 'ink', { wide: [1.6, 2, 1.6] }); e.stroke(l([0.265, y0 - 0.01], [0.725, y0 - 0.014]), 'ink', { wide: [2.4, 3, 2.4] }); stitch(at(0.31, y1 - 0.028), at(0.68, y1 - 0.028), deep(trim, 0.7), 12)
     // the hem, and the bib's edge
     e.area(box(at, 0, 0.945, 1, 1.02), trim, { round: false }); e.stroke(l([0, 0.945], [0.5, 0.949], [1, 0.945]), 'ink', { wide: [1.6, 2, 1.6] }); for (let i = 0; i < 9; i++) { const x = (i + 0.5) / 9; for (let q = 0; q < 4; q++) e.spot([x * W + Math.cos(q * 1.57 + 0.78) * 3.1, -0.9 * H + Math.sin(q * 1.57 + 0.78) * 3.1], [2.3, 2.3], i % 2 ? trim : '#c9563c') }

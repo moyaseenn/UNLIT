@@ -115,6 +115,7 @@ export const place: Place = {
         planks: ['SILK 4', 'silk 4', 'silk 6'],
         right: 1,
         why: 'Somebody kept the strip. Nobody kept the upper, so it was lost.',
+        but: ['The big letters were made, but nobody put them into `word`.', 'The spaces are gone. Line 2 put the short word back into `word`.'],
       },
       tell: ['`strip()` takes spaces off both ends. `upper()` makes big letters.', '`lower()` makes small ones. I always hand you a new word.'],
       scrap: {
@@ -145,7 +146,7 @@ export const place: Place = {
     ask: 'New labels for all of them. This time I do the writing.',
     job: 'Write `neat(name)`. It returns `name` without spaces at the ends, with the first letter big and all the others small. It is always one word, sometimes one letter.',
     given: { name: 'one word, written anyhow' },
-    done: 'The grey coat says N. One shoulder is worn thin.',
+    done: 'The gray coat says N. One shoulder is worn thin.',
   },
   returns: [
     {

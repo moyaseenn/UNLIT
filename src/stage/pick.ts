@@ -4,6 +4,7 @@
  * arrow keys and Enter, or a click.
  */
 import { seedOf, sheet } from './paper'
+import type { Prompt } from './stage'
 
 export interface Ticket {
   /** what is on it; empty means only its number */
@@ -17,18 +18,26 @@ export interface Ticket {
 export interface PickOptions {
   /** height of the letters */
   size: number
-  /** the one under the hand first */
+  /** the one under the hand first. -1: none yet, so nothing looks like the answer before somebody has chosen */
   start?: number
   onLook?(i: number): void
   signal: AbortSignal
+  /** says which keys work here, in the corner of the screen */
+  keys(list: Prompt[]): void
   /** keep tickets left of this */
   right?: number
 }
 
 export interface Picked {
   i: number
-  /** The truth is out: the right ticket shines, a wrong choice falls off. */
-  settle(right: number): Promise<void>
+  /** The truth is out: the right ticket shines, a wrong choice falls off. keep: a wrong one stays where it is, crossed out, and nobody says yet which one was right. */
+  settle(right: number, keep?: boolean): Promise<void>
+  /** the guess stays there alone, and nobody says yet if it's right */
+  waits(): Promise<void>
+  /** the one that stayed makes room for what hangs there now, and slides down so far */
+  down(y: number): Promise<void>
+  /** what is still there goes too */
+  away(): void
 }
 
 /** Thrown through a floor when the player walks away from it. */
@@ -37,6 +46,25 @@ export class Left extends Error {
     super('left')
   }
 }
+
+/** How big something is at t, going in straight lines from one [t, size] to the next. */
+const between = (t: number, ...at: [number, number][]): number => { const n = Math.max(1, at.findIndex(p => p[0] >= t)), [t0, a] = at[n - 1]!, [t1, b] = at[n]!; return a + (b - a) * Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) }
+/** A card goes, and every step is drawn from here (how it's moved, how much of it is seen): left to the browser it flickered whenever the game was busy. */
+const go = (e: HTMLElement, ms: number, look: (t: number) => [string, number]): Promise<void> => new Promise(done => {
+  const from = performance.now(); e.style.transition = 'none'
+  const step = (): void => { const t = Math.min(1, (performance.now() - from) / ms), [move, seen] = look(t); e.style.transform = move; e.style.opacity = String(seen); if (t < 1) requestAnimationFrame(step); else done() }
+  step()
+})
+
+/** A paper slides over there: slowly at first, and slowly again before it lies still. */
+export const slide = (e: HTMLElement, x: number, y: number, ms = 260): Promise<void> => {
+  e.style.left = `${parseFloat(e.style.left) + x}px`
+  e.style.top = `${parseFloat(e.style.top) + y}px`
+  return go(e, ms, t => { const left = 1 - t * t * (3 - 2 * t); return [`translate(${-x * left}px, ${-y * left}px)`, 1] })
+}
+
+/** A paper that isn't needed any more sinks a little and is gone. */
+export const leave = (e: HTMLElement): Promise<void> => go(e, 170, t => [`translateY(${10 * t * t}px) scale(${1 - 0.08 * t})`, 1 - t]).then(() => e.remove())
 
 export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Promise<Picked> {
   const layer = document.createElement('div')
@@ -51,6 +79,7 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     b.style.fontSize = `${o.size}px`
     b.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
     const no = document.createElement('i')
+    no.className = 'cap'
     no.textContent = String(i + 1)
     b.append(no)
     if (t.text) {
@@ -70,31 +99,35 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     return b
   })
 
-  const settle = async (i: number, right: number): Promise<void> => {
+  /** The right one steps forward, a wrong one that was picked falls down or, with keep, shakes and stays, and the others shrink away. */
+  const settle = async (i: number, right: number, keep = false): Promise<void> => {
     layer.classList.add('done')
-    const gone = els.map((e, k) => {
-      if (k === right) {
-        e.classList.add('on')
-        return e.animate([{ transform: 'scale(1.07)' }, { transform: 'scale(1.24)', offset: 0.35 }, { transform: 'scale(1.07)', opacity: 1, offset: 0.8 }, { transform: 'scale(.9)', opacity: 0 }], { duration: i === right ? 460 : 900, fill: 'forwards' }).finished
-      }
-      e.classList.remove('on')
-      if (k === i) return e.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(9deg)', offset: 0.2 }, { transform: 'translateY(90px) rotate(38deg)', opacity: 0 }], { duration: 480, easing: 'ease-in', fill: 'forwards' }).finished
-      return e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).finished
-    })
-    await Promise.all(gone).catch(() => undefined)
-    layer.remove()
+    const stays = keep && i !== right
+    await Promise.all(els.map((e, k) => {
+      if (stays && k === i) { e.classList.replace('on', 'no'); return go(e, 300, t => [`rotate(${between(t, [0, 0], [0.3, -2.6], [0.66, 1.4], [1, 0])}deg)`, 1]) }
+      e.classList.toggle('on', k === right && !stays)
+      if (k === right && !stays) return go(e, i === right ? 460 : 900, t => [`scale(${between(t, [0, 1.07], [0.35, 1.24], [0.8, 1.07], [1, 0.9])})`, between(t, [0.8, 1], [1, 0])])
+      if (k === i) return go(e, 480, t => [`translateY(${90 * t * t}px) rotate(${between(t, [0, 0], [0.2, 9], [1, 38])}deg)`, between(t, [0.4, 1], [1, 0])])
+      return go(e, 180, t => [`scale(${1 - 0.3 * t})`, 1 - t * t])
+    }))
+    if (!stays) layer.remove()
   }
+  const waits = async (i: number): Promise<void> => { layer.classList.add('done'); await Promise.all(els.filter((_, k) => k !== i).map(e => go(e, 180, t => [`scale(${1 - 0.3 * t})`, 1 - t * t]).then(() => { e.hidden = true }))) }
+  /** A card that stayed slides down, to make room for what hangs there now. */
+  const down = (i: number, y: number): Promise<void> => slide(els[i]!, 0, y - parseFloat(els[i]!.style.top))
+  const away = (): void => { void leave(layer) }
 
   return new Promise<Picked>((done, left) => {
     const look = (i: number): void => {
       on = (i + els.length) % els.length
+      layer.classList.add('looks')
       els.forEach((e, k) => e.classList.toggle('on', k === on))
       o.onLook?.(on)
     }
     const end = (i: number): void => {
       look(i)
       stop()
-      done({ i, settle: right => settle(i, right) })
+      done({ i, settle: (right, keep) => settle(i, right, keep), waits: () => waits(i), down: y => down(i, y), away })
     }
     const since = performance.now()
     const key = (e: KeyboardEvent): void => {
@@ -104,23 +137,24 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
       if ((e.key === 'Enter' || e.key === ' ') && (e.repeat || performance.now() - since < 350)) void 0
       else if (n >= 1 && n <= els.length) end(n - 1)
       else if (['ArrowDown', 'ArrowRight', 's', 'd'].includes(e.key)) look(on + 1)
-      else if (['ArrowUp', 'ArrowLeft', 'w', 'a'].includes(e.key)) look(on - 1)
-      else if (e.key === 'Enter' || e.key === ' ') end(on)
+      else if (['ArrowUp', 'ArrowLeft', 'w', 'a'].includes(e.key)) look(Math.max(on, 0) - 1)
+      else if (e.key === 'Enter' || e.key === ' ') { if (on < 0) look(0); else end(on) }
       else return
       e.preventDefault()
       e.stopPropagation()
     }
-    const away = (): void => {
+    const gone = (): void => {
       stop()
       layer.remove()
       left(new Left())
     }
     const stop = (): void => {
+      o.keys([])
       removeEventListener('keydown', key, true)
-      o.signal.removeEventListener('abort', away)
+      o.signal.removeEventListener('abort', gone)
     }
     addEventListener('keydown', key, true)
-    o.signal.addEventListener('abort', away)
+    o.signal.addEventListener('abort', gone)
     els.forEach((e, i) => {
       e.addEventListener('pointerenter', () => !layer.classList.contains('done') && look(i))
       e.addEventListener('pointerdown', ev => {
@@ -128,6 +162,7 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
         if (!layer.classList.contains('done')) end(i)
       })
     })
-    look(on)
+    o.keys([...(els.length > 1 ? [{ key: '↑', label: '', run: () => look(on - 1) }, { key: '↓', label: 'another one', run: () => look(on + 1) }] : []), { key: 'Enter', label: 'this one', run: () => end(on) }])
+    if (on >= 0) look(on)
   })
 }

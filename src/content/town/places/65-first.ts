@@ -2,7 +2,7 @@ import type { Broken, Test } from '../../build'
 import { says } from '../../judge.ts'
 import type { Place } from '../../town'
 
-const no = (text: string): Broken => ({ night: { setup: '' }, says: text })
+const no = (text: string, why: string): Broken => ({ night: { setup: '' }, says: text, why })
 /** The program without its notes. */
 const orders = (code: string): string => code.replace(/#.*/g, '')
 
@@ -10,24 +10,24 @@ const orders = (code: string): string => code.replace(/#.*/g, '')
 const party: Test = async (run, code) => {
   const { lines, names } = await run({ setup: '' })
   const note = /^\s*#.*?(-?\d+)/m.exec(code)
-  if (!note) return no(/#/.test(code) ? 'There is a note, and no number in it. What do you expect?' : 'No note yet. That is a line with `#` in front, and your number.')
+  if (!note) return /#/.test(code) ? no('There is a note, and no number in it. What do you expect?', 'Count it in your head first. That number goes behind the `#`.') : no('No note yet. That is a line with `#` in front, and your number.', 'It goes on top, before anything else. I skip it, and people read it.')
   const [guests, each] = [names.guests?.at(-1), names.each?.at(-1)]
-  if (typeof guests !== 'number') return no('Nothing hangs in `guests`. So who is coming?')
-  if (typeof each !== 'number') return no('Nothing hangs in `each`. How many sweets does one guest get?')
-  if (guests < 2 || each < 2) return no('That is a very small party. Ask two people at least, and two sweets each.')
+  if (typeof guests !== 'number') return no('Nothing hangs in `guests`. So who is coming?', 'One line begins with `guests =`, and behind that goes a number. You choose how many.')
+  if (typeof each !== 'number') return no('Nothing hangs in `each`. How many sweets does one guest get?', 'One line begins with `each =`, and behind that goes a number. You choose how many.')
+  if (guests < 2 || each < 2) return no('That is a very small party. Ask two people at least, and two sweets each.', 'Make both numbers 2 or more.')
   const sum = guests * each, shown = lines.at(-1) ?? ''
-  if (!shown.trim()) return no('The sign is empty. So how many sweets is it?')
-  if (!says(shown, sum)) return no(`${guests} guests with ${each} each. The sign says something else.`)
-  if (says(orders(code), sum)) return no('That number is typed in. Nobody worked anything out.')
-  return Number(note[1]) === sum ? null : no(`The note says ${note[1]}. The sign says ${sum}. One of the two is wrong.`)
+  if (!shown.trim()) return no('The sign is empty. So how many sweets is it?', 'The last line is a `print` with the sum in it, `guests` times `each`.')
+  if (!says(shown, sum)) return no(`${guests} guests with ${each} each. The sign says something else.`, 'Every guest gets that many. So it is one number times the other.')
+  if (says(orders(code), sum)) return no('That number is typed in. Nobody worked anything out.', 'Put the two names into the `print`, with a `*` between them. Then I do the sum.')
+  return Number(note[1]) === sum ? null : no(`The note says ${note[1]}. The sign says ${sum}. One of the two is wrong.`, 'Count once more in your head. When the sign is right, change the note.')
 }
 
 /** One line switched off, and still there for tomorrow. */
 const hoarse: Test = async (run, code) => {
   const { lines } = await run({ setup: '' })
-  if (lines.includes('TENOR')) return no('He is still on the sign. And he sounds awful.')
-  if (lines[0] !== 'SOPRANO' || lines[1] !== 'BASS' || lines.length > 2) return no('The sign should say `SOPRANO` and `BASS`, one under the other.')
-  return /^\s*#.*TENOR/m.test(code) ? null : no('His line is gone. Tomorrow somebody has to write him again.')
+  if (lines.includes('TENOR')) return no('He is still on the sign. And he sounds awful.', 'I skip a line that begins with `#`. Put one in front of his `print`.')
+  if (lines[0] !== 'SOPRANO' || lines[1] !== 'BASS' || lines.length > 2) return no('The sign should say `SOPRANO` and `BASS`, one under the other.', 'Only his line changes. The other two stay the way they were.')
+  return /^\s*#.*TENOR/m.test(code) ? null : no('His line is gone. Tomorrow somebody has to write him again.', 'Write his line again, with a `#` in front of it. Then it is there, and I skip it.')
 }
 
 export const place: Place = {
@@ -62,6 +62,24 @@ export const place: Place = {
           { code: 'bags = guests + spare\nprint("bags" bags)\nprint("sweets", bags * 3)', slip: 'leaves the comma out, and I cannot read two things in one breath' },
           { code: 'bags = guests + spare\nprint("bags ", bags)\nprint("sweets ", bags * 3)', slip: 'adds a space of its own, and the comma brings one too' },
           { code: 'bags = guests\nprint("bags", bags)\nprint("sweets", bags * 3)', slip: 'forgets the spare bags, and somebody goes home with nothing' },
+        ],
+        fills: [
+          [['spare', '', ''], 'makes only the spare bags, and the guests get none'],
+          [['guests * spare', '', ''], 'multiplies the two, and they only have to be counted together'],
+          [['guests - spare', '', ''], 'takes the spare bags away, and they come on top'],
+          [['guests, spare', '', ''], 'puts two numbers side by side and never adds them'],
+          [['7', '', ''], "types tonight's 7, so every party gets 7 bags"],
+          [['', ' + bags', ''], 'glues a number to a word, and only a comma can do that'],
+          [['', ', "bags"', ''], 'shows the word twice and never the number'],
+          [['', ', guests', ''], 'shows the guests, and the spare bags are missing'],
+          [['', '', '"sweets", bags'], 'shows the bags again, and there are 3 sweets in each'],
+          [['', '', 'bags * 3'], 'shows the number and forgets the word `sweets`'],
+          [['', '', '"sweets" bags * 3'], 'leaves the comma out, and I cannot read two things in one breath'],
+          [['', '', '"sweets", 3'], 'shows the sweets of one bag, not of all the bags'],
+          [['', '', '"sweets", bags + 3'], 'adds 3 once, however many bags there are'],
+          [['', '', '"sweets", "bags * 3"'], 'has quotes round `bags * 3`, so nobody works it out'],
+          [['', '', '"sweets", guests * 3'], 'counts for the guests only, and the spare bags stay empty'],
+          [['', '', 'sweets, bags * 3'], 'leaves the quotes off, so I look for a lantern called sweets'],
         ],
       },
       ask: 'A party. A bag for each guest and a few to spare.',
@@ -106,8 +124,13 @@ export const place: Place = {
       ask: 'Six in a jar. Somebody has been eating them. Not me.',
       job: 'Each of the `jars` held 6 sweets, and `eaten` are gone. Line 1 says `now` and how many are left. Line 2 says `soon`, when 4 more are gone.',
       given: { jars: 'full jars this morning', eaten: 'sweets already gone' },
-      opener: { kind: 'set', ask: 'What goes on the sign tonight? Two lines.' },
-      tell: ['You first. Count it in your head and type both lines.', 'If you can say it for one night, you can write it for all.'],
+      opener: {
+        kind: 'set',
+        ask: 'What goes on the sign tonight? Two lines.',
+        hint: ['There are 2 jars with 6 in each, and 1 sweet is gone.', 'Line 1 is right. Soon 4 more are gone, so it is 4 less.'],
+        why: ['2 jars with 6 in each are 12. One is gone, so 11.', 'Now there are 11. When 4 more are gone, that makes 7.'],
+      },
+      tell: ['You first. Count it in your head and type both lines.', 'Now write the same steps with the names. Then they fit every night.'],
       scrap: {
         code: 'boxes = 2\nbroken = 3\nwhole = boxes * 10 - broken\nprint("whole", whole)',
         notes: ['Do it with your fingers for one night. Then look at what your fingers did.', 'First all of them, then take away the eaten ones. You need that number twice, so hang it up.', 'left = ___ * 6 - ___\nprint("now", ___)\nprint("soon", ___)'],
@@ -132,8 +155,8 @@ export const place: Place = {
       },
       ask: 'Now a party of yours. How many sweets is that?',
       job: 'First a note for people: `#` and the number of sweets you expect. Then hang up `guests` and `each`, any numbers you like, and show how many sweets that makes.',
-      opener: { kind: 'leap', code: '# cups = 9\ncups = 4\n# cups = cups + 1\nprint("cups", cups)', planks: ['cups 4', 'cups 5', 'cups 9'], right: 0, why: 'After a `#` I stop reading. That line is only for people.' },
-      tell: ['There is a new sign, `#`. I read it differently.', 'A note tells you when one of us is wrong.'],
+      opener: { kind: 'leap', code: '# cups = 9\ncups = 4\n# cups = cups + 1\nprint("cups", cups)', planks: ['cups 4', 'cups 5', 'cups 9'], right: 0, why: 'After a `#` I stop reading. That line is only for people.', but: ['The line with `+ 1` starts with `#`. So I never do it.', 'The 9 stands behind a `#`. I never read it.'] },
+      tell: ['Here is a new mark, `#`. I read it differently.', 'Such a line is a note for people. I skip it.'],
       scrap: {
         code: '# 30, I hope\nboats = 5\nseats = 6\nprint("seats", boats * seats)',
         notes: ['Decide who is coming before you write anything. Then count.', 'The note comes first, so you cannot peek. After it the two names, then the sum.', '# ___\nguests = ___\neach = ___\nprint("sweets", ___)'],

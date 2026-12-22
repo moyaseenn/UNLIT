@@ -17,11 +17,13 @@ import { Vector3 } from 'three'
 import { sound } from '../audio'
 import { moths, places } from '../content/town/all'
 import type { Eye, GreatMoth } from '../content/town'
+import { explain } from '../engine/explain'
 import { python } from '../engine/python'
-import type { DemoReport } from '../engine/types'
-import { Say } from '../stage/say'
+import type { DemoReport, Task } from '../engine/types'
+import { Say, type Mouth } from '../stage/say'
 import { Gate, LAMPS, lampX } from '../world/gate'
 import type { Game } from './game'
+import { faces, lamps, mouthOfGlim } from './mouth'
 import { TRIES, type Try } from './tries'
 import { Wings, type Press } from './wings'
 
@@ -71,17 +73,19 @@ export function gates(g: Game): void {
   stop = () => { on?.leave(); offs.forEach(f => f()); gone(); stop = null }
 }
 
-interface Step { line?: number; set?: string; lamp?: number }
+interface Step { line?: number; set?: string; lamp?: number; /** what the line asked, with tonight's values in it, and the answer */ asks?: string }
 interface Said { out: string; error: string }
 
 class Fight {
   private board = new Wings()
-  private bubble = new Say(this.board.air)
+  private bubble = new Say()
   private left = false
   private no: (why: unknown) => void = () => undefined
   private gone = new Promise<never>((_, no) => { this.no = no })
   /** the lamp the lamplighter is on the way to */
   private want: number | null = null
+  /** Enter came while she was still on her way: it counts the moment she stands there */
+  private soon = false
   private hopped = false
   /** where to stand so that every lamp can be seen, until the first program */
   private aside: number | null = null
@@ -104,17 +108,17 @@ class Fight {
     const { g, gate, board, m } = this, w = g.world, l = w.lot(this.i)
     g.scene = true; g.push = {}; g.hints.hide(`spot gate ${this.id}`); g.input.let()
     addEventListener('keydown', this.key, true); addEventListener('resize', this.frame); addEventListener('pointerdown', this.point, true)
-    const off = g.each(dt => { gate.update(dt); this.steer(); this.bubble.move(w.project(gate.head())) })
+    const off = g.each(dt => { gate.update(dt); this.steer() })
     try {
       this.frame(); w.quiet(this.i)
       board.eyes(this.all, 0, m.name)
       sound.music('boss', { round: 1 }); sound.play('roar')
       // it wakes: the wings come apart, and one eye after another looks at you
-      gate.awake = 1; gate.all(true); this.aside = l.s - 4.4
+      gate.awake = 1; gate.all(true); this.aside = l.s - 3.6 // (she needs four tenths of a metre to stop, and then she and her lantern are still inside the picture)
       void g.glide(1.3, u => { gate.fold = 1 - u * u * (3 - 2 * u) })
       for (let e = 0; e < 5; e++) { gate.moth?.lid(e, 0); await this.wait(0.22) }
       this.talk(m.hello)
-      board.ask(`${m.name}, ${m.epithet}. ${this.all === 4 ? 'Four' : 'Five'} eyes are open, and every one has a program on it. Read it, find a lamp it leaves lit, and get on that lamp. Then you strike.`)
+      board.ask(`${m.name}, ${m.epithet}. ${this.all === 4 ? 'Four' : 'Five'} programs are on its wings. Read each one, find a lamp it leaves lit, and get on that lamp. Then you strike.`)
       await this.enter('Go on')
       for (let e = 0; e < this.all; e++) {
         const eye = m.eyes[e]!
@@ -139,13 +143,13 @@ class Fight {
     this.bubble.hide(); gate.all(true); this.aside = null; g.push = null; g.input.free = true
     const known = await this.or(steps); let at = 0
     board.show(eye.read); sound.play('page')
-    board.keep(known.flatMap((s): { line: number; set?: string; out?: string }[] => { if (s.line) at = s.line; return s.set ? [{ line: at, set: s.set }] : s.lamp === undefined ? [] : [{ line: at, out: String(s.lamp) }] }))
+    board.keep(known.flatMap((s): { line: number; set?: string; out?: string }[] => { if (s.line) at = s.line; const said = s.set ?? s.asks; return said ? [{ line: at, set: said }] : s.lamp === undefined ? [] : [{ line: at, out: String(s.lamp) }] }))
     board.ask(e ? 'Which lamps does it leave lit? Get on one of them.' : '`dark(1)` puts lamp 1 out. Get on a lamp that is still lit when all of this has run.')
     for (let miss = 0; ; miss++) {
       const list = (w: string): Press[] => [{ key: '0-6', label: 'Pick a lamp, or click it' }, { key: 'Enter', label: w, run: () => this.keys.enter?.() }, this.esc]
       board.press(list(miss ? 'Let it run again' : 'Let it run')); board.line(null)
       await this.or(new Promise<void>(go => {
-        this.keys = { lamps: true, digit: n => { if (n < LAMPS) { this.want = n; sound.play('uiMove') } else { board.tell('There are only lamps 0 to 6.'); sound.play('stop') } }, enter: () => { if (this.want !== null) return; if (gate.under() < 0) { board.tell('Get up on a lamp first. Its number takes you there.'); sound.play('stop') } else go() } }
+        this.keys = { lamps: true, digit: n => { this.soon = false; if (n < LAMPS) { this.want = n; sound.play('uiMove') } else { board.tell('There are only lamps 0 to 6.'); sound.play('stop') } }, enter: () => { if (this.want !== null) { this.soon = true; return } if (gate.under() < 0) { board.tell('Get up on a lamp first. Its number takes you there.'); sound.play('stop') } else go() } }
       }))
       this.keys = {}; this.want = null; g.push = {}; board.press([this.esc]); board.tell(''); this.bubble.hide()
       const stood = gate.under(), put = await this.beats(known, false)
@@ -166,6 +170,7 @@ class Fight {
     for (const s of all) {
       if (s.line) { line = s.line; board.line(line); sound.play('tick'); await this.wait(each) }
       if (s.set && slow) { board.note(line, { set: s.set }); await this.wait(Math.min(0.35, each)) }
+      if (s.asks && slow) { board.note(line, { set: s.asks }); await this.wait(0.7) }
       if (s.lamp !== undefined) {
         const lit = gate.ledges[s.lamp]?.lit
         if (slow) board.note(line, { out: String(s.lamp) })
@@ -177,9 +182,20 @@ class Fight {
     return put
   }
   private async steps(code: string): Promise<Step[]> {
-    const { trace, error } = await python.demo('stdout', code, { setup: DARK })
+    const { trace, error } = await python.demo('stdout', code, { setup: DARK }), rows = code.split('\n')
     if (error) console.error(this.id, error)
-    return trace.flatMap((t): Step[] => t.k === 'line' ? [{ line: t.l }] : t.k === 'set' && !/^</.test(t.v.r) ? [{ set: `${t.n} = ${t.v.r.length > 26 ? `${t.v.r.slice(0, 25)}…` : t.v.r}` }] : t.k === 'out' ? t.s.trim().split(/\s+/).filter(Boolean).map(s => ({ lamp: Number(s) })).filter(s => Number.isInteger(s.lamp)) : [])
+    let reads: { c0: number; c1: number; r: string }[] = []
+    return trace.flatMap((t): Step[] => {
+      if (t.k === 'line') { reads = []; return [{ line: t.l }] }
+      if (t.k === 'set') return /^</.test(t.v.r) ? [] : [{ set: `${t.n} = ${t.v.r.length > 26 ? `${t.v.r.slice(0, 25)}…` : t.v.r}` }]
+      if (t.k === 'out') return t.s.trim().split(/\s+/).filter(Boolean).map(s => ({ lamp: Number(s) })).filter(s => Number.isInteger(s.lamp))
+      if (t.k === 'read') reads.push({ c0: t.c0, c1: t.c1, r: t.v.r })
+      if (t.k !== 'test') return []
+      // `if n > 4:` with a 4 in n: `4 > 4  no`
+      let row = rows[t.l - 1] ?? ''; for (const r of reads.toSorted((a, b) => b.c0 - a.c0)) row = row.slice(0, r.c0) + r.r + row.slice(r.c1)
+      const asked = /^\s*(?:if|elif|while)\s+(.+?)\s*:/.exec(row)?.[1]
+      return asked ? [{ asks: `${asked.length > 20 ? '' : `${asked}  `}${t.yes ? 'yes' : 'no'}` }] : []
+    })
   }
 
   /** HIT with a stone: one of three values shows that it doesn't do what it says. */
@@ -187,7 +203,7 @@ class Fight {
     const { g, gate, board } = this, w = g.world, name = free(`${hit.code}\n${hit.truth}`)
     const runs = hit.values.map(v => Promise.all([this.says(hit.code, `${name} = ${v}`), this.says(hit.truth, `${name} = ${v}`)]))
     g.push = null; g.input.free = true; board.show(hit.code); this.talk(hit.claim)
-    board.ask(`It says: "${hit.claim}" One of these stones proves it wrong. Which one do you throw?`)
+    board.ask(`It says: "${hit.claim}" Throw a stone that proves it wrong.`)
     const used = new Set<number>()
     for (;;) {
       board.press([{ key: '1 2 3', label: 'Throw a stone' }, this.esc])
@@ -198,7 +214,7 @@ class Fight {
       const [mine, true_] = await this.or(runs[n]!)
       if (!same(mine, true_)) { gate.spent(); await this.shut(e, `With \`${name} = ${hit.values[n]}\` it says ${tell(mine)}. ${true_.error ? 'That is not what it claims.' : `To do what it claims, it has to say ${tell(true_)}.`}`); return }
       gate.drop(); sound.play('miss'); used.add(n); board.used(n, 'dull'); g.push = null
-      board.tell(`With \`${name} = ${hit.values[n]}\` it says ${tell(mine)}, and that's just what it claims. The stone bounces off.`, 'no')
+      board.tell(`With \`${name} = ${hit.values[n]}\` it says ${tell(mine)}, and that's what it claims. The stone bounces off.`, 'no')
     }
   }
 
@@ -215,16 +231,28 @@ class Fight {
     for (let miss = 0; ; ) {
       board.press([{ key: 'Enter', label: 'Run it', run: () => this.keys.enter?.() }, this.esc])
       const typed = await this.or(new Promise<string>(go => { this.keys = { enter: () => { if (f.value.trim()) go(f.value.trimEnd()); else { board.tell('Write the line first. The one above it, crossed out, is what it says now.'); ready(f.value.length) } } } }))
-      this.keys = {}; f.readOnly = true; board.press([this.esc]); board.tell('')
+      this.keys = {}; f.readOnly = true; board.press([this.esc]); board.tell(''); this.bubble.hide()
       board.line(hit.line); sound.play('tick')
       let bad: { t: Try; mine: Said; good: Said } | null = null
       for (let k = 0; k < tries.length && !bad; k++) { const [mine, good] = await this.or(Promise.all([this.says(whole(typed), tries[k]!.give), right[k]!])); if (!same(mine, good)) bad = { t: tries[k]!, mine, good } }
       await this.wait(0.35); board.line(null)
       if (!bad) { g.input.free = true; f.blur(); await this.shut(e, `Now it says ${tell(await right[0]!)}${tries[0]!.give && !tries[0]!.says ? ` with \`${tries[0]!.give}\`` : ''}. That's what it was meant to do.`); return }
-      ready(/^ */.exec(f.value)![0].length); sound.play('miss'); miss++
+      const why = await this.or(this.reason(whole(typed), whole(hit.right), bad.t, bad.good))
+      ready(f.value.length); sound.play('miss'); miss++
       const with_ = bad.t.give && !bad.t.says ? `With \`${bad.t.give}\` it` : 'It'
-      board.tell(`${bad.mine.error ? `${with_} stops: ${bad.mine.error}.` : `${with_} says ${tell(bad.mine)}, and it has to say ${tell(bad.good)}.`}${miss > 2 ? ` In N.'s old notes that line reads \`${hit.right}\`` : ''}`, 'no')
+      if (why) this.glim(why)
+      board.tell(`${bad.mine.error ? (why ? `${with_} stops.` : `${with_} stops: ${bad.mine.error}.`) : `${with_} says ${tell(bad.mine)}, and it has to say ${tell(bad.good)}.`}${miss > 2 ? ` In N.'s old notes that line reads \`${hit.right}\`` : ''}`, 'no')
     }
+  }
+
+  /** Why it came out like that, in the words a house has for it. */
+  private async reason(code: string, right: string, t: Try, good: Said): Promise<string> {
+    const task: Task = { id: this.id, mode: 'stdout', checks: [{ setup: t.give, want: good.out }] }
+    try {
+      const report = await python.run(task, { code }), e = explain({ task, code, report, lang: 'python', answer: right })
+      if (report.error || report.checks.some(c => c.error)) return [e.say, e.more].filter(Boolean).join(' ')
+      return /\bsign\b|\bprinted\b/.test(e.say) ? '' : e.say // what it printed stands there already, and nobody has a sign here
+    } catch { return '' }
   }
 
   /** An eye goes out. */
@@ -236,7 +264,7 @@ class Fight {
     board.eyes(this.all, e + 1, this.m.name); board.tell(why, 'yes')
     this.g.push = null; this.g.input.free = true
     const n = this.all - e - 1
-    await this.enter(n ? `${n === 1 ? 'One eye' : `${n} eyes`} left. Go on` : 'Go on')
+    await this.enter(n ? `${['One', 'Two', 'Three', 'Four'][n - 1]} more. Go on` : 'Go on')
   }
   private async end(): Promise<void> {
     const { g, gate, board, m } = this, w = g.world
@@ -255,9 +283,15 @@ class Fight {
   private says(code: string, setup: string): Promise<Said> { return python.demo('stdout', code, setup ? { setup } : {}).then(read, why => ({ out: '', error: String(why) })) }
   /** The four big spots on the wings come first, the face is the fifth. */
   private spot(e: number): number { return Math.min(4, e) }
+  /** The moth talks. Its paper stays on its side of the picture, under the wings, and off the lamps one stands on. */
   private talk(text: string): void {
-    const at = this.g.world.project(this.gate.head()), size = Math.max(15, Math.min(24, innerHeight * 0.027))
-    this.bubble.show(text, at, { voice: 'moth', side: 'down', size, width: innerWidth * 0.27, within: { x0: 8, y0: this.g.world.project(this.g.world.out(this.g.world.lot(this.i), 0, 4.0, 1)).y, x1: innerWidth * 0.485, y1: innerHeight - 8 } })
+    const w = this.g.world, mouth = (): Mouth => { const [x, y, z] = this.gate.head(), m = w.project([x, y, z]), k = Math.abs(m.y - w.project([x, y + 1, z]).y); return { ...m, near: k * 0.35 } }
+    this.bubble.show(text, mouth, { voice: 'moth', clear: () => ({ keep: [...faces(w), ...lamps(w, this.i)] }), within: { x0: 14, y0: w.project(w.out(w.lot(this.i), 0, 4.0, 1)).y, x1: innerWidth * 0.485, y1: innerHeight - 14 } })
+  }
+  /** Glim says it, out of the lantern in our hand. */
+  private glim(text: string): void {
+    const w = this.g.world, l = w.kid.light, size = Math.abs(w.project([l.x, l.y, l.z]).y - w.project([l.x, l.y + 1, l.z]).y) * 0.24
+    this.bubble.show(text, () => mouthOfGlim(w, size), { voice: 'glim', clear: () => ({ keep: [...faces(w), ...lamps(w, this.i)] }), within: { x0: 14, y0: w.project(w.out(w.lot(this.i), 0, 4.0, 1)).y, x1: innerWidth * 0.485, y1: innerHeight - 14 } })
   }
   private burst(at: [number, number, number], what: 'sparks' | 'powder', n: number, force: number): void { const l = this.g.world.lot(this.i); this.g.world.crumbs[what](new Vector3(...at), new Vector3(l.tx, 0, l.tz), n, force) }
   private esc: Press = { key: 'Esc', label: 'Leave', run: () => this.leave() }
@@ -275,7 +309,7 @@ class Fight {
     if (d) { eat(); if (!e.repeat) this.keys.digit?.(Number(d[1])); return }
     if (e.code === 'Tab') { eat(); return }
     // the first arrow takes the feet back
-    if (this.keys.lamps && this.want !== null && /^(Arrow|Key[WASD]|Space)/.test(e.code)) { this.want = null; this.g.push = null }
+    if (this.keys.lamps && this.want !== null && /^(Arrow|Key[WASD]|Space)/.test(e.code)) { this.want = null; this.soon = false; this.g.push = null }
   }
   /** A click on a lamp goes there. */
   private point = (e: PointerEvent): void => {
@@ -296,7 +330,7 @@ class Fight {
       return
     }
     const x = l.s + lampX(this.want), d = x - b.x, up = gate.under(), close = Math.abs(d) < 0.16
-    if (up === this.want && close) { this.want = null; g.push = null; return }
+    if (up === this.want && close) { this.want = null; g.push = null; if (this.soon) { this.soon = false; this.keys.enter?.() } return }
     const jump = up < 0 && Math.abs(d) < 0.55 && (!b.on || !this.hopped)
     this.hopped = jump; g.push = { left: d < -0.12, right: d > 0.12, jump }
   }

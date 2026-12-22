@@ -44,7 +44,7 @@ export const place: Place = {
           { line: 5, pick: 'value' },
         ],
       },
-      tell: ['Two lines look the same. One has a small f in front.', 'The f says there are holes here. I fill them.'],
+      tell: ['With an `f` in front, I fill in what is between `{` and `}`.', 'Sums go in there too. Without the `f` I say the braces as well.'],
       scrap: {
         code: 'day = "Monday"\nrain = 3\nprint(f"{day}: rain for {rain} hours")\nprint(f"Umbrellas: {rain * 2}")',
         notes: ['The f stands outside, right against the first quote.', 'Braces round anything that changes. Sums go inside them too.', 'print(f"{___} ({___} coins)")\nprint(f"2 for {___}, 3 for {___}.")'],
@@ -77,6 +77,7 @@ export const place: Place = {
         planks: ['007\n204', '0007\n0002048', '007\n2048'],
         right: 2,
         why: 'Three is the fewest, not the most. I add zeros. I never cut.',
+        but: ['`03d` never cuts anything off. A longer number stays as long as it is.', 'The 3 is how long it gets. It is not how many zeros.'],
       },
       tell: ['After the colon comes a rule for how the number looks.', '0 is what I fill with. The d means a whole number.'],
       scrap: {
@@ -114,7 +115,7 @@ export const place: Place = {
       },
       tell: ['How many friends, and how many digits. Turn both.', 'The dot and a number say how many digits. I round.'],
       scrap: {
-        code: 'rope = 5\nprint(f"{rope / 3:.2f} metres")\nprint(f"{rope:.1f} metres")',
+        code: 'rope = 5\nprint(f"{rope / 3:.2f} meters")\nprint(f"{rope:.1f} meters")',
         notes: ['Work out the cost inside the braces. The rule comes after it.', 'Dot, how many digits, then f. This f goes last.', 'return f"{___}: {___ * ___:___} coins"'],
       },
       deep: 'With `.2f` there are always two digits after the dot. When there are more, I round to the nearest. When there are fewer, I add zeros, so 1.4 goes up as 1.40. `.0f` leaves no dot at all. The sum comes first, then the colon, then the rule. `len()` counts everything in a text, spaces too.',
@@ -168,8 +169,8 @@ export const place: Place = {
       },
       ask: 'I counted the whole way down. Then I could not see.',
       job: 'Write `dive(depths)`. It returns one text like `2.5 m, 7.0 m, too dark`. Every depth is rounded to one digit after the dot. The end is always `too dark`, even with no depths at all.',
-      given: { depths: 'a list of metres, in order' },
-      done: 'Somebody left a chair down there. At eleven metres.',
+      given: { depths: 'a list of meters, in order' },
+      done: 'Somebody left a chair down there. At eleven meters.',
     },
     {
       who: 'A bicycle courier',

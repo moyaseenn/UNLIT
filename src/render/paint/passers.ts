@@ -2,7 +2,8 @@
 // Whatever lies behind the body, seen from that lamp, gets none of that lamp's light: the street, the steps, the walls. So a shadow starts at the feet, points away from the lamp,
 // gets longer and softer the further it falls, and swings round when somebody runs past, all by itself. How dark it is depends on how much light the other lamps still send there.
 // (The numbers and where they come from: docs/pictures/alive/real-world/shadows.md)
-import { DepthTexture, LessEqualCompare, LinearFilter, Matrix4, NearestFilter, PerspectiveCamera, UnsignedShortType, Vector2, Vector3, Vector4, WebGLRenderTarget, type IUniform, type Object3D, type WebGLRenderer } from 'three'
+import { Matrix4, PerspectiveCamera, Vector2, Vector3, Vector4, type IUniform, type Object3D, type WebGLRenderer, type WebGLRenderTarget } from 'three'
+import { castPicture } from '../cast'
 import { LAMPS } from '../shaders'
 
 /** the most shadows and the most pairs of feet at a time */
@@ -69,20 +70,19 @@ export class Passers {
   }
   private size(tile: number): void {
     if (tile === this.tile) return; this.tile = tile; this.rt?.dispose()
-    this.rt = new WebGLRenderTarget(tile * 4, tile * 3, { minFilter: NearestFilter, magFilter: NearestFilter }); const d = new DepthTexture(tile * 4, tile * 3, UnsignedShortType); d.compareFunction = LessEqualCompare; d.minFilter = d.magFilter = LinearFilter; this.rt.depthTexture = d; this.uniforms.tPass!.value = d
-    this.gl.initRenderTarget(this.rt) // right away: as long as the card has no picture there, it refuses to draw anything that asks for it
+    this.rt = castPicture(this.gl, tile * 4, tile * 3); this.uniforms.tPass!.value = this.rt.depthTexture
   }
   /** The best pairs of a body and a lamp get a shadow. Weaker ones fade before they drop out, so none ever pops. */
   private pairs(lamps: Vector4[], only: Vector2[], n: number, lantern: Vector4, most: number): Pair[] {
     const all: Pair[] = []
     for (const who of this.here) {
       const mine: Pair[] = [], y = who.feet.y, s = who.s; let sum = 0.12
-      const light = (l: Vector4, i: number): void => {
+      const light = (l: Vector4, i: number, end = 1): void => {
         const d = Math.hypot(l.x - who.feet.x, l.y - y, l.z - who.feet.z), w = l.w * l.w, e = 1 - (d * d) / (w * 3.6); if (e <= 0 || l.y < y + 0.4) return
-        const hand = i === LAMPS, g = Math.max(0, 1 - d / l.w), f = hand ? (1.16 * g * g * (3 - 2 * g)) / (1 + d * d * 0.16) : (e * e) / (1 + (d * d) / (w * 0.145)) * (0.82 * (l.y - y) / d + 0.18)
+        const hand = i === LAMPS, g = Math.max(0, 1 - d / l.w), f = hand ? (1.16 * g * g * (3 - 2 * g)) / (1 + d * d * 0.16) : end * (e * e) / (1 + (d * d) / (w * 0.145)) * (0.82 * (l.y - y) / d + 0.18)
         sum += f; const own = hand && who.own; mine.push({ who, lamp: i, at: own ? own.at : who.at, r: own ? own.r : who.r, weight: f, strong: 1, most: own ? own.strong ?? 1 : 1 })
       }
-      for (let i = 0; i < n; i++) if (s >= only[i]!.x && s <= only[i]!.y) light(lamps[i]!, i)
+      for (let i = 0; i < n; i++) { const t = Math.min(1, Math.min(s - only[i]!.x, only[i]!.y - s) / 1.9); if (t > 0) light(lamps[i]!, i, t * t * (3 - 2 * t)) } // the same soft end as in light.ts
       if (lantern.w > 0.02) light(lantern, LAMPS)
       mine.sort((a, b) => b.weight - a.weight); const third = mine[who.own ? 3 : 2]?.weight ?? 0
       mine.length = Math.min(mine.length, who.own ? 3 : 2)

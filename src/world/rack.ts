@@ -6,7 +6,7 @@
  * bridge  the same with a plank on top that you can stand on, where any word will do
  * hoist   one big lantern that a chain hoist carries up (a number, True and False)
  * poles   lanterns on iron poles, as high as their numbers
- * ladder  the small ones under the sign with the code: rods between two ropes
+ * rung    the small ones under the sign with the code: a rod between two ropes for every row (roll.ts)
  *
  * On the street and on the roof all of it stands on wooden feet. In between iron arms hold it on the wall, wherever there is wall to hold on to.
  * Everything in a building's own metres (lot.ts). Real ones to look at: docs/research/real/sign.md.
@@ -19,7 +19,7 @@ import type { V2, V3 } from './pen'
 import type { Put } from './prop'
 
 /** blank: its back. want: what should be there, dark. said: the letter, no light yet. lit: a flame burns in it. wrong: a letter that doesn't belong there */
-export type Look = 'blank' | 'want' | 'said' | 'lit' | 'wrong'
+export type Look = 'blank' | 'want' | 'said' | 'lit' | 'burns' | 'wrong'
 /** how far out from the wall the lanterns hang, and how deep they are */
 export const OUT = 0.99, DEEP = 0.3
 /** Where the front of the building is behind this spot, in metres from its wall, or null when there is only air. */
@@ -29,6 +29,7 @@ const WOOD = '#8d5a34 planks', BOLD = { wear: 0.6, lines: 0.6, ink: 1.6 }
 export const RULES: Record<string, Rule> = {
   post: [WOOD, BOLD], foot: [WOOD, BOLD], lip: ['#e8b06a planks', { wear: 0.3, lines: 0.4, ink: 1.2 }], slat: ['#a8622f planks', { wear: 0.5, lines: 0.5, ink: 1.5 }], batten: ['dark planks', { ink: 1.2 }], case: ['#4a2c1e board', { wear: 0.4, lines: 0.5, ink: 1.4 }],
   dim: ['#9a9db0 plain', { ink: 0.6 }], dark: ['#2b3150 plain', { ink: 0.6 }], glow: ['glass skin', { lines: 0, ink: 0.6 }], glowMint: ['lampMint skin', { lines: 0, ink: 0.6 }],
+  burns: ['glass skin', { lines: 0, ink: 0.6, far: 2.4 }], burnsMint: ['lampMint skin', { lines: 0, ink: 0.6, far: 2.4 }], // so small that the letter hides its bright middle: the light fills all of it
   iron: ['iron metal', { ink: 1.2 }], nail: ['iron metal', { ink: 0.8 }], chain: ['steel metal', { ink: 1 }], rope: ['hemp rope', { ink: 1.1 }],
 }
 const rect = (x0: number, y0: number, x1: number, y1: number): V2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
@@ -42,7 +43,7 @@ export function lantern(put: Put, w: number, h: number, look: Look, key = '', at
   if (look === 'blank') { // two battens on its back, turned to us (the box itself is not turned here: whoever hangs it does that)
     for (const s of [-1, 1]) put('batten' + key + s, 'batten', moved(wood([[s * x * 0.52, -y * 0.86, -D - 0.02], [s * x * 0.52, y * 0.86, -D - 0.02]], Math.min(0.12, w * 0.16), 0.045, [0, 0, -1], { seed: key + s, n: 1, m: 1, edge: 0.012, chip: 0.01 }), to))
   }
-  const a = x - b * 0.7, c = y - b * 0.7; put('pane' + key, look === 'lit' ? (mint ? 'glowMint' : 'glow') : look === 'want' ? 'dark' : 'dim', moved(loaf(FACE, rect(-a, -c, a, c), D - 0.07, D - 0.035, 0.008), to))
+  const a = x - b * 0.7, c = y - b * 0.7; put('pane' + key, look === 'lit' ? (mint ? 'glowMint' : 'glow') : look === 'burns' ? (mint ? 'burnsMint' : 'burns') : look === 'want' ? 'dark' : 'dim', moved(loaf(FACE, rect(-a, -c, a, c), D - 0.07, D - 0.035, 0.008), to))
   for (const s of [-1, 1]) {
     put('slat' + key + 'v' + s, 'slat', moved(wood([[s * (x - b / 2), -y + b, D - 0.045], [s * (x - b / 2), y - b, D - 0.045]], b, 0.09, [0, 0, 1], { seed: key + 'v' + s, n: 1, m: 1, edge: e, crooked: 0.003, open: true }), to))
     put('slat' + key + 'h' + s, 'slat', moved(wood([[-x, s * (y - b / 2), D - 0.045], [x, s * (y - b / 2), D - 0.045]], b, 0.1, [0, 0, 1], { seed: key + 'h' + s, n: 1, m: 1, edge: e, crooked: 0.003, chip: 0.006 }), to))
@@ -95,11 +96,16 @@ function plate(put: Put, k: string, x: number, y: number, z: number): void {
   for (const s of [-1, 1]) put('nail' + k + s, 'nail', bolt([x, y + s * 0.1, z + 0.03], [0, 0, 1], 0.028))
 }
 
-/** Small ones under the sign: two ropes from its lower beam (y = 0), and a rod from rope to rope for every row. scale: how many metres of the world one of ours is. */
+/** Small ones under the sign hang between two ropes, on a rod for every row. This is one row: the ropes from the rod above it (or from the beam, y = 0) and its own. scale: how many metres of the world one of ours is. */
+export function rung(put: Put, x0: number, x1: number, from: number, y: number, scale: number): void {
+  const fat = Math.max(0.03, 0.012 / scale)
+  for (const x of [x0, x1]) put('rope' + x, 'rope', cord(Array.from({ length: 5 }, (_, i): V3 => [x, from + ((y - 0.12 - from) * i) / 4, OUT]), fat, { lump: 0.06, seed: 'ladder' + x + y }))
+  put('rod', 'iron', rod([[x0 - 0.05, y, OUT], [x1 + 0.05, y, OUT]], 0.036, 7))
+}
+/** The same for rows that aren't all the same height, as one piece. */
 export function ladder(put: Put, rows: Row[], scale: number): void {
-  const x0 = Math.min(...rows.map(r => r.x0)) - 0.12, x1 = Math.max(...rows.map(r => r.x1)) + 0.12, low = Math.min(...rows.map(r => r.y - r.h / 2)) - 0.12, fat = Math.max(0.03, 0.012 / scale)
-  for (const x of [x0, x1]) put('rope' + x, 'rope', cord(Array.from({ length: 7 }, (_, i): V3 => [x, (low * i) / 6, OUT]), fat, { lump: 0.06, seed: 'ladder' + x }))
-  rows.forEach((r, i) => put('rod' + i, 'iron', rod([[x0 - 0.05, r.y - r.h / 2, OUT], [x1 + 0.05, r.y - r.h / 2, OUT]], Math.min(0.036, r.h * 0.05), 7)))
+  const x0 = Math.min(...rows.map(r => r.x0)) - 0.12, x1 = Math.max(...rows.map(r => r.x1)) + 0.12, sorted = [...rows].sort((a, b) => b.y - a.y); let from = 0
+  sorted.forEach((r, i) => { const y = r.y - r.h / 2; rung((n, of, S) => put(n + i, of, S), x0, x1, from, y, scale); from = y })
 }
 /** Lanterns at different heights, each on two strings of its own. */
 export function strings(put: Put, list: Row[], scale: number): void {
@@ -107,18 +113,33 @@ export function strings(put: Put, list: Row[], scale: number): void {
   list.forEach((r, i) => { for (const s of [0.25, 0.75]) { const x = r.x0 + (r.x1 - r.x0) * s; put('string' + i + s, 'rope', cord(Array.from({ length: 4 }, (_, k): V3 => [x, ((r.y - 0.02) * k) / 3, OUT]), fat, { lump: 0.04, seed: 's' + i })) } })
 }
 
-/** A frame with two chains in it. The big lantern between them climbs up on the chains: they go in at its top and come out below. */
+/**
+ * One big lantern that goes up as soon as somebody stands on it. It climbs on a chain at each of its ends, and each chain runs over a wheel on top of a post.
+ * The posts end right under the ledge it goes to, and the beam between them lies behind the lantern: nothing ever stands in front of whoever rides on it.
+ */
 export function hoist(put: Put, key: string, r: Row, to: number, foot: number | null, wall: Wall): void {
-  const t = 0.16, x0 = r.x0 - t / 2 - 0.06, x1 = r.x1 + t / 2 + 0.06, top = to + 0.55, low = foot ?? r.y - r.h - 0.25, end = r.y - r.h - 0.12, side = Math.min(0.34, (r.x1 - r.x0) * 0.16)
-  posts((n, of, S) => put(n + key, of, S), [x0, x1], low, top - 0.1, t, foot)
-  put('beam' + key, 'post', wood([[x0 - 0.22, top, OUT], [(x0 + x1) / 2, top - 0.015, OUT], [x1 + 0.22, top, OUT]], 0.2, 0.24, [0, 0, 1], { seed: 'beam' + key, n: 2, edge: 0.035, crooked: 0.01, chip: 0.04 }))
+  const t = 0.16, x0 = r.x0 - 2 * GRIP - t / 2, x1 = r.x1 + 2 * GRIP + t / 2, wheel = to - 0.17, top = to - 0.2, low = foot ?? r.y - r.h - 0.25, end = r.y - r.h - 0.06, beam = top - 0.2, D = OUT - 0.25
+  posts((n, of, S) => put(n + key, of, S), [x0, x1], low, top, t, foot, false)
+  put('beam' + key, 'post', wood([[x0 - 0.13, beam, D], [(x0 + x1) / 2, beam - 0.01, D], [x1 + 0.13, beam, D]], 0.18, 0.14, [0, 0, 1], { seed: 'beam' + key, n: 2, edge: 0.03, crooked: 0.008, chip: 0.03 }))
   if (foot === null) put('sill' + key, 'post', wood([[x0, low + 0.06, OUT], [x1, low + 0.06, OUT]], 0.12, 0.16, [0, 0, 1], { seed: 'sill' + key, n: 1, edge: 0.025, crooked: 0.008 }))
-  for (const x of [r.x0 + side, r.x1 - side]) {
-    put('band' + key + x, 'iron', loaf(FACE, rect(x - 0.06, top - 0.13, x + 0.06, top + 0.12), OUT - 0.14, OUT + 0.14, 0.015))
-    const n = Math.round((top - 0.12 - end) / LINK), h = (top - 0.12 - end) / n, tall = h / 2 + 0.028
-    for (let i = 0; i < n; i++) put('link' + key + i + x, 'chain', rod(Array.from({ length: 9 }, (_, k): V3 => { const a = (k / 8) * Math.PI * 2, u = Math.cos(a) * 0.052, y = end + (i + 0.5) * h + Math.sin(a) * tall; return i % 2 ? [x + u * 0.2, y, OUT + u] : [x + u, y, OUT + u * 0.2] }), 0.018, 4))
+  for (const [x, c, way] of [[x0, r.x0 - GRIP, -1], [x1, r.x1 + GRIP, 1]] as const) {
+    const m = c + way * WHEEL, ring = Array.from({ length: 13 }, (_, k): V3 => { const a = (k / 12) * Math.PI * 2; return [m + Math.cos(a) * WHEEL, wheel + Math.sin(a) * WHEEL, OUT] })
+    put('band' + key + x, 'iron', loaf(FACE, rect(x - 0.1, beam - 0.07, x + 0.1, beam + 0.07), D - 0.09, OUT + 0.11, 0.015))
+    put('wheel' + key + x, 'iron', rod(ring, 0.032, 7)); put('hub' + key + x, 'nail', bolt([m, wheel, OUT + 0.05], [0, 0, 1], 0.05)); put('disc' + key + x, 'iron', bolt([m, wheel, OUT - 0.02], [0, 0, 1], WHEEL * 0.95, 0.04, 12))
+    const n = Math.round((wheel - end) / LINK), h = (wheel - end) / n, tall = h / 2 + 0.028
+    for (let i = 0; i < n; i++) put('link' + key + i + x, 'chain', rod(Array.from({ length: 9 }, (_, k): V3 => { const a = (k / 8) * Math.PI * 2, u = Math.cos(a) * 0.052, y = end + (i + 0.5) * h + Math.sin(a) * tall; return i % 2 ? [c + u * 0.2, y, OUT + u] : [c + u, y, OUT + u * 0.2] }), 0.016, 5))
   }
-  if (foot === null) { arms(put, key + 'l', x0, x1, low + 0.3, wall); arms(put, key + 't', x0, x1, top - 0.3, wall) }
+  if (foot === null) { arms(put, key + 'l', x0, x1, low + 0.3, wall); arms(put, key + 't', x0, x1, beam - 0.25, wall) }
+}
+/** how far beside the lantern its chain hangs, and how big the wheel is that it runs over */
+const GRIP = 0.085, WHEEL = 0.1
+/** The irons at both ends of such a lantern: each holds on to its chain. The lantern's middle is at `at`. */
+export function grips(put: Put, w: number, h: number, key = '', at: V3 = [0, 0, 0]): void {
+  for (const s of [-1, 1]) {
+    const x = s * (w / 2 + GRIP), a = Math.min(x - s * 0.07, s * (w / 2 - 0.05)), b = Math.max(x + s * 0.06, s * (w / 2 - 0.05)), y = h * 0.2
+    put('grip' + key + s, 'iron', moved(loaf(FACE, rect(Math.min(a, b, x - 0.06), y - 0.07, Math.max(a, b, x + 0.06), y + 0.07), -DEEP / 2 - 0.02, DEEP / 2 + 0.02, 0.014), shift(at)))
+    put('pin' + key + s, 'nail', bolt([at[0] + x, at[1] + y, at[2] + DEEP / 2 + 0.02], [0, 0, 1], 0.026))
+  }
 }
 const LINK = 0.17
 

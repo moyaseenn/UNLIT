@@ -13,12 +13,14 @@ export async function point(s: Scene, o: Extract<Opener, { kind: 'point' }>): Pr
   const { stage, host, perf, spec } = s
   if (spec.tell[0]) s.glim(spec.tell[0])
   const [run] = await Promise.all([s.until(s.demo(o.code)), spec.tell[0] ? s.stay() : null])
+  await s.hush() // first it talks, then it reads
   host.board.want(shapeOf(o.want, true))
   perf.load(toMoments(run.trace))
   await perf.play({ first: 620, budget: 5600 })
   s.here()
   host.sound('fail')
   stage.flame.mood = 'wide'
+  await s.back()
   if (run.error) {
     // what the language says itself, for as long as somebody needs to read it. Then the question
     s.glim(`I had to stop${run.error.line ? ` on line ${run.error.line}` : ''}. ${tongueOf(spec.lang)} calls it this:\n\`${ownWords(run.error)}\``)
