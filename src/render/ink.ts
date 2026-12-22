@@ -1,9 +1,9 @@
 // Owns the drawing: the flat-colour pass, the shadow strip, the inking pass, and how fine the
 // picture is drawn on this particular computer.
 import {
-  BufferAttribute, BufferGeometry, Color, CustomBlending, DataTexture, DepthTexture, DoubleSide, FloatType, FrontSide, GLSL3, LessEqualCompare, LinearFilter, Mesh, NearestFilter,
+  BufferAttribute, BufferGeometry, Color, CustomBlending, DataTexture, DepthTexture, DoubleSide, FloatType, FrontSide, GLSL3, LinearFilter, Mesh, NearestFilter,
   OneFactor, OneMinusSrcAlphaFactor, ZeroFactor, OrthographicCamera, PerspectiveCamera, RawShaderMaterial, RedFormat, RepeatWrapping, RGBAFormat, Scene,
-  UnsignedByteType, UnsignedIntType, UnsignedShortType, Vector2, Vector3, Vector4, Matrix3, WebGLRenderer, WebGLRenderTarget, NoBlending, type Texture, type Object3D, type IUniform,
+  UnsignedByteType, UnsignedIntType, Vector2, Vector3, Vector4, Matrix3, WebGLRenderer, WebGLRenderTarget, NoBlending, type Texture, type Object3D, type IUniform,
 } from 'three'
 import { FINAL_FRAG, HALO_FRAG, HALO_VERT, INK_FRAG, LAMPS, QUAD_VERT, SEA_FRAG, SEA_VERT, SHADOW_FRAG, SHADOW_VERT, WORLD_FRAG, WORLD_VERT, ZONES } from './shaders'
 import { paletteTexture } from '../world/palette'
@@ -16,6 +16,7 @@ import { paintsTexture } from './paint/colours'
 import { Passers } from './paint/passers'
 import { table } from './paint/names'
 import { dress, Warm, type Way } from './warm'
+import { castPicture } from './cast'
 import type { Meter } from './pace'
 import type { OwnSheets } from './paint/load'
 
@@ -176,9 +177,8 @@ export class Ink {
   /** The picture the shadows are cast into. Strong computers get one twice as fine (2 centimetres a dot), because up close their shadows are sharp behind a thing. */
   private castInto() {
     const k = this.warm.way === 'fine' && this.painted ? 2 : 1, w = 2048 * k, h = 768 * k; if (this.rtShadow?.width === w) return
-    this.rtShadow?.dispose(); this.rtShadow = new WebGLRenderTarget(w, h, { minFilter: NearestFilter, magFilter: NearestFilter })
-    const sd = new DepthTexture(w, h, UnsignedShortType); sd.compareFunction = LessEqualCompare; sd.minFilter = sd.magFilter = LinearFilter; this.rtShadow.depthTexture = sd
-    if (this.shared) { this.shared.tShadow!.value = sd; this.shared.tShFar!.value = this.rtShadow.texture; this.freshShadows() }
+    this.rtShadow?.dispose(); this.rtShadow = castPicture(this.gl, w, h)
+    if (this.shared) { this.shared.tShadow!.value = this.rtShadow.depthTexture; this.shared.tShFar!.value = this.rtShadow.texture; this.freshShadows() }
   }
   /** One material for the town, one like it for each thing that moves on its own. */
   worldMaterial(dyn = false, bones?: DataTexture): RawShaderMaterial {
