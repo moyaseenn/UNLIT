@@ -14,5 +14,5 @@ export function asPython(v: Json): string {
 /** Tonight's lanterns as the lines that hang them up. */
 export const hangUp = (values: Record<string, Json>): string => Object.entries(values).map(([n, v]) => `${n} = ${asPython(v)}`).join('\n')
 
-/** The lines that come before the program on this night. `always` hangs there unless the night says otherwise. */
-export const before = (night: Night, always: Night['values'] = {}): string => [hangUp({ ...always, ...night.values }), night.setup].filter(Boolean).join('\n')
+/** The lines that come before the program on this night, and what somebody will type while it runs. `always` hangs there unless the night says otherwise. */
+export const before = (night: Night, always: Night['values'] = {}): string => [hangUp({ ...always, ...night.values }), night.setup, ...(night.typed ?? []).map(t => `# Typed ${JSON.stringify(t)}`)].filter(Boolean).join('\n')

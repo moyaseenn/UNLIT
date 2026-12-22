@@ -20,7 +20,7 @@ uniform sampler2D tGlyph; uniform vec3 cameraPosition;
 in vec3 vW; in vec3 vN; in vec2 vP; in vec3 vUV; in vec4 vInk;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 void main() {
-  float g = texture(tGlyph, vUV.xy).r + (noise(vP * .9) - .5) * .10 + (noise(vP * 3.1) - .5) * .05, w = fwidth(g) * .8 + 1e-4, body = smoothstep(.47 - w, .47 + w, g);
+  float big = smoothstep(.24, .50, vUV.z), g = texture(tGlyph, vUV.xy).r + ((noise(vP * .9) - .5) * .10 + (noise(vP * 3.1) - .5) * .05) * mix(.30, 1., big), w = fwidth(g) * .8 + 1e-4, body = smoothstep(.47 - w, .47 + w, g);
   if (body < .01) discard;
   // long thin streaks along the plank, where the brush was dry. Small letters are painted with a full brush, or nobody could read them
   #ifdef SHEET // on paper: the brush is full, and the ink runs to the edge of every stroke and dries darker there
