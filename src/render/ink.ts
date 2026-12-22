@@ -171,10 +171,10 @@ export class Ink {
     return m
   }
 
-  /** The painted ones: paint from the shared strips, times our light. mark: the see-through things laid on top. full: only the bench, to compare with sheets in full colour. */
-  paintMaterial(o: { mark?: boolean; full?: boolean } = {}): RawShaderMaterial {
+  /** The painted ones: paint from the shared strips, times our light. mark: the see-through things laid on top. words: the letters of a shop's name. full: only the bench, to compare with sheets in full colour. */
+  paintMaterial(o: { mark?: boolean; words?: boolean; full?: boolean } = {}): RawShaderMaterial {
     const m = new RawShaderMaterial({
-      glslVersion: GLSL3, vertexShader: PAINT_VERT, fragmentShader: PAINT_FRAG, side: FrontSide, defines: { ...marks(LEVELS[this.level]!), ...(o.mark ? { MARK: 1 } : {}), ...(o.full ? { FULL: 1 } : {}) }, uniforms: this.shared,
+      glslVersion: GLSL3, vertexShader: PAINT_VERT, fragmentShader: PAINT_FRAG, side: FrontSide, defines: { ...marks(LEVELS[this.level]!), ...(o.mark ? { MARK: 1 } : {}), ...(o.words ? { WORDS: 1 } : {}), ...(o.full ? { FULL: 1 } : {}) }, uniforms: this.shared,
       ...(o.mark ? { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor } : {}),
     })
     this.worldMats.push(m); return m

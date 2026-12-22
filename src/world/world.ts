@@ -31,8 +31,9 @@ import { TowerAnimals } from './life/tower'
 import { Gulls } from './birds'
 import { type Built, type Extra, type Island } from './island'
 import { Raiser } from './raise'
+import { under } from './roost'
 import type { Halo, Notes } from './kit'
-import { nameMesh } from './letters'
+import { nameMesh, paintedNames } from './letters'
 import { BEACON, boardOf, CLIMBS, DOOR, H, HIGH, LOW, PERCH, ROOF, spanOf, type Climb } from './lot'
 import { Pen, Sink, SIZES, wedges, type V3 } from './pen'
 import { Folk, type Colours, type Holds } from './people'
@@ -99,7 +100,7 @@ class Place {
       const m = new Mesh(h, mat); m.renderOrder = order; if (!order) m.userData.s = l.s; this.group.add(m); this.parts.push(m)
     }
     if (w.paint && b.notes.veils.length) { const v = veilMesh(b.notes.veils, w.paint.veil); v.renderOrder = 4; this.group.add(v) }
-    const names = nameMesh(b.notes.words, ink.glyphs, w.sheet); if (names) { this.group.add(names); this.letters = new Theft(names, i + 3) }
+    const names = w.paint ? paintedNames(b.notes.words, ink.glyphs, w.paint.words) : nameMesh(b.notes.words, ink.glyphs, w.sheet); if (names) { this.group.add(names); this.letters = new Theft(names, i + 3) }
     if (b.notes.halos.length) { const h = haloMesh(b.notes.halos, ink.halo); h.renderOrder = 5; this.group.add(h) }
     if (b.notes.smoke.length) this.group.add(smokeMesh(b.notes.smoke, w.sheet))
     if (q.kind === 'house') {
@@ -116,7 +117,7 @@ class Place {
       const pos = (x: number, y: number, z: number): V3 => w.out(l, x, y, z)
       for (const m of set.moves ?? []) { const v = new Mover(this.mat(), i, { pos: pos(...m.at), yaw: yawAt(l.s) }, m.draw, m.move); this.movers.push(v); this.group.add(v.group) }
       for (const one of set.people ?? []) { const e = { ...one, at: [one.at[0], one.at[1], Math.min(one.at[2], BEHIND)] as V3 }, f = w.person(e.look, e.seed, e.colours, e.holds); f.zone = i; w.stand(f, l, ...e.at); f.yaw = yawAt(l.s + e.at[0]) + (e.face ?? 0); this.extras.push([f, e]) }
-      if (set.gulls?.length) { this.gulls = w.gulls(l, set.gulls); this.group.add(this.gulls.mesh) }
+      if (set.gulls?.length) { this.gulls = w.gulls(l, set.gulls.map(([x, y, z]): V3 => { const h = under([b.paint, b.sink], pos(x, y, z)); return [x, h === null ? y : h - l.y, z] })); this.group.add(this.gulls.mesh) }
       if (set.lift) this.lift = new Lift(w, l, set.lift, this)
     }
   }
@@ -208,12 +209,12 @@ export class World {
   private cast: { at: number } | null = null
   moon = { az: -14, el: 8.5, size: 1 }
   /** the painted town: null as long as the old look is on */
-  paint: { solid: RawShaderMaterial; marks: RawShaderMaterial; veil: RawShaderMaterial; own: OwnSheets } | null = null
+  paint: { solid: RawShaderMaterial; marks: RawShaderMaterial; words: RawShaderMaterial; veil: RawShaderMaterial; own: OwnSheets } | null = null
 
   /** Turns the painted look on. Before `open`, because it decides how the houses are built. half: a quarter of the memory, for weak computers. */
   async usePaint(strips: Blob | string, half = false, night?: Blob | string): Promise<void> {
     const ink = this.ink, own = new OwnSheets(ink.gl, 6, half ? 2 : 1); ink.setPaint(await loadPaint(ink.gl, strips, half ? 2 : 1)); ink.setOwn(own)
-    this.paint = { solid: ink.paintMaterial(), marks: ink.paintMaterial({ mark: true }), veil: veilMaterial(ink.shared), own }; ink.painted = true; ink.shared.uDusk!.value = 1; ink.shared.uTown!.value = 0.07 // an evening: the lamps do the work
+    this.paint = { solid: ink.paintMaterial(), marks: ink.paintMaterial({ mark: true }), words: ink.paintMaterial({ mark: true, words: true }), veil: veilMaterial(ink.shared), own }; ink.painted = true; ink.shared.uDusk!.value = 1; ink.shared.uTown!.value = 0.07 // an evening: the lamps do the work
     if (night) try { ink.ink.tNight!.value = await loadNight(night); (ink.ink.uBelt!.value as Vector4).w = 1; this.sky.group.visible = false; this.sea.material = ink.paintSea; this.sea.geometry = seaGeometry() } catch (e) { console.warn('no painted night, the old sky stays:', e) }
     const glow = this.lampHalo.geometry.getAttribute('aH'); for (let q = 0; q < 4; q++) glow.setXY(q, 2.3, 1.4) // and ours is the brightest: its glow hangs in the air for two metres round it
   }

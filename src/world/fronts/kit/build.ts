@@ -34,6 +34,8 @@ export interface Design {
   mid?: 'two' | 'one' | 'round' | 'none' | 'three'
   high?: 'double' | 'round' | 'arch'
   turret?: 'left' | 'right'; hat?: 'witch' | 'onion' | 'cap'
+  /** where the turret hides the eaves of a long roof, metres from the middle (nobody can stand on what nobody sees) */
+  behind?: number
   chimney?: number[]
   inside?: string[]
   text?: string; signMat?: string
@@ -213,7 +215,7 @@ export function* build(id: string, name: string, d: Design): Generator<void, Hou
   // ---- the roof
   if (!line) { h.shade(-5.1, 5.1, y2 - 0.12, z2 + 0.12, 0.5, 0.7); h.timber([-5.2, y2 + 0.02], [5.2, y2 + 0.02 + r.s(0.05)], { z: z2 + 0.1, w: 0.38, d: 0.28, n: 4 }) }
   const eye = (y: number, w: number, hh: number, z = z3) => h.window(0, y, w, hh, { z, kind: r() < 0.45 ? 'round' : 'arch', inside: athome(), fat: 0.23, bars: 'cross', lamp: 3.2 })
-  if (d.outline === 'long') { const P = longRoof(h, -5.12, 5.12, y2 + 0.2, 13.75, z2, { rows: 6, cols: 12, back: -3.0, gap: d.turret ? (d.turret === 'left' ? -4.3 : 4.3) : undefined, skip: (u, v) => Math.abs(u - 0.5) < 0.12 + 0.03 * (1 - v) && v < 0.75 }); void P; for (const x of [-3.75 + r.s(0.15), 3.75 + r.s(0.15)]) dormer(h, x, 11.05, -0.15, r.f(1.15, 1.4), r.f(1.0, 1.25), { inside: athome(), round: r() < 0.5 }); wall(h, T, -1.7, 1.7, y2, 11.9, z3); crown(h, 'gable', T, -1.72, 1.72, 11.9, 14.1, z3, { deep: 3 }); eye(11.35, 1.15, 1.5) }
+  if (d.outline === 'long') { const P = longRoof(h, -5.12, 5.12, y2 + 0.2, 13.75, z2, { rows: 6, cols: 12, back: -3.0, gap: d.turret ? (d.turret === 'left' ? -1 : 1) * (d.behind ?? 4.3) : undefined, skip: (u, v) => Math.abs(u - 0.5) < 0.12 + 0.03 * (1 - v) && v < 0.75 }); void P; for (const x of [-3.75 + r.s(0.15), 3.75 + r.s(0.15)]) dormer(h, x, 11.05, -0.15, r.f(1.15, 1.4), r.f(1.0, 1.25), { inside: athome(), round: r() < 0.5 }); wall(h, T, -1.7, 1.7, y2, 11.9, z3); crown(h, 'gable', T, -1.72, 1.72, 11.9, 14.1, z3, { deep: 3 }); eye(11.35, 1.15, 1.5) }
   else if (d.outline === 'twins') { crown(h, 'gable', T, -5.12, -0.06, y2, 13.1 + r.f(0, 0.4), z3); crown(h, 'gable', T, 0.06, 5.12, y2, 13.1 + r.f(0, 0.4), z3); for (const x of [-2.6, 2.6]) h.window(x, y2 + 0.75, 1.0, 1.15, { z: z3, kind: 'round', inside: athome(), fat: 0.2, lamp: 2.4 }); for (let i = 0; i < 6; i++) h.put([`${['#8f8465', '#857a5c', '#988c6c'][i % 3]} blocks`, { ink: 1.7, wear: 0.6 }], beam([r.s(0.03), 10.3 + i * 0.64, -0.75], [r.s(0.03), 10.93 + i * 0.64, -0.75], 1.5 * r.f(0.97, 1.05) - i * 0.03, 1.2, Z, { bevel: 0.05 }), { crease: 38, name: 'stack' }) }
   else if (d.outline === 'steps') { steps(h, T, -5.12, 5.12, y2, 13.95, z3); eye(11.4, 1.5, 1.8) }
   else { const U = crown(h, d.outline, T, -5.12, 5.12, y2, 14.15, z3, { wall: !line }); void U; eye(d.outline === 'witch' ? 11.35 : 11.5, 1.3, 1.6) }

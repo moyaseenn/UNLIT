@@ -11,7 +11,7 @@ import { PAT } from './palette'
 import { arc, join, opening, qbez, rect, type V2, type V3 } from './pen'
 import { holds } from './holds'
 import { house, type Scheme, type Style } from './houses'
-import { ground, HALF, smoothY, strip, TAU, type Lot } from './strip'
+import { FACADE, ground, HALF, smoothY, strip, TAU, type Lot } from './strip'
 
 export type Edge = 'wall' | 'rail' | 'chain' | 'urns' | 'planter' | 'bollards' | 'open'
 export type Gap = 'garden' | 'moon' | 'alley' | 'view' | 'tree' | 'arch' | 'nets'
@@ -233,7 +233,8 @@ export function behind(k: Kit, a: number, b: number, d: Dress, y0: number): void
 }
 
 /** Dark things that slide past close to the reader: they make the street deep. */
-export function near(k: Kit, l: Lot, kind: Near, d: Dress, next?: Lot): void {
+/** between: a house stands on both sides of the gap behind this lot, so something can be tied to them */
+export function near(k: Kit, l: Lot, kind: Near, d: Dress, next?: Lot, between = false): void {
   const p = k.p, r = k.r
   if (kind === 'none') return
   if (kind === 'masts') {
@@ -260,11 +261,10 @@ export function near(k: Kit, l: Lot, kind: Near, d: Dress, next?: Lot): void {
   } else if (kind === 'cypress') {
     const s = r.range(l.s0 + 1, l.s1 - 1)
     p.at(s, -4.4, l.y - 5); p.flag = 2; k.cypress(0, 0, 5.2 + r.range(0, 1.2), 0.62); if (r.chance(0.5)) k.cypress(1.1, -0.3, 4.6, 0.5); p.flag = 0
-  } else {
-    p.at(l.s, -6.2, l.y); p.flag = 2
-    const a: V3 = [-6.35, 9.4, 0], b: V3 = [6.35, 9.0, 0]; k.garland(a, b, 0.9, 9, ['mustard', 'coral', 'mint'], 0)
-    // the string is tied to two long poles that stand in the harbor and bend towards each other under its weight
-    p.ink('wood'); for (const q of [a, b]) { const m = Math.sign(q[0]); p.tube(Array.from({ length: 8 }, (_, i): V3 => { const t = i / 7; return [q[0] + m * 0.62 * (1 - t * t), -3.2 + (q[1] + 3.35) * t, 0] }), t => 0.085 - 0.05 * t, 6); p.ball(q[0], q[1] + 0.15, 0, 0.06, { seg: 6, rings: 4 }) } p.flag = 0
+  } else if (between && next) {
+    // paper lanterns on a string from this house to the next, high over the gap. (They used to hang on two poles in the harbor: whoever walked past saw a pole go through every name and every answer)
+    const g = (next.s0 - l.s1) / 2, up = next.y - l.y; p.at((l.s1 + next.s0) / 2, FACADE - 0.05, l.y)
+    k.garland([-g - 0.45, 6.75, 0], [g + 0.45, 6.6 + up, 0], 0.55, 4, ['mustard', 'coral', 'mint'], 0)
   }
 }
 
