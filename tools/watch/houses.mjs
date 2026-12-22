@@ -9,6 +9,7 @@
  *
  * --quick  one house on each island, from the door to the beacon, for after every new piece
  * --calm   nobody hurries the talking, so it takes as long as a person who reads everything
+ * --every  a picture each time something new is said or shown, in the order a player sees them, as the game really draws them
  * --slip   first makes a mistake that the house knows by heart, on every floor, and asks Glim why until there's nothing left
  *          to ask. What Glim says is written into <out folder>/said.md
  * --with   something that looks over the player's shoulder in the page. What it leaves in window.heard goes to <house>-heard.json
@@ -24,7 +25,7 @@ const out = argv[0] && !argv[0].startsWith('--') ? argv[0] : '/tmp/unlit-houses'
 const opt = (name, or) => { const i = argv.indexOf(`--${name}`); return i < 0 ? or : argv[i + 1] }
 const has = name => argv.includes(`--${name}`)
 const BASE = opt('url', 'http://127.0.0.1:4176').replace(/\/$/, ''), PACKED = BASE.endsWith('.html')
-const address = id => `${BASE}${PACKED ? '' : '/'}?at=${id}${has('calm') ? '' : '&film'}`
+const address = id => `${BASE}${PACKED ? '' : '/'}?at=${id}${has('calm') || has('every') ? '' : '&film'}`
 const QUICK = has('quick')
 const PAGES = Number(opt('pages', 5))
 const LIMIT = Number(opt('limit', 240)) * 1000
@@ -202,9 +203,9 @@ async function playHouse(browser, id) {
   const began = Date.now(), list = [], errors = [], times = [], climbs = []
   const context = await browser.newContext({ viewport: { width: W, height: HT }, deviceScaleFactor: 1 })
   const page = await context.newPage()
-  await page.addInitScript(inPage, has('calm') || false)
+  await page.addInitScript(inPage, has('calm') || has('every'))
   if (opt('with', '')) await page.addInitScript({ path: opt('with') })
-  let climb = 0, shots = 0
+  let climb = 0, shots = 0, strip = 0, shown = ''
   page.on('pageerror', e => errors.push(`error: ${String(e.message).slice(0, 220)}`))
   page.on('console', m => { if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 220)}`) })
   const picture = async what => {
@@ -259,7 +260,10 @@ async function playHouse(browser, id) {
         if (s.level > before && !s.busy) break
         if (!s.busy && s.level === before) throw new Trouble('the program closed and the light stayed out')
         const now = JSON.stringify([s.prompts, s.tickets, s.answer, s.guess, s.code, s.glim, s.owner])
-        if (now !== last) { last = now; still = Date.now() }
+        if (now !== last) {
+          last = now; still = Date.now()
+          if (has('every')) { await wait(650); if (JSON.stringify([s.glim, s.owner, s.prompts, s.tickets]) !== shown) { shown = JSON.stringify([s.glim, s.owner, s.prompts, s.tickets]); await page.screenshot({ path: `${out}/pictures/${id}-${climb + 1}-${String(++strip).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 80 }).catch(() => undefined) } }
+        }
         if (Date.now() - still > 45000) throw new Trouble(`nothing happens any more (on the screen: ${s.prompts.join(' / ') || 'no keys'})`)
         const can = label => s.prompts.some(p => p.includes(label))
 
