@@ -297,7 +297,7 @@ export class Say {
   /** Does it still lie well? Something may have come under it, or the mouth has gone away. Whatever only swings by doesn't count. */
   private look(s: Sheet, m: Mouth): void {
     this.looked = 0; const { w, h } = s.block, far = !this.o.along && Math.hypot(m.x - this.from.x, m.y - this.from.y) > this.em * 3.5
-    const on = this.o.clear?.().keep.some(r => r.x0 < s.x + w && r.x1 > s.x && r.y0 < s.y + h && r.y1 > s.y) ?? false
+    const air = this.em * 0.35, on = this.o.clear?.().keep.some(r => r.x0 < s.x + w - air && r.x1 > s.x + air && r.y0 < s.y + h - air && r.y1 > s.y + air) ?? false // (it lay free, so a hair's breadth more or less while the picture glides is no reason to move)
     this.bad = on ? this.bad + 1 : 0
     if (far || this.bad > 2 || (on && this.stuck)) { this.again(s); this.stuck = !this.place!.free }
   }

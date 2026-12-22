@@ -12,4 +12,8 @@ NEXT: Moth in the Dark, build-65-5, end of Tile Steps, about 105 lines, help onl
 
 THEN: the one completely alone, end of the island, 60 lines or more, no hints at all. The Tide Bell: a post in the harbour with the height of the water every half hour. The program says when somebody can walk over to the island and back, rings before the way closes, and prints the page for the board. It works, and then an evening goes over midnight and it doesn't (that's the fault they find). Then there's a second island with a lower path.
 
+FROM THE HELPER WHO PLAYS MO (about the Parrot), still open:
+  A sheet a program prints on is as big as all its lines from the start, so the first line stands alone in the upper left corner. For the parrot it's only two lines high now (Thing.atOnce), so there's hardly any empty paper. Better still: the sheet rolls down line by line (src/stage/say.ts, rows. It needs a second way to open in src/world/scrap.ts, down while it's open to the side).
+  While Glim talks about what the parrot said, the parrot's sheet is gone, because there's only one paper at a time for everybody. An idea: the line Glim means is quoted small on Glim's own paper.
+
 SMALL THINGS that nobody has seen going wrong, only not looked at yet: sailing away while the owner talks, scrolling a long program by whole lines at 1093x520, both players at the same thing (each has their own program, the other one gets no word about it. An idea for later: "Hear Mo's parrot").

@@ -160,6 +160,7 @@ export class Site extends Desk {
     }
     // The sign isn't down yet, so now is the time to build it as big as this piece needs it: short programs are written large
     { const all = [...piece.answers, stage.editor.code].map(a => a.split('\n')); stage.expect({ lines: Math.max(8, ...all.map(a => a.length + 2)), cols: Math.max(30, ...all.flat().map(a => a.length + 2)), lamps: 1 }) }
+    this.wish = Math.max(0, list.findIndex(w => w.fresh)) // the brass hand points at what's new, also while he asks
     this.hang({})
     stage.nights.set(list.length, list.length, list.map(w => w.wish.name))
     list.forEach((w, i) => stage.nights.put(i, w.fresh && !this.over ? 'open' : 'pass'))

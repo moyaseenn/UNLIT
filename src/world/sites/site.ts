@@ -52,6 +52,8 @@ export interface Thing {
   face?(): { at: V3; r: number }
   /** its mouth is low and its face is above it: its words hang under its chin, only so many lines at once, or their tongue would run across the whole face */
   readonly low?: number
+  /** so many lines of what it says lie on its paper at once. Five when nobody says so, fewer where there's only a little room beside its head */
+  readonly atOnce?: number
   /** what no words may cover while it's worth looking at */
   keep(): Kept[]
   /** where its own light is: that's where the flame jumps when all of it is done */

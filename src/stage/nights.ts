@@ -103,9 +103,11 @@ export class Nights {
     this.el.style.fontSize = `${words}px`
     this.el.style.width = `${wide}px`
     this.panes.forEach((b, i) => { b.hidden = false; b.textContent = this.names[i]! })
-    // one is as high as the next, and the two bars they hang between end a little under the last one
-    const [first, second] = this.panes, step = first && second ? second.offsetTop - first.offsetTop : 0, room = step > 0 ? Math.max(3, Math.floor((innerHeight * 0.975 - this.el.offsetTop - step * 0.2) / step)) : 99
-    const k = (this.shared = this.panes.length > room ? this.panes.length - room + 1 : 0), wrong = this.state.slice(0, k).indexOf('fail'), seen = wrong >= 0 ? wrong : this.at >= 0 && this.at < k ? this.at : -1
+    // the two bars they hang between end a little under the last one, and that's still over the keys in the corner
+    const ends = this.panes.map(b => b.offsetTop + b.offsetHeight), end = ends[ends.length - 1] ?? 0, room = innerHeight * 0.915 - this.el.offsetTop, one = ends[0] ?? 0; let k = 0
+    if (end > room && one) for (k = 2; k < this.panes.length - 2 && end - ends[k - 1]! + one > room; ) k++
+    this.shared = k
+    const wrong = this.state.slice(0, k).indexOf('fail'), seen = wrong >= 0 ? wrong : this.at >= 0 && this.at < k ? this.at : -1
     this.panes.forEach((b, i) => { b.hidden = i < k - 1; if (i === k - 1) b.textContent = seen >= 0 ? this.names[seen]! : `The first ${k}` })
     this.panes.forEach((b, i) => {
       const s = this.look(i)

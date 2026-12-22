@@ -39,7 +39,7 @@ class Voice {
     if (!this.say.up) this.say.line(0)
     if (!this.say.up && this.thing.face) this.turned = performance.now() + 220
     this.thing.speaks?.(true); this.last = performance.now()
-    this.say.show(this.lines.join('\n'), () => this.mouth(), { voice: this.thing.voice, rows: this.thing.low ?? MOST, ready: this.ready, ...this.free() }); this.say.line(n)
+    this.say.show(this.lines.join('\n'), () => this.mouth(), { voice: this.thing.voice, rows: this.thing.low ?? this.thing.atOnce ?? MOST, ready: this.ready, ...this.free() }); this.say.line(n)
   }
   /** Whoever is in a hurry gets one paper when it's over, and not one after the other that only just begin to open */
   private ready = (): boolean => performance.now() > this.turned && (!this.quick() || performance.now() - this.last > 320)

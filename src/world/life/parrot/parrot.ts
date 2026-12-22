@@ -48,7 +48,7 @@ export class Parrot {
     const m = this.place, d: V3 = [p[0] - m[3], p[1] - m[7], p[2] - m[11]], x = d[0] * m[0] + d[1] * m[4] + d[2] * m[8], y = d[0] * m[1] + d[1] * m[5] + d[2] * m[9] - HEAD[1] * TALL, z = d[0] * m[2] + d[1] * m[6] + d[2] * m[10]
     if (this.aside && this.words) return [44, 0, 0]
     const side = Math.atan2(z, x) * (180 / Math.PI), down = Math.atan2(y, Math.hypot(x, z)) * (180 / Math.PI), way = side - this.eye * EYE_SIDE // with his right eye he looks at what lies to his right, so his beak points left of it
-    return [clamp(way, this.aside ? 16 : -128, 128), clamp(down * 0.45, -34, 20), clamp(-this.eye * down * 0.5, -26, 26)]
+    return [clamp(way, this.aside ? 40 : -128, 128), clamp(down * 0.45, -34, 20), clamp(-this.eye * down * 0.5, -26, 26)]
   }
   update(o: ParrotNow & { camera: PerspectiveCamera; clock: number }): void {
     const { dt } = o, t = (this.clock += Math.min(dt, 0.1)), seat = chain(o.place, turn('y', -90)); this.place = seat // he looks out of the cage, the street's z

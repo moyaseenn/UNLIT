@@ -114,6 +114,8 @@ class Admiral implements Thing {
   readonly owner: V3 = [-0.62, 0, 1.0]
   readonly top: V3 = [0, 9.62, Z]
   readonly voice = 'owner' as const
+  /** beside the board there's just room for two lines between the hoop of the cage and the top of his head */
+  readonly atOnce = 2
   readonly plays = [{ name: 'biscuits', label: 'Eat a biscuit', x: 2.7 }]
   private scales = new Scales(ARM, LOW, HEAVY, CHAIN)
   private beam!: Group; private pans!: [Group, Group]; private heaps!: [ReturnType<typeof heap>, ReturnType<typeof heap>]; private bird!: Parrot; private place: Group; private home: Bone
