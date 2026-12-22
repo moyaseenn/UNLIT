@@ -98,7 +98,7 @@ export const place: Place = {
       uses: { '67.fail.throw': 1, '67.if.logic': 0.4 },
       task: {
         mode: 'body',
-        frame: boiler('«wanted < 0 || wanted > 12»', '«throw new IllegalArgumentException»(wanted + " bar, no");'),
+        frame: boiler('«                         »', '«                                  »(wanted + " bar, no");'),
         checks: [
           { setup: 'int wanted = 5;', want: '#####' },
           { setup: 'int wanted = 20;', want: '20 bar, no\n#' },

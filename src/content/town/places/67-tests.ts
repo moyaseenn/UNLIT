@@ -49,7 +49,7 @@ export const place: Place = {
       uses: { '67.test.write': 1, '67.class.driver': 0.4 },
       task: {
         mode: 'body',
-        frame: pull('«new Rope()»', '«hang(100)»', '«rope.whole()»'),
+        frame: pull('«          »', '«         »', '«            »'),
         checks: [
           { setup: rope('hemp', 'load <= 100'), want: 'hemp passed' },
           { setup: rope('paper', 'load <= 60'), want: 'paper failed' },
