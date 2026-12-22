@@ -20,7 +20,7 @@ import { coldOpen, firstName } from './cold-open'
 import { sig } from './both'
 import { enter, nextClimb, steps } from './door'
 import { front } from './front'
-import { hear } from './hear'
+import { Hear } from './hear'
 import { Hints } from './hint'
 import { Input } from './input'
 import { Kept } from './kept'
@@ -73,9 +73,10 @@ export class Game {
   /** houses where a sign still has to be hung up anew, once nobody stands on it */
   private later = new Set<number>()
   private dark = document.createElement('div')
+  private ears: Hear
 
   constructor(view: HTMLCanvasElement) {
-    this.world = new World(view)
+    this.world = new World(view); this.ears = new Hear(this.world)
     // a browser run by a script draws a fifth of the pictures, unless it films: our own checks were eating the laptop
     if (navigator.webdriver && !params.has('film') && !params.has('full')) this.world.every = 5
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
@@ -226,7 +227,7 @@ export class Game {
   private step(dt: number): void {
     this.clock += dt; this.frames++
     const w = this.world
-    hear(w.update(dt, this.input.read(this.push ?? (this.busy ? {} : undefined))))
+    this.ears.tick(w.update(dt, this.input.read(this.push ?? (this.busy ? {} : undefined))), dt, this.busy)
     if (this.frames % 3 === 0 && w.buildSome(w.body.x)) this.wake()
     const at = w.island.strip.lotAt(w.body.x).i
     if (at !== this.here && w.body.on) { this.here = at; this.note() }

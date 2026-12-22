@@ -59,8 +59,11 @@ function climateFor(island: IslandId, weather: Weather): Climate {
   switch (weather) {
     case 'out':
       return c
-    case 'near':
-      return scaled(0.4, 0.4, 0.8, 0.35)
+    // Nothing in here may surprise somebody who thinks: no bell on the water, no glass, only what goes on and on (docs/research/real/sound.md).
+    case 'near': {
+      const { buoy: _, tinkle: __, bird: ___, ...calm } = scaled(0.4, 0.4, 0.8, 0.35).small
+      return { ...scaled(0.4, 0.4, 0.8, 0), small: calm }
+    }
     case 'high':
       return { ...scaled(0.7, 1, 1, 0.2), wind: Math.max(0.7, c.wind) }
     case 'in':
@@ -98,6 +101,8 @@ export class Air {
   private nextGust = 0
   private readonly nextSmall = new Map<string, number>()
   private readonly started: number
+  /** what the game sees out there, and when it last said so */
+  private seen = { wind: 1, sea: -1, at: -Infinity, wash: 0 }
 
   constructor(desk: Desk, bank: Bank, voices: Voices, seed: number, at: number) {
     this.desk = desk
@@ -163,6 +168,34 @@ export class Air {
     this.nextSmall.clear()
   }
 
+  /**
+   * What can be seen right now, so that the gust that lifts the washing is the gust one hears. As often as you like;
+   * when nobody says anything for a while the night goes on by its own dice.
+   * @param wind how hard it blows here: 1 an ordinary breeze, 0.35 a lull, 2 a strong gust
+   * @param sea how the water stands at the wall: 0 low, 1 as high as it gets. Left out where there is no sea to see
+   */
+  feel(wind: number, sea: number | undefined, now: number): void {
+    this.seen.wind = wind; this.seen.sea = sea ?? -1; this.seen.at = now
+  }
+
+  /** The wind and the sea as the game sees them. */
+  private follow(now: number): void {
+    const { wind, sea } = this.climate, strong = Math.max(0, Math.min(1, (this.seen.wind - 0.35) / 1.45))
+    this.gusts.forEach(({ gain, tone }, i) => {
+      const s = strong ** (i ? 2.2 : 1.2)
+      gain.gain.setTargetAtTime(wind * loudest.wind * (i ? 0.4 : 1) * (0.25 + 0.75 * s), now, 0.22)
+      tone.frequency.setTargetAtTime((i ? 620 : 240) * (1 + s * 1.1), now, 0.25)
+    })
+    this.nextGust = now + 1.2
+    if (this.seen.sea < 0) return
+    // It hisses while it climbs the stones and runs back down, so the sound goes a little after the height.
+    this.seen.wash += (this.seen.sea - this.seen.wash) * 0.35
+    const high = this.seen.wash ** 1.5
+    this.wash.gain.setTargetAtTime(sea * loudest.wash * (0.16 + 0.84 * high), now, 0.25)
+    this.washTone.frequency.setTargetAtTime(700 + 2500 * high, now, 0.3)
+    this.nextWave = now + 1.2
+  }
+
   private retune(tonic: number, now: number): void {
     const { ctx } = this.desk
     if (this.hum) {
@@ -190,11 +223,14 @@ export class Air {
   /** @param key what the music is in, which drops and glasses and the wind itself keep to */
   tick(now: number, key: Key): void {
     if (this.hum?.tonic !== key.tonic && this.bank.ready(hummed(key.tonic))) this.retune(key.tonic, now)
-    const until = now + 1.2
+    const until = now + 1.2, seen = now - this.seen.at < 0.7
+    if (seen) this.follow(now)
     while (this.nextWave < until) this.nextWave += this.wave(this.nextWave)
     while (this.nextGust < until) this.nextGust += this.gust(this.nextGust)
     for (const [name, often] of Object.entries(this.climate.small)) {
       if (often === 0) continue
+      // the water at the wall is heard when it is seen there
+      if (name === 'lap' && seen && this.seen.sea >= 0) continue
       const due = this.nextSmall.get(name)
       const gap = () => (60 / often) * this.dice.between(0.35, 1.65)
       if (due === undefined || due < now - 1) this.nextSmall.set(name, Math.max(now, this.started + 1.5) + gap() * this.dice.next())

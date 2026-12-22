@@ -14,6 +14,7 @@ import { Decoration, type DecorationSet, drawSelection, EditorView, keymap, tool
 import { tags as t } from '@lezer/highlight'
 import type { Lang } from '../engine/types'
 import { glow, setLight } from './glow'
+import { typed } from './typed'
 
 export interface Span {
   /** 1-based line, 0-based columns, end not included */
@@ -206,6 +207,7 @@ export class Editor {
       EditorView.updateListener.of(u => {
         if (!u.docChanged || u.transactions.every(tr => tr.annotation(fromGame))) return
         this.deaf = 0
+        typed(u.changes)
         this.opts.onChange?.(this.code)
       }),
     ]
