@@ -21,8 +21,8 @@ import { soon } from './raise'
 import { geometry, ready, type Ready } from './ready'
 import { bulbsOf, DOTS, hooksOf, PARTS, sizeOf, wooden, type Face, type Part } from './signwood'
 import { Values } from './values'
-export type { Face } from './signwood'
 import { Writing, type Written } from './writing'
+export { DOTS, type Face } from './signwood'
 
 /** Where the sign hangs: the middle of its face in the world, how it is turned, how many metres one dot of the page is there, and how far it is hauled up (0 it hangs, 1 it's out of the picture). */
 export interface Easel { at: V3; yaw: number; m: number; up: number }
@@ -78,7 +78,7 @@ export class Sign {
   /** the iron on the frame's upper left corner */
   get post(): V3 { return this.world(-this.w2 - this.rim / 2, this.h2 + this.rim + 0.05, 0.05) }
   /** What the program says hangs small from the lower edge of the frame. */
-  get peg(): Peg { const m = this.easel.m, f = this.face; return { at: this.world(0, -this.h2 - this.rim, 0), yaw: this.easel.yaw, wide: f.wide * m, high: f.says * m, letter: f.tell * m, most: f.most, rise: this.rim * DOTS * m } }
+  get peg(): Peg { const m = this.easel.m, f = this.face; return { at: this.world(0, -this.h2 - this.rim, 0), yaw: this.easel.yaw, wide: f.wide * m, high: f.says * m, deep: f.deep * m, letter: f.tell * m, most: f.most, rise: this.rim * DOTS * m } }
   /** what lights the sign */
   get lamps(): { p: V3; r: number }[] { const s = this.easel.m * DOTS; const from = this.arm - 0.2; return [...this.bulbs, ...this.values.lamps.map(l => ({ at: [l.at[0], l.at[1] + from, l.at[2]] as V3, r: l.r }))].map(b => ({ p: this.world(...b.at), r: b.r * s })) }
 
@@ -126,14 +126,14 @@ export class Sign {
   get rolled(): boolean { return this.up >= 1 }
   /** Let this order down, or pull up the one that hangs there. */
   order(o: Sheet | null): void {
-    this.wants = o ? 0 : 1; if (!o) return
-    clear(this.paper); if (this.age < 0.05) this.up = 0 // (the sign itself is still coming down, and brings it along)
+    this.wants = o ? 0 : 1; if (!o) { this.values.hold(this.up < 1 ? 0.36 : 0); return }
+    clear(this.paper); if (this.age < 0.05) this.up = 0; else this.values.hold(0.42) // (the sign itself is still coming down, and brings it along)
     const x = -this.w2 + o.x / DOTS, y = this.h2 - o.y / DOTS, wide = o.wide / DOTS, high = o.high / DOTS, r = rng(Math.round(o.wide + o.high * 7)), [a, b] = this.hooks as [number, number]
     this.deep = this.arm - y + high
     this.piece(this.paper, 91, put => {
       const at = [0.13, 0.87].map((u): V3 => [x + wide * u, y + 0.015, 0.1]), from: V3 = [Math.min(a, x - 0.3), y + 0.34, 0.02], to: V3 = [Math.max(b, x + wide + 0.3), y + 0.3, 0.02]
       put('rope', 'rope', cord([...hangs(from, at[0]!, 0.05, 6), ...hangs(at[0]!, at[1]!, 0.045, 7).slice(1), ...hangs(at[1]!, to, 0.05, 6).slice(1)], 0.034, { lump: 0.08, seed: 'line' }))
-      put('sheet', 'sheet', paper(x, y, wide, high, r))
+      put('sheet', 'sheet', paper(x, y, wide, high, r, this.h2 + this.rim + 0.06))
       at.forEach((q, k) => this.clip(put, q, k, r.range(-0.1, 0.1)))
     })
     this.paper.traverse(o => { o.frustumCulled = false }); this.pull(0)
@@ -151,13 +151,16 @@ export class Sign {
 
   /** where the outer edge of its left post is, from the middle */
   get left(): number { return -this.w2 - this.rim }
+  /** and where its frame ends below, from the upper edge of the face */
+  get low(): number { return -2 * this.h2 - this.rim }
   dispose(): void { this.gone = true; this.values.dispose(); this.nights.dispose(); this.writing.dispose(); clear(this.group); this.group.removeFromParent() }
 }
 
 /** A rope from a to b that sags by so much in its middle. */
 const hangs = (a: V3, b: V3, sag: number, n: number): V3[] => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t] })
-/** A sheet pegged at two spots: between them its edge follows the rope, below it rolls a little towards us, and its foot was torn off a roll. */
-function paper(x: number, y: number, wide: number, high: number, r: Rng): Shape {
-  const nu = 18, nv = 7, torn = Array.from({ length: nu + 1 }, (_, i) => (i % nu ? r.range(-0.035, 0.035) : 0)), bow = r.range(-0.03, 0.03)
-  return cloth((u, v) => [x + wide * u, y - 0.145 * u * (1 - u) * (1 - v) - v * (high + torn[Math.round(u * nu)]!), 0.12 + 0.05 * Math.sin(u * Math.PI * 2 + 0.6) * v + (v > 0.72 ? (v - 0.72) ** 2 * 1.6 : 0) + bow * v], nu, nv, 0.02, [wide, high])
+/** A sheet pegged at two spots: between them its edge follows the rope, below it rolls a little towards us, and its foot was torn off a roll. beam: how high the sign's frame reaches. A long order lies over it, and the wood doesn't come through the paper */
+function paper(x: number, y: number, wide: number, high: number, r: Rng, beam: number): Shape {
+  const over = (at: number): number => { const t = Math.max(0, Math.min(1, (beam + 0.16 - at) / 0.2)); return t * t * (3 - 2 * t) }
+  const nu = 18, nv = 9, torn = Array.from({ length: nu + 1 }, (_, i) => (i % nu ? r.range(-0.035, 0.035) : 0)), bow = r.range(-0.03, 0.03)
+  return cloth((u, v) => [x + wide * u, y - 0.145 * u * (1 - u) * (1 - v) - v * (high + torn[Math.round(u * nu)]!), 0.12 + 0.05 * Math.sin(u * Math.PI * 2 + 0.6) * v + (v > 0.72 ? (v - 0.72) ** 2 * 1.6 : 0) + bow * v + 0.19 * over(y - v * high)], nu, nv, 0.02, [wide, high])
 }

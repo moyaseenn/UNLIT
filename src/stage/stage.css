@@ -35,6 +35,7 @@
 /* a whole program: only whole lines are ever seen, with as much bare wood over them as under them */
 .stage.wide .code .cm-editor { margin-top: var(--over); height: var(--high); }
 .stage.wide .code .cm-scroller { line-height: 1.5; padding: 0; }
+.stage.wide .code .cm-content { padding-left: 3.8em; } /* FACE.left and NUMBERS.wide in plan.ts */
 .code .cm-content { padding: 0 1em 0 1.9em; color: var(--bone); caret-color: transparent; font-weight: 700; z-index: 1; }
 .code .cm-line { padding: 0; }
 /* where you write: one short stroke with a flat brush, thicker in the middle and a little crooked */
@@ -53,6 +54,7 @@
 .c-note { color: #a8b0bf; }
 /* the world paints the letters on the planks (world/writing.ts), the page only keeps their places */
 .painted .cm-content { -webkit-text-fill-color: transparent; }
+.painted .cm-cursorLayer { visibility: hidden; } /* the world paints the line where one types */
 .painted .turns .cm-selectionLayer { display: none; } /* a dial that is on has its own marks on the wood */
 .painted .l-hot, .painted .l-hot span { animation: none !important; }
 
@@ -62,7 +64,7 @@
 .chalk path.wiped { transform-origin: 100% 50%; animation: chalk-off .3s ease-in forwards; }
 @keyframes chalk-on { from { transform: scaleX(0); } }
 @keyframes chalk-off { to { transform: scaleX(0); } }
-.chalk .l-now { fill: var(--mustard); } .chalk .l-yes { fill: #8fe3b4; } .chalk .l-no { fill: #8b93a8; } .chalk .l-err { fill: #ff6a5a; } .chalk .l-from { fill: #7fd6e8; }
+.chalk .l-now { fill: var(--mustard); } .chalk .l-yes { fill: #8fe3b4; } .chalk .l-no { fill: #8b93a8; } .chalk .l-err { fill: #ff6a5a; } .chalk .pale { fill: #c4283f; } .chalk .l-from { fill: #7fd6e8; }
 .cm-line.l-no { opacity: .55; }
 .cm-line.l-dim { opacity: .42; } .cm-line.l-dim.d1 { opacity: .82; } .cm-line.l-dim.d2 { opacity: .62; }
 
@@ -85,6 +87,7 @@
 .built .lantern, .built .lantern .lit, .built .room { transition: none; animation: none; }
 .built .room { background: none; border-color: transparent; }
 .built .behind { filter: none; }
+.built .behind .room { opacity: 0; transition: opacity .15s; }
 .room { position: absolute; left: 0; font: 780 1.02em/1 "Unlit Code", monospace; color: var(--ink); background: #d98a4b; margin-top: 1em; padding: .5em .7em .56em; border: .15em solid var(--ink); border-radius: .2em .5em .4em .3em; white-space: nowrap; animation: sway 6s ease-in-out infinite; transform-origin: 50% -1em; }
 .wire.behind .lantern { opacity: 0; transition: opacity .15s; }
 .wire.behind .lantern.peek { opacity: 1; }
@@ -194,8 +197,8 @@
 .answer u { left: -.28em; right: -.28em; height: 1.3em; }
 .answer.wrong:not(.rows) span::after, .ticket.no span::after, .answer u { position: absolute; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23c4452f' stroke-linecap='round'%3E%3Cpath vector-effect='non-scaling-stroke' stroke-width='3.4' d='M1.5 25C24 21.5 61 12.6 98.5 4.4'/%3E%3Cpath vector-effect='non-scaling-stroke' stroke-width='1.5' opacity='.7' d='M7 26.6C34 22 66 14.8 93 8.2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 
-/* ---- dials, wrong letters, and saying what the board should show ---- */
-.c-wrong { border-bottom: .14em wavy #ff9a7c; background: rgba(192, 53, 90, .4); border-radius: .2em; }
+/* ---- saying what the board should show ---- */
+.guess { position: absolute; z-index: 9; pointer-events: auto; resize: none; opacity: 0; border: 0; }
 
 /* ---- a moth on a line, and tickets with only a number ---- */
 /* over the code, under every paper and every balloon */

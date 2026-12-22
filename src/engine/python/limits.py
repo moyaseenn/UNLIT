@@ -10,9 +10,12 @@ import sys
 from time import perf_counter
 
 MOST_LINES = 2_000_000
-MOST_SECONDS = 4.0
+MOST_SECONDS = 4.0  # of its own (see Clock)
 GLANCE = 256        # lines before the first look at the clock
 WATCH = 20_000      # lines watched at the end, to find the loop
+GAP = 0.02          # seconds between two looks that still count as the program's own
+WALL = 4            # times as long it may take by the clock on the wall
+SPEAK = 0.5         # seconds between two signs of life
 
 TOOL = 3
 monitoring = sys.monitoring
@@ -66,16 +69,41 @@ def listen(callbacks):
     monitoring.set_events(TOOL, everywhere)
 
 
+class Clock:
+    """How long the program really ran, as well as a browser can tell.
+
+    Judges of programs count the time a program had for itself, because the clock on the wall goes on while a busy
+    laptop does something else (docs/research/real/busy-laptop.md). A browser only has the one on the wall. But we look
+    at it every few milliseconds, so a longer gap is the laptop, and only its beginning counts. The wall has the last
+    word, much later: a program whose every step is slow has long gaps too.
+    """
+
+    def __init__(self, seconds, gap=GAP):
+        self.most = seconds
+        self.gap = gap    # whoever looks more often knows better what was the laptop
+        self.spent = 0.0
+        self.began = self.last = perf_counter()
+
+    def look(self):
+        """Gives the seconds since the last look."""
+        now = perf_counter()
+        gap, self.last = now - self.last, now
+        self.spent += min(gap, self.gap)
+        return gap
+
+    def up(self):
+        return self.spent > self.most or self.last - self.began > self.most * WALL
+
+
 class Meter:
     """Counts lines for one check, stops it at a limit, and notices a function that calls itself."""
 
     def __init__(self, loops, lines=MOST_LINES, seconds=MOST_SECONDS, alive=lambda: None):
         self.loops = loops
-        self.alive = alive    # called when the time is up but the program can still be stopped from here
+        self.alive = alive    # called twice a second: the program runs, and it can still be stopped from here
         self.most = lines
-        self.seconds = seconds
-        self.last = perf_counter()
-        self.end = self.last + seconds
+        self.clock = Clock(seconds)
+        self.spoke = self.clock.last
         self.step = GLANCE
         self.stack = self.mover = None
         self.left = WATCH
@@ -130,20 +158,24 @@ class Meter:
         """Give back the count at which to look again, or stop the program."""
         if self.stop:
             raise self.stop
-        now = perf_counter()
+        gap = self.clock.look()
+        if self.clock.last - self.spoke > SPEAK:
+            self.spoke = self.clock.last
+            self.alive()
         if self.stack is None:
-            if count < self.most and now < self.end:
+            if count < self.most and not self.clock.up():
                 # Lines can be slow (sorting a long list, say), so look about every 10 ms, not every so many lines.
-                self.step = min(self.step * 2, 16384) if now - self.last < 0.01 else max(self.step // 4, 1)
-                self.last = now
+                self.step = min(self.step * 2, 16384) if gap < 0.01 else max(self.step // 4, 1)
                 return min(count + self.step, self.most)
-            self.begin_to_watch(sys._getframe(2))
+            self.begin_to_watch(sys._getframe(2), count)
         else:
-            self.watch(sys._getframe(2), now)
+            self.watch(sys._getframe(2))
         return count + 1
 
-    def begin_to_watch(self, frame):
-        self.alive()
+    def begin_to_watch(self, frame, count):
+        # What is said about it later has to be true, so it is the number of lines that really ran. Few and slow ones are told in seconds.
+        self.long = f'{count:,} lines' if count >= 1000 else f'{self.clock.last - self.clock.began:.0f} seconds'
+        self.clock = Clock(self.clock.most / 4)
         frames = []
         while frame:
             frames.append(frame)
@@ -151,7 +183,7 @@ class Meter:
         self.stack = {frame: (place, set()) for place, frame in enumerate(reversed(frames))}
         self.lowest = len(frames)
 
-    def watch(self, frame, now):
+    def watch(self, frame):
         """The loop is in the outermost call that still moves, and holds every line that ran there."""
         self.left -= 1
         if frame in self.stack:
@@ -159,7 +191,7 @@ class Meter:
             seen.add(frame.f_lineno)
             if place < self.lowest:
                 self.lowest, self.mover, self.seen = place, frame, seen
-        if self.left > 0 and now < self.end + self.seconds / 4:
+        if self.left > 0 and not self.clock.up():
             return
         detail = {}
         line = frame.f_lineno
@@ -169,8 +201,7 @@ class Meter:
                 if first <= min(self.seen) and max(self.seen) <= last:
                     line, detail = first, {'loop': word}
                     break
-        long = f'{self.most:,} lines' if now < self.end else f'{self.seconds:g} seconds'
-        self.stop = Stop('TimeLimit', f'still running after {long}', line, frame.f_code.co_filename, **detail)
+        self.stop = Stop('TimeLimit', f'still running after {self.long}', line, frame.f_code.co_filename, **detail)
         raise self.stop
 
     def forget(self):

@@ -149,7 +149,7 @@ export class House {
   /** x is its middle, y its sill. kind: square, arch, round. z is the wall. */
   window(x: number, y: number, w: number, h: number, o: { z?: number; kind?: 'square' | 'arch' | 'round'; bars?: 'cross' | 'grid' | 'none' | 'tall'; wood?: string; sill?: boolean; shut?: string; inside?: (string | [string, V2[]])[]; box?: boolean; lamp?: number | false; fat?: number; still?: boolean } = {}): this {
     const z = o.z ?? 0, kind = o.kind ?? 'square', mat = o.wood ?? this.pal.wood2 ?? this.pal.wood, r = this.r, f = o.fat ?? 0.2, still = o.still; this.holes.push([x - w / 2, x + w / 2, y, y + h])
-    const things = (o.inside ?? []).flatMap((q): [string, V2[]][] => (typeof q === 'string' ? (kind === 'round' ? thing(q, x, y + w * 0.16, w * 0.72, w * 0.72) : thing(q, x, y, w, h * (kind === 'arch' ? 0.88 : 1))) : [[q[0], q[1].map(([a, b]): V2 => [a + x, b + y])]]))
+    const things = (o.inside ?? []).flatMap((q): [string, V2[]][] => (typeof q === 'string' ? (kind === 'round' ? thing(q, x, y + w * 0.16, w * 0.72, w * 0.72, this.mirrored) : thing(q, x, y, w, h * (kind === 'arch' ? 0.88 : 1), this.mirrored)) : [[q[0], q[1].map(([a, b]): V2 => [a + x, b + y])]]))
     if (kind === 'round') {
       const R = w / 2, cy = y + R, n = R > 0.8 ? 5 : 4, a0 = r.f(0, 70)
       this.pane(oval(x, cy, R, R, R > 0.8 ? 22 : 16), z + 0.05, things, still)
@@ -359,9 +359,10 @@ export const OUTLINES: Record<string, [string, V2[]][]> = {
   ship: [S1([[-0.36, 0.2], [-0.2, 0.06], [0.2, 0.06], [0.38, 0.24], [0.1, 0.19]]), H1(box(-0.015, 0.18, 0.03, 0.62)), S1([[0.03, 0.26], [0.3, 0.3], [0.05, 0.74]]), S1([[-0.04, 0.28], [-0.26, 0.31], [-0.04, 0.62]])],
 }
 const PEOPLE = ['smith', 'woman', 'sleeper']
-/** The outline called `name` for a window: in metres, x is the window's middle, y its sill. */
-export function thing(name: string, x: number, y: number, w: number, h: number): [string, V2[]][] {
+/** The outline called `name` for a window: in metres, x is the window's middle, y its sill. In a house that stands the other way round letters are turned, so A B C reads A B C there as well. */
+export function thing(name: string, x: number, y: number, w: number, h: number, mirrored = false): [string, V2[]][] {
   const o = OUTLINES[name] ?? OUTLINES.plant!, wide = name === 'curtain' || name === 'shelf', k = wide ? w : Math.min(w * 1.06, h * (PEOPLE.includes(name) ? 1.12 : 0.98)), up = name === 'curtain' || name === 'lamp' ? h - k * (name === 'lamp' ? 1.02 : h / w) : 0
-  return o.map(([m, q]): [string, V2[]] => [m, q.map(([a, b]): V2 => [clamp(x + a * k, x - w / 2 + 0.01, x + w / 2 - 0.01), clamp(y + up + b * (name === 'curtain' ? h : k), y, y + h - 0.02)])])
+  const turned = mirrored && name === 'letters', side = turned ? -1 : 1
+  return o.map(([m, q]): [string, V2[]] => { const l = q.map(([a, b]): V2 => [clamp(x + a * k * side, x - w / 2 + 0.01, x + w / 2 - 0.01), clamp(y + up + b * (name === 'curtain' ? h : k), y, y + h - 0.02)]); return [m, turned ? l.reverse() : l] })
 }
 void coil; void bendy; void stuffed; void curve; void smooth; void ROOF; void HIGH; void LOW; void FLOOR_H; void turnX; void turnZ; void wave; void holds; void PAINT

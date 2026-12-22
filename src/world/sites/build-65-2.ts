@@ -196,16 +196,18 @@ class Organ implements Thing {
   readonly voice = 'none' as const
   readonly plays: NonNullable<Thing['plays']> = [{ name: 'tune', label: 'Turn the roll', x: 2.9, key: [3.75, 1.9, 0.8] }]
   readonly stays = true
-  private place = new Group(); private stairs: Stair[] = []; private holes: Group[] = []; private reader: Group; private ribbons: { mesh: Group; blow: number }[] = []
-  private rope: Group[] = []; private ropePlate: Group; private ropeText: Plate; private bell: Group; private cuff: Group; private flag: Group; private flagText: Plate; private count: Plate; private glow: Mesh
-  private wheel: Group; private crank: Group; private bag: Group; private lid: Group
+  private place = new Group(); private stairs: Stair[] = []; private holes: Group[] = []; private reader!: Group; private ribbons: { mesh: Group; blow: number }[] = []
+  private rope: Group[] = []; private ropePlate!: Group; private ropeText!: Plate; private bell!: Group; private cuff!: Group; private flag!: Group; private flagText!: Plate; private count!: Plate; private glow!: Mesh
+  private wheel!: Group; private crank!: Group; private bag!: Group; private lid!: Group
   private ropeAt = new Glide(9 * STEP); private cuffAt = new Glide(0); private flagAt = new Glide(0, 0, 7, 0.6); private readAt = new Glide(L + 0.42, L + 0.42, 13); private wind = new Glide(0.35, 0.35, 5, 0.8); private roll = new Glide(0)
-  private aunt: Folk; private leaves: Group[]; private room: Mesh; private open = new Glide(0, 0, 4.2, 0.8); /** how far she has come out to the rail, 0 to 1 */ private out1 = 0; private first = true
+  private aunt!: Folk; private leaves!: Group[]; private room!: Mesh; private open = new Glide(0, 0, 4.2, 0.8); /** how far she has come out to the rail, 0 to 1 */ private out1 = 0; private first = true
   private spin = 0; private turn = 0; private bellAt = 0; private bellV = 0; private rung = false
   /** the tune on the roll, the one that is rolling in, the highest stair, and what it has played so far */
   private tune: number[] = []; private coming: number[] | null = null; private most = 9; private heard: number[] = []; private refused = false; private playing = false
-  constructor(private w: World, private l: Lot, i: number) {
-    this.place.position.set(...w.out(l, 0, 0, 0)); this.place.rotation.y = yawAt(l.s); this.mesh.add(this.place)
+  constructor(private w: World, private l: Lot, private i: number) { this.place.position.set(...w.out(l, 0, 0, 0)); this.place.rotation.y = yawAt(l.s); this.mesh.add(this.place) }
+  /** Its parts are drawn one after the other, so no picture waits for all of them */
+  *rise(): Generator<void, this> {
+    const { w, l, i } = this
     const make = (seed: number, list: List): Mesh => piece(w, i, seed, m => m.pieces(list, RULES)), put = (mesh: Mesh): Group => { const g = new Group(); g.add(mesh); this.place.add(g); return g }, again = (m: Mesh): Mesh => { const c = new Mesh(m.geometry, m.material); c.frustumCulled = false; return c }
     // one stair: a tread of oak with a brass nose on a tall box, a board of its own colour for every number, and a plate for the number it is
     const box = make(3, [
@@ -214,38 +216,45 @@ class Organ implements Thing {
       ...Array.from({ length: MOST }, (_, n) => ({ name: n % 2 ? 'cream-front' : 'coral-front', S: bar([-WIDE / 2 + 0.012, -(n + 0.5) * STEP - 0.03, NEAR - 0.05], [WIDE / 2 - 0.012, -(n + 0.5) * STEP - 0.03, NEAR - 0.05], STEP - 0.014, 0.05) })),
       { name: 'brass-ring', S: rod(Array.from({ length: 21 }, (_, q): V3 => [Math.sin(q * 18 * DEG) * 0.125, -0.185 + Math.cos(q * 18 * DEG) * 0.125, NEAR - 0.008]), 0.018, 7, { end: OPEN }) },
     ])
+    yield
     // the number burns in a round lamp on its front, like the values on the sign
     const lamp = piece(w, LIT, 4, m => m.pieces([{ name: 'glass', S: loaf(FACE, Array.from({ length: 20 }, (_, q): [number, number] => [Math.cos(q * 18 * DEG) * 0.12, -0.185 + Math.sin(q * 18 * DEG) * 0.12]), NEAR - 0.03, NEAR - 0.006, 0.012) }], RULES))
     for (let q = 0; q < N; q++) {
       const g = put(q ? again(box) : box), ledge: Ledge = { id: `o${i}.${q}`, x0: l.s + at(q) - EDGE, x1: l.s + at(q) + EDGE, y: l.y - 9, lit: false }; g.position.x = at(q); g.add(q ? again(lamp) : lamp); w.carry(i, ledge)
       this.stairs.push({ mesh: g, air: new Cushion(), n: 0, plate: new Plate(w, g, [0, -0.185, NEAR + 0.004], 0.165), ledge, under: false })
     }
+    yield
     // the holes in the paper: a lamp burns behind it, and once a hole has been read its light comes through and stays. A brass frame on rollers does the reading
     const dot = make(5, [{ name: 'hole', S: disc(0.12, 0, 0.006, 0.42) }]), shine = piece(w, LIT, 5, m => m.pieces([{ name: 'glass', S: disc(0.105, 0.004, 0.012, 0.4) }], RULES)); for (let q = 0; q < N; q++) { const g = put(q ? again(dot) : dot); g.add(q ? again(shine) : shine); this.holes.push(g) }
-    const [low, high] = [ROLL[0] - 0.05, ROLL[1] + 0.03]
+    yield; const [low, high] = [ROLL[0] - 0.05, ROLL[1] + 0.03]
     this.reader = put(make(6, [...[-1, 1].map(s => ({ name: 'brass-bar', S: rod([[s * 0.17, low, 0], [s * 0.17, high, 0]], 0.021, 7) })), ...[low, high].map(y => ({ name: 'brass-bar', S: rod([[-0.2, y, 0], [0.2, y, 0]], 0.03, 7) })), ...[low, high].flatMap(y => [-1, 1].map(s => ({ name: 'iron-roller', S: bolt([s * 0.17, y, 0.02], [0, 0, 1], 0.045, 0.03, 10) })))]))
+    yield
     // a ribbon at the mouth of every pipe: it only flies while wind comes out
-    for (let n = 1; n <= MOST; n++) { const r = fat(n), g = put(make(20 + n, [{ name: `ribbon-${n % 3}`, S: loaf(FACE, [[-0.03, 0], [0.03, 0], [0.026, -0.16], [0, -0.13], [-0.026, -0.16]], -0.004, 0.004, 0.002) }])); g.position.set(pipeAt[n]!, FEET + 0.12 + r * 2.2 + 0.05, -0.6 + r + 0.03); this.ribbons.push({ mesh: g, blow: 0 }) }
+    for (let n = 1; n <= MOST; n++) { const r = fat(n), g = put(make(20 + n, [{ name: `ribbon-${n % 3}`, S: loaf(FACE, [[-0.03, 0], [0.03, 0], [0.026, -0.16], [0, -0.13], [-0.026, -0.16]], -0.004, 0.004, 0.002) }])); g.position.set(pipeAt[n]!, FEET + 0.12 + r * 2.2 + 0.05, -0.6 + r + 0.03); this.ribbons.push({ mesh: g, blow: 0 }); if (n % 5 === 0) yield }
+    yield
     // the rope: a striped piece from stair to stair, so one that goes too high lifts it. At its right end hangs the number it is tied at, and a bell
     const bit = make(7, Array.from({ length: 4 }, (_, q) => ({ name: q % 2 ? 'stripe' : 'rope', S: cord([[q / 4, 0, 0], [(q + 0.5) / 4, 0, 0], [(q + 1) / 4, 0, 0]], 0.03, { sides: 7 }) }))); for (let q = 0; q <= N; q++) this.rope.push(put(q ? again(bit) : bit))
     const sign = (name: string, seed: number): Group => put(make(seed, [{ name, S: cut(-0.2, -0.15, 0.2, 0.15, -0.025, 0.025) }, { name: 'brass-hook', S: rod([[-0.27, 0, -0.02], [-0.18, 0, -0.02]], 0.03, 6) }]))
-    this.ropePlate = sign('plate', 12); this.ropeText = new Plate(w, this.ropePlate, [0, 0, 0.032], 0.24); this.flag = sign('red', 13); this.flagText = new Plate(w, this.flag, [0, 0, 0.032], 0.24, PALE)
+    yield; this.ropePlate = sign('plate', 12); this.ropeText = new Plate(w, this.ropePlate, [0, 0, 0.032], 0.24); this.flag = sign('red', 13); this.flagText = new Plate(w, this.flag, [0, 0, 0.032], 0.24, PALE)
     this.bell = put(make(14, [{ name: 'brass-bell', S: lathe([[0.115, -0.24], [0.1, -0.21], [0.07, -0.12], [0.05, -0.06], [0.02, -0.03], [0, -0.025]], 11, 0, 0, 0) }, { name: 'iron-clapper', S: rod([[0, -0.08, 0], [0, -0.25, 0]], 0.02, 6) }]))
     this.cuff = put(make(8, [{ name: 'red-ring', S: lathe([[0.07, -0.06], [0.09, -0.04], [0.09, 0.04], [0.07, 0.06]], 12, 0, 0, 0, { capTop: true, capBottom: true }) }, { name: 'red-hand', S: loaf(FACE, [[0.07, -0.04], [0.19, -0.05], [0.31, 0], [0.19, 0.05], [0.07, 0.04]], -0.02, 0.025, 0.01) }]))
+    yield
     // the wheel with its crank, and the bellows: folds of leather between two boards, stones on top that press the wind out evenly
     const spoke = (a: number, r: number): V3 => [Math.sin(a * DEG) * r, Math.cos(a * DEG) * r, 0]
     this.wheel = put(make(9, [{ name: 'iron-rim', S: rod(Array.from({ length: 33 }, (_, q): V3 => spoke((q * 360) / 32, RIM)), 0.05, 8, { end: OPEN }) }, ...Array.from({ length: 6 }, (_, q) => ({ name: 'coral-spoke', S: bar(spoke(q * 60, 0.08), spoke(q * 60, RIM - 0.03), 0.085, 0.05) })), { name: 'brass-hub', S: bolt([0, 0, 0.06], [0, 0, 1], 0.1) }, { name: 'iron-arm', S: bar([0, -0.05, 0.05], [0, CRANK + 0.04, 0.05], 0.07, 0.04) }, { name: 'oak-grip', S: rod([[0, CRANK, 0.05], [0, CRANK, 0.4]], 0.03, 8) }]))
     this.wheel.position.set(...WHEEL); this.crank = put(make(10, [{ name: 'iron-rod', S: rod([[0, 0, 0], [0, 1, 0]], 0.03, 6) }]))
-    this.bag = put(make(11, [{ name: 'leather', S: lathe(Array.from({ length: 9 }, (_, q): [number, number] => [q % 2 ? 0.7 : 0.84, q / 8]), 4, 45, 0, 0) }])); this.bag.position.set(...BAG); this.bag.scale.set(1.1, 0.4, 0.66)
+    yield; this.bag = put(make(11, [{ name: 'leather', S: lathe(Array.from({ length: 9 }, (_, q): [number, number] => [q % 2 ? 0.7 : 0.84, q / 8]), 4, 45, 0, 0) }])); this.bag.position.set(...BAG); this.bag.scale.set(1.1, 0.4, 0.66)
     this.lid = put(make(12, [{ name: 'oak-lid', S: bar([-0.74, 0.04, 0], [0.74, 0.04, 0], 0.92, 0.08, [0, 1, 0]) }, { name: 'stone-a', S: lathe([[0.25, 0.08], [0.28, 0.13], [0.26, 0.3], [0.19, 0.34]], 8, 12, -0.32, 0.05, { capTop: true }) }, { name: 'stone-b', S: lathe([[0.22, 0.08], [0.25, 0.12], [0.23, 0.25], [0.16, 0.29]], 7, 40, 0.28, 0, { capTop: true }) }])); this.lid.position.set(BAG[0], 0, BAG[2])
+    yield
     // how many you climbed: a plate under the lantern
     const under = put(make(15, [{ name: 'brass-frame', S: disc(0.32, -0.04, 0.02) }, { name: 'plate', S: disc(0.26, 0, 0.035) }])); this.glow = piece(w, LIT, 16, m => m.pieces([{ name: 'glass', S: disc(0.26, 0.002, 0.038) }], RULES)); this.glow.visible = false; under.add(this.glow); under.position.set(MAST[0], MAST[1] - 0.82, MAST[2] + 0.12); this.count = new Plate(w, under, [0, 0, 0.044], 0.4)
+    yield
     // the aunt behind the balcony. Her door is shut until the tune is loud enough for her
-    this.aunt = w.person({ build: 'round', head: 'bun', extra: 'shawl' }, 23); this.aunt.zone = i
+    this.aunt = w.person({ build: 'round', head: 'bun', extra: 'shawl' }, 23); this.aunt.zone = i; yield
     const half = HALF - 0.012, edge = Array.from({ length: 8 }, (_, q): [number, number] => { const x = half * (1 - q / 7); return [x, SPRING + Math.sqrt(Math.max(0, half * half - (half - x) ** 2))] })
     this.leaves = [1, -1].map((s, q) => { const g = put(make(30 + q, [{ name: 'leaf', S: loaf(FACE, s > 0 ? [[0, FLOOR + 0.02], [half, FLOOR + 0.02], ...edge] : [[-half, FLOOR + 0.02], [0, FLOOR + 0.02], ...edge.map(([x, y]): [number, number] => [-x, y]).reverse()], -0.02, 0.025, 0.01) }, ...[0.3, 1.2].map(y => ({ name: 'timber-batten', S: cut(Math.min(0.03, s * (half - 0.03)), FLOOR + y, Math.max(-0.03, s * (half - 0.03)), FLOOR + y + 0.1, 0.02, 0.045) })), { name: 'brass-pull', S: bolt([s * (half - 0.07), FLOOR + 0.86, 0.025], [0, 0, 1], 0.035) }])); g.position.set(DOOR - s * HALF, 0, HOME.z + 0.07); return g })
     this.room = piece(w, LIT, 31, m => m.pieces([{ name: 'glass', S: cut(DOOR - HALF - 0.04, FLOOR, DOOR + HALF + 0.04, SPRING + HALF + 0.04, HOME.deep + 0.12, HOME.deep + 0.14) }], RULES)); this.place.add(this.room)
-    this.night({ tune: [3, 5, 0, 6, 7, 2], up: 1, top: 9 }, true)
+    this.night({ tune: [3, 5, 0, 6, 7, 2], up: 1, top: 9 }, true); return this
   }
   lens(f: Frame): Lens {
     const turn = -9 * DEG, m = Math.min(f.h * 0.108, (f.x1 - f.x0) / 6.3), far = new Lens([0, 0, 0], turn, f.w, f.h), d = far.f / m, side = ((f.x0 + f.x1) / 2 - f.w / 2) / m + 0.25, up = (f.floor - f.h / 2) / m
@@ -333,5 +342,5 @@ class Organ implements Thing {
 export default {
   who: { build: 'tall', head: 'hat', extra: 'moustache' },
   draw,
-  make: (w, l, i) => new Organ(w, l, i),
+  make: (w, l, i) => new Organ(w, l, i).rise(),
 } satisfies SiteDef

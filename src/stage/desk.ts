@@ -55,7 +55,7 @@ export abstract class Desk {
 
   /** The keys everybody has with the hands off the code. */
   protected steps(): Prompt[] {
-    return this.moments.length ? [{ key: '←', label: 'One step back', run: () => this.step(-1) }, { key: '→', label: 'One step on', run: () => this.step(1) }] : []
+    return this.moments.length ? [{ key: '←', label: '', run: () => this.step(-1) }, { key: '→', label: 'One step', run: () => this.step(1) }] : []
   }
 
   protected handsOff(): void {
@@ -103,6 +103,7 @@ export abstract class Desk {
       if (said.span) marks.push({ line: said.line, c0: said.span[0] - 1, c1: said.span[1] - 1, class: 'c-wrong' })
       stage.editor.mark(marks)
       stage.moth({ line: said.line, species: said.species })
+      stage.editor.goTo(said.line, said.span)
       await perf.walk(said.line, 260)
     }
     host.sound('moth')
