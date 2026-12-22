@@ -9,7 +9,10 @@ import { places } from '../content/town/all'
 import { readingTime } from '../stage/say'
 import type { Folk } from '../world/people'
 import { yawAt } from '../world/strip'
+import type { Climb } from '../world/lot'
+import { spots } from '../world/shot'
 import type { Pose, World } from '../world/world'
+import { Climber, way } from './ahead'
 import { AGAIN, CALLS } from './calls'
 import { across } from './cold-open'
 import type { Game } from './game'
@@ -26,7 +29,19 @@ export class Doorstep {
   /** somebody says thank you right now */
   private two = false
 
-  constructor(private g: Game) { g.each(() => this.step()) }
+  constructor(private g: Game) { g.each(() => this.step()); g.world.climbs = (i, climb) => this.goes(i, climb) }
+  /** The other player has lit something here: whoever lives there walks and climbs to the next floor for us too. */
+  private goes(i: number, climb: Climb): boolean {
+    const { g } = this, w = g.world, o = w.places[i]!.owner!, l = w.lot(i), [x, y] = spots(climb, w.island.lots[i]!.flip).owner, end = { x: l.s + x, y: l.y + y }
+    const hops = way(w.ground.ledges(l.s, 9), { x: o.along, y: o.at.y }, end, w.rides(i)); if (!hops) return false
+    const c = new Climber(w, o, l, hops, end, 0.5); w.led.add(o)
+    const off = g.each(dt => {
+      const mine = g.guide.at !== i && w.folk.includes(o), opens = w.shot.k === 'stage' && w.shot.lot === i
+      if (mine && !opens && !c.update(dt)) return
+      off(); if (mine) { o.pace = 0; w.led.delete(o) }
+    })
+    return true
+  }
   private house(i: number): boolean { const l = this.g.world.island.lots[i]; return l?.kind === 'house' && places.has(l.id) }
   private dark(i: number): boolean { return this.house(i) && this.g.book.mine(this.g.world.island.lots[i]!.id) < 5 }
 
@@ -49,8 +64,8 @@ export class Doorstep {
     const first = this.g.world.island.lots[i]!.id === '65-strings', over = first ? ' Over.' : ''
     this.g.guide.lead(i, level, level === 1 && first ? { say: 'What is lit will hold you. Up here. Over.', again: 'Jump on the letters. Then up here. Over.' } : level === 3 ? { say: `One more. Up there, on the roof.${over}`, again: `The roof. One more.${over}` } : { say: '', again: `Up here.${over}` })
   }
-  /** Somebody comes back to a game they know. */
-  async back(): Promise<void> { await this.g.wait(1.4); await this.g.until(() => !this.g.scene && !this.g.busy); this.call() }
+  /** Somebody comes back to a game they know, or out of a program they haven't finished. Whoever has opened a door by then needs no call. */
+  async back(): Promise<void> { await this.g.wait(1.4); if (!this.g.scene && !this.g.busy && this.g.guide.at < 0) this.call() }
 
   /** Whoever you come near looks up and says hello, once. */
   private step(): void {
@@ -90,9 +105,10 @@ export class Doorstep {
       if (!w.folk.includes(o)) return
       const talks = g.guide.talk.on === o, n = g.guide.at, there = n >= 0 && n !== i ? Math.sign(w.lot(n).s - l.s) : 0, d = w.body.x - o.along, near = Math.abs(d) < 6
       t += dt; if (there) shows += dt
-      const over = there && shows < 9
-      o.pose = talks ? 'talk' : t < 3.4 ? 'cheer' : over ? 'point' : 'idle'; o.look = over || !near ? null : w.kid.light
-      const yaw = yawAt(o.along) + (over ? there * 0.7 : near ? Math.max(-0.7, Math.min(0.7, d * 0.8)) : 0); o.yaw += Math.atan2(Math.sin(yaw - o.yaw), Math.cos(yaw - o.yaw)) * Math.min(1, dt * 6)
+      // (nobody points across somebody else's face)
+      const over = there && shows < 9, free = there !== Math.sign(d) || Math.abs(d) > 1.5
+      o.pose = talks ? 'talk' : t < 3.4 ? 'cheer' : over && free ? 'point' : 'idle'; o.look = over ? w.places[n]!.owner!.at : near ? w.kid.light : null
+      const yaw = yawAt(o.along) + (over ? there * 0.6 : near ? Math.max(-0.7, Math.min(0.7, d * 0.8)) : 0); o.yaw += Math.atan2(Math.sin(yaw - o.yaw), Math.cos(yaw - o.yaw)) * Math.min(1, dt * 6)
     })
     return () => { off(); w.led.delete(o); o.pose = 'idle' }
   }

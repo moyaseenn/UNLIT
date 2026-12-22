@@ -293,7 +293,7 @@ export class Game {
     this.book.see('door'); this.note()
     this.writing = { i, climb }
     const how = await enter(this, i, climb).finally(() => (this.writing = null))
-    if (how === 'left') { this.hang(i); this.world.settle() } else if (climb === 3) await this.doorstep.thanks(i); else this.doorstep.up(i, climb + 1)
+    if (how === 'left') { this.hang(i); this.world.settle(); void this.doorstep.back() } else if (climb === 3) await this.doorstep.thanks(i); else this.doorstep.up(i, climb + 1)
     this.note()
   }
   private key(code: string): void {

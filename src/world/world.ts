@@ -397,6 +397,8 @@ export class World {
   private walk = { s: 0, lead: 0, lift: 0, liftV: 0, anchor: 0, side: 0, down: 0, back: 0, near: 0 }
   /** Somebody else who belongs in the picture while we walk: metres along the street and metres above the sea. The camera leans over, and steps back if it has to, until both are in it. */
   also: { s: number; y: number } | null = null
+  /** Somebody is wanted on another floor of their house. true: they are on their way (game/doorstep.ts) */
+  climbs: ((i: number, climb: Climb) => boolean) | null = null
   /** 0 to 1: the camera in the street comes closer, because two of them have something to do with each other */
   closer = 0
   /** owners who are doing something else right now. Whoever leads them moves them as well (game/guide.ts) */
@@ -422,7 +424,7 @@ export class World {
     w.side += ((o ? Math.max(-7.5, Math.min(7.5, far / 2)) - w.lead : 0) - w.side) * soft
     w.down += (apart * ((lo + hi) / 2 - this.rig.aim - w.lift) - w.down) * soft
     w.back += (apart * Math.max(0, (hi - lo) / 0.62 - this.rig.dist) - w.back) * soft
-    w.near += (this.closer - w.near) * Math.min(1, dt * 1.9)
+    w.near += ((o ? 0 : this.closer) - w.near) * Math.min(1, dt * 1.9)
     w.s = b.x + w.lead * (1 - 0.5 * w.near) + w.side
     const p = this.goal
     if (this.shot.k === 'walk') this.street(w.s, w.lift + w.down, p, w.back, 1 - 0.34 * w.near)
@@ -605,8 +607,10 @@ export class World {
     const left = (b.x0 + b.x1) / 2 < x, dx = this.body.x - l.s - x, beside = Math.abs(dx) < 3 && Math.abs(this.body.y - l.y - y) < 1.5
     // whoever waits in the street looks where you are, also down from a floor, and stops waving once you're beside them
     const turn = shown ? (left ? -0.95 : 0.95) : here ? (o.pose === 'talk' ? 0.62 : 0.4) : near ? Math.max(-0.6, Math.min(0.6, dx * 0.22)) : 0.3 * flip, yaw = yawAt(l.s) + turn
-    // a few steps to where they are wanted next they walk, nobody is ever just there
-    const at = o.along - l.s, rest = x - at, walks = Math.abs(o.at.y - l.y - y) < 0.3 && Math.abs(rest) < 4 && Math.abs(rest) > 0.03, go = walks ? Math.sign(rest) * Math.min(Math.abs(rest) / Math.max(dt, 1e-3), 1.9) : 0
+    // a few steps to where they are wanted next they walk, and to another floor they climb: nobody is ever just there while we can see them
+    const at = o.along - l.s, rest = x - at, floor = Math.abs(o.at.y - l.y - y) < 0.3
+    if (!here && !floor && o.along > -900 && Math.abs(l.s - this.body.x) < 24 && this.climbs?.(p.i, climb)) return
+    const walks = floor && Math.abs(rest) < 4 && Math.abs(rest) > 0.03, go = walks ? Math.sign(rest) * Math.min(Math.abs(rest) / Math.max(dt, 1e-3), 1.9) : 0
     o.pace = go; this.stand(o, l, walks ? at + go * dt : x, y, walks ? o.out + (z - o.out) * Math.min(1, dt * 5) : z)
     const side = Math.abs(go) > 0.5 ? yawAt(l.s) + Math.sign(go) * 1.1 : yaw; o.yaw += Math.atan2(Math.sin(side - o.yaw), Math.cos(side - o.yaw)) * Math.min(1, dt * 7)
     if (o.pose !== 'talk') o.pose = level === 5 ? (near ? 'wave' : 'work') : near ? (this.shot.k === 'stage' ? 'point' : beside ? 'idle' : 'beckon') : 'cold'
