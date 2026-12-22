@@ -85,7 +85,7 @@ export class Game {
     addEventListener('resize', size); size()
     this.input.me = () => { const b = this.world.kid.group.position; return this.world.project([b.x, b.y + 0.9, b.z]) }
     this.input.onTouch = () => sound.unlock()
-    this.input.onKey = code => this.key(code)
+    this.input.onKey = code => this.key(code); this.hints.press = code => { sound.unlock(); this.key(code) }
     // The graphics card can throw everything away, for instance after a long sleep. The save has it all, so the game just opens again.
     view.addEventListener('webglcontextlost', e => { e.preventDefault(); this.note() })
     view.addEventListener('webglcontextrestored', () => {

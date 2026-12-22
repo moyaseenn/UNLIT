@@ -66,7 +66,11 @@ for (const [id, m] of all) {
       } else {
         const was = eye.hit.code.split('\n')[eye.hit.line - 1].trim()
         await p.keyboard.type(was); await p.keyboard.press('Enter'); await p.waitForFunction(() => document.querySelector('.w-told.no'), null, { timeout: 20000, polling: 20 }); await shot(`${id}-${e + 1}-wrong`)
-        await until(['Run it']); await p.keyboard.press('Meta+A'); await p.keyboard.press('Backspace'); await p.keyboard.type(eye.hit.right.trim()); await p.keyboard.press('Enter')
+        await until(['Run it']); 
+        // like a person: what's selected gets written over, and only when the spaces have to change, they do
+        const lead = s => /^ */.exec(s)[0].length, [has, needs] = [lead(eye.hit.code.split('\n')[eye.hit.line - 1]), lead(eye.hit.right)]
+        await p.keyboard.press('Backspace'); for (let k = has; k > needs; k -= 4) await p.keyboard.press('Backspace'); for (let k = has; k < needs; k += 4) await p.keyboard.press('Tab')
+        await p.keyboard.type(eye.hit.right.trim()); await p.keyboard.press('Enter')
       }
       await until(['Go on']); await shot(`${id}-${e + 1}-shut`)
       const yes = await p.evaluate(() => !!document.querySelector('.w-told.yes')); if (!yes) throw new Error(`eye ${e + 1} didn't shut: ${await told()}`)
