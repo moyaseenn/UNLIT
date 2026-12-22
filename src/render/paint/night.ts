@@ -43,7 +43,7 @@ vec3 night(vec3 d, float az, float el) {
   vec3 cl = mix(mix(c1, c2, .5) * .40, mix(c0, c1, .55) * .66, smoothstep(.08, .38, u)); cl = mix(cl, mix(c0, vec3(.94, .88, .77), .18 + .62 * near), smoothstep(.32, .90, u) * (.42 + .58 * near));
   // the side of a head that looks at the moon catches it: the silver edge
   vec2 to = normalize(vec2(uMoonAt.x - az, uMoonAt.y - el) + .001); float open = belt(0., b + vec2(to.x / 120., -to.y / 30.) * .42); cl = mix(cl, vec3(.96, .91, .80), clamp(cov - open, 0., 1.) * (.12 + .80 * near));
-  c = mix(c, cl, cov * (1. - .15 * a));
+  c = mix(c, mix(cl, mc * .84, a * .75 * smoothstep(.95, .70, cov)), cov); // thin cloud over the moon is a veil that shines, a thick one hides it
   return mix(c, c0 * .44, .55 * smoothstep(1.3, 0., el));
 }
 `
