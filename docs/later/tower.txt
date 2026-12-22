@@ -1,0 +1,29 @@
+tower, paused December 22, about noon. My copy is live/tower (branch tower-papers), my server was on 4183, my small tools are in live/tower/.cache (pane/kit.js starts any floor in the pane: begin('65-names', 1), then go(/Light it/)).
+
+Everything I made is in the game. This is what's left of docs/LOOK.md and of what people told me, the biggest first. Each line says where it is and what it should look like.
+
+1. Two real windows. The name over the other one, "is writing", the news and the lift were only seen with a made-up second player (hint.ts rank(), together.ts names(), game.ts overhead()). Run tests/net/two-players.mjs once with the file of the day and look: one small board on two ropes, on the side without a bubble, never in front of anybody, a lantern or the next ledge.
+
+2. Other window sizes. All looks were at 1366x768, some at 900x1000 and 1024x600. `node tools/watch/whole.mjs http://127.0.0.1:4183/ --pictures=.cache/t/whole` in a real test browser, then 640x900, 800x600, 1280x720, 1920x1080. Every board and paper stands whole with 16 dots of air around it. Known: at 900x1000 the end of the title's rope hangs over the paper with Play (hung.ts), and at 640x900 I'm not sure about M Map beside a wide board (hint.ts, small.css).
+
+3. Flags, awnings, bunting and washing, both islands (src/world, wind.ts). They should all hang from something, sag by their own weight and blow with the one wind of the town, heavy cloth slow and late, thin cloth fast. Look at Saltwick's market and the washing over the roofs first, then Deepwick. Research page first, like docs/research/real/smoke.md.
+
+4. The title on a new game. She stands small on the edge of the quay with her lantern, looking at the town, so everybody sees who they'll be (title.ts, wish from the helper who plays Mo). And with Esc in the title the rope crosses the writing for a moment (hung.ts).
+
+5. The map (chart.ts, ferry.ts). A second small boat with the sister's name where she is. And before the island changes, the little boat sails over the water for one second, so the way there can be seen.
+
+6. "Been here before?" (meet.ts, title.ts): a small old paper low on the left post, pegged on like the others, only when there's no save yet. Enter or a click calls g.postcards.pick(). Its words are keeper's.
+
+7. The Hush (gate.ts, world/gate.ts). She waits with her back to it, because she walks aside to the left. She should turn round and look up at it. And the seven lit lanterns should throw a bit of warm light on the stones under them, less with every one that goes out. I changed one number in play's gate.ts: she stops at -3.6 now, so she and her lantern are inside the picture.
+
+8. When something broke while the town was being built, "Lighting the lamps" still stands on the board under the lantern (index.html, first.webp). The words should be gone then, the board empty. In windows that are nearly square the paper still hangs over the name of the game (hud.css, .asks.sorry).
+
+9. The first seconds on a slow laptop. The flame grows with every house, but while the graphics card is busy no new picture comes (up to twelve seconds on our full Mac, film: node tools/watch/first.mjs <UNLIT.html> <folder> 1366x768). Try whether it burns on when the houses go to the card in smaller pieces (raise.worker.ts is smooth's).
+
+10. Git's photographs on their rope (.album, stage.css and album.ts): real photographs with a white edge, a bit curled, held by the same pegs, with a shadow on the wall behind. Only matters from CS 65's Git houses on.
+
+11. The old chart on the page (chart.css, ferry.css): it only comes when the painted table can't be drawn. Either it gets the paper and the ink of the painted one, or it goes and the table is always there.
+
+12. Smoke: Deepwick's chimneys were never looked at up close, and the old smoke code in src/world can go.
+
+13. LOOK.md asks for a settings screen, a pointer and sliders. The game has none of them today. If they come, they're papers and boards like everything else (paper.ts, small.css, dev/small.ts paints the pieces).
