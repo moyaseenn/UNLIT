@@ -10,7 +10,8 @@ import type { IslandId } from '../content/town'
 import { places } from '../content/town/all'
 import { older } from '../play/made'
 import { openKeeper, WORDS, type Keeper } from '../play/save'
-import { press, step as speak } from '../stage/say'
+import type { Rect } from '../stage/plan'
+import { paperAt, press, step as speak } from '../stage/say'
 import { Stage } from '../stage/stage'
 import { loadFronts } from '../world/fronts'
 import { ISLANDS, islands } from '../world/islands'
@@ -28,9 +29,10 @@ import { front, sign } from './front'
 import { Guide } from './guide'
 import { Feel } from './feel'
 import { Hear } from './hear'
-import { Hints, OVER } from './hint'
+import { Hints } from './hint'
 import { Input } from './input'
 import { Kept } from './kept'
+import { faceOf, lamps, names } from './mouth'
 import { Together } from './together'
 
 const params = new URLSearchParams(location.search)
@@ -91,7 +93,7 @@ export class Game {
     // a browser run by a script draws a fifth of the pictures, unless it films: our own checks were eating the laptop
     if (navigator.webdriver && !params.has('film') && !params.has('full')) this.world.every = 5
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
-    this.hints = new Hints(document.body, p => this.world.project(p))
+    this.hints = new Hints(document.body, p => this.world.project(p)); this.hints.taken = () => this.overhead()
     this.dark.className = 'veil'; this.dark.style.opacity = '0'; document.body.append(this.dark)
     this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this); this.doorstep = new Doorstep(this); new Feel(this)
     const sharp = devicePixelRatio > 1.4 ? 3 : 5
@@ -197,7 +199,7 @@ export class Game {
   /** Resting places and such that a beacon at this house brings along. */
   along(i: number): number[] { return this.world.island.lots.flatMap((l, j) => (l.kind !== 'house' && l.kind !== 'gate' && l.kind !== 'site' && !this.world.level(j) && this.stands(j) && j !== i ? [j] : [])) }
   /** Places that were just built get their answers back on the wall. Nobody waits at a door that has no program behind it yet. */
-  private wake(): void {
+  wake(): void {
     const w = this.world
     w.places.forEach((p, i) => {
       if (!p || this.woken.has(i)) return
@@ -265,7 +267,7 @@ export class Game {
     if (this.later.size && this.frames % 12 === 0) { const all = [...this.later]; this.later.clear(); for (const i of all) if (w.places[i]) this.hang(i); w.settle() }
     for (const job of [...this.jobs]) job(dt)
     if (!this.scene && !this.busy) this.doors()
-    this.hints.update()
+    this.hints.update(dt)
   }
   /** Do something every frame until the answer is called. */
   each(job: (dt: number) => void): () => void { this.jobs.add(job); return () => this.jobs.delete(job) }
@@ -302,8 +304,13 @@ export class Game {
     for (const s of this.spots.values()) if (!here && s.near()) this.hints.show(`spot ${s.id}`, () => s.at(), ['Enter'], s.label); else this.hints.hide(`spot ${s.id}`)
     this.closed()
     if (!here) { this.hints.hide('door'); return }
-    const { id } = w.island.lots[here.i]!, me = w.kid.group.position // like every key, right over her head
-    this.hints.show('door', () => [me.x, me.y + OVER, me.z], ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'))
+    const { id } = w.island.lots[here.i]!, me = w.kid.group.position
+    this.hints.show('door', () => [me.x, me.y, me.z], ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'))
+  }
+  /** What a key in the air gives way to: somebody's words, lamps, the names over the doors, and every face but ours (it hangs over that one). */
+  private overhead(): Rect[] {
+    const w = this.world, i = w.island.strip.lotAt(w.body.x).i, paper = paperAt()
+    return [...(paper ? [paper] : []), ...lamps(w, i), ...[i - 1, i, i + 1].flatMap(n => names(w, n)), ...([0, 1, 2, 3] as const).flatMap(n => (n < w.level(i) ? w.answer(i, n).front ?? [] : [])), ...w.folk.filter(f => f.mesh.visible && Math.abs(f.along - w.body.x) < 9).map(f => faceOf(w, f))]
   }
   /** A door without a program behind it says so. */
   private closed(): void {
