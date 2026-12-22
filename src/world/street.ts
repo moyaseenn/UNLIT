@@ -75,7 +75,7 @@ export function flight(k: Kit, l: Lot, n: Lot, d: Dress): void {
       p.ink('stone'); p.id = 4; p.quad([0, 0, -2.0], [w, 0, -2.0], [w, 0, -5.6], [0, 0, -5.6])
     }
   } else {
-    const [a, b] = strip().flight(l, n), N = Math.max(3, Math.round(Math.abs(h) / 0.17)), run = (b - a) / N, up = h / N
+    const { a, b, many: N, run, up } = strip().steps(l, n)
     for (const [q0, q1, y] of [[l.s1, a, l.y], [b, n.s0, n.y]] as const) {
       p.along(q0, 0, () => y); p.ink(d.floor); p.id = 3; p.quad([0, 0, HALF], [q1 - q0, 0, HALF], [q1 - q0, 0, -5.6], [0, 0, -5.6])
     }
