@@ -52,6 +52,14 @@ export function readCode(typed: string): string | null {
   return `${words[0]}-${words[1]}-${digits[0]}`
 }
 
+/** Why readCode() can't make anything of it: no number (or one that no code has), not two words, or a word nobody knows. */
+export function misread(typed: string): { part: 'number' | 'words' | 'word'; said: string } {
+  const text = typed.slice(0, 80).toLowerCase(), digits = text.match(/\d+/g) ?? [], letters = text.match(/[a-z]+/g) ?? []
+  if (digits.length !== 1 || digits[0]!.length !== 2 || !NUMBERS.includes(Number(digits[0]))) return { part: 'number', said: digits.join(' ') }
+  const strange = letters.length === 2 ? letters.find(w => !nearest(w)) : undefined
+  return strange ? { part: 'word', said: strange } : { part: 'words', said: letters.join(' ') }
+}
+
 /** The word itself, or the only word one slip away from it. */
 function nearest(word: string): string | null {
   if (known.has(word)) return word

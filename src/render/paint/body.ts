@@ -41,11 +41,11 @@ void main() {
     reach: how far the lamp of the black can still sink before no light gets here (less than 0: none does). shut: 1 in a closed crease. rest: its place in the resting body. R: how round it is here, in metres. dots: how many of the screen a metre has. less: how much less black it wants. seed: the number of its thing */
 const SKIN = 'struct Skin { vec3 N, key, toUs, rest; vec2 paper; float reach, shut, R, dots, less, seed; int way; };\n'
 /** How the black is drawn if a body doesn't bring its own code. Any measure will do, only the place where it turns 0 counts: more than 0 is black. The angles are people C's (characters-ink.md, step 5).
-    aInk 0: one calm sweep, and in one place the brush lifts off in seven strokes of which no two are alike (round bodies). 1: calm (heads, hats). 2: calm and a little less (wings, small things). 3: a limb, its border swings in one long S. 4: cloth, a longer S and its real folds. 9: never black (hands) */
+    aInk 0: one calm sweep, and in one place the brush lifts off in seven strokes of which no two are alike (round bodies). 1: calm (heads, hats). 2: calm and a little less (wings, small things). 3: a limb, its border swings in one long S. 4: cloth, a longer S and its real folds. 8: it shines by itself (the glass of a lantern). 9: never black (hands). 10: a face: never black, and no hard border of light runs across it */
 export const BLACK = /* glsl */ `
 float stroke(float along, float s, float at, float wide, float far) { float k = 1. - s / far; return k <= 0. ? k * .1 : wide * pow(k, .75) - abs(along - at - .10 * s * s / far); }
 float blackAt(Skin k) {
-  if (k.way == 9) return -1.;
+  if (k.way > 7) return -1.;
   vec3 F = normalize(k.toUs - k.key * dot(k.toUs, k.key)); float rho = acos(clamp(-dot(k.N, k.key), -1., 1.)), phi = atan(dot(k.N, cross(k.key, F)), dot(k.N, F)), y = k.rest.y + k.seed * .13; // rho: how far from the darkest point, phi: round it, 0 is the side that faces us
   float skin = (-k.reach - .22 - k.less) * 1.2; // what the skin itself knows: here no light can get to
   float edge = k.way == 1 ? 1.12 : k.way == 2 ? 1.08 : k.way == 3 ? 1.32 + .34 * sin(y * 17.) : k.way == 4 ? 1.32 + .34 * sin(y * 7.5 - 2.05) + .08 * sin(y * 19.) : 1.24 + .05 * sin(phi * 2. + .7), d = edge - k.less - rho;
@@ -55,7 +55,7 @@ float blackAt(Skin k) {
 `
 const FRAG = (black: string) => /* glsl */ `${HEAD}
 in vec3 vW, vN, vPlain, vRest, vLamp, vKey; in vec4 vOpen; in vec2 vPaper; in float vDeep, vLine, vRound; flat in float vThing, vWay, vShade; flat in vec2 vPaint;
-uniform mat4 viewMatrix; uniform vec3 cameraPosition, uStand, uToUs, uWarm, uInks[2]; uniform vec4 uFrom[2], uTo[2]; uniform float uPick[2]; uniform sampler2D tSheet, tPaints, tStrips; uniform sampler2DArray tPaint;
+uniform mat4 viewMatrix; uniform vec3 cameraPosition, uStand, uToUs, uWarm, uInks[2]; uniform vec4 uFrom[4], uTo[4]; uniform sampler2D tSheet, tPaints, tStrips; uniform sampler2DArray tPaint;
 uniform int uShow; uniform float uLit, uFill, uNumber, uDial, uGround, uTanY, uResY, uGlow, uDusk;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 ${HELP}float shadow(vec3 S) { return vShade; } // a body has asked at its corners already
@@ -70,7 +70,7 @@ void main() {
   float ink, tone = .5; vec3 a;
   #ifdef SHEET // its own sheet: plain paint without light in it, the last channel is black that is painted on. The face has a picture for each way the eye can be, and jumps from one to the next
     vec2 at = vPaper, dx = dFdx(vPaper), dy = dFdy(vPaper);
-    for (int i = 0; i < 2; i++) { vec4 f = uFrom[i]; if (uPick[i] < 0. || vPaper.x < f.x || vPaper.x > f.z || vPaper.y < f.y || vPaper.y > f.w) continue; vec2 k = uTo[i].zw / (f.zw - f.xy); at = uTo[i].xy + vec2((uTo[i].z + 4. / float(textureSize(tSheet, 0).x)) * uPick[i], 0.) + (vPaper - f.xy) * k; dx *= k; dy *= k; } // four dots lie between two drawings
+    for (int i = 0; i < 4; i++) { vec4 f = uFrom[i]; if (vPaper.x < f.x || vPaper.x > f.z || vPaper.y < f.y || vPaper.y > f.w) continue; vec2 k = uTo[i].zw / (f.zw - f.xy); at = uTo[i].xy + (vPaper - f.xy) * k; dx *= k; dy *= k; }
     vec4 p = textureGrad(tSheet, at, dx, dy); vec2 size = vec2(textureSize(tSheet, 0)); float k = max(length(dx * size), length(dy * size)); // k: painted dots in one dot of the screen
     ink = k < 1. ? sat((p.a - .5) / max(k, .25) + .5) : p.a; a = p.rgb;
   #else // the shared strips, the same brush as on every house
@@ -82,10 +82,11 @@ void main() {
 
   // ---- the light in three flat steps, their borders cut by hand: a dark brown shade, a thin burnt band where the light ends, a warm half light, light
   vec3 lamp = normalize(vLamp), key = normalize(vKey), open = normalize(vOpen.xyz + bent * .8); float dots = uResY / (2. * uTanY * vDeep);
-  float wob = (noise(vRest.xy * .55 + vRest.z * .3) - .5) * .06 + (tone - .5) * .22, d1 = dot(open, lamp) - vOpen.w + wob, s1 = cut(d1 - .10), s2 = cut(d1 - .64 + vOpen.w * .5), sky = .5 + .5 * N.y;
+  float wob = (noise(vRest.xy * .55 + vRest.z * .3) - .5) * .06 + (tone - .5) * .22, d1 = dot(open, lamp) - vOpen.w + wob, face = step(9.5, vWay), s1 = max(cut(d1 - .10), face), s2 = mix(cut(d1 - .64 + vOpen.w * .5), smoothstep(.22, .78, d1), face), sky = .5 + .5 * N.y;
   float moon = cut(dot(M, uMoonDir) + wob - .30) * .78 + .10; Light o; o.lit = uLit; o.dir = lamp; o.amt = min(uWarm.x * .5, 1.) * vShade;
-  o.L = uWarm * mix(mix(vec3(.10, .07, .07), vec3(.56, .52, .50), s1), vec3(.98), s2 * s1) * mix(vec3(.40, .34, .34), vec3(1.), max(vShade, uFill)); // a body in the shadow of a roof gets darker as a whole, but we never lose sight of it
+  o.L = uWarm * mix(mix(vec3(.10, .07, .07), mix(vec3(.56, .52, .50), vec3(.60, .53, .50), face), s1), mix(vec3(.98), vec3(.82, .76, .70), face), s2 * s1) * mix(vec3(.40, .34, .34), vec3(1.), max(vShade, uFill)); // a body in the shadow of a roof gets darker as a whole, but we never lose sight of it
   o.held = max(uLit, sat(uWarm.x * 1.6)); o.base = mix(vec3(.026, .036, .172) * (.55 + .45 * sky) + vec3(.082, .124, .400) * moon, uDusk > .5 ? soft(N) * 1.25 * min(1., .10 + 1.1 * o.amt) + vec3(.056, .068, .140) * (.55 + .45 * sky) + vec3(.030, .044, .110) * max(dot(N, V), 0.) : soft(N) * 1.25, o.held);
+  if (abs(vWay - 8.) < .5) { o.L = vec3(2.03, 1.83, 1.4); o.lit = o.amt = o.held = 1.; ink *= .92; } // it shines by itself
   vec3 c = finish(a, o, Place(vW, vec3(uStand.x, vW.y - uGround, uStand.z), N, N, V, vec3(wob, wob, 0.), vec3(0.), 0, 0., .5, 30., .3), ink, 0.); float held = o.held;
 
   // ---- the black: shapes where the skin turns away from the lamp's side. They are ink, no lamp shines on them
@@ -114,10 +115,12 @@ export interface BodyLook {
   soft?: boolean
   /** where each bone sits in the resting body. With it every bone has its own way to the lamp (people, who carry one in their hand). Without it the whole body has one (a gull) */
   joints?: V3[]
+  /** the bones that carry a face, x is where it looks: the lamp comes a little from the front there, as on a film set, so nobody's face is ever half dark */
+  faces?: number[]
   /** how much less black it gets: 0 as drawn, .2 our two, .4 the people of the town */
   dial?: number
-  /** Up to two places of the sheet that were drawn more than once (the face for every way the eye can be, a side with and without its wing): where such a place lies (left, top, right, bottom) and where its first drawing lies, the others beside it with four dots between them (left, top, wide, high). All 0..1 */
-  again?: [Vector4, Vector4][]
+  /** Up to four places of the sheet that were drawn more than once (eyes, brows and mouth for everything a face can feel, a side with and without its wing): where such a place lies (left, top, right, bottom), where its first drawing lies, the others beside it with four dots between them (left, top, wide, high), or a list of all its drawings. All 0..1 */
+  again?: [Vector4, Vector4 | Vector4[]][]
   /** its own way of drawing the black: GLSL with float blackAt(Skin k), and what that code needs besides */
   black?: string; more?: Record<string, IUniform>
   /** the light of the black comes a little more from the front: for round bodies that are seen from close by, they'd get too dark (a gull) */
@@ -134,24 +137,28 @@ export class Body {
   /** the soft dark under it, if it stands on something (footOf). It gets to know the light too */
   foot?: Mesh
   readonly material: RawShaderMaterial
-  private data: Float32Array; private tex: DataTexture; private u: Record<string, IUniform>; private n: number; private joints?: V3[]
-  private last = -9; private held = false; private hand = 1; private frontal: boolean; private lamps: Vector3[]; private keys: Vector3[]
+  private data: Float32Array; private tex: DataTexture; private u: Record<string, IUniform>; private n: number; private joints?: V3[]; private again: [Vector4, Vector4 | Vector4[]][]
+  private last = -9; private faces: number[]; private held = false; private hand = 1; private frontal: boolean; private lamps: Vector3[]; private keys: Vector3[]
   constructor(private ink: Ink, geometry: BufferGeometry, o: BodyLook) {
-    this.n = o.bones; this.joints = o.joints; this.frontal = !!o.frontal; this.data = new Float32Array(o.bones * 20); this.tex = new DataTexture(this.data, o.bones * 5, 1, RGBAFormat, FloatType); this.tex.minFilter = this.tex.magFilter = NearestFilter
+    this.n = o.bones; this.joints = o.joints; this.faces = o.faces ?? []; this.again = o.again ?? []; this.frontal = !!o.frontal; this.data = new Float32Array(o.bones * 20); this.tex = new DataTexture(this.data, o.bones * 5, 1, RGBAFormat, FloatType); this.tex.minFilter = this.tex.magFilter = NearestFilter
     this.lamps = Array.from({ length: o.bones }, () => new Vector3(0, 1, 0)); this.keys = Array.from({ length: o.bones }, () => new Vector3(0.6, 0.6, 0.5).normalize())
     this.u = {
       ...ink.shared, ...o.more, tBody: { value: this.tex }, tSheet: { value: o.sheet ?? null }, uStand: { value: new Vector3(-999, 0, 0) }, uGround: { value: -99 }, uToUs: { value: new Vector3(0, 0, 1) }, uWarm: { value: new Vector3() }, uLit: { value: 0 }, uFill: { value: 0 },
-      uFrom: { value: [0, 1].map(i => o.again?.[i]?.[0] ?? new Vector4(9, 9, 9, 9)) }, uTo: { value: [0, 1].map(i => o.again?.[i]?.[1] ?? new Vector4()) }, uPick: { value: [0, -1] }, uNumber: { value: o.number }, uDial: { value: o.dial ?? 0 }, uGlow: { value: 0 }, uInks: { value: [new Vector3(0.030, 0.038, 0.115), new Vector3(0.052, 0.040, 0.070)] },
+      uFrom: { value: [0, 1, 2, 3].map(() => new Vector4(9, 9, 9, 9)) }, uTo: { value: [0, 1, 2, 3].map(() => new Vector4()) }, uNumber: { value: o.number }, uDial: { value: o.dial ?? 0 }, uGlow: { value: 0 }, uInks: { value: [new Vector3(0.030, 0.038, 0.115), new Vector3(0.052, 0.040, 0.070)] },
     }
     this.material = ink.follow(new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG(o.black ?? BLACK), side: DoubleSide, defines: { ...(o.sheet ? { SHEET: 1 } : {}), ...(o.soft ? { SOFT: 1 } : {}) }, uniforms: this.u }))
-    this.mesh = new Mesh(geometry, this.material); this.mesh.frustumCulled = false
+    this.mesh = new Mesh(geometry, this.material); this.mesh.frustumCulled = false; this.pick(0, 0)
   }
   /** One matrix for each bone, from the resting body into the world: three's own, or twelve numbers in three rows. */
   pose(m: readonly (Matrix4 | ArrayLike<number>)[]): void {
     const d = this.data; m.forEach((b, i) => { const o = i * 20, e = (b as Matrix4).elements; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) d[o + r * 4 + c] = e ? e[c * 4 + r]! : (b as ArrayLike<number>)[r * 4 + c]! })
   }
   /** which drawing of a place it shows (look.again), -1 = the one on the body itself */
-  pick(place: 0 | 1, drawing: number): void { (this.u.uPick!.value as number[])[place] = drawing }
+  pick(place: 0 | 1 | 2 | 3, drawing: number): void {
+    const a = this.again[place], from = (this.u.uFrom!.value as Vector4[])[place]!, to = (this.u.uTo!.value as Vector4[])[place]!; if (!a || drawing < 0) { from.setScalar(9); return }
+    from.copy(a[0]); if (Array.isArray(a[1])) { to.copy(a[1][drawing] ?? a[1][0]!); return }
+    to.copy(a[1]); to.x += (to.z + 4 / ((this.u.tSheet!.value as { image?: { width: number } } | null)?.image?.width || 1)) * drawing
+  }
   set dial(n: number) { this.u.uDial!.value = n }
   /** Works out its light and sends everything off. Once per picture, after the pose. */
   light(w: Stand): void {
@@ -182,6 +189,7 @@ export class Body {
       // the black has a light of its own: on the lamp's side, but always from the side and from above, never straight from the front or from behind. So there is always some black and nobody is all black. Without a lamp it is the moon
       const x = D.dot(R) * this.hand, z = D.dot(U); K.set(0, this.frontal ? clamp(D.y, 0.42, 0.75) : D.y * 0.4 + 0.35, 0).addScaledVector(R, this.hand * Math.max(x, this.frontal ? 0.55 : 0.45)).addScaledVector(U, this.frontal ? clamp(z, 0.25, 0.55) : clamp(z, 0, 0.12)).multiplyScalar(on).addScaledVector(moon, 0.2 + 0.8 * (1 - on)).normalize()
       if (some) D.set(0, Math.max(D.y, 0.5), 0).addScaledVector(R, this.hand * Math.max(x, 0.5)).addScaledVector(U, clamp(z, -0.2, 0.55)).normalize() // a lamp straight in front would make a round body flat
+      if (this.faces.includes(i)) D.addScaledVector(P.set(d[o]!, d[o + 4]!, d[o + 8]!).normalize(), 1.05).normalize()
       // both hang on the lamp like on a slack rope, in the bone's own frame: so they stick to the skin while an arm swings, and a trembling hand moves nothing
       for (const [now, held, row] of [[D, this.lamps[i]!, 12], [K, this.keys[i]!, 16]] as const) {
         if (j) Q.set(d[o]! * now.x + d[o + 4]! * now.y + d[o + 8]! * now.z, d[o + 1]! * now.x + d[o + 5]! * now.y + d[o + 9]! * now.z, d[o + 2]! * now.x + d[o + 6]! * now.y + d[o + 10]! * now.z).normalize(); else Q.copy(now)

@@ -1,67 +1,79 @@
-/** The paper two players meet on: what you're called, the words one of you reads out loud, and the place where the other one types them. */
-import { makeCode, readCode, type Trouble } from '../net/room'
+/** The paper two players meet on: what you're called, the words you read out loud, and the place where you type the other one's. */
+import { makeCode, misread, readCode, type Trouble } from '../net/room'
 import { sound } from '../audio'
 import { sheet } from '../stage/paper'
 import type { Game } from './game'
 import { Together } from './together'
 
+/** What stands in the way, and what a person can do about it. */
 const TROUBLE: Record<Trouble, string> = {
-  offline: 'I can’t get out to the internet right now. I keep trying.',
-  blocked: 'I can see the other laptop, but something between you lets nothing through. Try it with both on the same Wi-Fi.',
-  full: 'That room is full.',
-  version: 'The other laptop has an older UNLIT. You both need the same file.',
+  offline: 'I can’t get out to the internet from here. Is the Wi-Fi on? School and hotel Wi-Fi often block this, a phone’s hotspot works. You can go in alone already, I keep trying.',
+  blocked: 'I found the other laptop, but this Wi-Fi keeps you two apart. Put both laptops on the same phone hotspot. I keep trying.',
+  full: 'That room is full. Let the other one type your words instead.',
+  version: 'The other laptop has an older UNLIT. Copy the same file to both laptops.',
 }
+/** The words don't open a room: say which part to ask for again. */
+function askAgain(typed: string, like: string): string {
+  const { part, said } = misread(typed)
+  if (part === 'word') return `I don’t know the word “${said}”. Ask how it’s spelled.`
+  if (part === 'number') return said ? `No paper has the number ${said} on it. Ask for the number again, one digit at a time.` : `The number is missing. It’s two words and a number, like ${like}.`
+  return `I need two words and a number, like ${like}.`
+}
+/** Nobody waits longer than this without being told what to look at. */
+const SLOW = 9000
 
 /** True: into the town, with the other one or before them. False: back to the first picture. */
 export function meet(g: Game): Promise<boolean> {
-  const t = g.together, box = document.createElement('div')
-  let mine = Together.room || makeCode(), into = false
+  const t = g.together, box = document.createElement('div'), mine = Together.room || makeCode(), plain = (words: string): string => words.replaceAll('-', ' ')
   box.className = 'meet'
   box.innerHTML = `<div class="paper"><svg></svg><div class="in">
     <label><span>What do they call you?</span><input class="who" maxlength="16" spellcheck="false" autocomplete="off" autocapitalize="words"></label>
-    <div class="two"><div><span>Read this out loud</span><b class="words"></b></div><label><span>or type what the other one reads</span><input class="typed" maxlength="40" spellcheck="false" autocomplete="off" autocapitalize="none" placeholder="word word 00"></label></div>
+    <div class="two"><div><span>Read this out loud</span><b class="words"></b></div><label><span>or type what the other one reads</span><input class="typed" maxlength="60" spellcheck="false" autocomplete="off" autocapitalize="none" placeholder="word word 00"></label></div>
     <p class="how" role="status"></p></div></div>
     <div class="does"><button type="button" class="go"><span class="cap">Enter</span> <span class="what"></span></button><button type="button" class="back"><span class="cap">Esc</span> Back</button></div>`
   const el = <T extends HTMLElement>(q: string): T => box.querySelector<T>(q)!
   const who = el<HTMLInputElement>('.who'), typed = el<HTMLInputElement>('.typed'), how = el('.how'), what = el('.what')
-  who.value = Together.name
+  who.value = Together.name; el('.words').textContent = plain(mine)
   document.body.append(box)
 
   const name = (): string => who.value.trim() || 'friend'
-  const show = (): void => { el('.words').textContent = mine.replaceAll('-', ' ') }
-  let note = ''
+  /** the words we call, once somebody typed them, and since when */
+  let calling = '', since = performance.now(), note = '', soon: ReturnType<typeof setTimeout> | undefined
   const tell = (): void => {
-    const l = t.link, met = l?.state() === 'together'
-    how.textContent = note || (met ? `${t.friendName} is here.` : l?.trouble() ? TROUBLE[l.trouble()!] : into ? 'Calling the other laptop.' : 'I’m listening. As soon as the other one has typed your words, you’re both in.')
-    box.classList.toggle('met', met && !note)
-    what.textContent = typed.value.trim() ? 'Call them' : 'Go in, they can come later'
-  }
-  let off = (): void => undefined
-  const open = (words: string): void => {
-    if (t.link?.code !== words) t.join(words, name())
-    off(); off = t.link!.onState(() => { tell(); if (t.link?.state() === 'together' && !note) soon() })
+    const met = t.state === 'together', trouble = t.trouble, long = performance.now() - since > SLOW
+    const says = met ? (t.friendName ? `${t.friendName} is here.` : 'I hear somebody.')
+      : note ? note
+      : trouble ? TROUBLE[trouble]
+      : t.state === 'joining' ? (long ? 'The way out to the internet is slow here. I keep trying.' : 'One moment.')
+      : calling ? (long ? `Nobody answers yet. Does the other laptop show “${plain(calling)}” right now? I keep calling.` : `Calling “${plain(calling)}”.`)
+      : 'I’m listening. As soon as the other one has typed your words, you’re both in.'
+    if (how.textContent !== says) how.textContent = says
+    box.classList.toggle('met', met)
+    what.textContent = typed.value.trim() ? 'Call them' : document.activeElement === who ? 'Next' : 'Go in, they can come later'
+    // they're both here: a moment to read it, and in
+    if (met && t.friendName && soon === undefined) { sound.stage('right'); soon = setTimeout(() => leave(true), 1500) }
   }
   const draw = (): void => { const p = el('.paper'); p.firstElementChild!.innerHTML = sheet(p.offsetWidth, p.offsetHeight, 41, 'b', Math.max(2, innerHeight * 0.0045)) }
-  show(); open(mine); tell(); draw()
+  t.join(mine, name()); draw()
+  const watch = setInterval(tell, 200)
   addEventListener('resize', draw); void document.fonts.ready.then(draw)
   box.animate([{ opacity: 0, transform: 'translateY(6vh)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3,1.3,.5,1)' })
-  ;(who.value ? typed : who).focus()
+  ;(who.value ? typed : who).focus(); tell()
 
   let done: (into: boolean) => void = () => undefined, going = false
-  const shut = (yes: boolean): void => {
-    off(); removeEventListener('resize', draw); removeEventListener('keydown', key, true); box.style.pointerEvents = 'none'
+  const leave = (into: boolean): void => {
+    if (going) return; going = true
+    clearInterval(watch); clearTimeout(soon); removeEventListener('resize', draw); removeEventListener('keydown', key, true); box.style.pointerEvents = 'none'
+    if (into) t.call(name()); else t.leave()
     box.animate([{ transform: 'none', opacity: 1 }, { opacity: 0, transform: 'translateY(-10vh)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished.then(() => box.remove(), () => box.remove())
-    done(yes)
+    done(into)
   }
-  const leave = (yes: boolean): void => { if (going) return; going = true; if (yes) t.call(name()); else t.leave(); shut(yes) }
-  /** They're both here: a moment to read it, and in. */
-  const soon = (): void => { sound.stage('right'); setTimeout(() => { if (t.link?.state() === 'together' && box.isConnected) leave(true) }, 1500) }
   const enter = (): void => {
-    if (document.activeElement === who && !typed.value.trim()) { t.call(name()); typed.focus(); return }
-    if (!typed.value.trim()) { leave(true); return }
+    if (!typed.value.trim()) { if (document.activeElement === who) { t.call(name()); typed.focus() } else leave(true); return }
     const words = readCode(typed.value)
-    if (!words) { note = `Two words and a number, like ${mine.replaceAll('-', ' ')}.`; tell(); return }
-    note = ''; into = words !== mine; mine = words; show(); typed.value = ''; open(words); tell()
+    if (!words) { note = askAgain(typed.value, plain(mine)); tell(); return }
+    if (words === mine) { note = 'Those are your own words. Type the ones the other laptop shows, or let the other one type yours.'; tell(); return }
+    note = ''; calling = words; since = performance.now(); typed.value = ''; t.join(words, name(), true); tell()
   }
   const key = (e: KeyboardEvent): void => {
     e.stopPropagation(); sound.unlock()
