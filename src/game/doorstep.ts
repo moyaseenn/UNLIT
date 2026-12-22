@@ -143,5 +143,5 @@ function whole(w: World, i: number, to: number): Pose {
 }
 /** The two of them on the roof from the side, and right beside them the water with the light that answers. */
 function answered(w: World, i: number): Pose {
-  const l = w.lot(i), f = w.island.lots[i]!.flip, at = (x: number, y: number, z: number): Vector3 => new Vector3(...w.out(l, x * f, y, z)); return { eye: at(7.6, 13.5, 14.5), look: at(2.4, 12.9, 0), fov: 35 }
+  const l = w.lot(i), f = w.island.lots[i]!.flip, at = (x: number, y: number, z: number): Vector3 => new Vector3(...w.out(l, x * f, y, z)); return { eye: at(8.2, 13.5, 14.5), look: at(3, 12.9, 0), fov: 35 }
 }

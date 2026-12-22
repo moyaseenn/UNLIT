@@ -89,7 +89,7 @@ void main() {
   o1 = vec4(0.);
   if (vP.z < .5) { o0 = vec4(mix(vec3(.060, .066, .180), vec3(.110, .112, .270), clamp(vP.y * 2.2, 0., 1.)), 1.); return; } // the night between us and it, a little more of it low over the water
   float r = length(vP.xy), q = max(1. - r, 0.); bool talks = vP.z > 1.5;
-  float core = 1. - smoothstep(talks ? .10 : .13, talks ? .17 : .26, r), glow = q * q * q * (talks ? .75 : .30);
+  float core = 1. - smoothstep(.13, talks ? .20 : .26, r), glow = q * q * q * (talks ? .85 : .30);
   vec3 c = talks ? mix(vec3(1., .80, .50), vec3(1., .97, .88), core) : mix(vec3(1., .62, .28), vec3(1., .80, .50), core); float A = clamp(max(core, glow), 0., 1.) * (talks ? uOn : .85); if (A < .004) discard;
   o0 = vec4(c * A, A);
 }`,
