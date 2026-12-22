@@ -87,7 +87,7 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
   // Sums
   sign: ['crossed-sign', k => {
     const { now, watch, was } = k.slip
-    if (was === 'name') return { say: [k.gave && `${k.L} uses ${k.code}, and tonight that is ${k.gave}. The number is right, and the sign in front of it is not.`, `The sign in front of ${k.code} on ${k.l} is the wrong one tonight.`], more: 'A number below zero brings its own minus with it.' }
+    if (was === 'name') return { say: [k.gave && `${k.L} uses ${k.code}, and tonight that is ${k.gave}. The number is right, and the mark in front of it is not.`, `The mark in front of ${k.code} on ${k.l} is the wrong one tonight.`], more: 'A number below zero brings its own minus with it.' }
     if (now === 'abs') return { say: [`${k.L} works out ${sum(k)} and gets ${k.gave}, below zero.`, `${k.L} works out ${k.code}, and tonight that is below zero.`], more: 'A difference falls below zero when the bigger number stands second.' }
     if (watch.k === 'un') return { say: `${k.L} puts a minus in front of ${k.parts[0] ?? 'the value'}.`, more: 'A minus in front turns the number round to the other side of zero.' }
     return { say: [`${k.L} works out ${sum(k)} and gets ${result(k)}.`, `${k.L} works out ${k.code}. Follow that sum with tonight's values.`], more: was === '**' ? '`5 ** 2` is `5 * 5`, a number times itself. A single `*` multiplies two numbers.' : SIGNS }
@@ -117,12 +117,12 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
     if (k.slip.was === 'late' && e.k === 'call' && e.args[0]) return { say: [`${k.L} works out ${k.text(e.args[0])} first, and ${k.text(e.fn)} gets the result.`, `${k.L} hands over the whole sum at once.`], more: 'A function gets whatever stands inside its brackets, worked out to the end.' }
     const logic = e.k === 'bool' || (e.k === 'un' && e.op === 'not'), first = e.k === 'bin' ? firstDone(e) : e.k === 'bool' ? e.xs.find(x => x.k === 'bool' || x.k === 'un') : undefined
     return { ...(logic && { species: 'wrong-hinge' }), say: [first && first !== e && `${k.L} works out ${k.text(first)} first, and then the rest.`, `${k.L} works out its parts in another order than this night needs.`],
-      more: logic ? (k.java ? 'Brackets go first, then `!`, then `&&`, then `||`.' : 'Brackets go first, then `not`, then `and`, then `or`.') : 'Brackets go first, then `*` and `/`, then `+` and `-`.', ...(!logic && { fix: k.java ? '2 + 3 * 4     // 14\n(2 + 3) * 4   // 20' : '2 + 3 * 4     # 14\n(2 + 3) * 4   # 20' }) }
+      more: logic ? (k.java ? 'Brackets go first, then `!`, then `&&`, then `||`.' : 'What stands in `( )` goes first, then `not`, then `and`, then `or`.') : 'What stands in `( )` goes first, then `*` and `/`, then `+` and `-`.', ...(!logic && { fix: k.java ? '2 + 3 * 4     // 14\n(2 + 3) * 4   // 20' : '2 + 3 * 4     # 14\n(2 + 3) * 4   # 20' }) }
   }],
-  term: ['crossed-sign', k => ({ say: [`${k.L} works out ${sum(k)}. One of those two has no place on this night.`, `${k.L} puts one thing too many into ${k.code}.`], more: 'Work tonight out on paper, and see which of the two you never need.' })],
+  term: ['crossed-sign', k => ({ say: [`${k.L} works out ${sum(k)}. One of those two has no place on this night.`, `${k.L} puts one thing too many into ${k.code}.`], more: 'Work tonight out in your head, and see which of the two you never need.' })],
   step: ['wrong-hook', k => ({
     say: [k.gave && (k.slip.watch.k === 'name' ? `${k.L} uses ${k.code} as it is, and tonight that is ${k.gave}. One step is missing before it fits.` : `${k.L} works out ${k.code} and gets ${k.gave}. One step is missing after that.`), `${k.L} stops one step before the end of the sum.`],
-    more: 'Work tonight out on paper and count your steps. Then count the steps in the line.',
+    more: 'Work tonight out in your head and count your steps. Then count the steps in the line.',
   })],
   piece: ['wrong-hook', k => {
     const heads = new Set<number>()
@@ -138,7 +138,7 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
   // Counting and places
   off: ['miscount', k => {
     const by = k.slip.now === '+' ? 'one too few' : 'one too many', { watch } = k.slip
-    return { say: [watch.k === 'num' ? `${k.L} works with ${k.code}. That is ${by}.` : watch.k === 'name' && k.gave && `${k.code} is ${k.gave} on ${k.l}. That is ${by}.`, k.gave && `${k.L} gets ${k.gave} from ${k.code}. That is ${by}.`, `What ${k.l} works out is ${by}.`], more: watch.k === 'num' ? 'Work tonight out on paper, and see which number you need in that place.' : 'Write down the first and the last one you need, and count them with a finger.' }
+    return { say: [watch.k === 'num' ? `${k.L} works with ${k.code}. That is ${by}.` : watch.k === 'name' && k.gave && `${k.code} is ${k.gave} on ${k.l}. That is ${by}.`, k.gave && `${k.L} gets ${k.gave} from ${k.code}. That is ${by}.`, `What ${k.l} works out is ${by}.`], more: watch.k === 'num' ? 'Work tonight out in your head, and see which number you need in that place.' : 'Write down the first and the last one you need, and count them with a finger.' }
   }],
   range: ['miscount', k => {
     const n = counted(k), { now } = k.slip
@@ -148,7 +148,7 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
   }],
   place: ['miscount', k => ({ say: [k.parts[1] && k.gave && `${k.L} looks in place ${k.parts[1]} and finds ${k.gave}. That is one place too ${k.slip.now === '+' ? 'early' : 'late'}.`, `${k.L} looks one place too ${k.slip.now === '+' ? 'early' : 'late'}.`], more: 'Places start at `0`. The first thing is in place `0`, the second in place `1`.' })],
   slice: ['miscount', k => ({ say: [k.slip.watch.k === 'for' ? `The loop on ${k.l} walks through every one, and this night leaves one out at the ${k.slip.now === 'a+' ? 'start' : 'end'}.` : k.gave && `${k.L} cuts out ${k.code} and gets ${k.gave}.`, `${k.L} cuts ${k.code} in the wrong place.`, `${k.L} cuts in the wrong place.`], more: '`[a:b]` starts at place `a` and stops one before place `b`. Places start at `0`.', fix: '"lamp"[0:2]   # "la"' })],
-  number: ['wrong-hook', k => ({ say: `${k.L} works with ${k.code}, and that number does not fit this night.`, more: 'Work tonight out on paper, and see which number you need in that place.' })],
+  number: ['wrong-hook', k => ({ say: `${k.L} works with ${k.code}, and that number does not fit this night.`, more: 'Work tonight out in your head, and see which number you need in that place.' })],
   start: ['wrong-hook', k => {
     const { was, now, watch } = k.slip, id = watch.k === 'set' ? k.text(watch.targets[0]!) : 'it'
     if (watch.k === 'call') return { species: 'miscount', say: `${k.L} begins every new key at \`${was}\`.`, more: 'The second value in `.get()` is what a new key starts with.' }
@@ -337,7 +337,7 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
   }],
 
   // Giving back
-  shouted: ['shouter', k => (k.slip.was === 'twice' ? { say: [`${k.L} prints what ${k.code} gives back, and that is \`None\`. The function has a \`print\` of its own.`, `${k.L} prints what a call gives back, and that is \`None\`. The function has a \`print\` of its own.`], more: 'A function that prints needs no `print` around it. Call it on a line of its own.', fix: 'wave()' } : { say: [k.c.bad.printed && `${k.L} prints ${tick(short(k.c.bad.printed.trim()))}. A print is not handed back, so the call got \`None\`.`, `${k.L} prints. A print is not handed back, so the call got \`None\`.`], more: '`print` lights the sign. `return` puts the value in the hand of whoever called.', fix: 'def twice(n):\n    return n * 2' })],
+  shouted: ['shouter', k => (k.slip.was === 'twice' ? { say: [`${k.L} prints what ${k.code} gives back, and that is \`None\`. The function has a \`print\` of its own.`, `${k.L} prints what a call gives back, and that is \`None\`. The function has a \`print\` of its own.`], more: 'A function that prints needs no `print` around it. Call it on a line of its own.', fix: 'wave()' } : { say: [k.c.bad.printed && `${k.L} prints ${tick(short(k.c.bad.printed.trim()))}. A print is not handed back, so the call got \`None\`.`, `${k.L} prints. A print is not handed back, so the call got \`None\`.`], more: 'Here the sign shows what comes back. `print` hands nothing back, and `return` does.', fix: 'def twice(n):\n    return n * 2' })],
   nothing: ['dead-end', k => ({ say: `I went past ${k.l} and came to the end of the function without a \`return\`. The call got \`None\`.`, more: 'Walk every road through the function, and see that each one ends in a `return`.' })],
 }
 

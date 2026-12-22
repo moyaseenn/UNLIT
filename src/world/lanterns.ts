@@ -20,7 +20,7 @@ const read = (b: Box): string => b.words.map(w => w.text).join(' ')
 /** how fast one turns when there's something else to read, in radians a second */
 const ROUND = 13
 
-const INK: Record<Look, string> = { blank: 'paperInk', want: 'ghost', said: 'paperInk', lit: 'paperInk', wrong: 'paperInk' }
+const INK: Record<Look, string> = { blank: 'paperInk', want: 'ghost', said: 'paperInk', lit: 'paperInk', burns: 'paperInk', wrong: 'paperInk' }
 
 /** One lantern on its rod. Its heavy side wants to be down, so it falls round, swings and comes to rest like anything that hangs. */
 class Turning {

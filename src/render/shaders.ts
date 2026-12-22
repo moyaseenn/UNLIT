@@ -3,6 +3,7 @@
 // inks the picture: contours, creases, a bone-white moon edge in the dark, dark ink in the light.
 
 import { NIGHT } from './paint/night'
+import { ROADS } from './paint/sea'
 import { WIND } from '../physics/wind'
 
 export const ZONES = 64
@@ -102,7 +103,7 @@ uniform sampler2DShadow tShadow;
 uniform vec4 uShWin;   // s0, 1/width, v0, 1/height
 uniform vec3 uShDir;   // slide along the street and down the wall per metre of depth, on or off
 uniform vec4 uLamp[${LAMPS}]; uniform int uLampN;
-uniform vec4 uLantern, uOther; uniform vec3 uRing[2]; // the lamplighter's own light: place and reach. uOther: the second player's. uRing: the middle of their borders
+uniform vec4 uLantern, uOther, uHost; uniform vec3 uRing[3]; // the lamplighter's own light: place and reach. uOther: the second player's. uHost: that of whoever lives here. uRing: the middle of their borders
 uniform float uTime, uBoil, uFar, uNear, uAfar, uSide, uDusk, uTown; uniform vec4 uHaze;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 
@@ -148,10 +149,12 @@ void main() {
   }
   bool self = vB.z > 3.5; // an answer made of light doesn't wait for the street
   float lit = self ? 1. : edge(0., past);
-  bool theirs = distance(vW, uOther.xyz) * uLantern.w < distance(vW, uLantern.xyz) * uOther.w; vec4 carried = theirs ? uOther : uLantern; // two players, two lanterns: here counts the one that is nearer for its reach
+  vec4 carried = uLantern; vec3 center = uRing[0]; // three people can carry a lantern: here counts the one that is nearest for its reach
+  if (distance(vW, uOther.xyz) * carried.w < distance(vW, carried.xyz) * uOther.w) { carried = uOther; center = uRing[1]; }
+  if (distance(vW, uHost.xyz) * carried.w < distance(vW, carried.xyz) * uHost.w) { carried = uHost; center = uRing[2]; }
   vec3 tl = carried.xyz - vW;
   float dl = length(tl);
-  float reach = 1. - distance(vW, theirs ? uRing[1] : uRing[0]) / max(.01, carried.w) + wob * .07 + wobf * .03;
+  float reach = 1. - distance(vW, center) / max(.01, carried.w) + wob * .07 + wobf * .03;
   if (vB.z > 1.5) reach = -1.; // the parapet keeps the light on the street
   float lan = edge(0., reach) * step(.02, carried.w);
   float face = dot(N, tl) / max(dl, .01);
@@ -586,7 +589,7 @@ in vec3 position; uniform mat4 viewMatrix, projectionMatrix; out vec3 vW; out fl
 void main() { vW = position; vec4 v = viewMatrix * vec4(position, 1.); vDepth = -v.z; gl_Position = projectionMatrix * v; }`
 export const SEA_FRAG = /* glsl */ `${HEAD}
 in vec3 vW; in float vDepth; uniform sampler2D tNoise; uniform vec3 cameraPosition; uniform float uTime, uBoil; uniform vec2 uMoonDir;
-uniform vec4 uGlint[12]; uniform vec4 uGlintC[12]; uniform mat4 viewMatrix; uniform vec2 uShore; uniform vec2 uFwd;
+uniform vec4 uGlint[${ROADS}]; uniform vec4 uGlintC[${ROADS}]; uniform mat4 viewMatrix; uniform vec2 uShore; uniform vec2 uFwd;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 float nz(vec2 p) { return texture(tNoise, p).r; }
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -617,7 +620,7 @@ void main() {
   float glint = step(abs(rf), .34 * (1. - pow(clamp(off / road, 0., 1.), 2.))) * m;
   c = mix(c, vec3(.96, .90, .77), glint * step(.18, hash(vec2(ri, 4.))));
   // what is lit on the shore, laid down on the water in strokes
-  for (int i = 0; i < 12; i++) {
+  for (int i = 0; i < ${ROADS}; i++) {
     vec4 g = uGlint[i]; if (g.w <= 0.) continue;
     vec2 gt = normalize(g.xz - cameraPosition.xz), gd = g.xz - cameraPosition.xz;
     float o = abs(dot(normalize(to), vec2(-gt.y, gt.x)));

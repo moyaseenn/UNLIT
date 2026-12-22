@@ -41,6 +41,8 @@ export const chalk = ViewPlugin.fromClass(
     light: ReadonlyMap<number, string> = new Map()
     /** what is there now: line number -> how it is drawn, and its stroke */
     drawn = new Map<string, { how: string; path: SVGPathElement }>()
+    /** on the sign the letters from this one on stand so many letters further to the right (Editor.makesRoom) */
+    open: { line: number; col: number; letters: number } | null = null
 
     constructor(readonly view: EditorView) {
       this.svg.setAttribute('class', 'chalk')
@@ -63,11 +65,12 @@ export const chalk = ViewPlugin.fromClass(
       this.view.requestMeasure({
         key: this,
         read: view => {
-          const size = parseFloat(getComputedStyle(view.contentDOM).fontSize), rows: string[] = [], waved = new Set<number>()
+          const size = parseFloat(getComputedStyle(view.contentDOM).fontSize), rows: string[] = [], waved = new Set<number>(), { open } = this
+          const more = (n: number, col: number): number => (open?.line === n && col >= open.col ? open.letters * size * 0.6 : 0)
           const words: { n: number; pale: boolean; x0: number; x1: number; y: number }[] = []
           for (const word of view.contentDOM.querySelectorAll('.c-wrong')) { // (a word of several colours comes in several pieces, and gets one stroke all the same. On a pale strip there's less room under its feet)
-            const q = word.getBoundingClientRect(), on = flat(view, word), n = view.state.doc.lineAt(view.posAtDOM(word)).number, last = words.at(-1); if (!on) continue
-            const x0 = on.x(q.left), x1 = on.x(q.right); if (last?.n === n && x0 - last.x1 < 3) { last.x1 = x1; continue }
+            const q = word.getBoundingClientRect(), on = flat(view, word), at = view.posAtDOM(word), { number: n, from } = view.state.doc.lineAt(at), last = words.at(-1); if (!on) continue
+            const x0 = on.x(q.left) + more(n, at - from), x1 = on.x(q.right) + more(n, at - from + (word.textContent?.length ?? 1) - 1); if (last?.n === n && x0 - last.x1 < size * 0.4) { last.x1 = x1; continue }
             const gap = [...view.contentDOM.querySelectorAll<HTMLElement>('.c-room')].filter(r => r.compareDocumentPosition(word) & Node.DOCUMENT_POSITION_FOLLOWING).at(-1), pale = !!gap && gap.dataset.end !== 'yes'
             words.push({ n, pale, x0, x1, y: on.y(q.bottom) + size * (pale ? -0.15 : 0.06) }); waved.add(n)
           }
@@ -76,7 +79,7 @@ export const chalk = ViewPlugin.fromClass(
             if (n < 1 || n > view.state.doc.lines || cls.startsWith('l-dim') || (waved.has(n) && cls.includes('l-err'))) continue // (a dark line has no stroke, it's only dark)
             const l = view.state.doc.line(n), from = l.from + (l.text.length - l.text.trimStart().length), a = view.coordsAtPos(from, 1), b = view.coordsAtPos(l.to, -1)
             const at = view.domAtPos(from).node, on = flat(view, at instanceof Element ? at : at.parentElement)
-            if (a && b && on && l.text.trim()) rows.push([cls, ...[on.x(a.left), on.x(b.right), on.y(a.bottom) + size * 0.13].map(v => v.toFixed(1)), size, n].join('|'))
+            if (a && b && on && l.text.trim()) rows.push([cls, ...[on.x(a.left) + more(n, from - l.from), on.x(b.right) + more(n, l.length - 1), on.y(a.bottom) + size * 0.13].map(v => v.toFixed(1)), size, n].join('|'))
           }
           return rows
         },
