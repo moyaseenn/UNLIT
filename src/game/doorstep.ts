@@ -80,19 +80,21 @@ export class Doorstep {
   async back(after = 1.2): Promise<void> { await this.g.wait(after); if (!this.g.scene && !this.g.busy && this.g.guide.at < 0) this.call() }
 
   /** who is saying hello right now, and for how long you've been standing near somebody new */
-  private hello: Folk | null = null; private beside = 0
+  private hello: Folk | null = null; private hi = { id: '', text: '' }; private beside = 0
   /** Whoever you come near looks up and says hello, once. Not to somebody who only falls or runs past, or still stands in front of their face, and nobody talks on behind your back. */
   private step(dt: number): void {
     const { g } = this, w = g.world; if (!g.busy) w.closer = g.scene ? this.near : this.two ? 1 : g.guide.climbs ? 0.8 : g.hints.box('door') ? 1 : 0 // two who talk are worth a closer look. While somebody writes it stays as it was, so the way back out ends where it's needed
     if (g.busy || g.scene || !w.island) return
     const b = w.body, { hello } = this
-    if (hello && g.guide.talk.on !== hello) this.hello = null; else if (hello && (Math.abs(hello.along - b.x) > NEAR + 2.5 || Math.abs(hello.at.y - b.y) > 3)) { g.guide.talk.hide(); this.hello = null }
+    if (hello && g.guide.talk.on !== hello) {
+      this.hello = null; if (!g.guide.talk.told(this.hi.text)) { this.greeted.delete(this.hi.id); this.beside = -0.6 } // it was gone before anybody could read it, so it still has to be said
+    } else if (hello && (Math.abs(hello.along - b.x) > NEAR + 2.5 || Math.abs(hello.at.y - b.y) > 3)) g.guide.talk.hide()
     const i = w.island.strip.lotAt(w.body.x).i, o = w.places[i]?.owner; if (!o || !this.dark(i)) { this.beside = 0; return }
-    const id = w.island.lots[i]!.id, gap = Math.abs(o.along - b.x), near = !!b.on && gap < NEAR && gap > 0.6 && Math.abs(o.at.y - b.y) < 2.5; this.beside = near ? this.beside + dt : 0
+    const id = w.island.lots[i]!.id, gap = Math.abs(o.along - b.x), near = !!b.on && gap < NEAR && gap > 0.6 && Math.abs(o.at.y - b.y) < 2.5; this.beside = near ? this.beside + dt : Math.min(0, this.beside)
     if (this.greeted.has(id) || this.beside < 0.3 || (g.guide.talk.on && g.guide.talk.on !== o)) return
     this.greeted.add(id); if (g.book.mine(id) > 0) return // they know you by now
     // the other one of us was here already: nobody complains about the dark in front of a bright house
-    this.hello = o; g.guide.says(o, g.book.level(id) > 0 ? `${g.together.friendName || 'Your friend'} was here. Hang yours next to it.` : places.get(id)!.arrive)
+    this.hello = o; this.hi = { id, text: g.book.level(id) > 0 ? `${g.together.friendName || 'Your friend'} was here. Hang yours next to it.` : places.get(id)!.arrive }; g.guide.says(o, this.hi.text)
   }
 
   /** The last light of a house is on. Nobody's hands are tied: whoever runs off takes the picture along. */
