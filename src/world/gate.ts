@@ -28,8 +28,8 @@ const PITCH = 1.06, WIDE = 0.94, TALL = 0.66, TOP = 1.08, Z0 = 0.5, Z1 = 1.2
 export const lampX = (n: number): number => (n - 3) * PITCH
 
 const HALF = 3.98, SPRING = 1.35, RISE = 3.3, RING = 0.9, WALL = 6.1, OUT = 5.12
-/** where the moth sits, and how big it is next to a wall of six metres */
-const SEAT = 7.0, SIZE = 0.72, FRONT = 1.7
+/** how high the moth's middle is: its front feet hold on to the top of the wall, its belly hangs in front of the keystone */
+const SEAT = 6.4
 
 /** The stone part, which belongs to the street like any house and is lit along with its place. */
 export function drawGate(k: Kit, d: Dress): void {
@@ -63,9 +63,9 @@ const round = (x0: number, y0: number, x1: number, y1: number, r: number): V2[] 
   ...arc(x1 - r, y1 - r, r, 0, Math.PI / 2, 3), ...arc(x0 + r, y1 - r, r, Math.PI / 2, Math.PI, 3),
   ...arc(x0 + r, y0 + r, r, Math.PI, Math.PI * 1.5, 3), ...arc(x1 - r, y0 + r, r, Math.PI * 1.5, Math.PI * 2, 3)]
 
-/** drawn once and used again on every gate: the wings alone take a while to paint */
-let mats: { own: RawShaderMaterial; body: RawShaderMaterial } | null = null
-let drawn: GreatMoth | null = null
+let mats: { own: RawShaderMaterial } | null = null
+/** every moth is made once, and used again when you come back to its gate */
+const made = new Map<string, GreatMoth>()
 
 export class Gate {
   readonly group = new Group()
@@ -92,8 +92,8 @@ export class Gate {
 
   constructor(private w: World, readonly i: number, withMoth: boolean) {
     const l = w.lot(i), yaw = yawAt(l.s)
-    mats ??= { own: w.ink.worldMaterial(true), body: w.ink.worldMaterial(true) }
-    mats.own.uniforms.uDynZone!.value = LIT; mats.body.uniforms.uDynZone!.value = LIT
+    mats ??= { own: w.ink.worldMaterial(true) }
+    mats.own.uniforms.uDynZone!.value = LIT
     for (let n = 0; n < LAMPS; n++) for (const lit of [true, false]) {
       const s = new Sink(), p = new Pen(s); p.free(0, 0, 0); p.flag = 4; this.lamp(new Kit(p, new Notes(), 5), String(n), lit)
       const m = new Mesh(s.build(), mats.own); m.frustumCulled = false; m.position.set(...w.out(l, lampX(n), 0, 0)); m.rotation.y = yaw; m.visible = !lit
@@ -104,7 +104,7 @@ export class Gate {
     this.shine = [-2.2, 0, 2.2].map(x => ({ p: w.out(l, x, TOP - 0.2, 1.9), r: 0, zone: LIT, s: l.s + x })); w.places[i]?.notes.lamps.push(...this.shine)
     const s = new Sink(), p = new Pen(s); p.free(0, 0, 0); p.flag = 4; p.ink('paper', PAT.flat); p.ball(0, 0, 0, 0.19, { seg: 12, rings: 8 }); p.ink('iron'); for (const y of [-0.17, 0.17]) p.group(() => { p.move(0, y, 0); p.lathe([[0.09, -0.03], [0.09, 0.03]], 8) })
     this.ball = new Mesh(s.build(), mats.own); this.ball.frustumCulled = false; this.ball.visible = false; this.group.add(this.ball)
-    if (withMoth) { this.moth = drawn ??= new GreatMoth(mats.body, w.ink.shared); this.moth.group.scale.setScalar(SIZE); this.moth.group.visible = true; for (let e = 0; e < 5; e++) this.moth.lid(e, 1, true); this.group.add(this.moth.group); this.seat() }
+    if (withMoth) { const id = w.island.lots[i]!.id; let m = made.get(id); if (!m) made.set(id, m = new GreatMoth(w.ink, id)); this.moth = m; m.flying = false; m.group.scale.setScalar(1); m.group.visible = true; for (let e = 0; e < 5; e++) m.lid(e, 1, true); this.group.add(m.group); this.seat() }
     w.scene.add(this.group); w.settle(); this.update(0)
   }
   private lamp(k: Kit, label: string, lit: boolean): void {
@@ -140,9 +140,11 @@ export class Gate {
   at(n: number, up = 0): V3 { return this.w.out(this.w.lot(this.i), lampX(n), TOP + up, Z1) }
 
   // ---------------------------------------------------------------- the moth
-  private seat(): void { const l = this.w.lot(this.i); this.moth!.group.position.set(...this.w.out(l, 0, SEAT, FRONT)); this.moth!.group.rotation.set(0, yawAt(l.s), 0) }
+  private seat(): void { const l = this.w.lot(this.i); this.moth!.group.position.set(...this.w.out(l, 0, SEAT, this.front())); this.moth!.group.rotation.set(0, yawAt(l.s), 0) }
+  /** its feet are on the wall, so its middle is as far in front of it as its legs are long */
+  private front(): number { return 0.12 + 0.082 * this.moth!.span }
   /** Where its head is. */
-  head(): V3 { const l = this.w.lot(this.i); return this.w.out(l, 0, SEAT + 1.75 * SIZE, 1) }
+  head(): V3 { const l = this.w.lot(this.i); return this.w.out(l, 0, SEAT + 0.17 * (this.moth?.span ?? 10), 1) }
   /** Where eye n is right now, in the world. */
   eye(n: number): V3 { this.group.updateMatrixWorld(true); const v = this.moth!.eyeAt(n, P); return [v.x, v.y, v.z] }
   /** It lifts off and doesn't come back. */
@@ -174,10 +176,10 @@ export class Gate {
     if (this.away >= 0) {
       // up and out over the roofs. Every beat pushes it, between two beats it sinks a little
       this.away += dt; const t = this.away, l = this.w.lot(this.i)
-      m.group.position.set(...this.w.out(l, 0.35 * t * t, SEAT + 0.75 * t * t + 0.35 * Math.min(1, t) * Math.sin(this.time * BEAT * Math.PI * 2 - 1.2), FRONT + 0.5 * t * t)); m.group.rotation.z = -0.1 * Math.min(1, t)
+      m.group.position.set(...this.w.out(l, 0.35 * t * t, SEAT + 0.75 * t * t + 0.35 * Math.min(1, t) * Math.sin(this.time * BEAT * Math.PI * 2 - 1.2), this.front() + 0.5 * t * t)); m.group.rotation.z = -0.1 * Math.min(1, t)
       this.beat = Math.min(1, this.beat + dt * 3); if (t > 5.5) { m.group.visible = false; this.moth = null }
     }
-    m.update(this.time, this.stir, this.fold, this.beat)
+    m.see.copy(this.w.kid.light); m.update(this.time, this.stir, this.fold, this.beat)
   }
   gone(): void {
     this.group.removeFromParent(); this.moth?.group.removeFromParent()

@@ -5,26 +5,34 @@ import { DataTexture, DoubleSide, FloatType, GLSL3, NearestFilter, RawShaderMate
 import type { Ink } from '../../../render/ink'
 import { HEAD, HELP } from '../../../render/paint/light'
 import { LAMPS } from '../../../render/shaders'
-import { card, DOTS, KINDS, PARTS, rows, SHEET, STEPS } from './kinds'
+import type { V2 } from '../flesh'
+import { card, DOTS, KINDS, PARTS, rows, SHEET, STEPS, type Kind } from './kinds'
 
+/** A family of moths on one sheet of paint: the small ones and the swarm share one, every Great Moth has its own (great.ts) */
+export interface Family { kinds: Kind[]; /** steps from the shoulder to the tip of a wing */ steps: number; sheet: V2; /** where a part of a kind lies on the sheet: left and top in dots, which corner of the part that is, dots for one wingspan */ place(kind: number, part: keyof typeof PARTS): { at: V2; from: V2; k: number }; great?: boolean }
+const SMALL_ONES: Family = { kinds: KINDS, steps: STEPS, sheet: SHEET, place: (j, part) => { const [cx, cy] = card(j), q = PARTS[part]; return { at: [cx + q.at[0], cy + q.at[1]], from: q.from, k: DOTS } } }
 /** where in the table of the kinds what stands */
-const AT = { fore: 0, hind: STEPS + 1, cards: 2 * STEPS + 2, body: 2 * STEPS + 6, hem: 2 * STEPS + 7, sits: 2 * STEPS + 9 }, WIDE = 64, RAD = Math.PI / 180
+const at = (n: number) => ({ fore: 0, hind: n + 1, cards: 2 * n + 2, body: 2 * n + 6, hem: 2 * n + 7, sits: 2 * n + 9 }), RAD = Math.PI / 180
 /** Everything the chip has to know about the kinds, one row each: how the wings are cut, where they lie on the sheet, how the body is */
-export function kindTable(): DataTexture {
-  const d = new Float32Array(WIDE * KINDS.length * 4)
-  KINDS.forEach((k, j) => {
-    const put = (c: number, v: ArrayLike<number>) => d.set(v, (j * WIDE + c) * 4), [cx, cy] = card(j)
-    rows(k.fore).forEach((r, i) => put(AT.fore + i, r)); rows(k.hind).forEach((r, i) => put(AT.hind + i, r))
-    for (const [i, name] of (['fore', 'hind', 'body', 'tuft'] as const).entries()) { const q = PARTS[name]; put(AT.cards + i, [(cx + q.at[0] - q.from[0] * DOTS) / SHEET[0], (cy + q.at[1] + q.from[1] * DOTS) / SHEET[1], DOTS / SHEET[0], -DOTS / SHEET[1]]) } // place on the sheet = first two + (x, y) times the last two
+export function kindTable({ kinds, steps, sheet, place }: Family): DataTexture {
+  const AT = at(steps), WIDE = 2 * steps + 16, d = new Float32Array(WIDE * kinds.length * 4)
+  kinds.forEach((k, j) => {
+    const put = (c: number, v: ArrayLike<number>) => d.set(v, (j * WIDE + c) * 4)
+    rows(k.fore, steps).forEach((r, i) => put(AT.fore + i, r)); rows(k.hind, steps).forEach((r, i) => put(AT.hind + i, r))
+    for (const [i, name] of (['fore', 'hind', 'body', 'tuft'] as const).entries()) { const q = place(j, name); put(AT.cards + i, [(q.at[0] - q.from[0] * q.k) / sheet[0], (q.at[1] + q.from[1] * q.k) / sheet[1], q.k / sheet[0], -q.k / sheet[1]]) } // place on the sheet = first two + (x, y) times the last two
     put(AT.body, [k.fat, k.long, k.comb, k.glow]); for (const [i, w] of [k.fore, k.hind].entries()) put(AT.hem + i, w.hem ? [w.hem[0], w.hem[1], w.hem[2], w.hem[3] === 'round' ? 1 : 0] : [0, 1, 1, 1]); put(AT.sits, k.sits.map(x => x * RAD))
   })
-  const t = new DataTexture(d, WIDE, KINDS.length, RGBAFormat, FloatType); t.minFilter = t.magFilter = NearestFilter; t.needsUpdate = true; return t
+  const t = new DataTexture(d, WIDE, kinds.length, RGBAFormat, FloatType); t.minFilter = t.magFilter = NearestFilter; t.needsUpdate = true; return t
 }
 
-const VERT = /* glsl */ `${HEAD}
+const vert = (steps: number, AT = at(steps)): string => /* glsl */ `${HEAD}
 in vec3 position, aSit, normal, aWide; in vec4 aPart; in vec2 aPaper; in float aThin;
 in vec4 iPlace, iTurn, iBeat, iSort; // where, how big. how it is turned. beat (0 = wings up), half the way of a beat, middle, folded (1 = shut). kind, a number of its own, sitting, how awake its marks are (0..1, and from there to 2: how full of stolen light it is)
 uniform mat4 viewMatrix, projectionMatrix; uniform highp sampler2D tKind; uniform float uTanY, uResY; uniform vec4 uLamp[${LAMPS}], uLantern, uOther; uniform vec2 uLampS[${LAMPS}]; uniform int uLampN;
+
+#ifdef GREAT
+uniform vec4 uPose; /* how far it pulls the front wings forward and the hind ones, and a clock for what hangs */ out vec3 vQ;
+#endif
 out vec3 vW, vN, vDir; out vec2 vPaper; out vec4 vAt; out vec3 vLight; flat out vec4 vWhat, vHem; flat out float vFull;
 const float TAU = 6.2831853;
 vec4 K(int c) { return texelFetch(tKind, ivec2(c, int(iSort.x + .5)), 0); }
@@ -35,6 +43,10 @@ vec3 wing(int i, float v, float hind) {
   vec4 e = K(i + (hind > .5 ? ${AT.hind} : ${AT.fore})); vec2 q = mix(e.xy, e.zw, v); float r = clamp(q.x / .45, 0., 1.), chord = distance(e.xy, e.zw), side = aPart.w, fold = iBeat.w;
   float a = TAU * (iBeat.x - .46 * v * chord * smoothstep(0., .5, r) - .05 * r * r - .07 * hind), open = 1. - fold; // the front edge leads, the hem and the tip come later, the hind wing later still
   float up = mix(iBeat.z + iBeat.y * mix(1., .82, hind) * cos(a), hind > .5 ? rest.w : rest.y, fold), sweep = mix(-.28 * amp * cos(a - .5) - .06 * hind, hind > .5 ? rest.z : rest.x, fold);
+
+#ifdef GREAT
+  sweep += (1. - fold) * (hind > .5 ? uPose.y : uPose.x); q.x += sin(uPose.z * 1.25 + q.y * 8. + aPart.w) * .035 * smoothstep(-.25, -.5, q.y); // it shows what it has, and long tails sway
+#endif
   float c = cos(sweep), s = sin(sweep); vec2 f = vec2(q.x * c - q.y * s, q.x * s + q.y * c); f.x = mix(f.x, max(f.x, -.022), fold);
   vec3 h = vec3(position.x, position.y + .026 * fold * (1. - .5 * hind), position.z * side); float belly = chord * (.055 + .05 * sin(a) * amp) * sin(3.14159 * v) * smoothstep(0., .15, r); // it billows, more on the way down
   return h + vec3(f.y, sin(up) * f.x + cos(up) * belly, (cos(up) * f.x - sin(up) * belly) * side);
@@ -43,12 +55,16 @@ void main() {
   // (from far away they're drawn bigger, or nobody would see that it's a moth: a small one up to a third, one of the swarm up to twice)
   int part = int(aPart.x + .5); vec4 body = K(${AT.body}); rest = K(${AT.sits}); amp = clamp(iBeat.y, 0., 1.2) * (1. - iBeat.w); vec4 mid = viewMatrix * vec4(iPlace.xyz, 1.); float sit = iSort.z, size = max(iPlace.w * clamp(.052 * uTanY * -mid.z / max(iPlace.w, .01), 1., iPlace.w > .55 ? 1.9 : 1.3), 1e-4), hind = part == 6 ? 1. : 0.; vec3 p, n; vec4 on = vec4(aPart.yz, 0., 0.); vHem = vec4(0.);
   if (part >= 5) {
-    int i = int(aPart.y + .5), j = min(i, ${STEPS - 2}); float v = aPart.z; p = wing(i, v, hind); vec3 du = wing(min(i + 1, ${STEPS}), v, hind) - wing(max(i - 1, 0), v, hind), dv = wing(j, min(v + .3, 1.), hind) - wing(j, max(v - .3, 0.), hind); n = normalize(cross(du, dv)) * -aPart.w;
-    vec4 e = K(i + (part == 6 ? ${AT.hind} : ${AT.fore})), at = K(${AT.cards} + part - 5); float chord = distance(e.xy, e.zw); vec2 q = mix(e.xy, e.zw, v); vPaper = at.xy + q * at.zw; on = vec4(aPart.y / ${STEPS}., v, v * chord, (1. - v) * chord); vHem = K(${AT.hem} + part - 5);
+    int i = int(aPart.y + .5), j = min(i, ${steps - 2}); float v = aPart.z; p = wing(i, v, hind); vec3 du = wing(min(i + 1, ${steps}), v, hind) - wing(max(i - 1, 0), v, hind), dv = wing(j, min(v + .3, 1.), hind) - wing(j, max(v - .3, 0.), hind); n = normalize(cross(du, dv)) * -aPart.w;
+    vec4 e = K(i + (part == 6 ? ${AT.hind} : ${AT.fore})), at = K(${AT.cards} + part - 5); float chord = distance(e.xy, e.zw); vec2 q = mix(e.xy, e.zw, v); vPaper = at.xy + q * at.zw; on = vec4(aPart.y / ${steps}., v, v * chord, (1. - v) * chord); vHem = K(${AT.hem} + part - 5);
   } else {
     p = mix(position, aSit, sit) + aWide * body.z; n = normal; if (part <= 1) p *= vec3(body.y, body.x, body.x); vec4 at = K(${AT.cards} + (part == 1 ? 3 : 2));
     vPaper = part == 1 ? at.xy + vec2(.07 + aPart.z * .062, .02 + aPart.y * .26) * at.zw : at.xy + vec2(aPaper.x, aPaper.y * .07) * at.zw; if (part == 1) on.z = aPart.w; if (part == 3) on.z = aPaper.x * body.z; if (part == 3 || part == 4) vPaper = at.xy + vec2(.04, .02) * at.zw;
   }
+
+#ifdef GREAT
+  vQ = vec3(0.); if (part >= 5) { int i = int(aPart.y + .5); vec4 e = K(i + (part == 6 ? ${AT.hind} : ${AT.fore})); vQ = vec3(mix(e.xy, e.zw, aPart.z), aPart.w); } else if (part == 1) { vec4 at = K(${AT.cards} + 2); vQ = vec3(at.xy + vec2(aPaper.x, aPaper.y * .07) * at.zw, 1.); }
+#endif
   // the whole body answers every beat: it sinks while the wings go up and rocks a sixth of a beat behind them
   float rock = -.17 * amp * cos(TAU * (iBeat.x - .17)), c = cos(rock), s = sin(rock); p = vec3(p.x * c - p.y * s, p.x * s + p.y * c - .036 * amp * cos(TAU * (iBeat.x - .25)), p.z); n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
   vec3 W = iPlace.xyz + turn(iTurn, p) * size; vN = turn(iTurn, n); vec4 view = viewMatrix * vec4(W, 1.); float dot1 = 2. * uTanY * max(-view.z, .05) / uResY, dots = size / dot1; // how many metres one dot of the screen is here, how many dots the moth is wide
@@ -61,6 +77,9 @@ void main() {
 }`
 
 const FRAG = /* glsl */ `${HEAD}
+#ifdef GREAT
+in vec3 vQ; uniform vec4 uEye[2]; /* front wing, hind wing: where its eye is, how big */ uniform float uLid[5]; /* 0 open .. 1 shut: hind left, hind right, front left, front right, its face */ uniform vec3 uLidCol, uIris, uFoot, uSee; /* the way to the lamps at its feet. where the lantern is, seen from it: right, up */ uniform float uWake;
+#endif
 in vec3 vW, vN, vDir; in vec2 vPaper; in vec4 vAt; in vec3 vLight; flat in vec4 vWhat, vHem; flat in float vFull;
 uniform mat4 viewMatrix; uniform vec3 cameraPosition; uniform sampler2D tSheet; uniform int uShow; uniform float uDusk; uniform vec3 uBehind; // where the moon stands in the picture
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
@@ -82,8 +101,16 @@ void main() {
   } else if (part == 4) { a = mix(a * .92, vec3(.42, .28, .22), step(.6, fract(vAt.x * 3.2 + .2))); thing = 6.; }
   if (uShow == 2) { a = vec3(.62); ink = 0.; }
 
+
+#ifdef GREAT
+  if (part == 1) { vec4 b = texture(tSheet, vQ.xy); a = b.rgb * mix(.62, 1.22, smoothstep(.05, .95, vAt.x)) * mix(1., .86, step(.0, vAt.y)); ink = max(ink * .6, sat((b.a - .5) * 3.) * .9); } // its fur wears the colours of the strip under it: rings, a collar, a skull
+#endif
   // ---- the light
   vec3 L = dot(vDir, vDir) > 1e-6 ? normalize(vDir) : uMoonDir, alb = lin(a), warm = LAMP * min(vLight.x, 1.25); float far = 1. - sat((vLight.x - .1) / .75); far = far * far * (3. - 2. * far) * uDusk; warm *= vec3(1. + .02 * far, 1. - .2 * far, 1. - .48 * far); // nearly white in the middle, then warmer and darker
+
+#ifdef GREAT
+  warm = max(warm, LAMP * mix(vec3(0.), vec3(.80, .74, .70), uWake)); L = normalize(mix(L, uFoot, .72 * uWake)); held = max(held, .92 * uWake); // awake it's lit from the seven lamps at its feet, the way a face over a candle is
+#endif
   float wob = (noise(vPaper * 2.3 + seed) - .5) * .10, f = dot(N, L) + wob, s1 = cut(f - .06), s2 = cut(f - .52), sky = .5 + .5 * N.y, moon = cut(dot(N, uMoonDir) + wob - .30) * .78 + .10;
   vec3 lit = warm * mix(mix(vec3(.13, .09, .085), vec3(.58, .53, .50), s1), vec3(1.), s2), base = mix(vec3(.026, .036, .172) * (.55 + .45 * sky) + vec3(.082, .124, .400) * moon, soft(N) * 1.25 * min(1., .10 + 1.1 * vLight.x) + vec3(.056, .068, .140) * (.55 + .45 * sky), held);
   if (wing) { // a wing is skin: what shines on its back comes out in front, warmer, and the veins stay dark
@@ -97,9 +124,29 @@ void main() {
   if (vFull > 0.) { // full of stolen light: it glows from the shoulders out, and the veins and the fur stay dark in front of it
     float out1 = wing ? vAt.x : 1.; vec3 gold = mix(vec3(1.0, .82, .42), vec3(.90, .37, .10), smoothstep(.10, .72, out1)); if (wing) { float burnt = 1. - smoothstep(.0, .30, min(vAt.w / .30, (1. - vAt.x) * 1.5) + .06 * (noise(vPaper * 9. + seed) - .5)); gold = mix(gold, vec3(.115, .045, .070), burnt * .93); c = mix(c, gold * mix(1., .20, vein) * mix(.55, 1., smoothstep(.08, .34, dot(a, vec3(.3, .5, .2)))), vFull * .94); } else if (part == 0) c = mix(c, gold * .55, vFull * .45);
   }
+
+#ifdef GREAT
+  if (wing) { // the eye on this wing: it looks at the lantern, it burns while it's open, and a lid of scales comes down over it
+    int w = part == 5 ? 0 : 1; vec4 e = uEye[w]; float lid = uLid[(1 - w) * 2 + int(step(0., vQ.z))]; vec2 q = (vQ.xy - e.xy) / e.z; float r = length(q);
+    if (r < 1.5) {
+      float open = (1. - lid) * uWake; c += uIris * .55 * open * (1. - smoothstep(.55, 1.5, r)) * (1. - ink); vec2 see = vec2(uSee.x * vQ.z, uSee.y) * .16;
+      float hole = cut(.46 - length((q - see) * vec2(1., .92))), g1 = cut(.135 - length(q - see - vec2(vQ.z * -.17, .19))), g2 = cut(.06 - length(q - see - vec2(vQ.z * .16, -.2))); if (r < 1.) { c = mix(c, vec3(.012, .010, .022), hole * open); c = mix(c, vec3(1., .96, .84), max(g1, g2 * .8) * open); }
+      float up = mix(1.3, -.36 + .42 * q.x * q.x, lid), low = mix(-1.4, -.36 + .42 * q.x * q.x, lid), over = max(cut(q.y - up), cut(low - q.y)) * cut(1.04 - r); vec3 skin = srgb(lin(uLidCol) * (lit + base)) * mix(.72, 1.1, smoothstep(-.9, .9, q.y)) * (1. - .22 * step(.62, fract(r * 4.5 + .3 * q.x)));
+      c = mix(c, skin, over); ink *= 1. - over; ink = max(ink, step(.02, lid) * cut(1.04 - r) * max(cut(.075 - abs(q.y - up)), step(q.y, up) * step(up - q.y, .36) * cut(.13 - abs(fract(q.x * 2.7 + .5) - .5)) * lid));
+    }
+  }
+#endif
   if (part == 2) { // the eye: black glass with the lamp in it, and a second, smaller light below
     vec3 R = reflect(-V, N); float g = cut(dot(R, L) - .80), g2 = cut(dot(R, normalize(vec3(-L.x, -.5, 0.) + V)) - .90), ring = cut(dot(N, V) - .28); c = mix(vec3(.30, .20, .16) * (.3 + held), mix(vec3(.012, .010, .022), vec3(.30, .13, .05), held * smoothstep(.0, -.8, dot(N, L) - .3)), ring); c = mix(c, vec3(.98, .56, .16), .85 * step(.01, vLight.z) * ring * smoothstep(.15, .75, dot(N, V))); /* theirs shine back, like a cat's */ c = mix(c, mix(vec3(.62, .70, .95), vec3(1., .93, .74), held), max(g, g2 * .55)); thing = 7.; ink = 0.;
-  } else if (part < 2) { float d = -dot(N, normalize(L * .8 + vec3(0., .55, 0.))) - .50 + wob * .8; ink = max(ink, cut(d) * (part == 0 ? 1. : .9)); } // black where the fur turns away from the lamp
+  }
+#ifdef GREAT
+  if (part == 2) { // its own face: two big eyes with fire behind them. They follow the lantern, and fur shuts over them
+    vec2 q = (viewMatrix * vec4(N, 0.)).xy; float r = length(q), lid = uLid[4], open = (1. - lid) * uWake; vec2 see = uSee.xy * .26; float d = length(q - see);
+    vec3 fire = mix(uIris * 1.25, uIris * vec3(.62, .30, .20), smoothstep(.15, .95, d)); c = mix(c, fire, open * cut(.93 - r)); c = mix(c, vec3(.012, .010, .022), open * cut(.40 - d)); c = mix(c, vec3(1., .96, .84), max(cut(.13 - length(q - see - vec2(-.2, .24))), .8 * cut(.055 - length(q - see - vec2(.2, -.22)))) * max(open, .35));
+    float up = mix(1.4, -.30 + .35 * q.x * q.x, lid); c = mix(c, uLidCol * (.35 + .5 * held), cut(q.y - up) * uWake); ink = max(ink, cut(.07 - abs(q.y - up)) * step(.02, lid));
+  } else
+#endif
+  if (part < 2) { float d = -dot(N, normalize(L * .8 + vec3(0., .55, 0.))) - .50 + wob * .8; ink = max(ink, cut(d) * (part == 0 ? 1. : .9)); } // black where the fur turns away from the lamp
   float shines = vLight.z * smoothstep(.50, .72, dot(a, vec3(.3, .5, .2))); if (wing && shines > 0.) c = mix(c, a * vec3(1.04, 1.04, 1.08), shines * mix(1., .35, held) * (1. - ink)); // what it ate
 
   // ---- the ink: its own thin line round every wing and every tuft while it is small, the big pen of the town when it is big
@@ -109,7 +156,8 @@ void main() {
 }`
 
 /** One material for every moth there is: ink.follow makes it as fine as the computer allows. more: anything a special moth needs besides */
-export function mothMaterial(ink: Ink, sheet: Texture, more: Record<string, IUniform> = {}): RawShaderMaterial {
-  return ink.follow(new RawShaderMaterial({ glslVersion: GLSL3, side: DoubleSide, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...ink.shared, tKind: { value: (table ??= kindTable()) }, tSheet: { value: sheet }, uBehind: { value: new Vector3() }, ...more } }))
+export function mothMaterial(ink: Ink, sheet: Texture, more: Record<string, IUniform> = {}, family: Family = SMALL_ONES): RawShaderMaterial {
+  const great = family.great ? '#define GREAT\n' : ''
+  return ink.follow(new RawShaderMaterial({ glslVersion: GLSL3, side: DoubleSide, vertexShader: great + vert(family.steps), fragmentShader: great + FRAG, uniforms: { ...ink.shared, tKind: { value: family === SMALL_ONES ? (table ??= kindTable(family)) : kindTable(family) }, tSheet: { value: sheet }, uBehind: { value: new Vector3() }, ...more } }))
 }
 let table: DataTexture | null = null

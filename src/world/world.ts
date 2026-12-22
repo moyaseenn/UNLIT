@@ -20,6 +20,7 @@ import { Bones } from './bones'
 import { Crumbs } from './crumbs'
 import { flamePiece, shade } from './figures'
 import { LampMoths } from './life/moth/lamps'
+import { Lone } from './life/moth/lone'
 import { Player } from './life/player/player'
 import type { Who } from './life/player/shape'
 import { BREEZE, gust } from '../physics/wind'
@@ -192,6 +193,8 @@ export class World {
   private alarms = new Map<number, number>()
   readonly crumbs: Crumbs
   /** two arms of moths: the first takes what lies ahead (+s), the second what lies behind */
+  /** one moth for a scene: sit, fly, leave (life/moth/lone.ts) */
+  readonly lone: Lone
   /** the moths of the opening, and its two arms */
   readonly raid: Raid; readonly swarms: Swarm[]
   private sparks: Group[] = []
@@ -223,7 +226,7 @@ export class World {
     this.lampHalo = haloMesh([h], ink.halo); this.lampHalo.renderOrder = 5; this.scene.add(this.lampHalo)
     this.moths = new LampMoths(ink); this.scene.add(this.moths.mesh)
     this.crumbs = new Crumbs(this.sheet); this.scene.add(this.crumbs.mesh)
-    this.raid = new Raid(ink); this.swarms = this.raid.arms; this.scene.add(this.raid.mesh)
+    this.raid = new Raid(ink); this.swarms = this.raid.arms; this.scene.add(this.raid.mesh); this.lone = new Lone(ink, () => this.moonFrom(this.now, 200)); this.scene.add(this.lone.mesh)
     this.sparks = [1, 0.62, 0.4].map(k => { const g = new Group(), m = flamePiece(this.kidMat); m.scale.setScalar(k * 1.25); m.position.y = -0.2 * k; g.add(m); g.visible = false; this.scene.add(g); return g })
     ink.zones[ALWAYS]!.set(0, 0, 0, 1e6)
   }
@@ -459,7 +462,7 @@ export class World {
     this.dust(i, under)
     this.crumbs.update(dt, RIGHT, UP, OUT)
     LEFT.set(1, 0, 0).applyQuaternion(cam.quaternion); TOP.set(0, 1, 0).applyQuaternion(cam.quaternion); BACK.set(0, 0, 1).applyQuaternion(cam.quaternion)
-    this.raid.update(dt, { eye: cam.position, right: LEFT, up: TOP, back: BACK, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), her: HEAD, out: OUT, moon: this.moonFrom(this.now, 240), close: this.shot.k !== 'pose', lamps: () => this.places.flatMap(p => p ? p.notes.halos.filter(h => h.power > 0.6).map(h => ({ p: h.p, lit: () => this.past(h.zone, h.p) })) : []) })
+    this.lone.update(dt); this.raid.update(dt, { eye: cam.position, right: LEFT, up: TOP, back: BACK, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), her: HEAD, out: OUT, moon: this.moonFrom(this.now, 240), close: this.shot.k !== 'pose', lamps: () => this.places.flatMap(p => p ? p.notes.halos.filter(h => h.power > 0.6).map(h => ({ p: h.p, lit: () => this.past(h.zone, h.p) })) : []) })
     for (const p of this.places) {
       if (!p?.letters) continue
       const q = this.swarms[p.i >= i ? 0 : 1]!
