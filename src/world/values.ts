@@ -6,7 +6,8 @@
  *
  * In the sign's own metres, DOTS of the page long each: x to the right from the middle of the sign, y up, 0 at the lower edge of the arm.
  */
-import { Group } from 'three'
+import { Group, Vector3 } from 'three'
+import { noise } from '../audio/noise'
 import { cloth, cord, loaf, wood } from './fronts/tower/forms'
 import { lathe, rod } from './fronts/tower/build'
 import { FACE, moved, shift } from './fronts/tower/kit'
@@ -24,6 +25,8 @@ const OUT = 0.25, FRONT = 0.36
 const OUT_OF_THE_WAY = 0.24
 /** seconds a lantern takes to turn round its cord */
 const TURN = 0.46
+/** it hangs: from here on it only sinks by a few dots more */
+const THERE = 0.05, P = new Vector3()
 /** the size of the page's letters the pieces are built for. Lanterns with other letters are the same pieces, smaller or bigger */
 const EM = 20
 const GOLD = 'lampGold skin', PAPER = { lines: 0.15, ink: 1.2 }
@@ -141,7 +144,7 @@ export class Values {
       else { if (!l.next) l.turn = l.turn ? 1 - l.turn : 1e-4; l.next = h; h.el.style.visibility = 'hidden' }
       const big = h.parts.find(p => p.kind === 'paper' && p.h > 30 && p.look !== 'off' && p.look !== 'none'); if (big) this.lamps.push({ at: [h.x / this.dots, -(this.over + h.y + (big.y + big.h / 2) * h.em * 0.1) / this.dots, 1.1], r: 3.4 })
     }
-    for (const [k, l] of this.list) if (!seen.has(k)) l.going = true
+    for (const [k, l] of this.list) if (!seen.has(k)) { if (!l.going && !still) noise('creak', { at: l.group.getWorldPosition(P), size: 0, force: 0.2 }); l.going = true } // its cord runs back up over the arm
     this.step(0)
   }
   /** That's what this one shows from now on. */
@@ -163,16 +166,20 @@ export class Values {
   step(dt: number, still = false): void {
     this.clock += dt; this.later = Math.max(0, this.later - dt)
     for (const [k, l] of this.list) {
+      const up = l.up, grew = l.grow
       l.step(dt, (l.next ?? l.at).x / this.dots, 0.05 * (gust(l.x * 3, this.clock) - 1), still); l.grows(still ? 9 : dt, EM / 10 / this.dots)
       if (l.up > 6) { l.group.removeFromParent(); this.list.delete(k); continue }
       if (l.turn) {
         const was = l.turn; l.turn = still ? 1 : Math.min(1, was + dt / TURN)
-        if (l.next && l.turn >= 0.5) this.put(l, l.next)
+        if (l.next && l.turn >= 0.5) { this.put(l, l.next); if (!still) this.hung(l) }
         if (l.turn >= 1) l.turn = 0
       }
       l.group.scale.setScalar((l.at.em / EM) * l.size); l.group.position.x = l.x; l.group.position.y = l.up * 3.2; l.group.rotation.set(0, l.yaw, l.angle, 'ZYX')
+      if (!still && ((!l.going && up > THERE && l.up <= THERE) || (grew && !l.grow))) this.hung(l)
     }
   }
+  /** One hears a value in the picture in which it can be read: when its lantern has come down, or shows its new side. The further right it hangs, the higher. */
+  private hung(l: Lantern): void { noise('hang', { at: l.group.getWorldPosition(P), n: [...this.list.values()].filter(q => !q.going && q.x < l.x).length }) }
   /** What is written on every lantern that hangs there, also on one that goes up: how far it is from where the page has these words, in dots, how far in front of the face, how it's turned (clockwise), how far round its cord, and how big it is. */
   each(f: (h: Hung, o: { x: number; y: number; z: number; turn: number; yaw: number; size: number }) => void): void {
     for (const l of this.list.values()) f(l.at, { x: l.x * this.dots - l.at.x, y: -l.up * 3.2 * this.dots, z: FRONT - l.at.back * 0.5, turn: -l.angle, yaw: l.yaw, size: l.size })
