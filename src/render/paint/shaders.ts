@@ -208,7 +208,7 @@ void main() {
   #ifdef FINE
     if (pipe && vEdge.x < 35.) { // which way the pipe runs, unpacked again (round.ts, wayOf)
       float K = floor((vUV.y + 8.) / 16.), w = vUV.y - 16. * K, up = clamp(vEdge.x * .1 - 2., -1., 1.), lv = sqrt(1. - up * up); vec3 A = vec3(cos(w) * lv, up, sin(w) * lv), H = normalize(V + o.dir);
-      at.Ns = normalize(N + A * (dot(H, A) - dot(N, A)) * K / 15.);
+      at.Ns = normalize(N + A * (dot(H, A) - dot(N, A)) * K / 15.); o.seen = spot(at.Ns, V, o.own.xyz, mix(at.tight, min(at.tight, 7.), o.calm));
     }
   #endif
   vec3 c = finish(a, o, at, p.g, worn); float lit = o.lit, held = o.held;
