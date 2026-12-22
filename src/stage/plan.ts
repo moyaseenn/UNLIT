@@ -24,6 +24,8 @@ export interface Need {
   says?: { wide: number; high: number }
   /** values hang on the rope beside the paper */
   lamps?: boolean
+  /** boards beside the sign: the longest words on them, in letters. None when there's only one night */
+  nights?: number
 }
 
 export interface Plan {
@@ -95,7 +97,9 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
   const text = { x0: sign.x0 + FRAME.side * size, y0: sign.y0 + FRAME.top * size, x1: sign.x1 - FRAME.side * size, y1: sign.y1 - FRAME.low * size }
   const tell = small(size, text.x1 - text.x0, u, says), letters = { x0: text.x0, y0: sign.y1, x1: text.x1, y1: sign.y1 + (says ? tell * says.high + size * HOOK : 0) }
 
-  const front = { x0: edge, y0: h * 0.04, x1: Math.max(w * 0.33, sign.x0 - Math.max(u * 1.5, w * 0.01)), y1: h * 0.985 }
+  // The boards of the nights hang on an arm of the sign's frame, on its left.
+  const arm = Math.max(14.5, u * 1.95), boards = need.nights ? Math.min(w * 0.13, Math.min(need.nights, 14) * arm * 0.56 + arm * 1.3) : 0
+  const front = { x0: edge, y0: h * 0.04, x1: Math.max(w * 0.33, sign.x0 - Math.max(u * 1.5, w * 0.01) - (boards ? boards + u : 0)), y1: h * 0.985 }
   // The paper hangs over the middle of the sign, on a rope. Where values hang there too it moves to the left, and they get the rest.
   const words = Math.max(14, u * 2.12), rope0 = Math.max(w * 0.42, right - u * 112), rope = right - rope0, sheet = Math.min(rope * (lamps ? 0.6 : 0.92), Math.max(u * 60, 400))
   const paper = lamps ? rope0 + u * 2 : Math.max(rope0 + u * 2, Math.min(right - u * 2 - sheet, (sign.x0 + sign.x1 - sheet) / 2))
@@ -109,7 +113,7 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
     words,
     front,
     floor: h * 0.865,
-    nights: { x0: sign.x0 - u * 6.4, y0: sign.y0, x1: sign.x0 - u * 0.8, y1: low },
+    nights: { x0: sign.x0 - boards - u * 1.1, y0: sign.y0 + u * 0.4, x1: sign.x0 - u * 1.1, y1: low },
     wire: { x0: rope0, y0: 0, x1: right, y1: top },
     slip: { x0: paper, y0: h * 0.09, x1: paper + sheet, y1: top },
     text,

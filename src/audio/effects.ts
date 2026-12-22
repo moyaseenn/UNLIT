@@ -30,6 +30,12 @@ export type EffectName =
   | 'uiMove' | 'uiPick' | 'uiBack' | 'dial' | 'page' | 'tick' | 'wave'
   // the rest of the world
   | 'win' | 'lose' | 'bell' | 'purr' | 'note'
+  // what hands and things do
+  | 'talk' | 'lantern' | 'stick' | 'grab' | 'peg' | 'set' | 'link' | 'tooth' | 'dock'
+  // the flame: out of the lantern, down on the sign, home again, and the spark that flies to a beacon
+  | 'flit' | 'alight' | 'home' | 'kindle'
+  // animals and water
+  | 'flap' | 'cry' | 'moth' | 'slap'
 
 export interface EffectOptions {
   /** where it is, -1 left to 1 right */
@@ -44,16 +50,20 @@ export interface EffectOptions {
   step?: number
   /** hop, call, back: how many functions deep, 0 is the program itself */
   depth?: number
-  /** which one in a row, from 0: lamp, letter, shutter, solid, floor, hang, ember, ladder, dial, eye. For `note`, 1 to 15: two octaves of the scale */
+  /** which one in a row, from 0: lamp, letter, shutter, solid, floor, hang, ember, ladder, dial, eye, and the syllables of `talk`. For `note`, 1 to 15: two octaves of the scale */
   n?: number
-  /** lamp, shutter: how many there are in the row, so that the last one lands on the first note of the scale */
+  /** lamp, shutter, letter: how many there are in the row, so that the last one lands on the first note of the scale. talk: how many syllables the sentence has, so that the last one sounds like an ending */
   of?: number
   /** test, shutter: how it came out */
   yes?: boolean
-  /** step, land */
+  /** step, land, stick: what it comes down on */
   ground?: Ground
-  /** land: 0 a hop to 1 a long fall */
+  /** land: 0 a hop to 1 a long fall. lantern, stick, flap, slap, set, link: how hard */
   force?: number
+  /** step: metres a second. Under 3 it is a walk, heel and then toe */
+  speed?: number
+  /** talk, flap, moth: how big whoever it is is, 0 small to 1 big */
+  size?: number
   /** lift, tram: how long the ride is */
   seconds?: number
   /** bell: how many times it strikes */
@@ -66,13 +76,16 @@ export interface EffectOptions {
  * only a beacon and a Great Moth may stand above it.
  */
 const trims: Record<EffectName, number> = {
-  key: 0, space: -4.5, enter: -8, erase: -4.5,
+  key: -7, space: -12, enter: -16, erase: -7.5,
   run: -11, hop: -1, call: -9, back: -9, hang: -4, read: -3, make: -4, test: -4.5, say: -5, letter: -0.5, stop: -5, shutter: -0.5,
   lamp: -3.5, solid: -3.5, fade: -6.5, floor: -5.5, beacon: -6.5, gold: -1, miss: -8, flash: -3.5, thread: -4,
   hatch: -6, catch: -6, mend: -3.5, throw: -4.5, drink: -9.5, burst: -4, wing: -10, roar: -10.5, beam: -1.5, eye: -6.5,
   step: -4, jump: -2.5, land: -4, fall: -7.5, bounce: -8, swing: -8, ember: -1, ladder: -2, door: -8, lift: -9.5, tram: -11, ferry: -11.5,
   uiMove: -3, uiPick: -8.5, uiBack: -7.5, dial: -4, page: -9.5, tick: 2, wave: -5,
   win: -5, lose: -3, bell: -7, purr: -16.5, note: -2.5,
+  talk: -11.5, lantern: -7, stick: -8, grab: -10.5, peg: -7, set: -10.5, link: -10.5, tooth: -11, dock: -10.5,
+  flit: -11.5, alight: -9.5, home: -11, kindle: -6,
+  flap: -12.5, cry: -17.5, moth: -11, slap: -14.5,
 }
 
 export const effectNames = Object.keys(trims) as readonly EffectName[]
@@ -82,7 +95,10 @@ const gaps: Partial<Record<EffectName, number>> = {
   key: 0.016, space: 0.03, erase: 0.045, enter: 0.08,
   hop: 0.034, call: 0.05, back: 0.05, hang: 0.05, read: 0.05, make: 0.05, test: 0.05, letter: 0.03, shutter: 0.03, solid: 0.03, fade: 0.05,
   step: 0.05, land: 0.05, ladder: 0.05, ember: 0.03, uiMove: 0.03, dial: 0.03, tick: 0.05, lamp: 0.03, note: 0.04,
+  talk: 0.06, lantern: 0.09, stick: 0.08, grab: 0.05, peg: 0.04, set: 0.04, link: 0.025, tooth: 0.04, flap: 0.05, moth: 0.12,
 }
+/** These too, but a second one so soon is left out, not played softer: nobody falls twice at once. */
+const once: Partial<Record<EffectName, number>> = { fall: 0.3, cry: 0.35, slap: 0.4, jump: 0.05, swing: 0.1, floor: 0.4, beacon: 1, flit: 0.1, alight: 0.1, home: 0.1, kindle: 0.4, wing: 0.3, page: 0.06 }
 
 /** The five lamps, U N L I T, as steps of the scale; the moths sing them backwards. */
 const LAMPS = [0, 1, 2, 4, 7] as const
@@ -100,6 +116,8 @@ interface Touch {
   rate?: number
   from?: number
   glide?: number
+  /** only these of its takes: the first of them, and how many */
+  takes?: readonly [first: number, count: number]
 }
 
 /** One playing of one effect, filled in from the options. */
@@ -135,6 +153,8 @@ export class Effects {
   /** set while the sounds of a key are only being ordered, not played */
   private rehearsing = false
   private late: Late[] = []
+  /** which take of each noise was heard last, so that the same one never comes twice in a row */
+  private readonly before = new Map<ThingName, number>()
   /** where a run of the same thing has got to, for the ones that climb by themselves */
   private readonly climbs = new Map<EffectName, { at: number; n: number }>()
 
@@ -161,7 +181,7 @@ export class Effects {
     if (!Object.hasOwn(trims, name)) return
     const o = tidy(options)
     const since = now - (this.last.get(name) ?? -Infinity)
-    if (since < (gaps[name] ?? 0.02)) return
+    if (since < (gaps[name] ?? once[name] ?? 0.02)) return
     this.last.set(name, now)
     this.key = key
     const far = clamp(o.far ?? 0)
@@ -192,21 +212,30 @@ export class Effects {
   // ── the gestures ──────────────────────────────────────────────────────
 
   private readonly scores: Record<EffectName, (o: EffectOptions) => void> = {
-    // A letter always has its own note, low on the left of the keyboard and high on the right,
-    // so a word you type often becomes a small tune you know.
+    // A small wooden tile set down on the board. Under it, much softer, its own note: low on the left of the
+    // keyboard and high on the right, so a word you type often becomes a small tune you know.
     key: o => {
-      const n = placeOf(o.key)
-      this.pluck('felt', this.calm(n, 290), { db: -21, side: (n - 4) * 0.08, dull: 2300, send: 0.25 })
+      const n = placeOf(o.key), side = (n - 4) * 0.06
+      this.thing('block', { db: -3 + this.dice.near(1.5), rate: 0.95 + n * 0.012 + this.dice.near(0.05), side, dull: 7000, send: 0.08 })
+      this.pluck('felt', this.calm(n, 290), { at: 0.004, db: -27, side, dull: 2100, send: 0.25 })
     },
-    space: () => this.pluck('felt', this.calm(0, 145), { db: -21, dull: 900, send: 0.15, holds: 0.16, lets: 0.05 }),
+    // A wider one.
+    space: () => {
+      this.thing('block', { db: -2 + this.dice.near(1.2), rate: 0.76 + this.dice.near(0.04), dull: 4200, send: 0.08 })
+      this.pluck('felt', this.calm(0, 145), { db: -24, dull: 900, send: 0.15, holds: 0.16, lets: 0.05 })
+    },
+    // A new plank.
     enter: () => {
-      this.pluck('felt', this.calm(3, 290), { db: -17, dull: 2600, send: 0.25 })
-      this.pluck('felt', this.calm(5, 290), { at: 0.07, db: -15, dull: 3000, send: 0.3 })
-      this.thing('latch', { db: -18, dull: 2600 })
+      this.thing('block', { db: 3, rate: 0.58 + this.dice.near(0.03), dull: 4200, send: 0.12 })
+      this.thing('block', { at: 0.075, db: 0, rate: 0.7, dull: 4200, send: 0.12 })
+      this.pluck('felt', this.calm(3, 290), { db: -20, dull: 2600, send: 0.25 })
+      this.pluck('felt', this.calm(5, 290), { at: 0.075, db: -18, dull: 3000, send: 0.3 })
     },
+    // Lifted off again: no weight in it, and its note slides away.
     erase: () => {
-      this.pluck('felt', this.calm(this.dice.whole(2), 290), { db: -22, dull: 1200, from: 160, glide: 0.09, holds: 0.09, lets: 0.03 })
+      this.thing('block', { db: -8 + this.dice.near(1), rate: 1.3 + this.dice.near(0.05), dull: 5000 })
       this.thing('cloth', { db: -19, dull: 2400 })
+      this.pluck('felt', this.calm(this.dice.whole(2), 290), { db: -25, dull: 1200, from: 160, glide: 0.09, holds: 0.09, lets: 0.03 })
     },
 
     run: () => {
@@ -381,7 +410,12 @@ export class Effects {
       this.skin('frame', { at: 0.12, db: -6, send: 0.4 })
     },
 
-    step: o => this.thing(o.ground ?? 'stone', { db: -11, rate: 1 + this.dice.near(0.07) }),
+    // Running, a boot comes down whole. Walking, the heel is down first and the toe follows, softer and higher (docs/research/real/sound.md).
+    step: o => {
+      const ground = o.ground ?? 'stone', speed = o.speed ?? 6, walks = speed < 3
+      this.thing(ground, { db: -11 + this.dice.near(1.2) - (walks ? 1.5 : 0), rate: 1 + this.dice.near(0.07) })
+      if (walks) this.thing(ground, { at: 0.115 - 0.017 * Math.min(3, speed) + this.dice.near(0.008), db: -17.5 + this.dice.near(1.5), rate: 1.22 + this.dice.near(0.07), dull: 5200 })
+    },
     jump: () => {
       this.thing('leap', { db: -5 })
       this.pluck('felt', this.fifth(196), { db: -20, from: -350, glide: 0.1, dull: 1300, holds: 0.1, lets: 0.06 })
@@ -485,6 +519,87 @@ export class Effects {
       for (let i = 0; i < strikes; i++) this.strike({ make: 'bar', voice: 'harbour', hz: nearNote(hz), third: this.third }, { at: i * 1.7, db: -5, rate: hz / nearNote(hz), send: 0.5 })
     },
     purr: () => this.thing('purr', { db: 0 }),
+
+    // One syllable of somebody who talks. Big people are low, small ones high, and everybody stays in the key. Three kinds, as in real sentences: quick ones, one now and then that is meant, and one that ends it.
+    talk: o => {
+      const size = clamp(o.size ?? 0.5), n = o.n ?? 0, end = o.of !== undefined && n >= o.of - 1, meant = !end && n % 4 === 1
+      const hz = this.calm(this.dice.whole(3), 330 * 2 ** (-1.55 * size))
+      this.thing('sung', { db: meant ? 1 : end ? 0 : -1.5, rate: Math.max(0.5, Math.min(1.9, hz / 200)), takes: end ? [14, 4] : meant ? [10, 4] : [0, 10], dull: 5200, send: 0.16 })
+    },
+    // The ring turns in its hook, and now and then a pane ticks. A hard step does both.
+    lantern: o => {
+      const force = clamp(o.force ?? 0.4)
+      this.thing('bail', { db: -7 + force * 7, rate: 1 + this.dice.near(0.1) })
+      if (force > 0.6 || this.dice.chance(0.25 + force * 0.5)) this.thing('glassy', { at: this.dice.between(0.004, 0.05), db: -9 + force * 9, rate: 1 + this.dice.near(0.06), send: 0.15 })
+    },
+    // Its iron foot on the ground. Without a ground it is only taken in another grip.
+    stick: o => {
+      const force = clamp(o.force ?? 0.5)
+      if (!o.ground) { this.thing('hand', { db: -7 + force * 4, dull: 3800 }); return }
+      const hard = o.ground === 'stone' || o.ground === 'metal' || o.ground === 'tile'
+      this.thing('ferrule', { db: -4 + force * 6 - (hard ? 0 : 9), rate: 1 + this.dice.near(0.05), send: hard ? 0.25 : 0.12, ...(hard ? {} : { dull: 1700 }) })
+      if (!hard) this.thing(o.ground, { db: -11 + force * 5, rate: 0.92 })
+    },
+    grab: o => this.thing('hand', { db: -3 + clamp(o.force ?? 0.5) * 4, rate: 1 + this.dice.near(0.08) }),
+    peg: () => this.thing('peg', { db: 0, rate: 1 + this.dice.near(0.06), send: 0.12 }),
+    // A small heavy thing set down on a table.
+    set: o => {
+      this.thing('block', { db: 1 + clamp(o.force ?? 0.5) * 3, rate: 0.6 + this.dice.near(0.04), dull: 5200, send: 0.12 })
+      this.bar('wood', this.calm(fold(o.n ?? 2, 7), 220), { db: -21, send: 0.15 })
+    },
+    link: o => this.thing('link', { db: -2 + clamp(o.force ?? 0.5) * 4 + this.dice.near(1.5), rate: 1 + this.dice.near(0.09), send: 0.15 }),
+    tooth: () => this.thing('tooth', { db: this.dice.near(1), rate: 1 + this.dice.near(0.05), send: 0.12 }),
+    // The lift is there.
+    dock: () => {
+      this.thing('tooth', { db: 3, rate: 0.8 })
+      this.thing('latch', { at: 0.03, db: -5 })
+      this.bar('chime', this.fifth(587), { at: 0.05, db: -13, send: 0.4 })
+    },
+
+    // It jumps: a small roar of fire, and three notes on the way up.
+    flit: () => {
+      this.thing('flare', { db: 0, rate: 1.1 + this.dice.near(0.05), send: 0.2 })
+      ;[2, 4, 6].forEach((n, i) => this.bar('glass', this.calm(n, 440), { at: 0.03 + i * 0.075, db: -20 + i, side: -0.1 + i * 0.1, send: 0.4 }))
+    },
+    // and lands: the fire is pressed flat for a moment.
+    alight: () => {
+      this.thing('flare', { db: -3, rate: 0.82, dull: 1500, holds: 0.14, lets: 0.08 })
+      this.thing('spark', { at: 0.02, db: 1 })
+      this.bar('glass', this.calm(5, 440), { at: 0.01, db: -17, send: 0.4 })
+    },
+    // Back behind its glass.
+    home: () => {
+      this.thing('flare', { db: -4, rate: 0.76, dull: 1100, holds: 0.2, lets: 0.1 })
+      this.thing('glassy', { at: 0.03, db: -1, send: 0.15 })
+      this.bar('glass', this.calm(3, 293), { at: 0.03, db: -17, send: 0.4 })
+      this.bar('glass', this.calm(0, 293), { at: 0.14, db: -16, send: 0.45 })
+    },
+    // The pole goes up in a quarter of a second, the spark flies for almost half of one, and then it is there (World.kindle).
+    kindle: () => {
+      this.thing('swing', { db: -4, rate: 0.8 })
+      this.thing('spark', { at: 0.24, db: 4 })
+      this.thing('fly', { at: 0.26, db: -1, rate: 1.25, send: 0.3 })
+      ;[2, 4, 5, 7].forEach((n, i) => this.bar('chime', this.calm(n, 293), { at: 0.27 + i * 0.115, db: -17 + i * 1.5, side: -0.1 + i * 0.12, send: 0.5 }))
+    },
+
+    flap: o => {
+      const size = clamp(o.size ?? 0.35)
+      this.thing('feather', { db: -4 + clamp(o.force ?? 0.7) * 5, rate: (1.35 - size) * (1 + this.dice.near(0.07)), send: 0.15 })
+    },
+    // "Yeow", once or twice, and the houses say it again.
+    cry: () => {
+      this.thing('gull', { db: 0, rate: 1 + this.dice.near(0.05), dull: 5200, send: 0.6 })
+      if (this.dice.chance(0.55)) this.thing('gull', { at: 0.55 + this.dice.near(0.08), db: -3, rate: 0.94 + this.dice.near(0.04), dull: 4600, send: 0.6 })
+    },
+    // A small moth at the glass: paper wings, and it bumps into the pane.
+    moth: o => {
+      this.thing('flutter', { db: -6, rate: 1.7 - clamp(o.size ?? 0.2) * 0.8 + this.dice.near(0.08), dull: 3600, holds: 0.16, lets: 0.06 })
+      this.thing('glassy', { at: 0.012, db: -10, rate: 0.9 + this.dice.near(0.05) })
+    },
+    slap: o => {
+      const force = clamp(o.force ?? 0.5)
+      this.thing('slap', { db: -8 + force * 9, rate: 1.12 - force * 0.24 + this.dice.near(0.05), dull: 2200 + force * 5200, send: 0.25 })
+    },
     // What a player's own program sings: every step of the scale, not only the calm ones, so that a tune can be written with it.
     note: o => {
       const step = Math.max(0, Math.min(14, (o.n ?? 1) - 1))
@@ -595,13 +710,22 @@ export class Effects {
     this.strike({ make: 'skin', voice, hz: nearNote(this.note(0, 62)), take: this.rehearsing ? 0 : this.dice.whole(2) }, t)
   }
 
+  /** Which take of a noise it is this time: any but the one that was heard last. */
+  private take(name: ThingName, [first, count]: readonly [number, number]): number {
+    if (count < 2) return first
+    const last = this.before.get(name) ?? -1, i = this.dice.whole(count)
+    const take = first + (first + i === last ? (i + 1 + this.dice.whole(count - 1)) % count : i)
+    this.before.set(name, take)
+    return take
+  }
+
   private thing(name: ThingName, t: Touch, hz?: number, seconds = 0): void {
     const takes = many[name] ?? 1
     // A ride has to last exactly as long as it does, so it is made at its own pitch and never stretched.
     const made = hz === undefined ? 100 : seconds > 0 ? Math.round(hz * 100) / 100 : nearNote(hz)
     const spec = (take: number): Spec => ({ make: 'thing', name, hz: made, seconds, take })
     if (this.rehearsing) for (let take = 0; take < takes; take++) this.bank.want(spec(take), true)
-    else this.strike(spec(this.dice.whole(takes)), hz === undefined ? t : { ...t, rate: (t.rate ?? 1) * (hz / made) })
+    else this.strike(spec(this.take(name, t.takes ?? [0, takes])), hz === undefined ? t : { ...t, rate: (t.rate ?? 1) * (hz / made) })
   }
 
   /** A few notes in one breath. */
@@ -652,12 +776,16 @@ export class Effects {
 const big = (spec: Spec): boolean => spec.make === 'loop' || (spec.make === 'thing' && (spec.seconds > 0 || spec.name === 'roar' || spec.name === 'purr' || spec.name === 'wing'))
 
 /** Different recordings, so to speak, of the noises heard most often. */
-const many: Partial<Record<ThingName, number>> = { stone: 5, plank: 4, tile: 4, metal: 4, pane: 4, cloth: 4, thud: 2, latch: 2, leap: 3, spark: 3, page: 3, swing: 2, flutter: 2 }
+const many: Partial<Record<ThingName, number>> = {
+  stone: 6, plank: 5, tile: 5, metal: 5, pane: 4, cloth: 4, thud: 3, latch: 2, leap: 3, spark: 3, page: 3, swing: 2, flutter: 2,
+  block: 8, ferrule: 3, bail: 5, glassy: 4, peg: 2, link: 6, tooth: 4, hand: 4, flare: 3, feather: 4, gull: 3, slap: 5, sung: 18,
+}
 
 /** What matters most when too much happens at once. */
 const weights: Partial<Record<EffectName, number>> = {
   beacon: 5, roar: 5, win: 4, lose: 4, gold: 4, floor: 4, beam: 4, wing: 4, eye: 3, ferry: 2, bell: 2, lamp: 3, shutter: 3, run: 3, stop: 3, miss: 3, catch: 3, mend: 3, burst: 3,
   step: 0, key: 0, space: 0, erase: 0, ladder: 0, purr: 0, read: 0, letter: 0, note: 0,
+  talk: 0, lantern: 0, stick: 0, grab: 0, link: 0, tooth: 0, flap: 0, cry: 0, moth: 0, slap: 0, flit: 2, kindle: 3,
 }
 
 /** How many of a row to have ready. */
@@ -699,7 +827,7 @@ function tidy(o: EffectOptions): EffectOptions {
   const whole = (x: number | undefined) => (real(x) === undefined ? undefined : Math.max(0, Math.min(1e6, Math.round(x!))))
   return {
     ...o,
-    pan: real(o.pan), far: real(o.far), gain: real(o.gain), force: real(o.force), seconds: real(o.seconds),
+    pan: real(o.pan), far: real(o.far), gain: real(o.gain), force: real(o.force), seconds: real(o.seconds), speed: real(o.speed), size: real(o.size),
     n: whole(o.n), of: whole(o.of), step: whole(o.step), depth: whole(o.depth), hour: whole(o.hour),
     key: typeof o.key === 'string' ? o.key : undefined,
     ground: GROUNDS.find(g => g === o.ground),

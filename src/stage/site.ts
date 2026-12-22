@@ -11,7 +11,6 @@ import type { DemoReport, RunReport } from '../engine/types'
 import { shapeOf } from '../world/shape'
 import { Desk, runKey } from './desk'
 import { Left } from './pick'
-import { readingTime } from './say'
 import { linesOf, Scene, Stopped, type Host } from './scene'
 import { toMoments } from './script'
 import type { Spec } from './spec'
@@ -29,7 +28,7 @@ const specFor = (b: BuildPlan): Spec => ({
   job: '',
   done: '',
   given: Object.fromEntries(Object.entries(b.given).map(([n, g]) => [n, g.is])),
-  opener: null,
+  opener: null, picture: null, openPicture: null,
   tell: [],
   scrap: null,
   deep: null,
@@ -83,10 +82,10 @@ export class Site extends Desk {
       stage.regrow()
       this.tonight()
       if (this.n === 0 && !stage.editor.code) {
+        await this.s.arrive()
         this.s.owner(this.b.arrive)
-        await this.s.rest(readingTime(this.b.arrive) + 500)
-      }
-      await this.s.arrive()
+        await this.s.stay()
+      } else await this.s.arrive()
       for (; this.n <= this.b.slices.length; this.n++) {
         host.keep(`${this.b.id}/at`, String(this.n))
         await this.slice()
@@ -130,6 +129,7 @@ export class Site extends Desk {
     this.busy = false
     stage.editor.lock(false)
     stage.editor.focus(true)
+    stage.editor.settle()
     this.prompts()
     for (;;) {
       await s.until(new Promise<void>(done => (this.go = done)))
@@ -142,8 +142,7 @@ export class Site extends Desk {
     s.host.sound('lit')
     stage.flame.mood = 'proud'
     s.owner(piece.done)
-    stage.prompt([{ key: 'Enter', label: 'Go on', run: () => s.hurry() }])
-    await s.rest(readingTime(piece.done) + 1400)
+    await s.stay()
     stage.flame.mood = 'calm'
   }
 
@@ -280,7 +279,7 @@ export class Site extends Desk {
     const { s } = this
     const { stage, host } = s
     if (!stage.editor.code.trim()) {
-      s.glim('An empty page. I like those. Nothing on them can be wrong.', 'down')
+      s.glim('An empty page. I like those. Nothing on them can be wrong.')
       return false
     }
     this.busy = true
@@ -318,7 +317,7 @@ export class Site extends Desk {
         if (bad.night.values) await this.watch(bad.night, await s.run(bad.night, this.values), 3600)
         host.sound('moth')
         stage.flame.mood = 'wide'
-        s.glim(bad.says, 'down')
+        s.glim(bad.says)
         return false
       }
       return true

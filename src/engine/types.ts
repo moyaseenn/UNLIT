@@ -63,6 +63,8 @@ export interface Val {
   n?: number
   /** class name of an object */
   cls?: string
+  /** a small function that a night brings along: what stands behind its `return` */
+  does?: string
 }
 
 /**

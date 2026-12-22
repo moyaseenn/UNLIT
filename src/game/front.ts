@@ -2,6 +2,7 @@
 import { sound } from '../audio'
 import { seedOf, sheet } from '../stage/paper'
 import { Title } from '../world/title'
+import type { Stand } from '../play/progress'
 import { across } from './cold-open'
 import type { Game } from './game'
 import { meet } from './meet'
@@ -48,13 +49,15 @@ export class Rope {
   }
 }
 
-export async function front(g: Game): Promise<void> {
-  const w = g.world, fresh = !g.book.seen('opening'), s = fresh ? w.lot(3).s : w.body.x + 4
+/** further than this from the quay, in metres, and nobody can follow the camera any more */
+const FAR = 45
+/** was: where the player stopped the last time. The picture is always the same, the quay with whatever is alight there by now, because on the other islands the street runs round a shaft or a tower and nobody can stand back far enough to see letters over it. */
+export async function front(g: Game, was: Stand | null = null): Promise<void> {
+  const w = g.world, fresh = !g.book.seen('opening'), s = w.lot(3).s
   g.scene = true; g.titling = true; g.input.free = false; g.push = {}
   // before anything has happened every lamp in town is on
   if (fresh) w.island.lots.forEach((_, i) => w.light(i, 5, false))
-  const at = w.island.strip.lotAt(s).i
-  for (let i = at - 3; i <= at + 3; i++) w.raiseLot(i)
+  for (let i = 0; i <= 6; i++) w.raiseLot(i)
   const title = new Title(w.ink, w.sheet, s); w.scene.add(title.mesh)
   const moon = w.moon.az; w.moon.az = -26 // out of the way of the letters
   w.go({ k: 'pose', pose: across(w, s, 66, 13, 15, 40) }, 0.001)
@@ -72,7 +75,15 @@ export async function front(g: Game): Promise<void> {
   })
   await lit
   sound.play('letter', { n: 2 })
-  w.go({ k: 'walk' }, 1.6); void g.glide(1.4, u => { w.moon.az = -26 + (moon + 26) * u * u * (3 - 2 * u); for (let i = 0; i < 5; i++) title.light(i, 1 - Math.min(1, u * 1.6)) }).then(() => title.dispose())
+  // from the quay to where they stopped is a flight along the street or, when it's far or on another island, a blink
+  const far = !!was && (was.island !== w.island.id || Math.abs(w.body.x - s) > FAR)
+  if (far) {
+    await g.veil(1, 0.35); title.dispose(); w.moon.az = moon
+    if (was.island !== w.island.id) g.sail(was.island, was.lot, was.x, was.y)
+    w.go({ k: 'walk' }, 0.001); await g.wait(0.1); void g.veil(0, 0.6)
+  } else {
+    w.go({ k: 'walk' }, 1.6); void g.glide(1.4, u => { w.moon.az = -26 + (moon + 26) * u * u * (3 - 2 * u); for (let i = 0; i < 5; i++) title.light(i, 1 - Math.min(1, u * 1.6)) }).then(() => title.dispose())
+  }
   g.input.let(); g.input.free = true; g.input.moved = false; g.push = null; g.titling = false
-  if (!fresh) await g.wait(1.1)
+  if (!fresh) await g.wait(far ? 0.4 : 1.1)
 }

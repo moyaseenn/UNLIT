@@ -31,6 +31,7 @@ export function needOf(s: Spec): Need {
     lines: Math.max(1, ...rows.map(r => r.length)), cols: Math.max(18, ...rows.flat().map(l => l.length)),
     says: { wide: Math.max(s.any ? 9 : 4, ...all.map(q => q.wide)), high: Math.max(1.4, ...all.map(q => q.high)) },
     lamps: s.lang === 'git' || s.task.checks.some(c => !!c.call || givenNames(c, s.lang).size > 0),
+    nights: s.task.checks.length < 2 ? 0 : Math.max(7, ...(s.lang === 'git' ? s.task.checks.map(c => c.label?.length ?? 0) : (s.queue?.who ?? []).map(n => n.length))),
   }
 }
 

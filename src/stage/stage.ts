@@ -13,6 +13,7 @@ import { mothOf } from '../engine/explain/moths'
 import { mothSvg } from '../moth/draw'
 import { Flame } from './flame'
 import { Nights } from './nights'
+import { Picture } from './picture'
 import { seedOf, sheet, words } from './paper'
 import { lay, type Spot } from './lay'
 import { FACE, LETTER, letters, LINE, plan, type Need, type Plan, type Rect } from './plan'
@@ -43,6 +44,7 @@ export interface Prompt {
 export class Stage {
   readonly el = document.createElement('div')
   readonly wire: Wire
+  readonly picture: Picture
   readonly nights: Nights
   readonly flame: Flame
   readonly editor: Editor
@@ -73,6 +75,7 @@ export class Stage {
     this.el.className = 'stage'
     parent.append(this.el)
     this.wire = new Wire(this.el)
+    this.picture = this.wire.picture = new Picture(this.el)
     this.nights = new Nights(this.el)
     this.slip.className = 'slip'
     this.slip.hidden = true
@@ -84,6 +87,7 @@ export class Stage {
     this.el.append(this.code)
     this.editor = new Editor(this.code, opts)
     this.flame = new Flame(this.el)
+    this.flame.follow(this.editor, n => this.home(n))
     this.mothEl.className = 'on-line'
     this.machineEl.className = 'machine'
     this.machineEl.hidden = true
@@ -109,12 +113,12 @@ export class Stage {
       el.style.height = `${r.y1 - r.y0}px`
     }
     put(this.code, p.text)
+    this.picture.place(p.over)
     this.wire.el.style.left = `${p.wire.x0}px`
     this.wire.el.style.top = `${p.wire.y0}px`
     this.nights.el.style.left = `${p.nights.x0}px`
-    this.nights.el.style.width = `${p.nights.x1 - p.nights.x0}px`
-    this.nights.el.style.gap = `${p.u * 1.1}px`
     this.nights.el.style.top = `${p.nights.y0}px`
+    this.nights.size(p.nights.x1 - p.nights.x0, Math.max(14.5, p.u * 1.95))
     this.keys.style.right = `${p.w - p.keys.x1}px`
     this.keys.style.top = `${p.keys.y0}px`
     this.flame.resize()
@@ -151,7 +155,7 @@ export class Stage {
     const b = this.board(), m = lay({ x: b.x, y: b.y, wide: b.wide, high: b.rows * b.row }, corners)
     if (m === this.laid) return
     this.laid = m
-    for (const el of [this.code, this.slip]) { el.style.transformOrigin = m ? `${-el.offsetLeft}px ${-el.offsetTop}px` : ''; el.style.transform = m ?? '' }
+    for (const el of [this.code, this.slip, this.nights.el]) { el.style.transformOrigin = m ? `${-el.offsetLeft}px ${-el.offsetTop}px` : ''; el.style.transform = m ?? '' }
   }
   private laid: string | null = null
 
@@ -208,7 +212,7 @@ export class Stage {
 
   /** How far down the order hangs over the building, so nobody's words cover it. */
   get under(): number {
-    return this.big && !this.slip.hidden ? this.plan.slip.y0 + this.slip.offsetHeight : 0
+    return Math.max(this.picture.bottom, this.big && !this.slip.hidden ? this.plan.slip.y0 + this.slip.offsetHeight : 0)
   }
 
   /** While a program with values runs the order is pulled up, so the values have the whole rope. */
@@ -323,13 +327,26 @@ export class Stage {
 
   /** Where Glim waits while you write: just left of the first line. */
   home(line = 1): { x: number; y: number } {
-    const b = this.editor.box(line)
+    const text0 = this.editor.lineText(line), b = this.editor.box(line, text0.length - text0.trimStart().length)
     const { text } = this.plan
     return b ? { x: b.x0 - this.flame.size * 0.72, y: b.y1 - 2 } : { x: text.x0 + 40, y: text.y0 + 60 }
   }
 
   talkSize(): number {
     return this.plan.words * 1.08
+  }
+
+  /** What hangs or lies on the page right now, apart from the sign: nobody's words may cover it. */
+  taken(): Rect[] {
+    const all: Rect[] = [], add = (x: number, y: number, w: number, h: number): void => void (w > 2 && h > 2 && all.push({ x0: x, y0: y, x1: x + w, y1: y + h }))
+    // where it ends up, not where it is while it's still swinging in
+    const lies = (el: HTMLElement | null): void => { if (el && !el.hidden) add(el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight) }
+    if (!this.slip.classList.contains('away')) lies(this.slip)
+    for (const el of [this.keys, this.machineEl, this.scrapEl]) lies(el)
+    if (this.nights.count > 1) lies(this.nights.el)
+    for (const el of this.el.querySelectorAll('.wire:not(.behind) .lantern .body, .wire:not(.behind) .room, .answer, .album')) { const r = el.getBoundingClientRect(); add(r.left, r.top, r.width, r.height) }
+    if (this.picture.up) add(this.plan.over.x0, this.plan.over.y0, this.plan.over.x1 - this.plan.over.x0, this.picture.bottom - this.plan.over.y0)
+    return all
   }
 
   close(): void {
@@ -342,6 +359,7 @@ export class Stage {
     this.order(null)
     this.prompt([])
     this.wire.clear()
+    this.picture.set(null)
     this.nights.set(0)
     this.flame.show(false)
   }

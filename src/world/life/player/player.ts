@@ -38,6 +38,8 @@ class Boot { at: number[] = [0, ANKLE, 0, 0]; k = 1; private from: number[] = th
     } else { if (!down) this.over = false; if (!this.going) this.off = sub(rel, c); this.ball = null; const less = Math.exp(-dt * 13); this.off = [this.off[0] * less, this.off[1] * less, this.off[2] * less]; f = add(c, this.off); f[1] = Math.max(f[1], ANKLE * 0.98) }
     this.at = [way + f[0] * ahead, f[1], down && this.going ? this.at[2]! : mix(this.at[2]!, aside, Math.min(1, dt * 14)), f[2]]; this.going = true; this.k = 1
   }
+  /** does it touch the ground right now? The street's ear asks that (game/hear.ts) */
+  get stands(): boolean { return this.going ? this.ball !== null || this.over : this.k >= 1 }
   /** it is lifted and hangs somewhere else for a while (a jump, a rope). It will come down here */
   lift(at: V3): void { this.at = [...at, 0]; this.k = 1; this.ball = null; this.going = this.over = false }
   /** standing: a step to a place in the street, if it isn't there yet */
@@ -62,10 +64,16 @@ export class Player {
   readonly light = new Vector3()
   /** the lantern in the world, as a bone (flesh.ts): its ring is at 0, y goes up from the glass to the ring */
   lamp: Bone = shift([0, 1, 0])
+  /** which of its four glasses the lantern shows: 0 the flame is in, 1 and 2 on its way, 3 dark. The flame itself is alive (../flame-glim.ts) and stands in it by itself */
+  pane = 0
   /** 0..1: the lantern swings past in front of the body right now */
   sweep = 0
   /** where in a whole cycle of two steps the legs are: at 0 the right heel comes down, at .5 the left one */
   phase = 0
+  /** 0..1: the heavy stick gets hoisted into a better grip right now */
+  hoist = 0
+  /** which boots touch the ground, the right one and the left one */
+  get stands(): boolean[] { return this.boots.map(b => b.stands) }
   private body: Body; private clock = 0; private last = { v: 0, vy: 0, air: false, x: 0, y: 0, grip: 0, rise: 0 }
   // how much of everything they are doing right now, 0..1
   private going = 0; private running = 0; private flying = 0; private up = 0; private climb = 0; private ride = 0; private loose = 0; private tuck = 0; private scared = 0
@@ -148,6 +156,7 @@ export class Player {
 
     // ---- the stick. It's heavy: it is carried low and close, its end sinks whenever the body goes up, and every few seconds it gets hoisted again. In a turn it swings round low, so the lantern never passes a face
     const rest = moment(t, 6.5, 69), tired = (t - rest.from) / 6.5, sag = still * heavy * (-3.5 * tired + 9 * soft(0, 0.03, tired) * soft(0.11, 0.04, tired)), dip = (this.sweep = this.turning < 0.34 ? Math.sin((this.turning / 0.34) * Math.PI) ** 0.7 : 0), bend = clamp(this.load.to(0, dt), -24, 16)
+    this.hoist = still * heavy * soft(0, 0.03, tired) * soft(0.11, 0.04, tired)
     // something in the way: the stick goes up beside the far shoulder in time, before the lantern can touch it
     this.tuck = ease(this.tuck, clamp((Math.acos(clamp(((o.room ?? 9) - v * 0.13 - 0.44) / POLE[1], 0.05, 1)) * 57.3 - 30) / 42), 15)
     let angle = mix(mix(mix(42, 34, run * go) + this.flying * 5 + 1.2 * breath * still + sag - crouch * 10, 80, this.up), 1, dip * (1 - this.up)) + bend, grip = put(chest, mix3(mix3([0.225, 0.672, -0.085 * side], [0.22, 0.655, -0.115 * side], run * go), [0.24, 0.86, -0.075 * side], this.up)), plan = side * mix(23, 8, Math.max(this.up, run * go * 0.7))
@@ -188,7 +197,7 @@ export class Player {
     // ---- the face
     const mood: Mood = this.scared > 0.5 ? 'scared' : this.up > 0.6 ? 'busy' : air && o.vy > 1 && this.airTime > 0.05 ? 'glad' : 'calm'
     show(this.body, faceAt(t, { mood, aside: (glance - this.look) / -14, seed: match ? 1 : 2 })) // the eyes are there first, the head comes after them
-    const g = t - moment(t, 4.7, 67).from; this.body.pick(3, g > 0 && g < 0.12 ? 3 : Math.floor(t * 8.5 + Math.sin(t * 3.1)) % 3)
+    this.body.pick(3, this.pane)
     l.v = o.v; l.vy = o.vy; l.air = air; l.x = this.group.position.x; l.y = this.group.position.y
   }
   /** Works out its light. After the lamps of this picture are known. */

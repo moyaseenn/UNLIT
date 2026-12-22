@@ -1,14 +1,19 @@
 /** From the street into a program and back out: camera, music, who talks, and what is alight afterwards. */
 import { sound } from '../audio'
+import { speech } from '../audio/speech'
 import { places } from '../content/town/all'
 import type { Engine } from '../engine/types'
 import { Floor, type Host, type Outcome } from '../stage/floor'
 import { needOf } from '../stage/openers'
+import type { Rect } from '../stage/plan'
 import { specOf, type StepName } from '../stage/spec'
 import type { Answer } from '../world/answers'
-import { BEACON, type Climb } from '../world/lot'
+import { BEACON, boardOf, type Climb } from '../world/lot'
+import type { V3 } from '../world/pen'
+import type { Folk } from '../world/people'
 import { shapeOf } from '../world/shape'
 import { spots } from '../world/shot'
+import type { World } from '../world/world'
 import type { Game } from './game'
 import { hangSign } from './sign'
 
@@ -43,22 +48,36 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   await Promise.all([g.walkTo(spot), g.wait(1.08)])
   stage.el.classList.remove('away')
   const owner = w.places[i]!.owner!, before = back ? board.shown : null; w.settle()
-  let last = ''
+  let last = '', home = false
+  const mine = spots(climb, plan.flip).you[0], sign = boardOf(climb, plan.flip), side = (sign.x0 + sign.x1) / 2 < mine ? -1 : 1
   const host: Host = {
     board, engine, notes: sound.notes,
     sound: (name, n) => sound.stage(name, n),
-    owner: () => w.project([owner.at.x, owner.at.y + owner.tall + 0.1, owner.at.z]),
+    owner: () => { const R = owner.shape.head, a = owner.yaw + turnTo(owner); return w.project([owner.at.x + Math.sin(a) * R * 0.95, owner.at.y + owner.tall - R * 1.42, owner.at.z + Math.cos(a) * R * 0.95]) },
+    people: () => {
+      const o = owner.at, R = owner.shape.head, y = o.y + owner.tall - R, k = w.kid.group.position, b = w.kid.lamp
+      return {
+        owner: { face: around(w, [o.x, y, o.z], R * 1.2, R * 1.35, R * 1.05) }, you: around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2), lamp: around(w, [b[3], b[7], b[11]], 0.2, 0.06, 0.64),
+        bodies: [around(w, [o.x, y, o.z], 0.36, 0, y - o.y), around(w, [k.x, k.y + 1.1, k.z], 0.36, 0, 1.1)],
+      }
+    },
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
     draft: id => g.book.draft(id),
     keep: (id, code) => { last = code; g.book.keep(id, code) },
     sign: down => { w.haul(!down); return g.wait(0.72) },
-    home: () => { w.haul(true); w.go({ k: 'stage', lot: i, climb, view: 'house' }, 1.25); board.fly(); return g.wait(1.3) },
+    home: () => { w.haul(true); w.go({ k: 'stage', lot: i, climb, view: 'house' }, 1.25); board.fly(); home = true; w.raise = 0.55; return g.wait(1.3) },
+    // written down in the moment it is right, so nobody loses a light by shutting the laptop while the owner is still talking
+    lit: () => {
+      if (back) return g.book.helped(plan.id, step, last)
+      steps(board, String(Object.values(spec.ride?.ends[0] ?? {})[0] ?? climb + 1)); g.book.win(plan.id, climb, board.shown, last)
+    },
   }
   // whoever is speaking moves their mouth and looks at you
   const talk = g.each(() => {
     const up = stage.owner.up
-    w.body.face = up && stage.listening ? -1 : 1 // you look at whoever speaks to you, and at the sign when it's your turn. The owner always stands on your left
-    owner.voice = up ? 0.5 + 0.5 * Math.sin(g.clock * 19) * Math.sin(g.clock * 7.3) : 0
+    // you look at whoever speaks to you (the owner always stands on your left), at the sign when it's your turn, and at the answer when it's there
+    w.body.face = home ? side : up && stage.listening ? -1 : 1
+    owner.voice = speech.open('owner')
     if (up) owner.pose = 'talk'; else if (owner.pose === 'talk') owner.pose = 'idle'
   })
   // a click beside the code must not take the keyboard away from it
@@ -69,15 +88,13 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   addEventListener('mousedown', hold, true)
   let how: Outcome = 'left'
   try { how = await new Floor(stage, host, spec).play() } finally {
-    talk(); owner.voice = 0; stage.el.classList.add('away'); stage.onPlan = undefined; w.haul(true); down(); removeEventListener('mousedown', hold, true)
+    talk(); owner.voice = 0; w.raise = 0; stage.el.classList.add('away'); stage.onPlan = undefined; w.haul(true); down(); removeEventListener('mousedown', hold, true)
     w.quiet(-1); g.input.let(); g.input.free = true; g.busy = false
   }
   if (back) {
-    if (how === 'lit') { g.book.helped(plan.id, step, last); sound.play('gold'); w.kindle(w.out(l, BEACON.x, BEACON.y, -0.4), () => {}) }
+    if (how === 'lit') { sound.play('gold'); w.kindle(w.out(l, BEACON.x, BEACON.y, -0.4), () => {}) }
     if (before) board.keep(before); else board.want(null)
   } else if (how === 'lit') {
-    steps(board, String(Object.values(spec.ride?.ends[0] ?? {})[0] ?? climb + 1))
-    g.book.win(plan.id, climb, board.shown, last)
     // the other player may be further up already
     if (climb < 3) { w.light(i, Math.max(w.level(i), climb + 1)); sound.play('floor') } else {
       const from = w.out(l, BEACON.x, BEACON.y, -0.4)
@@ -87,4 +104,16 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   } else board.want(null)
   w.settle(); w.go({ k: 'walk' }, 1.15); g.mood()
   return how
+}
+
+/** A box on the page round a place in the world: so far to both sides, up and down, in metres. */
+function around(w: World, [x, y, z]: V3, side: number, up: number, down: number): Rect {
+  const at = w.project([x, y, z]), m = at.y - w.project([x, y + 1, z]).y
+  return { x0: at.x - side * m, y0: at.y - up * m, x1: at.x + side * m, y1: at.y + down * m }
+}
+/** How far they have turned their head towards what they look at (people.ts turns it the same way). */
+function turnTo(o: Folk): number {
+  if (!o.look) return 0
+  const a = Math.atan2(o.look.x - o.at.x, o.look.z - o.at.z) - o.yaw
+  return Math.max(-1, Math.min(1, Math.atan2(Math.sin(a), Math.cos(a)))) * 0.72
 }
