@@ -30,7 +30,7 @@ const wave = (x: number, a: number, b: number, c: number, d: number): number => 
 const G = 9.8
 
 export class Reacts {
-  private t: number; private scare: { t: number; from: V3; much: number; side: number } | null = null; private joy: { t: number; at: V3; much: number; kind: number } | null = null
+  private t: number; /** at: where it came from when it started, seen from their own body. Whoever runs past it doesn't change their mind halfway */ private scare: { t: number; from: V3; at?: V3; much: number; side: number } | null = null; private joy: { t: number; at: V3; much: number; kind: number } | null = null
   private to: V3 | null = null; private hears = 0; private used = 0; private old: number; private round: number; private child: number; private times = 0
   constructor(f: Pick<Frame, 'old' | 'weight' | 'size'>, private seed = 0) { this.old = f.old; this.round = Math.max(0, f.weight - 0.3); this.child = soft(1.45, 1.15, f.size.leg); this.t = seed * 3.7 }
 
@@ -48,7 +48,7 @@ export class Reacts {
     this.t += dt; this.used = Math.max(0, this.used - dt / 25); const o: Extra = { lean: 0, aside: 0, twist: 0, nod: 0, turn: 0, tilt: 0, low: 0, hop: 0, shrug: 0, hands: [0, 1].map(s => ({ at: [0.1, 0.6, s ? -0.14 : 0.14] as V3, elbow: [-0.6, -0.6, s ? -0.5 : 0.5] as V3, much: 0, up: 0 })) as [Lift, Lift], look: null, flinch: 0, mood: null, fear: 0, joy: 0 }
     this.hears += ((this.to ? 1 : 0) - this.hears) * Math.min(1, dt * 5); if (this.hears > 0.02) this.listening(o)
     if (this.joy) { this.joy.t += dt; if (this.joy.t > 3.6) this.joy = null; else this.jumping(o, this.joy) }
-    if (this.scare) { this.scare.t += dt; if (this.scare.t > 2.4) this.scare = null; else this.ducking(o, this.scare, own(this.scare.from)) }
+    if (this.scare) { this.scare.t += dt; if (this.scare.t > 2.4) this.scare = null; else if (this.scare.t >= 0) this.ducking(o, this.scare, (this.scare.at ??= own(this.scare.from))) }
     return o
   }
 

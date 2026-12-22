@@ -75,8 +75,10 @@ export class Boot {
     this.ball ??= add(this.at, toes, this.foot); if (this.ground) this.bears = this.left = this.stone = mix(this.stone, this.ground(this.ball[0]), Math.min(1, dt * 40))
     const [x, y] = this.gait.onGround(0, tip); this.at = [this.ball[0] + toes[0] * x, y, this.ball[2] + toes[2] * x]; this.tip = tip
   }
+  /** it touches down on something that is so high */
+  lands(stone: number): void { this.stone = this.bears = this.left = stone }
   /** it is lifted and hangs somewhere else for a while (a jump, a rope). It will come down here */
-  lift(at: V3): void { this.at = [...at]; this.tip = 0; this.k = 1; this.ball = null; this.going = this.over = false }
+  lift(at: V3, tip = 0): void { this.at = [...at]; this.tip = tip; this.k = 1; this.ball = null; this.going = this.over = false }
   /** Standing: a step to a place in the street, if it isn't there yet, or if the toes point too far away from where they should (twisted) */
   step(goal: V3, dt: number, mayGo: boolean, quick = 1, twisted = false): void {
     this.going = this.over = false; this.ball = null; const ball = this.foot * this.way; if (this.ground) goal = [this.fits(goal[0] + ball) - ball, goal[1], goal[2]]
