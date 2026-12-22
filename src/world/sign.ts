@@ -18,12 +18,13 @@ import type { Rule } from './pieces'
 import { rng, type Rng, type V2, type V3 } from './pen'
 import { clear, prop, type Put } from './prop'
 import { Values } from './values'
+import { Writing, type Written } from './writing'
 
 /** Where the sign hangs: the middle of its face in the world, how it is turned, how many metres one dot of the page is there, and how far it is hauled up (0 it hangs, 1 it's out of the picture). */
 export interface Easel { at: V3; yaw: number; m: number; up: number }
-/** What the page says about the letters, in its dots: how wide the face is, its lines and how high one is, how far in the first letter stands and how wide one is, how much of the picture is above the face and to the right of its middle.
+/** What the page says about the letters, in its dots: how wide and high the face is, how much bare wood is over the first line, its lines and how high one is, how far in the first letter stands, how wide one is and how big the font, how much of the picture is above the face and to the right of its middle.
  *  reach: how far things hang to the left of its middle, on the arm. values: some hang beside the order. says, tell: the room under the sign for what the program says, and how wide one of those letters may get. */
-export interface Face { wide: number; rows: number; row: number; left: number; letter: number; over: number; right: number; reach: number; values: boolean; says: number; tell: number }
+export interface Face { wide: number; high: number; top: number; rows: number; row: number; left: number; letter: number; size: number; over: number; right: number; reach: number; values: boolean; says: number; tell: number }
 /** A sheet of paper, in dots of the page, from the face's upper left corner: its own upper left corner (down is more), how wide and how high. */
 export interface Sheet { x: number; y: number; wide: number; high: number }
 
@@ -50,6 +51,7 @@ export class Sign {
   private paper = new Group()
   /** the values beside the order */
   readonly values: Values
+  private writing: Writing
   private bulbs: { at: V3; r: number }[] = []
   /** half the face, and how thick the frame is, in own metres */
   private readonly w2: number; private readonly h2: number; private readonly rim: number; private readonly arm: number
@@ -57,7 +59,7 @@ export class Sign {
   private easel: Easel = { at: [0, -999, 0], yaw: 0, m: 0.01, up: 1 }
 
   constructor(private w: World, readonly face: Face) {
-    this.w2 = face.wide / DOTS / 2; this.h2 = (face.rows * face.row) / DOTS / 2
+    this.w2 = face.wide / DOTS / 2; this.h2 = face.high / DOTS / 2
     this.rim = Math.min(0.42, Math.max(0.24, (face.row / DOTS) * 0.34)); this.arm = this.h2 + face.over / DOTS - 0.2
     this.piece(this.group, 31, put => this.crane(put)); this.piece(this.hung, 57, put => this.board(put))
     for (const x of this.hooks) {
@@ -65,13 +67,14 @@ export class Sign {
       this.piece(g, 77, put => this.links(put, [0, -0.27, -0.09], [0, this.h2 + this.rim + 0.12 - this.arm, -0.09]))
     }
     this.values = new Values(w, DOTS, face.over - ARM); this.values.group.position.y = this.arm - 0.2
+    this.writing = new Writing(w, { x: c => this.edge(c), y: n => this.middle(n), letter: face.letter / DOTS, size: face.size / DOTS }); this.hung.add(this.writing.group)
     this.group.add(this.hung, this.paper, this.values.group); this.group.traverse(o => { o.frustumCulled = false }); w.scene.add(this.group)
   }
 
   // ---- where things are, in the world
   private world(x: number, y: number, z: number): V3 { P.set(x + this.hung.position.x, y, z); this.group.localToWorld(P); return [P.x, P.y, P.z] }
   private edge(c: number): number { return -this.w2 + (this.face.left + c * this.face.letter) / DOTS }
-  private middle(n: number): number { return this.h2 - ((n - 0.5) * this.face.row) / DOTS }
+  private middle(n: number): number { return this.h2 - (this.face.top + (n - 0.5) * this.face.row) / DOTS }
   /** Where line n of the code (from 1) is: the middle of its first and of its last letter, and how high a letter is. */
   line(n: number, letters = 1): { a: V3; b: V3; high: number } { return { a: this.world(this.edge(0.5), this.middle(n), 0), b: this.world(this.edge(letters - 0.5), this.middle(n), 0), high: this.face.row * 0.45 * this.easel.m } }
   /** The upper left corner of letter c (from 0) of line n (from 1). */
@@ -91,6 +94,8 @@ export class Sign {
     this.group.scale.setScalar(e.m * DOTS); this.group.rotation.set(0, e.yaw, 0); this.group.position.set(e.at[0], e.at[1] + away * e.m * DOTS, e.at[2]); this.group.updateMatrixWorld(true)
     this.values.step(dt); this.hung.position.x = swing; for (const c of this.chains) c.rotation.z = swing / (this.arm - this.h2)
   }
+  /** Paint this on the planks. */
+  write(o: Written): void { this.writing.paint(o) }
   /** How far something is moved on the screen, in dots, because it hangs in front of the letters' plane and not in it. x, y in dots from the middle of the face's upper edge. */
   before(x: number, y: number, z: number): { x: number; y: number } { const at = [x / DOTS, this.h2 - y / DOTS] as const, a = this.w.project(this.world(...at, 0)), b = this.w.project(this.world(...at, z)); return { x: b.x - a.x, y: b.y - a.y } }
   /** Where the corners of the face are on the screen right now: upper left, upper right, lower right, lower left. The letters of the page belong exactly there. */
@@ -127,10 +132,12 @@ export class Sign {
   private board(put: Put): void {
     const { w2, h2, rim: t } = this, rows = this.face.rows, row = this.face.row / DOTS, r = rng(rows * 7 + 3)
     put('back', 'back', plate(-w2 - 0.05, -h2 - 0.05, w2 + 0.05, h2 + 0.05, -0.17, -0.12, 0.01))
-    for (let i = 0; i < rows; i++) { // one plank for each line, a dark joint between them, their ends behind the frame
-      const y = h2 - (i + 0.5) * row
-      put('line' + i, 'line', wood([[-w2 - t * 0.92, y, -0.06], [0, y + r.range(-0.006, 0.006), -0.06], [w2 + t * 0.92, y, -0.06]], row - 0.028, 0.1, [0, 0, 1], { seed: 'line' + i, n: 2, edge: 0.022, crooked: 0.004, chip: 0, open: true }))
-    }
+    // one plank for each line of code and one over and under them, a dark joint between them, their ends behind the frame
+    const over = this.face.top / DOTS, planks = [over, ...Array.from({ length: rows }, () => row), 2 * h2 - over - rows * row].filter(high => high > 0.06); let top = h2
+    planks.forEach((high, i) => {
+      const y = (top -= high) + high / 2
+      put('line' + i, 'line', wood([[-w2 - t * 0.92, y, -0.06], [0, y + r.range(-0.006, 0.006), -0.06], [w2 + t * 0.92, y, -0.06]], high - 0.028, 0.1, [0, 0, 1], { seed: 'line' + i, n: 2, edge: 0.022, crooked: 0.004, chip: 0, open: true }))
+    })
     // the frame: two posts, and two beams that stick out over them
     for (const [name, x] of [['frame-left', -w2 - t / 2], ['frame-right', w2 + t / 2]] as const) put(name, 'frame', wood([[x, -h2 - t * 0.6, -0.02], [x + r.range(-0.015, 0.015), 0, -0.02], [x, h2 + t * 0.6, -0.02]], t, 0.24, [0, 0, 1], { seed: name, n: 2, edge: 0.045, crooked: 0.014, chip: 0.03 }))
     for (const [name, y, out] of [['frame-top', h2 + t / 2, 0.16], ['frame-foot', -h2 - t / 2, 0.1]] as const) put(name, 'frame', wood([[-w2 - t - out, y, 0], [0, y + r.range(-0.02, 0.02), 0], [w2 + t + out, y, 0]], t, 0.3, [0, 0, 1], { seed: name, n: 2, edge: 0.05, crooked: 0.018, chip: 0.07 }))
@@ -169,7 +176,7 @@ export class Sign {
     put('spring' + k, 'strap', rod([[q[0] - 0.075, q[1] + 0.02, z + 0.11], [q[0], q[1] + 0.03, z + 0.145], [q[0] + 0.075, q[1] + 0.02, z + 0.11]], 0.016, 5))
   }
 
-  dispose(): void { this.values.dispose(); clear(this.group); this.group.removeFromParent() }
+  dispose(): void { this.values.dispose(); this.writing.dispose(); clear(this.group); this.group.removeFromParent() }
 }
 
 /** A rope from a to b that sags by so much in its middle. */
