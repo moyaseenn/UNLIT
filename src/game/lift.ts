@@ -8,6 +8,9 @@
  *
  * One thing after the other: he only talks while the picture stands still, his paper is gone before he touches the lever, and the picture comes
  * close to the lamp when the lift stands.
+ *
+ * Two of us: he waits until both stand on it (game/together.ts). It's one town with one last lamp, so whoever lights it lights it for both, and the
+ * moths come for both, wherever the other one is.
  */
 import { Vector3 } from 'three'
 import { sound } from '../audio'
@@ -48,18 +51,23 @@ export class LastLamp {
     lamp.update(dt, HOOK.set(...w.out(l, LAST.x, LAST.y, LAST.z)), l.s + LAST.x)
   }
 }
-const HOOK = new Vector3()
+const HOOK = new Vector3(), FIRE = new Vector3()
+/** the other one of us has lit the lamp */
+const THEIRS = Symbol('theirs')
 
 /** The evening it all begins: the town gate is shut, and one lamp is still dark. */
 export function evening(g: Game): void { works.gate = works.lever = 0; g.last.held = true; g.last.douse() }
 
 /** Up with the lift, and the last lamp. Resolves when it burns and she has seen it burn. */
 export async function lastLamp(g: Game, end: number): Promise<void> {
-  const w = g.world, l = w.lot(end), home = w.places[end]!, lift = home.lift!, b = w.body, man = home.extras[0]![0], two = (): 0 | 1 => (g.together.friendName ? 1 : 0)
-  const here = (): boolean => b.on === lift.ledge && !g.together.holds, left = (): boolean => (!!b.on && b.on !== lift.ledge) || b.y < lift.ledge.y - 1.2, mid = (lift.ledge.x0 + lift.ledge.x1) / 2
+  const w = g.world, l = w.lot(end), home = w.places[end]!, lift = home.lift!, b = w.body, man = home.extras[0]![0], us = g.together, two = (): 0 | 1 => (us.friendName ? 1 : 0), who = (): string => (us.friendName === 'Your friend' ? 'your friend' : us.friendName)
+  const here = (): boolean => b.on === lift.ledge && !us.holds, alone = (): boolean => b.on === lift.ledge && us.holds, left = (): boolean => (!!b.on && b.on !== lift.ledge) || b.y < lift.ledge.y - 1.2, mid = (lift.ledge.x0 + lift.ledge.x1) / 2
   w.led.add(man)
   // what he does with himself: he waves her over, talks, takes his lever in both hands and pulls it, and then he looks after her
-  let does: 'waves' | 'talks' | 'pulls' | 'looks' = 'waves', burns = false
+  let does: 'waves' | 'talks' | 'pulls' | 'looks' = 'waves', burns = false, lit = false
+  // the other one of us may light the lamp at any moment, and then this scene ends too
+  const till = async (when: () => boolean): Promise<void> => { const theirs = (): boolean => us.burns && !lit; await g.until(() => when() || theirs()); if (theirs()) throw THEIRS }
+  const wait = async (seconds: number): Promise<void> => { const from = w.clock; await till(() => w.clock - from >= seconds) }
   const off = g.each(dt => {
     const d = b.x - man.along, near = Math.abs(d) < HELLO, turn = does === 'pulls' ? 1.1 - 0.5 * works.lever : near ? Math.max(-0.9, Math.min(0.9, d * 0.4)) : -0.4, yaw = yawAt(man.along) + turn
     w.stand(man, l, KEEPER.x, 0, KEEPER.z); man.pace = 0; man.yaw += Math.atan2(Math.sin(yaw - man.yaw), Math.cos(yaw - man.yaw)) * Math.min(1, dt * 7); man.handle.set(...w.out(l, ...KNOB()))
@@ -68,28 +76,41 @@ export async function lastLamp(g: Game, end: number): Promise<void> {
     // on the way up one sees how big the town is, and up there how big the lamp is. She looks at it and holds her lantern up to it
     const up = lift.high > 0.75 && !left()
     g.doorstep.near = up ? CLOSE : lift.high > 0.02 ? 0 : Math.abs(b.x - mid) < FROM ? BESIDE : 0
-    w.shows = up ? g.last.flame.toArray() : null; w.raise = up && !burns ? 0.5 : 0
+    w.shows = up || burns ? g.last.flame.toArray() : null; w.raise = up && !burns ? 0.5 : 0
   })
   try {
-    await g.until(() => Math.abs(b.x - man.along) < HELLO); g.guide.says(man, EVENING[two()], 2.5)
+    await till(() => Math.abs(b.x - man.along) < HELLO); g.guide.says(man, EVENING[two()], 2.5)
     let told = false
     for (;;) {
-      const stay = g.each(() => { if (!g.together.holds) lift.order = 'stay' }) // it waits for his lever, and for both of us
-      await g.until(here); await g.wait(COMES)
-      if (!told) { told = true; does = 'talks'; g.guide.says(man, JOB[two()], 2); await g.wait(TALKS); g.guide.talk.hide(); await g.wait(0.15) }
-      does = 'pulls'; await g.wait(0.3); sound.play('lift'); await g.glide(PULL, u => (works.lever = soft(u))); stay(); lift.order = 'up'
+      const stay = g.each(() => { if (!us.holds) lift.order = b.on === lift.ledge || lift.high < 0.02 ? 'stay' : 'down' }) // it waits for his lever, and for both of us
+      try {
+        for (;;) { // whoever is on it alone hears what he waits for
+          await till(() => here() || alone()); await wait(COMES); if (here()) break
+          if (alone()) { does = 'talks'; g.guide.says(man, `We’ll wait for ${who()}.`, 90); await till(() => !alone()); g.guide.talk.hide(); does = 'waves' }
+        }
+        if (!told) { told = true; does = 'talks'; g.guide.says(man, JOB[two()], 2); await wait(TALKS); g.guide.talk.hide(); await wait(0.15) }
+        does = 'pulls'; await wait(0.3); sound.play('lift'); await g.glide(PULL, u => (works.lever = soft(u)))
+      } finally { stay() }
+      lift.order = 'up'
       // it goes as long as he holds on to it, like every lift that somebody works by hand. He lets go, and a spring takes it back
-      await g.until(() => lift.high > 0.985 || left()); does = 'looks'; void g.glide(0.4, u => (works.lever = 1 - soft(u)))
+      await till(() => lift.high > 0.985 || left()); does = 'looks'; void g.glide(0.4, u => (works.lever = 1 - soft(u)))
       if (!left()) break
-      lift.order = 'down'; does = 'waves'; await g.until(() => lift.high < 0.02) // she jumped off: it comes back for her
+      lift.order = 'down'; does = 'waves'; await till(() => lift.high < 0.02) // she jumped off: it comes back for her
     }
     lift.order = 'stay'
     // her job, so her key. Whoever only looks around up there sees it done after a while
-    let lit = false; const light = (): void => { if (lit) return; lit = true; g.hints.hide('last'); w.kindle(g.last.flame.toArray(), () => { g.last.strike(); sound.play('gold') }) }
+    const light = (): void => { if (lit || us.burns) return; lit = true; us.light(); g.hints.hide('last'); w.kindle(g.last.flame.toArray(), () => { g.last.strike(); sound.play('gold') }) }
     g.onEnter = light; g.hints.show('last', () => { const p = w.kid.group.position; return [p.x, p.y, p.z] }, ['Enter'], 'Light it', true)
-    await Promise.race([g.until(() => lit), g.wait(WAITS)]); light(); g.onEnter = null; await g.until(() => g.last.on); burns = true
+    const from = w.clock; await till(() => lit || w.clock - from > WAITS); light(); await g.until(() => g.last.on); burns = true
     await g.wait(2.1)
-  } finally { off(); w.led.delete(man); g.doorstep.near = 0; w.shows = null; w.raise = 0 }
+  } catch (e) {
+    if (e !== THEIRS) throw e
+    // their fire jumps over, out of their lantern
+    const pulled = works.lever; if (pulled > 0.02) void g.glide(0.4, u => (works.lever = pulled * (1 - soft(u))))
+    g.guide.talk.hide(); does = 'looks'; g.hints.hide('last'); if (b.on === lift.ledge && lift.high > 0.05) { lift.order = 'up'; await g.until(() => lift.high > 0.985 || left()) }
+    if (w.guest) await w.comets.throw(() => FIRE.set(...(w.guest?.lamp ?? g.last.flame.toArray())), g.last.flame.clone(), { high: 0.24, lift: 0.26, wait: 0.26 })
+    g.last.strike(); sound.play('gold'); burns = true; await g.wait(2.1)
+  } finally { g.onEnter = null; off(); w.led.delete(man); g.doorstep.near = 0; w.shows = null; w.raise = 0 }
 }
 
 /** What only holds while there is light lets go: the gate's leaf swings open and knocks against the wall. */

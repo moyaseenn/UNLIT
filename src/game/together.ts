@@ -52,11 +52,14 @@ const GATE = new Map(GATES.map(gate => [overTheLine(gate), gate]))
 interface Won { b: string; c: number; a: Shape | null }
 const won: Check<Won> = raw => { const o = shape<Omit<Won, 'a'>>({ b: text(40), c: whole(0, 3) })(raw), b = o && today(o.b); return o && b && HOUSES.has(b) ? { ...o, b, a: readSign((raw as { a?: unknown }).a) ?? null } : undefined }
 /** w: 0 in the street, 1 writing, 2 in the opening, when the town is still alight, 3 at the title */
-/** z: how deep in the street they are (friend.ts). It's a word of its own beside v, so that a file from before December 22, 2026 still understands the rest, and only that one doesn't say it */
-interface At { t: number; i: number; v: Spot; w: number; z: number | undefined }
+/**
+ * z: how deep in the street they are (friend.ts). l: how high the platform of the lift is over there, while they are on it or in the air over it. Both are words of their own beside v, so that a file from
+ * before December 22, 2026 still understands the rest, and only that one doesn't say them
+ */
+interface At { t: number; i: number; v: Spot; w: number; z: number | undefined; l: number | undefined }
 const spot: Check<Spot> = raw => { if (!Array.isArray(raw) || raw.length !== 4) return undefined; const v = raw.map(num(-1e4, 1e4)); return v.includes(undefined) ? undefined : v as Spot }
-const stood = shape<Omit<At, 'z'>>({ t: num(), i: whole(0, 9), v: spot, w: whole(0, 3) }), deep = num(0, 3)
-const at: Check<At> = raw => { const m = stood(raw); return m && { ...m, z: deep((raw as { z?: unknown }).z) } }
+const stood = shape<Omit<At, 'z' | 'l'>>({ t: num(), i: whole(0, 9), v: spot, w: whole(0, 3) }), deep = num(0, 3), high = num(-9, 99)
+const at: Check<At> = raw => { const m = stood(raw), q = raw as { z?: unknown; l?: unknown }; return m && { ...m, z: deep(q.z), l: high(q.l) } }
 const island = (i: number): string => { const id = ISLANDS[i] ?? ''; return id[0] ? id[0].toUpperCase() + id.slice(1) : 'another island' }
 
 /** A house's name in the middle of a sentence. */
@@ -135,6 +138,8 @@ export class Together {
   static get name(): string { return read(disk, NAME) }
   static get last(): Last | null { return lastTime() }
   get friendName(): string { return this.peer ? called(this.peer) : '' }
+  /** Two of us, and we are the one in blue. Both laptops know it, so whenever the two need a place of their own the one in red gets the first and the one in blue the second. */
+  get second(): boolean { return !!this.peer && this.coat === 'blue' }
   /** Is somebody there, in any of the rooms? */
   get state(): LinkState { const all = [...this.rooms.values()].map(l => { const s = l.state(), others = this.others(l); return s !== 'together' && s !== 'lost' ? s : !others.length ? 'waiting' : others.some(p => !p.away) ? 'together' : 'lost' }); return (['together', 'lost', 'waiting'] as const).find(s => all.includes(s)) ?? 'joining' }
   /** Everybody in that room but another window on this very laptop. A second double click on the file opens one, and that's us. */
@@ -163,8 +168,9 @@ export class Together {
     this.rooms.set(words, link); if (!this.chosen) this.link = link
     this.copies.set(link, new Keepsake(this.host, this.friends, link))
     link.onPeer(() => { const all = this.others(link); if (this.chosen && this.link !== link) return; if (this.chosen) this.met(this.best(all)); else if (all.length) this.choosing ??= setTimeout(() => this.choose(), SETTLE) })
-    link.on('~at', (m, from) => { if (this.link !== link || from !== this.peer?.id) return; this.theirs = this.moved(m); this.friend?.hear(m.t - link.offset(from), m.v, m.z) }, at)
+    link.on('~at', (m, from) => { if (this.link !== link || from !== this.peer?.id) return; this.theirs = this.moved(m); this.friend?.hear(m.t - link.offset(from), m.v, m.z, m.l) }, at)
     link.on('won', m => this.share(m), won)
+    link.on('lamp', () => (this.burns = true), num())
     link.on('gate', id => this.opened(GATE.get(id) ?? ''), text(40))
   }
   /** Somebody is there. When it's more than one room, both of us take the one that comes first in the alphabet. */
@@ -297,8 +303,8 @@ export class Together {
     // where we are, ten times a second while it changes and once a second while it doesn't
     this.sent += real; this.look += real; this.shared += real
     if (this.shared > 3) { this.shared = 0; void this.copy?.share() }
-    const v: Spot = [Math.round(b.x * 100) / 100, Math.round(b.drawn().y * 100) / 100, b.face, b.line ? 3 : b.rope ? 2 : b.on ? 0 : 1], doing = g.titling ? 3 : opening ? 2 : g.busy ? 1 : 0, z = Math.round(w.deep * 100) / 100, how = `${i} ${v} ${z} ${doing}`
-    if (this.sent > 0.09 && (how !== this.last || this.sent > 1)) { link.send('~at', { t: Math.round(link.clock()), i, v, z, w: doing }); this.sent = 0; this.last = how }
+    const v: Spot = [Math.round(b.x * 100) / 100, Math.round(b.drawn().y * 100) / 100, b.face, b.line ? 3 : b.rope ? 2 : b.on ? 0 : 1], doing = g.titling ? 3 : opening ? 2 : g.busy ? 1 : 0, z = Math.round(w.deep * 100) / 100, l = this.lifted(), how = `${i} ${v} ${z} ${doing}${l === undefined ? '' : ' up'}`
+    if (this.sent > 0.09 && (how !== this.last || this.sent > 1)) { link.send('~at', { t: Math.round(link.clock()), i, v, z, w: doing, ...(l !== undefined && { l }) }); this.sent = 0; this.last = how }
     // (somebody who has just left an island may have lit something there in the last moment, so then all of them are gone through)
     if (this.look > 0.4) { this.look = 0; if (this.from === i) { for (const l of w.island.lots) if (l.kind === 'house') this.tell(l.id) } else { this.from = i; for (const id of HOUSES) this.tell(id) } this.tellGates() }
     const f = this.friend; if (!f) return
@@ -327,23 +333,38 @@ export class Together {
     const s = l.s + (o.at.x - l.x) * l.tx + (o.at.z - l.z) * l.tz; return Math.abs(s - b.x) > 3 ? null : { from: Math.min(s, b.x), to: Math.max(s, b.x), out: b.x > s ? 1 : -1 }
   }
 
-  /** how far the lift of the opening is: it stands and waits, or it has gone up */
+  /** how far the lift of the opening is: it stands and waits for both of us, or it has gone up */
   private up: 'free' | 'held' | 'gone' = 'free'
   /** it waits for one of us right now, so nobody pulls the lever yet */
   get holds(): boolean { return this.up === 'held' }
+  /** The last lamp of the town burns, because one of us has lit it. It's one town, so the moths come for both, wherever each of us is (lift.ts). */
+  burns = false
+  light(): void { this.burns = true; this.link?.send('lamp', 1) }
   private patience = 0
   private two = 0
-  /** In the opening the lift takes the two of us or nobody, so the moths come for both. Whoever doesn't come for half a minute is left behind, because nobody may get stuck. */
-  private lift(dt: number, together: boolean): Ledge | null {
-    const g = this.g, w = g.world, i = w.island.lots.findIndex(l => l.id === 'pier-5'), lift = w.places[i]?.lift, at = this.friend?.at
-    if (!lift || this.up === 'gone') return lift?.ledge ?? null
-    if (!together) { if (this.up === 'held') { lift.order = null; this.up = 'free' } return lift.ledge }
-    const { ledge } = lift, me = w.body.on === ledge, over = !!at && at.x > ledge.x0 - 0.5 && at.x < ledge.x1 + 0.5, them = over && Math.abs(at.y - ledge.y) < 0.6
+  /** how high the platform under us is, while we stand on it or jump on it */
+  private lifted(): number | undefined {
+    const w = this.g.world, b = w.body, lift = w.places[w.island.lots.findIndex(l => l.id === 'pier-5')]?.lift; if (!lift) return undefined
+    const { ledge } = lift; this.aboard = b.on === ledge || (this.aboard && !b.on && b.x > ledge.x0 - 0.3 && b.x < ledge.x1 + 0.3 && b.y > ledge.y - 0.1)
+    return this.aboard ? Math.round(ledge.y * 100) / 100 : undefined
+  }
+  private aboard = false
+  /**
+   * One lift on both screens. Whoever stands on it carries it, so when they are up there alone it's up there here as well, and when they have left it, it comes back down.
+   * In the opening it takes the two of us or nobody. Whoever doesn't come for half a minute, or a minute while they still run about, is left behind, because nobody may get stuck.
+   * waits: we're both in the opening. Gives back the ledge they stand on, if they stand on it.
+   */
+  private lift(dt: number, waits: boolean): Ledge | null {
+    const { friend } = this, w = this.g.world, i = w.island.lots.findIndex(l => l.id === 'pier-5'), lift = w.places[i]?.lift; if (!lift) return null
+    // Our two platforms never start in the very same moment. So what counts is that they are on theirs, not how high it is over there, and here they stand on ours
+    const { ledge } = lift, me = w.body.on === ledge || this.aboard, theirs = friend?.floor ?? null, on = theirs === null ? null : ledge
+    lift.theirs = me || theirs === null ? null : theirs - w.lot(i).y; if (friend) friend.brace = on ? lift.brace : 0
+    if (this.up === 'gone') return on
+    if (!waits) { if (this.up === 'held') { lift.order = null; this.up = 'free' } return on }
     lift.order = 'stay'; this.up = 'held'
-    this.two = me && them ? this.two + dt : 0; this.patience = me && !them ? this.patience + dt : 0
-    // they lost their patience and are up there already: then ours goes too
-    if (this.two > 0.35 || this.patience > 30 || (over && at.y > ledge.y + 1)) { lift.order = null; this.up = 'gone' }
-    return ledge
+    this.two = me && on ? this.two + dt : 0; if (me && !on) this.patience += dt * (friend!.pace > 0.5 ? 0.5 : 1)
+    if (this.two > 0.35 || this.patience > 30 || (on && !me && lift.high > 0.1)) { lift.order = null; this.up = 'gone' }
+    return on
   }
 
   /** Until somebody is there our words hang in the corner of the sky, to be read out again. */
