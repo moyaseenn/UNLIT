@@ -238,6 +238,7 @@ export class Game {
     await null // whoever is called right after this still hangs up what the first picture shows
     const w = this.world, { ink } = w, page = document.body.style; page.visibility = 'hidden'
     ink.look(w.scene); await ink.warm.first() // every shader it needs, without stopping the page (render/warm.ts)
+    sound.prepare()
     let last = performance.now(), turn = 0, work = 0, fine = this.pace.rung, since = 0
     const loop = (now: number): void => {
       requestAnimationFrame(loop)

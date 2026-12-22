@@ -13,7 +13,7 @@
  *
  * why:  who holds the pictures up. The processor gets looked at 4,000 times a second, so every slow picture says which of our functions it was in, and
  *       after that: what an ordinary picture is spent on, and who makes how much rubbish that has to be swept up. The scene `start` is the first ten
- *       seconds after the title. Names are only readable in a build without shortening: vite build --minify false && node tools/pack.mjs.
+ *       seconds after the title. With --built all houses stand first. Names are only readable in a build without shortening: vite build --minify false && node tools/pack.mjs.
  *
  * film: the same scene as one sheet of pictures, 15 a second, with the numbers written in each. box is the part of the picture to keep (left, top, right, bottom).
  *
@@ -28,6 +28,8 @@ const flag = (n, or) => { const i = rest.indexOf(`--${n}`); return i < 0 ? or : 
 const page0 = /^https?:|^file:/.test(where) ? where : `file://${resolve(where)}`
 const [width, height] = flag('size', '1366x768').split('x').map(Number), slow = Number(flag('slow', 1)), only = flag('scenes', '').split(',').filter(Boolean)
 const wait = ms => new Promise(r => setTimeout(r, ms))
+/** --built: every house of the island stands before anything is measured, so it's about playing and not about building */
+const allBuilt = p => p.waitForFunction(() => window.game.world.places.every(Boolean) && !(window.game.world.ink.warm?.left > 0), null, { timeout: 400_000, polling: 500 })
 
 // ---------------------------------------------------------------- the scenes. `do`: [second, 'down' | 'up', key]. A scene starts with both feet on the ground.
 const RIGHT = 'ArrowRight', LEFT = 'ArrowLeft', UP = 'Space'
@@ -257,7 +259,10 @@ if (how === 'path') {
   const flags = `at=${flag('at', '65-names')}&full`, go = async (flags, until) => { await p.goto(`${page0}?${flags}`, { waitUntil: 'commit', timeout: 180000 }); await p.waitForFunction(until, null, { timeout: 180000, polling: 50 }) }
   if (!only.length || only.includes('start')) { await go('full', () => window.smooth && document.body); await watch('start, from the first line of the page', () => wait(Number(flag('seconds', 14)) * 1000)) }
   if (list.length && !(only.length === 1 && only[0] === 'start')) {
-    await go(flags, () => window.ready && window.game?.world?.island && window.game.world.paint !== undefined); await wait(6000 * Math.min(slow, 2)); await p.evaluate(eyes)
+    const built = rest.includes('--built'); if (built) await c.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+    await go(flags, () => window.ready && window.game?.world?.island && window.game.world.paint !== undefined)
+    if (built) { await allBuilt(p); if (slow > 1) await c.send('Emulation.setCPUThrottlingRate', { rate: slow }) } else await wait(6000 * Math.min(slow, 2))
+    await p.evaluate(eyes)
     for (const [name, s] of list) {
       if (await p.evaluate(at => window.smooth.places[at](), s.at) === null) continue; await wait(900)
       await watch(`${name} (${s.says})`, async () => { if (s.bot) await p.evaluate(bot => { const S = window.smooth; S.off = window.game.each(dt => S.bots[bot](dt)) }, s.bot); const from = Date.now(); for (const [t, what, code] of [...s.do].sort((a, b) => a[0] - b[0])) { await wait(from + t * 1000 - Date.now()); await p.keyboard[what](code) } await wait(from + s.seconds * 1000 - Date.now()); await p.evaluate(() => { const S = window.smooth; S.off?.(); S.off = null; S.bots.none() }) })
@@ -265,6 +270,7 @@ if (how === 'path') {
   }
 } else {
   const p = await open(`at=${flag('at', '65-names')}&full`)
+  if (rest.includes('--built')) await allBuilt(p)
   if (slow > 1) { const c = await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate: slow }) }
   await wait(slow > 1 ? 6000 : 3500)
   const at = await p.evaluate(eyes); console.log(`${where}, ${width} x ${height}, processor ${slow > 1 ? `${slow} times slower` : 'as it is'}, drawn at level ${at.level}, the program is ${at.home}\n`)
