@@ -80,6 +80,8 @@ export class Game {
   private here = -1
   /** houses where a sign still has to be hung up anew, once nobody stands on it */
   private later = new Set<number>()
+  /** a place went up in the last picture, and its answers don't hang yet */
+  private grown = false
   private dark = document.createElement('div')
   private ears: Hear
 
@@ -239,7 +241,7 @@ export class Game {
     this.clock += dt; this.frames++
     const w = this.world
     this.ears.tick(w.update(dt, this.input.read(this.push ?? (this.busy ? {} : undefined))), dt, this.busy)
-    if (w.buildSome(w.body.x, w.body.face)) this.wake()
+    if (this.grown) { this.grown = false; this.wake() } else this.grown = w.buildSome(w.body.x, w.body.face) // one or the other, never both in one picture
     const at = w.island.strip.lotAt(w.body.x).i
     if (at !== this.here && w.body.on) { this.here = at; this.note() }
     if (this.later.size && this.frames % 12 === 0) { const all = [...this.later]; this.later.clear(); for (const i of all) if (w.places[i]) this.hang(i); w.settle() }
