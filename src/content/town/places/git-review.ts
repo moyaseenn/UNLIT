@@ -1,0 +1,101 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: 'git-review',
+  name: "Florin's Easel",
+  kind: 'small gallery with one easel in the window and three chairs in front of it',
+  features: ['an easel as tall as the door', 'a green pencil and a red pencil on a string', 'an empty frame over the door'],
+  alive: 'the cloth slides off the easel, the green pencil draws a tick in the air and the frame over the door lights up',
+  gift: 'rope',
+  owner: { name: 'Florin', look: { build: 'tall', head: 'cap', extra: 'bag' }, habit: 'says hold still to things that cannot move' },
+  idea: 'Look at a proposal and decide about it',
+  arrive: 'Someone painted this. Before it goes on the wall, somebody looks.',
+  lit: 'It may hang. You looked, I held the pencil.',
+  floors: [
+    {
+      task: 'git-review/0',
+      ask: 'Somebody wants four coins a ride. Look, then say yes. Or no.',
+      job: 'Light `git diff main...new-fare` first and read what that branch wants to change. A ride should cost 4, two rides 8. If so, add the line `review approve`. If not, `review changes` and the file.',
+      opener: {
+        kind: 'leap',
+        code: 'git diff main...counter',
+        planks: ['-    return count * 6\n+    return count * 5', 'nothing at all', '-    return count * 5\n+    return count * 6'],
+        right: 2,
+        why: 'Three dots show what the branch behind them wants to change.',
+      },
+      folder: 'git-review-10',
+      tell: ['A copy costs 5. The branch `counter` wants 6. What does this show?', 'The two decisions are buttons on the internet. Here you type them.'],
+      scrap: {
+        code: 'git diff main...night-tram\nreview changes route.py',
+        notes: ['First you look, then you decide. Never the other way around.', 'The proposal stands behind the three dots. Then one decision, on its own line.', 'git diff main...___\nreview ___'],
+      },
+      deep: 'On a site like GitHub this is called a pull request. Somebody asks for their branch to come into `main`, and anybody can look at it first. The `review` lines are not Git, they stand for the two buttons on such a site. Approve means it is ready. It does not move anything yet.',
+      done: 'Yes. I would hang it over my own bed.',
+    },
+    {
+      task: 'git-review/1',
+      ask: 'Four coins a ride again. This time count it yourself, please.',
+      job: 'Light `git diff main...ticket-check` and read. A ride should cost 4. Work out what two rides cost. If a file says something else, add `review changes` and the name of that file.',
+      opener: {
+        kind: 'toy',
+        code: 'git diff main...hourly -- {{rent.py|rent.py,rates.md,test_rent.py}}',
+        goal: 'diff --git a/test_rent.py b/test_rent.py\nindex 3d108db..2b3d2cf 100644\n--- a/test_rent.py\n+++ b/test_rent.py\n@@ -1,2 +1,2 @@\n from rent import hire\n-assert hire(3) == 21\n+assert hire(3) == 32',
+        ask: 'Eight coins an hour. Which file counted wrong?',
+      },
+      folder: 'bank-review-8',
+      tell: ['`assert` says this has to be true. A person wrote it.', 'Work it out on your fingers first. Then read the line.'],
+      scrap: {
+        code: 'git diff main...two-snacks\nreview changes test_snack.py',
+        notes: ['A test is also only something a person typed.', 'The price times two. Whoever says another number gets named.', 'git diff main...___\nreview changes ___'],
+      },
+      deep: 'A test that fails tells you that two things disagree. It does not tell you which one is wrong. Here the code does what was asked, and the test expects a number nobody asked for. If you only look at red and green, you break the right file to please the wrong one.',
+      done: 'Seven. Who pays seven? Back it goes, kindly.',
+    },
+    {
+      task: 'git-review/2',
+      ask: 'Three files this time. They should all tell the same story.',
+      job: 'Light `git diff main...fare-guide` and read all three files, down to the last line. A ride should cost 4 in each of them. Then approve, or ask for changes to the wrong file.',
+      opener: {
+        kind: 'carry',
+        code: 'git diff main...fare-guide\ngit branch --show-current',
+        stops: [{ line: 2, pick: 'value' }],
+      },
+      tell: ['I look at their branch. Where am I standing after that?', 'Every file starts with its name. Its changes come right below.'],
+      scrap: {
+        code: 'git diff main...night-tram\nreview changes route.py',
+        notes: ['People change the code and forget what they wrote about it.', 'Look for the number in every file. Name the one that is different.', 'git diff main...___\nreview changes ___'],
+      },
+      deep: 'Nothing of this is in your folder. The proposal hangs on its own branch, so `git status` knows nothing about it, and you can look without breaking anything. Good notes for the painter are short and name the file. Say what is wrong, not who. Soon it is your picture on the easel.',
+      done: 'The guide said five. Passengers read guides. Good eye.',
+    },
+  ],
+  beacon: {
+    task: 'git-review/3',
+    ask: 'Same easel, new picture. No help from me, I look away.',
+    job: 'Read what `bay-stop` wants to change. The next stop should be Bay, in the route and in the guide. Approve it, or ask for changes to the file that is wrong.',
+    done: 'Saying yes is also work, when you really looked.',
+  },
+  returns: [
+    {
+      who: 'The night printer',
+      task: 'git-review/5',
+      ask: 'Six coins a copy, eighteen for three. Did they get it?',
+      job: 'Read what `print-quote` wants to change. A copy should cost 6 and three copies 18. Approve it, or ask for changes to the file that is wrong.',
+      done: 'Nearly printed four hundred of those. I need to sit.',
+    },
+    {
+      who: 'A poster painter',
+      task: 'git-review/8',
+      ask: 'Linen paper, I said. Twice. Look if they listened.',
+      job: 'Read what `linen` wants to change. The paper should be Linen, in the setting and on the poster. Approve it, or ask for changes to the file that is wrong.',
+      done: 'The poster listened. The program did not. Typical.',
+    },
+    {
+      who: 'A baker\'s son',
+      task: 'git-review/b0',
+      ask: 'Three coins a loaf, says Mother. Four loaves, you do that one.',
+      job: 'Show the branch you are on. Then read what `bakery-price` wants to change. A loaf should cost 3 and four loaves 12. Approve it, or ask for changes to the wrong file.',
+      done: 'Twelve. She says you may have a roll.',
+    },
+  ],
+}
