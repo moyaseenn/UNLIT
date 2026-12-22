@@ -20,7 +20,7 @@ export const place: Place = {
     {
       task: {
         mode: 'body',
-        frame: 'int total = 0;\nwhile («belt.hasNextInt()») {\n  total = total + «belt.nextInt()»;\n}\nSystem.out.println(«total»);',
+        frame: 'int total = 0;\nwhile («                 ») {\n  total = total + «              »;\n}\nSystem.out.println(«     »);',
         checks: [
           { setup: 'Scanner belt = new Scanner("5 2 10");', want: '17' },
           { setup: 'Scanner belt = new Scanner("8");', want: '8' },

@@ -20,7 +20,7 @@ export const place: Place = {
     {
       task: {
         mode: 'body',
-        frame: 'System.out.println(«bells.length»);\nSystem.out.println(bells[«0»]);\nSystem.out.println(bells[«bells.length - 1»]);',
+        frame: 'System.out.println(«            »);\nSystem.out.println(bells[«     »]);\nSystem.out.println(bells[«                »]);',
         checks: [
           { setup: 'int[] bells = {5, 9, 4};', want: '3\n5\n4' },
           { setup: 'int[] bells = {2, 8, 6, 1};', want: '4\n2\n1' },

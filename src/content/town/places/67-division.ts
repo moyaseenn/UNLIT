@@ -20,7 +20,7 @@ export const place: Place = {
     {
       task: {
         mode: 'body',
-        frame: 'System.out.println(«tonnes / cart»);\nSystem.out.println(«tonnes % cart»);',
+        frame: 'System.out.println(«             »);\nSystem.out.println(«             »);',
         checks: [
           { setup: 'int tonnes = 11;\nint cart = 4;', want: '2\n3' },
           { setup: 'int tonnes = 12;\nint cart = 4;', want: '3\n0' },
