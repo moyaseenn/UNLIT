@@ -125,7 +125,7 @@ export async function specOf(place: Place, step: StepName, bare = false): Promis
     starter: frame?.code ?? job.starter ?? '',
     holes: frame?.holes ?? null,
     any: !!job.any,
-    test: hung && job.test ? both(hung, job.test) : (hung ?? job.test ?? null),
+    test: hung && job.test ? both(job.test, hung) : (hung ?? job.test ?? null), // the house's own words come first, they know the story
     answers: job.answers,
     // The deck tells its mistakes in another story, so only a house's own job speaks up.
     known: typeof s.task === 'string' ? [] : mistakes(s.task),

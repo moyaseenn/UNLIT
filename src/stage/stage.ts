@@ -240,7 +240,7 @@ export class Stage {
   get rope(): Rect | null { return this.need.lamps && !this.big && !this.job ? this.plan.wire : null }
   /** The order, pegged to the rope. null: it's pulled up. `like`: how it could look, as a little sign beside the words. An empty line on it is an empty board. */
   order(text: string | null, like: string | null = null): void {
-    this.next = { text, like }
+    this.next = { text, like }; this.runs = false // (nothing runs any more: it stays, whatever hangs beside it)
     if (this.job && this.job !== text && this.onBoard) { this.job = null; this.onBoard(); return }
     this.paper()
   }
@@ -308,7 +308,8 @@ export class Stage {
     const by = document.createElement('span')
     by.className = o.who ? 'by whole' : 'by'
     by.textContent = o.who ?? 'N.'
-    p.append(note, by)
+    note.append(by) // at the end of the last line, or under it when that one is full
+    p.append(note)
     el.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p)
     el.firstElementChild!.setAttribute('class', 'sheet')
     this.el.append(el)

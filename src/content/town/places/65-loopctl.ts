@@ -44,7 +44,7 @@ export const place: Place = {
           { line: 4, visit: 1, pick: 'out' },
         ],
       },
-      tell: ['One door, three keys. I try them in order.', '`break` ends the whole loop at once. The gold key stays in the pocket.'],
+      tell: ['I try the keys in order. `break` means out, and at once.', 'Out of the whole loop. The gold key stays in the pocket.'],
       scrap: {
         code: 'for height in [120, 135, 150, 160]:\n    if height > 140:\n        print("YOU", height)\n        break\nprint("RIDE STARTS")',
         notes: ['Ask every bid the same question. At the first yes, do your work and get out.', 'Show it, then `break`. After a `break` nobody hears you.', 'for bid in ___:\n    if ___ >= ___:\n        print(___)\n        ___\nprint("___")'],
@@ -55,6 +55,7 @@ export const place: Place = {
     {
       task: {
         mode: 'stdout',
+        starter: 'count = 0\ntotal = 0\nfor fish in tray:\n    if fish == "BAD":\n        continue\n',
         checks: [
           { setup: 'tray = ["4", "BAD", "1", "6"]\nleast = 2', want: '2\n10' },
           { setup: 'tray = ["BAD", "3", "2", "BAD"]\nleast = 3', want: '1\n3' },
@@ -75,7 +76,7 @@ export const place: Place = {
         ],
       },
       ask: 'Good, bad, skip it, too small, skip it, good, keep going.',
-      job: '`tray` holds weights written as text, and sometimes the word `BAD`. Skip every `BAD`. Skip every fish that weighs less than `least`. Show how many are left, then what they weigh together.',
+      job: '`tray` has weights in it, written as text, and sometimes the word `BAD`. `BAD` is skipped already. Skip every fish lighter than `least` too. Then show how many are left and what they weigh together.',
       given: { tray: 'a weight or `BAD` for each fish', least: 'the smallest weight he sells' },
       opener: {
         kind: 'leap',

@@ -15,6 +15,7 @@ const christened: Test = (run, code) =>
     if (boat === undefined) return ['Nothing hangs under `boat`. She still has no name.', 'The top line begins with `boat =`. Behind that goes her name, in its quotes.']
     if (typeof boat !== 'string' || !boat.trim()) return ['There is nothing in `boat` that anybody could shout.', 'A name is a word, and words need their quotes. Put some letters between them.']
     if (lines[0] === 'passenger') return ['Line 1 says passenger. That is what they all are.', LOOK('passenger')]
+    if (lines.length === 1 && [v.passenger, 'SAILS ON', boat].every(x => lines[0]!.includes(x))) return ['All three stand on one line. The ticket has three lines.', 'One `print` makes one line. So this ticket needs three of them.']
     if (lines[0] !== v.passenger) return [`Line 1 should be the passenger, and tonight that is ${v.passenger}.`, 'The first `print` shows what hangs in `passenger`. That name goes in there without quotes.']
     if (lines[1] !== 'SAILS ON') return ['Line 2 does not say `SAILS ON`.', 'The second `print` says those two words every night. So they stand there in quotes, all in big letters.']
     if (lines[2] === 'boat' && boat !== 'boat') return ['Line 3 says boat. That is what she is, not what she is called.', LOOK('boat')]
@@ -28,6 +29,7 @@ const labelled: Test = async (run, code) => {
   const { lines, names } = await run({ setup: '' })
   const no = (says: string, why: string) => ({ night: { setup: '' }, says, why })
   const thing = lines[1] ?? ''
+  if (/^FOUND ?\S/.test(lines[0] ?? '')) return no(`Line 1 says \`${lines[0]}\`. \`FOUND\` has that line to itself.`, 'One `print` makes one line. So the thing gets a `print` of its own, right under it.')
   if (lines[0] !== 'FOUND') return no('Line 1 does not say `FOUND`.', 'The first `print` says that word, in quotes and in big letters.')
   if (!thing.trim() || thing === 'WHOSE IS') return no('Under `FOUND` there is nothing. So what did they find?', 'Think of a thing and hang it up first, in a line with `=`. The second `print` shows it.')
   if (lines[2] !== 'WHOSE IS') return no('Line 3 does not say `WHOSE IS`.', 'The third `print` says those two words, in quotes and in big letters.')

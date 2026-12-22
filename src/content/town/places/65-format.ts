@@ -44,7 +44,7 @@ export const place: Place = {
           { line: 5, pick: 'value' },
         ],
       },
-      tell: ['Two lines look the same. One has a small f in front.', 'The f says there are holes here. I fill them.'],
+      tell: ['With an `f` in front, I fill in what is between `{` and `}`.', 'Sums go in there too. Without the `f` I say the braces as well.'],
       scrap: {
         code: 'day = "Monday"\nrain = 3\nprint(f"{day}: rain for {rain} hours")\nprint(f"Umbrellas: {rain * 2}")',
         notes: ['The f stands outside, right against the first quote.', 'Braces round anything that changes. Sums go inside them too.', 'print(f"{___} ({___} coins)")\nprint(f"2 for {___}, 3 for {___}.")'],

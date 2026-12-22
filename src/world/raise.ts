@@ -15,15 +15,31 @@ import { ready, renumber, type Ready } from './ready'
 import Beside from './raise.worker?worker&inline'
 import type { Answer, Ask, What } from './raise.worker'
 
-/** The one helper, for all islands. null: this browser has none. */
-let helper: Worker | null | undefined, asks = 0
-const waits = new Map<number, (a: Answer | null) => void>()
-function beside(): Worker | null {
-  if (helper === undefined) try {
-    helper = new Beside(); helper.onmessage = (e: MessageEvent<Answer>) => { const done = waits.get(e.data.id); waits.delete(e.data.id); done?.(e.data) }
-    helper.onerror = e => { console.warn('nobody builds beside the game:', e.message); helper = null; const all = [...waits.values()]; waits.clear(); for (const done of all) done(null) }
-  } catch { helper = null }
-  return helper
+/**
+ * The helpers, for all islands. The first one stays the whole game. When somebody waits for ten places at once, at the
+ * start or on the ferry, there are as many as the laptop has room for, and the others go home as soon as those stand.
+ */
+interface Helper { worker: Worker; /** what it hasn't answered yet */ waits: Map<number, (a: Answer | null) => void> }
+const crew: Helper[] = [], line: { ask: Ask; done: (a: Answer | null) => void }[] = []
+const ROOM = Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2)))
+let nobody = false, room = 1, asks = 0
+/** Is there somebody who builds beside the game? false: this browser has no helpers. */
+function beside(): boolean {
+  if (!crew.length && !nobody) hire()
+  return crew.length > 0
+}
+function hire(): void {
+  try {
+    const h: Helper = { worker: new Beside(), waits: new Map() }; crew.push(h)
+    h.worker.onmessage = (e: MessageEvent<Answer>) => { const done = h.waits.get(e.data.id); h.waits.delete(e.data.id); hand(); done?.(e.data) }
+    h.worker.onerror = e => { console.warn('nobody builds beside the game:', e.message); crew.splice(crew.indexOf(h), 1); if (!crew.length) nobody = true; const all = [...h.waits.values(), ...(crew.length ? [] : line.splice(0).map(q => q.done))]; h.waits.clear(); for (const done of all) done(null); hand() }
+  } catch { nobody = true }
+}
+/** Gives out what's on the list. The one who stays has one place in work and one behind it, so it never waits for the next picture of the game. When there are several, everybody gets one at a time: some take ten times as long as others, and nothing should wait behind those. */
+function hand(): void {
+  while (line.length && crew.length < room && crew.every(h => h.waits.size)) { const was = crew.length; hire(); if (crew.length === was) break }
+  for (const h of crew.toSorted((a, b) => a.waits.size - b.waits.size)) while (line.length && h.waits.size < (room > 1 ? 1 : 2)) { const q = line.shift()!; h.waits.set(q.ask.id, q.done); h.worker.postMessage(q.ask) }
+  if (!line.length) for (const h of crew.slice(room)) if (!h.waits.size) { h.worker.terminate(); crew.splice(crew.indexOf(h), 1) }
 }
 /** What the helper works on, what it has brought and nobody took yet, and what it couldn't do. By island and place. */
 const asked = new Map<string, Promise<void>>(), there = new Map<string, Ready>(), alone = new Set<string>()
@@ -31,7 +47,7 @@ const key = (q: What): string => ('thing' in q ? q.thing : `${q.island}${q.paint
 function ask(q: What): Promise<void> {
   const k = key(q), was = asked.get(k); if (was || there.has(k) || alone.has(k) || !beside()) return was ?? Promise.resolve()
   const id = ++asks, job = new Promise<void>(done => {
-    waits.set(id, a => {
+    line.push({ ask: { ...q, id }, done: a => {
       asked.delete(k)
       if (a && 'error' in a) { console.warn(`the helper can't build ${k}:`, a.error); alone.add(k) }
       else if (a) {
@@ -39,15 +55,14 @@ function ask(q: What): Promise<void> {
         renumber(a.built, paints, owners); there.set(k, a.built)
       }
       done()
-    })
-    helper!.postMessage({ ...q, id } satisfies Ask)
+    } })
   })
-  asked.set(k, job); return job
+  asked.set(k, job); hand(); return job
 }
 /** Places somebody will stand in front of in a moment, at the start of the game or after the ferry, and the sign over the roofs of the quay. Comes back when they're there, or after a while without them: then the game builds what's missing itself. */
 export async function early(island: Island['id'], places: readonly number[], painted: boolean): Promise<void> {
   const all: What[] = [...(island === 'saltwick' && painted ? [{ thing: 'title' } as const] : []), ...places.map(i => ({ island, i, painted }))]
-  await Promise.race([Promise.all(all.map(ask)), new Promise(done => setTimeout(done, 20e3))])
+  room = ROOM; await Promise.race([Promise.all(all.map(ask)), new Promise(done => setTimeout(done, 20e3))]); room = 1; hand()
 }
 /** Something the helper has drawn that isn't a place, if it's finished. Whoever takes it has it alone. */
 export function brought(thing: string): Ready | undefined { const r = there.get(thing); there.delete(thing); return r }
@@ -65,7 +80,7 @@ export class Raiser {
     const id = this.island.id; for (const k of there.keys()) if (k.startsWith(this.name) && !missing.includes(Number(k.slice(this.name.length)))) there.delete(k) // (somebody couldn't wait for that one, and the game has built it itself)
     for (const i of missing) { const r = this.take(i); if (r) return [i, r] }
     if (beside()) for (const i of missing) { if (asked.size >= LIST) break; void ask({ island: id, i, painted: this.painted }) }
-    const i = helper ? missing.find(i => alone.has(this.name + i)) : missing[0]; if (i === undefined) return null
+    const i = crew.length ? missing.find(i => alone.has(this.name + i)) : missing[0]; if (i === undefined) return null
     const r = this.some(this.half && missing.includes(this.half.i) ? this.half.i : i, ms); return r && [r[0], ready(r[1])]
   }
   private take(i: number): Ready | undefined { const k = this.name + i, r = there.get(k); there.delete(k); return r }

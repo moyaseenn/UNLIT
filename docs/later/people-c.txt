@@ -23,4 +23,9 @@ What's left for the people (people C, Tuesday December 22, 7:30 AM). Everything 
 
 9. Later, not for houses 1 to 10: the lift where half of her stood next to the platform (none of the first ten houses has one), our girl next to films of real children picture by picture for the jump (TMgzbgnTv-c, BBQBu-hQ5ec), gull and cat before and after with a second pair of eyes, Deepwick's people, and at the very end one picture with all the new characters together.
 
+10. New since I paused: people A's piece is in main since 7:37 (tips and firm in person.ts, firm in Grip in somebody.ts, a raised knee lifts the front of a coat). My waiting commit still merges without a conflict. Both girls move exactly as before: I compared every bone in 12 runs (run, left, jump, stand, over an edge, fall), the biggest difference is far below a millionth.
+
+Whoever changes player.ts, gait.ts or boots.ts can check the same in about a minute, without a browser:
+   cd docs/later/tools/people-c/sim && STUB=1 node --no-warnings --import ./hook.mjs same.mjs <your copy> ~/Developer/unlit
+
 Small tools of mine are in docs/later/tools/people-c (some paths in them still point to the old temp folder). look.sh draws her body part by part without a browser, in seconds.
