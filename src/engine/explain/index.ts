@@ -20,6 +20,7 @@ import { settings, typed } from './evidence'
 import { gitError } from './git-errors'
 import { goalFinding } from './git-goals'
 import { javaError } from './java-errors'
+import { known, type Known } from './known'
 import { culprit, rehearse, type Culprit, type Rehearsal } from './mini/slips'
 import { PLAIN } from './moths'
 import { pythonError } from './python-errors'
@@ -30,6 +31,7 @@ import { slipFinding } from './slip-words'
 
 export { MOTHS, mothOf, streetMoth, type Moth } from './moths'
 export type { Compare, Mark } from './compare'
+export type { Known } from './known'
 
 export interface Question {
   task: Task
@@ -40,6 +42,8 @@ export interface Question {
   history?: string[]
   /** the player's other files */
   files?: Record<string, string>
+  /** the mistakes this house knows by heart, each with a sentence of its own */
+  known?: readonly Known[]
 }
 
 export interface Explanation {
@@ -47,6 +51,8 @@ export interface Explanation {
   species: string
   /** Glim's words, at most 24 */
   say: string
+  /** what slipped, told in the house's own story, when it is a mistake the house knows. At most 24 words */
+  story?: string
   /** one more sentence or two for those who ask, at most 30 words */
   more?: string
   /** where the moth sits, from 1 */
@@ -61,15 +67,17 @@ export interface Explanation {
   file?: string
 }
 
-export function explain({ task, code, report, lang, history = [], files = {} }: Question): Explanation {
+export function explain({ task, code, report, lang, history = [], files = {}, known: slips = [] }: Question): Explanation {
   const bad = report.checks.find(c => !c.ok), all = { ...task.files, ...files }
   const finding = report.error ? stopped({ task, code, report, lang, files: all }, report.error)
     : bad ? wrong({ lang, task, code, files: all, report, bad, check: task.checks[bad.index] ?? {}, value: task.mode === 'function' })
     : report.rule ? ruleFinding(task, report.rule)
     : { species: PLAIN.id, say: 'Every night came out right. There is nothing here to fix.' }
   const shown = bad && !bad.error && !report.error && task.mode !== 'git'
+  const story = bad && known(lang, code, task, report, all, slips)
   return {
     ...written(finding, history.at(-1) === code ? again(finding.more) : finding.more),
+    ...(story && { story }),
     ...(shown && { compare: task.mode === 'function' ? compareValue(bad.gotText, bad.wantText) : compareText(bad.gotText, bad.wantText) }),
   }
 }
