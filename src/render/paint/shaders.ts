@@ -79,7 +79,12 @@ vec4 paintAt(out float k, out vec3 full, out float cover) {
     { vec2 at = vEdge, dA = dFdx(at), dB = dFdy(at), gA = dFdx(vUV), gB = dFdy(vUV); float um = length(gA) / max(length(dA), 1e-6), tl = 1.25 / vP.y, r0 = floor(vH.y * vP.y);
       vec2 ex = vec2(dA.x / vR.x, dA.y / 1.25), ey = vec2(dB.x / vR.x, dB.y / 1.25); k = max(length(ex * vec2(1024., 256.)), length(ey * vec2(1024., 256.)));
       vec4 w = textureGrad(tPaint, vec3((at.x + vH.z * vR.x) / vR.x, (r0 + abs(mod(at.y / tl, 2.) - 1.) * .996 + .002) / vP.y, vP.x), ex, ey);
-      float near = sat(1.5 - k * .5), rag = clamp((w.r - .5) * .20 + (noise(at * 2.3) - .5) * .07, -.055, .01) * near - .012, /* never so ragged that the eye of an e closes or its thin bar goes away: it read as a c */ g = texture(tGlyph, vUV).r, e = fwidth(g) * .75 + 1e-4, body = smoothstep(.5 - e, .5 + e, g + rag);
+      float near = sat(1.5 - k * .5), g = texture(tGlyph, vUV).r, e = fwidth(g) * .75 + 1e-4, rag = 0.;
+      if (near > 0. && abs(g - .5) < .2) { // the edge frays where the brush had room on both sides of it. A thin bar and a small eye stay whole, or The Crane reads as The Cranc. d: a dot of the sheet of letters, which goes up by .055 in each
+        const float d = 1. / 2048.; vec2 n = normalize(vec2(textureLod(tGlyph, vUV + vec2(2. * d, 0.), 0.).r - textureLod(tGlyph, vUV - vec2(2. * d, 0.), 0.).r, textureLod(tGlyph, vUV + vec2(0., 2. * d), 0.).r - textureLod(tGlyph, vUV - vec2(0., 2. * d), 0.).r) + 1e-5) * 3.5 * d;
+        rag = ((w.r - .5) * .20 + (noise(at * 2.3) - .5) * .07) * near * smoothstep(.09, .17, min(textureLod(tGlyph, vUV + n, 0.).r - g, g - textureLod(tGlyph, vUV - n, 0.).r));
+      }
+      float body = smoothstep(.5 - e, .5 + e, g + rag);
       float g2 = texture(tGlyph, vUV - vec2(.016, .020) * um).r, shade = smoothstep(.5 - e, .5 + e, g2 + .02) * (1. - body); // under every letter, down to the right, the painter's thin dark shade
       float bare = rubbed(w.b, vLook.x, k) * near; body *= 1. - .9 * bare; cover = max(body, shade * .80); full = vec3(.5);
       return vec4(mix(.5, w.r, .9), max(shade * (1. - body), lines(w.g, vDrawn, k) * .30), 0., 0.); }
@@ -227,15 +232,16 @@ void main() {
   #ifdef WORDS
     c = mix(c, mix(vec3(.43, .48, .74) * (.80 + .40 * p.r), vec3(.020, .022, .070), p.g), .82 * asleepNow); // asleep, the pale letters take what light the moon has: a shop's name is the first thing one can read, by night too
   #endif
-  // ---- an edge that holds you right now is one clean pale line
+  // ---- an edge that holds you right now is worn pale by boots and hands: one line, but painted, wider here and thinner there, and no brighter than wood in the light of a lamp
   float carries = vHold;
   #ifdef MARK
     carries = vP.z > 4.5 ? vEdge.y : vHold;
   #endif
   if (carries < .2) {
-    float px = vDepth * uTanY * 2. / uResY, ws = max(.026, px * 1.7), s = 1. - smoothstep(ws * .8, ws * 1.1, carries), may = vLook.w > 1.5 ? lit : 1.; // (our lantern shows a sleeping ledge, but it doesn't make it hold)
-    // bone-white, warm in the light. A ledge whose light is out has none: nothing there would hold you
-    c = mix(c, mix(vec3(.965, .905, .775), vec3(1., .93, .72), held), s * may); p.g *= 1. - s * may; cover = max(cover, s * may);
+    float px = vDepth * uTanY * 2. / uResY, brush = noise(vec2(vS.x * .31, vS.y * .37)), fine = noise(vec2(vS.x * 1.7, vS.y * .37 + .5)), ws = max(.034, px * 1.7) * clamp(.25 + 1.1 * brush + .5 * (fine - .5), .35, 1.05);
+    float s = (1. - smoothstep(ws * .6, ws * 1.15, carries)) * mix(.55, .92, smoothstep(.30, .52, fine)), may = vLook.w > 1.5 ? lit : 1.; // (our lantern shows a sleeping ledge, but it doesn't make it hold)
+    // the colour of bare wood. A ledge whose light is out has none: nothing there would hold you
+    c = mix(c, mix(vec3(.80, .74, .62), vec3(.94, .79, .53), held), s * may); p.g *= 1. - s * may; cover = max(cover, s * may);
   }
   if (vW.y < 1.5) { // what stands in the sea is wet as high as the waves reach on it, darker and bluer in two brushed steps, and what is always under water is green. A boat rides on them, so its wet edge is its own.
     bool rides = vS.x < -900.; float high = rides ? vS.y + .46 : vW.y, way = rides ? vS.y * 3. + vW.x : atan(vW.z, vW.x) * 131., drip = noise(vec2(way * .55, vW.y * .10)), rag = noise(vec2(way * .09, .3)) * .34 + drip * .24 - .28;
