@@ -17,7 +17,7 @@ import { given, nextLine } from '../engine/explain/next-line'
 import type { RepoView, RunReport } from '../engine/types'
 import { compare, shapeOf, type Shape } from '../world/shape'
 import { lastSaid } from './album'
-import { Desk, runKey } from './desk'
+import { Desk, readOut, runKey } from './desk'
 import { codeOf, needOf, play as playOpener } from './openers'
 import { Left } from './pick'
 import { readingTime } from './say'
@@ -409,7 +409,7 @@ export class Floor extends Desk {
     host.sound('fail')
     stage.slipAway(false)
     stage.flame.mood = 'wide'
-    this.tell(this.said.say, s.spec.scrap?.notes[0], ran.error, known(s.spec.lang, stage.editor.code, s.spec.task, report, s.spec.task.files ?? {}, s.spec.known ?? []), true)
+    this.tell(this.said.say, readOut(s.spec.scrap?.notes[0]), ran.error, known(s.spec.lang, stage.editor.code, s.spec.task, report, s.spec.task.files ?? {}, s.spec.known ?? []), true)
     return false
   }
 
