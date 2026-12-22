@@ -701,7 +701,7 @@ export class World {
       const p = this.places[i], far = wide * (i === this.hush ? 1 : low); if (p) for (const l of p.notes.lamps) add(l.p, l.r * far, this.past(l.zone, l.p), l.only)
       for (const a of this.answers.get(i) ?? []) if (a) for (const l of a.lamps) add(l.p, l.r * far, (a.since - l.after) * 6)
     }
-    for (const l of this.sign?.lamps ?? []) add(l.p, l.r, 99)
+    for (const l of this.sign?.lamps ?? []) { add(l.p, l.r, 99); if (l.first) all[all.length - 1]!.d = -50 } // (first: what hangs over the picture beside the sign. That is far from the middle, and would be dark as soon as one more lantern hangs)
     for (const l of this.title?.shining(dt, this.camera, LEVELS[ink.level]!.lamps) ?? []) { add(l.p, l.r, 99); all[all.length - 1]!.d = -99 }
     if (this.paint) for (const l of all) l.d -= l.r // a big lamp counts from further away
     all.sort((a, b) => a.d - b.d)

@@ -89,7 +89,7 @@ export class Sign {
   /** What the program says hangs small from the lower edge of the frame. */
   get peg(): Peg { const m = this.easel.m, f = this.face; return { at: this.world(0, -this.h2 - this.rim, 0), yaw: this.easel.yaw, wide: f.wide * m, high: f.says * m, deep: f.deep * m, letter: f.tell * m, most: f.most, rise: this.rim * DOTS * m } }
   /** what lights the sign */
-  get lamps(): { p: V3; r: number }[] { const s = this.easel.m * DOTS; const from = this.arm - 0.2; return [...this.bulbs, ...this.values.lamps.map(l => ({ at: [l.at[0], l.at[1] + from, l.at[2]] as V3, r: l.r }))].map(b => ({ p: this.world(...b.at), r: b.r * s })).concat(this.shelf?.lamps ?? []) }
+  get lamps(): { p: V3; r: number; first?: true }[] { const s = this.easel.m * DOTS; const from = this.arm - 0.2; return [...this.bulbs, ...this.values.lamps.map(l => ({ at: [l.at[0], l.at[1] + from, l.at[2]] as V3, r: l.r }))].map(b => ({ p: this.world(...b.at), r: b.r * s } as { p: V3; r: number; first?: true })).concat(this.shelf?.lamps ?? []) }
 
   /** Hang it there. */
   place(e: Easel, dt: number): void {

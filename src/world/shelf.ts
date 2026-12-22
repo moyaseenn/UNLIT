@@ -161,9 +161,11 @@ export class Shelf implements Show {
   }
   /** Take it off its sign, before that is taken down. */
   free(): void { this.group.removeFromParent(); this.sign = null }
-  get lamps(): { p: V3; r: number }[] {
+  get lamps(): { p: V3; r: number; first?: true }[] {
     const s = this.sign; if (!s) return []
-    const m = this.group.getWorldScale(P).x, out = this.bulbs.map(b => ({ p: this.world(...b.at), r: b.r * m })), n = this.now
+    const m = this.group.getWorldScale(P).x, n = this.now, two = this.bulbs.map(b => ({ p: this.world(...b.at), r: b.r * m, first: true as const })), [a, b] = two
+    // a weak computer has five lamps for the whole street, so there one in the middle does the work of both
+    const out: { p: V3; r: number; first?: true }[] = a && b && this.w.ink.level < 2 ? [{ p: [(a.p[0] + b.p[0]) / 2, (a.p[1] + b.p[1]) / 2, (a.p[2] + b.p[2]) / 2], r: a.r * 1.25, first: true }] : two
     if (n && n.up < 0.5) for (const i of n.things.values()) { const b = i.bits.find(b => b.here); if (b && i.now[1] > 0.4 && out.length < 6) { i.at.getWorldPosition(P); const p: V3 = [P.x, P.y, P.z]; const f = this.world(0, 0, 0.95), g = this.world(0, 0, 0); out.push({ p: [p[0] + f[0] - g[0], p[1] + f[1] - g[1], p[2] + f[2] - g[2]], r: 2.6 * m * i.now[1] }) } }
     if (n && this.flare) out.push({ p: this.world(...this.spot(this.flare.at, 0.9)), r: (0.6 + 2.6 * this.flare.left) * m })
     if (n) for (const q of this.sparks.values()) out.push({ p: this.world(...this.spot(q.at, 0.7)), r: 2.2 * m })

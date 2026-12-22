@@ -204,10 +204,11 @@ export class Picture {
     this.moments = moments; this.i = i
     this.look()
   }
-  /** When everything stands where it belongs. Somebody who's in a hurry doesn't wait for it. */
+  /** When everything stands where it belongs. Somebody who's in a hurry doesn't wait for it, and nothing in a picture can hold up a program for good: where nothing moves nobody waits, and six seconds are the most. */
   settled(): Promise<void> {
+    const from = performance.now()
     return new Promise(done => {
-      const look = (): void => { if (this.still || this.speed() > 8 || !this.def || (this.clock > this.down && !this.sparks.size && ![...this.bodies.values()].some(b => b.trip || b.next))) done(); else requestAnimationFrame(look) }
+      const look = (): void => { if (this.still || this.speed() > 8 || !this.def || !this.raf || performance.now() - from > 6000 || (this.clock > this.down && !this.sparks.size && ![...this.bodies.values()].some(b => b.trip || b.next))) done(); else requestAnimationFrame(look) }
       look()
     })
   }
