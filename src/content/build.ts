@@ -79,7 +79,15 @@ export interface Slice {
   ask: string
   guess: Guess
   /** the light of an earlier house where the same idea was written, by its draft: '65-conditions/floor2'. Their own program from there is a better hint than anything we could say */
-  from: { step: string; idea: string }
+  from: {
+    step: string
+    /** what in it helps now, as a sentence of its own. It stands under the program */
+    idea: string
+    /** that idea is in a program when this is. Somebody may have found another way back then, and pointing at what isn't there only confuses */
+    has: RegExp
+    /** the lines of that house that show it, for whoever has it differently */
+    code: string
+  }
   wishes: Wish[]
   /** wishes from before, by their number from 1, that the owner no longer wants kept */
   drops?: number[]
@@ -90,7 +98,7 @@ export interface Slice {
   /** whole programs that do everything up to here. The first is the plain one, the second goes another way */
   answers: [string, string, ...string[]]
   /** programs people really write. `wish` is the number, from 1, of the one it breaks */
-  wrong: { code: string; wish: number; slip: string }[]
+  wrong: { code: string; wish: number; slip: string; /** the line that stands in the wrong place, when that's all it is: he has to find it by himself and say that it never got its turn, or too often (src/stage/turn.ts) */ turn?: number }[]
   /** the owner, when it runs. At most 12 words */
   done: string
   /** other evenings that go by once it holds, so it can be seen doing what was written */

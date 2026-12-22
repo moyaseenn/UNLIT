@@ -8,7 +8,9 @@ const mood = (v: Evening): number => v.hours * 2 - v.biscuits
 const four = (m: number): string => (m >= 12 ? '12 and up' : m >= 6 ? '6 to 11' : m >= 0 ? '0 to 5' : 'below 0')
 /** After the change: 8 hours of sleep and he spares you the two worst. */
 const spared = (v: Evening): string => (v.hours >= 8 && mood(v) < 6 ? '6 to 11' : four(mood(v)))
-const evening = (v: Evening): string => `${v.hours} hours and ${v.biscuits} biscuits`
+const evening = (v: Evening): string => `${v.hours} hour${v.hours === 1 ? '' : 's'} and ${v.biscuits} biscuit${v.biscuits === 1 ? '' : 's'}`
+/** Two evenings of the same sort, and he said two things. */
+const same = (a: Evening, b: Evening): string => (mood(a) === mood(b) ? `${evening(a)} make ${mood(a)}, and so do ${evening(b)}. Then he says the same.` : `${evening(b)} make ${mood(b)}. That is the same sort of evening as ${mood(a)}.`)
 const number = (line: string | undefined, n: number): boolean => (line ?? '').trim() !== '' && Number(line) === n
 
 /** Every edge between two moods, from both sides, and a few ordinary evenings. */
@@ -39,6 +41,9 @@ elif rain:
     print("Take the umbrella.")
 else:
     print("Go and look at the boats.")`
+
+/** Four spaces further in: whoever presses Enter under a line that stands inside stays inside. */
+const further = (code: string): string => code.replace(/^(?=.)/gm, '    ')
 
 const hello2 = `greeting = "Ahoy, all of you"
 print(greeting)
@@ -82,12 +87,12 @@ export const build: BuildPlan = {
         walk: 'Three biscuits lie in the pan on the right. So under his hello he says 3.',
         came: r => r.lines[1],
       },
-      from: { step: '65-names/floor1', idea: 'words on one line, and under it what hangs in a lantern' },
+      from: { step: '65-names/floor1', idea: 'Words stand in quotes and never change. A name without them says what hangs there tonight.', has: /print\(\s*["'][\s\S]*print\(\s*[a-z]\w*\s*\)/, code: 'print(passenger)\nprint("SAILS ON")\nprint(boat)' },
       wishes: [
         {
           name: 'Hello',
           says: 'Hello first, your very own. Then he says how many biscuits you had.',
-          job: 'Line 1 is his hello, in your words. Line 2 is the number that hangs in `biscuits`, and nothing else.',
+          job: 'First he says hello, in your words. Then he says the number that hangs in `biscuits`, and nothing else.',
           test: run =>
             each(run, nights<Evening>({ biscuits: [3, 0, 12, 7], hours: [8], rain: [false] }), ({ lines }, v) => {
               if (!lines.length) return 'He opened his beak and nothing came out.'
@@ -114,31 +119,31 @@ export const build: BuildPlan = {
       ask: 'Then he looks at you for a while. And then he says it.',
       guess: {
         night: { biscuits: 3, hours: 8 },
-        asks: 'Your sleep twice, take away your biscuits, that is his mood. What does he get tonight?',
+        asks: 'Two times your sleep, minus your biscuits, that is his mood. Which number is it tonight?',
         want: ['13', 'thirteen'],
-        walk: 'You slept 8, and twice 8 is 16. Take away 3 biscuits. His mood is 13.',
+        walk: 'You slept 8, and two times 8 is 16. Take away 3 biscuits. His mood is 13.',
         came: r => r.names.mood?.[0],
       },
-      from: { step: '65-conditions/floor1', idea: 'one question after the other, and only one answer' },
+      from: { step: '65-conditions/floor2', idea: 'Three answers hang there, and every night only one of them gets its turn.', has: /\belif\b/, code: 'if mast > 8:\n    print("UP")\nelif mast > 4:\n    print("HALF")\nelse:\n    print("DOWN")' },
       wishes: [
         {
           name: 'His mood',
           says: 'Sleep makes him kind, biscuits make him mean. He has four things he says.',
-          job: 'His `mood` is `hours` twice, minus `biscuits`. Line 3 is what he thinks of you: one thing from 12 up, another from 6 to 11, another from 0 to 5, another below 0.',
+          job: 'His `mood` is two times the `hours`, minus the `biscuits`. The third thing he says is what he thinks of you: one thing from 12 up, another from 6 to 11, another from 0 to 5, another below 0.',
           test: async (run, _code, at) =>
             (await rambles(run, edges, at)) ??
             kinds(run, edges, {
               kind: v => four(mood(v)),
               part: r => r.lines[2],
-              apart: (a, b) => `${evening(b)} make ${mood(b)}. That is the same sort of evening as ${mood(a)}.`,
+              apart: same,
               alike: (a, b) => `He says the same at ${mood(a)} and at ${mood(b)}. Those are two different moods.`,
               empty: 'He counted your biscuits and then he said nothing about you.',
             }),
         },
       ],
       help: [
-        'You slept 3 hours and ate 9 biscuits. What is his mood, counted on your fingers? And which of his four things do you hear?',
-        'Work out one number and hang it up as `mood`. Then ask from the top down: 12 or more? If not, 6 or more? If not, 0 or more?',
+        'You slept 3 hours and ate 9 biscuits. What is two times 3, minus 9? That is his mood. And which of his four things do you hear?',
+        'Hang the number up as `mood`. Two times the hours is `hours * 2`. Then ask from the top down: 12 or more? If not, 6 or more? If not, 0 or more?',
         'Only two moods first, `if mood >= 12:` and `else:`. Run it, turn the lanterns, watch him change his mind. Then put the others in between.',
       ],
       answers: [`${hello}\n${verdict}`, `${hello2}\n${verdict2}`],
@@ -160,12 +165,12 @@ export const build: BuildPlan = {
         walk: 'His hello is 1, the number is 2, what he thinks is 3, his advice is 4.',
         came: r => r.lines.length,
       },
-      from: { step: '65-conditions/floor2', idea: 'two questions joined into one' },
+      from: { step: '65-booleans/floor2', idea: 'Two questions with `and` between them. Only two times yes is a yes.', has: /\band\b/, code: 'print(hour >= 9 and hour < 12)\nprint(hour < 9 or hour >= 12)' },
       wishes: [
         {
           name: 'Advice',
           says: 'In the rain he worries about tired people. When it is dry, everybody hears the same.',
-          job: 'Line 4 is advice. When it rains: one thing for whoever slept less than 6 `hours`, another for the rest. When it is dry: the same for everybody.',
+          job: 'The fourth thing he says is advice. When it rains: one thing for whoever slept less than 6 `hours`, another for the rest. When it is dry: the same for everybody.',
           test: run =>
             kinds(run, nights<Evening>({ rain: [true, false], hours: [5, 6, 9, 0], biscuits: [3, 14] }), {
               kind: v => (v.rain ? (v.hours < 6 ? 'wet and tired' : 'wet') : 'dry'),
@@ -176,7 +181,7 @@ export const build: BuildPlan = {
             }),
         },
         {
-          name: 'Four lines',
+          name: 'Beak shut',
           says: 'And then he shuts his beak. Four lines. He is not a choir.',
           job: 'Four lines on every evening there can be. Not three, and not five.',
           test: run => each(run, nights<Evening>({ rain: [true, false], hours: [2, 7, 10], biscuits: [0, 6, 20] }), ({ lines }) => lines.length !== 4 && `That was ${lines.length}. He gets four.`),
@@ -190,6 +195,8 @@ export const build: BuildPlan = {
       bit: 'if tide == "high":\n    print("Wait.")\nelse:\n    print("Go.")\nif wind > 5:\n    print("Hold your hat.")',
       answers: [`${hello}\n${verdict}\n${advice}`, `${hello2}\n${verdict2}\n${advice2}`],
       wrong: [
+        { code: `${hello}\n${verdict}\n${further(advice)}`, wish: 3, turn: 12, slip: 'asks about the rain inside the `else`, so only a biscuit thief ever gets advice' },
+        { code: `${hello}\n${verdict}\nif rain and hours < 6:\n    print("Bed. Take the umbrella.")\nelif rain:\n    print("Take the umbrella.")\n    print("Go and look at the boats.")`, wish: 3, turn: 16, slip: 'says the dry line right after the umbrella, so on a dry evening nothing comes' },
         { code: `${hello}\n${verdict}\nif rain:\n    print("Take the umbrella.")\nif hours < 6:\n    print("Bed.")\nelse:\n    print("Go and look at the boats.")`, wish: 3, slip: 'asks both questions side by side, so the second one never hears about the rain' },
         { code: `${hello}\n${verdict}\nif rain:\n    print("Take the umbrella.")\nelif rain and hours < 6:\n    print("Bed. Take the umbrella.")\nelse:\n    print("Go and look at the boats.")`, wish: 3, slip: 'asks about the rain first, so nobody gets as far as tired' },
         { code: `${hello}\n${verdict}\n${advice.replace('hours < 6', 'hours <= 6')}`, wish: 3, slip: 'calls 6 hours less than 6' },
@@ -203,12 +210,12 @@ export const build: BuildPlan = {
     ask: 'My grandmother walked by. He said the worst one. To my grandmother.',
     guess: {
       night: { biscuits: 20, hours: 8, rain: false },
-      asks: 'She slept 8 hours and ate 20 biscuits. She was hungry. What was his mood?',
+      asks: 'She slept 8 hours and ate 20 biscuits. She was hungry. Which number was his mood?',
       want: ['-4', '- 4', 'minus 4', 'minus four'],
-      walk: 'Twice 8 is 16. Take away 20 and you are 4 below 0. That is -4.',
+      walk: 'Two times 8 is 16. Take away 20 and you are 4 below 0. That is -4.',
       came: r => r.names.mood?.[0],
     },
-    from: { step: '65-booleans/floor2', idea: 'one or the other is enough' },
+    from: { step: '65-booleans/floor1', idea: 'Two questions with `or` between them. One yes is enough.', has: /\bor\b/, code: 'print(flag == "red" or flag == "blue")' },
     wishes: [
       {
         name: '8 hours',
@@ -219,7 +226,7 @@ export const build: BuildPlan = {
           kinds(run, [...edges, ...nights<Evening>({ hours: [8, 9, 7], biscuits: [11, 20, 14, 10], rain: [false] })], {
             kind: spared,
             part: r => r.lines[2],
-            apart: (a, b) => (b.hours >= 8 ? `${evening(b)}. She slept enough, so he has to hold back.` : `${evening(b)} make ${mood(b)}, like ${evening(a)}. Same words.`),
+            apart: (a, b) => { const rested = [a, b].find(v => v.hours >= 8 && mood(v) < 6); return rested ? `${evening(rested)}. That is enough sleep, so he holds back and says what he says at 6 to 11.` : same(a, b) },
             alike: (a, b) => `He says the same at ${mood(a)} and at ${mood(b)}. Those are still two moods.`,
             empty: 'Now he says nothing at all about anybody.',
           }),
@@ -236,6 +243,7 @@ export const build: BuildPlan = {
       `${hello2}\nmood = hours * 2 - biscuits\nif hours >= 8 and mood < 6:\n    mood = 6\n${verdict2.split('\n').slice(1).join('\n')}\n${advice2}`,
     ],
     wrong: [
+      { code: `${hello}\n${verdict.replace('if mood >= 12:', 'if hours >= 8:\n    print("You will do.")\nelif mood >= 12:')}\n${advice}`, wish: 5, slip: 'asks about the eight hours first, so the happiest evenings lose their own line' },
       { code: `${hello}\n${verdict.replace('mood >= 6:', 'mood >= 6 or hours > 8:')}\n${advice}`, wish: 5, slip: 'leaves out 8 itself, and she sleeps exactly 8' },
       { code: `${hello}\n${verdict.replace('mood >= 12:', 'mood >= 12 or hours >= 8:')}\n${advice}`, wish: 5, slip: 'makes him sweet to her, and that is not what she asked for' },
       { code: `${hello}\n${verdict.replace('mood >= 6:', 'mood >= 6 and hours >= 8:')}\n${advice}`, wish: 5, slip: 'asks for both at once, so people who slept less lose their mood' },

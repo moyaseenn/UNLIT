@@ -4,7 +4,7 @@
  * hang a night's lanterns). The small games in openers/ and the writing in
  * floor.ts all work through this.
  */
-import type { Broken, BuildPlan, Night, Ran, Test, Turn } from '../content/build'
+import type { Broken, BuildPlan, Night, Run, Test, Turn } from '../content/build'
 import { before } from '../content/python'
 import type { Explanation } from '../engine/explain'
 import type { Check, DemoReport, Engine, Json, Lang, RunReport, TraceEvent, Val } from '../engine/types'
@@ -58,11 +58,11 @@ export interface Host {
   /** true the first time in this player's life, for what only has to be said once */
   once?(what: string): boolean
   /** a building site: the program is about to run, so what stands there comes to rest first. What it prints goes there line by line (`board.heard`) */
-  begin?(fast: boolean, lines: string[]): Promise<void>
+  begin?(fast: boolean, lines: string[], pace?: number): Promise<void>
   /** and it has printed all of it */
   over?(): Promise<void>
   /** an evening that is only shown: the thing does all these lines, one after the other */
-  perform?(turns: Turn[], fast: boolean): Promise<void>
+  perform?(turns: Turn[], fast: boolean, pace?: number): Promise<void>
   /** every night has been tried: the street is back at tonight, and what the program makes tonight stands there, before anybody says a word about it */
   back?(turns: Turn[]): Promise<void>
   /** what it is working with tonight has changed: biscuits, hours, a tune */
@@ -259,8 +259,8 @@ export class Scene {
   }
 
   /** Your program on one night, exactly as it does it. `always` hangs there unless the night says otherwise. */
-  run(night: Night, always: Night['values'] = {}): Promise<DemoReport> {
-    return this.until(this.demo(this.stage.editor.code, { setup: before(night, always) }))
+  run(night: Night, always: Night['values'] = {}, code = this.stage.editor.code): Promise<DemoReport> {
+    return this.until(this.demo(code, { setup: before(night, always) }))
   }
 
   /** Any finished program, in the language of this house. */
@@ -272,15 +272,21 @@ export class Scene {
 
   /** Does it hold? If not, the night that shows it: a wrong answer, or an error. `at` is the piece of a whole program being written. */
   async holds(test: Test, always: Night['values'] = {}, at = 0): Promise<Broken | Stopped | null> {
+    const { code } = this.stage.editor
     try {
-      return await test(async (night): Promise<Ran> => {
-        const r = await this.run(night, always)
-        if (r.error) throw new Stopped(night, r)
-        return { out: r.out, lines: linesOf(r.out), names: held(before(night, always), r.trace, this.spec.lang) }
-      }, this.stage.editor.code, at)
+      return await test(this.nights(code, always), code, at)
     } catch (e) {
       if (e instanceof Stopped) return e
       throw e
+    }
+  }
+
+  /** Any program on whatever nights somebody asks for. One that stops with an error ends the asking. */
+  nights(code: string, always: Night['values'] = {}): Run {
+    return async night => {
+      const r = await this.run(night, always, code)
+      if (r.error) throw new Stopped(night, r)
+      return { out: r.out, lines: linesOf(r.out), names: held(before(night, always), r.trace, this.spec.lang) }
     }
   }
 

@@ -60,19 +60,19 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
   stage.onPlan = frame; frame()
   const down = hangSign(g, null), voice = new Voice(g, thing, () => free(), () => quick), rest = (s: number): Promise<void> => g.wait(quick ? Math.min(s, 0.05) : s * pace)
   const level = (): number => g.book.level(b.id)
-  let quick = false, on = true, pace = 1, count = 0
+  let quick = false, on = true, pace = 1, base = 1, count = 0
   /** the program runs: what it does out there is what everybody should look at now, so the light goes back to it for as long as that takes */
   let live = false, shine = 0
   // Each line comes in the moment the program prints it, and the program waits until it's done
   let told = 0
-  const act: Act = { rest, say: () => { if (on) voice.upto(++told) }, get quick() { return quick } }, starts = (lines: readonly string[]): void => { told = count = 0; pace = 1; voice.lay(lines) }
+  const act: Act = { rest, say: () => { if (on) voice.upto(++told) }, get quick() { return quick } }, starts = (lines: readonly string[], at = 1): void => { told = count = 0; pace = base = at; voice.lay(lines) }
   if (level() < 2) w.light(i, 2, false) // whoever works here has a lamp hanging over it
   w.quiet(i); w.go({ k: 'stage', lot: i, climb: 0, lens: f => thing.lens(f) }, 1.05)
   sound.music('code', { lit: g.lit(), voices: g.voices() })
   await Promise.all([g.walkTo(l.s + thing.you), g.wait(1.08)])
   stage.el.classList.remove('away')
   // A program that never stops says the same thing over and over, faster and faster, and then nobody can follow it any more
-  const heard = async (line: string, n: number): Promise<void> => { pace = 0.74 ** Math.max(0, ++count - MOST); if (count <= 26) await thing.line(line, n, act); else told++ }
+  const heard = async (line: string, n: number): Promise<void> => { pace = base * 0.74 ** Math.max(0, ++count - MOST); if (count <= 26) await thing.line(line, n, act); else told++ }
   const facing = (): 1 | -1 => (stage.owner.up && stage.listening ? -1 : 1), held = (): { box: Rect; price?: number }[] => thing.keep().map(([p, side, up, low, price]) => ({ box: around(w, p, side, up, low), price })), never = (): Rect[] => held().filter(q => !q.price).map(q => q.box)
   // its words lie beside it, over everybody's head, and never on a face, a lamp, the order or the sign
   const free = (): Free => {
@@ -93,8 +93,8 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
     sign: d => { w.haul(!d); return g.wait(0.72) },
     night: values => thing.night(values),
     said: lines => voice.stand(lines),
-    begin: async (fast, lines) => { quick = fast; live = true; starts(lines); await thing.begin(act) }, over: async () => { if (count > 26) voice.upto(told); await thing.end(act); live = false },
-    perform: async (turns, fast) => { quick = fast; live = true; starts(turns.filter(t => typeof t === 'string')); await perform(thing, turns, act); live = false },
+    begin: async (fast, lines, at) => { quick = fast; live = true; starts(lines, at); await thing.begin(act) }, over: async () => { if (count > 26) voice.upto(told); await thing.end(act); live = false },
+    perform: async (turns, fast, at) => { quick = fast; live = true; starts(turns.filter(t => typeof t === 'string'), at); await perform(thing, turns, act); live = false },
     back: async turns => { quick = true; starts([]); if (thing.stays) await perform(thing, turns, act); else await thing.begin(act) },
     grown: () => { const n = Math.min(4, level()); /* the last one is lit when the flame jumps up there, after the desk */ if (n > w.level(i)) { w.light(i, n); sound.play('floor') } },
   }
@@ -131,13 +131,14 @@ export function sites(g: Game): void {
     const b = q.kind === 'site' ? builds[q.id] : undefined; if (!b) return
     const l = w.lot(i), level = (): number => g.book.level(b.id), here = (x: number, far: number): boolean => Math.abs(w.body.x - (l.s + x)) < far && Math.abs(w.body.y - l.y) < 1.2
     const plays = (): boolean => level() >= slicesOf(b).length - 1 && !!w.places[i]?.thing?.plays
-    let shut = false
+    /** the key that led in stays away for a moment when somebody has just come out, or the same press would lead in again */
+    let shut = 0
     offs.push(g.each(() => { const t = w.places[i]?.thing; if (t) t.done = level() }), g.spot({
-      id: b.id, near: () => !shut && !!w.places[i]?.thing && (plays() ? here(0.1, 1.6) : here(0.2, 3)),
+      id: b.id, near: () => shut <= 0 && !!w.places[i]?.thing && (plays() ? here(0.1, 1.6) : here(0.2, 3)),
       at: () => w.out(l, 0.2, 2.05, 1.2),
       get label() { const n = level(); return n >= 5 ? 'Change the program' : g.book.draft(b.id) ? 'Go on writing' : 'Write it' },
-      go: () => { if (!g.busy) { shut = true; void write(g, i, b) } },
-    }), g.each(() => { if (shut && !g.busy && !here(0.2, plays() ? 1.7 : 3.1)) shut = false }))
+      go: () => { if (!g.busy) { shut = 2; void write(g, i, b) } },
+    }), g.each(dt => { if (shut > 0 && !g.busy) shut -= dt }))
     // afterwards it lives there. What it says is what the player's own program prints, run at this moment with what lies in the pans
     let voice: Voice | null = null, busy = false, soon = 0.5
     const now: Record<string, Json> = Object.fromEntries(Object.entries(b.given).map(([k, v]) => [k, v.tonight]))

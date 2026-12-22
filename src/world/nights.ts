@@ -96,7 +96,7 @@ export class NightBoards {
     if (!list.length) { this.going = true; return } // it's hauled up, and only then forgotten
     const fresh = this.going || !this.list.length, d = this.dots, a = list[0]!, wide = a.w / d; this.going = false; this.list = list
     // the same letters on all of them, so big that the longest words have some wood left beside them
-    const most = Math.max(...list.flatMap(n => n.lines.map(l => this.w.ink.glyphs.width(l, 'sign')))), size = Math.min(a.em, (a.w * 0.9) / most) / d
+    const most = Math.max(...list.flatMap(n => n.lines.map(l => this.w.ink.glyphs.width(l, 'sign')))), size = Math.min(a.em, (a.w * 0.82) / most) / d
     while (this.slats.length > list.length) { const s = this.slats.pop()!; clear(s.pin); s.pin.removeFromParent() }
     list.forEach((n, i) => {
       let s = this.slats[i]; if (!s) { s = new Slat(this.w, i); this.slats.push(s); this.group.add(s.pin); s.y = i && !fresh ? this.y(i - 1) : this.y(i); if (fresh) s.turn = n.state === 'pass' ? 1 : 0 }
