@@ -67,7 +67,7 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
   }],
   half: ['wrong-hinge', k => ({
     say: [`${k.L} has ${k.code} on its own beside \`${k.slip.was}\`. That is half a question, and it counts as yes.`, `One side of \`${k.slip.was}\` on ${k.l} is only half a question. That counts as yes.`],
-    more: 'Anything that is not empty and not `0` counts as yes. Write a whole question on each side.', fix: 'if day == "Sat" or day == "Sun":',
+    more: 'Anything that is not empty and not `0` counts as yes. Write a whole question on each side.', fix: /^\s*(?:if|elif|while)\b/.test(rowsOf(k.c.code)[k.slip.at.line - 1] ?? '') ? 'if day == "Sat" or day == "Sun":' : k.slip.was === 'and' ? 'print(n > 2 and n < 9)' : 'print(day == "Sat" or day == "Sun")',
   })],
   zero: ['forgotten-corner', k => {
     const v = k.value(k.m.gave.find(v => v !== null && !k.m.truth(v)))
@@ -314,7 +314,7 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
     if (kindWord(v) === 'something else') return { say: [k.gave && `${k.L} gives ${k.gave}. That is a row nobody has walked through yet, and a list was needed.`, `${k.L} gives a row that nobody has walked through yet. A list was needed.`], more: '`list()` walks through it once and makes a list of what it finds.', fix: 'list(range(3))   # [0, 1, 2]' }
     return { say: [k.gave && `${k.L} makes ${kindWord(v)}, ${k.gave}. ${round ? 'A list was needed.' : 'Another kind was needed.'}`, `${k.L} makes the wrong kind of row.`], more: 'Square brackets make a list. Parentheses make a tuple.' }
   }],
-  whole: ['wrong-hook', k => ({ say: [k.gave && `${k.L} gives all of it, ${k.gave}. How many there are was needed.`, `${k.L} gives all of it. How many there are was needed.`], more: '`len()` counts the things in a list or the letters in a text.' })],
+  whole: ['wrong-hook', k => ({ say: [k.gave && `${k.L} gives all of it, ${k.gave}. How many there are was needed.`, `${k.L} gives all of it. How many there are was needed.`], more: ['`len()` counts the things in a list or the letters in a text.', '`len` counts them. The row goes in between its `(` and `)`.'], fix: 'print(len(cups))' })],
   unsorted: ['shuffler', k => {
     const id = k.slip.was, v = id ? k.value(k.given(id)) : k.gave
     return { say: [id && v && `\`${id}\` is ${v} tonight, and nothing puts it in order.`, v && `${k.L} uses ${v} in the order it came.`, `${k.L} uses the things in the order they came.`], more: '`sorted()` gives a new list, from small to big.' }
@@ -338,11 +338,16 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
 
   // Giving back
   shouted: ['shouter', k => (k.slip.was === 'twice' ? { say: [`${k.L} prints what ${k.code} gives back, and that is \`None\`. The function has a \`print\` of its own.`, `${k.L} prints what a call gives back, and that is \`None\`. The function has a \`print\` of its own.`], more: 'A function that prints needs no `print` around it. Call it on a line of its own.', fix: 'wave()' } : { say: [k.c.bad.printed && `${k.L} prints ${tick(short(k.c.bad.printed.trim()))}. A print is not handed back, so the call got \`None\`.`, `${k.L} prints. A print is not handed back, so the call got \`None\`.`], more: 'Here the sign shows what comes back. `print` hands nothing back, and `return` does.', fix: 'def twice(n):\n    return n * 2' })],
-  nothing: ['dead-end', k => ({ say: `I went past ${k.l} and came to the end of the function without a \`return\`. The call got \`None\`.`, more: 'Walk every road through the function, and see that each one ends in a `return`.' })],
+  nothing: ['dead-end', k => ({ say: `I went past ${k.l} and came to the end of the function without a \`return\`. The call got \`None\`.`, more: rowsOf(k.c.code).some(r => /^\s*return\b/.test(r)) ? 'Walk every road through the function, and see that each one ends in a `return`.' : '`return` hands the answer to whoever called.', ...(!rowsOf(k.c.code).some(r => /^\s*return\b/.test(r)) && { fix: 'def twice(n):\n    return n * 2' }) })],
 }
 
 const JOINTS: Record<string, string> = { and: '&&', or: '||', not: '!' }
 const isJava = (name: SlipName): name is JavaSlip => name in ONLY_JAVA
+
+/** The same name once more on that line would light every night. That is proved, and it tells nobody where it went wrong. */
+export function onceMore(c: Case, { slip, was, now, at, watch, file }: Slip): boolean {
+  return slip === 'piece' && was !== 'part' && !file && new RegExp(`(?<![\\w.])${now}(?!\\w)`).test(rowsOf(c.code)[at.line - 1] ?? '') && !(was === 'used +' && watch.k === 'name' && watch.id !== now)
+}
 
 export function slipFinding(c: Case, r: Rehearsal, slip: Slip): Finding {
   const code = slip.file ? c.files[slip.file] ?? '' : c.code, m = slip.as.machine, where = slip.file ? ` of \`${slip.file}\`` : ''

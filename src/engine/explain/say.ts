@@ -67,8 +67,10 @@ export function fit(ways: Ways | undefined, limit: number, clear: (sentence: str
 
 /** Cut to a size that can be read at a glance. */
 export function short(text: string, most = 26): string {
-  const letters = [...text]
-  return letters.length <= most ? text : letters.slice(0, most - 1).join('') + '…'
+  const letters = [...text]; if (letters.length <= most) return text
+  // of a row only whole things are left, because half a name looks like one that is in it
+  const cut = letters.slice(0, most - 1).join(''), item = /^[[({]/.test(text) ? cut.lastIndexOf(', ') : -1
+  return (item > most / 3 ? cut.slice(0, item + 2) : cut) + '…'
 }
 
 /** Printed text inside a sentence. Spaces at its ends and empty lines cannot be seen, so they are named. */
