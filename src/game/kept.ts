@@ -1,15 +1,20 @@
 /** The book that stays: everything a player has done, written into the save as it happens. */
 import type { Keeper } from '../play/save'
 import {
-  beatGate, buildingOf, carryOver, draftOf, hangSign, hasSeen, seeBeat, signOf, standAt, typeDraft, win,
+  beatGate, buildingOf, carryOver, draftOf, dueTonight, hangSign, hasSeen, seeBeat, signOf, standAt, typeDraft, win,
   type LightId, type Stand, type Step,
 } from '../play/progress'
 import { CITY } from '../play/streets'
+import type { IslandId } from '../content/town'
+import type { StepName } from '../stage/spec'
 import type { Shape } from '../world/shape'
 import type { Book } from './book'
 
 const STEPS: Record<string, LightId> = { floor0: 0, floor1: 1, floor2: 2, beacon: 'beacon', return0: 'copper', return1: 'silver', return2: 'gold' }
 const CLIMBS: readonly LightId[] = [0, 1, 2, 'beacon']
+const RETURNS: Partial<Record<LightId, StepName>> = { copper: 'return0', silver: 'return1', gold: 'return2' }
+/** ?later=3 is three days from now, to see who comes back */
+const LATER = (Number(new URLSearchParams(location.search).get('later')) || 0) * 86_400_000
 
 /** '65-strings/floor0' is the first light of the Radio Tower. */
 function stepOf(id: string): Step | null {
@@ -45,6 +50,10 @@ export class Kept implements Book {
   see(what: string): void { if (!this.seen(what)) this.keeper.change((p, at) => seeBeat(p, what, at)) }
   beaten(gate: string): boolean { return this.me.gates[streetOf(gate)] !== undefined }
   beat(gate: string): void { this.keeper.change((p, at) => beatGate(p, CITY, streetOf(gate), at, [])) }
+  visitors(island: string): { building: string; step: StepName }[] {
+    return dueTonight(this.me, CITY, Date.now() + LATER, island as IslandId).flatMap(d => { const step = RETURNS[d.light]; return step ? [{ building: d.building, step }] : [] })
+  }
+  helped(building: string, step: StepName): void { this.keeper.change((p, at) => win(p, { building, light: STEPS[step]! }, null, LATER ? { ...at, now: at.now + LATER } : at)) }
   stand(): Stand | null { return this.me.stand?.v ?? null }
   rest(stand: Stand): void { this.keeper.change((p, at) => standAt(p, stand, at)) }
 }
