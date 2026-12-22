@@ -1,7 +1,9 @@
-# Where UNLIT is (Tuesday, December 22, 2026, 1:10 PM)
+# Where UNLIT is (Tuesday, December 22, 2026, 1:30 PM)
 
 ## Start the game
 Double-click **`play/UNLIT.html`** (on Mo's Mac `~/Developer/unlit/play/UNLIT.html`, on GitHub the download under Releases). It's one file, it opens in Chrome or Edge, needs no internet and installs nothing. Both laptops need the same file. How two play together: [`HOW-WE-PLAY.md`](HOW-WE-PLAY.md). A new file for playing: `cd ~/Developer/unlit && unsetopt bg_nice && node tools/release.mjs` (it opens every island and every old save first, and keeps the last files in `play/older`). `dist/UNLIT.html` changes with every piece, nobody plays from there.
+
+**The file to play is from 1:26 PM.** The one from 1:06 PM was played completely new from the title to house 1's big lamp, once alone (`mo`: yes) and once as two on two empty saves (about 8 minutes, both big lamps, nothing stopped them). What they still pointed at got fixed for the 1:26 file: both stand side by side after light 2 and 4, a name typed right after "Play together" arrives, no key that does nothing while the town shows its name, no arrow right after the fall. Those four were looked at by whoever made them, with a second player set right on the same spot. In the 1:26 file all 9 old saves open and two empty browsers found each other in 1.3 seconds. Nobody has played it through again.
 
 ## What's done
 | Island | Class | Lessons that run | Played by somebody who never coded | Painted fronts | Big programs from an empty page |
@@ -16,7 +18,7 @@ Double-click **`play/UNLIT.html`** (on Mo's Mac `~/Developer/unlit/play/UNLIT.ht
 - **Houses 1 to 10** each have one big thing to remember, an owner with a real body and face, four lights, a wrong try that's explained in plain words, and a ledge under every step. The helper who plays Mo said yes to all ten and to the title, the gate and the lift (`docs/pictures/mo/verdicts.md`).
 - **Big programs**: the Parrot (end of The Quay), the Stair Organ (Lamp Street), the Safe With a Temper (The Market), the Jukebox With an Undo (Ribbon Row). The beginner wrote the Parrot alone, 17 lines.
 - **Two laptops** find each other by two words and a number, "Continue" does it by itself. One lift for two, both can write at once, each laptop keeps the other one's town.
-- **Progress** lives through every new version (8 real old saves in `tests/play/old`, tried before each release), through closing the window in the middle of a fall, a lid shut for 80 seconds and a Wi-Fi that's gone (tried with two browsers, not with two real laptops). A postcard in Downloads brings a town back.
+- **Progress** lives through every new version (9 real old saves in `tests/play/old`, tried before each release), through closing the window in the middle of a fall, a lid shut for 80 seconds and a Wi-Fi that's gone (tried with two browsers, not with two real laptops). A postcard in Downloads brings a town back.
 - **Git** houses, Python and Java run inside the page, offline.
 
 ## What isn't done, the most important first

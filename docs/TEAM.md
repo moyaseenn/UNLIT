@@ -798,3 +798,4 @@ If you see a `careful` or a `help` you can do something about, do it and say so.
 - 1:05 PM **Real game** done: IN page: The GitHub page: the table fits on every phone, no word is cut off (docs only)
 - 1:06 PM **Real game** done: IN page: The GitHub page says what the first floor really asks for (one sentence, docs only)
 - 1:07 PM **Real game** done: IN keeper: A save of December 22 for the versions after it (only a test)
+- 1:24 PM **Real game** done: IN lead: Two of us stand side by side after light 2 and 4 of house 1, a name typed right after Play together arrives, no key that does nothing while the town shows its name, no arrow to the other one right after the fall
