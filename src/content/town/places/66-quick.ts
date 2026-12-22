@@ -9,15 +9,19 @@ export const place: Place = {
   gift: 'fan',
   owner: { name: 'Osric', look: { build: 'tall', head: 'bald', extra: 'beard' }, habit: 'asks everyone if they are taller than the last person' },
   idea: 'Pick one, split the rest, start again',
+  part: { code: 'low = [n for n in row if n < pick]\nsame = [n for n in row if n == pick]\nhigh = [n for n in row if n > pick]', says: 'The picked one stands where she belongs. The rest splits around her.' },
   pays: { code: 'notes = [3, 12, 6, 9]\nhum = [n for n in notes if n > height]', says: 'The higher you climb, the fewer notes are left above you.' },
   arrive: 'Are you taller than the last person? Stand up straight.',
   lit: 'From back here I can see all of you. Smile.',
   floors: [
     {
+      uses: { '66.quick.part': 1, '65.list.build': 0.4, '65.bool.compare': 0.3 },
+      picture: { as: 'row', of: ['row', 'low', 'same', 'high'] },
+      openPicture: { as: 'row', of: ['bags', 'light'] },
       task: {
         mode: 'function',
         list: true,
-        starter: 'def split(row, pick):\n    pass',
+        frame: 'def split(row, pick):\n    low = [n for n in row if «            »]\n    same = [n for n in row if «            »]\n    high = [n for n in row if «            »]\n    return «                 »',
         checks: [
           { call: 'split([7, 2, 4, 9, 1], 4)', want: [2, 1, 4, 7, 9] },
           { call: 'split([5, 9, 5, 8, 3], 5)', want: [3, 5, 5, 9, 8] },
@@ -37,7 +41,7 @@ export const place: Place = {
         ],
       },
       ask: 'The photographer wants a line. Are you shorter than Nell? Left.',
-      job: 'Write `split(row, pick)`. It returns one list: everybody below `pick`, then everybody equal to it, then everybody above. Inside each group they keep the order they came in.',
+      job: '`split(row, pick)` returns one list: everybody below `pick`, then everybody equal to it, then everybody above. Inside each group they keep the order they came in.',
       given: { row: 'how many bricks tall each one is', pick: 'the height that decides' },
       opener: {
         kind: 'carry',
@@ -60,6 +64,9 @@ export const place: Place = {
       done: 'Nell can stop moving. The rest of you cannot.',
     },
     {
+      uses: { '66.quick.sort': 1, '66.quick.part': 0.7, '66.self.trust': 0.7, '66.self.stop': 0.5 },
+      picture: { as: 'calls', of: 'line_up' },
+      openPicture: { as: 'calls' },
       task: {
         mode: 'function',
         list: true,
@@ -106,9 +113,13 @@ export const place: Place = {
       done: 'Would you look at that. They go up like stairs.',
     },
     {
+      uses: { '66.quick.luck': 1, '66.self.trust': 0.7, '66.case.three': 0.5, '66.cost.count': 0.5 },
+      trap: '66.cost.count',
+      picture: { as: 'calls', of: 'asked' },
+      openPicture: { as: 'row', of: 'row' },
       task: {
         mode: 'function',
-        starter: 'def asked(row):\n    pass\n\ndef below(row, pick):\n    return [n for n in row if n < pick]\n\ndef above(row, pick):\n    return [n for n in row if n > pick]',
+        starter: 'def asked(row):\n    pass\n\ndef below(row):\n    return [n for n in row if n < row[0]]\n\ndef above(row):\n    return [n for n in row if n > row[0]]',
         checks: [
           { call: 'asked([3, 1, 4, 2, 5])', want: 6 },
           { call: 'asked([1, 2, 3, 4, 5])', want: 10 },
@@ -118,17 +129,17 @@ export const place: Place = {
           { call: 'asked([])', want: 0 },
         ],
         answers: [
-          'def asked(row):\n    if len(row) < 2:\n        return 0\n    pick = row[0]\n    return len(row) - 1 + asked(below(row, pick)) + asked(above(row, pick))\n\ndef below(row, pick):\n    return [n for n in row if n < pick]\n\ndef above(row, pick):\n    return [n for n in row if n > pick]',
-          'def asked(row):\n    count = 0\n    waiting = [row]\n    while waiting:\n        group = waiting.pop()\n        if group:\n            count += len(group) - 1\n            waiting.append(below(group, group[0]))\n            waiting.append(above(group, group[0]))\n    return count\n\ndef below(row, pick):\n    return [n for n in row if n < pick]\n\ndef above(row, pick):\n    return [n for n in row if n > pick]',
+          'def asked(row):\n    if len(row) < 2:\n        return 0\n    behind = asked(below(row)) + asked(above(row))\n    return len(row) - 1 + behind\n\ndef below(row):\n    return [n for n in row if n < row[0]]\n\ndef above(row):\n    return [n for n in row if n > row[0]]',
+          'def asked(row):\n    count = 0\n    waiting = [row]\n    while waiting:\n        group = waiting.pop()\n        if group:\n            count += len(group) - 1\n            waiting.append(below(group))\n            waiting.append(above(group))\n    return count\n\ndef below(row):\n    return [n for n in row if n < row[0]]\n\ndef above(row):\n    return [n for n in row if n > row[0]]',
         ],
         wrong: [
-          { code: 'def asked(row):\n    if len(row) < 2:\n        return 0\n    pick = row[0]\n    return len(row) + asked(below(row, pick)) + asked(above(row, pick))\n\ndef below(row, pick):\n    return [n for n in row if n < pick]\n\ndef above(row, pick):\n    return [n for n in row if n > pick]', slip: 'asks the picked one about herself' },
-          { code: 'def asked(row):\n    if len(row) < 2:\n        return 0\n    return len(row) - 1\n\ndef below(row, pick):\n    return [n for n in row if n < pick]\n\ndef above(row, pick):\n    return [n for n in row if n > pick]', slip: 'counts the first round and forgets what happens behind the doors' },
-          { code: 'def asked(row):\n    if len(row) < 2:\n        return 0\n    pick = row[0]\n    return len(row) - 1 + asked(below(row, pick)) + asked([n for n in row[1:] if n >= pick])\n\ndef below(row, pick):\n    return [n for n in row if n < pick]\n\ndef above(row, pick):\n    return [n for n in row if n > pick]', slip: 'asks the same heights again behind the tall door' },
+          { code: 'def asked(row):\n    if len(row) < 2:\n        return 0\n    return len(row) - 1\n\ndef below(row):\n    return [n for n in row if n < row[0]]\n\ndef above(row):\n    return [n for n in row if n > row[0]]', slip: 'counts the first round and forgets what happens behind the doors' },
+          { code: 'def asked(row):\n    if len(row) < 2:\n        return 0\n    behind = asked(below(row)) + asked(above(row))\n    return len(row) + behind\n\ndef below(row):\n    return [n for n in row if n < row[0]]\n\ndef above(row):\n    return [n for n in row if n > row[0]]', slip: 'asks the picked one about herself' },
+          { code: 'def asked(row):\n    if len(row) < 2:\n        return 0\n    high = [n for n in row[1:] if n >= row[0]]\n    return len(row) - 1 + asked(below(row)) + asked(high)\n\ndef below(row):\n    return [n for n in row if n < row[0]]\n\ndef above(row):\n    return [n for n in row if n > row[0]]', slip: 'asks the same heights again behind the tall door' },
         ],
       },
       ask: 'Are you taller than her? Are you? I am losing my voice.',
-      job: 'Pick the first and ask each other one once. The shorter and the taller ones become new groups, equal ones are done. `asked(row)` returns the number of questions. `below` and `above` already work.',
+      job: 'He picks the first and asks each other one once. Then the same in both new groups, `below(row)` and `above(row)`, which work already. Write `asked(row)`. It returns how many questions that is.',
       given: { row: 'how many bricks tall each one is' },
       opener: {
         kind: 'leap',
@@ -143,7 +154,7 @@ export const place: Place = {
         notes: [
           'Nobody asks the picked one about herself. Five people, four questions, and then the doors.',
           'Three numbers to add. This round, then whatever the low door costs, then the tall one.',
-          'if len(row) < ___:\n    return ___\npick = ___\nreturn ___ + asked(below(___)) + asked(above(___))',
+          'if len(row) < ___:\n    return ___\nbehind = asked(___) + asked(___)\nreturn ___ + behind',
         ],
       },
       deep: 'If the picked one is somewhere in the middle, two short lines are left, and short lines are quick. If she is the shortest, nobody goes left and the rest stay in one long line. So with the first one picked, a line already in order is the slowest there is. Picking from the middle would mend that.',
@@ -151,36 +162,43 @@ export const place: Place = {
     },
   ],
   beacon: {
+    uses: { '66.quick.rank': 1, '66.quick.part': 0.8, '66.self.trust': 0.6, '66.quick.sort': 0.5 },
+    picture: { as: 'row', of: 'row' },
     task: {
       mode: 'function',
-      list: true,
+      method: 'own',
       starter: 'def find(row, k):\n    pass',
       checks: [
-        { call: 'find([6, 2, 8, 1, 9], 3)', want: [6, 8] },
-        { call: 'find([6, 2, 8, 1, 9], 1)', want: [6, 2] },
-        { call: 'find([4, 4, 1, 4], 2)', want: [4] },
-        { call: 'find([5, 2, 9, 3, 7], 3)', want: [5, 9, 7] },
-        { call: 'find([3, 9, 3, 8, 1], 3)', want: [3, 9, 8] },
-        { call: 'find([1, 2, 3, 4], 3)', want: [1, 2, 3, 4] },
-        { call: 'find([7], 0)', want: [7] },
+        { call: 'find([6, 2, 8, 1, 9], 3)', want: 8 },
+        { call: 'find([6, 2, 8, 1, 9], 1)', want: 2 },
+        { call: 'find([4, 4, 1, 4], 2)', want: 4 },
+        { call: 'find([3, 9, 3, 8, 1], 3)', want: 8 },
+        { call: 'find([1, 2, 3, 4], 3)', want: 4 },
+        { call: 'find([7], 0)', want: 7 },
       ],
       answers: [
-        'def find(row, k):\n    picked = []\n    while True:\n        pick = row[0]\n        picked.append(pick)\n        low = [n for n in row if n < pick]\n        same = [n for n in row if n == pick]\n        high = [n for n in row if n > pick]\n        if k < len(low):\n            row = low\n        elif k < len(low) + len(same):\n            return picked\n        else:\n            k -= len(low) + len(same)\n            row = high',
-        'def find(row, k):\n    pick = row[0]\n    low = [n for n in row if n < pick]\n    high = [n for n in row if n > pick]\n    before_high = len(row) - len(high)\n    if k < len(low):\n        return [pick] + find(low, k)\n    if k >= before_high:\n        return [pick] + find(high, k - before_high)\n    return [pick]',
+        'def find(row, k):\n    pick = row[0]\n    low = [n for n in row if n < pick]\n    same = [n for n in row if n == pick]\n    high = [n for n in row if n > pick]\n    if k < len(low):\n        return find(low, k)\n    if k < len(low + same):\n        return pick\n    return find(high, k - len(low + same))',
+        'def line_up(row):\n    if row == []:\n        return []\n    pick = row[0]\n    low = [n for n in row if n < pick]\n    same = [n for n in row if n == pick]\n    high = [n for n in row if n > pick]\n    return line_up(low) + same + line_up(high)\n\ndef find(row, k):\n    return line_up(row)[k]',
       ],
       wrong: [
-        { code: 'def find(row, k):\n    pick = row[0]\n    low = [n for n in row if n < pick]\n    high = [n for n in row if n > pick]\n    if k < len(low):\n        return [pick] + find(low, k)\n    if high and k >= len(row) - len(high):\n        return [pick] + find(high, k)\n    return [pick]', slip: 'forgets that the ones left behind took places too' },
-        { code: 'def find(row, k):\n    pick = row[0]\n    low = [n for n in row if n < pick]\n    high = [n for n in row if n > pick]\n    if k < len(low):\n        return [pick] + find(low, k)\n    if k == len(low) or not high:\n        return [pick]\n    return [pick] + find(high, k - len(low) - 1)', slip: 'gives people of the same height only one place' },
-        { code: 'def find(row, k):\n    if row == []:\n        return []\n    pick = row[0]\n    low = [n for n in row if n < pick]\n    high = [n for n in row if n > pick]\n    return [pick] + find(low, k) + find(high, k)', slip: 'goes through both doors, when only one of them matters' },
+        { code: 'def find(row, k):\n    pick = row[0]\n    low = [n for n in row if n < pick]\n    same = [n for n in row if n == pick]\n    high = [n for n in row if n > pick]\n    if k < len(low):\n        return find(low, k)\n    if k < len(low + same) or high == []:\n        return pick\n    return find(high, k)', slip: 'forgets that the ones left behind took places too' },
+        { code: 'def find(row, k):\n    pick = row[0]\n    low = [n for n in row if n < pick]\n    same = [n for n in row if n == pick]\n    high = [n for n in row if n > pick]\n    if k <= len(low) and low:\n        return find(low, k)\n    if k < len(low + same) or high == []:\n        return pick\n    return find(high, k - len(low + same))', slip: 'counts the places from one, and asks behind the wrong door' },
+        { code: 'def find(row, k):\n    return row[k]', slip: 'takes whoever stands at that place now, before anybody has moved' },
       ],
     },
     ask: 'One of the middle ones holds the lamp. Not me. Never me.',
-    job: 'If they stood shortest first, place `k` would hold the lamp, counting from 0. Pick the first, split, keep the lamp\'s group, pick again. Stop at the lamp\'s height. `find(row, k)` returns every pick, in turn.',
+    job: 'If they stood shortest first, whoever is at place `k`, counting from 0, would hold the lamp. Write `find(row, k)`, without `sorted`. It returns how tall that one is.',
     given: { row: 'how many bricks tall each one is', k: 'the place that holds the lamp' },
     done: 'Her. She has been asking all night. Hold it high.',
   },
+  another: {
+    code: 'def find(row, k):\n    while True:\n        pick = row[0]\n        low = [n for n in row if n < pick]\n        same = [n for n in row if n == pick]\n        if k < len(low):\n            row = low\n        elif k < len(low + same):\n            return pick\n        else:\n            k -= len(low + same)\n            row = [n for n in row if n > pick]',
+    line: 7,
+    says: 'Only one door matters. The people behind the other one may go home.',
+  },
   returns: [
     {
+      uses: { '66.halve.stays': 1, '65.if.chain': 0.5, '65.list.build': 0.4 },
       who: 'A little brother',
       task: {
         mode: 'function',
@@ -211,6 +229,8 @@ export const place: Place = {
       done: 'Nine. After I said lower than eight. Nine!',
     },
     {
+      uses: { '66.quick.part': 1, '65.list.slice': 0.5, '65.nest.trace': 0.4 },
+      picture: { as: 'row', of: 'row', marks: ['i'] },
       who: 'A choir leader',
       task: {
         mode: 'function',
@@ -241,6 +261,8 @@ export const place: Place = {
       done: 'Three suspects, and each one points at the next.',
     },
     {
+      uses: { '66.quick.luck': 1, '66.quick.part': 0.6, '65.loop.count': 0.5, '65.list.builtin': 0.4 },
+      picture: { as: 'row', of: 'row' },
       who: 'A boatman',
       task: {
         mode: 'function',
