@@ -22,6 +22,7 @@ import { hear } from './hear'
 import { Hints } from './hint'
 import { Input } from './input'
 import { Kept } from './kept'
+import { Together } from './together'
 
 const params = new URLSearchParams(location.search)
 
@@ -50,6 +51,12 @@ export class Game {
   busy = false
   /** a scene is playing: doors stay shut and nobody shows keys */
   scene = false
+  /** the first picture is up, with the town only as its background */
+  titling = false
+  /** the other player, when there is one */
+  readonly together: Together
+  /** the wall somebody is writing on right now */
+  private writing: { i: number; climb: Climb } | null = null
   /** somebody else moves the feet: a scene, or the last steps to a door */
   push: Partial<Keys> | null = null
   private jobs = new Set<(dt: number) => void>()
@@ -70,7 +77,7 @@ export class Game {
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
     this.hints = new Hints(document.body, p => this.world.project(p))
     this.dark.className = 'veil'; this.dark.style.opacity = '0'; document.body.append(this.dark)
-    this.input = new Input(view)
+    this.input = new Input(view); this.together = new Together(this)
     const sharp = devicePixelRatio > 1.4 ? 3 : 5
     this.world.ink.setLevel(sharp); this.pace = new Pace(this.world.ink, sharp)
     const size = (): void => { this.world.ink.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); this.world.camera.aspect = innerWidth / innerHeight }
@@ -101,7 +108,7 @@ export class Game {
     void import('../engine/python').then(m => m.python.warm())
     if (at === null) {
       if (!params.has('go')) await front(this)
-      if (!this.book.seen('opening')) { await coldOpen(this); this.book.see('opening') }
+      if (!this.book.seen('opening')) { await coldOpen(this); this.book.see('opening'); for (const l of this.world.island.lots) this.shine(l.id) }
       if (!this.book.seen('name')) void firstName(this).then(() => this.book.see('name'))
     }
     this.scene = false; this.mood()
@@ -160,10 +167,27 @@ export class Game {
       const q = w.island.lots[i]!
       if (q.kind !== 'house') return
       if (!places.has(q.id) && p.owner) { w.goodbye(p.owner); p.owner = null }
-      const said = this.book.answers(q.id), level = Math.min(4, this.book.level(q.id))
-      for (let n = 0; n < level; n++) { const wall = w.answer(i, n as Climb), a = said[n]; if (a) wall.keep(a); steps(wall, String(n + 1)) }
+      this.hang(i)
     })
     w.settle()
+  }
+  /** What a house said goes back up on its wall, as far as it is alight. The wall somebody is writing on stays theirs. */
+  private hang(i: number): void {
+    const w = this.world, id = w.island.lots[i]!.id, said = this.book.answers(id), level = Math.min(4, this.book.level(id))
+    for (let n = 0; n < level; n++) {
+      if (this.writing?.i === i && this.writing.climb === n) continue
+      const wall = w.answer(i, n as Climb), a = said[n]; if (a && !(wall.lit && wall.shown)) wall.keep(a); steps(wall, String(n + 1))
+    }
+  }
+  /** Something is alight in the book that the street doesn't show yet: the other player won it, or it happened while the opening played. loud: with the sound of it. */
+  shine(id: string, loud = false): void {
+    const w = this.world, i = w.island?.lots.findIndex(l => l.id === id) ?? -1; if (i < 0 || !this.book.seen('opening') || this.titling) return
+    const n = this.stands(i), kind = w.island.lots[i]!.kind
+    if (n > w.level(i)) {
+      if (n >= 5 && kind === 'house') { w.beacon(i, this.along(i)); if (loud) sound.play('beacon') } else { w.light(i, n, loud); if (loud) sound.play('floor') }
+      if (kind === 'house' && !this.busy) this.mood()
+    }
+    if (kind === 'house' && w.places[i]) { this.hang(i); w.settle() }
   }
   /** Remember where the player stands. */
   private note(): void {
@@ -244,8 +268,9 @@ export class Game {
   async open(i: number, climb: Climb): Promise<void> {
     if (this.busy) return
     this.book.see('door'); this.note()
-    const how = await enter(this, i, climb)
-    if (how === 'left') this.shut = i
+    this.writing = { i, climb }
+    const how = await enter(this, i, climb).finally(() => (this.writing = null))
+    if (how === 'left') { this.shut = i; this.hang(i); this.world.settle() }
     this.note()
   }
   private key(code: string): void {
