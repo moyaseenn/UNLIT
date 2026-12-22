@@ -104,6 +104,7 @@ export class Performer {
 
   /** Everything printed so far, standing on the building. */
   private say(screen: string): void {
+    if (this.board.stands) return this.board.stands(screen)
     this.board.got(screen ? shapeOf(this.album ? onWall(screen) : screen, true) : null)
   }
 
@@ -166,10 +167,26 @@ export class Performer {
       await this.moment(m, beats[i - from]!, mine, !!o.arrived && i === from)
       if (mine !== this.stamp) return false
     }
+    // a last line without an end is a line too
+    const rest = end === this.moments.length ? (this.moments[end - 1]?.screen ?? '').split('\n') : ['']
+    if (rest[rest.length - 1]) await this.board.heard?.(rest[rest.length - 1]!, rest.length - 1)
+    if (mine !== this.stamp) return false
     this.fold.drop()
     this.editor.mark([])
     this.flame.speed = 1
     return true
+  }
+
+  /** Something in the street takes every finished line and does it. The flame waits at the line that printed it and looks there. */
+  private async hand(before: string, screen: string): Promise<void> {
+    const { stamp, flame, board } = this, lines = screen.split('\n')
+    for (let n = before.split('\n').length - 1; n < lines.length - 1; n++) {
+      if (stamp !== this.stamp) return
+      const to = board.spot(n, 0)
+      flame.mood = 'calm'
+      flame.look(to.x, to.y)
+      await board.heard!(lines[n]!, n)
+    }
   }
 
   /** Go to a moment's line and stand there, before the line has done anything. */
@@ -225,6 +242,9 @@ export class Performer {
     if (Math.abs(flame.x - x) > 2) await flame.go(x, flame.y, Math.max(180, (Math.abs(flame.x - x) / flame.size) * PACE), flame.low)
     await flame.go(x, y, 220, 0.68)
   }
+
+  /** Down to the lower beam before it says something about a whole program: its words hang under the sign, and nothing lies between them and its mouth. */
+  async stoop(): Promise<void> { if (Math.abs(this.flame.y - this.beam().y) > 4) this.low = false; await this.down() }
 
   /** Home into the lantern. It leaves the sign at the lower left corner of the frame, because no letter is on that way. */
   async home(): Promise<void> {
@@ -489,7 +509,9 @@ export class Performer {
           await this.wait(fast ? ms * 0.5 : Math.max(700, ms * 1.4))
           return
         }
-        await this.tell(m.screen.slice(0, m.screen.length - e.s.length), e.s, fast ? 0 : ms)
+        const before = m.screen.slice(0, m.screen.length - e.s.length)
+        if (this.board.heard) return this.hand(before, m.screen)
+        await this.tell(before, e.s, fast ? 0 : ms)
         return
       }
       case 'repo':

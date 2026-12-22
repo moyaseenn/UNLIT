@@ -25,14 +25,14 @@ export function python(code: string, setup: string): Promise<Said> {
 export const sleep = (): void => void py?.stdin.end()
 
 /** The first thing that's wrong with this program, an error included. Null when the test is happy. */
-export async function broken(test: Test, code: string): Promise<Broken | null> {
+export async function broken(test: Test, code: string, at = 0): Promise<Broken | null> {
   try {
     return await test(async (night: Night): Promise<Ran> => {
       const r = await python(code, before(night))
       if (r.error) throw Object.assign(new Error(r.error), { night })
       const lines = r.out.replace(/\s+$/, '').split('\n')
       return { out: r.out, lines: lines.length === 1 && !lines[0] ? [] : lines, names: r.names ?? {} }
-    }, code)
+    }, code, at)
   } catch (e) {
     const err = e as Error & { night?: Night }
     if (!err.night) throw e
