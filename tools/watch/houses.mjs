@@ -120,7 +120,7 @@ const inPage = calm => {
     const st = g.stage, w = g.world, i = w.island.lots.findIndex(l => l.id === id), l = i >= 0 ? w.lot(i) : null, flip = i >= 0 ? w.island.lots[i].flip : 1
     const prompts = [...st.el.querySelectorAll('.keys button')].map(b => b.textContent)
     const tickets = [...st.el.querySelectorAll('.tickets:not(.done) .ticket')].map(t => t.querySelector('span')?.textContent ?? '')
-    const answer = st.el.querySelector('.answer textarea'), guess = st.el.querySelector('textarea.guess')
+    const answer = st.el.querySelector('.answer textarea:not(.guess)'), guess = st.el.querySelector('textarea.guess')
     return {
       up: true, busy: g.busy, scene: g.scene, open: !st.el.classList.contains('away'), i, flip, s: l?.s, y0: l?.y,
       x: w.body.x, y: w.body.y, on: !!w.body.on, level: g.book.level(id), island: w.island.id,

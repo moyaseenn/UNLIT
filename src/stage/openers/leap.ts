@@ -30,6 +30,7 @@ export async function leap(s: Scene, o: Extract<Opener, { kind: 'leap' }>): Prom
     const demo = await s.until(s.demo(o.code))
     // Git says more than fits on a plank, so its own answer comes without an outline.
     if (!s.album) host.board.want(shapeOf(o.planks[o.right]!, true))
+    if (!ok) card?.room()
     perf.load(toMoments(demo.trace))
     await perf.play({ first: 520, budget: 4200 })
     s.here()

@@ -121,8 +121,11 @@ export type Opener =
       /** ≤16 words, why it is that line */
       why: string
     }
-  /** Night 3 hangs its lanterns over empty bulbs. You say what the board should show. */
-  | { kind: 'set'; /** ≤10 words */ ask: string }
+  /**
+   * Night 3 hangs its lanterns over empty bulbs. You say what the board should show, before anybody writes a program for it.
+   * `hint` says for each line where it comes from, the first time it isn't right, and never the answer. `why` says it with tonight's numbers when it came out wrong twice. ≤14 words each.
+   */
+  | { kind: 'set'; /** ≤10 words */ ask: string; hint?: string[]; why?: string[] }
   /** Straight to the wire. Only for the very first floor of the game. */
   | { kind: 'none' }
 

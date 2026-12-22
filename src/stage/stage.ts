@@ -284,7 +284,8 @@ export class Stage {
     const by = document.createElement('span')
     by.className = o.who ? 'by whole' : 'by'
     by.textContent = o.who ?? 'N.'
-    p.append(note, by)
+    note.append(by) // at the end of the last line, or under it when that one is full
+    p.append(note)
     el.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p)
     el.firstElementChild!.setAttribute('class', 'sheet')
     this.el.append(el)

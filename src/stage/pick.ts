@@ -29,6 +29,8 @@ export interface Picked {
   i: number
   /** The truth is out: the right ticket shines, a wrong choice falls off. keep: a wrong one stays where it is, crossed out, and nobody says yet which one was right. */
   settle(right: number, keep?: boolean): Promise<void>
+  /** the one that stayed makes room for what hangs there now, and slides down so far */
+  down(y: number): void
   /** what is still there goes too */
   away(): void
 }
@@ -91,6 +93,11 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     await Promise.all(gone).catch(() => undefined)
     if (!stays) layer.remove()
   }
+  const down = (i: number, y: number): void => {
+    const e = els[i]!, far = parseFloat(e.style.top) - y
+    e.style.top = `${y}px`
+    e.animate([{ transform: `translateY(${far}px)` }, { transform: `translateY(${-far * 0.06}px)`, offset: 0.75 }, { transform: 'none' }], { duration: 260, easing: 'ease-in-out' })
+  }
   const away = (): void => { void layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished.then(() => layer.remove(), () => layer.remove()) }
 
   return new Promise<Picked>((done, left) => {
@@ -102,7 +109,7 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     const end = (i: number): void => {
       look(i)
       stop()
-      done({ i, settle: (right, keep) => settle(i, right, keep), away })
+      done({ i, settle: (right, keep) => settle(i, right, keep), down: y => down(i, y), away })
     }
     const since = performance.now()
     const key = (e: KeyboardEvent): void => {
