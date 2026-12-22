@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { Body, type Ground, type Keys, type Ledge, type Line, type Motion, type Rope } from '../src/move/body'
-import { layout, shapeOf, BODY } from '../src/world/shape'
+import { Body, FEEL, type Ground, type Keys, type Ledge, type Line, type Motion, type Rope } from '../src/move/body'
+import { farthest } from '../src/move/reach'
+import { layout, shapeOf } from '../src/world/shape'
 
 const none: Keys = { left: false, right: false, up: false, down: false, jump: false }
 
@@ -60,8 +61,8 @@ describe('feel', () => {
         b.move(1 / fps, { ...none, jump: true }, g)
         top = Math.max(top, b.y)
       }
-      expect(top, `${fps} fps`).toBeGreaterThan(BODY.jump - 0.12)
-      expect(top, `${fps} fps`).toBeLessThan(BODY.jump + 0.05)
+      expect(top, `${fps} fps`).toBeGreaterThan(FEEL.jump - 0.12)
+      expect(top, `${fps} fps`).toBeLessThan(FEEL.jump + 0.05)
     }
   })
 
@@ -80,7 +81,7 @@ describe('feel', () => {
 
   it('crosses at least the gap the world promises', () => {
     const a: Ledge = { id: 'a', x0: -20, x1: 0, y: 0, stone: true, lit: true }
-    const b2: Ledge = { id: 'b', x0: BODY.reach, x1: 20, y: 0, stone: true, lit: true }
+    const b2: Ledge = { id: 'b', x0: farthest(0), x1: 20, y: 0, stone: true, lit: true }
     const b = standing(-6)
     run(b, place([a, b2]), 2, t => ({ right: true, jump: b.x > -0.3 && t > 0.2 }))
     expect(b.on?.id).toBe('b')

@@ -5,6 +5,7 @@
  * `way` finds the hops from one place to another over whatever holds right now. The same answer tells the player's keys (guide.ts).
  */
 import type { Ledge } from '../move/body'
+import { farthest, highest } from '../move/reach'
 import type { Folk } from '../world/people'
 import { yawAt, type Lot } from '../world/strip'
 import type { World } from '../world/world'
@@ -14,8 +15,8 @@ export interface Hop { from: { x: number; y: number }; to: { x: number; y: numbe
 /** A hoist goes up as long as somebody stands on it: from y0 to y1. */
 export interface Ride { ledge: Ledge; y0: number; y1: number }
 
-/** the most anybody has to climb at once. How far they get while they are up there: 6.5 m a second, as our own body does it (move/body.ts), less a step to spare */
-const HIGH = 2.45, far = (dy: number): number => 6.5 * (0.396 + Math.sqrt((2 * Math.max(0, 2.35 - dy)) / 44)) - 0.5
+/** How far over somebody gets while they go up by dy, with a step to spare: as our own body does it (move/reach.ts) */
+const far = (dy: number): number => farthest(dy) * 0.9
 /** how far from an edge they take off and land, so the plank they want is beside them and never over their heads */
 const CLEAR = 0.5, ON = 0.4
 
@@ -31,7 +32,7 @@ function hop(a: Ledge, x: number, b: Ledge, lift = 0): Hop | null {
     if (b.x1 + off >= lo && b.x1 + off <= hi) all.push(at(b.x1 + off, b.x1 - on))
     if (!all.length) { const m = Math.max(Math.max(a.x0, b.x0) + 0.1, Math.min(Math.min(a.x1, b.x1) - 0.1, x)); all.push(at(m, m)) } // right through it from below, as we can
   }
-  const ok = all.filter(h => { const dy = h.to.y - h.from.y; return dy <= HIGH && dy > -6 && Math.abs(h.to.x - h.from.x) <= far(dy) })
+  const ok = all.filter(h => { const dy = h.to.y - h.from.y; return dy <= highest() && dy > -6 && Math.abs(h.to.x - h.from.x) <= far(dy) })
   return ok.sort((p, q) => Math.abs(p.from.x - x) - Math.abs(q.from.x - x))[0] ?? null
 }
 
