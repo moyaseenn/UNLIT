@@ -120,7 +120,7 @@ export class Performer {
 
   async play(o: PlayOptions = {}): Promise<boolean> {
     this.stop()
-    const mine = this.stamp
+    let mine = this.stamp
     const from = o.from ?? 0
     const end = Math.min(this.moments.length, o.until ?? this.moments.length)
     if (o.fast) this.flame.speed = 40
@@ -130,7 +130,11 @@ export class Performer {
         this.wire.show(this.moments[0]?.frames ?? [], this.given)
         this.names(this.moments[0])
         this.say('')
-      } else this.show(from - 1)
+      } else {
+        // show() stops whatever plays, this run included, so the run takes its number again
+        this.show(from - 1)
+        mine = this.stamp
+      }
     }
     this.flame.show(true)
     this.playing = true

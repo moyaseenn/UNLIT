@@ -170,8 +170,9 @@ export class Editor {
           {
             key: 'Enter',
             run: view => {
-              if (this.opts.enterRuns && view.state.doc.lines === 1) return run()
+              // gaps first: a goal of one line can still have two of them
               if (view.state.field(holesField)) return this.nextHole(1) || run()
+              if (this.opts.enterRuns && view.state.doc.lines === 1) return run()
               return insertNewlineAndIndent(view)
             },
             shift: insertNewlineAndIndent,
