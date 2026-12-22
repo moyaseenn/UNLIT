@@ -5,7 +5,7 @@
 import { loadSkill, type Practice, type Step as DeckStep } from '../content/deck'
 import type { Test } from '../content/build'
 import { both, hooks } from '../content/judge'
-import type { Drive, Job, Opener, Place, Queue, Ride, Step } from '../content/town'
+import type { Drive, Job, Opener, Picture, Place, Queue, Ride, Step } from '../content/town'
 import type { Lang, Task } from '../engine/types'
 import type { Hole } from './editor'
 
@@ -25,6 +25,9 @@ export interface Spec {
   done: string
   given: Record<string, string>
   opener: Opener | null
+  /** what the job's program works on, and what the small game's does */
+  picture: Picture | null
+  openPicture: Picture | null
   tell: string[]
   scrap: { code: string; notes: [string, string, string] } | null
   deep: string | null
@@ -107,6 +110,8 @@ export async function specOf(place: Place, step: StepName, bare = false): Promis
     done: s.done,
     given: s.given ?? {},
     opener: floor && floor.opener.kind !== 'none' ? floor.opener : null,
+    picture: s.picture ?? null,
+    openPicture: floor?.openPicture ?? null,
     tell: floor?.tell ?? [],
     scrap: floor?.scrap ?? null,
     deep: floor?.deep ?? null,

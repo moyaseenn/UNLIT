@@ -16,7 +16,6 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
-        starter: 'def sand(sacks):\n    pass',
         checks: [
           { call: 'sand([6, 2, 5])', want: [4, 3] },
           { call: 'sand([2, 9, 3, 2])', want: [7, 1] },
@@ -24,6 +23,7 @@ export const place: Place = {
           { call: 'sand([2, 2])', want: [] },
           { call: 'sand([4, 4, 8])', want: [2, 2, 6] },
         ],
+        frame: 'def sand(sacks):\n    return [«     » for s in sacks if «     »]',
         answers: [
           'def sand(sacks):\n    return [s - 2 for s in sacks if s > 2]',
           'def sand(sacks):\n    out = []\n    for s in sacks:\n        if s > 2:\n            out.append(s - 2)\n    return out',
@@ -63,7 +63,6 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
-        starter: 'def shake(sand, sieve):\n    pass',
         checks: [
           { setup: 'def coarse(grain):\n    return grain > 5', call: 'shake([2, 7, 4, 9], coarse)', want: [7, 9] },
           { setup: 'def fine(grain):\n    return grain > 3', call: 'shake([2, 7, 4, 9], fine)', want: [7, 4, 9] },
@@ -108,7 +107,6 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
-        starter: 'def work(sacks, first, second):\n    pass',
         checks: [
           { setup: 'def dry(kg):\n    return kg // 2\ndef bag(kg):\n    return kg + 2', call: 'work([8, 4], dry, bag)', want: [6, 4] },
           { setup: 'def dry(kg):\n    return kg // 2\ndef bag(kg):\n    return kg + 2', call: 'work([8, 4], bag, dry)', want: [5, 3] },
@@ -152,7 +150,6 @@ export const place: Place = {
   beacon: {
     task: {
       mode: 'function',
-      starter: 'def search(sand, sieves):\n    pass',
       checks: [
         { setup: 'def not_thin(size):\n    return size > 6\ndef not_wide(size):\n    return size < 10', call: 'search([3, 8, 14, 5], [not_thin, not_wide])', want: [8] },
         { setup: 'def not_thin(size):\n    return size > 6\ndef not_wide(size):\n    return size < 10', call: 'search([3, 8, 14, 5], [not_thin])', want: [8, 14] },
@@ -191,7 +188,6 @@ export const place: Place = {
       who: "A ship's cook",
       task: {
         mode: 'function',
-        starter: 'def cook(orders, machines):\n    pass',
         checks: [
           { setup: 'def chop(n):\n    return n * 4\ndef mash(n):\n    return n - 1\nkitchen = {"chop": chop, "mash": mash}', call: 'cook([["chop", 2], ["mash", 5]], kitchen)', want: [8, 4] },
           { setup: 'def boil(n):\n    return n + 10\ndef cut(n):\n    return n * 6\nother_ship = {"boil": boil, "cut": cut}', call: 'cook([["cut", 1], ["boil", 4], ["cut", 0]], other_ship)', want: [6, 14, 0] },
@@ -219,7 +215,6 @@ export const place: Place = {
       who: 'A man with coupons',
       task: {
         mode: 'function',
-        starter: 'def cheapest(price, a, b):\n    pass',
         checks: [
           { setup: 'def half(p):\n    return p // 2\ndef ten_off(p):\n    return p - 10', call: 'cheapest(100, half, ten_off)', want: 40 },
           { setup: 'def half(p):\n    return p // 2\ndef ten_off(p):\n    return p - 10', call: 'cheapest(60, ten_off, half)', want: 20 },
