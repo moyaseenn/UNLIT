@@ -178,6 +178,19 @@ export function shirt(h: House): void {
     for (const k of [-1, 1]) m.cloth((x, y) => [X + k * (0.03 + 0.36 * x), Y - 0.04 - 0.06 * x - y * (0.46 - 0.26 * x), D + 0.06], { mat: 'cream', nx: 2, ny: 2, long: 0.4, wide: 0.36, sway: 0.03, seed: 3, ink: 1.6 })
   })
   for (let i = 0; i < 5; i++) put(['#643d28 plain', { ink: 0.8 }], bolt([X, Y - 0.68 - i * 0.58, D + 0.12], Z, 0.05, 0.03, 8), 'button')
+  // "Come in under the shirts": three small ones hang over her door too, on a line between two iron arms, and they dance as soon as the light is there
+  const L = 2.64, R = 4.95, top = 6.8, F = 0.46, at = (x: number): number => top - 0.1 * Math.sin(((x - L) / (R - L)) * Math.PI)
+  for (const x of [L, R]) { h.put(STRAP, all([rod([[x, top + 0.01, 0.02], [x, top + 0.01, F + 0.05]], 0.034, 6), rod([[x, top - 0.26, 0.1], [x, top - 0.02, F - 0.12]], 0.026, 6)]), { name: 'arm', crease: 60 }); h.put(IRON, bolt([x, top + 0.01, F + 0.05], Z, 0.055, 0.04, 9), { name: 'end', crease: 60 }) }
+  h.put(ROPE, cord(Array.from({ length: 9 }, (_, i): V3 => { const x = L + ((R - L) * i) / 8; return [x, at(x), F] }), 0.026, { sides: 5 }), { name: 'line' })
+  for (const [i, [x, W, H, mat, mat2, n]] of ([[3.06, 0.46, 0.78, '#a3432e', '', 0], [3.81, 0.5, 0.86, 'bone', '#407d70', 7], [4.53, 0.42, 0.7, '#cb8a40', '', 0]] as const).entries()) {
+    const lines = n ? { mat2, stripes: n } : {}, y = at(x) - 0.02
+    h.then(m => {
+      m.cloth((u, v) => h.lean([x + (u - 0.5) * (W + 0.05 * v), y - v * H - 0.03 * Math.sin(u * Math.PI) * (1 - v), F + 0.035 * Math.sin(u * 7 + v * 3 + i * 2) * v]), { mat, ...lines, nx: 2, ny: 4, long: H, wide: W, sway: 0.42, seed: 11 + i, ink: 1.5 })
+      for (const k of [-1, 1]) m.cloth((u, v) => h.lean([x + k * (W / 2 - 0.01 + 0.09 * v) + (u - 0.5) * 0.17, y - 0.02 - v * 0.33, F - 0.014]), { mat, ...(n ? { mat2, stripes: 3 } : {}), nx: 1, ny: 2, long: 0.33, wide: 0.17, sway: 0.12, seed: 21 + i, ink: 1.5 })
+      m.cloth((u, v) => h.lean([x + (u - 0.5) * 0.2 * (1 - 0.35 * v), y - 0.012 - v * 0.1, F + 0.016]), { mat: 'cream', nx: 1, ny: 1, long: 0.1, wide: 0.2, sway: 0.02, seed: 31 + i, ink: 1.2 })
+    })
+    for (const k of [-1, 1]) { const c = x + k * W * 0.34; h.put(['#cb7a40 planks', { ink: 1.2, wear: 0.3 }], cut([[c - 0.022, y - 0.09], [c + 0.022, y - 0.09], [c + 0.026, y + 0.09], [c - 0.026, y + 0.09]], F + 0.02, F + 0.075, 0.008), { name: 'peg' }) }
+  }
 }
 
 /**
