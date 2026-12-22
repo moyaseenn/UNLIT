@@ -7,7 +7,7 @@ const HEAD = 'precision highp float; precision highp int; precision highp sample
 export const PAINT_INK_FRAG = /* glsl */ `${HEAD}
 in vec2 uv;
 uniform sampler2D tCol, tGeo, tNoise; uniform highp sampler2D tDepth;
-uniform vec2 uRes, uTan, uClip, uMoon, uSky; uniform vec4 uCode; uniform float uPx, uLine, uWide, uPen, uFocus, uSeaMode; uniform vec3 uSkyInk[4], uInks[3], uEye; uniform vec4 uPlain; uniform mat3 uBasis;
+uniform vec2 uRes, uTan, uClip, uMoon, uSky; uniform vec4 uCode; uniform float uPx, uLine, uWide, uPen, uFocus, uSeaMode; uniform vec3 uSkyInk[4], uInks[3], uEye; uniform vec4 uPlain, uHeld; uniform mat3 uBasis;
 layout(location = 0) out vec4 o0;
 
 float lin(float d) { return uClip.x * uClip.y / (uClip.y - d * (uClip.y - uClip.x)); }
@@ -45,6 +45,8 @@ void main() {
 
   // how far we look around: the widest line there can be at the distance of the street
   float least = max(.62 * uPx, .75) * uLine, r = clamp(uWide * uPen * focal / uFocus * 1.75 * uLine, 1.35 * least + .5, 11. * uPx);
+  // a paper held in front of the picture (world/scrap.ts) has the same pen in the street as at the sign, and its line belongs to the paper, not to the place in the world it's passing
+  vec2 by = uv - uHeld.xy; bool paper = abs(by.x) < uHeld.z && abs(by.y) < uHeld.w; if (paper) r = max(r, .0088 * uRes.y);
   float ink = 0., inkL = 0., inner = 0., most = 9. * uRes.x / 1600.; vec2 thin = 3.4 * uPx / uRes; bool near = false; // most: no line is ever wider than nine dots of 1600
   for (int i = 0; i < DIRS; i++) {
     #ifdef LITE
@@ -70,10 +72,10 @@ void main() {
     }
     #endif
     float bg = floor(gb.a * 255. + .5), cg = floor(bg / 16.), kind = floor(cg * .5), lw = mod(bg, 16.); if (kind > 1.5 || (cls > 1.5 && cls < 8.5)) continue; // stars, clouds and glowing letters have no outline
-    vec3 W = uEye + uBasis * view(pb, zb); float hand = .74 + .52 * nz(W.xy * .43 + W.z * .29); // the brush leans harder in places, always in the same ones
+    bool held = paper && zb < 2.9; vec3 W = held ? vec3((pb - uHeld.xy) * uRes * 13.7 / uRes.y, 3.) : uEye + uBasis * view(pb, zb); float hand = .74 + .52 * nz(W.xy * .43 + W.z * .29); // the brush leans harder in places, always in the same ones
     if (lw < .5) continue; // it asked for no line at all
     float wide = lw < 7.5 && gb.b > .782 ? min(uWide * uPen, .0125) : uWide * uPen; // a body has a finer pen than a house: about a hundredth of how tall somebody is, from near and from far, else a face from across the street is all outline
-    float w = wide * focal / zb * WEIGHT[int(min(lw, 8.))] * hand * (dir.y > .1 ? 1.32 : dir.y < -.1 ? .80 : 1.);
+    float w = (held ? .0046 * uRes.y : wide * focal / zb) * WEIGHT[int(min(lw, 8.))] * hand * (dir.y > .1 ? 1.32 : dir.y < -.1 ? .80 : 1.);
     // heavy where a thing stands against something far behind it. Where it only lies on its neighbour the brush is thin, tapers and lifts off in places: a key, a hinge, a cat's leg is not fenced in
     float gap = za - zb, near2 = 1. - smoothstep(.10, .50, gap); w *= mix(1., .62, near2) * (1. - smoothstep(.56, .70, nz(W.xy * .71 + W.z * .53 + 3.7)) * near2 * near2 * (grown ? 0. : .9)); if (w < .35 * uPx) continue;
     w = min(max(w, least * min(1., WEIGHT[int(min(lw, 8.))] * 2.)), most) * its;

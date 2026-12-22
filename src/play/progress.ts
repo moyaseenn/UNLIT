@@ -17,7 +17,7 @@ import type { Shape } from '../world/shape'
 import { countBits, hasBit, raise, stamp, total, withBit, type Dict, type Stamped } from './join'
 import { dayOf, pastDay } from './days'
 import {
-  bestKind, blankPlayer, cleanName, EMPTY_SAVE, findPlayer, FLOORS, HELPS, LIGHTS, lightKind, LONGEST_CODE, merge, VANES,
+  bestKind, blankPlayer, cleanName, EMPTY_SAVE, findPlayer, FLOORS, HELPS, isSign, LIGHTS, lightKind, LONGEST_CODE, merge, VANES,
   type Best, type Building, type BuildingId, type Desk, type Draft, type Help, type How, type LightId, type MothPage, type Piece, type Player,
   type PlayerId, type Save, type Stand, type StreetId, type VaneId, type Work,
 } from './player'
@@ -366,7 +366,10 @@ export function hangSign(p: Player, step: Step, sign: Shape, at: At): Player {
   return was && JSON.stringify(was.v) === JSON.stringify(sign) ? p : edit(p, step.building, { signs: { ...signs, [step.light]: stamp(was, sign, at.now) } })
 }
 
-export const signOf = (p: Player, step: Step): Shape | null => buildingOf(p, step.building).signs?.[step.light]?.v ?? null
+export function signOf(p: Player, step: Step): Shape | null {
+  const sign = buildingOf(p, step.building).signs?.[step.light]?.v
+  return sign && isSign(sign) ? sign : null
+}
 
 /** Remember where somebody stands. */
 export const standAt = (p: Player, stand: Stand, at: At): Player =>

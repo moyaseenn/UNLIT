@@ -25,9 +25,15 @@ export async function ask(s: Scene, question: string, truth: string): Promise<bo
   box.spellcheck = false
   box.autocapitalize = 'off'
   box.setAttribute('aria-label', question)
-  el.append(svg, box)
+  // the line where one writes, as thick as the letters (stage.css). The browser's own is one dot wide and nobody sees it
+  const here = document.createElement('i'), field = document.createElement('span')
+  field.append(box, here)
+  el.append(svg, field)
   stage.el.append(el)
+  const caret = (): void => { here.style.left = `${box.selectionStart}ch`; here.getAnimations().forEach(a => (a.currentTime = 0)) }
+  for (const e of ['keyup', 'click', 'focus', 'select']) box.addEventListener(e, caret)
   const fit = (): void => {
+    caret()
     box.style.width = `${Math.max(5, box.value.length + 1)}ch`
     svg.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(question), 'r', Math.max(2, size * 0.11))
   }
@@ -41,7 +47,9 @@ export async function ask(s: Scene, question: string, truth: string): Promise<bo
     s.host.sound(ok ? 'right' : 'wrong')
     stage.flame.mood = ok ? 'proud' : 'flat'
     el.classList.add(ok ? 'right' : 'wrong')
-    if (!ok) {
+    here.remove()
+    // how it is really written: also when it was right, but without its brackets or quotes
+    if (!ok || said.trim() !== shown(truth)) {
       const real = document.createElement('b')
       real.textContent = shown(truth)
       box.style.width = `${Math.max(1, said.length)}ch`
@@ -50,7 +58,7 @@ export async function ask(s: Scene, question: string, truth: string): Promise<bo
     }
     box.blur()
     // Right: a good look at it, or a key. Wrong: the real answer stays until you have seen why.
-    if (ok) await s.rest(1200)
+    if (ok) await s.rest(said.trim() === shown(truth) ? 1200 : 2400)
     else await s.stay()
     return ok
   } finally {

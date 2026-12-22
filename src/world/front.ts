@@ -17,6 +17,7 @@ export interface Move {
 }
 
 export interface Front {
-  draw(k: Kit, name: string): void
+  /** A house with hundreds of pieces hands them over a few at a time (a generator that stops after each handful), so that nobody ever sees the picture stand still while a street gets built. */
+  draw(k: Kit, name: string): void | Generator<void>
   moves?: Move[]
 }

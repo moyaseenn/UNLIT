@@ -6,6 +6,7 @@
  */
 import { road } from '../content/path'
 import type { IslandId } from '../content/town'
+import { streetInSave } from './moved'
 import type { BuildingId, StreetId } from './player'
 
 export interface Island {
@@ -30,8 +31,8 @@ export interface Spot {
   readonly at: number
 }
 
-/** 'saltwick/0' is the first district of Saltwick, the one with `index: 0` in its town plan. */
-export const streetId = (id: IslandId, district: number): StreetId => `${id}/${district}`
+/** 'saltwick/0' is the first district of Saltwick, the one with `index: 0` in its town plan, for as long as nobody has put another one before it (moved.ts). */
+export const streetId = (id: IslandId, district: number): StreetId => streetInSave(id, district)
 
 const maps = new WeakMap<City, { spots: ReadonlyMap<BuildingId, Spot>; streets: ReadonlyMap<StreetId, readonly BuildingId[]> }>()
 
