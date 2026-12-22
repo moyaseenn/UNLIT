@@ -7,6 +7,7 @@ import { haloMesh } from '../world/extras'
 import { shade } from '../world/figures'
 import type { Halo } from '../world/kit'
 import { Housed } from '../world/life/flame-glim'
+import { Ring } from '../world/life/flame-ring'
 import { Player } from '../world/life/player/player'
 import type { Who } from '../world/life/player/shape'
 import { useStrip, yawAt } from '../world/strip'
@@ -34,7 +35,7 @@ export class Friend {
   private boots: Boots
   private last: Spot | null = null
   /** their lantern, which lights them, and the street as well where the painter knows about a second one */
-  private own = new Vector4(0, -999, 0, 0.01)
+  private own = new Vector4(0, -999, 0, 0.01); private ring = new Ring()
   private vx = 0
   private vy = 0
   private lane = 0.9
@@ -104,7 +105,7 @@ export class Friend {
     // the glow hangs behind the lantern and behind them, so it never lies over a face
     const c = this.halo.geometry.getAttribute('aC'); A.copy(p).sub(cam.position); A.setLength(Math.max(0.75, B.copy(g.position).sub(cam.position).length() - A.length() + 0.6)).add(p)
     for (let q = 0; q < 4; q++) c.setXYZW(q, A.x, A.y, A.z, 99); c.needsUpdate = true
-    this.own.set(p.x, p.y, p.z, 4.1); this.shine()
+    this.own.set(p.x, p.y, p.z, 4.1); this.shine(); (this.w.ink.shared.uRing?.value as Vector3[] | undefined)?.[1]?.copy(this.ring.step(dt, p, g.position))
     if (this.w.paint) this.w.ink.passers.here.push({ body: g, s, at: new Vector3(g.position.x, up + 1, g.position.z), r: 1.2, feet: new Vector3(g.position.x, held ? up : ground, g.position.z), wide: 0.8 * Math.max(0.3, 1 - (held ? 0 : up - ground) * 0.2) })
   }
   /** Nobody stands inside anybody, and nobody stands between two who talk. */
