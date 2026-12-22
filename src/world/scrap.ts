@@ -28,7 +28,55 @@ const TN = 17, TM = 4
 
 /** How it lies in this picture. x, y: its upper left corner on the page. grow: 0 it's still in the mouth, 1 it's as big as it gets. open: how far it is unrolled, 0 to 1. foot: half as wide as the tongue is where it leaves the paper, in dots. */
 export interface Lie { x: number; y: number; t: Tongue; grow: number; open: number; foot: number }
-interface Corner { x: number; y: number; s: number; off: number; nx: number; ny: number; nz: number; z: number; gx: number; gy: number }
+export interface Corner { x: number; y: number; s: number; off: number; nx: number; ny: number; nz: number; z: number; gx: number; gy: number }
+/** A sheet of the town's paper. flat: every corner of it, lying flat, from its middle. idx: which three make a face. uv: its place in the paint. lift: it isn't quite flat, it was folded once, one corner has curled up, and it bends a little. */
+export interface Cut { flat: Corner[]; idx: number[]; uv: number[]; lift: (x: number, y: number) => number }
+
+/** Cut a sheet, W wide and H high in its own metres. Its rows run from this side to the other: the side it's held by. */
+export function cutPaper(W: number, H: number, side: Side, seed: number): Cut {
+  const r = rng(seed + 1), tall = side === 'up' || side === 'down', L = tall ? H : W, C = tall ? W : H, round = Math.min(0.17, H * 0.2)
+  // cut by hand: every edge runs a little crooked, and no two corners are equally round
+  const waves = Array.from({ length: 4 }, () => [r.range(0.7, 1.5), r.range(0, 6), r.range(2.2, 3.6), r.range(0, 6)] as const), wave = (n: number, x: number): number => { const [a, b, c, d] = waves[n]!; return 0.018 * Math.sin(x * a + b) + 0.012 * Math.sin(x * c + d) }
+  const turn = Array.from({ length: 4 }, () => round * r.range(0.7, 1.35)), inset = (s: number, k: number): number => (s >= k ? 0 : k - Math.sqrt(Math.max(0, k * k - (k - s) ** 2)))
+  const near = [0, 0.05, 0.14, 0.3, 0.55, 1, 1.35].map(q => q * round), last = near[near.length - 1]!, mid = Math.max(2, Math.ceil((L - 2 * last) / 0.062)), rows = [...near, ...Array.from({ length: mid - 1 }, (_, i) => last + ((L - 2 * last) * (i + 1)) / mid), ...near.map(q => L - q).reverse()]
+  const cols = Math.max(5, Math.min(16, Math.round(C / 0.34)))
+  const fold = (r.range(0.36, 0.64) - 0.5) * W, curl = 0.4 + r.range(0, 0.18), right = r.chance(0.5) ? 1 : -1, high = side === 'up' ? -1 : 1, bow = r.range(0, 6)
+  const lift = (x: number, y: number): number => { const k = curl - ((W / 2 - x * right) + (H / 2 - y * high)) * 0.75; return -0.045 * Math.min(2.4, Math.abs(x - fold)) + 0.025 * Math.sin(y * 1.3 + bow) + (k > 0 ? 0.95 * k * k : 0) }
+  const f: Corner[] = [], idx: number[] = [], uv: number[] = []
+  const put = (x: number, y: number, s: number, off: number, nx: number, ny: number, nz: number): number => { const e = 0.02, z = lift(x, y); f.push({ x, y, s, off, nx, ny, nz, z, gx: (lift(x + e, y) - z) / e, gy: (lift(x, y + e) - z) / e }); uv.push(x + 7, y + 3); return f.length - 1 }
+  /** row i and corner j across, on the flat sheet */
+  const at = (i: number, j: number): [number, number, number] => {
+    const s0 = rows[i]!, u = j / cols, e = L - s0, c0 = Math.max(inset(s0, turn[0]!), inset(e, turn[1]!)) + wave(0, s0), c1 = Math.max(inset(s0, turn[2]!), inset(e, turn[3]!)) + wave(1, s0), c = c0 + (C - c0 - c1) * u, s = s0 + wave(2, c) * Math.max(0, 1 - s0 / 0.4) + wave(3, c) * Math.max(0, 1 - e / 0.4)
+    return side === 'down' ? [c - W / 2, s - H / 2, s] : side === 'up' ? [c - W / 2, H / 2 - s, s] : side === 'left' ? [s - W / 2, c - H / 2, s] : [W / 2 - s, c - H / 2, s]
+  }
+  /** a face, turned so that it's seen from where it looks to */
+  const face = (a: number, b: number, c: number): void => {
+    const A = f[a]!, B = f[b]!, D = f[c]!, u = [B.x - A.x, B.y - A.y, B.off - A.off] as const, v = [D.x - A.x, D.y - A.y, D.off - A.off] as const, to = (u[1] * v[2] - u[2] * v[1]) * A.nx + (u[2] * v[0] - u[0] * v[2]) * A.ny + (u[0] * v[1] - u[1] * v[0]) * A.nz
+    if (to < 0) idx.push(a, c, b); else idx.push(a, b, c)
+  }
+  for (const k of [1, -1]) {
+    const from = f.length
+    for (let i = 0; i < rows.length; i++) for (let j = 0; j <= cols; j++) put(...at(i, j), (k * THICK) / 2, 0, 0, k)
+    for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j < cols; j++) { const a = from + i * (cols + 1) + j, b = a + 1, c = a + cols + 2, d = a + cols + 1; face(a, b, c); face(a, c, d) }
+  }
+  const rim = (a: [number, number, number], b: [number, number, number]): void => {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = (b[1] - a[1]) / l, y = (a[0] - b[0]) / l, o = x * (a[0] + b[0]) + y * (a[1] + b[1]) > 0 ? 1 : -1, z = THICK / 2
+    const k = [put(...a, z, x * o, y * o, 0), put(...b, z, x * o, y * o, 0), put(...b, -z, x * o, y * o, 0), put(...a, -z, x * o, y * o, 0)] as const; face(k[0], k[1], k[2]); face(k[0], k[2], k[3])
+  }
+  for (let i = 0; i + 1 < rows.length; i++) { rim(at(i, 0), at(i + 1, 0)); rim(at(i, cols), at(i + 1, cols)) }
+  for (let j = 0; j < cols; j++) { rim(at(0, j), at(0, j + 1)); rim(at(rows.length - 1, j), at(rows.length - 1, j + 1)) }
+  return { flat: f, idx, uv, lift }
+}
+
+/** The numbers every corner of a painted thing gets from the pen (pen.ts, vert): colour, strip, how worn it is, how fat its outline is (line: 0 none to 7 the fattest). */
+export function dressed(uv: readonly number[], idx: readonly number[], seed: number, own = OWN, line = 4): BufferGeometry {
+  const n = uv.length / 2, p = new Pen(new Sink()).ink('#fff4dc', PAINT.cloth), g = new BufferGeometry()
+  const A = new Uint8Array(n * 4), B = new Uint8Array(n * 4), S = new Float32Array(n * 3), E = new Uint16Array(n * 4).fill(65535), N = new Int8Array(n * 4)
+  for (let i = 0; i < n; i++) { A.set([p.mat, LIT, own, p.pat], i * 4); B.set([0, 0, 14, line], i * 4); S.set([PAPER + 0.5, 2.5, 0], i * 3); E[i * 4] = 0; N[i * 4 + 3] = (seed % 200) - 100 }
+  g.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new BufferAttribute(N, 4, true)); g.setAttribute('aA', new BufferAttribute(A, 4)); g.setAttribute('aB', new BufferAttribute(B, 4))
+  g.setAttribute('aUV', new BufferAttribute(new Float32Array(uv), 2)); g.setAttribute('aS', new BufferAttribute(S, 3)); g.setAttribute('aE', new BufferAttribute(E, 4)); g.setIndex(new BufferAttribute(new Uint16Array(idx), 1))
+  return g
+}
 
 export class Scrap {
   private group = new Group()
@@ -51,58 +99,18 @@ export class Scrap {
     pen.set((b.x0 + b.x1) / 2 / ink.width, 1 - (b.y0 + b.y1) / 2 / ink.height, ((b.x1 - b.x0) / 2 + 18) / ink.width, ((b.y1 - b.y0) / 2 + 18) / ink.height); ink.lampMore(l.p, l.r)
   }
 
-  /** the paper isn't quite flat: it was folded once, one corner has curled up, and it bends a little */
+  /** how far the paper isn't flat */
   private lift: (x: number, y: number) => number = () => 0
 
   /** Cut a new sheet, w wide and h high in dots of the page. Its tongue leaves it on this side. */
   cut(w: number, h: number, side: Side, seed: number): void {
     this.w = w / DOTS; this.h = h / DOTS; this.side = side; this.last = ''
-    const r = rng(seed + 1), W = this.w, H = this.h, tall = side === 'up' || side === 'down', L = tall ? H : W, C = tall ? W : H, round = Math.min(0.17, H * 0.2)
-    // cut by hand: every edge runs a little crooked, and no two corners are equally round
-    const waves = Array.from({ length: 4 }, () => [r.range(0.7, 1.5), r.range(0, 6), r.range(2.2, 3.6), r.range(0, 6)] as const), wave = (n: number, x: number): number => { const [a, b, c, d] = waves[n]!; return 0.018 * Math.sin(x * a + b) + 0.012 * Math.sin(x * c + d) }
-    const turn = Array.from({ length: 4 }, () => round * r.range(0.7, 1.35)), inset = (s: number, k: number): number => (s >= k ? 0 : k - Math.sqrt(Math.max(0, k * k - (k - s) ** 2)))
-    const near = [0, 0.05, 0.14, 0.3, 0.55, 1, 1.35].map(q => q * round), last = near[near.length - 1]!, mid = Math.max(2, Math.ceil((L - 2 * last) / 0.062)), rows = [...near, ...Array.from({ length: mid - 1 }, (_, i) => last + ((L - 2 * last) * (i + 1)) / mid), ...near.map(q => L - q).reverse()]
-    const cols = Math.max(5, Math.min(16, Math.round(C / 0.34)))
-    const fold = (r.range(0.36, 0.64) - 0.5) * W, curl = 0.4 + r.range(0, 0.18), right = r.chance(0.5) ? 1 : -1, high = side === 'up' ? -1 : 1, bow = r.range(0, 6)
-    this.lift = (x, y) => { const k = curl - ((W / 2 - x * right) + (H / 2 - y * high)) * 0.75; return -0.045 * Math.min(2.4, Math.abs(x - fold)) + 0.025 * Math.sin(y * 1.3 + bow) + (k > 0 ? 0.95 * k * k : 0) }
-    const f: Corner[] = (this.flat = []), idx: number[] = [], uv: number[] = []
-    const put = (x: number, y: number, s: number, off: number, nx: number, ny: number, nz: number): number => { const e = 0.02, z = this.lift(x, y); f.push({ x, y, s, off, nx, ny, nz, z, gx: (this.lift(x + e, y) - z) / e, gy: (this.lift(x, y + e) - z) / e }); uv.push(x + 7, y + 3); return f.length - 1 }
-    /** row i and corner j across, on the flat sheet */
-    const at = (i: number, j: number): [number, number, number] => {
-      const s0 = rows[i]!, u = j / cols, e = L - s0, c0 = Math.max(inset(s0, turn[0]!), inset(e, turn[1]!)) + wave(0, s0), c1 = Math.max(inset(s0, turn[2]!), inset(e, turn[3]!)) + wave(1, s0), c = c0 + (C - c0 - c1) * u, s = s0 + wave(2, c) * Math.max(0, 1 - s0 / 0.4) + wave(3, c) * Math.max(0, 1 - e / 0.4)
-      return side === 'down' ? [c - W / 2, s - H / 2, s] : side === 'up' ? [c - W / 2, H / 2 - s, s] : side === 'left' ? [s - W / 2, c - H / 2, s] : [W / 2 - s, c - H / 2, s]
-    }
-    /** a face, turned so that it's seen from where it looks to */
-    const face = (a: number, b: number, c: number): void => {
-      const A = f[a]!, B = f[b]!, D = f[c]!, u = [B.x - A.x, B.y - A.y, B.off - A.off] as const, v = [D.x - A.x, D.y - A.y, D.off - A.off] as const, to = (u[1] * v[2] - u[2] * v[1]) * A.nx + (u[2] * v[0] - u[0] * v[2]) * A.ny + (u[0] * v[1] - u[1] * v[0]) * A.nz
-      if (to < 0) idx.push(a, c, b); else idx.push(a, b, c)
-    }
-    for (const k of [1, -1]) {
-      const from = f.length
-      for (let i = 0; i < rows.length; i++) for (let j = 0; j <= cols; j++) put(...at(i, j), (k * THICK) / 2, 0, 0, k)
-      for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j < cols; j++) { const a = from + i * (cols + 1) + j, b = a + 1, c = a + cols + 2, d = a + cols + 1; face(a, b, c); face(a, c, d) }
-    }
-    const rim = (a: [number, number, number], b: [number, number, number]): void => {
-      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = (b[1] - a[1]) / l, y = (a[0] - b[0]) / l, o = x * (a[0] + b[0]) + y * (a[1] + b[1]) > 0 ? 1 : -1, z = THICK / 2
-      const k = [put(...a, z, x * o, y * o, 0), put(...b, z, x * o, y * o, 0), put(...b, -z, x * o, y * o, 0), put(...a, -z, x * o, y * o, 0)] as const; face(k[0], k[1], k[2]); face(k[0], k[2], k[3])
-    }
-    for (let i = 0; i + 1 < rows.length; i++) { rim(at(i, 0), at(i + 1, 0)); rim(at(i, cols), at(i + 1, cols)) }
-    for (let j = 0; j < cols; j++) { rim(at(0, j), at(0, j + 1)); rim(at(rows.length - 1, j), at(rows.length - 1, j + 1)) }
+    const c = cutPaper(this.w, this.h, side, seed), f = (this.flat = c.flat), { idx, uv } = c; this.lift = c.lift
     // the tongue is laid anew for every picture (lay), here it only gets its corners
     const first = f.length
     for (let i = 0; i < 2 * TN * (TM + 1); i++) uv.push(0, 0)
     for (const back of [0, 1]) for (let i = 0; i + 1 < TN; i++) for (let j = 0; j < TM; j++) { const a = first + (back * TN + i) * (TM + 1) + j, b = a + 1, c = a + TM + 2, d = a + TM + 1; if (back) idx.push(a, b, c, a, c, d); else idx.push(a, c, b, a, d, c) }
-    this.build(uv, idx, seed)
-  }
-
-  /** The numbers every corner of a painted thing gets from the pen (pen.ts, vert): colour, strip, how worn it is, how fat its outline is. */
-  private build(uv: number[], idx: number[], seed: number): void {
-    const n = uv.length / 2, p = new Pen(new Sink()).ink('#fff4dc', PAINT.cloth), g = new BufferGeometry()
-    const A = new Uint8Array(n * 4), B = new Uint8Array(n * 4), S = new Float32Array(n * 3), E = new Uint16Array(n * 4).fill(65535), N = new Int8Array(n * 4)
-    for (let i = 0; i < n; i++) { A.set([p.mat, LIT, OWN, p.pat], i * 4); B.set([0, 0, 14, 4], i * 4); S.set([PAPER + 0.5, 2.5, 0], i * 3); E[i * 4] = 0; N[i * 4 + 3] = (seed % 200) - 100 }
-    g.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new BufferAttribute(N, 4, true)); g.setAttribute('aA', new BufferAttribute(A, 4)); g.setAttribute('aB', new BufferAttribute(B, 4))
-    g.setAttribute('aUV', new BufferAttribute(new Float32Array(uv), 2)); g.setAttribute('aS', new BufferAttribute(S, 3)); g.setAttribute('aE', new BufferAttribute(E, 4)); g.setIndex(new BufferAttribute(new Uint16Array(idx), 1))
-    this.mesh.geometry.dispose(); this.mesh.geometry = g
+    this.mesh.geometry.dispose(); this.mesh.geometry = dressed(uv, idx, seed)
   }
 
   /** Lay it like this, for one picture. */

@@ -1,7 +1,8 @@
 /**
  * UNLIT, the sign over the roofs. Somebody built it: five letters as tall as a house, each one a wooden box that is open to the front, as on the old theatres, with a
- * rim that keeps the light in, a painted face, and lamps you can count. They stand on one long beam, the beam lies on four towers of timber like the one of the lift,
- * and the towers stand in the harbour behind the last houses. How such signs are built and lit, with photos and numbers: docs/research/real/roof-letters.md.
+ * rim that keeps the light in, a painted face, and lamps you can count. They stand on one long beam, the beam lies on three towers of timber like the one of the lift,
+ * and the towers stand in the harbour behind the first houses of the quay. It is always there: in the first picture, when you walk below it, when the moths take its lamps,
+ * and when the first word brings three letters back. How such signs are built and lit, with photos and numbers: docs/research/real/roof-letters.md.
  *
  * In metres: x along the street from the middle of the sign, y up from the sea, z towards us (0 is the painted face of the letters).
  */
@@ -19,25 +20,29 @@ import { LIT } from './prop'
 import { at, yawAt } from './strip'
 import type { World } from './world'
 
-/** Our own sign letters (Unlit Sign), 670 high, corner by corner, so the roof says it in the same hand as every shop. from: where each begins. The gaps are not the font's: there is the same amount of night between every two. */
+/** Our own sign letters (Unlit Sign), 670 high, corner by corner, so the roof says it in the same hand as every shop. from: where each begins. The gaps are not the font's: for the eye there is the same amount of night between every two. */
 const FONT: { from: number; p: V2[]; /** where its lamps run: down the middle of every stroke that is wide enough */ lamps: V2[][] }[] = [
   { from: 0, p: [[700, 670], [700, 635], [651, 634], [651, 0], [619, 0], [491, 84], [450, 44], [402, 12], [349, -8], [293, -15], [229, -8], [175, 14], [132, 51], [100, 103], [81, 171], [75, 256], [75, 634], [26, 635], [26, 670], [293, 670], [293, 635], [244, 634], [244, 281], [248, 225], [261, 179], [282, 144], [310, 118], [345, 103], [386, 98], [439, 104], [485, 121], [485, 634], [436, 635], [436, 670]], lamps: [[[160, 618], [160, 262], [180, 141], [222, 90], [270, 55], [330, 44], [394, 55], [452, 82]], [[568, 618], [568, 96]]] },
   { from: 774, p: [[700, 670], [700, 635], [651, 634], [625, 1], [504, 0], [143, 568], [181, 36], [240, 35], [240, 0], [36, 0], [36, 35], [85, 36], [102, 634], [53, 635], [53, 670], [300, 670], [591, 219], [565, 634], [506, 635], [506, 670]], lamps: [[[221, 612], [560, 84]], [[131, 400], [134, 78]], [[608, 618], [607, 340]]] },
   { from: 1544, p: [[543, 199], [543, 0], [36, 0], [36, 35], [85, 36], [85, 634], [36, 635], [36, 670], [360, 670], [360, 635], [251, 634], [251, 38], [334, 70], [418, 106], [502, 148], [504, 198]], lamps: [[[168, 618], [168, 60]], [[250, 22], [376, 44], [500, 76]]] },
-  { from: 2111, p: [[36, 35], [85, 36], [85, 634], [36, 635], [36, 670], [300, 670], [300, 635], [251, 634], [251, 36], [300, 35], [300, 0], [36, 0]], lamps: [[[168, 618], [168, 52]]] },
-  { from: 2466, p: [[592, 670], [592, 476], [553, 477], [551, 527], [486, 572], [429, 608], [380, 636], [380, 36], [459, 35], [459, 0], [135, 0], [135, 35], [214, 36], [214, 636], [165, 608], [108, 572], [43, 527], [41, 477], [2, 476], [2, 670]], lamps: [[[54, 600], [130, 630], [215, 646], [297, 648], [379, 646], [464, 630], [540, 600]], [[297, 570], [297, 52]]] },
+  { from: 2134, p: [[36, 35], [85, 36], [85, 634], [36, 635], [36, 670], [300, 670], [300, 635], [251, 634], [251, 36], [300, 35], [300, 0], [36, 0]], lamps: [[[168, 618], [168, 52]]] },
+  { from: 2520, p: [[592, 670], [592, 476], [553, 477], [551, 527], [486, 572], [429, 608], [380, 636], [380, 36], [459, 35], [459, 0], [135, 0], [135, 35], [214, 36], [214, 636], [165, 608], [108, 572], [43, 527], [41, 477], [2, 476], [2, 670]], lamps: [[[54, 600], [130, 630], [215, 646], [297, 648], [379, 646], [464, 630], [540, 600]], [[297, 570], [297, 52]]] },
 ]
-const WIDE = 3032, HIGH = 10.4, K = HIGH / 670
+const WIDE = 3086, HIGH = 10.4, K = HIGH / 670
 /** the beam's upper edge, where the letters stand, and how far behind the front of the houses all of it is */
-const FOOT = 20.6, BEHIND = 26
+const FOOT = 22.4, BEHIND = 26
 /** the letters' own zones: in them the light goes on and off lamp by lamp */
 const FIRST = ZONES - 6
+/** the zone of the lantern that hangs under them */
+const HOOK = FIRST - 1
+/** how far the beam reaches past the letters, and how much air there is between its end and the tower of the lift */
+const OVER = 1.1, AIR = 4.4
 /** how far their rim stands out to the side and to the front, and how deep the boxes are */
 const RIM = 0.27, PROUD = 0.36, DEEP = 1.05
 const Z: V3 = [0, 0, 1], N2 = (x: number, y: number): V2 => { const l = Math.hypot(x, y) || 1; return [x / l, y / l] }
 
 const RULES: Record<string, Rule> = {
-  box: ['bone board', { wear: 1.1, lines: 0.5, ink: 1.6 }], face: ['#d2861f board', { wear: 0.9, lines: 0.7, ink: 0.5 }], bulb: ['lampGold skin', { lines: 0, ink: 0 }], socket: ['iron metal', { lines: 0, ink: 0 }],
+  box: ['bone board', { wear: 1.1, lines: 0.5, ink: 1.6 }], face: ['#d2861f board', { wear: 0.9, lines: 0.7, ink: 0.5 }], bulb: ['bulb skin', { lines: 0, ink: 0 }], socket: ['iron metal', { lines: 0, ink: 0 }],
   beam: ['dark planks', { wear: 0.6, lines: 0.8, ink: 1.6 }], leg: ['dark planks', { wear: 0.5, lines: 0.7, ink: 1.25 }], brace: ['dark plank', { wear: 0.4, lines: 0.5, ink: 1 }], wire: ['iron metal', { lines: 0, ink: 0.8 }],
 }
 
@@ -66,13 +71,21 @@ function even(line: V2[], step: number): V2[] {
 
 export class Title {
   readonly group = new Group()
+  /** the metre of the street its middle stands behind, and those of its letters */
+  readonly s: number
+  readonly at: number[] = []
   /** what the letters shine on: themselves, their neighbours, the roofs below and the water (world.ts, lights) */
   readonly lamps: { p: V3; r: number }[] = []
+  /** all we look at right now: then its lamps come before all the others of the street */
+  first = false
+  /** how much of each letter is alight, 0 to 1 */
+  readonly on = [0, 0, 0, 0, 0]
   private halos: Mesh
-  private mids: Vector3[] = []
+  private mids: Vector3[] = []; private far: number[] = []
 
-  /** s: the metre of the street its middle stands behind. */
-  constructor(private w: World, s: number) {
+  /** It stands left of the lift, so that nobody has it in the way who rides up there. */
+  constructor(private w: World) {
+    const lift = w.island.lots.findIndex(l => l.id === 'pier-5'), s = (this.s = w.lot(Math.max(0, lift)).s - AIR - OVER - (WIDE / 2) * K)
     const o = at(s, BEHIND, 0), g = this.group; g.position.set(o.x, o.y, o.z); g.rotation.y = yawAt(s); g.updateMatrixWorld(true)
     const p = new Pen(new Sink()).free(0, 0, 0); p.paint = new Sink(true); p.marks = new Sink(true); p.repaint = true
     const paint = (zone: number, seed: number, draw: (put: (name: string, of: string, S: Shape) => void) => void): void => { const list: Piece[] = []; draw((name, of, S) => { list.push({ name, of, S }) }); p.zone = zone; new Make(p, seed).pieces(list, RULES) }
@@ -83,35 +96,36 @@ export class Title {
       const area = l.p.reduce((a, q, k) => { const r = l.p[(k + 1) % l.p.length]!; return a + q[0] * r[1] - r[0] * q[1] }, 0), P = (area < 0 ? [...l.p].reverse() : l.p).map(to), c = to([mid, 335]), zone = FIRST + i, z = w.ink.zones[zone]!
       this.mids[i] = new Vector3(...out(c[0], c[1], 0)); z.set(this.mids[i]!.x, this.mids[i]!.y, this.mids[i]!.z, -1); w.ink.spans[zone]!.set(-1e5, -1e5, 1e4, 0)
       paint(LIT, 10 + i, put => { put('box', 'box', trough(P)); put('face', 'face', face(P)) })
-      const spots = l.lamps.flatMap(line => even(line, 66)).map(to)
+      const spots = l.lamps.flatMap(line => even(line, 66)).map(to); this.at[i] = s + c[0]; this.far[i] = Math.max(...spots.map(q => Math.hypot(q[0] - c[0], q[1] - c[1]))) + 0.8
       paint(LIT, 20 + i, put => spots.forEach(([x, y], k) => put('socket' + k, 'socket', moved(lathe([[0.2, 0], [0.2, 0.1], [0.13, 0.14]], 7), ([a, b, d]): V3 => [x + a, y + d, b]))))
       paint(zone, 30 + i, put => spots.forEach(([x, y], k) => put('bulb' + k, 'bulb', moved(lathe([[0.1, 0], [0.24, 0.13], [0.3, 0.3], [0.24, 0.47], [0.1, 0.57], [0, 0.6]], 8), ([a, b, d]): V3 => [x + a, y + d, b + 0.06]))))
       // the air shines with them: a little round every lamp, and more of it behind the letter, where it lies over nothing you have to read
-      for (const [x, y] of spots) halos.push({ p: out(x, y, 0.7), zone, size: 1.05, power: 0.75, tint: 0 })
+      for (const [x, y] of spots) halos.push({ p: out(x, y, 0.72), zone, size: 0.62, power: 1, tint: 0 }, { p: out(x, y, 0.7), zone, size: 2, power: 0.34, tint: 0 })
       halos.push({ p: out(c[0], c[1], -2), zone, size: HIGH * 1.15, power: 0.42, tint: 0 })
-      this.lamps.push({ p: out(c[0], c[1], 3.4), r: 0 })
+      this.lamps.push({ p: out(c[0], c[1], 6.5), r: 0 })
     })
     paint(LIT, 40, put => this.frame(put))
-    // Whoever looks after the lamps has left the lantern hanging: it shines on the two letters that are out
-    const n = new Notes(), hook = (FONT[1]!.from - 40 - WIDE / 2) * K; p.zone = LIT
+    // Whoever looks after the lamps has left a lantern hanging: it shines on the two letters that are out
+    const n = new Notes(), hook = (FONT[1]!.from - 40 - WIDE / 2) * K; w.ink.zones[HOOK]!.set(...out(hook, FOOT, 1.9), -1); w.ink.spans[HOOK]!.set(-1e5, -1e5, 1e4, 0)
     paint(LIT, 41, put => put('arm', 'wire', cord([[hook, FOOT - 0.5, -0.1], [hook, FOOT - 0.3, 0.9], [hook, FOOT - 0.42, 1.9]], 0.07)))
-    new Kit(p, n, 5).lantern(hook, FOOT - 0.5, 1.9, 2.1, 12)
-    for (const l of n.lamps) this.lamps.push({ p: out(...l.p), r: l.r })
+    p.zone = HOOK; new Kit(p, n, 5).lantern(hook, FOOT - 0.5, 1.9, 2.1, 12); p.zone = LIT
+    for (const l of n.lamps) this.lamps.push({ p: out(...l.p), r: 0 })
     for (const [sink, mat, order] of [[p.paint, w.paint!.solid, 0], [p.marks, w.paint!.marks, 3]] as const) { const q = sink.count ? wedges(sink, 1, !order)[0] : undefined; if (!q) continue; const m = new Mesh(q, mat); m.renderOrder = order; g.add(m) }
-    this.halos = haloMesh(halos, w.ink.halo); this.halos.renderOrder = 4; w.scene.add(g, this.halos); w.title = this
+    this.halos = haloMesh(halos, w.ink.halo); this.halos.renderOrder = 4; w.scene.add(g, this.halos)
   }
 
-  /** What holds them: a long beam, four towers, and rails and struts behind the letters so that no storm tips them over. */
+  /** What holds them: a long beam, three towers with arms that prop it up, and rails and struts behind the letters so that no storm tips them over. */
   private frame(put: (name: string, of: string, S: Shape) => void): void {
-    const half = (WIDE / 2) * K, towers = [-0.8, -0.27, 0.27, 0.8].map(t => t * half), back = -3.6
+    const half = (WIDE / 2) * K, towers = [-0.8, 0, 0.8].map(t => t * half), back = -3.6
     const line = (a: V3, b: V3, n = 2): V3[] => Array.from({ length: n + 1 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n, a[2] + ((b[2] - a[2]) * i) / n])
     const timber = (name: string, of: string, a: V3, b: V3, w: number, d = w, n = 2): void => put(name, of, wood(line(a, b, n), w, d, Z, { seed: name, edge: 0.06, crooked: 0.02, chip: 0.05 }))
-    for (const [i, z] of [-0.55, back].entries()) { timber('beamA' + i, 'beam', [-half - 1.1, FOOT - 0.45, z], [0.4, FOOT - 0.45, z], 0.85, 0.8, 5); timber('beamB' + i, 'beam', [0.1, FOOT - 0.43, z], [half + 1.1, FOOT - 0.45, z], 0.8, 0.8, 5) }
+    for (const [i, z] of [-0.55, back].entries()) { timber('beamA' + i, 'beam', [-half - OVER, FOOT - 0.45, z], [0.4, FOOT - 0.45, z], 0.85, 0.8, 5); timber('beamB' + i, 'beam', [0.1, FOOT - 0.43, z], [half + OVER, FOOT - 0.45, z], 0.8, 0.8, 5) }
     for (const [i, h] of [0.27, 0.74].entries()) timber('rail' + i, 'brace', [-half + 0.6, FOOT + HIGH * h, -DEEP - 0.2], [half - 0.6, FOOT + HIGH * h, -DEEP - 0.2], 0.3, 0.3, 6)
     towers.forEach((x, t) => {
-      const wide = (y: number): number => 1.5 + (FOOT - y) * 0.05, rungs = [16.2, 11.6, 7, 2.4]
+      const wide = (y: number): number => 1.35 + (FOOT - y) * 0.045, rungs = [17.8, 13, 8.2, 3.4]
       for (const [k, z] of [-0.55, back].entries()) {
         for (const s of [-1, 1]) timber(`leg${t}${k}${s}`, 'leg', [x + s * wide(-3), -3, z], [x + s * wide(FOOT - 0.9), FOOT - 0.9, z], 0.52, 0.5, 3)
+        for (const s of [-1, 1]) if (Math.abs(x + s * 5.6) < half + 0.6) timber(`arm${t}${k}${s}`, 'brace', [x + s * wide(15.4), 15.4, z], [x + s * 5.6, FOOT - 0.85, z], 0.4, 0.36)
         let y1 = FOOT - 1.2
         for (const [j, y0] of rungs.entries()) {
           timber(`rung${t}${k}${j}`, 'brace', [x - wide(y0) - 0.3, y0, z + 0.3], [x + wide(y0) + 0.3, y0, z + 0.3], 0.36, 0.2)
@@ -123,12 +137,12 @@ export class Title {
     })
   }
 
-  /** the old name of all of it, for whoever puts it into the picture */
-  get mesh(): Group { return this.group }
-  /** 0 out, 1 alight. Between them it runs from the middle of the letter to its ends, lamp by lamp. */
-  light(i: number, k: number): void { this.w.ink.zones[FIRST + i]!.w = k <= 0 ? -1 : k * 16; this.lamps[i]!.r = k <= 0 ? 0 : 13 * Math.min(1, k * k * 1.1) }
+  /** How much of a letter is alight: 0 it is out, 1 all of it. Between them the light runs from its middle to its ends, lamp by lamp. */
+  light(i: number, k: number): void { this.on[i] = k; this.w.ink.zones[FIRST + i]!.w = k <= 0 ? -1 : this.far[i]! * k + 10 * Math.max(0, (k - 0.6) / 0.4) ** 2; this.lamps[i]!.r = k <= 0 ? 0 : 13 * Math.min(1, k * k * 1.1) }
+  /** the lantern under them */
+  lantern(on: boolean): void { this.w.ink.zones[HOOK]!.w = on ? 40 : -1; this.lamps[5]!.r = on ? 12 : 0 }
   dispose(): void {
     this.group.removeFromParent(); this.halos.removeFromParent(); this.halos.geometry.dispose(); this.group.traverse(o => { if (o instanceof Mesh) o.geometry.dispose() })
-    for (let i = 0; i < 5; i++) this.w.ink.zones[FIRST + i]!.set(0, -999, 0, -1); if (this.w.title === this) this.w.title = null
+    for (let i = HOOK; i < FIRST + 5; i++) this.w.ink.zones[i]!.set(0, -999, 0, -1); if (this.w.title === this) this.w.title = null
   }
 }

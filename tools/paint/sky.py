@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Paints the night: a belt of clouds that closes on itself, the broad strokes of the sky behind them, and the moon as a real ball that moths have bitten into.
+# Paints the night: a belt of clouds that closes on itself, the broad strokes of the sky behind them, and the moon as a real, round ball.
 # Everything is worked out as a solid thing first (balls of cloud, a ball of moon with balls cut out of it), lit from above, and then painted over with thousands of strokes that follow the shape.
 # One gray sheet comes out, 2048 wide: clouds how much / clouds how light / strokes of the sky (512 each, 120 by 30 degrees), under them the moon: how light and how much (1024 each).
 #   python3 tools/paint/sky.py            writes public/assets/paint/sky.webp
@@ -117,7 +117,7 @@ for size, wd, n, al in ((300, 70, 900, .55), (190, 40, 1500, .50), (110, 22, 220
 S = 1024; my, mx = np.mgrid[0:S, 0:S].astype(np.float32); X = (mx - S / 2) / (S / 2) * 1.10; Y = -(my - S / 2) / (S / 2) * 1.10; d2 = X * X + Y * Y
 wob = 1 + .006 * np.sin(np.arctan2(Y, X) * 7) + .005 * np.sin(np.arctan2(Y, X) * 13 + 1); inside = d2 < wob * wob; Z = np.sqrt(np.maximum(wob * wob - d2, 0)); back = -Z
 def on(x, y): return math.sqrt(max(0, 1 - x * x - y * y))
-CUT = [(.88, .50, .22, .21), (.72, .70, .12, .17), (.985, .27, .05, .15), (.62, .86, .0, .11), (-.52, -.90, .10, .18), (-.34, -.99, .05, .12), (-.71, -.78, .06, .11), (-1.0, .26, .10, .11), (-1.03, .12, .06, .08)]          # bitten off at the edge
+CUT = []          # (nobody bites into it any more: at the size of the game the bites looked like a mistake. Balls that lie on its edge went here)
 PIT = [(.24, -.18, .17), (.36, -.10, .12), (.13, -.07, .11), (.31, -.30, .10), (-.40, .36, .12), (-.31, .39, .085), (-.42, .27, .08), (.55, -.49, .085), (.60, -.54, .065), (-.10, .64, .065), (-.15, .66, .05), (-.58, -.32, .072), (-.53, -.28, .055), (.05, .23, .045), (.64, .11, .05), (.67, .14, .036), (-.27, -.58, .042), (.40, .44, .05), (-.68, .10, .045), (.10, -.62, .05), (-.05, -.33, .032), (.44, .20, .03), (-.22, .08, .035), (.20, .47, .03), (-.45, -.08, .028), (.34, -.62, .03), (-.02, -.80, .038)]
 N = np.stack([X, Y, Z]) ; ink = np.zeros((S, S), np.float32); hollow = np.zeros((S, S), np.float32); surf = Z.copy()
 for x, y, z, r, tall in [(*c, 4.) for c in CUT] + [(x, y, on(x, y) + r * .22, r * 1.05, 1.) for x, y, r in PIT]:   # the ones at the edge are long, like a bite taken out of a biscuit

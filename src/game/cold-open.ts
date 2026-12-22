@@ -8,7 +8,6 @@ import { Vector3 } from 'three'
 import { sound } from '../audio'
 import { H } from '../world/lot'
 import { at } from '../world/strip'
-import { Title } from '../world/title'
 import type { Pose, World } from '../world/world'
 import type { Game } from './game'
 
@@ -17,6 +16,8 @@ export function across(w: World, s: number, back: number, up: number, look: numb
   const k = w.island.strip.side, e = at(s, k * back, up), t = at(s, 0, look)
   return { eye: new Vector3(e.x, e.y, e.z), look: new Vector3(t.x, t.y, t.z), fov }
 }
+/** The whole quay, with the sign over its roofs in the middle: the first picture of the game. */
+export const quay = (w: World): Pose => across(w, w.title?.s ?? w.lot(2).s, 82, 14.5, 16.5, 40)
 const spot = (s: number, r: number, y: number): Vector3 => { const p = at(s, r, y); return new Vector3(p.x, p.y, p.z) }
 
 export async function coldOpen(g: Game): Promise<void> {
@@ -62,7 +63,7 @@ export async function firstName(g: Game): Promise<void> {
   const w = g.world, body = w.body, tower = w.island.lots.findIndex(l => l.kind === 'house'), id = w.island.lots[tower]!.id, l = w.lot(tower)
   await g.until(() => !g.busy && !g.scene && g.book.level(id) > 0 && !!body.on && !body.on.stone && Math.abs(body.x - l.s) < 6 && body.y > l.y + H - 0.4)
   g.scene = true; g.guide.talk.hide()
-  await name(g, tower)
+  await name(g)
   g.scene = false
 }
 
@@ -86,17 +87,19 @@ async function moths(g: Game, end: number, tower: number): Promise<void> {
   // from the far end towards the lift, the light and the letters go
   const order = w.island.lots.map((_, i) => i).filter(i => i !== end).sort((a, b) => Math.abs(w.lot(b).s - s) - Math.abs(w.lot(a).s - s))
   const slow = order.filter(i => Math.abs(i - end) > 9), close = order.filter(i => Math.abs(i - end) <= 9)
+  // and the letters over the roofs go out with the houses under them
+  const sign = w.title, burn = new Set(sign ? [0, 1, 2, 3, 4] : []), gone = (d: number): void => { for (const k of burn) if (Math.abs(sign!.at[k]! - s) > d - 7) { burn.delete(k); void g.glide(0.5, u => sign!.light(k, (1 - u) ** 2)) } }
   for (const i of slow) w.snuff(i, 0.5)
   for (const [k, i] of close.entries()) {
     w.alarm(i, 2.2)
     await g.wait(Math.max(0.09, 0.36 - k * 0.016))
-    w.snuff(i, 0.55); sound.play('ember', { n: k % 7, gain: 0.8, pan: i > end ? 0.4 : -0.4 })
+    w.snuff(i, 0.55); gone(Math.abs(w.lot(i).s - s)); sound.play('ember', { n: k % 7, gain: 0.8, pan: i > end ? 0.4 : -0.4 })
     sound.music('street', { lit: 1 - (k + 1) / close.length, voices: Math.max(0, Math.round(40 * (1 - (k + 1.5) / close.length))) })
   }
   w.alarm(end, 3)
   await g.wait(1.15)
   // and then the last one, the one that holds you up
-  w.snuff(end, 0.32); sound.play('fade')
+  w.snuff(end, 0.32); gone(0); sign?.lantern(false); sound.play('fade')
   await g.until(() => w.level(end) === 0)
   lift.order = 'down'
   w.go({ k: 'walk' }, 0.55); w.moon.size = 1
@@ -104,22 +107,20 @@ async function moths(g: Game, end: number, tower: number): Promise<void> {
   void tower
 }
 
-/** UNLIT, as tall as the houses. Then the first two letters go out. */
-async function name(g: Game, tower: number): Promise<void> {
-  const w = g.world, l = w.lot(tower), s = l.s + 7, title = new Title(w, s)
-  g.push = {}; g.input.let()
-  w.go({ k: 'pose', pose: across(w, s, 66, 13, 15, 40) }, 2.2)
-  await g.wait(1.5)
-  for (let i = 0; i < 5; i++) { void g.glide(0.6, u => title.light(i, u)); sound.play('letter', { n: i }); await g.wait(0.2) }
+/** UNLIT, over the roofs: all five letters come back, as in the first picture. Then the first two go out. */
+async function name(g: Game): Promise<void> {
+  const w = g.world, sign = w.title; if (!sign) return
+  g.push = {}; g.input.let(); sign.first = true
+  w.go({ k: 'pose', pose: quay(w) }, 2.2)
+  await g.wait(1.7); sign.lantern(true)
+  for (let i = 0; i < 5; i++) { void g.glide(0.6, u => sign.light(i, u)); sound.play('letter', { n: i }); await g.wait(0.2) }
   await g.wait(1.7)
   for (const [i, gap] of [[0, 0.1], [1, 0.16]] as const) {
-    for (const on of [0, 0.7, 0, 1, 0]) { title.light(i, on); await g.wait(gap * (on ? 0.8 : 0.5)) }
+    for (const on of [0, 0.7, 0, 1, 0]) { sign.light(i, on); await g.wait(gap * (on ? 0.8 : 0.5)) }
     sound.play('fade', { gain: 0.6 })
   }
   await g.wait(2.1)
   w.go({ k: 'walk' }, 1.7)
   await g.wait(1.1)
-  g.push = null
-  await g.wait(1)
-  title.dispose()
+  g.push = null; sign.first = false
 }

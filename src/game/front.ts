@@ -1,40 +1,34 @@
 /** The first picture: the town at night with its name over the roofs, and papers on a rope that say what you can do. */
 import { sound } from '../audio'
 import { road } from '../content/path'
-import { peg, seedOf, sheet } from '../stage/paper'
-import { Title } from '../world/title'
+import { Hung } from '../world/hung'
+import type { World } from '../world/world'
 import type { Stand } from '../play/progress'
-import { across } from './cold-open'
+import { quay } from './cold-open'
 import type { Game } from './game'
 import { meet } from './meet'
 import { Together } from './together'
 
-/** Papers pegged to a rope across the picture. Arrow keys and Enter, or the mouse. */
+/** Papers pegged to a rope across the picture (world/hung.ts paints them). Arrow keys and Enter, or the mouse: every paper has a button that nobody sees. */
 export class Rope {
   readonly el = document.createElement('div')
   private papers: HTMLButtonElement[] = []
+  private hung: Hung | null = null
   private on = 0
-  constructor(private list: { text: string; go: () => void }[]) {
+  constructor(w: World, private list: { text: string; go: () => void }[]) {
     this.el.className = 'rope'
-    this.el.innerHTML = '<svg class="line" preserveAspectRatio="none" viewBox="0 0 100 10"><path d="M-1 1.2 Q 50 7.2 101 .6"/></svg><div class="row"></div>'
-    const row = this.el.lastElementChild!
     this.papers = list.map((o, i) => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'note'; b.tabIndex = -1
-      b.innerHTML = '<svg></svg><span></span>'; b.lastElementChild!.textContent = o.text
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'note'; b.tabIndex = -1; b.textContent = o.text
       b.addEventListener('pointerenter', () => this.pick(i)); b.addEventListener('click', () => o.go())
-      row.append(b); return b
+      this.el.append(b); return b
     })
-    document.body.append(this.el); this.draw(); this.pick(0)
-    addEventListener('resize', this.draw); addEventListener('keydown', this.key, true)
-    this.el.animate([{ opacity: 0, transform: 'translateY(-6vh)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.3,.5,1)' })
+    document.body.append(this.el)
+    if (w.paint) { this.hung = new Hung(w, list.map(o => o.text)); this.hung.laid = this.lay } else this.el.classList.add('plain')
+    this.pick(0); addEventListener('keydown', this.key, true)
   }
-  private draw = (): void => {
-    for (const b of this.papers) {
-      const w = b.offsetWidth, h = b.offsetHeight, u = innerHeight / 100
-      b.firstElementChild!.innerHTML = sheet(w, h, seedOf(b.textContent!), 'b', Math.max(2, u * 0.45)) + peg(w * 0.16, u) + peg(w * 0.84, u)
-    }
-  }
-  private pick(i: number): void { const was = this.on; this.on = (i + this.papers.length) % this.papers.length; if (was !== this.on) sound.play('uiMove'); this.papers.forEach((b, k) => b.classList.toggle('on', k === this.on)) }
+  /** every button lies where its paper hangs right now */
+  private lay = (): void => { this.papers.forEach((b, i) => { const q = this.hung!.boxes[i]; if (q) b.style.cssText = `left:${Math.round(q.x0)}px;top:${Math.round(q.y0)}px;width:${Math.round(q.x1 - q.x0)}px;height:${Math.round(q.y1 - q.y0)}px` }) }
+  private pick(i: number): void { const was = this.on; this.on = (i + this.papers.length) % this.papers.length; if (was !== this.on) sound.play('uiMove'); this.papers.forEach((b, k) => b.classList.toggle('on', k === this.on)); this.hung?.pick(this.on) }
   private key = (e: KeyboardEvent): void => {
     if (e.metaKey || e.ctrlKey || e.altKey) return
     if (['ArrowRight', 'ArrowDown', 'KeyD', 'KeyS', 'Tab'].includes(e.code)) this.pick(this.on + 1)
@@ -43,51 +37,68 @@ export class Rope {
     else return
     e.preventDefault(); e.stopPropagation(); sound.unlock()
   }
-  /** The rope is pulled up again. */
-  away(): void {
-    sound.play('uiPick'); sound.play('page'); removeEventListener('resize', this.draw); removeEventListener('keydown', this.key, true); this.el.style.pointerEvents = 'none'
-    this.el.animate([{ transform: 'none' }, { opacity: 0, transform: 'translateY(-14vh)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished.then(() => this.el.remove(), () => this.el.remove())
+  /** Somebody tugs at the paper and lets go of the rope. The promise ends when all of it is out of the picture, and only the two posts are still there. */
+  async away(): Promise<void> {
+    sound.play('uiPick'); sound.play('page'); removeEventListener('keydown', this.key, true); this.el.remove()
+    if (this.hung) { this.hung.tug(); await this.hung.drop() }
   }
+  /** Everybody has changed their mind: the same papers come up again. */
+  back(): void { document.body.append(this.el); addEventListener('keydown', this.key, true); this.hung?.raise() }
+  /** The camera leaves, and the posts stay behind. */
+  leave(): void { const h = this.hung; if (!h) return; this.hung = null; h.laid = () => undefined; h.leave(); setTimeout(() => h.dispose(), 1500) }
+}
+
+/**
+ * How the sign over the roofs stands in the town. In the beginning all of it is alight. The moths take every one of its lamps, the first word brings back three letters, and
+ * from then on every house you light puts lamps back into N and then into U: with the last house of all it says the whole name again.
+ */
+export const letters = (book: Game['book']): number[] => {
+  if (!book.seen('opening')) return [1, 1, 1, 1, 1]; if (!book.seen('name')) return [0, 0, 0, 0, 0]
+  const all = road.flatMap(r => r.lessons), n = all.filter(h => book.level(h) >= 5).length / all.length; return [Math.max(0, n * 2 - 1), n ? Math.min(1, Math.max(0.12, n * 2)) : 0, 1, 1, 1]
+}
+/** Set the sign as it has to be by now. Lamps that are new come on one after the other. */
+export function sign(g: Game): void {
+  const t = g.world.title; if (!t || t.first) return
+  const to = letters(g.book); t.lantern(to.some(k => k > 0)); for (const [i, k] of to.entries()) { const was = t.on[i]!; if (k > was) void g.glide(1.4, u => t.light(i, was + (k - was) * u)); else if (k < was) t.light(i, k) }
 }
 
 /** further than this from the quay, in metres, and nobody can follow the camera any more */
 const FAR = 45
 /** was: where the player stopped the last time. The picture is always the same, the quay with whatever is alight there by now, because on the other islands the street runs round a shaft or a tower and nobody can stand back far enough to see letters over it. */
 export async function front(g: Game, was: Stand | null = null): Promise<void> {
-  const w = g.world, fresh = !g.book.seen('opening'), s = w.lot(3).s
+  const w = g.world, fresh = !g.book.seen('opening'), title = w.title, s = title?.s ?? w.lot(2).s
   g.scene = true; g.titling = true; g.input.free = false; g.push = {}
   // before anything has happened every lamp in town is on
   if (fresh) w.island.lots.forEach((_, i) => w.light(i, 5, false))
   for (let i = 0; i <= 6; i++) w.raiseLot(i)
-  const title = new Title(w, s)
+  // here its last three letters always burn, or nobody could read what the game is called
+  const then = letters(g.book), now = then.map((k, i) => Math.max(k, i > 1 ? 1 : 0)); if (title) { title.first = true; title.lantern(true); for (let i = 0; i < 5; i++) title.light(i, 0) }
   // the tune of the game, with as many players as there is light. Whoever goes straight into the town hears the street at once
   const all = road.flatMap(r => r.lessons); sound.music('title', { island: w.island.id, lit: fresh ? 1 : all.filter(h => g.book.level(h) >= 5).length / all.length })
   const street = (): void => { if (fresh) sound.music('street', { island: w.island.id, lit: 1, voices: 40 }); else g.mood() }
   const moon = w.moon.az; w.moon.az = -26 // out of the way of the letters
-  w.go({ k: 'pose', pose: across(w, s, 66, 13, 15, 40) }, 0.001)
-  const lit = (async () => { await g.wait(0.35); for (let i = 0; i < 5; i++) { void g.glide(0.5, u => title.light(i, u)); await g.wait(0.13) } })()
+  w.go({ k: 'pose', pose: quay(w) }, 0.001)
+  const lit = (async () => { await g.wait(0.35); for (const [i, k] of now.entries()) if (k) { void g.glide(0.7, u => title?.light(i, k * u)); await g.wait(0.16) } })()
   // a reload while two were playing: the line to the other one is open again before anybody presses anything
   if (Together.room) g.together.join(Together.room, Together.name || 'friend')
   await new Promise<void>(done => {
-    const hang = (): void => {
-      const rope = new Rope([
-        { text: 'Play', go: () => { street(); sound.unlock(); rope.away(); done() } },
-        { text: 'Play together', go: () => { sound.unlock(); rope.away(); void meet(g).then(into => { if (into) { street(); done() } else hang() }) } },
-      ])
-    }
-    hang()
+    const rope = new Rope(w, [
+      { text: was ? 'Continue' : 'Play', go: () => { street(); sound.unlock(); void rope.away().then(() => { rope.leave(); done() }) } },
+      { text: 'Play together', go: () => { sound.unlock(); void rope.away().then(() => meet(g)).then(into => { if (into) { rope.leave(); street(); done() } else rope.back() }) } },
+    ])
   })
   await lit
   sound.play('letter', { n: 2 })
   // from the quay to where they stopped is a flight along the street or, when it's far or on another island, a blink
-  const far = !!was && (was.island !== w.island.id || Math.abs(w.body.x - s) > FAR)
+  const far = !!was && (was.island !== w.island.id || Math.abs(w.body.x - s) > FAR), home = (u: number): void => { if (title) for (let i = 0; i < 5; i++) if (now[i] !== then[i]) title.light(i, now[i]! + (then[i]! - now[i]!) * u) }
   if (far) {
-    await g.veil(1, 0.35); title.dispose(); w.moon.az = moon
+    await g.veil(1, 0.35); w.moon.az = moon; home(1)
     if (was.island !== w.island.id) g.sail(was.island, was.lot, was.x, was.y)
     w.go({ k: 'walk' }, 0.001); await g.wait(0.1); void g.veil(0, 0.6)
   } else {
-    w.go({ k: 'walk' }, 1.6); void g.glide(1.4, u => { w.moon.az = -26 + (moon + 26) * u * u * (3 - 2 * u); for (let i = 0; i < 5; i++) title.light(i, 1 - Math.min(1, u * 1.6)) }).then(() => title.dispose())
+    w.go({ k: 'walk' }, 1.6); void g.glide(1.4, u => { w.moon.az = -26 + (moon + 26) * u * u * (3 - 2 * u); home(u) })
   }
+  if (title) { title.first = false; title.lantern(then.some(k => k > 0)) }
   g.input.let(); g.input.free = true; g.input.moved = false; g.push = null; g.titling = false
   if (!fresh) await g.wait(far ? 0.4 : 1.1)
 }

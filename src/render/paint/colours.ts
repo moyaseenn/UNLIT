@@ -32,6 +32,7 @@ export const PAINTS: Record<string, Six> = {
   glass: ['#b4531c', '#ffbe52', '#fff0bc', '#d98a34', '#3a1a0c', '#ffe9b0'],
   // paper lanterns: deep at the rim, where one looks through the paper at a slant, pale in the middle
   lampGold: ['#a4501a', '#f09a34', '#ffe6a0', '#d98a34', '#3a1a0c', '#ffe9b0'],
+  bulb: ['#f2a13a', '#ffe19c', '#fffbe8', '#d98a34', '#5a2c10', '#fff2cc'],
   lampCoral: ['#8a2418', '#e4502f', '#ffbc74', '#d98a34', '#3a100c', '#ffd0a0'],
   lampRose: ['#b8442c', '#f58e62', '#ffd9a6', '#d98a34', '#3a100c', '#ffe0c0'], // pale enough to read dark letters on it
   lampMint: ['#155c4c', '#3cb48c', '#dcf4ac', '#7aa04a', '#0c2a24', '#d8ffd8'],

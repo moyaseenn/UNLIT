@@ -23,7 +23,7 @@ import { coldOpen, firstName } from './cold-open'
 import { sig } from './both'
 import { enter, nextClimb, steps } from './door'
 import { Doorstep } from './doorstep'
-import { front } from './front'
+import { front, sign } from './front'
 import { Guide } from './guide'
 import { Feel } from './feel'
 import { Hear } from './hear'
@@ -266,7 +266,7 @@ export class Game {
   // ---------------------------------------------------------------- the street
   lit(): number { const all = this.world.island.lots.filter(l => l.kind === 'house'), n = all.filter(l => this.book.level(l.id) >= 5).length; return all.length ? n / all.length : 0 }
   voices(): number { return this.world.island.lots.filter(l => l.kind === 'house' && this.book.level(l.id) > 0).length }
-  mood(): void { sound.music('street', { island: this.world.island.id, lit: this.lit(), voices: this.voices() }) }
+  mood(): void { sound.music('street', { island: this.world.island.id, lit: this.lit(), voices: this.voices() }); sign(this) }
 
   /** The socket the player stands at, if there is one. */
   private at(): { i: number; climb: Climb } | null {

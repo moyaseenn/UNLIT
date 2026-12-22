@@ -288,13 +288,15 @@ export class Ink {
   readonly before = new Set<(dt: number, camera: PerspectiveCamera) => void>()
   private was = 0
   /** One lamp more in this picture: the one that a paper in front of the lens is read by. It shines on the paper and on nothing else (light.ts, lampOn), and nothing else shines on the paper, so everybody's words are equally bright, wherever they are said. When there are as many as this computer can take, it gets the place of the farthest, which has faded out anyway. */
-  lampMore(p: Vector3, r: number): void {
-    const k = Math.min(this.shared.uLampN!.value as number, Math.min(LEVELS[this.level]!.lamps, LAMPS) - 1)
-    this.lamps[k]!.set(p.x, p.y, p.z, r); this.only[k]!.set(PAPER, PAPER + 1); this.shared.uLampN!.value = k + 1
+  lampMore(p: Vector3, r: number, cold = false): void {
+    const n = this.shared.uLampN!.value as number, most = Math.min(LEVELS[this.level]!.lamps, LAMPS), k = n < most ? n : Math.max(0, most - 1 - this.more); this.more++
+    this.lamps[k]!.set(p.x, p.y, p.z, r); this.only[k]!.set(PAPER, cold ? 2 * PAPER : PAPER + 1); this.shared.uLampN!.value = Math.max(n, k + 1)
   }
+  /** how many of those there are in this picture already */
+  private more = 0
 
   render(scene: Scene, camera: PerspectiveCamera, town: Object3D, s: number, time: number) {
-    const dt = Math.min(0.1, Math.max(0, time - this.was)); this.was = time; for (const f of this.before) f(dt, camera)
+    const dt = Math.min(0.1, Math.max(0, time - this.was)); this.was = time; this.more = 0; for (const f of this.before) f(dt, camera)
     this.gl.info.reset()
     this.shared.uTime!.value = sea.time = time; if (this.painted) this.swim(camera)
     const boil = Math.floor(time * 2) % 5
