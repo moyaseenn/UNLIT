@@ -37,6 +37,8 @@ export interface Host {
   answer?(): Rect | null
   /** where everybody is on the screen right now: faces, the lantern, and the rest of them */
   people?(): { owner: { face: Rect }; you: Rect; lamp: Rect; bodies: Rect[] }
+  /** the names painted on this house, as boxes on the page */
+  names?(): Rect[]
   lamp(): { x: number; y: number }
   /** the sign with the code comes down on its chains, or is hauled up. Resolves when it hangs still */
   sign?(down: boolean): Promise<void>
@@ -245,7 +247,7 @@ export class Scene {
     const last = e.box(doc)
     // A program that goes on below the edge leaves the very bottom of the screen, beside the keys.
     if (!last || last.y1 > text.y1 - u) return { x: text.x0 + u * 6, y: text.y1 - u }
-    return { x: last?.x0 ?? text.x0 + u * 6, y: (last?.y1 ?? text.y0 + u * 8) + u * 1.6 + this.stage.machineRoom }
+    return { x: last?.x0 ?? text.x0 + u * 6, y: (last?.y1 ?? text.y0 + u * 8) + u * 1.6 }
   }
 
   /** What words never lie on (the sign, its letters, the paper, faces, the lantern, the keys), and what they'd better not. */
@@ -258,7 +260,7 @@ export class Scene {
     const answer = this.hangs ? null : host.answer?.()
     if (answer) keep.push(answer)
     if (who) keep.push(who.owner.face, who.you, who.lamp)
-    return { keep, spare: (who?.bodies ?? []).map(box => ({ box, price: 160 })) }
+    return { keep, spare: [...(who?.bodies ?? []).map(box => ({ box, price: 160 })), ...(host.names?.() ?? []).map(box => ({ box, price: 260 }))] }
   }
 
   /** Glim talks: under the sign, or where there's room. `leave`: so many pixels stay free under its words, or to the right of them. */
