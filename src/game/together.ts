@@ -1,11 +1,17 @@
 /** Two players in one town. Who is here, where they stand, and every light one of them wins, told to the other at once. */
 import { road } from '../content/path'
+import type { IslandId } from '../content/town'
 import { nameOf } from '../content/town/all'
 import type { Check } from '../net/check'
 import { num, shape, text, whole } from '../net/check'
 import { openRoom, type Link, type LinkState, type Peer, type Trouble } from '../net/room'
-import { readSign } from '../play/player'
-import { CITY } from '../play/streets'
+import { Friends, openDrawer } from '../play/friends'
+import { Keepsake, type Host } from '../play/keepsake'
+import { apart, MADE } from '../play/made'
+import { today } from '../play/moved'
+import { merge, readSign } from '../play/player'
+import { rename } from '../play/progress'
+import { CITY, streetId } from '../play/streets'
 import { ISLANDS } from '../world/islands'
 import type { Shape } from '../world/shape'
 import type { Ledge } from '../move/body'
@@ -13,6 +19,8 @@ import { sheet } from '../stage/paper'
 import { both, sig, type Coat } from './both'
 import { Friend, whoIn, type Room, type Spot } from './friend'
 import type { Game } from './game'
+import { Kept } from './kept'
+import { question } from './question'
 
 /** The words of this window. A reload comes back into the same room by itself, a new window starts with new words. */
 const ROOM = 'unlit/room', COAT = 'unlit/coat', NAME = 'unlit/called'
@@ -23,8 +31,11 @@ const write = (box: () => Storage, key: string, v: string): void => { try { box(
 const tab = (): Storage => sessionStorage, disk = (): Storage => localStorage
 
 const HOUSES = new Set(road.flatMap(r => r.lessons)), GATES = CITY.flatMap(i => i.districts.map((_, n) => `${i.id}-${n + 1}`))
+// The two may have different files, with other houses and other streets. So a house is looked up under today's name, and a gate goes over the line by the number that saves know its street by (play/moved.ts).
+const overTheLine = (gate: string): string => { const [isle, n] = gate.split('-') as [IslandId, string], [, known] = streetId(isle, Number(n) - 1).split('/'); return `${isle}-${Number(known) + 1}` }
+const GATE = new Map(GATES.map(gate => [overTheLine(gate), gate]))
 interface Won { b: string; c: number; a: Shape | null }
-const won: Check<Won> = raw => { const o = shape<Omit<Won, 'a'>>({ b: text(40), c: whole(0, 3) })(raw); return o && HOUSES.has(o.b) ? { ...o, a: readSign((raw as { a?: unknown }).a) ?? null } : undefined }
+const won: Check<Won> = raw => { const o = shape<Omit<Won, 'a'>>({ b: text(40), c: whole(0, 3) })(raw), b = o && today(o.b); return o && b && HOUSES.has(b) ? { ...o, b, a: readSign((raw as { a?: unknown }).a) ?? null } : undefined }
 /** w: 0 in the street, 1 writing, 2 in the opening, when the town is still alight, 3 at the title */
 interface At { t: number; i: number; v: Spot; w: number }
 const spot: Check<Spot> = raw => { if (!Array.isArray(raw) || raw.length !== 4) return undefined; const v = raw.map(num(-1e4, 1e4)); return v.includes(undefined) ? undefined : v as Spot }
@@ -72,6 +83,12 @@ export class Together {
   /** have we stood next to each other since they came? Then nobody has to be told that they are here */
   private near = false
   private clock = performance.now()
+  /** Each of us keeps a copy of the other one's town, and gives it back when it's gone over there (play/keepsake.ts). One for every room. */
+  private copies = new Map<Link, Keepsake>()
+  private friends = new Friends(openDrawer())
+  /** a question of ours is on the screen, and the keys belong to it */
+  asking = false
+  private shared = 0
 
   constructor(private g: Game) {
     this.news.className = 'news'; this.news.innerHTML = '<svg></svg><b></b>'; this.slip.className = 'words-slip'; this.slip.innerHTML = '<b></b><span></span>'; g.hints.el.append(this.flag.el, this.tag.el, this.news, this.slip)
@@ -87,34 +104,37 @@ export class Together {
 
   /** Listen behind these words too. typed: they are the other one's words, and not ours. */
   join(words: string, name: string, typed = false): void {
-    write(disk, NAME, name)
+    this.sign(name)
     if (typed || !read(tab, COAT)) write(tab, COAT, typed ? 'blue' : 'red')
     if (!this.chosen) write(tab, ROOM, words)
     const was = this.rooms.get(words)
     if (was) { this.link = was; return }
-    const link = openRoom(words, { name, look: { coat: read(tab, COAT) || 'red' } })
+    const link = openRoom(words, { name, look: { coat: read(tab, COAT) || 'red', made: String(MADE) }, player: this.g.book instanceof Kept ? this.g.book.keeper.player().id : '' })
     this.rooms.set(words, link); if (!this.chosen) this.link = link
+    this.copies.set(link, new Keepsake(this.host, this.friends, link))
     link.onPeer(all => { if (this.chosen && this.link !== link) return; if (this.chosen) this.met(this.best(all)); else if (all.length) this.choosing ??= setTimeout(() => this.choose(), SETTLE) })
     link.on('~at', (m, from) => { if (this.link !== link) return; this.theirs = this.moved(m); this.friend?.hear(m.t - link.offset(from), m.v) }, at)
     link.on('won', m => this.share(m), won)
-    link.on('gate', id => this.opened(id), text(40))
+    link.on('gate', id => this.opened(GATE.get(id) ?? ''), text(40))
   }
   /** Somebody is there. When it's more than one room, both of us take the one that comes first in the alphabet. */
   private choose(): void {
     this.choosing = undefined
     const link = [...this.rooms.values()].filter(l => l.peers().length).sort((a, b) => (a.code < b.code ? -1 : 1))[0]; if (!link) return
     this.chosen = true; this.link = link; write(tab, ROOM, link.code)
-    for (const [words, l] of this.rooms) if (l !== link) { l.leave(); this.rooms.delete(words) }
+    for (const [words, l] of this.rooms) if (l !== link) { l.leave(); this.rooms.delete(words); this.copies.delete(l) }
     this.met(this.best(link.peers()))
   }
   /** Whoever comes back with a new window is somebody new to the room, and the old window lingers for a minute. The one who's really there counts. */
   private best(all: Peer[]): Peer | null { return all.find(p => !p.away && p.id === this.peer?.id) ?? all.find(p => !p.away) ?? all.find(p => p.id === this.peer?.id) ?? all[0] ?? null }
+  /** What somebody is called stands in their save as well, so that a copy of it knows whose it is. */
+  private sign(name: string): void { write(disk, NAME, name); const { book } = this.g; if (name !== 'friend' && book instanceof Kept) book.keeper.change((p, at) => rename(p, name, at)) }
   /** A new name, without leaving the room. */
-  call(name: string): void { write(disk, NAME, name); for (const l of this.rooms.values()) l.hello({ name }) }
+  call(name: string): void { this.sign(name); for (const l of this.rooms.values()) l.hello({ name }) }
   leave(): void {
     clearTimeout(this.choosing); this.choosing = undefined
     for (const l of this.rooms.values()) l.leave()
-    this.rooms.clear(); this.link = null; this.chosen = false; write(tab, ROOM, ''); write(tab, COAT, ''); this.met(null)
+    this.rooms.clear(); this.copies.clear(); this.link = null; this.chosen = false; write(tab, ROOM, ''); write(tab, COAT, ''); this.met(null)
   }
 
   // ---------------------------------------------------------------- the other one
@@ -124,13 +144,28 @@ export class Together {
     if (!p) { if (was) this.say(`${called(was)} went home. The words stay open, so they can come back.`, 'who', () => !this.peer); this.theirs = null; this.friend?.show(false); return }
     // somebody new, or the same one after a reload: they know nothing of what is alight here
     if (was?.id !== p.id || was.since !== p.since) {
-      this.told.clear(); this.gates.clear(); this.last = ''
+      this.told.clear(); this.gates.clear(); this.last = ''; void this.copy?.meet(p.id)
       for (const id of HOUSES) this.tell(id)
       this.tellGates()
-      if (was?.id !== p.id) { this.near = false; this.say(`${called(p)} is here.`, 'who', () => !!this.peer && !this.near) }
+      if (was?.id !== p.id) { this.near = false; this.say(`${called(p)} is here.`, 'who', () => !!this.peer && !this.near); const file = apart(called(p), Number(p.look.made)); if (file) this.say(file, 'file', () => !!this.peer) }
     } else if (p.away && !was.away) this.say(`I can’t hear ${called(p)} right now. Keep playing, I keep calling.`, 'who', () => (this.missed = !!this.peer?.away))
     // only somebody who has read that they were gone wants to know that they are back
     else if (!p.away && was.away && this.missed) { this.missed = false; this.say(this.theirs && this.theirs.i !== this.on ? `${called(p)} is back, over on ${island(this.theirs.i)}.` : `${called(p)} is back.`, 'who') }
+  }
+  private get copy(): Keepsake | null { return (this.link && this.copies.get(this.link)) ?? null }
+  /** Somebody with an empty town waits at the door until the other laptop has said whether it keeps one of theirs. Otherwise the story would begin from the start. */
+  get coming(): boolean { return !this.g.book.seen('opening') && !!this.copy && !this.copy.settled }
+  /** What the copies need from the game. */
+  private host: Host = {
+    me: () => (this.g.book instanceof Kept ? this.g.book.keeper.player() : null),
+    add: rows => { if (this.g.book instanceof Kept) this.g.book.keeper.changeSave(save => merge(save, rows)); this.g.catchUp() },
+    bring: async (town, id) => { if (this.g.book instanceof Kept) await this.g.book.keeper.bringIn(town, id); this.g.catchUp() },
+    isItYou: async ({ name, lit }) => {
+      this.asking = true
+      const houses = lit === 1 ? 'one house' : `${lit} houses`, town = name ? `${name}’s town, with ${houses} lit. Is that you?` : `a town with ${houses} lit. Is it yours?`
+      return question(this.g, { says: `${this.friendName || 'Your friend'} keeps a copy of ${town}`, yes: 'Yes, bring it back', no: name ? 'No, that’s not me' : 'No, it’s not mine' }).finally(() => (this.asking = false))
+    },
+    back: ({ lit }) => this.say(`${this.friendName || 'Your friend'} kept a copy of your town. ${lit === 1 ? 'Your house is' : `Your ${lit} houses are`} lit again.`, 'back', () => true),
   }
   /** the island we are on */
   private get on(): number { return ISLANDS.indexOf(this.g.world.island.id as (typeof ISLANDS)[number]) }
@@ -174,7 +209,7 @@ export class Together {
     }
   }
   private tellGates(): void {
-    for (const id of GATES) if (!this.gates.has(id) && this.g.book.beaten(id)) { this.gates.add(id); this.link?.send('gate', id) }
+    for (const id of GATES) if (!this.gates.has(id) && this.g.book.beaten(id)) { this.gates.add(id); this.link?.send('gate', overTheLine(id)) }
   }
 
   // ---------------------------------------------------------------- every frame
@@ -186,7 +221,8 @@ export class Together {
     if (!link || !peer) return
     const w = g.world, b = w.body, i = this.on, opening = !g.titling && !g.book.seen('opening')
     // where we are, ten times a second while it changes and once a second while it doesn't
-    this.sent += real; this.look += real
+    this.sent += real; this.look += real; this.shared += real
+    if (this.shared > 3) { this.shared = 0; void this.copy?.share() }
     const v: Spot = [Math.round(b.x * 100) / 100, Math.round(b.drawn().y * 100) / 100, b.face, b.line ? 3 : b.rope ? 2 : b.on ? 0 : 1], doing = g.titling ? 3 : opening ? 2 : g.busy ? 1 : 0, how = `${i} ${v} ${doing}`
     if (this.sent > 0.09 && (how !== this.last || this.sent > 1)) { link.send('~at', { t: Math.round(link.clock()), i, v, w: doing }); this.sent = 0; this.last = how }
     if (this.look > 0.4) { this.look = 0; for (const l of w.island.lots) if (l.kind === 'house') this.tell(l.id); this.tellGates() }
@@ -264,6 +300,6 @@ export class Together {
     const { line, holds } = this.lines.shift()!, text = this.news.lastElementChild as HTMLElement; text.textContent = line
     // it comes down from above the picture on two cords, like the washing
     const wide = text.offsetWidth, high = text.offsetHeight, thick = Math.max(2, high * 0.07), cord = (x: number): string => `<path d="M${x.toFixed(1)} ${-innerHeight * 0.2}V${(high * 0.2).toFixed(1)}" stroke="#120a2a" stroke-width="${thick.toFixed(1)}" fill="none"/>`
-    this.news.firstElementChild!.innerHTML = cord(wide * 0.09) + cord(wide * 0.91) + sheet(wide, high, 31 + line.length, 'b', thick); this.news.classList.add('on'); this.reading = { left: 4.4, holds }
+    this.news.firstElementChild!.innerHTML = cord(wide * 0.09) + cord(wide * 0.91) + sheet(wide, high, 31 + line.length, 'b', thick); this.news.classList.add('on'); this.reading = { left: Math.max(4.4, 1.6 + line.length / 15), holds }
   }
 }

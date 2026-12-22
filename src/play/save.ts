@@ -11,7 +11,9 @@
  *   loses nothing. A light won is on its way to the disk in the same moment, and
  *   everything else within about a second, for when the whole laptop dies.
  * - The game waits for storage once, at the start, and never longer than
- *   `patience`. A store that answers later is joined in then.
+ *   `patience`. Only when it looks as if nobody had ever played here it waits
+ *   longer, because nobody may be greeted as new by mistake. A store that
+ *   answers later is joined in then.
  * - Without any storage the game plays on, and says so once.
  */
 import { isWorthACopy, toDrop, type CopyInfo } from './copies'
@@ -30,14 +32,16 @@ import {
 export type { Arrival, CopyInfo, SaveFile }
 
 /** What the player should hear about, each at most once a session. */
-export type Trouble = 'nowhere' | 'full' | 'newer' | 'repaired' | 'damaged'
+export type Trouble = 'nowhere' | 'full' | 'newer' | 'repaired' | 'damaged' | 'lost'
 
+/** The game says these on a paper (game.ts). They're for somebody who has never thought about where a game keeps things. */
 export const WORDS: Record<Trouble, string> = {
-  nowhere: 'This browser keeps nothing. You can play, but your lights go out when you close it. Save a file before you leave.',
-  full: 'This laptop is full, so your newest lights are not kept yet. Make some room, or save a file.',
-  newer: 'This save comes from a newer UNLIT. Open that one to play on. Nothing you do here is kept.',
-  repaired: 'Part of your save was damaged. It is back, from an older copy.',
-  damaged: 'A corner of your save was damaged and could not be read. Everything else is here.',
+  nowhere: 'This window forgets your lights when you close it. Open UNLIT in a normal window, not a private one, and they stay.',
+  full: 'This laptop is full, so your newest lights can’t be kept yet. Throw something big away, I keep trying.',
+  newer: 'These lights come from a newer UNLIT. Open that file to play on, this one can’t keep what you do.',
+  repaired: 'A piece of your town was damaged, so I put the last good copy back. If your newest light is dark, light it again.',
+  damaged: 'A corner of your town was damaged and I couldn’t read it. Everything else is here.',
+  lost: 'I can’t get at your lights right now. Close this window and open UNLIT once more, they should still be here.',
 }
 
 /** Where the save stands, for the page about saving. */
@@ -63,6 +67,8 @@ export interface KeeperOptions {
 const PAUSE = 350
 const LONGEST = 1200
 const TRY_AGAIN = 15_000
+/** So many times longer the start waits for the main store when the mirror is empty. */
+const WHEN_IT_LOOKS_NEW = 6
 /** A tab that was away this long looks at the main store again when it comes back. */
 const AWAY = 30_000
 
@@ -112,7 +118,7 @@ type Row = readonly [RowKey, string]
 const isRow = (x: unknown): x is Row => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'string'
 const plain = (left: readonly TabRow[]): Row[] => left.map(row => [row.key, row.text])
 
-const NOTHING: Kept = { rows: new Map(), words: [] }
+const NOTHING: Kept = { rows: new Map(), words: [], spare: false }
 
 export class Keeper {
   private readonly now: () => number
@@ -360,7 +366,8 @@ export class Keeper {
     const reading = this.main.read()
     const left = new Promise<void>(leave => this.stop.signal.addEventListener('abort', () => leave()))
     const slot = within(500, takeSlot(left))
-    const found = await within(this.patience, reading).catch(() => null)
+    const looksNew = !this.mirror?.read().length
+    const found = await within(this.patience * (looksNew ? WHEN_IT_LOOKS_NEW : 1), reading).catch(() => null)
     const inTime = found === LATE ? null : found
     const answer = await slot
     // Without a slot, or before knowing what this tab counted earlier, it must count under a name nobody has used.
@@ -372,6 +379,8 @@ export class Keeper {
     this.told = this.current
     if (found === null) this.mainWorks = false
     if (found === null && !this.mirror) this.say('nowhere')
+    // Nothing is here, and the place where it should be didn't open. That's not somebody new.
+    else if ((!inTime || inTime.spare) && Object.keys(this.current.players).length === 0) this.say('lost')
     if (found === LATE) reading.then(late => this.joinLate(late), () => (this.mainWorks = false))
     this.listen()
     if (this.current !== this.onMain.has) this.soon()
