@@ -12,11 +12,12 @@ import type { Ledge } from '../move/body'
 import { sea, type Floating } from '../physics/sea'
 import { ZONES } from '../render/shaders'
 import { nameMesh } from './letters'
-import { haloMesh, smokeMesh } from './extras'
+import { haloMesh } from './extras'
 import { Kit, Notes } from './kit'
 import { PAT } from './palette'
 import { Pen, Sink, wedges, type V2, type V3 } from './pen'
 import type { Folk } from './people'
+import { smokeMesh } from './smoke'
 import { yawAt } from './strip'
 import type { World } from './world'
 
@@ -56,7 +57,7 @@ export class Ferry {
       const m = new Mesh(g, mat); m.renderOrder = order; m.frustumCulled = false; this.group.add(m)
     }
     const names = nameMesh(notes.words, w.ink.glyphs, w.sheet); if (names) this.group.add(names)
-    if (notes.smoke.length) this.group.add(smokeMesh(notes.smoke, w.sheet))
+    if (notes.smoke.length) this.group.add(smokeMesh(notes.smoke, w.ink))
     if (notes.halos.length) { this.halo = haloMesh(notes.halos, w.ink.halo); this.halo.renderOrder = 5; w.scene.add(this.halo); this.halos = notes.halos.map(h => ({ from: [...h.p] as V3, to: h.p })) }
     // its lamps shine along with those of the first house
     this.lamps = notes.lamps.map(q => ({ from: [...q.p] as V3, to: q.p }))
@@ -126,7 +127,7 @@ function draw(k: Kit, high: number): void {
   p.ink('teal'); p.box(0.75, 4.05, -1.1, 2.75, 4.2, 0.6)
   // the funnel, and what comes out of it
   p.group(() => { p.move(3.45, 2.56, -0.35); p.ink('redDark'); p.lathe([[0.4, 0], [0.36, 1.3]], 14); p.ink('bone'); p.lathe([[0.37, 1.3], [0.36, 1.75]], 14); p.ink('ink', PAT.flat); p.lathe([[0.4, 1.75], [0.4, 2.1], [0.3, 2.1]], 14) })
-  k.n.smoke.push({ p: [3.45, 4.75, -0.35], zone: LIT, size: 0.8 })
+  k.n.smoke.push({ p: [3.45, 4.5, -0.35], zone: LIT, size: 0.8 })
   // a ring to throw to anybody who falls in
   p.group(() => { p.move(2.35, 1.42, 0.62); for (let i = 0; i < 4; i++) { p.ink(i % 2 ? 'bone' : 'coral'); const a = (i / 4) * Math.PI * 2; p.tube(Array.from({ length: 7 }, (_, j): V3 => { const b = a + (j / 6) * (Math.PI / 2); return [Math.cos(b) * 0.3, Math.sin(b) * 0.3, 0] }), 0.085, 7) } })
   // the mast, and lamps on a rope from it to the wheelhouse

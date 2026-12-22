@@ -27,7 +27,7 @@ import { front, sign } from './front'
 import { Guide } from './guide'
 import { Feel } from './feel'
 import { Hear } from './hear'
-import { Hints, OVER } from './hint'
+import { Hints } from './hint'
 import { Input } from './input'
 import { Kept } from './kept'
 import { Together } from './together'
@@ -245,7 +245,7 @@ export class Game {
     if (this.later.size && this.frames % 12 === 0) { const all = [...this.later]; this.later.clear(); for (const i of all) if (w.places[i]) this.hang(i); w.settle() }
     for (const job of [...this.jobs]) job(dt)
     if (!this.scene && !this.busy) this.doors()
-    this.hints.update()
+    this.hints.update(dt)
   }
   /** Do something every frame until the answer is called. */
   each(job: (dt: number) => void): () => void { this.jobs.add(job); return () => this.jobs.delete(job) }
@@ -282,8 +282,8 @@ export class Game {
     for (const s of this.spots.values()) if (!here && s.near()) this.hints.show(`spot ${s.id}`, () => s.at(), ['Enter'], s.label); else this.hints.hide(`spot ${s.id}`)
     this.closed()
     if (!here) { this.hints.hide('door'); return }
-    const { id } = w.island.lots[here.i]!, me = w.kid.group.position // like every key, right over her head
-    this.hints.show('door', () => [me.x, me.y + OVER, me.z], ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'))
+    const { id } = w.island.lots[here.i]!, me = w.kid.group.position
+    this.hints.show('door', () => [me.x, me.y, me.z], ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'))
   }
   /** A door without a program behind it says so. */
   private closed(): void {
