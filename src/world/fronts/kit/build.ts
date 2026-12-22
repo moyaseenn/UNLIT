@@ -98,12 +98,12 @@ export function crown(h: House, k: Outline, w: Wall, x0: number, x1: number, y: 
   return U
 }
 /** A roof whose long side looks at the street: big shingles, the ridge a little low in the middle. */
-export function longRoof(h: House, x0: number, x1: number, y: number, top: number, z: number, o: { cols?: number; rows?: number; back?: number; hip?: number; skip?: (u: number, v: number) => boolean } = {}): (u: number, v: number) => V3 {
+export function longRoof(h: House, x0: number, x1: number, y: number, top: number, z: number, o: { cols?: number; rows?: number; back?: number; hip?: number; skip?: (u: number, v: number) => boolean; /** x of a turret: where it comes through the eaves nobody can stand on them */ gap?: number } = {}): (u: number, v: number) => V3 {
   const r = h.r, sag = r.f(0.16, 0.32), hip = o.hip ?? 0.9, back = o.back ?? -2.6, P = (u: number, v: number): V3 => { const q = 1 - (1 - v) ** 1.0, x = mix(x0 - 0.42 + hip * v, x1 + 0.42 - hip * v, u); return [x, mix(y, top, q) - sag * Math.sin(u * Math.PI) * v + 0.14 * (1 - v) ** 4, mix(z + 0.42, back, v) - 0.12 * Math.sin(v * Math.PI)] }
   h.under(P, 'dark', 8, 3, 0.05); h.shingles(P, o.cols ?? 12, o.rows ?? 6, { skip: o.skip, t: 0.12 })
   const m = 7; for (let i = 0; i < m; i++) { const a = P(i / m, 1), b = P((i + 1) / m, 1), j = r.f(0.0, 0.05); h.put([`${r.pick(h.pal.roof)} board`, { wear: 0.8, lines: 0.5, ink: 1.6 }], wood([[a[0] - 0.08, a[1] + 0.06 + j, a[2]], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.08 + j, a[2]], [b[0] + 0.04, b[1] + 0.03, b[2]]], 0.46, 0.2, [0, 0.75, 0.66], { seed: `${h.id}r${i}`, m: 1, edge: 0.07 }), { crease: 38, name: 'roof' }) }
   // the eaves are wide enough for two feet
-  for (let i = 0; i < 12; i++) { const a = h.lean(P(i / 12, 0)), b = h.lean(P((i + 1) / 12, 0)); h.holds.push([a[0], b[0], (a[1] + b[1]) / 2 + 0.13]) }
+  for (let i = 0; i < 12; i++) { const a = h.lean(P(i / 12, 0)), b = h.lean(P((i + 1) / 12, 0)); if (o.gap !== undefined && Math.abs((a[0] + b[0]) / 2 - h.lean([o.gap, y, z])[0]) < 0.55) continue; h.holds.push([a[0], b[0], (a[1] + b[1]) / 2 + 0.13]) }
   // its ends
   for (const s of [-1, 1]) { const e = s < 0 ? 0 : 1, a = P(e, 0), b = P(e, 1); h.put([`${h.pal.wood} planks`, { wear: 0.4, ink: 1.8 }], wood([[a[0] + s * 0.05, a[1] - 0.05, a[2] + 0.05], [(a[0] + b[0]) / 2 + s * 0.05, (a[1] + b[1]) / 2 - 0.02, (a[2] + b[2]) / 2], [b[0] + s * 0.05, b[1] + 0.05, b[2]]], 0.3, 0.2, norm([s, 0.4, 0.4]), { seed: `${h.id}e${s}`, m: 1, edge: 0.05 }), { crease: 38, name: 'barge' }) }
   return P
@@ -132,6 +132,7 @@ export function turret(h: House, x: number, z: number, R: number, y0: number, y1
   h.put([`${h.pal.wood} planks`, { ink: 1.7 }], lathe([[R - 0.02, y1 - 0.16], [R + 0.16, y1 - 0.12], [R + 0.2, y1 + 0.04], [R - 0.02, y1 + 0.06]], 16, 0, x, z), { crease: 40, name: 'corbel' })
   const kind = o.kind ?? 'witch', H = o.hat ?? R * (kind === 'witch' ? 2.6 : kind === 'onion' ? 2.3 : 1.5), b = kind === 'witch' ? (o.bend ?? 0.35) : 0; h.hat(x, z, kind === 'onion' ? [[R + 0.3, y1], [R * 1.16, y1 + H * 0.16], [R * 1.1, y1 + H * 0.36], [R * 0.76, y1 + H * 0.56], [R * 0.3, y1 + H * 0.74], [0.04, y1 + H * 1.05]] : kind === 'cap' ? [[R + 0.45, y1], [R * 0.95, y1 + H * 0.34], [R * 0.6, y1 + H * 0.68], [0.05, y1 + H * 1.05]] : [[R + 0.42, y1], [R * 0.98, y1 + H * 0.2], [R * 0.68, y1 + H * 0.42], [R * 0.42, y1 + H * 0.66], [R * 0.18, y1 + H * 0.88], [0.03, y1 + H * 1.05]], { bend: [b, -0.05], teeth: 0.05, flare: kind === 'onion' ? 0.02 : 0.08 })
   const brim = h.lean([x, y1, z]); h.holds.push([brim[0] - R - 0.3, brim[0] + R + 0.3, y1 + 0.03])
+  if (kind === 'onion') h.holds.push([brim[0] - R * 1.1, brim[0] + R * 1.1, y1 + H * 0.16 + 0.03])
   h.put(['brass metal', { wear: 0.3, ink: 1.4 }], lathe([[0.02, y1 + H * 1.0], [0.05, y1 + H * 1.05], [0.11, y1 + H * 1.05 + 0.1], [0.04, y1 + H * 1.05 + 0.2], [0.01, y1 + H * 1.05 + 0.42]], 8, 0, x + b, z), { crease: 70, name: 'tip' })
 }
 
@@ -212,7 +213,7 @@ export function* build(id: string, name: string, d: Design): Generator<void, Hou
   // ---- the roof
   if (!line) { h.shade(-5.1, 5.1, y2 - 0.12, z2 + 0.12, 0.5, 0.7); h.timber([-5.2, y2 + 0.02], [5.2, y2 + 0.02 + r.s(0.05)], { z: z2 + 0.1, w: 0.38, d: 0.28, n: 4 }) }
   const eye = (y: number, w: number, hh: number, z = z3) => h.window(0, y, w, hh, { z, kind: r() < 0.45 ? 'round' : 'arch', inside: athome(), fat: 0.23, bars: 'cross', lamp: 3.2 })
-  if (d.outline === 'long') { const P = longRoof(h, -5.12, 5.12, y2 + 0.2, 13.75, z2, { rows: 6, cols: 12, back: -3.0, skip: (u, v) => Math.abs(u - 0.5) < 0.12 + 0.03 * (1 - v) && v < 0.75 }); void P; for (const x of [-3.75 + r.s(0.15), 3.75 + r.s(0.15)]) dormer(h, x, 11.05, -0.15, r.f(1.15, 1.4), r.f(1.0, 1.25), { inside: athome(), round: r() < 0.5 }); wall(h, T, -1.7, 1.7, y2, 11.9, z3); crown(h, 'gable', T, -1.72, 1.72, 11.9, 14.1, z3, { deep: 3 }); eye(11.35, 1.15, 1.5) }
+  if (d.outline === 'long') { const P = longRoof(h, -5.12, 5.12, y2 + 0.2, 13.75, z2, { rows: 6, cols: 12, back: -3.0, gap: d.turret ? (d.turret === 'left' ? -4.3 : 4.3) : undefined, skip: (u, v) => Math.abs(u - 0.5) < 0.12 + 0.03 * (1 - v) && v < 0.75 }); void P; for (const x of [-3.75 + r.s(0.15), 3.75 + r.s(0.15)]) dormer(h, x, 11.05, -0.15, r.f(1.15, 1.4), r.f(1.0, 1.25), { inside: athome(), round: r() < 0.5 }); wall(h, T, -1.7, 1.7, y2, 11.9, z3); crown(h, 'gable', T, -1.72, 1.72, 11.9, 14.1, z3, { deep: 3 }); eye(11.35, 1.15, 1.5) }
   else if (d.outline === 'twins') { crown(h, 'gable', T, -5.12, -0.06, y2, 13.1 + r.f(0, 0.4), z3); crown(h, 'gable', T, 0.06, 5.12, y2, 13.1 + r.f(0, 0.4), z3); for (const x of [-2.6, 2.6]) h.window(x, y2 + 0.75, 1.0, 1.15, { z: z3, kind: 'round', inside: athome(), fat: 0.2, lamp: 2.4 }); for (let i = 0; i < 6; i++) h.put([`${['#8f8465', '#857a5c', '#988c6c'][i % 3]} blocks`, { ink: 1.7, wear: 0.6 }], beam([r.s(0.03), 10.3 + i * 0.64, -0.75], [r.s(0.03), 10.93 + i * 0.64, -0.75], 1.5 * r.f(0.97, 1.05) - i * 0.03, 1.2, Z, { bevel: 0.05 }), { crease: 38, name: 'stack' }) }
   else if (d.outline === 'steps') { steps(h, T, -5.12, 5.12, y2, 13.95, z3); eye(11.4, 1.5, 1.8) }
   else { const U = crown(h, d.outline, T, -5.12, 5.12, y2, 14.15, z3, { wall: !line }); void U; eye(d.outline === 'witch' ? 11.35 : 11.5, 1.3, 1.6) }
