@@ -54,7 +54,7 @@ async function person(name, { flags = [], home = mkdtempSync(join(tmpdir(), 'unl
     through: async (f, ms = 40_000, a) => {
       for (const end = Date.now() + ms * SLOW; Date.now() < end; await wait(250)) {
         if (await page.evaluate(f, a)) return true
-        if (await page.evaluate(() => [...document.querySelectorAll('.keys button')].some(b => /Go on|Climb it/.test(b.textContent)))) { await wait(700); await page.keyboard.press('Enter') }
+        if (await page.evaluate(() => [...document.querySelectorAll('.keys button')].some(b => /Go on|Climb it|Light the big lamp/.test(b.textContent)))) { await wait(700); await page.keyboard.press('Enter') }
       }
       return false
     },

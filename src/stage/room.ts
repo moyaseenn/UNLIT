@@ -91,7 +91,7 @@ export function price(b: Rect, r: Room, limit = Infinity): { cost: number; hit: 
   cost += Math.abs(Math.log(w / h / 3.4)) * 7
   if (r.was) cost += (Math.hypot(b.x0 - r.was.x, b.y0 - r.was.y) / letter) * 0.6
   if (cost >= limit) return { cost, hit, bend: BENDS[0] }
-  for (const k of r.keep) { const near = over(b, grown(k, letter * 0.75)); if (near) { hit += over(b, k); cost += (near / size) * 900 } } // some air round everything
+  for (const k of r.keep) { const near = over(b, grown(k, letter * 0.75)); if (near) { hit += over(b, k); cost += (near / size) * 2200 } } // some air round everything
   if (hit) cost += 1e5 + (hit / size) * 1e5
   for (const s of r.spare ?? []) cost += (over(b, s.box) / size) * s.price
   if (cost >= limit) return { cost, hit, bend: BENDS[0] }

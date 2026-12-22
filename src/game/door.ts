@@ -59,7 +59,8 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     answer: () => board.front,
     people: () => {
       const o = owner.at, R = owner.shape.head, y = o.y + owner.tall - R, k = w.kid.group.position, [, up, out] = where.you
-      const lamp = w.out(l, mine + 0.97 * facing(), up + 1.25 + w.raise, out) // where it hangs when she has turned, not where it swings right now
+      // where her lantern hangs once she has turned, not where it swings right now: in front of her, or over the shoulder when somebody's face is there (feel.ts)
+      const back = !home && facing() === theirs && Math.abs(where.owner[0] - mine) < 2.3 && climb < 3, lamp = w.out(l, mine + (back ? -0.9 : 0.97) * facing(), up + (back ? 1.1 : 1.25) + w.raise, out)
       return {
         owner: { face: faceOf(w, owner) }, you: around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2), lamp: around(w, lamp, 0.2, 0.08, 0.68),
         bodies: [around(w, [o.x, y, o.z], 0.36, 0, y - o.y), around(w, [k.x, k.y + 1.1, k.z], 0.36, 0, 1.1)],
@@ -73,10 +74,11 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     sign: down => { w.haul(!down); return g.wait(0.72) },
     home: () => {
       w.haul(true); w.go({ k: 'stage', lot: i, climb, view: 'house' }, 1.25); board.fly(); home = true; w.raise = 0.55
-      if (!back && climb < 3) void g.wait(0.5).then(shine) // it's the letters that light the house
+      if (!back) void g.wait(0.5).then(shine) // it's the letters that light the house
       return g.wait(1.3)
     },
     // written down in the moment it is right, so nobody loses a light by shutting the laptop while the owner is still talking
+    then: back ? 'Go on' : climb < 3 ? 'Climb it' : 'Light the big lamp',
     lit: () => {
       if (back) return g.book.helped(plan.id, step, last)
       // when the other one of us has written something else on this floor, both hang there afterwards
@@ -106,7 +108,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     if (before) board.keep(before); else board.want(null)
   } else if (how === 'lit') {
     const sign = g.book.answers(plan.id)[climb]; if (sign && sig(sign) !== sig(board.shown)) board.keep(sign)
-    if (climb < 3) shine(); else {
+    shine(); if (climb === 3) {
       const from = w.out(l, BEACON.x, BEACON.y, -0.4)
       const along = g.along(i)
       w.kindle(from, () => { w.beacon(i, along); sound.play('beacon') })

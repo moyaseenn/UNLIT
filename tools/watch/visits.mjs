@@ -65,7 +65,7 @@ async function play(browser, id) {
   const look = () => page.evaluate(h => window.look(h), id)
   const until = async (test, ms, what) => { const t = Date.now(); for (;;) { const s = await look().catch(() => ({ up: false })); if (test(s)) return s; if (Date.now() - t > ms) throw new Error(what); await wait(90) } }
   /** What is said stays until Enter, and an Enter in the first half second counts for nothing. */
-  const on = async s => { if (s.prompts.some(p => /Climb it|Go on/.test(p))) { await wait(500); await page.keyboard.press('Enter') } else await page.keyboard.press('Shift') }
+  const on = async s => { if (s.prompts.some(p => /Climb it|Light the big lamp|Go on/.test(p))) { await wait(500); await page.keyboard.press('Enter') } else await page.keyboard.press('Shift') }
   let at = ''
   try {
     await page.goto(`${BASE}/?at=${id}&save&film`, { timeout: 90000 })

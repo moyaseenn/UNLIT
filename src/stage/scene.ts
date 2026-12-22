@@ -63,6 +63,8 @@ export interface Host {
   serve?(i: number, lines: string[], ok: boolean): Promise<void>
   /** The program is right on every night, this very moment. Whatever the player does now, the light is theirs. */
   lit?(): void
+  /** what the key does once it's right: climb the answer, or light the lamp on the roof */
+  then?: string
   /** a run finished. Tries are counted from 1 */
   ran?(spec: Spec, ok: boolean, tries: number, said: Explanation | null, report: RunReport): void
 }

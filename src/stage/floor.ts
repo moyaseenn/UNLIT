@@ -406,7 +406,7 @@ export class Floor extends Desk {
     }
     stage.listening = true
     this.s.owner(spec.done)
-    await this.s.stay('Climb it')
+    await this.s.stay(host.then ?? 'Climb it')
   }
 
   /** Every window shut again but the first two, or everybody back in the queue. */

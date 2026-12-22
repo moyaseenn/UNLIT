@@ -178,8 +178,8 @@ export class Say {
     if (s.turn !== this.turn || Math.abs(w - s.block.w) > 1 || Math.abs(h - s.block.h) > 1 || sideOf(p, this.from, this.em) !== s.side || Math.hypot(to.x - s.x, to.y - s.y) > this.em * 9) return true
     // whoever talks has walked round to another side of it
     const past = s.side === 'down' ? s.y + h - m.y : s.side === 'up' ? m.y - s.y : s.side === 'left' ? m.x - s.x : s.x + w - m.x
-    if (past < -this.em * 0.2) return false
-    this.again(s); return true
+    if (past < -this.em * 0.2 || this.calm > 0) return false
+    this.calm = 0.5; this.again(s); return sideOf(this.place!, this.from, this.em) !== s.side
   }
   /** Where it wants to lie now: its place, moved along with whoever talks, but never out of the picture. */
   private goal(s: Sheet): Spot {
@@ -203,7 +203,7 @@ export class Say {
       // and it glides to its new place like something light on a string: fast at first, and it doesn't swing past
       const to = this.goal(s), W = 13; s.vx += (W * W * (to.x - s.x) - 2 * W * s.vx) * dt; s.vy += (W * W * (to.y - s.y) - 2 * W * s.vy) * dt; s.x += s.vx * dt; s.y += s.vy * dt
       s.bend += (this.place!.bend - s.bend) * Math.min(1, dt * 8)
-      this.looked += dt; if (this.looked > LOOKS) this.look(s, m)
+      this.calm -= dt; this.looked += dt; if (this.looked > (this.stuck ? 1 : LOOKS)) this.look(s, m)
     }
     const x = Math.abs(s.vx) < 3 ? Math.round(s.x) : s.x, y = Math.abs(s.vy) < 3 ? Math.round(s.y) : s.y, t = tongue({ x0: x, y0: y, x1: x + w, y1: y + h }, m, em, side, s.bend)
     const ease = (q: number, n: number): number => 1 - (1 - Math.max(0, Math.min(1, q))) ** n, grow = ease(s.t / 0.42, 2.6), open = ease((s.t - 0.3) / 0.7, 2)
@@ -218,11 +218,13 @@ export class Say {
   private look(s: Sheet, m: Mouth): void {
     this.looked = 0; const { w, h } = s.block, far = !this.o.along && Math.hypot(m.x - this.from.x, m.y - this.from.y) > this.em * 3.5
     const on = this.o.clear?.().keep.some(r => r.x0 < s.x + w && r.x1 > s.x && r.y0 < s.y + h && r.y1 > s.y) ?? false
-    this.bad = on && !this.stuck ? this.bad + 1 : 0
-    if (far || this.bad > 2) { this.again(s); this.stuck = !this.place!.free }
+    this.bad = on ? this.bad + 1 : 0
+    if (far || this.bad > 2 || (on && this.stuck)) { this.again(s); this.stuck = !this.place!.free }
   }
-  /** there is no place where it covers nothing, so it doesn't look for one again and again */
+  /** there was no place where it covers nothing, so it only looks for one every second */
   private stuck = false
+  /** seconds until it may be hung on the other side of whoever walks round it again */
+  private calm = 0
   /** where the paper lies in this picture and where its tip is, for whoever checks that */
   lies: (Rect & { tip: Spot; tongue: Tongue; open: boolean }) | null = null
 

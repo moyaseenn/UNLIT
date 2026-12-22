@@ -11,6 +11,7 @@
  * --calm   nobody hurries the talking, so it takes as long as a person who reads everything
  * --slip   first makes a mistake that the house knows by heart, on every floor, and asks Glim why until there's nothing left
  *          to ask. What Glim says is written into <out folder>/said.md
+ * --say    a picture of every sentence, once the paper it's on lies there: <house>-<light>-say-<number>-<who>.jpg
  * --with   something that looks over the player's shoulder in the page. What it leaves in window.heard goes to <house>-heard.json
  * The answers come out of the lessons themselves. A packed file has no lessons to read from outside, so
  * it takes the answers.json that a run on the server left in its folder.
@@ -221,6 +222,14 @@ async function playHouse(browser, id) {
   const press = (key, times = 1) => (async () => { for (let i = 0; i < times; i++) await page.keyboard.press(key) })()
   /** Writes into the gaps, from the first to the last. */
   const gaps = async texts => { for (const [k, text] of texts.entries()) { if (k) await press('Tab'); await page.keyboard.type(text, { delay: 8 }) } }
+  const said = new Set()
+  /** Waits until the paper lies there and can be read, and takes its picture the first time */
+  const sentence = async () => {
+    if (!has('say')) return
+    let q = null; for (const t = Date.now(); Date.now() - t < 3000; await wait(60)) { q = await page.evaluate(() => { const s = document.querySelector('.says')?.showing?.(); return s && { text: s.text, who: s.voice, open: s.open && s.up } }); if (!q || q.open) break }
+    if (!q?.text || said.has(`${climb} ${q.text}`)) return
+    said.add(`${climb} ${q.text}`); await wait(150); await picture(`say-${String(said.size).padStart(2, '0')}-${q.who}`)
+  }
   const seen = new Set()
   const cover = async when => { for (const c of (await look(true)).covered) { const key = `${climb} ${c.replace(/\d+ dots/, '')}`; if (seen.has(key)) continue; seen.add(key); await wrong(`code covered ${when}`, c) } }
 
@@ -264,29 +273,29 @@ async function playHouse(browser, id) {
         const can = label => s.prompts.some(p => p.includes(label))
 
         if (s.tickets.length) {
-          await wait(260); await cover('by the tickets')
+          await wait(260); await sentence(); await cover('by the tickets')
           const n = step.kind === 'leap' ? s.tickets.indexOf(step.right) : 0
           if (n < 0) await wrong('the small game', `none of the tickets says ${JSON.stringify(step.right)}: ${JSON.stringify(s.tickets)}`)
           await press(String(Math.max(0, n) + 1)); await wait(250)
         } else if (s.answer) {
-          await wait(200); await cover('by the slip you write on')
+          await wait(200); await sentence(); await cover('by the slip you write on')
           await page.keyboard.type('1', { delay: 15 }); await press('Enter'); await wait(250)
         } else if (s.guess) {
-          await cover('while guessing')
+          await sentence(); await cover('while guessing')
           if (++round > 3) throw new Trouble(`the small game took none of my answers (${step.right})`)
           await press('Meta+a'); await press('Backspace')
           for (const [k, row] of String(step.right).split('\n').entries()) { if (k) await press('Enter'); await page.keyboard.type(row, { delay: 6 }) }
           await press('Enter'); await wait(300)
         } else if (can('Try that night')) {
-          await cover('in the small game')
+          await sentence(); await cover('in the small game')
           if (++round > 4) throw new Trouble(`the small game took none of my answers (${step.right})`)
           await page.keyboard.type(String(step.right), { delay: 10 }); await press('Enter'); await wait(300)
         } else if (can('This one')) {
-          await cover('in the small game')
+          await sentence(); await cover('in the small game')
           if (++round > 4) throw new Trouble('the small game never took the right line')
           await press('ArrowUp', step.lines); await press('ArrowDown', step.right); await wait(80); await press('Enter'); await wait(300)
         } else if (can('more') && can('less')) {
-          await cover('in the small game')
+          await sentence(); await cover('in the small game')
           if (!step.to) throw new Trouble(step.wrong)
           for (const [k, to] of step.to.entries()) { if (k) await press('ArrowRight'); const d = to - step.from[k]; for (let j = 0; j < Math.abs(d); j++) { await press(d > 0 ? 'ArrowUp' : 'ArrowDown'); await wait(40) } }
           // the first answer has to wait until Python is there
@@ -299,7 +308,7 @@ async function playHouse(browser, id) {
             await cover('after a run that failed')
             if (++ran >= step.answers.length || ran > 3) throw new Trouble('no right answer was accepted')
           }
-          await cover('before writing')
+          await sentence(); await cover('before writing')
           if (has('slip') && step.slip && !slipped) {
             slipped = true
             if (step.holes) await gaps(step.slip.gaps); else await typeCode(page, step.slip.code)
@@ -331,8 +340,8 @@ async function playHouse(browser, id) {
           wrote = true; typedAt = Date.now()
           await press('Meta+Enter')
           await until(q => !q.prompts.some(p => p.includes('Light it')), 2500, 'running it did nothing')
-        } else if (can('Climb it') || can('Go on')) {
-          await cover(can('Go on') ? 'while Glim explains' : 'when it is lit')
+        } else if (can('Climb it') || can('Light the big lamp') || can('Go on')) {
+          await sentence(); await cover(can('Go on') ? 'while Glim explains' : 'when it is lit')
           await wait(400); await press('Enter'); await wait(150)
         } else {
           if (!has('calm') && Date.now() - quiet > (QUICK ? 140 : 260)) { quiet = Date.now(); await press('Shift') }

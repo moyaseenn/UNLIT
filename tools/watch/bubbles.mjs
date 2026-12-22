@@ -4,7 +4,7 @@
  *   node tools/watch/bubbles.mjs <out folder> [everything that tools/watch/houses.mjs takes: --island saltwick, --at 65-strings, --size 1366x768, --slip …]
  *   node tools/watch/bubbles.mjs <out folder> --read     only reads what an earlier run left there
  *
- * It plays the houses with tools/watch/houses.mjs, with tools/watch/bubbles.js looking over the player's shoulder, and writes <out folder>/bubbles.md.
+ * It plays the houses with tools/watch/houses.mjs --calm, takes a picture of every sentence (<out folder>/pictures), with tools/watch/bubbles.js looking over the player's shoulder, and writes <out folder>/bubbles.md.
  * Red: the tip is further than 8 cm from the middle of the mouth, or the paper lies on a face, a word, the code, a lamp, the lantern, the flame
  * or a key for longer than .4 s, or it's cut off, or its letters are smaller than 16 dots.
  */
@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url)), argv = process.argv.slice(2), out = argv[0]
-if (!argv.includes('--read')) spawnSync(process.execPath, [join(here, 'houses.mjs'), ...argv, '--with', join(here, 'bubbles.js')], { stdio: 'inherit' })
+if (!argv.includes('--read')) spawnSync(process.execPath, [join(here, 'houses.mjs'), ...argv, '--calm', '--say', '--with', join(here, 'bubbles.js')], { stdio: 'inherit' })
 /** how far the tip may be from the middle of the mouth, in metres. Glim is small and its mouth is in the middle of it */
 const TIP = { owner: 0.08, glim: 0.13, moth: 0.5 }, LONG = 0.4
 const rows = [], all = readdirSync(out).filter(f => f.endsWith('-heard.json')).flatMap(f => JSON.parse(readFileSync(join(out, f), 'utf8'))?.papers ?? [])
