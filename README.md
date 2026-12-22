@@ -96,14 +96,14 @@ Every island is one college class, from the very first line of Python to a progr
 
 <div align="center">
 
-| Island | Lessons that run | Painted houses | Big programs |
-|:--|:-:|:-:|:-:|
-| **Saltwick**<br><sub>Python, from the very first word (CS 65)</sub> | 40 of 40 | 39 | 4 of 6 |
-| **Deepwick**<br><sub>How programs store things (CS 66)</sub> | 40 of 40 | not yet | not yet |
-| **Cogwick**<br><sub>Java (CS 67)</sub> | 19 of 24 | not yet | not yet |
-| **Foxwick**<br><sub>How a computer plans ahead (CS 143)</sub> | 12 | not yet | not yet |
-| **Starwick**<br><sub>Linear algebra (MATH 80)</sub> | 32 | not yet | not yet |
-| **Dawnwick**<br><sub>How a computer learns from examples (CS 167)</sub> | 18 | not yet | not yet |
+| Island | Lessons that run | Painted houses and big programs |
+|:--|:-:|:-:|
+| **Saltwick**<br><sub>Python, from the very first word (CS 65)</sub> | 40 of 40 | 39 painted houses, 4 of 6 big programs |
+| **Deepwick**<br><sub>How programs store things (CS 66)</sub> | 40 of 40 | not yet |
+| **Cogwick**<br><sub>Java (CS 67)</sub> | 19 of 24 | not yet |
+| **Foxwick**<br><sub>How a computer plans ahead (CS 143)</sub> | 12 | not yet |
+| **Starwick**<br><sub>Linear algebra (MATH 80)</sub> | 32 | not yet |
+| **Dawnwick**<br><sub>How a computer learns from examples (CS 167)</sub> | 18 | not yet |
 
 </div>
 
