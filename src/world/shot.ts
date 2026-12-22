@@ -45,8 +45,8 @@ const LANTERN = 0.88, BACK = 0.36
 
 /** Along the front, already mirrored where the house is. */
 const SPOTS: Record<'1' | '-1', readonly { owner: number; you: number }[]> = {
-  '1': [{ owner: 1.95, you: 3.15 }, { owner: 3.85, you: 4.9 }, { owner: -3.8, you: -2.6 }, { owner: 3.6, you: 2.3 }],
-  '-1': [{ owner: -3.75, you: -2.5 }, { owner: -4.95, you: -4.05 }, { owner: 2.1, you: 3.3 }, { owner: -3.6, you: -2.75 }],
+  '1': [{ owner: 1.8, you: 3.3 }, { owner: 3.6, you: 4.95 }, { owner: -3.85, you: -2.35 }, { owner: 3.6, you: 2.3 }],
+  '-1': [{ owner: -3.85, you: -2.35 }, { owner: -4.95, you: -3.95 }, { owner: 1.95, you: 3.45 }, { owner: -3.6, you: -2.6 }],
 }
 export interface Spots {
   /** along the front, up, and out from the wall */
@@ -101,7 +101,7 @@ export function close(climb: Climb, flip: number, f: Frame): Lens {
 /** The whole answer, and the two of them beside it. */
 export function house(climb: Climb, flip: number, f: Frame): Lens {
   const { owner, you } = spots(climb, flip), b = boardOf(climb, flip), alone = climb === 3
-  const x0 = Math.min(b.x0 - 0.15, you[0] - 0.4, alone ? 9 : owner[0] - BACK), x1 = Math.max(b.x1 + 0.15, you[0] + LANTERN)
+  const x0 = Math.min(b.x0 - 0.15, you[0] - 0.4, alone ? 9 : owner[0] - BACK, climb ? 9 : -5.3), x1 = Math.max(b.x1 + 0.15, you[0] + LANTERN, climb ? -9 : 5.3) // on the ground floor the whole front
   const s = Math.min(f.h * TALL.house, (f.w * 0.95) / (x1 - x0)), y = climb * H
   return eyeFor([(x0 + x1) / 2, y, 1], f.w / 2, f.h * 0.8, s, TURN.house, f.w, f.h)
 }

@@ -23,6 +23,7 @@ export function hangSign(g: Game): () => void {
   const stop = g.each(dt => {
     if (over && !w.easel) { stop(); if (w.sign === mine) w.hang(null); return }
     if (w.sign) w.sign.group.visible = !!w.easel && w.easel.up < 1
+    w.ink.shared.uHush!.value = w.easel ? 1 - w.easel.up : 0 // the light moves over to the sign, so the eye does too
     const go = w.easel && w.sign?.place(w.easel, dt); if (go) stage.el.style.setProperty('--sign', `${go.x.toFixed(2)}px ${go.y.toFixed(2)}px`)
   })
   let mine = w.sign

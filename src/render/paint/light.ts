@@ -77,7 +77,7 @@ float shadow(vec3 S) {
 `
 /** all lamps, dot by dot */
 export const LAMPLIGHT = /* glsl */ `
-uniform vec4 uZone[${ZONES}], uSpan[${ZONES}]; uniform vec4 uLamp[${LAMPS}]; uniform vec2 uLampS[${LAMPS}]; uniform int uLampN; uniform vec4 uLantern, uOther; uniform vec2 uStep; uniform float uAfar, uTown, uDusk; // uTown: how much light the whole town makes together. uDusk: 1 = the street, an evening in which only lamps are bright, 0 = one house on a plate with one big lamp (the bench)
+uniform vec4 uZone[${ZONES}], uSpan[${ZONES}]; uniform vec4 uLamp[${LAMPS}]; uniform vec2 uLampS[${LAMPS}]; uniform int uLampN; uniform vec4 uLantern, uOther; uniform vec2 uStep; uniform float uAfar, uTown, uDusk, uHush; // uHush: 1 = something important hangs right in front of us (the sign with the code), and everything behind it lowers its voice.  uTown: how much light the whole town makes together. uDusk: 1 = the street, an evening in which only lamps are bright, 0 = one house on a plate with one big lamp (the bench)
 ${PAST}${PASSERS}
 /** One lamp by itself: half as bright at .38 of its reach, a fifth at twice that, a tenth at three times (light spreads out over a ball). d: the way to it */
 float lampOn(int i, Place a, out vec3 d) {
@@ -113,6 +113,7 @@ Light lightOn(Place a) {
   }
   // left: how much of all light still gets here past them. Two lamps half fill each other's shadows, so a real one is often hardly there: ours are more than twice as dark on purpose, or nobody would see them
   float left = (amt + lan) / max(lit * (haze * sh + glow(before)) + full, .001); left *= sqrt(left);
+  if (a.zone != ${ZONES - 1}) left *= 1. - .40 * uHush; // the last zone is what hangs in front
   o.dir = normalize(dir); o.amt = (amt + lan) * left; o.lit = lit; o.held = max(lit, end);
   o.L = LAMP * mix(vec3(1.), vec3(1.02, .80, .52), uDusk * (1. - smoothstep(.10, .85, o.amt))) * o.amt * max(dot(a.Ns, o.dir), 0.); // nearly white in the middle, then warmer and darker
   if (uAfar > .5) o.L = max(o.L, lit * sat(.78 - max(a.S.y, 0.) * .125 - max(-a.S.y, 0.) * .30 + wob * .35 + .1) * vec3(1.5, 1.24, .90)); // seen from far away a lit town glows from its street up
