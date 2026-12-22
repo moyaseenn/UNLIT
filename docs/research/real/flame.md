@@ -1,6 +1,6 @@
 # Glim: how fire really moves, and how a flame becomes somebody
 
-Looked up on December 21, 2026, 11:05 to 11:22 PM. Numbers marked *measured* are mine, from the films below, picture by picture. Nothing of theirs is in our game, not a picture and not a shape.
+Looked up on December 21, 2026, 11:05 to 11:22 PM, and "Ours" brought up to date on December 22, 1:15 AM. Numbers marked *measured* are mine, from the films below, picture by picture. Nothing of theirs is in our game, not a picture and not a shape.
 
 ## What real fire does
 
@@ -30,13 +30,26 @@ Its shape: one side round, the other side hollow, widest at a quarter to a third
 
 ## Ours
 
-1. **One flame.** The same body in the lantern and on the sign, at the same size in the world. When it's out, the lantern has an ember, and the town's light comes from where the flame is.
+The bar is [THE-ONE-red-hood.jpg](../../pictures/mo/pictures/THE-ONE-red-hood.jpg), and next to it the flame has to look just as good: a real fire with a body and a feeling, not a drop with a face printed on it.
+
+1. **One flame.** The same body in the lantern and on the sign. When it's out, the lantern has an ember, and the light in the street comes from where the flame is.
 2. **Its shape is where its gas was.** We keep where the foot stood over the last third of a second and hang the body on that, plus the wind. So it leans, trails and swings past by itself, and nobody animates it.
-3. **28 cm wide, so three beats a second** (which also stays under the three flashes a second that are safe for everybody). Calm: a tenth taller and thinner, then back. Its light changes under 5 %.
-4. **Its eyes are the dark spot every real flame has round its wick.** Two holes in the fire with an ember in each that looks at what it reads. No white eyeballs and no black line round a cut-out.
-5. **The feeling is in the fire.** Work: tight, a pointed tip that leans into the line. Wide: every tongue up. Proud: tall, pale, sparks. Flat: low and wide. Sad: small, blue from the foot up, the tip hangs down.
-6. **Painted, not printed**: pale core, then three brushed steps, gold, orange, red. A dark brushed line only where it stands in front of something, thick on one side and gone at the tips.
+3. **30 cm high in the glass, so about three beats a second** (which also stays under the three flashes a second that are safe for everybody). Calm: a tenth taller and thinner, then back. Its light changes under 5 %.
+4. **A fire from the foot to the tip.** A narrow foot, widest at a bit under half its height, small flames that climb its flanks and go out again, a few low ones that spread over the ground when it lands. Without them the lower half was an egg.
+5. **Its arms are two of its flames** that it has learned to use. They grow out of it like any other, with no seam at the shoulder, and end in one big flame and a small one for the thumb.
+6. **Its eyes are white with a dark, warm middle**, far apart and low. (First they were two dark holes, like the dark spot round a real wick. From two metres away nobody saw where it looked, and that's what it's for.)
+7. **The feeling is in the fire.** Work: tight, a pointed tip that leans into the line, one arm shows the way. Wide: every tongue up. Proud: tall, both arms up. Flat: low, hands on its hips. Sad and wrong: small and blue from the foot up, hands over its head. In the lantern: it holds on to the glass when she runs, looks at whoever talks and at a moth that comes close, and waves after a quiet while.
+8. **Painted, not printed**: pale core, then brushed steps, gold, orange, red. A dark brushed line only where it stands in front of something.
+
+## Reading
+
+- **It never flies over a letter.** Black on white of that: at 12:16 AM it flew over HELLO, and the word it was reading was the one you couldn't read. Now it walks on top of the words where the sign is empty over them (one line), and in a longer program it stays at the front of its line, as big as the line is high, and sends a spark along under the words.
+- **At the pace of a beginner.** About four words a second at most, so the first program takes two seconds, and it gets faster from the third one on.
+- **The word it's on is nearly white, what it has read stays warm.** Like iron that comes out of a fire.
+- **Up and down only where nothing is written**: in the free strip on the left. When a loop goes back, it's thrown up there and swings out to the left, like the arrow somebody would draw.
+- **Its light goes along**: naked fire is orange (hue 1.22, .60, .20) and weaker the further away, 3 / (1 + 5 r²), r in metres on the board. In the glass it's the lantern's light.
+- **First it's home, then the sign goes up.** Two things that move at once, and nobody sees either of them.
 
 ## How somebody checks it
 
-Next to film 1 and 2: does the bulge climb, does height times width stay? Next to film 3: is the tail on the path it came from? In the lantern while it reads: only an ember? Is the light on the wall where the flame is? Can you read every letter? Next to the Radio Tower, up close: same brush?
+Next to film 1 and 2: does the bulge climb, does height times width stay? Next to film 3: is the tail on the path it came from? In the lantern while it reads: only an ember? Is the light on the wall where the flame is? Can you read every letter in every picture? In a loop: do you see that it goes back up? Next to the Radio Tower and the girl with the red hood, up close: same brush?
