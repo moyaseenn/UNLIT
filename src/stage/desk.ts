@@ -70,12 +70,14 @@ export abstract class Desk {
     this.prompts()
   }
 
-  /** What there is to say about the last run, one thing after the other: what's wrong, why, and what the language itself calls it. */
+  /** What there is to say about the last run, one thing after the other: what's wrong, why, what helps, and what the language itself calls it. */
   private ladder: { label: string; text: string }[] = []
   private rung = 0
   /** Glim says the first of them. "Why?" brings the next one, and after the last it begins again. */
-  protected tell(say: string, more?: string, error?: RunError): void {
-    this.ladder = [{ label: 'Say it again', text: say }, ...(more ? [{ label: 'Why?', text: more }] : []), ...(error ? [{ label: `In ${this.tongue}'s words`, text: `${this.tongue} calls it this:\n\`${ownWords(error)}\`` }] : [])]
+  protected tell(say: string, more?: string, error?: RunError, story?: string): void {
+    // A mistake this house knows by heart is told in its own story first, and only then in general. A question is only on the key when the next sentence answers it.
+    const then = more && /^The sign needs |was needed\.$/.test(more) ? 'What was needed?' : story ? 'What helps?' : 'Why?'
+    this.ladder = [{ label: 'Say it again', text: say }, ...(story ? [{ label: 'Why?', text: story }] : []), ...(more ? [{ label: then, text: more }] : []), ...(error ? [{ label: `In ${this.tongue}'s words`, text: `${this.tongue} calls it this:\n\`${ownWords(error)}\`` }] : [])]
     this.rung = 0
     this.s.glim(say)
   }
@@ -106,7 +108,7 @@ export abstract class Desk {
     stage.flame.mood = said.line && !said.file ? 'wrong' : 'wide'
     const spot = said.line && said.span ? stage.editor.box(said.line, said.span[0] - 1, said.span[1] - 1) : null
     if (spot) stage.flame.look((spot.x0 + spot.x1) / 2, (spot.y0 + spot.y1) / 2)
-    this.tell(said.say, said.more && (said.fix ? `${said.more} Like this:\n\`${said.fix}\`` : said.more), error)
+    this.tell(said.say, said.more && (said.fix ? `${said.more} Like this:\n\`${said.fix}\`` : said.more), error, said.story)
   }
 
   /** Everything the last run left on the code goes away. */
