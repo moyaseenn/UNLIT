@@ -58,6 +58,8 @@ export class Person {
   phase = 0.3
   /** metres a second right now */
   speed = 0
+  /** a skirt or a wide coat: hanging hands stay at least this far out from the middle, in metres */
+  wide = 0
   private gait: Gait; private boots: [Boot, Boot]; private toes: [number, number] = [0, 0]; private t: number; private last: V3 | null = null; private way: V3 = [1, 0, 0]
   private going = 0; private running = 0; private room: number; private rests = 1
   private round: Spring; private bend: Spring; private over: Spring; private twist: Spring; private low: Spring; private gaze: Spring; private nod: Spring; private tilt: Spring
@@ -72,7 +74,7 @@ export class Person {
     this.wrists = [this.hang(0), this.hang(1)]; this.bones = Array.from({ length: BONE.all }, () => shift([0, 0, 0]))
   }
   /** where a wrist hangs when it does nothing, on the resting body: a little ahead, and out past a round belly */
-  private hang(s: 0 | 1): V3 { const f = this.frame, z = s ? -1 : 1; return [0.035, f.wrist + 0.012, z * (f.shoulder[1] + 0.012 + 0.1 * Math.max(0, f.weight - 0.35))] }
+  private hang(s: 0 | 1): V3 { const f = this.frame, z = s ? -1 : 1; return [0.035, f.wrist + 0.012, z * Math.max(this.wide, f.shoulder[1] + 0.012 + 0.1 * Math.max(0, f.weight - 0.35))] }
 
   move(dt: number, o: Doing): void {
     dt = clamp(dt, 1e-3, 0.1); const f = this.frame, gait = this.gait, t = (this.t += dt), [H, side] = f.hip, k = gait.k, body = o.at, far = this.last ? Math.hypot(body[0] - this.last[0], body[2] - this.last[2]) : 9, jumped = far > 1.2, still = o.still ?? 0
