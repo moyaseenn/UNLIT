@@ -152,7 +152,9 @@ export abstract class Desk {
     stage.moth(null)
     host.board.moth(null)
     this.rehang()
-    perf.show(this.at)
+    // (what it says in the corner under the nights can't go along to a line)
+    if (this.s.fenced && stage.glim.up) this.s.hush().then(() => perf.show(this.at), () => {})
+    else perf.show(this.at)
   }
 
   protected hurry(): void {
