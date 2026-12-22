@@ -54,8 +54,22 @@ export interface Spot {
 /** What other files put into a street once it is there: the ferry, the gates, whoever comes back with an old problem. They may be missing. */
 const extras = import.meta.glob<Record<string, unknown>>(['./ferry.ts', './gate.ts', './visits.ts', './site.ts'], { eager: true })
 
-/** The painted night that's there before the game is (index.html): as soon as there's a real picture under it, it goes. */
-const dawn = (): void => { const first = document.getElementById('first'); if (!first) return; if (params.has('film')) first.remove(); else { first.style.opacity = '0'; setTimeout(() => first.remove(), 900) } }
+/** How much of it is there, 0 to 1: the flame in the picture that's there before the game grows with it (index.html). */
+const burn = (k: number): void => (window as { burn?: (k: number) => void }).burn?.(k)
+/** There's a real picture under the painted one now. The flame ducks, slips up through the chimney of its lantern, as any flame that leaves one has to, and flies over to the L of the sign on the roofs, smaller the farther
+ * away it is. That letter always burns. As it gets there the lamps go on in the same spot. quay: this is the picture with the sign. Everything is in hundredths of the window's height (index.html) */
+const dawn = (quay: boolean): void => {
+  const first = document.getElementById('first'), flame = first?.querySelector<HTMLElement>('.flame'), body = flame?.firstElementChild; if (!first || !flame || !body) return; if (params.has('film')) { first.remove(); return }
+  const big = new DOMMatrix(getComputedStyle(body).transform).a, at = (y: number, x: number, w: number, h: number, offset: number, opacity = 1): Keyframe => ({ transform: `translate(${x}vh, ${y}vh) scale(${w}, ${h})`, offset, opacity })
+  const CHIMNEY = 53.4, LONG = 900; burn(1); first.classList.add('gone')
+  if (quay) {
+    // the one in the glass, and the one that comes out on top: the brass is between them, and there nobody sees it
+    const out = flame.cloneNode(true) as HTMLElement, b = out.firstElementChild!; Object.assign(out.style, { top: '0', height: `${CHIMNEY}vh`, overflow: 'hidden', width: '40vh', marginLeft: '-20vh' }); Object.assign((b as HTMLElement).style, { left: '50%', width: '11.89vh', marginLeft: '-5.945vh', bottom: '-1.58vh' }); first.append(out)
+    body.animate([at(0, 0, big, big, 0), at(0, 0, 1.15, 0.76, 0.11), at(-2.5, 0, 0.8, 1.15, 0.19), at(-16.5, 0, 0.46, 1.05, 0.31), at(-16.5, 0, 0.46, 1.05, 1)], { duration: LONG, fill: 'forwards' })
+    b.animate([at(18, 0, 0.42, 1.05, 0), at(18, 0, 0.42, 1.05, 0.24), at(0, 0, 0.5, 1.1, 0.37), ...Array.from({ length: 12 }, (_, i) => { const u = (i + 1) / 12, k = 1 - 0.72 * u; return at(-(12.6 * u + 4 * 4.2 * u * (1 - u)), 3.9 * u, (0.5 + 0.5 * Math.min(1, u * 3)) * k, k, 0.37 + 0.63 * u, i < 11 ? 1 : 0) })], { duration: LONG, fill: 'both' })
+  } else flame.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' })
+  setTimeout(() => first.remove(), 1300)
+}
 
 export class Game {
   readonly world: World
@@ -118,7 +132,7 @@ export class Game {
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
     this.hints = new Hints(document.body, p => this.world.project(p)); this.hints.taken = () => this.overhead()
     this.dark.className = 'veil'; this.dark.style.opacity = '0'; document.body.append(this.dark)
-    this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this); this.doorstep = new Doorstep(this); this.postcards = new Postcards(this); this.last = new LastLamp(this); new Feel(this)
+    this.input = new Input(view); this.input.awake = false; this.together = new Together(this); this.guide = new Guide(this); this.doorstep = new Doorstep(this); this.postcards = new Postcards(this); this.last = new LastLamp(this); new Feel(this)
     const size = (): void => { this.world.ink.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); this.world.camera.aspect = innerWidth / innerHeight }
     addEventListener('resize', size); size()
     // How finely it's drawn: like last time, or else a guess from the name of the card, and while the title is up it's measured (render/pace.ts). Pictures and films for looking at are always as fine as it gets
@@ -141,14 +155,16 @@ export class Game {
   async start(): Promise<void> {
     const at = params.get('at'); this.world.ink.early(this.world.scene, !params.has('plain')) // asks for the shaders of the first picture right away, they get built while everything else is on its way
     this.titling = at === null && !params.has('go') // the first picture is always the quay, wherever somebody stopped (front.ts)
-    const read = openKeeper().then(keeper => { this.keeper = keeper; if (at === null || params.has('save')) this.book = new Kept(keeper); const houses = this.first(at); setTimeout(() => sound.prepare()); return houses }) // as soon as the book is open we know which houses are needed, and they get built while paint and letters are on their way
-    await Promise.all([read, Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')])
+    // the flame grows with every house that stands (0.3 of it), and with the save, the paint and the letters (0.15)
+    let got = 0, houses = 0; const more = (): void => burn(0.45 + 0.025 * got + 0.3 * houses); more()
+    const read = openKeeper().then(keeper => { this.keeper = keeper; if (at === null || params.has('save')) this.book = new Kept(keeper); const first = this.first(at, u => { houses = u; more() }); setTimeout(() => sound.prepare()); return first }) // as soon as the book is open we know which houses are needed, and they get built while paint and letters are on their way
+    await Promise.all([read, Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')].map(p => p.then(() => { got++; more() })))
     if (at === null || params.has('save')) { this.listen(this.keeper!); await this.postcards.open() }
     performance.mark('unlit: houses, paint and letters are there'); const was = this.stopped()
     if (at !== null) this.skipTo(at)
     else if (was && (!this.titling || was.island === 'saltwick')) this.sail(was.island, was.lot, was.x, was.y)
     else { this.sail('saltwick'); this.world.put(this.world.lot(0).s - 4.4) }
-    performance.mark('unlit: the street stands'); if (params.has('film')) Object.assign(window, { tick: (dt: number) => this.step(dt) }); else void this.run()
+    performance.mark('unlit: the street stands'); burn(0.9); this.input.awake = true; if (params.has('film')) Object.assign(window, { tick: (dt: number) => this.step(dt) }); else void this.run()
     void import('../engine/python').then(m => m.python.warm())
     if (at === null) {
       const known = this.book.seen('opening')
@@ -165,9 +181,9 @@ export class Game {
   /** Where the player stopped the last time, if there was one. */
   private stopped(): Stand | null { const last = this.book.stand(); return last && this.book.seen('opening') && ISLANDS.includes(last.island) ? last : null }
   /** The houses of the first picture (`skipTo`, `sail` and `front` put up the same ones), built beside the game. */
-  private async first(at: string | null): Promise<void> {
+  private async first(at: string | null, stand: (u: number) => void): Promise<void> {
     const was = this.stopped(), id: IslandId = at !== null ? this.islandOf(at) : was && (!this.titling || was.island === 'saltwick') ? was.island : 'saltwick', { lots } = islands[id](), to = lots.findIndex(l => l.id === (at ?? was?.lot)), few = (from: number, n: number): number[] => Array.from({ length: n }, (_, i) => from + i)
-    await early(id, [...(this.titling ? few(0, 7) : []), ...(at !== null ? [...few(to - 2, 5), 0, 1, 2] : few(to - 1, Math.max(0, to) + 4 - to))].filter((i, n, all) => lots[i] && all.indexOf(i) === n), !params.has('plain'))
+    await early(id, [...(this.titling ? few(0, 7) : []), ...(at !== null ? [...few(to - 2, 5), 0, 1, 2] : few(to - 1, Math.max(0, to) + 4 - to))].filter((i, n, all) => lots[i] && all.indexOf(i) === n), !params.has('plain'), (n, all) => stand(n / all))
   }
   private islandOf(lesson: string): IslandId { return road.find(r => r.lessons.includes(lesson))?.island ?? 'saltwick' }
   /** Somebody is on their way to a landing: its houses are built while the ship is still at sea. */
@@ -308,7 +324,7 @@ export class Game {
   private lastFine(): number | null { try { const [key, n] = (localStorage.getItem('unlit/fine') ?? '').split('|'); return key === this.fineKey && Number(n) >= 0 ? Number(n) : null } catch { return null } }
   private keepFine(): void { try { localStorage.setItem('unlit/fine', `${this.fineKey}|${this.pace.rung}`) } catch { /* then not */ } }
   private step(dt: number): void {
-    this.clock += dt; this.frames++; if (this.frames === 2) dawn()
+    this.clock += dt; this.frames++; if (this.frames === 2) dawn(this.titling)
     const w = this.world
     this.ears.tick(w.update(dt, this.input.read(this.push ?? (this.busy ? {} : undefined))), dt, this.busy)
     // the street goes on being built a little in every picture: one piece of a place, or one floor of its answers, never both
