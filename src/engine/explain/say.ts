@@ -3,7 +3,7 @@
  * the same thing, longest first, and the first one short enough is used. So a
  * long name or a long list never pushes a sentence over its limit.
  */
-import type { Check, CheckResult, Lang, RunReport, Task } from '../types'
+import type { Check, CheckResult, Lang, RunError, RunReport, Task } from '../types'
 import type { At } from './mini/tree'
 
 /** Most words in `say` and in `more`. */
@@ -46,6 +46,18 @@ export interface Case {
 
 /** A value or a piece of code inside a sentence. */
 export const tick = (text: string): string => '`' + text.replaceAll('`', "'").replace(/\s*\n\s*/g, ' ') + '`'
+
+/** What a program was at when it was stopped, with the engine's own numbers. So nobody hears of 2 million lines when there were four. */
+export function endedIn({ kind, message }: RunError): string {
+  if (kind === 'OutputLimit') return 'printed more than 20,000 letters'
+  if (kind === 'MemoryLimit') return 'used up all the memory'
+  const [, digits = '', what] = /after ([\d,]+) (lines|seconds)/.exec(message) ?? [], n = Number(digits.replaceAll(',', ''))
+  if (what === 'seconds') return `was still going after ${n} seconds`
+  return what ? `was still going after ${n < 1e6 ? n.toLocaleString('en-US') : `${Math.floor(n / 1e5) / 10} million`} lines` : 'went on and on'
+}
+/** One single step that never came back, like \`10 ** 10 ** 10\`. No loop is to blame for that. */
+export const hung = ({ detail }: RunError, line: number): { say: string; more: string } | undefined =>
+  detail?.step ? { say: `I was at ${line ? `line ${line}` : 'one line'} for ${detail.step} seconds, and it was still not done. So I stopped.`, more: 'One step there is far too big for me. Look for a very big number.' } : undefined
 
 const wordsIn = (text: string): number => text.trim().split(/\s+/).length
 /** The first way that is short enough, and that `clear` has nothing against. */

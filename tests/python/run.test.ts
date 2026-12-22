@@ -1,5 +1,5 @@
 /** Runs and their verdicts: what is compared, what each check gets for itself, and what stops a program. */
-import { beforeAll, describe, expect, test } from 'vitest'
+import { beforeAll, describe, expect, onTestFinished, test } from 'vitest'
 import type { Task } from '../../src/engine/types'
 import { runTask, type Progress } from '../../src/engine/python/session'
 import { retell, start } from './start'
@@ -163,6 +163,9 @@ describe('limits', () => {
   })
 
   test('a function that calls itself for ever ends politely, and the story gets there too', () => {
+    // How far the story gets is the question here, not how much of this computer is free at the moment.
+    python.machine.runPython('import unlit.story as story\nstory.MOST_SECONDS = 60')
+    onTestFinished(() => void python.machine.runPython('story.MOST_SECONDS = 1.5'))
     const report = python.run('def f(n):\n    return f(n + 1)\n', { checks: [{ call: 'f(0)', want: 0 }] })
     expect(report.checks[0]?.error).toMatchObject({ kind: 'RecursionError', line: 2 })
     expect(report.trace.filter(event => event.k === 'call').length).toBeGreaterThan(900)

@@ -451,6 +451,8 @@ export class Stage {
   }
 
   /** What hangs or lies on the page right now, apart from the sign: nobody's words may cover it. */
+  /** The board with the keys, when it's there. */
+  get plate(): Rect | null { const { el } = this.keys; return el.hidden || el.offsetWidth < 3 ? null : { x0: el.offsetLeft, y0: el.offsetTop, x1: el.offsetLeft + el.offsetWidth, y1: el.offsetTop + el.offsetHeight } }
   taken(): Keep[] {
     const all: Keep[] = [], add = (x: number, y: number, w: number, h: number, front = false): void => void (w > 2 && h > 2 && all.push({ x0: x, y0: y, x1: x + w, y1: y + h, front }))
     // where it ends up, not where it is while it's still swinging in

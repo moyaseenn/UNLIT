@@ -26,10 +26,9 @@ import ast
 import json
 import sys
 from itertools import islice
-from time import perf_counter
 from types import BuiltinFunctionType, FunctionType, ModuleType
 
-from .limits import Stop, events, every_code, listen, monitoring, TOOL
+from .limits import Clock, Stop, events, every_code, listen, monitoring, TOOL
 from .values import Painter, Snapshot, is_a, plain_name
 from .weave import CALC, FUNCTION, LINE, READ, TESTED, Woven
 
@@ -129,7 +128,7 @@ class Story:
         mentioned = {name for code in self.codes.values() for part in every_code(code) for name in part.co_names}
         self.main = space
         self.most_frames = sys.getrecursionlimit() - self.room + 3    # three frames of this file are on top when it is used
-        self.end = perf_counter() + MOST_SECONDS
+        self.clock = Clock(MOST_SECONDS, 0.005)    # it looks after every small step
         for name, hook in (LINE, self.line), (READ, self.read), (CALC, self.calc), (TESTED, self.tested):
             setattr(space['__builtins__'], name, hook)
         for name, value in space.items():
@@ -422,7 +421,8 @@ class Story:
         raise stop
 
     def tick(self):
-        if self.steps >= MOST_EVENTS or self.painter.painted > MOST_PAINTED or perf_counter() > self.end:
+        self.clock.look()
+        if self.steps >= MOST_EVENTS or self.painter.painted > MOST_PAINTED or self.clock.up():
             self.halt(Stop('Full', 'the story is long enough'))
 
     def tell(self, event):

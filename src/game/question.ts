@@ -6,7 +6,7 @@ import type { Game } from './game'
 export interface Question { says: string; yes: string; no: string }
 
 /** a key and what it does */
-export type Way = readonly [key: 'Enter' | 'Esc' | 'B', does: string]
+export type Way = readonly [key: 'Enter' | 'Esc' | 'B' | 'N', does: string]
 
 /** True for Enter, false for Esc. */
 export const question = async (g: Game, { says, yes, no }: Question): Promise<boolean> => (await ask(g, says, [['Enter', yes], ['Esc', no]])) === 'Enter'
