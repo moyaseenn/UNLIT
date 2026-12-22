@@ -4,6 +4,7 @@
  * of the shape (src/world/shape.ts), so both agree on where a letter stands.
  */
 import type { Shape } from '../world/shape'
+import type { Rect } from './plan'
 
 export interface Cell {
   row: number
@@ -13,12 +14,16 @@ export interface Cell {
 export interface Board {
   /** the answer the town is waiting for, hanging there dark */
   want(shape: Shape | null): void
-  /** what the program has said so far, over the goal */
-  got(shape: Shape | null): void
+  /** what the program has said so far, over the goal. goal: what it should say, when nobody has told that before */
+  got(shape: Shape | null, goal?: Shape): void
   /** where a letter or a block stands on the screen, in CSS pixels. It need not exist yet */
   spot(row: number, col: number): { x: number; y: number }
+  /** none of them is turning any more */
+  still?(): boolean
   /** on the lower beam of the sign, right over this one: the flame's light falls on it from there. null when they don't hang under a sign */
   over?(row: number, col: number): { x: number; y: number } | null
+  /** what hangs small under the sign right now, with its ropes, as a box on the page. null: nothing */
+  low?(): Rect | null
   /** right at last: it turns solid. false takes the light away again */
   solid(on: boolean): void
   /** a moth sits down on one of them, or leaves */

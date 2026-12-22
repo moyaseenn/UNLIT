@@ -23,8 +23,8 @@ import { Writing, type Written } from './writing'
 /** Where the sign hangs: the middle of its face in the world, how it is turned, how many metres one dot of the page is there, and how far it is hauled up (0 it hangs, 1 it's out of the picture). */
 export interface Easel { at: V3; yaw: number; m: number; up: number }
 /** What the page says about the letters, in its dots: how wide and high the face is, how much bare wood is over the first line, its lines and how high one is, how far in the first letter stands, how wide one is and how big the font, how much of the picture is above the face and to the right of its middle.
- *  reach: how far things hang to the left of its middle, on the arm. values: some hang beside the order. says, tell: the room under the sign for what the program says, and how wide one of those letters may get. */
-export interface Face { wide: number; high: number; top: number; rows: number; row: number; left: number; letter: number; size: number; over: number; right: number; reach: number; values: boolean; says: number; tell: number }
+ *  reach: how far things hang to the left of its middle, on the arm. values: some hang beside the order. says, tell, most: the room under the sign for what the program says, how wide one of those letters may get, and how many of them stand side by side at most. */
+export interface Face { wide: number; high: number; top: number; rows: number; row: number; left: number; letter: number; size: number; over: number; right: number; reach: number; values: boolean; says: number; tell: number; most: number }
 /** A sheet of paper, in dots of the page, from the face's upper left corner: its own upper left corner (down is more), how wide and how high. */
 export interface Sheet { x: number; y: number; wide: number; high: number }
 
@@ -82,7 +82,7 @@ export class Sign {
   /** the iron on the frame's upper left corner */
   get post(): V3 { return this.world(-this.w2 - this.rim / 2, this.h2 + this.rim + 0.05, 0.05) }
   /** What the program says hangs small from the lower edge of the frame. */
-  get peg(): Peg { const m = this.easel.m, f = this.face; return { at: this.world(0, -this.h2 - this.rim, 0), yaw: this.easel.yaw, wide: f.wide * m, high: f.says * m, letter: f.tell * m, rise: this.rim * DOTS * m } }
+  get peg(): Peg { const m = this.easel.m, f = this.face; return { at: this.world(0, -this.h2 - this.rim, 0), yaw: this.easel.yaw, wide: f.wide * m, high: f.says * m, letter: f.tell * m, most: f.most, rise: this.rim * DOTS * m } }
   /** what lights the sign */
   get lamps(): { p: V3; r: number }[] { const s = this.easel.m * DOTS; const from = this.arm - 0.2; return [...this.bulbs, ...this.values.lamps.map(l => ({ at: [l.at[0], l.at[1] + from, l.at[2]] as V3, r: l.r }))].map(b => ({ p: this.world(...b.at), r: b.r * s })) }
 
@@ -92,7 +92,7 @@ export class Sign {
     // it comes down on its chains, swings a little to the side, and air and iron take that away again
     const t = this.age, swing = t < 5 ? 0.05 * Math.exp(-t * 0.95) * Math.sin((t / SWING) * Math.PI * 2) : 0, away = e.up * (this.arm + this.h2 + this.rim + 0.8)
     this.group.scale.setScalar(e.m * DOTS); this.group.rotation.set(0, e.yaw, 0); this.group.position.set(e.at[0], e.at[1] + away * e.m * DOTS, e.at[2]); this.group.updateMatrixWorld(true)
-    this.values.step(dt); this.hung.position.x = swing; for (const c of this.chains) c.rotation.z = swing / (this.arm - this.h2)
+    this.values.step(dt); this.writing.step(dt); this.pull(dt); this.hung.position.x = swing; for (const c of this.chains) c.rotation.z = swing / (this.arm - this.h2)
   }
   /** Paint this on the planks. */
   write(o: Written): void { this.writing.paint(o) }
@@ -158,17 +158,31 @@ export class Sign {
     return { at: [p[0], p[1] - 0.46, p[2] + 0.05], r }
   }
 
-  // ---- the order: a sheet of thick paper, two wooden pegs, and a rope between the chains. Its weight pulls the rope down where the pegs are
+  // ---- the order: a sheet of thick paper, two wooden pegs, and a rope between the chains. Its weight pulls the rope down where the pegs are.
+  // It's let down on that rope from behind the arm, and pulled up there again
+  private up = 1; private wants = 1; private deep = 0
+  /** How far the order is above its place, in dots of the page. */
+  get lifted(): number { return this.paper.position.y * DOTS }
+  /** Nothing of it can be seen. */
+  get rolled(): boolean { return this.up >= 1 }
+  /** Let this order down, or pull up the one that hangs there. */
   order(o: Sheet | null): void {
-    clear(this.paper); if (!o) return
+    this.wants = o ? 0 : 1; if (!o) return
+    clear(this.paper); if (this.age < 0.05) this.up = 0 // (the sign itself is still coming down, and brings it along)
     const x = -this.w2 + o.x / DOTS, y = this.h2 - o.y / DOTS, wide = o.wide / DOTS, high = o.high / DOTS, r = rng(Math.round(o.wide + o.high * 7)), [a, b] = this.hooks as [number, number]
+    this.deep = this.arm - y + high
     this.piece(this.paper, 91, put => {
       const at = [0.13, 0.87].map((u): V3 => [x + wide * u, y + 0.015, 0.1]), from: V3 = [Math.min(a, x - 0.3), y + 0.34, 0.02], to: V3 = [Math.max(b, x + wide + 0.3), y + 0.3, 0.02]
       put('rope', 'rope', cord([...hangs(from, at[0]!, 0.05, 6), ...hangs(at[0]!, at[1]!, 0.045, 7).slice(1), ...hangs(at[1]!, to, 0.05, 6).slice(1)], 0.034, { lump: 0.08, seed: 'line' }))
       put('sheet', 'sheet', paper(x, y, wide, high, r))
       at.forEach((q, k) => this.clip(put, q, k, r.range(-0.1, 0.1)))
     })
-    this.paper.traverse(o => { o.frustumCulled = false })
+    this.paper.traverse(o => { o.frustumCulled = false }); this.pull(0)
+  }
+  /** It's let down fast and slows down before it stops, a hand's work: about half a second. */
+  private pull(dt: number): void {
+    this.up = this.wants > this.up ? Math.min(1, this.up + dt / 0.42) : Math.max(0, this.up - dt / 0.6)
+    const u = this.up; this.paper.position.y = this.deep * u * u * (3 - 2 * u); this.paper.visible = u < 1
   }
   private clip(put: Put, q: V3, k: number, lean: number): void {
     const tall = 0.36, n: V3 = [Math.sin(lean), Math.cos(lean), 0], z = q[2]

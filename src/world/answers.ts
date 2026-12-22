@@ -9,21 +9,24 @@ import type { Glyphs } from '../render/glyphs'
 import type { Board as StageBoard, Cell as At } from '../stage/board'
 import type { Ledge } from '../move/body'
 import { Lanterns, type Box } from './lanterns'
+import { Roll } from './roll'
 import { boardOf, type Climb } from './lot'
 import type { V3 } from './pen'
-import { bridge, DEEP, hoist, ladder, OUT, poles, rack, rimOf, strings, type Look, type Row, type Wall } from './rack'
-import { broken, hung, layout, places, type Block, type Cell, type Shape } from './shape'
+import { bridge, DEEP, hoist, ladder, OUT, poles, rack, rimOf, rung, strings, type Look, type Row, type Wall } from './rack'
+import { broken, hung, layout, places, ROW, TALL, type Block, type Cell, type Shape } from './shape'
 import { yawAt, type Lot } from './strip'
 import type { World } from './world'
 
 /** more letters than this, and every word gets one long lantern */
 const MANY = 26
+/** the wood before the first and behind the last letter of such a board, in letters */
+const AIR = 0.25
 const FRONT = OUT + DEEP / 2
-/** seconds until the first lantern takes fire, and from the first to the last */
-const START = 0.25, SPREAD = 1.1
+/** seconds until the first lantern takes fire, from the first to the last, and until the sign is out of the way, when what they hang on has to come first */
+const START = 0.35, SPREAD = 1.1, CLEARS = 0.75
 
-/** Where the small ones hang: the middle of the beam's lower edge in the world, how it is turned, and the room there in metres of the world. letter: no letter gets wider than this. rise: how high the beam is, the flame runs along on it. */
-export interface Peg { at: V3; yaw: number; wide: number; high: number; letter: number; rise: number }
+/** Where the small ones hang: the middle of the beam's lower edge in the world, how it is turned, and the room there in metres of the world. letter: no letter gets wider than this, most: so many of them stand side by side on this floor. rise: how high the beam is, the flame runs along on it. */
+export interface Peg { at: V3; yaw: number; wide: number; high: number; letter: number; most: number; rise: number }
 
 export class Answer implements StageBoard {
   readonly group = new Group()
@@ -58,9 +61,15 @@ export class Answer implements StageBoard {
   // ---- what the stage asks for
   want(s: Shape | null): void {
     if (this.small && s && JSON.stringify(s) === JSON.stringify(this.goal)) return // the same as before: what has been said about it stays, or every board would turn twice
-    this.goal = s; this.told = null; this.lit = false; this.quiet = false; this.draw()
+    this.goal = s; this.lit = false; this.quiet = false; if (s) this.told = null // (null: there's nothing to compare it with any more, but what came out stays up until somebody takes it down)
+    this.draw()
   }
-  got(s: Shape | null): void { this.told = s; this.draw() }
+  /** This is what came out. goal: and this is what should come out, if nobody has said that before */
+  got(s: Shape | null, goal?: Shape): void {
+    if (goal) { this.goal = goal; this.lit = this.quiet = false }
+    const empty = s?.kind === 'text' ? s.rows.findIndex((r, n) => !r.length && n >= (this.told?.rows.length ?? 0)) : -1
+    this.told = s; this.draw(); if (empty >= 0) this.small?.roll?.nudge(empty) // an empty line was said: nothing hangs on it, but it moves
+  }
   solid(on: boolean): void { if (on && !this.told) this.told = this.goal; if (on && !this.lit) this.since = 0; this.lit = on; if (!on) this.quiet = false; this.draw() }
   /** what stands there now */
   get shown(): Shape | null { return this.told ?? this.goal }
@@ -88,19 +97,30 @@ export class Answer implements StageBoard {
   // ---- under the sign, or on the house
   /** Hang it small under the sign (every frame, the sign moves), or null: from now on it's only on the house. */
   hang(p: Peg | null): void {
-    const was = this.peg; this.peg = p
+    const was = this.peg; this.peg = p; this.steady = !!was && !!p && Math.hypot(...p.at.map((v, i) => v - was.at[i]!)) < 2e-4
     if (!p) { if (this.small) { this.small.dispose(); this.small = null; this.draw() } return }
-    if (!this.small) { this.small = new Lanterns(this.w, this.g, this.mat); this.w.scene.add(this.small.group) }
+    if (!this.small) { this.small = new Lanterns(this.w, this.g, this.mat, undefined, new Roll(this.w)); this.w.scene.add(this.small.group) }
     if (!was || Math.abs(was.wide - p.wide) + Math.abs(was.high - p.high) + Math.abs(was.letter - p.letter) > 1e-3) this.draw()
     this.follow()
   }
   private follow(): void { const g = this.small?.group, p = this.peg; if (g && p) { g.position.set(...p.at); g.rotation.set(0, p.yaw, 0); g.scale.setScalar(this.scale); g.translateZ(-OUT * this.scale); g.updateMatrixWorld(true) } }
+  /** the sign hangs still */
+  private steady = false
+  /** nothing turns any more, not under the sign and not on the house */
+  still(): boolean { return !this.small?.moves && (!this.lit || this.quiet || !this.big.moves) }
   private free = false
   /** Any word will do here, so its places are there before anybody has opened the program. */
   invite(): void { if (!this.free) { this.free = true; this.draw() } }
   private flown = false
-  /** It was right: now the house says it, in this many seconds from the first letter to the last. */
-  fly(seconds = SPREAD): void { this.flown = true; this.since = 0; this.draw(seconds) }
+  /** It was right: now the house says it, in this many seconds from the first letter to the last. When its boards don't hang there yet they are drawn open on their rods, and what hung there before is folded away first. */
+  fly(seconds = SPREAD): void {
+    this.flown = true; this.since = 0
+    const all = this.blocks(), new_ = !this.big.hangs(this.boxes(all, 'blank')), ends = all.flatMap(b => [b.x, b.x + b.w]), x = this.any ? (Math.min(...ends) + Math.max(...ends)) / 2 : Math.min(...ends)
+    const comes = new_ && all.length > 0 && !this.quiet, go = (): void => { this.draw(seconds); if (comes) this.big.unfold(x, CLEARS) }
+    this.wait = comes ? CLEARS + START : START
+    if (comes && this.big.loose) this.big.fold(x, go); else go()
+  }
+  private wait = START
 
   // ---- where things are
   private place(s: Shape): Block[] {
@@ -147,10 +167,20 @@ export class Answer implements StageBoard {
     const all = this.blocks().map(b => this.placeOf(b)), b = all.find(b => b.row === row && b.col === col)
     if (b) return [b.x + b.w / 2, b.y - b.h / 2]
     const last = all.filter(b => b.row === row).pop(), B = boardOf(this.climb, this.flip)
+    if (this.small && this.first && !last) return [this.first.x + col + 0.5, this.first.y(row)] // where a letter would hang, in an empty line too
     if (last) return [this.small ? last.x + last.w * (1.5 + col - last.col) : Math.min(B.x1, last.x + last.w * (1.5 + col - last.col)), last.y - last.h / 2]
     return this.small ? [0, -0.8] : [(B.x0 + B.x1) / 2, (B.from.y + B.to.y) / 2]
   }
   private point(row: number, col: number, z: number): V3 { return this.world(...this.middle(row, col), FRONT + z) }
+  /** The small boards and what holds them, as a box on the page. null: nothing hangs under the sign. */
+  low(): { x0: number; y0: number; x1: number; y1: number } | null {
+    const all = [...this.places.values()]; if (!this.small || !this.peg || !(all.length || this.first)) return null
+    const f = this.first, x0 = f ? f.x - 0.2 : Math.min(...all.map(b => b.x)), x1 = f ? f.x + this.peg.most + 0.2 : Math.max(...all.map(b => b.x + b.w)), y = Math.min(...all.map(b => b.y - b.h), f ? f.y(this.rows - 1) - 0.2 : 0)
+    const a = this.w.project(this.world(x0, 0, FRONT)), b = this.w.project(this.world(x1, y, FRONT))
+    return { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) }
+  }
+  /** how many lines hang there */
+  private rows = 0
   /** On the lower beam, right over one of the small boards. null while none hang there (in a guessing round they come with the first right answer): nobody runs to a place that doesn't exist. */
   over(row: number, col: number): { x: number; y: number } | null {
     if (!this.small || !this.peg || !this.places.size || !(this.scale > 0)) return null
@@ -166,11 +196,11 @@ export class Answer implements StageBoard {
     if (!this.lit) this.flown = false
     const all = this.blocks(), here = !this.small || this.flown // does the house say it already?
     if (!here) this.under(all)
-    // until then the house only shows where something is going to hang, and has nothing to do while somebody types
-    const on = here && !(this.any && !this.told) ? all : this.any ? this.place(places('HELLO')) : this.goal ? this.place(this.goal) : all
+    // until then nothing new comes up on the house, or it would pop in behind the sign while a program runs. Only the places for any word have been there all the time
+    const on = here && !(this.any && !this.told) ? all : this.free ? this.place(places('HELLO')) : []
     this.hold(on)
     const boxes = this.boxes(on, here ? (this.lit ? 'lit' : 'said') : 'blank')
-    if (this.quiet) this.big.rest(boxes); else this.big.show(boxes, this.lit && here ? START : 0, this.lit ? spread : 0.3)
+    if (this.quiet) this.big.rest(boxes); else this.big.show(boxes, this.lit && here ? this.wait : 0, this.lit ? spread : 0.3)
     if (!this.lit) return
     const said = all.filter(b => !b.cell.off && b.cell.text !== ' '), B = boardOf(this.climb, this.flip)
     if (this.any) stand({ id: `a${this.lot.i}.${this.climb}.top`, x0: this.lot.s + B.x0, x1: this.lot.s + B.x1, y: this.lot.y + this.top, lit: true })
@@ -180,11 +210,13 @@ export class Answer implements StageBoard {
     }
     if (!said.length || !here) return
     const x0 = Math.min(...said.map(s => s.x)), x1 = Math.max(...said.map(s => s.x + s.w)), ys = said.map(s => s.y), y = (Math.min(...ys) + Math.max(...ys)) / 2, n = Math.max(1, Math.round((x1 - x0) / 3.4))
-    for (let i = 0; i < n; i++) this.lamps.push({ p: this.w.out(this.lot, x0 + ((i + 0.5) * (x1 - x0)) / n, y - 0.3, 1.9), r: 4.6, after: this.quiet ? 0 : START + (i / n) * spread })
+    for (let i = 0; i < n; i++) this.lamps.push({ p: this.w.out(this.lot, x0 + ((i + 0.5) * (x1 - x0)) / n, y - 0.3, 1.9), r: 4.6, after: this.quiet ? 0 : this.wait + (i / n) * spread })
   }
+  /** So many letters that every word is one board? */
+  private many(all: Block[]): boolean { return all.filter(b => b.cell.text !== ' ').length > MANY }
   /** Which lanterns that makes, and what can be read on them. right: how a letter looks that is right. */
   private boxes(all: Block[], right: Look, goal: Look = 'blank'): Box[] {
-    const text = (this.told ?? this.goal)?.kind === 'text', many = all.filter(b => b.cell.text !== ' ').length > MANY, out: Box[] = []; let last: { col: number; box: Box } | null = null
+    const text = (this.told ?? this.goal)?.kind === 'text', many = this.many(all), out: Box[] = []; let last: { col: number; box: Box } | null = null
     const fits = (c: Cell, g?: Cell): boolean => this.any || !this.goal || (!!g && g.text === c.text && !g.off === !c.off && g.tag === c.tag)
     // Beside something wrong the rest of the goal says nothing, or the two would be read as one word.
     const rest: Look = !this.lit && this.told?.rows.some((r, i) => r.some((c, k) => !fits(c, this.goal?.rows[i]?.[k]))) ? 'blank' : goal
@@ -193,41 +225,49 @@ export class Answer implements StageBoard {
       // Under the sign a space is a board with nothing on it, or the rod in the gap would look like a dash.
       if (b.cell.text === ' ') { last = null; if (text && goal === 'want') out.push({ row: b.row, col: b.col, x: b.x + b.w / 2, y: b.y - b.h / 2, w: b.w * 0.94, h: b.h, look: said && !fits(b.cell, this.goal?.rows[b.row]?.[b.col]) ? 'wrong' : 'want', words: [], fixed: false }); continue }
       const look: Look = right === 'blank' ? 'blank' : b.cell.off ? goal : !(said || this.lit) ? rest : this.lit || fits(b.cell, this.goal?.rows[b.row]?.[b.col]) ? right : 'wrong'
-      const gap = Math.min(0.03, b.w * 0.05), w = b.w - 2 * gap, rim = rimOf(w, b.h), cols = Math.max(1, [...b.cell.text].length), size = Math.min((b.h - 2 * rim) * (b.cell.tag ? 0.78 : 0.99), (w - (b.w === CLOSE ? 0 : 2 * rim) - 0.02) / (cols * 0.6))
+      const gap = Math.min(0.03, b.w * 0.05), w = b.w - 2 * gap, air = many ? b.w * AIR : 0, rim = rimOf(w, b.h), cols = Math.max(1, [...b.cell.text].length), size = Math.min((b.h - 2 * rim) * (b.cell.tag ? 0.78 : 0.99), (w - (b.w === CLOSE ? 0 : 2 * rim) - 0.02) / (cols * 0.6))
       const words = look === 'blank' && !b.ride ? [] : [{ text: b.cell.text, x: 0, y: -size * 0.35 + (b.cell.tag ? b.h * 0.1 : 0), size }, ...(b.cell.tag ? [{ text: b.cell.tag, x: 0, y: -b.h / 2 + rim + b.h * 0.04, size: size * 0.42 }] : [])]
       const one = many || (text && digit(b) && /\d/.test(last?.box.words[last.box.words.length - 1]?.text ?? '')) // one long lantern for the whole word, and for a number, so 11 isn't read as 1 and 1
       if (one && last && last.box.row === b.row && Math.abs(last.box.y - b.y + b.h / 2) < 0.01 && (!text || last.col === b.col - 1) && last.box.look === look && last.box.coat === b.cell.coat) {
-        const o = last.box, x0 = o.x - o.w / 2, x1 = b.x + b.w - gap, x = (x0 + x1) / 2; for (const q of o.words) q.x += o.x - x; for (const q of words) o.words.push({ ...q, x: b.x + b.w / 2 - x }); o.x = x; o.w = x1 - x0; last.col = b.col; continue
+        const o = last.box, x0 = o.x - o.w / 2, x1 = b.x + b.w - gap + air, x = (x0 + x1) / 2; for (const q of o.words) q.x += o.x - x; for (const q of words) o.words.push({ ...q, x: b.x + b.w / 2 - x }); o.x = x; o.w = x1 - x0; last.col = b.col; continue
       }
-      const box: Box = { row: b.row, col: b.col, x: b.x + b.w / 2, y: b.y - b.h / 2, w, h: b.h, look, words, fixed: !!b.ride, coat: b.cell.coat }; out.push(box); last = { col: b.col, box }
+      const box: Box = { row: b.row, col: b.col, x: b.x + b.w / 2, y: b.y - b.h / 2, w: w + 2 * air, h: b.h, look, words, fixed: !!b.ride, coat: b.cell.coat }; out.push(box); last = { col: b.col, box }
     }
     return out
   }
   /** The small ones: what it should say is dark, what it says burns. */
   private under(all: Block[]): void {
-    const p = this.peg!, list = all.filter(b => b.row >= 0), text = (this.told ?? this.goal)?.kind === 'text', small: Block[] = []; let rows: Row[]
-    if (text) {
-      // Letters are all the same size and start on the left, like on a page. There's room for a few more, so a new one only has to hang itself up beside the others.
-      const lines = [...new Set(list.map(b => b.row))].sort((a, b) => a - b), cols = Math.max(0, ...list.map(b => b.col)) + 1, room = this.any ? [9, 13, 19, 28, 40, 60].find(n => n >= cols) ?? cols : cols
-      const s = (this.scale = Math.min(p.letter, p.wide / (room + 0.7), p.high / (HOOK + lines.length * (TALL + 0.22)))), x0 = -p.wide / 2 / s + 0.35
-      lines.forEach((line, n) => {
-        const row = list.filter(b => b.row === line).sort((a, b) => a.col - b.col); let x = x0
-        row.forEach((b, i) => { const w = digit(b) && (digit(row[i - 1]) || digit(row[i + 1])) ? CLOSE : 1; small.push({ ...b, x, y: -HOOK - n * (TALL + 0.22), w, h: TALL, ride: undefined }); x += w })
+    const p = this.peg!, roll = this.small!.roll!, said = this.told?.kind === 'text' ? this.told : null, goal = this.goal?.kind === 'text' ? this.goal : null, small: Block[] = []
+    if (said || (goal && !this.told)) {
+      // Straight from what is said, line by line and letter by letter: a space is a board of its own, and an empty line is a rod with nothing on it.
+      // (The house breaks long lines and leaves the space out there. Nobody may copy that.) All letters are the same size and start on the left, like on a page.
+      const lines = Array.from({ length: Math.max(said?.rows.length ?? 0, goal?.rows.length ?? 0) }, (_, n): Cell[] => { const s = said?.rows[n] ?? [], g = goal?.rows[n] ?? []; return Array.from({ length: Math.max(s.length, g.length) }, (_, c) => s[c] ?? g[c]!) })
+      // The ropes stay where they are, whatever is said on this floor. Only something longer than anybody thought of moves them.
+      const cols = Math.max(1, ...lines.map(l => l.length)), room = cols <= p.most ? p.most : [13, 19, 28, 40, 60].find(n => n >= cols) ?? cols
+      const s = (this.scale = Math.min(p.letter, p.wide / (room + 0.7), p.high / (HOOK + lines.length * ROW))), x0 = -p.wide / 2 / s + 0.35, rod = (n: number): number => (n < 0 ? 0 : -HOOK - n * ROW - TALL / 2)
+      const x1 = x0 + room
+      lines.forEach((cells, row) => {
+        let x = x0; const digit = (c: number): boolean => /^\d$/.test(cells[c]?.text ?? '')
+        cells.forEach((cell, col) => { const w = digit(col) && (digit(col - 1) || digit(col + 1)) ? CLOSE : 1; small.push({ row, col, cell, x, y: rod(row) + TALL / 2, w, h: TALL }); x += w })
       })
-      rows = rowsOf(small, true); if (this.any) rows[0]!.x1 = x0 + room
+      this.first = { x: x0, y: rod }; this.rows = lines.length
+      roll.hang(lines.map((_, n) => rod(n - 1)), 'text', JSON.stringify([x0, x1, s]), (put, n) => rung(put, x0 - 0.12, x1 + 0.12, rod(n - 1), rod(n), s), this.steady)
     } else {
-      const h = hung(list); this.scale = Math.min(p.wide / (h.wide + 0.3), p.high / (h.high + HOOK), p.letter / h.letter)
+      const list = all.filter(b => b.row >= 0), h = hung(list), s = (this.scale = Math.min(p.wide / (h.wide + 0.3), p.high / (h.high + HOOK), p.letter / h.letter)), tall = list.some(b => b.cell.lift !== undefined)
       for (const b of list) { const q = h.at.get(b)!; small.push({ ...b, x: q.x - h.wide / 2, y: -HOOK - q.y, ride: undefined }) }
-      rows = rowsOf(small)
+      this.first = null
+      const rows = tall ? small.map(b => ({ x0: b.x, x1: b.x + b.w, y: b.y, h: b.h })) : rowsOf(small)
+      roll.hang(small.length ? [0] : [], tall ? 'strings' : 'rows', JSON.stringify([rows, s]), put => (tall ? strings(put, rows, s) : ladder(put, rows, s)), this.steady)
     }
-    this.places = new Map(small.map(b => [`${b.row},${b.col}`, b])); const s = this.scale, tall = small.some(b => b.cell.lift !== undefined)
-    if (!small.length) { this.small!.hold('', () => {}); this.small!.show([]); return }
-    this.small!.hold(JSON.stringify([rows, tall, tall && small.map(b => b.y)]), put => (tall ? strings(put, small.map(b => ({ x0: b.x, x1: b.x + b.w, y: b.y, h: b.h })), s) : ladder(put, rows, s)))
+    this.places = new Map(small.map(b => [`${b.row},${b.col}`, b]))
     this.small!.show(this.boxes(small, 'lit', 'want'), 0, 0.5); this.follow()
   }
+  /** where the letters of a text hang there: the first one of each line, and how high the rod of line n is */
+  private first: { x: number; y: (n: number) => number } | null = null
   /** What holds the big ones: it is there before anybody has said a word. */
   private hold(all: Block[]): void {
-    const foot = this.climb === 0 || this.climb === 3 ? boardOf(this.climb, this.flip).from.y : null, wall: Wall = (x, y) => this.w.wall(this.i, x, y), rides = all.filter(b => b.ride), tall = all.filter(b => b.cell.lift !== undefined), rows = rowsOf(all.filter(b => !b.ride && b.cell.lift === undefined))
+    const foot = this.climb === 0 || this.climb === 3 ? boardOf(this.climb, this.flip).from.y : null, wall: Wall = (x, y) => this.w.wall(this.i, x, y), rides = all.filter(b => b.ride), tall = all.filter(b => b.cell.lift !== undefined), air = this.many(all) ? AIR * all[0]!.w : 0
+    const rows = rowsOf(all.filter(b => !b.ride && b.cell.lift === undefined)).map(r => ({ ...r, x0: r.x0 - air, x1: r.x1 + air }))
     const row = (b: Block): Row => ({ x0: b.x, x1: b.x + b.w, y: b.y, h: b.h })
     if (this.any) { const B = boardOf(this.climb, this.flip), rods = rows.map(r => r.y - r.h / 2); this.big.hold('any' + rods.map(y => y.toFixed(2)).join(), put => bridge(put, B.x0, B.x1, this.top, rods, foot ?? B.from.y)); return }
     this.big.hold(all.length ? JSON.stringify([rows, rides.map(b => [row(b), b.ride]), tall.map(row)]) : '', put => {
@@ -252,16 +292,16 @@ export class Answer implements StageBoard {
   dispose(): void { this.small?.dispose(); this.big.dispose(); this.group.removeFromParent() }
 }
 const P = new Vector3()
-/** The small ones: how far the first row hangs below the beam, and how high a letter's lantern is when it is 1 wide. */
-const HOOK = 0.34, TALL = 1.3
+/** The small ones: how far the first row hangs below the beam, when a letter is 1 wide. */
+const HOOK = 0.34
 /** how wide a digit is there that has another one beside it */
 const CLOSE = 0.78
 const digit = (b?: Block): boolean => !!b && /^\d$/.test(b.cell.text)
 /** the room for letters between the plank and the ground, where any word will do */
 const UNDER = 1.36
-/** The lines a rod has to go through. (A long row can have two or three.) spaces: they hang there too. */
-function rowsOf(all: Block[], spaces = false): Row[] {
+/** The lines a rod has to go through. (A long row can have two or three.) */
+function rowsOf(all: Block[]): Row[] {
   const rows = new Map<string, Row>()
-  for (const b of all) { if (b.cell.text === ' ' && !spaces) continue; const key = `${b.row},${b.y.toFixed(3)}`, r = rows.get(key); if (r) { r.x0 = Math.min(r.x0, b.x); r.x1 = Math.max(r.x1, b.x + b.w); r.h = Math.max(r.h, b.h) } else rows.set(key, { x0: b.x, x1: b.x + b.w, y: b.y, h: b.h }) }
+  for (const b of all) { if (b.cell.text === ' ') continue; const key = `${b.row},${b.y.toFixed(3)}`, r = rows.get(key); if (r) { r.x0 = Math.min(r.x0, b.x); r.x1 = Math.max(r.x1, b.x + b.w); r.h = Math.max(r.h, b.h) } else rows.set(key, { x0: b.x, x1: b.x + b.w, y: b.y, h: b.h }) }
   return [...rows.values()]
 }

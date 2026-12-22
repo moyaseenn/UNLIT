@@ -26,6 +26,8 @@ export interface Need {
   lamps?: boolean
   /** boards beside the sign: the longest words on them, in letters. None when there's only one night */
   nights?: number
+  /** how many letters the order has */
+  order?: number
 }
 
 export interface Plan {
@@ -38,6 +40,8 @@ export interface Plan {
   row: number
   /** width of one of the small letters under the sign, when they are as big as they get here */
   tell: number
+  /** the most of them side by side on this floor */
+  most: number
   /** size of the letters on paper and in balloons */
   words: number
   /** the part of the picture without the sign: the house and the two people */
@@ -73,10 +77,13 @@ const FRAME = { side: 0.8, top: 0.62, low: 0.62 }
 /** Short programs are written large, long ones smaller. In hundredths of the height. */
 const biggest = (lines: number): number => (lines <= 2 ? 5.6 : lines <= 4 ? 4.8 : lines <= 7 ? 4 : lines <= 11 ? 3.5 : 3.1)
 
-/** The small letters under the sign: how wide one is. In CSS pixels. */
-const small = (size: number, across: number, u: number, says: Need['says']): number => (says ? Math.min(size * 1.15, across / says.wide, (u * 17) / says.high) : 0)
+/** The small letters under the sign: how wide one is. In CSS pixels. They get more of the height when there are more lines, because they have to be read as easily as the code. A long program needs some of that height itself. */
+const small = (size: number, across: number, u: number, says: Need['says'], lines: number): number => (says ? Math.min(size * 1.15, across / says.wide, (u * Math.min(25, 12 + 2.1 * says.high) * (lines > 6 ? 0.8 : 1)) / says.high) : 0)
 /** the hooks the small letters hang on, in sizes of a letter of the code */
 export const HOOK = 0.45
+
+/** where the paper with the order begins, in heights of the screen */
+const SLIP = 0.09
 
 export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, wide = false): Plan {
   const u = Math.min(h, w * 0.5625) / 100
@@ -85,24 +92,23 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
   if (wide) return site(w, h, u, edge)
 
   const { cols, says, lamps } = need
-  const top = h * (need.lines > 9 ? 0.235 : 0.27), low = h * 0.905
+  // The paper hangs over the middle of the sign, on a rope. Where values hang there too it moves to the left, and they get the rest. A long order needs more height, and the sign hangs lower then.
+  const words = Math.max(14, u * 2.12), rope0 = Math.max(w * 0.42, right - u * 112), rope = right - rope0, sheet = Math.min(rope * (lamps ? 0.6 : 0.92), Math.max(u * 60, 400))
+  const rows = Math.ceil(((need.order ?? 0) * 0.58 * words) / (sheet - 2.35 * words)), top = Math.max(h * (need.lines > 9 ? 0.235 : 0.27), h * SLIP + (rows * 1.36 + 2.3) * words + u * 1.2), low = h * 0.905
   const across = cols * LETTER + FACE.left + FACE.right + FRAME.side * 2, down = need.lines * LINE + 2 * air(need.lines) + FRAME.top + FRAME.low
   const broad = w * (cols > 60 ? 0.6 : cols > 44 ? 0.57 : 0.54) - edge
-  // Under the sign hang the small letters, and under them stays room for what Glim says.
-  const under = u * (need.lines > 9 ? 6.5 : 11)
+  // Under the sign hang the small letters. (What Glim says doesn't need a place of its own there: it looks for one, and there's always one left of the sign, beside him.)
   let size = Math.min(u * biggest(need.lines), broad / across)
-  for (let i = 0; i < 4; i++) size = Math.min(size, Math.max(0, low - top - under - (says ? small(size, across * size, u, says) * says.high + size * HOOK : 0)) / down)
+  for (let i = 0; i < 4; i++) size = Math.min(size, Math.max(0, low - top - u * 3 - (says ? small(size, across * size, u, says, need.lines) * says.high + size * HOOK : 0)) / down)
   size = Math.max(size, u * 2, 13)
 
   const sign = { x0: Math.max(edge, right - across * size), y0: top, x1: right, y1: top + down * size }
   const text = { x0: sign.x0 + FRAME.side * size, y0: sign.y0 + FRAME.top * size, x1: sign.x1 - FRAME.side * size, y1: sign.y1 - FRAME.low * size }
-  const tell = small(size, text.x1 - text.x0, u, says), letters = { x0: text.x0, y0: sign.y1, x1: text.x1, y1: sign.y1 + (says ? tell * says.high + size * HOOK : 0) }
+  const tell = small(size, text.x1 - text.x0, u, says, need.lines), letters = { x0: text.x0, y0: sign.y1, x1: text.x1, y1: sign.y1 + (says ? tell * says.high + size * HOOK : 0) }
 
   // The boards of the nights hang on an arm of the sign's frame, on its left.
   const arm = Math.max(14.5, u * 1.95), boards = need.nights ? Math.min(w * 0.13, Math.min(need.nights, 14) * arm * 0.56 + arm * 1.3) : 0
   const front = { x0: edge, y0: h * 0.04, x1: Math.max(w * 0.33, sign.x0 - Math.max(u * 1.5, w * 0.01) - (boards ? boards + u : 0)), y1: h * 0.985 }
-  // The paper hangs over the middle of the sign, on a rope. Where values hang there too it moves to the left, and they get the rest.
-  const words = Math.max(14, u * 2.12), rope0 = Math.max(w * 0.42, right - u * 112), rope = right - rope0, sheet = Math.min(rope * (lamps ? 0.6 : 0.92), Math.max(u * 60, 400))
   const paper = lamps ? rope0 + u * 2 : Math.max(rope0 + u * 2, Math.min(right - u * 2 - sheet, (sign.x0 + sign.x1 - sheet) / 2))
   return {
     w,
@@ -111,12 +117,13 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
     code: size,
     row: size * LINE,
     tell,
+    most: says ? says.wide : 0,
     words,
     front,
     floor: h * 0.865,
     nights: { x0: sign.x0 - boards - u * 1.1, y0: sign.y0 + u * 0.4, x1: sign.x0 - u * 1.1, y1: low },
     wire: { x0: rope0, y0: 0, x1: right, y1: top },
-    slip: { x0: paper, y0: h * 0.09, x1: paper + sheet, y1: top },
+    slip: { x0: paper, y0: h * SLIP, x1: paper + sheet, y1: top },
     text,
     sign,
     says: letters,
@@ -137,6 +144,7 @@ function site(w: number, h: number, u: number, edge: number): Plan {
     code,
     row: code * 1.5,
     tell: 0,
+    most: 0,
     words: Math.max(14, u * 2.12),
     front: { x0: w * 0.03, y0: h * 0.07, x1: w * 0.415, y1: h * 0.93 },
     floor: h * 0.8,

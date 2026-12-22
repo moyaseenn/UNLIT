@@ -9,6 +9,7 @@ import { before } from '../content/python'
 import type { Explanation } from '../engine/explain'
 import type { Check, DemoReport, Engine, Json, Lang, RunReport, TraceEvent, Val } from '../engine/types'
 import { places, shapeOf, type Shape } from '../world/shape'
+import { ARM } from '../world/sign'
 import { Album } from './album'
 import { plain } from './alike'
 import type { Board } from './board'
@@ -242,8 +243,8 @@ export class Scene {
   /** Under the sign and the small letters: the one place that never covers any of it. */
   below(): Spot {
     const e = this.stage.editor
-    const { text, u, under } = this.stage.plan
-    if (!this.stage.whole) return { x: text.x0, y: under.y0 }
+    const { text, u, sign } = this.stage.plan
+    if (!this.stage.whole) return { x: text.x0, y: Math.max(sign.y1 + u * 1.6, (this.host.board.low?.()?.y1 ?? 0) + u) }
     const doc = e.code.split('\n').length
     const last = e.box(doc)
     // A program that goes on below the edge leaves the very bottom of the screen, beside the keys.
@@ -257,29 +258,34 @@ export class Scene {
     if (stage.whole) {
       const e = stage.editor, rows = e.code.split('\n').map((t, i) => (t.trim() ? e.box(i + 1) : null))
       for (const b of rows) if (b && b.y0 < p.text.y1) keep.push(b)
-    } else if (this.hangs) keep.push(p.sign, p.says)
+    } else if (this.hangs) { keep.push(p.sign); const small = host.board.low?.(); if (small) keep.push(small) }
     const answer = this.hangs ? null : host.answer?.()
     if (answer) keep.push(answer)
     if (who) keep.push(who.owner.face, who.you, who.lamp)
     return { keep, spare: [...(who?.bodies ?? []).map(box => ({ box, price: 160 })), ...(host.names?.() ?? []).map(box => ({ box, price: 260 }))] }
   }
 
-  /** Glim talks: under the sign, or where there's room. `leave`: so many pixels stay free under its words, or to the right of them. */
+  /** Glim talks: over the sign as long as no order hangs there, else under it, or where there's room. `leave`: so many pixels stay free under its words, or to the right of them. */
   glim(text: string, leave: Leave = {}): void {
-    const { stage } = this, { u, w, front, under, keys } = stage.plan, size = stage.flame.size, low = this.below(), edge = u * 1.2, end = keys.y0 - u * 0.8
+    const { stage } = this, { u, w, front, under, keys, sign } = stage.plan, size = stage.flame.size, low = this.below(), edge = u * 1.2, end = keys.y0 - u * 0.8
     if (!stage.glim.up || this.saying?.text !== text) stage.flame.talk(text)
     this.saying = { text, leave }
     stage.owner.hide()
     stage.glim.show(text, this.mouth, {
       voice: 'glim', size: stage.talkSize(), width: u * 50, reach: 2.6, ...this.free(),
       face: { x0: -size * 0.5, y0: -size * 0.8, x1: size * 0.5, y1: size * 0.5 },
-      within: [{ x0: Math.min(under.x0, low.x), y0: low.y, x1: w - edge - (leave.wide ?? 0), y1: end - (leave.high ?? 0) }, { x0: front.x0, y0: edge, x1: w - edge, y1: stage.plan.h - edge }],
+      within: [...(this.hangs && !stage.ordered && !stage.whole ? [{ x0: Math.min(sign.x0, w - edge - u * 58), y0: ARM + u * 1.5, x1: w - edge, y1: sign.y0 - u * 0.6 }] : []), { x0: Math.min(under.x0, low.x), y0: low.y, x1: w - edge - (leave.wide ?? 0), y1: end - (leave.high ?? 0) }, { x0: front.x0, y0: edge, x1: w - edge, y1: stage.plan.h - edge }],
     })
   }
 
-  /** Glim asks something, and the answers, so high and so wide, lie right under the words, or beside them where that's too much. Gives back where they begin. */
+  /**
+   * Glim asks something: his words stand over the sign, close to him, and the answers, so high and so wide, lie under it. So everybody reads the question, the
+   * program and the answers from top to bottom. Without room over the sign the answers lie right under the words, or beside them. Gives back where they begin.
+   */
   asks(text: string, high: number, wide: number): Spot {
-    const low = this.below(), { glim, talkSize } = this.stage, gap = talkSize.call(this.stage) * 0.7
+    const low = this.below(), { glim, talkSize, plan } = this.stage, gap = talkSize.call(this.stage) * 0.7
+    this.glim(text)
+    if (glim.box && glim.box.y1 < plan.sign.y0) return low
     this.glim(text, { high: high + gap * 2 })
     if (glim.box && glim.box.y0 >= low.y - 1) return { x: low.x, y: glim.box.y1 + gap }
     this.glim(text, { wide: wide + gap * 2 })

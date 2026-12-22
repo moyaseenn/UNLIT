@@ -28,21 +28,35 @@ export async function carry(s: Scene, o: Carry): Promise<boolean> {
   let from = 1
   let hits = 0
   let standing = false
+  let stood = -1 // the moment whose line it has walked to, and not done yet
   for (const stop of o.stops) {
     let seen = 0
     const at = moments.findIndex(m => m.kind === 'line' && m.line === stop.line && ++seen === (stop.visit ?? 1))
     if (at < from) continue
-    await perf.play({ from, until: at, standing, arrived: standing, first: 640, budget: 6000 })
+    await perf.play({ from, until: at, standing, arrived: from === stood, first: 640, budget: 6000 })
     s.here()
     standing = true
     await perf.arrive(at)
     s.here()
+    from = stood = at
+    if (stop.pick === 'road' && plain(moments, at, lines)) {
+      await perf.play({ from: at, until: at + 1, standing, arrived: true, first: 640 })
+      s.here()
+      await perf.arrive(at)
+      s.here()
+      from = at + 1
+    }
     if (await ask(s, stop, moments, at, lines)) hits++
-    from = at
   }
-  await perf.play({ from, standing, arrived: standing, first: 640, budget: 6000 })
+  await perf.play({ from, standing, arrived: from === stood, first: 640, budget: 6000 })
   s.here()
   return hits * 2 >= o.stops.length
+}
+
+/** A line that only does its thing and goes on: Glim does it first, and then asks where to. Where the line itself decides the way, he asks before he looks. */
+function plain(moments: Moment[], at: number, lines: string[]): boolean {
+  const m = moments[at]!, next = moments[at + 1]
+  return !m.effects.some(e => e.k === 'test') && (!next || next.kind === 'line') && !/^\s*(async\s+)?(for|while|if|elif|else|return|def|class|with|try|except)\b/.test(lines[m.line - 1] ?? '')
 }
 
 function ask(s: Scene, stop: Stop, moments: Moment[], at: number, lines: string[]): Promise<boolean> {
@@ -52,7 +66,7 @@ function ask(s: Scene, stop: Stop, moments: Moment[], at: number, lines: string[
 }
 
 async function askRoad(s: Scene, stop: Stop, moments: Moment[], at: number, lines: string[]): Promise<boolean> {
-  const { stage, perf } = s
+  const { stage } = s
   const e = stage.editor
   const m = moments[at]!
   const next = moments.slice(at + 1).find(x => x.kind === 'line')
@@ -64,24 +78,20 @@ async function askRoad(s: Scene, stop: Stop, moments: Moment[], at: number, line
     roads = [...new Set([inside, past, truth])].sort((a, b) => (a || 1e9) - (b || 1e9)).slice(0, 3)
   }
   const size = ticketSize(stage)
-  stage.flame.small = true
-  s.glim(stop.pick === 'out' ? 'Round again, or out?' : 'Where do I go next?')
-  // The way out of the program stands beside the question, or under it where the screen is narrow. Nothing lies over the code.
-  const says = stage.glim.box!, beside = says.x1 + size * 2.4
-  const low = beside + size * 6 < stage.plan.w ? { x: beside, y: (says.y0 + says.y1) / 2 } : { x: s.below().x, y: says.y1 + size * 1.4 }
+  // Every card has the number of its line and lies at the end of it. The way out of the program lies under all of them.
+  const low = s.asks(stop.pick === 'out' ? 'Round again, or out?' : 'Where do I go next?', size * 1.9, size * 7)
   const tickets: Ticket[] = roads.map(r => {
     const b = r ? e.box(r) : null
-    return b ? { text: '', x: b.x1 + size * 0.9, y: (b.y0 + b.y1) / 2 } : { text: 'the end', x: low.x, y: low.y, hold: undefined }
+    return b ? { text: '', no: String(r), x: b.x1 + size * 0.9, y: (b.y0 + b.y1) / 2 } : { text: 'the end', no: '', x: low.x, y: low.y, hold: 'corner' }
   })
-  const home = perf.feet(m.line)
+  // Glim waits on the line he just did, or it would look as if he had gone already.
   const said = await pick(stage.el, tickets, {
     size,
     signal: s.signal,
+    keys: stage.prompt.bind(stage),
     right: stage.plan.text.x1,
     onLook: i => {
       const r = roads[i]!
-      const to = r ? perf.feet(r) : { x: low.x - stage.flame.size * 0.6, y: low.y + size * 0.7 }
-      if (to) void stage.flame.go(to.x, to.y, 150)
       e.mark([{ line: m.line, class: 'l-now' }, ...(r && r !== m.line ? [{ line: r, class: 'l-from' }] : [])])
     },
   })
@@ -90,7 +100,7 @@ async function askRoad(s: Scene, stop: Stop, moments: Moment[], at: number, line
   e.mark([{ line: m.line, class: 'l-now' }])
   s.host.sound(ok ? 'right' : 'wrong')
   if (!ok) stage.flame.mood = 'flat'
-  await Promise.all([said.settle(roads.indexOf(truth)), home ? stage.flame.go(home.x, home.y, 160) : null])
+  await said.settle(roads.indexOf(truth))
   if (!ok) await because(s, whyRoad(e.lineText(m.line), m, moments[at + 1], truth, s.spec.lang))
   stage.flame.mood = 'calm'
   return ok
@@ -106,7 +116,7 @@ async function askLantern(s: Scene, m: Moment): Promise<boolean> {
     const p = stage.wire.spot(n) ?? { x: 0, y: 0 }
     return { text: '', x: p.x, y: p.y - size * 1.9, hold: 'middle' }
   })
-  const said = await pick(stage.el, tickets, { size, signal: s.signal, onLook: i => stage.wire.mark(names[i]!) })
+  const said = await pick(stage.el, tickets, { size, signal: s.signal, keys: stage.prompt.bind(stage), onLook: i => stage.wire.mark(names[i]!) })
   stage.wire.mark(null)
   stage.glim.hide()
   const right = truth?.k === 'read' ? names.indexOf(truth.n) : said.i

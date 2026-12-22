@@ -186,6 +186,8 @@ export function layout(shape: Shape, board: Board): Block[] {
 /** where each of them hangs along its wall, 0 to 1. Looked for once, asked for many times a second */
 const found = new WeakMap<Shape, Map<string, { at: number; over: boolean; plank: boolean }>>()
 const middle = (s: { x0: number; x1: number }): number => (s.x0 + s.x1) / 2
+/** so much air is under a plate that hangs on chains before it goes up */
+const CLEAR = 0.12
 
 /**
  * One way to hang it, `at` 0 for the left end of the wall and 1 for the right, `over` with True and False the other way round.
@@ -206,13 +208,13 @@ function stand(shape: Shape, board: Board, at: number, over = false): Block[] {
     // Two planks, one of them real. The lit one carries you up.
     const w = 2.5
     const x = board.x0 + (width - (w * 2 + 0.7)) * at
-    return shape.rows[0]!.map((cell, col) => ({ row: 0, col, cell, x: x + (over ? 1 - col : col) * (w + 0.7), y: board.from.y + 0.6, w, h: 0.9, ride: { y: board.to.y } }))
+    return shape.rows[0]!.map((cell, col) => ({ row: 0, col, cell, x: x + (over ? 1 - col : col) * (w + 0.7), y: board.from.y + CLEAR + 0.9, w, h: 0.9, ride: { y: board.to.y } }))
   }
 
   if (shape.kind === 'number' || (shape.rows.length === 1 && shape.rows[0]!.length === 1)) {
     const cell = shape.rows[0]![0]!
     const w = Math.min(width, Math.max(2.4, cell.text.length * 0.62 + 0.9))
-    return [{ row: 0, col: 0, cell, x: board.x0 + (width - w) * at, y: board.from.y + 0.5, w, h: 1.05, ride: { y: board.to.y } }]
+    return [{ row: 0, col: 0, cell, x: board.x0 + (width - w) * at, y: board.from.y + CLEAR + 1.05, w, h: 1.05, ride: { y: board.to.y } }]
   }
 
   if (shape.kind === 'text') {
@@ -262,6 +264,8 @@ function stand(shape: Shape, board: Board, at: number, over = false): Block[] {
 
 /** One line of letters: from which row of the answer, and from which letter of it to which. */
 interface Line { row: number; from: number; to: number }
+/** letters narrower than this, in metres, are hard to read from the street */
+const READABLE = 0.2
 /**
  * How to write some rows of text as big as it goes: which lines it makes, and how wide and high one letter is then.
  * @param most how high a letter may be when there are n lines
@@ -274,6 +278,8 @@ export function broken(rows: readonly (readonly Cell[])[], wide: number, most: (
     const cols = Math.max(1, ...lines.map(l => l.to - l.from)), h = Math.min(most(lines.length), Math.min(1.5, wide / cols) * 1.35), w = Math.min(wide / cols, h * 0.92)
     // one more line has to be worth it
     if (!best || w > best.w * (lines.length > best.lines.length ? 1.25 : 1)) best = { lines, w, h }
+    // several lines are several prints: they stay whole as long as anybody can read them
+    if (rows.length > 1 && best.w > READABLE) break
   }
   if (best) return best
   const h = Math.min(most(rows.length), 1.5), w = Math.min(wide / longest, h * 0.92)
@@ -343,9 +349,12 @@ export function hung(blocks: readonly Block[]): Hung {
   }
   return { at, wide, high: Math.max(0, y), letter: text ? Math.max(...blocks.map(b => b.w)) : Math.min(...blocks.map(b => sizeOn(b) * 0.62)) }
 }
-/** How wide and how high a shape is then, counted in its own letters. */
+/** under the sign with the code: how high a board is that is one letter wide, and how far it is from one row to the next */
+export const TALL = 1.3, ROW = 1.52
+/** How wide and how high a shape is then, counted in its own letters. An empty line counts too. */
 export function inLetters(s: Shape): { wide: number; high: number } {
-  if (s.kind === 'empty') return { wide: 4, high: 1.4 }
+  if (s.kind === 'empty') return { wide: 4, high: ROW }
+  if (s.kind === 'text') return { wide: Math.max(...s.rows.map(r => r.length)), high: s.rows.length * ROW }
   const h = hung(layout(s, boardOf(0, 1)).filter(b => b.row >= 0))
   return { wide: h.wide / h.letter, high: h.high / h.letter }
 }

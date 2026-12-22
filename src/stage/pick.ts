@@ -4,10 +4,13 @@
  * arrow keys and Enter, or a click.
  */
 import { seedOf, sheet } from './paper'
+import type { Prompt } from './stage'
 
 export interface Ticket {
   /** what is on it; empty means only its number */
   text: string
+  /** the number on it, when that isn't its place in the row: a line of the program has its own */
+  no?: string
   x: number
   y: number
   /** which point of the ticket x and y are. Its left middle if not said. */
@@ -21,6 +24,8 @@ export interface PickOptions {
   start?: number
   onLook?(i: number): void
   signal: AbortSignal
+  /** says which keys work here, in the corner of the screen */
+  keys(list: Prompt[]): void
   /** keep tickets left of this */
   right?: number
 }
@@ -38,11 +43,21 @@ export class Left extends Error {
   }
 }
 
+/** How big something is at t, going in straight lines from one [t, size] to the next. */
+const between = (t: number, ...at: [number, number][]): number => { const n = Math.max(1, at.findIndex(p => p[0] >= t)), [t0, a] = at[n - 1]!, [t1, b] = at[n]!; return a + (b - a) * Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) }
+/** A card goes, and every step is drawn from here (how it's moved, how much of it is seen): left to the browser it flickered whenever the game was busy. */
+const go = (e: HTMLElement, ms: number, look: (t: number) => [string, number]): Promise<void> => new Promise(done => {
+  const from = performance.now(); e.style.transition = 'none'
+  const step = (): void => { const t = Math.min(1, (performance.now() - from) / ms), [move, seen] = look(t); e.style.transform = move; e.style.opacity = String(seen); if (t < 1) requestAnimationFrame(step); else done() }
+  step()
+})
+
 export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Promise<Picked> {
   const layer = document.createElement('div')
   layer.className = 'tickets'
   parent.append(layer)
   let on = o.start ?? 0
+  const numbers = tickets.map((t, i) => t.no ?? String(i + 1))
   const els = tickets.map((t, i) => {
     const b = document.createElement('button')
     b.type = 'button'
@@ -51,8 +66,8 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     b.style.fontSize = `${o.size}px`
     b.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
     const no = document.createElement('i')
-    no.textContent = String(i + 1)
-    b.append(no)
+    no.textContent = numbers[i]!
+    if (numbers[i]) b.append(no)
     if (t.text) {
       const s = document.createElement('span')
       s.textContent = t.text
@@ -70,18 +85,15 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     return b
   })
 
+  /** The right one steps forward, a wrong one that was picked falls down, and the others shrink away. */
   const settle = async (i: number, right: number): Promise<void> => {
     layer.classList.add('done')
-    const gone = els.map((e, k) => {
-      if (k === right) {
-        e.classList.add('on')
-        return e.animate([{ transform: 'scale(1.07)' }, { transform: 'scale(1.24)', offset: 0.35 }, { transform: 'scale(1.07)', opacity: 1, offset: 0.8 }, { transform: 'scale(.9)', opacity: 0 }], { duration: i === right ? 460 : 900, fill: 'forwards' }).finished
-      }
-      e.classList.remove('on')
-      if (k === i) return e.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(9deg)', offset: 0.2 }, { transform: 'translateY(90px) rotate(38deg)', opacity: 0 }], { duration: 480, easing: 'ease-in', fill: 'forwards' }).finished
-      return e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).finished
-    })
-    await Promise.all(gone).catch(() => undefined)
+    await Promise.all(els.map((e, k) => {
+      e.classList.toggle('on', k === right)
+      if (k === right) return go(e, i === right ? 460 : 900, t => [`scale(${between(t, [0, 1.07], [0.35, 1.24], [0.8, 1.07], [1, 0.9])})`, between(t, [0.8, 1], [1, 0])])
+      if (k === i) return go(e, 480, t => [`translateY(${90 * t * t}px) rotate(${between(t, [0, 0], [0.2, 9], [1, 38])}deg)`, between(t, [0.4, 1], [1, 0])])
+      return go(e, 180, t => [`scale(${1 - 0.3 * t})`, 1 - t * t])
+    }))
     layer.remove()
   }
 
@@ -99,10 +111,10 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     const since = performance.now()
     const key = (e: KeyboardEvent): void => {
       if (e.ctrlKey || e.metaKey || e.altKey) return
-      const n = Number(e.key)
+      const n = numbers.indexOf(e.key)
       // Enter in the first moment was meant for the screen before. A number never is.
       if ((e.key === 'Enter' || e.key === ' ') && (e.repeat || performance.now() - since < 350)) void 0
-      else if (n >= 1 && n <= els.length) end(n - 1)
+      else if (n >= 0) end(n)
       else if (['ArrowDown', 'ArrowRight', 's', 'd'].includes(e.key)) look(on + 1)
       else if (['ArrowUp', 'ArrowLeft', 'w', 'a'].includes(e.key)) look(on - 1)
       else if (e.key === 'Enter' || e.key === ' ') end(on)
@@ -116,6 +128,7 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
       left(new Left())
     }
     const stop = (): void => {
+      o.keys([])
       removeEventListener('keydown', key, true)
       o.signal.removeEventListener('abort', away)
     }
@@ -128,6 +141,7 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
         if (!layer.classList.contains('done')) end(i)
       })
     })
+    o.keys([...(els.length > 1 ? [{ key: '↑', label: '', run: () => look(on - 1) }, { key: '↓', label: 'another one', run: () => look(on + 1) }] : []), { key: 'Enter', label: 'this one', run: () => end(on) }])
     look(on)
   })
 }

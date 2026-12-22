@@ -69,6 +69,9 @@ export class Wire {
   /** some names hang in a picture of their own instead */
   picture: Picture | null = null
 
+  /** One more hangs here, so it may need more room. */
+  onNew?: () => void
+
   constructor(parent: HTMLElement) {
     this.el.className = 'wires'
     this.rope.setAttribute('class', 'rope')
@@ -261,6 +264,7 @@ export class Wire {
     this.draw(l)
     room.el.append(el)
     room.lamps.push(l)
+    this.onNew?.()
     this.layout()
     if (!quick && !this.calm) el.querySelector('.body')!.animate([{ transform: 'translateY(-46px) rotate(-9deg)', opacity: 0 }, { transform: 'translateY(4px) rotate(5deg)', opacity: 1, offset: 0.55 }, { transform: 'rotate(-2deg)', offset: 0.8 }, { transform: 'none' }], { duration: 460, easing: 'ease-out' })
     return el

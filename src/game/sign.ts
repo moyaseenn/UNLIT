@@ -18,9 +18,9 @@ export function hangSign(g: Game, answer: Answer): () => void {
   const lanterns = (): void => w.sign?.values.show(hung.map(from))
   const fit = (): void => {
     if (over) return
-    const b = stage.board(), dots = Math.round, { says, tell } = stage.plan
+    const b = stage.board(), dots = Math.round, { says, tell, most } = stage.plan
     stage.onPlan?.()
-    const middle = b.x + b.wide / 2, f: Face = { wide: dots(b.wide), high: dots(b.high), top: b.top, rows: b.rows, row: b.row, left: b.left, letter: b.letter, size: b.size, over: dots(b.y), right: dots(stage.plan.w - middle), reach: dots(middle - stage.plan.wire.x0), values: stage.lit, says: dots(says.y1 - says.y0), tell }
+    const middle = b.x + b.wide / 2, f: Face = { wide: dots(b.wide), high: dots(b.high), top: b.top, rows: b.rows, row: b.row, left: b.left, letter: b.letter, size: b.size, over: dots(b.y), right: dots(stage.plan.w - middle), reach: dots(middle - stage.plan.wire.x0), values: stage.lit, says: dots(says.y1 - says.y0), tell, most }
     if (!same(f, face)) { face = f; sheet = null; w.hang(f, answer); lanterns(); fresh = true }
     const p = b.paper, s = p && { x: dots(p.x - b.x), y: dots(p.y - b.y), wide: p.wide, high: p.high }
     if (!same(s, sheet)) { sheet = s; w.sign?.order(s) }
@@ -46,7 +46,7 @@ export function hangSign(g: Game, answer: Answer): () => void {
   const stop = g.each(() => {
     if (over && !w.easel) { stop(); look.disconnect(); stage.painted(false); w.ink.sharpen(0); if (w.sign === mine) { w.hang(null); stage.wire.built = null }; return }
     w.ink.shared.uHush!.value = w.easel ? Math.max(0, 1 - w.easel.up) : 0 // the light moves over to the sign, so the eye does too
-    if (w.easel && w.sign) { stage.layOn(w.sign.corners); swing(); letters() }
+    if (w.easel && w.sign) { stage.layOn(w.sign.corners); swing(); letters(); stage.hoist(w.sign.lifted, ARM, w.sign.rolled) }
   })
   let mine = w.sign
   return () => { over = true; mine = w.sign; if (stage.onBoard === fit) stage.onBoard = undefined }

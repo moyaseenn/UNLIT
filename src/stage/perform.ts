@@ -253,7 +253,7 @@ export class Performer {
 
   /**
    * It says what a line prints, and no letter leaves the code: it goes down its strip to the lower beam and runs along over the small boards, and
-   * each of them turns when its light gets there. After the first line it stays at their left end, and in a hurry it says it from where it is.
+   * each of them turns when its light gets there. When a loop goes fast it says it from where it is.
    */
   private async tell(before: string, text: string, ms: number): Promise<void> {
     const { flame, board, stamp } = this, letters = [...text], step = ms ? Math.min(this.slow ? 130 : 105, 1300 / letters.length) : 0
@@ -263,22 +263,26 @@ export class Performer {
       return board.over?.(lines.length - 1, lines[lines.length - 1]!.length) ?? null
     }
     const from = ms ? next() : null
-    let along = !!from && !before.trim() // no boards yet: it says the first line from where it stands
-    if (from && (along || ms > 260)) await this.down()
+    const along = !!from && (!before.trim() || ms > 260) // (no boards yet: it says it from where it stands)
+    if (along) await this.down()
     flame.mood = 'calm'
     for (const ch of letters) {
       if (stamp !== this.stamp) return
       const to = along ? next() : null
       said += ch
-      if (ch === '\n') along = false
       if (!ch.trim()) continue
       flame.talk('')
-      if (to) await flame.go(to.x, this.beam().y, step, 0.68)
+      if (to) await this.run(to.x, this.beam().y, step)
       this.say(said)
       this.sound.letter(ch)
       if (!to && step) await this.wait(step)
     }
     this.say(said)
+    if (ms > 260) await this.turned(stamp)
+  }
+  /** First the boards finish turning, then the flame goes on. */
+  private async turned(stamp: number): Promise<void> {
+    for (let i = 0; i < 14 && this.stamp === stamp && this.board.still?.() === false; i++) await this.wait(50)
   }
 
   /** What a function gives back: the flame takes it down to the small boards, and they turn while it runs along over them. */
@@ -327,6 +331,8 @@ export class Performer {
     editor.mark([{ line, class: 'l-now' }])
   }
 
+  /** when something in the line last turned into its value */
+  private became = 0
   private wait(ms: number): Promise<void> {
     return new Promise(done => setTimeout(done, ms / this.flame.speed))
   }
@@ -393,7 +399,8 @@ export class Performer {
     }
     if (!steps && !fast) await this.wait(ms * 0.3)
     if (folds) {
-      await this.wait(Math.min(260, ms * 0.25))
+      // what a name or a sum became stays in the line until everybody has read it
+      await this.wait(Math.max(Math.min(260, ms * 0.25), Math.min(900, ms * 1.4) - (performance.now() - this.became) * this.flame.speed))
       if (!live()) return
       this.fold.drop()
     }
@@ -424,13 +431,13 @@ export class Performer {
           flame.look(lantern.x, lantern.y)
           await this.wait(ms * 0.5)
         }
-        if (folding) this.fold.become(e.c0, e.c1, pictured ? { t: 'other', r: e.n } : e.v)
+        if (folding) { this.fold.become(e.c0, e.c1, pictured ? { t: 'other', r: e.n } : e.v); this.became = performance.now() }
         await this.wait(ms * 0.2)
         return
       }
       case 'calc': {
         if (fast || !folding) return
-        this.sound.make()
+        this.sound.make(); this.became = performance.now()
         const at = this.fold.become(e.c0, e.c1, e.v), first = this.editor.box(m.line, 0, 1)
         if (at !== null && first) {
           const x = first.x0 + at * this.editor.letter, look = (): void => flame.look(x, first.y1)
