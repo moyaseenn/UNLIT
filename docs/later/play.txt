@@ -1,17 +1,20 @@
-play, what's left for the lessons and the first streets. Newest state: Tuesday, December 22, about 11:30 AM. My copy is live/play, the pages are docs/research/real/{busy-laptop,first-time-player}.md, the rules for a lesson are docs/WRITING.md and docs/LEARNING.md.
+play, what's left for the lessons and the first streets. Newest state: Tuesday, December 22, about noon. My copy is live/play, the pages are docs/research/real/{busy-laptop,first-time-player}.md, the rules for a lesson are docs/WRITING.md and docs/LEARNING.md.
 
-In the real game: the opening, the coding with all three ways of asking (carry, cards, dials), all 37 houses of Saltwick with their wrong tries and reasons, Why?, N.'s notes and "Show me one line", saving while somebody writes, and a busy laptop that's never blamed on her program.
+In the real game: the opening, the coding with all three ways of asking (carry, cards, dials), all 37 houses of Saltwick with their wrong tries and reasons, Why?, N.'s notes (only when somebody asks) and "Show me one line", saving while somebody writes, and a busy laptop that's never blamed on her program. A beginner played houses 1 to 10 alone in one go, about ten and a half times stuck in all ten together, never longer than the hints needed.
 
 In this order:
-1. Houses 9 and 10 as a stranger. The beginner has played 1 to 9 alone and is at house 10. What it says is in docs/research/real/beginner-65.md. Whoever goes on repairs it house by house: what isn't understood goes into the opener (everybody sees that one), not into a hint.
-2. Each house from the door to the roof in the newest game, one house a run: node tools/watch/houses.mjs <folder> --at 65-names --pages 1 --url http://127.0.0.1:<port>. It plays the opener, every wrong program and the right one. After every change on the coding screen this is what finds a house that gets stuck.
-3. Houses 11 to 40 the way 1 to 10 were done: somebody who has never coded plays them, and what they type goes through tests/explain. For 11 to 28 about 960 such programs ran and the strange answers are repaired. For 29 to 36 the 240 programs are written and nobody has read the answers.
-4. Small answers that are still odd: a line right below break or return never runs, print(a - b) told as two lines in the wrong order, " " and "" without a reason, input("a question of your own"), and .strip().lower() inside a loop.
-5. The house for finding mistakes (65-faults) still needs its last light and the three who come back.
-6. The guessing rounds of the CS 66 houses: some of them only say yes or no and need a sentence for the wrong guess (66-dijkstra, 66-workshop), and the cards there need a reason for each wrong card (field "but").
-7. tests/python/story.test.ts crashes Python itself at 66-classes. The game doesn't do that, only the test.
-8. Playing together: the owner should stay down until both have written, and the second girl should have her own flame on the code.
+1. Somebody new plays 1 to 10 once more in the newest file. What tripped them is repaired house by house, and nobody has checked the repairs of 7 to 10 with fresh eyes yet. Lists: docs/research/real/beginner-65.md and fresh-alone-1-house-2.md. What isn't understood goes into the opener (everybody sees that one), not into a hint.
+2. From fresh-alone, still open in the lessons: people talk about things nobody can see (the baby at the Ferry Office, everybody in this line), and "What goes on the sign?" while a red sign with a word on it hangs there too.
+3. Each house from the door to the roof in the newest game, one house a run: node tools/watch/houses.mjs <folder> --at 65-names --pages 1 --url http://127.0.0.1:<port>. It plays the opener, every wrong program and the right one. After every change on the coding screen this is what finds a house that gets stuck.
+4. Houses 11 to 40 the way 1 to 10 were done: somebody who has never coded plays them, and what they type goes through tests/explain. For 11 to 28 about 960 such programs ran and the strange answers are repaired. For 29 to 36 the 240 programs are written and nobody has read the answers.
+5. One picture for a name everywhere: in house 2 the value hangs there and the name is its tag. Later houses still say in, under and lantern for the same thing.
+6. Small answers that are still odd: a line right below break or return never runs, print(a - b) told as two lines in the wrong order, " " and "" without a reason, input("a question of your own"), and .strip().lower() inside a loop.
+7. The house for finding mistakes (65-faults) still needs its last light and the three who come back.
+8. The guessing rounds of the CS 66 houses: some of them only say yes or no and need a sentence for the wrong guess (66-dijkstra, 66-workshop), and the cards there need a reason for each wrong card (field "but"). The other islands still have British spelling in their texts (colour, harbour, metres).
+9. tests/python/story.test.ts crashes Python itself at 66-classes. The game doesn't do that, only the test.
+10. Playing together: the owner should stay down until both have written, and the second girl should have her own flame on the code.
 
 Good to know:
 - A wrong answer that sends somebody the wrong way nearly always means the house has too few nights: one lucky repair fits all of them. One more night in "checks" takes it away (that's how the last light of The Fare Machine was repaired).
 - Never change the id of a house or a light, somebody's program hangs on it (src/play/moved.ts).
+- Something Glim says only one time in a whole game goes through host.once('a name'), and the save remembers it.
