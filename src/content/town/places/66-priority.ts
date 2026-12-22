@@ -9,14 +9,43 @@ export const place: Place = {
   gift: 'lift',
   owner: { name: 'Nurse Adair', look: { build: 'tall', head: 'cap', extra: 'bag' }, habit: 'calls people by what hurts, calm about everything except tea' },
   idea: 'Always take the most urgent one next',
+  part: { code: 'heapq.heappush(line, (number, turn, what))', says: 'Number first, then turn. Then nobody on the bench can quarrel.' },
+  another: {
+    code: 'import heapq\n\ndef rounds(beds, visits):\n    line = [(beds[i][0], i, beds[i][1]) for i in range(len(beds))]\n    heapq.heapify(line)\n    seen = []\n    for visit in range(visits):\n        number, spot, what = line[0]\n        seen.append(what)\n        heapq.heapreplace(line, (number + 1, spot, what))\n    return seen',
+    line: 10,
+    says: '`heapreplace` takes the top one out and puts another in, both at once.',
+  },
   pays: { code: 'glow = min([6, "jade"], [height, "rose"])[1]', says: 'Two colours want your lamp. The lower number gets it.' },
   arrive: 'Sit. Breathe. It is only a thumb. Is that kettle on?',
   lit: 'Everyone is asleep. Nobody move. I am boiling the kettle.',
   floors: [
     {
-      task: '66-priority/0',
+      uses: { '66.heap.use': 1, '66.heap.rule': 0.4, '65.while.both': 0.5 },
+      picture: { as: 'heap', of: 'ranks' },
+      openPicture: { as: 'heap', of: 'candles' },
+      task: {
+        mode: 'function',
+        method: 'heap',
+        frame: 'import heapq\n\ndef urgent(ranks, k):\n    heapq.«       »(ranks)\n    out = []\n    while «     » and len(out) < «  »:\n        out.append(heapq.«       »(ranks))\n    return out',
+        checks: [
+          { call: 'urgent([5, 1, 3, 1], 3)', want: [1, 1, 3] },
+          { call: 'urgent([4, 2], 5)', want: [2, 4] },
+          { call: 'urgent([9, 4, 7, 1, 8, 2], 4)', want: [1, 2, 4, 7] },
+          { call: 'urgent([6, 3], 0)', want: [] },
+          { call: 'urgent([], 4)', want: [] },
+        ],
+        answers: [
+          'import heapq\n\ndef urgent(ranks, k):\n    heapq.heapify(ranks)\n    out = []\n    while ranks and len(out) < k:\n        out.append(heapq.heappop(ranks))\n    return out',
+          'import heapq\n\ndef urgent(ranks, k):\n    heapq.heapify(ranks)\n    out = []\n    for turn in range(min(k, len(ranks))):\n        out.append(heapq.heappop(ranks))\n    return out',
+        ],
+        wrong: [
+          { code: 'import heapq\n\ndef urgent(ranks, k):\n    heapq.heapify(ranks)\n    out = []\n    while len(out) < k:\n        out.append(heapq.heappop(ranks))\n    return out', slip: 'keeps taking when nobody is left on the bench' },
+          { code: 'import heapq\n\ndef urgent(ranks, k):\n    heapq.heapify(ranks)\n    return ranks[:k]', slip: 'cuts the front off a heap, but only the top one is in order' },
+          { code: 'import heapq\n\ndef urgent(ranks, k):\n    heapq.heapify(ranks)\n    out = []\n    while ranks and len(out) <= k:\n        out.append(heapq.heappop(ranks))\n    return out', slip: 'calls one person more than there are beds' },
+        ],
+      },
       ask: 'One means hurry. Nine means you are mostly bored.',
-      job: 'Write `urgent(ranks, k)`. A lower number is more urgent. Take the `k` lowest numbers off a heap, without sorting, and return them lowest first. If fewer are waiting, return all.',
+      job: 'In `urgent(ranks, k)` a lower number is more urgent. Make a heap, then take the top one off, `k` times or until nobody is left. Return the numbers you took, in that order.',
       given: { ranks: 'a number for everyone waiting', k: 'how many beds are free' },
       opener: {
         kind: 'carry',
@@ -30,12 +59,15 @@ export const place: Place = {
       tell: ['Somebody already built a heap machine. It is called `heapq`.', '`heapify` makes the heap. `heappop` takes the lowest out and mends it.'],
       scrap: {
         code: 'import heapq\ntins = [8, 6, 3]\nheapq.heapify(tins)\nwhile tins:\n    print(heapq.heappop(tins))\nprint("EMPTY")',
-        notes: ['I sat on that bench once, a nine. Make the heap first, then keep taking the top off.', 'There are two reasons to stop. Enough people, or no people.', 'heapq.heapify(___)\nout = []\nwhile ___ and len(out) < ___:\n    out.append(heapq.heappop(___))\nreturn out'],
+        notes: ['I sat on that bench once, a nine. Make the heap first, then keep taking the top off.', 'There are two reasons to stop. Enough people, or no people.', 'heapq.___(ranks)\nout = []\nwhile ___ and len(out) < ___:\n    out.append(heapq.___(ranks))\nreturn out'],
       },
       deep: '`heapify` swaps things about in the list until the lowest is on top. It does not sort the rest, because nobody asked about the rest. `heappop` hands you the top one, then puts the next lowest there, the way the mushrooms did it. You can call it again and again until the list is empty.',
       done: 'The five can wait. He has started counting ceiling tiles.',
     },
     {
+      uses: { '66.heap.use': 1, '65.tuple.pair': 0.5, '65.bool.guard': 0.5, '66.queue.turns': 0.3 },
+      picture: { as: 'heap', of: 'waiting' },
+      openPicture: { as: 'heap', of: 'cats' },
       task: {
         mode: 'function',
         checks: [
@@ -62,8 +94,8 @@ export const place: Place = {
       given: { waiting: 'a `[number, what]` each, no number twice', limit: 'this number and lower cannot wait' },
       opener: {
         kind: 'leap',
-        code: 'import heapq\ncats = [[3, "Ada"], [1, "Zoe"], [2, "Bo"]]\nheapq.heapify(cats)\nprint(cats[0][1])\nprint(len(cats))',
-        planks: ['Ada\n3', 'Zoe\n3', 'Zoe\n2'],
+        code: 'import heapq\ncats = [[3, "Ada"], [1, "Zoe"], [2, "Bo"]]\nheapq.heapify(cats)\nprint(cats[0][1], len(cats))',
+        planks: ['Ada 3', 'Zoe 3', 'Zoe 2'],
         right: 1,
         why: 'The first thing in each pair decides. Looking takes nothing out.',
       },
@@ -76,6 +108,10 @@ export const place: Place = {
       done: 'Bram\'s thumb, again. Bee sting. Is it boiling yet?',
     },
     {
+      uses: { '66.heap.use': 1, '65.loop.count': 0.4, '65.tuple.many': 0.5, '65.bool.guard': 0.5 },
+      trap: '65.bool.guard',
+      picture: { as: 'heap', of: 'line' },
+      openPicture: { as: 'heap', of: 'line' },
       task: {
         mode: 'function',
         checks: [
@@ -86,8 +122,9 @@ export const place: Place = {
           { call: 'call_in([[4, "toe"], [4, "knee"], None, [4, "ear"], [1, "bee sting"], None, None, None])', want: ['toe', 'bee sting', 'knee', 'ear'] },
           { call: 'call_in([])', want: [] },
         ],
-        starter: 'import heapq\n\ndef call_in(door):\n    ',
+        starter: 'import heapq\n\ndef call_in(door):\n    line = []\n    ',
         answers: [
+          'import heapq\n\ndef call_in(door):\n    line = []\n    seen = []\n    turn = 0\n    for event in door:\n        turn += 1\n        if event is not None:\n            number, what = event\n            heapq.heappush(line, (number, turn, what))\n        elif line:\n            seen.append(heapq.heappop(line)[2])\n    return seen',
           'import heapq\n\ndef call_in(door):\n    line = []\n    seen = []\n    for turn, event in enumerate(door):\n        if event is not None:\n            number, what = event\n            heapq.heappush(line, (number, turn, what))\n        elif line:\n            seen.append(heapq.heappop(line)[2])\n    return seen',
         ],
         wrong: [
@@ -107,14 +144,16 @@ export const place: Place = {
       },
       tell: ['`heappush` puts one in. Every one here has two numbers.', 'Same first number? Then I look at the one behind it.'],
       scrap: {
-        code: 'import heapq\nline = []\nfor turn, cup in enumerate([[3, "mint"], [3, "anise"]]):\n    size, tea = cup\n    heapq.heappush(line, (size, turn, tea))\nprint(heapq.heappop(line))',
-        notes: ['People with the same number will argue. Give each of them a second number.', '`enumerate` counts as they come through the door. Smaller means earlier.', 'for turn, event in enumerate(door):\n    if event is not None:\n        heapq.heappush(line, (___, ___, ___))\n    elif ___:\n        ___'],
+        code: 'import heapq\nline = []\nturn = 0\nfor cup in [[3, "mint"], [3, "anise"]]:\n    size, tea = cup\n    turn += 1\n    heapq.heappush(line, (size, turn, tea))\nprint(heapq.heappop(line))',
+        notes: ['People with the same number will argue. Give each of them a second number.', '`turn` goes up with everybody who comes in, so a smaller one means earlier.', 'for event in door:\n    turn += 1\n    if event is not None:\n        number, what = event\n        heapq.heappush(line, (___, ___, ___))\n    elif ___:\n        ___'],
       },
       deep: 'When two first numbers are equal I do not shrug. I compare the next thing, and if that is a word, the alphabet decides who gets the bed. So put something fair in the middle: a count that goes up with every arrival. No two are ever the same, so I never get as far as the word.',
       done: 'Hiccups was second, and says hic. That means yes.',
     },
   ],
   beacon: {
+    uses: { '66.heap.use': 1, '65.tuple.many': 0.5, '65.range.index': 0.4, '66.queue.turns': 0.4 },
+    picture: { as: 'heap', of: 'line' },
     task: {
       mode: 'function',
       checks: [
@@ -126,7 +165,9 @@ export const place: Place = {
         { call: 'rounds([[3, "nose"], [2, "knee"], [2, "elbow"]], 6)', want: ['knee', 'elbow', 'nose', 'knee', 'elbow', 'nose'] },
       ],
       method: 'heap',
+      starter: 'import heapq\n\ndef rounds(beds, visits):\n    line = []\n    ',
       answers: [
+        'import heapq\n\ndef rounds(beds, visits):\n    line = []\n    for spot in range(len(beds)):\n        number, what = beds[spot]\n        heapq.heappush(line, (number, spot, what))\n    seen = []\n    for visit in range(visits):\n        number, spot, what = heapq.heappop(line)\n        seen.append(what)\n        heapq.heappush(line, (number + 1, spot, what))\n    return seen',
         'import heapq\n\ndef rounds(beds, visits):\n    line = []\n    for spot, bed in enumerate(beds):\n        heapq.heappush(line, (bed[0], spot, bed[1]))\n    seen = []\n    for visit in range(visits):\n        number, spot, what = heapq.heappop(line)\n        seen.append(what)\n        heapq.heappush(line, (number + 1, spot, what))\n    return seen',
       ],
       wrong: [
@@ -142,6 +183,8 @@ export const place: Place = {
   },
   returns: [
     {
+      uses: { '66.heap.use': 1, '65.nest.pairs': 0.3, '65.while.both': 0.5 },
+      picture: { as: 'hooks', of: 'days' },
       who: 'A costume keeper',
       task: '66-priority/b5',
       ask: 'They all come back at once, and I have two arms.',
@@ -150,6 +193,8 @@ export const place: Place = {
       done: 'Number eight slept on the floor. It is a ghost.',
     },
     {
+      uses: { '66.urgent.pairs': 1, '66.heap.use': 0.6, '65.loop.total': 0.4 },
+      picture: { as: 'heap', of: 'weights' },
       who: 'A wool spinner',
       task: '66-priority/3',
       ask: 'So many little balls. My granddaughter wants one big one.',
@@ -158,6 +203,8 @@ export const place: Place = {
       done: 'One ball. She cannot lift it, and will not share.',
     },
     {
+      uses: { '66.urgent.best': 1, '66.heap.use': 0.6, '65.list.build': 0.4 },
+      picture: { as: 'row', of: 'scores' },
       who: 'A kite contest steward',
       task: {
         mode: 'function',
@@ -171,6 +218,7 @@ export const place: Place = {
         ],
         answers: [
           'import heapq\n\ndef last_place(scores, k):\n    best = []\n    out = []\n    for score in scores:\n        heapq.heappush(best, score)\n        if len(best) > k:\n            heapq.heappop(best)\n        if len(best) < k:\n            out.append(None)\n        else:\n            out.append(best[0])\n    return out',
+          'def last_place(scores, k):\n    out = []\n    for turn in range(1, len(scores) + 1):\n        best = sorted(scores[:turn], reverse=True)\n        if turn < k:\n            out.append(None)\n        else:\n            out.append(best[k - 1])\n    return out',
         ],
         wrong: [
           { code: 'import heapq\n\ndef last_place(scores, k):\n    best = []\n    out = []\n    for score in scores:\n        if score not in best:\n            heapq.heappush(best, score)\n        if len(best) > k:\n            heapq.heappop(best)\n        if len(best) < k:\n            out.append(None)\n        else:\n            out.append(best[0])\n    return out', slip: 'gives two equal scores one place' },
