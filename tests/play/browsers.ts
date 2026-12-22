@@ -147,6 +147,7 @@ async function main(): Promise<number> {
       }
     }
   }
+  await place.close()
   console.log(`\n${passed} passed, ${failed.length} failed${failed.length > 0 ? `\n  ${failed.join('\n  ')}` : ''}`)
   return failed.length > 0 ? 1 : 0
 }
