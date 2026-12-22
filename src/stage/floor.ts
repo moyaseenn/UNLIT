@@ -287,8 +287,8 @@ export class Floor extends Desk {
     const run = spec.holes || (oneLine(spec.starter) && spec.answers.every(oneLine) && oneLine(e.code)) ? 'Enter' : runKey()
     return [
       on ? { key: run, label: 'Next gap', run: () => { e.nextEmpty(); e.focus() } } : { key: run, label: 'Light it', run: () => this.go?.() },
-      ...this.whys(),
-      ...this.helps(''),
+      ...this.whys('Esc+W'), // (without a mouse: Esc lets go of the line, and then it's one letter)
+      ...this.helps('Esc+H'),
       { key: 'Esc', label: 'Stop writing', run: () => this.handsOff() },
     ]
   }

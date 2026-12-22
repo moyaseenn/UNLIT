@@ -13,7 +13,7 @@ export async function question(g: Game, { says, yes, no }: Question): Promise<bo
   if (still) { g.scene = true; g.push = {}; g.input.let(); g.input.free = false; g.hints.clear() }
   const box = document.createElement('div'); box.className = `meet asks${still ? ' street' : ''}`; box.setAttribute('role', 'dialog')
   box.innerHTML = `<div class="paper"><svg></svg><div class="in"><b></b></div></div>
-    <div class="does"><button type="button"><span class="cap">Enter</span> <span></span></button><button type="button"><span class="cap">Esc</span> <span></span></button></div>`
+    <div class="does board"><button type="button"><span class="cap">Enter</span> <span></span></button><button type="button"><span class="cap">Esc</span> <span></span></button></div>`
   box.querySelector('b')!.textContent = says
   const [go, back] = box.querySelectorAll('button') as unknown as [HTMLElement, HTMLElement]; go.lastElementChild!.textContent = yes; back.lastElementChild!.textContent = no
   // whatever they're typing doesn't go into the page below
