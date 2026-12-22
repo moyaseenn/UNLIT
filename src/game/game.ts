@@ -24,13 +24,14 @@ import { coldOpen, firstName } from './cold-open'
 import { sig } from './both'
 import { enter, nextClimb, steps } from './door'
 import { Doorstep } from './doorstep'
-import { front, sign } from './front'
+import { front, sign, type Rope } from './front'
 import { Guide } from './guide'
 import { Feel } from './feel'
 import { Hear } from './hear'
 import { Hints, OVER } from './hint'
 import { Input } from './input'
 import { Kept } from './kept'
+import { Postcards } from './postcard'
 import { Together } from './together'
 
 const params = new URLSearchParams(location.search)
@@ -70,6 +71,9 @@ export class Game {
   readonly guide: Guide
   /** hello, thank you, and who is next */
   readonly doorstep: Doorstep
+  readonly postcards: Postcards
+  /** the papers on the first picture, while they hang there */
+  rope: Rope | null = null
   /** the wall somebody is writing on right now */
   private writing: { i: number; climb: Climb } | null = null
   /** somebody else moves the feet: a scene, or the last steps to a door */
@@ -93,7 +97,7 @@ export class Game {
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
     this.hints = new Hints(document.body, p => this.world.project(p))
     this.dark.className = 'veil'; this.dark.style.opacity = '0'; document.body.append(this.dark)
-    this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this); this.doorstep = new Doorstep(this); new Feel(this)
+    this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this); this.doorstep = new Doorstep(this); this.postcards = new Postcards(this); new Feel(this)
     const sharp = devicePixelRatio > 1.4 ? 3 : 5
     this.world.ink.setLevel(sharp); this.pace = new Pace(this.world.ink, sharp)
     const size = (): void => { this.world.ink.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); this.world.camera.aspect = innerWidth / innerHeight }
@@ -115,7 +119,7 @@ export class Game {
     const at = params.get('at')
     const [keeper] = await Promise.all([openKeeper(), Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')])
     this.keeper = keeper
-    if (at === null || params.has('save')) { this.book = new Kept(keeper); this.listen(keeper) }
+    if (at === null || params.has('save')) { this.book = new Kept(keeper); this.listen(keeper); await this.postcards.open() }
     const last = this.book.stand(), was = last && this.book.seen('opening') && ISLANDS.includes(last.island) ? last : null
     this.titling = at === null && !params.has('go') // the first picture is always the quay, wherever somebody stopped (front.ts)
     if (at !== null) this.skipTo(at)

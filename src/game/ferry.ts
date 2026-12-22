@@ -87,7 +87,7 @@ function pick(g: Game, here: IslandId): Promise<Trip | null> {
   }
   svg.append(ship)
   const hint = document.createElement('div'); hint.className = 'chart-keys'
-  hint.innerHTML = '<span class="cap">←</span><span class="cap">→</span> island <span class="cap">↑</span><span class="cap">↓</span> street <span class="cap">Enter</span> go <span class="cap">Esc</span> stay'
+  hint.innerHTML = '<span class="cap">←</span><span class="cap">→</span> island <span class="cap">↑</span><span class="cap">↓</span> street <span class="cap">Enter</span> go <span class="cap">P</span> postcard <span class="cap">Esc</span> stay'
   const title = document.createElement('h2'); title.textContent = 'Where to?'
   const list = document.createElement('div'); list.className = 'chart-streets'; list.addEventListener('mousedown', e => e.preventDefault())
   box.append(title, svg, list, hint); document.body.append(box)
@@ -129,6 +129,7 @@ function pick(g: Game, here: IslandId): Promise<Trip | null> {
     if (by) { e.preventDefault(); sound.play('uiMove'); turn(at + by) }
     else if (up) { e.preventDefault(); const n = rows().length; row = (row + up + n) % n; sound.play('uiMove'); show() }
     else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); void go() }
+    else if (e.code === 'KeyP') { e.preventDefault(); away(); done(null); void g.postcards.ask() }
     else if (e.code === 'Escape' || e.code === 'KeyM') { sound.play('uiBack'); away(); done(null) }
   }
   addEventListener('keydown', key, true)
