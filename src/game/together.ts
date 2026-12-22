@@ -2,16 +2,18 @@
 import { road } from '../content/path'
 import type { Check } from '../net/check'
 import { num, shape, text, whole } from '../net/check'
-import { openRoom, type Link, type Peer } from '../net/room'
+import { openRoom, type Link, type LinkState, type Peer, type Trouble } from '../net/room'
 import { readSign } from '../play/player'
 import { CITY } from '../play/streets'
 import { ISLANDS } from '../world/islands'
 import type { Shape } from '../world/shape'
-import { Friend, type Spot } from './friend'
+import { dress, Friend, type Coat, type Spot } from './friend'
 import type { Game } from './game'
 
 /** The words of this window. A reload comes back into the same room by itself, a new window starts with new words. */
-const ROOM = 'unlit/room', NAME = 'unlit/called'
+const ROOM = 'unlit/room', COAT = 'unlit/coat', NAME = 'unlit/called'
+/** Whoever turns up in a room may be on their way into another one of ours as well. So we look a moment before we choose. */
+const SETTLE = 900
 const read = (box: () => Storage, key: string): string => { try { return box().getItem(key) ?? '' } catch { return '' } }
 const write = (box: () => Storage, key: string, v: string): void => { try { box().setItem(key, v) } catch { /* then it is typed again next time */ } }
 const tab = (): Storage => sessionStorage, disk = (): Storage => localStorage
@@ -24,8 +26,16 @@ const spot: Check<Spot> = raw => { if (!Array.isArray(raw) || raw.length !== 4) 
 const at = shape<At>({ t: num(), i: whole(0, 9), v: spot, w: whole(0, 1) })
 const island = (i: number): string => { const id = ISLANDS[i] ?? ''; return id[0] ? id[0].toUpperCase() + id.slice(1) : 'another island' }
 
+/** Somebody without a name is still somebody. */
+const called = (p: Peer): string => (p.name === 'friend' ? 'Your friend' : p.name)
+
 export class Together {
+  /** the room we're in. Before anybody has come it's the one whose words were typed last */
   link: Link | null = null
+  /** Every room we listen in. Two who each type the other one's words would only swap rooms, so our own stays open until somebody is there. */
+  private rooms = new Map<string, Link>()
+  private chosen = false
+  private choosing: ReturnType<typeof setTimeout> | undefined
   private friend: Friend | null = null
   private peer: Peer | null = null
   /** the last thing we heard: which island they are on, and whether they are writing */
@@ -33,51 +43,79 @@ export class Together {
   /** how many lights of each house they know about */
   private told = new Map<string, number>()
   private gates = new Set<string>()
+  private coat: Coat = 'red'
   private sent = 0
   private last = ''
   private look = 0
   private news = document.createElement('div')
+  /** the words again, small, for as long as the other one isn't there yet */
+  private slip = document.createElement('div')
   private lines: string[] = []
   private reading = 0
 
   constructor(private g: Game) {
-    this.news.className = 'news'; g.hints.el.append(this.news)
+    this.news.className = 'news'; this.slip.className = 'words-slip'; this.slip.innerHTML = '<b></b><span></span>'; g.hints.el.append(this.news, this.slip)
     g.each(dt => this.step(dt))
   }
   /** what this window called itself and its room the last time */
   static get room(): string { return read(tab, ROOM) }
   static get name(): string { return read(disk, NAME) }
-  get friendName(): string { return this.peer?.name ?? '' }
+  get friendName(): string { return this.peer ? called(this.peer) : '' }
+  /** Is somebody there, in any of the rooms? */
+  get state(): LinkState { const all = [...this.rooms.values()].map(l => l.state()); return (['together', 'lost', 'waiting'] as const).find(s => all.includes(s)) ?? 'joining' }
+  get trouble(): Trouble | null { return this.link?.trouble() ?? [...this.rooms.values()].map(l => l.trouble()).find(t => t) ?? null }
 
-  /** Into the room behind these words, and out of any other. */
-  join(words: string, name: string): Link {
-    this.leave()
-    write(disk, NAME, name); write(tab, ROOM, words)
-    const link = (this.link = openRoom(words, { name, look: {} }))
-    link.onPeer(all => this.met(all[0] ?? null))
-    link.on('~at', (m, from) => { this.theirs = this.moved(m); this.friend?.hear(m.t - link.offset(from), m.v) }, at)
+  /** Listen behind these words too. typed: they are the other one's words, and not ours. */
+  join(words: string, name: string, typed = false): void {
+    write(disk, NAME, name)
+    if (typed || !read(tab, COAT)) write(tab, COAT, typed ? 'blue' : 'red')
+    if (!this.chosen) write(tab, ROOM, words)
+    const was = this.rooms.get(words)
+    if (was) { this.link = was; return }
+    const link = openRoom(words, { name, look: { coat: read(tab, COAT) || 'red' } })
+    this.rooms.set(words, link); if (!this.chosen) this.link = link
+    link.onPeer(all => { if (this.chosen && this.link !== link) return; if (this.chosen) this.met(all[0] ?? null); else if (all.length) this.choosing ??= setTimeout(() => this.choose(), SETTLE) })
+    link.on('~at', (m, from) => { if (this.link !== link) return; this.theirs = this.moved(m); this.friend?.hear(m.t - link.offset(from), m.v) }, at)
     link.on('won', m => this.share(m), won)
     link.on('gate', id => this.opened(id), text(40))
-    return link
+  }
+  /** Somebody is there. When it's more than one room, both of us take the one that comes first in the alphabet. */
+  private choose(): void {
+    this.choosing = undefined
+    const link = [...this.rooms.values()].filter(l => l.peers().length).sort((a, b) => (a.code < b.code ? -1 : 1))[0]; if (!link) return
+    this.chosen = true; this.link = link; write(tab, ROOM, link.code)
+    for (const [words, l] of this.rooms) if (l !== link) { l.leave(); this.rooms.delete(words) }
+    this.met(link.peers()[0] ?? null)
   }
   /** A new name, without leaving the room. */
-  call(name: string): void { write(disk, NAME, name); this.link?.hello({ name }) }
-  leave(): void { this.link?.leave(); this.link = null; this.met(null) }
+  call(name: string): void { write(disk, NAME, name); for (const l of this.rooms.values()) l.hello({ name }) }
+  leave(): void {
+    clearTimeout(this.choosing); this.choosing = undefined
+    for (const l of this.rooms.values()) l.leave()
+    this.rooms.clear(); this.link = null; this.chosen = false; write(tab, ROOM, ''); write(tab, COAT, ''); this.met(null)
+  }
 
   // ---------------------------------------------------------------- the other one
   private met(p: Peer | null): void {
     const was = this.peer; this.peer = p
-    if (!p) { if (was) this.say(`${was.name} went home.`); this.theirs = null; this.friend?.show(false); return }
+    if (p) { const [mine, theirs] = this.coats(); if (this.coat !== mine) { this.coat = mine; dress(this.g.world.kid.group, mine) } this.friend ??= new Friend(this.g.world); this.friend.wear(theirs) }
+    if (!p) { if (was) this.say(`${called(was)} went home. The words stay open, so they can come back.`); this.theirs = null; this.friend?.show(false); return }
     // somebody new, or the same one after a reload: they know nothing of what is alight here
     if (was?.id !== p.id || was.since !== p.since) {
       this.told.clear(); this.gates.clear(); this.last = ''
       for (const id of HOUSES) this.tell(id)
       this.tellGates()
-      if (was?.id !== p.id) this.say(`${p.name} is here.`)
-    } else if (was.away !== p.away) this.say(p.away ? `${p.name} is out of reach. I keep calling.` : `${p.name} is back.`)
+      if (was?.id !== p.id) this.say(`${called(p)} is here.`)
+    } else if (was.away !== p.away) this.say(p.away ? `I can’t hear ${called(p)} right now. Keep playing, I keep calling.` : `${called(p)} is back.`)
+  }
+  /** Red for whoever read the words out, blue for whoever typed them, and the same on both screens. */
+  private coats(): [Coat, Coat] {
+    const mine = read(tab, COAT) === 'blue' ? 'blue' : 'red', theirs = this.peer?.look.coat === 'blue' ? 'blue' : 'red'
+    if (mine !== theirs || !this.peer || !this.link) return [mine, theirs]
+    return this.link.me < this.peer.id ? ['red', 'blue'] : ['blue', 'red']
   }
   private moved(m: At): { i: number; w: number } {
-    if (this.theirs && this.theirs.i !== m.i && this.peer) this.say(`${this.peer.name} sailed to ${island(m.i)}.`)
+    if (this.theirs && this.theirs.i !== m.i && this.peer) this.say(`${called(this.peer)} sailed to ${island(m.i)}. The ferry takes you there too.`)
     return { i: m.i, w: m.w }
   }
   /** They won a light: it goes on here as well, with their words on the wall. */
@@ -87,7 +125,7 @@ export class Together {
     if (m.c < n) return
     g.book.share(m.b, m.c, m.a); g.shine(m.b, true)
     const q = g.world.island.lots.find(l => l.id === m.b)
-    if (this.peer && this.fresh) this.say(`${this.peer.name} lit ${m.c === 3 ? 'the lamp on top of' : 'a light at'} ${q ? q.name : `a house on ${island(this.theirs?.i ?? -1)}`}.`)
+    if (this.peer && this.fresh) this.say(`${called(this.peer)} lit ${m.c === 3 ? 'the lamp on top of' : 'a light at'} ${q ? q.name : `a house on ${island(this.theirs?.i ?? -1)}`}.`)
   }
   /** right after somebody comes a whole night's lights may arrive at once, and nobody wants to read all that */
   private get fresh(): boolean { return !!this.link && !!this.peer && this.link.clock() - this.peer.since > 6000 }
@@ -107,7 +145,7 @@ export class Together {
 
   // ---------------------------------------------------------------- every frame
   private step(dt: number): void {
-    this.read(dt)
+    this.read(dt); this.remind()
     const { link, peer, g } = this
     if (!link || !peer) return
     const w = g.world, b = w.body, i = ISLANDS.indexOf(w.island.id as (typeof ISLANDS)[number])
@@ -118,10 +156,19 @@ export class Together {
     if (this.look > 0.4) { this.look = 0; for (const l of w.island.lots) if (l.kind === 'house') this.tell(l.id); this.tellGates() }
     // while the opening plays the town belongs to one person alone
     const here = !peer.away && this.theirs?.i === i && g.book.seen('opening') && !g.titling
-    if (here && !this.friend) this.friend = new Friend(w)
     const f = this.friend; if (!f) return
     f.show(here); f.update(dt, link.clock(), !!this.theirs?.w)
-    if (here && f.drawn && !g.busy && !g.scene) g.hints.show('friend', () => f.top, [], this.theirs?.w ? `${peer.name}, writing` : peer.name); else g.hints.hide('friend')
+    if (here && f.drawn && !g.busy && !g.scene) g.hints.show('friend', () => f.top, [], this.theirs?.w ? `${called(peer)}, writing` : called(peer)); else g.hints.hide('friend')
+  }
+
+  /** Until somebody is there our words hang in the corner of the sky, to be read out again. */
+  private remind(): void {
+    const { link, g } = this, on = !!link && !this.peer && !g.busy && !g.scene, own = [...this.rooms.keys()][0]
+    this.slip.classList.toggle('on', on); if (!on || !own) return
+    const words = own.replaceAll('-', ' '), t = this.trouble, says = t === 'offline' ? 'no internet, I keep trying' : t === 'blocked' ? 'try the same phone hotspot' : t === 'version' ? 'you need the same UNLIT file' : 'read this to the other one'
+    const [b, span] = this.slip.children as unknown as [HTMLElement, HTMLElement]
+    if (b.textContent !== words) b.textContent = words
+    if (span.textContent !== says) span.textContent = says
   }
 
   // ---------------------------------------------------------------- a line of news at the top of the sky

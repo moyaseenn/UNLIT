@@ -1,14 +1,29 @@
 /** The other player, seen from here: their own small lamplighter, moved by what their laptop says ten times a second. */
-import { Vector4, type Group } from 'three'
+import { Vector4, type BufferAttribute, type Group, type Mesh, type Object3D } from 'three'
 import { Glide } from '../net/glide'
 import { haloMesh } from '../world/extras'
 import { LIGHT, Lamplighter, shade } from '../world/figures'
 import type { Halo } from '../world/kit'
+import { MAT } from '../world/palette'
 import { useStrip, yawAt } from '../world/strip'
 import type { World } from '../world/world'
 
 /** What one position says: metres along the street, metres up, which way they face, in the air or not. */
 export type Spot = [x: number, y: number, face: number, air: number]
+
+export type Coat = 'red' | 'blue'
+/** Two lamplighters, told apart in a second: a coat of another colour over what they wear. */
+export function dress(who: Object3D, coat: Coat): void {
+  const to = coat === 'blue' ? new Map([[MAT.red!, MAT.stripeB!], [MAT.redDark!, MAT.navy!]]) : new Map<number, number>()
+  who.traverse(o => {
+    const g = (o as Mesh).geometry; if (!g) return
+    for (const name of ['aA', 'aB']) {
+      const a = g.getAttribute(name) as BufferAttribute | undefined; if (!a) continue
+      const was = (g.userData[name] ??= Array.from({ length: a.count }, (_, i) => a.getX(i))) as number[]
+      was.forEach((m, i) => a.setX(i, to.get(m) ?? m)); a.needsUpdate = true
+    }
+  })
+}
 
 export class Friend {
   private mat
@@ -35,6 +50,7 @@ export class Friend {
   }
   /** is there anything to see yet? */
   get drawn(): boolean { return this.kid.group.visible }
+  wear(coat: Coat): void { dress(this.kid.group, coat) }
   /** at: when they were there, on our clock */
   hear(at: number, spot: Spot): void { this.glide.add(at, spot) }
   /** They left, or went to another island. */
