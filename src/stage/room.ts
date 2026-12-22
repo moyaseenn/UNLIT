@@ -87,6 +87,13 @@ export const farFrom = (b: Rect, m: Spot, letter: number): number => Math.hypot(
 export const BENDS = [0.3, 0.65, 1.3] as const
 /** Where the tongue of somebody who looks at us leaves the paper: nearer to its middle than the mouth, right under or over the mouth, or further out. The first one looks best, the others get past what's in the way. */
 const LEANS = [1, 0, -1] as const
+/** Half as wide as the tongue is where it grows from the paper, in letters (thick, below), and how round the paper's roundest corner is, in dots (scrap.ts cuts them). */
+const GROWS = 1.08
+export const rounded = (b: Rect): number => Math.min(14.2, (b.y1 - b.y0) * 0.27)
+/** So far from every corner the middle of the tongue leaves the paper. Any nearer, and a bit of the corner sticks out beside it. */
+export const clear = (b: Rect, letter: number): number => letter * GROWS + rounded(b) + 2
+/** Half as wide as the tongue is halfway (what scrap.ts calls its foot), in dots: on a low sheet it's a bit thinner, so it still begins between the corners. */
+export const footOf = (b: Rect, side: Side, letter: number): number => Math.min(letter * 0.6, ((side === 'left' || side === 'right' ? b.y1 - b.y0 : b.x1 - b.x0) / 2 - rounded(b) * 0.6) / 1.8)
 /**
  * How the tongue goes from this sheet to that mouth: from the front of whoever looks to a side, from under the chin or over the brow of somebody who looks at us, and never across the face.
  * When the whole paper hangs behind their back it comes from there, level with the mouth, to their cheek: round to the front it would run over their eyes.
@@ -99,7 +106,7 @@ export function tongue(b: Rect, m: Mouth, letter: number, side: Side = sideOf(b,
   else way = front ? unit(front, side === 'down' ? -bend : bend) : unit((clamp((cx - m.x) / (letter * 6), -1, 1) || 0.4) * lean, side === 'down' ? -bend : 0.5 + bend)
   const off = edge(m, way), tip = { x: m.x + way.x * off, y: m.y + way.y * off }
   // it leaves the paper a bit further on in the direction it came from, so it bends once and softly
-  const far = flat ? Math.abs(tip.x - (side === 'left' ? b.x0 : b.x1)) : Math.abs(tip.y - (side === 'up' ? b.y0 : b.y1)), corner = letter * (flat ? 0.9 : 1.7), on = (v: number, lo: number, hi: number): number => clamp(v, Math.min(lo + corner, (lo + hi) / 2), Math.max(hi - corner, (lo + hi) / 2))
+  const far = flat ? Math.abs(tip.x - (side === 'left' ? b.x0 : b.x1)) : Math.abs(tip.y - (side === 'up' ? b.y0 : b.y1)), corner = clear(b, letter), on = (v: number, lo: number, hi: number): number => clamp(v, Math.min(lo + corner, (lo + hi) / 2), Math.max(hi - corner, (lo + hi) / 2))
   const root = flat ? { x: side === 'left' ? b.x0 : b.x1, y: on(tip.y + way.y * far * 0.7, b.y0, b.y1) } : { x: on(tip.x + way.x * far * 0.7, b.x0, b.x1), y: side === 'up' ? b.y0 : b.y1 }
   return { side, root, tip, way }
 }
@@ -133,6 +140,7 @@ export function price(b: Rect, r: Room, limit = Infinity): { cost: number; hit: 
   if (b.y0 > m.y) cost += 24 // words come out of a mouth and go up
   cost += Math.abs(Math.log(w / h / 3.4)) * 7
   const side = r.tied ?? sideFor(b, m, letter, r.also)
+  if (side === 'left' || side === 'right') cost += (Math.max(0, b.y0 + clear(b, letter) - m.y, m.y - b.y1 + clear(b, letter)) / letter) * 8 // somebody beside a corner: the paper goes up or down a bit
   if (r.was) cost += (Math.hypot(b.x0 - r.was.x, b.y0 - r.was.y) / letter) * 0.6
   if (r.side && side !== r.side) cost += 40
   if (r.over ? side !== 'down' : r.hung && side === 'down') cost += 30
