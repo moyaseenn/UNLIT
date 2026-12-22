@@ -21,7 +21,7 @@ const out = argv[0] && !argv[0].startsWith('--') ? argv[0] : '/tmp/unlit-houses'
 const opt = (name, or) => { const i = argv.indexOf(`--${name}`); return i < 0 ? or : argv[i + 1] }
 const has = name => argv.includes(`--${name}`)
 const BASE = opt('url', 'http://127.0.0.1:4176').replace(/\/$/, ''), PACKED = BASE.endsWith('.html')
-const address = id => `${BASE}${PACKED ? '' : '/'}?at=${id}`
+const address = id => `${BASE}${PACKED ? '' : '/'}?at=${id}${has('calm') ? '' : '&film'}`
 const QUICK = has('quick')
 const PAGES = Number(opt('pages', 5))
 const LIMIT = Number(opt('limit', 240)) * 1000
@@ -37,16 +37,18 @@ const LIGHT = ['light 1', 'light 2', 'light 3', 'the beacon']
 // ------------------------------------------------------------------ in the page: what is on the screen right now
 
 const inPage = calm => {
-  // Many games run side by side here, so each draws a third of the pictures, small ones, and hardly any of the
-  // street while a program is open. The clock of the game goes on as before, and the letters stay sharp.
+  // Many games run side by side here, so the street stands still while a program is open and runs ahead of
+  // the clock while somebody walks (?film hands the clock over). Small pictures too, but the letters stay sharp.
   if (!calm) {
-    const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => raf(() => raf(() => raf(f)))
     Object.defineProperty(window, 'devicePixelRatio', { get: () => 0.5 })
-    const t = setInterval(() => {
-      const ink = window.game?.world?.ink; if (!ink?.render) return
-      clearInterval(t); const draw = ink.render.bind(ink); let n = 0
-      ink.render = (...a) => (window.game.busy && !window.game.stage.el.classList.contains('away') && n++ % 10 ? undefined : draw(...a))
-    }, 100)
+    let n = 0, drawn = false
+    setInterval(() => {
+      const g = window.game, ink = g?.world?.ink; if (!window.tick || !ink?.render || !g.world.island) return
+      if (!drawn) { drawn = true; const draw = ink.render.bind(ink); ink.render = (...a) => (n % 6 ? undefined : draw(...a)) }
+      const open = g.busy && !g.stage.el.classList.contains('away')
+      if (++n % 30 && open) return
+      window.tick(0.04); if (!open) window.tick(0.04)
+    }, 33)
   }
   const show = el => !!el && !el.hidden && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).display !== 'none' && Number(getComputedStyle(el).opacity) > 0.3
   /** What lies over the code, as "who: how much of which line". */
@@ -108,7 +110,7 @@ const inPage = calm => {
     }
     return { ok: false, tried, from: [w.body.x - l.s, w.body.y - l.y], high: high - l.y, need: climb * 3.6 }
   }
-  window.look = id => {
+  window.look = (id, cover) => {
     const g = window.game; if (!g || !window.ready || !g.world?.island?.lots) return { up: false }
     const st = g.stage, w = g.world, i = w.island.lots.findIndex(l => l.id === id), l = i >= 0 ? w.lot(i) : null, flip = i >= 0 ? w.island.lots[i].flip : 1
     const prompts = [...st.el.querySelectorAll('.keys button')].map(b => b.textContent)
@@ -121,7 +123,7 @@ const inPage = calm => {
       code: st.editor.code, holes: st.editor.filled.length, fixed: st.editor.view.state.readOnly, focus: st.editor.view.hasFocus,
       glim: st.glim.up ? st.glim.el.textContent : '', owner: st.owner.up ? st.owner.el.textContent : '',
       machine: st.el.querySelector('.machine')?.hidden ? '' : st.el.querySelector('.machine')?.textContent ?? '',
-      covered: st.el.classList.contains('away') ? [] : covered(st),
+      covered: !cover || st.el.classList.contains('away') ? [] : covered(st),
     }
   }
 }
@@ -192,7 +194,7 @@ async function playHouse(browser, id) {
   const began = Date.now(), list = [], errors = [], times = [], climbs = []
   const context = await browser.newContext({ viewport: { width: W, height: HT }, deviceScaleFactor: 1 })
   const page = await context.newPage()
-  await page.addInitScript(inPage, has('calm') || PAGES === 1)
+  await page.addInitScript(inPage, has('calm') || false)
   let climb = 0, shots = 0
   page.on('pageerror', e => errors.push(`error: ${String(e.message).slice(0, 220)}`))
   page.on('console', m => { if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 220)}`) })
@@ -200,16 +202,16 @@ async function playHouse(browser, id) {
     if (QUICK && !what.startsWith('wrong')) return ''
     const file = `pictures/${id}-${climb + 1}-${what}.jpg`; shots++; await page.screenshot({ path: `${out}/${file}`, type: 'jpeg', quality: 72, timeout: 15000 }).catch(() => undefined); return file }
   const wrong = async (what, more = '') => list.push({ house: id, light: LIGHT[climb], what, more, picture: await picture(`wrong${list.length}`) })
-  const look = () => page.evaluate(h => window.look(h), id)
+  const look = cover => page.evaluate(([h, c]) => window.look(h, c), [id, !!cover])
   const over = () => { if (Date.now() - began > LIMIT) throw new Trouble('too slow: the time was up') }
   /** Until something is so. Says what was on the screen when it never came. */
   const until = async (test, ms, what) => {
     const t = Date.now()
-    for (;;) { const s = await look(); if (test(s)) return s; over(); if (Date.now() - t > ms) throw new Trouble(`${what} (after ${Math.round(ms / 1000)} s)`); await wait(60) }
+    for (;;) { const s = await look(); if (test(s)) return s; over(); if (Date.now() - t > ms) throw new Trouble(`${what} (after ${Math.round(ms / 1000)} s)`); await wait(90) }
   }
   const press = (key, times = 1) => (async () => { for (let i = 0; i < times; i++) await page.keyboard.press(key) })()
   const seen = new Set()
-  const cover = async (s, when) => { for (const c of s.covered) { const key = `${climb} ${c.replace(/\d+ dots/, '')}`; if (seen.has(key)) continue; seen.add(key); await wrong(`code covered ${when}`, c) } }
+  const cover = async when => { for (const c of (await look(true)).covered) { const key = `${climb} ${c.replace(/\d+ dots/, '')}`; if (seen.has(key)) continue; seen.add(key); await wrong(`code covered ${when}`, c) } }
 
   try {
     await page.goto(address(id), { waitUntil: 'load', timeout: 60000 })
@@ -251,29 +253,29 @@ async function playHouse(browser, id) {
         const can = label => s.prompts.some(p => p.includes(label))
 
         if (s.tickets.length) {
-          await wait(260); await cover(await look(), 'by the tickets')
+          await wait(260); await cover('by the tickets')
           const n = step.kind === 'leap' ? s.tickets.indexOf(step.right) : 0
           if (n < 0) await wrong('the small game', `none of the tickets says ${JSON.stringify(step.right)}: ${JSON.stringify(s.tickets)}`)
           await press(String(Math.max(0, n) + 1)); await wait(250)
         } else if (s.answer) {
-          await wait(200); await cover(await look(), 'by the slip you write on')
+          await wait(200); await cover('by the slip you write on')
           await page.keyboard.type('1', { delay: 15 }); await press('Enter'); await wait(250)
         } else if (s.guess) {
-          await cover(s, 'while guessing')
+          await cover('while guessing')
           if (++round > 3) throw new Trouble(`the small game took none of my answers (${step.right})`)
           await press('Meta+a'); await press('Backspace')
           for (const [k, row] of String(step.right).split('\n').entries()) { if (k) await press('Enter'); await page.keyboard.type(row, { delay: 6 }) }
           await press('Enter'); await wait(300)
         } else if (can('Try that night')) {
-          await cover(s, 'in the small game')
+          await cover('in the small game')
           if (++round > 4) throw new Trouble(`the small game took none of my answers (${step.right})`)
           await page.keyboard.type(String(step.right), { delay: 10 }); await press('Enter'); await wait(300)
         } else if (can('This one')) {
-          await cover(s, 'in the small game')
+          await cover('in the small game')
           if (++round > 4) throw new Trouble('the small game never took the right line')
           await press('ArrowUp', step.lines); await press('ArrowDown', step.right); await wait(80); await press('Enter'); await wait(300)
         } else if (can('more') && can('less')) {
-          await cover(s, 'in the small game')
+          await cover('in the small game')
           if (!step.to) throw new Trouble(step.wrong)
           for (const [k, to] of step.to.entries()) { if (k) await press('ArrowRight'); const d = to - step.from[k]; for (let j = 0; j < Math.abs(d); j++) { await press(d > 0 ? 'ArrowUp' : 'ArrowDown'); await wait(40) } }
           // the first answer has to wait until Python is there
@@ -283,16 +285,16 @@ async function playHouse(browser, id) {
             // it ran and came back: not accepted
             const said = [s.machine, s.glim].filter(Boolean).join(' | ')
             await wrong('answer not accepted', `${JSON.stringify(s.code)} -> ${said}`)
-            await cover(s, 'after a run that failed')
+            await cover('after a run that failed')
             if (++ran >= step.answers.length || ran > 3) throw new Trouble('no right answer was accepted')
           }
-          await cover(s, 'before writing')
+          await cover('before writing')
           if (step.holes) {
             if (!step.fills) throw new Trouble(`none of the answers fits the gaps: ${JSON.stringify(step.starter)} / ${JSON.stringify(step.answers[0])}`)
             for (const [k, text] of step.fills.entries()) { if (k) await press('Tab'); await press('Meta+ArrowLeft', 0); await page.keyboard.type(text, { delay: 8 }) }
           } else await typeCode(page, step.answers[ran] ?? step.answers[0])
           await wait(120); s = await look()
-          await cover(s, 'after writing')
+          await cover('after writing')
           await picture('code')
           const want = step.holes ? null : step.answers[ran] ?? step.answers[0]
           if (want !== null && s.code.trimEnd() !== want.trimEnd()) await wrong('the code on the wall is not what was typed', `${JSON.stringify(s.code)} instead of ${JSON.stringify(want)}`)
@@ -300,16 +302,15 @@ async function playHouse(browser, id) {
           await press('Meta+Enter')
           await until(q => !q.prompts.some(p => p.includes('Light it')), 2500, 'running it did nothing')
         } else if (can('Climb it')) {
-          await cover(s, 'when it is lit'); await picture('lit')
+          await cover('when it is lit')
           if (has('calm')) await wait(300); else { await press('Enter'); await wait(150) }
         } else {
           if (!has('calm') && Date.now() - quiet > (QUICK ? 140 : 260)) { quiet = Date.now(); await press('Shift') }
-          await wait(70)
+          await wait(100)
         }
       }
       times.push(Math.round((Date.now() - t0) / 1000))
-      if (climb === 3) await wait(1400)
-      await picture('after')
+      if (climb === 3) { await wait(900); await picture('after') }
       s = await look()
     }
   } catch (e) {

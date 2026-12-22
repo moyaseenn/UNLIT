@@ -198,7 +198,9 @@ void main() {
   if (vA.w > .5) { // glass with a light behind it: calm, brightest round the lamp, darker towards the rim, in two brushed steps
     float far = 9.; if (vP.z > 4.5) { for (int i = 0; i < uLampN; i++) far = min(far, length((uLamp[i].xy - vW.xy) * vec2(1., .9))); } else far = length(vUV); // a picture from the own sheet has no paper of its own, there the nearest lamp counts
     float near = 1. - far / max(vFar, .05) + wob * .16 + wobf * .10 + (vP.z > 4.5 ? 0. : (p.r - .5) * .22), mid = smoothstep(.0, .42, near), core = smoothstep(.30, .92, near);
-    vec3 warm = vP.z > 4.5 ? a * mix(mix(vec3(.80, .56, .36), vec3(1., .92, .78), mid), vec3(1.06, 1.04, .98), core) : mix(mix(mix(pc(0), pc(1), .35), pc(1), mid), pc(2), core); c = mix(vec3(dot(a, vec3(.3, .5, .2))) * vec3(.17, .19, .36), mix(warm, pc(4), p.g), lit); } // glass with a light behind it
+    vec3 warm = vP.z > 4.5 ? a * mix(mix(vec3(.80, .56, .36), vec3(1., .92, .78), mid), vec3(1.06, 1.04, .98), core) : mix(mix(mix(pc(0), pc(1), .35), pc(1), mid), pc(2), core);
+    if (vA.w < .75) { float px = vDepth * uTanY * 2. / uResY, q = abs(fract(vUV.y / .064 + .5) - .5) * .064; warm = mix(warm, pc(0), (1. - smoothstep(.0035, .0035 + px * 1.4, q)) * .42 * smoothstep(.030, .010, px)) * (.90 + .22 * mid); } // a paper lantern: hoops of split bamboo shine through as thin dark lines
+    c = mix(vec3(dot(a, vec3(.3, .5, .2))) * vec3(.17, .19, .36), mix(warm, pc(4), p.g), lit); } // glass with a light behind it
   #ifdef MARK
     if (vP.z > 3.5 && vP.z < 4.5) { // clear glass: a black border just inside its outline, a pale line beside that, a bent window in it. What stands inside shows through
       float hand = noise(vW.xy * .43 + vW.z * .29), w = max(.030 * dots, 1.3) * (.72 + .56 * hand), ink = 1. - smoothstep(w - .7, w + .7, away), pale = smoothstep(w, w * 1.25, away) * (1. - smoothstep(w * 1.8, w * 2.3, away)) * smoothstep(.40, .50, noise(vW.xy * .37 + 7.) + .22 * nv.y), body = smoothstep(.10, .85, facing + wobf * .25);

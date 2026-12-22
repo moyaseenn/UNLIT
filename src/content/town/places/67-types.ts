@@ -1,0 +1,235 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: '67-types',
+  name: 'The Translator',
+  kind: 'translator’s office',
+  features: ['two doors side by side, one says it the old way, one the new', 'a wall of drawers, and every drawer is made for one kind of thing', 'a washing line of notes between two windows'],
+  alive: 'notes slide along the line from one window to the other and come back in the other language',
+  gift: 'line',
+  owner: { name: 'Babette', look: { build: 'small', head: 'curls', extra: 'book' }, habit: 'says a thing the old way, sighs, says it the new way' },
+  idea: 'Say what kind of thing it is',
+  arrive: 'Moin. Ach. Good evening. I grew up in Saltwick, too.',
+  lit: 'I dreamt in the new one last night. First time.',
+  another: {
+    code: 'double total = 0;\nint most = 0;\nfor (int w : weights) {\n  total += w;\n  most = Math.max(most, w);\n}\nSystem.out.println(total / weights.length);\nSystem.out.println(most <= 20);',
+    line: 1,
+    says: 'My total is a `double` from the start, so the half never gets lost.',
+  },
+  floors: [
+    {
+      task: {
+        mode: 'body',
+        starter: 'total = crabs * 2\nprint("claws: " + str(total))',
+        checks: [
+          { setup: 'int crabs = 3;', want: 'claws: 6' },
+          { setup: 'int crabs = 1;', want: 'claws: 2' },
+          { setup: 'int crabs = 0;', want: 'claws: 0' },
+          { setup: 'int crabs = 12;', want: 'claws: 24' },
+        ],
+        answers: ['int total = crabs * 2;\nSystem.out.println("claws: " + total);', 'System.out.println("claws: " + crabs * 2);'],
+        wrong: [
+          { code: 'total = crabs * 2;\nSystem.out.println("claws: " + total);', slip: 'never says what kind of thing the total is' },
+          { code: 'int total = crabs * 2;\nSystem.out.println("claws: " + str(total));', slip: 'takes str along from Saltwick, and nobody here knows it' },
+          { code: "int total = crabs * 2;\nSystem.out.println('claws: ' + total);", slip: 'puts a whole word in single quotes, which hold one letter' },
+        ],
+      },
+      ask: 'That is how my mother says it. Ach. The new way?',
+      job: 'These two lines are written the Saltwick way. Say the same in the language of Cogwick, so that three `crabs` give `claws: 6`.',
+      given: { crabs: 'crabs in the bucket' },
+      opener: {
+        kind: 'carry',
+        code: 'System.out.println("x" + 1 + 2);\nSystem.out.println(1 + 2 + "x");',
+        stops: [
+          { line: 1, pick: 'value' },
+          { line: 2, pick: 'value' },
+        ],
+      },
+      tell: ['A word and a number may be added here, from left to right.', 'Before the first word I add numbers. After it I write them down.'],
+      scrap: {
+        code: 'int boats = 4;\nString line = "boats: " + boats;\nSystem.out.println(line);\nSystem.out.println("sails: " + boats * 3);',
+        notes: [
+          'A new name gets its kind in front, once. After that the name alone is enough.',
+          '`int` for whole numbers, `String` for words, with a big S. A number may lean on a word without `str`.',
+          'int ___ = ___;\nSystem.out.println("___" + ___);',
+        ],
+      },
+      deep: 'In Saltwick you hung up a lantern and never said what was in it. Here every drawer is made for one kind of thing, and you say which one when you make it: `int`, `double`, `String`, `boolean`, `char`. It is one word more to write. For that I find many mistakes before the program has even begun.',
+      done: 'Six claws. My mother would say it shorter. Ach.',
+    },
+    {
+      task: {
+        mode: 'body',
+        starter: 'cost = price * loaves\nmuch = cost > 10\nprint(cost)\nprint(much)',
+        checks: [
+          { setup: 'double price = 2.5;\nint loaves = 4;', want: '10.0\nfalse' },
+          { setup: 'double price = 3.0;\nint loaves = 5;', want: '15.0\ntrue' },
+          { setup: 'double price = 0.75;\nint loaves = 3;', want: '2.25\nfalse' },
+          { setup: 'double price = 10.5;\nint loaves = 1;', want: '10.5\ntrue' },
+        ],
+        answers: ['double cost = price * loaves;\nboolean much = cost > 10;\nSystem.out.println(cost);\nSystem.out.println(much);', 'double cost = price * loaves;\nSystem.out.println(cost);\nSystem.out.println(cost > 10);'],
+        wrong: [
+          { code: 'int cost = price * loaves;\nboolean much = cost > 10;\nSystem.out.println(cost);\nSystem.out.println(much);', slip: 'wants to put a number with a point into a drawer for whole ones' },
+          { code: 'double cost = price * loaves;\nbool much = cost > 10;\nSystem.out.println(cost);\nSystem.out.println(much);', slip: 'says bool, which is only half of the word here' },
+          { code: 'int cost = (int) (price * loaves);\nboolean much = cost > 10;\nSystem.out.println(cost);\nSystem.out.println(much);', slip: 'cuts the cents off, and the baker notices' },
+        ],
+      },
+      ask: 'Bread. The old way it was only a name and a price.',
+      job: 'Say these four lines in the language of Cogwick. A loaf costs `price`, and there are `loaves` of them. `cost` has a point in it, `much` is a yes or a no.',
+      given: { price: 'what one loaf costs', loaves: 'how many loaves' },
+      opener: {
+        kind: 'leap',
+        code: 'int whole = (int) 3.9;\ndouble point = 3;\nSystem.out.println(whole);\nSystem.out.println(point);',
+        planks: ['4\n3', '3\n3.0', '3.9\n3'],
+        right: 1,
+        why: 'A whole number has no room for the rest. A `double` shows its point.',
+      },
+      tell: ['Two drawers, two numbers. Each comes out the way its drawer is made.', 'The drawer decides, not the number that goes in.'],
+      scrap: {
+        code: 'double rain = 1.5;\ndouble week = rain * 7;\nboolean wet = week > 10;\nchar mark = \'!\';\nSystem.out.println(week);\nSystem.out.println(wet);\nSystem.out.println(mark);',
+        notes: [
+          'I ask myself what will lie in there. Can it have a point? Then it is a `double`.',
+          'A yes or no is a `boolean`, and it is written small, `true` and `false`.',
+          '___ cost = ___;\nboolean much = ___ > ___;',
+        ],
+      },
+      deep: 'A whole number fits into a `double`, it gets a point and that is it. The other way round something could be lost, so I refuse until you write `(int)` in front and mean it. Then everything after the point is cut off, nothing is rounded. `True` and `False` begin with small letters here.',
+      done: 'Ten even, and no, that is not much. Ach, bread.',
+    },
+    {
+      task: {
+        mode: 'body',
+        starter: 'days = weeks * 7\ndays = str(days) + " days at sea"\nprint(days)',
+        checks: [
+          { setup: 'int weeks = 3;', want: '21 days at sea' },
+          { setup: 'int weeks = 1;', want: '7 days at sea' },
+          { setup: 'int weeks = 0;', want: '0 days at sea' },
+          { setup: 'int weeks = 52;', want: '364 days at sea' },
+        ],
+        answers: ['int days = weeks * 7;\nString line = days + " days at sea";\nSystem.out.println(line);', 'int days = weeks * 7;\nSystem.out.println(days + " days at sea");'],
+        wrong: [
+          { code: 'int days = weeks * 7;\ndays = days + " days at sea";\nSystem.out.println(days);', slip: 'stuffs a sentence into a drawer made for whole numbers' },
+          { code: 'int days = weeks * 7;\nString days = days + " days at sea";\nSystem.out.println(days);', slip: 'builds a second drawer with a name that is taken' },
+          { code: 'String days = weeks * 7;\ndays = days + " days at sea";\nSystem.out.println(days);', slip: 'puts a number in a drawer for words before it became one' },
+        ],
+      },
+      ask: 'First it is a number, then a sentence. My mother allows that.',
+      job: 'Say these three lines in the language of Cogwick. Mind the second one: here a name keeps the kind it was made with. Three `weeks` give `21 days at sea`.',
+      given: { weeks: 'weeks on the boat' },
+      opener: {
+        kind: 'point',
+        code: 'System.out.println("good evening");\nint key = 4;\nkey = key + 3;\nkey = key + "!";\nSystem.out.println(key);',
+        line: 4,
+        want: 'good evening\n7!',
+        ask: 'Not even the first line ran. Which one stops me?',
+        why: '`key` was made for whole numbers. With the `!` it would be a word.',
+      },
+      tell: ['Here I read the whole program before I do the first line.', 'What does not fit, I say at once. Then nothing has happened yet.'],
+      scrap: {
+        code: 'final int LEGS = 8;\nint spiders = 5;\nint all = spiders * LEGS;\nString report = all + " legs, too many";\nSystem.out.println(report);',
+        notes: [
+          'One name, one kind, for its whole life. For the sentence I took a second name.',
+          'A number and a word give a word, so the new drawer has to be a `String`.',
+          'int days = ___;\nString ___ = ___ + " days at sea";',
+        ],
+      },
+      deep: 'There are mistakes I find while reading, and then nothing runs at all. That is good news, because nobody was hurt. And there are mistakes that only show on one bad night. Kinds are there so that more of them are found while reading. `final` in front means that a value never changes again.',
+      done: 'Twenty-one days. That is how long the crossing took me.',
+    },
+  ],
+  beacon: {
+    task: {
+      mode: 'body',
+      starter: 'total = 0\ncalm = True\nfor w in weights:\n    total = total + w\n    if w > 20:\n        calm = False\nprint(total / len(weights))\nprint(calm)',
+      checks: [
+        { setup: 'int[] weights = {10, 11};', want: '10.5\ntrue' },
+        { setup: 'int[] weights = {30, 2};', want: '16.0\nfalse' },
+        { setup: 'int[] weights = {20};', want: '20.0\ntrue' },
+        { setup: 'int[] weights = {8, 21, 1};', want: '10.0\nfalse' },
+        { setup: 'int[] weights = {1, 2, 3, 4};', want: '2.5\ntrue' },
+      ],
+      answers: [
+        'int total = 0;\nboolean calm = true;\nfor (int w : weights) {\n  total = total + w;\n  if (w > 20) {\n    calm = false;\n  }\n}\nSystem.out.println((double) total / weights.length);\nSystem.out.println(calm);',
+        'double total = 0;\nboolean calm = true;\nfor (int i = 0; i < weights.length; i++) {\n  total += weights[i];\n  if (weights[i] > 20) {\n    calm = false;\n  }\n}\nSystem.out.println(total / weights.length);\nSystem.out.println(calm);',
+      ],
+      wrong: [
+        { code: 'int total = 0;\nboolean calm = true;\nfor (int w : weights) {\n  total = total + w;\n  if (w > 20) {\n    calm = false;\n  }\n}\nSystem.out.println(total / weights.length);\nSystem.out.println(calm);', slip: 'translates the sign word for word and loses the half on the way' },
+        { code: 'int total = 0;\nboolean calm = True;\nfor (int w : weights) {\n  total = total + w;\n  if (w > 20) {\n    calm = False;\n  }\n}\nSystem.out.println((double) total / weights.length);\nSystem.out.println(calm);', slip: 'writes true with a big letter, and nobody of that name lives here' },
+        { code: 'int total = 0;\nfor (int w : weights) {\n  boolean calm = true;\n  total = total + w;\n  if (w > 20) {\n    calm = false;\n  }\n}\nSystem.out.println((double) total / weights.length);\nSystem.out.println(calm);', slip: 'makes the yes or no inside the loop, where it gets forgotten' },
+      ],
+    },
+    ask: 'A whole letter from home. I cannot read it aloud. You.',
+    job: 'Say this program in the language of Cogwick. It shows the average of `weights` exactly, and then whether all of them are `20` or less. Remember what `/` does with whole numbers here.',
+    given: { weights: 'kilos of every parcel' },
+    done: 'Every word of it. Even the half. Ach, you.',
+  },
+  returns: [
+    {
+      who: 'A boy with fingers',
+      task: {
+        mode: 'body',
+        checks: [
+          { setup: 'int a = 2;\nint b = 3;', want: '2 + 3 = 5' },
+          { setup: 'int a = 0;\nint b = 0;', want: '0 + 0 = 0' },
+          { setup: 'int a = 10;\nint b = 7;', want: '10 + 7 = 17' },
+          { setup: 'int a = 9;\nint b = 1;', want: '9 + 1 = 10' },
+        ],
+        answers: ['System.out.println(a + " + " + b + " = " + (a + b));', 'int sum = a + b;\nSystem.out.println(a + " + " + b + " = " + sum);'],
+        wrong: [
+          { code: 'System.out.println(a + " + " + b + " = " + a + b);', slip: 'writes the two numbers side by side instead of adding them' },
+          { code: 'System.out.println("a + b = " + (a + b));', slip: 'shows the names of the numbers instead of the numbers' },
+        ],
+      },
+      ask: 'Write it all out. My brother says I made it up.',
+      job: 'Show the whole sum on one line, with blanks, like `2 + 3 = 5`. The numbers come from `a` and `b`.',
+      given: { a: 'the left hand', b: 'the right hand' },
+      done: 'There. In lights. Tell him yourself.',
+    },
+    {
+      who: 'A moth lover',
+      task: {
+        mode: 'body',
+        checks: [
+          { setup: 'boolean open = true;\nboolean lamp = true;\nboolean day = false;', want: 'true' },
+          { setup: 'boolean open = true;\nboolean lamp = true;\nboolean day = true;', want: 'false' },
+          { setup: 'boolean open = false;\nboolean lamp = true;\nboolean day = false;', want: 'false' },
+          { setup: 'boolean open = true;\nboolean lamp = false;\nboolean day = false;', want: 'false' },
+          { setup: 'boolean open = false;\nboolean lamp = false;\nboolean day = true;', want: 'false' },
+        ],
+        answers: ['System.out.println(open && lamp && !day);', 'boolean comes = false;\nif (open && lamp) {\n  comes = !day;\n}\nSystem.out.println(comes);'],
+        wrong: [
+          { code: 'System.out.println(open && lamp && day);', slip: 'waits for moths at noon' },
+          { code: 'System.out.println(open and lamp and not day);', slip: 'joins the questions with words, and here they are joined with signs' },
+          { code: 'System.out.println(open || lamp && !day);', slip: 'is content with an open window, even without a light' },
+        ],
+      },
+      ask: 'I sit very still. Will one come in tonight?',
+      job: 'A moth comes in if the window is `open`, the `lamp` is on and it is not `day`. All three. Show `true` if one will come, and `false` if not.',
+      given: { open: 'is the window open', lamp: 'is the lamp on', day: 'is it still light outside' },
+      done: 'It says true. Shh. Shh.',
+    },
+    {
+      who: 'A pie seller',
+      task: {
+        mode: 'body',
+        checks: [
+          { setup: 'double price = 2.5;\nint pies = 9;', want: '17.5' },
+          { setup: 'double price = 2.0;\nint pies = 4;', want: '6.0' },
+          { setup: 'double price = 1.5;\nint pies = 3;', want: '4.5' },
+          { setup: 'double price = 0.5;\nint pies = 16;', want: '6.0' },
+          { setup: 'double price = 3.25;\nint pies = 0;', want: '0.0' },
+        ],
+        answers: ['int free = pies / 4;\nSystem.out.println(price * (pies - free));', 'double cost = (pies - pies / 4) * price;\nSystem.out.println(cost);'],
+        wrong: [
+          { code: 'System.out.println(price * pies - pies / 4);', slip: 'takes one coin off for every free pie instead of the price of a pie' },
+          { code: 'System.out.println(price * (pies - pies / 4.0));', slip: 'gives away a quarter of a pie to somebody who bought one' },
+          { code: 'int cost = price * (pies - pies / 4);\nSystem.out.println(cost);', slip: 'puts half coins in a drawer for whole ones' },
+        ],
+      },
+      ask: 'Every fourth pie is free. I regret that sign already.',
+      job: 'A pie costs `price`. Of `pies` pies, every fourth is free, so with `9` two are. Show what the whole lot costs.',
+      given: { price: 'coins for one pie', pies: 'pies in the box' },
+      done: 'Seventeen and a half. The sign comes down tomorrow.',
+    },
+  ],
+}

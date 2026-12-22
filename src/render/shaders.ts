@@ -2,6 +2,7 @@
 // pen needs to know (which way a surface faces, which object it is, how far away). The second
 // inks the picture: contours, creases, a bone-white moon edge in the dark, dark ink in the light.
 
+import { NIGHT } from './paint/night'
 import { WIND } from '../physics/wind'
 
 export const ZONES = 64
@@ -360,12 +361,14 @@ export const QUAD_VERT = /* glsl */ `${HEAD}
 in vec3 position; out vec2 uv; void main() { uv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }`
 
 /** The night sky, drawn by both inking passes. */
-export const SKY = /* glsl */ `// the night sky is four flat inks with hand-cut borders, and engraved lines that follow them
+export const SKY = /* glsl */ `${NIGHT}
+// the night sky is four flat inks with hand-cut borders, and engraved lines that follow them
 vec3 sky(vec2 p) {
   vec3 d = normalize(uBasis * vec3((p * 2. - 1.) * uTan, -1.));
   float el = asin(clamp(d.y, -1., 1.)) * 57.2958;
   float az = atan(d.z, d.x) * 57.2958 - uSky.x;
   az = mod(az + 180., 360.) - 180.;
+  if (uBelt.w > .5) return night(d, az, el);
   float a = az * .0174533;
   float b1 = 2.5 + 1.6 * sin(a * 3. + .6) + .8 * sin(a * 7. + 2.) + (nz(vec2(az * .004, .1)) - .5) * 2.;
   float b2 = 8.5 + 2.6 * sin(a * 2. + 2.2) + 1.2 * sin(a * 5. + .4) + (nz(vec2(az * .005, .4)) - .5) * 3.;

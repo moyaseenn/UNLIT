@@ -16,7 +16,7 @@ const q = new URLSearchParams(location.search), num = (k: string, d: number) => 
 const canvas = document.getElementById('view') as HTMLCanvasElement
 await Glyphs.ready(); await loadFronts()
 const t0 = performance.now(), world = new World(canvas), island = islands[(q.get('island') ?? 'saltwick') as keyof typeof islands]()
-if (q.has('paint')) { const t = performance.now(); await world.usePaint((await import('./paint-sheet')).strips, q.get('paint') === 'half'); world.ink.gl.getContext().finish(); paintMs = performance.now() - t }
+if (q.has('paint')) { const t = performance.now(); await world.usePaint((await import('./paint-sheet')).strips, q.get('paint') === 'half', '/assets/paint/sky.webp'); world.ink.gl.getContext().finish(); paintMs = performance.now() - t }
 world.open(island)
 const first = island.lots.findIndex(l => l.kind === 'house')
 const at = (w: string) => (/^h/.test(w) ? island.lots.map((l, i) => [l, i] as const).filter(([l]) => l.kind === 'house')[Number(w.slice(1))]![1] : isNaN(Number(w)) ? island.lots.findIndex(l => l.id === w) : Number(w))
