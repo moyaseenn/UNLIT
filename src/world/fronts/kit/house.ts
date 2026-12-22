@@ -20,6 +20,7 @@ import { Make } from '../../make'
 import type { Piece, Rule } from '../../pieces'
 import type { V2, V3 } from '../../pen'
 import { holds, passes } from '../../holds'
+import { NAME_BOARD, longOf } from './letters'
 
 export { ring, cloth, coil, cord, loaf, plank, stuffed, wood, DEG, FACE, FLOOR, RIGHT, Shape, TAU, add, beam, bendy, bolt, chain, clamp, curve, cut, dice, lathe, len, mad, mix, moved, mul, norm, oval, plane, rod, shift, slab, smooth, sub, turnX, turnY, turnZ, wave }
 export const Z: V3 = [0, 0, 1], UP: V3 = [0, 1, 0]
@@ -38,8 +39,6 @@ const rgb = (h: string): V3 => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3,
 export const shared = (h: string): string => { let q = moves.get(h); if (!q) { const a = rgb(h), far = (k: string) => { const b = rgb(k); return 2.2 * (a[0] - b[0]) ** 2 + 4 * (a[1] - b[1]) ** 2 + 2.6 * (a[2] - b[2]) ** 2 }; q = SHARED.reduce((x, k) => (far(k) < far(x) ? k : x)); moves.set(h, q) } return q }
 const share = (r: Rule): Rule => (typeof r === 'string' ? r.replace(/^#[0-9a-f]{6}/, shared) : Array.isArray(r) ? [r[0].replace(/^#[0-9a-f]{6}/, shared), r[1]] : r)
 
-/** How far each letter of the town's lettering ("Unlit Sign") moves the pen on, in ems, so a board can be cut to its name before any letter is drawn. */
-const WIDE_OF: Record<string, number> = { A: 0.67, B: 0.635, C: 0.61, D: 0.707, E: 0.568, F: 0.528, G: 0.661, H: 0.726, I: 0.336, J: 0.327, K: 0.7, L: 0.549, M: 0.889, N: 0.736, O: 0.709, P: 0.618, Q: 0.709, R: 0.692, S: 0.551, T: 0.594, U: 0.726, V: 0.669, W: 1.038, X: 0.643, Y: 0.636, Z: 0.556, a: 0.428, b: 0.504, c: 0.434, d: 0.522, e: 0.451, f: 0.31, g: 0.475, h: 0.512, i: 0.271, j: 0.234, k: 0.518, l: 0.247, m: 0.778, n: 0.521, o: 0.485, p: 0.511, q: 0.507, r: 0.392, s: 0.385, t: 0.338, u: 0.522, v: 0.474, w: 0.741, x: 0.464, y: 0.475, z: 0.403, " ": 0.17, "'": 0.1, "&": 0.73, "-": 0.375, ".": 0.221 }
 /** the height of a capital on every shop's sign, and the room round the name */
 const LETTER = 0.29, GAP = 0.215
 const WOOD = { wear: 0.25, lines: 0.42 }
@@ -205,8 +204,8 @@ export class House {
   /** The name on a fat board under the first ledge, hung from it by two straps. */
   sign(name: string, o: { x?: number; y?: number; w?: number; z?: number; mat?: string; paint?: string; text?: string; size?: number; hang?: boolean } = {}): this {
     // every shop's name has letters of the same height and the same room round them, so the board is as long as its name. It never comes near the answers on its left, and never sticks out over the house on its right
-    const size = o.size ?? LETTER, long = [...name].reduce((a, c) => a + (WIDE_OF[c] ?? 0.5), 0) * (size / 0.62), w = o.w ?? long + 2 * GAP, h = size + 2 * GAP * 0.8, x = o.x ?? Math.min(DOOR, 5.66 - w / 2), y = o.y ?? 2.93, z = o.z ?? 1.34, r = this.r
-    this.put([`${o.mat ?? '#33264a'} ${o.paint ?? 'board'}`, { wear: 0.55, lines: 0.5, ink: 1.9 }], plank([x - w / 2, y, z - 0.07], [x + w / 2, y, z - 0.07], h, 0.14, Z, { n: 4, m: 3, seed: `${this.id}sign`, edge: 0.04, chip: 0.05, crooked: 0.012, wide: t => 1 + 0.03 * Math.sin(t * 9 + 1) }), { still: true, crease: 38, name: 'sign' })
+    const size = o.size ?? LETTER, long = longOf(name, size), w = o.w ?? long + 2 * GAP, h = size + 2 * GAP * 0.8, x = o.x ?? Math.min(DOOR, 5.66 - w / 2), y = o.y ?? 2.93, z = o.z ?? 1.34, r = this.r
+    this.put([`${o.mat ?? NAME_BOARD} ${o.paint ?? 'board'}`, { wear: 0.55, lines: 0.5, ink: 1.9 }], plank([x - w / 2, y, z - 0.07], [x + w / 2, y, z - 0.07], h, 0.14, Z, { n: 4, m: 3, seed: `${this.id}sign`, edge: 0.04, chip: 0.05, crooked: 0.012, wide: t => 1 + 0.03 * Math.sin(t * 9 + 1) }), { still: true, crease: 38, name: 'sign' })
     if (o.hang !== false) for (const k of [-1, 1]) { const q = Math.max(1.95, Math.min(4.95, x + k * w * 0.4)); this.put(['iron metal', { wear: 0.5, lines: 0.4, ink: 1 }], cut([[q - 0.05, y + h * 0.2], [q + 0.05, y + h * 0.2], [q + 0.045, 3.42], [q - 0.045, 3.42]], z - 0.17, z - 0.14, 0.008), { still: true, name: 'strap' }); this.put(['iron metal', { wear: 0.4, ink: 1 }], bolt([q, y + h * 0.5 - 0.055, z], Z, 0.034, 0.03, 7), { still: true, name: 'strap' }) }
     void r; this.bars.push([x - w / 2, x + w / 2, y - h / 2, y + h / 2]); return this.then((_, k) => k.words(x, y - size * 0.5, z + 0.012, name, size, { mat: o.text ?? 'bone' }))
   }

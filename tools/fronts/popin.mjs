@@ -15,6 +15,7 @@ const url = opt('url', 'http://127.0.0.1:4176').replace(/\/$/, ''), at = opt('at
 const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), page = await b.newPage({ viewport: { width: 1366, height: 768 } })
 page.setDefaultTimeout(400000); page.setDefaultNavigationTimeout(400000); page.on('pageerror', e => console.log('page error:', e.message))
 await page.goto(`${url}/?at=${at}&go&full&film`); await page.waitForFunction(() => window.ready && window.tick, null, { timeout: 400000 })
+await page.evaluate(() => (window.game ?? window.unlit)?.book?.see('door')) // the very first door opens by itself, and then nobody runs anywhere
 if (slow > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: slow })
 const run = async (key, far) => {
   await page.evaluate(() => {

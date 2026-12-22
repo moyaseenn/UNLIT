@@ -86,7 +86,7 @@ const landing: SetPiece = {
     k.crate(2.75, 0.95, 1.05); k.crate(3.95, 0.95, 1.05); k.crate(3.98, 0.93, 1.02, 0.86, 0.06, 'copper'); k.crate(4.0, 0.1, 1.0, 0, 0.2); k.barrel(5.3, 0.6, 1.25); k.barrel(5.75, 1.15, 0.95)
     // an anchor taller than most people
     p.group(() => { p.move(-5.0, 0.95, 0.35); p.rz(0.24); p.ink('iron'); p.tube([[0, -0.75, 0], [0, 1.0, 0]], 0.075, 7); p.tube(arc(0, 0.1, 0.82, Math.PI * 1.12, Math.PI * 1.88, 14).map(([x, y]) => [x, y, 0] as V3), 0.07, 7); p.group(() => { p.move(0, 1.13, 0); p.ring(0.14, 0.04, 14, 5) }); p.ink('wood'); p.tube([[-0.42, 0.78, 0], [0.42, 0.78, 0]], 0.055, 6) })
-    p.ink('cloth'); for (let i = 0; i < 3; i++) p.group(() => { p.move(0.95, 0.05 + i * 0.09, 0.7); p.rx(Math.PI / 2); p.ring(0.3 - i * 0.03, 0.05, 18, 5) })
+    p.ink('sand').like('rope'); for (let i = 0; i < 3; i++) p.group(() => { p.move(0.95, 0.05 + i * 0.09, 0.7); p.rx(Math.PI / 2); p.ring(0.3 - i * 0.03, 0.05, 18, 5) })
   },
   ledges: [{ x0: 2.22, x1: 4.48, y: 0.87 }, { x0: 3.46, x1: 4.5, y: 1.71 }],
   people: [
@@ -105,7 +105,7 @@ const market: SetPiece = {
     for (const x of [-6.2, 6.0]) striped(k, x, 0, 7.6, -0.3, 'teal', 'bone')
     const rope = k.rope(k.tie([-6.2, 7.4, -0.3]), k.tie([6.0, 7.4, -0.3]), 0.9)
     for (let i = 1; i < 9; i++) { const [x, y, z] = rope(i / 9); k.paper(x, y, z, 0.24 + (i % 3) * 0.05, ['coral', 'mustard', 'mint', 'rose'][i % 4]!, i % 2 ? 4.2 : 0, 0.3 + ((i * 5) % 4) * 0.06) }
-    k.pot(-6.0, 1.0, 1.1, 'bloom'); k.barrel(1.55, 0.7, 1); p.ink('wood', PAT.lattice, 'mustard'); p.group(() => { p.move(5.75, 0, 1.2); p.lathe([[0.26, 0], [0.36, 0.42]], 12) }); for (let i = 0; i < 6; i++) { p.ink('coral'); p.ball(5.75 + Math.sin(i) * 0.17, 0.46 + (i % 2) * 0.08, 1.2 + Math.cos(i * 1.7) * 0.16, 0.11, { seg: 8, rings: 6 }) }
+    k.pot(-6.0, 1.0, 1.1, 'bloom'); k.barrel(1.55, 0.7, 1); p.ink('wood', PAT.lattice, 'mustard').like('weave'); p.group(() => { p.move(5.75, 0, 1.2); p.lathe([[0.26, 0], [0.36, 0.42]], 12) }); for (let i = 0; i < 6; i++) { p.ink('coral'); p.ball(5.75 + Math.sin(i) * 0.17, 0.46 + (i % 2) * 0.08, 1.2 + Math.cos(i * 1.7) * 0.16, 0.11, { seg: 8, rings: 6 }) }
   },
   people: [
     some(who('round', 'bald', 'moustache'), [-4.6, 0, 0.1], 'beckon', { face: 0.3 }), some(who('small', 'bun', 'apron'), [-0.9, 0, 0.1], 'work', { face: 0 }), some(who('tall', 'turban', 'beard'), [2.9, 0, 0.1], 'talk', { face: 0.3 }),

@@ -8,6 +8,7 @@
  */
 import type { Kit } from './kit'
 import { PAT } from './palette'
+import { PLAIN } from '../render/paint/names'
 import { arc, join, opening, qbez, rect, type V2, type V3 } from './pen'
 import { holds } from './holds'
 import { house, type Scheme, type Style } from './houses'
@@ -111,7 +112,7 @@ export function edge(k: Kit, a: number, b: number, kind: Edge, d: Dress): void {
     else { p.ink('wood'); p.box(0.1, -0.12, 2.5, w - 0.1, 0.06, 2.84, { n }); for (let x = 1.8; x < w - 1; x += 5.2) { p.ink('cloth'); p.group(() => { p.move(x, 0.03, 2.1); p.ring(0.2, 0.05, 14, 5); p.move(0, 0.07, 0); p.ring(0.17, 0.05, 14, 5) }) } }
   } else if (kind === 'planter') {
     p.ink(d.wall, PAT.ashlar); p.box(0.4, 0, 2.2, w - 0.4, 0.4, 2.75, { n: 2 }); p.ink('bone'); p.box(0.34, 0.4, 2.14, w - 0.34, 0.48, 2.81, { n: 2 })
-    for (let x = 1.2; x < w - 0.6; x += 2.0) k.leaves(x, 0.58, 2.46, 0.72, 0.22, k.r.chance(0.6) ? 'bloom' : null, 4)
+    for (let x = 1.2; x < w - 0.6; x += 2.0) k.leaves(x, 0.62, 2.46, 0.72, 0.24, k.r.chance(0.6) ? 'bloom' : null, 4, 0.36)
   }
 }
 
@@ -128,10 +129,10 @@ export function gap(k: Kit, l: Lot, n: Lot, kind: Gap, d: Dress, open: [boolean,
       const ring = arc(0, 1.6, 1.42, -Math.PI * 0.36, Math.PI * 1.36, 26)
       p.ink('cream', PAT.brick, 'coral'); p.slab([...arc(0, 1.6, 1.78, -Math.PI * 0.3, Math.PI * 1.3, 26), ...ring.slice().reverse()], -0.62, 0.05, { smooth: 0.7 })
       p.ink('mustard'); p.slab([...arc(0, 1.6, 1.52, -Math.PI * 0.34, Math.PI * 1.34, 26), ...arc(0, 1.6, 1.4, -Math.PI * 0.36, Math.PI * 1.36, 26).reverse()], -0.66, 0.1, { smooth: 0.7 })
-      p.ink('leaf', PAT.flat); p.poly(arc(0, 1.6, 1.36, 0, TAU, 24), -0.7)
+      if (p.paint) { p.ink('soot', PLAIN); p.poly(arc(0, 1.6, 1.38, 0, TAU, 24), -0.9); k.green([0, 0.35, -1.1], { high: 2.5, wide: t => 1.5 - 0.25 * t, leaf: 0.46, far: true, flower: 'bloom', fists: 4, fist: 0.36 }) } else { p.ink('leaf', PAT.flat); p.poly(arc(0, 1.6, 1.36, 0, TAU, 24), -0.7) }
       k.lantern(0, 3.02, -0.28, 0.8, 4.2)
     }); holds(k, -0.75, 0.75, lift + 3.34) // the top of the ring
-    k.vine(-1.3, lift + 2.6, 0.9, 1.3, 'bloom', 8)
+    k.vine(p.paint ? -1.05 : -1.7, lift + 2.55, p.paint ? 0.55 : 0.8, p.paint ? 2.0 : 1.3, 'bloom', 8) // on the gate itself: further out it hangs over the name of the house next door
     trees(k, d, [-1.2, 1.3], -2.2, 3.2, 5)
   } else if (kind === 'alley') {
     p.ink(d.wall, PAT.ashlar, d.wall2)
@@ -148,7 +149,8 @@ export function gap(k: Kit, l: Lot, n: Lot, kind: Gap, d: Dress, open: [boolean,
   } else if (kind === 'tree') {
     p.ink(d.wall, PAT.ashlar, d.wall2); p.box(-A - 0.5, -1, -1.4, A + 0.5, lift + 1.15, -0.7); p.ink('bone'); p.box(-A - 0.5, lift + 1.15, -1.46, A + 0.5, lift + 1.28, -0.62); walk(lift + 1.28)
     p.ink('wood'); p.tube([[0.1, 0, -2.2], [0, 1.8, -2.1], [0.3, 3.2, -2.0], [0.1, 4.4, -2.0]], t => 0.26 - 0.13 * t, 7); p.tube([[0.15, 2.7, -2.1], [-0.7, 3.8, -2.0]], t => 0.12 - 0.05 * t, 6)
-    for (const [x, y, z, s] of [[-0.9, 4.2, -2.0, 1.05], [0.9, 4.4, -2.2, 1.2], [0, 5.3, -2.0, 1.25], [-0.2, 4.1, -1.5, 0.9], [1.5, 3.7, -1.9, 0.75], [-1.6, 3.8, -2.2, 0.7]] as const) { p.ink('leaf', PAT.tuft); p.sway = 0.3; p.ball(x, y, z, s, { seg: 14, rings: 9, mod: (a, h) => 1 + 0.07 * Math.sin(a * 5 + h * 3) }); p.sway = 0 }
+    if (p.paint) for (const [x, y, z, s] of [[0, 5.3, -2.3, 1.2], [0.95, 4.35, -2.2, 1.1], [-0.95, 4.2, -2.1, 1.05], [-0.1, 4.15, -1.7, 0.95]] as const) k.green([x, y - s * 0.9, z], { high: s * 1.9, wide: t => s * 1.08 * Math.sqrt(Math.max(0.02, 1 - (2 * t - 0.95) ** 2)), leaf: 0.46, far: true })
+    else for (const [x, y, z, s] of [[-0.9, 4.2, -2.0, 1.05], [0.9, 4.4, -2.2, 1.2], [0, 5.3, -2.0, 1.25], [-0.2, 4.1, -1.5, 0.9], [1.5, 3.7, -1.9, 0.75], [-1.6, 3.8, -2.2, 0.7]] as const) { p.ink('leaf', PAT.tuft); p.sway = 0.3; p.ball(x, y, z, s, { seg: 14, rings: 9, mod: (a, h) => 1 + 0.07 * Math.sin(a * 5 + h * 3) }); p.sway = 0 }
     k.paper(-0.8, 3.3, -0.9, 0.16, 'coral', 0); k.paper(0.9, 3.4, -1.0, 0.18, 'mustard', 3.4)
   } else if (kind === 'arch') { // the two houses hold each other up
     const y = 5.0
@@ -164,7 +166,7 @@ export function gap(k: Kit, l: Lot, n: Lot, kind: Gap, d: Dress, open: [boolean,
     p.ink('coral'); for (let i = 0; i < 5; i++) p.ball(-1.2 + i * 0.6, 2.1 + 0.35 * Math.sin(i * 2), -0.5, 0.09, { seg: 7, rings: 5 })
   } else {
     wallAcross(k, lift, d, A); walk(lift + 1.7)
-    k.vine(r.range(-1, 0.4), lift + 1.75, 1.1, 1.4, r.chance(0.7) ? 'bloom' : 'leaf', 10)
+    k.vine(r.range(-0.7, 0.2), lift + 1.75, p.paint ? 1.7 : 1.1, 1.4, r.chance(0.7) ? 'bloom' : 'leaf', 10)
     trees(k, d, [-1.1, 0.2, 1.3], -1.7, 3.0, 5.6)
   }
 }
@@ -176,7 +178,7 @@ function trees(k: Kit, d: Dress, xs: number[], z: number, lo: number, hi: number
   for (const x of xs) {
     const h = k.r.range(lo, hi)
     if (d.trees === 'cypress') k.cypress(x, z + k.r.range(-0.5, 0.3), h, 0.5)
-    else { k.p.ink('wood'); k.p.tube([[x, 0, z], [x + 0.1, h * 0.7, z]], 0.09, 6); for (let i = 0; i < 3; i++) { k.p.ink('leaf', PAT.tuft); k.p.sway = 0.25; k.p.ball(x + (i - 1) * 0.55, h * 0.8 + (i % 2) * 0.4, z, h * 0.17, { seg: 12, rings: 8 }); k.p.sway = 0 } }
+    else { k.p.ink('wood'); k.p.tube([[x, 0, z], [x + 0.1, h * 0.7, z]], 0.09, 6); if (k.p.paint) { k.p.tube([[x + 0.05, h * 0.42, z], [x - h * 0.11, h * 0.68, z + 0.06]], 0.06, 6); for (const [dx, dy, R] of [[0.02, 0.15, 0.19], [-0.52, 0, 0.165], [0.55, 0.03, 0.16]] as const) k.green([x + dx * h * 0.2 + 0.08, h * (0.58 + dy), z + (dy > 0.1 ? -0.2 : 0.1)], { high: h * R * 2, wide: t => h * R * 1.1 * Math.sqrt(Math.max(0.02, 1 - (2 * t - 0.95) ** 2)), leaf: 0.44, far: true }); continue } for (let i = 0; i < 3; i++) { k.p.ink('leaf', PAT.tuft); k.p.sway = 0.25; k.p.ball(x + (i - 1) * 0.55, h * 0.8 + (i % 2) * 0.4, z, h * 0.17, { seg: 12, rings: 8 }); k.p.sway = 0 } }
   }
 }
 
