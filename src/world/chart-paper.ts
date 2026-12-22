@@ -133,7 +133,7 @@ export function nameBoard(name: string, says: string, w: number, h: number): HTM
     const r = rng(name.length * 31 + name.charCodeAt(0)); g.save(); g.translate(0, n * h); g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.fillStyle = base as string; g.fillRect(0, 0, w, h); g.lineCap = 'round'
     for (let i = 0; i < 70; i++) { g.globalAlpha = r.range(0.1, 0.3); g.strokeStyle = r.pick(tones as string[]); g.lineWidth = r.range(4, 16) * (h / 128); const y = r() * h, x = r.range(-0.2, 0.9) * w; g.beginPath(); g.moveTo(x, y); g.lineTo(x + r.range(0.2, 0.6) * w, y + r.range(-3, 3)); g.stroke() }
     g.globalAlpha = 1; g.strokeStyle = line as string; g.lineWidth = h * 0.03; g.strokeRect(h * 0.075, h * 0.075, w - h * 0.15, h - h * 0.15)
-    g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = `${h * 0.5}px "Unlit Sign", serif`; g.fillText(name, w / 2, h * 0.5, w * 0.9); g.font = `760 ${h * 0.27}px "Unlit Voice", sans-serif`; g.fillStyle = small as string; g.fillText(says, w / 2, h * 0.835, w * 0.88); g.restore()
+    g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = `${h * 0.46}px "Unlit Sign", serif`; g.fillText(name, w / 2, h * 0.45, w * 0.9); g.font = `760 ${h * 0.25}px "Unlit Voice", sans-serif`; g.fillStyle = small as string; g.fillText(says, w / 2, h * 0.835, w * 0.88); g.restore()
   })
   return c
 }
