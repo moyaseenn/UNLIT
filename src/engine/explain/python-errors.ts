@@ -468,7 +468,7 @@ const ROWS: Row[] = [
   [/^TypeError$/, /^print\(\) got an unexpected keyword argument '(\w+)'/, 'lone-equals', k => {
     const name = k.m[1]!; if (k.d.near) return undefined
     // It has a value already, and the job asks something? Then this was meant as a question. `now = now - 4` never is one.
-    const put = new RegExp(`(?<![\\w.])${name}\\s*=(?!=)\\s*((?:[^(),]|\\([^()]*\\))+)`).exec(noText(k.row)), piece = put && k.row.slice(put.index, put.index + put[0].length).trim()
+    const put = new RegExp(`(?<![\\w.])${name}\\s*=(?!=)\\s*((?:[^(),]|\\([^()]*\\))+)`).exec(noText(k.row)), piece = put ? k.row.slice(put.index, put.index + put[0].length).trim() : undefined
     return (k.known.includes(name) || setOn(k, name).some(l => l !== k.line)) && /[<>]|[=!]=/.test(noText(k.answer)) && !names(put?.[1] ?? '').includes(name)
       ? { say: `${k.L} asks with one \`=\`. One \`=\` saves a value, it asks nothing.`, more: ['Two of them, `==`, ask if both sides are the same.', 'The marks that ask are `<`, `>`, `<=` and `>=`.', 'The marks that ask are `<` and `>`.'], fix: 'print(n == 5)' }
       : { say: [piece && `A \`print\` can only show. Put ${tick(short(piece, 40))} on a line of its own above it.`, `${k.L} wants to save \`${name}\` inside the brackets of \`print\`. A \`print\` only shows things.`], more: 'First comes the line that changes the value, and then the `print` that shows it.', fix: name === 'coins' ? 'cups = cups + 5\nprint(cups)' : 'coins = coins + 5\nprint(coins)' }

@@ -279,10 +279,12 @@ export class Scene {
   /** What words never lie on (the sign, its letters, the order, faces, lamps, the keys), and what they'd better not. */
   private free(): { keep: Keep[]; spare: { box: Rect; price: number }[] } {
     const { stage, host } = this, p = stage.plan, who = host.people?.(), keep: Keep[] = [...stage.taken(), ...(host.lamps?.() ?? []), ...(host.others?.() ?? [])]
-    if (stage.whole) {
+    if (stage.whole || this.hangs) {
+      // every line of the program by itself: Glim stands on the sign, so the sign alone would let its tail run over the letters of the line above
       const e = stage.editor, rows = e.code.split('\n').map((t, i) => (t.trim() ? e.box(i + 1) : null))
       for (const b of rows) if (b && b.y0 < p.text.y1) keep.push(b)
-    } else if (this.hangs) keep.push(p.sign, { ...p.says, area: true }, ...this.small())
+    }
+    if (!stage.whole && this.hangs) keep.push(p.sign, { ...p.says, area: true }, ...this.small())
     const answer = this.hangs ? null : host.answer?.() // (while the sign hangs here, the house says nothing yet)
     if (answer) keep.push(answer)
     if (who) keep.push(who.owner.face, who.you, who.lamp)

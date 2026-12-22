@@ -11,6 +11,9 @@ import type { Game } from './game'
 import { OVER } from './hint'
 import { around, besideUs, faceOf, faces, lamps, mouthOf, names } from './mouth'
 
+/** A painted name stands further back than whoever talks. When we run on, it moves a bit behind their paper, so there has to be some air. */
+const aired = (b: Rect, by: number): Rect => ({ x0: b.x0 - by, y0: b.y0 - by, x1: b.x1 + by, y1: b.y1 + by })
+
 export class Talk {
   private say = new Say()
   private who: Folk | null = null
@@ -34,7 +37,7 @@ export class Talk {
     const w = this.g.world, i = w.island.strip.lotAt(who.along).i
     this.say.show(text, () => this.mouth(who, off), {
       along: true, ready: () => who.there && !this.leaves, within: { x0: 14, y0: 14, x1: innerWidth - 14, y1: innerHeight * 0.82 },
-      clear: () => { const k = w.kid.group.position; return { keep: [...this.taken(who, i), ...[i - 1, i, i + 1].flatMap(n => names(w, n))], spare: [{ box: this.ahead(around(w, [k.x, k.y + 0.6, k.z], 0.5, 0.8, 0.7)), price: 160 + 240 * Math.min(3, Math.abs(this.run)) }, { box: around(w, [k.x, k.y + OVER, k.z], 0.7, 0.9, 0), price: 40 }] } },
+      clear: () => { const k = w.kid.group.position; return { keep: [...this.taken(who, i), ...[i - 1, i, i + 1].flatMap(n => names(w, n)).map(b => aired(b, innerHeight * 0.018))], spare: [{ box: this.ahead(around(w, [k.x, k.y + 0.6, k.z], 0.5, 0.8, 0.7)), price: 160 + 240 * Math.min(3, Math.abs(this.run)) }, { box: around(w, [k.x, k.y + OVER, k.z], 0.7, 0.9, 0), price: 40 }] } },
     })
   }
   /** A box as wide as one metre round us, and as far as we get in the next second: nobody's paper opens right where we're about to run. */
