@@ -4,7 +4,7 @@ import { Glyphs } from '../src/render/glyphs'
 import { Ink } from '../src/render/ink'
 import { Body } from '../src/render/paint/body'
 import { loadPaint } from '../src/render/paint/load'
-import { chain, Flesh, shift, turn, type Bone, type V3 } from '../src/world/life/flesh'
+import { grow, chain, Flesh, shift, turn, type Bone, type V3 } from '../src/world/life/flesh'
 import { gripAt, HAND, HAND_ROOM, hand, handPaper, pose, type Hand, type Hold } from '../src/world/life/hand'
 import { BLACK, INK, LINE } from '../src/world/life/ink'
 import { Easel, underLamp } from '../tools/paint/life/easel'
@@ -41,8 +41,9 @@ views.forEach(([, seen], i) => add1({ side: 1, o: { closed: 1, r: R }, thing: R,
 
 // ---- faces: a plain head with a nose that wears a painted face, once for every look, or turning
 const FACES: Record<string, () => { base: string; draw: FaceDrawing; middle: number }> = { her: () => { const c = Object.fromEntries(Object.entries({ skin: '#f3ba8c', skinPale: '#fcd2a4', skinRed: '#e2866a', skinDeep: '#c4775c', hair: '#4b2f34', hairPale: '#74463c', white: '#fff4de', mouth: '#7a2230', tongue: '#e0705f', tooth: '#fff2da' }).map(([k, v]) => [k, underLamp(v)])) as never; return { base: (c as Record<string, string>).skin!, draw: herFace(c), middle: 1.072 } } }
+const towners: { body: Body; at: [number, number]; turned: number; size: number; seed: number }[] = []
 const heads: { body: Body; at: [number, number]; turned: number; look: (t: number) => Look }[] = []
-if (what !== 'hands') {
+if (what === 'faces' || what === 'turn') {
   const face = FACES[q.get('who') ?? 'her']!(), fine = num('fine', 1), room = faceRoom(fine), on = { at: [0, 0] as [number, number], sheet: room.size, fine }, e = new Easel(...room.size); paintFace(e, [0, 0], face.base, face.draw, { middle: face.middle, fine }); const sheet = e.texture(), paper = facePaper(on); Object.assign(window, { easel: e })
   const head = (at: [number, number], turned: number, look: (t: number) => Look): void => {
     const f = new Flesh(), tau = Math.PI * 2, mark = { bone: 0, thing: 1, line: LINE.soft, round: 0.16, ink: INK.never }, skin = (a: number, b: number): V3 => { const y = Math.sin(a) * Math.cos(b), zz = Math.sin(a) * Math.sin(b), chin = y < 0 ? 1 - 0.16 * y * y : 1; return [Math.cos(a) * 0.158 * chin + (y < -0.4 ? 0.006 : 0), y * 0.176, zz * (0.166 + (y < 0 ? 0.012 * Math.sin(-y * Math.PI) : 0))] }
@@ -53,5 +54,22 @@ if (what !== 'hands') {
   if (what === 'faces') { const rest: Look = { brows: 'rest', eyes: 'rest', mouth: 'rest' }, all: Look[] = [rest, ...room.drawn.map(d => ({ ...rest, [d.part]: d.name }) as Look)]; all.forEach((l, i) => head([-1.4 + (i % 8) * 0.4, 0.42 - Math.floor(i / 8) * 0.42], -90 + num('turn', 0), () => l)) }
   else { const says = 'hello, my lamp is out. can you help me?'; void says; [0, -28, -55, -90, 30].forEach((d, i) => head([-0.8 + i * 0.4, 0], -90 + d, t => faceAt(t, { mood: (q.get('mood') ?? 'calm') as never }))) }
 }
-const picture = (t: number): void => { for (const { body, s, h } of bodies) { const place = chain(shift([s.at[0], s.at[1], 0]), ...s.seen, shift([0, 0.065, 0])); body.pose([...pose(h, s.o), shift([0, 0, 0])].map(b => chain(place, b))); body.light({ at: new Vector3(s.at[0], s.at[1], 0), time: t, zone: 1, camera }) } for (const h of heads) { show(h.body, h.look(t)); h.body.pose([chain(shift([h.at[0], h.at[1], 0]), turn('y', h.turned))]); h.body.light({ at: new Vector3(h.at[0], h.at[1], 0), time: t, zone: 1, camera }) } ink.render(scene, camera, town, 0, t) }
+// ---- the town: the heads of people in a row, by their names (who=65-first,s201), beside our girl's face. turned: each of them from several sides
+if (what === 'town') {
+  const { CAST } = await import('./cast'), { SHEET, HEAD, head: headOf } = await import('../src/world/life/town/head'), { paintTown, townPaint } = await import('../tools/paint/life/town'), { featuresOf, OWN } = await import('../src/world/life/town/looks')
+  const wanted = q.get('who'), list = CAST.filter(p => !wanted || wanted.split(',').some(w => p.name === w || (w.endsWith('*') && p.name.startsWith(w.slice(0, -1))))).slice(num('from', 0), num('from', 0) + num('count', 99)), sides = (q.get('sides') ?? '-25').split(',').map(Number), cols = num('cols', 8); let n = 0
+  for (const p of list) { const f = new Flesh(), looks = { ...featuresOf(p.look, p.seed), ...OWN[p.name] }; headOf(f, looks, 0); void HEAD; const e = paintTown(looks, townPaint(looks, p.colours, p.hat, p.trim)), sheet = e.texture(), geometry = f.geometry(); if (q.has('log')) console.warn(p.name, looks.top, f.tris)
+    for (const d of sides) { const body = new Body(ink, geometry, { bones: 2, number: 200 + (n % 6) * 8, sheet, black: BLACK, dial: 0.2, faces: [0], again: faceAgain({ at: [0, 0], sheet: SHEET, fine: 0.75 }) }), c = n % cols, r = Math.floor(n / cols), k = looks.size; scene.add(body.mesh); n++; towners.push({ body, at: [(c - (cols - 1) / 2) * 0.5, -r * 0.56], turned: -90 + d, size: k, seed: p.seed }) } }
+}
+// ---- every sheet of the town as a picture, for tools/paint/town.mjs: colour above, ink below
+if (what === 'sheets') {
+  const { CAST } = await import('./cast'), { paintTown, townPaint } = await import('../tools/paint/life/town'), { featuresOf, OWN } = await import('../src/world/life/town/looks')
+  Object.assign(window, { names: CAST.map(p => p.name), sheet: async (name: string): Promise<string> => {
+    const p = CAST.find(x => x.name === name)!, looks = { ...featuresOf(p.look, p.seed), ...OWN[name] }, e = paintTown(looks, townPaint(looks, p.colours, p.hat, p.trim)), { data, width, height } = e.texture().image as unknown as { data: Uint8Array; width: number; height: number }, n = width * height * 4, all = new ImageData(width, height * 2)
+    for (let i = 0; i < n; i += 4) { all.data[i] = data[i]!; all.data[i + 1] = data[i + 1]!; all.data[i + 2] = data[i + 2]!; all.data[n + i] = all.data[n + i + 1] = all.data[n + i + 2] = data[i + 3]!; all.data[i + 3] = all.data[n + i + 3] = 255 }
+    const c = new OffscreenCanvas(width, height * 2); c.getContext('2d')!.putImageData(all, 0, 0); const b = new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer()); let t = ''; for (let i = 0; i < b.length; i += 32768) t += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(t)
+  } })
+}
+const moods = q.get('mood') ?? 'calm'
+const picture = (t: number): void => { for (const { body, s, h } of bodies) { const place = chain(shift([s.at[0], s.at[1], 0]), ...s.seen, shift([0, 0.065, 0])); body.pose([...pose(h, s.o), shift([0, 0, 0])].map(b => chain(place, b))); body.light({ at: new Vector3(s.at[0], s.at[1], 0), time: t, zone: 1, camera }) } for (const h of heads) { show(h.body, h.look(t)); h.body.pose([chain(shift([h.at[0], h.at[1], 0]), turn('y', h.turned))]); h.body.light({ at: new Vector3(h.at[0], h.at[1], 0), time: t, zone: 1, camera }) } for (const h of towners) { show(h.body, faceAt(t, { mood: moods as never, seed: h.seed })); const m = chain(shift([h.at[0], h.at[1], 0]), turn('y', h.turned), grow(h.size)); h.body.pose([m, m]); h.body.light({ at: new Vector3(h.at[0], h.at[1], 0), time: t, zone: 1, camera }) } ink.render(scene, camera, town, 0, t) }
 picture(0); picture(1); Object.assign(window, { picture, bodies, ink, easel, ready: true })

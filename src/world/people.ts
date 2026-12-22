@@ -12,6 +12,11 @@ import { Bones, limb } from './bones'
 import { DARK, Dressed, PART, RoundPen, type Piece } from './dressed'
 import { PAT } from './palette'
 import { arc, bez, Pen, rng, Sink, type V2, type V3 } from './pen'
+import type { Mood } from './life/face'
+import { put, type Bone } from './life/flesh'
+import type { Hold } from './life/hand'
+import { chatter, Somebody, type Grip } from './life/town/somebody'
+import type { Tool } from './life/town/tools'
 import { FACADE, TAU } from './strip'
 
 interface Shape { leg: number; hip: number; torso: number; waist: number; chest: number; shoulder: number; head: number; arm: number; limb: number; stoop: number }
@@ -42,6 +47,11 @@ const K = { hx: 0, hy: 1, hz: 2, lean: 3, side: 4, twist: 5, nx: 6, ny: 7, nz: 8
 const REST = new Float32Array(K.n)
 REST.set([0.2, -0.93, 0.1], K.L); REST.set([0.2, -0.93, 0.1], K.R); REST.set([0.12, -1, 0], K.FL); REST.set([0.12, -1, 0], K.FR); REST[K.elbow] = 0.35
 
+/** What free hands do: the one that hangs, and the one that points, waves and talks */
+const LOOSE: Hold = { closed: 0.32 }, OPEN: Hold = { closed: 0.05, flat: 0.75 }, FIST: Hold = { closed: 0.95, r: 0.004 }
+const HANDS: Record<Pose, [Hold, Hold]> = { idle: [LOOSE, LOOSE], walk: [LOOSE, LOOSE], talk: [{ closed: 0.2, flat: 0.3 }, { closed: 0.12, flat: 0.45 }], point: [LOOSE, { closed: 0.95, r: 0.006, point: 1 }], wave: [LOOSE, OPEN], beckon: [LOOSE, { closed: 0.4 }], cheer: [OPEN, OPEN], work: [LOOSE, LOOSE], asleep: [LOOSE, LOOSE], sit: [LOOSE, LOOSE], cold: [FIST, FIST], think: [LOOSE, { closed: 0.7, r: 0.01, point: 0.55 }], dance: [{ closed: 0.15, flat: 0.4 }, { closed: 0.15, flat: 0.4 }], startle: [OPEN, OPEN], carry: [LOOSE, LOOSE], lean: [LOOSE, LOOSE] }
+/** and what the face feels meanwhile */
+const FEELS: Partial<Record<Pose, Mood>> = { cheer: 'glad', dance: 'glad', wave: 'glad', cold: 'worried', beckon: 'worried', startle: 'scared' }
 /** what the walk holds in its own hand: how high the hips are, and both feet */
 const WALKS = [K.hy, K.FL, K.FL + 1, K.FL + 2, K.FR, K.FR + 1, K.FR + 2]
 
@@ -56,15 +66,20 @@ export function coloursOf(look: OwnerLook, seed: number): Colours {
 }
 
 /** What their colours become in the paint. Everybody is calmer than our two: nobody wears red, and nobody has it on their feet. */
-const DYES: Record<string, string> = {
+export const DYES: Record<string, string> = {
   mint: '#5da48c', coral: '#bf6a3c', teal: '#2a7a80', mustard: '#c4872c', rose: '#cc8c74', plum: '#7a4a44', stripeB: '#3d7c90', cream: '#d9bc8a', violet: '#7f8148', jade: '#3c8768',
   navy: '#34465c', pants: '#4c7082', wood: '#75482e', iron: '#575048', redDark: '#8c4527', cloth: '#dfcaa0', bloom: '#cc7c60', ink: '#17100e', bone: '#efe0c0', silver: '#9a948a',
   hair: '#33241f', skin: '#e2a278', skinMid: '#c4855a', skinDark: '#965c3c', skinDeep: '#6c3f29', blush: '#cf7a55',
 }
 
+/** What somebody has in their hands: right, left */
+function toolsOf(who: OwnerLook, holds?: Holds): [Tool | null, Tool | null] { const x = who.extra; return holds === 'drum' ? ['stick', 'stick'] : holds === 'fiddle' ? [null, 'bow'] : holds === 'net' ? [null, 'needle'] : [null, x === 'cane' || x === 'lamp' || x === 'book' ? x : null] }
+/** where the fiddle lies: its body at 0 to .3, its neck from .3 to .52 along z */
+const FIDDLE = (s: Shape): Bone => { const m = new Matrix4().makeTranslation(-s.shoulder * 0.75, s.torso * 0.86, Math.max(s.chest, s.waist) * 0.95 * 0.75).multiply(new Matrix4().makeRotationY(-0.5)).multiply(new Matrix4().makeRotationX(-0.25)).multiply(new Matrix4().makeRotationZ(0.15)), e = m.elements; return [e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14]] as unknown as Bone }
+
 type On = (bone: number, draw: (p: Pen) => void) => void
-/** Draws the whole person in pieces, each in the space of the bone it hangs on. With `pieces` it's for the painted world, and says there what belongs to what. Gives back whether they wear a long coat or a dress. */
-function body(sink: Sink, base: number, s: Shape, look: OwnerLook, c: Colours, seed: number, holds?: Holds, pieces?: Piece[]): boolean {
+/** Draws the whole person in pieces, each in the space of the bone it hangs on. With `pieces` it's for the painted world, and says there what belongs to what. Gives back whether they wear a long coat or a dress. bare: without head and hands, somebody.ts makes those. */
+function body(sink: Sink, base: number, s: Shape, look: OwnerLook, c: Colours, seed: number, holds?: Holds, pieces?: Piece[], bare = false): boolean {
   const p = pieces ? new RoundPen(sink) : new Pen(sink), r = rng(seed * 31 + 5), R = s.head
   let at = 0
   /** what is drawn from here on: which part of them it is, how its dark side is painted, how fat its line is */
@@ -114,7 +129,7 @@ function body(sink: Sink, base: number, s: Shape, look: OwnerLook, c: Colours, s
   })
   if (holds) on(B.chest, () => {
     const T = s.torso, z = Math.max(s.chest, s.waist) * 0.95
-    if (holds === 'fiddle') { p.move(-s.shoulder * 0.75, T * 0.86, z * 0.75); p.ry(-0.5); p.rx(-0.25); p.rz(0.15); leather('wood'); p.group(() => { p.scale(1, 0.4, 1); p.ball(0, 0, 0.1, 0.1, { seg: 10, rings: 5 }); p.ball(0, 0, 0.24, 0.085, { seg: 10, rings: 5 }) }); smooth('ink'); p.tube([[0, 0.03, 0.3], [0, 0.03, 0.52]], 0.014, 4); smooth('bone'); p.tube([[-0.2, 0.08, 0.13], [0.26, 0.05, 0.2]], 0.009, 3) }
+    if (holds === 'fiddle') { p.move(-s.shoulder * 0.75, T * 0.86, z * 0.75); p.ry(-0.5); p.rx(-0.25); p.rz(0.15); leather('wood'); p.group(() => { p.scale(1, 0.4, 1); p.ball(0, 0, 0.1, 0.1, { seg: 10, rings: 5 }); p.ball(0, 0, 0.24, 0.085, { seg: 10, rings: 5 }) }); smooth('ink'); p.tube([[0, 0.03, 0.3], [0, 0.03, 0.52]], 0.014, 4); if (!bare) { smooth('bone'); p.tube([[-0.2, 0.08, 0.13], [0.26, 0.05, 0.2]], 0.009, 3) } }
     else if (holds === 'squeezebox') { p.move(0, T * 0.4, z + 0.09); for (let i = 0; i < 5; i++) { cloth(i % 2 ? 'bone' : 'coral'); p.box(-0.13 + i * 0.052, -0.13, -0.08, -0.08 + i * 0.052, 0.13, 0.08) } leather('wood'); for (const q of [-1, 1]) p.box(q * 0.17 - 0.04, -0.15, -0.09, q * 0.17 + 0.04, 0.15, 0.09) }
     else if (holds === 'drum') { p.move(0, T * 0.12, z + 0.2); if (pieces) cloth('coral'); else p.ink('coral', PAT.zigzag, 'bone'); p.lathe([[0.2, -0.14], [0.2, 0.12]], 14); leather('mustard'); p.lathe([[0.21, 0.1], [0.21, 0.14]], 14); p.lathe([[0.21, -0.16], [0.21, -0.12]], 14); smooth('bone'); p.lathe([[0.2, 0.14], [0, 0.145]], 14) }
     else if (holds === 'tray') { p.move(0, T * 0.32, z + 0.2); leather('wood'); p.box(-0.26, -0.02, -0.17, 0.26, 0.015, 0.17); for (let i = 0; i < 6; i++) { smooth(['mustard', 'coral', 'bone'][i % 3]!); p.ball(-0.18 + (i % 3) * 0.18, 0.055, i < 3 ? -0.07 : 0.07, 0.062, { seg: 7, rings: 5 }) } }
@@ -130,9 +145,11 @@ function body(sink: Sink, base: number, s: Shape, look: OwnerLook, c: Colours, s
     on(fore, () => {
       const cuff = coat || r.chance(0.5); if (cuff) cloth(c.top); else skin(c.skin); p.lathe([[0, w], [w * 0.7, w * 0.75], [w * 1.04, 0], [w * (cuff ? 1.32 : 0.85), -a * 0.8]], 8, { soft: 0 })
       flat(cuff ? 'ink' : c.skin, () => p.lathe([[w * (cuff ? 1.3 : 0.85), -a * 0.8], [0, -a * (cuff ? 0.76 : 0.84)]], 8)) // it is black inside a sleeve
+      if (bare) return
       is(at === B.foreL ? PART.armL : PART.armR, DARK.never, 3); skin(c.skin); p.move(0, -a - w * 0.25, 0); p.group(() => { p.scale(0.86, 1.22, 0.8); p.ball(0, 0, 0, w * 1.12, { seg: 9, rings: 6 }) }); p.move(k * -w * 0.62, w * 0.3, w * 0.5); p.rz(k * 0.5); p.scale(0.6, 1.3, 0.6); p.ball(0, 0, 0, w * 0.62, { seg: 6, rings: 4 })
     })
   }
+  if (!bare) {
   // ---- the head. The face looks along +z
   on(B.head, () => {
     skin(c.skin); p.ball(0, R * 0.95, 0, R, { seg: 16, rings: 11 })
@@ -170,11 +187,12 @@ function body(sink: Sink, base: number, s: Shape, look: OwnerLook, c: Colours, s
   mouth(B.open, () => { p.poly([...arc(0, R * 0.1, R * 0.26, Math.PI, TAU, 10, R * 0.34)]); if (pieces) smooth('bloom'); else p.ink('bloom', PAT.flat); p.poly(arc(0, -R * 0.12, R * 0.13, 0, TAU, 8, R * 0.07), 0.004) })
   if (look.head === 'bun') on(B.bob, () => { cloth(c.hair); p.ball(0, R * 0.32, 0, R * 0.55, { seg: 10, rings: 7 }); smooth(c.trim); p.tube([[-R * 0.7, R * 0.42, 0.02], [R * 0.7, R * 0.2, 0.05]], R * 0.05, 4) })
   if (look.head === 'braid') on(B.bob, () => { cloth(c.hair); for (let i = 0; i < 5; i++) p.ball((i % 2 ? 1 : -1) * R * 0.08, -i * R * 0.42, -0.02 - i * 0.008, R * (0.36 - i * 0.035), { seg: 7, rings: 5 }); cloth(c.trim); p.ball(0, -5 * R * 0.41, -0.06, R * 0.2, { seg: 6, rings: 4 }) })
+  }
   // what they carry
   on(B.prop, () => {
-    if (has('cane')) { leather('wood'); p.tube([[0.09, 0.03, 0], [0.05, 0.09, 0], [0, 0.05, 0], [0, -s.leg - s.torso * 0.3, 0]], 0.02, 6) }
-    if (has('book')) { leather(c.trim === 'cloth' ? 'coral' : c.trim); p.box(-0.02, -0.13, -0.1, 0.045, 0.13, 0.1); smooth('cloth'); p.box(-0.012, -0.12, -0.093, 0.036, 0.137, 0.106) }
-    if (has('lamp')) { smooth('iron'); p.tube([[0, 0, 0], [0, -0.08, 0]], 0.012, 4); p.lathe([[0.02, -0.06], [0.1, -0.12], [0.1, -0.14]], 8); p.lathe([[0.09, -0.34], [0.09, -0.37], [0, -0.38]], 8); flat('glass', () => p.lathe([[0.08, -0.34], [0.09, -0.24], [0.08, -0.14]], 8)) }
+    if (has('cane') && !bare) { leather('wood'); p.tube([[0.09, 0.03, 0], [0.05, 0.09, 0], [0, 0.05, 0], [0, -s.leg - s.torso * 0.3, 0]], 0.02, 6) }
+    if (has('book') && !bare) { leather(c.trim === 'cloth' ? 'coral' : c.trim); p.box(-0.02, -0.13, -0.1, 0.045, 0.13, 0.1); smooth('cloth'); p.box(-0.012, -0.12, -0.093, 0.036, 0.137, 0.106) }
+    if (has('lamp') && !bare) { smooth('iron'); p.tube([[0, 0, 0], [0, -0.08, 0]], 0.012, 4); p.lathe([[0.02, -0.06], [0.1, -0.12], [0.1, -0.14]], 8); p.lathe([[0.09, -0.34], [0.09, -0.37], [0, -0.38]], 8); flat('glass', () => p.lathe([[0.08, -0.34], [0.09, -0.24], [0.08, -0.14]], 8)) }
   })
   on(B.friend, () => {
     if (has('bird')) { cloth('bloom'); p.group(() => { p.move(0, 0.07, 0); p.scale(0.85, 1, 1.25); p.ball(0, 0, 0, 0.07, { seg: 9, rings: 6 }) }); p.ball(0, 0.16, 0.05, 0.05, { seg: 8, rings: 6 }); smooth('mustard'); p.group(() => { p.move(0, 0.16, 0.095); p.rx(Math.PI / 2); p.lathe([[0.018, 0], [0, 0.05]], 5) }); cloth('teal'); p.box(-0.03, 0.02, -0.19, 0.03, 0.06, -0.06, { tx: 0.01 }); flat('ink', () => { for (const q of [-1, 1]) p.group(() => { p.move(0, 0.17, 0.05); p.ry(q * 1.1); p.poly(arc(0, 0, 0.009, 0, TAU, 7), 0.05) }) }) }
@@ -223,14 +241,16 @@ export class Folk {
 
   /** what they're made of in the painted world. Without the paint they are drawn like the old houses, and share one table of bones */
   private painted?: Dressed
-  constructor(ink: Ink, private bones: Bones, mat: RawShaderMaterial, readonly who: OwnerLook, private seed: number, colours: Partial<Colours> = {}, private holds?: Holds) {
+  /** their head and hands, if somebody painted them (name: the picture in public/assets/paint/town) */
+  private self?: Somebody
+  constructor(ink: Ink, private bones: Bones, mat: RawShaderMaterial, readonly who: OwnerLook, private seed: number, colours: Partial<Colours> = {}, private holds?: Holds, name?: string) {
     this.shape = BUILD[who.build]; this.base = ink.painted ? 0 : bones.take(BONES); this.t = seed * 3.7
-    const sink = new Sink(), pieces: Piece[] | undefined = ink.painted ? [] : undefined; this.coat = body(sink, this.base, this.shape, who, { ...coloursOf(who, seed), ...colours }, seed, holds, pieces)
-    if (pieces) { this.painted = new Dressed(ink, sink, pieces, BONES); this.mesh = this.painted.mesh } else { this.mesh = new Mesh(sink.build(), mat); this.mesh.frustumCulled = false }
+    const sink = new Sink(), pieces: Piece[] | undefined = ink.painted ? [] : undefined, own = !!pieces && !!name; this.coat = body(sink, this.base, this.shape, who, { ...coloursOf(who, seed), ...colours }, seed, holds, pieces, own)
+    if (pieces) { this.painted = new Dressed(ink, sink, pieces, BONES); this.mesh = this.painted.mesh; if (own) { this.self = new Somebody(ink, name!, who, seed, this.painted.number, this.shape.limb, toolsOf(who, holds)); this.mesh.add(this.self.mesh) } } else { this.mesh = new Mesh(sink.build(), mat); this.mesh.frustumCulled = false }
     this.v.set(REST)
   }
   get tall(): number { const s = this.shape; return s.leg + s.torso + s.head * 2 }
-  dispose(): void { if (this.painted) this.painted.dispose(); else { this.mesh.geometry.dispose(); this.mesh.removeFromParent(); this.bones.give(this.base) } }
+  dispose(): void { this.self?.dispose(); if (this.painted) this.painted.dispose(); else { this.mesh.geometry.dispose(); this.mesh.removeFromParent(); this.bones.give(this.base) } }
   jump(k = 1): void { this.hopV += 3.4 * k }
 
   /** how fast they stroll, in metres a second: about two steps a second, and the longer the legs, the longer the steps */
@@ -263,6 +283,7 @@ export class Folk {
       case 'walk': break
       default: if (Math.sin(t * 0.31 + this.seed * 2) > 0.55) { P(K.L, -0.34, -0.6, 0.42); P(K.R, -0.34, -0.6, 0.42) /* hands folded in front of them, behind the back they'd look like stumps */ } else if (Math.sin(t * 0.23 + this.seed) > 0.62) { P(K.R, 0.12, -0.5, 0.1); o[K.elbow] = 1; o[K.side] = 0.05 }
     }
+    if (this.self && toolsOf(this.who)[1] && ['point', 'beckon', 'wave', 'talk', 'think'].includes(this.pose)) { for (let i = 0; i < 3; i++) { const l = o[K.L + i]!; o[K.L + i] = o[K.R + i]!; o[K.R + i] = l } o[K.twist]! *= -1 } // the other hand has a cane or a lantern in it
     const v = Math.abs(this.pace)
     if (v > 0.05) {
       // One foot is always down, for six tenths of its way, and goes back under them exactly as fast as they go forward: so it stands still on the ground
@@ -315,9 +336,9 @@ export class Folk {
     const w = this.voice, say = w > 0.55 ? B.open : w > 0.16 ? B.oh : joy ? B.open : this.pose === 'startle' ? B.oh : this.pose === 'cold' || this.pose === 'asleep' || this.pose === 'think' ? B.flat : B.smile
     for (const b of [B.smile, B.open, B.oh, B.flat]) if (b === say && this.who.extra !== 'beard') M[b]!.copy(M[B.head]!).multiply(A.makeTranslation(0, R * 0.58, 0)).multiply(rot(C, 0.24, ex * 0.4, 0)).multiply(A.makeTranslation(0, 0, R * 0.995)).multiply(A.makeScale(1, b === B.open && w > 0 ? 0.55 + 0.6 * w : 1, 1)); else if (b === B.open && this.who.extra === 'beard' && w > 0.2) M[b]!.copy(M[B.head]!).multiply(A.makeTranslation(0, R * 0.5, R * 1.13)).multiply(A.makeScale(0.8, w, 1)); else M[b]!.copy(NONE)
     // arms reach, legs stand
-    const belly = Math.max(s.waist, s.chest) + 0.02, fat = belly > 0.3 ? 0.7 : 0; HINT_ELBOW.set(0.2 + v[K.elbow]! + fat, -0.55, -0.7 + Math.max(fat * 0.5, (v[K.elbow]! - 0.35) * 1.4)) // elbows out, not into the back
+    const belly = Math.max(s.waist, s.chest) + 0.02, fat = belly > 0.3 ? 0.7 : 0; const grips = this.self ? this.grips() : null; HINT_ELBOW.set(0.2 + v[K.elbow]! + fat, -0.55, -0.7 + Math.max(fat * 0.5, (v[K.elbow]! - 0.35) * 1.4)) // elbows out, not into the back
     for (const [k, up_, fore, x] of [[K.L, B.armL, B.foreL, -1], [K.R, B.armR, B.foreR, 1]] as const) {
-      S.set(x * s.shoulder * 0.95, s.torso * 0.86, 0); T.set(x * v[k]!, v[k + 1]!, v[k + 2]!).multiplyScalar(arm).add(S); this.guide(T, x, belly, dt)
+      S.set(x * s.shoulder * 0.95, s.torso * 0.86, 0); T.set(x * v[k]!, v[k + 1]!, v[k + 2]!).multiplyScalar(arm).add(S); const g = grips?.[x < 0 ? 0 : 1]; if (g && 'hold' in g) T.set(...g.at); else this.guide(T, x, belly, dt)
       Q.copy(HINT_ELBOW); Q.x *= x
       limb(M[up_]!, M[fore]!, S, T, arm / 2, arm / 2, Q, FRONT); M[up_]!.premultiply(M[B.chest]!); M[fore]!.premultiply(M[B.chest]!)
     }
@@ -335,8 +356,31 @@ export class Folk {
     if (this.who.head === 'bun') M[B.bob]!.copy(M[B.head]!).multiply(A.makeTranslation(0, R * 1.95, -R * 0.35)).multiply(rot(C, this.bobbing, 0, 0)); else M[B.bob]!.copy(M[B.head]!).multiply(A.makeTranslation(R * 0.55, R * 0.5, -R * 0.7)).multiply(rot(C, -this.bobbing, 0, 0.12))
     M[B.prop]!.copy(M[B.foreR]!).multiply(A.makeTranslation(0, -arm / 2, 0.02)); if (this.who.extra === 'cane' || this.who.extra === 'lamp') { S.setFromMatrixPosition(M[B.prop]!); M[B.prop]!.copy(M[0]!).setPosition(S) }
     if (this.who.extra === 'cat') M[B.friend]!.copy(M[0]!).multiply(A.makeTranslation(-s.hip - 0.3, 0, 0.12)).multiply(rot(C, 0, 0.3 * Math.sin(this.t * 0.5), 0)); else M[B.friend]!.copy(M[B.chest]!).multiply(A.makeTranslation(-s.shoulder * 0.9, s.torso * 0.93, 0.02)).multiply(rot(C, 0, 0.6 * Math.sign(Math.sin(this.t * 0.9 + this.seed)), 0)).multiply(A.makeTranslation(0, Math.max(0, Math.sin(this.t * 6)) * 0.02, 0))
+    if (this.self) {
+      const see = (g: Grip | Hold): Grip | Hold => { if (!('hold' in g)) return g; S.set(...g.at).applyMatrix4(M[B.chest]!); const at: V3 = [S.x, S.y, S.z]; Q.set(...g.along).transformDirection(M[B.chest]!); if (!g.up) return { ...g, at, along: [Q.x, Q.y, Q.z] }; Q.y = 0; return { ...g, at, along: [Q.x, Q.y, Q.z], long: g.long ?? Math.max(0.2, S.y - this.at.y) } } // from the chest into the world. A cane stands on the ground, whatever the chest does
+      this.self.move(dt, { head: M[B.head]!, fore: [M[B.foreL]!, M[B.foreR]!], arm: arm / 2, sway: (-this.bobbing * 180) / Math.PI, grips: [see(grips![0]), see(grips![1])] })
+      const talks = w > 0.05 ? chatter(this.t, this.seed, w) : this.pose === 'talk' || joy ? chatter(this.t, this.seed) : null
+      this.self.face(this.t, { mood: this.pose === 'work' && !this.holds ? 'busy' : this.holds && this.pose !== 'startle' && this.pose !== 'cold' ? 'glad' : FEELS[this.pose] ?? 'calm', says: talks, aside: -v[K.ex]!, asleep: this.pose === 'asleep' })
+    }
     if (this.painted) this.painted.pose(M); else for (let i = 0; i < BONES; i++) this.bones.set(this.base + i, M[i]!, this.zone)
   }
   /** Which lamps shine on them now. Once per picture, after update(). */
-  light(time: number, camera: PerspectiveCamera): void { this.painted?.light(this.at, this.tall, { time, zone: this.zone, camera, s: this.along, back: FACADE - this.out }) }
+  light(time: number, camera: PerspectiveCamera): void {
+    this.painted?.light(this.at, this.tall, { time, zone: this.zone, camera, s: this.along, back: FACADE - this.out })
+    this.self?.light(S.set(this.at.x, this.at.y + this.tall * 0.85, this.at.z), { time, zone: this.zone, camera, s: this.along, z: FACADE - this.out, ground: this.at.y })
+  }
+  /** What both hands do right now, seen from the chest: how they close round a thing, or how they just hang. The first one is their right, at -x */
+  private grips(): [Grip | Hold, Grip | Hold] {
+    const s = this.shape, T = s.torso, z = Math.max(s.chest, s.waist) * 0.95, t = this.t, plays = this.pose === 'work', out = [...HANDS[this.pose]] as [Grip | Hold, Grip | Hold], both = (one: (x: -1 | 1) => Grip): [Grip, Grip] => [one(-1), one(1)]
+    switch (this.holds) {
+      case 'drum': return both(x => { const up = plays ? Math.abs(Math.sin(t * 5.2 + (x > 0 ? 1.57 : 0))) ** 0.8 : 0.25, tip: V3 = [x * 0.06, T * 0.12 + 0.15 + 0.15 * up, z + 0.21], at: V3 = [x * 0.17, T * 0.12 + 0.235 + 0.06 * up, z + 0.06]; return { at, along: [tip[0] - at[0], tip[1] - at[1], tip[2] - at[2]], r: 0.009, hold: { closed: 1, r: 0.009 } } })
+      case 'squeezebox': return both(x => ({ at: [x * (0.215 + (plays ? 0.012 * Math.sin(t * 2.6) : 0)), T * 0.4, z + 0.08], along: [0, 1, 0.12], r: 0, hold: { closed: plays ? 0.42 + 0.1 * Math.sin(t * 7 + x) : 0.4, r: 0.05 } }))
+      case 'tray': return both(x => ({ at: [x * 0.17, T * 0.32 - 0.022, z + 0.13], along: [x, 0, -0.15], r: 0, hold: { closed: 0.2, r: 0.06 } }))
+      case 'basket': return both(x => ({ at: [x * 0.182, T * 0.2 + 0.01, z + 0.15], along: [x * -0.12, 1, 0.1], r: 0, hold: { closed: 0.5, r: 0.075 } }))
+      case 'net': return [{ at: [-0.24, T * 0.29, z + 0.085], along: [1, 0.1, 0], r: 0.01, hold: { closed: 1, r: 0.01 } }, { at: [0.1 + (plays ? 0.07 * Math.sin(t * 2.3) : 0), T * 0.2 + (plays ? 0.05 * Math.cos(t * 2.3) : 0), z + 0.15], along: [-0.8, 0.35, -0.3], r: 0.009, hold: { closed: 0.9, r: 0.009, point: 0.35 } }]
+      case 'fiddle': { const on = (p: V3): V3 => put(FIDDLE(s), p), a = on([0, 0.03, 0.42]), b = on([0, 0.03, 0.52]), c = on([0, 0.075, 0.17]), d = on([1, 0.13, 0.1]), bow: V3 = [d[0] - c[0], d[1] - c[1], d[2] - c[2]], far = 0.2 + (plays ? 0.12 * Math.sin(t * 3.4) : 0), l = Math.hypot(...bow); return [{ at: a, along: [b[0] - a[0], b[1] - a[1], b[2] - a[2]], r: 0.017, hold: { closed: 0.95, r: 0.017 } }, { at: [c[0] + (bow[0] / l) * far, c[1] + (bow[1] / l) * far, c[2] + (bow[2] / l) * far], along: [-bow[0], -bow[1], -bow[2]], r: 0.008, hold: { closed: 0.85, r: 0.008, point: 0.3 } }] }
+    }
+    const own = this.who.extra; if (own === 'cane') out[1] = { at: [s.shoulder + 0.06, s.leg * 0.1 + T * 0.18, 0.16], along: [0, 0, 1], up: [0, 1, 0], r: 0.018, hold: { closed: 1, r: 0.018 } }; else if (own === 'lamp') out[1] = { at: [s.shoulder + 0.12, T * 0.42, 0.2], along: [0, 0, 1], up: [0, 1, 0], long: 1, r: 0.009, hold: { closed: 1, r: 0.009 } }; else if (own === 'book') out[1] = { at: [s.shoulder + 0.03, T * 0.3, z + 0.02], along: [-0.5, 0.2, 1], r: 0.02, hold: { closed: 0.8, r: 0.02 } }
+    return out
+  }
 }
