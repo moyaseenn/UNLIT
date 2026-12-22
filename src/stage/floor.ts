@@ -46,12 +46,11 @@ export class Floor extends Desk {
   async play(): Promise<Outcome> {
     const { s } = this
     const { stage, spec } = s
-    const key = (e: KeyboardEvent): void => this.key(e)
     const refit = (): void => {
       stage.fit()
       s.settle(!this.busy)
     }
-    addEventListener('keydown', key, true)
+    this.listen(true)
     addEventListener('resize', refit)
     try {
       stage.editor.setup({ lang: spec.lang, closing: false })
@@ -64,7 +63,7 @@ export class Floor extends Desk {
       throw e
     } finally {
       clearInterval(this.flip)
-      removeEventListener('keydown', key, true)
+      this.listen(false)
       removeEventListener('resize', refit)
       s.leave()
       s.perf.stop()

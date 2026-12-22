@@ -147,6 +147,35 @@ export abstract class Desk {
     take()
   }
 
+  /** While a program is open, keys come here first, and a click into the dark leaves the cursor where it was. */
+  protected listen(on: boolean): void {
+    const set = on ? addEventListener : removeEventListener
+    set('keydown', this.keys, true)
+    set('mousedown', this.still, true)
+  }
+  private keys = (e: KeyboardEvent): void => {
+    if (!this.lost(e)) this.key(e)
+  }
+  private still = (e: MouseEvent): void => {
+    if (!(e.target as Element).closest?.('textarea, [contenteditable="true"]')) e.preventDefault()
+  }
+
+  /** The cursor can still get lost, for instance to another window. Then the next key brings it back to what is being written, and counts. */
+  private lost(e: KeyboardEvent): boolean {
+    const { el, editor } = this.s.stage, code = editor.view.contentDOM, now = document.activeElement
+    if (now === code || now instanceof HTMLTextAreaElement) return false
+    const slip = el.querySelector<HTMLElement>('textarea:not([readonly])'), to = slip ?? (this.s.typing || (!this.busy && !this.hands) ? code : null)
+    if (!to || (to === code && !code.isContentEditable)) return false
+    to.focus()
+    // a letter is typed by the browser, wherever the cursor is by now. Every other key has to be pressed there once more
+    const letter = e.key.length === 1 && ((!e.ctrlKey && !e.metaKey) || e.getModifierState('AltGraph'))
+    if (!letter && !to.dispatchEvent(new KeyboardEvent('keydown', e))) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    return true
+  }
+
   /** Keys that only this kind of desk knows. */
   protected own(_e: KeyboardEvent): boolean {
     return false

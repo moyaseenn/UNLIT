@@ -96,8 +96,12 @@ const onlyHoles = EditorState.transactionFilter.of(tr => {
       if (text.lines > 1 || !holes.some(h => a >= h.from && b <= h.to)) ok = false
     })
     if (!ok) return []
+    return tr
   }
-  return tr
+  // wherever somebody clicks, the cursor goes into the nearest gap, because nothing can be typed anywhere else
+  const to = tr.selection?.main; if (!to || !holes.length || holes.some(h => to.from >= h.from && to.to <= h.to)) return tr
+  const off = (h: Open): number => Math.max(h.from - to.head, to.head - h.to, 0), near = holes.reduce((a, b) => (off(b) < off(a) ? b : a)), into = (x: number): number => Math.min(near.to, Math.max(near.from, x))
+  return [tr, { selection: EditorSelection.range(into(to.anchor), into(to.head)) }]
 })
 /** An empty gap still takes up room, so everybody can see that something is missing here. */
 class Gap extends WidgetType {
