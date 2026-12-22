@@ -112,5 +112,6 @@ export async function front(g: Game, was: Stand | null = null): Promise<void> {
   }
   title?.lantern(then.some(k => k > 0))
   g.input.let(); g.input.free = true; g.input.moved = false; g.push = null; g.titling = false
+  g.catchUp() // the other one of us tells everything that's alight over there in the moment we meet, and that's while the title is still up
   if (!fresh) await g.wait(far ? 0.4 : 1.1)
 }
