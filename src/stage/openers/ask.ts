@@ -49,7 +49,10 @@ export async function ask(s: Scene, question: string, truth: string): Promise<bo
       el.append(real)
       svg.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(question), 'r', Math.max(2, size * 0.11))
     }
-    await s.rest(ok ? 520 : 1500)
+    box.blur()
+    // Right: a good look at it, or a key. Wrong: the real answer stays until you have seen why.
+    if (ok) await s.rest(1200)
+    else await s.stay()
     return ok
   } finally {
     el.remove()
