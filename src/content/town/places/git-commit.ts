@@ -1,0 +1,100 @@
+import type { Place } from '../../town'
+
+export const place: Place = {
+  id: 'git-commit',
+  name: "Florin's Shutter",
+  kind: 'lighthouse keeper\'s annex built around one giant camera',
+  features: ['a lens where the front door should be', 'a line of photographs running up to the roof', 'a cord with a wooden pear on its end'],
+  alive: 'the great shutter clicks, a white flash runs up the front and one more photograph hangs on the line',
+  gift: 'telescope',
+  owner: { name: 'Florin', look: { build: 'tall', head: 'cap', extra: 'bag' }, habit: 'says hold still to things that cannot move' },
+  idea: 'Keep a version for good, with a note',
+  arrive: 'Closer. Not that close. Hold still, everything. Stairs, you too.',
+  lit: 'Click. That one nobody can take back.',
+  floors: [
+    {
+      task: 'git-commit/0',
+      ask: 'They have been smiling since six. Press it. Please.',
+      job: 'The price and its test stand on the stage. `git commit -m` takes the photograph. After `-m` comes a short note in quotes that says what changed, like `"Raise the fare"`.',
+      opener: {
+        kind: 'toy',
+        code: 'git add {{guide.md|guide.md,route.py}}\ngit commit -m "Try it"\ngit status --short',
+        goal: ' M guide.md',
+        ask: 'Leave the guide outside.',
+      },
+      folder: 'git-commit-2',
+      tell: ['Only whoever stands on the stage is in the photograph.', 'After the click the stage is empty. The others still wait.'],
+      scrap: {
+        code: 'git commit -m "Paint the door"',
+        notes: ['They are all in place. There is nothing left to add.', 'The note goes in quotes, right after `-m`. It is for people, so say what happened.', 'git commit -m "___"'],
+      },
+      deep: 'A commit goes into the album on this laptop, and nowhere else. No internet, no balloon. The note is for whoever looks in a year, and that is you. `update` tells you nothing in a year. `Raise the fare to 4` tells you everything.',
+      done: 'Click. That is for good. Now everybody may blink.',
+    },
+    {
+      task: 'git-commit/1',
+      ask: 'The guide next. Then show me the whole line.',
+      job: 'Put only `guide.md` on the stage and take the photograph, with a note. Then type `git log --oneline`. It shows every photograph in one line, the newest on top.',
+      opener: {
+        kind: 'leap',
+        code: 'git add route.py\ngit commit -m "Go to Bay"\ngit log --oneline',
+        planks: ['Open station\nGo to Bay', 'Go to Bay', 'Go to Bay\nOpen station'],
+        right: 2,
+        why: 'The newest is on top. The old one is still there, right under it.',
+      },
+      tell: ['There is one old photograph. I take a second. Which row do I see?', 'The letters in front are the photograph\'s own number.'],
+      scrap: {
+        code: 'git add route.py\ngit commit -m "Go to Bay"\ngit status',
+        notes: ['Three steps. Somebody has to stand there before you can press.', 'Add, commit, log. The note stands in quotes after `-m`.', 'git add ___\ngit commit -m "___"\ngit log ___'],
+      },
+      deep: 'A new photograph never replaces the one before. It hangs beside it and holds on to it, so the whole line stays. The number in front is made from everything in the picture. Change one letter in the picture and the number would be another one. Yours can look different from mine.',
+      done: 'Two on the line. Now it is a story.',
+    },
+    {
+      task: 'git-commit/2',
+      ask: 'New people, new folder, nothing kept. From the beginning, please.',
+      job: 'Start an album in this folder. Put only `fare.py` and `test_fare.py` on the stage. Take the first photograph, with a note. The other two files stay outside.',
+      opener: {
+        kind: 'carry',
+        code: 'git init\ngit add guide.md\ngit commit -m "First light"\ngit log --format=%s',
+        stops: [{ line: 4, pick: 'value' }],
+      },
+      tell: ['An album from the beginning. Watch the line, then say what the log says.', 'Album, stage, click. That is the whole dance.'],
+      scrap: {
+        code: 'git init\ngit add guide.md\ngit commit -m "Start with the guide"',
+        notes: ['Everything you know, in the order it has to happen.', 'No stage without an album, no photograph without a stage.', 'git ___\ngit add ___ ___\ngit commit -m "___"'],
+      },
+      deep: 'In a new album all files are untracked, also the ones you like. Name the two you want and the others stay out until you name them. Git calls the first photograph the root commit, because it is the only one that holds on to nothing before it.',
+      done: 'The first one is always a little crooked. Leave it.',
+    },
+  ],
+  beacon: {
+    task: 'git-commit/3',
+    ask: 'The careful way now. One missing, one too many, one click.',
+    job: '`fare.py` is on the stage. Put `test_fare.py` beside it and leave the guide outside. Show what is chosen. Take the photograph, with a note. Then ask for the status.',
+    done: 'Looked first, then pressed. You are better than me.',
+  },
+  returns: [
+    {
+      who: 'The night printer',
+      task: 'git-commit/6',
+      ask: 'New price. Keep it before my boss changes his mind.',
+      job: 'Put only `copies.py` on the stage and take the photograph, with a note about the price. Then show the short log.',
+      done: 'Kept. Now he may change his mind.',
+    },
+    {
+      who: 'A poster painter',
+      task: 'git-commit/7',
+      ask: 'We open tomorrow. I want a picture of today.',
+      job: 'This folder has no album yet. Start one, put only `paper.py` and `poster.md` on the stage, and take the first photograph, with a note.',
+      done: 'That is us, on the last quiet day.',
+    },
+    {
+      who: 'A baker\'s son',
+      task: 'git-commit/b2',
+      ask: 'The oven and the menu, says Mother. Bread comes later.',
+      job: 'Start an album with `starter` as its first branch. Take a photograph of only `oven.py` and `menu.md`, with a note. Then show the short log.',
+      done: 'One line. Mother says it needs salt.',
+    },
+  ],
+}

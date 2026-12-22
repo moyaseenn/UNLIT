@@ -3,7 +3,7 @@
 // packed into dist/UNLIT.html, the one file to double-click.
 //   node tools/land.mjs            works through the line forever (.cache/queue, see tools/ready.mjs)
 // Who goes first is decided by .cache/order.txt: one name per line, everybody else by time.
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, copyFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -11,11 +11,12 @@ import { join } from 'node:path'
 const real = join(homedir(), 'Developer/unlit'), check = join(homedir(), 'Developer/unlit-try/live/check'), line = join(real, '.cache/queue')
 const me = ['-c', 'user.name=moyaseenn', '-c', 'user.email=233395818+moyaseenn@users.noreply.github.com']
 const run = (cmd, args, cwd = real, ms = 240000) => { try { return { ok: true, out: execFileSync(cmd, args, { cwd, encoding: 'utf8', timeout: ms, stdio: ['ignore', 'pipe', 'pipe'] }) } } catch (e) { return { ok: false, out: `${e.stdout ?? ''}${e.stderr ?? ''}` || String(e.message) } } }
+const start = (cmd, args, cwd, ms = 400000) => new Promise(r => execFile(cmd, args, { cwd, encoding: 'utf8', timeout: ms, maxBuffer: 1 << 26 }, (e, out, err) => r({ ok: !e, out: `${out ?? ''}${err ?? ''}` })))
 const git = (cwd, ...a) => { const r = run('git', [...me, ...a], cwd); if (!r.ok) throw new Error(`git ${a[0]}: ${r.out.slice(0, 600)}`); return r.out.trim() }
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const clock = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 /** type errors, without the 32 old ones in the memory folder that nobody ships */
-const types = cwd => run('npx', ['tsc', '--noEmit'], cwd).out.split('\n').filter(l => l.includes('error TS') && !/^(src\/memory\/doors|tools\/memory\/)/.test(l))
+const types = async cwd => (await start('npx', ['tsc', '--noEmit'], cwd)).out.split('\n').filter(l => l.includes('error TS') && !/^(src\/memory\/doors|tools\/memory\/)/.test(l))
 
 let took = ''
 /** The piece on top of main, in a copy of its own, looked at there first. Returns the new commit, or throws the reason. */
@@ -23,11 +24,12 @@ async function trial(t) {
   git(check, 'checkout', '-q', '-f', '--detach', 'main'); git(check, 'clean', '-fdq', '-e', 'node_modules', '-e', '.cache')
   const m = run('git', [...me, 'merge', '--no-ff', '-q', '-m', `${t.what}\n\nFrom ${t.who}'s copy, on its own, and the game opened with it.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`, t.commit], check)
   if (!m.ok) { const files = run('git', ['diff', '--name-only', '--diff-filter=U'], check).out.trim(); run('git', ['merge', '--abort'], check); throw new Error(`doesn't fit on what's in the game now. In your copy: git merge main, sort these out, try again:\n${files || m.out.slice(0, 500)}`) }
-  const t1 = Date.now(), wrong = types(check), t2 = Date.now(); if (wrong.length) throw new Error('new type errors:\n' + wrong.slice(0, 8).join('\n'))
-  // the one file, the way a player opens it: that's what has to work, and it needs no server
-  const b = run('npm', ['run', '-s', 'build'], check); if (!b.ok) throw new Error('it can\'t be packed into one file:\n' + b.out.slice(-900))
+  // types and the one file at the same time. The one file, the way a player opens it: that's what has to work, and it needs no server
+  const t1 = Date.now(), typing = types(check), b = await start('npm', ['run', '-s', 'build'], check), t2 = Date.now(), wrong = await typing
+  if (wrong.length) throw new Error('new type errors:\n' + wrong.slice(0, 8).join('\n'))
+  if (!b.ok) throw new Error('it can\'t be packed into one file:\n' + b.out.slice(-900))
   const t3 = Date.now(), r = run('node', ['tools/opens.mjs', `file://${check}/dist/UNLIT.html`, join(real, '.cache/opens')], check)
-  took = `types ${Math.round((t2 - t1) / 1000)}, pack ${Math.round((t3 - t2) / 1000)}, open ${Math.round((Date.now() - t3) / 1000)}`
+  took = `pack ${Math.round((t2 - t1) / 1000)}, types ${Math.round((t3 - t1) / 1000)}, open ${Math.round((Date.now() - t3) / 1000)}`
   if (!r.ok) throw new Error('the game doesn\'t open with it:\n' + r.out.slice(0, 1200))
   return git(check, 'rev-parse', 'HEAD')
 }
