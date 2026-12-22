@@ -152,9 +152,9 @@ export function gap(k: Kit, l: Lot, n: Lot, kind: Gap, d: Dress, open: [boolean,
     k.paper(-0.8, 3.3, -0.9, 0.16, 'coral', 0); k.paper(0.9, 3.4, -1.0, 0.18, 'mustard', 3.4)
   } else if (kind === 'arch') { // the two houses hold each other up
     const y = 5.0
-    p.ink('cream', PAT.brick, 'rose'); p.slab(join([[-2.4, y + 0.9], [-2.4, y - 0.6]], arc(0, y - 1.1, 1.9, Math.PI * 0.86, Math.PI * 0.14, 16, 1.5), [[2.4, y - 0.6], [2.4, y + 0.9]]), -1.9, -0.7, { back: true, smooth: 0.7 })
+    p.ink('cream', PAT.brick, 'rose'); p.slab(join([[-2.4, y + 0.9], [-2.4, y - 0.6]], arc(0, y - 1.1, 1.9, Math.PI * 0.86, Math.PI * 0.14, 16, 0.92), [[2.4, y - 0.6], [2.4, y + 0.9]]), -1.9, -0.7, { back: true, smooth: 0.7 })
     p.ink('bone'); p.box(-2.4, y + 0.9, -2.0, 2.4, y + 1.05, -0.6); walk(y + 1.05)
-    k.window(0, y + 0.02, 0.7, 0.72, { z: -0.69, kind: 'round', bars: 'cross', sill: null })
+    k.window(0, y - 0.01, 0.66, 0.66, { z: -0.69, kind: 'round', bars: 'cross', sill: null }) // with wall all round it
     wallAcross(k, lift, d, A); walk(lift + 1.7)
   } else if (kind === 'nets') {
     wallAcross(k, lift - 0.2, d, A); walk(lift + 1.5)

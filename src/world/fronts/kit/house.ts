@@ -19,7 +19,7 @@ import { DOOR, HIGH, LOW, PERCH, ROOF, H as FLOOR_H } from '../../lot'
 import { Make } from '../../make'
 import type { Piece, Rule } from '../../pieces'
 import type { V2, V3 } from '../../pen'
-import { holds } from '../../holds'
+import { holds, passes } from '../../holds'
 
 export { ring, cloth, coil, cord, loaf, plank, stuffed, wood, DEG, FACE, FLOOR, RIGHT, Shape, TAU, add, beam, bendy, bolt, chain, clamp, curve, cut, dice, lathe, len, mad, mix, moved, mul, norm, oval, plane, rod, shift, slab, smooth, sub, turnX, turnY, turnZ, wave }
 export const Z: V3 = [0, 0, 1], UP: V3 = [0, 1, 0]
@@ -58,6 +58,8 @@ export class House {
   private readonly how: { tilt: number; belly: number; sag: number }
   /** whatever looks like a ledge and isn't one of the four in lot.ts: from x to x at height y */
   readonly holds: [number, number, number][] = []
+  /** what stands out so far that nobody gets past behind it: from x, to x, from y, to y */
+  bars: [number, number, number, number][] = []
   /** lean in degrees, belly: how many metres the walls stand further out halfway up (minus: narrower), sag: how far the floors hang through in the middle */
   constructor(readonly id: string, readonly pal: Pal, o: { lean?: number; belly?: number; sag?: number } = {}) { this.r = dice(id); this.how = { tilt: Math.tan((o.lean ?? 0) * DEG), belly: o.belly ?? 0, sag: o.sag ?? 0 } }
   /** An old house bends as one piece: it leans up to the eaves, its roof leans back so that the great lamp stays in the middle, its walls have a belly and its floors hang through. What must stay level (ledges, signs, the street) is put with { still: true }. */
@@ -206,7 +208,7 @@ export class House {
     const size = o.size ?? LETTER, long = [...name].reduce((a, c) => a + (WIDE_OF[c] ?? 0.5), 0) * (size / 0.62), w = o.w ?? long + 2 * GAP, h = size + 2 * GAP * 0.8, x = o.x ?? Math.min(DOOR, 5.66 - w / 2), y = o.y ?? 2.93, z = o.z ?? 1.34, r = this.r
     this.put([`${o.mat ?? '#33264a'} ${o.paint ?? 'board'}`, { wear: 0.55, lines: 0.5, ink: 1.9 }], plank([x - w / 2, y, z - 0.07], [x + w / 2, y, z - 0.07], h, 0.14, Z, { n: 4, m: 3, seed: `${this.id}sign`, edge: 0.04, chip: 0.05, crooked: 0.012, wide: t => 1 + 0.03 * Math.sin(t * 9 + 1) }), { still: true, crease: 38, name: 'sign' })
     if (o.hang !== false) for (const k of [-1, 1]) { const q = Math.max(1.95, Math.min(4.95, x + k * w * 0.4)); this.put(['iron metal', { wear: 0.5, lines: 0.4, ink: 1 }], cut([[q - 0.05, y + h * 0.2], [q + 0.05, y + h * 0.2], [q + 0.045, 3.42], [q - 0.045, 3.42]], z - 0.17, z - 0.14, 0.008), { still: true, name: 'strap' }); this.put(['iron metal', { wear: 0.4, ink: 1 }], bolt([q, y + h * 0.5 - 0.055, z], Z, 0.034, 0.03, 7), { still: true, name: 'strap' }) }
-    void r; return this.then((_, k) => k.words(x, y - size * 0.5, z + 0.012, name, size, { mat: o.text ?? 'bone' }))
+    void r; this.bars.push([x - w / 2, x + w / 2, y - h / 2, y + h / 2]); return this.then((_, k) => k.words(x, y - size * 0.5, z + 0.012, name, size, { mat: o.text ?? 'bone' }))
   }
 
   // ------------------------------------------------------------------ ledges
@@ -306,6 +308,7 @@ export class House {
     for (const l of this.lamps) k.lamp(...l.at, l.r, l.halo ?? 0, 0, l.only)
     k.n.veils.push(...m.veils)
     for (const q of this.holds) holds(k, ...q)
+    for (const q of this.bars) passes(k, ...q)
   }
 }
 /** a mirrored shape is turned inside out, so its corners go round the other way */

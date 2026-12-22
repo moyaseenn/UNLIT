@@ -471,6 +471,12 @@ export class World {
 
   // ---------------------------------------------------------------- one frame
   private lane = 0.9
+  /** Is there a ledge, a board of an answer, a turret or the name of a shop between her knees and the tip of her hood? Then she goes by in front of it: nobody walks through wood, and no beam ever hides her face. */
+  private between(x: number, y: number): boolean {
+    const i = this.island.strip.lotAt(x).i; for (let j = i - 1; j <= i + 1; j++) for (const b of this.places[j]?.notes.bars ?? []) if (x > b.x0 - 0.42 && x < b.x1 + 0.42 && b.y1 > y + 0.12 && b.y0 < y + 1.42) return true
+    for (const l of this.ground.ledges(x, 1)) { if (l.stone || x < l.x0 - 0.42 || x > l.x1 + 0.42) continue; const top = topAt(l, x); if (top > y + 0.12 && top - (l.thick ?? 0.36) < y + 1.42) return true }
+    return false
+  }
   /** gulls went up this frame */
   scared = false
   update(dt: number, keys: Keys): Motion[] {
@@ -484,7 +490,7 @@ export class World {
     for (const all of this.answers.values()) for (const a of all) a?.update(dt, body.on)
     const b = body.drawn(), i = strip.lotAt(b.x).i
     // on the pavement you walk out in the street, on anything else close to the wall
-    const lane = body.on ? (body.on.stone ? 0.9 : 1.6) : b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane
+    const lane = this.between(b.x, b.y) ? 0.9 : body.on ? (body.on.stone ? 0.9 : 1.6) : b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane
     this.lane += (lane - this.lane) * Math.min(1, dt * 9)
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
@@ -494,7 +500,7 @@ export class World {
     // the spot of shade falls on whatever is under the feet
     let under = strip.ground(b.x)
     for (const l of this.ground.ledges(b.x, 1)) if ((l.lit || l.stone) && b.x > l.x0 && b.x < l.x1) { const y = topAt(l, b.x); if (y <= b.y + 0.05 && y > under) under = y }
-    this.spot.position.set(k.group.position.x, under, k.group.position.z); this.spot.rotation.y = yaw; this.spot.scale.setScalar(Math.max(0.35, 1 - (b.y - under) * 0.16))
+    const deep = under > strip.ground(b.x) + 0.3 ? Math.max(this.lane, 1.42) : this.lane; this.spot.position.set(f.x + f.tz * deep, under, f.z - f.tx * deep); this.spot.rotation.y = yaw; this.spot.scale.setScalar(Math.max(0.35, 1 - (b.y - under) * 0.16))
 
     this.aim(dt); this.rigging(dt)
     // the flame sits in the lantern or is out on the code: from here on `light` is where it is

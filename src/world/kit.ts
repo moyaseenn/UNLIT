@@ -17,6 +17,8 @@ export class Notes {
   smoke: { p: V3; zone: number; size: number }[] = []
   /** soft light and soft dark that lie over the painted things (render/paint/veil.ts) */
   veils: Veil[] = []
+  /** things that stand out over a ledge or over the way (the board with a name, a turret): whoever comes by there steps out in front of them. Along the street, and in height */
+  bars: { x0: number; x1: number; y0: number; y1: number }[] = []
 }
 
 /** Pushes a ball in and out a little, so its edge is a row of petals. */

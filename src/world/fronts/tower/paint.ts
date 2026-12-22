@@ -39,6 +39,7 @@ export const RULES: Record<string, Rule> = {
   // ---- cable and plug: cloth over the wire, bakelite
   cable: ['hemp rope', { ink: 1.5 }], 'cable-hook': IRON, plug: ['#7c3a22 skin', { wear: .6, lines: .5, ink: 1.8 }], 'plug-pin': ['brass metal', { ink: .8 }],
   // ---- keys, door, book
+  'name-board': ['#33264a board', { wear: .55, lines: .5, ink: 1.9 }], 'name-nail#': IRON,
   'key-t': [POST + ' planks', { ...WOOD, ...BIG }], 'key-c': [POST + ' planks', { ...WOOD, ink: 1.6 }], 'key-strut': IRON, 'door-knob': ['brass metal', { wear: .35, ink: 1.8 }], '*-bar': ['brass skin', { lines: .5, ink: 1.3 }], 'port-sill': [POST + ' planks', { ...WOOD, ink: 1.4 }], 'port-bar': [HONEY, { ...WOOD, ink: 1 }], 'door-lamp': ['bone skin', { wear: .5, ink: 1.3 }], 'door-lamp-arm': IRON, 'door-lamp-bulb': ['glass skin', { ink: .5, lines: 0 }], 'foot-': ['#96592f planks', { wear: .25, lines: .35, ink: 1.8 }],
   'book-low-': ['#17666b cloth', { lines: .3, ink: 1.5 }], 'book-high-': ['mustard cloth', { ink: 1.5 }], 'book-low-pages': 'bone plank', 'book-high-pages': 'bone plank',
   // ---- the four ledges

@@ -10,7 +10,7 @@ import type { Front } from '../front'
 import { Make } from '../make'
 import type { Rule } from '../pieces'
 import { plain } from './_plain'
-import { holds } from '../holds'
+import { holds, passes } from '../holds'
 import { matOf, own, pieces } from './tower/kit'
 import { BEAMS, LAMPS, MARKS, PLANTS, RULES } from './tower/paint'
 import { ON } from './tower/tower'
@@ -32,6 +32,7 @@ export default {
     for (const x of MARKS) if (x[0] === 'mark') m.mark(x[1], x[2], x[3]); else m.foot(x[1] as Parameters<Make['foot']>[0], x[2], x[3], x[4])
     for (const b of BEAMS) m.beam(b.c, b.a, b.b, b.narrow, b.k)
     PLANTS(m) // last of all, so that no mark lands on a leaf
+    k.words(3.68, 2.62, 1.262, name, 0.29, { mat: 'bone' }); passes(k, 2.24, 5.12, 2.45, 3.08)
     for (const l of LAMPS) k.lamp(...l.at, l.reach, 0, 0, l.only)
     k.n.veils.push(...m.veils)
     // whatever looks like a ledge is one: the long sill is one board all the way across, the beam over the books, the ends of the pad on the headphones
