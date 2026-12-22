@@ -21,7 +21,7 @@
 
 <br>
 
-<h3 align="center"><img src="docs/github/start-the-game.webp" width="380" alt="Start the game"></h3>
+<h3 align="center"><img src="docs/github/start-the-game.webp" width="349" alt="Start the game"></h3>
 
 1. **Download [`UNLIT.html`](../../releases/latest).** It's one file, and nothing gets installed.
 2. **Double-click it.** It opens in Chrome or Edge, and it works without internet.
@@ -31,7 +31,7 @@
 
 <br>
 
-<h3 align="center"><img src="docs/github/what-is-lit.webp" width="560" alt="What's lit, what's dark"></h3>
+<h3 align="center"><img src="docs/github/what-is-lit.webp" width="474" alt="What's lit, what's dark"></h3>
 
 | Island | What one learns there | Houses with a lesson that runs | Painted houses | Big programs |
 |:--|:--|:-:|:-:|:-:|

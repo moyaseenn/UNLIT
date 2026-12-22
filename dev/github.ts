@@ -22,17 +22,19 @@ const w = { paint: { solid: ink.paintMaterial(), marks: ink.paintMaterial({ mark
 const RULES: Record<string, Rule> = {
   click: ['#f0b56c board', { wear: 0.5, lines: 0.7, ink: 1.5 }], part: ['#8a5230 board', { wear: 0.55, lines: 0.7, ink: 1.6 }], nail: ['iron metal', { wear: 0.35, lines: 0, ink: 1.1 }],
 }
-interface Board { name: string; text: string; kind: 'click' | 'part'; /** how wide the wood is at least, in its own metres */ least?: number }
+interface Board { name: string; text: string; kind: 'click' | 'part' }
 const boards: Board[] = [
-  { name: 'play-it', text: 'Play it', kind: 'click', least: 5.3 }, { name: 'how-we-play', text: 'How we play', kind: 'click', least: 5.3 }, { name: 'whats-done', text: 'What’s done', kind: 'click', least: 5.3 },
+  { name: 'play-it', text: 'Play it', kind: 'click' }, { name: 'how-we-play', text: 'How we play', kind: 'click' }, { name: 'whats-done', text: 'What’s done', kind: 'click' },
   { name: 'how-you-play', text: 'How you play', kind: 'part' }, { name: 'two-of-you', text: 'Two of you', kind: 'part' }, { name: 'big-programs', text: 'The big programs', kind: 'part' },
   { name: 'the-people', text: 'The people of the town', kind: 'part' }, { name: 'six-islands', text: 'Six islands', kind: 'part' }, { name: 'start-the-game', text: 'Start the game', kind: 'part' }, { name: 'what-is-lit', text: 'What’s lit, what’s dark', kind: 'part' },
 ]
 for (const z of ink.zones) z.set(0, 0, 0, 1e4); for (const s of ink.spans) s.set(-1e6, 1e6, 1e4, 0)
 const all = document.getElementById('all')!, made: Record<string, HTMLCanvasElement> = {}
+/** the three one can click hang side by side, so they're all as wide as the longest of them */
+const BIG = Math.max(...boards.filter(b => b.kind === 'click').map(b => ink.glyphs.width(b.text, 'voice') * 0.74)) + 1.7
 for (const [k, b] of boards.entries()) {
   const face: Face = b.kind === 'click' ? 'voice' : 'sign', size = b.kind === 'click' ? 0.74 : 0.78, tight = b.kind === 'click' ? 1 : 1.02
-  const long = ink.glyphs.width(b.text, face) * size * tight, half = Math.max(b.least ?? 0, long + 1.7) / 2, high = 1.32, g = new Group(), dots = 176
+  const long = ink.glyphs.width(b.text, face) * size * tight, half = (b.kind === 'click' ? BIG : long + 1.7) / 2, high = 1.32, g = new Group(), dots = 176
   prop(w, g, 21 + k * 7, RULES, put => {
     const n = Math.max(5, Math.round(half * 1.6)), line = Array.from({ length: n + 1 }, (_, i): V3 => [-half + (2 * half * i) / n, 0.012 * Math.sin(i * 1.7 + k), 0])
     put('board', b.kind, wood(line, high, 0.17, Z, { seed: b.name, m: 5, edge: 0.055, chip: 0.075, crooked: 0.02, nicks: [[0.04, k % 2 ? 1 : -1, 0.04, 0.03], [0.95, k % 2 ? -1 : 1, 0.05, 0.03]] }))
