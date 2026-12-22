@@ -127,6 +127,10 @@ Light lightOn(Place a) {
   if (a.zone != ${ZONES - 1}) left *= 1. - .40 * uHush; // the last zone is what hangs in front
   o.dir = normalize(dir); o.amt = (amt + lan) * left; o.lit = lit; o.held = max(lit, end); o.hue = mix(o.hue, vec3(1.22, .60, .20), o.fire); // (a candle is 1850 K: far more orange than a lamp)
   o.L = LAMP * o.hue * mix(vec3(1.), vec3(1.02, .80, .52), uDusk * (1. - smoothstep(.10, .85, o.amt))) * o.amt * max(dot(a.Ns, o.dir), 0.); // nearly white in the middle, then warmer and darker
+  if (a.S.x > 9e5) { // a paper in front of the lens: its lamps have a colour of their own (Ink.lampMore), the night sky's, or that of the flame that stands right over it
+    float sky = 0., fire = 0.; for (int i = 0; i < uLampN; i++) { float f = lampOn(i, a, d); if (uLampS[i].y > 2.9e6) fire += f; else if (uLampS[i].y > 1.9e6) sky += f; }
+    o.L *= mix(mix(vec3(1.), vec3(.40, .78, 2.70), sky / max(sum, 1e-4)), vec3(1.07, .80, .44), fire / max(sum, 1e-4));
+  }
   if (uAfar > .5) o.L = max(o.L, lit * sat(.78 - max(a.S.y, 0.) * .125 - max(-a.S.y, 0.) * .30 + wob * .35 + .1) * vec3(1.5, 1.24, .90)); // seen from far away a lit town glows from its street up
   // the night: hardly anything, blue violet. The moon lays a few broad strokes on what faces it. They follow the grain, are never twice the same, and stop in the middle of things
   float face = max(dot(N, uMoonDir), 0.) * mix(.35, 1., sh), m = 0.; if (o.held < 1.) { // where: whole stretches of a wall get none at all
