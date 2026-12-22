@@ -90,7 +90,7 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
     },
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
     draft: id => g.book.draft(id), keep: (id, code) => g.book.keep(id, code),
-    sign: d => { w.haul(!d); return g.wait(0.72) },
+    sign: d => { w.haul(!d); return d ? Promise.race([g.until(() => !w.moving), g.wait(8)]) : g.wait(0.72) }, // (see door.ts)
     night: values => thing.night(values),
     said: lines => voice.stand(lines),
     begin: async (fast, lines, at) => { quick = fast; live = true; starts(lines, at); await thing.begin(act) }, over: async () => { if (count > 26) voice.upto(told); await thing.end(act); live = false },
