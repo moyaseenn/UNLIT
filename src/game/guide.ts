@@ -31,6 +31,8 @@ export interface Call {
 const WAVES = 7.5
 /** seconds after the match until the lantern goes up, until they call, and until the key shows */
 const LIFT = 1.1, SHOUT = 1.35, KEY = 2.1
+/** whoever stands still for so long after that sees the arrow */
+const STILL = 3
 const LOST = 5
 /** nobody stands closer to you than this, metres */
 const ROOM = 0.95
@@ -48,6 +50,8 @@ export class Guide {
   private best = 0; private from = 0; private idle = 0; private twice = false
   /** the farthest we have been since we last came closer, and whether we know by now which key brings us there */
   private back = 0; private knows = false
+  /** where we stood when they called. Whoever stands still goes on looking over there */
+  private stood = { x: 0, y: 0 }
   private hand = new Vector3()
   /** on the way up, before they call */
   private going: Climber | null = null
@@ -65,7 +69,7 @@ export class Guide {
   start(i: number, call: Call): void {
     const w = this.g.world; w.raiseLot(i); const who = w.places[i]?.owner; if (!who) return
     if (this.who !== who) { this.stop(); this.who = who; this.i = i; this.lamp = new HandLamp(w, i) }
-    w.led.add(who); this.call = call; this.t = 0; this.waved = 0; this.said = false; this.twice = false; this.idle = 0; this.knows = !call.key
+    w.led.add(who); this.call = call; this.t = 0; this.waved = 0; this.said = false; this.twice = false; this.idle = 0; this.knows = false; this.stood = { x: w.body.x, y: w.body.y }
     this.best = this.from = this.back = this.off(who); this.goal = { x: who.along, y: who.at.y }
   }
   /** After a light: they go up to the next floor in front of us, and call from there. to: how many lights are on now */
@@ -111,12 +115,12 @@ export class Guide {
     // coming closer, or not?
     if (far < this.best - 0.25) { this.best = far; this.idle = 0; if (this.from - far > 4) { this.from = far; this.twice = false } } else this.idle += dt
     if (this.idle > LOST && !this.twice && !inside && this.t > LIFT + WAVES * 0.7) {
-      this.twice = true; this.idle = 0; this.waved = this.t; this.best = this.from = this.back = far; this.knows = !call.key; if (call.again) this.talk.show(who, call.again)
+      this.twice = true; this.idle = 0; this.waved = this.t; this.best = this.from = this.back = far; this.knows = false; this.stood = { x: b.x, y: b.y }; if (call.again) this.talk.show(who, call.again)
     }
     if (far > this.back) this.back = far; else if (this.back - far > 1.5) { this.knows = true; this.back = far }
-    const calling = this.t - this.waved < 6
-    w.also = (side > 4 || Math.abs(high) > 6) && side < 40 && (calling || this.idle < 1.5) ? { s: who.along, y: who.at.y } : null
-    if (high > 1.5) this.keys(); else if (b.on && !b.on.stone && Math.abs(b.y - this.goal.y) < 0.3 && !g.book.seen('climb')) { g.book.see('climb'); g.hints.hide('way') } else if (!this.knows && this.t > KEY && !inside) this.key([turn > 0 ? '→' : '←']); else g.hints.hide('way')
+    const wave = this.t - this.waved, still = Math.abs(b.x - this.stood.x) < 0.6 && Math.abs(b.y - this.stood.y) < 1
+    w.also = (side > 4 || Math.abs(high) > 6) && side < 40 && (wave < 6 || this.idle < 1.5 || (still && wave < 16)) ? { s: who.along, y: who.at.y } : null
+    if (high > 1.5) this.keys(); else if (b.on && !b.on.stone && Math.abs(b.y - this.goal.y) < 0.3 && !g.book.seen('climb')) { g.book.see('climb'); g.hints.hide('way') } else if (!this.knows && !inside && (call.key ? this.t > KEY : this.idle > STILL && wave < 14)) this.key([turn > 0 ? '→' : '←']); else g.hints.hide('way')
   }
   /** One key, big, right over us. */
   private key(keys: string[]): void { const p = this.g.world.kid.group.position; this.g.hints.show('way', () => [p.x, p.y + OVER, p.z], keys, '', true) }

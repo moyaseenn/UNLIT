@@ -1,8 +1,8 @@
 /**
  * Somebody talks to you in the street, while your hands stay on the keys. One balloon at a time, close to whoever is talking, with its tail on
- * their mouth, also while they are still outside the picture. It never lies on a face, a lantern, a key or an answer (stage/room.ts finds the
- * place). While the picture moves it moves with them in one piece, and when its place isn't good any more it glides to a better one.
- * It stays until it can be read twice slowly.
+ * their mouth, also while they are still outside the picture. It never lies on a face, a lantern, a key or anything that is written somewhere
+ * (stage/room.ts finds the place). While the picture moves it moves with them in one piece. When its place isn't good any more it closes and
+ * opens again in a better one, so it never goes over anybody. It stays until it can be read twice slowly.
  */
 import { speech } from '../audio/speech'
 import type { Rect } from '../stage/plan'
@@ -13,8 +13,8 @@ import type { Folk } from '../world/people'
 import type { Game } from './game'
 import { OVER } from './hint'
 
-/** seconds a balloon may lie badly before it looks for another place, and how long it stays there at least */
-const BAD = 0.12, STAY = 0.4
+/** seconds a balloon may lie badly before it looks for another place, how long it stays there at least, and how long it takes to close */
+const BAD = 0.12, STAY = 0.7, SHUT = 0.14
 /** nobody farther away than this is in the way of anything */
 const NEAR = 13
 
@@ -26,8 +26,8 @@ export class Talk {
   private left = 0
   /** where their mouth was in the picture when the balloon found its place */
   private held: Spot = { x: 0, y: 0 }
-  /** what is left of the way from its last place to this one */
-  private slide: Spot = { x: 0, y: 0 }
+  /** seconds until it has closed, to open again somewhere else. Negative: it's opening */
+  private shuts = 0
   private bad = 0; private since = 0
   /** how fast we go by, metres a second, and where we were */
   private run = 0; private last = 0
@@ -40,7 +40,7 @@ export class Talk {
   /** more: how many seconds longer than it takes to read */
   show(who: Folk, text: string, more = 1.5): void {
     if (this.who && this.who !== who) this.who.voice = 0
-    this.who = who; this.text = text; this.left = readingTime(text) / 1000 + more; this.slide = { x: 0, y: 0 }
+    this.who = who; this.text = text; this.left = readingTime(text) / 1000 + more; this.shuts = 0; this.box.style.opacity = ''
     this.place()
   }
   hide(): void { if (!this.who) return; this.who.voice = 0; this.who = null; this.say.hide() }
@@ -79,10 +79,17 @@ export class Talk {
     for (const id of ['door', 'way']) { const r = g.hints.box(id); if (r?.width) all.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }) }
     return all
   }
-  /** What the house beside us says, and the lamp and the key that wait there. */
+  /** Whatever is written near them: the names of the houses, and what the programs have said so far. */
   private words(): Rect[] {
-    const { g } = this, w = g.world, i = w.island.strip.lotAt(this.who!.along).i, all: Rect[] = []
-    for (let n = 0; n < Math.min(4, w.level(i)); n++) { const f = w.answer(i, n as 0 | 1 | 2 | 3).front; if (f) all.push(f) }
+    const { g } = this, w = g.world, here = w.island.strip.lotAt(this.who!.along).i, all: Rect[] = []
+    for (let i = here - 1; i <= here + 1; i++) {
+      const p = w.places[i]; if (!p) continue
+      for (let n = 0; n < Math.min(4, w.level(i)); n++) { const f = w.answer(i, n as 0 | 1 | 2 | 3).front; if (f) all.push(f) }
+      for (const q of p.notes.words) {
+        const [x, y, z] = q.at, wide = Math.min(q.fit ?? 99, (w.ink.glyphs.width(q.text, q.face) * q.size) / 0.65), at = w.project(q.at), end = w.project([x + (q.tx * wide) / 2, y, z + (q.tz * wide) / 2]), half = Math.abs(end.x - at.x)
+        if (!q.up && at.x + half > 0 && at.x - half < innerWidth) all.push({ x0: at.x - half, y0: w.project([x, y + q.size, z]).y, x1: at.x + half, y1: at.y })
+      }
+    }
     return all
   }
   /** While two of them talk her lantern stays out of the way, or it would hang in front of a face, and she looks at whoever is talking. */
@@ -97,15 +104,16 @@ export class Talk {
     this.left -= dt; this.since += dt
     if (this.left <= 0 || this.g.busy || !this.g.world.folk.includes(this.who)) { this.hide(); return }
     this.who.voice = speech.open('owner')
-    const m = this.mouth(this.who), was = this.say.box, fade = Math.exp(-dt * 11), s = this.slide; if (!was) return
-    s.x *= fade; s.y *= fade
-    let dx = m.x - this.held.x, dy = m.y - this.held.y
+    const m = this.mouth(this.who), was = this.say.box; if (!was) return
+    if (this.shuts) {
+      const left = this.shuts - dt; this.box.style.opacity = left > 0 ? String(left / SHUT) : left > -SHUT ? String(-left / SHUT) : ''
+      if (this.shuts > 0 && left <= 0) { this.shuts = -1e-3; this.place(); return }
+      this.shuts = left > -SHUT ? left : 0
+    }
+    const dx = m.x - this.held.x, dy = m.y - this.held.y
     const lies = { x0: was.x0 + dx, y0: was.y0 + dy, x1: was.x1 + dx, y1: was.y1 + dy }, off = lies.x0 < 4 || lies.y0 < 4 || lies.x1 > innerWidth - 4 || lies.y1 > innerHeight - 4
     this.bad = off || this.faces().some(k => k.x0 < lies.x1 && k.x1 > lies.x0 && k.y0 < lies.y1 && k.y1 > lies.y0) ? this.bad + dt : 0
-    if (this.bad > (off ? 0.03 : BAD) && this.since > (off ? 0.25 : STAY)) {
-      const from = { x: lies.x0 + s.x, y: lies.y0 + s.y }; this.place(); const now = this.say.box!
-      this.slide = { x: from.x - now.x0, y: from.y - now.y0 }; dx = dy = 0
-    }
-    this.box.style.transform = `translate(${(dx + this.slide.x).toFixed(1)}px, ${(dy + this.slide.y).toFixed(1)}px)`
+    if (!this.shuts && this.bad > (off ? 0.03 : BAD) && this.since > (off ? 0.25 : STAY)) this.shuts = SHUT
+    this.box.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`
   }
 }

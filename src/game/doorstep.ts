@@ -2,8 +2,8 @@
  * The whole way from one door to the next, and why anybody would walk it: somebody lives there.
  *
  * You come close, they look up and say hello (`arrive`). Enter helps them. When their last light is on, the picture steps back until the
- * whole house is in it, whatever sleeps in it wakes up (`alive`, world/deeds), they say what it means to them (`lit`), and then somebody
- * in the next dark house strikes a lamp (guide.ts). What they say is in content/town/places, what they call is in calls.ts.
+ * whole house is in it, whatever sleeps in it wakes up (`alive`, world/deeds). Then it comes back to the two of you, they say what it means
+ * to them (`lit`), and somebody in the next dark house strikes a lamp (guide.ts). One after the other, never two at once. What they say is in content/town/places, what they call is in calls.ts.
  */
 import { places } from '../content/town/all'
 import { readingTime } from '../stage/say'
@@ -23,6 +23,8 @@ const NEAR = 5.2
 export class Doorstep {
   /** whoever has said hello since the game was opened */
   private greeted = new Set<string>()
+  /** somebody says thank you right now */
+  private two = false
 
   constructor(private g: Game) { g.each(() => this.step()) }
   private house(i: number): boolean { const l = this.g.world.island.lots[i]; return l?.kind === 'house' && places.has(l.id) }
@@ -52,7 +54,7 @@ export class Doorstep {
 
   /** Whoever you come near looks up and says hello, once. */
   private step(): void {
-    const { g } = this, w = g.world; w.closer = g.busy || g.scene ? 0 : g.guide.climbs ? 0.8 : g.hints.box('door') ? 1 : 0 // two who talk are worth a closer look
+    const { g } = this, w = g.world; w.closer = g.busy || g.scene ? 0 : this.two ? 1 : g.guide.climbs ? 0.8 : g.hints.box('door') ? 1 : 0 // two who talk are worth a closer look
     if (g.busy || g.scene || !w.island) return
     const i = w.island.strip.lotAt(w.body.x).i, o = w.places[i]?.owner; if (!o || !this.dark(i)) return
     const id = w.island.lots[i]!.id, b = w.body
@@ -67,28 +69,30 @@ export class Doorstep {
     const to = this.next(), close = to >= 0 && Math.abs(w.lot(to).s - l.s) < 27
     g.guide.stop(); g.scene = true; g.push = {}; g.input.let(); this.greeted.add(plan.id)
     const off = o ? this.glad(o, i) : () => undefined
+    let x = 0, y = 0, run: Promise<void> = Promise.resolve(); const away = (): boolean => Math.abs(b.x - x) > 0.9 || Math.abs(b.y - y) > 1.2
     try {
       await Promise.race([g.until(() => w.level(i) >= 5), g.wait(3)])
+      // first the whole house, while the light goes down over it and everything begins to move
       w.go({ k: 'pose', pose: whole(w, i, close ? to : -1) }, 1.6)
       ;(w as World & { deed?(i: number): Deed | undefined }).deed?.(i)?.start()
-      await g.wait(1.2); g.push = null; g.input.let()
-      const x = b.x, y = b.y, run = g.until(() => Math.abs(b.x - x) > 0.9 || Math.abs(b.y - y) > 1.2), away = (): boolean => Math.abs(b.x - x) > 0.9 || Math.abs(b.y - y) > 1.2
-      if (o) g.guide.talk.show(o, place.lit, 2.6)
-      await Promise.race([g.wait(readingTime(place.lit) / 1000), run])
-      if (!away()) { if (close) this.call(to); await Promise.race([g.wait(1.25), run]) }
+      await g.wait(1.6); g.push = null; g.input.let(); x = b.x; y = b.y; run = g.until(away); await Promise.race([g.wait(1.9), run])
     } finally { w.go({ k: 'walk' }, 1.5); g.push = null; g.scene = false }
+    // then whoever lives here, close enough to see them say it
+    if (o && !away()) { this.two = true; await Promise.race([g.wait(1.1), run]); g.guide.talk.show(o, place.lit, 1.7); await Promise.race([g.wait(readingTime(place.lit) / 1000 + 0.6), run]); this.two = false }
     this.call(to)
     // they stay up there until you've gone, and are back at their door when nobody is looking
     await g.until(() => Math.abs(b.x - l.s) > 24 || !o || !w.folk.includes(o)); off()
   }
-  /** Whoever lives here is glad, looks at you, and then over to the one who is next. */
+  /** Whoever lives here is glad, looks at you while they talk, and then over to the one who is next. */
   private glad(o: Folk, i: number): () => void {
-    const { g } = this, w = g.world, l = w.lot(i), start = g.clock; w.led.add(o)
-    const off = g.each(() => {
+    const { g } = this, w = g.world, l = w.lot(i); let t = 0, shows = 0; w.led.add(o)
+    const off = g.each(dt => {
       if (!w.folk.includes(o)) return
-      const t = g.clock - start, talks = g.guide.talk.on === o, n = g.guide.at, there = n >= 0 && n !== i ? Math.sign(w.lot(n).s - l.s) : 0
-      o.pose = talks && t < 5 ? 'talk' : t < 2.6 ? 'cheer' : there && t < 15 ? 'point' : t < 15 ? 'wave' : 'idle'
-      o.look = there && t > 5 ? null : w.kid.light; o.yaw = yawAt(l.s) + (there ? there * 0.55 : 0.2 * Math.sign(w.body.x - o.along))
+      const talks = g.guide.talk.on === o, n = g.guide.at, there = n >= 0 && n !== i ? Math.sign(w.lot(n).s - l.s) : 0, d = w.body.x - o.along, near = Math.abs(d) < 6
+      t += dt; if (there) shows += dt
+      const over = there && shows < 9
+      o.pose = talks ? 'talk' : t < 3.4 ? 'cheer' : over ? 'point' : 'idle'; o.look = over || !near ? null : w.kid.light
+      const yaw = yawAt(o.along) + (over ? there * 0.7 : near ? Math.max(-0.7, Math.min(0.7, d * 0.8)) : 0); o.yaw += Math.atan2(Math.sin(yaw - o.yaw), Math.cos(yaw - o.yaw)) * Math.min(1, dt * 6)
     })
     return () => { off(); w.led.delete(o); o.pose = 'idle' }
   }

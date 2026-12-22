@@ -417,9 +417,11 @@ export class World {
     const to = Math.max(0, w.anchor - 0.6) * 0.96 + (h - w.anchor) * 0.22, k = 6.5
     w.liftV += ((to - w.lift) * k * k - 2 * k * w.liftV) * dt; w.lift += w.liftV * dt
     const o = this.also, far = o ? o.s - b.x : 0, high = o ? o.y - g - w.anchor : 0, soft = Math.min(1, dt * 2.4)
+    // both of them in one picture: from under the lower one's feet to over the key that hangs above the upper one's head
+    const lo = Math.min(w.anchor, w.anchor + high) - 1.4, hi = Math.max(w.anchor, w.anchor + high) + 3.3, apart = Math.max(0, Math.min(1, (Math.abs(high) - 2.5) / 3))
     w.side += ((o ? Math.max(-7.5, Math.min(7.5, far / 2)) - w.lead : 0) - w.side) * soft
-    w.down += ((o ? high / 2 - Math.min(4.2, Math.abs(high) * 0.6) : 0) - w.down) * soft
-    w.back += ((o ? Math.max(0, (Math.abs(high) + 4) / 0.63 - this.rig.dist) : 0) - w.back) * soft
+    w.down += (apart * ((lo + hi) / 2 - this.rig.aim - w.lift) - w.down) * soft
+    w.back += (apart * Math.max(0, (hi - lo) / 0.62 - this.rig.dist) - w.back) * soft
     w.near += (this.closer - w.near) * Math.min(1, dt * 1.9)
     w.s = b.x + w.lead * (1 - 0.5 * w.near) + w.side
     const p = this.goal
