@@ -37,6 +37,8 @@ const finished = (code: string): boolean => {
   return /\w\(.*\)\s*$|=\s*\S/.test(row) && !/["']/.test(row) && count(/[([{]/g) === count(/[)\]}]/g)
 }
 const oneLine = (code: string): boolean => !code.includes('\n')
+/** A program without its blanks at the ends of lines and its empty lines at the bottom: what Python reads. */
+const real = (code: string): string => code.replace(/[ \t]+$/gm, '').trimEnd()
 /** The owner may thank you for one night's words ("Cloud Bay. How pretty that sounds.", "That last one. Say it again."). Then that's the night the house shows, and else it's the first one. */
 const about = (spec: Spec): number => /\blast one\b/i.test(spec.done) ? spec.task.checks.length - 1 : Math.max(0, spec.task.checks.findIndex(c => typeof c.want === 'string' && c.want.split('\n').some(l => l.length > 3 && spec.done.includes(l))))
 
@@ -232,10 +234,14 @@ export class Floor extends Desk {
       await s.until(new Promise<void>(done => (this.go = done)))
       this.go = null
       if (await this.judge()) return
+      this.talked = real(e.code)
       this.prompts()
       e.focus()
     }
   }
+
+  /** The program Glim's last words are about. null: they aren't about any. */
+  private talked: string | null = null
 
   /** More than one line to write, and what Enter does then. Said once, in the moment it helps: when the first line stands there finished, and when all of them do. */
   private many = false
@@ -261,17 +267,24 @@ export class Floor extends Desk {
     const { stage, spec, host } = s
     clearInterval(this.flip)
     host.keep(spec.id, code)
-    this.clean()
+    const same = real(code) === this.talked // only a blank more: it's still the program Glim talked about, and everything stays as it is
+    if (!same) this.clean()
     this.corner()
     this.enters(code)
     stage.regrow()
-    // What Glim said about the last run stays up while you act on it.
-    if (stage.glim.up) s.glimAgain()
+    if (same) { if (stage.glim.up) s.glimAgain(); return }
+    // There's another program to read now, so what was said about the old one goes, and the flame burns orange again.
+    if (this.talked !== null) {
+      this.talked = null
+      this.said = null
+      stage.glim.hide()
+      stage.flame.mood = 'calm'
+      this.prompts()
+    } else if (stage.glim.up) s.glimAgain()
     if (spec.any) host.board.want(s.goal(0))
     if (!this.last) return
     this.last = null
     this.moments = []
-    this.said = null
     host.board.got(null)
     if (this.folder) s.album?.draw(this.folder, true)
     this.shutters()

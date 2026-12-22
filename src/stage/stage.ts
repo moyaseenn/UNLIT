@@ -376,11 +376,15 @@ export class Stage {
     } else {
       // The paper is as wide as the longest line of code on it. Where there isn't so much room, the letters are a little smaller.
       const long = Math.max(0, ...(pre?.textContent ?? '').split('\n').map(l => l.length)) * u * 1.45 + u * 5.5
-      const hang = (most: number, at: { left?: number; right?: number; bottom: number }): void => { const wide = Math.min(most, Math.max(u * 46, long)); put(wide, false, at, Math.max(0.74, Math.min(1, wide / long))) }
+      const hang = (most: number, at: { left?: number; right?: number; bottom: number }): void => { const wide = Math.min(most, Math.max(u * 46, long)); put(wide, false, at, Math.max(0.7, Math.min(1, wide / long))) }
       hang(text.x1 - text.x0, corner)
       // Where it would lie over the code, or over what is still to be written, it goes to the other side, over the pavement.
       const r = el.getBoundingClientRect(), rows = Math.max(this.need.lines, this.editor.code.split('\n').length), end = text.x0 + (FACE.left + this.need.cols * LETTER) * this.plan.code
-      if (r.top < text.y0 + rows * this.plan.row && r.left < end) hang(front.x1 - front.x0, { left: front.x0, bottom: u * 1.5 })
+      if (r.top < text.y0 + rows * this.plan.row && r.left < end) {
+        // down there it ends before the keys begin, or it would lie on the first one
+        const keys = this.keys.el.getBoundingClientRect(), until = keys.width && keys.left > front.x0 + u * 26 ? Math.min(front.x1, keys.left - u * 1.5) : front.x1
+        hang(until - front.x0, { left: front.x0, bottom: u * 1.5 })
+      }
     }
     el.style.transform = 'rotate(1.4deg)'
     el.firstElementChild!.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(el.textContent ?? ''), 'tlr', Math.max(2, u * 0.34))
@@ -409,6 +413,7 @@ export class Stage {
   /** What can be pressed right now, on the board in the corner. */
   prompt(list: Prompt[]): void {
     this.keys.set(list)
+    if (!this.big) this.pin() // other keys need more room, or less, and a note never lies on one
   }
 
   /** Press a key by its name. */

@@ -1,12 +1,12 @@
 /**
  * Chalk on the sign. The letters are painted and stay as they are. What happens on a line right now (it's being read, it was right, here is the
  * mistake) is one stroke of coloured chalk under it, a little different on every line and always the same on the same one. A hand draws it from left
- * to right, and wipes it away the same way.
+ * to right, and wipes it away the same way. When only one word of the line is meant, the stroke lies under that word.
  */
 import { StateEffect } from '@codemirror/state'
 import { type EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view'
 
-/** line number -> class: 'l-now', 'l-yes', 'l-no', 'l-err', 'l-from', 'l-dim' */
+/** line number -> class: 'l-now', 'l-yes', 'l-no', 'l-err', 'l-from', 'l-dim', and behind an @ the letters that are meant ('l-err@6-14'), counted from 0 */
 export const setLight = StateEffect.define<ReadonlyMap<number, string>>()
 
 const NS = 'http://www.w3.org/2000/svg'
@@ -49,16 +49,20 @@ export const chalk = ViewPlugin.fromClass(
         key: this,
         read: view => {
           const size = parseFloat(getComputedStyle(view.contentDOM).fontSize), rows: string[] = []
-          for (const [n, cls] of this.light) {
+          for (const [n, how] of this.light) {
+            const [cls = '', word] = how.split('@')
             if (n < 1 || n > view.state.doc.lines || cls.startsWith('l-dim')) continue // (a dark line has no stroke, it's only dark)
-            const l = view.state.doc.line(n), from = l.from + (l.text.length - l.text.trimStart().length), a = view.coordsAtPos(from, 1), b = view.coordsAtPos(l.to, -1)
+            const l = view.state.doc.line(n), [c0 = 0, c1 = 0] = word?.split('-').map(Number) ?? [l.text.length - l.text.trimStart().length, l.text.length]
+            const from = l.from + Math.min(c0, l.text.length), a = view.coordsAtPos(from, 1), b = view.coordsAtPos(Math.max(from, l.from + Math.min(c1, l.text.length)), -1)
             const at = view.domAtPos(from).node, row = (at instanceof HTMLElement ? at : at.parentElement)?.closest<HTMLElement>('.cm-line'), r = row?.getBoundingClientRect()
             if (!a || !b || !row || !r?.width || !l.text.trim()) continue
             // where the line lies on the flat page: the sign may be swinging right now, or the picture still on its way, and the stroke swings along with it anyway
             const kx = row.offsetWidth / r.width, ky = row.offsetHeight / r.height
             let x = 0, y = 0
             for (let e: HTMLElement | null = row; e && e !== view.scrollDOM; e = e.offsetParent as HTMLElement | null) { x += e.offsetLeft; y += e.offsetTop }
-            rows.push([cls, ...[x + (a.left - r.left) * kx, x + (b.right - r.left) * kx, y + (a.bottom - r.top) * ky + size * 0.13].map(v => v.toFixed(1)), size, n].join('|'))
+            // a stroke under a single letter, or behind the last one where something is missing, is still long enough to be seen
+            const x0 = x + (a.left - r.left) * kx, x1 = x + (b.right - r.left) * kx, more = word ? Math.max(0, size * (c0 >= l.text.length ? 0.66 : 1) - (x1 - x0)) : 0, left = c0 >= l.text.length ? 0 : more / 2
+            rows.push([word ? `${cls} word` : cls, ...[x0 - left, x1 + more - left, y + (a.bottom - r.top) * ky + size * 0.13].map(v => v.toFixed(1)), size, n].join('|'))
           }
           return rows
         },
@@ -70,7 +74,7 @@ export const chalk = ViewPlugin.fromClass(
             if (was?.how === how) continue
             const [cls = '', a, b, y, size] = how.split('|'), path = was?.path ?? document.createElementNS(NS, 'path')
             path.setAttribute('class', cls)
-            path.setAttribute('d', stroke(Number(a) - Number(size) * 0.1, Number(b) + Number(size) * 0.12, Number(y), Number(size) * 0.13, Number(n)))
+            path.setAttribute('d', stroke(Number(a) - Number(size) * 0.1, Number(b) + Number(size) * 0.12, Number(y), Number(size) * (cls.endsWith('word') ? 0.16 : 0.13), Number(n)))
             path.setAttribute('filter', 'url(#dry-chalk)')
             if (!was) this.svg.append(path)
             this.drawn.set(n, { how, path })

@@ -195,9 +195,6 @@
 .answer u { left: -.28em; right: -.28em; height: 1.3em; }
 .answer.wrong:not(.rows) span::after, .ticket.no span::after, .answer u { position: absolute; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23c4452f' stroke-linecap='round'%3E%3Cpath vector-effect='non-scaling-stroke' stroke-width='3.4' d='M1.5 25C24 21.5 61 12.6 98.5 4.4'/%3E%3Cpath vector-effect='non-scaling-stroke' stroke-width='1.5' opacity='.7' d='M7 26.6C34 22 66 14.8 93 8.2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 
-/* ---- dials, wrong letters, and saying what the board should show ---- */
-.c-wrong { border-bottom: .14em wavy #ff9a7c; background: rgba(192, 53, 90, .4); border-radius: .2em; }
-
 /* ---- a moth on a line, and tickets with only a number ---- */
 /* over the code, under every paper and every balloon */
 .on-line { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; }

@@ -429,6 +429,7 @@ export class Editor {
         ranges.push(Decoration.line({ class: m.class }).range(line.from))
         light.set(m.line, `${light.get(m.line) ?? ''} ${m.class}`.trim())
       }
+      else if (m.class === 'here') light.set(m.line, `${light.get(m.line) ?? ''}@${m.c0}-${m.c1 ?? m.c0 + 1}`) // the stroke of this line lies under these letters
       else {
         const from = Math.min(line.to, line.from + m.c0)
         const to = Math.min(line.to, line.from + (m.c1 ?? m.c0 + 1))
