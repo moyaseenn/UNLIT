@@ -197,11 +197,16 @@ const watcher = (p, c, over, waste = true) => async (name, play) => {
 }
 
 const errors = []
+/** Draw calls the card threw away. Something is missing in the picture then, and only the console says so. */
+const lost = new Map()
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] })
 const out = { how, where, size: [width, height], slow, when: new Date().toISOString(), scenes: {} }
+async function page() {
+  const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 }); p.on('pageerror', e => errors.push(e.message.slice(0, 200)))
+  p.on('console', m => { const t = m.text().replace(/^\[\.WebGL-0x\w+\] ?/, '').slice(0, 170); if (/GL_(INVALID|OUT_OF)_|WebGL: (INVALID|OUT_OF|CONTEXT_LOST|too many)/.test(t)) lost.set(t, (lost.get(t) ?? 0) + 1) }); return p
+}
 async function open(flags) {
-  const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 })
-  p.on('pageerror', e => errors.push(e.message.slice(0, 200)))
+  const p = await page()
   await p.addInitScript(ears)
   await p.goto(`${page0}?${flags}`, { waitUntil: 'load', timeout: 180000 })
   await p.waitForFunction(() => window.ready && window.game?.world?.island && window.game.world.paint !== undefined, null, { timeout: 180000 })
@@ -262,8 +267,8 @@ if (how === 'path') {
     const file = `${resolve(flag('out', '.cache/smooth/film'))}-${name}.jpg`; mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, Buffer.from(sheet.jpg.split(',')[1], 'base64')); console.log(`${file}  (${s.says}, ${sheet.spot})`)
   }
 } else if (how === 'why') {
-  const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 }), c = await p.context().newCDPSession(p), over = Number(flag('over', 25))
-  p.on('pageerror', e => errors.push(e.message.slice(0, 200))); await p.addInitScript(ears)
+  const p = await page(), c = await p.context().newCDPSession(p), over = Number(flag('over', 25))
+  await p.addInitScript(ears)
   if (slow > 1) await c.send('Emulation.setCPUThrottlingRate', { rate: slow })
   await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 250 })
   const watch = watcher(p, c, over)
@@ -282,7 +287,7 @@ if (how === 'path') {
 } else if (how === 'table') {
   const rung = flag('rung', ''), rows = [], over = (m, ms) => m.late.filter(l => l.gap > ms).length
   const fresh = async flags => {
-    const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 }), c = await p.context().newCDPSession(p); p.on('pageerror', e => errors.push(e.message.slice(0, 200))); await p.addInitScript(ears)
+    const p = await page(), c = await p.context().newCDPSession(p); await p.addInitScript(ears)
     await p.goto(`${page0}?${flags}&full`, { waitUntil: 'commit', timeout: 180000 }); await p.waitForFunction(() => window.ready && window.game?.world?.island && document.body.style.visibility === '', null, { timeout: 180000, polling: 50 })
     if (rung) await p.evaluate(n => { const g = window.game; g.pace.tick = () => {}; g.world.ink.setLevel(...[[0, 1], [1, 0.86], [1, 1], [2, 0.85], [2, 1], [3, 1], [4, 1], [5, 1]][n]) }, Number(rung))
     return { p, slower: () => slow > 1 ? c.send('Emulation.setCPUThrottlingRate', { rate: slow }) : null }
@@ -324,7 +329,7 @@ if (how === 'path') {
     if (rest.includes('--see')) await p.screenshot({ path: '.cache/smooth/table-end.png' }); await p.close()
   }
 } else if (how === 'whole') {
-  const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 }), c = await p.context().newCDPSession(p), houses = Number(flag('houses', 10)); p.on('pageerror', e => errors.push(e.message.slice(0, 200))); await p.addInitScript(ears)
+  const p = await page(), c = await p.context().newCDPSession(p), houses = Number(flag('houses', 10)); await p.addInitScript(ears)
   if (slow > 1) await c.send('Emulation.setCPUThrottlingRate', { rate: slow }); const whys = rest.includes('--why') ? watcher(p, c, Number(flag('over', 34)), false) : null; if (whys) { await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 250 }) }
   const from = Date.now(); await p.goto(`${page0}?full`, { waitUntil: 'commit', timeout: 180000 }); await p.waitForFunction(() => window.ready && window.game?.world?.island && document.body.style.visibility === '', null, { timeout: 180000, polling: 50 })
   console.log(`${where}, ${width} x ${height}, processor ${slow > 1 ? `${slow} times slower` : 'as it is'}. The first picture after ${f((Date.now() - from) / 1000)} s\n`)
@@ -345,6 +350,7 @@ if (how === 'path') {
   const lots = await p.evaluate(n => { const w = window.game.world; return w.island.lots.map((l, i) => ({ id: l.id, kind: l.kind, s: w.lot(i).s })).filter(l => l.kind === 'house').slice(0, n) }, houses)
   for (const l of lots) { const got = await part(l.id.replace(/^\d+-/, ''), () => p.waitForFunction(s => window.game.world.body.x > s, l.s, { timeout: 25_000, polling: 100 }).catch(() => {})); if (got.x < l.s) { console.log(`            she never got past ${l.id}`); await p.screenshot({ path: '.cache/smooth/whole-stuck.png' }); break } }
   await p.keyboard.up(RIGHT)
+  if (rest.includes('--map')) { await p.evaluate(() => window.game.book.see('name')); await wait(1500); await part('map', async () => { await p.keyboard.press('KeyM'); await wait(6000); for (let k = 0; k < 3; k++) { await p.keyboard.press(RIGHT); await wait(1200) } await p.screenshot({ path: '.cache/smooth/whole-map.png' }); await p.keyboard.press('Escape'); await wait(2500) }) }
 } else {
   const p = await open(`at=${flag('at', '65-names')}&full`)
   if (rest.includes('--built')) await allBuilt(p)
@@ -365,5 +371,6 @@ if (how === 'path') {
   }
 }
 if (errors.length) console.log(`\nerrors: ${[...new Set(errors)].join(' | ')}`)
+console.log(`\nthrown away by the card: ${[...lost].map(([t, n]) => `${n} times ${t}`).join(' | ') || 'nothing'}`)
 const file = flag('out', ''); if (file && how !== 'film') { mkdirSync(dirname(resolve(file)), { recursive: true }); writeFileSync(file, JSON.stringify(out)) }
 await browser.close()

@@ -21,7 +21,7 @@ import { lay, type Spot } from './lay'
 import type { Written } from '../world/writing'
 import { written } from './written'
 import { Fold } from './fold'
-import { CHAIN, FACE, LETTER, letters, LINE, plan, TIGHT, whole, type Need, type Plan, type Rect } from './plan'
+import { CHAIN, EDGE, FACE, LETTER, letters, LINE, NUMBERS, plan, TIGHT, whole, type Need, type Plan, type Rect } from './plan'
 import type { Keep } from './room'
 import { Say } from './say'
 import { Wire } from './wire'
@@ -107,6 +107,7 @@ export class Stage {
     this.glim = new Say(this.el)
     this.aside = new Say(this.el)
     this.el.append(this.keys.el)
+    this.keys.onBoard = () => { if (this.big && this.scrapEl) this.pin() } // with the hands off the code there are more keys, and a note makes room for them
     this.fit()
   }
 
@@ -130,8 +131,8 @@ export class Stage {
     this.nights.el.style.top = `${p.nights.y0}px`
     this.nights.size(p.nights.x1 - p.nights.x0, Math.max(14.5, p.u * (this.big ? 2.35 : 1.95)))
     // as far from the edges as [M] Map in the street, whose place it takes (game/ferry.css)
-    this.keys.el.style.right = `${p.h * 0.024}px`
-    this.keys.el.style.bottom = `${p.h * 0.013}px`
+    this.keys.el.style.right = `${Math.max(EDGE, p.h * 0.024)}px`
+    this.keys.el.style.bottom = `${Math.max(EDGE, p.h * 0.013)}px`
     this.flame.resize()
     this.flame.size = Math.max(20, this.codeSize() * 1.36)
     this.flame.top = this.plan.text.y0
@@ -157,9 +158,15 @@ export class Stage {
   board(): Boarding {
     const size = this.codeSize(), { text } = this.plan, s = this.slip, row = size * this.line, high = text.y1 - text.y0, rows = this.rows(size)
     return {
-      x: text.x0, y: text.y0, wide: text.x1 - text.x0, high, size, row, left: size * FACE.left, letter: size * LETTER, rows, top: (high - rows * row) / 2,
+      x: text.x0, y: text.y0, wide: text.x1 - text.x0, high, size, row, left: size * (FACE.left + (this.big ? NUMBERS.wide : 0)), letter: size * LETTER, rows, top: (high - rows * row) / 2,
       paper: s.hidden || !this.job || s.classList.contains('away') ? null : { x: s.offsetLeft, y: s.offsetTop, wide: s.offsetWidth, high: s.offsetHeight },
     }
+  }
+  /** Where the numbers of the lines stand on the page of a whole program. What went wrong is told with them, so no paper lies on one. */
+  get numbers(): Rect | null {
+    if (!this.big) return null
+    const b = this.board(), y = b.y + b.top
+    return { x0: b.x, y0: y, x1: b.x + b.left - b.size * (FACE.left + NUMBERS.gap), y1: y + b.row * Math.min(b.rows, this.editor.code.split('\n').length) }
   }
   /** So many lines have their plank. The longest program of this floor fits, so nothing moves while somebody writes. */
   private rows(size: number): number {
@@ -199,7 +206,7 @@ export class Stage {
     const rows = this.rows(size), row = size * this.line
     this.el.style.setProperty('--over', `${(this.plan.text.y1 - this.plan.text.y0 - rows * row) / 2}px`)
     this.el.style.setProperty('--high', `${rows * row}px`)
-    if (this.editor) this.editor.page = { rows: this.big ? rows : 0, row }
+    if (this.editor) { this.editor.page = { rows: this.big ? rows : 0, row }; this.editor.moved() }
   }
 
   /** The code has more or longer lines than before. */
@@ -322,6 +329,8 @@ export class Stage {
     for (const s of [this.glim, this.owner]) { const b = s.up ? s.el.getBoundingClientRect() : null; if (b && b.left < n.right && b.right > n.left && b.top < n.bottom && b.bottom > n.top) s.hide() }
   }
 
+  private keysAt(): Rect { const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = this.keys.el; return { x0: x, y0: y, x1: x + w, y1: y + h } }
+
   /** What a note never covers: everybody's face and the lantern, and then what the town shows for this program. */
   clear?: () => { faces: Rect[]; things: Rect[] }
 
@@ -357,7 +366,7 @@ export class Stage {
       if (!beside) {
         put(Math.min(b.wide - u * 2, code ? code * u * 1.4 + u * 34 : u * 60), true, corner)
         if (el.offsetHeight > under) {
-          const { faces, things } = this.clear?.() ?? { faces: [], things: [] }, sizes = [1, 0.93, 0.86, 0.8, 0.74]
+          const free = this.clear?.() ?? { faces: [], things: [] }, { things } = free, faces = [...free.faces, this.keysAt()], sizes = [1, 0.93, 0.86, 0.8, 0.74]
           const lies = (all: Rect[], bottom: number): boolean => { const y1 = h - bottom, y0 = y1 - el.offsetHeight, x1 = front.x0 + el.offsetWidth; return !all.some(f => f.x0 < x1 + u && f.x1 > front.x0 - u && f.y0 < y1 + u && f.y1 > y0 - u) }
           const over = (size: number, bottom = u): void => put(front.x1 - front.x0, true, { left: front.x0, bottom }, size)
           const low = sizes.some(size => { over(size); return lies(faces, u) })

@@ -19,6 +19,9 @@ export class Keys {
   private before = 0
   private moves = false
 
+  /** another board stands there now, and it may be wider than the one before */
+  onBoard?: () => void
+
   /** still: somebody wants nothing to move (prefers-reduced-motion) */
   constructor(private still: () => boolean) {
     this.el.className = 'keys'
@@ -90,5 +93,6 @@ export class Keys {
       })
       return b
     }))
+    this.onBoard?.()
   }
 }

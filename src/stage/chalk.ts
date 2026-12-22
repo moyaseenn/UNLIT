@@ -48,11 +48,17 @@ export const chalk = ViewPlugin.fromClass(
       this.view.requestMeasure({
         key: this,
         read: view => {
-          const box = view.scrollDOM.getBoundingClientRect(), size = parseFloat(getComputedStyle(view.contentDOM).fontSize), rows: string[] = []
+          const size = parseFloat(getComputedStyle(view.contentDOM).fontSize), rows: string[] = []
           for (const [n, cls] of this.light) {
             if (n < 1 || n > view.state.doc.lines || cls.startsWith('l-dim')) continue // (a dark line has no stroke, it's only dark)
             const l = view.state.doc.line(n), from = l.from + (l.text.length - l.text.trimStart().length), a = view.coordsAtPos(from, 1), b = view.coordsAtPos(l.to, -1)
-            if (a && b && l.text.trim()) rows.push([cls, a.left - box.left + view.scrollDOM.scrollLeft, b.right - box.left + view.scrollDOM.scrollLeft, a.bottom - box.top + view.scrollDOM.scrollTop + size * 0.13, size, n].join('|'))
+            const at = view.domAtPos(from).node, row = (at instanceof HTMLElement ? at : at.parentElement)?.closest<HTMLElement>('.cm-line'), r = row?.getBoundingClientRect()
+            if (!a || !b || !row || !r?.width || !l.text.trim()) continue
+            // where the line lies on the flat page: the sign may be swinging right now, or the picture still on its way, and the stroke swings along with it anyway
+            const kx = row.offsetWidth / r.width, ky = row.offsetHeight / r.height
+            let x = 0, y = 0
+            for (let e: HTMLElement | null = row; e && e !== view.scrollDOM; e = e.offsetParent as HTMLElement | null) { x += e.offsetLeft; y += e.offsetTop }
+            rows.push([cls, ...[x + (a.left - r.left) * kx, x + (b.right - r.left) * kx, y + (a.bottom - r.top) * ky + size * 0.13].map(v => v.toFixed(1)), size, n].join('|'))
           }
           return rows
         },

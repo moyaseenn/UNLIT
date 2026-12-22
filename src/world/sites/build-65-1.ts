@@ -73,7 +73,7 @@ function draw(k: Kit): void {
   for (const q of [0, 6, 12]) { const a = angle(q) * DEG, p = (r: number): V3 => [Math.sin(a) * r, PIVOT[1] - Math.cos(a) * r, PIVOT[2] + 0.2]; add('notch', rod([p(0.95), p(RING + 0.05)], 0.016, 5)) }
   // where it all comes from: a basket of pillows on the left, a tin of biscuits on the right
   add('basket', lathe([[0.36, 0], [0.43, 0.2], [0.45, 0.42], [0.41, 0.42], [0.38, 0.2]], 14, 0, -2.62, 0.62)); add('tin', lathe([[0.3, 0], [0.32, 0.03], [0.31, 0.5], [0.335, 0.52], [0.335, 0.57], [0.28, 0.57], [0.27, 0.3]], 14, 0, 2.62, 0.62)); add('tin-band', lathe([[0.322, 0.16], [0.325, 0.4]], 14, 0, 2.62, 0.62))
-  for (const [i, [x, z, y]] of ([[-2.78, 0.6, 0.3], [-2.5, 0.72, 0.36], [-2.62, 0.5, 0.44]] as const).entries()) add('pillow-' + i, pillow([x, y, z], 40 * i)); for (let i = 0; i < 9; i++) add('biscuit', biscuit([2.62 + Math.sin(i * 2.4) * 0.13, 0.44 + i * 0.022, 0.62 + Math.cos(i * 2.4) * 0.13]))
+  for (const [i, [x, z, y]] of ([[-2.78, 0.6, 0.3], [-2.5, 0.72, 0.36], [-2.62, 0.5, 0.44]] as const).entries()) list.push(...pillow([x, y, z], 40 * i, i)); for (let i = 0; i < 6; i++) add('biscuit', biscuit([2.62 + Math.sin(i * 2.4) * 0.07, 0.4 + i * 0.056, 0.62 + Math.cos(i * 2.4) * 0.07], i * 40))
   m.pieces(list, RULES)
   m.under(0, 0.0, Z, 6.6, 6.6); m.under(-2.62, 0, 0.62, 1.1, 1); m.under(2.62, 0, 0.62, 0.9, 0.8); m.under(0, 0.41, PIVOT[2], 1.7, 1.5); m.foot('moss', [-2.6, 0, Z + 1.72], [-1.2, 0, Z + 2.87]); m.foot('dirt', [1.2, 0, Z + 2.87], [2.6, 0, Z + 1.72])
   k.lamp(0, 9.62, Z, 5.2, 1.3); k.lamp(-1.72, 4.62, 0.12, 4.2, 0.8); k.lamp(1.72, 4.62, 0.12, 4.2, 0.8); k.lamp(0, 4.9, 2.3, 5.4, 0)
@@ -84,20 +84,27 @@ function draw(k: Kit): void {
 }
 const RULES: Record<string, string | [string, object]> = {
   iron: IRON, brass: BRASS, stone: STONE, glass: ['glass skin', { lines: 0 }], notch: ['plum skin', { lines: 0 }], scale: ['#f0deb8 skin', { wear: 0.35, lines: 0.2 }], board: ['#3b2a56 planks', { wear: 0.3, lines: 0.5 }], 'rail#': ['#b8543a planks', { wear: 0.4, lines: 0.5, ink: 1.4 }], 'zone-dark': ['#6a4a8c skin', { wear: 0.4, lines: 0.3 }], 'zone-red': ['#d2503f skin', { wear: 0.4, lines: 0.3 }], 'zone-gold': ['#efb23c skin', { wear: 0.4, lines: 0.3 }], 'zone-mint': ['#53c39a skin', { wear: 0.4, lines: 0.3 }], tip: ['#fff1d2 skin', { lines: 0 }],
-  basket: ['#b36d3d planks', { wear: 0.4, lines: 0.8 }], tin: ['teal metal', { wear: 0.5, lines: 0.4 }], 'tin-band': ['coral metal', { wear: 0.4, lines: 0.3, ink: 0.5 }], biscuit: ['#d9a45c skin', { lines: 0.9, wear: 0.6 }], hole: ['#7a4a22 plain', { ink: 0 }], 'pillow-0': ['bone cloth', { lines: 0.5 }], 'pillow-1': ['mint cloth', { lines: 0.5 }], 'pillow-2': ['coral cloth', { lines: 0.5 }], wood: BEAM, rope: ['iron metal', { wear: 0.3, lines: 0.3 }],
+  basket: ['#b36d3d planks', { wear: 0.4, lines: 0.8 }], tin: ['teal metal', { wear: 0.5, lines: 0.4 }], 'tin-band': ['coral metal', { wear: 0.4, lines: 0.3, ink: 0.5 }], biscuit: ['#d9a45c skin', { lines: 0.9, wear: 0.6 }], hole: ['#7a4a22 plain', { ink: 0 }], piping: ['#8a3d3a rope', { ink: 0.5, lines: 0.3 }], 'pillow-0': ['bone cloth', { lines: 0.5 }], 'pillow-1': ['mint cloth', { lines: 0.5 }], 'pillow-2': ['coral cloth', { lines: 0.5 }], wood: BEAM, rope: ['iron metal', { wear: 0.3, lines: 0.3 }],
 }
 
-/** a ship's biscuit: baked twice and hard as a board, its rim uneven */
-const biscuit = (c: V3, turn = 0): ReturnType<typeof rod> => lathe([[0.1, c[1]], [0.122, c[1] + 0.012], [0.12, c[1] + 0.03], [0.094, c[1] + 0.04]], 9, turn, c[0], c[2], { capTop: true, wob: (i, j) => [0.008 * Math.sin(i * 2.7 + c[0] * 40 + j), 0.004 * Math.sin(i * 1.9 + c[2] * 30)] })
-/** a small pillow, thick in the middle, its four corners pulled out */
-const pillow = (c: V3, turn = 0): ReturnType<typeof rod> => { const X: V3 = [Math.cos(turn * DEG), 0, Math.sin(turn * DEG)], S: V3 = [-X[2], 0, X[0]]; return stuffed([[-0.17, 0.1, 0.012], [-0.14, 0.115, 0.034], [-0.07, 0.105, 0.056], [0, 0.102, 0.062], [0.07, 0.105, 0.056], [0.14, 0.115, 0.034], [0.17, 0.1, 0.012]].map(([d, w, h]) => ({ c: [c[0] + X[0] * d!, c[1], c[2] + X[2] * d!] as V3, w: w!, h: h!, side: S, up: [0, 1, 0] as V3 })), 12, [0.6, 0.9]) }
+/** a ship's biscuit: baked twice, hard as a board and as thick as two fingers, so three of them on a pan are three and nobody has to guess */
+const biscuit = (c: V3, turn = 0): ReturnType<typeof rod> => lathe([[0.138, c[1]], [0.168, c[1] + 0.018], [0.166, c[1] + 0.05], [0.13, c[1] + 0.068]], 11, turn, c[0], c[2], { capTop: true, wob: (i, j) => [0.008 * Math.sin(i * 2.7 + c[0] * 40 + j), 0.004 * Math.sin(i * 1.9 + c[2] * 30)] })
+/** a cushion: thick in the middle, a cord sewn round its edge and a tuft at every corner. Without those it's a stone */
+const pillow = (c: V3, turn: number, k: number): { name: string; S: ReturnType<typeof rod> }[] => {
+  const X: V3 = [Math.cos(turn * DEG), 0, Math.sin(turn * DEG)], S: V3 = [-X[2], 0, X[0]], p = (u: number, v: number, y = 0): V3 => [c[0] + X[0] * u + S[0] * v, c[1] + y, c[2] + X[2] * u + S[2] * v], soft = (t: number): number => Math.sign(t) * Math.abs(t) ** 0.42
+  return [
+    { name: 'pillow-' + k, S: stuffed([[-0.185, 0.105, 0.014], [-0.15, 0.12, 0.04], [-0.075, 0.112, 0.062], [0, 0.108, 0.068], [0.075, 0.112, 0.062], [0.15, 0.12, 0.04], [0.185, 0.105, 0.014]].map(([d, w, h]) => ({ c: p(d!, 0), w: w!, h: h!, side: S, up: [0, 1, 0] as V3 })), 12, [0.6, 0.9]) },
+    { name: 'piping', S: rod(Array.from({ length: 21 }, (_, q) => { const a = (q / 20) * 360 * DEG; return p(0.186 * soft(Math.cos(a)), 0.118 * soft(Math.sin(a))) }), 0.013, 5, { end: OPEN }) },
+    ...([[1, 1], [1, -1], [-1, 1], [-1, -1]] as const).map(([u, v]) => ({ name: 'piping', S: rod([p(0.178 * u, 0.108 * v), p(0.205 * u, 0.128 * v, -0.004), p(0.236 * u, 0.146 * v, -0.022)], t => 0.012 + 0.014 * Math.sin(t * 2.6), 6) })),
+  ]
+}
 
-/** where the n-th thing lies in its pan, from the middle of the board */
+/** where the n-th thing lies in its pan, from the middle of the board. Whoever counts them has to see every one: biscuits in small stacks at the front, pillows two by two */
 const lies = (side: 0 | 1, n: number): V3 => {
-  if (side) { const [x, z] = PILES[Math.floor(n / 6) % 4]!; return [x + 0.012 * Math.sin(n * 2.3), 0.047 * (n % 6), z] }
-  const a = ((n % 3) * 120 + Math.floor(n / 3) * 60) * DEG; return [Math.cos(a) * 0.17, 0.1 + 0.105 * Math.floor(n / 3), Math.sin(a) * 0.17]
+  if (side) { const [x, z] = PILES[Math.floor(n / 4) % 6]!; return [x + 0.011 * Math.sin(n * 2.3), 0.07 * (n % 4), z] }
+  return [(n % 2 ? 0.215 : -0.215) + 0.012 * Math.sin(n * 1.7), 0.07 + 0.118 * Math.floor(n / 2), 0.17 + 0.015 * Math.sin(n * 2.9)]
 }
-const MOST = [12, 24] as const, PILES: [number, number][] = [[0, 0.2], [-0.28, 0.06], [0.28, 0.06], [0, -0.16]]
+const MOST = [12, 24] as const, PILES: [number, number][] = [[-0.19, 0.32], [0.19, 0.3], [0, -0.02], [-0.37, -0.02], [0.37, -0.03], [0, -0.37]]
 
 interface Fly { mesh: Group; side: 0 | 1; from: V3; to: () => V3; t: number; long: number; in: boolean; spin: number }
 
@@ -133,7 +140,7 @@ class Admiral implements Thing {
       { name: 'wood', S: lathe([[0.42, -CHAIN - 0.23], [0.55, -CHAIN - 0.21], [0.58, -CHAIN - 0.17], [0.57, -CHAIN - 0.12]], 18, 0, 0, 0, { capTop: true, capBottom: true }) }, { name: 'brass-band', S: lathe([[0.586, -CHAIN - 0.19], [0.586, -CHAIN - 0.145]], 18) },
     ], RULES)))
     const left = pan(0); yield; this.pans = [left, pan(1)]; yield
-    const one = (side: 0 | 1) => (m: Make, n: number): void => { const p = lies(side, n), c: V3 = [p[0], p[1] - CHAIN - 0.12, p[2]]; if (side) m.pieces([{ name: 'biscuit', S: biscuit(c, n * 37) }], RULES); else m.pieces([{ name: 'pillow-' + (n % 3), S: pillow(c, n * 47 + 20) }], RULES) }
+    const one = (side: 0 | 1) => (m: Make, n: number): void => { const p = lies(side, n), c: V3 = [p[0], p[1] - CHAIN - 0.12, p[2]]; if (side) m.pieces([{ name: 'biscuit', S: biscuit(c, n * 37) }], RULES); else m.pieces(pillow(c, 11 * Math.sin(n * 2.1), (n + Math.floor(n / 2)) % 3), RULES) }
     const a = heap(w, i, MOST[0], one(0)); yield; const b = heap(w, i, MOST[1], one(1)); yield; this.heaps = [a, b]; this.pans.forEach((p, s) => p.add(this.heaps[s]!.mesh))
     this.bird = new Parrot(w.ink, 63); this.mesh.add(this.bird.mesh)
     this.night({ biscuits: 3, hours: 8, rain: false }, true); return this
@@ -158,7 +165,8 @@ class Admiral implements Thing {
   async end(): Promise<void> { this.bird.hush() }
   speaks(up: boolean): void { this.bird.aside = up }
   mouth(): V3 { return this.bird.mouth() }
-  keep(): Kept[] { const h = this.bird.mouth(); return [[h, 0.34, 0.3, 0.95], [this.dial(), 1.0, 0.5, 0.42]] }
+  /** his head, the dial under him, and the whole board with his name: a paper that starts right behind the last letter still looks as if it lay on it */
+  keep(): Kept[] { const h = this.bird.mouth(); return [[h, 0.34, 0.3, 0.95], [this.dial(), 1.0, 0.5, 0.42], [this.out([0, 5.77, Z + R + 0.185]), 1.4, 0.24, 0.24]] }
   private get moving(): boolean { return this.air.length > 0 || this.there.some((n, s) => n !== this.want[s]) || Math.abs(this.scales.speed) > 0.05 }
   private out(p: V3): V3 { return this.w.out(this.l, ...p) }
   private dial(): V3 { return this.out([0, PIVOT[1] - 1.3, PIVOT[2] + 0.3]) }
@@ -174,7 +182,7 @@ class Admiral implements Thing {
     }
   }
   private fly(side: 0 | 1, from: V3, to: () => V3, inwards: boolean): void {
-    let g = this.pool[side].pop(); if (!g) { g = new Group(); g.add(piece(this.w, this.i, 3, m => m.pieces([side ? { name: 'biscuit', S: biscuit([0, -0.02, 0]) } : { name: 'pillow-' + (this.throws % 3), S: pillow([0, 0, 0]) }], RULES))); this.mesh.add(g) }
+    let g = this.pool[side].pop(); if (!g) { g = new Group(); g.add(piece(this.w, this.i, 3, m => m.pieces(side ? [{ name: 'biscuit', S: biscuit([0, -0.034, 0]) }] : pillow([0, 0, 0], 0, this.throws % 3), RULES))); this.mesh.add(g) }
     g.visible = true; this.throws++; this.air.push({ mesh: g, side, from, to, t: 0, long: inwards ? 0.62 : 0.7, in: inwards, spin: (this.throws % 2 ? 1 : -1) * (4 + (this.throws % 3)) })
   }
   private rest(f: Fly): void { f.mesh.visible = false; this.pool[f.side].push(f.mesh) }

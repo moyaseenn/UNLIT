@@ -64,20 +64,34 @@ const mix = (a: number[], b: number[], t: number) => a.map((x, i) => x + (b[i]! 
 /** six paints out of one plain colour */
 export const sixOf = (c: number[], dark = mix(times(c, 0.42), [28, 22, 44], 0.25), light = mix(c, [255, 236, 200], 0.42)): Six => [rgb(dark), rgb(c), rgb(light), rgb(mix(c, [216, 104, 42], 0.7)), rgb(times(c, 0.1)), rgb(mix(c, [124, 126, 178], 0.55))]
 let texture: DataTexture | undefined, next = Object.keys(MAT).length
+/** Every paint one can compare a new one with, as the 18 numbers of its six colours, and the names that got a paint which stood there already. */
+const shelf: [number, number[]][] = [], same = new Map<string, number>()
+/**
+ * A piece keeps the number of its paint in one byte, so the shelf holds 256 and a whole town wants more. A colour nobody can tell from one that stands
+ * there gets that one, and the fuller the shelf, the further apart two may be. So it never runs out, and no house ever stays away because of a colour.
+ */
+const near = (six: Six): number | undefined => {
+  const most = next >= WIDE ? Infinity : next >= 236 ? 9 : next >= 200 ? 4 : 1.5, v = six.flatMap(hex); let best = most * 18, at: number | undefined
+  for (const [i, u] of shelf) { let d = 0; for (let k = 0; k < 18 && d < best; k++) d += Math.abs(u[k]! - v[k]!); if (d < best) { best = d; at = i } }
+  if (at === undefined) shelf.push([next, v]); return at
+}
 /** The lamp is strong: paint much over 200 of 255 comes out white and flat. So no paint is paler than this: dark, main, light, wear, line, cool */
 const MOST = [255, 204, 228, 214, 255, 224], tamed = (h: string, r: number): number[] => { const c = hex(h), top = Math.max(...c); return top > MOST[r]! ? times(c, MOST[r]! / top) : c }
 const write = (i: number, six: Six, cls = 0, emit = 0) => { six.forEach((h, r) => data.set([...(cls || emit ? hex(h) : tamed(h, r)), 255], (r * WIDE + i) * 4)); data.set([cls, emit, 0, 255], (6 * WIDE + i) * 4); if (texture) texture.needsUpdate = true }
-for (const [name, i] of Object.entries(MAT)) { const d = matDef(name), day = hex(d.c[4]); write(i, PAINTS[name] ?? sixOf(day, mix(times(day, 0.42), hex(d.c[3]), 0.35), mix(day, hex(d.c[5]), 0.8)), d.cls ?? 0, d.emit ? (/^lamp[A-Z]/.test(name) ? 150 : 255) : 0); made.set(name, i) } // 150: paper, it has ribs
+for (const [name, i] of Object.entries(MAT)) { const d = matDef(name), day = hex(d.c[4]); write(i, PAINTS[name] ?? sixOf(day, mix(times(day, 0.42), hex(d.c[3]), 0.35), mix(day, hex(d.c[5]), 0.8)), d.cls ?? 0, d.emit ? (/^lamp[A-Z]/.test(name) ? 150 : 255) : 0); made.set(name, i); if (!d.cls && !d.emit) shelf.push([i, (PAINTS[name] ?? sixOf(day)).flatMap(hex)]) } // 150: paper, it has ribs
 /** Does it shine by itself when its lamp is on? */
 export const shines = (name: string): boolean => name in MAT && !!matDef(name).emit
 /** The number of a paint. A new one is mixed when it is asked for the first time. */
 export function paint(name: string | Six): number {
-  const key = typeof name === 'string' ? name : name.join(), was = made.get(key); if (was !== undefined) return was
+  const key = typeof name === 'string' ? name : name.join(), was = made.get(key) ?? same.get(key); if (was !== undefined) return was
   const six = typeof name !== 'string' ? name : (PAINTS[name] ?? (/^#[0-9a-f]{6}$/i.test(name) ? sixOf(hex(name)) : undefined)); if (!six) throw new Error('no such paint: ' + name)
-  if (next >= WIDE) throw new Error('more than 256 paints'); write(next, six); made.set(key, next); return next++
+  const twin = near(six); if (twin !== undefined) { same.set(key, twin); return twin }
+  write(next, six); made.set(key, next); return next++
 }
 /** Every paint that was mixed so far, and its number. Whoever builds houses beside the game (world/raise.worker.ts) mixes in another order and sends this along. */
 export const mixed = (): [string, number][] => [...made]
+/** How many colours stand in for one that is nearly the same. */
+export const shared = (): number => same.size
 /** The number a paint of theirs has here. (Six paints written by hand go by all six.) */
 export const paintOf = (key: string): number => paint(key.includes(',') ? (key.split(',') as unknown as Six) : key)
 /** Its own colour, red, green and blue from 0 to 1. */
