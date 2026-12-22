@@ -125,7 +125,7 @@ export class Glim {
 
     if (this.is === 'in' && e.out) { this.is = 'crouch'; this.t = 0 }
     if (this.is === 'crouch' && this.t > CROUCH) { this.is = 'out'; this.throws(place(A)); this.fire.kick(1.1); noise('flit', { at: this.at }) }
-    if ((this.is === 'there' || this.is === 'out') && !e.out) { this.is = 'home'; this.throws(wick); this.fire.kick(0.8) }
+    if ((this.is === 'there' || this.is === 'out') && !e.out) { this.is = 'home'; this.throws(wick); this.fire.kick(0.8); noise('flit', { at: this.at, gain: 0.6 }) }
     if (this.is === 'crouch' && !e.out) this.is = 'in'
     if (this.is === 'home' && e.out) { this.is = 'out'; this.throws(place(A)) }
 

@@ -333,7 +333,7 @@ export class Performer {
       flame.talk('')
       if (to) await this.run(to.x, this.beam().y, step)
       this.say(said)
-      this.sound.letter(ch)
+      if (!this.board.over) this.sound.letter(ch) // (real boards are heard when they turn: world/lanterns.ts)
       if (!to && step) await this.wait(step)
     }
     this.say(said)
@@ -553,7 +553,7 @@ export class Performer {
           if (!this.wire.has(e.n)) this.wire.hang(e.n, e.v, { depth })
           await this.up(this.wire.spot(e.n), ms)
         }
-        this.sound.hang()
+        if (!this.wire.real || e.v.t === 'fn') this.sound.hang() // (a real lantern is heard when it hangs there: world/values.ts)
         this.wire.picture?.at(this.moments, this.at)
         this.wire.hang(e.n, e.v, { depth, quick: fast })
         const shows = this.names(m)
@@ -574,7 +574,7 @@ export class Performer {
             said += line
             this.say(said)
             if (!line.trim()) continue
-            this.sound.letter(line.trim()[0]!)
+            if (!this.board.over) this.sound.letter(line.trim()[0]!)
             await this.wait(fast ? 0 : Math.min(150, ms * 0.5))
           }
           await this.wait(fast ? ms * 0.5 : Math.max(700, ms * 1.4))
