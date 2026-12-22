@@ -34,6 +34,9 @@ export function wordsOf(text: string): [number, number][] {
   return [...text.matchAll(/[\p{L}\p{N}_]+(?:['.][\p{L}\p{N}_]+)*|[-+*/%=<>!&|^~]+/gu)].map(m => [m.index, m.index + m[0].length])
 }
 
+/** The flame runs along a beam no faster than this: so many ms for every step as long as itself is big. Faster than that and it's here, and then it's there, and nobody has seen it run. */
+const PACE = 32
+
 /** How many programs it has read since the page was opened. The first ones slowly: somebody who sees this for the first time follows every word, at about the pace they read themselves. */
 let reads = 0
 
@@ -198,7 +201,7 @@ export class Performer {
     return b && { x: b.x0 - this.flame.size * BESIDE, y: b.y1 - 2 }
   }
 
-  /** From wherever it is to the front of a line, and never over a letter: from the lower beam it runs back to its strip first. */
+  /** From wherever it is to the front of a line, and never over a letter: from a beam it runs back to its strip first. */
   private async front(line: number, ms: number): Promise<void> {
     const f = this.feet(line)
     if (!f) return
@@ -206,23 +209,21 @@ export class Performer {
     await this.flame.go(f.x, f.y, ms)
   }
 
-  /** The lower beam of the sign, where the small boards hang: how far down it is, and where it ends on the left (stage.ts) */
-  beam: () => { y: number; left: number } = () => ({ y: 0, left: 0 })
-  /** it is on that beam */
-  private low = false
+  /** The lower beam of the sign, where the small boards hang: how far down it is, and where it ends on the left and on the right (stage.ts) */
+  beam: () => { y: number; left: number; right: number } = () => ({ y: 0, left: 0, right: 1e4 })
 
-  /** Along the beam in small hops, as far as x. */
+  /** Along a beam in small hops, as far as x. It never gets faster than eyes can follow, however little time there is. */
   private async run(x: number, y: number, ms: number): Promise<void> {
-    const { flame } = this, from = flame.x, n = Math.max(1, Math.ceil(Math.abs(x - from) / (flame.size * 1.4)))
-    for (let i = 1; i <= n; i++) await flame.go(from + ((x - from) * i) / n, y, ms / n, 0.68)
+    const { flame } = this, far = Math.abs(x - flame.x)
+    if (far > 1) await flame.go(x, y, ms < 24 ? ms : Math.max(ms, (far / flame.size) * PACE), 0.68)
   }
 
   /** Down its strip to the lower beam of the sign, where the small boards hang. */
   private async down(): Promise<void> {
-    const { flame } = this, x = this.feet(1)?.x ?? flame.x
-    if (!this.low && Math.abs(flame.x - x) > 2) await flame.go(x, flame.y, 180, flame.low)
-    if (!this.low) await flame.go(x, this.beam().y, 220, 0.68)
-    this.low = true
+    const { flame } = this, x = this.feet(1)?.x ?? flame.x, { y } = this.beam()
+    if (flame.low < 1 && Math.abs(flame.y - y) < 3) return // it's there already
+    if (Math.abs(flame.x - x) > 2) await flame.go(x, flame.y, Math.max(180, (Math.abs(flame.x - x) / flame.size) * PACE), flame.low)
+    await flame.go(x, y, 220, 0.68)
   }
 
   /** Home into the lantern. It leaves the sign at the lower left corner of the frame, because no letter is on that way. */
@@ -232,22 +233,26 @@ export class Performer {
       await this.down()
       await this.run(left, y, 200)
     }
-    this.low = false
     await this.flame.home()
   }
 
-  /** From the lower beam back to its strip. */
+  /** From the beam it stands on back to its strip, the way it came and never across the letters. */
   private async aside(ms = 220): Promise<void> {
     const x = this.feet(1)?.x
-    if (this.low && x !== undefined) await this.run(x, this.beam().y, ms)
-    this.low = false
+    if (this.flame.low < 1 && x !== undefined) await this.run(x, this.flame.y, ms)
   }
 
-  /** Up its strip and along the upper beam, until it stands under a lantern that is about to change. In a hurry it only looks up. */
+  /** Up its strip and along under the upper beam, until it stands below the lantern that is about to change. In a hurry it only looks up. */
   private async up(to: { x: number; y: number } | null, ms: number): Promise<void> {
-    const b = this.editor.box(1), { flame } = this
+    const b = this.editor.box(1), x = this.feet(1)?.x, { flame, stamp } = this
     if (!to) return
-    if (b && this.wire.real && ms > 260 && this.moments.length <= 8) await flame.go(to.x, b.y0 + (b.y1 - b.y0) * 0.1, Math.min(460, ms * 0.8), 0.68)
+    if (b && x !== undefined && this.wire.real && ms > 260 && this.moments.length <= 8) {
+      const y = b.y0 + (b.y1 - b.y0) * 0.1
+      if (flame.low === 1) await flame.go(x, y, 190, 0.68)
+      if (stamp !== this.stamp) return
+      await this.run(Math.max(x, Math.min(this.beam().right - flame.size, to.x)), y, ms * 0.5)
+      if (stamp !== this.stamp) return
+    }
     flame.look(to.x, to.y)
   }
 

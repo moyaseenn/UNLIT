@@ -341,10 +341,10 @@ export class Stage {
     return b ? { x: b.x0 - this.flame.size * BESIDE, y: b.y1 - 2 } : { x: text.x0 + 40, y: text.y0 + 60 }
   }
 
-  /** The lower beam of the sign: how far down it is, and the middle of the post at its left end. */
-  get beam(): { y: number; left: number } {
+  /** The lower beam of the sign: how far down it is, and the middle of the posts at its two ends. */
+  get beam(): { y: number; left: number; right: number } {
     const { sign, text } = this.plan
-    return { y: sign.y1, left: (sign.x0 + text.x0) / 2 }
+    return { y: sign.y1, left: (sign.x0 + text.x0) / 2, right: (sign.x1 + text.x1) / 2 }
   }
 
   talkSize(): number {

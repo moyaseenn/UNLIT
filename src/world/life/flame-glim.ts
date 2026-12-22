@@ -78,6 +78,8 @@ export class Glim {
   readonly pool = new Vector3()
   /** as we see it, the board with the code covers what is behind it and to the right of its left edge: how many metres a place is behind it, and to the right of that edge (planes, for render/paint/light.ts) */
   readonly back = new Vector4(0, 0, 0, -999); readonly blind = new Vector4(0, 0, 0, -999)
+  /** and where the light of that board stands: at its left edge, a hand and a half in front of it. The board has it from there for as long as the flame is out (uPost) */
+  readonly post = new Vector3()
   /** 0 in its glass, 1 out on the board: how much of its light is a naked flame's, orange and close (render/paint/light.ts, uBare) */
   bare = 0
   /** how soft the border of its light is: 0 is the hard painted one, for a light that stands still. 1 on its way, so the light goes along in one sweep (uSoft) */
@@ -158,7 +160,7 @@ export class Glim {
     if (o.board && o.post) { // while it's out there, the street and the people get their light from the left edge of the board, past which it falls
       const right = D.set(m[0]!, m[1]!, m[2]!), side = B.copy(o.board).addScaledVector(right, C.copy(o.post).sub(o.board).dot(right)); C.set(m[8]!, m[9]!, m[10]!); this.back.set(-C.x, -C.y, -C.z, C.dot(side))
       const n = E.set(m[4]!, m[5]!, m[6]!).cross(B2.copy(side).sub(cam.position)); n.normalize(); if (n.dot(right) < 0) n.negate(); this.blind.set(n.x, n.y, n.z, -n.dot(side))
-      if (!inside) to.lerp(side.addScaledVector(right, -0.12).addScaledVector(C, 0.45), smooth(away))
+      this.post.copy(side).addScaledVector(right, -0.12).addScaledVector(C, 0.45); if (!inside) to.lerp(this.post, smooth(away))
     } else { this.back.w = this.blind.w = -999 }
     if (this.is !== this.was) { this.was = this.is; this.off.copy(this.light).sub(to); if (this.off.length() > 6) this.off.set(0, 0, 0) } this.off.multiplyScalar(Math.exp(-dt * 9)); this.light.copy(to).add(this.off)
     this.moths.copy(this.light); if (o.board && away) { this.moths.lerp(C.copy(o.board).addScaledVector(D.set(m[8]!, m[9]!, m[10]!), -0.7), away); this.moths.y += 0.95 * away }

@@ -48,6 +48,9 @@ The bar is [THE-ONE-red-hood.jpg](../../pictures/mo/pictures/THE-ONE-red-hood.jp
 - **The word it's on is nearly white, what it has read stays warm.** Like iron that comes out of a fire.
 - **Up and down only where nothing is written**: in the free strip on the left. When a loop goes back, it's thrown up there and swings out to the left, like the arrow somebody would draw.
 - **Its light goes along**: naked fire is orange (hue 1.22, .60, .20) and weaker the further away, 3 / (1 + 5 r²), r in metres on the board. In the glass it's the lantern's light.
+- **The edge of its light stands still.** Only the brightness breathes, 3 percent and slowly. When the reach flickered too, patches on the dark house behind went on and off in every second picture, and that looked broken and not like a fire.
+- **On its way that edge is soft.** A frayed painted edge can stand, but it can't travel: it would be torn patches that come and go. So the light gets wide while the flame still crouches, goes along softly, and the strokes come back where it lands (uSoft).
+- **Under the letters it burns no higher than the air up to them**, like a flame under a pot: it gets lower and wider, and nothing of it touches a word (Tell.head).
 - **First it's home, then the sign goes up.** Two things that move at once, and nobody sees either of them.
 
 ## How somebody checks it
