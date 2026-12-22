@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
+        frame: 'import «    »\n\ndef side(books):\n    return math.«            »',
         starter: 'def side(books):\n    pass',
         checks: [
           { call: 'side(20)', want: 4 },

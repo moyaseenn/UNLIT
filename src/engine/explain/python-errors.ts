@@ -61,6 +61,29 @@ function homeOf(k: Trouble, line: number): number {
   return 0
 }
 const indentOf = (row: string): number => row.length - row.trimStart().length
+/**
+ * `fare(rides)`, and the mistake shows inside `fare`, on a line nobody wrote tonight:
+ * the call handed over a whole row where the function takes one of them.
+ */
+function wholeCall(k: Look): Told | undefined {
+  const home = homeOf(k, k.line), [, fn, inside] = /^\s*def\s+(\w+)\s*\(([^)]*)\)/.exec(k.rows[home - 1] ?? '') ?? []
+  const one = inside?.split(',').map(p => p.trim().split(/\W/)[0]!).find(p => names(k.piece || k.row).includes(p))
+  if (!fn || !one || setOn(k, one).some(l => l > home && l <= k.line)) return undefined
+  const at = k.rows.findIndex((r, i) => i + 1 !== home && new RegExp(`\\b${fn}\\s*\\(\\s*[A-Za-z_]\\w*\\s*\\)`).test(noText(r))) + 1, row = at && new RegExp(`\\b${fn}\\s*\\(\\s*([A-Za-z_]\\w*)`).exec(k.rows[at - 1]!)?.[1]
+  return row ? { line: at, span: undefined, species: 'wrong-jar', say: `Line ${at} hands \`${fn}\` all of \`${row}\` at once. It works with one at a time.`, more: `Go through \`${row}\` with a \`for\`, and hand over one each time round.`, fix: 'for cup in cups:\n    total += price(cup)' } : undefined
+}
+/** `total + rings` inside `for n in rings`: all of them, where the one in my hand was meant. */
+function wholeRow(k: Look): Told | undefined {
+  const here = names(k.piece || k.row)
+  for (let i = k.line - 2, edge = indentOf(k.row); i >= 0; i--) {
+    const r = k.rows[i]!, at = indentOf(r)
+    if (!r.trim() || at >= edge) continue
+    edge = at
+    const [, one, all] = /^\s*for\s+(\w+)\s+in\s+(\w+)\s*:/.exec(r) ?? []
+    if (one && all && here.includes(all)) return { species: 'wrong-jar', say: `${k.L} takes \`${all}\`, and that is all of them. \`${one}\` is one of them.`, more: `Every time round, \`${one}\` is the next one. Work with that.`, fix: one === 'egg' ? 'for coin in coins:\n    total = total + coin' : 'for egg in eggs:\n    total = total + egg' }
+  }
+  return undefined
+}
 /** the line on which a function or a class with this name is made, from 1, or 0 */
 const madeOn = (k: Trouble, name: string): number => k.rows.findIndex(r => new RegExp(`^\\s*(?:def|class)\\s+${name}\\b`).test(r)) + 1
 
@@ -247,6 +270,13 @@ const ROWS: Row[] = [
     if (/&&|\|\||(?:^|\s)!(?!=)/.test(row)) return { species: 'wrong-hinge', say: `${k.L} has \`${/&&|\|\||!/.exec(row)![0]}\` in it. In Python that is a word.`, more: 'The words are `and`, `or` and `not`.', fix: 'if a and not b:' }
     return undefined
   }],
+  [/^SyntaxError$/, /invalid syntax/, 'lone-equals', k => {
+    // `print(flag = "red" or flag = "blue")`: print could take the first `=` as a name for a value, and nobody can read the second one
+    const row = noText(k.row)
+    return /^\s*(?:if|elif|while|print|return)\b/.test(row) && /\b(?:and|or|not)\b/.test(row) && /(?<![=!<>+\-*/%])=(?!=)/.test(row)
+      ? { say: `${k.L} asks with one \`=\`. One \`=\` saves a value, it asks nothing.`, more: 'Two of them, `==`, ask if both sides are the same.', fix: 'print(n == 5)' }
+      : undefined
+  }],
   [/^SyntaxError$/, /invalid syntax/, 'lost-comma', k => {
     const side = /(["'])[^"']*\1\s*([A-Za-z_]\w*)\s*(["'])[^"']*\3/.exec(k.row), name = side?.[2]
     return name && (setOn(k, name).length || k.known.includes(name) || k.rows.some(r => /^\s*def\b/.test(r) && names(r).includes(name))) ? touching(k, side[0]) : undefined
@@ -303,6 +333,7 @@ const ROWS: Row[] = [
     if (/^sum\s*\(/.test(k.piece)) return { say: `\`sum()\` on line ${k.line} starts at \`0\` and adds the things one by one. It met ${kind(right)}, and \`+\` cannot mix those.`, more: text ? 'Digits in quotes are text. `int()` makes a number of each.' : '`sum()` adds numbers, and nothing else.', ...(text && { fix: 'sum(int(n) for n in ["3", "4"])' }) }
     if (op === '^' || op === '^=') return { species: 'crossed-sign', say: `${k.L} has \`^\` in it. That is not the sign for a power.`, more: '`**` is, as in `3 ** 2`.', fix: '3 ** 2   # 9' }
     if (/^\+=?$/.test(op) && text) return { say: [`${k.L} works out ${worked(k)}. ${what}, and \`+\` cannot mix them.`, `${k.L} adds a text and something else. \`+\` cannot mix them.`], more: '`str()` turns a number into text, and `int()` turns digits into a number.', fix: '"Coins: " + str(5)' }
+    if (sides.includes('list') && (wholeRow(k) ?? wholeCall(k))) return wholeRow(k) ?? wholeCall(k)
     if (/^\+=?$/.test(op) && sides.includes('list')) return { species: 'wrong-jar', say: [`${k.L} works out ${worked(k)}. ${what}, and \`+\` joins only two lists.`, `${k.L} adds a list and something else. \`+\` joins only two lists.`], more: '`.append()` puts one thing at the end of a list.', fix: 'bag = [1, 2]\nbag.append(3)' }
     if (text) return { species: 'paper-number', say: [`${k.L} works out ${worked(k)}. ${what}, and \`${op}\` needs numbers.`, `${k.L} uses \`${op}\` on a text. It needs numbers.`], more: 'Digits in quotes are text. `int()` makes a number of them.', fix: 'int("7") - 2   # 5' }
     return { species: 'wrong-jar', say: [`${k.L} works out ${worked(k)}. ${what}, and \`${op}\` does not work on those.`, `${k.L} uses \`${op}\` on two kinds of value that it does not work on.`], more: 'Say what kind each side is. Then take one thing out of the row, or change the sign.' }
@@ -310,6 +341,7 @@ const ROWS: Row[] = [
   [/^TypeError$/, /can't multiply sequence by non-int of type '(\w+)'/, 'paper-number', k => (k.m[1] === 'float' ? { species: 'cut-coin', say: `${k.L} repeats something ${k.parts[1] ? tick(k.parts[1]) : 'half a'} times. I can only repeat a whole number of times.`, more: '`//` gives a whole number, and so does `int()`.' } : { say: [`${k.L} works out ${worked(k)}. With \`*\`, at least one side has to be a number.`, `${k.L} multiplies, and neither side is a number.`], more: 'Digits in quotes are text. `int()` makes a number of them.', fix: 'int("7") * 2   # 14' })],
   [/^TypeError$/, /'(\S+)' not supported between instances of '(\w+)' and '(\w+)'/, 'paper-number', k => {
     const text = k.m[2] === 'str' || k.m[3] === 'str', digits = k.parts.some(p => /^['"]\d+['"]$/.test(p))
+    if ((k.m[2] === 'list' || k.m[3] === 'list') && (wholeRow(k) ?? wholeCall(k))) return wholeRow(k) ?? wholeCall(k)
     return { species: text && (digits || !k.parts.length) ? 'paper-number' : 'wrong-jar', say: [`${k.L} asks ${worked(k)}. That is ${kind(k.m[2])} and ${kind(k.m[3])}, and neither can be the bigger one.`, `${k.L} compares ${kind(k.m[2])} with ${kind(k.m[3])}. Neither can be the bigger one.`], more: text ? '`int()` turns digits into a number. After that they can be compared.' : 'Two values can be put in order only when they are of one kind.' }
   }],
   [/^TypeError$/, /bad operand type for (?:unary )?(\S+?):? '(\w+)'/, 'paper-number', k => ({ species: k.m[2] === 'str' ? 'paper-number' : 'wrong-jar', say: `${k.L} puts \`${k.m[1]!.replace('()', '')}\` in front of ${kind(k.m[2])}. It needs a number.`, more: '`int()` turns digits in a text into a number.' })],

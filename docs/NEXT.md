@@ -1,11 +1,24 @@
 # What's next (the one plan)
 
-Rewritten Monday, December 21, 2026, 11:22 PM, after Mo's messages 17 and 18. `docs/ASKS.md` has it word for word, `docs/pictures/mo/what-mo-wants.md` answers for Mo, `docs/STATE.md` says where we are, `docs/LOOK.md` is the list of everything we see. The plan before this one lies in `docs/old/NEXT-until-message-13.md`, and everything still open in it stands in parts 1 and 2 here.
+Rewritten Monday, December 21, 2026, 11:22 PM, after Mo's messages 17 and 18. Part 0 is from Tuesday, 2:20 AM, after messages 20 to 22, and comes first. `docs/ASKS.md` has it word for word, `docs/pictures/mo/what-mo-wants.md` answers for Mo, `docs/STATE.md` says where we are, `docs/LOOK.md` is the list of everything we see. The plan before this one lies in `docs/old/NEXT-until-message-13.md`, and everything still open in it stands in parts 1 and 2 here.
 
 - `[ ]` not there · `[~]` built, or in the real game without a yes · `[x]` in the real game, and the helper who plays Mo said yes (`docs/pictures/mo/verdicts.md`). Nobody overrules that helper, and a maker never gives an `[x]`.
 - Something goes in as soon as it's clearly better than the old one and nothing is broken. One piece at a time, the game always opens.
 - Before anything is fixed: does it get replaced anyway? Then the work goes into the new one.
 - Everything gets looked up first (`docs/research/real/`), moves like the real thing, and looks like the Radio Tower.
+
+## 0 · Since 2:11 AM, December 22 (messages 20, 21, 22): the lessons first, the visuals go on next to them
+
+The cap is 82 percent of the week (at 80 nobody starts anything new). As many helpers as the Mac can take (about a dozen, a line for heavy work, `tools/turnstile.mjs`). This part comes before everything below.
+
+- [ ] **0.1 The beginner plays every house of CS 65 on the new board** (houses 1 to 9 once more, then 10 to 40), all four floors and the last program alone. What trips them is fixed right away: play, words, street. Exit: `docs/research/real/beginner-65.md` has a line for all 40, none says stuck.
+- [ ] **0.2 The same for CS 66** (a beginner who knows exactly what CS 65 has taught), fixed by deep-one and deep-two. Exit: `docs/research/real/beginner-66.md`, 40 lines, none says stuck.
+- [ ] **0.3 Three projects of CS 65 in this order: the Parrot Who Judges You, the Stair Organ, the Safe With a Temper** (builder). Exit: the beginner writes each one from an empty page, in the real game. The other projects wait until Mo's usage resets on Sunday, December 27.
+- [~] **0.4 The painted board and Glim** (street, words, flame), in since 1:43 AM. Letters over the code are gone since 2:03 AM. Exit: `mo` says yes to every one of the five rules at the first three houses of Saltwick and one long program on Deepwick, twelve pictures a second.
+- [~] **0.5 Bodies for everybody**, in since 2:09 AM. Open: dark hands next to the lantern, eyes under caps, size of the file, reactions, the owners on ledges, one picture with everybody.
+- [ ] **0.6 Hello at every house, the owner climbs ahead, thank-you, next lamp** (first).
+- [ ] **0.7 Saltwick's 39 fronts** (houses), then Deepwick's.
+- [ ] **0.8 Lantern out of every face, reactions, second girl in blue** (people-c).
 
 ## 1 · The order (message 18, 11:17 PM: no clock, CS 65 first, CS 66 right behind it, 80 percent of the week)
 

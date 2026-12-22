@@ -48,6 +48,16 @@ export const place: Place = {
             slip: 'walks along the wall, and a billion drawers take until spring',
           },
         ],
+        fills: [
+          [['len(labels) - 1', '', ''], 'starts `hi` on the last drawer, so past the end never comes out'],
+          [['labels', '', ''], 'puts the whole wall where the number of drawers belongs'],
+          [['ticket', '', ''], 'searches as far as the number on the ticket, not the whole wall'],
+          [['', 'mid', ''], 'keeps a drawer that is too small, and asks about it for ever'],
+          [['', 'lo + 1', ''], 'only rules out one drawer at a time, and there are a billion'],
+          [['', '', 'mid - 1'], 'moves `hi` one too far, past a drawer that could be the one'],
+          [['', '', 'hi - 1'], 'only rules out one drawer at a time, and there are a billion'],
+          [['', '', 'lo'], 'closes the search at once, though a drawer before it may fit too'],
+        ],
       },
       ask: 'A new ticket. In front of which drawer does it go?',
       job: '`slot` returns the position of the first number in `labels` that is `ticket` or more. If there is none, `len(labels)`. The wall can have a billion drawers, so halve it.',
@@ -262,7 +272,7 @@ export const place: Place = {
       done: 'Found it. I am wearing it.',
     },
     {
-      who: 'A late traveller',
+      who: 'A late traveler',
       task: {
         mode: 'function',
         starter: 'def nearest(times, goal):\n    ',

@@ -1,6 +1,6 @@
 /** The other player, seen from here: the other one of our two lamplighters, moved by what their laptop says ten times a second. */
 import { Vector3, Vector4 } from 'three'
-import type { Ledge } from '../move/body'
+import { topAt, type Ledge } from '../move/body'
 import { Glide } from '../net/glide'
 import { BREEZE, gust } from '../physics/wind'
 import { haloMesh } from '../world/extras'
@@ -55,8 +55,8 @@ export class Friend {
   }
   /** is there anything to see yet? */
   get drawn(): boolean { return this.kid.group.visible }
-  /** the end of their stick, where the lantern hangs and the flag with their name is stuck on */
-  get tip(): [number, number, number] { const b = this.kid.lamp; return [b[3], b[7], b[11]] }
+  /** right above their hood, where the paper with their name flies. It used to hang on their stick, and that end is a step in front of them, over whoever stands there */
+  get crown(): [number, number, number] { const p = this.kid.group.position; return [p.x, p.y + 1.72, p.z] }
   wear(coat: Coat): void {
     const who = whoIn(coat), was = this.kid; if (was.who === who) return
     this.kid = new Player(this.w.ink, who); this.kid.group.position.copy(was.group.position); this.kid.group.visible = was.group.visible; this.w.scene.add(this.kid.group); was.dispose()
@@ -84,9 +84,12 @@ export class Friend {
     if (dt > 0 && !far) { this.vx += ((x - was[0]) / dt - this.vx) * u; this.vy += ((y - was[1]) / dt - this.vy) * u } else { this.vx = 0; this.vy = 0 }
     if (Math.abs(this.vx) < 0.05) this.vx = 0
     this.last = at
-    const step = (this.sidestep(x, y, room) - this.aside) * Math.min(1, dt * 5)
-    const base = useStrip(this.w.island.strip).ground(x), rides = !!lift && held && x > lift.x0 - 0.2 && x < lift.x1 + 0.2 && Math.abs(y - lift.y) < 1.3
-    this.aside += step; const s = rides ? Math.max(lift.x0 + 0.35, Math.min(lift.x1 - 0.35, x + this.aside)) : x + this.aside // nobody stands beside the lift in the air
+    const step = (this.sidestep(x, y, face, room) - this.aside) * Math.min(1, dt * 5)
+    const base = useStrip(this.w.island.strip).ground(x), rides = !!lift && held && x > lift.x0 - 0.5 && x < lift.x1 + 0.5 && Math.abs(y - lift.y) < 1.3
+    // whoever steps aside on a roof stays on that roof
+    const roof = held && y - base > 0.4 ? this.w.ground.ledges(x, 1).find(l => x > l.x0 - 0.4 && x < l.x1 + 0.4 && Math.abs(topAt(l, x) - y) < 0.5) : undefined
+    this.aside += step; if (roof) this.aside = Math.max(roof.x0 + 0.1 - x, Math.min(roof.x1 - 0.1 - x, this.aside))
+    const s = rides ? Math.max(lift.x0 + 0.35, Math.min(lift.x1 - 0.35, x + this.aside)) : x + this.aside // nobody stands beside the lift in the air
     const strip = useStrip(this.w.island.strip), ground = strip.ground(s), f = strip.frame(s), yaw = yawAt(s), k = this.kid, g = k.group
     const up = rides ? lift.y : Math.abs(y - base) < 0.4 ? y + ground - base : y // beside us on the stairs is a step higher or lower
     this.at = { x, y: up }
@@ -105,12 +108,14 @@ export class Friend {
     if (this.w.paint) this.w.ink.passers.here.push({ body: g, s, at: new Vector3(g.position.x, up + 1, g.position.z), r: 1.2, feet: new Vector3(g.position.x, held ? up : ground, g.position.z), wide: 0.8 * Math.max(0.3, 1 - (held ? 0 : up - ground) * 0.2) })
   }
   /** Nobody stands inside anybody, and nobody stands between two who talk. */
-  private sidestep(x: number, y: number, room: Room | null): number {
+  private sidestep(x: number, y: number, face: number, room: Room | null): number {
     const b = this.w.body; if (Math.abs(y - b.y) > 0.8) return 0
     if (room && x > room.from - 0.9 && x < room.to + 0.9) return (room.out > 0 ? room.to + 0.9 : room.from - 0.9) - x
-    // two who stand still leave each other room: 0.8 m from the middle of one to the middle of the other, which is a pair of shoulders and a lantern
-    const gap = x - b.x, slow = Math.max(0, 1 - Math.max(Math.abs(b.vx), Math.abs(this.vx)) / 2)
-    return (Math.abs(gap) > 0.05 ? Math.sign(gap) : this.side) * Math.max(0, 0.8 - Math.abs(gap)) * slow
+    // Two who stand still leave each other room: 0.8 m from middle to middle is a pair of shoulders. Whoever looks at the other one
+    // holds a lantern a meter in front of them, right before that face, so then it's 1.7 m and both lanterns hang between the two.
+    const gap = x - b.x, slow = Math.max(0, 1 - Math.max(Math.abs(b.vx), Math.abs(this.vx)) / 2), way = Math.abs(gap) > 0.05 ? Math.sign(gap) : this.side
+    const need = b.face * way > 0 || face * way < 0 ? 1.7 : 0.8
+    return way * Math.max(0, need - Math.abs(gap)) * slow
   }
 }
 const A = new Vector3(), B = new Vector3()

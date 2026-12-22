@@ -148,6 +148,8 @@ const lineBreaks: Rule = k => {
 
 const order: Rule = k => {
   if (!texts(k) || k.g.length < 2 || !sameThings(k.g, k.w)) return undefined
+  // A yes and a no that have changed places are two questions gone wrong, not two lines.
+  if (k.w.every(l => /^(?:true|false)$/i.test(l.trim()))) return undefined
   const i = firstRow(k)
   if (k.g.join('\n') === [...k.w].reverse().join('\n')) return finding(k, 'mirror-wing', 'All the lines are there, from last to first.', `The first one I printed is ${printed(k.g[0]!)}. The sign begins with ${printed(k.w[0]!)}.`, { row: 0 })
   return finding(k, 'shuffler', [`The lines are all there, in another order. ${tall(place(i))} comes ${printed(k.g[i]!)}, and the sign has ${printed(k.w[i]!)}.`, 'The lines are all there, in another order.'], 'What I print first stands first.', { row: i })
@@ -320,7 +322,7 @@ const otherSign: Rule = k => {
   const fits = (key: 'got' | 'want') => OPS.filter(([, f]) => each.every(n => Math.abs(f(n.a, n.b) - n[key]) < 1e-9)), did = fits('got'), asked = fits('want')
   if (did.length !== 1 || asked.length !== 1 || did[0] === asked[0]) return undefined
   const [x, y] = k.given.map(g => g.text), op = did[0]![0]
-  return finding(k, 'crossed-sign', `${tick(`${x} ${op} ${y}`)} is ${tick(k.c.bad.gotText)}, and that is what came out. ${needs(k, tick(k.c.bad.wantText))}`, 'Do one small night by hand, and write down which sign you used.')
+  return finding(k, 'crossed-sign', `${tick(`${x} ${op} ${y}`)} is ${tick(k.c.bad.gotText)}, and that is what came out. ${needs(k, tick(k.c.bad.wantText))}`, 'Work it out on paper. Which sign did you use?')
 }
 
 // Rows of things ------------------------------------------------------------------
