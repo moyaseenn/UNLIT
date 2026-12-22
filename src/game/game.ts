@@ -132,7 +132,7 @@ export class Game {
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
     this.hints = new Hints(document.body, p => this.world.project(p)); this.hints.taken = () => this.overhead()
     this.dark.className = 'veil'; this.dark.style.opacity = '0'; document.body.append(this.dark)
-    this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this); this.doorstep = new Doorstep(this); this.postcards = new Postcards(this); this.last = new LastLamp(this); new Feel(this)
+    this.input = new Input(view); this.input.awake = false; this.together = new Together(this); this.guide = new Guide(this); this.doorstep = new Doorstep(this); this.postcards = new Postcards(this); this.last = new LastLamp(this); new Feel(this)
     const size = (): void => { this.world.ink.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); this.world.camera.aspect = innerWidth / innerHeight }
     addEventListener('resize', size); size()
     // How finely it's drawn: like last time, or else a guess from the name of the card, and while the title is up it's measured (render/pace.ts). Pictures and films for looking at are always as fine as it gets
@@ -162,7 +162,7 @@ export class Game {
     if (at !== null) this.skipTo(at)
     else if (was && (!this.titling || was.island === 'saltwick')) this.sail(was.island, was.lot, was.x, was.y)
     else { this.sail('saltwick'); this.world.put(this.world.lot(0).s - 4.4) }
-    performance.mark('unlit: the street stands'); burn(0.9); if (params.has('film')) Object.assign(window, { tick: (dt: number) => this.step(dt) }); else void this.run()
+    performance.mark('unlit: the street stands'); burn(0.9); this.input.awake = true; if (params.has('film')) Object.assign(window, { tick: (dt: number) => this.step(dt) }); else void this.run()
     void import('../engine/python').then(m => m.python.warm())
     if (at === null) {
       const known = this.book.seen('opening')
