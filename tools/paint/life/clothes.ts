@@ -94,11 +94,12 @@ export function paintClothes(w: Wear, skin: Skin, seed: number): Easel {
   })
 
   // ---- legs: trousers with a worn front, or striped stockings under a skirt
-  part('leg', long ? stir(wrap, PALE, 0.55) : low, (at, l, W, H) => {
-    if (long) { for (let y = 0.6; y < 1; y += 0.085) e.area(box(at, 0, y, 1, y + 0.042), w.cut === 'coat' ? deep(low, 0.8) : wrap, { round: false }); for (const [a, b] of [[-0.05, 0.16], [0.84, 1.05]] as const) e.area(box(at, a, 0, b, 1), '#3a2430', { alpha: 0.4, blur: 6, round: false }); e.area(box(at, 0, 0.55, 1, 0.76), '#2a1a26', { alpha: 0.6, blur: 8, round: false }); return }
-    weave(w.weave2, low, w.weave2 === 'checks' ? trim : pale(low, 1.32), W, H, 0, 0.98); e.area(l([0.33, 0.1], [0.67, 0.1], [0.63, 0.72], [0.37, 0.72]), pale(low, 1.2), { alpha: 0.5, blur: 7 }); for (const [a, b] of [[-0.05, 0.16], [0.84, 1.05]] as const) e.area(box(at, a, 0, b, 1), deep(low), { alpha: 0.8, blur: 6, round: false }); e.area(box(at, 0, 0.9, 1, 1.02), deep(low), { alpha: 0.7, blur: 5, round: false })
-    if (w.patch) patch(W * 0.52, -H * 0.6, 12.5, wrap === low ? PALE : wrap, low); for (const [a, b, c, d] of [[0.72, 0.62, 0.95, 0.6], [0.74, 0.68, 0.97, 0.71], [0.28, 0.63, 0.06, 0.6], [0.3, 0.1, 0.45, 0.2], [0.7, 0.1, 0.56, 0.18], [0.3, 0.86, 0.6, 0.9], [0.75, 0.83, 0.5, 0.86]] as const) { e.stroke(l([a, b], [(a + c) / 2, (b + d) / 2 + 0.015], [c, d]), deep(low, 0.58), { wide: [0, 6, 0] }); e.stroke(l([a, b + 0.012], [(a + c) / 2, (b + d) / 2 + 0.028], [c, d + 0.01]), 'ink', { wide: [0, 1.9, 0] }) }
-    e.stroke(l([0.02, 0.05], [0.02, 0.98]), deep(low, 0.6), { wide: [2, 2] })
+  const under = long && !w.trousers, cloths = w.trousers ? dye(w.trousers) : low
+  part('leg', under ? stir(wrap, PALE, 0.55) : cloths, (at, l, W, H) => {
+    if (under) { for (let y = 0.6; y < 1; y += 0.085) e.area(box(at, 0, y, 1, y + 0.042), w.cut === 'coat' ? deep(low, 0.8) : wrap, { round: false }); for (const [a, b] of [[-0.05, 0.16], [0.84, 1.05]] as const) e.area(box(at, a, 0, b, 1), '#3a2430', { alpha: 0.4, blur: 6, round: false }); e.area(box(at, 0, 0.55, 1, 0.76), '#2a1a26', { alpha: 0.6, blur: 8, round: false }); return }
+    weave(w.weave2, cloths, w.weave2 === 'checks' ? trim : pale(cloths, 1.32), W, H, 0, 0.98); e.area(l([0.33, 0.1], [0.67, 0.1], [0.63, 0.72], [0.37, 0.72]), pale(cloths, 1.2), { alpha: 0.5, blur: 7 }); for (const [a, b] of [[-0.05, 0.16], [0.84, 1.05]] as const) e.area(box(at, a, 0, b, 1), deep(cloths), { alpha: 0.8, blur: 6, round: false }); e.area(box(at, 0, 0.9, 1, 1.02), deep(cloths), { alpha: 0.7, blur: 5, round: false })
+    if (w.patch) patch(W * 0.52, -H * 0.6, 12.5, wrap === cloths ? PALE : wrap, cloths); for (const [a, b, c, d] of [[0.72, 0.62, 0.95, 0.6], [0.74, 0.68, 0.97, 0.71], [0.28, 0.63, 0.06, 0.6], [0.3, 0.1, 0.45, 0.2], [0.7, 0.1, 0.56, 0.18], [0.3, 0.86, 0.6, 0.9], [0.75, 0.83, 0.5, 0.86]] as const) { e.stroke(l([a, b], [(a + c) / 2, (b + d) / 2 + 0.015], [c, d]), deep(cloths, 0.58), { wide: [0, 6, 0] }); e.stroke(l([a, b + 0.012], [(a + c) / 2, (b + d) / 2 + 0.028], [c, d + 0.01]), 'ink', { wide: [0, 1.9, 0] }) }
+    e.stroke(l([0.02, 0.05], [0.02, 0.98]), deep(cloths, 0.6), { wide: [2, 2] })
   })
 
   // ---- boots, shoes, clogs, seen from the side. In metres: x ahead of the ankle, y up

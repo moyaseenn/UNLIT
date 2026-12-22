@@ -12,7 +12,7 @@ const SKINS: Record<string, [string, string, string, string]> = { skin: ['#f0b78
 /** hair: plain, light, and the ink that lies between the strands */
 const HAIRS: Record<string, [string, string]> = { hair: ['#41302f', '#6d5148'], wood: ['#7a4a30', '#b0744a'], redDark: ['#b04f29', '#e58a45'], cloth: ['#cdbb9c', '#f1e4c8'], mustard: ['#d29a45', '#f3cb7c'], white: ['#ddd3c2', '#fbf4e2'], iron: ['#8f8a86', '#bfb8ae'] }
 export function townPaint(q: Features, c: { skin: string; hair: string }, hat: string, trim: string): TownPaint {
-  const [skin, skinPale, skinRed, skinDeep] = SKINS[c.skin] ?? SKINS.skin!, [hair, hairPale] = HAIRS[c.hair] ?? HAIRS.hair!, lit = Object.fromEntries(Object.entries({ skin, skinPale, skinRed, skinDeep, hair, hairPale, white: '#fff4de', mouth: '#7a2230', tongue: '#e0705f', tooth: q.old > 0.6 ? '#f6e3b8' : '#fff2da' }).map(([k, v]) => [k, underLamp(v)])) as unknown as FaceInk
+  const [skin, skinPale, skinRed, skinDeep] = SKINS[c.skin] ?? SKINS.skin!, [hair, hairPale] = HAIRS[q.hair ?? c.hair] ?? HAIRS.hair!, lit = Object.fromEntries(Object.entries({ skin, skinPale, skinRed, skinDeep, hair, hairPale, white: '#fff4de', mouth: '#7a2230', tongue: '#e0705f', tooth: q.old > 0.6 ? '#f6e3b8' : '#fff2da' }).map(([k, v]) => [k, underLamp(v)])) as unknown as FaceInk
   return { face: lit, hat, trim, old: q.old }
 }
 

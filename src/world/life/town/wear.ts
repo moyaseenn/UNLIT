@@ -23,6 +23,8 @@ export interface Wear {
   top: string; low: string; trim: string; wrap: string; leather: string; knob: string
   /** the hat, and the band round it, if they don't just go with the rest (a book has the band's colour too) */
   hat?: string; band?: string
+  /** trousers under a long coat, in this colour. Without them there are striped stockings */
+  trousers?: string
 }
 /** does something hang down round their legs */
 export const skirted = (w: Wear): boolean => w.cut === 'bodice' || w.cut === 'coat'
@@ -34,8 +36,7 @@ export function wearOf(look: OwnerLook, seed: number, q: Features, c: { top: str
   const build: Build = { tall: tall!, weight: weight!, shoulders: shoulders!, hips: hips!, legs: legs!, age: age!, stoop: b === 'old' ? r(9, 24) : b === 'tall' ? r(0, 7) : 0, heads: tall! / (2 * HIGH * q.size * q.high) }
   const dress = b !== 'child' && (h === 'bun' || h === 'braid' || h === 'headscarf' || (h === 'curls' && r() < 0.5)) && r() < 0.82, long = !dress && b !== 'child' && x !== 'toolbelt' && x !== 'apron' && r() < (h === 'turban' ? 0.9 : b === 'tall' || b === 'old' ? 0.55 : 0.22)
   const cut: Cut = dress ? (r() < 0.24 ? 'coat' : 'bodice') : long ? 'coat' : x === 'toolbelt' ? pick('shirt', 'bib') : b === 'child' ? pick('bib', 'sweater', 'bib') : x === 'apron' ? pick('shirt', 'sweater') : pick('jacket', 'sweater', 'shirt', 'jacket', 'bib')
-  const coat = cut === 'coat'
-  return {
+  const coat = cut === 'coat', man = coat && (x === 'beard' || x === 'moustache' || h === 'bald'), o: Wear = {
     build, cut, hem: coat ? r(0.58, 0.8) : r(0.7, 0.86), flare: coat ? r(1.18, 1.36) : r(1.36, 1.72), deep: coat ? r(0.05, 0.08) : r(0.08, 0.12), folds: coat ? pick(7, 8, 9) : pick(9, 10, 11), way: r(0, 6.28),
     sleeve: cut === 'bodice' ? pick('puff', 'rolled', 'plain') : cut === 'shirt' || cut === 'bib' ? pick('rolled', 'rolled', 'plain') : coat ? pick('wide', 'plain') : 'plain',
     neck: x === 'shawl' ? 'shawl' : coat ? pick('scarf', 'collar', 'big') : cut === 'bodice' ? (b === 'old' && r() < 0.5 ? 'shawl' : pick('collar', 'scarf', 'kerchief')) : cut === 'jacket' ? pick('collar', 'scarf') : cut === 'sweater' ? pick('roll', 'scarf', 'roll') : pick('kerchief', 'collar'),
@@ -44,13 +45,15 @@ export function wearOf(look: OwnerLook, seed: number, q: Features, c: { top: str
     buttons: coat ? pick(1, 2) : cut === 'jacket' ? pick(2, 1) : cut === 'bodice' || cut === 'shirt' ? 1 : 0, patch: r() < 0.45, shoe: b === 'child' || cut === 'jacket' ? 'boot' : pick('boot', 'shoe', 'clog', 'boot'),
     top: c.top, low: c.low, trim: c.trim, wrap: c.trim, leather: c.shoe === 'navy' ? 'wood' : c.shoe, knob: pick('mustard', 'bone', 'silver', 'mustard'), pocket: pick('spoons', 'scissors', 'brushes', 'carrots', 'cloth', 'spanner', 'letters'),
   }
+  // a man's coat ends over his knees and hangs nearly straight, with trousers below: longer and wider it's a dress
+  return man ? { ...o, hem: o.hem * 0.9 - 0.16, flare: 1 + (o.flare - 1) * 0.45, deep: o.deep * 0.65, folds: 6 + (seed % 2), trousers: ['navy', 'pants', 'wood', 'iron'].filter(t => t !== c.low && t !== c.top)[seed % 3]! } : o
 }
 /** The ones we meet first, and what makes them themselves */
 export const OWN_WEAR: Record<string, Partial<Wear>> = {
   // the ferry master: as round as a barrel in a sea-green uniform coat, two rows of brass buttons, and a cap to match
-  '65-names': { cut: 'coat', hem: 0.56, flare: 1.24, deep: 0.045, folds: 7, sleeve: 'plain', neck: 'collar', weave: 'plain', buttons: 2, patch: false, shoe: 'boot', top: '#25666a', low: '#25666a', trim: 'mustard', wrap: 'bone', leather: 'wood', knob: '#e8b44a', hat: '#1f5560', band: 'mustard' },
+  '65-names': { cut: 'coat', hem: 0.36, flare: 1.1, deep: 0.03, folds: 6, trousers: '#2c4154', sleeve: 'plain', neck: 'collar', weave: 'plain', weave2: 'plain', buttons: 2, patch: false, shoe: 'boot', top: '#25666a', low: '#25666a', trim: 'mustard', wrap: 'bone', leather: 'wood', knob: '#e8b44a', hat: '#1f5560', band: 'mustard' },
   // the inspector: a long thin question mark in plum, buttoned up to the chin twice, a gold band round his hat and a green book full of no
-  '65-booleans': { cut: 'coat', hem: 0.7, flare: 1.2, deep: 0.045, folds: 7, sleeve: 'plain', neck: 'collar', weave: 'plain', buttons: 2, patch: false, shoe: 'shoe', top: '#6b3f63', low: '#6b3f63', trim: 'mustard', wrap: 'bone', leather: 'wood', knob: '#e8b44a', hat: '#4d2f4c', band: 'mustard' },
+  '65-booleans': { cut: 'coat', hem: 0.48, flare: 1.12, deep: 0.035, folds: 6, trousers: '#3d3350', sleeve: 'plain', neck: 'collar', weave: 'plain', weave2: 'plain', buttons: 2, patch: false, shoe: 'shoe', top: '#6b3f63', low: '#6b3f63', trim: 'mustard', wrap: 'bone', leather: 'wood', knob: '#e8b44a', hat: '#4d2f4c', band: 'mustard' },
   // three scoops of ice cream: bun, head, skirt. Her apron is where the sweets are
   '65-first': { build: { tall: 1.31, weight: 0.86, shoulders: 0.94, hips: 1.26, legs: 0.545, age: 71, stoop: 7, heads: 3.8 }, cut: 'bodice', hem: 0.84, flare: 1.42, deep: 0.1, folds: 11, sleeve: 'puff', neck: 'kerchief', apron: 'bib', pocket: 'sweets', weave: 'dots', weave2: 'flowers', buttons: 1, shoe: 'clog', top: 'mustard', low: 'teal', trim: 'mint', wrap: 'mint', leather: 'wood', knob: 'bone' },
   // the Radio Tower's operator: a comma in a long quilted coat, deep in a scarf, headphones round her neck

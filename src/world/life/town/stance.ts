@@ -12,7 +12,7 @@ export interface Stand { hands: [Rest | null, Rest | null]; lean: number; aside:
 /** what counts for how they stand */
 export interface Who { seed: number; kid: boolean; /** 0 young .. 1 very old */ old: number; /** 0 thin .. 1 very round */ weight: number; apron: boolean; shawl: boolean; hat: boolean; /** their left hand has a cane, a lantern or a book in it */ busy: boolean }
 
-type Way = 'hips' | 'hip' | 'belt' | 'crossed' | 'belly' | 'front' | 'shawl' | 'lapels' | 'shy' | 'back' | 'wipe' | 'rub' | 'cane' | 'hang'
+type Way = 'hips' | 'hip' | 'belt' | 'crossed' | 'belly' | 'round' | 'front' | 'shawl' | 'lapels' | 'shy' | 'back' | 'wipe' | 'rub' | 'cane' | 'hang'
 type Body = Partial<Omit<Stand, 'hands'>>
 const FIST: Hold = { closed: 0.95, r: 0.004 }, LOOSE: Hold = { closed: 0.35 }, FLAT: Hold = { closed: 0.22, flat: 0.3 }
 const rest = (at: V3, elbow: V3, hold: Hold, palm: V3): Rest => ({ at, elbow, hold, palm })
@@ -26,8 +26,9 @@ const WAYS: Record<Way, (x: number) => [Rest | null, Rest | null, Body]> = {
   belt: () => { const h = rest([0.105, 0.578, 0.135], [-0.5, 0.05, 1], { closed: 0.6 }, [-1, 0, -0.3]); return [h, h, { lean: -3.5 }] },
   crossed: () => [rest([0.15, 0.69, -0.012], [-0.15, -1, 0.6], LOOSE, [-1, 0, 0]), rest([0.2, 0.728, -0.014], [-0.1, -0.9, 0.7], FLAT, [-1, -0.2, 0]), { lean: -2, tilt: -3 }],
   belly: () => [rest([0.165, 0.628, 0.045], [-0.5, -0.3, 1], LOOSE, [-1, 0, 0]), rest([0.187, 0.642, 0.042], [-0.5, -0.3, 1], LOOSE, [-1, 0, 0]), { lean: -4 }],
+  round: () => { const h = rest([0.122, 0.672, 0.106], [-0.55, -0.35, 1], FLAT, [-0.8, -0.35, -0.5]); return [h, h, { lean: -4, nod: 1 }] }, // a hand on each side of it, elbows out
   front: () => [rest([0.15, 0.576, 0.032], [-0.6, -0.4, 0.8], { closed: 0.5 }, [-1, 0, 0]), rest([0.172, 0.584, 0.03], [-0.6, -0.4, 0.8], { closed: 0.5 }, [-1, 0, 0]), { lean: 1 }],
-  shawl: () => [rest([0.15, 0.768, 0.034], [-0.1, -1, 0.6], FIST, [-1, 0, 0]), rest([0.148, 0.668, -0.07], [-0.15, -0.9, 0.7], LOOSE, [-0.9, 0.5, 0]), { lean: 3, nod: 2, tilt: 3 }],
+  shawl: () => [rest([0.15, 0.768, 0.034], [-0.1, -1, 0.6], FIST, [-1, 0, 0]), rest([0.16, 0.636, 0.03], [-0.5, -0.35, 1], LOOSE, [-1, 0, 0]), { lean: 3, nod: 2, tilt: 3 }],
   lapels: () => { const h = rest([0.138, 0.748, 0.086], [-0.25, -0.75, 0.75], FIST, [-1, 0, -0.3]); return [h, h, { lean: -4, nod: 2 }] },
   shy: () => [null, rest([0.135, 0.662, -0.075], [-0.1, -1, 0.5], { closed: 0.55 }, [-1, 0, -0.3]), { lean: 2, twist: 6, tilt: 5 }],
   back: x => { const up = x % 8 > 5.6 ? 1 : 0, h = rest([-0.135, 0.615, 0.078], [-0.55, 0.1, 1], LOOSE, [1, 0, 0]); return [h, up ? h : null, up ? { lean: -9, nod: 7 } : { lean: 6, nod: 3 }] }, // every now and then they straighten up with both hands on it
@@ -49,7 +50,7 @@ export class Stance {
   constructor(private who: Who) {
     const { kid, old, weight, apron, shawl, busy, seed } = who, stout = weight > 0.6, likes: [Way, number][] = busy
       ? [['hip', 3], ['back', old * 6], ['cane', old * 5], ['hang', 1.5]]
-      : [['hips', kid ? 3 : 2 - old], ['hip', 2], ['belt', kid || old > 0.5 ? 0 : 1.6], ['crossed', stout || old > 0.5 ? 0 : 2.4], ['belly', stout ? 5 : old * 2], ['front', 0.8 + old], ['shawl', shawl ? 5 : old * 1.5], ['lapels', kid || shawl || apron ? 0 : 1 + weight], ['shy', kid ? 3 : 0.8 - old], ['back', old * 5], ['wipe', apron ? 6 : 0], ['hang', kid ? 1.5 : 0.4]]
+      : [['hips', kid ? 3 : 2 - old], ['hip', 2], ['belt', kid || old > 0.5 ? 0 : 1.6], ['crossed', stout || old > 0.5 ? 0 : 2.4], [stout && !apron ? 'round' : 'belly', stout ? 5 : old * 2], ['front', 0.8 + old], ['shawl', shawl ? 5 : old * 1.5], ['lapels', kid || shawl || apron ? 0 : 1 + weight], ['shy', kid ? 3 : 0.8 - old], ['back', old * 5], ['wipe', apron ? 6 : 0], ['hang', kid ? 1.5 : 0.4]]
     this.ways = [0, 1, 2].map(i => { const sum = likes.reduce((a, [, k]) => a + Math.max(0, k), 0); let x = dice(seed, 90 + i) * sum; const j = likes.findIndex(([, k]) => (x -= Math.max(0, k)) < 0); return likes.splice(j < 0 ? 0 : j, 1)[0]![0] })
     this.left = !busy && dice(seed, 93) < 0.5
   }

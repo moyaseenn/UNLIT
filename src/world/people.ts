@@ -20,7 +20,7 @@ import { Pet } from './life/town/pet'
 import { chatter, paintedAs, Somebody, type Free, type Grip } from './life/town/somebody'
 import { Stance, type Stand } from './life/town/stance'
 import type { Tool } from './life/town/tools'
-import { FACADE, TAU } from './strip'
+import { FACADE, TAU, yawAt } from './strip'
 
 interface Shape { leg: number; hip: number; torso: number; waist: number; chest: number; shoulder: number; head: number; arm: number; limb: number; stoop: number }
 const BUILD: Record<OwnerLook['build'], Shape> = {
@@ -458,7 +458,7 @@ export class Folk {
       lean: o[K.lean]! * D + (own?.lean ?? 0), aside: o[K.side]! * D + (own?.aside ?? 0), twist, nod: -o[K.nx]! * D + (own?.nod ?? 0), turn: -o[K.ny]! * D, tilt: o[K.nz]! * D + (own?.tilt ?? 0), still: this.pose === 'asleep' ? 1 : 0, sway: -this.bobbing * D,
     })
     this.grip.set(...self.fist)
-    this.pet?.update(dt, this.at, this.yaw, this.shape.hip, this.look)
+    if (this.along > -900) this.pet?.update(dt, this.at, yawAt(this.along), this.shape.hip, this.look)
     if (this.things) { const s = this.shape; M[0]!.makeRotationY(this.yaw).setPosition(this.at); M[B.friend]!.copy(M[B.chest]!).multiply(A.makeTranslation(-s.shoulder * 0.95, s.torso * 0.9, 0)).multiply(rot(C, 0, 0.6 * Math.sign(Math.sin(this.t * 0.9 + this.seed)), 0)).multiply(A.makeTranslation(0, Math.max(0, Math.sin(this.t * 6)) * 0.02, 0)); this.things.pose(M) }
     // mood says how they feel, the voice how far the mouth opens
     const talks = w > 0.05 ? chatter(this.t, this.seed, w) : this.pose === 'talk' || joy ? chatter(this.t, this.seed) : null

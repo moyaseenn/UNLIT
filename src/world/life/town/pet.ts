@@ -13,7 +13,7 @@ import { sheetOf } from '../paper'
 /** a real cat that lies like this is about half a metre long */
 const SIZE = 0.36
 /** On her shelf the tail hangs down. On the ground it goes round her, close to the paws: how far each piece of it bends on from the one before, in degrees */
-const ROUND = [58, 56, 42, 16, 6, -4, -8]
+const ROUND = [76, 34, 26, 16, 8, 0, -4]
 const about = (at: readonly number[], ...how: Bone[]): Bone => chain(shift(at as V3), ...how, shift([-at[0]!, -at[1]!, -at[2]!]))
 
 export class Pet {
@@ -23,9 +23,9 @@ export class Pet {
     this.clock = 40 + seed * 1.7; this.body = new Body(ink, catShape(catPaper).geometry(), { bones: BONES, number, sheet: sheetOf('cat', [196, 128, 66]), again: AGAIN, black: BLACK })
   }
   get mesh() { return this.body.mesh }
-  /** at: whoever she belongs to, yaw: where they look (0 along the world's z). She lies down on their right side once, and there she stays */
+  /** at: whoever she belongs to, yaw: straight out of the wall behind them (0 along the world's z). She lies down once and stays there, on the side where the player never stands */
   private lie(at: Vector3, yaw: number, hip: number): void {
-    const x = Math.cos(yaw), z = -Math.sin(yaw), far = hip + 0.42, ahead = 0.1, p: V3 = [at.x - x * far + Math.sin(yaw) * ahead, at.y + 0.006, at.z - z * far + Math.cos(yaw) * ahead]
+    const x = Math.cos(yaw), z = -Math.sin(yaw), far = hip + 0.5, ahead = 0.1, p: V3 = [at.x - x * far + Math.sin(yaw) * ahead, at.y + 0.006, at.z - z * far + Math.cos(yaw) * ahead]
     this.home = chain(shift(p), turn('y', (yaw * 180) / Math.PI), grow(SIZE, SIZE, SIZE)); this.ground.set(...p); this.middle.set(p[0], p[1] + 0.1, p[2])
   }
   /** who: who might wake her up */
