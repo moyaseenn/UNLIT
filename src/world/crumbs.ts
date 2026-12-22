@@ -65,7 +65,7 @@ const V = new Vector3(), P = new Vector3(), ALONG = new Vector3(), ACROSS = new 
 
 /** One dab of the brush for each, without an outline: it lies on the finished picture like the glow of a lamp */
 const dab = (): RawShaderMaterial => new RawShaderMaterial({
-  glslVersion: GLSL3, side: DoubleSide, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
+  glslVersion: GLSL3, side: DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
   vertexShader: /* glsl */ `precision highp float; in vec3 position; in vec2 aCorner; in vec4 aColour; uniform mat4 viewMatrix, projectionMatrix; out vec2 vP; out vec4 vC;
 void main() { vP = aCorner; vC = aColour; gl_Position = aColour.a < 0. ? vec4(5., 5., 5., 1.) : projectionMatrix * viewMatrix * vec4(position, 1.); }`,
   fragmentShader: /* glsl */ `precision highp float; in vec2 vP; in vec4 vC; layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;

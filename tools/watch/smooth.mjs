@@ -4,6 +4,7 @@
  *   node tools/watch/smooth.mjs path <UNLIT.html or address> [--fps 60,120,30] [--scenes run,turn] [--out file.json]
  *   node tools/watch/smooth.mjs time <UNLIT.html or address> [--slow 4] [--size 1366x768] [--scenes run,turn] [--out file.json]
  *   node tools/watch/smooth.mjs why  <UNLIT.html or address> [--slow 4] [--scenes start,run] [--over 25]
+ *   node tools/watch/smooth.mjs whole <UNLIT.html or address> [--slow 4] [--houses 10] [--title 10]
  *   node tools/watch/smooth.mjs film <UNLIT.html or address> --scenes jump --out folder/name [--from 0] [--to 9] [--each 4] [--cols 5] [--box 0.3,0.2,0.7,1]
  *
  * path: the clock of the game stands and gets pushed one picture at a time (?film). So it says exactly what the camera does, on a busy
@@ -13,7 +14,10 @@
  *
  * why:  who holds the pictures up. The processor gets looked at 4,000 times a second, so every slow picture says which of our functions it was in, and
  *       after that: what an ordinary picture is spent on, and who makes how much rubbish that has to be swept up. The scene `start` is the first ten
- *       seconds after the title. Names are only readable in a build without shortening: vite build --minify false && node tools/pack.mjs.
+ *       seconds after the title. With --built all houses stand first. Names are only readable in a build without shortening: vite build --minify false && node tools/pack.mjs.
+ *
+ * whole: a completely new game from the first line of the page: the title, Enter, the opening with the ride on the lift, then the whole street along ten houses with the
+ *       arrow key held down. With --why every long picture says what it was busy with. The order is at least 50 pictures a second and none over 50 ms, on a processor four times slower. Every part says what it was.
  *
  * film: the same scene as one sheet of pictures, 15 a second, with the numbers written in each. box is the part of the picture to keep (left, top, right, bottom).
  *
@@ -28,6 +32,8 @@ const flag = (n, or) => { const i = rest.indexOf(`--${n}`); return i < 0 ? or : 
 const page0 = /^https?:|^file:/.test(where) ? where : `file://${resolve(where)}`
 const [width, height] = flag('size', '1366x768').split('x').map(Number), slow = Number(flag('slow', 1)), only = flag('scenes', '').split(',').filter(Boolean)
 const wait = ms => new Promise(r => setTimeout(r, ms))
+/** --built: every house of the island stands before anything is measured, so it's about playing and not about building */
+const allBuilt = p => p.waitForFunction(() => window.game.world.places.every(Boolean) && !(window.game.world.ink.warm?.left > 0), null, { timeout: 400_000, polling: 500 })
 
 // ---------------------------------------------------------------- the scenes. `do`: [second, 'down' | 'up', key]. A scene starts with both feet on the ground.
 const RIGHT = 'ArrowRight', LEFT = 'ArrowLeft', UP = 'Space'
@@ -161,6 +167,32 @@ function pictures(frames) {
   return { n: frames.length, middle: pick(gaps, 0.5), worst: pick(gaps, 0.99), longest: Math.max(0, ...gaps), work: pick(work, 0.5), work99: pick(work, 0.99), late, swept }
 }
 
+/** plays something and says what every long picture was busy with. waste: also who makes how much rubbish (that costs a little itself) */
+const watcher = (p, c, over, waste = true) => async (name, play) => {
+  await p.evaluate(() => { const S = window.smooth; S.frames = []; S.busy = {}; S.on = true }); await c.send('Profiler.start'); if (waste) await c.send('HeapProfiler.startSampling', { samplingInterval: 16384, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true })
+  const mark = await p.evaluate(() => { function marker() { const t = performance.now(); while (performance.now() < t + 12); return t } return marker() })
+  await play(); const frames = await p.evaluate(() => { const S = window.smooth; S.on = false; return S.frames })
+  const { profile } = await c.send('Profiler.stop'), heap = waste ? (await c.send('HeapProfiler.stopSampling')).profile : null
+  const by = new Map(profile.nodes.map(n => [n.id, n])), up = new Map(); for (const n of profile.nodes) for (const k of n.children ?? []) up.set(k, n.id)
+  let t = profile.startTime; const seen = profile.samples.map((id, i) => ({ id, at: (t += profile.timeDeltas[i]), ms: (profile.timeDeltas[i + 1] ?? 0) / 1000 }))
+  const zero = seen.find(s => by.get(s.id).callFrame.functionName === 'marker'); if (!zero) { console.log('  the marker got lost'); return }
+  const says = n => `${n.callFrame.functionName || '(no name)'}${n.callFrame.url ? `:${n.callFrame.lineNumber + 1}` : ''}`, clock = s => mark + (s.at - zero.at) / 1000
+  const list = seen.map(s => ({ ...s, t: clock(s) }))
+  const inside = (a, b) => { const all = new Map(); for (const s of list) if (s.t >= a && s.t < b) for (let id = s.id; id; id = up.get(id)) all.set(id, (all.get(id) ?? 0) + s.ms); return all }
+  const path = (a, b) => { const all = inside(a, b); let n = profile.nodes[0]; const out = []; for (;;) { const next = (n.children ?? []).map(k => [k, all.get(k) ?? 0]).sort((x, y) => y[1] - x[1])[0]; if (!next || next[1] < Math.max(2, (b - a) * 0.22)) break; n = by.get(next[0]); out.push(`${says(n)} ${f(next[1], 0)}`) } return out.slice(-7).join(' > ') }
+  const slowest = frames.filter(q => q.work > over).sort((a, b) => b.work - a.work).slice(0, Number(flag('most', 14)))
+  console.log(`\n${name}: ${frames.length} pictures, ${frames.filter(q => q.work > over).length} took us more than ${over} ms`)
+  for (const q of slowest) console.log(`  ${f(q.work, 0).padStart(5)} ms at ${f((q.t - frames[0].t) / 1000, 2)} s: ${path(q.t, q.t + q.work + 6)}`)
+  // between pictures: what else was going on for a long time
+  const gaps = []; for (let i = 1; i < frames.length; i++) { const a = frames[i - 1].t + frames[i - 1].work + 6, b = frames[i].t; if (b - a > over) gaps.push([b - a, a, b]) }
+  for (const [ms, a, b] of gaps.sort((x, y) => y[0] - x[0]).slice(0, 6)) console.log(`  ${f(ms, 0).padStart(5)} ms between two pictures at ${f((a - frames[0].t) / 1000, 2)} s: ${path(a, b)}`)
+  const self = new Map(); for (const s of list) if (s.t > frames[0]?.t) { const k = says(by.get(s.id)); self.set(k, (self.get(k) ?? 0) + s.ms) }
+  console.log(`  an ordinary picture, ms by function: ${[...self].filter(([k]) => !/^\((idle|program)\)/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 18).map(([k, ms]) => `${k} ${f(ms / frames.length, 2)}`).join(', ')}`)
+  if (!heap) return
+  const thrown = new Map(); let sum = 0; const walk = n => { if (n.selfSize) { const k = says(n); thrown.set(k, (thrown.get(k) ?? 0) + n.selfSize); sum += n.selfSize } for (const q of n.children) walk(q) }; walk(heap.head)
+  console.log(`  new memory in a picture: ${f(sum / frames.length / 1e3, 0)} KB, ${[...thrown].sort((a, b) => b[1] - a[1]).slice(0, 18).map(([k, n]) => `${k} ${f(n / frames.length / 1e3, 0)}`).join(', ')}`)
+}
+
 const errors = []
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] })
 const out = { how, where, size: [width, height], slow, when: new Date().toISOString(), scenes: {} }
@@ -231,40 +263,44 @@ if (how === 'path') {
   p.on('pageerror', e => errors.push(e.message.slice(0, 200))); await p.addInitScript(ears)
   if (slow > 1) await c.send('Emulation.setCPUThrottlingRate', { rate: slow })
   await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 250 })
-  const watch = async (name, play) => {
-    await p.evaluate(() => { const S = window.smooth; S.frames = []; S.busy = {}; S.on = true }); await c.send('Profiler.start'); await c.send('HeapProfiler.startSampling', { samplingInterval: 16384, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true })
-    const mark = await p.evaluate(() => { function marker() { const t = performance.now(); while (performance.now() < t + 12); return t } return marker() })
-    await play(); const frames = await p.evaluate(() => { const S = window.smooth; S.on = false; return S.frames })
-    const { profile } = await c.send('Profiler.stop'), { profile: heap } = await c.send('HeapProfiler.stopSampling')
-    const by = new Map(profile.nodes.map(n => [n.id, n])), up = new Map(); for (const n of profile.nodes) for (const k of n.children ?? []) up.set(k, n.id)
-    let t = profile.startTime; const seen = profile.samples.map((id, i) => ({ id, at: (t += profile.timeDeltas[i]), ms: (profile.timeDeltas[i + 1] ?? 0) / 1000 }))
-    const zero = seen.find(s => by.get(s.id).callFrame.functionName === 'marker'); if (!zero) { console.log('  the marker got lost'); return }
-    const says = n => `${n.callFrame.functionName || '(no name)'}${n.callFrame.url ? `:${n.callFrame.lineNumber + 1}` : ''}`, clock = s => mark + (s.at - zero.at) / 1000
-    const list = seen.map(s => ({ ...s, t: clock(s) }))
-    const inside = (a, b) => { const all = new Map(); for (const s of list) if (s.t >= a && s.t < b) for (let id = s.id; id; id = up.get(id)) all.set(id, (all.get(id) ?? 0) + s.ms); return all }
-    const path = (a, b) => { const all = inside(a, b); let n = profile.nodes[0]; const out = []; for (;;) { const next = (n.children ?? []).map(k => [k, all.get(k) ?? 0]).sort((x, y) => y[1] - x[1])[0]; if (!next || next[1] < Math.max(2, (b - a) * 0.22)) break; n = by.get(next[0]); out.push(`${says(n)} ${f(next[1], 0)}`) } return out.slice(-7).join(' > ') }
-    const slowest = frames.filter(q => q.work > over).sort((a, b) => b.work - a.work).slice(0, Number(flag('most', 14)))
-    console.log(`\n${name}: ${frames.length} pictures, ${frames.filter(q => q.work > over).length} took us more than ${over} ms`)
-    for (const q of slowest) console.log(`  ${f(q.work, 0).padStart(5)} ms at ${f((q.t - frames[0].t) / 1000, 2)} s: ${path(q.t, q.t + q.work + 6)}`)
-    // between pictures: what else was going on for a long time
-    const gaps = []; for (let i = 1; i < frames.length; i++) { const a = frames[i - 1].t + frames[i - 1].work + 6, b = frames[i].t; if (b - a > over) gaps.push([b - a, a, b]) }
-    for (const [ms, a, b] of gaps.sort((x, y) => y[0] - x[0]).slice(0, 6)) console.log(`  ${f(ms, 0).padStart(5)} ms between two pictures at ${f((a - frames[0].t) / 1000, 2)} s: ${path(a, b)}`)
-    const self = new Map(); for (const s of list) if (s.t > frames[0]?.t) { const k = says(by.get(s.id)); self.set(k, (self.get(k) ?? 0) + s.ms) }
-    console.log(`  an ordinary picture, ms by function: ${[...self].filter(([k]) => !/^\((idle|program)\)/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 18).map(([k, ms]) => `${k} ${f(ms / frames.length, 2)}`).join(', ')}`)
-    const waste = new Map(); let sum = 0; const walk = n => { if (n.selfSize) { const k = says(n); waste.set(k, (waste.get(k) ?? 0) + n.selfSize); sum += n.selfSize } for (const q of n.children) walk(q) }; walk(heap.head)
-    console.log(`  new memory in a picture: ${f(sum / frames.length / 1e3, 0)} KB, ${[...waste].sort((a, b) => b[1] - a[1]).slice(0, 18).map(([k, n]) => `${k} ${f(n / frames.length / 1e3, 0)}`).join(', ')}`)
-  }
+  const watch = watcher(p, c, over)
   const flags = `at=${flag('at', '65-names')}&full`, go = async (flags, until) => { await p.goto(`${page0}?${flags}`, { waitUntil: 'commit', timeout: 180000 }); await p.waitForFunction(until, null, { timeout: 180000, polling: 50 }) }
   if (!only.length || only.includes('start')) { await go('full', () => window.smooth && document.body); await watch('start, from the first line of the page', () => wait(Number(flag('seconds', 14)) * 1000)) }
   if (list.length && !(only.length === 1 && only[0] === 'start')) {
-    await go(flags, () => window.ready && window.game?.world?.island && window.game.world.paint !== undefined); await wait(6000 * Math.min(slow, 2)); await p.evaluate(eyes)
+    const built = rest.includes('--built'); if (built) await c.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+    await go(flags, () => window.ready && window.game?.world?.island && window.game.world.paint !== undefined)
+    if (built) { await allBuilt(p); if (slow > 1) await c.send('Emulation.setCPUThrottlingRate', { rate: slow }) } else await wait(6000 * Math.min(slow, 2))
+    await p.evaluate(eyes)
     for (const [name, s] of list) {
       if (await p.evaluate(at => window.smooth.places[at](), s.at) === null) continue; await wait(900)
       await watch(`${name} (${s.says})`, async () => { if (s.bot) await p.evaluate(bot => { const S = window.smooth; S.off = window.game.each(dt => S.bots[bot](dt)) }, s.bot); const from = Date.now(); for (const [t, what, code] of [...s.do].sort((a, b) => a[0] - b[0])) { await wait(from + t * 1000 - Date.now()); await p.keyboard[what](code) } await wait(from + s.seconds * 1000 - Date.now()); await p.evaluate(() => { const S = window.smooth; S.off?.(); S.off = null; S.bots.none() }) })
     }
   }
+} else if (how === 'whole') {
+  const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 }), c = await p.context().newCDPSession(p), houses = Number(flag('houses', 10)); p.on('pageerror', e => errors.push(e.message.slice(0, 200))); await p.addInitScript(ears)
+  if (slow > 1) await c.send('Emulation.setCPUThrottlingRate', { rate: slow }); const whys = rest.includes('--why') ? watcher(p, c, Number(flag('over', 34)), false) : null; if (whys) { await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 250 }) }
+  const from = Date.now(); await p.goto(`${page0}?full`, { waitUntil: 'commit', timeout: 180000 }); await p.waitForFunction(() => window.ready && window.game?.world?.island && document.body.style.visibility === '', null, { timeout: 180000, polling: 50 })
+  console.log(`${where}, ${width} x ${height}, processor ${slow > 1 ? `${slow} times slower` : 'as it is'}. The first picture after ${f((Date.now() - from) / 1000)} s\n`)
+  const part = async (name, play) => {
+    if (whys) { await whys(name, play); return p.evaluate(() => ({ x: window.game.world.body.x })) }
+    await p.evaluate(() => { const S = window.smooth; S.frames = []; S.busy = {}; S.on = true }); await play()
+    const got = await p.evaluate(() => { const S = window.smooth, w = window.game.world; S.on = false; return { frames: S.frames, x: w.body.x, level: `${w.ink.level}${w.ink.part && w.ink.part !== 1 ? ` x ${w.ink.part}` : ''}`, built: w.places.filter(Boolean).length } })
+    const m = pictures(got.frames), took = (got.frames.at(-1).t - got.frames[0].t) / 1000, over = ms => m.late.filter(l => l.gap > ms).length
+    out.scenes[name] = { ...m, seconds: took }; console.log(`  ${name.padEnd(9)} ${f(m.n / took, 0)} a second (${m.n} in ${f(took)} s): middle ${f(m.middle)} ms, worst 1% ${f(m.worst)}, longest ${f(m.longest, 0)}, over 50 ms: ${over(50)}, over 34: ${over(34)} | our own work ${f(m.work)}, worst 1% ${f(m.work99)} | level ${got.level}, ${got.built} houses stand, she's at ${f(got.x, 0)}`)
+    for (const l of [...m.late].sort((a, b) => b.gap - a.gap).filter(l => l.gap > 34).slice(0, 5)) console.log(`            ${f(l.gap, 0)} ms at ${f(l.at / 1000, 2)} s (we worked ${f(l.work)}): ${l.why.slice(0, 230)}`)
+    return got
+  }
+  await part('title', () => wait(Number(flag('title', 10)) * 1000)); await p.evaluate(eyes)
+  await part('opening', async () => { await p.keyboard.press('Enter'); await wait(1500); await p.keyboard.down(RIGHT)
+    await p.waitForFunction(() => { const w = window.game.world, l = w.places[w.island.lots.findIndex(l => l.id === 'pier-5')]?.lift?.ledge; return l && w.body.x > (l.x0 + l.x1) / 2 - 0.5 }, null, { timeout: 60_000, polling: 30 }).catch(() => console.log('            she never got to the lift')); await p.keyboard.up(RIGHT)
+    await p.waitForFunction(() => { const w = window.game.world, i = w.island.lots.findIndex(l => l.id === 'pier-5'); return w.level(i) === 0 && w.body.on && w.shot.k === 'walk' }, null, { timeout: 90_000 }).catch(() => console.log('            the opening never ended')); await wait(2500) })
+  await p.keyboard.down(RIGHT)
+  const lots = await p.evaluate(n => { const w = window.game.world; return w.island.lots.map((l, i) => ({ id: l.id, kind: l.kind, s: w.lot(i).s })).filter(l => l.kind === 'house').slice(0, n) }, houses)
+  for (const l of lots) { const got = await part(l.id.replace(/^\d+-/, ''), () => p.waitForFunction(s => window.game.world.body.x > s, l.s, { timeout: 25_000, polling: 100 }).catch(() => {})); if (got.x < l.s) { console.log(`            she never got past ${l.id}`); await p.screenshot({ path: '.cache/smooth/whole-stuck.png' }); break } }
+  await p.keyboard.up(RIGHT)
 } else {
   const p = await open(`at=${flag('at', '65-names')}&full`)
+  if (rest.includes('--built')) await allBuilt(p)
   if (slow > 1) { const c = await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate: slow }) }
   await wait(slow > 1 ? 6000 : 3500)
   const at = await p.evaluate(eyes); console.log(`${where}, ${width} x ${height}, processor ${slow > 1 ? `${slow} times slower` : 'as it is'}, drawn at level ${at.level}, the program is ${at.home}\n`)
