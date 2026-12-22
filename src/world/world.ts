@@ -8,7 +8,9 @@ import { Ink, LEVELS } from '../render/ink'
 import { loadPaint, OwnSheets } from '../render/paint/load'
 import { veilMaterial, veilMesh } from '../render/paint/veil'
 import { BELT, loadNight } from '../render/paint/night'
-import { seaWaves } from '../render/paint/sea'
+import { sea } from '../physics/sea'
+import { Boats } from './boats'
+import { seaGeometry } from '../render/paint/sea'
 import { LAMPS, ZONES } from '../render/shaders'
 import { Answer } from './answers'
 import { haloMesh, Mover, smokeMesh } from './extras'
@@ -170,6 +172,7 @@ export class World {
   private town = new Group()
   private sky: Sky
   private sea: Mesh
+  private boats: Boats | null = null
   private spot: Mesh
   private kidMat: RawShaderMaterial
   private lampHalo: ReturnType<typeof haloMesh>
@@ -197,7 +200,7 @@ export class World {
   async usePaint(strips: Blob | string, half = false, night?: Blob | string): Promise<void> {
     const ink = this.ink, own = new OwnSheets(ink.gl, 6, half ? 2 : 1); ink.setPaint(await loadPaint(ink.gl, strips, half ? 2 : 1)); ink.setOwn(own)
     this.paint = { solid: ink.paintMaterial(), marks: ink.paintMaterial({ mark: true }), veil: veilMaterial(ink.shared), own }; ink.painted = true; ink.shared.uDusk!.value = 1; ink.shared.uTown!.value = 0.07 // an evening: the lamps do the work
-    if (night) try { ink.ink.tNight!.value = await loadNight(night); (ink.ink.uBelt!.value as Vector4).w = 1; this.sky.group.visible = false; this.sea.material = ink.paintSea } catch (e) { console.warn('no painted night, the old sky stays:', e) }
+    if (night) try { ink.ink.tNight!.value = await loadNight(night); (ink.ink.uBelt!.value as Vector4).w = 1; this.sky.group.visible = false; this.sea.material = ink.paintSea; this.sea.geometry = seaGeometry() } catch (e) { console.warn('no painted night, the old sky stays:', e) }
     const glow = this.lampHalo.geometry.getAttribute('aH'); for (let q = 0; q < 4; q++) glow.setXY(q, 2.3, 1.4) // and ours is the brightest: its glow hangs in the air for two metres round it
   }
 
@@ -253,8 +256,8 @@ export class World {
       return q.kind !== 'house' ? [] : [LOW, HIGH, ROOF, PERCH].map((t, n) => { const s = spanOf(t, q.flip); return { id: `t${i}.${n}`, x0: l.s + s.x0, x1: l.s + s.x1, y: l.y + s.y, lit: false } })
     })
     this.ink.shared.uSide!.value = island.strip.side; this.ink.shared.uRound!.value = (island.strip.plan.from + island.strip.plan.to) / 2
-    const l0 = island.strip.lots[0]!; this.ink.paintSea.uniforms.uWaves!.value = seaWaves(l0.tx * 0.62 - l0.tz * 0.78, l0.tz * 0.62 + l0.tx * 0.78) // the one wind blows along the street, but near a shore every wave turns towards it
-    ;(this.ink.sea.uniforms.uShore!.value as { set(x: number, y: number): void }).set(...island.shore)
+    const q = island.strip.frame(34); sea.open(q.tz * 0.9 + q.tx * 0.44, q.tz * 0.44 - q.tx * 0.9, island.shore, [island.strip.angleAt(0), island.strip.side, island.strip.angleAt(0) * island.strip.side - island.strip.angleAt(island.strip.max) * island.strip.side]) // near a shore every wave turns towards it: they run into the quay wall, a little along it
+    this.boats?.gone(); this.boats = new Boats(this)
     const inks = this.ink.ink.uSkyInk!.value as { set(h: string): { convertLinearToSRGB(): void } }[]
     island.sky.forEach((h, i) => inks[i]!.set(h).convertLinearToSRGB())
     this.ink.freshShadows()
@@ -434,6 +437,7 @@ export class World {
     this.spot.position.set(k.group.position.x, under, k.group.position.z); this.spot.rotation.y = yaw; this.spot.scale.setScalar(Math.max(0.35, 1 - (b.y - under) * 0.16))
 
     this.aim(dt)
+    this.boats?.update(dt)
     this.lights()
     this.show(i, dt)
     this.crowd(dt)

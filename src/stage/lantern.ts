@@ -4,11 +4,13 @@
  * a body of its own, so a list can be told from a word before it is read:
  *
  *   number, True, False   a round lantern
- *   text                  a long one, as long as the word
+ *   text                  a long one, as long as the word. Long writing is a
+ *                         sheet of paper with all of its lines
  *   list, tuple           small lamps on a rail, counted from 0
  *   dictionary            small lamps on a rail, each with its key on a flag
  *   set                   small lamps in a net, no numbers
  *   an object             a paper house with its class on the roof
+ *   a function            a tool: its name on a wooden handle, and what it does
  *
  * Drawn as SVG in units of a tenth of the wire's font size. The code face is
  * monospaced, so every width is known without measuring.
@@ -28,6 +30,7 @@ export const TINT: Record<string, Tint> = {
   bool: { a: '#4bb592', b: '#93e0b8', c: '#e6ffd9' },
   off: { a: '#3b3f86', b: '#5558a6', c: '#8f92d6' },
   none: { a: '#2b2f6e', b: '#3d4288', c: '#6266ac' },
+  fn: { a: '#a86a35', b: '#d99a55', c: '#f2cc92' },
   other: { a: '#b05c86', b: '#e79ab4', c: '#ffdbe0' },
 }
 const tintOf = (v: Val): Tint => TINT[v.t === 'bool' && v.r === 'False' ? 'off' : v.t] ?? TINT.other!
@@ -35,7 +38,11 @@ const darkText = (v: Val): string => (v.t === 'none' || (v.t === 'bool' && v.r =
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 export const clip = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
-const say = (v: Val, n: number): string => clip(shown(v.r), n)
+/** What a function is called, without the words the machine puts round it. */
+export const toolName = (v: Val): string => /^<(?:[\w-]+ )+(.+)>$/.exec(v.r)?.[1]?.split('.').pop() ?? v.r
+/** A value in a few letters. A thing that has no words of its own says what it holds. */
+const say = (v: Val, n: number): string =>
+  v.t === 'fn' ? clip(toolName(v), n) : v.t === 'obj' && v.kv?.length && v.r.startsWith('<') ? clip(v.kv.slice(0, 2).map(([, x]) => shown(x.r)).join(' '), n) : clip(shown(v.r), n)
 const f = (n: number): string => String(+n.toFixed(2))
 
 export interface Drawn {
@@ -84,7 +91,54 @@ function tagShape(name: string, cx: number, y: number, fill: string, tilt: numbe
 const DROP = 11
 const flat = (v: Val): boolean => !v.xs && !v.kv
 
+/** Long writing in lines, broken after a comma, else at a space, so that all of it can be read. */
+export function linesOf(s: string, wide = 27, most = 7): string[] {
+  const out: string[] = []
+  let rest = s
+  while (rest.length > wide && out.length < most - 1) {
+    const cut = rest.slice(0, wide + 1)
+    const comma = cut.lastIndexOf(', ') + 1
+    const space = cut.lastIndexOf(' ')
+    const at = comma >= wide * 0.4 ? comma : space >= wide * 0.4 ? space : wide
+    out.push(rest.slice(0, at))
+    rest = rest.slice(at).trimStart()
+  }
+  return [...out, clip(rest, wide)]
+}
+
+/** A sheet of paper between two rods, for writing that is longer than a lantern. */
+function sheet(v: Val): Drawn {
+  const lines = linesOf(shown(v.r))
+  const t = tintOf(v)
+  const size = 12
+  const lh = 15.5
+  const w = Math.max(...lines.map(l => l.length)) * size * ADV + 24
+  const y = DROP + 3
+  const h = lines.length * lh + 11
+  const rod = (at: number): string => `<path d="M2 ${f(at)}h${f(w - 4)}v5h${f(4 - w)}z" fill="#2a1a4a" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`
+  const paper = `<path d="M6 ${f(y + 3)}H${f(w - 6)}l.8 ${f(h * 0.4)}l-1 ${f(h * 0.6)}H5.4l1.2 ${f(-h * 0.55)}z" fill="${t.b}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path class="core" d="M9 ${f(y + 6)}H${f(w - 11)}V${f(y + h - 1)}H9z" fill="${t.c}"/>`
+  const written = lines.map((l, i) => `<text x="12" y="${f(y + 7 + lh * (i + 0.5) + size * 0.345)}" font-size="${size}" font-weight="780" fill="#1a0f30">${esc(l)}</text>`).join('')
+  return { svg: string(w * 0.2, 0, y) + string(w * 0.8, 0, y) + paper + rod(y) + rod(y + h) + written, w, h: y + h + 6, at: { x: w / 2, y: y + h / 2 }, cells: [] }
+}
+
+/** A function lies there like a tool: the name on the handle, and under it what it gives back, if that is one line. */
+function tool(v: Val): Drawn {
+  const name = clip(toolName(v), 16)
+  const rule = v.does ? clip(shown(v.does), 26) : ''
+  const w = Math.max(name.length * 13 * ADV + 34, rule.length * 11 * ADV + 20, 52)
+  const y = DROP + 3
+  const t = TINT.fn!
+  const h = 25
+  const cx = w / 2
+  const hole = `<circle cx="${f(cx)}" cy="${f(y + 1)}" r="4.6" fill="none" stroke="${INK}" stroke-width="5"/><circle cx="${f(cx)}" cy="${f(y + 1)}" r="4.6" fill="none" stroke="${t.b}" stroke-width="2"/>`
+  const handle = `<path d="M6 ${f(y + 7)}H${f(w - 9)}l5 ${f(h / 2)}l-5 ${f(h / 2)}H6l-3 ${f(-h / 2)}z" fill="${t.b}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M10 ${f(y + 10)}H${f(w - 14)}" stroke="${t.c}" stroke-width="2.2" stroke-linecap="round"/>${text(name, cx, y + 8 + h / 2, 13, '#1a0f30')}`
+  const under = rule ? `<path d="M${f(cx - rule.length * 5.5 * ADV - 8)} ${f(y + h + 8)}h${f(rule.length * 11 * ADV + 16)}l-2 9l1 10h${f(-(rule.length * 11 * ADV + 14))}z" fill="${PAPER}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>${text(rule, cx, y + h + 17.6, 11, '#4a2350', 700)}` : ''
+  return { svg: string(cx, 0, y - 2) + under + handle + hole, w, h: y + h + (rule ? 29 : 9), at: { x: cx, y: y + 8 + h / 2 }, cells: [] }
+}
+
 function single(v: Val): Drawn {
+  if (v.t === 'fn') return tool(v)
+  if (v.t === 'str' && shown(v.r).length > 26) return sheet(v)
   const s = say(v, 26)
   const t = tintOf(v)
   const n = s.length
@@ -170,7 +224,7 @@ function house(v: Val): Drawn {
   const line = pairs.map(([k, x]) => ({ k: clip(k, 10), s: say(x, 12), v: x }))
   const kw = Math.max(0, ...line.map(l => l.k.length)) * 9 * ADV
   const vw = Math.max(16, ...line.map(l => l.s.length * 9.4 * ADV + 9))
-  const w = Math.max(cls.length * 10.5 * ADV + 24, kw + vw + 22, 52)
+  const w = Math.max(cls.length * 10.5 * ADV + 24, kw + vw + 27, 52)
   const y = DROP + 4
   const roof = 17
   const lh = 16.5

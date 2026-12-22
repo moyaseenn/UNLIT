@@ -16,7 +16,6 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
-        starter: 'import json\n\ndef who(text):\n    pass',
         checks: [
           { call: 'who(\'{"to": "Hob", "from": "Silvan"}\')', want: 'Hob' },
           { call: 'who(\'{"from": "Silvan"}\')', want: 'NO NAME' },
@@ -24,6 +23,7 @@ export const place: Place = {
           { call: 'who(\'{"note": "to whom it may concern"}\')', want: 'NO NAME' },
           { call: 'who(\'{}\')', want: 'NO NAME' },
         ],
+        frame: 'import json\n\ndef who(text):\n    label = «                »\n    return «         »("to", "NO NAME")',
         answers: [
           'import json\n\ndef who(text):\n    label = json.loads(text)\n    return label.get("to", "NO NAME")',
           'import json\n\ndef who(text):\n    label = json.loads(text)\n    if "to" in label:\n        return label["to"]\n    return "NO NAME"',
@@ -62,7 +62,6 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
-        starter: 'import json\n\ndef lunch(text):\n    pass',
         checks: [
           { call: 'lunch(\'[{"to": "Hob", "box": {"food": true}}, {"to": "Silvan", "box": {"food": false}}]\')', want: ['Hob'] },
           { call: 'lunch(\'[{"to": "Hob", "box": {"food": false}}, {"to": "Ana", "box": {"food": true}}, {"to": "Tam", "box": {"food": true}}]\')', want: ['Ana', 'Tam'] },
@@ -106,7 +105,6 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
-        starter: 'import json\n\ndef unwrap(text):\n    pass',
         checks: [
           { call: 'unwrap(\'{"say": "BOX", "inside": {"say": "TIN", "inside": null}}\')', want: ['BOX', 'TIN'] },
           { call: 'unwrap(\'{"say": "SACK", "inside": null}\')', want: ['SACK'] },
@@ -131,12 +129,12 @@ export const place: Place = {
       given: { text: 'one parcel, as text' },
       opener: {
         kind: 'leap',
-        code: 'import json\ntext = \'{"door": "RED", "behind": {"door": "BLUE", "behind": null}}\'\nroom = json.loads(text)\nroom = room["behind"]\nprint(room["door"])\nprint(room["behind"])\nprint(room["behind"] is None)',
-        planks: ['BLUE\nnull\nFalse', 'BLUE\nNone\nTrue', 'RED\nNone\nTrue'],
+        code: 'import json\ntext = \'{"size": 9, "in": {"size": 4, "in": null}}\'\ndoll = json.loads(text)\ndoll = doll["in"]\nprint(doll["size"])\nprint(doll["in"])\nprint(doll["in"] is None)',
+        planks: ['4\nnull\nFalse', '4\nNone\nTrue', '9\nNone\nTrue'],
         right: 1,
-        why: 'I went one door further. Behind the blue one is nothing: `None`.',
+        why: 'I opened one doll. In the small one is nothing: `None`.',
       },
-      tell: ['A room behind a room. On paper, behind the last one is `null`.', '`null` comes out as `None`. `is None` asks if nothing is there.'],
+      tell: ['A doll in a doll. On paper, inside the last one is `null`.', '`null` comes out as `None`. `is None` asks if nothing is there.'],
       scrap: {
         code: 'import json\ntext = \'{"step": 1, "down": {"step": 2, "down": null}}\'\nhere = json.loads(text)\nprint(here is not None)\nprint(here["step"])\nhere = here["down"]\nprint(here is not None)\nprint(here["step"])\nhere = here["down"]\nprint(here is not None)',
         notes: [
@@ -152,7 +150,6 @@ export const place: Place = {
   beacon: {
     task: {
       mode: 'function',
-      starter: 'import json\n\ndef to_pay(text):\n    pass',
       checks: [
         { call: 'to_pay(\'{"from": "N", "lines": [{"for": "oil", "coins": 4}, {"for": "wicks", "coins": 3}]}\')', want: 7 },
         { call: 'to_pay(\'{"from": "N", "lines": [{"for": "oil", "coins": 4}, {"for": "matches", "coins": null}, {"for": "your company", "coins": 0}]}\')', want: 6 },
@@ -181,7 +178,6 @@ export const place: Place = {
       who: 'A vote counter',
       task: {
         mode: 'function',
-        starter: 'import json\n\ndef tally(text):\n    pass',
         checks: [
           { call: 'tally(\'{"Ana": true, "Ben": false, "Cy": null, "Dee": true}\')', want: [2, 1, 1] },
           { call: 'tally(\'{"a true friend": false, "Ben": null}\')', want: [0, 1, 1] },
@@ -209,7 +205,6 @@ export const place: Place = {
       who: 'A trip leader',
       task: {
         mode: 'function',
-        starter: 'import json\n\ndef at_the_wheel(text):\n    pass',
         checks: [
           { call: 'at_the_wheel(\'{"bus": {"driver": {"name": "Rosa"}}}\')', want: 'Rosa' },
           { call: 'at_the_wheel(\'{"bus": {"driver": null}}\')', want: 'NOBODY' },
@@ -235,7 +230,6 @@ export const place: Place = {
       who: 'An uncle with a radio',
       task: {
         mode: 'function',
-        starter: 'import json\n\ndef changed(before, after):\n    pass',
         checks: [
           { call: 'changed(\'{"sound": 5, "bass": true}\', \'{"sound": 9, "bass": true}\')', want: ['sound'] },
           { call: 'changed(\'{"sound": 3, "voice": "low"}\', \'{"voice": "high", "sound": 4}\')', want: ['voice', 'sound'] },
