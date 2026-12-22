@@ -460,7 +460,7 @@ export class Folk {
     const grips = this.grips(), vx = (this.at.x + this.at.z - this.lastX) / Math.max(dt, 1e-3); this.lastX = this.at.x + this.at.z; this.bobV += ((-Math.max(-0.5, Math.min(0.5, Math.abs(vx) * 0.12)) + 0.05 * Math.sin(this.t * 1.3) - this.bobbing) * 70 - this.bobV * 6) * h; this.bobbing += this.bobV * h
     const twist = -o[K.twist]! * D + (own?.twist ?? 0), us = Math.atan2(this.us.x - this.at.x, this.us.z - this.at.z) - this.yaw - o[K.turn]!, side = -Math.atan2(Math.sin(us), Math.cos(us)) * D - 0.7 * twist
     self.move(dt, {
-      ...(Math.abs(side) < 115 && this.pose !== 'asleep' && { seen: { from: side - 43, to: side + 43, down: -this.lowest() * D } }),
+      ...(Math.abs(side) < 115 && this.pose !== 'asleep' && { seen: { from: side - 35, to: side + 35, down: -this.lowest() * D } }),
       at: [this.at.x, this.at.y + up * 0.26, this.at.z], yaw: Math.PI / 2 - this.yaw - o[K.turn]!, reach: [hand(0), hand(1)], grips: [see(free(0, grips[0])), see(free(1, grips[1]))], feet: same(K.FL) && same(K.FR) ? null : [foot(K.FL, 1), foot(K.FR, -1)], low: -o[K.hy]! * L,
       lean: o[K.lean]! * D + (own?.lean ?? 0), aside: o[K.side]! * D + (own?.aside ?? 0), twist, nod: -o[K.nx]! * D + (own?.nod ?? 0), turn: -o[K.ny]! * D, tilt: o[K.nz]! * D + (own?.tilt ?? 0), still: this.pose === 'asleep' ? 1 : 0, sway: -this.bobbing * D,
     })

@@ -194,29 +194,29 @@ export class Floor extends Desk {
       onMove: () => this.corner(),
     })
     stage.regrow()
-    this.shutters()
+    stage.nights.set(0)
     stage.nights.onPick = i => {
       clearInterval(this.flip)
       if (!this.busy) this.look(i)
     }
     stage.onScrap = () => this.help()
-    // Without a small game before it, Glim says the one new thing first. Then the paper with the job comes down, and it's your turn.
+    // One thing after the other. The sign comes down and Glim jumps onto it. Without a small game before it he says the one new thing first. Then the
+    // boards of the nights swing down, right where he flew in, then the paper with the job is let down past where they came, and then it's your turn.
     this.many = !single && !spec.holes
     const first = spec.opener ? '' : spec.tell[0] ?? ''
-    if (!first) { s.order(); s.lanterns(0) }
     await s.lower()
     await this.unfold(spec.task.exercise)
     await s.arrive()
     if (first) {
       s.glim(first)
       await s.stay('Go on', true)
-      // one thing after the other: the small boards swing down, then the order is let down, and then the keys are there
       stage.glim.hide()
-      s.lanterns(0)
-      await s.rest(450)
-      s.order()
-      await s.rest(650)
     }
+    this.shutters()
+    s.lanterns(0)
+    if (first || n > 1) await s.rest(first ? 450 : 380)
+    s.order()
+    if (first) await s.rest(650)
     this.busy = false
     // The first two nights take turns until the first key, so it shows what moves and what stays.
     if (n > 1 && !s.album && !stage.wire.still) this.flip = window.setInterval(() => !this.busy && s.lanterns(s.night ? 0 : 1), 3200)

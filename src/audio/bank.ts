@@ -38,6 +38,7 @@ export class Bank {
   private readonly out = new Map<string, Spec>()
   private bytes = 0
   private ticking = false
+  private silence: AudioBuffer | undefined
 
   constructor(rate: number, maker: Maker) {
     this.rate = rate
@@ -93,7 +94,12 @@ export class Bank {
     return this.made.has(id)
   }
 
-  /** The sound, now, whatever it takes. */
+  /** Somebody makes the sounds beside the picture. Then none is ever made here, or the picture would stop for it: one that's missing is ordered and can't be heard this once. */
+  get beside(): boolean {
+    return typeof this.maker !== 'string'
+  }
+
+  /** The sound, now. */
   get(spec: Spec): AudioBuffer {
     const id = JSON.stringify(spec)
     const known = this.made.get(id)
@@ -102,6 +108,10 @@ export class Bank {
       this.made.delete(id)
       this.made.set(id, known)
       return known
+    }
+    if (this.beside) {
+      this.want(spec)
+      return (this.silence ??= new AudioBuffer({ numberOfChannels: 1, length: 64, sampleRate: this.rate }))
     }
     this.urgent.delete(id)
     this.idle.delete(id)

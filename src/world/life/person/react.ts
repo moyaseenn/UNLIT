@@ -30,7 +30,7 @@ const wave = (x: number, a: number, b: number, c: number, d: number): number => 
 const G = 9.8
 
 export class Reacts {
-  private t: number; private scare: { t: number; from: V3; much: number; side: number } | null = null; private joy: { t: number; at: V3; much: number; kind: number } | null = null
+  private t: number; /** at: where it came from when it started, seen from their own body. Whoever runs past it doesn't change their mind halfway */ private scare: { t: number; from: V3; at?: V3; much: number; side: number } | null = null; private joy: { t: number; at: V3; much: number; kind: number } | null = null
   private to: V3 | null = null; private hears = 0; private used = 0; private old: number; private round: number; private child: number; private times = 0
   constructor(f: Pick<Frame, 'old' | 'weight' | 'size'>, private seed = 0) { this.old = f.old; this.round = Math.max(0, f.weight - 0.3); this.child = soft(1.45, 1.15, f.size.leg); this.t = seed * 3.7 }
 
@@ -48,19 +48,19 @@ export class Reacts {
     this.t += dt; this.used = Math.max(0, this.used - dt / 25); const o: Extra = { lean: 0, aside: 0, twist: 0, nod: 0, turn: 0, tilt: 0, low: 0, hop: 0, shrug: 0, hands: [0, 1].map(s => ({ at: [0.1, 0.6, s ? -0.14 : 0.14] as V3, elbow: [-0.6, -0.6, s ? -0.5 : 0.5] as V3, much: 0, up: 0 })) as [Lift, Lift], look: null, flinch: 0, mood: null, fear: 0, joy: 0 }
     this.hears += ((this.to ? 1 : 0) - this.hears) * Math.min(1, dt * 5); if (this.hears > 0.02) this.listening(o)
     if (this.joy) { this.joy.t += dt; if (this.joy.t > 3.6) this.joy = null; else this.jumping(o, this.joy) }
-    if (this.scare) { this.scare.t += dt; if (this.scare.t > 2.4) this.scare = null; else this.ducking(o, this.scare, own(this.scare.from)) }
+    if (this.scare) { this.scare.t += dt; if (this.scare.t > 2.4) this.scare = null; else if (this.scare.t >= 0) this.ducking(o, this.scare, (this.scare.at ??= own(this.scare.from))) }
     return o
   }
 
   /** Away from it, all at once but not all together: lids .03 s, head .05, shoulders .09, arms .12, knees .15 */
   private ducking(o: Extra, q: { t: number; from: V3; much: number; side: number }, at: V3): void {
-    const x = q.t / (1 + 0.35 * this.old), k = Math.min(1.2, q.much), far = Math.hypot(at[0], at[2]) || 1, ahead = at[0] / far, right = at[2] / far, away = Math.abs(right) > 0.45 || !q.side ? (right >= 0 ? -1 : 1) : q.side // it comes from their right: they turn to their left
+    const x = q.t / (1 + 0.35 * this.old), k = Math.min(1.2, q.much), far = Math.hypot(at[0], at[2]) || 1, ahead = at[0] / far, right = at[2] / far, away = q.side ? (right * q.side > 0.45 ? 0 : q.side) : right >= 0 ? -1 : 1 // it comes from their right: they turn to their left. Whoever we look at closely never turns the face away from us, and when it comes from our side they only pull back
     const head = k * wave(x, 0.05, 0.17, 0.42, 1), neck = k * wave(x, 0.09, 0.22, 0.45, 0.95), arms = Math.min(1, k * 1.1) * wave(x, 0.12, 0.31, 0.6, 1.2), back = k * wave(x, 0.1, 0.3, 0.5, 1.15), knees = k * wave(x, 0.15, 0.38, 0.55, 1.2)
     o.flinch = x > 0.03 && x < 0.34 ? 1 : 0; o.mood = x < 0.34 ? null : x < 1.05 ? 'scared' : 'glad' // and then nearly everybody laughs about it
     if (x > 0.62) o.look = q.from // now they want to know what it was
     const less = 1 - Math.min(1, head); o.nod = o.nod * less - 17 * head; o.turn = o.turn * less + away * 24 * head; o.tilt = o.tilt * less + away * 9 * head; o.shrug += 0.024 * neck
     o.lean += -13 * ahead * back; o.aside += -9 * right * back + 3 * away * back; o.twist += away * 12 * back; o.low += 0.06 * knees; o.hop = 0
-    const near = right >= 0 ? 0 : 1; for (const s of [0, 1] as const) { const z = s ? -1 : 1, first = Math.abs(right) < 0.45 || s === near; o.hands[s] = over(o.hands[s], { at: first ? [0.2, 0.945, 0.1 * z] : [0.16, 0.79, 0.045 * z], elbow: [0.1, -0.75, z * 0.75], much: arms, up: 0 }) }
+    const near = right >= 0 ? 0 : 1; for (const s of [0, 1] as const) { const z = s ? -1 : 1, first = Math.abs(right) < 0.45 || s === near; o.hands[s] = over(o.hands[s], { at: first ? [0.21, 0.885, 0.15 * z] : [0.16, 0.77, 0.05 * z], elbow: [0.1, -0.75, z * 0.75], much: arms, up: 0 }) }
     o.fear = back; o.joy *= 1 - back
   }
 
