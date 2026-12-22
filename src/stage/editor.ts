@@ -126,7 +126,9 @@ const onlyHoles = EditorState.transactionFilter.of(tr => {
     if (own && anchor !== head) return [tr, { selection: EditorSelection.range(anchor, clip(head, own)) }]
     const here = at(was)
     if (here && !tr.isUserEvent('select.pointer')) {
-      const next = head > was ? holes.find(h => h.from > here.to) : holes.findLast(h => h.to < here.from)
+      // one step over the edge goes on to the next gap. A jump to the end of the line only goes to the end of this gap.
+      const { doc } = tr.startState, jump = Math.abs(head - was) > 1 && doc.lineAt(head).number === doc.lineAt(was).number
+      const next = jump ? null : head > was ? holes.find(h => h.from > here.to) : holes.findLast(h => h.to < here.from)
       return [tr, { selection: { anchor: next ? (head > was ? next.from : next.to) : clip(head, here) } }]
     }
     const near = holes.reduce((a, b) => (Math.abs(clip(head, b) - head) < Math.abs(clip(head, a) - head) ? b : a))

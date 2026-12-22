@@ -63,6 +63,8 @@ export class Performer {
   onMoment?: (i: number) => void
   /** Git only: the folder, drawn after every command */
   album?: { draw(repo: RepoView, quick?: boolean): void }
+  /** Glim's words end before he leaves his line: they hang on his mouth, and he would draw them over the code */
+  hush: () => Promise<void> = () => Promise.resolve()
   /** the main program's names, every time one of them has changed */
   onNames?: (names: ReadonlyMap<string, Val>) => void
 
@@ -228,14 +230,15 @@ export class Performer {
   /** it is on that beam */
   private low = false
 
-  /** Along the beam in small hops, as far as x. */
+  /** Along the beam in small hops, as far as x. A hop takes its time however far it is, or it would leave the beam and fly straight over the code. */
   private async run(x: number, y: number, ms: number): Promise<void> {
-    const { flame } = this, from = flame.x, n = Math.max(1, Math.ceil(Math.abs(x - from) / (flame.size * 1.4)))
-    for (let i = 1; i <= n; i++) await flame.go(from + ((x - from) * i) / n, y, ms / n, 0.68)
+    const { flame } = this, from = flame.x, n = Math.max(1, Math.ceil(Math.abs(x - from) / (flame.size * 1.4))), hop = ms < 90 ? ms / n : Math.max(48, ms / n)
+    for (let i = 1; i <= n; i++) await flame.go(from + ((x - from) * i) / n, y, hop, 0.68)
   }
 
   /** Down its strip to the lower beam of the sign, where the small boards hang. */
   private async down(): Promise<void> {
+    await this.hush()
     const { flame } = this, x = this.feet(1)?.x ?? flame.x
     if (!this.low && Math.abs(flame.x - x) > 2) await flame.go(x, flame.y, 180, flame.low)
     if (!this.low) await flame.go(x, this.beam().y, 220, 0.68)
@@ -243,7 +246,10 @@ export class Performer {
   }
 
   /** Down to the lower beam before it says something about a whole program: its words hang under the sign, and nothing lies between them and its mouth. */
-  async stoop(): Promise<void> { if (Math.abs(this.flame.y - this.beam().y) > 4) this.low = false; await this.down() }
+  async stoop(): Promise<void> {
+    if (Math.abs(this.flame.y - this.beam().y) > 4) this.low = false
+    await this.down(); const x = this.feet(1)?.x; if (x !== undefined) await this.run(x, this.beam().y, 260) // at its left end, or the words would hang over the small boards
+  }
 
   /** Home into the lantern. It leaves the sign at the lower left corner of the frame, because no letter is on that way. */
   async home(): Promise<void> {
@@ -478,6 +484,7 @@ export class Performer {
       case 'set': {
         const depth = Math.min(m.depth, m.frames.length - 1)
         if (!fast && e.v.t !== 'fn') {
+          await this.hush()
           if (!this.wire.has(e.n)) this.wire.hang(e.n, e.v, { depth })
           await this.up(this.wire.spot(e.n), ms)
         }
