@@ -119,7 +119,7 @@ const nets: SetPiece = {
     p.ink('teal', PAT.plankV, 'mint'); p.box(-W, 0, -3.4, W, 4.35, 0); p.ink('stone', PAT.ashlar, 'rose'); p.box(-W - 0.06, 0, -3.4, W + 0.06, 0.5, 0.08)
     // two great doors, one open on a boat that is being built
     k.window(-5.5, 1.35, 0.95, 1.5, { kind: 'round', frame: 'bone', bars: 'cross' })
-    p.ink('ink', PAT.ink); p.box(-4.4, 0, -0.02, -0.4, 3.0, 0.02); p.ink('pool', PAT.flat); p.poly([[-4.2, 0], [-0.6, 0], [-0.6, 2.8], [-4.2, 2.8]], 0.03)
+    p.ink('ink', PAT.ink); p.box(-4.4, 0, -0.02, -0.4, 3.0, 0.02); p.ink(p.repaint ? 'pane' : 'pool', PAT.flat); p.poly([[-4.2, 0], [-0.6, 0], [-0.6, 2.8], [-4.2, 2.8]], 0.03)
     p.group(() => { p.move(-2.4, 0.5, 0.05); p.ink('coral', PAT.plankH, 'bone'); p.slab(join([[-1.5, 0.95]], qbez([-1.5, 0.95], [-1.1, 0.05], [0, 0], 8), qbez([0, 0], [1.1, 0.05], [1.5, 0.95], 8)), 0, 0.16); p.ink('wood'); for (const x of [-1, -0.3, 0.4, 1.05]) p.box(x - 0.04, -0.5, 0, x + 0.04, 1.25, 0.1) })
     p.ink('bone'); for (const x of [-4.55, -0.4]) p.box(x, 0, 0, x + 0.16, 3.2, 0.2); p.box(-4.75, 3.06, 0, 0.0, 3.26, 0.24)
     for (const x of [1.0, 2.5]) { p.ink('coral', PAT.plankV, 'mustard'); p.box(x - 0.7, 0, 0, x + 0.7, 2.7, 0.1); p.ink('ink', PAT.ink); p.stroke([[x - 0.62, 0.1], [x + 0.62, 2.6]], 0.07, 0.11); p.stroke([[x - 0.62, 2.6], [x + 0.62, 0.1]], 0.07, 0.11) }
