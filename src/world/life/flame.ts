@@ -6,8 +6,8 @@ import { Group, Vector3, type PerspectiveCamera, type Vector4 } from 'three'
 import type { Ink } from '../../render/ink'
 import { ARM, ARMS_AT, card, FRONT_AT, LICKS, SPINE } from './flame-paint'
 
-/** calm: nothing to do. work: it reads, or works something out. wide: a surprise. shut: it doesn't look. proud: it worked. flat: that can't be all. sad: it didn't work. wrong: this line is broken, it ducks */
-export type Mood = 'calm' | 'work' | 'wide' | 'shut' | 'proud' | 'flat' | 'sad' | 'wrong'
+/** calm: nothing to do. work: it reads, or works something out. wide: a surprise. shut: it doesn't look. proud: it worked. flat: that can't be all. sad: it didn't work. wrong: this line is broken, it ducks. holds: its lantern is thrown about and it holds on to the glass with both hands. hello: it waves */
+export type Mood = 'calm' | 'work' | 'wide' | 'shut' | 'proud' | 'flat' | 'sad' | 'wrong' | 'holds' | 'hello'
 
 /** A feeling, as numbers. It is in the fire first and in the face second. */
 interface Feel {
@@ -22,8 +22,9 @@ interface Feel {
   /** its arms, in radians: how far they are up (0 they hang, 1.57 straight out, 3.14 over its head) and how far they are bent at the elbow, more than 0 upwards. How long they are */ arms: number; elbow: number; reach: number
   /** 1: the arm on that side points at what it looks at, and the other hand goes to its chin */ point: number
   /** how far it leans towards what it looks at */ lean: number; shiver: number
+  /** 1: one arm goes up and waves */ wave: number
 }
-const CALM: Feel = { tall: 1, wide: 1, beat: 0.075, rate: 1, licks: 0.95, curl: 0.8, cold: 0, shine: 1, eyes: 0.88, big: 1, arc: 0, bend: 0, pupil: 1, brow: -0.1, lift: 0, open: 0, smile: 0.9, mouth: 1, cheeks: 0.25, arms: 0.98, elbow: 0.55, reach: 1, point: 0, lean: 0.25, shiver: 0 }
+const CALM: Feel = { tall: 1, wide: 1, beat: 0.075, rate: 1, licks: 0.95, curl: 0.8, cold: 0, shine: 1, eyes: 0.88, big: 1, arc: 0, bend: 0, pupil: 1, brow: -0.1, lift: 0, open: 0, smile: 0.9, mouth: 1, cheeks: 0.25, arms: 0.98, elbow: 0.55, reach: 1, point: 0, lean: 0.25, shiver: 0, wave: 0 }
 export const FEEL: Record<Mood, Feel> = {
   calm: CALM,
   work: { ...CALM, tall: 1.08, wide: 0.95, beat: 0.09, rate: 1.15, licks: 1.05, curl: 0.2, eyes: 0.84, brow: 0.42, lift: -0.3, smile: 0.25, mouth: 0.75, cheeks: 0, arms: 0.75, elbow: 2.55, point: 1, lean: 0.85 },
@@ -33,6 +34,8 @@ export const FEEL: Record<Mood, Feel> = {
   flat: { ...CALM, tall: 0.82, wide: 1.1, beat: 0.03, rate: 0.7, licks: 0.62, curl: 0.35, eyes: 0.5, brow: 0.16, lift: -0.55, smile: -0.15, mouth: 0.95, cheeks: 0, arms: 1.15, elbow: -2.1, reach: 0.95, lean: 0.1 },
   sad: { ...CALM, tall: 0.74, wide: 0.96, beat: 0.03, rate: 0.6, licks: 0.55, curl: 1.7, cold: 0.16, shine: 0.92, eyes: 0.72, pupil: 1.12, brow: -0.55, lift: 0.05, smile: -1, mouth: 0.8, cheeks: 0, arms: 0.5, elbow: 0.05, reach: 0.9, lean: 0.1 },
   wrong: { ...CALM, tall: 0.62, wide: 0.98, beat: 0.07, rate: 1.9, licks: 0.85, curl: 0.2, cold: 0.95, eyes: 1, big: 1.14, pupil: 0.66, brow: -0.5, lift: 0.5, open: 0.28, smile: -0.7, mouth: 0.62, cheeks: 0, arms: 2.15, elbow: 1.35, reach: 0.95, lean: 0.6, shiver: 1 },
+  holds: { ...CALM, tall: 0.9, wide: 1.06, beat: 0.06, rate: 1.3, licks: 1.1, eyes: 0.95, big: 1.06, pupil: 0.86, brow: -0.25, lift: 0.4, smile: 0.35, mouth: 0.8, cheeks: 0, arms: 1.72, elbow: 0.25, reach: 1.2, lean: 0.15 },
+  hello: { ...CALM, tall: 1.08, licks: 1.15, eyes: 0.95, lift: 0.5, open: 0.4, smile: 1.25, mouth: 1.1, cheeks: 0.8, arms: 0.95, elbow: 0.4, lean: 0, wave: 1 },
 }
 const PARTS = Object.keys(CALM) as (keyof Feel)[]
 /** what springs a little past where it wants to go, like anything soft. Everything else gets there and stops */
@@ -77,7 +80,6 @@ export interface Tell {
   /** it is talking: 0 to 1, how far its mouth is open right now */ talk?: number
   /** it was put somewhere else, it didn't move there */ put?: boolean
   /** so many metres are free on its right, there a word begins: that arm stays on its own side */ room?: number
-  /** 1: it's between two lines and makes itself low and wide */ flat?: number
   /** a fire without a face that flies and leaves sparks behind */ trail?: boolean
 }
 
@@ -97,7 +99,7 @@ export class Fire {
   private beats: number; private clock = 0; private tore = 0
   private stretch = new Spring(0, 17, 0.3); private sway = new Spring(0, 15, 0.26); private tilt = new Spring(0, 16, 0.8)
   private eye: [Spring, Spring] = [new Spring(0, 24, 0.9), new Spring(0, 24, 0.9)]
-  private low = new Spring(0, 20, 0.9); private lid = 0; private blinks = 1.4; private torn: Torn[] = []
+  private lid = 0; private blinks = 1.4; private torn: Torn[] = []
   /** each arm: how far it is up, and how far it is bent. They get there a little late and a little too far, as anything on a string of gas would */
   private arms = [-1, 1].map(side => ({ side, up: new Spring(CALM.arms, 14, 0.4), bend: new Spring(CALM.elbow, 16, 0.5), points: new Spring(0, 18, 0.9) }))
 
@@ -133,7 +135,7 @@ export class Fire {
     // ---- its beat: three fifths of it rising, two fifths falling back, and never quite the same twice
     const rate = (1.68 / Math.sqrt(0.6 * S)) * 0.78 * f.rate * (1 + 0.16 * Math.sin(this.clock * 0.9 + this.seed * 9)), before = Math.floor(this.beats + 0.42); this.beats += dt * rate
     const phase = this.beats % 1, puff = phase < 0.6 ? -Math.cos((Math.PI * phase) / 0.6) : Math.cos((Math.PI * (phase - 0.6)) / 0.4), how = f.beat * (0.7 + 0.6 * chance(Math.floor(this.beats)))
-    const grow = f.tall * (1 + how * puff) * (1 + q) * longer, high = S * Math.max(0.3, grow), belly = (S * 0.27 * f.wide * (1 + 0.5 * this.low.to(o.flat ?? 0, dt))) / Math.max(0.5, (1 + how * puff) * (1 + q) * longer ** 0.3), shake = f.shiver * Math.sin(this.clock * 61) * 0.012 * S
+    const grow = f.tall * (1 + how * puff) * (1 + q) * longer, high = S * Math.max(0.3, grow), belly = (S * 0.27 * f.wide) / Math.max(0.5, (1 + how * puff) * (1 + q) * longer ** 0.3), shake = f.shiver * Math.sin(this.clock * 61) * 0.012 * S
 
     // ---- the spine: from the foot along the gas, a slow wave runs up it, and at rest its tip curls over like the point of a hood
     const thick = AT.map((s, i) => belly * mix(STANDS[i]!, FLIES[i]!, fly) * (1 + how * 1.5 * Math.sin(TAU * (phase - s * 0.9)) * soft(0.25, 0.6, s)))
@@ -184,7 +186,7 @@ export class Fire {
       const at = on(0.31), beside: P = [at.d[1], -at.d[0]], towards = Math.atan2(Math.abs(lx), -ly), right = lx < -0.12 ? -1 : 1
       for (const [i, arm] of this.arms.entries()) {
         const { side } = arm, to = arm.points.to(side === right ? f.point : 0, dt), flick = Math.sin(TAU * (this.beats * 0.5 + i * 0.37)), k = clamp(fly)
-        const lift = arm.up.to(mix(mix(f.arms, towards, to), 2.75, k), dt) + 0.08 * flick - clamp(q * 2.6, -0.5, 1.3), bend = arm.bend.to(mix(mix(f.elbow, 0.05, to), 0.25, k), dt) + 0.12 * flick
+        const waves = side > 0 ? f.wave : 0, lift = arm.up.to(mix(mix(mix(f.arms, towards, to), 2.2, waves), 2.75, k), dt) + 0.08 * flick - clamp(q * 2.6, -0.5, 1.3), bend = arm.bend.to(mix(mix(mix(f.elbow, 0.05, to), 0.45 + 0.62 * Math.sin(this.clock * 13), waves), 0.25, k), dt) + 0.12 * flick
         const dir = (g: number): P => { const c = -Math.cos(g), z = Math.sin(g) * side; return [at.d[0] * c + beside[0] * z, at.d[1] * c + beside[1] * z] }, go = (p: P, d: P, l: number): P => [p[0] + d[0] * l, p[1] + d[1] * l], L = S * f.reach * (side > 0 && o.room !== undefined ? clamp((o.room - at.p[0] - at.r * 0.8) / (S * f.reach * 0.4), 0.3, 1) : 1), r = S * Math.sqrt(f.wide)
         // It comes out of the bright middle, so nobody sees where it begins. Shoulder, elbow, wrist, then a hand like a mitten: one flame, wide in the palm, whose tip licks up, and a small one for the thumb
         const p0 = go(at.p, beside, side * at.r * 0.5), p1 = go(p0, dir(lift), L * 0.045 + at.r * 0.42), p2 = go(p1, dir(lift + bend), L * 0.078), h = lift + bend * 1.15
