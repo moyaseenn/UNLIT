@@ -242,7 +242,7 @@ describe('sounds that are still being made', () => {
     deliver()
     night.pass(0.2)
     expect(roars(night)).toBe(1)
-    const roar = night.card.sources.find(s => s.buffer!.spec!.make === 'thing')!
+    const roar = night.card.sources.find(s => s.buffer!.spec?.make === 'thing')!
     expect(roar.starts).toBeGreaterThan(0.3)
     expect(roar.starts).toBeLessThan(0.45)
   })

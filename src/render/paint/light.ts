@@ -106,7 +106,7 @@ Light lightOn(Place a) {
     if (j < uPassN) open = min(open, past1(j, W));
   } }
   float amt = lit * (haze * sh + glow(sum)); dir = dir * 2. + uKey * haze * (.3 + .7 * sh); o.far = normalize(dir + uKey * .001); o.own = vec4(0.);
-  // the lanterns we carry, ours and the other player's. In the dark their light ends in a hard border, a step at a time: up to there things hold you. In a lit street they only add a little, without a border
+  // the lanterns we carry, ours and the other player's. In the dark their light ends in a hard border: up to there things hold you. In a lit street they only add a little, without a border
   float lan = 0., full = 0., end = 0.; if (a.more < 1.5 && a.S.x < 9e5) for (int i = 0; i < 2; i++) { // (not on a paper in front of the lens: that has a lamp of its own)
     vec4 cl = i == 0 ? uLantern : uOther; if (cl.w < .02) continue;
     // the board with the code (on) keeps its light at its own left edge for as long as the flame is out, so it gets bright and dark slowly and not in the moment when the light goes round that edge
