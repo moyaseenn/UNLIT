@@ -150,6 +150,7 @@ export class Floor extends Desk {
     stage.picture.set(spec.openPicture)
     e.write(codeOf(o))
     if (o.kind === 'toy') e.holes(rollers(o.code, starts(o.code))) // its dials come down with the sign
+    stage.regrow() // the board was measured with the program of the floor before still on it: with more lines than here, Glim and his line hung one line too high
     stage.code.classList.add('fixed')
     await s.lower()
     await this.unfold(spec.folder)
@@ -232,6 +233,7 @@ export class Floor extends Desk {
       await s.stay('Go on', true)
       stage.glim.hide()
       await s.rest(300)
+      await s.beside()
     }
     s.order()
     if (first) await s.rest(650)
@@ -305,7 +307,7 @@ export class Floor extends Desk {
     const { fault } = this, line = fault && stage.editor.lineText(fault.line)
     if (fault && stage.glim.up && line !== fault.text && closed(line!)) this.eased = window.setTimeout(() => {
       if (s.signal.aborted || this.busy || this.fault !== fault || stage.editor.code !== code) return
-      this.fault = null; this.said = null; stage.glim.hide(); stage.flame.mood = 'calm'; this.prompts()
+      this.fault = null; this.said = null; stage.glim.hide(); stage.flame.mood = 'calm'; this.prompts(); s.beside(fault.line).catch(() => {})
     }, 900)
     if (spec.any) host.board.want(s.goal(0))
     if (!this.last) return

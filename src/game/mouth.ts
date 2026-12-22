@@ -4,6 +4,7 @@ import type { Mouth } from '../stage/say'
 import type { Rect } from '../stage/plan'
 import type { V3 } from '../world/pen'
 import type { Folk } from '../world/people'
+import { wickOf, type Lamp } from '../world/life/flame-glim'
 import { at as along, FACADE } from '../world/strip'
 import type { World } from '../world/world'
 
@@ -63,16 +64,18 @@ export function landing(w: World, to: { x: number; y: number }): Rect {
   const k = w.kid.group.position, here = along(w.body.x, 0, 0), p = along(to.x, 0, to.y)
   return around(w, [p.x + k.x - here.x, p.y, p.z + k.z - here.z], 0.45, 1.35, 0.3)
 }
+const LAMP: Lamp = { wick: new Vector3(), up: new Vector3() }
 /** Every lamp in the picture that is alight or could be: over doors, on posts, the ones of the sign, and the lantern in our hand. And what a house itself wants to keep free. */
 export function lamps(w: World, at: number): Rect[] {
-  const out: Rect[] = [], l = w.kid.light
+  const out: Rect[] = []
   for (let i = at - 1; i <= at + 1; i++) {
     const n = w.places[i]?.notes; if (!n) continue
     for (const q of n.halos) { const b = Math.min(1.1, q.size); out.push(around(w, q.p, 0.2 * b, 0.3 * b, 0.26 * b)) } // (a glow can be as big as a door, the lamp in it never is)
     for (const c of n.clear) { const p = c.map(q => w.project(q)), x = p.map(q => q.x), y = p.map(q => q.y); out.push({ x0: Math.min(...x), y0: Math.min(...y), x1: Math.max(...x), y1: Math.max(...y) }) }
   }
   for (const q of w.sign?.lamps ?? []) out.push(around(w, q.p, 0.1, 0.12, 0.05))
-  if (w.kid.group.visible) out.push(around(w, [l.x, l.y, l.z], 0.2, 0.28, 0.24))
+  // (her lantern itself, not kid.light: while the flame is out on the sign, that light shines from the edge of the sign, and nothing hangs there that anybody could cover)
+  if (w.kid.group.visible) { const { wick } = wickOf(w.kid.lamp, LAMP); out.push(around(w, [wick.x, wick.y, wick.z], 0.2, 0.43, 0.14)) }
   if (w.fleet?.talks) { const f = w.fleet.lamp, q = w.project([f.x, f.y, f.z]), r = innerHeight * 0.045; out.push({ x0: q.x - r, y0: q.y - r, x1: q.x + r, y1: q.y + r * 2.4 }) } // the light that answers from far out, and the road under it
   return out.filter(seen)
 }

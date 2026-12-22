@@ -448,17 +448,21 @@ export class Stage {
     return this.plan.words * 1.08
   }
 
-  /** What hangs or lies on the page right now, apart from the sign: nobody's words may cover it. */
+  /** The boards of the nights hang there, and under them is room for a few lines of words. In a very low window there isn't. */
+  get roomy(): boolean { const b = this.nights.box, { h, words } = this.plan; return !!b && h - b.y1 > words * 7 }
+
   /** The board with the keys, when it's there. */
   get plate(): Rect | null { const { el } = this.keys; return el.hidden || el.offsetWidth < 3 ? null : { x0: el.offsetLeft, y0: el.offsetTop, x1: el.offsetLeft + el.offsetWidth, y1: el.offsetTop + el.offsetHeight } }
+
+  /** What hangs or lies on the page right now, apart from the sign: nobody's words may cover it. */
   taken(): Keep[] {
     const all: Keep[] = [], add = (x: number, y: number, w: number, h: number, front = false): void => void (w > 2 && h > 2 && all.push({ x0: x, y0: y, x1: x + w, y1: y + h, front }))
     // where it ends up, not where it is while it's still swinging in
     const lies = (el: HTMLElement | null): void => { if (el && !el.hidden) add(el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight) }
     if (!this.slip.classList.contains('away')) lies(this.slip)
     for (const el of [this.keys.el, this.scrapEl]) lies(el)
-    // the boards of the nights hang in front of the paper: the tail to Glim passes behind them
-    for (const el of this.el.querySelectorAll('.nights:not([hidden]) .night:not([hidden])')) { const r = el.getBoundingClientRect(); add(r.left, r.top, r.width, r.height, true) }
+    // (with the bars they hang between: a tail that went in behind them would seem to belong to one of the boards)
+    const hung = this.nights.box; if (hung) add(hung.x0, hung.y0, hung.x1 - hung.x0, hung.y1 - hung.y0, !this.roomy)
     for (const el of this.el.querySelectorAll('.wire:not(.behind) .lantern .body, .wire:not(.behind) .room, .answer:not([data-held]), .album')) { const r = el.getBoundingClientRect(); add(r.left, r.top, r.width, r.height) }
     if (this.picture.up) add(this.plan.over.x0, this.plan.over.y0, this.plan.over.x1 - this.plan.over.x0, this.picture.bottom - this.plan.over.y0)
     return all
