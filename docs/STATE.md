@@ -27,7 +27,7 @@ Double-click **`play/UNLIT.html`** (on Mo's Mac `~/Developer/unlit/play/UNLIT.ht
 3. **CS 66** has lessons, but its painted moving pictures wait on `live/deep-two`, its fronts aren't used, and it has no big programs.
 4. **The other four classes** run, and that's all.
 5. **House 3 can still trip a new player** in a few spots, and house 2's passengers go by fast. Both lists: `docs/research/real/fresh-alone-1-house-3.md`, `fresh-two-1-opening.md`.
-6. **Smooth**: 41 to 57 pictures a second with a four times slower processor on a busy Mac. The goal is 50, never measured in quiet.
+6. **Smooth on a weak graphics card**: with nothing else running and a four times slower processor the final file runs at 57 to 61 pictures a second in all twelve scenes at house 1 (1:30 PM, the longest single picture 67 ms, while the street goes up). Never measured on a laptop with a small graphics card, like the sister's may be, nor at the other nine houses in quiet.
 7. Smaller things: `docs/later/<name>.txt`, each the most important first.
 
 What comes next, in order, with what "done" means: **[`NEXT.md`](NEXT.md)**. Mo's words: [`ASKS.md`](ASKS.md). What was decided and why: [`DECISIONS.md`](DECISIONS.md). Where things are in the code: the table at the end of the [front page](../README.md).
