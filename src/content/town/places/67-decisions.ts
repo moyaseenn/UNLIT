@@ -20,7 +20,7 @@ export const place: Place = {
     {
       task: {
         mode: 'body',
-        frame: 'if («free == 0») {\n  System.out.println("STOP");\n} «else if (free == 1)» {\n  System.out.println("SLOW");\n} «else» {\n  System.out.println("GO");\n}',
+        frame: 'if («         ») {\n  System.out.println("STOP");\n} «                   » {\n  System.out.println("SLOW");\n} «     » {\n  System.out.println("GO");\n}',
         checks: [
           { setup: 'int free = 1;', want: 'SLOW' },
           { setup: 'int free = 0;', want: 'STOP' },

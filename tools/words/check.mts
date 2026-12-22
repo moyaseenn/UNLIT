@@ -166,6 +166,7 @@ function frame(job: Job): void {
   if (!job.frame) return
   const parts = job.frame.split(/«[^»]*»/)
   if (parts.length < 2) return no('the frame has no gap')
+  if (/«[^»]*[^» ][^»]*»/.test(job.frame)) no('a gap in the frame already holds the answer: only spaces belong between « and »')
   const like = new RegExp(`^${parts.map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.*?)')}$`)
   if (!job.answers.some(a => like.test(a))) no('no answer fits into the frame')
   const gaps = parts.length - 1

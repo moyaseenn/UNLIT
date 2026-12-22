@@ -3,6 +3,7 @@
  * to this and never to the save files, so the two can change apart.
  */
 import type { Stand } from '../play/player'
+import type { StepName } from '../stage/spec'
 import type { Shape } from '../world/shape'
 
 export interface Book {
@@ -21,6 +22,10 @@ export interface Book {
   /** Great Moths, by the name of their gate: 'saltwick-1' */
   beaten(gate: string): boolean
   beat(gate: string): void
+  /** the houses on this island where somebody waits tonight with an old problem in a new dress, and which one it is */
+  visitors(island: string): { building: string; step: StepName }[]
+  /** that visitor went home happy */
+  helped(building: string, step: StepName, code: string): void
   /** where the player stopped last time */
   stand(): Stand | null
   rest(stand: Stand): void
@@ -47,6 +52,8 @@ export class Scratch implements Book {
   share(b: string, climb: number, answer: Shape | null): void { this.win(b, climb, answer) }
   beaten(gate: string): boolean { return this.gates.has(gate) }
   beat(gate: string): void { this.gates.add(gate) }
+  visitors(): { building: string; step: StepName }[] { return [] }
+  helped(): void {}
   stand(): Stand | null { return this.spot }
   rest(stand: Stand): void { this.spot = stand }
 }
