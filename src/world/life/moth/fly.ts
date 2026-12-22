@@ -27,7 +27,7 @@ const DRAG = 1.15
 
 export class Flyer implements Moth {
   x = 0; y = 0; z = 0; size: number; turn: Moth['turn'] = [0, 0, 0, 1]
-  beat: number; open = 1.1; middle = 0.12; folded = 0; sits = 0; awake = 1
+  beat: number; open = 1.1; middle = 0.12; folded = 0; sits = 0; awake = 1; deep = 0
   vx = 0; vy = 0; vz = 0
   /** the way its nose and its back point */
   private n = [1, 0, 0]; private b = [0, 1, 0]; private wob = [0, 0]; private next = 0; private mood = [1, 1, 0, 0]; private until = 0; private lame = 0; private left = 0
@@ -98,6 +98,13 @@ export class Flyer implements Moth {
   private square(): void { const n = this.n, b = this.b, l = Math.hypot(n[0]!, n[1]!, n[2]!) || 1; for (let i = 0; i < 3; i++) n[i]! /= l; const k = n[0]! * b[0]! + n[1]! * b[1]! + n[2]! * b[2]!; for (let i = 0; i < 3; i++) b[i]! -= n[i]! * k; const m = Math.hypot(b[0]!, b[1]!, b[2]!); if (m < 1e-3) { b[0] = -n[1]!; b[1] = n[0]!; b[2] = 0 } const q = Math.hypot(b[0]!, b[1]!, b[2]!) || 1; for (let i = 0; i < 3; i++) b[i]! /= q }
   /** nose and back as the four numbers the chip wants. In flight the body hangs a little, its nose fifteen degrees over the way it goes */
   private pose(): void { this.turn = facing(this.n, this.b, 0.27) }
+}
+
+/** How far back a moth counts as being, in metres, so that it goes behind everybody who stands near it, and behind a lantern: just behind the one who stands furthest away from us, but never into the front of the houses. half: how far its wings reach */
+export function behind(m: P3, air: Pick<Air, 'clear' | 'out' | 'wall'>, half = 0.15): number {
+  const o = air.out, at = (q: P3): [number, number] => { const x = m.x - q.x, z = m.z - q.z; return [x * o.x + z * o.z, Math.abs(x * o.z - z * o.x)] }; let deep = 0
+  for (const q of air.clear ?? []) if (!q.half) { const [before, beside] = at(q); deep = Math.max(deep, (before + (q.glass ? 0.2 : 0.35)) * soft(1.35 + half, 0.65 + half, beside)) }
+  return Math.max(0, air.wall ? Math.min(deep, at(air.wall)[0] - 0.1) : deep)
 }
 
 /** The turn that brings x to the nose and y to the back. up: the nose lifted by so much, in radians */

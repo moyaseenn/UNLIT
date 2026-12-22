@@ -13,7 +13,7 @@ export async function point(s: Scene, o: Extract<Opener, { kind: 'point' }>): Pr
   const { stage, host, perf, spec } = s
   if (spec.tell[0]) s.glim(spec.tell[0])
   const [run] = await Promise.all([s.until(s.demo(o.code)), spec.tell[0] ? s.stay() : null])
-  stage.glim.hide() // first it talks, then it reads
+  await s.hush() // first it talks, then it reads
   host.board.want(shapeOf(o.want, true))
   perf.load(toMoments(run.trace))
   await perf.play({ first: 620, budget: 5600 })

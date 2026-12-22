@@ -22,7 +22,7 @@ export async function carry(s: Scene, o: Carry): Promise<boolean> {
   // What it's about is said first and stays until it has been read. Then the paper goes, and only then Glim starts to read: a sentence that hangs on somebody who walks is hard to read, and its tail would run over the code.
   if (spec.tell[0]) s.glim(spec.tell[0])
   const [demo] = await Promise.all([s.until(s.demo(o.code)), spec.tell[0] ? s.stay() : null])
-  stage.glim.hide()
+  await s.hush()
   const moments = toMoments(demo.trace)
   const lines = o.code.split('\n')
   perf.load(moments)
@@ -30,21 +30,36 @@ export async function carry(s: Scene, o: Carry): Promise<boolean> {
   let from = 1
   let hits = 0
   let standing = false
+  let stood = -1 // the moment whose line it has walked to, and not done yet
   for (const stop of o.stops) {
     let seen = 0
     const at = moments.findIndex(m => m.kind === 'line' && m.line === stop.line && ++seen === (stop.visit ?? 1))
     if (at < from) continue
-    await perf.play({ from, until: at, standing, arrived: standing, first: 640, budget: 6000 })
+    await perf.play({ from, until: at, standing, arrived: from === stood, first: 640, budget: 6000 })
     s.here()
     standing = true
+    await s.hush()
     await perf.arrive(at)
     s.here()
+    from = stood = at
+    if (stop.pick === 'road' && plain(moments, at, lines)) {
+      await perf.play({ from: at, until: at + 1, standing, arrived: true, first: 640 })
+      s.here()
+      await perf.arrive(at)
+      s.here()
+      from = at + 1
+    }
     if (await ask(s, stop, moments, at, lines)) hits++
-    from = at
   }
-  await perf.play({ from, standing, arrived: standing, first: 640, budget: 6000 })
+  await perf.play({ from, standing, arrived: from === stood, first: 640, budget: 6000 })
   s.here()
   return hits * 2 >= o.stops.length
+}
+
+/** A line that only does its thing and goes on: Glim does it first, and then asks where to. Where the line itself decides the way, he asks before he looks. */
+function plain(moments: Moment[], at: number, lines: string[]): boolean {
+  const m = moments[at]!, next = moments[at + 1]
+  return !m.effects.some(e => e.k === 'test') && (!next || next.kind === 'line') && !/^\s*(async\s+)?(for|while|if|elif|else|return|def|class|with|try|except)\b/.test(lines[m.line - 1] ?? '')
 }
 
 function ask(s: Scene, stop: Stop, moments: Moment[], at: number, lines: string[]): Promise<boolean> {
@@ -64,10 +79,10 @@ async function askRoad(s: Scene, stop: Stop, moments: Moment[], at: number, line
   const low = s.asks(stop.pick === 'out' ? 'Round again, or out?' : 'Where do I go next?', size * 1.9, size * 7)
   const said = await pickLine(s, m.line, { size, end: roadsFrom(lines, m.line, truth).includes(0) ? low : undefined })
   const ok = said === truth, home = perf.feet(m.line)
-  stage.glim.hide()
   s.host.sound(ok ? 'right' : 'wrong')
   if (!ok) stage.flame.mood = 'flat'
   e.mark([{ line: m.line, class: 'l-now' }, ...(truth && truth !== m.line ? [{ line: truth, class: 'l-yes' }] : [])])
+  await s.hush()
   // It goes back to where it was, because that line still has to do its work. The right one stays lit until then.
   if (home) await stage.flame.go(home.x, home.y, 240)
   if (ok) await s.rest(420)
@@ -87,7 +102,7 @@ async function askLantern(s: Scene, m: Moment): Promise<boolean> {
     const p = stage.wire.spot(n) ?? { x: 0, y: 0 }
     return { text: '', x: p.x, y: p.y - size * 1.9, hold: 'middle' }
   })
-  const said = await pick(stage.el, tickets, { size, signal: s.signal, onLook: i => stage.wire.mark(names[i]!) })
+  const said = await pick(stage.el, tickets, { size, signal: s.signal, keys: stage.prompt.bind(stage), onLook: i => stage.wire.mark(names[i]!) })
   stage.wire.mark(null)
   stage.glim.hide()
   const right = truth?.k === 'read' ? names.indexOf(truth.n) : said.i
@@ -115,7 +130,7 @@ async function askValue(s: Scene, moments: Moment[], at: number): Promise<boolea
 async function because(s: Scene, text: string): Promise<void> {
   s.glim(text)
   await s.stay()
-  s.stage.glim.hide()
+  await s.hush()
 }
 
 /** Why the flame goes another way than you did. Only what the machine saw. tests/stage/roads.test.ts has one of every kind. */

@@ -14,7 +14,7 @@ import { plain } from './alike'
 import type { Board } from './board'
 import type { Rect } from './plan'
 import type { Spot } from './room'
-import type { Mouth } from './say'
+import { speaking, type Mouth } from './say'
 import { askedOf, givenNames, tonight } from './given'
 import { Performer, type Notes } from './perform'
 import { Left } from './pick'
@@ -129,6 +129,7 @@ export class Scene {
     readonly spec: Spec,
   ) {
     this.perf = new Performer(stage.editor, stage.wire, stage.flame, host.board, host.notes, stage.fold)
+    this.perf.hush = () => this.hush()
     this.perf.beam = () => stage.beam
     stage.clear = () => { const who = host.people?.(); return { faces: who ? [who.owner.face, who.you, who.lamp] : [], things: who?.things ?? [] } }
     if (spec.ride) this.perf.onNames = names => this.hooks(names)
@@ -148,6 +149,13 @@ export class Scene {
   /** Throws when the player has walked away in the meantime. */
   here(): void {
     if (this.signal.aborted) throw new Left()
+  }
+
+  /** Glim has said it: his paper rolls up, and only then he goes on, or he'd drag it over the words behind him. */
+  async hush(): Promise<void> {
+    if (!this.stage.glim.up) return
+    this.stage.glim.hide()
+    await this.rest(240, false)
   }
 
   /** Wait a while, or go on at once when somebody presses a key. */
@@ -200,10 +208,10 @@ export class Scene {
    * loses a sentence they are still reading, and an Enter that comes late can't land on the next screen.
    * letters: it's the last thing before writing, so whoever starts to write has gone on, and no letter gets lost.
    */
-  stay(label = 'Go on', letters = false): Promise<void> {
+  async stay(label = 'Go on', letters = false): Promise<void> {
     this.since = performance.now()
     this.letters = letters
-    return this.until(
+    await this.until(
       new Promise<void>(done => {
         this.onward = () => {
           this.onward = null
@@ -213,6 +221,13 @@ export class Scene {
         this.stage.prompt([{ key: 'Enter', label, run: () => this.onward?.() }])
       }),
     )
+    if (!letters) await this.quiet()
+  }
+  /** What was said rolls up where it is. Only then the next thing moves, so nothing slides over words, and one thing happens after the other. */
+  async quiet(): Promise<void> {
+    const { glim, owner } = this.stage
+    glim.hide(); owner.hide()
+    for (let i = 0; i < 30 && speaking(); i++) await this.rest(16, false)
   }
   letters = false
   /** Is Enter asked for, and nothing else? */
@@ -276,14 +291,17 @@ export class Scene {
     if (stage.whole) {
       for (const b of rows()) if (b && b.y0 < p.text.y1) keep.push(b)
     } else if (this.hangs) {
-      keep.push(p.sign, p.says)
+      keep.push(p.sign, p.says, ...(stage.rope ? [stage.rope] : []))
       // the tail that hangs down to Glim runs over no line that stands above it either: often that's the very line it talks about
       for (const b of rows()) if (b && b.y1 < stage.flame.y - 4) keep.push(b)
     }
     const answer = host.answer?.()
     if (answer) keep.push(answer)
     if (who) keep.push(who.owner.face, who.you, who.lamp)
-    return { keep, spare: [...(who?.bodies ?? []).map(box => ({ box, price: 420 })), ...(host.names?.() ?? []).map(box => ({ box, price: 260 }))] }
+    // her lantern swings over her head when she turns, and as long as no sign hangs there she turns to whoever talks
+    const swings: { box: Rect; price: number }[] = []
+    if (who && !this.hangs) { const { you, lamp } = who, x = (you.x0 + you.x1) / 2, y = (you.y0 + you.y1) / 2, r = Math.hypot((lamp.x0 + lamp.x1) / 2 - x, (lamp.y0 + lamp.y1) / 2 - y) + (lamp.x1 - lamp.x0) / 2; swings.push({ box: { x0: x - r, y0: y - r, x1: x + r, y1: y }, price: 500 }) }
+    return { keep, spare: [...swings, ...(who?.bodies ?? []).map(box => ({ box, price: 420 })), ...(host.names?.() ?? []).map(box => ({ box, price: 260 }))] }
   }
   /** the whole picture, but for a bit of its edge */
   private get all(): Rect { const { w, h, u } = this.stage.plan; return { x0: u * 1.4, y0: u * 1.4, x1: w - u * 1.4, y1: h - u * 1.4 } }

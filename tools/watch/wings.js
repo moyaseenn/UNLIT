@@ -21,6 +21,7 @@
     const hit = new Set()
     for (const m of all) {
       const q = at(m); if (q.far < 0.3) continue
+      q.far += m.deep ?? 0 // it's drawn that much further away (behind() in src/world/life/moth/fly.ts)
       for (const p of places) {
         if (q.far > p.far + 0.05 || p.far > 30) continue
         const k = dots(p.far), dx = Math.max(0, Math.abs(q.x - p.x) - (p.half ?? 0) * k), by = p.r * k + m.size * 0.3 * dots(q.far) - Math.hypot(dx, q.y - p.y)

@@ -14,13 +14,13 @@ import { rng } from './pen'
 export interface Point { x: number; y: number; z: number; nx: number; ny: number; nz: number; on: 0 | 1 | 2 | 3 }
 export interface Sheet { flat: Point[]; idx: number[]; uv: number[]; /** how high the paper lies at a place, without the rolled corner */ height: (x: number, y: number) => number }
 /** wide, high: from edge to edge. top: how far its upper edge is over the rope. fold: where it was folded, metres right of its middle. pegs: where it is held. roll: which lower corner has rolled up, 1 right, -1 left, and how much of it. */
-export interface How { wide: number; high: number; top: number; fold: number; pegs: readonly number[]; roll: readonly [1 | -1, number]; thick: number; seed: number }
+export interface How { wide: number; high: number; top: number; fold: number; pegs: readonly number[]; roll: readonly [1 | -1, number]; thick: number; seed: number; /** how far apart its corners are at most: a big sheet gets by with fewer */ step?: number }
 
 /** smooth chance along a line, -1 to 1 */
 const noise = (seed: number) => { const h = (n: number): number => { const v = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1 }; return (x: number): number => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return h(i) + (h(i + 1) - h(i)) * u } }
 
 export function sheet(o: How): Sheet {
-  const r = rng(o.seed), { wide: W, high: H, top, thick: T } = o, R = 0.2, rag = noise(o.seed), rag2 = noise(o.seed + 5), side = [noise(o.seed + 9), noise(o.seed + 11), noise(o.seed + 13)] as const, bow = r.range(0, 6), low = top - H
+  const r = rng(o.seed), { wide: W, high: H, top, thick: T, step = 0.12 } = o, R = 0.2, rag = noise(o.seed), rag2 = noise(o.seed + 5), side = [noise(o.seed + 9), noise(o.seed + 11), noise(o.seed + 13)] as const, bow = r.range(0, 6), low = top - H
   const [turn, long] = o.roll, tilt = r.range(0.72, 0.88), d = [turn * Math.cos(tilt), -Math.sin(tilt)] as const, from = (turn * W) / 2 * d[0] + low * d[1] - long
   const height = (x: number, y: number): number => {
     let z = 0.17 * Math.abs(x - o.fold) * Math.exp(-Math.abs(x - o.fold) * 0.62) + 0.05 * Math.abs(y - (top - H * 0.53)) // laid open again it stays a little hollow along its folds
@@ -31,7 +31,7 @@ export function sheet(o: How): Sheet {
   // the torn edge: long waves, and small teeth where the fibres gave way. The front layer tore a little higher than the back one
   const back = (x: number): number => low + 0.035 * rag(x * 1.3) + 0.028 * rag2(x * 5.5) + 0.014 * rag(x * 17), front = (x: number): number => back(x) + 0.075 + 0.036 * rag2(x * 6 + 3) + 0.016 * rag(x * 21 + 9)
   const line = (a: number, b: number, fine: number, coarse: number, at: number, reach: number): number[] => { const out = [a]; for (let x = a; ;) { const near = Math.abs(x - at) < reach ? fine : coarse; x += near; if (x > b - near * 0.5) break; out.push(x) } out.push(b); return out }
-  const xs = [...line(-W / 2, W / 2, 0.05, 0.12, (turn * W) / 2, long * 1.6), o.fold - 0.02, o.fold, o.fold + 0.02].sort((a, b) => a - b), ys = line(0, H, 0.05, 0.1, H, long * 1.5)
+  const xs = [...line(-W / 2, W / 2, 0.05, step, (turn * W) / 2, long * 1.6), o.fold - 0.02, o.fold, o.fold + 0.02].sort((a, b) => a - b), ys = line(0, H, 0.05, step * 0.84, H, long * 1.5)
   const flat: Point[] = [], idx: number[] = [], uv: number[] = []
   /** where a place of the flat sheet has gone, and what has become of a direction there */
   const laid = (x: number, y: number, off: number, n: readonly [number, number, number], on: Point['on']): number => {

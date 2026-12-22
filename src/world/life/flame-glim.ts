@@ -84,6 +84,8 @@ export class Glim {
   bare = 0
   /** how soft the border of its light is: 0 is the hard painted one, for a light that stands still. 1 on its way, so the light goes along in one sweep (uSoft) */
   soft = 0; private wide = 0
+  /** how far its light has gone out in the town, because it's with the papers of the first picture: 0 to 1 */
+  private left = 0
   /** the glow in the air round it: how wide (metres) and how strong. On the board there is none, the wood right behind it has all of its light */
   readonly halo: [number, number] = [2.3, 1.4]
   /** and where that glow is, as we see it */
@@ -157,7 +159,10 @@ export class Glim {
     this.ember.group.visible = !inside; if (!inside) this.ember.update(dt, { camera: cam, at: wick, high: 0.05 + 0.006 * Math.sin(this.clock * 5), mood: 'calm', up: o.lamp.up, behind: GLASS, glass: INSIDE })
     this.glass += ((inside ? 1 + 0.3 * this.flare : 0) - this.glass) * Math.min(1, dt * (inside ? 8 : 16)); 
     // Its light gets wide while it still gets ready to jump, so nothing goes dark first and then bright again, and narrow when it's back
-    const wide = inside && this.is !== 'crouch' ? 0 : 1; this.wide += (wide - this.wide) * Math.min(1, dt * 7); this.bright = 1 + 0.8 * this.wide
+    const wide = inside && this.is !== 'crouch' ? 0 : 1; this.wide += (wide - this.wide) * Math.min(1, dt * 7)
+    // On its way to the papers of the first picture it leaves the town (there is no board, and it's further than its light reaches). What it lit gets dark slowly where the lantern stands, and bright again when it comes home
+    const leaves = !o.board && !inside && (this.is === 'home' ? this.left > 0 && this.t / this.long < 0.6 : (this.is === 'out' ? place(B) : this.at).distanceTo(wick) > 6) ? 1 : 0; this.left += (leaves - this.left) * Math.min(1, dt * 4.5); if (this.left < 0.004) this.left = 0
+    this.bright = (1 + 0.8 * this.wide) * Math.sqrt(Math.max(0, 1 - this.left)) + 0.003
     const moves = this.is === 'crouch' || flies || Math.abs(wide - this.wide) > 0.04; this.soft += ((moves ? 1 : 0) - this.soft) * Math.min(1, dt * (moves ? 18 : 3.5))
     this.burns = 1 + 0.03 * Math.sin(this.clock * 3.1 + 0.8 * Math.sin(this.clock * 1.27)) + 0.12 * this.flare
     // Where its light is. The flame's own middle wobbles, so the light stands over its foot (in the glass: in the middle of the glass) and a hand further out, or it would only graze the wood
@@ -168,6 +173,7 @@ export class Glim {
       const n = E.set(m[4]!, m[5]!, m[6]!).cross(B2.copy(side).sub(cam.position)); n.normalize(); if (n.dot(right) < 0) n.negate(); this.blind.set(n.x, n.y, n.z, -n.dot(side))
       this.post.copy(side).addScaledVector(right, -0.12).addScaledVector(C, 0.45); if (!inside) to.lerp(this.post, smooth(away))
     } else { this.back.w = this.blind.w = -999 }
+    if (this.left > 0) to.copy(wick).addScaledVector(o.lamp.up, MIDDLE)
     if (this.is !== this.was) { this.was = this.is; this.off.copy(this.light).sub(to); if (this.off.length() > 6) this.off.set(0, 0, 0) } this.off.multiplyScalar(Math.exp(-dt * 9)); this.light.copy(to).add(this.off)
     this.moths.copy(this.light); if (o.board && away) { this.moths.lerp(C.copy(o.board).addScaledVector(D.set(m[8]!, m[9]!, m[10]!), -0.7), away); this.moths.y += 0.95 * away }
   }

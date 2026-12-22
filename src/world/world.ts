@@ -14,7 +14,7 @@ import { seaGeometry } from '../render/paint/sea'
 import { LAMPS, ZONES } from '../render/shaders'
 import { Answer } from './answers'
 import { Sign, type Easel, type Face } from './sign'
-import { haloMesh, Mover, smokeMesh } from './extras'
+import { haloMesh, Mover } from './extras'
 import { Title } from './title'
 import type { OwnerLook } from '../content/town'
 import { places as cast } from '../content/town/all'
@@ -43,6 +43,7 @@ import { easel as easelOf, shotOf, spots, type Frame, type Lens, type ShotKind }
 import { sites } from './sites'
 import type { Thing } from './sites/site'
 import { Sky } from './sky'
+import { smokeMesh } from './smoke'
 import { FACADE, useStrip, yawAt, type Lot } from './strip'
 import { Raid, Theft, type Swarm } from './swarm'
 
@@ -109,7 +110,7 @@ class Place {
     if (w.paint && b.notes.veils.length) { const v = veilMesh(b.notes.veils, w.paint.veil); v.renderOrder = 4; this.group.add(v) }
     const names = w.paint ? paintedNames(b.notes.words, ink.glyphs, w.paint.words) : nameMesh(b.notes.words, ink.glyphs, w.sheet); if (names) { this.group.add(names); this.letters = new Theft(names, i + 3) }
     if (b.notes.halos.length) { const h = haloMesh(b.notes.halos, ink.halo); h.renderOrder = 5; this.group.add(h) }
-    if (b.notes.smoke.length) this.group.add(smokeMesh(b.notes.smoke, w.sheet))
+    if (b.notes.smoke.length) this.group.add(smokeMesh(b.notes.smoke, ink))
     if (q.kind === 'house') {
       const p = new Pen(new Sink()).at(l.s, FACADE, l.y); if (q.flip < 0) p.scale(-1, 1, 1)
       for (const m of frontOf(q.id).moves ?? []) {
@@ -560,7 +561,7 @@ export class World {
     this.dust(under)
     this.crumbs.update(dt, RIGHT, UP)
     LEFT.set(1, 0, 0).applyQuaternion(cam.quaternion); TOP.set(0, 1, 0).applyQuaternion(cam.quaternion); BACK.set(0, 0, 1).applyQuaternion(cam.quaternion)
-    this.raid.update(dt, { eye: cam.position, right: LEFT, up: TOP, back: BACK, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), her: HEAD, out: OUT, moon: this.moonFrom(this.now, 240), close: this.shot.k !== 'pose', lamps: () => this.places.flatMap(p => p ? p.notes.halos.filter(h => h.power > 0.6).map(h => ({ p: h.p, lit: () => this.past(h.zone, h.p) })) : []) })
+    this.raid.update(dt, { eye: cam.position, right: LEFT, up: TOP, back: BACK, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), her: HEAD, out: OUT, wall: { x: f.x + f.tz * FACADE, y: 0, z: f.z - f.tx * FACADE }, moon: this.moonFrom(this.now, 240), close: this.shot.k !== 'pose', lamps: () => this.places.flatMap(p => p ? p.notes.halos.filter(h => h.power > 0.6).map(h => ({ p: h.p, lit: () => this.past(h.zone, h.p) })) : []) })
     for (const p of this.places) {
       if (!p?.letters) continue
       const q = this.swarms[p.i >= i ? 0 : 1]!

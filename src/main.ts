@@ -1,6 +1,7 @@
 import './ui/fonts.css'
 import './stage/stage.css'
 import './ui/hud.css'
+import './ui/small.css'
 import { sound } from './audio'
 import { Game } from './game/game'
 
