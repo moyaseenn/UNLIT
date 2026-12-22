@@ -83,7 +83,7 @@ ${PAST}${PASSERS}
 /** One lamp by itself: half as bright at .38 of its reach, a fifth at twice that, a tenth at three times (light spreads out over a ball). d: the way to it */
 float lampOn(int i, Place a, out vec3 d) {
   vec4 l = uLamp[i]; d = l.xyz - a.W; float r = dot(d, d), w = l.w * l.w, e = 1. - r / (w * 3.6); if (e < 0.) return 0.;
-  if (a.S.x > -900. || uLampS[i].x > 9e5) { vec2 only = uLampS[i]; if (a.S.x < only.x || a.S.x > only.y) return 0.; } // a lamp that belongs to one house stays there, from here to there along the street, and the one over a paper in front of the lens shines on nothing else (Ink.lampMore)
+  if (a.S.x > -900.) { vec2 only = uLampS[i]; if (a.S.x < only.x || a.S.x > only.y) return 0.; } // a lamp that belongs to one house stays there, from here to there along the street
   d *= inversesqrt(max(r, 1e-4)); return e * e / (1. + r / (w * .145)) * sat(dot(a.N, d) * .82 + .18); // a little goes round the corner
 }
 /** Many lamps together: they add up, but nothing gets brighter than bright. And weak light counts for less, the way a photo of a night market shows it: pools of light, and real dark between them */
@@ -105,14 +105,12 @@ Light lightOn(Place a) {
     if (j < uPassN) open = min(open, past1(j, W));
   } }
   float amt = lit * (haze * sh + glow(sum)); dir = dir * 2. + uKey * haze * (.3 + .7 * sh);
-  // the lantern we carry. In the dark its light ends in a hard border, a step at a time: up to there things hold you. In a lit street it only adds a little, without a border
-  float lan = 0., full = 0., end = 0.; bool hers = distance(W, uOther.xyz) * uLantern.w < distance(W, uLantern.xyz) * uOther.w; vec4 cl = hers ? uOther : uLantern; // two players, two lanterns: here counts the one that is nearer for its reach
-  if (cl.w > .02 && a.more < 1.5 && a.S.x < 9e5) { // (and not on a paper in front of the lens: that has a lamp of its own)
-    vec3 d = cl.xyz - W; float r = length(d), f = 1. - r / cl.w; if (f > -.2) {
-      float g = f + (noise(W.xz * .23 + W.y * .31 + uStep) - .5) * .12 + wob * .10 + wobf * .05 + bristle * .10; end = edge(.05, g); f = sat(f); f = f * f * (3. - 2. * f); lan = mix(end * (.34 + .80 * f), mix(.34 * f, 1.80 * f / (1. + r * r * .16), uDusk), lit);
-      if (!hers && uBare > 0.) { lan = mix(lan, lan * .5 + 3. / (1. + r * r * 5.), uBare); o.fire = uBare * lan / max(lan + amt, .001); } // out of its glass it is a small orange fire: a warm pool on the wood right behind it, and much less a step further on
-      full = lan; if (!hers) lan *= hand; dir = mix(normalize(dir + uKey * .001), d / max(r, .01), lan / max(lan + amt, .001));
-    }
+  // the lanterns we carry, ours and the other player's. In the dark their light ends in a hard border, a step at a time: up to there things hold you. In a lit street they only add a little, without a border
+  float lan = 0., full = 0., end = 0.; if (a.more < 1.5 && a.S.x < 9e5) for (int i = 0; i < 2; i++) { // (not on a paper in front of the lens: that has a lamp of its own)
+    vec4 cl = i == 0 ? uLantern : uOther; if (cl.w < .02) continue; vec3 d = cl.xyz - W; float r = length(d), f = 1. - r / cl.w; if (f < -.2) continue;
+    float g = f + (noise(W.xz * .23 + W.y * .31 + uStep) - .5) * .12 + wob * .10 + wobf * .05 + bristle * .10, held = edge(.05, g); end = max(end, held); f = sat(f); f = f * f * (3. - 2. * f); float one = mix(held * (.34 + .80 * f), mix(.34 * f, 1.80 * f / (1. + r * r * .16), uDusk), lit);
+    if (i == 0 && uBare > 0.) { one = mix(one, one * .5 + 3. / (1. + r * r * 5.), uBare); o.fire = uBare * one / max(one + amt, .001); } // out of its glass it is a small orange fire: a warm pool on the wood right behind it, and much less a step further on
+    full += one; if (i == 0) one *= hand; lan += one; dir = mix(normalize(dir + uKey * .001), d / max(r, .01), one / max(lan + amt, .001));
   }
   // left: how much of all light still gets here past them. Two lamps half fill each other's shadows, so a real one is often hardly there: ours are more than twice as dark on purpose, or nobody would see them
   float left = (amt + lan) / max(lit * (haze * sh + glow(before)) + full, .001); left *= sqrt(left);
