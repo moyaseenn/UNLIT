@@ -34,6 +34,7 @@ import { Gulls } from './birds'
 import type { Extra, Island } from './island'
 import { brought, Raiser } from './raise'
 import { geometry, solids, type Ready } from './ready'
+import type { Wall } from './life/moth/seats'
 import { under } from './roost'
 import type { Halo, Notes } from './kit'
 import { nameMesh, paintedNames } from './letters'
@@ -609,7 +610,7 @@ export class World {
     const cam = this.camera, look = this.now.look
     RIGHT.set(f.tx, 0, f.tz); OUT.set(-f.tz, 0, f.tx)
     HEAD.set(k.group.position.x, b.y + 1.12, k.group.position.z)
-    this.moths.update(dt, { lantern: k.group.visible ? this.gather(dt) : null, face: HEAD, wall: P0.set(f.x + f.tz * FACADE, 0, f.z - f.tx * FACADE), out: OUT, ground: under, eye: cam.position, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), calm: this.shot.k === 'stage' ? 1 : 0, lamps: this.places.flatMap(p => p ? p.notes.halos.flatMap((h, n) => h.power > 0.85 && h.size > 0.6 && h.size < 1.6 && this.past(h.zone, h.p) > 0.5 ? [{ id: `${p.i}.${n}`, p: { x: h.p[0], y: h.p[1], z: h.p[2] } }] : []) : []) })
+    this.moths.update(dt, { lantern: k.group.visible ? this.gather(dt) : null, face: HEAD, wall: P0.set(f.x + f.tz * FACADE, 0, f.z - f.tx * FACADE), out: OUT, ground: under, eye: cam.position, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), calm: this.shot.k === 'stage' ? 1 : 0, nook: this.nook(), lamps: this.places.flatMap(p => p ? p.notes.halos.flatMap((h, n) => h.power > 0.85 && h.size > 0.6 && h.size < 1.6 && this.past(h.zone, h.p) > 0.5 ? [{ id: `${p.i}.${n}`, p: { x: h.p[0], y: h.p[1], z: h.p[2] } }] : []) : []) })
     this.dust(under)
     this.crumbs.update(dt, RIGHT, UP)
     LEFT.set(1, 0, 0).applyQuaternion(cam.quaternion); TOP.set(0, 1, 0).applyQuaternion(cam.quaternion); BACK.set(0, 0, 1).applyQuaternion(cam.quaternion)
@@ -725,6 +726,14 @@ export class World {
   private heed(): Vector3 | null {
     const p = this.kid.light, m = this.moths.nearest(p), s = this.shot; if (m && m.far < 0.5) return SEEN.set(m.moth.x, m.moth.y, m.moth.z)
     const o = s.k === 'stage' && !s.lens ? this.places[s.lot]?.owner : null; return o ? SEEN.copy(o.at).setY(o.at.y + o.tall * 0.9) : null
+  }
+  /** The wall behind her while she writes: left of the board and over everybody's heads. There the small moths sit down (life/moth/seats.ts) */
+  private nook(): { id: string; wall: () => Wall } | null {
+    const s = this.shot, p = s.k === 'stage' && !s.lens ? this.places[s.lot] : null; if (s.k !== 'stage' || !p?.parts.length || p.thing) return null
+    return { id: `${this.island.id}/${s.lot}/${s.climb}`, wall: () => {
+      const l = this.lot(s.lot), { owner, you } = spots(s.climb, this.island.lots[s.lot]!.flip), [x, y, z] = this.out(l, 0, you[1], 0), tall = (p.owner?.tall ?? 1.3) + 0.35
+      return { solid: p.parts.map(m => ({ p: m.geometry.getAttribute('position').array, i: m.geometry.index!.array })), at: { x, y, z }, right: { x: l.tx, y: 0, z: l.tz }, out: { x: -l.tz, y: 0, z: l.tx }, x0: owner[0] - 0.45, x1: you[0] + 0.5, y0: 1.5, y1: 2.95, z0: -0.7, z1: 0.75, free: (at, up) => up > 1.6 && (up > tall || at > owner[0] + 0.5) }
+    } }
   }
   /** Where the small moths gather: at the flame. In the first picture they stay in the street, or they'd fly right in front of the name of the game. While somebody reads they stay behind her, close to the wall, or they'd fly right through the code. */
   private gather(dt: number): Vector3 {
