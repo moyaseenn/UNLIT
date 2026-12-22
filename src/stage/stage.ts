@@ -285,31 +285,47 @@ export class Stage {
     for (const s of [this.glim, this.owner]) { const b = s.up ? s.el.getBoundingClientRect() : null; if (b && b.left < n.right && b.right > n.left && b.top < n.bottom && b.bottom > n.top) s.hide() }
   }
 
+  /** What a note never covers: everybody's face and the lantern, and then what the town shows for this program. */
+  clear?: () => { faces: Rect[]; things: Rect[] }
+
   /**
    * Where a note hangs. On a floor it lies in the corner of the sign, or over the pavement where it would cover the code.
    * A whole program grows while somebody reads it: right of what is written, or under that, and only where both are full
-   * it lies low over the pavement, under everybody's face.
+   * it lies low over the pavement, or in a small window wherever nobody's face is.
    */
   pin(): void {
     const el = this.scrapEl
     if (!el) return
-    const { u, w, h, text, front } = this.plan, corner = { right: w - text.x1 + u, bottom: h - text.y1 + u }
+    const { u, w, h, text, front } = this.plan, corner = { right: w - text.x1 + u, bottom: h - text.y1 + u }, pre = el.querySelector('pre'), note = el.querySelector<HTMLElement>('.words > div')!
     const put = (wide: number, low: boolean, at: { left?: number; right?: number; bottom: number }, size = 1): void => {
       el.classList.toggle('low', low)
       el.style.setProperty('--s', String(size))
+      note.style.width = ''
       el.style.width = `${wide}px`
+      if (low && pre) {
+        // the paper is as wide as what stands on it, and the words beside a program don't make it higher than the program
+        const em = parseFloat(getComputedStyle(note).fontSize), most = note.offsetWidth
+        el.style.width = 'max-content'
+        for (const n of [12, 15, 18, 22, 27, 99]) { note.style.width = `${Math.min(most, n * em)}px`; if (n * em >= most || note.offsetHeight <= pre.offsetHeight) break }
+      }
       el.style.left = at.left === undefined ? '' : `${at.left}px`
       el.style.right = at.right === undefined ? '' : `${at.right}px`
       el.style.bottom = `${at.bottom}px`
     }
     if (this.big) {
-      const b = this.board(), lines = this.editor.code.split('\n'), code = Math.max(0, ...(el.querySelector('pre')?.textContent ?? '').split('\n').map(l => l.length))
+      const b = this.board(), lines = this.editor.code.split('\n'), code = Math.max(0, ...(pre?.textContent ?? '').split('\n').map(l => l.length))
       const room = b.wide - b.left - Math.max(24, ...lines.map(l => l.length)) * b.letter - u * 2.5, under = b.high - b.top - (lines.length + 1) * b.row - u * 2
       // a little smaller is better than somewhere else: here it is right beside what somebody is writing
       const beside = [1, 0.9, 0.8].some(size => { put(Math.min(u * 46, room), false, corner, size); return room >= Math.max(u * 28, code * u * 1.45 * size + u * 5.5) && el.offsetHeight <= b.high - u * 2 })
       if (!beside) {
         put(Math.min(b.wide - u * 2, code ? code * u * 1.4 + u * 34 : u * 60), true, corner)
-        if (el.offsetHeight > under) [1, 0.93, 0.86, 0.8, 0.74].some(size => { put(front.x1 - front.x0, true, { left: front.x0, bottom: u }, size); return el.offsetHeight < h * 0.225 })
+        if (el.offsetHeight > under) {
+          const { faces, things } = this.clear?.() ?? { faces: [], things: [] }, sizes = [1, 0.93, 0.86, 0.8, 0.74]
+          const lies = (all: Rect[], bottom: number): boolean => { const y1 = h - bottom, y0 = y1 - el.offsetHeight, x1 = front.x0 + el.offsetWidth; return !all.some(f => f.x0 < x1 + u && f.x1 > front.x0 - u && f.y0 < y1 + u && f.y1 > y0 - u) }
+          const over = (size: number, bottom = u): void => put(front.x1 - front.x0, true, { left: front.x0, bottom }, size)
+          const low = sizes.some(size => { over(size); return lies(faces, u) })
+          if (!low) [[...faces, ...things], faces].some(all => sizes.some(size => { over(size); for (let y = u; y + el.offsetHeight < h - u; y += u) if (lies(all, y)) { over(size, y); return true } return false })) || over(0.74)
+        }
       }
     } else {
       put(Math.min(text.x1 - text.x0, u * 46), false, corner)

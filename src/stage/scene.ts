@@ -36,7 +36,7 @@ export interface Host {
   /** what the house says in big letters, as a box on the page */
   answer?(): Rect | null
   /** where everybody is on the screen right now: faces, the lantern, and the rest of them */
-  people?(): { owner: { face: Rect }; you: Rect; lamp: Rect; bodies: Rect[] }
+  people?(): { owner: { face: Rect }; you: Rect; lamp: Rect; bodies: Rect[]; things?: Rect[] }
   /** the names painted on this house, as boxes on the page */
   names?(): Rect[]
   lamp(): { x: number; y: number }
@@ -124,6 +124,7 @@ export class Scene {
   ) {
     this.perf = new Performer(stage.editor, stage.wire, stage.flame, host.board, host.notes, stage.fold)
     this.perf.beam = () => stage.beam
+    stage.clear = () => { const who = host.people?.(); return { faces: who ? [who.owner.face, who.you, who.lamp] : [], things: who?.things ?? [] } }
     if (spec.ride) this.perf.onNames = names => this.hooks(names)
     this.album = spec.lang === 'git' ? new Album(stage) : null
     if (this.album) this.perf.album = this.album
