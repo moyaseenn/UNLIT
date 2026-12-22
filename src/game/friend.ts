@@ -35,6 +35,11 @@ export class Friend {
   private glide = new Glide()
   private boots: Boots
   private last: Spot | null = null
+  /** the platform of the lift under them, over there: how high it is, and 1 while they are on it. On the same clock as they are, or they would sink into it on the way up */
+  private lift = new Glide()
+  private level = 0
+  /** how high it is right now. null: they aren't on it */
+  floor: number | null = null
   /** their lantern, which lights them, and the street as well where the painter knows about a second one */
   private own = new Vector4(0, -999, 0, 0.01); private ring = new Ring()
   private vx = 0
@@ -71,11 +76,11 @@ export class Friend {
     const who = whoIn(coat), was = this.kid; if (was.who === who) return
     this.kid = new Player(this.w.ink, who); this.kid.group.position.copy(was.group.position); this.kid.group.visible = was.group.visible; this.w.scene.add(this.kid.group); was.dispose()
   }
-  /** at: when they were there, on our clock */
-  hear(at: number, spot: Spot): void { this.glide.add(at, spot) }
+  /** at: when they were there, on our clock. lift: how high the platform is that they are on */
+  hear(at: number, spot: Spot, lift?: number): void { this.glide.add(at, spot); this.level = lift ?? this.level; this.lift.add(at, [this.level, lift === undefined ? 0 : 1]) }
   /** They left, or went to another island. */
   show(on: boolean): void {
-    if (this.here && !on) { this.glide = new Glide(); this.last = null; this.s = null; this.at = this.w.guest = null }
+    if (this.here && !on) { this.glide = new Glide(); this.lift = new Glide(); this.floor = null; this.last = null; this.s = null; this.at = this.w.guest = null }
     this.here = on; if (!on) this.see(false)
   }
 
@@ -84,23 +89,24 @@ export class Friend {
     if (!on) { this.own.set(0, -999, 0, 0.01); this.shine() }
   }
   private shine(): void { (this.w.ink.shared.uOther?.value as Vector4 | undefined)?.copy(this.own) }
-  /** now: our clock. raise: they hold their lantern up, because they are writing. room: what they have to leave free. lift: a ledge that moves, when they stand on it: then they are as high as we see it */
+  /** now: our clock. raise: they hold their lantern up, because they are writing. room: what they have to leave free. lift: our own platform, when they are on theirs: then they are as high over ours as they are over theirs */
   update(dt: number, now: number, raise: boolean, room: Room | null, lift: Ledge | null): void {
     if (!this.here) return
     const at = this.glide.at(now) as Spot | null
     if (!!at !== this.drawn) this.see(!!at)
     if (!at) return
+    const under = this.lift.at(now), floor = under && under[1]! > 0.5 ? under[0]! : null, before = this.floor, stepped = (floor === null) !== (before === null); this.floor = floor
     const [x, y, face, by] = at, was = this.last ?? at, far = Math.abs(x - was[0]) > 4, u = Math.min(1, dt * 14), held = by < 0.5
-    if (dt > 0 && !far) { this.vx += ((x - was[0]) / dt - this.vx) * u; this.vy += ((y - was[1]) / dt - this.vy) * u } else { this.vx = 0; this.vy = 0 }
+    if (dt > 0 && !far) { this.vx += ((x - was[0]) / dt - this.vx) * u; if (!stepped) this.vy += ((y - (floor ?? 0) - was[1] + (before ?? 0)) / dt - this.vy) * u } else { this.vx = 0; this.vy = 0 }
     if (Math.abs(this.vx) < 0.05) this.vx = 0
     this.last = at
-    const base = useStrip(this.w.island.strip).ground(x), rides = !!lift && held
+    const base = useStrip(this.w.island.strip).ground(x), rides = !!lift && floor !== null, over = rides && !held ? Math.max(0, y - floor) : 0 // (in the air over it they are as high over it as over there)
     // As fast as they really are, and when they make room up to 2.6 m a second more than that. They get there and stand, or they stay where they are when there's no room at all
-    const place = this.place(x, rides ? lift.y : y, face, by, room, rides ? lift : null), from = this.s === null || far ? place.x : this.s, gap = place.x - from
+    const place = this.place(x, rides ? lift.y + over : y, face, by, room, rides ? lift : null), from = this.s === null || far ? place.x : this.s, gap = place.x - from
     const most = dt * (Math.min(2.6, 0.5 + Math.abs(gap) * 5) + (dt > 0 ? Math.abs(x - was[0]) / dt : 0)), s = from + Math.max(-most, Math.min(most, gap)); this.s = s
     this.walks += ((dt > 0 && !far ? (s - from) / dt : 0) - this.walks) * u; if (Math.abs(this.walks) < 0.05) this.walks = 0
     const strip = useStrip(this.w.island.strip), ground = strip.ground(s), f = strip.frame(s), yaw = yawAt(s), k = this.kid, g = k.group
-    const up = rides ? lift.y : Math.abs(y - base) < 0.4 ? y + ground - base : y // beside us on the stairs is a step higher or lower
+    const up = rides ? lift.y + over : Math.abs(y - base) < 0.4 ? y + ground - base : y // beside us on the stairs is a step higher or lower
     this.at = { x, y: up }
     if (held) this.lane += ((up - ground < 0.4 ? 0.9 : 1.6) - this.lane) * Math.min(1, dt * 9)
     const lane = this.lane + 0.3 // half a step nearer to us, so that two on one spot are still two
@@ -108,7 +114,7 @@ export class Friend {
     // on the way down their legs reach for the next thing under them that carries, like ours
     const falls = by > 0.5 && by < 1.5 && this.vy < 0, next = falls ? Math.max(...this.w.ground.ledges(s, 1).filter(l => (l.lit || l.stone) && s > l.x0 && s < l.x1 && topAt(l, s) < up + 0.05).map(l => topAt(l, s))) : -Infinity
     const zone = strip.lotAt(s).i, cam = this.w.camera
-    k.update(dt, this.w.clock, { v: this.walks, vy: rides ? 0 : this.vy, air: by > 0.5 && by < 1.5, rope: by > 1.5 && by < 2.5, line: by > 2.5, dir: Math.abs(this.walks) > 0.6 && Math.abs(this.walks - this.vx) > 0.5 ? (this.walks > 0 ? 1 : -1) : face > 0 !== place.turn ? 1 : -1, raise: raise ? 1 : 0, brace: this.brace, yaw, wind: BREEZE * gust(s, this.w.clock), floor: next > -99 ? next : undefined, ground: held && !rides && Math.abs(up - ground) < 0.4 ? d => strip.tread(s + d) : undefined })
+    k.update(dt, this.w.clock, { v: this.walks, vy: rides && held ? 0 : this.vy, air: by > 0.5 && by < 1.5, rope: by > 1.5 && by < 2.5, line: by > 2.5, dir: Math.abs(this.walks) > 0.6 && Math.abs(this.walks - this.vx) > 0.5 ? (this.walks > 0 ? 1 : -1) : face > 0 !== place.turn ? 1 : -1, raise: raise ? 1 : 0, brace: this.brace, yaw, wind: BREEZE * gust(s, this.w.clock), floor: next > -99 ? next : undefined, ground: held && !rides && Math.abs(up - ground) < 0.4 ? d => strip.tread(s + d) : undefined })
     this.boots.tick(k.stands, g.position, s, up, Math.abs(this.walks), held)
     this.fire.update(dt, cam, k.lamp, Math.max(-1, Math.min(1, this.walks / 3))); const p = k.light.copy(this.fire.light); k.lit({ zone, camera: cam, s, z: lane, ground })
     this.under.position.set(g.position.x, held ? up : ground, g.position.z); this.under.rotation.y = yaw
