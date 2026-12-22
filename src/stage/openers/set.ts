@@ -17,10 +17,9 @@ export async function set(s: Scene, o: Extract<Opener, { kind: 'set' }>): Promis
   const want = spec.task.checks[night]!.want as Json
   const printed = s.printed
   stage.order(spec.job)
-  s.owner(spec.ask)
   s.lanterns(night)
   host.board.want(null)
-  s.glim(spec.tell[0] ?? o.ask, 'down')
+  s.glim(spec.tell[0] ?? o.ask)
 
   // The letters go straight up onto the building. What they are typed into cannot be seen.
   const box = document.createElement('textarea')
@@ -61,7 +60,7 @@ export async function set(s: Scene, o: Extract<Opener, { kind: 'set' }>): Promis
       const ok = printed ? sameLines(said, String(want)) : sameValue(said, want)
       host.sound(ok ? 'right' : 'wrong')
       if (ok || ++misses >= 2) break
-      s.glim('Read the order once more. Then look at the lanterns.', 'down')
+      s.glim('Read the order once more. Then look at the lanterns.')
       box.readOnly = false
       box.focus()
     }
