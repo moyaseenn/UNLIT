@@ -25,6 +25,8 @@ const THICK = 0.03, ROLL = 0.15
 const OWN = 5
 /** rows of the tongue from its tip to where it lies on the sheet, and corners across */
 const TN = 17, TM = 4
+/** where it grows out of the sheet it's so many times as wide as its neck */
+const FLARE = 1.8
 /** and so many steps along it, to find out what hides it */
 const WAY = 48
 
@@ -32,7 +34,7 @@ const WAY = 48
 export interface Lie { x: number; y: number; t: Tongue; grow: number; open: number; foot: number; behind?: Rect | null }
 export interface Corner { x: number; y: number; s: number; off: number; nx: number; ny: number; nz: number; z: number; gx: number; gy: number }
 /** A sheet of the town's paper. flat: every corner of it, lying flat, from its middle. idx: which three make a face. uv: its place in the paint. lift: it isn't quite flat, it was folded once, one corner has curled up, and it bends a little. */
-export interface Cut { flat: Corner[]; idx: number[]; uv: number[]; lift: (x: number, y: number) => number }
+export interface Cut { flat: Corner[]; idx: number[]; uv: number[]; lift: (x: number, y: number) => number; round: number }
 
 /** Cut a sheet, W wide and H high in its own metres. Its rows run from this side to the other: the side it's held by. */
 export function cutPaper(W: number, H: number, side: Side, seed: number): Cut {
@@ -67,7 +69,7 @@ export function cutPaper(W: number, H: number, side: Side, seed: number): Cut {
   }
   for (let i = 0; i + 1 < rows.length; i++) { rim(at(i, 0), at(i + 1, 0)); rim(at(i, cols), at(i + 1, cols)) }
   for (let j = 0; j < cols; j++) { rim(at(0, j), at(0, j + 1)); rim(at(rows.length - 1, j), at(rows.length - 1, j + 1)) }
-  return { flat: f, idx, uv, lift }
+  return { flat: f, idx, uv, lift, round: Math.max(turn[0]!, turn[2]!) + 0.03 }
 }
 
 /** The numbers every corner of a painted thing gets from the pen (pen.ts, vert): colour, strip, how worn it is, how fat its outline is (line: 0 none to 7 the fattest). */
@@ -86,6 +88,8 @@ export class Scrap {
   /** of the sheet: where every corner lies when it's flat (from the middle of the sheet), how far it is from the edge with the tongue, which way it looks, and how the paper lies there */
   private flat: Corner[] = []
   private side: Side = 'down'; private w = 1; private h = 1
+  /** so near to the ends of the side with the tongue its edge is round already */
+  private round = 0
   private last = ''
   private lampAt = new Vector3(); private out = new Vector3()
   /** where it is on the page, for the pen */
@@ -107,7 +111,7 @@ export class Scrap {
   /** Cut a new sheet, w wide and h high in dots of the page. Its tongue leaves it on this side. */
   cut(w: number, h: number, side: Side, seed: number): void {
     this.w = w / DOTS; this.h = h / DOTS; this.side = side; this.last = ''
-    const c = cutPaper(this.w, this.h, side, seed), f = (this.flat = c.flat), { idx, uv } = c; this.lift = c.lift
+    const c = cutPaper(this.w, this.h, side, seed), f = (this.flat = c.flat), { idx, uv } = c; this.lift = c.lift; this.round = c.round
     // the tongue is laid anew for every picture (lay), here it only gets its corners
     const first = f.length
     for (let i = 0; i < 4 * TN * (TM + 1); i++) uv.push(0, 0)
@@ -135,13 +139,15 @@ export class Scrap {
       set(i, cx + v.x + ax * (move - si * v.off), cy + v.y + ay * (move - si * v.off), v.z * k + up + co * v.off, nx + ax * more, ny + ay * more, v.nz * co + na * si)
     }
     // The tongue: a horn that bends from the edge to the mouth, a little hollow like a leaf. Its last two rows lie on the sheet.
-    const from = this.flat.length, half = o.foot / DOTS, rx = (t.root.x - wide) / DOTS, ry = (high - t.root.y) / DOTS, zr = this.lift(rx - cx, ry - cy) * Math.min(1, F / 0.35)
+    const from = this.flat.length, rx = (t.root.x - wide) / DOTS, ry = (high - t.root.y) / DOTS, zr = this.lift(rx - cx, ry - cy) * Math.min(1, F / 0.35)
+    // It grows out of the straight part of its side. Nearer to a corner the sheet is round already, and a square piece of its root would stick out there (Mo, December 22). So it's narrower where it has less room.
+    const side = ax ? this.h : this.w, spot = ax ? ry - cy + side / 2 : rx - cx + side / 2, half = Math.min(o.foot / DOTS, Math.max(0.03, (Math.min(spot, side - spot) - this.round) / FLARE))
     /** how far it is from the sheet to here, along its middle: the paint goes on from there */
     const way: number[] = Array.from({ length: WAY + 1 }, () => 0); for (let i = WAY - 1, was = along(t, 1); i >= 0; i--) { const p = along(t, i / WAY); way[i] = way[i + 1]! + Math.hypot(p.x - was.x, p.y - was.y) / DOTS; was = p }
     /** a corner of it: c1 along it (0 the mouth, 1 the edge of the sheet), so much further onto the sheet, c across (-1 to 1) */
     const horn = (c1: number, more: number, c: number): { X: number; Y: number; sx: number; sy: number; fat: number } => {
       const on = along(t, c1), e = 0.02, n0 = along(t, Math.max(0, c1 - e)), n1 = along(t, Math.min(1, c1 + e)), dx = n1.x - n0.x, dy = n0.y - n1.y, l = Math.hypot(dx, dy) || 1, sx = -dy / l, sy = dx / l
-      const fat = 0.012 + (half - 0.012) * c1 ** 1.15 + half * 0.8 * Math.max(0, (c1 - 0.66) / 0.34) ** 2.2; return { X: (on.x - wide) / DOTS + ax * more + sx * fat * c, Y: (high - on.y) / DOTS + ay * more + sy * fat * c, sx, sy, fat }
+      const fat = 0.012 + (half - 0.012) * c1 ** 1.15 + half * (FLARE - 1) * Math.max(0, (c1 - 0.66) / 0.34) ** 2.2; return { X: (on.x - wide) / DOTS + ax * more + sx * fat * c, Y: (high - on.y) / DOTS + ay * more + sy * fat * c, sx, sy, fat }
     }
     // What hangs in front of it (the boards of the nights) hides a piece of it: it goes in behind them on one side and comes out on the other. For every lane, where that is
     const box = o.behind, hid = (c1: number, c: number): boolean => { const { X, Y } = horn(c1, 0, c), x = wide + (tx + (X - tx) * grow) * DOTS, y = high - (ty + (Y - ty) * grow) * DOTS; return !!box && x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1 }
