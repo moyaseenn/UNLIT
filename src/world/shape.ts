@@ -177,7 +177,7 @@ const middle = (s: { x0: number; x1: number }): number => (s.x0 + s.x1) / 2
  * Rows are one-way ledges you can jump up through, so only two things matter:
  * no step up is higher than a jump, and every gap can be crossed.
  */
-export function stand(shape: Shape, board: Board, at: number): Block[] {
+function stand(shape: Shape, board: Board, at: number): Block[] {
   const rise = board.to.y - board.from.y
   const width = board.x1 - board.x0
   const blocks: Block[] = []

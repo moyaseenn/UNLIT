@@ -13,7 +13,7 @@ import type { World } from './world'
 /** One lantern: a letter, or a whole word when there are many. x and y: its middle. words: what stands on it, seen from its middle. fixed: it doesn't hang on a rod, so it can't turn. */
 export interface Box { row: number; col: number; x: number; y: number; w: number; h: number; look: Look; words: { text: string; x: number; y: number; size: number }[]; fixed: boolean }
 
-const INK: Record<Look, string> = { blank: 'paperInk', want: 'ghost', said: 'paperInk', lit: 'paperInk', wrong: 'wrongInk' }
+const INK: Record<Look, string> = { blank: 'paperInk', want: 'ghost', said: 'paperInk', lit: 'paperInk', wrong: 'paperInk' }
 
 /** One lantern on its rod. Its heavy side wants to be down, so it falls round, swings and comes to rest like anything that hangs. */
 class Turning {
@@ -61,7 +61,7 @@ export class Lanterns {
 
   /** Show these. The first one that changes does so after `start` seconds, the last one `spread` later. */
   show(boxes: Box[], start = 0, spread = 0): void {
-    clear(this.whole); const seen = new Set<string>(), key = (b: Box): string => `${b.row},${b.col}`, order = [...boxes].sort((a, b) => a.row - b.row || a.x - b.x); let k = 0
+    clear(this.whole); const seen = new Set<string>(), key = (b: Box): string => `${b.row},${b.col}`, order = boxes; let k = 0
     const gap = Math.min(0.13, spread / Math.max(1, order.length))
     for (const b of order) {
       const was = this.one.get(key(b)), o = was?.goal; seen.add(key(b))

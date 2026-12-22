@@ -48,7 +48,9 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   await Promise.all([g.walkTo(spot), g.wait(1.08)])
   stage.el.classList.remove('away')
   const owner = w.places[i]!.owner!, before = back ? board.shown : null; w.settle()
-  let last = '', home = false
+  let last = '', home = false, bright = false
+  // (the other player may be further up already)
+  const shine = (): void => { if (!bright) { bright = true; w.light(i, Math.max(w.level(i), climb + 1)); sound.play('floor') } }
   const mine = spots(climb, plan.flip).you[0], sign = boardOf(climb, plan.flip), side = (sign.x0 + sign.x1) / 2 < mine ? -1 : 1
   const host: Host = {
     board, engine, notes: sound.notes,
@@ -65,7 +67,11 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     draft: id => g.book.draft(id),
     keep: (id, code) => { last = code; g.book.keep(id, code) },
     sign: down => { w.haul(!down); return g.wait(0.72) },
-    home: () => { w.haul(true); w.go({ k: 'stage', lot: i, climb, view: 'house' }, 1.25); board.fly(); home = true; w.raise = 0.55; return g.wait(1.3) },
+    home: () => {
+      w.haul(true); w.go({ k: 'stage', lot: i, climb, view: 'house' }, 1.25); board.fly(); home = true; w.raise = 0.55
+      if (!back && climb < 3) void g.wait(0.5).then(shine) // it's the letters that light the house
+      return g.wait(1.3)
+    },
     // written down in the moment it is right, so nobody loses a light by shutting the laptop while the owner is still talking
     lit: () => {
       if (back) return g.book.helped(plan.id, step, last)
@@ -95,8 +101,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     if (how === 'lit') { sound.play('gold'); w.kindle(w.out(l, BEACON.x, BEACON.y, -0.4), () => {}) }
     if (before) board.keep(before); else board.want(null)
   } else if (how === 'lit') {
-    // the other player may be further up already
-    if (climb < 3) { w.light(i, Math.max(w.level(i), climb + 1)); sound.play('floor') } else {
+    if (climb < 3) shine(); else {
       const from = w.out(l, BEACON.x, BEACON.y, -0.4)
       const along = g.along(i)
       w.kindle(from, () => { w.beacon(i, along); sound.play('beacon') })

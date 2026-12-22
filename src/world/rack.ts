@@ -50,14 +50,14 @@ export function lantern(put: Put, w: number, h: number, look: Look, key = '', at
 }
 
 export interface Row { x0: number; x1: number; y: number; h: number }
-/** A plank on two posts, always the same, and the rod under it for whatever word it's going to be. You can stand on the plank: its top is y, and its front edge is worn bright like the edge of a terrace. */
-export function bridge(put: Put, x0: number, x1: number, y: number, rod_: number, foot: number): void {
+/** A plank on two posts, always the same, and under it rods for whatever word it's going to be. You can stand on the plank: its top is y, and its front edge is worn bright like the edge of a terrace. */
+export function bridge(put: Put, x0: number, x1: number, y: number, rods: number[], foot: number): void {
   const t = 0.2, a = x0 + 0.16, b = x1 - 0.16, mid = (x0 + x1) / 2
   posts(put, [a, b], foot, y - 0.18, t, foot, false)
   put('plank', 'foot', wood([[x0, y - 0.1, OUT - 0.02], [mid, y - 0.112, OUT - 0.02], [x1, y - 0.1, OUT - 0.02]], 0.2, 0.52, [0, 0, 1], { seed: 'plank', n: 5, edge: 0.03, crooked: 0.006, chip: 0.03 }))
   put('lip', 'lip', wood([[x0 + 0.03, y - 0.026, OUT + 0.25], [mid, y - 0.03, OUT + 0.25], [x1 - 0.03, y - 0.026, OUT + 0.25]], 0.05, 0.05, [0, 0, 1], { seed: 'lip', n: 5, edge: 0.012, crooked: 0.004, chip: 0.02 }))
   for (const x of [a, b]) { put('band' + x, 'iron', loaf(FACE, rect(x - 0.07, y - 0.215, x + 0.07, y + 0.012), OUT - 0.29, OUT + 0.285, 0.012)); put('nail' + x, 'nail', bolt([x, y - 0.11, OUT + 0.285], [0, 0, 1], 0.03)) }
-  put('rod', 'iron', rod([[a, rod_, OUT], [b, rod_, OUT]], 0.036, 7))
+  rods.forEach((r, i) => put('rod' + i, 'iron', rod([[a, r, OUT], [b, r, OUT]], 0.036 - 0.006 * (rods.length - 1), 7)))
 }
 /** Two posts and a rod for every row. foot: how high the ground is they stand on, or null where only the wall can hold them. */
 export function rack(put: Put, rows: Row[], foot: number | null, wall: Wall): void {
