@@ -100,7 +100,7 @@ export class Floor extends Desk {
         stage.owner.hide()
       }
     }
-    void host.sign?.(true)
+    s.hangs = host.sign?.(true)
   }
 
   private async open(): Promise<boolean> {
@@ -382,8 +382,7 @@ export class Floor extends Desk {
       stage.order(null)
       stage.wire.clear()
       stage.nights.set(0)
-      const lamp = host.lamp()
-      void stage.flame.go(lamp.x, lamp.y, 420).then(() => stage.flame.show(false))
+      stage.flame.show(false)
       await this.s.until(host.home())
     }
     stage.listening = true

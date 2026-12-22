@@ -83,6 +83,7 @@ export class Stage {
     this.el.append(this.code)
     this.editor = new Editor(this.code, opts)
     this.flame = new Flame(this.el)
+    this.flame.follow(this.editor, n => this.home(n))
     this.mothEl.className = 'on-line'
     this.machineEl.className = 'machine'
     this.machineEl.hidden = true
@@ -307,7 +308,7 @@ export class Stage {
 
   /** Where Glim waits while you write: just left of the first line. */
   home(line = 1): { x: number; y: number } {
-    const b = this.editor.box(line)
+    const text0 = this.editor.lineText(line), b = this.editor.box(line, text0.length - text0.trimStart().length)
     const { text } = this.plan
     return b ? { x: b.x0 - this.flame.size * 0.72, y: b.y1 - 2 } : { x: text.x0 + 40, y: text.y0 + 60 }
   }

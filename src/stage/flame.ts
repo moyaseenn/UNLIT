@@ -5,6 +5,8 @@
  */
 import type { Mood } from '../world/life/flame'
 import { errand } from '../world/life/flame-errand'
+import type { Editor } from './editor'
+import './flame.css'
 
 export type { Mood }
 
@@ -56,8 +58,8 @@ export class Flame {
   still = false
   /** small enough to walk between the lines without standing on the one above */
   small = false
-  /** smaller still: it runs along a line, in the gap over the letters */
-  low = false
+  /** it runs along a line in the gap over the letters, this many times as small. 1 = it doesn't */
+  low = 1
   private grown = 1
   private words = 0
   private waiting: (() => void)[] = []
@@ -143,7 +145,7 @@ export class Flame {
       return Promise.resolve()
     }
     return new Promise(done => {
-      this.hop = { x0: this.x, y0: this.y, x1: x, y1: y, lift: this.low ? this.size * 0.16 : Math.min(this.size * 2, this.size * 0.3 + far * 0.2), t: 0, life: ms / 1000, done }
+      this.hop = { x0: this.x, y0: this.y, x1: x, y1: y, lift: this.low < 1 ? Math.min(this.high * 0.4, far * 0.12) : Math.min(this.size * 2, this.size * 0.3 + far * 0.2), t: 0, life: ms / 1000, done }
     })
   }
 
@@ -169,6 +171,27 @@ export class Flame {
     this.words = Math.min(4, 0.35 + text.length * 0.045)
   }
 
+  /** A push of its own: more than 0 and it shoots up for a moment, less than 0 and it ducks. */
+  puff(k: number): void {
+    errand.kick += k
+  }
+
+  /** While you write it watches: its eyes go along with your cursor, and when you go to another line it comes too. */
+  follow(editor: Editor, home: (line: number) => { x: number; y: number }): void {
+    let line = 0
+    const see = (): void => {
+      const { view } = editor
+      if (!view.hasFocus || !this.shown || this.hop || view.state.readOnly) return void (line = 0)
+      const head = view.state.selection.main.head, at = view.coordsAtPos(head), now = view.state.doc.lineAt(head).number
+      if (at) this.look(at.left, (at.top + at.bottom) / 2)
+      if (now === line) return
+      line = now
+      const to = home(now)
+      if (Math.hypot(to.x - this.x, to.y - this.y) > 2) void this.go(to.x, to.y, 260).then(() => at && this.look(at.left, at.top))
+    }
+    for (const what of ['keyup', 'pointerup', 'focusin', 'input']) editor.view.dom.addEventListener(what, () => requestAnimationFrame(see))
+  }
+
   /** Where its words come from. */
   mouth(): { x: number; y: number } {
     return { x: this.x, y: this.y - this.high * 0.21 }
@@ -189,7 +212,7 @@ export class Flame {
   private step(real: number): void {
     const dt = real * this.speed
     this.words = Math.max(0, this.words - real)
-    this.grown += ((this.low ? 0.5 : this.small ? 0.68 : 1) - this.grown) * Math.min(1, real * 14)
+    this.grown += (Math.min(this.low, this.small ? 0.68 : 1) - this.grown) * Math.min(1, real * 14)
     if (this.hop) {
       // a throw: just as fast sideways all the way, and up and down under gravity
       const h = this.hop

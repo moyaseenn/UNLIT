@@ -8,4 +8,5 @@ export const errand = {
   x: 0, y: 0, /** how high it stands when it's calm */ high: 60,
   mood: 'calm' as Mood, look: [0, 0] as [number, number], /** how far its mouth is open because it talks */ talk: 0,
   /** it was put there and didn't move there */ put: false, /** somebody is in a hurry: everything this many times as fast */ speed: 1,
+  /** a push it gets, added up until the world has given it: up is more than 0, down is less */ kick: 0,
 }

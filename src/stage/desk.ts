@@ -84,7 +84,9 @@ export abstract class Desk {
       await perf.walk(said.line, 260)
     }
     host.sound('moth')
-    stage.flame.mood = 'wide'
+    stage.flame.mood = said.line && !said.file ? 'wrong' : 'wide'
+    const spot = said.line && said.span ? stage.editor.box(said.line, said.span[0] - 1, said.span[1] - 1) : null
+    if (spot) stage.flame.look((spot.x0 + spot.x1) / 2, (spot.y0 + spot.y1) / 2)
     stage.machine(error ? `${error.kind}: ${error.message}` : null)
     this.s.glim(said.say, 'down')
   }
