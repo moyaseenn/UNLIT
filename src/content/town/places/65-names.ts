@@ -147,10 +147,10 @@ export const place: Place = {
       ask: 'Every night they forget something else on the boat.',
       job: "Choose what they forgot. Hang it up once, under a name that also fits tomorrow's thing. Then show `FOUND`, the thing, `WHOSE IS`, and the thing again.",
       opener: { kind: 'leap', code: 'Stop = "Ridge"\nprint(stop)', planks: ['Ridge', 'stop', 'Error'], right: 2, why: 'Big S and small s are two names. Nobody hung up a `stop`.' },
-      tell: ['Look closely. What lands on the sign?', 'I never ask what a name means. That is for people.'],
+      tell: ['Look closely. What lands on the sign?', 'To me every name is fine. Pick one that people understand.'],
       scrap: {
         code: 'last_boat = "RIDGE"\nprint(last_boat)',
-        notes: ['Think of a word for it that is still true tomorrow.', 'A name has no spaces. I tie two words together with a low line, like last_boat.', '___ = "___"\nprint("FOUND")\nprint(___)\nprint("WHOSE IS")\nprint(___)'],
+        notes: ['`shoe` is only true tonight. A word like `thing` or `found` still fits tomorrow.', 'A name has no spaces. I tie two words together with a low line, like last_boat.', '___ = "___"\nprint("FOUND")\nprint(___)\nprint("WHOSE IS")\nprint(___)'],
       },
       deep: 'I do not care what a name means. `soup` may well hold a shoe. But people read it too, tomorrow, when you are asleep. A name has letters, numbers and the low line `_` in it, and it never starts with a number. Big and small letters count. And some words are taken, like `print`.',
       done: 'Attention please. It was mine. I would like it back.',

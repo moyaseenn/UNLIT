@@ -4,6 +4,7 @@ export const place: Place = {
   id: '65-history',
   name: "Florin's Cart",
   kind: "travelling photographer's cart with a darkroom on top",
+  shape: 'duet',
   features: ['a tall wagon with a camera eye the size of a cartwheel', 'photographs of signs pegged along the shafts', 'a donkey called Main who always stands at the front'],
   alive: 'the big lens opens and shuts, and the pegged photographs light up in turn',
   gift: 'line',
@@ -14,6 +15,7 @@ export const place: Place = {
   lit: 'Main, look at that. Main. Hold still and look.',
   floors: [
     {
+      uses: { '65.keep.differ': 1, '65.func.return': 0.6, '65.bool.equal': 0.5, '65.keep.copy': 0.4 },
       task: {
         mode: 'function',
         frame: 'def changed(photo, wall):\n    «      » photo «  » wall',
@@ -53,9 +55,10 @@ export const place: Place = {
       done: 'Ten in my picture, six on the wall. Somebody climbed.',
     },
     {
+      uses: { '65.keep.copy': 1, '65.if.two': 0.6, '65.loop.each': 0.5, '65.name.store': 0.3 },
       task: {
         mode: 'function',
-        starter: 'def caught(wall, events):\n    pass',
+        starter: 'def caught(wall, events):\n    photo = wall\n    for event in events:\n        pass\n    return photo',
         checks: [
           { call: 'caught("BREAD", ["BUNS", "CLICK", "NO BUNS"])', want: 'BUNS' },
           { call: 'caught("BREAD", ["BUNS", "NO BUNS"])', want: 'BREAD' },
@@ -72,7 +75,7 @@ export const place: Place = {
         ],
       },
       ask: 'The baker kept repainting his sign. Which one did I catch?',
-      job: 'Write `caught(wall, events)`. The first picture shows `wall`. Each `CLICK` takes a new picture of the wall. Any other event is new words, painted over the old. Return the words in the last picture.',
+      job: 'Finish `caught(wall, events)`. The first picture shows `wall`. When the event is `CLICK`, take a new picture of the wall. Any other event is new words for the wall. Return the last picture.',
       given: { wall: 'the words when the evening starts', events: 'what happens, in order' },
       opener: {
         kind: 'toy',
@@ -89,6 +92,8 @@ export const place: Place = {
       done: 'Buns. He swears there were never any buns.',
     },
     {
+      uses: { '65.keep.copy': 1, '65.loop.count': 0.6, '65.if.two': 0.5, '65.loop.each': 0.4 },
+      trap: '65.loop.count',
       task: {
         mode: 'function',
         starter: 'def safe(events):\n    pass',
@@ -127,8 +132,10 @@ export const place: Place = {
     },
   ],
   beacon: {
+    uses: { '65.keep.copy': 1, '65.if.chain': 0.7, '65.loop.each': 0.5, '65.func.return': 0.4 },
     task: {
       mode: 'function',
+      starter: 'def mended(wall, events):\n    pass',
       checks: [
         { call: 'mended("BREAD", ["PIES", "CLICK", "BUNS", "MOTH"])', want: 'PIES' },
         { call: 'mended("BREAD", ["PIES", "BUNS", "MOTH"])', want: 'BREAD' },
