@@ -10,13 +10,14 @@
 import { Vector3 } from 'three'
 import { noise } from '../audio/noise'
 import { topAt } from '../move/body'
-import { HandLamp } from '../world/handlamp'
+import { HANDLE, HandLamp } from '../world/handlamp'
 import type { Folk } from '../world/people'
 import { yawAt } from '../world/strip'
 import type { Climb } from '../world/lot'
 import { spots } from '../world/shot'
 import type { Ledge } from '../move/body'
-import { Climber, press, way, type Hop } from './ahead'
+import { press, way, type Climber, type Hop } from './ahead'
+import { goUp, type Carried } from './carried'
 import type { Game } from './game'
 import { OVER } from './hint'
 import { Talk } from './talk'
@@ -32,7 +33,7 @@ export interface Call {
 /** up and down three times: a real one takes two and a half to three seconds for once */
 const WAVES = 7.5
 /** seconds after the match until the lantern goes up, until they call, and until the key shows */
-const LIFT = 1.1, SHOUT = 1.35, KEY = 2.1
+const LIFT = 1.1, SHOUT = 1.35, KEY = 2.1, PUTS = 0.45, FROM = new Vector3()
 /** whoever stands still for so long after that sees the arrow */
 const STILL = 3
 const LOST = 5
@@ -46,6 +47,8 @@ export class Guide {
   private who: Folk | null = null
   private i = -1
   private lamp: HandLamp | null = null
+  /** their lamp: 0 in their hand, 1 on the ground. Where it stands then, and where the hand was before, from their feet */
+  private downs = 0; private spot = new Vector3(); private held = new Vector3(-0.25, 0.6, 0.2)
   private call: Call | null = null
   /** seconds since the match, and since they last began to wave */
   private t = 0; private waved = 0
@@ -64,7 +67,7 @@ export class Guide {
   private stood = { x: 0, y: 0 }
   private hand = new Vector3()
   /** on the way up, before they call */
-  private going: Climber | null = null
+  private going: Climber | Carried | null = null
   /** they've gone up in front of us, so we've seen where to. Otherwise the lamp comes first, then the call, then the key */
   private ahead = false
   /** where they will stand and call from */
@@ -96,14 +99,14 @@ export class Guide {
     const w = this.g.world, who = w.places[i]?.owner, plan = w.island.lots[i]!, l = w.lot(i); if (!who) return
     const [x, y, z] = spots(Math.min(3, to) as Climb, plan.flip).owner, end = { x: l.s + x, y: l.y + y }, here = { x: who.along, y: who.at.y }
     this.talk.hide(); this.start(i, call); this.lamp!.strike(9); this.goal = end; if (Math.hypot(end.x - here.x, end.y - here.y) < 0.3) return
-    const hops = way(w.ground.ledges(l.s, 9), here, end, w.rides(i)); this.ahead = true; if (hops) this.going = new Climber(w, who, l, hops, end, 1.25); else w.stand(who, l, x, y, z)
+    this.ahead = true; this.going = goUp(this.g, who, i, end, 0.4); if (!this.going) w.stand(who, l, x, y, z)
   }
   /** How far away somebody is, on foot or above our heads. */
   private off(who: Folk): number { const b = this.g.world.body; return Math.hypot(who.along - b.x, who.at.y - b.y) }
   /** Nobody calls any more. */
   stop(): void {
     const w = this.g.world; if (!this.who) return
-    w.led.delete(this.who); if (this.talk.on === this.who) this.talk.hide(); this.lamp?.gone(); if (this.going) { this.who.pace = 0; w.rider = null }
+    w.led.delete(this.who); this.who.puts = null; this.who.lamp = false; this.downs = 0; if (this.talk.on === this.who) this.talk.hide(); this.lamp?.gone(); if (this.going) { this.going.leave(); this.who.pace = 0; w.rider = null }
     this.who = this.lamp = this.call = this.going = null; this.i = -1; w.also = null; this.g.hints.hide('way')
   }
 
@@ -113,8 +116,9 @@ export class Guide {
     if (g.busy && w.island.strip.lotAt(w.body.x).i !== this.i) { this.stop(); return } // somebody else is being helped
     if (this.going) {
       if (this.going.update(dt)) { this.going = null; this.t = LIFT - 0.3; this.waved = 0; this.best = this.from = this.back = this.off(who) } else {
-        // first watch them do it, then the key: never two things at once
-        this.hand.copy(who.grip); lamp.update(dt, this.hand, who.along); if (this.going.done) this.keys(); return
+        // first watch them do it, then the key: never two things at once. Where they'll be is in the picture before they are
+        if (who.grab) { this.downs = 0; who.puts = null; this.hand.copy(who.grip) } else who.lamp = !this.hold(who, false, dt)
+        lamp.update(dt, this.hand, who.along, false, true); w.also = Math.abs(this.goal.x - w.body.x) > 3 ? { s: this.goal.x, y: this.goal.y } : null; if (this.going.done) this.keys(); return
       }
     }
     this.t += dt
@@ -122,12 +126,12 @@ export class Guide {
     if (!lamp.on && this.t > 0.02) { lamp.strike(); noise('kindle', { at: who.at }) }
     // near enough to talk without a lantern: it stands on the ground beside them, and they make room when you land where they are
     const inside = g.busy || (far < 2.9 && Math.abs(high) < 2 && this.t > LIFT)
-    if (g.busy) w.led.delete(who); else {
+    if (g.busy) { if (this.downs === 1) w.led.delete(who) } else {
       w.led.add(who); const waving = this.t > LIFT && this.t - this.waved < LIFT + WAVES, goes = this.aside(who, dt)
       who.pose = goes ? 'walk' : this.talk.on === who && inside ? 'talk' : inside ? 'idle' : waving ? 'signal' : 'idle'; who.look = w.kid.light
       const yaw = yawAt(who.along) + (goes ? Math.sign(who.pace) * 1.1 : inside ? Math.max(-0.7, Math.min(0.7, (b.x - who.along) * 0.4)) : turn * -0.35); who.yaw += Math.atan2(Math.sin(yaw - who.yaw), Math.cos(yaw - who.yaw)) * Math.min(1, dt * 8)
     }
-    this.hold(who, inside); lamp.update(dt, this.hand, who.along, inside)
+    const rests = this.hold(who, inside, dt); who.lamp = !rests; lamp.update(dt, this.hand, who.along, rests, this.downs > 0)
     if (g.busy || g.scene) { w.also = null; g.hints.hide('way'); return }
 
     // somebody else is talking to us, or we stand at a door already: then nobody shouts from over there, and no second key hangs over us
@@ -169,11 +173,18 @@ export class Guide {
     const left = to - who.along; if (Math.abs(left) < (who.pace ? 0.03 : 0.25)) { who.pace = 0; return false }
     who.pace = Math.sign(left) * Math.min(1.7, Math.abs(left) / Math.max(dt, 1e-3)); w.stand(who, l, who.along + who.pace * dt - l.s, who.at.y - l.y, who.out); return true
   }
-  /** Where the lantern hangs: from their hand, or it stands on the ground beside them. */
-  private hold(who: Folk, down: boolean): void {
-    if (!down) { this.hand.copy(who.grip); return }
-    // beside their left foot, and on a ledge that ends there right in front of it
-    const x = who.along, on = this.g.world.ground.ledges(x, 1).find(l => x > l.x0 && x < l.x1 && Math.abs(topAt(l, x) - who.at.y) < 0.4), side = Math.max(-0.55, (on && !on.stone ? on.x0 : -1e9) + 0.24 - x), out = side > -0.42 ? 0.36 : 0.12, yaw = yawAt(x)
-    this.hand.set(who.at.x + Math.cos(yaw) * side + Math.sin(yaw) * out, who.at.y, who.at.z - Math.sin(yaw) * side + Math.cos(yaw) * out)
+  /** Where the lantern hangs: from their hand, or it stands on the ground beside them (true). It takes a hand and a moment to get it down there, and up again. */
+  private hold(who: Folk, down: boolean, dt: number): boolean {
+    const { hand, spot, held } = this, was = this.downs; if (!was && !down) { who.puts = null; hand.copy(who.grip); return false }
+    if (!was) {
+      // beside their right foot, and on a ledge that ends there right in front of it
+      const x = who.along, on = this.g.world.ground.ledges(x, 1).find(l => x > l.x0 && x < l.x1 && Math.abs(topAt(l, x) - who.at.y) < 0.4), side = Math.max(-0.55, (on && !on.stone ? on.x0 : -1e9) + 0.24 - x), out = side > -0.42 ? 0.36 : 0.12, yaw = yawAt(x)
+      held.copy(who.grip).sub(who.at); spot.set(who.at.x + Math.cos(yaw) * side + Math.sin(yaw) * out, who.at.y, who.at.z - Math.sin(yaw) * side + Math.cos(yaw) * out)
+    }
+    // whoever makes a step of room leaves it standing there. Only if they go further it comes along
+    const near = Math.hypot(spot.x - who.at.x, spot.z - who.at.z) < 1.1 && Math.abs(spot.y - who.at.y) < 0.5, k = (this.downs = Math.max(0, Math.min(1, was + (down && near ? dt : -dt) / PUTS)))
+    if (k === 1) { who.puts = null; hand.copy(spot); return true }
+    if (!k) { who.puts = null; hand.copy(who.grip); return false }
+    const u = k * k * (3 - 2 * k); hand.copy(spot); hand.y += HANDLE; hand.lerp(FROM.copy(who.at).add(held), 1 - u); who.puts = { at: [hand.x, hand.y, hand.z], k: u }; return false
   }
 }

@@ -22,7 +22,7 @@ const EVENING = ['Evening, lamplighter.', 'Evening, lamplighters.'] as const, JO
 /** how near she has to come before he says hello, how long the second paper hangs, how long the pull takes, and after how many seconds the lamp is lit without a key */
 const HELLO = 9, TALKS = 4, PULL = 0.55, WAITS = 7
 /** how much closer the picture comes (world/follow.ts): to the two of them, and up there to her and the lamp, so that both together fill it. How far away from the lift that begins, and how long it takes */
-const BESIDE = 1, CLOSE = 1.7, FROM = 5.5, COMES = 0.35
+const BESIDE = 1, CLOSE = 1.5, FROM = 5.5, COMES = 0.35
 /** how big the last lamp is: 1.4 m with its handle, as big as she is. It has to be the first thing one sees up there */
 const BIG = 3.1
 
@@ -37,7 +37,7 @@ export class LastLamp {
   /** where its flame is */
   get flame(): Vector3 { return this.lamp?.flame ?? new Vector3() }
   get on(): boolean { return !!this.lamp?.on }
-  strike(): void { this.lamp?.strike(0.9) }
+  strike(): void { this.lamp?.strike(1.1) } // (the fire has flown there, so the wick has caught already)
   douse(): void { this.lamp?.douse() }
   private step(dt: number): void {
     const w = this.g.world, i = w.island?.lots.findIndex(l => l.id === 'pier-5') ?? -1, home = i >= 0 ? w.places[i] : null

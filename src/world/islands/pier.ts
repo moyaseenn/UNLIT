@@ -247,8 +247,8 @@ const lift: SetPiece = {
       p.move(MID, 0, 0)
       // the tower: two posts, crosses between them, a wheel on top. Nothing stands in front of the platform
       p.ink('wood'); for (const x of [-1.75, 1.75]) p.box(x - 0.11, 0, -0.21, x + 0.11, HI + 4.2, 0.01)
-      // every beam but the lowest goes through both posts and carries a lamp at each end
-      for (let y = 0.5; y < HI + 3; y += 2.9) { const out = y < 1 || y > HI + 2 ? 1.75 : 2.22; p.ink('wood'); p.box(-out, y, -0.2, out, y + 0.14, -0.06); p.tube([[-1.7, y + 0.1, -0.16], [1.7, y + 2.9, -0.16]], 0.045, 5); p.tube([[1.7, y + 0.1, -0.2], [-1.7, y + 2.9, -0.2]], 0.045, 5); if (out > 2) for (const q of [-1, 1]) k.lantern(q * 2.12, y - 0.22, -0.13, 0.6, 4.4, { from: y + 0.03 }) }
+      // every beam but the lowest goes through both posts and carries a lamp at each end. Down where the keeper talks to her there's none on her side: the gate has one, and his words need the room
+      for (let y = 0.5; y < HI + 3; y += 2.9) { const out = y < 1 || y > HI + 2 ? 1.75 : 2.22, ends = out < 2 ? [] : y < 4 ? [-1] : [-1, 1]; p.ink('wood'); p.box(-out, y, -0.2, ends.length > 1 ? out : 1.75, y + 0.14, -0.06); p.tube([[-1.7, y + 0.1, -0.16], [1.7, y + 2.9, -0.16]], 0.045, 5); p.tube([[1.7, y + 0.1, -0.2], [-1.7, y + 2.9, -0.2]], 0.045, 5); for (const q of ends) k.lantern(q * 2.12, y - 0.22, -0.13, 0.6, 4.4, { from: y + 0.03 }) }
       k.striped(-2.3, HI + 4.2, -0.9, 2.3, HI + 4.42, 1.3)
       // the beam the last lamp hangs from
       p.ink('iron'); for (let i = 0; i < 7; i++) p.group(() => { p.move(LAST.x - MID, LAST.y + (CHAIN * (i + 0.5)) / 7, LAST.z); if (i % 2) p.ry(Math.PI / 2); p.scale(0.66, 1, 1); p.ring(0.05, 0.011, 12, 5) })
