@@ -54,7 +54,7 @@ export function compose(r: Recipe): Island {
       if (flip === last && ++run > 1) { flip = -last as 1 | -1; run = 0 } else if (flip !== last) run = 0
       if (!lots.some(l => l.kind === 'house')) flip = 1
       last = flip
-      put({ len: 10.5, gap: 2.5, step: step() }, { kind: 'house', id, name: nameOf(id), part, flip })
+      put({ len: 10.5, gap: 2.5, step: step() }, { kind: 'house', id, name: nameOf(id), part, flip, ...(lots.some(l => l.kind === 'house') ? {} : { near: 'none' as const }) }) // nothing slides past in front of an island's first door, everybody has to find it
       if (j === 3 && q.rest) put({ len: 8.4, gap: 2.4, step: step() }, { kind: 'rest', id: `${r.id}-${part + 1}-rest`, name: '', part, rest: q.rest, near: 'none' })
     })
     put({ len: r.gate ?? 15, gap: 2.6, step: step() }, { kind: 'gate', id: `${r.id}-${part + 1}`, name: '', part, near: 'none', fill: 'view' })
