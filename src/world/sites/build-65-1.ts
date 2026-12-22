@@ -10,7 +10,8 @@ import { Make } from '../make'
 import type { Folk } from '../people'
 import type { V3 } from '../pen'
 import { arch, beam, bolt, lathe, rod, slab } from '../fronts/tower/build'
-import { cord, stuffed } from '../fronts/tower/forms'
+import { cord, loaf, stuffed, wood } from '../fronts/tower/forms'
+import { FACE } from '../fronts/tower/kit'
 import { plane } from '../fronts/tower/plane'
 import { Lens, type Frame } from '../shot'
 import { FACADE, yawAt, type Lot } from '../strip'
@@ -26,6 +27,8 @@ const PIVOT: V3 = [0, 3.42, Z + 0.15], ARM = 1.45, CHAIN = 1.2
 const BISCUIT = 0.8, PILLOW = 1.6, LOW = 44, HEAVY = 66
 /** no cap: this end is inside of something */
 const OPEN: [false, false] = [false, false]
+/** how far below the edge the four opinions end and the ring with the numbers begins, and where that ends */
+const RING = 1.3, RIM = 1.62
 const DEG = Math.PI / 180
 /** how far the needle stands off for this mood, in degrees */
 const angle = (mood: number): number => Math.atan((mood * BISCUIT * ARM) / LOW) / DEG
@@ -56,15 +59,18 @@ function draw(k: Kit): void {
   // the way in: two posts and the arch between them
   for (const s of [1, -1]) add('iron-post', rod([round(DOOR * s, 0.3), round(DOOR * s, 4.3)], 0.075, 8)); add('iron-arch', rod(Array.from({ length: 17 }, (_, i) => { const a = -DOOR + (2 * DOOR * i) / 16; return round(a, 4.3 + 0.95 * Math.sqrt(Math.max(0, 1 - (a / DOOR) ** 2))) }), 0.075, 8)); add('brass-star', bolt(round(0, 5.27, R + 0.05), [0, 0, 1], 0.17))
   list.push(...leaf(1), ...leaf(-1))
+  // his name on a board over the way in, strapped to the two rings
+  { const z = Z + R + 0.1, x = 2.05, a = 5.5, b = 6.12, plank = (name: string, p: V3, q: V3, t: number): void => add(name, wood([p, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], q], t, 0.13, [0, 0, 1], { seed: name, n: 2, edge: 0.02, crooked: 0.008, chip: 0.02 }))
+    add('board', loaf(FACE, [[-x, a], [x, a], [x, b], [-x, b]], z - 0.03, z + 0.05, 0.01)); for (const y of [a, b]) plank('rail' + y, [-x - 0.09, y, z + 0.02], [x + 0.09, y, z + 0.02], 0.1); for (const s of [-1, 1]) { plank('rail' + s, [s * x, a, z + 0.02], [s * x, b, z + 0.02], 0.1); add('iron-strap', rod([[s * 1.3, 5.36, z - 0.09], [s * 1.3, 6.36, z - 0.09]], 0.04, 6)) } }
   // the little lantern on top, and the ring to hang it from a moon
   add('brass-crown', lathe([[0.5, 9.04], [0.54, 9.14], [0.36, 9.24], [0.36, 9.32]], 14, 0, 0, Z, { capTop: true, capBottom: true })); add('glass', lathe([[0.27, 9.32], [0.33, 9.52], [0.33, 9.76], [0.26, 9.92]], 12, 0, 0, Z)); add('brass-cap', lathe([[0.42, 9.9], [0.36, 9.99], [0.12, 10.2], [0.07, 10.3], [0, 10.32]], 14, 0, 0, Z, { capBottom: true })); add('iron-hang', rod(Array.from({ length: 17 }, (_, i) => { const a = (i / 16) * 360 * DEG; return [Math.sin(a) * 0.19, 10.5 + Math.cos(a) * 0.19, Z] as V3 }), 0.035, 6, { end: OPEN }))
   // the scales' own foot and column, turned like a chair leg, and the two cheeks the edge lies on
   add('stone-block', lathe([[0.68, 0.36], [0.68, 0.6], [0.6, 0.7], [0.56, 0.72]], 8, 22.5, 0, PIVOT[2], { capTop: true })); add('brass-column', lathe([[0.36, 0.7], [0.38, 0.79], [0.25, 0.86], [0.17, 1.02], [0.2, 1.24], [0.14, 1.36], [0.11, 1.5], [0.105, 2.72], [0.165, 2.8], [0.165, 2.9], [0.1, 2.98], [0.095, PIVOT[1] - 0.16]], 12, 0, 0, PIVOT[2]))
   for (const s of [1, -1]) add('iron-cheek', slab(plane([0, 0, 1], PIVOT[2] + s * 0.12), [[-0.1, 3.1], [0.1, 3.1], [0.07, PIVOT[1] + 0.03], [-0.07, PIVOT[1] + 0.03]], -0.025, 0.025, 0.01)); add('brass-pin', bolt([0, PIVOT[1], PIVOT[2] + 0.145], [0, 0, 1], 0.06))
-  // the face behind the needle: four opinions, and a notch where one becomes the next
-  const face = plane([0, 0, 1], PIVOT[2] + 0.13), part = (name: string, from: number, to: number): void => add(name, arch(face, 0, PIVOT[1], 1.16, 1.5, 0, 0.05, 180 - angle(from), 180 - angle(to), 6, { bevel: 0.012 }))
-  part('zone-dark', -26, 0); part('zone-red', 0, 6); part('zone-gold', 6, 12); part('zone-mint', 12, 26); add('brass-rim', arch(face, 0, PIVOT[1], 1.5, 1.57, -0.01, 0.08, 180 - angle(-26.5), 180 - angle(26.5), 16)); add('iron-arm', beam([0, 1.99, PIVOT[2] + 0.03], [0, 1.99, PIVOT[2] + 0.16], 0.34, 0.1, [0, 1, 0]))
-  for (const q of [0, 6, 12]) { const a = angle(q) * DEG, p = (r: number): V3 => [Math.sin(a) * r, PIVOT[1] - Math.cos(a) * r, PIVOT[2] + 0.2]; add('notch', rod([p(1.12), p(1.6)], 0.016, 5)) }
+  // the face behind the needle: four opinions, a notch where one becomes the next, and under them a pale ring with the numbers on it
+  const face = plane([0, 0, 1], PIVOT[2] + 0.13), part = (name: string, from: number, to: number): void => add(name, arch(face, 0, PIVOT[1], 0.98, RING, 0, 0.05, 180 - angle(from), 180 - angle(to), 6, { bevel: 0.012 }))
+  part('zone-dark', -26, 0); part('zone-red', 0, 6); part('zone-gold', 6, 12); part('zone-mint', 12, 26); add('scale', arch(face, 0, PIVOT[1], RING, RIM, 0, 0.045, 180 - angle(-26), 180 - angle(26), 16, { bevel: 0.012 })); add('brass-rim', arch(face, 0, PIVOT[1], RIM, RIM + 0.07, -0.01, 0.08, 180 - angle(-26.5), 180 - angle(26.5), 16)); add('iron-arm', beam([0, 1.99, PIVOT[2] + 0.03], [0, 1.99, PIVOT[2] + 0.16], 0.34, 0.1, [0, 1, 0]))
+  for (const q of [0, 6, 12]) { const a = angle(q) * DEG, p = (r: number): V3 => [Math.sin(a) * r, PIVOT[1] - Math.cos(a) * r, PIVOT[2] + 0.2]; add('notch', rod([p(0.95), p(RING + 0.05)], 0.016, 5)) }
   // where it all comes from: a basket of pillows on the left, a tin of biscuits on the right
   add('basket', lathe([[0.36, 0], [0.43, 0.2], [0.45, 0.42], [0.41, 0.42], [0.38, 0.2]], 14, 0, -2.62, 0.62)); add('tin', lathe([[0.3, 0], [0.32, 0.03], [0.31, 0.5], [0.335, 0.52], [0.335, 0.57], [0.28, 0.57], [0.27, 0.3]], 14, 0, 2.62, 0.62)); add('tin-band', lathe([[0.322, 0.16], [0.325, 0.4]], 14, 0, 2.62, 0.62))
   for (const [i, [x, z, y]] of ([[-2.78, 0.6, 0.3], [-2.5, 0.72, 0.36], [-2.62, 0.5, 0.44]] as const).entries()) add('pillow-' + i, pillow([x, y, z], 40 * i)); for (let i = 0; i < 9; i++) add('biscuit', biscuit([2.62 + Math.sin(i * 2.4) * 0.13, 0.44 + i * 0.022, 0.62 + Math.cos(i * 2.4) * 0.13]))
@@ -73,11 +79,11 @@ function draw(k: Kit): void {
   k.lamp(0, 9.62, Z, 5.2, 1.3); k.lamp(-1.72, 4.62, 0.12, 4.2, 0.8); k.lamp(1.72, 4.62, 0.12, 4.2, 0.8); k.lamp(0, 5.5, 0.5, 4.6, 0)
   for (const s of [1, -1]) m.glow(1.72 * s, 4.62, 0.12, 0.42); m.glow(0, 9.62, Z, 0.8)
   k.n.veils.push(...m.veils)
-  for (const q of [0, 6, 12]) { const a = angle(q) * DEG; k.words(Math.sin(a) * 1.78, PIVOT[1] - Math.cos(a) * 1.78, PIVOT[2] + 0.24, String(q), 0.19, { mat: 'bone', dark: 'cloth' }) }
-  k.words(0, 5.86, Z + R + 0.12, 'THE ADMIRAL', 0.4, { mat: 'mustard', dark: 'cloth' })
+  for (const q of [0, 6, 12]) { const a = angle(q) * DEG; const r = (RING + 0.05 + RIM) / 2; k.words(Math.sin(a) * r, PIVOT[1] - Math.cos(a) * r - 0.075, PIVOT[2] + 0.182, String(q), 0.15, { mat: 'plum', dark: 'cloth' }) }
+  k.words(0, 5.665, Z + R + 0.185, 'THE ADMIRAL', 0.3, { mat: 'bone', dark: 'cloth' })
 }
 const RULES: Record<string, string | [string, object]> = {
-  iron: IRON, brass: BRASS, stone: STONE, glass: ['glass skin', { lines: 0 }], notch: ['bone skin', { lines: 0 }], 'zone-dark': ['#6a4a8c skin', { wear: 0.4, lines: 0.3 }], 'zone-red': ['#d2503f skin', { wear: 0.4, lines: 0.3 }], 'zone-gold': ['#efb23c skin', { wear: 0.4, lines: 0.3 }], 'zone-mint': ['#53c39a skin', { wear: 0.4, lines: 0.3 }], tip: ['#fff1d2 skin', { lines: 0 }],
+  iron: IRON, brass: BRASS, stone: STONE, glass: ['glass skin', { lines: 0 }], notch: ['plum skin', { lines: 0 }], scale: ['#f0deb8 skin', { wear: 0.35, lines: 0.2 }], board: ['#3b2a56 planks', { wear: 0.3, lines: 0.5 }], 'rail#': ['#b8543a planks', { wear: 0.4, lines: 0.5, ink: 1.4 }], 'zone-dark': ['#6a4a8c skin', { wear: 0.4, lines: 0.3 }], 'zone-red': ['#d2503f skin', { wear: 0.4, lines: 0.3 }], 'zone-gold': ['#efb23c skin', { wear: 0.4, lines: 0.3 }], 'zone-mint': ['#53c39a skin', { wear: 0.4, lines: 0.3 }], tip: ['#fff1d2 skin', { lines: 0 }],
   basket: ['#b36d3d planks', { wear: 0.4, lines: 0.8 }], tin: ['teal metal', { wear: 0.5, lines: 0.4 }], 'tin-band': ['coral metal', { wear: 0.4, lines: 0.3, ink: 0.5 }], biscuit: ['#d9a45c skin', { lines: 0.9, wear: 0.6 }], hole: ['#7a4a22 plain', { ink: 0 }], 'pillow-0': ['bone cloth', { lines: 0.5 }], 'pillow-1': ['mint cloth', { lines: 0.5 }], 'pillow-2': ['coral cloth', { lines: 0.5 }], wood: BEAM, rope: ['iron metal', { wear: 0.3, lines: 0.3 }],
 }
 
@@ -115,7 +121,7 @@ class Admiral implements Thing {
       // his perch, on two short posts
       { name: 'iron-perch', S: rod([[-0.42, 0.27, 0.0], [0.42, 0.27, 0.0]], 0.052, 9) }, ...[-1, 1].map(s => ({ name: 'brass-post', S: rod([[s * 0.34, 0.08, 0], [s * 0.34, 0.25, 0]], 0.035, 7) })), ...[-1, 1].map(s => ({ name: 'brass-ball', S: lathe([[0, 0.2], [0.07, 0.23], [0.075, 0.28], [0.04, 0.335], [0, 0.345]], 9, 0, s * 0.45, 0) })),
       // the needle hangs in front of the column
-      { name: 'tip-needle', S: rod([[0, 0.02, 0.27], [0, -1.2, 0.27]], 0.03, 7) }, { name: 'brass-hub', S: bolt([0, 0, 0.21], [0, 0, 1], 0.1) }, { name: 'tip', S: slab(plane([0, 0, 1], 0.27), [[0, -1.5], [0.085, -1.2], [0, -1.1], [-0.085, -1.2]], -0.015, 0.03, 0.008) },
+      { name: 'tip-needle', S: rod([[0, 0.02, 0.27], [0, -1, 0.27]], 0.03, 7) }, { name: 'brass-hub', S: bolt([0, 0, 0.21], [0, 0, 1], 0.1) }, { name: 'tip', S: slab(plane([0, 0, 1], 0.27), [[0, -RING], [0.08, -1.02], [0, -0.93], [-0.08, -1.02]], -0.015, 0.03, 0.008) },
     ], RULES)))
     this.beam.position.set(...PIVOT)
     this.pans = [0, 1].map(s => put(piece(w, i, 11 + s, m => m.pieces([
