@@ -44,7 +44,7 @@ export const place: Place = {
           { line: 6, pick: 'value' },
         ],
       },
-      tell: ['The outer single quotes are for me. The double ones go on the page.', 'Between double quotes a comma is only a comma.'],
+      tell: ['`csv.reader` cuts every line at its commas. Not inside double quotes, though.', 'The single quotes outside are for me. The double ones go on the page.'],
       scrap: {
         code: 'import csv\nwith open("shoes.csv", "w") as f:\n    f.write(\'"Lee, Su",38\\nBo,41\')\nwith open("shoes.csv") as f:\n    for row in csv.reader(f):\n        print(row[0] + " wears " + row[1])',
         notes: ['Do not cut it yourself. `split` cannot see quotes. `csv.reader` can.', 'Give the reader the open file, not its name. Each row comes out as a list of pieces.', 'import csv\nwith open("___") as f:\n    for row in csv.reader(___):\n        print(row[___] + "___" + row[___])'],

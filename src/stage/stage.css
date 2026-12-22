@@ -65,7 +65,7 @@
 @keyframes chalk-off { to { transform: scaleX(0); } }
 .chalk .l-now { fill: var(--mustard); } .chalk .l-yes { fill: #8fe3b4; } .chalk .l-no { fill: #8b93a8; } .chalk .l-err { fill: #ff6a5a; } .chalk .pale { fill: #c4283f; } .chalk .l-from { fill: #7fd6e8; }
 .cm-line.l-no { opacity: .55; }
-.cm-line.l-dim { opacity: .42; }
+.cm-line.l-dim { opacity: .42; } .cm-line.l-dim.d1 { opacity: .82; } .cm-line.l-dim.d2 { opacity: .62; }
 
 /* ---- a line being worked out ---- */
 
@@ -134,10 +134,10 @@
 .scrap svg.sheet { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .scrap pre { margin: .3em 0 .6em; font: 640 max(12.5px, calc(var(--u) * 2.35 * var(--s, 1)))/1.5 "Unlit Code", monospace; color: #2a1a4a; }
 .scrap.low .words { display: flex; gap: 1.5em; align-items: flex-start; padding: .75em 1.2em .6em; }
-.scrap.low .by { position: static; align-self: flex-end; margin-left: -1em; }
 .scrap.low pre { margin: 0; flex: none; font-size: max(12px, calc(var(--u) * 2.2 * var(--s, 1))); line-height: 1.3; }
-.scrap .by { position: absolute; right: 1.2em; bottom: .7em; font: 420 calc(var(--u) * 2.6)/1 "Unlit Hand"; color: #8a5a7a; }
-.scrap .by.whole { position: static; display: block; margin: .5em 0 0; text-align: right; }
+.scrap .words > div { display: flow-root; }
+.scrap .by { float: right; margin: .12em 0 0 1em; font: 420 calc(var(--u) * 2.6)/1 "Unlit Hand"; color: #8a5a7a; }
+.scrap .by.whole { float: none; display: block; margin: .5em 0 0; text-align: right; }
 
 /* ---- talk ---- */
 .say { position: absolute; z-index: 7; color: #1a1034; pointer-events: none; }
@@ -183,12 +183,18 @@
 .answer i { position: absolute; top: .08em; width: .13em; height: 1.12em; margin-left: -.02em; border-radius: .06em .03em .07em .04em; background: #c4452f; transform: rotate(1.5deg); animation: write-here 1.06s steps(1) infinite; }
 @keyframes write-here { 50% { opacity: 0; } }
 .answer textarea { box-sizing: content-box; height: 1.3em; padding: 0; border: 0; outline: 0; background: none; resize: none; overflow: hidden; white-space: pre; caret-color: transparent; background: var(--line) 0 100% / 100% .2em no-repeat; }
+/* a paper with a line on it for every line of the answer */
+.answer.rows textarea { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 39' preserveAspectRatio='none'%3E%3Cpath d='M1 36.4C22 34.6 44 37.4 66 35.8 86 34.8 104 37 119 35.6' stroke='%23573a56' stroke-opacity='.72' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 100% 1.3em repeat-y; }
+.answer.rows b { display: inline-flex; align-items: center; white-space: pre; }
 .answer.right .lamp { opacity: 1; }
 /* what was written, an arrow, and how it really looks */
 .answer b::before { content: ""; display: inline-block; width: 1.25em; height: .74em; margin-right: .6em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 26' preserveAspectRatio='none'%3E%3Cpath d='M3 14.6C13 12 26 12.4 37 13.4M27.6 4.6c2.8 4 6 6.8 10.4 8.8-4.6 1.8-8 4.4-10.6 8.4' stroke='%231a1034' stroke-width='4.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 .answer.near textarea { background: none; opacity: .72; }
-/* crossed out with a red crayon, and still to be read */
-.answer.wrong textarea { background: var(--crayon) center / 100% 100% no-repeat; }
+/* crossed out with a red crayon, from below on the left up to the right: a line through the middle turns 4 * 2 into 4 ÷ 2. And it can still be read */
+.answer.wrong textarea { background: none; opacity: .62; }
+.answer.wrong:not(.rows) span::after, .ticket.no span::after { content: ""; inset: 0 -.28em; }
+.answer u { left: -.28em; right: -.28em; height: 1.3em; }
+.answer.wrong:not(.rows) span::after, .ticket.no span::after, .answer u { position: absolute; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23c4452f' stroke-linecap='round'%3E%3Cpath vector-effect='non-scaling-stroke' stroke-width='3.4' d='M1.5 25C24 21.5 61 12.6 98.5 4.4'/%3E%3Cpath vector-effect='non-scaling-stroke' stroke-width='1.5' opacity='.7' d='M7 26.6C34 22 66 14.8 93 8.2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 
 /* ---- saying what the board should show ---- */
 .guess { position: absolute; z-index: 9; pointer-events: auto; resize: none; opacity: 0; border: 0; }
@@ -203,7 +209,7 @@
 @keyframes flutter-l { 0%, 62%, 100% { transform: scale(-1, 1); } 68%, 80% { transform: scale(-.55, 1); } 74% { transform: scale(-.96, 1); } }
 .tickets.done .ticket { pointer-events: none; }
 .ticket.no .dusk { opacity: .4; }
-.ticket.no span { background: var(--crayon) center / 100% min(100%, 1.7em) no-repeat; }
+.ticket.no span { opacity: .72; }
 .ticket.no .cap { opacity: .6; }
 .ticket.bare { padding: .34em .5em; }
 @media (prefers-reduced-motion: reduce) { .moth .wing { animation: none; } }

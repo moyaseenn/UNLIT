@@ -259,6 +259,12 @@ export class Performer {
     await this.down(); const x = this.feet(1)?.x; if (x !== undefined) await this.run(x, this.beam().y, 260) // at its left end, or the words would hang over the small boards
   }
 
+  /** The program has ended, and it still stands on the beam where the last word went up. Back to the front of the line it did last. */
+  async back(): Promise<void> {
+    const line = this.moments.slice(0, this.at + 1).findLast(m => m.line > 0)?.line
+    if (line) await this.walk(line, 320)
+  }
+
   /** Home into the lantern. It leaves the sign at the lower left corner of the frame, because no letter is on that way. */
   async home(): Promise<void> {
     if (this.flame.shown) {

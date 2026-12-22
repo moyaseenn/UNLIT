@@ -6,7 +6,7 @@ This is the page for whoever gets the game. `docs/how-we-play.html` is the same 
 
 1. Open the link from Mo and click the **small arrow at the top left**. Is there a blue **Download** button in the middle? That does the same.
 2. Hold down the **Windows key** and press **E**. Click **Downloads** on the left. There's UNLIT.
-3. Drag it **onto your desktop**, so you find it again tomorrow.
+3. Drag it **onto your desktop**, or onto the word **Desktop** on the left, so you find it again tomorrow.
 4. **Double-click it.** You're in town. There's nothing to install.
 
 Did Mo give you a USB stick? Then start with number 3.
@@ -27,6 +27,8 @@ A house that one of you lights is lit for both. You can still go in and write yo
 
 Just close the window. You don't have to save anything. Next time you stand right where you stopped.
 
+When your first street is lit, UNLIT asks if you want a **postcard**. Say yes. Your whole town is on it, and it lies in your Downloads.
+
 ## There's a new UNLIT?
 
 Get it the same way, with the same link, and throw the old one away. If it's called **UNLIT (1)** now, that's fine. All your lights are still on. You both need the new one. If one of you forgot, the game tells you who.
@@ -39,7 +41,7 @@ Get it the same way, with the same link, and throw the old one away. If it's cal
 
 ## Something's wrong?
 
-- **My town is dark.** Don't start again. Play together with Mo once. Mo's laptop keeps a copy of your town and gives it back to you, and yours does the same for Mo.
+- **My town is dark.** Don't start again. Open your newest postcard and click the board on it. No postcard? Play together with Mo once. Mo's laptop keeps a copy of your town and gives it back to you, and yours does the same for Mo.
 - **We can't find each other.** Is the internet on for both of you? Then read the words again, slowly. The Wi-Fi in schools and hotels often blocks it. Use a phone's hotspot for both laptops.
 - **It stutters.** Plug in the charger and close your other windows.
 - **Anything else.** Take a photo of the screen and send it to Mo.
@@ -57,3 +59,4 @@ Get it the same way, with the same link, and throw the old one away. If it's cal
 3. Move the file to another folder and open it there. The light has to be on there too. (In Chrome on the Mac it is. Edge is built on the same engine, but nobody has seen it.)
 4. Play together over two different Wi-Fis, and once over a phone's hotspot.
 5. See how smooth it is on the HP, with and without its charger.
+6. Press **M** for the map and then **P** for a postcard. Does it land in Downloads, and does Edge ask anything? Then open it and click the board. The game has to say that everything on it is here already.

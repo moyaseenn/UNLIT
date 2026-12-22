@@ -8,7 +8,7 @@ import type { Broken, BuildPlan, Night, Ran, Test, Turn } from '../content/build
 import { before } from '../content/python'
 import type { Explanation } from '../engine/explain'
 import type { Check, DemoReport, Engine, Json, Lang, RunReport, TraceEvent, Val } from '../engine/types'
-import { places, shapeOf, type Shape } from '../world/shape'
+import { places, ROW, shapeOf, type Shape } from '../world/shape'
 import { Album } from './album'
 import { plain } from './alike'
 import type { Board } from './board'
@@ -17,7 +17,7 @@ import type { Keep, Spot } from './room'
 import { speaking, type Mouth } from './say'
 import { askedOf, givenNames, tonight } from './given'
 import { Performer, type Notes } from './perform'
-import { Left } from './pick'
+import { Left, slide } from './pick'
 import { board, short } from './shown'
 import type { Spec } from './spec'
 import type { Stage } from './stage'
@@ -292,10 +292,10 @@ export class Scene {
   /** Where Glim's words come from. */
   private mouth = (): Mouth => this.host.glim?.() ?? this.stage.flame.mouth()
 
-  /** Under the sign and the small letters: the one place that never covers any of it. */
-  below(): Spot {
+  /** Under the sign and the small letters: the one place that never covers any of it. lines: so many of them are about to come down there, and hang there as good as already. */
+  below(lines = 0): Spot {
     const e = this.stage.editor
-    const { text, u, under, sign } = this.stage.plan, { low } = this.host.board
+    const { text, u, under, sign, tell } = this.stage.plan, { low: now } = this.host.board, low = now === null && lines ? sign.y1 + tell * (0.34 + lines * ROW) : now
     // right under the lower beam, or under the small boards that hang there already, so the question and the answer are one look
     if (!this.stage.whole) return { x: text.x0, y: low === undefined ? under.y0 : Math.min(under.y0, (low ?? sign.y1) + u * 1.7) }
     const doc = e.code.split('\n').length
@@ -326,7 +326,7 @@ export class Scene {
   }
   /** The small boards under the sign, a box on the page for each line of them. Glim often talks about what they say, so not even its tail goes over a letter. */
   private small(): Rect[] {
-    const { board } = this.host, h = this.stage.plan.tell, rows = board.low == null || !h ? [] : this.goal(this.night)?.rows ?? []
+    const { board } = this.host, h = this.stage.plan.tell, rows = board.low == null || !h ? [] : (board.shown ?? this.goal(this.night))?.rows ?? []
     return rows.flatMap((row, r) => {
       const from = row.findIndex(c => c.text.trim()), to = row.findLastIndex(c => c.text.trim()); if (from < 0) return []
       const a = board.spot(r, from), b = board.spot(r, to), half = (i: number): number => row[i]!.text.length * h * 0.42 + h * 0.1
@@ -338,6 +338,9 @@ export class Scene {
 
   /** A whole program fills the sign. So before Glim talks about it, it goes down to the lower beam and stays there. */
   async stoop(): Promise<void> { if (this.stage.whole) { this.stage.flame.speed = 1; await this.until(this.perf.stoop()) } }
+
+  /** The program has ended, and Glim is going to talk about it. First it goes back beside the code: there its words hang next to the sign, and their tail runs over no letter. */
+  async back(): Promise<void> { if (this.stage.whole) await this.stoop(); else { this.stage.flame.speed = 1; await this.until(this.perf.back()) } }
 
   /** Glim talks. It jumps out of the lantern, lands and looks at you first. `clear`: what else has to stay free, for instance the answers to its question. */
   glim(text: string, clear: readonly Rect[] = []): void {
@@ -355,6 +358,17 @@ export class Scene {
     const low = this.below(), air = this.stage.plan.u * 1.5
     this.glim(text, [{ x0: low.x - air, y0: low.y - air, x1: low.x + wide + air, y1: low.y + high + air }])
     return low
+  }
+
+  /** A paper on the page has grown, because more was written on it. Does it lie on anything now, it slides over to where it doesn't. */
+  async aside(el: HTMLElement): Promise<void> {
+    const home = this.stage.el.getBoundingClientRect(), r = el.getBoundingClientRect(), b: Rect = { x0: r.left - home.left, y0: r.top - home.top, x1: r.right - home.left, y1: r.bottom - home.top }, { all } = this, air = this.stage.plan.u
+    const keep = this.free().keep.filter(k => k.y0 < b.y1 && k.y1 > b.y0 && Math.abs(k.x0 - b.x0) + Math.abs(k.y0 - b.y0) > 2) // (all but itself)
+    const free = (by: number): boolean => b.x0 + by >= all.x0 && b.x1 + by <= all.x1 && !keep.some(k => k.x0 < b.x1 + by && k.x1 > b.x0 + by)
+    const by = [0, ...keep.flatMap(k => [k.x0 - air - b.x1, k.x1 + air - b.x0])].filter(free).sort((p, q) => Math.abs(p) - Math.abs(q))[0]
+    if (!by) return
+    this.stage.glim.holds(null)
+    await slide(el, by, 0)
   }
 
   /** The code grew or moved: the same words, in the right place again. */

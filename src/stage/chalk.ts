@@ -27,6 +27,14 @@ function wave(x0: number, x1: number, y: number, thick: number): string {
   return `M${[...up, ...down].join('L')}Z`
 }
 
+/** From the screen to the flat page, for whatever stands in the same line as `el`: the sign may be swinging right now, or the picture still on its way, and the stroke swings along with it anyway. */
+function flat(view: EditorView, el: Element | null): { x: (at: number) => number; y: (at: number) => number } | null {
+  const row = el?.closest<HTMLElement>('.cm-line'), r = row?.getBoundingClientRect(); if (!row || !r?.width) return null
+  const kx = row.offsetWidth / r.width, ky = row.offsetHeight / r.height; let x = 0, y = 0
+  for (let e: HTMLElement | null = row; e && e !== view.scrollDOM; e = e.offsetParent as HTMLElement | null) { x += e.offsetLeft; y += e.offsetTop }
+  return { x: at => x + (at - r.left) * kx, y: at => y + (at - r.top) * ky }
+}
+
 export const chalk = ViewPlugin.fromClass(
   class {
     svg = document.createElementNS(NS, 'svg')
@@ -55,18 +63,20 @@ export const chalk = ViewPlugin.fromClass(
       this.view.requestMeasure({
         key: this,
         read: view => {
-          const box = view.scrollDOM.getBoundingClientRect(), size = parseFloat(getComputedStyle(view.contentDOM).fontSize), rows: string[] = [], waved = new Set<number>()
+          const size = parseFloat(getComputedStyle(view.contentDOM).fontSize), rows: string[] = [], waved = new Set<number>()
           const words: { n: number; pale: boolean; x0: number; x1: number; y: number }[] = []
           for (const word of view.contentDOM.querySelectorAll('.c-wrong')) { // (a word of several colours comes in several pieces, and gets one stroke all the same. On a pale strip there's less room under its feet)
-            const q = word.getBoundingClientRect(), n = view.state.doc.lineAt(view.posAtDOM(word)).number, last = words.at(-1); if (last?.n === n && q.left - last.x1 < 3) { last.x1 = q.right; continue }
+            const q = word.getBoundingClientRect(), on = flat(view, word), n = view.state.doc.lineAt(view.posAtDOM(word)).number, last = words.at(-1); if (!on) continue
+            const x0 = on.x(q.left), x1 = on.x(q.right); if (last?.n === n && x0 - last.x1 < 3) { last.x1 = x1; continue }
             const gap = [...view.contentDOM.querySelectorAll<HTMLElement>('.c-room')].filter(r => r.compareDocumentPosition(word) & Node.DOCUMENT_POSITION_FOLLOWING).at(-1), pale = !!gap && gap.dataset.end !== 'yes'
-            words.push({ n, pale, x0: q.left, x1: q.right, y: q.bottom + size * (pale ? -0.15 : 0.06) }); waved.add(n)
+            words.push({ n, pale, x0, x1, y: on.y(q.bottom) + size * (pale ? -0.15 : 0.06) }); waved.add(n)
           }
-          for (const [i, q] of words.entries()) rows.push([`l-err wave${q.pale ? ' pale' : ''}`, q.x0 - box.left + view.scrollDOM.scrollLeft, q.x1 - box.left + view.scrollDOM.scrollLeft, q.y - box.top + view.scrollDOM.scrollTop, size, `${q.n} ${i}`].join('|'))
+          for (const [i, q] of words.entries()) rows.push([`l-err wave${q.pale ? ' pale' : ''}`, ...[q.x0, q.x1, q.y].map(v => v.toFixed(1)), size, `${q.n} ${i}`].join('|'))
           for (const [n, cls] of this.light) {
-            if (n < 1 || n > view.state.doc.lines || (waved.has(n) && cls.includes('l-err'))) continue
+            if (n < 1 || n > view.state.doc.lines || cls.startsWith('l-dim') || (waved.has(n) && cls.includes('l-err'))) continue // (a dark line has no stroke, it's only dark)
             const l = view.state.doc.line(n), from = l.from + (l.text.length - l.text.trimStart().length), a = view.coordsAtPos(from, 1), b = view.coordsAtPos(l.to, -1)
-            if (a && b && l.text.trim()) rows.push([cls, a.left - box.left + view.scrollDOM.scrollLeft, b.right - box.left + view.scrollDOM.scrollLeft, a.bottom - box.top + view.scrollDOM.scrollTop + size * 0.13, size, n].join('|'))
+            const at = view.domAtPos(from).node, on = flat(view, at instanceof Element ? at : at.parentElement)
+            if (a && b && on && l.text.trim()) rows.push([cls, ...[on.x(a.left), on.x(b.right), on.y(a.bottom) + size * 0.13].map(v => v.toFixed(1)), size, n].join('|'))
           }
           return rows
         },

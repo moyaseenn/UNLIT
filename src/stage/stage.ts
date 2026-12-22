@@ -21,7 +21,7 @@ import { lay, type Spot } from './lay'
 import type { Written } from '../world/writing'
 import { written } from './written'
 import { Fold } from './fold'
-import { CHAIN, FACE, LETTER, letters, LINE, plan, TIGHT, whole, type Need, type Plan, type Rect } from './plan'
+import { CHAIN, EDGE, FACE, LETTER, letters, LINE, plan, TIGHT, whole, type Need, type Plan, type Rect } from './plan'
 import type { Keep } from './room'
 import { Say } from './say'
 import { Wire } from './wire'
@@ -130,8 +130,8 @@ export class Stage {
     this.nights.el.style.top = `${p.nights.y0}px`
     this.nights.size(p.nights.x1 - p.nights.x0, Math.max(14.5, p.u * (this.big ? 2.35 : 1.95)))
     // as far from the edges as [M] Map in the street, whose place it takes (game/ferry.css)
-    this.keys.el.style.right = `${p.h * 0.024}px`
-    this.keys.el.style.bottom = `${p.h * 0.013}px`
+    this.keys.el.style.right = `${Math.max(EDGE, p.h * 0.024)}px`
+    this.keys.el.style.bottom = `${Math.max(EDGE, p.h * 0.013)}px`
     this.flame.resize()
     this.flame.size = Math.max(20, this.codeSize() * 1.36)
     this.flame.top = this.plan.text.y0
@@ -199,7 +199,7 @@ export class Stage {
     const rows = this.rows(size), row = size * this.line
     this.el.style.setProperty('--over', `${(this.plan.text.y1 - this.plan.text.y0 - rows * row) / 2}px`)
     this.el.style.setProperty('--high', `${rows * row}px`)
-    if (this.editor) this.editor.page = { rows: this.big ? rows : 0, row }
+    if (this.editor) { this.editor.page = { rows: this.big ? rows : 0, row }; this.editor.moved() }
   }
 
   /** The code has more or longer lines than before. */
@@ -313,7 +313,8 @@ export class Stage {
     const by = document.createElement('span')
     by.className = o.who ? 'by whole' : 'by'
     by.textContent = o.who ?? 'N.'
-    p.append(note, by)
+    note.append(by) // at the end of the last line, or under it when that one is full
+    p.append(note)
     el.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p)
     el.firstElementChild!.setAttribute('class', 'sheet')
     this.el.append(el)

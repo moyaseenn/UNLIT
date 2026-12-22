@@ -33,6 +33,8 @@ export interface Board {
   over?(row: number, col: number): { x: number; y: number } | null
   /** how far down on the page it reaches while it hangs small under a sign, null while nothing hangs there */
   readonly low?: number | null
+  /** what the boards say, or will in a moment, whoever hung it there: a job, a small game, or a program with numbers of somebody's own */
+  readonly shown?: Shape | null
   /** right at last: it turns solid. false takes the light away again */
   solid(on: boolean): void
   /** a moth sits down on one of them, or leaves */

@@ -69,6 +69,16 @@ Looked up December 22, 2026, 6:00 AM. Photo opened: [five paper boats](https://c
 2. **All its lines are folds**: dead straight, with a light side and a shadow side, never a curve.
 3. From the side it's a wide low shape with two points, from the front a kite with one crease down its middle.
 
+## Small things for these houses, looked up quickly
+
+December 22, 2026, 8:15 AM.
+
+1. **Plates on a boiler overlap and are nailed along their edges.** The nails stand at least two of their own diameters apart, and 1.5 diameters away from the edge, or the plate tears ([riveted joints](https://www.egyankosh.ac.in/bitstream/123456789/31604/1/Unit-6.pdf)). So a seam is one straight row of round heads with even gaps, never nails scattered over the middle. Ours are 10 cm heads every 45 cm, drawn on purpose further apart than real ones, so they stay round dots from the street.
+2. **Tickets for the machines of bus conductors came from a roll** ([a roll of them](https://victoriancollections.net.au/items/644c55b2b439bc6984753ab2)) and are wider than high, 64 by 44 mm ([a ticket from Cardiff](https://museum.wales/collections/online/object/510fd518-c1a3-3bbd-9049-18b76f79fb45)). So ours is one of a strip: a straight tear at the bottom, a bite at each side where the next one begins, and a thin line all round the words.
+3. **A crook of whangee cane has uneven rings** and a metal collar where the shaft begins ([one](https://turnbullandasser.com/products/navy-umbrella-with-whangee-crook-handle), [how it's bent with heat](https://londonundercover.co.uk/journal/whangee-cane-crook-handle-folded-umbrellas)). It's lighter than any beam of a house, so one sees it in front of one.
+4. **A big swirl lollipop is as flat as a plate**: 23 cm wide, 1.3 cm thick, 43 cm from top to bottom, so the stick below it is about as long as the head is wide ([a giant one](https://www.candywarehouse.com/giant-psychedelic-rainbow-swirl-lollipop/)). The stripe runs from the middle outwards and stays equally wide. Ours is thicker, so it has an edge that catches light.
+5. **A wrapped sweet has its paper twisted at both ends**, thinnest right beside the sweet and wide open at the end.
+
 ## Small things on old doors
 
 Looked up December 22, 2026, 4:40 AM.
