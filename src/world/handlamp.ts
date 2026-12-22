@@ -51,7 +51,7 @@ export class HandLamp {
   /** where the flame is, in the world */
   readonly flame = new Vector3()
   /** What we last told the painter about a second lantern in the dark. When two play it belongs to the other lamplighter, and this one only glows. */
-  private told = new Vector4(0, -999, 0, 0.01)
+  private told = new Vector4(0, -999, 0, 0.01); private together = false
 
   /** i: the place it belongs to */
   constructor(private w: World, readonly i: number) {
@@ -98,9 +98,10 @@ export class HandLamp {
     const h = this.halo.geometry.getAttribute('aH'); for (let q = 0; q < 4; q++) h.setXY(q, GLOW * Math.sqrt(k), 1.5 * Math.min(1, k)); h.needsUpdate = true
   }
 
-  /** A street that is dark shows only what a carried lantern falls on. There is room for two of them: ours, and one more. */
+  /** A street that is dark shows only what a carried lantern falls on. There is room for two of them: ours, and one more. While two play and stand together, both of theirs light the same stones, so this one gets the place. */
   private carry(reach: number): void {
-    const o = this.w.ink.shared.uOther!.value as Vector4; if (o.w > 0.02 && !o.equals(this.told)) return
+    const o = this.w.ink.shared.uOther!.value as Vector4, own = this.w.ink.shared.uLantern!.value as Vector4
+    if (o.w > 0.02 && !o.equals(this.told)) { this.together = Math.hypot(o.x - own.x, o.y - own.y, o.z - own.z) < (this.together ? 5 : 3); if (!this.together || reach < 0.05) return }
     if (reach > 0.05) o.set(this.flame.x, this.flame.y, this.flame.z, reach); else o.set(0, -999, 0, 0.01)
     this.told.copy(o)
   }
