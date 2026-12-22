@@ -29,7 +29,7 @@
     // ---- what must stay free
     const list = [], round = (x, y, z, r) => { const p = P(x, y, z), k = dots(x, y, z) * r; return { x0: p.x - k, y0: p.y - k, x1: p.x + k, y1: p.y + k } }
     for (const f of w.folk) if (f.mesh.visible && f.middle) { const m = f.middle(); list.push([f === talks ? 'own face' : 'a face', round(m.x, m.y, m.z, f.round)]) }
-    if (w.kid.group.visible) { const k = w.kid.group.position; list.push(['our face', round(k.x, k.y + 1.12, k.z, 0.17)]); const l = w.kid.light; list.push(['our lantern', round(l.x, l.y, l.z, 0.15)]) }
+    if (w.kid.group.visible) { const k = w.kid.group.position; list.push(['our face', round(k.x, k.y + 1.12, k.z, 0.17)]); const l = w.kid.lamp, up = -0.5; list.push(['our lantern', round(l[3] + l[1] * up, l[7] + l[5] * up, l[11] + l[9] * up, 0.15)]) }
     for (let n = i - 1; n <= i + 1; n++) {
       const notes = w.places[n]?.notes; if (!notes) continue
       for (const h of notes.halos) list.push(['a lamp', round(...h.p, 0.14 * h.size)])

@@ -322,11 +322,11 @@ async function playHouse(browser, id) {
             await wait(500); s = await look()
             if (s.level > before) throw new Trouble(`a mistake was taken for right: ${JSON.stringify(typed)}`)
             const ladder = [s.glim]
-            await cover('after a mistake'); await picture('slip-1')
+            await sentence(); await cover('after a mistake'); await picture('slip-1')
             for (let k = 2; k < 6; k++) {
               const key = (await look()).prompts.find(p => /Why|What helps|What was|words/.test(p)); if (!key) break
               await page.evaluate(l => [...document.querySelectorAll('.keys button')].find(b => b.textContent === l)?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })), key); await wait(700)
-              ladder.push(`${key.replace(/^W(?=[A-Z])/, '')} ${(await look()).glim}`); await cover('while Glim explains a mistake'); await picture(`slip-${k}`)
+              ladder.push(`${key.replace(/^W(?=[A-Z])/, '')} ${(await look()).glim}`); await sentence(); await cover('while Glim explains a mistake'); await picture(`slip-${k}`)
             }
             appendFileSync(`${out}/said.md`, `\n**${id}, ${LIGHT[climb]}**, the house knows it as "${step.slip.says}"\n\n\`\`\`\n${typed}\n\`\`\`\n${ladder.map(l => `- ${l}`).join('\n')}\n`)
             if (step.holes > 1) { await press('Tab'); await press('Shift+Tab', step.holes); await wait(100) } else if (step.holes) { await press('End'); await press('Backspace', 60) }

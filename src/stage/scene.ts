@@ -248,8 +248,9 @@ export class Scene {
   /** Under the sign and the small letters: the one place that never covers any of it. */
   below(): Spot {
     const e = this.stage.editor
-    const { text, u, under } = this.stage.plan
-    if (!this.stage.whole) return { x: text.x0, y: under.y0 }
+    const { text, u, under, sign } = this.stage.plan, { low } = this.host.board
+    // right under the lower beam, or under the small boards that hang there already, so the question and the answer are one look
+    if (!this.stage.whole) return { x: text.x0, y: low === undefined ? under.y0 : Math.min(under.y0, (low ?? sign.y1) + u * 1.7) }
     const doc = e.code.split('\n').length
     const last = e.box(doc)
     // A program that goes on below the edge leaves the very bottom of the screen, beside the keys.
