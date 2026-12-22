@@ -96,6 +96,8 @@ interface Glow {
   slow?: number
 }
 const TOPS = [0, H + 0.15, 2 * H + 0.15, 3 * H + 0.15, 4 * H + 0.2, 1e4] as const
+/** higher than this over the ground of a house no board of an answer hangs, in metres */
+const ROOFS = 12
 
 class Place {
   group = new Group()
@@ -580,18 +582,19 @@ export class World {
   private lane = 0.9
   /** How deep in the street she is right now: 0.9 out on the pavement and in front of wood, 1.6 close to the wall. The other laptop draws her there (game/friend.ts) */
   get deep(): number { return this.lane }
-  /** Is there a ledge, a board of an answer, a turret or the name of a shop between her knees and the tip of her hood? Then she goes by in front of it: nobody walks through wood, and no beam ever hides her face. */
-  private between(x: number, y: number): boolean {
-    const i = this.island.strip.lotAt(x).i; for (let j = i - 1; j <= i + 1; j++) for (const b of this.places[j]?.notes.bars ?? []) if (x > b.x0 - 0.42 && x < b.x1 + 0.42 && b.y1 > y + 0.12 && b.y0 < y + 1.42) return true
+  /** Is there a ledge, a board of an answer, a turret or the name of a shop between her knees and the tip of her hood? Then she goes by in front of it: nobody walks through wood, and no beam ever hides her face. only: just ledges count, no walls and no boards */
+  private between(x: number, y: number, only = false): boolean {
+    const i = this.island.strip.lotAt(x).i; if (!only) for (let j = i - 1; j <= i + 1; j++) for (const b of this.places[j]?.notes.bars ?? []) if (x > b.x0 - 0.42 && x < b.x1 + 0.42 && b.y1 > y + 0.12 && b.y0 < y + 1.42) return true
     for (const l of this.ground.ledges(x, 1)) { if (l.stone || x < l.x0 - 0.42 || x > l.x1 + 0.42) continue; const top = topAt(l, x); if (top > y + (l.lit ? KERB + 0.01 : 0.12) && top - (l.thick ?? 0.36) < y + 1.42) return true } // (what's no higher than a kerb she just steps on to)
     return false
   }
   /** A door that stands open across the pavement (world/sites): one walks round it, so nobody goes through it. How far from the line of the road that leaves. */
   private round(x: number): number { const q = this.island.strip.lotAt(x), z = this.places[q.i]?.thing?.aside?.(x - q.s) ?? 0; return z ? FACADE - z : Infinity }
-  /** Where a higher ledge stands over one she'd go by in front of it, and there the lower one isn't: it holds as far as there's room for her on it. False: nowhere */
+  /** Where a higher ledge stands over one she'd go by in front of it, and there the lower one isn't: it holds as far as there's room for her on it. False: nowhere. Over the top floor no board hangs any more, so up there a wall behind her takes nothing away, and she stays right on it (she fell six metres through the ledge round the turret of the Ferry Office) */
   private trim(l: Ledge): boolean {
+    if (l.y - this.lot(this.island.strip.lotAt(l.x0).i).y > ROOFS) l.clear = true
     let a = 0, b = -1, from = -1; const n = Math.max(1, Math.round((l.x1 - l.x0) / 0.05)), at = (i: number): number => l.x0 + ((l.x1 - l.x0) * i) / n
-    for (let i = 0; i <= n + 1; i++) { const free = i <= n && ![-TOES, 0, TOES].some(d => this.between(at(i) + d, topAt(l, at(i)))); if (free && from < 0) from = i; if (!free && from >= 0) { if (i - 1 - from > b - a) { a = from; b = i - 1 } from = -1 } }
+    for (let i = 0; i <= n + 1; i++) { const free = i <= n && ![-TOES, 0, TOES].some(d => this.between(at(i) + d, topAt(l, at(i)), l.clear)); if (free && from < 0) from = i; if (!free && from >= 0) { if (i - 1 - from > b - a) { a = from; b = i - 1 } from = -1 } }
     if (b < a) return false
     const [x0, x1, y, y1] = [at(a), at(b), topAt(l, at(a)), topAt(l, at(b))]; l.x0 = x0; l.x1 = x1; if (l.y1 !== undefined) { l.y = y; l.y1 = y1 } return true
   }
@@ -614,7 +617,7 @@ export class World {
     // on the pavement you walk out in the street, on anything else close to the wall
     // a moment before she's there she knows what she comes down on. In depth she goes back to the ledges of the houses only for one of those, and forward again for the street. Straight up and down she stays in front of whatever stands there
     const hangs = !!(body.rope || body.line), next = body.on || hangs ? null : this.lands(0.4)
-    const lane = Math.min(this.between(b.x, b.y) ? 0.9 : body.on ? depthOf(body.on) : hangs ? (b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane) : next ? depthOf(next.on) : this.lane, this.round(b.x))
+    const lane = Math.min(this.between(b.x, b.y, (body.on ?? next?.on)?.clear) ? 0.9 : body.on ? depthOf(body.on) : hangs ? (b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane) : next ? depthOf(next.on) : this.lane, this.round(b.x))
     this.lane += (lane - this.lane) * (1 - Math.exp(-9 * dt))
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)

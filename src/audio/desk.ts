@@ -78,7 +78,9 @@ export class Desk {
       return { dry, wet }
     }
     const musicWet = ctx.createGain()
-    this.musicBus.connect(this.sum)
+    // Written out, the band sits in the middle of the ear: next to ordinary records it had 8 dB less at 4 kHz, 13 less at 8 and 6 less at 125 Hz (docs/research/real/sound.md).
+    const shelf = (type: BiquadFilterType, hz: number, db: number): BiquadFilterNode => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.gain.value = db; if (type === 'peaking') f.Q.value = 0.7; return f }
+    this.musicBus.connect(shelf('lowshelf', 130, 2.5)).connect(shelf('peaking', 650, -1.5)).connect(shelf('highshelf', 3800, 4)).connect(this.sum)
     musicWet.connect(this.wet)
     this.music = group(this.musicBus, musicWet)
     this.effects = group(this.sum, this.wet)

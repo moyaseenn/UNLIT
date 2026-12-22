@@ -28,7 +28,7 @@ void main() {
   #else
     float dry = noise(vec2(vP.x * .11, vP.y * 2.3)) * .6 + noise(vec2(vP.x * .29, vP.y * 5.1)) * .4, thin = smoothstep(.60, .70, dry) * .34 * smoothstep(.25, .70, vUV.z);
   #endif
-  Place a = Place(vW, vec3(-999., 9., 0.), vN, vN, normalize(cameraPosition - vW), vec3(0.), vec3(vP, 0.), ${ZONES - 1}, 0., .12, 9., 0.);
+  Place a = Place(vW, vec3(-999., 9., 0.), vN, vN, normalize(cameraPosition - vW), vec3(0.), vec3(vP, 0.), ${ZONES - 1}, 0., .12, 9., 9., 0.);
   // Only how bright the light is counts, not its colour: mustard stays mustard. Pale paint on the dark wood never gets too dark to read
   Light o = lightOn(a); const vec3 EYE = vec3(.30, .59, .11); float own = dot(vInk.rgb, EYE), k = dot(finish(vInk.rgb, o, a, 0., 0.), EYE) / max(own, .02);
   k = own > .3 ? clamp(k * 1.06, mix(.40, .80, uBare), 1.06) : clamp(k, .55, 1.); vec3 c = vInk.rgb * k * mix(vec3(1.), vec3(1.05, .99, .90), o.fire); c *= 1. - .10 * smoothstep(.45, .75, dry);

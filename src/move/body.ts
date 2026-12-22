@@ -29,6 +29,8 @@ export interface Ledge {
   r?: number
   /** and how much deeper the second player stands there. World/footing.ts BESIDE if nobody says */
   beside?: number
+  /** a ledge up on a roof: a wall behind it doesn't send her out in front of it */
+  clear?: boolean
 }
 /** How deep in the picture somebody walks who stands on it: out in the street, or close to the houses. */
 export const depthOf = (l: Ledge): number => (l.stone ? 0.9 : l.r ?? 1.6)

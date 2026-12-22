@@ -138,6 +138,11 @@ export class Flame {
     this.canvas.remove()
   }
 
+  /** Is it on its way from one place on the code to another? */
+  get going(): boolean {
+    return this.legs.length > 0
+  }
+
   /** 1 when it stands on the page, 0 while it is in the lantern or on its way */
   get shown(): number {
     return this.want && errand.there ? 1 : 0

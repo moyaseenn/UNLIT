@@ -78,7 +78,7 @@ void main() {
   vec3 V = normalize(cameraPosition - vW), N = normalize(vN); if (dot(N, V) < 0.) N = -N;
   vec4 t = uTwo > .5 ? mix(texture(tInk, vec2(vUV.x, vUV.y * .5 + .5)), texture(tInk, vec2(vUV.x, vUV.y * .5)), uPick) : texture(tInk, vUV); if (t.a < .5) discard;
   float wob = noise(vW.xz * .23 + vW.y * .31) - .5, wobf = noise(vW.xz * .55 + vW.yy * .45) - .5;
-  Place at = Place(vW, vec3(vW.x, 1., -vW.z), N, N, V, vec3(wob, wobf, 0.), vec3(vUV, 0.), 1, 0., 0., 17., .15);
+  Place at = Place(vW, vec3(vW.x, 1., -vW.z), N, N, V, vec3(wob, wobf, 0.), vec3(vUV, 0.), 1, 0., 0., 17., 17., .15);
   Light o = lightOn(at); o.L += vec3(.95, .50, .15) * poolOf(warmAt(vW.xz)) * .8; vec3 c = finish(t.rgb, o, at, 0., 0.); c += t.rgb * uGlow * uPick;
   vec3 nv = (viewMatrix * vec4(N, 0.)).xyz; o0 = vec4(c, 0.); o1 = vec4(nv.xy * .5 + .5, uNum / 255., 20. / 255.);
 }`
