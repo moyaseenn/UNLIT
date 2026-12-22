@@ -328,6 +328,19 @@ export class Performer {
         return
       case 'out':
       case 'ask': {
+        if (this.album) {
+          // Git answers in whole lines, so they come up one under the other.
+          let said = m.screen.slice(0, m.screen.length - e.s.length)
+          for (const line of e.s.split(/(?<=\n)/)) {
+            said += line
+            this.say(said)
+            if (!line.trim()) continue
+            this.sound.letter(line.trim()[0]!)
+            await this.wait(fast ? 0 : Math.min(150, ms * 0.5))
+          }
+          await this.wait(fast ? ms * 0.5 : Math.max(700, ms * 1.4))
+          return
+        }
         // Letters leave the line one after another and settle on the sign.
         const before = m.screen.slice(0, m.screen.length - e.s.length)
         const from = middle(this.fold.value?.getBoundingClientRect()) ?? { x: flame.x + 30, y: flame.y - 24 }

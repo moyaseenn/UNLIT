@@ -94,6 +94,13 @@
 .room::before { left: 16%; }
 .room::after { right: 16%; }
 
+/* ---- Git: the folder as an album on the rope, and what has to be true, beside its window ---- */
+.album { position: absolute; z-index: 3; pointer-events: none; overflow: visible; }
+.album .snap { transform-box: fill-box; transform-origin: 50% 0; animation: snap .5s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes snap { 0% { transform: scale(1.5) rotate(9deg); filter: brightness(4); } 45% { filter: brightness(1.6); } 100% { transform: none; filter: none; } }
+.nights.goals .who { font-size: calc(var(--u) * 1.85); }
+.nights.goals .night.open .who { opacity: 1; }
+
 /* ---- paper ---- */
 .paper { position: absolute; color: #1a1034; background: var(--paper); filter: drop-shadow(0 0 0 var(--ink)); }
 .slip { position: absolute; z-index: 4; pointer-events: auto; color: #1a1034; font-weight: 520; transform-origin: 50% 0; transition: transform .32s cubic-bezier(.3, 1.2, .5, 1); }
