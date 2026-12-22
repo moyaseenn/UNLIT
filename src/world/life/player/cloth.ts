@@ -1,6 +1,6 @@
 // Cloth and everything else that hangs: points with weight, tied together. Gravity pulls, the air holds them back, the body is in their way, and the wool remembers a little how it was sewn.
 // Everything is measured from where the player stands: x along the street, y up, z towards us. So running is a wind that blows into your face (docs/pictures/alive/real-world/cloth-and-ropes.md).
-import { add, cross, dot, long, sub, unit, type Bone, type V3 } from '../flesh'
+import { add, cross, dot, long, soft, sub, unit, type Bone, type V3 } from '../flesh'
 
 /** something round that cloth can't go through: a stick with this radius */
 export interface Solid { a: V3; b: V3; r: number }
@@ -11,6 +11,10 @@ const STEP = 1 / 90, G = 9.8
 export class Hanging {
   readonly p: V3[]; private q: V3[]; private ties: Tie[] = []; private rest = 0
   /** hold: how strongly each point goes back to its place on the body in one step, 1 = it is sewn on. drag: how hard the air has it (9.8 / the speed at which it hangs at 45 degrees) */
+  /** A strip that is held at one end flaps like a flag: a wave runs from there to the free end and grows on the way, faster in more wind, 0.45 × wind / length times a second (measured, cloth-and-ropes.md). In a light wind it only hangs and sways. flag: how long it is, in metres. beat: where the wave is, in radians */
+  flag = 0; beat = 0
+  /** how far the wave is behind at this part of the strip, 0..1 */
+  static readonly BEHIND = 3.4
   constructor(start: V3[], private hold: number[], private drag: number, private flutter = 0) { this.p = start.map(x => [...x]); this.q = start.map(x => [...x]) }
   tie(i: number, j: number, least = 1): void { this.ties.push({ i, j, long: long(sub(this.p[i]!, this.p[j]!)), least }) }
   /** put everything where it belongs, without a past */
@@ -19,11 +23,12 @@ export class Hanging {
     this.rest = Math.min(this.rest + dt, STEP * 5); const n = Math.floor(this.rest / STEP); if (!n) { home.forEach((h, i) => { if (this.hold[i]! >= 1) { this.p[i] = h; this.q[i] = h } }); return }
     this.rest -= n * STEP; for (let i = 0; i < this.q.length; i++) this.q[i] = add(this.q[i]!, air.push, STEP)
     for (let s = 0; s < n; s++) {
-      const t = air.time + s * STEP
+      const t = air.time + s * STEP, U = Math.hypot(air.wind[0], air.wind[1]), quick = this.flag ? 6.28 * Math.min(5.5, (0.45 * U) / this.flag) : 0, whip = 0.1 * this.flag * quick * quick * soft(1.6, 3.4, U); this.beat = (this.beat + quick * STEP) % 6.2832
       for (let i = 0; i < this.p.length; i++) {
         const h = home[i]!, k = this.hold[i]!; if (k >= 1) { this.p[i] = h; this.q[i] = h; continue }
         const p = this.p[i]!, q = this.q[i]!, v: V3 = [(p[0] - q[0]) / STEP, (p[1] - q[1]) / STEP, (p[2] - q[2]) / STEP], a: V3 = [this.drag * (air.wind[0] - v[0]), this.drag * (air.wind[1] - v[1]) - G, this.drag * (air.wind[2] - v[2])]
         const blow = Math.hypot(air.wind[0], air.wind[1]) * this.flutter, w = Math.sin(t * 23 - p[1] * 13 + p[0] * 9) + 0.6 * Math.sin(t * 37 + p[1] * 21 + p[2] * 17); a[1] += blow * w * 0.6; a[2] += blow * w
+        if (whip) { const far = i / (this.p.length - 1), at = this.beat - far * Hanging.BEHIND; a[1] += whip * far * Math.sin(at); a[2] += whip * far * 0.55 * Math.cos(at) }
         const next: V3 = [p[0] + (v[0] + a[0] * STEP) * STEP, p[1] + (v[1] + a[1] * STEP) * STEP, p[2] + (v[2] + a[2] * STEP) * STEP]; this.q[i] = p; this.p[i] = [next[0] + (h[0] - next[0]) * k, next[1] + (h[1] - next[1]) * k, next[2] + (h[2] - next[2]) * k]
       }
       for (let r = 0; r < 3; r++) {

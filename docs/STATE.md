@@ -13,11 +13,10 @@
 - Deepwick for beginners (first floors in pieces, a picture that moves with the program): The Lip, The Vaults, The Chains, The Echo, The Roots. The Tunnels are next.
 - Our girl with the red hood, small moths, the opening swarm, Nura's lamp that calls in the dark, the map with lit houses, the ferry at Deepwick, the title and its tune, all sounds, playing together on two laptops, two words read out loud.
 
-## Awake (17, since 2:55 AM)
+## Awake (14, since 3:08 AM: CS 66 sleeps until houses 1 to 10 are through, the Mac's memory was full)
 | who | id | on what |
 |---|---|---|
 | beginner | a93b6b14ed595b6f7 | houses 1 to 10 again on the newest version, then 11 to 40. `docs/research/real/beginner-65.md` |
-| beginner two | a7deff660f732ec0d | all 40 houses of Deepwick, knows only Saltwick. `docs/research/real/beginner-66.md` |
 | play | a8d5201bd1f9e4e73 | fixes what the beginner finds; "Why?" with nothing not shown yet (its piece turns `tests/explain/taught.test.ts` green) |
 | builder | a4db63fb87c670729 | Parrot, Stair Organ, Safe With a Temper, then the next project |
 | **smooth** (new) | ad05f3c2d41388f94 | camera, keys, jump, no stutter: research first, then `tools/watch/smooth.mjs`, then building. Page `~/Developer/unlit-try/BRIEF-smooth.md` |
@@ -31,9 +30,11 @@
 | people-c | a1132d8edc3dfd24b | two players and the cut shadow, second girl in blue, moths never over a face |
 | first | a0942a91a72097b9d | hello, owner climbs ahead, thank-you, next lamp at houses 1 to 10 |
 | houses | a4b7bd02158d04e5e | fronts: The Quay, then Lamp Street, then the rest |
-| deep-one, deep-two | a699b0947f415df10, af51a488572d6d1a0 | CS 66: openers, hints, messages; painted moving pictures, The Tunnels |
 
 ## Paused, all committed on `live/<name>` (one SendMessage wakes them)
+- **deep-two** af51a488572d6d1a0, 488cb47 on `live/deep-two` (folder live/java-two): painted moving pictures (`src/world/shelf.ts`, seen in about 20 houses, last round not looked at, cost not measured), The Tunnels written and checked (2016 programs, 0 wrong), only graphs played. First when it's back: three paint flaws (66-sort floor 2 and 3, 66-network maps), film a run to its end, hand in, then The Tunnels. Idea: houses that ask each other in 65-functions (`day` asks `fare`), talk to play.
+- **deep-one** a699b0947f415df10 (`live/deep-one`, folder live/java-one, everything in since 3:24 AM): "Show me one line" after three wrong programs (by tests, nobody has seen it on a screen yet), its 19 Deepwick houses ask for nothing that wasn't shown. Open: only 66-indices and 66-sets walked on the new board, the other 17 and the visits 66-adt to 66-hashing; cards that lie on the question in 66-indices and 66-debug (`tools/watch/cards.mjs`, words is on it); The Echo Box (`docs/later/echo-box.txt`), The Paint Mixer, The Hurdy-Gurdy. First when it's back: merge live/deep-two, walk all 19.
+- **beginner two** a7deff660f732ec0d (Deepwick, `docs/research/real/beginner-66.md`, driver `scratchpad/drive3`, its save is kept): played 66-indices and 66-cost, both last programs written alone, 2 floors stuck (the lift). Goes on with 66-sets.
 - **engine** a3aee5a13701e75df, 6988732: low quay with water while running, then the ship; `mo` saw a thin straight light line in the middle of the sea at the horizon that ends left and right (from the top floor of the Radio Tower). **moths** a0c649ce3a79227b0, d8decb6: only one of six Great Moths is painted, don't hand that branch in; no moth ever covers a face. (Smoke is researched on live/tower, f7962ec, not built.) **sound** aa3a303e8220d7ff4: sounds of the board, the full minute of film.
 
 ## What a beginner said (`docs/research/real/beginner-65.md`)

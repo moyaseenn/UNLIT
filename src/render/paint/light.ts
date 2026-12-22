@@ -78,7 +78,7 @@ float shadow(vec3 S) {
 `
 /** all lamps, dot by dot */
 export const LAMPLIGHT = /* glsl */ `
-uniform vec4 uZone[${ZONES}], uSpan[${ZONES}]; uniform vec4 uLamp[${LAMPS}]; uniform vec2 uLampS[${LAMPS}]; uniform int uLampN; uniform vec4 uLantern, uOther; uniform vec2 uStep; uniform float uAfar, uTown, uDusk, uHush, uBare; // uBare: 1 = the flame in our lantern has jumped out of its glass and burns in the open.  uHush: 1 = something important hangs right in front of us (the sign with the code), and everything behind it lowers its voice.  uTown: how much light the whole town makes together. uDusk: 1 = the street, an evening in which only lamps are bright, 0 = one house on a plate with one big lamp (the bench)
+uniform vec4 uZone[${ZONES}], uSpan[${ZONES}]; uniform vec4 uLamp[${LAMPS}]; uniform vec2 uLampS[${LAMPS}]; uniform int uLampN; uniform vec4 uLantern, uOther; uniform vec2 uStep; uniform vec2 uBurns; uniform vec3 uFlame; uniform vec4 uBoard, uBlind; uniform float uSoft, uAfar, uTown, uDusk, uHush, uBare; // uBurns: how bright our lantern and the second player's burn right now, around 1. Only this breathes: a light whose reach wobbles makes its border jump. uFlame: where our flame burns when it's out of its glass. uBoard, uBlind: how many metres a place lies behind the board with the code, and to the right of its left edge as we see it.  uBare: 1 = the flame in our lantern has jumped out of its glass and burns in the open.  uHush: 1 = something important hangs right in front of us (the sign with the code), and everything behind it lowers its voice.  uTown: how much light the whole town makes together. uDusk: 1 = the street, an evening in which only lamps are bright, 0 = one house on a plate with one big lamp (the bench)
 ${PAST}${PASSERS}
 /** One lamp by itself: half as bright at .38 of its reach, a fifth at twice that, a tenth at three times (light spreads out over a ball). d: the way to it */
 float lampOn(int i, Place a, out vec3 d) {
@@ -108,9 +108,19 @@ Light lightOn(Place a) {
   // the lanterns we carry, ours and the other player's. In the dark their light ends in a hard border, a step at a time: up to there things hold you. In a lit street they only add a little, without a border
   float lan = 0., full = 0., end = 0.; if (a.more < 1.5 && a.S.x < 9e5) for (int i = 0; i < 2; i++) { // (not on a paper in front of the lens: that has a lamp of its own)
     vec4 cl = i == 0 ? uLantern : uOther; if (cl.w < .02) continue; vec3 d = cl.xyz - W; float r = length(d), f = 1. - r / cl.w; if (f < -.2) continue;
-    float g = f + (noise(W.xz * .23 + W.y * .31 + uStep) - .5) * .12 + wob * .10 + wobf * .05 + bristle * .10, held = edge(.05, g); end = max(end, held); f = sat(f); f = f * f * (3. - 2. * f); float one = mix(held * (.34 + .80 * f), mix(.34 * f, 1.80 * f / (1. + r * r * .16), uDusk), lit);
-    if (i == 0 && uBare > 0.) { one = mix(one, one * .5 + 3. / (1. + r * r * 5.), uBare); o.fire = uBare * one / max(one + amt, .001); } // out of its glass it is a small orange fire: a warm pool on the wood right behind it, and much less a step further on
-    full += one; if (i == 0) one *= hand; lan += one; dir = mix(normalize(dir + uKey * .001), d / max(r, .01), one / max(lan + amt, .001));
+    // a frayed border can stand still, but it can't travel: it would be torn patches that come and go. So while our flame flies its light ends softly (uSoft), and the strokes come back where it lands
+    float g = f + ((noise(W.xz * .23 + W.y * .31 + uStep) - .5) * .12 + wob * .10 + wobf * .05 + bristle * .10) * min(1., 4.1 / cl.w), w = fwidth(g) * .75 + 1e-5 + (i == 0 ? uSoft * .3 : 0.), held = smoothstep(.05 - w, .05 + w, g);
+    f = sat(f); f = f * f * (3. - 2. * f); float one = mix(held * (.34 + .80 * f), mix(.34 * f, 1.80 * f / (1. + r * r * .16), uDusk), lit); vec3 to = d / max(r, .01);
+    if (i == 0 && uBare > 0.) { // our flame has jumped out of its glass and burns in front of the board with the code
+      // what lies behind that board gets nothing of it, the board stands in the way. Its shadow stays where it is while the flame walks about
+      float deep = dot(uBoard.xyz, W) + uBoard.w, right = dot(uBlind.xyz, W) + uBlind.w, behind = uBare * smoothstep(.15, .5, deep) * smoothstep(-1.2, .1, right); held *= 1. - behind; one *= (1. - behind) * mix(1., .5, uBare);
+      // on the board itself it gets light as the flame arrives, and not all at once in the moment when that comes round its edge
+      one *= mix(1., uBare * uBare * (3. - 2. * uBare), smoothstep(.45, .25, abs(deep)) * smoothstep(-.4, -.2, right));
+      // and it is a small orange fire: a warm pool on the wood right behind it, much less a step further on. Iron and brass get less of it, or they'd turn white
+      vec3 q = uFlame - W; float s = dot(q, q), pool = uBare * (a.shine > 1.5 ? 1. : 3.) / (1. + s * 5.); to = normalize(to * one + q * inversesqrt(s + 1e-4) * pool + 1e-4 * uKey); one += pool; o.fire = uBare * one / max(one + amt, .001);
+    }
+    end = max(end, held); one *= i == 0 ? uBurns.x : uBurns.y;
+    full += one; if (i == 0) one *= hand; lan += one; dir = mix(normalize(dir + uKey * .001), to, one / max(lan + amt, .001));
   }
   // left: how much of all light still gets here past them. Two lamps half fill each other's shadows, so a real one is often hardly there: ours are more than twice as dark on purpose, or nobody would see them
   float left = (amt + lan) / max(lit * (haze * sh + glow(before)) + full, .001); left *= sqrt(left);
