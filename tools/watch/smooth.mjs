@@ -350,7 +350,7 @@ if (how === 'path') {
   const lots = await p.evaluate(n => { const w = window.game.world; return w.island.lots.map((l, i) => ({ id: l.id, kind: l.kind, s: w.lot(i).s })).filter(l => l.kind === 'house').slice(0, n) }, houses)
   for (const l of lots) { const got = await part(l.id.replace(/^\d+-/, ''), () => p.waitForFunction(s => window.game.world.body.x > s, l.s, { timeout: 25_000, polling: 100 }).catch(() => {})); if (got.x < l.s) { console.log(`            she never got past ${l.id}`); await p.screenshot({ path: '.cache/smooth/whole-stuck.png' }); break } }
   await p.keyboard.up(RIGHT)
-  if (rest.includes('--map')) { await wait(1500); await part('map', async () => { await p.keyboard.press('KeyM'); await wait(6000); for (let k = 0; k < 3; k++) { await p.keyboard.press(RIGHT); await wait(1200) } await p.screenshot({ path: '.cache/smooth/whole-map.png' }); await p.keyboard.press('Escape'); await wait(2500) }) }
+  if (rest.includes('--map')) { await p.evaluate(() => window.game.book.see('name')); await wait(1500); await part('map', async () => { await p.keyboard.press('KeyM'); await wait(6000); for (let k = 0; k < 3; k++) { await p.keyboard.press(RIGHT); await wait(1200) } await p.screenshot({ path: '.cache/smooth/whole-map.png' }); await p.keyboard.press('Escape'); await wait(2500) }) }
 } else {
   const p = await open(`at=${flag('at', '65-names')}&full`)
   if (rest.includes('--built')) await allBuilt(p)
