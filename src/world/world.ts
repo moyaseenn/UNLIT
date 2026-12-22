@@ -536,7 +536,7 @@ export class World {
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
     this.kidMat.uniforms.uDynZone!.value = i
-    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0, this.glim.raise), yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4 }); body.stride = (k.phase * 2) % 1
+    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0, this.glim.raise), yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4, ground: body.on?.stone ? d => strip.tread(b.x + d) : undefined }); body.stride = (k.phase * 2) % 1
     if (this.cast && this.clock - this.cast.at > 1.1) this.cast = null
     // the spot of shade falls on whatever is under the feet
     let under = strip.ground(b.x)
@@ -560,7 +560,7 @@ export class World {
     this.dust(under)
     this.crumbs.update(dt, RIGHT, UP)
     LEFT.set(1, 0, 0).applyQuaternion(cam.quaternion); TOP.set(0, 1, 0).applyQuaternion(cam.quaternion); BACK.set(0, 0, 1).applyQuaternion(cam.quaternion)
-    this.raid.update(dt, { eye: cam.position, right: LEFT, up: TOP, back: BACK, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), her: HEAD, out: OUT, moon: this.moonFrom(this.now, 240), close: this.shot.k !== 'pose', lamps: () => this.places.flatMap(p => p ? p.notes.halos.filter(h => h.power > 0.6).map(h => ({ p: h.p, lit: () => this.past(h.zone, h.p) })) : []) })
+    this.raid.update(dt, { eye: cam.position, right: LEFT, up: TOP, back: BACK, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), her: HEAD, out: OUT, wall: { x: f.x + f.tz * FACADE, y: 0, z: f.z - f.tx * FACADE }, moon: this.moonFrom(this.now, 240), close: this.shot.k !== 'pose', lamps: () => this.places.flatMap(p => p ? p.notes.halos.filter(h => h.power > 0.6).map(h => ({ p: h.p, lit: () => this.past(h.zone, h.p) })) : []) })
     for (const p of this.places) {
       if (!p?.letters) continue
       const q = this.swarms[p.i >= i ? 0 : 1]!
@@ -643,12 +643,19 @@ export class World {
   }
 
   /** What an owner does with themselves: shiver in the dark, call you over, watch you work, and get back to it once the light is on. */
+  /** Where whoever waits at this spot stands right now. Nobody stands in front of a face: if she stops that close they make a step of room, back or past her, as long as there's floor. Whoever only runs by leaves them where they are. */
+  room(s: number, y: number): number {
+    const b = this.body, d = b.x - s; if (Math.abs(d) >= ROOM || Math.abs(b.y - y) > 1 || Math.abs(b.vx) > 3) return s
+    const on = this.ground.ledges(s, 2).find(q => (q.lit || q.stone) && Math.abs(topAt(q, s) - y) < 0.4 && q.x0 < s && q.x1 > s), free = (x: number): boolean => !on || (x > on.x0 + 0.3 && x < on.x1 - 0.3)
+    const away = d > 0 ? -1 : 1, back = b.x + away * ROOM, past = b.x - away * ROOM
+    return free(back) ? back : free(past) ? past : s
+  }
   private keeper(p: Place, level: number, dt: number): void {
     if ((this.alarms.get(p.i) ?? 0) > this.clock) { p.owner!.pose = 'startle'; return }
     if (p.thing) return p.thing.keeper(p.owner!, { near: Math.abs(this.lot(p.i).s - this.body.x) < 9, writing: this.shot.k === 'stage' && this.shot.lot === p.i, level })
     const o = p.owner!, l = this.lot(p.i), flip = this.island.lots[p.i]!.flip, near = Math.abs(l.s - this.body.x) < 9, s = this.shot, here = s.k === 'stage' && s.lot === p.i && !s.lens
     // they wait where the picture of the next program wants them (shot.ts), so nobody has to jump when it opens
-    const climb = here ? s.climb : (Math.min(3, level === 5 ? 0 : level) as Climb), [x, y, z] = spots(climb, flip).owner, b = boardOf(climb, flip), shown = here && s.view === 'house'
+    const climb = here ? s.climb : (Math.min(3, level === 5 ? 0 : level) as Climb), [home, y, z] = spots(climb, flip).owner, x = here ? home : this.room(l.s + home, l.y + y) - l.s, b = boardOf(climb, flip), shown = here && s.view === 'house'
     // turned a little towards you and the sign. Once it's right, everybody looks at the answer, and so do you
     const left = (b.x0 + b.x1) / 2 < x, dx = this.body.x - l.s - x, beside = Math.abs(dx) < 3 && Math.abs(this.body.y - l.y - y) < 1.5
     // whoever waits in the street looks where you are, also down from a floor, and stops waving once you're beside them
@@ -732,6 +739,8 @@ function fade(from: HTMLCanvasElement): void {
   Object.assign(c.style, { position: 'fixed', left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: `${at.height}px`, pointerEvents: 'none' }); from.after(c)
   c.animate({ opacity: [1, 0] }, { duration: 420, easing: 'ease-in-out', fill: 'forwards' }).finished.finally(() => c.remove())
 }
+/** nobody who waits stands closer to her than this, metres */
+const ROOM = 0.95
 /** The player runs 1.6 metres out from the houses. Everybody else stays behind that, this far out at most: nobody ever stands between the player and us. */
 const BEHIND = 1.25
 const RAY = new Raycaster(), GONE = 2.4

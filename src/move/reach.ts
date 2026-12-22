@@ -21,5 +21,8 @@ export const highest = (): number => { if (!high) measure(); return high }
 export function farthest(up: number): number {
   if (!high) measure()
   if (up > high) return 0
-  return (down.find(p => p.y <= up) ?? down[down.length - 1]!).x
+  // whoever looks for a way asks this thousands of times, so every centimetre is only looked up once
+  const cm = Math.min(Math.round(up * 100), Math.floor(high * 100)), known = far.get(cm); if (known !== undefined) return known
+  const x = (down.find(p => p.y <= cm / 100) ?? down[down.length - 1]!).x; far.set(cm, x); return x
 }
+const far = new Map<number, number>()

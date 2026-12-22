@@ -6,6 +6,7 @@
  * Where the numbers come from (Celeste, Super Mario World, Journey, ABZÛ), and why there's no shake and no zoom: docs/research/real/camera.md
  */
 import type { Body, Ground } from '../move/body'
+import { both } from './both'
 
 /** metres she's shown ahead of where she is, the way she's going */
 const AHEAD = 2
@@ -89,15 +90,15 @@ export class Follow {
     const gone = b.x * this.way
     if (gone > this.far) this.far = gone
     if (this.far - gone > TURN) { this.way = -this.way; this.far = b.x * this.way }
-    const lead = this.lead.to(o ? between((o.s - b.x) / 2, -7.5, 7.5) : this.calm ? 0 : this.way * AHEAD * (1 - 0.5 * near), LEAD, dt)
+    // somebody else belongs in the picture: it looks between the two of them, and steps back until both fit
+    const two = o && both(o.s - b.x, o.y - base - this.floor, this.floor, this.up.x, this.dist, this.aim, this.aspect)
+    const lead = this.lead.to(two ? two.side : this.calm ? 0 : this.way * AHEAD * (1 - 0.5 * near), LEAD, dt)
     this.along.to(b.x + lead + (b.vx * PART * 4) / ALONG, ALONG, dt)
 
     this.up.to(this.high(this.soon(b, ground, base)), UP, dt)
 
-    // both of them in one picture: from under the lower one's feet to over the key that hangs above the upper one's head
-    const there = o ? o.y - base : 0, lo = Math.min(this.floor, there) - 1.4, hi = Math.max(this.floor, there) + 3.3, apart = o ? between((Math.abs(there - this.floor) - 2.5) / 3, 0, 1) : 0
-    this.down.to(apart * ((lo + hi) / 2 - this.aim - this.up.x), WIDE, dt)
-    this.back.to(apart * Math.max(0, (hi - lo) / 0.62 - this.dist), WIDE, dt)
+    this.down.to(two ? two.up : 0, WIDE, dt)
+    this.back.to(two ? two.back : 0, WIDE, dt)
     this.note(b.x, b.y - base)
   }
 
@@ -114,7 +115,8 @@ export class Follow {
   private note(x: number, h: number): void {
     const n = this.is, small = 1 - 0.34 * this.near.x // so much closer, so much less is in the picture
     n.back = this.back.x; n.near = this.near.x
-    n.s = between(this.along.x, x - EDGE * small, x + EDGE * small)
+    const edge = EDGE * small * (1 + n.back / this.dist) // and so much further back, so much more
+    n.s = between(this.along.x, x - edge, x + edge)
     n.lift = Math.min(this.up.x + this.down.x, this.high(h) + SINK * small + n.back * 0.3)
   }
 

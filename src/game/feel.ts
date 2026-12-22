@@ -60,7 +60,7 @@ export class Feel {
 
   private step(dt: number): void {
     const w = this.g.world, kid = w.kid, at = kid.group.position, toUs = w.body.face > 0 ? 1 : -1; this.calm -= dt
-    const near = (w.folk as Alive[]).filter(f => f.mesh.visible && Math.hypot(f.at.x - at.x, f.at.z - at.z) < 9), other = this.other, everybody = [other?.kid.reacts, ...near.map(f => f.reacts)]; this.keepClear(near, other?.kid)
+    const around = (far: number): Alive[] => (w.folk as Alive[]).filter(f => f.mesh.visible && Math.hypot(f.at.x - at.x, f.at.z - at.z) < far), near = around(9), other = this.other, everybody = [other?.kid.reacts, ...near.map(f => f.reacts)]; this.keepClear(around(20), other?.kid)
     // a moth comes straight at her face and would be there in a third of a second. Not while she writes, and not all the time: whoever carries a lantern gets used to moths
     const face = { x: at.x, y: at.y + 1.07, z: at.z }, m = w.moths.nearest(face)
     if (m && this.calm < 0 && w.shot.k !== 'stage' && m.far < 0.65) { const q = m.moth, comes = -((q.x - face.x) * q.vx + (q.y - face.y) * q.vy + (q.z - face.z) * q.vz) / m.far; if (comes > 0.7 && m.far / comes < 0.36) { kid.reacts.startle([q.x, q.y, q.z], toUs); this.calm = 15 + 12 * Math.random() } }
