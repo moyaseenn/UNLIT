@@ -26,7 +26,8 @@ import { BREEZE, gust } from '../physics/wind'
 import { frontOf } from './fronts'
 import { TowerAnimals } from './life/tower'
 import { Gulls } from './birds'
-import { build, type Built, type Extra, type Island } from './island'
+import { type Built, type Extra, type Island } from './island'
+import { Raiser } from './raise'
 import type { Halo, Notes } from './kit'
 import { nameMesh } from './letters'
 import { BEACON, CLIMBS, DOOR, H, HIGH, LOW, OWNER, PERCH, ROOF, spanOf, type Climb } from './lot'
@@ -284,22 +285,25 @@ export class World {
   out(l: Lot, x: number, y: number, z: number): V3 { const r = FACADE - z; return [l.x + l.tx * x + l.tz * r, l.y + y, l.z + l.tz * x - l.tx * r] }
   lot(i: number): Lot { return this.island.strip.lots[i]! }
 
+  private raiser: Raiser | null = null
+  private get half(): Raiser { return (this.raiser ??= new Raiser(this.island, !!this.paint)) }
   /** Build one place now if it isn't there yet. True when something was built. */
-  raiseLot(i: number): boolean {
+  raiseLot(i: number, built?: Built): boolean {
     if (i < 0 || i >= this.places.length || this.places[i]) return false
     useStrip(this.island.strip)
-    const p = new Place(this, i, build(this.island, i, !!this.paint))
+    const p = new Place(this, i, built ?? this.half.all(i))
     this.places[i] = p; this.town.add(p.group); this.ink.freshShadows()
     for (const q of p.notes.platforms) this.carry(i, { id: `x${i}.${this.ledgeSets[i]!.length}`, x0: q.s0, x1: q.s1, y: q.y, lit: false, bounce: q.kind === 'awning' ? 15.5 : undefined })
     this.near.clear()
     return true
   }
-  /** The nearest place that is still missing gets built, one at a time. */
-  buildSome(s: number, n = 1): boolean {
-    const at = this.island.strip.lotAt(s).i
-    let made = false
-    for (let d = 0; d < this.places.length && n > 0; d++) for (const i of d ? [at + d, at - d] : [at]) if (n > 0 && this.raiseLot(i)) { made = true; n-- }
-    return made
+  /** The nearest place that is still missing goes up, a few milliseconds of work in every picture. True when one was finished. */
+  buildSome(s: number, ms = 4): boolean {
+    const at = this.island.strip.lotAt(s).i, n = this.places.length; let i = this.half.at
+    if (i < 0 || this.places[i]) { i = -1; for (let d = 0; d < n && i < 0; d++) for (const q of [at + d, at - d]) if (i < 0 && q >= 0 && q < n && !this.places[q]) i = q }
+    if (i < 0) return false
+    const built = this.half.some(i, ms)
+    return built ? this.raiseLot(i, built) : false
   }
 
   // ---------------------------------------------------------------- light
