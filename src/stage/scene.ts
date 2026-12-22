@@ -336,7 +336,7 @@ export class Scene {
     // her lantern swings over her head when she turns, and as long as no sign hangs there she turns to whoever talks
     const swings: { box: Rect; price: number }[] = []
     if (who && !this.hangs) { const { you, lamp } = who, x = (you.x0 + you.x1) / 2, y = (you.y0 + you.y1) / 2, r = Math.hypot((lamp.x0 + lamp.x1) / 2 - x, (lamp.y0 + lamp.y1) / 2 - y) + (lamp.x1 - lamp.x0) / 2; swings.push({ box: { x0: x - r, y0: y - r, x1: x + r, y1: y }, price: 500 }) }
-    return { keep, spare: [...swings, ...(who?.bodies ?? []).map(box => ({ box, price: 420 }))] }
+    return { keep, spare: [...swings, ...(who?.bodies ?? []).map(box => ({ box, price: this.fenced ? 900 : 420 }))] } // (from the corner under the nights its words come out right beside our legs)
   }
   /** The small boards under the sign, a box on the page for each line of them. Glim often talks about what they say, so not even its tail goes over a letter. */
   private small(): Rect[] {
@@ -351,11 +351,20 @@ export class Scene {
   /** the whole picture, but for a bit of its edge */
   private get all(): Rect { const { w, h, u } = this.stage.plan; return { x0: u * 1.4, y0: u * 1.4, x1: w - u * 1.4, y1: h - u * 1.4 } }
 
-  /** A whole program fills the sign. So before Glim talks about it, it goes down to the lower beam and stays there. */
-  async stoop(): Promise<void> { if (this.stage.whole) { this.stage.flame.speed = 1; await this.until(this.perf.stoop()) } }
+  /** The boards of the nights hang between the code and the free room beside it. The tail of Glim's words would go in behind one of them, and then that board seems to talk. */
+  get fenced(): boolean { return !this.stage.whole && !!this.stage.nights.box }
+
+  /** Where Glim stands while it talks about a program. A whole one fills the sign, so it goes down to the lower beam. And where boards hang beside the code it goes to the corner under them. */
+  async stoop(): Promise<void> {
+    const { whole, flame } = this.stage; if (!whole && !this.fenced) return
+    flame.speed = 1; await this.until(whole ? this.perf.stoop() : this.perf.corner())
+  }
+
+  /** It has said what it had to say in that corner, and goes back beside the line where one writes. */
+  async beside(line = 1): Promise<void> { if (this.fenced) await this.until(this.perf.walk(line, 320)) }
 
   /** The program has ended, and Glim is going to talk about it. First it goes back beside the code: there its words hang next to the sign, and their tail runs over no letter. */
-  async back(): Promise<void> { if (this.stage.whole) await this.stoop(); else { this.stage.flame.speed = 1; await this.until(this.perf.back()) } }
+  async back(): Promise<void> { if (this.stage.whole || this.fenced) await this.stoop(); else { this.stage.flame.speed = 1; await this.until(this.perf.back()) } }
 
   /**
    * Glim talks. It jumps out of the lantern, lands and looks at you first. `clear`: what else has to stay free, for instance the answers to its question.
@@ -366,10 +375,12 @@ export class Scene {
     if (this.host.once?.('glim') && !text.includes('I am Glim')) text = `I am Glim. ${text}`
     const { stage } = this, { flame } = stage, asked = performance.now(), same = stage.glim.up && stage.glim.text === text; let since = stage.glim.up ? -LOOKS_UP : 0 // (while it's talking it stands there already)
     this.saying = { text, clear }
+    let there = walks || !flame.shown || !this.fenced || this.perf.cornered
+    if (!there) this.perf.corner().then(() => { there = true }, () => {})
     stage.owner.hide()
     stage.glim.show(text, this.mouth, {
       voice: 'glim', behind: () => stage.nights.box, clear: () => { const { keep, spare } = this.free(); return { keep: [...keep, ...clear], spare } }, within: this.all, begins: () => { flame.talk(text); begins() }, ...(walks && { also: () => this.ends() }),
-      ready: () => { const t = performance.now(); if (flame.shown) since ||= t; else since = 0; return (!!since && t - since >= LOOKS_UP) || t - asked > 5000 }, // (whatever happens to the flame, nobody waits for a sentence forever)
+      ready: () => { const t = performance.now(); if (flame.shown && there) since ||= t; else since = 0; return (!!since && t - since >= LOOKS_UP) || t - asked > 5000 }, // (whatever happens to the flame, nobody waits for a sentence forever)
     })
     if (same) begins()
   }
