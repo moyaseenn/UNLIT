@@ -122,7 +122,8 @@ export class Scene {
     readonly host: Host,
     readonly spec: Spec,
   ) {
-    this.perf = new Performer(stage.editor, stage.wire, stage.flame, host.board, host.notes, stage.el)
+    this.perf = new Performer(stage.editor, stage.wire, stage.flame, host.board, host.notes, stage.fold)
+    this.perf.beam = () => stage.beam
     if (spec.ride) this.perf.onNames = names => this.hooks(names)
     this.album = spec.lang === 'git' ? new Album(stage) : null
     if (this.album) this.perf.album = this.album
@@ -274,7 +275,7 @@ export class Scene {
   }
 
   /** A whole program fills the sign. So before Glim talks about it, it goes down to the lower beam and stays there. */
-  async stoop(): Promise<void> { if (this.stage.whole) { this.stage.flame.speed = 1; await this.until(this.perf.stoop(this.stage.plan.sign.y1)) } }
+  async stoop(): Promise<void> { if (this.stage.whole) { this.stage.flame.speed = 1; await this.until(this.perf.stoop()) } }
 
   /** Glim talks: under the sign, or where there's room. `leave`: so many pixels stay free under its words, or to the right of them. */
   glim(text: string, leave: Leave = {}): void {
