@@ -375,7 +375,7 @@ export class World {
   /** The name of the game on its towers behind the first houses of the quay (title.ts). It hangs so high that its roads of light on the water lie under every picture. */
   title: Title | null = null
   /** Papers on a rope in front of us, while there are any (hung.ts): our flame stands in front of them then. */
-  hung: { readonly board: Vector3; readonly open: boolean } | null = null
+  hung: { readonly board: Vector3; readonly open: boolean; drop(): Promise<void>; raise(after?: number): void } | null = null
   easel: Easel | null = null
   private says: Answer | null = null
   hang(face: Face | null, answer: Answer | null = null): Sign | null {

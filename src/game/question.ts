@@ -14,16 +14,18 @@ export const question = async (g: Game, { says, yes, no }: Question): Promise<bo
 export async function ask(g: Game, says: string, ways: readonly Way[]): Promise<Way[0]> {
   // nobody is asked in the middle of a program or a scene. The first picture is no scene, there it's the best moment
   await g.until(() => g.titling || (!g.busy && !g.scene))
-  const still = !g.titling, rope = g.rope?.up ? g.rope : null
-  if (rope) await rope.away()
+  const still = !g.titling, rope = g.rope?.up ? g.rope : null, hung = g.world.hung
+  // whatever they're typing doesn't go into the page below
+  const had = document.activeElement as HTMLElement | null; had?.blur()
+  // one paper at a time: what hangs on the rope is let go, and pulled up again when they've said it
+  const page = !rope && hung ? document.querySelector('.meet.hung:not(.gone)') : null
+  if (rope) await rope.away(); else if (page) await hung!.drop()
   if (still) { g.scene = true; g.push = {}; g.input.let(); g.input.free = false; g.hints.clear() }
   const box = document.createElement('div'); box.className = `meet asks${still ? ' street' : ''}`; box.setAttribute('role', 'dialog')
   box.innerHTML = `<div class="paper"><div class="in"><b></b></div></div>
     <div class="does board">${ways.map(([cap]) => `<button type="button"><span class="cap">${cap}</span> <span></span></button>`).join('')}</div>`
   box.querySelector('b')!.textContent = says
   const buttons = [...box.querySelectorAll<HTMLElement>('button')]; buttons.forEach((b, i) => { b.lastElementChild!.textContent = ways[i]![1] })
-  // whatever they're typing doesn't go into the page below
-  const had = document.activeElement as HTMLElement | null; had?.blur()
   document.body.append(box)
   sound.play('page')
   // up from under the picture it comes, and there it goes again
@@ -43,7 +45,7 @@ export async function ask(g: Game, says: string, ways: readonly Way[]): Promise<
   box.animate([{ transform: 'none' }, { transform: low }], { duration: 260, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' }).finished.then(() => box.remove(), () => box.remove())
   if (still) { g.push = null; g.input.let(); g.input.free = true; g.scene = false }
   if (had?.isConnected) had.focus()
-  rope?.back()
+  rope?.back(); if (page?.isConnected && !page.classList.contains('gone')) hung!.raise(0.15)
   return answer
 }
 
