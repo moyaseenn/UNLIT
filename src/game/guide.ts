@@ -53,6 +53,8 @@ export class Guide {
   /** seconds since the match, and since they last began to wave */
   private t = 0; private waved = 0
   private said = false
+  /** the hoist is up there with the other one of us, so there's nothing to call for: we have to wait */
+  private taken = false
   /** how long it's been calm since a call of theirs that nobody could read */
   private lost = 0
   /** the nearest we have been, how long ago that was, and whether they have called again since */
@@ -151,7 +153,8 @@ export class Guide {
     if (this.lost > 1.2) { this.lost = 0; this.shout(who, call.say) }
     // coming closer, or not?
     if (far < this.best - 0.25) { this.best = far; this.idle = 0; if (this.from - far > 4) { this.from = far; this.twice = false } } else this.idle += dt
-    if (this.idle > LOST && !this.twice && !inside && !door && !other && this.t > LIFT + WAVES * 0.7) {
+    const { taken } = this; this.taken = false
+    if (this.idle > LOST && !this.twice && !inside && !door && !other && !taken && this.t > LIFT + WAVES * 0.7) {
       this.twice = true; this.idle = 0; this.waved = this.t; this.best = this.from = this.back = far; this.knows = false; this.stood = { x: b.x, y: b.y }; if (call.again) this.shout(who, call.again)
     }
     if (far > this.back) this.back = far; else if (this.back - far > 1.5) { this.knows = true; this.asks = false; this.back = far }
@@ -169,7 +172,8 @@ export class Guide {
   /** The first time this evening: always the one key that comes next, up to where they wait. After that they know, and see it only when they don't get on. */
   private keys(): void {
     const { g } = this, w = g.world, b = w.body; if (this.idle > STUCK) this.stuck = true
-    if ((this.knew && !this.stuck) || g.busy || g.scene) { g.hints.hide('way'); return }
+    // (whoever knows the way still has to hear why a hoist doesn't come down)
+    const knows = this.knew && !this.stuck; if ((knows && !w.rides(this.i).some(r => g.together.isOn(r.ledge))) || g.busy || g.scene) { g.hints.hide('way'); return }
     if (!b.on) return
     // looking for the way takes a moment, so it's asked again when she stands on something else, and else five times a second
     if (this.asked.on !== b.on || g.world.clock - this.asked.at > 0.2) this.asked = { on: b.on, at: g.world.clock, hops: way(w.ground.ledges(b.x, 9), { x: b.x, y: b.y, on: b.on }, this.goal, w.rides(this.i)) }
@@ -179,7 +183,8 @@ export class Guide {
     const keys = hops ? press(hops[0], b) : [this.goal.x > b.x ? '→' : '←']
     // the hoist stays up there as long as the other one of us stands on it, and nothing else would say why
     const on = !keys.length && away(hops?.[0]) && g.together.isOn(hops![0]!.waits!.ledge)
-    if (keys.length) this.key(keys); else if (on) this.key([], `Wait for ${g.together.friendName || 'your friend'}`); else g.hints.hide('way')
+    this.taken = on
+    if (keys.length && !knows) this.key(keys); else if (on) this.key([], `Wait for ${g.together.friendName || 'your friend'}`); else g.hints.hide('way')
   }
   /** Somebody who lands on your feet gets a step of room. true while they walk */
   private aside(who: Folk, dt: number): boolean {
