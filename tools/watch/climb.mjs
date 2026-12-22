@@ -13,6 +13,16 @@ async function play(b, job) {
   const out = [], console = { log: (...a) => out.push(a.join(' ')) }
   const [id, f = '0'] = job.split(':'), floor = +f, x = await b.newContext({ viewport: { width: 1366, height: 768 } }), p = await x.newPage(), errors = []
   p.on('pageerror', e => errors.push(e.message.slice(0, 200))); await p.addInitScript({ path: T + 'clock.js' }); await p.addInitScript(() => { if (!localStorage.__fresh) { localStorage.clear(); localStorage.__fresh = 1 } })
+  // A program runs in a worker by the real clock, and in a film the page's own clock goes as fast as it likes. So the film waits for every answer, or on a busy laptop every program looks like one that never ends.
+  await p.addInitScript(() => {
+    const W = window.Worker; window.asked = 0
+    window.Worker = class extends W {
+      n = 0; talks = false
+      constructor(...a) { super(...a); this.addEventListener('message', ({ data: d }) => { if (!d || typeof d !== 'object') return; if ('ready' in d) this.talks = true; else if (this.n && ('done' in d || 'broken' in d)) { this.n--; window.asked-- } }) }
+      postMessage(...a) { if (this.talks) { this.n++; window.asked++ } super.postMessage(...a) }
+      terminate() { window.asked -= this.n; this.n = 0; super.terminate() }
+    }
+  })
   try {
     await p.goto(`${url}/?film&at=${id}`, { timeout: 180000 }); await p.waitForFunction(() => window.tick && window.game && !window.game.scene, null, { timeout: 180000 }); await p.waitForTimeout(1200)
     const told = await p.evaluate(async ([id, floor, who]) => {
@@ -28,7 +38,7 @@ async function play(b, job) {
       if (s.holes) { if (s.any) parts = s.holes.map(() => null); else { const q = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), rows = s.starter.split('\n').map((t, n) => { let at = 0, re = ''; for (const h of s.holes.filter(h => h.line === n + 1)) { re += q(t.slice(at, h.c0)) + '([^\\n]*?)'; at = h.c1 } return re + q(t.slice(at)) }); parts = s.answers.map(a => new RegExp(`^${rows.join('\\n')}\\s*$`).exec(a.trimEnd())).find(Boolean)?.slice(1) ?? null } }
       return { answer: s.answers[0], parts, any: s.any ?? null }
     }, [id, floor, arg('who', '')])
-    await p.evaluate(() => { game.world.every = 1e9; film.start() }); const tick = (k = 1) => p.evaluate(k => { const w = game.world; w.every = k; w.drawn = 1; film.tick(k) }, k), shot = async n => { await tick(1); await p.screenshot({ path: `${D}${id}-${floor}-${n}.jpg`, type: 'jpeg', quality: 80 }) }
+    await p.evaluate(() => { game.world.every = 1e9; film.start() }); const tick = async (k = 1) => { for (let i = 0; i < 900 && (await p.evaluate(() => window.asked)); i++) await new Promise(r => setTimeout(r, 60)); return p.evaluate(k => { const w = game.world; w.every = k; w.drawn = 1; film.tick(k) }, k) }, shot = async n => { await tick(1); await p.screenshot({ path: `${D}${id}-${floor}-${n}.jpg`, type: 'jpeg', quality: 80 }) }
     await tick(30); await p.keyboard.press('Enter'); let done = false
     for (let k = 0; k < 900 && !done; k++) {
       const s = await p.evaluate(() => ({ keys: game.stage.el.querySelector('.keys')?.textContent ?? '', cards: game.stage.el.querySelectorAll('.tickets:not(.done) .ticket').length }))

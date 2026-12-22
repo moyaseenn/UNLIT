@@ -114,7 +114,7 @@ class Fight {
       board.eyes(this.all, 0, m.name)
       sound.music('boss', { round: 1 }); sound.play('roar')
       // it wakes: the wings come apart, and one eye after another looks at you
-      gate.awake = 1; gate.all(true); this.aside = l.s - 4.4
+      gate.awake = 1; gate.all(true); this.aside = l.s - 3.6 // (she needs four tenths of a metre to stop, and then she and her lantern are still inside the picture)
       void g.glide(1.3, u => { gate.fold = 1 - u * u * (3 - 2 * u) })
       for (let e = 0; e < 5; e++) { gate.moth?.lid(e, 0); await this.wait(0.22) }
       this.talk(m.hello)
@@ -214,7 +214,7 @@ class Fight {
       const [mine, true_] = await this.or(runs[n]!)
       if (!same(mine, true_)) { gate.spent(); await this.shut(e, `With \`${name} = ${hit.values[n]}\` it says ${tell(mine)}. ${true_.error ? 'That is not what it claims.' : `To do what it claims, it has to say ${tell(true_)}.`}`); return }
       gate.drop(); sound.play('miss'); used.add(n); board.used(n, 'dull'); g.push = null
-      board.tell(`With \`${name} = ${hit.values[n]}\` it says ${tell(mine)}, and that's just what it claims. The stone bounces off.`, 'no')
+      board.tell(`With \`${name} = ${hit.values[n]}\` it says ${tell(mine)}, and that's what it claims. The stone bounces off.`, 'no')
     }
   }
 

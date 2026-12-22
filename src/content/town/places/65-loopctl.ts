@@ -9,7 +9,7 @@ export const place: Place = {
   gift: 'swing',
   owner: { name: 'Big Anselm', look: { build: 'broad', head: 'turban', extra: 'moustache' }, habit: 'talks at auction speed and cannot slow down' },
   idea: 'Leave a loop early, or skip a turn',
-  pays: { code: 'for n in [5, 10, 20, 40]:\n    if n > height:\n        break\n    ghosts = ghosts + 1', says: 'One more echo of you at 5, 10, 20 and 40 metres up.' },
+  pays: { code: 'for n in [5, 10, 20, 40]:\n    if n > height:\n        break\n    ghosts = ghosts + 1', says: 'One more echo of you at 5, 10, 20 and 40 meters up.' },
   arrive: 'Four for the cod, four, four, nobody, next. Oh. A person.',
   lit: 'Full benches. Real coughs. I missed the coughs.',
   floors: [

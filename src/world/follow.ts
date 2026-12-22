@@ -79,6 +79,16 @@ export class Follow {
     this.who = this.also; this.close = this.closer; this.stood = 1; this.air = 0
     this.note(b.x, this.floor); Object.assign(this.was, this.is)
   }
+  /** where it is right now */
+  get spot(): Readonly<Spot> { return this.is }
+  /** Where it will come to rest when she goes on like this for half a second and then stands still: for whatever is hung up now and should be in the picture then as well. */
+  later(b: Body, ground: Ground, seconds = 1.6): Spot {
+    const f = Object.assign(Object.create(Follow.prototype) as Follow, this), copy = (q: Soft): Soft => Object.assign(new Soft(), q), dt = 1 / 30
+    f.along = copy(this.along); f.lead = copy(this.lead); f.up = copy(this.up); f.down = copy(this.down); f.back = copy(this.back); f.near = copy(this.near); f.was = { ...this.was }; f.is = { ...this.is }
+    const her = Object.assign(Object.create(Object.getPrototypeOf(b) as object) as Body, b, { vy: 0 }), stands = b.on ?? b.rope ?? b.line
+    for (let t = 0; t < seconds; t += dt) { her.vx = t < 0.5 ? b.vx * (1 - t) : 0; her.x += her.vx * dt; if (!stands) break; f.tick(dt, her, ground) }
+    return f.is
+  }
   /** how high the camera goes for a floor this high */
   private high(h: number): number { return Math.max(0, h - LOW) * 0.96 }
 

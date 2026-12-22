@@ -38,9 +38,9 @@ export const moth: GreatMoth = {
       read: 'rooms = {"Ana": 3, "Bo": 1}\nrooms["Ana"] = 6\ndark(rooms["Ana"])\ndark(rooms.get("Cy", 2))\nfor name in rooms:\n    if rooms[name] < 5:\n        dark(rooms[name] + 3)',
       hit: {
         kind: 'throw',
-        code: 'tally = {}\nfor colour in threads:\n    tally[colour] = 1\nprint(tally)',
-        claim: 'I count the threads of each colour.',
-        truth: 'tally = {}\nfor colour in threads:\n    tally[colour] = tally.get(colour, 0) + 1\nprint(tally)',
+        code: 'tally = {}\nfor color in threads:\n    tally[color] = 1\nprint(tally)',
+        claim: 'I count the threads of each color.',
+        truth: 'tally = {}\nfor color in threads:\n    tally[color] = tally.get(color, 0) + 1\nprint(tally)',
         values: ['["red"]', '["red", "blue", "red"]', '["blue", "green"]'],
       },
     },

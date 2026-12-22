@@ -9,7 +9,8 @@ import { inked, typed as typedIn } from '../ui/inked'
 import type { Hung } from '../world/hung'
 import type { Game } from './game'
 import { Kept } from './kept'
-import { Together } from './together'
+import { ask } from './question'
+import { Together, type Last } from './together'
 
 /** What stands in the way, and what a person can do about it. */
 const TROUBLE: Record<Trouble, string> = {
@@ -33,9 +34,27 @@ const SLOW = 9000
 /** how big the sheet is, in metres of the rope (world/hung.ts) */
 const WIDE = 14.2, HIGH = 4.4
 
-/** True: into the town, with the other one or before them. False: back to the first picture. hung: the rope, and nothing hangs on it any more. */
-export function meet(g: Game, hung: Hung | null): Promise<boolean> {
-  const t = g.together, box = document.createElement('div'), mine = Together.room || makeCode(), plain = (words: string): string => words.replaceAll('-', ' ')
+const plain = (words: string): string => words.replaceAll('-', ' ')
+
+/**
+ * True: into the town, with the other one or before them. False: back to the first picture. hung: the rope, and nothing hangs on it any more.
+ * Whoever has played with somebody before goes back to them: their words still work, and new ones are only for somebody new.
+ */
+export async function meet(g: Game, hung: Hung | null): Promise<boolean> {
+  const t = g.together, last = Together.last
+  if (last) {
+    const here = t.state === 'together', who = (here && t.friendName) || last.who || 'your friend'
+    const key = await ask(g, here ? `${who} is playing right now. Do you want to go there?` : `The last time you played with ${who}. Your words still work: ${plain(last.room).replaceAll(' ', '\u00a0')}.`, [['Enter', here ? `Go to ${who}` : `Go back to ${who}`], ['N', 'New words'], ['Esc', 'Back']])
+    if (key === 'Esc') return false
+    if (key === 'N') t.leave()
+    else if (t.state === 'together') return true // (they've found each other while we asked)
+    else if (Together.room !== last.room) { t.leave(); t.again() }
+  }
+  return page(g, hung, Together.last)
+}
+
+function page(g: Game, hung: Hung | null, last: Last | null): Promise<boolean> {
+  const t = g.together, box = document.createElement('div'), mine = Together.room || makeCode()
   box.className = 'meet'
   box.innerHTML = `<div class="paper"><svg></svg><div class="in">
     <label><span>What do they call you?</span><input class="who" maxlength="16" spellcheck="false" autocomplete="off" autocapitalize="words"></label>
@@ -59,6 +78,7 @@ export function meet(g: Game, hung: Hung | null): Promise<boolean> {
       : trouble ? TROUBLE[trouble]
       : t.state === 'joining' ? (long ? 'The way out to the internet is slow here. I keep trying.' : 'One moment.')
       : calling ? (long ? `Nobody answers yet. Does the other laptop show “${plain(calling)}” right now? I keep calling.` : `Calling “${plain(calling)}”.`)
+      : last?.room === mine ? `I’m looking for ${last.who || 'your friend'}. As soon as UNLIT is open over there too, you’re both in.`
       : 'I’m listening. As soon as the other one has typed your words, you’re both in.'
     if (how.textContent !== says) how.textContent = says
     box.classList.toggle('met', met)
@@ -101,7 +121,7 @@ export function meet(g: Game, hung: Hung | null): Promise<boolean> {
   const leave = (into: boolean): void => {
     if (going) return; going = true
     sound.play(into ? 'page' : 'uiBack'); clearInterval(watch); removeEventListener('resize', draw); removeEventListener('keydown', key, true); box.style.pointerEvents = 'none'
-    if (into) t.call(name()); else t.leave()
+    if (into) t.call(name()); else { t.leave(); t.again() } // (whoever they were with the last time is looked for all the same)
     if (hung) { hung.laid = () => undefined; hung.tug(); box.classList.add('gone'); void hung.drop().then(() => { box.remove(); done(into) }); return }
     box.animate([{ transform: 'none', opacity: 1 }, { opacity: 0, transform: 'translateY(-10vh)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished.then(() => box.remove(), () => box.remove())
     done(into)

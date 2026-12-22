@@ -114,6 +114,8 @@ class Admiral implements Thing {
   readonly owner: V3 = [-0.62, 0, 1.0]
   readonly top: V3 = [0, 9.62, Z]
   readonly voice = 'owner' as const
+  /** beside the board there's just room for two lines between the hoop of the cage and the top of his head */
+  readonly atOnce = 2
   readonly plays = [{ name: 'biscuits', label: 'Eat a biscuit', x: 2.7 }]
   private scales = new Scales(ARM, LOW, HEAVY, CHAIN)
   private beam!: Group; private pans!: [Group, Group]; private heaps!: [ReturnType<typeof heap>, ReturnType<typeof heap>]; private bird!: Parrot; private place: Group; private home: Bone
@@ -156,17 +158,18 @@ class Admiral implements Thing {
   }
   get mood(): number { return this.want[0] * 2 - this.want[1] }
   /** first everything has landed, and the needle has made up its mind */
-  async begin(o: Act): Promise<void> { for (let t = 0; t < 40 && this.moving; t++) await o.rest(0.06) }
+  async begin(o: Act): Promise<void> { this.bird.aside = true; for (let t = 0; t < 40 && this.moving; t++) await o.rest(0.06) }
   async line(text: string, n: number, o: Act): Promise<void> {
     // he looks where the words come from: at you, at the biscuits, at the needle, and up at the sky before he gives advice
     this.bird.listenTo(n === 1 ? this.panAt(1, 0.1) : n === 2 ? this.dial() : n === 3 ? this.out([1.5, 9, 6]) : null); await o.rest(n ? 0.26 : 0.12)
     this.bird.listenTo(null); this.bird.speak(text); o.say(text); await o.rest(this.bird.long + 0.22); this.bird.hush()
   }
   async end(): Promise<void> { this.bird.hush() }
-  speaks(up: boolean): void { this.bird.aside = up }
+  speaks(up: boolean): void { if (up && !this.bird.aside) this.bird.listenTo(null); this.bird.aside = up }
   mouth(): V3 { return this.bird.mouth() }
-  /** his head, the dial under him, and the whole board with his name: a paper that starts right behind the last letter still looks as if it lay on it */
-  keep(): Kept[] { const h = this.bird.mouth(); return [[h, 0.34, 0.3, 0.95], [this.dial(), 1.0, 0.5, 0.42], [this.out([0, 5.77, Z + R + 0.185]), 1.4, 0.24, 0.24]] }
+  face(): { at: V3; r: number } { return this.bird.face() }
+  /** his head and his chest, the dial under him, and the whole board with his name: a paper that starts right behind the last letter still looks as if it lay on it */
+  keep(): Kept[] { const h = this.bird.face().at; return [[h, 0.27, 0.3, 0.7], [this.dial(), 1.0, 0.5, 0.42], [this.out([0, 5.77, Z + R + 0.185]), 1.85, 0.24, 0.24]] }
   private get moving(): boolean { return this.air.length > 0 || this.there.some((n, s) => n !== this.want[s]) || Math.abs(this.scales.speed) > 0.05 }
   private out(p: V3): V3 { return this.w.out(this.l, ...p) }
   private dial(): V3 { return this.out([0, PIVOT[1] - 1.3, PIVOT[2] + 0.3]) }

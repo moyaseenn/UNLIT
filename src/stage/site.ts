@@ -10,9 +10,9 @@ import { slicesOf, wishesAt, type Broken, type BuildPlan, type Night, type Slice
 import { hangUp } from '../content/python'
 import { places } from '../content/town/all'
 import { explain, idle, type Explanation } from '../engine/explain'
-import type { DemoReport, Json, RunReport, Val } from '../engine/types'
+import type { DemoReport, Json, RunError, Val } from '../engine/types'
 import { alike, plain } from './alike'
-import { Desk, runKey } from './desk'
+import { closed, Desk, runKey, tripOf } from './desk'
 import { typeIn } from './openers/ask'
 import { Left } from './pick'
 import { linesOf, meet, Scene, Stopped, turnsOf, type Host } from './scene'
@@ -69,6 +69,9 @@ export class Site extends Desk {
   private roads: Roads
   /** the night the last run was about, when that wasn't tonight */
   private shown: Night | null = null
+  /** the line Glim talked about last, as it was then */
+  private fault: { line: number; text: string } | null = null
+  private eased = 0
 
   constructor(
     stage: Stage,
@@ -94,6 +97,7 @@ export class Site extends Desk {
       if (!this.busy && stage.glim.up) void this.s.stoop().then(() => this.s.glimAgain(), () => {}) // it goes on talking from the lower beam
     }
     addEventListener('keydown', key, true)
+    stage.editor.view.contentDOM.addEventListener('focus', this.clicked)
     addEventListener('resize', refit)
     stage.wire.el.addEventListener('pointerdown', this.press)
     try {
@@ -121,6 +125,7 @@ export class Site extends Desk {
     } finally {
       this.roads.stop()
       removeEventListener('keydown', key, true)
+      stage.editor.view.contentDOM.removeEventListener('focus', this.clicked)
       removeEventListener('resize', refit)
       stage.wire.el.removeEventListener('pointerdown', this.press)
       stage.listening = false
@@ -157,6 +162,7 @@ export class Site extends Desk {
     }
     // The sign isn't down yet, so now is the time to build it as big as this piece needs it: short programs are written large
     { const all = [...piece.answers, stage.editor.code].map(a => a.split('\n')); stage.expect({ lines: Math.max(8, ...all.map(a => a.length + 2)), cols: Math.max(30, ...all.flat().map(a => a.length + 2)), lamps: 1 }) }
+    this.wish = Math.max(0, list.findIndex(w => w.fresh)) // the brass hand points at what's new, also while he asks
     this.hang({})
     stage.nights.set(list.length, list.length, list.map(w => w.wish.name))
     list.forEach((w, i) => stage.nights.put(i, w.fresh && !this.over ? 'open' : 'pass'))
@@ -348,6 +354,13 @@ export class Site extends Desk {
     this.roads.to([])
     stage.pin() // a note stays while somebody writes with it, and makes room for every new line
     if (this.blank && code.trim()) { this.blank = false; stage.glim.hide() } else if (stage.glim.up) this.s.glimAgain()
+    // What Glim said about a line stays up while you act on it. As soon as that line stands nowhere any more, and the one in its place is finished, it's no longer true: then it goes.
+    clearTimeout(this.eased)
+    const { fault } = this
+    if (fault && stage.glim.up && !code.split('\n').includes(fault.text) && closed(stage.editor.lineText(fault.line))) this.eased = window.setTimeout(() => {
+      if (this.s.signal.aborted || this.busy || this.fault !== fault || stage.editor.code !== code) return
+      this.fault = null; stage.glim.hide(); stage.flame.mood = 'calm'; this.prompts()
+    }, 900)
     if (!this.moments.length && !this.said) return
     this.moments = []
     this.said = null
@@ -370,6 +383,7 @@ export class Site extends Desk {
       return false
     }
     this.busy = true
+    this.fault = null
     this.fast = false // whoever hurried the talking before hasn't seen the run yet
     stage.flame.speed = 1
     this.hands = false
@@ -445,6 +459,11 @@ export class Site extends Desk {
     }
   }
 
+  protected override async sit(said: Explanation, error?: RunError): Promise<void> {
+    this.fault = said.line && !said.file ? { line: said.line, text: this.s.stage.editor.lineText(said.line) } : null
+    await super.sit(said, error)
+  }
+
   /** What is wrong on that night, and which line of theirs it was, when that can be proved: one that does nothing at all, or one that stood in the wrong place and never got its turn. */
   private async cause(wish: Wish, bad: Broken, ran: DemoReport): Promise<Explanation> {
     const { s, n } = this, { code } = s.stage.editor, from = performance.now()
@@ -479,15 +498,16 @@ export class Site extends Desk {
     this.at = this.moments.length - 1
     this.said = null
     const never = !ran.trace.some(e => e.k === 'line')
-    perf.load(this.moments, new Set(stage.wire.names))
+    // why it stops is known before it's read, so Glim trips at the very word
+    const told = ran.error && explain({ task: s.spec.task, code, report: { ok: false, checks: never ? [] : [{ index: 0, ok: false, gotText: ran.out, wantText: '', error: ran.error }], error: never ? ran.error : undefined, trace: ran.trace, traceIndex: 0, work: 0, ms: 0 }, lang: 'python', history: this.history, answer: this.piece.answers[0], given: Object.keys({ ...this.now, ...night.values }) })
+    perf.load(this.moments, new Set(stage.wire.names), tripOf(told ?? null))
     if (!never) {
       await s.until(host.begin?.(this.fast, linesOf(ran.out), pace) ?? Promise.resolve())
       await s.until(perf.play({ fast: this.fast, first: 420, budget }))
       await s.until(host.over?.() ?? Promise.resolve())
     }
-    if (!ran.error) return true
-    const report: RunReport = { ok: false, checks: never ? [] : [{ index: 0, ok: false, gotText: ran.out, wantText: '', error: ran.error }], error: never ? ran.error : undefined, trace: ran.trace, traceIndex: 0, work: 0, ms: 0 }
-    this.said = explain({ task: s.spec.task, code, report, lang: 'python', history: this.history, answer: this.piece.answers[0], given: Object.keys({ ...this.now, ...night.values }) })
+    if (!told) return true
+    this.said = told
     const it = cause && (await s.until(cause))
     if (it?.line) { this.said = { ...it, say: together(this.said.say, it.say) }; this.roads.to(unwalked(code, ran.trace)) }
     this.history.push(code)

@@ -6,7 +6,7 @@
  * It hangs from a hand the way anything hangs: its weight pulls it under the hand, so it stays behind when the hand sets off, swings through
  * when it stops, and the wind has it a little. Nobody animates that.
  */
-import { Group, Vector2, Vector3, Vector4 } from 'three'
+import { Group, Vector3, Vector4 } from 'three'
 import { BREEZE, gust } from '../physics/wind'
 import { haloMesh, type HaloMesh } from './extras'
 import { cord } from './fronts/tower/forms'
@@ -45,14 +45,16 @@ export class HandLamp {
   private burning = false
   /** seconds since the match, or null while it's out */
   private since: number | null = null
+  /** its flame is being turned down, and for how many seconds already. Up again goes twice as fast */
+  private sinks = false; private low = 0
   private last: Vector3 | null = null
   private v = new Vector3(); private a = new Vector3()
   /** how far it hangs to the side and out to us, and how fast that changes */
   private side = 0; private out = 0; private vs = 0; private vo = 0
   /** where the flame is, in the world */
   readonly flame = new Vector3()
-  /** What we last told the painter about a second lantern in the dark. When two play it belongs to the other lamplighter, and this one only glows. */
-  private told = new Vector4(0, -999, 0, 0.01); private together = false; private ring = new Ring()
+  /** what we last told the painter about it: if somebody else's lamp hangs there by now, we leave that one alone when ours goes out */
+  private told = new Vector4(0, -999, 0, 0.01); private ring = new Ring()
 
   /** i: the place it belongs to. size: how many times bigger than one you carry */
   constructor(private w: World, readonly i: number, private size = 1) {
@@ -78,20 +80,19 @@ export class HandLamp {
   get on(): boolean { return this.since !== null }
 
   /** A match, and then the wick. later: it has been burning for a while already. */
-  strike(later = 0): void { if (this.since === null) this.since = later }
+  strike(later = 0): void { this.sinks = false; if (this.since === null) { this.since = later; this.low = 0 } }
   /** Blown out. */
   douse(): void { this.since = null; this.shine(0) }
 
   /**
-   * How bright it is, seconds after the match was struck. From a film of a real one in the dark (the page has it): the head burns so bright for
-   * 0.7 s that it lights the whole wall, and 0.3 s later there's hardly any flame left. By then the wick has caught. Its flame stands too high
-   * at first and is turned down.
+   * How bright it is, seconds after the match was struck. The match flares up and burns until the wick has caught, so it only ever gets brighter.
+   * (Between the two a real one is nearly out for a moment. From far away that looked like a lamp that flickers.)
    */
-  private bright(t: number): number {
-    const up = (from: number, long: number): number => { const u = Math.max(0, Math.min(1, (t - from) / long)); return u * u * (3 - 2 * u) }
-    const match = up(0, 0.1) * (0.5 + 0.45 * up(0.08, 0.45)) * (1 - 0.86 * up(0.7, 0.3)) * (1 - up(1.4, 0.4)), wick = 1.15 * up(0.92, 0.65) - 0.15 * up(2, 0.9)
-    return Math.max(match, wick)
-  }
+  private bright(t: number): number { return Math.max(0.7 * soft(t / 0.3), soft((t - 0.6) / 1.1)) }
+  /** Nobody needs it any more: its flame is turned down, slowly. */
+  dims(): void { this.sinks = true }
+  /** it has burned down */
+  get spent(): boolean { return this.low >= DIMS }
   private shine(k: number): void {
     const list = this.w.places[this.i]?.notes.lamps, on = k > 0.01
     if (list && on !== this.burning) { this.burning = on; if (on) list.push(this.lamp); else { const n = list.indexOf(this.lamp); if (n >= 0) list.splice(n, 1) } }
@@ -100,11 +101,10 @@ export class HandLamp {
     const h = this.halo.geometry.getAttribute('aH'); for (let q = 0; q < 4; q++) h.setXY(q, GLOW * this.size * Math.sqrt(k), 1.5 * Math.min(1, k)); h.needsUpdate = true
   }
 
-  /** A street that is dark shows only what a carried lantern falls on. There is room for two of them: ours, and one more. While two play and stand together, both of theirs light the same stones, so this one gets the place. */
+  /** A street that is dark shows only what a carried lantern falls on. There are three places for that: ours, the other player's, and this one. */
   private carry(reach: number): void {
-    const o = this.w.ink.shared.uOther!.value as Vector4, own = this.w.ink.shared.uLantern!.value as Vector4
-    if (o.w > 0.02 && !o.equals(this.told)) { this.together = Math.hypot(o.x - own.x, o.y - own.y, o.z - own.z) < (this.together ? 5 : 3); if (!this.together || reach < 0.05) return }
-    if (reach > 0.05) this.w.ink.carry(this.flame, reach, this.ring.at, 1); else o.set(0, -999, 0, 0.01)
+    const o = this.w.ink.shared.uHost!.value as Vector4
+    if (reach > 0.05) this.w.ink.carry(this.flame, reach, this.ring.at, 2); else if (o.equals(this.told)) o.set(0, -999, 0, 0.01); else return
     this.told.copy(o)
   }
 
@@ -118,9 +118,11 @@ export class HandLamp {
     this.handle.rotation.x += ((rests ? 1.95 : 0) - this.handle.rotation.x) * Math.min(1, dt * (rests ? 9 : 30)) // let go of, it tips over
     g.rotation.set(-this.out, yawAt(s), this.side, 'YXZ'); g.updateMatrixWorld(true)
     this.flame.set(0, -FLAME, 0).applyMatrix4(g.matrixWorld); this.ring.step(dt, this.flame, HERE.set(f.x, hand.y, f.z)) // (it swings on its hand, where its light ends doesn't)
-    if (this.since !== null) { this.since += dt; this.shine(this.bright(this.since)); if (this.burning) (this.w.ink.shared.uBurns!.value as Vector2).y = 1 + 0.03 * Math.sin(this.since * 2.9 + 0.7 * Math.sin(this.since * 1.13)) } // (a reach that wobbles makes the border of the light jump, so only the brightness breathes)
+    this.low = Math.max(0, Math.min(DIMS, this.low + (this.sinks ? dt : -2 * dt)))
+    if (this.since !== null) { this.since += dt; this.shine(this.bright(this.since) * (1 - soft(this.low / DIMS))); if (this.spent) this.since = null; else if (this.burning) (this.w.ink.shared.uBurns!.value as Vector3).z = 1 + 0.03 * Math.sin(this.since * 2.9 + 0.7 * Math.sin(this.since * 1.13)) } // (a reach that wobbles makes the border of the light jump, so only the brightness breathes)
     const p = this.flame; this.lamp.p[0] = p.x; this.lamp.p[1] = p.y; this.lamp.p[2] = p.z; this.lamp.s = s
-    const c = this.halo.geometry.getAttribute('aC'); for (let q = 0; q < 4; q++) c.setXYZW(q, p.x, p.y, p.z, 99); c.needsUpdate = true
+    // the glow is flat. Seen from us it hangs behind whoever holds the lamp, or one half of them would stand in it like in fog and the other half wouldn't
+    behind(HERE.copy(p), this.w.camera.position); const c = this.halo.geometry.getAttribute('aC'); for (let q = 0; q < 4; q++) c.setXYZW(q, HERE.x, HERE.y, HERE.z, 99); c.needsUpdate = true
   }
   /** A weight on a wire whose upper end is carried around. In the hand's own world gravity points where the hand doesn't go. */
   private hang(dt: number, hand: Vector3, f: { tx: number; tz: number }, s: number, tight: boolean): void {
@@ -137,6 +139,12 @@ export class HandLamp {
     }
     this.side = Math.max(-1.2, Math.min(1.2, this.side)); this.out = Math.max(-0.8, Math.min(0.8, this.out))
   }
-  gone(): void { this.shine(0); clear(this.group); this.group.removeFromParent(); this.halo.geometry.dispose(); this.halo.removeFromParent() }
+  gone(): void { if (this.burning) this.shine(0); clear(this.group); this.group.removeFromParent(); this.halo.geometry.dispose(); this.halo.removeFromParent() }
 }
 const NOW = new Vector3(), PULL = new Vector3(), HERE = new Vector3()
+/** how long it takes to burn down, in seconds */
+const DIMS = 1.8
+/** from 0 to 1 without a jump at either end */
+const soft = (x: number): number => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u) }
+/** Moves a place half a metre straight away from the eye: what's flat hangs behind a body then, and still in the same spot of the picture. */
+export function behind(p: Vector3, eye: Vector3): Vector3 { const far = Math.max(0.1, p.distanceTo(eye)); return p.sub(eye).multiplyScalar((far + 0.5) / far).add(eye) }

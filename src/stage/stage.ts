@@ -61,7 +61,6 @@ export class Stage {
   readonly fold = new Fold()
   readonly owner: Say
   readonly glim: Say
-  readonly aside: Say
   readonly code = document.createElement('div')
   private slip = document.createElement('div')
   private slipWords = document.createElement('div')
@@ -99,13 +98,12 @@ export class Stage {
     this.editor = new Editor(this.code, opts)
     this.picture.code = () => this.editor.code
     this.flame = new Flame(this.el)
-    // under a whole program it stays down on the beam as long as its words hang there
-    this.flame.follow(this.editor, n => (this.big && this.glim.up ? { x: this.flame.x, y: this.flame.y } : this.home(n)))
+    // as long as its words hang there it stays where it is: at the line it talks about, and under a whole program down on the beam
+    this.flame.follow(this.editor, n => (this.glim.up ? { x: this.flame.x, y: this.flame.y } : this.home(n)))
     this.mothEl.className = 'on-line'
     this.el.append(this.mothEl)
     this.owner = new Say(this.el)
     this.glim = new Say(this.el)
-    this.aside = new Say(this.el)
     this.el.append(this.keys.el)
     this.keys.onBoard = () => { this.corner(); if (this.scrapEl) this.pin() } // with the hands off the code there are more keys, and a note makes room for them
     this.fit()
@@ -247,7 +245,7 @@ export class Stage {
   get ordered(): boolean { return !!this.job }
   /** Where the values are going to hang, as long as there's no order. Nobody's words lie there, or the first lantern would come down behind them. */
   get rope(): Rect | null { return this.need.lamps && !this.big && !this.job ? this.plan.wire : null }
-  /** The order, pegged to the rope. null: it's pulled up. `like`: how it could look, as a little sign beside the words. An empty line on it is an empty board. */
+  /** The order, pegged to the rope. null: it's pulled up. `like`: how it could look, as a little sign beside the words. An empty line on it is a rod with no board. */
   order(text: string | null, like: string | null = null): void {
     this.next = { text, like }; this.runs = false // (nothing runs any more: it stays, whatever hangs beside it)
     if (this.job && this.job !== text && this.onBoard) { this.job = null; this.onBoard(); return }
@@ -256,7 +254,7 @@ export class Stage {
   /** The little sign beside the job, as it looks tonight. */
   like(text: string): void {
     const rows = text.split('\n')
-    this.slipWords.querySelectorAll('.like b').forEach((b, i) => { if (b.textContent !== rows[i]) b.textContent = rows[i] ?? '' })
+    this.slipWords.querySelectorAll('.like i').forEach((board, i) => { const row = rows[i]?.trim() ? rows[i]! : ''; if (board.textContent !== row) board.textContent = row })
   }
   /** The words of the next order are on the paper now. */
   private paper(): void {
@@ -267,8 +265,8 @@ export class Stage {
       this.slipWords.classList.toggle('beside', !!like)
       const job = document.createElement('div'), sign = document.createElement('div')
       job.className = 'job'; sign.className = 'like'; job.append(words(text))
-      for (const row of like?.split('\n') ?? []) { const b = document.createElement('b'); b.textContent = row; if (!row.trim()) b.className = 'none'; sign.append(b) }
-      sign.style.minWidth = `${((this.need.like?.wide ?? 0) * 0.6 + 1.4).toFixed(2)}em` // (as wide as on any night, so the paper never changes its size)
+      for (const row of like?.split('\n') ?? []) { const rod = document.createElement('b'), board = document.createElement('i'); board.textContent = row.trim() ? row : ''; rod.append(board); sign.append(rod) }
+      sign.style.minWidth = `${((this.need.like?.wide ?? 0) * 0.6 + 2.6).toFixed(2)}em` // (as wide as on any night, so the paper never changes its size)
       this.slipWords.replaceChildren(...(like ? [job, sign] : [words(text)]))
       this.slip.classList.remove('away')
       this.sheets()
@@ -390,8 +388,8 @@ export class Stage {
     } else {
       put(Math.min(text.x1 - text.x0, u * 46), false, corner)
       // Where it would lie over the code, or over what is still to be written, it goes to the other side, over the pavement.
-      const r = el.getBoundingClientRect(), rows = Math.max(this.need.lines, this.editor.code.split('\n').length), end = text.x0 + (FACE.left + this.need.cols * LETTER) * this.plan.code
-      if (r.top < text.y0 + rows * this.plan.row && r.left < end) {
+      const r = el.getBoundingClientRect(), b = this.board(), end = b.x + b.left + this.need.cols * b.letter // (a few lines stand in the middle of their sign, and not at its upper edge)
+      if (r.top < b.y + b.top + b.rows * b.row && r.left < end) {
         const all = [...(this.clear?.().faces ?? []), this.keysAt()], wide = Math.min(text.x1 - text.x0, u * 46)
         const free = (size: number, bottom: number): boolean => { put(wide, false, { left: front.x0, bottom }, size); const x0 = el.offsetLeft, y0 = el.offsetTop, x1 = x0 + el.offsetWidth, y1 = y0 + el.offsetHeight; return !all.some(f => f.x0 < x1 + u * 0.6 && f.x1 > x0 - u * 0.6 && f.y0 < y1 + u * 0.6 && f.y1 > y0 - u * 0.6) }
         if (![1, 0.92, 0.85, 0.78].some(size => { for (let y = u * 1.5; y < h * 0.4; y += u * 0.5) if (free(size, y)) return true; return false })) free(1, h - this.keysAt().y0 + u)
@@ -451,6 +449,8 @@ export class Stage {
   }
 
   /** What hangs or lies on the page right now, apart from the sign: nobody's words may cover it. */
+  /** The board with the keys, when it's there. */
+  get plate(): Rect | null { const { el } = this.keys; return el.hidden || el.offsetWidth < 3 ? null : { x0: el.offsetLeft, y0: el.offsetTop, x1: el.offsetLeft + el.offsetWidth, y1: el.offsetTop + el.offsetHeight } }
   taken(): Keep[] {
     const all: Keep[] = [], add = (x: number, y: number, w: number, h: number, front = false): void => void (w > 2 && h > 2 && all.push({ x0: x, y0: y, x1: x + w, y1: y + h, front }))
     // where it ends up, not where it is while it's still swinging in
@@ -458,7 +458,7 @@ export class Stage {
     if (!this.slip.classList.contains('away')) lies(this.slip)
     for (const el of [this.keys.el, this.scrapEl]) lies(el)
     // the boards of the nights hang in front of the paper: the tail to Glim passes behind them
-    for (const el of this.el.querySelectorAll('.nights:not([hidden]) .night')) { const r = el.getBoundingClientRect(); add(r.left, r.top, r.width, r.height, true) }
+    for (const el of this.el.querySelectorAll('.nights:not([hidden]) .night:not([hidden])')) { const r = el.getBoundingClientRect(); add(r.left, r.top, r.width, r.height, true) }
     for (const el of this.el.querySelectorAll('.wire:not(.behind) .lantern .body, .wire:not(.behind) .room, .answer:not([data-held]), .album')) { const r = el.getBoundingClientRect(); add(r.left, r.top, r.width, r.height) }
     if (this.picture.up) add(this.plan.over.x0, this.plan.over.y0, this.plan.over.x1 - this.plan.over.x0, this.picture.bottom - this.plan.over.y0)
     return all
@@ -467,7 +467,6 @@ export class Stage {
   close(): void {
     this.owner.hide()
     this.glim.hide()
-    this.aside.hide()
     this.scrap(null)
     this.moth(null)
     this.order(null)

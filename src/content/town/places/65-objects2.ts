@@ -104,7 +104,7 @@ export const place: Place = {
           },
         ],
       },
-      ask: 'My neighbour borrows this page. He does not want my plants talking.',
+      ask: 'My neighbor borrows this page. He does not want my plants talking.',
       job: 'Under the class, print a `Plant` for every pair in `pairs`, but only when this file is the one being run. When another file imports it, `__name__` holds another word. Then show nothing.',
       given: { pairs: 'a name and its days, each time' },
       opener: {
