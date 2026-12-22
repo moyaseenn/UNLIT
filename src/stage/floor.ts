@@ -18,6 +18,7 @@ import { compare, shapeOf, type Shape } from '../world/shape'
 import { lastSaid } from './album'
 import { Desk, readOut, runKey } from './desk'
 import type { Hole } from './editor'
+import { rollers, starts } from './dials'
 import { codeOf, needOf, play as playOpener } from './openers'
 import { Left } from './pick'
 import { readingTime } from './say'
@@ -138,6 +139,7 @@ export class Floor extends Desk {
     e.setup({ fixed: true })
     stage.picture.set(spec.openPicture)
     e.write(codeOf(o))
+    if (o.kind === 'toy') e.holes(rollers(o.code, starts(o.code))) // its dials come down with the sign
     stage.code.classList.add('fixed')
     await s.lower()
     await this.unfold(spec.folder)
@@ -201,9 +203,12 @@ export class Floor extends Desk {
     if (first) {
       s.glim(first)
       await s.stay('Go on', true)
+      // one thing after the other: the small boards swing down, then the order is let down, and then the keys are there
       stage.glim.hide()
-      s.order()
       s.lanterns(0)
+      await s.rest(450)
+      s.order()
+      await s.rest(650)
     }
     this.busy = false
     // The first two nights take turns until the first key, so it shows what moves and what stays.
@@ -282,8 +287,8 @@ export class Floor extends Desk {
     const run = spec.holes || (oneLine(spec.starter) && spec.answers.every(oneLine) && oneLine(e.code)) ? 'Enter' : runKey()
     return [
       on ? { key: run, label: 'Next gap', run: () => { e.nextEmpty(); e.focus() } } : { key: run, label: 'Light it', run: () => this.go?.() },
-      ...this.whys(),
-      ...this.helps(''),
+      ...this.whys('Esc+W'), // (without a mouse: Esc lets go of the line, and then it's one letter)
+      ...this.helps('Esc+H'),
       { key: 'Esc', label: 'Stop writing', run: () => this.handsOff() },
     ]
   }
@@ -469,6 +474,9 @@ export class Floor extends Desk {
       stage.nights.set(0)
       await this.s.until(this.s.perf.home()) // first it's back in the lantern, then the sign goes up
       await this.s.home()
+      // the owner sees it too: only when the last board on the house has stopped turning, and a breath later
+      for (let k = 0; k < 60 && host.board.still?.() === false; k++) await this.s.rest(80, false)
+      await this.s.rest(this.fast ? 200 : 500)
     }
     stage.listening = true
     this.s.owner(spec.done)

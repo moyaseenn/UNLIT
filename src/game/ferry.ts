@@ -43,7 +43,7 @@ export function harbor(g: Game): void {
 let corner: HTMLButtonElement | null = null
 const free = (g: Game): boolean => !g.busy && !g.scene && g.book.seen('name') && !g.titling
 const mapKey = (): HTMLButtonElement => {
-  const b = document.createElement('button'); b.className = 'map-key'; b.tabIndex = -1; b.innerHTML = '<span class="cap">M</span> Map'
+  const b = document.createElement('button'); b.className = 'map-key board'; b.tabIndex = -1; b.innerHTML = '<span class="cap">M</span><b>Map</b>'
   b.addEventListener('mousedown', e => e.preventDefault()); document.body.append(b); return b
 }
 

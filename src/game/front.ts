@@ -14,7 +14,7 @@ import { Together } from './together'
 export class Rope {
   readonly el = document.createElement('div')
   private papers: HTMLButtonElement[] = []
-  private hung: Hung | null = null
+  hung: Hung | null = null
   private on = 0
   /** they hang there and wait for an answer */
   up = true
@@ -26,15 +26,18 @@ export class Rope {
       this.el.append(b); return b
     })
     document.body.append(this.el)
-    if (w.paint) { this.hung = new Hung(w, list.map(({ text }) => ({ text }))); this.hung.laid = this.lay } else this.el.classList.add('plain')
+    if (w.paint) { this.hung = new Hung(w, this.texts()); this.hung.laid = this.lay } else this.el.classList.add('plain')
     this.pick(0); addEventListener('keydown', this.key, true)
   }
+  private texts = (): { text: string }[] => this.list.map(({ text }) => ({ text }))
   /** every button lies where its paper hangs right now */
   private lay = (): void => { this.papers.forEach((b, i) => { const q = this.hung!.boxes[i]; if (q) b.style.cssText = `left:${Math.round(q.x0)}px;top:${Math.round(q.y0)}px;width:${Math.round(q.x1 - q.x0)}px;height:${Math.round(q.y1 - q.y0)}px` }) }
-  private pick(i: number): void { const was = this.on; this.on = (i + this.papers.length) % this.papers.length; if (was !== this.on) sound.play('uiMove'); this.papers.forEach((b, k) => b.classList.toggle('on', k === this.on)); this.hung?.pick(this.on) }
+  private pick(i: number): void { const was = this.on; this.on = Math.max(0, Math.min(this.papers.length - 1, i)); // the last one on each side is the end of the rope
+    if (was !== this.on) sound.play('uiMove'); this.papers.forEach((b, k) => b.classList.toggle('on', k === this.on)); this.hung?.pick(this.on) }
   private key = (e: KeyboardEvent): void => {
     if (e.metaKey || e.ctrlKey || e.altKey) return
-    if (['ArrowRight', 'ArrowDown', 'KeyD', 'KeyS', 'Tab'].includes(e.code)) this.pick(this.on + 1)
+    if (['ArrowRight', 'ArrowDown', 'KeyD', 'KeyS'].includes(e.code)) this.pick(this.on + 1)
+    else if (e.code === 'Tab') this.pick((this.on + (e.shiftKey ? this.papers.length - 1 : 1)) % this.papers.length)
     else if (['ArrowLeft', 'ArrowUp', 'KeyA', 'KeyW'].includes(e.code)) this.pick(this.on - 1)
     else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { if (!e.repeat) this.list[this.on]!.go() }
     else return
@@ -47,7 +50,7 @@ export class Rope {
     if (this.hung) { this.hung.tug(); await this.hung.drop() }
   }
   /** Everybody has changed their mind: the same papers come up again. */
-  back(): void { this.up = true; document.body.append(this.el); addEventListener('keydown', this.key, true); this.hung?.raise() }
+  back(): void { this.up = true; document.body.append(this.el); addEventListener('keydown', this.key, true); const h = this.hung; if (h) { h.change(this.texts()); h.laid = this.lay; h.pick(this.on) } }
   /** The camera leaves, and the posts stay behind. */
   leave(): void { const h = this.hung; if (!h) return; this.hung = null; h.laid = () => undefined; h.leave(); setTimeout(() => h.dispose(), 1500) }
 }
@@ -75,6 +78,7 @@ export async function front(g: Game, was: Stand | null = null): Promise<void> {
   // before anything has happened every lamp in town is on
   if (fresh) w.island.lots.forEach((_, i) => w.light(i, 5, false))
   for (let i = 0; i <= 6; i++) w.raiseLot(i)
+  g.wake() // what hangs on them is there from the first picture on, and doesn't come up later all of a sudden
   // here its last three letters always burn, or nobody could read what the game is called
   const then = letters(g.book), now = then.map((k, i) => Math.max(k, i > 1 ? 1 : 0)); if (title) { title.lantern(true); for (let i = 0; i < 5; i++) title.light(i, 0) }
   // the tune of the game, with as many players as there is light. Whoever goes straight into the town hears the street at once
@@ -89,7 +93,7 @@ export async function front(g: Game, was: Stand | null = null): Promise<void> {
   await new Promise<void>(done => {
     const rope = new Rope(w, [
       { text: was ? 'Continue' : 'Play', go: () => { street(); sound.unlock(); void rope.away().then(() => { rope.leave(); done() }) } },
-      { text: 'Play together', go: () => { sound.unlock(); void rope.away().then(() => meet(g)).then(into => { if (into) { rope.leave(); street(); done() } else rope.back() }) } },
+      { text: 'Play together', go: () => { sound.unlock(); void rope.away().then(() => meet(g, rope.hung)).then(into => { if (into) { rope.leave(); street(); done() } else rope.back() }) } },
     ])
     g.rope = rope
   })

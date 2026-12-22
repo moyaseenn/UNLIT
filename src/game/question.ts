@@ -20,7 +20,7 @@ export async function ask(g: Game, says: string, ways: readonly Way[]): Promise<
   if (still) { g.scene = true; g.push = {}; g.input.let(); g.input.free = false; g.hints.clear() }
   const box = document.createElement('div'); box.className = `meet asks${still ? ' street' : ''}`; box.setAttribute('role', 'dialog')
   box.innerHTML = `<div class="paper"><svg></svg><div class="in"><b></b></div></div>
-    <div class="does">${ways.map(([cap]) => `<button type="button"><span class="cap">${cap}</span> <span></span></button>`).join('')}</div>`
+    <div class="does board">${ways.map(([cap]) => `<button type="button"><span class="cap">${cap}</span> <span></span></button>`).join('')}</div>`
   box.querySelector('b')!.textContent = says
   const buttons = [...box.querySelectorAll<HTMLElement>('button')]; buttons.forEach((b, i) => { b.lastElementChild!.textContent = ways[i]![1] })
   // whatever they're typing doesn't go into the page below

@@ -1,12 +1,13 @@
 /**
- * A question of Glim's that you answer by typing. A slip of paper lies under the
- * code, you write on it and press Enter. Who has the right thing in mind is right,
+ * A question of Glim's that you answer by typing. A slip of paper hangs on the
+ * question, you write on it and press Enter. Who has the right thing in mind is right,
  * and the paper shows beside it how it is really written, with a word about that
  * the first time. If it was something else, the paper says what it really is, Glim
  * says why wherever one can see how somebody gets there, and the program shows it.
  */
 import { read } from '../alike'
 import { seedOf, sheet } from '../paper'
+import { leave } from '../pick'
 import type { Scene } from '../scene'
 import { shown } from '../shown'
 import { ticketSize } from './tickets'
@@ -33,10 +34,10 @@ export const typeIn = async (s: Scene, question: string): Promise<string> => (aw
 async function slip(s: Scene, question: string, truth: string | null, o: Asked = {}): Promise<{ ok: boolean; said: string }> {
   const { stage } = s
   const size = ticketSize(stage) * 1.12
-  const at = s.asks(question, size * 2.2, size * 7)
+  s.glim(question)
   const el = document.createElement('div')
   el.className = 'answer'
-  el.style.cssText = `left:${at.x}px;top:${at.y}px;font-size:${size}px`
+  el.style.fontSize = `${size}px`
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   const box = document.createElement('textarea')
   box.rows = 1
@@ -58,6 +59,7 @@ async function slip(s: Scene, question: string, truth: string | null, o: Asked =
   }
   box.addEventListener('input', fit)
   fit()
+  stage.glim.holds(el)
   el.animate([{ transform: 'translateY(14px) rotate(3deg)', opacity: 0 }, { transform: 'rotate(-1deg)', opacity: 1, offset: 0.7 }, { transform: 'none' }], { duration: 240, easing: 'ease-out' })
   box.focus()
   try {
@@ -86,9 +88,10 @@ async function slip(s: Scene, question: string, truth: string | null, o: Asked =
     if (says) s.glim(says, [paper])
     if (says || !ok) await s.stay()
     else await s.rest(near ? 2400 : 1200)
+    await s.hush()
     return { ok, said }
   } finally {
-    el.remove()
+    void leave(el)
     stage.glim.hide()
     stage.prompt([])
     stage.flame.mood = 'calm'
