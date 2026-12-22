@@ -11,6 +11,7 @@ import { BELT, loadNight } from '../render/paint/night'
 import { seaWaves } from '../render/paint/sea'
 import { LAMPS, ZONES } from '../render/shaders'
 import { Answer } from './answers'
+import { Sign, type Easel, type Face } from './sign'
 import { haloMesh, Mover, smokeMesh } from './extras'
 import type { OwnerLook } from '../content/town'
 import { places as cast } from '../content/town/all'
@@ -329,6 +330,16 @@ export class World {
     if (!all[n]) { all[n] = new Answer(this.lot(i), n, this.island.lots[i]!.flip, this.sheet, this.sheet, this.ink.glyphs, this); this.scene.add(all[n]!.group) }
     return all[n]!
   }
+  /** The sign with the code on it, while somebody works on a program (null otherwise), and where it hangs. */
+  sign: Sign | null = null
+  easel: Easel | null = null
+  hang(face: Face | null): Sign | null { this.sign?.dispose(); return (this.sign = face && this.paint ? new Sign(this, face) : null) }
+  /** Which spot of the picture is where on the plane z metres before the wall, once the camera stands square on to a floor. */
+  glass(i: number, n: Climb, z: number): { metres: number; at(px: number, py: number): { x: number; y: number } } {
+    const l = this.lot(i), p = pose(); this.stage(i, n, p)
+    const dx = p.eye.x - l.x, dz = p.eye.z - l.z, ex = dx * l.tx + dz * l.tz, ez = FACADE - (dx * l.tz - dz * l.tx), f = this.frame, metres = (2 * (ez - z) * Math.tan((p.fov * Math.PI) / 360)) / f.h
+    return { metres, at: (px, py) => ({ x: ex + (px - f.w / 2) * metres, y: p.eye.y - l.y - (py - f.h / 2) * metres }) }
+  }
   /** Answers changed shape: the feet have to be told. */
   settle(): void { this.near.clear() }
 
@@ -512,6 +523,7 @@ export class World {
       const p = this.places[i]; if (p) for (const l of p.notes.lamps) add(l.p, l.r * wide, this.past(l.zone, l.p), l.only)
       for (const a of this.answers.get(i) ?? []) if (a) for (const l of a.lamps) add(l.p, l.r * wide, a.since * 6)
     }
+    for (const l of this.sign?.lamps ?? []) add(l.p, l.r, 99)
     if (this.paint) for (const l of all) l.d -= l.r // a big lamp counts from further away
     all.sort((a, b) => a.d - b.d)
     const n = Math.min(all.length, LEVELS[ink.level]!.lamps, LAMPS), cut = all[n]?.d ?? 1e9 // the last ones that still fit fade out before they drop out, so none ever pops

@@ -3,11 +3,13 @@ import { sound } from '../audio'
 import { places } from '../content/town/all'
 import type { Engine } from '../engine/types'
 import { Floor, type Host, type Outcome } from '../stage/floor'
+import { codeOf } from '../stage/openers'
 import { specOf, type StepName } from '../stage/spec'
 import type { Answer } from '../world/answers'
 import { BEACON, STAND, type Climb } from '../world/lot'
 import { shapeOf } from '../world/shape'
 import type { Game } from './game'
+import { hangSign } from './sign'
 
 const STEPS: readonly StepName[] = ['floor0', 'floor1', 'floor2', 'beacon']
 
@@ -31,6 +33,8 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   stage.fit()
   const frame = (): void => { const p = stage.plan; w.frame = { ...p.front, w: p.w, h: p.h } }
   frame(); addEventListener('resize', frame)
+  stage.expect(...(spec.opener ? [codeOf(spec.opener)] : [spec.starter, spec.answers[0] ?? '']))
+  const down = hangSign(g, i, climb)
   w.quiet(i); w.go({ k: 'stage', lot: i, climb }, 1.05)
   sound.music('code', { lit: g.lit(), voices: g.voices() })
   const spot = l.s + STAND[climb].x * plan.flip
@@ -62,7 +66,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   addEventListener('mousedown', hold, true)
   let how: Outcome = 'left'
   try { how = await new Floor(stage, host, spec).play() } finally {
-    talk(); owner.voice = 0; stage.el.classList.add('away'); removeEventListener('resize', frame); removeEventListener('mousedown', hold, true)
+    talk(); owner.voice = 0; stage.el.classList.add('away'); down(); removeEventListener('resize', frame); removeEventListener('mousedown', hold, true)
     w.quiet(-1); g.input.let(); g.input.free = true; g.busy = false
   }
   if (back) {

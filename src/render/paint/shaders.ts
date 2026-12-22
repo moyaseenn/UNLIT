@@ -34,7 +34,7 @@ void main() {
   #ifdef HULL
     // the black copy: pushed out by the same width in the world, but never thinner than about a dot and a half on the screen
     float z = -(viewMatrix * vec4(p, 1.)).z, dot1 = 2. * uTanY * z / uResY;
-    p += mat3(modelMatrix) * (aPush.xyz * 1.6) * max(uHull, dot1 * 1.4);
+    p += mat3(modelMatrix) * (aPush.xyz * 1.6 / length(modelMatrix[0].xyz)) * max(uHull, dot1 * 1.4); // (a thing that is scaled keeps the outline of its neighbours)
   #endif
   vW = p; vN = normalize(mat3(modelMatrix) * normal.xyz);
   vec4 v = viewMatrix * vec4(p, 1.); vDepth = -v.z; gl_Position = projectionMatrix * v;

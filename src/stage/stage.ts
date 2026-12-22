@@ -49,7 +49,7 @@ export function plan(w: number, h: number, wide = false): Plan {
   const left = w * 0.485
   const right = w - Math.max(14, w * 0.018)
   const top = wide ? h * 0.205 : h * 0.31
-  const slip = wide ? { x0: w * 0.03, y0: h * 0.012, x1: w * 0.03 + Math.min(w * 0.385, u * 58), y1: top } : { x0: left, y0: h * 0.012, x1: left + Math.min((right - left) * 0.52, u * 47), y1: top }
+  const slip = wide ? { x0: w * 0.03, y0: h * 0.012, x1: w * 0.03 + Math.min(w * 0.385, u * 58), y1: top } : { x0: left + u * 10, y0: h * 0.09, x1: left + u * 10 + Math.min((right - left) * 0.52, u * 47), y1: top }
   return {
     w,
     h,
@@ -62,6 +62,19 @@ export function plan(w: number, h: number, wide = false): Plan {
     text: { x0: left - u * 0.5, y0: top, x1: right, y1: h * 0.895 },
     keys: { x0: left, y0: h * 0.915, x1: right, y1: h * 0.975 },
   }
+}
+
+/** A board with letters on it, in dots of the page: its left upper corner, how big the letters are, how high a line is, how far in the first letter is, how wide one is, and how many lines and letters have room. */
+export interface Boarding {
+  x: number
+  y: number
+  size: number
+  row: number
+  left: number
+  letter: number
+  rows: number
+  cols: number
+  paper: { x: number; y: number; wide: number; high: number } | null
 }
 
 export interface Prompt {
@@ -157,6 +170,18 @@ export class Stage {
     this.regrow()
   }
 
+  /** The board the letters are painted on and the paper with the order, in dots of the page. The sign in the street is built to this (game/door.ts). */
+  board(): Boarding {
+    const size = this.codeSize(), { text } = this.plan, mine = this.editor.code.split('\n'), s = this.slip
+    return {
+      x: text.x0, y: text.y0 + size * 0.5, size, row: size * (this.big ? 1.5 : 1.62), left: size * 1.9, letter: size * 0.6,
+      rows: Math.max(this.roomFor.lines, mine.length) + 1, cols: Math.max(this.roomFor.cols, ...mine.map(l => l.length)),
+      paper: s.hidden || s.classList.contains('away') ? null : { x: s.offsetLeft, y: s.offsetTop, wide: s.offsetWidth, high: s.offsetHeight },
+    }
+  }
+  /** something about the board or the paper is different now */
+  onBoard?: () => void
+
   /** Short programs are written large. Long ones smaller, never below what can be read. */
   private codeSize(): number {
     const p = this.plan
@@ -177,6 +202,7 @@ export class Stage {
     this.el.style.setProperty('--code', `${size}px`)
     this.flame.size = Math.max(26, size * 1.36)
     this.editor.view.requestMeasure()
+    this.onBoard?.()
   }
 
   private sheets(): void {
@@ -192,6 +218,7 @@ export class Stage {
     }
     const busy = !this.big && !this.slip.hidden && !this.slip.classList.contains('away')
     this.wire.place(p.wire.x1 - p.wire.x0, p.wire.y1 - p.wire.y0, Math.max(13, p.u * 2.62), busy ? p.slip.x1 - p.slip.x0 + p.u * 2 : 0)
+    this.onBoard?.()
   }
 
   /** The order, pegged to the rope. */
