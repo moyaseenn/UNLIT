@@ -527,6 +527,8 @@ export class World {
     for (const l of this.ground.ledges(x, 1)) { if (l.stone || x < l.x0 - 0.42 || x > l.x1 + 0.42) continue; const top = topAt(l, x); if (top > y + 0.12 && top - (l.thick ?? 0.36) < y + 1.42) return true }
     return false
   }
+  /** A door that stands open across the pavement (world/sites): one walks round it, so nobody goes through it. How far from the line of the road that leaves. */
+  private round(x: number): number { const q = this.island.strip.lotAt(x), z = this.places[q.i]?.thing?.aside?.(x - q.s) ?? 0; return z ? FACADE - z : Infinity }
   /** gulls went up this frame */
   scared = false
   update(dt: number, keys: Keys): Motion[] {
@@ -541,7 +543,7 @@ export class World {
     for (const all of this.answers.values()) for (const a of all) a?.update(dt, feet)
     const b = body.drawn(), i = strip.lotAt(b.x).i
     // on the pavement you walk out in the street, on anything else close to the wall
-    const lane = this.between(b.x, b.y) ? 0.9 : body.on ? (body.on.stone ? 0.9 : 1.6) : b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane
+    const lane = Math.min(this.between(b.x, b.y) ? 0.9 : body.on ? (body.on.stone ? 0.9 : 1.6) : b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane, this.round(b.x))
     this.lane += (lane - this.lane) * (1 - Math.exp(-9 * dt))
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)

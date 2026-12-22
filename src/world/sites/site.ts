@@ -41,6 +41,8 @@ export interface Thing {
   end(o: Act): Promise<void>
   /** what it did stands there afterwards, so it stands there again as soon as the other nights are over: stairs, and not words */
   readonly stays?: boolean
+  /** something of it stands across the pavement right now, a door that opened: how near to the reader somebody has to walk here to get round it, in the place's own metres. 0: nothing is in the way */
+  aside?(x: number): number
   /** its words hang beside it in the picture now, or they are gone */
   speaks?(up: boolean): void
   /** where its words come out, in the world, and whose balloon they stand in */
