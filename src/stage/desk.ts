@@ -103,6 +103,7 @@ export abstract class Desk {
       if (said.span) marks.push({ line: said.line, c0: said.span[0] - 1, c1: said.span[1] - 1, class: 'c-wrong' })
       stage.editor.mark(marks)
       stage.moth({ line: said.line, species: said.species })
+      stage.editor.goTo(said.line, said.span)
       await perf.walk(said.line, 260)
     }
     host.sound('moth')

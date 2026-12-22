@@ -67,7 +67,7 @@ class Slat {
     const now = JSON.stringify([n.lines, size.toFixed(4), n.state === 'shut']); if (now === this.was) return; this.was = now
     clear(this.words)
     for (const side of [1, -1]) {
-      const m = painted(this.w, n.lines.map((text, k): Line => ({ text, x: 0, y: ((n.lines.length - 1) / 2 - k) * size * 1.1 - size * 0.3, size, ink: side > 0 ? PALE : DARK, dim: n.state === 'shut' ? 0.5 : 1 })))
+      const m = painted(this.w, n.lines.map((text, k): Line => ({ text, x: 0, y: ((n.lines.length - 1) / 2 - k) * size * 1.1 - size * 0.3, size, ink: side > 0 ? PALE : DARK, dim: n.state === 'shut' ? 0.88 : 1 })))
       if (side > 0) m.position.z = 0.068; else { m.rotation.x = Math.PI; m.position.z = -0.068 }
       this.words.add(m)
     }
@@ -85,14 +85,18 @@ class Slat {
 
 export class NightBoards {
   readonly group = new Group()
-  private frame = new Group(); private hand = new Group(); private slats: Slat[] = []; private list: readonly Night[] = []
+  private frame = new Group(); private bars = new Group(); private hand = new Group(); private slats: Slat[] = []; private list: readonly Night[] = []
   /** where they hang, how far they slide in behind the sign, and how far that has come: 0 they are out, 1 they are gone */
   private at = 0; private deep = 1; private up = 1
+  /** they come after the paper and the values: so many seconds later */
+  private wait = 0
+  /** how much of their full length they hang at: pulled together like a blind while they are behind the sign, or the last one would stick out under it. short: how much that is */
+  private open = 1; private vo = 0; private short = 1
   private built = ''; private going = false; private handAt = 0; private handV = 0
-  constructor(private w: World, private dots: number) { this.group.add(this.frame, this.hand); this.group.visible = false }
+  constructor(private w: World, private dots: number) { this.group.add(this.frame, this.bars, this.hand); this.group.visible = false }
 
-  /** These hang there from now on. x and y in dots of the page, from the middle of the face's upper edge. post: where the sign's own post begins, in own metres. still: they were there before, only the sign is new */
-  show(list: readonly Night[], post: number, still = false): void {
+  /** These hang there from now on. x and y in dots of the page, from the middle of the face's upper edge. post: where the sign's own post begins, low: where its frame ends below, in own metres. still: they were there before, only the sign is new */
+  show(list: readonly Night[], post: number, low: number, still = false): void {
     if (!list.length) { this.going = true; return } // it's hauled up, and only then forgotten
     const fresh = this.going || !this.list.length, d = this.dots, a = list[0]!, wide = a.w / d; this.going = false; this.list = list
     // the same letters on all of them, so big that the longest words have some wood left beside them
@@ -102,19 +106,24 @@ export class NightBoards {
       let s = this.slats[i]; if (!s) { s = new Slat(this.w, i); this.slats.push(s); this.group.add(s.pin); s.y = i && !fresh ? this.y(i - 1) : this.y(i); if (fresh) s.turn = n.state === 'pass' ? 1 : 0 }
       s.dress(n, n.w / d, n.h / d, size)
     })
-    this.at = a.x / d + wide / 2; this.deep = wide + 0.5; this.group.position.set(this.at, 0, OUT); if (fresh) { this.up = still ? 0 : 1; this.handAt = this.y(Math.max(0, list.findIndex(n => n.now))) }
-    this.bars(wide, post - this.group.position.x)
+    this.at = a.x / d + wide / 2; this.deep = wide + 0.5; this.group.position.set(this.at, 0, OUT); const first = this.y(0), end = this.y(list.length - 1); this.short = Math.min(1, Math.max(0.3, (first - low - list[list.length - 1]!.h / d / 2 - 0.2) / Math.max(0.01, first - end)))
+    if (fresh) { this.up = still ? 0 : 1; this.open = still ? 1 : this.short; this.vo = 0; this.wait = still ? 0 : 0.7; this.handAt = this.y(Math.max(0, list.findIndex(n => n.now))) }
+    this.hangers(wide, post - this.group.position.x)
     this.step(0)
   }
+  /** how long the two bars are */
+  private long = 1
   private y(i: number): number { const n = this.list[i]!; return -(n.y + n.h / 2) / this.dots }
   /** the two bars, the arm they hang from, and the hand */
-  private bars(wide: number, post: number): void {
+  private hangers(wide: number, post: number): void {
     const n = this.list, last = n[n.length - 1]!, x = wide / 2 + 0.07, top = -n[0]!.y / this.dots + 0.2, low = -(last.y + last.h) / this.dots - 0.1, key = [wide.toFixed(2), post.toFixed(2), top.toFixed(2), low.toFixed(2)].join(); if (key === this.built) return
-    this.built = key; clear(this.frame); clear(this.hand)
+    this.built = key; clear(this.frame); clear(this.bars); clear(this.hand); this.bars.position.y = top; this.long = top - low
     prop(this.w, this.frame, 67, RULES, put => {
       put('arm', 'iron', rod([[-x - 0.12, top, 0], [post + 0.06, top, 0]], 0.045, 7)); put('brace', 'iron', rod([[x * 0.3, top, 0], [(x * 0.3 + post) / 2 + 0.1, top - 0.1, 0], [post + 0.05, top - 0.42, 0]], 0.03, 6))
-      for (const s of [-1, 1]) { put('bar' + s, 'iron', rod([[s * x, top, 0], [s * x, low, 0]], 0.028, 6)); put('knob' + s, 'iron', moved(lathe([[0, -0.05], [0.05, -0.02], [0.05, 0.03], [0, 0.06]], 9), shift([s * x, low, 0]))) }
       put('tip', 'iron', moved(lathe([[0, -0.06], [0.06, -0.02], [0.06, 0.03], [0, 0.07]], 9), shift([-x - 0.14, top, 0])))
+    })
+    prop(this.w, this.bars, 69, RULES, put => {
+      for (const s of [-1, 1]) { put('bar' + s, 'iron', rod([[s * x, 0, 0], [s * x, low - top, 0]], 0.028, 6)); put('knob' + s, 'iron', moved(lathe([[0, -0.05], [0.05, -0.02], [0.05, 0.03], [0, 0.06]], 9), shift([s * x, low - top, 0]))) }
     })
     prop(this.w, this.hand, 68, RULES, put => {
       put('ring', 'brass', moved(lathe([[0.03, -0.09], [0.066, -0.075], [0.066, 0.075], [0.03, 0.09]], 10), shift([-x, 0, 0])))
@@ -125,12 +134,16 @@ export class NightBoards {
   }
   step(dt: number): void {
     const { list } = this; if (!list.length) { this.group.visible = false; return }
-    this.up = this.going ? this.up + dt * (1.2 + this.up * 5) : this.up * Math.exp(-dt * 8); const in_ = Math.min(1, this.up) * this.deep; this.group.position.x = this.at + in_; this.group.position.z = OUT - Math.min(1, in_ * 12) * BEHIND
+    // they come out short and let themselves down, and pull themselves up again before they go
+    const to_ = this.going || this.wait > 0 || this.up > 0.08 ? this.short : 1; this.vo += (170 * (to_ - this.open) - 19 * this.vo) * dt; this.open += this.vo * dt
+    this.up = this.going ? (this.open - this.short > 0.03 ? this.up : this.up + dt * (1.2 + this.up * 5)) : (this.wait -= dt) > 0 ? this.up : this.up * Math.exp(-dt * 8); const in_ = Math.min(1, this.up) * this.deep; this.group.position.x = this.at + in_; this.group.position.z = OUT - Math.min(1, in_ * 12) * BEHIND
     if (this.going && this.up > 1) { this.list = []; for (const s of this.slats) { clear(s.pin); s.pin.removeFromParent() } this.slats = []; this.group.visible = false; return }
     this.group.visible = true; const still = !dt && this.up > 0.98
-    for (const [i, s] of this.slats.entries()) s.step(dt, list[i]!, this.y(i), still)
+    const first = this.y(0), pulled = (y: number): number => first + (y - first) * this.open, shut = this.short < 1 ? Math.max(0, (1 - this.open) / (1 - this.short)) : 0
+    for (const [i, s] of this.slats.entries()) { s.step(dt, list[i]!, this.y(i), still); s.pin.position.y = pulled(s.y); s.pin.position.z -= i * 0.075 * shut }
+    this.bars.scale.y = 1 - ((first - this.y(list.length - 1)) * (1 - this.open)) / this.long
     const at = list.findIndex(n => n.now), to = this.y(Math.max(0, at)); this.handV += (196 * (to - this.handAt) - 28 * this.handV) * dt; this.handAt += this.handV * dt
-    this.hand.visible = at >= 0; this.hand.position.y = this.handAt
+    this.hand.visible = at >= 0; this.hand.position.y = pulled(this.handAt)
   }
   dispose(): void { clear(this.group); this.group.removeFromParent() }
 }

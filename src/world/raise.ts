@@ -68,10 +68,10 @@ function ask(q: What, now = false): Promise<void> {
   })
   asked.set(k, job); hand(); return job
 }
-/** Places somebody will stand in front of in a moment, at the start of the game or after the ferry, and the sign over the roofs of the quay. Comes back when they're there, or after a while without them: then the game builds what's missing itself. */
-export async function early(island: Island['id'], places: readonly number[], painted: boolean): Promise<void> {
+/** Places somebody will stand in front of in a moment, at the start of the game or after the ferry, and the sign over the roofs of the quay. Comes back when they're there, or after a while without them: then the game builds what's missing itself. each: how many of how many stand by now. */
+export async function early(island: Island['id'], places: readonly number[], painted: boolean, each: (done: number, all: number) => void = () => undefined): Promise<void> {
   const all: What[] = [...(island === 'saltwick' && painted ? [{ thing: 'title' } as const] : []), ...places.map(i => ({ island, i, painted }))]
-  room = ROOM; await Promise.race([Promise.all(all.map(q => ask(q))), new Promise(done => setTimeout(done, 20e3))]); room = 1; hand()
+  let done = 0; room = ROOM; await Promise.race([Promise.all(all.map(q => ask(q).then(() => each(++done, all.length)))), new Promise(done => setTimeout(done, 20e3))]); room = 1; hand()
 }
 /** Something the helper has drawn that isn't a place, if it's finished. Whoever takes it has it alone. */
 export function brought(thing: string): Ready | undefined { const r = there.get(thing); there.delete(thing); return r }
