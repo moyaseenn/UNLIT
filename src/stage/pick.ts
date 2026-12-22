@@ -96,10 +96,13 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
       stop()
       done({ i, settle: right => settle(i, right) })
     }
+    const since = performance.now()
     const key = (e: KeyboardEvent): void => {
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const n = Number(e.key)
-      if (n >= 1 && n <= els.length) end(n - 1)
+      // Enter in the first moment was meant for the screen before. A number never is.
+      if ((e.key === 'Enter' || e.key === ' ') && (e.repeat || performance.now() - since < 350)) void 0
+      else if (n >= 1 && n <= els.length) end(n - 1)
       else if (['ArrowDown', 'ArrowRight', 's', 'd'].includes(e.key)) look(on + 1)
       else if (['ArrowUp', 'ArrowLeft', 'w', 'a'].includes(e.key)) look(on - 1)
       else if (e.key === 'Enter' || e.key === ' ') end(on)
