@@ -2,7 +2,7 @@
  * Two people on two laptops, in the real game: two browsers with saves of their own, the packed file opened from the disk,
  * the internet in between, and only keys and the mouse.
  *
- *   node tests/net/two-players.mjs [file:///…/UNLIT.html] [meet swap lights island lid wifi same saves offline apart files empty stranger twice postcard]
+ *   node tests/net/two-players.mjs [file:///…/UNLIT.html] [meet swap lights again roof island lid wifi same saves offline apart files empty stranger twice postcard]
  *
  * It says what it saw, line by line, puts pictures into /tmp/unlit-two and ends with an error when something didn't work.
  * The names are Sam and Mia and the words are random, so nothing about anybody goes out.
@@ -35,8 +35,9 @@ let holds = null
 
 /** Somebody with a laptop. home: the folder their save lives in, to come back to. */
 async function person(name, { flags = [], home = mkdtempSync(join(tmpdir(), 'unlit-two-')), before, file = FILE, plain = false } = {}) {
-  const ctx = await chromium.launchPersistentContext(home, { headless: true, channel: 'chromium', args: [...GPU, ...flags], viewport: { width: 1180, height: 700 } })
+  const ctx = await chromium.launchPersistentContext(home, { headless: true, timeout: 900_000, channel: 'chromium', args: [...GPU, ...flags], viewport: { width: 1180, height: 700 } })
   const page = ctx.pages()[0] ?? await ctx.newPage(), errors = []
+  page.setDefaultTimeout(30_000 * SLOW); page.setDefaultNavigationTimeout(60_000 * SLOW)
   page.on('pageerror', e => errors.push(String(e))); page.on('console', m => m.type() === 'error' && !/WebSocket|ERR_/.test(m.text()) && !/favicon/.test(m.location().url) && errors.push(`${m.text()} ${m.location().url}`))
   page.on('filechooser', () => undefined) // from the beginning, or the first one opens before anybody listens
   if (before) await page.addInitScript(before)
@@ -52,6 +53,8 @@ async function person(name, { flags = [], home = mkdtempSync(join(tmpdir(), 'unl
     close: () => { open.delete(me); return ctx.close().catch(() => undefined) },
     how: () => page.evaluate(() => document.querySelector('.meet .how')?.textContent ?? ''),
     news: () => page.evaluate(() => document.querySelector('.news')?.textContent ?? ''),
+    /** what hangs there at this moment */
+    hears: () => page.evaluate(() => document.querySelector('.news.on')?.textContent ?? ''),
     /** the news come one after the other, so wait for the line */
     reads: async (what, ms = 14_000) => { const ok = await me.until(w => new RegExp(w).test(document.querySelector('.news')?.textContent ?? ''), ms, what); return [await me.news(), ok] },
     level: id => page.evaluate(i => game.book.level(i), id),
@@ -66,11 +69,11 @@ async function person(name, { flags = [], home = mkdtempSync(join(tmpdir(), 'unl
     /** What hangs on a floor: every line, and whose it is. */
     wall: (id, n = 0) => page.evaluate(([i, c]) => { const w = game.world, k = w.island.lots.findIndex(l => l.id === i), s = w.answer(k, c).shown; return (s?.rows ?? []).map(r => `${r[0]?.coat ?? ''}:${r.map(x => x.text).join('')}`).join(' / ') }, [id, n]),
   }
-  open.add(me); if (holds) { const h = holds; holds = null; await h.close() } await page.goto(file); if (!plain) { await me.until(HANGS, 60_000); await wait(300) }
+  open.add(me); if (holds) { const h = holds; holds = null; await h.close() } await page.goto(file, { waitUntil: 'commit', timeout: 60_000 * SLOW }); if (!plain) { await me.until(HANGS, 60_000); await wait(300) }
   return me
 }
 /** Past the opening already, as on any later evening. */
-const old = async p => { await p.ask(() => { for (const b of ['opening', 'name', 'door']) game.book.see(b) }); await wait(500); await p.page.reload(); await p.until(HANGS, 60_000); await wait(300) }
+const old = async p => { await p.ask(() => { for (const b of ['opening', 'name', 'door']) game.book.see(b) }); await wait(500); await p.page.reload({ waitUntil: 'commit', timeout: 60_000 * SLOW }); await p.until(HANGS, 60_000); await wait(300) }
 /** From the first picture to the paper, by mouse or by keys. */
 const paper = async (p, mouse) => { if (mouse) { const b = await p.page.locator('.note').nth(1).boundingBox(); await p.page.mouse.click(b.x + b.width / 2, b.y + b.height / 2) } else { await p.page.keyboard.press('ArrowRight'); await p.page.keyboard.press('Enter') } await p.until(() => !!document.querySelector('.meet')); await wait(350) }
 const call = async (p, name) => { await p.page.fill('.meet .who', ''); await p.page.click('.meet .who'); await p.page.keyboard.type(name); await p.page.keyboard.press('Enter') }
@@ -92,7 +95,7 @@ const evening = p => p.ask(async () => { for (const [id, n] of [['65-strings', 4
 /** What lies in the drawer for the other one: whose town, and how many houses are lit in it. */
 const drawer = p => p.ask(() => new Promise(done => { const asked = indexedDB.open('unlit-friends'); asked.onerror = () => done([]); asked.onsuccess = () => { const db = asked.result; if (!db.objectStoreNames.contains('towns')) { db.close(); return done([]) } const all = db.transaction('towns').objectStore('towns').getAll(); all.onsuccess = () => { db.close(); done(all.result.map(t => `${t.name} ${t.lit}`)) } } }))
 /** The paper with a question on it. */
-const asks = p => p.ask(() => document.querySelector('.asks b')?.textContent ?? '')
+const asks = p => p.ask(() => (document.querySelector('.asks b')?.textContent ?? '').replaceAll('\u00a0', ' '))
 const more = (a, b) => b.filter(x => !a.includes(x))
 const until = async (f, ms = 20_000) => { for (const end = Date.now() + ms * SLOW; Date.now() < end; await wait(250)) if (await f()) return true; return false }
 const kept = (p, what) => until(async () => (await drawer(p)).includes(what))
@@ -159,8 +162,86 @@ const scenes = {
     const label = await mia.ask(() => [...document.querySelectorAll('.hint.on')].map(h => h.textContent).join(' | ')); say(`at its door Mia reads "${label}"`, /Write your own/.test(label))
     await HELLO(mia, 'MIA'); say('and she writes the same floor herself', await mia.until(() => game.book.mine('65-strings') === 1, 60_000) && await back(mia)); await wait(2000)
     await door(sam, '65-names'); await door(sam, '65-strings'); await wait(1200); const walls = [await sam.wall('65-strings'), await mia.wall('65-strings')]; say(`now both words hang on both screens: Sam sees ${walls[0]}, Mia sees ${walls[1]}`, walls[0] === walls[1] && /HELLO/.test(walls[0]) && /MIA/.test(walls[0]) && /red:/.test(walls[0]) && /blue:/.test(walls[0])); await Promise.all([sam.shot('lights-own'), mia.shot('lights-own')])
-    const { home } = mia; await wait(600); await mia.close(); const [gone, heard] = await sam.reads('hear Mia|went home', 20_000); say(`Mia closes the page for tonight. Sam reads "${gone}"`, heard); await sam.shot('gone')
+    const { home } = mia; await wait(600); await mia.close(); const [gone, heard] = await sam.reads('Mia’s lantern', 20_000); say(`Mia closes the page for tonight. Sam reads "${gone}"`, heard); await sam.shot('gone')
     const again = await person('Mia', { home }); await again.page.keyboard.press('Enter'); await street(again); const kept = await again.ask(() => [game.book.level('65-strings'), JSON.stringify(game.book.answers('65-strings')[0] ?? '')]); say(`tomorrow, alone, the tower still has ${kept[0]} light and says ${(kept[1].match(/"text":"(.)"/g) ?? []).map(x => x[8]).join('')}`, kept[0] === 1 && kept[1].includes('"M"')); return [sam, again]
+  },
+  /**
+   * Somebody closes the window in the middle of a word and opens it again, while the other one goes on writing. Nobody types any words for that, and they stand beside each
+   * other again. Then the same after a crash and with a newer file, and the next evening, when both of them start anew.
+   */
+  async again() {
+    const ID = '65-strings', { sam, mia } = await pair(), room = await sam.ask(() => game.together.link.code), coats = await Promise.all([sam, mia].map(p => p.ask(() => game.together.coat)))
+    const small = () => document.querySelector('.news.small.on')?.textContent ?? '', note = async (p, what, ms = 20_000) => { const from = Date.now(), ok = await p.until(w => new RegExp(w).test(document.querySelector('.news.small.on')?.textContent ?? ''), ms, what); return [ok && Date.now() - from, await p.ask(small)] }
+    /** what the small paper lies on, of everything somebody reads or looks at while they write */
+    const under = p => p.ask(async () => { await game.wait(0.5); const n = document.querySelector('.news').getBoundingClientRect(), hits = r => r.left < n.right && r.right > n.left && r.top < n.bottom && r.bottom > n.top, all = [...document.querySelectorAll('.cm-editor, .slip:not(.away), .keys button, .scrap:not([hidden]), .say:not([hidden]), .night')].filter(e => e.getClientRects().length && hits(e.getBoundingClientRect())).map(e => e.className); return { paper: [n.left, n.top, n.right, n.bottom].map(Math.round), all } })
+    /** a double click on the file, and Continue as soon as it hangs there. How long until each of them sees the other one */
+    const comes = async (name, o, other) => {
+      const from = Date.now(), p = await person(name, o), first = Date.now() - from; await p.page.keyboard.press('Enter'); const at = async q => (await sees(q)) && Date.now() - from, [mine, theirs] = await Promise.all([at(p), at(other)])
+      say(`${name} opens UNLIT again: the first picture after ${(first / 1000).toFixed(1)} s, and ${(mine / 1000).toFixed(1)} s after the double click ${name} sees ${other.name}, ${other.name} sees ${name} after ${(theirs / 1000).toFixed(1)} s`, !!mine && !!theirs); return p
+    }
+    const start = async (p, text) => { await door(p, ID); await p.page.keyboard.press('Enter'); await p.through(editing); await wait(700); await p.page.keyboard.type(text) }
+    await start(mia, 'MI'); await start(sam, 'HEL'); await wait(1500); await mia.shot('again-1'); await sam.close()
+    const [ms, line] = await note(mia, 'lantern went out'), lies = await under(mia); await mia.shot('again-2'); say(`Sam closes the window. ${ms} ms later Mia reads "${line}" while she writes`, !!ms); say(`the paper hangs at ${lies.paper} and covers ${lies.all.join(', ') || 'nothing'}`, !lies.all.length)
+    await mia.page.keyboard.type('A'); say('she can go on writing', await mia.ask(() => game.busy && game.stage.editor.code.includes('"MIA"')))
+    const [again, [soon, back2]] = await Promise.all([comes('Sam', { home: sam.home }, mia), note(mia, 'is back', 180_000)]); await Promise.all([again.shot('again-3'), mia.shot('again-3')]); say(`Mia reads "${back2}"`, soon !== false); say('they are in the same room as before', await again.ask(() => game.together.link.code) === room)
+    say('and Sam’s half word is still there', await again.ask(id => JSON.stringify(game.book.keeper.player().buildings[id] ?? {}).includes('HEL'), ID))
+    // her laptop just goes off, and she comes back with a newer file
+    const newer = join(OUT, 'a newer UNLIT.html'), now = readFileSync(fileURLToPath(FILE), 'utf8'), made = now.match(/<meta name="made" content="(\d+)"/)?.[1]; writeFileSync(newer, now.replace(`content="${made}"`, 'content="203001010900"')); mia.signal('SIGKILL'); await mia.close()
+    const [gone, told] = await again.reads('Mia’s lantern', 40_000); await again.shot('again-4'); say(`Mia’s laptop goes off. Sam reads "${gone}"`, told)
+    const [third, [is, was]] = await Promise.all([comes('Mia', { home: mia.home, file: pathToFileURL(newer).href }, again), again.reads('Mia is back', 180_000)]); say(`Sam reads "${is}"`, was); const [[a, oka], [b, okb]] = await Promise.all([again.reads('newer|older', 20_000), third.reads('newer|older', 20_000)]); await Promise.all([again.shot('again-5'), third.shot('again-5')])
+    say(`Sam has the older file and reads "${a}"`, oka && /Mia has a newer/.test(a)); say(`Mia has the newer one and reads "${b}"`, okb && /Sam has an older/.test(b))
+    // the next evening: both have closed it, she's first, and nobody types anything
+    await again.close(); await third.reads('Sam’s lantern', 40_000); await third.close(); const early = await person('Mia', { home: mia.home }); await early.page.keyboard.press('Enter'); await street(early); await wait(4000); await early.shot('again-6')
+    say(`alone on the next evening nothing is in her way: the slip with the words is ${await early.ask(() => document.querySelector('.words-slip.on') ? 'there' : 'away')} and she reads "${await early.news()}"`, !(await early.ask(() => !!document.querySelector('.words-slip.on') || !!document.querySelector('.news.on')))); const late = await comes('Sam', { home: sam.home }, early)
+    const now2 = await Promise.all([late, early].map(p => p.ask(() => game.together.coat))); say(`the coats are the same as yesterday: ${now2.join(' and ')}`, now2.join() === coats.join()); await late.close(); await early.close()
+    // and "Play together" goes back to the same one
+    const she = await person('Mia', { home: mia.home }); await she.page.keyboard.press('ArrowRight'); await she.page.keyboard.press('Enter'); await until(async () => /last time/.test(await asks(she))); await wait(700); await she.shot('again-7'); say(`"Play together": "${await asks(she)}"`, /Sam/.test(await asks(she)) && (await asks(she)).includes(room.replaceAll('-', ' ')))
+    await she.page.keyboard.press('Enter'); await she.until(() => !!document.querySelector('.meet .words')); await wait(1200); await she.shot('again-8'); say(`she goes back to Sam, with the words "${await words(she)}", and reads "${await she.how()}"`, await words(she) === room.replaceAll('-', ' ')); const he = await comes('Sam', { home: sam.home }, she); say('and he only had to open UNLIT', await street(she)); await he.close(); await she.close()
+    const new1 = await person('Mia', { home: mia.home }); await new1.page.keyboard.press('ArrowRight'); await new1.page.keyboard.press('Enter'); await until(async () => /last time/.test(await asks(new1))); await wait(400); await new1.page.keyboard.press('KeyN'); await new1.until(() => !!document.querySelector('.meet .words')); await wait(500); say(`N gives her new words: "${await words(new1)}"`, await words(new1) !== room.replaceAll('-', ' ')); return [new1]
+  },
+  /**
+   * The two on the Radio Tower. She jumps up past the words and the shelves, and on his laptop she's in front of them too. He writes on the roof, and her lamp waits
+   * until he has really lit his. The paper that says so hangs beside the lamp. Then she writes her own secret, and each of them has rows of their own.
+   */
+  async roof() {
+    const ID = '65-strings', says = secret => `NURA CALLING\n\n"${secret}"\nNURA CALLING`, code = secret => `print("NURA CALLING")\nprint()\nprint("\\"${secret}\\"")\nprint("NURA CALLING")`
+    const floors = p => p.ask(async id => { for (const [c, text] of ['HELLO', 'I AM UP HERE\nLOOK', 'A GULL\n"I AM HUNGRY"'].entries()) { game.book.keep(`${id}/floor${c}`, `print("${c}")`); game.book.win(id, c, { kind: 'text', rows: text.split('\n').map(l => [...l].map(t => ({ text: t }))) }) } await game.book.keeper.flush() }, ID)
+    const { sam, mia } = await pair({ first: (a, b) => Promise.all([floors(a), floors(b)]) })
+    const put = (p, x, y) => p.ask(async ([id, x, y]) => { const w = game.world, l = w.lot(w.island.lots.findIndex(q => q.id === id)); w.put(l.s + x, l.y + y); await game.wait(0.5) }, [ID, x, y])
+    const height = p => p.ask(id => game.world.level(game.world.island.lots.findIndex(l => l.id === id)), ID)
+    say(`three floors are alight in both streets (${await height(sam)} and ${await height(mia)})`, await height(sam) === 3 && await height(mia) === 3)
+    await Promise.all([put(sam, -8, 0), put(mia, 2.6, 3.6)]); await wait(1500)
+    // every picture on both laptops: where she is over there, and where she's drawn here
+    for (const [p, whose] of [[mia, 'own'], [sam, 'friend']]) await p.ask(whose => { window.seen = []; const t = game.together; game.each(() => { const k = whose === 'own' ? game.world.kid : t.friend.kid, g = k.group.position; if (window.seen.length < 6000) window.seen.push([t.link.clock(), g.x, g.y, g.z, whose === 'own' ? game.world.deep : t.friend.lane + 0.3 * (t.friend.behind ?? 0)]) }) }, whose)
+    // off a shelf, past the words, down to the street and up again, five times. He stands far away, so nobody has to make room for anybody
+    for (const [x, y, way] of [[2.6, 3.6, 'ArrowLeft'], [-2.4, 7.2, 'ArrowRight'], [1.2, 10.8, 'ArrowRight'], [-2.6, 10.8, 'ArrowLeft'], [2.4, 3.6, 'ArrowLeft']]) { await put(mia, x, y); await wait(400); await mia.page.keyboard.down(way); await wait(900); for (let k = 0; k < 3; k++) { await mia.page.keyboard.press('Space', { delay: 240 }); await wait(420) } await mia.page.keyboard.up(way); await wait(500) }
+    const [own, here] = await Promise.all([mia.ask(() => window.seen), sam.ask(() => window.seen)]), late = 180, off = here.flatMap(q => { const n = own.findIndex(o => o[0] >= q[0] - late); if (n < 1) return []; const a = own[n - 1], b = own[n], k = (q[0] - late - a[0]) / (b[0] - a[0]); return [[1, 2, 3, 4].map(j => Math.abs(a[j] + (b[j] - a[j]) * k - q[j]))] })
+    const worst = j => Math.max(...off.map(q => q[j])), most = j => off.map(q => q[j]).sort((a, b) => a - b)[Math.floor(off.length * 0.95)], cm = m => Math.round(m * 100); const deep = own.map(q => q[4])
+    say(`she jumps for ${((own.at(-1)[0] - own[0][0]) / 1000).toFixed(1)} s, ${cm(Math.min(...deep))} to ${cm(Math.max(...deep))} cm deep in the street. In ${off.length} pictures on his laptop she's off by at most ${cm(most(3))} cm in depth for 95 of 100 (worst ${cm(worst(3))}), ${cm(most(0))} cm along the street and ${cm(most(1))} cm in height`, off.length > 60 && Math.max(...deep) - Math.min(...deep) > 0.5 && most(3) < 0.12 && worst(3) < 0.35)
+    // standing still with a row of words before her chest: in front of it on both
+    for (const [i, [x, y]] of [[-1.6, 3.6], [0.2, 7.2]].entries()) { await put(mia, x, y); await put(sam, x < 0 ? 2.6 : -2.6, y); await wait(1200); await mia.page.keyboard.press('Space', { delay: 300 }); await wait(1300); await Promise.all([sam.shot(`roof-${i + 1}`), mia.shot(`roof-${i + 1}`)])
+      const [a, b] = await Promise.all([mia.ask(() => [game.world.body.x, game.world.body.y, game.world.deep]), sam.ask(() => [game.together.friend.at.x, game.together.friend.at.y, game.together.friend.lane])]); say(`she stands ${a.map(q => q.toFixed(2)).join(', ')} and he sees her at ${b.map(q => q.toFixed(2)).join(', ')} (along, up, deep)`, a.every((q, j) => Math.abs(q - b[j]) < 0.05)) }
+    // Nura waits on the roof. Mia stops right where she stands, so she makes a step of room, and that has to be the same step on his laptop
+    const nura = p => p.ask(id => { const w = game.world, i = w.island.lots.findIndex(l => l.id === id); return w.places[i].owner.along - w.lot(i).s }, ID), home = await nura(sam); await put(mia, home, 10.8); await wait(2600)
+    const [there, over] = [await nura(mia), await nura(sam)], stands = await mia.ask(id => { const w = game.world, i = w.island.lots.findIndex(l => l.id === id); return w.body.x - w.lot(i).s }, ID); await Promise.all([sam.shot('roof-room'), mia.shot('roof-room')])
+    say(`Nura waits at ${home.toFixed(2)} m. Mia stops there, and Nura steps to ${there.toFixed(2)} on her laptop and to ${over.toFixed(2)} on his`, Math.abs(there - over) < 0.06 && Math.abs(over - stands) > 0.88)
+    // the roof
+    const write = async (p, secret) => {
+      await p.ask(async id => { const w = game.world, k = w.island.lots.findIndex(q => q.id === id), l = w.lot(k); for (let x = 2.8; x > -3; x -= 0.4) { w.put(l.s + x, l.y + 10.8); await game.wait(0.3); if (game.at()?.climb === 3) return } }, ID)
+      await p.page.keyboard.press('Enter'); const there = await p.through(editing); await wait(700)
+      await p.ask(c => { const v = game.stage.editor.view; v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: c } }); v.focus() }, code(secret)); await wait(400); await p.page.locator('.keys button', { hasText: 'Light it' }).first().click(); return there
+    }
+    const lamp = () => document.querySelector('.keys') && [...document.querySelectorAll('.keys button')].some(b => /Light the big lamp/.test(b.textContent)), burns = p => p.ask(id => game.world.level(game.world.island.lots.findIndex(l => l.id === id)), ID)
+    await put(mia, -2.2, 10.8); say('Sam writes on the roof', await write(sam, 'YOU HID MY SHOES'))
+    say('and is asked to light the big lamp', await sam.until(lamp, 90_000)); await wait(4000); const early = await burns(mia); await Promise.all([sam.shot('roof-3'), mia.shot('roof-3')]); say(`four seconds later Mia’s lamp still waits (${early} lights there), and she reads "${await mia.news()}"`, early < 4 && !/lamp/.test(await mia.ask(() => (document.querySelector('.news.on')?.textContent ?? ''))))
+    await sam.page.keyboard.press('Enter'); const from = Date.now(), at = p => p.until(id => game.world.level(game.world.island.lots.findIndex(l => l.id === id)) >= 5, 15_000, ID).then(ok => ok && Date.now() - from), [his, hers] = await Promise.all([at(sam), at(mia)]); say(`he presses the key: his lamp burns after ${his} ms and hers after ${hers} ms`, !!his && !!hers && Math.abs(his - hers) < 1200)
+    const [line, read] = await mia.reads('lamp on top'); await wait(700); await mia.shot('roof-4'); await sam.shot('roof-4')
+    const boxes = await mia.ask(id => { const w = game.world, i = w.island.lots.findIndex(l => l.id === id), l = w.lot(i), n = document.querySelector('.news').getBoundingClientRect(), mid = w.project(w.out(l, 0, 15.9, -0.4)), side = w.project(w.out(l, 1, 15.9, -0.4)); return { paper: [n.left, n.right, n.top, n.bottom].map(Math.round), lamp: [mid.x, mid.y, Math.abs(side.x - mid.x)].map(Math.round) } }, ID)
+    say(`she reads "${line}" on a paper from ${boxes.paper[0]} to ${boxes.paper[1]} px, and the lamp is at ${boxes.lamp[0]} px (${boxes.lamp[2]} px to a side)`, read && (boxes.paper[1] < boxes.lamp[0] - boxes.lamp[2] || boxes.paper[0] > boxes.lamp[0] + boxes.lamp[2] || boxes.lamp[1] > boxes.paper[3] + boxes.lamp[2] * 1.5))
+    await back(sam); say('Mia writes her own secret', await write(mia, 'YOU SNORE')); await mia.until(lamp, 90_000); await mia.page.keyboard.press('Enter'); await back(mia); await put(sam, 2.2, 0); await put(mia, 3, 0); await wait(1500); await put(sam, 2.4, 10.8); await put(mia, 1.6, 10.8); await wait(2500)
+    const walls = await Promise.all([sam.wall(ID, 3), mia.wall(ID, 3)]), rows = await sam.ask(id => { const w = game.world, i = w.island.lots.findIndex(l => l.id === id), all = w.answer(i, 3).blocks().filter(b => b.cell.text !== ' '), ys = [...new Set(all.map(b => +b.y.toFixed(2)))]; return { ys, mixed: ys.filter(y => new Set(all.filter(b => +b.y.toFixed(2) === y).map(b => b.cell.coat)).size > 1).length } }, ID)
+    say(`the roof says ${walls[0]}, the same on both`, walls[0] === walls[1] && says('YOU SNORE').split('\n').every(l => walls[0].includes(`blue:${l || ' '}`)) && says('YOU HID MY SHOES').split('\n').every(l => walls[0].includes(`red:${l || ' '}`))); say(`its rows hang at ${rows.ys.join(', ')} m, none has both coats, and the first one is under the headphones`, !rows.mixed && Math.max(...rows.ys) <= 13.69)
+    await Promise.all([sam.shot('roof-5'), mia.shot('roof-5')]); return [sam, mia]
   },
   /** One is on another island while the other one wins something. */
   async island() {
@@ -168,22 +249,26 @@ const scenes = {
     await HELLO(sam); await sam.until(() => game.book.level('65-strings') === 1, 60_000); say('Sam’s light gets to her there', await mia.until(() => game.book.level('65-strings') === 1, 15_000)); const [far, told] = await mia.reads('Sam lit'); say(`she reads "${far}"`, told)
     await mia.ask(() => game.sail('saltwick', '65-strings', 0, 0)); say('she comes back, sees him and the light', await sees(mia) && await mia.ask(() => game.world.level(5)) === 1); await wait(800); await mia.shot('island'); return [sam, mia]
   },
-  /** The lid is shut for a while: once shortly, once for longer than a minute. */
+  /** The lid is shut for a while: once for a moment, when she only stands still with a low flame, and once for longer than a minute, when he reads that she's gone. */
   async lid() {
     const { sam, mia } = await pair()
-    for (const [seconds, id] of [[20, '65-variables'], [80, '65-names']]) {
-      mia.signal('SIGSTOP'); say(`lid shut for ${seconds} s: Sam notices`, await sam.until(() => game.together.state !== 'together', 15_000)); const [lost, said] = await sam.reads('hear Mia'); say(`Sam reads "${lost}"`, said)
-      await sam.ask(i => game.book.win(i, 0, { kind: 'text', rows: [[{ text: 'O' }, { text: 'K' }]] }, 'x'), id); await wait(seconds * 1000 - 4000); mia.signal('SIGCONT'); const from = Date.now()
+    for (const [seconds, id] of [[14, '65-variables'], [80, '65-names']]) {
+      const shut = Date.now(); mia.signal('SIGSTOP'); say(`lid shut for ${seconds} s: Sam notices`, await sam.until(() => game.together.state !== 'together', 15_000)); await wait(1200)
+      const f = await sam.ask(() => { const f = game.together.friend; return { drawn: f.drawn, low: f.low } }); await sam.shot(`lid-${seconds}`); say(`after ${((Date.now() - shut) / 1000).toFixed(0)} s she still stands there with a low flame, and he reads "${await sam.hears()}"`, f.drawn && f.low && !(await sam.hears()))
+      await sam.ask(i => game.book.win(i, 0, { kind: 'text', rows: [[{ text: 'O' }, { text: 'K' }]] }, 'x'), id); if (seconds > 30) { const [lost, said] = await sam.reads('Mia’s lantern', 40_000); say(`after ${((Date.now() - shut) / 1000).toFixed(0)} s Sam reads "${lost}", and she isn't drawn any more`, said && !(await sam.ask(() => game.together.friend.drawn))) }
+      await wait(Math.max(0, seconds * 1000 - (Date.now() - shut))); mia.signal('SIGCONT'); const from = Date.now()
       say('opened again: together', !(await Promise.all([sam, mia].map(p => p.until(() => game.together.state === 'together', 60_000)))).includes(false)); say(`they see each other again after ${Date.now() - from} ms`, !(await Promise.all([sees(sam), sees(mia)])).includes(false))
       say('and the light Sam won meanwhile is there', await mia.until(i => game.book.level(i) === 1, 15_000, id))
     }
     return [sam, mia]
   },
-  /** No Wi-Fi for ten seconds, while both win something. */
+  /** No Wi-Fi for ten seconds, while both win something. That's too short for a sentence. Then for longer: whoever has none reads why, and that nobody has to do anything. */
   async wifi() {
-    const { sam, mia } = await pair(); mia.wifi(false); const [quiet, knew] = await mia.reads('can’t hear', 9000); say(`no Wi-Fi: Mia reads "${quiet}"`, knew); await mia.shot('wifi')
+    const { sam, mia } = await pair(); mia.wifi(false); say('no Wi-Fi: Mia notices', await mia.until(() => game.together.friend.low, 12_000)); await wait(800); say(`and reads "${await mia.hears()}" so far`, !(await mia.hears())); await mia.shot('wifi-1')
     await sam.ask(() => game.book.win('65-variables', 0, null, 'x')); await mia.ask(() => game.book.win('65-names', 0, null, 'x')); await wait(5000); mia.wifi(true); const from = Date.now()
-    say('Wi-Fi back: together', !(await Promise.all([sam, mia].map(p => p.until(() => game.together.state === 'together', 60_000)))).includes(false)); say(`after ${Date.now() - from} ms, and nobody lost a light`, !(await Promise.all([sam, mia].map(p => p.until(() => game.book.level('65-variables') === 1 && game.book.level('65-names') === 1, 20_000)))).includes(false)); return [sam, mia]
+    say('Wi-Fi back: together', !(await Promise.all([sam, mia].map(p => p.until(() => game.together.state === 'together', 60_000)))).includes(false)); say(`after ${Date.now() - from} ms, and nobody lost a light`, !(await Promise.all([sam, mia].map(p => p.until(() => game.book.level('65-variables') === 1 && game.book.level('65-names') === 1, 20_000)))).includes(false))
+    mia.wifi(false); const [[quiet, knew], [over, told]] = await Promise.all([mia.reads('Wi-Fi is gone', 40_000), sam.reads('lantern went out', 40_000)]); await Promise.all([mia.shot('wifi-2'), sam.shot('wifi-2')]); say(`no Wi-Fi for longer: Mia reads "${quiet}"`, knew); say(`and Sam reads "${over}"`, told); mia.wifi(true); const again = Date.now()
+    say('back: together', !(await Promise.all([sam, mia].map(p => p.until(() => game.together.state === 'together', 60_000)))).includes(false)); say(`they see each other after ${Date.now() - again} ms`, !(await Promise.all([sees(sam), sees(mia)])).includes(false)); const [here, glad] = await sam.reads('is back'); say(`Sam reads "${here}"`, glad); return [sam, mia]
   },
   /** Both write the same light of the same house at the same time. */
   async same() {
@@ -230,7 +315,7 @@ const scenes = {
     const { sam, mia } = await pair({ first: async (s, m) => { await evening(m); await s.ask(() => game.book.win('65-loops', 0, null, 'x')) } })
     say('each laptop keeps the other one’s town', await kept(sam, 'Mia 3') && await kept(mia, 'Sam 3')); const was = await town(mia)
     await mia.ask(() => game.book.win('65-loops', 0, null, 'print("mine")')); say('and hears of a new light a few seconds later', await until(async () => { const t = await town(mia); return t.lights.includes('65-loops 0') && (await lit(sam, t.id)).includes('65-loops 0') }))
-    const all = await town(mia); await mia.close(); await sam.reads('went home|hear Mia', 20_000)
+    const all = await town(mia); await mia.close(); await sam.reads('Mia’s lantern', 20_000)
     const again = await person('Mia'); say('a laptop with nothing on it', (await town(again)).lights.length === 0); await paper(again); await call(again, 'Mia'); await type(again, (await sam.ask(() => game.together.link.code)).replaceAll('-', ' ')); const from = Date.now()
     say('she’s in the street, without a question and without the opening', await again.until(() => !game.scene && !game.titling && !document.querySelector('.asks'), 30_000)); console.log(`     after ${Date.now() - from} ms`); await again.shot('empty-1')
     const [line, ok] = await again.reads('kept a copy', 20_000); say(`Mia reads "${line}"`, ok); await again.shot('empty-2'); const now = await town(again)
@@ -241,7 +326,7 @@ const scenes = {
   },
   /** Somebody comes whose name Sam's laptop doesn't know: first it isn't her, then it is. */
   async stranger() {
-    const { sam, mia } = await pair({ first: async (s, m) => { await evening(m) } }); say('Sam’s laptop keeps Mia’s town', await kept(sam, 'Mia 3')); const all = await town(mia); await mia.close(); await sam.reads('went home|hear Mia', 20_000)
+    const { sam, mia } = await pair({ first: async (s, m) => { await evening(m) } }); say('Sam’s laptop keeps Mia’s town', await kept(sam, 'Mia 3')); const all = await town(mia); await mia.close(); await sam.reads('Mia’s lantern', 20_000)
     const code = (await sam.ask(() => game.together.link.code)).replaceAll('-', ' '), leo = await person('Leo'); await paper(leo); await call(leo, 'Leo'); await type(leo, code)
     say(`Leo is asked: "${await until(async () => /Is that you/.test(await asks(leo))) && await asks(leo)}"`, /Mia’s town/.test(await asks(leo))); await wait(500); await leo.shot('stranger-1'); await leo.page.keyboard.press('Escape'); say('no, and the opening begins', await leo.until(() => !game.titling && !document.querySelector('.asks'), 30_000)); say('with nothing of hers', (await town(leo)).lights.every(l => !l.startsWith('65-names')) || (await leo.ask(() => game.book.mine('65-names'))) === 0); await leo.close(); await sam.reads('went home|hear Leo', 20_000)
     const again = await person('Mimi'); await paper(again); await call(again, 'Mimi'); await type(again, code); const since = Date.now(); say('Mimi is asked too, and about Mia first, although Leo has three houses lit as well', await until(async () => /Is that you/.test(await asks(again)), 90_000) && /Mia’s town/.test(await asks(again))); console.log(`     after ${Date.now() - since} ms`)
@@ -274,9 +359,9 @@ const scenes = {
   },
   /** One person with two laptops: what she does on one is on the other as soon as they meet. */
   async twice() {
-    const { sam, mia } = await pair({ first: async (s, m) => { await evening(m) } }); await kept(sam, 'Mia 3'); await mia.close(); await sam.reads('went home|hear Mia', 20_000)
-    const second = await person('Mia'); await paper(second); await call(second, 'Mia'); await type(second, (await sam.ask(() => game.together.link.code)).replaceAll('-', ' ')); await street(second); await second.reads('kept a copy', 15_000); await sam.close(); await second.ask(() => game.book.win('65-loops', 0, null, 'print("second")')); await second.reads('went home|hear Sam', 20_000)
-    const first = await person('Mia', { home: mia.home }); await first.ask(() => game.book.win('65-booleans', 0, null, 'print("first")')); await paper(first); await type(first, (await second.ask(() => game.together.link.code)).replaceAll('-', ' ')); await street(first)
+    const { sam, mia } = await pair({ first: async (s, m) => { await evening(m) } }); await kept(sam, 'Mia 3'); await mia.close(); await sam.reads('Mia’s lantern', 20_000)
+    const second = await person('Mia'); await paper(second); await call(second, 'Mia'); await type(second, (await sam.ask(() => game.together.link.code)).replaceAll('-', ' ')); await street(second); await second.reads('kept a copy', 15_000); await sam.close(); await second.ask(() => game.book.win('65-loops', 0, null, 'print("second")')); await second.reads('Sam’s lantern', 20_000)
+    const first = await person('Mia', { home: mia.home }); await first.ask(() => game.book.win('65-booleans', 0, null, 'print("first")')); await first.page.keyboard.press('Enter'); await street(first); say('her first laptop finds the second one by itself', await sees(first))
     say('both of her laptops have both', !(await Promise.all([first, second].map(p => p.until(() => game.book.mine('65-loops') === 1 && game.book.mine('65-booleans') === 1 && game.book.mine('65-strings') === 5, 20_000)))).includes(false)); await first.shot('twice'); const [a, b] = [await town(first), await town(second)]; say(`and she's one person (${a.id} and ${b.id})`, a.id === b.id); return [first, second]
   },
   /** Alone, and the laptop does what laptops do: its clock is a year behind, both places in the browser are damaged at once, and a save has been written by a newer version. */

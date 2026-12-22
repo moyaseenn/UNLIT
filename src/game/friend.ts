@@ -43,15 +43,21 @@ export class Friend {
   private own = new Vector4(0, -999, 0, 0.01); private ring = new Ring()
   private vx = 0
   private vy = 0
+  /** how deep in the street they are: 0.9 out on the pavement and in front of wood, 1.6 close to the wall. Their own laptop says it */
   private lane = 0.9
   /** where along the street we draw them. That's where they are, or right beside it when that place is taken. null: they have only just come */
   private s: number | null = null
   /** how fast they go there, to the right, in metres a second. Their legs only move when they really do */
   private walks = 0
+  /** 1 while they are right where we are. Then they stand half a step behind us, so that two on one spot are still two */
+  private behind = 0
   /** which way they step when both are on the very same spot: 1 is to the right of us. The other laptop says -1 */
   side = 1
   /** are they on this island right now? */
   here = false
+  /** nothing comes from their laptop any more: they stand where they stood and their flame burns low, until they're back or really gone */
+  low = false
+  private dim = 0
   /** where they are, as we draw them: along the street, and how high */
   at: { x: number; y: number } | null = null
   /** where their laptop says they are, and what holds them */
@@ -75,8 +81,8 @@ export class Friend {
     const who = whoIn(coat), was = this.kid; if (was.who === who) return
     this.kid = new Player(this.w.ink, who); this.kid.group.position.copy(was.group.position); this.kid.group.visible = was.group.visible; this.w.scene.add(this.kid.group); was.dispose()
   }
-  /** at: when they were there, on our clock. lift: how high the platform is that they are on */
-  hear(at: number, spot: Spot, lift?: number): void { this.glide.add(at, spot); this.lift.add(at, lift === undefined ? [0, 0] : [lift, 1]) }
+  /** at: when they were there, on our clock. deep: see lane. A file from before December 22, 2026 doesn't say it. lift: how high the platform is that they are on */
+  hear(at: number, spot: Spot, deep?: number, lift?: number): void { this.glide.add(at, deep === undefined ? spot : [...spot, deep]); this.lift.add(at, lift === undefined ? [0, 0] : [lift, 1]) }
   /** They left, or went to another island. */
   show(on: boolean): void {
     if (this.here && !on) { this.glide = new Glide(); this.lift = new Glide(); this.floor = null; this.last = null; this.s = null; this.at = this.w.guest = null }
@@ -91,14 +97,14 @@ export class Friend {
   /** now: our clock. raise: they hold their lantern up, because they are writing. room: what they have to leave free. lift: our own platform, when they are on theirs: then they are as high over ours as they are over theirs */
   update(dt: number, now: number, raise: boolean, room: Room | null, lift: Ledge | null): void {
     if (!this.here) return
-    const at = this.glide.at(now) as Spot | null
+    const at = this.glide.at(now) as [...spot: Spot, deep?: number] | null
     if (!!at !== this.drawn) this.see(!!at)
     if (!at) return
     const under = this.lift.at(now), floor = under && under[1]! > 0.5 ? under[0]! / under[1]! : null, before = this.floor, stepped = (floor === null) !== (before === null); this.floor = floor
-    const [x, y, face, by] = at, was = this.last ?? at, far = Math.abs(x - was[0]) > 4, u = Math.min(1, dt * 14), held = by < 0.5
+    const [x, y, face, by, deep] = at, was = this.last ?? at, far = Math.abs(x - was[0]) > 4, u = Math.min(1, dt * 14), held = by < 0.5
     if (dt > 0 && !far) { this.vx += ((x - was[0]) / dt - this.vx) * u; if (!stepped) this.vy += ((y - (floor ?? 0) - was[1] + (before ?? 0)) / dt - this.vy) * u } else { this.vx = 0; this.vy = 0 }
     if (Math.abs(this.vx) < 0.05) this.vx = 0
-    this.last = at
+    this.last = [x, y, face, by]
     const base = useStrip(this.w.island.strip).ground(x), rides = !!lift && floor !== null, over = rides && !held ? Math.max(0, y - floor) : 0 // (in the air over it they are as high over it as over there)
     // As fast as they really are, and when they make room up to 2.6 m a second more than that. They get there and stand, or they stay where they are when there's no room at all
     const place = this.place(x, rides ? lift.y + over : y, face, by, room, rides ? lift : null), from = this.s === null || far ? place.x : this.s, gap = place.x - from
@@ -107,20 +113,27 @@ export class Friend {
     const strip = useStrip(this.w.island.strip), ground = strip.ground(s), f = strip.frame(s), yaw = yawAt(s), k = this.kid, g = k.group
     const up = rides ? lift.y + over : Math.abs(y - base) < 0.4 ? y + ground - base : y // beside us on the stairs is a step higher or lower
     this.at = { x, y: up }
-    if (held) this.lane += ((up - ground < 0.4 ? 0.9 : 1.6) - this.lane) * Math.min(1, dt * 9)
-    const lane = this.lane + 0.3 // half a step nearer to us, so that two on one spot are still two
-    g.position.set(f.x + f.tz * lane, up, f.z - f.tx * lane); this.w.guest = { x, y: up, feet: [g.position.x, up, g.position.z], lamp: [k.light.x, k.light.y, k.light.z], runs: Math.abs(this.vx) > 1.5 } // so nobody's words lie on their face (mouth.ts)
+    // As deep as on their own laptop, or whoever jumps past a shelf over there is cut in two by it here. A file that doesn't say it is guessed at by what holds them
+    if (deep !== undefined) this.lane = Math.max(0.5, Math.min(2.2, deep)); else if (held) this.lane += ((up - ground < 0.4 ? 0.9 : 1.6) - this.lane) * Math.min(1, dt * 9)
+    // half a step back for somebody who goes by in front of wood would be a step into it
+    // (whoever has gone past us for a place of their own walks and stands behind the owner)
+    const me = this.w.body, touch = up - ground < 0.4 || this.lane > 1.3 ? Math.max(part((1.2 - Math.abs(s - me.x)) / 0.5) * part((1.6 - Math.abs(up - me.y)) / 0.4), part((Math.abs(s - x) - 0.1) / 0.3)) : 0
+    this.behind += (touch - this.behind) * Math.min(1, dt * 9)
+    const lane = this.lane + 0.3 * this.behind
+    g.position.set(f.x + f.tz * lane, up, f.z - f.tx * lane); this.w.guest = { x, y: up, vx: this.vx, feet: [g.position.x, up, g.position.z], lamp: [k.light.x, k.light.y, k.light.z], runs: Math.abs(this.vx) > 1.5 } // so nobody's words lie on their face (mouth.ts)
     // on the way down their legs reach for the next thing under them that carries, like ours
     const falls = by > 0.5 && by < 1.5 && this.vy < 0, next = falls ? Math.max(...this.w.ground.ledges(s, 1).filter(l => (l.lit || l.stone) && s > l.x0 && s < l.x1 && topAt(l, s) < up + 0.05).map(l => topAt(l, s))) : -Infinity
     const zone = strip.lotAt(s).i, cam = this.w.camera
     k.update(dt, this.w.clock, { v: this.walks, vy: rides && held ? 0 : this.vy, air: by > 0.5 && by < 1.5, rope: by > 1.5 && by < 2.5, line: by > 2.5, dir: Math.abs(this.walks) > 0.6 && Math.abs(this.walks - this.vx) > 0.5 ? (this.walks > 0 ? 1 : -1) : face > 0 !== place.turn ? 1 : -1, raise: raise ? 1 : 0, brace: this.brace, yaw, wind: BREEZE * gust(s, this.w.clock), floor: next > -99 ? next : undefined, ground: held && !rides && Math.abs(up - ground) < 0.4 ? d => strip.tread(s + d) : undefined })
     this.boots.tick(k.stands, g.position, s, up, Math.abs(this.walks), held)
+    this.dim += ((this.low ? 1 : 0) - this.dim) * Math.min(1, dt * 2.6); this.fire.low = this.dim
     this.fire.update(dt, cam, k.lamp, Math.max(-1, Math.min(1, this.walks / 3))); const p = k.light.copy(this.fire.light); k.lit({ zone, camera: cam, s, z: lane, ground })
     this.under.position.set(g.position.x, held ? up : ground, g.position.z); this.under.rotation.y = yaw
     // the glow hangs behind the lantern and behind them, so it never lies over a face
     const c = this.halo.geometry.getAttribute('aC'); A.copy(p).sub(cam.position); A.setLength(Math.max(0.75, B.copy(g.position).sub(cam.position).length() - A.length() + 0.6)).add(p)
     for (let q = 0; q < 4; q++) c.setXYZW(q, A.x, A.y, A.z, 99); c.needsUpdate = true
-    this.own.set(p.x, p.y, p.z, 4.1); this.shine(); (this.w.ink.shared.uRing?.value as Vector3[] | undefined)?.[1]?.copy(this.ring.step(dt, p, g.position))
+    const h = this.halo.geometry.getAttribute('aH'), glow = 1 - 0.6 * this.dim; if (h.getX(0) !== 2 * glow) { for (let q = 0; q < 4; q++) h.setXYZW(q, 2 * glow, 1.25 * glow, 0, 0); h.needsUpdate = true }
+    this.own.set(p.x, p.y, p.z, 4.1 * (1 - 0.45 * this.dim)); this.shine(); (this.w.ink.shared.uRing?.value as Vector3[] | undefined)?.[1]?.copy(this.ring.step(dt, p, g.position))
     if (this.w.paint) this.w.ink.passers.here.push({ body: g, s, at: new Vector3(g.position.x, up + 1, g.position.z), r: 1.2, feet: new Vector3(g.position.x, held ? up : ground, g.position.z), wide: 0.8 * Math.max(0.3, 1 - (held ? 0 : up - ground) * 0.2) })
   }
   /**
@@ -143,3 +156,4 @@ export class Friend {
   }
 }
 const A = new Vector3(), B = new Vector3()
+const part = (v: number): number => Math.max(0, Math.min(1, v))

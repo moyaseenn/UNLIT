@@ -117,6 +117,9 @@ export class Game {
   /** places that got their people and their old answers already */
   private woken = new Set<number>()
   private here = -1
+  /** the last place where she stood on something, and for how many seconds she's been standing still */
+  private stood: Stand | null = null
+  private still = 0
   /** houses where a sign still has to be hung up anew, once nobody stands on it */
   private later = new Set<number>()
   /** a place went up in the last picture, and its answers don't hang yet */
@@ -291,11 +294,20 @@ export class Game {
     }
     if (kind === 'house' && w.places[i]) { this.hang(i); w.settle() }
   }
+  /** How far up a house burns for whoever looks at it. That's less than the book says while somebody still has the key of the lamp to press: the book writes a light down in the moment the program is right, so that it can't get lost. */
+  burns(id: string): number { const w = this.world, i = this.titling ? -1 : w.island?.lots.findIndex(l => l.id === id) ?? -1; return i < 0 ? this.book.level(id) : w.level(i) }
   /** Remember where the player stands. */
-  private note(): void {
-    const w = this.world; if (!w.island || !this.book.seen('opening') || this.titling) return
-    const b = w.body, l = w.island.strip.lotAt(b.x)
-    this.book.rest({ island: w.island.id, lot: w.island.lots[l.i]!.id, x: Math.round((b.x - l.s) * 100) / 100, y: Math.max(0, Math.round((b.y - l.y) * 100) / 100) })
+  private note(): void { const at = this.place() ?? this.stood; if (at && this.book.seen('opening') && !this.titling) this.book.rest(at) }
+  /** Where she stands, when it's something to stand on. In the air or on a rope there's no place anybody could come back to: whoever closed the window in the middle of a fall stood on the next roof the time after. */
+  private place(): Stand | null {
+    const w = this.world, b = w.body; if (!w.island || !b.on || b.rope || b.line) return null
+    const l = w.island.strip.lotAt(b.x); return { island: w.island.id, lot: w.island.lots[l.i]!.id, x: Math.round((b.x - l.s) * 100) / 100, y: Math.max(0, Math.round((b.y - l.y) * 100) / 100) }
+  }
+  /** Every place where she stops for half a second gets written down, so that also a laptop that just goes off knows where she was. */
+  private stops(dt: number): void {
+    const b = this.world.body, was = this.still; this.still = b.on && Math.abs(b.vx) < 0.05 ? was + dt : 0
+    if (b.on) this.stood = this.place() ?? this.stood
+    if (was <= 0.5 && this.still > 0.5) this.note()
   }
   /** Something else in the street to press Enter at. */
   spot(s: Spot): () => void { this.spots.set(s.id, s); return () => { this.spots.delete(s.id); this.hints.hide(`spot ${s.id}`) } }
@@ -332,6 +344,7 @@ export class Game {
     if (this.waking || this.grown) this.odd = true
     const at = w.island.strip.lotAt(w.body.x).i
     if (at !== this.here && w.body.on) { this.here = at; this.note() }
+    this.stops(dt)
     if (this.later.size && this.frames % 12 === 0) { const all = [...this.later]; this.later.clear(); for (const i of all) if (w.places[i]) this.hang(i); w.settle() }
     for (const job of [...this.jobs]) job(dt)
     if (!this.scene && !this.busy) this.doors()
