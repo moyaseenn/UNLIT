@@ -18,7 +18,9 @@ export function seaGeometry(): BufferGeometry {
 /** which wall the camera has in front of it, and the step along it */
 const RING = /* glsl */ `
 float ringIn() { return uShore.x > 0. && length(cameraPosition.xz) < uShore.x + 6. ? 1. : 0.; }
-float ringStep(float r) { return 6.2831853 / max(1., floor(6.2831853 * r / ${STEP} + .5)); }`
+float ringStep(float r) { return 6.2831853 / max(1., floor(6.2831853 * r / ${STEP} + .5)); }
+// where the street hasn't begun yet the skin lies further out, so the ferry has real waves round it too
+float ringOut(vec2 p, float R) { return 12. * (1. - seaOn(p, R, 1.6)); }`
 
 export const PAINT_SEA_VERT = /* glsl */ `precision highp float; precision highp int;
 in vec3 position; uniform mat4 viewMatrix, projectionMatrix; uniform vec3 cameraPosition; out vec3 vW; out float vFlat;
@@ -27,21 +29,21 @@ void main() {
   vW = position; vFlat = 1. - position.y;
   if (position.y > .5) {
     float inside = ringIn(), R = inside > .5 ? uShore.x : uShore.y; if (R <= 0.) { gl_Position = vec4(0., 0., -9., 1.); return; }
-    float st = ringStep(R), a = (floor(atan(cameraPosition.z, cameraPosition.x) / st + .5) + position.x) * st, r = R + (inside > .5 ? -1. : 1.) * (position.z - .5); // it begins half a metre inside the stone
-    vW.xz = r * vec2(cos(a), sin(a)); vW.y = seaHeight(vW.xz) * smoothstep(${SKIN}., ${SKIN * 0.6}., position.z) * smoothstep(${COLS / 2}., ${COLS / 2 - 14}., abs(position.x));
+    float st = ringStep(R), a = (floor(atan(cameraPosition.z, cameraPosition.x) / st + .5) + position.x) * st, out1 = ringOut(vec2(cos(a), sin(a)), R), r = R + (inside > .5 ? -1. : 1.) * (position.z - .5 - out1); // it begins half a metre inside the stone
+    vW.xz = r * vec2(cos(a), sin(a)); vW.y = seaHeight(vW.xz) * (out1 > .01 ? smoothstep(0., 3., position.z) : 1.) * smoothstep(${SKIN}., ${SKIN * 0.6}., position.z) * smoothstep(${COLS / 2}., ${COLS / 2 - 14}., abs(position.x));
   }
   gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.));
 }`
 
 export const PAINT_SEA_FRAG = /* glsl */ `precision highp float; precision highp int; precision highp sampler2D;
-in vec3 vW; in float vFlat; uniform sampler2D tNoise; uniform vec3 cameraPosition, uSkyInk[4]; uniform vec4 uGlint[12], uGlintC[12], uMoonAt, uAfloat[${FLOATS}], uAfloatB[${FLOATS}]; uniform vec3 uAfloatC[${FLOATS}]; uniform vec2 uMoonDir; uniform mat4 viewMatrix;
+in vec3 vW; in float vFlat; uniform sampler2D tNoise; uniform vec3 cameraPosition, uSkyInk[4]; uniform vec4 uGlint[12], uGlintC[12], uMoonAt, uAfloat[${FLOATS}], uAfloatB[${FLOATS}]; uniform vec3 uAfloatC[${FLOATS}]; uniform vec2 uMoonDir; uniform int uFrom; uniform mat4 viewMatrix;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 ${SEA}${RING}
 float nz(vec2 p) { return texture(tNoise, p).r; }
 void main() {
   vec2 P = vW.xz; vec4 wall = seaWall(P);
   if (vFlat > .5) { // here lies the skin
-    float inside = ringIn(), R = inside > .5 ? uShore.x : uShore.y, r = length(P), d = inside > .5 ? R - r : r - R;
+    float inside = ringIn(), R = inside > .5 ? uShore.x : uShore.y, r = length(P), d = (inside > .5 ? R - r : r - R) + (R > 0. ? ringOut(P, R) : 0.);
     if (R > 0. && d > -.4 && d < ${SKIN - 1}.) { float st = ringStep(R), a = atan(P.y, P.x) / st - floor(atan(cameraPosition.z, cameraPosition.x) / st + .5), n = 6.2831853 / st; a = mod(a + n * .5, n) - n * .5; if (abs(a) < ${COLS / 2 - 1}.) discard; }
   }
   vec3 eye = cameraPosition - vW; float far = length(eye); vec3 V = eye / far; vec2 px = fwidth(P);
@@ -49,7 +51,7 @@ void main() {
 
   // the water: how high it stands here, how steep, and how much of its unrest is too small to see from here
   float h = 0., high = 0., sum = 0., lost = .0004; vec2 g = vec2(0.);
-  for (int i = 0; i < ${SEA_WAVES}; i++) {
+  for (int i = uFrom; i < ${SEA_WAVES}; i++) { // (a weak computer leaves out the two finest)
     vec4 w = uWaves[i]; float f = smoothstep(1.9, .5, dot(abs(w.xy), px)); lost += (1. - f * f) * w.w * w.w * .5; if (f <= 0.) continue;
     float k = length(w.xy); vec2 u = w.xy / k, a = seaOne(w, float(i), P); vec2 gg = u * a.y; float s = a.x;
     if (wall.w > .02) { vec2 b = seaOne(w, float(i), P + 2. * wall.z * wall.xy) * wall.w; s += b.x; gg += (u - 2. * dot(u, wall.xy) * wall.xy) * b.y; }
@@ -72,7 +74,7 @@ void main() {
   // the sky in it: bright over the horizon, dark further up
   vec3 m = mix(mix(c0, c1, .45) * .82, c3 * .55, smoothstep(.03, .62, up));
   // the town in it: where does this look meet the wall, and how high up
-  float into = dot(normalize(Rf.xz), wall.xy); if (into > .05 && wall.z < 60.) {
+  float into = dot(normalize(Rf.xz), wall.xy); if (into > .05 && wall.z < 60. && seaOn(P + normalize(Rf.xz) * wall.z / into, uShore.x > 0. ? uShore.x : uShore.y, .6) > .5) {
     float y = vW.y + up * wall.z / into; float roofs = 8. + 3.4 * nz(vec2(atan(P.y, P.x) * 5., .37));
     m = mix(m, mix(c3 * .55, vec3(.33, .19, .20), .42 + .4 * smoothstep(9., 2.6, y)), smoothstep(roofs + .8, roofs - .4, y) * .85); vec3 stone = mix(vec3(.055, .060, .080), vec3(.150, .130, .165), smoothstep(.2, 2.5, y)); m = mix(m, stone, smoothstep(2.75, 2.45, y));
   }
@@ -98,7 +100,7 @@ void main() {
     c = mix(c, uGlintC[i].rgb * vec3(.50, .36, .34), smoothstep(.10, .34, s) * .50); c = mix(c, uGlintC[i].rgb * vec3(1., 1.06, 1.10), smoothstep(.40, .56, s) * .92); // a warm shine, and the bright strokes in it
   }
   // the edge: a thin pale line where the water touches the stone, and where a wave has just climbed up it a torn piece of foam that slides off again
-  float dot1 = max(px.x, px.y) * .5; if (wall.z < 3.) {
+  float dot1 = max(px.x, px.y) * .5; if (wall.z < 3. && seaOn(P, uShore.x > 0. ? uShore.x : uShore.y, .3) > .5) {
     float an = atan(P.y, P.x) * (uShore.x > 0. ? uShore.x : uShore.y), torn = nz(vec2(an * .083, .2 + uTime * .017)) + .7 * nz(vec2(an * .41, .7 - uTime * .023)) - .85, hit = smoothstep(.04, .30, high + torn * .22);
     float wide = .018 + dot1 * .5 + .20 * hit * smoothstep(-.25, .35, torn), foam = smoothstep(wide + max(.02, dot1), wide, wall.z) * mix(.42, 1., hit) + smoothstep(.055 + dot1, .015, abs(wall.z - .55 - .9 * max(0., .28 - high) - torn * .7)) * smoothstep(.10, .26, torn + high * .3) * .8;
     c = mix(c, mix(c0, vec3(.82, .80, .82), .55), clamp(foam, 0., 1.) * .62);

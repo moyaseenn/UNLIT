@@ -9,7 +9,7 @@
  * wave that comes back is the one behind the mirror, so at the stone both meet and the water goes up and down
  * twice as far as outside.
  */
-import { Vector2, Vector4 } from 'three'
+import { Vector2, Vector3, Vector4 } from 'three'
 
 const G = 9.81
 /** how deep it is at the quay, metres. In shallow water every wave gets slower. */
@@ -45,16 +45,18 @@ export class Sea {
   readonly floats = new Set<Floating>()
   /** the town's clock, in seconds: the same number the shader has in uTime */
   time = 0
-  /** for the shader: uWaves, uShore and uRun */
+  /** for the shader: uWaves, uShore, uArc and uRun */
   readonly waves: Vector4[] = packed(1, 0)
   /** two round walls: water inside the first one and outside the second one. 0: no wall there. */
   readonly shore = new Vector2()
+  /** where the wall begins (radians), which way round it runs, and how far round. In front of its beginning the sea is open: there the boats come in. */
+  readonly arc = new Vector3(0, 1, 7)
   /** the way the waves run */
   readonly run = new Vector2(1, 0)
 
   /** x, z: the way the waves run here. Near a shore every wave turns towards it, whatever the wind does. */
-  open(x: number, z: number, shore: readonly [number, number]): void {
-    this.run.set(x, z).normalize(); this.shore.set(...shore)
+  open(x: number, z: number, shore: readonly [number, number], arc: readonly [number, number, number] = [0, 1, 7]): void {
+    this.run.set(x, z).normalize(); this.shore.set(...shore); this.arc.set(...arc)
     packed(this.run.x, this.run.y).forEach((v, i) => this.waves[i]!.copy(v))
   }
 
@@ -67,11 +69,14 @@ export class Sea {
     out.h = out.gx = out.gz = 0
     this.add(x, z, t, 1, 0, 0)
     const r = Math.hypot(x, z), inside = this.shore.x > 0 && r < this.shore.x + 1
-    if (r < 0.01 || (!inside && !this.shore.y)) return
-    const d = Math.max(0, inside ? this.shore.x - r : r - this.shore.y), o = inside ? 1 : -1, nx = (x / r) * o, nz = (z / r) * o // the way into the wall
-    const hits = (nx * this.run.x + nz * this.run.y) / 0.35, part = BACK * Math.exp(-d / FADE) * smooth(hits)
+    if (r < 0.01 || (!inside && (!this.shore.y || r < this.shore.y))) return
+    const R = inside ? this.shore.x : this.shore.y, d = Math.max(0, inside ? R - r : r - R), o = inside ? 1 : -1, nx = (x / r) * o, nz = (z / r) * o // the way into the wall
+    const s = this.past(x, z) * R, end = this.arc.z * R, ends = smooth((s + 8) / 12) * smooth((end + 8 - s) / 12), corner = Math.max(smooth((s + 3) / 3) * smooth((end + 3 - s) / 3), smooth(d / 4))
+    const part = BACK * Math.exp(-d / FADE) * smooth((nx * this.run.x + nz * this.run.y) / 0.35) * ends * corner
     if (part > 0.01) this.add(x + 2 * d * nx, z + 2 * d * nz, t, part, nx, nz)
   }
+  /** How far round a place is from where the wall begins, in radians. Below 0: in front of it, over arc.z: past its end. */
+  private past(x: number, z: number): number { const T = Math.PI * 2, gap = Math.max(0, T - this.arc.z) / 2, q = this.arc.y * (this.arc.x - Math.atan2(z, x)) + gap; return q - T * Math.floor(q / T) - gap }
   private add(x: number, z: number, t: number, part: number, nx: number, nz: number): void {
     for (let i = FELT; i < this.waves.length; i++) {
       const w = this.waves[i]!, kx = w.x, kz = w.y, om = w.z, k = Math.hypot(kx, kz)
@@ -88,17 +93,22 @@ export const sea = new Sea()
 
 /** The same sum for the shader. Needs uTime. */
 export const SEA = /* glsl */ `
-uniform vec4 uWaves[${WAVES.length}]; uniform vec2 uShore, uRun; uniform float uTime;
+uniform vec4 uWaves[${WAVES.length}]; uniform vec2 uShore, uRun; uniform vec3 uArc; uniform float uTime;
 // one wave at a place: x how high (1 is its crest), y how it climbs there
 vec2 seaOne(vec4 w, float i, vec2 p) {
   vec2 q = vec2(-w.y, w.x); float e = dot(w.xy * .099 + q * .119, p) - .0496 * w.z * uTime + i * 1.7, b = dot(w.xy * .042 - q * .206, p) - .021 * w.z * uTime + i * 4.1;
-  float u = dot(w.xy, p) - w.z * uTime + i * 2.4 + .9 * sin(b); return vec2(sin(u), cos(u)) * (1. + .6 * sin(e));
+  float u = dot(w.xy, p) - w.z * uTime + i * 2.4 + (i < 3.5 ? 1.9 : .9) * sin(b); return vec2(sin(u), cos(u)) * (1. + .6 * sin(e));
 }
+// how far round a place is from where the wall begins, in radians: below 0 in front of it, over uArc.z past its end
+float seaPast(vec2 p) { float gap = max(0., 6.2831853 - uArc.z) * .5; return mod(uArc.y * (uArc.x - atan(p.y, p.x)) + gap, 6.2831853) - gap; }
+// is there a wall at a place, 0 to 1, a soft end of so many metres
+float seaOn(vec2 p, float R, float soft) { float s = seaPast(p) * R; return smoothstep(-soft, 0., s) * smoothstep(uArc.z * R + soft, uArc.z * R, s); }
 // the wall near a place: xy the way into it, z how far away it is, w how much of the waves comes back from it here
 vec4 seaWall(vec2 p) {
-  float r = length(p); bool inside = uShore.x > 0. && r < uShore.x + 1.; if (!inside && uShore.y <= 0.) return vec4(0., 0., 1e4, 0.);
-  vec2 n = p / max(r, .01) * (inside ? 1. : -1.); float d = max(0., inside ? uShore.x - r : r - uShore.y);
-  return vec4(n, d, ${BACK.toFixed(2)} * exp(-d / ${FADE.toFixed(1)}) * smoothstep(0., .35, dot(n, uRun)));
+  float r = length(p); bool inside = uShore.x > 0. && r < uShore.x + 1.; if (!inside && (uShore.y <= 0. || r < uShore.y)) return vec4(0., 0., 1e4, 0.);
+  float R = inside ? uShore.x : uShore.y, d = max(0., inside ? R - r : r - R), s = seaPast(p) * R, end = uArc.z * R; vec2 n = p / max(r, .01) * (inside ? 1. : -1.);
+  float ends = smoothstep(-8., 4., s) * smoothstep(end + 8., end - 4., s), corner = max(smoothstep(-3., 0., s) * smoothstep(end + 3., end, s), smoothstep(0., 4., d));
+  return vec4(n, d, ${BACK.toFixed(2)} * exp(-d / ${FADE.toFixed(1)}) * smoothstep(0., .35, dot(n, uRun)) * ends * corner);
 }
 // how high the water stands
 float seaHeight(vec2 p) {

@@ -127,7 +127,7 @@ export class Ink {
       uniforms: { tNoise: this.shared.tNoise!, uTime: this.shared.uTime!, uBoil: this.shared.uBoil!, uMoonDir: { value: new Vector2(0, -1) }, uShore: { value: sea.shore }, uFwd: { value: new Vector2(0, -1) },
         uGlint: { value: Array.from({ length: 12 }, () => new Vector4()) }, uGlintC: { value: Array.from({ length: 12 }, () => new Vector4(1, 0.7, 0.4, 30)) } },
     })
-    this.paintSea = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: PAINT_SEA_VERT, fragmentShader: PAINT_SEA_FRAG, side: DoubleSide, uniforms: { ...this.sea.uniforms, uWaves: { value: sea.waves }, uRun: { value: sea.run }, ...Object.fromEntries(['uAfloat', 'uAfloatB'].map(n => [n, { value: Array.from({ length: FLOATS }, () => new Vector4()) }])), uAfloatC: { value: Array.from({ length: FLOATS }, () => new Vector3()) } } }) // the moon and the sky's inks come with the inking pass, further down
+    this.paintSea = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: PAINT_SEA_VERT, fragmentShader: PAINT_SEA_FRAG, side: DoubleSide, uniforms: { ...this.sea.uniforms, uWaves: { value: sea.waves }, uRun: { value: sea.run }, uArc: { value: sea.arc }, uFrom: { value: 0 }, ...Object.fromEntries(['uAfloat', 'uAfloatB'].map(n => [n, { value: Array.from({ length: FLOATS }, () => new Vector4()) }])), uAfloatC: { value: Array.from({ length: FLOATS }, () => new Vector3()) } } }) // the moon and the sky's inks come with the inking pass, further down
     this.halo = new RawShaderMaterial({
       glslVersion: GLSL3, vertexShader: HALO_VERT, fragmentShader: HALO_FRAG, side: DoubleSide, transparent: true, depthWrite: false,
       blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
@@ -270,7 +270,7 @@ export class Ink {
   }
   /** The ten things nearest to us that lie in the water, for the shader. */
   private swim(camera: PerspectiveCamera) {
-    const eye = camera.position, u = this.paintSea.uniforms, A = u.uAfloat!.value as Vector4[], B = u.uAfloatB!.value as Vector4[], C = u.uAfloatC!.value as Vector3[]
+    const eye = camera.position, u = this.paintSea.uniforms; u.uFrom!.value = this.level < 2 ? 2 : 0; const A = u.uAfloat!.value as Vector4[], B = u.uAfloatB!.value as Vector4[], C = u.uAfloatC!.value as Vector3[]
     const near = [...sea.floats].map(f => ({ f, d: (f.x - eye.x) ** 2 + (f.z - eye.z) ** 2 })).sort((a, b) => a.d - b.d)
     for (let i = 0; i < FLOATS; i++) { const f = near[i]?.f; if (!f) { B[i]!.x = 0; continue } A[i]!.set(f.x, f.z, Math.cos(f.yaw) * f.long, -Math.sin(f.yaw) * f.long); B[i]!.set(f.wide, f.high, f.stir, f.open ? 1 : 0); C[i]!.set(...f.color) }
   }
