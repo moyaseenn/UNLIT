@@ -47,6 +47,8 @@ export interface Host {
   hooks?(now: Record<string, number | null>, goal: Record<string, number>): void
   /** market and chase: number `i` in the queue gets this, and it's right or it isn't */
   serve?(i: number, lines: string[], ok: boolean): Promise<void>
+  /** The program is right on every night, this very moment. Whatever the player does now, the light is theirs. */
+  lit?(): void
   /** a run finished. Tries are counted from 1 */
   ran?(spec: Spec, ok: boolean, tries: number, said: Explanation | null, report: RunReport): void
 }
@@ -158,6 +160,34 @@ export class Scene {
   }
   get resting(): boolean {
     return !!this.nudge
+  }
+
+  private onward: (() => void) | null = null
+  private since = 0
+  /**
+   * What is on the screen now stays until the player says to go on, however long that takes. Nobody
+   * loses a sentence they are still reading, and an Enter that comes late can't land on the next screen.
+   */
+  stay(label = 'Go on'): Promise<void> {
+    this.since = performance.now()
+    return this.until(
+      new Promise<void>(done => {
+        this.onward = () => {
+          this.onward = null
+          this.stage.prompt([])
+          done()
+        }
+        this.stage.prompt([{ key: 'Enter', label, run: () => this.onward?.() }])
+      }),
+    )
+  }
+  /** Is Enter asked for, and nothing else? */
+  get staying(): boolean {
+    return !!this.onward
+  }
+  /** An Enter in the first moment was meant for the screen before. */
+  goOn(): void {
+    if (performance.now() - this.since > 350) this.onward?.()
   }
 
   /** Your program on one night, exactly as it does it. `always` hangs there unless the night says otherwise. */
