@@ -764,7 +764,7 @@ export const build: BuildPlan = {
           name: 'The star',
           says: 'The same song right after itself? Put a star behind it, so I see it coming.',
           job: 'When a song has the same name as the one just above it, its row ends with `*`. The first of them has none.',
-          test: async (run, code, at) => {
+          test: async (run, _code, at) => {
             for (const songs of [[['Salt', 65], ['Gull', 119], ['Gull', 119], ['Gull', 119], ['Soup', 72]], [['Soup', 72], ['Salt', 65], ['Soup', 72]], [['Rain', 60], ['Rain', 60]]] as Song[][]) {
               const bad = await hang(run, [[songs]], at)
               if (bad) return bad
