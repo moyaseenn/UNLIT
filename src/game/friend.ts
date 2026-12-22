@@ -121,7 +121,7 @@ export class Friend {
     this.at = { x: s, y: up }
     // As deep as on their own laptop, or whoever jumps past a shelf over there is cut in two by it here. A file that doesn't say it is guessed at by what holds them
     // (In a place of their own it's the depth of that one that counts, so nobody stands behind a board there or in front of nothing)
-    const low = up - ground < 0.4, on = low || !held ? null : this.w.board({ x: s, y: up }), rest = low || this.w['between'](s, up) ? 0.9 : on ? depthOf(on) : 1.6 // what holds them says how deep it lies
+    const low = up - ground < 0.4, on = low || !held ? null : this.w.board({ x: s, y: up }), rest = low || this.w['between'](s, up, on?.clear) ? 0.9 : on ? depthOf(on) : 1.6 // what holds them says how deep it lies
     const own = Math.abs(s - x) > 0.1 && held ? rest : deep, step = own === undefined ? 0 : Math.max(0.5, Math.min(2.2, own)) - this.lane
     if (own !== undefined) this.lane += fresh ? step : step * Math.min(1, dt * (Math.abs(step) > 0.3 ? 9 : 25)); else if (held) this.lane += (rest - this.lane) * Math.min(1, dt * 9)
     // half a step back for somebody who goes by in front of wood would be a step into it

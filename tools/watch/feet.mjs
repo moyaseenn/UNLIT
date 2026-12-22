@@ -68,7 +68,7 @@ const found = await p.evaluate(({ first, last }) => {
     if (seen.has(l) || (!l.lit && !l.stone) || l.bounce) continue; seen.add(l) // (cloth throws her up again, nobody rests on it)
     const from = l.stone ? l.x0 : l.x0 - TOES, to = l.stone ? l.x1 : l.x1 + TOES, bad = { one: [], two: [] }; let far = null
     for (let s = from; s <= to + 1e-6; s += 0.1) {
-      const y = topAt(l, s), lane = w.between(s, y) || l.stone ? 0.9 : l.r ?? 1.6; looked++
+      const y = topAt(l, s), lane = w.between(s, y, l.clear) || l.stone ? 0.9 : l.r ?? 1.6; looked++
       for (const [who, r] of [['one', lane], ['two', l.stone ? 1.2 : (l.r ?? 1.6) + (l.beside ?? 0.3)]]) if (!F.holds(s, y, r, l.stone)) { bad[who].push(s); if (who === 'one' && far === null) far = F.where(s, y, r) ?? undefined }
     }
     const mid = strip.lotAt((l.x0 + l.x1) / 2).i, L = w.lot(mid), runs = list => { const r = []; for (const s of list) { const q = r[r.length - 1]; if (q && s - q[1] < 0.15) q[1] = s; else r.push([s, s]) } return r.map(([a, b]) => [Math.round((a - L.s) * 10) / 10, Math.round((b - L.s) * 10) / 10]) }

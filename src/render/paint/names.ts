@@ -3,11 +3,11 @@
 // field: one surface that repeats both ways, long and high = how many metres the whole layer is. over: what is laid over a strip, at its ends or along its edges.
 // mark: small single things laid by hand (marks below), and rows that run along the foot of a wall.
 export type Kind = 'strip' | 'course' | 'field' | 'over' | 'mark' | 'glass' | 'own' | 'placed'
-export interface StripDef { name: string; kind: Kind; rows: number; ends?: string; /** which pair of rows of the layer `edge` runs along its long edges */ edge?: number; high?: number; long?: number; /** what it throws back: 0 nothing, 1 as much as lacquer, 2 bare metal, which mirrors by the colour of its paint */ shine?: number; /** how deep the painted lines are cut into it (metres) */ cut?: number; /** how much of its lines is gone from afar (0 = none, a line stays a line) */ quiet?: number; /** how much of the cool light from behind the houses it takes where it faces up: lacquer 1.1, stone .9, wood .4, tiles .1, earth and leaves none */ behind?: number; /** how smooth it is, 0 to 1: the smoother, the smaller and brighter the lamp's white spot on it (metal .84, lacquer .74, bare boards .4) */ smooth?: number }
+export interface StripDef { name: string; kind: Kind; rows: number; ends?: string; /** which pair of rows of the layer `edge` runs along its long edges */ edge?: number; high?: number; long?: number; /** what it throws back: 0 nothing, 1 as much as lacquer, 2 bare metal, which mirrors by the colour of its paint */ shine?: number; /** how narrow the mirrored spot of a lantern is that somebody carries past right in front of it, if that isn't what `smooth` says */ near?: number; /** how deep the painted lines are cut into it (metres) */ cut?: number; /** how much of its lines is gone from afar (0 = none, a line stays a line) */ quiet?: number; /** how much of the cool light from behind the houses it takes where it faces up: lacquer 1.1, stone .9, wood .4, tiles .1, earth and leaves none */ behind?: number; /** how smooth it is, 0 to 1: the smoother, the smaller and brighter the lamp's white spot on it (metal .84, lacquer .74, bare boards .4) */ smooth?: number }
 const defs = [
   { name: 'plank', kind: 'strip', rows: 2, ends: 'endWood', edge: 0, cut: 0.026, behind: 0.35, shine: 0.6, smooth: 0.35 },
   { name: 'post', kind: 'strip', rows: 2, ends: 'endWood', edge: 0, cut: 0.026, behind: 0.4, shine: 1, smooth: 0.42 },
-  { name: 'board', kind: 'strip', rows: 2, ends: 'endPaint', edge: 1, cut: 0.01, behind: 0.6, shine: 1, smooth: 0.74 },
+  { name: 'board', kind: 'strip', rows: 2, ends: 'endPaint', edge: 1, cut: 0.01, behind: 0.6, shine: 1, smooth: 0.74, near: 7 }, // near: whole walls are made of these. A lantern held in front of one makes the wood around it brighter, it isn't mirrored as a white spot next to nothing
   { name: 'stone', kind: 'strip', rows: 2, ends: 'endStone', edge: 2, cut: 0.01, behind: 0.9 },
   { name: 'blocks', kind: 'course', rows: 2, high: 0.46, cut: 0.01, behind: 0.8 },
   { name: 'cobble', kind: 'field', rows: 1, long: 10, high: 5, cut: 0.012, quiet: 0.75, behind: 0.35 },
@@ -51,12 +51,12 @@ export const LAYERS = defs.length, LONG = 5, TALL = 1.25, WIDE_PX = 1024, TALL_P
 /** From how smooth a thing is to how narrow the lamp's spot on it gets (measured on her sheets): .88 gives 700, .74 145, .4 17. */
 export const spotOf = (smooth: number): number => (10 / Math.log2(0.968 * smooth ** 2.1 + 0.03)) ** 2
 /** All of it for the shader, as a small picture of 32 x 4 numbers. Row 0: layer, rows, kind (0 strip, 1 course, 2 field, 3 mark, 4 glass, 5 own sheet, 6 placed), layer of the ends or -1. 1: height of a course or field, rows of the ends, how much it mirrors, pair of edge rows or -1.
- * 2: length, depth of the cuts, nothing yet, how much of the lines goes from afar. 3: how much of the cool light from behind it takes, how narrow its shine is, how much its lines light up at night. */
+ * 2: length, depth of the cuts, nothing yet, how much of the lines goes from afar. 3: how much of the cool light from behind it takes, how narrow its shine is, how much its lines light up at night, how narrow the shine of a lantern right in front of it is. */
 export const table = (): Float32Array => {
   const t = new Float32Array(32 * 4 * 4), kind: Record<Kind, number> = { strip: 0, course: 1, field: 2, over: 3, mark: 3, glass: 4, own: 5, placed: 6 }
   ;[...STRIPS, ...again].forEach((d: StripDef & { of?: string }, i) => {
     const e = d.ends ? STRIPS.findIndex(x => x.name === d.ends) : -1, row = (n: number, v: number[]) => t.set(v, (n * 32 + i) * 4)
-    row(0, [d.of ? STRIPS.findIndex(x => x.name === d.of) : i, d.rows, kind[d.kind], e]); row(1, [d.high ?? TALL, e < 0 ? 1 : STRIPS[e]!.rows, d.shine ?? 0, d.edge ?? -1]); row(2, [d.long ?? LONG, d.cut ?? 0, 0, d.quiet ?? 0]); row(3, [d.behind ?? 0, spotOf(d.smooth ?? 0), d.kind === 'placed' ? 0 : 1, 0])
+    row(0, [d.of ? STRIPS.findIndex(x => x.name === d.of) : i, d.rows, kind[d.kind], e]); row(1, [d.high ?? TALL, e < 0 ? 1 : STRIPS[e]!.rows, d.shine ?? 0, d.edge ?? -1]); row(2, [d.long ?? LONG, d.cut ?? 0, 0, d.quiet ?? 0]); row(3, [d.behind ?? 0, spotOf(d.smooth ?? 0), d.kind === 'placed' ? 0 : 1, d.near ?? spotOf(d.smooth ?? 0)])
   })
   return t
 }

@@ -9,13 +9,16 @@
 import type { Platform } from './kit'
 import type { Strip } from './strip'
 
-/** how deep she can walk up there, in metres from the middle of the street: the usual place first. The fronts of the houses are at 2.5, and nobody walks behind those */
-const LANES = [1.6, 1.7, 1.5, 1.8, 1.4, 1.9, 1.3, 2, 2.1, 2.2, 2.3]
+/**
+ * how deep she can walk up there, in metres from the middle of the street: the usual place first. The fronts of the houses are at 2.5. But an upper floor
+ * can hang out over the street (the Ferry Office, with its ledge at 0.8), and a tower can stand further back (Customs House, the Bell Tower, 2.6 to 2.8).
+ */
+const LANES = [1.6, 1.7, 1.5, 1.8, 1.4, 1.9, 1.3, 2, 1.2, 2.1, 1.1, 2.2, 1, 2.3, 0.9, 2.4, 0.8, 2.5, 0.7, 2.6, 0.6, 2.7, 2.8, 2.9]
 /** the second player stands this much deeper */
 export const BESIDE = 0.3
 /** and where that's behind the ledge: closer, or in front of the first one */
 const ELSE = [BESIDE, 0.2, -0.2, -0.3, 0.1, 0]
-const FROM = 1.2, ROW = 0.1, ROWS = 16, COLUMN = 0.15, NEAR = 0.2, FLAT = 0.06
+const FROM = 0.5, ROW = 0.1, ROWS = 27, COLUMN = 0.15, NEAR = 0.2, FLAT = 0.06
 
 /** p and at: the corners and the triangles of everything that's drawn there */
 export function footing(strip: Strip, p: ArrayLike<number>, at: ArrayLike<number>, list: readonly Platform[]): Platform[] {
