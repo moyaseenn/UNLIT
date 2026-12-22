@@ -7,7 +7,8 @@ import type { Glyphs } from '../render/glyphs'
 import { write } from './letters'
 import { Pen, Sink, type V3 } from './pen'
 import { clear, LIT, prop, type Put } from './prop'
-import { DEEP, lantern, OUT, RULES, type Look } from './rack'
+import { DEEP, grips, lantern, OUT, RULES, type Look } from './rack'
+import type { Roll } from './roll'
 import type { World } from './world'
 
 /** One lantern: a letter, or a whole word when there are many. x and y: its middle. words: what stands on it, seen from its middle. fixed: it doesn't hang on a rod, so it can't turn. */
@@ -48,14 +49,26 @@ class Turning {
   }
 }
 
+/** seconds until a rack is folded up, and until it's drawn open */
+const SHUT = 0.16, OPEN = 0.4
+const soft = (k: number): number => k * k * (3 - 2 * k)
+
 export class Lanterns {
   readonly group = new Group()
   /** the ones that ride up when somebody stands on them */
   readonly lift = new Group()
   private frame = new Group(); private frameFor = ''
   private one = new Map<string, Turning>(); private each = new Group(); private whole = new Group()
-  /** @param zone whose light they stand in: a house's, or their own (LIT) */
-  constructor(private w: World, private g: Glyphs, private mat: RawShaderMaterial, private zone = LIT) { this.group.add(this.frame, this.each, this.whole, this.lift) }
+  /** zone: whose light they stand in, a house's or their own (LIT). roll: the small ones hang on a rope ladder */
+  constructor(private w: World, private g: Glyphs, private mat: RawShaderMaterial, private zone = LIT, readonly roll: Roll | null = null) { this.group.add(this.frame, this.each, this.whole, this.lift); if (roll) this.group.add(roll.group) }
+
+  /** How far a rack is drawn open, like a curtain on its rods: 0 folded together at the hinge, 1 open. Which way it goes, and what comes then */
+  private open = 1; private way = 1; private hinge = 0; private then: (() => void) | null = null
+  /** Fold them together at x, and go on from there. */
+  fold(x: number, then: () => void): void { this.hinge = x; this.way = -1; this.then = then }
+  /** They come folded together at x, and are drawn open in so many seconds. */
+  unfold(x: number, wait = 0): void { this.hinge = x; this.open = -wait / OPEN; this.way = 1; this.spread() }
+  private spread(): void { this.group.visible = this.open > 0 || this.way < 0; const k = Math.max(0.002, soft(Math.max(0, this.open))); for (const g of [this.frame, this.each, this.whole, this.lift]) { g.scale.x = k; g.position.x = this.hinge * (1 - k) } }
 
   /** What holds them. key: for what it was built, it is only built again when that changes. */
   hold(key: string, draw: (put: Put) => void): void { if (key === this.frameFor) return; this.frameFor = key; clear(this.frame); prop(this.w, this.frame, key.length, RULES, draw, this.zone) }
@@ -66,32 +79,44 @@ export class Lanterns {
     const seen = new Set<string>(), key = (b: Box): string => `${b.row},${b.col}`, order = boxes; let k = 0
     const gap = Math.min(0.13, spread / Math.max(1, order.length))
     for (const b of order) {
-      const was = this.one.get(key(b)), o = was?.goal; seen.add(key(b))
+      const home = b.fixed ? this.lift : this.roll?.rung(b.row) ?? this.each, old = this.one.get(key(b)), was = old?.group.parent === home ? old : undefined, o = was?.goal; seen.add(key(b)) // (what hung on a rung that is being rolled up goes away with it)
       if (was && o && o.x === b.x && o.y === b.y && o.w === b.w && o.h === b.h) { if (JSON.stringify(o) !== JSON.stringify(b)) was.change(b, start + k++ * gap, () => { was.box = b; this.paint(was.group, b) }); continue }
-      if (was) this.drop(was)
+      if (was ?? (old && old.group.parent === this.lift)) this.drop(old!)
       const from: Box = b.look === 'blank' || b.look === 'want' || b.fixed ? b : { ...b, look: 'blank', words: [] }, t = new Turning(from)
-      this.one.set(key(b), t); this.paint(t.group, from); (b.fixed ? this.lift : this.each).add(t.group)
+      this.one.set(key(b), t); this.paint(t.group, from); home.add(t.group)
       if (b.look === 'want') t.kick(-1.6) // it has just been hung up
       if (from !== b) t.change(b, start + k++ * gap, () => { t.box = b; this.paint(t.group, b) })
     }
-    for (const [name, t] of this.one) if (!seen.has(name)) { this.drop(t); this.one.delete(name) }
+    for (const [name, t] of this.one) if (!seen.has(name)) { if (!this.roll || t.group.parent === this.roll.rung(t.box.row)) this.drop(t); this.one.delete(name) }
   }
   /** All of them as one piece, hanging still. */
   rest(boxes: Box[]): void {
     for (const t of this.one.values()) this.drop(t); this.one.clear(); clear(this.whole); clear(this.lift)
     for (const [into, list] of [[this.whole, boxes.filter(b => !b.fixed)], [this.lift, boxes.filter(b => b.fixed)]] as const) {
-      prop(this.w, into, 5, RULES, put => list.forEach((b, i) => lantern((n, of, S) => put(n, of, b.look === 'blank' && !b.fixed ? turned(S, b) : S), b.w, b.h, b.look, 'b' + i, [b.x, b.y, OUT], b.coat === 'blue')), this.zone)
+      prop(this.w, into, 5, RULES, put => list.forEach((b, i) => { if (b.fixed) grips(put, b.w, b.h, 'b' + i, [b.x, b.y, OUT]); lantern((n, of, S) => put(n, of, b.look === 'blank' && !b.fixed ? turned(S, b) : S), b.w, b.h, b.look, 'b' + i, [b.x, b.y, OUT], b.coat === 'blue') }), this.zone)
       this.write(into, list, true)
     }
   }
   touch(row: number, col: number): void { this.one.get(`${row},${col}`)?.kick(1.8) }
   /** True when none of them moves any more. */
-  step(dt: number): boolean { let still = true; for (const t of this.one.values()) { t.step(dt); still &&= t.still } return still }
+  step(dt: number): boolean {
+    let still = this.open === 1 && !this.then; this.roll?.step(dt)
+    if (!still) {
+      this.open = Math.min(1, this.open + this.way * dt / (this.way > 0 ? OPEN : SHUT)); if (this.way < 0) this.open = Math.max(0, this.open); this.spread()
+      if (this.way < 0 && this.open === 0) { const f = this.then; this.then = null; this.way = 1; f?.() }
+    }
+    for (const t of this.one.values()) { t.step(dt); still &&= t.still }
+    return still
+  }
   get loose(): boolean { return this.one.size > 0 }
+  /** One of them still turns. */
+  get moves(): boolean { return this.open < 1 || !!this.then || [...this.one.values()].some(t => !t.still) }
+  /** Do they hang in these places already? */
+  hangs(boxes: Box[]): boolean { return this.one.size === boxes.length && boxes.every(b => { const o = this.one.get(`${b.row},${b.col}`)?.goal; return !!o && Math.abs(o.x - b.x) + Math.abs(o.y - b.y) + Math.abs(o.w - b.w) + Math.abs(o.h - b.h) < 1e-3 }) }
   dispose(): void { clear(this.group); this.group.removeFromParent() }
 
   private drop(t: Turning): void { clear(t.group); t.group.removeFromParent() }
-  private paint(into: Group, b: Box): void { clear(into); prop(this.w, into, b.row * 31 + b.col + 3, RULES, put => lantern(put, b.w, b.h, b.look, '', [0, 0, 0], b.coat === 'blue'), this.zone); this.write(into, [b], false) }
+  private paint(into: Group, b: Box): void { clear(into); prop(this.w, into, b.row * 31 + b.col + 3, RULES, put => { if (b.fixed) grips(put, b.w, b.h); lantern(put, b.w, b.h, b.look, '', [0, 0, 0], b.coat === 'blue') }, this.zone); this.write(into, [b], false) }
   private write(into: Group, list: Box[], placed: boolean): void {
     const s = new Sink(), p = new Pen(s).free(0, 0, 0); p.zone = this.zone; p.flag = 4
     for (const b of list) { p.ink(INK[b.look]); p.id = 250; for (const q of b.words) write(p, this.g, q.text, (placed ? b.x : 0) + q.x, (placed ? b.y : 0) + q.y, (placed ? OUT : 0) + DEEP / 2 - 0.022, q.size) }

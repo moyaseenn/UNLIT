@@ -7,6 +7,7 @@
  */
 import { read } from '../alike'
 import { seedOf, sheet } from '../paper'
+import { leave } from '../pick'
 import type { Scene } from '../scene'
 import { shown } from '../shown'
 import { ticketSize } from './tickets'
@@ -87,9 +88,10 @@ async function slip(s: Scene, question: string, truth: string | null, o: Asked =
     if (says) s.glim(says, [paper])
     if (says || !ok) await s.stay()
     else await s.rest(near ? 2400 : 1200)
+    await s.hush()
     return { ok, said }
   } finally {
-    el.remove()
+    void leave(el)
     stage.glim.hide()
     stage.prompt([])
     stage.flame.mood = 'calm'
