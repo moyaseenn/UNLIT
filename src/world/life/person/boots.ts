@@ -30,11 +30,11 @@ export class Boot {
   }
   /** it is lifted and hangs somewhere else for a while (a jump, a rope). It will come down here */
   lift(at: V3): void { this.at = [...at]; this.tip = 0; this.k = 1; this.ball = null; this.going = this.over = false }
-  /** standing: a step to a place in the street, if it isn't there yet */
-  step(goal: V3, dt: number, mayGo: boolean, quick = 1): void {
+  /** Standing: a step to a place in the street, if it isn't there yet, or if the toes point too far away from where they should (twisted) */
+  step(goal: V3, dt: number, mayGo: boolean, quick = 1, twisted = false): void {
     this.going = this.over = false; this.ball = null
     const far = Math.hypot(goal[0] - this.at[0], goal[2] - this.at[2])
-    if (this.k >= 1 && mayGo && (far > 0.035 || this.at[1] > this.ankle + 0.01)) { this.from = [[...this.at], this.tip]; this.to = goal; this.k = 0; this.long = (0.13 + 0.22 * Math.min(far, 0.5)) / quick }
+    if (this.k >= 1 && mayGo && (far > 0.035 || twisted || this.at[1] > this.ankle + 0.01)) { this.from = [[...this.at], this.tip]; this.to = goal; this.k = 0; this.long = (0.13 + 0.22 * Math.min(far, 0.5)) / quick }
     if (this.k >= 1) return; this.k = Math.min(1, this.k + dt / this.long); const s = this.k * this.k * (3 - 2 * this.k), [a, tip] = this.from, up = Math.sin(this.k * Math.PI) * Math.min(0.055, 0.02 + 0.14 * Math.hypot(this.to[0] - a[0], this.to[2] - a[2]))
     this.at = [mix(a[0], this.to[0], s), mix(a[1], this.ankle, s) + up, mix(a[2], this.to[2], s)]; this.tip = mix(tip, 0, s) + 14 * Math.sin(this.k * Math.PI * 2 - Math.PI) * (1 - this.k)
   }
