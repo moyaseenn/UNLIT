@@ -14,16 +14,17 @@ export const plain = (id: string): Front => ({
     const n = hash(id), of = <T>(list: readonly T[], at: number): T => list[(n >>> at) % list.length]!
     const wall = of(['cream', 'rose', 'mint', 'coral', 'bone', 'mustard'], 0), wall2 = of(['rose', 'cream', 'coral', 'mint'], 3), wall3 = of(['cream', 'mustard', 'teal', 'rose'], 6), trim = of(['mint', 'coral', 'mustard', 'teal'], 9)
     const look: LedgeLook = { mat: 'bone', edge: trim, under: of(['console', 'strut', 'arch'], 12), round: (n >>> 15) % 2 === 0 }
-    body(k, 0, -5.1, 5.1, { mat: wall, round: (n >>> 16) % 3 === 0, band: trim })
-    body(k, 1, -5.0, 1.75, { mat: wall2, pat: PAT.brick, band: 'bone', z: -0.1 })
-    body(k, 2, -1.7, 2.9, { mat: wall3, band: trim, z: -0.2 })
+    body(k, 0, -5.1, 5.1, { mat: wall, round: (n >>> 16) % 3 === 0, band: null })
+    // every floor sticks out over the one below it, the way old houses are built. A floor that steps back leaves an edge that looks like a ledge, and so does a coloured band, and people fell off both
+    body(k, 1, -5.0, 1.75, { mat: wall2, pat: PAT.brick, band: null, z: 0.14 })
+    body(k, 2, -1.7, 2.9, { mat: wall3, band: null, z: 0.28 })
     k.door(3.45, 0.02, 1.15, 2.1, { frame: 'bone', leaf: trim, kind: of(['round', 'point', 'flat'], 18), fan: true })
     nameplate(k, name, { frame: trim, y: 2.55, z: 0.14 })
-    k.window(-4.15, H + 1.0, 0.8, 1.5, { z: -0.1, kind: 'round', frame: 'bone', bars: 'grid', shutters: trim })
-    k.window(-0.95, 2 * H + 1.1, 0.7, 1.3, { z: -0.2, kind: 'round', frame: 'bone', bars: 'cross' })
+    k.window(-4.15, H + 1.0, 0.8, 1.5, { z: 0.14, kind: 'round', frame: 'bone', bars: 'grid', shutters: trim })
+    k.window(-0.95, 2 * H + 1.1, 0.7, 1.3, { z: 0.28, kind: 'round', frame: 'bone', bars: 'cross' })
     ledge(k, LOW, { ...look, clear: true }); ledge(k, HIGH, { ...look, back: -2.4 })
     deck(k, { mat: 'bone', edge: trim, posts: 'iron' })
-    mast(k, { pole: of(['lattice', 'timber', 'column', 'twin'], 20), mat: 'mint', mat2: trim, hood: of(['cone', 'dome', 'crown'], 22) })
+    mast(k, { pole: of(['timber', 'column', 'timber', 'twin'], 20), mat: 'mint', mat2: trim, hood: of(['cone', 'dome', 'crown'], 22) })
     k.wallLamp(2.42, 2.35, 0, 0.8, 5)
     k.spill(3.45, 1.1, 3.4, { z: 0.5 })
   },

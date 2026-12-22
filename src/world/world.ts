@@ -8,7 +8,9 @@ import { Ink, LEVELS } from '../render/ink'
 import { loadPaint, OwnSheets } from '../render/paint/load'
 import { veilMaterial, veilMesh } from '../render/paint/veil'
 import { BELT, loadNight } from '../render/paint/night'
-import { seaWaves } from '../render/paint/sea'
+import { sea } from '../physics/sea'
+import { Boats } from './boats'
+import { seaGeometry } from '../render/paint/sea'
 import { LAMPS, ZONES } from '../render/shaders'
 import { Answer } from './answers'
 import { haloMesh, Mover, smokeMesh } from './extras'
@@ -16,7 +18,8 @@ import type { OwnerLook } from '../content/town'
 import { places as cast } from '../content/town/all'
 import { Bones } from './bones'
 import { Crumbs } from './crumbs'
-import { flamePiece, Flock, shade } from './figures'
+import { flamePiece, shade } from './figures'
+import { LampMoths } from './life/moth/lamps'
 import { Player } from './life/player/player'
 import { BREEZE, gust } from '../physics/wind'
 import { frontOf } from './fronts'
@@ -170,11 +173,12 @@ export class World {
   private town = new Group()
   private sky: Sky
   private sea: Mesh
+  private boats: Boats | null = null
   private spot: Mesh
   private kidMat: RawShaderMaterial
   private lampHalo: ReturnType<typeof haloMesh>
-  private flock: Flock
-  private lampMoths = [0, 1, 2].map(i => ({ home: new Vector3(), R: 0.55 + i * 0.22, seed: 0.2 + i * 0.31, size: 0.24, speed: 1.5 - i * 0.2 }))
+  /** the small moths round our lantern and the street lamps (life/moth). moths.nearest(place) says which one is closest */
+  readonly moths: LampMoths
   private glows: Glow[] = []
   private answers = new Map<number, (Answer | null)[]>()
   private ledgeSets: Ledge[][] = []
@@ -197,7 +201,7 @@ export class World {
   async usePaint(strips: Blob | string, half = false, night?: Blob | string): Promise<void> {
     const ink = this.ink, own = new OwnSheets(ink.gl, 6, half ? 2 : 1); ink.setPaint(await loadPaint(ink.gl, strips, half ? 2 : 1)); ink.setOwn(own)
     this.paint = { solid: ink.paintMaterial(), marks: ink.paintMaterial({ mark: true }), veil: veilMaterial(ink.shared), own }; ink.painted = true; ink.shared.uDusk!.value = 1; ink.shared.uTown!.value = 0.07 // an evening: the lamps do the work
-    if (night) try { ink.ink.tNight!.value = await loadNight(night); (ink.ink.uBelt!.value as Vector4).w = 1; this.sky.group.visible = false; this.sea.material = ink.paintSea } catch (e) { console.warn('no painted night, the old sky stays:', e) }
+    if (night) try { ink.ink.tNight!.value = await loadNight(night); (ink.ink.uBelt!.value as Vector4).w = 1; this.sky.group.visible = false; this.sea.material = ink.paintSea; this.sea.geometry = seaGeometry() } catch (e) { console.warn('no painted night, the old sky stays:', e) }
     const glow = this.lampHalo.geometry.getAttribute('aH'); for (let q = 0; q < 4; q++) glow.setXY(q, 2.3, 1.4) // and ours is the brightest: its glow hangs in the air for two metres round it
   }
 
@@ -214,10 +218,9 @@ export class World {
     this.spot = shade(this.kidMat, 0.34); this.scene.add(this.spot)
     const h: Halo = { p: [0, 0, 0], zone: 99, size: 1.12, power: 1.15, tint: 0 }
     this.lampHalo = haloMesh([h], ink.halo); this.lampHalo.renderOrder = 5; this.scene.add(this.lampHalo)
-    this.flock = new Flock(this.sheet); this.scene.add(this.flock.mesh)
+    this.moths = new LampMoths(ink); this.scene.add(this.moths.mesh)
     this.crumbs = new Crumbs(this.sheet); this.scene.add(this.crumbs.mesh)
     this.swarms = [77, 131].map(seed => new Swarm(this.sheet, 230, seed)); for (const q of this.swarms) this.scene.add(q.mesh)
-    for (const f of this.lampMoths) this.flock.add(f)
     this.sparks = [1, 0.62, 0.4].map(k => { const g = new Group(), m = flamePiece(this.kidMat); m.scale.setScalar(k * 1.25); m.position.y = -0.2 * k; g.add(m); g.visible = false; this.scene.add(g); return g })
     ink.zones[ALWAYS]!.set(0, 0, 0, 1e6)
   }
@@ -253,8 +256,8 @@ export class World {
       return q.kind !== 'house' ? [] : [LOW, HIGH, ROOF, PERCH].map((t, n) => { const s = spanOf(t, q.flip); return { id: `t${i}.${n}`, x0: l.s + s.x0, x1: l.s + s.x1, y: l.y + s.y, lit: false } })
     })
     this.ink.shared.uSide!.value = island.strip.side; this.ink.shared.uRound!.value = (island.strip.plan.from + island.strip.plan.to) / 2
-    const l0 = island.strip.lots[0]!; this.ink.paintSea.uniforms.uWaves!.value = seaWaves(l0.tx * 0.62 - l0.tz * 0.78, l0.tz * 0.62 + l0.tx * 0.78) // the one wind blows along the street, but near a shore every wave turns towards it
-    ;(this.ink.sea.uniforms.uShore!.value as { set(x: number, y: number): void }).set(...island.shore)
+    const q = island.strip.frame(34); sea.open(q.tz * 0.9 + q.tx * 0.44, q.tz * 0.44 - q.tx * 0.9, island.shore, [island.strip.angleAt(0), island.strip.side, island.strip.angleAt(0) * island.strip.side - island.strip.angleAt(island.strip.max) * island.strip.side]) // near a shore every wave turns towards it: they run into the quay wall, a little along it
+    this.boats?.gone(); this.boats = new Boats(this)
     const inks = this.ink.ink.uSkyInk!.value as { set(h: string): { convertLinearToSRGB(): void } }[]
     island.sky.forEach((h, i) => inks[i]!.set(h).convertLinearToSRGB())
     this.ink.freshShadows()
@@ -434,6 +437,7 @@ export class World {
     this.spot.position.set(k.group.position.x, under, k.group.position.z); this.spot.rotation.y = yaw; this.spot.scale.setScalar(Math.max(0.35, 1 - (b.y - under) * 0.16))
 
     this.aim(dt)
+    this.boats?.update(dt)
     this.lights()
     this.show(i, dt)
     this.crowd(dt)
@@ -441,8 +445,8 @@ export class World {
 
     const cam = this.camera, look = this.now.look
     RIGHT.set(f.tx, 0, f.tz); OUT.set(-f.tz, 0, f.tx)
-    for (const m of this.lampMoths) m.home.copy(k.light)
-    HEAD.set(k.group.position.x, b.y + 1.12, k.group.position.z); this.flock.update(this.clock, RIGHT, UP, OUT, HEAD)
+    HEAD.set(k.group.position.x, b.y + 1.12, k.group.position.z)
+    this.moths.update(dt, { lantern: k.group.visible ? k.light : null, face: HEAD, wall: P0.set(f.x + f.tz * FACADE, 0, f.z - f.tx * FACADE), out: OUT, ground: under, eye: cam.position, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), calm: this.shot.k === 'stage' ? 1 : 0, lamps: this.places.flatMap(p => p ? p.notes.halos.flatMap((h, n) => h.power > 0.85 && h.size > 0.6 && h.size < 1.6 && this.past(h.zone, h.p) > 0.5 ? [{ id: `${p.i}.${n}`, p: { x: h.p[0], y: h.p[1], z: h.p[2] } }] : []) : []) })
     this.dust(i, under)
     this.crumbs.update(dt, RIGHT, UP, OUT)
     LEFT.set(1, 0, 0).applyQuaternion(cam.quaternion); TOP.set(0, 1, 0).applyQuaternion(cam.quaternion); BACK.set(0, 0, 1).applyQuaternion(cam.quaternion)
