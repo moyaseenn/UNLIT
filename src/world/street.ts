@@ -247,7 +247,7 @@ export function behind(k: Kit, a: number, b: number, d: Dress, y0: number, sea?:
     const top = y0 + r.range(d.rise[0], d.rise[1]) + row * 2.2, h = r.range(5.2, 7.4)
     if (sea && s + w > sea[0] && s < sea[1]) { s += w; continue }
     p.at(s + w / 2, 2.5 + 7.5 + row * 5, top - h); p.ry(r.range(-0.05, 0.05))
-    house(k, w - 0.1, h, style, d.back, { plain: true })
+    house(k, w - 0.1, h, style, d.back, { plain: true, foot: p.paint ? Math.max(1.3, Math.min(24, top - h + 2)) : undefined }) // painted, it goes on down to the ground or into the water: no house ever ends in the air
     s += w + (r.chance(0.32) ? r.range(1.5, 4) : 0.05)
   }
 }
