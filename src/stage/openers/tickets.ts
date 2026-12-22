@@ -12,6 +12,8 @@ export interface Chosen {
   i: number
   /** A wrong one stays there, crossed out, until everybody has seen what is right. Here it hangs. */
   paper: Rect
+  /** The boards of the sign are about to come down under the code, so many lines of them. Is it in their way, it slides down first. */
+  room(lines: number): Promise<void>
   /** and now it goes */
   away(): void
 }
@@ -44,7 +46,17 @@ export async function choices(s: Scene, question: string, options: string[], rig
   await said.settle(order.indexOf(right), true)
   stage.glim.hide()
   stage.flame.mood = 'calm'
-  return { ok, i, paper: { x0: at.x, y0: at.y, x1: at.x + wide(options[i]!), y1: at.y + tall(options[i]!) }, away: said.away }
+  const card: Chosen = {
+    ok, i, away: said.away,
+    paper: { x0: at.x, y0: at.y, x1: at.x + wide(options[i]!), y1: at.y + tall(options[i]!) },
+    async room(lines) {
+      const y = s.below(lines).y, by = y - this.paper.y0
+      if (by < 1) return
+      this.paper = { ...this.paper, y0: y, y1: this.paper.y1 + by }
+      await said.down(y)
+    },
+  }
+  return card
 }
 
 export function shuffled<T>(xs: readonly T[], seed: number): T[] {

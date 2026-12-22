@@ -8,10 +8,11 @@ import { dialsOf, fill, rollers, spotsOf, starts } from '../dials'
 import { onWall } from '../album'
 import type { Scene } from '../scene'
 import { toMoments } from '../script'
+import { Roads, unwalked } from '../untaken'
 
 export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promise<boolean> {
   const { stage, spec, host } = s
-  const e = stage.editor
+  const e = stage.editor, roads = new Roads(e)
   const dials = dialsOf(o.code)
   const at = starts(o.code)
   const values = (): string[] => dials.map((d, i) => d.options[at[i]!]!)
@@ -32,13 +33,14 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
   }
   const show = async (): Promise<void> => {
     const code = fill(o.code, values())
-    if (e.code !== code) e.write(code)
+    if (e.code !== code) { e.write(code); roads.again() }
     mark()
     const mine = ++asked
     const run = await s.demo(code)
     // Answers can overtake each other while a dial spins.
     if (mine < shown || s.signal.aborted) return
     shown = mine
+    if (!s.album) roads.to(run.error ? [] : unwalked(code, run.trace)) // turn the dial, and the light goes over to the other road
     // Git has one answer for each line, and the last one is what the dial changes.
     const moments = s.album ? toMoments(run.trace) : []
     if (spec.openPicture) { const all = toMoments(run.trace); stage.picture.at(all, all.length - 1, true) }

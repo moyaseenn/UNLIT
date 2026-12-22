@@ -40,6 +40,8 @@ export interface Case {
   value: boolean
   /** a program that does this job, when it is known. It proves what is wanted, and it is never told */
   answer?: string
+  /** names that hang there and stand in none of the nights */
+  given?: readonly string[]
 }
 
 /** A value or a piece of code inside a sentence. */
