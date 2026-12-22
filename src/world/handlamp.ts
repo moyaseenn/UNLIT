@@ -53,8 +53,8 @@ export class HandLamp {
   /** What we last told the painter about a second lantern in the dark. When two play it belongs to the other lamplighter, and this one only glows. */
   private told = new Vector4(0, -999, 0, 0.01); private together = false
 
-  /** i: the place it belongs to */
-  constructor(private w: World, readonly i: number) {
+  /** i: the place it belongs to. size: how many times bigger than one you carry */
+  constructor(private w: World, readonly i: number, private size = 1) {
     const up = (y: number): number => y - TALL
     prop(w, this.group, 41, RULES, put => {
       put('tank', 'tin', lathe([[0.08, up(0)], [0.1, up(0.012)], [0.104, up(0.04)], [0.093, up(0.062)], [0.05, up(0.072)], [0.032, up(0.076)]], 14, 0, 0, 0, { capBottom: true }))
@@ -70,7 +70,8 @@ export class HandLamp {
     this.handle.position.y = up(HINGE)
     prop(w, this.handle, 47, RULES, put => put('handle', 'wire', cord(([[-0.118, 0], [-0.121, 0.08], [-0.092, 0.18], [-0.034, 0.25], [0, 0.26], [0.034, 0.25], [0.092, 0.18], [0.121, 0.08], [0.118, 0]] as const).map(([x, y]): V3 => [x, y, 0]), 0.0065, { sides: 6 })))
     this.group.add(this.lit, this.cold, this.handle); this.lit.visible = false; this.group.visible = false; w.scene.add(this.group)
-    this.halo = haloMesh([{ p: [0, 0, 0], zone: 99, size: GLOW, power: 1.5, tint: 0 }], w.ink.halo); this.halo.renderOrder = 5; this.halo.visible = false; w.scene.add(this.halo)
+    this.group.scale.setScalar(size)
+    this.halo = haloMesh([{ p: [0, 0, 0], zone: 99, size: GLOW * size, power: 1.5, tint: 0 }], w.ink.halo); this.halo.renderOrder = 5; this.halo.visible = false; w.scene.add(this.halo)
     this.lamp = { p: [0, 0, 0], r: 0, zone: LIT, s: w.lot(i).s }
   }
   get on(): boolean { return this.since !== null }
@@ -94,8 +95,8 @@ export class HandLamp {
     const list = this.w.places[this.i]?.notes.lamps, on = k > 0.01
     if (list && on !== this.burning) { this.burning = on; if (on) list.push(this.lamp); else { const n = list.indexOf(this.lamp); if (n >= 0) list.splice(n, 1) } }
     this.lit.visible = k > 0.2; this.cold.visible = !this.lit.visible; this.halo.visible = on
-    this.lamp.r = REACH * Math.sqrt(k); this.carry(on ? this.lamp.r : 0)
-    const h = this.halo.geometry.getAttribute('aH'); for (let q = 0; q < 4; q++) h.setXY(q, GLOW * Math.sqrt(k), 1.5 * Math.min(1, k)); h.needsUpdate = true
+    this.lamp.r = REACH * Math.sqrt(k * this.size); if (this.size === 1) this.carry(on ? this.lamp.r : 0) // the big one hangs over a street that is lit anyway
+    const h = this.halo.geometry.getAttribute('aH'); for (let q = 0; q < 4; q++) h.setXY(q, GLOW * this.size * Math.sqrt(k), 1.5 * Math.min(1, k)); h.needsUpdate = true
   }
 
   /** A street that is dark shows only what a carried lantern falls on. There is room for two of them: ours, and one more. While two play and stand together, both of theirs light the same stones, so this one gets the place. */
@@ -110,7 +111,7 @@ export class HandLamp {
   update(dt: number, hand: Vector3, s: number, rests = false): void {
     this.group.visible = true
     const f = this.w.island.strip.frame(s), g = this.group
-    if (rests) { this.last = null; this.side = this.out = this.vs = this.vo = 0; g.position.set(hand.x, hand.y + TALL, hand.z) } else {
+    if (rests) { this.last = null; this.side = this.out = this.vs = this.vo = 0; g.position.set(hand.x, hand.y + TALL * this.size, hand.z) } else {
       this.hang(dt, hand, f, s); g.position.copy(hand)
     }
     this.handle.rotation.x = rests ? 1.95 : 0
@@ -130,8 +131,8 @@ export class HandLamp {
     const along = -(this.a.x * f.tx + this.a.z * f.tz) + wind, outward = this.a.x * f.tz - this.a.z * f.tx, down = 9.81 + this.a.y
     const n = Math.max(1, Math.ceil(dt / 0.006)), h = dt / n
     for (let k = 0; k < n; k++) {
-      this.vs += ((along * Math.cos(this.side) - down * Math.sin(this.side)) / HEAVY - 0.9 * this.vs) * h; this.side += this.vs * h
-      this.vo += ((outward * Math.cos(this.out) - down * Math.sin(this.out)) / HEAVY - 0.9 * this.vo) * h; this.out += this.vo * h
+      this.vs += ((along * Math.cos(this.side) - down * Math.sin(this.side)) / (HEAVY * this.size) - 0.9 * this.vs) * h; this.side += this.vs * h
+      this.vo += ((outward * Math.cos(this.out) - down * Math.sin(this.out)) / (HEAVY * this.size) - 0.9 * this.vo) * h; this.out += this.vo * h
     }
     this.side = Math.max(-1.2, Math.min(1.2, this.side)); this.out = Math.max(-0.8, Math.min(0.8, this.out))
   }

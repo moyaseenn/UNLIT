@@ -25,6 +25,7 @@ import { Scrap } from '../world/scrap'
 import { World } from '../world/world'
 import { Scratch, type Book } from './book'
 import { coldOpen, firstName } from './cold-open'
+import { LastLamp } from './lift'
 import { sig } from './both'
 import { enter, nextClimb, steps } from './door'
 import { Doorstep } from './doorstep'
@@ -75,6 +76,10 @@ export class Game {
   readonly guide: Guide
   /** hello, thank you, and who is next */
   readonly doorstep: Doorstep
+  /** the lamp over the lift */
+  readonly last: LastLamp
+  /** what Enter does in a scene that waits for it */
+  onEnter: (() => void) | null = null
   /** the wall somebody is writing on right now */
   private writing: { i: number; climb: Climb } | null = null
   /** somebody else moves the feet: a scene, or the last steps to a door */
@@ -101,7 +106,7 @@ export class Game {
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
     this.hints = new Hints(document.body, p => this.world.project(p)); this.hints.taken = () => this.overhead()
     this.dark.className = 'veil'; this.dark.style.opacity = '0'; document.body.append(this.dark)
-    this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this); this.doorstep = new Doorstep(this); new Feel(this)
+    this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this); this.doorstep = new Doorstep(this); this.last = new LastLamp(this); new Feel(this)
     const sharp = devicePixelRatio > 1.4 ? 3 : 5
     this.world.ink.setLevel(sharp); this.pace = new Pace(this.world.ink, sharp)
     const size = (): void => { this.world.ink.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); this.world.camera.aspect = innerWidth / innerHeight }
@@ -347,6 +352,7 @@ export class Game {
     this.note()
   }
   private key(code: string): void {
+    if (this.onEnter && (code === 'Enter' || code === 'KeyE')) { this.onEnter(); return }
     if (this.scene || this.busy) return
     if (code === 'Enter' || code === 'KeyE') { const here = this.at(); if (here) void this.open(here.i, here.climb); else [...this.spots.values()].find(s => s.near())?.go() }
     if (code === 'KeyF') { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => undefined) }

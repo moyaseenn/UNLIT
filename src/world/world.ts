@@ -38,6 +38,7 @@ import type { Halo, Notes } from './kit'
 import { nameMesh, paintedNames } from './letters'
 import { BEACON, boardOf, CLIMBS, DOOR, H, HIGH, LOW, PERCH, ROOF, spanOf, type Climb } from './lot'
 import { Pen, Sink, SIZES, type V3 } from './pen'
+import { drawn } from './prop'
 import { Folk, type Colours, type Holds } from './people'
 import { numberOf } from './life/town/somebody'
 import { Follow, Glide, view, type Spot, type View } from './follow'
@@ -129,7 +130,7 @@ class Place {
     const set = q.kind === 'set' ? island.sets?.[q.id] : undefined
     if (set) {
       const pos = (x: number, y: number, z: number): V3 => w.out(l, x, y, z)
-      for (const m of set.moves ?? []) { const v = new Mover(this.mat(), i, { pos: pos(...m.at), yaw: yawAt(l.s) }, m.draw, m.move); this.movers.push(v); this.group.add(v.group) }
+      for (const m of set.moves ?? []) { const v = new Mover(this.mat(), i, { pos: pos(...m.at), yaw: yawAt(l.s) }, m.draw, m.move, (into, draw) => drawn(w, into, i, this.mat(), draw)); this.movers.push(v); this.group.add(v.group) }
       if (set.lift) this.lift = new Lift(w, l, set.lift, this)
       for (const one of set.people ?? []) { yield; const e = { ...one, at: [one.at[0], one.at[1], Math.min(one.at[2], BEHIND)] as V3 }, f = w.person(e.look, e.seed, e.colours, e.holds); f.zone = i; f.yaw = yawAt(l.s + e.at[0]) + (e.face ?? 0); this.extras.push([f, e]) }
       if (set.gulls?.length) { yield; const drawn = solids(b); this.gulls = w.gulls(l, set.gulls.map(([x, y, z]): V3 => { const h = under(drawn, pos(x, y, z)); return [x, h === null ? y : h - l.y, z] })); this.group.add(this.gulls.mesh) }
@@ -154,8 +155,7 @@ export class Lift {
   private wait = 0
   constructor(private w: World, l: Lot, readonly way: { x0: number; x1: number; lo: number; hi: number; z: number; draw(p: Pen): void }, home: Place) {
     this.y = way.lo; this.ledge = { id: `lift${home.i}`, x0: l.s + way.x0, x1: l.s + way.x1, y: l.y + way.lo, lit: false }
-    const s = new Sink(), p = new Pen(s); p.free(0, 0, 0); way.draw(p)
-    const m = new Mesh(s.build(), home.mat()); m.frustumCulled = false; this.group.add(m)
+    drawn(w, this.group, home.i, home.mat(), p => way.draw(p))
     this.group.position.set(...w.out(l, (way.x0 + way.x1) / 2, way.lo, way.z)); this.group.rotation.y = yawAt(l.s); home.group.add(this.group)
     w.carry(home.i, this.ledge)
   }
@@ -279,7 +279,7 @@ export class World {
       }
       const set = island.lots[i]!.kind === 'set' ? island.sets?.[island.lots[i]!.id] : undefined
       set?.ledges?.forEach((q, n) => out.push({ id: `k${i}.${n}`, x0: l.s + q.x0, x1: l.s + q.x1, y: l.y + q.y, y1: q.y1 === undefined ? undefined : l.y + q.y1, lit: false, bounce: q.bounce }))
-      if (set?.wall !== undefined) this.walls.push({ s: l.s + set.wall, lot: i })
+      if (set?.wall !== undefined) this.walls.push({ s: l.s + set.wall, lot: i, ...(set.shut && { shut: set.shut }) })
       set?.lines?.forEach((q, n) => this.lines.push({ id: `l${i}.${n}`, x0: l.s + q.from[0], y0: l.y + q.from[1], x1: l.s + q.to[0], y1: l.y + q.to[1], lit: false }))
       return out
     })
@@ -410,7 +410,7 @@ export class World {
   readonly ropes: Rope[] = []
   readonly lines: Line[] = []
   /** what stands in the way while it is lit, and is only an outline when it isn't */
-  private walls: { s: number; lot: number }[] = []
+  private walls: { s: number; lot: number; shut?(): boolean }[] = []
   readonly ground: Ground = {
     min: 0.4, max: 1e6,
     ledges: x => {
@@ -535,7 +535,7 @@ export class World {
     this.clock += dt
     const strip = useStrip(this.island.strip), body = this.body, ink = this.ink
     this.ground.max = strip.max - 0.4
-    for (const q of this.walls) if (this.level(q.lot) > 0 && body.x < q.s + 0.1) this.ground.max = Math.min(this.ground.max, q.s)
+    for (const q of this.walls) if ((q.shut ? q.shut() : this.level(q.lot) > 0) && body.x < q.s + 0.1) this.ground.max = Math.min(this.ground.max, q.s)
     this.scared = false
     for (const p of this.places) p?.lift?.update(dt, body.on, this.lot(p.i).y)
     this.motions = body.move(dt, keys, this.ground, this.step)
@@ -695,6 +695,7 @@ export class World {
   private readonly swarm = new Vector3()
   /** People on the pier: they do what they do, look up when you come by, and huddle when it goes dark. */
   private passer(f: Folk, e: Extra, l: Lot, lit: boolean, dt: number): void {
+    if (this.led.has(f)) return // somebody else tells them what to do right now
     const b = this.body, close = Math.abs(l.s + e.at[0] - b.x) < 3.4 && Math.abs(b.y - l.y - e.at[1]) < 5
     f.look = close && e.pose !== 'work' ? this.kid.light : null
     for (const [i, until] of this.alarms) if (this.lot(i) === l && until > this.clock) { f.pose = 'startle'; f.pace = 0; return }
