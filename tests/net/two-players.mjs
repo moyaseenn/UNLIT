@@ -109,10 +109,14 @@ const scenes = {
     // Sam is at the lift first. It waits for her
     const lift = () => { const g = game.world, e = g.places[g.island.lots.findIndex(l => l.id === 'pier-5')]; return !!e?.lift && g.body.x > e.lift.ledge.x0 + 0.7 }, high = p => p.ask(() => { const g = game.world; return g.places[g.island.lots.findIndex(l => l.id === 'pier-5')]?.lift?.high ?? -1 })
     const hint = p => p.ask(() => [...document.querySelectorAll('.hint.on')].map(h => h.textContent).join(' | '))
-    await sam.page.keyboard.down('ArrowRight'); say('Sam runs to the lift', await sam.until(lift, 40_000)); await sam.page.keyboard.up('ArrowRight'); await wait(2600)
+    // to the middle of the platform. Whoever runs past it goes back a few steps, as people do
+    const aboard = async p => { await p.page.keyboard.down('ArrowRight'); const ok = await p.until(lift, 40_000); await p.page.keyboard.up('ArrowRight')
+      for (let i = 0; i < 12; i++) { await wait(500); const off = await p.ask(() => { const g = game.world, l = g.places[g.island.lots.findIndex(k => k.id === 'pier-5')].lift.ledge; return g.body.on === l ? 0 : Math.sign((l.x0 + l.x1) / 2 - g.body.x) }); if (!off) return ok; await p.page.keyboard.press(off > 0 ? 'ArrowRight' : 'ArrowLeft', { delay: 160 }) }
+      return false }
+    await mia.page.keyboard.press('ArrowRight', { delay: 120 }); say('Sam runs to the lift', await aboard(sam)); await wait(1600)
     const waits = [await hint(sam), await hint(mia), await high(sam)]; await Promise.all([sam.shot('meet-4'), mia.shot('meet-4')]); say(`it stands and waits (${waits[2]}): Sam reads "${waits[0]}", Mia reads "${waits[1]}"`, waits[2] < 0.05 && /waits for Mia/.test(waits[0]) && /Sam waits/.test(waits[1]))
     for (const p of [sam, mia]) await p.ask(() => { window.rise = 0; window.dark = 0; const g = game.world, e = g.places[g.island.lots.findIndex(l => l.id === 'pier-5')], t = setInterval(() => { if (!window.rise && e.lift.high > 0.05) window.rise = Date.now(); if (!window.dark && e.lift.order === 'down') { window.dark = Date.now(); clearInterval(t) } }, 20) })
-    await mia.page.keyboard.down('ArrowRight'); say('Mia runs to him', await mia.until(lift, 40_000)); await mia.page.keyboard.up('ArrowRight')
+    say('Mia runs to him', await aboard(mia))
     say('it goes up with both', !(await Promise.all([sam, mia].map(p => p.until(() => window.rise > 0, 15_000)))).includes(false)); await wait(2500); await Promise.all([sam.shot('meet-5'), mia.shot('meet-5')])
     say('up, the moths, down again, both', !(await Promise.all([sam, mia].map(p => p.until(() => game.book.seen('opening'), 60_000)))).includes(false)); const when = await Promise.all([sam, mia].map(p => p.ask(() => [window.rise, window.dark]))); say(`the lift leaves ${Math.abs(when[0][0] - when[1][0])} ms and the lights go out ${Math.abs(when[0][1] - when[1][1])} ms apart`, Math.abs(when[0][1] - when[1][1]) < 2500)
     say('and there they still see each other', !(await Promise.all([sees(sam), sees(mia)])).includes(false)); await wait(1600); await Promise.all([sam.shot('meet-6'), mia.shot('meet-6')])

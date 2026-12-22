@@ -138,9 +138,11 @@ const spaces: Rule = k => {
 }
 
 const lineBreaks: Rule = k => {
+  const bare = (s: string) => s.replace(/[\s,]+/g, '')
+  if (texts(k) && k.c.lang === 'python' && k.g.length === 1 && k.w.length > 1 && bare(k.got) === bare(k.want)) return finding(k, 'folded-line', [`${k.came()} everything on one line. The sign has ${plural(k.w.length, 'line')}.`], 'One `print` makes one line. A new line needs a `print` of its own.', { row: 0 })
   const flat = (s: string) => s.replace(/\s+/g, '')
   if (!texts(k) || flat(k.got) !== flat(k.want) || k.g.length === k.w.length) return undefined
-  const more = k.c.lang === 'java' ? '`println` ends its line. `print` stays on it.' : 'Every `print` ends its line. With `end=""` it stays on it.'
+  const more = k.c.lang === 'java' ? '`println` ends its line. `print` stays on it.' : k.g.length < k.w.length ? 'One `print` makes one line. A new line needs a `print` of its own.' : 'Every `print` makes a new line. What belongs on one line goes into one `print`.'
   return finding(k, 'folded-line', `The words are right. They stand on ${plural(k.g.length, 'line')}, and the sign has ${k.w.length}.`, more, { row: Math.max(0, firstRow(k)) })
 }
 
