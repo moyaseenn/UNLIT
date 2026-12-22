@@ -390,8 +390,11 @@ function tree(s: Seen, d: Extract<Picture, { as: 'tree' }>): View {
 function heap(s: Seen, d: Extract<Picture, { as: 'heap' }>): View {
   const xs = s.get(d.of)?.xs ?? []
   const ids = follow(s, d.of, xs)
-  const w = Math.max(31, ...xs.map(v => wide(label(v)) + 14)) + 5
-  const rows = Math.max(1, Math.floor(Math.log2(Math.max(1, xs.length))) + 1)
+  // Whoever leaves takes nobody's place away: the pile stays as wide as it was.
+  const most = s.keep.get('heap') as { w: number; rows: number } | undefined
+  const w = Math.max(most?.w ?? 0, 36, ...xs.map(v => wide(label(v)) + 19))
+  const rows = Math.max(most?.rows ?? 1, Math.floor(Math.log2(Math.max(1, xs.length))) + 1)
+  s.keep.set('heap', { w, rows })
   const base = 2 ** (rows - 1)
   const at = (i: number): Pt => {
     const deep = Math.floor(Math.log2(i + 1))
@@ -415,7 +418,8 @@ function heap(s: Seen, d: Extract<Picture, { as: 'heap' }>): View {
     const a = at((i - 1) >> 1), b = at(i)
     return [{ k: `twig ${i}`, cls: 'rope', d: () => `M${f(a.x)} ${f(a.y + 12)}L${f(b.x)} ${f(b.y - 12)}` }]
   })
-  return { w: Math.max(100, base * w), h: 20 + rows * 49 - 14, things, lines, tags: [{ name: d.of, fill: PAPER }], cells }
+  const right = Math.max(100, base * w, ...(d.marks ?? []).flatMap(m => (cells[m] ?? []).map(p => p.x + tagWide(m) / 2 + 3)))
+  return { w: right, h: 20 + rows * 49 - 14, things, lines, tags: [{ name: d.of, fill: PAPER }], cells }
 }
 
 /** Things that each know the next one, tied together with a rope. */
@@ -589,8 +593,9 @@ function landOf(v: Val | undefined, slips = false): Land {
     for (const x of v?.xs ?? []) {
       const [p, q, c] = x.xs ?? []
       if (!p || !q) continue
-      go(place(p.r), q.r, c)
-      if (c?.t !== 'bool' || c.r === 'True') go(place(q.r), p.r, c)
+      go(place(p.r), q.r, c?.t === 'bool' ? undefined : c)
+      // [from, to] is one way. A price counts both ways, and True or False says it itself.
+      if (c && (c.t !== 'bool' || c.r === 'True')) go(place(q.r), p.r, c.t === 'bool' ? undefined : c)
     }
     return { names, roads, key: JSON.stringify([names, roads]) }
   }
@@ -670,10 +675,11 @@ function map(s: Seen, d: Extract<Picture, { as: 'map' }>): View {
   const lit = d.lit ? s.get(d.lit) : undefined
   const seen = d.seen ? s.get(d.seen) : undefined
   const next = d.next ? s.get(d.next) : undefined
-  const way = (d.way ? s.get(d.way) : undefined)?.xs?.map(x => x.r) ?? []
+  const waits = d.way?.startsWith('calls ') ? d.way.slice(6) : null
+  const way = waits ? s.rooms.flatMap(r => r.names.get(waits)?.r ?? []) : ((d.way ? s.get(d.way) : undefined)?.xs?.map(x => x.r) ?? [])
   const heres = [d.here ?? []].flat()
   const here = heres[0] ? s.now(heres[0]) : undefined
-  const dark = (v: Val | undefined): boolean => !v || v.t === 'none' || v.r === 'False' || v.r === '-1' || v.r === 'inf'
+  const dark = (v: Val | undefined): boolean => !v || v.t === 'none' || v.r === 'False' || v.r === '-1' || v.r === 'inf' || v.r === d.dark
   const of = (i: number): Val | undefined => (lit?.kv ? lit.kv.find(([k]) => k === land.names[i])?.[1] : lit?.xs?.[Number(land.names[i])])
   const inside = (v: Val | undefined, r: string): boolean => !!v && (v.kv ? v.kv.some(([k]) => k === r) : !!v.xs?.some(x => x.r === r || !!x.xs?.some(y => y.r === r && y.t !== 'float' && x.xs!.indexOf(y) === x.xs!.length - 1) || (x.xs?.[0]?.r === r && x.xs[0].t === 'str')))
   const states = !!(lit ?? seen ?? next)

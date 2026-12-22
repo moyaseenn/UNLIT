@@ -16,7 +16,7 @@ export class Crumbs {
   private list: Crumb[] = Array.from({ length: MOST }, () => ({ at: new Vector3(), v: new Vector3(), age: 9, life: 1, r: 0, streak: 0, air: 0, colour: [1, 1, 1], shine: 0 }))
   private place = new Float32Array(MOST * 12); private colour = new Float32Array(MOST * 16); private next = 0; private busy = false
 
-  constructor(_old?: unknown) {
+  constructor() {
     const g = new BufferGeometry(), corner = new Float32Array(MOST * 8), i: number[] = []
     for (let n = 0; n < MOST; n++) { corner.set(CORNERS.flat(), n * 8); i.push(n * 4, n * 4 + 1, n * 4 + 2, n * 4, n * 4 + 2, n * 4 + 3) }
     g.setAttribute('position', new BufferAttribute(this.place, 3)); g.setAttribute('aCorner', new BufferAttribute(corner, 2)); g.setAttribute('aColour', new BufferAttribute(this.colour, 4)); g.setIndex(i)
@@ -47,12 +47,8 @@ export class Crumbs {
       this.one(P, V, { life: 0.6 + Math.random() * 0.6, r: 0.006 + Math.random() * 0.011, streak: 0, air: 5, colour: [0.93, 0.82, 0.6], shine: 0.35 })
     }
   }
-  /** How world.ts still asks for it: 'dust' under a boot is drops now. Goes out as soon as that file is free */
-  throw(kind: 'dust' | 'spark', at: Vector3, along: Vector3, _zone: number, n: number, force: number): void {
-    if (kind === 'spark') this.sparks(at, along, n, force); else this.drops(at, along, Math.round(n * 1.4), 0, 0.03 + 0.1 * force)
-  }
   /** right, up: how the picture lies in the world */
-  update(dt: number, right: Vector3, up: Vector3, _out?: Vector3): void {
+  update(dt: number, right: Vector3, up: Vector3): void {
     if (!this.busy) return; this.busy = false
     this.list.forEach((c, n) => {
       c.age += dt; const u = c.age / c.life, there = u < 1; if (there) this.busy = true
