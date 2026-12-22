@@ -44,7 +44,7 @@ export const place: Place = {
           { line: 4, pick: 'value' },
         ],
       },
-      tell: ['Say a word, get what hangs there. No such hook? `get` says the second thing.', 'This is a dictionary. `in` asks if a word has a hook in it.'],
+      tell: ['Say a word, get what hangs there. No hook? `get` gives the second thing.', 'This is a dictionary. `in` asks if a word has a hook in it.'],
       scrap: {
         code: 'ages = {"Rex": 3, "Bo": 9}\nif "Rex" in ages:\n    print(ages["Rex"])\nprint(ages.get("Milo", "no idea"))',
         notes: [

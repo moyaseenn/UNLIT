@@ -264,6 +264,7 @@ const ROWS: Row[] = [
     const mark = /["']/.exec(k.row.slice((k.error.col ?? 1) - 1))?.[0] ?? '"'
     const end = /(["'])[)\]},\s]*$/.exec(k.row)?.[1]
     if (end && end !== mark) return { say: `The text on line ${k.line} opens with \`${mark}\` and ends with \`${end}\`. To me those are two different marks.`, more: 'Both ends of a text need the same mark.', fix: 'print("tea")' }
+    if (/(?:^|[^\\])\\["'][)\]},\s]*$/.test(k.row)) return { say: `The last quote on line ${k.line} has a \`\\\` in front, so it is one for the sign. And the words never end.`, more: 'One more quote mark behind it ends them.', fix: 'print("\\"HI\\"")' }
     return { say: `The text on line ${k.line} opens with \`${mark}\` and never closes.`, more: 'The same mark has to stand at both ends of a text, on the same line.', fix: 'print("tea")' }
   }],
   [/^SyntaxError$/, /'([([{])' was never closed/, 'open-gate', k => ({ say: `${k.L} opens a \`${k.m[1]}\`, and it is never closed.`, more: `Each \`${k.m[1]}\` needs a \`${{ '(': ')', '[': ']', '{': '}' }[k.m[1]!]}\`. Count both kinds from left to right.` })],
@@ -571,6 +572,8 @@ function bareWords(k: Look): Told | undefined {
   const [, name, put] = /^\s*([A-Za-z_]\w*)\s*=\s*([^"()=+*/%[\]{}<>]+)$/.exec(k.row) ?? [], inside = (put ?? /\bprint\s*\(([^"()=+*/%[\]{}<>]*)\)?/.exec(k.row)?.[1] ?? '').trim(), found = inside.match(/[A-Za-z_]\w*/g) ?? []
   // `9 to 12`, `hour between 9 and 12`, `more than 4`: those are questions said out loud, and no words for the sign
   if (found.length < 2 || found.some(w => setOn(k, w).length || madeOn(k, w) || k.known.includes(w) || SPOKEN[w] || (BUILTIN.test(w) && w !== 'id')) || !/[A-Za-z]['’]?[A-Za-z]* +[A-Za-z]|[!?.]$/.test(inside)) return undefined
+  // `'don't go'` has its quotes, and one of them is an apostrophe.
+  if (/^['’]|['’]$/.test(inside)) return undefined
   // Somebody who asks for `first shirt` in a job without any words doesn't want to say them.
   if (!/["']/.test(k.answer)) return undefined
   return { say: [`The words ${tick(short(inside, 30))} on line ${k.line} have no quotes around them. So I do not see where they start and stop.`, `The words on line ${k.line} have no quotes around them. So I do not see where they start and stop.`], more: 'Put a quote mark in front of them and the same one behind.', fix: put ? `${name === 'pet' ? 'cat' : 'pet'} = "Old Milo"` : 'print("tea at five")' }

@@ -92,7 +92,7 @@ export const PYTHON: Try[] = [
   sign('nothing under an if', 'leaning-line', /Line 2 /, 'n = 5\nif n > 3:', 'big'),
   sign('the inside level with the if', 'leaning-line', /Line 2 .*line 3/, 'n = 5\nif n > 3:\nprint("big")', 'big'),
   sign('the inside level with the def', 'leaning-line', /Line 1 .*line 2/, 'def greet():\nprint("hi")\ngreet()', 'hi'),
-  sign('a line pushed in', 'leaning-line', /Line 2 .*4 spaces/, 'n = 5\n    print(n)', '5'),
+  sign('a line pushed in', 'leaning-line', /Line 2 stands too far to the right/, 'n = 5\n    print(n)', '5'),
   sign('one space too few', 'leaning-line', /Line 4 .*3 spaces/, 'n = 5\nif n > 3:\n    n = 6\n   print(n)', '6'),
   sign('a tab among spaces', 'leaning-line', /tab/, 'n = 5\nif n > 3:\n    n = 6\n\tprint(n)', '6'),
   sign('return misspelled', 'nearly', /`retrun`.*`return`/, 'def twice(n):\n    retrun n * 2\nprint(twice(4))', '8'),

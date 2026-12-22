@@ -25,7 +25,7 @@ export interface Spec {
   ask: string
   job: string
   /** how the sign could look: a little sign beside the job */
-  like: string | null
+  like?: string | null
   done: string
   given: Record<string, string>
   opener: Opener | null

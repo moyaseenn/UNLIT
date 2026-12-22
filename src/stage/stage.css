@@ -117,9 +117,9 @@
 .slip .job { flex: 1 1 0; min-width: 0; text-wrap: balance; }
 /* how the sign could look: little boards, one for every line, and an empty line is an empty board */
 .like { flex: none; display: grid; justify-items: center; gap: .17em; font: 780 .93em/1.06 "Unlit Code", monospace; color: var(--ink); }
-.like b { font-weight: inherit; white-space: pre; background: #dd9550; border: .14em solid var(--ink); border-radius: .2em .3em .18em .26em; padding: .22em .55em .26em; }
-.like b:nth-child(even) { background: #d2874a; border-radius: .3em .18em .26em .2em; }
-.like b.none { box-sizing: border-box; width: 60%; height: 1.62em; background: none; border-style: dashed; opacity: .42; }
+.like b { font-weight: inherit; white-space: pre; padding: .36em .75em .4em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 26' preserveAspectRatio='none'%3E%3Cg%3E%3Cpath d='M2.2 3.4C30 1.8 84 3 117.6 2.3c1 7 .3 14-.4 21.2C84 24.8 34 23.2 2.8 24.3 1.6 16 2.8 10 2.2 3.4z' fill='%23e09a55' stroke='%231a1034' stroke-width='2.3' stroke-linejoin='round'/%3E%3Cpath d='M6 11.4c20 1.8 36-1.2 58 .4M72 19.2c14-1.4 28 .8 42-.4M8 20.6c11 .8 22-.8 36 .2M80 9.4c10 .9 22-.6 33 .3' stroke='%238a4a22' stroke-width='1.1' opacity='.5' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3Cpath d='M6 5.7c30-1.5 72-.3 107-1' stroke='%23ffdca0' stroke-width='1.7' opacity='.75' fill='none' stroke-linecap='round'/%3E%3Cpath d='M6 22c30-.9 74 .4 107-.4' stroke='%238a4a22' stroke-width='1.6' opacity='.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.like b:nth-child(even) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 26' preserveAspectRatio='none'%3E%3Cg transform='rotate(180 60 13)'%3E%3Cpath d='M2.2 3.4C30 1.8 84 3 117.6 2.3c1 7 .3 14-.4 21.2C84 24.8 34 23.2 2.8 24.3 1.6 16 2.8 10 2.2 3.4z' fill='%23d68b4b' stroke='%231a1034' stroke-width='2.3' stroke-linejoin='round'/%3E%3Cpath d='M6 11.4c20 1.8 36-1.2 58 .4M72 19.2c14-1.4 28 .8 42-.4M8 20.6c11 .8 22-.8 36 .2M80 9.4c10 .9 22-.6 33 .3' stroke='%238a4a22' stroke-width='1.1' opacity='.5' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3Cpath d='M6 5.7c30-1.5 72-.3 107-1' stroke='%23ffdca0' stroke-width='1.7' opacity='.75' fill='none' stroke-linecap='round'/%3E%3Cpath d='M6 22c30-.9 74 .4 107-.4' stroke='%238a4a22' stroke-width='1.6' opacity='.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.like b.none { box-sizing: border-box; width: 60%; height: 1.72em; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 26' preserveAspectRatio='none'%3E%3Cpath d='M3 4C32 2.4 86 3.6 117 3c.8 7 .2 13-.3 20C84 24.4 34 22.8 3.4 24 2.4 16 3.4 10 3 4z' fill='%23ffffff' fill-opacity='.35' stroke='%231a1034' stroke-width='1.8' stroke-dasharray='6.5 5' stroke-linecap='round' opacity='.6'/%3E%3C/svg%3E"); }
 .slip code, .scrap code, .say code { font: 700 .93em "Unlit Code", monospace; background: #ffd98a; border-radius: .25em; padding: .02em .22em; white-space: pre-wrap; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
 .scrap { position: absolute; z-index: 5; pointer-events: auto; color: #41305c; transform-origin: 80% 100%; }
@@ -176,7 +176,7 @@
 .ticket i { font: 800 .8em/1.35 "Unlit Code", monospace; color: var(--paper); background: #c4452f; border-radius: 50%; min-width: 1.35em; text-align: center; box-shadow: 0 0 0 .13em var(--ink); }
 .ticket span { font: 700 1em/1.24 "Unlit Code", monospace; white-space: pre; }
 .ticket.on { transform: translateY(-.12em) scale(1.07) rotate(-1deg); z-index: 1; }
-.ticket.on svg path:last-child { fill: #ffd35c; }
+.ticket.on svg .face { fill: #ffd35c; }
 
 /* ---- a slip you write your answer on ---- */
 .answer { position: absolute; z-index: 9; pointer-events: auto; display: inline-flex; align-items: center; gap: .7em; padding: .42em .9em .46em .8em; color: #1a1034; font-family: "Unlit Code", monospace; font-weight: 700; transform: rotate(-.6deg); }
@@ -186,7 +186,9 @@
 .answer i { position: absolute; top: .08em; width: .13em; height: 1.12em; margin-left: -.02em; border-radius: .06em .03em .07em .04em; background: #c4452f; transform: rotate(1.5deg); animation: write-here 1.06s steps(1) infinite; }
 @keyframes write-here { 50% { opacity: 0; } }
 .answer textarea { box-sizing: content-box; height: 1.3em; padding: 0; border: 0; outline: 0; background: none; resize: none; overflow: hidden; white-space: pre; caret-color: transparent; box-shadow: 0 .16em 0 -.05em #b9a37a; }
-.answer.right svg path:last-child { fill: #ffd35c; }
+.answer.right svg .face { fill: #ffd35c; }
+/* what was written, an arrow, and how it really looks */
+.answer b::before { content: ""; display: inline-block; width: 1.25em; height: .74em; margin-right: .6em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 26' preserveAspectRatio='none'%3E%3Cpath d='M3 14.6C13 12 26 12.4 37 13.4M27.6 4.6c2.8 4 6 6.8 10.4 8.8-4.6 1.8-8 4.4-10.6 8.4' stroke='%231a1034' stroke-width='4.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 .answer.near textarea { box-shadow: none; opacity: .72; }
 .answer.wrong textarea { text-decoration: line-through .12em #c4452f; box-shadow: none; opacity: .62; }
 

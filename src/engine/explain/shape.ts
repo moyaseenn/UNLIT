@@ -273,13 +273,14 @@ const marks: Rule = k => {
   if (!texts(k) || k.g.length !== k.w.length || i < 0 || flat(k.got) !== flat(k.want) || !flat(k.got)) return undefined
   const p = part(k.g[i]!, k.w[i]!), said = (s: string) => s.replace(/"/g, '')
   // The quotes that everybody can see are the ones people forget: "LAST CALL" and LAST CALL look the same when somebody says it.
-  if (k.g[i] === said(k.w[i]!)) return finding(k, 'half-quote', [`${k.came(i)} ${printed(k.g[i]!)}. On the sign those words have quote marks round them.`], 'The outer quotes stay down here. For the sign, `\\"` goes in front of the words and behind them.', { row: i, col: p.col, ...(k.c.lang === 'python' && { fix: 'print("\\"HI\\"")' }) })
+  if (k.g[i] === said(k.w[i]!)) {
+    const all = k.w[i] === `"${k.g[i]}"`, some = /"[^"]*"/.exec(k.w[i]!)?.[0] ?? '"'
+    return finding(k, 'half-quote', [all ? `${k.came(i)} ${printed(k.g[i]!)} without quote marks. The sign needs one before it and one after it.` : `${k.came(i)} ${printed(k.g[i]!)}. On the sign it is \`${short(some, 24)}\`, with its quote marks.`], ['The outer quotes stay down here. For the sign, `\\"` goes in front of the words and behind them.', 'Marks count like letters. Copy the line of the sign from its first mark to its last.'], { row: i, col: p.col, ...(k.c.lang === 'python' && { fix: 'print("\\"HI\\"")' }) })
+  }
   if (k.w[i] === said(k.g[i]!)) return finding(k, 'half-quote', [`${k.came(i)} ${printed(k.g[i]!)}. The sign has no quote marks on it.`], ['One pair of quotes round the words is enough. Those stay down here.'], { row: i, col: p.col })
   // A minus or a point inside a number is more than a mark.
   if (/\d$/.test(p.before) && /^\d/.test(p.after) && /[.]/.test(p.got + p.want)) return undefined
   const g = k.g[i]!, w = k.w[i]!, from = g.indexOf(w), ends = [g.slice(0, from), g.slice(from + w.length)].map(t => t.trim())
-  // Everything is right but for the quote marks around it. That's one thing to say, not two.
-  if (w === `"${g}"`) return finding(k, 'lost-comma', `${k.came(i)} ${printed(g)} without quote marks. The sign needs one before it and one after it.`, ['Inside the quotes, `\\"` puts a quote mark on the sign.', 'Marks count like letters. Copy the line of the sign from its first mark to its last.'], { row: i, fix: 'print("\\"AHOY\\"")' })
   const say = from > 0 && ends[0] && ends[1] ? `The ${mark(ends[0])} in front and the ${mark(ends[1])} at the end are too much.` : !p.got ? `There is a ${mark(p.want)} missing ${spot(p)}.` : !p.want ? `There is a ${mark(p.got)} too many ${spot(p)}.` : `I printed ${mark(p.got)} where ${mark(p.want)} belongs, ${spot(p)}.`
   return finding(k, 'lost-comma', [`${k.came(i, p.col)} ${printed(k.g[i]!)}. ${say}`, say], 'Marks count like letters. Copy the line of the sign from its first mark to its last.', { row: i, col: p.col })
 }

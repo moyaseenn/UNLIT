@@ -43,7 +43,7 @@ export const place: Place = {
           { line: 4, pick: 'value' },
         ],
       },
-      tell: ['`[]` is a list with nothing in it yet. `append` puts one more on the end.', 'The others stay where they are.'],
+      tell: ['`[]` is an empty list. `append` puts one more on the end.', 'The others stay where they are.'],
       scrap: {
         code: 'short = []\nfor word in ["hi", "hello", "yo"]:\n    if len(word) <= 2:\n        short.append(word)\nprint(short)',
         notes: ['Hang up an empty list first. Above the loop, not in it.', 'Add with `append`. Hand the list over once, when the loop is done.', 'good = []\nfor ___ in ___:\n    if ___:\n        good.append(___)\nreturn good'],

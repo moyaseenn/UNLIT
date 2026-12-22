@@ -73,6 +73,7 @@ export function read(said: string, truth: string, { up = false, name = '', exact
     if (!b.includes('"')) return say('unquoted', 'It is a number now, so it has no quotes.')
     return text ? say('quoted', 'And in a lantern, words keep their quotes.') : say('digits quoted', 'It is writing and no number, so its quotes stay on.')
   }
+  if (by(digits) && /^-?\d+(?:\.\d+)?$/.test(b)) return say('number', `I write it as a number, \`${mine}\`.`)
   if (by(digits)) { const word = (a.match(/[A-Za-z]+(?:[- ][A-Za-z]+)*/g) ?? []).find(w => digits(w) !== w); return word && /\d/.test(b) ? say('number', b === all(typed) ? `I write it as a number, \`${mine}\`.` : `I write the number as \`${/\d+/.exec(digits(word))![0]}\`.`) : say('letters', 'And the words stay exactly the way they are.') }
   if (by(yes)) { const what = b.toLowerCase(); return what === 'none' ? say('none', `For nothing I say \`${mine}\`.`) : say('yes', `For ${what === 'true' ? 'yes' : 'no'} I say \`${mine}\`.`) }
   if (/^(true|false|none)$/i.test(b)) return say('big', `I write it \`${mine}\`, with a ${/^[A-Z]/.test(mine) ? 'big' : 'small'} letter.`)

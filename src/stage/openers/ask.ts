@@ -106,6 +106,6 @@ export function typed(s: Scene, box: HTMLTextAreaElement): Promise<string> {
       end()
     }
     box.addEventListener('keydown', key)
-    s.stage.prompt([{ key: 'Enter', label: 'Say it', run: end }])
+    s.stage.prompt([{ key: 'Enter', label: "That's my answer", run: end }])
   })
 }

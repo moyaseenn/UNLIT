@@ -223,14 +223,14 @@ export class Floor extends Desk {
 
   /** More than one line to write, and what Enter does then. Said once, in the moment it helps: when the first line stands there finished, and when all of them do. */
   private many = false
-  private key = 0
+  private soon = 0
   private hint = false
   private enters(code: string): void {
     const { s } = this, { stage, host } = s, lines = code.trimEnd().split('\n').length
-    clearTimeout(this.key)
+    clearTimeout(this.soon)
     if (this.hint) { this.hint = false; stage.glim.hide() }
     if (!this.many || !finished(code)) return
-    this.key = window.setTimeout(() => {
+    this.soon = window.setTimeout(() => {
       if (s.signal.aborted || this.busy || this.last || stage.glim.up || stage.editor.code !== code || !host.once?.(lines > 1 ? 'light' : 'enter')) return
       this.hint = true
       s.glim(lines > 1 ? `Is it all there? Then hold \`${runKey().split('+')[0]}\` and press \`Enter\`.` : '`Enter` makes a new line.')
