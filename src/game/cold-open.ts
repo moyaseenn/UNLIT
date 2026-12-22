@@ -49,7 +49,10 @@ export async function coldOpen(g: Game): Promise<void> {
   await g.until(() => !!body.on?.stone)
   g.input.let(); g.push = {}
   sound.play('land', { ground: 'stone', force: 1 })
-  await g.wait(1.5)
+  // on the other side of the dark somebody else has a lamp too
+  await g.wait(0.35)
+  g.guide.start(tower, { say: 'You there, with the lamp. Over here. Over.', again: 'This way. Come to my light. Over.', key: true })
+  await g.wait(0.25)
   g.push = null; g.scene = false
   void top
 }

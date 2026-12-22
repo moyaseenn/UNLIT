@@ -366,10 +366,14 @@ export class World {
   private since = 99; private length = 1
   /** draws every so many frames; a test that only presses keys asks for fewer, a player always gets all of them */
   every = 1; private drawn = 0
-  private walk = { s: 0, lead: 0, lift: 0, liftV: 0, anchor: 0 }
+  private walk = { s: 0, lead: 0, lift: 0, liftV: 0, anchor: 0, side: 0, down: 0, back: 0 }
+  /** Somebody else who belongs in the picture while we walk: metres along the street and metres above the sea. The camera leans over, and steps back if it has to, until both are in it. */
+  also: { s: number; y: number } | null = null
+  /** owners who are doing something else right now. Whoever leads them moves them as well (game/guide.ts) */
+  readonly led = new Set<Folk>()
   go(shot: Shot, seconds = 0.95): void { copy(this.from, this.now); this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds) }
   /** Stand somewhere at once. */
-  put(s: number, y = this.island.strip.ground(s)): void { this.body.put(s, y); this.walk.s = s; this.walk.lead = 0; this.walk.lift = this.walk.anchor = y - this.island.strip.ground(s); this.walk.liftV = 0; this.since = 99 }
+  put(s: number, y = this.island.strip.ground(s)): void { this.body.put(s, y); this.walk.s = s; this.walk.lead = this.walk.side = this.walk.down = this.walk.back = 0; this.walk.lift = this.walk.anchor = y - this.island.strip.ground(s); this.walk.liftV = 0; this.since = 99 }
 
   private aim(dt: number): void {
     const b = this.body.drawn(), w = this.walk, strip = this.island.strip, g = strip.ground(b.x), h = b.y - g
@@ -378,9 +382,13 @@ export class World {
     if (this.body.on || this.body.rope || this.body.line) w.anchor = h; else if (h < w.anchor || h > w.anchor + 3.4) w.anchor += (h - w.anchor) * Math.min(1, dt * 6)
     const to = Math.max(0, w.anchor - 0.6) * 0.96 + (h - w.anchor) * 0.22, k = 6.5
     w.liftV += ((to - w.lift) * k * k - 2 * k * w.liftV) * dt; w.lift += w.liftV * dt
-    w.s = b.x + w.lead
+    const o = this.also, far = o ? o.s - b.x : 0, high = o ? o.y - g - w.anchor : 0, soft = Math.min(1, dt * 2.4)
+    w.side += ((o ? Math.max(-7.5, Math.min(7.5, far / 2)) - w.lead : 0) - w.side) * soft
+    w.down += ((o ? high / 2 - Math.min(4.2, Math.abs(high) * 0.6) : 0) - w.down) * soft
+    w.back += ((o ? Math.max(0, (Math.abs(high) + 4) / 0.63 - this.rig.dist) : 0) - w.back) * soft
+    w.s = b.x + w.lead + w.side
     const p = this.goal
-    if (this.shot.k === 'walk') this.street(w.s, w.lift, p)
+    if (this.shot.k === 'walk') this.street(w.s, w.lift + w.down, p, w.back)
     else if (this.shot.k === 'stage') this.stage(this.shot.lot, this.shot.climb, p)
     else copy(p, this.shot.pose)
     this.since += dt
@@ -391,8 +399,8 @@ export class World {
     c.fov = this.now.fov; c.position.copy(this.now.eye); c.up.set(0, 1, 0); c.lookAt(this.now.look); c.updateProjectionMatrix(); c.updateMatrixWorld()
   }
   rig = { dist: 21, up: 5.4, aim: 4.5 }
-  private street(s: number, lift: number, out: Pose): void {
-    const st = this.island.strip, a = st.angleAt(s), R = st.radiusAt(s), y = st.smoothY(s) + lift, k = st.side, r = this.rig, far = r.dist * Math.max(1, 1.45 / Math.max(0.6, this.camera.aspect))
+  private street(s: number, lift: number, out: Pose, back = 0): void {
+    const st = this.island.strip, a = st.angleAt(s), R = st.radiusAt(s), y = st.smoothY(s) + lift, k = st.side, r = this.rig, far = (r.dist + back) * Math.max(1, 1.45 / Math.max(0.6, this.camera.aspect))
     out.eye.set((R + k * far) * Math.cos(a), y + r.up, (R + k * far) * Math.sin(a)); out.look.set(R * Math.cos(a), y + r.aim, R * Math.sin(a)); out.fov = 35
   }
   /** Square on to one floor of a building, with the building pushed over to its own side of the screen. */
@@ -602,7 +610,7 @@ export class World {
       for (const m of p.parts) m.geometry.setDrawRange(0, (m.geometry.userData.cuts as number[])[k]!)
       const lit = this.glows[p.i]!, t = lit.level ? this.clock - Math.max(lit.at, 0) : 0
       for (const m of p.movers) { const on = this.past(p.i, [m.group.position.x, m.group.position.y, m.group.position.z]) > 0; m.update(on ? Math.max(0.001, lit.at < 0 ? this.clock + 10 : t) : 0) }
-      if (p.owner) this.keeper(p, lit.level, at)
+      if (p.owner && !this.led.has(p.owner)) this.keeper(p, lit.level, at)
       for (const [f, e] of p.extras) this.passer(f, e, l, lit.level > 0, dt)
     }
   }
