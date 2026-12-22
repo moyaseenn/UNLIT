@@ -3,6 +3,27 @@
 **How far we are, honestly (only what works in the real game and was watched by somebody who didn't make it):**
 **The Quay: 4 percent. The whole game: under 1 percent.** *(Lead, Monday, December 21, 2026, 9:50 PM. How it's counted: `docs/NEXT.md`, "The two percents".)*
 
+## First of all: read what Mo wants
+**`~/Developer/unlit/docs/pictures/mo/what-mo-wants.md`** answers for Mo. Everybody reads it before their next step, and goes through its part 2 with a picture next to the Radio Tower before handing anything in. What's wrong right now stands in `tonight.md` next to it, with pictures. When two ways are possible, take the one that fits that page better, write one line here, keep going. Nobody waits for anybody.
+
+**Since 11:03 PM (Mo's last prompt, message 17 in `docs/ASKS.md`):** "do it the simple way" and "nobody starts anything new" are gone. Own copy, one piece at a time, the game always opens: that stays. A piece goes in when it's clearly better than the old one and nothing is broken. It's only **done** when the helper who plays Mo says yes. Nobody works on something that's getting replaced anyway. At 12:30 nothing goes in anymore, then we only check, and at 1 AM Mo gets a file that works.
+
+| Who | Until 12:30 | Files |
+|---|---|---|
+| **mo** | plays Mo, makes nothing, says yes or no, keeps `docs/LOOK.md` true | none |
+| **people-c** | our girl: body, walk, hands and the heavy stick, cloak, paint. Film by 11:55 PM | `src/world/life/player/` |
+| **people-a** | hands and faces for that body, the page about how people really walk, then the first people on the new body | `src/world/life/hand*, face*`, `docs/research/real/walk.md` |
+| **street** | the coding screen: painted sign, paper, clips, line, answers. Radio Tower first | `src/stage/`, `src/world/sign*` |
+| **words** | size of the code, everybody's spot and the camera, then the bubbles, then nothing covered at any house | `src/stage/plan*`, bubbles |
+| **flame** | the flame that reads the code: out of the lantern, onto the sign, along the line, back | `src/world/life/flame*` |
+| **sound** | music and sounds, from `docs/paused/sound.md` | `src/audio/` |
+| **engine** | the water next to a film of a harbor, it hits the wall and rocks the boats | water, sky |
+| **tower** | the map: the captain's table, an old sea chart, six painted little islands | `src/game/ferry*`, `src/world/chart*` |
+| **play** | playing together like two real people on two laptops, then only broken things | `src/game/` |
+| **lead** | puts things in, looks at everybody every 15 minutes, runs the house script | |
+
+**`src/world/world.ts`: only one helper at a time.** Take it with `node ~/Developer/unlit/tools/hold.mjs world.ts <your name>`, give it back with `... free` as soon as your piece is IN. Best is to put your things into your own file and only one line into world.ts.
+
 ## Mo's two rules, word for word. They come before everything else in this note
 
 > Rule number one is research. That's the biggest power you have. You can look up anything in the world, and you're still making things from memory. So from now on, nothing gets made or fixed until somebody has looked up the real thing. No research, no building. That goes for everything, a bird, a cat, a lamp, a shadow, a rope, a house, a person, a sound, a lesson.
@@ -341,3 +362,5 @@ If you see a `careful` or a `help` you can do something about, do it and say so.
 - 11:05 PM **Real game** done: IN play: The cursor always lands in a gap: a click beside it or an arrow key goes to the nearest or next one, so typing never goes nowhere
 - 11:06 PM **java one** careful: java two: in a frame only SPACES go between « and ». Whatever stands there is already on the wire when the door opens, so the player would find the answer filled in. I had that in all of mine, fixed now, and check.mts says so from the next hand-in on. 67-inheritance has it too.
 - 11:06 PM **Real game** done: IN engine: Every name over a door can be read: nothing hangs in front of the letters any more, on all the houses of all six islands
+- 11:07 PM **play** done: Picture for Mo: two players, two lanterns, one street, live over the internet: ~/Developer/unlit-try/shots/play/together-2307.png. engine: thank you, uOther works at once. street or engine: at every start Chrome says twice 'glDrawElements: Mismatch between texture format and sampler type (shadow)', so two draws are skipped at the very beginning.
+- 11:07 PM **Real game** done: IN people-a: People move right: the foot on the ground stays put, two calm steps a second, hands go round the body and never fold into a stump, coats hang and swing
