@@ -630,7 +630,7 @@ export class World {
     const c = this.now.look
     for (const p of this.places) if (p?.gulls && p.group.visible) { if (p.gulls.update(dt, this.kid.light, this.camera, this.level(p.i) > 0)) this.scared = true }
     for (const p of this.places) if (p?.animals && p.group.visible) p.animals.update({ dt, top: this.glows[p.i]!.top, level: this.level(p.i), camera: this.camera, who: this.kid.light })
-    for (const f of this.folk) { const far = Math.hypot(f.at.x - c.x, f.at.z - c.z); f.mesh.visible = far < 34; if (f.mesh.visible) { f.update(dt); f.light(this.clock, this.camera) } }
+    for (const f of this.folk) { const far = Math.hypot(f.at.x - c.x, f.at.z - c.z); f.mesh.visible = f.seen(far, this.camera); if (f.mesh.visible) { f.update(dt); f.light(this.clock, this.camera) } }
     this.bones.send()
   }
   /** Everybody who is near throws shadows: us, the people. Animals and whoever else comes by say so themselves (ink.passers.here.push, once a picture). */
