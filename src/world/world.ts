@@ -585,7 +585,7 @@ export class World {
   /** Is there a ledge, a board of an answer, a turret or the name of a shop between her knees and the tip of her hood? Then she goes by in front of it: nobody walks through wood, and no beam ever hides her face. only: just ledges count, no walls and no boards */
   private between(x: number, y: number, only = false): boolean {
     const i = this.island.strip.lotAt(x).i; if (!only) for (let j = i - 1; j <= i + 1; j++) for (const b of this.places[j]?.notes.bars ?? []) if (x > b.x0 - 0.42 && x < b.x1 + 0.42 && b.y1 > y + 0.12 && b.y0 < y + 1.42) return true
-    for (const l of this.ground.ledges(x, 1)) { if (l.stone || x < l.x0 - 0.42 || x > l.x1 + 0.42) continue; const top = topAt(l, x); if (top > y + (l.lit ? KERB + 0.01 : 0.12) && top - (l.thick ?? 0.36) < y + 1.42) return true } // (what's no higher than a kerb she just steps on to)
+    for (const l of this.ground.ledges(x, 1)) { if (l.stone || (l.r ?? 0) > FACADE || x < l.x0 - 0.42 || x > l.x1 + 0.42) continue; const top = topAt(l, x); if (top > y + (l.lit ? KERB + 0.01 : 0.12) && top - (l.thick ?? 0.36) < y + 1.42) return true } // (what's no higher than a kerb she just steps on to, and what lies behind the front of a house, like the beam of the scales, is behind her head)
     return false
   }
   /** A door that stands open across the pavement (world/sites): one walks round it, so nobody goes through it. How far from the line of the road that leaves. */

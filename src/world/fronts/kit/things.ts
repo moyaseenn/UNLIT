@@ -94,6 +94,8 @@ export function scales(h: House): void {
   const on = (x: number, y: number, z = 0): V3 => [x * c - y * s, Y + x * s + y * c, D + z], flat = (x: number, y: number): V2 => [x * c - y * s, Y + x * s + y * c]
   const xs = Array.from({ length: 17 }, (_, i) => -L + (i * L) / 8), hi = (x: number) => 0.36 - 0.26 * (Math.abs(x) / L) ** 0.8, lo = (x: number) => -0.22 + 0.13 * (Math.abs(x) / L)
   put(BLACK, cut([...xs.map(x => flat(x, lo(x))), ...[...xs].reverse().map(x => flat(x, hi(x)))], D - 0.14, D + 0.14, 0.045), 'beam', 40)
+  // whoever climbs up here can walk along the beam, right behind the top of the gable
+  for (let i = 0; i < 18; i++) { const a = -6.3 + i * 0.7, b = a + 0.7, p = flat(a, hi(a)), q = flat(b, hi(b)); h.holds.push([p[0], q[0], (p[1] + q[1]) / 2]) }
   put(GOLD, bolt([0, 13.42, 0.5], Z, 0.32, 0.12, 18), 'pin'); put(BLACK, bolt([0, 13.42, 0.6], Z, 0.13, 0.08, 8), 'pin')
   for (const k of [-1, 1]) {
     const e = on(k * L, 0), y = e[1] - DROP
@@ -119,10 +121,11 @@ function bell(put: Put, x: number, y: number, z: number, r: number, rule: Rule =
 }
 /** The Bell Tower has seven bells: six small ones on a beam over the roof, and the big one in the gap beside the door, with a rope that's worn from all the hands. The rope has a grip of striped wool, as real ones do. */
 export function bells(h: House): void {
-  const put = upright(h), Z0 = -0.55, X = 6.5, M = 5.6, R = 1, top = M + 1.61 * R, W: Rule = [`${h.pal.wood} planks`, { wear: 0.3, lines: 0.42, ink: 1.8 }]
+  const put = upright(h), Z0 = -0.43, X = 6.5, M = 5.6, R = 1, top = M + 1.61 * R, W: Rule = [`${h.pal.wood} planks`, { wear: 0.3, lines: 0.42, ink: 1.8 }]
   const timber = (a: V3, b: V3, w: number, n: string): void => put(W, wood([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.03, (a[2] + b[2]) / 2], b], w, w * 0.95, Z, { seed: `${h.id}${n}`, m: 2, edge: 0.05, chip: 0.04, crooked: 0.012 }), 'timber', 38)
   // the arm it hangs from: out of the side of the house, a brace under it and an iron that holds its end from above
   timber([4.5, 8.42, Z0], [7.62, 8.5, Z0], 0.36, 'arm'); timber([4.95, 7.3, Z0], [5.6, 8.3, Z0], 0.24, 'brace'); put(STRAP, rod([[7.4, 8.65, Z0], [4.85, 10.1, Z0]], 0.06, 6), 'tie'); put(IRON, bolt([7.4, 8.52, Z0 + 0.17], Z, 0.12, 0.08, 6), 'nut')
+  h.holds.push([5.3, 6.45, 8.63], [6.45, 7.6, 8.67]) // (this arm and the beam on the roof are wide enough to walk on)
   bell(put, X, M, Z0, R); for (const a of [40, 140, 220, 320]) { const s = Math.sin(a * DEG), c = Math.cos(a * DEG); put(BRONZE, rod(curve([[X + s * 0.3, top - 0.1, Z0 + c * 0.24], [X + s * 0.31, top + 0.12, Z0 + c * 0.25], [X + s * 0.18, top + 0.24, Z0 + c * 0.15], [X + s * 0.04, top + 0.2, Z0 + c * 0.04]], 3), 0.065, 6), 'loop') }
   // a block of old oak, as wide as its shoulder. Its bolts go right through and end in square nuts, and it turns in two irons that hang from the arm
   put(W, wood([[X - 0.74, top + 0.42, Z0], [X, top + 0.44, Z0], [X + 0.74, top + 0.42, Z0]], 0.52, 0.5, Z, { seed: `${h.id}block`, m: 3, edge: 0.06, chip: 0.05 }), 'headstock', 38)
@@ -131,7 +134,7 @@ export function bells(h: House): void {
   put(ROPE, cord([[X, M - 0.1, Z0], [X + 0.02, 4.4, Z0], [X, 3.2, Z0]], 0.045, { sides: 6 }), 'rope'); put(ROPE, cord([[X, 2.0, Z0], [X - 0.02, 1.5, Z0], [X + 0.05, 1.12, Z0 + 0.03], [X + 0.16, 1.2, Z0 + 0.04], [X + 0.1, 1.6, Z0 + 0.02], [X, 1.95, Z0]], 0.042, { sides: 6 }), 'rope')
   for (let i = 0; i < 6; i++) put([`${['#a33f2b', 'bone', '#3f5f92'][i % 3]} rope`, { ink: 1.3, lines: 0.9 }], lathe([[0.085, 1.98 + i * 0.2], [0.125, 2.02 + i * 0.2], [0.125, 2.14 + i * 0.2], [0.085, 2.18 + i * 0.2]] as V2[], 10, 0, X, Z0, { capTop: true, capBottom: true }), 'wool', 60)
   // the six on the roof
-  const Y = 14.0; timber([-4.95, Y, Z0], [4.95, Y + 0.02, Z0], 0.3, 'yoke'); for (const k of [-1, 1]) timber([k * 2.5, 11.0, Z0], [k * 2.46, Y - 0.05, Z0], 0.26, 'post' + k)
+  const Y = 14.0; timber([-4.95, Y, Z0], [4.95, Y + 0.02, Z0], 0.3, 'yoke'); h.holds.push([-4.95, -0.9, Y + 0.15], [0.9, 4.95, Y + 0.17]); for (const k of [-1, 1]) timber([k * 2.5, 11.0, Z0], [k * 2.46, Y - 0.05, Z0], 0.26, 'post' + k)
   for (const k of [-1, 1]) for (const [x, r] of [[1.75, 0.48], [3.2, 0.4], [4.4, 0.32]] as const) { const y = Y - 0.2 - 1.61 * r - 0.08; bell(put, k * x, y, Z0, r); for (const q of [-0.5, 0.5]) put(STRAP, cut([[k * x + q * r * 0.5 - 0.035, Y - 0.34], [k * x + q * r * 0.5 + 0.035, Y - 0.34], [k * x + q * r * 0.5 + 0.035, Y + 0.14], [k * x + q * r * 0.5 - 0.035, Y + 0.14]], Z0 + 0.14, Z0 + 0.18, 0.01), 'strap') }
 }
 
@@ -254,12 +257,14 @@ export function fare(h: House): void {
  * The front of the drawer is wider than its box, as on any chest, a drooping pull with two posts hangs under the frame, and the bear holds on to the edge and looks down into the street.
  */
 export function drawer(h: House): void {
-  const put = (rule: Rule, S: Parameters<House['put']>[1], name: string, crease = 40): void => void h.put(rule, S, { name, crease }), a = -5.4, b = -3.12, y0 = 3.98, y1 = 5.5, F = 1.06, m = (a + b) / 2, WOOD: Rule = ['#b36d3d planks', { wear: 0.5, lines: 0.6, ink: 1.6 }], EDGE: Rule = ['#8f5230 planks', { wear: 0.45, lines: 0.5, ink: 1.6 }]
+  const put = (rule: Rule, S: Parameters<House['put']>[1], name: string, crease = 40): void => void h.put(rule, S, { name, crease }), a = -5.4, b = -3.12, y0 = 3.86, y1 = 5.38, F = 1.06, m = (a + b) / 2, WOOD: Rule = ['#b36d3d planks', { wear: 0.5, lines: 0.6, ink: 1.6 }], EDGE: Rule = ['#8f5230 planks', { wear: 0.45, lines: 0.5, ink: 1.6 }]
   // the box: two sides and a floor that go back into the wall
   for (const x of [a + 0.32, b - 0.42]) put(EDGE, cut([[x, y0 + 0.12], [x + 0.1, y0 + 0.12], [x + 0.1, y1 - 0.12], [x, y1 - 0.12]], 0.1, F, 0.02), 'side'); put(EDGE, cut([[a + 0.32, y0 + 0.12], [b - 0.32, y0 + 0.12], [b - 0.32, y0 + 0.24], [a + 0.32, y0 + 0.24]], 0.1, F, 0.02), 'bottom'); put(['soot plain', { ink: 0 }], cut([[a + 0.4, y0 + 0.24], [b - 0.4, y0 + 0.24], [b - 0.4, y1 - 0.5], [a + 0.4, y1 - 0.5]], 0.3, 0.32, 0), 'dark')
   // the front with a raised border, the corners cut on the slant
   put(WOOD, cut([[a, y0], [b, y0], [b, y1], [a, y1]], F, F + 0.1, 0.03), 'front'); const w = 0.17, q = 0.012, B = (P: V2[]): void => put(EDGE, cut(P, F + 0.09, F + 0.18, 0.035), 'border')
   B([[a, y0], [b, y0], [b - w, y0 + w - q], [a + w, y0 + w - q]]); B([[a + w, y1 - w + q], [b - w, y1 - w + q], [b, y1], [a, y1]]); B([[a, y0 + q], [a + w - q, y0 + w], [a + w - q, y1 - w], [a, y1 - q]]); B([[b - w + q, y0 + w], [b, y0 + q], [b, y1 - q], [b - w + q, y1 - w]])
+  // (she lands on its edge when she jumps down from the ledge above, right before the bear, and it hangs just so low that her head has room under that ledge)
+  h.holds.push([a + 0.04, b - 0.04, y1])
   // the slip in its frame, with a screw at each end
   const L = y0 + 1.0, z = F + 0.1, W = 0.7, H = 0.33; put(PLATE, all([cut([[m - W, L - H], [m + W, L - H], [m + W - 0.08, L - H + 0.08], [m - W + 0.08, L - H + 0.08]], z, z + 0.07, 0.015), cut([[m - W + 0.08, L + H - 0.08], [m + W - 0.08, L + H - 0.08], [m + W, L + H], [m - W, L + H]], z, z + 0.07, 0.015), cut([[m - W - 0.2, L - H], [m - W + 0.08, L - H], [m - W + 0.08, L + H], [m - W - 0.2, L + H]], z, z + 0.07, 0.015), cut([[m + W - 0.08, L - H], [m + W + 0.2, L - H], [m + W + 0.2, L + H], [m + W - 0.08, L + H]], z, z + 0.07, 0.015)]), 'frame'); put(IRON, all([-1, 1].map(k => bolt([m + k * (W + 0.07), L, z + 0.07], Z, 0.05, 0.035, 8))), 'screw', 60)
   put(['bone plain', { ink: 0.6 }], cut([[m - W + 0.06, L - H + 0.06], [m + W - 0.06, L - H + 0.06], [m + W - 0.06, L + H - 0.06], [m - W + 0.06, L + H - 0.06]], z, z + 0.02, 0), 'slip'); h.then((_, k) => { const p = h.lean([m, L, 0]); k.words(p[0], p[1] - 0.165, z + 0.035, 'bear', 0.33, { mat: '#33264a', paper: true }) })
@@ -267,7 +272,7 @@ export function drawer(h: House): void {
   const U = y0 + 0.5; for (const k of [-1, 1]) put(PLATE, bolt([m + k * 0.36, U, F + 0.1], Z, 0.11, 0.05, 14), 'rose', 50), put(GOLD, bolt([m + k * 0.36, U, F + 0.15], Z, 0.06, 0.1, 10), 'post', 60)
   put(GOLD, rod(curve([[m - 0.36, U, F + 0.23], [m - 0.38, U - 0.1, F + 0.25], [m - 0.24, U - 0.23, F + 0.27], [m, U - 0.26, F + 0.275], [m + 0.24, U - 0.23, F + 0.27], [m + 0.38, U - 0.1, F + 0.25], [m + 0.36, U, F + 0.23]], 4), t => 0.045 + 0.025 * Math.sin(t * Math.PI), 8), 'pull', 60)
   // the bear: a round head with a muzzle of lighter cloth, two ears, button eyes, and its two paws over the edge
-  const FUR: Rule = ['#96601a skin', { ink: 1.7, lines: 0.2, wear: 0.2 }], PALE: Rule = ['#a8875a skin', { ink: 1.2, lines: 0.2 }], X = m, Y = 6.04, D = 0.62, ball = (x: number, y: number, d: number, rx: number, ry: number, rz: number, n = 16): InstanceType<typeof Shape> => moved(lathe(Array.from({ length: 9 }, (_, i): V2 => [Math.max(0.02, Math.sin((i / 8) * Math.PI)), -Math.cos((i / 8) * Math.PI)]), n, 0, 0, 0), ([p, r, v]: V3): V3 => [x + p * rx, y + r * ry, d + v * rz])
+  const FUR: Rule = ['#96601a skin', { ink: 1.7, lines: 0.2, wear: 0.2 }], PALE: Rule = ['#a8875a skin', { ink: 1.2, lines: 0.2 }], X = m, Y = 5.92, D = 0.62, ball = (x: number, y: number, d: number, rx: number, ry: number, rz: number, n = 16): InstanceType<typeof Shape> => moved(lathe(Array.from({ length: 9 }, (_, i): V2 => [Math.max(0.02, Math.sin((i / 8) * Math.PI)), -Math.cos((i / 8) * Math.PI)]), n, 0, 0, 0), ([p, r, v]: V3): V3 => [x + p * rx, y + r * ry, d + v * rz])
   put(FUR, ball(X, Y - 0.85, D - 0.05, 0.52, 0.6, 0.36), 'body', 60); put(FUR, ball(X, Y, D, 0.5, 0.45, 0.4, 20), 'head', 60); for (const k of [-1, 1]) { put(FUR, ball(X + k * 0.38, Y + 0.36, D - 0.02, 0.18, 0.18, 0.1), 'ear', 60); put(PALE, ball(X + k * 0.38, Y + 0.35, D + 0.06, 0.105, 0.105, 0.05, 12), 'inner', 60); put(FUR, ball(X + k * 0.62, y1 + 0.02, F + 0.1, 0.17, 0.2, 0.19), 'paw', 60); put(['soot plain', { ink: 0 }], ball(X + k * 0.19, Y + 0.08, D + 0.36, 0.055, 0.06, 0.04, 10), 'eye', 60); put(['bone plain', { ink: 0 }], bolt([X + k * 0.19 - 0.018, Y + 0.103, D + 0.39], Z, 0.014, 0.012, 7), 'shine')
     // five stitches of black wool on every paw, like the old ones have
     put(['soot plain', { ink: 0 }], all([-2, -1, 0, 1, 2].map(i => { const at = (dx: number, dy: number): V3 => [X + k * 0.62 + dx, y1 + 0.02 + dy, F + 0.1 + 0.19 * Math.sqrt(Math.max(0, 1 - (dx / 0.17) ** 2 - (dy / 0.2) ** 2)) + 0.006], dx = i * 0.045; return rod([at(dx, -0.07 - 0.012 * Math.abs(i)), at(dx * 1.06, -0.115), at(dx * 1.08, -0.15 + 0.014 * Math.abs(i))], 0.011, 5) })), 'claw') }
