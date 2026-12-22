@@ -52,6 +52,9 @@ const go = (e: HTMLElement, ms: number, look: (t: number) => [string, number]): 
   step()
 })
 
+/** A paper that isn't needed any more sinks a little and is gone. */
+export const leave = (e: HTMLElement): Promise<void> => go(e, 170, t => [`translateY(${10 * t * t}px) scale(${1 - 0.08 * t})`, 1 - t]).then(() => e.remove())
+
 export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Promise<Picked> {
   const layer = document.createElement('div')
   layer.className = 'tickets'
@@ -97,7 +100,7 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     }))
     if (!stays) layer.remove()
   }
-  const away = (): void => { void go(layer, 160, t => ['none', 1 - t]).then(() => layer.remove()) }
+  const away = (): void => { void leave(layer) }
 
   return new Promise<Picked>((done, left) => {
     const look = (i: number): void => {
@@ -124,7 +127,7 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
       e.preventDefault()
       e.stopPropagation()
     }
-    const leave = (): void => {
+    const gone = (): void => {
       stop()
       layer.remove()
       left(new Left())
@@ -132,10 +135,10 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     const stop = (): void => {
       o.keys([])
       removeEventListener('keydown', key, true)
-      o.signal.removeEventListener('abort', leave)
+      o.signal.removeEventListener('abort', gone)
     }
     addEventListener('keydown', key, true)
-    o.signal.addEventListener('abort', leave)
+    o.signal.addEventListener('abort', gone)
     els.forEach((e, i) => {
       e.addEventListener('pointerenter', () => !layer.classList.contains('done') && look(i))
       e.addEventListener('pointerdown', ev => {

@@ -239,6 +239,8 @@ export class Stage {
   private next: { text: string | null; like: string | null } = { text: null, like: null }
   /** The order for this floor has been given: it hangs over the sign, or it's pulled up while a program runs. */
   get ordered(): boolean { return !!this.job }
+  /** Where the values are going to hang, as long as there's no order. Nobody's words lie there, or the first lantern would come down behind them. */
+  get rope(): Rect | null { return this.need.lamps && !this.big && !this.job ? this.plan.wire : null }
   /** The order, pegged to the rope. null: it's pulled up. `like`: how it could look, as a little sign beside the words. An empty line on it is an empty board. */
   order(text: string | null, like: string | null = null): void {
     this.next = { text, like }

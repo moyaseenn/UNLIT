@@ -9,6 +9,7 @@
  */
 import { Vector3 } from 'three'
 import { noise } from '../audio/noise'
+import { topAt } from '../move/body'
 import { HandLamp } from '../world/handlamp'
 import type { Folk } from '../world/people'
 import { yawAt } from '../world/strip'
@@ -156,7 +157,8 @@ export class Guide {
   /** Where the lantern hangs: from their hand, or it stands on the ground beside them. */
   private hold(who: Folk, down: boolean): void {
     if (!down) { this.hand.copy(who.grip); return }
-    const yaw = yawAt(who.along), side = -0.55, out = 0.12
+    // beside their left foot, and on a ledge that ends there right in front of it
+    const x = who.along, on = this.g.world.ground.ledges(x, 1).find(l => x > l.x0 && x < l.x1 && Math.abs(topAt(l, x) - who.at.y) < 0.4), side = Math.max(-0.55, (on && !on.stone ? on.x0 : -1e9) + 0.24 - x), out = side > -0.42 ? 0.36 : 0.12, yaw = yawAt(x)
     this.hand.set(who.at.x + Math.cos(yaw) * side + Math.sin(yaw) * out, who.at.y, who.at.z - Math.sin(yaw) * side + Math.cos(yaw) * out)
   }
 }

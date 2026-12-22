@@ -47,9 +47,19 @@ export function hangSign(g: Game, answer: Answer | null): () => void {
       s.transformOrigin = `${board ? '50%' : '0'} ${ARM - stage.plan.wire.y0 - h.y - (board ? h.em : 0)}px`; s.translate = `${(o.x + d.x).toFixed(1)}px ${(o.y + d.y).toFixed(1)}px`; s.rotate = `${o.turn.toFixed(4)}rad`
     }
   }
+  // whoever stands more than half behind the sign isn't seen while it hangs there, or two legs without anybody would stand under it
+  const behind = (): void => {
+    if (!w.sign || !w.easel || w.easel.up > 0.4) return
+    const [a, , c] = w.sign.corners
+    for (const { mesh, at, tall } of w.folk) if (mesh.visible) {
+      const feet = w.project([at.x, at.y, at.z]), head = w.project([at.x, at.y + tall, at.z])
+      if (feet.x > a!.x && feet.x < c!.x && Math.min(feet.y, c!.y) - Math.max(head.y, a!.y) > (feet.y - head.y) * 0.4) mesh.visible = false
+    }
+  }
   const stop = g.each(() => {
     if (over && !w.easel) { stop(); look.disconnect(); stage.painted(false); w.ink.sharpen(0); if (w.sign === mine) { w.hang(null); stage.wire.built = null; stage.nights.built = null }; return }
     w.ink.shared.uHush!.value = w.easel ? Math.max(0, 1 - w.easel.up) : 0 // the light moves over to the sign, so the eye does too
+    behind()
     if (w.easel && w.sign) { stage.layOn(w.sign.corners); swing(); letters(); stage.hoist(w.sign.lifted, ARM, w.sign.rolled) }
   })
   let mine = w.sign

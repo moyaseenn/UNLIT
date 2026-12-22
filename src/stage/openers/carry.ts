@@ -37,6 +37,7 @@ export async function carry(s: Scene, o: Carry): Promise<boolean> {
     await perf.play({ from, until: at, standing, arrived: from === stood, first: 640, budget: 6000 })
     s.here()
     standing = true
+    await s.hush()
     await perf.arrive(at)
     s.here()
     from = stood = at
@@ -77,10 +78,10 @@ async function askRoad(s: Scene, stop: Stop, moments: Moment[], at: number, line
   const low = s.asks(stop.pick === 'out' ? 'Round again, or out?' : 'Where do I go next?', size * 1.9, size * 7)
   const said = await pickLine(s, m.line, { size, end: roadsFrom(lines, m.line, truth).includes(0) ? low : undefined })
   const ok = said === truth, home = perf.feet(m.line)
-  stage.glim.hide()
   s.host.sound(ok ? 'right' : 'wrong')
   if (!ok) stage.flame.mood = 'flat'
   e.mark([{ line: m.line, class: 'l-now' }, ...(truth && truth !== m.line ? [{ line: truth, class: 'l-yes' }] : [])])
+  await s.hush()
   // It goes back to where it was, because that line still has to do its work. The right one stays lit until then.
   if (home) await stage.flame.go(home.x, home.y, 240)
   if (ok) await s.rest(420)
@@ -128,7 +129,7 @@ async function askValue(s: Scene, moments: Moment[], at: number): Promise<boolea
 async function because(s: Scene, text: string): Promise<void> {
   s.glim(text)
   await s.stay()
-  s.stage.glim.hide()
+  await s.hush()
 }
 
 /** Why the flame goes another way than you did. Only what the machine saw. tests/stage/roads.test.ts has one of every kind. */
