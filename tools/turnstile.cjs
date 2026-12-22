@@ -51,7 +51,7 @@ process.on('exit', () => { for (const l of [...mine.keys()]) leave(l) })
 
 /** Waits right here, for programs that haven't started anything yet. */
 exports.wait = line => {
-  if (landing()) { while (hush()) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 400); return }
+  if (landing()) return
   if (mine.has(line)) return
   const t = ticket(line); let n = before(line, t); if (n) tell(line, n)
   while (n) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 400); n = before(line, t) }
@@ -62,11 +62,11 @@ exports.browsers = playwright => {
   for (const kind of [playwright.chromium, playwright.firefox, playwright.webkit]) for (const how of ['launch', 'launchPersistentContext']) {
     const open = kind[how].bind(kind)
     kind[how] = async (...a) => {
-      if (landing()) { while (hush()) await new Promise(r => setTimeout(r, 400)); return open(...a) }
+      if (landing()) return open(...a)
       if (!mine.has('browser')) { const t = ticket('browser'); let n = before('browser', t); if (n) tell('browser', n); while (n) { await new Promise(r => setTimeout(r, 400)); n = before('browser', t) } }
       try { const b = await open(...a); exports.open = (exports.open || 0) + 1; b.on(how === 'launch' ? 'disconnected' : 'close', () => { if (!--exports.open) leave('browser') }); return b } catch (e) { if (!exports.open) leave('browser'); throw e }
     }
   }
 }
-exports.busy = () => Object.keys(ROOM).reduce((n, l) => n + queue(l).filter(t => working(l, t)).length, 0)
+exports.busy = () => Object.keys(ROOM).reduce((n, l) => n + queue(l).filter(t => working(l, t)).length, fs.existsSync(path.join(home, 'landing')) ? 1 : 0)
 exports.show = () => Object.keys(ROOM).map(l => { const all = queue(l), q = all.filter(t => !still(t)), n = q.filter(t => working(l, t)).length; return `${l}: ${n} of ${room(l)} at work, ${q.length - n} waiting${all.length > q.length ? `, and ${all.length - q.length} for the beginners` : ''}` }).join('\n')

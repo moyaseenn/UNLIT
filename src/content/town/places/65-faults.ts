@@ -78,6 +78,7 @@ export const place: Place = {
         planks: ['tea', 'Error', 'tea\nfish'],
         right: 1,
         why: 'I read all of it first. One open bracket, and I do not start.',
+        but: ['I read the whole program before line 1 runs. So not even the tea.', 'I never skip a broken line. Nothing runs until I can read them all.'],
       },
       tell: ['One bracket is missing. What gets onto the sign?', 'Stopping halfway leaves half a sign. Not starting leaves nothing.'],
       scrap: {

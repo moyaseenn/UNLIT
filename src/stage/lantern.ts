@@ -86,12 +86,33 @@ export function body(x: number, y: number, w: number, h: number, t: Tint, ribs: 
 const cap = (cx: number, y: number, w: number): string => (part('cap', cx - w / 2, y, w, 4.4), `<path d="M${f(cx - w / 2)} ${f(y)}h${f(w)}v4.4h${f(-w)}z" fill="#2a1a4a" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`)
 const string = (x: number, y0: number, y1: number): string => (part('cord', x, y0, 0, y1 - y0), `<path d="M${f(x)} ${f(y0)}V${f(y1)}" stroke="${INK}" stroke-width="3.4"/><path d="M${f(x)} ${f(y0)}V${f(y1)}" stroke="#f6e7c6" stroke-width="1.3"/>`)
 
-function tagShape(name: string, cx: number, y: number, fill: string, tilt: number): { svg: string; w: number; h: number } {
-  const size = 11.5
-  const w = name.length * size * ADV + 13
-  const h = 16.5
+/** What a value is, in a few words, written small on the tag under its name: "eaten this evening". */
+interface Note { rows: string[]; size: number; wide: number }
+/** how wide a word is in the voice's letters, in sizes of a letter */
+const spoken = (s: string): number => [...s].reduce((n, c) => n + (/[ilj.,'!|]/.test(c) ? 0.3 : /[ftr ]/.test(c) ? 0.38 : /[mwMW]/.test(c) ? 0.84 : 0.56), 0)
+/** The fewest lines that are no wider than this, and all of them about as long. */
+function noteOf(s: string, size: number, most: number): Note {
+  const lay = (wide: number): string[] => s.split(' ').reduce<string[]>((rows, word) => { const last = rows[rows.length - 1]; if (last !== undefined && spoken(`${last} ${word}`) <= wide) rows[rows.length - 1] = `${last} ${word}`; else rows.push(word); return rows }, [])
+  const longest = Math.max(...s.split(' ').map(spoken)), full = Math.max(longest, most / size); let wide = full
+  const few = lay(full).length; while (wide > longest && lay(wide - 0.2).length === few) wide -= 0.2
+  const rows = lay(wide)
+  return { rows, size, wide: Math.max(...rows.map(spoken)) * size }
+}
+
+/** How big a name is on its tag: always bigger than the words under it that say what it is. */
+const named = (note = 0): number => Math.max(11.5, note * 1.14)
+function tagShape(name: string, cx: number, y: number, fill: string, tilt: number, note?: Note): { svg: string; w: number; h: number } {
+  const size = named(note?.size)
+  const w = Math.max(name.length * size * ADV + 13, (note?.wide ?? 0) + 13)
+  const line = (note?.size ?? 0) * 1.12
+  const h = 5 + size + (note ? note.rows.length * line + 3.4 : 0)
   const x = cx - w / 2
   part('tag', x, y, w, h, fill)
+  if (note) {
+    // a tag of more than one line hangs straight, so all of it can be read
+    const small = note.rows.map((row, i) => `<text x="${f(cx)}" y="${f(y + 4.7 + size + line * (i + 0.8))}" font-size="${f(note.size)}" text-anchor="middle" fill="#1a0f30" style="font-family:'Unlit Voice',sans-serif;font-weight:560">${esc(row)}</text>`).join('')
+    return { w, h, svg: `<g>${string(cx, y - 5, y + 2)}<path d="M${f(x + 1.5)} ${f(y)}h${f(w - 3)}l1.5 ${f(h * 0.5)}l-2.4 ${f(h * 0.5)}h${f(-(w - 5))}l-1.6 ${f(-h * 0.46)}z" fill="${fill}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>${text(name, cx, y + 3.4 + size * 0.52, size, '#1a0f30', 720)}${small}</g>` }
+  }
   return {
     w,
     h,
@@ -279,12 +300,13 @@ function draw(v: Val): Drawn {
   return single(v)
 }
 
-/** A lantern with its tag or tags. `given` ones were hung by the town, not by the program. */
-export function lantern(names: readonly string[], v: Val, o: { given?: boolean } = {}): Drawn {
+/** A lantern with its tag or tags. `given` ones were hung by the town, not by the program. note: what it is, in a few words, and small: how big those letters are, in tenths of the lantern's size */
+export function lantern(names: readonly string[], v: Val, o: { given?: boolean; note?: string; small?: number } = {}): Drawn {
   parts = []
   const d = draw(v), mine = parts; parts = []
   const tags = names.map((n, i) => ({ n, tilt: (n.length + i) % 2 ? 1.6 : -1.8 }))
-  const wide = tags.map(t => t.n.length * 11.5 * ADV + 13)
+  const small = o.small ?? 9, name = (n: string, size = 11.5): number => n.length * size * ADV + 13, note = o.note ? noteOf(o.note.replaceAll('`', ''), small, Math.max(name(names[0]!, named(small)) - 13, names.length > 1 ? 0 : d.w * 0.9, 56)) : undefined
+  const wide = tags.map((t, i) => (i || !note ? name(t.n) : Math.max(name(t.n, named(small)), note.wide + 13)))
   const total = wide.reduce((a, b) => a + b, 0) + 4 * Math.max(0, tags.length - 1)
   const w = Math.max(d.w, total)
   const dx = (w - d.w) / 2
@@ -292,10 +314,10 @@ export function lantern(names: readonly string[], v: Val, o: { given?: boolean }
   let svg = `<g transform="translate(${f(dx)} 0)"><g class="lit">${d.svg}</g></g>`
   let h = d.h
   tags.forEach((t, i) => {
-    const drawn = tagShape(t.n, x + wide[i]! / 2, d.h + 3, o.given ? '#a9d8ef' : PAPER, t.tilt)
+    const drawn = tagShape(t.n, x + wide[i]! / 2, d.h + 3, o.given ? '#a9d8ef' : PAPER, t.tilt, i ? undefined : note)
     svg += drawn.svg
     x += wide[i]! + 4
-    h = d.h + 3 + drawn.h + 2
+    h = Math.max(h, d.h + 3 + drawn.h + 2)
   })
   const made = [...mine.map(p => ({ ...p, x: p.x + dx })), ...parts]; parts = null
   return {

@@ -250,6 +250,10 @@ export function givenNames(check: Check | undefined, lang: Lang = 'python'): Map
   return out
 }
 
+/** A text with `{name}` in it, as it looks tonight. */
+export const tonight = (text: string, held: Map<string, Val>): string =>
+  text.replace(/\{(\w+)\}/g, (all, n: string) => { const v = held.get(n); return !v ? all : v.t === 'str' ? v.r.slice(1, -1).replace(/\\(.)/g, (_, c: string) => (c === 'n' ? '\n' : c)) : v.r })
+
 /** A question to the program: who is asked, the names it uses for what it gets, and the values. */
 export interface Asked {
   fn: string

@@ -39,6 +39,7 @@ export interface Room {
 function supplies(setup: string, m: Python): boolean {
   const rows = setup.split('\n')
   if (rows[0] === '# Scripted input') { m.replies = rows.slice(1).filter(r => r.startsWith('"')).map(r => JSON.parse(r) as string); return true }
+  m.replies = rows.filter(r => r.startsWith('# Typed ')).map(r => JSON.parse(r.slice(8)) as string)
   const name = /^# Memory file (\S+)$/.exec(rows[0]!)?.[1]
   if (name) m.files.set(name, JSON.parse(rows[1]!) as string)
   return Boolean(name)

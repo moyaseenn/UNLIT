@@ -66,6 +66,7 @@ export const place: Place = {
         planks: ['3', '7', '0'],
         right: 1,
         why: 'The `try` is inside the loop. One fall costs one trip.',
+        but: ['`continue` goes on with the next bag. So the 4 still counts.', 'The 3 was in there already. A bag that throws me takes nothing out.'],
       },
       tell: ['One of these three bags will throw me.', 'I lost one bag. I went back for the next.'],
       scrap: {
