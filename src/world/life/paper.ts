@@ -1,6 +1,6 @@
 // The painted sheets of everything that lives, one picture each: the upper half is colour, the lower half is black ink that is painted on.
 // A sheet comes when it's there, nobody waits for it. Until then the animal is one calm colour.
-import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, UnsignedByteType } from 'three'
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, UnsignedByteType, type Texture } from 'three'
 import { assetBytes, forgetAsset } from '../../platform/assets'
 import type { V2 } from './flesh'
 
@@ -15,6 +15,8 @@ export function sheetOf(name: string, calm: [number, number, number] = [150, 140
   const t = new DataTexture(new Uint8Array([...calm, 0]), 1, 1, RGBAFormat, UnsignedByteType); t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; here.set(name, t)
   void open(name).then(p => { t.dispose(); t.image = p; t.needsUpdate = true }, e => console.warn(`no paint for the ${name}:`, e)); return t
 }
+/** is its picture there already? */
+export const painted = (t: Texture): boolean => ((t.image as { width?: number } | null)?.width ?? 0) > 1
 async function open(name: string): Promise<{ data: Uint8Array<ArrayBuffer>; width: number; height: number }> {
   const file = `paint/${name}.webp`, pic = await createImageBitmap(new Blob([await assetBytes(file)], { type: 'image/webp' }), { colorSpaceConversion: 'none' }); forgetAsset(file)
   const width = pic.width, height = pic.height / 2, c = document.createElement('canvas'); c.width = width; c.height = pic.height; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(pic, 0, 0); pic.close()
