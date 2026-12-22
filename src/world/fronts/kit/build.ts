@@ -166,7 +166,7 @@ export function turret(h: House, x: number, z: number, R: number, y0: number, y1
   h.put([`${h.pal.wood} planks`, { ink: 1.7 }], lathe([[R - 0.02, y1 - 0.16], [R + 0.16, y1 - 0.12], [R + 0.2, y1 + 0.04], [R - 0.02, y1 + 0.06]], 16, 0, x, z), { crease: 40, name: 'corbel' })
   if (o.kind === 'umbrella') { openUmbrella(h, x, y1 + 0.16, z, 1.95, 1.5, x > 0 ? -7 : 7); return }
   const kind = o.kind ?? 'witch', H = o.hat ?? R * (kind === 'witch' ? 2.6 : kind === 'onion' ? 2.3 : 1.5), b = kind === 'witch' ? (o.bend ?? 0.35) : 0; h.hat(x, z, kind === 'onion' ? [[R + 0.3, y1], [R * 1.16, y1 + H * 0.16], [R * 1.1, y1 + H * 0.36], [R * 0.76, y1 + H * 0.56], [R * 0.3, y1 + H * 0.74], [0.04, y1 + H * 1.05]] : kind === 'cap' ? [[R + 0.45, y1], [R * 0.95, y1 + H * 0.34], [R * 0.6, y1 + H * 0.68], [0.05, y1 + H * 1.05]] : [[R + 0.42, y1], [R * 0.98, y1 + H * 0.2], [R * 0.68, y1 + H * 0.42], [R * 0.42, y1 + H * 0.66], [R * 0.18, y1 + H * 0.88], [0.03, y1 + H * 1.05]], { bend: [b, -0.05], teeth: 0.05, flare: kind === 'onion' ? 0.02 : 0.08 })
-  const brim = h.lean([x, y1, z]); h.holds.push([brim[0] - R - 0.3, brim[0] + R + 0.3, y1 + 0.03])
+  const brim = h.lean([x, y1, z]); for (let i = 0, w = (R + 0.3) / 2.5; i < 5; i++) h.holds.push([brim[0] - R - 0.3 + i * w, brim[0] - R - 0.3 + (i + 1) * w, y1 + 0.03]) // (in five pieces, because it's round: every piece lies at its own depth)
   if (kind === 'onion') h.holds.push([brim[0] - R * 1.1, brim[0] + R * 1.1, y1 + H * 0.16 + 0.03])
   h.put(['brass metal', { wear: 0.3, ink: 1.4 }], lathe([[0.02, y1 + H * 1.0], [0.05, y1 + H * 1.05], [0.11, y1 + H * 1.05 + 0.1], [0.04, y1 + H * 1.05 + 0.2], [0.01, y1 + H * 1.05 + 0.42]], 8, 0, x + b, z), { crease: 70, name: 'tip' })
 }

@@ -1,21 +1,17 @@
-What's left for the people (people C, Tuesday December 22, 7:30 AM). Everything that's finished is IN. My copy: ~/Developer/unlit-try/live/people-c.
+What's left for the people (people C, Tuesday December 22, 12:50 PM). Everything that's finished is IN. My copy: ~/Developer/unlit-try/live/people-c.
 
-1. ONE PIECE IS MADE BUT NOBODY HAS SEEN IT (last commit on live/people-c, "NOT SEEN YET"). mo asked for it after looking at the nine owners:
-   - Yusuf's beard was a board. Now nine soft locks that fall to the middle, the long ones hang from his chin and swing. Mr Abara's small beard the same way.
-   - Pilar looked the most like a doll: hair parted in the middle under her scarf, bigger eyes, a wider mouth.
-   - Round cheeks get light on top and one stroke below (Pilar, Auntie Bo, Marisol, Mr Abara).
-   How to finish it: git merge main, start a server of the copy, look with cast.mjs (65-sequences,65-loops,65-types,65-first,65-variables), then paint those five again (node tools/paint/town.mjs <port> <names>), look once at their doors with owners.mjs, hand in.
+1. DONE, in the game since 12:45 PM: soft beards for the ten who have one, hair under the scarves, Pilar with bigger eyes and a real laugh with both hands up, and a shape in the round cheeks of grown-ups (children keep theirs, the stroke made them look old). Looked at up close from the front and from the side, at the door with the light on and in the dark, next to THE-ONE-red-hood.jpg, and Pilar and Yusuf once more in the real game. Pictures: ~/Developer/unlit-try/shots/people-c/1245-pilar-and-yusuf. mo hasn't seen it yet.
 
 2. The blue spot on our girl's cape when she brakes hard while running left (about 0.1 s, at the back edge). STILL IN THE GAME. What I know: making her waist wider for the cape (two sticks instead of one) did not help, so I took that out again. In a drawing by numbers of a similar run (look.sh, not the very same run as in the film) nothing of her coat or arm comes through the cape. My guess, not proven: it's paint, the blue light inside a small black shadow that shrinks to a dot. Look in src/render/paint/body.ts first. stop3.json films the moment.
 
 3. Moths in front of a face, a word, the code or Glim: 65-names, 65-variables and 65-first are played to the beacon with tools/watch/wings.js, 5,385 looks, about 25,000 moths, nothing covered. Still to run the same way: 65-booleans, 65-conditions, 65-sequences, 65-loops, 65-functions, 65-types.
    node tools/watch/houses.mjs <out> --at <three houses> --with tools/watch/wings.js --url <address> --pages 1 --limit 280
 
-4. IN SINCE 7:12, BUT NOBODY HAS LOOKED AT IT: the new hair under the hats of everybody in the street (I only looked at the nine owners), and where her hand goes when a moth scares her (moved once more after my last film). Look at s208 s200 s212 s203 s205 s204 s210 s201 s207 with cast.mjs, and film flinch2.json.
+4. The new hair under the hats: I looked at 39 of the 189 people on the bench at 12:30, and it's right on all of those. The other 150 nobody has looked at one by one. Still not filmed: where our girl's hand goes when a moth scares her (moved once more after my last film, flinch2.json).
 
 5. How much of every picture goes into people and moths on a weak laptop: prof.mjs <port> 65-first says it by file and function. Not run yet. Idea if it's much: people far away only every second or third picture.
 
-6. Pilar's talking face: a round mouth with raised brows reads as scared (mo).
+6. DONE: Pilar doesn't look scared any more when she talks (glad.mjs films the moment her light goes on, and the talking after it).
 
 7. Seen, not mine, and not told to anybody yet, look again first: speech papers lay over our girl while she was in the air at the first house and on the stairs at the Ferry Office (words). Glim's upper half gets cut off by the glass when the lantern tilts (flame). Once my page said "no paint for the parrot: the source image could not be decoded", probably because the Mac was full.
 
@@ -27,5 +23,7 @@ What's left for the people (people C, Tuesday December 22, 7:30 AM). Everything 
 
 Whoever changes player.ts, gait.ts or boots.ts can check the same in about a minute, without a browser:
    cd docs/later/tools/people-c/sim && STUB=1 node --no-warnings --import ./hook.mjs same.mjs <your copy> ~/Developer/unlit
+
+11. Good to know: whoever opens a house straight away with ?film&at= can see people without clothes in the first pictures, because the shader for clothes isn't built yet there. It doesn't happen in a real start: that shader is ready before the first picture of the title, and in 318 pictures from the title on nothing was left out (start.mjs).
 
 Small tools of mine are in docs/later/tools/people-c (some paths in them still point to the old temp folder). look.sh draws her body part by part without a browser, in seconds.
