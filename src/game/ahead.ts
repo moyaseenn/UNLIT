@@ -63,6 +63,8 @@ export function way(ledges: readonly Ledge[], from: { x: number; y: number }, to
 
 /** how fast somebody falls and how far above the edge their feet get, as in move/body.ts */
 const RISE = 30, FALL = 44, OVER = 0.32
+/** a hoist takes less than two seconds. Whoever waits longer than this goes on anyway */
+const PATIENCE = 6
 /** crouch before and after a jump, seconds */
 const DIP = 0.17, LAND = 0.16
 /** higher than this nobody jumps with both feet: they hop up to the edge, hold on to it and pull themselves over */
@@ -99,9 +101,10 @@ export class Climber {
       this.face(yaw, dt, 7); if (this.t > this.rest) this.go('walk'); return false
     }
     who.look = null
-    // what they stand on may be a hoist, and then it carries them
-    const on = h?.on; if (this.state !== 'air' && this.state !== 'pull' && on) { this.y = topOf(on, this.x); this.w.rider = on }
-    if (this.state === 'ride') { who.pose = 'idle'; if (h && this.y > h.from.y - 0.06) this.go('dip') } else if (this.state === 'walk') {
+    // what they stand on may be a hoist, and then it carries them. Once they have jumped off it's free for the next one
+    const on = this.state === 'air' || this.state === 'pull' || this.state === 'land' ? undefined : h?.on
+    if (on) { this.y = topOf(on, this.x); this.w.rider = on } else if (h?.on && this.w.rider === h.on) this.w.rider = null
+    if (this.state === 'ride') { who.pose = 'idle'; if (h && (this.y > h.from.y - 0.06 || this.t > PATIENCE)) this.go('dip') } else if (this.state === 'walk') {
       const left = goal - this.x, dir = Math.sign(left), want = Math.abs(left) < 0.04 ? 0 : dir * Math.min(fast, Math.sqrt(6 * Math.abs(left)) + 0.1)
       this.pace += Math.max(-5 * dt, Math.min(5 * dt, want - this.pace)); this.x += this.pace * dt; turn = Math.abs(this.pace) > 0.1 ? Math.sign(this.pace) * 1.2 : 0
       if (Math.abs(goal - this.x) < 0.05) { this.x = goal; this.pace = 0; if (h) this.go(on ? 'ride' : 'dip'); else over = true }
@@ -110,7 +113,7 @@ export class Climber {
       const dir = Math.sign(h.to.x - h.from.x) || 1; turn = this.front ? Math.PI - 0.5 * dir : this.pulls ? dir * 1.35 : dir * 0.8
       // to where the hands hold on, or all the way over
       const to = this.pulls ? this.hang : h.to, from = { x: this.start, y: h.from.y }
-      if (this.state === 'dip') { who.pose = 'crouch'; if (this.t > DIP) { this.w.rider = null; this.go('air') } } else if (this.state === 'air') {
+      if (this.state === 'dip') { who.pose = 'crouch'; if (this.t > DIP) this.go('air') } else if (this.state === 'air') {
         const top = Math.max(this.pulls ? 0.1 : OVER, to.y - from.y + (this.pulls ? 0.04 : OVER)), v = Math.sqrt(2 * RISE * top), t1 = v / RISE, t2 = Math.sqrt((2 * (from.y + top - to.y)) / FALL), all = t1 + t2, t = Math.min(this.t, all)
         this.x = from.x + ((to.x - from.x) * t) / all; this.y = t < t1 ? from.y + v * t - (RISE / 2) * t * t : from.y + top - (FALL / 2) * (t - t1) ** 2
         if (this.pulls) { who.pose = 'climb'; who.edge = h.to.y } else who.pose = 'leap'
