@@ -88,7 +88,10 @@ export type TraceEvent =
   | { k: 'repo'; repo: RepoView }
 
 export interface RunError {
-  /** 'NameError', 'SyntaxError', 'IndentationError', 'TimeLimit', 'MemoryLimit', 'OutputLimit', 'Compile', 'Engine', … */
+  /**
+   * 'NameError', 'SyntaxError', 'IndentationError', 'TimeLimit', 'MemoryLimit', 'OutputLimit', 'Compile', …
+   * Three are never the player's: 'Engine' (we broke), 'Busy' (the laptop had no time for us), 'Stopped' (somebody pressed a key).
+   */
   kind: string
   /** the runtime's own words, first line only, no paths */
   message: string
