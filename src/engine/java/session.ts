@@ -107,14 +107,15 @@ export class Session {
     return end.error ? probe.missing : null
   }
 
-  private async watch(built: Built, start: Start, error?: RunError): Promise<Pick<RunReport, 'trace' | 'truncated'>> {
-    const story = await this.machine.story(built, start)
+  private async watch(built: Built, start: Start, alive: () => void, error?: RunError): Promise<Pick<RunReport, 'trace' | 'truncated'>> {
+    const story = await this.machine.story(built, start, undefined, alive)
     return { trace: ended(story, error), ...(story.truncated ? { truncated: true } : {}) }
   }
 
   async run(task: Task, sub: Submission, trace: boolean, tell: TellProgress = quiet): Promise<RunReport> {
     const began = performance.now()
     const spent = () => performance.now() - began
+    const alive = () => tell('running')
     const ready = await this.ready(task.mode, sub.code, task.checks, task, tell)
     if (!('built' in ready)) return { ...failed(ready), ms: spent() }
 
@@ -126,7 +127,7 @@ export class Session {
       const unknown = { index, ok: false, gotText: '', wantText }
       tell({ judged: false, report: { ok: false, checks: [...checks, unknown], trace: [], traceIndex: index, work, ms: spent() } })
       // One check that never ends usually means they all do. The rest get a short turn, so nobody waits long.
-      const end = await this.machine.run(ready.built, startOf(task.mode, task.checks, index, endless))
+      const end = await this.machine.run(ready.built, startOf(task.mode, task.checks, index, endless), alive)
       endless ||= end.error?.kind === 'TimeLimit'
       const got = screenText(end.out)
       checks.push({ index, ok: !end.error && sameScreen(got, wantText), got, gotText: got, wantText, ...(end.error ? { error: end.error } : {}) })
@@ -148,25 +149,27 @@ export class Session {
     }
     if (!trace || !checks.length) return report
     tell({ judged: true, report })
-    return { ...report, ...(await this.watch(ready.built, startOf(task.mode, task.checks, traceIndex), checks[traceIndex]?.error)), ms: spent() }
+    return { ...report, ...(await this.watch(ready.built, startOf(task.mode, task.checks, traceIndex), alive, checks[traceIndex]?.error)), ms: spent() }
   }
 
   /** The story of a check that never came back, told as it happens. It may not come back this time either. */
   async tale(task: Task, sub: Submission, index: number, hear: (events: TraceEvent[]) => void, tell: TellProgress = quiet): Promise<RunError | undefined> {
     const ready = await this.ready(task.mode, sub.code, task.checks, task, tell)
     if (!('built' in ready)) return ready
-    tell('running')
-    return (await this.machine.story(ready.built, startOf(task.mode, task.checks, index), hear)).error
+    const alive = () => tell('running')
+    alive()
+    return (await this.machine.story(ready.built, startOf(task.mode, task.checks, index), hear, alive)).error
   }
 
   /** Worked examples and predictions: a few loose lines, the inside of a class, or a whole program. */
   async demo(mode: Mode, code: string, check: Check = {}, tell: TellProgress = quiet): Promise<DemoReport> {
     const ready = await this.ready(mode, code, [check], {}, tell)
     if (!('built' in ready)) return { out: '', error: ready, trace: [asEvent(ready)] }
-    tell('running')
+    const alive = () => tell('running')
+    alive()
     const start = startOf(mode, [check], 0)
-    const end = await this.machine.run(ready.built, start)
-    return { out: end.out, ...(end.error ? { error: end.error } : {}), ...(await this.watch(ready.built, start, end.error)) }
+    const end = await this.machine.run(ready.built, start, alive)
+    return { out: end.out, ...(end.error ? { error: end.error } : {}), ...(await this.watch(ready.built, start, alive, end.error)) }
   }
 }
 
