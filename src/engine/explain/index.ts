@@ -26,7 +26,7 @@ import { PLAIN } from './moths'
 import { pythonError } from './python-errors'
 import { ruleFinding } from './rules'
 import { fit, MORE, rowsOf, SAY, source, spoken, tick, type Case, type Finding, type Ways } from './say'
-import { forgotten, idleLine, shapeFinding } from './shape'
+import { forgotten, halfAsked, idleLine, shapeFinding } from './shape'
 import { slipFinding } from './slip-words'
 
 export { MOTHS, mothOf, streetMoth, type Moth } from './moths'
@@ -133,7 +133,7 @@ function wrong(c: Case): Finding {
   if (c.lang === 'git') return bad.error ? stopped(c, bad.error) : goalFinding(bad.gotText, bad.wantText, c.code, c.report.trace)
   const rehearsal = rehearse(c.lang, c.code, c.task, c.report, c.files)
   if (bad.error) return withCause(stopped(c, bad.error, rehearsal && bad.error.line ? culprit(rehearsal, c.lang, bad.error, bad.index) : undefined, typed(c.check)), c, rehearsal)
-  return rehearsal?.slip ? slipFinding(c, rehearsal, rehearsal.slip) : shapeFinding(c, rehearsal)
+  return rehearsal?.slip ? halfAsked(c, rehearsal) ?? slipFinding(c, rehearsal, rehearsal.slip) : shapeFinding(c, rehearsal)
 }
 
 /** The error says where it stopped. When the line that led there is proved as well, it is the second thing to say. */

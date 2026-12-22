@@ -3,6 +3,8 @@
  * to the size of the words, a little uneven, and always the same for the same
  * seed. Balloons are in balloon.ts.
  */
+import { keyName } from './laptop'
+
 const INK = '#120a2a'
 
 function dice(seed: number): () => number {
@@ -68,7 +70,7 @@ export function words(text: string): DocumentFragment {
     if (!part) return
     if (i % 2) {
       const c = document.createElement('code')
-      c.textContent = part
+      c.textContent = keyName(part)
       if (all[i - 1]!.endsWith('\n')) c.className = 'own'
       else if (part.length < 22) c.className = 'short'
       f.append(c)

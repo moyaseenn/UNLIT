@@ -10,12 +10,10 @@ import type { Scene } from './scene'
 import type { Moment } from './script'
 import type { Prompt } from './stage'
 
-const mac = (): boolean => /Mac|iP/.test(navigator.platform)
 /** What a language is called, and what it says itself when it stops. Java often says no more than the name of what happened. */
 export const tongueOf = (lang: Lang): string => ({ python: 'Python', java: 'Java', git: 'Git' })[lang]
 export const ownWords = (e: RunError): string => `${e.kind}: ${e.message}`.replace(/: ?$/, '')
-/** How this laptop says "run it". */
-export const runKey = (): string => (mac() ? '⌘+Enter' : 'Ctrl+Enter')
+export { runKey } from './laptop'
 
 /** A note of N.'s that Glim can read out as help. One about whoever wrote it ("My hat is still down there.") only makes sense on N.'s own paper. */
 export const readOut = (note?: string): string | undefined => (note && !/\b(I|me|my|mine|Glim)\b/i.test(note) ? note : undefined)

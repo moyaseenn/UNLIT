@@ -354,7 +354,7 @@ export const PYTHON: Try[] = [
   sign('two shows on one line', 'folded-line', /Line 1 has two orders on it/, 'print("tea") print("milk")', 'tea\nmilk'),
   { ...sign('and does not add', 'crossed-sign', /`and` never adds. Line 1 only asks about `box`, and that is `9` tonight/, 'print(bag and box <= 20)', 'False', 'bag = 12\nbox = 9'), answer: 'print(bag + box <= 20)' },
   sign('a number alone next to and', 'wrong-hinge', /Line 1 has `low` on its own beside `and`/, 'print(low and top < 9)', 'False', 'low = 12\ntop = 8'),
-  sign('a number typed between the parentheses of a def', 'crossed-sign', /`10`/, 'def shortage(10, 7):\n    return 3\nprint(shortage(10, 7))', '3'),
+  sign('a number typed between the parentheses of a def', 'extra-guest', /`10`/, 'def shortage(10, 7):\n    return 3\nprint(shortage(10, 7))', '3'),
   sign('the word in front is missing', 'plain-moth', /`13`.*`now` is missing in front of it/, 'print(left)', 'now 13', 'left = 13'),
   sign('the names of the job in one pair of quotes', 'name-tag', /`now left` between the quotes/, 'print("now left")', 'now 13', 'left = 13'),
   sign('a sum that is thrown away', 'dropped-result', /`total \+ n`, and then it is gone/, 'total = 0\nfor n in [1, 2]:\n    total + n\nprint(total)', '3'),

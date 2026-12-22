@@ -17,6 +17,8 @@ import { printed, rowsOf, short, source, tick, type Case, type Finding, type Way
 import { ASKS, counted, DOES, firstDone, isPrint, kindWord, leaverAbove, LIMITS, loopAround, nameIn, NEEDLESS, often, question, result, rival, sharedKind, SIGNS, statementOn, sum, type Look, type Row, type Told } from './slip-look'
 import { IN_JAVA, ONLY_JAVA } from './slip-words-java'
 
+const BRACES = 'The `{ }` around a line decide when it runs.'
+
 /** `print(bells)` inside `for bell in bells`: all of them, where the one in my hand was meant. */
 function wholeOfIt(k: Look): Told | undefined {
   const all = k.slip.watch
@@ -203,8 +205,8 @@ const TELL: Record<Exclude<SlipName, JavaSlip>, Row> = {
   again: ['long-shadow', k => ({ say: `${k.L} works out \`${k.slip.was}\` once, with the values of that moment. A later change does not reach back to it.`, more: 'I keep the answer, not the sum. When something in it changes, the sum has to be done again.', fix: 'a = 2\nb = a * 10   # 20\na = 3        # b is still 20' })],
   partner: ['stale-loaf', k => ({ say: `${k.L} moves \`${k.slip.was}\` on. No line in the loop moves \`${k.slip.now}\`, so it stays where it is.`, more: 'Follow both names through two rounds, and write down their values.' })],
   inside: ['wrong-room', k => ({ say: k.slip.was === 'loop' ? (k.times ? `${k.L} is inside the loop, so it ran ${often(k.times)}.` : `${k.L} is inside the loop, and tonight the loop never got to it.`) : `${k.L} belongs to the \`${k.slip.was}\` above it, so it runs only on that road.`,
-    more: 'How far in a line stands decides when it runs.' })],
-  outside: ['wrong-room', k => ({ say: k.slip.was === 'none' ? `${k.L} runs on every road, also after the yes on line ${k.slip.now}.` : k.slip.was === 'loop' ? `${k.L} stands below the loop, so it ran once, after the last round.` : `${k.L} does not belong to the \`${k.slip.was}\` above it, so it runs on every road.`, more: 'How far in a line stands decides when it runs.' })],
+    more: k.java ? BRACES : 'How far in a line stands decides when it runs. `Backspace` at its start takes it back.' })],
+  outside: ['wrong-room', k => ({ say: k.slip.was === 'none' ? `${k.L} runs on every road, also after the yes on line ${k.slip.now}.` : k.slip.was === 'loop' ? `${k.L} stands below the loop, so it ran once, after the last round.` : `${k.L} does not belong to the \`${k.slip.was}\` above it, so it runs on every road.`, more: k.java ? BRACES : 'How far in a line stands decides when it runs. Four spaces at its start push it in.' })],
   order: ['stale-loaf', k => {
     const up = k.slip.now === 'up'
     const left = up && !k.times && leaverAbove(k)

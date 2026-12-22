@@ -64,7 +64,7 @@
 @keyframes chalk-off { to { transform: scaleX(0); } }
 .chalk .l-now { fill: var(--mustard); } .chalk .l-yes { fill: #8fe3b4; } .chalk .l-no { fill: #8b93a8; } .chalk .l-err { fill: #ff6a5a; } .chalk .l-from { fill: #7fd6e8; }
 .cm-line.l-no { opacity: .55; }
-.cm-line.l-dim { opacity: .42; }
+.cm-line.l-dim { opacity: .42; } .cm-line.l-dim.d1 { opacity: .82; } .cm-line.l-dim.d2 { opacity: .62; }
 
 /* ---- a line being worked out ---- */
 
@@ -130,6 +130,7 @@
 .scrap pre { margin: .3em 0 .6em; font: 640 max(12.5px, calc(var(--u) * 2.35 * var(--s, 1)))/1.5 "Unlit Code", monospace; color: #2a1a4a; }
 .scrap.low .words { display: flex; gap: 1.5em; align-items: flex-start; padding: .75em 1.2em .6em; }
 .scrap.low pre { margin: 0; flex: none; font-size: max(12px, calc(var(--u) * 2.2 * var(--s, 1))); line-height: 1.3; }
+.scrap .words > div { display: flow-root; }
 .scrap .by { float: right; margin: .12em 0 0 1em; font: 420 calc(var(--u) * 2.6)/1 "Unlit Hand"; color: #8a5a7a; }
 .scrap .by.whole { float: none; display: block; margin: .5em 0 0; text-align: right; }
 

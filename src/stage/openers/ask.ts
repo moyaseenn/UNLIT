@@ -34,8 +34,8 @@ export const typeIn = async (s: Scene, question: string): Promise<string> => (aw
 /** The paper one writes on, with a line on it for every line of the answer. */
 export interface Paper {
   box: HTMLTextAreaElement
-  /** right in gold, or crossed out. `real` is how it is really written, or what it really was, behind an arrow. `off` are the lines that are wrong, when only some of them are */
-  mark(how: 'right' | 'wrong', real?: string, off?: number[]): void
+  /** right in gold, or crossed out. `real` is how it is really written, or what it really was, behind an arrow, and the paper moves over when that makes it too wide for where it hangs. `off` are the lines that are wrong, when only some of them are */
+  mark(how: 'right' | 'wrong', real?: string, off?: number[]): Promise<void>
   /** where it lies, so that what Glim says about it keeps off it */
   room(): { x0: number; y0: number; x1: number; y1: number }
   gone(): void
@@ -77,7 +77,7 @@ export function paper(s: Scene, question: string, rows = 1): Paper {
   box.focus()
   return {
     box,
-    mark(how, real, off) {
+    async mark(how, real, off) {
       el.classList.add(how)
       here.remove()
       if (rows > 1) for (const i of off ?? []) { const u = document.createElement('u'); u.style.top = `${1.3 * i}em`; field.append(u) }
@@ -88,6 +88,7 @@ export function paper(s: Scene, question: string, rows = 1): Paper {
       box.style.width = `${Math.max(1, long())}ch`
       el.append(b)
       cut()
+      await s.aside(el)
     },
     room() {
       const b = el.getBoundingClientRect(), home = stage.el.getBoundingClientRect()
@@ -107,12 +108,13 @@ async function slip(s: Scene, question: string, truth: string | null, o: Asked =
     stage.flame.mood = ok ? 'proud' : 'flat'
     // how it is really written: also when it was right, but without its brackets or quotes
     const near = got && got !== 'same' ? got : null
-    note.mark(ok ? 'right' : 'wrong', !ok || near ? shown(truth) : undefined)
+    const written = note.mark(ok ? 'right' : 'wrong', !ok || near ? shown(truth) : undefined)
     box.blur()
+    await written
     // Right: a good look at it, or a key. How it is really written is said the first time, and then the paper is enough. Wrong: the real answer stays until
     // you have seen why.
     const says = near ? (!s.host.once || s.host.once(`looks.${near.look}`) ? near.says : undefined) : ok ? undefined : o.why?.(said)
-    if (says) s.glim(says, [note.room()])
+    if (says) { await s.rest(420); s.glim(says, [note.room()]) } // first what it is, and then why
     if (says || !ok) await s.stay()
     else await s.rest(near ? 2400 : 1200)
     await s.hush()

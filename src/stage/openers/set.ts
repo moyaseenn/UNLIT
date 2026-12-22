@@ -56,13 +56,16 @@ export async function set(s: Scene, o: Extract<Opener, { kind: 'set' }>): Promis
       box.focus()
     }
     const wrong = near === null, real = printed ? lines.join('\n') : written(want), other = near && near !== 'same' ? near : null
-    note.mark(wrong ? 'wrong' : 'right', wrong || other ? real : undefined, wrong ? off(said) : [])
+    const marked = note.mark(wrong ? 'wrong' : 'right', wrong || other ? real : undefined, wrong ? off(said) : [])
     box.blur()
+    await marked
+    await s.rest(360) // one thing after the other: what it is, then the sign says it, then why
     host.board.want(s.goal(night))
     host.board.got(s.goal(night))
     host.board.solid(true)
     // Twice wrong: how one gets there, line by line, with the numbers of tonight. Before that nobody can write it for every night.
     const whys = wrong ? (o.why ?? []).filter((_, i) => !printed || off(said).includes(i)) : other && (host.once?.(`looks.${other.look}`) ?? true) ? [other.says] : []
+    if (whys.length) await s.rest(500)
     for (const why of whys) { s.glim(why, [note.room()]); await s.stay() }
     if (!whys.length) await (wrong ? s.stay() : s.rest(1200))
     host.board.solid(false)

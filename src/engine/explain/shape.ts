@@ -599,7 +599,19 @@ const sideways: Rule = k => {
 
 const RULES: Rule[] = [dropped, sideways, andAdds, noRoad, blank, empty, otherKind, roundBrackets, capitals, spaces, separate, lineBreaks, address, itself, sumInQuotes, within, label, toolInQuotes, order, words, halfQuestion, begun, nothingUsed, each, noQuestion, typedPlace, noWord, frozen, opposite, corner, otherSign, bigDecimal, numbers, marks, inBrackets, loose, turned, thrown, byOne, lists, tooMany, tooFew, told, always, inPlace, dictionaries, piece, plain]
 
+/** `and` never adds, whatever else would light tonight. And with half a question beside `and`, turning a mark round may light this one night, but that isn't what went wrong. */
+export function halfAsked(c: Case, r: Rehearsal): Finding | undefined {
+  const k = look(c, r)
+  return andAdds(k) ?? (r.slip && /^(?:flip|edge|logic|test)$/.test(r.slip.slip) ? halfQuestion(k) : undefined)
+}
+
 export function shapeFinding(c: Case, r?: Rehearsal): Finding {
+  const k = look(c, r)
+  for (const rule of RULES) { const found = rule(k); if (found) return found }
+  return plain(k)!
+}
+
+function look(c: Case, r?: Rehearsal): Look {
   const walk = follow(c), got = c.value ? bare(c.bad.gotText) : seenText(c.bad.gotText), want = c.value ? bare(c.bad.wantText) : seenText(c.bad.wantText), call = calledIn(c)
   // The call as it stands, unless the player's function is only a part of it.
   const alone = call && new RegExp(`^${call.name}\\(`).test(c.check.call ?? '') && split((c.check.call ?? '').slice(call.name.length + 1, -1)).length === call.args.length
@@ -619,6 +631,5 @@ export function shapeFinding(c: Case, r?: Rehearsal): Finding {
     came: (row = 0, col) => { const l = printedAt(walk, row, col ?? 0); return c.value ? `${asked} gave` : l ? `Line ${l} printed` : shown(row) ?? 'I printed' },
     line,
   }
-  for (const rule of RULES) { const found = rule(k); if (found) return found }
-  return plain(k)!
+  return k
 }

@@ -414,7 +414,7 @@ const ROWS: Row[] = [
   }],
   [/^IndentationError$/, /unexpected indent/, 'leaning-line', k => {
     const above = k.rows.slice(0, k.line - 1).findLastIndex(r => r.trim() && !r.trimStart().startsWith('#')) + 1, under = above ? `right under the first letter of line ${above}` : 'at the left edge'
-    const back = `Go in front of \`${/^\W*\w*/.exec(k.row.trim())![0]}\` and press Backspace until it stands ${under}.`
+    const back = `Go in front of \`${/^\W*\w*/.exec(k.row.trim())![0]}\` and press \`Backspace\` until it stands ${under}.`
     return { say: `${k.L} stands too far to the right.`, more: [`Only a line that ends with \`:\` lets the next one start further in. ${back}`, back] }
   }],
   [/^IndentationError$/, /unindent does not match/, 'leaning-line', k => ({ say: `${k.L} starts ${k.indent(k.line)} spaces in. The lines above it start at ${(k.d.expected ?? '0').replaceAll(' or ', ', ').replace(/, (\d+)$/, ' or $1')}.`, more: 'Lines that belong together start in exactly the same column.' })],

@@ -12,8 +12,8 @@ export interface Chosen {
   i: number
   /** A wrong one stays there, crossed out, until everybody has seen what is right. Here it hangs. */
   paper: Rect
-  /** The boards of the sign come down under the code. Is it in their way, it slides down under them. */
-  room(): void
+  /** The boards of the sign are about to come down under the code, so many lines of them. Is it in their way, it slides down first. */
+  room(lines: number): Promise<void>
   /** and now it goes */
   away(): void
 }
@@ -49,11 +49,11 @@ export async function choices(s: Scene, question: string, options: string[], rig
   const card: Chosen = {
     ok, i, away: said.away,
     paper: { x0: at.x, y0: at.y, x1: at.x + wide(options[i]!), y1: at.y + tall(options[i]!) },
-    room() {
-      const y = s.below().y, by = y - this.paper.y0
+    async room(lines) {
+      const y = s.below(lines).y, by = y - this.paper.y0
       if (by < 1) return
       this.paper = { ...this.paper, y0: y, y1: this.paper.y1 + by }
-      said.down(y)
+      await said.down(y)
     },
   }
   return card

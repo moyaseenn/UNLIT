@@ -88,7 +88,7 @@ export const place: Place = {
       tell: ['Two lines are pushed in. They belong to the `if`.', 'What stands at the edge again happens every time.'],
       scrap: {
         code: 'hungry = True\nif hungry:\n    print("SOUP")\n    print("BREAD")\nprint("GOOD NIGHT")',
-        notes: ['Ask yourself for each line: only for tall ones, or for everybody?', 'Four spaces push a line in. For the last line, go back to the edge.', 'if mast > ___:\n    print(___)\n    print(___)\nprint(___)'],
+        notes: ['Ask yourself for each line: only for tall ones, or for everybody?', 'Four spaces push a line in. `Backspace` at the start of a line takes it back to the edge.', 'if mast > ___:\n    print(___)\n    print(___)\nprint(___)'],
       },
       deep: 'How far a line is pushed in tells me where it belongs. Everything pushed in under the `if` happens only on a yes. The first line that is back at the edge belongs to nobody, so it happens every time. An `if` can stand alone. When the answer is no, I go on below it.',
       done: 'Clunk. Good. He snored. Did you hear that?',
@@ -153,7 +153,7 @@ export const place: Place = {
         { code: 'if fog:\n    print("WAIT")\nelif mast > 4:\n    print("UP")\nelse:\n    print("DOWN")\n    print("CLUNK")', slip: 'pushes the CLUNK in, so only the small ones hear it' },
       ],
     },
-    ask: 'Fog. I cannot see them. And Grandpa is on the stairs.',
+    ask: 'In fog I cannot see them. And Grandpa is on the stairs.',
     job: 'When there is `fog`, show `WAIT`. Otherwise show `UP` when the `mast` is over 4, and `DOWN` when it is not. `CLUNK` comes last, every time.',
     given: { fog: 'True when nobody can see', mast: 'how high the ship stands' },
     queue: { who: ['a tall ship', 'the same ship, later', 'the singing boat', 'a duck, a bell', 'Grandpa, in slippers'], grumble: 'Hello? Is anybody up there?' },
