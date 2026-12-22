@@ -124,7 +124,7 @@ export const place: Place = {
       ask: 'Six in a jar. Somebody has been eating them. Not me.',
       job: 'Each of the `jars` held 6 sweets, and `eaten` are gone. Line 1 says `now` and how many are left. Line 2 says `soon`, when 4 more are gone.',
       given: { jars: 'full jars this morning', eaten: 'sweets already gone' },
-      opener: { kind: 'set', ask: 'What goes on the sign tonight? Two lines.' },
+      opener: { kind: 'set', ask: 'What goes on the sign tonight? Two lines.', how: 'Two jars hold 12. One is gone, so 11. Four more go, and 7 are left.' },
       tell: ['You first. Count it in your head and type both lines.', 'If you can say it for one night, you can write it for all.'],
       scrap: {
         code: 'boxes = 2\nbroken = 3\nwhole = boxes * 10 - broken\nprint("whole", whole)',
@@ -151,7 +151,7 @@ export const place: Place = {
       ask: 'Now a party of yours. How many sweets is that?',
       job: 'First a note for people: `#` and the number of sweets you expect. Then hang up `guests` and `each`, any numbers you like, and show how many sweets that makes.',
       opener: { kind: 'leap', code: '# cups = 9\ncups = 4\n# cups = cups + 1\nprint("cups", cups)', planks: ['cups 4', 'cups 5', 'cups 9'], right: 0, why: 'After a `#` I stop reading. That line is only for people.', but: ['The line with `+ 1` starts with `#`. So I never do it.', 'The 9 stands behind a `#`. I never read it.'] },
-      tell: ['There is a new sign, `#`. I read it differently.', 'A note tells you when one of us is wrong.'],
+      tell: ['Here is a new mark, `#`. I read it differently.', 'A note tells you when one of us is wrong.'],
       scrap: {
         code: '# 30, I hope\nboats = 5\nseats = 6\nprint("seats", boats * seats)',
         notes: ['Decide who is coming before you write anything. Then count.', 'The note comes first, so you cannot peek. After it the two names, then the sum.', '# ___\nguests = ___\neach = ___\nprint("sweets", ___)'],

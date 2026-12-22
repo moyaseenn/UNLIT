@@ -193,11 +193,11 @@ export class Say {
     this.p.textContent = all.slice(-this.o.rows!).map(l => l || ' ').join('\n')
   }
   /** The best place for these words, and what was asked for it. */
-  private best(sizes: Block[], mouth: Mouth, was: Spot | null): { found: Found; on: Room } {
+  private best(sizes: Block[], mouth: Mouth, was: Spot | null, side: Side | null = null): { found: Found; on: Room } {
     const { within, clear } = this.o, { keep, spare } = clear?.() ?? { keep: [], spare: undefined }
     let best: { found: Found; on: Room } | null = null
     for (const area of within ? (Array.isArray(within) ? within : [within]) : [{ x0: 10, y0: 10, x1: innerWidth - 10, y1: innerHeight - 10 }]) {
-      const on: Room = { sizes, mouth, within: area, keep, spare, letter: letterSize(), was }, found = room(on)
+      const on: Room = { sizes, mouth, within: area, keep, spare, letter: letterSize(), was, side }, found = room(on)
       if (!best || found.free) best = { found, on }
       if (found.free) break
     }
@@ -207,7 +207,7 @@ export class Say {
     const em = letterSize(), mouth = this.at()
     if (em !== this.em) { this.em = em; this.blocks = this.cuts(this.text, em) }
     const hangs = this.slip ? this.slip.h : 0, sizes = hangs ? this.blocks.map(b => ({ ...b, h: b.h + hangs })) : this.blocks // (a slip needs room too)
-    let { found: best, on } = this.best(sizes, mouth, this.place && { x: this.place.x0, y: this.place.y0 })
+    let { found: best, on } = this.best(sizes, mouth, this.place && { x: this.place.x0, y: this.place.y0 }, !fresh && this.o.along && now?.by === this && !now.shut && now.turn === this.turn ? now.side : null)
     // words that jump about are hard to read, so it stays where it is as long as that's nearly as good
     const old = this.place, size = old && this.blocks[old.size]
     if (!fresh && old && size && Math.abs(old.x1 - old.x0 - size.w) < 1 && old.x1 <= innerWidth && old.y1 <= innerHeight) { const p = price(old, on); if (!p.hit && p.cost < best.cost + 45) best = { ...old, free: true, bend: p.bend, cost: p.cost } }
