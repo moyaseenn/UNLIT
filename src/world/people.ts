@@ -80,17 +80,17 @@ function body(sink: Sink, base: number, s: Shape, look: OwnerLook, c: Colours, s
 
   if (!pieces) on(B.root, () => flat('shade', () => { p.move(0.05, 0.03, 0.02); p.rx(-Math.PI / 2); const w = Math.max(0.3, s.hip * 1.7); p.poly(arc(0, 0, w, 0, TAU, 18, w * 0.42)) }))
   // ---- below the belt
-  on(B.hips, () => { cloth(long ? c.top : c.low); p.scale(1, 1, 0.84); p.lathe([[s.hip * 0.6, -0.1], [s.hip * 1.02, -0.04], [s.hip * 1.04, 0.05], [s.waist, 0.14]], 12) })
+  if (!long) on(B.hips, () => { cloth(c.low); p.scale(1, 1, 0.84); p.lathe([[s.hip * 0.6, -0.1], [s.hip * 1.02, -0.04], [s.hip * 1.04, 0.05], [s.waist, 0.14]], 12) })
   for (const [leg, shin, foot] of [[B.legL, B.shinL, B.footL], [B.legR, B.shinR, B.footR]] as const) {
     const w = s.limb * 1.3, half = s.leg / 2
     if (!long) on(leg, () => { cloth(c.low); p.lathe([[w * 1.1, 0.03], [w * 0.95, -half], [0, -half - 0.01]], 7) })
-    on(shin, () => { cloth(long && !pieces ? 'cloth' : c.low); p.lathe([[w * (long ? 0.66 : 0.95), 0.02], [w * (long ? 0.66 : 0.9), -half * 0.8], [0, -half * 0.82]], 7) })
+    on(shin, () => { cloth(long && !pieces ? 'cloth' : c.low); p.lathe([[w * (long ? 0.66 : 0.95), long ? -half * (coat ? 0.18 : 0.4) : 0.02], [w * (long ? 0.66 : 0.9), -half * 0.8], [0, -half * 0.82]], 7) }) // under a coat there is no knee that could come through it
     on(foot, () => { leather(c.shoe); p.lathe([[w * 0.85, 0.09], [w * 1.0, 0.02], [0, 0]], 8); p.move(0, 0.028, 0.045); p.scale(0.82, 0.55, 1.5); p.ball(0, 0, 0, w * 1.35, { seg: 8, rings: 5 }) })
   }
   if (long) on(B.skirt, () => {
     p.scale(1, 1, 0.94); cloth(c.top)
     const fold = (a: number, y: number): number => 1 + 0.07 * Math.max(0, -y / hem) * Math.cos(a * 6 + seed)
-    p.lathe([[s.hip * flare, -hem], [s.hip * (1 + flare) / 2, -hem * 0.5], [Math.max(s.waist, s.hip) * 1.02, 0.02], [s.waist * 1.03, 0.12]], 16, { mod: fold, inside: true })
+    p.lathe([[s.hip * flare, -hem], [s.hip * (1 + flare) / 2, -hem * 0.5], [Math.max(s.waist, s.hip) * 1.02, 0.03], [s.waist * 0.86, 0.05], [s.waist * 0.8, 0.12]], 16, { mod: fold, inside: true }) // its top is tucked in under the chest
     cloth(c.trim); p.lathe([[s.hip * flare * 1.015, -hem], [s.hip * flare * 0.985, -hem + 0.055]], 16, { mod: (a, y) => fold(a, y) })
     if (coat) flat('ink', () => p.stroke([[0, -hem], [0.012, 0.1]], 0.012, s.hip * flare * 0.9))
   })
@@ -328,7 +328,7 @@ export class Folk {
       M[foot]!.copy(M[0]!).multiply(A.makeTranslation(E.x, Math.max(0, E.y - 0.03), E.z)).multiply(rot(C, Math.max(0, E.y - 0.05) * 1.4 - Math.max(0, v[k + 2]!) * 0.3 * Math.min(1, Math.abs(this.pace)), x * 0.22, 0))
     }
     // a coat gives way to the knees, and swings back a little later
-    this.push += (Math.max(1, Math.min(1.2, (knees + s.limb * 1.6) / (s.hip * 1.12))) - this.push) * Math.min(1, dt * 16); M[B.skirt]!.multiply(A.makeScale(1, 1, this.push))
+    this.push += (Math.max(1, Math.min(1.25, (knees + s.limb * 1.6) / (s.hip * 0.96))) - this.push) * Math.min(1, dt * 30); M[B.skirt]!.multiply(A.makeTranslation(0, 0, (this.push - 1) * s.hip * 1.4)).multiply(A.makeScale(1, 1, this.push)) // to the front, its back stays where it is
     // braids, tassels and friends lag behind
     const vx = (this.at.x + this.at.z - this.lastX) / Math.max(dt, 1e-3); this.lastX = this.at.x + this.at.z
     this.bobV += ((-Math.max(-0.5, Math.min(0.5, Math.abs(vx) * 0.12)) + 0.05 * Math.sin(this.t * 1.3) - this.bobbing) * 70 - this.bobV * 6) * h; this.bobbing += this.bobV * h
