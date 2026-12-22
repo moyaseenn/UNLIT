@@ -7,6 +7,8 @@ In this order:
 - Tomasz lifts his cap: thumb under the edge, fingers in front of it. Changed after mo's verdict, not looked at from close by yet.
 - Coats and skirts over a raised knee when people run or sit down. Fine while they climb, not looked at in the street.
 - The lantern rule at the houses 3 to 10, watched while somebody plays: node tools/watch/houses.mjs <out> --at <house> --with tools/watch/lantern.js. The test knows every floor and both ways a house stands, in the game I've only looked at the Ferry Office and the Radio Tower.
+- Somebody starts to call, and you look in at another house first: their lamp should be put down, burn down there, and be taken up again when you come back. Built, never filmed.
+- When the other girl walks past right behind her, the lantern and the stick are over part of that face until the next look around, 0.6 seconds at most. If that bothers anybody: ask where the friend is going (friend.ts, place) and not where they are.
 - Two players and the ride up: it should come only once. Seen, never counted.
 - The other four islands: walk down every street once and look at everybody the way mo does. So far only Saltwick had that.
 - Owners on the upper floors of those islands: the way up works everywhere (way and goUp), but I've only watched it at the first ten houses.
