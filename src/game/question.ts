@@ -16,6 +16,8 @@ export async function question(g: Game, { says, yes, no }: Question): Promise<bo
     <div class="does"><button type="button"><span class="cap">Enter</span> <span></span></button><button type="button"><span class="cap">Esc</span> <span></span></button></div>`
   box.querySelector('b')!.textContent = says
   const [go, back] = box.querySelectorAll('button') as unknown as [HTMLElement, HTMLElement]; go.lastElementChild!.textContent = yes; back.lastElementChild!.textContent = no
+  // whatever they're typing doesn't go into the page below
+  const had = document.activeElement as HTMLElement | null; had?.blur()
   document.body.append(box)
   const paper = box.firstElementChild as HTMLElement
   const draw = (): void => {
@@ -38,6 +40,7 @@ export async function question(g: Game, { says, yes, no }: Question): Promise<bo
   sound.play(answer ? 'enter' : 'uiBack'); box.style.pointerEvents = 'none'
   box.animate([{ transform: 'none', opacity: 1 }, { opacity: 0, transform: 'translateY(-10vh)' }], { duration: 240, easing: 'ease-in', fill: 'forwards' }).finished.then(() => box.remove(), () => box.remove())
   if (still) { g.push = null; g.input.let(); g.input.free = true; g.scene = false }
+  if (had?.isConnected) had.focus()
   return answer
 }
 

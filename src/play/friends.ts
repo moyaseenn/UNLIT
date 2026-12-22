@@ -21,6 +21,8 @@ export interface Town {
   readonly lit: number
   /** when something last came in */
   readonly at: number
+  /** The id they go by today. After a new start or on a second laptop one person has two for a while, and then the smaller one stays (player.ts) */
+  readonly now?: PlayerId
 }
 
 export type Rows = ReadonlyMap<RowKey, string>
@@ -46,13 +48,27 @@ export function bites(most = 4): () => Promise<void> {
 export class Friends {
   constructor(private readonly drawer: Drawer) {}
 
-  /** Everybody whose town is kept here, the one who played last first. */
+  /** Everybody whose town is kept here, the one who played last first. Somebody with two ids is in it once, as soon as everything lies under the new one. */
   async towns(): Promise<Town[]> {
-    return (await this.drawer.towns()).sort((a, b) => b.at - a.at)
+    const all = await this.drawer.towns()
+    return all.filter(t => !all.some(today => today.id === t.now && today.lit >= t.lit)).sort((a, b) => b.at - a.at)
   }
 
   rows(id: PlayerId, keys?: Iterable<RowKey>): Promise<Map<RowKey, string>> {
     return this.drawer.rows(id, keys)
+  }
+
+  /** Everything there is of somebody, also what still lies under an id they had before. */
+  async whole(id: PlayerId): Promise<Map<RowKey, string>> {
+    const before = (await this.drawer.towns()).filter(t => t.now === id && t.id !== id)
+    const all = await Promise.all([...before.map(t => t.id), id].map(one => this.drawer.rows(one)))
+    return new Map(all.reverse().flatMap(rows => [...rows]))
+  }
+
+  /** They go by another id today. What lies under the old one stays where it is. */
+  async renamed(was: PlayerId, now: PlayerId): Promise<void> {
+    const town = (await this.drawer.towns()).find(t => t.id === was)
+    if (town && town.now !== now) await this.drawer.put({ ...town, now }, new Map())
   }
 
   /** What is kept of a town, as checksums: enough to find out what is missing. */

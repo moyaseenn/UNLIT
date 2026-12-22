@@ -81,6 +81,8 @@ export class Keepsake {
   private readonly early = new Map<string, Mine>()
   /** the last state of my town that is over there, or on its way */
   private told: Save = EMPTY_SAVE
+  /** What they said to "is that you?". When the line breaks while they think about it, the other laptop offers the same town once more, and nobody is asked twice. */
+  private readonly said = new Map<PlayerId, Promise<boolean>>()
   /** what I asked for, and what of it is here already */
   private readonly coming = new Map<PlayerId, { town: Offer; rows: Map<RowKey, string> }>()
 
@@ -140,6 +142,7 @@ export class Keepsake {
     if (!same) for (const was of m.ids) {
       const lost = [...(await this.friends.rows(was))].filter(([name]) => m.sums[name.replace(was, now)] === undefined)
       if (lost.length > 0) await this.sends({ id: now, name: m.name, lit: m.lit }, new Map(lost))
+      if (was !== now) await this.friends.renamed(was, now)
     }
     this.say<Offer[]>('offer', await this.offers(m))
   }
@@ -159,13 +162,14 @@ export class Keepsake {
       await this.sends(this.mineAs(me), await packed(keys.length > 0 ? [...all].filter(([name]) => keys.includes(name)) : all))
     } else {
       const town = (await this.friends.towns()).find(t => t.id === of)
-      if (town) await this.sends(town, await this.friends.rows(of, keys.length > 0 ? keys : undefined))
+      if (town) await this.sends(town, keys.length > 0 ? await this.friends.rows(of, keys) : await this.friends.whole(of))
     }
   }
 
   private async gets({ of, name, lit, rows, end }: Sent): Promise<void> {
-    const me = this.host.me()
-    if (me && idsOf(me).includes(of)) return this.host.add(await joined(rows))
+    const me = this.host.me(), mine = me ? idsOf(me) : [], theirs = this.theirs?.ids ?? []
+    // Mine is also what I did on another laptop. There I may go by another id, and only one of us two knows that yet.
+    if (mine.includes(of) || (theirs.includes(of) && theirs.some(one => mine.includes(one)))) return this.host.add(await joined(rows))
     const asked = this.coming.get(of)
     if (asked) {
       for (const [k, line] of rows) asked.rows.set(k, line)
@@ -184,14 +188,21 @@ export class Keepsake {
   }
 
   private async isOffered(towns: Offer[]): Promise<void> {
-    const me = this.host.me()
-    for (const town of me ? towns : []) {
-      if (idsOf(me!).includes(town.id) || notMe().includes(town.id)) continue
-      const surely = ownLights(me!) === 0 && sameName(town.name, me!.name.v)
-      if (!surely && !(await this.host.isItYou(town))) {
-        try { sessionStorage.setItem(NOT_ME, JSON.stringify([...notMe(), town.id].slice(-20))) } catch { /* then they're asked again the next time they meet */ }
-        continue
+    for (const town of towns) {
+      const me = this.host.me()
+      if (!me) return
+      if (idsOf(me).includes(town.id) || notMe().includes(town.id)) continue
+      if (ownLights(me) > 0 || !sameName(town.name, me.name.v)) {
+        let said = this.said.get(town.id)
+        if (!said) this.said.set(town.id, said = this.host.isItYou(town))
+        if (!(await said)) {
+          try { sessionStorage.setItem(NOT_ME, JSON.stringify([...new Set([...notMe(), town.id])].slice(-20))) } catch { /* then they're asked again the next time they meet */ }
+          continue
+        }
       }
+      // While they were thinking, the same offer a moment earlier has asked for it already, or even brought it
+      if (this.coming.has(town.id)) return
+      if (idsOf(this.host.me() ?? me).includes(town.id)) continue
       this.coming.set(town.id, { town, rows: new Map() })
       return this.say<Ask>('ask', { of: town.id, keys: [] })
     }

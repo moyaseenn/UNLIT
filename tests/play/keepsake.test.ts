@@ -22,7 +22,7 @@ const drawer = (): Drawer & { all: Map<string, { town: Town; rows: Map<RowKey, s
   }
 }
 
-interface Laptop { keeper: Keeper; drawer: ReturnType<typeof drawer>; link: Link; keepsake: Keepsake; asked: Offer[]; back: Offer[]; sent: string[]; says: boolean }
+interface Laptop { keeper: Keeper; drawer: ReturnType<typeof drawer>; link: Link; keepsake: Keepsake; asked: Offer[]; back: Offer[]; sent: string[]; says: boolean; thinks?: Promise<void> }
 const wait = (ms: number) => new Promise(go => setTimeout(go, ms))
 const until = async (test: () => boolean, ms = 4000) => { for (const end = Date.now() + ms; !test(); await wait(5)) if (Date.now() > end) throw new Error('it never happened') }
 
@@ -38,9 +38,14 @@ beforeEach(() => {
 })
 afterEach(async () => { for (const l of open.splice(0)) { l.link.leave(); await l.keeper.close() } vi.unstubAllGlobals() })
 
+/** Ids are thrown like dice, and when two of them turn out to be one person the smaller one stays. So whatever has to do with that is tried in both orders. */
+type Half = 'low' | 'high'
+const ORDERS: [Half, Half][] = [['low', 'high'], ['high', 'low']]
+
 /** Sit down at a laptop and walk into the room. `kept` is what lies in its drawer from before. */
-async function sit(name: string, play?: (keeper: Keeper) => void, kept = drawer(), answer = true): Promise<Laptop> {
-  const keeper = await openKeeper({ calm: 0 })
+async function sit(name: string, play?: (keeper: Keeper) => void, kept = drawer(), answer = true, half?: Half): Promise<Laptop> {
+  let keeper = await openKeeper({ calm: 0 })
+  while (half && (keeper.player().id < 'g') !== (half === 'low')) { await keeper.close(); keeper = await openKeeper({ calm: 0 }) }
   if (name) keeper.change((p, at) => rename(p, name, at))
   play?.(keeper)
   const laptop: Laptop = { keeper, drawer: kept, link: null!, keepsake: null!, asked: [], back: [], sent: [], says: answer }
@@ -50,7 +55,7 @@ async function sit(name: string, play?: (keeper: Keeper) => void, kept = drawer(
     me: (): Player => keeper.player(),
     add: (rows: Save) => keeper.changeSave(save => merge(save, rows)),
     bring: (town: Save, id: string) => keeper.bringIn(town, id),
-    isItYou: async (town: Offer) => { laptop.asked.push(town); return laptop.says },
+    isItYou: async (town: Offer) => { laptop.asked.push(town); await laptop.thinks; return laptop.says },
     back: (town: Offer) => void laptop.back.push(town),
   }
   const line = { on: real.on.bind(real), send: <T>(type: string, data: T, to?: string) => { laptop.sent.push(type); real.send(type, data, to) } }
@@ -167,6 +172,22 @@ describe('somebody comes with an empty town', () => {
     expect(brother.asked).toHaveLength(1)
   })
 
+  it('and is asked only once, also when the line breaks while they think about it', async () => {
+    const { kept, mia } = await evening()
+    const mo = await sit('Mo', undefined, kept), again = await sit('Mimi')
+    let decided: () => void = () => undefined
+    again.thinks = new Promise(ok => { decided = ok })
+    const once = async (): Promise<void> => { void mo.keepsake.meet(again.link.me); void again.keepsake.meet(mo.link.me); await wait(120) }
+    await until(() => again.asked.length > 0)
+    await once(); await once()
+    decided()
+    await until(() => learned(again.keeper.player()).length === 3)
+    await once()
+    expect(again.asked).toMatchObject([{ id: mia.id, name: 'Mia', lit: 3 }])
+    expect(again.back).toHaveLength(1)
+    expect(again.keepsake.settled).toBe(true)
+  })
+
   it('and is asked as well when they have begun again under another name', async () => {
     const { kept } = await evening()
     await sit('Mo', undefined, kept)
@@ -204,14 +225,40 @@ describe('odd evenings', () => {
     expect(hurt.asked).toEqual([])
   })
 
-  it('one person on two laptops has everything on both', async () => {
-    const first = await sit('Mia', lights('65-strings'))
+  it.each(ORDERS)('one person on two laptops has everything on both (%s, %s)', async (one, other) => {
+    const first = await sit('Mia', lights('65-strings'), drawer(), true, one)
     const { id } = first.keeper.player()
-    const second = await sit('Mia', keeper => { lights('65-names')(keeper) })
+    const second = await sit('Mia', lights('65-names'), drawer(), true, other)
     await second.keeper.bringIn(town({ ...first.keeper.player(), buildings: {} }), id)
     await second.keepsake.hello()
     await until(() => learned(first.keeper.player()).length === 2 && learned(second.keeper.player()).length === 2)
     expect(first.asked).toEqual([])
+    expect(first.keeper.player().id).toBe(second.keeper.player().id)
+    expect([first, second].map(l => l.keeper.players().length)).toEqual([1, 1])
+    // and what they light on one of them later is on the other one as well
+    lights('65-loops')(first.keeper); await first.keepsake.share()
+    await until(() => learned(second.keeper.player()).length === 3)
+    lights('65-lists')(second.keeper); await second.keepsake.share()
+    await until(() => learned(first.keeper.player()).length === 4)
+  })
+
+  it.each(ORDERS)('somebody whose town came back once is asked about one town the next time, and not about two (%s, %s)', async (one, other) => {
+    const kept = drawer(), evening = async (half: Half, ...houses: string[]): Promise<Laptop[]> => {
+      const mo = await sit('Mo', undefined, kept), mia = await sit('Mia', undefined, drawer(), true, half)
+      await until(() => kept.all.size === 0 || mia.back.length > 0)
+      lights(...houses)(mia.keeper); await mia.keepsake.share()
+      const { id } = mia.keeper.player(), n = learned(mia.keeper.player()).length
+      await until(() => kept.all.get(id)?.town.lit === n && whole(keptOf(mo, id)) === whole(town(mia.keeper.player())))
+      return [mo, mia]
+    }
+    const home = async (): Promise<void> => { for (const l of open.splice(0)) { l.link.leave(); await l.keeper.close() } }
+    await evening(one, '65-strings', '65-names'); await home()
+    await evening(other, '65-loops'); await home() // the laptop was wiped in between, and this evening has another id
+    await sit('Mo', undefined, kept)
+    const third = await sit('Mimi')
+    await until(() => third.back.length > 0); await wait(150)
+    expect(third.asked).toMatchObject([{ name: 'Mia', lit: 3 }])
+    expect(learned(third.keeper.player()).sort()).toEqual(['65-loops', '65-names', '65-strings'])
   })
 
   it('a whole city comes back in parts', async () => {
