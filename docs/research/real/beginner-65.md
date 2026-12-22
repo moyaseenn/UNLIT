@@ -209,3 +209,28 @@ Last light alone: **yes**, on the second try.
 `left = len(shirts) - lost` / `print(left)` / `print(shirts[left - 1])`
 
 Understood 4, fun 4, where to look 3, what next 4.
+
+## 8. 65-loops, The Bell Tower (going round and round)
+
+I thought it was about: bells. Yes. And I love that the old man sleeps through one hour.
+
+Lost:
+- **Why? sent me the completely wrong way.** I filled in `total = total + rings`, the mistake everybody makes there. Glim: "That is a number and a list, and + joins only two lists." But + is what I use for numbers all the time! And Why? says: ".append() puts one thing at the end of a list. Like this: bag = [1, 2] bag.append(3)". I've never seen append and I don't need it here. **One sentence would do: "rings is all of them, n is one. Add n."** (`08-loops/07-c.jpg`, `08-a.jpg`)
+- **I can't click into a gap.** With four gaps I noticed too late that my 0 was in the second one, clicked the first one, typed, and it went into the last: `print(ringstotal0)` (`07-a.jpg`). Same thing in house 3.
+- The sign writes 11 as "1   1" and 12 as "1        2", two blocks far apart (`10-a.jpg`, `24-a.jpg`). I thought those were two numbers.
+- `range(1, 7, 1)`: three numbers fit on the wall, the other three lie on top of each other, so I couldn't read what my program says (`18-a.jpg`).
+- When the dials are right, the 3, 5, 7 is gone before I've seen it (`19-c.jpg`).
+- `if views < clear`: "[9, 4, 5, 2] < 5 ... neither can be the bigger one" is good, but Why? "Two values can be put in order only when they are of one kind" doesn't tell me what to do (`15-a.jpg`, `15-b.jpg`).
+- I took him for an old lady until the third light, because my lantern hung in front of his face the whole time (`02-a.jpg`, `12-a.jpg`).
+- To say "every hour but the nap" I needed something for "is not". I put it together myself from house 5 (`not hour == nap`). Somebody who doesn't think of that is stuck.
+
+Tried wrong, and what it said: `range(1, last, 2)`: "gives 1, 3, 5. 7 never gets a turn." The best message so far, together with "Line 5 is inside the loop, so it ran 3 times." I got both in a second.
+
+Smiled: "Eleven. I felt ten. One is still in my elbow." "Every yes adds one, however big the fish is." "So few? The other times I was ringing for dinner." "No three. So somebody does know when I sleep." "Two sugars, please. Is it midnight already?"
+
+Good: "Round again, or out?" and the lanterns that change while it goes round. I understood a loop without one hard sentence. And `Space Faster`.
+
+Last light alone: **yes**, on the second try (the question was still inside the loop).
+`count = 0` / `for n in rings:` / `count += n` / `print(count)` / `if count == 12:` / `print("MIDNIGHT")` / `else:` / `print("NOT YET")`
+
+Understood 5, fun 5, where to look 3, what next 4.
