@@ -16,7 +16,7 @@ import type { SayOptions } from './say'
 import { askedOf, givenNames } from './given'
 import { Performer, type Notes } from './perform'
 import { Left } from './pick'
-import { short } from './shown'
+import { board, short } from './shown'
 import type { Spec } from './spec'
 import type { Stage } from './stage'
 import { loose } from './tongue'
@@ -325,10 +325,11 @@ export class Scene {
     // of `fastest(town, 0)` is what the function calls `roads`, so it hangs there once, under that name.
     const asked = askedOf(check?.call, spec.lang, spec.answers[0] ?? spec.starter, check?.setup)
     const args = asked?.args && asked.names.length >= asked.args.length ? asked.args.map((v, k): [string, Val] => [asked.names[k]!, v]) : []
+    stage.picture.before(this.hung, asked ? { fn: asked.fn, args } : null)
     for (const [n, v] of this.hung) if (!args.length || !asked!.used.includes(n)) hang(n, v)
     this.hooks(this.hung)
-    stage.picture.before(this.hung, asked ? { fn: asked.fn, args } : null)
     for (const [n, v] of args) hang(n, v)
-    stage.wire.plate(check?.call ? ((asked && stage.picture.call(asked.fn, args)) ?? short(asked?.text ?? check.call, 30)) : null)
+    const said = (): string => (args.length && !asked!.fn.startsWith('__') ? board(asked!.fn, args) : short(asked?.text ?? check!.call!, 30))
+    stage.wire.plate(check?.call ? ((asked && stage.picture.call(asked.fn, args)) ?? said()) : null)
   }
 }

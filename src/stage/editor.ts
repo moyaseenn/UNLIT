@@ -263,9 +263,14 @@ export class Editor {
     this.setup({ fixed: on })
   }
 
-  focus(atEnd = false): void {
+  /** `write`: where the player goes on writing. That is the line a starter leaves empty, or else behind the last letter. */
+  focus(write = false): void {
     this.view.focus()
-    if (atEnd) this.view.dispatch({ selection: { anchor: this.view.state.doc.length } })
+    if (!write) return
+    const doc = this.view.state.doc
+    let at = doc.length
+    for (let n = doc.lines; n > 0; n--) if (/^ +$/.test(doc.line(n).text)) at = doc.line(n).to
+    this.view.dispatch({ selection: { anchor: at } })
   }
 
   /** Underline parts of the text: where a moth sits, which line is running. */

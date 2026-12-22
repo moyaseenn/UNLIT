@@ -12,8 +12,8 @@ import type { Picture as Def } from '../content/town'
 import type { Val } from '../engine/types'
 import { INK, text } from './lantern'
 import type { Frame, Moment } from './script'
-import { short } from './shown'
-import { takenBy, viewOf, type Call, type Line, type Pt, type Seen, type Thing, type View } from './views'
+import { board } from './shown'
+import { takenBy, viewOf, wild, type Call, type Line, type Pt, type Seen, type Thing, type View } from './views'
 
 const NS = 'http://www.w3.org/2000/svg'
 /** how hard things are pulled to their place, and how soon the swinging dies: once over and back in 0.4 s */
@@ -97,12 +97,27 @@ export class Picture {
   }
   /** Does this name hang here and not on the rope? A name for a part of the picture is a flag on that part. */
   takes(name: string, v?: Val): boolean {
-    return takenBy(this.def).includes(name) || (v?.id !== undefined && !!this.view?.parts?.has(v.id))
+    if (takenBy(this.def).includes(name) || (v?.id !== undefined && !!this.view?.parts?.has(v.id))) return true
+    const { lists, places } = wild(this.def)
+    if (!lists && !places) return false
+    if (this.dirty) this.look()
+    if (this.view?.cells[name]) return true
+    // One that comes up for the first time. It isn't in the picture yet and will be in a moment.
+    if (!v || this.hung.has(name)) return false
+    const row = Object.values(this.view?.cells ?? {})[0]
+    return (lists && (v.t === 'list' || v.t === 'set')) || (places && v.t === 'int' && this.places().includes(name) && Number(v.r) >= 0 && Number(v.r) <= (row?.length ?? -1))
+  }
+  /** the player's program, to know which names say where in a list */
+  code: () => string = () => ''
+  private places(): string[] {
+    const code = this.code(), out: string[] = []
+    for (const m of code.matchAll(/[\w\])]\[([^[\]\n]*)\]|\.(?:pop|insert)\(([^()\n]*)\)|\bfor\s+(\w+)\s*,[^\n]*\benumerate\(/g)) out.push(...((m[1] ?? m[2] ?? m[3])!.replace(/"[^"]*"|'[^']*'/g, '').match(/[A-Za-z_]\w*/g) ?? []))
+    return [...new Set(out)]
   }
   /** `path([6, [3, [1…, 7)` on a board says less than `path(tree, 7)` when the tree hangs right beside it. */
   call(fn: string, args: readonly [string, Val][]): string | null {
     if (!this.def || !args.some(([n]) => this.takes(n))) return null
-    return `${fn}(${args.filter(([n]) => n !== 'self').map(([n, v]) => (this.takes(n) ? n : short(v.r, 11))).join(', ')})`
+    return board(fn, args.filter(([n]) => n !== 'self'), n => this.takes(n))
   }
 
   private wipe(): void {
@@ -141,10 +156,11 @@ export class Picture {
   get waysBack(): boolean {
     return this.def?.as === 'calls' || this.def?.as === 'nest'
   }
-  /** The run as it stands after moment `i`. Forwards, backwards, anywhere. */
-  at(moments: readonly Moment[], i: number): void {
+  /** The run as it stands after moment `i`. Forwards, backwards, anywhere. `dial`: the same program with another number in it, so what is there moves to its new place. */
+  at(moments: readonly Moment[], i: number, dial = false): void {
     if (!this.def) return
-    if (moments !== this.moments) { this.keep.clear(); this.size = { w: 0, h: 0 } }
+    if (moments !== this.moments && !dial) { this.keep.clear(); this.size = { w: 0, h: 0 } }
+    if (dial) this.keep.set('dial', true)
     this.moments = moments
     this.i = i
     this.dirty = true
@@ -189,7 +205,7 @@ export class Picture {
         }
       return all
     }
-    return { rooms, calls: this.calls(), get, now: path => inside(rooms[rooms.length - 1]!.names, path), whole, keep: this.keep }
+    return { rooms, calls: this.calls(), get, now: path => inside(rooms[rooms.length - 1]!.names, path), whole, keep: this.keep, given: new Set(hung.keys()), places: wild(this.def).places ? this.places() : [] }
   }
 
   /** Every call of the run. The ones that come later have their place already, so nothing has to move over for them. */
