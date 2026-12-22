@@ -63,13 +63,13 @@ export function lamps(w: World, at: number): Rect[] {
   if (w.kid.group.visible) out.push(around(w, [l.x, l.y, l.z], 0.2, 0.28, 0.24))
   return out.filter(seen)
 }
-/** The right ends of what is written over the door where we stand, in the building's own metres (Frame.names in world/shot.ts). mine: where I stand along the front */
-export function ends(w: World, i: number, mine: number): V3[] {
+/** Both ends of what is written over the door where we stand, in the building's own metres (Frame.names in world/shot.ts). mine: where I stand along the front */
+export function ends(w: World, i: number, mine: number): [V3, V3][] {
   const l = w.lot(i), n = w.places[i]?.notes; if (!n) return []
   const into = ([x, y, z]: V3): V3 => { const a = x - l.x, b = z - l.z; return [a * l.tx + b * l.tz, y - l.y, FACADE - a * l.tz + b * l.tx] }
-  const words = n.words.filter(q => !q.up).map(q => { const [x, y, z] = into(q.at), wide = Math.min(q.fit ?? 99, (w.ink.glyphs.width(q.text, q.face) * q.size) / 0.62); return { x, y, end: [x + wide / 2, y, z] as V3 } })
-  const built = n.clear.map(c => { const p = c.map(into), x = p.map(q => q[0]), last = p[x.indexOf(Math.max(...x))]!; return { x: (Math.min(...x) + last[0]) / 2, y: last[1], end: last } })
-  return [...words, ...built].filter(q => q.y > 1.6 && q.y < 5 && q.x < mine + 0.9).map(q => q.end)
+  const words = n.words.filter(q => !q.up).map(q => { const [x, y, z] = into(q.at), wide = Math.min(q.fit ?? 99, (w.ink.glyphs.width(q.text, q.face) * q.size) / 0.62); return { x, y, ends: [[x - wide / 2, y, z], [x + wide / 2, y, z]] as [V3, V3] } })
+  const built = n.clear.map(c => { const p = c.map(into), x = p.map(q => q[0]), first = p[x.indexOf(Math.min(...x))]!, last = p[x.indexOf(Math.max(...x))]!; return { x: (first[0] + last[0]) / 2, y: last[1], ends: [first, last] as [V3, V3] } })
+  return [...words, ...built].filter(q => q.y > 1.6 && q.y < 5 && q.x < mine + 0.9).map(q => q.ends)
 }
 /** The names painted on a house. */
 export function names(w: World, i: number): Rect[] {

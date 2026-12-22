@@ -3,11 +3,13 @@
  * page says, built again when the code outgrows it, and when it moves the letters go along. Where it hangs, and when it comes down or is hauled
  * up again, is the world's business (World.easel, World.haul).
  */
+import type { Vector4 } from 'three'
 import type { Answer } from '../world/answers'
 import type { Face, Sheet } from '../world/sign'
 import type { Hung } from '../stage/wire'
-import { ARM } from '../world/sign'
+import { ARM, DOTS } from '../world/sign'
 import type { Game } from './game'
+import { names } from './mouth'
 
 /** Hang a sign for the program that is open, and under it, small, what the program says. lot: the house it hangs on. Gives back how to take it down: it goes as soon as it is out of the picture. */
 export function hangSign(g: Game, answer: Answer | null, lot = -1): () => void {
@@ -40,12 +42,14 @@ export function hangSign(g: Game, answer: Answer | null, lot = -1): () => void {
   // the nights and the wishes hang from the sign's left post
   stage.nights.built = list => { const b = stage.board(), { x0, y0 } = stage.plan.nights; w.sign?.nights.show(list.map(n => ({ ...n, x: n.x + x0 - b.x - b.wide / 2, y: n.y + y0 - b.y })), w.sign.left, w.sign.low, still || !w.easel || w.easel.up > 0.5) }
   stage.nights.again()
-  // the writing on a lantern swings and turns with it, round the place where its cord is tied to the arm
+  // the writing on a lantern swings and turns with it, round the place where its cord is tied to the arm. While it turns one half of it is nearer to us than the other, so it's wider or narrower and slants, exactly like the paper it's on
   const swing = (): void => {
     const { y } = stage.board(); stage.wire.tidy()
     w.sign?.values.each(({ el, x: at, y: top, em }, o) => {
-      const s = el.style, board = el.classList.contains('room'), d = w.sign!.before(at, top + em * 4, o.z)
-      s.transformOrigin = `${board ? '50%' : '0'} ${ARM - top - y - (board ? em : 0)}px`; s.translate = `${(o.x + d.x).toFixed(1)}px ${(o.y + d.y).toFixed(1)}px`; s.rotate = `${o.turn.toFixed(4)}rad`; s.scale = o.wide > 0.999 ? '' : `${o.wide.toFixed(3)} 1`
+      const s = el.style, board = el.classList.contains('room'), low = top + em * 4, a = em * 4, c = Math.cos(o.yaw), deep = (a / DOTS) * Math.sin(o.yaw), see = (x: number, down: number, z: number): { x: number; y: number } => w.sign!.before(at + x, low + down, z)
+      const d = see(0, 0, o.z), r = see(a * c, 0, o.z - deep), l = see(-a * c, 0, o.z + deep), tall = 1 + (see(0, a, o.z).y - see(0, -a, o.z).y) / (2 * a), k = (n: number): string => n.toFixed(4)
+      s.transformOrigin = `${board ? '50%' : '0'} ${ARM - top - y - (board ? em : 0)}px`; s.translate = `${(o.x + d.x).toFixed(1)}px ${(o.y + d.y - (tall - 1) * (low + y - ARM)).toFixed(1)}px`; s.rotate = `${k(o.turn)}rad`
+      if (!board) s.transform = `matrix(${k(c + (r.x - l.x) / (2 * a))}, ${k((r.y - l.y) / (2 * a))}, 0, ${k(tall)}, 0, 0) translateX(-50%)`
     })
   }
   // whoever stands more than half behind the sign isn't seen while it hangs there, or two legs without anybody would stand under it
@@ -62,9 +66,19 @@ export function hangSign(g: Game, answer: Answer | null, lot = -1): () => void {
     const near = w.folk.filter(f => !f.behind && Math.hypot(f.at.x - x, f.at.z - z) < 4), far = near.map(({ at, tall }) => Math.hypot(at.x - from[0], at.y + tall / 2 - from[1], at.z - from[2]))
     w.glim.reach = Math.max(1.8, Math.min(3.2, (Math.max(0, ...far) + 1.4) / 4.1))
   }
-  const stop = g.each(() => {
-    behind(); shines()
-    if (over && !w.easel) { stop(); look.disconnect(); stage.painted(false); w.ink.sharpen(0); if (w.sign === mine) { w.hang(null); stage.wire.built = null; stage.nights.built = null }; return }
+  // The name of another house that would be cut off by the sign, by anything on it or by the edge of the picture goes altogether while it hangs here. The ones one sees all of stay
+  const faded = new Map<number, number>(), who = w.ink.shared.uGone!.value as Vector4, by = w.ink.shared.uGoneBy!.value as Vector4
+  const halves = (dt: number): void => {
+    const p = stage.plan, x0 = stage.nights.el.hidden ? p.sign.x0 : p.nights.x0, low = Math.max(p.sign.y1, p.says.y1), hangs = !!w.easel && w.easel.up < 0.6
+    for (let i = lot - 4; i <= lot + 4; i++) {
+      const cut = hangs && i !== lot && names(w, i).some(q => q.x0 < 0 || q.x1 > innerWidth || (q.x1 > x0 && q.x0 < p.sign.x1 && q.y0 < low)), was = faded.get(i) ?? 0
+      faded.set(i, cut ? Math.min(1, was + dt * 3) : Math.max(0, was - dt * 3))
+    }
+    ;[...faded].sort((a, b) => b[1] - a[1]).slice(0, 4).forEach(([i, k], n) => { who.setComponent(n, i); by.setComponent(n, k) })
+  }
+  const stop = g.each(dt => {
+    behind(); shines(); halves(dt)
+    if (over && !w.easel) { stop(); look.disconnect(); stage.painted(false); w.ink.sharpen(0); by.set(0, 0, 0, 0); if (w.sign === mine) { w.hang(null); stage.wire.built = null; stage.nights.built = null }; return }
     w.ink.shared.uMine!.value = lot; w.ink.shared.uHush!.value = w.easel ? Math.max(0, 1 - w.easel.up) : 0 // the light moves over to the sign, so the eye does too
     if (w.easel && w.sign) { stage.layOn(w.sign.corners); swing(); letters(); stage.hoist(w.sign.lifted, ARM, w.sign.rolled) }
   })

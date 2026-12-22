@@ -23,7 +23,7 @@ const OUT = 0.05
 const BEHIND = 0.5
 const PALE = 0xf6e6c0, DARK = 0x2a1440
 const RULES: Record<string, Rule> = {
-  iron: ['iron metal', { ink: 1.2 }], brass: ['#d9a03f metal', { ink: 1.3 }], dark: ['#6b4226 planks', { wear: 0.35, lines: 0.03, ink: 1.4 }], gold: ['#eeb74a planks', { wear: 0.3, lines: 0.02, ink: 1.4 }], // (nearly no lines: a dark one right through a word looks as if somebody had struck it out. From afar the paint draws fainter lines too, so it has to be this little)
+  iron: ['iron metal', { ink: 1.2 }], brass: ['#d9a03f metal', { ink: 1.3 }], dark: ['#6b4226 planks', { wear: 0.35, lines: 0.03, ink: 1.4 }], gold: ['#eeb74a slate', { wear: 0.3, lines: 0.06, ink: 1.4 }], // (nearly no lines: a dark one right through a word looks as if somebody had struck it out. From afar the paint draws fainter lines too, so it has to be this little)
 }
 
 /** One line of painted words, its middle at x and its letters standing on y. */
@@ -67,7 +67,7 @@ class Slat {
     const now = JSON.stringify([n.lines, size.toFixed(4), n.state === 'shut']); if (now === this.was) return; this.was = now
     clear(this.words)
     for (const side of [1, -1]) {
-      const m = painted(this.w, n.lines.map((text, k): Line => ({ text, x: 0, y: ((n.lines.length - 1) / 2 - k) * size * 1.1 - size * 0.3, size, ink: side > 0 ? PALE : DARK, dim: n.state === 'shut' ? 0.74 : 1 })))
+      const m = painted(this.w, n.lines.map((text, k): Line => ({ text, x: 0, y: ((n.lines.length - 1) / 2 - k) * size * 1.1 - size * 0.3, size, ink: side > 0 ? PALE : DARK, dim: n.state === 'shut' ? 0.88 : 1 })))
       if (side > 0) m.position.z = 0.068; else { m.rotation.x = Math.PI; m.position.z = -0.068 }
       this.words.add(m)
     }

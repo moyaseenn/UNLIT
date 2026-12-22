@@ -40,13 +40,13 @@ export function written(editor: Editor, fold: Fold): Written {
         const d = gaps.find(g => g.dial && g.c0 === c)
         if (d) { const to = at + d.before + d.c1 - d.c0 + d.after; dials.push({ row, from: at, to, text: all.slice(c, d.c1).map(x => x.ch).join(''), ...d.dial! }); at = to; run = null; c = d.c1 - 1; continue }
         for (const g of gaps) if (!g.dial) {
-          if (from >= 0 && g.c1 === c && g.c0 < c) { typed(c, at); at += g.after; close() }
+          if (from >= 0 && g.c1 === c && g.c0 < c) { typed(c, at + 0.1); at += g.after; close() } // (beside the word, never on its first or last letter)
           if (g.c0 === c && (c < b || end)) {
             from = at; at += g.before; run = null
             if (g.c1 === c) { if (c !== here) typing.push({ row, at, ink: RED, now: false }); else typed(c, at); at += g.after; close() }
           }
         }
-        if (from >= 0 || !gaps.length) typed(c, at)
+        if (from >= 0 || !gaps.length) typed(c, gaps.some(g => g.c0 === c) ? at - 0.16 : at)
         const cell = all[c]
         if (c === b || !cell) continue
         const ink = from >= 0 ? DARK : cell.ink, glow = cell.hot ? 2 : dim, last: Run | null = run

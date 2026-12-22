@@ -28,11 +28,11 @@ export async function leap(s: Scene, o: Extract<Opener, { kind: 'leap' }>): Prom
   }
   try {
     const demo = await s.until(s.demo(o.code))
-    // Git says more than fits on a plank, so its own answer comes without an outline.
-    if (!s.album) host.board.want(shapeOf(o.planks[o.right]!, true))
+    // Nothing hangs under the sign before he has read it, or it would know the end from the start.
     perf.load(toMoments(demo.trace))
     await perf.play({ first: 520, budget: 4200 })
     s.here()
+    if (demo.error && !s.album) host.board.got(shapeOf(o.planks[o.right]!, true)) // a program that stops says no word of its own
     host.board.solid(true)
     const but = ok || !card ? undefined : o.but?.[card.i > o.right ? card.i - 1 : card.i]
     if (but) { s.glim(but, [card!.paper]); await s.stay() }

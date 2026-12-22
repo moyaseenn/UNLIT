@@ -1,8 +1,9 @@
 /** The small games that come before writing. Each one meets the new idea with the hands. */
 import type { Opener } from '../../content/town'
-import type { Lang } from '../../engine/types'
+import type { Check, Lang, Val } from '../../engine/types'
 import { fill, dialsOf } from '../dials'
-import { givenNames, tonight } from '../given'
+import { askedOf, givenNames, tonight } from '../given'
+import { lantern } from '../lantern'
 import type { Scene } from '../scene'
 import { inLetters, ROW, shapeOf } from '../../world/shape'
 import { SIDE } from '../editor'
@@ -35,11 +36,17 @@ export function needOf(s: Spec): Need {
   return {
     lines: Math.max(1, ...rows.map(r => r.length), gaps.length), cols: Math.max(18, ...rows.flat().map(l => l.length), ...gaps),
     says: { wide: Math.max(s.any ? 9 : 4, ...all.map(q => q.wide)), high: Math.max(ROW, ...all.map(q => q.high)) },
-    lamps: s.lang === 'git' || s.task.checks.some(c => !!c.call || givenNames(c, s.lang).size > 0) || [...first, s.starter, s.answers[0] ?? ''].some(c => TIES.test(c)),
+    lamps: Math.max(+(s.lang === 'git' || s.task.checks.some(c => !!c.call) || [...first, s.starter, s.answers[0] ?? ''].some(c => TIES.test(c))), ...s.task.checks.map(c => across(s, c))),
     order: s.job.length,
     ...(s.like && { like: { wide: Math.max(...s.task.checks.flatMap(c => tonight(s.like!, givenNames(c, s.lang)).split('\n').map(l => l.length))), high: s.like.split('\n').length } }),
     nights: s.task.checks.length < 2 ? 0 : Math.max(7, ...(s.lang === 'git' ? s.task.checks.map(c => c.label?.length ?? 0) : (s.queue?.who ?? []).map(n => n.length))),
   }
+}
+/** How wide the values of this night are when they hang side by side, in sizes of their letters. */
+function across(s: Spec, c: Check): number {
+  const asked = askedOf(c.call, s.lang, s.answers[0] ?? s.starter, c.setup), args = (asked?.args ?? []).map((v, k): [string, Val] => [asked!.names[k] ?? '', v])
+  const hung = [...givenNames(c, s.lang)].filter(([n]) => !args.length || !asked!.used.includes(n)), question = c.call ? Math.min(30, c.call.length) * 0.6 + 3 : 0
+  return [...hung, ...args].reduce((sum, [n, v]) => { const note = s.given[n]; return sum + 1.1 + lantern([n], v, { given: true, ...(typeof note === 'string' && note && { note }) }).w / 10 }, question)
 }
 const DIAL = /\{\{.+?\}\}/g
 /** A line that hangs a value under a name: `cat = "Pickles"`, `int n = 3;`, `a, b = b, a`, `for x in bag:` */

@@ -392,6 +392,13 @@ export class Editor {
     this.view.dispatch({ selection: { anchor: at } })
   }
 
+  /** The line where one types goes to this word: behind the last letter of its gap, or right behind the word. In a program with gaps and none in that line it stays where it is. */
+  goTo(line: number, span?: readonly [number, number]): void {
+    const { state } = this.view, l = state.doc.line(Math.min(line, state.doc.lines)), from = span ? Math.min(l.to, l.from + span[0] - 1) : l.from, to = span ? Math.min(l.to, l.from + span[1] - 1) : l.to, all = state.field(holesField)
+    const far = (h: { from: number; to: number }): number => Math.max(h.from - to, from - h.to, 0), gap = all?.filter(h => h.from >= l.from && h.to <= l.to).sort((a, b) => far(a) - far(b))[0]
+    if (gap || !all) this.view.dispatch({ selection: EditorSelection.cursor(gap ? gap.to : to) })
+  }
+
   /** Underline parts of the text: where a moth sits, which line is running. */
   mark(list: Mark[]): void {
     const doc = this.view.state.doc

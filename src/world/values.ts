@@ -173,9 +173,9 @@ export class Values {
       l.group.position.x = l.x; l.group.position.y = l.up * 3.2; l.group.rotation.set(0, l.yaw, l.angle, 'ZYX')
     }
   }
-  /** What is written on every lantern that hangs there, also on one that goes up: how far it is from where the page has these words, in dots, how far in front of the face, how it's turned (clockwise), and how much of its width one sees. */
-  each(f: (h: Hung, o: { x: number; y: number; z: number; turn: number; wide: number }) => void): void {
-    for (const l of this.list.values()) f(l.at, { x: l.x * this.dots - l.at.x, y: -l.up * 3.2 * this.dots, z: FRONT - l.at.back * 0.5, turn: -l.angle, wide: Math.cos(l.yaw) })
+  /** What is written on every lantern that hangs there, also on one that goes up: how far it is from where the page has these words, in dots, how far in front of the face, how it's turned (clockwise), and how far round its cord. */
+  each(f: (h: Hung, o: { x: number; y: number; z: number; turn: number; yaw: number }) => void): void {
+    for (const l of this.list.values()) f(l.at, { x: l.x * this.dots - l.at.x, y: -l.up * 3.2 * this.dots, z: FRONT - l.at.back * 0.5, turn: -l.angle, yaw: l.yaw })
   }
   dispose(): void { for (const g of this.made.values()) clear(g); this.group.clear(); this.group.removeFromParent() }
 }

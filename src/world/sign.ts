@@ -29,7 +29,8 @@ export interface Face { wide: number; high: number; top: number; rows: number; r
 /** A sheet of paper, in dots of the page, from the face's upper left corner: its own upper left corner (down is more), how wide and how high. */
 export interface Sheet { x: number; y: number; wide: number; high: number }
 
-const DOTS = 62
+/** dots of the page in one of its metres */
+export const DOTS = 62
 /** how far down the picture the lower edge of the arm is, in dots of the page */
 export const ARM = 24
 /** seconds for one swing on chains this long, in the world about 40 cm: 2 pi times the root of length over gravity */

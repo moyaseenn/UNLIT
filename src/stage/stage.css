@@ -63,7 +63,7 @@
 .chalk path.wiped { transform-origin: 100% 50%; animation: chalk-off .3s ease-in forwards; }
 @keyframes chalk-on { from { transform: scaleX(0); } }
 @keyframes chalk-off { to { transform: scaleX(0); } }
-.chalk .l-now { fill: var(--mustard); } .chalk .l-yes { fill: #8fe3b4; } .chalk .l-no { fill: #8b93a8; } .chalk .l-err { fill: #ff6a5a; } .chalk .l-from { fill: #7fd6e8; }
+.chalk .l-now { fill: var(--mustard); } .chalk .l-yes { fill: #8fe3b4; } .chalk .l-no { fill: #8b93a8; } .chalk .l-err { fill: #ff6a5a; } .chalk .pale { fill: #c4283f; } .chalk .l-from { fill: #7fd6e8; }
 .cm-line.l-no { opacity: .55; }
 .cm-line.l-dim { opacity: .42; }
 
@@ -190,8 +190,7 @@
 /* crossed out with a red crayon, and still to be read */
 .answer.wrong textarea { background: var(--crayon) center / 100% 100% no-repeat; }
 
-/* ---- dials, wrong letters, and saying what the board should show ---- */
-.c-wrong { border-bottom: .14em wavy #ff9a7c; background: rgba(192, 53, 90, .4); border-radius: .2em; }
+/* ---- saying what the board should show ---- */
 .guess { position: absolute; z-index: 9; pointer-events: auto; resize: none; opacity: 0; border: 0; }
 
 /* ---- a moth on a line, and tickets with only a number ---- */

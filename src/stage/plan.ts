@@ -22,8 +22,8 @@ export interface Need {
   lines: number
   cols: number
   says?: { wide: number; high: number }
-  /** values hang on the rope beside the paper */
-  lamps?: boolean
+  /** values hang on the rope beside the paper: how wide all of them together are on the widest night, in sizes of their letters. 0: none. 1: some, but nobody knows yet how many */
+  lamps?: number
   /** boards beside the sign: the longest words on them, in letters. None when there's only one night */
   nights?: number
   /** how many letters the order has */
@@ -88,6 +88,8 @@ export const HOOK = 0.45
 
 /** where the paper with the order begins, in heights of the screen */
 const SLIP = 0.09
+/** The size of the letters on the values that hang on the rope, when there's room for them. */
+export const lampSize = (u: number): number => Math.max(13, u * 2.62)
 
 export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, wide = false): Plan {
   const u = Math.min(h, w * 0.5625) / 100
@@ -95,9 +97,11 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
   const right = w - edge
   if (wide) return site(w, h, u, edge)
 
-  const { cols, says, lamps, like } = need
-  // The paper hangs over the middle of the sign, on a rope. Where values hang there too it moves to the left, and they get the rest. A long order needs more height, and the sign hangs lower then.
-  const words = Math.max(14, u * 2.12), rope0 = Math.max(w * 0.42, right - u * 112), rope = right - rope0, beside = like ? u * (like.wide * 1.3 + 6) : 0, sheet = Math.min(rope * (lamps ? 0.6 : 0.92), Math.max(u * 60, 400) + beside)
+  const { cols, says, lamps = 0, like } = need
+  // The paper hangs over the middle of the sign, on a rope. Where values hang there too it moves to the left, and they get the rest. When they need more than that the rope begins further left and the paper gets narrower, because they are
+  // what has to be read. A long order needs more height, and the sign hangs lower then.
+  const words = Math.max(14, u * 2.12), beside = like ? u * (like.wide * 1.3 + 6) : 0, full = Math.max(u * 60, 400) + beside, values = lamps * lampSize(u) + u * 11, near = Math.max(w * 0.42, right - u * 112)
+  const rope0 = lamps ? Math.max(w * 0.3, Math.min(near, right - full - values)) : near, rope = right - rope0, sheet = lamps ? Math.min(rope * 0.6, full, Math.max(u * 46 + beside, rope - values)) : Math.min(rope * 0.92, full)
   const rows = Math.ceil(((need.order ?? 0) * 0.58 * words) / (sheet - 2.35 * words - beside)), tall = Math.max(rows * 1.36, (like?.high ?? 0) * 1.9)
   const top = Math.max(h * (need.lines > 9 ? 0.235 : 0.27), h * SLIP + (tall + 2.3) * words + u * 1.2), low = h * 0.905
   const across = cols * LETTER + FACE.left + FACE.right + FRAME.side * 2, down = need.lines * LINE + 2 * air(need.lines) + FRAME.top + FRAME.low
