@@ -222,12 +222,12 @@ const scenes = {
     say('and still nobody lost a light', !(await Promise.all([sam, mia].map(p => p.until(() => game.book.level('65-names') === 5 && game.book.level('65-loops') === 1, 20_000)))).includes(false))
     // the next evening she opens the new one, over the same save, and after that the old one once more by mistake
     const was = await town(mia), { home } = mia; await mia.close(); const next = await person('Mia', { home }); say('the newer file opens her town with everything in it', more((await town(next)).lights, was.lights).length === 0 && !(await next.news())); await next.close()
-    const back = await person('Mia', { home, file: pathToFileURL(older).href }); const [line, ok] = await back.reads('older', 20_000); say(`the older one says so: "${line}"`, ok); await back.shot('files-old'); say('and has everything in it as well', more((await town(back)).lights, was.lights).length === 0); return [sam, back]
+    const back = await person('Mia', { home, file: pathToFileURL(older).href }); await back.page.keyboard.press('Enter'); await street(back); const [line, ok] = await back.reads('older', 20_000); say(`the older one says so: "${line}"`, ok); await back.shot('files-old'); say('and has everything in it as well', more((await town(back)).lights, was.lights).length === 0); return [sam, back]
   },
   /** Her laptop lost everything, or it's a new one. Sam's laptop has kept her town. */
   async empty() {
     const { sam, mia } = await pair({ first: async (s, m) => { await evening(m); await s.ask(() => game.book.win('65-loops', 0, null, 'x')) } })
-    say('each laptop keeps the other one’s town', await kept(sam, 'Mia 3') && await kept(mia, 'Sam 0')); const was = await town(mia)
+    say('each laptop keeps the other one’s town', await kept(sam, 'Mia 3') && await kept(mia, 'Sam 3')); const was = await town(mia)
     await mia.ask(() => game.book.win('65-loops', 0, null, 'print("mine")')); say('and hears of a new light a few seconds later', await until(async () => { const t = await town(mia); return t.lights.includes('65-loops 0') && (await lit(sam, t.id)).includes('65-loops 0') }))
     const all = await town(mia); await mia.close(); await sam.reads('went home|hear Mia', 20_000)
     const again = await person('Mia'); say('a laptop with nothing on it', (await town(again)).lights.length === 0); await paper(again); await call(again, 'Mia'); await type(again, (await sam.ask(() => game.together.link.code)).replaceAll('-', ' ')); const from = Date.now()

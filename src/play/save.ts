@@ -41,7 +41,7 @@ export const WORDS: Record<Trouble, string> = {
   newer: 'These lights come from a newer UNLIT. Open that file to play on, this one can’t keep what you do.',
   repaired: 'A piece of your town was damaged, so I put the last good copy back. If your newest light is dark, light it again.',
   damaged: 'A corner of your town was damaged and I couldn’t read it. Everything else is here.',
-  lost: 'I can’t get at your lights right now. Close this window and open UNLIT once more, they should still be here.',
+  lost: 'I can’t get at your lights right now. Open UNLIT once more, they should still be here.', // the first picture asks about it instead (game/question.ts)
 }
 
 /** Where the save stands, for the page about saving. */

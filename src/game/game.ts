@@ -62,6 +62,8 @@ export class Game {
   scene = false
   /** the first picture is up, with the town only as its background */
   titling = false
+  /** nothing is in the save, and the place where it should be didn't open. The first picture asks about that before anybody begins (question.ts) */
+  lost = false
   /** the other player, when there is one */
   readonly together: Together
   /** whoever needs light next, and how they call */
@@ -137,7 +139,7 @@ export class Game {
   private listen(keeper: Keeper): void {
     const file = older(), known = this.book.seen('opening')
     if (file) this.together.say(file, 'file', () => true)
-    keeper.onTrouble(t => this.together.say(WORDS[t], `save ${t}`, () => true))
+    keeper.onTrouble(t => { if (t === 'lost') this.lost = true; else this.together.say(WORDS[t], `save ${t}`, () => true) })
     keeper.onChange(why => {
       if (why === 'here') return
       if (known || !this.book.seen('opening')) { this.catchUp(); return }

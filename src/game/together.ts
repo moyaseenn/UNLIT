@@ -297,7 +297,10 @@ export class Together {
       return
     }
     if (!this.lines.length || !free) return
-    const { line, holds } = this.lines.shift()!, text = this.news.lastElementChild as HTMLElement; text.textContent = line
+    const { line, holds } = this.lines.shift()!, text = this.news.lastElementChild as HTMLElement; text.style.width = ''; text.textContent = line
+    // two lines are shorter than the paper could be, so it's cut to the longer one
+    const words = document.createRange(); words.selectNodeContents(text); const rows = [...words.getClientRects()]
+    if (rows.length > 1) text.style.width = `${Math.ceil(Math.max(...rows.map(r => r.width))) + 1}px`
     // it comes down from above the picture on two cords, like the washing
     const wide = text.offsetWidth, high = text.offsetHeight, thick = Math.max(2, high * 0.07), cord = (x: number): string => `<path d="M${x.toFixed(1)} ${-innerHeight * 0.2}V${(high * 0.2).toFixed(1)}" stroke="#120a2a" stroke-width="${thick.toFixed(1)}" fill="none"/>`
     this.news.firstElementChild!.innerHTML = cord(wide * 0.09) + cord(wide * 0.91) + sheet(wide, high, 31 + line.length, 'b', thick); this.news.classList.add('on'); this.reading = { left: Math.max(4.4, 1.6 + line.length / 15), holds }

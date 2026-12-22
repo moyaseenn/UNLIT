@@ -40,3 +40,11 @@ export async function question(g: Game, { says, yes, no }: Question): Promise<bo
   if (still) { g.push = null; g.input.let(); g.input.free = true; g.scene = false }
   return answer
 }
+
+/**
+ * The place where the lights are kept didn't open, and that's not the same as somebody new. So before anything begins from the start, they say which of the two it is.
+ */
+export async function lost(g: Game): Promise<void> {
+  const again = await question(g, { says: 'If you’ve been here before, I can’t get at your lights right now. They should be back when you open UNLIT once more.', yes: 'Open it once more', no: 'I’m new here' })
+  if (again) { location.reload(); await new Promise(() => undefined) }
+}
