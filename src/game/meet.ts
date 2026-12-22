@@ -1,7 +1,7 @@
 /** The paper two players meet on: what you're called, the words you read out loud, and the place where you type the other one's. */
 import { makeCode, misread, readCode, type Trouble } from '../net/room'
 import { sound } from '../audio'
-import { sheet } from '../stage/paper'
+import { peg, sheet } from '../stage/paper'
 import type { Game } from './game'
 import { Together } from './together'
 
@@ -53,7 +53,12 @@ export function meet(g: Game): Promise<boolean> {
     // they're both here: a moment to read it, and in
     if (met && t.friendName && soon === undefined) { sound.stage('right'); soon = setTimeout(() => leave(true), 1500) }
   }
-  const draw = (): void => { const p = el('.paper'); p.firstElementChild!.innerHTML = sheet(p.offsetWidth, p.offsetHeight, 41, 'b', Math.max(2, innerHeight * 0.0045)) }
+  // it hangs on the same rope as the two papers before it, pulled up a little by its weight
+  const draw = (): void => {
+    const p = el('.paper'), w = p.offsetWidth, h = p.offsetHeight, u = innerHeight / 100, side = (innerWidth - w) / 2 + 12, a = w * 0.13, b = w * 0.87
+    const rope = `M${-side} ${-u * 5}Q${-side * 0.3} ${-u * 1.2} ${a} ${-u * 0.5}Q${w / 2} ${u * 0.9} ${b} ${-u * 0.5}Q${w + side * 0.3} ${-u * 1.4} ${w + side} ${-u * 5.6}`
+    p.firstElementChild!.innerHTML = `<path d="${rope}" fill="none" stroke="#120a2a" stroke-width="${u * 1.05}"/><path d="${rope}" fill="none" stroke="#fdf0d2" stroke-width="${u * 0.55}"/>` + sheet(w, h, 41, 'b', Math.max(2, u * 0.45)) + peg(a, u) + peg(b, u)
+  }
   t.join(mine, name()); draw()
   const watch = setInterval(tell, 200)
   addEventListener('resize', draw); void document.fonts.ready.then(draw)

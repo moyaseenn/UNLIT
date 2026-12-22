@@ -165,3 +165,47 @@ Last light alone: **yes**, on the second try (one `=`).
 
 Understood 4, fun 5, where to look 3, what next 4.
 
+## The Hush, the giant moth between The Quay and Lamp Street
+
+I thought it was about: a fight with a boss. It is, and I wanted it since house 6. The moth is the best looking thing in the whole game.
+
+Lost or bored:
+- **I passed the second eye without reading a word.** I still stood on lamp 6 from the first eye, pressed Enter, and 6 stays lit again (`07-hush/11-a.jpg`). 0 works twice as well. If I have to read, the lamp I stand on should be one that goes out.
+- **"Then you strike" and nothing flies.** I throw a stone, and there's no stone and no hit, only the eye closes (`s16.jpg`, `s18.jpg`). That's the moment I was waiting for the whole time.
+- When I'm wrong here I get the cold text again: "With tide = 4 it stops: SyntaxError, expected ':'." (`18-a.jpg`). In the street Glim says that in words.
+- I press the number and Enter quickly, and the Enter is swallowed while she's still walking. Nothing says so (`s09.jpg`).
+- The replay shows `n = 4` and `5 out`, but nothing next to `if n > 4:`, and that's the line I got wrong (`s14.jpg`). Write "4 > 4 is False" there.
+- "Four eyes are open", I count six on the wings. "One eye left" and two are open (`17-a.jpg`).
+- It's gone in a blink at the end, I'd have liked to watch it fly away.
+
+Good: when I'm wrong it runs once more, slowly, and puts "3 out" next to every line. I understood more here than in some houses. "Say it again. I had forgotten the sound."
+
+Understood 5, fun 4, where to look 5, what next 4.
+
+## 7. 65-sequences, The Laundry (a list, counting from 0)
+
+I thought it was about: washing. Yes, whose shirt hangs where.
+
+Lost:
+- **The lanterns get tiny exactly when I need them.** With six shirts on the line the names are 6 pixels high and the numbers under them can't be read any more (`17-a.jpg`, `17-shirts.png`). When it's solved they're big again. It should be the other way round.
+- **"The wind took the last lost of the shirts."** I read that three times. lost is a number here, and it reads like a word (`19-a.jpg`). "The wind took some shirts from the end, lost says how many" would do.
+- The sign shows `['B', 'C']` with brackets and quotes. In house 1 I learned that quotes never go up. Nobody says why they do now, or why they're single ones (`14-b.jpg`).
+- `keys[1:3]`: "A colon cuts out a piece", but not where it ends, and then I have to answer. I said B, C, D, like everybody would. "I stop before the second number, from either end" is a good sentence and comes one step too late. "From either end" I didn't get.
+- "If the row ends before the cut does, I stop there. No harm done." without an example. I clicked it away.
+- The task for the rain has five lines and three new ideas in it (`16-a.jpg`). I only got it because the scrap said "Cut out the dry part first".
+- When the wall already shows ANT and MOTH is wanted, it reads "ANTH" (`09-a.jpg`). My letters stand on top of the man, only his hand looks out.
+- A mast stands in front of the last letter of Marisol and Tomasz (`05-c.jpg`).
+- "list" and "function" come up in messages and nobody has said the words before (`06-a.jpg`).
+
+Tried wrong, and what it said:
+- `shirts(peg)`: "Square brackets take one thing out, row[0]." Very good.
+- `shirts[len(shirts)]`: "Line 2 asks for place 3. The list has 3 things, so its last place is 2." The best one yet.
+- `shirts[left]`: "Line 3 looks in place 3 and finds 'Dov'. That is one place too late." Also great.
+- `name in shirts[1:3]`: "tonight 'Tomasz' in ['Wen', 'Bo']. That is a no, and tonight needs a yes." Good.
+
+Smiled: Marisol who counts from one. "Dov gets the end. Buttoned to the neck, even there." And the shirt marked N: "Still there. Nobody ever comes for that one." Now I want to know who N. is. That's the first time I want to know something about the story.
+
+Last light alone: **yes**, on the second try.
+`left = len(shirts) - lost` / `print(left)` / `print(shirts[left - 1])`
+
+Understood 4, fun 4, where to look 3, what next 4.
