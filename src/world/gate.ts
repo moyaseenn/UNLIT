@@ -8,6 +8,7 @@
  * In front of it stand seven lamps on posts, 0 to 6. What's lit holds you, what's dark lets you through.
  * Everything is in the lot's own metres: x along the street with 0 in the middle, y up, z towards the reader.
  */
+import { holds } from './holds'
 import { Group, Mesh, Vector3, type RawShaderMaterial } from 'three'
 import type { Ledge } from '../move/body'
 import { ZONES } from '../render/shaders'
@@ -49,7 +50,7 @@ export function drawGate(k: Kit, d: Dress): void {
       for (const [a, b] of [[x0, m - 0.015], [m + 0.015, x1]] as const) { p.ink(d.wall, PAT.flat); const o = r.range(0, 0.035); p.box(s < 0 ? -b : a, y, -1.3, s < 0 ? -a : b, y + h - 0.015, 0.16 + o, { tx: 0.015, tz: 0.015 }) }
       y += h
     }
-    p.ink('bone'); p.box(s * (HALF + OUT) / 2 - 0.74, SPRING - 0.02, -1.36, s * (HALF + OUT) / 2 + 0.74, SPRING + 0.17, 0.3)
+    p.ink('bone'); p.box(s * (HALF + OUT) / 2 - 0.74, SPRING - 0.02, -1.36, s * (HALF + OUT) / 2 + 0.74, SPRING + 0.17, 0.3); holds(k, s * (HALF + OUT) / 2 - 0.74, s * (HALF + OUT) / 2 + 0.74, SPRING + 0.17)
     k.wallLamp(s * 4.6, 3.1, 0, 0.9, 5.4, { side: s < 0 ? -1 : 1 })
   }
   p.ink('bone'); p.box(-OUT - 0.12, WALL, -1.34, OUT + 0.12, WALL + 0.18, 0.16)

@@ -124,7 +124,9 @@ export abstract class Desk {
     }
     if (this.busy) {
       if (e.key === 'Escape') this.leave()
-      else if (plain) this.hurry()
+      else if (this.s.staying && plain) {
+        if (e.key === 'Enter' && !e.repeat) this.s.goOn()
+      } else if (plain) this.hurry()
       else return
       return take()
     }

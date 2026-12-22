@@ -30,9 +30,11 @@ export async function pickLine(s: Scene, from = 1): Promise<number> {
   try {
     return await s.until(
       new Promise<number>(done => {
+        const since = performance.now()
         const key = (ev: KeyboardEvent): void => {
           const plain = !ev.ctrlKey && !ev.metaKey && !ev.altKey
           if (ev.key === 'Escape') s.leave()
+          else if (ev.key === 'Enter' && (ev.repeat || performance.now() - since < 350)) void 0
           else if (plain && (ev.key === 'ArrowDown' || ev.key === 's')) step(1)
           else if (plain && (ev.key === 'ArrowUp' || ev.key === 'w')) step(-1)
           else if (plain && (ev.key === 'Enter' || ev.key === ' ')) done(on)

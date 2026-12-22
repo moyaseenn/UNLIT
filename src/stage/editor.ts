@@ -184,12 +184,14 @@ export class Editor {
           {
             key: 'Enter',
             run: view => {
+              if (performance.now() < this.deaf) return true
               // gaps first: a goal of one line can still have two of them
               if (view.state.field(holesField)) return this.nextHole(1) || run()
               if (this.opts.enterRuns && view.state.doc.lines === 1) return run()
-              return insertNewlineAndIndent(view)
+              // Nobody begins with an empty line on purpose, and everybody's first line is line 1.
+              return !view.state.doc.length || insertNewlineAndIndent(view)
             },
-            shift: insertNewlineAndIndent,
+            shift: view => performance.now() < this.deaf || !view.state.doc.length || insertNewlineAndIndent(view),
           },
           { key: 'Tab', run: view => (view.state.field(holesField) ? this.nextHole(1) || true : indentMore(view)), shift: view => (view.state.field(holesField) ? this.nextHole(-1) || true : indentLess(view)) },
           {
@@ -203,7 +205,10 @@ export class Editor {
       ),
       keymap.of([...(opts.closing ? closeBracketsKeymap : []), ...defaultKeymap, ...historyKeymap]),
       EditorView.updateListener.of(u => {
-        if (u.docChanged && !u.transactions.every(tr => tr.annotation(fromGame))) { typed(u.changes); this.opts.onChange?.(this.code) }
+        if (!u.docChanged || u.transactions.every(tr => tr.annotation(fromGame))) return
+        this.deaf = 0
+        typed(u.changes)
+        this.opts.onChange?.(this.code)
       }),
     ]
     return EditorState.create({ doc: opts.code ?? '', extensions })
@@ -262,6 +267,12 @@ export class Editor {
 
   lock(on: boolean): void {
     this.setup({ fixed: on })
+  }
+
+  private deaf = 0
+  /** The code is there to be written now. An Enter in the first moment, before anything is typed, was meant for the screen before. */
+  settle(ms = 600): void {
+    this.deaf = performance.now() + ms
   }
 
   focus(atEnd = false): void {

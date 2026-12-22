@@ -102,14 +102,15 @@ export class Game {
     const [keeper] = await Promise.all([openKeeper(), Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')])
     this.keeper = keeper
     if (at === null || params.has('save')) this.book = new Kept(keeper)
-    const last = this.book.stand()
+    const last = this.book.stand(), was = last && this.book.seen('opening') && ISLANDS.includes(last.island) ? last : null
+    this.titling = at === null && !params.has('go') // the first picture is always the quay, wherever somebody stopped (front.ts)
     if (at !== null) this.skipTo(at)
-    else if (last && this.book.seen('opening') && ISLANDS.includes(last.island)) this.sail(last.island, last.lot, last.x, last.y)
+    else if (was && (!this.titling || was.island === 'saltwick')) this.sail(was.island, was.lot, was.x, was.y)
     else { this.sail('saltwick'); this.world.put(this.world.lot(0).s - 4.4) }
     if (params.has('film')) Object.assign(window, { tick: (dt: number) => this.step(dt) }); else this.run()
     void import('../engine/python').then(m => m.python.warm())
     if (at === null) {
-      if (!params.has('go')) await front(this)
+      if (!params.has('go')) await front(this, was)
       if (!this.book.seen('opening')) { await coldOpen(this); this.book.see('opening'); for (const l of this.world.island.lots) this.shine(l.id) }
       if (!this.book.seen('name')) void firstName(this).then(() => this.book.see('name'))
     }
@@ -195,7 +196,7 @@ export class Game {
   }
   /** Remember where the player stands. */
   private note(): void {
-    const w = this.world; if (!w.island || !this.book.seen('opening')) return
+    const w = this.world; if (!w.island || !this.book.seen('opening') || this.titling) return
     const b = w.body, l = w.island.strip.lotAt(b.x)
     this.book.rest({ island: w.island.id, lot: w.island.lots[l.i]!.id, x: Math.round((b.x - l.s) * 100) / 100, y: Math.max(0, Math.round((b.y - l.y) * 100) / 100) })
   }

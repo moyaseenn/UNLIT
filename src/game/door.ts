@@ -48,6 +48,11 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
     draft: id => g.book.draft(id),
     keep: (id, code) => { last = code; g.book.keep(id, code) },
+    // written down in the moment it is right, so nobody loses a light by shutting the laptop while the owner is still talking
+    lit: () => {
+      if (back) return g.book.helped(plan.id, step, last)
+      steps(board, String(Object.values(spec.ride?.ends[0] ?? {})[0] ?? climb + 1)); g.book.win(plan.id, climb, board.shown, last)
+    },
   }
   // whoever is speaking moves their mouth and looks at you
   const talk = g.each(() => {
@@ -67,11 +72,9 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     w.quiet(-1); g.input.let(); g.input.free = true; g.busy = false
   }
   if (back) {
-    if (how === 'lit') { g.book.helped(plan.id, step, last); sound.play('gold'); w.kindle(w.out(l, BEACON.x, BEACON.y, -0.4), () => {}) }
+    if (how === 'lit') { sound.play('gold'); w.kindle(w.out(l, BEACON.x, BEACON.y, -0.4), () => {}) }
     if (before) board.keep(before); else board.want(null)
   } else if (how === 'lit') {
-    steps(board, String(Object.values(spec.ride?.ends[0] ?? {})[0] ?? climb + 1))
-    g.book.win(plan.id, climb, board.shown, last)
     // the other player may be further up already
     if (climb < 3) { w.light(i, Math.max(w.level(i), climb + 1)); sound.play('floor') } else {
       const from = w.out(l, BEACON.x, BEACON.y, -0.4)

@@ -125,7 +125,7 @@ async function askValue(s: Scene, moments: Moment[], at: number): Promise<boolea
 
 async function because(s: Scene, text: string): Promise<void> {
   s.glim(text, 'down')
-  await s.rest(readingTime(text))
+  await s.stay()
   s.stage.glim.hide()
 }
 
