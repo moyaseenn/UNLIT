@@ -3,7 +3,7 @@
  * then, and why, may only bring up what the game has shown by that step.
  *
  *   WHY=<file> npx vitest run tests/explain/taught.test.ts      writes every sentence into that file
- *   HOUSES=65-loops,65-names …                                  only these
+ *   HOUSES=65-loops,66-sets …                                   only these, from any island with Python
  */
 import { writeFileSync } from 'node:fs'
 import { beforeAll, expect, it } from 'vitest'
@@ -16,7 +16,7 @@ import { start } from '../python/start.ts'
 import { mistakes } from './beginner.ts'
 
 const only = process.env.HOUSES?.split(','), STEPS: StepName[] = ['floor0', 'floor1', 'floor2', 'beacon']
-const houses = road.flatMap(r => r.lessons).filter(id => /^65-/.test(id) && places.has(id) && (!only || only.includes(id)))
+const houses = road.flatMap(r => r.lessons).filter(id => places.has(id) && (only ? only.includes(id) : /^65-/.test(id)))
 let python: Awaited<ReturnType<typeof start>>
 beforeAll(async () => { python = await start() }, 400_000)
 const lines: string[] = []
@@ -29,9 +29,11 @@ it.each(houses)('%s', async id => {
     lines.push(`\n=== ${id} ${step}\n${spec.answers[0]!.split('\n').map(r => `      ${r}`).join('\n')}`)
     for (const m of [...slips, ...mistakes(spec.answers[0]!)]) {
       const report = python.run(m.code, spec.task); if (report.ok) continue
-      const e = explain({ task: spec.task, code: m.code, report, lang: 'python', met })
-      const text = [e.say, e.more, e.fix && `\`${e.fix}\``].filter(Boolean).join(' '), odd = strange(text, met, `${m.code}\n${spec.starter}`)
-      lines.push(`${odd.length ? `!! ${odd.join(' ')} !!` : '  '} [${m.name}] ${e.say}\n        why: ${e.more ?? '-'}${e.fix ? ` LIKE ${JSON.stringify(e.fix)}` : ''}`)
+      // Where many answers are right, the test of the house speaks, and Glim only when the program stopped.
+      if ((spec.test || spec.any) && !report.error && !report.checks.some(c => c.error)) continue
+      const own = `${m.code}\n${spec.starter}`, e = explain({ task: spec.task, code: m.code, report, lang: 'python', known: spec.known ?? [], clear: t => !strange(t, met, own).length })
+      const text = [e.say, e.story, e.more, e.fix && `\`${e.fix}\``].filter(Boolean).join(' '), odd = strange(text, met, own)
+      lines.push(`${odd.length ? `!! ${odd.join(' ')} !!` : '  '} [${m.name}] ${e.say}${e.story ? `\n        story: ${e.story}` : ''}\n        why: ${e.more ?? '-'}${e.fix ? ` LIKE ${JSON.stringify(e.fix)}` : ''}`)
       if (odd.length) faults.push(`${step}, ${m.name}: ${odd.join(' ')} in "${text.replaceAll('\n', ' / ')}"`)
     }
   }

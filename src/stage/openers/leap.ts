@@ -16,7 +16,11 @@ export async function leap(s: Scene, o: Extract<Opener, { kind: 'leap' }>): Prom
     ok = (await s.until(host.leap(o.planks.map(p => shapeOf(p, true)), s.signal))) === o.right
     host.sound(ok ? 'right' : 'wrong')
     stage.glim.hide()
-  } else ok = await choices(s, spec.tell[0] ?? 'What does the sign say?', [...o.planks], o.right, o.code.length)
+  } else {
+    // First what it's about, until it has been read, and then the question with its cards.
+    if (spec.tell[0]) { s.glim(spec.tell[0]); await s.stay() }
+    ok = await choices(s, 'Which one will be on the sign?', [...o.planks], o.right, o.code.length)
+  }
   const demo = await s.until(s.demo(o.code))
   // Git says more than fits on a plank, so its own answer comes without an outline.
   if (!s.album) host.board.want(shapeOf(o.planks[o.right]!, true))

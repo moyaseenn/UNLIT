@@ -74,9 +74,9 @@ export abstract class Desk {
   private ladder: { label: string; text: string }[] = []
   private rung = 0
   /** Glim says the first of them. "Why?" brings the next one, and after the last it begins again. */
-  protected tell(say: string, more?: string, error?: RunError, story?: string): void {
+  protected tell(say: string, more?: string, error?: RunError, story?: string, note = false): void {
     // A mistake this house knows by heart is told in its own story first, and only then in general. A question is only on the key when the next sentence answers it.
-    const then = more && /^The sign needs |was needed\.$/.test(more) ? 'What was needed?' : story ? 'What helps?' : 'Why?'
+    const then = more && /^The sign needs |was needed\.$/.test(more) ? 'What was needed?' : story || note ? 'What helps?' : 'Why?'
     this.ladder = [{ label: 'Say it again', text: say }, ...(story ? [{ label: 'Why?', text: story }] : []), ...(more ? [{ label: then, text: more }] : []), ...(error ? [{ label: `In ${this.tongue}'s words`, text: `${this.tongue} calls it this:\n\`${ownWords(error)}\`` }] : [])]
     this.rung = 0
     this.s.glim(say)
@@ -108,7 +108,9 @@ export abstract class Desk {
     stage.flame.mood = said.line && !said.file ? 'wrong' : 'wide'
     const spot = said.line && said.span ? stage.editor.box(said.line, said.span[0] - 1, said.span[1] - 1) : null
     if (spot) stage.flame.look((spot.x0 + spot.x1) / 2, (spot.y0 + spot.y1) / 2)
-    this.tell(said.say, said.more && (said.fix ? `${said.more} Like this:\n\`${said.fix}\`` : said.more), error, said.story)
+    // Nothing could be said that needs only what was shown so far? Then N.'s first note helps on.
+    const note = said.more || said.story ? undefined : this.s.spec.scrap?.notes[0]
+    this.tell(said.say, said.more ? (said.fix ? `${said.more} Like this:\n\`${said.fix}\`` : said.more) : note, error, said.story, !!note)
   }
 
   /** Everything the last run left on the code goes away. */

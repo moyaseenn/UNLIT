@@ -131,13 +131,13 @@ export const place: Place = {
       given: { walls: 'lists of numbers, one per pipe' },
       opener: {
         kind: 'carry',
-        code: 'for n in [12, 4, 7]:\n    old = n > 5\n    new = n > 9\n    if old != new:\n        print("look at", n)\n        break\nprint("done")',
+        code: 'for cup in [[9, 3], [4, 0], [6, 1]]:\n    old = sum(cup) > 5\n    new = sum(cup) > 9\n    if old != new:\n        print("look at", cup)\n        break\nprint("done")',
         stops: [
           { line: 4, pick: 'road' },
           { line: 4, visit: 3, pick: 'road' },
         ],
       },
-      tell: ['Two rules, one number at a time. I compare what they say.', 'Where they agree, I learn nothing. So I go on.'],
+      tell: ['Two rules for every cup. I add it up, then I compare.', 'Where they agree, I learn nothing. So I go on.'],
       scrap: {
         code: 'for word in ["oar", "sea", "harbor"]:\n    long = len(word) > 4\n    hissing = "s" in word\n    print(word, long, hissing, long != hissing)',
         notes: [

@@ -4,13 +4,19 @@
  * and nobody has to follow it: the town stays open in every direction.
  *
  * Whoever goes the other way, or stands still, is called a second time after five seconds, and then left in peace.
+ *
+ * Inside a house it's the same lamp: after every light its owner goes up in front of you, over your own letters, and swings it there.
  */
 import { Vector3 } from 'three'
 import { noise } from '../audio/noise'
 import { HandLamp } from '../world/handlamp'
 import type { Folk } from '../world/people'
 import { yawAt } from '../world/strip'
+import type { Climb } from '../world/lot'
+import { spots } from '../world/shot'
+import { Climber, way } from './ahead'
 import type { Game } from './game'
+import { OVER } from './hint'
 import { Talk } from './talk'
 
 export interface Call {
@@ -25,7 +31,11 @@ export interface Call {
 const WAVES = 7.5
 /** seconds after the match until the lantern goes up, until they call, and until the key shows */
 const LIFT = 1.1, SHOUT = 1.35, KEY = 2.1
+/** whoever stands still for so long after that sees the arrow */
+const STILL = 3
 const LOST = 5
+/** nobody stands closer to you than this, metres */
+const ROOM = 0.95
 
 export class Guide {
   readonly talk: Talk
@@ -40,50 +50,107 @@ export class Guide {
   private best = 0; private from = 0; private idle = 0; private twice = false
   /** the farthest we have been since we last came closer, and whether we know by now which key brings us there */
   private back = 0; private knows = false
+  /** where we stood when they called. Whoever stands still goes on looking over there */
+  private stood = { x: 0, y: 0 }
   private hand = new Vector3()
+  /** on the way up, before they call */
+  private going: Climber | null = null
+  /** where they will stand and call from */
+  private goal = { x: 0, y: 0 }
 
   constructor(private g: Game) { this.talk = new Talk(g); g.each(dt => this.step(dt)) }
   /** the place somebody is calling from, or -1 */
   get at(): number { return this.who ? this.i : -1 }
 
+  /** somebody is on the way up in front of us */
+  get climbs(): boolean { return !!this.going }
+
+  /** What we hear is a call from over there. It's over once we're there */
+  private loud = false
+  private shout(who: Folk, text: string): void { this.loud = true; this.talk.show(who, text) }
+  /** Somebody beside us says something. */
+  says(who: Folk, text: string, more?: number): void { this.loud = false; this.talk.show(who, text, more) }
+
   /** Whoever lives at this place strikes a match and calls. */
   start(i: number, call: Call): void {
     const w = this.g.world; w.raiseLot(i); const who = w.places[i]?.owner; if (!who) return
     if (this.who !== who) { this.stop(); this.who = who; this.i = i; this.lamp = new HandLamp(w, i) }
-    w.led.add(who); this.call = call; this.t = 0; this.waved = 0; this.said = false; this.twice = false; this.idle = 0; this.knows = !call.key
-    this.best = this.from = this.back = Math.abs(who.along - w.body.x)
+    w.led.add(who); this.call = call; this.t = 0; this.waved = 0; this.said = false; this.twice = false; this.idle = 0; this.knows = false; this.stood = { x: w.body.x, y: w.body.y }
+    this.best = this.from = this.back = this.off(who); this.goal = { x: who.along, y: who.at.y }
   }
+  /** After a light: they go up to the next floor in front of us, and call from there. to: how many lights are on now */
+  lead(i: number, to: number, call: Call): void {
+    const w = this.g.world, who = w.places[i]?.owner, plan = w.island.lots[i]!, l = w.lot(i); if (!who) return
+    const [x, y, z] = spots(Math.min(3, to) as Climb, plan.flip).owner, end = { x: l.s + x, y: l.y + y }, here = { x: who.along, y: who.at.y }
+    this.talk.hide(); this.start(i, call); this.lamp!.strike(9); this.goal = end; if (Math.hypot(end.x - here.x, end.y - here.y) < 0.3) return
+    const hops = way(w.ground.ledges(l.s, 9), here, end, w.rides(i)); if (hops) this.going = new Climber(w, who, l, hops, end, 1.25); else w.stand(who, l, x, y, z)
+  }
+  /** How far away somebody is, on foot or above our heads. */
+  private off(who: Folk): number { const b = this.g.world.body; return Math.hypot(who.along - b.x, who.at.y - b.y) }
   /** Nobody calls any more. */
   stop(): void {
     const w = this.g.world; if (!this.who) return
-    w.led.delete(this.who); if (this.talk.on === this.who) this.talk.hide(); this.lamp?.gone()
-    this.who = this.lamp = this.call = null; this.i = -1; w.also = null; this.g.hints.hide('way')
+    w.led.delete(this.who); if (this.talk.on === this.who) this.talk.hide(); this.lamp?.gone(); if (this.going) { this.who.pace = 0; w.rider = null }
+    this.who = this.lamp = this.call = this.going = null; this.i = -1; w.also = null; this.g.hints.hide('way')
   }
 
   private step(dt: number): void {
     const { g, who, lamp, call } = this, w = g.world; if (!who || !lamp || !call) return
     if (!w.folk.includes(who) || w.level(this.i) > 4) { this.stop(); return } // another island, or there is light enough here now
+    if (g.busy && w.island.strip.lotAt(w.body.x).i !== this.i) { this.stop(); return } // somebody else is being helped
+    if (this.going) {
+      if (this.going.update(dt)) { this.going = null; this.t = LIFT - 0.3; this.waved = 0; this.best = this.from = this.back = this.off(who) } else {
+        // first watch them do it, then the key: never two things at once
+        this.hand.copy(who.grip); lamp.update(dt, this.hand, who.along); if (this.going.done) this.keys(); return
+      }
+    }
     this.t += dt
-    const b = w.body, far = Math.abs(who.along - b.x), way = Math.sign(who.along - b.x)
+    const b = w.body, side = Math.abs(who.along - b.x), high = who.at.y - b.y, far = this.off(who), turn = side > 0.8 ? Math.sign(who.along - b.x) : 0
     if (!lamp.on && this.t > 0.02) { lamp.strike(); noise('kindle', { at: who.at }) }
-    // near enough to talk without a lantern: they do what an owner does at the door, and the lantern stands beside them
-    const inside = g.busy || (far < 3 && this.t > LIFT)
-    if (inside) w.led.delete(who); else w.led.add(who)
-    const waving = this.t > LIFT && this.t - this.waved < LIFT + WAVES
-    if (!inside) { who.pose = waving ? 'signal' : 'idle'; who.look = w.kid.light; who.yaw = yawAt(who.along) - way * 0.35 }
+    // near enough to talk without a lantern: it stands on the ground beside them, and they make room when you land where they are
+    const inside = g.busy || (far < 2.9 && Math.abs(high) < 2 && this.t > LIFT)
+    if (g.busy) w.led.delete(who); else {
+      w.led.add(who); const waving = this.t > LIFT && this.t - this.waved < LIFT + WAVES, goes = this.aside(who, dt)
+      who.pose = goes ? 'walk' : this.talk.on === who && inside ? 'talk' : inside ? 'idle' : waving ? 'signal' : 'idle'; who.look = w.kid.light
+      const yaw = yawAt(who.along) + (goes ? Math.sign(who.pace) * 1.1 : inside ? Math.max(-0.7, Math.min(0.7, (b.x - who.along) * 0.4)) : turn * -0.35); who.yaw += Math.atan2(Math.sin(yaw - who.yaw), Math.cos(yaw - who.yaw)) * Math.min(1, dt * 8)
+    }
     this.hold(who, inside); lamp.update(dt, this.hand, who.along, inside)
     if (g.busy || g.scene) { w.also = null; g.hints.hide('way'); return }
 
-    if (!this.said && this.t > SHOUT) { this.said = true; this.talk.show(who, call.say) }
+    // somebody else is talking to us, or we stand at a door already: then nobody shouts from over there, and no second key hangs over us
+    const door = !!g.hints.box('door')?.width, other = !!this.talk.on && this.talk.on !== who
+    if (door && this.loud && this.talk.on === who) this.talk.hide()
+    if (!this.said && this.t > SHOUT && !other && !door) { this.said = true; if (call.say) this.shout(who, call.say) }
     // coming closer, or not?
     if (far < this.best - 0.25) { this.best = far; this.idle = 0; if (this.from - far > 4) { this.from = far; this.twice = false } } else this.idle += dt
-    if (this.idle > LOST && !this.twice && !inside && this.t > LIFT + WAVES * 0.7) {
-      this.twice = true; this.idle = 0; this.waved = this.t; this.best = this.from = this.back = far; this.knows = !call.key; this.talk.show(who, call.again)
+    if (this.idle > LOST && !this.twice && !inside && !door && !other && this.t > LIFT + WAVES * 0.7) {
+      this.twice = true; this.idle = 0; this.waved = this.t; this.best = this.from = this.back = far; this.knows = false; this.stood = { x: b.x, y: b.y }; if (call.again) this.shout(who, call.again)
     }
     if (far > this.back) this.back = far; else if (this.back - far > 1.5) { this.knows = true; this.back = far }
-    const calling = this.t - this.waved < 6
-    w.also = far > 4 && far < 40 && (calling || this.idle < 1.5) ? { s: who.along, y: who.at.y } : null
-    if (!this.knows && this.t > KEY && !inside) g.hints.show('way', () => { const p = w.kid.group.position; return [p.x, p.y + 2.2, p.z] }, [way > 0 ? '→' : '←'], '', true); else g.hints.hide('way')
+    const wave = this.t - this.waved, still = Math.abs(b.x - this.stood.x) < 0.6 && Math.abs(b.y - this.stood.y) < 1
+    w.also = (side > 4 || Math.abs(high) > 6) && side < 40 && !door && (wave < 6 || this.idle < 1.5 || (still && wave < 16)) ? { s: who.along, y: who.at.y } : null
+    if (door) g.hints.hide('way'); else if (high > 1.5) this.keys(); else if (b.on && !b.on.stone && Math.abs(b.y - this.goal.y) < 0.3 && !g.book.seen('climb')) { g.book.see('climb'); g.hints.hide('way') } else if (!this.knows && !inside && (call.key ? this.t > KEY : this.idle > STILL && wave < 14)) this.key([turn > 0 ? '→' : '←']); else g.hints.hide('way')
+  }
+  /** One key, big, right over us. */
+  private key(keys: string[]): void { const p = this.g.world.kid.group.position; this.g.hints.show('way', () => [p.x, p.y + OVER, p.z], keys, '', true) }
+  /** The first time anybody climbs: always the one key that comes next, up to where they wait. After that they know. */
+  private keys(): void {
+    const { g } = this, w = g.world, b = w.body; if (g.book.seen('climb') || g.busy || g.scene) { g.hints.hide('way'); return }
+    if (!b.on) return
+    const hops = way(w.ground.ledges(b.x, 9), { x: b.x, y: b.y }, this.goal, w.rides(this.i)), h = hops?.[0]
+    if (hops && !h) { g.book.see('climb'); g.hints.hide('way'); return }
+    if (!h || (h.on && b.y < h.from.y - 0.3)) { g.hints.hide('way'); return } // on a hoist there is nothing to press, it goes up by itself
+    const left = h.from.x - b.x, dir = Math.sign(h.to.x - h.from.x)
+    // near enough to the edge, and not under the plank: now jump
+    if (Math.abs(left) < 0.55 || (Math.sign(left) === dir && Math.abs(left) < 1.6)) this.key(dir ? [dir > 0 ? '→' : '←', 'space'] : ['space']); else this.key([left > 0 ? '→' : '←'])
+  }
+  /** Somebody who lands on your feet gets a step of room. true while they walk */
+  private aside(who: Folk, dt: number): boolean {
+    const w = this.g.world, b = w.body, l = w.lot(this.i), level = Math.abs(b.y - who.at.y) < 1, on = w.ground.ledges(this.goal.x, 2).find(q => Math.abs(q.y - this.goal.y) < 0.4 && q.x0 < this.goal.x && q.x1 > this.goal.x)
+    const free = (x: number): boolean => !on || (x > on.x0 + 0.3 && x < on.x1 - 0.3), away = Math.sign(this.goal.x - b.x) || 1
+    let to = this.goal.x; if (level && Math.abs(b.x - to) < ROOM) { const a = b.x + away * ROOM, c = b.x - away * ROOM; to = free(a) ? a : free(c) ? c : to }
+    const left = to - who.along; if (Math.abs(left) < (who.pace ? 0.03 : 0.25)) { who.pace = 0; return false }
+    who.pace = Math.sign(left) * Math.min(1.7, Math.abs(left) / Math.max(dt, 1e-3)); w.stand(who, l, who.along + who.pace * dt - l.s, who.at.y - l.y, who.out); return true
   }
   /** Where the lantern hangs: from their hand, or it stands on the ground beside them. */
   private hold(who: Folk, down: boolean): void {

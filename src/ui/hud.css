@@ -3,11 +3,13 @@
  * Drawn like the town, never like a web page: no boxes, no bars, no menus on top.
  */
 .hud { position: fixed; inset: 0; pointer-events: none; overflow: hidden; font-family: "Unlit Voice", sans-serif; color: #fdf0d2; user-select: none; -webkit-user-select: none; font-size: clamp(15px, 2.35vh, 30px); --ink: #120a2a; --paper: #fdf0d2; }
-.hint { position: absolute; left: 0; top: 0; white-space: nowrap; display: flex; align-items: center; gap: .5em; transform-origin: 50% 100%; opacity: 0; transition: opacity .18s; font-weight: 640; text-shadow: 0 0 .1em var(--ink); -webkit-text-stroke: .28em var(--ink); paint-order: stroke fill; }
+.hint { position: absolute; left: 0; top: 0; white-space: nowrap; display: flex; flex-direction: column; align-items: center; gap: .24em; transform-origin: 50% 100%; opacity: 0; transition: opacity .18s; font-weight: 640; line-height: 1.1; text-shadow: 0 0 .1em var(--ink); -webkit-text-stroke: .28em var(--ink); paint-order: stroke fill; }
 .hint.on { opacity: 1; }
 .hint.on.can { pointer-events: auto; cursor: pointer; }
+.hint .row { display: flex; gap: .35em; }
 .hint .cap { font-size: 1em; }
 .hint.big { font-size: 1.9em; }
+.hint.big b { font-size: .72em; }
 .hint.on .cap { animation: tap 1.5s ease-in-out infinite; }
 @keyframes tap { 0%, 62%, 100% { transform: none; } 74% { transform: translateY(.16em); } }
 @media (prefers-reduced-motion: reduce) { .hint.on .cap { animation: none; } }

@@ -9,6 +9,7 @@
  *
  * --quick  one house on each island, from the door to the beacon, for after every new piece
  * --calm   nobody hurries the talking, so it takes as long as a person who reads everything
+ * --every  a picture each time something new is said or shown, in the order a player sees them, as the game really draws them
  * --slip   first makes a mistake that the house knows by heart, on every floor, and asks Glim why until there's nothing left
  *          to ask. What Glim says is written into <out folder>/said.md
  * --with   something that looks over the player's shoulder in the page. What it leaves in window.heard goes to <house>-heard.json
@@ -24,7 +25,7 @@ const out = argv[0] && !argv[0].startsWith('--') ? argv[0] : '/tmp/unlit-houses'
 const opt = (name, or) => { const i = argv.indexOf(`--${name}`); return i < 0 ? or : argv[i + 1] }
 const has = name => argv.includes(`--${name}`)
 const BASE = opt('url', 'http://127.0.0.1:4176').replace(/\/$/, ''), PACKED = BASE.endsWith('.html')
-const address = id => `${BASE}${PACKED ? '' : '/'}?at=${id}${has('calm') ? '' : '&film'}`
+const address = id => `${BASE}${PACKED ? '' : '/'}?at=${id}${has('calm') || has('every') ? '' : '&film'}`
 const QUICK = has('quick')
 const PAGES = Number(opt('pages', 5))
 const LIMIT = Number(opt('limit', 240)) * 1000
@@ -202,9 +203,9 @@ async function playHouse(browser, id) {
   const began = Date.now(), list = [], errors = [], times = [], climbs = []
   const context = await browser.newContext({ viewport: { width: W, height: HT }, deviceScaleFactor: 1 })
   const page = await context.newPage()
-  await page.addInitScript(inPage, has('calm') || false)
+  await page.addInitScript(inPage, has('calm') || has('every'))
   if (opt('with', '')) await page.addInitScript({ path: opt('with') })
-  let climb = 0, shots = 0
+  let climb = 0, shots = 0, strip = 0, shown = ''
   page.on('pageerror', e => errors.push(`error: ${String(e.message).slice(0, 220)}`))
   page.on('console', m => { if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 220)}`) })
   const picture = async what => {
@@ -220,7 +221,8 @@ async function playHouse(browser, id) {
   }
   const press = (key, times = 1) => (async () => { for (let i = 0; i < times; i++) await page.keyboard.press(key) })()
   /** Writes into the gaps, from the first to the last. */
-  const gaps = async texts => { for (const [k, text] of texts.entries()) { if (k) await press('Tab'); await page.keyboard.type(text, { delay: 8 }) } }
+  // Enter goes on to the next gap that is still empty, as the corner says. When they're all full already, Tab goes round.
+  const gaps = async (texts, key = 'Enter') => { for (const [k, text] of texts.entries()) { if (k) await press(key); await page.keyboard.type(text, { delay: 8 }) } }
   const seen = new Set()
   const cover = async when => { for (const c of (await look(true)).covered) { const key = `${climb} ${c.replace(/\d+ dots/, '')}`; if (seen.has(key)) continue; seen.add(key); await wrong(`code covered ${when}`, c) } }
 
@@ -259,7 +261,10 @@ async function playHouse(browser, id) {
         if (s.level > before && !s.busy) break
         if (!s.busy && s.level === before) throw new Trouble('the program closed and the light stayed out')
         const now = JSON.stringify([s.prompts, s.tickets, s.answer, s.guess, s.code, s.glim, s.owner])
-        if (now !== last) { last = now; still = Date.now() }
+        if (now !== last) {
+          last = now; still = Date.now()
+          if (has('every')) { await wait(650); if (JSON.stringify([s.glim, s.owner, s.prompts, s.tickets]) !== shown) { shown = JSON.stringify([s.glim, s.owner, s.prompts, s.tickets]); await page.screenshot({ path: `${out}/pictures/${id}-${climb + 1}-${String(++strip).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 80 }).catch(() => undefined) } }
+        }
         if (Date.now() - still > 45000) throw new Trouble(`nothing happens any more (on the screen: ${s.prompts.join(' / ') || 'no keys'})`)
         const can = label => s.prompts.some(p => p.includes(label))
 
@@ -291,7 +296,7 @@ async function playHouse(browser, id) {
           for (const [k, to] of step.to.entries()) { if (k) await press('ArrowRight'); const d = to - step.from[k]; for (let j = 0; j < Math.abs(d); j++) { await press(d > 0 ? 'ArrowUp' : 'ArrowDown'); await wait(40) } }
           // the first answer has to wait until Python is there
           await until(q => !q.prompts.some(p => p.includes('more')), 30000, 'the dials stood right and nothing happened')
-        } else if (can('Light it')) {
+        } else if (can('Light it') || can('Next gap')) {
           if (wrote) {
             // it ran and came back: not accepted
             const said = [s.machine, s.glim].filter(Boolean).join(' | ')
@@ -306,7 +311,7 @@ async function playHouse(browser, id) {
             await wait(150); s = await look(); const typed = s.code
             await press('Meta+Enter')
             await until(q => !q.prompts.some(p => p.includes('Light it')), 2500, 'running it did nothing')
-            for (const t = Date.now(); !(await look()).prompts.some(p => p.includes('Light it')); ) { if (Date.now() - t > 40000) throw new Trouble('a wrong program ran and never came back'); await press('Shift'); await wait(200) }
+            for (const t = Date.now(); !(await look()).prompts.some(p => /Light it|Next gap/.test(p)); ) { if (Date.now() - t > 40000) throw new Trouble('a wrong program ran and never came back'); await press('Shift'); await wait(200) }
             await wait(500); s = await look()
             if (s.level > before) throw new Trouble(`a mistake was taken for right: ${JSON.stringify(typed)}`)
             const ladder = [s.glim]
@@ -321,7 +326,7 @@ async function playHouse(browser, id) {
           }
           if (step.holes) {
             if (!step.fills) throw new Trouble(`none of the answers fits the gaps: ${JSON.stringify(step.starter)} / ${JSON.stringify(step.answers[0])}`)
-            await gaps(step.fills)
+            await gaps(step.fills, slipped ? 'Tab' : 'Enter')
           } else await typeCode(page, step.answers[ran] ?? step.answers[0])
           await wait(120); s = await look()
           await cover('after writing')
