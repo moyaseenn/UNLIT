@@ -182,6 +182,8 @@ The pen has one more, `p.plank(low, high)`: one long board bent round something,
 
 **What it costs**, Saltwick, all lit, 1280 by 720, everybody's pieces in, 11:03 PM: our code 2 to 4 ms a picture with the processor slowed six times (one in ten up to 9 ms), the chip of this Mac .8 ms at level 0, 1.4 at level 1, 2.3 at level 3. A weak laptop hasn't been measured, only this Mac slowed down, and a browser can't slow the chip.
 
+Each lantern is counted by itself, never the middle between two. Light: what lands from the strongest, plus a third of the others, because the eye gets used to it. Mirror: a lacquered door shows every lamp where it hangs. With the average direction of two lanterns there was a lamp in the middle that nobody carried: a blue door turned white, and along the border of one light a white line ran across the wood.
+
 ## 10. Not there yet
 
 - Nothing splashes when a wave slaps into a corner, and no water runs back down the wall.

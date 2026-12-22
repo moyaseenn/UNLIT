@@ -90,11 +90,11 @@ export function crack(m: Make, at: V3, o: Crack = {}): void {
   p.both = was
 }
 
-/** What a stone thrown at the house from the front would hit: how far out that is, and which way it looks there. Only what lies in this box (x0, x1, y0, y1). */
-export function front(m: Make, box: [number, number, number, number]): (x: number, y: number) => { z: number; n: V3 } | undefined {
+/** What a stone thrown at the house from the front would hit: how far out that is, and which way it looks there. Only what lies in this box (x0, x1, y0, y1), and no further out than most. */
+export function front(m: Make, box: [number, number, number, number], most = 1e9): (x: number, y: number) => { z: number; n: V3 } | undefined {
   const p = m.p, k = p.paint ?? p.sink, O = p.world(0, 0, 0), axis = (v: V3): V3 => { const q = add(p.world(...v), O, -1), l = dot(q, q); return [q[0] / l, q[1] / l, q[2] / l] }, X = axis([1, 0, 0]), Y = axis([0, 1, 0]), Z = axis([0, 0, 1]), T: number[] = [], who: number[] = []
   for (let f = 0; f < k.i.length; f += 3) { const t: number[] = []; for (let j = 0; j < 3; j++) { const v = k.i[f + j]! * 3, d: V3 = [k.p[v]! - O[0], k.p[v + 1]! - O[1], k.p[v + 2]! - O[2]]; t.push(dot(d, X), dot(d, Y), dot(d, Z)) } if (Math.min(t[0]!, t[3]!, t[6]!) > box[1] || Math.max(t[0]!, t[3]!, t[6]!) < box[0] || Math.min(t[1]!, t[4]!, t[7]!) > box[3] || Math.max(t[1]!, t[4]!, t[7]!) < box[2]) continue; T.push(...t); who.push(f) }
-  return (x, y) => { let z = -1e9, at = -1; for (let t = 0; t < who.length; t++) { const i = t * 9, ax = T[i]!, ay = T[i + 1]!, bx = T[i + 3]! - ax, by = T[i + 4]! - ay, cx = T[i + 6]! - ax, cy = T[i + 7]! - ay, det = bx * cy - cx * by; if (Math.abs(det) < 1e-9) continue; const px = x - ax, py = y - ay, s = (px * cy - cx * py) / det, q = (bx * py - px * by) / det; if (s < 0 || q < 0 || s + q > 1) continue; const h = T[i + 2]! + (T[i + 5]! - T[i + 2]!) * s + (T[i + 8]! - T[i + 2]!) * q; if (h > z) { z = h; at = i } } if (at < 0) return; const e = (j: number): V3 => [T[at + j]! - T[at]!, T[at + j + 1]! - T[at + 1]!, T[at + j + 2]! - T[at + 2]!], n = norm(cross(e(3), e(6))); return { z, n: n[2] < 0 ? [-n[0], -n[1], -n[2]] : n } }
+  return (x, y) => { let z = -1e9, at = -1; for (let t = 0; t < who.length; t++) { const i = t * 9, ax = T[i]!, ay = T[i + 1]!, bx = T[i + 3]! - ax, by = T[i + 4]! - ay, cx = T[i + 6]! - ax, cy = T[i + 7]! - ay, det = bx * cy - cx * by; if (Math.abs(det) < 1e-9) continue; const px = x - ax, py = y - ay, s = (px * cy - cx * py) / det, q = (bx * py - px * by) / det; if (s < 0 || q < 0 || s + q > 1) continue; const h = T[i + 2]! + (T[i + 5]! - T[i + 2]!) * s + (T[i + 8]! - T[i + 2]!) * q; if (h > z && h < most) { z = h; at = i } } if (at < 0) return; const e = (j: number): V3 => [T[at + j]! - T[at]!, T[at + j + 1]! - T[at + 1]!, T[at + j + 2]! - T[at + 2]!], n = norm(cross(e(3), e(6))); return { z, n: n[2] < 0 ? [-n[0], -n[1], -n[2]] : n } }
 }
 /** a smooth line through these points, k steps from one to the next */
 const flow = (P: V3[], k: number): V3[] => { const o: V3[] = []; for (let i = 0; i + 1 < P.length; i++) { const a = P[Math.max(0, i - 1)]!, b = P[i]!, c = P[i + 1]!, d = P[Math.min(P.length - 1, i + 2)]!; for (let j = 0; j < k; j++) { const t = j / k; o.push([0, 1, 2].map(q => 0.5 * (2 * b[q]! + (c[q]! - a[q]!) * t + (2 * a[q]! - 5 * b[q]! + 4 * c[q]! - d[q]!) * t * t + (3 * b[q]! - a[q]! - 3 * c[q]! + d[q]!) * t ** 3)) as V3) } } o.push(P[P.length - 1]!); return o }
@@ -127,10 +127,12 @@ export interface Vine {
   /** flowers in this colour: a fist at the end of everything that hangs, and a few on the way up */
   flower?: string
   mat?: string; seed?: number; both?: boolean
+  /** what's further out than this isn't what it grows on: steps, or a railing across the street */
+  most?: number
 }
 /** Climbs from place to place. Two numbers: it lies down on whatever is there, seen from the front. Three: that point in the air. Its leaves come in groups, with bare stem between them. */
 export function vine(m: Make, path: (V2 | V3)[], o: Vine = {}): void {
-  const p = m.p, r = rng((o.seed ?? 1) * 4973), rad = o.rad ?? 0.055, size = o.size ?? 1, was = p.both, xs = path.map(q => q[0]), ys = path.map(q => q[1]), look = front(m, [Math.min(...xs) - 0.4, Math.max(...xs) + 0.4, Math.min(...ys) - 0.4, Math.max(...ys) + 0.4]); p.both = !!o.both
+  const p = m.p, r = rng((o.seed ?? 1) * 4973), rad = o.rad ?? 0.055, size = o.size ?? 1, was = p.both, xs = path.map(q => q[0]), ys = path.map(q => q[1]), look = front(m, [Math.min(...xs) - 0.4, Math.max(...xs) + 0.4, Math.min(...ys) - 0.4, Math.max(...ys) + 0.4], o.most); p.both = !!o.both
   // where it runs: on the wood, half sunk into it, without falling into every joint
   const flat = flow(path.map((q): V3 => [q[0], q[1], q.length > 2 ? q[2]! : NaN]).map((q, _, l) => (Number.isNaN(q[2]) ? [q[0], q[1], look(q[0], q[1])?.z ?? l.find(x => !Number.isNaN(x[2]))?.[2] ?? 0] : q) as V3), 4), free = (i: number) => path[Math.min(path.length - 1, Math.round(i / 4))]!.length > 2
   const hits = flat.map((q, i) => (free(i) ? undefined : look(q[0], q[1]))), out = flat.map((q, i) => (hits[i] ? hits[i]!.z : q[2])), P = flat.map((q, i): V3 => { const near = [i - 1, i, i + 1].map(j => out[Math.max(0, Math.min(out.length - 1, j))]!); return [q[0], q[1], 0.5 * Math.max(...near) + 0.5 * out[i]! + rad * 0.3] }), len = [0]; for (let i = 1; i < P.length; i++) len.push(len[i - 1]! + Math.hypot(...add(P[i]!, P[i - 1]!, -1))); const all = len[len.length - 1]!

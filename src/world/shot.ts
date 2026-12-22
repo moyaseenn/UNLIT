@@ -63,6 +63,18 @@ export function spots(climb: Climb, flip: number): Spots {
   return { owner: [s.owner, y, up ? 0.72 : 0.95], you: [s.you, y, up ? 0.9 : 1.6] }
 }
 
+/** from the middle of her body to where her lantern hangs */
+const HANGS = 0.97
+/**
+ * Where her lantern belongs while the whole answer is looked at, so it covers no face and no letter. In front of her, lifted up to the letters.
+ * Over her shoulder when the owner stands between her and them. And straight up when the letters begin right in front of her and the owner stands behind her.
+ */
+export function held(climb: Climb, flip: number): 'front' | 'back' | 'up' {
+  const { owner, you } = spots(climb, flip), b = boardOf(climb, flip), way = (b.x0 + b.x1) / 2 < you[0] ? -1 : 1, him = (owner[0] - you[0]) * way
+  if (him > 0) return him < 2.3 ? 'back' : 'front'
+  return (way < 0 ? you[0] - b.x1 : b.x0 - you[0]) > HANGS + 0.2 ? 'front' : 'up'
+}
+
 /** An eye that looks level: where things land on the screen, and the other way round. */
 export class Lens {
   readonly f: number
