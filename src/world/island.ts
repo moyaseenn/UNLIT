@@ -72,7 +72,7 @@ export function* building(island: Island, i: number, painted = false): Generator
   if (n) { flight(k, l, n, d); if (q.edge !== 'open') edge(k, l.s1, n.s0, 'rail', d) }
   p.at(l.s, FACADE, l.y)
   if (q.kind === 'house') { p.push(); if (q.flip < 0) p.scale(-1, 1, 1); const g = frontOf(q.id).draw(k, q.name); if (g) yield* g; p.pop() }
-  else if (q.kind === 'rest') rest(k, l, q.rest ?? 'trees', d)
+  else if (q.kind === 'rest') yield* rest(k, l, q.rest ?? 'trees', d)
   else if (q.kind === 'set' && island.sets?.[q.id]) island.sets[q.id]!.draw(k)
   else if (q.kind === 'gate') drawGate(k, d)
   else island.extra?.(k, i, q.kind)

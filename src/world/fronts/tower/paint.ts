@@ -58,8 +58,8 @@ export const MARKS: (['mark', string, [number, number], object?] | ['foot', stri
 
 /** Where light comes from, in the order in which it wakes up: x, y, z, how far it reaches. */
 export const LAMPS: { what: string; at: [number, number, number]; reach: number; only?: [number, number]; when: string }[] = [
-  { what: 'dial', at: [.24, 8.1, 1.4], reach: 5.2, when: '1. RADIO TOWER can be read from the end of the street' },
-  { what: 'dial-left', at: [-.95, 7.95, 1.2], reach: 2.6, when: '1. with it, so that the whole name lies in the light' },
+  { what: 'dial', at: [.24, 8.1, 1.4], reach: 5.2, when: '1. the dial shines from the end of the street' },
+  { what: 'dial-left', at: [-.95, 7.95, 1.2], reach: 2.6, when: '1. with it, so that all of it lies in the light' },
   { what: 'dial-right', at: [1.45, 7.95, 1.2], reach: 2.6, when: '1. with it' },
   { what: 'front', at: [-1.5, 9.5, 10], reach: 25, only: [-7, 7], when: '1. grows with the dial: the glow of all of it, thrown back by the fog. It puts the whole front into the warm steps, its edge falls on the sky and the street' },
   { what: 'loudspeaker', at: [-1.05, 4.25, 1.2], reach: 4.6, when: '2. the sky behind the rays: a small sunrise, for a moment the rays stand dark in front of it' },

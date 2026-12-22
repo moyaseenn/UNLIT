@@ -63,8 +63,9 @@ type Line = (t: number) => V2
 const through = (pts: V2[]): Line => { const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1]! + Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1])); const all = L[L.length - 1]!; return t => { const s = clamp(t) * all; let i = 1; while (i < pts.length - 1 && L[i]! < s) i++; const q = clamp((s - L[i - 1]!) / (L[i]! - L[i - 1]!)); return [mix(pts[i - 1]![0], pts[i]![0], q), mix(pts[i - 1]![1], pts[i]![1], q)] } }
 /** A slope that hangs through in the middle and turns up at the eaves, like an old roof. */
 const slope = (a: V2, b: V2, sag: number, flare = 0.2, n = 7): V2[] => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [mix(a[0], b[0], t), mix(a[1], b[1], t) - sag * Math.sin(t * Math.PI) + flare * (1 - t) ** 3 * 0.6] })
-export function lineOf(k: Outline, x0: number, x1: number, y: number, top: number, r: { s: (a: number) => number }): { line: Line; pointed: boolean } {
-  const o = 0.55, m = (x0 + x1) / 2, a: V2 = [x0 - o, y - 0.5], b: V2 = [x1 + o, y - 0.5 + r.s(0.12)], c: V2 = [m + r.s(0.1), top], both = (l: V2[], q: V2[]): Line => { const L = through(l), R = through(q); return t => (t <= 0.5 ? L(t * 2) : R(2 - t * 2)) }
+/** inner: at that end (-1 left, 1 right) the next roof begins, so there are no eaves and both lines run down into one valley */
+export function lineOf(k: Outline, x0: number, x1: number, y: number, top: number, r: { s: (a: number) => number }, inner = 0): { line: Line; pointed: boolean } {
+  const o = 0.55, m = (x0 + x1) / 2, low = y - 0.5 + (o * (top - y + 0.5)) / ((x1 - x0) / 2 + o) - 0.1, a: V2 = inner < 0 ? [x0, low] : [x0 - o, y - 0.5], b: V2 = inner > 0 ? [x1, low] : [x1 + o, y - 0.5 + r.s(0.12)], c: V2 = [m + r.s(0.1), top], both = (l: V2[], q: V2[]): Line => { const L = through(l), R = through(q); return t => (t <= 0.5 ? L(t * 2) : R(2 - t * 2)) }
   if (k === 'barrel') { const w = (x1 - x0) / 2 + 0.42, arc = (s: number) => Array.from({ length: 10 }, (_, i): V2 => { const q = (Math.PI / 2) * (i / 9); return [m + s * Math.cos(q) * w, y - 0.45 + Math.sin(q) ** 0.82 * (top - y + 0.45)] }); return { line: both(arc(-1), arc(1)), pointed: false } }
   if (k === 'bell') { const h = (s: number): V2[] => { const e = s < 0 ? x0 : x1; return [[e + s * o, y - 0.5], [e + s * 0.1, y - 0.12], [e - s * 0.9, y + 0.3], [e - s * 1.7, y + 1.2], [e - s * 2.3, y + 2.35], [e - s * 3.3, top - 0.62], [m + s * 0.7, top - 0.1], [m, top]] }; return { line: both(h(-1), h(1)), pointed: false } }
   if (k === 'gambrel') { const q: V2 = [x0 + 1.15, mix(y, top, 0.62)], p: V2 = [x1 - 1.15, mix(y, top, 0.58)]; return { line: both([...slope(a, q, -0.06, 0.3, 4), ...slope(q, c, 0.08, 0, 3).slice(1)], [...slope(b, p, -0.06, 0.3, 4), ...slope(p, c, 0.08, 0, 3).slice(1)]), pointed: true } }
@@ -76,8 +77,8 @@ export function lineOf(k: Outline, x0: number, x1: number, y: number, top: numbe
 export const under = (line: Line, off = 0.1) => { const p = Array.from({ length: 81 }, (_, i) => line(i / 80)); return (x: number): number => { let y = -1e9; for (let i = 0; i < 80; i++) { const [a, b] = p[i]!, [c, d] = p[i + 1]!; if ((x - a) * (x - c) <= 0 && a !== c) y = Math.max(y, mix(b, d, (x - a) / (c - a))) } return y - off } }
 
 /** A roof whose end looks at the street: the wall below its line, a fat bent board along it, and layers of roof on top, thick enough to see each one. */
-export function crown(h: House, k: Outline, w: Wall, x0: number, x1: number, y: number, top: number, z: number, o: { deep?: number; barge?: string; wall?: boolean } = {}): (x: number) => number {
-  const r = h.r, { line, pointed } = lineOf(k, x0, x1, y, top, r), U = under(line, 0.2), mats = h.pal.roof, deep = o.deep ?? 3.6
+export function crown(h: House, k: Outline, w: Wall, x0: number, x1: number, y: number, top: number, z: number, o: { deep?: number; barge?: string; wall?: boolean; inner?: -1 | 1 } = {}): (x: number) => number {
+  const r = h.r, { line, pointed } = lineOf(k, x0, x1, y, top, r, o.inner), U = under(line, 0.2), mats = h.pal.roof, deep = o.deep ?? 3.6
   if (o.wall !== false) wall(h, w, x0, x1, y, U, z)
   // the board under the roof's edge
   const parts = pointed ? 2 : 4
@@ -216,15 +217,18 @@ export function* build(id: string, name: string, d: Design): Generator<void, Hou
   if (!line) { h.shade(-5.1, 5.1, y2 - 0.12, z2 + 0.12, 0.5, 0.7); h.timber([-5.2, y2 + 0.02], [5.2, y2 + 0.02 + r.s(0.05)], { z: z2 + 0.1, w: 0.38, d: 0.28, n: 4 }) }
   const eye = (y: number, w: number, hh: number, z = z3) => h.window(0, y, w, hh, { z, kind: r() < 0.45 ? 'round' : 'arch', inside: athome(), fat: 0.23, bars: 'cross', lamp: 3.2 })
   if (d.outline === 'long') { const P = longRoof(h, -5.12, 5.12, y2 + 0.2, 13.75, z2, { rows: 6, cols: 12, back: -3.0, free: d.turret ? (d.turret === 'left' ? [-3.95, 99] : [-99, 3.95]) : undefined, skip: (u, v) => Math.abs(u - 0.5) < 0.12 + 0.03 * (1 - v) && v < 0.75 }); void P; for (const x of [-3.75 + r.s(0.15), 3.75 + r.s(0.15)]) dormer(h, x, 11.05, -0.15, r.f(1.15, 1.4), r.f(1.0, 1.25), { inside: athome(), round: r() < 0.5 }); wall(h, T, -1.7, 1.7, y2, 11.9, z3); crown(h, 'gable', T, -1.72, 1.72, 11.9, 14.1, z3, { deep: 3 }); eye(11.35, 1.15, 1.5) }
-  else if (d.outline === 'twins') { crown(h, 'gable', T, -5.12, -0.06, y2, 13.1 + r.f(0, 0.4), z3); crown(h, 'gable', T, 0.06, 5.12, y2, 13.1 + r.f(0, 0.4), z3); for (const x of [-2.6, 2.6]) h.window(x, y2 + 0.75, 1.0, 1.15, { z: z3, kind: 'round', inside: athome(), fat: 0.2, lamp: 2.4 }); for (let i = 0; i < 6; i++) h.put([`${['#8f8465', '#857a5c', '#988c6c'][i % 3]} blocks`, { ink: 1.7, wear: 0.6 }], beam([r.s(0.03), 10.3 + i * 0.64, -0.75], [r.s(0.03), 10.93 + i * 0.64, -0.75], 1.5 * r.f(0.97, 1.05) - i * 0.03, 1.2, Z, { bevel: 0.05 }), { crease: 38, name: 'stack' }) }
+  else if (d.outline === 'twins') { crown(h, 'gable', T, -5.12, 0, y2, 13.1 + r.f(0, 0.4), z3, { inner: 1 }); crown(h, 'gable', T, 0, 5.12, y2, 13.1 + r.f(0, 0.4), z3, { inner: -1 });
+    // where the two roofs meet hangs a carved post, and the last beam of each one ends in it
+    h.put([`${pal.wood} planks`, { wear: 0.3, lines: 0.42, ink: 2 }], wood([[0, y2 - 1.02, z3 + 0.22], [0.01, y2 - 0.4, z3 + 0.25], [0, y2 + 0.36, z3 + 0.24]], 0.44, 0.34, Z, { seed: `${id}valley`, m: 2, edge: 0.07, chip: 0.05, belly: 0.03 }), { crease: 38, name: 'timber' }); h.put([`${pal.wood} planks`, { wear: 0.3, lines: 0.3, ink: 1.8 }], moved(lathe([[0.03, -0.34], [0.15, -0.24], [0.19, -0.12], [0.12, -0.02], [0.22, 0.04]], 8, 0, 0, 0, { capBottom: true }), shift([0, y2 - 1.04, z3 + 0.22])), { crease: 45, name: 'timber' });
+    for (const x of [-2.56, 2.56]) h.window(x, 11.1, 0.86, 0.86, { z: z3, kind: 'round', inside: athome(), fat: 0.18, lamp: 2.4 }); for (let i = 0; i < 6; i++) h.put([`${['#8f8465', '#857a5c', '#988c6c'][i % 3]} blocks`, { ink: 1.7, wear: 0.6 }], beam([r.s(0.03), 10.3 + i * 0.64, -0.75], [r.s(0.03), 10.93 + i * 0.64, -0.75], 1.5 * r.f(0.97, 1.05) - i * 0.03, 1.2, Z, { bevel: 0.05 }), { crease: 38, name: 'stack' }) }
   else if (d.outline === 'steps') { steps(h, T, -5.12, 5.12, y2, 13.95, z3); eye(11.4, 1.5, 1.8) }
   else { const U = crown(h, d.outline, T, -5.12, 5.12, y2, 14.15, z3, { wall: !line }); void U; eye(d.outline === 'witch' ? 11.35 : 11.5, 1.3, 1.6) }
   yield
   h.shade(-3, 3, 10.5, z3 + 0.03, 0.75); h.deck(-3, 3, 10.8); for (const x of [-2.8, -1.65]) h.strut(x, 10.8, { z0: z2, down: 0.9 }); h.teeth(-0.6, 2.75, 10.53, 0.95, { every: 1.1, out: 0.15, s: 0.22, still: true })
   if (d.turret) turret(h, d.turret === 'left' ? -4.55 : 4.55, 0.15, 1.05, 10.9, 13.0, { kind: d.hat, wall: pal.trim, windows: [d.turret === 'left' ? -8 : 8], bend: d.turret === 'left' ? -0.3 : 0.35 })
-  for (const x of d.chimney ?? []) h.chimney(x, d.outline === 'long' ? 11.8 : 11.0, 14.7 + r.s(0.5), -1.5, { w: r.f(0.72, 0.95), lean: r.s(0.22), bend: r.s(0.12), smoke: 0.5 })
+  for (const x of d.chimney ?? []) h.chimney(x, d.outline === 'long' ? 11.0 : 9.3, 14.7 + r.s(0.5), -1.5, { w: r.f(0.72, 0.95), lean: r.s(0.22), bend: r.s(0.12), smoke: 0.5 })
   h.beacon({ z: -0.72 }); if (d.outline !== 'twins') h.put([`${pal.wood} planks`, { ink: 1.8, wear: 0.3 }], wood([[0, 13.98, -1.4], [0, 13.99, 0.2], [0, 14.0, 1.2]], 0.36, 0.3, UP, { m: 2, edge: 0.07, seed: id + 'hoist' }), { crease: 38, still: true, name: 'timber' })
-  h.lamp(0, 9.0, 10, 21, 0, [-6.2, 6.2])
+  h.lamp(0, 9.0, 10, 21, 0, [-7.6, 7.6]) // it thins out over the last two metres, in the gap
   d.special?.(h, d)
   return h
 }

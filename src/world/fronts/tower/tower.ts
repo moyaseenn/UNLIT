@@ -176,7 +176,7 @@ knee('knee-left', [-3.62, 4.95, .3], [-3.72, 6.4, .3], [-4.98, 6.96, .3], .46, .
     part('key' + i, 'ivory', wood([[x - yaw, Y1 - .262, -.12], [x, Y1 - .258, .5], [x, Y1 - .26, 1.0], [x + yaw, Y1 - .265 + sag, z1]], w - .05, .53, UP, { seed: 'key' + i, edge: .075, crooked: .006, chip: .01, m: 4, belly: -.012 })) }
   part('key-tray', 'bare wood', wood([[1.52, 2.93, .5], [2.8, 2.89, .5], [4.0, 2.9, .51], [5.24, 2.95, .5]], 1.1, .32, UP, { seed: 'tray', edge: .08, crooked: .025, chip: .06, m: 3 }))
   part('key-cheek', 'bare wood', loaf(plane([1, 0, 0], 1.36), [[.1, 2.7], [.1, 3.72], [-1.12, 3.72], [-1.22, 3.62], [-1.22, 2.7]], 0, .24, .06, { grain: 0 }))
-  // its name hangs over the door, on the same board as at every other house: the dial says it too, until an answer hangs in front of it
+  // its name hangs over the door, on the same board as at every other house. The dial never says it: the third floor's answer hangs in front of that, and half a name is worse than none
   part('name-board', 'bare wood', plank([2.24, 2.765, 1.18], [5.12, 2.765, 1.18], .634, .14, Z, { n: 4, m: 3, seed: 'name-board', edge: .04, chip: .05, crooked: .012 })); for (const x of [2.62, 4.74]) part('name-nail' + (x > 3 ? 1 : 0), 'iron', bolt([x, 2.99, 1.25], Z, .034, .03, 7))
   part('key-strut', 'iron', rod(curve([[4.86, 1.9, .28], [5.02, 2.2, .3], [4.96, 2.55, .3], [5.12, 2.96, .32]], 4), .085, 7)); part('key-strut-foot', 'iron', bolt([4.84, 1.86, .4], [0, 0, 1], .15))
 }

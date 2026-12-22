@@ -11,6 +11,8 @@ import { PAT } from '../palette'
 import { arc, join, Pen, qbez, type V2, type V3 } from '../pen'
 import { FACADE, strip, TAU } from '../strip'
 
+const mix = (a: number, b: number, t: number): number => a + (b - a) * t
+
 const who = (build: OwnerLook['build'], head: OwnerLook['head'], extra?: OwnerLook['extra']): OwnerLook => (extra ? { build, head, extra } : { build, head })
 let seed = 200
 const some = (look: OwnerLook, at: V3, pose: Extra['pose'], more: Partial<Extra> = {}): Extra => ({ look, at, pose, dark: 'cold', seed: seed++, ...more })
@@ -113,6 +115,27 @@ const market: SetPiece = {
   ],
 }
 
+/** One leaf of a great door: boards side by side, a batten at the top and at the bottom, a brace that runs up from the lower hinge (that way it carries the free side), straps of iron and a ring to pull. side: where its hinges are. */
+const greatDoor = (k: Kit, x: number, w: number, h: number, side: 1 | -1): void => {
+  const p = k.p, r = k.r, n = 5, b = w / n, a = x - w / 2, e = x + w / 2, hinge = side < 0 ? a : e, free = side < 0 ? e : a, lo = 0.42, hi = h - 0.5
+  for (let i = 0; i < n; i++) { p.ink('coral', PAT.plankV); p.box(a + i * b + 0.008, 0.03 + r.range(0, 0.035), 0, a + (i + 1) * b - 0.008, h - r.range(0, 0.05), 0.07 + r.range(0, 0.012)) }
+  p.ink('wood'); p.slab(side < 0 ? [[hinge + 0.06, lo + 0.1], [hinge + 0.3, lo + 0.1], [free - 0.06, hi - 0.1], [free - 0.3, hi - 0.1]] : [[free + 0.06, hi - 0.1], [hinge - 0.3, lo + 0.1], [hinge - 0.06, lo + 0.1], [free + 0.3, hi - 0.1]], 0.07, 0.13)
+  for (const y of [lo, hi]) { p.ink('wood'); p.box(a + 0.03, y - 0.12, 0.07, e - 0.03, y + 0.12, 0.15) }
+  for (const y of [lo, hi]) { p.ink('iron'); p.box(Math.min(hinge, hinge - side * 0.78), y - 0.045, 0.15, Math.max(hinge, hinge - side * 0.78), y + 0.045, 0.172); for (const q of [0.14, 0.4, 0.66]) p.ball(hinge - side * q, y, 0.175, 0.03, { seg: 7, rings: 4 }) }
+  p.ink('iron'); p.ball(free + side * 0.15, 1.42, 0.08, 0.05, { seg: 8, rings: 5 }); p.group(() => { p.move(free + side * 0.15, 1.31, 0.13); p.ring(0.1, 0.02, 14, 5) })
+}
+/** A boat on blocks that somebody is still building: planks that lie over each other like shingles, the lower three painted already, and above them the ribs where the next plank will go. */
+const hull = (k: Kit, x: number, y: number, z: number): void => {
+  const p = k.p, N = 12, S = 5, left = (t: number) => mix(-1.02, -1.42, t ** 0.8), right = (t: number) => mix(0.98, 1.56, t ** 0.6), line = (t: number, u: number): [number, number] => { const q = mix(left(t), right(t), u); return [q, t * (0.8 + 0.1 * q * q + 0.05 * q)] }
+  p.group(() => {
+    p.move(x, y, z)
+    p.ink('wood'); for (const q of [-0.75, 0.6]) { p.box(q - 0.2, -0.5, 0.02, q + 0.2, -0.24, 0.5); p.box(q - 0.15, -0.25, 0.06, q + 0.15, 0.02, 0.46) }
+    p.ink('wood'); for (let i = 0; i < 8; i++) { const u = 0.1 + i * 0.115, a = line(0.45, u), b = line(1.12, u); p.tube([[a[0], a[1], 0.3], [b[0], b[1], 0.4]], 0.035, 5) }
+    p.ink('wood'); p.tube([[1.0, -0.05, 0.26], [1.3, 0.35, 0.3], [1.56, 0.96, 0.34], [1.62, 1.2, 0.34]], 0.06, 6); p.tube([[-1.02, -0.05, 0.26], [-1.24, 0.5, 0.3], [-1.44, 1.0, 0.34]], 0.055, 6); p.box(-1.05, -0.09, 0.16, 1.03, 0.03, 0.34)
+    for (let i = 0; i < S - 1; i++) { const a = i / S, b = (i + 1.18) / S, low = Array.from({ length: N + 1 }, (_, j) => line(a, j / N)), top = Array.from({ length: N + 1 }, (_, j) => line(b, j / N)).reverse(); p.ink(i < 3 ? 'coral' : 'wood', PAT.plankH).like('plank'); p.slab([...low, ...top], 0.1, 0.36 + i * 0.045) }
+    for (const [q, u] of [[-0.62, 0.3], [0.38, 0.62]] as const) { const t = line(0.72, u); p.ink('wood'); p.tube([[q, -0.5, 1.02], [t[0], t[1], 0.56]], 0.05, 6) } // two shores hold it upright
+  })
+}
 const nets: SetPiece = {
   draw(k) {
     const p = k.p, W = 6.9
@@ -127,9 +150,11 @@ const nets: SetPiece = {
     // two great doors, one open on a boat that is being built
     k.window(-5.5, 1.35, 0.95, 1.5, { kind: 'round', frame: 'bone', bars: 'cross' })
     if (!p.repaint) { p.ink('ink', PAT.ink); p.box(-4.4, 0, -0.02, -0.4, 3.0, 0.02); p.ink('pool', PAT.flat); p.poly([[-4.2, 0], [-0.6, 0], [-0.6, 2.8], [-4.2, 2.8]], 0.03) }
-    p.group(() => { p.move(-2.4, 0.5, p.repaint ? -1.25 : 0.05); p.ink('coral', PAT.plankH, 'bone'); p.slab(join([[-1.5, 0.95]], qbez([-1.5, 0.95], [-1.1, 0.05], [0, 0], 8), qbez([0, 0], [1.1, 0.05], [1.5, 0.95], 8)), 0, p.repaint ? 0.62 : 0.16); p.ink('wood'); for (const x of [-1, -0.3, 0.4, 1.05]) p.box(x - 0.04, -0.5, p.repaint ? 0.62 : 0, x + 0.04, 1.25, p.repaint ? 0.7 : 0.1) })
+    if (p.repaint) hull(k, -2.4, 0.5, -1.25)
+    else p.group(() => { p.move(-2.4, 0.5, p.repaint ? -1.25 : 0.05); p.ink('coral', PAT.plankH, 'bone'); p.slab(join([[-1.5, 0.95]], qbez([-1.5, 0.95], [-1.1, 0.05], [0, 0], 8), qbez([0, 0], [1.1, 0.05], [1.5, 0.95], 8)), 0, p.repaint ? 0.62 : 0.16); p.ink('wood'); for (const x of [-1, -0.3, 0.4, 1.05]) p.box(x - 0.04, -0.5, p.repaint ? 0.62 : 0, x + 0.04, 1.25, p.repaint ? 0.7 : 0.1) })
     p.ink('bone'); for (const x of [-4.55, -0.4]) p.box(x, 0, 0, x + 0.16, 3.2, 0.2); p.box(-4.75, 3.06, 0, 0.0, 3.26, 0.24)
-    for (const x of [1.0, 2.5]) { p.ink('coral', PAT.plankV, 'mustard'); p.box(x - 0.7, 0, 0, x + 0.7, 2.7, 0.1); p.ink('ink', PAT.ink); p.stroke([[x - 0.62, 0.1], [x + 0.62, 2.6]], 0.07, 0.11); p.stroke([[x - 0.62, 2.6], [x + 0.62, 0.1]], 0.07, 0.11) }
+    if (p.repaint) { greatDoor(k, 1.0, 1.42, 2.7, -1); greatDoor(k, 2.5, 1.42, 2.7, 1); p.ink('bone'); for (const x of [0.12, 3.24]) p.box(x, 0, 0, x + 0.16, 2.76, 0.2); p.box(-0.02, 2.74, 0, 3.54, 2.95, 0.24) }
+    else for (const x of [1.0, 2.5]) { p.ink('coral', PAT.plankV, 'mustard'); p.box(x - 0.7, 0, 0, x + 0.7, 2.7, 0.1); p.ink('ink', PAT.ink); p.stroke([[x - 0.62, 0.1], [x + 0.62, 2.6]], 0.07, 0.11); p.stroke([[x - 0.62, 2.6], [x + 0.62, 0.1]], 0.07, 0.11) }
     k.window(4.6, 1.3, 1.1, 1.4, { kind: 'round', frame: 'bone', bars: 'grid' }); k.wallLamp(0.45, 2.7, 0, 0.8, 5); k.wallLamp(6.05, 2.7, 0, 0.8, 5, { side: 1 })
     k.board(1.75, 3.32, 0.12, 'Nets mended', 0.5, { w: 3.3, frame: 'mustard', back: 'board', mat: 'cream' })
     // the long roof: tiles, and a gutter plank wide enough to run on
