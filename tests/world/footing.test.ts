@@ -25,6 +25,7 @@ describe('whatever holds her is drawn under her boots', () => {
   it('puts the second player where a thin one carries as well', () => { const q = look([[10, 14, 8, 1.5, 1.75]], says(10, 14, 8))!; expect(q.r).toBe(1.6); expect(Math.abs(q.beside ?? 0.3)).toBeLessThan(0.15) })
   it('takes the height that is drawn', () => expect(look([[10, 14, 8.12, 1.2, 2.5]], says(10, 14, 8))!.y).toBeCloseTo(8.12, 3))
   it('ends where the drawing ends', () => { const q = look([[11, 13.2, 8, 1.2, 2.5]], says(10, 14, 8))!; expect(q.s0).toBeGreaterThan(10.8); expect(q.s1).toBeLessThan(13.4) })
-  it('does not hold when nothing is drawn within her reach', () => { expect(look([[10, 14, 8, 2.9, 3.7]], says(10, 14, 8))).toBeUndefined(); expect(look([[10, 14, 7, 1.2, 2.5]], says(10, 14, 8))).toBeUndefined() })
+  it('finds the ledge of a floor that hangs out over the street, and of a tower that stands back', () => { expect(look([[10, 14, 8, 0.7, 0.95]], says(10, 14, 8))!.r).toBeCloseTo(0.9, 1); expect(look([[10, 14, 8, 2.5, 2.9]], says(10, 14, 8))!.r).toBeCloseTo(2.6, 1) })
+  it('does not hold when nothing is drawn within her reach', () => { expect(look([[10, 14, 8, 3.2, 3.9]], says(10, 14, 8))).toBeUndefined(); expect(look([[10, 14, 7, 1.2, 2.5]], says(10, 14, 8))).toBeUndefined() })
   it('leaves cloth alone, it throws her up again', () => expect(look([], says(10, 14, 8, 'awning'))).toEqual(says(10, 14, 8, 'awning')))
 })

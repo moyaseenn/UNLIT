@@ -97,7 +97,7 @@ void main() {
   // at night a face is the first thing we see of somebody: it never gets less light than this, and keeps its light and its dark side
   float level = dot(uWarm * vec3(.82, .76, .70) * mix(roof, vec3(1.), max(vShade, uFill)) + o.base, vec3(.3, .55, .15)), seen = mix(1., max(1., uBright * mix(.42, 1., o.held) / max(level, .02)), face); o.L *= seen; o.base *= seen;
   if (abs(vWay - 8.) < .5) { o.L = vec3(2.03, 1.83, 1.4); o.lit = o.amt = o.held = 1.; ink *= .92; } // it shines by itself
-  vec3 c = finish(a, o, Place(vW, vec3(uStand.x, vW.y - uGround, uStand.z), N, N, V, vec3(wob, wob, 0.), vec3(0.), 0, 0., .5, 30., .3), ink, 0.); float held = o.held;
+  vec3 c = finish(a, o, Place(vW, vec3(uStand.x, vW.y - uGround, uStand.z), N, N, V, vec3(wob, wob, 0.), vec3(0.), 0, 0., .5, 30., 30., .3), ink, 0.); float held = o.held;
 
   c = mix(c, mix(uInks[0], uInks[1], held), max(black, ink)); c = mix(c, vec3(.165, .180, .400), ink * (1. - black) * .55 * (1. - held)); // asleep, a painted line is paler than what it lies on
   #ifndef LITE // close up a few loose cool strokes just inside the outline, on the side away from the lamp

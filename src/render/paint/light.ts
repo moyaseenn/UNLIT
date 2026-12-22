@@ -43,8 +43,8 @@ vec3 soft(vec3 n) { float a = dot(n, uAway); return vec3(.12, .083, .065) + vec3
 
 /** Where a dot is and what it's like. W: in the world. S: metres along the street, height, how far behind the front of the houses. N: how it faces, Ns: the same with the paint's own ridges. V: to the eye.
     brush: slow noise, quicker noise, the stroke of paint under it: they fray the one border of the light. grain: metres along and across its paper, and a number of its own: the moon paints along it. more: 1 paving (shares its neighbours' light), 2 it stands behind the houses.
-    shine: 0 throws nothing back, up to 1 as lacquer does, 2 bare metal. tight: how narrow, behind: how much of the cool light from behind it takes */
-struct Place { vec3 W, S, N, Ns, V, brush, grain; int zone; float more, shine, tight, behind; };
+    shine: 0 throws nothing back, up to 1 as lacquer does, 2 bare metal. tight: how narrow, near: the same for a lantern carried past right in front of it, behind: how much of the cool light from behind it takes */
+struct Place { vec3 W, S, N, Ns, V, brush, grain; int zone; float more, shine, tight, near, behind; };
 /** What falls on it. L: from the lamps, base: soft light, or the night. dir: where the lamps' light comes from, amt: how much of it gets here. lit: the town's light is there, held: some light is there, so it holds you.
     hue: 1 = a lamp, or the orange of a naked flame, fire: how much of the light is that flame's.
     far, own: the same way once more for the street's lamps alone, and for the lanterns we carry with how much of it all is theirs. seen: how much of those lanterns a polished thing mirrors here. A mirror sees every lamp by itself, never one in the middle between two */
@@ -133,7 +133,7 @@ Light lightOn(Place a) {
     }
     end = max(end, held); one *= i == 0 ? uBurns.x : i == 1 ? uBurns.y : uBurns.z; if (i == 0) o.calm = max(uBare, uSoft);
     full += one; peak = max(peak, one); if (i == 0) one *= hand; way += to * one;
-    vec3 each = one * vec3(1., max(dot(a.Ns, to), 0.), a.shine > .01 ? spot(a.Ns, a.V, to, mix(a.tight, min(a.tight, 7.), o.calm)) : 0.); sums += each; top = max(top, each);
+    vec3 each = one * vec3(1., max(dot(a.Ns, to), 0.), a.shine > .01 ? spot(a.Ns, a.V, to, mix(a.near, min(a.near, 7.), o.calm)) : 0.); sums += each; top = max(top, each);
   }
   // Two lanterns side by side don't look twice as bright, the eye gets used to it. The strongest one counts fully and the others a third. All of them added up took the colour away from what's between them: a blue door was white
   sums = mix(top, sums, .3); full = mix(peak, full, .3); float lan = sums.x; way = normalize(way + uKey * 1e-4); dir = mix(normalize(dir + uKey * .001), way, lan / max(lan + amt, .001));
