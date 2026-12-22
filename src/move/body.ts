@@ -7,7 +7,7 @@
  * outline and lets you through.
  */
 
-import { stepLength } from '../physics/steps'
+import { startStep, stepLength } from '../physics/steps'
 
 export interface Ledge {
   id: string
@@ -138,6 +138,8 @@ export class Body {
   private wasJump = false
   /** 0..1 how far the next step is. Steps get longer with the speed, and whoever draws the legs says where they are (world.ts), so a step is heard when it is seen */
   stride = 0
+  /** metres along the ground since they last stood still */
+  ran = 0
   private skip: Ledge | null = null
   private passed = new Set<string>()
   private wasAt = { x: 0, y: 0 }
@@ -259,7 +261,7 @@ export class Body {
     this.vy = 0
     if (this.on!.stone || this.on!.lit) this.safe = { x: this.x, y: this.y }
     const pace = Math.abs(this.vx)
-    this.stride = pace < 0.1 ? 0.6 : this.stride + (pace * dt) / stepLength(pace)
+    this.ran = pace < 0.1 ? 0 : this.ran + pace * dt; this.stride = pace < 0.1 ? 0.1 : this.stride + (pace * dt) / stepLength(pace) / startStep(this.ran, pace)
     if (this.stride > 1) {
       this.stride -= 1
       seen.push({ k: 'step', ledge: this.on! })

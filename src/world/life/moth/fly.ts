@@ -34,7 +34,7 @@ export class Flyer implements Moth {
   /** every one is a little different: how much it minds the lamp, how strong it is */
   private minds: number; private strong: number; private lifts: number; private own: number; private s: number
   /** seconds until it has had enough and flies off into the dark */
-  bumped = 0
+  bumped = 0; heard = 0
   constructor(readonly kind: number, span: number, readonly seed: number) {
     this.s = Math.floor(seed * 2147483646) + 1; const r = () => this.dice(); this.size = span; this.beat = r(); this.minds = 5 + 9 * r(); this.strong = 3.8 + 2 * r(); this.lifts = 13.4 + 2.6 * r(); this.own = 0.92 + 0.2 * r()
   }

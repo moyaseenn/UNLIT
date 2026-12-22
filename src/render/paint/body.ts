@@ -72,6 +72,7 @@ void main() {
     vec2 at = vPaper, dx = dFdx(vPaper), dy = dFdy(vPaper);
     for (int i = 0; i < 4; i++) { vec4 f = uFrom[i]; if (vPaper.x < f.x || vPaper.x > f.z || vPaper.y < f.y || vPaper.y > f.w) continue; vec2 k = uTo[i].zw / (f.zw - f.xy); at = uTo[i].xy + (vPaper - f.xy) * k; dx *= k; dy *= k; }
     vec4 p = textureGrad(tSheet, at, dx, dy); vec2 size = vec2(textureSize(tSheet, 0)); float k = max(length(dx * size), length(dy * size)); // k: painted dots in one dot of the screen
+    if (vWay > 9.5 && k > 1.) { vec4 wide = textureGrad(tSheet, at, dx * 3., dy * 3.); p = mix(p, clamp(textureGrad(tSheet, at, dx * .7, dy * .7) * 2. - wide, 0., 1.), .85 * smoothstep(1., 2.2, k)); } // from far away the white of an eye and its black would run into one gray: whatever differs from what lies round it gets pulled apart again
     ink = k < 1. ? sat((p.a - .5) / max(k, .25) + .5) : p.a; a = p.rgb;
   #else // the shared strips, the same brush as on every house
     int col = int(vPaint.x + .5), s = int(vPaint.y + .5) - 64; vec4 P = texelFetch(tStrips, ivec2(max(s, 0), 0), 0), Q = texelFetch(tStrips, ivec2(max(s, 0), 1), 0); float far = texelFetch(tStrips, ivec2(max(s, 0), 2), 0).x;
