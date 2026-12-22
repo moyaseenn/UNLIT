@@ -1,0 +1,510 @@
+THE ECHO BOX, the builder's house at the end of The Lip (build-66-1), half done. December 22, 2026, 3:15 AM, deep-one.
+
+Where it goes: src/content/builds/echo.ts, in the format of the first three houses of CS 65 (branch live/builder). It waits for the four projects of CS 65.
+The order of its pieces (`at`): 0 the mail, 1 the echo, 2 only once, 3 the dial, 4 the spring (`turns`), 5 midnight (the song), 6 new words (`known`, A to Z, news()), 7 the change: bare stone.
+Done: the rules of an evening, the test of every piece, the helpers springA, nightA, newsA, echoB(after, spring), loopB({ once, dial, spring, song, news }).
+Missing: from about line 400 on the slices still call the old loopB(true, true, true). The slices for the spring and the new words aren't written, so it does not run yet.
+How to check it, in a copy with live/builder in it: node tools/words/builds.mts build-66-1 --say, and node tools/words/shown.mts build-66-1.
+After it: The Paint Mixer (The Vaults, about 125 lines: a line of jobs, a pile, undo, real colors that get poured) and The Hurdy-Gurdy (The Chains, about 155 lines: a two-way chain with a cursor, load("c4 d4 [e4 g4]3 c5"), backwards, an echo ring, it plays the tune). Both only planned (docs/curriculum/cs66.md).
+
+---------------------------------------------------------------- echo.ts
+import type { BuildPlan, Ran, Test } from '../build'
+import { each } from '../judge.ts'
+
+/** What somebody shouted into the well. Whoever only coughed has no word, and nobody wrote down how loud the quiet ones were. */
+type Shout = { who: string; word?: string | null; loud?: number }
+/** One evening: the shouts as they come up the tube, the wind over the well, the dial on the box, how far its spring is wound, and the words the well has heard before. */
+type Evening = { mail: string; wind: number; dial: string; turns?: number; known?: string[] }
+
+/** The way it lies in the tube, one shout after another. */
+const post = (...shouts: Shout[]): string =>
+  `[${shouts.map(s => `{${Object.entries(s).map(([k, v]) => `"${k}": ${JSON.stringify(v)}`).join(', ')}}`).join(', ')}]`
+const read = (mail: string): Shout[] => JSON.parse(mail) as Shout[]
+
+/** How often it can be heard. An echo that isn't louder than the wind is none. Moss swallows half of it, bare stone only one. */
+function echoes(loud: number, wind: number, bare: boolean): number {
+  let n = 0
+  for (let l = loud; l > wind; l = bare ? l - 1 : Math.floor(l / 2)) n++
+  return n
+}
+
+type Fate = 'sung' | 'coughed' | 'drowned' | 'left out' | 'again' | 'run down'
+/** `left` is what the spring still had when it came to this one */
+interface Verse { s: Shout; n: number; fate: Fate; left: number }
+/** Every shout of an evening and what becomes of it once the program can do everything up to slice `at`. */
+function evening(v: Evening, at: number): Verse[] {
+  const sung = new Set<string>()
+  let turns = at > 3 ? v.turns! : Infinity
+  return read(v.mail).map(s => {
+    const left = turns
+    if (s.word === undefined || s.word === null) return { s, n: 0, fate: 'coughed' as const, left }
+    const heard = at < 1 ? 1 : echoes(s.loud ?? 1, v.wind, at > 6), n = Math.min(heard, left), word = s.word.toLowerCase()
+    const fate: Fate = !heard ? 'drowned' : at > 2 && !(v.dial === 'short' ? s.word.length <= 4 : v.dial === 'mine' ? s.who === 'Benno' : true) ? 'left out' : at > 1 && sung.has(word) ? 'again' : !left ? 'run down' : 'sung'
+    if (fate === 'sung') { sung.add(word); turns -= n }
+    return { s, n, fate, left }
+  })
+}
+
+const words = (line: string | undefined): string[] => (line ?? '').toLowerCase().match(/[\p{L}']+/gu) ?? []
+const times = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`)
+
+/** The first thing that's wrong with what the box sang, in the owner's words. At the end there may be more lines, once there is a song at midnight and a word about the new ones. */
+function wrong(lines: string[], v: Evening, at: number): string | null {
+  let i = 0
+  const verses = evening(v, at)
+  for (const { s, n, fate, left } of verses) {
+    const line = words(lines[i]), who = s.who.toLowerCase(), word = (s.word ?? 'none').toLowerCase(), loud = s.loud ?? 1
+    if (fate !== 'sung') {
+      const next = verses.slice(verses.findIndex(x => x.s === s) + 1).find(x => x.fate === 'sung')?.s
+      if (line[0] !== who || (next?.who === s.who && line[1] === next.word?.toLowerCase())) continue
+      if (fate === 'coughed') return `${s.who} only coughed there. Nobody can sing that.`
+      if (fate === 'drowned') return `${s.who} was ${loud} loud and the wind ${v.wind}. Nobody could hear that.`
+      if (fate === 'run down') return v.turns ? `I wound it up ${times(v.turns)}, and that was gone before "${s.word}".` : `Nobody wound it up, and still I hear "${s.word}".`
+      if (fate === 'again') return line[1] === word ? `"${s.word}" was sung already. Once is enough.` : null
+      return v.dial === 'mine' ? `The dial is on mine, and ${s.who} is not me.` : `The dial is on short, and "${s.word}" has ${s.word!.length} letters.`
+    }
+    if (!line.length) return `${s.who} shouted "${s.word}", and the box said nothing.`
+    if (line[0] !== who) return `Line ${i + 1} should be ${s.who} with "${s.word}". It says "${lines[i]!.trim().slice(0, 24)}".`
+    const got = line.slice(1).filter(w => w === word).length
+    if (!got || got !== line.length - 1) return `${s.who} shouted "${s.word}". The box made "${lines[i]!.trim().slice(0, 24)}" of it.`
+    if (got !== n && n === left && at > 3) return `The spring had ${left} left for "${s.word}". The box sang it ${times(got)}.`
+    if (got !== n) return at < 1 ? `${s.who} shouted "${s.word}" once, and I hear it ${times(got)}.` : `${s.who}: loud ${loud}, wind ${v.wind}. I heard "${s.word}" ${times(n)}, the box sang it ${times(got)}.`
+    i++
+  }
+  const more = lines.length - i - (at > 5 ? 2 : at > 4 ? 1 : 0)
+  return more > 0 ? `It sang a line too many: "${lines[i]!.trim().slice(0, 30)}".` : null
+}
+/** Unless a night is about them, the spring is wound up all the way and the well has never heard a word. */
+const plenty = (list: Evening[]): Evening[] => list.map(v => ({ turns: 50, known: [], ...v }))
+const sings = (list: Evening[]): Test => (run, _code, at) => each(run, plenty(list), ({ lines }: Ran, v) => wrong(lines, v, at))
+
+/** The line after the last shout: every word once more, the last one first. */
+function midnight({ lines }: Ran, v: Evening, at: number): string | null {
+  const sung = evening(v, at).filter(x => x.fate === 'sung').map(x => x.s.word!.toLowerCase()), last = words(lines[sung.length])
+  if (lines.length <= sung.length) return sung.length ? 'Midnight, and it said nothing at all.' : 'Nobody was heard, and it never said a word. I was worried.'
+  if (!sung.length) return null
+  const want = [...sung].reverse()
+  if (last.join(' ') === want.join(' ')) return null
+  if (last.length > 1 && last.join(' ') === sung.join(' ')) return `The last word goes first. That was "${sung.at(-1)}", not "${sung[0]}".`
+  return `It sang ${sung.map(w => `"${w}"`).slice(0, 3).join(', ')}. At midnight I heard "${lines[sung.length]!.trim().slice(0, 30)}".`
+}
+
+/** And the very last line: the words the well has never heard before, A to Z. */
+function news({ lines }: Ran, v: Evening, at: number): string | null {
+  const sung = evening(v, at).filter(x => x.fate === 'sung').map(x => x.s.word!.toLowerCase()), want = sung.filter(w => !v.known!.includes(w)).sort(), line = lines[Math.max(1, sung.length + 1)]
+  if (line === undefined) return want.length ? 'It never told me which words were new.' : 'All of them were old, and it did not say so.'
+  const got = words(line)
+  if (!want.length || got.join(' ') === want.join(' ')) return null
+  if ([...got].sort().join(' ') === want.join(' ')) return `A to Z, I said. "${want[0]}" goes first.`
+  return `New for my well: ${want.join(', ')}. It said "${line.trim().slice(0, 30)}".`
+}
+
+/** Tonight, and what the tube brought on other evenings. */
+const NOBODY = post()
+const ONE = post({ who: 'Ada', word: 'hello' })
+const TONIGHT = post({ who: 'Ada', word: 'boat', loud: 6 }, { who: 'Cem', loud: 2 }, { who: 'Benno', word: 'hello', loud: 3 }, { who: 'Ida', word: 'moon' })
+const CEM = post({ who: 'Cem', word: 'cem', loud: 4 }, { who: 'Ida', word: 'rain', loud: 5 }, { who: 'Cem', word: 'CEM', loud: 9 }, { who: 'Benno', word: null, loud: 3 }, { who: 'Cem', word: 'Cem', loud: 7 })
+const MARKET = post({ who: 'Ida', word: 'tomorrow', loud: 8 }, { who: 'Ada', word: 'soup', loud: 0 }, { who: 'Benno', word: 'quiet', loud: 7 }, { who: 'Cem', word: 'fish', loud: 5 }, { who: 'Ada', word: 'fish', loud: 3 })
+
+/** Nobody is more than one louder than the wind, so it makes no difference how fast an echo gets quiet. */
+const still = (wind: number, dial: string, ...shouts: [string, string | null, number?][]): Evening => ({
+  mail: post(...shouts.map(([who, word, more = 1]) => ({ who, word, loud: wind + more }))), wind, dial,
+})
+/** On these evenings everybody is heard three times by moss, and three times by bare stone. */
+const thrice = (turns: number, dial: string, ...shouts: [string, string][]): Evening => ({ mail: post(...shouts.map(([who, word]) => ({ who, word, loud: 3 }))), wind: 0, dial, turns })
+
+const readA = `import json
+
+for shout in json.loads(mail):
+    word = shout.get("word")
+    if word is not None:
+        print(shout["who"], word)`
+const echoA = (after = 'loud = loud // 2'): string => `import json
+
+def echoes(loud):
+    count = 0
+    while loud > wind:
+        count += 1
+        ${after}
+    return count
+`
+const loopA = `
+for shout in json.loads(mail):
+    word = shout.get("word")
+    if word is None:
+        continue
+    count = echoes(shout.get("loud", 1))
+    if count > 0:
+        print(shout["who"], (word + " ") * count)`
+const onceA = `
+sung = []
+for shout in json.loads(mail):
+    word = shout.get("word")
+    if word is None:
+        continue
+    word = word.lower()
+    count = echoes(shout.get("loud", 1))
+    if count > 0 and word not in sung:
+        sung.append(word)
+        print(shout["who"], (word + " ") * count)`
+const rulesA = `
+def everything(shout):
+    return True
+
+def short(shout):
+    return len(shout["word"]) < 5
+
+def mine(shout):
+    return shout["who"] == "Benno"
+
+rules = {"all": everything, "short": short, "mine": mine}
+`
+const dialA = onceA.replace('if count > 0 and word not in sung', 'if rules[dial](shout) and count > 0 and word not in sung')
+const springA = `
+sung = []
+left = turns
+for shout in json.loads(mail):
+    word = shout.get("word")
+    if word is None or not rules[dial](shout):
+        continue
+    word = word.lower()
+    count = min(echoes(shout.get("loud", 1)), left)
+    if count > 0 and word not in sung:
+        sung.append(word)
+        left -= count
+        print(shout["who"], (word + " ") * count)`
+const nightA = `
+if sung:
+    print(" ".join(sung[::-1]))
+else:
+    print("Good night, well.")`
+const newsA = `
+new = sorted(set(sung) - set(known))
+if new:
+    print(" ".join(new))
+else:
+    print("Nothing new tonight.")`
+
+const readB = `import json
+
+def read(text):
+    return [s for s in json.loads(text) if s.get("word") is not None]
+`
+const echoB = (after = 'loud = loud // 2', spring = false): string => `
+def sing(shout${spring ? ', most' : ''}):
+    heard = []
+    loud = 1
+    if "loud" in shout:
+        loud = shout["loud"]
+    while loud > wind${spring ? ' and len(heard) < most' : ''}:
+        heard.append(shout["word"].lower())
+        ${after}
+    return heard
+`
+const allowedB = `
+def allowed(shout):
+    if dial == "short":
+        return len(shout["word"]) <= 4
+    if dial == "mine":
+        return shout["who"] == "Benno"
+    return True
+`
+/** The same evening the other way: what has been sung is a set, the song grows at its front, and the list of new words is made by hand. */
+const loopB = (o: { once?: boolean; dial?: boolean; spring?: boolean; song?: boolean; news?: boolean }): string => `
+${o.once ? 'done = set()\n' : ''}${o.spring ? 'left = turns\n' : ''}${o.song ? 'song = ""\n' : ''}for shout in read(mail):
+${o.dial ? '    if not allowed(shout):\n        continue\n' : ''}    heard = sing(shout${o.spring ? ', left' : ''})
+    if len(heard) == 0${o.once ? ' or heard[0] in done' : ''}:
+        continue
+${o.once ? '    done.add(heard[0])\n' : ''}${o.spring ? '    left = left - len(heard)\n' : ''}${o.song ? '    song = heard[0] + " " + song\n' : ''}    print(shout["who"] + ":", " ".join(heard))${o.song ? `
+
+if song == "":
+    song = "Good night, all of you."
+print(song)` : ''}${o.news ? `
+
+fresh = []
+for word in done:
+    if word not in known:
+        fresh.append(word)
+fresh.sort()
+if len(fresh) == 0:
+    print("I knew all of that.")
+else:
+    print(" ".join(fresh))` : ''}`
+
+export const build: BuildPlan = {
+  id: 'build-66-1',
+  title: 'The Echo Box',
+  kind: 'a brass box with a horn as wide as a cartwheel, on the stone rim of the well, with a dial and a slot for the mail',
+  owner: { name: 'Benno', look: { build: 'old', head: 'cap', extra: 'cane' }, habit: 'argues with his own echo, and loses' },
+  lines: 42,
+  uses: {
+    '66.data.dig': 1, '66.data.missing': 1, '66.data.web': 0.4, '66.set.seen': 1, '66.func.pass': 1, '66.func.chain': 0.5, '66.scan.turn': 0.6,
+  },
+  given: {
+    mail: { is: 'who shouted what, as text', tonight: TONIGHT, turns: [NOBODY, ONE, TONIGHT, CEM, MARKET] },
+    wind: { is: 'how loud the wind is', tonight: 1, turns: [0, 1, 2, 3, 4, 6] },
+    dial: { is: 'the dial on the box', tonight: 'all', turns: ['all', 'short', 'mine'] },
+  },
+  arrive: 'My well remembers everything. This box used to sing it back at night.',
+  slices: [
+    {
+      ask: 'The mail still comes up the tube. The box just stares at it.',
+      guess: {
+        night: { mail: TONIGHT },
+        asks: 'Four shouts tonight. Look at the sheet: one of them only coughed. How many lines will you get?',
+        want: ['3', 'three'],
+        walk: 'Ada, Benno and Ida have a word. Cem has none, he only coughed. So 3 lines.',
+        came: r => r.lines.length,
+      },
+      from: { step: '66-json/beacon', idea: 'text becomes a list, and `get` asks without tripping' },
+      wishes: [
+        {
+          name: 'The mail',
+          says: 'Who it was, and what they shouted. Leave out the coughs, we all cough.',
+          job: '`mail` is a list of shouts in JSON. Print a line for each one: first its `who`, then its `word`, and nothing else. When `word` is missing or `null`, it was a cough. A cough gets no line.',
+          test: sings([
+            { mail: TONIGHT.replace('6', '1').replace('3', '1'), wind: 0, dial: 'all' },
+            still(0, 'all', ['Ida', 'rain'], ['Ida', null], ['Cem', 'boat']),
+            { mail: post({ who: 'Cem' }, { who: 'Cem', word: 'soup' }), wind: 0, dial: 'all' },
+            { mail: NOBODY, wind: 0, dial: 'all' },
+          ]),
+        },
+      ],
+      help: [
+        'First shout: Ada, "boat". That is a line. Second: Cem, and there is no `word` at all. No line. Third: Benno, "hello". What do you look at each time?',
+        'Turn the text into a real list with `json.loads`. Go through it. Take the word out with `get`, and only when it is not `None`, print the two.',
+        'Start with the names alone: `import json`, then `for shout in json.loads(mail):`, and in it print what stands under "who". Run that and look.',
+      ],
+      answers: [readA, `${readB}
+for shout in read(mail):
+    print(shout["who"] + ": " + shout["word"])`],
+      wrong: [
+        { code: readA.replace('shout.get("word")', 'shout["word"]'), wish: 1, slip: 'opens "word" without asking if it is there, and trips over the first cough' },
+        { code: `import json\n\nfor shout in json.loads(mail):\n    print(shout["who"], shout.get("word"))`, wish: 1, slip: 'sings None for everybody who only coughed' },
+        { code: readA.replace('print(shout["who"], word)', 'print(word, shout["who"])'), wish: 1, slip: 'says the word first and the name after it' },
+      ],
+      done: 'It knows who was here. It always did, it never said.',
+      show: [{ mail: CEM }],
+    },
+    {
+      ask: 'Once each. That is a list. A well does not make lists.',
+      guess: {
+        night: { mail: TONIGHT, wind: 1 },
+        asks: 'Ada shouts with 6. Every echo is half as loud. The wind is 1. How often can you hear her?',
+        want: ['2', 'two', 'twice'],
+        walk: '6 is louder than 1. Half is 3, louder than 1. Half is 1, and that is not louder. So 2.',
+        came: r => words(r.lines[0]).length - 1,
+      },
+      from: { step: '66-cost/floor2', idea: 'half of it, and half of that, until nothing is left' },
+      wishes: [
+        {
+          name: 'The echo',
+          says: 'Moss on my stones eats half of it every time. Until the wind is louder.',
+          job: 'Print the word once for every time it can be heard. First it is as loud as `loud`, or 1 when that is missing. Every echo is half, rounded down. It counts while it is louder than `wind`. Never heard: no line.',
+          test: sings([
+            { mail: post({ who: 'Ada', word: 'boat', loud: 6 }, { who: 'Ida', word: 'moon' }, { who: 'Cem', word: 'rain', loud: 9 }, { who: 'Benno', word: 'soup', loud: 0 }), wind: 0, dial: 'all' },
+            { mail: post({ who: 'Ada', word: 'boat', loud: 6 }, { who: 'Ida', word: 'moon' }, { who: 'Cem', word: 'rain', loud: 9 }, { who: 'Benno', word: 'soup', loud: 2 }), wind: 1, dial: 'all' },
+            { mail: post({ who: 'Cem', word: 'fish', loud: 3 }, { who: 'Ida', word: 'bread', loud: 8 }, { who: 'Ada', word: 'hello', loud: 4 }), wind: 3, dial: 'all' },
+          ]),
+        },
+      ],
+      help: [
+        'Ada, 6, and the wind is 1. Say boat. Half is 3. Say boat. Half is 1, and the wind is 1 too. Stop. Now Benno with 3.',
+        'A loop that goes on while the sound is louder than the wind. In it: count one, then make the sound half as loud. After it: print that many.',
+        'A small job of its own: `def echoes(loud):`, and it returns how many. Try it first with `print(echoes(6))`.',
+      ],
+      answers: [echoA() + loopA, readB + echoB() + loopB({})],
+      wrong: [
+        { code: (echoA() + loopA).replace('loud > wind', 'loud >= wind + 0').replace('while loud >= wind + 0', 'while loud >= wind and loud > 0'), wish: 2, slip: 'counts the echo that is exactly as loud as the wind' },
+        { code: (echoA() + loopA).replace('        count += 1\n        loud = loud // 2', '        loud = loud // 2\n        if loud > wind:\n            count += 1'), wish: 2, slip: 'makes it quieter before it counts, so the loudest one is missing' },
+        { code: (echoA() + loopA).replace('shout.get("loud", 1)', 'shout.get("loud") or 1'), wish: 2, slip: 'takes a loud of 0 for nothing written there, and sings a whisper' },
+        { code: (echoA() + loopA).replace('    if count > 0:\n        print', '    print'), wish: 2, slip: 'writes a line for somebody nobody could hear' },
+      ],
+      done: 'Hear that? Hear that? Hear that.',
+      show: [{ wind: 0 }, { wind: 4 }],
+    },
+    {
+      ask: 'Cem shouts his own name. All evening. I know his name now.',
+      guess: {
+        night: { mail: CEM, wind: 1 },
+        asks: 'Look at this evening. If every word is sung only once, how many lines are left?',
+        want: ['2', 'two'],
+        walk: 'cem is new, rain is new. CEM is cem again, Benno coughed, Cem is cem again. So 2 lines.',
+        came: r => r.lines.length - (r.lines.length > 2 ? 1 : 0),
+      },
+      from: { step: '66-sets/floor2', idea: 'remember who was here, and ask before you greet' },
+      wishes: [
+        {
+          name: 'Only once',
+          says: 'What it has sung tonight, it does not sing again. Shouting in capitals is no excuse.',
+          job: 'Every word is sung only the first time it can be heard. `CEM`, `Cem` and `cem` are the same word. A word the wind took away has not been sung yet, so it still has its turn.',
+          test: sings([
+            still(1, 'all', ['Cem', 'cem'], ['Ida', 'rain'], ['Cem', 'CEM'], ['Cem', 'Cem'], ['Ada', 'Rain']),
+            still(2, 'all', ['Ida', 'moon', 0], ['Ada', 'moon'], ['Ida', 'moon'], ['Cem', 'boat']),
+            still(0, 'all', ['Ada', 'soup'], ['Ada', 'fish'], ['Benno', 'soup']),
+          ]),
+        },
+      ],
+      help: [
+        'Go down the evening with a finger. cem: new, sing it, write it down. rain: new. CEM: is that written down? In small letters it is. Next.',
+        'Something that remembers the words, empty at first, standing before the loop. Ask it before you print. Write into it only when you really print.',
+        'Make every word small first, with `lower()`. Then only one question is new: is it in there already?',
+      ],
+      answers: [echoA() + onceA, readB + echoB() + loopB({ once: true })],
+      wrong: [
+        { code: (echoA() + onceA).replace('    word = word.lower()\n', ''), wish: 3, slip: 'thinks CEM and cem are two different words' },
+        { code: (echoA() + onceA).replace('if count > 0 and word not in sung:\n        sung.append(word)\n        print(shout["who"], (word + " ") * count)', 'if word not in sung:\n        sung.append(word)\n        if count > 0:\n            print(shout["who"], (word + " ") * count)'), wish: 3, slip: 'calls a word sung although the wind took it' },
+        { code: (echoA() + onceA).replace('sung = []\nfor shout in json.loads(mail):\n', 'for shout in json.loads(mail):\n    sung = []\n'), wish: 3, slip: 'starts a new memory for every shout, so it never remembers one' },
+      ],
+      done: 'Cem, once. He is standing right behind me, is he?',
+      show: [{ mail: CEM, wind: 1 }],
+    },
+    {
+      ask: 'There is a dial on the box. It has never done anything.',
+      guess: {
+        night: { mail: MARKET, wind: 1, dial: 'short' },
+        asks: 'The dial stands on short: only words of 4 letters or fewer. How many different words does it sing?',
+        want: ['1', 'one'],
+        walk: 'tomorrow and quiet are too long, soup is only 0 loud. fish fits, and the second fish came too late. So 1.',
+        came: r => r.lines.length - (r.lines.length > 1 ? 1 : 0),
+      },
+      from: { step: '66-functional/floor1', idea: 'somebody hands you the sieve, and you use it' },
+      wishes: [
+        {
+          name: 'The dial',
+          says: 'All is all of it. Short is short words. And mine is mine, I am Benno.',
+          job: '`dial` says which shouts it may sing. `all`: every one. `short`: only words of 4 letters or fewer. `mine`: only what Benno shouted. A word that the dial leaves out has not been sung.',
+          test: sings([
+            still(0, 'short', ['Ida', 'tomorrow'], ['Cem', 'fish'], ['Ada', 'quiet'], ['Benno', 'sea'], ['Ada', 'fish']),
+            still(1, 'mine', ['Ada', 'rain'], ['Benno', 'rain'], ['Cem', 'soup'], ['Benno', 'tomorrow'], ['Benno', 'RAIN']),
+            still(0, 'all', ['Ida', 'tomorrow'], ['Benno', 'sea'], ['Cem', 'fish']),
+          ]),
+        },
+      ],
+      help: [
+        'The dial is on mine. Ada shouts rain: not me, leave it, and do not write it down. Then I shout rain. That one is sung.',
+        'Three small jobs that get a shout and answer `True` or `False`: one for all, one for short, one for mine. Then the dial only picks which one you ask.',
+        'Write one: `def short(shout):`, and it returns whether the word has fewer than 5 letters. A dictionary can hold all three, each under its name on the dial.',
+      ],
+      answers: [echoA() + rulesA + dialA, readB + echoB() + allowedB + loopB({ once: true, dial: true })],
+      wrong: [
+        { code: (echoA() + rulesA + dialA).replace('< 5', '< 4'), wish: 4, slip: 'leaves out the words with exactly 4 letters' },
+        { code: (echoA() + rulesA + dialA).replace('if rules[dial](shout) and count > 0 and word not in sung:\n        sung.append(word)\n        print(shout["who"], (word + " ") * count)', 'if count > 0 and word not in sung:\n        sung.append(word)\n        if rules[dial](shout):\n            print(shout["who"], (word + " ") * count)'), wish: 4, slip: 'calls a word sung although the dial left it out' },
+        { code: (echoA() + rulesA + dialA).replace('return shout["who"] == "Benno"', 'return shout["who"] != "Benno"'), wish: 4, slip: 'turns mine around, and now it sings everybody but him' },
+      ],
+      done: 'Mine! Listen to that. I had such a good voice.',
+      show: [{ mail: MARKET, dial: 'short', wind: 0 }, { mail: MARKET, dial: 'mine', wind: 0 }],
+    },
+    {
+      ask: 'And at midnight it sang all of it once more, from the bottom up.',
+      guess: {
+        night: { mail: TONIGHT, wind: 0, dial: 'all' },
+        asks: 'boat, hello, moon went down the well tonight. What comes up first at midnight?',
+        want: ['moon'],
+        walk: 'boat went in first, so it lies at the bottom. moon went in last. It comes up first.',
+        came: r => words(r.lines.at(-1))[0],
+      },
+      from: { step: '66-indices/floor0', idea: 'a list read from its end' },
+      wishes: [
+        {
+          name: 'Midnight',
+          says: 'Everything it sang, in one breath. The last word first. Then it is quiet.',
+          job: 'One more line at the very end: every word it sang tonight, once each, the last one first. When it sang nothing all evening, that line says good night in your own words.',
+          test: (run, _code, at) =>
+            each(run, [
+              still(0, 'all', ['Ada', 'boat'], ['Benno', 'hello'], ['Ida', 'moon']),
+              still(1, 'mine', ['Ada', 'rain'], ['Benno', 'Soup'], ['Benno', 'fish'], ['Benno', 'SOUP']),
+              still(3, 'all', ['Cem', 'boat', 0]),
+              { mail: NOBODY, wind: 0, dial: 'all' },
+            ], (ran, v) => wrong(ran.lines, v, at) ?? midnight(ran, v, at)),
+        },
+      ],
+      help: [
+        'It sang boat, then hello, then moon. You wrote each one down when it was sung. Now read what you wrote, starting at the end.',
+        'After the loop, not in it. Turn the list of sung words round and glue it together with spaces. And ask first whether there is anything in it.',
+        'A list has an order and a set has none. If your memory is a set, keep a list beside it. `print(sung[::-1])` shows you whether it works.',
+      ],
+      answers: [echoA() + rulesA + dialA + '\n' + nightA, readB + echoB() + allowedB + loopB(true, true, true)],
+      wrong: [
+        { code: echoA() + rulesA + dialA + '\n' + nightA.replace('sung[::-1]', 'sung'), wish: 5, slip: 'starts with the first word, the way it went in' },
+        { code: echoA() + rulesA + dialA + '\n\nif sung:\n    print(" ".join(sung[::-1]))', wish: 5, slip: 'says nothing on an evening without a single word' },
+        { code: echoA() + rulesA + dialA + '\n' + nightA.replace('" ".join(sung[::-1])', '" ".join(sung)[::-1]'), wish: 5, slip: 'turns the letters round instead of the words' },
+      ],
+      done: 'Moon, hello, boat. That was the whole evening. Good evening.',
+      show: [{ mail: MARKET, wind: 0, dial: 'all' }],
+    },
+  ],
+  change: {
+    ask: 'Somebody scraped the moss off my stones. Out of kindness. Listen to it now.',
+    guess: {
+      night: { mail: TONIGHT, wind: 1, dial: 'all' },
+      asks: 'On bare stone each echo is 1 quieter. Ada shouts with 6, the wind is 1. How often now?',
+      want: ['5', 'five'],
+      walk: '6, 5, 4, 3 and 2 are louder than 1. Then comes 1, and that is not louder. So 5.',
+      came: r => words(r.lines[0]).length - 1,
+    },
+    from: { step: '66-cost/floor2', idea: 'the same loop, and one number in it is different' },
+    wishes: [
+      {
+        name: 'Bare stone',
+        says: 'It takes one off each time now, not half. Nobody sleeps. I like it.',
+        job: 'Every echo is 1 quieter than the one before, and no longer half. Everything else stays: louder than `wind`, 1 when `loud` is missing, each word once, the dial, and midnight.',
+        test: sings([
+          { mail: post({ who: 'Ada', word: 'boat', loud: 6 }, { who: 'Ida', word: 'moon' }, { who: 'Cem', word: 'rain', loud: 9 }, { who: 'Benno', word: 'soup', loud: 0 }), wind: 0, dial: 'all' },
+          { mail: post({ who: 'Ada', word: 'boat', loud: 6 }, { who: 'Ida', word: 'moon' }, { who: 'Cem', word: 'rain', loud: 8 }, { who: 'Benno', word: 'soup', loud: 2 }), wind: 1, dial: 'all' },
+          { mail: post({ who: 'Cem', word: 'fish', loud: 3 }, { who: 'Ida', word: 'bread', loud: 8 }, { who: 'Ada', word: 'hello', loud: 4 }), wind: 3, dial: 'all' },
+        ]),
+      },
+    ],
+    drops: [2],
+    help: [
+      'Ada, 6, and the wind is 1. Say boat. One less is 5. Say boat. 4, 3, 2. Then 1, and the wind is 1 too. Stop.',
+      'The loop stays as it is. What it does to the sound after each echo is the only thing that is different.',
+      'Look for the line with the half in it. There should be one.',
+    ],
+    answers: [echoA('loud = loud - 1') + rulesA + dialA + '\n' + nightA, readB + echoB('loud -= 1') + allowedB + loopB(true, true, true)],
+    wrong: [
+      { code: echoA('loud = loud - 2') + rulesA + dialA + '\n' + nightA, wish: 6, slip: 'takes two off every time' },
+      { code: echoA('loud = loud // 2 - 1') + rulesA + dialA + '\n' + nightA, wish: 6, slip: 'takes half and then one more, so it is gone even faster' },
+      { code: (echoA('loud = loud - 1') + rulesA + dialA + '\n' + nightA).replace('loud > wind', 'loud >= wind and loud > 0'), wish: 6, slip: 'counts the echo that is exactly as loud as the wind' },
+    ],
+    done: 'Five boats! They can hear Ada on the other island.',
+    show: [{ mail: MARKET, wind: 0, dial: 'all' }],
+  },
+  toy: 'The brass box on the rim. You and your sister shout words into it all evening, turn its dial and the wind, and hear what the well gives back. A shout that is loud comes back often, and the horn shakes with every one.',
+  sister: {
+    code: `import json
+
+balls = '[{"ball": "red", "drop": 9}, {"ball": "old"}]'
+
+def jumps(high):
+    count = 0
+    while high > 1:
+        count += 1
+        high = high // 2
+    return count
+
+for ball in json.loads(balls):
+    print(ball["ball"], jumps(ball.get("drop", 2)))`,
+    says: 'Mine was for balls on a stair. They never sang, but they bounced.',
+  },
+  lit: 'It said good night to me. In my own voice.',
+}
+
+---------------------------------------------------------------- what changes in src/content/skills/cs66.ts for it
+90c90
+<         id: '66-build-echo', title: 'The Echo Box', lines: 75,
+---
+>         id: 'build-66-1', title: 'The Echo Box', lines: 42,
+93c93
+<         uses: ['66.set.seen', '66.set.compare', '66.set.order', '66.data.dig', '66.data.missing', '66.data.web', '66.func.chain', '66.func.make', '66.func.star', '66.func.wrap', '66.scan.find', '66.scan.turn', '66.test.given', '66.part.files', '66.bug.trace', '65.test.edges'],
+---
+>         uses: ['66.data.dig', '66.data.missing', '66.set.seen', '66.func.pass', '66.scan.turn'],
+220c220
+<         id: '66-build-paint', title: 'The Paint Mixer', lines: 125,
+---
+>         id: 'build-66-2', title: 'The Paint Mixer', lines: 125,
+311c311
+<         id: '66-build-hurdygurdy', title: 'The Hurdy-Gurdy', lines: 155,
+---
+>         id: 'build-66-3', title: 'The Hurdy-Gurdy', lines: 155,
