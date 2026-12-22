@@ -65,6 +65,8 @@ export class Game {
 
   constructor(view: HTMLCanvasElement) {
     this.world = new World(view)
+    // a browser run by a script draws a fifth of the pictures, unless it films: our own checks were eating the laptop
+    if (navigator.webdriver && !params.has('film') && !params.has('full')) this.world.every = 5
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
     this.hints = new Hints(document.body, p => this.world.project(p))
     this.dark.className = 'veil'; this.dark.style.opacity = '0'; document.body.append(this.dark)

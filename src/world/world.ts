@@ -354,6 +354,8 @@ export class World {
   shot: Shot = { k: 'walk' }
   private from = pose(); private goal = pose(); readonly now = pose()
   private since = 99; private length = 1
+  /** draws every so many frames; a test that only presses keys asks for fewer, a player always gets all of them */
+  every = 1; private drawn = 0
   private walk = { s: 0, lead: 0, lift: 0, liftV: 0, anchor: 0 }
   go(shot: Shot, seconds = 0.95): void { copy(this.from, this.now); this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds) }
   /** Stand somewhere at once. */
@@ -459,7 +461,7 @@ export class World {
     const flick = 1 + 0.018 * Math.sin(this.clock * 9) + 0.012 * Math.sin(this.clock * 14.3)
     if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1); ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1 * flick)
     const c = this.lampHalo.geometry.getAttribute('aC'); for (let q = 0; q < 4; q++) c.setXYZW(q, k.light.x, k.light.y, k.light.z, 99); c.needsUpdate = true
-    ink.face(RIGHT.x, RIGHT.z); ink.render(this.scene, cam, this.town, this.walk.s, this.clock)
+    ink.face(RIGHT.x, RIGHT.z); if (this.drawn++ % this.every === 0) ink.render(this.scene, cam, this.town, this.walk.s, this.clock)
     return this.motions
   }
 
