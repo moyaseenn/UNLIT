@@ -155,8 +155,8 @@ export class Hints {
       // (where there's no room over her it hangs beside her, never in front of her)
       const feet = this.project([p[0], p[1] - OVER, p[2]]).y, half = (feet - q.y) * 0.2, room = Math.max(8, innerHeight * 0.016), her: Taken = { x0: q.x - half, y0: q.y + room, x1: q.x + half, y1: feet, dear: true }
       if (fresh || (h.look -= dt) <= 0) { h.look = LOOKS; h.to = aside({ x0: X, y0: Y, x1: X + h.w, y1: Y + h.h }, [...taken(), ...boards, ...(h.side ? [] : [her])], h.to, { w: innerWidth, h: innerHeight }, room) }
-      // somebody's name only comes down where it's close to them, and goes up again when somebody talks there. Further away nobody would know whose it is, and pushed aside by half of itself it already hangs over somebody else
-      if (h.stood < STOOD && !h.side) { const far = Math.max(Math.hypot(h.to.x, h.to.y) / h.h, (Math.abs(h.to.x) / h.w) * 2 * CLOSE); if (fresh && far > CLOSE) { h.down = 1; h.v = 0; s.visibility = 'hidden'; continue } h.lost = far > CLOSE * 1.4 }
+      // somebody's name only comes down where it's close to them, and goes up again when somebody talks there. Further away nobody would know whose it is, and pushed aside by a third of itself it already hangs over somebody else
+      if (h.stood < STOOD && !h.side) { const far = Math.max(Math.hypot(h.to.x, h.to.y) / h.h, (Math.abs(h.to.x) / h.w) * 3.4 * CLOSE); if (fresh && far > CLOSE) { h.down = 1; h.v = 0; s.visibility = 'hidden'; continue } h.lost = far > CLOSE * 1.4 }
       boards.push({ x0: X + h.to.x, y0: 0, x1: X + h.to.x + h.w, y1: innerHeight, dear: true }) // (its ropes are over it, and under it the next one's ropes would run right across its words)
       // it comes down where there's room, and later it slides
       const k = fresh ? 1 : 1 - Math.exp(-dt * 11); h.gone.x += (h.to.x - h.gone.x) * k; h.gone.y += (h.to.y - h.gone.y) * k
