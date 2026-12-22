@@ -41,6 +41,14 @@ describe('talking', () => {
     expect(speech.open('owner')).toBe(0)
     expect(speech.talks('owner')).toBe(false)
   })
+  it('never lets two talk at once: the second one waits', () => {
+    speech.say('owner', 'Good evening, little lamp.'); speech.say('glim', 'We read it together.')
+    const heard: string[] = []; let both = 0
+    for (let i = 0; i < 400; i++) { speech.step(1 / 60, who => heard.push(who)); if (speech.talks('owner') && speech.talks('glim')) both++ }
+    expect(both).toBe(0)
+    expect(heard.lastIndexOf('owner')).toBeLessThan(heard.indexOf('glim'))
+    expect(speech.talks('glim')).toBe(false)
+  })
   it('is quiet as soon as the balloon is gone', () => { speech.say('glim', 'One, two, three, four'); speech.hush('glim'); let n = 0; speech.step(1, () => n++); expect(n).toBe(0) })
 })
 

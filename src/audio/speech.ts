@@ -26,12 +26,16 @@ export function syllables(text: string, most = MOST): Syllable[] {
   return out
 }
 
-interface Voice { all: Syllable[]; t: number; next: number; side: number }
+interface Voice { all: Syllable[]; t: number; next: number; side: number; /** seconds until the last syllable is over */ done: number }
 const now = new Map<Speaker, Voice>()
 
 export const speech = {
-  /** Somebody starts to talk. side: where they stand in the picture, -1 to 1. */
-  say(who: Speaker, text: string, side = 0): void { if (who !== 'none') now.set(who, { all: syllables(text), t: 0, next: 0, side }) },
+  /** Somebody starts to talk. side: where they stand in the picture, -1 to 1. Two people never talk at once: whoever comes second waits until the first one is done. */
+  say(who: Speaker, text: string, side = 0): void {
+    if (who === 'none') return
+    const all = syllables(text), last = all[all.length - 1]; let wait = 0; for (const [o, v] of now) if (o !== who) wait = Math.max(wait, v.done - v.t + 0.25)
+    now.set(who, { all, t: -wait, next: 0, side, done: last ? last.at + last.long : 0 })
+  },
   /** Their balloon is gone. */
   hush(who: Speaker): void { now.delete(who) },
   /** One picture later. `voice` is called for every syllable that begins. */
@@ -39,7 +43,7 @@ export const speech = {
     for (const [who, v] of now) {
       if (v.next < v.all.length && v.t >= v.all[v.next]!.at + BEFORE) { voice(who, v.next, v.all.length, v.side); v.next++ }
       v.t += dt
-      const last = v.all[v.all.length - 1]; if (!last || v.t > last.at + last.long + 0.3) now.delete(who)
+      if (v.t > v.done) now.delete(who)
     }
   },
   /** How far a mouth is open: 0 shut, 1 as wide as it gets. It opens quickly and shuts slowly, once for every syllable. */
@@ -49,5 +53,5 @@ export const speech = {
     return u < 0.4 ? u / 0.4 : (1 - u) / 0.6
   },
   /** Is somebody still at it? */
-  talks(who: Speaker): boolean { return now.has(who) },
+  talks(who: Speaker): boolean { const v = now.get(who); return !!v && v.t >= 0 },
 }

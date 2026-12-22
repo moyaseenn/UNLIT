@@ -8,6 +8,7 @@ import { Vector3 } from 'three'
 import { noise, sound, type Ground } from '../audio'
 import { speech } from '../audio/speech'
 import { topAt, type Ledge, type Motion } from '../move/body'
+import { sea } from '../physics/sea'
 import { gust } from '../physics/wind'
 import type { World } from '../world/world'
 
@@ -28,14 +29,18 @@ const P = new Vector3(), S = new Vector3()
 interface Ride { y: number; way: number; goes: boolean }
 
 export class Hear {
-  /** the highest she has been since she last stood on something */
+  /** the highest she has been since she last stood on something, and seconds since she came down */
   private top = 0
-  private phase = 0
-  private stood = [1, 1]
-  /** the lantern: where it hung beside her, which way it swings, where it last turned round, and seconds since it was heard */
+  private down = 9
+  private stood: readonly boolean[] = [true, true]
+  private hoist = 0
+  /** the lantern: how far it leans (radians), which way it swings, where it last turned round, and seconds since it was heard */
   private swing = { at: 0, way: 0, turned: 0, still: 9 }
+  /** the water at some places of the wall, 8 m apart: how high it was, and whether it climbs */
+  private water = new Map<number, { h: number; climbs: boolean }>()
   private lamps = new WeakMap<object, boolean>()
   private rides = new WeakMap<object, Ride>()
+  private calm = 1
   private cast: unknown = null
   private staged = false
   private island: unknown = null
@@ -51,7 +56,9 @@ export class Hear {
   /** @param busy somebody is writing: the street round them holds its breath */
   tick(motions: readonly Motion[], dt: number, busy: boolean): void {
     const w = this.w, fresh = this.island !== w.island; this.island = w.island
-    this.feet(motions)
+    // Somebody who thinks hard is disturbed by every sound that isn't their own (docs/research/real/sound.md), so at the sign all of this is only just there.
+    this.calm = w.shot.k === 'stage' ? 0.4 : 1
+    this.feet(motions, dt)
     if (!fresh) this.lantern(dt)
     this.lights(fresh)
     this.wheels()
@@ -65,28 +72,25 @@ export class Hear {
   }
 
   // ---------------------------------------------------------------- her
-  private feet(motions: readonly Motion[]): void {
-    const w = this.w, b = w.body, at = w.kid.group.position, speed = Math.abs(b.vx), on = b.on
-    const girl = 'sweep' in w.kid ? (w.kid as unknown as { phase: number; boots?: { k: number }[] }) : null
-    const step = (l: Ledge, gain = 1): void => noise('step', { at, ground: ground(l), speed, gain })
+  private feet(motions: readonly Motion[], dt: number): void {
+    const w = this.w, b = w.body, kid = w.kid, at = kid.group.position, speed = Math.abs(b.vx), on = b.on
+    let landed = false; this.down += dt
     for (const m of motions) {
-      if (m.k === 'step') { if (!girl) step(m.ledge) }
-      else if (m.k === 'jump') noise('jump', { at })
-      else if (m.k === 'land') noise('land', { at, ground: ground(m.ledge), force: hard(this.top - topAt(m.ledge, b.x)) })
+      if (m.k === 'jump') noise('jump', { at })
+      else if (m.k === 'land') { landed = true; noise('land', { at, ground: ground(m.ledge), force: hard(this.top - topAt(m.ledge, b.x)) }) }
       else if (m.k === 'bounce') noise('bounce', { at })
       else if (m.k === 'through' || m.k === 'dropped') noise('fall', { at, gain: m.k === 'dropped' ? 1.3 : 0.7 })
       else if (m.k === 'rope' || m.k === 'line') { noise('swing', { at }); noise('grab', { at }) }
-      else if (m.k === 'mantle') noise('grab', { at, force: 0.8 })
+      else if (m.k === 'mantle') { landed = true; noise('grab', { at, force: 0.8 }) }
     }
+    if (landed) this.down = 0
     this.top = on || b.rope || b.line ? b.y : Math.max(this.top, b.y)
-    if (girl) {
-      // Her right heel comes down when her walk starts over, the left one half a walk later (world/life/player/gait.ts).
-      const was = this.phase, now = girl.phase, landed = motions.some(m => m.k === 'land')
-      if (on && !landed && speed > 0.12 && was !== now && ((was < 0.5 && now >= 0.5) || (now < was && was - now > 0.4))) step(on)
-      // and standing, when a boot is set down somewhere else
-      girl.boots?.forEach((q, i) => { if (on && speed <= 0.12 && q.k >= 1 && this.stood[i]! < 1) step(on, 0.55); this.stood[i] = q.k })
-      this.phase = now
-    }
+    // Each boot, in the picture in which it touches: walking and running, when she plants it to turn round, and when she shifts it standing.
+    const now = kid.stands
+    if (on && !landed) now.forEach((q, i) => { if (q && !this.stood[i]) noise('step', { at, ground: ground(on), speed, gain: speed <= 0.12 ? (this.down < 0.5 ? 0.35 : 0.55) : kid.sweep > 0 && speed > 2 ? 1.25 : 1 }) })
+    this.stood = now
+    // The stick is heavy. Every few seconds she hoists it into a better grip.
+    if (kid.hoist > 0.5 && this.hoist <= 0.5) noise('stick', { at: kid.light, force: 0.4, gain: this.calm }); this.hoist = kid.hoist
     // the hook runs along a line, and a long way down the air gets loud
     if (b.line) sound.flow('whirr', { speed: Math.hypot(b.vx, b.vy) / 17 })
     else if (!on && !b.rope && b.vy < -13) sound.flow('rush', { speed: (-b.vy - 13) / 6 })
@@ -94,12 +98,12 @@ export class Hear {
 
   /** It hangs on a ring and swings. Where it turns round, the ring creaks in its hook, and a hard turn makes the panes tick. One hears a wide swing every time, and a small one now and then. */
   private lantern(dt: number): void {
-    const { kid, body } = this.w, s = this.swing, a = kid.light, g = kid.group.position, f = this.w.island.strip.frame(body.x)
-    const at = (a.x - g.x) * f.tx + (a.z - g.z) * f.tz, v = dt > 0 ? (at - s.at) / dt : 0; s.at = at; s.still += dt
-    if (Math.abs(v) < 0.12) return
+    const { kid, body } = this.w, s = this.swing, up = kid.lamp, f = this.w.island.strip.frame(body.x)
+    const at = Math.asin(Math.max(-1, Math.min(1, up[1] * f.tx + up[9] * f.tz))), v = dt > 0 ? (at - s.at) / dt : 0; s.at = at; s.still += dt
+    if (Math.abs(v) < 0.25) return
     const way = Math.sign(v); if (way === s.way) return
     const wide = Math.abs(at - s.turned); s.way = way; s.turned = at
-    if (wide > 0.06 && s.still > 0.22 / wide) { s.still = 0; noise('lantern', { at: a, force: Math.min(1, wide / 0.55) }) } // a tenth of a metre: every 2 seconds, half a metre: every time
+    if (wide > 0.12 && s.still > 0.45 / wide) { s.still = 0; noise('lantern', { at: kid.light, force: Math.min(1, wide / 1.7), gain: this.calm }) }
   }
 
   // ---------------------------------------------------------------- light
@@ -137,8 +141,16 @@ export class Hear {
 
   // ---------------------------------------------------------------- wind and water
   private told = 0
+  /** The wind that lifts the washing, and the water at the quay wall under her: how high it stands is how loud it hisses, and where a wave is at its highest it slaps on the stones. */
   private air(dt: number): void {
+    const w = this.w, strip = w.island.strip, [inner, outer] = w.island.shore, R = strip.side < 0 ? inner : outer, writes = w.shot.k === 'stage'; let high: number | undefined
+    if (R) for (let n = Math.round(w.body.x / 8), k = -1; k <= 1; k++) {
+      const f = strip.frame((n + k) * 8), r = Math.hypot(f.x, f.z) || 1, x = (f.x / r) * R, z = (f.z / r) * R, h = sea.height(x, z), q = this.water.get(n + k) ?? { h, climbs: false }, top = q.h; this.water.set(n + k, q)
+      if (h < top && q.climbs && top > (writes ? 0.3 : 0.13)) noise('slap', { at: [x, top, z], force: (top - 0.08) / 0.34, gain: this.calm })
+      if (h !== top) q.climbs = h > top
+      q.h = h; if (!k) high = Math.max(0, Math.min(1, (h + 0.32) / 0.75))
+    }
     if ((this.told += dt) < 0.1) return
-    this.told = 0; sound.weather(gust(this.w.body.x, this.w.clock))
+    this.told = 0; sound.weather(gust(w.body.x, w.clock), high)
   }
 }

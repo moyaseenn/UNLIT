@@ -22,12 +22,12 @@
     const lamps = new Map(), was = { on: null, cast: null, lifts: new Map(), birds: new Map(), y: 0 }
     const step = g.step.bind(g)
     g.step = dt => {
-      frame++; was.on = w.body.on; const vy = w.body.vy, mine = w.kid.boots?.map(b => b.at[1])
+      frame++; was.on = w.body.on; const vy = w.body.vy, mine = w.kid.boots?.map(b => b.at[1]), stood = [...(w.kid.stands ?? [])]
       step(dt)
       const b = w.body, i = w.island?.strip.lotAt(b.x).i ?? 0
       if (!was.on && b.on) see('comes down', `${b.on.id} ${(-vy).toFixed(1)} m/s`)
       if (was.on && !b.on && b.vy > 5) see('jumps')
-      if (mine) w.kid.boots.forEach((q, s) => { if (mine[s] > q.at[1] + 1e-3 && q.at[1] < 0.075 && !(mine[s] < 0.08) && b.on) see('a boot touches', s ? 'left' : 'right') })
+      if (mine && was.on && b.on) w.kid.boots.forEach((q, s) => { if (!stood[s] && w.kid.stands[s]) see('a boot touches', `${s ? 'left' : 'right'}, ${Math.abs(b.vx).toFixed(1)} m/s, from ${mine[s].toFixed(3)} to ${q.at[1].toFixed(3)} m`) })
       for (let j = Math.max(0, i - 3); j <= i + 3; j++) for (const l of w.places[j]?.notes.lamps ?? []) { const on = w.past(l.zone, l.p) > 0; if (on && lamps.get(l) === false) see('a lamp comes on', `place ${j}`); lamps.set(l, on) }
       if (w.cast && w.cast !== was.cast) see('the pole goes up'); was.cast = w.cast
       for (const p of w.places) {
