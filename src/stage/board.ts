@@ -13,10 +13,18 @@ export interface Cell {
 export interface Board {
   /** the answer the town is waiting for, hanging there dark */
   want(shape: Shape | null): void
-  /** what the program has said so far, over the goal */
-  got(shape: Shape | null): void
+  /** what the program has said so far, over the goal. goal: what it should say, when nobody has told that before */
+  got(shape: Shape | null, goal?: Shape): void
   /** where a letter or a block stands on the screen, in CSS pixels. It need not exist yet */
   spot(row: number, col: number): { x: number; y: number }
+  /** none of them is turning any more */
+  still?(): boolean
+  /**
+   * Something big in the street says or plays what is printed itself: every line, counted from 0, at the moment it's there, and the program waits for it.
+   * `stands`: everything printed so far is simply there, for stepping through by hand.
+   */
+  heard?(line: string, n: number): Promise<void>
+  stands?(screen: string): void
   /** on the lower beam of the sign, right over this one: the flame's light falls on it from there. null when they don't hang under a sign */
   over?(row: number, col: number): { x: number; y: number } | null
   /** how far down on the page it reaches while it hangs small under a sign, null while nothing hangs there */

@@ -482,10 +482,12 @@ export class Folk {
   get round(): number { return this.self?.round ?? this.shape.head }
   /** Their paint is there, so one sees them. Nobody talks before that. */
   get there(): boolean { return this.self?.there ?? true }
+  /** something big hangs in front of them, and only their legs would stand out from under it (game/sign.ts) */
+  behind = false
   /** far: how many metres they are away. Can we see them from there? Their paint is fetched a little before that, and let go of when they're far behind us */
   seen(far: number, camera: PerspectiveCamera): boolean {
     if (this.self) { if (far > 50) this.self.near(0); else if (far < 44) this.self.near((this.ink.height * this.ink.gl.getPixelRatio()) / 2 / Math.tan((camera.fov * Math.PI) / 360) / Math.max(1, camera.position.distanceTo(this.at) - 0.5)) }
-    return far < 34
+    return far < 34 && !this.behind
   }
   /** Which lamps shine on them now. Once per picture, after update(). */
   light(time: number, camera: PerspectiveCamera): void {

@@ -375,7 +375,8 @@ const player = shape<Player>(
   ['id'],
 )
 
-const idsOf = (p: Player): string[] => [p.id, ...Object.keys(p.ids)]
+/** Everything this person is called in any save: their id first, and then the ones they had before two players turned out to be one. */
+export const idsOf = (p: Player): PlayerId[] => [p.id, ...Object.keys(p.ids).filter(id => id !== p.id)]
 
 function onePerson(a: Player, b: Player): Player {
   const joined = player.join(a, b)

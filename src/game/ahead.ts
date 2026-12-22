@@ -26,23 +26,49 @@ const topOf = (l: Ledge, x: number): number => l.y + ((l.y1 ?? l.y) - l.y) * Mat
 
 /** Where to take off from a and where to land on b, or null if nobody gets across. lift: how far a has gone up by then. low: how far b still comes down */
 function hop(a: Ledge, x: number, b: Ledge, lift = 0, low = 0): Hop | null {
+  // too high or too far, whatever they do
+  const rise = Math.min(b.y, b.y1 ?? b.y) - low - Math.max(a.y, a.y1 ?? a.y) - lift; if (rise > highest() || Math.max(b.x0 - a.x1, a.x0 - b.x1) > far(Math.max(-6, rise))) return null
   const at = (from: number, to: number): Hop => ({ from: { x: from, y: topOf(a, from) + lift }, to: { x: to, y: topOf(b, to) - low }, a, b, ...(lift ? { on: a } : {}) })
   const on = Math.min(ON, (b.x1 - b.x0) / 2), lo = a.x0 + 0.15, hi = a.x1 - 0.15, all: Hop[] = []
-  if (a.x1 <= b.x0) all.push(at(Math.max(lo, hi), b.x0 + on)); else if (b.x1 <= a.x0) all.push(at(Math.min(lo, hi), b.x1 - on)); else {
-    const up = topOf(b, Math.max(a.x0, b.x0)) - low > topOf(a, Math.max(a.x0, b.x0)) + lift, off = up ? CLEAR : -0.2
-    if (b.x0 - off >= lo && b.x0 - off <= hi) all.push(at(b.x0 - off, b.x0 + on))
-    if (b.x1 + off >= lo && b.x1 + off <= hi) all.push(at(b.x1 + off, b.x1 - on))
+  if (a.x1 <= b.x0 + 0.05) all.push(at(Math.max(lo, hi), b.x0 + on)); else if (b.x1 <= a.x0 + 0.05) all.push(at(Math.min(lo, hi), b.x1 - on)); else {
+    if (topOf(b, Math.max(a.x0, b.x0)) - low > topOf(a, Math.max(a.x0, b.x0)) + lift) {
+      if (b.x0 - CLEAR >= lo && b.x0 - CLEAR <= hi) all.push(at(b.x0 - CLEAR, b.x0 + on))
+      if (b.x1 + CLEAR >= lo && b.x1 + CLEAR <= hi) all.push(at(b.x1 + CLEAR, b.x1 - on))
+    } else { // down: over the end of what they stand on
+      if (b.x1 > a.x1 + 0.4) all.push(at(Math.max(lo, hi), a.x1 + 0.4))
+      if (b.x0 < a.x0 - 0.4) all.push(at(Math.min(lo, hi), a.x0 - 0.4))
+    }
     if (!all.length) { const m = Math.max(Math.max(a.x0, b.x0) + 0.1, Math.min(Math.min(a.x1, b.x1) - 0.1, x)); all.push(at(m, m)) } // right through it from below, as we can
   }
   const ok = all.filter(h => { const dy = h.to.y - h.from.y; return dy <= highest() && dy > -6 && Math.abs(h.to.x - h.from.x) <= far(dy) })
   return ok.sort((p, q) => Math.abs(p.from.x - x) - Math.abs(q.from.x - x))[0] ?? null
 }
 
-/** The hops from here to there over everything that holds, the shortest way. null: there is none. A hoist counts from the bottom, wherever it hangs right now: that's where you get on. */
-export function way(ledges: readonly Ledge[], from: { x: number; y: number }, to: { x: number; y: number }, rides: readonly Ride[] = []): Hop[] | null {
-  const all = ledges.filter(l => l.lit || l.stone), under = (p: { x: number; y: number }): number => {
-    let best = -1, far = 0.6
-    all.forEach((l, i) => { if (p.x < l.x0 - 0.3 || p.x > l.x1 + 0.3) return; const d = Math.abs(topOf(l, p.x) - p.y); if (d < far) { far = d; best = i } })
+/** Is this one a hop somebody new may miss: nearly as far as she gets at all, or so high that she only just gets her feet up there? Then there had better be no other way */
+const hard = (h: Hop): boolean => { const dy = h.to.y - h.from.y; return Math.abs(h.to.x - h.from.x) > farthest(Math.max(-6, dy)) * 0.75 || dy > highest() - 0.12 }
+const RISKY = 14
+/** Something as small as a single letter is easy to fly past, so rather over something wide */
+const small = (l: Ledge): boolean => l.x1 - l.x0 < 1, NARROW = 5
+
+/** how far past the end of a letter somebody may stand and still stands on it: her toes hold her for 32 cm (move/body.ts), and a little more so that nobody ever stands nowhere */
+const TOES = 0.4
+
+/** Everything that holds right now. Letters side by side are one plank, because nobody hops from letter to letter through a word. of: which plank a letter belongs to */
+function planks(ledges: readonly Ledge[], rides: readonly Ride[]): { all: Ledge[]; of: Map<Ledge, number> } {
+  const all: Ledge[] = [], of = new Map<Ledge, number>(); let last: Ledge | null = null // the plank that may still get longer
+  for (const l of ledges.filter(l => l.lit || l.stone).sort((p, q) => Math.round((p.y - q.y) * 50) || p.x0 - q.x0)) {
+    const alone = l.stone || !!l.bounce || l.y1 !== undefined || rides.some(r => r.ledge === l)
+    if (!alone && last && Math.abs(l.y - last.y) < 0.02 && l.x0 > last.x1 - 0.1 && l.x0 - last.x1 < 0.55) last.x1 = Math.max(last.x1, l.x1); else { last = alone ? null : { ...l }; all.push(last ?? l) }
+    of.set(l, all.length - 1)
+  }
+  return { all, of }
+}
+
+/** The hops from here to there over everything that holds, the shortest way. null: there is none. A hoist counts from the bottom, wherever it hangs right now: that's where you get on. on: what they stand on, if somebody knows it for sure */
+export function way(ledges: readonly Ledge[], from: { x: number; y: number; on?: Ledge | null }, to: { x: number; y: number }, rides: readonly Ride[] = []): Hop[] | null {
+  const { all, of } = planks(ledges, rides), under = (p: { x: number; y: number; on?: Ledge | null }): number => {
+    let best = (p.on && of.get(p.on)) ?? -1, far = 0.6; if (best >= 0) return best
+    all.forEach((l, i) => { const off = Math.max(l.x0 - p.x, p.x - l.x1, 0); if (off > TOES) return; const d = Math.abs(topOf(l, p.x) - p.y) + off * 0.1; if (d < far) { far = d; best = i } })
     return best
   }
   const a = under(from), z = under(to); if (a < 0 || z < 0) return null
@@ -57,10 +83,30 @@ export function way(ledges: readonly Ledge[], from: { x: number; y: number }, to
     all.forEach((b, k) => {
       if (done.has(k)) return
       const r = rides.find(q => q.ledge === all[i]), q = rides.find(q => q.ledge === b), h = hop(all[i]!, come[i]!.x, b, r ? r.y1 - r.ledge.y : 0, q ? q.ledge.y - q.y0 : 0); if (!h) return; if (q) h.waits = q
-      const c = cost[i]! + Math.abs(h.from.x - come[i]!.x) + 1.2 + Math.abs(h.to.x - h.from.x) + (h.to.y < h.from.y - 0.4 ? 3 : 0) + (k === z ? Math.abs(h.to.x - to.x) : 0) + (b.id.startsWith('x') ? 9 : 0) // over the letters, that's what they are there for, and not round them over somebody's wall
+      const c = cost[i]! + (hard(h) ? RISKY : 0) + (small(b) ? NARROW : 0) + Math.abs(h.from.x - come[i]!.x) + 1.2 + Math.abs(h.to.x - h.from.x) + (h.to.y < h.from.y - 0.4 ? 3 : 0) + (k === z ? Math.abs(h.to.x - to.x) : 0) + (b.id.startsWith('x') ? 9 : 0) // over the letters, that's what they are there for, and not round them over somebody's wall
       if (c < cost[k]!) { cost[k] = c; come[k] = { x: h.to.x, hops: [...come[i]!.hops, h] } }
     })
   }
+}
+
+/** The keys for this hop, from where she stands right now. Nothing to press on a hoist: it goes up by itself, and it comes down by itself. */
+export function press(h: Hop | undefined, b: { x: number; y: number }): ('→' | '←' | '↓' | 'space')[] {
+  if (!h || (h.on && b.y < h.from.y - 0.3)) return []
+  const left = h.from.x - b.x, by = h.to.x - h.from.x, up = h.to.y - h.from.y, side = (d: number): '→' | '←' => (d > 0 ? '→' : '←')
+  if (away(h) && Math.abs(left) < 1.6) return []
+  // on to what lies beside it, or down over the end: just walk on
+  const gap = Math.max(h.b.x0 - h.a.x1, h.a.x0 - h.b.x1)
+  if (by && !h.on && !h.waits && ((up < -0.4 && gap < 0.6) || (Math.abs(up) < 0.3 && gap > -0.06 && gap < 0.5))) return [side(by)]
+  // straight down: through what she stands on
+  if (!by && up < -0.4) return h.a.stone ? [side(left || 1)] : ['↓', 'space']
+  // something small right over what she stands on: get under it and go straight up, or she flies past it
+  const mid = (h.b.x0 + h.b.x1) / 2 - b.x
+  if (up > 0.4 && small(h.b) && h.b.x0 > h.a.x0 && h.b.x1 < h.a.x1 && Math.abs(mid) < 3) return Math.abs(mid) < 0.35 ? ['space'] : [side(mid)]
+  // from anywhere she gets there, and not only from the one best place
+  const over = Math.min(0.3, (h.b.x1 - h.b.x0) / 2), to = Math.max(h.b.x0 + over, Math.min(h.b.x1 - over, b.x)) - b.x
+  if (Math.abs(to) < 0.1 && up > 0.3) return ['space']
+  if (Math.abs(to) < farthest(Math.max(-6, up)) * 0.6 || Math.abs(left) < 0.35) return [side(to || by), 'space']
+  return [side(left)]
 }
 
 /** how fast somebody falls and how far above the edge their feet get, as in move/body.ts */

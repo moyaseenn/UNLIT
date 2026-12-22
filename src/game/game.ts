@@ -8,7 +8,8 @@ import { Pace } from '../render/pace'
 import { road } from '../content/path'
 import type { IslandId } from '../content/town'
 import { places } from '../content/town/all'
-import { openKeeper, type Keeper } from '../play/save'
+import { older } from '../play/made'
+import { openKeeper, WORDS, type Keeper } from '../play/save'
 import { press, step as speak } from '../stage/say'
 import { Stage } from '../stage/stage'
 import { loadFronts } from '../world/fronts'
@@ -23,7 +24,7 @@ import { coldOpen, firstName } from './cold-open'
 import { sig } from './both'
 import { enter, nextClimb, steps } from './door'
 import { Doorstep } from './doorstep'
-import { front } from './front'
+import { front, sign } from './front'
 import { Guide } from './guide'
 import { Feel } from './feel'
 import { Hear } from './hear'
@@ -45,7 +46,7 @@ export interface Spot {
   go(): void
 }
 /** What other files put into a street once it is there: the ferry, the gates, whoever comes back with an old problem. They may be missing. */
-const extras = import.meta.glob<Record<string, unknown>>(['./ferry.ts', './gate.ts', './visits.ts'], { eager: true })
+const extras = import.meta.glob<Record<string, unknown>>(['./ferry.ts', './gate.ts', './visits.ts', './site.ts'], { eager: true })
 
 export class Game {
   readonly world: World
@@ -61,6 +62,8 @@ export class Game {
   scene = false
   /** the first picture is up, with the town only as its background */
   titling = false
+  /** nothing is in the save, and the place where it should be didn't open. The first picture asks about that before anybody begins (question.ts) */
+  lost = false
   /** the other player, when there is one */
   readonly together: Together
   /** whoever needs light next, and how they call */
@@ -112,7 +115,7 @@ export class Game {
     const at = params.get('at')
     const [keeper] = await Promise.all([openKeeper(), Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')])
     this.keeper = keeper
-    if (at === null || params.has('save')) this.book = new Kept(keeper)
+    if (at === null || params.has('save')) { this.book = new Kept(keeper); this.listen(keeper) }
     const last = this.book.stand(), was = last && this.book.seen('opening') && ISLANDS.includes(last.island) ? last : null
     this.titling = at === null && !params.has('go') // the first picture is always the quay, wherever somebody stopped (front.ts)
     if (at !== null) this.skipTo(at)
@@ -121,14 +124,31 @@ export class Game {
     if (params.has('film')) Object.assign(window, { tick: (dt: number) => this.step(dt) }); else this.run()
     void import('../engine/python').then(m => m.python.warm())
     if (at === null) {
+      const known = this.book.seen('opening')
       if (!params.has('go')) await front(this, was)
       const again = this.book.seen('opening')
+      // The other laptop had kept our town, and it came back while we met (play/keepsake.ts). So it opens where we stopped.
+      if (again && !known) { const s = this.book.stand(); await this.veil(1, 0.3); this.sail(s?.island ?? 'saltwick', s?.lot, s?.x, s?.y); void this.veil(0, 0.6) }
       if (!again) { await coldOpen(this); this.book.see('opening'); for (const l of this.world.island.lots) this.shine(l.id) }
       if (!this.book.seen('name')) void firstName(this).then(() => this.book.see('name'))
       if (again) void this.doorstep.back()
     } else void this.doorstep.back()
     this.scene = false; this.mood()
   }
+  /** The save can have something to say, and lights can come into it from outside: from another window of the game, or from a store that woke up late. */
+  private listen(keeper: Keeper): void {
+    const file = older(), known = this.book.seen('opening')
+    if (file) this.together.say(file, 'file', () => true)
+    keeper.onTrouble(t => { if (t === 'lost') this.lost = true; else this.together.say(WORDS[t], `save ${t}`, () => true) })
+    keeper.onChange(why => {
+      if (why === 'here') return
+      if (known || !this.book.seen('opening')) { this.catchUp(); return }
+      // We greeted somebody as new, and now their town is here. It opens once more, the way they left it.
+      if (!sessionStorage.getItem('unlit/late')) { sessionStorage.setItem('unlit/late', 'yes'); location.reload() }
+    })
+  }
+  /** Whatever is alight in the save goes on in the street as well. */
+  catchUp(): void { for (const l of this.world.island?.lots ?? []) this.shine(l.id) }
   /** The painted look (docs/PAINT.md). It has to be there before a street is opened, because it decides how the houses are built. Without its picture the town still stands, only plain. ?plain leaves it off, to compare. */
   private async paint(): Promise<void> {
     if (params.has('plain')) return
@@ -162,20 +182,20 @@ export class Game {
     this.wake()
     const s = l.s + (x ?? -4.4), ground = w.island.strip.ground(s)
     w.put(s, Math.max(ground, l.y + y))
-    for (const m of Object.values(extras)) for (const make of ['harbor', 'gates', 'visits']) if (typeof m[make] === 'function') (m[make] as (g: Game) => void)(this)
+    for (const m of Object.values(extras)) for (const make of ['harbor', 'gates', 'visits', 'sites']) if (typeof m[make] === 'function') (m[make] as (g: Game) => void)(this)
     if (this.book.seen('opening')) this.note()
     this.mood()
   }
   /** How far a place is alight: a house as far as its programs run, a gate once its moth is gone, and a resting place along with its neighbour's beacon. */
   private stands(i: number): number {
     const { lots } = this.world.island, l = lots[i]!, full = (j: number): boolean => lots[j]?.kind === 'house' && this.book.level(lots[j]!.id) >= 5
-    if (l.kind === 'house') return this.book.level(l.id)
+    if (l.kind === 'house' || l.kind === 'site') return this.book.level(l.id)
     if (l.kind === 'gate') return this.book.beaten(l.id) ? 5 : 0
     if (l.kind === 'rest') return full(i - 1) || full(i + 1) ? 5 : 0
     return l.id !== 'pier-5' && full(lots.findIndex(q => q.kind === 'house')) ? 5 : 0
   }
   /** Resting places and such that a beacon at this house brings along. */
-  along(i: number): number[] { return this.world.island.lots.flatMap((l, j) => (l.kind !== 'house' && l.kind !== 'gate' && !this.world.level(j) && this.stands(j) && j !== i ? [j] : [])) }
+  along(i: number): number[] { return this.world.island.lots.flatMap((l, j) => (l.kind !== 'house' && l.kind !== 'gate' && l.kind !== 'site' && !this.world.level(j) && this.stands(j) && j !== i ? [j] : [])) }
   /** Places that were just built get their answers back on the wall. Nobody waits at a door that has no program behind it yet. */
   private wake(): void {
     const w = this.world
@@ -266,7 +286,7 @@ export class Game {
   // ---------------------------------------------------------------- the street
   lit(): number { const all = this.world.island.lots.filter(l => l.kind === 'house'), n = all.filter(l => this.book.level(l.id) >= 5).length; return all.length ? n / all.length : 0 }
   voices(): number { return this.world.island.lots.filter(l => l.kind === 'house' && this.book.level(l.id) > 0).length }
-  mood(): void { sound.music('street', { island: this.world.island.id, lit: this.lit(), voices: this.voices() }) }
+  mood(): void { sound.music('street', { island: this.world.island.id, lit: this.lit(), voices: this.voices() }); sign(this) }
 
   /** The socket the player stands at, if there is one. */
   private at(): { i: number; climb: Climb } | null {

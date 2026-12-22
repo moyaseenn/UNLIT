@@ -62,6 +62,7 @@ export const place: Place = {
         planks: ['WHO?\nAna\nHELLO Ana', 'HELLO Ana', 'WHO?\nHELLO Ana'],
         right: 2,
         why: 'The question goes on the sign. The answer goes in the lantern.',
+        but: ['`return` hands it over quietly. Only `print` puts something on the sign.', '`ask` has a `print` in it. So the question goes up first.'],
       },
       tell: ['This one asks out loud, then comes back with a name.', '`input("WHO? ")` does both, and stays on the same line.'],
       scrap: {

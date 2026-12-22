@@ -85,7 +85,7 @@ export type Opener =
       }[]
     }
   /** A gap and three planks. The program's output is on one of them. */
-  | { kind: 'leap'; code: string; planks: [string, string, string]; right: 0 | 1 | 2; /** ≤14 words, why the right one is right */ why: string }
+  | { kind: 'leap'; code: string; planks: [string, string, string]; right: 0 | 1 | 2; /** ≤14 words, why the right one is right */ why: string; /** ≤14 words each, why the other two aren't it, in their order */ but?: [string, string] }
   /**
    * The program is already running and its values are dials: {{6|1..9}},
    * {{0.5|0..1|0.1}} or {{"tea"|"tea","salt","rope"}}. Every turn runs it again.
@@ -173,6 +173,8 @@ export interface Step {
   ask: string
   /** the exact order on the slip, as plain as a recipe. ≤35 words, backticks for names and exact text */
   job: string
+  /** For a job with many right answers, where nothing dark hangs under the board to fill in: how the sign could look, as a little sign beside the words. `{name}` is what hangs there tonight. One of the answers has to make exactly this. */
+  like?: string
   /** what each given lantern is, ≤6 words each: { crates: 'weights on the hook' } */
   given?: Record<string, string>
   /** what the program works on, as something to look at */

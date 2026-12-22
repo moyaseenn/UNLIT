@@ -15,6 +15,8 @@
   window.cancelAnimationFrame = i => { if (!frames.delete(i)) real.caf(i) }
   performance.now = () => (film.on ? t0 + t : real.now())
   Date.now = () => (film.on ? d0 + t : real.date())
+  // Something that starts to move between two pictures (after an answer came back, say) waits for the next one too. Otherwise it runs on by the real clock and is over before anybody looks
+  const born = Element.prototype.animate; Element.prototype.animate = function (...a) { const q = born.apply(this, a); if (film.on) { q.pause(); moving.set(q, { t: 0, end: Number(q.effect?.getComputedTiming().endTime ?? Infinity) }) } return q }
   // Nobody hears it in here anyway: the sounds are written down and played again outside (tests/audio/bench.ts).
   window.AudioContext = window.webkitAudioContext = undefined
 

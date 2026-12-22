@@ -5,7 +5,7 @@
  * the screen, so the flame can walk on it.
  */
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
-import { defaultKeymap, history, historyKeymap, indentLess, indentMore, insertNewlineAndIndent } from '@codemirror/commands'
+import { defaultKeymap, history, historyKeymap, indentLess, indentMore } from '@codemirror/commands'
 import { java } from '@codemirror/lang-java'
 import { python } from '@codemirror/lang-python'
 import { bracketMatching, HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language'
@@ -24,13 +24,30 @@ export interface Span {
   c1: number
 }
 
-/** A part of the code the player fills in. `wide` is how many letters it looks like while it's empty. */
+/** A part of the code the player fills in. `wide` is how many letters it looks like while it's empty. dial: it isn't typed but turned: the at-th word of so many stands there, and on says it's this one's turn. */
 export interface Hole extends Span {
   wide?: number
+  dial?: { at: number; of: number; on: boolean }
 }
 
 /** Something shown on the code: a whole line, or columns c0..c1 of it. */
 export type Mark = Partial<Span> & { line: number; class: string }
+
+/**
+ * A new line begins right under the one above it, and one step further in after a `:` or a `{`. Nothing else moves it: an editor that lines the next
+ * line up with a bracket somebody forgot to close pushes it to the right, and a beginner then hunts for a mistake they never made.
+ */
+function newLine(view: EditorView, lang: Lang | undefined): boolean {
+  const { state } = view, { from, to } = state.selection.main, line = state.doc.lineAt(from), last = state.doc.lineAt(to)
+  const before = line.text.slice(0, from - line.from), after = last.text.slice(to - last.from), edge = /^\s*/.exec(before)![0]
+  // What stands in quotes or in a note opens nothing.
+  const code = before.replace(/(["'])(?:\\.|(?!\1).)*\1/g, '_').replace(lang === 'java' ? /\/\/.*/ : /#.*/, '').trimEnd()
+  const opens = /[:{]$/.test(code) && !/["']/.test(code), under = `\n${edge}${opens ? state.facet(indentUnit) : ''}`, closes = opens && /^\s*\}/.test(after)
+  // The rest of the line goes along, without the spaces that stood between the two.
+  const gap = before.trim() ? /^ */.exec(after)![0].length : 0
+  view.dispatch({ changes: { from, to: to + gap, insert: closes ? `${under}\n${edge}` : under }, selection: { anchor: from + under.length }, scrollIntoView: true, userEvent: 'input' })
+  return true
+}
 
 export interface EditorOptions {
   code?: string
@@ -76,6 +93,7 @@ interface Open {
   from: number
   to: number
   wide: number
+  dial?: Hole['dial']
 }
 const setHoles = StateEffect.define<Open[] | null>()
 /** set by the game, not by the player's hands */
@@ -108,7 +126,9 @@ const onlyHoles = EditorState.transactionFilter.of(tr => {
     if (own && anchor !== head) return [tr, { selection: EditorSelection.range(anchor, clip(head, own)) }]
     const here = at(was)
     if (here && !tr.isUserEvent('select.pointer')) {
-      const next = head > was ? holes.find(h => h.from > here.to) : holes.findLast(h => h.to < here.from)
+      // one step over the edge goes on to the next gap. A jump to the end of the line only goes to the end of this gap.
+      const { doc } = tr.startState, jump = Math.abs(head - was) > 1 && doc.lineAt(head).number === doc.lineAt(was).number
+      const next = jump ? null : head > was ? holes.find(h => h.from > here.to) : holes.findLast(h => h.to < here.from)
       return [tr, { selection: { anchor: next ? (head > was ? next.from : next.to) : clip(head, here) } }]
     }
     const near = holes.reduce((a, b) => (Math.abs(clip(head, b) - head) < Math.abs(clip(head, a) - head) ? b : a))
@@ -129,18 +149,20 @@ class Room extends WidgetType {
   toDOM(): HTMLElement {
     const el = document.createElement('span')
     el.className = 'c-room'
-    el.style.width = `${this.wide}ch`
+    el.style.paddingLeft = `${this.wide}ch`
     el.dataset.room = String(this.wide)
     if (this.end) el.dataset.end = 'yes'
     return el
   }
 }
 const room = (h: Open): number => Math.max(0, h.wide - (h.to - h.from))
+/** how much of the strip is before the word and behind it. A word on a dial lies in the middle, one that is typed begins on the left */
+const before = (h: Open): number => SIDE + (h.dial ? room(h) / 2 : 0), after = (h: Open): number => SIDE + room(h) / (h.dial ? 2 : 1)
 const holeMarks = EditorView.decorations.compute([holesField, 'doc'], state =>
   Decoration.set(
     (state.field(holesField) ?? []).flatMap(h => [
-      Decoration.widget({ widget: new Room(SIDE, false), side: -1 }).range(h.from),
-      Decoration.widget({ widget: new Room(room(h) + SIDE, true), side: 1 }).range(h.to),
+      Decoration.widget({ widget: new Room(before(h), false), side: -1 }).range(h.from),
+      Decoration.widget({ widget: new Room(after(h), true), side: 1 }).range(h.to),
     ]),
     true,
   ),
@@ -156,6 +178,7 @@ export class Editor {
   constructor(parent: HTMLElement, opts: EditorOptions = {}) {
     this.opts = opts
     this.view = new EditorView({ parent, state: this.fresh(opts) })
+    this.pages()
     if (opts.holes) this.holes(opts.holes)
   }
 
@@ -200,9 +223,9 @@ export class Editor {
               if (view.state.field(holesField)) return this.nextEmpty() || run()
               if (this.opts.enterRuns && view.state.doc.lines === 1) return run()
               // Nobody begins with an empty line on purpose, and everybody's first line is line 1.
-              return !view.state.doc.length || insertNewlineAndIndent(view)
+              return !view.state.doc.length || newLine(view, this.opts.lang)
             },
-            shift: view => performance.now() < this.deaf || !view.state.doc.length || insertNewlineAndIndent(view),
+            shift: view => performance.now() < this.deaf || !view.state.doc.length || newLine(view, this.opts.lang),
           },
           { key: 'Tab', run: view => (view.state.field(holesField) ? this.nextHole(1) || true : indentMore(view)), shift: view => (view.state.field(holesField) ? this.nextHole(-1) || true : indentLess(view)) },
           {
@@ -215,6 +238,7 @@ export class Editor {
         ]),
       ),
       keymap.of([...(opts.closing ? closeBracketsKeymap : []), ...defaultKeymap, ...historyKeymap]),
+      EditorView.scrollHandler.of((view, range) => { if (this.page.rows) this.turn(view.state.doc.lineAt(range.head).number); return !!this.page.rows }),
       EditorView.updateListener.of(u => {
         if (u.selectionSet && !u.docChanged) this.opts.onMove?.()
         if (!u.docChanged || u.transactions.every(tr => tr.annotation(fromGame))) return
@@ -230,21 +254,49 @@ export class Editor {
     return this.view.state.doc.toString()
   }
 
+  /** A whole program can be longer than its board. So many lines are seen at once, and one is so high. It only moves by whole lines, so none is ever cut through. rows 0: everything is there */
+  page = { rows: 0, row: 0 }
+  /** the first line that can be seen */
+  get top(): number { return this.page.rows ? Math.round(this.view.scrollDOM.scrollTop / this.page.row) + 1 : 1 }
+  /** Just so far that this line can be seen. */
+  private turn(line: number): void {
+    const { rows, row } = this.page, to = Math.max(1, line - rows + 1, Math.min(this.top, line))
+    if (to !== this.top) this.view.scrollDOM.scrollTop = (to - 1) * row
+  }
+  /** The line somebody writes in can be seen, also after the window has got another size. */
+  see(): void { if (this.page.rows) this.turn(this.view.state.doc.lineAt(this.view.state.selection.main.head).number) }
+  private pages(): void {
+    const el = this.view.scrollDOM; let rest = 0
+    el.addEventListener('wheel', e => {
+      const { rows, row } = this.page; if (!rows) return
+      e.preventDefault(); rest += e.deltaMode ? e.deltaY * row : e.deltaY
+      const n = Math.trunc(rest / row); if (n) { rest -= n * row; el.scrollTop = (this.top - 1 + n) * row }
+    }, { passive: false })
+    // whatever the browser scrolls by itself ends on a whole line too
+    el.addEventListener('scroll', () => { const { rows, row } = this.page; if (rows && Math.abs(el.scrollTop - (this.top - 1) * row) > 1) el.scrollTop = (this.top - 1) * row })
+  }
+
   /** Put text on the wall. Not something the player typed. */
   write(code: string, holes: Hole[] | null = null): void {
+    this.swapped = true
     this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: code }, annotations: fromGame.of(true), effects: setHoles.of(null) })
     this.holes(holes)
     this.mark([])
   }
 
+  private swapped = false
+  /** Has the game put another program here since somebody asked last? */
+  rewritten(): boolean { const was = this.swapped; this.swapped = false; return was }
+
   holes(spans: Hole[] | null): void {
     const doc = this.view.state.doc
     const at = spans?.map(s => {
       const line = doc.line(s.line)
-      return { from: line.from + s.c0, to: line.from + s.c1, wide: s.wide ?? 3 }
+      return { from: line.from + s.c0, to: line.from + s.c1, wide: s.wide ?? 3, dial: s.dial }
     })
     this.view.dispatch({ effects: setHoles.of(at ?? null) })
     this.view.dom.parentElement?.classList.toggle('gaps', !!at)
+    this.view.dom.parentElement?.classList.toggle('turns', !!at?.some(h => h.dial))
     if (at?.[0]) this.view.dispatch({ selection: EditorSelection.range(at[0].from, at[0].to) })
   }
 
@@ -260,9 +312,9 @@ export class Editor {
   }
 
   /** The gaps in a line: from which to which column, and how many letters of empty strip are before and behind the word. */
-  gaps(line: number): { c0: number; c1: number; before: number; after: number }[] {
+  gaps(line: number): { c0: number; c1: number; before: number; after: number; dial?: Hole['dial'] }[] {
     const l = this.view.state.doc.line(line)
-    return (this.view.state.field(holesField) ?? []).filter(h => h.from >= l.from && h.to <= l.to).map(h => ({ c0: h.from - l.from, c1: h.to - l.from, before: SIDE, after: room(h) + SIDE }))
+    return (this.view.state.field(holesField) ?? []).filter(h => h.from >= l.from && h.to <= l.to).map(h => ({ c0: h.from - l.from, c1: h.to - l.from, before: before(h), after: after(h), dial: h.dial }))
   }
   /** How wide a piece of a line is, in letters, with the room on the strips. */
   span(line: number, c0: number, c1: number): number {

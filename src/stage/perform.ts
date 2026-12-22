@@ -63,6 +63,8 @@ export class Performer {
   onMoment?: (i: number) => void
   /** Git only: the folder, drawn after every command */
   album?: { draw(repo: RepoView, quick?: boolean): void }
+  /** Glim's words end before he leaves his line: they hang on his mouth, and he would draw them over the code */
+  hush: () => Promise<void> = () => Promise.resolve()
   /** the main program's names, every time one of them has changed */
   onNames?: (names: ReadonlyMap<string, Val>) => void
 
@@ -101,6 +103,7 @@ export class Performer {
 
   /** Everything printed so far, standing on the building. */
   private say(screen: string): void {
+    if (this.board.stands) return this.board.stands(screen)
     this.board.got(screen ? shapeOf(this.album ? onWall(screen) : screen, true) : null)
   }
 
@@ -163,10 +166,26 @@ export class Performer {
       await this.moment(m, beats[i - from]!, mine, !!o.arrived && i === from)
       if (mine !== this.stamp) return false
     }
+    // a last line without an end is a line too
+    const rest = end === this.moments.length ? (this.moments[end - 1]?.screen ?? '').split('\n') : ['']
+    if (rest[rest.length - 1]) await this.board.heard?.(rest[rest.length - 1]!, rest.length - 1)
+    if (mine !== this.stamp) return false
     this.fold.drop()
     this.editor.mark([])
     this.flame.speed = 1
     return true
+  }
+
+  /** Something in the street takes every finished line and does it. The flame waits at the line that printed it and looks there. */
+  private async hand(before: string, screen: string): Promise<void> {
+    const { stamp, flame, board } = this, lines = screen.split('\n')
+    for (let n = before.split('\n').length - 1; n < lines.length - 1; n++) {
+      if (stamp !== this.stamp) return
+      const to = board.spot(n, 0)
+      flame.mood = 'calm'
+      flame.look(to.x, to.y)
+      await board.heard!(lines[n]!, n)
+    }
   }
 
   /** Go to a moment's line and stand there, before the line has done anything. */
@@ -211,18 +230,25 @@ export class Performer {
   /** it is on that beam */
   private low = false
 
-  /** Along the beam in small hops, as far as x. */
+  /** Along the beam in small hops, as far as x. A hop takes its time however far it is, or it would leave the beam and fly straight over the code. */
   private async run(x: number, y: number, ms: number): Promise<void> {
-    const { flame } = this, from = flame.x, n = Math.max(1, Math.ceil(Math.abs(x - from) / (flame.size * 1.4)))
-    for (let i = 1; i <= n; i++) await flame.go(from + ((x - from) * i) / n, y, ms / n, 0.68)
+    const { flame } = this, from = flame.x, n = Math.max(1, Math.ceil(Math.abs(x - from) / (flame.size * 1.4))), hop = ms < 90 ? ms / n : Math.max(48, ms / n)
+    for (let i = 1; i <= n; i++) await flame.go(from + ((x - from) * i) / n, y, hop, 0.68)
   }
 
   /** Down its strip to the lower beam of the sign, where the small boards hang. */
   private async down(): Promise<void> {
+    await this.hush()
     const { flame } = this, x = this.feet(1)?.x ?? flame.x
     if (!this.low && Math.abs(flame.x - x) > 2) await flame.go(x, flame.y, 180, flame.low)
     if (!this.low) await flame.go(x, this.beam().y, 220, 0.68)
     this.low = true
+  }
+
+  /** Down to the lower beam before it says something about a whole program: its words hang under the sign, and nothing lies between them and its mouth. */
+  async stoop(): Promise<void> {
+    if (Math.abs(this.flame.y - this.beam().y) > 4) this.low = false
+    await this.down(); const x = this.feet(1)?.x; if (x !== undefined) await this.run(x, this.beam().y, 260) // at its left end, or the words would hang over the small boards
   }
 
   /** Home into the lantern. It leaves the sign at the lower left corner of the frame, because no letter is on that way. */
@@ -253,7 +279,7 @@ export class Performer {
 
   /**
    * It says what a line prints, and no letter leaves the code: it goes down its strip to the lower beam and runs along over the small boards, and
-   * each of them turns when its light gets there. After the first line it stays at their left end, and in a hurry it says it from where it is.
+   * each of them turns when its light gets there. When a loop goes fast it says it from where it is.
    */
   private async tell(before: string, text: string, ms: number): Promise<void> {
     const { flame, board, stamp } = this, letters = [...text], step = ms ? Math.min(this.slow ? 130 : 105, 1300 / letters.length) : 0
@@ -263,22 +289,26 @@ export class Performer {
       return board.over?.(lines.length - 1, lines[lines.length - 1]!.length) ?? null
     }
     const from = ms ? next() : null
-    let along = !!from && !before.trim() // no boards yet: it says the first line from where it stands
-    if (from && (along || ms > 260)) await this.down()
+    const along = !!from && (!before.trim() || ms > 260) // (no boards yet: it says it from where it stands)
+    if (along) await this.down()
     flame.mood = 'calm'
     for (const ch of letters) {
       if (stamp !== this.stamp) return
       const to = along ? next() : null
       said += ch
-      if (ch === '\n') along = false
       if (!ch.trim()) continue
       flame.talk('')
-      if (to) await flame.go(to.x, this.beam().y, step, 0.68)
+      if (to) await this.run(to.x, this.beam().y, step)
       this.say(said)
       this.sound.letter(ch)
       if (!to && step) await this.wait(step)
     }
     this.say(said)
+    if (ms > 260) await this.turned(stamp)
+  }
+  /** First the boards finish turning, then the flame goes on. */
+  private async turned(stamp: number): Promise<void> {
+    for (let i = 0; i < 14 && this.stamp === stamp && this.board.still?.() === false; i++) await this.wait(50)
   }
 
   /** What a function gives back: the flame takes it down to the small boards, and they turn while it runs along over them. */
@@ -327,6 +357,8 @@ export class Performer {
     editor.mark([{ line, class: 'l-now' }])
   }
 
+  /** when something in the line last turned into its value */
+  private became = 0
   private wait(ms: number): Promise<void> {
     return new Promise(done => setTimeout(done, ms / this.flame.speed))
   }
@@ -393,7 +425,8 @@ export class Performer {
     }
     if (!steps && !fast) await this.wait(ms * 0.3)
     if (folds) {
-      await this.wait(Math.min(260, ms * 0.25))
+      // what a name or a sum became stays in the line until everybody has read it
+      await this.wait(Math.max(Math.min(260, ms * 0.25), Math.min(900, ms * 1.4) - (performance.now() - this.became) * this.flame.speed))
       if (!live()) return
       this.fold.drop()
     }
@@ -424,13 +457,13 @@ export class Performer {
           flame.look(lantern.x, lantern.y)
           await this.wait(ms * 0.5)
         }
-        if (folding) this.fold.become(e.c0, e.c1, pictured ? { t: 'other', r: e.n } : e.v)
+        if (folding) { this.fold.become(e.c0, e.c1, pictured ? { t: 'other', r: e.n } : e.v); this.became = performance.now() }
         await this.wait(ms * 0.2)
         return
       }
       case 'calc': {
         if (fast || !folding) return
-        this.sound.make()
+        this.sound.make(); this.became = performance.now()
         const at = this.fold.become(e.c0, e.c1, e.v), first = this.editor.box(m.line, 0, 1)
         if (at !== null && first) {
           const x = first.x0 + at * this.editor.letter, look = (): void => flame.look(x, first.y1)
@@ -451,6 +484,7 @@ export class Performer {
       case 'set': {
         const depth = Math.min(m.depth, m.frames.length - 1)
         if (!fast && e.v.t !== 'fn') {
+          await this.hush()
           if (!this.wire.has(e.n)) this.wire.hang(e.n, e.v, { depth })
           await this.up(this.wire.spot(e.n), ms)
         }
@@ -480,7 +514,9 @@ export class Performer {
           await this.wait(fast ? ms * 0.5 : Math.max(700, ms * 1.4))
           return
         }
-        await this.tell(m.screen.slice(0, m.screen.length - e.s.length), e.s, fast ? 0 : ms)
+        const before = m.screen.slice(0, m.screen.length - e.s.length)
+        if (this.board.heard) return this.hand(before, m.screen)
+        await this.tell(before, e.s, fast ? 0 : ms)
         return
       }
       case 'repo':

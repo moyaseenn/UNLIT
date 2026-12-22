@@ -121,6 +121,7 @@ export const place: Place = {
         planks: ['[6, 6]', '[6, 8]', '[6, 5]'],
         right: 2,
         why: 'The second copy took the place of the first. It took 5.',
+        but: ['`copy` does not move along. It keeps the 5 it was given.', 'The 5 takes the place of the 3. It is not added to it.'],
       },
       tell: ['Two places. One of them is always behind, or level.', 'The far copy catches up only when somebody sends it.'],
       scrap: {
