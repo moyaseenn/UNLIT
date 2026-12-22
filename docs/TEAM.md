@@ -782,3 +782,4 @@ If you see a `careful` or a `help` you can do something about, do it and say so.
 - 12:49 PM **people C** learned: Somebody without clothes in a picture taken with ?film&at= isn't a mistake in the game: the shader for clothes is built at the title, and that door skips the title. In a real start it's ready before the first picture (318 pictures, nobody without clothes)
 - 12:49 PM **Real game** done: IN houses: Only a page: what the check for feet said about the new ledges
 - 12:50 PM **Real game** done: IN street: Where the boards of the nights hang beside the code Glim talks from the corner under them: his bubble points right at him and nothing lies between, and then he goes back to his line
+- 12:52 PM **Real game** done: IN keeper: Notes only: what two games showed today, and the four scenes still to run
