@@ -2,7 +2,7 @@
  * The scene: one island, who is on it, the light, and the camera. It knows
  * where things stand and how they look, and nothing about lessons or saves.
  */
-import { DoubleSide, FrontSide, Frustum, Group, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, Scene, Vector3, Vector4, type RawShaderMaterial } from 'three'
+import { DoubleSide, FrontSide, Frustum, Group, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector3, Vector4, type RawShaderMaterial } from 'three'
 import { Body, topAt, type Ground, type Keys, type Ledge, type Line, type Motion, type Rope } from '../move/body'
 import { Ink, LEVELS } from '../render/ink'
 import { loadPaint, OwnSheets } from '../render/paint/load'
@@ -13,27 +13,32 @@ import { Boats } from './boats'
 import { seaGeometry } from '../render/paint/sea'
 import { LAMPS, ZONES } from '../render/shaders'
 import { Answer } from './answers'
+import { Sign, type Easel, type Face } from './sign'
 import { haloMesh, Mover, smokeMesh } from './extras'
 import type { OwnerLook } from '../content/town'
 import { places as cast } from '../content/town/all'
 import { Bones } from './bones'
 import { Crumbs } from './crumbs'
-import { flamePiece, shade } from './figures'
+import { shade } from './figures'
 import { LampMoths } from './life/moth/lamps'
 import { Player } from './life/player/player'
+import type { Who } from './life/player/shape'
 import { BREEZE, gust } from '../physics/wind'
+import { Comets } from './life/flame-comets'
+import { Glim, wickOf, type Lamp } from './life/flame-glim'
 import { frontOf } from './fronts'
 import { TowerAnimals } from './life/tower'
 import { Gulls } from './birds'
 import { build, type Built, type Extra, type Island } from './island'
 import type { Halo, Notes } from './kit'
 import { nameMesh } from './letters'
-import { BEACON, CLIMBS, DOOR, H, HIGH, LOW, OWNER, PERCH, ROOF, spanOf, type Climb } from './lot'
+import { BEACON, boardOf, CLIMBS, DOOR, H, HIGH, LOW, PERCH, ROOF, spanOf, type Climb } from './lot'
 import { Pen, Sink, SIZES, wedges, type V3 } from './pen'
 import { Folk, type Colours, type Holds } from './people'
+import { easel as easelOf, shotOf, spots, type Frame, type Lens, type ShotKind } from './shot'
 import { Sky } from './sky'
 import { FACADE, useStrip, yawAt, type Lot } from './strip'
-import { Swarm, Theft } from './swarm'
+import { Raid, Theft, type Swarm } from './swarm'
 
 /** the zone of things that are always in their own light */
 const ALWAYS = ZONES - 1
@@ -45,12 +50,12 @@ export interface Pose { eye: Vector3; look: Vector3; fov: number }
 const pose = (): Pose => ({ eye: new Vector3(), look: new Vector3(), fov: 35 })
 const copy = (a: Pose, b: Pose): void => { a.eye.copy(b.eye); a.look.copy(b.look); a.fov = b.fov }
 const ease = (t: number): number => t * t * (3 - 2 * t)
+const BOARD = new Vector3()
 /** How far a lamp reaches while it comes on. A real one glows first and then gets bright, all within a quarter of a second, and how bright it is goes with the square of how far it reaches */
 const comesOn = (t: number): number => Math.sqrt(ease(Math.min(1, t)))
 
-/** Where on the screen the building goes while code is being written, in CSS pixels. */
-export interface Frame { x0: number; x1: number; y0: number; y1: number; w: number; h: number }
-export type Shot = { k: 'walk' } | { k: 'stage'; lot: number; climb: Climb } | { k: 'pose'; pose: Pose }
+/** On the stage there are two pictures: close to the two people while a program is written, and the whole answer once it's right (shot.ts). Something bigger than a floor (a building site) brings a camera of its own. */
+export type Shot = { k: 'walk' } | { k: 'stage'; lot: number; climb: Climb; view?: ShotKind; lens?: (f: Frame) => Lens } | { k: 'pose'; pose: Pose }
 
 interface Glow {
   /** 0 dark, 1 to 3 floors, 4 everything but the beacon, 5 all of it */
@@ -156,7 +161,8 @@ export class World {
   readonly solid: RawShaderMaterial
   readonly sheet: RawShaderMaterial
   readonly body = new Body()
-  readonly kid: Player
+  /** us. Which of the two we are can change (wear) */
+  kid: Player
   island!: Island
   places: (Place | null)[] = []
   clock = 0
@@ -164,7 +170,8 @@ export class World {
   motions: Motion[] = []
   /** the pole goes up: something is about to be lit */
   raise = 0
-  frame: Frame = { x0: 0, x1: 1, y0: 0, y1: 1, w: 1, h: 1 }
+  /** the room the page leaves for the picture while code is written (stage/plan.ts) */
+  frame: Frame = { w: 1, h: 1, x0: 0, x1: 0.5, floor: 0.8, text: { x0: 0.5, y0: 0.3, x1: 1, y1: 0.6 } }
 
   private bones = new Bones()
   private folkMat: RawShaderMaterial
@@ -177,6 +184,9 @@ export class World {
   private spot: Mesh
   private kidMat: RawShaderMaterial
   private lampHalo: ReturnType<typeof haloMesh>
+  /** the flame in our lantern, or out on the code */
+  readonly glim: Glim
+  private lamp: Lamp = { wick: new Vector3(), up: new Vector3(0, 1, 0) }
   /** the small moths round our lantern and the street lamps (life/moth). moths.nearest(place) says which one is closest */
   readonly moths: LampMoths
   private glows: Glow[] = []
@@ -190,9 +200,11 @@ export class World {
   private alarms = new Map<number, number>()
   readonly crumbs: Crumbs
   /** two arms of moths: the first takes what lies ahead (+s), the second what lies behind */
-  readonly swarms: Swarm[]
-  private sparks: Group[] = []
-  private cast: { at: number; from: Vector3; to: Vector3; done: boolean; then: () => void } | null = null
+  /** the moths of the opening, and its two arms */
+  readonly raid: Raid; readonly swarms: Swarm[]
+  /** small fires without a face: what jumps from our lantern to a lamp and lights it. comets.throw(from, to) */
+  readonly comets: Comets
+  private cast: { at: number } | null = null
   moon = { az: -14, el: 8.5, size: 1 }
   /** the painted town: null as long as the old look is on */
   paint: { solid: RawShaderMaterial; marks: RawShaderMaterial; veil: RawShaderMaterial; own: OwnSheets } | null = null
@@ -215,13 +227,14 @@ export class World {
     this.kidMat = ink.worldMaterial(true)
     this.folkMat = ink.worldMaterial(true, this.bones.tex)
     this.kid = new Player(ink, 'match'); this.scene.add(this.kid.group)
+    this.glim = new Glim(ink); this.scene.add(this.glim.group)
     this.spot = shade(this.kidMat, 0.34); this.scene.add(this.spot)
     const h: Halo = { p: [0, 0, 0], zone: 99, size: 1.12, power: 1.15, tint: 0 }
     this.lampHalo = haloMesh([h], ink.halo); this.lampHalo.renderOrder = 5; this.scene.add(this.lampHalo)
     this.moths = new LampMoths(ink); this.scene.add(this.moths.mesh)
-    this.crumbs = new Crumbs(this.sheet); this.scene.add(this.crumbs.mesh)
-    this.swarms = [77, 131].map(seed => new Swarm(this.sheet, 230, seed)); for (const q of this.swarms) this.scene.add(q.mesh)
-    this.sparks = [1, 0.62, 0.4].map(k => { const g = new Group(), m = flamePiece(this.kidMat); m.scale.setScalar(k * 1.25); m.position.y = -0.2 * k; g.add(m); g.visible = false; this.scene.add(g); return g })
+    this.crumbs = new Crumbs(); this.scene.add(this.crumbs.mesh)
+    this.raid = new Raid(ink); this.swarms = this.raid.arms; this.scene.add(this.raid.mesh)
+    this.comets = new Comets(ink); this.scene.add(this.comets.group)
     ink.zones[ALWAYS]!.set(0, 0, 0, 1e6)
   }
 
@@ -331,14 +344,32 @@ export class World {
   answer(i: number, n: Climb): Answer {
     let all = this.answers.get(i)
     if (!all) this.answers.set(i, (all = Array.from({ length: CLIMBS }, () => null)))
-    if (!all[n]) { all[n] = new Answer(this.lot(i), n, this.island.lots[i]!.flip, this.sheet, this.sheet, this.ink.glyphs, this); this.scene.add(all[n]!.group) }
+    if (!all[n]) { all[n] = new Answer(this, i, n, this.sheet, this.ink.glyphs); this.scene.add(all[n]!.group) }
     return all[n]!
+  }
+  /** The sign with the code on it, while somebody works on a program (null otherwise), where it hangs, and the answer that hangs small under it. */
+  sign: Sign | null = null
+  easel: Easel | null = null
+  private says: Answer | null = null
+  hang(face: Face | null, answer: Answer | null = null): Sign | null {
+    this.sign?.dispose(); this.sign = face && this.paint ? new Sign(this, face) : null
+    if (!this.sign) answer = null
+    if (this.says !== answer) this.says?.hang(null)
+    this.says = answer; return this.sign
+  }
+  /** How far out the front of a building comes at this spot, in metres from its wall, or null when there is nothing to hold on to (or something sticks out too far). */
+  wall(i: number, x: number, y: number): number | null {
+    const l = this.lot(i), p = this.places[i], at = this.out(l, x, y, 3), to = this.out(l, x, y, 2)
+    if (!p) return null
+    RAY.set(P0.set(...at), P1.set(to[0] - at[0], to[1] - at[1], to[2] - at[2]).normalize()); RAY.far = 4.2
+    let near = 99; for (const m of p.parts) if (!m.renderOrder) near = Math.min(near, RAY.intersectObject(m, false)[0]?.distance ?? 99)
+    return near > 4 || near < 2.25 ? null : 3 - near
   }
   /** Answers changed shape: the feet have to be told. */
   settle(): void { this.near.clear() }
 
-  /** The pole goes up, a spark hops to where the light belongs, and then it happens. */
-  kindle(to: V3, then: () => void): void { if (this.cast) return; this.cast = { at: this.clock, from: new Vector3(), to: new Vector3(...to), done: false, then } }
+  /** The lantern goes up, a small fire leaves it and jumps to where the light belongs, and then it happens. */
+  kindle(to: V3, then: () => void): void { if (this.cast) return; this.cast = { at: this.clock }; void this.comets.throw(() => this.kid.light, new Vector3(...to), { high: 0.24, lift: 0.26, wait: 0.26 }).then(then) }
 
   // ---------------------------------------------------------------- the ground under the feet
   readonly ropes: Rope[] = []
@@ -363,10 +394,14 @@ export class World {
   private since = 99; private length = 1
   /** draws every so many frames; a test that only presses keys asks for fewer, a player always gets all of them */
   every = 1; private drawn = 0
-  private walk = { s: 0, lead: 0, lift: 0, liftV: 0, anchor: 0 }
+  private walk = { s: 0, lead: 0, lift: 0, liftV: 0, anchor: 0, side: 0, down: 0, back: 0 }
+  /** Somebody else who belongs in the picture while we walk: metres along the street and metres above the sea. The camera leans over, and steps back if it has to, until both are in it. */
+  also: { s: number; y: number } | null = null
+  /** owners who are doing something else right now. Whoever leads them moves them as well (game/guide.ts) */
+  readonly led = new Set<Folk>()
   go(shot: Shot, seconds = 0.95): void { copy(this.from, this.now); this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds) }
   /** Stand somewhere at once. */
-  put(s: number, y = this.island.strip.ground(s)): void { this.body.put(s, y); this.walk.s = s; this.walk.lead = 0; this.walk.lift = this.walk.anchor = y - this.island.strip.ground(s); this.walk.liftV = 0; this.since = 99 }
+  put(s: number, y = this.island.strip.ground(s)): void { this.body.put(s, y); this.walk.s = s; this.walk.lead = this.walk.side = this.walk.down = this.walk.back = 0; this.walk.lift = this.walk.anchor = y - this.island.strip.ground(s); this.walk.liftV = 0; this.since = 99 }
 
   private aim(dt: number): void {
     const b = this.body.drawn(), w = this.walk, strip = this.island.strip, g = strip.ground(b.x), h = b.y - g
@@ -375,10 +410,14 @@ export class World {
     if (this.body.on || this.body.rope || this.body.line) w.anchor = h; else if (h < w.anchor || h > w.anchor + 3.4) w.anchor += (h - w.anchor) * Math.min(1, dt * 6)
     const to = Math.max(0, w.anchor - 0.6) * 0.96 + (h - w.anchor) * 0.22, k = 6.5
     w.liftV += ((to - w.lift) * k * k - 2 * k * w.liftV) * dt; w.lift += w.liftV * dt
-    w.s = b.x + w.lead
+    const o = this.also, far = o ? o.s - b.x : 0, high = o ? o.y - g - w.anchor : 0, soft = Math.min(1, dt * 2.4)
+    w.side += ((o ? Math.max(-7.5, Math.min(7.5, far / 2)) - w.lead : 0) - w.side) * soft
+    w.down += ((o ? high / 2 - Math.min(4.2, Math.abs(high) * 0.6) : 0) - w.down) * soft
+    w.back += ((o ? Math.max(0, (Math.abs(high) + 4) / 0.63 - this.rig.dist) : 0) - w.back) * soft
+    w.s = b.x + w.lead + w.side
     const p = this.goal
-    if (this.shot.k === 'walk') this.street(w.s, w.lift, p)
-    else if (this.shot.k === 'stage') this.stage(this.shot.lot, this.shot.climb, p)
+    if (this.shot.k === 'walk') this.street(w.s, w.lift + w.down, p, w.back)
+    else if (this.shot.k === 'stage') this.stage(this.shot.lot, this.lensOf(this.shot), p)
     else copy(p, this.shot.pose)
     this.since += dt
     const t = ease(Math.min(1, this.since / this.length))
@@ -388,25 +427,41 @@ export class World {
     c.fov = this.now.fov; c.position.copy(this.now.eye); c.up.set(0, 1, 0); c.lookAt(this.now.look); c.updateProjectionMatrix(); c.updateMatrixWorld()
   }
   rig = { dist: 21, up: 5.4, aim: 4.5 }
-  private street(s: number, lift: number, out: Pose): void {
-    const st = this.island.strip, a = st.angleAt(s), R = st.radiusAt(s), y = st.smoothY(s) + lift, k = st.side, r = this.rig, far = r.dist * Math.max(1, 1.45 / Math.max(0.6, this.camera.aspect))
+  private street(s: number, lift: number, out: Pose, back = 0): void {
+    const st = this.island.strip, a = st.angleAt(s), R = st.radiusAt(s), y = st.smoothY(s) + lift, k = st.side, r = this.rig, far = (r.dist + back) * Math.max(1, 1.45 / Math.max(0.6, this.camera.aspect))
     out.eye.set((R + k * far) * Math.cos(a), y + r.up, (R + k * far) * Math.sin(a)); out.look.set(R * Math.cos(a), y + r.aim, R * Math.sin(a)); out.fov = 35
   }
-  /** Square on to one floor of a building, with the building pushed over to its own side of the screen. */
-  private stage(i: number, n: Climb, out: Pose): void {
-    const l = this.lot(i), flip = this.island.lots[i]!.flip, f = this.frame, tan = Math.tan((35 * Math.PI) / 360)
-    // what has to be in the picture: the answer, the socket and whoever stands beside it
-    let x0 = -5.5, x1 = 3.5
-    if (n === 2) { x0 = -3.5; x1 = 5.5 } else if (n === 3) { x0 = -3.9; x1 = 3.9 } else if (n === 1) { x0 = -3.7; x1 = 4.2 }
-    if (flip < 0) [x0, x1] = [-x1, -x0]
-    const px = Math.min((f.x1 - f.x0) / (x1 - x0), (f.y1 - f.y0) / 6.6), high = f.h / px, dist = high / 2 / tan
-    const mid = (x0 + x1) / 2, off = (f.w / 2 - (f.x0 + f.x1) / 2) / px, up = n * H + 3.1 + ((f.y0 + f.y1) / 2 - f.h / 2) / px
-    const e = this.out(l, mid + off, up, SIGN + dist), t = this.out(l, mid + off, up, SIGN)
-    out.eye.set(...e); out.look.set(...t); out.fov = 35
+  /** One of the two pictures of a program, as the numbers of the page want it. */
+  private lensOf(s: Shot & { k: 'stage' }): Lens { return s.lens ? s.lens(this.frame) : shotOf(s.view ?? 'close', s.climb, this.island.lots[s.lot]!.flip, this.frame) }
+  private stage(i: number, lens: Lens, out: Pose): void {
+    const l = this.lot(i), v = lens.view
+    out.eye.set(...this.out(l, ...v.eye)); out.look.set(...this.out(l, ...v.look)); out.fov = v.fov
+  }
+  /** 0: the sign hangs there. 1: it's just above the close picture. From there it goes on up until no picture shows it any more */
+  private hoist = { now: GONE, to: 1 }
+  /** The sign or the camera is on its way. */
+  get moving(): boolean { return this.since < this.length || (this.hoist.to ? !!this.easel && this.hoist.now < GONE : this.hoist.now > 0) }
+  /** Bring the sign down in front of the camera, or haul it up again. */
+  haul(up: boolean): void { this.hoist.to = up ? 1 : 0 }
+  private rigging(dt: number): void {
+    const h = this.hoist, s = this.shot
+    h.now = h.to ? Math.min(GONE, h.now + dt / 0.55) : Math.max(0, Math.min(1, h.now) - dt / 0.7)
+    if (s.k === 'stage') { const l = this.lot(s.lot), e = easelOf(this.lensOf({ ...s, view: undefined }), this.frame); this.easel = { at: this.out(l, ...e.at), yaw: yawAt(l.s) + e.turn, m: e.m, up: 1 } }
+    if (this.easel) this.easel.up = h.to ? h.now * h.now : 1 - ease(1 - h.now)
+    if (s.k !== 'stage' && h.now >= GONE) this.easel = null
+    if (!this.sign) return
+    this.sign.group.visible = !!this.easel && h.now < GONE
+    if (this.easel) { this.sign.place(this.easel, dt); this.says?.hang(this.sign.peg) }
   }
   project(p: V3): { x: number; y: number } {
     const v = P0.set(...p).project(this.camera)
     return { x: (v.x * 0.5 + 0.5) * this.ink.width, y: (0.5 - v.y * 0.5) * this.ink.height }
+  }
+
+  /** The Match with the short cape or the Drop with the long cloak: two who play together are never the same one. */
+  wear(who: Who): void {
+    const was = this.kid; if (was.who === who) return
+    this.kid = new Player(this.ink, who); this.kid.group.position.copy(was.group.position); this.scene.add(this.kid.group); was.dispose()
   }
 
   // ---------------------------------------------------------------- one frame
@@ -429,28 +484,31 @@ export class World {
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
     this.kidMat.uniforms.uDynZone!.value = i
-    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0), yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4 }); body.stride = (k.phase * 2) % 1
-    this.spark(yaw)
+    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0, this.glim.raise), yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4 }); body.stride = (k.phase * 2) % 1
+    if (this.cast && this.clock - this.cast.at > 1.1) this.cast = null
     // the spot of shade falls on whatever is under the feet
     let under = strip.ground(b.x)
     for (const l of this.ground.ledges(b.x, 1)) if ((l.lit || l.stone) && b.x > l.x0 && b.x < l.x1) { const y = topAt(l, b.x); if (y <= b.y + 0.05 && y > under) under = y }
     this.spot.position.set(k.group.position.x, under, k.group.position.z); this.spot.rotation.y = yaw; this.spot.scale.setScalar(Math.max(0.35, 1 - (b.y - under) * 0.16))
 
-    this.aim(dt)
+    this.aim(dt); this.rigging(dt)
+    // the flame sits in the lantern or is out on the code: from here on `light` is where it is
+    this.glim.update(dt, { camera: this.camera, lamp: wickOf(k.lamp, this.lamp), board: this.easel && BOARD.set(...this.easel.at), wide: ink.width, high: ink.height, goes: Math.sign(body.vx) * Math.min(1, Math.abs(body.vx) / 3) }); k.light.copy(this.glim.light); k.pane = this.glim.pane
+    this.comets.update(dt, this.camera)
     this.boats?.update(dt)
     this.lights()
-    this.show(i, dt)
+    this.show(dt)
     this.crowd(dt)
     if (this.paint) this.passing(under)
 
     const cam = this.camera, look = this.now.look
     RIGHT.set(f.tx, 0, f.tz); OUT.set(-f.tz, 0, f.tx)
     HEAD.set(k.group.position.x, b.y + 1.12, k.group.position.z)
-    this.moths.update(dt, { lantern: k.group.visible ? k.light : null, face: HEAD, wall: P0.set(f.x + f.tz * FACADE, 0, f.z - f.tx * FACADE), out: OUT, ground: under, eye: cam.position, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), calm: this.shot.k === 'stage' ? 1 : 0, lamps: this.places.flatMap(p => p ? p.notes.halos.flatMap((h, n) => h.power > 0.85 && h.size > 0.6 && h.size < 1.6 && this.past(h.zone, h.p) > 0.5 ? [{ id: `${p.i}.${n}`, p: { x: h.p[0], y: h.p[1], z: h.p[2] } }] : []) : []) })
-    this.dust(i, under)
-    this.crumbs.update(dt, RIGHT, UP, OUT)
+    this.moths.update(dt, { lantern: k.group.visible ? this.gather(dt) : null, face: HEAD, wall: P0.set(f.x + f.tz * FACADE, 0, f.z - f.tx * FACADE), out: OUT, ground: under, eye: cam.position, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), calm: this.shot.k === 'stage' ? 1 : 0, lamps: this.places.flatMap(p => p ? p.notes.halos.flatMap((h, n) => h.power > 0.85 && h.size > 0.6 && h.size < 1.6 && this.past(h.zone, h.p) > 0.5 ? [{ id: `${p.i}.${n}`, p: { x: h.p[0], y: h.p[1], z: h.p[2] } }] : []) : []) })
+    this.dust(under)
+    this.crumbs.update(dt, RIGHT, UP)
     LEFT.set(1, 0, 0).applyQuaternion(cam.quaternion); TOP.set(0, 1, 0).applyQuaternion(cam.quaternion); BACK.set(0, 0, 1).applyQuaternion(cam.quaternion)
-    for (const q of this.swarms) q.update(dt, LEFT, TOP, BACK)
+    this.raid.update(dt, { eye: cam.position, right: LEFT, up: TOP, back: BACK, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), her: HEAD, out: OUT, moon: this.moonFrom(this.now, 240), close: this.shot.k !== 'pose', lamps: () => this.places.flatMap(p => p ? p.notes.halos.filter(h => h.power > 0.6).map(h => ({ p: h.p, lit: () => this.past(h.zone, h.p) })) : []) })
     for (const p of this.places) {
       if (!p?.letters) continue
       const q = this.swarms[p.i >= i ? 0 : 1]!
@@ -466,35 +524,23 @@ export class World {
     const md = turn - (m.az * Math.PI) / 180
     ink.sea.uniforms.uMoonDir!.value.set(-Math.sin(md), -Math.cos(md)); ink.sea.uniforms.uFwd!.value.set(-Math.sin(turn), -Math.cos(turn))
     const flick = 1 + 0.018 * Math.sin(this.clock * 9) + 0.012 * Math.sin(this.clock * 14.3)
-    if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1); ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1 * flick)
+    if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1 * this.glim.bright); ink.shared.uBare!.value = this.glim.bare; ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1 * flick)
     k.lit({ zone: i, camera: cam, s: b.x, z: this.lane, ground: under })
-    const c = this.lampHalo.geometry.getAttribute('aC'); P1.copy(k.light).sub(cam.position); P1.setLength(Math.max(0.75, P0.copy(k.group.position).sub(cam.position).length() - P1.length() + 0.6)).add(k.light); for (let q = 0; q < 4; q++) c.setXYZW(q, P1.x, P1.y, P1.z, 99); c.needsUpdate = true // the glow hangs behind the lantern and behind us, so it never lies over a face
+    const c = this.lampHalo.geometry.getAttribute('aC'), wide = this.lampHalo.geometry.getAttribute('aH'); P1.copy(k.light).sub(cam.position); P1.setLength(Math.max(0.75, P0.copy(k.group.position).sub(cam.position).length() - P1.length() + 0.6)).add(k.light).lerp(this.glim.glow, this.glim.bare); for (let q = 0; q < 4; q++) { c.setXYZW(q, P1.x, P1.y, P1.z, 99); wide.setXY(q, ...this.glim.halo) } c.needsUpdate = wide.needsUpdate = true // the glow hangs behind the lantern and behind us, so it never lies over a face. When our flame is out on the board it lies on the wood right behind it
     ink.face(RIGHT.x, RIGHT.z); if (this.drawn++ % this.every === 0) ink.render(this.scene, cam, this.town, this.walk.s, this.clock)
     return this.motions
   }
 
-  /** Feet meet something: dust from stone, sparks from light. */
-  private dust(zone: number, under: number): void {
+  /** Boots meet something: drops from wet stones, sparks from a ledge of light. A walk throws up nothing. */
+  private dust(under: number): void {
+    const { vx, face } = this.body, fast = Math.abs(vx) / 6.5
     for (const m of this.motions) {
-      FEET.set(this.kid.group.position.x, under + 0.06, this.kid.group.position.z)
-      if (m.k === 'land') { const hard = Math.min(1, m.speed / 16); this.crumbs.throw(m.ledge.stone ? 'dust' : 'spark', FEET, RIGHT, zone, m.ledge.stone ? 4 + Math.round(hard * 7) : 3 + Math.round(hard * 5), 0.5 + hard) }
-      else if (m.k === 'bounce') this.crumbs.throw('spark', FEET, RIGHT, zone, 9, 1.2)
-      else if (m.k === 'jump') this.crumbs.throw('dust', FEET, RIGHT, zone, 4, 0.55)
-      else if (m.k === 'step' && Math.abs(this.body.vx) > 5 && m.ledge.stone) { FEET.addScaledVector(RIGHT, -this.body.face * 0.2); this.crumbs.throw('dust', FEET, RIGHT, zone, 1, 0.3) }
+      FEET.set(this.kid.group.position.x, under + 0.02, this.kid.group.position.z)
+      if (m.k === 'land') { const hard = Math.min(1, m.speed / 14); if (m.ledge.stone) this.crumbs.drops(FEET, RIGHT, 4 + Math.round(hard * 12), 0, 0.04 + 0.14 * hard); else this.crumbs.sparks(FEET, RIGHT, 3 + Math.round(hard * 5), 0.5 + hard) }
+      else if (m.k === 'bounce') this.crumbs.sparks(FEET, RIGHT, 9, 1.2)
+      else if (m.k === 'jump') this.crumbs.drops(FEET, RIGHT, 5, 0, 0.1)
+      else if (m.k === 'step' && fast > 0.6 && m.ledge.stone) this.crumbs.drops(FEET.addScaledVector(RIGHT, -face * 0.25), RIGHT, 2 + Math.round(Math.random()), -face * 0.8, 0.22) // the sole lifts a little water and lets it go behind the heel
     }
-  }
-
-  private spark(yaw: number): void {
-    const c = this.cast; if (!c) return
-    const u = (this.clock - c.at - 0.26) / 0.46
-    if (u <= 0) c.from.copy(this.kid.light)
-    this.sparks.forEach((g, i) => {
-      const w = u - i * 0.13; g.visible = w > 0 && w < 1; if (!g.visible) return
-      g.position.lerpVectors(c.from, c.to, w); g.position.y += Math.sin(w * Math.PI) * 1.25
-      g.rotation.set(0, yaw, Math.sin(w * 9) * 0.25); g.scale.set(1 - 0.25 * Math.sin(w * Math.PI), 1 + 0.35 * Math.sin(w * Math.PI), 1)
-    })
-    if (u >= 1 && !c.done) { c.done = true; c.then() }
-    if (u > 1.9) this.cast = null
   }
 
   private lights(): void {
@@ -516,8 +562,9 @@ export class World {
     const at = this.island.strip.lotAt(this.body.x).i, wide = this.paint ? 1 : REACH
     for (let i = Math.max(0, at - 3); i <= Math.min(this.places.length - 1, at + 3); i++) {
       const p = this.places[i]; if (p) for (const l of p.notes.lamps) add(l.p, l.r * wide, this.past(l.zone, l.p), l.only)
-      for (const a of this.answers.get(i) ?? []) if (a) for (const l of a.lamps) add(l.p, l.r * wide, a.since * 6)
+      for (const a of this.answers.get(i) ?? []) if (a) for (const l of a.lamps) add(l.p, l.r * wide, (a.since - l.after) * 6)
     }
+    for (const l of this.sign?.lamps ?? []) add(l.p, l.r, 99)
     if (this.paint) for (const l of all) l.d -= l.r // a big lamp counts from further away
     all.sort((a, b) => a.d - b.d)
     const n = Math.min(all.length, LEVELS[ink.level]!.lamps, LAMPS), cut = all[n]?.d ?? 1e9 // the last ones that still fit fade out before they drop out, so none ever pops
@@ -539,14 +586,24 @@ export class World {
   }
 
   /** What an owner does with themselves: shiver in the dark, call you over, watch you work, and get back to it once the light is on. */
-  private keeper(p: Place, level: number, at: number): void {
+  private keeper(p: Place, level: number, dt: number): void {
     if ((this.alarms.get(p.i) ?? 0) > this.clock) { p.owner!.pose = 'startle'; return }
-    const o = p.owner!, l = this.lot(p.i), flip = this.island.lots[p.i]!.flip, q = OWNER[Math.min(3, level === 5 ? 0 : level) as Climb], near = Math.abs(l.s - this.body.x) < 9
-    this.stand(o, l, q.x * flip, q.y, q.y ? 0.72 : 0.95); o.yaw = yawAt(l.s) + 0.3 * flip
+    const o = p.owner!, l = this.lot(p.i), flip = this.island.lots[p.i]!.flip, near = Math.abs(l.s - this.body.x) < 9, s = this.shot, here = s.k === 'stage' && s.lot === p.i && !s.lens
+    // they wait where the picture of the next program wants them (shot.ts), so nobody has to jump when it opens
+    const climb = here ? s.climb : (Math.min(3, level === 5 ? 0 : level) as Climb), [x, y, z] = spots(climb, flip).owner, b = boardOf(climb, flip), shown = here && s.view === 'house'
+    // turned a little towards you and the sign. Once it's right, everybody looks at the answer, and so do you
+    const left = (b.x0 + b.x1) / 2 < x, turn = shown ? (left ? -0.95 : 0.95) : here ? (o.pose === 'talk' ? 0.62 : 0.4) : 0.3 * flip, yaw = yawAt(l.s) + turn
+    this.stand(o, l, x, y, z); o.yaw += Math.atan2(Math.sin(yaw - o.yaw), Math.cos(yaw - o.yaw)) * Math.min(1, dt * 7)
     if (o.pose !== 'talk') o.pose = level === 5 ? (near ? 'wave' : 'work') : near ? (this.shot.k === 'stage' ? 'point' : 'beckon') : 'cold'
-    o.look = near ? this.kid.light : null
-    void at
+    o.look = shown ? SHOWN.set(...this.out(l, (b.x0 + b.x1) / 2, (b.from.y + b.to.y) / 2, 1)) : near ? this.kid.light : null
   }
+  /** Where the small moths gather: at the flame. While somebody reads they stay behind her, close to the wall, or they'd fly right through the code. */
+  private gather(dt: number): Vector3 {
+    const s = this.shot, m = this.swarm
+    if (s.k === 'stage' && !s.lens) { const [x, y] = spots(s.climb, this.island.lots[s.lot]!.flip).you; P1.set(...this.out(this.lot(s.lot), x - 0.95, y + 2.05, 0.3)) } else P1.copy(this.glim.moths)
+    return m.distanceToSquared(P1) > 400 ? m.copy(P1) : m.lerp(P1, s.k === 'stage' ? Math.min(1, dt * 2.5) : 1)
+  }
+  private readonly swarm = new Vector3()
   /** People on the pier: they do what they do, look up when you come by, and huddle when it goes dark. */
   private passer(f: Folk, e: Extra, l: Lot, lit: boolean, dt: number): void {
     const b = this.body, close = Math.abs(l.s + e.at[0] - b.x) < 3.4 && Math.abs(b.y - l.y - e.at[1]) < 5
@@ -580,7 +637,7 @@ export class World {
     for (const p of this.places) if (p?.gulls && p.group.visible) for (const b of p.gulls.near(g)) here.push({ ...b, s: along(b.at) })
   }
   private view = new Frustum(); private lens = new Matrix4()
-  private show(at: number, dt: number): void {
+  private show(dt: number): void {
     const cam = this.camera, tan = Math.tan((cam.fov * Math.PI) / 360), tall = this.ink.height * this.ink.gl.getPixelRatio()
     this.view.setFromProjectionMatrix(this.lens.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
     for (const p of this.places) {
@@ -593,13 +650,13 @@ export class World {
       for (const m of p.parts) m.geometry.setDrawRange(0, (m.geometry.userData.cuts as number[])[k]!)
       const lit = this.glows[p.i]!, t = lit.level ? this.clock - Math.max(lit.at, 0) : 0
       for (const m of p.movers) { const on = this.past(p.i, [m.group.position.x, m.group.position.y, m.group.position.z]) > 0; m.update(on ? Math.max(0.001, lit.at < 0 ? this.clock + 10 : t) : 0) }
-      if (p.owner) this.keeper(p, lit.level, at)
+      if (p.owner && !this.led.has(p.owner)) this.keeper(p, lit.level, dt)
       for (const [f, e] of p.extras) this.passer(f, e, l, lit.level > 0, dt)
     }
   }
 }
-const SIGN = 1
 /** The player runs 1.6 metres out from the houses. Everybody else stays behind that, this far out at most: nobody ever stands between the player and us. */
 const BEHIND = 1.25
+const RAY = new Raycaster(), GONE = 2.4
 const P0 = new Vector3(), P1 = new Vector3(), RIGHT = new Vector3(), OUT = new Vector3(), UP = new Vector3(0, 1, 0), HEAD = new Vector3()
-const LEFT = new Vector3(), TOP = new Vector3(), BACK = new Vector3(), FEET = new Vector3()
+const LEFT = new Vector3(), TOP = new Vector3(), BACK = new Vector3(), FEET = new Vector3(), SHOWN = new Vector3()

@@ -9,7 +9,7 @@
  */
 import type { Picture } from '../content/town'
 import type { Val } from '../engine/types'
-import { body, INK, text, TINT, type Tint } from './lantern'
+import { body, INK, say, text, TINT, type Tint } from './lantern'
 import type { Frame } from './script'
 import { shown } from './shown'
 
@@ -53,6 +53,10 @@ export interface Seen {
   whole(name: string): Val | undefined
   /** what a drawing wants to know again at its next look */
   keep: Map<string, unknown>
+  /** the names a night brought along */
+  given: ReadonlySet<string>
+  /** the names that stand between `[` and `]` in the program, or come out of `enumerate`: they say where in a list */
+  places: readonly string[]
 }
 
 const PAPER = '#fdf0d2'
@@ -65,6 +69,7 @@ const number = (v: Val | undefined): number | null => (v && (v.t === 'int' || v.
 const bare = (r: string): string => shown(r).replace(/^"([^"\\]*)"$/, '$1')
 /** A value as the few letters that fit on a thing. */
 const label = (v: Val, n = 11): string => {
+  if (v.t === 'obj') return say(v, n + 4).replace(/"/g, '')
   const s = (v.t === 'list' || v.t === 'tuple') && v.xs?.length && v.xs.every(x => !x.xs && !x.kv) ? v.xs.map(x => bare(x.r)).join(' ') : bare(v.r)
   return s.length > n ? `${s.slice(0, n - 1)}…` : s
 }
@@ -103,6 +108,27 @@ const plank = (x0: number, x1: number, y: number): string =>
   `<path d="M${f(x0)} ${f(y)}h${f(x1 - x0)}v6h${f(x0 - x1)}z" fill="#d98a4b" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M${f(x0 + 3)} ${f(y + 1.6)}h${f(x1 - x0 - 8)}" stroke="#f3b87a" stroke-width="1.4"/>`
 const seedOf = (s: string): number => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7)
 
+// ---- whatever the player calls it ----
+
+const isList = (v: Val): boolean => v.t === 'list' || v.t === 'set'
+/** `*` is every list the program made itself, in the order they came up, the ones inside its things too: `rope`, `canteen.pile`. */
+function listsOf(s: Seen, of: string | string[], fits: (v: Val) => boolean = () => true): string[] {
+  const own = (): string[] => {
+    const mine = (s.keep.get('own') as Map<string, number | undefined> | undefined) ?? new Map<string, number | undefined>()
+    s.keep.set('own', mine)
+    const brought = new Set<number>()
+    const all = (v: Val): void => { if (v.id !== undefined) brought.add(v.id); v.xs?.forEach(all); v.kv?.forEach(([, x]) => all(x)) }
+    for (const n of s.given) { const v = s.get(n); if (v) all(v) }
+    for (const r of s.rooms)
+      for (const [n, v] of r.names) {
+        const parts: [string, Val][] = v.t === 'obj' ? (v.kv ?? []).map(([k, x]) => [`${n}.${k}`, x]) : [[n, v]]
+        for (const [m, x] of parts) if (isList(x) && !s.given.has(m) && !brought.has(x.id!) && (mine.has(m) || ![...mine.values()].includes(x.id))) mine.set(m, x.id)
+      }
+    return [...mine.keys()].filter(n => { const v = s.get(n); return !!v && fits(v) })
+  }
+  return [...new Set([of].flat().flatMap(n => (n === '*' ? own().slice(0, 3) : [n])))]
+}
+
 // ---- one thing stays the same thing when it changes its place ----
 
 interface Kept { id: string; r: string }
@@ -118,6 +144,8 @@ function follow(s: Seen, name: string, xs: readonly Val[]): Kept[] {
     free.delete(near)
     out[i] = old[near]
   })
+  // A dial was turned, so the program is the same and one value isn't. It stays the same thing with another number on it.
+  if (s.keep.get('dial') && xs.length === old.length) for (const i of xs.keys()) if (!out[i]) { const j = [...free][0]!; free.delete(j); out[i] = { id: old[j]!.id, r: xs[i]!.r } }
   const all = xs.map((v, i) => {
     if (out[i]) return out[i]!
     const n = ((s.keep.get('count') as number | undefined) ?? 0) + 1
@@ -142,46 +170,72 @@ function flags(s: Seen, id: number | undefined, not: string[] = []): string[] {
 
 // ---- lists: stones, cards, piles, queues ----
 
+/** What two ends are called that close in on something. */
+const PAIRS = [['first', 'last'], ['lo', 'hi'], ['low', 'high'], ['start', 'end'], ['begin', 'end'], ['left', 'right'], ['a', 'b']] as const
+const dim = (html: string, on: boolean): string => (on ? `<g opacity=".28">${html}</g>` : html)
+/** A place with nobody in it. */
+const hole = (w: number): string => `<path d="M${f(-w / 2)} -25h${f(w)}v24.4h${f(-w)}z" fill="#1c1738" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>${text('None', 0, -12.6, 10.5, '#8f86c4')}`
+
 function row(s: Seen, d: Extract<Picture, { as: 'row' | 'queue' }>): View {
-  const names = [d.of].flat()
-  const rows = names.map(n => ({ n, v: s.get(n) })).filter((r): r is { n: string; v: Val } => !!r.v?.xs)
-  const all = rows.flatMap(r => r.v.xs!)
+  const names = listsOf(s, d.of)
+  const base = new Map<string, number>()
+  const count = (n: string): Val[] | undefined => {
+    const m = /^(\d+)\.\.(\w+)$/.exec(n)
+    const to = m && (number(s.get(m[2]!)) ?? (/^\d+$/.test(m[2]!) ? Number(m[2]) : null))
+    if (!m || to === null) return undefined
+    base.set(n, Number(m[1]))
+    return Array.from({ length: Math.min(128, Math.max(0, to - Number(m[1]) + 1)) }, (_, i) => ({ t: 'int', r: String(i + Number(m[1])) }) as Val)
+  }
+  // A dictionary stands there like a list, with its words under the plank where a list has its numbers.
+  const rows = names.flatMap(n => { const v = s.get(n) ?? (count(n) && ({ t: 'list', r: n } as Val)); const xs = v?.xs ?? count(n) ?? (v?.t === 'dict' ? v.kv?.map(([, x]) => x) : undefined); return v && xs ? [{ n, v, xs, words: v.t === 'dict' ? v.kv!.map(([k]) => bare(k)) : null }] : [] })
+  const all = rows.flatMap(r => r.xs)
   const stones = !d.flat && all.length > 0 && all.every(v => number(v) !== null)
   const top = Math.max(1, ...all.map(v => number(v) ?? 0))
-  const high = (v: Val): number => (stones ? 19 + 34 * Math.max(0, number(v)! / top) : 26)
-  const w = Math.max(31, ...all.map(v => wide(label(v), stones ? 14 : 12) + 13))
-  const step = w + 6
+  const low = Math.min(0, ...all.map(v => number(v) ?? 0))
+  const high = (v: Val): number => (stones ? 19 + 34 * ((number(v)! - low) / (top - low)) : 26)
+  // More than anybody could read: narrow ones without a number.
+  const thin = stones && all.length > 20
+  const w = thin ? Math.max(2, 440 / all.length) : Math.max(31, ...all.map(v => wide(label(v), stones ? 14 : 12) + 13), ...rows.flatMap(r => (r.words ?? []).map(k => wide(k, 10))))
+  const step = thin ? w : w + 6
   const many = rows.length > 1
   const left = many ? Math.max(...rows.map(r => tagWide(r.n))) + 12 : 0
-  const marks = d.as === 'row' ? (d.marks ?? []) : []
+  const ends = d.as === 'row' && d.ends ? PAIRS.map(p => ({ p, from: number(s.now(p[0])), to: number(s.now(p[1])) })).find(e => e.from !== null && e.to !== null) : undefined
+  // Does the second end stand on the last one, or one behind it? Its first value says so.
+  if (ends && s.keep.get('open') === undefined) s.keep.set('open', ends.to === rows[0]?.xs.length && !base.get(rows[0]?.n ?? ''))
+  const out = (i: number): boolean => { const n = i + (base.get(rows[0]!.n) ?? 0); return !!ends && (n < ends.from! || n > ends.to! || (n === ends.to && !!s.keep.get('open'))) }
+  const marks = d.as === 'row' ? [...new Set([...(ends?.p ?? []), ...(d.marks ?? []).flatMap(m => (m === '*' ? s.places : [m]))])] : []
   const hand = d.as === 'row' && d.hand ? s.now(d.hand) : undefined
   const over = d.as === 'row' && d.hand ? 40 : 0
-  const under = marks.length ? 44 : 14
+  // The names that hold a place hang under the first plank, so the second one makes room for them.
+  const pins = d.as === 'row' && (!!d.ends || !!d.marks?.length)
+  const gap = pins ? 40 : 14
+  const under = d.as === 'row' && d.ends ? 72 : pins && !many ? 44 : 14
   const tall = (stones ? 53 : 28) + (many ? 6 : 8)
   const things: Thing[] = []
   const cells: View['cells'] = {}
-  const most = Math.max(2, ...rows.map(r => r.v.xs!.length))
+  const most = Math.max(2, ...rows.map(r => r.xs.length))
   const seenBefore = new Map<string, Pt>()
   rows.forEach((r, k) => {
-    const xs = r.v.xs!
-    const ids = follow(s, r.n, xs)
-    const y = over + tall * (k + 1) + (many ? 14 * k : 0)
+    const xs = r.xs
+    const ids = r.words ? r.words.map(k => ({ id: `${r.n}|${k}`, r: k })) : follow(s, r.n, xs)
+    const y = over + tall * (k + 1) + gap * k
     const at = (i: number): number => left + w / 2 + 4 + i * step
     cells[r.n] = xs.map((v, i) => ({ x: at(i), y: y - high(v) / 2 }))
-    things.push({ k: `plank ${r.n}`, x: 0, y, z: 1, html: plank(left, left + most * step + 6, 0) + (d.as === 'row' ? xs.map((_, i) => small(String(i), at(i), 13.5)).join('') : xs.length ? small('front', at(0), 13.5) : '') })
+    things.push({ k: `plank ${r.n}`, x: 0, y, z: 1, html: plank(left, left + most * step + 6, 0) + (d.as === 'row' && !base.has(r.n) && !thin ? xs.map((_, i) => (r.words ? text(r.words[i]!, at(i), 14, 10, '#c9c0f2', 640) : small(String(i), at(i), 13.5))).join('') : d.as === 'queue' && xs.length ? small('front', at(0), 13.5) : '') })
     if (many) things.push({ k: `name ${r.n}`, x: left / 2 - 4, y: y - 10, html: tag(r.n) })
     xs.forEach((v, i) => {
       const it = ids[i]!
       const t = label(v)
       const twin = [...seenBefore].find(([key]) => key.endsWith(`|${v.r}`))?.[1]
-      things.push({ k: it.id, x: at(i), y, z: 3, hop: 24, from: twin ?? { x: at(i), y: y - 46 }, html: stones ? stone(t, w, high(v), seedOf(it.id)) : card(t, w, seedOf(it.id)) })
+      things.push({ k: it.id, x: at(i), y, z: 3, hop: 24, from: twin ?? { x: at(i), y: y - 46 }, html: dim(thin ? `<path d="M${f(-w / 2)} 0v${f(-high(v))}h${f(w)}V0z" fill="#b4a4dc" stroke="${INK}" stroke-width=".7"/>` : stones ? stone(t, w, high(v), seedOf(it.id)) : v.t === 'none' ? hole(w) : card(t, w, seedOf(it.id)), k === 0 && out(i)) })
       seenBefore.set(`${it.id}|${v.r}`, { x: at(i), y })
     })
     if (k) return
     const taken: number[] = []
     for (const m of marks) {
-      const i = number(s.now(m))
-      if (i === null || i < 0 || i > most) continue
+      const n = number(s.now(m))
+      const i = n === null ? -1 : n - (base.get(r.n) ?? 0)
+      if (i < (ends ? -1 : 0) || n === null || i > most) continue
       const deep = taken.filter(x => x === i).length
       taken.push(i)
       things.push({ k: `mark ${m}`, x: at(i), y: y + 33 + deep * 17, z: 5, html: deep ? tag(m, BLUE, 1.5) : pointer(m, BLUE) })
@@ -193,12 +247,12 @@ function row(s: Seen, d: Extract<Picture, { as: 'row' | 'queue' }>): View {
       things.push({ k: 'hand', x: at(Math.min(i, most - 1)), y: over - 4, z: 6, hop: 12, html: `${number(hand) !== null && stones ? stone(t, w, Math.min(34, high(hand)), 3) : card(t, w, 1)}<g transform="translate(${f(w / 2 + tagWide((d as { hand: string }).hand) / 2 + 3)} -10)">${tag((d as { hand: string }).hand, BLUE)}</g>` })
     }
   })
-  return { w: left + most * step + 8, h: over + rows.length * tall + (rows.length - 1) * 14 + 6 + under, things, lines: [], tags: many ? [] : rows.map(r => ({ name: r.n, fill: PAPER })), cells }
+  return { w: left + (most + (ends ? 0.8 : 0)) * step + 8, h: over + rows.length * tall + (rows.length - 1) * gap + 6 + under, things, lines: [], tags: many ? [] : rows.map(r => ({ name: base.has(r.n) ? `${base.get(r.n)} to ${r.xs.at(-1)?.r ?? base.get(r.n)}` : r.n, fill: PAPER })), cells }
 }
 
 function pile(s: Seen, d: Extract<Picture, { as: 'pile' }>): View {
-  const names = [d.of].flat()
-  const piles = names.map(n => ({ n, xs: s.get(n)?.xs })).filter((r): r is { n: string; xs: Val[] } => !!r.xs)
+  // A list of piles is as many piles as it has, `pegs[0]`, `pegs[1]` and so on.
+  const piles = listsOf(s, d.of).flatMap(n => { const xs = s.get(n)?.xs; return !xs ? [] : xs.length > 1 && xs.every(x => x.xs) ? xs.map((x, i) => ({ n: `${n}[${i}]`, xs: x.xs! })) : [{ n, xs }] })
   const most = Math.max(4, ...piles.map(p => p.xs.length))
   const things: Thing[] = []
   const cells: View['cells'] = {}
@@ -226,7 +280,8 @@ function pile(s: Seen, d: Extract<Picture, { as: 'pile' }>): View {
 
 /** Coats on numbered hooks: a list of lists, each row one hook. */
 function hooks(s: Seen, d: Extract<Picture, { as: 'hooks' }>): View {
-  const rows = s.get(d.of)?.xs ?? []
+  const name = listsOf(s, d.of, v => !!v.xs?.length && v.xs.every(x => x.xs))[0] ?? [d.of].flat()[0]!
+  const rows = s.get(name)?.xs ?? []
   const things: Thing[] = []
   const at: Pt[] = []
   const h = Math.min(31, 190 / Math.max(5, rows.length))
@@ -236,7 +291,7 @@ function hooks(s: Seen, d: Extract<Picture, { as: 'hooks' }>): View {
     at.push({ x: 14, y })
     things.push({ k: `hook ${i}`, x: 14, y, z: 2, html: `<path d="M10 -2H150" stroke="${INK}" stroke-width="5"/><path d="M10 -2H150" stroke="#8f92d6" stroke-width="2"/><circle r="11" fill="#d98a4b" stroke="${INK}" stroke-width="2.4"/>${text(String(i), 0, 0, 12.5, '#1a0f30')}` })
     let x = 34
-    const ids = follow(s, `${d.of} ${i}`, r.xs ?? [])
+    const ids = follow(s, `${name} ${i}`, r.xs ?? [])
     ;(r.xs ?? []).forEach((v, k) => {
       const t = label(v, 13)
       const w = wide(t, 11.5) + 12
@@ -245,7 +300,7 @@ function hooks(s: Seen, d: Extract<Picture, { as: 'hooks' }>): View {
     })
     most = Math.max(most, x)
   })
-  return { w: Math.max(170, most), h: Math.max(1, rows.length) * h + 8, things, lines: [], tags: [{ name: d.of, fill: PAPER }], cells: { [d.of]: at } }
+  return { w: Math.max(170, most), h: Math.max(1, rows.length) * h + 8, things, lines: [], tags: [{ name, fill: PAPER }], cells: { [name]: at } }
 }
 
 /** Each oven is a row, each loaf as long as it bakes. The longest row is when everything is done. */
@@ -390,8 +445,11 @@ function tree(s: Seen, d: Extract<Picture, { as: 'tree' }>): View {
 function heap(s: Seen, d: Extract<Picture, { as: 'heap' }>): View {
   const xs = s.get(d.of)?.xs ?? []
   const ids = follow(s, d.of, xs)
-  const w = Math.max(31, ...xs.map(v => wide(label(v)) + 14)) + 5
-  const rows = Math.max(1, Math.floor(Math.log2(Math.max(1, xs.length))) + 1)
+  // Whoever leaves takes nobody's place away: the pile stays as wide as it was.
+  const most = s.keep.get('heap') as { w: number; rows: number } | undefined
+  const w = Math.max(most?.w ?? 0, 36, ...xs.map(v => wide(label(v)) + 19))
+  const rows = Math.max(most?.rows ?? 1, Math.floor(Math.log2(Math.max(1, xs.length))) + 1)
+  s.keep.set('heap', { w, rows })
   const base = 2 ** (rows - 1)
   const at = (i: number): Pt => {
     const deep = Math.floor(Math.log2(i + 1))
@@ -415,11 +473,50 @@ function heap(s: Seen, d: Extract<Picture, { as: 'heap' }>): View {
     const a = at((i - 1) >> 1), b = at(i)
     return [{ k: `twig ${i}`, cls: 'rope', d: () => `M${f(a.x)} ${f(a.y + 12)}L${f(b.x)} ${f(b.y - 12)}` }]
   })
-  return { w: Math.max(100, base * w), h: 20 + rows * 49 - 14, things, lines, tags: [{ name: d.of, fill: PAPER }], cells }
+  const right = Math.max(100, base * w, ...(d.marks ?? []).flatMap(m => (cells[m] ?? []).map(p => p.x + tagWide(m) / 2 + 3)))
+  return { w: right, h: 20 + rows * 49 - 14, things, lines, tags: [{ name: d.of, fill: PAPER }], cells }
+}
+
+/** A list in which every place says which one comes next: rings on a wall, and the chain runs from ring to ring. */
+function rings(s: Seen, name: string, xs: readonly Val[], marks: readonly string[]): View {
+  const step = 56
+  const far = Math.max(1, ...xs.map((v, i) => (number(v) === null ? 0 : Math.abs(number(v)! - i))))
+  const y = 34 + 11 * far
+  const at = (i: number): Pt => ({ x: 28 + i * step, y })
+  const things: Thing[] = []
+  const lines: Line[] = []
+  const cells: View['cells'] = { [name]: xs.map((_, i) => at(i)) }
+  xs.forEach((v, i) => {
+    const to = number(v)
+    things.push({ k: `ring ${i}`, ...at(i), z: 3, html: `<circle r="16.5" fill="none" stroke="${INK}" stroke-width="8.6"/><circle r="16.5" fill="${to === null ? '#1c1738' : '#2b2f6e'}" stroke="#a9a4d8" stroke-width="4.2"/><path d="M-10.5 -12.7A16.5 16.5 0 0 1 4 -16" fill="none" stroke="#e6e2ff" stroke-width="1.6"/>${to === null ? text('None', 0, 0, 9.5, '#a79fd6') : text(String(to), 0, 0, 15, '#ffe9b0')}` })
+    things.push({ k: `at ${i}`, x: at(i).x, y: y + 29, z: 2, html: small(String(i), 0, 0) })
+    if (to === null || to < 0 || to >= xs.length) return
+    lines.push({
+      k: `way ${i}`, cls: 'rope', d: () => {
+        if (to === i) return `M${f(at(i).x - 8)} ${f(y - 17)}c-14 -26 30 -26 16 0m-1 -8l1 8l7 -4`
+        const way = to > i ? 1 : -1
+        const a = { x: at(i).x + 7 * way, y: y - 18 }, b = { x: at(to).x - 7 * way, y: y - 19 }
+        const h = 13 + 20 * Math.abs(to - i) + (way < 0 ? 8 : 0)
+        return `M${f(a.x)} ${f(a.y)}C${f(a.x + 6 * way)} ${f(a.y - h)} ${f(b.x - 6 * way)} ${f(b.y - h)} ${f(b.x)} ${f(b.y)}M${f(b.x - 7 * way)} ${f(b.y - 5)}L${f(b.x)} ${f(b.y)}L${f(b.x + 3 * way)} ${f(b.y - 8)}`
+      },
+    })
+  })
+  const taken: number[] = []
+  for (const m of new Set(marks)) {
+    const i = number(s.now(m))
+    if (i === null || i < 0 || i >= xs.length) continue
+    const deep = taken.filter(x => x === i).length
+    taken.push(i)
+    things.push({ k: `mark ${m}`, x: at(i).x, y: y + 54 + deep * 17, z: 5, html: deep ? tag(m, BLUE, 1.5) : pointer(m, BLUE) })
+    cells[m] = [{ x: at(i).x, y: y + 54 }]
+  }
+  return { w: Math.max(100, xs.length * step), h: y + 34 + (marks.length ? 40 : 0), things, lines, tags: [{ name, fill: PAPER }], cells }
 }
 
 /** Things that each know the next one, tied together with a rope. */
 function chain(s: Seen, d: Extract<Picture, { as: 'chain' }>): View {
+  const wall = [d.of].flat().find(n => s.get(n)?.xs)
+  if (wall) return rings(s, wall, s.get(wall)!.xs!, (d.marks ?? []).flatMap(m => (m === '*' ? s.places : [m])))
   const things: Thing[] = []
   const lines: Line[] = []
   const been = new Set<number>()
@@ -447,6 +544,8 @@ function chain(s: Seen, d: Extract<Picture, { as: 'chain' }>): View {
         const from = last
         lines.push({ k: `tie ${from} ${k}`, cls: 'rope', d: p => { const a = p(from), b = p(k); const e = { x: b.x - l.w / 2 - 2, y: b.y }; return `M${f(a.x + 12)} ${f(a.y)}Q${f((a.x + b.x) / 2)} ${f(Math.max(a.y, b.y) + 12)} ${f(e.x)} ${f(e.y)}M${f(e.x - 6)} ${f(e.y - 4)}L${f(e.x)} ${f(e.y)}L${f(e.x - 7)} ${f(e.y + 3)}` } })
       }
+      const back: Val | undefined = at.kv.find(([n, z]) => z.t === 'obj' && z.cls === cls && /^(prev|before|back)$/.test(n))?.[1]
+      if (back?.id !== undefined) lines.push({ k: `back ${k}`, cls: 'rope back', d: p => { const a = p(k), b = p(`o${back.id}`); return a && b ? `M${f(a.x - 10)} ${f(a.y - 9)}Q${f((a.x + b.x) / 2)} ${f(Math.min(a.y, b.y) - 24)} ${f(b.x + 12)} ${f(b.y - 13)}M${f(b.x + 20)} ${f(b.y - 14)}L${f(b.x + 12)} ${f(b.y - 13)}L${f(b.x + 17)} ${f(b.y - 21)}` : '' } })
       last = k
       x += l.w + 24
       most = Math.max(most, x)
@@ -462,37 +561,46 @@ function chain(s: Seen, d: Extract<Picture, { as: 'chain' }>): View {
   return { w: Math.max(110, most), h: Math.max(70, y - 18), things, lines, tags: [d.of].flat().map(name => ({ name, fill: PAPER })), cells: { [[d.of].flat()[0]!]: things.filter(t => t.k.startsWith('o')).map(t => ({ x: t.x, y: t.y })) }, parts: been }
 }
 
-/** Lists in lists: houses with houses in them. The one a call is in has its lights on. */
+/**
+ * Lists in lists and boxes in boxes: houses with houses in them. The one a call is in has its lights on. What
+ * stands in a dictionary has its word on a tag. If nobody has the name `of`, the first thing with an inside is shown.
+ */
 function nest(s: Seen, d: Extract<Picture, { as: 'nest' }>): View {
-  const inside = new Set(s.rooms.map(r => r.names.get(d.of)?.id).filter(x => x !== undefined))
-  const here = s.now(d.of)?.id
+  const name = s.get(d.of) ? d.of : ([...(s.rooms[s.rooms.length - 1]?.names ?? [])].find(([, v]) => v.kv || v.xs?.some(x => x.kv))?.[0] ?? d.of)
+  const inside = new Set(s.rooms.map(r => r.names.get(name)?.id).filter(x => x !== undefined))
+  const here = s.now(name)?.id
   const things: Thing[] = []
   const cells: Pt[] = []
+  const kids = (v: Val): [string, Val][] | undefined => v.xs?.map((x): [string, Val] => ['', x]) ?? v.kv?.map(([k, x]): [string, Val] => [bare(k), x])
   const size = (v: Val): { w: number; h: number } => {
-    if (!v.xs) return { w: lamp(label(v, 9)).w, h: 27 }
-    const all = v.xs.map(size)
+    const all = kids(v)?.map(space)
+    if (!all) return { w: lamp(label(v, 9)).w, h: 27 }
     return { w: Math.max(34, all.reduce((n, a) => n + a.w + 6, 6)), h: Math.max(27, ...all.map(a => a.h)) + 31 }
   }
+  const space = ([word, v]: [string, Val]): { w: number; h: number } => ({ w: Math.max(size(v).w, word ? tagWide(word) : 0), h: size(v).h + (word ? 18 : 0) })
   const draw = (v: Val, x: number, floor: number, path: string, deep: number): void => {
     const { w, h } = size(v)
-    if (!v.xs) return void things.push({ k: path, x: x + w / 2, y: floor - 14, z: 20, html: lamp(label(v, 9), inside.size ? 2 : 1).html })
+    const all = kids(v)
+    if (!all) return void things.push({ k: path, x: x + w / 2, y: floor - 14, z: 20, html: lamp(label(v, 9), v.t === 'none' ? 0 : inside.size ? 2 : 1).html })
     const on = v.id !== undefined && inside.has(v.id)
     const me = on && v.id === here
     const wall = me ? '#8a4a6a' : on ? '#5a3a7c' : ['#2b2f6e', '#343a80', '#3d4490', '#484fa0'][deep % 4]!
     things.push({ k: `house ${path}`, x: x + w / 2, y: floor, z: deep + 1, html: `<path d="M${f(-w / 2)} 0V${f(-h + 17)}L${f(-w / 2 - 4)} ${f(-h + 17)}L0 ${f(-h)}L${f(w / 2 + 4)} ${f(-h + 17)}L${f(w / 2)} ${f(-h + 17)}V0z" fill="${wall}" stroke="${me ? '#ffce52' : INK}" stroke-width="${me ? 3 : 2.4}" stroke-linejoin="round"/><path d="M${f(-w / 2 - 4)} ${f(-h + 17)}L0 ${f(-h)}L${f(w / 2 + 4)} ${f(-h + 17)}z" fill="${on ? '#f2674e' : '#a8443f'}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>` })
     let at = x + 6
-    v.xs.forEach((k, i) => {
-      const a = size(k)
-      if (me) cells.push({ x: at + a.w / 2, y: floor - 16 })
-      draw(k, at, floor - (k.xs ? 3 : 3), `${path}.${i}`, deep + 1)
+    all.forEach(([word, k], i) => {
+      const a = space([word, k])
+      const up = word ? 21 : 3
+      if (me) cells.push({ x: at + a.w / 2, y: floor - 13 - up })
+      if (word) things.push({ k: `word ${path}.${i}`, x: at + a.w / 2, y: floor - 11, z: deep + 2, html: tag(word) })
+      draw(k, at + (a.w - size(k).w) / 2, floor - up, `${path}.${i}`, deep + 1)
       at += a.w + 6
     })
   }
-  const all = s.whole(d.of)
-  if (!all?.xs) return { w: 120, h: 50, things, lines: [], tags: [{ name: d.of, fill: PAPER }], cells: {} }
+  const all = s.whole(name)
+  if (!all?.xs && !all?.kv) return { w: 120, h: 50, things, lines: [], tags: [{ name, fill: PAPER }], cells: {} }
   const { w, h } = size(all)
   draw(all, 5, h, 'n', 0)
-  return { w: w + 10, h: h + 3, things, lines: [], tags: [{ name: d.of, fill: PAPER }], cells: { [d.of]: cells.length ? cells : [{ x: w / 2, y: h / 2 }] } }
+  return { w: w + 10, h: h + 3, things, lines: [], tags: [{ name, fill: PAPER }], cells: { [name]: cells.length ? cells : [{ x: w / 2, y: h / 2 }] } }
 }
 
 /** Every call is a small house. It has its light on while it waits, and its answer goes back to the door it came from. */
@@ -503,7 +611,11 @@ function calls(s: Seen, d: Extract<Picture, { as: 'calls' }>): View {
   const says = (c: Call): string => {
     const up = known.get(c.up)
     const own = c.args.filter(([n, v]) => n !== 'self' && !(v.id !== undefined && up?.args.some(([m, w]) => m === n && w.id === v.id)))
-    return own.map(([, v]) => shown(v.r)).join(', ').replace(/^(.{11}).{2,}$/, '$1…')
+    const plain = own.filter(([, v]) => !(v.xs ?? v.kv))
+    // One short row of plain things reads best without its brackets and commas: 5 2 4 1.
+    const only = !plain.length && own.length === 1 ? own[0]![1] : null
+    if (only?.xs && only.xs.length === only.n && only.xs.every(x => !(x.xs ?? x.kv))) return only.xs.length ? only.xs.map(x => shown(x.r)).join(' ').replace(/^(.{15}).{2,}$/, '$1…') : '[]'
+    return (plain.length ? plain : own).map(([, v]) => shown(v.r)).join(', ').replace(/^(.{11}).{2,}$/, '$1…')
   }
   const all = mine.map(c => ({ c, s: says(c), kids: [] as number[], x: 0, y: 0 }))
   const by = new Map(all.map(a => [a.c.k, a]))
@@ -511,10 +623,23 @@ function calls(s: Seen, d: Extract<Picture, { as: 'calls' }>): View {
   const w = Math.max(38, ...all.map(a => wide(a.s, 12.5) + 16))
   const dx = w + 34
   const line = all.every(a => a.kids.length < 2)
+  // Calls that split up grow to the side or hang down, whichever leaves the houses bigger on a cloth that is wider than it is high.
+  const size = (a: (typeof all)[number]): { deep: number; ends: number } => {
+    const kids = a.kids.map(k => size(by.get(k)!))
+    return { deep: 1 + Math.max(0, ...kids.map(k => k.deep)), ends: kids.reduce((n, k) => n + k.ends, 0) || 1 }
+  }
+  const all0 = roots.map(size), deepest = Math.max(1, ...all0.map(r => r.deep)), ends = all0.reduce((n, r) => n + r.ends, 0)
+  const down = !line && Math.min(1.75 / (ends * (w + 14)), 1 / (deepest * 62 + 20)) > Math.min(1.75 / (deepest * dx), 1 / (ends * 45 + 20))
   let rowAt = 0
   const place = (a: (typeof all)[number], deep: number): void => {
-    a.x = deep * dx + w / 2 + 6
     const kids = a.kids.map(k => by.get(k)!)
+    if (down) {
+      kids.forEach(k => place(k, deep + 1))
+      a.x = kids.length ? (kids[0]!.x + kids[kids.length - 1]!.x) / 2 : rowAt++ * (w + 14) + w / 2 + 12
+      a.y = 40 + deep * 62
+      return
+    }
+    a.x = deep * dx + w / 2 + 6
     if (!kids.length) a.y = line ? 44 + deep * 9 : 40 + rowAt++ * 45
     else {
       kids.forEach(k => place(k, deep + 1))
@@ -540,6 +665,11 @@ function calls(s: Seen, d: Extract<Picture, { as: 'calls' }>): View {
       continue
     }
     const [from, to] = [`c${up.c.k}`, `c${a.c.k}`]
+    if (down) {
+      lines.push({ k: `way ${to}`, cls: a.c.open ? 'rope lit' : 'rope', d: at => { const p = at(from), q = at(to); return `M${f(p.x)} ${f(p.y + 12)}C${f(p.x)} ${f(p.y + 26)} ${f(q.x)} ${f(q.y - 40)} ${f(q.x)} ${f(q.y - 24)}` } })
+      if (a.c.value && a.c.value.t !== 'none') things.push({ k: `v${a.c.k}`, x: a.x + (up.x - a.x) * 0.16, y: a.y - 33, z: 5, from: { x: a.x, y: a.y }, html: `<g transform="scale(.82)">${lamp(label(a.c.value, 7)).html}</g>` })
+      continue
+    }
     lines.push({ k: `way ${to}`, cls: a.c.open ? 'rope lit' : 'rope', d: at => { const p = at(from), q = at(to); return `M${f(p.x + w / 2)} ${f(p.y + 4)}C${f(p.x + w / 2 + 14)} ${f(p.y + 4)} ${f(q.x - w / 2 - 14)} ${f(q.y + 4)} ${f(q.x - w / 2)} ${f(q.y + 4)}` } })
     if (a.c.value && a.c.value.t !== 'none') things.push({ k: `v${a.c.k}`, x: a.x - w / 2 - 17, y: a.y + 4 + (line ? 0 : (up.y - a.y) * 0.3), z: 5, from: { x: a.x, y: a.y }, html: `<g transform="scale(.82)">${lamp(label(a.c.value, 7)).html}</g>` })
   }
@@ -567,8 +697,9 @@ function landOf(v: Val | undefined, slips = false): Land {
     for (const x of v?.xs ?? []) {
       const [p, q, c] = x.xs ?? []
       if (!p || !q) continue
-      go(place(p.r), q.r, c)
-      if (c?.t !== 'bool' || c.r === 'True') go(place(q.r), p.r, c)
+      go(place(p.r), q.r, c?.t === 'bool' ? undefined : c)
+      // [from, to] is one way. A price counts both ways, and True or False says it itself.
+      if (c && (c.t !== 'bool' || c.r === 'True')) go(place(q.r), p.r, c.t === 'bool' ? undefined : c)
     }
     return { names, roads, key: JSON.stringify([names, roads]) }
   }
@@ -648,10 +779,11 @@ function map(s: Seen, d: Extract<Picture, { as: 'map' }>): View {
   const lit = d.lit ? s.get(d.lit) : undefined
   const seen = d.seen ? s.get(d.seen) : undefined
   const next = d.next ? s.get(d.next) : undefined
-  const way = (d.way ? s.get(d.way) : undefined)?.xs?.map(x => x.r) ?? []
+  const waits = d.way?.startsWith('calls ') ? d.way.slice(6) : null
+  const way = waits ? s.rooms.flatMap(r => r.names.get(waits)?.r ?? []) : ((d.way ? s.get(d.way) : undefined)?.xs?.map(x => x.r) ?? [])
   const heres = [d.here ?? []].flat()
   const here = heres[0] ? s.now(heres[0]) : undefined
-  const dark = (v: Val | undefined): boolean => !v || v.t === 'none' || v.r === 'False' || v.r === '-1' || v.r === 'inf'
+  const dark = (v: Val | undefined): boolean => !v || v.t === 'none' || v.r === 'False' || v.r === '-1' || v.r === 'inf' || v.r === d.dark
   const of = (i: number): Val | undefined => (lit?.kv ? lit.kv.find(([k]) => k === land.names[i])?.[1] : lit?.xs?.[Number(land.names[i])])
   const inside = (v: Val | undefined, r: string): boolean => !!v && (v.kv ? v.kv.some(([k]) => k === r) : !!v.xs?.some(x => x.r === r || !!x.xs?.some(y => y.r === r && y.t !== 'float' && x.xs!.indexOf(y) === x.xs!.length - 1) || (x.xs?.[0]?.r === r && x.xs[0].t === 'str')))
   const states = !!(lit ?? seen ?? next)
@@ -753,5 +885,7 @@ export function viewOf(s: Seen, d: Picture): View {
 export function takenBy(d: Picture | null): string[] {
   if (!d || d.as === 'calls') return []
   const all = [d.as === 'heap' ? [] : d.of, 'lit' in d ? d.lit : [], 'seen' in d ? d.seen : [], 'marks' in d ? d.marks : [], d.as === 'map' && d.here ? d.here : [], d.as === 'row' && d.hand ? d.hand : []].flat()
-  return all.filter((x): x is string => !!x && !x.includes('.'))
+  return all.filter((x): x is string => !!x && x !== '*' && !x.includes('.'))
 }
+/** Does it show lists, or names that hold a place, whatever they are called? */
+export const wild = (d: Picture | null): { lists: boolean; places: boolean } => ({ lists: !!d && 'of' in d && [d.of].flat().includes('*'), places: (d?.as === 'row' || d?.as === 'chain') && !!d.marks?.includes('*') })

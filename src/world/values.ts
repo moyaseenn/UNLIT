@@ -1,0 +1,120 @@
+/**
+ * The values a program works with. They hang on cords from the arm of the crane, beside the order: paper lanterns for numbers and words, rows of small
+ * ones on a rail for lists, a little house for an object. The page says what hangs where and what it's made of (stage/wire.ts, stage/lantern.ts) and
+ * writes on it. Here it's built, let down, hauled up again, and it swings. The page asks how far, so its letters go along.
+ *
+ * In the sign's own metres, DOTS of the page long each: x to the right from the middle of the sign, y up, 0 at the lower edge of the arm.
+ */
+import { Group } from 'three'
+import { cloth, cord, loaf, wood } from './fronts/tower/forms'
+import { lathe, rod } from './fronts/tower/build'
+import { FACE, moved, shift } from './fronts/tower/kit'
+import type { Part } from '../stage/lantern'
+import type { Hung } from '../stage/wire'
+import { gust } from '../physics/wind'
+import type { Rule } from './pieces'
+import type { V2, V3 } from './pen'
+import { clear, prop, type Put } from './prop'
+import type { World } from './world'
+
+/** how far in front of the sign's face the lanterns hang, and the paper one reads from */
+const OUT = 0.25, FRONT = 0.55
+/** the size of the page's letters the pieces are built for. Lanterns with other letters are the same pieces, smaller or bigger */
+const EM = 20
+const GOLD = 'lampGold skin', PAPER = { lines: 0.15, ink: 1.2 }
+const RULES: Record<string, Rule> = {
+  int: [GOLD, PAPER], float: [GOLD, PAPER], str: ['lampRose skin', PAPER], other: ['lampRose skin', PAPER], bool: ['lampMint skin', PAPER], off: ['#4a50a0 cloth', PAPER], none: ['#343a80 cloth', PAPER], fn: [GOLD, PAPER],
+  cord: ['hemp rope', { ink: 1 }], cap: ['dark planks', { ink: 1 }], iron: ['iron metal', { ink: 1 }], pale: ['#fff4dc cloth', { wear: 0, lines: 0.12, ink: 1.2 }],
+  '#d98a4b': ['#b06a34 planks', { wear: 0.4, lines: 0.5, ink: 1.4 }], '#c9c0f2': ['bone planks', { wear: 0.4, lines: 0.5, ink: 1.4 }], '#93e0b8': ['#4fa184 planks', { wear: 0.4, lines: 0.5, ink: 1.4 }], '#f2674e': ['#b8452f planks', { wear: 0.4, lines: 0.5, ink: 1.4 }],
+  '#a9d8ef': ['#a9d8ef skin', { wear: 0.3, lines: 0.1, ink: 1.4 }], '#fdf0d2': ['#f6e6c0 skin', { wear: 0.3, lines: 0.1, ink: 1.4 }], board: ['#d9975a planks', { wear: 0.35, lines: 0.45, ink: 1.6 }], wall: ['#f0c98c planks', { wear: 0.3, lines: 0.4, ink: 1.4 }], roof: ['#b8452f planks', { wear: 0.4, lines: 0.5, ink: 1.6 }],
+}
+const rect = (w: number, h: number): V2[] => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]
+
+/** One piece w wide and h high, its middle at 0,0,0. */
+function shape(put: Put, kind: Part['kind'], w: number, h: number, look = ''): void {
+  if (kind === 'paper') {
+    // paper on hoops of bamboo: a ball, or a long one that lies on its side
+    const long = w > h * 1.3, L = w / 2, R = h / 2, end = Math.min(R * 0.9, L), n = 14
+    const along = (t: number): V2 => { const s = t * L, over = Math.max(0, Math.abs(s) - (L - end)) / end; return [R * Math.sqrt(Math.max(0.05, 1 - over * over * 0.95)), s] }
+    put('paper', look, long ? moved(lathe(Array.from({ length: n + 1 }, (_, i) => along((i / n) * 2 - 1)), 14), ([x, y, z]): V3 => [y, -x, z * 0.6]) : moved(lathe(Array.from({ length: 11 }, (_, i): V2 => { const t = (i / 10) * 2 - 1; return [L * Math.sqrt(1 - Math.abs(t) ** 2.5 * 0.86), t * R] }), 18), ([x, y, z]): V3 => [x, y, z * 0.75]))
+  } else if (kind === 'cord') put('cord', 'cord', cord([[0, h / 2, 0], [0, 0, 0], [0, -h / 2, 0]], 0.021, { lump: 0.08, seed: 'value' }))
+  else if (kind === 'cap') put('cap', 'cap', moved(lathe([[w * 0.42, -h / 2], [w / 2, -h * 0.3], [w / 2, h / 2], [0, h * 0.62]], 12), shift([0, 0, 0])))
+  else if (kind === 'bar' && !look) put('wire', 'iron', rod([[-w / 2, 0, 0], [w / 2, 0, 0]], 0.02, 6))
+  else if (kind === 'bar') {
+    put('bar', look, wood([[-w / 2, 0, 0], [0, -0.006, 0], [w / 2, 0, 0]], h * 0.9, 0.17, [0, 0, 1], { seed: 'bar' + w, n: 2, edge: 0.03, crooked: 0.006, chip: 0.03 }))
+    for (const s of [-1, 1]) put('end' + s, 'iron', loaf(FACE, rect(0.07, h * 1.08).map(([x, y]): V2 => [x + s * (w / 2 - 0.09), y]), -0.1, 0.1, 0.012))
+  } else if (kind === 'flag' || kind === 'slip') put(kind, 'pale', loaf(FACE, rect(w, h), 0.1, 0.13, 0.01))
+  else if (kind === 'sheet') put('sheet', 'pale', cloth((u, v) => [w * (u - 0.5), h * (0.5 - v), 0.05 * Math.sin(v * Math.PI)], 8, 6, 0.02, [w, h]))
+  else if (kind === 'rod') put('rod', 'cap', wood([[-w / 2, 0, 0], [w / 2, 0, 0]], h, 0.16, [0, 0, 1], { seed: 'rod', n: 2, edge: 0.03, chip: 0.02 }))
+  else if (kind === 'tag') { const c = h * 0.28; put('tag', look, loaf(FACE, [[-w / 2 + c * 0.2, h / 2], [w / 2 - c * 0.2, h / 2], [w / 2, 0], [w / 2 - c * 0.4, -h / 2], [-w / 2 + c * 0.5, -h / 2], [-w / 2, 0]], 0.12, 0.18, 0.02)) }
+  else if (kind === 'net') for (const [i, k] of [0, 0.5, 1].entries()) put('net' + i, 'cord', cord(Array.from({ length: 13 }, (_, j): V3 => { const t = j / 12, u = t * 2 - 1; return [u * (w / 2) * (1 - 0.1 * k), h / 2 - h * (1 - Math.abs(u) ** 3) * (1 - 0.12 * i), 0.36 - i * 0.36] }), 0.016, { lump: 0.05, seed: 'net' + i }))
+  else if (kind === 'wall') put('wall', 'wall', wood([[-w / 2, 0, -0.1], [0, 0, -0.1], [w / 2, 0, -0.1]], h, 0.14, [0, 0, 1], { seed: 'wall', n: 2, m: 5, edge: 0.03, crooked: 0.006, chip: 0.02 }))
+  else if (kind === 'roof') put('roof', 'roof', loaf(FACE, [[-w / 2, -h / 2], [w / 2, -h / 2], [w * 0.06, h / 2], [-w * 0.06, h / 2]], -0.18, 0.16, 0.03))
+  else if (kind === 'ring') put('ring', 'iron', rod(Array.from({ length: 13 }, (_, i): V3 => [Math.cos((i / 12) * Math.PI * 2) * w * 0.42, Math.sin((i / 12) * Math.PI * 2) * h * 0.42, 0.12]), 0.035, 6))
+  else put(kind, 'board', wood([[-w / 2, 0, 0], [0, 0.006, 0], [w / 2, 0, 0]], h, 0.16, [0, 0, 1], { seed: kind + Math.round(w * 9), n: 3, edge: 0.04, crooked: 0.01, chip: 0.05 }))
+}
+
+/** One lantern on its cords. It hangs from 0,0,0 of its group. */
+class Lantern {
+  readonly group = new Group()
+  at: Hung | null = null
+  /** where it is along the arm, how far it's still hauled up, how far it swings, and how fast */
+  x = 0; up = 1; angle = 0; spin = 0
+  going = false
+  private look = ''
+  constructor(private hang: number) {}
+  /** what it's made of has changed */
+  fresh(h: Hung, drop: number): boolean { const now = JSON.stringify([h.parts, Math.round(drop * 50)]), new_ = now !== this.look; this.look = now; return new_ }
+  step(dt: number, to: number, air: number, still: boolean): void {
+    this.x += (to - this.x) * (1 - Math.exp(-dt * 15))
+    if (this.going) this.up += dt * (2.5 + this.up * 9); else { const was = this.up; this.up *= Math.exp(-dt * 12); if (was > 0.3 && this.up <= 0.3) this.spin += this.hang % 2 ? 0.5 : -0.5 }
+    if (still) this.angle = this.spin = 0
+    // a weight on a cord about as long as an arm: one swing takes a second and a bit
+    this.spin += (-27 * this.angle - 1.5 * this.spin + air) * dt; this.angle += this.spin * dt
+  }
+}
+
+export class Values {
+  readonly group = new Group()
+  private list = new Map<string, Lantern>()
+  private made = new Map<string, Group>()
+  private clock = 0; private count = 0
+  /** what the paper lanterns shine on */
+  lamps: { at: V3; r: number }[] = []
+  /** @param over how high the arm hangs over the upper edge of the face, in dots of the page */
+  constructor(private w: World, private dots: number, private over: number) {}
+
+  /** This hangs there from now on. x and y in dots of the page, from the middle of the sign's face and down from its upper edge. */
+  show(list: readonly Hung[]): void {
+    const seen = new Set<string>(); this.lamps = []
+    for (const h of list) {
+      const key = h.key, unit = EM / 10 / this.dots, s = h.em / EM, drop = (this.over + h.y) / this.dots / s; seen.add(key)
+      let l = this.list.get(key); if (!l || l.going) { if (l) l.group.removeFromParent(); l = new Lantern(this.count++); l.x = h.x / this.dots; this.list.set(key, l); this.group.add(l.group) }
+      l.at = h
+      if (l.fresh(h, drop)) { l.group.clear(); for (const p of h.parts) l.group.add(this.piece(p, h.w, unit, drop)) }
+      l.group.scale.setScalar(s); l.group.position.z = OUT - h.back * 0.5
+      const big = h.parts.find(p => p.kind === 'paper' && p.h > 30 && p.look !== 'off' && p.look !== 'none'); if (big) this.lamps.push({ at: [h.x / this.dots, -(this.over + h.y + (big.y + big.h / 2) * h.em * 0.1) / this.dots, 1.1], r: 3.4 })
+    }
+    for (const [k, l] of this.list) if (!seen.has(k)) l.going = true
+    this.step(0)
+  }
+  /** The same piece is only built once, however many hang there. */
+  private piece(p: Part, wide: number, unit: number, drop: number): Group {
+    const top = p.kind === 'cord' && p.y === 0, h = p.h * unit + (top ? drop : 0), w = p.w * unit, key = [p.kind, w.toFixed(3), h.toFixed(2), p.look].join()
+    let g = this.made.get(key); if (!g) { g = new Group(); prop(this.w, g, key.length * 7 + Math.round(w * 50), RULES, put => shape(put, p.kind, w, h, p.look)); this.made.set(key, g) }
+    const one = g.clone(); one.position.set((p.x + p.w / 2 - wide / 2) * unit, -drop - p.y * unit - p.h * unit + h / 2, 0); return one
+  }
+  /** Somebody looks at this one, or it has just got something new. */
+  touch(key: string): void { const l = this.list.get(key); if (l) l.spin += l.angle > 0 ? -0.55 : 0.55 }
+  step(dt: number, still = false): void {
+    this.clock += dt
+    for (const [k, l] of this.list) {
+      const h = l.at!; l.step(dt, h.x / this.dots, 0.05 * (gust(l.x * 3, this.clock) - 1), still)
+      if (l.up > 6) { l.group.removeFromParent(); this.list.delete(k); continue }
+      l.group.position.x = l.x; l.group.position.y = l.up * 3.2; l.group.rotation.z = l.angle
+    }
+  }
+  /** How far this one is from where the page has its letters, in dots, how far in front of the face it's written on, and how it is turned (clockwise). Null when it's gone. */
+  off(key: string): { x: number; y: number; z: number; turn: number } | null { const l = this.list.get(key); return l && !l.going ? { x: l.x * this.dots - l.at!.x, y: -l.up * 3.2 * this.dots, z: FRONT - l.at!.back * 0.5, turn: -l.angle } : null }
+  dispose(): void { for (const g of this.made.values()) clear(g); this.group.clear(); this.group.removeFromParent() }
+}

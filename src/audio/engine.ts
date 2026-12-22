@@ -222,7 +222,7 @@ export class Engine {
       case 'code':
         return at('bed', island, home, {}, 'near', 2.6, 1.2, 1.5)
       case 'map':
-        return at('stars', island, home, {}, 'high', 2.6, 1.2, 1.5)
+        return at('stars', island, home, {}, 'cabin', 2.6, 1.2, 1.5)
       case 'title':
         return at('song', 'title', titleBand, { level: Math.max(1, level), mode: titleBand.mode }, 'out', 2.6, 1, 2.5)
       case 'shop':

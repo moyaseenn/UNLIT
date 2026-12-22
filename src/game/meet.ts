@@ -1,7 +1,7 @@
 /** The paper two players meet on: what you're called, the words you read out loud, and the place where you type the other one's. */
 import { makeCode, misread, readCode, type Trouble } from '../net/room'
 import { sound } from '../audio'
-import { sheet } from '../stage/paper'
+import { peg, sheet } from '../stage/paper'
 import type { Game } from './game'
 import { Together } from './together'
 
@@ -53,7 +53,12 @@ export function meet(g: Game): Promise<boolean> {
     // they're both here: a moment to read it, and in
     if (met && t.friendName && soon === undefined) { sound.stage('right'); soon = setTimeout(() => leave(true), 1500) }
   }
-  const draw = (): void => { const p = el('.paper'); p.firstElementChild!.innerHTML = sheet(p.offsetWidth, p.offsetHeight, 41, 'b', Math.max(2, innerHeight * 0.0045)) }
+  // it hangs on the same rope as the two papers before it, pulled up a little by its weight
+  const draw = (): void => {
+    const p = el('.paper'), w = p.offsetWidth, h = p.offsetHeight, u = innerHeight / 100, side = (innerWidth - w) / 2 + 12, a = w * 0.13, b = w * 0.87
+    const rope = `M${-side} ${-u * 5}Q${-side * 0.3} ${-u * 1.2} ${a} ${-u * 0.5}Q${w / 2} ${u * 0.9} ${b} ${-u * 0.5}Q${w + side * 0.3} ${-u * 1.4} ${w + side} ${-u * 5.6}`
+    p.firstElementChild!.innerHTML = `<path d="${rope}" fill="none" stroke="#120a2a" stroke-width="${u * 1.05}"/><path d="${rope}" fill="none" stroke="#fdf0d2" stroke-width="${u * 0.55}"/>` + sheet(w, h, 41, 'b', Math.max(2, u * 0.45)) + peg(a, u) + peg(b, u)
+  }
   t.join(mine, name()); draw()
   const watch = setInterval(tell, 200)
   addEventListener('resize', draw); void document.fonts.ready.then(draw)
@@ -63,12 +68,13 @@ export function meet(g: Game): Promise<boolean> {
   let done: (into: boolean) => void = () => undefined, going = false
   const leave = (into: boolean): void => {
     if (going) return; going = true
-    clearInterval(watch); clearTimeout(soon); removeEventListener('resize', draw); removeEventListener('keydown', key, true); box.style.pointerEvents = 'none'
+    sound.play(into ? 'page' : 'uiBack'); clearInterval(watch); clearTimeout(soon); removeEventListener('resize', draw); removeEventListener('keydown', key, true); box.style.pointerEvents = 'none'
     if (into) t.call(name()); else t.leave()
     box.animate([{ transform: 'none', opacity: 1 }, { opacity: 0, transform: 'translateY(-10vh)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished.then(() => box.remove(), () => box.remove())
     done(into)
   }
   const enter = (): void => {
+    sound.play('enter')
     if (!typed.value.trim()) { if (document.activeElement === who) { t.call(name()); typed.focus() } else leave(true); return }
     const words = readCode(typed.value)
     if (!words) { note = askAgain(typed.value, plain(mine)); tell(); return }
@@ -82,6 +88,8 @@ export function meet(g: Game): Promise<boolean> {
   addEventListener('keydown', key, true)
   who.addEventListener('change', () => t.call(name()))
   typed.addEventListener('input', () => { note = ''; tell() })
+  // every letter written on this paper is heard, as on the sign
+  box.addEventListener('input', e => { const { data, inputType } = e as InputEvent; if (inputType?.startsWith('delete')) sound.play('erase'); else if (data) sound.play(data.endsWith(' ') ? 'space' : 'key', { key: data.slice(-1) }) })
   el('.go').addEventListener('click', () => { sound.unlock(); if (typed.value.trim()) enter(); else leave(true) })
   el('.back').addEventListener('click', () => leave(false))
   return new Promise(ok => { done = ok })

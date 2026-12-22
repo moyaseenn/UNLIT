@@ -73,6 +73,7 @@ void main() {
     vec2 at = vPaper, dx = dFdx(vPaper), dy = dFdy(vPaper);
     for (int i = 0; i < 4; i++) { vec4 f = uFrom[i]; if (vPaper.x < f.x || vPaper.x > f.z || vPaper.y < f.y || vPaper.y > f.w) continue; vec2 k = uTo[i].zw / (f.zw - f.xy); at = uTo[i].xy + (vPaper - f.xy) * k; dx *= k; dy *= k; }
     vec4 p = textureGrad(tSheet, at, dx, dy); vec2 size = vec2(textureSize(tSheet, 0)); float k = max(length(dx * size), length(dy * size)); // k: painted dots in one dot of the screen
+    if (vWay > 9.5 && k > 1.) { vec4 wide = textureGrad(tSheet, at, dx * 3., dy * 3.); p = mix(p, clamp(textureGrad(tSheet, at, dx * .7, dy * .7) * 2. - wide, 0., 1.), .85 * smoothstep(1., 2.2, k)); } // from far away the white of an eye and its black would run into one gray: whatever differs from what lies round it gets pulled apart again
     ink = k < 1. ? sat((p.a - .5) / max(k, .25) + .5) : p.a; a = p.rgb;
   #else // the shared strips, the same brush as on every house
     int col = int(vPaint.x + .5), s = int(vPaint.y + .5) - 64; vec4 P = texelFetch(tStrips, ivec2(max(s, 0), 0), 0), Q = texelFetch(tStrips, ivec2(max(s, 0), 1), 0); float far = texelFetch(tStrips, ivec2(max(s, 0), 2), 0).x;
@@ -84,7 +85,7 @@ void main() {
   // ---- the light in three flat steps, their borders cut by hand: a dark brown shade, a thin burnt band where the light ends, a warm half light, light
   vec3 lamp = normalize(vLamp), key = normalize(vKey), open = normalize(vOpen.xyz + bent * .8); float dots = uResY / (2. * uTanY * vDeep);
   float wob = (noise(vRest.xy * .55 + vRest.z * .3) - .5) * .06 + (tone - .5) * .22 + uFolds * step(abs(vWay - 2.), .5) * sin(vRest.y * 13. + 1.9 * sin(vRest.y * 5. + vThing) + atan(vRest.z, vRest.x) * 1.5), d1 = dot(open, lamp) - vOpen.w + wob, face = step(9.5, vWay), s1 = max(cut(d1 - .10), face), s2 = mix(cut(d1 - .64 + vOpen.w * .5), smoothstep(.22, .78, d1), face), sky = .5 + .5 * N.y;
-  float moon = cut(dot(M, uMoonDir) + wob - .30) * .78 + .10; Light o; o.lit = uLit; o.dir = lamp; o.amt = min(uWarm.x * .5, 1.) * vShade;
+  float moon = cut(dot(M, uMoonDir) + wob - .30) * .78 + .10; Light o; o.hue = vec3(1.); o.fire = 0.; o.lit = uLit; o.dir = lamp; o.amt = min(uWarm.x * .5, 1.) * vShade;
   o.L = uWarm * mix(mix(vec3(.10, .07, .07), mix(vec3(.56, .52, .50), vec3(.60, .53, .50), face), s1), mix(vec3(.98), vec3(.82, .76, .70), face), s2 * s1) * mix(vec3(.40, .34, .34), vec3(1.), max(vShade, uFill)); // a body in the shadow of a roof gets darker as a whole, but we never lose sight of it
   o.held = max(uLit, sat(uWarm.x * 1.6)); o.base = mix(vec3(.026, .036, .172) * (.55 + .45 * sky) + vec3(.082, .124, .400) * moon, uDusk > .5 ? soft(N) * 1.25 * min(1., .10 + 1.1 * o.amt) + vec3(.056, .068, .140) * (.55 + .45 * sky) + vec3(.030, .044, .110) * max(dot(N, V), 0.) : soft(N) * 1.25, o.held);
   // at night a face is the first thing we see of somebody: it never gets less light than this, and keeps its light and its dark side

@@ -198,7 +198,7 @@ const ROWS: Row[] = [
   [/^SyntaxError$/, /cannot assign to|Maybe you meant '=='|[Pp]erhaps you meant "=="/, 'lone-equals', k => {
     const [, left = '', right = ''] = /^\s*(.+?)\s*=(?!=)\s*(.+?)\s*$/.exec(noText(k.row)) ?? [], [, was = ''] = /^\s*(.+?)\s*=(?!=)/.exec(k.row) ?? []
     if (/^[A-Za-z_]\w*(-[A-Za-z_]\w*)+$/.test(left)) return { species: 'nearly', say: `${k.L} has \`-\` in a name, \`${short(left)}\`. I read that as a minus.`, more: 'A name has letters, digits and `_` in it, and nothing else.', fix: 'last_boat = 5' }
-    if (!KIND.test(k.row) && !/^\s*(print|return)\b/.test(k.row)) return /^[A-Za-z_]\w*$/.test(right) || /^["'\d]/.test(left) ? { species: 'mirror-wing', say: `${k.L} has \`${short(was)}\` on the left of \`=\`. Only a name can stand there.`, more: 'The name goes on the left, and the value it gets on the right.', fix: 'count = 5' } : { species: 'mirror-wing', say: `${k.L} has \`${short(was)}\` on the left of \`=\`. Only a name can stand there.`, more: 'Work out on the right, and save under one name on the left.', fix: 'total = a + b' }
+    if (!KIND.test(k.row) && !/^\s*(print|return)\b/.test(k.row)) return /^[A-Za-z_]\w*$/.test(right) || /^["'\d]/.test(left) ? { species: 'mirror-wing', say: `${k.L} has \`${short(was)}\` on the left of \`=\`. Only a name can stand there.`, more: 'The name goes on the left, and the value it gets on the right.', fix: /^["']/.test(left) ? 'pet = "Milo"' : 'count = 5' } : { species: 'mirror-wing', say: `${k.L} has \`${short(was)}\` on the left of \`=\`. Only a name can stand there.`, more: 'Work out on the right, and save under one name on the left.', fix: 'total = a + b' }
     return { say: `${k.L} asks its question with one \`=\`. One \`=\` saves a value, and I cannot save inside a question.`, more: 'Two of them, `==`, ask if both sides are the same.', fix: 'if n == 5:' }
   }],
   [/^SyntaxError$/, /expected ':'/, 'loose-end', k => {
@@ -257,6 +257,9 @@ const ROWS: Row[] = [
   }],
   [/^SyntaxError$/, /invalid syntax/, 'plain-moth', k => {
     const sign = /([-+*/%<>]|[=!<>]=|\b(?:and|or|not|in))\s*(?=[):\],]|$)/.exec(noText(k.row).slice(0, (k.error.endCol ?? 1) - 1 || undefined))?.[1]
+    // `and < 9`: people say it like that, and each half needs its own name here
+    const hinge = sign && /^(?:[<>]=?|[=!]=)$/.test(sign) ? /\b(and|or|not)\s*$/.exec(noText(k.row).slice(0, (k.error.endCol ?? 1) - 1 || undefined).trimEnd().slice(0, -sign.length))?.[1] : undefined
+    if (hinge) return { species: 'wrong-hinge', say: `The \`${sign}\` on line ${k.line} has nothing on its left. After \`${hinge}\` a whole new question starts.`, more: `Say the name again on both sides of \`${hinge}\`.`, fix: hinge === 'not' ? 'not n > 2' : `n > 2 ${hinge} n < 9` }
     return sign ? { say: `The \`${sign}\` on line ${k.line} has nothing on its right. It works with what stands on both sides.`, more: 'Put the missing value there, or take the sign out.' } : undefined
   }],
   [/^SyntaxError$/, /Perhaps you forgot a comma/, 'bare-word', k => bareWords(k)],
@@ -339,6 +342,13 @@ const ROWS: Row[] = [
     const count = (n: number) => (n === 1 ? '1 value' : `${n} values`), own = method || (def && indentOf(k.rows[def - 1]!) > 0) ? 1 : 0
     if (!k.line || k.line === def) return { say: `The night hands \`${fn}\` ${count(given - own)}, and line ${def || 1} has room for ${wants - own}.`, more: 'Each name in the brackets of `def` takes one value from the call.', ...(def && { line: def }) }
     return { say: `${k.L} hands \`${to}\` ${count(given - own)}. It has room for ${wants - own}.`, more: def ? `Line ${def} has one name for each value that may come in. Count both.` : 'Count the commas between the brackets.' }
+  }],
+  [/^TypeError$/, /^print\(\) got an unexpected keyword argument '(\w+)'/, 'lone-equals', k => {
+    const name = k.m[1]!; if (k.d.near) return undefined
+    // It has a value already, so this was meant as a question. Without one it was meant to be saved.
+    return k.known.includes(name) || setOn(k, name).some(l => l !== k.line)
+      ? { say: `${k.L} asks with one \`=\`. One \`=\` saves a value, it asks nothing.`, more: 'Two of them, `==`, ask if both sides are the same.', fix: 'print(n == 5)' }
+      : { say: `${k.L} wants to save \`${name}\` inside the brackets of \`print\`. A \`print\` only shows things.`, more: 'Save it on a line of its own, and show it on the next one.', fix: 'pet = "Milo"\nprint(pet)' }
   }],
   [/^TypeError$/, /([\w.]+)\(\) got an unexpected keyword argument '(\w+)'/, 'nearly', k => ({ say: `${k.L} hands \`${k.m[1]!.split('.').at(-1)}\` a value called \`${k.m[2]}\`, and it has no such name.${k.d.near ? ` It has \`${k.d.near}\`.` : ''}`, more: k.m[1] === 'print' ? 'One `=` in the brackets names a value. `print` knows only `sep` and `end`. To ask, use `==`.' : 'One `=` in the brackets of a call has to use a name from the brackets of the `def`.' })],
   [/^TypeError$/, /([\w.]+)\(\) got multiple values for argument '(\w+)'/, 'extra-guest', k => ({ say: `${k.L} hands \`${k.m[1]!.split('.').at(-1)}\` two values for \`${k.m[2]}\`.`, more: 'The first value already went to the first name. Count along the brackets.' })],

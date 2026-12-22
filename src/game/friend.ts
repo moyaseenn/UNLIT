@@ -1,36 +1,34 @@
-/** The other player, seen from here: their own small lamplighter, moved by what their laptop says ten times a second. */
-import { Vector4, type BufferAttribute, type Group, type Mesh, type Object3D } from 'three'
+/** The other player, seen from here: the other one of our two lamplighters, moved by what their laptop says ten times a second. */
+import { Vector3, Vector4 } from 'three'
+import type { Ledge } from '../move/body'
 import { Glide } from '../net/glide'
+import { BREEZE, gust } from '../physics/wind'
 import { haloMesh } from '../world/extras'
-import { LIGHT, Lamplighter, shade } from '../world/figures'
+import { shade } from '../world/figures'
 import type { Halo } from '../world/kit'
-import { MAT } from '../world/palette'
+import { Player } from '../world/life/player/player'
+import type { Who } from '../world/life/player/shape'
 import { useStrip, yawAt } from '../world/strip'
 import type { World } from '../world/world'
+import type { Coat } from './both'
+import { Boots } from './hear'
 
-/** What one position says: metres along the street, metres up, which way they face, in the air or not. */
-export type Spot = [x: number, y: number, face: number, air: number]
+/** What one position says: metres along the street, metres up, which way they face, and what holds them: 0 the ground, 1 nothing, 2 a rope, 3 a line they ride. */
+export type Spot = [x: number, y: number, face: number, by: number]
 
-export type Coat = 'red' | 'blue'
-/** Two lamplighters, told apart in a second: a coat of another colour over what they wear. */
-export function dress(who: Object3D, coat: Coat): void {
-  const to = coat === 'blue' ? new Map([[MAT.red!, MAT.stripeB!], [MAT.redDark!, MAT.navy!]]) : new Map<number, number>()
-  who.traverse(o => {
-    const g = (o as Mesh).geometry; if (!g) return
-    for (const name of ['aA', 'aB']) {
-      const a = g.getAttribute(name) as BufferAttribute | undefined; if (!a) continue
-      const was = (g.userData[name] ??= Array.from({ length: a.count }, (_, i) => a.getX(i))) as number[]
-      was.forEach((m, i) => a.setX(i, to.get(m) ?? m)); a.needsUpdate = true
-    }
-  })
-}
+/** Two lamplighters, told apart from far away: a short cape and a pointed hood, or a long cloak and a hood that hangs back. */
+export const whoIn = (coat: Coat): Who => (coat === 'blue' ? 'drop' : 'match')
+
+/** Room somebody else needs right now: the stretch between an owner and whoever writes, and which way is out of it. */
+export interface Room { from: number; to: number; out: 1 | -1 }
 
 export class Friend {
+  private kid: Player
   private mat
-  private kid: Lamplighter
   private under
   private halo
   private glide = new Glide()
+  private boots: Boots
   private last: Spot | null = null
   /** their lantern, which lights them, and the street as well where the painter knows about a second one */
   private own = new Vector4(0, -999, 0, 0.01)
@@ -43,54 +41,73 @@ export class Friend {
   side = 1
   /** are they on this island right now? */
   here = false
-  /** where their name hangs */
-  get top(): [number, number, number] { const p = this.kid.group.position; return [p.x, p.y + 1.62, p.z] }
+  /** where they are, as we draw them: along the street, and how high */
+  at: { x: number; y: number } | null = null
 
   constructor(private w: World) {
-    this.mat = w.ink.worldMaterial(true); this.mat.uniforms.uLantern = { value: this.own }; this.kid = new Lamplighter(this.mat); this.under = shade(this.mat, 0.34)
-    const h: Halo = { p: [0, 0, 0], zone: 99, size: 1.12, power: 1.15, tint: 0 }
+    this.boots = new Boots(w); this.kid = new Player(w.ink, 'drop'); this.mat = w.ink.worldMaterial(true); this.under = shade(this.mat, 0.34)
+    const h: Halo = { p: [0, 0, 0], zone: 99, size: 2, power: 1.25, tint: 0 }
     this.halo = haloMesh([h], w.ink.halo); this.halo.renderOrder = 5
     w.scene.add(this.kid.group, this.under, this.halo); this.show(false)
   }
   /** is there anything to see yet? */
   get drawn(): boolean { return this.kid.group.visible }
-  wear(coat: Coat): void { dress(this.kid.group, coat) }
+  /** the end of their stick, where the lantern hangs and the flag with their name is stuck on */
+  get tip(): [number, number, number] { const b = this.kid.lamp; return [b[3], b[7], b[11]] }
+  wear(coat: Coat): void {
+    const who = whoIn(coat), was = this.kid; if (was.who === who) return
+    this.kid = new Player(this.w.ink, who); this.kid.group.position.copy(was.group.position); this.kid.group.visible = was.group.visible; this.w.scene.add(this.kid.group); was.dispose()
+  }
   /** at: when they were there, on our clock */
   hear(at: number, spot: Spot): void { this.glide.add(at, spot) }
   /** They left, or went to another island. */
   show(on: boolean): void {
-    if (this.here && !on) { this.glide = new Glide(); this.last = null }
-    this.here = on; this.see(on)
+    if (this.here && !on) { this.glide = new Glide(); this.last = null; this.at = null }
+    this.here = on; if (!on) this.see(false)
   }
 
   private see(on: boolean): void {
-    this.kid.group.visible = this.under.visible = this.halo.visible = on
+    this.kid.group.visible = this.halo.visible = on; this.under.visible = on && !this.w.paint
     if (!on) { this.own.set(0, -999, 0, 0.01); this.shine() }
   }
   private shine(): void { (this.w.ink.shared.uOther?.value as Vector4 | undefined)?.copy(this.own) }
-  /** now: our clock. raise: they hold their lantern up, because they are writing. */
-  update(dt: number, now: number, raise: boolean): void {
+  /** now: our clock. raise: they hold their lantern up, because they are writing. room: what they have to leave free. lift: a ledge that moves, on which they stand as high as we see it */
+  update(dt: number, now: number, raise: boolean, room: Room | null, lift: Ledge | null): void {
     if (!this.here) return
     const at = this.glide.at(now) as Spot | null
-    this.see(!!at); if (!at) return
-    const [x, y, face, air] = at, was = this.last ?? at, far = Math.abs(x - was[0]) > 4, u = Math.min(1, dt * 14)
+    if (!!at !== this.drawn) this.see(!!at)
+    if (!at) return
+    const [x, y, face, by] = at, was = this.last ?? at, far = Math.abs(x - was[0]) > 4, u = Math.min(1, dt * 14), held = by < 0.5
     if (dt > 0 && !far) { this.vx += ((x - was[0]) / dt - this.vx) * u; this.vy += ((y - was[1]) / dt - this.vy) * u } else { this.vx = 0; this.vy = 0 }
+    if (Math.abs(this.vx) < 0.05) this.vx = 0
     this.last = at
-    // two who stand still leave each other room: 0.8 m from the middle of one to the middle of the other, which is a pair of shoulders and a lantern
-    const b = this.w.body, gap = x - b.x, slow = Math.max(0, 1 - Math.max(Math.abs(b.vx), Math.abs(this.vx)) / 2)
-    const room = Math.abs(y - b.y) < 0.8 ? Math.max(0, 0.8 - Math.abs(gap)) * slow : 0, step = ((Math.abs(gap) > 0.05 ? Math.sign(gap) : this.side) * room - this.aside) * Math.min(1, dt * 5)
-    this.aside += step; const s = x + this.aside
+    const step = (this.sidestep(x, y, room) - this.aside) * Math.min(1, dt * 5)
+    const base = useStrip(this.w.island.strip).ground(x), rides = !!lift && held && x > lift.x0 - 0.2 && x < lift.x1 + 0.2 && Math.abs(y - lift.y) < 1.3
+    this.aside += step; const s = rides ? Math.max(lift.x0 + 0.35, Math.min(lift.x1 - 0.35, x + this.aside)) : x + this.aside // nobody stands beside the lift in the air
     const strip = useStrip(this.w.island.strip), ground = strip.ground(s), f = strip.frame(s), yaw = yawAt(s), k = this.kid, g = k.group
-    const under = strip.ground(x), up = Math.abs(y - under) < 0.4 ? y + ground - under : y // beside us on the stairs is a step higher or lower
-    if (air < 0.5) this.lane += ((up - ground < 0.4 ? 0.9 : 1.6) - this.lane) * Math.min(1, dt * 9)
+    const up = rides ? lift.y : Math.abs(y - base) < 0.4 ? y + ground - base : y // beside us on the stairs is a step higher or lower
+    this.at = { x, y: up }
+    if (held) this.lane += ((up - ground < 0.4 ? 0.9 : 1.6) - this.lane) * Math.min(1, dt * 9)
     const lane = this.lane + 0.3 // half a step nearer to us, so that two on one spot are still two
     g.position.set(f.x + f.tz * lane, up, f.z - f.tx * lane)
-    this.mat.uniforms.uDynZone!.value = strip.lotAt(s).i
-    k.update(dt, this.w.clock, { v: this.vx + (dt > 0 ? step / dt : 0), vy: this.vy, air: air > 0.5, dir: face > 0 ? 1 : -1, raise: raise ? 1 : 0 })
-    g.rotation.y += yaw; g.updateMatrixWorld(true)
-    this.under.position.set(g.position.x, air > 0.5 ? ground : up, g.position.z); this.under.rotation.y = yaw
-    const c = this.halo.geometry.getAttribute('aC'), p = k.light.copy(LIGHT).applyMatrix4((k as unknown as { hang: Group }).hang.matrixWorld)
-    for (let q = 0; q < 4; q++) c.setXYZW(q, p.x, p.y, p.z, 99); c.needsUpdate = true
+    const zone = strip.lotAt(s).i, cam = this.w.camera
+    k.update(dt, this.w.clock, { v: this.vx + (dt > 0 ? step / dt : 0), vy: rides ? 0 : this.vy, air: by > 0.5 && by < 1.5, rope: by > 1.5 && by < 2.5, line: by > 2.5, dir: face > 0 ? 1 : -1, raise: raise ? 1 : 0, yaw, wind: BREEZE * gust(s, this.w.clock) })
+    this.boots.tick(k.stands, g.position, s, up, Math.abs(this.vx), held)
+    const p = k.light; k.lit({ zone, camera: cam, s, z: lane, ground })
+    this.under.position.set(g.position.x, held ? up : ground, g.position.z); this.under.rotation.y = yaw
+    // the glow hangs behind the lantern and behind them, so it never lies over a face
+    const c = this.halo.geometry.getAttribute('aC'); A.copy(p).sub(cam.position); A.setLength(Math.max(0.75, B.copy(g.position).sub(cam.position).length() - A.length() + 0.6)).add(p)
+    for (let q = 0; q < 4; q++) c.setXYZW(q, A.x, A.y, A.z, 99); c.needsUpdate = true
     this.own.set(p.x, p.y, p.z, 4.1); this.shine()
+    if (this.w.paint) this.w.ink.passers.here.push({ body: g, s, at: new Vector3(g.position.x, up + 1, g.position.z), r: 1.2, feet: new Vector3(g.position.x, held ? up : ground, g.position.z), wide: 0.8 * Math.max(0.3, 1 - (held ? 0 : up - ground) * 0.2) })
+  }
+  /** Nobody stands inside anybody, and nobody stands between two who talk. */
+  private sidestep(x: number, y: number, room: Room | null): number {
+    const b = this.w.body; if (Math.abs(y - b.y) > 0.8) return 0
+    if (room && x > room.from - 0.9 && x < room.to + 0.9) return (room.out > 0 ? room.to + 0.9 : room.from - 0.9) - x
+    // two who stand still leave each other room: 0.8 m from the middle of one to the middle of the other, which is a pair of shoulders and a lantern
+    const gap = x - b.x, slow = Math.max(0, 1 - Math.max(Math.abs(b.vx), Math.abs(this.vx)) / 2)
+    return (Math.abs(gap) > 0.05 ? Math.sign(gap) : this.side) * Math.max(0, 0.8 - Math.abs(gap)) * slow
   }
 }
+const A = new Vector3(), B = new Vector3()

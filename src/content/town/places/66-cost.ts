@@ -55,6 +55,7 @@ export const place: Place = {
         ],
       },
       deep: 'To say what something costs, choose one thing and count it. Here it is knocks. Each door costs one, before I know who lives there. In the same row, Ana costs one and Eve costs five. Worst of all is somebody who does not live here. Then I pay for every door.',
+      picture: { as: 'row', of: 'doors', flat: true },
       done: 'Dee was not even at home. He still owes four.',
     },
     {
@@ -168,6 +169,7 @@ export const place: Place = {
     ask: 'Count again, from the bottom. I charged the old lamplighter too much.',
     job: 'The lamplighter knocked from the top for each name in `visits`. If knocking from the bottom takes fewer, the difference goes back. Write `owed(doors, visits)`. It returns all the coins that go back, one per knock.',
     given: { doors: 'names from the top, all different', visits: 'who was looked for, night by night' },
+    picture: { as: 'row', of: ['doors', 'visits'], flat: true },
     done: 'All of it is in an envelope. It says sorry.',
   },
   returns: [
@@ -204,6 +206,7 @@ export const place: Place = {
       ask: "The key is on this floor. I can't see past a wall.",
       job: 'Write `sweep(rows)`. Check each row from the left. A wall is 1: count it, then go to the next row. The key is 2: count it, then stop. It returns how many squares were checked.',
       given: { rows: 'rows of squares, 0 is floor' },
+      picture: { as: 'grid', of: 'rows' },
       done: 'It was under my other knee the whole time.',
     },
     {

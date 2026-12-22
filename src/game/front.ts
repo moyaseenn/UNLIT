@@ -1,6 +1,7 @@
 /** The first picture: the town at night with its name over the roofs, and papers on a rope that say what you can do. */
 import { sound } from '../audio'
-import { seedOf, sheet } from '../stage/paper'
+import { road } from '../content/path'
+import { peg, seedOf, sheet } from '../stage/paper'
 import { Title } from '../world/title'
 import type { Stand } from '../play/progress'
 import { across } from './cold-open'
@@ -29,11 +30,11 @@ export class Rope {
   }
   private draw = (): void => {
     for (const b of this.papers) {
-      const w = b.offsetWidth, h = b.offsetHeight, u = innerHeight / 100, pin = (x: number): string => `<path d="M${x - u * 0.8} ${-u * 1.9}h${u * 1.6}l-${u * 0.25} ${u * 3.6}h-${u * 1.1}z" fill="#d98a4b" stroke="#120a2a" stroke-width="${u * 0.35}" stroke-linejoin="round"/>`
-      b.firstElementChild!.innerHTML = sheet(w, h, seedOf(b.textContent!), 'b', Math.max(2, u * 0.45)) + pin(w * 0.16) + pin(w * 0.84)
+      const w = b.offsetWidth, h = b.offsetHeight, u = innerHeight / 100
+      b.firstElementChild!.innerHTML = sheet(w, h, seedOf(b.textContent!), 'b', Math.max(2, u * 0.45)) + peg(w * 0.16, u) + peg(w * 0.84, u)
     }
   }
-  private pick(i: number): void { this.on = (i + this.papers.length) % this.papers.length; this.papers.forEach((b, k) => b.classList.toggle('on', k === this.on)) }
+  private pick(i: number): void { const was = this.on; this.on = (i + this.papers.length) % this.papers.length; if (was !== this.on) sound.play('uiMove'); this.papers.forEach((b, k) => b.classList.toggle('on', k === this.on)) }
   private key = (e: KeyboardEvent): void => {
     if (e.metaKey || e.ctrlKey || e.altKey) return
     if (['ArrowRight', 'ArrowDown', 'KeyD', 'KeyS', 'Tab'].includes(e.code)) this.pick(this.on + 1)
@@ -44,7 +45,7 @@ export class Rope {
   }
   /** The rope is pulled up again. */
   away(): void {
-    removeEventListener('resize', this.draw); removeEventListener('keydown', this.key, true); this.el.style.pointerEvents = 'none'
+    sound.play('uiPick'); sound.play('page'); removeEventListener('resize', this.draw); removeEventListener('keydown', this.key, true); this.el.style.pointerEvents = 'none'
     this.el.animate([{ transform: 'none' }, { opacity: 0, transform: 'translateY(-14vh)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished.then(() => this.el.remove(), () => this.el.remove())
   }
 }
@@ -59,6 +60,9 @@ export async function front(g: Game, was: Stand | null = null): Promise<void> {
   if (fresh) w.island.lots.forEach((_, i) => w.light(i, 5, false))
   for (let i = 0; i <= 6; i++) w.raiseLot(i)
   const title = new Title(w.ink, w.sheet, s); w.scene.add(title.mesh)
+  // the tune of the game, with as many players as there is light. Whoever goes straight into the town hears the street at once
+  const all = road.flatMap(r => r.lessons); sound.music('title', { island: w.island.id, lit: fresh ? 1 : all.filter(h => g.book.level(h) >= 5).length / all.length })
+  const street = (): void => { if (fresh) sound.music('street', { island: w.island.id, lit: 1, voices: 40 }); else g.mood() }
   const moon = w.moon.az; w.moon.az = -26 // out of the way of the letters
   w.go({ k: 'pose', pose: across(w, s, 66, 13, 15, 40) }, 0.001)
   const lit = (async () => { await g.wait(0.35); for (let i = 0; i < 5; i++) { void g.glide(0.5, u => title.light(i, u)); await g.wait(0.13) } })()
@@ -67,8 +71,8 @@ export async function front(g: Game, was: Stand | null = null): Promise<void> {
   await new Promise<void>(done => {
     const hang = (): void => {
       const rope = new Rope([
-        { text: 'Play', go: () => { sound.unlock(); rope.away(); done() } },
-        { text: 'Play together', go: () => { sound.unlock(); rope.away(); void meet(g).then(into => (into ? done() : hang())) } },
+        { text: 'Play', go: () => { street(); sound.unlock(); rope.away(); done() } },
+        { text: 'Play together', go: () => { sound.unlock(); rope.away(); void meet(g).then(into => { if (into) { street(); done() } else hang() }) } },
       ])
     }
     hang()
