@@ -162,7 +162,7 @@ export class Body {
     const soft = (l: Vector4) => { const f = clamp(1 - off(l) / Math.max(l.w, 0.01)); return f * f * (3 - 2 * f) }
     if (lit) for (let i = 0; i < (s.uLampN!.value as number); i++) if (w.s === undefined || (w.s >= only[i]!.x && w.s <= only[i]!.y)) { const f = soft(lamps[i]!); if (f > 0) { sum += f; near.push([lamps[i]!, f * 0.55]) } }
     const own = s.uLantern!.value as Vector4, reach = 1 - off(own) / Math.max(own.w, 0.01); this.held = fresh ? reach > 0.05 : reach > (this.held ? 0.02 : 0.08)
-    const amt = lit * (T + (1.12 - T) * (1 - 2 ** (-2.2 * sum))), lan = this.held && own.w > 0.02 ? (lit ? 0.34 * soft(own) : 0.34 + 0.8 * soft(own)) : 0, some = amt + lan > 0.01, warm = this.u.uWarm!.value as Vector3
+    const amt = lit * (T + (1.12 - T) * (1 - 2 ** (-2.2 * sum))), lan = this.held && own.w > 0.02 ? (lit ? 0.9 * soft(own) : 0.34 + 0.8 * soft(own)) : 0, some = amt + lan > 0.01, warm = this.u.uWarm!.value as Vector3
     L.set(2.03, 1.83, 1.4).multiplyScalar(Math.min(1.1, amt + lan)); warm.lerp(L, fresh ? 1 : Math.min(1, dt * 9))
     this.u.uLit!.value = lit; this.u.uFill!.value = Math.min(1, lan / Math.max(amt + lan, 0.01) + 0.3 * clamp(sum)); (this.u.uStand!.value as Vector3).set(w.s ?? -999, w.at.y, w.z ?? 0); this.u.uGround!.value = w.ground ?? -99
     // from us: what is right and what is towards us, both level

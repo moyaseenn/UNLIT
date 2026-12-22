@@ -85,7 +85,7 @@ export class Passers {
       if (lantern.w > 0.02) light(lantern, LAMPS)
       mine.sort((a, b) => b.weight - a.weight); const third = mine[who.own ? 3 : 2]?.weight ?? 0
       mine.length = Math.min(mine.length, who.own ? 3 : 2)
-      for (const q of mine) { const part = q.weight / sum; if (part < LEAST) continue; q.strong = Math.min(1, (part - LEAST) / 0.12) * Math.min(1, (q.weight - third) / (q.weight * 0.3)); q.weight = part * Math.min(1, sum); if (q.strong > 0.02) all.push(q) }
+      for (const q of mine) { const part = q.weight / sum; if (part < LEAST) continue; q.strong = Math.min(1, (part - LEAST) / 0.12) * Math.min(1, (q.weight - third) / (q.weight * 0.3)); q.weight = part * Math.min(1, sum) * Math.min(1, who.r); if (q.strong > 0.02) all.push(q) } // when there are too many, small ones go first
     }
     all.sort((a, b) => b.weight - a.weight); const cut = all[most]?.weight ?? 0; all.length = Math.min(all.length, most)
     for (const q of all) q.strong *= Math.min(1, (q.weight - cut) / (q.weight * 0.25))
