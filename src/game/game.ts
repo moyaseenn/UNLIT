@@ -9,7 +9,8 @@ import { road } from '../content/path'
 import type { IslandId } from '../content/town'
 import type { Stand } from '../play/progress'
 import { places } from '../content/town/all'
-import { openKeeper, type Keeper } from '../play/save'
+import { older } from '../play/made'
+import { openKeeper, WORDS, type Keeper } from '../play/save'
 import { press, step as speak } from '../stage/say'
 import { Stage } from '../stage/stage'
 import { loadFronts } from '../world/fronts'
@@ -63,6 +64,8 @@ export class Game {
   scene = false
   /** the first picture is up, with the town only as its background */
   titling = false
+  /** nothing is in the save, and the place where it should be didn't open. The first picture asks about that before anybody begins (question.ts) */
+  lost = false
   /** the other player, when there is one */
   readonly together: Together
   /** whoever needs light next, and how they call */
@@ -117,6 +120,7 @@ export class Game {
     this.titling = at === null && !params.has('go') // the first picture is always the quay, wherever somebody stopped (front.ts)
     const read = openKeeper().then(keeper => { this.keeper = keeper; if (at === null || params.has('save')) this.book = new Kept(keeper); return this.first(at) }) // as soon as the book is open we know which houses are needed, and they get built while paint and letters are on their way
     await Promise.all([read, Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')])
+    if (at === null || params.has('save')) this.listen(this.keeper!)
     const was = this.stopped()
     if (at !== null) this.skipTo(at)
     else if (was && (!this.titling || was.island === 'saltwick')) this.sail(was.island, was.lot, was.x, was.y)
@@ -124,8 +128,11 @@ export class Game {
     if (params.has('film')) Object.assign(window, { tick: (dt: number) => this.step(dt) }); else this.run()
     void import('../engine/python').then(m => m.python.warm())
     if (at === null) {
+      const known = this.book.seen('opening')
       if (!params.has('go')) await front(this, was)
       const again = this.book.seen('opening')
+      // The other laptop had kept our town, and it came back while we met (play/keepsake.ts). So it opens where we stopped.
+      if (again && !known) { const s = this.book.stand(); await this.veil(1, 0.3); this.sail(s?.island ?? 'saltwick', s?.lot, s?.x, s?.y); void this.veil(0, 0.6) }
       if (!again) { await coldOpen(this); this.book.see('opening'); for (const l of this.world.island.lots) this.shine(l.id) }
       if (!this.book.seen('name')) void firstName(this).then(() => this.book.see('name'))
       if (again) void this.doorstep.back()
@@ -142,6 +149,20 @@ export class Game {
   private islandOf(lesson: string): IslandId { return road.find(r => r.lessons.includes(lesson))?.island ?? 'saltwick' }
   /** Somebody is on their way to a landing: its houses are built while the ship is still at sea. */
   async expect(id: IslandId, lot?: string): Promise<void> { const { lots } = islands[id](), to = Math.max(0, lots.findIndex(l => l.id === lot)); await early(id, [to, to + 1, to - 1, to + 2].filter(i => lots[i]), !!this.world.paint) }
+  /** The save can have something to say, and lights can come into it from outside: from another window of the game, or from a store that woke up late. */
+  private listen(keeper: Keeper): void {
+    const file = older(), known = this.book.seen('opening')
+    if (file) this.together.say(file, 'file', () => true)
+    keeper.onTrouble(t => { if (t === 'lost') this.lost = true; else this.together.say(WORDS[t], `save ${t}`, () => true) })
+    keeper.onChange(why => {
+      if (why === 'here') return
+      if (known || !this.book.seen('opening')) { this.catchUp(); return }
+      // We greeted somebody as new, and now their town is here. It opens once more, the way they left it.
+      if (!sessionStorage.getItem('unlit/late')) { sessionStorage.setItem('unlit/late', 'yes'); location.reload() }
+    })
+  }
+  /** Whatever is alight in the save goes on in the street as well. */
+  catchUp(): void { for (const l of this.world.island?.lots ?? []) this.shine(l.id) }
   /** The painted look (docs/PAINT.md). It has to be there before a street is opened, because it decides how the houses are built. Without its picture the town still stands, only plain. ?plain leaves it off, to compare. */
   private async paint(): Promise<void> {
     if (params.has('plain')) return
