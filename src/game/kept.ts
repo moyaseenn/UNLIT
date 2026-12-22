@@ -32,6 +32,10 @@ export class Kept implements Book {
     const { lights } = buildingOf(this.me, building)
     return lights.beacon ? 5 : !lights[0] ? 0 : !lights[1] ? 1 : !lights[2] ? 2 : 3
   }
+  mine(building: string): number {
+    const { lights } = buildingOf(this.me, building), own = (light: LightId): boolean => !!lights[light] && lights[light].how !== 'code'
+    return own('beacon') ? 5 : !own(0) ? 0 : !own(1) ? 1 : !own(2) ? 2 : 3
+  }
   win(building: string, climb: number, answer: Shape | null): void {
     const step = { building, light: CLIMBS[climb]! }
     if (answer) this.keeper.change((p, at) => hangSign(p, step, answer, at))
@@ -51,7 +55,7 @@ export class Kept implements Book {
   beaten(gate: string): boolean { return this.me.gates[streetOf(gate)] !== undefined }
   beat(gate: string): void { this.keeper.change((p, at) => beatGate(p, CITY, streetOf(gate), at, [])) }
   visitors(island: string): { building: string; step: StepName }[] {
-    return dueTonight(this.me, CITY, Date.now() + LATER, island as IslandId).flatMap(d => { const step = RETURNS[d.light]; return step ? [{ building: d.building, step }] : [] })
+    return dueTonight(this.me, CITY, Date.now() + LATER, island as IslandId).flatMap(d => { const step = RETURNS[d.light]; return step && this.mine(d.building) >= 5 ? [{ building: d.building, step }] : [] })
   }
   helped(building: string, step: StepName): void { this.keeper.change((p, at) => win(p, { building, light: STEPS[step]! }, null, LATER ? { ...at, now: at.now + LATER } : at)) }
   stand(): Stand | null { return this.me.stand?.v ?? null }

@@ -41,9 +41,13 @@ export function onWall(said: string): string {
   return on.slice(0, WALL).join('\n')
 }
 
-/** The last thing Git said. When it did everything and had nothing to say: the names it now has in hand, or its newest picture. */
+/**
+ * The last thing Git said. When it did everything and had nothing to say: the names it now has in hand, or its newest picture.
+ * After a wrong decision about a proposal the proposal itself stays up, because that is what has to be read again.
+ */
 export function lastSaid(moments: readonly Moment[], done: boolean): string {
-  for (let i = moments.length - 1; i >= 0; i--) if (moments[i]!.screen.trim()) return onWall(moments[i]!.screen)
+  const decision = /^You (approved|asked for changes)/
+  for (let i = moments.length - 1; i >= 0; i--) if (moments[i]!.screen.trim() && (done || !decision.test(moments[i]!.screen))) return onWall(moments[i]!.screen)
   if (!done) return ''
   const repo = moments.at(-1)?.repo
   const chosen = repo?.files.filter(f => f.state === 'staged' || f.state === 'both').map(f => f.name) ?? []
@@ -112,7 +116,7 @@ export class Album {
 <path d="M7 7h${PHOTO.w - 14}v46h-${PHOTO.w - 14}Z" fill="${sky}"/>
 <path d="M${30 + (seed % 20)} 53V${roof + 14}l20-${roof - 4} 20 ${roof - 4}v${39 - roof}Z" fill="${INK}"/><path d="M${44 + (seed % 20)} 39h11v10h-11Z" fill="#ffd35c"/>
 ${lines.slice(0, 2).map((l, i) => text(PHOTO.w / 2, (lines.length > 1 ? 71 : 80) + i * 19, 20.5, '#1a1034', l, 'Unlit Hand', 'text-anchor="middle"')).join('')}
-<path d="M${PHOTO.w / 2 - 5} -10h10l-1.8 23h-6.4Z" fill="#d98a4b" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/></g></g>${this.tags(repo, c.id)}</g>`
+<path d="M${PHOTO.w / 2 - 5} -10h10l-1.8 23h-6.4Z" fill="#d98a4b" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/></g></g>${this.tags(repo, c.id, W / size - x)}</g>`
       if (!quick) this.seen.add(c.id)
     }
     if (!commits.length && repo.branch) {
@@ -122,11 +126,11 @@ ${lines.slice(0, 2).map((l, i) => text(PHOTO.w / 2, (lines.length > 1 ? 71 : 80)
     this.el.innerHTML = `<g transform="scale(${size.toFixed(3)})">${out}</g>${this.sheets(repo)}`
   }
 
-  /** The names that point at a photograph: yours, the others, and the ones far away. */
-  private tags(repo: RepoView, id: string): string {
+  /** The names that point at a photograph: yours, the others, and the ones far away. A long one begins further left, so that it ends inside the picture. */
+  private tags(repo: RepoView, id: string, room: number): string {
     const names = Object.keys(repo.refs).filter(n => repo.refs[n] === id)
     const mine = names.filter(n => n === repo.branch)
-    return [...mine, ...names.filter(n => n !== repo.branch)].map((n, i) => tag(4, 7 + i * 23, n, n === repo.branch)).join('')
+    return [...mine, ...names.filter(n => n !== repo.branch)].map((n, i) => tag(Math.min(4, room - tagWidth(n) - 9), 7 + i * 23, n, n === repo.branch)).join('')
   }
 
   /** What lies in the folder and is not in the newest picture as it is now. */
@@ -146,8 +150,10 @@ ${lines.slice(0, 2).map((l, i) => text(PHOTO.w / 2, (lines.length > 1 ? 71 : 80)
   }
 }
 
+const tagWidth = (name: string): number => name.length * 10.2 + 12
+
 function tag(x: number, y: number, name: string, mine: boolean): string {
-  const w = name.length * 10.2 + 12
+  const w = tagWidth(name)
   const far = name.startsWith('origin/')
   return `<path d="M${x} ${y}h${w}l6 9.5-6 9.5h-${w}Z" fill="${mine ? '#ffd35c' : far ? '#9fd4ff' : '#d9d2ff'}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>${text(x + 6, y + 15, 17, '#1a1034', name, 'Unlit Code', 'font-weight="720"')}`
 }
