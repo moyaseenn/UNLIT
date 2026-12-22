@@ -12,6 +12,7 @@ import { PAINT_FRAG, PAINT_VERT } from './paint/shaders'
 import { PAINT_INK_FRAG } from './paint/ink'
 import { PAINT_SEA_FRAG, PAINT_SEA_VERT, seaWaves } from './paint/sea'
 import { paintsTexture } from './paint/colours'
+import { Passers } from './paint/passers'
 import { table } from './paint/names'
 import type { OwnSheets } from './paint/load'
 
@@ -74,6 +75,8 @@ export class Ink {
   lamps: Vector4[] = Array.from({ length: LAMPS }, () => new Vector4(0, -999, 0, 0.01))
   /** which stretch of the street each lamp may light, in metres: everything, or only its own house */
   only: Vector2[] = Array.from({ length: LAMPS }, () => new Vector2(-1e5, 1e5))
+  /** the shadows of everything that lives: whoever is near says so before every picture (passers.here) */
+  passers: Passers
   shared: U
   private rt!: WebGLRenderTarget
   private rtInk!: WebGLRenderTarget
@@ -104,8 +107,10 @@ export class Ink {
     this.gl.autoClear = false
     this.gl.info.autoReset = false
     this.castInto()
+    this.passers = new Passers(this.gl)
 
     this.shared = {
+      ...this.passers.uniforms,
       uZone: { value: this.zones }, uSpan: { value: this.spans }, uLamp: { value: this.lamps }, uLampS: { value: this.only }, uLampN: { value: 0 }, uLantern: { value: new Vector4(0, -999, 0, 0.01) },
       tPal: { value: this.pal }, tNoise: { value: this.noise }, tGlyph: { value: this.glyphs.tex }, tShadow: { value: this.rtShadow.depthTexture }, tShFar: { value: this.rtShadow.texture },
       uShWin: { value: new Vector4(0, 1 / 80, -14, 1 / 30) }, uShDir: { value: new Vector3(0.8, 1.15, 1) },
@@ -272,6 +277,7 @@ export class Ink {
     this.shared.uBoil!.value = boil * 0.137
     if (!(this.shared.uKey!.value as Vector3).lengthSq()) this.face(1, 0) // (whoever draws a street says so before)
     this.shadows(town, s)
+    if (this.painted) this.passers.draw(this.lamps, this.only, this.shared.uLampN!.value as number, this.shared.uLantern!.value as Vector4, this.level)
 
     const u = this.inkMat.uniforms
     const tan = Math.tan((camera.fov * Math.PI) / 360)
