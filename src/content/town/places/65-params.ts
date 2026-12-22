@@ -184,7 +184,7 @@ export const place: Place = {
       done: 'Enough boxes. Now all I need is wind.',
     },
     {
-      who: 'A theatre prompter',
+      who: 'A theater prompter',
       task: {
         mode: 'stdout',
         checks: [
