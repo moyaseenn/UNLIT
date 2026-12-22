@@ -7,6 +7,7 @@
 .hint.on { opacity: 1; }
 .hint.on.can { pointer-events: auto; cursor: pointer; }
 .hint .cap { font-size: 1em; }
+.hint.big { font-size: 1.9em; }
 .hint.on .cap { animation: tap 1.5s ease-in-out infinite; }
 @keyframes tap { 0%, 62%, 100% { transform: none; } 74% { transform: translateY(.16em); } }
 @media (prefers-reduced-motion: reduce) { .hint.on .cap { animation: none; } }

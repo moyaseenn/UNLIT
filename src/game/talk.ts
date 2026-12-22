@@ -26,7 +26,12 @@ export class Talk {
     this.say.show(text, this.mouth(who), { side: 'up', size, width: size * 15, within: { x0: 12, y0: 12, x1: innerWidth - 12, y1: innerHeight - 12 } })
   }
   hide(): void { if (!this.who) return; this.who.voice = 0; this.who = null; this.say.hide() }
-  private mouth(who: Folk): { x: number; y: number } { const p = this.g.world.project([who.at.x, who.at.y + who.tall + 0.12, who.at.z]); return { x: Math.max(-40, Math.min(innerWidth + 40, p.x)), y: p.y } }
+  /** Somebody outside the picture calls from its edge, at the height of our own head: the street bends away there, and their real place would be far too low. */
+  private mouth(who: Folk): { x: number; y: number } {
+    const w = this.g.world, p = w.project([who.at.x, who.at.y + who.tall + 0.12, who.at.z]), out = Math.max(-p.x, p.x - innerWidth, 0); if (!out) return p
+    const b = w.kid.group.position, own = w.project([b.x, b.y + 1.9 + who.at.y - w.island.strip.ground(who.along), b.z]), k = Math.min(1, out / (innerWidth * 0.25))
+    return { x: p.x < 0 ? -40 : innerWidth + 40, y: Math.max(innerHeight * 0.2, Math.min(innerHeight * 0.7, p.y + (own.y - p.y) * k)) }
+  }
   private step(dt: number): void {
     if (!this.who) return
     this.left -= dt

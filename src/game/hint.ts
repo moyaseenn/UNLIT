@@ -10,7 +10,8 @@ export class Hints {
   press: (code: string) => void = () => undefined
   constructor(parent: HTMLElement, private project: (p: V3) => { x: number; y: number }) { this.el.className = 'hud'; parent.append(this.el) }
 
-  show(id: string, at: () => V3 | null, keys: string[], label = ''): void {
+  /** big: for the one key somebody has to see who has never played anything */
+  show(id: string, at: () => V3 | null, keys: string[], label = '', big = false): void {
     let h = this.list.get(id)
     if (!h) {
       const el = document.createElement('div'); el.className = 'hint'
@@ -20,7 +21,7 @@ export class Hints {
     h.at = at
     const want = keys.join('+') + '|' + label
     if (h.el.dataset.is !== want) {
-      h.el.dataset.is = want; h.el.classList.toggle('can', want.startsWith('Enter|'))
+      h.el.dataset.is = want; h.el.classList.toggle('can', want.startsWith('Enter|')); h.el.classList.toggle('big', big)
       h.el.replaceChildren(...keys.map(k => { const c = document.createElement('span'); c.className = 'cap'; c.textContent = k; return c }), label)
     }
     h.on = true
