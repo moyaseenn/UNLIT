@@ -26,6 +26,8 @@ export interface Need {
   lamps?: boolean
   /** boards beside the sign: the longest words on them, in letters. None when there's only one night */
   nights?: number
+  /** a little sign beside the words on the paper, that wide and that high in letters */
+  like?: { wide: number; high: number } | undefined
 }
 
 export interface Plan {
@@ -84,8 +86,8 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
   const right = w - edge
   if (wide) return site(w, h, u, edge)
 
-  const { cols, says, lamps } = need
-  const top = h * (need.lines > 9 ? 0.235 : 0.27), low = h * 0.905
+  const { cols, says, lamps, like } = need
+  const top = h * (need.lines > 9 ? 0.235 : 0.27) + u * Math.max(0, (like?.high ?? 0) - 2) * 2.7, low = h * 0.905
   const across = cols * LETTER + FACE.left + FACE.right + FRAME.side * 2, down = need.lines * LINE + 2 * air(need.lines) + FRAME.top + FRAME.low
   const broad = w * (cols > 60 ? 0.6 : cols > 44 ? 0.57 : 0.54) - edge
   // Under the sign hang the small letters, and under them stays room for what Glim says.
@@ -102,7 +104,7 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
   const arm = Math.max(14.5, u * 1.95), boards = need.nights ? Math.min(w * 0.13, Math.min(need.nights, 14) * arm * 0.56 + arm * 1.3) : 0
   const front = { x0: edge, y0: h * 0.04, x1: Math.max(w * 0.33, sign.x0 - Math.max(u * 1.5, w * 0.01) - (boards ? boards + u : 0)), y1: h * 0.985 }
   // The paper hangs over the middle of the sign, on a rope. Where values hang there too it moves to the left, and they get the rest.
-  const words = Math.max(14, u * 2.12), rope0 = Math.max(w * 0.42, right - u * 112), rope = right - rope0, sheet = Math.min(rope * (lamps ? 0.6 : 0.92), Math.max(u * 60, 400))
+  const words = Math.max(14, u * 2.12), rope0 = Math.max(w * 0.42, right - u * 112), rope = right - rope0, sheet = Math.min(rope * (lamps ? 0.6 : 0.92), Math.max(u * 60, 400) + (like ? u * (like.wide * 1.3 + 6) : 0))
   const paper = lamps ? rope0 + u * 2 : Math.max(rope0 + u * 2, Math.min(right - u * 2 - sheet, (sign.x0 + sign.x1 - sheet) / 2))
   return {
     w,

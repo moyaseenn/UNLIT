@@ -15,7 +15,7 @@ import type { Board } from './board'
 import type { Rect } from './plan'
 import type { Spot } from './room'
 import type { Mouth } from './say'
-import { askedOf, givenNames } from './given'
+import { askedOf, givenNames, tonight } from './given'
 import { Performer, type Notes } from './perform'
 import { Left } from './pick'
 import { board, short } from './shown'
@@ -375,7 +375,12 @@ export class Scene {
     this.hang(this.spec.task.checks[i])
     this.host.board.want(this.goal(i))
     this.stage.nights.now(i)
+    if (this.spec.like) this.stage.like(this.like(i))
   }
+  /** How the sign could look on that night, where many answers are right. */
+  private like(i: number): string { return tonight(this.spec.like ?? '', givenNames(this.spec.task.checks[i], this.spec.lang)) }
+  /** The paper with the job comes down, and beside the words how it could look. */
+  order(): void { this.stage.order(this.spec.job, this.spec.like && this.like(0)) }
 
   /** The hooks hang as high as their names say. */
   private hooks(names: ReadonlyMap<string, Val>): void {

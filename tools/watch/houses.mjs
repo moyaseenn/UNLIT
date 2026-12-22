@@ -293,20 +293,25 @@ async function playHouse(browser, id) {
           await press('Meta+a'); await press('Backspace')
           for (const [k, row] of String(step.right).split('\n').entries()) { if (k) await press('Enter'); await page.keyboard.type(row, { delay: 6 }) }
           await press('Enter'); await wait(300)
-        } else if (can('Try that night')) {
+        } else if (can('Try it')) {
           await sentence(); await cover('in the small game')
           if (++round > 4) throw new Trouble(`the small game took none of my answers (${step.right})`)
           await page.keyboard.type(String(step.right), { delay: 10 }); await press('Enter'); await wait(300)
+        } else if (step.kind === 'carry' && can('Which line?')) {
+          // Glim is carried to the next line. Nothing can be said before it has moved, and any line will do here: the program goes its own way afterwards.
+          await sentence(); await cover('in the small game')
+          await press('ArrowDown'); await wait(80); if (!(await look()).prompts.some(p => p.includes('This one'))) { await press('ArrowUp'); await wait(80) }
+          await press('Enter'); await wait(300)
         } else if (can('This one')) {
           await sentence(); await cover('in the small game')
           if (++round > 4) throw new Trouble('the small game never took the right line')
           await press('ArrowUp', step.lines); await press('ArrowDown', step.right); await wait(80); await press('Enter'); await wait(300)
-        } else if (can('more') && can('less')) {
+        } else if ((can('more') && can('less')) || can('turn back')) {
           await sentence(); await cover('in the small game')
           if (!step.to) throw new Trouble(step.wrong)
           for (const [k, to] of step.to.entries()) { if (k) await press('ArrowRight'); const d = to - step.from[k]; for (let j = 0; j < Math.abs(d); j++) { await press(d > 0 ? 'ArrowUp' : 'ArrowDown'); await wait(40) } }
           // the first answer has to wait until Python is there
-          await until(q => !q.prompts.some(p => p.includes('more')), 30000, 'the dials stood right and nothing happened')
+          await until(q => !q.prompts.some(p => /more|turn back/.test(p)), 30000, 'the dials stood right and nothing happened')
         } else if (can('Light it') || can('Next gap')) {
           if (wrote) {
             // it ran and came back: not accepted

@@ -20,7 +20,9 @@ import { roadsFrom } from '../../src/stage/roads.ts'
 import type { Test } from '../../src/content/build.ts'
 import { both, hooks } from '../../src/content/judge.ts'
 import { inTheGaps, mistakes } from '../../src/content/mistakes.ts'
-import { broken, runs, sleep } from './live.mts'
+import { before } from '../../src/content/python.ts'
+import { givenNames, tonight } from '../../src/stage/given.ts'
+import { broken, python, runs, sleep } from './live.mts'
 import { allowedAt, houses } from './maps.mts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -233,6 +235,14 @@ function step(s: Step, place: string): void {
   text(s.done, 'done', 10, true)
   const job = jobOf(s)
   if (!job) return
+  if (s.like !== undefined) {
+    const at = where, like = s.like, all = job.checks.map(c => tonight(like, givenNames(c)))
+    if (!job.test && !job.any) no('like is for jobs with many right answers, the others have their dark letters')
+    if (like.split('\n').length > 5 || all.some(t => t.split('\n').some(l => l.length > 18))) no('like has room for five lines of 18 letters')
+    slow.push(async () => {
+      for (const [i, want] of all.entries()) if (!(await Promise.all(job.answers.map(a => python(a, before({ setup: job.checks[i]!.setup ?? '' }))))).some(r => tidy(r.out) === tidy(want))) bad.push(`${at}: no answer makes the sign that hangs beside the job on night ${i + 1}: ${JSON.stringify(want)}`)
+    })
+  }
   const own = typeof s.task !== 'string'
   if (!job.checks.length && job.mode !== 'git') no('no nights to run')
   shapes(s, job)
@@ -291,7 +301,7 @@ function step(s: Step, place: string): void {
   // Exact words on the sign have to be in the order.
   if (job.mode === 'stdout' && !job.any && !test) {
     const always = job.checks.map(c => String(c.want).split('\n')).reduce((a, b) => a.filter(l => b.includes(l)))
-    for (const l of always) if (/[A-Za-z]/.test(l) && !['True', 'False'].includes(l) && !s.job.includes(l)) no(`the sign always says "${l}" but the job never does`)
+    for (const l of always) if (/[A-Za-z]/.test(l) && !['True', 'False'].includes(l) && !s.job.includes(l) && !s.like?.includes(l)) no(`the sign always says "${l}" but the job never does`)
   }
 }
 
@@ -304,6 +314,7 @@ function opener(o: Opener, f: Floor): void {
   }
   if (o.kind === 'leap') {
     text(o.why, 'why', 14)
+    for (const b of o.but ?? []) text(b, 'but', 14)
     if (new Set(o.planks).size !== 3) no('two planks say the same')
     const id = ask({ code: o.code })
     then(r => {

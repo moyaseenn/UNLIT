@@ -113,6 +113,13 @@
 .slip.away { visibility: hidden; }
 .slip svg.sheet { display: none; } /* the sheet itself, its pegs and its rope hang in the street (world/sign.ts) */
 .slip .words { position: relative; padding: 1.35em 1.1em .95em 1.25em; font-size: var(--words); line-height: 1.36; text-wrap: balance; }
+.slip .beside { display: flex; align-items: center; gap: 1.3em; }
+.slip .job { flex: 1 1 0; min-width: 0; text-wrap: balance; }
+/* how the sign could look: little boards, one for every line, and an empty line is an empty board */
+.like { flex: none; display: grid; justify-items: center; gap: .17em; font: 780 .93em/1.06 "Unlit Code", monospace; color: var(--ink); }
+.like b { font-weight: inherit; white-space: pre; background: #dd9550; border: .14em solid var(--ink); border-radius: .2em .3em .18em .26em; padding: .22em .55em .26em; }
+.like b:nth-child(even) { background: #d2874a; border-radius: .3em .18em .26em .2em; }
+.like b.none { box-sizing: border-box; width: 60%; height: 1.62em; background: none; border-style: dashed; opacity: .42; }
 .slip code, .scrap code, .say code { font: 700 .93em "Unlit Code", monospace; background: #ffd98a; border-radius: .25em; padding: .02em .22em; white-space: pre-wrap; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
 .scrap { position: absolute; z-index: 5; pointer-events: auto; color: #41305c; transform-origin: 80% 100%; }
@@ -179,6 +186,7 @@
 @keyframes write-here { 50% { opacity: 0; } }
 .answer textarea { box-sizing: content-box; height: 1.3em; padding: 0; border: 0; outline: 0; background: none; resize: none; overflow: hidden; white-space: pre; caret-color: transparent; box-shadow: 0 .16em 0 -.05em #b9a37a; }
 .answer.right svg path:last-child { fill: #ffd35c; }
+.answer.near textarea { box-shadow: none; opacity: .72; }
 .answer.wrong textarea { text-decoration: line-through .12em #c4452f; box-shadow: none; opacity: .62; }
 
 /* ---- dials, wrong letters, and saying what the board should show ---- */
@@ -196,5 +204,7 @@
 @keyframes flutter { 0%, 62%, 100% { transform: scale(1, 1); } 68%, 80% { transform: scale(.55, 1); } 74% { transform: scale(.96, 1); } }
 @keyframes flutter-l { 0%, 62%, 100% { transform: scale(-1, 1); } 68%, 80% { transform: scale(-.55, 1); } 74% { transform: scale(-.96, 1); } }
 .tickets.done .ticket { pointer-events: none; }
+.ticket.no span { text-decoration: line-through .12em #c4452f; opacity: .62; }
+.ticket.no i { background: #8b7580; }
 .ticket.bare { padding: .34em .5em; }
 @media (prefers-reduced-motion: reduce) { .moth .wing { animation: none; } }

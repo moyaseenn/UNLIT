@@ -27,8 +27,10 @@ export interface PickOptions {
 
 export interface Picked {
   i: number
-  /** The truth is out: the right ticket shines, a wrong choice falls off. */
-  settle(right: number): Promise<void>
+  /** The truth is out: the right ticket shines, a wrong choice falls off. keep: a wrong one stays where it is, crossed out, and nobody says yet which one was right. */
+  settle(right: number, keep?: boolean): Promise<void>
+  /** what is still there goes too */
+  away(): void
 }
 
 /** Thrown through a floor when the player walks away from it. */
@@ -70,10 +72,15 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     return b
   })
 
-  const settle = async (i: number, right: number): Promise<void> => {
+  const settle = async (i: number, right: number, keep = false): Promise<void> => {
     layer.classList.add('done')
+    const stays = keep && i !== right
     const gone = els.map((e, k) => {
-      if (k === right) {
+      if (stays && k === i) {
+        e.classList.replace('on', 'no')
+        return e.animate([{ transform: 'none' }, { transform: 'rotate(-2.6deg)', offset: 0.3 }, { transform: 'rotate(1.4deg)', offset: 0.66 }, { transform: 'none' }], { duration: 300, easing: 'ease-in-out' }).finished
+      }
+      if (k === right && !stays) {
         e.classList.add('on')
         return e.animate([{ transform: 'scale(1.07)' }, { transform: 'scale(1.24)', offset: 0.35 }, { transform: 'scale(1.07)', opacity: 1, offset: 0.8 }, { transform: 'scale(.9)', opacity: 0 }], { duration: i === right ? 460 : 900, fill: 'forwards' }).finished
       }
@@ -82,8 +89,9 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
       return e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).finished
     })
     await Promise.all(gone).catch(() => undefined)
-    layer.remove()
+    if (!stays) layer.remove()
   }
+  const away = (): void => { void layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished.then(() => layer.remove(), () => layer.remove()) }
 
   return new Promise<Picked>((done, left) => {
     const look = (i: number): void => {
@@ -94,7 +102,7 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
     const end = (i: number): void => {
       look(i)
       stop()
-      done({ i, settle: right => settle(i, right) })
+      done({ i, settle: (right, keep) => settle(i, right, keep), away })
     }
     const since = performance.now()
     const key = (e: KeyboardEvent): void => {
@@ -110,17 +118,17 @@ export function pick(parent: HTMLElement, tickets: Ticket[], o: PickOptions): Pr
       e.preventDefault()
       e.stopPropagation()
     }
-    const away = (): void => {
+    const leave = (): void => {
       stop()
       layer.remove()
       left(new Left())
     }
     const stop = (): void => {
       removeEventListener('keydown', key, true)
-      o.signal.removeEventListener('abort', away)
+      o.signal.removeEventListener('abort', leave)
     }
     addEventListener('keydown', key, true)
-    o.signal.addEventListener('abort', away)
+    o.signal.addEventListener('abort', leave)
     els.forEach((e, i) => {
       e.addEventListener('pointerenter', () => !layer.classList.contains('done') && look(i))
       e.addEventListener('pointerdown', ev => {

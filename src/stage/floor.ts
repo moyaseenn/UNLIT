@@ -28,6 +28,11 @@ import type { Prompt, Stage } from './stage'
 export type { Host, StageSound } from './scene'
 export type Outcome = 'lit' | 'left'
 
+/** Does the last line stand there with everything it opened closed again? */
+const finished = (code: string): boolean => {
+  const row = (code.trimEnd().split('\n').at(-1) ?? '').replace(/\\./g, '').replace(/"[^"]*"|'[^']*'/g, 'x'), count = (all: RegExp): number => row.match(all)?.length ?? 0
+  return /\w\(.*\)\s*$|=\s*\S/.test(row) && !/["']/.test(row) && count(/[([{]/g) === count(/[)\]}]/g)
+}
 const oneLine = (code: string): boolean => !code.includes('\n')
 /** The owner may thank you for one night's words ("Cloud Bay. How pretty that sounds."). Then that's the night the house shows, and else it's the first one. */
 const about = (spec: Spec): number => Math.max(0, spec.task.checks.findIndex(c => typeof c.want === 'string' && c.want.split('\n').some(l => l.length > 3 && spec.done.includes(l))))
@@ -174,20 +179,18 @@ export class Floor extends Desk {
       if (!this.busy) this.look(i)
     }
     stage.onScrap = () => this.help()
-    // Without a small game before it, Glim says the one new thing first. The first time there's more than one line to write, Enter does something
-    // else than before, and that gets said too. Then the paper with the job comes down, and it's your turn.
-    const first = [spec.opener ? '' : spec.tell[0] ?? '', !single && !spec.holes && host.once?.('enter') ? `Enter makes a new line here. When you're done, hold \`${runKey().split('+')[0]}\` and press \`Enter\`.` : ''].filter(Boolean)
-    if (!first.length) { stage.order(spec.job); s.lanterns(0) }
+    // Without a small game before it, Glim says the one new thing first. Then the paper with the job comes down, and it's your turn.
+    this.many = !single && !spec.holes
+    const first = spec.opener ? '' : spec.tell[0] ?? ''
+    if (!first) { s.order(); s.lanterns(0) }
     await s.lower()
     await this.unfold(spec.task.exercise)
     await s.arrive()
-    for (const text of first) {
-      s.glim(text)
-      await s.stay('Go on', text === first.at(-1))
-    }
-    if (first.length) {
+    if (first) {
+      s.glim(first)
+      await s.stay('Go on', true)
       stage.glim.hide()
-      stage.order(spec.job)
+      s.order()
       s.lanterns(0)
     }
     this.busy = false
@@ -206,6 +209,22 @@ export class Floor extends Desk {
     }
   }
 
+  /** More than one line to write, and what Enter does then. Said once, in the moment it helps: when the first line stands there finished, and when all of them do. */
+  private many = false
+  private key = 0
+  private hint = false
+  private enters(code: string): void {
+    const { s } = this, { stage, host } = s, lines = code.trimEnd().split('\n').length
+    clearTimeout(this.key)
+    if (this.hint) { this.hint = false; stage.glim.hide() }
+    if (!this.many || !finished(code)) return
+    this.key = window.setTimeout(() => {
+      if (s.signal.aborted || this.busy || this.last || stage.glim.up || stage.editor.code !== code || !host.once?.(lines > 1 ? 'light' : 'enter')) return
+      this.hint = true
+      s.glim(lines > 1 ? `Is it all there? Then hold \`${runKey().split('+')[0]}\` and press \`Enter\`.` : '`Enter` makes a new line.')
+    }, lines > 1 ? 1700 : 600)
+  }
+
   /** What the corner says Enter does: true while it goes to another gap. */
   private onward = false
   private corner(): void { if (!this.hands && !this.busy && !!this.s.spec.holes && this.s.stage.editor.more !== this.onward) this.prompts() }
@@ -216,6 +235,7 @@ export class Floor extends Desk {
     host.keep(spec.id, code)
     this.clean()
     this.corner()
+    this.enters(code)
     stage.regrow()
     // What Glim said about the last run stays up while you act on it.
     if (stage.glim.up) s.glimAgain()
@@ -289,7 +309,7 @@ export class Floor extends Desk {
   private line(): { note: string; code?: string } {
     const { stage, spec } = this.s, code = stage.editor.code
     this.asked = { code, times: this.asked.code === code ? this.asked.times + 1 : 0 }
-    const next = nextLine(code, spec.answers, spec.lang, given(spec.task, spec.starter, spec.job, ...Object.keys(spec.given)), this.asked.times)
+    const next = nextLine(code, spec.answers, spec.lang, given(spec.task, spec.starter, spec.job, spec.like ?? '', ...Object.keys(spec.given)), this.asked.times)
     if (next === 'extra') return { note: 'You have every line of mine, and one more. Which one is too much?' }
     if (!next) return { note: 'Yours looks like mine. Read it to me, slowly, from the top.' }
     return next.before === undefined ? { code: next.line, note: 'This is my first line. What does it do?' } : { code: `${next.before}\n${next.line}`, note: 'The last line here is the one I would write next. What does it do?' }
@@ -316,6 +336,7 @@ export class Floor extends Desk {
     host.sound('run')
     this.hands = false
     this.tries++
+    if (this.many && code.includes('\n')) { host.once?.('enter'); host.once?.('light') } // whoever got here knows both keys
     e.lock(true)
     stage.code.classList.add('fixed')
     stage.prompt([{ key: 'Space', label: 'Faster', run: () => this.hurry() }])

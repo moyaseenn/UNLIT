@@ -24,6 +24,8 @@ export interface Spec {
   who: string
   ask: string
   job: string
+  /** how the sign could look: a little sign beside the job */
+  like: string | null
   done: string
   given: Record<string, string>
   opener: Opener | null
@@ -111,6 +113,7 @@ export async function specOf(place: Place, step: StepName, bare = false): Promis
     who: 'who' in s ? (s as { who: string }).who : place.owner.name,
     ask: s.ask,
     job: s.job,
+    like: s.like ?? null,
     done: s.done,
     given: s.given ?? {},
     opener: floor && floor.opener.kind !== 'none' ? floor.opener : null,
