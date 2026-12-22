@@ -118,7 +118,7 @@ export class Ink {
       uWave: { value: new Vector4(0, -999, 0, -1) },
       // painted things
       tPaint: { value: null }, tFull: { value: null }, tOwn: { value: null }, uOwn: { value: new Float32Array(32).fill(-1) }, tPaints: { value: paintsTexture() }, tStrips: { value: stripsTexture() },
-      uMoonDir: { value: new Vector3(-0.45, 0.48, 0.65).normalize() }, uKey: { value: new Vector3() }, uAway: { value: new Vector3(1, 0, 0) }, uFront: { value: new Vector3(0, 0, 1) }, uTown: { value: 0.62 }, uHush: { value: 0 }, uDusk: { value: 0 }, uShow: { value: 0 }, uDay: { value: 0 }, uTanY: { value: 0.315 }, uResY: { value: 720 }, uStep: { value: new Vector2() },
+      uMoonDir: { value: new Vector3(-0.45, 0.48, 0.65).normalize() }, uKey: { value: new Vector3() }, uAway: { value: new Vector3(1, 0, 0) }, uFront: { value: new Vector3(0, 0, 1) }, uTown: { value: 0.62 }, uHush: { value: 0 }, uBare: { value: 0 }, uDusk: { value: 0 }, uShow: { value: 0 }, uDay: { value: 0 }, uTanY: { value: 0.315 }, uResY: { value: 720 }, uStep: { value: new Vector2() },
     }
     this.shadowMat = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: SHADOW_VERT, fragmentShader: SHADOW_FRAG, side: DoubleSide, uniforms: { uShWin: this.shared.uShWin!, uShDir: this.shared.uShDir!, tPal: this.shared.tPal! } })
     this.sea = new RawShaderMaterial({

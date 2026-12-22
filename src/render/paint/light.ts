@@ -41,8 +41,9 @@ vec3 soft(vec3 n) { float a = dot(n, uAway); return vec3(.12, .083, .065) + vec3
     brush: slow noise, quicker noise, the stroke of paint under it: they fray the one border of the light. grain: metres along and across its paper, and a number of its own: the moon paints along it. more: 1 paving (shares its neighbours' light), 2 it stands behind the houses.
     shine: 0 throws nothing back, up to 1 as lacquer does, 2 bare metal. tight: how narrow, behind: how much of the cool light from behind it takes */
 struct Place { vec3 W, S, N, Ns, V, brush, grain; int zone; float more, shine, tight, behind; };
-/** What falls on it. L: from the lamps, base: soft light, or the night. dir: where the lamps' light comes from, amt: how much of it gets here. lit: the town's light is there, held: some light is there, so it holds you */
-struct Light { vec3 L, base, dir; float lit, held, amt; };
+/** What falls on it. L: from the lamps, base: soft light, or the night. dir: where the lamps' light comes from, amt: how much of it gets here. lit: the town's light is there, held: some light is there, so it holds you.
+    hue: 1 = a lamp, or the orange of a naked flame, fire: how much of the light is that flame's */
+struct Light { vec3 L, base, dir, hue; float lit, held, amt, fire; };
 `
 /** the shadow at one place, for a body that asks once at its corners */
 export const SHADE = /* glsl */ `
@@ -77,7 +78,7 @@ float shadow(vec3 S) {
 `
 /** all lamps, dot by dot */
 export const LAMPLIGHT = /* glsl */ `
-uniform vec4 uZone[${ZONES}], uSpan[${ZONES}]; uniform vec4 uLamp[${LAMPS}]; uniform vec2 uLampS[${LAMPS}]; uniform int uLampN; uniform vec4 uLantern, uOther; uniform vec2 uStep; uniform float uAfar, uTown, uDusk, uHush; // uHush: 1 = something important hangs right in front of us (the sign with the code), and everything behind it lowers its voice.  uTown: how much light the whole town makes together. uDusk: 1 = the street, an evening in which only lamps are bright, 0 = one house on a plate with one big lamp (the bench)
+uniform vec4 uZone[${ZONES}], uSpan[${ZONES}]; uniform vec4 uLamp[${LAMPS}]; uniform vec2 uLampS[${LAMPS}]; uniform int uLampN; uniform vec4 uLantern, uOther; uniform vec2 uStep; uniform float uAfar, uTown, uDusk, uHush, uBare; // uBare: 1 = the flame in our lantern has jumped out of its glass and burns in the open.  uHush: 1 = something important hangs right in front of us (the sign with the code), and everything behind it lowers its voice.  uTown: how much light the whole town makes together. uDusk: 1 = the street, an evening in which only lamps are bright, 0 = one house on a plate with one big lamp (the bench)
 ${PAST}${PASSERS}
 /** One lamp by itself: half as bright at .38 of its reach, a fifth at twice that, a tenth at three times (light spreads out over a ball). d: the way to it */
 float lampOn(int i, Place a, out vec3 d) {
@@ -88,7 +89,7 @@ float lampOn(int i, Place a, out vec3 d) {
 /** Many lamps together: they add up, but nothing gets brighter than bright. And weak light counts for less, the way a photo of a night market shows it: pools of light, and real dark between them */
 float glow(float sum) { return 1.25 * (1. - exp2(-2.9 * pow(sum, 1.7))); }
 Light lightOn(Place a) {
-  Light o; float wob = a.brush.x, wobf = a.brush.y, bristle = a.brush.z; vec3 W = a.W, N = a.N;
+  Light o; o.hue = vec3(1.); o.fire = 0.; float wob = a.brush.x, wobf = a.brush.y, bristle = a.brush.z; vec3 W = a.W, N = a.N;
   // the border of the town's light is brushed: it follows slow noise that stands still in the world, and the strokes of the paint it falls on
   float past = pastOf(uZone[a.zone], uSpan[a.zone], W) + wob * 1.1 + wobf * .25 + bristle * .55;
   if (mod(a.more, 2.) > .5 && past < 0.) { // paving and walls: the light runs on a little past the last lit door, and frays
@@ -108,14 +109,16 @@ Light lightOn(Place a) {
   float lan = 0., full = 0., end = 0.; bool hers = distance(W, uOther.xyz) * uLantern.w < distance(W, uLantern.xyz) * uOther.w; vec4 cl = hers ? uOther : uLantern; // two players, two lanterns: here counts the one that is nearer for its reach
   if (cl.w > .02 && a.more < 1.5) {
     vec3 d = cl.xyz - W; float r = length(d), f = 1. - r / cl.w; if (f > -.2) {
-      float g = f + (noise(W.xz * .23 + W.y * .31 + uStep) - .5) * .12 + wob * .10 + wobf * .05 + bristle * .10; end = edge(.05, g); f = sat(f); f = f * f * (3. - 2. * f); lan = mix(end * (.34 + .80 * f), mix(.34 * f, 1.80 * f / (1. + r * r * .16), uDusk), lit); full = lan; if (!hers) lan *= hand; dir = mix(normalize(dir + uKey * .001), d / max(r, .01), lan / max(lan + amt, .001));
+      float g = f + (noise(W.xz * .23 + W.y * .31 + uStep) - .5) * .12 + wob * .10 + wobf * .05 + bristle * .10; end = edge(.05, g); f = sat(f); f = f * f * (3. - 2. * f); lan = mix(end * (.34 + .80 * f), mix(.34 * f, 1.80 * f / (1. + r * r * .16), uDusk), lit);
+      if (!hers && uBare > 0.) { lan = mix(lan, lan * .5 + 1.7 / (1. + r * r * 4.5), uBare); o.fire = uBare * lan / max(lan + amt, .001); } // out of its glass it is a small orange fire: a warm pool on the wood right behind it, and much less a step further on
+      full = lan; if (!hers) lan *= hand; dir = mix(normalize(dir + uKey * .001), d / max(r, .01), lan / max(lan + amt, .001));
     }
   }
   // left: how much of all light still gets here past them. Two lamps half fill each other's shadows, so a real one is often hardly there: ours are more than twice as dark on purpose, or nobody would see them
   float left = (amt + lan) / max(lit * (haze * sh + glow(before)) + full, .001); left *= sqrt(left);
   if (a.zone != ${ZONES - 1}) left *= 1. - .40 * uHush; // the last zone is what hangs in front
-  o.dir = normalize(dir); o.amt = (amt + lan) * left; o.lit = lit; o.held = max(lit, end);
-  o.L = LAMP * mix(vec3(1.), vec3(1.02, .80, .52), uDusk * (1. - smoothstep(.10, .85, o.amt))) * o.amt * max(dot(a.Ns, o.dir), 0.); // nearly white in the middle, then warmer and darker
+  o.dir = normalize(dir); o.amt = (amt + lan) * left; o.lit = lit; o.held = max(lit, end); o.hue = mix(o.hue, vec3(1.14, .66, .27), o.fire); // (a candle is 1850 K: far more orange than a lamp)
+  o.L = LAMP * o.hue * mix(vec3(1.), vec3(1.02, .80, .52), uDusk * (1. - smoothstep(.10, .85, o.amt))) * o.amt * max(dot(a.Ns, o.dir), 0.); // nearly white in the middle, then warmer and darker
   if (uAfar > .5) o.L = max(o.L, lit * sat(.78 - max(a.S.y, 0.) * .125 - max(-a.S.y, 0.) * .30 + wob * .35 + .1) * vec3(1.5, 1.24, .90)); // seen from far away a lit town glows from its street up
   // the night: hardly anything, blue violet. The moon lays a few broad strokes on what faces it. They follow the grain, are never twice the same, and stop in the middle of things
   float face = max(dot(N, uMoonDir), 0.) * mix(.35, 1., sh), m = 0.; if (o.held < 1.) { // where: whole stretches of a wall get none at all
@@ -149,14 +152,14 @@ vec3 around(vec3 d, float lit) {
 vec3 finish(vec3 paint, inout Light o, Place a, float ink, float rust) {
   vec3 alb = lin(paint), N = a.N, V = a.V;
   alb = mix(mix(vec3(.257 * quiet(dot(alb, vec3(.25, .60, .15)) + .002)), alb, .16), alb, o.held); // without light there is hardly any colour, and pale and dark paints move closer together
-  if (uDay > .5) { float sh = shadow(a.S); o.dir = uKey; o.amt = sh; o.base = vec3(.34, .37, .46) * (.45 + .55 * (.5 + .5 * N.y)); o.L = vec3(1.62, 1.46, 1.16) * max(dot(a.Ns, uKey), 0.) * sh; o.lit = o.held = 1.; }
+  if (uDay > .5) { float sh = shadow(a.S); o.dir = uKey; o.amt = sh; o.base = vec3(.34, .37, .46) * (.45 + .55 * (.5 + .5 * N.y)); o.L = vec3(1.62, 1.46, 1.16) * max(dot(a.Ns, uKey), 0.) * sh; o.lit = o.held = 1.; o.hue = vec3(1.); o.fire = 0.; }
   // the dark where a thing meets the ground
   float foot = mix(.62, 1., smoothstep(0., .42, a.S.y + a.brush.y * .1 + max(N.y, 0.) * 9.)); o.L *= foot; o.base *= foot;
   vec3 c = alb * (o.L + o.base), R = reflect(-V, N), up = N;
   // metal: the darker its paint, the more it mirrors, a little lilac. That's why the white streak only shows on the dark patches. Rust and ink mirror nothing
   float bright = dot(alb, vec3(.3333)), dull = (1. - ink) * (1. - rust); vec3 mirror = (a.shine > 1.5 ? vec3(1., .78, .77) * (.045 + .36 * sat(1. - bright / .17)) : vec3(.038 * a.shine)) * dull;
   float f = 1. - sat(dot(N, V)), f2 = f * f; f *= f2 * f2; // everything mirrors more where we look along it instead of onto it
-  if (a.shine > .01) c += mirror * LAMP * o.amt * foot * spot(a.Ns, V, o.dir, a.tight) + around(reflect(-V, a.Ns), max(o.lit, o.held * .5)) * (mirror + .2 * min(a.shine, 1.) * f * dull);
+  if (a.shine > .01) c += mirror * LAMP * o.hue * o.amt * foot * spot(a.Ns, V, o.dir, mix(a.tight, min(a.tight, 7.), o.fire)) + around(reflect(-V, a.Ns), max(o.lit, o.held * .5)) * (mirror + .2 * min(a.shine, 1.) * f * dull);
   // the cool light from behind the houses, pale lilac: we get it where we look along a thing that faces up, a step, a ledge, the upper edge of a log. It lies on the paint and never on a drawn line
   c += vec3(.80, .86, 1.30) * a.behind * mix(.04, .42, o.lit) * smoothstep(.018, .05, bright) * smoothstep(-.1, .3, R.y) * sat(-dot(R, uFront) * 1.6) * smoothstep(0., .3, N.y) * f * (1. - ink) * foot;
   return srgb(c);
