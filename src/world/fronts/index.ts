@@ -1,6 +1,8 @@
-/** Every hand-drawn front, by the id of the building it belongs to. */
+/** Every front, by the id of the building it belongs to: drawn by hand (a file of its own), built from a description (kit/designs.ts), or, where neither is there, the plain house. */
 import type { Front } from '../front'
 import { plain } from './_plain'
+import { front } from './kit/build'
+import { DESIGNS } from './kit/designs'
 
 const files = import.meta.glob<{ default: Front }>(['./*.ts', '!./index.ts', '!./_*.ts'])
 const idOf = (f: string): string => f.replace(/^.*\/|\.ts$/g, '')
@@ -20,7 +22,7 @@ export async function loadFronts(ids?: readonly string[]): Promise<string[]> {
 export function frontOf(id: string): Front {
   const f = fronts.get(id) ?? made.get(id)
   if (f) return f
-  const q = plain(id); made.set(id, q)
+  const d = DESIGNS[id], q = d ? front(id, d, plain(id)) : plain(id); made.set(id, q)
   return q
 }
 export const drawn = (): string[] => Object.keys(files).map(idOf)
