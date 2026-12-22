@@ -17,8 +17,10 @@ import type { V3 } from '../world/pen'
 import { World } from '../world/world'
 import { Scratch, type Book } from './book'
 import { coldOpen, firstName } from './cold-open'
+import { sig } from './both'
 import { enter, nextClimb, steps } from './door'
 import { front } from './front'
+import { Guide } from './guide'
 import { Hear } from './hear'
 import { Hints } from './hint'
 import { Input } from './input'
@@ -56,6 +58,8 @@ export class Game {
   titling = false
   /** the other player, when there is one */
   readonly together: Together
+  /** whoever needs light next, and how they call */
+  readonly guide: Guide
   /** the wall somebody is writing on right now */
   private writing: { i: number; climb: Climb } | null = null
   /** somebody else moves the feet: a scene, or the last steps to a door */
@@ -69,6 +73,8 @@ export class Game {
   /** places that got their people and their old answers already */
   private woken = new Set<number>()
   private here = -1
+  /** houses where a sign still has to be hung up anew, once nobody stands on it */
+  private later = new Set<number>()
   private dark = document.createElement('div')
   private ears: Hear
 
@@ -79,7 +85,7 @@ export class Game {
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
     this.hints = new Hints(document.body, p => this.world.project(p))
     this.dark.className = 'veil'; this.dark.style.opacity = '0'; document.body.append(this.dark)
-    this.input = new Input(view); this.together = new Together(this)
+    this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this)
     const sharp = devicePixelRatio > 1.4 ? 3 : 5
     this.world.ink.setLevel(sharp); this.pace = new Pace(this.world.ink, sharp)
     const size = (): void => { this.world.ink.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); this.world.camera.aspect = innerWidth / innerHeight }
@@ -181,7 +187,13 @@ export class Game {
     const w = this.world, id = w.island.lots[i]!.id, said = this.book.answers(id), level = Math.min(4, this.book.level(id))
     for (let n = 0; n < level; n++) {
       if (this.writing?.i === i && this.writing.climb === n) continue
-      const wall = w.answer(i, n as Climb), a = said[n]; if (a && !(wall.lit && wall.shown)) wall.keep(a); steps(wall, String(n + 1))
+      const wall = w.answer(i, n as Climb), a = said[n]
+      if (a && !(wall.lit && wall.shown && sig(wall.shown) === sig(a))) {
+        // somebody else's word has joined ours. It is hung up as soon as nobody stands on the old one
+        if (w.body.on && wall.ledges.includes(w.body.on)) { this.later.add(i); continue }
+        wall.keep(a)
+      }
+      steps(wall, String(n + 1))
     }
   }
   /** Something is alight in the book that the street doesn't show yet: the other player won it, or it happened while the opening played. loud: with the sound of it. */
@@ -222,6 +234,7 @@ export class Game {
     if (this.frames % 3 === 0 && w.buildSome(w.body.x)) this.wake()
     const at = w.island.strip.lotAt(w.body.x).i
     if (at !== this.here && w.body.on) { this.here = at; this.note() }
+    if (this.later.size && this.frames % 12 === 0) { const all = [...this.later]; this.later.clear(); for (const i of all) if (w.places[i]) this.hang(i); w.settle() }
     for (const job of [...this.jobs]) job(dt)
     if (!this.scene && !this.busy) this.doors()
     this.hints.update()
