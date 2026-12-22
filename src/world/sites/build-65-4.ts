@@ -92,7 +92,7 @@ class Glide {
 /** One song: a disc that stands on its edge, and on its pin a badge with its first letter. The badge is heavier below, so the letter stays upright while the disc rolls. */
 interface Song {
   name: string; seconds: number; r: number; mesh: Group; steel: Mesh; badge: Group
-  /** along the rack, and how far it has come up out of the chest, 0 to 1 */ x: Glide; up: Glide
+  /** along the rack, how far back it stands, and how far it has come up out of the chest, 0 to 1 */ x: Glide; deep: Glide; up: Glide
   slot: number; used: boolean; hum: number; hop: number; spin: number
 }
 
@@ -101,7 +101,7 @@ const plain = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ')
 
 class Jukebox implements Thing {
   readonly mesh = new Group()
-  readonly you = 0.35
+  readonly you = -0.75
   readonly owner: V3 = [-2.16, 0, 1.06]
   readonly top: V3 = MAST
   readonly voice = 'moth' as const
@@ -166,7 +166,7 @@ class Jukebox implements Thing {
       if (!this.rows) for (const s of this.songs) s.used = false
       const id = plain(name), s = this.songs.find(q => !q.used && plain(q.name) === id && q.seconds === seconds) ?? this.songs.find(q => !q.used && plain(q.name) === id) ?? this.fresh(name, seconds, place - 1)
       s.used = true; s.slot = place - 1; this.rows = place; this.array()
-      if (!s.up.want) { s.x.now(s.x.want); s.up.want = 1 }
+      if (!s.up.want) { s.x.now(s.x.want); s.deep.now(s.slot * 0.034); s.up.want = 1 }
       if (rest.includes('*')) s.hum = 1.1
       noise('link', { at: this.out([s.x.want, RACK, 0]), force: 0.55 }); await o.rest(0.2); return
     }
@@ -184,9 +184,9 @@ class Jukebox implements Thing {
 
   private fresh(name: string, seconds: number, slot: number): Song {
     const code = [...plain(name)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), r = reach(seconds || this.known[plain(name)] || 60), mesh = new Group(), steel = this.unit.clone(), badge = new Group()
-    steel.scale.set(r, r, 0.5); badge.add(this.badges[code % this.badges.length]!.clone()); const letter = painted(this.w, [{ text: (name[0] ?? '?').toUpperCase(), x: 0, y: -0.062, size: 0.175, ink: INK }], 'sign'); letter.position.z = 0.034; badge.add(letter); badge.position.z = 0.02
+    steel.scale.set(r, r, 0.5); badge.add(this.badges[code % this.badges.length]!.clone()); const letter = painted(this.w, [{ text: (name[0] ?? '?').toUpperCase(), x: 0, y: -0.062, size: 0.175, ink: INK }], 'sign'); letter.position.z = 0.034; badge.add(letter)
     mesh.add(steel, badge); mesh.visible = false; this.place.add(mesh)
-    const s: Song = { name, seconds, r, mesh, steel, badge, x: new Glide(0, 0, 5.2), up: new Glide(0, 0, 7.5), slot, used: true, hum: 0, hop: 0, spin: (code % 60) * 6 * DEG }
+    const s: Song = { name, seconds, r, mesh, steel, badge, x: new Glide(0, 0, 5.2), deep: new Glide(0, 0, 9), up: new Glide(0, 0, 7.5), slot, used: true, hum: 0, hop: 0, spin: (code % 60) * 6 * DEG }
     this.songs.push(s); return s
   }
   /** Everybody to their place: as far apart as there is room for. */
@@ -214,10 +214,10 @@ class Jukebox implements Thing {
   keep(): Kept[] { return [[this.out(SHOWS), 1.0, 0.18, 0.18], [this.out([VITO[0], 1.62, VITO[2]]), 0.24, 0.3, 0.3], [this.out([0, 2.05, 0]), 1.85, 0.6, 0.55, 420], ...(this.act ? [[this.out(STAGE), 0.6, 0.6, 0.6, 300] as Kept] : [])] }
   update(dt: number, o: { clock: number }): void {
     const a = this.act, h = Math.min(dt, 0.05); this.lift.update(dt); this.press.update(dt); this.wind.update(dt); this.tap = Math.max(0, this.tap - dt * 7)
-    for (const [q, s] of this.songs.entries()) {
-      s.x.update(dt); s.up.update(dt); s.hum = Math.max(0, s.hum - dt); s.hop = Math.max(0, s.hop - dt * 1.9)
+    for (const s of this.songs) {
+      s.deep.want = Math.max(0, s.slot) * 0.034; s.x.update(dt); s.deep.update(dt); s.up.update(dt); s.hum = Math.max(0, s.hum - dt); s.hop = Math.max(0, s.hop - dt * 1.9)
       const up = Math.max(0, Math.min(1.02, s.up.y)); if (a?.song === s) continue
-      s.mesh.visible = up > 0.01; s.mesh.position.set(s.x.y + Math.sin(o.clock * 95) * 0.012 * Math.min(1, s.hum * 2), RACK + s.r - (1 - up) * (s.r * 2 + 0.1) + Math.sin(s.hop * Math.PI) * 0.11, -0.16 - 0.034 * Math.max(0, s.slot)); s.steel.rotation.z = s.spin - s.x.y / s.r; void q
+      s.mesh.visible = up > 0.01; s.mesh.position.set(s.x.y + Math.sin(o.clock * 95) * 0.012 * Math.min(1, s.hum * 2), RACK + s.r - (1 - up) * (s.r * 2 + 0.1) + Math.sin(s.hop * Math.PI) * 0.11, -0.16 - s.deep.y); s.badge.position.z = 0.03 + s.deep.y /* every badge sits on a pin of its own length, so all of them stand in one row and none is hidden by the disc before it */; s.steel.rotation.z = s.spin - s.x.y / s.r
     }
     // a song that has sunk into the chest is not there any more
     for (const s of this.songs.filter(q => !q.up.want && q.up.y < 0.004 && q !== a?.song)) s.mesh.removeFromParent()
@@ -230,17 +230,17 @@ class Jukebox implements Thing {
   /** The first disc of the rack comes up to the comb, plays its name, and falls back: up it is lifted, down it only falls. */
   private plays1(a: NonNullable<Jukebox['act']>, h: number): void {
     const s = a.song, rest = RACK + s.r, high = STAGE[1] - rest; a.t += h
-    if (a.phase === 'roll') { const go = Math.min(1, a.t / 0.8), e = go * go * (3 - 2 * go), x = s.x.y * (1 - e); s.mesh.position.set(x, rest, STAGE[2] - 0.04 * (1 - e)); s.steel.rotation.z = s.spin - x / s.r; s.mesh.visible = true; if (go === 1) { a.phase = 'rise'; a.t = 0; this.lift.want = 1; noise('lift', { at: this.out([0, 2.4, 0]), force: 0.6 }) } return }
+    if (a.phase === 'roll') { const go = Math.min(1, a.t / 0.8), e = go * go * (3 - 2 * go), x = s.x.y * (1 - e); s.badge.position.z = 0.03; s.mesh.position.set(x, rest, STAGE[2] + 0.06 - (0.1 + s.deep.y) * (1 - e) ** 4); s.steel.rotation.z = s.spin - x / s.r; s.mesh.visible = true; if (go === 1) { a.phase = 'rise'; a.t = 0; this.lift.want = 1; noise('lift', { at: this.out([0, 2.4, 0]), force: 0.6 }) } return }
     if (a.phase === 'rise') { a.y = Math.max(0, this.lift.y) * high; if (this.lift.y > 0.985) { a.phase = 'play'; a.t = 0; this.press.want = 0; noise('dock', { at: this.out(STAGE), force: 0.6 }) } }
     else if (a.phase === 'play') {
-      const tune = [...plain(s.name)].slice(0, 12); s.steel.rotation.z -= h * 1.5; const n = Math.floor((a.t - 0.35) / 0.29)
+      const tune = [...plain(s.name)].slice(0, 12); s.steel.rotation.z -= h * 0.9; const n = Math.floor((a.t - 0.35) / 0.29)
       while (a.n <= n && a.n < tune.length) { const c = tune[a.n++]!; if (c.trim()) noise('note', { n: ((c.charCodeAt(0) * 5) % 8) + 1, at: this.out(STAGE), force: 0.8 }) }
       if (n > tune.length + 2) this.drop()
     } else {
       a.v -= 9.81 * h; a.y += a.v * h
-      if (a.y <= 0) { a.y = 0; if (a.v < -1.2) { noise('dock', { at: this.out([0, RACK, 0]), force: 1 }); a.v *= -0.2 } else { this.act = null; s.x.y = 0; s.x.v = 0; s.spin = s.steel.rotation.z % (Math.PI * 2) } }
+      if (a.y <= 0) { a.y = 0; if (a.v < -1.2) { noise('dock', { at: this.out([0, RACK, 0]), force: 1 }); a.v *= -0.2 } else { this.act = null; s.x.y = 0; s.x.v = 0; s.deep.y = -0.1; s.spin = s.steel.rotation.z % (Math.PI * 2) } }
     }
-    s.mesh.position.set(0, rest + a.y, STAGE[2])
+    s.mesh.position.set(0, rest + a.y, STAGE[2] + 0.06)
   }
   keeper(o: Folk, a: { near: boolean; writing: boolean; level: number }): void {
     const w = this.w, l = this.l; w.stand(o, l, ...this.owner)
