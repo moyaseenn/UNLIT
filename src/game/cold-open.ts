@@ -79,9 +79,9 @@ async function moths(g: Game, end: number, tower: number): Promise<void> {
   g.hints.clear()
   await g.wait(1.9)
   // out of the moon, one arm to each end of the town, and back along the roofs to the lift
-  for (const [k, way] of [[0, 1], [1, -1]] as const) w.swarms[k]!.fly([w.moonFrom(wide, 330), w.moonFrom(wide, 170), spot(s + 26 * way, 30, 38), spot(s + 92 * way, 6, 22), spot(s + 58 * way, -3, 15), spot(s + 24 * way, -5, 13), spot(s + 2 * way, -9, 14), spot(s - 26 * way, -44, 22), spot(s - 50 * way, -96, 34)], 8.2)
+  for (const [k, way] of [[0, 1], [1, -1]] as const) w.swarms[k]!.fly([w.moonFrom(wide, 330), w.moonFrom(wide, 170), spot(s + 26 * way, 30, 38), spot(s + 92 * way, 6, 22), spot(s + 58 * way, -3, 15), spot(s + 24 * way, -5, 13), spot(s + 2 * way, -9, 14), spot(s - 26 * way, -44, 22), spot(s - 50 * way, -96, 34)], 8.2, wide)
   sound.play('wing', { far: 0.4 }); sound.play('roar', { far: 0.7 })
-  await g.wait(2.5)
+  await g.wait(3.4) // one, then ten, then all of them, and only then the first lights
   // from the far end towards the lift, the light and the letters go
   const order = w.island.lots.map((_, i) => i).filter(i => i !== end).sort((a, b) => Math.abs(w.lot(b).s - s) - Math.abs(w.lot(a).s - s))
   const slow = order.filter(i => Math.abs(i - end) > 9), close = order.filter(i => Math.abs(i - end) <= 9)

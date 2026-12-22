@@ -1,5 +1,6 @@
 // The small moths of the town: three that follow our lantern wherever it goes, and a few at the street lamps. Who flies where is decided here, how they fly in fly.ts.
 import { Group } from 'three'
+import { noise } from '../../../audio/noise'
 import type { Ink } from '../../../render/ink'
 import { sheetOf } from '../paper'
 import { Flock } from './flock'
@@ -30,7 +31,7 @@ const apart = (a: P3, b: P3): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b
 export class LampMoths {
   /** two drawings: the few that are big enough on the screen to see their fur, and all the others */
   readonly mesh = new Group()
-  private near: Flock; private far: Flock; private own: Flyer[]; private street = new Map<string, Flyer[]>(); private last: P3 | null = null; private carried: P3 = { x: 0, y: 0, z: 0 }
+  private near: Flock; private far: Flock; private own: Flyer[]; private street = new Map<string, Flyer[]>(); private last: P3 | null = null; private carried: P3 = { x: 0, y: 0, z: 0 }; private still = 0
   constructor(ink: Ink) {
     const mat = mothMaterial(ink, sheetOf('moth', [196, 186, 170])); this.near = new Flock(mat, MOST); this.far = new Flock(mat, MOST, 'far'); this.mesh.add(this.near.mesh, this.far.mesh)
     this.own = [[0, 0.36, 0.31], [1, 0.3, 0.62], [2, 0.25, 0.87]].map(([k, span, seed]) => new Flyer(SMALL[k!]!, span!, seed!))
@@ -53,6 +54,7 @@ export class LampMoths {
       const air = { lamp: l.p, glass: GLASS, carried: STILL, wall: { x: l.p.x - a.out.x * 0.55, y: 0, z: l.p.z - a.out.z * 0.55 }, out: a.out, ground: l.p.y - 2.4 }; for (const m of own) { m.fly(dt, air); all.push(m) }
     }
     for (const id of this.street.keys()) if (!here.has(id)) this.street.delete(id)
+    this.still -= dt; for (const m of this.own) if (m.bumped !== m.heard) { m.heard = m.bumped; if (this.still < 0) { this.still = 0.7; noise('moth', { at: m, size: m.size * 0.6 }) } } // a small one knocks on the glass
     const big = (m: Flyer): boolean => (m.size * a.dots) / Math.max(apart(m, a.eye), 0.1) > 30; this.near.show(all.filter(big)); this.far.show(all.filter(m => !big(m)))
   }
   /** a new one comes down out of the dark */
