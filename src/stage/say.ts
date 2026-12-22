@@ -275,7 +275,7 @@ export class Say {
   /** so far a slip sticks out from its paper on the left and on the right, at the end */
   private beside(b: Block): { left: number; right: number } {
     const { slip } = this; if (!slip) return { left: 0, right: 0 }
-    const wide = Math.max(slip.most, slip.el.offsetWidth), left = slip.off !== undefined ? -slip.off : (wide - b.w) / 2; return { left: Math.max(0, left), right: Math.max(0, wide - left - b.w + slip.later) }
+    const wide = Math.max(slip.most, slip.el.offsetWidth), left = slip.off !== undefined ? -slip.off : (wide + slip.later - b.w) / 2; return { left: Math.max(0, left), right: Math.max(0, wide - left - b.w + slip.later) }
   }
   private find(): void {
     const em = letterSize(), mouth = this.at()
@@ -341,9 +341,9 @@ export class Say {
     st.clipPath = open >= 1 ? 'none' : side === 'down' ? `inset(${cut} 0 0 0)` : side === 'up' ? `inset(0 0 ${cut} 0)` : side === 'left' ? `inset(0 ${cut} 0 0)` : `inset(0 0 0 ${cut})`
     this.lies = { x0: x, y0: y, x1: x + w, y1: y + h, tip: t.tip, tongue: t, open: s.t >= 1 }
     if (this.slip) {
-      // it hangs beside the tongue when that comes out below, and else in the middle
+      // it hangs beside the tongue when that comes out below, and else so that it's in the middle once the answer stands on it as well: then nothing has to move for that
       const { el } = this.slip, wide = el.offsetWidth
-      const off = (s.turn === this.turn ? this.slip.off : undefined) ?? (side !== 'down' || wide > w - em * 1.2 ? (w - wide) / 2 : t.root.x > x + w / 2 ? em * 0.6 : w - wide - em * 0.6)
+      const off = (s.turn === this.turn ? this.slip.off : undefined) ?? (side !== 'down' || wide > w - em * 1.2 ? (w - wide - this.slip.later) / 2 : t.root.x > x + w / 2 ? em * 0.6 : w - wide - em * 0.6)
       const to = { x: x + off - this.slip.x, y: y + h - em * 0.3 - this.slip.y }, { moves } = this.slip
       if (!moves) { this.slip.at = to; el.style.opacity = open.toFixed(3) }
       // while the old paper rolls up it hangs still, and while the new one rolls out it slides under it
