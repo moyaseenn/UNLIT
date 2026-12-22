@@ -206,7 +206,7 @@ function body(sink: Sink, base: number, s: Shape, look: OwnerLook, c: Colours, s
 }
 
 // ---------------------------------------------------------------- moving
-const HINT_ELBOW = new Vector3(), HINT_KNEE = new Vector3(0, 0, 1), FRONT = new Vector3(0, 0, 1), S = new Vector3(), T = new Vector3(), E = new Vector3(), Q = new Vector3()
+const HEAD = new Vector3(), HINT_ELBOW = new Vector3(), HINT_KNEE = new Vector3(0, 0, 1), FRONT = new Vector3(0, 0, 1), S = new Vector3(), T = new Vector3(), E = new Vector3(), Q = new Vector3()
 const M = Array.from({ length: BONES }, () => new Matrix4()), A = new Matrix4(), C = new Matrix4(), RT = new Matrix4()
 const rot = (m: Matrix4, x: number, y: number, z: number): Matrix4 => m.makeRotationY(y).multiply(RT.makeRotationX(x)).multiply(RT.makeRotationZ(z))
 const NONE = new Matrix4().makeScale(0, 0, 0)
@@ -330,6 +330,13 @@ export class Folk {
     from.copy(to)
   }
 
+  /** No hand ever comes between a face and us: it moves aside, out of the round shadow the head would get from where we look */
+  private clear(to: Vector3, side: number): void {
+    HEAD.set(0, this.shape.torso + this.self!.up, 0); E.copy(this.us).applyMatrix4(A.copy(M[B.chest]!).invert()).sub(HEAD).normalize(); Q.copy(to).sub(HEAD)
+    const near = Q.dot(E); if (near < -0.05) return
+    Q.addScaledVector(E, -near); const far = Q.length(), least = this.self!.up * 1.25 + 0.1; if (far < least) to.addScaledVector(far > 0.02 ? Q.divideScalar(far) : Q.set(side, 0, 0), least - far)
+  }
+
   update(dt: number): void {
     this.t += dt; this.aim(dt)
     const s = this.shape, v = this.v, q = this.s, o = this.to, h = Math.min(dt, 1 / 30)
@@ -355,7 +362,7 @@ export class Folk {
     // arms reach, legs stand
     const belly = Math.max(s.waist, s.chest) + 0.02, fat = belly > 0.3 ? 0.7 : 0; const grips = this.self ? this.grips() : null; HINT_ELBOW.set(0.2 + v[K.elbow]! + fat, -0.55, -0.7 + Math.max(fat * 0.5, (v[K.elbow]! - 0.35) * 1.4)) // elbows out, not into the back
     for (const [k, up_, fore, x] of [[K.L, B.armL, B.foreL, -1], [K.R, B.armR, B.foreR, 1]] as const) {
-      S.set(x * s.shoulder * 0.95, s.torso * 0.86, 0); T.set(x * v[k]!, v[k + 1]!, v[k + 2]!).multiplyScalar(arm).add(S); const g = grips?.[x < 0 ? 0 : 1]; if (g && 'hold' in g) T.set(...g.at); else this.guide(T, x, belly, dt)
+      S.set(x * s.shoulder * 0.95, s.torso * 0.86, 0); T.set(x * v[k]!, v[k + 1]!, v[k + 2]!).multiplyScalar(arm).add(S); const g = grips?.[x < 0 ? 0 : 1]; if (g && 'hold' in g) T.set(...g.at); else { this.guide(T, x, belly, dt); if (this.self) this.clear(T, x) }
       Q.copy(HINT_ELBOW); Q.x *= x
       limb(M[up_]!, M[fore]!, S, T, arm / 2, arm / 2, Q, FRONT); M[up_]!.premultiply(M[B.chest]!); M[fore]!.premultiply(M[B.chest]!)
     }
