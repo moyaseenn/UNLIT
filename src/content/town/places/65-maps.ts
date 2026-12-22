@@ -9,7 +9,7 @@ export const place: Place = {
   gift: 'lift',
   owner: { name: 'Mr Fontaine', look: { build: 'old', head: 'hat', extra: 'cane' }, habit: 'calls guests by their room numbers' },
   idea: 'Look things up by name',
-  pays: { code: 'colours = {"The Shoe Shop": "rose", "The Picture House": "red"}\nglow = colours.get(near, "amber")', says: 'A colour for each door you stand at. Add your own.' },
+  pays: { code: 'colours = {"The Shoe Shop": "rose", "The Picture House": "red"}\nglow = colours.get(near, "amber")', says: 'A color for each door you stand at. Add your own.' },
   arrive: 'Good evening. You look like a Twelve to me.',
   lit: 'A light in every window. And I know whose.',
   floors: [
