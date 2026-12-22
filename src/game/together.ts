@@ -1,5 +1,6 @@
 /** Two players in one town. Who is here, where they stand, and every light one of them wins, told to the other at once. */
 import { road } from '../content/path'
+import { nameOf } from '../content/town/all'
 import type { Check } from '../net/check'
 import { num, shape, text, whole } from '../net/check'
 import { openRoom, type Link, type LinkState, type Peer, type Trouble } from '../net/room'
@@ -27,6 +28,8 @@ const spot: Check<Spot> = raw => { if (!Array.isArray(raw) || raw.length !== 4) 
 const at = shape<At>({ t: num(), i: whole(0, 9), v: spot, w: whole(0, 2) })
 const island = (i: number): string => { const id = ISLANDS[i] ?? ''; return id[0] ? id[0].toUpperCase() + id.slice(1) : 'another island' }
 
+/** A house's name in the middle of a sentence. */
+const inside = (name: string): string => (name.startsWith('The ') ? `the ${name.slice(4)}` : /^(\w+['’]s |Lost |Hotel )/.test(name) ? name : `the ${name}`)
 /** Somebody without a name is still somebody. */
 const called = (p: Peer): string => (p.name === 'friend' ? 'Your friend' : p.name)
 
@@ -129,8 +132,8 @@ export class Together {
     this.told.set(m.b, Math.max(this.told.get(m.b) ?? 0, m.c + 1))
     if (m.c < n) return
     g.book.share(m.b, m.c, m.a); g.shine(m.b, true)
-    const q = g.world.island.lots.find(l => l.id === m.b)
-    if (this.peer && this.fresh) this.say(`${called(this.peer)} lit ${m.c === 3 ? 'the lamp on top of' : 'a light at'} ${q ? q.name : `a house on ${island(this.theirs?.i ?? -1)}`}.`)
+    const far = road.find(r => r.lessons.includes(m.b))?.island, where = inside(nameOf(m.b)) + (far && far !== g.world.island.id ? `, over on ${island(ISLANDS.indexOf(far))}` : '')
+    if (this.peer && this.fresh) this.say(`${called(this.peer)} lit ${m.c === 3 ? 'the lamp on top of' : 'a light at'} ${where}.`)
   }
   /** right after somebody comes a whole night's lights may arrive at once, and nobody wants to read all that */
   private get fresh(): boolean { return !!this.link && !!this.peer && this.link.clock() - this.peer.since > 6000 }

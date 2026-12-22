@@ -62,7 +62,7 @@ const type = async (p, text) => { await p.page.click('.meet .typed'); await p.pa
 const street = p => p.until(() => !game.scene && !game.titling, 30_000)
 const sees = p => p.until(() => game.together.friend?.here && game.together.friend.drawn, 30_000)
 /** To a house, and its next light written by hand. */
-const door = (p, id) => p.ask(async i => { const w = game.world, k = w.island.lots.findIndex(l => l.id === i), n = game.book.level(i), at = [3.6, 0, 0][n]; w.put(w.lot(k).s + (at || 0), w.lot(k).y); await game.wait(0.6) }, id)
+const door = (p, id) => p.ask(async i => { const w = game.world, k = w.island.lots.findIndex(l => l.id === i), n = game.book.mine(i), at = [3.6, 0, 0][n]; w.put(w.lot(k).s + (at || 0), w.lot(k).y); await game.wait(0.6) }, id)
 const HELLO = async (p, text = 'HELLO') => { await door(p, '65-strings'); await p.page.keyboard.press('Enter'); await p.until(() => document.querySelectorAll('.keys button').length > 0 && document.activeElement?.closest('.cm-editor')); await p.page.keyboard.type(text); await wait(150); await p.page.keyboard.press('Enter') }
 
 async function pair(o = {}) {
@@ -106,8 +106,10 @@ const scenes = {
   async lights() {
     const { sam, mia } = await pair(); await HELLO(sam); const from = Date.now(); say('Sam writes HELLO and it lights', await sam.until(() => game.book.level('65-strings') === 1, 60_000)); say(`it goes on for Mia ${Date.now() - from} ms later`, await mia.until(() => game.book.level('65-strings') === 1 && game.world.level(5) >= 1, 15_000)); const [line, ok] = await mia.reads('Sam lit a light')
     say(`Mia reads "${line}"`, ok); await door(mia, '65-names'); await door(mia, '65-strings'); await wait(900); await Promise.all([sam.shot('lights'), mia.shot('lights')])
+    const label = await mia.ask(() => [...document.querySelectorAll('.hint.on')].map(h => h.textContent).join(' | ')); say(`at its door Mia reads "${label}"`, /Write your own/.test(label))
+    await HELLO(mia, 'MIA'); say('and she writes the same floor herself', await mia.until(() => game.book.mine('65-strings') === 1 && !game.busy, 60_000)); await wait(1500); await Promise.all([sam.shot('lights-own'), mia.shot('lights-own')])
     const { home } = mia; await wait(600); await mia.close(); const [gone, heard] = await sam.reads('hear Mia|went home', 20_000); say(`Mia closes the page for tonight. Sam reads "${gone}"`, heard); await sam.shot('gone')
-    const again = await person('Mia', { home }); await again.page.keyboard.press('Enter'); await street(again); const kept = await again.ask(() => [game.book.level('65-strings'), JSON.stringify(game.book.answers('65-strings')[0] ?? '')]); say(`tomorrow, alone, the tower still has ${kept[0]} light and says ${(kept[1].match(/"text":"(.)"/g) ?? []).map(x => x[8]).join('')}`, kept[0] === 1 && kept[1].includes('"H"')); return [sam, again]
+    const again = await person('Mia', { home }); await again.page.keyboard.press('Enter'); await street(again); const kept = await again.ask(() => [game.book.level('65-strings'), JSON.stringify(game.book.answers('65-strings')[0] ?? '')]); say(`tomorrow, alone, the tower still has ${kept[0]} light and says ${(kept[1].match(/"text":"(.)"/g) ?? []).map(x => x[8]).join('')}`, kept[0] === 1 && kept[1].includes('"M"')); return [sam, again]
   },
   /** One is on another island while the other one wins something. */
   async island() {
@@ -145,7 +147,7 @@ const scenes = {
     const win = (p, list) => p.ask(l => { for (const [id, n] of l) for (let c = 0; c < n; c++) game.book.win(id, c, { kind: 'text', rows: [[{ text: String(c) }]] }, 'x') }, list)
     const { sam, mia } = await pair({ first: async (s, m) => { await win(s, [['65-strings', 4], ['65-names', 1], ['66-indices', 2]]); await win(m, [['65-strings', 2], ['65-variables', 3], ['67-types', 1]]); await s.ask(() => game.book.beat('saltwick-1')); await wait(700) } })
     const all = { '65-strings': 5, '65-names': 1, '66-indices': 2, '65-variables': 3, '67-types': 1 }
-    for (const p of [sam, mia]) say(`${p.name} has what both had`, await p.until(a => Object.entries(a).every(([id, n]) => game.book.level(id) === n) && game.book.beaten('saltwick-1'), 15_000, all) || void console.log(await p.ask(a => Object.keys(a).map(id => [id, game.book.level(id)]), all)))
+    for (const p of [sam, mia]) say(`${p.name} has what both had`, await p.until(a => Object.entries(a).every(([id, n]) => game.book.level(id) === n) && game.book.beaten('saltwick-1'), 15_000, all) && await p.ask(() => game.book.mine('65-names') + game.book.mine('65-variables')) === (p === sam ? 1 : 3) || void console.log(await p.ask(a => Object.keys(a).map(id => [id, game.book.level(id)]), all)))
     const [here, only] = await sam.reads('is here'); say(`and reads only "${here}"`, only); await wait(500); await mia.shot('saves'); return [sam, mia]
   },
   /** A network that lets nobody out. */

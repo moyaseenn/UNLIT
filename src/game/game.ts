@@ -249,7 +249,7 @@ export class Game {
   private at(): { i: number; climb: Climb } | null {
     const w = this.world, b = w.body, l = w.island.strip.lotAt(b.x), plan = w.island.lots[l.i]!
     if (plan.kind !== 'house' || !w.places[l.i] || !places.has(plan.id)) return null
-    const climb = nextClimb(this.book.level(plan.id)); if (climb === null) return null
+    const climb = nextClimb(this.book.mine(plan.id)); if (climb === null) return null
     const x = l.s + STAND[climb].x * plan.flip, y = l.y + climb * H
     return Math.abs(b.x - x) < 1.5 && Math.abs(b.y - y) < 0.7 && !!b.on ? { i: l.i, climb } : null
   }
@@ -258,8 +258,8 @@ export class Game {
     for (const s of this.spots.values()) if (!here && s.near()) this.hints.show(`spot ${s.id}`, () => s.at(), ['Enter'], s.label); else this.hints.hide(`spot ${s.id}`)
     this.closed()
     if (!here) { this.hints.hide('door'); this.shut = -1; return }
-    const l = w.lot(here.i), f = w.island.lots[here.i]!.flip, p = PLUG[here.climb]
-    this.hints.show('door', () => w.out(l, p.x * f, p.y + 2.05, 1), ['Enter'])
+    const l = w.lot(here.i), { flip: f, id } = w.island.lots[here.i]!, p = PLUG[here.climb]
+    this.hints.show('door', () => w.out(l, p.x * f, p.y + 2.05, 1), ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : '')
     // the very first door opens by itself: nobody knows about doors yet
     if (this.shut !== here.i && !this.book.seen('door')) void this.open(here.i, here.climb)
   }
