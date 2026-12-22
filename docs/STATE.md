@@ -1,6 +1,6 @@
 # Where UNLIT is (the lead, Tuesday, December 22, 2026, 1:55 AM)
 
-`docs/ASKS.md` has Mo's 20 messages word for word (20 is the newest and wins, then 18 and 17), `docs/pictures/mo/what-mo-wants.md` answers for Mo (section 00 on top = the five rules from message 20), `docs/NEXT.md` is the one plan, `docs/TEAM.md` the shared note with who does what.
+`docs/ASKS.md` has Mo's 21 messages word for word (21 and 20 are the newest and win, then 18 and 17), `docs/pictures/mo/what-mo-wants.md` answers for Mo (section 00 on top = the five rules from message 20), `docs/NEXT.md` is the one plan, `docs/TEAM.md` the shared note with who does what.
 
 **Rules right now:** no clock. Build until it's done or 82 percent of Mo's week is used (at 80 nobody starts anything new). Usage: 63 % at 12:54 AM, 64 at 1:15, 66 at 1:49. Check every half hour. Only as many helpers awake as the Mac can take. CS 65 first, CS 66 right behind it, both perfected. The bar for characters is `docs/pictures/mo/pictures/THE-ONE-red-hood.jpg`, for everything else the Radio Tower. A piece goes in when it's clearly better, it's done when the helper who plays Mo says yes.
 
@@ -27,7 +27,7 @@
 - **play** a8d5201bd1f9e4e73, 034b120: CS 65 houses 1 to 9 reworked, 27 more first floors in pieces, nobody has seen them on a screen. Next: merge, checks, look, hand in. **First one to wake.**
 - **beginner** a93b6b14ed595b6f7: comes back with house 10 on the new screen. Worst spot: "Why?" sends beginners the wrong way exactly at beginner mistakes.
 - **builder** a4db63fb87c670729, 911b72a: the Parrot played once to the end, needs the merge with the board and Mo's list; Stair Organ is a draft.
-- **engine** a3aee5a13701e75df, 6988732: low quay with water while running, then the ship. **moths** a0c649ce3a79227b0, d8decb6: only one of six Great Moths is painted, don't hand that branch in; no moth ever covers a face. **tower** a8750af5c34ec1b0b, f7962ec: smoke researched, not built. **sound** aa3a303e8220d7ff4: sounds for the board, then the full minute.
+- **engine** a3aee5a13701e75df, 6988732: low quay with water while running, then the ship; `mo` saw a thin straight light line in the middle of the sea at the horizon that ends left and right (from the top floor of the Radio Tower). **moths** a0c649ce3a79227b0, d8decb6: only one of six Great Moths is painted, don't hand that branch in; no moth ever covers a face. **tower** a8750af5c34ec1b0b, f7962ec: smoke researched, not built. **sound** aa3a303e8220d7ff4: sounds for the board, then the full minute.
 
 ## What a beginner said (`docs/research/real/beginner-65.md`)
 Houses 1 to 9 and The Hush played, all nine last programs written alone, five of them on the second try. Lost at: "Why?" (houses 8, 9, 10), where to look (3 of 5 everywhere), nothing tells you what's next after a house.
@@ -35,4 +35,4 @@ Houses 1 to 9 and The Hush played, all nine last programs written alone, five of
 ## The lead's own things
 `tools/land.mjs` (puts pieces in, log `.cache/land.log`, start it after `unsetopt bg_nice`), `.cache/polite.mjs`, server 4176 for the real game, **`tools/turnstile.mjs`: a line for heavy work, ON since 1:40 AM, one changed line in four files of `node_modules`, switch it off at the end with `node tools/turnstile.mjs off`**, `tools/watch/houses.mjs`, `visits.mjs`, `talkie.mjs` (film with sound). My picture scripts in `~/Developer/unlit-try/live/lead/.cache/`: `play.mjs`, `close.mjs`, `film.mjs`.
 `live/watcher` stands on a throwaway merge: at the end `git checkout live/watcher` there and pop the stash "WIP on live/watcher".
-The Mac: fseventsd (a macOS service) runs at 100 % of a core after 45 days without a restart. Mo has the command (`sudo killall fseventsd`), only Mo can run it.
+The Mac: Mo restarted fseventsd at 1:51 AM (28 GB before, 10 MB after). iCloud's bird still takes a whole core.

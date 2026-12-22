@@ -20,7 +20,6 @@ import { Left } from './pick'
 import { readingTime } from './say'
 import { linesOf, Scene, Stopped, type Host } from './scene'
 import { toMoments } from './script'
-import { short } from './shown'
 import { refill, type Spec } from './spec'
 import type { Prompt, Stage } from './stage'
 
@@ -308,7 +307,7 @@ export class Floor extends Desk {
       if (bad) return await this.odd(bad, report)
       const moments = toMoments(report.trace)
       const f = Math.min(report.traceIndex, n - 1)
-      const said = ok ? null : explain({ task: spec.task, code, report, lang: spec.lang, history: this.history })
+      const said = ok ? null : explain({ task: spec.task, code, report, lang: spec.lang, history: this.history, known: spec.known ?? [] })
       this.history.push(code)
       this.last = report
       this.moments = moments
@@ -403,7 +402,7 @@ export class Floor extends Desk {
       stage.order(null)
       stage.wire.clear()
       stage.nights.set(0)
-      await this.s.until(stage.flame.home()) // first it's back in the lantern, then the sign goes up
+      await this.s.until(this.s.perf.aside().then(() => stage.flame.home())) // first it's back in the lantern, then the sign goes up
       await this.s.home()
     }
     stage.listening = true
@@ -449,16 +448,11 @@ export class Floor extends Desk {
     return c.got === undefined ? null : shapeOf(c.got, false)
   }
 
-  /** A function's answer is carried from the code to the building. What was printed is there already. */
+  /** A function's answer: the flame takes it down to the small boards. What was printed is there already. */
   private async answer(report: RunReport, i: number): Promise<void> {
-    const { host, stage } = this.s
-    const c = report.checks[i]
-    if (!this.s.printed && c && !c.error && !this.fast) {
-      const to = host.board.spot(0, 0)
-      await stage.flame.send(short(c.gotText, 16), { x: stage.flame.x, y: stage.flame.y - 20 }, to, 460, '#ffe08a', 30)
-      stage.flame.burst(to.x, to.y, 8, 130)
-    }
-    this.show(report, i)
+    const c = report.checks[i], show = (): void => this.show(report, i)
+    if (this.s.printed || !c || c.error || this.fast) return show()
+    await this.s.perf.give(this.shapeAt(report, i)?.rows[0]?.map((_, col) => ({ row: 0, col })) ?? [], show)
   }
 
   /** What the program answered on a night, over what the town wanted. */

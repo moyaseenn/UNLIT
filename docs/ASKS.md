@@ -328,3 +328,17 @@ These are only examples. The helper who plays me should look at every picture li
 
 And the cap is 82 percent now, not 80.
 
+
+## 21. Mo, Tuesday December 22, 2026, about 1:51 AM (word for word): no letters over the code
+
+> I just restarted the program on my Mac that watches files (fseventsd), because it was holding 28 GB. If your server doesn't notice a change anymore, restart the server.
+>
+> And after I press Enter in the new coding screen, little letters still fly over the code for a moment. I don't want that, so please fix it too.
+
+## 22. Mo, Tuesday December 22, 2026, about 2:11 AM (word for word): the lessons come first now
+
+> The lessons come first now. Somebody who's never coded has to get through all of CS 65 and then all of CS 66 without getting stuck. So wake the beginner up and let it play every house from start to end on the new board, and fix whatever it trips over right away.
+>
+> Wake the builder up too, and finish the first three projects of CS 65 in order, so the Parrot Who Judges You, then the Stair Organ, then the Safe With a Temper. The other projects can wait until my usage resets on Sunday.
+>
+> The visuals keep going like before, and nothing that's already good gets worse. Only keep as many helpers awake as the Mac can take.

@@ -89,7 +89,8 @@ function lastAtWork(r: Rehearsal, line: number | undefined, n: number): Culprit 
   return { at, parts: writtenOut(m, parts.map(p => values.get(p) ?? null)) }
 }
 
-function agrees(o: Outcome, c: RunReport['checks'][number], task: Task): boolean {
+/** Did this run here end the way the real one did? */
+export function agrees(o: Outcome, c: RunReport['checks'][number], task: Task): boolean {
   if (c.error || o.error) return c.error?.kind === o.error
   if (task.mode !== 'function') return seen(o.out) === seen(String(c.got ?? ''))
   return c.got === undefined || meets(o.value ?? null, c.got)
